@@ -58,6 +58,7 @@ The discussion that follows assumes that Darwin2K's top-level directory is
   ./rampDemo (a rocker-bogie rover going off a ramp)
   ./rockerDemo (a rocker-suspension rover traversing terrain)
   ./rbDemo (same thing, with a rocker-bogie)
+  ../../../../bin/lin/displayCfg ff.l
 
 
 2.2 IRIX
@@ -91,6 +92,7 @@ system.
   ./rampDemo.irix64 (a rocker-bogie rover going off a ramp)
   ./rockerDemo.irix64 (a rocker-suspension rover traversing terrain)
   ./rbDemo.irix64 (same thing, with a rocker-bogie)
+  ../../../../bin/irix64/displayCfg ff.l
 
 
 
@@ -320,6 +322,7 @@ Linux:
   ./rampDemo (a rocker-bogie rover going off a ramp)
   ./rockerDemo (a rocker-suspension rover traversing terrain)
   ./rbDemo (same thing, with a rocker-bogie)
+  ../../../../bin/lin/displayCfg ff.l
 
 Irix 6.2:
 
@@ -330,6 +333,7 @@ Irix 6.2:
   ./rampDemo.irix62 
   ./rockerDemo.irix62 
   ./rbDemo.irix62 
+  ../../../../bin/irix62/displayCfg ff.l
 
 Irix 6.4:
 
@@ -340,6 +344,7 @@ Irix 6.4:
   ./rampDemo.irix64 
   ./rockerDemo.irix64 
   ./rbDemo.irix64 
+  ../../../../bin/irix64/displayCfg ff.l
 
 All of the demo files are simply scripts.  You'll notices that they all run
 one of two programs--either wtestGL or evStandaloneGL.  You can play with the
