@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: sriController.cxx,v 1.15 2002/01/29 06:16:32 xrayjones Exp $
+//   $Id: sriController.cxx,v 1.16 2003/01/07 17:42:38 xrayjones Exp $
 //
 // Change history:
 //   $Log: sriController.cxx,v $
+//   Revision 1.16  2003/01/07 17:42:38  xrayjones
+//   Fixed uninitialized return value in init()
+//
 //   Revision 1.15  2002/01/29 06:16:32  xrayjones
 //   Reorganizing
 //
@@ -88,7 +91,7 @@ sriController::~sriController(void) {
 }
 
 int sriController::init(ptrList *Cfgs) {
-  int i, retval;
+  int i, retval = 1;
 
   if (!controller::init(Cfgs)) {
     return 0;
