@@ -28,28 +28,7 @@ class dynamicSystem;
 
 class dynoSolver : public synObject {
 protected: 
-  dynoSolver(void) {
-    currentTime = 0;
-    stateSize = 0;
-    tol = 3e-3;
-    maxSteps = 20;
-    maxDt = 0.03;
-    lastDt = 0.003;
-    minDt = 1e-6;
-    useDynamics = 0;
-    newState = &state1;
-    origState = &state2;
-    currentTime = 0;
-    numDynamicSteps = 0;
-    numTotalSteps = 0;
-    numControllerCmds = 0;
-    ignoreViolations = 0;
-    useOldDeriv = 0;
-    ds = NULL;
-    nextTimerUpdate = -1;
-    lastMeasuredDt = -1;
-  }
-
+  dynoSolver(void);
 public:
   dynamicSystem *ds;
   vector state1, state2;

@@ -1802,13 +1802,16 @@ int mechanism::computeAccelerationFromTorque(double *state,
 	    if (lockedS[i]) Minvs->clearRow(i);
 	  }
 	}
+      } else {
+	logError("mechanism::computeAccelerationFromTorque");
+	logPrintf("  couldn't invert mass matrix!\n");
       }
     }
     if (inverseIsCurrent) {
       if (!cs) {
 	cs = new constraintSolver(this);
+	cs->verboseLevel = constraintVerboseLevel;
       }
-      cs->verboseLevel = constraintVerboseLevel;
       if (constraintVerboseLevel >= SO_DEBUG && constraintDOFs > 0) {
 	logPrintf("matrices from doSVD:\n");
 	PRINT_MATRIX(*Mc);
@@ -2395,6 +2398,8 @@ int mechanism::updateMechFromSystemVel(void) {
       return 0;
     }
   }
+
+  if (!dynamicsDirty) dynamicsDirty = 1;
   
   switch(baseType) {
   case PLANAR_BASE:

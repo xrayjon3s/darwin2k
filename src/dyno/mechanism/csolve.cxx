@@ -1374,7 +1374,8 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
 					    constraintDebugCount);
     if (constraintDebugCount >= constraintBreakpoint &&
 	constraintBreakpoint >= 0) {
-      if (verboseLevel < SO_DEBUG) verboseLevel = SO_DEBUG;
+      if (verboseLevel < 0) verboseLevel = -verboseLevel;
+      else if (verboseLevel < SO_DEBUG) verboseLevel = SO_DEBUG;
       _cbpt();
     }
 
@@ -1876,7 +1877,6 @@ int constraintSolver::computeForces(ptrList *bconstraints,
   ptrList U(n);
 
  reset:
-  verboseLevel = constraintVerboseLevel;
   constraints.clear();
   C.clear();
   NC.clear();
@@ -2112,8 +2112,6 @@ int constraintSolver::computeForcesIter(ptrList *bconstraints,
   int doCorrections = 0;
   vector dT(mech->systemDOFs);  // change to torque vector
   ptrList U(n);
-
-  verboseLevel = constraintVerboseLevel;
 
  reset:
   constraints.clear();

@@ -258,7 +258,7 @@ int timerCB(void *data, dynoTimer *tm, double currentTime,
   return 1;
 }
 
-int main(int argc, char *argv) {
+int main(int argc, char *argv[]) {
   dynoDisplay *disp;
   matrix M;
   vector V;
@@ -277,12 +277,14 @@ int main(int argc, char *argv) {
   int addTimer = 0;
   int printState = 0;
   const char *obstacleFilename;
+  const char *pfile = "test.p";
 
   ds = new dynamicSystem;
 
-  if (!parser.parseFile("test.p")) {
+  if (argc == 2) pfile = argv[1];
+  if (!parser.parseFile(pfile)) {
     logError("main");
-    logPrintf("  couldn't parse test.\n");
+    logPrintf("  couldn't parse %p.\n", pfile);
     exit(-1);
   }
   parser.GET_INT(whichTest);

@@ -1560,7 +1560,9 @@ ptrList *computeContactPatches(cdObjectIntersection *cdoi) {
 #if STUPID_PATCHES
   contactPatch *p = ((contactPatch *)(patches->el(0)));
 
+  checkBreakpoint();
   for (i = 1; i < patches->n; i++) {
+    checkBreakpoint();
     contactPatch *p2 = ((contactPatch *)(patches->el(i)));
     p->centroidMerge(p2);
     delete p2;
