@@ -240,8 +240,6 @@ mpoly *daReadElevationMap(FILE *fp,
       face->indices[0] = yi*nx + xi;
       face->indices[1] = yi*nx + xi + 1;
       face->indices[2] = (yi+1)*nx + xi;
-      logPrintf("face %d:  %d %d %d\n", i, 
-		face->indices[0], face->indices[1], face->indices[2]);
 
       face = &(p->faces[i+1]);
       face->npts = 3;
@@ -249,8 +247,6 @@ mpoly *daReadElevationMap(FILE *fp,
       face->indices[0] = (yi+1)*nx + xi;
       face->indices[1] = yi*nx + xi + 1;
       face->indices[2] = (yi+1)*nx + xi+1;
-      logPrintf("face %d:  %d %d %d\n", i+1, 
-		face->indices[0], face->indices[1], face->indices[2]);
     }
   }
 

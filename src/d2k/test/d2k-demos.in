@@ -17,7 +17,7 @@ my %demos = (
 #    'ramp'    => 'wtestGL rocker.l ramp.p',
 #    'tether'  => 'ttestGL tether.l ttest.p',
     'rb'      => 'wtestGL rockerBogie2.l rocker.p',
-    'rocker'  => 'wtestGL rocker.l rocker.p',
+    'rocker'  => 'wtestGL rocker.l rocker.p p/newDB',
 #    'walker'  => 'evStandaloneGL walker.p walker2.l',
 );
 

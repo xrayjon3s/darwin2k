@@ -145,7 +145,6 @@ gearBox "srrSteeringGbx" {
 } {
   rotaryActuator "maxonRE16.118705";
   rotaryActuator "maxonRE16.118722";
-  gearBox "maxonRE16.118705";
 }
 
 gearBox "srrDriveGbx" {
@@ -154,8 +153,6 @@ gearBox "srrDriveGbx" {
 } {
   rotaryActuator "maxonRE16.118705";
   rotaryActuator "maxonRE16.118722";
-  gearBox "maxonRE16.118705";
-  gearBox "maxonRE16.118184";
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -368,6 +365,8 @@ gearBox "hds.csf-20-50" {
   e2 = 0.85;
   
 } {
+  rotaryActuator "maxonRE16.118722";  // 4.5W
+  rotaryActuator "maxonRE25.118748";  // 10W
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
   rotaryActuator "maxon2260.889"; // 80W
@@ -388,6 +387,8 @@ gearBox "hds.csf-20-80" {
   e2 = 0.85;
   
 } {
+  rotaryActuator "maxonRE16.118722";  // 4.5W
+  rotaryActuator "maxonRE25.118748";  // 10W
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
   rotaryActuator "maxon2260.889"; // 80W
@@ -408,6 +409,8 @@ gearBox "hds.csf-20-120" {
   e2 = 0.82;
 
 } {
+  rotaryActuator "maxonRE16.118722";  // 4.5W
+  rotaryActuator "maxonRE25.118748";  // 10W
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
   rotaryActuator "maxon2260.889"; // 80W
@@ -428,6 +431,8 @@ gearBox "hds.csf-20-160" {
   e2 = 0.8;
 
 } {
+  rotaryActuator "maxonRE16.118722";  // 4.5W
+  rotaryActuator "maxonRE25.118748";  // 10W
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
   rotaryActuator "maxon2260.889"; // 80W
@@ -450,6 +455,8 @@ gearBox "hds.csf-25-50" {
   e2 = 0.85;
   
 } {
+  rotaryActuator "maxonRE16.118722";  // 4.5W
+  rotaryActuator "maxonRE25.118748";  // 10W
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
   rotaryActuator "maxon2260.889"; // 80W
@@ -470,6 +477,8 @@ gearBox "hds.csf-25-80" {
   e2 = 0.85;
   
 } {
+  rotaryActuator "maxonRE16.118722";  // 4.5W
+  rotaryActuator "maxonRE25.118748";  // 10W
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
   rotaryActuator "maxon2260.889"; // 80W
@@ -490,6 +499,8 @@ gearBox "hds.csf-25-120" {
   e2 = 0.82;
 
 } {
+  rotaryActuator "maxonRE16.118722";  // 4.5W
+  rotaryActuator "maxonRE25.118748";  // 10W
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
   rotaryActuator "maxon2260.889"; // 80W
@@ -510,6 +521,8 @@ gearBox "hds.csf-25-160" {
   e2 = 0.8;
 
 } {
+  rotaryActuator "maxonRE16.118722";  // 4.5W
+  rotaryActuator "maxonRE25.118748";  // 10W
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
   rotaryActuator "maxon2260.889"; // 80W
