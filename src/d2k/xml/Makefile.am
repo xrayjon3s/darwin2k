@@ -11,23 +11,21 @@ libd2kxml_a_SOURCES = xmlmodule.cxx
 # libd2kxml_a_LDFLAGS = -export-dynamic -rpath=$(d2kmoduledir)
 # libd2kxml_a_LIBADD = $(D2K_XML_LIBS)
 
-BASELIBS = -lsyndb -lcfg -lcoll -lmetric \
- -lmodules -lterrain -lctrl -ldynoAux -ldyno -ltmatrix -lsvd
+BASELIBS = -lsyndb -lcfg -lcoll -ldyno -lmetric \
+ -lmodules -lterrain -lctrl -ltmatrix -lsvd
 
-STANDALONELIBS = -lddmisc -ld2kmisc -lrapid
-STANDALONE_GLLIBS = $(D2K_FORMS_LIBS) $(GLLIB) $(GLULIB) $(STANDALONELIBS)
+STANDALONELIBS = -ldynoAux -ldyno -lddmisc -ld2kmisc -lrapid -lm
 
 d2k_xml_test_SOURCES = d2k-xml-test.cxx
 d2k_xml_test_LDFLAGS = -export-dynamic
 d2k_xml_test_LDADD   = libd2kxml.a $(D2K_XML_LIBS) \
- -levalDispGL -lsynGLDisp $(BASELIBS) $(STANDALONE_GLLIBS) @LIBDL@
+ -leval $(BASELIBS) $(STANDALONELIBS) @LIBDL@
 
 INCLUDES = $(D2K_FORMS_CPPFLAGS) $(D2K_XML_CPPFLAGS) \
  -I$(top_srcdir)/src/ddcore/misc/ \
  -I$(top_srcdir)/src/ddcore/matrix \
  -I$(top_srcdir)/src/dyno/mechanism/ \
  -I$(top_srcdir)/src/dyno/dynoAux/ \
- -I$(top_srcdir)/src/dyno/dynoDisp/ \
  -I$(top_srcdir)/src/d2k/misc/ \
  -I$(top_srcdir)/src/d2k/db \
  -I$(top_srcdir)/src/d2k/cfg \
@@ -56,7 +54,6 @@ LDFLAGS = $(D2K_LDFLAGS) -L$(top_builddir)/src/ddcore/misc \
  -L$(top_builddir)/src/d2k/eval \
  -L$(top_builddir)/src/d2k/terrain \
  -L$(top_builddir)/src/d2k/pm \
- -L$(top_builddir)/src/d2k/disp \
  -L$(top_builddir)/src/rapid
 
 EXTRA_DIST = test-config.xml d2k-robot-configuration.dtd

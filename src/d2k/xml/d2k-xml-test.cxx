@@ -29,7 +29,6 @@
 #include <ddglobals.h>
 #include <dynoUser.h>
 #include <dynoAux.h>
-#include <dynoDisp.h>
 
 #include <synDB.h>
 #include <paramParser.h>
@@ -41,42 +40,6 @@
 
 struct module;
 #include "xmlmodule.h"
-
-int
-doEvaluation(evaluator *ev, configuration *cfg, int print_components)
-{
-  static char *fn = "doEvaluator";
-  printf ("%s: checkpoint %d\n", fn, 1);
-  if (!ev->init(cfg)) {
-    logError("doEvaluation");
-    logPrintf("  %s::init() failed.\n", ev->className());
-    return 0;
-  }
-  if ( print_components ) { printComponents(cfg); }
-
-  printf ("%s: checkpoint %d\n", fn, 2);
-  double start = getSecs();
-  printf ("%s: checkpoint %d\n", fn, 3);
-  ev->evaluateConfiguration();
-  double end = getSecs();
-  
-  printf ("%s: checkpoint %d\n", fn, 4);
-  if (ev->verboseLevel >= SO_INFO) {
-    logPrintf("finished evaluation: %.3f seconds\n", end-start);
-  }
-    
-  for (int i = 0; i < ev->metrics.n; i++) {
-    ev->getMetric(i)->print(stdout);
-  }
-  
-  ev->cleanup();
-  delete cfg;
-  if (ev->ds) delete ev->ds;
-  ev->ds = NULL;
-
-  ev->cfg = NULL;
-  return 1;
-}
 
 void
 list_module_types (void)
@@ -91,7 +54,6 @@ list_module_types (void)
 }
 
 
-#define END_TIME 10.0
 int
 main(int argc, char *argv[])
 {
@@ -101,36 +63,26 @@ main(int argc, char *argv[])
   triple gravity;
 
   componentDB   *compDB = NULL;
-  evaluator     *ev     = NULL;
-  dynoDisplay   *disp   = NULL;
   dynamicSystem *ds     = NULL;
   configuration *cfg    = NULL;
 
-  char *paramfile  = "test.p";
-  char *dbfile     = "newDB";
-  char *evfile     = "eval.p";
-  char *cfgfile    = "test.l";
+  char *paramfile  = NULL;
+  char *dbfile     = NULL;
+  char *cfgfile    = NULL;
   char *svcfgfile  = NULL;
   char *mod_template = NULL;
-  int  no_display    = 0;
   int  list_modules  = 0;
   int  print_components = 0;
   char *config_convert_root = NULL;
   char *pm_shared_library = NULL;
   char *eval_shared_library = NULL;
 
-  uniformField *gravityInfluence = NULL;
-
   initializeDB(initializeEvalDB);
 
   {
     static struct poptOption poptions[] = {
-      { "pfile", 'p',	   POPT_ARG_STRING, &paramfile, 0, 
-	"parameter file", "<file>" },
       { "dbfile", 'd',	   POPT_ARG_STRING, &dbfile, 0, 
 	"database file",  "<file>" },
-      { "evfile", 'e',	   POPT_ARG_STRING, &evfile, 0, 
-	"evalution-spec file",  "<file>" },
       { "cfgfile", 'c',	   POPT_ARG_STRING, &cfgfile, 0, 
 	"configuration file",  "<file>" },
       { "svcfgfile", 's',  POPT_ARG_STRING, &svcfgfile, 0, 
@@ -147,8 +99,6 @@ main(int argc, char *argv[])
 	"load pm module library", "<name>" },
       { "load-eval-lib", 'E', POPT_ARG_STRING, &eval_shared_library, 'E',
 	"load pm module library", "<name>" },
-      { "no-display", 'n', POPT_ARG_NONE, &no_display, 0, 
-	"turn-off display",  NULL },
       POPT_AUTOHELP
       { NULL, (char)0, 0, NULL, 0, NULL, NULL }
     };
@@ -214,16 +164,6 @@ main(int argc, char *argv[])
     exit (0);
   }
 
-  printf ("Parsing param file '%s'\n", paramfile);
-  if (!parser.parseFile(paramfile)) {
-    logError("main");
-    logPrintf("  couldn't parse %p.\n", paramfile);
-    exit(-1);
-  }
-
-  printf ("Evaluator from file '%s'\n", evfile);
-  ev = evaluator::createEvaluatorFromFile (evfile);
-
   compDB = parseComponentFile (dbfile);
   if (! compDB ) {
     logError("main");
@@ -238,12 +178,7 @@ main(int argc, char *argv[])
   if ( svcfgfile ) {
     d2kWriteXMLConfigFile (svcfgfile, cfg);
   }
-
-  if ( ! ev ) {
-    logPrintf ("Quitting because creation of evaluator failed.\n");
-    return 1;
-  }
-  doEvaluation (ev, cfg, print_components);
+  printf ("Configuration OK\n");
 
   return 0;
 }
