@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: synGLDisp.h,v 1.21 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: synGLDisp.h,v 1.22 2002/01/27 17:02:20 xrayjones Exp $
 //
 // Change history:
 //   $Log: synGLDisp.h,v $
+//   Revision 1.22  2002/01/27 17:02:20  xrayjones
+//   Fixed collisionDetector bug
+//
 //   Revision 1.21  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -257,20 +260,5 @@ public:
 
   virtual int updateAndDraw(void);
 };
-
-#if 0
-class workspaceBoundaryGLDisplay : public objGLDisplay {
-public:
-
-  workspaceBoundaryGLDisplay(synGLDisplay *synDisp,
-			   double x1, double y1, double x2, double y2);
-};
-
-class obstacleGLDisplay : public objGLDisplay {
-public:
-  obstacleGLDisplay(obstacle *o, synGLDisplay *synDisp);
-  ~obstacleGLDisplay(void);
-};
-#endif
 
 #endif /* INCsynGLDisp_h */

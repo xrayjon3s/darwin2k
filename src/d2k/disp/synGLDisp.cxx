@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: synGLDisp.cxx,v 1.59 2002/01/27 06:38:34 xrayjones Exp $
+//   $Id: synGLDisp.cxx,v 1.60 2002/01/27 17:02:20 xrayjones Exp $
 //
 // Change history:
 //   $Log: synGLDisp.cxx,v $
+//   Revision 1.60  2002/01/27 17:02:20  xrayjones
+//   Fixed collisionDetector bug
+//
 //   Revision 1.59  2002/01/27 06:38:34  xrayjones
 //   Lots of changes for multi-cfg stuff
 //
@@ -1144,103 +1147,6 @@ int tetherGLDisplay::updateAndDraw(void) {
 
   return 1;
 }
-
-#if 0
-obstacleGLDisplay::obstacleGLDisplay(obstacle *o, synGLDisplay *SynDisp) : 
-  objGLDisplay(SynDisp) 
-{ 
-  int i;
-  
-  sep = new SoSeparator;
-  faceSet = new SoIndexedFaceSet;
-  coords = new SoCoordinate3;
-
-  coords->point.setNum(2*o->np);
-  faceSet->coordIndex.setNum(7*o->np+2);
-  faceSet->materialIndex.setNum(0);
-
-  SoMaterial *material = new SoMaterial;
-  material->diffuseColor.setNum(1);
-  material->ambientColor.setNum(1);
-  material->specularColor.setNum(1);
-  material->diffuseColor.setValue(0.6, 0.6, 0.6);
-  material->ambientColor.setValue(0.6, 0.6, 0.6);
-  material->specularColor.setValue(0.4, 0.4, 0.4);
-  material->shininess.setValue(0.0);
-  sep->addChild(material);
-
-  for (i = 0; i < o->np; i++) {
-    coords->point.set1Value(2*i, o->pts[i](0), o->pts[i](1), 0); 
-    coords->point.set1Value(2*i+1, o->pts[i](0), o->pts[i](1), o->h);
-    faceSet->coordIndex.set1Value(5*i, 2*i);
-    if (i != o->np-1) {
-      faceSet->coordIndex.set1Value(5*i+1, 2*i+2);
-      faceSet->coordIndex.set1Value(5*i+2, 2*i+3);
-    } else {
-      faceSet->coordIndex.set1Value(5*i+1, 0);
-      faceSet->coordIndex.set1Value(5*i+2, 1);
-    }
-    faceSet->coordIndex.set1Value(5*i+3, 2*i+1);
-    faceSet->coordIndex.set1Value(5*i+4, SO_END_FACE_INDEX);
-  }
-  
-  if (gldispVerboseLevel >= SO_DEBUG) {
-    for (i = 0; i < coords->point.getNum(); i++) {
-      logPrintf("%d (%f %f %f)\n", i,
-		coords->point[i][0],
-		coords->point[i][1],
-		coords->point[i][2]);
-    }
-  }
-
-  for (i = 0; i < o->np; i++) {
-    faceSet->coordIndex.set1Value(5*o->np+i, 2*i+1);
-  }
-  faceSet->coordIndex.set1Value(6*o->np, SO_END_FACE_INDEX);
-  for (i = o->np-1; i >= 0; i--) {
-    faceSet->coordIndex.set1Value(6*o->np+i+1, 2*i);
-  }
-  faceSet->coordIndex.set1Value(7*o->np+1, SO_END_FACE_INDEX);
-
-  if (gldispVerboseLevel >= SO_DEBUG) {
-    for (i = 0; i < faceSet->coordIndex.getNum(); i++) {
-      if (faceSet->coordIndex[i] == SO_END_FACE_INDEX) {
-	logPrintf("\n");
-      } else logPrintf("%d ", faceSet->coordIndex[i]);
-    }
-  }
-  sep->addChild(coords);
-  sep->addChild(faceSet);
-  synDisp->scene->addChild(sep);
-}
-
-workspaceBoundaryGLDisplay::workspaceBoundaryGLDisplay(synGLDisplay *SynDisp,
-						   double x1, double y1, 
-						   double x2, double y2) :
-  objomponentGLDisplay(SynDisp) 
-{
-  sep = new SoSeparator;
-  coords = new SoCoordinate3;
-  coords->point.setNum(0);
-  lineset = new SoLineSet;
-
-  coords->point.setNum(5);
-  coords->point.set1Value(0, x1, y1, 0);
-  coords->point.set1Value(1, x1, y2, 0);
-  coords->point.set1Value(2, x2, y2, 0);
-  coords->point.set1Value(3, x2, y1, 0);
-  coords->point.set1Value(4, x1, y1, 0);
-
-  lineset->startIndex = 0;
-  lineset->numVertices.setNum(1);
-  lineset->numVertices.set1Value(0, 5);
-
-  sep->addChild(coords);
-  sep->addChild(lineset);
-  
-  synDisp->scene->addChild(sep);
-}
-#endif
 
 static double modelviewMatrix[4][4], projectionMatrix[4][4];
 //

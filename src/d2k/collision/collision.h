@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: collision.h,v 1.10 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: collision.h,v 1.11 2002/01/27 17:02:20 xrayjones Exp $
 //
 // Change history:
 //   $Log: collision.h,v $
+//   Revision 1.11  2002/01/27 17:02:20  xrayjones
+//   Fixed collisionDetector bug
+//
 //   Revision 1.10  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -106,6 +109,11 @@ public:
    * product of the two object's coefficients.  A value of 1.0 for defaultMuD
    * is reasonable, since obstacles typicall have a non-unity coefficient. */
   double defaultMuD;
+
+  /** The name of the file containing the obstacles, if obstacles should be
+   * read from a file (or NULL if no file).
+   */
+  const char *obstacleFilename;
 
   ptrList obstacles;
 

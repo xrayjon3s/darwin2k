@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: collision.cxx,v 1.13 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: collision.cxx,v 1.14 2002/01/27 17:02:20 xrayjones Exp $
 //
 // Change history:
 //   $Log: collision.cxx,v $
+//   Revision 1.14  2002/01/27 17:02:20  xrayjones
+//   Fixed collisionDetector bug
+//
 //   Revision 1.13  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -64,12 +67,15 @@ collisionDetector::collisionDetector(void) {
   toolMode = 0;
   defaultMuS = 1.0;
   defaultMuD = 1.0;
+  obstacleFilename = NULL;
 }
 
 collisionDetector::~collisionDetector(void) {
+  if (obstacleFilename) delete [] obstacleFilename;
 }
 
 int collisionDetector::cleanup(void) {
+  dc = NULL;
   if (!cfg) return 1;
   return d2kComponent::cleanup();
 }
@@ -77,7 +83,6 @@ int collisionDetector::cleanup(void) {
 int collisionDetector::readParams(paramParser *p) {
   int readObstacles;
   int readSelfCollisions = 0;
-  const char *obstacleFilename;
   int checkSelfCollisions = 0;
 
   if (p->GET_INT(checkSelfCollisions)) {
@@ -107,24 +112,12 @@ int collisionDetector::readParams(paramParser *p) {
   p->QGET_DOUBLE(defaultMuD);
 
   if (readObstacles) {
-    if (!p->GET_STRING(obstacleFilename)) {
+    if (p->GET_STRING(obstacleFilename)) {
+      obstacleFilename = copyString(obstacleFilename);
+    } else {
       if (verboseLevel > SO_ERRORS) {
 	logError("collisionDetector::readParams()");
 	logPrintf("  no obstacleFilename specified, but readObstacles = 1.\n");
-      }
-      return 0;
-    }
-  }
-
-  if (dc) delete dc;
-  
-  if (readObstacles) {
-    dc = daInitializeObstacles(sim->ds, obstacleFilename);
-    if (dc->verboseLevel < verboseLevel) dc->verboseLevel = verboseLevel;
-    if (!dc) {
-      if (verboseLevel >= SO_ERRORS) {
-	logError("collisionDetector::readParams");
-	logPrintf("  couldn't parse obstacle file %s\n", obstacleFilename);
       }
       return 0;
     }
@@ -143,7 +136,17 @@ int collisionDetector::init(ptrList *Cfgs) {
     logPrintf("  d2kComponent::init failed\n");
   }
   
-  dc = daAddContactor(sim->ds);
+  if (obstacleFilename) {
+    dc = daInitializeObstacles(sim->ds, obstacleFilename);
+    if (dc->verboseLevel < verboseLevel) dc->verboseLevel = verboseLevel;
+    if (!dc) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("collisionDetector::readParams");
+	logPrintf("  couldn't parse obstacle file %s\n", obstacleFilename);
+      }
+      return 0;
+    }
+  }
 
   for (j = 0; j < cfgs.n; j++) {
     configuration *c = getCfg(j);
