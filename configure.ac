@@ -92,7 +92,8 @@ AC_SUBST(LAPACK_LIBS)
 BLAS_LIBS=""
 LAPACK_LIBS=""
 if test "$enable_lapack" = no; then enable_lapack=""; fi
-if test \( "$enable_lapack" \) -a \( "$F77" \); then
+if test "$enable_lapack"; then
+  if test "$F77"; then
     AC_F77_LIBRARY_LDFLAGS
     AC_F77_DUMMY_MAIN
     AC_F77_WRAPPERS
@@ -102,6 +103,7 @@ if test \( "$enable_lapack" \) -a \( "$F77" \); then
     if test "$BLAS_LIBS"; then
 	AC_CHECK_LIB(lapack,$LAPACKCHECKFN,LAPACK_LIBS="-llapack $BLASLIBS",,$BLAS_LIBS)
     fi
+  fi
 fi
 AM_CONDITIONAL(D2K_USE_LAPACK, test "$LAPACK_LIBS")
 if test "$LAPACK_LIBS"; then

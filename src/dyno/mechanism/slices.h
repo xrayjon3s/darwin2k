@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: slices.h,v 1.6 2002/03/17 05:12:15 xrayjones Exp $
+//   $Id: slices.h,v 1.7 2003/01/16 21:22:17 xrayjones Exp $
 //
 // Change history:
 //   $Log: slices.h,v $
+//   Revision 1.7  2003/01/16 21:22:17  xrayjones
+//   Fixed bugs in Solaris version
+//
 //   Revision 1.6  2002/03/17 05:12:15  xrayjones
 //   Fixed bugs
 //
@@ -81,8 +84,8 @@ class matrixSlice {
   static matrixSlice *newMatrixSlice(matrix *m, int c0 = 0);
   static void deleteFreeList(void);
 
-  inline friend matrixSlice* ::newMatrixSlice(int n, int c0 = 0);
-  inline friend matrixSlice* ::newMatrixSlice(matrix *m, int c0 = 0);
+  inline friend matrixSlice* newMatrixSlice(int n, int c0 = 0);
+  inline friend matrixSlice* newMatrixSlice(matrix *m, int c0 = 0);
 };
 
 
@@ -124,11 +127,11 @@ inline void mmultAccumC6(matrix &result, matrix &m1, matrix &m2);
 #define PRINT_SMATRIX(m) {logPrintf("%s: \n", #m); m.print(); logPrintf("\n");}
 #define LPRINT_SMATRIX(m) {logPrintf("%s: \n", #m); m.print(9); logPrintf("\n");}
 
-inline matrixSlice* ::newMatrixSlice(int n, int c0 = 0) {
+inline matrixSlice* newMatrixSlice(int n, int c0 = 0) {
   return matrixSlice::newMatrixSlice(n, c0);
 }
 
-inline matrixSlice* ::newMatrixSlice(matrix *m, int c0 = 0) {
+inline matrixSlice* newMatrixSlice(matrix *m, int c0 = 0) {
   return matrixSlice::newMatrixSlice(m, c0);
 }
 
