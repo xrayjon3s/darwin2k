@@ -1,12 +1,14 @@
 #CXXFLAGS = -g -O6
 d2klib_LIBRARIES = libdyno.a
 libdyno_a_SOURCES = \
+	constraint.cxx\
+	mechanism.cxx\
+	csolve.cxx\
         slices.cxx\
 	link.cxx\
+	joint.cxx\
 	part.cxx\
 	assembly.cxx\
-	mechanism.cxx\
-	constraint.cxx\
 	collision.cxx\
 	contactor.cxx\
 	dynamicSystem.cxx\
@@ -17,8 +19,6 @@ libdyno_a_SOURCES = \
 	solver.cxx\
         mpoly.cxx\
 	connections.cxx\
-	joint.cxx\
-	csolve.cxx\
 	dynoGlobals.cxx\
 	volInt.cxx
 

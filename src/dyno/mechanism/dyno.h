@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dyno.h,v 1.84 2002/02/24 03:46:40 xrayjones Exp $
+//   $Id: dyno.h,v 1.85 2002/02/27 06:11:22 xrayjones Exp $
 //
 // Change history:
 //   $Log: dyno.h,v $
+//   Revision 1.85  2002/02/27 06:11:22  xrayjones
+//   argh
+//
 //   Revision 1.84  2002/02/24 03:46:40  xrayjones
 //   Adding featherstone constraint stuff
 //
@@ -1091,6 +1094,7 @@ class link : public synObject {
   friend class assembly;
   friend class dynamicSystem;
   friend class constraintSolver;
+  friend class constraint;
 
   void recursePartGraph(part *p, ownerSegment *ms, ptrHash *v);
   void updateParentTransform(void);

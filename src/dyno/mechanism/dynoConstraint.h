@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoConstraint.h,v 1.44 2002/02/24 03:46:40 xrayjones Exp $
+//   $Id: dynoConstraint.h,v 1.45 2002/02/27 06:11:22 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoConstraint.h,v $
+//   Revision 1.45  2002/02/27 06:11:22  xrayjones
+//   argh
+//
 //   Revision 1.44  2002/02/24 03:46:40  xrayjones
 //   Adding featherstone constraint stuff
 //
@@ -291,7 +294,10 @@ public:
    */
   virtual int deleteConstraintEquations(void) = 0;
 
-  /** Sets the constant terms for the constraint's s-val equations.
+  /** Sets the constant terms for the constraint's s-val equations.  This
+   * method should also set or clear 'active', if the state is being changed. 
+   * Alternatively, another object can modify 'active' sometime before
+   * setDynamicValues is called.
    * Derived classes must override this method.
    */
   virtual int setDynamicValues(void) = 0;
@@ -875,7 +881,10 @@ public:
   inline const double *getCoefficients(int whichDof) const { 
     return coef.elem(); 
   }
-  int eval(int onlyConst = 0);
+  inline int eval(int onlyConst = 0) {
+    coef(gindex+1) = 1;
+  }
+
   inline int satisfied(const vector &a, const vector &f, int j) {
     if (fabs(jt->vel(jdim)) > vtol) return 1;
     return bconstraint::satisfied(a, f, j);
@@ -884,7 +893,7 @@ public:
 
   // no svals for this constraint, so these methods are trivial
   inline int deleteConstraintEquations(void) { return 1; }
-  inline int setDynamicValues(void) { return 1; }
+  inline int setDynamicValues(void);
   inline int setDirtyFlags(void) { jdirty = 1; return 1; }
   inline int updateFlags(void) { return 1; }
   int resize(int newSize);
@@ -944,7 +953,7 @@ public:
 
   // this constraint doesn't allocate any svals, so these methods
   // are all trivial.
-  inline int setDynamicValues(void) { return 1; }
+  inline int setDynamicValues(void);
   inline int setDirtyFlags(void) { jdirty = 1; return 1; }
   inline int updateFlags(void) { return 1; }
   int resize(int newSize);
@@ -1521,6 +1530,30 @@ inline void constraint::resizeJacobian(void) {
   Jc.resize(dim(), mech->numDOFs);
 }
 
+inline int limitConstraint::setDynamicValues(void) {
+  if (jt->pos(jdim) <= jt->min(jdim) + tol) {
+    // need +ve constraint force
+    active = 1;
+    sense = 1;
+  } else if (jt->pos(jdim) >= jt->max(jdim) - tol) {
+    // need -ve constraint force
+    active = 1;
+    sense = -1;
+  } else {
+    active = sense = 0;
+  }
+  return 1;
+}
+
+inline int jointStictionConstraint::setDynamicValues(void) {
+  if (fabs(jt->vel(jdim)) > vtol) {
+    active = 0;
+  } else {
+    active = 1;
+  }
+  return 1;
+}
+  
 //@}
 
 #endif /* INCconstraint_h */

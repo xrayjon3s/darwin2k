@@ -12,6 +12,7 @@ extern int dsVerboseLevel;  // for dynamicSystems
 extern int collisionVerboseLevel;
 extern double dynoJointVelTol;
 extern int useFeatherstone;
+extern int useFeatherstoneConstraints;
 
 //////////////////////////////////////////////////////////////////////
 //

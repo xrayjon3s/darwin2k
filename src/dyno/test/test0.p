@@ -1,20 +1,23 @@
-int whichTest = 4;
+int whichTest = 2;
 double endTime = 20.0;
 double dt = 0.03;
 int testSize = 4;
 int useFeatherstone = 1;
-int armLength = 30;
-int useDisplay = 0;
-int fudgeInertials = 0;
+int useFeatherstoneConstraints = 1;
+int armLength = 1;
+int useDisplay = 1;
+int fudgeInertials = 1;
 int setVelocity = 0;
 
 int dynamicVerboseLevel = 0;
 int mechVerboseLevel = 0;
+int constraintVerboseLevel = 4;
+int constraintApplyImpluses = 0;
 
 int freeBase = 0;
 double gravityX = 0;
 double gravityY = 0;
-double gravityZ = -9.8;
+double gravityZ = 9.8;
 
 /*
 double initQR = 0.7071;
@@ -22,17 +25,18 @@ double initQI = 0.7071;
 double initQJ = 0;
 double initQK = 0;
 */
+/*
 double initQR = 0.8;
 double initQI = 0.5;
 double initQJ = 0;
 double initQK = -0.5;
-
+*/
 
 double initPosX = 0;
 double initPosY = 0;
 double initPosZ = 0;
 
-int addJointLimits = 0;
+int addJointLimits = 1;
 double viscousFriction = -2;
 double dryFriction = -2;
 double inertia = -1;

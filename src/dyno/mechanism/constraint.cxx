@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: constraint.cxx,v 1.66 2002/02/24 03:46:40 xrayjones Exp $
+// $Id: constraint.cxx,v 1.67 2002/02/27 06:11:22 xrayjones Exp $
 //
 // Change History:
 //   $Log: constraint.cxx,v $
+//   Revision 1.67  2002/02/27 06:11:22  xrayjones
+//   argh
+//
 //   Revision 1.66  2002/02/24 03:46:40  xrayjones
 //   Adding featherstone constraint stuff
 //
@@ -200,7 +203,14 @@ int constraint::addToSystem(void) {
     logPrintf("  before creating a constraint on a mechanism\n");
     return 0;
   }
+
   inSystem = 1;
+
+  for (i = 0; i < links.n; i++) {
+    link *l = (link *)links(i);
+    l->constraints.addPtr(this);
+  }
+
   return 1;
 }
 
@@ -489,7 +499,7 @@ int rigidClosure::eval(int onlyConst) {
 #if DO_CHECKS
   if (!vDotDiff) {
     logError("rigidClosure::eval");
-    logPrintf("svals have not been allocatd.\n");
+    logPrintf("svals have not been allocated.\n");
     return 0;
   }
 #endif
@@ -645,7 +655,7 @@ const double *rigidClosure::getCoefficients(int whichDof) const {
 #if DO_CHECKS
   if (!vDotDiff) {
     logError("rigidClosure::eval");
-    logPrintf("svals have not been allocatd.\n");
+    logPrintf("svals have not been allocated.\n");
     return 0;
   }
 #endif
@@ -867,7 +877,7 @@ int ballJointConstraint::eval(int onlyConst) {
 #if DO_CHECKS
   if (!vDotDiff) {
     logError("ballJointConstraint::eval");
-    logPrintf("svals have not been allocatd.\n");
+    logPrintf("svals have not been allocated.\n");
     return 0;
   }
 #endif
@@ -991,7 +1001,7 @@ const double *ballJointConstraint::getCoefficients(int whichDof) const {
 #if DO_CHECKS
   if (!vDotDiff) {
     logError("ballJointConstraint::eval");
-    logPrintf("svals have not been allocatd.\n");
+    logPrintf("svals have not been allocated.\n");
     return 0;
   }
 #endif
@@ -1253,7 +1263,7 @@ int planarPinConstraint::eval(int onlyConst) {
 #if DO_CHECKS
   if (!vDotDiffPx || !vDotDiffPy) {
     logError("planarPinConstraint::eval");
-    logPrintf("svals have not been allocatd.\n");
+    logPrintf("svals have not been allocated.\n");
     return 0;
   }
 #endif
@@ -1402,7 +1412,7 @@ const double *planarPinConstraint::getCoefficients(int whichDof) const {
 #if DO_CHECKS
   if (!vDotDiff) {
     logError("planarPinConstraint::eval");
-    logPrintf("svals have not been allocatd.\n");
+    logPrintf("svals have not been allocated.\n");
     return 0;
   }
 #endif
@@ -1510,6 +1520,9 @@ limitConstraint::limitConstraint(joint *Jt, int Jdim) {
   if (tol < 1e-4) tol = 5e-4;
   active = 0;
 
+  links.addPtr(jt->l0);
+  links.addPtr(jt->l1);
+
   C = 0;
   Cdot = 0;
 }
@@ -1535,28 +1548,69 @@ int limitConstraint::resize(int newSize) {
 }
 
 int limitConstraint::computeLinkJacobian(link *l, matrix &J) {
+  int sign;
+
+  if (l == jt->l1) {
+    sign = sense;
+  } else {
+    sign = -sense;
+  }
+  triple v = sign*jt->axis[0];
+
+  if (jt->type == joint::PRISMATIC) {
+    J.elem(0) = 0;
+    J.elem(1) = 0;
+    J.elem(2) = 0;
+    J.elem(3) = v(0);
+    J.elem(4) = v(1);
+    J.elem(5) = v(2);
+  } else {
+    J.elem(0) = v(0);
+    J.elem(1) = v(1);
+    J.elem(2) = v(2);
+    J.elem(3) = 0;
+    J.elem(4) = 0;
+    J.elem(5) = 0;
+  }
   return 1;
 }
 
 int limitConstraint::computeLinkJacobianT(link *l, matrix &Jt) {
+  int sign;
+
+  if (l == jt->l1) {
+    sign = sense;
+  } else {
+    sign = -sense;
+  }
+  triple v = sign*jt->axis[0];
+
+  if (jt->type == joint::PRISMATIC) {
+    Jt.elem(0) = v(0);
+    Jt.elem(1) = v(1);
+    Jt.elem(2) = v(2);
+    Jt.elem(3) = 0;
+    Jt.elem(4) = 0;
+    Jt.elem(5) = 0;
+  } else {
+    Jt.elem(0) = 0;
+    Jt.elem(1) = 0;
+    Jt.elem(2) = 0;
+    Jt.elem(3) = v(0);
+    Jt.elem(4) = v(1);
+    Jt.elem(5) = v(2);
+  }
   return 1;
 }
 
 int limitConstraint::eval(int onlyConst) {
-  active = sense = 0;
-
   // first, figure out if the constraint is active, and if so, the
   // direction in which the constraint force should act
-  if (jt->pos(jdim) <= jt->min(jdim) + tol) {
-    // need +ve constraint force
-    active = 1;
-    sense = 1;
+  if (sense == 1) {
     C(0) = jt->pos(jdim) - jt->min(jdim);
     Cdot(0) = jt->vel(jdim);
-  } else if (jt->pos(jdim) >= jt->max(jdim) - tol) {
+  } else if (sense == -1) {
     // need -ve constraint force
-    active = 1;
-    sense = -1;
     C(0) = jt->max(jdim) - jt->pos(jdim);
     Cdot(0) = -jt->vel(jdim);
   } else {
@@ -1690,21 +1744,6 @@ int jointStictionConstraint::computeLinkJacobianT(link *l, matrix &Jt) {
 
 void jointStictionConstraint::print(int printVal) {
   logPrintf("	active = %d\n", active);
-}
-
-int jointStictionConstraint::eval(int onlyConst) {
-  active = 0;
-
-  if (fabs(jt->vel(jdim)) > vtol) {
-    /* not active */
-    active = 0;
-    coef(gindex+1) = 0;
-  } else {
-    active = 1;
-    coef(gindex+1) = 1;
-  }
-
-  return 1;
 }
 
 const linkForceRecord *jointStictionConstraint::getForces(void) {
@@ -2023,7 +2062,6 @@ int contactConstraint::eval(int onlyConst) {
     C(0) = (xworld-cworld)*n;
   }
   Cdot = Jc*(*mech->systemVel);
-  // if (C(0) <= 0) active = 1; // this should be set by creator
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("%s %p: c = %g cdot = %g\n", className(), this, C(0), Cdot(0));
     PRINT_TRIPLE(xworld);
@@ -2300,7 +2338,6 @@ int frictionContact::eval(int onlyConst) {
   C(2) = (xworld-cworld)*ty;
   Cdot = Jc*(*mech->systemVel);
 
-  // if (C(0) <= 0) active = 1; // this should be set by creator
   double vel = sqrt(Cdot(1)*Cdot(1) + Cdot(2)*Cdot(2));
   if (vel > FRICTION_SLIDE_TOL) { 
     dx = -Cdot(1);

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: matrix.h,v 1.27 2002/02/24 03:46:40 xrayjones Exp $
+//   $Id: matrix.h,v 1.28 2002/02/27 06:11:22 xrayjones Exp $
 //
 // Change history:
 //   $Log: matrix.h,v $
+//   Revision 1.28  2002/02/27 06:11:22  xrayjones
+//   argh
+//
 //   Revision 1.27  2002/02/24 03:46:40  xrayjones
 //   Adding featherstone constraint stuff
 //
@@ -535,6 +538,9 @@ public:
   /// returns a reference to element (r, c)
   inline double &elem(int r, int c) { return ptr[r*nc+c]; }
 
+  /// returns a reference to i'th element
+  inline double &elem(int i) { return ptr[i]; }
+
   /** returns a pointer to the matrix's storage space.  Note that this
    * space may either be part of the matrix's internal space, or may
    * be dynamically allocated. */
@@ -548,6 +554,7 @@ public:
 
   inline const double &operator()(int r, int c) const { return ptr[r*nc+c]; }
   inline double elem(int r, int c) const { return ptr[r*nc+c]; }
+  inline double elem(int i) const { return ptr[i]; }
   inline const double *elem(void) const { return ptr; }
   inline const double *addr(int r, int c) const { return ptr+r*nc+c; }
   inline const double *rowAddr(int row) const { return ptr+nc*row; }

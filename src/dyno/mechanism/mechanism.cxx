@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.77 2002/02/24 03:46:40 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.78 2002/02/27 06:11:22 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.78  2002/02/27 06:11:22  xrayjones
+//   argh
+//
 //   Revision 1.77  2002/02/24 03:46:40  xrayjones
 //   Adding featherstone constraint stuff
 //
@@ -1659,7 +1662,10 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
     setDynamicValues();
   }
   if (baseType == PLANAR_BASE) tryFeatherstone = 0;
-  if (tryFeatherstone && !constraintsActive) return 1;
+  if (tryFeatherstone && !constraintsActive || useFeatherstoneConstraints) {
+    dynamicsDirty = 0;
+    return 1;
+  }
 
   // we need to fill out the M and V matrices; make sure they're
   // allocated.  Note that this function is called for parent
@@ -1997,15 +2003,23 @@ int mechanism::computeAccelerationFromTorque(double *state,
       }
     }
   } else {
-    retval = computeSystemInverse();
-    if (!retval) {
-      logError("mechanism::computeAccelerationFromTorque");
-      logPrintf("  computeSystemInverse() failed\n");
-      PRINT_MATRIX(*Ms);
-      retval = 0;
+    if (useFeatherstoneConstraints) {
+      if (!computeDynamicsF()) {
+	logError("mechanism::computeAccelerationFromTorque");
+	logPrintf("  Featherstone dynamics failed\n");
+	return 0;
+      }
+    } else {
+      retval = computeSystemInverse();
+      if (!retval) {
+	logError("mechanism::computeAccelerationFromTorque");
+	logPrintf("  computeSystemInverse() failed\n");
+	PRINT_MATRIX(*Ms);
+	retval = 0;
+      }
+      retval = 1;
+      *systemAcc = *Minvs*TmV;
     }
-    retval = 1;
-    *systemAcc = *Minvs*TmV;
 
     if (!cs) {
       cs = new constraintSolver(this);
@@ -3465,17 +3479,20 @@ int mechanism::computeIandZ(link *l) {
       // tempResult = I*s*s'
       outerProduct6(tempResult, Is, jt->st);
 
-      // tempResult = I*s*s' + 1
+      // tempResult = -(I*s*s') / (s'*I*s)
+      mDiv6(tempResult, -child->sIs);
+
+      // tempResult = 1 - (I*s*s') / (s'*I*s)
       incrementDiagonal6(tempResult);
 
-      // D = toParent * (I*s*s' + 1)
+      // D = toParent * [ 1 - (I*s*s') / (s'*I*s) ]
       mmMult6(D, child->toParent, tempResult);
-
-      // D = toParent * (I*s*s' + 1) / (s'*I*s)
-      mDiv6(D, child->sIs);
 
       // transform child->F and add to F
       mmultAccum(l->F, D, child->F);
+
+      PRINT_MATRIX(D);
+      PRINT_SMATRIX(l->F);
     }
   }
 
@@ -3491,8 +3508,12 @@ int mechanism::computeIandZ(link *l) {
       }
       cdim += c->dim();
       matrixSlice *Jc = newMatrixSlice(c->dim(), c->index());
-      c->computeLinkJacobian(l, *Jc->m);
+      c->computeLinkJacobianT(l, *Jc->m);
       if (l->F.addSlice(Jc)) delete Jc;
+      logPrintf("constraint %d: findex = %d, dim = %d\n", i, c->index(),
+		c->dim());
+      PRINT_MATRIX(*Jc->m);
+      PRINT_SMATRIX(l->F);
     }
   }
 
@@ -3543,14 +3564,18 @@ int mechanism::computeAccelerationsF(link *l) {
       // tempResult = s*s'*I
       outerProduct6(tempResult, jt->s, child->sI);
 
-      // tempResult = s*s'*I + 1
+      // tempResult = -s*s'*I / (s'*I*s)
+      mDiv6(tempResult, -child->sIs); 
+
+      // tempResult = 1 - (s*s'*I) / (s'*I*s)
       incrementDiagonal6(tempResult);
 
       // U = (s*s'*I + 1)*fromParent
       mmMult6(U, tempResult, child->fromParent);
 
-      // U = -(s*s'*I + 1)*fromParent / (s'*I*s)
-      mDiv6(U, -child->sIs);  // FIXME - is this really negative?
+      // U = (1 - s*s'*I / (s'*I*s))*fromParent 
+
+      PRINT_MATRIX(U);
 
       //////////////////////////////
       // compute K
@@ -3563,12 +3588,15 @@ int mechanism::computeAccelerationsF(link *l) {
 	// K = -s*s' / (s'*I*s)
 	mDiv6(K, -child->sIs);
 
+	PRINT_MATRIX(K);
+
 	// child->H = K*child->F
 	mmult(child->H, K, child->F);
 
 	// child->H = U*this->H + K*child->F
 	// (skipping any blocks not in F)
 	mmultAccum(child->H, U, l->H, 1);
+	PRINT_SMATRIX(child->H);
       } else child->H.clear();
     }
     computeAccelerationsF(child);
@@ -3651,6 +3679,8 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
     l = root;
   } 
 
+  logPrintf("updateFeatherstone: link %d\n", l->idx);
+
   if (l->parent) {
     joint *jt = l->parentJoint;
 
@@ -3661,6 +3691,8 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
       // dq = s'*l->F*f
       vvMult6(dq, jt->st, tempV);
     } else dq = 0;
+
+    logPrintf("dq: %.3f\n", dq);
 
     // da = fromParent*parentDa
     mvMult6(da, l->fromParent, *parentDa);
@@ -3673,13 +3705,27 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
     
     // dq = s'*I*fromParent*parentDa - s'*F*f
     dq = dtemp - dq;
+
+    acc(jt->offset-offset) += dq;
+    
+    logPrintf("dq: %.3f\n", dq);
+    logPrintf("acc(%d): %.3f\n", jt->offset-offset, acc(jt->offset-offset));
     
     // da = fromParent*parentDa + s*dq
     vMultAccum6(da, jt->s, dq);
+
+    PRINT_VECTOR(da);
   } else {
     // no parent; just compute da
     if (baseType == FREE_BASE && l->F.ncols > 0) {
       mvMult(da, l->F, f);
+      PRINT_VECTOR(da);
+      acc(0) += da(0);
+      acc(1) += da(1);
+      acc(2) += da(2);
+      acc(3) += da(3);
+      acc(4) += da(4);
+      acc(5) += da(5);
     } else {
       da = 0;
     } 
@@ -3687,6 +3733,10 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
 
   for (i = 0; i < l->numChildren(); i++) {
     updateFeatherstone(f, l->getChild(i), &da);
+  }
+
+  if (!l->parent) {
+    
   }
 
   return 1;

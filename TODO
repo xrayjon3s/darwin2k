@@ -9,6 +9,9 @@ Priority:
   - merge setDynamicValues code
   - actuator inertias
   - multi-mechanism stuff
+  - fix impulse computation
+  - add links to constraints
+  - add/remove constraints to links
 ----------------------------------------------------------------------
 Reorganization:
 - For classes that use endPointRec->userData, do typechecking

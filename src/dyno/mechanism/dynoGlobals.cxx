@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoGlobals.cxx,v 1.19 2002/02/11 05:56:37 xrayjones Exp $
+//   $Id: dynoGlobals.cxx,v 1.20 2002/02/27 06:11:22 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoGlobals.cxx,v $
+//   Revision 1.20  2002/02/27 06:11:22  xrayjones
+//   argh
+//
 //   Revision 1.19  2002/02/11 05:56:37  xrayjones
 //   Working on Featherstone stuff
 //
@@ -51,6 +54,7 @@ int dsVerboseLevel = SO_WARNINGS;
 int collisionVerboseLevel = SO_WARNINGS;
 
 int useFeatherstone = 0;
+int useFeatherstoneConstraints = 0;
 
 int intersectVerboseLevel = SO_ERRORS;
 int patchVerboseLevel = SO_WARNINGS;
@@ -107,6 +111,7 @@ int parseGlobals(paramParser *p) {
   p->QGET_INT(mechVerboseLevel);
 
   p->QGET_INT(useFeatherstone);
+  p->QGET_INT(useFeatherstoneConstraints);
 
   p->QGET_DOUBLE(dynoJointVelTol);
 
