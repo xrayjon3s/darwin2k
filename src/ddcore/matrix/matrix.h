@@ -260,6 +260,9 @@ public:
 		 int mr0, int mc0, int mr1, int mc1);
   void clearBlock(int r, int c, int nr, int nc);
 
+  int compose(double rx, double ry, double rz);
+  int decompose(double &rx, double &ry, double &rz);
+
   void transpose(void); 
   void negate(void);
   friend matrix &transpose(matrix &dest, const matrix &src);

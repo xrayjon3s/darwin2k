@@ -646,7 +646,11 @@ pmObject *readFiles(char *pfilename) {
   //
   // parse .p file
   //
-  parser.parseFile(pfilename);
+  if (!d2kParseFile(&parser, pfilename)) {
+    logError("readFiles");
+    logPrintf("  couldn't parse file %s\n", pfilename);
+    return 0;
+  }
   if (!loadDynamicLibs(&parser, INITIALIZE_PM_TYPES)) {
     logWarning("readFiles");
     logPrintf("  Couldn't load dynamic libraries\n");

@@ -284,7 +284,7 @@ int joint::updateMatrix(void) {
   double cv, sv;
   
   if (matrixCurrent) return 1;
-  
+
   switch(type) {
   case PRISMATIC:
     xform[2][3] = sense ? pos(0) : -pos(0);

@@ -609,7 +609,6 @@ mpoly *extrudePolygon(int n, triple *pts, const triple &v,
 
   mpoly *poly = new mpoly;
   poly->density = density;
-  poly->setColor(color);
 
   triple *vert = new triple[2*n];
   polyhedronFace *f = new polyhedronFace[n+2];
@@ -640,6 +639,7 @@ mpoly *extrudePolygon(int n, triple *pts, const triple &v,
     f[n].indices[i] = n-i-1;
     f[n+1].indices[i] = n+i;
   }
+  poly->setColor(color);
 
   return poly;
 }

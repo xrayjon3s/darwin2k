@@ -1,4 +1,4 @@
-int preventInitialPose = 0;
+int preventInitialPose = 1;
 
 #libraries
 int numLibs = 2;

@@ -22,7 +22,7 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
-#include <globals.h>
+#include <dynoGlobals.h>
 #include <synObject.h>
 #include <log.h>
 #include <paramParser.h>
@@ -62,6 +62,11 @@ int d2kParseFile(paramParser *p, const char *filename) {
   if (!p->parseFile(filename)) {
     logError("d2kParseFile");
     logPrintf("  failed to parse file %s\n", filename);
+    return 0;
+  }
+  if (!parseGlobals(p)) {
+    logError("d2kParseFile");
+    logPrintf("  couldn't parse dyno globals in file %s\n", filename);
     return 0;
   }
   p->QGET_INT(gldispVerboseLevel);

@@ -34,13 +34,17 @@ static componentDB *compDB = NULL;
 
 int initializeEvalDB(void);
 
-void readMetrics(evaluator *ev, const char *pmFilename) {
+int readMetrics(evaluator *ev, const char *pmFilename) {
   int i, mode;
   char paramName[80];
   const char *funcName;
   int newMetricSpec = 0;
 
-  parser.parseFile(pmFilename);
+  if (!d2kParseFile(&parser, pmFilename)) {
+    logError("readMetrics");
+    logPrintf("  couldn't parse PM p-file %s\n", pmFilename);
+    return 0;
+  }
   parser.pushContext("populationManager");
   parser.getInt("numMetrics", ev->metricSpec.numMetrics);
   parser.QGET_INT(newMetricSpec);
@@ -100,6 +104,8 @@ void readMetrics(evaluator *ev, const char *pmFilename) {
     ev->metricSpec.specs[i].mode = (stateDependentMetric::statMode)mode;
     ev->metricSpec.specs[i].idx = 0;
   }
+
+  return 1;
 }
 
 evaluator *readFiles(const char *pmFilename, const char *evFilename) {
@@ -139,7 +145,11 @@ evaluator *readFiles(const char *pmFilename, const char *evFilename) {
 
   if (pmFilename) {
     printf("pm filename: %s\n", pmFilename);
-    readMetrics(ev, pmFilename);
+    if (!readMetrics(ev, pmFilename)) {
+      logError("readFiles");
+      logPrintf("  failed to read metrics\n");
+      return NULL;
+    }
     ev->createMetricsFromSpecs();
   }
 

@@ -1,9 +1,5 @@
 ** add force limiting for torque commands
--- dof-to-joint index
-   -- need to be able to get torque, vel, pos, acc for each dof
 -- add computed torque method
--- make sure vel, pos, acc for each mech get updated, or provide
-   methods for getting/setting
 -- look at constraint code for accuracy issues when a/f ~= 0
 -- check adding & removing obstacles on the fly
 -- optimize cholesky funcs

@@ -1162,6 +1162,52 @@ int inverse(matrix &B, const matrix &m, int *unused,
   return 1;
 }
 
+int matrix::compose(double rx, double ry, double rz) {
+  double cosRoll, sinRoll;
+  double cosYaw, sinYaw;
+  double cosPitch, sinPitch;
+  if (nr != 3 || nc != 3) resize(3, 3);
+
+  cosRoll = cos(rz); sinRoll = sin(rz);
+  cosPitch = cos(rx); sinPitch = sin(rx);
+  cosYaw = cos(ry); sinYaw = sin(ry);
+  
+  ptr[0] = cosRoll*cosYaw;
+  ptr[1] = cosRoll*sinYaw*sinPitch - sinRoll*cosPitch;
+  ptr[2] = cosRoll*sinYaw*cosPitch + sinRoll*sinPitch;
+  
+  ptr[3] = sinRoll*cosYaw;
+  ptr[4] = sinRoll*sinYaw*sinPitch + cosRoll*cosPitch;
+  ptr[5] = sinRoll*sinYaw*cosPitch - cosRoll*sinPitch;
+  
+  ptr[6] = -sinYaw;
+  ptr[7] =  cosYaw*sinPitch;
+  ptr[8] = cosYaw*cosPitch;
+
+  return 1;
+}
+
+int matrix::decompose(double &rx, double &ry, double &rz) {
+  double temp;
+
+  if (nr != 3 || nc != 3) {
+    logError("matrix::decompose");
+    logPrintf("  matrix is %d x %d, but must be 3x3 for this function\n",
+	      nr, nc);
+    return 0;
+  }
+  ry = atan2(-ptr[6], sqrt(sq(ptr[0]) + sq(ptr[3])));
+  temp = cos(ry);
+  if (temp) {
+    temp = 1.0/temp;
+    rz = atan2(ptr[3]*temp, ptr[0]*temp);
+    rx = atan2(ptr[7]*temp, ptr[8]*temp);
+  } else {
+    rz = atan2(ptr[3], ptr[0]);
+    rx = atan2(ptr[7], ptr[8]);
+  }
+  return 1;
+}
 
 
 //////////////////////////////////////////////////////////////////////

@@ -54,7 +54,7 @@ int antennaEvaluator::readParams(const char *filename) {
     printf("evaluator::readParams(%s) failed.\n", filename);
     return 1;
   }
-  p.parseFile(filename, "antennaEvaluator");
+  d2kParseFile(&p, filename);
 
   p.getDouble("terrainAmplitudeL", terrainAmplitudeL);
   p.getDouble("terrainAmplitudeR", terrainAmplitudeR);

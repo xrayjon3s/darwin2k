@@ -447,7 +447,7 @@ int evaluator::updateComponents(int &violated) {
 evaluator *evaluator::createEvaluatorFromFile(const char *pfilename) {
   const char *evalType;
 
-  if (!EVparser.parseFile(pfilename)) {
+  if (d2kParseFile(&EVparser, pfilename)) {
     logError("evaluator::createEvaluatorFromFile");
     logPrintf("error(s) while parsing %s\n", pfilename);
     return NULL;

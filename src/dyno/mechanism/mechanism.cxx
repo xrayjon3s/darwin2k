@@ -130,6 +130,171 @@ int mechanism::init(void) {
 
 //////////////////////////////////////////////////////////////////////
 //
+// int mechanism::countDOFs(void)
+//
+//////////////////////////////////////////////////////////////////////
+int mechanism::countDOFs(void) {
+  int i;
+
+  systemStateSize = 0;
+
+  if (!root) {
+    numDOFs = 0;
+    stateSize = 0;
+  }
+
+  switch(baseType) {
+  case FIXED_BASE:
+    rootDOFs = 0;
+    break;
+
+  case PLANAR_BASE:
+    rootDOFs = 3;
+    break;
+
+  case FREE_BASE:
+    rootDOFs = 6;
+    break;
+  }
+
+  numDOFs = rootDOFs;
+
+  for (i = 0; i < joints->n; i++) {
+    numDOFs += getJoint(i)->dim();
+  }
+
+  stateSize = numDOFs;
+  if (baseType == FREE_BASE) {
+    // need extra state entry for quaternion
+    stateSize++;  
+  }
+
+  systemStateSize = stateSize;
+  systemDOFs = numDOFs;
+
+  for (i = 0; i < children->n; i++) {
+    if (!getChild(i)->countDOFs()) {
+      logError("mechanism::countDOFs");
+      logPrintf("  countDOFs failed for child %d\n", i);
+      return 0;
+    }
+    systemDOFs += getChild(i)->numDOFs;
+    systemStateSize += getChild(i)->stateSize;
+  }
+
+  constraintDOFs = 0;
+  if (!parent) {
+    for (i = 0; i < bconstraints->n; i++) {
+      constraintDOFs += getBConstraint(i)->dim();
+    }
+
+    for (i = 0; i < uconstraints->n; i++) {
+      constraintDOFs += getUConstraint(i)->dim();
+    }
+  }
+
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int mechanism::allocateMatrices(void)
+//
+//////////////////////////////////////////////////////////////////////
+int mechanism::allocateMatrices(void) {
+  int i;
+
+  if (numDOFs < 0) {
+    if (!countDOFs()) {
+      logError("mechanism::allocateMatrices");
+      logPrintf("  countDOFs failed.\n");
+      return 0;
+    }
+  }
+  
+  M.resize(numDOFs, numDOFs);
+  T.resize(numDOFs);
+  acc.resize(numDOFs);
+  V.resize(numDOFs);
+
+  T = V = acc = 0;
+  M = 0;
+
+  if (parent) {
+    systemVel = parent->systemVel;
+    systemAcc = parent->systemAcc;
+  } else {
+    if (systemVel) systemVel->resize(systemDOFs);
+    else systemVel = new vector(systemDOFs);
+
+    if (numChildren() > 0) {
+      // need to allocate Ms, Ts, etc.
+
+      if (systemVarsAllocated) {
+
+	// already allocated system variables; just resize
+#if DYNO_USE_CHECKS	
+	if (!systemAcc || !Ms || !Ts || !Vs || !Minvs) {
+	  logError("mechanism::allocateMatrices");
+	  logPrintf("  systemVarsAllocated is 1, but some system\n");
+	  logPrintf("  variables are NULL:\n");
+	  logPrintf("  systemAcc = %p\n", systemAcc);
+	  logPrintf("  Ms = %p Ts = %p Vs = %p Minvs = %p",
+		    Ms, Ts, Vs, Minvs);
+	  return 0;
+	}
+#endif
+	Ms->resize(systemDOFs, systemDOFs);
+	Minvs->resize(systemDOFs, systemDOFs);
+	Vs->resize(systemDOFs);
+	Ts->resize(systemDOFs);
+	systemAcc->resize(systemDOFs);
+      } else {
+	// haven't allocated them yet; do it now
+	Ms = new matrix(systemDOFs, systemDOFs);
+	Minvs = new matrix(systemDOFs, systemDOFs);
+	Vs = new vector(systemDOFs);
+	Ts = new vector(systemDOFs);
+	systemAcc = new vector(systemDOFs);
+      }
+      systemVarsAllocated = 1;
+    } else {
+      // no children; just set pointers appropriately
+      Ms = &M;
+      Minvs = &Minv;
+      Ts = &T;
+      Vs = &V;
+      systemAcc = &acc;
+    }
+  }
+
+  if (!parent && constraintDOFs > 0) {
+    if (Mc) Mc->resize(systemDOFs, constraintDOFs);
+    else Mc = new matrix(systemDOFs, constraintDOFs);
+    
+    if (Ec) Ec->resize(constraintDOFs, systemDOFs+constraintDOFs);
+    else Ec = new matrix(constraintDOFs, systemDOFs+constraintDOFs);
+
+    if (accF) accF->resize(systemDOFs + constraintDOFs);
+    else accF = new vector(systemDOFs + constraintDOFs);
+
+    if (Vc) Vc->resize(constraintDOFs);
+    else Vc = new vector(constraintDOFs);
+  }
+
+  for (i = 0; i < numChildren(); i++) {
+    getChild(i)->allocateMatrices();
+  }
+
+  // FINISH - do locked stuff
+
+  updateSystemVelFromMech();
+
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
 // int mechanism::updateLock(void)
 //
 //////////////////////////////////////////////////////////////////////
@@ -770,169 +935,6 @@ void mechanism::printPose(void) {
       }
     }
   }
-}
-
-//////////////////////////////////////////////////////////////////////
-//
-// int mechanism::countDOFs(void)
-//
-//////////////////////////////////////////////////////////////////////
-int mechanism::countDOFs(void) {
-  int i;
-
-  systemStateSize = 0;
-
-  if (!root) {
-    numDOFs = 0;
-    stateSize = 0;
-  }
-
-  switch(baseType) {
-  case FIXED_BASE:
-    numDOFs = 0;
-    break;
-
-  case PLANAR_BASE:
-    numDOFs = 3;
-    break;
-
-  case FREE_BASE:
-    numDOFs = 6;
-    break;
-  }
-
-  for (i = 0; i < joints->n; i++) {
-    numDOFs += getJoint(i)->dim();
-  }
-
-  stateSize = numDOFs;
-  if (baseType == FREE_BASE) {
-    // need extra state entry for quaternion
-    stateSize++;  
-  }
-
-  systemStateSize = stateSize;
-  systemDOFs = numDOFs;
-
-  for (i = 0; i < children->n; i++) {
-    if (!getChild(i)->countDOFs()) {
-      logError("mechanism::countDOFs");
-      logPrintf("  countDOFs failed for child %d\n", i);
-      return 0;
-    }
-    systemDOFs += getChild(i)->numDOFs;
-    systemStateSize += getChild(i)->stateSize;
-  }
-
-  constraintDOFs = 0;
-  if (!parent) {
-    for (i = 0; i < bconstraints->n; i++) {
-      constraintDOFs += getBConstraint(i)->dim();
-    }
-
-    for (i = 0; i < uconstraints->n; i++) {
-      constraintDOFs += getUConstraint(i)->dim();
-    }
-  }
-
-  return 1;
-}
-
-//////////////////////////////////////////////////////////////////////
-//
-// int mechanism::allocateMatrices(void)
-//
-//////////////////////////////////////////////////////////////////////
-int mechanism::allocateMatrices(void) {
-  int i;
-
-  if (numDOFs < 0) {
-    if (!countDOFs()) {
-      logError("mechanism::allocateMatrices");
-      logPrintf("  countDOFs failed.\n");
-      return 0;
-    }
-  }
-  
-  M.resize(numDOFs, numDOFs);
-  T.resize(numDOFs);
-  acc.resize(numDOFs);
-  V.resize(numDOFs);
-
-  T = V = acc = 0;
-  M = 0;
-
-  if (parent) {
-    systemVel = parent->systemVel;
-    systemAcc = parent->systemAcc;
-  } else {
-    if (systemVel) systemVel->resize(systemDOFs);
-    else systemVel = new vector(systemDOFs);
-
-    if (numChildren() > 0) {
-      // need to allocate Ms, Ts, etc.
-
-      if (systemVarsAllocated) {
-
-	// already allocated system variables; just resize
-#if DYNO_USE_CHECKS	
-	if (!systemAcc || !Ms || !Ts || !Vs || !Minvs) {
-	  logError("mechanism::allocateMatrices");
-	  logPrintf("  systemVarsAllocated is 1, but some system\n");
-	  logPrintf("  variables are NULL:\n");
-	  logPrintf("  systemAcc = %p\n", systemAcc);
-	  logPrintf("  Ms = %p Ts = %p Vs = %p Minvs = %p",
-		    Ms, Ts, Vs, Minvs);
-	  return 0;
-	}
-#endif
-	Ms->resize(systemDOFs, systemDOFs);
-	Minvs->resize(systemDOFs, systemDOFs);
-	Vs->resize(systemDOFs);
-	Ts->resize(systemDOFs);
-	systemAcc->resize(systemDOFs);
-      } else {
-	// haven't allocated them yet; do it now
-	Ms = new matrix(systemDOFs, systemDOFs);
-	Minvs = new matrix(systemDOFs, systemDOFs);
-	Vs = new vector(systemDOFs);
-	Ts = new vector(systemDOFs);
-	systemAcc = new vector(systemDOFs);
-      }
-      systemVarsAllocated = 1;
-    } else {
-      // no children; just set pointers appropriately
-      Ms = &M;
-      Minvs = &Minv;
-      Ts = &T;
-      Vs = &V;
-      systemAcc = &acc;
-    }
-  }
-
-  if (!parent && constraintDOFs > 0) {
-    if (Mc) Mc->resize(systemDOFs, constraintDOFs);
-    else Mc = new matrix(systemDOFs, constraintDOFs);
-    
-    if (Ec) Ec->resize(constraintDOFs, systemDOFs+constraintDOFs);
-    else Ec = new matrix(constraintDOFs, systemDOFs+constraintDOFs);
-
-    if (accF) accF->resize(systemDOFs + constraintDOFs);
-    else accF = new vector(systemDOFs + constraintDOFs);
-
-    if (Vc) Vc->resize(constraintDOFs);
-    else Vc = new vector(constraintDOFs);
-  }
-
-  for (i = 0; i < numChildren(); i++) {
-    getChild(i)->allocateMatrices();
-  }
-
-  // FINISH - do locked stuff
-
-  updateSystemVelFromMech();
-
-  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////

@@ -557,13 +557,13 @@ public:
 
 typedef int (*svalCreationCallback)(synObject *owner, joint *jt);
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // joint class
 //
 // invariants: l1's parent is l0, and l1's parentJoint is this
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 /**
  * joint - a connection between links.
@@ -619,9 +619,6 @@ public:
 
   /// l1->pose = l0->pose*xform
   tmatrix xform;
-
-  /// the owner/creator of the joint
-  synObject *owner;
 
   /// the type of joint
   jointType type;
@@ -804,6 +801,12 @@ public:
   /// returns the torque of the indicated DOF, taken from mech->T
   inline double torque(int jdim) const;
 
+  /// returns the torque of the indicated DOF, taken from mech->T
+  inline double &acc(int jdim);
+
+  /// returns the torque of the indicated DOF, taken from mech->T
+  inline double acc(int jdim) const;
+
   /// copies vel to prevVel, enabling checking for zero crossings
   void saveSignState(void) { prevVel = vel; }
 
@@ -847,11 +850,11 @@ public:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // link class
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 /**
  * The link class represents rigid bodies, either freely-moving or
  * part of a mechanism.  In a mechanism, links are connected by
@@ -1111,14 +1114,14 @@ protected:
 
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
-// mechanism class
+/// mechanism class
 //
 // Note that parent mechanisms keep track of the constraints and
 // velocity for the any child mechanisms
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 class mechanism {
   friend dynamicSystem;
   friend constraintSolver;
@@ -1145,6 +1148,7 @@ public:
 
   baseMotionType baseType;
   int offset;            // offset in dynamic eqns
+  int rootDOFs;          // DOFs in the root link 
   int numDOFs;           // DOFs in this mechanism
   int systemDOFs;        // DOFs in this mech & children
   int constraintDOFs;    // constraint DOFs in this mech & children
@@ -1255,10 +1259,10 @@ public:
   }
   
 protected:
-  //////////////////////////////
+  //##############################
   // dynamics stuff - used
   // by dynamicSystem
-  //////////////////////////////
+  //##############################
   int setOffset(int newOffset);
   int countDOFs(void);
   int allocateMatrices(void);
@@ -1299,17 +1303,19 @@ protected:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // assembly methods
 //
-// assemblies are groups of parts linked together by connections.  
-// assemblies are used for representing both small pieces (such as joints
-// and links) and complete mechanisms.  The assembly class is primarily 
-// used as a temporary class for creating mechanisms.  When it is deleted,
-// it does not delete any objects it references (such as parts, links, 
-// or joints)
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+
+/** assemblies are groups of parts linked together by connections.  
+ * assemblies are used for representing both small pieces (such as joints
+ * and links) and complete mechanisms.  The assembly class is primarily 
+ * used as a temporary class for creating mechanisms.  When it is deleted,
+ * it does not delete any objects it references (such as parts, links, 
+ * or joints)
+ */
 class assembly {
   friend part;
 
@@ -1337,11 +1343,14 @@ private:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
-// dynamicSystem - container class for multiple mechanisms
+// dynamicSystem
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+/** container class for multiple mechanisms, influences, and other
+ * simulation objects.
+ */
 class dynamicSystem {
   friend dynoSolver;
   friend mechanism;
@@ -1490,11 +1499,12 @@ protected:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
-// dynoComponent - object that gets updated every time step
+// dynoComponent - 
+///  object that gets updated every time step
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 class dynoComponent : public synObject {
 public:
   dynamicSystem *ds;
@@ -1510,12 +1520,12 @@ public:
   virtual int update(int &violated, int shortCircuit) = 0;
 };
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
-// dynoTimer - an object that gets called periodically during 
-//   simulation
+// dynoTimer - 
+///   an object that gets called periodically during simulation
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 class dynoTimer : public synObject {
 public:
   typedef enum { CONTINUE, PAUSE, DELETE } timerAction;
@@ -1569,6 +1579,12 @@ inline int joint::checkSignChanges(void) const {
 
 inline double &joint::torque(int jdim) { return mech->Ts->elem(offset); }
 inline double joint::torque(int jdim) const { return mech->Ts->elem(offset); }
+inline double &joint::acc(int jdim) { 
+  return mech->systemAcc->elem(offset); 
+}
+inline double joint::acc(int jdim) const { 
+  return mech->systemAcc->elem(offset);
+}
 
 inline int mechanism::updateMassInverse(void) {
   if (inverseIsCurrent) return 0;

@@ -850,11 +850,6 @@ int paramParser::parseFile(const char *fileName) {
       logPrintf("  parseDDGlobals failed\n");
       retval = 0;
     }
-    if (!parseGlobals(this)) {
-      logError("paramParser::parseFile");
-      logPrintf("  parseGlobals failed\n");
-      retval = 0;
-    }
   }
 
   return retval;

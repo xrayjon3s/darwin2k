@@ -25,11 +25,16 @@
 
 extern int nextClassID;
 
+/// This macro should be used in one source file for every derived class.
 #define DEFINE_CLASS_ID(classname) int classname::staticClassID = -1;
 
+/** Returns 1 if obj belongs to the specified class (or derived class,
+ * if derivedOk is 1 */
 #define IS_OF_TYPE(obj, classname, derivedOk) \
   obj->isOfType(classname::setStaticClassID(), derivedOk)
 
+/** creates runtime typing methods for classes derived from synObject.
+ */
 #define MAKE_COVER_FUNCTIONS(classname) \
 static int staticClassID;\
 static synObject *constructorCover(void){ \
