@@ -12,7 +12,6 @@ xml_ldflags_save=$LDFLAGS
 xml_cppflags_save=$CPPFLAGS
 xml_libs_save=$LIBS
 LIBS="$LIBS -lpopt"
-echo ENABLE_XML=$enable_xml
 if test "$enable_xml" = no; then
     enable_xml=''
 fi
