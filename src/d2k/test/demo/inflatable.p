@@ -34,7 +34,7 @@ int maxSteps = 10;
 int verboseLevel = 1;
 
 #synGLDisplay
-int useLowDetail = 0;
+int useLowDetail = 1;
 int smoothShading = 1; 
 int verboseLevel = 2;
 double eyePosX = -8.0;

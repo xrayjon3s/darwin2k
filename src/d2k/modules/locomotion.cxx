@@ -451,7 +451,7 @@ int balloonContactInfluence::apply(void) {
   }
 
   l->addForce(f*n, wheel->tcpPart->convertToWorldCoords(0), wheel->tcpPart);
-  //l->addForce(fp, worldPt, wheel->tcpPart);
+  l->addForce(fp, worldPt, wheel->tcpPart);
 
 
   //////////////////////////////
@@ -471,7 +471,7 @@ int balloonContactInfluence::apply(void) {
       turningFriction = -4.0*rpatch*effectiveMu*f/3.0;
     }
   }
-  //l->addMoment(turningFriction*n, wheel->tcpPart);
+  l->addMoment(turningFriction*n, wheel->tcpPart);
 
   if (verboseLevel >= SO_DEBUG) {
     PRINT_TRIPLE(t);

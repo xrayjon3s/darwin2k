@@ -59,7 +59,7 @@ int verboseLevel = 1;
 
 #synGLDisplay
 int verboseLevel = 1;
-int useLowDetail = 0;
+int useLowDetail = 1;
 int smoothShading = 1; 
 
 float backgroundR = 1.0;
