@@ -1,11 +1,17 @@
 Small things:
 - Fix plugins under linux--currently have to re-link executables when
-  switching between libraries
-- Improve GL lighting and materials; everything looks plastic!
+  switching between libraries.  Also, test/displayCfgGL doesn't link
+  right
+- GL display:
+  - Add capability to specify GL lighting via p-file
+  - Add a "view all" feature
+  - Fix lighting--normals seem to not be updated as objects move?
+  - Figure out why Mesa crashes when drawing large objects (e.g. when
+    running test/demo/walkerDemo)
 - Test OpenInventor display under Linux, now that OpenInventor is open source
-- Add a "view all" feature to the GL renderer
-- Fix initial viewpoint stuff
-- Seems to be a memory leak in the MesaGL renderer
+- Fix memory bug causing evStandaloneGL to hang/crash when exiting
+
+- Fix "fl_initialize" startup message
 
 Medium-sized things:
 - Finish GL display classes 
