@@ -734,7 +734,7 @@ int mechanism::setPoseFromJoints(void) {
     }
   }
   for (i = 0; i < joints->n; i++) {
-    getJoint(i)->matrixCurrent = false;
+    getJoint(i)->matrixCurrent = 0;
     getJoint(i)->updateMatrix();
   }
 
@@ -764,7 +764,7 @@ int mechanism::setPoseFromJoints(const quaternion &q, const triple &t) {
     }
   }
   for (i = 0; i < joints->n; i++) {
-    getJoint(i)->matrixCurrent = false;
+    getJoint(i)->matrixCurrent = 0;
     getJoint(i)->updateMatrix();
   }
 
