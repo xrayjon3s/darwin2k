@@ -6,8 +6,8 @@ int fudgeInertials = 1;
 int dynamicVerboseLevel = 0;
 int useDisplay = 1;
 int mechVerboseLevel = 0;
-int testSize = 4;
-int armLength = 50;
+int testSize = 1;
+int armLength = 20;
 
 double dt = 0.03;
 int solverVerboseLevel = 0;

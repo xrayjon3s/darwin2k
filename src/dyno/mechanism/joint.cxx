@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: joint.cxx,v 1.47 2002/02/12 06:56:40 xrayjones Exp $
+//   $Id: joint.cxx,v 1.48 2002/02/17 05:14:53 xrayjones Exp $
 //
 // Change history:
 //   $Log: joint.cxx,v $
+//   Revision 1.48  2002/02/17 05:14:53  xrayjones
+//   Featherstone speedups
+//
 //   Revision 1.47  2002/02/12 06:56:40  xrayjones
 //   Woo!  Basic Featherstone stuff is working
 //
@@ -484,6 +487,7 @@ int joint::setDynamicValues(int omegaOnly) {
     
       vDotTerms = l0->omega ^ (l0->omega ^ p) +
 	2*(l1->omega ^ (vel(0)*axis[0]));
+      vcDotTerms = l1->omega ^ pc; 
       vcDotTerms = l1->omega ^ vcDotTerms;
     }
     break;
@@ -1202,33 +1206,27 @@ int joint::computeCoriolisForceAndSA(vector &c) {
   } else {
     triple vi(vel(0)*axis[0]);
 
-    //logPrintf("joint %d\n", idx);
     if (type == REVOLUTE) {
       triple di = (l1->x - origin); 
-
+#if 0
+      PRINT_TRIPLE(vi);
+      PRINT_TRIPLE(di);
+      PRINT_TRIPLE(omegaCrossR);
+#endif
+      
       triple viCrossDi(axis[0] ^ di);
       s.setSV(axis[0], viCrossDi);
       s.getSVTranspose(st);
+#if 0
+      PRINT_VECTOR(s);
+      PRINT_VECTOR(st);
+#endif
 
       viCrossDi *= vel(0);
-      /*
-      PRINT_TRIPLE(  l1->x - l0->x);
-      PRINT_TRIPLE(  l0->omega ^ (l1->x - l0->x));
-      PRINT_TRIPLE(  di);
-      PRINT_TRIPLE(  viCrossDi);
-      PRINT_TRIPLE(  omegaCrossR);
-      PRINT_TRIPLE(  vi);
-      PRINT_TRIPLE(  l0->omega);
-      PRINT_TRIPLE(  2*(l0->omega ^ viCrossDi));
-      PRINT_TRIPLE(  (vi ^ (viCrossDi)));
-      */
-
       c.setSV(l0->omega ^ vi, 
 	      omegaCrossR +
 	      2*(l0->omega ^ viCrossDi) +
 	      (vi ^ (viCrossDi)));
-      //PRINT_VECTOR(  c);
-      //PRINT_VECTOR(  s);
       return 1;
     } else if (type == PRISMATIC) {
       c.setSV(0, omegaCrossR + 2*(l0->omega ^ vi));

@@ -6,8 +6,8 @@ int fudgeInertials = 1;
 int dynamicVerboseLevel = 0;
 int useDisplay = 1;
 int mechVerboseLevel = 0;
-int testSize = 4;
-int armLength = 50;
+int testSize = 1;
+int armLength = 2;
 
 double dt = 0.03;
 int solverVerboseLevel = 0;
@@ -20,21 +20,22 @@ int contactVerboseLevel = 0;
 int patchVerboseLevel = -3;
 int patchBreakpoint = -2293;
 
+int startPaused = 0;
 int freeBase = 0;
 double gravityX = 0;
 double gravityY = 0;
 double gravityZ = -9.8;
-/*
+
 double initQR = 0.8;
 double initQI = 0.5;
 double initQJ = 0;
 double initQK = 0.5;
-*/
+/*
 double initQR = 0.7071;
 double initQI = 0.7071;
 double initQJ = 0;
 double initQK = 0;
-
+*/
 double initPosX = 0;
 double initPosY = 0;
 double initPosZ = 0;
@@ -45,7 +46,6 @@ double inertia = -1;
 
 int addTimer = 0;
 int printState = 0;
-int startPaused = 0;
 
 /* obstacle stuff */
 int readObstacles = 0;
@@ -77,6 +77,7 @@ double eyePosZ = 2.0;
 double lookAtX = 0.0;
 double lookAtY = 0.0;
 double lookAtZ = 0.0;
+double farClip = 200.0;
 double vupX = 0.0;
 double vupY = 0.0;
 double vupZ = 1.0;
@@ -84,11 +85,11 @@ double fov = 70.0;
 double backgroundR = 0.0;
 double backgroundG = 0.0;
 double backgroundB = 0.0;
-double farClip = 200.0;
 
 #dynamicSystem
 int verboseLevel = 0;
 char solverContext[80] = "rk";
 
 #rk
-int verboseLevel = 0;
+int verboseLevel = 4;
+

@@ -4,6 +4,7 @@ double dt = 0.02;
 int testSize = 4;
 int useFeatherstone = 1;
 int armLength = 7;
+int useDisplay = 1;
 
 int freeBase = 0;
 double gravityX = 0;
@@ -50,4 +51,4 @@ double farClip = 200;
 char solverContext[8000] = "rk4";
 
 #rk4
-double tol = 1e-1;
+double tol = 1e-3;

@@ -165,7 +165,7 @@ int test5(void) {
   assembly *rootAs = NULL;
 
   for (i = 0; i < armLength; i++) {
-    as1 = makeElbowJoint(NULL, 0.2, 0.2, 0.25, 2700, G_BLUE1, G_BLUE2);
+    as1 = makeElbowJoint(NULL, 0.05, 0.05, 0.15, 2700, G_BLUE1, G_BLUE2);
     if (rootAs) {
       int useJoint = (i%3)==0 ? 1:0;
       if (!connectAssemblies(rootAs, 1, as1, 0, 
@@ -193,7 +193,7 @@ int test5(void) {
 int test4(void) {
   for (int x = 0; x < testSize; x++) {
     for (int y = 0; y < testSize; y++) {
-      initPos = triple(x, y, 0);
+      initPos = triple(x/2.0, y/2.0, 0);
       test5();
     }
   }

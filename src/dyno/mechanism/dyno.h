@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dyno.h,v 1.80 2002/02/11 05:56:37 xrayjones Exp $
+//   $Id: dyno.h,v 1.81 2002/02/17 05:14:53 xrayjones Exp $
 //
 // Change history:
 //   $Log: dyno.h,v $
+//   Revision 1.81  2002/02/17 05:14:53  xrayjones
+//   Featherstone speedups
+//
 //   Revision 1.80  2002/02/11 05:56:37  xrayjones
 //   Working on Featherstone stuff
 //
@@ -1080,9 +1083,19 @@ class link : public synObject {
   void updateParentTransform(void);
   void setOriginPose(tmatrix &m);
 
+  matrix Fc;
+  matrix H;
+  vector sI;
+  double sIs;
+  vector Ic;
+  matrix fromParent;
+  vector ZIc;
+
   triple Fext;
 
   triple Next;     
+
+  ptrList constraints;
 
   linkForceRecord *addForceRecord(const triple &f, const triple &pt, 
 				  const triple &N,
@@ -1221,7 +1234,7 @@ public:
   svTripleResult *omegaDotS;
 
   /// other terms that don't depend on acceleration
-  triple inertialGunk;
+  triple omegaIomega;
 
   /// spatial articulated zero-acceleration force, for Featherstone
   vector Zsa;
@@ -1433,6 +1446,14 @@ public:
 
   inline linkForceRecord *getForceRecord(int i) {
     return (linkForceRecord *)(frecs->list[i]);
+  }
+
+  inline constraint *getConstraint(int i) {
+    return (constraint *)constraints(i);
+  }
+
+  inline int numConstraints(void) {
+    return constraints.n;
   }
 
   //@}

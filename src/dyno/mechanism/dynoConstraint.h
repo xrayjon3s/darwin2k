@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoConstraint.h,v 1.42 2002/02/02 06:58:13 xrayjones Exp $
+//   $Id: dynoConstraint.h,v 1.43 2002/02/17 05:14:53 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoConstraint.h,v $
+//   Revision 1.43  2002/02/17 05:14:53  xrayjones
+//   Featherstone speedups
+//
 //   Revision 1.42  2002/02/02 06:58:13  xrayjones
 //   *** empty log message ***
 //
@@ -157,6 +160,9 @@ public:
 
   /// other mechanisms, if any (NULL if not)
   ptrList *otherMechs;  
+
+  /// list of links on which the constraint acts
+  ptrList links;
 
   /// linked list of applied forces. Allocated and set by getForces
   linkForceRecord *frec; 
@@ -385,6 +391,16 @@ public:
    * as that behavior is expected by applyToMech().
    */
   virtual const linkForceRecord *getForces(void) = 0;
+
+  /** Computes the jacobian for the constraint with respect to l's
+   * state variables.  J is (dim x 6) in size.
+   */
+  virtual int computeLinkJacobian(link *l, matrix &J) = 0;
+
+  /// resizes a link jacobian matrix to the correct dimensions 
+  virtual int resizeLinkJacobian(matrix &J) {
+    J.resize(dim(), 6);
+  }
 };
 
 
@@ -601,6 +617,7 @@ public:
   int setDirtyFlags(void);
   int updateFlags(void);
   int eval(int onlyConst = 0);
+  int computeLinkJacobian(link *l, matrix &J);
   const double *getCoefficients(int whichDof) const;
   int violated(void);
   const linkForceRecord *getForces(void);
@@ -672,6 +689,7 @@ public:
   int updateFlags(void);
   int eval(int onlyConst = 0);
   const double *getCoefficients(int whichDof) const;
+  int computeLinkJacobian(link *l, matrix &J);
   int violated(void);
 
   const linkForceRecord *getForces(void);
@@ -744,6 +762,7 @@ public:
   int setDirtyFlags(void);
   int updateFlags(void);
   int eval(int onlyConst = 0);
+  int computeLinkJacobian(link *l, matrix &J);
   const double *getCoefficients(int whichDof) const;
   int violated(void);
   int needsImpulse(int i);
@@ -798,6 +817,7 @@ public:
   inline int dim(void) const { return 1; }
 
   void print(int printVal = 0);
+  int computeLinkJacobian(link *l, matrix &J);
   inline const double *getCoefficients(int whichDof) const {
     return coef.elem(); 
   }
@@ -846,6 +866,7 @@ public:
   inline int dim(void) const { return 1; }
 
   void print(int printVal = 0);
+  int computeLinkJacobian(link *l, matrix &J);
   inline const double *getCoefficients(int whichDof) const { 
     return coef.elem(); 
   }
@@ -907,6 +928,7 @@ public:
   inline int dim(void) const { return 1; }
 
   void print(int printVal = 0);
+  int computeLinkJacobian(link *l, matrix &J);
   inline const double *getCoefficients(int whichDof) const { 
     return coef.elem(); 
   }
@@ -1019,6 +1041,7 @@ public:
   inline int dim(void) const { return 1; }
 
   void print(int printVal = 0);
+  int computeLinkJacobian(link *l, matrix &J);
   const double *getCoefficients(int whichDof) const;
   int eval(int onlyConst = 0);
 
@@ -1123,6 +1146,7 @@ public:
   inline int dim(void) const { return 3; }
 
   void print(int printVal = 0);
+  int computeLinkJacobian(link *l, matrix &J);
   const double *getCoefficients(int whichDof) const;
   int eval(int onlyConst = 0);
   inline virtual int isFrictional(int i) const { return (i != findex); }
