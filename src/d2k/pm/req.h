@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: req.h,v 1.3 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: req.h,v 1.4 2003/02/12 19:21:44 xrayjones Exp $
 //
 // Change history:
 //   $Log: req.h,v $
+//   Revision 1.4  2003/02/12 19:21:44  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.3  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -32,9 +35,16 @@
 #ifndef INCreq_h
 #define INCreq_h
 
+#ifdef D2K_INTERNAL
+# include <ptrList.h>
+#else
+# include <darwin2k/ptrList.h>
+#endif
+
 class cfgRecord;
 class metricSpecifierList;
 class ptrList;
+class mdfFPC;
 
 class requirement {
 public:
