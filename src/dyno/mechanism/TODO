@@ -41,18 +41,13 @@ dynamicSystem
 ----------------------------------------------------------------------
 testing:
 
-- single part link
-- multi-part link
 - single link mechanism
   - creating dynamic equations
-    - free base
-    - fixed base
     - planar base
   - deleting dynamic equations
 
 - multi-link mechanisms:
-  - 1 prismatic joint, 1 revolute joint, 1 planar joint
-  - serial chain
+  - 1 planar joint
   - tree
   - locking joints
 
