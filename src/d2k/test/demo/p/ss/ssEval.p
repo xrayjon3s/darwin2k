@@ -2,7 +2,7 @@ char evalType[80] = "pathEvaluator";
 char componentDBFilename[80] = "p/ss/componentDB";
 
 #synGLDisplay
-int verboseLevel = 2;
+int verboseLevel = 1;
 int useLowDetail = 0;
 int smoothShading = 1; 
 double eyePosX = -3;

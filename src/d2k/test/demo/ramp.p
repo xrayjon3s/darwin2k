@@ -2,17 +2,18 @@ char evalType[80] = "evaluator";
 
 int cfgDynamicVerboseLevel = 1;
 int lowDetailTubeNumSides = 12;
-int constraintVerboseLevel = 0;
+int constraintVerboseLevel = 2;
+int constraintUseDonlp2 = 0;
 
 int patchVerboseLevel = 1;
-int patchBreakpoint = -10000;
+int patchBreakpoint = -365000;
 int patchWriteFiles = 0;
 int intersectVerboseLevel = 1;
 
 int constraintUseCorrections = 1;
 int constraintApplyImpulses = 1;
 int constraintComputeForces = 1;
-int constraintBreakpoint = -2000;
+int constraintBreakpoint = -15015;
 
 int useDisplay = 1;
 double endTime = 12.0;
@@ -95,7 +96,6 @@ int useDynamics = 1;
 char class[80] = "roverController";
 int enabled = 0;
 int verboseLevel = 1;
-double ka0 = 1.0;
 double g = 9.8;
 double mu = 0.5;
 double ka0 = 0.0;
@@ -111,7 +111,7 @@ int enabled = 1;
 double kr = 0;
 double kp = -2000;
 double muS = 0.6;
-double muD = 0.3;
+double muD = 0.6;
 double tol = 0.003;
 
 #evComponent3
