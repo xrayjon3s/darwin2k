@@ -142,7 +142,7 @@ double wheelModule::velocity(void) const {
 }
 
 triple wheelModule::center(void) const { 
-  return jt->pos; 
+  return jt->origin; 
 }
 
 triple wheelModule::omega(void) const { 
@@ -234,7 +234,7 @@ int rubberWheel::contactObjCB(void *userData, dynoContact *dc,
     inf->kv = wheel->kv;
 
     if (!ds->addObject(inf)) {
-      logError("balloonWheel::contactObjCB");
+      logError("rubberWheel::contactObjCB");
       logPrintf("  failed to add contactInfluence to dynamicSystem\n");
       return 0;
     }
@@ -252,11 +252,11 @@ int rubberWheel::contactObjCB(void *userData, dynoContact *dc,
 
 int rubberWheel::addContactInfo(dynoContactor *dc, int flags) {
   int retval = 1;
-  cdRecord *rec = dc->addRollingLink(tcpPart->l, 
-				     dynoContactor::CYLINDER,
-				     1.0, 1.0, winfo,
-				     flags,
-				     contactParts);
+  cdRecord *rec = dc->addLink(tcpPart->l, 
+			      dynoContactor::POINT,
+			      1.0, 1.0, 
+			      flags,
+			      contactParts);
   if (!rec) {
     logError("rubberWheel::addContactInfo");
     logPrintf("  failed to add link model to dynoContactor\n");
@@ -667,16 +667,40 @@ wheelContactInfluence::wheelContactInfluence(dynoContact *Dc,
 //////////////////////////////////////////////////////////////////////
 int wheelContactInfluence::updateFromContact(dynoContact *Dc,
 					     wheelModule *Wheel) {
+  n = dc->n;
   wheel = Wheel;
   dc = Dc;
   l = dc->l;
-  depth = wheel->radius - abs(dc->xcontact - wheel->getWorldPt());
   worldPt = dc->xcontact;
-  bodyPt = l->Tinv(worldPt + depth*dc->n);
-  n = dc->n;
   muS = dc->cdr1->muS * dc->cdr2->muS;
   muD = dc->cdr1->muD * dc->cdr2->muD;
   f = 0;
+
+  //////////////////////////////
+  // compute the correct depth
+  //////////////////////////////
+
+  // vector along width of wheel
+  triple wv = wheel->axis()*wheel->width;
+
+  // compute radial vector in plane of n
+  triple rv = -(n - (n*wheel->axis())*wheel->axis())*wheel->radius;
+
+  // depth on inner side
+  triple v1 = wheel->center() + rv - worldPt;
+  double d1 = v1*n;
+  double d2 = d1 + wv*n;
+
+  PRINT_TRIPLE(wheel->center());
+  PRINT_TRIPLE(v1);
+  logPrintf("depth: %.3f  d1: %.3f  d2: %.3f\n", dc->depth, d1, d2);
+
+  if (d1 < d2) depth = -d1;
+  else depth = -d2;
+
+  if (depth < 0) depth = 0;
+
+  bodyPt = l->Tinv(worldPt + depth*dc->n);
 
   return 1;
 }
@@ -708,7 +732,7 @@ int wheelContactInfluence::apply(void) {
 
   v = l->v * n;
 
-  //verboseLevel = SO_DEBUG;
+  verboseLevel = SO_DEBUG;
 
   //////////////////////////////
   // compute patch area
