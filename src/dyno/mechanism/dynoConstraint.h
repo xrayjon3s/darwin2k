@@ -980,20 +980,20 @@ public:
 };
 
 //////////////////////////////////////////////////////////////////////
-// wheelContact - unilateral constraint for rolling contact with friction
+// rollingContact - unilateral constraint for rolling contact with friction
 //   This contact just subtracts off the contact point's acceleration
 //   due to the wheel's rotation
 //////////////////////////////////////////////////////////////////////
-class wheelContact : public frictionContact {
+class rollingContact : public frictionContact {
 public:
   triple rotCenter;   
   triple rotOmega;
 
-  MAKE_COVER_FUNCTIONS(wheelContact);
+  MAKE_COVER_FUNCTIONS(rollingContact);
   DECLARE_PARENT_CLASS(frictionContact);
   
-  wheelContact(void) : frictionContact() {};
-  wheelContact(link *l, 
+  rollingContact(void) : frictionContact() {};
+  rollingContact(link *l, 
 	       const triple &xlink, const triple &cworld,
 	       const triple &n, 
 	       const triple &rotCenter, const triple &rotOmega,

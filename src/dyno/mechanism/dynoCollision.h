@@ -28,6 +28,10 @@ class mechanism;
 class RAPID_model;
 class obstacle;
 class iTri;
+class cdObjectIntersection;
+class cdRecord;
+class dynoContact;
+class contactPatch;
 
 extern int intersectVerboseLevel;  // in intersect.cxx
 
@@ -92,7 +96,6 @@ public:
 
   void setLink(link *L, int createITris);
 
-
   virtual void getPose(double r[3][3], double t[3]);
   virtual void getPose(matrix &r, triple &t);
 };
@@ -104,21 +107,22 @@ public:
   cdPair(cdObject *O1 = NULL, cdObject *O2 = NULL) { o1 = O1; o2 = O2; }
 };
 
-class dynoCollisionDetector : public dynoComponent {
+class dynoCollisionDetector : public synObject {
 public:
   int currentTriId;
   int numCollisions;
   int checkSelfCollisions;
+  int checkMultiLink;
   int createITris;
   ptrList *links;      // objects that are part of a cfg
   ptrList *obstacles;       // all other objects
   ptrList *objects;         // links + obstacles
   ptrList *pairs;
 
-  MAKE_COVER_FUNCTIONS_NO_CONS(dynoCollisionDetector);
-  DECLARE_PARENT_CLASS(dynoComponent);
+  MAKE_COVER_FUNCTIONS(dynoCollisionDetector);
+  DECLARE_PARENT_CLASS(synObject);
 
-  dynoCollisionDetector(dynamicSystem *ds);
+  dynoCollisionDetector(void);
   ~dynoCollisionDetector(void);
 
   int cleanup(void);
@@ -129,14 +133,14 @@ public:
   int checkCollisions(void);
   ptrList *computeIntersections(void);
 
-  int addLinkModel(link *l, void *userData = NULL);
+  cdBody *addLinkModel(link *l, void *userData = NULL);
   int createLinkObstaclePairs(void); 
 
-  void addObject(cdObject *o);
-  void addObjects(ptrList *p);
-  void addObstacle(cdPolyhedronObstacle *o) {
+  int addObject(cdObject *o);
+  int addObjects(ptrList *p);
+  int addObstacle(cdPolyhedronObstacle *o) {
     obstacles->addPtr(o);
-    addObject(o);
+    return addObject(o);
   }
 
   int removeObject(cdObject *o);
@@ -150,9 +154,79 @@ public:
   void freeIntersectionList(ptrList *oiList);
 
 protected:
-  void createPairs(void);
-  void clearPairs(void);
+  int createPairs(void);
+  int clearPairs(void);
 };
+
+typedef int (userContactCB)(void *userData, cdObjectIntersection *cdoi);
+
+class dynoContactor : public dynoComponent {
+public:
+  MAKE_COVER_FUNCTION_NO_CONS(dynoContactor);
+  DECLARE_PARENT_CLASS(dynoComponent);
+
+  dynoContactor(dynamicSystem *ds);
+  ~dynoContactor(void);
+
+  ptrList contacts;
+  ptrList recs;
+  ptrList objects;
+  dynoCollisionDetector *cd;
+  int checkViolations;
+  double tol;
+
+  typedef enum { OBSTACLE = 0,
+		 USER = 1, 
+		 FRICTIONLESS = 2, 
+		 POINT = 4,
+		 CYLINDER = 8,
+		 SPHERE = 16,
+		 COMPLIANT = 32
+  } contactType; 
+
+  int update(int &violated);
+
+  int addLink(link *l, contactType type, double muS, double muD,
+	      userContactCB *cb = NULL, void *userData = NULL);
+  int addFixedObject(mpoly *p, double muS, double muD);
+  int removeLink(link *l);
+  int removeObject(mpoly *p);
+
+  int numContacts(void) const { return contacts.n; }
+  dynoContact *getContact(int i) { return (dynoContact *)contacts(i); }
+  
+protected:
+  virtual int computeContacts(void);
+  virtual int updateConstraints(void);
+  virtual int updateContactForces(void);
+  virtual dynoContact *newContact(cdRecord *cdrLink, cdRecord *cdrOther,
+				  contactPatch *p);
+  virtual int makeContact(dynoContact *c);
+  virtual int breakContact(dynoContact *c);
+};
+
+class dynoContact {
+public:
+  link *l;
+  triple xcontact;
+  triple xlink;
+  triple xworld;
+  triple n;
+  triple xdisp;
+  int sliding;
+  int isWheel;
+  double depth, maxDepth;
+  cdRecord *cdr1, *cdr2;
+  contactPatch *patch;
+  void *otherData;
+
+  dynoContact(void) { 
+    sliding = 0; isWheel = 0; l = NULL; ; patch = NULL; 
+    otherData = NULL; cdr1 = cdr2 = NULL;
+  }
+  virtual ~dynoContact(void);
+};
+
 
 //////////////////////////////////////////////////////////////////////
 //

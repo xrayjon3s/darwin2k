@@ -22,6 +22,10 @@ extern int constraintDebugCount;
 extern int constraintBreakpoint;
 
 extern int intersectVerboseLevel;
+extern int patchVerboseLevel;
+extern int patchDebugCount;
+extern int patchBreakpoint;
+extern int patchWriteFiles;
 
 // constraints
 extern int constraintUseCorrections; 

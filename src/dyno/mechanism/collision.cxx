@@ -24,7 +24,7 @@
 #pragma hdrstop
 
 #include <ptrList.h>
-#include <dyno.h>
+#include <dynoLocal.h>
 #include <dynoCollision.h> 
 #include <RAPID.h>
 #include <paramParser.h>
@@ -300,13 +300,13 @@ void cdBody::getPose(matrix &m, triple &t) {
 //
 //////////////////////////////////////////////////////////////////////
 
-dynoCollisionDetector::dynoCollisionDetector(dynamicSystem *Ds) :
-dynoComponent(Ds) {
+dynoCollisionDetector::dynoCollisionDetector(void) {
   objects = new ptrList;
   obstacles = new ptrList;
   links = NULL;
   checkSelfCollisions = CD_IGNORE_JOINTS;
   createITris = 1;
+  checkMultiLink = 0;
   
   pairs = NULL;
 }
@@ -329,7 +329,7 @@ void dynoCollisionDetector::freeIntersectionList(ptrList *oiList) {
   delete oiList;
 }
 
-int dynoCollisionDetector::addLinkModel(link *l, void *userData) {
+cdBody *dynoCollisionDetector::addLinkModel(link *l, void *userData) {
   if (!links) links = new ptrList();
   //
   // first, create cdBodies for the root
@@ -338,7 +338,8 @@ int dynoCollisionDetector::addLinkModel(link *l, void *userData) {
   b->userData = userData;
   b->setLink(l, createITris);
   links->addPtr(b);
-  return 1;
+
+  return b;
 }
 
 int dynoCollisionDetector::cleanup(void) {
@@ -395,17 +396,24 @@ int dynoCollisionDetector::readParams(paramParser *p) {
 //
 //////////////////////////////////////////////////////////////////////
 
-void dynoCollisionDetector::addObject(cdObject *o) {
+int dynoCollisionDetector::addObject(cdObject *o) {
+  int retval = 1;
+
   objects->addPtr(o);
   o->index = objects->n-1;
   o->processed = 0;
   if (pairs) {
     //only call createPairs here if we need to update
-    createPairs();  
+    if (checkMultiLink) retval &= createPairs();  
+    else retval &= createLinkObstaclePairs();
   }
+
+  return retval;
 }
 
-void dynoCollisionDetector::addObjects(ptrList *p) {
+int dynoCollisionDetector::addObjects(ptrList *p) {
+  int retval = 1;
+
   for (int i = 0; i < p->n; i++) {
     cdObject *o = (cdObject *)(p->list[i]);
     objects->addPtr(o);
@@ -414,8 +422,11 @@ void dynoCollisionDetector::addObjects(ptrList *p) {
   }
   if (pairs) { 
     //only call createPairs here if we need to update
-    createPairs();  
+    if (checkMultiLink) retval &= createPairs();  
+    else retval &= createLinkObstaclePairs();
   }
+
+  return retval;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -425,7 +436,7 @@ void dynoCollisionDetector::addObjects(ptrList *p) {
 //   each object's ignoredList and fixed fields.
 //
 //////////////////////////////////////////////////////////////////////
-void dynoCollisionDetector::createPairs(void) {
+int dynoCollisionDetector::createPairs(void) {
   int i, j, k;
   cdObject *o1, *o2;
   int updating = 0;
@@ -462,6 +473,8 @@ void dynoCollisionDetector::createPairs(void) {
     }
     o1->processed = 1;
   }
+
+  return 1;
 }
 
 // in each pair, the first object will be for a link and the second
@@ -503,10 +516,11 @@ int dynoCollisionDetector::createLinkObstaclePairs(void) {
     }
     b->processed = 1;
   }
+
   return 1;
 }
 
-void dynoCollisionDetector::clearPairs(void) {
+int dynoCollisionDetector::clearPairs(void) {
   if (!pairs) return;
   
   for (int i = 0; i < pairs->n; i++) {

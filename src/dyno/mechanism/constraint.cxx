@@ -45,7 +45,7 @@ DEFINE_CLASS_ID(contactConstraint);
 DEFINE_CLASS_ID(rigidClosure);
 DEFINE_CLASS_ID(tetherConstraint);
 DEFINE_CLASS_ID(frictionContact);
-DEFINE_CLASS_ID(wheelContact);
+DEFINE_CLASS_ID(rollingContact);
 
 
 //////////////////////////////////////////////////////////////////////
@@ -1446,10 +1446,10 @@ double frictionContact::computeFStep(vector &a, vector &da,
 
 //////////////////////////////////////////////////////////////////////
 //
-// wheelContact constructor
+// rollingContact constructor
 //
 //////////////////////////////////////////////////////////////////////
-wheelContact::wheelContact(link *l,
+rollingContact::rollingContact(link *l,
 			   const triple &xlink, const triple &cworld,
 			   const triple &n, 
 			   const triple &RotCenter, const triple &RotOmega,
@@ -1461,7 +1461,7 @@ wheelContact::wheelContact(link *l,
 }
 
 
-int wheelContact::setDynamicValues(void) {
+int rollingContact::setDynamicValues(void) {
   triple rad = xworld - rotCenter;
   triple wheelCA = rotOmega ^ (rotOmega ^ rad);
 

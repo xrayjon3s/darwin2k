@@ -4,6 +4,9 @@
 ** collision detection & contact creation
    ** link <--> fixed object
    -- link <--> link
+   - explicitly create pairs when adding link models (link <-> obs only)
+   - wheel info
+   - multiply friction coefs
 
 locked:
 - test multi-mech locked stuff

@@ -205,3 +205,4 @@ void mpoly::setColor(const float *Color) {
     faces[i].setColor(Color);
   }
 }
+

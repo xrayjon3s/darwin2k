@@ -3,6 +3,7 @@ bin_PROGRAMS = @DYNTESTPROGS@
 
 BASELIBS = \
  -ldyno \
+ -ldynoAux \
  -ltmatrix \
  -lddmisc \
  -lsvd
@@ -18,12 +19,14 @@ INCLUDES = $(D2K_FORMS_CPPFLAGS) \
  -I$(top_srcdir)/src/ddcore/misc/ \
  -I$(top_srcdir)/src/ddcore/matrix \
  -I$(top_srcdir)/src/dyno/mechanism \
+ -I$(top_srcdir)/src/dyno/dynoAux \
  -I$(top_srcdir)/src/dyno/dynoDisp 
 
 LDFLAGS = -L$(top_builddir)/src/ddcore/misc \
  -L$(top_builddir)/src/ddcore/matrix \
  -L$(top_builddir)/src/ddcore/svd \
  -L$(top_builddir)/src/dyno/mechanism \
+ -L$(top_builddir)/src/dyno/dynoAux \
  -L$(top_builddir)/src/dyno/dynoDisp 
 
 

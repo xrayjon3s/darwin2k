@@ -1,9 +1,9 @@
-int whichTest = 2;
+int whichTest = 4;
 
 double dt = 0.03;
 int testSize = 4;
 int useDisplay = 1;
-int solverVerboseLevel = 4;
+int solverVerboseLevel = 1;
 int dsVerboseLevel = 0;
 int mechVerboseLevel = 0;
 int dynamicVerboseLevel = 1;
@@ -14,7 +14,7 @@ double gravityX = 0;
 double gravityY = 0;
 double gravityZ = -9.8;
 double initQR = 1;
-double initQI = 0;
+double initQI = 0.2;
 double initQJ = 0;
 double initQK = 0;
 
@@ -22,11 +22,11 @@ double viscousFriction = -100;
 double dryFriction = -200;
 double inertia = -100;
 
-int addTimer = 1;
-int printState = 1;
+int addTimer = 0;
+int printState = 0;
 
 int lockJoint = -1;
-int addJointLimits = 0;
+int addJointLimits = 1;
 
 /* spring stuff */
 int useSpring = 0;

@@ -1,0 +1,73 @@
+//////////////////////////////////////////////////////////////////////
+//
+// Darwin2K - simulation and automated synthesis for robotics
+// Copyright (C) 2000 P. Chris Leger
+// 
+// This program is free software; you can redistribute it and/or
+// modify it under the terms of the GNU General Public License
+// as published by the Free Software Foundation; either version 2
+// of the License, or (at your option) any later version.
+// 
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+// 
+// You should have received a copy of the GNU General Public License
+// along with this program; if not, write to the Free Software
+// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Boston, MA  02111-1307, USA.
+//
+//////////////////////////////////////////////////////////////////////
+
+#ifndef INCpatch_h
+#define INCpatch_h
+
+class intersection;
+class cdObjectIntersection;
+
+class contactPatch {
+public:
+  int idx;                 // index in list of patches
+  int mergeCW, mergeCCW;
+  double a1, a2;           // starting, ending angle
+  intersection *i1, *i2;   // corresponding intersection points
+  intersection *e1, *e2;   // endpoints during merging process
+  ptrList ilist;
+  triple n;                // contact normal
+  double depth;            // -> pt is above plane
+  triple pt;               // nominal contact point
+  double area;
+  int contactsOutside;     // is there contact w/ the outer wheel edge?
+  int contactsInside;      // is there contact w/ inner wheel edge?  
+  double min[3], max[3];
+
+  contactPatch(int id) {
+    idx = id;
+    mergeCW = mergeCCW = 0;
+    a1 = a2 = 0;
+    contactsOutside = contactsInside = 0;
+  }
+  contactPatch(int id, ptrList *IList, int computeWheelProps);
+  ~contactPatch(void);
+
+  // returns 0 if full-circle contact has been made
+  int mergeCWPatch(contactPatch *other);
+  int computeCentroid(void);
+  int centroidMerge(contactPatch *other);
+  intersection *getIntersection(int i) { 
+    return (intersection *)(ilist.list[i]);
+  }
+  void print(void);
+  int finalizeMerges(void);
+};
+
+//////////////////////////////////////////////////////////////////////
+// public functions
+//////////////////////////////////////////////////////////////////////
+
+//ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi);
+ptrList *computeContactPatches(cdObjectIntersection *cdoi);
+
+
+#endif /* INCpatch_h */
