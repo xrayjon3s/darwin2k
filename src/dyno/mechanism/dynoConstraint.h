@@ -962,6 +962,12 @@ public:
 		    const triple &n,
 		    double tol);
 
+  /** updates constants used in the constraint equations.  This should
+   * be called when using persistent contacts to update the constraint
+   * for changing conditions. */
+  virtual int updateConstants(const triple &xlink, const triple &cworld,
+			      const triple &n, double tol);
+
   // inherited methods
   int dim(void) const { return 1; }
   int ne(void) const { return 1; }
@@ -1135,6 +1141,15 @@ public:
 	       const triple &rotCenter, const triple &rotOmega,
 	       double tol);
 
+  /** updates constants used in the constraint equations.  This should
+   * be called when using persistent contacts to update the constraint
+   * for changing conditions.  Note that this method is different from
+   * contactConstraint::updateConstants, as it has extra arguments
+   * specific for rolling contacts.  It does call 
+   * contactConstraint::updateContacts, though. */
+  virtual int updateConstants(const triple &xlink, const triple &cworld,
+			      const triple &n, const triple &rotCenter,
+			      const triple &rotOmega, double tol);
   int setDynamicValues(void);
   int eval(int onlyConst);
 };

@@ -1183,7 +1183,7 @@ int mechanism::deleteAllConstraints(void) {
   int i;
   int retval = 1;
 
-  if (!ds && numUConstraints() || numBConstraints()) {
+  if (!ds && (numUConstraints() || numBConstraints())) {
     logError("mechanism::deleteAllConstraints");
     logPrintf("  no dynamicSystem, but mechanism has constraints\n");
     logPrintf("  <internal error>\n");

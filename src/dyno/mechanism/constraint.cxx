@@ -860,7 +860,23 @@ contactConstraint::contactConstraint(link *L, const triple &Xlink,
 				     const triple &Cworld, const triple &N,
 				     double Tol) {
   l = L;
+  updateConstants(Xlink, Cworld, N, Tol);
+
   mech = l->mech;
+  C.resize(1);
+  Cdot.resize(1);
+  C = 0;
+  Cdot = 0;
+  setDynamicValues();
+
+  resizeJacobian();
+  accn = NULL;
+
+  kp = 8; kv = 5;
+}
+
+int contactConstraint::updateConstants(const triple &Xlink, const triple &Cworld,
+				    const triple &N, double Tol) {
   xlink = Xlink;
   cworld = Cworld;
   n = N;
@@ -871,18 +887,11 @@ contactConstraint::contactConstraint(link *L, const triple &Xlink,
   tx.normalize();
   ty = n ^ tx;
   ty.normalize();
-  C.resize(1);
-  Cdot.resize(1);
-  C = 0;
-  Cdot = 0;
-  setDynamicValues();
-
-  resizeJacobian();
-  accn = NULL;
-
   tol = Tol;
-  kp = 8; kv = 5;
+
+  return 1;
 }
+
 
 contactConstraint::~contactConstraint(void) {
   //deleteConstraintEquations();
@@ -1500,6 +1509,16 @@ rollingContact::rollingContact(link *L,
   rotCenter = RotCenter;
   rotOmega = RotOmega;
   cDotTol = 1e-3;
+}
+
+int rollingContact::updateConstants(const triple &Xlink, const triple &Cworld,
+				 const triple &N, 
+				 const triple &RotCenter, 
+				 const triple &RotOmega, double Tol) {
+  rotCenter = RotCenter;
+  rotOmega = RotOmega;
+
+  return frictionContact::updateConstants(Xlink, Cworld, N, Tol);
 }
 
 

@@ -431,10 +431,10 @@ int dynoContactor::makeContact(dynoContact *dc) {
     //###########################
     // rolling contact
     //###########################
+    dynoWheelInfo *winfo = (dynoWheelInfo *)(dc->cdr1->userData);
     rollingContact *wc;
-    triple center, omega;
     wc = new rollingContact(dc->l, dc->xlink, dc->xcontact,
-			    dc->n, center, omega,
+			    dc->n, winfo->center, winfo->omega,
 			    tol);
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("dynoContactor::makeContact: adding rollingContact %p\n", 
@@ -656,6 +656,19 @@ int dynoContactor::findExistingContact(dynoContact *dc) {
     ((constraint *)(oldc->otherData))->active = 1;
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("  set constraint->active to 1.\n");
+    }
+
+    if (IS_OF_TYPE(oldc->otherData, rollingContact, 1)) {
+      // need to call rollingContact::updateConstants
+      dynoWheelInfo *winfo = (dynoWheelInfo *)(dc->cdr1->userData);
+      ((rollingContact *)(oldc->otherData))->
+	updateConstants(dc->xlink, dc->xcontact, dc->n, 
+			winfo->center, winfo->omega, tol);
+
+    } else if (IS_OF_TYPE(oldc->otherData, contactConstraint, 1)) {
+      // need to call contactConstraint::updateConstants
+      ((contactConstraint *)(oldc->otherData))->
+	updateConstants(dc->xlink, dc->xcontact, dc->n, tol);
     }
   } else {
     logError("oldc->otherData was not an influence or constraint!\n");
