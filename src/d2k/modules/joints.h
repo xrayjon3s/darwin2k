@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
@@ -19,15 +19,17 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: joints.h,v 1.10 2001/12/12 22:49:27 xrayjones Exp $
+//   $Id: joints.h,v 1.11 2001/12/13 18:26:36 xrayjones Exp $
 //
 // Change history:
 //   $Log: joints.h,v $
+//   Revision 1.11  2001/12/13 18:26:36  xrayjones
+//   Adding CVS info to comment blocks
+//
 //   Revision 1.10  2001/12/12 22:49:27  xrayjones
 //   Adding log/id info to headers
 //
-//
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 #ifndef INCjoints_h
 #define INCjoints_h

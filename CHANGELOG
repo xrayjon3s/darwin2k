@@ -1,7 +1,15 @@
 0.90 - ?
 ========================
-- Changed many member functions defined in header files to inline; I thought
-  gcc automatically made them inline, but it doesn't.
+- automake/autoconf updates for newer versions, and fortran support
+- added LAPACK SVD code 
+- Changed many member functions defined in header files to inline
+- interactivePath class is working
+- bug fix in rigidClosure::getForces()
+- Change collisionDetector to allow both collision detection and contact
+  calculations, w/ different settings possible for tool and non-tool links.
+- Adding the roverController2 class, which can use articulated steering.  Not
+  yet tested (at all!)
+- Added CVS ID and log info to source files
 
 0.89 - November 15, 2001
 ========================

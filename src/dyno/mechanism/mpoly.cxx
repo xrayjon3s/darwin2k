@@ -18,6 +18,15 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
+// CVS ID:
+//   $Id: mpoly.cxx,v 1.11 2001/12/13 18:26:38 xrayjones Exp $
+//
+// Change history:
+//   $Log: mpoly.cxx,v $
+//   Revision 1.11  2001/12/13 18:26:38  xrayjones
+//   Adding CVS info to comment blocks
+//
+//
 //////////////////////////////////////////////////////////////////////
 
 #include <dynoLocal.h>

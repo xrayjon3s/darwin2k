@@ -18,6 +18,15 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
+// CVS ID:
+//   $Id: matrixAux.h,v 1.8 2001/12/13 18:26:37 xrayjones Exp $
+//
+// Change history:
+//   $Log: matrixAux.h,v $
+//   Revision 1.8  2001/12/13 18:26:37  xrayjones
+//   Adding CVS info to comment blocks
+//
+//
 //######################################################################
 
 #ifndef INCmatrixAux_h

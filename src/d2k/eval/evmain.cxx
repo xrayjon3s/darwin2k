@@ -18,6 +18,15 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
+// CVS ID:
+//   $Id: evmain.cxx,v 1.8 2001/12/13 18:26:36 xrayjones Exp $
+//
+// Change history:
+//   $Log: evmain.cxx,v $
+//   Revision 1.8  2001/12/13 18:26:36  xrayjones
+//   Adding CVS info to comment blocks
+//
+//
 //////////////////////////////////////////////////////////////////////
 
 #include <evlocal.h>

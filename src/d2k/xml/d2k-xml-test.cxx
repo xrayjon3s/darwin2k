@@ -20,6 +20,15 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
+// CVS ID:
+//   $Id: d2k-xml-test.cxx,v 1.9 2001/12/13 18:26:37 xrayjones Exp $
+//
+// Change history:
+//   $Log: d2k-xml-test.cxx,v $
+//   Revision 1.9  2001/12/13 18:26:37  xrayjones
+//   Adding CVS info to comment blocks
+//
+//
 //////////////////////////////////////////////////////////////////////
 
 #include <popt.h>

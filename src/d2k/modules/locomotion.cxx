@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: locomotion.cxx,v 1.47 2001/12/12 22:49:27 xrayjones Exp $
+//   $Id: locomotion.cxx,v 1.48 2001/12/13 18:26:36 xrayjones Exp $
 //
 // Change history:
 //   $Log: locomotion.cxx,v $
+//   Revision 1.48  2001/12/13 18:26:36  xrayjones
+//   Adding CVS info to comment blocks
+//
 //   Revision 1.47  2001/12/12 22:49:27  xrayjones
 //   Adding log/id info to headers
 //
@@ -120,19 +123,25 @@ int wheelModule::postInstantiationInit(void) {
 }
 
 triple wheelModule::axis(void) const { 
-  return jt->axis[0]; 
+  if (jt) return jt->axis[0]; 
+  return tcpPart->convertToWorldCoords(triple(0, 0, 1));
 }
 
 double wheelModule::velocity(void) const { 
-  return jt->vel(0); 
+  if (jt) return jt->vel(0); 
+  return 0;
 }
 
 triple wheelModule::center(void) const { 
-  return jt->origin; 
+  if (jt) return jt->origin; 
+  return getWorldPt();
 }
 
 triple wheelModule::omega(void) const { 
-  return jt->axis[0]*jt->vel(0); 
+  if (jt) {
+    return jt->axis[0]*jt->vel(0); 
+  } 
+  return tcpPart->l->omega;
 }
 
 //////////////////////////////////////////////////////////////////////

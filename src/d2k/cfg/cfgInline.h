@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: cfgInline.h,v 1.7 2001/12/12 22:49:27 xrayjones Exp $
+//   $Id: cfgInline.h,v 1.8 2001/12/13 18:26:36 xrayjones Exp $
 //
 // Change history:
 //   $Log: cfgInline.h,v $
+//   Revision 1.8  2001/12/13 18:26:36  xrayjones
+//   Adding CVS info to comment blocks
+//
 //   Revision 1.7  2001/12/12 22:49:27  xrayjones
 //   Adding log/id info to headers
 //
@@ -38,7 +41,7 @@ inline void toolModule::getWorldCoords(triple &xworld,
   qworld = tcpPart->l->Q*qlink;
 }
 
-inline triple toolModule::getWorldPt(void) {
+inline triple toolModule::getWorldPt(void) const {
   return tcpPart->l->T(xlink);
 }
 

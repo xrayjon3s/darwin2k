@@ -18,6 +18,15 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
+// CVS ID:
+//   $Id: dynoCollision.h,v 1.30 2001/12/13 18:26:38 xrayjones Exp $
+//
+// Change history:
+//   $Log: dynoCollision.h,v $
+//   Revision 1.30  2001/12/13 18:26:38  xrayjones
+//   Adding CVS info to comment blocks
+//
+//
 //////////////////////////////////////////////////////////////////////
 
 /*MAKEDOC++ - this causes doc++ to process the file */

@@ -18,6 +18,15 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
+// CVS ID:
+//   $Id: dynoSolver.h,v 1.19 2001/12/13 18:26:38 xrayjones Exp $
+//
+// Change history:
+//   $Log: dynoSolver.h,v $
+//   Revision 1.19  2001/12/13 18:26:38  xrayjones
+//   Adding CVS info to comment blocks
+//
+//
 //######################################################################
 
 /*MAKEDOC++ -- this comment causes doc++ to be run on this file */

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-// $Id: configuration.h,v 1.45 2001/12/12 22:49:27 xrayjones Exp $
+// $Id: configuration.h,v 1.46 2001/12/13 18:26:36 xrayjones Exp $
 //
 // Change history:
 //   $Log: configuration.h,v $
+//   Revision 1.46  2001/12/13 18:26:36  xrayjones
+//   Adding CVS info to comment blocks
+//
 //   Revision 1.45  2001/12/12 22:49:27  xrayjones
 //   Adding log/id info to headers
 //
@@ -798,7 +801,7 @@ public:
   inline void getWorldCoords(triple &xworld, quaternion &qworld) const;
 
   /// returs the position of the TCP in world coordinates
-  inline triple getWorldPt(void);
+  inline triple getWorldPt(void) const;
 };
 
 

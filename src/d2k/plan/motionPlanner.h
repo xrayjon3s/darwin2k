@@ -18,6 +18,15 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
+// CVS ID:
+//   $Id: motionPlanner.h,v 1.5 2001/12/13 18:26:37 xrayjones Exp $
+//
+// Change history:
+//   $Log: motionPlanner.h,v $
+//   Revision 1.5  2001/12/13 18:26:37  xrayjones
+//   Adding CVS info to comment blocks
+//
+//
 //////////////////////////////////////////////////////////////////////
 
 #ifndef INCplan_h
