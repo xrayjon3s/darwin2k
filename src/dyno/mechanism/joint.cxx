@@ -155,6 +155,15 @@ int joint::allocate(void) {
     torque.resize(dim());
     vtol.resize(dim());
 
+    min = 0;
+    max = 0;
+    pos = 0;
+    vel = 0;
+    acc = 0;
+    prevVel = 0;
+    torque = 0;
+    vtol = 0;
+
     bzero(limits, dim()*sizeof(char));
     bzero(locked, dim()*sizeof(char));
   }

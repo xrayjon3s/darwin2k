@@ -442,9 +442,10 @@ int rigidClosure::violated(void) {
 // limitConstraint - implements unilateral joint limit constraint
 //
 //////////////////////////////////////////////////////////////////////
-limitConstraint::limitConstraint(joint *jt, int Jdim) {
-  mech = jt->mech;
+limitConstraint::limitConstraint(joint *Jt, int Jdim) {
+  jt = Jt;
   jdim = Jdim;
+  mech = jt->mech;
   gindex = jt->offset + jdim;
   coef.resize(mech->systemDOFs+1);
   coef = 0;
@@ -1690,5 +1691,36 @@ void frictionContact::computeIneqGrad(vector &a, vector &f, matrix &A,
   return;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// int addJointConstraints(void)
+//
+//////////////////////////////////////////////////////////////////////
+int addJointConstraints(mechanism *m, ptrList &jointConstraints) {
+  int i, j;
+  
+  if (!m->ds) {
+    logError("addJointConstraints");
+    logPrintf("  m->ds is NULL.  You must first add the mechanism\n");
+    logPrintf("  to a dynamicSystem\n");
+    return 0;
+  }
+
+  for (i = 0; i < m->numJoints(); i++) {
+    joint *jt = m->getJoint(i);
+    for (j = 0; j < jt->dim(); j++) {
+      limitConstraint *jlc = new limitConstraint(jt, j);
+
+      if (!jlc->addToSystem()) {
+	logError("mechanism::addJointConstraints");
+	logPrintf("  failed add constraint for joint %d, dim %d\n", i, j);
+	delete jlc;
+	return 0;
+      }
+      jointConstraints.addPtr(jlc);
+    }
+  }
+  return 1;
+}
 
 

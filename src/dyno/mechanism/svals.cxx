@@ -716,19 +716,31 @@ void svTripleResult::printExpr(void) {
 
 svTripleResult::~svTripleResult(void) {
   if (p) {
+    if (s) {
+      logError("svTripleResult::~svTripleResult");
+      logPrintf("  p and s are both set!  s = %p (%s)\n", s, s->name);
+    }
+
     for (int i = 0; i < p->n; i++) {
       svAtom *stemp = (svAtom *)(p->list[i]);
+      if (stemp->refCnt <= 0) {
+	logError("svTripleResult::~svTripleResult");
+	logPrintf("  child %d (%s)->refCnt is already <= 0! %d\n",
+		  i, stemp->name, stemp->refCnt);
+      }
 #if DYNO_SVAL_DEBUG
       logPrintf("svTripleResult: ");
       if (name) logPrintf("%d %s ", i, name);
       else logPrintf("%d %p ", i, this);
       logPrintf("unref'ing %s\n", stemp->name ?
 	     stemp->name : "<no name>");
+      fflush(logFP);
 #endif
       stemp->unref();  
     }
     delete p;
     delete signs;
+
   } 
   // if s != nil, it will get unref'd by ~svTripleOp
   // ~svTripleOp will also take care of v[] 

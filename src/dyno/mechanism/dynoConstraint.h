@@ -76,15 +76,9 @@ protected:
     kv = 0;
     kp = 10;
     otherMechs = NULL;
+    inSystem = 0;
   }
  
-  ~constraint(void) {
-    if (inSystem) removeFromSystem();
-    if (otherMechs) delete [] otherMechs;
-    if (_hasPosLimit) delete [] _hasPosLimit; 
-    if (maxForce) delete [] maxForce;
-  }
-
   //////////////////////////////////////////////////////////////////////
   // setIndex(int newIndex) - sets the position of the constraint
   //   equations in the system of dynamic equations
@@ -92,13 +86,6 @@ protected:
   virtual int setIndex(int newIndex)  { findex = newIndex; return 1; }
   inline void resizeJacobian(void);
   
-  //////////////////////////////////////////////////////////////////////
-  // int addToSystem(void) - adds the constraint to the appropriate
-  //   dynamic system.  This function must be called in order to activate
-  //   the constraint for the first time
-  ////////////////////////////////////////////////////////////////////// 
-  int addToSystem(void);
-
   //////////////////////////////////////////////////////////////////////
   // int removeFromSystem(void) - removes the constraint from the
   //   dynamicSystem.
@@ -131,6 +118,20 @@ public:
   DECLARE_PARENT_CLASS(synObject);
 
   int index(void) const { return findex; }
+
+  ~constraint(void) {
+    if (inSystem) removeFromSystem();
+    if (otherMechs) delete [] otherMechs;
+    if (_hasPosLimit) delete [] _hasPosLimit; 
+    if (maxForce) delete [] maxForce;
+  }
+
+  //////////////////////////////////////////////////////////////////////
+  // int addToSystem(void) - adds the constraint to the appropriate
+  //   dynamic system.  This function must be called in order to activate
+  //   the constraint for the first time
+  ////////////////////////////////////////////////////////////////////// 
+  int addToSystem(void);
 
   //////////////////////////////////////////////////////////////////////
   // int dim(void) - returns the dimensionality of the constraint
@@ -1086,6 +1087,10 @@ public:
   virtual int numConstraints(void) { return constraints.n; }
   
 };
+
+int addJointConstraints(mechanism *m, ptrList &jointConstraints);
+
+
 
 
 void constraint::resizeJacobian(void) { 

@@ -36,6 +36,8 @@ dampedSpring::dampedSpring(link *L1, const triple &bodyPoint,
   active = 1;
   l1 = L1;
   l2 = NULL;
+  kp = 100;
+  kv = 20;
 
   bodyPt1 = bodyPoint;
   bodyPt2 = worldPt;
@@ -74,11 +76,11 @@ int dampedSpring::apply(void) {
     // force is btw two bodies
     worldPt2 = l2->T(bodyPt2);
 
-    triple vec = worldPt2 - worldPt1;
-    triple rvel = l2->Tdot(bodyPt2) - l1->Tdot(bodyPt1);
+    vec = worldPt2 - worldPt1;
+    rvel = l2->Tdot(bodyPt2) - l1->Tdot(bodyPt1);
   } else {
-    triple vec = bodyPt2 - worldPt1;
-    triple rvel = -l1->Tdot(bodyPt1);
+    vec = bodyPt2 - worldPt1;
+    rvel = -l1->Tdot(bodyPt1);
   }
 
   double dist = abs(vec);
@@ -98,6 +100,14 @@ int dampedSpring::apply(void) {
   }
 
   lastForce = (kp*(dist-restLength) + kv*(rvel*vec))*vec;
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("dampedSpring::apply");
+    logPrintf("  dist: %.3f  restLength: %.3f\n", dist, restLength);
+    PRINT_TRIPLE(vec);
+    PRINT_TRIPLE(rvel);
+    PRINT_TRIPLE(lastForce);
+  }
 
   if (l2) {
     l1->addForce(lastForce, worldPt1);

@@ -6,9 +6,10 @@
 #include <paramParser.h>
 
 paramParser parser;
-dynamicSystem ds;
+dynamicSystem *ds;
 quaternion initQ;
 triple initPos;
+int testSize = 2;
 int solverVerboseLevel = 1;
 int mechVerboseLevel = 1;
 int dsVerboseLevel = 1;
@@ -19,7 +20,7 @@ int test0(void) {
   assembly *as;
 
   as = new assembly;
-  part *p = createSpherePart(0.5, 10, 16, 16, G_BLUE2);
+  part *p = createSpherePart(0.5, 2700, 16, 16, G_BLUE2);
   as->addPart(p);
   as->root = p;
   if ((m = as->connectParts(baseType, SO_DEBUG))) {
@@ -27,7 +28,7 @@ int test0(void) {
     m->dynamicVerboseLevel = dynamicVerboseLevel;
     m->verboseLevel = mechVerboseLevel;
 
-    return ds.addMechanism(m);
+    return ds->addMechanism(m);
   }
 
   return 0;
@@ -42,7 +43,7 @@ int test1(void) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
     m->verboseLevel = mechVerboseLevel;
-    return ds.addMechanism(m);
+    return ds->addMechanism(m);
   }
 
   return 0;
@@ -58,7 +59,7 @@ int test2(void) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
     m->verboseLevel = mechVerboseLevel;
-    return ds.addMechanism(m);
+    return ds->addMechanism(m);
   }
   return 0;
 }
@@ -81,19 +82,51 @@ int test3(void) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
     m->verboseLevel = mechVerboseLevel;
-    return ds.addMechanism(m);
+    return ds->addMechanism(m);
   }
   return 0;
 }
 
 int test4(void) {
-  for (int x = 0; x < 4; x++) {
-    for (int y = 0; y < 4; y++) {
+  for (int x = 0; x < testSize; x++) {
+    for (int y = 0; y < testSize; y++) {
       initPos = triple(x, y, 0);
       test3();
     }
   }
   return 1;
+}
+
+int test5(void) {
+  assembly *as1;
+  assembly *as2;
+  assembly *as3;
+  mechanism *m;
+  int error;
+
+  as1 = makeElbowJoint(NULL, 0.2, 0.2, 0.5, 2700, G_BLUE1, G_BLUE2);
+  as2 = makeElbowJoint(NULL, 0.2, 0.2, 0.5, 2700, G_BLUE1, G_BLUE2);
+  as3 = makeElbowJoint(NULL, 0.2, 0.2, 0.5, 2700, G_BLUE1, G_BLUE2);
+  as1->getConnector(1)->rotate(tmatrix::y, M_PI);
+  as1->getConnector(1)->rotate(tmatrix::z, M_PI/2);
+  new connection(as1->getConnector(1), as2->getConnector(0), 0, error);
+  as1->merge(as2);
+  delete as2;
+
+  as1->getConnector(0)->rotate(tmatrix::y, M_PI);
+  as1->getConnector(0)->rotate(tmatrix::z, M_PI/2);
+  new connection(as1->getConnector(0), as3->getConnector(0), 0, error);
+  as1->merge(as3);
+  delete as3;
+  
+
+  if ((m = as1->connectParts(baseType, SO_DEBUG))) {
+    m->setPoseFromJoints(initQ, initPos);
+    m->dynamicVerboseLevel = dynamicVerboseLevel;
+    m->verboseLevel = mechVerboseLevel;
+    return ds->addMechanism(m);
+  }
+  return 0;
 }
 
 typedef int (*testfunc)(void);
@@ -103,10 +136,11 @@ testfunc testfuncs[] = {
   test1,
   test2,
   test3,
-  test4
+  test4,
+  test5
 };
 
-int numfuncs = 5;
+int numfuncs = 6;
 
 int main(int argc, char *argv) {
   dynoGLDisplay *disp;
@@ -116,13 +150,21 @@ int main(int argc, char *argv) {
   double dt = 0.03;
   triple gravity;
   uniformField *gravityInfluence = NULL;
+  dampedSpring *spring = NULL;
   int useDisplay = 1;
   int freeBase = 0;
+  double kp = 200.0;
+  double kv = 30.0;
+  int useSpring = 0;
+  int addJointLimits = 0;
+
+  ds = new dynamicSystem;
 
   parser.parseFile("test.p");
   parser.GET_INT(whichTest);
   if (parser.GET_INT(freeBase)) {
     if (freeBase == 0) baseType = mechanism::FIXED_BASE;
+    else if (freeBase == 1) baseType = mechanism::PLANAR_BASE;
     else baseType = mechanism::FREE_BASE;
   }
   parser.QGET_DOUBLE(dt);
@@ -130,6 +172,8 @@ int main(int argc, char *argv) {
   parser.QGET_INT(solverVerboseLevel);
   parser.QGET_INT(dsVerboseLevel);
   parser.QGET_INT(useDisplay);
+  parser.QGET_INT(testSize);
+  parser.QGET_INT(addJointLimits);
 
 
   if (parser.QGET_QUATERNION(initQ)) {
@@ -141,7 +185,6 @@ int main(int argc, char *argv) {
   if (parser.QGET_TRIPLE(gravity)) {
     gravityInfluence = new uniformField(gravity);
   }
-  
   if (whichTest < 0 || whichTest > numfuncs) {
     logError("main");
     logPrintf("  whichTest must be between 0 and %d, inclusive\n", 0, 
@@ -155,15 +198,40 @@ int main(int argc, char *argv) {
     exit(-1);
   }
 
-  ds.verboseLevel = dsVerboseLevel;
-  ds.addInfluence(gravityInfluence);
+  parser.QGET_INT(useSpring);
+  if (useSpring) {
+    triple springAnchor(0, 0, 1);
+    double restLength = -1;
+    parser.QGET_DOUBLE(kp);
+    parser.QGET_DOUBLE(kv);
+    parser.QGET_TRIPLE(springAnchor);
+    parser.QGET_DOUBLE(restLength);
+    spring = new dampedSpring(ds->getMech(0)->root, triple(0, 0, 0),
+			      springAnchor, restLength);
+    ds->addInfluence(spring);
+    spring->verboseLevel = 3;
+    spring->kp = kp;
+    spring->kv = kv;
+  }
+  
+  ds->verboseLevel = dsVerboseLevel;
+  if (gravityInfluence) ds->addInfluence(gravityInfluence);
 
   rungeKutta4 solver;
   solver.verboseLevel = solverVerboseLevel;
-  solver.init(&ds);
+  solver.init(ds);
+
+  ptrList jlcList;
+  if (addJointLimits) {
+    if (!addJointConstraints(ds->getMech(0), jlcList)) {
+      logError("main");
+      logPrintf("  addJointConstraints() failed\n");
+      exit(-1);
+    }
+  }
 
   if (useDisplay) {
-    disp = (dynoGLDisplay *)initDisplay(&ds, &parser);
+    disp = (dynoGLDisplay *)initDisplay(ds, &parser);
     disp->_paused = 1;
 
     while (1) {
@@ -175,5 +243,13 @@ int main(int argc, char *argv) {
     solver.adaptiveStep(dt);
   }
 
+  if (addJointLimits) {
+    for (int i = 0; i < jlcList.n; i++) {
+      constraint *c = (constraint *)jlcList(i);
+      delete c;
+    }
+  }
+
+  delete ds;
   return 1;
 }

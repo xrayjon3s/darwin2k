@@ -504,6 +504,12 @@ int mechanism::computeJacobian(matrix &J, link *l, triple *pt,
 int mechanism::setBaseType(baseMotionType newType) {
   int retval;
 
+  if (newType == PLANAR_BASE) {
+    logError("mechanism::setBaseType");
+    logPrintf("  planar bases not yet tested\n");
+    return 0;
+  }
+
   if (baseType == newType) return 1;
   baseType = newType;
   if (parent) retval = parent->countDOFs();
@@ -762,11 +768,11 @@ int mechanism::setOffset(int newOffset) {
     if (xDotDot) {
       xDotDot->flags[offset+1] = 1;
       xDotDot->flags[offset+2] = 1;
-      omegaDot->flags[offset+6] = 1;
+      omegaDot->flags[offset+3] = 1;
       
       xDotDot->v[0][offset+1] = 1;
       xDotDot->v[1][offset+2] = 1;
-      omegaDot->v[2][offset+6] = 1;
+      omegaDot->v[2][offset+3] = 1;
       
     }
     break;
@@ -1458,7 +1464,7 @@ int mechanism::computeAccelerationFromTorque(double *state,
       logError("mechanism::computeAccelerationFromTorque");
       logPrintf("  singular mass matrix!\n");
       PRINT_MATRIX(*Ms);
-      return 0;
+      retval = 0;
     }
     retval = 1;
     if (locked) {
@@ -1475,8 +1481,15 @@ int mechanism::computeAccelerationFromTorque(double *state,
       logError("mechanism::computeAccelerationFromTorque");
       logPrintf("  singular mass matrix!\n");
       PRINT_MATRIX(*Ms);
-      return 0;
+      retval = 0;
     }
+  }
+  if (!retval) {
+    if (numChildren() == 0) {
+      Minvs = Ms = NULL;
+      Ts = Vs = NULL;
+    }
+    return 0;
   }
   if (applyUConstraints) {
     if (!inverseIsCurrent) {
@@ -2381,7 +2394,6 @@ void mechanism::printDynamicsFlags(void) {
 void mechanism::printDynamicsDirty(void) {
   // FINISH
 }
-
 
 
 

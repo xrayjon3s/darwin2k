@@ -1,10 +1,11 @@
+- make Ts, Vs, Ms, etc point to M, etc, in the same way as systemVel and
+ systemAcc, and use a separate flag to indicate whether they're allocated.
+  - track changes when adding/removing child mechs
 - fix core dump when system has 0 dofs 
-- fix core dump when killing window
 
 ----------------------------------------------------------------------
 solver stuff
 - ds->update() gets called every sim update
-- influences always get updated
 - change ds controller stuff to "timed update" paradigm (i.e. not nec.
   control)
   - can return a flag indicating if some important thing changed
@@ -32,7 +33,6 @@ mechanism
   - join
     - redo equations
 
-- compose system torque vectors (T & Ts) before computeAccelerationFromTorque
 
 ----------------------------------------------------------------------
 dynamicSystem
@@ -40,30 +40,22 @@ dynamicSystem
 
 ----------------------------------------------------------------------
 testing:
-
-- single link mechanism
-  - creating dynamic equations
-    - planar base
-  - deleting dynamic equations
+- planar base, planar joints
+- addJointConstraints
+- figure out spring strangeness--just need to check 0-crossings?
 
 - multi-link mechanisms:
   - 1 planar joint
-  - tree
   - locking joints
 
-- simulate a single, multi-link mechanism w/o constraints
-  - no controller
-  
 - simulate a single, multi-link mechanism w/ constraints
   - check that constraint adding/removing has correct effects on
     matrix/vector sizes
   
 - simulate two single-link mechanisms
-  - separate at first
   - add a constraint between them
   - remove the constraint
 - one 2-link, one 1-link mechanism
-  - separate at first
   - add constraint to the 2-link
   - add constraint between mechs
   - remove the constraint internal to the 2-link
@@ -72,14 +64,12 @@ testing:
   - re-add internal constraint
 
 - n single-link mechanisms
-  - separate
   - incrementally add 2-way constraints
   - add a 3-way constraint
   - incrementally break 2-way constraints
   - break 3-way constraint
 
 - n 2-link mechanisms
-  - separate
   - add internal constraints
   - add 2-way constraints
   - remove internal constraints

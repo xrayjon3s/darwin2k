@@ -40,6 +40,7 @@ class ptrList;
 //////////////////////////////////////////////////////////////////////
 
 class svAtom {
+  friend svTripleResult;
 protected:
   virtual ~svAtom(void) { if (flags && myMem) delete [] flags; }
   int refCnt;

@@ -675,7 +675,7 @@ public:
   int getState(double *state, double *stateDot);
   int setState(double *state, double *stateDot);
   int updateSystemVelFromMech(void);
-  int updateMechFromSystemVel(void)  ;
+  int updateMechFromSystemVel(void);
 
   //////////////////////////////
   // convenience functions

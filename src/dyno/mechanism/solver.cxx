@@ -143,6 +143,9 @@ int dynoSolver::updateStateSize(void) {
     state1.resize(stateSize*2);
     state2.resize(stateSize*2);
     stateDot.resize(stateSize*2);
+    state1 = 0;
+    state2 = 0;
+    stateDot = 0;
   }
   return 1;
 }
@@ -664,6 +667,12 @@ int rungeKutta4::init(dynamicSystem *Ds) {
   k4.resize(stateSize*2);
   k1save.resize(stateSize*2);
 
+  k1 = 0;
+  k2 = 0;
+  k3 = 0;
+  k4 = 0;
+  k1save = 0;
+
   return retval;
 }
 
@@ -708,6 +717,7 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
 
   // integrate k1
   k1 *= dt*0.5;
+  if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(k1);
   *newState += k1; 
   if (!setState(*newState, violated)) {
     if (verboseLevel >= SO_ERRORS) {
@@ -728,6 +738,7 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
 
   // update state
   k2 *= dt*0.5;        // note: factor of 0.5 here
+  if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(k2);
   if (restart) {
     // update the current state and return
     *newState += k2;
@@ -761,6 +772,7 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
 
   // update state
   k3 *= dt;
+  if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(k3);
   if (restart) {
     // halve this step and update state before returning; we've moved
     // dt/2 along k2, and dt/2 along k3, so total elapsed is dt
@@ -798,6 +810,7 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
 			 restart)) return 0;
 
   k4 *= dt;
+  if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(k4);
   if (restart) {
     // update the state with newState to fix the state for any impulses,
     // and return now
@@ -825,6 +838,7 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
   stateDot += k3;
   stateDot += k4;
   stateDot *= 1.0/6.0;
+  if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(stateDot);
 
   // update state
   *newState = *origState;
