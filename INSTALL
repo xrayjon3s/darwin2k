@@ -38,7 +38,13 @@ If you are building from a 'darwin2k*.tar.gz' source tarball, have
 RTC unpacked in directory <RTCDIR>, and want to install Darwin2K in
 <INSTALLDIR>, then simply type
 
-   ./configure --prefix=<INSTALLDIR> --with-rtc=<RTCDIR>
+   ./configure --srcdir=`pwd` --prefix=<INSTALLDIR> --with-rtc=<RTCDIR>
+   make && make install
+   <INSTALLDIR>/bin/d2k-demos
+
+Without RTC, the commands are:
+
+   ./configure --srcdir=`pwd` --prefix=<INSTALLDIR> 
    make && make install
    <INSTALLDIR>/bin/d2k-demos
 
@@ -65,17 +71,19 @@ these instructions (use an *absolute*, not relative, path).
 If you have RTC unpacked in directory '<RTCDIR>' (an *absolute* path),
 type
 
-   ./configure --prefix=<INSTALLDIR> --with-rtc=<RTCDIR>
+   ./configure --srcdir=`pwd` --prefix=<INSTALLDIR> --with-rtc=<RTCDIR>
 
 This will generate the Makefiles for building Darwin2K.  If you don't
 have RTC, then instead type 
 
-   ./configure --prefix=<INSTALLDIR> --without-rtc
+   ./configure --srcdir=`pwd` --prefix=<INSTALLDIR> --without-rtc
 
 If you do not want to build the graphics targets, you can add the
 option '--disable-xforms' to the command line.
 
-If you do not specify '--prefix', it will default to '/usr/local'.
+If you do not specify '--prefix', it will default to '/usr/local'.  In this
+case, you'll probably need to be root in order for the programs and data to be
+installed.
 
 For more information about './configure', read the generic "Basic
 Installation" directions below or try './configure --help'.

@@ -1,5 +1,4 @@
+- Accelerated DRI rendering is screwed up w/ Matrox G400/Xfree4.0.2/2.4.0
+  kernel.  Works fine unaccelerated, and on other setups.
 - Update batch startup scripts for synthesizer, as they have old pathnames
 
-- gnu linker doesn't handle dynamic libraries well - you have to run
-  makeSynLinks.pl and then re-link the binaries in order to swap libraries,
-  and you can get undefined symbols in the PM sometimes.  Argh.
