@@ -251,6 +251,8 @@ void main(int argc, char *argv[]) {
     t += ds->stepForward(displayDt);
     if (useDisplay && ev->updateDisplay()) {
       ev->cleanup();
+      delete cfg;
+      if (ev->ds) delete ev->ds;
       exit(-1);
     }
 
@@ -268,6 +270,7 @@ void main(int argc, char *argv[]) {
   if (useDisplay) ev->cleanupDisplay();
   ev->cleanup();
   delete cfg;
+  if (ev->ds) delete ev->ds;
   ev->cfg = NULL;
 
   delete ev;

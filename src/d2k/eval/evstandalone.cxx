@@ -257,6 +257,7 @@ int doEvaluation(evaluator *ev, configuration *cfg) {
   
   ev->cleanup();
   delete cfg;
+  if (ev->ds) delete ev->ds;
 
   ev->cfg = NULL;
   return 1;

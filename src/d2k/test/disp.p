@@ -1,3 +1,5 @@
+int useDisplay = 0;
+
 #libraries
 int numLibs = 2;
 char libraryName0[80] = "libsynEvalFF.so";

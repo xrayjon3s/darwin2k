@@ -93,8 +93,11 @@ configuration::configuration(const configuration &cfg) {
 configuration::~configuration(void) {
   int i;
 
-  if (base && base->as) delete base->as;
-  if (mech) delete mech;
+  if (mech) {
+    if (mech->ds) mech->ds->removeMechanism(mech);
+    delete mech;
+  }
+  mech = NULL;
 
   for (i = 0; i < numBlocks(); i++) {
     delete getBlock(i);
@@ -1407,6 +1410,7 @@ int cfgLimiter::limitForces(void) {
 
 int configuration::updateConstraintDynamicValues(void) {
   int i;
+  int retval = 1;
 
   if (constrainingModules) {
     for (i = 0; i < constrainingModules->n; i++) {
@@ -1416,9 +1420,12 @@ int configuration::updateConstraintDynamicValues(void) {
 	  logError("configuration::computeDynamics");
 	  logPrintf("%s->updateConstraintDynamicValues returned 0.\n",
 		    m->className());
+	  retval = 0;
 	}
       }
     }
   }
+
+  return retval;
 }
 							

@@ -43,8 +43,8 @@ char animBaseName[80] = "/user/blah/hopperAnim";
 int addJointConstraints = 1;
 double kp = 20000.0;
 double kv = 100.0;  
-double endTime = 1.0;
-int useDisplay = 0;
+double endTime = 5.0;
+int useDisplay = 1;
 
 #dynamicSystem
 int ticksPerSecond = 1000;

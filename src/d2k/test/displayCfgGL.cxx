@@ -233,6 +233,7 @@ void main(int argc, char *argv[]) {
   int i;
   int lowDetailDisplay = 0;
   int readStateFromFile = 0;
+  int useDisplay = 1;
   int displayWorldAxes = 0, 
     displayFreeAxes = 0, 
     displayPartAxes = 0, 
@@ -242,7 +243,7 @@ void main(int argc, char *argv[]) {
   pathEvaluator *ev;
 
   theSynDisplay = 0; // just to force linking of libeval.a
-  dynamicSystem ds;
+  dynamicSystem *ds = new dynamicSystem;
 
   
   // for some strange and irritating reason, the GNU linker doesn't 
@@ -294,6 +295,7 @@ void main(int argc, char *argv[]) {
     ps.GET_INT(displayUsedAxes);
     ps.GET_INT(lowDetailDisplay);
     ps.GET_INT(lowDetailTubeNumSides);
+    ps.GET_INT(useDisplay);
     if (displayFreeAxes != 0) displayCfgAxes |= synDisplay::FREE;
     if (displayPartAxes != 0) displayCfgAxes |= synDisplay::PARTS;
     
@@ -321,11 +323,13 @@ void main(int argc, char *argv[]) {
 
   for (i = 0; i < cfgs.n; i++) {
     configuration *cfg = (configuration *)(cfgs.list[i]);
-    if (!cfg->init(&ds)) exit(-1);
+    if (!cfg->init(ds)) exit(-1);
     if (readStateFromFile) {
       readState(cfg, stateFile);
     }
-    synDisp = initDisplay(NULL, cfg, &ps);
+    if (useDisplay) {
+      synDisp = initDisplay(NULL, cfg, &ps);
+    }
 
     cfg->updateStateFromMech();
     printComponents(cfg);
@@ -333,17 +337,21 @@ void main(int argc, char *argv[]) {
     logPrintf("cfg mass: %.3f\n", cfg->computeMass());
     cfg->updatePose(quaternion(0), triple(i*4, 0, 0));
   }
-  initCfgGUI(argc, argv, 
-	     (configuration *)(cfgs.list[0]), argv[1], "syn", synDisp);
+  if (useDisplay) {
+    initCfgGUI(argc, argv, 
+	       (configuration *)(cfgs.list[0]), argv[1], "syn", synDisp);
 
-  while (1) {
-    checkGUI();
-    synDisp->updateDisplay();
+    while (1) {
+      checkGUI();
+      synDisp->updateDisplay();
+    }
   }
 
   for (i = 0; i < cfgs.n; i++) {
     configuration *cfg = (configuration *)(cfgs.list[i]);
     delete cfg;
   }
+
+  delete ds;
 
 }

@@ -44,6 +44,7 @@ DEFINE_CLASS_ID(evUpdateHook);
 
 evaluator::evaluator(void) {
   cfg = NULL;
+  ds = NULL;
   maxRealtime = 30.0;
   startPaused = 0;
   verboseLevel = SO_WARNINGS;
