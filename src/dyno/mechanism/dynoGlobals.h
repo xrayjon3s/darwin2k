@@ -13,6 +13,7 @@ extern int collisionVerboseLevel;
 extern double dynoJointVelTol;
 extern int useFeatherstone;
 extern int useFeatherstoneConstraints;
+extern int featherstoneBreakpoint;
 
 //////////////////////////////////////////////////////////////////////
 //

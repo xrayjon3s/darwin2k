@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: slices.h,v 1.4 2002/02/24 03:46:40 xrayjones Exp $
+//   $Id: slices.h,v 1.5 2002/03/04 15:44:21 xrayjones Exp $
 //
 // Change history:
 //   $Log: slices.h,v $
+//   Revision 1.5  2002/03/04 15:44:21  xrayjones
+//   Featherstone stuff
+//
 //   Revision 1.4  2002/02/24 03:46:40  xrayjones
 //   Adding featherstone constraint stuff
 //
@@ -75,12 +78,8 @@ class matrixSlice {
   static matrixSlice *newMatrixSlice(matrix *m, int c0 = 0);
   static void deleteFreeList(void);
 
-  inline friend matrixSlice* ::newMatrixSlice(int n, int c0 = 0) {
-    return matrixSlice::newMatrixSlice(n, c0);
-  }
-  inline friend matrixSlice* ::newMatrixSlice(matrix *m, int c0 = 0) {
-    return matrixSlice::newMatrixSlice(m, c0);
-  }
+  inline friend matrixSlice* ::newMatrixSlice(int n, int c0 = 0);
+  inline friend matrixSlice* ::newMatrixSlice(matrix *m, int c0 = 0);
 };
 
 
@@ -120,5 +119,13 @@ inline void mAccumC6(matrix &result, matrix &m);
 inline void mmultAccumC6(matrix &result, matrix &m1, matrix &m2); 
 
 #define PRINT_SMATRIX(m) {logPrintf("%s: \n", #m); m.print(); logPrintf("\n");}
+
+inline matrixSlice* ::newMatrixSlice(int n, int c0 = 0) {
+  return matrixSlice::newMatrixSlice(n, c0);
+}
+
+inline matrixSlice* ::newMatrixSlice(matrix *m, int c0 = 0) {
+  return matrixSlice::newMatrixSlice(m, c0);
+}
 
 #endif /* INCslices_h */

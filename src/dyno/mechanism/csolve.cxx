@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: csolve.cxx,v 1.28 2002/03/02 21:53:09 xrayjones Exp $
+//   $Id: csolve.cxx,v 1.29 2002/03/04 15:44:20 xrayjones Exp $
 //
 // Change history:
 //   $Log: csolve.cxx,v $
+//   Revision 1.29  2002/03/04 15:44:20  xrayjones
+//   Featherstone stuff
+//
 //   Revision 1.28  2002/03/02 21:53:09  xrayjones
 //   Fixing more featherstone bugs
 //
@@ -735,13 +738,13 @@ int constraintSolver::applyImpulse(void) {
   int i, j;
 
   if (verboseLevel >= SO_DEBUG) {
-    PRINT_VECTOR(*mech->systemVel);
-    PRINT_VECTOR(*mech->systemAcc);
+    LPRINT_VECTOR(*mech->systemVel);
+    LPRINT_VECTOR(*mech->systemAcc);
   }
 
   if (useFeatherstoneConstraints) {
     mech->applyImpulseF(x);
-    //composeB(); FIXME
+    composeB(); 
   } else {
     // need to update mechanism state; re-evaluate s-vals to reflect changes
     vector TmV(mech->systemDOFs);
@@ -775,8 +778,8 @@ int constraintSolver::applyImpulse(void) {
     PRINT_VECTOR(b);
     PRINT_VECTOR(a);
     PRINT_VECTOR(bc);
-    PRINT_VECTOR(*mech->systemVel);
-    PRINT_VECTOR(*mech->systemAcc);
+    LPRINT_VECTOR(*mech->systemVel);
+    LPRINT_VECTOR(*mech->systemAcc);
   }
 
   return 1;

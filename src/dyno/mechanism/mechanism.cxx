@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.87 2002/03/02 21:53:09 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.88 2002/03/04 15:44:20 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.88  2002/03/04 15:44:20  xrayjones
+//   Featherstone stuff
+//
 //   Revision 1.87  2002/03/02 21:53:09  xrayjones
 //   Fixing more featherstone bugs
 //
@@ -89,6 +92,8 @@
 #include <dynoSvOps.h>
 #include <dynoConstraint.h>
 #include <svd.h>
+
+static int dynamicsCount = 0;
 
 
 //////////////////////////////////////////////////////////////////////
@@ -1637,6 +1642,13 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
   int jtIndex = 0;
   int applyConstraints = 0;
 
+  if (dynamicsCount >= featherstoneBreakpoint &&
+      featherstoneBreakpoint > 0) {
+    useFeatherstone = 0;
+    useFeatherstoneConstraints = 0;
+    tryFeatherstone = 0;
+  }
+
   if (dynamicVerboseLevel >= SO_DEBUG) {
     logPrintf("\n\n##############################\n");
     logPrintf("\nmechanism::evaluateEquations: dynamicsDirty = %d\n",
@@ -1962,7 +1974,8 @@ int mechanism::computeAccelerationFromTorque(double *state,
   int start;
 
   if (dynamicVerboseLevel >= SO_DEBUG) {
-    logPrintf("in mechanism::computeAccelerationFromTorque\n");
+    logPrintf("in mechanism::computeAccelerationFromTorque (%d)\n",
+	      dynamicsCount);
   }
 #if DYNO_USE_CHECKS
   if (parent) {
@@ -2098,6 +2111,7 @@ int mechanism::computeAccelerationFromTorque(double *state,
 	      start, stateSize, 2*stateSize);
   }
 #endif
+  dynamicsCount++;
 
   return retval;
 }
@@ -3873,10 +3887,6 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
 
   for (i = 0; i < l->numChildren(); i++) {
     updateFeatherstone(f, l->getChild(i), &da);
-  }
-
-  if (!l->parent) {
-    // FIXME
   }
 
   return 1;

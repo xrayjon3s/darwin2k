@@ -9,7 +9,7 @@ int useDisplay = 1;
 int fudgeInertials = 0;
 int setVelocity = 0;
 
-int dynamicVerboseLevel = 0;
+int dynamicVerboseLevel = 3;
 int mechVerboseLevel = 0;
 int constraintVerboseLevel = 4;
 int constraintApplyImpluses = 1;
