@@ -1,0 +1,648 @@
+//////////////////////////////////////////////////////////////////////
+//
+// Darwin2K - simulation and automated synthesis for robotics
+// Copyright (C) 2000 P. Chris Leger
+// 
+// This program is free software; you can redistribute it and/or
+// modify it under the terms of the GNU General Public License
+// as published by the Free Software Foundation; either version 2
+// of the License, or (at your option) any later version.
+// 
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+// 
+// You should have received a copy of the GNU General Public License
+// along with this program; if not, write to the Free Software
+// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Boston, MA  02111-1307, USA.
+//
+//////////////////////////////////////////////////////////////////////
+
+#include <mechLocal.h>
+#pragma hdrstop
+
+
+//////////////////////////////////////////////////////////////////////
+//
+//  joint class functions
+//
+//////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// creates a new joint.  l1 should be the parent of l2.
+//
+/////////////////////////////////////////////////////////////////////////////
+joint::joint(joint::jointType t, int Dim, 
+	     link &l1, link &l2,
+	     tmatrix &m1, tmatrix &m2,
+	     synObject *Owner,
+	     svCallback cb) {
+  int i;
+
+  ////////////////////////////////////////
+  // set members from parameters
+  ////////////////////////////////////////
+  owner = Owner;
+  type = t;
+  svCallback = cb;
+
+  l0 = &l1;
+  l1 = &l2;
+  bframe0 = m1;
+  bframe1 = m2;
+  sense = 1;
+  mech = NULL;
+
+  ////////////////////////////////////////  
+  // resize/allocate dimension-dependent 
+  // members
+  ////////////////////////////////////////  
+
+  *torqueS = NULL;
+  *accS = NULL;
+
+  switch(type) {
+  case FIXED:
+    dim = 0;
+    break;
+
+  case PRISMATIC:
+  case REVOLUTE:
+
+    dim = 1;
+    break;
+    
+  case PLANAR:
+    
+    dim = 3;
+    break;
+    
+  default:
+    t = OTHER;
+    dim = Dim;
+    torqueS = accS = NULL;
+  }
+  
+  limits = new char[dim];
+  locked = new char[dim];
+  axis = new triple[dim];
+  
+  min.resize(dim);
+  max.resize(dim);
+  pos.resize(dim);
+  vel.resize(dim);
+  acc.resize(dim);
+  prevVel.resize(dim);
+  torque.resize(dim);
+  vtol.resize(dim);
+  
+  offset = -1;
+  ownerIdx = -1;
+  
+  if (limits) bzero(limits, dim*sizeof(char));
+  if (locked) bzero(locked, dim*sizeof(char));
+  
+  pos = 0;
+  vel = 0;
+  acc = 0;
+  prevVel = 0;
+  torque = 0;
+  vtol = 0;
+  
+  if (l1->parent != l0) {
+    logError("joint::joint");
+    logPrintf("Error: joint %d (%p) has links reversed (%d -> %d)\n",
+	      l0->id, l0, l0->id, l1->id);
+    exit(-1);
+  }
+  l1->parentJoint = this;
+  
+  matrixCurrent = false;
+}
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// joint::~joint(void)
+//
+/////////////////////////////////////////////////////////////////////////////
+joint::~joint(void) {
+  if (limits) delete [] limits;
+  if (locked) delete [] locked;
+  if (axis) delete [] axis;
+  
+  switch(type) {
+  case FIXED:
+    delete [] torqueS;
+    delete [] accS;
+    break;
+    
+  case PRISMATIC:
+  case REVOLUTE:
+    
+    torqueS[0]->unref();
+    accS[0]->unref();
+    
+    delete [] torqueS;
+    delete [] accS;
+    
+    break;
+    
+  case PLANAR:
+    
+    for (int i = 0; i < 3; i++) {
+      torqueS[i]->unref();
+      accS[i]->unref();
+    }
+    
+    delete [] torqueS;
+    delete [] accS;
+    
+    break;
+    
+  default:
+    // nothing--let's hope the derived class handled it
+  }
+}
+
+triple getVectorFromTmatrix(tmatrix m, int which) {
+  triple t;
+  
+  t(0) = m[0][which];
+  t(1) = m[1][which];
+  t(2) = m[2][which];
+  
+  return t;
+}
+
+int joint::updateWorldState(void) {
+  origin = l1->T(getVectorFromTmatrix(bframe[1], 3));
+
+  switch(type) {
+  case FIXED:
+  case REVOLUTE:
+  case PRISMATIC:
+    axis[0] = l1->r*getVectorFromTmatrix(bframe[1], 2);
+    if (sense != 1) axis[0] = -axis[0];
+    break;
+  case PLANAR:
+    axis[0] = l1->r*getVectorFromTmatrix(bframe[1], 0);
+    axis[1] = l1->r*getVectorFromTmatrix(bframe[1], 1);
+    axis[2] = l1->r*getVectorFromTmatrix(bframe[1], 2);
+    if (sense != 1) {
+      axis[0] = -axis[0];
+      axis[1] = -axis[1];
+      axis[2] = -axis[2];
+    }
+    break;
+  }
+
+}
+
+// assumes that matrix already represents a pure translation (possibly zero)
+// along the z axis for the prismatic case, or a pure rotation about z for
+// the revolute case.
+int joint::updateMatrix(void) {
+  double cv, sv;
+  
+  if (matrixCurrent) return;
+  
+  switch(type) {
+  case PRISMATIC:
+    xform[2][3] = sense ? pos(0) : -pos(0);
+    break;
+    
+  case REVOLUTE:
+    if (sense == 1) {
+      cv = cos(pos(0));
+      sv = sin(pos(0));
+    } else {
+      cv = cos(-pos(0));
+      sv = sin(-pos(0));
+    }
+    xform[0][0] = cv;
+    xform[0][1] = -sv;    
+    xform[1][0] = sv;
+    xform[1][1] = cv;
+    break;
+    
+  case PLANAR:
+    if (sense == 1) {
+      cv = cos(pos(2));
+      sv = sin(pos(2));
+      xform[0][3] = pos(0);
+      xform[1][3] = pos(1);
+    } else {
+      cv = cos(-pos(2));
+      sv = sin(-pos(2));
+      xform[0][3] = -pos(0);
+      xform[1][3] = -pos(1);
+    }
+    xform[0][0] = cv;
+    xform[0][1] = -sv;    
+    xform[1][0] = sv;
+    xform[1][1] = cv;
+    break;
+
+  case FIXED:
+    // do nothing; xform should always remain identity
+    break;
+
+  default:
+    logError("joint::updateMatrix");
+    logPrintf("  Don't know what to do about type %d!\n", type);
+    logPrintf("  (This method should be provided by the derived class.)\n");
+    return 0;
+
+  }
+  matrixCurrent = true;
+
+  return 1;
+}
+
+int joint::swapLinks(void) {
+  link *ltemp;
+  tmatrix mtemp;
+  
+  ltemp = l0; l0 = l1; l1 = ltemp;
+  mtemp = bframe0; 
+  bframe0 = bframe1; bframe1 = mtemp;
+  sense = 1-sense;
+  
+#if DEBUG
+  logPrintf("swapLinks: new order = %d->%d\n", l1->id, l0->id);
+  logPrintf("           new limit = %.4lf -> %.4lf\n", min, max);
+#endif
+
+  if (l1->parent != l0) {
+    logError("joint::swapLinks");
+    logPrintf("Found messed up links in swapLinks(): %p -> %p\n",
+	      l0, l1);
+    *(int *)0 = 69;
+  }
+  l1->parentJoint = this;
+}
+
+int joint::setDynamicValues(void) {
+  if (l0->parentJoint) {
+    p = origin - l0->parentJoint->origin;
+  } else {
+    p = origin - l0->x;
+  }
+  pc = l1->x - origin;
+  
+  switch(type) {
+  case FIXED:
+    l1->omega = l0->omega;
+    l1->v = l0->v;
+    vDotTerms = l0->omega ^ (l0->omega ^ p);
+    // omegaDotTerms aren't used
+    break;
+    
+  case REVOLUTE:
+    
+    omegaDotTerms = vel(0)*axis[0];
+    l1->omega = l0->omega + omegaDotTerms;
+    omegaDotTerms = omega ^ omegaDotTerms;
+    
+    vDotTerms = l0->omega ^ p;
+    vcDotTerms = l1->omega ^ pc;
+    l1->v = l0->v + vDotTerms + (l1->omega ^ pc);
+    vDotTerms = l0->omega ^ vDotTerms;
+    vcDotTerms = l1->omega ^ vcDotTerms;
+    
+    break;
+    
+  case PRISMATIC:
+    l1->omega = l0->omega;
+    l1->v = l0->v + vel(0)*axis[0];
+    
+    vDotTerms = l0->omega ^ (l0->omega ^ p) +
+      2*(l1->omega ^ (vel(0)*axis[0]));
+    vcDotTerms = l1->omega ^ vcDotTerms;
+    
+    break;
+    
+  default:
+  }
+  
+  
+  l1->setDynamicValues();
+}
+
+int joint::allocateEquations(int size) {
+  if (torqueS || accS) {
+    logError("joint::allocateEquations");
+    logPrintf("  equations have already been allocated\n");
+    return 0;
+  }
+
+  switch(type) {
+  case FIXED:
+    break;
+    
+  case PRISMATIC:
+  case REVOLUTE:
+    *torqueS = new svScalarResult *[1];
+    *accS = new svScalar *[1];
+    
+    torqueS[0] = new svScalarResult(size);
+    accS[0] = new svScalar(size);
+    torqueS[0]->ref();
+    accS[0]->ref();
+    break;
+    
+  case PLANAR:
+    *torqueS = new svScalar *[3];
+    *accS = new svScalar *[3];
+
+    for (int i = 0; i < 3; i++) {
+      torqueS[i] = new svScalarResult(size);
+      accS[i] = new svScalar(size);
+      torqueS[i]->ref();
+      accS[i]->ref();
+    }
+  }
+
+  return 1;
+}
+
+int joint::freeEquations(void) {
+  switch(type) {
+  case FIXED:
+    break;
+    
+  case PRISMATIC:
+  case REVOLUTE:
+    if (torqueS) torqueS[0]->ref();
+    if (accS) accS[0]->ref();
+    break;
+    
+  case PLANAR:
+    if (torqueS) {
+      torqueS[0]->unref();
+      torqueS[1]->unref();
+      torqueS[2]->unref();
+      delete torqueS;
+    } 
+    if (accS) {
+      accS[0]->unref();
+      accS[1]->unref();
+      accS[2]->unref();
+      delete accS;
+    }
+  }
+
+  torqueS = accS = NULL;
+  
+  return 1;
+}
+
+int joint::setOffset(int newOffset) {
+  offset = newOffset;
+
+  switch(type) {
+  case FIXED:
+    break;
+
+  case REVOLUTE:
+  case PRISMATIC:
+    if (accS && accS[0]) {
+      accS[0]->clear();
+      accS[0]->flags[offset+1] = 1;
+      accS[0]->v[offset+1] = 1;
+    }
+    break;
+
+  case PLANAR:
+    if (accS) {
+      for (int i = 0; i < 3; i++) {
+	if (accS[i]) {
+	  accS[i]->clear();
+	  accS[i]->flags[offset+i+1] = 1;
+	  accS[i]->v[offset+i+1] = 1;
+	}
+      }
+    }
+  default:
+
+  }    
+  return 1;
+}
+
+int joint::createEquations(void) {
+  switch(type) {
+  case FIXED:
+    *l1->omegaDotS = *l0->omegaDotS;
+    
+    *l1->vDotS = (*l0->omegaDotS ^ p);
+    *l1->vDotS += (*l0->vDotS + vDotTerms);
+    
+    break;
+    
+  case REVOLUTE:
+    accS[0]->flags[offset+1] = 1;
+    accS[0]->v[offset+1] = 1;
+    
+    *l1->omegaDotS = *l0->omegaDotS;
+    *l1->omegaDotS += (*accS[0] * axis[0] + omegaDotTerms);
+    
+    *l1->vDotS = (*l0->omegaDotS ^ p);
+    *l1->vDotS += (*l0->vDotS + vDotTerms);
+    
+    break;
+
+  case PRISMATIC:
+    accS[0]->flags[offset+1] = 1;
+    accS[0]->v[offset+1] = 1;
+
+    *l1->omegaDotS = *l0->omegaDotS;
+
+    *l1->vDotS = (*l0->omegaDotS ^ p);
+    *l1->vDotS += (axis[0] * (*accS[0]));
+    *l1->vDotS += (*l0->vDotS + vDotTerms)
+
+    break;
+
+  case PLANAR:
+    accS[0]->flags[offset+1] = 1;
+    accS[1]->flags[offset+2] = 1;
+    accS[2]->flags[offset+3] = 1;
+
+    accS[0]->v[offset+1] = 1;
+    accS[1]->v[offset+2] = 1;
+    accS[2]->v[offset+3] = 1;
+
+    *l1->omegaDotS = *l0->omegaDotS;
+    *l1->omegaDotS += ((*accS[2] * axis[2]) + omegaDotTerms);
+
+    *l1->vDotS = (*l0->omegaDotS ^ p);
+    *l1->vDotS += (axis[0] * (*accS[0])); 
+    *l1->vDotS += (axis[1] * (*accS[1]));
+    *l1->vDotS += (*l0->vDotS + l1->vDotTerms);
+
+    break;
+    
+  default:
+    logError("joint::createEquations");
+    logPrintf("  don't know what to do with joint type %d\n", type);
+    logPrintf("  (this method should be overridden by derived classes)\n");
+    return 0;
+  }
+
+  *l1->vcDot = ((*l1->omegaDotS) ^ l1->pc); 
+  *l1->vcDot += (*l1->vDot + vcDotTerms);
+
+  if (!l1->createEquations()) {
+    logError("joint::createEquations");
+    logPrintf("  link::createEquations failed (offset=%d)\n", offset);
+  }
+
+  *f = *l1->FS;
+  *n = *l1->NS;
+
+  return retval;
+}
+
+int joint::resizeEquations(int newSize) {
+  switch(type) {
+  case FIXED:
+    break;
+    
+  case REVOLUTE:
+  case PRISMATIC:
+    torqueS[0]->resize(newSize+1);
+    break;
+
+  case PLANAR:
+    torqueS[0]->resize(newSize+1);
+    torqueS[1]->resize(newSize+1);
+    torqueS[2]->resize(newSize+1);
+    break;
+    
+  default:
+    logError("joint::resizeEquations");
+    logPrintf("  don't know what to do with joint type %d\n", type);
+    logPrintf("  (this method should be overridden by derived classes)\n");
+    return 0;
+  }
+
+  return 1;
+}
+
+int joint::setDirtyFlags(void) {
+  switch(type) {
+  case FIXED:
+    break;
+    
+  case REVOLUTE:
+  case PRISMATIC:
+    torqueS[0]->setDirtyFlags();
+    break;
+
+  case PLANAR:
+    torqueS[0]->setDirtyFlags();
+    torqueS[1]->setDirtyFlags();
+    torqueS[2]->setDirtyFlags();
+    break;
+    
+  default:
+    logError("joint::setDirtyFlags");
+    logPrintf("  don't know what to do with joint type %d\n", type);
+    logPrintf("  (this method should be overridden by derived classes)\n");
+    return 0;
+  }
+
+  return 1;
+}
+
+int joint::updateFlags(void) {
+  int retval = 1;
+
+  switch(type) {
+  case FIXED:
+    break;
+    
+  case REVOLUTE:
+  case PRISMATIC:
+    if (torqueS[0]->dirty) retval &= torqueS[0]->updateFlags();
+    break;
+
+  case PLANAR:
+    if (torqueS[0]->dirty) retval &= torqueS[0]->updateFlags();
+    if (torqueS[1]->dirty) retval &= torqueS[1]->updateFlags();
+    if (torqueS[2]->dirty) retval &= torqueS[2]->updateFlags();
+    break;
+    
+  default:
+    logError("joint::updateFlags");
+    logPrintf("  don't know what to do with joint type %d\n", type);
+    logPrintf("  (this method should be overridden by derived classes)\n");
+    retval = 0;
+  }
+
+  return retval;
+}
+
+int joint::eval(int onlyConst) {
+  switch(type) {
+  case FIXED:
+    break;
+    
+  case REVOLUTE:
+  case PRISMATIC:
+    torqueS[0]->eval(onlyConst);
+    break;
+
+  case PLANAR:
+    torqueS[0]->eval(onlyConst);
+    torqueS[1]->eval(onlyConst);
+    torqueS[2]->eval(onlyConst);
+    break;
+    
+  default:
+    logError("joint::eval");
+    logPrintf("  don't know what to do with joint type %d\n", type);
+    logPrintf("  (this method should be overridden by derived classes)\n");
+    return 0;
+  }
+
+  return 1;
+}
+
+const double *joint::getCoefficients(int i) {
+#if DYNO_DEBUG
+  if (i < 0 || i >= dim) {
+    logError("joint::getCoefficients");
+    logPrintf("  dimension %d out of range (max = %d)\n", i, dim-1);
+    fflush(logFP);
+    return NULL;
+  }
+#endif
+
+  switch(type) {
+  case FIXED:
+   return NULL;
+
+  case REVOLUTE:
+  case PRISMATIC:
+    return torqueS[0]->v;
+
+  case PLANAR:
+    return torqueS[i]->v;
+    
+  default:
+    logError("joint::getCoefficients");
+    logPrintf("  don't know what to do with joint type %d\n", type);
+    logPrintf("  (this method should be overridden by derived classes)\n");
+  }
+
+  return NULL;
+}
+
+
+
+
