@@ -152,7 +152,7 @@ int simpleWheel::createGeometry(module::handedness which) {
   radius = getParam(0)->val;
   width = getParam(1)->val;
 
-  part *p = createDiscPart(radius, width, 100, 16, G_YELLOW1, 1);
+  part *p = createDiscPart(radius, width, 40, 16, G_YELLOW1, 1);
   as = new assembly;
   as->addPart(p);
   as->root = p;
