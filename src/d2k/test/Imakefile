@@ -173,8 +173,8 @@ PAYLOAD_OBJ = displayPayload
 
 BASE_LIBS = \
 	syndb\
-	donlp2\
 	cfg\
+	donlp2\
 	coll\
 	mechanism\
 	metric\
