@@ -1238,6 +1238,10 @@ int roverEvaluator::evaluateConfiguration(void) {
     for (i = 0; i < metrics.n; i++) {
       getMetric(i)->setToWorst();
     }
+  } else if (numPassed < numActiveTests) {
+    for (i = 0; i < metrics.n; i++) {
+      if (getMetric(i) != tcm) getMetric(i)->setToWorst();
+    }
   }
 
   if (safetyMetric) {
