@@ -1,5 +1,5 @@
-EXTRA_LIBRARIES = libdynoGLDisp.a libdynoNoDisp.a
-d2klib_LIBRARIES = @LIBDYNOGLDISP@
+EXTRA_LIBRARIES = libdynoGLDisp.a libdynoNoDisp.a libdynoGtkGLDisp.a
+d2klib_LIBRARIES = @LIBDYNOGLDISP@ @LIBDYNOGTKGLDISP@
 
 EXTRA_libdynoGLDisp_a_SOURCES = gl.c
 libdynoGLDisp_a_LIBADD = @DISPEXTRAOBJS@
@@ -13,6 +13,12 @@ libdynoGLDisp_a_SOURCES = \
  BallMath.cxx \
  @DISPEXTRASOURCE@
 
+# Need to write GtkGL equivalents for: dynoGLDisp.cxx dynoGLForm.cxx
+libdynoGtkGLDisp_a_SOURCES = \
+ dynoDisp.cxx \
+ Ball.cxx \
+ BallAux.cxx \
+ BallMath.cxx
 
 libdynoNoDisp_a_SOURCES = \
  dynoDisp.cxx

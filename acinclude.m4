@@ -1,4 +1,35 @@
-
+dnl Usage D2K_GTKGL: Checks for Gtk, glade, and GtkGLArea
+AC_DEFUN(D2K_GTKGL,[
+AC_SUBST(D2K_GTKGL_CPPFLAGS)
+AC_SUBST(D2K_GTKGL_LIBS)
+AC_ARG_ENABLE(gtk,
+ [  --enable-gtk            Enable generation of Gtk interface (experimental)])
+gtkgl_ldflags_save=$LDFLAGS
+gtkgl_cppflags_save=$CPPFLAGS
+if test -z "$GLULIB"; then enable_gtk=''; fi
+if test x$enable_gtk '=' xno; then enable_gtk=''; fi
+if test "$enable_gtk"; then
+    AM_PATH_GTK(1.2.0, , enable_gtk='')
+fi
+if test "$enable_gtk"; then
+    AM_PATH_LIBGLADE( , enable_gtk='')
+fi
+if test "$enable_gtk"; then
+    LIBS="$LIBS $GTK_LIBS $GLLIB $GLULIB"
+    AC_CHECK_LIB(gtkgl, gtk_gl_area_new, , enable_gtk='')
+fi
+if test "$enable_gtk"; then
+    D2K_GTKGL_CPPFLAGS="$GTK_CFLAGS $LIBGLADE_CFLAGS"
+    D2K_GTKGL_LDFLAGS="$LIBGLADE_LIBS $GTK_LIBS $GLLIB $GLULIB"
+else
+    D2K_GTKGL_CPPFLAGS=''
+    D2K_GTKGL_LDFLAGS=''
+fi
+LDFLAGS=$gtkgl_ldflags_save
+unset gtkgl_ldflags_save
+CPPFLAGS=$gtkgl_cppflags_save
+unset gtkgl_cppflags_save
+])
 dnl Usage D2K_PATH_XFORMS: Checks for xforms library and flags
 AC_DEFUN(D2K_PATH_XFORMS,[
 AC_ARG_ENABLE(xforms,

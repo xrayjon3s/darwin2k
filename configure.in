@@ -27,6 +27,15 @@ dnl macros AC_PATH_GL and AC_PATH_GLU are defined in acinclude.m4
 AC_PATH_GL
 AC_PATH_GLU
 
+dnl --- Can we build the new, experimental GtkGLArea interface code ---
+D2K_GTKGL
+
+dnl --- GtkGL display library in src/dyno/dynodisp
+AC_SUBST(LIBDYNOGTKGLDISP)
+if test "$enable_gtk"; then
+    LIBDYNOGTKGLDISP=libdynoGtkGLDisp.a
+fi
+
 dnl --- Figure-out how to use XFORMS, if it is available --
 if test -z "$GLULIB" -o x$enable_xforms '=' xno; then
 AC_MSG_WARN(Not building display targets: they require xforms + GL + GLU)
@@ -154,4 +163,11 @@ if test x$with_rtc '=' xno; then
     echo "--- Configured *not* to build RTC-dependent targets ---"
 else
     echo "--- Configured to build RTC-dependent targets ---"
+fi
+if test -z "$enable_gtk"; then
+    echo "--- Configured *not* to build GtkGL-dependent targets ---"
+else
+    echo "--- Configured to build experimental GtkGL-dependent targets ---"
+    echo "D2K_GTKGL_CPPFLAGS=$D2K_GTKGL_CPPFLAGS"
+    echo "D2K_GTKGL_LIBS=$D2K_GTKGL_LDFLAGS"
 fi
