@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: constants.h,v 1.6 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: constants.h,v 1.7 2003/02/12 18:32:12 xrayjones Exp $
 //
 // Change history:
 //   $Log: constants.h,v $
+//   Revision 1.7  2003/02/12 18:32:12  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.6  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -31,6 +34,8 @@
 
 #ifndef INCconstants_h
 #define INCconstants_h
+
+#include <GL/gl.h>
 
 #ifdef SGI
 // keyboard controls
