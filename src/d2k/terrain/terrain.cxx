@@ -243,13 +243,13 @@ int terrainModel::computeContacts(void) {
 	    tc->depth = tc->maxDepth = patch->depth;
 	    tc->patch = patch;
 	    tc->isWheel = 1;
-	    tc->wm = wm;
+	    // tc->fm = fm; FIX!!
 
 	    contacts.addPtr(tc);
 	    makeContact(tc);
 
 	    if (verboseLevel >= SO_DEBUG) {
-	      logPrintf("contact %d made: module %p\n", i, wm);
+	      logPrintf("contact %d made: module %p\n", i, fm);
 	    }
 	  }
 	  delete patches;

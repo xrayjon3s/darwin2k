@@ -255,13 +255,13 @@ int contactPatch::mergeCWPatch(contactPatch *other) {
   return 1;
 }
 
-int patch::computeCentroid(void) {
+int contactPatch::computeCentroid(void) {
   int i, j;
 
   area = 0;
   pt = 0;
 
-  intersection *is = (intersection *)(ilist.list[i]);
+  intersection *is1 = (intersection *)(ilist.list[i]);
   
   for (i = 0; i < ilist.n; i++) {
     j = i+1;
@@ -272,14 +272,14 @@ int patch::computeCentroid(void) {
 
     area += dist;
     pt += dist*((is2->pt + is1->pt)*0.5);
-    is = is2;
+    is1 = is2;
   }
   pt /= area;
 
   return 1;
 }
 
-int patch::centroidMerge(contactPatch *other) {
+int contactPatch::centroidMerge(contactPatch *other) {
   double newArea = area + other->area;
   
   pt = (pt*area + other->pt*other->area)/newArea;
@@ -976,7 +976,7 @@ public:
   float y1, y2;
   float z1, z2;
   int ix, iy, iz;
-  patch *p;
+  contactPatch *p;
 };
 
 
@@ -1012,6 +1012,7 @@ int patchExtentCompareZ(const void *ptr1, const void *ptr2) {
 //
 //////////////////////////////////////////////////////////////////////
 ptrList *computeFootContacts(footModule *fm, ptrList *cdoi) {
+#if 0
   int i, j, k;
   ptrList *patches = new ptrList;
 
@@ -1061,6 +1062,8 @@ ptrList *computeFootContacts(footModule *fm, ptrList *cdoi) {
   }
 
   return patches;
+#endif
+  return NULL;
 }
 
 
