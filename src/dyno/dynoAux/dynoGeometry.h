@@ -169,6 +169,7 @@ mpoly *createSphere(double radius, double density,
 /// creates a sphere.  The sphere has one connector at (0, 0, radius)
 part *createSpherePart(double radius, double density,
 		       int numRings, int numFacets, 
+		       double &actualZ,
 		       const float *color1,
 		       const float *color2);
 mpoly *extrudePolygon(int n, triple *pts, const triple &v,

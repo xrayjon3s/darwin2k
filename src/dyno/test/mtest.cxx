@@ -69,7 +69,8 @@ int test0(void) {
   assembly *as;
 
   as = new assembly;
-  part *p = createSpherePart(0.5, 2700, 16, 16, G_BLUE2, G_BLUE1);
+  double foo;
+  part *p = createSpherePart(0.5, 2700, 16, 16, foo, G_BLUE2, G_BLUE1);
   as->addPart(p);
   as->root = p;
   if ((m = as->connectParts(baseType, SO_DEBUG))) {

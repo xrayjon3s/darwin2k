@@ -421,9 +421,10 @@ mpoly *createSphere(double radius, double density,
 }
 
 part *createSpherePart(double radius, double density,
-		       int numRings, int numFacets, const float *color1,
+		       int numRings, int numFacets, 
+		       double &actualZ,
+		       const float *color1,
 		       const float *color2) {
-  double actualZ;
   part *wheel = new part;
   mpoly *poly = createSphere(radius, density, numRings, numFacets,
 			     color1, color2, actualZ);

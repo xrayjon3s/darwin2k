@@ -184,6 +184,8 @@ public:
   MAKE_COVER_FUNCTIONS(sphericalWheel);
   DECLARE_PARENT_CLASS(wheelModule);
 
+  double actualWidth;
+
   virtual int numParams(void) const { return 1; }
   virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 1; }

@@ -72,15 +72,16 @@ int roverController::reset(void) {
 
   for (i = 0; i < wheels.n; i++) {
     joint *jt = getWheel(i)->getJoint();
+    double r = getWheel(i)->radius;
     jt->checkSignChanges = 1;
 
     singleJointController *sjc = ctrl(jt);
-    sjc->kat = ka;
-    sjc->kp = 0.5*kv*kv;
-    sjc->kv = kv;
-    sjc->kvi = kvi;
-    sjc->kvt = kvt;
-    sjc->maxAcc = accMax;
+    sjc->kat = ka/r;
+    sjc->kp = 0.5*kv*kv/(r*r);
+    sjc->kv = kv/r;
+    sjc->kvi = kvi/r;
+    sjc->kvt = kvt/r;
+    sjc->maxAcc = accMax/r;
   }
 
   for (i = 0; i < wheels.n; i++) {
