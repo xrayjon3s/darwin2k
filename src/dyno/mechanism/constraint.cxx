@@ -406,14 +406,16 @@ int rigidClosure::setDynamicValues(void) {
     C(0) = Ctemp(0);
     C(1) = Ctemp(1);
     C(2) = Ctemp(2);
+
     Ctemp = l1->Tdot(bodyPt1) - l2->v;
     Cdot(0) = Ctemp(0);
     Cdot(1) = Ctemp(1);
     Cdot(2) = Ctemp(2);
 
-    C(3) = 0;
-    C(4) = 0;
-    C(5) = 0;
+    Ctemp = l1->omega - l2->omega;
+    Cdot(3) = Ctemp(0);
+    Cdot(4) = Ctemp(1);
+    Cdot(5) = Ctemp(2);
   } else {
     triple diff = l1->x - bodyPt1;
     C(0) = diff(0);
