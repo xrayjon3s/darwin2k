@@ -3,6 +3,8 @@ evaluator -> d2kSimulator conversion:
   (and handle through d2kComponent::readParams)
 - add multi-cfg stuff
 - fix collisionDetector class
+- resolve possible inconsistencies between ordering of DOFs in 
+  jacobians and mass matrices
 ----------------------------------------------------------------------
 Docs: - add header-file descriptions
       - doc++ stuff for constraint classes

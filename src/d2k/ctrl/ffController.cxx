@@ -27,6 +27,7 @@
 #include <svd.h>
 #include <sri.h>
 #include <ffController.h>
+#include <dynoSvals.h> //TEMP
 
 DEFINE_CLASS_ID(ffController);
 
@@ -189,6 +190,12 @@ int ffController::computeTorqueCommand(double currentTime,
   bcopy(&tc(0), &Tcmd(baseSize), chainSize*sizeof(double));
   computedAcc = 1;
 
+  if (verboseLevel >= SO_ULTRASPEW) {
+    PRINT_VECTOR(ab);
+    PRINT_VECTOR(ac);
+    PRINT_VECTOR(Tcmd);
+  }
+
   return 1;
 }
 
@@ -328,9 +335,9 @@ int ffController::computeAccelerationCommand(double currentTime) {
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("diff: %g\n", abs(Jc*vc - dx));
     if (abs(Jc*vc - dx) > abs(dx)*1e-2) {
-      PRINT_VECTOR(dx);
       PRINT_VECTOR(vc);
       PRINT_VECTOR(Jc*vc);
+      PRINT_VECTOR(dx);
     }
     logPrintf("hasNullspace: %d  singular: %d  mu: %g lambda0: %g\n",
 	      hasNullspace, singular, mu, lambda0);
@@ -423,9 +430,11 @@ void ffController::computeChainJacobian(void) {
 
 void ffController::extractMassMatrixBlocks(void) {
   int row;
+  int i;
   //
   // extract Mbb, Mbc from mech->M
   //
+
   for (row = 0; row < baseSize; row++) {
     // copy first baseSize elements into Mbb
     bcopy(&(mech->M)(row, 0), &Mbb(row, 0), baseSize*sizeof(double));
@@ -454,12 +463,46 @@ void ffController::extractMassMatrixBlocks(void) {
   bcopy(&(mech->V)(0), &kb(0), baseSize*sizeof(double));
   bcopy(&(mech->V)(baseSize), &kc(0), chainSize*sizeof(double)); 
 
+  const int *locked = mech->getLock();
+
   if (verboseLevel >= SO_ULTRASPEW) {
+    PRINT_MATRIX(mech->M);
     PRINT_MATRIX(Mbb);
     PRINT_MATRIX(Mbc);
     PRINT_MATRIX(Mcb);
     PRINT_MATRIX(Mcc);
+    PRINT_VECTOR(mech->V);
     PRINT_VECTOR(kb);
     PRINT_VECTOR(kc);
+
+    if (locked) {
+      logPrintf("locked: \n");
+      for (i = 0; i < mech->numDOFs; i++) {
+	logPrintf("%d", locked[i]);
+      }
+      logPrintf("\n");
+    }
+
+    logPrintf("joint locked: \n");
+    for (i = 0; i < mech->numDOFs; i++) {
+      joint *jt = cfg->getJointByDOF(i);
+      if (jt) {
+	logPrintf("%d", jt->isLocked(0));
+      } else {
+	logPrintf("b");
+      }
+    }
+    logPrintf("\n");
+
+    logPrintf("joint accS->v: \n");
+    for (i = 0; i < mech->numDOFs; i++) {
+      joint *jt = cfg->getJointByDOF(i);
+      if (jt) {
+	logPrintf("%d", jt->accS[0]->v[jt->offset+1]);
+      } else {
+	logPrintf("b");
+      }
+    }
+    logPrintf("\n");
   }
 }

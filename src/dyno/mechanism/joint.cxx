@@ -1088,7 +1088,7 @@ int joint::setLock(int jdim, int newStatus) {
   locked[jdim] = newStatus;
 
   if (accS && accS[jdim]) {
-    accS[jdim]->v[offset+jdim+1] = newStatus;
+    accS[jdim]->v[offset+jdim+1] = 1-newStatus;
   }
 	
   if (mech && !mech->setLock(offset+jdim, newStatus ? 1 : 0)) {

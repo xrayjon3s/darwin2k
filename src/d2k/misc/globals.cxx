@@ -47,6 +47,7 @@ int addDynamicJointFriction = 0;
 int addStaticJointFriction = 0;
 int addJointLimitConstraints = 0;
 int useKinematicFriction = 1;  
+int useSVDforSRI = 0;
 
 // display
 int formsInitialized = 0;
@@ -89,6 +90,9 @@ int d2kParseFile(paramParser *p, const char *filename) {
   }
 
   p->QGET_INT(preventInitialPose);
+  if (p->QGET_INT(useSVDforSRI)) {
+    logPrintf("useSVDforSRI = %d\n", useSVDforSRI);
+  }
 
   return 1;
 }

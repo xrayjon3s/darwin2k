@@ -719,10 +719,10 @@ public:
   friend matrix transpose(const matrix &src);
 
   friend int eliminateUnusedDims(matrix &dest, const matrix &src,
-				 int *unused, int &numUnused);
+				 const int *unused, int &numUnused);
 
   friend int restoreUnusedDims(matrix &dest, const matrix &src,
-			       int *unused);
+			       const int *unused);
 
   /// addition operator
   friend matrix operator+(matrix &m1, matrix &m2);
@@ -785,7 +785,8 @@ public:
    * SVL library 
    * http://www.cs.cmu.edu/afs/cs/user/ajw/www/software/index.html#VL
    */
-  friend int inverse(matrix &result, const matrix &m, int *unused = NULL,
+  friend int inverse(matrix &result, const matrix &m, 
+		     const int *unused = NULL,
 		     double *det = NULL,
 		     double singTol = MATRIX_TOL);  
   //@}

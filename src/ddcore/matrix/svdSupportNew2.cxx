@@ -378,27 +378,53 @@ int doSVD(const matrix &A, vector &x, const vector &b, int *rank,
     composeMatrix(A, *st->A);
   }
 
-  if (!svdnew(*st->A, *st->w, *st->v, *st->rv)) {
-    if (svdVerboseLevel >= SO_WARNINGS) {
-      logWarning("doSVD");
-      logPrintf("  svdnew failed\n");
+  if (svdTryOrder == 0) {
+    if (!svdnew(*st->A, *st->w, *st->v, *st->rv)) {
+      if (svdVerboseLevel >= SO_WARNINGS) {
+	logWarning("doSVD");
+	logPrintf("  svdnew failed\n");
+      }
+      // rebuild A and try a different routine.
+      if (unusedRows || unusedCols) {
+	composeMatrix(A, *st->A, unusedRows, unusedCols);
+      } else {
+	composeMatrix(A, *st->A);
+      }
+      if (svdVerboseLevel >= SO_ULTRASPEW) {
+	PRINT_MATRIX(*st->A);
+      }
+      if (!SVDecomp(*st->A, *st->w, *st->v, *st->rv)) {
+	if (svdVerboseLevel >= SO_ERRORS) {
+	  logError("doSVD");
+	  logPrintf("  SVDecomp and svdnew both failed\n");
+	}
+	freeSVDMatrices(st);
+	return -1;
+      }
     }
-    // rebuild A and try a different routine.
-    if (unusedRows || unusedCols) {
-      composeMatrix(A, *st->A, unusedRows, unusedCols);
-    } else {
-      composeMatrix(A, *st->A);
-    }
-    if (svdVerboseLevel >= SO_ULTRASPEW) {
-      PRINT_MATRIX(*st->A);
-    }
+  } else {
     if (!SVDecomp(*st->A, *st->w, *st->v, *st->rv)) {
-      if (svdVerboseLevel >= SO_ERRORS) {
-	logError("doSVD");
+      if (svdVerboseLevel >= SO_WARNINGS) {
+	logWarning("doSVD");
 	logPrintf("  SVDecomp failed\n");
       }
-      freeSVDMatrices(st);
-      return -1;
+      // rebuild A and try a different routine.
+      if (unusedRows || unusedCols) {
+	composeMatrix(A, *st->A, unusedRows, unusedCols);
+      } else {
+	composeMatrix(A, *st->A);
+      }
+      if (svdVerboseLevel >= SO_ULTRASPEW) {
+	PRINT_MATRIX(*st->A);
+      }
+      if (!svdnew(*st->A, *st->w, *st->v, *st->rv)) {
+	if (svdVerboseLevel >= SO_ERRORS) {
+	  logError("doSVD");
+	  logPrintf("  svdNew and SVDecomp both failed\n");
+	}
+	freeSVDMatrices(st);
+	return -1;
+      }
     }
   }
 

@@ -721,8 +721,14 @@ void configuration::getMaxVelocityVector(vector &v) {
   for (int i = 0; i < numDOFs; ) {
     joint *jt = getJointByDOF(i);
 
-    for (int j = 0; j < jt->dim(); j++, i++) {
-      v(i) = maxVel(jt, j);
+    if (jt) {
+      for (int j = 0; j < jt->dim(); j++, i++) {
+	v(i) = maxVel(jt, j);
+      }
+    } else {
+      if (baseIsMobile()) v(i) = getBase()->maxVel(NULL, i);
+      else v(i) = 0;
+      i++;
     }
   }
 }

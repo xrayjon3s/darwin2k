@@ -36,6 +36,7 @@ static int ctrlTimerCB(void *userData, dynoTimer *tm, double t,
     logPrintf("  no controller supplied through userData argument\n");
     return 0;
   }
+  if (!ctrl->active) return 1;
 
   ctrl->cfg->updateStateFromMech();
 

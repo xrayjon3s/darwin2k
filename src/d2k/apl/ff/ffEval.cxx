@@ -158,6 +158,7 @@ int ffEvaluator::evaluateConfiguration(void) {
   }
   if (metrics.n == 0) dynamicsActive = 1;
 
+  //ffc->active = 0;
   ffc->singularCount = 0;
   ffc->lastTime = -1;
     
@@ -177,6 +178,8 @@ int ffEvaluator::evaluateConfiguration(void) {
     if (m->isActive()) m->reset();
     else m->setToWorst();
   }
+
+  if (numKinematicPaths > 0) cfg->setMotionMode(configuration::CHAINS_ONLY);
 
   if (dm && dm->active) {
     cfg->computeLockedTorques = 1;
@@ -205,6 +208,7 @@ int ffEvaluator::evaluateConfiguration(void) {
       } else {
 	ds->setMode(dynamicSystem::KINEMATIC);
       }
+      cfg->setMotionMode(configuration::ALL);
       cfg->updatePose(originOrientation, origin);
       timeout = simTimeout;
     }
@@ -256,6 +260,8 @@ int ffEvaluator::evaluateConfiguration(void) {
 	    printf("%g\n", abs(cg-origCG));
 	  }
 	}
+	ctrl->active = 0;
+	if (ffc) ffc->active = 1;
       } else if (pathnum > 0 && cm) {
 	// still check collisions & update collisionMetric on all but
 	// the first path

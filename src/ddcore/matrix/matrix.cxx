@@ -946,7 +946,7 @@ int outerProduct(matrix &result, const vector &v1, const vector &v2) {
   return 1;
 }
 
-int eliminateUnusedDims(matrix &dest, const matrix &src, int *unused,
+int eliminateUnusedDims(matrix &dest, const matrix &src, const int *unused,
 			int &numUnused) {
   int row, col;
   int r2, c2;
@@ -984,7 +984,7 @@ int eliminateUnusedDims(matrix &dest, const matrix &src, int *unused,
   return 1;
 }
 
-int restoreUnusedDims(matrix &dest, const matrix &src, int *unused) {
+int restoreUnusedDims(matrix &dest, const matrix &src, const int *unused) {
   int row, col;
   int r2, c2;
 
@@ -1022,7 +1022,7 @@ inline void swap(double &d1, double &d2) {
 
 // This code was converted from that in Andrew Wilmott's SVL library
 // (http://www.cs.cmu.edu/afs/cs/user/ajw/www/software/index.html)
-int inverse(matrix &B, const matrix &m, int *unused,
+int inverse(matrix &B, const matrix &m, const int *unused,
 	    double *determinant, double singTol) {
   int i, j = 0, k;
   int n = m.nr;

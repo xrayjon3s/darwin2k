@@ -325,6 +325,8 @@ int sriController::computeAccelerationCommand(double currentTime) {
     PRINT_VECTOR(velCmd);
     PRINT_VECTOR(*cfg->J*velCmd);
     PRINT_VECTOR(dx);
+    logPrintf("lastOmega: %.4f mu:%.4f lambda0: %.4f singular: %d hasNS: %d\n",
+	      lastOmega, mu, lambda0, singular, hasNullspace);
   }
 
   if (singular != 0) {

@@ -4,10 +4,12 @@ char componentDBFilename[80] = "p/ff/ffDB";
 int lowDetailTubeNumSides = 12;
 int preventInitialPose = 1;
 
+int useSVDforSRI = 0;
+int svdTryOrder = 0;
+
 #libraries
-int numLibs = 2;
+int numLibs = 1;
 char libraryName0[80] = "libsynEvalFF.so";
-char libraryName1[80] = "libsynEvalWalker.so";
 
 #synIvDisplay
 int VPreadParams = 1;
@@ -55,7 +57,7 @@ int startPaused = 1;
 double dt = 0.1;
 int recordFrames = 0;
 char animBaseName[80] = "/user/blah/redneck/temp/ff10-8Anim";
-int verboseLevel = 1;
+int verboseLevel = 3;
 int newEvComponentSpec = 1;
 int useDynamicSimulation = 1; 
 int useGravity = 0;
@@ -111,13 +113,14 @@ double originOrientationK = 0.0;
 
 /***********************************************************************/ 
 #ffEvaluator
-int useLock = 1;
+int useLock = 0;
 double initTime = 25.0;
 int numKinematicPaths = 2;
 
 /***********************************************************************/ 
 #component0
 char class[80] = "sriController";
+int enabled = 0;
 
 char label[80] = "controller";
 double maxDt = 0.03;
@@ -127,6 +130,7 @@ double minRate = 0.0001;
 int doGradientDescent = 0;
 double gradientStepSize = 0.0;
 double ignoreLimitThresh = 1.0;
+int verboseLevel = 3;
 
 /***********************************************************************/ 
 #component1
@@ -147,7 +151,7 @@ double maxDt = 0.03;
 double mu = 0.1;
 double lambda0 = 0.01;
 double minRate = 0.0001;
-int verboseLevel = 1;
+int verboseLevel = 4;
 int doGradientDescent = 0;
 double gradientStepSize = 0.0;
 double ignoreLimitThresh = 1.0;
