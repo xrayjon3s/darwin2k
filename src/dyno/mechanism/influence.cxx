@@ -8,11 +8,22 @@ DEFINE_CLASS_ID(dampedSpring);
 int uniformField::apply(void) {
   int i, j;
 
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("  uniformField: applying ");
+    PRINT_TRIPLE(force);
+  }
   for (i = 0; i < ds->numMechs(); i++) {
     mechanism *m = ds->getMech(i);
     
     for (j = 0; j < m->numLinks(); j++) {
-      m->getLink(j)->Fext += force;
+      m->getLink(j)->Fext += force*m->getLink(j)->mass;
+      if (verboseLevel >= SO_ULTRASPEW) {
+	logPrintf("  applied to mech %d, link %d;\n",
+		  force(0), force(1), force(2),
+		  m->offset, m->getLink(j)->idx);
+	logPrintf("  -> ");
+	PRINT_TRIPLE(m->getLink(j)->Fext);
+      }
     }
   }
 

@@ -32,12 +32,13 @@ protected:
     currentTime = 0;
     stateSize = 0;
     tol = 3e-3;
+    maxSteps = 20;
     maxDt = 0.03;
     lastDt = 0.003;
     minDt = 0.001;
     useDynamics = 0;
-    auxState = NULL;
-    newState = stateDot = origState = tempState = NULL;
+    newState = &state1;
+    origState = &state2;
     lastDSUpdate = -1;
     currentTime = 0;
     numDynamicSteps = 0;
@@ -50,11 +51,10 @@ protected:
 
 public:
   dynamicSystem *ds;
+  vector state1, state2;
   vector *newState;
   vector *origState;
-  vector *tempState;
-  vector *stateDot;
-  vector *auxState;
+  vector stateDot;
   vector errorVec1, errorVec2;
   int useOldDeriv;
   int computeCommand;
@@ -77,20 +77,12 @@ public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(dynoSolver);
   DECLARE_PARENT_CLASS(synObject);
 
-  virtual ~dynoSolver(void) {
-    if (stateSize) {
-      delete newState;
-      delete stateDot;
-      delete origState;
-      delete tempState;
-    }
-    if (auxState) delete auxState;
-  }
+  virtual ~dynoSolver(void) {}
 
   virtual int init(dynamicSystem *ds);
   virtual int cleanup(void);
   virtual int readParams(paramParser *parser);
-  virtual int updateStateSize(void); // FINISH 
+  virtual int updateStateSize(void); 
 
   virtual int reset(void) {
     currentTime = 0;
@@ -107,7 +99,7 @@ public:
   virtual double findLegalTimeStep(double tooBigDt, int &violated);
 
   int getCommand(double dt);
-  int computeDerivative(double *state, double *deriv, double dt, 
+  int computeDerivative(vector &state, vector &deriv, double dt, 
 			int &appliedImpulse);
 
   void printNumSteps(FILE *fp) {
@@ -155,6 +147,7 @@ public:
   ////////////////////////////////////////	
   virtual int stepForward(double &dt, int &restart, int &violated);
   virtual int order(void) { return 4; }
+  virtual int updateStateSize(void); 
 };
 
 

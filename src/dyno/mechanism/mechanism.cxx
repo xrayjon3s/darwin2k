@@ -50,6 +50,7 @@ mechanism::mechanism(void) {
   constraintDOFs = 0;
   verboseLevel = SO_WARNINGS;
   systemVel = NULL;
+  systemAcc = NULL;
 
   links = new ptrList(5);
   joints = new ptrList(5);
@@ -98,6 +99,7 @@ mechanism::~mechanism(void) {
 
   if (cs) delete cs;
   if (!parent && systemVel) delete systemVel;
+  if (!parent && systemAcc) delete systemAcc;
 
   freeEquations();
   freeMatrices();
@@ -355,6 +357,8 @@ int rotateTree2(link *newParent) {
 /////////////////////////////////////////////////////////////////////////////
 int mechanism::setPoseFromJoints(void) {
   int i;
+
+  if (!dynamicsDirty) dynamicsDirty = 1;
 
   for (i = 0; i < joints->n; i++) {
     getJoint(i)->matrixCurrent = false;
@@ -626,20 +630,22 @@ int mechanism::allocateMatrices(void) {
     }
   }
   
-  M.resize(systemDOFs, systemDOFs);
-  T.resize(systemDOFs);
-  acc.resize(systemDOFs);
-  V.resize(systemDOFs);
+  M.resize(numDOFs, numDOFs);
+  T.resize(numDOFs);
+  acc.resize(numDOFs);
+  V.resize(numDOFs);
 
   if (parent) {
     systemVel = parent->systemVel;
+    systemAcc = parent->systemAcc;
   } else {
     if (systemVel) systemVel->resize(systemDOFs);
     else systemVel = new vector(systemDOFs);
+
+    if (systemAcc) systemAcc->resize(systemDOFs);
+    else systemAcc = new vector(systemDOFs);
   }
 
-  acc.resize(systemDOFs + constraintDOFs);
-  
   if (!parent && constraintDOFs > 0) {
     if (Mc) Mc->resize(systemDOFs, constraintDOFs);
     else Mc = new matrix(systemDOFs, constraintDOFs);
@@ -670,14 +676,13 @@ int mechanism::allocateMatrices(void) {
 
     if (Ts) Ts->resize(systemDOFs);
     else Ts = new vector(systemDOFs);
-
-    if (accs) accs->resize(systemDOFs);
-    else accs = new vector(systemDOFs);
   }
 
   for (i = 0; i < numChildren(); i++) {
     getChild(i)->allocateMatrices();
   }
+
+  updateSystemVelFromMech();
 
   return 1;
 }
@@ -689,6 +694,7 @@ int mechanism::allocateMatrices(void) {
 //////////////////////////////////////////////////////////////////////
 int mechanism::freeMatrices(void) {
   if (systemVel && !parent) delete systemVel;
+  if (systemAcc && !parent) delete systemAcc;
   if (Mc) delete Mc;
   if (Ec) delete Ec;
   if (Vc) delete Vc;
@@ -698,10 +704,9 @@ int mechanism::freeMatrices(void) {
   if (Minvs) delete Minvs;
   if (Vs) delete Vs;
   if (Ts) delete Ts;
-  if (accs) delete accs;
 
   Mc = Ec = Ms = Minvs = NULL;
-  Vc = accF = Ts = accs = NULL;
+  Vc = accF = Ts = NULL;
 
   if (locked) delete [] locked;
   if (lockedS) delete [] lockedS;
@@ -916,8 +921,13 @@ int mechanism::updateAfterImpulse(vector *TmV) {
   retval &= evaluateEquations(1);
 
   if (TmV) {
-    *TmV = T - V;
-    acc = Minv * (*TmV);
+    if (numChildren() > 0) {
+      *TmV = *Ts - *Vs;
+      *systemAcc = *Minvs * (*TmV);
+    } else {
+      *TmV = T - V;
+      *systemAcc = Minv * (*TmV);
+    }
   }
 
   return retval;
@@ -1102,6 +1112,8 @@ int mechanism::createEquations(void) {
 int mechanism::clearForceAccumulators(void) {
   int i;
   
+  if (!dynamicsDirty) dynamicsDirty = 1;
+  
   T = 0;
 
   for (i = 0; i < numLinks(); i++) {
@@ -1120,6 +1132,11 @@ int mechanism::clearForceAccumulators(void) {
 //////////////////////////////////////////////////////////////////////
 int mechanism::evaluateEquations(int onlyConst) {
   int i, j;
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("mechanism %p::evaluateEquations: dynamicsDirty = %d\n",
+	      this, dynamicsDirty);
+  }
 
   if (!root) return 1;
   if (!dynamicsDirty) return 1;
@@ -1230,6 +1247,11 @@ int mechanism::evaluateEquations(int onlyConst) {
     }
   }
 
+  if (dynamicVerboseLevel >= SO_ULTRASPEW) {
+    printDynamics(0);
+    printDynamics(1);
+  }
+
   switch(baseType) {
   case PLANAR_BASE:
     if (!onlyConst) {
@@ -1267,7 +1289,7 @@ int mechanism::evaluateEquations(int onlyConst) {
     }
   }
 
-  if (verboseLevel >= SO_DEBUG) {
+  if (dynamicVerboseLevel >= SO_DEBUG) {
     logPrintf("mechanism matrices:\n");
     PRINT_MATRIX(M);
     PRINT_VECTOR(V);
@@ -1333,13 +1355,16 @@ int mechanism::evaluateEquations(int onlyConst) {
 int mechanism::computeAccelerationFromTorque(double *state,
 					     double *stateDot,
 					     int &appliedImpulse) {
-  vector *accPtr = &acc;
+  vector *accPtr = systemAcc;
   int i;
   int retval = 1;
   vector TmV(systemDOFs);
   int applyUConstraints = 0;
   int start;
 
+  if (dynamicVerboseLevel >= SO_DEBUG) {
+    logPrintf("in mechanism::computeAccelerationFromTorque\n");
+  }
   if (numChildren() == 0) {
     TmV = T - V;
   } else {
@@ -1403,7 +1428,7 @@ int mechanism::computeAccelerationFromTorque(double *state,
       logPrintf("doSVD2 failed\n");
     } 
     accPtr = accF;
-    bcopy(accF->elem(), acc.elem(), systemDOFs*sizeof(double));
+    bcopy(accF->elem(), systemAcc->elem(), systemDOFs*sizeof(double));
     retval = 1;
   } else if (applyUConstraints) {
     // we'll need Minv later, so compute it now and use it
@@ -1421,11 +1446,11 @@ int mechanism::computeAccelerationFromTorque(double *state,
 	if (locked[i]) Minvs->clearRow(i);
       }
     }
-    acc = *Minvs*TmV;
+    *systemAcc = *Minvs*TmV;
     inverseIsCurrent = 1;
   } else {
     // don't need Minv, so use LUD
-    if (!doLUD(*Ms, acc, TmV, locked)) {
+    if (!doLUD(*Ms, *systemAcc, TmV, locked)) {
       logError("mechanism::computeAccelerationFromTorque");
       logPrintf("  singular mass matrix!\n");
       PRINT_MATRIX(*Ms);
@@ -1484,11 +1509,16 @@ int mechanism::computeAccelerationFromTorque(double *state,
 
 
   if (dynamicVerboseLevel >= SO_DEBUG) {
-    PRINT_VECTOR(*Ts);
-    PRINT_VECTOR(*Vs);
+    if (Ts) {
+      PRINT_VECTOR(*Ts);
+      PRINT_VECTOR(*Vs);
+      VPRINT_MATRIX(*Ms, 3);
+    }
     PRINT_VECTOR(TmV);
-    PRINT_VECTOR(acc);
-    VPRINT_MATRIX(*Ms, 3);
+    PRINT_VECTOR(*systemAcc);
+    if (systemAcc != &acc) {
+      PRINT_VECTOR(acc);
+    }
 
     if (constraintDOFs > 0) {
       PRINT_VECTOR(*Vc);
@@ -1504,6 +1534,7 @@ int mechanism::computeAccelerationFromTorque(double *state,
 
   // copy base stateDot
   copyStateDot(state, stateDot, appliedImpulse);
+  start = 2*stateSize;
 
   for (i = 0; i < numChildren(); i++) {
     getChild(i)->copyStateDot(state+start, stateDot+start, appliedImpulse);
@@ -1511,7 +1542,7 @@ int mechanism::computeAccelerationFromTorque(double *state,
   }
 
 #if DYNO_USE_CHECKS
-  if (start != 2*stateSize) {
+  if (start != 2*systemStateSize) {
     logError("mechanism::computeAccelerationFromTorque");
     logPrintf("  found bad start: %d, should be 2*%d = %d\n",
 	      start, stateSize, 2*stateSize);
@@ -1529,7 +1560,7 @@ int mechanism::computeAccelerationFromTorque(double *state,
 }
 
 int mechanism::setAccelerationFromCommand(double *stateDot) {
-  int i, start;
+  int i, start = 0;
   int retval;
   
 #if DYNO_USE_CHECKS
@@ -1541,20 +1572,21 @@ int mechanism::setAccelerationFromCommand(double *stateDot) {
 #endif
 
   if (numChildren() > 0) {
-    // compose accs
+    // compose systemAcc
     
-    accs->setSlice(acc, 0);
+    systemAcc->setSlice(acc, 0);
     start = numDOFs;
     
     for (i = 0; i < numChildren(); i++) {
       mechanism *child = getChild(i);
-      accs->setSlice(child->acc, start);
+      systemAcc->setSlice(child->acc, start);
       start += child->numDOFs;
     }
   }  
 
   // copy base stateDot
   retval = copyStateDot(NULL, stateDot, 0);
+  start = 2*stateSize;
 
   for (i = 0; i < numChildren(); i++) {
     retval &= getChild(i)->copyStateDot(NULL, stateDot+start, 
@@ -1564,7 +1596,7 @@ int mechanism::setAccelerationFromCommand(double *stateDot) {
 
 #if DYNO_USE_CHECKS
   if (start != 2*stateSize) {
-    logError("mechanism::computeAccelerationFromTorque");
+    logError("mechanism::setAccelerationFromCommand");
     logPrintf("  found bad start: %d, should be 2*%d = %d\n",
 	      start, stateSize, 2*stateSize);
   }
@@ -1889,19 +1921,19 @@ int mechanism::getState(double *state, double *stateDot) {
     state[6] = root->Q.k;
 
     if (stateDot) {
-      state[0] = root->v(0);
-      state[1] = root->v(1);
-      state[2] = root->v(2);
+      stateDot[0] = root->v(0);
+      stateDot[1] = root->v(1);
+      stateDot[2] = root->v(2);
 
       // need to convert omega into L (momentum) into by premultiplying
       // omega by the world-space inertial tensor:
       // L = I*omega
       triple L = root->I*root->omega;
     
-      state[3] = L(0);
-      state[4] = L(1);
-      state[5] = L(2);
-      state[6] = 0;
+      stateDot[3] = L(0);
+      stateDot[4] = L(1);
+      stateDot[5] = L(2);
+      stateDot[6] = 0;
     }
   }
 
@@ -1955,21 +1987,33 @@ int mechanism::setState(double *state, double *stateDot) {
     normalize(root->Q);
 
     if (stateDot) {
-      root->v(0) = state[0];
-      root->v(1) = state[1];
-      root->v(2) = state[2];
+      root->v(0) = stateDot[0];
+      root->v(1) = stateDot[1];
+      root->v(2) = stateDot[2];
       
       // need to convert L (momentum) into omega by multiplying
       // by the inverse of the world-space inertial tensor:
       // omega = inverse(I)*L
       root->r = matrix(root->Q);
       computeWorldspaceInertia(root->r, root->Iinv, root->IbodyInv);
-      triple L(state[3], state[4], state[5]);
+      triple L(stateDot[3], stateDot[4], stateDot[5]);
       
       root->omega = root->Iinv * L;
+      if (verboseLevel >= SO_ULTRASPEW) {
+	logPrintf("mechanism::setState");
+	PRINT_TRIPLE(root->x);
+	PRINT_TRIPLE(root->v);
+	PRINT_QUATERNION(root->Q);
+	PRINT_TRIPLE(root->omega);
+	PRINT_TRIPLE(L);
+      }
+      if (verboseLevel > SO_ULTRASPEW) {
+	PRINT_MATRIX(root->r);
+	PRINT_MATRIX(root->Iinv);
+	PRINT_MATRIX(root->IbodyInv);
+      }
     }
   }
-
   for (i = 0; i < numJoints(); i++) {
     joint *jt = getJoint(i);
     bcopy(state+start, jt->pos.elem(), jt->dim()*sizeof(double));
@@ -2015,7 +2059,8 @@ int mechanism::updateMechFromSystemVel(void) {
 
   for (i = 0; i < numJoints(); i++) {
     joint *jt = getJoint(i);
-    bcopy(&systemVel->elem(offset), jt->vel.elem(), jt->dim()*sizeof(double));
+    bcopy(&systemVel->elem(offset+start), jt->vel.elem(), 
+	  jt->dim()*sizeof(double));
     start += jt->dim();
   }
 
@@ -2056,7 +2101,8 @@ int mechanism::updateSystemVelFromMech(void) {
 
   for (i = 0; i < numJoints(); i++) {
     joint *jt = getJoint(i);
-    bcopy(jt->vel.elem(), &systemVel->elem(offset), jt->dim()*sizeof(double));
+    bcopy(jt->vel.elem(), &systemVel->elem(offset+start), 
+	  jt->dim()*sizeof(double));
     start += jt->dim();
   }
 
@@ -2086,11 +2132,6 @@ int mechanism::copyStateDot(double *state, double *stateDot,
   int velStart = 0;
   triple L, Ldot;
   mechanism *p = parent ? parent : this;
-  vector *systemAcc;
-
-  if (accs) systemAcc = accs;
-  else if (parent) systemAcc = parent->accs;
-  else systemAcc = &acc;
 
 #if DYNO_USE_CHECKS
   if (appliedImpulse && !state) {
@@ -2114,9 +2155,9 @@ int mechanism::copyStateDot(double *state, double *stateDot,
     stateDot[0] = root->v(0);
     stateDot[1] = root->v(1);
     stateDot[2] = L(2);
-    stateDot[0] = (*systemAcc)(0);
-    stateDot[1] = (*systemAcc)(1);
-    stateDot[2] = (*systemAcc)(2);
+    stateDot[0] = (*systemAcc)(offset+0);
+    stateDot[1] = (*systemAcc)(offset+1);
+    stateDot[2] = (*systemAcc)(offset+2);
 
     start = 3;
     velStart = 3;
@@ -2139,7 +2180,7 @@ int mechanism::copyStateDot(double *state, double *stateDot,
     // copy xdot, xdotdot, Ldot into stateDot
     for (i = 0; i < 3; i++) {
       stateDot[i] = root->v(i);
-      stateDot[i+stateSize] = (*systemAcc)(i);
+      stateDot[i+stateSize] = (*systemAcc)(offset+i);
       stateDot[i+stateSize+3] = Ldot(i);
     }
     stateDot[stateSize+6] = 0; 
@@ -2299,11 +2340,6 @@ void mechanism::printDynamics(int printValue) const {
   }
 
   root->printDynamics(printValue);
-
-  for (i = 0; i < numJoints(); i++) {
-    logPrintf("joint %d\n", i);
-    getJoint(i)->printDynamics(printValue);
-  }
 }
 
 //////////////////////////////////////////////////////////////////////

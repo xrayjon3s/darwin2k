@@ -369,7 +369,7 @@ svTripleResult &svTripleResult::operator=(svTriple &other) {
 int svTripleResult::updateFlags(void) {
   int retval = 1;
 
-  if (dynamicVerboseLevel >= SO_DEBUG) {
+  if (svalVerboseLevel >= SO_DEBUG) {
     printName();
     logPrintf("::updateFlags: dirty = %d\n", dirty);
   }
@@ -377,7 +377,7 @@ int svTripleResult::updateFlags(void) {
 
   dirty = 0;
   if (s) {
-    if (dynamicVerboseLevel >= SO_DEBUG) {
+    if (svalVerboseLevel >= SO_DEBUG) {
       logPrintf("  %d s = ", s->dirty);
       s->printName();
     }
@@ -397,7 +397,7 @@ int svTripleResult::updateFlags(void) {
     for (int i = 0; i < p->n; i++) {
       // update each child svTriple's flags and union its flags
       svTriple *sv = (svTriple *)(p->list[i]);
-      if (dynamicVerboseLevel >= SO_DEBUG) {
+      if (svalVerboseLevel >= SO_DEBUG) {
 	logPrintf("  %d sv = ", sv->dirty);
 	sv->printName();
       }
@@ -405,7 +405,7 @@ int svTripleResult::updateFlags(void) {
       unionFlags(sv);
     }
   } else {
-    if (dynamicVerboseLevel >= SO_DEBUG) logPrintf("  -- no children\n");
+    if (svalVerboseLevel >= SO_DEBUG) logPrintf("  -- no children\n");
     if (!flags) flags = new char[n];
     bzero(flags, n*sizeof(char)); 
     myMem = 1;

@@ -134,7 +134,7 @@ public:
 
 inline int setDirtyFlag2(svAtom *parent, svAtom *s, int val) {
 #if DYNO_DEBUG
-  if (dynamicVerboseLevel >= SO_DEBUG) {
+  if (svalVerboseLevel >= SO_DEBUG) {
     parent->printName();
     logPrintf(" -> ");
     if (s) {
@@ -245,7 +245,7 @@ protected:
   ~svScalarOp(void) { 
     if (s) {
 #if DYNO_DEBUG
-      if (dynamicVerboseLevel >= SO_INFO) {
+      if (svalVerboseLevel >= SO_INFO) {
 	logPrintf("svScalarOp: "); printName();
 	logPrintf("\nunref'ing "); s->printName();
 	logPrintf("\n");
@@ -257,7 +257,7 @@ protected:
 
   virtual int updateFlags(void) {
 #if DYNO_DEBUG
-    if (dynamicVerboseLevel >= SO_DEBUG) {
+    if (svalVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf(" svScalarOp::updateFlags: dirty = %d\n", dirty);
       printDirty2(s);
@@ -313,7 +313,7 @@ protected:
 
   virtual int updateFlags(void) {
 #if DYNO_DEBUG
-    if (dynamicVerboseLevel >= SO_DEBUG) {
+    if (svalVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf(" svTripleOp::updateFlags: dirty = %d\n", dirty);
       printDirty2(s);
@@ -375,7 +375,7 @@ public:
   virtual int updateFlags(void) { 
     int retval = 1;
 #if DYNO_DEBUG
-    if (dynamicVerboseLevel >= SO_DEBUG) {
+    if (svalVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf(" svScalarResult::updateFlags: dirty = %d\n", dirty);
       printDirty2(s);
@@ -450,7 +450,7 @@ public:
 
   virtual int updateFlags(void) {
 #if DYNO_DEBUG
-    if (dynamicVerboseLevel >= SO_DEBUG) {
+    if (svalVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf(" svScalarAddition::updateFlags: dirty = %d\n", dirty);
       printDirty2(s);
@@ -498,7 +498,7 @@ public:
   }
   virtual int updateFlags(void) {
 #if DYNO_DEBUG
-    if (dynamicVerboseLevel >= SO_DEBUG) {
+    if (svalVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf("  svScalarAddition2::updateFlags: dirty = %d\n", dirty);
       printDirty2(s);
@@ -705,7 +705,7 @@ public:
 
   virtual int updateFlags(void) {
 #if DYNO_DEBUG
-    if (dynamicVerboseLevel >= SO_DEBUG) {
+    if (svalVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf("  svTripleBinOp2::updateFlags: dirty = %d\n", dirty);
       printDirty2(s);

@@ -6,9 +6,12 @@
 #include <dynoInfluence.h>
 
 dynamicSystem::dynamicSystem(void) {
+  mode = DYNAMIC;
   numDOFs = -1;
   stateSize = -1;
   needAccComputed = 1;
+  currentTime = 0;
+  _maxDt = 0.05;
 }
 
 dynamicSystem::~dynamicSystem(void) {
@@ -506,7 +509,13 @@ int dynamicSystem::createEquations(void) {
 int dynamicSystem::evaluateEquations(int onlyConst) {
   int i;
 
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("dynamicSystem::evaluateEquations(%d)\n", onlyConst);
+  }
   for (i = 0; i < parentMechs.n; i++) {
+    if (verboseLevel >= SO_ULTRASPEW) {
+      logPrintf("  ds calling parent %d->evaluateEquations\n", i);
+    }
     if (!getParent(i)->evaluateEquations(onlyConst)) {
       logError("dynamicSystem::evaluateEquations");
       logPrintf("  mechanism::evaluateEquations failed for parent %d\n", i);
@@ -602,6 +611,7 @@ int dynamicSystem::setState(double *state) {
       retval &= m->setState(state+offset, state+offset+m->stateSize);
       offset += 2*parent->stateSize;
     }
+    parent->updateSystemVelFromMech();
   }
 
   if (!retval) {
@@ -641,6 +651,9 @@ int dynamicSystem::computeAccelerationFromTorque(double *state,
     retval &= getMech(i)->clearForceAccumulators();
   }
 
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("dynamicSystem::computeAccelerationFromTorque\n");
+  }
   for (i = 0; i < numInfluences(); i++) {
     retval &= getInfluence(i)->apply();
   }
@@ -680,6 +693,9 @@ int dynamicSystem::setAccelerationFromCommand(double *stateDot) {
   int retval = 1;
   int offset = 0;
 
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("dynamicSystem::setAccelerationFromCommand\n");
+  }
   for (i = 0; i < parentMechs.n; i++) {
     mechanism *m = getParent(i);
 
@@ -843,3 +859,6 @@ int dynamicSystem::removeInfluence(influence *inf) {
   return 1;
 }
 
+int dynamicSystem::commandUsesDt(void) {
+  // FINISH
+}

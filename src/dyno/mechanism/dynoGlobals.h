@@ -5,7 +5,8 @@ class paramParser;
 
 extern int dynamicVerboseLevel;    // dynamic equations
 extern int constraintVerboseLevel; // constraints
-extern int dsolveVerboseLevel;     // constraint solving using DONLP2
+extern int dsolveVerboseLevel; 
+extern int svalVerboseLevel;
 
 //////////////////////////////////////////////////////////////////////
 //

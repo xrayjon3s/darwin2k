@@ -647,12 +647,12 @@ public:
   link *root;
 
   vector *systemVel;
+  vector *systemAcc;
   svTriple *xDotDot, *omegaDot; // for root
   matrix M, Minv;
   matrix *Mc, *Ec;   // only parent mech has these allocated
   vector T, V, acc;  // note: acc may not get updated for child mechs
   vector *Ts, *Vc, *accF;  // only parent mech has these allocated
-  vector *accs;            // only parent mech has this allocated
   int *locked;
 
   // similar, but for system
@@ -803,6 +803,8 @@ public:
   int numDOFs;
   int verboseLevel;
   int updateEveryStep;
+
+  double currentTime;
 
   vector Tcmd;
   vector acc;

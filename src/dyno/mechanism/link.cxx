@@ -686,6 +686,13 @@ void link::setOriginPose(tmatrix &t) {
   x(2) += t(2, 3);
   computeWorldspaceInertia(r, I, Ibody);
   computeWorldspaceInertia(r, Iinv, IbodyInv);
+  if (mech && mech->verboseLevel >= SO_SUPER_ULTRA_MEGA_TURBO_SPEW) {
+    logPrintf("link %d:\n", idx);
+    PRINT_QUATERNION(Q);
+    PRINT_MATRIX(r);
+    PRINT_MATRIX(I);
+    PRINT_MATRIX(Ibody);
+  }
 }
 
 /////////////////////////////////////////////////////////////////////////////

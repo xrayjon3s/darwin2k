@@ -92,20 +92,7 @@ static double computeError(vector &errorVec1, vector &errorVec2) {
 //////////////////////////////////////////////////////////////////////
 int dynoSolver::init(dynamicSystem *DS) {
   ds = DS;
-
-  if (!stateSize || stateSize != ds->stateSize) {
-    if (stateSize) {
-      delete newState; 
-      delete stateDot;
-      delete origState;
-      delete tempState;
-    }
-    stateSize = ds->stateSize;
-    newState = new vector(stateSize*2);
-    stateDot = new vector(stateSize*2);
-    origState = new vector(stateSize*2);
-    tempState = new vector(stateSize*2);
-  }
+  updateStateSize();
 
   lastDt = maxDt/10.0;
   lastDSUpdate = -1;
@@ -114,20 +101,13 @@ int dynoSolver::init(dynamicSystem *DS) {
   numTotalSteps = 0;
   numControllerCmds = 0;
 
+  newState = &state1;
+  origState = &state2;
+
   return 1;
 }
 
 int dynoSolver::cleanup(void) {
-  if (stateSize) {
-    delete newState; 
-    delete stateDot;
-    delete origState;
-    delete tempState;
-
-    newState = stateDot = origState = tempState = NULL;
-  }
-
-  stateSize = 0;
   if (verboseLevel >= SO_INFO) {
     logPrintf("numDynamicSteps: %d\n", numDynamicSteps);
   }
@@ -149,6 +129,22 @@ int dynoSolver::readParams(paramParser *p) {
   p->QGET_INT(verboseLevel);
 
   return retval;  
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int dynoSolver::updateStateSize(void)
+//
+//////////////////////////////////////////////////////////////////////
+int dynoSolver::updateStateSize(void) {
+  if (ds->stateSize != stateSize) {
+    stateSize = ds->stateSize;
+
+    state1.resize(stateSize*2);
+    state2.resize(stateSize*2);
+    stateDot.resize(stateSize*2);
+  }
+  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -189,6 +185,10 @@ int dynoSolver::setState(vector &NewState, int &violated) {
   violated = 0;
 
   ds->setState(NewState.elem());
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("dynoSolver: setting state:\n");
+    PRINT_VECTOR(NewState);
+  }
 
   if (!ds->update(violated)) {
     logError("dynoSolver::updateState");
@@ -239,8 +239,8 @@ int fixNaNs(vector &v) {
 //    controller, and puts into deriv
 //
 //////////////////////////////////////////////////////////////////////
-int dynoSolver::computeDerivative(double *state, double *deriv, double dt, 
-				int &restart) {
+int dynoSolver::computeDerivative(vector &state, vector &deriv, double dt, 
+				  int &restart) {
   restart = 0;
 
   if (computeCommand) {
@@ -257,18 +257,12 @@ int dynoSolver::computeDerivative(double *state, double *deriv, double dt,
     ////////////////////////////////////////
     // dynamic simulation
     ////////////////////////////////////////
-    if (findNaNs(ds->Tcmd)) {
-      logError("dynoSolver::computeDerivative");
-      logPrintf("  detected NaN in torque command\n");
-      PRINT_VECTOR(ds->Tcmd);
-      fixNaNs(ds->Tcmd);
-      computeAcc = 1;
-    }
     computeAcc |= ds->needAccComputed;
 
     if (computeAcc) {
       // need to compute acceleration from applied torques
-      if (!ds->computeAccelerationFromTorque(state, deriv, restart)) { 
+      if (!ds->computeAccelerationFromTorque(state.elem(), 
+					     deriv.elem(), restart)) { 
 	if (verboseLevel >= SO_ERRORS) {
 	  logError("dynoSolver::computeDerivative");
 	  logPrintf("dynamicSystem::computeAccelerationFromTorque() failed\n");
@@ -279,7 +273,7 @@ int dynoSolver::computeDerivative(double *state, double *deriv, double dt,
     } else {
       // torques will yield desired acceleration, so don't need
       // to use the dynamic equations to compute torque
-      ds->setAccelerationFromCommand(deriv);
+      ds->setAccelerationFromCommand(deriv.elem());
     }
   } else {
 
@@ -287,7 +281,11 @@ int dynoSolver::computeDerivative(double *state, double *deriv, double dt,
     // kinematic simulation
     ////////////////////////////////////////
 
-    ds->setAccelerationFromCommand(deriv);
+    ds->setAccelerationFromCommand(deriv.elem());
+  }
+  if (verboseLevel >= SO_DEBUG) {
+    PRINT_VECTOR(state);
+    PRINT_VECTOR(deriv);
   }
 
   return 1;
@@ -413,7 +411,7 @@ double dynoSolver::adaptiveStep(double dt) {
   origViolated = ds->checkViolations();
 
   while (elapsed < dt && totalSteps < maxSteps) {
-    simTime = currentTime;
+    ds->currentTime = currentTime;
     measureError = 1;
     restart = 0;
 
@@ -431,6 +429,9 @@ double dynoSolver::adaptiveStep(double dt) {
 
     useOldDeriv = 0;
     ds->getState(&(*origState)(0));
+    if (verboseLevel >= SO_ULTRASPEW) {
+      PRINT_VECTOR(*origState);
+    }
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("T: %.5f  dt: %.5f\n", currentTime, lastDt);
     }
@@ -513,6 +514,7 @@ double dynoSolver::adaptiveStep(double dt) {
       currentTime += smallDt;
       elapsed += smallDt;
     }
+    ds->currentTime = currentTime;
 
     useOldDeriv = 0;
     origViolated = violated;
@@ -605,10 +607,10 @@ double dynoSolver::adaptiveStep(double dt) {
 int euler::stepForward(double &dt, int &restart, int &violated) {
   restart = 0;
   *newState = *origState;
-  if (!computeDerivative(newState->elem(), stateDot->elem(), 
+  if (!computeDerivative(*newState, stateDot,
 			 dt, restart)) return 0;
 
-  *newState += *stateDot*dt;
+  *newState += stateDot*dt;
   
   setState(*newState, violated);
   return 1;
@@ -621,11 +623,11 @@ int midpoint::stepForward(double &dt, int &restart, int &violated) {
 
   *newState = *origState;
 
-  if (!computeDerivative(newState->elem(), stateDot->elem(), 
+  if (!computeDerivative(*newState, stateDot,
 			 dt, restart)) return 0;
 
 
-  *newState += *stateDot * dtHalf;
+  *newState += stateDot * dtHalf;
   setState(*newState, violated);
 
   if (restart) {
@@ -634,10 +636,10 @@ int midpoint::stepForward(double &dt, int &restart, int &violated) {
   }
 
   *newState = *origState;
-  if (!computeDerivative(newState->elem(), stateDot->elem(), 
+  if (!computeDerivative(*newState, stateDot,
 			 dt, restart)) return 0;
 
-  *newState += *stateDot*dt;
+  *newState += stateDot*dt;
 
   setState(*newState, violated);
   return 1;
@@ -664,6 +666,21 @@ int rungeKutta4::init(dynamicSystem *Ds) {
   return retval;
 }
 
+int rungeKutta4::updateStateSize(void) {
+  int retval = 1;
+
+  if (stateSize != ds->stateSize) {
+    retval = dynoSolver::updateStateSize();
+
+    k1.resize(stateSize*2);
+    k2.resize(stateSize*2);
+    k3.resize(stateSize*2);
+    k4.resize(stateSize*2);
+    k1save.resize(stateSize*2);
+  }
+  return retval;
+}
+
 static int cnt = 0;
 
 // assumes that origState contains current state
@@ -678,7 +695,7 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
   if (useOldDeriv) {
     k1 = k1save;
   } else {
-    if (!computeDerivative(newState->elem(), k1.elem(), dt, restart)) {
+    if (!computeDerivative(*newState, k1, dt, restart)) {
       if (verboseLevel >= SO_ERRORS) {
 	logError("rungeKutta4::stepForward");
 	logPrintf("  computeDerivative failed\n");
@@ -706,7 +723,7 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
   //////////////////////////////////////////
   // compute derivative from this new state
   //////////////////////////////////////////
-  if (!computeDerivative(newState->elem(), k2.elem(), dt, restart)) return 0; 
+  if (!computeDerivative(*newState, k2, dt, restart)) return 0; 
 
   // update state
   k2 *= dt*0.5;        // note: factor of 0.5 here
@@ -739,7 +756,7 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
   //////////////////////////////////////////
   // compute derivative from this new state
   //////////////////////////////////////////
-  if (!computeDerivative(newState->elem(), k3.elem(), dt, restart)) return 0;
+  if (!computeDerivative(*newState, k3, dt, restart)) return 0;
 
   // update state
   k3 *= dt;
@@ -776,7 +793,7 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
   //////////////////////////////////////////
   // compute derivative from new state
   //////////////////////////////////////////
-  if (!computeDerivative(newState->elem(), k4.elem(), dt, 
+  if (!computeDerivative(*newState, k4, dt, 
 			 restart)) return 0;
 
   k4 *= dt;
@@ -798,19 +815,19 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
 
   // NOTE: i did some funkiness here, since k1 and k2 include a factor of 0.5
   // already.  normally, it's k1 + k2*2 + k3*2 + k4
-  // *stateDot = (k1*2 + k2*4 + k3*2 + k4) * (1.0/6.0);
+  // stateDot = (k1*2 + k2*4 + k3*2 + k4) * (1.0/6.0);
   k1 *= 2;
   k2 *= 4;
   k3 *= 2;
-  *stateDot = k1;
-  *stateDot += k2;
-  *stateDot += k3;
-  *stateDot += k4;
-  *stateDot *= 1.0/6.0;
+  stateDot = k1;
+  stateDot += k2;
+  stateDot += k3;
+  stateDot += k4;
+  stateDot *= 1.0/6.0;
 
   // update state
   *newState = *origState;
-  *newState += *stateDot;
+  *newState += stateDot;
 
   if (!setState(*newState, violated)) {
     if (verboseLevel >= SO_ERRORS) {
