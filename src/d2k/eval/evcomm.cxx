@@ -39,7 +39,7 @@ static int checkLoad = 0;
 static int killFlag = 0;
 static double lastCheckSecs = -1;
 static componentDB *compDB = NULL;
-static int debug;
+static int debug = 0;
 static int numTaskParamsG;
 static char d2kScriptDir[400] = "\0";
 static int handleSignals = 0;
@@ -143,8 +143,8 @@ void sendResultMessage(evaluator *ev) {
       evalResultMsg.adj[i] = 1e-6;
     }
     logPrintf("[%d] %s: raw = %f  std = %f  adj = %f\n", i, m->className(),
-	   evalResultMsg.raw[i], evalResultMsg.std[i],
-	   evalResultMsg.adj[i]);
+	      evalResultMsg.raw[i], evalResultMsg.std[i],
+	      evalResultMsg.adj[i]);
   }
   logPrintf("id: %d\n", evalResultMsg.id);
   fflush(stdout);
@@ -198,23 +198,24 @@ int sendReadyMessage(evaluator *ev) {
   // set active metrics
   ///////////////////////
 
-  logPrintf("active metrics: ");
   for (i = 0; i < ev->metrics.n; i++) {
     metric *m = ev->getMetric(i);
     m->active = 0;
   }
 
+  if (ev->verboseLevel >= SO_DEBUG) logPrintf("active metrics: ");
+
   for (i = 0; i < ev->metricSpec.numMetrics; i++) {
     if (cfgMsg.useMetric[i]) {
-      logPrintf("%d ", i);  
+      if (ev->verboseLevel >= SO_DEBUG) logPrintf("%d ", i);  
       ev->getMetric(ev->metricSpec.specs[i].idx)->active = 1;
     }
   }
-  logPrintf("\n");
-
-  logPrintf("\n\n\nReceived cfg: \n");
-  writeCfg(cfg, stdout);
-  fflush(stdout);
+  if (ev->verboseLevel >= SO_DEBUG) {
+    logPrintf("\n\n\nReceived cfg: \n");
+    writeCfg(cfg, stdout);
+    fflush(stdout);
+  }
 
   ev->init(cfg);
 
