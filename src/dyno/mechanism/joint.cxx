@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: joint.cxx,v 1.45 2002/02/11 01:14:18 xrayjones Exp $
+//   $Id: joint.cxx,v 1.46 2002/02/11 05:56:37 xrayjones Exp $
 //
 // Change history:
 //   $Log: joint.cxx,v $
+//   Revision 1.46  2002/02/11 05:56:37  xrayjones
+//   Working on Featherstone stuff
+//
 //   Revision 1.45  2002/02/11 01:14:18  xrayjones
 //   Adding stuff for Featherstone dynamics algorithm
 //
@@ -154,6 +157,11 @@ joint::joint(connector *C0, connector *C1, int ID, joint::jointType t,
   vtol = 0;
 
   checkSignChanges = 0;
+
+  s.resize(6);
+  st.resize(6);
+  s = 0;
+  st = 0;
   
   matrixCurrent = 0;
   allocate();
@@ -426,21 +434,25 @@ int joint::swapLinks(void) {
   return 1;
 }
 
-int joint::setDynamicValues(void) {
+int joint::setDynamicValues(int omegaOnly) {
   int i;
 
-  if (l0->parentJoint) {
-    p = origin - l0->parentJoint->origin;
-  } else {
-    p = origin - l0->x;
+  if (!omegaOnly) {
+    if (l0->parentJoint) {
+      p = origin - l0->parentJoint->origin;
+    } else {
+      p = origin - l0->x;
+    }
+    pc = l1->x - origin;
   }
-  pc = l1->x - origin;
 
   switch(type) {
   case FIXED:
     l1->omega = l0->omega;
-    l1->v = l0->v + ((l0->omega) ^ (l1->x-l0->x));
-    vDotTerms = l0->omega ^ (l0->omega ^ p);
+    if (!omegaOnly) {
+      l1->v = l0->v + ((l0->omega) ^ (l1->x-l0->x));
+      vDotTerms = l0->omega ^ (l0->omega ^ p);
+    }
     // omegaDotTerms aren't used
     break;
     
@@ -448,26 +460,29 @@ int joint::setDynamicValues(void) {
     
     omegaDotTerms = vel(0)*axis[0];
     l1->omega = l0->omega + omegaDotTerms;
-    omegaDotTerms = l0->omega ^ omegaDotTerms;
+    if (!omegaOnly) {
+      omegaDotTerms = l0->omega ^ omegaDotTerms;
 
-    vDotTerms = l0->omega ^ p;
-    vcDotTerms = l1->omega ^ pc;
+      vDotTerms = l0->omega ^ p;
+      vcDotTerms = l1->omega ^ pc;
 
-    l1->v = l0->v + (l0->omega ^ (origin - l0->x)) + vcDotTerms;
+      l1->v = l0->v + (l0->omega ^ (origin - l0->x)) + vcDotTerms;
     
-    vDotTerms = l0->omega ^ vDotTerms;
-    vcDotTerms = l1->omega ^ vcDotTerms;
+      vDotTerms = l0->omega ^ vDotTerms;
+      vcDotTerms = l1->omega ^ vcDotTerms;
+    }
     
     break;
     
   case PRISMATIC:
     l1->omega = l0->omega;
-    l1->v = l0->v + vel(0)*axis[0] + (l0->omega ^ (l1->x - l0->x));
+    if (!omegaOnly) {
+      l1->v = l0->v + vel(0)*axis[0] + (l0->omega ^ (l1->x - l0->x));
     
-    vDotTerms = l0->omega ^ (l0->omega ^ p) +
-      2*(l1->omega ^ (vel(0)*axis[0]));
-    vcDotTerms = l1->omega ^ vcDotTerms;
-    
+      vDotTerms = l0->omega ^ (l0->omega ^ p) +
+	2*(l1->omega ^ (vel(0)*axis[0]));
+      vcDotTerms = l1->omega ^ vcDotTerms;
+    }
     break;
     
   default:
@@ -493,7 +508,7 @@ int joint::setDynamicValues(void) {
     PRINT_TRIPLE(l1->x);
   }
   
-  return l1->setDynamicValues();
+  return l1->setDynamicValues(omegaOnly);
 }
 
 int joint::allocateEquations(int size) {
@@ -1181,18 +1196,26 @@ int joint::computeCoriolisForceAndSA(vector &c) {
   } else {
     triple vi(vel(0)*axis[0]);
 
+    //logPrintf("joint %d\n", idx);
     if (type == REVOLUTE) {
       triple di = (l1->x - origin); 
 
-      triple viCrossDi(axis[0] ^ omegaCrossR);
+      triple viCrossDi(axis[0] ^ di);
       s.setSV(axis[0], viCrossDi);
       s.getSVTranspose(st);
 
       viCrossDi *= vel(0);
-
+      /* FIXME
+       *PRINT_VECTOR(viCrossDi);
+       *PRINT_VECTOR(omegaCrossR);
+       *PRINT_VECTOR(vi);
+       *PRINT_VECTOR(l0->omega);
+       *PRINT_VECTOR(2*(l0->omega ^ viCrossDi));
+       *PRINT_VECTOR((vi ^ (viCrossDi)));
+       */
 
       c.setSV(l0->omega ^ vi, 
-	      (l0->omega ^ omegaCrossR) +
+	      omegaCrossR +
 	      2*(l0->omega ^ viCrossDi) +
 	      (vi ^ (viCrossDi)));
       return 1;

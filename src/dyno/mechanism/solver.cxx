@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: solver.cxx,v 1.30 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: solver.cxx,v 1.31 2002/02/11 05:56:37 xrayjones Exp $
 //
 // Change history:
 //   $Log: solver.cxx,v $
+//   Revision 1.31  2002/02/11 05:56:37  xrayjones
+//   Working on Featherstone stuff
+//
 //   Revision 1.30  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -275,8 +278,8 @@ int dynoSolver::computeDerivative(vector &state, vector &deriv, double dt,
     ds->setAccelerationFromCommand(deriv.elem());
   }
   if (verboseLevel >= SO_DEBUG) {
-    PRINT_VECTOR(state);
-    PRINT_VECTOR(deriv);
+    LPRINT_VECTOR(state);
+    LPRINT_VECTOR(deriv);
   }
 
   return 1;

@@ -1,13 +1,16 @@
-double endTime = 10.0;
-int whichTest = 4;
+double endTime = 15;
+int whichTest = 3;
+int setVelocity = 1;
+int useFeatherstone = 1;
+int fudgeInertials = 1;
+int dynamicVerboseLevel = 3;
+int useDisplay = 0;
 
 double dt = 0.03;
 int testSize = 1;
-int useDisplay = 1;
 int solverVerboseLevel = 0;
 int dsVerboseLevel = 0;
 int mechVerboseLevel = 0;
-int dynamicVerboseLevel = 0;
 int svalVerboseLevel = 0;
 int constraintVerboseLevel = 0;
 int constraintBreakpoint = -1080;
@@ -19,23 +22,29 @@ int patchBreakpoint = -2293;
 int freeBase = 0;
 double gravityX = 0;
 double gravityY = 0;
-double gravityZ = -9.8;
-
+double gravityZ = 0.0;
+/*
 double initQR = 0.8;
 double initQI = 0.5;
 double initQJ = 0;
 double initQK = 0.5;
+*/
+double initQR = 0.7071;
+double initQI = 0.7071;
+double initQJ = 0;
+double initQK = 0;
 
-double initPosX = -0.2;
-double initPosY = 0.3;
-double initPosZ = 1.5;
+double initPosX = 0;
+double initPosY = 0;
+double initPosZ = 0;
 
-double viscousFriction = 2;
-double dryFriction = 2;
-double inertia = 1;
+double viscousFriction = -2;
+double dryFriction = -2;
+double inertia = -1;
 
 int addTimer = 0;
 int printState = 0;
+int startPaused = 0;
 
 /* obstacle stuff */
 int readObstacles = 0;
@@ -45,7 +54,7 @@ int useRolling = 0;
 
 
 int lockJoint = -1;
-int addJointLimits = 1;
+int addJointLimits = 0;
 
 /* spring stuff */
 int useSpring = 0;
@@ -77,5 +86,7 @@ double backgroundB = 0.0;
 
 #dynamicSystem
 int verboseLevel = 0;
+char solverContext[80] = "rk";
 
-
+#rk
+int verboseLevel = 3;

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: link.cxx,v 1.33 2002/02/11 01:14:18 xrayjones Exp $
+//   $Id: link.cxx,v 1.34 2002/02/11 05:56:37 xrayjones Exp $
 //
 // Change history:
 //   $Log: link.cxx,v $
+//   Revision 1.34  2002/02/11 05:56:37  xrayjones
+//   Working on Featherstone stuff
+//
 //   Revision 1.33  2002/02/11 01:14:18  xrayjones
 //   Adding stuff for Featherstone dynamics algorithm
 //
@@ -162,8 +165,11 @@ link::link(void) {
   r = matrix(Q);
   Ibody = 0;
   cdb = NULL;
-  Zsa = 0;
+  Zsa.resize(6); 
   Isa.resize(6, 6);
+  sa.resize(6);
+  csa.resize(6);
+  Zsa = 0;
   sa = 0;
   csa = 0;
 
@@ -1023,15 +1029,17 @@ int link::resizeEquations(int newSize) {
   return 1;
 }
 
-int link::setDynamicValues(void) {
+int link::setDynamicValues(int omegaOnly) {
   int i;
   int retval = 1;
 
-  inertialGunk = omega ^ (I*omega);
+  if (!omegaOnly) {
+    inertialGunk = omega ^ (I*omega);
+  }
 
   for (i = 0; i < joints->n; i++) {
     if (getJoint(i)->l0 == this) {
-      retval &= getJoint(i)->setDynamicValues();
+      retval &= getJoint(i)->setDynamicValues(omegaOnly);
     }
   }
 
@@ -1099,6 +1107,8 @@ int link::computeDynamicsF(void) {
   int retval = 1;
   int i;
 
+  // logPrintf("link %d:\n", idx);
+
   // FIXME - need to add in joint friction torque
   Zsa.setSV(-Fext, omega ^ (I*omega) - Next);
   if (parentJoint) {
@@ -1112,6 +1122,12 @@ int link::computeDynamicsF(void) {
   Isa(0, 3) = mass;
   Isa(1, 4) = mass;
   Isa(2, 5) = mass;
+
+  /* FIXME
+   *  PRINT_VECTOR(Zsa);
+   *  PRINT_VECTOR(csa);
+   *  PRINT_MATRIX(Isa);
+   */
 
   for (i = 0; i < children->n; i++) {
     retval &= getChild(i)->computeDynamicsF();

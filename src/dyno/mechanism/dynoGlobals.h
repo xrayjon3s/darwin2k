@@ -6,13 +6,12 @@ class paramParser;
 extern int mechVerboseLevel;
 extern int dynamicVerboseLevel;    // dynamic equations
 extern int constraintVerboseLevel; // constraints
-extern int dsolveVerboseLevel; 
 extern int svalVerboseLevel;
 extern int solverVerboseLevel;
 extern int dsVerboseLevel;  // for dynamicSystems
 extern int collisionVerboseLevel;
 extern double dynoJointVelTol;
-extern int linkNumCells;              // # cells to use in computing inertia
+extern int useFeatherstone;
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -30,19 +29,12 @@ extern int patchDebugCount;
 extern int patchBreakpoint;
 extern int patchWriteFiles;
 extern int patchAverageNormals;
+
 // constraints
 extern int constraintUseCorrections; 
 extern int constraintApplyImpulses;  
 extern int constraintComputeForces;  
 extern int constraintUseIter;        
-extern int constraintUseDonlp2;
-
-extern int dsolveVerboseLevel;
-extern int dsolveUseCorrections;
-extern int dsolveApplyImpulses;
-extern int dsolveComputeForces;
-extern int dsolveBreakpoint;
-extern int dsolveDebugCount;
 
 // the next three variables are handy for creating images showing
 // how modules, parts, and links fit together, as they add extra

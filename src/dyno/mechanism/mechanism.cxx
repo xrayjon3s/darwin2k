@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.71 2002/02/11 01:14:18 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.72 2002/02/11 05:56:37 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.72  2002/02/11 05:56:37  xrayjones
+//   Working on Featherstone stuff
+//
 //   Revision 1.71  2002/02/11 01:14:18  xrayjones
 //   Adding stuff for Featherstone dynamics algorithm
 //
@@ -1639,6 +1642,7 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
   if (setDynamicConstants) {
     setDynamicValues();
   }
+  if (baseType == PLANAR_BASE) tryFeatherstone = 0;
   if (tryFeatherstone && !constraintsActive) return 1;
 
   // we need to fill out the M and V matrices; make sure they're
@@ -1934,7 +1938,7 @@ int mechanism::computeAccelerationFromTorque(double *state,
   if (numChildren() == 0 && !parent) tryFeatherstone = 1;
   else tryFeatherstone = 0;
 
-  tryFeatherstone = 1;
+  if (!useFeatherstone) tryFeatherstone = 0;
 
   if (dynamicsDirty) evaluateEquations();
   appliedImpulse = 0;
@@ -1977,6 +1981,10 @@ int mechanism::computeAccelerationFromTorque(double *state,
 	return 0;
       }
     }
+    /* FIXME
+    logPrintf("t: %.6f  ", ds->_currentTime);
+    VPRINT_VECTOR(acc, 20);
+    */
   } else {
     retval = computeSystemInverse();
     if (!retval) {
@@ -2016,9 +2024,9 @@ int mechanism::computeAccelerationFromTorque(double *state,
       VPRINT_MATRIX(*Ms, 3);
     }
     PRINT_VECTOR(TmV);
-    PRINT_VECTOR(*systemAcc);
+    LPRINT_VECTOR(*systemAcc);
     if (systemAcc != &acc) {
-      PRINT_VECTOR(acc);
+      LPRINT_VECTOR(acc);
     }
   }
 
@@ -2136,8 +2144,6 @@ int mechanism::setDynamicValues(void) {
     getUConstraint(i)->setDynamicValues();
     if (getUConstraint(i)->active) constraintsActive = 1;
   }
-
-  if (tryFeatherstone && !constraintsActive) return 1;
 
   if (root) {
     root->setDynamicValues();
@@ -2816,7 +2822,13 @@ int mechanism::copyStateDot(double *state, double *stateDot,
     break;
 
   case FREE_BASE:
-    rootOmegaDot = root->omegaDotS->collapse(*systemAcc);
+    if (!tryFeatherstone || constraintsActive) {
+      rootOmegaDot = root->omegaDotS->collapse(*systemAcc);
+    } else {
+      rootOmegaDot(0) = (*systemAcc)(offset+3);
+      rootOmegaDot(1) = (*systemAcc)(offset+4);
+      rootOmegaDot(2) = (*systemAcc)(offset+5);
+    }
     Ldot = root->I*rootOmegaDot + root->inertialGunk;
     L = root->I * root->omega;
     if (appliedImpulse) {
@@ -3181,15 +3193,29 @@ int mechanism::computeIandZ(link *l) {
     joint *jt = child->parentJoint;
     retval &= computeIandZ(child);
     
-    makeTransform(Tparent, child->x - l->x);
-    makeTransform(Tchild, l->x - child->x);
+    makeTransform(Tchild, child->x - l->x);
+    makeTransform(Tparent, l->x - child->x);
 
+    /* FIXME
+     * printf("computeIandZ: link %d\n", l->idx);
+     * PRINT_MATRIX(Tparent);
+     * PRINT_MATRIX(Tchild);
+     * PRINT_TRIPLE(child->x);
+     * PRINT_TRIPLE(l->x);
+     */
+    // compute tempIsa:
+    // toParent*[Isa - (Isa*s*st*Isa)/(st*Isa*s)]*toChild
     if (!jt->isLocked(0)) {
       vector st(6);
       IsaS = child->Isa*jt->s;
       sIsaS = jt->st * IsaS;
       outerProduct(tempIsa, IsaS, jt->st*child->Isa);
-      tempIsa /= sIsaS;
+      /* FIXME
+       * PRINT_VECTOR(IsaS);
+       * logPrintf("sIsaS: %.6f\n", sIsaS);
+       * PRINT_MATRIX(tempIsa);
+       */
+      tempIsa /= -sIsaS;
       tempIsa += child->Isa;
 
       mmult(tempResult, tempIsa, Tchild);
@@ -3224,17 +3250,36 @@ int mechanism::computeAccelerationsF(link *l) {
     
     if (jt->type == joint::FIXED || jt->isLocked(0)) {
       acc(ix) = 0;
-      makeTransform(Tchild, l->x - child->x);
+      makeTransform(Tchild, child->x - l->x);
       child->sa = Tchild*l->sa;
     } else {
       tempV = jt->st*child->Isa;
-      acc(ix) = T(jt->offset-offset) -
-	(tempV*l->sa) -
-	jt->st*(child->Zsa + child->Isa*child->csa);
+      makeTransform(Tchild, child->x - l->x);
+
+      // Use IsaC for something else
+      IsaC = Tchild*l->sa;
+
+      /* FIXME 
+      logPrintf("ix = %d\n", ix);
+      PRINT_VECTOR(tempV);
+      PRINT_VECTOR(l->sa);
+      PRINT_VECTOR(jt->s);
+      PRINT_VECTOR(jt->st);
+      PRINT_VECTOR(child->Zsa);
+      PRINT_VECTOR(IsaC);
+      */
+      
+      acc(ix) = T(jt->offset-offset) 
+	- (tempV*IsaC) 
+	- jt->st*(child->Zsa + child->Isa*child->csa);
       acc(ix) /= (tempV*jt->s);
-      makeTransform(Tchild, l->x - child->x);
-      child->sa = Tchild*l->sa + child->csa + acc(ix)*jt->s;
+      child->sa = IsaC + child->csa + acc(ix)*jt->s;
+      /* FIXME
+      logPrintf("acc(%d) = %.6f\n", ix, acc(ix));
+      PRINT_VECTOR(child->sa);
+      */
     }
+    computeAccelerationsF(child);
   }
 
   return 1;
@@ -3243,6 +3288,13 @@ int mechanism::computeAccelerationsF(link *l) {
 int mechanism::computeDynamicsF(void) {
   Tparent = 1;
   Tchild = 1;
+
+  if (!root->setDynamicValues(1)) {
+    logError("mechanism::computeDynamicsF");
+    logPrintf("  link::setDynamicValues failed\n");
+    return 0;
+  }
+
   if (!root->computeDynamicsF()) {
     logError("mechanism::computeDynamicsF");
     logPrintf("  link::computeDynamicsF failed\n");
@@ -3265,6 +3317,7 @@ int mechanism::computeDynamicsF(void) {
       return 0;
     }
     root->sa = tempResult*root->Zsa;
+    root->sa.negate();
     acc(0) = root->sa(3);
     acc(1) = root->sa(4);
     acc(2) = root->sa(5);
@@ -3278,5 +3331,6 @@ int mechanism::computeDynamicsF(void) {
     logPrintf("  computeAccelerationsF failed\n");
     return 0;
   }
+
   return 1;
 }

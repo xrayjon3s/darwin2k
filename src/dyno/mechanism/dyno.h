@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dyno.h,v 1.79 2002/02/11 01:14:18 xrayjones Exp $
+//   $Id: dyno.h,v 1.80 2002/02/11 05:56:37 xrayjones Exp $
 //
 // Change history:
 //   $Log: dyno.h,v $
+//   Revision 1.80  2002/02/11 05:56:37  xrayjones
+//   Working on Featherstone stuff
+//
 //   Revision 1.79  2002/02/11 01:14:18  xrayjones
 //   Adding stuff for Featherstone dynamics algorithm
 //
@@ -988,7 +991,7 @@ protected:
   virtual int evaluateEquations(int onlyConst = 0);
   virtual int updateFlags(void);
   virtual int setDirtyFlags(void);
-  virtual int setDynamicValues(void);
+  virtual int setDynamicValues(int omegaOnly = 0);
   virtual int setOffset(int newOffset);
   virtual int computeCoriolisForceAndSA(vector &c);
 
@@ -1445,7 +1448,7 @@ protected:
   int createEquations(void);
   int resizeEquations(int newSize);
   int evaluateEquations(int onlyConst = 0);
-  int setDynamicValues(void);
+  int setDynamicValues(int omegaOnly = 0);
 
   int computeDynamicsF(void);
 };

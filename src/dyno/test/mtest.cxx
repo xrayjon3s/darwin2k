@@ -546,15 +546,50 @@ int main(int argc, char *argv[]) {
     }
   }
 
+  int fudgeInertials = 0;
+  parser.QGET_INT(fudgeInertials);
+  if (fudgeInertials) {
+    logPrintf("Setting all masses and inertia matrices to 1\n");
+    for (i = 0; i < ds->numMechs(); i++) {
+      mechanism *m = ds->getMech(i);
+      for (j = 0; j < m->numLinks(); j++) {
+	m->getLink(j)->mass = 1.0;
+	m->getLink(j)->Ibody.makeIdentity();
+	m->getLink(j)->IbodyInv.makeIdentity();
+	m->getLink(j)->I.makeIdentity();
+      }
+    }
+  }
+
+  int setVelocity = 0;
+  parser.QGET_INT(setVelocity);
+  if (setVelocity) {
+    logPrintf("Setting joint velocities\n");
+    for (i = 0; i < ds->numMechs(); i++) {
+      mechanism *m = ds->getMech(i);
+      for (j = 0; j < m->numJoints(); j++) {
+	m->getJoint(j)->vel(0) = 10.0;
+	m->vel(j) = 10.0;
+	m->getJoint(j)->pos(0) = M_PI/4;
+      }
+      m->setPoseFromJoints();
+      m->setDynamicValues();
+    }
+  }
+
+
   if (addTimer) {
     timer = new dynoTimer(timerCB, 0.1, NULL);
     ds->addObject(timer);
   }
 
+  int startPaused = 1;
+  parser.QGET_INT(startPaused);
+
 #if USE_DISPLAY
   if (useDisplay) {
     disp = initDisplay(ds, &parser);
-    disp->_paused = 1;
+    disp->_paused = startPaused;
 
     while (ds->currentTime() < endTime) {
       if (disp->updateDisplay()) break;

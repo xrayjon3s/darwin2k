@@ -3,6 +3,8 @@ Priority:
 - gcc3 compatibility?
 - fix payload stuff
 - more dynamic lib docs
+- Complete featherstone stuff
+- merge setDynamicValues code
 ----------------------------------------------------------------------
 Reorganization:
 - For classes that use endPointRec->userData, do typechecking

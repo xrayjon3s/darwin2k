@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoGlobals.cxx,v 1.18 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: dynoGlobals.cxx,v 1.19 2002/02/11 05:56:37 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoGlobals.cxx,v $
+//   Revision 1.19  2002/02/11 05:56:37  xrayjones
+//   Working on Featherstone stuff
+//
 //   Revision 1.18  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -42,11 +45,12 @@
 //////////////////////////////////////////////////////////////////////
 int dynamicVerboseLevel = SO_ERRORS;
 int constraintVerboseLevel = SO_ERRORS;
-int dsolveVerboseLevel = SO_WARNINGS;
 int svalVerboseLevel = SO_WARNINGS;
 int solverVerboseLevel = SO_WARNINGS;
 int dsVerboseLevel = SO_WARNINGS;
 int collisionVerboseLevel = SO_WARNINGS;
+
+int useFeatherstone = 0;
 
 int intersectVerboseLevel = SO_ERRORS;
 int patchVerboseLevel = SO_WARNINGS;
@@ -64,13 +68,6 @@ int constraintComputeForces = 1;
 int constraintBreakpoint = -1;
 int constraintDebugCount = 0;
 int constraintUseIter = 0;
-int constraintUseDonlp2 = 0;
-
-int dsolveUseCorrections = 1;
-int dsolveApplyImpulses = 1;
-int dsolveComputeForces = 1;
-int dsolveBreakpoint = -1;
-int dsolveDebugCount = 0;
 
 // display
 double MECHpartConnectionDist = -1;
@@ -78,7 +75,6 @@ double MECHmoduleConnectionDist = -1;
 double MECHjointConnectionDist = -1;
 int mechVerboseLevel = SO_WARNINGS;
 int addDisplayPolys = 1;
-int linkNumCells = 2000;
 
 
 //////////////////////////////////////////////////////////////////////
@@ -96,7 +92,6 @@ int parseGlobals(paramParser *p) {
   p->QGET_INT(svalVerboseLevel);
   p->QGET_INT(dynamicVerboseLevel);
   p->QGET_INT(constraintVerboseLevel);
-  p->QGET_INT(dsolveVerboseLevel);
   p->QGET_INT(solverVerboseLevel);
   p->QGET_INT(collisionVerboseLevel);
 
@@ -106,22 +101,16 @@ int parseGlobals(paramParser *p) {
   p->QGET_INT(constraintBreakpoint);    
   p->QGET_INT(constraintUseIter);       
 
-  p->QGET_INT(constraintUseDonlp2);       
-  p->QGET_INT(dsolveUseCorrections);
-  p->QGET_INT(dsolveApplyImpulses); 
-  p->QGET_INT(dsolveComputeForces); 
-  p->QGET_INT(dsolveBreakpoint);    
-  
   p->QGET_DOUBLE(MECHpartConnectionDist);
   p->QGET_DOUBLE(MECHmoduleConnectionDist);
   p->QGET_DOUBLE(MECHjointConnectionDist);
   p->QGET_INT(mechVerboseLevel);
 
+  p->QGET_INT(useFeatherstone);
+
   p->QGET_DOUBLE(dynoJointVelTol);
 
   p->QGET_INT(addDisplayPolys);
-  p->QGET_INT(linkNumCells);
-  if (linkNumCells < 2000) linkNumCells = 2000;
 
   return 1;
 }
