@@ -25,6 +25,7 @@ int readObstacles = 0;
 int useRolling = 0;
 int contactVerboseLevel = 0;
 int computeConnectionForces = 0;;
+int armLength = 5;
 
 joint *g_jt1;
 joint *g_jt2;
@@ -156,34 +157,28 @@ int test3(void) {
   return 0;
 }
 
-int test4(void) {
-  for (int x = 0; x < testSize; x++) {
-    for (int y = 0; y < testSize; y++) {
-      initPos = triple(x, y, 0);
-      test3();
-    }
-  }
-  return 1;
-}
-
 int test5(void) {
   assembly *as1;
-  assembly *as2;
-  assembly *as3;
   mechanism *m;
   int error;
+  int i;
 
-  as1 = makeElbowJoint(NULL, 0.2, 0.2, 0.5, 2700, G_BLUE1, G_BLUE2);
-  as2 = makeElbowJoint(NULL, 0.2, 0.2, 0.5, 2700, G_BLUE1, G_BLUE2);
-  as3 = makeElbowJoint(NULL, 0.2, 0.2, 0.5, 2700, G_BLUE1, G_BLUE2);
-  if (!connectAssemblies(as1, 1, as2, 0, 90.0) ||
-      !connectAssemblies(as1, 1, as3, 0, 90.0)) {
-    logError("test5");
-    logPrintf("  connectAssemblies failed\n");
-    return 0;
+  assembly *rootAs = NULL;
+
+  for (i = 0; i < armLength; i++) {
+    as1 = makeElbowJoint(NULL, 0.2, 0.2, 0.25, 2700, G_BLUE1, G_BLUE2);
+    if (rootAs) {
+      if (!connectAssemblies(rootAs, 0, as1, 1, drand48()*180.0)) {
+	logError("test5");
+	logPrintf("  connectAssemblies failed\n");
+	return 0;
+      }
+    } else {
+      rootAs = as1;
+    }
   }
-
-  if ((m = as1->connectParts(baseType, SO_DEBUG))) {
+    
+  if ((m = rootAs->connectParts(baseType, SO_DEBUG))) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
     setInertia(m);
@@ -191,6 +186,16 @@ int test5(void) {
     return ds->addMechanism(m);
   }
   return 0;
+}
+
+int test4(void) {
+  for (int x = 0; x < testSize; x++) {
+    for (int y = 0; y < testSize; y++) {
+      initPos = triple(x, y, 0);
+      test5();
+    }
+  }
+  return 1;
 }
 
 int test6(void) {
@@ -441,6 +446,7 @@ int main(int argc, char *argv[]) {
     else if (freeBase == 1) baseType = mechanism::PLANAR_BASE;
     else baseType = mechanism::FREE_BASE;
   }
+  parser.QGET_INT(armLength);
   parser.QGET_INT(computeConnectionForces);
   parser.QGET_DOUBLE(dt);
   parser.QGET_INT(contactVerboseLevel);
@@ -586,6 +592,8 @@ int main(int argc, char *argv[]) {
   int startPaused = 1;
   parser.QGET_INT(startPaused);
 
+  double start = getSecs();
+
 #if USE_DISPLAY
   if (useDisplay) {
     disp = initDisplay(ds, &parser);
@@ -621,6 +629,9 @@ int main(int argc, char *argv[]) {
     ds->stepForward(dt);
   }
 #endif
+
+  double end = getSecs();
+  logPrintf("elapsed: %.3f\n", end - start);
 
   delete ds;
   return 1;

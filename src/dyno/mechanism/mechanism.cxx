@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.72 2002/02/11 05:56:37 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.73 2002/02/12 06:56:40 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.73  2002/02/12 06:56:40  xrayjones
+//   Woo!  Basic Featherstone stuff is working
+//
 //   Revision 1.72  2002/02/11 05:56:37  xrayjones
 //   Working on Featherstone stuff
 //
@@ -1675,11 +1678,6 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
   }
 
   setDirtyFlags();
-  if (dynamicVerboseLevel >= SO_ULTRASPEW) {
-    printDynamics(0);
-    printDynamics(1);
-  }
-
   // evaluate root link's equations
   if (baseType != FIXED_BASE) {
     root->FS->eval(onlyConst);
@@ -1765,6 +1763,10 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
       }
       jtIndex++;
     }
+  }
+
+  if (dynamicVerboseLevel >= SO_ULTRASPEW) {
+    printDynamics(1);
   }
 
   if (dynamicVerboseLevel >= SO_DEBUG) {
@@ -3188,6 +3190,8 @@ int mechanism::computeIandZ(link *l) {
   int retval = 1;
   double sIsaS;
 
+  // FIXME: don't transform stuff into fixed root link's frame
+
   for (i = 0; i < l->children->n; i++) {
     link *child = l->getChild(i);
     joint *jt = child->parentJoint;
@@ -3195,26 +3199,27 @@ int mechanism::computeIandZ(link *l) {
     
     makeTransform(Tchild, child->x - l->x);
     makeTransform(Tparent, l->x - child->x);
+    /*
+    printf("computeIandZ: link %d\n", l->idx);
+    PRINT_MATRIX(Tparent);
+    PRINT_MATRIX(Tchild);
+    PRINT_TRIPLE(child->x);
+    PRINT_TRIPLE(l->x);
+    */
 
-    /* FIXME
-     * printf("computeIandZ: link %d\n", l->idx);
-     * PRINT_MATRIX(Tparent);
-     * PRINT_MATRIX(Tchild);
-     * PRINT_TRIPLE(child->x);
-     * PRINT_TRIPLE(l->x);
-     */
     // compute tempIsa:
     // toParent*[Isa - (Isa*s*st*Isa)/(st*Isa*s)]*toChild
+    IsaS = child->Isa*jt->s;
+    sIsaS = jt->st * IsaS;
     if (!jt->isLocked(0)) {
-      vector st(6);
-      IsaS = child->Isa*jt->s;
-      sIsaS = jt->st * IsaS;
-      outerProduct(tempIsa, IsaS, jt->st*child->Isa);
-      /* FIXME
-       * PRINT_VECTOR(IsaS);
-       * logPrintf("sIsaS: %.6f\n", sIsaS);
-       * PRINT_MATRIX(tempIsa);
-       */
+      //PRINT_VECTOR(IsaS);
+
+      outerProduct(tempIsa, IsaS, jt->st * child->Isa);
+      //logPrintf("Outer product:\n");
+      //PRINT_MATRIX(  tempIsa);
+
+      //logPrintf("sIsaS: %.6f\n", sIsaS);
+      
       tempIsa /= -sIsaS;
       tempIsa += child->Isa;
 
@@ -3225,15 +3230,30 @@ int mechanism::computeIandZ(link *l) {
       mmult(tempIsa, Tparent, tempResult);
     }
     l->Isa += tempIsa;
+    //PRINT_MATRIX(l->Isa);
 
     IsaC = child->Isa*child->csa;
 
-    tempV = IsaS*(T(jt->offset-offset) - jt->st*(child->Zsa - IsaC));
+    //PRINT_VECTOR(IsaC);
+
+    tempV = IsaS*(T(jt->offset-offset) - jt->st*(child->Zsa + IsaC));
+    //logPrintf("numerator:\n");
+    //PRINT_VECTOR(  tempV);
+
     tempV /= sIsaS; 
+    //logPrintf("divided:\n");
+    //PRINT_VECTOR(  tempV);
+
     tempV += IsaC;
+    //logPrintf("adding IsaC:\n");
+    //PRINT_VECTOR(  tempV);
+
     tempV += child->Zsa;
+    //logPrintf("adding child->Zsa\n");
+    //PRINT_VECTOR(  tempV);
 
     l->Zsa += Tparent*tempV;
+    //PRINT_VECTOR(l->Zsa);
   }
 
   return 1;
@@ -3242,6 +3262,10 @@ int mechanism::computeIandZ(link *l) {
 int mechanism::computeAccelerationsF(link *l) {
   int i;
   int ix;
+
+  // bug here?
+
+  // FIXME: don't bother with acc prop from root if fixed
 
   for (i = 0; i < l->children->n; i++) {
     link *child = l->getChild(i);
@@ -3258,8 +3282,7 @@ int mechanism::computeAccelerationsF(link *l) {
 
       // Use IsaC for something else
       IsaC = Tchild*l->sa;
-
-      /* FIXME 
+      /*
       logPrintf("ix = %d\n", ix);
       PRINT_VECTOR(tempV);
       PRINT_VECTOR(l->sa);
@@ -3274,10 +3297,8 @@ int mechanism::computeAccelerationsF(link *l) {
 	- jt->st*(child->Zsa + child->Isa*child->csa);
       acc(ix) /= (tempV*jt->s);
       child->sa = IsaC + child->csa + acc(ix)*jt->s;
-      /* FIXME
-      logPrintf("acc(%d) = %.6f\n", ix, acc(ix));
-      PRINT_VECTOR(child->sa);
-      */
+      //logPrintf("acc(%d) = %.6f\n", ix, acc(ix));
+      //PRINT_VECTOR(child->sa);
     }
     computeAccelerationsF(child);
   }
@@ -3306,7 +3327,7 @@ int mechanism::computeDynamicsF(void) {
     logPrintf("  computeIandZ failed\n");
     return 0;
   }
-
+  
   if (baseType == FIXED_BASE) {
     root->sa = 0;
   } else if (baseType == FREE_BASE) {

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: joint.cxx,v 1.46 2002/02/11 05:56:37 xrayjones Exp $
+//   $Id: joint.cxx,v 1.47 2002/02/12 06:56:40 xrayjones Exp $
 //
 // Change history:
 //   $Log: joint.cxx,v $
+//   Revision 1.47  2002/02/12 06:56:40  xrayjones
+//   Woo!  Basic Featherstone stuff is working
+//
 //   Revision 1.46  2002/02/11 05:56:37  xrayjones
 //   Working on Featherstone stuff
 //
@@ -501,11 +504,14 @@ int joint::setDynamicValues(int omegaOnly) {
   }
   
   if (mech->verboseLevel >= SO_DEBUG) {
-    logPrintf("joint %d::setDynamicValues:\n", idx);
-    PRINT_TRIPLE(p);
-    PRINT_TRIPLE(pc);
-    PRINT_TRIPLE(origin);
-    PRINT_TRIPLE(l1->x);
+    logPrintf("\n*** joint %d::setDynamicValues:\n", idx);
+    PRINT_TRIPLE(  p);
+    PRINT_TRIPLE(  pc);
+    PRINT_TRIPLE(  origin);
+    PRINT_TRIPLE(  l1->x);
+    PRINT_TRIPLE(  l1->omega);
+    PRINT_TRIPLE(  vDotTerms);
+    PRINT_TRIPLE(  vcDotTerms);
   }
   
   return l1->setDynamicValues(omegaOnly);
@@ -1205,19 +1211,24 @@ int joint::computeCoriolisForceAndSA(vector &c) {
       s.getSVTranspose(st);
 
       viCrossDi *= vel(0);
-      /* FIXME
-       *PRINT_VECTOR(viCrossDi);
-       *PRINT_VECTOR(omegaCrossR);
-       *PRINT_VECTOR(vi);
-       *PRINT_VECTOR(l0->omega);
-       *PRINT_VECTOR(2*(l0->omega ^ viCrossDi));
-       *PRINT_VECTOR((vi ^ (viCrossDi)));
-       */
+      /*
+      PRINT_TRIPLE(  l1->x - l0->x);
+      PRINT_TRIPLE(  l0->omega ^ (l1->x - l0->x));
+      PRINT_TRIPLE(  di);
+      PRINT_TRIPLE(  viCrossDi);
+      PRINT_TRIPLE(  omegaCrossR);
+      PRINT_TRIPLE(  vi);
+      PRINT_TRIPLE(  l0->omega);
+      PRINT_TRIPLE(  2*(l0->omega ^ viCrossDi));
+      PRINT_TRIPLE(  (vi ^ (viCrossDi)));
+      */
 
       c.setSV(l0->omega ^ vi, 
 	      omegaCrossR +
 	      2*(l0->omega ^ viCrossDi) +
 	      (vi ^ (viCrossDi)));
+      //PRINT_VECTOR(  c);
+      //PRINT_VECTOR(  s);
       return 1;
     } else if (type == PRISMATIC) {
       c.setSV(0, omegaCrossR + 2*(l0->omega ^ vi));
