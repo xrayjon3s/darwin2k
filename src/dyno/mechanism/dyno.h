@@ -850,6 +850,17 @@ public:
   virtual int computeJacobian(const triple &worldPt, matrix &J,
 			      int rowOffset, int columnOffset);
 
+  /** Computes the force, torque, and point of application for
+   * a joint-space force.  jdim is the dimension of the joint along
+   * which jointForce is applied, while whichLink indicates which
+   * link of the joint the user is interested in.  The force applied
+   * by the joint is returned in f, the moment in n, and the point
+   * of application in pt. 
+   */
+  virtual int computeAppliedForce(int jdim, double jointForce,
+				  int whichLink,
+				  triple &f, triple &n, triple &pt);
+
   /// returns 1 if any DOFs have changed velocity
   inline int hasSignChanges(void) const;
 
@@ -1030,10 +1041,10 @@ public:
   //########################################
   //@{
 
-  /// the sum of external forces applied to the link; see also applyForce
+  /// the sum of external forces applied to the link; see also addForce
   triple Fext;
 
-  /// the sum of external moments applied to the link; see also applyForce
+  /// the sum of external moments applied to the link; see also addForce
   triple Next;     
 
   /// the sum of inertial forces and forces applied to child links
@@ -1431,13 +1442,6 @@ public:
   /// gets the array of DOF locking values
   int *getLock(void) const { return locked; }
 
-  /** computes the jacobian for the mechanism, storing it in J
-   * at the row indicated by rowOffset.  Only considers those
-   * joints that are in the path from l to the mechanism's root, 
-   * as other joints have no effect on l's motion. */
-  int computeJacobian(matrix &J, link *l, triple *pt = NULL, 
-		       int rowOffset = 0);
-
   /// prints the current pose of the mechanism
   void printPose(void);
 
@@ -1452,6 +1456,18 @@ public:
    * M (or V) will not be stored.  This method will re-evaluate the dynamic
    * equations if they are not up to date. */
   int getDynamicEquations(matrix *Mm, vector *Vm);
+
+  /** Adds the forces computed for each constraint to Fext and Next of the
+   * links they act on.  This is useful when the user needs to know the
+   * final sum of forces and moments acting on each link, since normally
+   * the constraint forces are not actually applied to the mechanism's
+   * links--their influence on acceleration is directly computed.  If
+   * evaluate is 1, then the constant terms of the mechanism's dynamic
+   * equations will be re-evaluated.
+   * if subtact is -1, then the constraint forces will be subtracted from
+   * the system.
+   */
+  int addConstraintForces(int evaluate, int subtract = 0);
 
   /** prints the mechanism's dynamics.  Prints numeric values if printValue 
    * is 1, or symbolic values otherwise */
@@ -1574,7 +1590,7 @@ protected:
   int createEquations(void);
   int setDynamicValues(void);
   int setDirtyFlags(void);
-  int evaluateEquations(int onlyConst = 0);
+  int evaluateEquations(int onlyConst = 0, int setDynamicVals = 1);
   int updateAfterImpulse(vector *TmV);
   int updateFlags(void);
   int copyStateDot(double *state, double *stateDot, int appliedImpulse);
@@ -1972,7 +1988,11 @@ protected:
  * A dynamicSystem must be supplied to the constructor, and the dynoComponent
  * will be automatically deleted by the dynamicSystem when the dynamicSystem
  * is deleted.  To enforce this, the destructor is a protected method, so
- * dynoComponents cannot be created except by the new operator. */
+ * dynoComponents cannot be created except by the new operator. 
+ * If applyAfterAccel is set, then the component's update() method is called
+ * at the end of dynamicSystem::computeAccelerationFromTorque() instead
+ * of in updateComponents().  applyAfterAccel should normally be 0.
+ */
 class dynoComponent : public synObject {
   friend dynamicSystem;
 protected:
@@ -1986,6 +2006,13 @@ public:
   /// indicates whether the update() method should be called
   int active;
 
+  /** indicates whether update() should be called at the end of
+   * dynamicSystem::computeAccelerationFromTorque() instead of in
+   * dynamicSystem::updateComponents.  This should be 0 for most
+   * components.
+   */
+  int applyAfterAccel;
+
   /** constructor.  if DS is non-NULL, then the component will be added
    * to DS. <b>NOTE</b>: if you declare a static, automatic, or global 
    * dynoComponent rather than using the new operator to create one, you 
@@ -1993,6 +2020,7 @@ public:
    * deleting the dynamicSystem */
   dynoComponent(dynamicSystem *DS) {
     active = 1;
+    applyAfterAccel = 0;
     ds = DS;
     if (ds) ds->addComponent(this);
     else {

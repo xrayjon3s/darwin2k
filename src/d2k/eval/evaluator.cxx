@@ -41,6 +41,7 @@ synDisplay *theSynDisplay = NULL;
 
 DEFINE_CLASS_ID(evaluator);
 DEFINE_CLASS_ID(evUpdateHook);
+DEFINE_CLASS_ID(postAccelHook);
 
 evaluator::evaluator(void) {
   cfg = NULL;
@@ -71,6 +72,8 @@ evaluator::~evaluator(void) {
   for (i = 0; i < taskParamRecs.n; i++) {
     delete getTaskParam(i);
   }
+
+  if (ds) delete ds;
 }
 
 void evaluator::resetTimer(void) {
@@ -139,7 +142,8 @@ int evaluator::init(configuration *Cfg) {
   cfg = Cfg;
   setPauseState(startPaused);
 
-  ds = new dynamicSystem;
+  if (!ds) ds = new dynamicSystem;
+
   if (EVparser.pushContext("dynamicSystem")) {
     if (!ds->readParams(&EVparser)) {
       logError("evaluator::init");

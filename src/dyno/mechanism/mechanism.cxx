@@ -837,66 +837,6 @@ int mechanism::setPoseDFS(link *root, triple *Offset) {
   return retval;
 }
 
-/////////////////////////////////////////////////////////////////////////////
-//
-// int mechanism::computeJacobian(matrix &J, link *l, triple *pt)
-//
-/////////////////////////////////////////////////////////////////////////////
-int mechanism::computeJacobian(matrix &J, link *l, triple *pt, 
-				int rowOffset) {
-  logError("mechanism::computeJacobian");
-  logPrintf("not yet implemented\n");
-  return 0;
-#if 0
-  joint *jt;
-  link *l2;
-  triple v, omega, p, pz, axis;
-  matrix rot(3, 3);
-
-  if (!root) return;
-
-  // FINISH
-  
-  l2 = l->parent;
-  jt = l->parentJoint;
-
-  if (pt) p = matrix(l->Q) * (*pt-l->com) + l->x;
-  else p = matrix(l->Q) * (-l->com) + l->x;
-
-  while (l2) {
-    // First, compute transformation from joint to world
-    rot = matrix(l2->Q);
-    pz = rot*(getVectorFromTmatrix(jt->bframe0, 3) - l2->com) + l2->x;
-    axis = rot*getVectorFromTmatrix(jt->bframe0, 2);
-    
-    if (jt->type == joint::REVOLUTE) {
-      v = axis ^ (p-pz);
-      omega = axis;
-    } else {
-      v = axis;
-      omega = triple(0, 0, 0);
-    }
-    
-    // Stuff v and omega into the jacobian
-    putColumnIntoJacobian(J, rowOffset, jt->idx, v, omega);
-
-    jt = l2->parentJoint;
-    l2 = l2->parent;
-  }
-
-  if (J.nrows() > 6) {
-    // need to zero the extra rows
-    for (int i = 6; i < J.nrows(); i++) {
-      for (int j = 0; j < J.ncols(); j++) {
-	J(i, j) = 0.0;
-      }
-    }
-  }
-
-  return 1;
-#endif
-}
-
 int mechanism::setBaseType(baseMotionType newType) {
   int retval;
 
@@ -1436,7 +1376,7 @@ int mechanism::clearForceAccumulators(void) {
 // int mechanism::evaluateEquations(int onlyConst)
 //
 //////////////////////////////////////////////////////////////////////
-int mechanism::evaluateEquations(int onlyConst) {
+int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
   int i, j;
   int applyUConstraints = 0;
 
@@ -1536,7 +1476,9 @@ int mechanism::evaluateEquations(int onlyConst) {
   }
 
   setDirtyFlags();
-  setDynamicValues();
+  if (setDynamicConstants) {
+    setDynamicValues();
+  }
 
   if (dynamicVerboseLevel >= SO_ULTRASPEW) {
     printDynamics(0);
@@ -2265,6 +2207,41 @@ int mechanism::reparentSystem(mechanism *newParent) {
   }
   
   return 1;
+}
+
+int mechanism::addConstraintForces(int evaluate, int subtract) {
+  int retval = 1;
+  int i;
+
+  if (constraintVerboseLevel >= SO_DEBUG) {
+    logPrintf("\n******************************\n");
+    logPrintf("--addConstraintForces--\n");
+    logPrintf("\n******************************\n");
+  }
+
+  for (i = 0; i < myConstraints->n; i++) {
+    constraint *c = getMyConstraint(i);
+    if (c->active) {
+      retval &= c->applyToMech(this, subtract);
+      dynamicsDirty = 1;
+    }
+  }
+
+  if (evaluate) {
+    if (verboseLevel < SO_DEBUG) retval &= evaluateEquations(1, 0);
+    else {
+      vector TmV1 = M*(*systemAcc);
+      retval &= evaluateEquations(1, 0);
+      vector TmV2(T.size());
+      TmV2 = T-V;
+      double error = abs(TmV2-TmV1);
+      PRINT_VECTOR(TmV2);
+      PRINT_VECTOR(TmV1);
+      logPrintf("error: %.6f\n", error);
+    } 
+  }
+
+  return retval;
 }
 
 

@@ -839,6 +839,25 @@ int dynamicSystem::computeAccelerationFromTorque(double *state,
     offset += 2*m->stateSize;
   }
 
+  for (i = 0; i < numComponents(); i++) {
+    int dummy;
+    dynoComponent *comp = getComponent(i);
+    if (comp->active && comp->applyAfterAccel) {
+      if (!comp->update(dummy, 0)) {
+	logError("dynamicSystem::computeAccelerationFromTorque");
+	logPrintf("  %s::update failed\n", comp->className());
+	retval = 0;
+      }
+      if (dummy < 0) {
+	logWarning("dynamicSystem::computeAccelerationFromTorque");
+	logPrintf("  violated value of %d from dynoComponent %s (%p)\n",
+		  dummy, comp->className(), comp);
+	logPrintf("  was ignored, since the component's applyAfterAccel\n");
+	logPrintf("  is non-zero (%d)\n", comp->applyAfterAccel);
+      }
+    }
+  }
+
   return retval;
 }
 
@@ -959,11 +978,12 @@ int dynamicSystem::updateComponents(double CurrentTime, int &violated,
   violated = 1;
 
   for (i = 0; i < numComponents(); i++) {
-    if (!getComponent(i)->active) continue;
-    if (!getComponent(i)->update(tempViolated, shortCircuit)) {
+    dynoComponent *comp = getComponent(i);
+    if (!comp->active || comp->applyAfterAccel) continue;
+    if (!comp->update(tempViolated, shortCircuit)) {
       logError("dynamicSystem::update");
       logPrintf("  component %d (%p, %s)->update failed\n",
-		i, getComponent(i), getComponent(i)->className());
+		i, comp, comp->className());
       retval = 0;
     }
     if (tempViolated < violated) violated = tempViolated;

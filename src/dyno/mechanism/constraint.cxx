@@ -56,6 +56,32 @@ DEFINE_CLASS_ID(rollingContact);
 //
 //////////////////////////////////////////////////////////////////////
 
+constraint::constraint(void) { 
+  mech = NULL; findex = fdindex = iindex = eindex = -1; cDotTol = CDOT_TOL; 
+  _hasPosLimit = NULL;
+  maxForce = NULL;
+  minForce = NULL;
+  active = 1;
+  kv = 0;
+  kp = 10;
+  otherMechs = NULL;
+  inSystem = 0;
+  frec = NULL;
+}
+
+constraint::~constraint(void) {
+  if (otherMechs) delete [] otherMechs;
+  if (_hasPosLimit) delete [] _hasPosLimit; 
+  if (maxForce) delete [] maxForce;
+
+  while (frec) {
+    constraintForceRecord *next = frec->next;
+    delete frec;
+    frec = next;
+  }
+}
+
+ 
 //////////////////////////////////////////////////////////////////////
 // int constraint::computeJacobian(void)
 //   computes the jacobian matrix Jc for the constraint from the
@@ -203,6 +229,22 @@ int constraint::removeFromSystem(void) {
     logPrintf("  dynamicSystem::addMechanism() must be called\n");
     logPrintf("  before creating a constraint on a mechanism\n");
     return 0;
+  }
+
+  return 1;
+}
+
+int constraint::applyToMech(mechanism *m, int subtract) {
+  const constraintForceRecord *rec;
+
+  for (rec = getForces(); rec; rec = rec->next) {
+    if (rec->l->mech = m) {
+      if (subtract == -1) {
+	rec->l->addForce(-rec->f, -rec->n, rec->pt);
+      } else {
+	rec->l->addForce(rec->f, rec->n, rec->pt);
+      }
+    }
   }
 
   return 1;
@@ -522,7 +564,41 @@ int rigidClosure::violated(void) {
   return 0;
 }
 
-int rigidClosure::applyToMech(void) {
+constraintForceRecord *rigidClosure::getForces(void) {
+  if (!frec) {
+    frec = new constraintForceRecord;
+    if (l2) frec->next = new constraintForceRecord;
+  }
+  vector v(6);
+
+  getGeneralizedForce(v);
+  /*
+  PRINT_VECTOR(v);
+  if (mech->accF) PRINT_VECTOR(*mech->accF);
+  */
+
+  frec->l = l1;
+  frec->f(0) = v(0);
+  frec->f(1) = v(1);
+  frec->f(2) = v(2);
+  frec->n(0) = v(3);
+  frec->n(1) = v(4);
+  frec->n(2) = v(5);
+  frec->pt = l1->x;
+
+  if (l2) {
+    constraintForceRecord *frec2 = frec->next;
+    frec2->l = l2;
+    frec2->f(0) = -v(0);
+    frec2->f(1) = -v(1);
+    frec2->f(2) = -v(2);
+    frec2->n(0) = -v(3);
+    frec2->n(1) = -v(4);
+    frec2->n(2) = -v(5);
+    frec2->pt = l2->x;
+  }
+
+  return frec;
 }
 
 
@@ -799,22 +875,41 @@ int ballJointConstraint::violated(void) {
   return 0;
 }
 
-triple ballJointConstraint::getForce(void) {
-  if (!active) return 0;
+constraintForceRecord *ballJointConstraint::getForces(void) {
+  if (!frec) {
+    frec = new constraintForceRecord;
+    frec->next = new constraintForceRecord;
+  }
+
+  if (!active) return frec;
 
   mechanism *m = mech;
   if (m->parent) m = m->parent;
 
+  frec->n = 0;
   if (m->usedCS) {
-    return triple(m->cs->f(findex), m->cs->f(findex+1), m->cs->f(findex+2));
+    frec->f = triple(m->cs->f(findex), 
+		       m->cs->f(findex+1), 
+		       m->cs->f(findex+2));
+  } else {
+    frec->f(0) = m->accF->elem(m->systemDOFs + findex);
+    frec->f(1) = m->accF->elem(m->systemDOFs + findex + 1);
+    frec->f(2) = m->accF->elem(m->systemDOFs + findex + 2);
+  }
+  frec->l = l1;
+  frec->pt = l1->T(bodyPt1);
+  frec->n = 0;
+
+  if (l2) {
+    constraintForceRecord *frec2 = frec->next;
+    frec2->l = l2;
+    frec2->f = frec->f;
+    frec2->f.negate();
+    frec2->pt = l2->T(bodyPt2);
+    frec2->n = 0;
   }
 
-
-  return triple(m->accF->elem(m->systemDOFs + findex),
-		m->accF->elem(m->systemDOFs + findex + 1),
-		m->accF->elem(m->systemDOFs + findex + 2));
-}
-int ballJointConstraint::applyToMech(void) {
+  return frec;
 }
 
 
@@ -883,9 +978,9 @@ int planarPinConstraint::init(void) {
 
   n.normalize();
 
-  px = triple(1, 1, 1) ^ n;
+  px = triple(1, 0, 0) ^ n;
   if (abs(px) < 1e-3) {
-    px = triple(-1, 1, 1) ^ n;
+    px = triple(0, 1, 0) ^ n;
   }
   px.normalize();
   py = n ^ px;
@@ -1189,23 +1284,51 @@ int planarPinConstraint::needsImpulse(int i) {
     (Cdot(i) < -cDotTol && !hasPosLimit(i));
 }
 
-triple planarPinConstraint::getForce(void) {
+constraintForceRecord *planarPinConstraint::getForces(void) {
+  if (!frec) {
+    frec = new constraintForceRecord;
+    frec->next = new constraintForceRecord;
+  }
   if (!active) return 0;
 
-  mechanism *m = mech;
-  if (m->parent) m = m->parent;
+  vector gf(2);
 
-  if (m->usedCS) {
-    return m->cs->f(findex)*px + m->cs->f(findex+1)*py;
+  getGeneralizedForce(gf);
+
+  frec->f = gf(0)*pxWorld + gf(1)*pyWorld;
+  frec->l = l1;
+  frec->pt = l1->T(bodyPt1);
+  frec->n = 0;
+  
+  if (verboseLevel >= SO_DEBUG) {
+    PRINT_TRIPLE(pxWorld);
+    PRINT_TRIPLE(pyWorld);
+    PRINT_VECTOR(gf);
+    logPrintf("applied to link %d:\n", l1->idx);
+    PRINT_VECTOR(frec->f);
+    PRINT_VECTOR(frec->pt);
+    PRINT_VECTOR(frec->n);
   }
 
-  return m->accF->elem(m->systemDOFs + findex)*px + 
-    m->accF->elem(m->systemDOFs + findex + 1)*py;
+  if (l2) {
+    constraintForceRecord *frec2 = frec->next;
+    frec2->l = l2;
+    frec2->f = frec->f;
+    frec2->f.negate();
+    frec2->pt = l2->T(bodyPt2);
+    frec2->n = 0;
+
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("applied to link %d:\n", l2->idx);
+      PRINT_VECTOR(frec2->f);
+      PRINT_VECTOR(frec2->pt);
+      PRINT_VECTOR(frec2->n);
+    }
+  }
+
+  return frec;
 }
 
-
-int planarPinConstraint::applyToMech(void) {
-}
 
 
 //////////////////////////////////////////////////////////////////////
@@ -1299,7 +1422,30 @@ int limitConstraint::violated(void) {
   return 0;
 }
 
-int limitConstraint::applyToMech(void) {
+constraintForceRecord *limitConstraint::getForces(void) {
+  if (!frec) {
+    frec = new constraintForceRecord;
+    frec->next = new constraintForceRecord;
+  }
+
+  double fc = 0;
+
+  if (active) {
+    mechanism *m = mech;
+    if (m->parent) m = m->parent;
+    fc = m->cs->f(findex);
+  }
+
+  frec->l = jt->l0;
+  jt->computeAppliedForce(jdim, fc, 0,
+			  frec->f, frec->n, frec->pt);
+
+  constraintForceRecord *frec2 = frec->next;
+  frec2->l = jt->l1;
+  jt->computeAppliedForce(jdim, fc, 1,
+			  frec2->f, frec2->n, frec2->pt);
+
+  return frec;
 }
 
 
@@ -1484,7 +1630,13 @@ int tetherConstraint::resize(int newSize) {
   return 1;
 }
 
-int tetherConstraint::applyToMech(void) {
+constraintForceRecord *tetherConstraint::getForces(void) {
+  if (!frec) {
+    frec = new constraintForceRecord;
+    frec->next = new constraintForceRecord;
+  }
+  //FINISH
+  return frec;
 }
 
 
@@ -1538,7 +1690,14 @@ int jointStictionConstraint::eval(int onlyConst) {
   return 1;
 }
 
-int jointStictionConstraint::applyToMech(void) {
+constraintForceRecord *jointStictionConstraint::getForces(void) {
+  if (!frec) {
+    frec = new constraintForceRecord;
+    frec->next = new constraintForceRecord;
+  }
+
+  // FINISH
+  return frec;
 }
 
 
@@ -1634,7 +1793,25 @@ int simpleJointConstraint::violated(void) {
   return 0;
 }
 
-int simpleJointConstraint::applyToMech(void) {
+constraintForceRecord *simpleJointConstraint::getForces(void) {
+  if (!frec) {
+    frec = new constraintForceRecord;
+    frec->next = new constraintForceRecord;
+  }
+  vector fc(1);
+
+  getGeneralizedForce(fc);
+
+  frec->l = j1->l1;
+  j1->computeAppliedForce(jdim1, fc(0), 1,
+			  frec->f, frec->n, frec->pt);
+
+  constraintForceRecord *frec2 = frec->next;
+  frec2->l = j2->l1;
+  j2->computeAppliedForce(jdim2, -sense*fc(0), 1,
+			  frec2->f, frec2->n, frec2->pt);
+
+  return frec;
 }
 
 
@@ -1785,17 +1962,28 @@ int contactConstraint::violated(void) {
   return 0;
 }
 
-triple contactConstraint::getForce(void) {
+constraintForceRecord *contactConstraint::getForces(void) {
+  if (!frec) {
+    frec = new constraintForceRecord;
+    frec->next = new constraintForceRecord;
+  }
+
   mechanism *m = mech;
   if (m->parent) m = m->parent;
 
   if (!m->usedCS) {
-    return 0;
+    frec->f = 0;
+    frec->n = 0;
+    frec->pt = l->x;
+  } else {
+    frec->f = m->cs->f(findex)*n + 
+      m->cs->f(findex+1)*tx + 
+      m->cs->f(findex+2)*ty;
+    frec->pt = xworld;
+    frec->n = 0;
   }
-  return m->cs->f(findex)*n;
-}
-
-int contactConstraint::applyToMech(void) {
+  // FINISH
+  return frec;
 }
 
 
@@ -2192,7 +2380,7 @@ double frictionContact::computeMaxStep(vector &f, vector &df, int i) {
   double fn = f(in)+s*df(in);
   if (fabs(fx) <= FRICTION_TOL) fx = 0;
   if (fabs(fy) <= FRICTION_TOL) fy = 0;
-  if (sqrt(fx*fx + fy*fy) > muS*fn*(1.0+FRICTION_TOL)) {
+  if (!failed && sqrt(fx*fx + fy*fy) > muS*fn*(1.0+FRICTION_TOL)) {
     if (verboseLevel >= SO_WARNINGS) {
       logPrintf("bad s found in computeMaxStep: %g\n", s);
       logPrintf("  ff: %g\n", sqrt(fx*fx + fy*fy));
@@ -2209,6 +2397,7 @@ double frictionContact::computeMaxStep(vector &f, vector &df, int i) {
     logPrintf("  fy = %g dfy = %g\n", f(iy), df(iy));
     logPrintf("  fn = %g dfn = %g\n", f(in), df(in));
   }
+  if (failed) s = 0;
 
   return s; 
 }
@@ -2271,13 +2460,14 @@ double frictionContact::computeAStep(vector &a, vector &da,
   double d = (f(ix)+s*df(ix))*(a(ix)+s*da(ix)) + 
     (f(iy)+s*df(iy))*(a(iy)+s*da(iy));
 
-  if (fabs(d) > FRICTION_TOL && verboseLevel >= SO_WARNINGS) {
+  if (fabs(d) > FRICTION_TOL && verboseLevel >= SO_DEBUG) {
     logPrintf("bad step found in computeAStep\n");
     logPrintf("  a: %g  b: %g  c: %g\n", A, b, c);
     logPrintf("  fx = %g dfx = %g\n", f(ix), df(ix));
     logPrintf("  fy = %g dfy = %g\n", f(iy), df(iy));
     logPrintf("  ax = %g dax = %g\n", a(ix), da(ix));
     logPrintf("  ay = %g day = %g\n", a(iy), da(iy));
+    if (s < 0) s = 0;
   }
 
   return s;
@@ -2293,17 +2483,30 @@ double frictionContact::computeFStep(vector &a, vector &da,
   return s;
 } 
 
-triple frictionContact::getForce(void) {
+constraintForceRecord *frictionContact::getForces(void) {
+  if (!frec) {
+    frec = new constraintForceRecord;
+  }
+
   mechanism *m = mech;
   if (m->parent) m = m->parent;
 
-  if (!m->usedCS) {
-    return 0;
-  }
-  return m->cs->f(findex)*n + m->cs->f(findex+1)*tx + m->cs->f(findex+2)*ty;
-}
+  vector gf(3);
+  getGeneralizedForce(gf);
 
-int frictionContact::applyToMech(void) {
+  frec->l = l;
+  frec->f = gf(0)*n + gf(1)*tx + gf(2)*ty;
+  frec->pt = l->T(xlink);
+  frec->n = 0;
+
+  if (verboseLevel >= SO_DEBUG) {
+    PRINT_VECTOR(gf);
+    PRINT_TRIPLE(frec->f);
+    PRINT_TRIPLE(frec->n);
+    PRINT_TRIPLE(frec->pt);
+  }
+
+  return frec;
 }
 
 

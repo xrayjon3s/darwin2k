@@ -56,6 +56,10 @@
 # include <darwin2k/ddglobals.h>
 #endif
 
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+
 /// Multiplier for converting radians to degrees
 #define RAD2DEG (180.0/M_PI)
 

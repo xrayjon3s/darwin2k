@@ -58,23 +58,30 @@ double findParabolaMax(double d1, double d2,
 		       double df1, double df2,
 		       double &max) {
   
+  max = 0;
+  double dmax;
+
   if (df1*df2 < 0 && df1*f1 > 0) {
     // min/max in interior
 
     double ddf = (df2-df1)/(d2-d1);
-    double dmax = d1 - df1/ddf;
+    dmax = d1 - df1/ddf;
 
     max = f1 + df1*(dmax-d1) + ddf*(0.5*(sq(dmax) + sq(d1)) - dmax*d1);
-    return dmax;
   }
 
-  if (fabs(f1) > fabs(f2)) {
+  if (fabs(f1) > max) {
     max = f1;
-    return d1;
+    dmax = d1;
+  }
+
+  if (fabs(f2) > fabs(f1)) {
+    max = f2;
+    dmax = d2;
   }
 
   max = f2;
-  return d2;
+  return dmax;
 }
 
 double findCubicMax(double d1, double d2,
@@ -151,8 +158,10 @@ linkForceContext::linkForceContext(const triple &_p1, const triple &_p2,
   inertialSlime = (I*omegaDot + (omega ^ (I*omega)));
 
   y = x ^ triple(0, 0, 1);
-  if (abs(y) < 1e-3) y = x ^ triple(0, 1, 0);
+  if (abs(y) < 0.1) y = x ^ triple(0, 1, 0);
+  y.normalize();
   z = x ^ y;
+  z.normalize(); 
 
 #ifdef DEBUG
   logPrintf(" x = %g %g %g\n", x(0), x(1), x(2));

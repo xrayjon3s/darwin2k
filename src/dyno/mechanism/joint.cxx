@@ -887,6 +887,57 @@ int joint::evaluateEquations(int onlyConst) {
   return 1;
 }
 
+int joint::computeAppliedForce(int jdim, double jointForce, int whichLink,
+			       triple &f, triple &n, triple &pt) {
+  if (whichLink == 0) {
+    pt = l0->T(getVectorFromTmatrix(bframe0, 3));
+  } else {
+    pt = origin;
+  } 
+
+  switch(type) {
+  case FIXED:
+    f = 0;
+    n = 0;
+    break;
+
+  case PRISMATIC:
+    if (whichLink == 0) f = jointForce*axis[0];
+    else f = (-jointForce)*axis[0];
+    n = 0;
+    break;
+    
+  case REVOLUTE:
+    if (whichLink == 0) n = jointForce*axis[0];
+    else n = (-jointForce)*axis[0];
+    f = 0;
+    break;
+
+  case PLANAR:
+    switch(jdim) {
+    case 0:
+    case 1:
+      if (whichLink == 0) f = jointForce*axis[jdim];
+      else f = (-jointForce)*axis[jdim];
+      n = 0;
+
+      break;
+    case 2:
+      if (whichLink == 0) n = jointForce*axis[0];
+      else n = (-jointForce)*axis[0];
+      f = 0;
+      break;
+
+    default:
+      logError("joint::computeAppliedForce");
+      logPrintf("  bad jdim %d\n", jdim);
+      return 0;
+    }
+  }
+
+  return 1;
+}
+
 const double *joint::getCoefficients(int i) {
 #if DYNO_DEBUG
   if (i < 0 || i >= dim()) {

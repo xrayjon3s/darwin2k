@@ -1258,23 +1258,23 @@ inline vector::~vector(void) {
 }
 
 inline void vector::set(const double *d) {
-  bcopy(d, arr, n*sizeof(double));
+  bcopy(d, ptr, n*sizeof(double));
 }
 
 inline void vector::setSlice(const double *d, int n0, int len) {
-  bcopy(d, arr+n0, len*sizeof(double));
+  bcopy(d, ptr+n0, len*sizeof(double));
 }
 
 inline void vector::setSlice(const vector &v, int n0) {
-  bcopy(v.arr, arr+n0, v.n*sizeof(double));
+  bcopy(v.ptr, ptr+n0, v.n*sizeof(double));
 }
 
 inline void vector::getSlice(int n0, int len, double *d) {
-  bcopy(arr+n0, d, len*sizeof(double));
+  bcopy(ptr+n0, d, len*sizeof(double));
 }
 
 inline void vector::getSlice(int n0, vector &v) {
-  bcopy(arr+n0, v.arr, v.n*sizeof(double));
+  bcopy(ptr+n0, v.ptr, v.n*sizeof(double));
 }
 
 // NOTE: this just zeros the vector, to allow vector v = 0;

@@ -59,6 +59,27 @@ class svTripleResult;
 class svScalarResult;
 class svScalar;
 
+/// records the forces applied by constraints to links
+class constraintForceRecord {
+public:
+  /// the link to which the force was applied
+  link *l;
+
+  /// the force that was applied, in world coordinates
+  triple f;
+
+  /// the point of application (in world coordinates) of f
+  triple pt;
+
+  /// the moment that was applied, in world coordinates
+  triple n;
+
+  /// next pointer for linked list
+  constraintForceRecord *next;
+
+  constraintForceRecord(void) { l = NULL; next = NULL; }
+};
+
 //######################################################################
 //
 // constraint - base class for unilaterial and bilateral constraints
@@ -108,23 +129,9 @@ class constraint : public synObject {
   friend mechanism;
   friend dynamicSystem;
 protected:
-  constraint(void) { 
-    mech = NULL; findex = fdindex = iindex = eindex = -1; cDotTol = CDOT_TOL; 
-    _hasPosLimit = NULL;
-    maxForce = NULL;
-    minForce = NULL;
-    active = 1;
-    kv = 0;
-    kp = 10;
-    otherMechs = NULL;
-    inSystem = 0;
-  }
  
-  ~constraint(void) {
-    if (otherMechs) delete [] otherMechs;
-    if (_hasPosLimit) delete [] _hasPosLimit; 
-    if (maxForce) delete [] maxForce;
-  }
+  constraint(void);
+  virtual ~constraint(void);
 
   //######################################################################
   // setIndex(int newIndex) - sets the position of the constraint
@@ -143,6 +150,9 @@ public:
 
   /// other mechanisms, if any (NULL if not)
   ptrList *otherMechs;  
+
+  /// linked list of applied forces. Allocated and set by getForces
+  constraintForceRecord *frec; 
 
   /// Jacobian; converts joint-space to constraint-space
   matrix Jc;            
@@ -356,10 +366,29 @@ public:
   /** this applies the constraint's force to the mechanism by using
    * mechanism::applyForce().  This is useful for re-computing joint
    * loads after constraints have been satisfied, thus enabling structural
-   * analysis. */
-  virtual int applyToMech(void) = 0;
+   * analysis. This method uses constraint::getForces() to determine the
+   * forces that should be applied; derived classes need not override it. 
+   */
+  virtual int applyToMech(mechanism *m, int subtract = 0);
 
+  /** returns the generalized force computed by the constraint.  For bilateral
+   * constraints, this can come from mech->accF if there are no active
+   * unilateral constraints; otherwise, it comes from mech->cs->f.
+   */
   int getGeneralizedForce(vector &gf);
+
+  /** computes the forces applied by the constraint (from either mech->cs->f
+   * or mech->accF) and returns a linked list of constraintForceRecords,
+   * one for each force applied.  For example, if the constraint is between
+   * two links, then there will be two records in the list--one for each
+   * of the links to which a constraint force was applied.  Callers should
+   * not delete the returned record, as it is reused by subsequent calls
+   * and will be deleted by the constructor.  <p>
+   * Note that derived classes must allocate an array (even if only size
+   * 1) of constraintForceRecords and assign it to frec in getForces(),
+   * as that behavior is expected by applyToMech().
+   */
+  virtual const constraintForceRecord *getForces(void) = 0;
 
   //######################################################################
   // double computeEqVal(vector &a, vector &f, int eidx)
@@ -633,7 +662,7 @@ public:
   int eval(int onlyConst = 0);
   const double *getCoefficients(int whichDof) const;
   int violated(void);
-  int applyToMech(void);
+  constraintForceRecord *getForces(void);
 
   // non-virtual methods
 private:  
@@ -693,9 +722,8 @@ public:
   int eval(int onlyConst = 0);
   const double *getCoefficients(int whichDof) const;
   int violated(void);
-  int applyToMech(void);
 
-  virtual triple getForce(void);
+  virtual constraintForceRecord *getForces(void);
 
   // non-virtual methods
 private:  
@@ -764,9 +792,8 @@ public:
   const double *getCoefficients(int whichDof) const;
   int violated(void);
   int needsImpulse(int i);
-  int applyToMech(void);
 
-  virtual triple getForce(void);
+  constraintForceRecord *getForces(void);
 
   // non-virtual methods
 private:  
@@ -828,7 +855,7 @@ public:
   int resize(int newSize) { coef.resize(newSize); return 1; }
   int correctDrift(int i) const { return 1; }
   int violated(void);
-  int applyToMech(void);
+  constraintForceRecord *getForces(void);
 };
 
 
@@ -902,7 +929,7 @@ public:
   }
 
   int ineqAffine(int iidx) { return 1; }
-  int applyToMech(void);
+  virtual constraintForceRecord *getForces(void);
 };
 
 
@@ -956,8 +983,8 @@ public:
   int resize(int newSize) { return 1; }
   int correctDrift(int i) const { return active; }
   int violated(void);
-  int applyToMech(void);
-
+  constraintForceRecord *getForces(void);
+  
   double computeEqVal(vector &a, vector &f, int eidx) {
     return f(findex+eidx)*a(findex+eidx);
   }
@@ -1048,7 +1075,7 @@ public:
   int correctDrift(int i) const { return active; }
   int violated(void);
   int needsImpulse(int i) { return useImpulses; }
-  int applyToMech(void);
+  constraintForceRecord *getForces(void);
 
   double computeEqVal(vector &a, vector &f, int eidx) {
     return f(findex+eidx)*a(findex+eidx);
@@ -1120,7 +1147,7 @@ public:
   virtual int updateConstants(const triple &xlink, const triple &cworld,
 			      const triple &n, double tol);
 
-  virtual triple getForce(void);
+  constraintForceRecord *getForces(void);
 
   // inherited methods
   int dim(void) const { return 1; }
@@ -1139,7 +1166,6 @@ public:
   int resize(int newSize);
   int correctDrift(int i) const;
   int violated(void);
-  int applyToMech(void);
 
   double computeEqVal(vector &a, vector &f, int eidx) {
     return a(findex+eidx)*f(findex+eidx);
@@ -1204,6 +1230,7 @@ public:
   svScalarResult *accx;        // acceleration in tx direction
   svScalarResult *accy;        // acceleration in ty direction
   svTripleResult *acc;         // 3D acceleration
+  
 
   MAKE_COVER_FUNCTIONS(frictionContact);
   DECLARE_PARENT_CLASS(contactConstraint);
@@ -1237,8 +1264,7 @@ public:
   int eval(int onlyConst = 0);
   virtual int isFrictional(int i) const { return (i != findex); }
 
-  int applyToMech(void);
-  virtual triple getForce(void);
+  constraintForceRecord *getForces(void);
 
   int createConstraintEquations(void);
   int deleteConstraintEquations(void);

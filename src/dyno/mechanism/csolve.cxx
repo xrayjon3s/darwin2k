@@ -978,6 +978,7 @@ static double computeForceLimitStep(vector &f, vector &df,
   return s;
 }
 
+
 //////////////////////////////////////////////////////////////////////
 //
 // double constraintSolver::maxStep(ptrList &U, int &j, int &limited) 
@@ -1014,6 +1015,7 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
       // see if we'll drive acceleration to zero
       if (fabs(a(d)) > tol(d) && da(d)*a(d) < 0) {
 	s2 = -a(d)/da(d);
+	if (s2 < 0) s2 = 0;
 	if (s2 < s) {
 	  j = d;
 	  s = s2;
@@ -1026,6 +1028,7 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
 	if (c->isFrictional(d)) {
 	  frictionContact *fc = (frictionContact *)c;
 	  s2 = fc->computeMaxStep(f, df, d);
+	  if (s2 < 0) s2 = 0;
 	  if (s2 < s) {
 	    s = s2;
 	    j = d;
@@ -1045,6 +1048,7 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
       if (!c->isFrictional(d)) {
 	// see if we need to limit the stepsize based on max force
 	s2 = computeForceLimitStep(f, df, c, limitDir, d);
+	if (s2 < 0) s2 = 0;
 	if (s2 < s) {
 	  s = s2;
 	  j = d;
@@ -1074,6 +1078,7 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
 
     if (df(i) < -CONSTRAINT_TOL && !Cc->isBilateral()) {
       s2 = Cc->computeFStep(a, da, f, df, i);
+      if (s2 < 0) s2 = 0;
       if (s2 < s) {
 	limited = 0; 
 	s = s2;
@@ -1083,6 +1088,7 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
       }
     }
     s2 = computeForceLimitStep(f, df, Cc, limitDir, i);
+    if (s2 < 0) s2 = 0;
     if (s2 < s) {
       s = s2;
       j = i;
@@ -1100,6 +1106,7 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
     constraint *Cc = constraintFromIndex[i];
     if (da(i) < -CONSTRAINT_TOL && !Cc->isBilateral()) {
       s2 = Cc->computeAStep(a, da, f, df, i);
+      if (s2 < 0) s2 = 0;
       if (s2 < s) {
 	s = s2;
 	j = i;
@@ -1122,6 +1129,7 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
       if (driveForce[otherD]) continue;
     }
     s2 = Cc->computeFStep(a, da, f, df, i);
+    if (s2 < 0) s2 = 0;
     if (s2 < s) {
       s = s2;
       j = i;
@@ -1137,6 +1145,8 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
     i = NCf.getInt(k);
     constraint *Cc = constraintFromIndex[i];
     s2 = Cc->computeAStep(a, da, f, df, i);
+    if (s2 < 0) s2 = 0;
+
     if (s2 < s) {
       s = s2;
       j = i;
@@ -1183,7 +1193,7 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
 //////////////////////////////////////////////////////////////////////
 int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
   int i, j = -1, k, lastJ = -1;
-  int timeout = n*n*10;
+  int timeout = n*n/4;
   double s = 1, lastStep, smax;
   vector a2(n);
   ptrList *lastSet = NULL;
@@ -1195,6 +1205,7 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
   int Ghead = 0;
   ptrList G2;
   int givingUpIdx = -1;
+  int noUchange = 0;
 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("driveToZero()\n");
@@ -1219,7 +1230,7 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
     }
   }
   
-  for (int lim = 0; lim < timeout; lim++) {
+  for (int lim = 0; lim < timeout && noUchange < 10*n; lim++, noUchange++) {
     constraintDebugCount++;    
     if (verboseLevel >= SO_DEBUG) logPrintf("\n=== debug count: %d\n", 
 					    constraintDebugCount);
@@ -1250,6 +1261,7 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
       constraint *c = constraintFromIndex[d];
 
       if (c->satisfied(a, f, d-c->findex)) {
+	noUchange = 0;
 	driveForce[d] = 0;
 	if (verboseLevel >= SO_DEBUG) {
 	  logPrintf("=== constraint dim %d is also satisfied now.\n", d);
@@ -1303,6 +1315,7 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
 	  logPrintf("=== f[%d] = %g\n", d, f(d));
 	}
 	driveForce[d] = 0;
+	noUchange = 0;
       }
     } 
 
@@ -1578,12 +1591,13 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
 	      // divide by muD now.
 	      fc->dx *= fc->muS/fc->muD;
 	      fc->dy *= fc->muS/fc->muD;
-	      fc->sliding = 1;
+	      fc->sliding = 3;
 	      if (verboseLevel >= SO_INFO) {
 		logPrintf("Recomputing pseudo-sliding direction: %d", 
 			  fc->findex+1);
 		logPrintf("  (dx, dy) = %g %g\n", fc->dx, fc->dy);
 	      }
+	      noUchange = 0;
 	    }
 	  } else {
 	    // we're giving up on the frictional conditions.  convert to
@@ -1596,6 +1610,7 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
 	    fc->sliding = 2;
 	    S.addInt(fc->findex+1);
 	    S.addInt(fc->findex+2);
+	    noUchange = 0;
 	  } 
 	}
       } else {
@@ -1608,7 +1623,7 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
     }
   }
 
-  if (verboseLevel >= SO_ERRORS) {
+  if (verboseLevel >= SO_WARNINGS) {
     logError("constraintSolver::driveToZero");
     logPrintf("  reached timeout.\n");
     logPrintf("  last step: %g\n", s);
@@ -1835,6 +1850,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
     int gaveUp;
     int hasFriction = 0;
     int firstTime = 1;
+    int bailCount = 0;
 
     do {
       satisfied = 1;
@@ -1892,6 +1908,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
 	  goto reset;
 	}
       }
+      if (gaveUp) bailCount++;
       if (gaveUp || U.n > 0) satisfied = 0;
       else normalSatisfied = 1;
       
@@ -1905,7 +1922,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
 	  logPrintf("normal conditions satisfied; adding friction\n");
 	}
       }
-    } while (!satisfied); 
+    } while (!satisfied && bailCount < n*2); 
   }
 
   //verifyForces();

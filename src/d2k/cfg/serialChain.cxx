@@ -542,7 +542,7 @@ int serialChain::computeDeflections(triple &trans, quaternion &rot) {
 #endif
 
     linkForceContext lf(jt1->origin, jt2->origin,
-			l->x, f[i+1], n[i+1], vDot[i],
+			l->x, -f[i+1], -n[i+1], vDot[i],
 			omega[i], omegaDot[i],
 			l->mass, l->I);
 #if 0

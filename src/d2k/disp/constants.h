@@ -53,7 +53,7 @@
 #define KEY_Z 34
 #define KEY_SPACE 49
 
-#else ifdef LINUX
+#else if defined(LINUX)
 #define KEY_P 33
 #define KEY_A 38
 #define KEY_W 25

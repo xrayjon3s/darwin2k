@@ -1,6 +1,4 @@
 ** add joint-level inverse dynamic helpers
--- add impulses when only using bilateral constraints?
--- look at constraint code for accuracy issues when a/f ~= 0
 -- check adding & removing obstacles on the fly
 -- optimize cholesky funcs
 -- finish cholesky inverse
@@ -11,10 +9,6 @@
 locked:
 - test multi-mech locked stuff
 - allow base to be locked too
-
-----------------------------------------------------------------------
-solver stuff
-- see if adaptive stepsizing can be done in the presence of restarts
 
 ----------------------------------------------------------------------
 mechanism
@@ -34,9 +28,6 @@ mechanism
     - redo equations
 
 
-----------------------------------------------------------------------
-dynamicSystem
-- add readParams; call it for the solver
 ----------------------------------------------------------------------
 testing:
 - planar base, planar joints
@@ -70,6 +61,18 @@ testing:
   - add 2-way
   - add internal
 
-** single mechanism with controller
 - multiple mechanisms with controllers
+
+
+----------------------------------------------------------------------
+constraintForce testing
+- test cases for:
+  - planarPinConstraint
+  - contactConstraint
+  - frictionContact
+  - jointLimitConstraint
+
+  - simpleJointConstraint
+
+
 
