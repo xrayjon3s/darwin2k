@@ -53,8 +53,8 @@
 #
 rm -f config.cache
 
-env CFLAGS='-O6' \
-CXXFLAGS='-O6' \
+env CFLAGS='-O2' \
+CXXFLAGS='-O2' \
 /home/cleger/darwin2k/configure \
 --srcdir=/home/cleger/darwin2k \
 --prefix=/home/cleger/d2k-install \

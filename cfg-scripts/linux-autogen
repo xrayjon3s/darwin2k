@@ -54,8 +54,8 @@
 rm -f config.cache
 
 env srcdir=/home/cleger/darwin2k \
-CFLAGS='-O6 -march=i686 -mcpu=i686 -g' \
-CXXFLAGS='-O6 -march=i686 -mcpu=i686 -g' \
+CFLAGS='-O2 -march=i686 -mcpu=i686 -g' \
+CXXFLAGS='-O2 -march=i686 -mcpu=i686 -g' \
 /home/cleger/darwin2k/autogen.sh \
 --prefix=/home/cleger/d2k-install \
 --with-rtc=/usr/share/rtc --disable-gtk \

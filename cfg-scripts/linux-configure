@@ -52,8 +52,8 @@
 #
 rm -f config.cache
 
-env CFLAGS='-O6 -march=i686 -mcpu=i686 -g' \
-CXXFLAGS='-O6 -march=i686 -mcpu=i686 -g' \
+env CFLAGS='-O2 -march=i686 -mcpu=i686 -g' \
+CXXFLAGS='-O2 -march=i686 -mcpu=i686 -g' \
 /home/cleger/darwin2k/configure \
 --srcdir=/home/cleger/darwin2k \
 --prefix=/home/cleger/d2k-install \

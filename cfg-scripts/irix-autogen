@@ -61,8 +61,8 @@
 rm -f config.cache
 
 env srcdir=/home/cleger/darwin2k \
-CFLAGS='-O3 -mips4 -n32 -g' \
-CXXFLAGS='-O3 -mips4 -n32 -g' \
+CFLAGS='-O2 -mips4 -n32 -g' \
+CXXFLAGS='-O2 -mips4 -n32 -g' \
 LDFLAGS='-mips4 -n32' \
 CXX='/usr/bin/CC' \
 CC='/usr/bin/cc' \
