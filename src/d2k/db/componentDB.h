@@ -50,18 +50,21 @@ public:
   ptrHash *hash;
 };
 
+#define COMPONENT_NAME_LEN 32
+#define COMPONENT_STR_LEN 128
+
 /// symbol table entries for component member values in the componetDB file
 class symbolTableEntry {
 public:
   /// the type of the value
   enum { SYM_INT, SYM_DOUBLE, SYM_STRING } type;
   /// the name of the value
-  char name[32];
+  char name[COMPONENT_NAME_LEN];
 
   /// the value itself
   union {
     /// string values
-    char val[32];
+    char val[COMPONENT_STR_LEN];
 
     /// floating-point values
     double dval;
@@ -84,7 +87,7 @@ public:
   int index;               
   
   /// the name of the specific component
-  char name[32];
+  char name[COMPONENT_NAME_LEN];
 
   /// dependencies on other components
   ptrList *dependencies;
@@ -121,7 +124,8 @@ public:
 		int quiet = 0);
 
   /// reads a string value from a list of symbols
-  int readValue(char val[32], const char *name, symbolTableEntry *&list,
+  int readValue(char val[COMPONENT_STR_LEN], const char *name, 
+		symbolTableEntry *&list, 
 		int quiet = 0);
 
   /// checks for unused symbols in a list of symbols and frees them
@@ -140,7 +144,7 @@ class componentList {
   ~componentList(void);
 
 public:
-  char name[32];
+  char name[COMPONENT_NAME_LEN];
 
   componentList(symbolTableEntry *refs);
   void unref(void) { if (--refCnt <= 0) delete this; }
@@ -191,7 +195,7 @@ public:
   int index;
 
   /// the name of the context
-  char ctxName[32];
+  char ctxName[COMPONENT_NAME_LEN];
 
   componentContext(void);
   ~componentContext(void);

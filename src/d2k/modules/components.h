@@ -209,6 +209,35 @@ public:
   virtual int readValues(symbolTableEntry *valueList);
 };
 
+//######################################################################
+// 
+// class fileGeometry
+// 
+//######################################################################
+
+/**
+ * component class for link geometry read from a file
+ */
+class fileGeometry : public component {
+public:
+  MAKE_COVER_FUNCTIONS(fileGeometry);
+  DECLARE_PARENT_CLASS(component);
+
+  ptrList *mpolys;
+  ptrList *bpolys;
+  ptrList *dpolys;
+  char mpolyFile[COMPONENT_STR_LEN];
+  char bpolyFile[COMPONENT_STR_LEN];
+  char dpolyFile[COMPONENT_STR_LEN];
+
+  ptrList *frames;
+
+  virtual int readValues(symbolTableEntry *valueList);
+
+  fileGeometry(void);
+  ~fileGeometry(void);
+};
+
 class componentLimits {
 public:
   double maxVel;

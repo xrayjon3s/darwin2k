@@ -1205,6 +1205,37 @@ mpoly *readMPoly(FILE *fp, int process) {
   return p;
 }
   
+ptrList *readMPolyList(FILE *fp, int process) {
+  int i;
+  int np;
+  ptrList *p;
+
+  if (fscanf(fp, "%d", &np) != 1) {
+    logError("readMPolyList");
+    logPrintf("  couldn't read number of mpolys\n");
+    return NULL;
+  }
+
+  if (np > 0) p = new ptrList(np);
+  p = new ptrList[1];
+
+  for (i = 0; i < np; i++) {
+    mpoly *mp = readMPoly(fp, process);
+    if (!mp) {
+      logError("readMPolyList");
+      logPrintf("  couldn't read mpoly %d from file\n", i);
+      for (i--; i >= 0; i--) {
+	delete (mpoly *)(p->list[i]);
+      }
+      delete p;
+      return NULL;
+    }
+    p->addPtr(mp);
+  }
+
+  return p;
+}
+
 int connectAssemblies(assembly *as1, int cnId1,
 		      assembly *as2, int cnId2,
 		      double twistDegrees) {

@@ -20,7 +20,7 @@ static int firstTime = 1;
   }
 %}
 
-[ \t]+      /* ignore whitespace */
+[ \t]+      /* ignore whitespace, pagebreak */
 \/\/.*\n    /* ignore C++ comments */
 
 <CODE>-?[0-9]+ { compDBlval.ival = atoi(compDBtext); return INT; }

@@ -42,7 +42,7 @@ DEFINE_CLASS_ID(component);
 
 component *createComponentByName(const char *name, const char *type) {
   component *c = createComponentByName(name);
-  strncpy(c->name, type, 32);
+  strncpy(c->name, type, COMPONENT_NAME_LEN);
   return c;
 }
 
@@ -576,7 +576,7 @@ componentList *componentDB::getComponentListByName(const char *name) const {
 
   for (i = 0; i < floatingCompLists->n; i++) {
     componentList *l = (componentList *)(floatingCompLists->list[i]);
-    if (!strncmp(l->name, name, 32)) {
+    if (!strncmp(l->name, name, COMPONENT_NAME_LEN)) {
       return l;
     }
   }
@@ -799,11 +799,12 @@ int component::readValue(int &val, const char *varName,
 
 
 //////////////////////////////////////////////////////////////////////
-//  void component::readValue(char val[32], const char *varName, 
+//  void component::readValue(char val[COMPONENT_STR_LEN], 
+//                            const char *varName, 
 //                            symbolTableEntry *&list, int quiet)
 //////////////////////////////////////////////////////////////////////
 
-int component::readValue(char val[32], const char *varName, 
+int component::readValue(char val[COMPONENT_STR_LEN], const char *varName, 
 			 symbolTableEntry *&list, int quiet) {
   symbolTableEntry **prevPtr, *entry;
 
@@ -820,17 +821,18 @@ int component::readValue(char val[32], const char *varName,
 
   for (entry = list; entry; entry = entry->next) {
     if (!strcmp(varName, entry->name)) {
-      if (entry->type != symbolTableEntry::SYM_STRING) {
-	// found the correct entry, so update val and delete the entry
-	strncpy(val, entry->val, 32);
-	*prevPtr = entry->next;
-	delete entry;
-	return 1;
-      } else {
+      if (entry->type == symbolTableEntry::SYM_INT ||
+	  entry->type == symbolTableEntry::SYM_DOUBLE) {
 	logError("component::readValue(char [], ...)");
 	logPrintf("  field '%s' for component %s %s should be a string.\n",
 	       varName, className(), name);
 	return 0;
+      } else {
+	// found the correct entry, so update val and delete the entry
+	strncpy(val, entry->val, COMPONENT_STR_LEN);
+	*prevPtr = entry->next;
+	delete entry;
+	return 1;
       }
     } else {
       prevPtr = &entry->next;

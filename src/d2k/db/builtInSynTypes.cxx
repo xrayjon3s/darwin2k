@@ -94,6 +94,7 @@ int initializeModuleClasses(void) {
   ADD_DB_TYPE(module, elbowLink, NULL);
   ADD_DB_TYPE(module, elbowLink2, NULL); 
   ADD_DB_TYPE(module, rockerTube, NULL);
+  ADD_DB_TYPE(module, fileBasedLink, NULL);
 
   // tools
   ADD_DB_TYPE(module, palletFork, NULL);
@@ -118,6 +119,7 @@ int initializeComponentClasses(void) {
   ADD_DB_TYPE(component, gearBox, NULL);
   ADD_DB_TYPE(component, leadScrew, NULL);
   ADD_DB_TYPE(component, material, NULL);
+  ADD_DB_TYPE(component, fileGeometry, NULL);
 
   return 1;
 }

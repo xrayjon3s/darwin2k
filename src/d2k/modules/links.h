@@ -95,6 +95,22 @@ public:
   virtual int requiresContext(void) const { return 0; }
 };
 
+class fileBasedLink : public linkModule {
+public:
+  fileGeometry geo;
+  material mat;
+
+  MAKE_COVER_FUNCTIONS(fileBasedLink);
+  DECLARE_PARENT_CLASS(linkModule);
+
+  virtual int createGeometry(handedness which);
+  virtual int numParams(void) const { return 2; }
+  virtual int numConnectors(void) const { 
+    return geo.frames ? geo.frames->n : 0; 
+  }
+  virtual int requiresContext(void) const { return 1; }
+};
+
 /// Not yet finished
 class squarePrism : public linkModule {
 public:

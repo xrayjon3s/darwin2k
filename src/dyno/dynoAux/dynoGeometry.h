@@ -323,5 +323,15 @@ const int numGColors = 17;
 mpoly *readMPoly(FILE *fp, int process = 1);
 //@}
 
+/** reads a list of mpoly from the indicated file pointer.
+ * The first string in the file should be the number of mpolys to be read; 
+ * the rest of the file should describe the specified number of mpolys,
+ * in the format used by readMPoly().
+ * A ptrList of mpolys is returned; the caller is responsible for freeing
+ * both the mpolys and the ptrList.
+ * @return a ptrList on success, NULL on error
+ * @see readMPoly
+ */
+ptrList *readMPolyList(FILE *fp, int process = 1);
 
 #endif /* INCdynoGeometry_h */

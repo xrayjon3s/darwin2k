@@ -769,6 +769,7 @@ leadScrew "screw3" {
   k = 0.0314;  mpl = 0.604;  mf = 201.96;  d = 0.01;  e = 0.9;
 } {}
 
+
 //////////////////////////////////////////////////////////////////////
 //
 // materials
@@ -778,6 +779,17 @@ leadScrew "screw3" {
 material "7075 aluminum" { d = 2700;  e = 71e9;  g = 26.2e9; sy = 542e6; } {}
 material "304 stainless" { d = 7755;  e = 190e9;  g = 73.1e9; sy = 276e6; } {}
 
+//////////////////////////////////////////////////////////////////////
+// 
+// fileGeometry
+// 
+//////////////////////////////////////////////////////////////////////
+
+fileGeometry "tubeGeometry1" {
+  mpolyFile = "tubeGeometry1.mp";
+} {}
+
+
 //////////////////////////////////////////////////////////////////////
 //
 // componentLists
@@ -863,6 +875,10 @@ componentList "freeGearboxes" {
   gearBox "empty";	      
 }
 
+componentList "linkFiles" {
+  fileGeometry "tubeGeometry1";
+}
+
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -910,3 +926,7 @@ context scaraElbow {
   parameter 6 "materials";
 }
 
+context fileBasedLink {
+  parameter 0 "linkFiles";
+  parameter 1 "materials";
+}

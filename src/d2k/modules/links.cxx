@@ -35,6 +35,7 @@ DEFINE_CLASS_ID(hollowTube);
 DEFINE_CLASS_ID(angledHollowTube);
 DEFINE_CLASS_ID(elbowLink2);
 DEFINE_CLASS_ID(rockerTube);
+DEFINE_CLASS_ID(fileBasedLink);
 
 extern int lowDetailTubeNumSides;
 
@@ -581,4 +582,57 @@ int rockerTube::computeDeflections(ownerSegment *ms, linkForceContext *lf,
 
 double rockerTube::checkInternalForces(void) {
   return 100;
+}
+
+int fileBasedLink::createGeometry(handedness which) {
+  int i;
+  const component *temp;
+  int errors = 0;
+
+  GET_COMPONENT(geo, fileGeometry, 0);
+  GET_COMPONENT(mat, material, 1);
+
+  if (errors) {
+    logError("fileBasedLink::createGeometry");
+    logPrintf("  failed to read 1 or more components\n");
+    return 0;
+  }
+
+  part *p = new part;
+
+  if (geo.mpolys) {
+    for (i = 0; i < geo.mpolys->n; i++) {
+      p->addMPoly(new mpoly(*(mpoly *)geo.mpolys->el(i)));
+    }
+  } else {
+    logError("fileBasedLink::createGeometry");
+    logPrintf("  geometry component does not have an mpoly list\n");
+    return 0;
+  }
+
+  if (geo.bpolys) {
+    for (i = 0; i < geo.bpolys->n; i++) {
+      p->addBPoly(new mpoly(*(mpoly *)geo.bpolys->el(i)));
+    }
+  } 
+
+  if (geo.dpolys) {
+    for (i = 0; i < geo.dpolys->n; i++) {
+      p->addDPoly(new mpoly(*(mpoly *)geo.dpolys->el(i)));
+    }
+  } 
+
+  as = new assembly;
+  as->root = p;
+  as->addPart(p);
+
+  if (geo.frames) {
+    for (i = 0; i < geo.frames->n; i++) {
+      connector *c = new connector(p, i);
+      c->frame = *(tmatrix *)(geo.frames->el(i));
+      as->addConnector(c);
+    }
+  }
+
+  return 1;
 }

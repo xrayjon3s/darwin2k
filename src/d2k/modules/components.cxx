@@ -33,6 +33,7 @@ DEFINE_CLASS_ID(linearActuator);
 DEFINE_CLASS_ID(gearBox);
 DEFINE_CLASS_ID(leadScrew);
 DEFINE_CLASS_ID(material);
+DEFINE_CLASS_ID(fileGeometry);
 
 //////////////////////////////////////////////////////////////////////
 //  void rotaryActuator::readValues(symbolTableEntry *valueList)
@@ -255,7 +256,126 @@ int material::readValues(symbolTableEntry *valueList) {
   return retval;
 }
 
+fileGeometry::fileGeometry(void) {
+  mpolys = bpolys = dpolys = NULL;
+  mpolyFile[0] = bpolyFile[0] = dpolyFile[0] = 0;
+  frames = NULL;
+}
 
+fileGeometry::~fileGeometry(void) {
+  int i;
+
+  if (mpolys) {
+    for (i = 0; i < mpolys->n; i++) {
+      delete (mpoly *)(mpolys->list[i]);
+    }
+
+    delete mpolys;
+  }
+
+  if (dpolys) {
+    for (i = 0; i < dpolys->n; i++) {
+      delete (mpoly *)(dpolys->list[i]);
+    }
+
+    delete dpolys;
+  }
+
+  if (bpolys) {
+    for (i = 0; i < bpolys->n; i++) {
+      delete (mpoly *)(bpolys->list[i]);
+    }
+
+    delete bpolys;
+  }
+
+  if (frames) {
+    for (i = 0; i < frames->n; i++) {
+      delete (tmatrix *)(frames->list[i]);
+    }
+    delete frames;
+  }
+}
+
+ptrList *fileGeometryHelper(const char *fname, FILE *&fp) {
+  fp = fopen(fname, "r");
+
+  if (!fp) {
+    logError("fileGeometry::readValues");
+    logPrintf("  couldn't open geometry %s\n", fname);
+    return 0;
+  }
+
+  ptrList *p = readMPolyList(fp, 0);
+  if (!p) {
+    logError("fileGeometry::readValues");
+    logPrintf("  failed to read mpolys from file %s\n", fname);
+    return 0;
+  }
+
+  return p;
+}
+
+int fileGeometry::readValues(symbolTableEntry *valueList) {
+  int i;
+
+  if (!readValue(mpolyFile, "mpolyFile", valueList)) {
+    logError("fileGeometry::readValues");
+    logPrintf("  no value specified for 'mpolyFile'\n");
+    return 0;
+  }
+
+  FILE *fp;
+
+  if (!(mpolys = fileGeometryHelper(mpolyFile, fp))) {
+    return 0;
+  }
+
+  int numFrames = 0;
+
+  if (fscanf(fp, "%d", &numFrames) != 1) {
+    logError("fileGeometry::readValues");
+    logPrintf("  couldn't read number of frames from mpolyFile %s\n",
+	      mpolyFile);
+    return 0;
+  }
+
+  if (numFrames > 0) {
+    frames = new ptrList[numFrames];
+
+    for (i = 0; i < numFrames; i++) {
+      tmatrix *frame = new tmatrix;
+      if (!frame->read(fp)) {
+	logError("fileGeometry::readValues");
+	logPrintf("  failed read connector frame %d from file %s\n", i,
+		  mpolyFile);
+	return 0;
+      }
+      frames->addPtr(frame);
+    }
+  }
+
+  fclose(fp);
+
+  if (readValue(bpolyFile, "bpolyFile", valueList, 1)) {
+    if (!(bpolys = fileGeometryHelper(bpolyFile, fp))) {
+      if (fp) fclose(fp);
+      return 0;
+    }
+  }
+
+  if (readValue(dpolyFile, "dpolyFile", valueList, 1)) {
+    if (!(dpolys = fileGeometryHelper(dpolyFile, fp))) {
+      if (fp) fclose(fp);
+      return 0;
+    }
+  }
+
+  return 1;
+}
+
+
+
 void componentLimits::computeLimits(rotaryActuator *act, gearBox *gbx) {
   if (act->maxVel > gbx->maxVel) maxVel = gbx->maxVel;
   else maxVel = act->maxVel;
@@ -394,6 +514,7 @@ void componentLimits::addStage(gearBox *gbx) {
   maxVel /= gbx->ratio;
 }
 
+
 mpoly *createMotorPoly(rotaryActuator *act, int nfacets, float *color) {
   return makeRegularPrism(nfacets, act->length, act->diameter/2, 
 			  act->density*adjustDensity(nfacets), 
