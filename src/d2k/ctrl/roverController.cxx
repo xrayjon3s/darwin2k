@@ -51,21 +51,6 @@ int roverController::init(configuration *Cfg) {
     }
   }
 
-  ka = ka0;
-  kv = kv0;
-  ks = ks0;
-
-  for (i = 0; i < wheels.n; i++) {
-    joint *jt = getWheel(i)->getJoint();
-    jt->checkSignChanges = 1;
-
-    singleJointController *sjc = ctrl(jt);
-    sjc->kat = ka;
-    sjc->kvt = kv;
-    sjc->kp = 0.5*kv*kv;
-    sjc->kv = kv;
-    sjc->maxAcc = accMax;
-  }
 
 
   lastCmd.resize(wheels.n);
@@ -75,46 +60,68 @@ int roverController::init(configuration *Cfg) {
 
   _maxDt = 0.1;
 
-  computeVelocityCommand();
+  reset();
+}
+
+int roverController::reset(void) {
+  int i;
+  int retval = 1;
+
+  retval &= jointController::reset();
+  retval &= computeVelocityCommand();
+
+  for (i = 0; i < wheels.n; i++) {
+    joint *jt = getWheel(i)->getJoint();
+    jt->checkSignChanges = 1;
+
+    singleJointController *sjc = ctrl(jt);
+    sjc->kat = ka;
+    sjc->kp = 0.5*kv*kv;
+    sjc->kv = kv;
+    sjc->kvi = kvi;
+    sjc->kvt = kvt;
+    sjc->maxAcc = accMax;
+  }
 
   for (i = 0; i < wheels.n; i++) {
     wheelModule *wm = getWheel(i);
     joint *jt = wm->getJoint();
     if (commandMode == STOP) {
-      ctrl(jt)->holdPosition();
+      retval &= ctrl(jt)->holdPosition();
     } else {
-      ctrl(jt)->accelerateToVelocity(wheelCmdVel(i), accMax/wm->radius);
+      retval &= ctrl(jt)->accelerateToVelocity(wheelCmdVel(i), 
+					       accMax/wm->radius);
     }
   }
 
-  return 1;
+  return retval;
 }
 
 int roverController::readParams(paramParser *p) {
+  int retval = 1;
   // set some defaults
-  ka0 = 1.0;
-  kv0 = 0.05;
-  ks0 = 0.05;
+  ka = 1.0;
+  kv = 0.05;
+  ks = 0.05;
   tc = 0.2;
-  g = 9.8;
-  mu = 0.5;
   mass = -1;
 
-  p->GET_DOUBLE(g);
-  p->GET_DOUBLE(mu);
+  retval &= p->GET_DOUBLE(accMax);
+  retval &= p->GET_DOUBLE(ka);
+  retval &= p->GET_DOUBLE(kv);
 
-  // compute a default max acceleration
-  accMax = 0.7*mu*g;
+  ks = kv*0.01;
+  p->QGET_DOUBLE(ks);
 
-  p->GET_DOUBLE(accMax);
-  p->GET_DOUBLE(ka0);
-  p->GET_DOUBLE(kv0);
-  p->GET_DOUBLE(ks0);
+  kvi = kv*0.1;
+  p->QGET_DOUBLE(kvi);
 
+  retval &= p->GET_DOUBLE(kvt);
+  
   // torque commands will be computed as follows:
   // ka = ka0*cfg->mass/#wheels
-  // kv = kv0*cfg->mass/#wheels
-  // ks = ks0*cfg->mass/#wheels
+  // kv = kv*cfg->mass/#wheels
+  // ks = ks*cfg->mass/#wheels
   // a = max(accMax, (vcmd - v)/tc)
   // torque(i) = wm->radius*(ka*a + kv*vel + ks*sgn(vel));
 
@@ -130,7 +137,7 @@ int roverController::readParams(paramParser *p) {
   p->QGET_DOUBLE(goalY);
   goal = triple(goalX, goalY, 0);
 
-  return controller::readParams(p);
+  return (retval & controller::readParams(p));
 }
 
 int roverController::setVariables(const ptrList *taskParams) {
@@ -142,15 +149,16 @@ int roverController::setVariables(const ptrList *taskParams) {
     const param *p = taskParam->p;
     const char *varname = taskParam->varName;
 
-    if (!strcmp(varname, "ka0")) {
-      ka0 = p->val;
-      ka = ka0;
-    } else if (!strcmp(varname, "kv0")) {
-      kv0 = p->val;
-      kv = kv0;
-    } else if (!strcmp(varname, "ks0")) {
-      ks0 = p->val;
-      ks = ks0;
+    if (!strcmp(varname, "ka")) {
+      ka = p->val;
+    } else if (!strcmp(varname, "kv")) {
+      kv = p->val;
+    } else if (!strcmp(varname, "kvi")) {
+      kvi = p->val;
+    } else if (!strcmp(varname, "kvt")) {
+      kvt = p->val;
+    } else if (!strcmp(varname, "ks")) {
+      ks = p->val;
     } else if (!strcmp(varname, "tc")) {
       tc = p->val;
     } else if (!strcmp(varname, "accMax")) {

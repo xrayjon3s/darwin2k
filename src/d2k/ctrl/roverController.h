@@ -43,9 +43,7 @@ public:
   double mass;
   double accMax;
   double kHeading;
-  double ka, kv, ks, tc;
-  double ka0, kv0, ks0;
-  double g, mu;   // nominal values
+  double ka, kv, ks, kvt, kvi, tc;
   int commandMode;
   double speed;   // +ve = forward, -ve = back
   double radius;  // +ve = left, -ve = right
@@ -65,9 +63,11 @@ public:
 				   int &computedAcc);
   virtual int computeAccelerationCommand(double currentTime);
   virtual int madeProgress(double currentTime);
+  virtual int reset(void);
 
   // new for roverController
   virtual int computeVelocityCommand(void);
+
 
   wheelModule *getWheel(int i) { return (wheelModule *)(wheels.list[i]); }
 };

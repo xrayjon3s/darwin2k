@@ -184,6 +184,37 @@ int terrainModel::clearTerrain(void) {
 
 //######################################################################
 //
+// int terrainModel::addTerrainFromFile(const char *fname)
+//
+//######################################################################
+int terrainModel::addTerrainFromFile(const char *fname) {
+  int i, error = 0;
+
+  ptrList *newObjects = daReadObstacles(fname, error);
+
+  if (!newObjects || error) {
+    logError("terrainModel::addTerrainFromFile");
+    logPrintf("  failed to read obstacles from file %s\n", fname);
+    return 0;
+  }
+
+  for (i = 0; i < newObjects->n; i++) {
+    daObsStruct *o = (daObsStruct *)(newObjects->list[i]);
+
+    if (!dc->addFixedObject(o->mp, o->muS, o->muD)) {
+      logError("terrainModel::addTerrainFromFile");
+      logPrintf("  failed to add object %d to dynoContactor\n", i);
+      return 0;
+    }
+    delete o;
+  }
+
+  delete newObjects;
+  return 1;
+}
+
+//######################################################################
+//
 // int terrainModel::addTerrainShape(mpoly *mp, double muS, double muD)
 //
 //######################################################################

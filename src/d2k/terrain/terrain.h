@@ -62,6 +62,9 @@ public:
   virtual int init(configuration *Cfg);
   virtual int cleanup(void);
   virtual int readParams(paramParser *parser);
+
+  /// Reads terrain objects from a file
+  int addTerrainFromFile(const char *fname);
   
   /// Adds an mpoly to the terrain.
   int addTerrainShape(mpoly *mp, double muS, double muD);

@@ -21,8 +21,8 @@ class dynamicSystem;
  * <li> class daObsStruct
  * <li> dynoContactor *daInitializeObstacles(dynamicSystem *ds, 
  * const char *filename)
- * <li> ptrList *daReadObstacles(FILE *fp);
- * <li> ptrList *daReadObstacles(const char *filename);
+ * <li> ptrList *daReadObstacles(FILE *fp, int &error);
+ * <li> ptrList *daReadObstacles(const char *filename, int &error);
  * </ul>
  */
 
@@ -61,25 +61,25 @@ dynoContactor *daInitializeObstacles(dynamicSystem *ds, const char *filename);
  * Reads a list of obstacles from a file pointer.
  * The file format is:
  * <pre>
-  <n, number of obstacles>
+  [n, number of obstacles]
   n obstacles, each in the format:
-    <static friction coefficient> <dynamic friction coefficient>
-    <an mpoly in the format described by readMPoly>
+    [static friction coefficient] [dynamic friction coefficient]
+    [an mpoly in the format described by readMPoly]
  </pre>
 */
-ptrList *daReadObstacles(FILE *fp);
+ptrList *daReadObstacles(FILE *fp, int &error);
 
 /**
  * Reads a list of obstacles from a file.
  * The file format is:
  * <pre>
-  <n, number of obstacles>
+  [n, number of obstacles]
   n obstacles, each in the format:
-    <static friction coefficient> <dynamic friction coefficient>
-    <an mpoly in the format described by readMPoly>
+    [static friction coefficient] [dynamic friction coefficient]
+    [an mpoly in the format described by readMPoly]
  </pre>
 */
-ptrList *daReadObstacles(const char *filename);
+ptrList *daReadObstacles(const char *filename, int &error);
 
 /**
  * Reads an elevation map from a file.  The file should contain

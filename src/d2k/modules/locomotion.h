@@ -199,6 +199,7 @@ public:
  * parameters:
  * <ul>
  * <li> 0 - wheel radius
+ * <li> 1 - inflation pressure (in PSI)
  * </ul>
  */
 class balloonWheel : public sphericalWheel {
@@ -215,7 +216,12 @@ class balloonWheel : public sphericalWheel {
   static int contactObjCB(void *userData, dynoContact *dc,
 			  dynoContactor::contactAction action);
 
+  virtual int createGeometry(module::handedness which);
   virtual int isCompliant(void) { return 1; }
+  virtual int numParams(void) const { return 2; }
+  virtual paramSpec * getParamSpec(void) const;
+  virtual connectorSpec * getConnectorSpec(void) const;
+  virtual int requiresContext(void) const { return 0; }
 };
 
 /** a simple cylindrical foot. 

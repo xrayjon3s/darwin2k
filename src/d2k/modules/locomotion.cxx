@@ -250,9 +250,36 @@ int sphericalWheel::createGeometry(module::handedness which) {
   return 1;
 }
 
+
+//////////////////////////////////////////////////////////////////////
+// 
+// balloonWheel stuff
+// 
+//////////////////////////////////////////////////////////////////////
+paramSpec * balloonWheel::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "radius",   "wheel radius (m)", 0.5, NULL, NULL, NULL },
+    { "pressure",   "inflation pressure (psi)", 0.05, NULL, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL, NULL }
+  };
+  return specs;
+}
+
+connectorSpec *balloonWheel::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector",  "connector to wheel" },
+    { NULL, NULL }
+  };
+  return specs;
+}
+
 balloonWheel::balloonWheel(void) {
-  psi = 0.1; kr = 0.3; rec = NULL; 
-  kp = 600; kv = 200;
+  psi = 0.05; kr = 0.3; rec = NULL; 
+}
+
+int balloonWheel::createGeometry(handedness which) {
+  psi = getParam(1)->val;
+  return sphericalWheel::createGeometry(which);
 }
 
 int balloonWheel::contactObjCB(void *userData, dynoContact *dc,
@@ -299,8 +326,6 @@ int balloonWheel::addContactInfo(dynoContactor *dc) {
 			      contactParts);
   rec->objectCB = contactObjCB;
   rec->objectCBdata = this;
-  rec->kp = kp;
-  rec->kv = kv;
 #else
   cdRecord *rec = dc->addLink(tcpPart->l, 
 			      dynoContactor::COMPLIANT,
@@ -329,7 +354,6 @@ balloonContactInfluence::balloonContactInfluence(dynoContact *dc) {
   f = 0;
   updateFromContact(dc);
   wheel = NULL;
-  kp = 600; kv = 200;
   vtol = 1e-4;
 }
 
