@@ -329,7 +329,7 @@ public:
   /** returns the target position and orientation given an end effector
    * pose 
    */
-  virtual int getTargetPoint(triple &pos, quaternion &q,
+  virtual int getTargetPoint(const triple &pos, const quaternion &q,
 			     triple &targetPos, quaternion &targetQ);
   virtual triple computeCrossTrackError(triple &pos);
   virtual triple computeOrientationError(quaternion &q);

@@ -471,7 +471,7 @@ int path::getClosestPoint(triple &pos) {
 }
 #endif
 
-int path::getTargetPoint(triple &pos, quaternion &q,
+int path::getTargetPoint(const triple &pos, const quaternion &q,
 			 triple &targetPos, quaternion &targetQ) {
   double v = abs(lastVel);
   triple rot(0, 0, 0);

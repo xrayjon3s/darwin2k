@@ -28,6 +28,7 @@
 #include <metrics.h>
 #include <components.h>
 #include <path.h>
+#include <interactivePath.h>
 #include <dynoSolver.h>
 #include <sriController.h>
 #include <roverController.h>
@@ -93,6 +94,7 @@ int initializeEvalDB(void) {
   ADD_DB_TYPE(d2kComponent, reactionForceCalculator, NULL);
   ADD_DB_TYPE(d2kComponent, path, NULL); 
   ADD_DB_TYPE(d2kComponent, relativePath, NULL);
+  ADD_DB_TYPE(d2kComponent, interactivePath, NULL);
   ADD_DB_TYPE(d2kComponent, payload, NULL);
   ADD_DB_TYPE(d2kComponent, hexController, NULL);
   ADD_DB_TYPE(d2kComponent, terrainGenerator, NULL);

@@ -8,7 +8,8 @@ libctrl_a_SOURCES = \
  jointController.cxx \
  sri.cxx \
  reactionForce.cxx \
- path.cxx
+ path.cxx \
+ interactivePath.cxx
 
 d2kinclude_HEADERS = controller.h \
  sriController.h \
@@ -17,6 +18,7 @@ d2kinclude_HEADERS = controller.h \
  roverController.h \
  jointController.h \
  path.h \
+ interactivePath.h \
  reactionForce.h
 
 noinst_HEADERS = sri.h ctrlLocal.h

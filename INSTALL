@@ -1,24 +1,43 @@
 INSTALL DIRECTIONS FOR DARWIN2K
 ===============================
 
-Building Darwin2K should be a simple process once all the required
-packages are installed.
+Darwin2K is distributed as source code, not as binaries; thus, the first step
+in using Darwin2K is to compile it.
 
-1. REQUIRED AND OPTIONAL PACKAGES
----------------------------------
+Building Darwin2K should be a simple process once all the required
+packages are installed.  Most configuration problems seem to be caused by
+version differences between installed packages.  
+
+Please see the 'TROUBLESHOOTING' document for answers to specific questions,
+and instructions on what to do if your problem isn't addressed.
+
+1. REQUIRED PACKAGES
+--------------------
 
 To build Darwin2K from a source distribution, you will need
 
   - a C++ compiler, and
   - lex and yacc (or flex/bison).
 
+Note that gcc/g++ 2.95 is fairly buggy; if you are running this (which is
+likely the case if you have an out-of-the-box RedHat 7.0 system), you should
+upgrade gcc and g++.
+
 To build the graphical interfaces for displaying robot configurations
 and animating simulations, you will need
 
-  - XForms
+  - XForms v0.88
   - OpenGL: GL and GLU libraries (www.opengl.org)
     or the Mesa 3-D graphics library (www.mesa3d.org)
 
+I have received messages from people who had XForms 0.89 and encountered
+linking problems; the problems went away when they switched to 0.88.
+
+2. OPTIONAL PACKAGES
+--------------------
+
+2a. RTC (Real Time Communications)
+----------------------------------
 To run the synthesizer in addition to the simulator, you'll need the
 RTC includes, libraries, and binaries from
 
@@ -49,6 +68,8 @@ The available RTC packages are:
     filesystem, then you should install the RTC packages for each
     architecture in *different* directories.
 
+2b. XML support
+---------------
 To try the new XML configuration file format, you need
   - libpopt (the command-line option parser used by RPM)
   - libxml  (www.xmlsoft.org)
@@ -59,7 +80,7 @@ the extracted sources to the configure script when you build Darwin2K.
 Currently I only have the libraries and binaries for Linux and Irix
 6.2 (compiled & linked with -mips4 -n32).
 
-2. THE BUILD PROCESS
+3. THE BUILD PROCESS
 --------------------
 
 a. The Fast Version (for the daring)
@@ -136,7 +157,7 @@ Some of the demos currently aren't working, but then, some are :)  The broken
 ones (particularly the walker and free-flyer) will hopefully be fixed soon.
 
 
-3. BUILDING FROM CVS
+4. BUILDING FROM CVS
 ====================
 
 If you are building from CVS, you will need the following GNU packages:

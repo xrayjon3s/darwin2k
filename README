@@ -1,11 +1,12 @@
-Darwin2k - Version 0.86
+Darwin2k - Version 0.87
 -------------------------
 Darwin2K is a system for simulation and synthesis (i.e. automated design) for
 robotics.  It consists of a set of simulation capabilities and a multiobjective
-distributed evolutionary algorithm.  The system started out as my thesis work
-at CMU.  More people seem to be interested in simulation than synthesis, so
-I've split all the core simulation capabilities into a standalone package
-called Dyno, which will probably be distributed separately at some point.
+distributed evolutionary algorithm.  The system started out as my (Chris
+Leger's) thesis work at CMU.  More people seem to be interested in simulation
+than synthesis, so I've split all the core simulation capabilities into a
+standalone package called Dyno, which will probably be distributed separately
+at some point. 
 
   Disclaimer: don't blame me if your genetically-engineered robot
   gets uppity and achieves world domination.  If this should happen, 
@@ -80,7 +81,7 @@ It should be easily portable to any UNIX platform.  In order to fully
 utilize Darwin2K, you will need a few other packages: 
 
 - Either OpenGL, MesaGL, or OpenInventor 
-- Xforms (0.88 or newer, to be safe; doesn't work w/ 0.81 anyway)
+- Xforms (version 0.88, preferably)
 - RTC (Real-Time Communications, an IPC library)
 
 Some of the Darwin2K binaries are standalone programs and thus do not need
