@@ -95,6 +95,7 @@ roverEvaluator::roverEvaluator(void) {
   baseRearOffset = 0;
   baseZOffset = 0;
   useRearForCompletion = 0;
+  shortCircuit = 0;
 
   soilMaterial = rockMaterial = NULL;
 }
@@ -123,6 +124,7 @@ int roverEvaluator::readParams(const char *filename) {
   }
 
   theSimParser.QGET_DOUBLE(totalTraverseKm);
+  theSimParser.QGET_INT(shortCircuit);
   retval &= theSimParser.GET_DOUBLE(maxTotalTime);
 
   if (theSimParser.getString("testCaseFile", temp)) {
@@ -1219,6 +1221,7 @@ int roverEvaluator::evaluateConfiguration(void) {
     }
     
     if (status > 0) numPassed++;
+    else if (shortCircuit && status == -1) break;
   }
 
   for (i = 0; i < metrics.n; i++) {

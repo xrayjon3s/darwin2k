@@ -226,6 +226,11 @@ public:
    */
   int failOnCollision;
 
+  /** indicates whether the evaluation should be stopped when any single
+   * test fails
+   */
+  int shortCircuit;
+
   /// Maximum time (in seconds) between  checks for chassis-terrain collisions
   double collisionCheckInterval;
 
