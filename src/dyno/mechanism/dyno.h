@@ -1124,9 +1124,9 @@ public:
     return (~Q*(pt-x)*Q) + com;
   }
 
-  /// returns the world-space velocity of the point
+  /// returns the world-space velocity of the point (which is in link coords)
   triple Tdot(const triple &pt) {
-    return v + (omega ^ (pt - x));
+    return v + (omega ^ (Q*(pt-com)*~Q));
   }
 
   /// transforms a direction vector from link to world coordinates

@@ -664,10 +664,8 @@ int ballJointConstraint::init(void) {
 
   vDotDiff = NULL;
 
-  //kp = 100;
-  //kv = 80;
-  kp = 0;
-  kv = 0;
+  kp = 100;
+  kv = 80;
 
   C.resize(3);
   Cdot.resize(3);
@@ -759,8 +757,10 @@ int ballJointConstraint::eval(int onlyConst) {
   
   vDotDiff->eval(onlyConst);
   if (!onlyConst) computeJacobian();
-  
-  if (verboseLevel >= SO_DEBUG) print(1);
+
+  if (verboseLevel >= SO_DEBUG) {
+    print(1);
+  }
   
   return 1;
 }
@@ -1134,7 +1134,7 @@ int planarPinConstraint::eval(int onlyConst) {
     logPrintf("--planarPinConstraint::eval(%d)--\n", onlyConst);
     PRINT_VECTOR(Cdot);
   }
-  Cdot = Jc*(*mech->systemVel);
+  //Cdot = Jc*(*mech->systemVel);
 
   if (verboseLevel >= SO_ULTRASPEW) {
     PRINT_MATRIX(Jc);
