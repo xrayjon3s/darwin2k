@@ -39,6 +39,7 @@ int moduleVerboseLevel = SO_WARNINGS;
 int constraintVerboseLevel = SO_WARNINGS;
 int dsolveVerboseLevel = SO_WARNINGS;
 int componentVerboseLevel = SO_WARNINGS;
+int metricVerboseLevel = SO_WARNINGS;
 int lowDetailTubeNumSides = 8; 
 
 // constraints
@@ -108,6 +109,7 @@ int parseGlobals(paramParser *p) {
   p->QGET_INT(constraintVerboseLevel);
   p->QGET_INT(dsolveVerboseLevel);
   p->QGET_INT(componentVerboseLevel); 
+  p->QGET_INT(metricVerboseLevel); 
   p->QGET_INT(lowDetailTubeNumSides); 
 
   p->QGET_INT(constraintUseCorrections);

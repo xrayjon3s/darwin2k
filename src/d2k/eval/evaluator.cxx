@@ -528,6 +528,7 @@ void evaluator::createMetricsFromSpecs(void) {
       m->lowLimit = metricSpec.specs[i].min;
       m->highLimit = metricSpec.specs[i].max;
       m->scale = metricSpec.specs[i].scale;
+      m->verboseLevel = metricVerboseLevel;
       metrics.addPtr(m);
       metricSpec.specs[i].idx = metrics.n-1;
     }

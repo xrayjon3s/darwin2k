@@ -720,7 +720,7 @@ void actuatorSaturationMetric::computeStats(void) {
 	sum += temp;
       }
 
-      if (ev->verboseLevel >= SO_DEBUG) {
+      if (verboseLevel >= SO_DEBUG) {
 	if (peakTorque[k] > 0 || temp > 0) {
 	  joint *jt = c->getJoint(j);
 	  logPrintf("  module %s [ref = %d] (chain %d, joint %d): \n",
@@ -738,7 +738,7 @@ void actuatorSaturationMetric::computeStats(void) {
   }
 
   if (timeSaturated < elapsed*minSaturationTime) {
-    if (ev->verboseLevel >= SO_DEBUG) {
+    if (verboseLevel >= SO_DEBUG) {
       logPrintf("timeSaturated = %g (< %g)\n", timeSaturated,
 		elapsed*minSaturationTime);
     }
@@ -746,18 +746,18 @@ void actuatorSaturationMetric::computeStats(void) {
     for (i = 0; i < len; i++) {
       if (val[i] > lowLimit) val[i] = lowLimit;
     }
-  } else if (ev->verboseLevel >= SO_DEBUG) {
+  } else if (verboseLevel >= SO_DEBUG) {
     logPrintf("timeSaturated = %g (> %g)\n", timeSaturated,
 	   elapsed*minSaturationTime);
   }
 
   if (sum < 1e-6) {
-    if (ev->verboseLevel >= SO_DEBUG) {
+    if (verboseLevel >= SO_DEBUG) {
       logPrintf("no continuous saturation.\n");
     }
   } else {
     sum += lowLimit;
-    if (ev->verboseLevel >= SO_DEBUG) {
+    if (verboseLevel >= SO_DEBUG) {
       logPrintf("  continuous saturation = %g\n\n", sum);
     }
 
