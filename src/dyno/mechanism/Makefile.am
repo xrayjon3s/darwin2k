@@ -17,6 +17,7 @@ libdyno_a_SOURCES = \
 
 d2kinclude_HEADERS = \
 	dyno.h\
+	dynoGeometry.h\
 	dynoConstraint.h\
 	dynoGlobals.h\
 	dynoSvals.h\
