@@ -78,7 +78,7 @@ assembly *makeTelescopingBeam3(synObject *owner,
 			       const float *color3);
 assembly *makeTelescopingTube(synObject *owner, 
 			      double l1, double l2, double l3,
-			      double or, double t, 
+			      double outerRad, double t, 
 			      int nsides,
 			      int lowDetailNSides,
 			      double density,

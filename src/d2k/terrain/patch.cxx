@@ -1469,6 +1469,8 @@ int mergeConnectedPatches(ptrList *patches, int start, int endPlus1) {
     if (p2equiv) delete p2equiv;
     equiv(i) = NULL;
   }
+
+  return 1;
 }
 
 int (*patchExtentCompareFuncs[3])(const void *, const void *) = {
@@ -1537,6 +1539,8 @@ int sortAndSplitPatches(ptrList *patches, int start, int endPlus1, int coord) {
     // we've processed all patches up to j-1 now; move to patch j
     i = j;
   }
+
+  return 1;
 }
 
 

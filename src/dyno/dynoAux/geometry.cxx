@@ -898,7 +898,7 @@ assembly *makeTelescopingBeam3(synObject *owner,
 
 assembly *makeTelescopingTube(synObject *owner, 
 			      double l1, double l2, double l3,
-			      double or, double t, 
+			      double outerRad, double t, 
 			      int nsides,
 			      int lowDetailNSides,
 			      double density,
@@ -917,7 +917,7 @@ assembly *makeTelescopingTube(synObject *owner,
   // make outer beam
   ////////////////////////////////////////
 
-  tubePolys = makeRegularHollowPrism(nsides, l1, or, t, density, 
+  tubePolys = makeRegularHollowPrism(nsides, l1, outerRad, t, density, 
 				     DEFAULT(color1), 1);
 
   p1 = new part;
@@ -925,13 +925,13 @@ assembly *makeTelescopingTube(synObject *owner,
   delete tubePolys;
 
   // add bounding polys
-  lowDetailTube = makeRegularPrism(lowDetailNSides, l1, or, density, 
+  lowDetailTube = makeRegularPrism(lowDetailNSides, l1, outerRad, density, 
 				   DEFAULT(color1), 1);
   p1->addBPoly(lowDetailTube);
 
   if (addDisplayPolys) {
     // add display polys
-    lowDetailTube = makeRegularPrism(lowDetailNSides, l1, or, density, 
+    lowDetailTube = makeRegularPrism(lowDetailNSides, l1, outerRad, density, 
 				     DEFAULT(color1), 1);
     p1->addDPoly(lowDetailTube);
   }
@@ -946,18 +946,18 @@ assembly *makeTelescopingTube(synObject *owner,
   // make middle beam
   ////////////////////////////////////////
 
-  tubePolys = makeRegularHollowPrism(nsides, l2, or-t, t, density, 
+  tubePolys = makeRegularHollowPrism(nsides, l2, outerRad-t, t, density, 
 				     DEFAULT(color2), 1);
   p2 = new part;
   p2->addMPolyList(tubePolys);
   delete tubePolys;
 
-  lowDetailTube = makeRegularPrism(lowDetailNSides, l2, or-t, density, 
+  lowDetailTube = makeRegularPrism(lowDetailNSides, l2, outerRad-t, density, 
 				   DEFAULT(color2), 1);
   p2->addBPoly(lowDetailTube);
 
   if (addDisplayPolys) {
-    lowDetailTube = makeRegularPrism(lowDetailNSides, l2, or-t, density, 
+    lowDetailTube = makeRegularPrism(lowDetailNSides, l2, outerRad-t, density, 
 				     DEFAULT(color2), 1);
     p2->addDPoly(lowDetailTube);
   }
@@ -973,7 +973,7 @@ assembly *makeTelescopingTube(synObject *owner,
   // make inner beam
   ////////////////////////////////////////
 
-  tubePolys = makeRegularHollowPrism(nsides, l3, or-2*t, t, density, 
+  tubePolys = makeRegularHollowPrism(nsides, l3, outerRad-2*t, t, density, 
 				     DEFAULT(color3), 1);
 
   p3 = new part;
@@ -981,13 +981,13 @@ assembly *makeTelescopingTube(synObject *owner,
   delete tubePolys;
   
   // add bounding poly
-  lowDetailTube = makeRegularPrism(lowDetailNSides, l3, or-2*t, density, 
+  lowDetailTube = makeRegularPrism(lowDetailNSides, l3, outerRad-2*t, density, 
 				   DEFAULT(color3), 1);
   p3->addBPoly(lowDetailTube);
 
   if (addDisplayPolys) {
     // add display poly  
-    lowDetailTube = makeRegularPrism(lowDetailNSides, l3, or-2*t, density, 
+    lowDetailTube = makeRegularPrism(lowDetailNSides, l3, outerRad-2*t, density, 
 				     DEFAULT(color3), 1);
     p3->addDPoly(lowDetailTube);
   }

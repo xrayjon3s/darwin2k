@@ -77,7 +77,7 @@ assembly *makeTelescopingBeam3(module *mod,
 			       const float *color3);
 assembly *makeTelescopingTube(module *mod, 
 			      double l1, double l2, double l3,
-			      double or, double t, 
+			      double orad, double t, 
 			      int nsides,
 			      int lowDetailNSides,
 			      double density,

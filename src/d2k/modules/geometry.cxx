@@ -884,7 +884,7 @@ assembly *makeTelescopingBeam3(module *mod,
 
 assembly *makeTelescopingTube(module *mod, 
 			      double l1, double l2, double l3,
-			      double or, double t, 
+			      double orad, double t, 
 			      int nsides,
 			      int lowDetailNSides,
 			      double density,
@@ -902,9 +902,9 @@ assembly *makeTelescopingTube(module *mod,
   // make outer beam
   ////////////////////////////////////////
 
-  tubePolys = makeRegularHollowPrism(nsides, l1, or, t, density, 
+  tubePolys = makeRegularHollowPrism(nsides, l1, orad, t, density, 
 				     DEFAULT(color1), 1);
-  lowDetailTube = makeRegularPrism(lowDetailNSides, l1, or, density, 
+  lowDetailTube = makeRegularPrism(lowDetailNSides, l1, orad, density, 
 				   DEFAULT(color1), 1);
 
   p1 = new part;
@@ -922,9 +922,9 @@ assembly *makeTelescopingTube(module *mod,
   // make middle beam
   ////////////////////////////////////////
 
-  tubePolys = makeRegularHollowPrism(nsides, l2, or-t, t, density, 
+  tubePolys = makeRegularHollowPrism(nsides, l2, orad-t, t, density, 
 				     DEFAULT(color2), 1);
-  lowDetailTube = makeRegularPrism(lowDetailNSides, l2, or-t, density, 
+  lowDetailTube = makeRegularPrism(lowDetailNSides, l2, orad-t, density, 
 				   DEFAULT(color2), 1);
 
   p2 = new part;
@@ -943,9 +943,9 @@ assembly *makeTelescopingTube(module *mod,
   // make inner beam
   ////////////////////////////////////////
 
-  tubePolys = makeRegularHollowPrism(nsides, l3, or-2*t, t, density, 
+  tubePolys = makeRegularHollowPrism(nsides, l3, orad-2*t, t, density, 
 				     DEFAULT(color3), 1);
-  lowDetailTube = makeRegularPrism(lowDetailNSides, l3, or-2*t, density, 
+  lowDetailTube = makeRegularPrism(lowDetailNSides, l3, orad-2*t, density, 
 				   DEFAULT(color3), 1);
 
   p3 = new part;

@@ -82,28 +82,28 @@ int elbowJoint2::createGeometry(handedness whichSide) {
   //    
   // these equations are combined and solved for or (outer radius).
 
-  double or = pow(1/(450.0+l*lim._maxTorque*mat.g) + r*r*r*r, 0.25);
-  //double or = pow(7200.0/(l*lim._maxTorque*mat.g) + r*r*r*r, 0.25);
-  double t = or-r;
+  double orad = pow(1/(450.0+l*lim._maxTorque*mat.g) + r*r*r*r, 0.25);
+  //double orad = pow(7200.0/(l*lim._maxTorque*mat.g) + r*r*r*r, 0.25);
+  double t = orad-r;
   if (t < 0.001) t = 0.001;
 
-  or = computeOuterRadius(8, r, t);
+  orad = computeOuterRadius(8, r, t);
   
   mpoly *motorPoly = makeRegularPrism(8, act.length, act.diameter/2, 
 				      act.density*adjustDensity(8), G_WHITE);
   mpoly *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter/2, 
 					gbx.density*adjustDensity(8), G_WHITE);
-  ptrList *tubeList1 = makeRegularHollowPrism(8, l/2, or, t, 
+  ptrList *tubeList1 = makeRegularHollowPrism(8, l/2, orad, t, 
 					      mat.density, G_GREY1, 1);
-  ptrList *tubeList2 = makeRegularHollowPrism(8, l/2, or, t, 
+  ptrList *tubeList2 = makeRegularHollowPrism(8, l/2, orad, t, 
 					      mat.density, G_GREY2, 1);
-  mpoly *cap1 = makeRegularPrism(8, t, or, mat.density, G_GREY1, 1);
-  mpoly *cap2 = makeRegularPrism(8, t, or, mat.density, G_GREY2, 1);
+  mpoly *cap1 = makeRegularPrism(8, t, orad, mat.density, G_GREY1, 1);
+  mpoly *cap2 = makeRegularPrism(8, t, orad, mat.density, G_GREY2, 1);
 
   mpoly *lowDetailTube1 = makeRegularPrism(lowDetailTubeNumSides, l/2+t, 
-					   or, mat.density, G_GREY1, 1);
+					   orad, mat.density, G_GREY1, 1);
   mpoly *lowDetailTube2 = makeRegularPrism(lowDetailTubeNumSides, l/2+t, 
-					   or, mat.density, G_GREY2, 1);
+					   orad, mat.density, G_GREY2, 1);
 
   transformPolyCoords(cap1, triple(0, 0, l), quaternion(0));
   transformPolyCoords(cap2, triple(0, 0, -t), quaternion(0));
@@ -149,11 +149,11 @@ int elbowJoint2::createGeometry(handedness whichSide) {
   cn->min = -175*M_PI/180.0;
 
   c1 = new connector(p1);
-  c1->frame = tmatrix(0, -M_PI/2, 0, -or, 0, l/2);
+  c1->frame = tmatrix(0, -M_PI/2, 0, -orad, 0, l/2);
   as->connectors->addPtr(c1);
 
   c2 = new connector(p2);
-  c2->frame = tmatrix(0, M_PI/2, 0, or, 0, l/2);
+  c2->frame = tmatrix(0, M_PI/2, 0, orad, 0, l/2);
   as->connectors->addPtr(c2);
   
   c1 = new connector(p1);
@@ -190,22 +190,22 @@ int offsetElbow::createGeometry(handedness whichSide) {
   double r = act.diameter > gbx.diameter ? act.diameter/2 : gbx.diameter/2;
   double l = act.length + gbx.length;
 
-  double or = computeOuterRadius(8, r, t);
-  double d = getParam(5)->val + (t + or)*1.001;
+  double orad = computeOuterRadius(8, r, t);
+  double d = getParam(5)->val + (t + orad)*1.001;
 
   mpoly *motorPoly = makeRegularPrism(8, act.length, act.diameter/2, 
 				      act.density*adjustDensity(8), G_WHITE);
   mpoly *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter/2, 
 					gbx.density*adjustDensity(8), G_WHITE);
-  ptrList *tubeList = makeRegularHollowPrism(8, l, or, t,
+  ptrList *tubeList = makeRegularHollowPrism(8, l, orad, t,
 					     mat.density, G_GREY1, 1);
-  mpoly *cap1 = makeRoundedRectangle(or, d, t, mat.density, G_BLUE2);
-  mpoly *cap2 = makeRoundedRectangle(or, d, t, mat.density, G_BLUE2);
-  mpoly *bracket = createBlock(triple(2*or, t, l),
-			       triple(-or, -d, 0), mat.density, G_BLUE2);
+  mpoly *cap1 = makeRoundedRectangle(orad, d, t, mat.density, G_BLUE2);
+  mpoly *cap2 = makeRoundedRectangle(orad, d, t, mat.density, G_BLUE2);
+  mpoly *bracket = createBlock(triple(2*orad, t, l),
+			       triple(-orad, -d, 0), mat.density, G_BLUE2);
   
   mpoly *lowDetailTube = makeRegularPrism(lowDetailTubeNumSides, 
-					  l-geomCollGap*2, or, 
+					  l-geomCollGap*2, orad, 
 					  mat.density, G_GREY1, 1);
   transformPolyCoords(lowDetailTube, triple(0, 0, geomCollGap), quaternion(0));
   
@@ -264,7 +264,7 @@ int offsetElbow::createGeometry(handedness whichSide) {
   */
 
   c1 = new connector(p1);
-  c1->frame = tmatrix(-M_PI/2, 0, 0, 0, or, l/2);
+  c1->frame = tmatrix(-M_PI/2, 0, 0, 0, orad, l/2);
   as->connectors->addPtr(c1);
 
   c2 = new connector(p2);
@@ -314,15 +314,15 @@ int inlineRevolute2::createGeometry(handedness whichSide) {
   double l = act.length + gbx.length;
   double ol = getParam(5)->val;  // overall length
   double t = getParam(4)->val;
-  double or = computeOuterRadius(8, r, t);
+  double orad = computeOuterRadius(8, r, t);
   double ir;
   double l2;
   double or2, ir2;
   
   or2 = getParam(3)->val/2;
   ir2 = or2-t;
-  if (getParam(3)->val > 2*or) {
-    or = or2;
+  if (getParam(3)->val > 2*orad) {
+    orad = or2;
     ir = ir2;
   } else ir = r;
   
@@ -342,13 +342,13 @@ int inlineRevolute2::createGeometry(handedness whichSide) {
 				      act.density*adjustDensity(8), G_WHITE);
   mpoly *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter/2, 
 					gbx.density*adjustDensity(8), G_WHITE);
-  ptrList *tubeList1 = makeRegularHollowPrism(8, l, or, t, 
+  ptrList *tubeList1 = makeRegularHollowPrism(8, l, orad, t, 
 					      mat.density, G_GREY1, 1);
-  mpoly *cap1 = makeRegularPrism(8, t, or, 
+  mpoly *cap1 = makeRegularPrism(8, t, orad, 
 				 mat.density, G_BLUE1, 1);
   
   mpoly *lowDetailTube1 = makeRegularPrism(lowDetailTubeNumSides, 
-					   l + t-geomCollGap, or, 
+					   l + t-geomCollGap, orad, 
 					   mat.density, G_GREY1, 1);
   transformPolyCoords(lowDetailTube1, triple(0, 0, -t), quaternion(0));
   transformPolyCoords(gearboxPoly, triple(0, 0, act.length), quaternion(0));
@@ -391,7 +391,7 @@ int inlineRevolute2::createGeometry(handedness whichSide) {
       cap2 = makeRegularPrism(8, t+l2, or2, mat.density, G_BLUE2, 1);
     }
   } else {
-    cap2 = makeRegularPrism(8, t, or, mat.density, G_BLUE2, 1);
+    cap2 = makeRegularPrism(8, t, orad, mat.density, G_BLUE2, 1);
     mpoly *lowDetailCap = makeRegularPrism(lowDetailTubeNumSides, 
 					   t-geomCollGap,
 					   or2, mat.density, G_GREY2, 1);
@@ -428,9 +428,9 @@ int inlineRevolute2::createGeometry(handedness whichSide) {
   as->connectors->addPtr(c2);                 // connectorID = 1
 
   // these assume a circular cross-section, not polygonal
-  I = M_PI*0.25*(or*or*or*or - ir*ir*ir*ir);
+  I = M_PI*0.25*(orad*orad*orad*orad - ir*ir*ir*ir);
   J = I*2;
-  A = M_PI*(or*or - ir*ir);
+  A = M_PI*(orad*orad - ir*ir);
   
   // these assume a circular cross-section, not polygonal
   I2 = M_PI*0.25*(or2*or2*or2*or2 - ir2*ir2*ir2*ir2);
@@ -493,15 +493,15 @@ int rightAngleJoint::createGeometry(handedness whichSide) {
   double l = act.length + gbx.length;
   double ol = getParam(5)->val;  // overall length btw connectors
   double t = getParam(4)->val;
-  double or = computeOuterRadius(8, r, t);
+  double orad = computeOuterRadius(8, r, t);
   double ir;
   double l2;
   double or2, ir2;
   
   or2 = getParam(3)->val/2;
   ir2 = or2-t;
-  if (getParam(3)->val > 2*or) {
-    or = or2;
+  if (getParam(3)->val > 2*orad) {
+    orad = or2;
     ir = ir2;
   } else ir = r;
   
@@ -522,11 +522,11 @@ int rightAngleJoint::createGeometry(handedness whichSide) {
 				      act.density*adjustDensity(8), G_WHITE);
   mpoly *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter/2,
 					gbx.density*adjustDensity(8), G_WHITE);
-  ptrList *tubeList1 = makeRegularHollowPrism(8, l, or, t, 
+  ptrList *tubeList1 = makeRegularHollowPrism(8, l, orad, t, 
 					      mat.density, G_BLUE2, 1);
-  mpoly *cap1 = makeRegularPrism(8, t, or, mat.density, G_BLUE2, 1);
+  mpoly *cap1 = makeRegularPrism(8, t, orad, mat.density, G_BLUE2, 1);
 
-  mpoly *lowDetailTube1 = makeRoundedRectangle(or, or+t, l + t, 
+  mpoly *lowDetailTube1 = makeRoundedRectangle(orad, orad+t, l + t, 
 					       mat.density, G_BLUE2);
   transformPolyCoords(lowDetailTube1, triple(0, 0, -t), quaternion(0));
   transformPolyCoords(gearboxPoly, triple(0, 0, act.length), quaternion(0));
@@ -545,14 +545,14 @@ int rightAngleJoint::createGeometry(handedness whichSide) {
   p1->addMPoly(gearboxPoly);
   p1->addMPoly(motorPoly);
 
-  mpoly *lBracket = createBlock(triple(t, or, l+t),
-				triple(-or, -or, -t), 
+  mpoly *lBracket = createBlock(triple(t, orad, l+t),
+				triple(-orad, -orad, -t), 
 				mat.density, G_BLUE2);
-  mpoly *rBracket = createBlock(triple(t, or, l+t),
-				triple(or-t, -or, -t), 
+  mpoly *rBracket = createBlock(triple(t, orad, l+t),
+				triple(orad-t, -orad, -t), 
 				mat.density, G_BLUE2);
-  mpoly *bBracket = createBlock(triple(2*or, t, l+t),
-				triple(-or, -or-t, -t), 
+  mpoly *bBracket = createBlock(triple(2*orad, t, l+t),
+				triple(-orad, -orad-t, -t), 
 				mat.density, G_BLUE2);
   p1->addMPoly(lBracket);
   p1->addMPoly(rBracket);
@@ -583,7 +583,7 @@ int rightAngleJoint::createGeometry(handedness whichSide) {
       cap2 = makeRegularPrism(8, l2+t, or2, mat.density, G_GREY2, 1);
     }
   } else {
-    cap2 = makeRegularPrism(8, t, or, mat.density, G_GREY2, 1);
+    cap2 = makeRegularPrism(8, t, orad, mat.density, G_GREY2, 1);
     mpoly *lowDetailCap = makeRegularPrism(lowDetailTubeNumSides,
 					   t-geomCollGap,
 					   or2, mat.density, G_GREY2, 1);
@@ -611,7 +611,7 @@ int rightAngleJoint::createGeometry(handedness whichSide) {
   cn->min = -M_PI;
 
   c1 = new connector(p1);
-  c1->frame = tmatrix(M_PI/2, 0, 0, 0, -or-t, l/2);
+  c1->frame = tmatrix(M_PI/2, 0, 0, 0, -orad-t, l/2);
   as->connectors->addPtr(c1);                 // connectorID = 0
 
   if (l2 < 0) l2 = 0;
@@ -620,9 +620,9 @@ int rightAngleJoint::createGeometry(handedness whichSide) {
   as->connectors->addPtr(c2);                 // connectorID = 1
 
   // these assume a circular cross-section, not polygonal
-  I = M_PI*0.25*(or*or*or*or - ir*ir*ir*ir);
+  I = M_PI*0.25*(orad*orad*orad*orad - ir*ir*ir*ir);
   J = I*2;
-  A = M_PI*(or*or - ir*ir);
+  A = M_PI*(orad*orad - ir*ir);
   
   // these assume a circular cross-section, not polygonal
   I2 = M_PI*0.25*(or2*or2*or2*or2 - ir2*ir2*ir2*ir2);
@@ -852,7 +852,7 @@ int prismaticBeam3M::addAdditionalIgnoredCDPairs(void) {
 
 int prismaticTube::createGeometry(handedness whichSide) {
   const component *temp;
-  double or = getParam(4)->val/2;
+  double orad = getParam(4)->val/2;
   double t = getParam(5)->val;
   double l = getParam(6)->val;
   int errors = 0;
@@ -881,7 +881,7 @@ int prismaticTube::createGeometry(handedness whichSide) {
   double minIW = act.diameter;
   if (gbx.diameter > act.diameter) minIW = gbx.diameter;
 
-  double ir1 = or - t;
+  double ir1 = orad - t;
   double ir2 = ir1 - t;
   double ir3 = ir2 - t;
 
@@ -890,10 +890,10 @@ int prismaticTube::createGeometry(handedness whichSide) {
     ir3 = minIW/2;
     ir2 = ir3 + t;
     ir1 = ir2 + t;
-    or = ir1 + t;
+    orad = ir1 + t;
   }
 
-  as = makeTelescopingTube(this, l, l-motorL, l-motorL, or, t, 8, 
+  as = makeTelescopingTube(this, l, l-motorL, l-motorL, orad, t, 8, 
 			   lowDetailTubeNumSides, mat.density,
 			   G_BLUE2, G_GREY2, G_BLUE2);
   assignConnectorIDs();
@@ -921,21 +921,21 @@ int prismaticTube::createGeometry(handedness whichSide) {
   p1->addMPoly(screwPoly1);
   p2->addMPoly(screwPoly2);
 
-  or *= or;
+  orad *= orad;
   ir1 *= ir1;
   ir2 *= ir2; 
   ir3 *= ir3;
 
-  A1 = M_PI*(or - ir1);
+  A1 = M_PI*(orad - ir1);
   A2 = M_PI*(ir1 - ir2);
   A3 = M_PI*(ir2 - ir3);
 
-  or *= or;
+  orad *= orad;
   ir1 *= ir1;
   ir2 *= ir2; 
   ir3 *= ir3;
 
-  I1 = M_PI*0.25*(or - ir1);
+  I1 = M_PI*0.25*(orad - ir1);
   I2 = M_PI*0.25*(ir1 - ir2);
   I3 = M_PI*0.25*(ir2 - ir3);
   J1 = I1*2;
@@ -1438,22 +1438,22 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
     //    deflection = (l/2)*J*mat.g*maxTorque()
     //    deflection = M_PI/1800.0;
     //     
-    // these equations are combined and solved for or (outer radius).
+    // these equations are combined and solved for orad (outer radius).
 #if 0
     double len = l[i];
-    double or = pow(1/(450.0+len*lim[i]._maxTorque*mat.g) + r*r*r*r, 0.25);
+    double orad = pow(1/(450.0+len*lim[i]._maxTorque*mat.g) + r*r*r*r, 0.25);
     double t = or-r;
     if (t < 0.001) t = 0.001;
 #endif
     double t = getParam(9)->val;
     if (getParam(11)->val > t) t = getParam(11)->val;
 
-    double or = computeOuterRadius(8, r, t);
+    double orad = computeOuterRadius(8, r, t);
 #if 0
     logPrintf("l: %.3f\n", len);
     logPrintf("l2: %.3f\n", l2[i]);
     logPrintf("r: %.3f\n", r);
-    logPrintf("or: %.3f\n", or);
+    logPrintf("or: %.3f\n", orad);
     logPrintf("t: %.3f\n", t);
 #endif	
     mpoly *motorPoly = makeRegularPrism(8, act[i].length, 
@@ -1464,18 +1464,18 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
 					  gbx[i].diameter/2, 
 					  gbx[i].density*adjustDensity(8), 
 					  G_WHITE);
-    ptrList *tubeList1 = makeRegularHollowPrism(8, l2[i], or, t, mat.density, 
+    ptrList *tubeList1 = makeRegularHollowPrism(8, l2[i], orad, t, mat.density, 
 						G_PURPLE1, 1);
-    ptrList *tubeList2 = makeRegularHollowPrism(8, l[i]-l2[i], or, t,
+    ptrList *tubeList2 = makeRegularHollowPrism(8, l[i]-l2[i], orad, t,
 						mat.density, G_PURPLE2, 1);
     mpoly *cap1 = makeRegularPrism(8, t, r, mat.density, G_PURPLE1, 1);
     mpoly *cap2 = makeRegularPrism(8, t, r, mat.density, G_PURPLE2, 1);
 
     mpoly *lowDetailTube1 = makeRegularPrism(lowDetailTubeNumSides,
-					     l2[i]-geomCollGap, or,
+					     l2[i]-geomCollGap, orad,
 					     mat.density, G_PURPLE1, 1);
     mpoly *lowDetailTube2 = makeRegularPrism(lowDetailTubeNumSides,
-					     l[i]-l2[i], or,
+					     l[i]-l2[i], orad,
 					     mat.density, G_PURPLE2, 1);
   
     transformPolyCoords(cap2, triple(0, 0, l[i]-t), quaternion(0));
@@ -1545,12 +1545,12 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
 
       // connector on plane of joint
       c1 = new connector(p1);
-      c1->frame = tmatrix(0, -M_PI/2, 0, -or, 0, l2[i]);
+      c1->frame = tmatrix(0, -M_PI/2, 0, -orad, 0, l2[i]);
       as->connectors->addPtr(c1);
 
       // connector on plane of joint, for attachment to tube[0]
       c2 = new connector(p2);
-      c2->frame = tmatrix(0, M_PI/2, 0, or, 0, l2[i]);
+      c2->frame = tmatrix(0, M_PI/2, 0, orad, 0, l2[i]);
       cn0[0] = c2;
 
       break;
@@ -1558,13 +1558,13 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
     case 1:
       // connector on plane of joint, for attachment to tube[0]
       c1 = new connector(p1);
-      c1->frame = tmatrix(0, -M_PI/2, 0, -or, 0, 
+      c1->frame = tmatrix(0, -M_PI/2, 0, -orad, 0, 
 			  getParam(8)->val/2);
       cn0[1] = c1;
 
       // connector on plane of joint, for attachment to tube[1]
       c2 = new connector(p2);
-      c2->frame = tmatrix(0, -M_PI/2, 0, or, 0, 
+      c2->frame = tmatrix(0, -M_PI/2, 0, orad, 0, 
 			  l[i]-getParam(10)->val/2);
       cn1[0] = c2;
 
@@ -1575,13 +1575,13 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
       c1 = new connector(p1);
       cn1[1] = c1;
       if (inverted) {
-	c1->frame = tmatrix(0, -M_PI/2, M_PI, -or, 0, l2[i]);
+	c1->frame = tmatrix(0, -M_PI/2, M_PI, -orad, 0, l2[i]);
       } else {
-	c1->frame = tmatrix(0, M_PI/2, 0, -or, 0, l2[i]);
+	c1->frame = tmatrix(0, M_PI/2, 0, -orad, 0, l2[i]);
       }
 
       c2 = new connector(p2);
-      c2->frame = tmatrix(0, M_PI/2, 0, or, 0, l2[i]);
+      c2->frame = tmatrix(0, M_PI/2, 0, orad, 0, l2[i]);
       as->connectors->addPtr(c2);
 
       c1 = new connector(p2); // was p1

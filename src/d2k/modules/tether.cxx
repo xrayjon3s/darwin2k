@@ -27,7 +27,7 @@ int tetherModule::createGeometry(handedness whichSide) {
     return 0;
   }
 
-  GET_COMPONENT(act, rotaryActuator, 0);
+  GET_COMPONENT(act, rotaryActuator,0);
   GET_COMPONENT(gbx, gearBox, 1);
   GET_COMPONENT(mat, material, 2);
 
@@ -42,22 +42,22 @@ int tetherModule::createGeometry(handedness whichSide) {
   d = r*2;
   if (getParam(4)->val > l) l = getParam(4)->val;
 
-  double or = computeOuterRadius(8, r, t);
-  double d = getParam(5)->val + (t + or)*1.001;
+  double orad = computeOuterRadius(8, r, t);
+  double d = getParam(5)->val + (t + orad)*1.001;
 
   mpoly *motorPoly = makeRegularPrism(8, act.length, act.diameter/2, 
 				      act.density*adjustDensity(8), G_WHITE);
   mpoly *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter/2, 
 					gbx.density*adjustDensity(8), G_WHITE);
-  ptrList *tubeList = makeRegularHollowPrism(8, l, or, t,
+  ptrList *tubeList = makeRegularHollowPrism(8, l, orad,t,
 					     mat.density, G_YELLOW1, 1);
-  mpoly *cap1 = makeRoundedRectangle(or, d, t, mat.density, G_ORANGE2);
-  mpoly *cap2 = makeRoundedRectangle(or, d, t, mat.density, G_ORANGE2);
-  mpoly *bracket = createBlock(triple(2*or, t, l),
-			       triple(-or, -d, 0), mat.density, G_ORANGE2);
+  mpoly *cap1 = makeRoundedRectangle(orad,d, t, mat.density, G_ORANGE2);
+  mpoly *cap2 = makeRoundedRectangle(orad,d, t, mat.density, G_ORANGE2);
+  mpoly *bracket = createBlock(triple(2*orad,t, l),
+			       triple(-orad,-d, 0), mat.density, G_ORANGE2);
   
   mpoly *lowDetailTube = makeRegularPrism(lowDetailTubeNumSides, 
-					  l-geomCollGap*2, or, 
+					  l-geomCollGap*2, orad,
 					  mat.density, G_YELLOW1, 1);
   transformPolyCoords(lowDetailTube, triple(0, 0, geomCollGap), quaternion(0));
   
@@ -109,7 +109,7 @@ int tetherModule::createGeometry(handedness whichSide) {
   c2->frame = tmatrix(M_PI/2, 0, 0, 0, -d, l/2);
   as->connectors->addPtr(c2);
 
-  partPt = triple(0, or, l/2);
+  partPt = triple(0, orad,l/2);
   assignConnectorIDs();
 
   return 1;

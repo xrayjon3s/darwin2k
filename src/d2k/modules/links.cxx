@@ -128,12 +128,12 @@ int hollowTube::createGeometry(handedness which) {
     return 0;
   }
   double l = getParam(1)->val;
-  double or = getParam(2)->val/2;
+  double orad = getParam(2)->val/2;
   double t = getParam(3)->val;
   
-  double ir = computeInnerRadius(8, or, t);
+  double ir = computeInnerRadius(8, orad, t);
   
-  ptrList *tubePolys = makeRegularHollowPrism(8, l, or, t, 
+  ptrList *tubePolys = makeRegularHollowPrism(8, l, orad, t, 
 					      mat.density, G_BLUE2, 1);
 
   part *p1 = new part;
@@ -146,7 +146,7 @@ int hollowTube::createGeometry(handedness which) {
   p1->addMPolyList(tubePolys);
   delete tubePolys;
 
-  mpoly *poly = makeRegularPrism(lowDetailTubeNumSides, l, or, 
+  mpoly *poly = makeRegularPrism(lowDetailTubeNumSides, l, orad, 
 				 mat.density, G_BLUE2, 1);
   p1->addLowDetailMPoly(poly);
 
@@ -159,9 +159,9 @@ int hollowTube::createGeometry(handedness which) {
   as->connectors->addPtr(c2);
 
   // these assume a circular cross-section, not polygonal
-  I = M_PI*0.25*(or*or*or*or - ir*ir*ir*ir);
+  I = M_PI*0.25*(orad*orad*orad*orad - ir*ir*ir*ir);
   J = I*2;
-  A = M_PI*(or*or - ir*ir);
+  A = M_PI*(orad*orad - ir*ir);
   
   assignConnectorIDs();
 
@@ -201,10 +201,10 @@ int elbowLink2::createGeometry(handedness which) {
   if (errors) return 0;
 
   double l = getParam(1)->val;
-  double or = getParam(2)->val/2;
+  double orad = getParam(2)->val/2;
   double t = getParam(3)->val;
-  double d = or*2;
-  double ir = or-t;
+  double d = orad*2;
+  double ir = orad-t;
 
   if (l < d) l = d; 
 
@@ -214,7 +214,7 @@ int elbowLink2::createGeometry(handedness which) {
   // make 1st part
   //
   part *p1 = new part;
-  ptrList *tubeList1 = makeRegularHollowPrism(8, l, or, t, 
+  ptrList *tubeList1 = makeRegularHollowPrism(8, l, orad, t, 
 					      mat.density, G_PURPLE1, 1);
 
   as->addPart(p1);
@@ -224,27 +224,27 @@ int elbowLink2::createGeometry(handedness which) {
   p1->addMPolyList(tubeList1);
   delete tubeList1;
   
-  mpoly *lowDetailTube1 = makeRoundedRectangle(or, or+t, l, 
+  mpoly *lowDetailTube1 = makeRoundedRectangle(orad, orad+t, l, 
 					       mat.density, G_PURPLE1);
   //transformPolyCoords(lowDetailTube1, triple(0, 0, -t), quaternion(0));
 
   p1->addLowDetailMPoly(lowDetailTube1); 
 
-  mpoly *lBracket = createBlock(triple(t, or, d),
-				triple(-or, -or, 0), 
+  mpoly *lBracket = createBlock(triple(t, orad, d),
+				triple(-orad, -orad, 0), 
 				mat.density, G_PURPLE1);
-  mpoly *rBracket = createBlock(triple(t, or, d),
-				triple(or-t, -or, 0), 
+  mpoly *rBracket = createBlock(triple(t, orad, d),
+				triple(orad-t, -orad, 0), 
 				mat.density, G_PURPLE1);
-  mpoly *bBracket = createBlock(triple(2*or, t, d),
-				triple(-or, -or-t, 0), 
+  mpoly *bBracket = createBlock(triple(2*orad, t, d),
+				triple(-orad, -orad-t, 0), 
 				mat.density, G_PURPLE1);
   p1->addMPoly(lBracket);
   p1->addMPoly(rBracket);
   p1->addMPoly(bBracket);
 
   connector *c1 = new connector(p1);
-  c1->frame = tmatrix(M_PI/2, 0, 0, 0, -or-t, or);
+  c1->frame = tmatrix(M_PI/2, 0, 0, 0, -orad-t, orad);
   as->connectors->addPtr(c1);                 // connectorID = 0
 
   connector *c2 = new connector(p1);
@@ -252,9 +252,9 @@ int elbowLink2::createGeometry(handedness which) {
   as->connectors->addPtr(c2);                 // connectorID = 1
 
   // these assume a circular cross-section, not polygonal
-  I = M_PI*0.25*(or*or*or*or - ir*ir*ir*ir);
+  I = M_PI*0.25*(orad*orad*orad*orad - ir*ir*ir*ir);
   J = I*2;
-  A = M_PI*(or*or - ir*ir);
+  A = M_PI*(orad*orad - ir*ir);
   
   assignConnectorIDs();
 
@@ -297,12 +297,12 @@ int rockerTube::createGeometry(handedness which) {
   cdist = cdist*getParam(1)->val;
 
   double l = getParam(1)->val;
-  double or = getParam(2)->val/2;
+  double orad = getParam(2)->val/2;
   double t = getParam(3)->val;
   
-  double ir = computeInnerRadius(8, or, t);
+  double ir = computeInnerRadius(8, orad, t);
   
-  ptrList *tubePolys = makeRegularHollowPrism(8, l, or, t, 
+  ptrList *tubePolys = makeRegularHollowPrism(8, l, orad, t, 
 					      mat.density, G_BLUE2, 1);
 
   part *p1 = new part;
@@ -315,7 +315,7 @@ int rockerTube::createGeometry(handedness which) {
   p1->addMPolyList(tubePolys);
   delete tubePolys;
 
-  mpoly *poly = makeRegularPrism(lowDetailTubeNumSides, l, or, 
+  mpoly *poly = makeRegularPrism(lowDetailTubeNumSides, l, orad, 
 				 mat.density, G_BLUE2, 1);
   p1->addLowDetailMPoly(poly);
 
@@ -338,9 +338,9 @@ int rockerTube::createGeometry(handedness which) {
   as->connectors->addPtr(c3);
 
   // these assume a circular cross-section, not polygonal
-  I = M_PI*0.25*(or*or*or*or - ir*ir*ir*ir);
+  I = M_PI*0.25*(orad*orad*orad*orad - ir*ir*ir*ir);
   J = I*2;
-  A = M_PI*(or*or - ir*ir);
+  A = M_PI*(orad*orad - ir*ir);
   
   assignConnectorIDs();
 
