@@ -1,3 +1,5 @@
+0.82.9 - December 20, 2000
+==========================
 - Changed dynamic library stuff to use dlopen().  Multiple libraries may
   now be loaded at runtime.  Woo!
 
