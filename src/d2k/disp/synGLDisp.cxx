@@ -312,6 +312,9 @@ void synGLDisplay::stopFileRendering(void) {
 }
 
 int synGLDisplay::saveFrame(const char *filename) {
+  logPrintf("Saving images under OpenGL is not yet supported.  Dang!\n");
+  return 0;
+#if 0
   if (filename == NULL) {
     char fname[200];
     char fnum[10];
@@ -344,6 +347,7 @@ int synGLDisplay::saveFrame(const char *filename) {
   /* UNFINISHED: WRITE FILE HERE */
   fclose(fp);
   return 1;
+#endif
 }
 
 void synGLDisplay::drawScene(void) {
