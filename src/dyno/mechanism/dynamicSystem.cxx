@@ -790,6 +790,12 @@ int dynamicSystem::computeAccelerationFromTorque(double *state,
     retval &= getMech(i)->clearForceAccumulators();
   }
 
+  if (!retval) {
+    logError("dynamicSystem::computeAccelerationFromTorque\n");
+    logPrintf("  clearForceAccumulators() failed\n");
+    return 0;
+  }
+
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("dynamicSystem::computeAccelerationFromTorque\n");
   }
@@ -797,8 +803,20 @@ int dynamicSystem::computeAccelerationFromTorque(double *state,
     retval &= getInfluence(i)->apply();
   }
 
+  if (!retval) {
+    logError("dynamicSystem::computeAccelerationFromTorque\n");
+    logPrintf("  one or more influences failed\n");
+    return 0;
+  }
+
   for (i = 0; i < numLimiters(); i++) {
     retval &= getLimiter(i)->limitForces();
+  }
+
+  if (!retval) {
+    logError("dynamicSystem::computeAccelerationFromTorque\n");
+    logPrintf("  one or more limiters failed\n");
+    return 0;
   }
 
   if (!evaluateEquations()) {

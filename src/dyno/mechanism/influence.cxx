@@ -7,6 +7,7 @@ DEFINE_CLASS_ID(dampedSpring);
 DEFINE_CLASS_ID(dofInfluence);
 DEFINE_CLASS_ID(dynoLimiter);
 DEFINE_CLASS_ID(dynoConstantLimiter);
+DEFINE_CLASS_ID(compliantContactForce);
 
 int dofInfluence::apply(void) {
   if (!Tcmd) {
@@ -145,6 +146,31 @@ int dampedSpring::apply(void) {
     l1->addForce(lastForce, worldPt1);
   }
 
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int compliantContactForce::apply(void)
+//
+//////////////////////////////////////////////////////////////////////
+
+int compliantContactForce::apply(void) {
+  triple t = l->T(bodyPt);
+  double disp = (t - worldPt)*n;
+  double v = l->Tdot(bodyPt)*n;
+  double f = (-kp)*disp;
+  if (v > 0.02) f -= kv;
+  else if (v < 0.02) f += kv;
+
+  l->addForce(f*n, t);
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("compliantContactForce::apply():\n");
+    PRINT_TRIPLE(t);
+    PRINT_TRIPLE(worldPt);
+    logPrintf("disp: %.3f  v: %.3f  f: %.3f\n", disp, v, f);
+  }
   return 1;
 }
 

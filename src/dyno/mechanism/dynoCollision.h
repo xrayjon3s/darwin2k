@@ -376,8 +376,10 @@ public:
    * of contact to be created for the object.  muS and muD are the 
    * object's static and dynamic coefficients of friction.  If whichParts
    * is non-NULL, then any mpolys that do not belong to a part
-   * in whichParts will be ignored. */
-  int addLink(link *l, contactType type, double muS, double muD,
+   * in whichParts will be ignored. Returns the cdRecord created for
+   * the link, in case the caller wishes to change any of its values, or
+   * NULL if there's an error. */
+  cdRecord *addLink(link *l, contactType type, double muS, double muD,
 	      ptrList *whichParts = NULL,
 	      userContactCB *cb = NULL, void *userData = NULL);
 
@@ -386,14 +388,17 @@ public:
    * and dynamic coefficients of friction, and wheel-specific geometry
    * information is supplied in 'winfo'. If whichParts
    * is non-NULL, then any mpolys that do not belong to a part
-   * in whichParts will be ignored. */ 
-  int addRollingLink(link *l, contactType type, double muS, double muD,
-		     dynoWheelInfo *winfo,
-		     ptrList *whichParts = NULL);
+   * in whichParts will be ignored. Returns the cdRecord created for
+   * the link, in case the caller wishes to change any of its values, or
+   * NULL if there's an error. */ 
+  cdRecord *addRollingLink(link *l, contactType type, double muS, double muD,
+			   dynoWheelInfo *winfo,
+			   ptrList *whichParts = NULL);
 
   /** adds a fixed object with the specified friction coefficients to the
-   * contactor. */
-  int addFixedObject(mpoly *p, double muS, double muD);
+   * contactor. Returns the cdRecord created for the object, or NULL if
+   * there's an error. */
+  cdRecord *addFixedObject(mpoly *p, double muS, double muD);
 
   /** adds m's links to the contactor.  type, muS and muD will be used for
    * all links in the object.  If cb is non-NULL, then it will be called
@@ -475,6 +480,59 @@ class dynoWheelInfo {
 
   /// updates worldToWheel, wheelToWorld, center, and omega.
   void update(void);
+};
+
+//######################################################################
+//
+// cdRecord
+//
+//######################################################################
+
+/// bookkeepping class used by dynoContactor.
+class cdRecord {
+public:
+  /// the link (if any) for the object
+  link *l;
+
+  /// the obstacle (if any) for the object
+  cdPolyhedronObstacle *o;
+
+  /// the type of contact
+  dynoContactor::contactType type;
+
+  /// user callback function
+  userContactCB *cb;
+
+  /// user data
+  void *userData;
+
+  /// static friction
+  double muS;
+
+  /// dynamic friction
+  double muD;
+
+  /// stiffness
+  double kp;
+
+  /// damping
+  double kv;
+
+  /// constructor
+  cdRecord(link *L, dynoContactor::contactType Type,
+	   double MuS, double MuD,
+	   userContactCB *CB = NULL, void *UserData = NULL) {
+    l = L; type = Type; muS = MuS; muD = MuD; cb = CB; userData = UserData;
+    kp = kv = -1;
+    o = NULL;
+  }
+
+  /// constructor
+  cdRecord(cdPolyhedronObstacle *O, double MuS, double MuD) {
+    o = O; muS = MuS; muD = MuD;
+    l = NULL; type = dynoContactor::OBSTACLE; cb = NULL; userData = NULL;
+    kp = kv = -1;
+  }
 };
 
 #endif /* INCdynoCollision_h */

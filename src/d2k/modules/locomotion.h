@@ -41,6 +41,7 @@ class locomotorModule : public toolModule {
  protected:
   locomotorModule(void) {
     contactParts = NULL;
+    kp = kv = -1;
   }
 public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(locomotorModule);
@@ -85,10 +86,10 @@ class wheelModule : public locomotorModule {
 protected:
   joint *jt;
   wheelModule(void) { 
-    jt = NULL; radius = width = kp = kv = -1; winfo = NULL;
+    jt = NULL; radius = width = -1; winfo = NULL;
   }
 public:
-  double radius, width, kp, kv;
+  double radius, width;
   dynoWheelInfo *winfo;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(wheelModule);
@@ -160,6 +161,24 @@ public:
   virtual int requiresContext(void) const { return 0; }
   virtual int createGeometry(module::handedness which);
   virtual int isCylindrical(void) { return 0; }
+};
+
+/** a compliant spherical wheel.  The density of the surface 
+ * material is assumed
+ * to be 0.5kg/m^2, from which the mass of the wheel is computed.  <p>
+ * parameters:
+ * <ul>
+ * <li> 0 - wheel radius
+ * </ul>
+ */
+class balloonWheel : public sphericalWheel {
+ public:
+  MAKE_COVER_FUNCTIONS(balloonWheel);
+  DECLARE_PARENT_CLASS(sphericalWheel);
+
+  balloonWheel(void) { kp = 600; kv = 200; }
+
+  virtual int isCompliant(void) { return 1; }
 };
 
 /** a simple cylindrical foot. 

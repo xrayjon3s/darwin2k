@@ -31,17 +31,26 @@ DEFINE_CLASS_ID(footModule);
 DEFINE_CLASS_ID(simpleFoot);
 DEFINE_CLASS_ID(simpleWheel);
 DEFINE_CLASS_ID(sphericalWheel);
+DEFINE_CLASS_ID(balloonWheel);
 DEFINE_CLASS_ID(hexapodBase); 
 
 int locomotorModule::addContactInfo(dynoContactor *dc) {
+  int retval = 0;
+
   if (isCompliant()) {
-    // FINISH - addContactInfo for compliant contacts
-    return dc->addLink(tcpPart->l, 
-		       dynoContactor::COMPLIANT,
-		       1.0, 1.0, contactParts);
+    cdRecord *rec = dc->addLink(tcpPart->l, 
+				dynoContactor::COMPLIANT,
+				1.0, 1.0, contactParts);
+    if (rec) {
+      rec->kp = kp;
+      rec->kv = kv;
+      retval = 1;
+    }
+  } else {
+    if (dc->addLink(tcpPart->l, dynoContactor::POINT,
+		    1.0, 1.0, contactParts)) retval = 1;
   }
-  return dc->addLink(tcpPart->l, dynoContactor::POINT,
-		       1.0, 1.0, contactParts);
+  return retval;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -51,17 +60,29 @@ int locomotorModule::addContactInfo(dynoContactor *dc) {
 //////////////////////////////////////////////////////////////////////
 
 int wheelModule::addContactInfo(dynoContactor *dc) {
+  int retval = 0;
+  cdRecord *rec;
+
   dynoContactor::contactType ctype;
 
   if (isCompliant()) {
-    ctype = dynoContactor::COMPLIANT;
+    rec = dc->addLink(tcpPart->l, dynoContactor::COMPLIANT,
+		      1.0, 1.0, contactParts);
+    if (rec) {
+      retval = 1;
+      rec->kp = kp;
+      rec->kv = kv;
+    }
   } else {
     if (isCylindrical()) ctype = dynoContactor::CYLINDER;
-    else ctype = dynoContactor::CYLINDER;
+    else ctype = dynoContactor::SPHERE;
+
+    if (dc->addRollingLink(tcpPart->l, ctype,  
+			   1.0, 1.0, winfo, contactParts)) {
+      retval = 1;
+    }
   }
-  return dc->addRollingLink(tcpPart->l, ctype,  
-			    1.0, 1.0, winfo, contactParts);
-  
+  return retval;
 }
 
 int wheelModule::postInstantiationInit(void) {

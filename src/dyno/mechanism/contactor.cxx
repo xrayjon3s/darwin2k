@@ -99,9 +99,10 @@ int dynoContactor::update(int &violated, int shortCircuit) {
 //                            void *userData = NULL)
 //
 //######################################################################
-int dynoContactor::addLink(link *l, contactType type, double muS, double muD,
-			   ptrList *whichParts,
-			   userContactCB *cb, void *userData) {
+cdRecord *dynoContactor::addLink(link *l, contactType type, 
+				 double muS, double muD,
+				 ptrList *whichParts,
+				 userContactCB *cb, void *userData) {
   if (type == CYLINDER || type == SPHERE) {
     logError("dynoContactor::addLink");
     logPrintf("  use addRollingLink for CYLINDER and SPHERE contacts.\n");
@@ -114,14 +115,15 @@ int dynoContactor::addLink(link *l, contactType type, double muS, double muD,
   if (!cd->addLinkModel(l, whichParts, rec)) {
     logError("dynoContactor::addLink");
     logPrintf("  dynoCollisionDetector::addLinkModel failed\n");
-    return 0;
+    delete rec;
+    return NULL;
   }
   cd->createLinkObstaclePairs();
 
-  return 1;
+  return rec;
 }
 
-int dynoContactor::addRollingLink(link *l, contactType type, double muS, 
+cdRecord *dynoContactor::addRollingLink(link *l, contactType type, double muS, 
 				  double muD, dynoWheelInfo *winfo,
 				  ptrList *whichParts) {
   if (type != CYLINDER && type != SPHERE) {
@@ -136,11 +138,12 @@ int dynoContactor::addRollingLink(link *l, contactType type, double muS,
   if (!cd->addLinkModel(l, whichParts, rec)) {
     logError("dynoContactor::addLink");
     logPrintf("  dynoCollisionDetector::addLinkModel failed\n");
-    return 0;
+    delete rec;
+    return NULL;
   }
   cd->createLinkObstaclePairs();
 
-  return 1;
+  return rec;
 
 }
 
@@ -173,7 +176,7 @@ int dynoContactor::addMechanism(mechanism *m, contactType type,
 // int dynoContactor::addFixedObject(mpoly *p, double muS, double muD)
 //
 //######################################################################
-int dynoContactor::addFixedObject(mpoly *p, double muS, double muD) {
+cdRecord *dynoContactor::addFixedObject(mpoly *p, double muS, double muD) {
   cdPolyhedronObstacle *o = new cdPolyhedronObstacle;
   o->setObstacle(p, 1);
   cd->addObstacle(o);
@@ -183,7 +186,7 @@ int dynoContactor::addFixedObject(mpoly *p, double muS, double muD) {
   recs.addPtr(rec);
   cd->createLinkObstaclePairs();
 
-  return 1;
+  return rec;
 }
 
 //######################################################################
@@ -319,6 +322,7 @@ int dynoContactor::computeContacts(int shortCircuit) {
 	}
 	break;
 
+      case COMPLIANT:
       case FRICTIONLESS:
       case POINT:
       case SPHERE:
@@ -334,8 +338,7 @@ int dynoContactor::computeContacts(int shortCircuit) {
 
 	for (j = 0; j < patches->n; j++) {
 	  contactPatch *patch = (contactPatch *)(patches->list[j]);
-	  if (shortCircuit && 
-	      !(cdr->type & COMPLIANT) &&
+	  if (shortCircuit && !(cdr->type & COMPLIANT) &&
 	      patch->depth > tol) {
 	    if (verboseLevel >= SO_DEBUG) {
 	      logPrintf("dynoContactor: depth > tol; returning early\n");
@@ -412,6 +415,10 @@ int dynoContactor::makeContact(dynoContact *dc) {
     //###########################
     // compliant contact
     //###########################
+    compliantContactForce *inf = 
+      new compliantContactForce(dc->l, dc->xlink, dc->xcontact, dc->n,
+				dc->cdr1->kp, dc->cdr1->kv);
+    ds->addInfluence(inf);
 
     // create influence and constraint
     // FINISH
@@ -496,7 +503,7 @@ int dynoContactor::makeContact(dynoContact *dc) {
 //
 //######################################################################
 int dynoContactor::breakContact(dynoContact *c) {
-  int retval;
+  int retval = 1;
 
   if (c->otherData) {
 
@@ -522,6 +529,7 @@ int dynoContactor::breakContact(dynoContact *c) {
 	logError("dynoContactor::breakContact");
 	logPrintf("deleteInfluence(%s %p) failed\n",
 		  inf, inf->className());
+	retval = 0;
       }
     }
   }

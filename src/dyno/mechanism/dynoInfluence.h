@@ -203,6 +203,47 @@ public:
 
 //######################################################################
 //
+// compliantContactForce
+//
+//######################################################################
+
+/** an influence that simulates frictionless contact forces as a damped
+ * spring */
+class compliantContactForce : public dynoInfluence {
+ public:
+  MAKE_COVER_FUNCTIONS_NO_CONS(compliantContactForce);
+  DECLARE_PARENT_CLASS(dynoInfluence);
+
+  /// the link acted on by the influence
+  link *l;
+  
+  /// stiffness
+  double kp;
+
+  /// damping
+  double kv;
+
+  /// the body-space location of the original point of contact of the link
+  triple bodyPt;
+
+  /// the world location of the point of contact
+  triple worldPt;
+
+  /// surface normal of the fixed object at the point of contact
+  triple n;
+
+  compliantContactForce(link *L, const triple &bodyPoint, 
+			const triple &WorldPt, const triple &Nworld,
+			double Kp, double Kv) {
+    l = L; bodyPt = bodyPoint; worldPt = WorldPt, n = Nworld;
+    kp = Kp; kv = Kv;
+  }
+
+  int apply(void);
+};
+
+//######################################################################
+//
 // dynoLimiter
 //
 //######################################################################
