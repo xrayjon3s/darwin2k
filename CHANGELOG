@@ -1,3 +1,14 @@
+Changes since latest release:
+- Replaced SVD code; new stuff is more robust
+- Cleaned up files in matrix subdirs
+- Added metrics to demos
+- Changed tolerances for contact stuff
+- Added verification of constraints; everything seems to be physically 
+  realistic
+- Cleaned up evstandalone file parsing code
+- donlp2 interface code seems to be working, though donlp2 perhaps is not
+  the right solution for contact forces
+
 0.82.3 - October 16, 2000
 =========================
 - Added heaps of optional debugging printfs in dynamics code
