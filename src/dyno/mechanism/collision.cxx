@@ -334,7 +334,8 @@ dynoCollisionDetector::dynoCollisionDetector(void) {
   createITris = 1;
   checkMultiLink = 0;
   
-  pairs = NULL;
+  checkPairs = NULL;
+  contactPairs = NULL;
 }
 
 dynoCollisionDetector::~dynoCollisionDetector(void) {
@@ -355,13 +356,16 @@ void dynoCollisionDetector::freeIntersectionList(ptrList *oiList) {
   delete oiList;
 }
 
-cdBody *dynoCollisionDetector::addLinkModel(link *l, ptrList *whichParts, 
+cdBody *dynoCollisionDetector::addLinkModel(link *l, 
+					    dynoCollisionOperation op,
+					    ptrList *whichParts, 
 					    void *userData) {
   if (!links) links = new ptrList();
   //
   // first, create cdBodies for the root
   //
   cdBody *b = new cdBody;
+  b->flags = op;
   b->userData = userData;
   b->setLink(l, whichParts, createITris);
   links->addPtr(b);
@@ -459,6 +463,53 @@ int dynoCollisionDetector::addObjects(ptrList *p) {
   return retval;
 }
 
+static int computePairFlags(cdObject *o1, cdObject *o2) {
+  int pairFlag = 0;
+
+  if (IS_OF_TYPE(o1, cdBody, 1)) {
+    cdBody *b = (cdBody *)o1;
+
+    if (IS_OF_TYPE(o2, cdBody, 1)) {
+      cdBody *b2 = (cdBody *)o2;
+
+      if ((b->flags & DYNO_CHECK_LINK_COLLISIONS) ||
+	  (b2->flags & DYNO_CHECK_LINK_COLLISIONS)) {
+	pairFlag |= (int)DYNO_CHECK_LINK_COLLISIONS;
+      } 
+
+      if ((b->flags & DYNO_COMPUTE_LINK_CONTACTS) ||
+	  (b2->flags & DYNO_COMPUTE_LINK_CONTACTS)) {
+	pairFlag |= (int)DYNO_COMPUTE_LINK_CONTACTS;
+      } 
+
+    } else {
+      // o2 is an obstacle
+      if (b->flags & DYNO_CHECK_OBSTACLE_COLLISIONS) {
+	pairFlag |= DYNO_CHECK_OBSTACLE_COLLISIONS;
+      }
+      if (b->flags & DYNO_COMPUTE_OBSTACLE_CONTACTS) {
+	pairFlag |= DYNO_COMPUTE_OBSTACLE_CONTACTS;
+      }
+    }
+  } else {
+    // o1 is an obstacle
+
+    if (IS_OF_TYPE(o2, cdBody, 1)) {
+      cdBody *b2 = (cdBody *)o2;
+
+      if (b2->flags & DYNO_CHECK_OBSTACLE_COLLISIONS) {
+	pairFlag |= DYNO_CHECK_OBSTACLE_COLLISIONS;
+      }
+      if (b2->flags & DYNO_COMPUTE_OBSTACLE_CONTACTS) {
+	pairFlag |= DYNO_COMPUTE_OBSTACLE_CONTACTS;
+      }
+      
+    }
+  }
+
+  return pairFlag;
+}
+
 //////////////////////////////////////////////////////////////////////
 //
 // dynoCollisionDetector::createPairs() - for all pairs of objects, checks
@@ -470,13 +521,15 @@ int dynoCollisionDetector::createPairs(void) {
   int i, j, k;
   cdObject *o1, *o2;
   int updating = 0;
+  int pairFlag = 0;
 
   if (!objects || objects->n == 0) return 1;
 
-  if (pairs) {
+  if (checkPairs || contactPairs) {
     updating = 1;
   } else {
-    pairs = new ptrList;
+    if (!checkPairs) checkPairs = new ptrList(links->n*objects->n/2+1);
+    if (!contactPairs) contactPairs = new ptrList(links->n*objects->n/2+1);
   }
 
   for (i = 0; i < objects->n; i++) {
@@ -484,22 +537,38 @@ int dynoCollisionDetector::createPairs(void) {
 
     for (j = i+1; j < objects->n; j++) {
       o2 = getObject(j);
+      pairFlag = 0;
 
       if (updating && o2->processed) continue;
       if (o1->fixed && o2->fixed) continue;
 
       if (o1->ignoreList) {
 	for (k = 0; k < o1->ignoreList->n; k++) {
-	  if (o1->ignoreList->list[k] == o2) break;
+	  if (o1->ignoreList->list[k] == o2) {
+	    pairFlags = 0;
+	    break;
+	  }
 	}
       } 
-      if (!o1->ignoreList || k == o1->ignoreList->n) {
-	cdPair *pair = new cdPair(o1, o2);
-	pairs->addPtr(pair);
-	if (verboseLevel >= SO_DEBUG) {
-	  logPrintf("adding pair %s (%p) and %s (%p)\n",
+      pairFlag = computePairFlag(o1, o2);
+      if (pairFlag && (!o1->ignoreList || k == o1->ignoreList->n)) {
+
+	if ((pairFlag & DYNO_CHECK_OBSTACLE_COLLISIONS) ||
+	    (pairFlag & DYNO_CHECK_LINK_COLLISIONS)) {
+	  cdPair *pair = new cdPair(o1, o2, pairFlag);
+	  checkPairs->addPtr(pair);
+	}
+	    
+	if ((pairFlag & DYNO_COMPUTE_OBSTACLE_CONTACTS) ||
+	    (pairFlag & DYNO_COMPUTE_LINK_CONTACTS)) {
+	  cdPair *pair = new cdPair(o1, o2, pairFlag);
+	  contactPairs->addPtr(pair);
+	}
+	    
+	if (pairFlag && verboseLevel >= SO_DEBUG) {
+	  logPrintf("adding pair %s (%p) and %s (%p) (flags = %d)\n",
 		    pair->o1->name, pair->o1,
-		    pair->o2->name, pair->o2);
+		    pair->o2->name, pair->o2, pair->flags);
 	}
       }
     }
@@ -530,14 +599,24 @@ int dynoCollisionDetector::createLinkObstaclePairs(void) {
       if (updating && b->processed && o->processed) continue;
 
       int k;
+      if (!(b->flags & CHECK_OBSTACLE_COLLISIONS) && 
+	  !(b->flags & COMPUTE_OBSTACLE_CONTACTS)) {
+	continue;
+      }
       if (b->ignoreList) {
 	for (k = 0; k < b->ignoreList->n; k++) {
 	  if (b->ignoreList->list[k] == o) break;
 	}
       } 
       if (!b->ignoreList || k == b->ignoreList->n) {
-	cdPair *pair = new cdPair(b, o);
-	pairs->addPtr(pair);
+	if (b->flags & CHECK_OBSTACLE_COLLISIONS) {
+	  cdPair *pair = new cdPair(b, o, CHECK_OBSTACLE_COLLISIONS);
+	  checkPairs->addPtr(pair);
+	}
+	if (b->flags & COMPUTE_OBSTACLE_CONTACTS) {
+	  cdPair *pair = new cdPair(b, o, COMPUTE_OBSTACLE_CONTACTS);
+	  contactPairs->addPtr(pair);
+	}
 	if (verboseLevel >= SO_DEBUG) {
 	  logPrintf("adding pair %s (%p) and %s (%p)\n",
 		    pair->o1->name, pair->o1,
@@ -574,14 +653,14 @@ int dynoCollisionDetector::checkCollisions(int onlyFirst) {
   double r1[3][3], r2[3][3];
   double t1[3], t2[3];
 
-  if (!pairs) return 0;
+  if (!checkPairs || checkPairs->n <= 0) return 0;
 
   numCollisions = 0;
 
-  for (i = 0; i < pairs->n; i++) {
-    cdPair *p = getPair(i);
+  for (i = 0; i < checkPairs->n; i++) {
+    cdPair *p = getCheckPair(i);
     
-    if (!(p->flags & CHECK_ONLY) || !p->o1->active || !p->o2->active) continue;
+    if (!p->o1->active || !p->o2->active) continue;
 
     p->o1->getPose(r1, t1);
     p->o2->getPose(r2, t2);
@@ -610,13 +689,24 @@ int dynoCollisionDetector::removeObject(cdObject *o) {
   int i;
 
   // first, remove all pairs referencing the object
-  if (pairs) {
-    for (i = 0; i < pairs->n; i++) {
-      cdPair *p = getPair(i);
+  if (checkPairs) {
+    for (i = 0; i < checkPairs->n; i++) {
+      cdPair *p = getCheckPair(i);
       if (p->o1 == o || p->o2 == o) {
 	delete p;
       }
-      pairs->removePtr(i);
+      checkPairs->removePtr(i);
+      i--;
+    }
+  }
+
+  if (contactPairs) {
+    for (i = 0; i < contactPairs->n; i++) {
+      cdPair *p = getContactPair(i);
+      if (p->o1 == o || p->o2 == o) {
+	delete p;
+      }
+      contactPairs->removePtr(i);
       i--;
     }
   }

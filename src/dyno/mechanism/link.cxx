@@ -532,7 +532,7 @@ int link::computeIntersections(ptrList *mpolyList, ptrList *intersections,
       insidePolys.addPtr(ip->mp);
       inside = 1;
     } else {
-      // already inside; need to se if we're inside *another* poly,
+      // already inside; need to see if we're inside *another* poly,
       // leaving a poly but still inside (e.g. overlapping polyhedra),
       // or leaving the last poly
       if (insidePolys.isPresent(ip->mp)) {

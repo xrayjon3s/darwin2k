@@ -158,9 +158,10 @@ public:
 };
 
 enum dynoCollisionOperation { NONE = 0, 
-			      CHECK_OBSTACLE_COLLISION = 1,
-			      CHECK_LINK_COLLISIONS = 2,
-			      COMPUTE_OBSTACLE_CONTACTS = 4 
+			      DYNO_CHECK_OBSTACLE_COLLISIONS = 1,
+			      DYNO_CHECK_LINK_COLLISIONS = 2,
+			      DYNO_COMPUTE_OBSTACLE_CONTACTS = 4,
+			      DYNO_COMPUTE_LINK_CONTACTS
 };
 
 /// a pair of objects that should be checked for collisions
@@ -169,7 +170,8 @@ public:
   cdObject *o1, *o2;
   dynoCollisionOperation flags;
 
-  cdPair(cdObject *O1 = NULL, cdObject *O2 = NULL) { o1 = O1; o2 = O2; }
+  cdPair(cdObject *O1 = NULL, cdObject *O2 = NULL,
+	 dynoCollisionOperation flags) { o1 = O1; o2 = O2; flags = Flags; }
 };
 
 /** Indicates the level of mechanism self-collisions that should be checked
@@ -230,8 +232,13 @@ public:
   /// combined list of objects (union of links and obstacles)
   ptrList *objects; 
 
-  /// the list of pairs of objects that should be checked for collisions
-  ptrList *pairs;
+  /** the list of pairs of objects for which contacts should be computed
+   * by computeIntersections() */
+  ptrList *contactPairs;
+
+  /** the list of pairs of objects that should be checked for collisions
+   * by checkCollisions() */
+  ptrList *checkPairs;
 
   MAKE_COVER_FUNCTIONS(dynoCollisionDetector);
   DECLARE_PARENT_CLASS(synObject);
@@ -265,7 +272,8 @@ public:
    * example, wheel-terrain contacts are being computed and parts of the
    * wheel link that are not on the rim of the wheel should be ignored.
    */
-  cdBody *addLinkModel(link *l, ptrList *whichParts = NULL, 
+  cdBody *addLinkModel(link *l, dynoCollisionOperation op, 
+		       ptrList *whichParts = NULL, 
 		       void *userData = NULL);
 
   /// adds 'o' to the list of obstacles
@@ -303,7 +311,8 @@ protected:
   int addObject(cdObject *o);
   int addObjects(ptrList *p);
 
-  cdPair *getPair(int i) { return (cdPair *)(pairs->list[i]); }
+  cdPair *getContactPair(int i) { return (cdPair *)(contactPairs->list[i]); }
+  cdPair *getCheckPair(int i) { return (cdPair *)(checkPairs->list[i]); }
 };
 
 typedef int (userContactCB)(void *userData, cdObjectIntersection *cdoi);
