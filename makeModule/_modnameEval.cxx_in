@@ -8,45 +8,144 @@
 
 #include <time.h>
 #include <darwin2k/globals.h> 
+#include <darwin2k/dynoUser.h>
+#include <darwin2k/synDB.h>
 #include <darwin2k/configuration.h>
 #include <darwin2k/paramParser.h>
 #include <darwin2k/matrixAux.h>
-#include <darwin2k/obstacles.h>
-#include <darwin2k/collision.h>
-#include <darwin2k/payload.h>
-#include <darwin2k/path.h>
-#include <darwin2k/solver.h>
-#include <darwin2k/synDB.h>
 #include "@modname@Eval.h"
 // #include "@modname@Controller.h"
 #include "@modname@Modules.h"
 
 DEFINE_CLASS_ID(@modname@Evaluator);
 
+// constructor
 @modname@Evaluator::@modname@Evaluator(void) { 
 }
 
+// destructor
 @modname@Evaluator::~@modname@Evaluator(void) {
 }
 
+// this method reads parameters from the specified file.
 int @modname@Evaluator::readParams(const char *filename) {
+  // if this class is not directly derived from evaluator, replace
+  // evaluator:: with <parentClass>::
+  int retval = evaluator::readParams(filename);
+  int foo;
+  double bar;
+  int optional;
+  
+  // read the required parameters
+  retval &= EVparser.GET_INT(foo);
+  retval &= EVparser.GET_DOUBLE(bar);
+
+  // read the optional parameters.  The QGET_* macros won't complain
+  // if their parameter isn't defined in the p-file
+  EVparser.QGET_INT(optional);
+
+  if (!retval) {
+    logError("@modname@Evaluator::readParams");
+    logPrintf("  failed to parse parameter file %s\n", filename);
+  }
+
+  return retval;
 }
 
 int @modname@Evaluator::postComponentInit(void) {
+  // if this class is not directly derived from evaluator, replace
+  // evaluator:: with <parentClass>::
+  int retval = evaluator::postComponentInit();
+
+  // do class-specific stuff here.  set retval to 0 if something fails.
+
+  // if we want to find a jointController in the list of evComponents,
+  // we'd do this:
+  jointController *jc = getEvComponentByClassName(this, jointController, 1);
+
+  if (!retval) {
+    logError("@modname@Evaluator::postComponentInit");
+    logPrintf("  something went wrong! (see above for possible messages\n");
+  }
+
+  return retval;
 }
 
 
 int @modname@Evaluator::init(configuration *Cfg) {
+  // if this class is not directly derived from evaluator, replace
+  // evaluator:: with <parentClass>::
+  int retval = evaluator::init(Cfg);
+
+  // allocate stuff and perform configuration-dependent initialization.
+  // note that evaluator::init() will set cfg to Cfg.
+
+  return retval;
 }
 
+int @modname@Evaluator::cleanup(void) {
+  // de-allocate anything allocated in init()
+
+  // if this class is not directly derived from evaluator, replace
+  // evaluator:: with <parentClass>::
+  return evaluator::cleanup(Cfg);
+}
+
+// evaluates the configuration passed to init()
 int @modname@Evaluator::evaluateConfiguration(void) {
+  int retval = 1;
+  int done = 0;
+
+  // this won't do anything if we're not using a display
+  initDisplay();
+
+  // reset the metrics, as this may not be the first evaluation
+  resetMetrics(&metrics);
+
+  // apply the non-state-dependent metrics
+  applyMetrics(&metrics, this, 1, 0);
+
+  // we might want to loop until some condition is met (i.e. done == 1),
+  // or until there's a timeout (either in realtime or in simulation)
+  while (!done && !checkTimeout() && ds->currentTime < simTimeout) {
+
+    // take a simulation step
+    ds->stepForward(dt);
+
+    // update the display and see if the user terminated the simulation
+    if (updateDisplay()) break;
+
+    // apply the state-dependent metrics
+    applyMetrics(&metrics, this, 0, 1);
+
+    // we may also want to set 'done' if we've detected some termination
+    // condition (either success or failure)
+  }
+
+  // this won't do anything if we're not using a display
+  cleanupDisplay();
+
+  return retval;
 }
 
+// this adds our special classes to the database so that they can be
+// instantiated by classname (e.g. through the p-file)
 int initializeUserEvalDB(void) {
   printf("Adding @modname@ types.\n");
   fflush(stdout);
+
+  // add the evaluator
   ADD_DB_TYPE(evaluator, @modname@Evaluator, NULL);
+
+  // if we have any specialized modules, add them too
+  // ADD_DB_TYPE(module, @modname@Module, NULL);
+
+  // if we have any specialized evComponents, add them
+  // ADD_DB_TYPE(evComponent, @modname@Component, NULL);
   return 1;
 } 
 
+// dlsym reads symbols from a dynamic library, but we have to look up
+// the symbols as if they were C (not C++).  So, we use this macro to
+// make a cover function for initializeUserEvalDB().
 MAKE_C_DB_COVER(Eval);

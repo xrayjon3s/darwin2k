@@ -9,24 +9,29 @@
 #ifndef INC@modname@Eval_h
 #define INC@modname@Eval_h
 
-#include <darwin2k/pathEvaluator.h>
+#include <darwin2k/evaluator.h>
 
 class @modname@Controller;
 
-class @modname@Evaluator : public pathEvaluator {
+class @modname@Evaluator : public evaluator {
 public:
   @modname@Evaluator(void);
   ~@modname@Evaluator(void);
 
+  // this creates methods and members needed for runtime typing
   MAKE_COVER_FUNCTIONS(@modname@Evaluator);
-  DECLARE_PARENT_CLASS(pathEvaluator);
+
+  // this is also needed for runtime typing.  put in the proper
+  // parent class if this class is not directly derived from evaluator.
+  DECLARE_PARENT_CLASS(evaluator);
 
   ////////////////////////////////////////
-  // methods inheritied from pathEvaluator()
+  // methods inheritied from evaluator()
   ////////////////////////////////////////
   virtual int readParams(const char *fname);
   virtual int postComponentInit(void);
   virtual int init(configuration *Cfg);
+  virtual int cleanup(configuration *Cfg);
   virtual int evaluateConfiguration(void);
 };
 
