@@ -480,7 +480,7 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
       if (obj->params.saveAfterDecimation) {
 	logPrintf("Wrote init.l\n");
 	obj->composeFilename(str, "init.l");
-	obj->pdb->writePopulation("str.l");
+	obj->pdb->writePopulation(str);
       }
       writeScatterPlots(obj);
     }
