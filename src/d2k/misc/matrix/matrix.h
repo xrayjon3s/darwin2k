@@ -305,6 +305,11 @@ public:
   friend int mmult(matrix &result, const matrix &a, const matrix &b);
   friend int mmult(matrix &result, const matrix &a, const matrix &b,
 		   int *ignoredR, int *ignoredC);
+  // computes result = A*transpose(B)
+  friend int mmultTranspose(matrix &result, const matrix &A, const matrix &B);
+  // multiplies M by the diagonal matrix represented by D
+  friend int diagMatrixMult(matrix &M, const vector &D);
+
   friend int outerProduct(matrix &result, const vector &v1, const vector &v2);
   friend int outerProduct(matrix &result, const triple &v1, const triple &v2);
 

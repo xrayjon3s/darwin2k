@@ -619,6 +619,67 @@ int mmult(matrix &result, const matrix &m1, const matrix &m2) {
 }
 
 
+int mmultTranspose(matrix &result, const matrix &m1, const matrix &m2) {
+  int row, col, i, j;
+  double *p1, *p2;
+  double *pr;
+
+  if (m1.nc != m2.nc) {
+    logError("mmult");
+    logPrintf("badly sized matrices: %dx%d vs %dx%d\n",
+	      m1.nr, m1.nc, m2.nr, m2.nc);
+    return 0;
+  }
+
+  if (result.nr == 0) {
+    result.resize(m1.nr, m2.nr);
+  } else if (result.nr != m1.nr || result.nc != m2.nr) {
+    logError("mmult");
+    logPrintf("result matrix is wrong dimension %dx%d = (%dx%d) x (%dx%d)T\n",
+	    result.nr, result.nc, m1.nr, m1.nc, m2.nr, m2.nc);
+    return 0;
+  }
+
+  pr = result.ptr;
+  p1 = m1.ptr;
+
+  for (row = 0; row < result.nr; row++, p1 += m1.nc) {
+    p2 = m2.ptr;
+    for (col = 0; col < result.nc; col++, pr++) {
+      *pr = 0.0;
+      for (i = 0; i < m1.nc; i++, p2++) {
+	*pr += p1[i] * *p2;
+      }
+    }
+  }
+
+  return 1;
+}
+
+int diagMatrixMult(matrix &M, const vector &D) {
+  int r, c;
+  double *p1;
+  const double *p2;
+
+  if (M.ncols() != D.size()) {
+    logError("diagMatrixMult");
+    logPrintf("M's # columns (%d) must equal D's size (%d)\n",
+	      M.nc, D.size());
+    return 0;
+  }
+
+  p1 = M.ptr;
+  for (r = 0; r < M.nr; r++) {
+    p2 = D.elem();
+    for (c = 0; c < M.nc; c++, p1++, p2++) {
+      *p1 *= *p2;
+    }
+  }
+
+  return 1;
+}
+
+
 int mmult(matrix &result, const matrix &m1, const matrix &m2,
 	  int *ignoredR, int *ignoredC) {
   int row, col, i, j;
