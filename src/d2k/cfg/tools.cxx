@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: tools.cxx,v 1.1 2001/12/12 04:38:10 xrayjones Exp $
+// $Id: tools.cxx,v 1.2 2001/12/12 22:42:56 xrayjones Exp $
 //
 // Change History:
 //   $Log: tools.cxx,v $
+//   Revision 1.2  2001/12/12 22:42:56  xrayjones
+//   Fixed bug re: tool::contactParts
+//
 //   Revision 1.1  2001/12/12 04:38:10  xrayjones
 //   Changes in collision detection for more generalized use
 //
@@ -44,6 +47,7 @@ toolModule::toolModule(const toolModule &other) {
   as = NULL;
   tcpPart = NULL;
   cfg = other.cfg;
+  contactParts = NULL;
   
   for (i = 0; i < other.params->n; i++) {
     params->addPtr(new param);

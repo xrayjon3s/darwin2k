@@ -18,6 +18,15 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
+// CVS ID:
+// $Id: configuration.h,v 1.44 2001/12/12 22:42:56 xrayjones Exp $
+//
+// Change history:
+// $Log: configuration.h,v $
+// Revision 1.44  2001/12/12 22:42:56  xrayjones
+// Fixed bug re: tool::contactParts
+//
+//
 //######################################################################
 
 /*MAKEDOC++ -- this comment causes doc++ to be run on this file */
