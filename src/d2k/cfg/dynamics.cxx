@@ -271,7 +271,7 @@ int configuration::removeConstraint(constraint *dc) {
   if (!dc->deleteConstraintEquations()) {
     if (dynamicVerboseLevel >= SO_ERRORS) {
       logError("configuration::removeConstraint");
-      logPrintf("constraint %p (%s)->deleteConstraintEquations() return 0.\n",
+      logPrintf("constraint %p (%s)->deleteConstraintEquations returned 0\n",
 		dc, dc->className());
     }
     return 0;
@@ -388,18 +388,10 @@ void configuration::updateAfterImpulse(vector *TmV) {
 
   dynamicsDirty = 0;
   
-  if (TmV) *TmV = *T - *V;
-  *accCmd = *Minv * (*TmV);
-  /*
-  if (!doLUD(*M, *accCmd, *TmV, locked)) {
-    if (dynamicVerboseLevel >= SO_ERRORS) {
-      logError("configuration::updateAfterImpulse");
-      logPrintf("  doLUD failed.\n");
-      PRINT_MATRIX(*M);
-      PRINT_VECTOR(*TmV);
-    }
+  if (TmV) {
+    *TmV = *T - *V;
+    *accCmd = *Minv * (*TmV);
   }
-  */
 }
 
 int configuration::addJointLimitConstraints(void) {
