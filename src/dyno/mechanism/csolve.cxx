@@ -135,6 +135,7 @@ int constraintSolver::composeMatrices(const vector &TmV) {
     if (constraintFromIndex) delete [] constraintFromIndex;
 
     ignored = new int[n];
+    bzero(ignored, n*sizeof(int));
     driveForce = new int[n];
     sign = new int[n];
     constraintFromIndex = new constraint *[newN];
