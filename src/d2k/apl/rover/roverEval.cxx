@@ -176,6 +176,7 @@ int roverEvaluator::init(configuration *Cfg) {
   }
   
   dc->cd->checkSelfCollisions = DYNO_CD_ALL;
+  dc->cd->checkMultiLink = 1;
 
   toolLinks.clear();
 
