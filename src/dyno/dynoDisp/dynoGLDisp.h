@@ -25,6 +25,9 @@
 
 #include <forms.h>
 #ifdef D2K_INTERNAL
+# include <dyno.h>
+# include <dynoCollision.h>
+# include <dynoInfluence.h>
 # include <ptrList.h>
 # include <dynoDisp.h>
 # include <dynoGLForm.h>
@@ -36,9 +39,11 @@
 
 class tmatrix;
 class link;
+class mpoly;
 class paramParser;
 class linkGLDisplay;
 class objGLDisplay;
+class dynoCollisionDetector;
 
 class dynoGLParams {
 public:
@@ -183,6 +188,47 @@ public:
   
   virtual int makeDisplay(void) { return 1; }
   dynoGLDisplay *disp(void) { return (dynoGLDisplay *)dynoDisp; }
+  virtual int updateAndDraw(void);
+};
+
+
+//////////////////////////////////////////////////////////////////////
+// mpolyGLDisplay 
+//////////////////////////////////////////////////////////////////////
+class mpolyGLDisplay : public objGLDisplay {
+public:
+  mpolyGLDisplay(mpoly *MP, dynoGLDisplay *SynDisp) : 
+    objGLDisplay(NULL, SynDisp) {
+    mp = MP;
+  }
+  
+  mpoly *mp;
+
+  MAKE_COVER_FUNCTIONS_NO_CONS(mpolyGLDisplay);
+  DECLARE_PARENT_CLASS(objGLDisplay);
+  
+  virtual int makeDisplay(void);
+};
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// dynoCollisionGLDisplay 
+//
+//////////////////////////////////////////////////////////////////////
+class dynoCollisionGLDisplay : public objGLDisplay {
+public:
+  dynoCollisionGLDisplay(dynoCollisionDetector *DC, dynoGLDisplay *SynDisp) : 
+    objGLDisplay(DC, SynDisp) {
+    dc = DC;
+  }
+  
+  dynoCollisionDetector *dc;
+
+  MAKE_COVER_FUNCTIONS_NO_CONS(dynoCollisionGLDisplay);
+  DECLARE_PARENT_CLASS(objGLDisplay);
+  
+  virtual int makeDisplay(void);
 };
 
 #endif /* INCdynoGLDisp_h */

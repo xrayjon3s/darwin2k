@@ -37,7 +37,7 @@ int dsolveVerboseLevel = SO_WARNINGS;
 int svalVerboseLevel = SO_WARNINGS;
 int solverVerboseLevel = SO_WARNINGS;
 
-int intersectVerboseLevel = SO_WARNINGS;
+int intersectVerboseLevel = SO_ERRORS;
 int patchVerboseLevel = SO_WARNINGS;
 int patchDebugCount = 0;
 int patchBreakpoint = -1;

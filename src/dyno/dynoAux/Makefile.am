@@ -1,6 +1,7 @@
 d2klib_LIBRARIES = libdynoAux.a
 libdynoAux_a_SOURCES = \
-	geometry.cxx
+	geometry.cxx \
+    	dynoAux.cxx
 
 d2kinclude_HEADERS = \
 	dynoGeometry.h\

@@ -19,6 +19,9 @@ double viscousFriction = -1;
 double inertia = -1;
 int lockJoint = -1;
 dynoTimer *timer = NULL;
+dynoContactor *dc = NULL;
+int dcAddLinks = 0;
+int readObstacles = 0;
 
 void setInertia(mechanism *m) {
   int j, k, sum;
@@ -114,8 +117,8 @@ int test3(void) {
   mechanism *m;
   int error;
 
-  as1 = makeElbowJoint(NULL, 0.2, 0.2, 0.5, 2700, G_BLUE1, G_BLUE2);
-  as2 = makeElbowJoint(NULL, 0.2, 0.2, 0.5, 2700, G_BLUE1, G_BLUE2);
+  as1 = makeElbowJoint(NULL, 0.2, 0.2, 0.6, 2700, G_BLUE1, G_BLUE2);
+  as2 = makeElbowJoint(NULL, 0.2, 0.2, 0.6, 2700, G_BLUE1, G_BLUE2);
   connectAssemblies(as1, 1, as2, 1);
 
   if ((m = as1->connectParts(baseType, SO_DEBUG))) {
@@ -202,10 +205,15 @@ int main(int argc, char *argv) {
   int i, j, k;
   int addTimer = 0;
   int printState = 0;
+  const char *obstacleFilename;
 
   ds = new dynamicSystem;
 
-  parser.parseFile("test.p");
+  if (!parser.parseFile("test.p")) {
+    logError("main");
+    logPrintf("  couldn't parse test.\n");
+    exit(-1);
+  }
   parser.GET_INT(whichTest);
   if (parser.GET_INT(freeBase)) {
     if (freeBase == 0) baseType = mechanism::FIXED_BASE;
@@ -224,6 +232,8 @@ int main(int argc, char *argv) {
   parser.QGET_INT(lockJoint);
   parser.QGET_INT(addTimer);
   parser.QGET_INT(printState);
+  parser.QGET_INT(readObstacles);
+  parser.QGET_INT(dcAddLinks);
 
   if (parser.QGET_QUATERNION(initQ)) {
     PRINT_QUATERNION(initQ);
@@ -234,11 +244,28 @@ int main(int argc, char *argv) {
   if (parser.QGET_TRIPLE(gravity)) {
     gravityInfluence = new uniformField(gravity);
   }
+
   if (whichTest < 0 || whichTest > numfuncs) {
     logError("main");
     logPrintf("  whichTest must be between 0 and %d, inclusive\n", 0, 
 	      numfuncs-1);
     exit(-1);
+  }
+
+  if (readObstacles) {
+    if (parser.QGET_STRING(obstacleFilename)) {
+      logPrintf("reading obstacles from %s\n", obstacleFilename);
+      dc = daInitializeObstacles(ds, obstacleFilename);
+      if (!dc) {
+	logError("main");
+	logPrintf("daInitializeObstacles failed\n");
+	exit(-1);
+      }
+    } else {
+      logError("main");
+      logPrintf("  readObstacles = 1, but no obstacleFilename\n");
+      exit(-1);
+    }
   }
 
   if (!(testfuncs[whichTest])()) {
@@ -250,6 +277,15 @@ int main(int argc, char *argv) {
   for (i = 0; i < ds->numMechs(); i++) {
     mechanism *m = ds->getMech(i);
     setLock(m); 
+    if (dcAddLinks) {
+      logPrintf("adding mech %d to contactor\n");
+      if (!dc->addMechanism(ds->getMech(i), dynoContactor::POINT,
+			    0.5, 0.5)) {
+	logError("main");
+	logPrintf("dynoContactor::addMechanism failed for mech %d\n", i);
+	exit(-1);
+      }
+    }
   }
 
   parser.QGET_INT(useSpring);

@@ -338,6 +338,7 @@ cdBody *dynoCollisionDetector::addLinkModel(link *l, void *userData) {
   b->userData = userData;
   b->setLink(l, createITris);
   links->addPtr(b);
+  addObject(b);
 
   return b;
 }
@@ -441,6 +442,8 @@ int dynoCollisionDetector::createPairs(void) {
   cdObject *o1, *o2;
   int updating = 0;
 
+  if (!objects || objects->n == 0) return 1;
+
   if (pairs) {
     updating = 1;
   } else {
@@ -480,10 +483,9 @@ int dynoCollisionDetector::createPairs(void) {
 // in each pair, the first object will be for a link and the second
 // for an obstacle
 int dynoCollisionDetector::createLinkObstaclePairs(void) {
-  addObjects(obstacles);
-  addObjects(links);
-  
   int updating = 0;
+
+  if (!links || links->n == 0 || !obstacles || !obstacles->n) return 1;
 
   if (pairs) {
     updating = 1;

@@ -124,14 +124,14 @@ int constraint::removeFromSystem(void) {
   }
   inSystem = 0;
   if (!mech) {
-    logError("constraint::addToSystem");
+    logError("constraint::removeFromSystem");
     logPrintf("  %s constraint's mech is NULL\n", className());
     return 0;
   }
 
   if (mech->ds) {
     if (!mech->ds->removeConstraint(this)) {
-      logError("constraint::addToSystem");
+      logError("constraint::removeFromSystem");
       logPrintf("  dynamicSystem::addConstraint failed for %s\n", className());
       return 0;
     }
@@ -142,7 +142,7 @@ int constraint::removeFromSystem(void) {
       }
     }
   } else {
-    logError("constraint::addToSystem");
+    logError("constraint::removeFromSystem");
     logPrintf("  mechanism doesn't have an associated dynamicSystem\n");
     logPrintf("  dynamicSystem::addMechanism() must be called\n");
     logPrintf("  before creating a constraint on a mechanism\n");
@@ -194,10 +194,7 @@ rigidClosure::rigidClosure(link *L1, triple Pt1) {
 //
 //////////////////////////////////////////////////////////////////////
 rigidClosure::~rigidClosure(void) {
-  deleteConstraintEquations();
-
-  vDotDiff->unref();
-  omegaDotDiff->unref();
+  //deleteConstraintEquations();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -213,6 +210,26 @@ int rigidClosure::init(void) {
     otherMechs->addPtr(l2->mech);
   }
   
+  findex = -1;
+  resizeJacobian();
+
+  vDotDiff = NULL;
+  omegaDotDiff = NULL;
+  vDot1 = NULL;
+  vDot2 = NULL;
+
+  return 1;
+}
+
+int rigidClosure::createConstraintEquations(void) {
+  if (vDotDiff) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("rigidClosure::init");
+      logPrintf("svals have already been allocated.\n");
+    }
+    return 0;
+  }
+  
   vDot1 = new svTripleResult(mech->systemDOFs);
 
   *vDot1 = (*l1->omegaDotS ^ worldPt1);
@@ -226,19 +243,6 @@ int rigidClosure::init(void) {
     vDot2 = NULL;
   }
   
-  findex = -1;
-  resizeJacobian();
-
-#if DO_CHECKS
-  if (vDotDiff) {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("rigidClosure::init");
-      logPrintf("svals have already been allocated.\n");
-    }
-    return 0;
-  }
-#endif
-
   vDotDiff = new svTripleResult(mech->systemDOFs+1);
   omegaDotDiff = new svTripleResult(mech->systemDOFs+1);
 
@@ -248,20 +252,6 @@ int rigidClosure::init(void) {
   vDotDiff->name = "vDotDiff";
   omegaDotDiff->name = "omegaDotDiff";
   
-  return 1;
-}
-
-int rigidClosure::createConstraintEquations(void) {
-#if DO_CHECKS
-  if (!vDotDiff) {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("rigidClosure::createConstraintEquations");
-      logPrintf("svals have not been allocated.\n");
-    }
-    return 0;
-  }
-#endif
-
   if (vDot2) {
     // the constraint eqn is simply vDot1 - vDot2 = 0
     *vDotDiff = *vDot1 - *vDot2;
@@ -282,18 +272,11 @@ int rigidClosure::createConstraintEquations(void) {
 }
 
 int rigidClosure::deleteConstraintEquations(void) {
-#if DO_CHECKS
-  if (!vDotDiff) {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("rigidClosure::deleteConstraintEquations");
-      logPrintf("no constraint equations to delete.\n");
-    }
-    return 0;
-  }
-#endif
+  if (vDotDiff) vDotDiff->unref();
+  if (omegaDotDiff) omegaDotDiff->unref();
 
-  vDotDiff->removeAll();
-  omegaDotDiff->removeAll();
+  vDotDiff = NULL;
+  omegaDotDiff = NULL;
 
   return 1;
 }
@@ -559,12 +542,6 @@ tetherConstraint::tetherConstraint(link *L,
 
   worldPt = l->T(bodyPt);
 
-  acc = new svScalarResult(mech->systemDOFs + 1);
-  acc->ref();
-
-  // vDotDot will be ref'd by acc, which uses it
-  vDotDot = new svTripleResult(mech->systemDOFs + 1);
-
   if (!len) {
     len = &myLen;
     *len = abs(anchorPt - l->T(bodyPt));
@@ -575,7 +552,7 @@ tetherConstraint::tetherConstraint(link *L,
 }
 
 tetherConstraint::~tetherConstraint(void) {
-  deleteConstraintEquations();
+  //deleteConstraintEquations();
 }
 
 void tetherConstraint::print(int printVal) {
@@ -621,6 +598,12 @@ int tetherConstraint::eval(int onlyConst) {
 }
 
 int tetherConstraint::createConstraintEquations(void) {
+  acc = new svScalarResult(mech->systemDOFs + 1);
+  acc->ref();
+
+  // vDotDot will be ref'd by acc, which uses it
+  vDotDot = new svTripleResult(mech->systemDOFs + 1);
+
   *vDotDot = *l->vcDotS;
   *vDotDot += (*l->omegaDotS ^ pc) + centripetalAcc;
   vDotDot->name = "vDotDot";
@@ -680,7 +663,8 @@ const double *tetherConstraint::getCoefficients(int whichDof) const {
 }
 
 int tetherConstraint::deleteConstraintEquations(void) {
-  if (acc) *acc = 0;
+  if (acc) acc->unref();
+  acc = NULL;
   return 1;
 }
 
@@ -873,16 +857,14 @@ contactConstraint::contactConstraint(link *L, const triple &Xlink,
   C.resize(1);
   Cdot.resize(1);
 
-  accn = new svScalarResult(mech->systemDOFs + 1);
-  accn->ref();
   resizeJacobian();
+  accn = NULL;
 
   tol = Tol;
 }
 
 contactConstraint::~contactConstraint(void) {
-  deleteConstraintEquations();
-  accn->unref();
+  //deleteConstraintEquations();
 }
 
 void contactConstraint::print(int printVal) {
@@ -928,6 +910,9 @@ int contactConstraint::eval(int onlyConst) {
 //
 //////////////////////////////////////////////////////////////////////
 int contactConstraint::createConstraintEquations(void) {
+  accn = new svScalarResult(mech->systemDOFs + 1);
+  accn->ref();
+
   // acceleration of the contact point =
   // vcDot + dot(cross(omegaDot, pc), n)
   // I forget why crossProdN is left out--maybe because it only depends
@@ -938,7 +923,8 @@ int contactConstraint::createConstraintEquations(void) {
 }
 
 int contactConstraint::deleteConstraintEquations(void) {
-  *accn = 0;
+  if (accn) accn->unref();
+  accn = NULL;
   return 1;
 }
 
@@ -993,47 +979,38 @@ int contactConstraint::violated(void) {
 frictionContact::frictionContact(void) : contactConstraint() {
   C.resize(3);
   Cdot.resize(3);
-  acc = new svTripleResult(mech->systemDOFs + 1);
-  accx = new svScalarResult(mech->systemDOFs + 1);
-  accy = new svScalarResult(mech->systemDOFs + 1);
 
-  acc->ref();
-  accx->ref();
-  accy->ref();
   dx = dy = 0;
   dirInitialized = 0;
   muS = muD = 0;
   resizeJacobian();
   atForceLimit = 0;
   mech = NULL;
+  acc = NULL;
+  accn = NULL;
+  accx = NULL;
+  accy = NULL;
 }
 
 frictionContact::frictionContact(link *L, const triple &Xlink, 
 				 const triple &Cworld, const triple &N,
 				 double Tol) :
-  contactConstraint(l, Xlink, Cworld, N, Tol) 
+  contactConstraint(L, Xlink, Cworld, N, Tol) 
 {
   C.resize(3);
   Cdot.resize(3);
-  acc = new svTripleResult(mech->systemDOFs + 1);
-  accx = new svScalarResult(mech->systemDOFs + 1);
-  accy = new svScalarResult(mech->systemDOFs + 1);
-
-  acc->ref();
-  accx->ref();
-  accy->ref();
   dx = dy = 0;
   dirInitialized = 0;
   muS = muD = 0;
   resizeJacobian();
+  acc = NULL;
+  accn = NULL;
+  accx = NULL;
+  accy = NULL;
 }
 
 frictionContact::~frictionContact(void) {
-  deleteConstraintEquations();
-  acc->unref();
-  accx->unref();
-  accy->unref();
-  // accn handled by ~contactConstraint()
+  //deleteConstraintEquations();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1124,8 +1101,23 @@ int frictionContact::eval(int onlyConst) {
 }
 
 int frictionContact::createConstraintEquations(void) {
-  *acc = *l->vcDotS + (*l->omegaDotS ^ pc) +
-    centripetalAcc;
+  if (acc) {
+    logError("frictionContact::createConstraintEquations");
+    logPrintf("  equations already allocated\n");
+    return 0;
+  }
+
+  acc = new svTripleResult(mech->systemDOFs + 1);
+  accx = new svScalarResult(mech->systemDOFs + 1);
+  accy = new svScalarResult(mech->systemDOFs + 1);
+  accn = new svScalarResult(mech->systemDOFs + 1);
+
+  acc->ref();
+  accx->ref();
+  accy->ref();
+  accn->ref();
+
+  *acc = *l->vcDotS + (*l->omegaDotS ^ pc) + centripetalAcc;
   *accx = (*acc * tx);
   *accy = (*acc * ty);
   *accn = (*acc * n);
@@ -1133,10 +1125,16 @@ int frictionContact::createConstraintEquations(void) {
 }
 
 int frictionContact::deleteConstraintEquations(void) {
-  acc->set(NULL);
-  *accx = 0;
-  *accy = 0;
-  *accn = 0;
+  if (accx) accx->unref();
+  if (accy) accy->unref();
+  if (accn) acc->unref();
+  if (acc) acc->unref();
+
+  accx = NULL;
+  accy = NULL;
+  accn = NULL;
+  acc = NULL;
+
   return 1;
 }
 
@@ -1256,7 +1254,7 @@ static int solveQuadratic(double a, double b, double c,
 			  int verboseLevel = SO_ERRORS) {
   if (a == 0.0) {
     r1 = r2 = -c/b;
-    if (r1 < 0) {
+    if (r1 < -1e-5) {
       if (verboseLevel >= SO_ERRORS) {
 	logError("solveQuadratic");
 	logPrintf("  constraint has been broken already.\n");
@@ -1264,7 +1262,7 @@ static int solveQuadratic(double a, double b, double c,
 	logPrintf("  [linear case]\n");
 	return 0;
       }
-    }
+    } 
     return 1;
   }
   
@@ -1371,12 +1369,18 @@ double frictionContact::computeMaxStep(vector &f, vector &df, int i) {
 
 double frictionContact::computeAStep(vector &a, vector &da, 
 				     vector &f, vector &df, int i) {
-  double s = -a(i)/da(i);
-  if (i == findex) return s;
+  double s, s2;
+  if (i == findex) {
+    return -a(i)/da(i);
+  }
   int ix = findex+1;
   int iy = findex+2;
-  s = -a(ix)/da(ix);
-  double s2 = -a(iy)/da(iy);
+
+  if (fabs(a(ix)) > FRICTION_TOL) s = -a(ix)/da(ix);
+  else s = 0;
+
+  if (fabs(a(iy)) > FRICTION_TOL) s2 = -a(iy)/da(iy);
+  else s2 = 0;
 
   if (fabs(a(iy) + s*da(iy)) <= FRICTION_TOL) return s;
   if (fabs(a(ix) + s2*da(ix)) <= FRICTION_TOL) return s2;
@@ -1392,7 +1396,7 @@ double frictionContact::computeAStep(vector &a, vector &da,
       // any stepsize (positive *or* negative)
       return HUGE_VAL; 
     } else {
-      
+      // FINISH - does anything need to happen here?  (was empty)
     }
   }
 
@@ -1449,12 +1453,12 @@ double frictionContact::computeFStep(vector &a, vector &da,
 // rollingContact constructor
 //
 //////////////////////////////////////////////////////////////////////
-rollingContact::rollingContact(link *l,
-			   const triple &xlink, const triple &cworld,
-			   const triple &n, 
+rollingContact::rollingContact(link *L,
+			   const triple &Xlink, const triple &Cworld,
+			   const triple &N, 
 			   const triple &RotCenter, const triple &RotOmega,
-			   double tol) :
-  frictionContact(l, xlink, cworld, n, tol)
+			   double Tol) :
+  frictionContact(L, Xlink, Cworld, N, Tol)
 {
   rotCenter = RotCenter;
   rotOmega = RotOmega;

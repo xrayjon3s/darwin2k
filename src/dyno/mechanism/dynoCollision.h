@@ -136,8 +136,6 @@ public:
   cdBody *addLinkModel(link *l, void *userData = NULL);
   int createLinkObstaclePairs(void); 
 
-  int addObject(cdObject *o);
-  int addObjects(ptrList *p);
   int addObstacle(cdPolyhedronObstacle *o) {
     obstacles->addPtr(o);
     return addObject(o);
@@ -156,6 +154,9 @@ public:
 protected:
   int createPairs(void);
   int clearPairs(void);
+
+  int addObject(cdObject *o);
+  int addObjects(ptrList *p);
 };
 
 typedef int (userContactCB)(void *userData, cdObjectIntersection *cdoi);
@@ -181,11 +182,14 @@ public:
 		 POINT = 4,
 		 CYLINDER = 8,
 		 SPHERE = 16,
-		 COMPLIANT = 32
+		 COMPLIANT = 32,
+		 DETECT_ONLY = 64
   } contactType; 
 
   int update(int &violated);
 
+  int addMechanism(mechanism *m, contactType type, double muS, double muD,
+		   userContactCB *cb = NULL, void *userData = NULL);
   int addLink(link *l, contactType type, double muS, double muD,
 	      userContactCB *cb = NULL, void *userData = NULL);
   int addFixedObject(mpoly *p, double muS, double muD);
@@ -198,7 +202,6 @@ public:
 protected:
   virtual int computeContacts(void);
   virtual int updateConstraints(void);
-  virtual int updateContactForces(void);
   virtual dynoContact *newContact(cdRecord *cdrLink, cdRecord *cdrOther,
 				  contactPatch *p);
   virtual int makeContact(dynoContact *c);
@@ -224,7 +227,8 @@ public:
     sliding = 0; isWheel = 0; l = NULL; ; patch = NULL; 
     otherData = NULL; cdr1 = cdr2 = NULL;
   }
-  virtual ~dynoContact(void);
+  virtual ~dynoContact(void) {}
+
 };
 
 

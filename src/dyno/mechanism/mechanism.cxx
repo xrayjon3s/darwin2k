@@ -1109,14 +1109,14 @@ int mechanism::addConstraintToSystem(constraint *c) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// int mechanism::removeConstraintFrom(constraint *c)
+// int mechanism::removeConstraintFromSystem(constraint *c)
 //
 //////////////////////////////////////////////////////////////////////
 int mechanism::removeConstraintFromSystem(constraint *c) {
   dynamicsDirty = -1;
 
   if (parent) {
-    logError("mechanism::removeConstraint");
+    logError("mechanism::removeConstraintFromSystem");
     logPrintf("  this method should only be called for parent mechs\n");
     return 0;
   }
@@ -1124,7 +1124,7 @@ int mechanism::removeConstraintFromSystem(constraint *c) {
   if (IS_OF_TYPE(c, bconstraint, 1)) {
     if (bconstraints->removePtr(c) == -1) {
       if (verboseLevel >= SO_WARNINGS) {
-	logWarning("mechanism::removeConstraint");
+	logWarning("mechanism::removeConstraintFromSystem");
 	logPrintf("  bconstraint %p (%s) not found.\n", c, c->className());
 	}
       return 0;
@@ -1132,7 +1132,7 @@ int mechanism::removeConstraintFromSystem(constraint *c) {
   } else {
     if (uconstraints->removePtr(c) == -1) {
       if (verboseLevel >= SO_WARNINGS) {
-	logWarning("mechanism::removeConstraint");
+	logWarning("mechanism::removeConstraintFromSystem");
 	logPrintf("  uconstraint %p (%s) not found.\n", c, c->className());
       }
       return 0;
@@ -1140,7 +1140,7 @@ int mechanism::removeConstraintFromSystem(constraint *c) {
   }
   
   if (!c->deleteConstraintEquations()) {
-    logError("mechanism::removeConstraint");
+    logError("mechanism::removeConstraintFromSystem");
     logPrintf("constraint %p (%s)->deleteConstraintEquations returned 0\n",
 	      c, c->className());
     return 0;
@@ -2165,6 +2165,13 @@ int mechanism::reparentSystem(mechanism *newParent) {
 		getChild(i), this, getChild(i)->parent);
       return 0;
     }
+    if (getChild(i) == newParent) {
+      logError("mechanism::reparentSystem");
+      logPrintf("  error detected: child is new parent\n");
+      logPrintf("  child = %p this = %p child->parent = %p newParent = %p\n",
+		getChild(i), this, getChild(i)->parent, newParent);
+      return 0;
+    }
 #endif
     getChild(i)->parent = newParent;
   }
@@ -2186,6 +2193,12 @@ int mechanism::reparentSystem(mechanism *newParent) {
   }
 
   // reparent this mechanism
+#if DYNO_USE_CHECKS
+  if (newParent == this) {
+    logError("mechanism::reparentSystem");
+    logPrintf("  setting parent to self for mech %p!\n", this);
+  }
+#endif
   parent = newParent;
   
   // finally, add the constraints to the new system

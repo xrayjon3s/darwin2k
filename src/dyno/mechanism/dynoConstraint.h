@@ -86,12 +86,6 @@ protected:
   virtual int setIndex(int newIndex)  { findex = newIndex; return 1; }
   inline void resizeJacobian(void);
   
-  //////////////////////////////////////////////////////////////////////
-  // int removeFromSystem(void) - removes the constraint from the
-  //   dynamicSystem.
-  //////////////////////////////////////////////////////////////////////
-  int removeFromSystem(void);
-
   int findex;           // starting index in constraint force vector
 
 public:
@@ -132,6 +126,13 @@ public:
   //   the constraint for the first time
   ////////////////////////////////////////////////////////////////////// 
   int addToSystem(void);
+
+  //////////////////////////////////////////////////////////////////////
+  // int removeFromSystem(void) - removes the constraint from the
+  //   dynamicSystem.  this should be called before deleting the
+  //   constraint
+  //////////////////////////////////////////////////////////////////////
+  int removeFromSystem(void);
 
   //////////////////////////////////////////////////////////////////////
   // int dim(void) - returns the dimensionality of the constraint

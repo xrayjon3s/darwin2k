@@ -26,8 +26,12 @@ dynamicSystem::~dynamicSystem(void) {
   }
 }
 
+mechanism **theMech;
+
 int dynamicSystem::addMechanism(mechanism *mech) {
   int i;
+
+  theMech = &(mech->parent);
 
   if (!mech) {
     logError("dynamicSystem::addMechanism");
@@ -90,7 +94,15 @@ int dynamicSystem::removeMechanism(mechanism *mech) {
     logPrintf("  not this one (%p)\n", this);
     return 0;
   }
-  
+
+#if DYNO_USE_CHECKS
+  if (mech->parent == mech) {
+    logError("dynamicSystem::removeMechanism");
+    logPrintf("  mechanism's parent is itself\n");
+    return 0;
+  }
+#endif
+
   mech->ds = NULL;
 
   if (!mech->parent) {
@@ -191,6 +203,13 @@ int dynamicSystem::removeMechanism(mechanism *mech) {
 
 	  if (c->mech != newParent) {
 	    foundChange = 1;
+#if DYNO_USE_CHECKS
+	    if (c->mech == newParent) {
+	      logError("dynamicSystem::removeMechanism");
+	      logPrintf("setting %p->parent to %p\n", c, newParent);
+	      return 0;
+	    }
+#endif
 	    c->mech->parent = newParent;
 	  }
 	  for (j = 0; j < c->otherMechs->n; j++) {
@@ -351,7 +370,7 @@ int dynamicSystem::setMechParent(mechanism *m, mechanism *newParent,
   int i, j;
 
 #if DYNO_USE_CHECKS
-  if (m->parent == newParent) {
+  if (m->parent && m->parent == newParent) {
     logError("setMechParent");
     logPrintf("re-visiting mechanism %p (parent = %p)\n", m, m->parent);
     return 0;
@@ -366,9 +385,9 @@ int dynamicSystem::setMechParent(mechanism *m, mechanism *newParent,
 
   for (i = 0; i < m->myConstraints->n; i++) {
     constraint *c = (constraint *)(m->myConstraints->list[i]);
-    if (c == ignore) continue;
+    if (c == ignore || !c->otherMechs) continue;
 
-    if (c->mech->parent == NULL) {
+    if (c->mech->parent == NULL && c->mech != m) {
       if (!setMechParent(c->mech, newParent, ignore)) {
 	logError("setMechParent");
 	logPrintf("  failed [1]\n");
@@ -387,7 +406,7 @@ int dynamicSystem::setMechParent(mechanism *m, mechanism *newParent,
     if (c->otherMechs) {
       for (j = 0; j < c->otherMechs->n; j++) {
 	mechanism *other = (mechanism *)(c->otherMechs->list[i]);
-	if (other->parent == NULL) {
+	if (other->parent == NULL && other != m) {
 	  if (!setMechParent(other, newParent, ignore)) {
 	    logError("setMechParent");
 	    logPrintf("  failed [2]\n");
@@ -395,7 +414,7 @@ int dynamicSystem::setMechParent(mechanism *m, mechanism *newParent,
 	  }
 	}
 #if DYNO_USE_CHECKS
-	if (c->mech->parent != newParent) {
+	if (c->mech->parent && c->mech->parent != newParent) {
 	  logError("setMechParent");
 	  logPrintf("  found mech with parent = %p; should be NULL or %p\n",
 		    c->mech->parent, newParent);

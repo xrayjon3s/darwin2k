@@ -5,6 +5,8 @@
 #include <intersect.h>
 #include <patch.h>
 
+DEFINE_CLASS_ID(dynoContactor);
+
 class cdRecord {
 public:
   link *l;
@@ -40,13 +42,48 @@ dynoContactor::dynoContactor(dynamicSystem *DS) : dynoComponent(DS) {
 
 //////////////////////////////////////////////////////////////////////
 //
+// dynoContactor::~dynoContactor(void)
+//
+//////////////////////////////////////////////////////////////////////
+dynoContactor::~dynoContactor(void) {
+  int i;
+
+  for (i = 0; i < contacts.n; i++) {
+    // FINISH
+  }
+}
+
+//////////////////////////////////////////////////////////////////////
+//
 // int dynoContactor::update(int &violated)
 //
 //////////////////////////////////////////////////////////////////////
 int dynoContactor::update(int &violated) {
+  int val;
+  int retval = 1;
+
+  val = computeContacts();
   
-  // FINISH - call dc->computeIntersections, and process appropriate
-  // contacts
+  violated = 0;
+
+  if (val == -1 && checkViolations) {
+    violated = -1;
+    return 1;
+  } else if (val == 0) {
+    logError("dynoContactor::update");
+    logPrintf("computeContacts failed\n");
+    return 0;
+  }
+
+  if (!updateConstraints()) {
+    logError("dynoContactor::update");
+    logPrintf("  updateConstraints failed\n");
+    retval = 0;
+  }
+
+  // FINISH
+
+  return retval;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -65,7 +102,32 @@ int dynoContactor::addLink(link *l, contactType type, double muS, double muD,
     logPrintf("  dynoCollisionDetector::addLinkModel failed\n");
     return 0;
   }
+  cd->createLinkObstaclePairs();
 
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int dynoContactor::addMechanism(mechanism *m, contactType type, 
+//                                 double muS, double muD,
+//                                 userContactCB *cb = NULL, 
+//                                 void *userData = NULL)
+//
+//////////////////////////////////////////////////////////////////////
+int dynoContactor::addMechanism(mechanism *m, contactType type, 
+				double muS, double muD,
+				userContactCB *cb = NULL, 
+				void *userData = NULL) {
+  int i;
+
+  for (i = 0; i < m->numLinks(); i++) {
+    if (!addLink(m->getLink(i), type, muS, muD, cb, userData)) {
+      logError("dynoContactor::addMechanism");
+      logPrintf("  addLink failed for link %d\n", i);
+      return 0;
+    }
+  }
   return 1;
 }
 
@@ -77,10 +139,12 @@ int dynoContactor::addLink(link *l, contactType type, double muS, double muD,
 int dynoContactor::addFixedObject(mpoly *p, double muS, double muD) {
   cdPolyhedronObstacle *o = new cdPolyhedronObstacle;
   o->setObstacle(p, 1);
-  cd->addObject(o);
+  cd->addObstacle(o);
 
   cdRecord *rec = new cdRecord(o, muS, muD);
+  o->userData = rec;
   recs.addPtr(rec);
+  cd->createLinkObstaclePairs();
 
   return 1;
 }
@@ -156,7 +220,11 @@ int dynoContactor::computeContacts(void) {
     // delete old contacts
     for (i = 0; i < contacts.n; i++) {
       dynoContact *dc = (dynoContact *)(contacts.list[i]);
-      breakContact(dc);
+      if (!breakContact(dc)) {
+	logError("dynoContactor::computeContacts");
+	logPrintf("  breakContact failed\n");
+	return 0;
+      }
       delete dc;
     }
     contacts.clear();
@@ -195,6 +263,16 @@ int dynoContactor::computeContacts(void) {
 	  logError("dynoContactor::computeContacts");
 	  logPrintf("  invalid type OBSTACLE for link!\n");
 	  retval = 0;
+	  break;
+
+	case DETECT_ONLY:
+	  if (verboseLevel >= SO_INFO) {
+	    logPrintf("detected collision\n");
+	    fflush(logFP);
+	  }
+	  if (cdr->cb) {
+	    retval &= (*cdr->cb)(cdr->userData, cdoi);
+	  }
 	  break;
 
 
@@ -240,7 +318,11 @@ int dynoContactor::computeContacts(void) {
 	    dynoContact *dc = newContact(cdr, cdr2, patch);
 
 	    contacts.addPtr(dc);
-	    makeContact(dc);
+	    if (!makeContact(dc)) {
+	      logError("dynoContactor::computeContacts");
+	      logPrintf("  makeContact failed\n");
+	      return 0;
+	    }
 	  }
 	  delete patches;
 	  break;
@@ -291,7 +373,8 @@ dynoContact *dynoContactor::newContact(cdRecord *cdrLink, cdRecord *cdrOther,
 //////////////////////////////////////////////////////////////////////
 
 int dynoContactor::makeContact(dynoContact *c) {
-  contactConstraint *cc;
+  contactConstraint *cc = NULL;
+  // FINISH
   
   if (c->cdr1->type & COMPLIANT) {
     ////////////////////////////////////////
@@ -341,13 +424,16 @@ int dynoContactor::makeContact(dynoContact *c) {
     fc->muD = c->cdr1->muD * c->cdr2->muD;
     cc = fc;
   }
-  cc->verboseLevel = verboseLevel;   
-  c->otherData = cc;
+  if (cc) {
+    cc->verboseLevel = verboseLevel;   
+    c->otherData = cc;
 
-  if (!cc->addToSystem()) {
-    logError("dynoContactor::makeContact");
-    logPrintf("  constraint::addToSystem() failed\n");
-    return 0;
+    if (!cc->addToSystem()) {
+      logError("dynoContactor::makeContact");
+      logPrintf("  constraint::addToSystem() failed for constraint %p\n",
+		cc);
+      return 0;
+    }
   }
   return 1;
 }
@@ -358,11 +444,19 @@ int dynoContactor::makeContact(dynoContact *c) {
 //
 //////////////////////////////////////////////////////////////////////
 int dynoContactor::breakContact(dynoContact *c) {
+  // FINISH
   contactConstraint *cc = (contactConstraint *)(c->otherData);
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("dynoContactor::breakContact: removing constraint %p\n", cc);
   }
-  if (cc) delete cc;
+  if (cc) {
+    if (!cc->removeFromSystem()) {
+      logError("dynoContactor::breakContact");
+      logPrintf("%s %p->removeFromSystem() failed\n", cc, cc->className());
+      return 0;
+    }
+    delete cc;
+  }
   return 1;
 }
 
@@ -372,6 +466,7 @@ int dynoContactor::breakContact(dynoContact *c) {
 //
 //////////////////////////////////////////////////////////////////////
 int dynoContactor::updateConstraints(void) {
+  // FINISH
   for (int i = 0; i < numContacts(); i++) {
     dynoContact *dc = getContact(i);
     contactConstraint *cc = (contactConstraint *)(dc->otherData);
@@ -399,3 +494,4 @@ int dynoContactor::updateConstraints(void) {
 
   return 1;
 }
+

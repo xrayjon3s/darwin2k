@@ -29,8 +29,8 @@
 //
 //////////////////////////////////////////////////////////////////////
 #define D2K_INTERNAL
-#include <systemIncs.h>
-#include <dynoGlobals.h>
+#include <dynoLocal.h>
+#include <dynoCollision.h>
 
 #include <ctype.h>
 #include <images.h>
@@ -88,6 +88,8 @@ void screenToGl(int x, int y, int w, int h,
 DEFINE_CLASS_ID(dynoGLDisplay);
 DEFINE_CLASS_ID(linkGLDisplay);
 DEFINE_CLASS_ID(objGLDisplay);
+DEFINE_CLASS_ID(mpolyGLDisplay);
+DEFINE_CLASS_ID(dynoCollisionGLDisplay);
 
 int formsInitialized = 0;
 
@@ -870,6 +872,39 @@ void screenToGl(int x, int y, int w, int h,
     fprintf(stderr, "screenToGl: could not convert coordinates\n");
   }
 }
+
+int objGLDisplay::updateAndDraw(void) { 
+  glCallList(listID); 
+  return 1; 
+}
+
+int mpolyGLDisplay::makeDisplay(void) {
+  if (listID) return 0;
+  listID = glGenLists(1);
+  glNewList(listID, GL_COMPILE);
+  makeMPolyDisplay(mp);
+  glEndList();
+  return 1;
+}
+
+int dynoCollisionGLDisplay::makeDisplay(void) {
+  int i;
+
+  if (listID) return 0;
+  listID = glGenLists(1);
+  glNewList(listID, GL_COMPILE);
+
+  for (i = 0; i < dc->obstacles->n; i++) {
+    cdObject *obj = dc->getObstacle(i);
+    if (IS_OF_TYPE(obj, cdPolyhedronObstacle, 1)) {
+      mpoly *p = ((cdPolyhedronObstacle *)obj)->p;
+      if (p) makeMPolyDisplay(p);
+    }
+  }
+  glEndList();
+
+  return 1;
+}
  
  
 //////////////////////////////////////////////////////////////////////
@@ -880,8 +915,6 @@ void screenToGl(int x, int y, int w, int h,
 dynoDisplay *initDisplay(dynamicSystem *ds, paramParser *parser) {
   int i;
 
-  logPrintf("in initDisplay\n");
-  
   dynoGLDisplay *dynoDisp = new dynoGLDisplay;
 
   if (parser) dynoDisp->parseDisplayVariables(parser);
@@ -890,6 +923,15 @@ dynoDisplay *initDisplay(dynamicSystem *ds, paramParser *parser) {
   for (i = 0; i < ds->numMechs(); i++) {
     dynoDisp->addMechanism(ds->getMech(i), dynoDisplay::NONE);
   }
+
+  for (i = 0; i < ds->numComponents(); i++) {
+    dynoComponent *comp = ds->getComponent(i);
+
+    if (IS_OF_TYPE(comp, dynoContactor, 1)) {
+      new dynoCollisionGLDisplay(((dynoContactor *)comp)->cd, dynoDisp);
+    }
+  }
+
   dynoDisp->updateDisplay();
 
   return dynoDisp;

@@ -25,7 +25,7 @@
 
 // change the value of DYNO_SVAL_DEBUG to 1 if you want debugging checks
 // enabled (a bunch of printfs and a slight performance hit) or 0 if not
-#define DYNO_SVAL_DEBUG 1   
+#define DYNO_SVAL_DEBUG 0   
 
 class triple;
 class matrix;

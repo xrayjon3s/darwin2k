@@ -434,6 +434,14 @@ ptrList *computeTriangleIntersection(iTri *t1, iTri *t2) {
       logPrintf("  no intersections found for triangles %d and %d\n",
 		t1->id, t2->id);
       delete ilist;
+
+      ptrList tempList(2);
+      tempList.addPtr(t1);
+      tempList.addPtr(t2);
+      if (patchWriteFiles > 1) {
+	writeIntersections(NULL, NULL, &tempList, 1, NULL);
+      }
+
       return NULL;
     }
     delete ilist;

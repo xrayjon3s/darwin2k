@@ -3,17 +3,22 @@
 $varname = $ARGV[0];
 $filename = $ARGV[1];
 
+
 if ($#ARGV == 2) {
   $suffix = $ARGV[2];
 } else {
   $suffix = "";
 }
 
+$outfile = "$varname$suffix";
+
 open(infile, $filename);
-open(outfile, ">$varname$suffix");
+open(outfile, ">$outfile") || die "can't open $outfile";
+
+print "fi: var = $varname file = $filename  outfile = $outfile\n";
 
 while ($str = <infile>) {
-  if ($str =~ s/^($varname)(:|\b)//c) {
+  if (($str =~ s/^($varname)(:|\b)//c)) {
     print outfile $str;
   }
 }

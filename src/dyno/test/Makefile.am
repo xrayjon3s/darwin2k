@@ -6,7 +6,8 @@ BASELIBS = \
  -ldynoAux \
  -ltmatrix \
  -lddmisc \
- -lsvd
+ -lsvd \
+ -lrapid 
 
 STDGLLIBS = -ldynoGLDisp \
  $(D2K_FORMS_LIBS) $(GLLIB) $(GLULIB) -lm
@@ -27,6 +28,7 @@ LDFLAGS = -L$(top_builddir)/src/ddcore/misc \
  -L$(top_builddir)/src/ddcore/svd \
  -L$(top_builddir)/src/dyno/mechanism \
  -L$(top_builddir)/src/dyno/dynoAux \
- -L$(top_builddir)/src/dyno/dynoDisp 
+ -L$(top_builddir)/src/dyno/dynoDisp \
+ -L$(top_builddir)/src/rapid
 
 
