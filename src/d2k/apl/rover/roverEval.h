@@ -83,7 +83,6 @@ public:
   virtual int doNextTest(void);
 
   virtual int checkTermination(void);
-  virtual int stepForward(void);
   virtual int doSimulation(void);
 
   virtual int stepTest(void);

@@ -1,6 +1,6 @@
 #libraries
-int numLibs = 1;
-char libraryName0[80] = "libsynPMIRT.so";
+int numLibs = 0;
+/*char libraryName0[80] = "libsynPMrover.so";*/
 
 #populationManager
 
@@ -53,7 +53,7 @@ double insertionRate = 0;
 double deletionRate = 0;
 double permutationRate = 0;
 
-int numMetrics = 8;
+int numMetrics = 7;
 char evalType[80] = "amllEvaluator";
 char evalParamFile[200] = "software/src/amll/eval.p"; 
 
@@ -135,18 +135,6 @@ double thresh = 0.0;
 
 /************************************************************/
 #metric6
-char name[80] = "payloadFractionMetric";  
-enum mode {MIN, MAX, AVG, RMS, INTEGRAL} = INTEGRAL;
-double wt = 1.0;
-double min = 0.0;
-double max = 1.0;
-double afdi = 0.1;  /* 10% */
-int priority = 2;
-char op[20] = "NOP";
-double thresh = 0.0;
-
-/************************************************************/
-#metric7
 /* acceleration*velocity */
 char name[80] = "specificPowerMetric";  
 enum mode {MIN, MAX, AVG, RMS, INTEGRAL} = AVG;
