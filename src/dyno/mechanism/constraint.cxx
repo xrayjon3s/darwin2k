@@ -27,7 +27,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <cfgLocal.h>       
+#include <mechLocal.h>       
 #pragma hdrstop
 
 #include <svd.h>
@@ -69,28 +69,49 @@ int constraint::computeJacobian(void) {
   return 1;
 }
 
+
+
 
+//////////////////////////////////////////////////////////////////////
+// rigidClosure methods
+//////////////////////////////////////////////////////////////////////
+
 //////////////////////////////////////////////////////////////////////
 //
 // rigidClosure
 //
 //////////////////////////////////////////////////////////////////////
-rigidClosure::rigidClosure(configuration *Cfg,
-			   svTriple *VcDot1, svTriple *VcDot2,
-			   svTriple *OmegaDot1, svTriple *OmegaDot2) {
-  vDotDiff = omegaDotDiff = NULL;
-  init(Cfg, VcDot1, VcDot2, OmegaDot1, OmegaDot2);
+rigidClosure::rigidClosure(link *L1, link *L2,
+			   triple Pt1, triple Pt2) {
+  l1 = L1;
+  l2 = L2;
+  pt1 = Pt1;
+  pt2 = Pt2;
   kp = 36;
   kv = 12;
+  init();
 }
 
-rigidClosure::rigidClosure(configuration *Cfg,
-			   svTriple *VcDot1, 
-			   svTriple *OmegaDot1) { 
-  vDotDiff = omegaDotDiff = NULL;
-  init(Cfg, VcDot1, NULL, OmegaDot1, NULL);
+//////////////////////////////////////////////////////////////////////
+//
+// rigidClosure
+//
+//////////////////////////////////////////////////////////////////////
+rigidClosure::rigidClosure(link *L1, triple Pt1) {
+  l1 = L1;
+  l2 = NULL;
+  pt1 = Pt1;
+  pt2 = 0;
+  kp = 36;
+  kv = 12;
+  init();
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// ~rigidClosure
+//
+//////////////////////////////////////////////////////////////////////
 rigidClosure::~rigidClosure(void) {
   deleteConstraintEquations();
 
@@ -98,14 +119,30 @@ rigidClosure::~rigidClosure(void) {
   omegaDotDiff->unref();
 }
 
-int rigidClosure::init(configuration *Cfg,
-		       svTriple *VcDot1, svTriple *VcDot2,
-		       svTriple *OmegaDot1, svTriple *OmegaDot2) {
-  cfg = Cfg;
-  vcDot1 = VcDot1;
-  vcDot2 = VcDot2;
-  omegaDot1 = OmegaDot1;
-  omegaDot2 = OmegaDot2;
+//////////////////////////////////////////////////////////////////////
+//
+// int rigidClosure::init(void)
+//
+//////////////////////////////////////////////////////////////////////
+int rigidClosure::init(void) {
+  mech = l1->mech;
+  if (l2->mech != l1->mech) {
+    otherMechs = new ptrList;
+    otherMechs->addPtr(l2->mech);
+  }
+  
+  vDot1 = new svTripleResult(mech->systemDOFs);
+
+  *vDot1 = (*l1->omegaDotS ^ worldPt1);
+  *vDot1 += (*l1->vcDotS + vDotTerms1);
+
+  if (l2) {
+    vDot2 = new svTripleResult(mech->systemDOFs);
+    *vDot2 = (*l2->omegaDotS ^ worldPt2);
+    *vDot2 += (*l2->vcDotS + vDotTerms2);
+  } else {
+    vDot2 = NULL;
+  }
   
   findex = -1;
   resizeJacobian();
@@ -120,8 +157,8 @@ int rigidClosure::init(configuration *Cfg,
   }
 #endif
 
-  vDotDiff = new svTripleResult(cfg->numDOFs+1);
-  omegaDotDiff = new svTripleResult(cfg->numDOFs+1);
+  vDotDiff = new svTripleResult(mech->systemDOFs+1);
+  omegaDotDiff = new svTripleResult(mech->systemDOFs+1);
 
   vDotDiff->ref();
   omegaDotDiff->ref();
@@ -143,17 +180,17 @@ int rigidClosure::createConstraintEquations(void) {
   }
 #endif
 
-  if (vcDot2) {
-    // the constraint eqn is simply vcDot1 - vcDot2 = 0
-    *vDotDiff = *vcDot1 - *vcDot2;
+  if (vDot2) {
+    // the constraint eqn is simply vDot1 - vDot2 = 0
+    *vDotDiff = *vDot1 - *vDot2;
   } else {
-    // the constraint eqn is simply vcDot1 = 0
-    *vDotDiff = *vcDot1;
+    // the constraint eqn is simply vDot1 = 0
+    *vDotDiff = *vDot1;
   }
   
   if (omegaDot2) {
     // similar to above
-    *omegaDotDiff = *omegaDot1 - *omegaDot2;
+    *omegaDotDiff = *l1->omegaDotS - *l2->omegaDotS;
   } else {
     // likewise
     *omegaDotDiff = *omegaDot1;
@@ -184,8 +221,8 @@ void rigidClosure::print(int printVal) {
   if (vDotDiff) vDotDiff->print(printVal);
   logPrintf("%s: ", className());
   if (omegaDotDiff) omegaDotDiff->print(printVal);
-  if (cfg->accFCmd && vDotDiff) vDotDiff->printCollapsed(*cfg->accFCmd);
-  if (cfg->accFCmd && omegaDotDiff) omegaDotDiff->printCollapsed(*cfg->accFCmd);
+  if (mech->accFCmd && vDotDiff) vDotDiff->printCollapsed(*mech->accFCmd);
+  if (mech->accFCmd && omegaDotDiff) omegaDotDiff->printCollapsed(*mech->accFCmd);
 }
 
 int rigidClosure::resize(int newSize) {
@@ -221,7 +258,7 @@ int rigidClosure::setDirtyFlags(void) {
     return 0;
   }
 #endif
-
+  
   vDotDiff->setDirtyFlag();
   omegaDotDiff->setDirtyFlag();
   jdirty = 1;
@@ -241,10 +278,26 @@ int rigidClosure::updateFlags(void) {
 #endif
   if (vDotDiff->dirty) retval &= vDotDiff->updateFlags();
   if (omegaDotDiff->dirty) retval &= omegaDotDiff->updateFlags();
-
+  
   return retval;
 }
 
+int rigidClosure::setDynamicValues(void) {
+  worldPt1 = l1->T(pt1);
+  vDotTerms1 = l1->omega ^ (l1->omega ^ worldPt1);
+
+  if (l2) {
+    worldPt2 = l2->T(pt2);
+    vDotTerms2 = l2->omega ^ (l2->omega ^ worldPt2);
+  }
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int rigidClosure::eval(int onlyConst)
+//
+//////////////////////////////////////////////////////////////////////
 int rigidClosure::eval(int onlyConst) {
 #if DO_CHECKS
   if (!vDotDiff) {
@@ -255,15 +308,21 @@ int rigidClosure::eval(int onlyConst) {
     return 0;
   }
 #endif
-
+  
   vDotDiff->eval(onlyConst);
   omegaDotDiff->eval(onlyConst);
   if (!onlyConst) computeJacobian();
-  Cdot = Jc*(*cfg->vel);
-
+  Cdot = Jc*(*mech->systemVel);
+  
   return 1;
 }
 
+
+//////////////////////////////////////////////////////////////////////
+//
+// const double *rigidClosure::getCoefficients(int whichDof) const
+//
+//////////////////////////////////////////////////////////////////////
 const double *rigidClosure::getCoefficients(int whichDof) const {
 #if DO_CHECKS
   if (!vDotDiff) {
@@ -293,37 +352,31 @@ int rigidClosure::violated(void) {
   return 0;
 }
 
+
+
 
 //////////////////////////////////////////////////////////////////////
 //
 // limitConstraint - implements unilateral joint limit constraint
 //
 //////////////////////////////////////////////////////////////////////
-limitConstraint::limitConstraint(configuration *Cfg,
-				 serialChain *Ch, int jtIndex) {
-  cfg = Cfg;
-  c = Ch; 
-  jindex = jtIndex; 
-  gindex = c->offset+jindex;
-  jt = c->getJoint(jindex);
-  coef.resize(cfg->numDOFs+1);
+limitConstraint::limitConstraint(joint *jt, int Jdim) {
+  mech = jt->mech;
+  jdim = Jdim;
+  gindex = jt->offset + jdim;
+  coef.resize(mech->systemDOFs+1);
   coef = 0;
   C.resize(1);
   Cdot.resize(1);
   resizeJacobian();
 
   tol = 0;
-  if (jt->type == joint::PRISMATIC) {
-    tol = (jt->max - jt->min)*1e-4;
-    if (tol < 1e-4) tol = 1e-4;
-  } else {
-    tol = M_PI*1e-4;
-  }
+  tol = (jt->max(jdim) - jt->min(jdim))*1e-4;
 }
 
 void limitConstraint::print(int printVal) {
-  logPrintf("[chain %d joint %d]->val >= %g, <= %g\n",
-	    c->index, jindex, jt->min, jt->max);
+  logPrintf("joint %d->val(%d) >= %g, <= %g\n",
+	    jt->idx, jdim, jt->min(jdim), jt->max(jdim));
   logPrintf("	(active = %d, sense = %d)\n", active, sense);
 }
 
@@ -332,18 +385,18 @@ int limitConstraint::eval(int onlyConst) {
 
   // first, figure out if the constraint is active, and if so, the
   // direction in which the constraint force should act
-  if (jt->val <= jt->min) {
+  if (jt->pos(jdim) <= jt->min(jdim)) {
     // need +ve constraint force
     active = 1;
     sense = 1;
-    C(0) = jt->val - jt->min;
-    Cdot(0) = jt->dval;
-  } else if (jt->val >= jt->max) {
+    C(0) = jt->pos(jdim) - jt->min(jdim);
+    Cdot(0) = jt->vel(jdim);
+  } else if (jt->pos(jdim) >= jt->max(jdim)) {
     // need -ve constraint force
     active = 1;
     sense = -1;
-    C(0) = jt->max - jt->val;
-    Cdot(0) = -jt->dval;
+    C(0) = jt->max(jdim) - jt->pos(jdim);
+    Cdot(0) = -jt->vel(jdim);
   } else {
     // don't need a constraint force at all
     C(0) = Cdot(0) = 0;
@@ -354,8 +407,8 @@ int limitConstraint::eval(int onlyConst) {
   // and all others are zero.
   if (active) { 
     if (verboseLevel >= SO_DEBUG) {
-      logPrintf("jt->val: %.8f (min = %.8f max = %.8f)\n",
-		jt->val, jt->min, jt->max);
+      logPrintf("jt->pos(jdim): %.8f (min = %.8f max = %.8f)\n",
+		jt->pos(jdim), jt->min(jdim), jt->max(jdim));
       logPrintf("----active: %d sense = %d----\n", active, sense);
     }
     coef(gindex+1) = sense;
@@ -365,12 +418,12 @@ int limitConstraint::eval(int onlyConst) {
 }
 
 int limitConstraint::violated(void) {
-  if (jt->val > jt->max + tol ||
-      jt->val < jt->min - tol) {
+  if (jt->pos(jdim) > jt->max(jdim) + tol ||
+      jt->pos(jdim) < jt->min(jdim) - tol) {
     return -1;
   }
-  if (jt->val > jt->min + tol &&
-      jt->val < jt->max - tol) {
+  if (jt->pos(jdim) > jt->min(jdim) + tol &&
+      jt->pos(jdim) < jt->max(jdim) - tol) {
     return 1;
   }
   return 0;
@@ -382,13 +435,22 @@ int limitConstraint::violated(void) {
 // tetherConstraint - implements a tether constraint
 //
 //////////////////////////////////////////////////////////////////////
-tetherConstraint::tetherConstraint(configuration *Cfg, link *L, 
+tetherConstraint::tetherConstraint(link *L, 
 				   const triple &BodyPt, 
 				   const triple &AnchorPt,
 				   double *Len, svScalar *LenDotDot) {
   int i, j;
 
-  cfg = Cfg;
+  if (!l) {
+    logError("tetherConstraint::tetherConstraint");
+    logPrintf("  l is NULL! \n");
+
+    acc = 0;
+    return;
+  }
+
+  l = L;
+  mech = l->mech;
   bodyPt = BodyPt;
   anchorPt = AnchorPt;
 
@@ -399,37 +461,17 @@ tetherConstraint::tetherConstraint(configuration *Cfg, link *L,
   len = Len;
   lenDotDot = LenDotDot;
 
-  l = L;
-
   kp = kv = 4.0;
 
   useImpulses = 0;
 
-  if (!l) {
-    logError("tetherConstraint::tetherConstraint");
-    logPrintf("  l is NULL! \n");
-
-    acc = 0;
-    return;
-  }
-
   worldPt = l->T(bodyPt);
 
-  acc = new svScalarResult(cfg->numDOFs + 1);
+  acc = new svScalarResult(mech->systemDOFs + 1);
   acc->ref();
 
   // vDotDot will be ref'd by acc, which uses it
-  vDotDot = new svTripleResult(cfg->numDOFs + 1);
-
-  for (i = 0; i < cfg->numChains(); i++) {
-    c = cfg->getChain(i);
-    for (j = 0; j < c->numLinks(); j++) {
-      if (c->getLink(j) == l) {
-	linkIndex = j;
-	break;
-      }
-    }
-  }
+  vDotDot = new svTripleResult(mech->systemDOFs + 1);
 
   if (!len) {
     len = &myLen;
@@ -455,14 +497,14 @@ void tetherConstraint::print(int printVal) {
   logPrintf("vlDotTerms: %g\n", vlDotTerms);
   logPrintf("v*v: %g\n", d);
   logPrintf("lSq - v*v: %g\n", lSq-d);
-  PRINT_TRIPLE(c->sv->omega[linkIndex]);
+  PRINT_TRIPLE(l->omega);
   PRINT_TRIPLE(centripetalAcc);
   PRINT_TRIPLE(pc);
-  PRINT_TRIPLE(cfg->mech->root->v);
+  PRINT_TRIPLE(mech->root->v);
   logPrintf("  C: %.3f  Cdot: %.3f\n", C(0), Cdot(0));
   logPrintf("  len: %.3f  lenDot: %.3f\n", *len, lenDot);
   if (lenDotDot) lenDotDot->print(printVal);
-  c->sv->vcDot[linkIndex]->print(printVal);
+  l->vcDotS->print(printVal);
   vDotDot->print(printVal);
   acc->print(printVal);
 }
@@ -478,7 +520,7 @@ int tetherConstraint::eval(int onlyConst) {
   active = 1;
 
   C(0) = lSq - d;
-  Cdot = Jc*(*cfg->vel);
+  Cdot = Jc*(*mech->systemVel);
 
   if (verboseLevel >= SO_DEBUG) {
     print(1);
@@ -487,8 +529,8 @@ int tetherConstraint::eval(int onlyConst) {
 }
 
 int tetherConstraint::createConstraintEquations(void) {
-  *vDotDot = *c->sv->vcDot[linkIndex];
-  *vDotDot += (*c->sv->omegaDot[linkIndex] ^ pc) + centripetalAcc;
+  *vDotDot = *l->vcDotS;
+  *vDotDot += (*l->omegaDotS ^ pc) + centripetalAcc;
   vDotDot->name = "vDotDot";
 
   if (lenDotDot) {
@@ -518,12 +560,10 @@ int tetherConstraint::setDynamicValues(void){
   twoV = 2*v;
   twoL = 2*(*len);
   
-  lenDot = lenDotDot ? lenDotDot->collapse(*cfg->vel, 0) : 0;
+  lenDot = lenDotDot ? lenDotDot->collapse(*mech->systemVel, 0) : 0;
 
-  vDot = (c->sv->omega[linkIndex] ^ pc) + 
-    c->sv->vcDot[linkIndex]->collapse(*cfg->vel, 0) + 
-    cfg->mech->root->v;
-  centripetalAcc = c->sv->omega[linkIndex] ^ (c->sv->omega[linkIndex] ^ pc);
+  vDot = l->v + (l->omega ^ pc) + l->v;
+  centripetalAcc = l->omega ^ (l->omega ^ pc);
   if (lenDot) {
     vlDotTerms = 2*lenDot*lenDot - 2 * (vDot*vDot);
   } else {
@@ -576,16 +616,14 @@ int tetherConstraint::resize(int newSize) {
 //   constraint
 //
 //////////////////////////////////////////////////////////////////////
-jointStictionConstraint::jointStictionConstraint(configuration *Cfg,
-						 serialChain *Ch, 
-						 int jtIndex, int Fmax) {
-  cfg = Cfg;
-  c = Ch; 
-  jindex = jtIndex; 
+jointStictionConstraint::jointStictionConstraint(joint *Jt, int Fmax,
+						 int Jdim) {
+  jt = Jt;
+  mech = jt->mech;
+  jdim = Jdim;
   fmax = Fmax;
-  gindex = c->offset+jindex;
-  jt = c->getJoint(jindex);
-  coef.resize(cfg->numDOFs+1);
+  gindex = jt->offset + jdim;
+  coef.resize(mech->systemDOFs+1);
   C.resize(1);
   Cdot.resize(1);
   resizeJacobian();
@@ -593,12 +631,8 @@ jointStictionConstraint::jointStictionConstraint(configuration *Cfg,
   C = 0;
   Cdot = 0;
   coef = 0;
-
-  if (jt->type == joint::REVOLUTE) {
-    vtol = M_PI*1e-3;
-  } else {
-    vtol = 1e-3;
-  }
+  
+  vtol = jt->vtol(jdim);
 
   allocatePosLimits();
   allocateNegLimits();
@@ -614,7 +648,7 @@ void jointStictionConstraint::print(int printVal) {
 int jointStictionConstraint::eval(int onlyConst) {
   active = 0;
 
-  if (fabs(jt->dval) > vtol) {
+  if (fabs(jt->vel(jdim)) > vtol) {
     /* not active */
     active = 0;
     coef(gindex+1) = 0;
@@ -632,28 +666,33 @@ int jointStictionConstraint::eval(int onlyConst) {
 // simpleJointConstraint - constraints two joints
 //
 //////////////////////////////////////////////////////////////////////
-simpleJointConstraint::simpleJointConstraint(configuration *Cfg,
-					     int Cidx1, int Cidx2,
-					     int Jidx1, int Jidx2,
+simpleJointConstraint::simpleJointConstraint(joint *J1, joint *J2,
+					     int Jdim1, int Jdim2,
 					     int Sense) {
-  cfg = Cfg;
-  jidx1 = Jidx1;
-  jidx2 = Jidx2;
+  mech = j1->mech;
+  if (j1->mech != j2->mech) {
+    otherMechs = new ptrList;
+    otherMechs->addPtr(j2);
+  }
 
-  c1 = cfg->getChain(Cidx1);
-  c2 = cfg->getChain(Cidx2);
-  j1 = c1->getJoint(Jidx1);
-  j2 = c1->getJoint(Jidx2);
+  j1 = J1;
+  j2 = J2;
+  mech = j1->mech;
+  if (j2->mech != j1->mech) {
+    otherMechs = new ptrList;
+    otherMechs->addPtr(j2->mech);
+  }
+  jdim1 = Jdim1;
+  jdim2 = Jdim2;
 
-  gindex1 = c1->offset + jidx1;
-  gindex2 = c2->offset + jidx2;
+  gindex1 = j1->offset + jdim1;
+  gindex2 = j2->offset + jdim2;
 
   tol = 0;
-  if (j1->type == joint::PRISMATIC) {
-    if (j1->useLimits) {
-      tol = 1e-4*(j1->max - j1->min);
-    } 
-    if (tol < 1e-4) tol = 1e-4;
+  if (j1->useLimits(jdim1)) {
+    tol = 1e-4*(j1->max(jdim1) - j1->min(jdim1));
+  } else if (j2->useLimits(jdim2)) {
+    tol = 1e-4*(j2->max(jdim2) - j2->min(jdim2));
   } else {
     tol = M_PI*1e-4;
   }
@@ -663,16 +702,16 @@ simpleJointConstraint::simpleJointConstraint(configuration *Cfg,
     // vel/acc.
     // C = j2 - j1 - (j2,0 - j1,0)
     sense = 1;
-    a0 = j2->val - j1->val;
+    a0 = j2->pos(jdim2) - j1->pos(jdim1);
   } else {
     // sense = -1, and we want to constraint j2 and j1 to have opposite
     // vel/acc
     // C = j2 + j1 - (j2,0 + j1,0)
     sense = -1;
-    a0 = j2->val + j1->val;
+    a0 = j2->pos(jdim2) + j1->pos(jdim1);
   }
 
-  coef.resize(cfg->numDOFs+1);
+  coef.resize(mech->systemDOFs+1);
   coef = 0;
   C.resize(1);
   Cdot.resize(1);
@@ -680,20 +719,20 @@ simpleJointConstraint::simpleJointConstraint(configuration *Cfg,
 }
 
 void simpleJointConstraint::print(int printVal) {
-  logPrintf("[chain %d joint %d]->val = %.3f   %g\n", 
-	    c1->index, jidx1, j1->val);
-  logPrintf("[chain %d joint %d]->val = %.3f   %g\n", 
-	    c2->index, jidx2, j2->val);
+  logPrintf(" joint %d->pos(%d) = %.3f   %g\n", 
+	    j1->offset, jdim1, j1->pos(jdim1));
+  logPrintf(" joint %d->pos(%d) = %.3f   %g\n", 
+	    j2->offset, jdim2, j2->pos(jdim2));
   logPrintf("	a0 = %g, sense = %d)\n", a0);
 }
 
 int simpleJointConstraint::eval(int onlyConst) {
   if (sense > 0) {
-    C(0) = j2->val - j1->val - a0;
-    Cdot(0) = j2->dval - j1->dval;
+    C(0) = j2->pos(jdim2) - j1->pos(jdim1) - a0;
+    Cdot(0) = j2->vel(jdim2) - j1->vel(jdim1);
   } else {
-    C(0) = j2->val + j1->val - a0;
-    Cdot(0) = j2->dval + j1->dval;
+    C(0) = j2->pos(jdim2) + j1->pos(jdim1) - a0;
+    Cdot(0) = j2->vel(jdim2) + j1->vel(jdim1);
   }
 
   // rather than bother with an s-val, we can compute the coefficients
@@ -707,9 +746,9 @@ int simpleJointConstraint::eval(int onlyConst) {
 int simpleJointConstraint::violated(void) {
   double val;
   if (sense > 0) {
-    val = j2->val - j1->val - a0;
+    val = j2->pos(jdim2) - j1->pos(jdim1) - a0;
   } else {
-    val = j2->val + j1->val - a0;
+    val = j2->pos(jdim2) + j1->pos(jdim1) - a0;
   }
 
   if (val > tol) return 1;
@@ -724,14 +763,11 @@ int simpleJointConstraint::violated(void) {
 // contact constraint - frictionless contact constraint
 // 
 //////////////////////////////////////////////////////////////////////
-contactConstraint::contactConstraint(configuration *Cfg, serialChain *Ch, 
-				     int LinkIndex, const triple &Xlink, 
+contactConstraint::contactConstraint(link *L, const triple &Xlink, 
 				     const triple &Cworld, const triple &N,
 				     double Tol) {
-  cfg = Cfg;
-  c = Ch;
-  linkIndex = LinkIndex;
-  l = c->getLink(linkIndex);
+  l = L;
+  mech = l->mech;
   xlink = Xlink;
   cworld = Cworld;
   n = N;
@@ -745,7 +781,7 @@ contactConstraint::contactConstraint(configuration *Cfg, serialChain *Ch,
   C.resize(1);
   Cdot.resize(1);
 
-  accn = new svScalarResult(cfg->numDOFs + 1);
+  accn = new svScalarResult(mech->systemDOFs + 1);
   accn->ref();
   resizeJacobian();
 
@@ -759,8 +795,6 @@ contactConstraint::~contactConstraint(void) {
 
 void contactConstraint::print(int printVal) {
   logPrintf("contactConstraint (findex = %d)\n", findex);
-  logPrintf("  l = %d [%p], c = %d [%p]\n", linkIndex, l,
-	    c->index, c);
   setDynamicValues();
   computeJacobian();
   PRINT_TRIPLE(cworld);
@@ -783,7 +817,7 @@ int contactConstraint::eval(int onlyConst) {
   accn->eval(onlyConst);
   computeJacobian();
   C(0) = (xworld-cworld)*n;
-  Cdot = Jc*(*cfg->vel);
+  Cdot = Jc*(*mech->systemVel);
   // if (C(0) <= 0) active = 1; // this should be set by creator
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("%s %p: c = %g cdot = %g\n", className(), this, C(0), Cdot(0));
@@ -806,7 +840,7 @@ int contactConstraint::createConstraintEquations(void) {
   // vcDot + dot(cross(omegaDot, pc), n)
   // I forget why crossProdN is left out--maybe because it only depends
   // on velocities? I think it's mentioned in Baraff's SIGGRAPH 94 paper
-  *accn = (*c->sv->vcDot[linkIndex] + (*c->sv->omegaDot[linkIndex] ^ pc) 
+  *accn = (*l->vcDotS + (*l->omegaDotS ^ pc) 
 	   + centripetalAcc) * n;
   return 1;
 }
@@ -821,7 +855,7 @@ int contactConstraint::setDynamicValues(void) {
   if (verboseLevel >= SO_DEBUG) PRINT_TRIPLE(xworld);
   pc = xworld - l->x;
   centripetalAcc = 
-    (c->sv->omega[linkIndex] ^ (c->sv->omega[linkIndex] ^ pc))*n;
+    (l->omega ^ (l->omega ^ pc))*n;
   jdirty = 1;
   return 1;
 }
@@ -867,9 +901,9 @@ int contactConstraint::violated(void) {
 frictionContact::frictionContact(void) : contactConstraint() {
   C.resize(3);
   Cdot.resize(3);
-  acc = new svTripleResult(cfg->numDOFs + 1);
-  accx = new svScalarResult(cfg->numDOFs + 1);
-  accy = new svScalarResult(cfg->numDOFs + 1);
+  acc = new svTripleResult(mech->systemDOFs + 1);
+  accx = new svScalarResult(mech->systemDOFs + 1);
+  accy = new svScalarResult(mech->systemDOFs + 1);
 
   acc->ref();
   accx->ref();
@@ -879,19 +913,19 @@ frictionContact::frictionContact(void) : contactConstraint() {
   muS = muD = 0;
   resizeJacobian();
   atForceLimit = 0;
+  mech = NULL;
 }
 
-frictionContact::frictionContact(configuration *Cfg, serialChain *Ch, 
-				 int LinkIndex, const triple &Xlink, 
+frictionContact::frictionContact(link *L, const triple &Xlink, 
 				 const triple &Cworld, const triple &N,
 				 double Tol) :
-  contactConstraint(Cfg, Ch, LinkIndex, Xlink, Cworld, N, Tol) 
+  contactConstraint(l, Xlink, Cworld, N, Tol) 
 {
   C.resize(3);
   Cdot.resize(3);
-  acc = new svTripleResult(cfg->numDOFs + 1);
-  accx = new svScalarResult(cfg->numDOFs + 1);
-  accy = new svScalarResult(cfg->numDOFs + 1);
+  acc = new svTripleResult(mech->systemDOFs + 1);
+  accx = new svScalarResult(mech->systemDOFs + 1);
+  accy = new svScalarResult(mech->systemDOFs + 1);
 
   acc->ref();
   accx->ref();
@@ -928,8 +962,6 @@ void frictionContact::computeDirection(vector &f) {
 
 void frictionContact::print(int printVal) {
   logPrintf("%s (findex = %d)\n", className(), findex);
-  logPrintf("  l = %d [%p], c = %d [%p]\n", linkIndex, l,
-	    c->index, c);
   setDynamicValues();
   computeJacobian();
   PRINT_TRIPLE(cworld);
@@ -974,7 +1006,8 @@ int frictionContact::eval(int onlyConst) {
   C(0) = (xworld-cworld)*n;
   C(1) = (xworld-cworld)*tx;
   C(2) = (xworld-cworld)*ty;
-  Cdot = Jc*(*cfg->vel);
+  Cdot = Jc*(*mech->systemVel);
+
   // if (C(0) <= 0) active = 1; // this should be set by creator
   double vel = sqrt(Cdot(1)*Cdot(1) + Cdot(2)*Cdot(2));
   if (vel > FRICTION_SLIDE_TOL) { 
@@ -999,7 +1032,7 @@ int frictionContact::eval(int onlyConst) {
 }
 
 int frictionContact::createConstraintEquations(void) {
-  *acc = *c->sv->vcDot[linkIndex] + (*c->sv->omegaDot[linkIndex] ^ pc) +
+  *acc = *l->vcDotS + (*l->omegaDotS ^ pc) +
     centripetalAcc;
   *accx = (*acc * tx);
   *accy = (*acc * ty);
@@ -1019,7 +1052,7 @@ int frictionContact::setDynamicValues(void) {
   xworld = l->T(xlink);
   if (verboseLevel >= SO_DEBUG) PRINT_TRIPLE(xworld);
   pc = xworld - l->x;
-  centripetalAcc = c->sv->omega[linkIndex] ^ (c->sv->omega[linkIndex] ^ pc);
+  centripetalAcc = l->omega ^ (l->omega ^ pc);
   
   jdirty = 1;
   return 1;
@@ -1324,12 +1357,12 @@ double frictionContact::computeFStep(vector &a, vector &da,
 // wheelContact constructor
 //
 //////////////////////////////////////////////////////////////////////
-wheelContact::wheelContact(configuration *Cfg, serialChain *C, int linkIndex,
+wheelContact::wheelContact(link *l,
 			   const triple &xlink, const triple &cworld,
 			   const triple &n, 
 			   const triple &RotCenter, const triple &RotOmega,
 			   double tol) :
-  frictionContact(Cfg, C, linkIndex, xlink, cworld, n, tol)
+  frictionContact(l, xlink, cworld, n, tol)
 {
   rotCenter = RotCenter;
   rotOmega = RotOmega;

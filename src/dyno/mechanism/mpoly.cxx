@@ -190,3 +190,18 @@ void mpoly::transform(const tmatrix &m) {
   }
 }
 
+void mpoly::setAppearance(void *app) {
+  int i;
+  
+  for (i = 0; i < nfaces; i++) {
+    faces[i].appearance = app;
+  }
+}
+
+void mpoly::setColor(const float *Color) {
+  int i;
+  
+  for (i = 0; i < nfaces; i++) {
+    faces[i].setColor(Color);
+  }
+}

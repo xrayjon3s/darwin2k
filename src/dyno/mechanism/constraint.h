@@ -35,9 +35,9 @@
 //
 // constraint.h - class definitions for dynamic constraint equations
 //
-// note: constraints must be constructed and then added to a cfg's
-// system of dynamic equations (via configuration::addConstraint)
-// *after* configuration::initializeDynamics() has been called
+// note: constraints must be constructed and then added to a mech's
+// system of dynamic equations (via mechanism::addConstraint)
+// *after* mechanism::initializeDynamics() has been called
 //
 //////////////////////////////////////////////////////////////////////
 
@@ -64,10 +64,8 @@ class svScalar;
 //////////////////////////////////////////////////////////////////////
 class constraint : public synObject {
   friend constraintSolver;
-  friend donlpSolver;
-  friend configuration;
-  friend serialChain;
-  friend module;
+  friend mechanism;
+  friend dynamicSystem;
 protected:
   constraint(void) { 
     mech = NULL; findex = fdindex = iindex = eindex = -1; cDotTol = CDOT_TOL; 
@@ -77,6 +75,7 @@ protected:
     active = 1;
     kv = 0;
     kp = 10;
+    otherMechs = NULL;
   }
  
   ~constraint(void) {
@@ -527,29 +526,31 @@ public:
 //   trades off between fc and nc
 //////////////////////////////////////////////////////////////////////
 class rigidClosure : public bconstraint {
-  friend configuration;
-  friend serialChain;
+  friend mechanism;
+  friend dynamicSystem;
 
 public:
+  link *l1, *l2;
+  triple pt1, pt2;
+  triple worldPt1, worldPt2;
+  triple vDotTerms1, vDotTerms2;
   svTripleResult *vDotDiff;         // sval eqn for linear acc difference
   svTripleResult *omegaDotDiff;     // sval eqn for angular acc difference
-  svTriple *vcDot1, *vcDot2;        // references to bodies' acc svals
-  svTriple *omegaDot1, *omegaDot2;  // same, for angular acc
+  svTripleResult *vDot1, *vDot2;        // references to bodies' acc svals
+  svTripleResult *omegaDot1, *omegaDot2;  // same, for angular acc
 
   MAKE_COVER_FUNCTIONS(rigidClosure);
   DECLARE_PARENT_CLASS(bconstraint);
   
   rigidClosure(void) {
-    vcDot1 = vcDot2 = omegaDot1 = omegaDot2 = NULL;
+    vDot1 = vDot2 = omegaDot1 = omegaDot2 = NULL;
     vDotDiff = omegaDotDiff = NULL;
-    cfg = NULL;
+    mech = NULL;
   }
 
-  rigidClosure(configuration *cfg,
-	       svTriple *VcDot1, svTriple *VcDot2,
-	       svTriple *OmegaDot1, svTriple *Omegadot2);
-  rigidClosure(configuration *cfg,
-	       svTriple *VcDot1, svTriple *OmegaDot1); 
+  rigidClosure::rigidClosure(link *L1, link *L2,
+			     triple Pt1, triple Pt2);
+  rigidClosure::rigidClosure(link *L1, triple Pt1);
   ~rigidClosure(void);
 
   // inherited methods
@@ -561,20 +562,17 @@ public:
   void print(int printVal = 0);
   int createConstraintEquations(void);
   int deleteConstraintEquations(void);
-  int setDynamicValues(void) { return 1; }
+  int setDynamicValues(void);
   int resize(int newSize);
   int setDirtyFlags(void);
   int updateFlags(void);
   int eval(int onlyConst = 0);
   const double *getCoefficients(int whichDof) const;
+  int violated(void);
 
   // non-virtual methods
 private:  
-  int init(configuration *cfg,
-	   svTriple *VcDot1, svTriple *VcDot2,
-	   svTriple *OmegaDot1, svTriple *Omegadot2);
-
-  int violated(void);
+  int init(void);
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -582,15 +580,14 @@ private:
 //   two joints to have equal or opposite acceleration
 //////////////////////////////////////////////////////////////////////
 class simpleJointConstraint : public bconstraint {
-  friend configuration;
+  friend mechanism;
 
 public:
   svTripleResult *adiff;    // sval eqn for acc difference
   int sense;                // 1 = constraint to have same acc; -1 = opposite
   joint *j1, *j2;
-  int jidx1, jidx2;
+  int jdim1, jdim2; 
   int gindex1, gindex2;
-  serialChain *c1, *c2;
   vector coef;
   double a0;
   double tol;
@@ -599,12 +596,13 @@ public:
   DECLARE_PARENT_CLASS(bconstraint);
   
   simpleJointConstraint(void) { 
-    cfg = 0; j1 = j2 = 0; c1 = c2 = 0; tol = 1e-6;
+    mech = 0; j1 = j2 = 0; tol = 1e-6;
     kp = 36;
     kv = 12;
   }
-  simpleJointConstraint(configuration *Cfg, int Cidx1, int Cidx2,
-			int Jidx1, int Jidx2, int sense);
+  simpleJointConstraint(joint *J1, joint *J2,
+			int Jdim1, int Jdim2,
+			int sense);
 
   // inherited methods
   int dim(void) const { return 1; }
@@ -632,15 +630,14 @@ public:
 //   models stiction
 //////////////////////////////////////////////////////////////////////
 class jointStictionConstraint : public bconstraint {
-  friend configuration;
+  friend mechanism;
 
 public:
   svTripleResult *adiff;    // sval eqn for acc difference
   joint *jt;
   double fmax;
-  int jindex;
   int gindex;
-  serialChain *c;
+  int jdim;
   vector coef;
   double vtol;
   double currentF;
@@ -648,11 +645,10 @@ public:
   MAKE_COVER_FUNCTIONS(jointStictionConstraint);
   DECLARE_PARENT_CLASS(bconstraint);
   
-  jointStictionConstraint(void) { 
-    cfg = 0; jt = 0; c = 0; vtol = 1e-3; 
+  jointStictionConstraint(int Jdim = 0) { 
+    mech = 0; jt = NULL; vtol = 1e-3; jdim = Jdim;
   }
-  jointStictionConstraint(configuration *Cfg, serialChain *c,
-			  int Jidx, int fmax);
+  jointStictionConstraint(joint *jt, int fmax, int Jdim = 0);
 
   // inherited methods
   int dim(void) const { return 1; }
@@ -663,7 +659,7 @@ public:
   const double *getCoefficients(int whichDof) const { return coef.elem(); }
   int eval(int onlyConst = 0);
   int satisfied(const vector &a, const vector &f, int j) {
-    if (fabs(jt->dval) > vtol) return 1;
+    if (fabs(jt->vel(jdim)) > vtol) return 1;
     return bconstraint::satisfied(a, f, j);
   }
 
@@ -711,22 +707,21 @@ protected:
   vector coef;
   
 public:
-  serialChain *c;
-  int jindex; // index of joint within chain
-  int gindex; // global index of joint within cfg
   joint *jt;  // pointer to the actual joint
   int sense;  // 1 = f acts in direction of joint angle, -1 = against
   double tol;
+  int jdim;
+  int gindex; 
 
   MAKE_COVER_FUNCTIONS(limitConstraint);
   DECLARE_PARENT_CLASS(uconstraint);
   
   limitConstraint(void) { 
-    cfg = NULL; c = NULL; jindex = -1; 
+    jt = NULL;
     kp = 36;
     kv = 12;
   }
-  limitConstraint(configuration *Cfg, serialChain *C, int jtIndex);
+  limitConstraint(joint *jt, int Jdim = 0);
 
   // inherited methods
   int dim(void) const { return 1; }
@@ -795,20 +790,17 @@ public:
   double myLen;
   svScalarResult *acc;
   svTripleResult *vDotDot;
-  serialChain *c;
-  int linkIndex;
   int useImpulses;
 
   MAKE_COVER_FUNCTIONS(tetherConstraint);
   DECLARE_PARENT_CLASS(uconstraint);
   
   tetherConstraint(void) { 
-    cfg = NULL; c = NULL; linkIndex = -1; 
+    mech = NULL; l = NULL;
     useImpulses = 0;
     kp = kv = 4;
   }
-  tetherConstraint(configuration *Cfg, link *l, const triple &bodyPt,
-		   const triple &anchorPt,
+  tetherConstraint(link *l, const triple &bodyPt, const triple &anchorPt,
 		   double *len = NULL, svScalar *lenDotDot = NULL);
   ~tetherConstraint(void);
 
@@ -853,9 +845,7 @@ public:
 //////////////////////////////////////////////////////////////////////
 class contactConstraint : public uconstraint {
 public:
-  serialChain *c;           // serial chain containing the link
   link *l;                  // pointer to the link
-  int linkIndex;            // link's index in serial chain
   triple xlink, xworld;     // link and world coords of contact point
   triple cworld;            // contact point of external object
   triple n, tx, ty;         // coord basis at contact point
@@ -868,10 +858,10 @@ public:
   DECLARE_PARENT_CLASS(uconstraint);
   
   contactConstraint(void) { 
-    cfg = NULL; c = NULL; linkIndex = -1; tol = 1e-3; 
+    mech = NULL; l = NULL; tol = 1e-3; 
     kp = 16; kv = 8;
   }
-  contactConstraint(configuration *Cfg, serialChain *C, int linkIndex,
+  contactConstraint(link *L,
 		    const triple &xlink, const triple &cworld,
 		    const triple &n,
 		    double tol);
@@ -930,7 +920,7 @@ public:
   DECLARE_PARENT_CLASS(contactConstraint);
   
   frictionContact(void);
-  frictionContact(configuration *Cfg, serialChain *C, int linkIndex,
+  frictionContact(link *l,
 		  const triple &xlink, const triple &cworld,
 		  const triple &n, double tol);
   ~frictionContact(void);
@@ -987,10 +977,10 @@ public:
   DECLARE_PARENT_CLASS(frictionContact);
   
   wheelContact(void) : frictionContact() {};
-  wheelContact(configuration *Cfg, serialChain *C, int linkIndex,
-		  const triple &xlink, const triple &cworld,
-		  const triple &n, 
-		  const triple &rotCenter, const triple &rotOmega,
+  wheelContact(link *l, 
+	       const triple &xlink, const triple &cworld,
+	       const triple &n, 
+	       const triple &rotCenter, const triple &rotOmega,
 	       double tol);
 
   int setDynamicValues(void);
@@ -1005,7 +995,7 @@ public:
   MAKE_COVER_FUNCTIONS(constraintSolver);
   DECLARE_PARENT_CLASS(synObject);
 
-  configuration *cfg;
+  mechanism *mech;
   // these are the index sets
   ptrList C,             // clamped contacts (acc = 0)
     Cf,                  // clamped friction contacts 
@@ -1030,7 +1020,7 @@ public:
   matrix A,              // contact matrix; converts forces to accelerations
     JcT,                 // transpose of jacobian
     Jc,                  // Jacobian
-    JcMinv,              // Jacobian times inverse of cfg's mass matrix
+    JcMinv,              // Jacobian times inverse of mech's mass matrix
     NS,                  // Nullspace of A
     PNS,                 // Projection onto nullspace
     Rf,                  // used by computeAf()
@@ -1043,12 +1033,12 @@ public:
   constraint **constraintFromIndex;  // maps index to constraint
 
   constraintSolver(void) { 
-    cfg = NULL; n = -1; 
+    mech = NULL; n = -1; 
     ignored = driveForce = sign = NULL; 
     constraintFromIndex = NULL;
   }
-  constraintSolver(configuration *Cfg) {
-    cfg = Cfg; n = -1; 
+  constraintSolver(mechanism *Mech) {
+    mech = Mech; n = -1; 
     ignored = driveForce = sign = NULL; 
     constraintFromIndex = NULL;
   }
@@ -1084,7 +1074,7 @@ public:
 
 
 void constraint::resizeJacobian(void) { 
-  Jc.resize(dim(), cfg->numDOFs);
+  Jc.resize(dim(), mech->numDOFs);
 }
 
 #endif /* INCconstraint_h */

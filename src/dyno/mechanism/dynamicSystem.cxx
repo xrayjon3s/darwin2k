@@ -55,15 +55,17 @@ int dynamicSystem::createEquations(void) {
   // FINISH - call createEquations for all mechanisms
 }
 
-int dynamicSystem::evaluateEquations(void) {
+int dynamicSystem::evaluateEquations(int onlyConst) {
   // FINISH - call evaluateEquations for all mechanisms
 }
 
 int dynamicSystem::countDOFs(void) {
+  int i;
+
   numDOFs = 0;
   stateSize = 0;
 
-  for (i = 0; i < parentMechanism->n; i++) {
+  for (i = 0; i < parentMechs->n; i++) {
     mechanism *m = getMechanism(i);
     if (!m->countDOFs()) {
       logError("dynamicSystem::countDOFs");

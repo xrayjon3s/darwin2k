@@ -101,7 +101,7 @@ void connectChildren(part *p) {
   for (j = 0; j < p->connectors->n; j++) {
     c = getConnector(p->connectors, j);
     if (!c->used() || c->wasProcessed() || 
-	c->getConnection->isJoint()) {
+	c->getConnection()->isJoint()) {
       continue;
     }
     c->getConnection()->processed = 1;
@@ -168,10 +168,10 @@ void setBodyPoses(part *p) {
 // makes newParent's parent a child of newParent
 /////////////////////////////////////////////////////////////////////////////
 //
-// void rotateTree(link *newParent)
+// int rotateTree(link *newParent)
 //
 /////////////////////////////////////////////////////////////////////////////
-void rotateTree(link *newParent) {
+int rotateTree(link *newParent) {
   link *oldParent;
   int i;
 
@@ -182,17 +182,21 @@ void rotateTree(link *newParent) {
       break;
     }
   }
-  if (oldParent->parent) rotateTree(oldParent);
+  if (oldParent->parent) {
+    if (!rotateTree(oldParent)) return 0;
+  }
   oldParent->parent = newParent;
   if (newParent->parentJoint) {
     newParent->parentJoint->swapLinks();
   }
   newParent->children->addPtr(oldParent);
+
+  return 1;
 }
 
 /////////////////////////////////////////////////////////////////////////////
 //
-//
+// mechanism *assembly::connectParts(void)
 //
 /////////////////////////////////////////////////////////////////////////////
 mechanism *assembly::connectParts(void) {
@@ -242,7 +246,7 @@ mechanism *assembly::connectParts(void) {
     for (j = 0; j < p->connectors->n; j++) { 
       c = p->getConnector(j);
       if (!c->used() || c->wasProcessed() == 2 || 
-	  c->isJoint()) {
+	  c->getConnection()->isJoint()) {
 	continue;
       }
       c2 = c->getOtherConnector();
@@ -260,13 +264,13 @@ mechanism *assembly::connectParts(void) {
 
 	p2->l = p->l;
 	p->l->parts->addPtr(p2);
-	if (p->mod == p2->mod && MECHpartConnectionDist > 0) {
+	if (p->owner == p2->owner && MECHpartConnectionDist > 0) {
 	  // put a space between parts in same module
 	  tmatrix offset = tmatrix::identity;
 	  offset[2][3] = -MECHpartConnectionDist;
 	  c->frame = c->frame*offset;
 	} 
-	if (p->mod != p2->mod && MECHmoduleConnectionDist > 0.0) {
+	if (p->owner != p2->owner && MECHmoduleConnectionDist > 0.0) {
 	  // put a space between parts in same module
 	  tmatrix offset = tmatrix::identity;
 	  offset[2][3] = MECHmoduleConnectionDist;
@@ -319,7 +323,11 @@ mechanism *assembly::connectParts(void) {
       } else {
 	// both links have parents, so we'll have to rotate one of the trees
 	order = 1;
-	rotateTree(l2);
+	if (!rotateTree(l2)) {
+	  logError("assembly::connectParts");
+	  logPrintf("  rotateTree failed (see above)\n");
+	  return NULL;
+	}
 	l2->parent = l1;
 	l1->children->addPtr(l2);
       }
@@ -339,7 +347,7 @@ mechanism *assembly::connectParts(void) {
       if (!jt->init(mech)) {
 	logError("assembly::connectParts");
 	logPrintf("  joint::init failed for joint %p (type %s)\n",
-		  jt->jt->typeName());
+		  jt->typeName());
 	return NULL;
       }
 
@@ -376,7 +384,7 @@ mechanism *assembly::connectParts(void) {
     mech->findRoot();
     mech->setRoot(root->l);
   } else {
-    logWarning("assembly::connectParts");
+    logWarning("assembly::connectP10arts");
     logPrintf("  assembly's root not set.\n");
     for (i = 0; i < parts->n; i++) {
       p = getPart(i);

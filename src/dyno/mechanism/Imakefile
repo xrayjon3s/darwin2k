@@ -35,14 +35,15 @@ irix64_LIB_PATH =
 LIBOBJS = mpoly\
 	part\
 	connections\
-	svals\
-	link\
 	joint\
 	assembly\
+	link\
 	mechanism\
+	dynamicSystem\
+	svals\
 	constraint\
 	csolve\
-	dynamicSystem\
+	geometry\
 	dynoGlobals
 
 #nstallInclude(mechanism)

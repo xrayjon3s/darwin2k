@@ -1,0 +1,74 @@
+#! @PERL@ -w
+# -*- perl -*-
+
+my $DEMODIR="@srcdir@/demo";
+my $BINDIR="@D2KBINDIR@";
+
+my $quit = 0;
+
+my %demos = (
+    'arm'     => 'evStandaloneGL p/ss/pm.p p/ss/ssEval.p manip.l',
+    'cdemo'   => 'ctestGL dyn4.l ctest.p p/newDB',
+    'display' => 'displayCfgGL best8.l componentDB disp.p',
+    'ff'      => 'evStandaloneGL p/ff/ffPM.p p/ff/ff.p best8.l',
+    'hex'     => 'wtestGL hex3.l terrain.p',
+    'ramp'    => 'wtestGL rocker.l ramp.p',
+    'rb'      => 'wtestGL rockerBogie2.l rocker.p',
+    'rocker'  => 'wtestGL rocker.l rocker.p',
+    'walker'  => 'evStandaloneGL walker.p walker2.l',
+);
+
+sub RunDemo {
+    my $name = shift;
+    if ( exists $demos{$name} ) {
+	my $demo = $demos{$name};
+	my $command = "(cd $DEMODIR; $BINDIR/$demo)\n";
+	print "running $command\n";
+	system($command);
+    } else {
+	print "Don't know demo '$name'\n";
+    }
+}
+
+sub help {
+    print <<EOF;
+       D2K Demos
+       ---------
+h/?        - print this help message
+l          - list the demos
+r <demo>   - run selected demo
+q          - quit
+EOF
+    prompt();
+}
+
+sub prompt {
+    print "D2KDEMO> ";
+}
+
+if ( @ARGV ) {
+    foreach my $name (@ARGV) { RunDemo($name); }
+    exit (0);
+}
+
+help();
+
+while (<>) {
+    /^[hH]/ and do {
+	help ();
+	next;
+    };
+    /^[lL]/ and do {
+	print (" - ", join ("\n - ", sort (keys (%demos))), "\n");
+	prompt();
+	next;
+    };
+    /^[rR] ([^\s]+)/ and do {
+	RunDemo($1);
+	prompt();
+	next;
+    };
+    /^q/ and exit(0);
+    help();
+}
+exit(0);

@@ -3,7 +3,7 @@
 # AUTHOR   : Chris Leger
 # FOR HELP : xrayjones@users.sourceforge.net
 #
-# $Id: Imakefile.base,v 1.8 2000/12/20 04:20:34 xrayjones Exp $
+# $Id: Imakefile.base,v 1.9 2000/12/29 02:57:29 xrayjones Exp $
 ##############################################################################
 
 #include <host.def>

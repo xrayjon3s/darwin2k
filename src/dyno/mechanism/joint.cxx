@@ -40,37 +40,37 @@
 // accordingly.
 //
 /////////////////////////////////////////////////////////////////////////////
-connection::connection(connector *c1, connector *c2, int ID, 
-		       synObject *Owner, int &error) {
+connection::connection(connector *C0, connector *C1, int ID, 
+		       int &error, synObject *Owner) {
   error = 0;
   processed = 0;
-  c[0] = c1; c[1] = c2;
+  c0 = C0; c1 = C1;
+  c0->setConnection(this);
   c1->setConnection(this);
-  c2->setConnection(this);
   id = ID;
   owner = Owner;
 
-  if (!c1 || !c2) {
+  if (!c0 || !c1) {
     logError("connection::makeConnection");
     logPrintf("  null connector in makeConnection.\n");
     error = 1;
-  } else if (c1->c || c2->c) {
+  } else if (c0->c || c1->c) {
     logError("connection::makeConnection");
     logPrintf("  connector already has connection.\n");
+    if (c0->c) {
+      logPrintf("c0->id = %d  c0->p = %s   c0->otherPart = %s\n",
+		c0->id, c0->p->name, c0->getOtherPart()->name);
+    } else {
+      logPrintf("c0->id = %d  c0->p = %s\n",
+		c0->id, c0->p->name);
+    }
+
     if (c1->c) {
       logPrintf("c1->id = %d  c1->p = %s   c1->otherPart = %s\n",
 		c1->id, c1->p->name, c1->getOtherPart()->name);
     } else {
       logPrintf("c1->id = %d  c1->p = %s\n",
 		c1->id, c1->p->name);
-    }
-
-    if (c2->c) {
-      logPrintf("c2->id = %d  c2->p = %s   c2->otherPart = %s\n",
-		c2->id, c2->p->name, c2->getOtherPart()->name);
-    } else {
-      logPrintf("c2->id = %d  c2->p = %s\n",
-		c2->id, c2->p->name);
     }
     error = 1;
   }
@@ -88,9 +88,9 @@ connection::connection(connector *c1, connector *c2, int ID,
 // creates a new joint.  l1 should be the parent of l2.
 //
 /////////////////////////////////////////////////////////////////////////////
-joint::joint(connector *c1, connector *c2, int ID, joint::jointType t,
+joint::joint(connector *C0, connector *C1, int ID, joint::jointType t,
 	     int &error, synObject *Owner, svalCreationCallback cb) :
-  connection(c1, c2, ID, error, Owner) {
+  connection(C0, C1, ID, error, Owner) {
 
   if (error) {
     logError("joint::joint");
@@ -114,6 +114,52 @@ joint::joint(connector *c1, connector *c2, int ID, joint::jointType t,
   accS = NULL;
   f = NULL;
   n = NULL;
+
+  ////////////////////////////////////////  
+  // resize/allocate dimension-dependent 
+  // members
+  ////////////////////////////////////////  
+
+  *torqueS = NULL;
+  *accS = NULL;
+
+  offset = -1;
+  idx = -1;
+  ownerIdx = -1;
+  
+  pos = 0;
+  vel = 0;
+  acc = 0;
+  prevVel = 0;
+  torque = 0;
+  vtol = 0;
+  
+  matrixCurrent = false;
+  allocate();
+}
+
+joint::allocate(void) {
+  if (dim() > 0) {
+    if (limits) delete [] limits;
+    if (locked) delete [] locked;
+    if (axis) delete [] axis;
+
+    limits = new char[dim()];
+    locked = new char[dim()];
+    axis = new triple[dim()];
+    
+    min.resize(dim());
+    max.resize(dim());
+    pos.resize(dim());
+    vel.resize(dim());
+    acc.resize(dim());
+    prevVel.resize(dim());
+    torque.resize(dim());
+    vtol.resize(dim());
+
+    bzero(limits, dim()*sizeof(char));
+    bzero(locked, dim()*sizeof(char));
+  }
 }
 
 int joint::init(mechanism *Mech) {
@@ -162,42 +208,6 @@ int joint::init(mechanism *Mech) {
   }
 
   l1->parentJoint = this;
-
-  ////////////////////////////////////////  
-  // resize/allocate dimension-dependent 
-  // members
-  ////////////////////////////////////////  
-
-  *torqueS = NULL;
-  *accS = NULL;
-
-  limits = new char[dim()];
-  locked = new char[dim()];
-  axis = new triple[dim()];
-  
-  min.resize(dim());
-  max.resize(dim());
-  pos.resize(dim());
-  vel.resize(dim());
-  acc.resize(dim());
-  prevVel.resize(dim());
-  torque.resize(dim());
-  vtol.resize(dim());
-  
-  offset = -1;
-  ownerIdx = -1;
-  
-  if (limits) bzero(limits, dim()*sizeof(char));
-  if (locked) bzero(locked, dim()*sizeof(char));
-  
-  pos = 0;
-  vel = 0;
-  acc = 0;
-  prevVel = 0;
-  torque = 0;
-  vtol = 0;
-  
-  matrixCurrent = false;
 
   return 1;
 }

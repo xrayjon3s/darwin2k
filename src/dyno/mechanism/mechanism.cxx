@@ -22,7 +22,9 @@
 
 #include <mechLocal.h>
 #pragma hdrstop
-
+#include <svals.h>
+#include <svOps.h>
+#include <constraint.h>
 
 
 //////////////////////////////////////////////////////////////////////
@@ -36,7 +38,7 @@
 // mechanism::mechanism(void)
 //
 /////////////////////////////////////////////////////////////////////////////
-mechanism::mechanism(dynamicSystem *DS) {
+mechanism::mechanism(void) {
   root = NULL;
   parent = NULL;
   offset = 0;
@@ -44,7 +46,9 @@ mechanism::mechanism(dynamicSystem *DS) {
   stateSize = 0;
   systemDOFs = 0;
   constraintDOFs = 0;
-  verboseLevel = SO_WARNINGS
+  verboseLevel = SO_WARNINGS;
+  vel.resize(0);
+  systemVel = new vector;
 
   links = new ptrList(5);
   joints = new ptrList(5);
@@ -92,26 +96,23 @@ mechanism::~mechanism(void) {
   delete uconstraints;
 
   if (cs) delete cs;
+  if (!parent && systemVel) delete systemVel;
 
   freeMatrices();
 }
 
 /////////////////////////////////////////////////////////////////////////////
 //
-// void mechanism::init(void)
+// int mechanism::init(void)
 //
 /////////////////////////////////////////////////////////////////////////////
-void mechanism::init(void) {
-  int i;
-
-  for (i = 0; i < joints->n; i++) {
-    getJoint(i)->init();
-  }
+int mechanism::init(void) {
+  return 1;
 }
 
 /////////////////////////////////////////////////////////////////////////////
 //
-// void mechanism::nameLinks(void)
+// mechanism::nameLinks(void)
 //
 /////////////////////////////////////////////////////////////////////////////
 void mechanism::nameLinks(void) {
@@ -156,10 +157,10 @@ void mechanism::print(link *l) {
 
 /////////////////////////////////////////////////////////////////////////////
 //
-//
+// int mechanism::findRoot(void)
 //
 /////////////////////////////////////////////////////////////////////////////
-void mechanism::findRoot(void) {
+int mechanism::findRoot(void) {
   int i;
   root = NULL;
   for (i = 0; i < links->n; i++) {
@@ -167,28 +168,35 @@ void mechanism::findRoot(void) {
       if (!root) {
 	root = getLink(i);
       } else {
-	logWarning("mechanism::findRoot");
+	logError("mechanism::findRoot");
 	logPrintf("  found multiple links with no parents\n");
+	return 0;
       }
     }
   }
+  return 1;
 }
 
 /////////////////////////////////////////////////////////////////////////////
 //
-//
+// void mechanism::setRoot(link *m)
 //
 /////////////////////////////////////////////////////////////////////////////
-void mechanism::setRoot(link *m) {
-  rotateTree2(m);
+int mechanism::setRoot(link *m) {
+  if (!rotateTree2(m)) {
+    logError("mechanism::setRoot");
+    logPrintf("  rotateTree2 failed\n");
+    return 0;
+  }
   root = m;
   m->parent = NULL;
   m->parentJoint = NULL;
+  return 1;
 }
 
 /////////////////////////////////////////////////////////////////////////////
 //
-//
+// int linkCmp(const void *l1, const void *l2)
 //
 /////////////////////////////////////////////////////////////////////////////
 int linkCmp(const void *l1, const void *l2) {
@@ -197,7 +205,7 @@ int linkCmp(const void *l1, const void *l2) {
 
 /////////////////////////////////////////////////////////////////////////////
 //
-//
+// int jointCmp(const void *j1, const void *j2)
 //
 /////////////////////////////////////////////////////////////////////////////
 int jointCmp(const void *j1, const void *j2) {
@@ -211,15 +219,16 @@ typedef struct linkNodeStruct {
 
 /////////////////////////////////////////////////////////////////////////////
 //
-//
+// void mechanism::renumberLinksAndJoints(void)
 //
 /////////////////////////////////////////////////////////////////////////////
-void mechanism::renumberLinksAndJoints(void) {
+int mechanism::renumberLinksAndJoints(void) {
   linkNode *head, *tail, *dead;
   link *l, *l2;
   int lcount;
   int jcount;
   int i, j;
+  int retval = 1;
 
   head = new linkNode;
   head->next = NULL;
@@ -231,15 +240,15 @@ void mechanism::renumberLinksAndJoints(void) {
 
   for (i = 0; i < links->n; i++) {
     l = getLink(i);
-#ifdef DEBUG
-    logPrintf("%p    parent = %p\n", l, l->parent);
-#endif
+    if (verboseLevel >= SO_INFO) {
+      logPrintf("%p    parent = %p\n", l, l->parent);
+    }
     for (j = 0; j < l->children->n; j++) {
       l2 = l->getChild(j);
-#ifdef DEBUG	
-      logPrintf("  %p   parent = %p\n", l2, l2->parent);
-      fflush(stdout);
-#endif
+      if (verboseLevel >= SO_INFO) {
+	logPrintf("  %p   parent = %p\n", l2, l2->parent);
+	fflush(stdout);
+      }
     }
     l->id = -1;
   }
@@ -247,10 +256,10 @@ void mechanism::renumberLinksAndJoints(void) {
   // do a breadth-first traversal of the mechanism graph to order links
   while (head) {
     l = head->l;
-#ifdef DEBUG	
-    logPrintf(" %d ", lcount);
-    fflush(stdout);
-#endif
+    if (verboseLevel >= SO_INFO) {
+      logPrintf(" %d ", lcount);
+      fflush(stdout);
+    }
     l->id = lcount++;
 
     for (i = 0; i < l->joints->n; i++) {
@@ -261,8 +270,9 @@ void mechanism::renumberLinksAndJoints(void) {
       l2 = l->getChild(i);
       if (l2->id >= 0) {
 	logPrintf("\n");
-	logWarning("mechanism::renumberLinksAndJoints");
+	logError("mechanism::renumberLinksAndJoints");
 	logPrintf("  Cycle detected: %p.\n", l2);
+	retval = 0;
       } else {
 	tail->next = new linkNode;
 	tail = tail->next;
@@ -274,33 +284,33 @@ void mechanism::renumberLinksAndJoints(void) {
     head = head->next;
     delete dead;
   }
-#ifdef DEBUG
-  logPrintf("\n\n");
-#endif
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("\n\n");
+  }
 
   joints->sort(jointCmp);
   links->sort(linkCmp);
   
-#ifdef DEBUG
-  for (i = 0; i < links->n; i++) {
-    l = getLink(i);
-    if (!l->parent) logPrintf("root: %p, id = %d\n", l, l->id);
-    else {
-      logPrintf("      %p, id = %d  parent = %p\n", l, l->id, 
-	     l->parent);
+  if (verboseLevel >= SO_INFO) {
+    for (i = 0; i < links->n; i++) {
+      l = getLink(i);
+      if (!l->parent) logPrintf("root: %p, id = %d\n", l, l->id);
+      else {
+	logPrintf("      %p, id = %d  parent = %p\n", l, l->id, 
+		  l->parent);
+      }
+      fflush(logFP);
     }
-    fflush(stdout);
   }
-#endif
-  
+  return retval;
 }
 
 /////////////////////////////////////////////////////////////////////////////
 //
-//
+// int rotateTree2(link *newParent)
 //
 /////////////////////////////////////////////////////////////////////////////
-void rotateTree2(link *newParent) {
+int rotateTree2(link *newParent) {
   link *oldParent;
   int i;
 
@@ -314,7 +324,7 @@ void rotateTree2(link *newParent) {
 #ifdef DEBUG
     logPrintf("At end of tree.\n");
 #endif
-    return;
+    return 1;
   }
   for (i = 0; i < oldParent->children->n; i++) {
     if (oldParent->children->list[i] == newParent) {
@@ -322,15 +332,18 @@ void rotateTree2(link *newParent) {
       break;
     }
   }
-  if (oldParent->parent) rotateTree2(oldParent);
+  if (oldParent->parent) {
+    if (!rotateTree2(oldParent)) return 0;
+  }
   oldParent->parent = newParent;
   if (!newParent->parentJoint) {
     logError("rotateTree2");
     logPrintf("  no parentJoint for joint %d\n", newParent->id);
-    exit(-1);
+    return 0;
   }
   newParent->parentJoint->swapLinks();
   newParent->children->addPtr(oldParent);
+  return 1;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -338,7 +351,7 @@ void rotateTree2(link *newParent) {
 //
 //
 /////////////////////////////////////////////////////////////////////////////
-void mechanism::setPoseFromJoints(void) {
+int mechanism::setPoseFromJoints(void) {
   int i;
 
   for (i = 0; i < joints->n; i++) {
@@ -346,7 +359,7 @@ void mechanism::setPoseFromJoints(void) {
     getJoint(i)->updateMatrix();
   }
 
-  setPoseDFS(root);
+  return setPoseDFS(root);
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -354,10 +367,10 @@ void mechanism::setPoseFromJoints(void) {
 //
 //
 /////////////////////////////////////////////////////////////////////////////
-void mechanism::setPoseFromJoints(const quaternion &q, const triple &t) {
+int mechanism::setPoseFromJoints(const quaternion &q, const triple &t) {
   root->Q = q;
-  triple offset(t);
-  setPoseDFS(root, &offset);
+  triple Offset(t);
+  return setPoseDFS(root, &Offset);
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -365,7 +378,7 @@ void mechanism::setPoseFromJoints(const quaternion &q, const triple &t) {
 //
 //
 /////////////////////////////////////////////////////////////////////////////
-void mechanism::setPoseDFS(link *root, triple *offset) {
+int mechanism::setPoseDFS(link *root, triple *Offset) {
   tmatrix tm;
   int i;
   int retval = 1;
@@ -381,17 +394,17 @@ void mechanism::setPoseDFS(link *root, triple *offset) {
     root->r = root->Q;
     root->toParent = root->r;
 
-    if (offset) {
+    if (Offset) {
       // offset for link was supplied; set x from it
-      root->x = *offset + root->r*root->com;
+      root->x = *Offset + root->r*root->com;
     } else {
       // no offset for link, so compute it from x
       t = root->x - root->r*root->com;
-      offset = &t;
+      Offset = &t;
     }
-    root->toParent[0][3] = (*offset)(0);
-    root->toParent[1][3] = (*offset)(1);
-    root->toParent[2][3] = (*offset)(2);
+    root->toParent[0][3] = (*Offset)(0);
+    root->toParent[1][3] = (*Offset)(1);
+    root->toParent[2][3] = (*Offset)(2);
 
     computeWorldspaceInertia(root->r, root->I, root->Ibody);    
     computeWorldspaceInertia(root->r, root->Iinv, root->IbodyInv);
@@ -409,19 +422,28 @@ void mechanism::setPoseDFS(link *root, triple *offset) {
 
 /////////////////////////////////////////////////////////////////////////////
 //
-//
+// vector *mechanism::allocateStateVector(void)
 //
 /////////////////////////////////////////////////////////////////////////////
 vector *mechanism::allocateStateVector(void) {
-  return new vector(links->n*13 + joints->n*2);
+  logError("mechanism::allocateStateVector");
+  logPrintf("  not yet implemented\n");
+  fflush(logFP);
+  return NULL;
 }
 
 /////////////////////////////////////////////////////////////////////////////
 //
-//
+// void mechanism::saveState(vector &state)
 //
 /////////////////////////////////////////////////////////////////////////////
-void mechanism::saveState(vector &state) {
+int mechanism::saveState(vector &state) {
+  logError("mechanism::saveState");
+  logPrintf("  not implemented yet!\n");
+  fflush(logFP);
+
+  return 0;
+#if 0
   int i, j, k;
   link *l;
   joint *jt;
@@ -453,14 +475,19 @@ void mechanism::saveState(vector &state) {
     state(i++) = jt->val;
     state(i++) = jt->dval;
   }
+#endif
+  return 0;
 }
 
 /////////////////////////////////////////////////////////////////////////////
 //
-//
+// int mechanism::setState(const vector &state)
 //
 /////////////////////////////////////////////////////////////////////////////
-void mechanism::setState(const vector &state) {
+int mechanism::setState(const vector &state) {
+  logError("mechanism::setState");
+  logPrintf("  not implemented yet!\n");
+#if 0	
   int i, j, k;
   link *l;
   joint *jt;
@@ -492,15 +519,21 @@ void mechanism::setState(const vector &state) {
     jt->val = state(i++);
     jt->dval = state(i++);
   }
+#endif
+  return 0;
 }
 
 /////////////////////////////////////////////////////////////////////////////
 //
-// void mechanism::computeJacobian(matrix &J, link *l, triple *pt)
+// int mechanism::computeJacobian(matrix &J, link *l, triple *pt)
 //
 /////////////////////////////////////////////////////////////////////////////
-void mechanism::computeJacobian(matrix &J, link *l, triple *pt, 
+int mechanism::computeJacobian(matrix &J, link *l, triple *pt, 
 				int rowOffset) {
+  logError("mechanism::computeJacobian");
+  logPrintf("not yet implemented\n");
+  return 0;
+#if 0
   joint *jt;
   link *l2;
   triple v, omega, p, pz, axis;
@@ -519,8 +552,8 @@ void mechanism::computeJacobian(matrix &J, link *l, triple *pt,
   while (l2) {
     // First, compute transformation from joint to world
     rot = matrix(l2->Q);
-    pz = rot*(getVectorFromTmatrix(jt->bframe[0], 3) - l2->com) + l2->x;
-    axis = rot*getVectorFromTmatrix(jt->bframe[0], 2);
+    pz = rot*(getVectorFromTmatrix(jt->bframe0, 3) - l2->com) + l2->x;
+    axis = rot*getVectorFromTmatrix(jt->bframe0, 2);
     
     if (jt->type == joint::REVOLUTE) {
       v = axis ^ (p-pz);
@@ -545,11 +578,14 @@ void mechanism::computeJacobian(matrix &J, link *l, triple *pt,
       }
     }
   }
+
+  return 1;
+#endif
 }
 
 /////////////////////////////////////////////////////////////////////////////
 //
-//
+// void mechanism::printPose(void)
 //
 /////////////////////////////////////////////////////////////////////////////
 void mechanism::printPose(void) {
@@ -575,10 +611,12 @@ void mechanism::printPose(void) {
     }
     if (i < joints->n) {
       joint *jt = getJoint(i);
-      logPrintf("joint %d: val = %.3f  pos = <%.3f %.3f %.3f>\n", i, jt->val,
-	     jt->pos(0), jt->pos(1), jt->pos(2));
-      logPrintf("   axis = <%.3f %.3f %.3f>\n", 
-	     jt->axis(0), jt->axis(1), jt->axis(2));
+      logPrintf("joint %d: type = %s\n", jt->typeName());
+      PRINT_TRIPLE(jt->origin);
+      PRINT_VECTOR(jt->pos);
+      for (j = 0; j < jt->dim(); j++) {
+	PRINT_TRIPLE(jt->axis[j]);
+      }
     }
   }
 }
@@ -597,6 +635,7 @@ void mechanism::printPose(void) {
 //
 //////////////////////////////////////////////////////////////////////
 int mechanism::countDOFs(void) {
+  int i;
 
   if (!root) {
     numDOFs = 0;
@@ -678,6 +717,14 @@ int mechanism::allocateMatrices(void) {
   if (V) V->resize(systemDOFs);
   else V = new vector(systemDOFs);
 
+  vel.resize(numDOFs);
+  if (parent) {
+    systemVel = parent->systemVel;
+  } else {
+    if (systemVel) systemVel->resize(systemDOFs);
+    else systemVel = new vector(systemDOFs);
+  }
+
   if (accCmd) accCmd->resize(systemDOFs + constraintDOFs);
   else accCmd = new vector(systemDOFs + constraintDOFs);
   
@@ -713,6 +760,8 @@ int mechanism::freeMatrices(void) {
   if (Vc) delete Vc;
   if (accFCmd) delete accFCmd;
 
+  if (systemVel && !parent) delete systemVel;
+
   if (locked) delete locked;
 }
 
@@ -723,6 +772,8 @@ int mechanism::freeMatrices(void) {
 //////////////////////////////////////////////////////////////////////
 
 int mechanism::allocateEquations(void) {
+  int i;
+
   if (xDotDot || omegaDot) {
     logError("mechanism::allocateEquations");
     logPrintf("  xDotDot and/or omegaDot are non-NULL already.\n");
@@ -790,10 +841,10 @@ int mechanism::createEquations(void) {
 
   if (!root) return 1;
 
-  *root->vcDot = *xDotDot;
-  *root->omegaDot = *omegaDot;
+  *root->vcDotS = *xDotDot;
+  *root->omegaDotS = *omegaDot;
 
-  if (!root->createEquations(baseType)) {
+  if (!root->createEquations()) {
     logError("mechanism::createEquations");
     logPrintf("  root->createEquations failed.\n");
     return 0;
@@ -809,6 +860,8 @@ int mechanism::createEquations(void) {
 //////////////////////////////////////////////////////////////////////
 int mechanism::evaluateEquations(int onlyConst) {
   if (!root) return 1;
+  if (!dynamicsDirty) return 1;
+  
   root->evaluateEquations(onlyConst);
 
   switch(baseType) {
@@ -817,11 +870,17 @@ int mechanism::evaluateEquations(int onlyConst) {
     break;
 
   case PLANAR_BASE:
+    // FINISH
     break;
 
   case FREE_BASE:
+    // FINISH
     break;
   }
+
+  // FINISH - now compose M and V
+  dynamicsDirty = 0;
+  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -830,6 +889,8 @@ int mechanism::evaluateEquations(int onlyConst) {
 //
 //////////////////////////////////////////////////////////////////////
 int mechanism::setOffset(int newOffset) {
+  int i;
+
   offset = newOffset;
   
   if (xDotDot) {
@@ -882,7 +943,7 @@ int mechanism::setOffset(int newOffset) {
     newOffset += jt->dim();
   }
 
-  dynamicFlagsDirty = 1;
+  dynamicsFlagsDirty = 1;
   
   return 1;
 }
@@ -910,13 +971,29 @@ int mechanism::removeConstraint(constraint *c) {
 //////////////////////////////////////////////////////////////////////
 
 int mechanism::updateAfterImpulse(vector *TmV) {
+  setDirtyFlags();
+  setDynamicValues();
+  evaluateEquations(1);
+
+  if (TmV) *TmV = *T - *V;
+  *accCmd = *Minv * (*TmV);
 }
 
 //////////////////////////////////////////////////////////////////////
 //
-// int mechanism::getDynamicEquations(matrix &Mm, matrix &Vm)
+// int mechanism::getDynamicEquations(matrix *Mm, matrix *Vm)
 //
 //////////////////////////////////////////////////////////////////////
 
-int mechanism::getDynamicEquations(matrix &Mm, matrix &Vm) {
+int mechanism::getDynamicEquations(matrix *Mm, matrix *Vm) {
+  // FINISH
 }
+
+int mechanism::setDynamicValues(void) {
+  // FINISH
+}
+
+int mechanism::setDirtyFlags(void) {
+  // FINISH
+}
+

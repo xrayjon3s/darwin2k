@@ -1,0 +1,85 @@
+//////////////////////////////////////////////////////////////////////
+//
+// Darwin2K - simulation and automated synthesis for robotics
+// Copyright (C) 2000 P. Chris Leger
+// 
+// This program is free software; you can redistribute it and/or
+// modify it under the terms of the GNU General Public License
+// as published by the Free Software Foundation; either version 2
+// of the License, or (at your option) any later version.
+// 
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+// 
+// You should have received a copy of the GNU General Public License
+// along with this program; if not, write to the Free Software
+// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Boston, MA  02111-1307, USA.
+//
+//////////////////////////////////////////////////////////////////////
+
+#include <systemIncs.h>
+#include <dynoGlobals.h>
+#include <paramParser.h>
+#include <log.h>
+
+//////////////////////////////////////////////////////////////////////
+//
+// Global variables
+// 
+//////////////////////////////////////////////////////////////////////
+int dynamicVerboseLevel = SO_WARNINGS;
+int constraintVerboseLevel = SO_WARNINGS;
+int dsolveVerboseLevel = SO_WARNINGS;
+
+// constraints
+int constraintUseCorrections = 1;
+int constraintApplyImpulses = 1;
+int constraintComputeForces = 1;
+int constraintBreakpoint = -1;
+int constraintDebugCount = 0;
+int constraintUseIter = 0;
+int constraintUseDonlp2 = 0;
+
+int dsolveUseCorrections = 1;
+int dsolveApplyImpulses = 1;
+int dsolveComputeForces = 1;
+int dsolveBreakpoint = -1;
+int dsolveDebugCount = 0;
+
+// display
+double MECHpartConnectionDist = -1;
+double MECHmoduleConnectionDist = -1;
+double MECHjointConnectionDist = -1;
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// function for parsing global stuff
+//
+//////////////////////////////////////////////////////////////////////
+int parseGlobals(paramParser *p) {
+  p->QGET_INT(dynamicVerboseLevel);
+  p->QGET_INT(constraintVerboseLevel);
+  p->QGET_INT(dsolveVerboseLevel);
+
+  p->QGET_INT(constraintUseCorrections);
+  p->QGET_INT(constraintApplyImpulses); 
+  p->QGET_INT(constraintComputeForces); 
+  p->QGET_INT(constraintBreakpoint);    
+  p->QGET_INT(constraintUseIter);       
+
+  p->QGET_INT(constraintUseDonlp2);       
+  p->QGET_INT(dsolveUseCorrections);
+  p->QGET_INT(dsolveApplyImpulses); 
+  p->QGET_INT(dsolveComputeForces); 
+  p->QGET_INT(dsolveBreakpoint);    
+  
+  p->QGET_DOUBLE(MECHpartConnectionDist);
+  p->QGET_DOUBLE(MECHmoduleConnectionDist);
+  p->QGET_DOUBLE(MECHjointConnectionDist);
+
+  return 1;
+}

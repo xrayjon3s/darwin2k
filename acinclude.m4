@@ -8,12 +8,12 @@ AC_SUBST(D2K_FORMS_CPPFLAGS)
 ### Check for xforms library
 xforms_ldflags_save=$LDFLAGS
 xforms_libs_save=$LIBS
-LDFLAGS="$LDFLAGS $D2K_X_LIBS"
+LDFLAGS="$LDFLAGS $X_PRE_LIBS $X_LIBS"
 AC_CHECK_LIB(forms, fl_initialize, 
  D2K_FORMS_LIBS="$X_PRE_LIBS $X_LIBS -lforms -lX11 $X_EXTRA_LIBS",
  AC_CHECK_LIB(xforms, fl_initialize,
   D2K_FORMS_LIBS="$X_PRE_LIBS $X_LIBS -lxforms -lX11 $X_EXTRA_LIBS",
-  D2K_FORMS_LIBS=none, -lm), -lm)
+  D2K_FORMS_LIBS=none, -lX11 $X_EXTRA_LIBS -lm), -lX11 $X_EXTRA_LIBS -lm)
 if test none '!=' "$D2K_FORMS_LIBS"; then 
 ### Check for xforms headers
 xforms_cppflags_save=$CPPFLAGS
@@ -28,6 +28,7 @@ AC_CHECK_HEADER(X11/forms.h,
    AC_MSG_ERROR(No header file found for xforms)))
 CPPFLAGS=$xforms_cppflags_save
 unset xforms_cppflags_save
+AC_CHECK_FUNC(fl_add_glcanvas, D2K_XFORMS_HAS_GL=yes, D2K_XFORMS_HAS_GL=no)
 fi
 LDFLAGS=$xforms_ldflags_save
 unset xforms_ldflags_save
@@ -43,8 +44,8 @@ AC_CHECK_LIB(GL,glBegin,GLLIB="-lGL")
 dnl Usage AC_PATH_GLU
 AC_DEFUN(AC_PATH_GLU,[
 AC_SUBST(GLULIB)
-AC_CHECK_LIB(MesaGLU,gluErrorString,GLULIB="-lMesaGLU",,$GLLIB)
-AC_CHECK_LIB(GLU,gluErrorString,GLULIB="-lGLU",,$GLLIB)
+AC_CHECK_LIB(MesaGLU,gluErrorString,GLULIB="-lMesaGLU",,$GLLIB -lm)
+AC_CHECK_LIB(GLU,gluErrorString,GLULIB="-lGLU",,$GLLIB -lm)
 ])
 dnl --- Figure-out how to use RTC, if it is available --
 AC_DEFUN(AC_PATH_RTC,[

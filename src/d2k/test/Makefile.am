@@ -1,5 +1,6 @@
 EXTRA_PROGRAMS = displayCfgGL ctestGL wtestGL ttestGL
 bin_PROGRAMS = @GLTESTPROGS@
+bin_SCRIPTS = d2k-demos
 
 BASELIBS = \
  -lsyndb\
@@ -82,27 +83,12 @@ EXTRA_DIST = apTest.cxx bushTest.cxx cfg.l cfgGUI.fd cfgGUI.h \
  makeMaps.cxx moduleTest.cxx rover.l stabilityTest.cxx subTest.cxx \
  svdyntest.cxx svdyntest2.cxx svtest.cxx testShapes.cxx testShapes.h
 
+CLEANFILES = d2k-demos
+
 dist-hook:
 	mkdir $(distdir)/cfgs
 	cp -r $(srcdir)/cfgs $(distdir)
 	mkdir $(distdir)/demo
 	cp -r $(srcdir)/demo $(distdir)
 
-#
-# Inventor targets
-#
-# InstallBinary(displayCfg,IV_DISP_OBJ,IV_LIBS,STD_IV_LIBS,irix62)
-# InstallBinary(ctest,CTEST_OBJ,IV_LIBS,STD_IV_LIBS,irix62)
-# InstallBinary(wtest,WTEST_OBJ,IV_LIBS,STD_IV_LIBS,irix62)
-
-# IV_DISP_OBJ = displayCfg guiControl cfgGUI
-# OBJ6 = forceTest
-# OBJ7 = forceTest3
-# OBJ9 = svtest
-# OBJ10 = ffdyntest2
-# #BJ10 = ffCtrlTest
-# #BJ11 = svdyntest
-# COMP_OBJ = componentTest
-# TOPO_OBJ = countTopo
-# PAYLOAD_OBJ = displayPayload
 

@@ -74,6 +74,7 @@ extern double simTime;
 //////////////////////////////////////////////////////////////////////
 
 class connection {
+public:
   int processed;
   synObject *owner;
   int id;
@@ -138,31 +139,12 @@ public:
   inline triple computePosition(void);
 };
 
-class mpoly {
-public:
-  int npts;
-  int nfaces;
-  triple *pts;
-  polyhedronFace *faces;
-  double density;
-  triple min, max;
-  unsigned char processed;
-  
-  mpoly(void) {
-    npts = nfaces = 0;
-    pts = NULL;
-    faces = NULL;
-    processed = 0;
-  }
-
-  mpoly(const mpoly &other);
-
-  ~mpoly(void);
-
-  int process(void);
-  void transform(const tmatrix &m);
-};
-
+
+//////////////////////////////////////////////////////////////////////
+// 
+// polyhedronFace - polygon + appearance properties; used by mpoly
+//
+//////////////////////////////////////////////////////////////////////
 class polyhedronFace {
 public:
   triple min, max;
@@ -191,6 +173,39 @@ public:
   void setColor(const float *Color) {
     bcopy(Color, color, 3*sizeof(float));
   }
+};
+
+
+//////////////////////////////////////////////////////////////////////
+// 
+// mpoly - polyhedron + material properties
+//
+//////////////////////////////////////////////////////////////////////
+class mpoly {
+public:
+  int npts;
+  int nfaces;
+  triple *pts;
+  polyhedronFace *faces;
+  double density;
+  triple min, max;
+  unsigned char processed;
+  
+  mpoly(void) {
+    npts = nfaces = 0;
+    pts = NULL;
+    faces = NULL;
+    processed = 0;
+  }
+
+  mpoly(const mpoly &other);
+
+  ~mpoly(void);
+
+  int process(void);
+  void transform(const tmatrix &m);
+  void setAppearance(void *app);
+  void setColor(const float *Color);
 };
 
 
@@ -382,6 +397,7 @@ public:
   vector vtol;            // velocity < vtol considered to be 0
 
   int offset;                  // starting offset in dyn. eqns
+  int idx;                     // position in mechanism's list of joints 
   int ownerIdx;                // index for owner's use
   char matrixCurrent;
 
@@ -403,11 +419,11 @@ public:
 	int &error, synObject *Owner, svalCreationCallback cb);
   ~joint(void);
 
-  virtual void swapLinks(void);
+  virtual int swapLinks(void);
   virtual int updateMatrix(void);
   virtual const double *getCoefficients(int i);
   virtual int updateWorldState(void);
-  virtual int dim(void) { return _dim; }
+  virtual int dim(void) const { return _dim; }
   virtual int isJoint(void) { return 1; }
   virtual const char *typeName(void);
 
@@ -433,6 +449,8 @@ protected:
   virtual int setDirtyFlags(void);
   virtual int setDynamicValues(void);
   virtual int setOffset(int newOffset);
+
+  int allocate(void);
 };
 
 class ownerSegment {
@@ -587,6 +605,7 @@ protected:
   ptrList *bconstraints;
   ptrList *uconstraints;
 
+
 public:
   typedef enum { FIXED_BASE, PLANAR_BASE, FREE_BASE } baseMotionType;
 
@@ -604,6 +623,9 @@ public:
   mechanism *parent;     // parent mechanism, if any
   link *root;
 
+  vector pos;
+  vector vel;
+  vector *systemVel;
   svTriple *xDotDot, *omegaDot; // for root
   matrix *M, *Mc, *Ec, *Minv;
   vector *T, *V, *Vc, *accFCmd, *accCmd;
@@ -615,19 +637,20 @@ public:
   ~mechanism(void);
 
   // misc/kinematic stuff
-  void init(void);
-  void setPoseFromJoints(void);
-  void setPoseFromJoints(const quaternion &q, const triple &t);
+  int init(void);
+  int setPoseFromJoints(void);
+  int setPoseFromJoints(const quaternion &q, const triple &t);
   void nameLinks(void);
   void print(link *n = NULL);
-  void setRoot(link *m);
-  void findRoot(void);
-  void renumberLinksAndJoints(void);
+  int setRoot(link *m);
+  int findRoot(void);
+  int renumberLinksAndJoints(void);
   matrix *allocateJacobian(int makeSquare = 0);
-  void computeJacobian(matrix &J, link *l, triple *pt = NULL);
+  int computeJacobian(matrix &J, link *l, triple *pt = NULL, 
+		       int rowOffset = 0);
   vector *allocateStateVector(void);
-  void saveState(vector &v);
-  void setState(const vector &v);
+  int saveState(vector &v);
+  int setState(const vector &v);
   void computeCG(double &m, triple &cg) const;
   double computeMass(void) const;
 
@@ -636,7 +659,8 @@ public:
   int join(link *l, mechanism *other, link *otherL, joint *newJoint);
   mechanism split(joint *jt, baseMotionType newBaseMotion);
 
-  int getDynamicEquations(matrix &Mm, matrix &Vm);
+  // NULL pointers are OK for Mm or Vm
+  int getDynamicEquations(matrix *Mm, matrix *Vm);
   int limitTorques(int &limited);
   void printDynamics(int printValue);
   void printDynamicsFlags(void);
@@ -684,13 +708,14 @@ protected:
   int freeEquations(void);
   int createEquations(void);
   int setDynamicValues(void);
+  int setDirtyFlags(void);
   int evaluateEquations(int onlyConst = 0);
   int updateAfterImpulse(vector *TmV);
 
   int addConstraint(constraint *c);
   int removeConstraint(constraint *c);
 
-  static void setPoseDFS(link *root, triple *rootOffset = NULL);
+  static int setPoseDFS(link *root, triple *rootOffset = NULL);
 };
 
 
@@ -703,6 +728,7 @@ class dynamicSystem {
 public:
   int stateSize;
   int numDOFs;
+  int verboseLevel;
 
   ptrList *mechs;
   ptrList *parentMechs;
@@ -710,8 +736,8 @@ public:
   dynamicSystem(void);
   ~dynamicSystem(void);
 
-  int addMechanism(void);
-  int removeMechanism(void);
+  int addMechanism(mechanism *mech);
+  int removeMechanism(mechanism *mech);
 
   int addConstraint(constraint *c);
   int removeConstraint(constraint *c);
@@ -719,7 +745,7 @@ public:
   int allocateEquations(void);  // FINISH - may not be necessary
   int freeEquations(void);      // FINISH - may not be necessary
   int createEquations(void);            // FINISH
-  int evaluateEquations(int onlyConst); // FINISH
+  int evaluateEquations(int onlyConst = 0); // FINISH
   int countDOFs(void);         // FINISH
 
   void getState(double *state, int includeVel = 1);
@@ -753,8 +779,8 @@ inline triple connector::computePosition(void) {
 					frame[2][3]));
 }
 
-void rotateTree(link *m);
-void rotateTree2(link *m);
+int rotateTree(link *m);
+int rotateTree2(link *m);
 
 DECLARE_PTR_LIST(Connector, connector)
 DECLARE_PTR_LIST(Connection, connection)
@@ -766,7 +792,7 @@ DECLARE_PTR_LIST(Assembly, assembly)
 DECLARE_PTR_LIST(Mpoly, mpoly)
 
 inline int joint::checkSignChanges(void) const {
-  for (int i = 0; i < dim; i++) {
+  for (int i = 0; i < dim(); i++) {
     if (fabs(vel(i)) < vtol(i) || fabs(prevVel(i)) < 0) return 0;
     return vel(i)*prevVel(i) < 0 && (fabs(vel(i)) > 0.2*fabs(prevVel(i)));
   }
@@ -783,3 +809,4 @@ inline int mechanism::updateMassInverse(void) {
   
 
 #endif /* INCmechanism_h */
+

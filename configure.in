@@ -10,6 +10,7 @@ AC_LIBTOOL_DLOPEN
 AM_PROG_LIBTOOL
 AC_PROG_YACC
 AM_PROG_LEX
+AC_PATH_PROG(PERL,perl)
 
 AC_PATH_XTRA
 D2K_X_LIBS="$X_PRE_LIBS $X_LIBS -lX11 $X_EXTRA_LIBS"
@@ -20,7 +21,9 @@ AC_PATH_GL
 AC_PATH_GLU
 
 dnl --- Figure-out how to use XFORMS, if it is available --
-if test '!' -z "$GLLIB" -a x$enable_xforms '!=' xno; then
+if test -z "$GLULIB" -o x$enable_xforms '=' xno; then
+AC_MSG_WARN(Not building display targets: they require xforms + GL + GLU)
+else
 dnl macro D2K_PATH_XFORMS is defined in acinclude.m4
 D2K_PATH_XFORMS
 dnl These variables contain XFORMS-dependent targets for Makefiles
@@ -37,7 +40,6 @@ if test none '!=' "$D2K_FORMS_LIBS"; then
     LIBSYNGLDISP=libsynGLDisp.a
     GLTESTPROGS="displayCfgGL ctestGL wtestGL ttestGL"
     PMFORMPROGS=pmStandalone
-    echo "Configured to build xforms-based targets"
 fi
 fi
 
@@ -45,7 +47,7 @@ AC_PATH_RTC
 # Used in src/d2k/disp/Makefile.am
 AC_SUBST(DISPEXTRASOURCE)
 AC_SUBST(DISPEXTRAOBJS)
-if test $host_os = linux-gnu; then
+if test x$D2K_XFORMS_HAS_GL = xno; then
     DISPEXTRASOURCE=gl.c
     DISPEXTRAOBJS=gl.o
 fi
@@ -64,7 +66,11 @@ fi
 # Directory for installing D2K shared-library modules
 d2kmoduledir=$libdir/darwin2k
 AC_SUBST(d2kmoduledir)
-D2KMODULEDIR=`echo $d2kmoduledir | sed -e 's|${exec_prefix}|'"$prefix"'|'`
+D2KPREFIX=$prefix
+if test x$D2KPREFIX = xNONE; then
+  D2KPREFIX="/usr/local"
+fi
+D2KMODULEDIR=`echo $d2kmoduledir | sed -e 's|${exec_prefix}|'"$D2KPREFIX"'|'`
 AC_DEFINE_UNQUOTED(D2KMODULEDIR, "$D2KMODULEDIR",
           Where shared libraries will be installed)
 # Directory for installing D2K libraries
@@ -73,6 +79,9 @@ AC_SUBST(d2klibdir)
 # Directory for installing D2K include files
 d2kincludedir=$includedir/darwin2k
 AC_SUBST(d2kincludedir)
+# Directory for installing D2K bin files
+D2KBINDIR=`echo $bindir | sed -e 's|${exec_prefix}|'"$D2KPREFIX"'|'`
+AC_SUBST(D2KBINDIR)
 
 AC_OUTPUT([Makefile
  src/Makefile
@@ -103,4 +112,16 @@ AC_OUTPUT([Makefile
  src/d2k/apl/rover/Makefile
  src/d2k/apl/sky/Makefile
  src/rapid/Makefile
+ src/d2k/test/d2k-demos
 ])
+
+if test none '=' "$D2K_FORMS_LIBS"; then
+    echo "--- Configured *not* to build XForms/OpenGL targets ---"
+else
+    echo "--- Configured to build XForms/OpenGL targets ---"
+fi
+if test x$with_rtc '=' xno; then
+    echo "--- Configured *not* to build RTC-dependent targets ---"
+else
+    echo "--- Configured to build RTC-dependent targets ---"
+fi

@@ -40,5 +40,5 @@ INCLUDES= -I$(top_srcdir)/src/ddcore/misc/ \
  -I$(top_srcdir)/src/d2k/cfg/
 
 
-EXTRA_DIST = compTest.cxx componentDB.db
+EXTRA_DIST = compTest.cxx
 DISTCLEANFILES = comp_grammer.h comp_grammar.cxx comp_lexer.cxx

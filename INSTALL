@@ -1,3 +1,122 @@
+INSTALL DIRECTIONS FOR DARWIN2K
+===============================
+
+Building Darwin2K should be a simple process once all the required
+packages are installed.
+
+1. REQUIRED AND OPTIONAL PACKAGES
+---------------------------------
+
+To build Darwin2K from a source distribution, you will need
+
+  - a C++ compiler, and
+  - lex and yacc (or flex/bison).
+
+To build the graphical interfaces for displaying robot configurations
+and animating simulations, you will need
+
+  - XForms
+  - OpenGL: GL and GLU libraries (www.opengl.org)
+    or the Mesa 3-D graphics library (www.mesa3d.org)
+
+To run the synthesizer in addition to the simulator, you'll need the
+RTC includes, libraries, and binaries from
+
+    http://darwin2k.sourceforge.net/rtc
+
+Uncompress the tarball and extract it.  You will pass the location of
+the extracted sources to the configure script when you build Darwin2K.
+Currently I only have the libraries and binaries for Linux and Irix
+6.2 (compiled & linked with -mips4 -n32).
+
+2. THE BUILD PROCESS
+--------------------
+
+a. The Fast Version (for the daring)
+
+If you are building from a 'darwin2k*.tar.gz' source tarball, have
+RTC unpacked in directory <RTCDIR>, and want to install Darwin2K in
+<INSTALLDIR>, then simply type
+
+   ./configure --prefix=<INSTALLDIR> --with-rtc=<RTCDIR>
+   make && make install
+   <INSTALLDIR>/bin/d2k-demos
+
+b. The fuller explanation
+
+If you are building from a source distribution (e.g., a
+darwin2k*.tar.gz file), you should have a script named './configure'
+in your home directory.  If you are building from the CVS repository,
+skip to the next section.
+
+You may either build Darwin2K in place in the source directory, or in
+a separate build directory (this is useful when building for multiple
+architectures from the same sources).  If you are building outside the
+source directory, replace './configure' with
+'<path-to-darwin2k-sources>/configure' in the following directions.
+Make sure that '<path-to-darwin2k-sources>' is an *absolute*
+directory.
+
+First, decide where you want to install darwin2k.  Typically, you will
+want to install it in your home directory, either in $HOME or
+something like $HOME/D2K.  This path will be called '<INSTALLDIR>' in
+these instructions (use an *absolute*, not relative, path).
+
+If you have RTC unpacked in directory '<RTCDIR>' (an *absolute* path),
+type
+
+   ./configure --prefix=<INSTALLDIR> --with-rtc=<RTCDIR>
+
+This will generate the Makefiles for building Darwin2K.  If you don't
+have RTC, then instead type 
+
+   ./configure --prefix=<INSTALLDIR> --without-rtc
+
+If you do not want to build the graphics targets, you can add the
+option '--disable-xforms' to the command line.
+
+If you do not specify '--prefix', it will default to '/usr/local'.
+
+For more information about './configure', read the generic "Basic
+Installation" directions below or try './configure --help'.
+
+Once configure has generated the necessary Makefiles, run
+
+  make && make install
+
+to build and install Darwin2K.
+
+To see some demonstrations of Darwin2K simulating different robot
+configureations, you can now run
+
+   <INSTALLDIR>/bin/d2k-demos
+
+
+3. BUILDING FROM CVS
+====================
+
+If you are building from CVS, you will need the following GNU packages:
+
+ - autoconf
+ - automake
+ - libtool
+
+If you don't have them, the 'autogen.sh' script will tell you what you
+need and where to get them.  The 'autogen.sh' script builds the
+configure script and then runs it.
+
+Simply follow the directions from Section 2 above, but substituting 
+
+  'srcdir=<path-to-darwin2k> <path-to-darwin2k>/autogen.sh'
+
+for '<path-to-darwin2k>/configure'.  Make sure that
+'<path-to-darwin2k>' is an *absolute* directory.  If you are using a
+C-shell like tcsh, use instead
+
+  'env srcdir=<path-to-darwin2k> <path-to-darwin2k>/autogen.sh'
+
+
+----------------------------------------------------------------------
 Basic Installation
 ==================
 
