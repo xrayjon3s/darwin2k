@@ -1061,7 +1061,7 @@ int configuration::limitTorques(vector &Tcmd) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// int configuration::initializeDynamics(void)
+// int configuration::checkViolations(void)
 //   returns -1 if any constraints are violated
 //   returns 1 if no constraints are violated or on the edge
 //   returns 0 otherwise (i.e. if one or more constraints are on 

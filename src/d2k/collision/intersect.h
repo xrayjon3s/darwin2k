@@ -188,8 +188,8 @@ public:
     region = -1;
     t1 = T1;
     t2 = T2;
-    nb1 = t1->n;
-    nb2 = t2->n;
+    n1 = nb1 = t1->n;
+    n2 = nb2 = t2->n;
     order = -1;
   }
 
@@ -204,8 +204,8 @@ public:
     region = -1;
     t1 = T1;
     t2 = T2;
-    nb1 = t1->n;
-    nb2 = t2->n;
+    n1 = nb1 = t1->n;
+    n2 = nb2 = t2->n;
     order = -1;
   }
   void transformWorldCoords(const matrix &r, const triple &T) {

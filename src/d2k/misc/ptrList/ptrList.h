@@ -34,7 +34,10 @@ public:
   ~ptrList(void);
 
   ptrList &operator =(const ptrList &other);
-  void *operator()(int i) { return list[i]; }
+  void *operator()(int i) const { return list[i]; }
+  void *&operator()(int i) { return list[i]; }
+  void *el(int i) const { return list[i]; }
+  void *&el(int i) { return list[i]; }
   
   void clear(void) { n = 0; }
   int addPtr(void *p);

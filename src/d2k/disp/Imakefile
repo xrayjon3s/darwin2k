@@ -179,6 +179,7 @@ InstallLibrary(synGLDisp,LIN_GL_LIBOBJS,lin)
 InstallLibrary(synNoDisp,STUB_LIBOBJS,irix62)
 InstallLibrary(synNoDisp,STUB_LIBOBJS,irix64)
 InstallLibrary(synNoDisp,STUB_LIBOBJS,lin)
+
 InstallLibrary(synIvDisp,IV_LIBOBJS,irix62)
 InstallLibrary(synIvDisp,IV_LIBOBJS,irix64)
 

@@ -158,6 +158,9 @@ void main(int argc, char *argv[]) {
   EVparser.QGET_DOUBLE(displayDt);
   EVparser.QGET_DOUBLE(endTime);
   EVparser.GET_INT(recordFrames);
+
+  initQ.normalize();
+
   if (recordFrames) {
     EVparser.GET_STRING(animBaseName);
   }

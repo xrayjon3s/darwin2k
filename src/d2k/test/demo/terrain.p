@@ -4,7 +4,7 @@ int constraintUseCorrections = 1;
 int constraintApplyImpulses = 1;
 int constraintComputeForces = 1;
 int constraintBreakpoint = -7;
-int lowDetailTubeNumSides = 12;
+int lowDetailTubeNumSides = 6;
 
 int lockRevoluteJoints = 1;
 int useKinematicFriction = 1;
@@ -16,36 +16,30 @@ int componentVerboseLevel = 1;
 int constraintVerboseLevel = 1;
 int dynamicVerboseLevel = 1;
 int cfgVerboseLevel = 1;
+int patchVerboseLevel = 1;
 
 int useDisplay = 1;
-/* for stumpy 
-double gX = 0.99;
-double gY = 0.0;
-double gZ = -2.0;
-double initX = 0.0;
-double initY = 0.0;
-double initZ = 0.0; 
-*/
-
-/* for hopper */
+/* for flatTerrain 
 double gX = 0.0;
 double gY = 0.0;
 double gZ = -3.0;
 double initX = 1.2;
 double initY = -2.0;
 double initZ = 0.3; 
+*/
+
+/* for randTerrain */
+double gX = 0.0;
+double gY = 0.0;
+double gZ = -3.0;
+double initX = 1.2;
+double initY = 4.0;
+double initZ = 0.7; 
 
 double initR = 0.9900;
 double initI = 0.0527;
 double initJ = 0.0527;
 double initK = 0.0;
-
-/* 30 degree angle
-double initR = 0.9659;
-double initI = 0.2588;
-double initJ = 0.0;
-double initK = 0.0;
-*/
 
 double displayDt = 0.03;
 int recordFrames = 0;
@@ -150,12 +144,12 @@ double kr = 0;
 double kp = -2000;
 double muS = 0.8;
 double muD = 0.5;
-double tol = 0.005;
+double tol = 0.01;
 
 #evComponent6
 char class[80] = "collisionDetector";
-char label[80] = "foo";
-int verboseLevel = 3;
+char label[80] = "terrainIntersector";
+int verboseLevel = 1;
 int enabled = 1;
 enum checkSelfCollisions {CD_ALL,CD_IGNORE_JOINTS,CD_NONE} = CD_NONE;
 int checkExternalCollisions = 1;
@@ -163,4 +157,4 @@ int checkJointLimits = 0;
 int readObstacles = 1;
 int createITris = 1;
 int addCfgLinks = 0;
-char obstacleFilename[80] = "flatTerrain";
+char obstacleFilename[80] = "randTerrain";

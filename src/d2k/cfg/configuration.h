@@ -93,7 +93,6 @@ virtual const ptrList *compDepTable(void) const { return &depTab; }\
 virtual int requiresContext(void) const { return needsContext; }\
 static int initializeDependencyTable(void)
 
-
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -478,6 +477,29 @@ public:
   }
 };
 
+//////////////////////////////////////////////////////////////////////
+//
+// endPointRec - stores data on each endpoint in a cfg
+//
+//////////////////////////////////////////////////////////////////////
+class endPointRec {
+public:
+  int chainIndex;
+  int linkIndex;
+  serialChain *c;
+  link *l;
+  toolModule *tool;
+  triple tipForce;
+  triple tipTorque;
+  genericPath *p;
+  int rowOffset;  // offset into block of Jacobian 
+  triple xworld;
+  quaternion qworld;
+  int usePayload;
+  int useAppliedForce;
+  payload *pl;
+};
+
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -607,29 +629,6 @@ protected:
   int computeDeflections(triple &trans, quaternion &rot);
   int computeEndpointDeflections(double &dist, double &ang);
 
-};
-
-//////////////////////////////////////////////////////////////////////
-//
-// endPointRec - stores data on each endpoint in a cfg
-//
-//////////////////////////////////////////////////////////////////////
-class endPointRec {
-public:
-  int chainIndex;
-  int linkIndex;
-  serialChain *c;
-  link *l;
-  toolModule *tool;
-  triple tipForce;
-  triple tipTorque;
-  genericPath *p;
-  int rowOffset;  // offset into block of Jacobian 
-  triple xworld;
-  quaternion qworld;
-  int usePayload;
-  int useAppliedForce;
-  payload *pl;
 };
 
 //////////////////////////////////////////////////////////////////////
