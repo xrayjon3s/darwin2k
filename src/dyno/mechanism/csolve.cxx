@@ -189,7 +189,7 @@
 #include <svd.h>
 #include <dynoSvals.h>
 #include <dynoSvOps.h>
-#include <constraint.h>
+#include <dynoConstraint.h>
 
 #define USE_EXTRA_CHECKS 0
 

@@ -459,8 +459,8 @@ void synGLDisplay::drawScene(void) {
   for (i = 0; i < objDisplays->n; i++) {
     getObjDisplay(i)->updateAndDraw();
   }
-  //glXWaitGL();
-  glFinish();
+  glXWaitGL();
+  //glFinish();
   glXSwapBuffers(fl_display, glwin);
 
   if (recording) saveFrame(NULL, 0);

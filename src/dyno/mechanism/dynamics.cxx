@@ -27,7 +27,7 @@
 #include <dynoSvOps.h>
 #include <svd.h>
 #include <payload.h>
-#include <constraint.h>
+#include <dynoConstraint.h>
 #include <dsolve.h>
 
 extern void makeName(svAtom *s, const char *arrName, int index);   

@@ -24,7 +24,7 @@
 #pragma hdrstop
 #include <dynoSvals.h>
 #include <dynoSvOps.h>
-#include <constraint.h>
+#include <dynoConstraint.h>
 
 
 //////////////////////////////////////////////////////////////////////

@@ -33,7 +33,7 @@
 #include <svd.h>
 #include <dynoSvals.h>
 #include <dynoSvOps.h>
-#include <constraint.h>
+#include <dynoConstraint.h>
 
 DEFINE_CLASS_ID(constraint);
 DEFINE_CLASS_ID(bconstraint); 
