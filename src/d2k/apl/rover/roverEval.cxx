@@ -19,6 +19,24 @@
 
 DEFINE_CLASS_ID(roverEvaluator);
 
+mpoly *createStepObstacle(double x0, double width, double y0, double y1,
+			  double z0, double z1, double chamferHeight) {
+
+  triple pts[6];
+  const float color[3] = {0.5, 0.4, 0.1};
+
+  pts[0] = triple(x0, y0, z0);
+  pts[1] = triple(x0, y1, z0);
+  pts[2] = triple(x0, y1, z1-chamferHeight);
+  pts[3] = triple(x0, y1-chamferHeight, z1);
+  pts[4] = triple(x0, y0+chamferHeight, z1);
+  pts[5] = triple(x0, y0, z1-chamferHeight);
+
+  mpoly *p = extrudePolygon(6, pts, triple(width, 0, 0),
+			    1, color, 1);
+  return p;
+}
+
 //////////////////////////////////////////////////////////////////////
 //
 // roverEvaluator::roverEvaluator(void)
@@ -496,14 +514,19 @@ int roverEvaluator::stepTest(void) {
       stepLength = terrainSizeY - stepStart;
     }
 
-
-    mpoly *step = 
-      tgen->generateRock(obsType, 
-			 triple(xc, stepLength, 
-				obsType ? stepHeight*2 : stepHeight),
-			 triple(xc/2,
-				stepStart+stepLength/2,
-				obsType ? 0 : stepHeight/2));
+    mpoly *step;
+    if (obsType == 0) {
+      step = createStepObstacle(-terrainSizeX/2, xc,
+				stepStart, stepStart+stepLength,
+				0, stepHeight, 0.025);
+    } else {
+      step = tgen->generateRock(obsType, 
+				triple(xc, stepLength, 
+				       obsType ? stepHeight*2 : stepHeight),
+				triple(xc/2,
+				       stepStart+stepLength/2,
+				       obsType ? 0 : stepHeight/2));
+    }
     mpoly *flat = tgen->generateFlatTerrain(0);
 
     tmod->addTerrainShape(flat, groundMuS, groundMuD);
