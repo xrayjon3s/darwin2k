@@ -128,7 +128,6 @@ mpoly::mpoly(const mpoly &other) {
     faces[i] = other.faces[i];
   }
   density = other.density;
-  bcopy(other.color, color, 3*sizeof(float));
 }
 
 mpoly::~mpoly(void) {

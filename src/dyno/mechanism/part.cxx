@@ -40,12 +40,11 @@ part::part(void) {
   root = NULL;
   l = NULL;
   name = NULL;
-  mod = NULL;
+  owner = NULL;
 
   bpolyList = NULL;
   dpolyList = NULL;
-  mpolys = new ptrList(2);
-  seps = new ptrList(2);
+  mpolyList = new ptrList(2);
   children = new ptrList(2);
   connectors = new ptrList(2);
 }
@@ -71,34 +70,33 @@ part::~part(void) {
     getPart(children, i)->parent = NULL;
   }
 
-  if (mpolys) {
-    for (i = 0; i < mpolys->n; i++) {
+  if (mpolyList) {
+    for (i = 0; i < mpolyList->n; i++) {
       delete getMPoly(i);
     }
   }
 
-  if (boundingPolys) {
-    for (i = 0; i < boundingPolys->n; i++) {
-      delete getLowDetailMPoly(i);
+  if (bpolyList) {
+    for (i = 0; i < bpolyList->n; i++) {
+      delete getBPoly(i);
     }
 
-    delete boundingPolys;
+    delete bpolyList;
   }
 
-  if (displayPolys) {
-    for (i = 0; i < displayPolys->n; i++) {
-      delete getBoundingPoly(i);
+  if (dpolyList) {
+    for (i = 0; i < dpolyList->n; i++) {
+      delete getDPoly(i);
     }
 
-    delete displayPolys;
+    delete dpolyList;
   }
 
   if (parent) parent->children->removePtr(this);
   if (as) as->parts->removePtr(this);
   if (l) l->parts->removePtr(this);
 
-  if (mpolys) delete mpolys; 
-  if (seps) delete seps;
+  if (mpolyList) delete mpolyList; 
   delete children;
   delete connectors;
 }

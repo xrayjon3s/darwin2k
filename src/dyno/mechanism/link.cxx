@@ -23,9 +23,9 @@
 #include <mechLocal.h>
 #pragma hdrstop
 
-#include <ptrHash.h>
-#include <configuration.h>
 #include <time.h>
+#include <svals.h>
+#include <svOps.h>
 
 const int linkNumCells = 2000;
 const int linkMinCells = 5;
@@ -165,7 +165,7 @@ link::link(void) {
   r = matrix(Q);
   Ibody = 0;
 
-  FS = NS = vcDotS = omegaDotS = NULL;
+  FS = NS = vDotS = vcDotS = omegaDotS = NULL;
 }
 
 int allocCount = 0;
@@ -185,7 +185,7 @@ link::~link(void) {
   }
 
   for (i = 0; i < msegs->n; i++) {
-    delete getModuleSegment(i);
+    delete getOwnerSegment(i);
   }
   delete msegs;
 
@@ -256,8 +256,8 @@ void link::createGeometryFromParts(void) {
   for (i = 0; i < parts->n; i++) {
     part *p = getPart(i);
 
-    if (p->mpolys) {
-      for (j = 0; j < p->mpolys->n; j++) {
+    if (p->mpolyList) {
+      for (j = 0; j < p->mpolyList->n; j++) {
 	mpoly *mp = p->getMPoly(j);
 	p->l->addMPoly(mp, p->toOrigin);
       }
@@ -269,18 +269,17 @@ void link::createGeometryFromParts(void) {
     makeDisplayPolys |= (p->dpolyList ? 1 : 0);
   }
 
-  // FINISH
   if (makeBoundingPolys) {
     for (i = 0; i < parts->n; i++) {
       part *p = getPart(i);
 
-      if (p->lpolyList) {
+      if (p->bpolyList) {
 	  
-	// if lowDetailPolys is non-NULL, use the polyhedrons in it.  
+	// if bpolyList is non-NULL, use the polyhedrons in it.  
 	// otherwise, the part doesn't appear in the low-detail model
 	// NOTE: the last argument of '1' means it's a low-detail poly
-	for (j = 0; j < p->lowDetailMPolys->n; j++) {
-	  p->l->addMPoly(p->getLowDetailMPoly(j), p->toOrigin, 1);
+	for (j = 0; j < p->bpolyList->n; j++) {
+	  p->l->addMPoly(p->getBPoly(j), p->toOrigin, BOUNDING);
 	}
       } else {
 	// no low-detail model, so use normal one.
@@ -288,23 +287,62 @@ void link::createGeometryFromParts(void) {
 	// to be in link coordinates (in the first loop in this
 	// function)
 	
-	if (p->mpolys) {
-	  for (j = 0; j < p->mpolys->n; j++) {
+	if (p->mpolyList) {
+	  for (j = 0; j < p->mpolyList->n; j++) {
 	    mpoly *mp = p->getMPoly(j);
-	    p->l->addMPoly(mp, 1);
+	    p->l->addMPoly(mp, BOUNDING);
 	  }
 	}
       }
     }
   }
+
+  if (makeDisplayPolys) {
+    for (i = 0; i < parts->n; i++) {
+      part *p = getPart(i);
+
+      if (p->dpolyList) {
+	  
+	// if dpolyList is non-NULL, use the polyhedrons in it.  
+	// otherwise, the part doesn't appear in the low-detail model
+	// NOTE: the last argument of '1' means it's a low-detail poly
+	for (j = 0; j < p->dpolyList->n; j++) {
+	  p->l->addMPoly(p->getDPoly(j), p->toOrigin, DISPLAY);
+	}
+      } else {
+	// no low-detail model, so use normal one.
+	// note that each mpoly has already been transformed
+	// to be in link coordinates (in the first loop in this
+	// function)
+	
+	if (p->mpolyList) {
+	  for (j = 0; j < p->mpolyList->n; j++) {
+	    mpoly *mp = p->getMPoly(j);
+	    p->l->addMPoly(mp, DISPLAY);
+	  }
+	}
+      }
+    }
+  }
+
 }
 
 int link::processPolyGeometry(void) {
   computeInertials();
 
-  if (lpolyList) {
-    for (int i = 0; i < lpolyList->n; i++) {
-      mpoly *mp = getLowDetailMPoly(i);
+  if (bpolyList) {
+    for (int i = 0; i < bpolyList->n; i++) {
+      mpoly *mp = getBPoly(i);
+
+      for (int j = 0; j < mp->nfaces; j++) {
+	mp->faces[j].mp = mp;
+      }
+    }
+  }
+
+  if (dpolyList) {
+    for (int i = 0; i < dpolyList->n; i++) {
+      mpoly *mp = getDPoly(i);
 
       for (int j = 0; j < mp->nfaces; j++) {
 	mp->faces[j].mp = mp;
@@ -315,13 +353,13 @@ int link::processPolyGeometry(void) {
   return 1;
 }
 
-int computePolyGridSize(ptrList *mpolys,
+int computePolyGridSize(ptrList *mpolyList,
 			int ncells[2],
 			triple &min, triple &max,
 			double cellDim[2]) {
   int j;
   
-  if (mpolys->n == 0) {
+  if (mpolyList->n == 0) {
     bzero(ncells, 2*sizeof(int));
     min = 0;
     max = 0;
@@ -329,8 +367,8 @@ int computePolyGridSize(ptrList *mpolys,
     return 0;
   }
 
-  for (j = 0; j < mpolys->n; j++) {
-    mpoly *mp = (mpoly *)(mpolys->list[j]);
+  for (j = 0; j < mpolyList->n; j++) {
+    mpoly *mp = (mpoly *)(mpolyList->list[j]);
 
     if (j == 0) {
       min = mp->min;
@@ -608,13 +646,13 @@ void link::updateParentTransform(void) {
       fflush(stdout);
       for (i = 0; i < joints->n; i++) {
 	j = getJoint(i);
-	if (j->l[0] == parent) {
+	if (j->l0 == parent) {
 	  parentJoint = j;
 	  break;
-	} else if (j->l[1] == parent) {
+	} else if (j->l1 == parent) {
 	  logError("link::updateParentTransform");
 	  logPrintf("  joint %d (%p) has links reversed (%d ->%d)\n",
-		    j->idx, j, id, parent->id);
+		    j->offset, j, id, parent->id);
 	  logPrintf("  (%p -> %p)\n", this, parent);
 	  fflush(stdout);
 	  exit(-1);
@@ -629,8 +667,8 @@ void link::updateParentTransform(void) {
 	exit(-1);
       }
     }
-    toParent = parentJoint->bframe[0]*parentJoint->xform*
-      tmatrix::inverse(parentJoint->bframe[1]); 
+    toParent = parentJoint->bframe0*parentJoint->xform*
+      tmatrix::inverse(parentJoint->bframe1); 
   }
 }
 
@@ -664,9 +702,9 @@ static inline unsigned long keyFromPart(part *p) {
   return ((unsigned long)p) >> 2;
 }
 
-void link::recursePartGraph(part *p, moduleSegment *ms, ptrHash *visited) { 
+void link::recursePartGraph(part *p, ownerSegment *ms, ptrHash *visited) { 
   if (!ms) {
-    ms = new moduleSegment(p->mod);
+    ms = new ownerSegment(p->owner);
     msegs->addPtr(ms);
   }
 
@@ -679,8 +717,8 @@ void link::recursePartGraph(part *p, moduleSegment *ms, ptrHash *visited) {
 
     part *p2 = c->getOtherPart();
 
-    if (p2->mod != p->mod) {
-      // connected to another module, so record this connection
+    if (p2->owner != p->owner) {
+      // connected to another owner, so record this connection
 
       ms->connectors.addPtr(c);
       if (p2->l == this && !visited->addPtr(p2, keyFromPart(p2))) { 
@@ -691,20 +729,20 @@ void link::recursePartGraph(part *p, moduleSegment *ms, ptrHash *visited) {
     } else if (p2->l != this) {
       ms->connectors.addPtr(c);
     } else if (!visited->addPtr(p2, keyFromPart(p2))) {
-      // connected to another part w/ same module & same link, so just recurse
+      // connected to another part w/ same owner & same link, so just recurse
       recursePartGraph(p2, ms, visited);
     }
   }
 }
 
-void link::groupModuleSegments(void) {
+void link::groupOwnerSegments(void) {
   ptrHash visited(7);
 
   visited.addPtr(getPart(0), keyFromPart(getPart(0)));
   recursePartGraph(getPart(0), NULL, &visited);
 
   for (int i = 0; i < msegs->n; i++) {
-    moduleSegment *ms = getModuleSegment(i);
+    ownerSegment *ms = getOwnerSegment(i);
 
     for (int j = 0; j < ms->connectors.n; j++) {
       connector *c = ms->getConnector(j);
@@ -723,11 +761,13 @@ int link::allocateEquations(int size) {
   FS = new svTripleResult(size);
   NS = new svTripleResult(size);
   vcDotS = new svTripleResult(size);
+  vDotS = new svTripleResult(size);
   omegaDotS = new svTripleResult(size);
 
   FS->ref();
   NS->ref();
   vcDotS->ref();
+  vDotS->ref();
   omegaDotS->ref();
 
   return 1;
@@ -737,18 +777,20 @@ int link::freeEquations(void) {
   if (FS) FS->unref();
   if (NS) NS->unref();
   if (vcDotS) vcDotS->unref();
+  if (vDotS) vDotS->unref();
   if (omegaDotS) omegaDotS->unref();
 
-  FS = NS = vcDotS = omegaDotS = NULL;
+  FS = NS = vcDotS = vDotS = omegaDotS = NULL;
 
   return 1;
 }
 
 int link::createEquations(void) {
+  int i;
   int retval = 1;
 
   *FS = (*vcDotS * mass) - Fext;
-  *NS = l1->I * (*omegaDotS) + inertialGunk - Next;
+  *NS = I * (*omegaDotS) + inertialGunk - Next;
   
   for (i = 0; i < joints->n; i++) {
     joint *jt = getJoint(i);
@@ -756,9 +798,6 @@ int link::createEquations(void) {
       retval = 0; 
       break;
     }
-    *FS += *(jt->f);
-    *NS += *(jt->n);
-    *NS += jt->p ^ *(jt->f);
   }
 
   if (!retval) {
@@ -770,26 +809,13 @@ int link::createEquations(void) {
 }
 
 int link::setDynamicValues(void) {
+  int i;
+
   inertialGunk = omega ^ (I*omega);
 
   for (i = 0; i < joints->n; i++) {
     getJoint(i)->setDynamicValues();
   }
-}
-
-void link:addForce(const triple &f, const triple &pt) {
-  Fext += f;
-  Next += (pt - x) ^ f;
-}
-
-void link:addForce(const triple &f, const triple &n, const triple &pt) {
-  Fext += f;
-  Next += n + (pt - x) ^ f;
-  
-}
-
-void link:addMoment(const triple &n) {
-  Next += n;
 }
 
 

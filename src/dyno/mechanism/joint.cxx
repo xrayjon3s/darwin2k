@@ -22,7 +22,8 @@
 
 #include <mechLocal.h>
 #pragma hdrstop
-
+#include <svals.h>
+#include <svOps.h>
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -37,10 +38,10 @@
 //
 /////////////////////////////////////////////////////////////////////////////
 joint::joint(joint::jointType t, int Dim, 
-	     link &l1, link &l2,
+	     link &L1, link &L2,
 	     tmatrix &m1, tmatrix &m2,
 	     synObject *Owner,
-	     svCallback cb) {
+	     svalCreationCallback cb) {
   int i;
 
   ////////////////////////////////////////
@@ -50,8 +51,8 @@ joint::joint(joint::jointType t, int Dim,
   type = t;
   svCallback = cb;
 
-  l0 = &l1;
-  l1 = &l2;
+  l0 = &L1;
+  l1 = &L2;
   bframe0 = m1;
   bframe1 = m2;
   sense = 1;
@@ -84,7 +85,8 @@ joint::joint(joint::jointType t, int Dim,
   default:
     t = OTHER;
     dim = Dim;
-    torqueS = accS = NULL;
+    torqueS = NULL;
+    accS = NULL;
   }
   
   limits = new char[dim];
@@ -165,6 +167,7 @@ joint::~joint(void) {
     
   default:
     // nothing--let's hope the derived class handled it
+    break;
   }
 }
 
@@ -179,19 +182,19 @@ triple getVectorFromTmatrix(tmatrix m, int which) {
 }
 
 int joint::updateWorldState(void) {
-  origin = l1->T(getVectorFromTmatrix(bframe[1], 3));
+  origin = l1->T(getVectorFromTmatrix(bframe1, 3));
 
   switch(type) {
   case FIXED:
   case REVOLUTE:
   case PRISMATIC:
-    axis[0] = l1->r*getVectorFromTmatrix(bframe[1], 2);
+    axis[0] = l1->r*getVectorFromTmatrix(bframe1, 2);
     if (sense != 1) axis[0] = -axis[0];
     break;
   case PLANAR:
-    axis[0] = l1->r*getVectorFromTmatrix(bframe[1], 0);
-    axis[1] = l1->r*getVectorFromTmatrix(bframe[1], 1);
-    axis[2] = l1->r*getVectorFromTmatrix(bframe[1], 2);
+    axis[0] = l1->r*getVectorFromTmatrix(bframe1, 0);
+    axis[1] = l1->r*getVectorFromTmatrix(bframe1, 1);
+    axis[2] = l1->r*getVectorFromTmatrix(bframe1, 2);
     if (sense != 1) {
       axis[0] = -axis[0];
       axis[1] = -axis[1];
@@ -208,7 +211,7 @@ int joint::updateWorldState(void) {
 int joint::updateMatrix(void) {
   double cv, sv;
   
-  if (matrixCurrent) return;
+  if (matrixCurrent) return 1;
   
   switch(type) {
   case PRISMATIC:
@@ -263,7 +266,7 @@ int joint::updateMatrix(void) {
   return 1;
 }
 
-int joint::swapLinks(void) {
+void joint::swapLinks(void) {
   link *ltemp;
   tmatrix mtemp;
   
@@ -306,7 +309,7 @@ int joint::setDynamicValues(void) {
     
     omegaDotTerms = vel(0)*axis[0];
     l1->omega = l0->omega + omegaDotTerms;
-    omegaDotTerms = omega ^ omegaDotTerms;
+    omegaDotTerms = l0->omega ^ omegaDotTerms;
     
     vDotTerms = l0->omega ^ p;
     vcDotTerms = l1->omega ^ pc;
@@ -327,6 +330,7 @@ int joint::setDynamicValues(void) {
     break;
     
   default:
+    break;
   }
   
   
@@ -346,8 +350,8 @@ int joint::allocateEquations(int size) {
     
   case PRISMATIC:
   case REVOLUTE:
-    *torqueS = new svScalarResult *[1];
-    *accS = new svScalar *[1];
+    torqueS = new svScalarResult *[1];
+    accS = new svScalar *[1];
     
     torqueS[0] = new svScalarResult(size);
     accS[0] = new svScalar(size);
@@ -356,8 +360,8 @@ int joint::allocateEquations(int size) {
     break;
     
   case PLANAR:
-    *torqueS = new svScalar *[3];
-    *accS = new svScalar *[3];
+    torqueS = new svScalarResult *[3];
+    accS = new svScalar *[3];
 
     for (int i = 0; i < 3; i++) {
       torqueS[i] = new svScalarResult(size);
@@ -396,7 +400,8 @@ int joint::freeEquations(void) {
     }
   }
 
-  torqueS = accS = NULL;
+  torqueS = NULL;
+  accS = NULL;
   
   return 1;
 }
@@ -427,13 +432,17 @@ int joint::setOffset(int newOffset) {
 	}
       }
     }
+    break;
   default:
-
+    break;
   }    
   return 1;
 }
 
 int joint::createEquations(void) {
+  int i;
+  int retval = 1;
+
   switch(type) {
   case FIXED:
     *l1->omegaDotS = *l0->omegaDotS;
@@ -463,7 +472,7 @@ int joint::createEquations(void) {
 
     *l1->vDotS = (*l0->omegaDotS ^ p);
     *l1->vDotS += (axis[0] * (*accS[0]));
-    *l1->vDotS += (*l0->vDotS + vDotTerms)
+    *l1->vDotS += (*l0->vDotS + vDotTerms);
 
     break;
 
@@ -482,7 +491,7 @@ int joint::createEquations(void) {
     *l1->vDotS = (*l0->omegaDotS ^ p);
     *l1->vDotS += (axis[0] * (*accS[0])); 
     *l1->vDotS += (axis[1] * (*accS[1]));
-    *l1->vDotS += (*l0->vDotS + l1->vDotTerms);
+    *l1->vDotS += (*l0->vDotS + vDotTerms);
 
     break;
     
@@ -493,8 +502,8 @@ int joint::createEquations(void) {
     return 0;
   }
 
-  *l1->vcDot = ((*l1->omegaDotS) ^ l1->pc); 
-  *l1->vcDot += (*l1->vDot + vcDotTerms);
+  *l1->vcDotS = ((*l1->omegaDotS) ^ pc); 
+  *l1->vcDotS += (*l1->vDotS + vcDotTerms);
 
   if (!l1->createEquations()) {
     logError("joint::createEquations");
@@ -502,7 +511,33 @@ int joint::createEquations(void) {
   }
 
   *f = *l1->FS;
-  *n = *l1->NS;
+  *n = *l1->NS + (pc ^ *l1->FS);
+
+  for (i = 0; i < l1->joints->n; i++) {
+    joint *jt = l1->getJoint(i);
+    *f += *(jt->f);
+    *n += *(jt->n);
+    *n += jt->p ^ *(jt->f);
+  }
+
+  switch(type) {
+  case FIXED:
+    break;
+
+  case REVOLUTE:
+    *torqueS[0] = *n * axis[0];
+    break;
+
+  case PRISMATIC:
+    *torqueS[1] = *f * axis[0];
+    break;
+
+  case PLANAR:
+    *torqueS[0] = *f * axis[0];
+    *torqueS[1] = *f * axis[1];
+    *torqueS[2] = *n * axis[2];
+    break;
+  }
 
   return retval;
 }
@@ -540,13 +575,13 @@ int joint::setDirtyFlags(void) {
     
   case REVOLUTE:
   case PRISMATIC:
-    torqueS[0]->setDirtyFlags();
+    torqueS[0]->setDirtyFlag();
     break;
 
   case PLANAR:
-    torqueS[0]->setDirtyFlags();
-    torqueS[1]->setDirtyFlags();
-    torqueS[2]->setDirtyFlags();
+    torqueS[0]->setDirtyFlag();
+    torqueS[1]->setDirtyFlag();
+    torqueS[2]->setDirtyFlag();
     break;
     
   default:
@@ -587,7 +622,7 @@ int joint::updateFlags(void) {
   return retval;
 }
 
-int joint::eval(int onlyConst) {
+int joint::evaluateEquations(int onlyConst) {
   switch(type) {
   case FIXED:
     break;

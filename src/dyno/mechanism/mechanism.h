@@ -30,6 +30,10 @@
 #define DYNO_DEBUG 1
 
 class dynamicSystem;
+class constraintSolver;
+class constraint;
+class bconstraint;
+class uconstraint;
 class sval;
 class svScalar;
 class svTriple;
@@ -42,7 +46,7 @@ class assembly;
 class link;
 class joint;
 class ptrHash;
-class moduleSegment;
+class ownerSegment;
 class mechanism;
 
 class mpoly;
@@ -75,10 +79,8 @@ public:
   connector *c[2];
   joint *jt;
 
-  static connection *makeConnection(connectorType t, connector *c1,
-				    connector *c2, 
-				    int id = -1, 
-				    joint *jt = NULL,
+  static connection *makeConnection(connector *c1, connector *c2, 
+				    int id = -1, joint *jt = NULL,
 				    synObject *owner = NULL);
 
 };
@@ -150,7 +152,6 @@ public:
     pts = NULL;
     faces = NULL;
     processed = 0;
-    appearance = NULL;
   }
 
   mpoly(const mpoly &other);
@@ -177,6 +178,7 @@ public:
 
   polyhedronFace(void) { 
     mp = NULL; indices = NULL; narr = NULL; noDisplay = 0;
+    appearance = NULL;
   }
   ~polyhedronFace(void) { 
     if (indices) delete [] indices; 
@@ -217,9 +219,9 @@ public:
   ptrList *children;               // child parts
   connector *parentConnector;      // connector to parent
   ptrList *connectors;
-  ptrList *mpolys;                 // list of polyhedra + materials 
-  ptrList *boundingPolys;          // list of polyhedra for bounds checking
-  ptrList *displayPolys;           // list of display polyhedra
+  ptrList *mpolyList;                 // list of polyhedra + materials 
+  ptrList *bpolyList;          // list of polyhedra for bounds checking
+  ptrList *dpolyList;           // list of display polyhedra
   assembly *as;                    // assembly to which the part belongs
   link *l;                         // rigid body for the part
   tmatrix toOrigin;                // inverse of frame for connector to root
@@ -245,56 +247,56 @@ public:
   //////////////////////////////
   // normal mpoly functions
   //////////////////////////////
-  void addMPoly(mpoly *mp) { mpolys->addPtr(mp); }
-  void addMPolyList(ptrList *p) { mpolys->merge(p); }
+  void addMPoly(mpoly *mp) { mpolyList->addPtr(mp); }
+  void addMPolyList(ptrList *p) { mpolyList->merge(p); }
 
   //////////////////////////////
-  // displayPoly functions
+  // dpoly functions
   //////////////////////////////
-  void addDisplayPoly(mpoly *mp) {
-    if (!displayPolys) displayPolys = new ptrList(2);
-    displayPolys->addPtr(mp);
+  void addDPoly(mpoly *mp) {
+    if (!dpolyList) dpolyList = new ptrList(2);
+    dpolyList->addPtr(mp);
   }
 
-  void useDisplayPolys(void) {
-    if (!boundingPolys) boundingPolys = new ptrList(2);
+  void useDPolyList(void) {
+    if (!bpolyList) bpolyList = new ptrList(2);
   }
 
-  void addDisplayPolyList(ptrList *p) {
-    if (!displayPolys) displayPolys = new ptrList(p->n);
-    displayPolys->merge(p);
+  void addDPolyList(ptrList *p) {
+    if (!dpolyList) dpolyList = new ptrList(p->n);
+    dpolyList->merge(p);
   }
 
   //////////////////////////////
-  // boundingPoly functions
+  // bpoly functions
   //////////////////////////////
-  void useBoundingPolys(void) {
-    if (!boundingPolys) boundingPolys = new ptrList(2);
+  void useBPolyList(void) {
+    if (!bpolyList) bpolyList = new ptrList(2);
   }
 
-  void addBoundingPoly(mpoly *mp) {
-    if (!boundingPolys) boundingPolys = new ptrList(2);
-    displayPolys->addPtr(mp);
+  void addBPoly(mpoly *mp) {
+    if (!bpolyList) bpolyList = new ptrList(2);
+    dpolyList->addPtr(mp);
   }
 
-  void addBoundingPolyList(ptrList *p) {
-    if (!boundingPolys) boundingPolys = new ptrList(p->n);
-    boundingPolys->merge(p);
+  void addBPolyList(ptrList *p) {
+    if (!bpolyList) bpolyList = new ptrList(p->n);
+    bpolyList->merge(p);
   }
 
   ////////////////////////////////////////
   // convenience functions
   ////////////////////////////////////////
-  mpoly *getMPoly(int i) { return (mpoly *)(mpolys->list[i]); }
+  mpoly *getMPoly(int i) { return (mpoly *)(mpolyList->list[i]); }
 
-  // note: boundingPolys may be NULL; check first
-  mpoly *getBoundingPoly(int i) { 
-    return (mpoly *)(boundingPolys->list[i]); 
+  // note: bpolyList may be NULL; check first
+  mpoly *getBPoly(int i) { 
+    return (mpoly *)(bpolyList->list[i]); 
   }
   
-  // note: displayPolys may be NULL; check first
-  mpoly *getDisplayPoly(int i) { 
-    return (mpoly *)(displayPolys->list[i]); 
+  // note: dpolys may be NULL; check first
+  mpoly *getDPoly(int i) { 
+    return (mpoly *)(dpolyList->list[i]); 
   }
   
   triple convertToLinkCoords(const triple &partCoord) {
@@ -346,6 +348,10 @@ typedef int (*svalCreationCallback)(synObject *owner, joint *jt);
 //////////////////////////////////////////////////////////////////////
 
 class joint {
+  friend link;
+  friend mechanism;
+  friend dynamicSystem;
+  friend assembly;
 public:
   typedef enum { FIXED, PRISMATIC, REVOLUTE, PLANAR, OTHER } jointType;
 
@@ -354,12 +360,13 @@ public:
   jointType type;
   connection *c;
   mechanism *mech;
-  link l0, l1;
+  link *l0, *l1;
   tmatrix bframe0, bframe1;
   svalCreationCallback svCallback;
   triple origin;
   triple *axis;
   int sense;     // 1 = normal, 0 = swapped frames
+  int dim;
 
   char *limits;
   char *locked;
@@ -375,20 +382,12 @@ public:
   int ownerIdx;                // index for owner's use
   char matrixCurrent;
 
-  union {
-    {
-      // for free joints
-      svTripleResult *torqueT;              // torque sval; class-dependent
-      svTriple *accT;                 // acceleration; class-dependent
-    };
-    {
-      // for other types
-      svScalarResult **torqueS;
-      svScalar **accS;
-    };
-  };
+  // for other types
+  svScalarResult **torqueS;
+  svScalar **accS;
+  svTripleResult *f;
+  svTripleResult *n;
 
-  svTripleResult *vDotS;
   triple p, pc;          
   triple vDotTerms;
   triple omegaDotTerms;
@@ -396,10 +395,9 @@ public:
   
 
   joint(jointType t, int dim, link &l1, link &l2, tmatrix &m1, tmatrix &m2,
-	synObject *owner, svCallback cb);
+	synObject *owner, svalCreationCallback cb);
   ~joint(void);
 
-  virtual void dim(void) const;
   virtual void swapLinks(void);
   virtual int updateMatrix(void);
   virtual const double *getCoefficients(int i);
@@ -415,21 +413,23 @@ public:
   }
 
 protected:
-  virtual int allocateEquations(void);
+  virtual int allocateEquations(int size);
   virtual int freeEquations(void);
   virtual int createEquations(void);
   virtual int resizeEquations(int newSize);
   virtual int evaluateEquations(int onlyConst = 0);
   virtual int updateFlags(void);
+  virtual int setDirtyFlags(void);
   virtual int setDynamicValues(void);
+  virtual int setOffset(int newOffset);
 };
 
-class moduleSegment {
+class ownerSegment {
 public:
   synObject *m;
   ptrList connectors;
 
-  moduleSegment(synObject *_m) { m = _m; }
+  ownerSegment(synObject *_m) { m = _m; }
 
   connector *getConnector(int i) { return (connector *)(connectors.list[i]); }
 };
@@ -441,9 +441,11 @@ public:
 //
 //////////////////////////////////////////////////////////////////////
 class link {
+  friend joint;
   friend mechanism;
   friend assembly;
-  void recursePartGraph(part *p, moduleSegment *ms, ptrHash *v);
+  friend dynamicSystem;
+  void recursePartGraph(part *p, ownerSegment *ms, ptrHash *v);
   void updateParentTransform(void);
   void setOriginPose(tmatrix &m);
 
@@ -485,6 +487,7 @@ public:
   svTripleResult *FS;
   svTripleResult *NS;
   svTripleResult *vcDotS;
+  svTripleResult *vDotS;
   svTripleResult *omegaDotS;
   triple inertialGunk;
 
@@ -498,7 +501,7 @@ public:
 
   void createGeometryFromParts();
   int processPolyGeometry(void);
-  void groupModuleSegments(void);
+  void groupOwnerSegments(void);
   int computeInertials(void);
 
   void addForce(const triple &f, const triple &pt) {
@@ -530,14 +533,14 @@ public:
   mpoly *getMPoly(int i) { 
     return (mpoly *)(mpolyList->list[i]); 
   }
-  mpoly *getBoundingPoly(int i) { 
+  mpoly *getBPoly(int i) { 
     return (mpoly *)(bpolyList->list[i]); 
   }
-  mpoly *getDisplayPoly(int i) { 
+  mpoly *getDPoly(int i) { 
     return (mpoly *)(dpolyList->list[i]); 
   }
-  moduleSegment *getModuleSegment(int i) { 
-    return (moduleSegment *)(msegs->list[i]); 
+  ownerSegment *getOwnerSegment(int i) { 
+    return (ownerSegment *)(msegs->list[i]); 
   }
 
   int numPolys(void) { return mpolyList->n; }
@@ -550,6 +553,7 @@ protected:
   int evaluateEquations(int onlyConst = 0);
   int updateFlags(void);
   int setDirtyFlags(void);
+  int setDynamicValues(void);
 };
 
 
@@ -668,6 +672,7 @@ protected:
   int allocateEquations(void);
   int freeEquations(void);
   int createEquations(void);
+  int setDynamicValues(void);
   int evaluateEquations(int onlyConst = 0);
   int updateAfterImpulse(vector *TmV);
 
@@ -750,8 +755,10 @@ DECLARE_PTR_LIST(Assembly, assembly)
 DECLARE_PTR_LIST(Mpoly, mpoly)
 
 inline int joint::checkSignChanges(void) const {
-  if (fabs(dval) < vtol || fabs(prevDval) < 0) return 0;
-  return dval*prevDval < 0 && (fabs(dval) > 0.2*fabs(prevDval));
+  for (int i = 0; i < dim; i++) {
+    if (fabs(vel(i)) < vtol(i) || fabs(prevVel(i)) < 0) return 0;
+    return vel(i)*prevVel(i) < 0 && (fabs(vel(i)) > 0.2*fabs(prevVel(i)));
+  }
 }
 
 inline int mechanism::updateMassInverse(void) {

@@ -22,6 +22,7 @@
 
 #pragma hdrstop
 #include <systemIncs.h> 
+#include <dynoGlobals.h>
 
 #include <ptrList.h>
 #include <mathClasses.h>
