@@ -91,31 +91,36 @@ AC_ARG_ENABLE(xforms,
  [  --enable-xforms         Enable use of xforms (enabled by default)])
 AC_SUBST(D2K_FORMS_LIBS)
 AC_SUBST(D2K_FORMS_CPPFLAGS)
-### Check for xforms library
 xforms_ldflags_save=$LDFLAGS
 xforms_libs_save=$LIBS
-LDFLAGS="$LDFLAGS $X_PRE_LIBS $X_LIBS"
-AC_CHECK_LIB(forms, fl_initialize, 
- D2K_FORMS_LIBS="$X_PRE_LIBS $X_LIBS -lforms -lX11 $X_EXTRA_LIBS",
- AC_CHECK_LIB(xforms, fl_initialize,
-  D2K_FORMS_LIBS="$X_PRE_LIBS $X_LIBS -lxforms -lX11 $X_EXTRA_LIBS",
-  D2K_FORMS_LIBS=none, -lX11 $X_EXTRA_LIBS -lm), -lX11 $X_EXTRA_LIBS -lm)
-if test none '!=' "$D2K_FORMS_LIBS"; then 
+if test -z "$enable_xforms"; then enable_xforms='yes'; fi
+if test x$enable_xforms '=' xno; then enable_xforms=''; fi
+### Check for xforms library
+if test "$enable_xforms"; then
+    LDFLAGS="$LDFLAGS $X_PRE_LIBS $X_LIBS"
+    AC_CHECK_LIB(forms, fl_initialize, 
+        D2K_FORMS_LIBS="$X_PRE_LIBS $X_LIBS -lforms -lX11 $X_EXTRA_LIBS",
+	AC_CHECK_LIB(xforms, fl_initialize,
+            D2K_FORMS_LIBS="$X_PRE_LIBS $X_LIBS -lxforms -lX11 $X_EXTRA_LIBS",
+	    enable_xforms='', -lX11 $X_EXTRA_LIBS -lm),
+	-lX11 $X_EXTRA_LIBS -lm)
+fi
+if test "$enable_xforms"; then 
 ### Check for xforms headers
-xforms_cppflags_save=$CPPFLAGS
-CPPFLAGS=$D2K_X_CPPFLAGS
-AC_CHECK_HEADER(X11/forms.h,
- changequote(<<, >>)dnl
- D2K_FORMS_CPPFLAGS=`echo $D2K_X_CPPFLAGS \
-  | sed 's/\(-I[[^ ]]*\/include\)\(\b\)/\1 \1\/X11\2/g'`,
- changequote([, ])dnl
-  AC_CHECK_HEADER(forms.h,
-   D2K_FORMS_CPPFLAGS=$D2K_X_CPPFLAGS,
-   AC_MSG_ERROR(No header file found for xforms)))
-LIBS="$GLLIB $D2K_FORMS_LIBS -lm"
-AC_CHECK_FUNC(fl_add_glcanvas, D2K_XFORMS_HAS_GL=yes, D2K_XFORMS_HAS_GL=no)
-CPPFLAGS=$xforms_cppflags_save
-unset xforms_cppflags_save
+    xforms_cppflags_save=$CPPFLAGS
+    CPPFLAGS=$D2K_X_CPPFLAGS
+    AC_CHECK_HEADER(X11/forms.h,
+	changequote(<<, >>)dnl
+	D2K_FORMS_CPPFLAGS=`echo $D2K_X_CPPFLAGS \
+	  | sed 's/\(-I[[^ ]]*\/include\)\(\b\)/\1 \1\/X11\2/g'`,
+	changequote([, ])dnl
+    AC_CHECK_HEADER(forms.h,
+    D2K_FORMS_CPPFLAGS=$D2K_X_CPPFLAGS,
+    AC_MSG_ERROR(No header file found for xforms)))
+    LIBS="$GLLIB $D2K_FORMS_LIBS -lm"
+    AC_CHECK_FUNC(fl_add_glcanvas, D2K_XFORMS_HAS_GL=yes, D2K_XFORMS_HAS_GL=no)
+    CPPFLAGS=$xforms_cppflags_save
+    unset xforms_cppflags_save
 fi
 LDFLAGS=$xforms_ldflags_save
 unset xforms_ldflags_save
