@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: terrain.cxx,v 1.36 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: terrain.cxx,v 1.37 2002/01/27 06:38:34 xrayjones Exp $
 //
 // Change history:
 //   $Log: terrain.cxx,v $
+//   Revision 1.37  2002/01/27 06:38:34  xrayjones
+//   Lots of changes for multi-cfg stuff
+//
 //   Revision 1.36  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -106,7 +109,7 @@ int terrainModel::simInit(d2kSimulator *Ev) {
 //######################################################################
 
 int terrainModel::init(ptrList *Cfgs) {
-  int i;
+  int i, j;
   int retval = 1;
 
   if (!d2kComponent::init(Cfgs)) {
@@ -159,14 +162,18 @@ int terrainModel::init(ptrList *Cfgs) {
       flags |= DYNO_CHECK_LINK_COLLISIONS;
     }
     
-    for (i = 0; i < cfg->numEndPoints(); i++) {
-      if (IS_OF_TYPE(cfg->getEndPoint(i)->tool, locomotorModule, 1)) {
-	locomotorModule *lm = (locomotorModule *)(cfg->getEndPoint(i)->tool);
-	if (!lm->addContactInfo(dc, flags)) {
-	  logError("terrainModel::init");
-	  logPrintf("  failed to add contact info for module %d (%s)\n",
-		    lm->ref, lm->className());
-	  retval = 0;
+    for (j = 0; j < cfgs.n; j++) {
+      configuration *c = getCfg(j);
+
+      for (i = 0; i < c->numEndPoints(); i++) {
+	if (IS_OF_TYPE(c->getEndPoint(i)->tool, locomotorModule, 1)) {
+	  locomotorModule *lm = (locomotorModule *)(c->getEndPoint(i)->tool);
+	  if (!lm->addContactInfo(dc, flags)) {
+	    logError("terrainModel::init");
+	    logPrintf("  failed to add contact info for module %d (%s)\n",
+		      lm->ref, lm->className());
+	    retval = 0;
+	  }
 	}
       }
     }

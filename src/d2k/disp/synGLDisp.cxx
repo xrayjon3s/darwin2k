@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: synGLDisp.cxx,v 1.58 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: synGLDisp.cxx,v 1.59 2002/01/27 06:38:34 xrayjones Exp $
 //
 // Change history:
 //   $Log: synGLDisp.cxx,v $
+//   Revision 1.59  2002/01/27 06:38:34  xrayjones
+//   Lots of changes for multi-cfg stuff
+//
 //   Revision 1.58  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -310,14 +313,14 @@ void synGLDisplay::resetViewpoint(void) {
   double tempMat[16];
   glMatrixMode( GL_MODELVIEW ); 
   glLoadIdentity();
-  if (params.relativeToBase) {
-    triple baseOrigin = sim->cfg->mech->as->root->convertToWorldCoords(0);
+  if (params.relativeToBase && sim->cfgs.n > 0) {
+    triple baseOrigin = sim->getCfg(0)->mech->as->root->convertToWorldCoords(0);
     triple eyeTemp = params.eyePos;
     triple lookAtTemp = params.lookAt;
     gluLookAt(eyeTemp(0), eyeTemp(1), eyeTemp(2),
 	      lookAtTemp(0), lookAtTemp(1), lookAtTemp(2),
 	      params.vup(0), params.vup(1), params.vup(2)); 
-    loadLinkTransformation(sim->cfg->mech->root);
+    loadLinkTransformation(sim->getCfg(0)->mech->root);
   } else {
     gluLookAt(params.eyePos(0), params.eyePos(1), params.eyePos(2),  
 	      params.lookAt(0), params.lookAt(1), params.lookAt(2), 
@@ -518,7 +521,7 @@ void synGLDisplay::drawScene(void) {
   
   float tempMat[16];
 
-  if (params.relativeToBase) {
+  if (params.relativeToBase && sim->cfgs.n > 0) {
     glMatrixMode( GL_MODELVIEW ); 
     glLoadIdentity();
     glLightfv(GL_LIGHT0, GL_POSITION,  light0_position);
@@ -527,7 +530,7 @@ void synGLDisplay::drawScene(void) {
     gluLookAt(eyeTemp(0), eyeTemp(1), eyeTemp(2),
 	      lookAtTemp(0), lookAtTemp(1), lookAtTemp(2),
 	      params.vup(0), params.vup(1), params.vup(2)); 
-    loadLinkTransformation(sim->cfg->mech->root);
+    loadLinkTransformation(sim->getCfg(0)->mech->root);
   } else {
     // Adjust the modelmatrix according to the arcball orientation
     HMatrix mNow;
@@ -1266,10 +1269,10 @@ void screenToGl(int x, int y, int w, int h,
 // initDisplay
 //
 //////////////////////////////////////////////////////////////////////
-synDisplay *initDisplay(d2kSimulator *sim, configuration *cfg,
+synDisplay *initDisplay(d2kSimulator *sim, ptrList *cfgs,
 			paramParser *parser,
 			const char *name) {
-  int i;
+  int i, j;
   int pushedContext = 0;
 
   synGLDisplay *synDisp = new synGLDisplay(sim, 640, 480, name);
@@ -1280,13 +1283,16 @@ synDisplay *initDisplay(d2kSimulator *sim, configuration *cfg,
   }
   synDisp->setUpScene();
   
-  synDisp->addCfg(cfg, synDisplay::NONE);
+  for (j = 0; j < cfgs->n; j++) {
+    configuration *cfg = (configuration *)(cfgs->list[j]);
 
+    synDisp->addCfg(cfg, synDisplay::NONE);
 
-  for (i = 0; i < cfg->mech->numUConstraints(); i++) {
-    uconstraint *c = cfg->mech->getUConstraint(i);
-    if (IS_OF_TYPE(c, tetherConstraint, 1)) {
-      new tetherGLDisplay((tetherConstraint *)c, synDisp);
+    for (i = 0; i < cfg->mech->numUConstraints(); i++) {
+      uconstraint *c = cfg->mech->getUConstraint(i);
+      if (IS_OF_TYPE(c, tetherConstraint, 1)) {
+	new tetherGLDisplay((tetherConstraint *)c, synDisp);
+      }
     }
   }
 

@@ -1,7 +1,8 @@
 SUBDIRS = \
  rover\
  walker \
- ff
+ ff \
+ demos
 
 # sky 
 

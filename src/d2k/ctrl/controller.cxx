@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: controller.cxx,v 1.16 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: controller.cxx,v 1.17 2002/01/27 06:38:34 xrayjones Exp $
 //
 // Change history:
 //   $Log: controller.cxx,v $
+//   Revision 1.17  2002/01/27 06:38:34  xrayjones
+//   Lots of changes for multi-cfg stuff
+//
 //   Revision 1.16  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -140,6 +143,7 @@ int controller::cleanup(void) {
 }
 
 int controller::readParams(paramParser *parser) {
+  if (!d2kComponent::readParams(parser)) return 0;
   parser->QGET_INT(alwaysUpdate);
   parser->QGET_INT(verboseLevel);
   parser->getDouble("maxDt", _maxDt, 1);

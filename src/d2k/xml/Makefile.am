@@ -12,7 +12,7 @@ libd2kxml_a_SOURCES = xmlmodule.cxx
 # libd2kxml_a_LIBADD = $(D2K_XML_LIBS)
 
 BASELIBS = -lsyndb -lcfg -lcoll -ldyno -lmetric \
- -lmodules -lterrain -lctrl -ltmatrix -lsvd
+ -lmodules -lterrain -lctrl -lsyndb -ltmatrix -lsvd
 
 STANDALONELIBS = -ldynoAux -ldyno -lddmisc -ld2kmisc -lrapid -lm
 

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: displayCfgGL.cxx,v 1.34 2002/01/26 19:37:23 xrayjones Exp $
+//   $Id: displayCfgGL.cxx,v 1.35 2002/01/27 06:38:34 xrayjones Exp $
 //
 // Change history:
 //   $Log: displayCfgGL.cxx,v $
+//   Revision 1.35  2002/01/27 06:38:34  xrayjones
+//   Lots of changes for multi-cfg stuff
+//
 //   Revision 1.34  2002/01/26 19:37:23  xrayjones
 //   Changes for multiple modules, and updated plugin stuff
 //
@@ -362,7 +365,7 @@ int main(int argc, char *argv[]) {
       readState(cfg, stateFile);
     }
     if (useDisplay) {
-      synDisp = initDisplay(NULL, cfg, &ps, argv[1]);
+      synDisp = initDisplay(NULL, &cfgs, &ps, argv[1]);
     }
 
     cfg->updateStateFromMech();

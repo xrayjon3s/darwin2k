@@ -1,26 +1,23 @@
-char evalType[80] = "evaluator";
+char evalType[80] = "d2kSimulator";
+char componentDBFilename[80] = "p/newDB";
 double dynoJointVelTol = 0.05;
-
-
-int useDisplay = 1;
-double endTime = 15.0;
-
-double initX = 0;
-double initY = 2.5;
-double initZ = 2.1;    
-double initR = 1.0;
-double initI = 0.0;
-double initJ = 0.0;
-double initK = 0.0;
 
 int lowDetailTubeNumSides = 12;
 int collisionVerboseLevel = 0;
 int gldispVerboseLevel = 2;
 
-double displayDt = 0.06;
 int lowDetailDisplay = 0;
 double kp = 10000.0;
 double kv = 1000.0;  
+
+#cfg0
+double initPosX = 0;
+double initPosY = 2.5;
+double initPosZ = 2.6;    
+double initQR = 1.0;
+double initQI = 0.0;
+double initQJ = 0.0;
+double initQK = 0.0;
 
 #dynamicSystem
 int ticksPerSecond = 100;
@@ -53,22 +50,16 @@ float backgroundR = 0.6;
 float backgroundG = 0.6;
 float backgroundB = 0.8;
 
-#evaluator  
-int verboseLevel = 3;
+#d2kSimulator
+int useDisplay = 1;
+int verboseLevel = 0;
 int numComponents = 2;
-int PElowDetailDisplay = 0;
-int PEdisplayPoints = 0;
-int PEdisplayPaths = 0;
-int PEshowWorldAxes = 0;
 double maxRealtime = 120.0;
-double simTimeout = 90.0;  
+double simTimeout = 15.0;  
 int startPaused = 1;
-double dt = 0.03;
+double dt = 0.06;
 int recordFrames = 0;
 char animBaseName[80] = "/home/cleger/movie/inf";
-int newEvComponentSpec = 1;
-int numTaskParams = 0;
-int useDynamicSimulation = 1;
 double gravityX = 0.0;
 double gravityY = 0.0;
 double gravityZ = -3.8;

@@ -1,32 +1,15 @@
 char evalType[80] = "d2kSimulator";
 char componentDBFilename[80] = "componentDB";
 
-int constraintUseCorrections = 1;
-int constraintApplyImpulses = 1;
-int constraintComputeForces = 1;
-int constraintBreakpoint = -7;
-int lowDetailTubeNumSides = 6;
+#libraries
+int numLibs = 1;
+char libraryName0[80] = "libsynEvalDEMO.so";
 
-int lockRevoluteJoints = 1;
-int useKinematicFriction = 0;
-int addDynamicJointFriction = 0;
-int addJointLimitConstraints = 1;
-int addStaticJointFriction = 0;
-
-int componentVerboseLevel = 1;
-int constraintVerboseLevel = 0;
-int dynamicVerboseLevel = 1;
-int cfgVerboseLevel = 0;
-int patchVerboseLevel = 1;
-int addJointConstraints = 1;
-
-double kp = 15000.0;
-double kv = 200.0;  
 
 #cfg0
 double initPosX = 0;
 double initPosY = 2.0;
-double initPosZ = 1.2;    
+double initPosZ = 2.0;    
 double initQR = 1;
 double initQI = 0;
 double initQJ = 0;
@@ -69,7 +52,7 @@ double endTime = 10.0;
 int useDisplay = 1;
 
 int verboseLevel = 0;
-int numComponents = 2; 
+int numComponents = 4; 
 double maxRealtime = 120.0;
 double simTimeout = 90.0;  
 int startPaused = 1;
@@ -97,8 +80,23 @@ int verboseLevel = 0;
 int enabled = 1;
 double kr = 0;
 double kp = -2000;
-double muS = 0.7;
-double muD = 0.6;
+double muS = -0.7;
+double muD = -0.6;
 double tol = 0.005;
-char terrainFilename[80] = "flatTerrain";
+char terrainFilename[80] = "randTerrain";
+
+#component2
+char class[80] = "jointLocker";
+int enabled = 1;
+int lockRevoluteJoints = 1;
+int lockPrismaticJoints = 0;
+
+#component3
+char class[80] = "hexDemoStuff";
+int enabled = 1;
+double kp = 15000.0;
+double kv = 50.0;  
+
+
+
 

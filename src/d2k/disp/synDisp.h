@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: synDisp.h,v 1.15 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: synDisp.h,v 1.16 2002/01/27 06:38:34 xrayjones Exp $
 //
 // Change history:
 //   $Log: synDisp.h,v $
+//   Revision 1.16  2002/01/27 06:38:34  xrayjones
+//   Lots of changes for multi-cfg stuff
+//
 //   Revision 1.15  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -144,7 +147,7 @@ inline objDisplay *synDisplay::getObjDisplay(void *object) {
   return NULL;
 }
 
-synDisplay *initDisplay(d2kSimulator *ev, configuration *cfg,
+synDisplay *initDisplay(d2kSimulator *ev, ptrList *cfgs,
 			paramParser *parser,
 			const char *name = NULL);
 

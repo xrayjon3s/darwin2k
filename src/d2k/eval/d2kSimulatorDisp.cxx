@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kSimulatorDisp.cxx,v 1.1 2002/01/26 19:37:23 xrayjones Exp $
+//   $Id: d2kSimulatorDisp.cxx,v 1.2 2002/01/27 06:38:34 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kSimulatorDisp.cxx,v $
+//   Revision 1.2  2002/01/27 06:38:34  xrayjones
+//   Lots of changes for multi-cfg stuff
+//
 //   Revision 1.1  2002/01/26 19:37:23  xrayjones
 //   Changes for multiple modules, and updated plugin stuff
 //
@@ -151,7 +154,7 @@ int d2kSimulator::parseDisplayVariables(paramParser *p) {
 }
 
 synDisplay *createSynDisplay(d2kSimulator *ev) {
-  theSynDisplay = initDisplay(ev, ev->cfg, &theSimParser);
+  theSynDisplay = initDisplay(ev, &ev->cfgs, &theSimParser);
   return theSynDisplay;
 }
 

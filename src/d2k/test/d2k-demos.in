@@ -10,14 +10,15 @@ my %demos = (
     'display' => 'displayCfgGL best8.l componentDB disp.p',
     'arm'     => 'evStandaloneGL p/ss/pm.p p/ss/ssEval.p manip.l',
     'cdemo'   => 'ctestGL dyn4.l ctest.p p/newDB',
-    'moonPatrol' => 'wtestGL inf.l inflatable.p p/newDB',
-    'moonPatrol8' => 'wtestGL inf8new.l inflatable.p p/newDB',
+    'moonPatrol' => 'd2kSimGL inflatable.p inf.l',
+    'moonPatrol8' => 'd2kSimGL inflatable.p inf8new.l',
 #    'ff'      => 'evStandaloneGL p/ff/ffPM.p p/ff/ff.p best8.l',
-    'hex'     => 'wtestGL hex3.l terrain.p',
-    'ramp'    => 'wtestGL ramp-Rover.l ramp.p',
+    'hex'     => 'd2kSimGL terrain.p hex3.l',
+    'ramp'    => 'd2kSimGL ramp.p ramp-Rover.l',
 #    'tether'  => 'ttestGL tether.l ttest.p',
     'rb'      => 'd2kSimGL rocker.p rockerBogie2.l',
     'rocker'  => 'd2kSimGL rocker.p rocker.l',
+    'dual'    => 'd2kSimGL rocker-dual.p rocker.l rockerBogie2.l'
 #    'walker'  => 'evStandaloneGL walker.p walker2.l',
 );
 

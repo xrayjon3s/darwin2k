@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-// $Id: configuration.h,v 1.47 2002/01/25 23:27:10 xrayjones Exp $
+// $Id: configuration.h,v 1.48 2002/01/27 06:38:34 xrayjones Exp $
 //
 // Change history:
 //   $Log: configuration.h,v $
+//   Revision 1.48  2002/01/27 06:38:34  xrayjones
+//   Lots of changes for multi-cfg stuff
+//
 //   Revision 1.47  2002/01/25 23:27:10  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -1141,7 +1144,10 @@ public:
   /// an identifier
   int id;
 
-  /// an identifying label for the configuration
+  /** an identifying label for the configuration.  If non-null, it will be 
+   * deleted by the destructor, so the setter of the label must ensure that
+   * the string has been allocated with the new operator. 
+   */
   char *label;
 
   /// the base module

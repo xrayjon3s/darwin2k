@@ -1,31 +1,19 @@
-char evalType[80] = "evaluator";
+char evalType[80] = "d2kSimulator";
+char componentDBFilename[80] = "componentDB";
 double dynoJointVelTol = 0.05;
-
-int addJointLimitConstraints = 0;
-int useDisplay = 1;
-double endTime = 20.0;
-
-/* 45 degree angle - good for rampMap */
-double initX = -2;
-double initY = -2.5;
-double initZ = 3.0;
-double initR = 0.9239;
-double initI = -0.3826;
-double initJ = 0.0;
-double initK = 0.0;
-
 
 int lowDetailTubeNumSides = 12;
 int constraintVerboseLevel = 0;
 
-double displayDt = 0.02; /* was 0.03 */
-int recordFrames = 0;
-char animBaseName[200] = "/home/cleger/movie/ramp/ramp";
-int addJointConstraints = 0;
-int lowDetailDisplay = 0;
-double kp = 10000.0;
-double kv = 1000.0;  
-
+#cfg0
+/* 45 degree angle - good for rampMap */
+double initPosX = -2;
+double initPosY = -2.5;
+double initPosZ = 3.8;
+double initQR = 0.9063;
+double initQI = -0.4226;
+double initQJ = 0.0;
+double initQK = 0.0;
 
 #dynamicSystem
 int ticksPerSecond = 100;
@@ -58,22 +46,16 @@ float backgroundB = 1.0;
 int xsize = 500;
 int ysize = 500;
 
-#evaluator  
+#d2kSimulator
+int useDisplay = 1;
 int verboseLevel = 1;
 int numComponents = 2;
-int PElowDetailDisplay = 0;
-int PEdisplayPoints = 0;
-int PEdisplayPaths = 0;
-int PEshowWorldAxes = 0;
 double maxRealtime = 120.0;
-double simTimeout = 90.0;  
+double simTimeout = 20.0;  
 int startPaused = 1;
-double dt = 0.03;
+double dt = 0.02;
 int recordFrames = 0;
 char animBaseName[80] = "/user/blah/hopperAnim";
-int newEvComponentSpec = 1;
-int numTaskParams = 0;
-int useDynamicSimulation = 1;
 double gravityX = 0.0;
 double gravityY = 0.0;
 double gravityZ = -3.68;

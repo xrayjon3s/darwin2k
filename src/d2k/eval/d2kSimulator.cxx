@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kSimulator.cxx,v 1.8 2002/01/26 21:56:44 xrayjones Exp $
+//   $Id: d2kSimulator.cxx,v 1.9 2002/01/27 06:38:34 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kSimulator.cxx,v $
+//   Revision 1.9  2002/01/27 06:38:34  xrayjones
+//   Lots of changes for multi-cfg stuff
+//
 //   Revision 1.8  2002/01/26 21:56:44  xrayjones
 //   Fixed bug revealed by hex demo
 //
@@ -258,7 +261,7 @@ int d2kSimulator::init(ptrList *Cfgs) {
       }
 
       normalize(initQ);
-      cfg->updatePose(initQ, initPos);
+      c->updatePose(initQ, initPos);
     }
 
     if (verboseLevel >= SO_INFO) {

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: configuration.cxx,v 1.41 2002/01/25 23:27:10 xrayjones Exp $
+//   $Id: configuration.cxx,v 1.42 2002/01/27 06:38:34 xrayjones Exp $
 //
 // Change history:
 //   $Log: configuration.cxx,v $
+//   Revision 1.42  2002/01/27 06:38:34  xrayjones
+//   Lots of changes for multi-cfg stuff
+//
 //   Revision 1.41  2002/01/25 23:27:10  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -109,6 +112,7 @@ configuration::configuration(const configuration &cfg) {
 configuration::~configuration(void) {
   int i;
 
+  if (label) delete [] label;
   if (mech) {
     if (mech->ds) mech->ds->removeMechanism(mech);
     delete mech;
