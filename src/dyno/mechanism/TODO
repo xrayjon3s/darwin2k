@@ -1,3 +1,5 @@
+** check constraint code for memory errors
+
 ----------------------------------------------------------------------
 solver stuff
 ** ds->update() gets called every sim update
