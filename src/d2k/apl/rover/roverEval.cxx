@@ -197,8 +197,8 @@ int roverEvaluator::init(configuration *Cfg) {
   ds->addObject(deflectionHook);
 
   baseZOffset = 0;
-  baseYOffset = 0;
-  baseRearOffset = 0;
+  baseYOffset = -10.0;
+  baseRearOffset = 10.0;
 
   if (!retval) {
     logError("roverEvaluator::init");
@@ -315,7 +315,7 @@ int roverEvaluator::computeInitialPose(void) {
       z -= wm->radius;
       if (z < baseZOffset) baseZOffset = z;
       if (y+wm->radius > baseYOffset) baseYOffset = y+wm->radius;
-      if (y+wm->radius < baseRearOffset) baseRearOffset = y-wm->radius;
+      if (y-wm->radius < baseRearOffset) baseRearOffset = y-wm->radius;
     }
   }
 
