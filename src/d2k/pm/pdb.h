@@ -112,6 +112,7 @@ public:
 
   void deleteCfgs(void);
   void writeOptimalSet(const char *filename);
+  void writeFeasibleSet(const char *filename);
   void writePopulation(const char *filename);
 
   void decimate(int newSize);

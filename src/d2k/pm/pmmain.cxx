@@ -131,12 +131,6 @@ void advanceToNextGroup(pmObject *obj) {
 void writeFitness(pmObject *obj) {
   int i;
 
-#if 0
-  if (!fitnessFP) {
-    fitnessFP = new FILE *[obj->pdb->numMetrics()];
-    bzero(fitnessFP, obj->pdb->numMetrics()*sizeof(void *));
-  }
-#endif
   if (!bestMetric) {
     bestMetric = new double[obj->pdb->numMetrics()];
   }
@@ -325,13 +319,6 @@ void evaluateIndividual(pmObject *obj) {
 }
 
 void closeFiles(pmObject *obj) {
-#if 0
-  if (fitnessFP) {
-    for (int i = 0; i < obj->pdb->numMetrics(); i++) {
-      if (fitnessFP[i]) fclose(fitnessFP[i]);
-    }
-  }
-#endif
   if (optimalStatsFP) fclose(optimalStatsFP);
 }
 
@@ -408,8 +395,10 @@ int processCmd(pmObject *obj, pmCmdMsg *msg) {
   int retval = 1;
   int newSize;
   int resize = 0;
+  char str[400];
+  char str2[400];
 
-  if (msg->cmd >= pmCmdMsg::EMPTY && msg->cmd <= pmCmdMsg::SET_VAR) {
+  if (msg->cmd >= pmCmdMsg::EMPTY && msg->cmd <= pmCmdMsg::WRITE_SETS) {
     cmdName = cmdMsgNames[msg->cmd];
   }
   msg->str[99] = 0; // just in case
@@ -459,6 +448,22 @@ int processCmd(pmObject *obj, pmCmdMsg *msg) {
     }
     break;
 
+  case pmCmdMsg::WRITE_SETS:
+    logPrintf("Writing sets.\n");
+
+    sprintf(str, "pop%d.l", obj->currentIndividual);
+    obj->composeFilename(str2, str);
+    obj->pdb->writePopulation(str2);
+
+    sprintf(str, "optimal%d.l", obj->currentIndividual);
+    obj->composeFilename(str2, str);
+    obj->pdb->writeOptimalSet(str2);
+
+    sprintf(str, "feasible%d.l", obj->currentIndividual);
+    obj->composeFilename(str2, str);
+    obj->pdb->writeFeasibleSet(str2);
+    break;
+
   case pmCmdMsg::SET_VAR:
     if (!strcmp(msg->str, "runLimit")) {
       runLimit = msg->ival;
@@ -469,6 +474,13 @@ int processCmd(pmObject *obj, pmCmdMsg *msg) {
     } else if (!strcmp(msg->str, "advLimit")) {
       advLimit = msg->ival;
       logPrintf("  set advLimit to %d\n", advLimit);
+    } else if (!strcmp(msg->str, "maxMutationP")) {
+      if (msg->dval >= 0 && msg->dval <= 1) {
+	logPrintf("  setting max mutation probability to %.3f (was %.3f)\n",
+		  msg->dval, obj->params.maxMutationP);
+	obj->params.maxMutationP = msg->dval;
+	obj->initializeProbabilityTable();
+      }
     } else {
       logPrintf("*** Unknown or unsupported variable %s\n",
 		msg->str);
@@ -484,9 +496,6 @@ int processCmd(pmObject *obj, pmCmdMsg *msg) {
 
 void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
   double startTime;
-#if 0
-  struct timeval tp;
-#endif
   int minFeasible;
 
   if (!obj->params.saveAndQuitAfterCreation) {

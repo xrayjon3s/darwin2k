@@ -755,6 +755,38 @@ void populationDB::writeOptimalSet(const char *filename) {
   fclose(fp);
 }
 
+void populationDB::writeFeasibleSet(const char *filename) {
+  sortObj = this;
+
+  FILE *fp = fopen(filename, "w");
+  
+  if (!fp) {
+    logPrintf("Couldn't open file %s for output.\n");
+    return;
+  }
+
+  for (int i = 0; i < cfgs->n; i++) {
+    cfgRecord *rec = (cfgRecord *)(cfgs->list[i]);
+    if (!rec->feasible) continue;
+
+    fprintf(fp, "%d\n", rec->cfg->id); 
+    fprintf(fp, "%d %lu %lu\n", rec->instances, rec->moduleKey, rec->paramKey);
+
+    for (int j = 0; j < nmetrics; j++) {
+      int instances = weightByInstance ? rec->instances : 1;
+      fprintf(fp, "%g %g %g %g %g\n",
+	      rec->fitness[j].raw, rec->fitness[j].std, 
+	      rec->fitness[j].adj, 
+	      instances*rec->fitness[j].adj/sumAdj[j],
+	      1/(rec->fitness[j].adj*sumInv[j]));
+    }
+    writeCfg(rec->cfg, fp);
+    fprintf(fp, "\n\n");
+  }
+  fflush(fp);
+  fclose(fp);
+}
+
 void populationDB::writePopulation(const char *filename) {
   FILE *fp = fopen(filename, "w");
   

@@ -171,7 +171,7 @@ public:
 
 class pmCmdMsg {
 public:
-  enum { EMPTY = 0, EXIT, NEXT_GROUP, DECIMATE, SET_VAR };
+  enum { EMPTY = 0, EXIT, NEXT_GROUP, DECIMATE, SET_VAR, WRITE_SETS };
   int cmd;
   int ival;
   double dval;

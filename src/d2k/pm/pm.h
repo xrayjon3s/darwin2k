@@ -89,6 +89,7 @@ public:
   double insertionRate;
   double deletionRate;
   double permutationRate;
+  double maxMutationP;
 };
 
 
@@ -127,8 +128,8 @@ public:
   metricSpecifierList metrics;
   componentDB *compDB;
   double ptab[PM_PTAB_SIZE];
-  double minMutationP, maxMutationP;
   char outputDir[400];
+  double minMutationP;
 
   pmObject(void);
   ~pmObject(void);

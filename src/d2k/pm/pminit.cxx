@@ -54,6 +54,7 @@ void setDefaults(pmParameters *params) {
   params->doSubgraphFixing = 1;
   params->fillAtStartOfGroup = 1;
   params->stopAtMax = 0;
+  params->maxMutationP = 0.2;
 
   // these things are specified in existing .p files, but it'd be nice
   // not to have to specify them
@@ -117,6 +118,7 @@ int readParameters(pmParameters *params) {
     retval = 0;
   }
 
+  parser.getDouble("maxMutationP", params->maxMutationP, 1);
   parser.getDouble("runTime", params->runTime);
   parser.getInt("readPopulation", params->readPopulation);
   if (params->readPopulation) {

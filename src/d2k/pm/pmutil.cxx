@@ -60,7 +60,6 @@ pmObject::pmObject(void) {
   freeQlen = pendingQlen = evalQlen = 0;
   compDB = NULL;
   initialPopulation = NULL;
-  maxMutationP = 0.4;
   outputDir[0] = 0;
 }
 
@@ -121,11 +120,15 @@ double pmObject::computeMutationProbability(double alpha) {
   for (int i = 0; i < mutOps->n; i++) {
     p *= 1.0-alpha*getOp(i)->prob;
   }
-  return 1.0-p;
+
+  p = 1.0-p;
+  if (p < 0.0) p = 0;
+  else if (p > 1.0) p = 1.0;
+  return p;
 }
 
 void pmObject::fillProbabilityTable(double amin, double amax) { 
-  double scale = (PM_PTAB_SIZE-1)/(maxMutationP-minMutationP);
+  double scale = (PM_PTAB_SIZE-1)/(params.maxMutationP-minMutationP);
   double amid = (amin+amax)/2.0;
 
   double p = computeMutationProbability(amid);
@@ -155,29 +158,22 @@ void pmObject::initializeProbabilityTable(void) {
 
   logPrintf("minMutationP: %.3f\n", minMutationP);
 
-  double amax = maxMutationP/minMutationP;
-  for (; computeMutationProbability(amax) < maxMutationP; amax *= 2);
-  /*
-    logPrintf("amax: %.3f\n", amax);
-    logPrintf("p(amax) = %.3f\n", computeMutationProbability(amax));
-  */
+  double amax = params.maxMutationP/minMutationP;
+  for (; computeMutationProbability(amax) < params.maxMutationP; amax *= 2);
   ptab[0] = 1.0;
   fillProbabilityTable(1.0, amax);
-  /*
-  for (i = 0; i < PM_PTAB_SIZE; i++) {
-    double p = i*(maxMutationP-minMutationP)/(PM_PTAB_SIZE-1) + minMutationP;
-    logPrintf("[%d] p = %.3f  alpha = %.3f [%.3f]\n", i, p,
-    ptab[i], fabs(computeMutationProbability(ptab[i])-p));
-  }
-  */
 }
 
 double pmObject::computeAlpha(double desiredPMutation) {
   int idx;
   
-  idx = (int)((PM_PTAB_SIZE-1)*(desiredPMutation-minMutationP)/(maxMutationP-minMutationP) + 0.5);
+  idx = (int)((PM_PTAB_SIZE-1)*(desiredPMutation-minMutationP)/
+	      (params.maxMutationP-minMutationP) + 0.5);
   if (idx < 0) idx = 0;
-  else if (idx >= PM_PTAB_SIZE) idx = PM_PTAB_SIZE-1;
+  else if (idx >= PM_PTAB_SIZE) {
+    idx = PM_PTAB_SIZE-1;
+    return params.maxMutationP;
+  }
 
   return ptab[idx];
 }
@@ -242,13 +238,6 @@ void pmObject::addToEvalQueue(cfgRecord *rec) {
   evalQTail = rec;
   rec->next = NULL;
   evalQlen++;
-  //logPrintf("addToEvalQueue: id = %d\n", rec->cfg->id);
-#if 0
-  if (checkAttachmentFlags(rec->cfg)) {
-    logPrintf("found cfg w/ subp flags: id = %d\n", rec->cfg->id);
-    logPrintf("  parents = %d %d\n", rec->parentID1, rec->parentID2);
-  }
-#endif
 }
 
 void pmObject::addToEvalQueueHead(cfgRecord *rec) {
@@ -258,13 +247,6 @@ void pmObject::addToEvalQueueHead(cfgRecord *rec) {
   rec->next = evalQ;
   evalQ = rec;
   evalQlen++;
-  //logPrintf("addToEvalQueue: id = %d\n", rec->cfg->id);
-#if 0
-  if (checkAttachmentFlags(rec->cfg)) {
-    logPrintf("found cfg w/ subp flags: id = %d\n", rec->cfg->id);
-    logPrintf("  parents = %d %d\n", rec->parentID1, rec->parentID2);
-  }
-#endif
 }
 
 cfgRecord *pmObject::removeEvalHead(void) {
