@@ -286,8 +286,8 @@ void matrix::transpose(void) {
     double *p1 = ptr, *p2;
 
     for (r = 0; r < nr; r++) {
-      p1 += r+1;
-      p2 = ptr + r;
+      p1 = ptr + r*nc + r + 1;
+      p2 = ptr + (r+1)*nc + r;
       for (c = r+1; c < nc; c++, p1++, p2 += nc) {
 	double temp = *p1;
 	*p1 = *p2;
@@ -858,9 +858,9 @@ quaternion &quaternion::operator=(const matrix &m) {
   double temp;
   int which;
 
-  if(m.nr != 3 || m.nc != 3) {
+  if(!(m.nr == 3 && m.nc == 3) && !(m.nr == 4 && m.nc == 4)) {
     logError("quaternion::operator=(const matrix &m)");
-    logPrintf("matrix must be 3x3\n");
+    logPrintf("matrix must be 3x3 or 4x4\n");
     logPrintf("(size = %dx%d)\n", m.nr, m.nc);
   }
   

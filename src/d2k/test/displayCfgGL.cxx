@@ -5,8 +5,8 @@
 #include <synDB.h>
 #include <parseCfg.h>
 #include <path.h>
-#include <visPath.h>
-#include <sriController.h>
+#include <ffController.h>
+#include <solver.h>
 #include <matrixAux.h>
 #include <synGLDisp.h>
 #include <paramParse.h>

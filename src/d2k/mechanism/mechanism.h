@@ -118,11 +118,13 @@ public:
   double density;
   float color[3];
   triple min, max;
+  unsigned char processed;
   
   mpoly(void) {
     npts = nfaces = 0;
     pts = NULL;
     faces = NULL;
+    processed = 0;
   }
 
   mpoly(const mpoly &other);
@@ -143,10 +145,17 @@ public:
   mpoly *mp;
   int npts;
   int *indices;
+  triple *narr;
   double zinv;
+  unsigned char noDisplay;
 
-  polyhedronFace(void) { mp = NULL; indices = NULL; }
-  ~polyhedronFace(void) { if (indices) delete [] indices; }
+  polyhedronFace(void) { 
+    mp = NULL; indices = NULL; narr = NULL; noDisplay = 0;
+  }
+  ~polyhedronFace(void) { 
+    if (indices) delete [] indices; 
+    if (narr) delete [] narr;
+  }
   int process(mpoly *MP);
   int computeIntersection(const double x, const double y,
 			  double *z);

@@ -205,3 +205,7 @@ InstallBinary(wtestGL,OBJ11,GL_LIBS,STD_GL_LIBS,lin)
 
 InstallBinary(displayCfg,IV_DISP_OBJ,IV_LIBS,STD_IV_LIBS,irix62)
 InstallBinary(displayCfgGL,GL_DISP_OBJ,GL_LIBS,STD_GL_LIBS,irix62)
+
+#I would LIKE to get this working, but the GNU linker just sucks
+#when it comes to dealing with dynamic libraries.  
+#nstallBinary(displayCfgGL,GL_DISP_OBJ,GL_LIBS,STD_GL_LIBS,lin)

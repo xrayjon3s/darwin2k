@@ -112,7 +112,7 @@ int hollowTube::createGeometry(handedness which) {
   double ir = computeInnerRadius(8, or, t);
   
   ptrList *tubePolys = makeRegularHollowPrism(8, l, or, t, 
-					      mat.density, G_BLUE2);
+					      mat.density, G_BLUE2, 1);
 
   part *p1 = new part;
   p1->name = "hollowTube";
@@ -125,7 +125,7 @@ int hollowTube::createGeometry(handedness which) {
   delete tubePolys;
 
   mpoly *poly = makeRegularPrism(lowDetailTubeNumSides, l, or, 
-				 mat.density, G_BLUE2);
+				 mat.density, G_BLUE2, 1);
   p1->addLowDetailMPoly(poly);
 
   connector *c1 = new connector(p1);
@@ -193,7 +193,7 @@ int elbowLink2::createGeometry(handedness which) {
   //
   part *p1 = new part;
   ptrList *tubeList1 = makeRegularHollowPrism(8, l, or, t, 
-					      mat.density, G_PURPLE1);
+					      mat.density, G_PURPLE1, 1);
 
   as->addPart(p1);
   as->root = p1;
@@ -281,7 +281,7 @@ int rockerTube::createGeometry(handedness which) {
   double ir = computeInnerRadius(8, or, t);
   
   ptrList *tubePolys = makeRegularHollowPrism(8, l, or, t, 
-					      mat.density, G_BLUE2);
+					      mat.density, G_BLUE2, 1);
 
   part *p1 = new part;
   p1->name = "hollowTube";
@@ -294,7 +294,7 @@ int rockerTube::createGeometry(handedness which) {
   delete tubePolys;
 
   mpoly *poly = makeRegularPrism(lowDetailTubeNumSides, l, or, 
-				 mat.density, G_BLUE2);
+				 mat.density, G_BLUE2, 1);
   p1->addLowDetailMPoly(poly);
 
   connector *c1 = new connector(p1, 0);

@@ -58,22 +58,40 @@ double computeOuterRadius(int n, double innerRadius, double t) {
 
 void transformPolyCoords(mpoly *p, const triple &trans, 
 			 const quaternion &q) {
+  register int i;
   matrix r(q);
 
-  for (int i = 0; i < p->npts; i++) {
+  for (i = 0; i < p->npts; i++) {
     p->pts[i] = r*p->pts[i] + trans;
+  }
+  for (i = 0; i < p->nfaces; i++) {
+    polyhedronFace *f = &p->faces[i];
+    if (f->narr) {
+      for (int k = 0; k < f->npts; k++) {
+	f->narr[k] = r*f->narr[k];
+      }
+    }
   }
 }
 
 void transformPolyListCoords(ptrList *l, const triple &trans, 
 			 const quaternion &q) {
   matrix r(q);
+  int i;
 
   for (int j = 0; j < l->n; j++) {
     mpoly *p = (mpoly *)(l->list[j]);
 
-    for (int i = 0; i < p->npts; i++) {
+    for (i = 0; i < p->npts; i++) {
       p->pts[i] = r*p->pts[i] + trans;
+    }
+    for (i = 0; i < p->nfaces; i++) {
+      polyhedronFace *f = &p->faces[i];
+      if (f->narr) {
+	for (int k = 0; k < f->npts; k++) {
+	  f->narr[k] = r*f->narr[k];
+	}
+      }
     }
   }
 }
@@ -213,6 +231,14 @@ part *createDiscPart(double radius, double thickness, double density,
     f[i].indices[1] = (i+1)%numFacets;
     f[i].indices[2] = ((i+1)%numFacets) + numFacets;
     f[i].indices[3] = (i%numFacets) + numFacets;
+
+    theta = i*2.0*M_PI/numFacets;
+    f[i].narr = new triple[4];
+    f[i].narr[0] = triple(cos(theta), sin(theta), 0);
+    f[i].narr[3] = triple(cos(theta), sin(theta), 0);
+    theta = ((i+1)%numFacets)*2.0*M_PI/numFacets;
+    f[i].narr[1] = triple(cos(theta), sin(theta), 0);
+    f[i].narr[2] = triple(cos(theta), sin(theta), 0);
   }
 
   // create round surfaces
@@ -392,7 +418,8 @@ assembly *makeElbowJoint(module *m, double w, double h, double l,
 //////////////////////////////////////////////////////////////////////
 
 ptrList *makeRegularHollowPrism(int n, double l, double r, double t,
-				double density, const float *color) {
+				double density, const float *color,
+				int computeNormals) {
   int i, j, k;
   ptrList *p = new ptrList;
   double theta;
@@ -442,6 +469,7 @@ ptrList *makeRegularHollowPrism(int n, double l, double r, double t,
     vert[6] = triple(xo1, yo1, l);
     vert[7] = triple(xo2, yo2, l);
 
+
     for (j = 0; j < 6; j++) {
       f[j].indices = new int[4];
       f[j].npts = 4;
@@ -449,6 +477,21 @@ ptrList *makeRegularHollowPrism(int n, double l, double r, double t,
 	f[j].indices[k] = blockInd[j][k];
       }
     }
+    if (computeNormals) {
+      f[2].narr = new triple[4];
+      f[2].narr[0] = normalize(triple(xo2, yo2, 0));
+      f[2].narr[2] = normalize(triple(xo1, yo1, 0));
+      f[2].narr[1] = f[2].narr[0];
+      f[2].narr[3] = f[2].narr[2];
+
+      f[3].narr = new triple[4];
+      f[3].narr[0] = -f[2].narr[0];
+      f[3].narr[1] = -f[2].narr[3];
+      f[3].narr[2] = -f[2].narr[2];
+      f[3].narr[3] = -f[2].narr[1];
+    }
+
+    f[4].noDisplay = f[5].noDisplay = 1;
 
     xo1 = xo2;
     yo1 = yo2;
@@ -468,7 +511,8 @@ ptrList *makeRegularHollowPrism(int n, double l, double r, double t,
 //
 //////////////////////////////////////////////////////////////////////
 mpoly *extrudePolygon(int n, triple *pts, const triple &v,
-		      double density, const float *color) {
+		      double density, const float *color,
+		      int computeNormals) {
   int i;
 
   mpoly *poly = new mpoly;
@@ -511,21 +555,34 @@ mpoly *extrudePolygon(int n, triple *pts, const triple &v,
 mpoly *makeRoundedRectangle(double r, double d, double t,
 			    double density, const float *color) {
   triple pts[7];
+  int i;
 
-  for (int i = 0; i < 5; i++) {
+  for (i = 0; i < 5; i++) {
     double theta = (i/4.0)*M_PI;
     pts[i] = triple(r*cos(theta), r*sin(theta), 0);
   }
   pts[5] = triple(-r, -d, 0);
   pts[6] = triple(r, -d, 0);
   
-  return extrudePolygon(7, pts, triple(0, 0, t), density, color);
+  mpoly *mp = extrudePolygon(7, pts, triple(0, 0, t), density, color, 0);
+
+  for (i = 0; i < 5; i++) {
+    polyhedronFace *f = &mp->faces[i];
+    f->narr = new triple[4];
+    double theta = i*M_PI/4;
+    f->narr[0] = f->narr[3] = triple(cos(theta), sin(theta), 0);
+    theta = (i+1)*M_PI/4;
+    f->narr[1] = f->narr[2] = triple(cos(theta), sin(theta), 0);
+  }
+
+  return mp;
 }
 
 // as makeRegularHollowPrism above, but solid.  (and only returns a
 // single polyhedron, not a list)
 mpoly *makeRegularPrism(int n, double l, double r, double density,
-			const float *color) {
+			const float *color,
+			int computeNormals) {
   int i;
   double theta, x, y;
 
@@ -557,6 +614,13 @@ mpoly *makeRegularPrism(int n, double l, double r, double density,
     f[i].indices[1] = (i+1)%n;
     f[i].indices[2] = n+((i+1)%n);
     f[i].indices[3] = n+i;
+
+    if (computeNormals) {
+      f[i].narr = new triple[4];
+      f[i].narr[0] = f[i].narr[3] = triple(cos(theta), sin(theta), 0);
+      f[i].narr[1] = f[i].narr[2] = 
+	triple(cos(theta+2*M_PI/n), sin(theta+2*M_PI/n), 0);
+    }
   }
 
   f[n].indices = new int[n];
@@ -745,9 +809,9 @@ assembly *makeTelescopingTube(module *mod,
   ////////////////////////////////////////
 
   tubePolys = makeRegularHollowPrism(nsides, l1, or, t, density, 
-				     DEFAULT(color1));
+				     DEFAULT(color1), 1);
   lowDetailTube = makeRegularPrism(lowDetailNSides, l1, or, density, 
-				   DEFAULT(color1));
+				   DEFAULT(color1), 1);
 
   p1 = new part;
   p1->addMPolyList(tubePolys);
@@ -765,9 +829,9 @@ assembly *makeTelescopingTube(module *mod,
   ////////////////////////////////////////
 
   tubePolys = makeRegularHollowPrism(nsides, l2, or-t, t, density, 
-				     DEFAULT(color2));
+				     DEFAULT(color2), 1);
   lowDetailTube = makeRegularPrism(lowDetailNSides, l2, or-t, density, 
-				   DEFAULT(color2));
+				   DEFAULT(color2), 1);
 
   p2 = new part;
   p2->addMPolyList(tubePolys);
@@ -786,9 +850,9 @@ assembly *makeTelescopingTube(module *mod,
   ////////////////////////////////////////
 
   tubePolys = makeRegularHollowPrism(nsides, l3, or-2*t, t, density, 
-				     DEFAULT(color3));
+				     DEFAULT(color3), 1);
   lowDetailTube = makeRegularPrism(lowDetailNSides, l3, or-2*t, density, 
-				   DEFAULT(color3));
+				   DEFAULT(color3), 1);
 
   p3 = new part;
   p3->addMPolyList(tubePolys);

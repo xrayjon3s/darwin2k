@@ -25,9 +25,10 @@ mpoly *createBlock(const triple &dim, const triple &offset,
 		   double density, const float *color);
 mpoly *makePrismFromPoints(triple *pts, double density, const float *color);
 ptrList *makeRegularHollowPrism(int n, double l, double r, double t,
-				double density, const float *color);
+				double density, const float *color,
+				int computeNormals = 0);
 mpoly *makeRegularPrism(int n, double l, double r, double density,
-			const float *color);
+			const float *color, int computeNormals = 0);
 part *makeElbowHalf(double w, double h, double l, double density, 
 		    const float *color);
 part *createBlockPart(const triple &dim, double density, const float *color);

@@ -1163,7 +1163,7 @@ void doAttachmentCrossover(module *m1, module *m2) {
 	if (res2 < res1) res1 = res2;
 
 	// compute desired resolution	
-	int desiredSize = (max-min)/res1;
+	int desiredSize = (int)((max-min)/res1);
 	int size, nbits;
     
 	// compute number of bits needed to achieve the desired resolution
@@ -1201,7 +1201,7 @@ void paramCrossoverOp::apply(ptrList *parents, ptrList *offspring) {
   configuration *cfg1 = (configuration *)(parents->list[0]);
   configuration *cfg2 = (configuration *)(parents->list[1]);
   
-  int start1, start2;
+  int i, start1, start2;
 
   cfg1 = new configuration(*cfg1);
   cfg2 = new configuration(*cfg2);
@@ -1213,7 +1213,7 @@ void paramCrossoverOp::apply(ptrList *parents, ptrList *offspring) {
     module *m1 = cfg1->getPrototype(start1);
     module *m2;
 
-    for (int i = start2; i < cfg2->numPrototypes(); i++) {
+    for (i = start2; i < cfg2->numPrototypes(); i++) {
       m2 = cfg2->getPrototype(i);  // was start2 instead of i--whoops!
       if (m1->classID() == m2->classID() &&
 	  m1->context == m2->context) break;
@@ -1771,7 +1771,7 @@ void matchParameterRanges(param *p1, param *p2) {
     if (res2 < res1) res1 = res2;
     
     // compute desired resolution
-    int desiredSize = (max-min)/res1;
+    int desiredSize = (int)((max-min)/res1);
     int size, nbits;
     
     // compute number of bits needed to achieve the desired resolution

@@ -117,6 +117,8 @@ mpoly::~mpoly(void) {
 int mpoly::process(void) {
   int i;
 
+  if (processed) return 0;
+  processed = 1;
   if (npts <= 0) return 0;
 
   min = max = pts[0];

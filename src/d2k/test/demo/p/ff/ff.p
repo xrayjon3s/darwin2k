@@ -1,6 +1,43 @@
 char evalType[80] = "ffEvaluator"; 
 char componentDBFilename[80] = "p/ff/ffDB";
 
+#synIvDisplay
+int VPreadParams = 1;
+int VPviewportMapping = 3;
+int VPwidgetSizeX = 911;
+int VPwidgetSizeY = 666;
+float VPpositionX = -6.82224;
+float VPpositionY = 5.92301;
+float VPpositionZ = 2.96988;
+float VPorientationR = 0.293762;
+float VPorientationI = -0.561254;
+float VPorientationJ = -0.680806;
+float VPorientationK = 0.367698;
+float VPaspectRatio = 1;
+float VPnearDistance = 1.73418;
+float VPfarDistance = 15.2079;
+float VPfocalDistance = 8.23617;
+float VPheightAngle = 0.524123;
+float backgroundR = 0;
+float backgroundG = 0;
+float backgroundB = 0;
+int lowDetailDisplay = 1;
+
+#synGLDisplay
+int useLowDetail = 0;
+int smoothShading = 1;
+double eyePosX = -6.82224;
+double eyePosY = 5.92301;
+double eyePosZ = 2.96988;
+double lookAtX = 0;
+double lookAtY = 2;
+double lookAtZ = 1;
+double vupX = 0;
+double vupY = 0;
+double vupZ = 1;
+double fov = 45;
+
+
 #evaluator  
 int numComponents = 24;
 
@@ -15,7 +52,7 @@ int newEvComponentSpec = 1;
 int preventInitialPose = 0;
 int cfgVerboseLevel = 1;
 int cfgDynamicVerboseLevel = 1;
-int lowDetailTubeNumSides = 16;
+int lowDetailTubeNumSides = 8;
 
 /**************************************************/
 int PElowDetailDisplay = 1;
@@ -122,7 +159,7 @@ int numKinematicPaths = 2;
 char class[80] = "sriController";
 
 char label[80] = "controller";
-double maxDt = 0.04;
+double maxDt = 0.03;
 double mu = 0.1;
 double lambda0 = 0.01;
 double minRate = 0.0001;
@@ -145,7 +182,7 @@ char class[80] = "ffController";
 
 int enabled = 1;
 char label[80] = "ffController";
-double maxDt = 0.04;
+double maxDt = 0.03;
 double mu = 0.1;
 double lambda0 = 0.01;
 double minRate = 0.0001;
@@ -159,7 +196,7 @@ double ignoreLimitThresh = 1.0;
 char class[80] = "rungeKutta4";
 
 char label[80] = "dynamicSolver";
-double maxDt = 0.04;
+double maxDt = 0.03;
 double tol = 1e-5;
 int maxSteps = 20;
 

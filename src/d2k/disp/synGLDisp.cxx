@@ -46,7 +46,7 @@ static int dbuf[]= {GLX_RGBA,
 static int readBuf[256];
 
 // arcball data
-#define ARCBALL_RADIUS 0.75
+#define ARCBALL_RADIUS 1.0
 BallData       ball;
 HVect          center = {0, 0, 0, 1};
 HVect          vNow;
@@ -117,20 +117,8 @@ synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize,
   //  visual and state-update routines
   glwin = fl_get_canvas_id(glform->glScene);
   
-  // set background color
-  params.background[0] = 0;
-  params.background[1] = 0;
-  params.background[2] = 0;
-  
-  // Set up the eye position (projection matrix stack)
-  params.eyePos = triple(3, 3, 2);
-  params.lookAt = triple(0, 0, 0);
-  params.nearClip = 0.01;
-  params.farClip = 10.0;
-
   manipulateScene = 1;
   draggingActive = NODRAG;
-  useLowDetail = 0;
 
   linkDisplays = new ptrList(20);
   objDisplays = new ptrList(20);
@@ -163,7 +151,7 @@ void synGLDisplay::setUpScene(void) {
 
   glMatrixMode( GL_PROJECTION );
   glLoadIdentity();
-  gluPerspective(70.0, w/(float)h, params.nearClip, params.farClip);
+  gluPerspective(params.fov, w/(float)h, params.nearClip, params.farClip);
   glGetIntegerv(GL_VIEWPORT, viewport);
 
   // Set up the model positions (modelview matrix stack)
@@ -172,18 +160,6 @@ void synGLDisplay::setUpScene(void) {
     PRINT_TRIPLE(params.eyePos);
     PRINT_TRIPLE(params.lookAt);
   }
-  gluLookAt(params.eyePos(0), params.eyePos(1), params.eyePos(2),  
-	    params.lookAt(0), params.lookAt(1), params.lookAt(2), 
-	    0, 0, 1);                  
-
-  //glGetDoublev(GL_MODELVIEW_MATRIX, (double *) modelviewMatrix);
-  // Reset the Arcball orientation
-  Ball_Init(&ball, w/(double)h);
-  Ball_Place(&ball, center, ARCBALL_RADIUS);
-  Ball_Mouse(&ball, vNow);
-  Ball_Update(&ball, -1);
-
-
   // Set up base material
   glEnable( GL_COLOR_MATERIAL );
   glColorMaterial( GL_FRONT_AND_BACK , GL_AMBIENT_AND_DIFFUSE );
@@ -191,25 +167,67 @@ void synGLDisplay::setUpScene(void) {
   glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT,    material_ambient);
   glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE,    material_diffuse);
   glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR,   material_specular);
-  glMaterialfv(GL_FRONT_AND_BACK, GL_SHININESS, &material_shine);
+  glMaterialfv(GL_FRONT_AND_BACK, GL_SHININESS, &material_shiny);
 
   // Set up lighting model
-  glLightModeli(GL_LIGHT_MODEL_LOCAL_VIEWER, 1);
+  //glLightModeli(GL_LIGHT_MODEL_LOCAL_VIEWER, 1);
   glLightfv(GL_LIGHT0, GL_POSITION,  light0_position);
   glLightfv(GL_LIGHT0, GL_AMBIENT,   light0_ambient);
   glLightfv(GL_LIGHT0, GL_DIFFUSE,   light0_diffuse);
   glLightfv(GL_LIGHT0, GL_SPECULAR,  light0_specular);
+  glEnable(GL_LIGHT0); 
 
+#if 0
   glLightfv(GL_LIGHT1, GL_POSITION,  light1_position);
   glLightfv(GL_LIGHT1, GL_AMBIENT,   light1_ambient);
   glLightfv(GL_LIGHT1, GL_DIFFUSE,   light1_diffuse);
   glLightfv(GL_LIGHT1, GL_SPECULAR,  light1_specular);
+  glEnable(GL_LIGHT1); 
+#endif
 
   glEnable(GL_LIGHTING); 
-  glEnable(GL_LIGHT0); 
-  glEnable(GL_LIGHT1); 
-  glShadeModel(GL_SMOOTH);
-  //glShadeModel(GL_FLAT);
+
+  if (params.smoothShading) {
+    glShadeModel(GL_SMOOTH);
+  } else {
+    glShadeModel(GL_FLAT);
+  }
+  
+  // Initialize arcball
+  Ball_Init(&ball, w/(double)h);
+  Ball_Place(&ball, center, ARCBALL_RADIUS);
+  Ball_Mouse(&ball, vNow);
+  Ball_Update(&ball, -1);
+
+  // now, set the initial viewpoint and get the modelview matrix
+  double tempMat[16];
+  glMatrixMode( GL_MODELVIEW ); 
+  glLoadIdentity();
+  gluLookAt(params.eyePos(0), params.eyePos(1), params.eyePos(2),  
+	    params.lookAt(0), params.lookAt(1), params.lookAt(2), 
+	    params.vup(0), params.vup(1), params.vup(2)); 
+
+  glGetDoublev(GL_MODELVIEW_MATRIX, tempMat);
+  matrix mview(4, 4, tempMat);
+
+  mview.transpose();
+
+  quaternion q(mview);
+
+  ball.qNow.x = q.i;
+  ball.qNow.y = q.j;
+  ball.qNow.z = q.k;
+  ball.qNow.w = q.r;
+  ball.qDown = ball.qNow;
+  /*
+  ball.vNow.x = mview(0, 3);
+  ball.vNow.y = mview(1, 3);
+  ball.vNow.z = mview(2, 3);
+  ball.vDown = ball.vNow;	
+  */
+  glMatrixMode(GL_PROJECTION);
+  double dist = abs(params.lookAt - params.eyePos);
+  glTranslated(0, 0, -dist);
 }
   
 void synGLDisplay::saveViewpoint(void) {
@@ -228,27 +246,28 @@ void synGLDisplay::viewAll(void) {
 void synGLDisplay::parseDisplayVariables(paramParser *p) {
   if (!p->pushContext("synGLDisplay")) return;
   synDisplay::parseDisplayVariables(p);
-  int readParams = 0;
-  p->QGET_INT(readParams);
-  p->getFloat("backgroundR", params.background[0], 1);
-  p->getFloat("backgroundG", params.background[1], 1);
-  p->getFloat("backgroundB", params.background[2], 1);
-  p->getTriple("eyePos", params.eyePos, 1);
-  p->getTriple("lookAt", params.lookAt, 1);
-  p->getDouble("nearClip", params.nearClip, 1);
-  p->getDouble("farClip", params.farClip, 1);
-  p->getInt("verboseLevel", gldispVerboseLevel, 1);
-  p->popContext();
+  synGLDisplay::parseGLDisplayVariables(p, &params);
+  return;
 }
 
 void synGLDisplay::parseGLDisplayVariables(paramParser *p,
 					   synGLParams *params) {
+
   if (!p->pushContext("synGLDisplay")) return;
   int readParams = 0;
   p->QGET_INT(readParams);
   p->getFloat("backgroundR", params->background[0], 1);
   p->getFloat("backgroundG", params->background[1], 1);
   p->getFloat("backgroundB", params->background[2], 1);
+  p->getTriple("eyePos", params->eyePos, 1);
+  p->getTriple("lookAt", params->lookAt, 1);
+  p->getTriple("vup", params->vup, 1);
+  p->getDouble("nearClip", params->nearClip, 1);
+  p->getDouble("farClip", params->farClip, 1);
+  p->getDouble("fov", params->fov, 1);
+  p->getInt("verboseLevel", gldispVerboseLevel, 1);
+  p->getInt("smoothShading", params->smoothShading, 1);
+  p->getInt("useLowDetail", params->useLowDetail, 1);
   p->popContext();
 }
 
@@ -326,6 +345,9 @@ void synGLDisplay::drawScene(void) {
   }
     
   glMatrixMode( GL_MODELVIEW ); 
+  glLoadIdentity();
+  glLightfv(GL_LIGHT0, GL_POSITION,  light0_position);
+
   // if we want the whole world to rotate:
   glLoadMatrixf( tempMat );
 
@@ -335,7 +357,8 @@ void synGLDisplay::drawScene(void) {
   for (i = 0; i < objDisplays->n; i++) {
     getObjDisplay(i)->updateAndDraw();
   }
-  glFinish();
+  glXWaitGL();
+  //Finish();
   glXSwapBuffers(fl_display, glwin);
 }
 
@@ -352,12 +375,12 @@ void synGLDisplay::print(const char *fname) {
 
 void synGLDisplay::addCfg(configuration *cfg,
 			  enum axesDisplayType ShowAxes) {
-
+  
   for (int i = 0; i < cfg->mech->links->n; i++) {
     link *l = cfg->mech->getLink(i);
     linkGLDisplay *ld = new linkGLDisplay(cfg, l, this);
     linkDisplays->addPtr(ld);
-    ld->makeDisplay(ShowAxes, useLowDetail);
+    ld->makeDisplay(ShowAxes, params.useLowDetail);
   }
 }
 
@@ -400,7 +423,7 @@ void synGLDisplay::cameraUpdate(void) {
   gluPerspective(70.0, w/(float)h, params.nearClip, params.farClip);
   gluLookAt(params.eyePos(0), params.eyePos(1), params.eyePos(2),
             params.lookAt(0), params.lookAt(1), params.lookAt(2),
-            0, 1, 0);
+            params.vup(0), params.vup(1), params.vup(2));
   //glGetDoublev(GL_PROJECTION_MATRIX, (double *) projectionMatrix);
   glGetIntegerv(GL_VIEWPORT, viewport);
 }
@@ -578,14 +601,27 @@ int synGLDisplay::canvasKeyCB(FL_OBJECT *ob, Window win, int w, int h,
 //////////////////////////////////////////////////////////////////////
 static void makeMPolyDisplay(mpoly *mp) {
   int j, k;
+  triple n;
+
+  if (!mp->processed) mp->process();
 
   glColor3f(mp->color[0], mp->color[1], mp->color[2]);
   for (j = 0; j < mp->nfaces; j++) {
     polyhedronFace *f = &mp->faces[j];
 
+    if (f->noDisplay) continue;
+
     glBegin(GL_POLYGON);
+    if (!f->narr) {
+      // use face normal for all points
+      glNormal3d(f->n(0), f->n(1), f->n(2));
+    }
     for (k = 0; k < f->npts; k++) {
       triple &pt = mp->pts[f->indices[k]];
+      if (f->narr) {
+	// supply normals for each vertex
+	glNormal3d(f->narr[k](0), f->narr[k](1), f->narr[k](2));
+      }
       glVertex3d(pt(0), pt(1), pt(2));
     }
     glEnd();
@@ -613,7 +649,7 @@ linkGLDisplay::~linkGLDisplay(void) {
 }
 
 int linkGLDisplay::makeDisplay(enum synGLDisplay::axesDisplayType showAxes,
-				int useLowDetail) {
+			       int useLowDetail) {
   if (listID) return 0;
   listID = glGenLists(1);
   glNewList(listID, GL_COMPILE);
@@ -677,10 +713,16 @@ int polyObstacleGLDisplay::makeDisplay(void) {
   if (!dirty) return 0;
   listID = glGenLists(1);
   glNewList(listID, GL_COMPILE);
+  glPushAttrib(GL_LIGHTING_BIT | GL_POLYGON_BIT);
   p->p->color[0] = 0.8;
-  p->p->color[0] = 0.6;
-  p->p->color[0] = 0.2;
+  p->p->color[1] = 0.6;
+  p->p->color[2] = 0.2;
+  glDisable(GL_CULL_FACE); 
+  glMaterialfv(GL_FRONT_AND_BACK, GL_SHININESS, &material_dull);
+  glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, material_low_diffuse);
+  glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, material_no_specular);
   makeMPolyDisplay(p->p);
+  glPopAttrib();
   glEndList();
 
   dirty = 0;

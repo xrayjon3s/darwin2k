@@ -73,16 +73,16 @@ int elbowJoint2::createGeometry(handedness whichSide) {
   mpoly *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter/2, 
 					gbx.density*adjustDensity(8), G_WHITE);
   ptrList *tubeList1 = makeRegularHollowPrism(8, l/2, or, t, 
-					      mat.density, G_GREY1);
+					      mat.density, G_GREY1, 1);
   ptrList *tubeList2 = makeRegularHollowPrism(8, l/2, or, t, 
-					      mat.density, G_GREY2);
-  mpoly *cap1 = makeRegularPrism(8, t, or, mat.density, G_GREY1);
-  mpoly *cap2 = makeRegularPrism(8, t, or, mat.density, G_GREY2);
+					      mat.density, G_GREY2, 1);
+  mpoly *cap1 = makeRegularPrism(8, t, or, mat.density, G_GREY1, 1);
+  mpoly *cap2 = makeRegularPrism(8, t, or, mat.density, G_GREY2, 1);
 
   mpoly *lowDetailTube1 = makeRegularPrism(lowDetailTubeNumSides, l/2+t, 
-					   or, mat.density, G_GREY1);
+					   or, mat.density, G_GREY1, 1);
   mpoly *lowDetailTube2 = makeRegularPrism(lowDetailTubeNumSides, l/2+t, 
-					   or, mat.density, G_GREY2);
+					   or, mat.density, G_GREY2, 1);
 
   transformPolyCoords(cap1, triple(0, 0, l), quaternion(0));
   transformPolyCoords(cap2, triple(0, 0, -t), quaternion(0));
@@ -177,7 +177,7 @@ int offsetElbow::createGeometry(handedness whichSide) {
   mpoly *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter/2, 
 					gbx.density*adjustDensity(8), G_WHITE);
   ptrList *tubeList = makeRegularHollowPrism(8, l, or, t,
-					     mat.density, G_GREY1);
+					     mat.density, G_GREY1, 1);
   mpoly *cap1 = makeRoundedRectangle(or, d, t, mat.density, G_BLUE2);
   mpoly *cap2 = makeRoundedRectangle(or, d, t, mat.density, G_BLUE2);
   mpoly *bracket = createBlock(triple(2*or, t, l),
@@ -185,7 +185,7 @@ int offsetElbow::createGeometry(handedness whichSide) {
   
   mpoly *lowDetailTube = makeRegularPrism(lowDetailTubeNumSides, 
 					  l-geomCollGap*2, or, 
-					  mat.density, G_GREY1);
+					  mat.density, G_GREY1, 1);
   transformPolyCoords(lowDetailTube, triple(0, 0, geomCollGap), quaternion(0));
   
   transformPolyCoords(cap1, triple(0, 0, l), quaternion(0));
@@ -322,13 +322,13 @@ int inlineRevolute2::createGeometry(handedness whichSide) {
   mpoly *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter/2, 
 					gbx.density*adjustDensity(8), G_WHITE);
   ptrList *tubeList1 = makeRegularHollowPrism(8, l, or, t, 
-					      mat.density, G_GREY1);
+					      mat.density, G_GREY1, 1);
   mpoly *cap1 = makeRegularPrism(8, t, or, 
-				 mat.density, G_BLUE1);
+				 mat.density, G_BLUE1, 1);
   
   mpoly *lowDetailTube1 = makeRegularPrism(lowDetailTubeNumSides, 
 					   l + t-geomCollGap, or, 
-					   mat.density, G_GREY1);
+					   mat.density, G_GREY1, 1);
   transformPolyCoords(lowDetailTube1, triple(0, 0, -t), quaternion(0));
   transformPolyCoords(gearboxPoly, triple(0, 0, act.length), quaternion(0));
 
@@ -354,26 +354,26 @@ int inlineRevolute2::createGeometry(handedness whichSide) {
   mpoly *cap2;
   if (l2 > 0) {
     if (l2 > geomMinDim) {
-      cap2 = makeRegularPrism(8, t, or2, mat.density, G_GREY2);
+      cap2 = makeRegularPrism(8, t, or2, mat.density, G_GREY2, 1);
       transformPolyCoords(cap2, triple(0, 0, l2), quaternion(0));
       ptrList *tubeList2 = makeRegularHollowPrism(8, l2, or2, t, mat.density,
-						  G_GREY2);
+						  G_GREY2, 1);
       mpoly *lowDetailTube2 = makeRegularPrism(lowDetailTubeNumSides, l2 + t, 
 					       or2, 
-					       mat.density, G_GREY2);
+					       mat.density, G_GREY2, 1);
 
       p2->addMPolyList(tubeList2);
       delete tubeList2;
       p2->addLowDetailMPoly(lowDetailTube2);
     } else {
       // l2 is tiny, just lump it into the cap.
-      cap2 = makeRegularPrism(8, t+l2, or2, mat.density, G_BLUE2);
+      cap2 = makeRegularPrism(8, t+l2, or2, mat.density, G_BLUE2, 1);
     }
   } else {
-    cap2 = makeRegularPrism(8, t, or, mat.density, G_BLUE2);
+    cap2 = makeRegularPrism(8, t, or, mat.density, G_BLUE2, 1);
     mpoly *lowDetailCap = makeRegularPrism(lowDetailTubeNumSides, 
 					   t-geomCollGap,
-					   or2, mat.density, G_GREY2);
+					   or2, mat.density, G_GREY2, 1);
     transformPolyCoords(lowDetailCap, triple(0, 0, geomCollGap),
 			quaternion(0));
     p2->addLowDetailMPoly(lowDetailCap);
@@ -502,8 +502,8 @@ int rightAngleJoint::createGeometry(handedness whichSide) {
   mpoly *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter/2,
 					gbx.density*adjustDensity(8), G_WHITE);
   ptrList *tubeList1 = makeRegularHollowPrism(8, l, or, t, 
-					      mat.density, G_BLUE2);
-  mpoly *cap1 = makeRegularPrism(8, t, or, mat.density, G_BLUE2);
+					      mat.density, G_BLUE2, 1);
+  mpoly *cap1 = makeRegularPrism(8, t, or, mat.density, G_BLUE2, 1);
 
   mpoly *lowDetailTube1 = makeRoundedRectangle(or, or+t, l + t, 
 					       mat.density, G_BLUE2);
@@ -546,26 +546,26 @@ int rightAngleJoint::createGeometry(handedness whichSide) {
   mpoly *cap2;
   if (l2 > 0) {
     if (l2 > geomMinDim) {
-      cap2 = makeRegularPrism(8, t, or2, mat.density, G_GREY2);
+      cap2 = makeRegularPrism(8, t, or2, mat.density, G_GREY2, 1);
       transformPolyCoords(cap2, triple(0, 0, l2), quaternion(0));
       ptrList *tubeList2 = makeRegularHollowPrism(8, l2, or2, t, 
-						  mat.density, G_GREY2);
+						  mat.density, G_GREY2, 1);
       mpoly *lowDetailTube2 = makeRegularPrism(lowDetailTubeNumSides,
 					       l2 + t - geomCollGap, 
-					       or2, mat.density, G_GREY2);
+					       or2, mat.density, G_GREY2, 1);
       transformPolyCoords(lowDetailTube2, triple(0, 0, geomCollGap),
 			  quaternion(0));
       p2->addMPolyList(tubeList2);
       p2->addLowDetailMPoly(lowDetailTube2);
       delete tubeList2;
     } else {
-      cap2 = makeRegularPrism(8, l2+t, or2, mat.density, G_GREY2);
+      cap2 = makeRegularPrism(8, l2+t, or2, mat.density, G_GREY2, 1);
     }
   } else {
-    cap2 = makeRegularPrism(8, t, or, mat.density, G_GREY2);
+    cap2 = makeRegularPrism(8, t, or, mat.density, G_GREY2, 1);
     mpoly *lowDetailCap = makeRegularPrism(lowDetailTubeNumSides,
 					   t-geomCollGap,
-					   or2, mat.density, G_GREY2);
+					   or2, mat.density, G_GREY2, 1);
     transformPolyCoords(lowDetailCap, triple(0, 0, geomCollGap),
 			quaternion(0));
     p2->addLowDetailMPoly(lowDetailCap);
@@ -1444,18 +1444,18 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
 					  gbx[i].density*adjustDensity(8), 
 					  G_WHITE);
     ptrList *tubeList1 = makeRegularHollowPrism(8, l2[i], or, t, mat.density, 
-						G_PURPLE1);
+						G_PURPLE1, 1);
     ptrList *tubeList2 = makeRegularHollowPrism(8, l[i]-l2[i], or, t,
-						mat.density, G_PURPLE2);
-    mpoly *cap1 = makeRegularPrism(8, t, r, mat.density, G_PURPLE1);
-    mpoly *cap2 = makeRegularPrism(8, t, r, mat.density, G_PURPLE2);
+						mat.density, G_PURPLE2, 1);
+    mpoly *cap1 = makeRegularPrism(8, t, r, mat.density, G_PURPLE1, 1);
+    mpoly *cap2 = makeRegularPrism(8, t, r, mat.density, G_PURPLE2, 1);
 
     mpoly *lowDetailTube1 = makeRegularPrism(lowDetailTubeNumSides,
 					     l2[i]-geomCollGap, or,
-					     mat.density, G_PURPLE1);
+					     mat.density, G_PURPLE1, 1);
     mpoly *lowDetailTube2 = makeRegularPrism(lowDetailTubeNumSides,
 					     l[i]-l2[i], or,
-					     mat.density, G_PURPLE2);
+					     mat.density, G_PURPLE2, 1);
   
     transformPolyCoords(cap2, triple(0, 0, l[i]-t), quaternion(0));
     transformPolyCoords(gearboxPoly, triple(0, 0, act[i].length), 
@@ -1585,10 +1585,10 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
     logPrintf(" t = %.3f\n", l2[i]);
 #endif	
     ptrList *tubeList = makeRegularHollowPrism(8, l[i], rad[i], l2[i],
-					       mat.density, G_GREY1);
+					       mat.density, G_GREY1, 1);
     mpoly *lowDetailTube = makeRegularPrism(lowDetailTubeNumSides,
 					    l[i]-geomCollGap*2, rad[i],
-					    mat.density, G_GREY1);
+					    mat.density, G_GREY1, 1);
     transformPolyCoords(lowDetailTube, triple(0, 0, geomCollGap), 
 			quaternion(0));
 

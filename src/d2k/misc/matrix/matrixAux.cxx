@@ -169,7 +169,7 @@ void composeTmatrix(tmatrix &m, const quaternion &q, const triple &t) {
 }
 
 void decomposeTmatrix(quaternion &q, triple &t, const tmatrix &m) {
-  q = m;
+  q = quaternion(m);
   t(0) = m[0][3];
   t(1) = m[1][3];
   t(2) = m[2][3];

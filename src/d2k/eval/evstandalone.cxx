@@ -221,6 +221,7 @@ int doEvaluation(evaluator *ev, configuration *cfg) {
   }
     
   ev->evaluateConfiguration();
+  logPrintf("finished evaluation.\n");
     
   for (int i = 0; i < ev->metrics.n; i++) {
     ev->getMetric(i)->print(stdout);
@@ -300,7 +301,7 @@ void main(int argc, char *argv[]) {
       scanf("%d", &id);
     } while (id != -1);
   }
-
+  logPrintf("deleting evaluator\n");
   delete ev;
 }
 

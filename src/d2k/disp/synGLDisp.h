@@ -22,7 +22,22 @@ public:
   float background[3];
   triple eyePos;
   triple lookAt;
-  double nearClip, farClip;
+  triple vup;
+  double nearClip, farClip, fov;
+  int useLowDetail;
+  int smoothShading;
+
+  synGLParams(void) {
+    useLowDetail = 0;
+    smoothShading = 1;
+    eyePos = triple(0, 0, 1);
+    lookAt = triple(0, 0, 0);
+    vup = triple(0, 1, 0);
+    nearClip = 0.1;
+    farClip = 20;
+    background[0] = background[1] = background[2] = 0;
+    fov = 70.0;
+  }
 };
 
 
@@ -37,7 +52,6 @@ public:
   Window glwin;
   int viewport[4];
   int manipulateScene, draggingActive;
-  int useLowDetail;
   
   MAKE_COVER_FUNCTIONS_NO_CONS(synGLDisplay);
   DECLARE_PARENT_CLASS(synDisplay);
