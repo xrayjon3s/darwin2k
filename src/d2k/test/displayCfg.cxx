@@ -242,7 +242,7 @@ void main(int argc, char *argv[]) {
   extern int lowDetailTubeNumSides;
   
   theSynDisplay = 0; // just to force linking of libeval.a
-  initializeDB(initializeEvalDB);
+  initializeDB();
 
   if (argc < 2 || argc > 4) { 
     printf("usage: %s <cfg file> [<componentDB file>] [<p-file>]\n", argv[0]);
@@ -265,6 +265,7 @@ void main(int argc, char *argv[]) {
   printf("parsing p-file %s\n", pfilename);
   paramParser ps;
   if (ps.parseFile(pfilename)) {
+    loadDynamicLibs(ps, INITIALIZE_EVAL_TYPES);
     if (ps.GET_DOUBLE(MECHpartConnectionDist)) {
       printf("using MECHpartConnectionDist = %g\n",
 	     MECHpartConnectionDist);

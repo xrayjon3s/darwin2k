@@ -270,6 +270,7 @@ void main(int argc, char *argv[]) {
   printf("parsing p-file %s\n", pfilename);
   paramParser ps;
   if (ps.parseFile(pfilename)) {
+    loadDynamicLibs(&ps, INITIALIZE_EVAL_TYPES);
     if (ps.GET_DOUBLE(MECHpartConnectionDist)) {
       printf("using MECHpartConnectionDist = %g\n",
 	     MECHpartConnectionDist);
@@ -302,7 +303,6 @@ void main(int argc, char *argv[]) {
   } else {
     logPrintf("warning: couldn't read pfile %s\n", pfilename);
   }
-  loadDynamicLibs(&ps, INITIALIZE_EVAL_TYPES);
 
   printf("parsing componentDB %s\n", dbfilename);
   compDB = parseComponentFile(dbfilename);
