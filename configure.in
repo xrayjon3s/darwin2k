@@ -47,7 +47,7 @@ if test none '!=' "$D2K_FORMS_LIBS"; then
     LIBDYNOGLDISP=libdynoGLDisp.a
     GLTESTPROGS="displayCfgGL ctestGL wtestGL ttestGL"
     PMFORMPROGS=pmStandalone
-    DYNTESTPROGS=mtest
+    DYNTESTPROGS=mtestGL
 fi
 fi
 
