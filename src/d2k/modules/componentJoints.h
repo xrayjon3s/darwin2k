@@ -22,10 +22,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: componentJoints.h,v 1.17 2002/01/25 01:53:51 xrayjones Exp $
+//   $Id: componentJoints.h,v 1.18 2003/01/16 18:55:47 xrayjones Exp $
 //
 // Change history:
 //   $Log: componentJoints.h,v $
+//   Revision 1.18  2003/01/16 18:55:47  xrayjones
+//   Added joint modules w/ 2-stage gearheads
+//
 //   Revision 1.17  2002/01/25 01:53:51  xrayjones
 //   Fixed doc error for offsetElbow
 //
@@ -137,6 +140,38 @@ public:
 
 //######################################################################
 //
+// offsetElbow2
+//
+//######################################################################
+/** an elbow joint with a two-stage gearbox
+ * parameters: </ul>
+ * <li> 0 - motor selection (integer)
+ * <li> 1 - gearbox selection (integer)
+ * <li> 2 - aux gearbox selection (integer)
+ * <li> 3 - material selection (integer)
+ * <li> 4 - initial joint angle (in radians)
+ * <li> 5 - wall thickness
+ * <li> 6 - offset distance
+ * <li> 7 - use additional aux gearbox? (integer)
+ * </ul>
+ */
+class offsetElbow2 : public offsetElbow {
+public:
+  gearBox auxGbx;
+
+  MAKE_COVER_FUNCTIONS(offsetElbow2);
+  DECLARE_PARENT_CLASS(offsetElbow);
+  DECLARE_COMPONENT_MEMBERS(1);
+
+  virtual int createGeometry(handedness which);
+  virtual int numParams(void) const { return 8; }
+  virtual paramSpec * getParamSpec(void) const;
+  virtual int postInstantiationInit(void);
+};
+
+
+//######################################################################
+//
 // rightAngleJoint
 //
 //######################################################################
@@ -166,6 +201,38 @@ public:
   virtual connectorSpec * getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
+};
+
+
+//######################################################################
+//
+// rightAngleJoint2
+//
+//######################################################################
+/** a joint module with one connector at a right-angle to the joint axis
+ * and a two-stage gearhead.
+ * parameters: <ul>
+ * <li> 0 - motor selection (integer)
+ * <li> 1 - gearbox selection (integer)
+ * <li> 2 - aux gearbox selection (integer)
+ * <li> 3 - material selection (integer)
+ * <li> 4 - outer diameter
+ * <li> 5 - wall thickness
+ * <li> 6 - overall length
+ * <li> 7 - use additional aux gearbox? (integer)
+ * </ul>
+ */             
+class rightAngleJoint2 : public rightAngleJoint {
+public:
+  gearBox auxGbx;
+
+  MAKE_COVER_FUNCTIONS(rightAngleJoint2);
+  DECLARE_PARENT_CLASS(rightAngleJoint);
+  DECLARE_COMPONENT_MEMBERS(1);
+
+  virtual int createGeometry(handedness which);
+  virtual int numParams(void) const { return 8; }
+  virtual paramSpec * getParamSpec(void) const;
 };
 
 
@@ -205,6 +272,43 @@ public:
   virtual connectorSpec * getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
+};
+
+
+
+//######################################################################
+//
+// inlineRevolute3
+//
+//######################################################################
+
+/** a joint module with two connectors aligned with the joint axis, and
+ * a two-stage gearhead.
+ * parameters: <ul>
+ *
+ * <li> 0 - motor selection (integer)
+ * <li> 1 - 1st stage gearbox selection (integer)
+ * <li> 2 - 2nd (aux) stage gearbox selection (integer)
+ * <li> 3 - material selection (integer)
+ * <li> 4 - outer diameter
+ * <li> 5 - wall thickness
+ * <li> 6 - overall length
+ * <li> 7 - use additional aux gearbox? (integer)
+ * </ul>
+ * note: inner diameter & length are lower-bounded by motor & gearbox
+ *       dimensions
+ */
+class inlineRevolute3 : public inlineRevolute2 {
+public:
+  gearBox auxGbx;
+
+  MAKE_COVER_FUNCTIONS(inlineRevolute3);
+  DECLARE_PARENT_CLASS(inlineRevolute2);
+  DECLARE_COMPONENT_MEMBERS(1);
+
+  virtual int createGeometry(handedness which);
+  virtual int numParams(void) const { return 8; }
+  virtual paramSpec * getParamSpec(void) const;
 };
 
 

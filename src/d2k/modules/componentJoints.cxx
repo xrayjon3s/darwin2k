@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: componentJoints.cxx,v 1.22 2001/12/12 22:49:27 xrayjones Exp $
+//   $Id: componentJoints.cxx,v 1.23 2003/01/16 18:55:46 xrayjones Exp $
 //
 // Change history:
 //   $Log: componentJoints.cxx,v $
+//   Revision 1.23  2003/01/16 18:55:46  xrayjones
+//   Added joint modules w/ 2-stage gearheads
+//
 //   Revision 1.22  2001/12/12 22:49:27  xrayjones
 //   Adding log/id info to headers
 //
@@ -38,8 +41,11 @@
 DEFINE_CLASS_ID(componentJoint);
 DEFINE_CLASS_ID(elbowJoint2);
 DEFINE_CLASS_ID(offsetElbow);
+DEFINE_CLASS_ID(offsetElbow2);
 DEFINE_CLASS_ID(rightAngleJoint);
+DEFINE_CLASS_ID(rightAngleJoint2);
 DEFINE_CLASS_ID(inlineRevolute2);
+DEFINE_CLASS_ID(inlineRevolute3);
 DEFINE_CLASS_ID(prismaticBeam2M);
 DEFINE_CLASS_ID(prismaticBeam3M);
 DEFINE_CLASS_ID(prismaticTube);
@@ -50,8 +56,11 @@ DEFINE_CLASS_ID(genericJoint);
 
 ptrList elbowJoint2::depTab;
 ptrList offsetElbow::depTab;
+ptrList offsetElbow2::depTab;
 ptrList rightAngleJoint::depTab;
+ptrList rightAngleJoint2::depTab;
 ptrList inlineRevolute2::depTab;
+ptrList inlineRevolute3::depTab;
 ptrList scaraElbow::depTab;
 ptrList prismaticBeam2M::depTab;
 ptrList prismaticBeam3M::depTab;
@@ -395,6 +404,184 @@ int offsetElbow::initializeDependencyTable(void) {
 
 //////////////////////////////////////////////////////////////////////
 //
+// offsetElbow2
+//
+//////////////////////////////////////////////////////////////////////
+paramSpec * offsetElbow2::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-motor",     "motor selection (int)",
+      0.0, NULL, NULL, "rotaryActuator" },
+    { "sel-gearbox",   "gearbox selection (int)",
+      0.0, NULL, NULL, "gearBox" },
+    { "sel-gearbox",   "aux gearbox selection (int)",
+      0.0, NULL, NULL, "gearBox" },
+    { "sel-material",  "material selection (int)",
+      0.0, NULL, NULL, "material" },
+    { "joint-offset",  "joint angle offset (deg)", 0.0, NULL, NULL, NULL },
+    { "wall-thick",    "wall thickness (m)",       0.1, NULL, NULL, NULL },
+    { "offset-dist",   "offset distance (m)",      0.5, NULL, NULL, NULL },
+    { "use-aux-stage",   "use aux gearhead stage? (int)",      0, 
+	NULL, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL, NULL }
+  };
+  return specs;
+}
+
+int offsetElbow2::createGeometry(handedness whichSide) {
+  const component *temp;
+  int errors = 0;
+  double t = getParam(5)->val;
+  int useAuxStage = getParam(7)->ival ? 1 : 0;
+
+  if (!context) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("offsetElbow::createGeometry");
+      logPrintf("  component context required.\n");
+    }
+    return 0;
+  }
+
+  GET_COMPONENT(act, rotaryActuator, 0);
+  GET_COMPONENT(gbx, gearBox, 1);
+  GET_COMPONENT(auxGbx, gearBox, 2);
+  GET_COMPONENT(mat, material, 3);
+
+  if (errors) return 0;
+
+  if (useAuxStage) {
+    lim.computeLimits(&act, &auxGbx);
+    lim.addStage(&gbx);
+  } else {
+    lim.computeLimits(&act, &gbx);
+  }
+
+  double diam = act.diameter > gbx.diameter ? act.diameter : gbx.diameter;
+  if (useAuxStage && auxGbx.diameter > diam) diam = auxGbx.diameter;
+  
+  double r = diam/2;
+  double l = act.length + gbx.length + 
+    (useAuxStage ? auxGbx.length : 0);
+
+  double orad = computeOuterRadius(8, r, t);
+  double d = getParam(6)->val + (t + orad)*1.001;
+
+  mpoly *motorPoly = createMotorPoly(&act);
+  mpoly *gearboxPoly = createGearheadPoly(&gbx);
+  mpoly *auxGearboxPoly = useAuxStage ? createGearheadPoly(&auxGbx) : NULL;
+
+  ptrList *tubeList = makeRegularHollowPrism(8, l, orad, t,
+					     mat.density, G_GREY1, 1);
+  mpoly *cap1 = makeRoundedRectangle(orad, d, t, mat.density, G_BLUE2);
+  mpoly *cap2 = makeRoundedRectangle(orad, d, t, mat.density, G_BLUE2);
+  mpoly *bracket = createBlock(triple(2*orad, t, l),
+			       triple(-orad, -d, 0), mat.density, G_BLUE2);
+  
+  mpoly *lowDetailTube = makeRegularPrism(lowDetailTubeNumSides, 
+					  l-geomCollGap*2, orad, 
+					  mat.density, G_GREY1, 1);
+  transformPolyCoords(lowDetailTube, triple(0, 0, geomCollGap), quaternion(0));
+  
+  transformPolyCoords(cap1, triple(0, 0, l), quaternion(0));
+  transformPolyCoords(cap2, triple(0, 0, -t), quaternion(0));
+  transformPolyCoords(gearboxPoly, 
+		      triple(0, 0, useAuxStage ? auxGbx.length : 0), 
+		      quaternion(0));
+  transformPolyCoords(motorPoly, triple(0, 0, gbx.length + 
+					(useAuxStage ? auxGbx.length : 0)), 
+		      quaternion(0));
+
+  part *p1 = new part;
+  part *p2 = new part;
+
+  p1->name = "offsetElbowTube";
+  p2->name = "offsetElbowBracket";
+
+  as = new assembly;
+  as->addPart(p1);
+  as->addPart(p2);
+  as->root = p1;
+
+  p1->addMPolyList(tubeList);
+  delete tubeList;
+
+  p1->addBPoly(lowDetailTube);
+  p1->addMPoly(gearboxPoly);
+  if (useAuxStage) p1->addMPoly(auxGearboxPoly);
+  p1->addMPoly(motorPoly);
+
+  p2->addMPoly(cap1);
+  p2->addMPoly(cap2);
+  p2->addMPoly(bracket);
+
+  //if (whichSide == module::RIGHT) angleOffset = -angleOffset;
+  connector *c1 = new connector(p1, 0); 
+  c1->frame = tmatrix(0, 0, 0, 0, 0, 0);
+  // was c1->frame = tmatrix(0, 0, (angleOffset)*M_PI/180.0, 0, 0, 0);
+  // was angleOffset+180
+
+  connector *c2 = new connector(p2, 0);
+  c2->frame = tmatrix(0, 0, 0, 0, 0, 0);
+  if (whichSide == module::RIGHT) {
+    c1->rotate(tmatrix::y, M_PI);
+    c2->rotate(tmatrix::y, M_PI);
+  }
+  joint *jt = 
+    new joint(c1, c2, 0, joint::REVOLUTE, errors, this);
+  jt->limits[0] = 1;
+  jt->max(0) = M_PI/2;
+  jt->min(0) = -M_PI/2;
+  jt->dryFriction(0) = lim.dryFriction;
+  jt->viscousFriction(0) = lim.damping;
+  jt->inertia(0) = lim.actI;
+  // was jt->max(0) = M_PI/2 - angleOffset*M_PI/180;
+  // was jt->min(0) = -M_PI/2 - angleOffset*M_PI/180; 
+  /*
+  if (whichSide == module::RIGHT) {
+    double mtemp = -jt->min(0);
+    jt->min(0) = -jt->max(0);
+    jt->max(0) = mtemp;
+  }
+  */
+
+  c1 = new connector(p1);
+  c1->frame = tmatrix(-M_PI/2, 0, 0, 0, orad, l/2);
+  as->addConnector(c1);
+
+  c2 = new connector(p2);
+  c2->frame = tmatrix(M_PI/2, 0, 0, 0, -d, l/2);
+  as->addConnector(c2);
+  
+  assignConnectorIDs();
+
+  return (errors == 0);
+}
+
+int offsetElbow2::postInstantiationInit(void) {
+  joint *jt = getJoint(0);
+  jt->pos(0) = getParam(4)->val;
+  if (jt->pos(0) < jt->min(0)) jt->pos(0) = jt->min(0);
+  else if (jt->pos(0) > jt->max(0)) jt->pos(0) = jt->max(0);
+  return 1;  
+}
+
+int offsetElbow2::initializeDependencyTable(void) {
+  if (depTab.n > 0) return 0;
+
+  depTab.addPtr(NULL);   // motor
+  depTab.addPtr(NULL);   // gearbox
+  depTab.addPtr(NULL);   // aux gearbox
+  depTab.addPtr(NULL);   // material
+  depTab.addPtr(NULL);   // o.d.
+  depTab.addPtr(NULL);   // wall thickness
+  depTab.addPtr(NULL);   // offset distance
+  depTab.addPtr(NULL);   // use aux stage
+
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
 // inlineRevolute2
 //
 //////////////////////////////////////////////////////////////////////
@@ -613,6 +800,220 @@ int inlineRevolute2::initializeDependencyTable(void) {
   depTab.addPtr(NULL);   // o.d.
   depTab.addPtr(NULL);   // wall thickness
   depTab.addPtr(NULL);   // length
+
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// inlineRevolute3
+//
+//////////////////////////////////////////////////////////////////////
+
+int inlineRevolute3::createGeometry(handedness whichSide) {
+  const component *temp;
+  int errors = 0;
+  int useAuxStage = getParam(7)->ival ? 1 : 0;
+
+  if (context) {
+    GET_COMPONENT(act, rotaryActuator, 0); 
+    GET_COMPONENT(gbx, gearBox, 1);
+    if (useAuxStage) {
+      GET_COMPONENT(auxGbx, gearBox, 2);
+    }
+    GET_COMPONENT(mat, material, 3);
+  } else {
+    logError("inlineRevolute3::createGeometry");
+    logPrintf("  no component context was specified!\n");
+    return 0;
+  }
+
+  if (errors) return 0;
+
+  if (useAuxStage) {
+    lim.computeLimits(&act, &auxGbx);
+    lim.addStage(&gbx);
+  } else {
+    lim.computeLimits(&act, &gbx);
+  }
+
+  double diam = act.diameter > gbx.diameter ? act.diameter : gbx.diameter;
+  if (useAuxStage && auxGbx.diameter > diam) diam = auxGbx.diameter;
+  
+  double r = diam/2;
+  double l = act.length + gbx.length + 
+    (useAuxStage ? auxGbx.length : 0);
+  double ol = getParam(6)->val;  // overall length
+  double t = getParam(5)->val;
+  double orad = computeOuterRadius(8, r, t);
+  double ir;
+  double l2;
+  double or2, ir2;
+  
+  or2 = getParam(4)->val/2;
+  ir2 = or2-t;
+  if (getParam(4)->val > 2*orad) {
+    orad = or2;
+    ir = ir2;
+  } else ir = r;
+  
+  if (ol <= l+2*t) {
+    l2 = -1;       // l2 < 0  -->  don't make 2nd tube
+  } else {
+    l2 = ol-l-2*t;   // length of 2nd section
+  }
+
+  as = new assembly;
+
+  //
+  // make 1st part
+  //
+  part *p1 = new part;
+  mpoly *motorPoly = createMotorPoly(&act);
+  mpoly *gearboxPoly = createGearheadPoly(&gbx);
+  mpoly *auxGearboxPoly = useAuxStage ? createGearheadPoly(&auxGbx) : NULL;
+
+  ptrList *tubeList1 = makeRegularHollowPrism(8, l, orad, t, 
+					      mat.density, G_GREY1, 1);
+  mpoly *cap1 = makeRegularPrism(8, t, orad, 
+				 mat.density, G_BLUE1, 1);
+  
+  mpoly *lowDetailTube1 = makeRegularPrism(lowDetailTubeNumSides, 
+					   l + t-geomCollGap, orad, 
+					   mat.density, G_GREY1, 1);
+  transformPolyCoords(lowDetailTube1, triple(0, 0, -t), quaternion(0));
+  transformPolyCoords(gearboxPoly, triple(0, 0, act.length), quaternion(0));
+  if (useAuxStage) {
+    transformPolyCoords(auxGearboxPoly, 
+			triple(0, 0, act.length + gbx.length), quaternion(0));
+  }
+
+
+  as->addPart(p1);
+  as->root = p1;
+  p1->addMPolyList(tubeList1);
+  delete tubeList1;
+  
+  transformPolyCoords(cap1, triple(0, 0, -t), quaternion(0));
+  p1->addMPoly(cap1);
+  p1->addBPoly(lowDetailTube1); 
+  if (useAuxStage) p1->addMPoly(auxGearboxPoly);
+  p1->addMPoly(gearboxPoly);
+  p1->addMPoly(motorPoly);
+  p1->name = "inlineRevolutePart1";
+
+  //
+  // make 2nd part
+  //
+  part *p2 = new part;
+  p1->name = "inlineRevolutePart2";
+  as->addPart(p2);
+  mpoly *cap2;
+  if (l2 > 0) {
+    if (l2 > geomMinDim) {
+      cap2 = makeRegularPrism(8, t, or2, mat.density, G_GREY2, 1);
+      transformPolyCoords(cap2, triple(0, 0, l2), quaternion(0));
+      ptrList *tubeList2 = makeRegularHollowPrism(8, l2, or2, t, mat.density,
+						  G_GREY2, 1);
+      mpoly *lowDetailTube2 = makeRegularPrism(lowDetailTubeNumSides, l2 + t, 
+					       or2, 
+					       mat.density, G_GREY2, 1);
+
+      p2->addMPolyList(tubeList2);
+      delete tubeList2;
+      p2->addBPoly(lowDetailTube2);
+    } else {
+      // l2 is tiny, just lump it into the cap.
+      cap2 = makeRegularPrism(8, t+l2, or2, mat.density, G_BLUE2, 1);
+    }
+  } else {
+    cap2 = makeRegularPrism(8, t, orad, mat.density, G_BLUE2, 1);
+    mpoly *lowDetailCap = makeRegularPrism(lowDetailTubeNumSides, 
+					   t-geomCollGap,
+					   or2, mat.density, G_GREY2, 1);
+    transformPolyCoords(lowDetailCap, triple(0, 0, geomCollGap),
+			quaternion(0));
+    p2->addBPoly(lowDetailCap);
+  }
+  p2->addMPoly(cap2);
+
+  // c1 will have ID 2
+  connector *c1 = new connector(p1, 0); 
+  c1->frame[2][3] = l;  // translate in the z direction by l
+
+  // c2 will have ID 3
+  connector *c2 = new connector(p2, 0); //frame is at part origin
+  if (whichSide == module::RIGHT) {
+    c1->rotate(tmatrix::y, M_PI);
+    c2->rotate(tmatrix::y, M_PI);
+  }
+
+  joint *jt = 
+    new joint(c1, c2, 0, joint::REVOLUTE, errors, this);
+  jt->limits[0] = 1;
+  jt->max(0) = M_PI;
+  jt->min(0) = -M_PI;
+  jt->dryFriction(0) = lim.dryFriction;
+  jt->viscousFriction(0) = lim.damping;
+  jt->inertia(0) = lim.actI;
+
+  c1 = new connector(p1);
+  c1->frame = tmatrix(0, M_PI, 0, 0, 0, -t);
+  as->addConnector(c1);                 // connectorID = 0
+
+  c2 = new connector(p2);
+  if (l2 < 0) l2 = 0;
+  c2->frame = tmatrix(0, 0, 0, 0, 0, l2+t);
+  as->addConnector(c2);                 // connectorID = 1
+
+  // these assume a circular cross-section, not polygonal
+  I = M_PI*0.25*(orad*orad*orad*orad - ir*ir*ir*ir);
+  J = I*2;
+  A = M_PI*(orad*orad - ir*ir);
+  
+  // these assume a circular cross-section, not polygonal
+  I2 = M_PI*0.25*(or2*or2*or2*or2 - ir2*ir2*ir2*ir2);
+  J2 = I2*2;
+  A2 = M_PI*(or2*or2 - ir2*ir2);
+  
+  assignConnectorIDs();
+
+  return (errors == 0);
+}
+
+paramSpec * inlineRevolute3::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-motor",     "motor selection (int)",
+      0.0, NULL, NULL, "rotaryActuator" },
+    { "sel-gearbox",   "gearbox selection (int)",
+      0.0, NULL, NULL, "gearBox" },
+    { "sel-aux-gearbox",   "aux gearbox selection (int)",
+      0.0, NULL, NULL, "gearBox" },
+    { "sel-material",  "material selection (int)",
+      0.0, NULL, NULL, "material" },
+    { "out-diameter",  "outer diameter (m)", 0.0, NULL, NULL, NULL },
+    { "wall-thick",    "wall thickness (m)", 0.1, NULL, NULL, NULL },
+    { "length",        "overall-length (m)", 1.0, NULL, NULL, NULL },
+    { "use-aux-stage",   "use aux gearhead stage? (int)",      0, 
+	NULL, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL, NULL }
+  };
+  return specs;
+}
+
+
+int inlineRevolute3::initializeDependencyTable(void) {
+  if (depTab.n > 0) return 0;
+
+  depTab.addPtr(NULL);   // motor
+  depTab.addPtr(NULL);   // gearbox
+  depTab.addPtr(NULL);   // aux gearbox (no dependency)
+  depTab.addPtr(NULL);   // material
+  depTab.addPtr(NULL);   // o.d.
+  depTab.addPtr(NULL);   // wall thickness
+  depTab.addPtr(NULL);   // length
+  depTab.addPtr(NULL);   // use aux stage
 
   return 1;
 }
@@ -852,6 +1253,232 @@ int rightAngleJoint::initializeDependencyTable(void) {
   depTab.addPtr(NULL);   // o.d.
   depTab.addPtr(NULL);   // wall thickness
   depTab.addPtr(NULL);   // length
+
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// rightAngleJoint2
+//
+//////////////////////////////////////////////////////////////////////
+paramSpec * rightAngleJoint2::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-motor",     "motor selection (int)",
+      0.0, NULL, NULL, "rotaryActuator" },
+    { "sel-gearbox",   "gearbox selection (int)",
+      0.0, NULL, NULL, "gearBox" },
+    { "sel-aux-gearbox",   "aux gearbox selection (int)",
+      0.0, NULL, NULL, "gearBox" },
+    { "sel-material",  "material selection (int)",
+      0.0, NULL, NULL, "material" },
+    { "out-diameter",  "outer diameter (m)",       0.0, NULL, NULL },
+    { "wall-thick",    "wall thickness (m)",       0.1, NULL, NULL },
+    { "length",        "overall-length (m)",       1.0, NULL, NULL },
+     { "use-aux-stage",   "use aux gearhead stage? (int)",      0, 
+	NULL, NULL, NULL },
+   { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
+int rightAngleJoint2::createGeometry(handedness whichSide) {
+  const component *temp;
+  int errors = 0;
+  int useAuxStage = getParam(7)->ival ? 1 : 0;
+
+  if (!context) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("rightAngleJoint2::createGeometry");
+      logPrintf("  component context required.\n");
+    }
+    return 0;
+  }
+
+  GET_COMPONENT(act, rotaryActuator, 0);
+  GET_COMPONENT(gbx, gearBox, 1);
+  if (useAuxStage) {
+    GET_COMPONENT(auxGbx, gearBox, 2);
+  }
+  GET_COMPONENT(mat, material, 3);
+
+  if (errors) return 0;
+
+  if (useAuxStage) {
+    lim.computeLimits(&act, &auxGbx);
+    lim.addStage(&gbx);
+  } else {
+    lim.computeLimits(&act, &gbx);
+  }
+
+  double diam = act.diameter > gbx.diameter ? act.diameter : gbx.diameter;
+  if (useAuxStage && auxGbx.diameter > diam) diam = auxGbx.diameter;
+  
+  double r = diam/2;
+  double l = act.length + gbx.length + 
+    (useAuxStage ? auxGbx.length : 0);
+  double ol = getParam(6)->val;  // overall length btw connectors
+  double t = getParam(5)->val;
+  double orad = computeOuterRadius(8, r, t);
+  double ir;
+  double l2;
+  double or2, ir2;
+  
+  or2 = getParam(4)->val/2;
+  ir2 = or2-t;
+  if (getParam(4)->val > 2*orad) {
+    orad = or2;
+    ir = ir2;
+  } else ir = r;
+  
+  
+  if (ol <= l/2 + t) {
+    l2 = -1;       // l2 < 0  -->  don't make 2nd tube
+  } else {
+    l2 = ol - l/2 - t;   // length of 2nd section
+  }
+
+  as = new assembly;
+
+  //
+  // make 1st part
+  //
+  part *p1 = new part;
+  mpoly *motorPoly = createMotorPoly(&act);
+  mpoly *gearboxPoly = createGearheadPoly(&gbx);
+  mpoly *auxGearboxPoly = useAuxStage ? createGearheadPoly(&auxGbx) : NULL;
+  ptrList *tubeList1 = makeRegularHollowPrism(8, l, orad, t, 
+					      mat.density, G_BLUE2, 1);
+  mpoly *cap1 = makeRegularPrism(8, t, orad, mat.density, G_BLUE2, 1);
+
+  mpoly *lowDetailTube1 = makeRoundedRectangle(orad, orad+t, l + t, 
+					       mat.density, G_BLUE2);
+  transformPolyCoords(lowDetailTube1, triple(0, 0, -t), quaternion(0));
+  transformPolyCoords(gearboxPoly, triple(0, 0, act.length), quaternion(0));
+  if (useAuxStage) {
+    transformPolyCoords(auxGearboxPoly, 
+			triple(0, 0, act.length + gbx.length), quaternion(0));
+  }
+
+
+  as->addPart(p1);
+  as->root = p1;
+  p1->name = "rightAngleBase";
+
+  p1->addMPolyList(tubeList1);
+  delete tubeList1;
+  
+  transformPolyCoords(cap1, triple(0, 0, -t), quaternion(0));
+  p1->addMPoly(cap1);
+  p1->addBPoly(lowDetailTube1); 
+  if (useAuxStage) p1->addMPoly(auxGearboxPoly);
+  p1->addMPoly(gearboxPoly);
+  p1->addMPoly(motorPoly);
+
+  mpoly *lBracket = createBlock(triple(t, orad, l+t),
+				triple(-orad, -orad, -t), 
+				mat.density, G_BLUE2);
+  mpoly *rBracket = createBlock(triple(t, orad, l+t),
+				triple(orad-t, -orad, -t), 
+				mat.density, G_BLUE2);
+  mpoly *bBracket = createBlock(triple(2*orad, t, l+t),
+				triple(-orad, -orad-t, -t), 
+				mat.density, G_BLUE2);
+  p1->addMPoly(lBracket);
+  p1->addMPoly(rBracket);
+  p1->addMPoly(bBracket);
+
+  //
+  // make 2nd part
+  //
+  part *p2 = new part;
+  p1->name = "rightAngleTube";
+  as->addPart(p2);
+  mpoly *cap2;
+  if (l2 > 0) {
+    if (l2 > geomMinDim) {
+      cap2 = makeRegularPrism(8, t, or2, mat.density, G_GREY2, 1);
+      transformPolyCoords(cap2, triple(0, 0, l2), quaternion(0));
+      ptrList *tubeList2 = makeRegularHollowPrism(8, l2, or2, t, 
+						  mat.density, G_GREY2, 1);
+      mpoly *lowDetailTube2 = makeRegularPrism(lowDetailTubeNumSides,
+					       l2 + t - geomCollGap, 
+					       or2, mat.density, G_GREY2, 1);
+      transformPolyCoords(lowDetailTube2, triple(0, 0, geomCollGap),
+			  quaternion(0));
+      p2->addMPolyList(tubeList2);
+      p2->addBPoly(lowDetailTube2);
+      delete tubeList2;
+    } else {
+      cap2 = makeRegularPrism(8, l2+t, or2, mat.density, G_GREY2, 1);
+    }
+  } else {
+    cap2 = makeRegularPrism(8, t, orad, mat.density, G_GREY2, 1);
+    mpoly *lowDetailCap = makeRegularPrism(lowDetailTubeNumSides,
+					   t-geomCollGap,
+					   or2, mat.density, G_GREY2, 1);
+    transformPolyCoords(lowDetailCap, triple(0, 0, geomCollGap),
+			quaternion(0));
+    p2->addBPoly(lowDetailCap);
+  }
+  p2->addMPoly(cap2);
+
+  // c1 will have ID 2
+  connector *c1 = new connector(p1, 0); 
+  c1->frame[2][3] = l;  // translate in the z direction by l
+
+  // c2 will have ID 3
+  connector *c2 = new connector(p2, 0); //frame is at part origin
+  if (whichSide == module::RIGHT) {
+    c1->rotate(tmatrix::y, M_PI);
+    c2->rotate(tmatrix::y, M_PI);
+  }
+
+  joint *jt = 
+    new joint(c1, c2, 0, joint::REVOLUTE, errors, this);
+  jt->limits[0] = 1;
+  jt->max(0) = M_PI;
+  jt->min(0) = -M_PI;
+  jt->dryFriction(0) = lim.dryFriction;
+  jt->viscousFriction(0) = lim.damping;
+  jt->inertia(0) = lim.actI;
+
+  c1 = new connector(p1);
+  c1->frame = tmatrix(M_PI/2, 0, 0, 0, -orad-t, l/2);
+  as->addConnector(c1);                 // connectorID = 0
+
+  if (l2 < 0) l2 = 0;
+  c2 = new connector(p2);
+  c2->frame = tmatrix(0, 0, 0, 0, 0, l2+t);
+  as->addConnector(c2);                 // connectorID = 1
+
+  // these assume a circular cross-section, not polygonal
+  I = M_PI*0.25*(orad*orad*orad*orad - ir*ir*ir*ir);
+  J = I*2;
+  A = M_PI*(orad*orad - ir*ir);
+  
+  // these assume a circular cross-section, not polygonal
+  I2 = M_PI*0.25*(or2*or2*or2*or2 - ir2*ir2*ir2*ir2);
+  J2 = I2*2;
+  A2 = M_PI*(or2*or2 - ir2*ir2);
+  
+  assignConnectorIDs();
+
+  return 1;
+}
+
+int rightAngleJoint2::initializeDependencyTable(void) {
+  if (depTab.n > 0) return 0;
+
+  depTab.addPtr(NULL);   // motor
+  depTab.addPtr(NULL);   // gearbox
+  depTab.addPtr(NULL);   // aux gearbox
+  depTab.addPtr(NULL);   // material
+  depTab.addPtr(NULL);   // o.d.
+  depTab.addPtr(NULL);   // wall thickness
+  depTab.addPtr(NULL);   // length
+  depTab.addPtr(NULL);   // use aux stage
 
   return 1;
 }
@@ -2278,11 +2905,14 @@ int genericJoint::createGeometry(handedness which) {
   amin = getParam(9)->val;
   amax = getParam(10)->val;
 
-  lim.computeLimits(&act, &gbx);
   if (useAuxGbx) {
     GET_COMPONENT(auxGbx, gearBox, 4);
-    lim.addStage(&auxGbx);
-  } else auxGbx = gbx;
+    lim.computeLimits(&act, &auxGbx);
+    lim.addStage(&gbx);
+  } else {
+    auxGbx = gbx;
+    lim.computeLimits(&act, &gbx);
+  }
 
   if (errors) {
     logError("genericJoint::createGeometry");

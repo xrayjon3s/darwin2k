@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: builtInSynTypes.cxx,v 1.24 2002/03/05 17:13:10 xrayjones Exp $
+//   $Id: builtInSynTypes.cxx,v 1.25 2003/01/16 18:55:46 xrayjones Exp $
 //
 // Change history:
 //   $Log: builtInSynTypes.cxx,v $
+//   Revision 1.25  2003/01/16 18:55:46  xrayjones
+//   Added joint modules w/ 2-stage gearheads
+//
 //   Revision 1.24  2002/03/05 17:13:10  xrayjones
 //   Misc
 //
@@ -86,10 +89,16 @@ int initializeModuleClasses(void) {
 	      elbowJoint2::initializeDependencyTable);
   ADD_DB_TYPE(module, offsetElbow, 
 	      offsetElbow::initializeDependencyTable);
+  ADD_DB_TYPE(module, offsetElbow2, 
+	      offsetElbow2::initializeDependencyTable);
   ADD_DB_TYPE(module, rightAngleJoint,
 	      rightAngleJoint::initializeDependencyTable);
+  ADD_DB_TYPE(module, rightAngleJoint2,
+	      rightAngleJoint2::initializeDependencyTable);
   ADD_DB_TYPE(module, inlineRevolute2, 
 	      inlineRevolute2::initializeDependencyTable);
+  ADD_DB_TYPE(module, inlineRevolute3, 
+	      inlineRevolute3::initializeDependencyTable);
   ADD_DB_TYPE(module, prismaticBeam2M, 
 	      prismaticBeam2M::initializeDependencyTable);
   ADD_DB_TYPE(module, prismaticBeam3M, 
