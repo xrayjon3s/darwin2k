@@ -47,11 +47,11 @@ int dofDampedSpring::apply(void) {
   double p = setPoint - jt->pos(jdim);
   double v = -jt->vel(jdim);
   double f = ks*p + kd*v;
+  jt->mech->T(jt->offset+jdim) += f;
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("dofDampedSpring: p = %.3f  v = %.3f  f = %.3f\n", p, v, f);
+    PRINT_VECTOR(jt->mech->T);
   }
-  jt->mech->T(jt->offset+jdim) += f;
-  PRINT_VECTOR(jt->mech->T);
   return 1;
 }
 

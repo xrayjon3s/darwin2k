@@ -2636,7 +2636,7 @@ int mechanism::copyStateDot(double *state, double *stateDot,
 
   if (appliedImpulse) {
     // copy velocity from stateDot into state
-    bcopy(stateDot+velStart, state+stateSize+velStart,
+    bcopy(stateDot+start, state+stateSize+start,
 	  (numDOFs-velStart)*sizeof(double));
   }
 
@@ -2650,7 +2650,7 @@ int mechanism::copyStateDot(double *state, double *stateDot,
 	      offset + velStart, start, numDOFs - velStart);
     if (appliedImpulse) {
       logPrintf("  copied velocity from stateDot(%d) to state(%d), size %d\n",
-		velStart, stateSize+velStart, numDOFs-velStart);
+		start, stateSize+start, numDOFs-velStart);
     }
   }
 

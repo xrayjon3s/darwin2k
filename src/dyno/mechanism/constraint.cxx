@@ -815,7 +815,7 @@ int planarPinConstraint::init(void) {
     otherMechs->addPtr(l2->mech);
   }
 
-  logPrintf("planarPinConstraint::init\n");
+  if (verboseLevel >= SO_DEBUG) logPrintf("planarPinConstraint::init\n");
   PRINT_TRIPLE(n);
 
   n.normalize();
@@ -961,13 +961,18 @@ int planarPinConstraint::eval(int onlyConst) {
   vDotDiffPx->eval(onlyConst);
   vDotDiffPy->eval(onlyConst);
   if (!onlyConst) computeJacobian();
-  logPrintf("--planarPinConstraint::eval(%d)--\n", onlyConst);
-  PRINT_VECTOR(Cdot);
+  if (verboseLevel >= SO_ULTRASPEW) {
+    logPrintf("--planarPinConstraint::eval(%d)--\n", onlyConst);
+    PRINT_VECTOR(Cdot);
+  }
   Cdot = Jc*(*mech->systemVel);
-  PRINT_MATRIX(Jc);
-  PRINT_VECTOR(*mech->systemVel);
-  PRINT_VECTOR(Cdot);
-  
+
+  if (verboseLevel >= SO_ULTRASPEW) {
+    PRINT_MATRIX(Jc);
+    PRINT_VECTOR(*mech->systemVel);
+    PRINT_VECTOR(Cdot);
+  }
+
   if (verboseLevel >= SO_DEBUG) print(1);
   
   return 1;
