@@ -33,12 +33,14 @@
 #include <dynamicLibs.h>
 #include <dynoInfluence.h>
 #include <dynoAux.h>
+#include <evUpdateHook.h>
 
 paramParser EVparser;
 
 synDisplay *theSynDisplay = NULL;
 
 DEFINE_CLASS_ID(evaluator);
+DEFINE_CLASS_ID(evUpdateHook);
 
 evaluator::evaluator(void) {
   cfg = NULL;
@@ -46,7 +48,7 @@ evaluator::evaluator(void) {
   startPaused = 0;
   verboseLevel = SO_WARNINGS;
   gravity = triple(0, 0, 0);
-  useGravity = 0;
+  useGravity = 1;
   useDynamicSimulation = 0;
 }
 
@@ -96,8 +98,14 @@ int evaluator::readParams(const char *filename) {
   EVparser.GET_DOUBLE(simTimeout);
   EVparser.QGET_INT(verboseLevel);
   EVparser.QGET_INT(lowDetailTubeNumSides);
-  if (EVparser.QGET_TRIPLE(gravity)) {
-    useGravity = 1;
+  EVparser.QGET_INT(useGravity);
+  if (useGravity) {
+    if (!EVparser.QGET_TRIPLE(gravity)) {
+      logError("evaluator::readParams");
+      logPrintf("  no gravity specified; add 'int useGravity = 0' if no\n");
+      logPrintf("  gravity is desired.\n");
+      return 0;
+    }
   }
   if (EVparser.QGET_INT(randomSeed)) {
     if (verboseLevel >= SO_INFO) {
@@ -133,6 +141,8 @@ int evaluator::init(configuration *Cfg) {
     ds->setMode(dynamicSystem::KINEMATIC);
   }
   ds->verboseLevel = dsVerboseLevel;
+
+  new evUpdateHook(this, ds);  // ds keeps track of & frees the evUpdateHook
 
   if (useGravity) {
     ds->addInfluence(new uniformField(gravity));
@@ -440,18 +450,20 @@ int evaluator::initializeComponents(paramParser &p) {
   return retval;
 }
 
-int evaluator::updateComponents(int &violated) { 
+int evaluator::update(int &violated, int shortCircuit) { 
   int retval = 1;
   int cviolated;
 
   violated = 0;
+
+  cfg->updateConstraintDynamicValues();
 
   for (int i = 0; i < evComponents.n; i++) {
     evComponent *c = getEvComponent(i);
     if (c->active) retval &= c->update(cviolated);
     if (cviolated < 0) {
       violated = -1;
-      //return retval;
+      if (shortCircuit) return retval;
     } else if (cviolated > 0) violated = 1;
   }
 

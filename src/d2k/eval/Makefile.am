@@ -8,6 +8,7 @@ bin_PROGRAMS   = evStandalone @EVSTANDALONEGL@ @RTCEVALUATOR@
 
 d2kinclude_HEADERS = \
  evaluator.h \
+ evUpdateHook.h \
  evaluatorGUI.h \
  evaluatorDisp.h \
  pathEvaluator.h

@@ -465,12 +465,14 @@ int configuration::init(dynamicSystem *ds) {
     if (m->hasDynamicConstraints()) {
       if (!m->enforceConstraints()) {
 	logError("configuration::init");
-	logPrintf("  module %d (%s)->enforceConstraints() failed\n");
+	logPrintf("  module %d (%s)->enforceConstraints() failed\n",
+		  i, m->className());
 	retval = 0;
       }
       if (!m->addDynamicConstraints()) {
 	logError("configuration::init");
-	logPrintf("  module %d (%s)->addDynamicConstraints() failed\n");
+	logPrintf("  module %d (%s)->addDynamicConstraints() failed\n",
+		  i, m->className());
 	retval = 0;
       }
       if (!constrainingModules) {
@@ -1398,3 +1400,21 @@ int cfgLimiter::limitForces(void) {
 
   return 1;
 }
+
+int configuration::updateConstraintDynamicValues(void) {
+  int i;
+
+  if (constrainingModules) {
+    for (i = 0; i < constrainingModules->n; i++) {
+      module *m = (module *)(constrainingModules->list[i]);
+      if (!m->updateConstraintDynamicValues()) {
+	if (dynamicVerboseLevel >= SO_ERRORS) {
+	  logError("configuration::computeDynamics");
+	  logPrintf("%s->updateConstraintDynamicValues returned 0.\n",
+		    m->className());
+	}
+      }
+    }
+  }
+}
+							

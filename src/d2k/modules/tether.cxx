@@ -99,11 +99,14 @@ int tetherModule::createGeometry(handedness whichSide) {
     c2->rotate(tmatrix::y, M_PI);
   }
 
-  joint *jt = 
+  reel = 
     new joint(c1, c2, 0, joint::REVOLUTE, errors, this);
-  jt->limits[0] = 0;
-  jt->max(0) = M_PI/2;
-  jt->min(0) = -M_PI/2;
+  reel->limits[0] = 0;
+  reel->max(0) = M_PI/2;
+  reel->min(0) = -M_PI/2;
+  reel->inertia(0) = lim.actI;
+  reel->viscousFriction(0) = lim.damping;
+  reel->dryFriction(0) = lim.dryFriction;
 
   c2 = new connector(p2);
   c2->frame = tmatrix(M_PI/2, 0, 0, 0, -d, l/2);
@@ -118,32 +121,9 @@ int tetherModule::createGeometry(handedness whichSide) {
 int tetherModule::postInstantiationInit(void) {
   // compute the link coords of the attachment point
   bodyPt = reelBase->convertToLinkCoords(partPt);
-  reel = NULL;
   tc = NULL;
   lDotDot = NULL;
   anchorPt = 0;
-
-  // find the index & joint for the reel
-  for (int i = 0; i < cfg->numChains(); i++) {
-    c = cfg->getChain(i);
-
-    for (int j = 0; j < c->numJoints(); j++) {
-      joint *jt = c->getJoint(j);
-      if (jt->owner == this) {
-	reel = jt;
-	i = cfg->numChains(); 
-	break;
-      }
-    }
-  }
-
-  if (!reel) {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("tetherModule::postInstantiationInit");
-      logPrintf("couldn't find reel joint\n");
-    }
-    return 0;
-  }
 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("---postInstantiationInit---\n");
@@ -152,7 +132,6 @@ int tetherModule::postInstantiationInit(void) {
     PRINT_TRIPLE(anchorPt);
     PRINT_TRIPLE(theTether->anchorPt);
     logPrintf("tc: %p reel: %p lDotDot: %p\n", tc, reel, lDotDot);
-    logPrintf("c: %p\n", c);
     fflush(logFP);
   }
 
@@ -166,8 +145,19 @@ int tetherModule::addDynamicConstraints(void) {
   lDotDot->name = "lDotDot";
   lDotDot->print(0);
 
+  if (ddStatusFlag == SO_ERRORS) {
+    logError("tetherModule::addDynamicConstraints");
+    logPrintf("  detected earlier error in ddStatusFlag\n");
+    return 0;
+  }
   tc = new tetherConstraint(reelBase->l, bodyPt, anchorPt, 
 			    &len, lDotDot);
+  if (ddStatusFlag == SO_ERRORS) {
+    logError("tetherModule::addDynamicConstraints");
+    logPrintf("  error creating tetherConstraint.\n");
+    return 0;
+  }
+
   tc->addToSystem();
 
   double currentLen = abs(reelBase->l->T(bodyPt) - anchorPt);
