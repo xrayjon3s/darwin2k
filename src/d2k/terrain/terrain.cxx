@@ -100,6 +100,21 @@ int terrainModel::init(configuration *Cfg) {
     logPrintf("terrainModel::init(): %d endpoints\n", pts.n);
   }
 
+  for (int i = 0; i < cfg->numEndPoints(); i++) {
+    if (IS_OF_TYPE(cfg->getEndPoint(i)->tool, wheelModule, 1)) {
+      wheelModule *wm = (wheelModule *)(cfg->getEndPoint(i)->tool);
+      if (wm->radius < 0 || wm->width < 0) {
+	if (verboseLevel >= SO_ERRORS) {
+	  logError("terrainModel::init");
+	  logPrintf("  wheel module %d (%s) has radius = %.1f, width = %.1f\n",
+		    wm->radius, wm->width);
+	  logPrintf("  Make sure the radius and width are properly set.\n");
+	}
+	return 0;
+      }
+    }
+  }
+
   if (cd) {
     // need to add collision detection models for locomotor links
     for (int i = 0; i < cfg->numEndPoints(); i++) {

@@ -46,7 +46,7 @@ public:
 class wheelModule : public locomotorModule {
 protected:
   joint *jt;
-  wheelModule(void) { jt = NULL; }
+  wheelModule(void) { jt = NULL; radius = -1; width = -1; compliance = 0; }
 public:
   double radius, width, compliance;
   tmatrix worldToWheel, wheelToWorld;

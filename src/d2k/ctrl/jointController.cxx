@@ -47,13 +47,13 @@ singleJointController::singleJointController(void) {
   maxAcc = 1e-5;
   acc = 0;
   completed = 0;
-  done = 0;
+  status = CTRL_DONE;
   errorI = 0;
   lastTime = 0;
 }
 
 int singleJointController::init(joint *Jt) {
-  if (!jt) {
+  if (!Jt) {
     if (verboseLevel >= SO_ERRORS) {
       logError("singleJointController::init");
       logPrintf("  joint is null!\n");
@@ -78,11 +78,11 @@ int singleJointController::setMode(motionMode newMode,
   }
   mode = newMode;
   startT = -1;
-  done = 0;
+  status = CTRL_ACTIVE;
   errorI = 0;
 
   if (mode == COORDINATED) {
-    done = -1;
+    status = CTRL_ERROR;
     if (verboseLevel >= SO_ERRORS) {
       logError("singleJointController::setMode");
       logPrintf("  coordinated motion not yet implemented\n");
@@ -113,7 +113,7 @@ double singleJointController::computeAccelerationCommand(double t, double dt) {
 double singleJointController::computeTorqueCommand(double t, double dt) {
   double torque = 0;
   double relT;
-  
+
   if (startT < 0) startT = t;
 
   relT = t - startT;
@@ -134,8 +134,16 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
   case POSITION:
     if (t > lastTime) errorI = (p-jt->val)*dt;
     torque = (p - jt->val)*kp - (jt->dval)*kv + errorI*ki;
-    if (fabs(p - jt->val) < thresh) done = 1;
-    else if (relT > timeout) done = -1;
+    if (fabs(p - jt->val) < thresh) status = CTRL_DONE;
+    else if (relT > timeout) {
+      if (verboseLevel >= SO_INFO) {
+	logPrintf("sjc-%d: timed out (relT = %.1f, timeout = %.1f)\n",
+		  relT, timeout);
+	logPrintf("  startT = %.1f  t = %.1f\n", startT, t);
+      }
+      status = CTRL_ERROR;
+    }
+
     break;
 
   case VELOCITY:
@@ -150,9 +158,9 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
   case TRAJECTORY:
     // first, check ending conditions
     if (relT > timeout) {
-      // timed out; set done to -1 and hold current position, but
+      // timed out; set status to CTRL_ERROR and hold current position, but
       // don't switch modes
-      done = -1;
+      status = CTRL_ERROR;
 
       if (t > lastTime) errorI += (p - jt->val)*dt;
 
@@ -163,7 +171,7 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
 
     if (fabs(goalP - jt->val) < thresh) {
       // finished; start PID control to hold position
-      done = 1;
+      status = CTRL_DONE;
       torque = (p - jt->val)*kp - (jt->dval)*kv + errorI*ki;
 
       // save the old error integral, as it will be cleared by
@@ -172,7 +180,7 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
       double temp = errorI;
       setPositionCommand(goalP, timeout);
       errorI = temp;
-      done = 1;
+      status = CTRL_DONE;
 
       break;
     }
@@ -210,7 +218,7 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
   case VELOCITY_SYNC:
     if (!master) {
       torque = 0;
-      done = -1;
+      status = CTRL_ERROR;
       if (verboseLevel >= SO_WARNINGS) {
 	logWarning("singleJointController::computeTorqueCommand");
 	logPrintf("  doing velocity syncing, but master is not set\n");
@@ -245,12 +253,14 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
 
 int singleJointController::holdPosition(void) {
   if (!setMode(POSITION)) return 0;
+  timeout = 1e6;
   p = jt->val;
   return 1;
 }
 
-int singleJointController::setPositionCommand(double P, double timeout) {
+int singleJointController::setPositionCommand(double P, double Timeout) {
   if (!setMode(POSITION)) return 0;
+  timeout = Timeout;
   p = P;
   return 1;
 }
@@ -356,19 +366,19 @@ int singleJointController::writeGains(FILE *fp) {
 int singleJointController::readGains(FILE *fp) {
   char str[200];
   
-  if (fscanf(fp, "%g %g %g\n", &kp, &kv, &ki) != 3) {
+  if (fscanf(fp, "%g %g %g", &kp, &kv, &ki) != 3) {
     logError("singleJointController::readGains");
     logPrintf("  couldn't read kp, kv, ki\n");
     return 0;
   }
 
-  if (fscanf(fp, "%g %g\n", kvi, thresh) != 2) {
+  if (fscanf(fp, "%g %g", &kvi, &thresh) != 2) {
     logError("singleJointController::readGains");
     logPrintf("  couldn't read kvi, thresh\n");
     return 0;
   }
 
-  if (fscanf(fp, "%g %g %g\n", kat, kvt, maxAcc) != 3) {
+  if (fscanf(fp, "%g %g %g", &kat, &kvt, &maxAcc) != 3) {
     logError("singleJointController::readGains");
     logPrintf("  couldn't read kat, kvt, maxAcc\n");
     return 0;
@@ -469,12 +479,12 @@ int jointController::computeTorqueCommand(configuration *cfg,
   int i;
 
   Tcmd = 0;
-  done = 1;
+  status = CTRL_DONE;
 
   for (i = 0; i < controllers.n; i++) {
     singleJointController *sjc = ctrl(i);
     Tcmd(sjc->idx) = sjc->computeTorqueCommand(currentTime, dt);
-    if (sjc->done < done) done = sjc->done;
+    if (sjc->status < status) status = sjc->status;
   }
 
   return 1;
@@ -486,12 +496,12 @@ int jointController::computeAccelerationCommand(configuration *cfg,
   int i;
 
   accCmd = 0;
-  done = 1;
+  status = CTRL_DONE;
 
   for (i = 0; i < controllers.n; i++) {
     singleJointController *sjc = ctrl(i);
     accCmd(sjc->idx) = sjc->computeAccelerationCommand(currentTime, dt);
-    if (sjc->done < done) done = sjc->done;
+    if (sjc->status < status) status = sjc->status;
   }
 
   return 1;

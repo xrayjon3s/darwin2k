@@ -31,6 +31,8 @@
 
 class joint;
 
+enum d2kCtrlStatus { CTRL_ERROR = -1, CTRL_ACTIVE = 0, CTRL_DONE = 1 };
+
 class singleJointController : public synObject {
  public:
   enum motionMode { DISABLED, POSITION, VELOCITY, FORCE, 
@@ -57,13 +59,14 @@ class singleJointController : public synObject {
   double acc;          // commanded acc (signed)
   double completed;    // fraction completed
   double tt;           // predicted time to complete trajectory
-  int done;            // 1 = done, 0 = still going, -1 = timed out
   double goalP;        // goal position
   double startP;       // starting position
   double startT;       // starting time
   double timeout;      // max time for motion
   double accEndT;      // switch from accel to decel
   double decBeginT;    // switch from accel to decel
+
+  d2kCtrlStatus status;   // 1 = done, 0 = still going, -1 = timed out
 
   singleJointController *master;
 
@@ -98,7 +101,7 @@ class singleJointController : public synObject {
 
 class jointController : public controller {
  public:
-  int done;
+  d2kCtrlStatus status;
   int alwaysUpdate;
   ptrList controllers;
   char gainFile[200];
