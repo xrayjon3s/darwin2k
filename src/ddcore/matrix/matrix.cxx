@@ -315,13 +315,13 @@ void matrix::setBlock(const matrix &subM, int r, int c) {
 
 void matrix::copyBlock(const matrix &M, int destr, int destc,
 		       int mr0, int mc0, int mr1, int mc1) {
-  const double *d1 = M.addr(mr0, mc0);
-  double *d2 = addr(destr, destc);
+  const double *d1 = M.addr(destr, destc);
+  double *d2 = addr(mr0, mc0);
   int nrs = mr1-mr0+1;
   int ncs = mc1-mc0+1;
 
   for (int i = 0; i < nrs; i++) {
-    bcopy(d1, d2, ncs*sizeof(double));
+    memcpy ((void*)d1, (void*)d2, ncs*sizeof(double));
     d1 += M.nc;
     d2 += nc;
   }
