@@ -568,26 +568,6 @@ int module::computeComponentParameterSizes(void) {
   return 1;
 }
 
-void dofModule::saveSignState(void) {
-  int i;
-  
-  for (i = 0; i < numJoints(); i++) {
-    joint *jt = getJoint(i);
-    jt->saveSignState();
-  }
-}
-
-int dofModule::checkSignChanges(void) {
-  int i;
-  
-  for (i = 0; i < numJoints(); i++) {
-    joint *jt = getJoint(i);
-    if (jt->checkSignChanges()) return 1;
-  }
-  return 0;
-}
-
-
 
 //////////////////////////////////////////////////////////////////////
 //	

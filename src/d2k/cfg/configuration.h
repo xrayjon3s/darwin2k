@@ -198,7 +198,7 @@ public:
    * no degrees of freedom
    *<li> JOINT - the module represents one or more robot joints, and adds
    * degrees of freedom to the robot.
-   *<ul>
+   *</ul>
    */
   enum subType {BASE, TOOL, LINK, JOINT};
 
@@ -323,13 +323,6 @@ public:
    * dynamic equations. */
   virtual int updateConstraintDynamicValues(void) { return 1; }
 
-  /// save the sign of each joint's velocity; used for checking zero crossings
-  virtual void saveSignState(void) {}
-
-  /** checks for zero-crossings in a joint's velocity so that
-   * oscillation can be avoided when simulating damped joints. */
-  virtual int checkSignChanges(void) { return 0; }
-
   /// computes the deflections of a module's links
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot) {
@@ -440,9 +433,6 @@ public:
 
   /// returns the power used by the indicated DOF, given current vel & torque
   virtual double power(joint *jt, int dof) const = 0;
-
-  virtual void saveSignState(void);
-  virtual int checkSignChanges(void);
 
   /// returns the number of joints
   int numJoints(void) const { return joints.n; }

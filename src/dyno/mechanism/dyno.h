@@ -65,6 +65,7 @@ class influence;
 class dynoLimiter;
 class dynoComponent;
 class dynoTimer;
+class paramParser;
 
 class mpoly;
 class polyhedronFace;
@@ -678,6 +679,11 @@ public:
   /// the previous velocity of each DOF; reserved
   vector prevVel;         
 
+  /** determines whether velocity zero crossings should be detected.  This
+   * is useful for improving stability when velocity-proportional joint
+   * torques are being applied. */
+  int checkSignChanges;
+
   //##############################
   /** @name dynamic properties.
    * These variables are incorporated into a joint's dynamic equations,	
@@ -819,7 +825,7 @@ public:
 			      int rowOffset, int columnOffset);
 
   /// returns 1 if any DOFs have changed velocity
-  inline int checkSignChanges(void) const;
+  inline int hasSignChanges(void) const;
 
   /** prints the dynamic equations.  if printValue is 1, then
    * the equations' numeric values will be printed; otherwise,
@@ -1688,6 +1694,10 @@ public:
   /// destructor
   ~dynamicSystem(void);
 
+  /** reads parameters from a paramParser.  The parser's current context
+   * is used. */
+  int readParams(paramParser *p);
+
   /// resets all state, including current time
   int reset(void);
 
@@ -1835,6 +1845,8 @@ protected:
   int createEquations(void);            
   int evaluateEquations(int onlyConst = 0); 
   int countDOFs(void);         
+  void saveSignState(void);
+
 
   //##############################
   // constraints & bookkeeping
@@ -1906,8 +1918,7 @@ public:
 
   /** a virtual method called after every simulation time step.  Derived
    * classes should override this method and observe the following API:
-   * <ul> 
-   * <li> If a violation occurs and the simulation should be backed up
+   * - If a violation occurs and the simulation should be backed up
    * to an earlier state, violated should be set to -1.  violated should
    * be set to 0 if there are no violated states defined for the component,
    * or if the component is on the edge of a violated state.  Otherwise,
@@ -2015,10 +2026,13 @@ inline triple connector::computePosition(void) {
 					frame[2][3]));
 }
 
-inline int joint::checkSignChanges(void) const {
+inline int joint::hasSignChanges(void) const {
+  if (!checkSignChanges) return 0;
   for (int i = 0; i < dim(); i++) {
-    if (fabs(vel(i)) < vtol(i) || fabs(prevVel(i)) < 0) return 0;
-    return vel(i)*prevVel(i) < 0 && (fabs(vel(i)) > 0.2*fabs(prevVel(i)));
+    if (fabs(vel(i)) < vtol(i) || fabs(prevVel(i)) < vtol(i)) continue;
+    if (vel(i)*prevVel(i) < 0 && (fabs(vel(i)) > 0.5*fabs(prevVel(i)))) {
+      return 1;
+    }
   }
   return 0;
 }

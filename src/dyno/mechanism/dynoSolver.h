@@ -112,7 +112,8 @@ protected:
   // note: expects current state in origState, puts new state in newState
   virtual int stepForward(double &dt, int &restart, int &violated) = 0;
 
-  virtual int setState(vector &NewState, int &violated);
+  virtual int setState(vector &NewState, int &violated,
+		       int saveSignState);
   int computeDerivative(vector &state, vector &deriv, double dt, 
 			int &appliedImpulse);
   virtual double findLegalTimeStep(double tooBigDt, int &violated);

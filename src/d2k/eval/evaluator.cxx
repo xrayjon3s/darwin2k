@@ -139,12 +139,20 @@ int evaluator::init(configuration *Cfg) {
   setPauseState(startPaused);
 
   ds = new dynamicSystem;
+  if (EVparser.pushContext("dynamicSystem")) {
+    if (!ds->readParams(&EVparser)) {
+      logError("evaluator::init");
+      logPrintf("  dynamicSystem::readParams() failed (see messages above)\n");
+      retval = 0;
+    }
+    EVparser.popContext();
+  }
+
   if (useDynamicSimulation) {
     ds->setMode(dynamicSystem::DYNAMIC);
   } else {
     ds->setMode(dynamicSystem::KINEMATIC);
   }
-  ds->verboseLevel = dsVerboseLevel;
 
   new evUpdateHook(this, ds);  // ds keeps track of & frees the evUpdateHook
 

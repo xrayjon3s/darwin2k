@@ -47,10 +47,11 @@ synDisplay::synDisplay(evaluator *Ev, int Xsize, int Ysize) {
 }
 
 synDisplay::~synDisplay(void) {
-  for (int i = objDisplays->n-1; i >= 0; i--) {
-    objDisplay *od = getObjDisplay(i);
-    removeObjDisplay(od);
-    delete od;
+  for (int i = 0; i < objDisplays->n; i) {
+    objDisplay *od = getObjDisplay(0);
+
+    // this removes od from objDisplays, thus decrementing objDisplays->n
+    delete od;  
   }
   delete objDisplays;
 }

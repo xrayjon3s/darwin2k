@@ -32,12 +32,13 @@
 #include <sriController.h>
 #include <roverController.h>
 #include <ffController.h>
+#include <hexController.h>
+#include <jointController.h>
+#include <pidController.h>
 #include <collision.h>
 #include <payload.h>
 #include <reactionForce.h>
 #include <terrain.h>
-#include <hexController.h>
-#include <jointController.h>
 
 //////////////////////////////////////////////////////////////////////
 // Add include files for each evaluator class here.
@@ -97,6 +98,7 @@ int initializeEvalDB(void) {
   ADD_DB_TYPE(evComponent, terrainGenerator, NULL);
   ADD_DB_TYPE(evComponent, terrainModel, NULL);
   ADD_DB_TYPE(evComponent, jointController, NULL);
+  ADD_DB_TYPE(evComponent, pidController, NULL);
 
   //////////////////////////////////////////////////////////////////////
   // user objects

@@ -171,7 +171,9 @@ synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize,
 synGLDisplay::~synGLDisplay(void) {
   if (verboseLevel >= SO_INFO) logPrintf("deleting synGLDisplay\n");
 
-  for (int i = linkDisplays->n-1; i >= 0; i++) {
+  for (int i = 0; i < linkDisplays->n; ) {
+    // this will remove the link display from linkDisplays and thus
+    // decrement linkDisplays->n
     delete getLinkDisplay(i);
   }
   if (glform->synGLForm) {

@@ -201,6 +201,8 @@ int hexapodBase::createGeometry(handedness which) {
   p->name = "hexapodBase";
   logPrintf("##root: %p (%s)\n", p, p->name);
 
+  baseType = FREE_BASE;
+
   transformPartCoords(p, triple(0, 0, h/2),
 		      quaternion(cos(-M_PI/4), sin(-M_PI/4)*triple(1, 0, 0)));
   p->getConnector(0)->rotate(tmatrix::x, M_PI);

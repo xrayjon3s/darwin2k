@@ -9,7 +9,8 @@ EXTRA_DIST = autogen.sh BUGS CHANGELOG LICENSE README RELNOTES TODO
 DOCFILELIST=$(top_builddir)/doc++.files
 HTMLBUILDDIR=$(top_builddir)/html
 
-doc++: $(DOCFILELIST)
+doc++: 
+	fgrep -l '/*MAKEDOC' `find $(srcdir) -name '*.h'` > $(DOCFILELIST)
 	if test -d $(HTMLBUILDDIR); then rm -rf $(HTMLBUILDDIR); fi
 	mkdir $(HTMLBUILDDIR)
 	doc++ -f --dir=$(HTMLBUILDDIR) --html -I $(DOCFILELIST)

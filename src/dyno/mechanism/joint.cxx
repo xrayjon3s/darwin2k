@@ -129,6 +129,8 @@ joint::joint(connector *C0, connector *C1, int ID, joint::jointType t,
   vel = 0;
   prevVel = 0;
   vtol = 0;
+
+  checkSignChanges = 0;
   
   matrixCurrent = false;
   allocate();
@@ -1027,3 +1029,4 @@ int joint::computeJacobian(const triple &worldPt, matrix &J,
 
   return 0;
 }
+

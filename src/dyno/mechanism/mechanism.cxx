@@ -2672,6 +2672,8 @@ int mechanism::checkViolations(void) {
       return -1;
     }
   }
+
+  if (checkSignChanges()) return -1;
   
   return retval;
 }
@@ -2797,5 +2799,33 @@ int mechanism::computeBaseJacobian(const triple &worldPt, matrix &J,
   logPrintf("  don't know what to do with base type %d\n", baseType);
   
   return 0;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int mechanism::checkSignChanges(void)
+//
+//////////////////////////////////////////////////////////////////////
+int mechanism::checkSignChanges(void) {
+  int i;
+
+  for (i = 0; i < numJoints(); i++) {
+    if (getJoint(i)->hasSignChanges()) return 1;
+  }
+
+  return 0;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// void mechanism::saveSignState(void)
+//
+//////////////////////////////////////////////////////////////////////
+void mechanism::saveSignState(void) {
+  int i;
+
+  for (i = 0; i < numJoints(); i++) {
+    if (getJoint(i)->checkSignChanges) getJoint(i)->saveSignState();
+  }
 }
 

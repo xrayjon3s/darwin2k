@@ -5,7 +5,7 @@
 #include <dynoSvOps.h>
 #include <dynoConstraint.h>
 #include <dynoInfluence.h>
-
+#include <paramParser.h>
 
 dynamicSystem::dynamicSystem(void) {
   mode = DYNAMIC;
@@ -41,6 +41,46 @@ dynamicSystem::~dynamicSystem(void) {
   for (i = timers.n-1; i >= 0; i--) {
     delete getTimer(i);
   }
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int dynamicSystem::readParams(paramParser *p)
+//
+//////////////////////////////////////////////////////////////////////
+int dynamicSystem::readParams(paramParser *p) {
+  const char *solverContext;
+  int useDynamicSimulation = 1;
+  double maxDt;
+
+  if (p->QGET_DOUBLE(maxDt)) {
+    _maxDt = maxDt;
+  }
+  p->QGET_INT(ticksPerSecond);
+  if (p->QGET_INT(useDynamicSimulation)) {
+    if (useDynamicSimulation) setMode(DYNAMIC);
+    else setMode(KINEMATIC);
+  }
+  p->QGET_INT(verboseLevel);
+
+  if (p->GET_STRING(solverContext)) {
+    p->pushContext(solverContext);
+
+    if (!solver) {
+      solver = new rungeKutta4;
+      solver->init(this);
+      solver->maxDt = _maxDt;
+      solver->verboseLevel = solverVerboseLevel;
+    }
+
+    if (!solver->readParams(p)) {
+      logError("dynamicSystem::readParams");
+      logPrintf("  solver failed to parse parameters\n");
+      return 0;
+    }
+  }
+
+  return 1;
 }
 
 int dynamicSystem::reset(void) {
@@ -685,8 +725,21 @@ int dynamicSystem::setState(double *state) {
     logError("dynamicSystem::setState");
     logPrintf("  mechanism::setState failed (see above) \n");
   }
-  
+
   return retval;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int dynamicSystem::saveSignState(void)
+//
+//////////////////////////////////////////////////////////////////////
+void dynamicSystem::saveSignState(void) {
+  int i;
+
+  for (i = 0; i < mechs.n; i++) {
+    getMech(i)->saveSignState();
+  }
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -877,8 +930,8 @@ int dynamicSystem::updateComponents(double CurrentTime, int &violated,
     if (tempViolated < violated) violated = tempViolated;
     if (shortCircuit && violated < 0) return retval;
   }
-  
-  return retval;
+ 
+ return retval;
 }
 
 //////////////////////////////////////////////////////////////////////

@@ -27,6 +27,8 @@
 DEFINE_CLASS_ID(pidController);
 
 int pidController::init(configuration *Cfg) {
+  int i;
+
   controller::init(Cfg);
 
   size = Cfg->vel.size(); 
@@ -55,6 +57,10 @@ int pidController::init(configuration *Cfg) {
   setTorqueGains(20.0);
   lastError = -1;
   alwaysUpdate = 1;
+  
+  for (i = 0; i < cfg->numJoints(); i++) {
+    cfg->getJoint(i)->checkSignChanges = 1;
+  }
 
   return 1;
 }
@@ -88,18 +94,17 @@ int pidController::computeTorqueCommand(double currentTime,
   computedAcc = 0;
   cfg->updateStateFromMech();
 
-  e = pos(i) - cfg->pos;
+  e = pos - cfg->pos;
   edot = vel - cfg->vel;
   esum += e;
 
-  if (cfg->baseIsMobile()) {
-    for (; i < cfg->getBase()->numDOF(); i++) {
+  for (i = 0; i < size; i++) {
+    if (cfg->getJointByDOF(i)) {
+      Tcmd(i) = ki(i)*esum(i) + kp(i)*e(i) + kd(i)*edot(i);
+    } else {
+      // this is a base DOF; ignore it
       Tcmd(i) = 0;
     }
-  }
-
-  for (; i < size; i++) {
-    Tcmd(i) = ki(i)*esum(i) + kp(i)*e(i) + kd(i)*edot(i);
   }
 
   return 1;

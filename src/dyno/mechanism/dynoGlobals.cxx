@@ -45,7 +45,7 @@ int patchDebugCount = 0;
 int patchBreakpoint = -1;
 int patchWriteFiles = 0;
 
-double dynoJointVelTol = 1e-3;
+double dynoJointVelTol = 1e-2;
 
 // constraints
 int constraintUseCorrections = 1;

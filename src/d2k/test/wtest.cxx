@@ -34,7 +34,6 @@
 #include <evComponent.h>
 #include <evaluator.h>
 #include <dynoSolver.h>
-#include <ffController.h>
 #include <hexController.h>
 #include <pidController.h>
 #include <terrain.h>
@@ -180,20 +179,33 @@ void main(int argc, char *argv[]) {
       minz = cfg->getEndPoint(i)->xworld(2);
     }
   }
-  cfg->mech->root->x += initPos(0) - triple(0, 0, minz);
-  cfg->mech->setPoseFromJoints();
+  logPrintf("minz: %f\n", minz);
+  PRINT_TRIPLE(initPos);
+  PRINT_TRIPLE(cfg->mech->root->x);
+  cfg->mech->root->x += initPos - triple(0, 0, minz);
+  PRINT_TRIPLE(cfg->mech->root->x);
+  cfg->updatePose();
+  PRINT_TRIPLE(cfg->mech->root->x);
+  cfg->updateStateFromMech();
+  PRINT_TRIPLE(cfg->mech->root->x);
 
-  ffController *ffc = 
-    (ffController *)ev->getEvComponentByClassName(ffController, 1);
   hexController *hex = 
     (hexController *)ev->getEvComponentByClassName(hexController, 1);
+  pidController *pid = 
+    (pidController *)ev->getEvComponentByClassName(pidController, 1);
   terrainModel *ter = 
     (terrainModel *)ev->getEvComponentByLabel("terrain");
   
-  if (ffc && hex) {
+  if (hex) {
     logPrintf("using hexController\n");
-    ffc->active = 1;
     hex->active = 1;
+  }
+
+  if (pid) {
+    logPrintf("using PID controller\n");
+    pid->active = 1;
+    pid->setTorqueGains(kp, kv, ki);
+    pid->pos = cfg->pos;
   }
 
 
@@ -253,7 +265,7 @@ void main(int argc, char *argv[]) {
   clock_t end = clock();
 
   printf("elapsed: %g\n", (end-start)/(double)CLOCKS_PER_SEC);
-  ev->cleanupDisplay();
+  if (useDisplay) ev->cleanupDisplay();
   ev->cleanup();
   delete cfg;
   ev->cfg = NULL;

@@ -483,7 +483,10 @@ int configuration::init(dynamicSystem *ds) {
   }
   updatePose(); 
 
-  if (!ds->addLimiter(new cfgLimiter(this))) {
+  cfgLimiter *limiter = new cfgLimiter(this);
+  limiter->verboseLevel = SO_WARNINGS;
+
+  if (!ds->addLimiter(limiter)) {
     logError("configuration::init");
     logPrintf("  failed to create & add cfgLimiter\n");
     retval = 0;
@@ -1352,6 +1355,7 @@ int cfgLimiter::limitForces(void) {
 	int idx = jt->offset + j - jt->mech->offset;
 	double t = cfg->mech->T(idx);
 	double vel = jt->vel(j);
+	limited = 0;
 	
 	if (vel >= 0) {  // positive velocity
 	  if (t > 0) {   // accelerating
@@ -1384,7 +1388,7 @@ int cfgLimiter::limitForces(void) {
 	}
 
 	if (limited) {
-	  if (verboseLevel) {
+	  if (verboseLevel >= SO_DEBUG) {
 	    logPrintf("limited T(%d): %g -> %g\n", idx, cfg->mech->T(idx),
 		      t);
 	  }

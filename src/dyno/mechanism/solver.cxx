@@ -138,8 +138,8 @@ int dynoSolver::cleanup(void) {
 int dynoSolver::readParams(paramParser *p) { 
   int retval = 1;
 
-  retval &= p->GET_DOUBLE(maxDt);
-  retval &= p->GET_DOUBLE(tol);
+  p->QGET_DOUBLE(maxDt);
+  p->QGET_DOUBLE(tol);
   p->QGET_DOUBLE(minDt);
   p->QGET_INT(USE_OLD_DERIV);
 
@@ -157,7 +157,7 @@ int dynoSolver::readParams(paramParser *p) {
 //
 //////////////////////////////////////////////////////////////////////
 int dynoSolver::updateStateSize(void) {
-  if (ds->stateSize != stateSize) {
+  if (ds->stateSize >= 0 && ds->stateSize != stateSize) {
     stateSize = ds->stateSize;
 
     state1.resize(stateSize*2);
@@ -175,15 +175,24 @@ int dynoSolver::updateStateSize(void) {
 // int dynoSolver::setState(vector &NewState, int &violated)
 //
 //////////////////////////////////////////////////////////////////////
-int dynoSolver::setState(vector &NewState, int &violated) {
+int dynoSolver::setState(vector &NewState, int &violated,
+			 int saveSignState) {
   violated = 0;
 
+  if (saveSignState == -1) {
+    ds->saveSignState();
+  }
   ds->setState(NewState.elem());
+
+  if (saveSignState == 1) {
+    ds->saveSignState();
+  }
+
   if (verboseLevel >= SO_ULTRASPEW) {
     logPrintf("dynoSolver: setting state:\n");
     PRINT_VECTOR(NewState);
   }
-
+  
   // in ds->updateComponents, we'll only short-circuit if we're not
   // ignoring violations.
   if (!ds->updateComponents(currentTime, violated, ignoreViolations ? 0 : 1)) {
@@ -281,7 +290,7 @@ double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
       logPrintf("findLegal: %.4f [%.4f %.4f]\n", tempDt, smallDt, bigDt);
     }
 
-    setState(*origState, violated);
+    setState(*origState, violated, 1);
 
     if (violated < 0) {
       // original state has state violations; ignore violations until
@@ -302,7 +311,7 @@ double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
       *newState = stateDot;
       *newState *= tempDt;
       *newState += *origState;
-      setState(*newState, violated);
+      setState(*newState, violated, -1);
     } else {
       stepForward(tempDt, restart, violated);
       if (!restart) useOldDeriv = 1;
@@ -355,11 +364,11 @@ double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
       *newState = stateDot;
       *newState *= tempDt;
       *newState += *origState;
-      setState(*newState, violated);
+      setState(*newState, violated, -1);
     } else {
       // we saved the state corresponding to lastGood in stateDot,
       // since we weren't using it
-      setState(stateDot, violated);
+      setState(stateDot, violated, -1);
     }
   }
 
@@ -471,7 +480,7 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
 	getBodyVector(ds, errorVec1);
       }
 
-      setState(*origState, violated);
+      setState(*origState, violated, 1);
       origViolated = violated;
     }
 
@@ -608,7 +617,7 @@ int euler::stepForward(double &dt, int &restart, int &violated) {
 
   *newState += stateDot*dt;
   
-  setState(*newState, violated);
+  setState(*newState, violated, -1);
   return 1;
 }
 
@@ -624,7 +633,7 @@ int midpoint::stepForward(double &dt, int &restart, int &violated) {
 
 
   *newState += stateDot * dtHalf;
-  setState(*newState, violated);
+  setState(*newState, violated, -1);
 
   if (restart) {
     dt = dtHalf;
@@ -637,7 +646,7 @@ int midpoint::stepForward(double &dt, int &restart, int &violated) {
 
   *newState += stateDot*dt;
 
-  setState(*newState, violated);
+  setState(*newState, violated, -1);
   return 1;
 }
 
@@ -671,7 +680,7 @@ int rungeKutta4::init(dynamicSystem *Ds) {
 int rungeKutta4::updateStateSize(void) {
   int retval = 1;
 
-  if (stateSize != ds->stateSize) {
+  if (ds->stateSize >= 0 && ds->stateSize != stateSize) {
     retval = dynoSolver::updateStateSize();
 
     k1.resize(stateSize*2);
@@ -714,7 +723,7 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
   k1 *= dt*0.5;
   if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(k1);
   *newState += k1; 
-  if (!setState(*newState, violated)) {
+  if (!setState(*newState, violated, -1)) {
     if (verboseLevel >= SO_ERRORS) {
       logError("rungeKutta4::stepForward");
       logPrintf("  setState failed\n");
@@ -737,7 +746,7 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
   if (restart) {
     // update the current state and return
     *newState += k2;
-    if (!setState(*newState, violated)) {
+    if (!setState(*newState, violated, 1)) {
       if (verboseLevel >= SO_ERRORS) {
 	logError("rungeKutta4::stepForward");
 	logPrintf("  setState failed\n");
@@ -750,7 +759,7 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
   // integrate from original state w/ k2; we're now dt*0.5 after starting
   *newState = *origState;
   *newState += k2;
-  if (!setState(*newState, violated)) {
+  if (!setState(*newState, violated, 1)) {
     if (verboseLevel >= SO_ERRORS) {
       logError("rungeKutta4::stepForward");
       logPrintf("  setState failed\n");
@@ -773,7 +782,7 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
     // dt/2 along k2, and dt/2 along k3, so total elapsed is dt
     k3 *= 0.5;
     *newState += k3;
-    if (!setState(*newState, violated)) {
+    if (!setState(*newState, violated, 1)) {
       if (verboseLevel >= SO_ERRORS) {
 	logError("rungeKutta4::stepForward");
 	logPrintf("  setState failed\n");
@@ -786,7 +795,7 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
   // integrate from original state w/ k3
   *newState = *origState;
   *newState += k3;
-  if (!setState(*newState, violated)) {
+  if (!setState(*newState, violated, 1)) {
     if (verboseLevel >= SO_ERRORS) {
       logError("rungeKutta4::stepForward");
       logPrintf("  setState failed\n");
@@ -809,7 +818,7 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
   if (restart) {
     // update the state with newState to fix the state for any impulses,
     // and return now
-    if (!setState(*newState, violated)) {
+    if (!setState(*newState, violated, 1)) {
       if (verboseLevel >= SO_ERRORS) {
 	logError("rungeKutta4::stepForward");
 	logPrintf("  setState failed\n");
@@ -836,7 +845,7 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
   *newState = *origState;
   *newState += stateDot;
 
-  if (!setState(*newState, violated)) {
+  if (!setState(*newState, violated, -1)) {
     if (verboseLevel >= SO_ERRORS) {
       logError("rungeKutta4::stepForward");
       logPrintf("  setState failed\n");
