@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoGlobals.cxx,v 1.22 2002/03/05 04:03:22 xrayjones Exp $
+//   $Id: dynoGlobals.cxx,v 1.23 2003/02/12 01:04:44 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoGlobals.cxx,v $
+//   Revision 1.23  2003/02/12 01:04:44  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.22  2002/03/05 04:03:22  xrayjones
 //   Featherstone constraints seem to be working.  Woo!
 //
@@ -42,10 +45,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #define D2K_INTERNAL
-#include <systemIncs.h>
 #include <dynoGlobals.h>
-#include <paramParser.h>
-#include <log.h>
 
 //////////////////////////////////////////////////////////////////////
 //

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: collision.cxx,v 1.23 2003/01/08 23:49:24 xrayjones Exp $
+//   $Id: collision.cxx,v 1.24 2003/02/12 01:04:40 xrayjones Exp $
 //
 // Change history:
 //   $Log: collision.cxx,v $
+//   Revision 1.24  2003/02/12 01:04:40  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.23  2003/01/08 23:49:24  xrayjones
 //   fixed uninitialized value
 //
@@ -35,12 +38,7 @@
 #include <dynoLocal.h>
 #pragma hdrstop
 
-#include <ptrList.h>
-#include <dynoLocal.h>
 #include <dynoCollision.h> 
-#include <RAPID.h>
-#include <paramParser.h>
-#include <intersect.h>
 
 DEFINE_CLASS_ID(cdObject);
 DEFINE_CLASS_ID(cdPolyhedronObstacle);

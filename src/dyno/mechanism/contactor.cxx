@@ -1,10 +1,8 @@
 #include <dynoLocal.h>
 #pragma hdrstop
-#include <dynoInfluence.h>
 #include <dynoCollision.h>
+#include <dynoInfluence.h>
 #include <dynoConstraint.h>
-#include <patch.h>
-#include <intersect.h>
 
 DEFINE_CLASS_ID(dynoContactor);
 

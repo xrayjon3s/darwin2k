@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.99 2002/03/20 16:49:33 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.100 2003/02/12 01:04:46 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.100  2003/02/12 01:04:46  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.99  2002/03/20 16:49:33  xrayjones
 //   Bug fixes
 //
@@ -118,8 +121,6 @@
 
 #include <dynoLocal.h>
 #pragma hdrstop
-#include <dynoSvals.h>
-#include <dynoSvOps.h>
 #include <dynoConstraint.h>
 #include <svd.h>
 

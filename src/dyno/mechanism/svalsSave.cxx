@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: svalsSave.cxx,v 1.3 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: svalsSave.cxx,v 1.4 2003/02/12 01:04:46 xrayjones Exp $
 //
 // Change history:
 //   $Log: svalsSave.cxx,v $
+//   Revision 1.4  2003/02/12 01:04:46  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.3  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -32,7 +35,6 @@
 #include <dynoLocal.h>
 
 #include <dynoSvals.h>
-#include <dynoSvOps.h>
 
 #define DYNO_SVAL_CHECKS 0
 

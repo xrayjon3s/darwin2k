@@ -1,7 +1,11 @@
 #ifndef INCdynoGlobals_h
 #define INCdynoGlobals_h
 
-class paramParser;
+#ifdef D2K_INTERNAL
+#include <paramParser.h>
+#else
+#include <darwin2k/paramParser.h>
+#endif
 
 extern int mechVerboseLevel;
 extern int dynamicVerboseLevel;    // dynamic equations

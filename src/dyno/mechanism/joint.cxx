@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: joint.cxx,v 1.49 2002/02/28 15:33:36 xrayjones Exp $
+//   $Id: joint.cxx,v 1.50 2003/02/12 01:04:45 xrayjones Exp $
 //
 // Change history:
 //   $Log: joint.cxx,v $
+//   Revision 1.50  2003/02/12 01:04:45  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.49  2002/02/28 15:33:36  xrayjones
 //   Featherstone constraint stuff
 //
@@ -50,7 +53,6 @@
 #include <dynoLocal.h>
 #pragma hdrstop
 #include <dynoSvals.h>
-#include <dynoSvOps.h>
 
 
 

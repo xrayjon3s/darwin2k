@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoSvals.h,v 1.18 2002/01/31 07:51:45 xrayjones Exp $
+//   $Id: dynoSvals.h,v 1.19 2003/02/12 01:04:45 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoSvals.h,v $
+//   Revision 1.19  2003/02/12 01:04:45  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.18  2002/01/31 07:51:45  xrayjones
 //   Plugin changes and some stuff for gcc3
 //
@@ -902,5 +905,12 @@ public:
 };
 
 //@}
+
+#ifdef D2K_INTERNAL
+# include <dynoSvOps.h>
+#else
+# include <darwin2k/dynoSvOps.h>
+#endif
+
 #endif /* INCsvals_h */
 

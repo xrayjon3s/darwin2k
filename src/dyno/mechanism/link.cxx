@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: link.cxx,v 1.42 2002/03/17 00:02:34 xrayjones Exp $
+//   $Id: link.cxx,v 1.43 2003/02/12 01:04:45 xrayjones Exp $
 //
 // Change history:
 //   $Log: link.cxx,v $
+//   Revision 1.43  2003/02/12 01:04:45  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.42  2002/03/17 00:02:34  xrayjones
 //   Fixed memory bugs
 //
@@ -63,8 +66,6 @@
 #pragma hdrstop
 
 #include <time.h>
-#include <dynoSvals.h>
-#include <dynoSvOps.h>
 #include <dynoConstraint.h>
 #include <slices.h>
 

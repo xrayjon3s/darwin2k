@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoCollision.h,v 1.32 2002/01/31 07:51:45 xrayjones Exp $
+//   $Id: dynoCollision.h,v 1.33 2003/02/12 01:04:43 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoCollision.h,v $
+//   Revision 1.33  2003/02/12 01:04:43  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.32  2002/01/31 07:51:45  xrayjones
 //   Plugin changes and some stuff for gcc3
 //
@@ -40,15 +43,21 @@
 #ifndef INCdynoCollision_h
 #define INCdynoCollision_h
 
-class link;
-class mechanism;
-class RAPID_model;
-class iTri;
-class cdObjectIntersection;
+#ifdef D2K_INTERNAL
+# include <dyno.h>
+# include <RAPID.h>
+# include <intersect.h>
+# include <patch.h>
+#else
+# include <darwin2k/dyno.h>
+# include <darwin2k/RAPID.h>
+# include <darwin2k/intersect.h>
+# include <darwin2k/patch.h>
+#endif
+
+class dynoWheelInfo;
 class cdRecord;
 class dynoContact;
-class contactPatch;
-class dynoWheelInfo;
 
 /** @name dynoCollision.h
  * @memo Header file for classes relating to contact and collision detection

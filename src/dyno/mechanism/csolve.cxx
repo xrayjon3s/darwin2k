@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: csolve.cxx,v 1.38 2002/03/20 16:49:33 xrayjones Exp $
+//   $Id: csolve.cxx,v 1.39 2003/02/12 01:04:42 xrayjones Exp $
 //
 // Change history:
 //   $Log: csolve.cxx,v $
+//   Revision 1.39  2003/02/12 01:04:42  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.38  2002/03/20 16:49:33  xrayjones
 //   Bug fixes
 //
@@ -92,8 +95,6 @@
 #pragma hdrstop
 
 #include <svd.h>
-#include <dynoSvals.h>
-#include <dynoSvOps.h>
 #include <dynoConstraint.h>
 
 #define USE_EXTRA_CHECKS 0

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoLocal.h,v 1.6 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: dynoLocal.h,v 1.7 2003/02/12 01:04:44 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoLocal.h,v $
+//   Revision 1.7  2003/02/12 01:04:44  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.6  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -33,7 +36,6 @@
 #define INCdynoLocal_h
 
 #define D2K_INTERNAL
-#include <systemIncs.h>
 #include <dynoGlobals.h>
 #include <dyno.h>
 #include <matrixAux.h>

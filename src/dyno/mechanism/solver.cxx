@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: solver.cxx,v 1.31 2002/02/11 05:56:37 xrayjones Exp $
+//   $Id: solver.cxx,v 1.32 2003/02/12 01:04:46 xrayjones Exp $
 //
 // Change history:
 //   $Log: solver.cxx,v $
+//   Revision 1.32  2003/02/12 01:04:46  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.31  2002/02/11 05:56:37  xrayjones
 //   Working on Featherstone stuff
 //
@@ -35,7 +38,6 @@
 #include <dynoLocal.h>  
 #pragma hdrstop
 #include <dynoSolver.h>
-#include <paramParser.h>
 
 DEFINE_CLASS_ID(dynoSolver);
 DEFINE_CLASS_ID(euler);

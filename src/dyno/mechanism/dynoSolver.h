@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoSolver.h,v 1.20 2002/01/31 07:51:45 xrayjones Exp $
+//   $Id: dynoSolver.h,v 1.21 2003/02/12 01:04:45 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoSolver.h,v $
+//   Revision 1.21  2003/02/12 01:04:45  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.20  2002/01/31 07:51:45  xrayjones
 //   Plugin changes and some stuff for gcc3
 //
@@ -37,15 +40,18 @@
 #ifndef INCsolver_hxx
 #define INCsolver_hxx
 
+#ifdef D2K_INTERNAL
+# include <dyno.h>
+#else
+# include <darwin2k/dyno.h>
+#endif
+
 /** @name dynoSolver.h
  * @memo Class definition for the dynoSolver class.
  * @doc Header file for the dynoSolver class.  
  */
 
 //@{
-
-class paramParser;
-class dynamicSystem;
 
 /** The dynoSolver performs numerical integration of differential equations.
  * Users will normally have little or no direct use for dynoSolvers, as

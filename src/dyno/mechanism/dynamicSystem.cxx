@@ -1,11 +1,8 @@
 #include <dynoLocal.h>
 #pragma hdrstop
 #include <dynoSolver.h>
-#include <dynoSvals.h>
-#include <dynoSvOps.h>
 #include <dynoConstraint.h>
 #include <dynoInfluence.h>
-#include <paramParser.h>
 #include <intersect.h>
 
 DEFINE_CLASS_ID(dynoObject);

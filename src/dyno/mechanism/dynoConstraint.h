@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoConstraint.h,v 1.51 2002/03/20 16:49:33 xrayjones Exp $
+//   $Id: dynoConstraint.h,v 1.52 2003/02/12 01:04:43 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoConstraint.h,v $
+//   Revision 1.52  2003/02/12 01:04:43  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.51  2002/03/20 16:49:33  xrayjones
 //   Bug fixes
 //
@@ -69,6 +72,14 @@
 
 #ifndef INCconstraint_h
 #define INCconstraint_h
+
+#ifdef D2K_INTERNAL
+# include <dynoSvals.h>
+# include <dyno.h>
+#else
+# include <darwin2k/dynoSvals.h>
+# include <darwin2k/dyno.h>
+#endif
 
 //######################################################################
 //

@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: constraint.cxx,v 1.78 2002/03/29 01:56:07 xrayjones Exp $
+// $Id: constraint.cxx,v 1.79 2003/02/12 01:04:41 xrayjones Exp $
 //
 // Change History:
 //   $Log: constraint.cxx,v $
+//   Revision 1.79  2003/02/12 01:04:41  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.78  2002/03/29 01:56:07  xrayjones
 //   Misc constraint stuff
 //
@@ -99,8 +102,6 @@
 #pragma hdrstop
 
 #include <svd.h>
-#include <dynoSvals.h>
-#include <dynoSvOps.h>
 #include <dynoConstraint.h>
 
 DEFINE_CLASS_ID(constraint);

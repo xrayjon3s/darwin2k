@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoInfluence.h,v 1.20 2002/01/31 07:51:45 xrayjones Exp $
+//   $Id: dynoInfluence.h,v 1.21 2003/02/12 01:04:44 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoInfluence.h,v $
+//   Revision 1.21  2003/02/12 01:04:44  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.20  2002/01/31 07:51:45  xrayjones
 //   Plugin changes and some stuff for gcc3
 //
@@ -38,6 +41,12 @@
 
 #ifndef INCdynoInfluence_h
 #define INCdynoInfluence_h
+
+#ifdef D2K_INTERNAL
+# include <dyno.h>
+#else
+# include <darwin2k/dyno.h>
+#endif
 
 /*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
