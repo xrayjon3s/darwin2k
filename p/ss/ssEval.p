@@ -86,7 +86,7 @@ char class[80] = "collisionDetector";
 enum checkSelfCollisions {CD_ALL,CD_IGNORE_JOINTS,CD_NONE} = CD_IGNORE_JOINTS;
 int checkExternalCollisions = 1;
 int readObstacles = 1;
-char obstacleFilename[80] = "p/ss/ssObs";
+char obstacleFilename[80] = "darwin2k/p/ss/ssObs";
 
 
 /***********************************************************************/ 
@@ -135,7 +135,7 @@ double omega = (1.0*M_PI);
 double maxOmegaDot = (4.0*M_PI);
 char payloadLabel[80] = "blockPayload";
 int payloadConnectorID = 0;
-char pathFilename[80] = "p/ss/ssPath0-0";
+char pathFilename[80] = "darwin2k/p/ss/ssPath0-0";
 int alignPayload = 1;
 
 /**********************************************************************/
@@ -143,7 +143,7 @@ int alignPayload = 1;
 char class[80] = "payload";
 char label[80] = "blockPayload";
 
-char geometryFilename[80] = "p/ss/ssPayload";
+char geometryFilename[80] = "darwin2k/p/ss/ssPayload";
 
 
 

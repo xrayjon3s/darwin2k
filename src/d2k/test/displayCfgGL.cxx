@@ -335,4 +335,9 @@ void main(int argc, char *argv[]) {
     configuration *cfg = (configuration *)(cfgs.list[i]);
     delete cfg;
   }
+
+  DEsolver *s = (DEsolver *)(ev->getEvComponentByClassName(DEsolver, 1));
+  if (s) {
+    s->printNumSteps(stdout);
+  }
 }

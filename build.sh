@@ -31,7 +31,7 @@ $D2K_HOME/config/configure -r
 gmake install.incs.$LIBARCH
 gmake install.libs.$LIBARCH
 echo "making symlinks"
-perl $D2K_HOME/scripts/makeSynLinks.pl FF
+perl $D2K_HOME/scripts/makeSynLinks.pl FFW
 gmake install.$LIBARCH
 
 export LD_LIBRARY_PATH=$D2K_HOME/lib/$LIBARCH:$LD_LIBRARY_PATH
