@@ -24,6 +24,9 @@
 #pragma hdrstop
 #include <locomotion.h>
 #include <dynoCollision.h>
+#include <d2kComponent.h>
+#include <terrainMaterial.h>
+#include <terrain.h>
 
 DEFINE_CLASS_ID(locomotorModule);
 DEFINE_CLASS_ID(wheelModule);
@@ -361,7 +364,8 @@ int balloonWheel::addContactInfo(dynoContactor *dc) {
 //
 //////////////////////////////////////////////////////////////////////
 
-balloonContactInfluence::balloonContactInfluence(dynoContact *dc) {
+balloonContactInfluence::balloonContactInfluence(dynoContact *Dc) {
+  dc = Dc;
   l = dc->l;
   f = 0;
   updateFromContact(dc);
@@ -376,7 +380,8 @@ balloonContactInfluence::balloonContactInfluence(dynoContact *dc) {
 // int balloonContactInfluence::updateFromContact(dynoContact *dc)
 //
 //////////////////////////////////////////////////////////////////////
-int balloonContactInfluence::updateFromContact(dynoContact *dc) {
+int balloonContactInfluence::updateFromContact(dynoContact *Dc) {
+  dc = Dc;
   l = dc->l;
   depth = dc->depth;
   bodyPt = dc->xlink;
@@ -450,22 +455,6 @@ int balloonContactInfluence::apply(void) {
   double vpMag = abs(vp);
   
   //////////////////////////////
-  // compute frictional force
-  //////////////////////////////
-  if (vpMag > vtol && f > 0) {
-    // add frictional force
-    fp = (-muD*f/abs(vp))*vp;
-  } else if (f > 0 && abs(vp) > 1e-5) {
-    fp = (-muS*f/vtol)*vp;
-  }
-  lastFp = abs(fp);
-  lastVp = vpMag;
-
-  l->addForce(f*n, wheel->tcpPart->convertToWorldCoords(0), wheel->tcpPart);
-  l->addForce(fp, worldPt, wheel->tcpPart);
-
-
-  //////////////////////////////
   // compute turning friction
   //////////////////////////////
   double omegaN = l->omega * n;
@@ -486,6 +475,39 @@ int balloonContactInfluence::apply(void) {
   l->addMoment(turningFriction*n, wheel->tcpPart);
   lastOmegaN = fabs(omegaN);
   lastNn = fabs(turningFriction);
+
+  if (0 && dc->cdr2->o && IS_OF_TYPE(dc->cdr2->o, terrainModel, 1) &&
+      dc->cdr2->objectCBdata) {
+    // use terrainMaterial to compute forces
+    terrainMaterial *mat = (terrainMaterial *)(dc->cdr2->objectCBdata);
+
+    //////////////////////////////
+    // compute frictional force
+    //////////////////////////////
+    double zw = mat->computeSinkage(f, rpatch*2, area);
+    double fresist = mat->computeRollingResistance(f, rpatch*2, area, zw);
+
+    //////////////////////////////
+    // compute rolling resistance
+    //////////////////////////////
+
+
+  } else {
+    //////////////////////////////
+    // compute frictional force
+    //////////////////////////////
+    if (vpMag > vtol && f > 0) {
+      // add frictional force
+      fp = (-muD*f/abs(vp))*vp;
+    } else if (f > 0 && abs(vp) > 1e-5) {
+      fp = (-muS*f/vtol)*vp;
+    }
+  }
+  lastFp = abs(fp);
+  lastVp = vpMag;
+
+  l->addForce(f*n, wheel->tcpPart->convertToWorldCoords(0), wheel->tcpPart);
+  l->addForce(fp, worldPt, wheel->tcpPart);
 
   if (verboseLevel >= SO_DEBUG) {
     PRINT_TRIPLE(t);

@@ -20,6 +20,6 @@ INCLUDES = -I$(top_srcdir)/src/ddcore/misc/ \
  -I$(top_srcdir)/src/d2k/db \
  -I$(top_srcdir)/src/dyno/mechanism/ \
  -I$(top_srcdir)/src/dyno/dynoAux/ \
- -I$(top_srcdir)/src/d2k/collision
+ -I$(top_srcdir)/src/d2k/terrain
 
 EXTRA_DIST = metricdata.cfm oldcode.cxx

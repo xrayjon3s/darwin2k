@@ -2,11 +2,13 @@
 d2klib_LIBRARIES = libterrain.a
 libterrain_a_SOURCES = \
  terrain.cxx \
+ terrainMaterial.cxx \
  hexController.cxx \
  terrainGenerator.cxx
 
 d2kinclude_HEADERS = \
  terrain.h \
+ terrainMaterial.h \
  hexController.h
 
 INCLUDES = -I$(top_srcdir)/src/ddcore/misc/ \

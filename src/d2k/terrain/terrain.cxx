@@ -41,6 +41,26 @@ DEFINE_CLASS_ID(terrainModel);
 // methods for terrainModel
 //######################################################################
 
+//######################################################################
+// 
+// terrainModel::terrainModel(void)
+// 
+//######################################################################
+terrainModel::terrainModel(void) {
+  defaultMat = NULL;
+  dc = NULL;
+  tol = 1e-3;
+  terrainFilename[0] = 0;
+}
+
+//######################################################################
+// 
+// terrainModel::~terrainModel(void)
+// 
+//######################################################################
+terrainModel::~terrainModel(void) {
+  if (defaultMat) delete defaultMat;
+}
 
 //######################################################################
 //
@@ -147,6 +167,9 @@ int terrainModel::cleanup(void) {
 //######################################################################
 int terrainModel::readParams(paramParser *parser) {
   const char *temp = NULL;
+  char temp2[200];
+
+  defaultMat = NULL;
 
   parser->QGET_DOUBLE(tol);
   parser->QGET_INT(verboseLevel);
@@ -154,6 +177,23 @@ int terrainModel::readParams(paramParser *parser) {
   if (parser->getString("terrainFilename", temp)) {
     strncpy(terrainFilename, temp, 200);
   } else terrainFilename[0] = 0;
+
+  if (parser->getString("useMaterial", temp)) {
+    strncpy(temp2, temp, 200);
+    if (!parser->pushContext(temp2)) {
+      logError("terrainModel::readParams");
+      logPrintf("  couldn't find context for terrainMaterail %s\n", temp2);
+      return 0;
+    }
+    defaultMat = new terrainMaterial;
+    if (!defaultMat->readParams(parser)) {
+      logError("terrainModel::readParams");
+      logPrintf("  error reading parameters for terrain materail %s\n",
+		temp2);
+      return 0;
+    }
+    parser->popContext();
+  }
   
   return d2kComponent::readParams(parser);
 }
@@ -192,6 +232,7 @@ int terrainModel::clearTerrain(void) {
 //
 //######################################################################
 int terrainModel::addTerrainFromFile(const char *fname) {
+  cdRecord *cdr;
   int i, error = 0;
 
   ptrList *newObjects = daReadObstacles(fname, error);
@@ -205,11 +246,14 @@ int terrainModel::addTerrainFromFile(const char *fname) {
   for (i = 0; i < newObjects->n; i++) {
     daObsStruct *o = (daObsStruct *)(newObjects->list[i]);
 
-    if (!dc->addFixedObject(o->mp, o->muS, o->muD)) {
+    cdr = dc->addFixedObject(o->mp, o->muS, o->muD);
+    if (!cdr) {
       logError("terrainModel::addTerrainFromFile");
       logPrintf("  failed to add object %d to dynoContactor\n", i);
       return 0;
     }
+    cdr->objectCBdata = defaultMat;
+    cdr->owner = this;
     delete o;
   }
 
@@ -222,8 +266,11 @@ int terrainModel::addTerrainFromFile(const char *fname) {
 // int terrainModel::addTerrainShape(mpoly *mp, double muS, double muD)
 //
 //######################################################################
-int terrainModel::addTerrainShape(mpoly *mp, double muS, double muD) {
+int terrainModel::addTerrainShape(mpoly *mp, double muS, double muD,
+				  terrainMaterial *m = NULL) {
   cdRecord *cdr;
+
+  if (!m) m = defaultMat;
 
   mp->process();
 
@@ -233,9 +280,11 @@ int terrainModel::addTerrainShape(mpoly *mp, double muS, double muD) {
     logPrintf("  dynoCollisionDetector::addFixedObject() failed\n");
     return 0;
   }
+  cdr->objectCBdata = m;
+  cdr->owner = this;
 
   terrainRecs.addPtr(cdr);
-  
+  return 1;
 }
 
 //######################################################################
@@ -259,73 +308,6 @@ int terrainModel::removeTerrainShape(mpoly *mp) {
     }
   }
 
-
   return 1;
 }
-
-
-//////////////////////////////////////////////////////////////////////
-// terrainMaterial
-//////////////////////////////////////////////////////////////////////
-
-//////////////////////////////////////////////////////////////////////
-// 
-// int terrainMaterial::readParams(paramParser *p)
-// 
-//////////////////////////////////////////////////////////////////////
-
-int terrainMaterial::readParams(paramParser *p) {
-  int retval = 1;
-
-  retval &= p->GET_ENUM(materialType);
-  retval &= p->GET_DOUBLE(grainSize);
-  retval &= p->GET_DOUBLE(bulkDensity);
-  retval &= p->GET_DOUBLE(cohesion);
-  retval &= p->GET_DOUBLE(internalFriction);
-  
-  if (!retval) {
-    logError("terrainMaterial::readParams");
-    logPrintf("  one or more required parameters was missing\n");
-    return 0;
-  }
-  
-  if (materialType != terrainMaterial::ROCK) {
-    retval &= p->GET_DOUBLE(Nc);
-    retval &= p->GET_DOUBLE(Ng);
-    retval &= p->GET_DOUBLE(Nq);
-  }
-
-  return retval;
-}
-
-//////////////////////////////////////////////////////////////////////
-// 
-// terrainMaterial::computeDerivedConstants(double gravity)
-// 
-//////////////////////////////////////////////////////////////////////
-
-void terrainMaterial::computeDerivedConstants(double gravity) {
-  cNc = cohesion*1000*Nc;
-  gamma = bulkDensity*gravity;
-}
-
-//////////////////////////////////////////////////////////////////////
-// 
-// double terrainMaterial::computeSinkage(double force, double width, 
-//                                        double area)
-// 
-//////////////////////////////////////////////////////////////////////
-
-double terrainMaterial::computeSinkage(double force, double width, 
-				       double area) {
-  // p = c*Nc + (gamma*zw)*Nq + 0.5*width*gamma*Ng
-
-  double zw = (force/area - cNc - 0.5*width*gamma*Ng)/(gamma*Nq);
-  if (zw < 0) zw = 0;
-
-  return zw;
-}
-
-
-
 

@@ -637,6 +637,9 @@ public:
   /// user data for objectCB;
   void *objectCBdata;
 
+  /// object that created the cdRecord
+  synObject *owner;
+
   /// static friction
   double muS;
 
@@ -659,6 +662,7 @@ public:
     objectCB = coCB; objectCBdata = collisionCBdata;
     kp = kv = -1;
     o = NULL;
+    owner = NULL;
   }
 
   /// constructor
@@ -668,6 +672,7 @@ public:
     contactCBdata = NULL;
     objectCB = NULL; objectCBdata = NULL;
     kp = kv = -1;
+    owner = NULL;
   }
 };
 

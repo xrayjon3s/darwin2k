@@ -34,135 +34,19 @@ class dynoContactor;
 
 #ifdef D2K_INTERNAL
 #include <dynoCollision.h>
+#include <terrainMaterial.h>
 #else
 #include <darwin2k/dynoCollision.h>
+#include <darwin2k/terrainMaterial.h>
 #endif
 
-//######################################################################
-/** Class for describing terrain (soil/rock/snow) mechanical properties 
- * for improved contact simulation
+/** @name Terrain classes
+ * @memo terrain.h - classes for terrain objects
  */
-//######################################################################
-class terrainMaterial {
-public:
-  /** Different classes of terrain materials.
-   * <ul>
-   * <li> ROCK - rocks or solid ice; effectively rigid
-   * <li> SOIL - sand, clay, drift material, and other particulate materials
-   * <li> SNOW - Snow or unconsolidated ice
-   * </ul>
-   */
-  enum terrainMaterialType { ROCK, SOIL, SNOW };
 
-  //########################################
-  /// @name General properties
-  //########################################
+//@{
 
-  //@{ 
-
-  /// Type of material
-  int materialType;
-
-  /// size of particles in material (m)
-  double grainSize;
-
-  /// density of material
-  double bulkDensity;
-
-  /// Cohesion, in kPa
-  double cohesion;
-
-  /// internal friction (degrees).  
-  double internalFriction;
-  
-  //@}
-
-  //########################################
-  /** @name Soil constants
-   * @memo Constants for Terzaghi's equation
-   * @doc Tergazhi's equation for bearing
-   * capacity requires several coefficients
-   * which depend on the angle of internal
-   * friction and whether a soil is
-   * cohesionless or not.  These coefficients
-   * are usually obtained from a table,
-   * such as that on p. 375 of "Essentials of
-   * Soil Mechanics and Foundations" by
-   * McCarthy.
-   */
-  //########################################
-
-  //@{
-
-  /** Constant for cohesion in Terzaghi equation.  Reasonable values
-   * are 3.5 to 18 for cohesionless soils and 5-70 for others.  
-   * Worst case cohesionless Martian drift materials has Nc = 3.5
-   * (though cohension is 0, so this term is not used)
-   */
-  double Nc;
-
-  /** Constant for soil surcharge in Terzaghi equation.  Reasonable
-   * values are 0-16 for cohesionless soils and 0-70 for others.
-   * Worst case cohesionless Martian drift materials has Nq = 3.5.
-   */
-  double Nq;
-
-  /** Constant for gamma in Terzaghi equation.  Reasonable values are
-   * 0-16 for cohesionless soilds and 0-70 for others.  For phi <= 14 deg,
-   * Ng is 0.
-   * Worst case cohesionless Martian drift materials has Ng = 1.0.
-   */
-  double Ng;
-
-  /// soil specific weight; equals density * gravity.  Units = Newtons
-  double gamma;
-
-  /// cohesion * Nc
-  double cNc;
-
-  //@}
-
-  /** computes constants needed for later calculations, some of which depend
-   * on gravity */
-  void computeDerivedConstants(double gravity);
-
-  /** returns the sinkage of a wheel supporting a given force over
-   * a given area, which has a given width.  Sinkage is computed
-   * using Terzaghi's equation.
-   */
-  double computeSinkage(double force, double width, double area);
-
-  /** Computes the rolling resistance (in Newtons) for the given
-   * contact patch.  The value for 'sinkage' can be obtained from
-   * terrainMaterial::computeSinkage().
-   */
-  double computeRollingResistance(double sinkage, double force,
-				  double width, double area);
-
-  /** reads parameters from the current context of a parser.
-   * The parameters are:
-   * <ul>
-   * <li>enum { ROCK, SOIL, SNOW } materialType;	
-   * <li>double grainSize (meters)
-   * <li>double bulkDensity (kg/m^3)
-   * <li>double cohesion (kPa)
-   * <li>double internalFriction (degrees)
-   * </ul>
-   * <p>
-   * For materials of type SOIL or SNOW, the following additional parameters
-   * are read:
-   * <ul>
-   * <li>double Nc (dimensionless)
-   * <li>double Ny (dimensionless)
-   * <li>double Nq (dimensionless)
-   * </ul>
-   * These last three coefficients (bearing capacity factors) depend on
-   * the angle of internal friction and can be found in texts on
-   * foundations and soil mechanics (e.g. "Essentials of Soil Mechanics
-   * and Foundations", McCarthy, p. 375).
-   */
-  int readParams(paramParser *p);
-};
+//@Include: terrainMaterial.h
 
 //######################################################################
 /// Class for managing terrain and locomotor module objects.
@@ -171,6 +55,9 @@ class terrainModel : public d2kComponent {
 public:
   /// The dynoContactor being used for computing contacts
   dynoContactor *dc;
+
+  /// default terrain material
+  terrainMaterial *defaultMat;
 
   /// Tolerance used by dc
   double tol;
@@ -184,6 +71,9 @@ public:
   MAKE_COVER_FUNCTIONS(terrainModel);
   DECLARE_PARENT_CLASS(d2kComponent);
 
+  terrainModel(void);
+  ~terrainModel(void);
+
   virtual int simInit(d2kSimulator *ev);
   virtual int init(configuration *Cfg);
   virtual int cleanup(void);
@@ -193,7 +83,8 @@ public:
   int addTerrainFromFile(const char *fname);
   
   /// Adds an mpoly to the terrain.
-  int addTerrainShape(mpoly *mp, double muS, double muD);
+  int addTerrainShape(mpoly *mp, double muS, double muD,
+		      terrainMaterial *m = NULL);
   
   /// Removes an mpoly from the terrain.
   int removeTerrainShape(mpoly *mp);
@@ -216,7 +107,9 @@ public:
 //######################################################################
 //
 // terrainGenerator stuff
-/// creates mpolys for various types of terrain
+/** creates mpolys for various types of terrain.  The most useful
+ * methods are generateRock() and createRocksFromDistribution().
+ */
 //
 //######################################################################
 class terrainGenerator : public d2kComponent {
@@ -224,15 +117,49 @@ public:
   MAKE_COVER_FUNCTIONS(terrainGenerator);
   DECLARE_PARENT_CLASS(d2kComponent);
 
+  /** List of modes for terrain generation.
+   * <ul>
+   * <li> FROM_EVALUTOR - Evaluator will make explicit calls to 
+   * terrainGenerator methods to create terrain
+   * <li> FLAT - generate a flat terrain when init() is called
+   * <li> SINUSOID - generate a sinusoidal terrain when init() is called
+   * <li> RANDOM - generate a random terrain when init() is called
+   * </ul>
+   */
   enum terrainMode { FROM_EVALUATOR = 0, FLAT, SINUSOID, RANDOM };
+
+  /** List of predefined distributions based on Mars data.
+   * <ul>
+   * <li> COVERAGE_10: 10% coverage of ground by discrete rocks
+   * <li> COVERAGE_20: 20% coverage of ground by discrete rocks
+   * <li> COVERAGE_30: 30% coverage of ground by discrete rocks
+   * <li> COVERAGE_40: 40% coverage of ground by discrete rocks
+   * </ul>
+   */
   enum rockDistribution { COVERAGE_10, COVERAGE_20, COVERAGE_30,
 			  COVERAGE_40 };
 
+  /// mode for creating terrain; see terrainMode enumerated type
   int mode;
-  int nx, ny;       // # cells in x, y direction
-  triple origin;    // map origin
-  double xs, ys;    // x, y cellsize
-  double rz;        // orientation (rotation about z)
+
+  /// number cells in the x direction
+  int nx;
+
+  /// number cells in the y direction
+  int ny;
+
+  /// map origin
+  triple origin;   
+
+  /// x cellsize
+  double xs;
+
+  /// y cellsize
+  double ys;    
+
+  /// orientation (rotation about z)
+  double rz;        
+
   quaternion q;
   double flatLength;   
   double flatHeight;
@@ -241,25 +168,37 @@ public:
   //////////////////////////////	
   // new methods
   //////////////////////////////
+  
+  /// generates a flat terrain with the given height
   mpoly *generateFlatTerrain(double h);
+
+  /// generates sinusoidal terrain from the given parameters
   mpoly *generateSinusoidalTerrain(double xWavelen, double xAmp, double xPhase,
 				double yWavelen, double yAmp, double yPhase,
 				int funcMode);
+  /// generates (bad) random terrain
   mpoly *generateRandomTerrain(int nsamp, double exponent, double max);
+
+  /// generates an mpoly representing a rock
   mpoly *generateRock(int isEllipsoidal, const triple &dim,
 		      const triple &center,
 		      int detailLevel = 2,
 		      int randomOrientation = 0);
 
+  /// creates rocks of varying size based on a stochastic model
   ptrList *createRocksFromDistribution(double coverage,
 				       double a2, double d2,
 				       double dmin = 0.1, double dmax = 1.5,
 				       long seed = -1);
+
+  /** creates rocks of varying size from one of several predefined
+   * distributions 	
+   */
   ptrList *createRocksFromDistribution(rockDistribution dist,
 				       double dmin = 0.1, double dmax = 1.5,
 				       long seed = -1);
 
-
+  /// converts from map to world coordinates
   triple toWorld(const triple &xmap) {
     return q*xmap*(~q) + origin;
   }
@@ -272,6 +211,8 @@ public:
   virtual int setVariables(const ptrList *taskParamRecs) { return 1; }
   virtual int simInit(d2kSimulator *Ev);
 };
+
+//@}
 
 #endif /* INCterrain_h */
 

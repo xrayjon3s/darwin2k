@@ -97,7 +97,7 @@ public:
 			  trussPath *tp,
 			  int newPhase);
   int initializeTransitionPath(relativePath *p, int newPhase,	
-			       int type, int side, double idx,
+			       int type, int side, int idx,
 			       double l, double twist, double roll);
   int initializeRotationPath(relativePath *p);
   int initializeInspectionPath(relativePath *p);
