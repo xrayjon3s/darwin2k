@@ -77,6 +77,7 @@ public:
   double elapsed;
   int statsCurrent;
   int useWorst;
+  int paused;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(stateDependentMetric);
   DECLARE_PARENT_CLASS(metric);
@@ -85,8 +86,6 @@ public:
   void addVal(double v, double t);
   virtual void computeStats(void);
   
-public:
-
   virtual void evaluate(evaluator *ev) = 0;
   virtual double getVal(void);
   virtual double getStdVal(void);
@@ -96,8 +95,13 @@ public:
   virtual void reset(void) { 
     len = 0; statsCurrent = 0; useWorst = 0; 
     elapsed = min = max = rms = integral = 0;
+    paused = 0;
   }
+
   virtual void setToWorst(void) { useWorst = 1; }
+
+  virtual void pause(double pauseVal = 0);
+  virtual void resume(double currentTime);
 };
 
 class timeMetric : public metric {

@@ -221,6 +221,7 @@ class balloonWheel : public sphericalWheel {
   cdRecord *rec;
   double psi;
   double kr;
+  double internalResistance;
 
   balloonWheel(void);
   int addContactInfo(dynoContactor *dc,

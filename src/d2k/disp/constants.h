@@ -87,6 +87,7 @@ const GLfloat material_specular[] = {0.8, 0.8, 0.8, 1.0};
 const GLfloat material_shiny    = 90.0;
 const GLfloat material_dull    = 0.0;
 
+const GLfloat material_high_ambient[]  = {0.3, 0.3, 0.3, 1.0};
 const GLfloat material_low_diffuse[] = {0.2, 0.2, 0.2, 1.0};
 const GLfloat material_no_specular[] = {0.0, 0.0, 0.0, 1.0};
 

@@ -21,6 +21,7 @@
 class roverController;
 class terrainGenerator;
 class terrainModel;
+class terrainMaterial;
 
 /** Class for evaluating rover performance on a variety of terrain test cases.
  * A <a href="terrainGenerator.html">terrainGenerator</a> is used to create
@@ -94,6 +95,8 @@ class terrainModel;
  * <li>double driveAcc - Desired acceleration/deceleration
  * <li>double levelBody - (0 or 1) Indicates whether the evaluator should
  * attempt to level the rover's body at the beginning of simulation
+ * <li>char activeMetrics[] - a string containing the indices of the metrics
+ * that should be used in the test, separated by single spaces.
  * </ul>
  * <p>
  * In addition, each specific test type has its own parameters:
@@ -310,6 +313,15 @@ public:
 
   /// list of links with tools attached, used for collision detection
   ptrList toolLinks;
+
+  /// the material to use for rocks
+  terrainMaterial *rockMaterial;
+
+  /// the material to use for soil
+  terrainMaterial *soilMaterial;
+
+  /// list of metrics being used for the current test case
+  ptrList activeMetrics;
 
   //@}
   

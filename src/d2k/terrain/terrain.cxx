@@ -47,7 +47,8 @@ DEFINE_CLASS_ID(terrainModel);
 // 
 //######################################################################
 terrainModel::terrainModel(void) {
-  defaultMat = NULL;
+  defaultRock = NULL;
+  defaultSoil = NULL;
   dc = NULL;
   tol = 1e-3;
   terrainFilename[0] = 0;
@@ -60,7 +61,8 @@ terrainModel::terrainModel(void) {
 // 
 //######################################################################
 terrainModel::~terrainModel(void) {
-  if (defaultMat) delete defaultMat;
+  if (defaultRock) delete defaultRock;
+  if (defaultSoil) delete defaultSoil;
 }
 
 //######################################################################
@@ -183,17 +185,36 @@ int terrainModel::readParams(paramParser *parser) {
     strncpy(terrainFilename, temp, 200);
   } else terrainFilename[0] = 0;
 
-  if (parser->getString("defaultMaterial", temp, 1)) {
+  if (parser->getString("defaultSoil", temp, 1)) {
     strncpy(temp2, temp, 200);
     if (!parser->pushContext(temp2)) {
       logError("terrainModel::readParams");
       logPrintf("  couldn't find context for terrainMaterail %s\n", temp2);
       return 0;
     }
-    defaultMat = new terrainMaterial;
-    if (!defaultMat->readParams(parser)) {
+    defaultSoil = new terrainMaterial;
+    if (!defaultSoil->readParams(parser)) {
       logError("terrainModel::readParams");
-      logPrintf("  error reading parameters for terrain materail %s\n",
+      logPrintf("  error reading parameters for terrain material %s\n",
+		temp2);
+      return 0;
+    }
+    parser->popContext();
+  }
+
+  temp = NULL;
+  
+  if (parser->getString("defaultRock", temp, 1)) {
+    strncpy(temp2, temp, 200);
+    if (!parser->pushContext(temp2)) {
+      logError("terrainModel::readParams");
+      logPrintf("  couldn't find context for terrainMaterail %s\n", temp2);
+      return 0;
+    }
+    defaultRock = new terrainMaterial;
+    if (!defaultRock->readParams(parser)) {
+      logError("terrainModel::readParams");
+      logPrintf("  error reading parameters for terrain material %s\n",
 		temp2);
       return 0;
     }
@@ -236,7 +257,8 @@ int terrainModel::clearTerrain(void) {
 // int terrainModel::addTerrainFromFile(const char *fname)
 //
 //######################################################################
-int terrainModel::addTerrainFromFile(const char *fname) {
+int terrainModel::addTerrainFromFile(const char *fname,
+				     terrainMaterial *mat) {
   cdRecord *cdr;
   int i, error = 0;
 
@@ -257,7 +279,7 @@ int terrainModel::addTerrainFromFile(const char *fname) {
       logPrintf("  failed to add object %d to dynoContactor\n", i);
       return 0;
     }
-    cdr->objectCBdata = defaultMat;
+    cdr->objectCBdata = mat;
     cdr->owner = this;
     delete o;
   }
@@ -274,8 +296,6 @@ int terrainModel::addTerrainFromFile(const char *fname) {
 int terrainModel::addTerrainShape(mpoly *mp, double muS, double muD,
 				  terrainMaterial *m) {
   cdRecord *cdr;
-
-  if (!m) m = defaultMat;
 
   mp->process();
 

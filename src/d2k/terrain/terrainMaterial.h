@@ -83,7 +83,16 @@ public:
   /// cohesion * Nc
   double cNc;
 
+  /// tangent of angle of internal friction
+  double tanPhi;
+
+  /** indicates whether or not cohesion should be considered when computing
+   * sinkage.  cohesionlessSinkage = 1 is worst case (conservative)
+   */
+  int cohesionlessSinkage;
+
   //@}
+
 
   /** computes constants needed for later calculations, some of which depend
    * on gravity */
@@ -94,9 +103,16 @@ public:
    * using Terzaghi's equation.  If the computed sinkage required
    * to support the supplied force is greater than zwMax, then force
    * will be clipped to the maximum force supportable at zwMax.
+   * Three different useful values for assumeCohesionless can be supplied:
+   * <ul>
+   * <li> 1 - assume soil is cohesionless (worst case; cohesion = 0)
+   * <li> 0 - use current value of 'cohesion'
+   * <li> -1 - use the value of 'cohesionlessSinkage'
+   * </ul>
    */
   double computeSinkage(double &force, double width, double area,
-			double zwMax);
+			double zwMax,
+			int assumeCohesionless = -1);
 
   /** returns the sinkage of a wheel supporting a given force over
    * a given area, which has a given width.  Sinkage is computed
@@ -104,9 +120,16 @@ public:
    * to tire deflection. If the computed sinkage required
    * to support the supplied force is greater than zwMax, then force
    * will be clipped to the maximum force supportable at zwMax.
+   * Three different useful values for assumeCohesionless can be supplied:
+   * <ul>
+   * <li> 1 - assume soil is cohesionless (worst case; cohesion = 0)
+   * <li> 0 - use current value of 'cohesion'
+   * <li> -1 - use the value of 'cohesionlessSinkage'
+   * </ul>
    */
   double computeSinkage(double &force, double width, double area,
-			double dwDz, double zwMax);
+			double dwDz, double zwMax,
+			int assumeCohesionless = -1);
 
   /** Computes the rolling resistance (in Newtons) for the given
    * contact patch.  The value for 'sinkage' can be obtained from
@@ -114,8 +137,14 @@ public:
    */
   double computeRollingResistance(double force, double width, double area,
 				  double sinkage) {
+    if (force <= 0) return 0;
     return force*sinkage*width/area;
   }
+
+  /** Computes the maximum traction that can be supported by the given
+   * contact area and force, based on soil cohesion and internal friction
+   */
+  double computeMaximumTraction(double area, double force);
 
   /** reads parameters from the current context of a parser.
    * The parameters are:
@@ -125,6 +154,7 @@ public:
    * <li>double bulkDensity (kg/m^3)
    * <li>double cohesion (kPa)
    * <li>double internalFriction (degrees)
+   * <li>int cohesionlessSinkage (1 or 0)
    * </ul>
    * <p>
    * For materials of type SOIL or SNOW, the following additional parameters

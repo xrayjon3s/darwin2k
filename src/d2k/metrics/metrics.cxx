@@ -109,7 +109,7 @@ void applySDMetrics(ptrList *metrics, evaluator *ev) {
   
   for (int i = 0; i < metrics->n; i++) {
     m = (stateDependentMetric *)(metrics->list[i]);
-    m->evaluate(ev);
+    if (m->active && !m->paused) m->evaluate(ev);
   }
 }
 
@@ -161,6 +161,7 @@ stateDependentMetric::stateDependentMetric(void) {
   scale = 1.0;
   useWorst = 0;
   elapsed = 0;
+  paused = 0;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -171,6 +172,18 @@ stateDependentMetric::stateDependentMetric(void) {
 stateDependentMetric::~stateDependentMetric(void) {
   delete [] val;
   delete [] time;
+}
+
+void stateDependentMetric::pause(double pauseVal) {
+  paused = 1;
+  if (len > 0) addVal(pauseVal, time[len-1]);
+  else addVal(pauseVal, 0);
+}
+
+void stateDependentMetric::resume(double currentTime) {
+  paused = 0;
+  if (len > 0) addVal(currentTime, val[len-1]);
+  else addVal(currentTime, 0);
 }
 
 //////////////////////////////////////////////////////////////////////

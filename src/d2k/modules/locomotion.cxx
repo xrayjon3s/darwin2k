@@ -293,6 +293,7 @@ connectorSpec *balloonWheel::getConnectorSpec(void) const {
 
 balloonWheel::balloonWheel(void) {
   psi = 0.05; kr = 0.1; rec = NULL; kv = 50;
+  internalResistance = 0.05;
 }
 
 int balloonWheel::createGeometry(handedness which) {
@@ -463,9 +464,9 @@ int balloonContactInfluence::apply(void) {
     f += kvLim;
   }
   
-  if (mat) {
+  if (mat && mat->materialType == terrainMaterial::SOIL) {
     //////////////////////////////
-    // limit normal force if necessary
+    // compute sinkage
     //////////////////////////////
     double dwDz = -r2/rpatch;
     zw = mat->computeSinkage(f, rpatch*2, area, dwDz, disp);
@@ -475,65 +476,62 @@ int balloonContactInfluence::apply(void) {
   }
 
   double vpMag = abs(vp);
-  
-  //////////////////////////////
-  // compute frictional force
-  //////////////////////////////
-  if (vpMag > vtol && f > 0) {
-    // add frictional force
-    fp = (-muD*f/vpMag)*vp;
-  } else if (f > 0 && vpMag > 1e-5) {
-    fp = (-muS*f/vtol)*vp;
-  }
-
+  double omegaN = l->omega * n;
+  double turningFriction = 0;
   triple fresist = 0;
+  double maxTraction = 0;
+  double fr = 0;
 
-  if (mat) {
+  //////////////////////////////////////////////////
+  // compute rolling resistance
+  //////////////////////////////////////////////////
+
+  if (mat && mat->materialType == terrainMaterial::SOIL) {
     if (zw > 0) {
-      //////////////////////////////////////////////////
-      // compute rolling resistance
-      //////////////////////////////////////////////////
-
-      double fr = mat->computeRollingResistance(f, rpatch*2, area, zw);
+      fr = mat->computeRollingResistance(f, rpatch*2, area, zw);
 
       if (verboseLevel >= SO_DEBUG) {
 	logPrintf("fr = %.3f\n", fr);
       }
-
-      // compute lateral velocity of wheel (not contact patch)
-      triple wheelV = l->v - ((l->v*n)*n);
-      double vpMag2 = abs(wheelV);
-
-      if (vpMag2 > vtol) {
-	// moving; use full force, in direction opposing velocity
-	fresist = wheelV*(-fr/vpMag2);
-      } else if (abs(vp) > 1e-5) {
-	// creep; use force proportional to abs(wheelV)/vtol, opposing velocity
-	fresist = wheelV*(-fr/vtol);
-      }
     }
+  }
+   
+  // compute lateral velocity of wheel (not contact patch)
+  triple wheelV = l->v - ((l->v*n)*n);
+  double vpMag2 = abs(wheelV);
 
-#if 0	
-    ////////////////////////////////
-    // limit traction if necessary
-    ////////////////////////////////
-    double maxTraction = mat->computeTraction(f, rpatch*2, area, zw);
+  if (f > 0) {
+    fr += wheel->internalResistance*f;
+  }
 
-    vpMag2 = abs(fp);
-    if (vpMag2 > maxTraction) {
+  if (vpMag2 > vtol) {
+    // moving; use full force, in direction opposing velocity
+    fresist = wheelV*(-fr/vpMag2);
+  } else if (abs(vp) > 1e-5) {
+    // creep; use force proportional to abs(wheelV)/vtol, opposing velocity
+    fresist = wheelV*(-fr/vtol);
+  }
 
-      // limit traction
-      fp *= maxTraction/vpMag2;
-    }
-#endif
-  } 
+  //////////////////////////////
+  // compute frictional force
+  //////////////////////////////
+
+  if (vpMag > vtol && f > 0) {
+    fp = vp*(-muD*f/vpMag);
+  } else if (f > 0) {
+    fp = vp*(-muS*f/vtol);
+  }
+
+  lastOmegaN = fabs(omegaN);
+  lastNn = fabs(turningFriction);
+
+  lastFp = abs(fp);
+  lastVp = vpMag;
 
   //////////////////////////////
   // compute turning friction
   //////////////////////////////
-  double omegaN = l->omega * n;
-  double turningFriction = 0;
-
+    
   if (f > 0) {
     double vrim = omegaN*rpatch;
     if (vrim > vtol) {
@@ -546,13 +544,29 @@ int balloonContactInfluence::apply(void) {
     }
   }
 
+  /////////////////////////////////
+  // limit traction if necessary 
+  /////////////////////////////////
+
+  if (mat && mat->materialType == terrainMaterial::SOIL && f > 0) {
+    maxTraction = mat->computeMaximumTraction(area, f);
+
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("maxTraction: %.3f\n", maxTraction);
+    }
+    if (lastFp > maxTraction) {
+      logPrintf("-->limiting traction: %.3f -> %.3f\n", lastFp, maxTraction);
+      fp = fp*(maxTraction/lastFp);
+      lastFp = maxTraction;
+    }
+
+    double limit = -4.0*rpatch*maxTraction/3;
+
+    // note: turningFriction is negative
+    if (turningFriction < limit) turningFriction = limit;
+  }
+
   l->addMoment(turningFriction*n, wheel->tcpPart);
-  lastOmegaN = fabs(omegaN);
-  lastNn = fabs(turningFriction);
-
-  lastFp = abs(fp);
-  lastVp = vpMag;
-
   l->addForce(f*n + fresist, 
 	      wheel->tcpPart->convertToWorldCoords(0), wheel->tcpPart);
   l->addForce(fp, worldPt, wheel->tcpPart);

@@ -1029,8 +1029,9 @@ int mpolyGLDisplay::makeDisplay(void) {
   glNewList(listID, GL_COMPILE);
   glPushAttrib(GL_LIGHTING_BIT | GL_POLYGON_BIT);
   glDisable(GL_CULL_FACE); 
+  glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, material_high_ambient);
   glMaterialfv(GL_FRONT_AND_BACK, GL_SHININESS, &material_dull);
-  glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, material_low_diffuse);
+  glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, material_diffuse);
   glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, material_no_specular);
   makeMPolyDisplay(p);
   glPopAttrib();

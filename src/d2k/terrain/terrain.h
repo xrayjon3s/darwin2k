@@ -58,8 +58,11 @@ public:
   /// The dynoContactor being used for computing contacts
   dynoContactor *dc;
 
-  /// default terrain material
-  terrainMaterial *defaultMat;
+  /// default soil material
+  terrainMaterial *defaultSoil;
+
+  /// default rock material
+  terrainMaterial *defaultRock;
 
   /// Tolerance used by dc
   double tol;
@@ -89,7 +92,7 @@ public:
   /** Reads terrain objects from a file, in the format used by
    * <a href="daReadObstacles.2.html">daReadObstacles()</a>
    */
-  int addTerrainFromFile(const char *fname);
+  int addTerrainFromFile(const char *fname, terrainMaterial *m = NULL);
   
   /// Adds an mpoly to the terrain.
   int addTerrainShape(mpoly *mp, double muS, double muD,
