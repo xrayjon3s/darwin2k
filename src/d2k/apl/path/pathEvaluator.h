@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pathEvaluator.h,v 1.2 2002/01/29 08:10:15 xrayjones Exp $
+//   $Id: pathEvaluator.h,v 1.3 2003/02/12 21:16:56 xrayjones Exp $
 //
 // Change history:
 //   $Log: pathEvaluator.h,v $
+//   Revision 1.3  2003/02/12 21:16:56  xrayjones
+//   Fixing header dependencies.
+//
 //   Revision 1.2  2002/01/29 08:10:15  xrayjones
 //   Reorganization
 //
@@ -77,6 +80,7 @@ public:
 
   // fields for finding base poses
   int baseFixed;
+  int findPosesForPaths;
   double baseCost;                 // during normal motion
   double simChainCost;             // during normal motion
   double chainCost;                // while finding base pose

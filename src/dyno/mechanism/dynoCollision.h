@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoCollision.h,v 1.33 2003/02/12 01:04:43 xrayjones Exp $
+//   $Id: dynoCollision.h,v 1.34 2003/02/12 21:17:12 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoCollision.h,v $
+//   Revision 1.34  2003/02/12 21:17:12  xrayjones
+//   Fixing header dependencies.
+//
 //   Revision 1.33  2003/02/12 01:04:43  xrayjones
 //   Added dependent include files
 //
@@ -45,12 +48,10 @@
 
 #ifdef D2K_INTERNAL
 # include <dyno.h>
-# include <RAPID.h>
 # include <intersect.h>
 # include <patch.h>
 #else
 # include <darwin2k/dyno.h>
-# include <darwin2k/RAPID.h>
 # include <darwin2k/intersect.h>
 # include <darwin2k/patch.h>
 #endif
@@ -58,6 +59,7 @@
 class dynoWheelInfo;
 class cdRecord;
 class dynoContact;
+class RAPID_model;
 
 /** @name dynoCollision.h
  * @memo Header file for classes relating to contact and collision detection

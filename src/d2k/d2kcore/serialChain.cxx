@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: serialChain.cxx,v 1.4 2003/01/16 20:17:23 xrayjones Exp $
+//   $Id: serialChain.cxx,v 1.5 2003/02/12 21:17:00 xrayjones Exp $
 //
 // Change history:
 //   $Log: serialChain.cxx,v $
+//   Revision 1.5  2003/02/12 21:17:00  xrayjones
+//   Fixing header dependencies.
+//
 //   Revision 1.4  2003/01/16 20:17:23  xrayjones
 //   turned off printing of joint torques
 //
@@ -42,7 +45,6 @@
 //////////////////////////////////////////////////////////////////////
 
 #include <d2kLocal.h>
-#include <configuration.h>
 #include <linkForce.h>
 #include <payload.h>
 #include <dyno.h>

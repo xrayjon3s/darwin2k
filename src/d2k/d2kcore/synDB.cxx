@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: synDB.cxx,v 1.1 2002/01/29 04:27:59 xrayjones Exp $
+//   $Id: synDB.cxx,v 1.2 2003/02/12 21:17:01 xrayjones Exp $
 //
 // Change history:
 //   $Log: synDB.cxx,v $
+//   Revision 1.2  2003/02/12 21:17:01  xrayjones
+//   Fixing header dependencies.
+//
 //   Revision 1.1  2002/01/29 04:27:59  xrayjones
 //   Massive reorg
 //
@@ -35,7 +38,6 @@
 #define D2K_INTERNAL
 #include <globals.h>
 
-#include <ptrList.h>
 #include <synDB.h>
 #include <d2kComponent.h>
 

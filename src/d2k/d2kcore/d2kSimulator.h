@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kSimulator.h,v 1.3 2003/02/12 18:45:18 xrayjones Exp $
+//   $Id: d2kSimulator.h,v 1.4 2003/02/12 21:16:59 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kSimulator.h,v $
+//   Revision 1.4  2003/02/12 21:16:59  xrayjones
+//   Fixing header dependencies.
+//
 //   Revision 1.3  2003/02/12 18:45:18  xrayjones
 //   Fixed include dependencies (I think...)
 //
@@ -54,11 +57,13 @@
 # include <ptrList.h>
 # include <matrix.h>
 # include <synObject.h>
+# include <paramParser.h>
 # include <d2kComponent.h>
 #else
 # include <darwin2k/ptrList.h>
 # include <darwin2k/matrix.h>
 # include <darwin2k/synObject.h>
+# include <darwin2k/paramParser.h>
 # include <darwin2k/d2kComponent.h>
 #endif
 
@@ -66,7 +71,6 @@ class d2kDisplayHook;
 class dynamicSystem;
 class configuration;
 class d2kSimulator;
-class paramParser;
 class synDisplay;
 class uniformField;
 

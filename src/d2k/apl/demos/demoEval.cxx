@@ -6,7 +6,6 @@
 // PUT LICENSE HERE
 //////////////////////////////////////////////////////////////////////
 
-#define D2K_INTERNAL
 #include "demoLocal.h"
 #include <synDB.h>
 #include <configuration.h>

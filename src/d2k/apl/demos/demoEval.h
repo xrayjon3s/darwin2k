@@ -9,11 +9,7 @@
 #ifndef INCdemoEval_h
 #define INCdemoEval_h
 
-#ifdef D2K_INTERNAL
-# include <d2kComponent.h>
-#else
-# include <darwin2k/d2kComponent.h>
-#endif
+#include <d2kComponent.h>
 
 class pidController;
 

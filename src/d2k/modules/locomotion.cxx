@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: locomotion.cxx,v 1.54 2003/01/23 02:09:16 xrayjones Exp $
+//   $Id: locomotion.cxx,v 1.55 2003/02/12 21:17:03 xrayjones Exp $
 //
 // Change history:
 //   $Log: locomotion.cxx,v $
+//   Revision 1.55  2003/02/12 21:17:03  xrayjones
+//   Fixing header dependencies.
+//
 //   Revision 1.54  2003/01/23 02:09:16  xrayjones
 //   Kludged a fix for the contact patch bug
 //
@@ -446,8 +449,8 @@ int wheelContactInfluence::updateFromContact(dynoContact *Dc,
 
     if (depth < 0) depth = 0;
     else if (depth > wheel->radius) {
-      // FIXME
-      // TOTAL FUCKING KLUDGE - lamest possible fix for
+      FIXME();
+      // TOTAL KLUDGE - lamest possible fix for
       // bug in wheel contact patch code
       depth = wheel->radius - depth;
       //dc->n = -dc->n;

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: payload.cxx,v 1.2 2002/01/29 05:52:33 xrayjones Exp $
+//   $Id: payload.cxx,v 1.3 2003/02/12 21:17:00 xrayjones Exp $
 //
 // Change history:
 //   $Log: payload.cxx,v $
+//   Revision 1.3  2003/02/12 21:17:00  xrayjones
+//   Fixing header dependencies.
+//
 //   Revision 1.2  2002/01/29 05:52:33  xrayjones
 //   Reorganizing
 //
@@ -42,7 +45,6 @@
 //////////////////////////////////////////////////////////////////////
 
 #include <d2kLocal.h>
-#include <configuration.h>
 #include <payload.h>
 #include <paramParser.h>
 #include <dynoCollision.h>

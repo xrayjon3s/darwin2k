@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: collision.cxx,v 1.24 2003/02/12 01:04:40 xrayjones Exp $
+//   $Id: collision.cxx,v 1.25 2003/02/12 21:17:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: collision.cxx,v $
+//   Revision 1.25  2003/02/12 21:17:11  xrayjones
+//   Fixing header dependencies.
+//
 //   Revision 1.24  2003/02/12 01:04:40  xrayjones
 //   Added dependent include files
 //
@@ -38,6 +41,7 @@
 #include <dynoLocal.h>
 #pragma hdrstop
 
+#include <RAPID.h>
 #include <dynoCollision.h> 
 
 DEFINE_CLASS_ID(cdObject);

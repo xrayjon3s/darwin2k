@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: components.cxx,v 1.1 2002/01/29 05:52:33 xrayjones Exp $
+//   $Id: components.cxx,v 1.2 2003/02/12 21:16:59 xrayjones Exp $
 //
 // Change history:
 //   $Log: components.cxx,v $
+//   Revision 1.2  2003/02/12 21:16:59  xrayjones
+//   Fixing header dependencies.
+//
 //   Revision 1.1  2002/01/29 05:52:33  xrayjones
 //   Reorganizing
 //
@@ -37,7 +40,6 @@
 #include <globals.h>
 #include <synDB.h>
 #include <components.h>
-#include <dyno.h>
 #include <dynoAux.h>
 
 DEFINE_CLASS_ID(rotaryActuator);

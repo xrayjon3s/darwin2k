@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pathEvaluator.cxx,v 1.5 2002/02/06 02:34:47 xrayjones Exp $
+//   $Id: pathEvaluator.cxx,v 1.6 2003/02/12 21:16:55 xrayjones Exp $
 //
 // Change history:
 //   $Log: pathEvaluator.cxx,v $
+//   Revision 1.6  2003/02/12 21:16:55  xrayjones
+//   Fixing header dependencies.
+//
 //   Revision 1.5  2002/02/06 02:34:47  xrayjones
 //   Fixed bug
 //
@@ -69,6 +72,7 @@ pathEvaluator::pathEvaluator(void) {
   ctrl = NULL;
   cd = NULL;
 
+  findPosesForPaths = 1;
   doBaseMoves = 0;
   baseFixed = 0;
   baseCost = 1.0;                 // during normal motion
@@ -205,6 +209,7 @@ int pathEvaluator::readParams(const char *filename) {
   retval &= theSimParser.GET_INT(numEndPoints);
   retval &= theSimParser.GET_INT(numBasePoses);
 
+  theSimParser.getInt("findPosesForPaths", findPosesForPaths);
   theSimParser.getInt("doBaseMoves", doBaseMoves);
   theSimParser.getInt("baseFixed", baseFixed);
   theSimParser.getDouble("baseCost", baseCost);
@@ -282,6 +287,10 @@ int pathEvaluator::findBasePoses(void) {
   double lastDt;
   double lastProgressTime;
   int madeProgress;
+
+  if (!findPosesForPaths) {
+    return numBasePoses;
+  }
   
   vector *initPose = new vector(cfg->mech->stateSize);
   cfg->mech->getState(initPose->elem(), NULL);
@@ -500,11 +509,12 @@ int pathEvaluator::evaluateConfiguration(void) {
 	if (verboseLevel >= SO_INFO) {
 	  logPrintf("base pose %d\n", pathnum);
 	}
-	cfg->vel = 0;
-	cfg->mech->acc = 0;
+	if (findPosesForPaths) {
+	  cfg->vel = 0;
+	  cfg->mech->acc = 0;
 
-	cfg->mech->setState(startState[pathnum]->elem(), 0); 
-
+	  cfg->mech->setState(startState[pathnum]->elem(), 0); 
+	}
 	if (ctrl->mode != sriController::NORMAL) {
 	  ctrl->setMode(sriController::NORMAL);
 	}

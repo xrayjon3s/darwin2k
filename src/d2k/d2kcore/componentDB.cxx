@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: componentDB.cxx,v 1.1 2002/01/29 04:27:59 xrayjones Exp $
+//   $Id: componentDB.cxx,v 1.2 2003/02/12 21:16:59 xrayjones Exp $
 //
 // Change history:
 //   $Log: componentDB.cxx,v $
+//   Revision 1.2  2003/02/12 21:16:59  xrayjones
+//   Fixing header dependencies.
+//
 //   Revision 1.1  2002/01/29 04:27:59  xrayjones
 //   Massive reorg
 //
@@ -34,7 +37,6 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
-#include <ptrList.h>
 #include <synDB.h>
 #include <components.h>
 

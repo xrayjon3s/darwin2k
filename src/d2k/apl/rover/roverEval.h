@@ -9,10 +9,12 @@
 #define INCroverEval_h
 
 #ifdef D2K_INTERNAL
+# include <dynoCollision.h>
 # include <evaluator.h>
 # include <simUpdateHook.h>
 # include <paramParser.h>
 #else
+# include <darwin2k/dynoCollision.h>
 # include <darwin2k/evaluator.h>
 # include <darwin2k/simUpdateHook.h>
 # include <darwin2k/paramParser.h>

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: sensors.h,v 1.5 2002/02/02 06:58:13 xrayjones Exp $
+//   $Id: sensors.h,v 1.6 2003/02/12 21:17:05 xrayjones Exp $
 //
 // Change history:
 //   $Log: sensors.h,v $
+//   Revision 1.6  2003/02/12 21:17:05  xrayjones
+//   Fixing header dependencies.
+//
 //   Revision 1.5  2002/02/02 06:58:13  xrayjones
 //   *** empty log message ***
 //
@@ -36,9 +39,9 @@
 #define INCsensor_h
 
 #ifdef D2K_INTERNAL
-# include <d2kComponent.h>
+# include <cfgComponent.h>
 #else
-# include <darwin2k/d2kComponent.h>
+# include <darwin2k/cfgComponent.h>
 #endif
 
 class ptrList;

@@ -1,5 +1,5 @@
-#ifndef INCsvd-lapack_h
-#define INCsvd-lapack_h
+#ifndef INCsvd_lapack_h
+#define INCsvd_lapack_h
 
 #ifdef D2K_INTERNAL
 # include <matrix.h>
@@ -9,4 +9,5 @@
 
 int svd_sgesvd(matrix &U, vector &d, matrix &VT, const matrix &A);
 
-#endif /* INCsvd-lapack_h */
+#endif /* INCsvd_lapack_h */
+
