@@ -20,10 +20,10 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <mechLocal.h>
+#include <dynoLocal.h>
 #pragma hdrstop
-#include <svals.h>
-#include <svOps.h>
+#include <dynoSvals.h>
+#include <dynoSvOps.h>
 
 
 

@@ -20,13 +20,13 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#ifndef INCmechLocal_h
-#define INCmechLocal_h
+#ifndef INCdynoLocal_h
+#define INCdynoLocal_h
 
 #include <systemIncs.h>
 #include <dynoGlobals.h>
 
-#include <mechanism.h>
+#include <dyno.h>
 #include <matrixAux.h>
 
-#endif /* INCmechLocal_h */
+#endif /* INCdynoLocal_h */

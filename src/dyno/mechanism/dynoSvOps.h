@@ -20,8 +20,8 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#ifndef INCsvOps_h
-#define INCsvOps_h
+#ifndef INCdynoSvOps_h
+#define INCdynoSvOps_h
 
 inline void svScalar::set(double d) {
   bzero(v+1, (n-1)*sizeof(double)); 
@@ -165,4 +165,4 @@ inline svTriple &operator*(matrix *m, svTriple &t) {
 }
 
 
-#endif /* INCsvOps_h */
+#endif /* INCdynoSvOps_h */

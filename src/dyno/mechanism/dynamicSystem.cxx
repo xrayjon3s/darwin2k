@@ -1,4 +1,4 @@
-#include <mechLocal.h>
+#include <dynoLocal.h>
 
 dynamicSystem::dynamicSystem(void) {
   numDOFs = -1;

@@ -20,12 +20,12 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <mechLocal.h>
+#include <dynoLocal.h>
 #pragma hdrstop
 
 #include <time.h>
-#include <svals.h>
-#include <svOps.h>
+#include <dynoSvals.h>
+#include <dynoSvOps.h>
 
 const int linkNumCells = 2000;
 const int linkMinCells = 5;

@@ -50,9 +50,9 @@ LIBOBJS = mpoly\
 #nstallInclude(dynoGlobals)
 #nstallInclude(svals)
 #nstallInclude(svOps)
-InstallLibrary(mechanism,LIBOBJS,irix53)
-InstallLibrary(mechanism,LIBOBJS,irix62)
-InstallLibrary(mechanism,LIBOBJS,irix64)
-InstallLibrary(mechanism,LIBOBJS,lin)
+InstallLibrary(dyno,LIBOBJS,irix53)
+InstallLibrary(dyno,LIBOBJS,irix62)
+InstallLibrary(dyno,LIBOBJS,irix64)
+InstallLibrary(dyno,LIBOBJS,lin)
 
 

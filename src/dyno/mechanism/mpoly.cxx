@@ -20,7 +20,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <mechLocal.h>
+#include <dynoLocal.h>
 #pragma hdrstop
 
 int polyhedronFace::process(mpoly *MP) {

@@ -1,5 +1,5 @@
 d2klib_LIBRARIES = libdyno.a
-libmechanism_a_SOURCES = \
+libdyno_a_SOURCES = \
         mpoly.cxx\
 	part.cxx\
 	connections.cxx\
@@ -14,11 +14,11 @@ libmechanism_a_SOURCES = \
 	dynoGlobals.cxx
 
 d2kinclude_HEADERS = \
-	mechanism.h\
+	dyno.h\
 	dynoGlobals.h\
 	svals\
 	svOps
-noinst_HEADERS = mechLocal.h
+noinst_HEADERS = dynoLocal.h
 
 INCLUDES = -I$(top_srcdir)/src/ddcore/misc/ \
  -I$(top_srcdir)/src/ddcore/matrix \

@@ -26,8 +26,8 @@
 
 #include <ptrList.h>
 #include <mathClasses.h>
-#include <svals.h>
-#include <svOps.h>
+#include <dynoSvals.h>
+#include <dynoSvOps.h>
 
 void setflags(char *flags, int n) {
   for (int i = 0; i < n; i++) flags[i] = 1;

@@ -27,12 +27,12 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <mechLocal.h>       
+#include <dynoLocal.h>       
 #pragma hdrstop
 
 #include <svd.h>
-#include <svals.h>
-#include <svOps.h>
+#include <dynoSvals.h>
+#include <dynoSvOps.h>
 #include <constraint.h>
 
 DEFINE_CLASS_ID(constraint);
