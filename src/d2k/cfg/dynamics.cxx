@@ -684,11 +684,17 @@ int configuration::computeAccelerationFromTorque(vector &Tcmd,
     bcopy(&(*accFCmd)(0), &(*accCmd)(0), numDOFs*sizeof(double));
   } else if (applyUConstraints) {
     // we'll need Minv later, so compute it now and use it
-    if (!inverse(*Minv, *M)) {
+    if (!inverse(*Minv, *M, locked)) {
       logError("configuration::computeAccelerationFromTorque");
       logPrintf("  singular mass matrix!\n");
       PRINT_MATRIX(*M);
       return 0;
+    }
+    if (locked) {
+      // need to zero the rows of Minv corresponding to locked DOFs	
+      for (i = 0; i < numDOFs + constraintDOFs; i++) {
+	if (locked[i]) Minv->clearRow(i);
+      }
     }
     *accCmd = *Minv*TmV;
     inverseIsCurrent = 1;
@@ -702,8 +708,18 @@ int configuration::computeAccelerationFromTorque(vector &Tcmd,
     }
   }
   if (applyUConstraints) {
-    if (inverseIsCurrent || inverse(*Minv, *M)) {
-      inverseIsCurrent = 1;
+    if (!inverseIsCurrent) {
+      if (inverse(*Minv, *M, locked)) {
+	inverseIsCurrent = 1;
+	if (locked) {
+	  // need to zero the rows of Minv corresponding to locked DOFs	
+	  for (i = 0; i < numDOFs + constraintDOFs; i++) {
+	    if (locked[i]) Minv->clearRow(i);
+	  }
+	}
+      }
+    }
+    if (inverseIsCurrent) {
       if (!cs) {
 	if (constraintUseDonlp2) {
 	  cs = new donlpSolver(this);
@@ -1561,7 +1577,6 @@ void serialChain::setDynamicValues(const triple &baseOmega) {
       triple toolTorque = e->tipTorque;
       triple endPtPos;
       if (e->linkIndex > 0) {
-	// HI I AM A DUMB ASS
 	endPtPos = e->xworld - getJoint(i-1)->pos;
       } else {
 	endPtPos = e->xworld - getLink(0)->x;

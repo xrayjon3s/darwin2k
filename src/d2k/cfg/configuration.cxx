@@ -1098,12 +1098,11 @@ int configuration::setLockFromEndpoint(int endPtIdx, int val) {
   endPointRec *endPt = getEndPoint(endPtIdx);
 
   if (val && !locked) {
-    locked = new int[numDOFs];
-    bzero(locked, numDOFs*sizeof(int));
+    allocateLock();
   }
 
   if (!endPt->c) return 0;
-  endPt->c->setLock(val, 1);
+  endPt->c->setChainLock(val, 1);
 
   if (!val) {
     int i;

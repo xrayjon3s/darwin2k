@@ -509,7 +509,8 @@ public:
   void differentialMove(vector &v, double dt, int offset = 0);
   int updateFromCfgVars(int useLimits = 1);
   void updateCfgVarsFromJoints(void) const;
-  void setLock(int val, int recurse = 1);
+  void setChainLock(int val, int recurse = 1);
+  int setJointLock(int whichJoint, int val);
 
   // these 6 functions access the appropriate entries in cfg's vectors
   inline double &pos(int i);

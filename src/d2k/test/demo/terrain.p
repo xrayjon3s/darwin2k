@@ -5,6 +5,7 @@ int constraintApplyImpulses = 1;
 int constraintComputeForces = 1;
 int constraintBreakpoint = -7;
 int constraintVerboseLevel = 1;
+int lockRevoluteJoints = 1;
 
 int useDisplay = 1;
 /* for stumpy 

@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
@@ -26,6 +26,11 @@
 
 tmatrix tmatrix::identity;
 
+//////////////////////////////////////////////////////////////////////
+//
+//  vector code
+//
+//////////////////////////////////////////////////////////////////////
 void vector::resize(int newsize) {
   if (n == newsize) return;
   else if (newsize <= VECTOR_SPACE) {
@@ -43,6 +48,147 @@ void vector::resize(int newsize) {
   }
   n = newsize;
 }
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// 
+//  quaternion code
+//
+//
+//////////////////////////////////////////////////////////////////////
+quaternion &quaternion::operator=(const matrix &m) {
+  double temp;
+  int which;
+
+  if(!(m.nr == 3 && m.nc == 3) && !(m.nr == 4 && m.nc == 4)) {
+    logError("quaternion::operator=(const matrix &m)");
+    logPrintf("matrix must be 3x3 or 4x4\n");
+    logPrintf("(size = %dx%d)\n", m.nr, m.nc);
+  }
+  
+  r = (1 + m(0, 0) + m(1, 1) + m(2, 2)) / 4;
+  i = (1 + m(0, 0) - m(1, 1) - m(2, 2)) / 4;
+  j = (1 - m(0, 0) + m(1, 1) - m(2, 2)) / 4;
+  k = (1 - m(0, 0) - m(1, 1) + m(2, 2)) / 4;
+  
+  temp = r;
+  which = 1;
+  if (i > temp) {
+    temp = i;
+    which = 2;
+  } 
+  if (j > temp) {
+    temp = j;
+    which = 3;
+  } 
+  if (k > temp) {
+    which = 4;
+  } 
+
+  switch(which) {
+  case 1:
+    r = sqrt(r);
+    temp = 1.0/(4.0*r);
+    i = (m(2, 1) - m(1, 2)) * temp;
+    j = (m(0, 2) - m(2, 0)) * temp;
+    k = (m(1, 0) - m(0, 1)) * temp;
+    break;
+  case 2:
+    i = sqrt(i);
+    temp = 1.0/(4.0*i);
+    r = (m(2, 1) - m(1, 2)) * temp;
+    j = (m(0, 1) + m(1, 0)) * temp;
+    k = (m(0, 2) + m(2, 0)) * temp;
+    break;
+  case 3:
+    j = sqrt(j);
+    temp = 1.0/(4.0*j);
+    r = (m(0, 2) - m(2, 0)) * temp;
+    i = (m(0, 1) + m(1, 0)) * temp;
+    k = (m(1, 2) + m(2, 1)) * temp;
+    break;
+  case 4:
+    k = sqrt(k);
+    temp = 1.0/(4.0*k);
+    r = (m(1, 0) - m(0, 1)) * temp;
+    i = (m(0, 2) + m(2, 0)) * temp;
+    j = (m(1, 2) + m(2, 1)) * temp;
+    break;
+  }
+  return *this;
+}
+
+quaternion &quaternion::operator=(const tmatrix &m) {
+  double temp;
+  int which;
+
+  r = (1 + m(0, 0) + m(1, 1) + m(2, 2)) / 4;
+  i = (1 + m(0, 0) - m(1, 1) - m(2, 2)) / 4;
+  j = (1 - m(0, 0) + m(1, 1) - m(2, 2)) / 4;
+  k = (1 - m(0, 0) - m(1, 1) + m(2, 2)) / 4;
+  
+  temp = r;
+  which = 1;
+  if (i > temp) {
+    temp = i;
+    which = 2;
+  } 
+  if (j > temp) {
+    temp = j;
+    which = 3;
+  } 
+  if (k > temp) {
+    which = 4;
+  } 
+
+  switch(which) {
+  case 1:
+    r = sqrt(r);
+    temp = 1.0/(4.0*r);
+    i = (m(2, 1) - m(1, 2)) * temp;
+    j = (m(0, 2) - m(2, 0)) * temp;
+    k = (m(1, 0) - m(0, 1)) * temp;
+    break;
+  case 2:
+    i = sqrt(i);
+    temp = 1.0/(4.0*i);
+    r = (m(2, 1) - m(1, 2)) * temp;
+    j = (m(0, 1) + m(1, 0)) * temp;
+    k = (m(0, 2) + m(2, 0)) * temp;
+    break;
+  case 3:
+    j = sqrt(j);
+    temp = 1.0/(4.0*j);
+    r = (m(0, 2) - m(2, 0)) * temp;
+    i = (m(0, 1) + m(1, 0)) * temp;
+    k = (m(1, 2) + m(2, 1)) * temp;
+    break;
+  case 4:
+    k = sqrt(k);
+    temp = 1.0/(4.0*k);
+    r = (m(1, 0) - m(0, 1)) * temp;
+    i = (m(0, 2) + m(2, 0)) * temp;
+    j = (m(1, 2) + m(2, 1)) * temp;
+    break;
+  }
+  return *this;
+}
+
+quaternion::quaternion(const matrix &m) {
+  *this = m;
+}
+
+quaternion::quaternion(const tmatrix &m) {
+  *this = m;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+//  matrix code
+//
+//////////////////////////////////////////////////////////////////////
 
 matrix::matrix(void) {
   nr = nc = 0;
@@ -735,6 +881,75 @@ int outerProduct(matrix &result, const vector &v1, const vector &v2) {
   return 1;
 }
 
+int eliminateUnusedDims(matrix &dest, const matrix &src, int *unused,
+			int &numUnused) {
+  int row, col;
+  int r2, c2;
+
+  if (!unused) {
+    dest = src;
+    return 1;
+  }
+
+  if (numUnused < 0) {
+    numUnused = 0;
+    // need to compute # unused rows/cols and resize dest
+    for (row = 0; row < src.nrows(); row++) {
+      if (unused[row]) numUnused++;
+    }
+    if (numUnused == 0) {
+      dest = src;
+      return 1;
+    } else dest.resize(src.nrows()-numUnused, src.ncols()-numUnused);
+  }
+
+  r2 = 0;
+  for (row = 0; row < src.nrows(); row++) {
+    if (unused && unused[row]) continue;
+
+    c2 = 0;
+    for (col = 0; col < src.ncols(); col++) {
+      if (unused && unused[col]) continue;
+      dest(r2, c2) = src(row, col);
+      c2++;
+    }
+    r2++;
+  }
+
+  return 1;
+}
+
+int restoreUnusedDims(matrix &dest, const matrix &src, int *unused) {
+  int row, col;
+  int r2, c2;
+
+  if (!unused) {
+    dest = src;
+    return 1;
+  }
+
+  r2 = 0;
+  for (row = 0; row < dest.nrows(); row++) {
+    if (unused && unused[row]) {
+      dest.clearRow(row);
+      continue;
+    }
+
+    c2 = 0;
+    for (col = 0; col < dest.ncols(); col++) {
+      if (unused && unused[col]) {
+	dest(row, col) = 0;
+	continue;
+      }
+      dest(row, col) = src(r2, c2);
+      c2++;
+    }
+    r2++;
+  }
+  return 1;
+}
+
+
 
 inline void swap(double &d1, double &d2) {
   double temp = d1; d1 = d2; d2 = temp;
@@ -742,22 +957,24 @@ inline void swap(double &d1, double &d2) {
 
 // This code was converted from that in Andrew Wilmott's SVL library
 // (http://www.cs.cmu.edu/afs/cs/user/ajw/www/software/index.html)
-int inverse(matrix &B, const matrix &m, 
+int inverse(matrix &B, const matrix &m, int *unused,
 	    double *determinant, double singTol) {
   int i, j, k;
   int n = m.nr;
   double t, pivot, det;
   double max;
-  matrix A(m);
   double *p, *p2;
+  matrix A;
+  int numUnused = -1;
 
-  if (B.nr == 0) B.resize(m.nr, m.nr);
-  else if (B.nr != B.nc || B.nr != m.nr) {
-    logError("inverse");
-    logPrintf(" mismatched matrix sizes (%dx%d), (%dx%d)\n",
-	      B.nr, B.nc, m.nr, m.nc);
-    return 0;
+  if (unused) {
+    eliminateUnusedDims(A, m, unused, numUnused);
+    n = A.nr;
+  } else {
+    A = m;
   }
+
+  B.resize(A.nr, A.nr);
   B.makeIdentity();
 
   // Forward elimination 
@@ -873,136 +1090,25 @@ int inverse(matrix &B, const matrix &m,
     *determinant = det;
   }
 
+  if (numUnused) {
+    // need to resize B back to original dimensions
+    A = B;  
+    B.resize(m.nrows(), m.ncols());
+    restoreUnusedDims(B, A, unused);
+  }
+
   return 1;
 }
 
-quaternion &quaternion::operator=(const matrix &m) {
-  double temp;
-  int which;
 
-  if(!(m.nr == 3 && m.nc == 3) && !(m.nr == 4 && m.nc == 4)) {
-    logError("quaternion::operator=(const matrix &m)");
-    logPrintf("matrix must be 3x3 or 4x4\n");
-    logPrintf("(size = %dx%d)\n", m.nr, m.nc);
-  }
-  
-  r = (1 + m(0, 0) + m(1, 1) + m(2, 2)) / 4;
-  i = (1 + m(0, 0) - m(1, 1) - m(2, 2)) / 4;
-  j = (1 - m(0, 0) + m(1, 1) - m(2, 2)) / 4;
-  k = (1 - m(0, 0) - m(1, 1) + m(2, 2)) / 4;
-  
-  temp = r;
-  which = 1;
-  if (i > temp) {
-    temp = i;
-    which = 2;
-  } 
-  if (j > temp) {
-    temp = j;
-    which = 3;
-  } 
-  if (k > temp) {
-    which = 4;
-  } 
-
-  switch(which) {
-  case 1:
-    r = sqrt(r);
-    temp = 1.0/(4.0*r);
-    i = (m(2, 1) - m(1, 2)) * temp;
-    j = (m(0, 2) - m(2, 0)) * temp;
-    k = (m(1, 0) - m(0, 1)) * temp;
-    break;
-  case 2:
-    i = sqrt(i);
-    temp = 1.0/(4.0*i);
-    r = (m(2, 1) - m(1, 2)) * temp;
-    j = (m(0, 1) + m(1, 0)) * temp;
-    k = (m(0, 2) + m(2, 0)) * temp;
-    break;
-  case 3:
-    j = sqrt(j);
-    temp = 1.0/(4.0*j);
-    r = (m(0, 2) - m(2, 0)) * temp;
-    i = (m(0, 1) + m(1, 0)) * temp;
-    k = (m(1, 2) + m(2, 1)) * temp;
-    break;
-  case 4:
-    k = sqrt(k);
-    temp = 1.0/(4.0*k);
-    r = (m(1, 0) - m(0, 1)) * temp;
-    i = (m(0, 2) + m(2, 0)) * temp;
-    j = (m(1, 2) + m(2, 1)) * temp;
-    break;
-  }
-  return *this;
-}
-
-quaternion &quaternion::operator=(const tmatrix &m) {
-  double temp;
-  int which;
-
-  r = (1 + m(0, 0) + m(1, 1) + m(2, 2)) / 4;
-  i = (1 + m(0, 0) - m(1, 1) - m(2, 2)) / 4;
-  j = (1 - m(0, 0) + m(1, 1) - m(2, 2)) / 4;
-  k = (1 - m(0, 0) - m(1, 1) + m(2, 2)) / 4;
-  
-  temp = r;
-  which = 1;
-  if (i > temp) {
-    temp = i;
-    which = 2;
-  } 
-  if (j > temp) {
-    temp = j;
-    which = 3;
-  } 
-  if (k > temp) {
-    which = 4;
-  } 
-
-  switch(which) {
-  case 1:
-    r = sqrt(r);
-    temp = 1.0/(4.0*r);
-    i = (m(2, 1) - m(1, 2)) * temp;
-    j = (m(0, 2) - m(2, 0)) * temp;
-    k = (m(1, 0) - m(0, 1)) * temp;
-    break;
-  case 2:
-    i = sqrt(i);
-    temp = 1.0/(4.0*i);
-    r = (m(2, 1) - m(1, 2)) * temp;
-    j = (m(0, 1) + m(1, 0)) * temp;
-    k = (m(0, 2) + m(2, 0)) * temp;
-    break;
-  case 3:
-    j = sqrt(j);
-    temp = 1.0/(4.0*j);
-    r = (m(0, 2) - m(2, 0)) * temp;
-    i = (m(0, 1) + m(1, 0)) * temp;
-    k = (m(1, 2) + m(2, 1)) * temp;
-    break;
-  case 4:
-    k = sqrt(k);
-    temp = 1.0/(4.0*k);
-    r = (m(1, 0) - m(0, 1)) * temp;
-    i = (m(0, 2) + m(2, 0)) * temp;
-    j = (m(1, 2) + m(2, 1)) * temp;
-    break;
-  }
-  return *this;
-}
-
-quaternion::quaternion(const matrix &m) {
-  *this = m;
-}
-
-quaternion::quaternion(const tmatrix &m) {
-  *this = m;
-}
-
-/* tmatrix functions */
+
+//////////////////////////////////////////////////////////////////////
+//
+// 
+//  tmatrix code
+//
+//
+//////////////////////////////////////////////////////////////////////
 /* Constructs an identity tmatrix */
 tmatrix::tmatrix(void) {
   register int i;

@@ -244,6 +244,7 @@ public:
   void print(FILE *fp) const;
   inline void getRow(int r, double *data) const;
   inline void setRow(int r, const double *data);
+  inline void clearRow(int r);
   inline void setSubRow(int r, int c0, int size, const double *data);
   inline void setColumn(int c, const double *data);
   inline void setSubColumn(int c, int r0, int size, const double *data);
@@ -256,6 +257,12 @@ public:
   void negate(void);
   friend matrix &transpose(matrix &dest, const matrix &src);
   friend matrix transpose(const matrix &src);
+
+  friend int eliminateUnusedDims(matrix &dest, const matrix &src,
+				 int *unused, int &numUnused);
+
+  friend int restoreUnusedDims(matrix &dest, const matrix &src,
+			       int *unused);
 
   double &operator()(int r, int c) { return ptr[r*nc+c]; }
   double &elem(int r, int c) { return ptr[r*nc+c]; }
@@ -301,7 +308,8 @@ public:
   // inverse() code taken from Andrew Wilmott's (ajw@cs.cmu.edu)
   // SVL library 
   // http://www.cs.cmu.edu/afs/cs/user/ajw/www/software/index.html#VL
-  friend int inverse(matrix &result, const matrix &m, double *det = NULL,
+  friend int inverse(matrix &result, const matrix &m, int *unused = NULL,
+		     double *det = NULL,
 		     double singTol = MATRIX_TOL);  
 };
 
@@ -1122,6 +1130,10 @@ inline void matrix::getRow(int r, double *d) const {
 
 inline void matrix::setRow(int r, const double *d) {
   bcopy(d, ptr+r*nc, nc*sizeof(double));
+}
+
+inline void matrix::clearRow(int r) {
+  bzero(ptr+r*nc, nc*sizeof(double));
 }
 
 inline void matrix::setSubRow(int r, int c0, int size, const double *d) {
