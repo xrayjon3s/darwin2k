@@ -1,3 +1,10 @@
+0.82.8 - December 19, 2000
+==========================
+- Fixed bug in tether code
+- Fixed errors in INSTALL file
+- Changed directory structure in preparation for rewriting & extracting
+  dynamic simulation code
+
 0.82.7 - November 19, 2000
 ==========================
 - Added contact calculations for feet in natural terrain

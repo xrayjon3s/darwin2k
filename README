@@ -1,3 +1,5 @@
+Darwin2k - Version 0.82.8
+-------------------------
 Darwin2K is a system for simulation and synthesis (i.e. automated design) for
 robotics.  It consists of a set of simulation capabilities and a multiobjective
 distributed evolutionary algorithm.  The system started out as my thesis work
@@ -16,12 +18,8 @@ License information
 Darwin2K is free software, but it does have some license conditions.  The
 parts that I've written (i.e. everything not explicitly stated to have been
 authored by anyone; this applies to the bulk of the code) is covered by the
-GNU Public License although there are currently no license notices in the code
-itself (this will change soon).  The Darwin2K distribution also contains
-source code by S. Gottschalk (see src/RAPID/) and P. Spellucci (see
-src/donlp2/).  The latter (donlp2) may not be used for profit without
-permission of the author (spellucci@mathematik.tu-darmstadt.de).  Currently,
-donlp2 is only used in some experimental code for computing contact forces.
+GNU Public License.  The Darwin2K distribution also contains source code by
+S. Gottschalk; see src/RAPID/RAPID.h for license information. 
 
 Mailing lists
 -------------
