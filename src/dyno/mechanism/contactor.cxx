@@ -309,15 +309,15 @@ int dynoContactor::computeContacts(int shortCircuit) {
 	  logPrintf("detected collision\n");
 	  fflush(logFP);
 	}
-	if (cdr->cb) {
-	  retval &= (*cdr->cb)(cdr->userData, cdoi);
+	if (cdr->contactCB) {
+	  retval &= (*cdr->contactCB)(cdr->contactCBdata, cdoi);
 	}
 	break;
 
 
       case USER:
-	if (cdr->cb) {
-	  retval &= (*cdr->cb)(cdr->userData, cdoi);
+	if (cdr->contactCB) {
+	  retval &= (*cdr->contactCB)(cdr->contactCBdata, cdoi);
 	} else {
 	  logError("dynoContactor::computeContacts");
 	  logPrintf("  no callback function specified for USER contact\n");
@@ -332,7 +332,7 @@ int dynoContactor::computeContacts(int shortCircuit) {
       case CYLINDER:
 
 	if (cdr->type == CYLINDER) {
-	  dynoWheelInfo *winfo = (dynoWheelInfo *)(cdr->userData);
+	  dynoWheelInfo *winfo = (dynoWheelInfo *)(cdr->contactCBdata);
 	  winfo->update();
 	  patches = computeWheelContacts(winfo, cdoi);
 	} else {
@@ -393,11 +393,13 @@ dynoContact *dynoContactor::newContact(cdRecord *cdrLink, cdRecord *cdrOther,
   dc->xdisp = dc->xcontact - dc->xworld;
   dc->n = patch->n;
   dc->sliding = -1;  // check
-  dc->otherData = NULL;
+  dc->contactObj = NULL;
   dc->depth = dc->maxDepth = patch->depth;
   dc->patch = patch;
   dc->cdr1 = cdrLink;
   dc->cdr2 = cdrOther;
+  dc->objectCB = cdrLink->objectCB;
+  dc->objectCBdata = cdrLink->objectCBdata;
 
   return dc;
 }
@@ -414,7 +416,13 @@ int dynoContactor::makeContact(dynoContact *dc) {
   dc->active = 1;
   dc->lastTimeActive = ds->currentTime();
   
-  if (dc->cdr1->type & COMPLIANT) {
+  if (dc->objectCB) {
+    if (!(*dc->objectCB)(dc->objectCBdata, dc)) {
+      logError("dynoContactor::makeContact");
+      logPrintf("  user callback failed\n");
+      return 0;
+    }
+  } else if (dc->cdr1->type & COMPLIANT) {
     //###########################
     // compliant contact
     //###########################
@@ -424,7 +432,7 @@ int dynoContactor::makeContact(dynoContact *dc) {
     inf->verboseLevel = verboseLevel;
     ds->addObject(inf);
 
-    dc->otherData = inf;
+    dc->contactObj = inf;
 
   } else if (dc->cdr1->type & FRICTIONLESS) {
     //###########################
@@ -440,7 +448,7 @@ int dynoContactor::makeContact(dynoContact *dc) {
     //###########################
     // rolling contact
     //###########################
-    dynoWheelInfo *winfo = (dynoWheelInfo *)(dc->cdr1->userData);
+    dynoWheelInfo *winfo = (dynoWheelInfo *)(dc->cdr1->contactCBdata);
     rollingContact *wc;
     wc = new rollingContact(dc->l, dc->xlink, dc->xcontact,
 			    dc->n, winfo->center, winfo->omega,
@@ -470,7 +478,7 @@ int dynoContactor::makeContact(dynoContact *dc) {
   if (cc) {
     cc->verboseLevel = constraintVerboseLevel;   
     cc->active = 1;
-    dc->otherData = cc;
+    dc->contactObj = cc;
 
     if (!ds->addObject(cc)) {
       logError("dynoContactor::makeContact");
@@ -507,8 +515,8 @@ int dynoContactor::makeContact(dynoContact *dc) {
 int dynoContactor::breakContact(dynoContact *c) {
   int retval = 1;
 
-  if (c->otherData && IS_OF_TYPE(c->otherData, dynoObject, 1)) {
-    ds->deleteObject((dynoObject *)(c->otherData));
+  if (c->contactObj && IS_OF_TYPE(c->contactObj, dynoObject, 1)) {
+    ds->deleteObject((dynoObject *)(c->contactObj));
   }
 
   // need to remove this contact from the hash
@@ -614,7 +622,7 @@ int dynoContactor::findExistingContact(dynoContact *dc) {
 
   // copy some data from oldc to dc to save it
   dc->next = oldc->next;
-  dc->otherData = oldc->otherData;
+  dc->contactObj = oldc->contactObj;
 
   // delete the old patch
   if (oldc->patch) delete oldc->patch;
@@ -627,40 +635,46 @@ int dynoContactor::findExistingContact(dynoContact *dc) {
   oldc->lastTimeActive = ds->currentTime();
   
   // activate the influence or constraint
-  if (!oldc->otherData) {
+  if (oldc->objectCB) {
+    if (!(*oldc->objectCB)(oldc->objectCBdata, oldc)) {
+      logError("dynoContactor::findExistingContact");
+      logPrintf("  user callback failed\n");
+      return 0;
+    }
+  } else if (!oldc->contactObj) {
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("  --no influence or constraint for old contact\n");
     }
-  } else if (IS_OF_TYPE(oldc->otherData, compliantContactForce, 1)) {
+  } else if (IS_OF_TYPE(oldc->contactObj, compliantContactForce, 1)) {
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("  set influence->active to 1.\n");
     }
 
-    compliantContactForce *f = ((compliantContactForce *)(oldc->otherData));
+    compliantContactForce *f = ((compliantContactForce *)(oldc->contactObj));
     f->active = 1;
     f->updateContact(dc->l, dc->xlink, dc->xcontact, dc->n, 
 		     dc->cdr1->kp, dc->cdr1->kv);
-  } else if (IS_OF_TYPE(oldc->otherData, constraint, 1)) {
-    ((constraint *)(oldc->otherData))->active = 1;
+  } else if (IS_OF_TYPE(oldc->contactObj, constraint, 1)) {
+    ((constraint *)(oldc->contactObj))->active = 1;
     if (verboseLevel >= SO_DEBUG) {
-      logPrintf("  set constraint %p->active to 1.\n", oldc->otherData);
-      logPrintf("  findex = %d\n", ((constraint *)(oldc->otherData))->index());
+      logPrintf("  set constraint %p->active to 1.\n", oldc->contactObj);
+      logPrintf("  findex = %d\n", ((constraint *)(oldc->contactObj))->index());
     }
 
-    if (IS_OF_TYPE(oldc->otherData, rollingContact, 1)) {
+    if (IS_OF_TYPE(oldc->contactObj, rollingContact, 1)) {
       // need to call rollingContact::updateConstants
-      dynoWheelInfo *winfo = (dynoWheelInfo *)(dc->cdr1->userData);
-      ((rollingContact *)(oldc->otherData))->
+      dynoWheelInfo *winfo = (dynoWheelInfo *)(dc->cdr1->contactCBdata);
+      ((rollingContact *)(oldc->contactObj))->
 	updateConstants(dc->xlink, dc->xcontact, dc->n, 
 			winfo->center, winfo->omega, tol);
 
-    } else if (IS_OF_TYPE(oldc->otherData, contactConstraint, 1)) {
+    } else if (IS_OF_TYPE(oldc->contactObj, contactConstraint, 1)) {
       // need to call contactConstraint::updateConstants
-      ((contactConstraint *)(oldc->otherData))->
+      ((contactConstraint *)(oldc->contactObj))->
 	updateConstants(dc->xlink, dc->xcontact, dc->n, tol);
     }
   } else {
-    logError("oldc->otherData was not an influence or constraint!\n");
+    logError("oldc->contactObj was not an influence or constraint!\n");
     return 0;
   }
 
@@ -694,12 +708,8 @@ int dynoContactor::updateContacts(void) {
     dc = getContact(i);
     dc->active = 0;
 
-    if (dc->otherData) {
-      if (IS_OF_TYPE(dc->otherData, constraint, 1)) {
-	((constraint *)(dc->otherData))->active = 0;
-      } else if (IS_OF_TYPE(dc->otherData, compliantContactForce, 1)) {
-	((compliantContactForce *)(dc->otherData))->active = 0;
-      }
+    if (dc->contactObj) {
+      dc->contactObj->active = 0;
     }
   }
 
@@ -763,7 +773,7 @@ int dynoContactor::updateContacts(void) {
 
 	if (verboseLevel >= SO_DEBUG) {
 	  logPrintf("  -->removing inactive contact %p (%s, %d), last = %f\n",
-		    dc, dc->otherData ? dc->otherData->className() : "nil",
+		    dc, dc->contactObj ? dc->contactObj->className() : "nil",
 		    i, dc->lastTimeActive);
 	}
 

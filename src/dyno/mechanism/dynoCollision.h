@@ -493,6 +493,8 @@ class dynoWheelInfo {
   void update(void);
 };
 
+typedef int (*collisionObjectCB)(void *userData, dynoContact *c);
+
 
 //######################################################################
 //
@@ -512,11 +514,19 @@ public:
   /// the type of contact
   dynoContactor::contactType type;
 
-  /// user callback function
-  userContactCB *cb;
+  /// user callback function for computing contact conditions
+  userContactCB *contactCB;
 
-  /// user data
-  void *userData;
+  /// user data for contactCB
+  void *contactCBdata;
+
+  /** user callback function for creating/updating contact object
+   * (e.g. creating a dynoObject for the contact)
+   */
+  collisionObjectCB *objectCB;
+
+  /// user data for objectCB;
+  void *objectCBdata;
 
   /// static friction
   double muS;
@@ -533,8 +543,11 @@ public:
   /// constructor
   cdRecord(link *L, dynoContactor::contactType Type,
 	   double MuS, double MuD,
-	   userContactCB *CB = NULL, void *UserData = NULL) {
-    l = L; type = Type; muS = MuS; muD = MuD; cb = CB; userData = UserData;
+	   userContactCB *CB = NULL, void *UserData = NULL,
+	   collisionObjectCB *coCB = NULL, void *collisionCBdata = NULL) {
+    l = L; type = Type; muS = MuS; muD = MuD; contactCB = CB; 
+    contactCBdata = UserData;
+    objectCB = coCB; objectCBdata = collisionCBdata;
     kp = kv = -1;
     o = NULL;
   }
@@ -542,7 +555,9 @@ public:
   /// constructor
   cdRecord(cdPolyhedronObstacle *O, double MuS, double MuD) {
     o = O; muS = MuS; muD = MuD;
-    l = NULL; type = dynoContactor::OBSTACLE; cb = NULL; userData = NULL;
+    l = NULL; type = dynoContactor::OBSTACLE; contactCB = NULL; 
+    contactCBdata = NULL;
+    objectCB = NULL; objectCBdata = NULL;
     kp = kv = -1;
   }
 };
@@ -592,8 +607,14 @@ public:
   /// the contact patch for the contact
   contactPatch *patch;
   
-  /// user-defined data
-  synObject *otherData;
+  /// influence or constraint for contact
+  dynoObject *contactObj;
+
+  /// user-specified callback for creating/modifying contactObj
+  collisionObjectCB *objectCB;
+
+  /// user-specified data passed to objectCB
+  void *objectCBdata;
 
   /// the last time the contact was active
   double lastTimeActive;
@@ -607,10 +628,12 @@ public:
   /// constructor
   dynoContact(void) { 
     sliding = 0; l = NULL; ; patch = NULL; 
-    otherData = NULL; cdr1 = cdr2 = NULL;
+    contactObj = NULL; cdr1 = cdr2 = NULL;
     next = NULL;
     lastTimeActive = 0;
     active = 0;
+    objectCB = NULL;
+    objectCBdata = NULL;
   }
 
   /// destructor
