@@ -162,7 +162,7 @@ int compliantContactForce::apply(void) {
   triple vc = l->Tdot(worldPt);
   double v = vc * n;
   triple vp = vc - v*n;
-  double kvLim = v < 0 ? fabs(f) : 0.5*fabs(f);
+  double kvLim = v < 0 ? fabs(f) : 0.1*fabs(f);
   triple fp = 0;
 
   if (kvLim > kv) kvLim = kv;
