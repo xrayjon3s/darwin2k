@@ -169,6 +169,10 @@ int terrainModel::clearTerrain(void) {
 
   if (dc) {
     for (i = terrainRecs.n-1; i >= 0; i--) {
+      cdRecord *rec = getTerrainRec(i);
+      if (rec->o && rec->o->p) {
+	delete rec->o->p;
+      }
       if (!dc->removeObject(getTerrainRec(i))) {
 	logError("terrainModel::clearTerrain");
 	logPrintf("  dynoContactor::removeObject() failed for record %d\n",

@@ -104,6 +104,8 @@ public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(wheelModule);
   DECLARE_PARENT_CLASS(locomotorModule);
 
+  ~wheelModule(void);
+
   virtual int postInstantiationInit(void);
 
   /// adds contact information to dc.  

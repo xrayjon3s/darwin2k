@@ -65,6 +65,10 @@ int locomotorModule::addContactInfo(dynoContactor *dc) {
 //
 //////////////////////////////////////////////////////////////////////
 
+wheelModule::~wheelModule(void) {
+  if (winfo) delete winfo;
+}
+
 int wheelModule::addContactInfo(dynoContactor *dc) {
   int retval = 0;
   cdRecord *rec;
@@ -478,7 +482,7 @@ int balloonContactInfluence::apply(void) {
   }
 
   l->addMoment(turningFriction*n, wheel->tcpPart);
-  lastOmegaN = abs(omegaN);
+  lastOmegaN = fabs(omegaN);
   lastNn = fabs(turningFriction);
 
   if (verboseLevel >= SO_DEBUG) {

@@ -40,6 +40,7 @@ DEFINE_CLASS_ID(evaluator);
 
 evaluator::evaluator(void) {
   useDisplay = 1; 
+  metricSpec.numMetrics = 0;
 }
 
 evaluator::~evaluator(void) {

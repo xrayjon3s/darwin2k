@@ -222,7 +222,7 @@ componentDB *parseComponentFile(const char *filename, int Verbose) {
   if (compDBparse()) {
     numErrors++;
   }	
-
+  fclose(compDBin);
   if (Verbose || numErrors || numWarnings) {
     printf("\n---------------------\n%d errors, %d warnings\n", 
            numErrors, numWarnings);
