@@ -66,6 +66,10 @@ public:
   /// a list of iTris used for computing polyhedron intersections 
   ptrList *iTris;
 
+  /** indicates whether the object should be checked for collisions.	
+   * This can be changed on-the-fly by user application code. */
+  int active;
+
   /// the name of the object.  
   const char *name;
 

@@ -51,6 +51,7 @@ int parseObstacleFile(const char *filename, ptrList *objects,
 //////////////////////////////////////////////////////////////////////
 cdObject::cdObject(const char *Name) { 
   fixed = 1; 
+  active = 1;
   index = -1; 
   processed = 0;
   m = new RAPID_model; 
@@ -573,6 +574,8 @@ int dynoCollisionDetector::checkCollisions(void) {
 
   for (i = 0; i < pairs->n; i++) {
     cdPair *p = getPair(i);
+    
+    if (!p->o1->active || !p->o2->active) continue;
 
     p->o1->getPose(r1, t1);
     p->o2->getPose(r2, t2);
@@ -658,6 +661,8 @@ ptrList *dynoCollisionDetector::computeIntersections(void) {
 
   for (i = 0; i < pairs->n; i++) {
     cdPair *p = getPair(i);
+
+    if (!p->o1->active || !p->o2->active) continue;
 
     // note: when using pairs created by createLinkObstacle pairs,
     // o1 is the robot's link and o2 is the obstacle object

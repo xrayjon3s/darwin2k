@@ -490,10 +490,12 @@ void synGLDisplay::drawScene(void) {
   if (params.drawWorldAxes) drawAxes();
 
   for (i = 0; i < linkDisplays->n; i++) {
-    getLinkDisplay(i)->updateAndDraw();
+    linkGLDisplay *ld = getLinkDisplay(i);
+    if (ld->visible) ld->updateAndDraw();
   }
   for (i = 0; i < objDisplays->n; i++) {
-    getObjDisplay(i)->updateAndDraw();
+    objDisplay *od = getObjDisplay(i);
+    if (od->visible) od->updateAndDraw();
   }
   glXWaitGL();
   //glFinish();
@@ -828,6 +830,7 @@ linkGLDisplay::linkGLDisplay(configuration *cfg, link *rb,
   listID = 0;
   synDisp = SynDisp;
   b = rb;
+  visible = 1;
 }
 
 linkGLDisplay::~linkGLDisplay(void) {

@@ -102,6 +102,7 @@ class objDisplay : public synObject {
 protected:
   objDisplay(void *O, synDisplay *SynDisp) {
     dirty = 1;
+    visible = 1;
     o = O;
     synDisp = SynDisp;
     synDisp->addObjDisplay(this);
@@ -111,6 +112,7 @@ public:
   void *o;
   synDisplay *synDisp;
   int dirty;
+  int visible;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(objDisplay);
   DECLARE_PARENT_CLASS(synObject);

@@ -153,6 +153,7 @@ public:
   configuration *cfg;
   unsigned long listID;
   tmatrix centerOffset, xform;
+  int visible;
 
   MAKE_COVER_FUNCTIONS_NO_CONS(linkGLDisplay);
   DECLARE_PARENT_CLASS(synObject);
