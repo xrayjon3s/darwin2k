@@ -262,16 +262,37 @@ int contactPatch::computeCentroid(void) {
   pt = 0;
 
   intersection *is1 = (intersection *)(ilist.list[i]);
+  intersection *is2 = (intersection *)(ilist.last());
+  
+  min[0] = max[0] = is2->pt(0);
+  min[1] = max[1] = is2->pt(1);
+  min[2] = max[2] = is2->pt(2);
   
   for (i = 0; i < ilist.n; i++) {
     j = i+1;
-    if (j >= ilist.n) j = 0;
-    intersection *is2 = (intersection *)(ilist.list[j]);
+    if (j >= ilist.n) {
+      // last point; loop around
+      j = 0;
+    } else {
+      // update bounds.  we've already processed the last point for bounds
+      if (is1->pt(0) < min[0]) min[0] = is1->pt(0);
+      else if (is1->pt(0) > max[0]) max[0] = is1->pt(0);
+      
+      if (is1->pt(1) < min[1]) min[1] = is1->pt(1);
+      else if (is1->pt(1) > max[1]) max[1] = is1->pt(1);
+      
+      if (is1->pt(2) < min[2]) min[2] = is1->pt(2);
+      else if (is1->pt(2) > max[2]) max[2] = is1->pt(2);
+    }
+
+    is2 = (intersection *)(ilist.list[j]);
 
     double dist = abs(is2->pt - is1->pt);
 
     area += dist;
     pt += dist*((is2->pt + is1->pt)*0.5);
+    // compute normal too, from terrain triangle!
+
     is1 = is2;
   }
   pt /= area;
@@ -283,6 +304,7 @@ int contactPatch::centroidMerge(contactPatch *other) {
   double newArea = area + other->area;
   
   pt = (pt*area + other->pt*other->area)/newArea;
+  n = (n*area + other->n*other->area)/newArea;
   area = newArea;
 
   return 1;
@@ -970,38 +992,98 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
   return patches;
 }
 
-class patchExtent {
-public:
-  float x1, x2;
-  float y1, y2;
-  float z1, z2;
-  int ix, iy, iz;
-  contactPatch *p;
-};
-
-
 int patchExtentCompareX(const void *ptr1, const void *ptr2) {
-  const patchExtent *p1 = *(patchExtent **)(ptr1);
-  const patchExtent *p2 = *(patchExtent **)(ptr2);
-  if (p1->x1 < p2->x1) return -1;
-  else if (p1->x1 > p2->x1) return 1;
+  const contactPatch *p1 = *(contactPatch **)(ptr1);
+  const contactPatch *p2 = *(contactPatch **)(ptr2);
+  if (p1->min[0] < p2->min[0]) return -1;
+  else if (p1->min[0] > p2->min[0]) return 1;
   return 0;
 }
 
 int patchExtentCompareY(const void *ptr1, const void *ptr2) {
-  const patchExtent *p1 = *(patchExtent **)(ptr1);
-  const patchExtent *p2 = *(patchExtent **)(ptr2);
-  if (p1->y1 < p2->y1) return -1;
-  else if (p1->y1 > p2->y1) return 1;
+  const contactPatch *p1 = *(contactPatch **)(ptr1);
+  const contactPatch *p2 = *(contactPatch **)(ptr2);
+  if (p1->min[1] < p2->min[1]) return -1;
+  else if (p1->min[1] > p2->min[1]) return 1;
   return 0;
 }
 
 int patchExtentCompareZ(const void *ptr1, const void *ptr2) {
-  const patchExtent *p1 = *(patchExtent **)(ptr1);
-  const patchExtent *p2 = *(patchExtent **)(ptr2);
-  if (p1->z1 < p2->z1) return -1;
-  else if (p1->z1 > p2->z1) return 1;
+  const contactPatch *p1 = *(contactPatch **)(ptr1);
+  const contactPatch *p2 = *(contactPatch **)(ptr2);
+  if (p1->min[2] < p2->min[2]) return -1;
+  else if (p1->min[2] > p2->min[2]) return 1;
   return 0;
+}
+
+// merges all patches that have at least one nearly-coincident vertex
+int mergeConnectedPatches(ptrList *patches, int start, int endPlus1) {
+  int i, j;
+  contactPatch *p1, *p2;
+
+  for (i = start; i < endPlus1; i++) {
+    p1 = (contactPatch *)(patches->list[i]);
+
+    for (j = i+1; j < endPlus1; j++) {
+      p2 = (contactPatch *)(patches->list[j]);
+      
+    }
+  }
+
+  for (i = start; i < endPlus1; i++) {
+    p1 = (contactPatch *)(patches->list[i]);
+    if (p1->idx != i) {
+      // merge this patch with the one indicated by its index, and delete it
+      p2 = (contactPatch *)(patches->list[p1->idx]);
+      p2->centroidMerge(p1);
+
+      delete p1;
+      patches->list[i] = NULL;
+    }
+  }
+}
+
+int (*patchExtentCompareFuncs[3])(const void *, const void *) = {
+  patchExtentCompareX,
+  patchExtentCompareY,
+  patchExtentCompareZ
+};
+
+int sortAndSplitPatches(ptrList *patches, int start, int endPlus1, int coord) {
+  int i, j;
+  int n = endPlus1-start;
+  patches->sort(start, n, patchExtentCompareFuncs[coord]);
+
+  contactPatch *p1 = (contactPatch *)(patches->list[start]);
+  double max = p1->max[coord];
+  for (i = start; i < endPlus1; i++) {
+    contactPatch *p2;
+
+    p1 = (contactPatch *)(patches->list[i]);
+    // find all patches that overlap in coord extent
+    for (j = i+1; j < n; j++) {
+      p2 = (contactPatch *)(patches->list[j]);
+      if (p2->min[coord] > max + pointDistThresh) {
+	j++;
+	break;
+      }
+      if (p2->max[coord] > max) max = p2->max[coord];
+    }
+    
+    // at this point, patches [i,j-1] are overlapping in X
+    if (j > i+1) {
+      if (coord < 2) {
+	sortAndSplitPatches(patches, i, j, coord+1);
+      } else {
+	mergeConnectedPatches(patches, i, j);
+      }
+    }
+    // else this patch doesn't overlap w/ any others in x, so it can't
+    // be touching any others
+
+    // we've processed all patches up to j-1 now; move to patch j
+    i = j;
+  }
 }
 
 
@@ -1012,7 +1094,6 @@ int patchExtentCompareZ(const void *ptr1, const void *ptr2) {
 //
 //////////////////////////////////////////////////////////////////////
 ptrList *computeFootContacts(footModule *wm, cdObjectIntersection *cdoi) {
-#if 0
   int i, j, k;
   ptrList *patches = new ptrList;
 
@@ -1025,45 +1106,17 @@ ptrList *computeFootContacts(footModule *wm, cdObjectIntersection *cdoi) {
       logPrintf("# intersections: %d\n", ilist->n);
     }
   
-    for (k = 0; k < ilist->n; k++) {
-      intersection *is = (intersection *)(ilist->list[k]);
-      
-    }
-
     // create a new patch and add to list
     contactPatch *patch = new contactPatch(patches->n, ilist);
     patch->computeCentroid();
     patches->addPtr(patch);
   }
 
-  ptrList patchXE(*patches);
-  ptrList patchYE(*patches);
-  ptrList patchZE(*patches);
+  sortAndSplitPatches(patches, 0, patches->n, 0);
 
-  patchXE.sort(patchExtentCompareX);
-  patchYE.sort(patchExtentCompareY);
-  patchZE.sort(patchExtentCompareZ);
-
-  for (i = 0; i < patchXE.n-1; i++) {
-    patch *p1 = (patchExtent *)(patchXE.list[i]);
-
-
-    // find all patches that overlap in X extent
-    for (j = i+1; j < n; j++) {
-      patch *p2 = (patchExtent *)(patchXE.list[j]);
-      if (p2->idx == p1->idx) continue;
-      if (p2->x1 > p1->x2 + pointDistThresh) break;
-    }
-
-    // if none, continue.
-    if (coincident.n == 0) {
-      continue;
-    }
-  }
+  // now merge all patches w/ matching IDs
 
   return patches;
-#endif
-  return NULL;
 }
 
 

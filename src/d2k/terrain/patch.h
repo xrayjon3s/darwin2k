@@ -40,7 +40,8 @@ public:
   triple pt;               // nominal contact point
   double area;
   int contactsOutside;     // is there contact w/ the outer wheel edge?
-  int contactsInside;      // is there contact w/ inner wheel edge?
+  int contactsInside;      // is there contact w/ inner wheel edge?  
+  double min[3], max[3];
 
   contactPatch(int id) {
     idx = id;
