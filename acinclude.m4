@@ -26,9 +26,8 @@ AC_CHECK_HEADER(X11/forms.h,
   AC_CHECK_HEADER(forms.h,
    D2K_FORMS_CPPFLAGS=$D2K_X_CPPFLAGS,
    AC_MSG_ERROR(No header file found for xforms)))
-LIBS=$D2K_FORMS_LIBS
+LIBS="$D2K_FORMS_LIBS -lm"
 AC_CHECK_FUNC(fl_add_glcanvas, D2K_XFORMS_HAS_GL=yes, D2K_XFORMS_HAS_GL=no)
-dnl AC_CHECK_FUNC(fl_initialize, D2K_XFORMS_HAS_GL=yes, D2K_XFORMS_HAS_GL=no)
 CPPFLAGS=$xforms_cppflags_save
 unset xforms_cppflags_save
 fi
