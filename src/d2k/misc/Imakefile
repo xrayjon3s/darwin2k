@@ -19,7 +19,7 @@ INSTALL_DIR = ../../..
 # SUBDIRS
 #    This specifies all subdirectories which should be compiled.
 ##############################################################################
-SUBDIRS = d2kcore matrix svd
+SUBDIRS =
 
 ##############################################################################
 # MODULE
@@ -99,3 +99,13 @@ vxMips_LIB_PATH =
 ##############################################################################
 #define None /**/
 
+LIBOBJS = globals
+
+InstallInclude(globals)
+
+InstallLibrary(d2kmisc,LIBOBJS,lin)
+InstallLibrary(d2kmisc,LIBOBJS,irix53)
+InstallLibrary(d2kmisc,LIBOBJS,irix62)
+InstallLibrary(d2kmisc,LIBOBJS,irix64)
+InstallLibrary(d2kmisc,LIBOBJS,solaris)
+InstallLibrary(d2kmisc,LIBOBJS,sun4)
