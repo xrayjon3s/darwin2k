@@ -1,0 +1,20 @@
+/** @name Demos
+ 
+ All of the demo programs can be accessed by running the d2k-demos script.  A
+ text menu will show up, and you can type the name of the demo you wish to
+ run.  The demos as of this writing are:
+ 
+ <ul>
+ <li><u>display</u> - Displays a robot using the displayCfgGL program.
+ You can interactively move the robot's joints using the GUI, and can save
+ images to a file.
+ <li><u>arm</u> - Shows a robot arm following a predefined
+ trajectory, using kinematic (rather than dynamic) simulation.  This demo uses evStandaloneGL, a general-purpose shell program
+ for running Darwin2K simulations.
+ <li><u>cdemo</u> - Another manipulator simulation, though this one uses
+ dynamics and constraints.  The underlying machinery is a little more complex
+ than it appears: in this case, the robot's base is actually free-flying, but
+ the end effector has been constrained to stay in the same place.  This demo
+ also includes simulation of joint limits with constraints.
+ </ul>
+*/
