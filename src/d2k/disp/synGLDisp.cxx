@@ -559,7 +559,7 @@ void synGLDisplay::drawScene(void) {
   //glFinish();
   glXSwapBuffers(fl_display, glwin);
 
-  if (recording) saveFrame(NULL, 0);
+  if (recording && !_paused) saveFrame(NULL, 0);
 }
 
 int synGLDisplay::loadProjectionMatrix(void) {

@@ -409,6 +409,13 @@ int balloonContactInfluence::apply(void) {
   double v = vc * n;
   triple vp = vc - v*n;
   triple fp = 0;
+  terrainMaterial *mat = NULL;
+
+  if (dc->cdr2->owner && IS_OF_TYPE(dc->cdr2->owner, terrainModel, 1) &&
+      dc->cdr2->objectCBdata) {
+    // use terrainMaterial to compute forces
+    mat = (terrainMaterial *)(dc->cdr2->objectCBdata);
+  }
 
   v = l->v * n;
 
@@ -433,6 +440,18 @@ int balloonContactInfluence::apply(void) {
 
   f = area*psi/1.45e-4;
 
+  double zw = 0;
+
+  if (mat) {
+    //////////////////////////////
+    // limit normal force if necessary
+    //////////////////////////////
+    double dwDz = -r2/rpatch;
+    logPrintf("\nforce: %.3f  r = %.3f\n", f, wheel->radius);
+    zw = mat->computeSinkage(f, rpatch*2, area, dwDz, disp);
+
+    logPrintf("disp: %.3f  zw: %.3f  f: %.3f\n", disp, zw, f);
+  }
 
   //////////////////////////////
   // compute damping force
@@ -455,6 +474,56 @@ int balloonContactInfluence::apply(void) {
   double vpMag = abs(vp);
   
   //////////////////////////////
+  // compute frictional force
+  //////////////////////////////
+  if (vpMag > vtol && f > 0) {
+    // add frictional force
+    fp = (-muD*f/vpMag)*vp;
+  } else if (f > 0 && vpMag > 1e-5) {
+    fp = (-muS*f/vtol)*vp;
+  }
+
+  triple fresist = 0;
+
+  if (mat) {
+    if (zw > 0) {
+      //////////////////////////////////////////////////
+      // compute rolling resistance
+      //////////////////////////////////////////////////
+
+      double fr = mat->computeRollingResistance(f, rpatch*2, area, zw);
+
+      logPrintf("fr = %.3f\n", fr);
+
+      // compute lateral velocity of wheel (not contact patch)
+      triple wheelV = l->v - ((l->v*n)*n);
+      double vpMag2 = abs(wheelV);
+
+      if (vpMag2 > vtol) {
+	// moving; use full force, in direction opposing velocity
+	fresist = wheelV*(-fr/vpMag2);
+      } else if (abs(vp) > 1e-5) {
+	// creep; use force proportional to abs(wheelV)/vtol, opposing velocity
+	fresist = wheelV*(-fr/vtol);
+      }
+    }
+
+#if 0	
+    ////////////////////////////////
+    // limit traction if necessary
+    ////////////////////////////////
+    double maxTraction = mat->computeTraction(f, rpatch*2, area, zw);
+
+    vpMag2 = abs(fp);
+    if (vpMag2 > maxTraction) {
+
+      // limit traction
+      fp *= maxTraction/vpMag2;
+    }
+#endif
+  } 
+
+  //////////////////////////////
   // compute turning friction
   //////////////////////////////
   double omegaN = l->omega * n;
@@ -476,37 +545,11 @@ int balloonContactInfluence::apply(void) {
   lastOmegaN = fabs(omegaN);
   lastNn = fabs(turningFriction);
 
-  if (0 && dc->cdr2->o && IS_OF_TYPE(dc->cdr2->o, terrainModel, 1) &&
-      dc->cdr2->objectCBdata) {
-    // use terrainMaterial to compute forces
-    terrainMaterial *mat = (terrainMaterial *)(dc->cdr2->objectCBdata);
-
-    //////////////////////////////
-    // compute frictional force
-    //////////////////////////////
-    double zw = mat->computeSinkage(f, rpatch*2, area);
-    double fresist = mat->computeRollingResistance(f, rpatch*2, area, zw);
-
-    //////////////////////////////
-    // compute rolling resistance
-    //////////////////////////////
-
-
-  } else {
-    //////////////////////////////
-    // compute frictional force
-    //////////////////////////////
-    if (vpMag > vtol && f > 0) {
-      // add frictional force
-      fp = (-muD*f/abs(vp))*vp;
-    } else if (f > 0 && abs(vp) > 1e-5) {
-      fp = (-muS*f/vtol)*vp;
-    }
-  }
   lastFp = abs(fp);
   lastVp = vpMag;
 
-  l->addForce(f*n, wheel->tcpPart->convertToWorldCoords(0), wheel->tcpPart);
+  l->addForce(f*n+fresist, 
+	      wheel->tcpPart->convertToWorldCoords(0), wheel->tcpPart);
   l->addForce(fp, worldPt, wheel->tcpPart);
 
   if (verboseLevel >= SO_DEBUG) {

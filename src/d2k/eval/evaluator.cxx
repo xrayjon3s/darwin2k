@@ -64,8 +64,11 @@ int evaluator::readParams(const char *filename) {
 
   retval &= d2kSimulator::readParams(filename);
 
-  if (usingDisplay()) {
-    retval &= parseDisplayVariables(&theSimParser);
+  if (theSimParser.pushContext("evaluator")) {
+    if (usingDisplay()) {
+      retval &= parseDisplayVariables(&theSimParser);
+    }
+    theSimParser.popContext();
   }
 
   return retval;

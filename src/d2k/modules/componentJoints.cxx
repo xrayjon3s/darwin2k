@@ -23,7 +23,7 @@
 #include <modLocal.h> 
 #pragma hdrstop
 #include <linkForce.h>
-#include <collision.h> 
+#include <dynoCollision.h> 
 #include <componentJoints.h> 
 
 DEFINE_CLASS_ID(componentJoint);

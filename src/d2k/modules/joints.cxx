@@ -25,7 +25,7 @@
 #include <linkForce.h>
 #include <joints.h> 
 #include <components.h>
-#include <collision.h> 
+#include <dynoCollision.h>
 
 DEFINE_CLASS_ID(nonComponentJoint);
 DEFINE_CLASS_ID(elbowJoint);

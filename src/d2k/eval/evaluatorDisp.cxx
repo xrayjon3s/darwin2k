@@ -81,7 +81,9 @@ int evaluator::updateDisplay(void) {
   if (!useDisplay) return 0;
   if (updateGUI()) return 1;
   do {
-    if (!gui->paused) {
+    if (gui->paused) {
+      if (recordFrames) theSynDisplay->recording = 0;
+    } else {
       if (recordFrames) theSynDisplay->recording = 1;
       else theSynDisplay->recording = 0;
     }

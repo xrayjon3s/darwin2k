@@ -169,8 +169,6 @@ int terrainModel::readParams(paramParser *parser) {
   const char *temp = NULL;
   char temp2[200];
 
-  defaultMat = NULL;
-
   parser->QGET_DOUBLE(tol);
   parser->QGET_INT(verboseLevel);
 
@@ -178,7 +176,7 @@ int terrainModel::readParams(paramParser *parser) {
     strncpy(terrainFilename, temp, 200);
   } else terrainFilename[0] = 0;
 
-  if (parser->getString("useMaterial", temp)) {
+  if (parser->getString("defaultMaterial", temp)) {
     strncpy(temp2, temp, 200);
     if (!parser->pushContext(temp2)) {
       logError("terrainModel::readParams");
