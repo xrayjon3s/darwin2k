@@ -374,10 +374,11 @@ A. This probably means that your LD_LIBRARY_PATH (linux) or
    LD_LIBRARYN32_PATH (irix) isn't set or isn't set correctly.  See
    Section 5, Steps 3 and 12.
 
-Have fun!
-
-Chris Leger
-
+Q. I get a "bison: command not found" or "flex: command not found" while
+   the d2k/src/pm or d2k/src/db directories are being compiled.
+A. If you don't have bison or flex on your system, you may have yacc and
+   lex; try using those instead.  If you can't find either, download bison and
+   flex from the Free Software Foundation.
 
 
 

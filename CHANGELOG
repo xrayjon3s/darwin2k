@@ -1,3 +1,8 @@
+0.82.6 - November 1, 2000
+=========================
+- Poor-man's autoconfig using quickinstall.sh, build.sh, setup.sh
+- Updated installation instructions
+- Moved host-specific stuff into config/host.def
 - Added tetherConstraint and tetherModule
 - Added ability to read window size from .p file
 

@@ -1,3 +1,13 @@
+Darwin2k 0.82.6
+October 31, 2000
+----------------
+The most visibile improvement in this release is a poor-man's
+auto-configuration tool: for standard configurations, there is a
+'quickinstall.sh' script which takes care of all configuration & installation
+stuff, and there are separate 'setup.sh' and 'build.sh' scripts for systems
+that have libraries in funny places.  There is also preliminary support for
+tether constraints.
+
 Darwin2k 0.82.5
 October 26, 2000
 ----------------
