@@ -1454,6 +1454,7 @@ int limitConstraint::violated(void) {
 }
 
 const linkForceRecord *limitConstraint::getForces(void) {
+  return NULL;
   if (!frec) {
     frec = new linkForceRecord;
     frec->next = new linkForceRecord;

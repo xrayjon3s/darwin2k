@@ -281,26 +281,39 @@ int test7(void) {
 }
 
 int test8(void) {
-  assembly *as;
-  mechanism *m;
+  assembly *as1, *as2;
+  mechanism *m1, *m2;
 
-  as = makeElbowJoint(NULL, 0.1, 0.1, 0.5, 2700, G_GREEN1, G_BLUE2);
+  as1 = makeElbowJoint(NULL, 0.1, 0.1, 0.5, 2700, G_GREEN1, G_BLUE2);
 
-  if ((m = as->connectParts(mechanism::FREE_BASE, SO_DEBUG))) {
-    m->setPoseFromJoints(initQ, initPos);
-    m->dynamicVerboseLevel = dynamicVerboseLevel;
-    
-    link *l = m->getLink(0);
-    
-    setInertia(m);
-    triple pt(0.05, 0.05, 0.0);
-    ballJointConstraint *bjc = new ballJointConstraint(l, pt, l->T(pt));
-    //rigidClosure *bjc = new rigidClosure(l);
-    if (computeConnectionForces) m->recordLinkForces = 1;
-    return (ds->addMechanism(m) && ds->addObject(bjc)); 
+  as2 = new assembly;
+  part *p = createBlockPart(triple(0.5, 0.5, 0.5), 2700, G_BLUE2);
+  transformPartCoords(p, triple(1.0, -0.25, -0.25), 0);
+  as2->addPart(p);
+  as2->root = p;
+
+  if (!(m1 = as1->connectParts(mechanism::FIXED_BASE, SO_DEBUG))) {
+    return 0;
   }
 
-  return 0;
+  if (!(m2 = as2->connectParts(mechanism::FREE_BASE, SO_DEBUG))) {
+    return 0;
+  }
+
+  m1->setPoseFromJoints(quaternion(cos(M_PI/4), triple(sin(M_PI/4), 0, 0)), 0);
+    
+  link *l1 = m1->getLink(1);
+  link *l2 = m2->getLink(0);
+    
+  /*setInertia(m1);
+    setInertia(m2);*/
+  rigidClosure *rc = new rigidClosure(l1, l2);
+  if (computeConnectionForces) {
+    m1->recordLinkForces = 1;
+    m2->recordLinkForces = 1;
+  }
+  return (ds->addMechanism(m1) && ds->addMechanism(m2) &&
+	  ds->addObject(rc)); 
 }
 
 int test9(void) {

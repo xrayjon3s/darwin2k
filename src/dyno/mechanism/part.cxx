@@ -150,7 +150,8 @@ int part::computeConnectionForces(const triple &linkVcDot,
 
   if (parentConnector) {
     parentConnectorPos = 
-      parentConnector->getOtherConnector()->computePosition();
+      parentConnector->computePosition();
+    //parentConnector->getOtherConnector()->computePosition();
   } else {
     parentConnectorPos = pc;
   }

@@ -2840,6 +2840,12 @@ int mechanism::copyStateDot(double *state, double *stateDot,
   }
 
   if (dynamicVerboseLevel >= SO_ULTRASPEW) {
+    if (parent) {
+      PRINT_VECTOR(*parent->systemVel);
+    } else {
+      PRINT_VECTOR(*systemVel);
+    }
+    PRINT_VECTOR(*systemAcc);
     logPrintf("mechanism::copyStateDot: mech offset = %d\n", offset);
     logPrintf("  baseType = %d  start = %d  velStart = %d\n",
 	      baseType, start, velStart);

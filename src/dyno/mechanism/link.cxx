@@ -909,7 +909,6 @@ int link::allocateEquations(int size) {
   omegaDotS = new svTripleResult(size);
 
   FS->name = "FS";
-  if (idx == 1) FS->name = "FS1";
   NS->name = "NS";
   vcDotS->name = "vcDotS";
   vDotS->name = "vDotS";

@@ -1,16 +1,16 @@
-double endTime = 2.0;
-int whichTest = 2;
+double endTime = 10.0;
+int whichTest = 8;
 int computeConnectionForces = 0;
 
 double dt = 0.03;
 int testSize = 2;
 int useDisplay = 1;
-int solverVerboseLevel = 1;
+int solverVerboseLevel = 4;
 int dsVerboseLevel = 0;
 int mechVerboseLevel = 0;
-int dynamicVerboseLevel = 0;
+int dynamicVerboseLevel = 4;
 int svalVerboseLevel = 0;
-int constraintVerboseLevel = -5;
+int constraintVerboseLevel = 4;
 int constraintBreakpoint = -1080;
 int intersectVerboseLevel = 0;
 int contactVerboseLevel = 0;
@@ -20,10 +20,10 @@ int patchBreakpoint = -2293;
 int freeBase = 0;
 double gravityX = 0;
 double gravityY = 0;
-double gravityZ = -1;
+double gravityZ = -9.8;
 
-double initQR = 1;
-double initQI = 0;
+double initQR = 0.8;
+double initQI = 0.6;
 double initQJ = 0;
 double initQK = 0;
 

@@ -982,7 +982,7 @@ int dynamicSystem::computeAccelerationFromTorque(double *state,
 				       stateDot+offset,
 				       mechanismAppliedImpulse);
     appliedImpulse |= mechanismAppliedImpulse;
-    offset += 2*m->stateSize;
+    offset += 2*m->systemStateSize;
   }
 
   for (i = 0; i < numComponents(); i++) {
