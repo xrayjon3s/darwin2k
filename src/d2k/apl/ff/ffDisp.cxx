@@ -20,7 +20,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h>
+#include <globals.h>
 #include <ffModules.h>
 #include <synDB.h>
 #include <geometry.h>

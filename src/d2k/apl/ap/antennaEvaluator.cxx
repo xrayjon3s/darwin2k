@@ -20,12 +20,12 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h>
+#include <globals.h>
 #include <configuration.h>
 #include <sriController.h>
 #include <metric.h>
 #include <evaluator.h>
-#include <paramParse.h>
+#include <paramParser.h>
 #include <bases.h>
 #include <synDB.h>
 #include <apTypes.h>

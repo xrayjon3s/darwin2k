@@ -20,11 +20,11 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h> 
+#include <globals.h> 
 #include <configuration.h>
 #include <mathClasses.h>
 #include <evaluator.h>
-#include <paramParse.h>
+#include <paramParser.h>
 #include <terrain.h>
 #include <locomotion.h>
 #include <constraint.h>

@@ -20,10 +20,10 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h> 
+#include <globals.h> 
 #include <configuration.h>
 #include <time.h>
-#include <paramParse.h>
+#include <paramParser.h>
 #include <matrixAux.h>
 #include <obstacles.h>
 #include <collision.h>

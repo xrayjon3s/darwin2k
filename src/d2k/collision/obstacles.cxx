@@ -20,7 +20,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h>
+#include <globals.h>
 #include <synObject.h>
 #include <obstacles.h>
 

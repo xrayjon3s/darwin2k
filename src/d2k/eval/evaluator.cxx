@@ -28,7 +28,7 @@
 #include <sys/time.h>
 #include <synDB.h>
 #include <matrixAux.h>
-#include <paramParse.h>
+#include <paramParser.h>
 #include <collision.h>
 
 paramParser EVparser;

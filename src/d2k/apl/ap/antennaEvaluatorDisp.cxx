@@ -20,7 +20,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h>
+#include <globals.h>
 #include <configuration.h>
 #include <evaluator.h>
 #include <bases.h>

@@ -21,7 +21,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include <time.h>
-#include <systemIncs.h>
+#include <globals.h>
 
 #include <mechanism.h>
 #include <configuration.h>
@@ -31,7 +31,7 @@
 #include <sriController.h>
 #include <matrixAux.h>
 #include <synIvDisp.h>
-#include <paramParse.h>
+#include <paramParser.h>
 #include <Inventor/nodes/SoSeparator.h>
 #include <Inventor/Xt/viewers/SoXtExaminerViewer.h>
 #include <Inventor/events/SoKeyboardEvent.h>

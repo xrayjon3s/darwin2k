@@ -20,7 +20,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h>  
+#include <globals.h>  
 
 #include <time.h>
 #include <configuration.h>
@@ -40,7 +40,7 @@
 #include <constraint.h>
 #include <collision.h>
 #include <intersect.h>
-#include <paramParse.h>
+#include <paramParser.h>
 
 int useDisplay = 1;
 int recordFrames = 0;

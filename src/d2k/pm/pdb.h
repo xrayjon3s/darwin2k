@@ -24,7 +24,6 @@
 #define INCpdb_h
 
 #include <ptrList.h>
-#include <ptrHash.h>
 #include <configuration.h>
 
 class metricSelector;

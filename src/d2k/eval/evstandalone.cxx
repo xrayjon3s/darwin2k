@@ -23,7 +23,7 @@
 #include <evlocal.h>    
 #pragma hdrstop
 
-#include <paramParse.h>
+#include <paramParser.h>
 #include <synDB.h>
 #include <parseCfg.h>
 

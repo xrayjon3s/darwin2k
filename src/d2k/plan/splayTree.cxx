@@ -43,7 +43,7 @@
 */
 
 
-#include <systemIncs.h>
+#include <globals.h>
 
 
 #include <splayTree.h>

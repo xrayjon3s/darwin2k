@@ -1,4 +1,4 @@
-#include <systemIncs.h>
+#include <globals.h>
 #include <skyModules.h>
 #include <synDB.h>
 #include <geometry.h>

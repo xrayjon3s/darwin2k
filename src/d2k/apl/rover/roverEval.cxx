@@ -20,7 +20,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h>
+#include <globals.h>
 
 #include <mathClasses.h>
 #include <configuration.h>
@@ -30,7 +30,7 @@
 #include <collision.h>
 #include <solver.h>
 #include <roverEval.h>
-#include <paramParse.h>
+#include <paramParser.h>
 #include <constraint.h>
 #include <locomotion.h>
 #include <synDB.h>

@@ -195,8 +195,8 @@ BASE_LIBS = \
 IV_LIBS = evalDispIv synIvDisp $(BASE_LIBS)
 GL_LIBS = evalDispGL synGLDisp $(BASE_LIBS)
 
-STD_IV_LIBS = d2kcore synEvalD rapid forms m Xt X11 Inventor InventorXt
-STD_GL_LIBS = d2kcore synEvalD rapid forms m GL GLU
+STD_IV_LIBS = ddmisc d2kmisc synEvalD rapid forms m Xt X11 Inventor InventorXt
+STD_GL_LIBS = ddmisc d2kmisc synEvalD rapid forms m GL GLU
 
 #nstallBinary(forceTest,OBJ6,DEPLIBS,STDLIBS,irix62)
 #nstallBinary(forceTest,OBJ6,DEPLIBS,STDLIBS,irix64)

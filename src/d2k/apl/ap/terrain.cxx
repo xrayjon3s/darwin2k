@@ -35,7 +35,7 @@
  * 
 */
 
-#include <systemIncs.h>
+#include <globals.h>
 
 #include <configuration.h>
 #include <bases.h>

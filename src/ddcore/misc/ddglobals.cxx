@@ -20,4 +20,6 @@ int parseDDGlobals(paramParser *p) {
   p->QGET_INT(nullspaceVerboseLevel);
   p->QGET_INT(ludVerboseLevel);
   p->QGET_INT(svdVerboseLevel);
+
+  return 1;
 }

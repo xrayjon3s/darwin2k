@@ -20,7 +20,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h> 
+#include <globals.h> 
 
 #include <configuration.h>
 #include <mathClasses.h>
@@ -28,7 +28,6 @@
 #include <geometry.h>
 #include <intersect.h>
 #include <patch.h>
-#include <ptrHash.h>
 
 #define USE_CHECKS 1
 #define DEBUG_OUTPUT

@@ -20,7 +20,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h>
+#include <globals.h>
 #include <ptrList.h>
 #include <peisupport/matrix.h>
 #include <svals.h>

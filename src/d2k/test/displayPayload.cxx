@@ -21,7 +21,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include <time.h>
-#include <systemIncs.h>
+#include <globals.h>
 #include <configuration.h>
 #include <synDB.h>
 #include <parseCfg.h>

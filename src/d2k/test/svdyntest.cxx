@@ -20,7 +20,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h> 
+#include <globals.h> 
 #include <time.h>
 #include <configuration.h>
 #include <svals.h>
@@ -32,7 +32,7 @@
 #include <solver.h>
 #include <pidController.h>
 #include <constraint.h>
-#include <paramParse.h>
+#include <paramParser.h>
 
 #define USE_DISPLAY 1
 #if USE_DISPLAY

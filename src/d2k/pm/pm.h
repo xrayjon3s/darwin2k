@@ -23,7 +23,7 @@
 #ifndef INCpm_h
 #define INCpm_h
 
-#include <systemIncs.h>
+#include <globals.h>
 #include <ptrList.h>
 #include <pdb.h>
 #include <messages.h>

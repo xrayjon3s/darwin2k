@@ -21,7 +21,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include <time.h>
-#include <systemIncs.h>
+#include <globals.h>
 
 #include <mechanism.h>
 #include <configuration.h>
@@ -32,7 +32,7 @@
 #include <solver.h>
 #include <matrixAux.h>
 #include <synGLDisp.h>
-#include <paramParse.h>
+#include <paramParser.h>
 #include <guiControl.h>
 #include <pathEvaluator.h>
 #include <evaluator.h>

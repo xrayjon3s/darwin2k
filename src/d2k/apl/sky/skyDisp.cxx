@@ -1,8 +1,8 @@
-#include <systemIncs.h>
+#include <globals.h>
 #include <mechanism.h>
 #include <mathClasses.h>
 #include <geometry.h>
-#include <paramParse.h>
+#include <paramParser.h>
 #include <cint.h>
 #include <skyComponents.h>
 #include <skyEval.h>

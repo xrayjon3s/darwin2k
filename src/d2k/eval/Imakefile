@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.21 2000/11/18 00:46:11 xrayjones Exp $
+# $Id: Imakefile,v 1.22 2000/12/09 20:21:27 xrayjones Exp $
 ##############################################################################
 
 #include <host.def>
@@ -185,15 +185,15 @@ LIBS =  eval $(BASE_LIBS)
 IV_LIBS = evalDispIv synIvDisp $(BASE_LIBS)
 GL_LIBS = evalDispGL synGLDisp $(BASE_LIBS) 
 
-STD_LIBS = d2kcore synEval rtc rapid m
-STANDALONE_LIBS = d2kcore synEval rapid m
+STD_LIBS = ddmisc d2kmisc synEval rtc rapid m
+STANDALONE_LIBS = ddmisc d2kmisc synEval rapid m
 
-STD_IV_LIBS = d2kcore synEvalD rtc rapid forms m Xt X11 Inventor InventorXt
-STANDALONE_IV_LIBS = d2kcore synEvalD rapid forms m Xt X11 Inventor InventorXt
+STD_IV_LIBS = ddmisc d2kmisc synEvalD rtc rapid forms m Xt X11 Inventor InventorXt
+STANDALONE_IV_LIBS = ddmisc d2kmisc synEvalD rapid forms m Xt X11 Inventor InventorXt
 
-STD_GL_LIBS = d2kcore synEvalD rtc rapid forms m GL GLU
+STD_GL_LIBS = ddmisc d2kmisc synEvalD rtc rapid forms m GL GLU
 
-STANDALONE_GL_LIBS = d2kcore synEvalD rapid forms m GL GLU
+STANDALONE_GL_LIBS = ddmisc d2kmisc synEvalD rapid forms m GL GLU
 
 LIB_IV_OBJS = evaluator\
 		evaluatorDisp\

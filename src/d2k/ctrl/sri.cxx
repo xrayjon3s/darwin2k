@@ -22,7 +22,7 @@
 
 #include <ctrlLocal.h>
 #pragma hdrstop
-#include <systemIncs.h>
+#include <globals.h>
 #include <mathClasses.h>
 #include <svd.h>
 

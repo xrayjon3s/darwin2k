@@ -20,13 +20,13 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h>
+#include <globals.h>
 
 #include <log.h>
 #include <synDB.h>
 #include <synDisp.h>
 #include <evComponent.h>
-#include <paramParse.h>
+#include <paramParser.h>
 
 DEFINE_CLASS_ID(synDisplay);
 DEFINE_CLASS_ID(objDisplay);

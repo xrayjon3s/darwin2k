@@ -104,6 +104,10 @@ public:
 #define QGET_TRIPLE(var) getTriple(#var, var, 1)
 #define QGET_QUATERNION(var) getQuaternion(#var, var, 1)
 
+// this should be supplied by the client library
+extern int parseGlobals(paramParser *p);
+
+
 #endif  
 
 

@@ -20,13 +20,13 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h>  
+#include <globals.h>  
 
 #include <mechanism.h>
 #include <configuration.h>
 #include <motionPlanner.h>
 #include <obstacles.h>
-#include <paramParse.h>
+#include <paramParser.h>
 #include "splayTree.h"
 
 DEFINE_CLASS_ID(motionPlanner);

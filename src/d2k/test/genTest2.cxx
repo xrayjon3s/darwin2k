@@ -20,7 +20,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h>
+#include <globals.h>
 #include <genOps.h>
 #include <synDB.h>
 #include <parseCfg.h>

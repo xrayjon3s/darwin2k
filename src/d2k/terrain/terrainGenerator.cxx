@@ -20,12 +20,12 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h> 
+#include <globals.h> 
 #include <configuration.h>
 #include <mathClasses.h>
 #include <evaluator.h>
 #include <evComponent.h>
-#include <paramParse.h>
+#include <paramParser.h>
 #include <terrain.h>
 #include <obstacles.h>
 #include <collision.h>

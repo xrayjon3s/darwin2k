@@ -23,7 +23,7 @@
 #include <cfgLocal.h>
 #pragma hdrstop
 #include <payload.h>
-#include <paramParse.h>
+#include <paramParser.h>
 #include <collision.h>
 #include <evaluator.h>
 

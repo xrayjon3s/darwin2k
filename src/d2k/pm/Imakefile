@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.18 2000/11/17 17:50:12 xrayjones Exp $
+# $Id: Imakefile,v 1.19 2000/12/09 20:21:27 xrayjones Exp $
 ##############################################################################
 
 #include <host.def>
@@ -215,7 +215,8 @@ S_LIBS = eval\
 	tmatrix\
 	svd
 
-STDLIBS = d2kcore\
+STDLIBS = ddmisc\
+	d2kmisc\
 	synPM\
 	rtc\
 	m\
@@ -223,7 +224,8 @@ STDLIBS = d2kcore\
 	X11
 
 S_STD_LIBS = \
-	d2kcore\
+	ddmisc\
+	d2kmisc\
 	synEval\
 	rapid\
 	m\

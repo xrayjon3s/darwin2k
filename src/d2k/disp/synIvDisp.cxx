@@ -20,13 +20,13 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h>
+#include <globals.h>
 #include <ctype.h>
 #include <mechanism.h>
 #include <obstacles.h>
 #include <payload.h>
 #include <path.h>
-#include <paramParse.h>
+#include <paramParser.h>
 #include <evaluator.h>
 #include <collision.h>
 

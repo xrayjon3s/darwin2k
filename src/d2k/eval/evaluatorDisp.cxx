@@ -26,7 +26,7 @@
 #include <metric.h>
 #include <evaluator.h>
 #include <evaluatorDisp.h>
-#include <paramParse.h>
+#include <paramParser.h>
 #include <synDisp.h>
 
 static evalDisplayGUI *gui = NULL;

@@ -729,7 +729,7 @@ int paramParser::parseStatements(FILE* in, parserToken *t) {
     logPrintf("parseFile(): expected token type Symbol, got %s\n", t->token);
     return 0;
   }	
-
+  
   return retval;
 }
 
@@ -843,6 +843,19 @@ int paramParser::parseFile(const char *fileName) {
     symList = NULL;
   }
   
+  if (retval) {
+    if (!parseDDGlobals(this)) {
+      logError("paramParser::parseFile");
+      logPrintf("  parseDDGlobals failed\n");
+      retval = 0;
+    }
+    if (!parseGlobals(this)) {
+      logError("paramParser::parseFile");
+      logPrintf("  parseGlobals failed\n");
+      retval = 0;
+    }
+  }
+
   return retval;
 }
 

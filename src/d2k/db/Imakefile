@@ -178,8 +178,6 @@ InstallInclude(parseCfg)
 InstallInclude(evComponent)
 InstallInclude(pmComponent)
 InstallInclude(synDB)
-InstallInclude(synObject)
-InstallInclude(synMacros)
 
 InstallLibrary(syndb,OBJS,irix53)
 InstallLibrary(syndb,OBJS,irix62)

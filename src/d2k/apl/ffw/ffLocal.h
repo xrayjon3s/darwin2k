@@ -23,7 +23,7 @@
 #ifndef INCstacklocal_h
 #define INCstacklocal_h
 
-#include <systemIncs.h>
+#include <globals.h>
 
 
 #include <configuration.h>

@@ -20,7 +20,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h>
+#include <globals.h>
 
 #include <ptrList.h>
 #include <mechanism.h>
@@ -29,7 +29,7 @@
 #include <collision.h>
 #include <RAPID.h>
 #include <synDB.h>
-#include <paramParse.h>
+#include <paramParser.h>
 #include <intersect.h>
 
 DEFINE_CLASS_ID(cdObject);

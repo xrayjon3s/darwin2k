@@ -20,11 +20,11 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h> 
+#include <globals.h> 
 
 #include <synDB.h>
 #include <parseCfg.h>
-#include <paramParse.h>
+#include <paramParser.h>
 #include <pm.h>
 #include <genOps.h>
 #include <pdb.h>

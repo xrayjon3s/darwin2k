@@ -25,7 +25,7 @@
 
 #include <time.h>
 #include <pathEvaluator.h>
-#include <paramParse.h>
+#include <paramParser.h>
 #include <matrixAux.h>
 #include <obstacles.h>
 #include <collision.h>

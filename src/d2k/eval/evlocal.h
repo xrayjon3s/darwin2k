@@ -23,7 +23,7 @@
 #ifndef INCevlocal_h
 #define INCevlocal_h
 
-#include <systemIncs.h>
+#include <globals.h>
 
 
 #include <configuration.h>

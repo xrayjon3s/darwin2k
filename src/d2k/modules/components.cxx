@@ -21,7 +21,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #pragma hdrstop
-#include <systemIncs.h>
+#include <globals.h>
 #include <synDB.h>
 #include <components.h>
 

@@ -20,8 +20,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h>
-#include <ptrHash.h>
+#include <globals.h>
 #include <time.h>
 #include <stdlib.h>
 #include <configuration.h>

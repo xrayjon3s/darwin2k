@@ -20,9 +20,9 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h>
+#include <globals.h>
 #include <evComponent.h>
-#include <paramParse.h>
+#include <paramParser.h>
 #include <configuration.h>
 #include <metric.h>
 #include <path.h>

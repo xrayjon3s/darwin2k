@@ -20,7 +20,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h>
+#include <globals.h>
 #include <time.h>
 #include <configuration.h>
 #include <svals.h>
@@ -34,7 +34,7 @@
 #include <payload.h>
 #include <matrixAux.h>
 #include <path.h>
-#include <paramParse.h>
+#include <paramParser.h>
 #include <visPath.h>
 
 #define USE_DISPLAY 1

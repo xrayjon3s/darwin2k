@@ -23,7 +23,7 @@
 #include <stackLocal.h>
 #pragma hdrstop
 
-#include <paramParse.h>
+#include <paramParser.h>
 #include <stackerPath.h>
 #include <payload.h>
 

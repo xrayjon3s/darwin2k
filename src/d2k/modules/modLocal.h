@@ -23,7 +23,7 @@
 #ifndef INCmodLocal_h
 #define INCmodLocal_h
 
-#include <systemIncs.h>
+#include <globals.h>
 
 #include <configuration.h>
 #include <geometry.h>

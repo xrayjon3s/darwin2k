@@ -20,12 +20,12 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <systemIncs.h>
+#include <globals.h>
 
 #include <mechanism.h>
 #include <walkerComponents.h>
 #include <geometry.h>
-#include <paramParse.h>
+#include <paramParser.h>
 #include <path.h>
 
 DEFINE_CLASS_ID(panelSection);
