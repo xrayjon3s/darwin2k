@@ -5,8 +5,8 @@
 
 #include <globals.h>
 #include <dynoUser.h>
-#include <configuration.h>
+#include <dynoAux.h>
+#include <darwin2k.h>
 #include <metrics.h>
-#include <evaluator.h>
 
 #endif /* INCroverLocal_h */

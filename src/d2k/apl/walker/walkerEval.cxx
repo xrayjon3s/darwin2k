@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: walkerEval.cxx,v 1.16 2002/01/25 23:27:10 xrayjones Exp $
+//   $Id: walkerEval.cxx,v 1.17 2002/01/29 20:01:39 xrayjones Exp $
 //
 // Change history:
 //   $Log: walkerEval.cxx,v $
+//   Revision 1.17  2002/01/29 20:01:39  xrayjones
+//   More fixes for reorganization
+//
 //   Revision 1.16  2002/01/25 23:27:10  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -34,8 +37,9 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
-#include <dyno.h>
-#include <d2kComponent.h>
+#include <dynoUser.h>
+#include <dynoAux.h>
+#include <darwin2k.h>
 #include <paramParser.h>
 #include <configuration.h>
 #include <metrics.h>

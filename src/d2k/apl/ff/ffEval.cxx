@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: ffEval.cxx,v 1.17 2002/01/28 03:44:54 xrayjones Exp $
+//   $Id: ffEval.cxx,v 1.18 2002/01/29 20:01:39 xrayjones Exp $
 //
 // Change history:
 //   $Log: ffEval.cxx,v $
+//   Revision 1.18  2002/01/29 20:01:39  xrayjones
+//   More fixes for reorganization
+//
 //   Revision 1.17  2002/01/28 03:44:54  xrayjones
 //   Working on getting ff code working again
 //
@@ -150,9 +153,7 @@ int ffEvaluator::evaluateConfiguration(void) {
   setMinSV(1e-4);
 
   resetTimer();
-  initDisplay();
   updateDisplay(); 
-
 
   resetMetrics(&metrics);
 
@@ -229,14 +230,15 @@ int ffEvaluator::evaluateConfiguration(void) {
     }
 
     for (i = 0; i < cfg->numEndPoints(); i++) {
-      genericPath *oldPath = cfg->getEndPoint(i)->p;
+      FIXME();
+      genericPath *oldPath = (genericPath *)(cfg->getEndPoint(i)->userData);
       if (oldPath) oldPath->active = 0;
     }
 
     for (i = 0; i < numPaths(pathnum); i++) {
       genericPath *p = getPath(pathnum, i);
       if (p) {
-	cfg->setToolPath(p->endPtNum, p);
+	setToolPath(cfg, p->endPtNum, p);
 	p->reset();
 	p->active = 1;
 	if (useLock) cfg->setLockFromEndpoint(p->endPtNum, 0, 1);
@@ -244,12 +246,14 @@ int ffEvaluator::evaluateConfiguration(void) {
     }
     for (i = 0; i < cfg->numEndPoints(); i++) {
       endPointRec *pt = cfg->getEndPoint(i);
-      if ((!pt->p && pathnum == 0) || (pt->p && pt->p->pathNum < pathnum)) {
+      genericPath *gp = (genericPath *)(pt->userData);
+      FIXME();
+      if ((!gp && pathnum == 0) || (gp && gp->pathNum < pathnum)) {
 	//pt->p->active = 0;
 	//pt->useAppliedForce = 0;
 	pt->tipForce = pt->tipTorque = 0;
 
-	cfg->setToolPath(i, NULL);
+	setToolPath(cfg, i, NULL);
 	if (useLock) cfg->setLockFromEndpoint(i, 1, 1);
       }
     }
@@ -351,8 +355,6 @@ int ffEvaluator::evaluateConfiguration(void) {
   } else {
     if (tm) tm->elapsed = ds->currentTime();
   }
-
-  cleanupDisplay();
 
   return 1;
 }

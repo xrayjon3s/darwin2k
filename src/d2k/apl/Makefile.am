@@ -1,10 +1,10 @@
 SUBDIRS = \
  path \
  rover \
- walker \
  ff \
  demos
 
+# walker 
 # sky 
 
 dist-hook:

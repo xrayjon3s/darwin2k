@@ -8,10 +8,7 @@
 #include "roverLocal.h"
 #include <paramParser.h>
 #include <matrixAux.h>
-#include <dynoCollision.h>
 #include <terrain.h>
-#include <synDB.h>
-#include <dynoAux.h>
 #include <componentJoints.h>
 #include <locomotion.h>
 #include <roverController.h>
@@ -1097,8 +1094,10 @@ int roverEvaluator::doSimulation(void) {
   int status;
   int foundError;
 
-  initDisplay();
-  parseDisplayVariables(&caseParser);
+  if (display) {
+    display->init(&cfgs);
+    display->readParams(&caseParser);
+  }
   deflectionHook->active = 1;
 
   lastCollisionCheckTime = -1;
@@ -1124,7 +1123,7 @@ int roverEvaluator::doSimulation(void) {
     logPrintf("baseY&\n");
   }
   
-  cleanupDisplay();
+  if (display) display->cleanup();
   timeRemaining -= (ds->currentTime() - caseStartTime);
 
   return status;

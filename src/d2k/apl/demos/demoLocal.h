@@ -9,16 +9,11 @@
 #ifndef INCdemolocal_h
 #define INCdemolocal_h
 
-#ifdef D2K_INTERNAL
-#include <systemIncs.h>
-#include <dynoUser.h>
+#define D2K_INTERNAL
 #include <globals.h>
-#include <configuration.h>
-#else
-#include <darwin2k/systemIncs.h>
-#include <darwin2k/dynoUser.h>
-#include <darwin2k/globals.h>
-#include <darwin2k/configuration.h>
-#endif
+#include <dynoUser.h>
+#include <dynoAux.h>
+#include <darwin2k.h>
+
 
 #endif /* INCdemolocal_h */

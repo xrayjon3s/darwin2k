@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: ffLocal.h,v 1.8 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: ffLocal.h,v 1.9 2002/01/29 20:01:39 xrayjones Exp $
 //
 // Change history:
 //   $Log: ffLocal.h,v $
+//   Revision 1.9  2002/01/29 20:01:39  xrayjones
+//   More fixes for reorganization
+//
 //   Revision 1.8  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -34,12 +37,10 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
-
-#include <dyno.h>
-#include <configuration.h>
+#include <dynoUser.h>
+#include <dynoAux.h>
+#include <darwin2k.h>
 #include <metrics.h>
-
-#include <evaluator.h>
 
 #include <ffModules.h>
 
