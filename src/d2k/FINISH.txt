@@ -1,5 +1,4 @@
   // FINISH - still need this?
-  // FINISH - computeJacobian
 ./cfg/baseModule.cxx
   // FINISH - getMaxVelocityVector
   // FINISH - do this for mech
@@ -9,18 +8,13 @@
 ./cfg/dsolve.cxx
       // FINISH - do something interesting here
 ./cfg/module.cxx
-  // FINISH - computeJacobian - use joint-level stuff
   // FINISH - clearForceAccumulators use joint/link vars
   // FINISH - computeTorque - use joint-level stuff
   // FINISH - propagateVelocities - use joint-level stuff
   // FINISH - propagateForces - use joint-level stuff
   // FINISH - copyFromSvContext copy from mlink / joint svals
     // FINISH - computeDeflections - may not need to call copyFromSvContext
-  // FINISH - computeLinkVelocities--when using kinematic sim
 ./cfg/serialChain.cxx
-    // FINISH - rovoerController::computeTCmd - fix jointIndex
-  // FINISH - roverController::computeAccelerationCommand - fix jointIndex
-./ctrl/roverController.cxx
   // FINISH - computeJacobian - use joint stuffs
 ./modules/bases.cxx
   // FINISH - init - create dynoContactor, add locomotor modules

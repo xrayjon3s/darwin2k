@@ -1080,13 +1080,8 @@ public:
   /// returns the i'th child link
   link *getChild(int i) { return (link *)(children->list[i]); }
 
-  /// returns the i'th part
   const part *getPart(int i) const { return (part *)(parts->list[i]); } 
-
-  /// returns the i'th child link
   const joint *getJoint(int i) const { return (joint *)(joints->list[i]); }
-
-  /// returns the i'th child link
   const link *getChild(int i) const { return (link *)(children->list[i]); }
 
   /// returns the i'th mpoly

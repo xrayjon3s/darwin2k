@@ -33,8 +33,8 @@ serialChain::serialChain(configuration *Cfg) {
   joints = new ptrList(10);
   children = new ptrList(2);
   endPoints = new ptrList(2);
-  base = tip = NULL;
   parent = NULL;
+  numDOFs = 0;
 
   N = F = n = f = NULL;
   torque = NULL;
@@ -647,32 +647,3 @@ int serialChain::setJointLock(int whichJoint, int val) {
   return retval;
 }
 
-int serialChain::computeLinkVelocities(void) {
-  int retval = 1;
-
-  if (cfg->mech->ds->getMode() == dynamicSystem::DYNAMIC) return 1;
-
-  retval = 0;
-#if 0
-  // FINISH - computeLinkVelocities--when using kinematic sim
-  int i;
-  link *l1, *l2;
-
-  l1 = getLink(0);
-  for (i = 1; i < numLinks(); i++, l1 = l2) {
-    l2 = getLink(i);
-    l2->v = l1->v + ((l2->x - l1->x) ^ l1->omega);
-    l2->omega = l1->omega;
-
-    triple jointOmega = l2->parentJoint->axis*l2->parentJoint->dval;
-
-    l2->v += (l2->x - l2->parentJoint->pos) ^ jointOmega;
-    l2->omega += jointOmega;
-  }
-
-  for (i = 0; i < children->n; i++) {
-    retval &= getChild(i)->computeLinkVelocities();
-  }
-#endif
-  return retval;
-}

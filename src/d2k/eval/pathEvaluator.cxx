@@ -91,7 +91,6 @@ int pathEvaluator::init(configuration *Cfg) {
   normalize(originOrientation);
   cfg->updatePose(originOrientation, origin);
   
-  cfg->getBase()->fixed = baseFixed;
   cfg->getBase()->cost = baseCost;
 
   return retval;
@@ -272,7 +271,7 @@ int pathEvaluator::findBasePoses(void) {
       cfg->setToolPath(p->endPtNum, p);
     }
     
-    if (!cfg->getBase()->isFixed()) {
+    if (cfg->getBase()->baseType != baseModule::FIXED_BASE) {
       //
       // first, allow only base movement
       //
@@ -311,7 +310,7 @@ int pathEvaluator::findBasePoses(void) {
     
     cfg->setBaseCost(1.0);
     ctrl->setMode(sriController::FIND_MECH_POSE);
-    if (cfg->getBase()->isFixed()) {
+    if (cfg->getBase()->baseType == baseModule::FIXED_BASE) {
       cfg->setChainCost(1.0);
     } else {
       cfg->setChainCost(chainCost);
@@ -522,7 +521,7 @@ int pathEvaluator::evaluateConfiguration(void) {
 
 	applyMetrics(&metrics, this, 0, 1);
 
-	if (cfg->getBase()->isFixed() == 0) {
+	if (cfg->getBase()->baseType != baseModule::FIXED_BASE) {
 	  if (sm) stability = sm->val[sm->len-1];
 	  else stability = cfg->computeEnergyStability(gravity);
 	} else stability = 1;

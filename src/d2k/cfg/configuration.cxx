@@ -273,6 +273,7 @@ void configuration::identifySerialChains(link *child,
   }
 
   if (jt) {
+    chain->numDOFs += jt->dim();
     chain->joints->addPtr(jt);
     chain->links->addPtr(child);
   } // else this is the first link of the robot; no chain yet, so do nothing 
@@ -512,7 +513,7 @@ void configuration::countDOFs(void) {
     blockRec *block = new blockRec;
     block->c = c;
     block->startCol = startCol;
-    block->width = c->numDOF();
+    block->width = c->numDOFs;
     blocks->addPtr(block);
 
     blockIndex++;
@@ -565,7 +566,7 @@ void configuration::computeJacobian(void) {
     }
 
     // if base is mobile, add block for base
-    if (base->isBase() && !base->isFixed()) {
+    if (baseIsMobile()) {
       if (mode != CHAINS_ONLY) {
 	baseModule *b = (baseModule *)base;
 	if (!b->J) b->allocateJacobian();
@@ -611,7 +612,7 @@ void configuration::computeJacobian(matrix &Jc, serialChain *c,
   }
 
   // if base is mobile, add block for base
-  if (base->isBase() && !base->isFixed()) {
+  if (baseIsMobile()) {
     if (mode != CHAINS_ONLY) {
       baseModule *b = (baseModule *)base;
 
@@ -717,7 +718,7 @@ double configuration::computeEnergyStability(const triple &gravity) const {
   baseModule *b;
   int i;
 
-  if (!base->isBase() || !((baseModule *)base)->isPlanar()) return 0; 
+  if (!baseIsMobile()) return 0;
 
   ug = gravity/abs(gravity);
 
@@ -1283,23 +1284,6 @@ int configuration::updateComponents(int &violated) {
     logPrintf("  %s::update failed for cfgComponent %d\n",
 	      getComponent(i)->className(), i);
     retval = 0;
-  }
-
-  return retval;
-}
-
-int configuration::computeLinkVelocities(void) {
-  int i;
-  int retval = 1;
-
-  for (i = 0; i < numChains(); i++) {
-    if (!getChain(i)->parent) {
-      retval &= getChain(i)->computeLinkVelocities();
-    }
-  }
-  if (!retval) {
-    logError("configuration::computeLinkVelocities");
-    logPrintf("  serialChain::computeLinkVelocities() failed\n");
   }
 
   return retval;

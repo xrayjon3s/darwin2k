@@ -50,8 +50,6 @@ public:
   // methods from baseModule
   // new methods for baseModule
   virtual int isHolonomic(void) const { return 1; }
-  virtual int isPlanar(void) const { return 0; }
-  virtual int isFreeFlying(void) const { return 1; }
 
   void getInertialProperties(matrix &I, double &m, triple &com);
 };

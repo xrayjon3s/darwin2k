@@ -463,11 +463,13 @@ void peakTorqueMetric::evaluate(evaluator *ev) {
   serialChain *c;
   double maxTorque = 0;
 
-  for (i = 0; i < ev->cfg->numChains(); i++) {
-    c = ev->cfg->getChain(i);
-    
-    for (j = 0; j < c->numJoints(); j++) {
-      if (fabs(c->torque[j]) > maxTorque) maxTorque = fabs(c->torque[j]);
+  for (i = 0; i < ev->cfg->numJoints(); i++) {
+    joint *jt = ev->cfg->getJoint(i);
+
+    for (j = 0; j < jt->dim(); j++) {
+      if (fabs(jt->torque(j)) > ev->cfg->maxTorque(jt, j)) {
+	maxTorque = fabs(jt->torque(j));
+      }
     }
   }
 

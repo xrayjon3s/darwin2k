@@ -157,9 +157,7 @@ int roverController::computeTorqueCommand(double currentTime) {
     if (a > accMax) a = accMax;
     else if (a < -accMax) a = -accMax;
 
-    //double a = v-wm->getJoint()->vel(0);
-    // FINISH - rovoerController::computeTCmd - fix jointIndex
-    int idx = jt->idx;
+    int idx = jt->offset - jt->mech->offset;
     Tcmd(idx) = wm->radius*(ka*a + kv*v + copysign(ks, v));
     if (Tcmd(idx)*wm->getJoint()->vel(0) < 0) Tcmd(idx) /= 2;
     if (verboseLevel >= SO_DEBUG) {
@@ -182,8 +180,6 @@ int roverController::computeAccelerationCommand(double currentTime) {
 						
   computeVelocityCommand();
 
-  // FINISH - roverController::computeAccelerationCommand - fix jointIndex
-
   for (int i = 0; i < wheels.n; i++) {
     double v = wheelCmdVel(i);
     wheelModule *wm = getWheel(i);
@@ -191,7 +187,7 @@ int roverController::computeAccelerationCommand(double currentTime) {
     double a = (v - jt->vel(0))/tc;
     if (a > accMax) a = accMax;
     else if (a < -accMax) a = -accMax;
-    accCmd(jt->idx) = a/wm->radius;
+    accCmd(jt->offset - jt->mech->offset) = a/wm->radius;
   }
   return 0;
 }

@@ -142,8 +142,6 @@ public:
 
   // methods from baseModule
   virtual int isHolonomic(void) const { return 1; }
-  virtual int isPlanar(void) const { return 0; }
-  virtual int isFreeFlying(void) const { return 1; }
 };
 
 

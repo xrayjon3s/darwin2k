@@ -50,8 +50,6 @@ public:
   virtual int numParams(void) const { return 6; }
   virtual int numConnectors(void) const { return 2; }
   virtual int isFixed(void) const { return 1; }
-  virtual int isPlanar(void) const { return 0; }
-  virtual int isFreeFlying(void) const { return 0; }
   virtual int requiresContext(void) const { return 0; }
 
   virtual int createGeometry(handedness which);

@@ -16,7 +16,8 @@ inline const connector *module::getConnector(int i) const {
 }
 
 inline int configuration::baseIsMobile(void) {
-  return (base->isBase() && !base->isFixed() && (mode != CHAINS_ONLY));
+  return (base->isBase() && (baseType != baseModule::FIXED_BASE) 
+	  && (mode != CHAINS_ONLY));
 }
 
 inline double configuration::maxVel(joint *jt, int jdim) {

@@ -41,8 +41,6 @@ public:
   // methods from baseModule
   // new methods for baseModule
   virtual int isHolonomic(void) const;
-  virtual int isPlanar(void) const;
-  virtual int isFreeFlying(void) const;
   virtual int update(void);
 
   // these must be defined for bases with > 0 DOFs

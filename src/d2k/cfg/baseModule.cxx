@@ -27,7 +27,6 @@ DEFINE_CLASS_ID(baseModule);
 
 baseModule::baseModule(void) {
   J = 0;
-  fixed = 0;
   cost = 1;
   baseType = FIXED_BASE;
   _useFullMotion = 0;
@@ -69,7 +68,6 @@ baseModule::baseModule(const baseModule &other) {
   cmdList = new ptrList(other.cmdList->n);
 
   J = 0;
-  fixed = other.fixed;
   cost = other.cost;
 
   numSupportPts = 0;
@@ -132,8 +130,8 @@ void baseModule::getCommand(int i, double *cmd) {
 // whether the base is allowed to move freely (used for determining initial
 // base position) or is under normal control.
 int baseModule::numDOF(void) const { 
-  if (fixed || isFixed()) return 0;
-  if (isPlanar()) return 3;
+  if (baseType == FIXED_BASE) return 0;
+  if (baseType == PLANAR_BASE) return 3;
   return 6;
 }
 
@@ -146,16 +144,6 @@ void baseModule::allocateJacobian(void) {
 
   if (!J) J = new matrix(6, numDOF());
 } 
-
-void baseModule::allocateCommands(void) {
-#if 0
-  // FINISH - still need this?
-  if (vel && vel->size() != numDOF()) delete vel;
-  
-  if (!vel) vel = new vector(numDOF());
-#endif
-}
-
 
 int baseModule::computeJacobian(matrix &Jp, link *endLink, const triple &pt,
 				int includeRotations) {
@@ -184,14 +172,14 @@ void baseModule::computeConstantCommand(vector &cmd, double *state) {
   triple v;
   link *root = cfg->mech->root;
 
-  if (!isFreeFlying()) {
+  if (baseType != FREE_BASE) {
     if (verboseLevel >= SO_WARNINGS) {
       logWarning("baseModule::computeConstantCommand");
       logPrintf("  base %s isn't free-flying, but computeConstantCommand()"
 		" was called.\n", className());
     }
   }
-  if (isPlanar()) {
+  if (baseType == PLANAR_BASE) {
     cmd.resize(3);
     cmd(0) = state[0] - root->x(0);
     cmd(1) = state[1] - root->x(1);
@@ -215,7 +203,7 @@ void baseModule::computeConstantCommand(vector &cmd, double *state) {
 
   v = computeOmega(root->Q, q, 1);
 
-  if (isPlanar()) {
+  if (baseType == PLANAR_BASE) {
     cmd(2) = v(2);
   } else {
     cmd(3) = v(0);
@@ -275,7 +263,7 @@ int baseModule::getKinematicState(double *state) const {
   link *root = cfg->mech->root;
   triple v = computeOmega(0, root->Q, 1);
 
-  if (isPlanar()) {
+  if (baseType == PLANAR_BASE) {
     state[0] = root->x(0);
     state[1] = root->x(1);
     state[2] = v(2);
@@ -294,7 +282,7 @@ int baseModule::setKinematicState(const double *state) {
   triple v;
   double angle;
 
-  if (isPlanar()) {
+  if (baseType == PLANAR_BASE) {
     root->x(0) = state[0];
     root->x(1) = state[1];
     v(0) = v(1) = 0;
@@ -335,7 +323,7 @@ int baseModule::integrateCommand(double *cmd, double *state,
 
 int baseModule::executeCommand(int i) {
   int retval;
-  int dim = isPlanar() ? 3 : 6;
+  int dim = baseType == PLANAR_BASE ? 3 : 6;
   double oldState[6];
   double newState[6];
   
@@ -349,7 +337,7 @@ int baseModule::executeCommand(int i) {
 
 int baseModule::executeCommand(double *cmd) {
   int retval;
-  int dim = isPlanar() ? 3 : 6;
+  int dim = baseType == PLANAR_BASE ? 3 : 6;
   double oldState[6];
   double newState[6];
   

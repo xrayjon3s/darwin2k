@@ -46,9 +46,6 @@ public:
   MAKE_COVER_FUNCTIONS(fixedBase);
   DECLARE_PARENT_CLASS(nonComponentBase);
 
-  virtual int isFixed(void) const { return 1; }
-  virtual int isPlanar(void) const { return 0; }
-  virtual int isFreeFlying(void) const { return 0; }
   virtual int numConnectors(void) const { return 1; }
   virtual int numParams(void) const { return 9; }
   virtual int stateSize(void) const { return 0; }
@@ -61,9 +58,6 @@ public:
   MAKE_COVER_FUNCTIONS(testBase);
   DECLARE_PARENT_CLASS(nonComponentBase);
 
-  virtual int isFixed(void) const { return fixed; }
-  virtual int isPlanar(void) const { return 0; }
-  virtual int isFreeFlying(void) const { return 1; }
   virtual int numConnectors(void) const { return 2; }
   virtual int numParams(void) const { return 3; }
   virtual int computeCommands(void);
@@ -93,8 +87,6 @@ public:
 
   // methods from baseModule
   virtual int isHolonomic(void) const { return 1; }
-  virtual int isPlanar(void) const { return 0; }
-  virtual int isFreeFlying(void) const { return 1; }
   virtual int numConnectors(void) const { return 2; }
 };
 
@@ -115,12 +107,9 @@ public:
 
   virtual int stateSize(void) const { return 6; }
 
-  virtual int isFixed(void) const { return fixed; }
   virtual int numParams(void) const { return 5; }
-  virtual int isPlanar(void) const { return 1; }
   virtual int isHolonomic(void) const { return 0; }
   virtual int numConnectors(void) const { return 1; }
-  virtual int isFreeFlying(void) const { return 0; }
   virtual double maneuverRadius(void) const { return wheelbase; }
   virtual int computeCommands(void);
 
@@ -139,12 +128,9 @@ public:
 
   virtual int stateSize(void) const { return 6; }
 
-  virtual int isFixed(void) const { return fixed; }
   virtual int numParams(void) const { return 5; }
-  virtual int isPlanar(void) const { return 1; }
   virtual int isHolonomic(void) const { return 0; }
   virtual int numConnectors(void) const { return 1; }
-  virtual int isFreeFlying(void) const { return 0; }
   virtual double maneuverRadius(void) const { return wheelbase/2.0; }
   virtual int computeCommands(void);
 
@@ -159,12 +145,9 @@ public:
 
   virtual int stateSize(void) const { return 6; }
 
-  virtual int isFixed(void) const { return fixed; }
   virtual int numParams(void) const { return 5; }
-  virtual int isPlanar(void) const { return 1; }
   virtual int isHolonomic(void) const { return 1; }
   virtual int numConnectors(void) const { return 1; }
-  virtual int isFreeFlying(void) const { return 1; }
   virtual double maneuverRadius(void) const { return 0; }
   virtual int computeCommands(void);
 
@@ -214,8 +197,6 @@ public:
 
   // methods from baseModule
   virtual int isHolonomic(void) const { return 1; }
-  virtual int isPlanar(void) const { return 0; }
-  virtual int isFreeFlying(void) const { return 1; }
 };
 
 
