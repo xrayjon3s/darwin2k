@@ -139,6 +139,7 @@ public:
   DECLARE_PARENT_CLASS(wheelModule);
 
   virtual int numParams(void) const { return 2; }
+  virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 1; }
   virtual int requiresContext(void) const { return 0; }
   virtual int createGeometry(module::handedness which);
@@ -157,6 +158,7 @@ public:
   DECLARE_PARENT_CLASS(wheelModule);
 
   virtual int numParams(void) const { return 1; }
+  virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 1; }
   virtual int requiresContext(void) const { return 0; }
   virtual int createGeometry(module::handedness which);
@@ -195,6 +197,7 @@ public:
   DECLARE_PARENT_CLASS(footModule);
 
   virtual int numParams(void) const { return 3; }
+  virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 1; }
   virtual int requiresContext(void) const { return 0; }
   virtual int createGeometry(module::handedness which);
@@ -206,8 +209,8 @@ public:
  * <ul>
  * <li> 0 - overall length 
  * <li> 1 - height
- * <li>2 - width
- * <li>3 - thickness
+ * <li> 2 - width
+ * <li> 3 - thickness
  */
 class hexapodBase : public baseModule {
 public:
@@ -220,6 +223,7 @@ public:
 
   // methods from module 
   virtual int numParams(void) const { return 4; } 
+  virtual paramSpec * getParamSpec(void) const;
   virtual int numDOF(void) const { return 6; };
   virtual int requiresContext(void) const { return 0; }
   virtual int numConnectors(void) const { return 9; }

@@ -49,6 +49,17 @@ ptrList prismaticTube::depTab;
 
 int duplicatePrismaticCollisionBug = 0;
 
+paramSpec * elbowJoint2::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-motor",     "motor selection (int)",    0.0, NULL, NULL },
+    { "sel-gearbox",   "gearbox selection (int)",  0.0, NULL, NULL },
+    { "sel-material",  "material selection (int)", 0.0, NULL, NULL },
+    { "joint-offset",  "joint angle offset (deg)", 0.0, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
 int elbowJoint2::createGeometry(handedness whichSide) {
   const component *temp;
   int errors = 0;
@@ -166,6 +177,19 @@ int elbowJoint2::createGeometry(handedness whichSide) {
   assignConnectorIDs();
 
   return (errors == 0);
+}
+
+paramSpec * offsetElbow::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-motor",     "motor selection (int)",    0.0, NULL, NULL },
+    { "sel-gearbox",   "gearbox selection (int)",  0.0, NULL, NULL },
+    { "sel-material",  "material selection (int)", 0.0, NULL, NULL },
+    { "joint-offset",  "joint angle offset (deg)", 0.0, NULL, NULL },
+    { "wall-thick",    "wall thickness (m)",       0.1, NULL, NULL },
+    { "offset-dist",   "offset distance (m)",      0.5, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
 }
 
 int offsetElbow::createGeometry(handedness whichSide) {
@@ -476,6 +500,18 @@ int inlineRevolute2::computeDeflections(ownerSegment *ms,
   return 1;
 }
 
+paramSpec * rightAngleJoint::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-motor",     "motor selection (int)",    0.0, NULL, NULL },
+    { "sel-gearbox",   "gearbox selection (int)",  0.0, NULL, NULL },
+    { "sel-material",  "material selection (int)", 0.0, NULL, NULL },
+    { "out-diameter",  "outer diameter (m)",       0.0, NULL, NULL },
+    { "wall-thick",    "wall thickness (m)",       0.1, NULL, NULL },
+    { "length",        "overall-length (m)",       1.0, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
 
 int rightAngleJoint::createGeometry(handedness whichSide) {
   const component *temp;
@@ -1422,6 +1458,26 @@ const char *scaraPartNames[] = {
   "scaraTube2",
 };
 
+paramSpec * scaraElbow::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-motor-0",   "motor selection -- joint 0 (int)",   0.0, NULL, NULL },
+    { "sel-gearbox-0", "gearbox selection -- joint 0 (int)", 0.0, NULL, NULL },
+    { "sel-motor-1",   "motor selection -- joint 1 (int)",   0.0, NULL, NULL },
+    { "sel-gearbox-1", "gearbox selection -- joint 1 (int)", 0.0, NULL, NULL },
+    { "sel-motor-2",   "motor selection -- joint 2 (int)",   0.0, NULL, NULL },
+    { "sel-gearbox-2", "gearbox selection -- joint 2 (int)", 0.0, NULL, NULL },
+    { "sel-material",  "material selection (int)",      0.0, NULL, NULL },
+    { "length",        "joint-to-joint length",         1.0, NULL, NULL },
+    { "link-0-OD",     "outer-diameter (link 0) (m)",   0.5, NULL, NULL },
+    { "link-0-wthick", "wall thickness (link 0) (m)",   0.1, NULL, NULL },
+    { "link-1-OD",     "outer-diameter (link 1) (m)",   0.5, NULL, NULL },
+    { "link-1-wthick", "wall thickness (link 1) (m)",   0.1, NULL, NULL },
+    { "inv-final-jnt", "inverted-final-joint? (lsb)",   0.0, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
 int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
 				    double angleOffset3) {
   const component *temp;
@@ -1763,6 +1819,29 @@ int scaraElbow::computeDeflections(ownerSegment *ms,
   return 1;
 }
 
+paramSpec * scaraElbow2::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-motor-0",   "motor selection -- joint 0 (int)",   0.0, NULL, NULL },
+    { "sel-gearbox-0", "gearbox selection -- joint 0 (int)", 0.0, NULL, NULL },
+    { "sel-motor-1",   "motor selection -- joint 1 (int)",   0.0, NULL, NULL },
+    { "sel-gearbox-1", "gearbox selection -- joint 1 (int)", 0.0, NULL, NULL },
+    { "sel-motor-2",   "motor selection -- joint 2 (int)",   0.0, NULL, NULL },
+    { "sel-gearbox-2", "gearbox selection -- joint 2 (int)", 0.0, NULL, NULL },
+    { "sel-material",  "material selection (int)",      0.0, NULL, NULL },
+    { "length",        "joint-to-joint length",         1.0, NULL, NULL },
+    { "link-0-OD",     "outer-diameter (link 0) (m)",   0.5, NULL, NULL },
+    { "link-0-wthick", "wall thickness (link 0) (m)",   0.1, NULL, NULL },
+    { "link-1-OD",     "outer-diameter (link 1) (m)",   0.5, NULL, NULL },
+    { "link-1-wthick", "wall thickness (link 1) (m)",   0.1, NULL, NULL },
+    { "inv-final-jnt", "inverted-final-joint? (lsb)",   0.0, NULL, NULL },
+    { "joint-0-off",   "joint angle offset (joint 0, deg)", 0.0, NULL, NULL },
+    { "joint-1-off",   "joint angle offset (joint 1, deg)", 0.0, NULL, NULL },
+    { "joint-2-off",   "joint angle offset (joint 2, deg)", 0.0, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
 int scaraElbow2::createGeometry(handedness whichSide) {
   return scaraElbow::createScaraGeometry(getParam(13)->val,
 					 getParam(14)->val,
@@ -1813,6 +1892,19 @@ int scaraElbow::initializeDependencyTable(void) {
   return 1;
 }
 
+paramSpec * inlineRevolute2::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-motor",     "motor selection (int)",    0.0, NULL, NULL },
+    { "sel-gearbox",   "gearbox selection (int)",  0.0, NULL, NULL },
+    { "sel-material",  "material selection (int)", 0.0, NULL, NULL },
+    { "out-diameter",  "outer diameter (m)",       0.0, NULL, NULL },
+    { "wall-thick",    "wall thickness (m)",       0.1, NULL, NULL },
+    { "length",        "overall-length (m)",       1.0, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
 int inlineRevolute2::initializeDependencyTable(void) {
   if (depTab.n > 0) return 0;
 
@@ -1861,6 +1953,20 @@ int offsetElbow::initializeDependencyTable(void) {
   return 1;
 }
 
+paramSpec * prismaticBeam2M::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-motor",     "motor selection (int)",    0.0, NULL, NULL },
+    { "sel-gearbox",   "gearbox selection (int)",  0.0, NULL, NULL },
+    { "sel-leadscrew", "leadScrew selection (int)", 0.0, NULL, NULL },
+    { "sel-material",  "material selection (int)", 0.0, NULL, NULL },
+    { "out-width",     "outer width (m)",          0.3, NULL, NULL },
+    { "wall-thick",    "wall thickness (m)",       0.1, NULL, NULL },
+    { "length",        "overall-length (m)",       1.0, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
 int prismaticBeam2M::initializeDependencyTable(void) {
   if (depTab.n > 0) return 0;
 
@@ -1878,6 +1984,20 @@ int prismaticBeam2M::initializeDependencyTable(void) {
   return 1;
 }
 
+paramSpec * prismaticBeam3M::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-motor",     "motor selection (int)",    0.0, NULL, NULL },
+    { "sel-gearbox",   "gearbox selection (int)",  0.0, NULL, NULL },
+    { "sel-leadscrew", "leadScrew selection (int)", 0.0, NULL, NULL },
+    { "sel-material",  "material selection (int)", 0.0, NULL, NULL },
+    { "out-width",     "outer width (m)",          0.3, NULL, NULL },
+    { "wall-thick",    "wall thickness (m)",       0.1, NULL, NULL },
+    { "length",        "overall-length (m)",       1.0, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
 int prismaticBeam3M::initializeDependencyTable(void) {
   if (depTab.n > 0) return 0;
 
@@ -1893,6 +2013,20 @@ int prismaticBeam3M::initializeDependencyTable(void) {
   depTab.addPtr(NULL);   // length
 
   return 1;
+}
+
+paramSpec * prismaticTube::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-motor",     "motor selection (int)",    0.0, NULL, NULL },
+    { "sel-gearbox",   "gearbox selection (int)",  0.0, NULL, NULL },
+    { "sel-leadscrew", "leadScrew selection (int)", 0.0, NULL, NULL },
+    { "sel-material",  "material selection (int)", 0.0, NULL, NULL },
+    { "out-width",     "outer width (m)",          0.3, NULL, NULL },
+    { "wall-thick",    "wall thickness (m)",       0.1, NULL, NULL },
+    { "length",        "overall-length (m)",       1.0, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
 }
 
 int prismaticTube::initializeDependencyTable(void) {

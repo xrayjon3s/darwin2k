@@ -131,6 +131,15 @@ triple wheelModule::omega(void) const {
   return jt->axis[0]*jt->vel(0); 
 }
 
+paramSpec * simpleWheel::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "radius",   "wheel radius (m)", 0.5, NULL, NULL },
+    { "width",    "wheel width  (m)", 0.2, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
 int simpleWheel::createGeometry(module::handedness which) {
   radius = getParam(0)->val;
   width = getParam(1)->val;
@@ -144,6 +153,14 @@ int simpleWheel::createGeometry(module::handedness which) {
   assignConnectorIDs();
 
   return 1;
+}
+
+paramSpec * sphericalWheel::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "radius",   "wheel radius (m)", 0.5, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
 }
 
 int sphericalWheel::createGeometry(module::handedness which) {
@@ -166,6 +183,16 @@ int sphericalWheel::createGeometry(module::handedness which) {
   assignConnectorIDs();
 
   return 1;
+}
+
+paramSpec * simpleFoot::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "length",    "foot length (m)",    0.5, NULL, NULL },
+    { "diameter",  "tube diameter (m)",  0.5, NULL, NULL },
+    { "thickness", "tube thickness (m)", 0.1, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
 }
 
 int simpleFoot::createGeometry(module::handedness which) {
@@ -203,6 +230,17 @@ int simpleFoot::createGeometry(module::handedness which) {
 }
 
 
+
+paramSpec * hexapodBase::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "length",    "overall length (m)",  1.0, NULL, NULL },
+    { "height",    "base height (m)",     0.5, NULL, NULL },
+    { "width",     "base width (m)",      0.5, NULL, NULL },
+    { "thickness", "base thickness (m)",  0.1, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
 
 int hexapodBase::createGeometry(handedness which) {
   double l = getParam(0)->val;

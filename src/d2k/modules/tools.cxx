@@ -27,6 +27,14 @@
 DEFINE_CLASS_ID(simpleTool);
 DEFINE_CLASS_ID(palletFork);
 
+paramSpec * simpleTool::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "dim",     "size (m)",    1.0, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
 int simpleTool::createGeometry(handedness which) {
   double dim = getParam(0)->val;
 

@@ -119,6 +119,17 @@ int counterWeight::createGeometry(handedness which) {
   return 1;
 } 
 
+paramSpec * hollowTube::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-material",  "material selection (int)", 0.0, NULL, NULL },
+    { "length",        "length (m)",               0.0, NULL, NULL },
+    { "diameter",      "outer diameter (m)",       0.4, NULL, NULL },
+    { "thickness",     "wall thickness (m)",       0.1, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
 int hollowTube::createGeometry(handedness which) {
   const component *temp = getComponent(0);
   if (temp) mat = *(material *)temp;
@@ -183,6 +194,17 @@ int hollowTube::computeDeflections(ownerSegment *ms, linkForceContext *lf,
 			trans, rot);
 
   return 1;
+}
+
+paramSpec * elbowLink2::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-material",  "material selection (int)", 0.0, NULL, NULL },
+    { "length",        "length (m)",               0.0, NULL, NULL },
+    { "diameter",      "outer diameter (m)",       0.4, NULL, NULL },
+    { "thickness",     "wall thickness (m)",       0.1, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
 }
 
 int elbowLink2::createGeometry(handedness which) {
@@ -277,6 +299,19 @@ int elbowLink2::computeDeflections(ownerSegment *ms,
 			trans, rot);
   
   return 1;
+}
+
+paramSpec * rockerTube::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-material",  "material selection (int)", 0.0, NULL, NULL },
+    { "length",        "length (m)",               0.0, NULL, NULL },
+    { "diameter",      "outer diameter (m)",       0.4, NULL, NULL },
+    { "thickness",     "wall thickness (m)",       0.1, NULL, NULL },
+    { "connector-loc", "fraction of length where connector is located",
+      0.5, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
 }
 
 int rockerTube::createGeometry(handedness which) {

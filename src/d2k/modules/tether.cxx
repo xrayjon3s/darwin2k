@@ -12,6 +12,19 @@ ptrList tetherModule::depTab;
 
 tetherModule *theTether = NULL;
 
+paramSpec * tetherModule::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-motor",     "motor selection (int)",    1.0, NULL, NULL },
+    { "sel-gearhead",  "gearhead selection (int)", 1.0, NULL, NULL },
+    { "sel-material",  "material selection (int)", 1.0, NULL, NULL },
+    { "diameter",      "reel diameter (m)",   0.5, NULL, NULL },
+    { "width",         "reel width (m)",      0.3, NULL, NULL },
+    { "thickness",     "plate thickness (m)", 0.1, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
 int tetherModule::createGeometry(handedness whichSide) {
   const component *temp;
   int errors = 0;

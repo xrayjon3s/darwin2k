@@ -77,6 +77,7 @@ public:
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 4; }
+  virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 3; }
 };
 
@@ -104,6 +105,7 @@ public:
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 6; }
+  virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
@@ -137,6 +139,7 @@ public:
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 6; }
+  virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
@@ -174,6 +177,7 @@ public:
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 6; }
+  virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
@@ -215,6 +219,7 @@ public:
   virtual int isBase(void) const { return 0; }
   virtual int isFixed(void) const { return 0; }
   virtual int numParams(void) const { return 7; }
+  virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
@@ -254,6 +259,7 @@ public:
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 7; }
+  virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
@@ -292,6 +298,7 @@ public:
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 7; }
+  virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
@@ -339,6 +346,7 @@ public:
 
   virtual int numDOF(void) const { return 3; }
   virtual int numParams(void) const { return 13; }
+  virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 4; }
 
   virtual int postInstantiationInit(void); 
@@ -383,6 +391,7 @@ public:
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 16; }
+  virtual paramSpec * getParamSpec(void) const;
 };
 
 //######################################################################

@@ -101,6 +101,7 @@ class tetherModule : public componentJoint {
 
   virtual int numDOF(void) const { return 1; }
   virtual int numParams(void) const { return 6; }
+  virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 1; }
 
   virtual int postInstantiationInit(void); 

@@ -30,6 +30,7 @@ public:
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 1; }
+  virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 1; }
   virtual int requiresContext(void) const { return 0; }
 };

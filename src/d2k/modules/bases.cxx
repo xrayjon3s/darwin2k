@@ -36,6 +36,22 @@ DEFINE_CLASS_ID(offroadChassis4WS);
 DEFINE_CLASS_ID(mechanumBase);
 DEFINE_CLASS_ID(rockerBase);
 
+paramSpec * fixedBase::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "x-loc",  "base X location (m)", 0.0, NULL, NULL },
+    { "y-loc",  "base Y location (m)", 0.0, NULL, NULL },
+    { "z-loc",  "base Z location (m)", 0.0, NULL, NULL },
+    { "notused-1",  "(dummy arg)", 0.0, NULL, NULL },
+    { "notused-2",  "(dummy arg)", 0.0, NULL, NULL },
+    { "notused-3",  "(dummy arg)", 0.0, NULL, NULL },
+    { "x-size", "base X location (m)", 1.0, NULL, NULL },
+    { "y-size", "base X location (m)", 1.0, NULL, NULL },
+    { "z-size", "base X location (m)", 1.0, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
 int fixedBase::createGeometry(handedness which) {
   part *p1 = createBlockPart(triple(getParam(X_SIZE)->val,
 				    getParam(Y_SIZE)->val,
@@ -56,6 +72,16 @@ int fixedBase::createGeometry(handedness which) {
   baseType = FIXED_BASE;
 
   return 1;
+}
+
+paramSpec * testBase::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "x-size", "base X location (m)", 1.0, NULL, NULL },
+    { "y-size", "base X location (m)", 1.0, NULL, NULL },
+    { "z-size", "base X location (m)", 1.0, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
 }
 
 int testBase::createGeometry(handedness which) {
@@ -155,6 +181,16 @@ int testBase::integrateCommand(double *cmd, double *state,
   return 1;
 }
 
+paramSpec * virtualBase::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "root-idx", 
+      "indicates the endpoint that should be treated as the configuration's "
+      "root link", 0, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
 int virtualBase::createGeometry(handedness which) {
   baseType = FREE_BASE;
   whichEndPoint = getParam(0)->ival;
@@ -219,6 +255,18 @@ link *virtualBase::getDesiredRootLink(void) {
 //    2 - chassis height
 //    3 - front-to-back location of connector
 //    4 - wheel radius
+paramSpec * offroadChassis::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "length", "chassis length (m)", 1, NULL, NULL },
+    { "width",  "chassis width (m)",  1, NULL, NULL },
+    { "height", "chassis height (m)", 1, NULL, NULL },
+    { "connector-loc",
+      "front-to-back location of connector (m)",  0.5, NULL, NULL },
+    { "radius", "wheel radius (m)",   0.2, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
 
 int offroadChassis::createGeometry(handedness which) {
   int error = 0;
@@ -644,6 +692,24 @@ int mechanumBase::integrateCommand(double *cmd, double *state,
 //////////////////////////////////////////////////////////////////////
 // rockerBase
 //////////////////////////////////////////////////////////////////////
+
+paramSpec * rockerBase::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "length",    "base length (m)", 1, NULL, NULL },
+    { "width",     "base width (m)",  1, NULL, NULL },
+    { "height",    "base height (m)", 1, NULL, NULL },
+    { "thickness", "base thickness (m)", 0.2, NULL, NULL },
+    { "rocker-loc",
+       "front-to-back location of rocker (m)",  0.5, NULL, NULL },
+    { "tube-diameter",  "rocker tube diameter (m)",  0.2, NULL, NULL },
+    { "tube-thickness", "rocker tube thickness (m)", 0.2, NULL, NULL },
+    { "tube-length",    "rocker tube length (m)",    0.2, NULL, NULL },
+
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
 
 int rockerBase::createGeometry(handedness which) {
   int errors = 0;

@@ -59,6 +59,7 @@ public:
 
   virtual int numConnectors(void) const { return 1; }
   virtual int numParams(void) const { return 9; }
+  virtual paramSpec * getParamSpec(void) const;
   virtual int stateSize(void) const { return 0; }
 
   virtual int createGeometry(handedness which);
@@ -78,7 +79,9 @@ public:
 
   virtual int numConnectors(void) const { return 2; }
   virtual int numParams(void) const { return 3; }
+  virtual paramSpec * getParamSpec(void) const;
   virtual int computeCommands(void);
+
 
   virtual int createGeometry(handedness which);
 
@@ -113,6 +116,7 @@ public:
 
   virtual link *getDesiredRootLink(void);
   virtual int numParams(void) const { return 1; }
+  virtual paramSpec * getParamSpec(void) const;
   virtual int createGeometry(handedness which);
 
   // methods from baseModule
@@ -140,6 +144,7 @@ public:
   virtual int stateSize(void) const { return 6; }
 
   virtual int numParams(void) const { return 5; }
+  virtual paramSpec * getParamSpec(void) const;
   virtual int isHolonomic(void) const { return 0; }
   virtual int numConnectors(void) const { return 1; }
   virtual double maneuverRadius(void) const { return wheelbase; }
@@ -223,6 +228,7 @@ public:
 
   // methods from module 
   virtual int numParams(void) const { return 8; } 
+  virtual paramSpec * getParamSpec(void) const;
   virtual int numDOF(void) const { return 6; };
   virtual int requiresContext(void) const { return 0; }
   virtual int numConnectors(void) const { return 4; }
