@@ -23,6 +23,31 @@ dnl Trying to make linking modules somewhat portable....
 LIBDL=${lt_cv_dlopen_libs:--ldl}
 AC_SUBST(LIBDL)
 
+
+dnl This is to enable some experimental code and not mess-up the
+dnl  production package
+AC_ARG_ENABLE(phooey,
+ [ --enable-phooey             Experimental code from underdog])
+if test "$enable_phooey" = no; then enable_phooey=""; fi
+if test "$enable_phooey"; then
+  AM_PATH_GLIB(1.2.0)
+  if test "$GLIB_LIBS"; then
+    AC_DEFINE([HAVE_GLIB],1,[Defined if we can link against glib])
+  else
+    enable_phooey=""
+  fi
+  if test "$enable_phooey"; then
+    AC_DEFINE([USING_PHOOEY],1,
+	      [Defined if we are using experimental underdog code])
+  fi
+fi
+AM_CONDITIONAL(USE_PHOOEY, test "$enable_phooey")
+AC_SUBST(PHOOEY_LIBS)
+PHOOEY_LIBS="$GLIB_LIBS"
+AC_SUBST(PHOOEY_CFLAGS)
+PHOOEY_CFLAGS="$GLIB_CFLAGS"
+
+
 dnl check for some header files
 AC_CHECK_HEADERS(string.h bstring.h strings.h unistd.h)
 
@@ -36,9 +61,9 @@ D2K_XML
 AM_CONDITIONAL(D2KXML, test "$enable_xml")
 
 dnl --- Can we build the new, experimental GtkGLArea interface code ---
-D2K_GTKGL
+dnl D2K_GTKGL
 # Used in src/dyno/dynoDisp/Makefile.am
-AM_CONDITIONAL(D2KGTKGL, test "$enable_gtk")
+dnl AM_CONDITIONAL(D2KGTKGL, test "$enable_gtk")
 
 dnl --- Figure-out how to use XFORMS, if it is available --
 if test -z "$GLULIB" -o x$enable_xforms '=' xno; then
@@ -163,13 +188,11 @@ if test x$with_rtc '=' xno; then
 else
     echo "--- Configured to build RTC-dependent targets ---"
 fi
-if test -z "$enable_gtk"; then
-    echo "--- Configured *not* to build GtkGL-dependent targets ---"
-else
-    echo "--- Configured to build experimental GtkGL-dependent targets ---"
-fi
 if test -z "$enable_xml"; then
     echo "--- Configured *not* to build XML support ---"
 else
     echo "--- Configured to build XML support ---"
+fi
+if test "$enable_phooey"; then
+    echo "--- Cool!  You're got Phooey! ---"
 fi
