@@ -26,12 +26,15 @@
 #include <rtc.h>
 #include <parseCfg.h>
 #include <genOps.h>
+#include <ctype.h>
 
 static char *serverName;
 static cfgMsgData cfgMsg;
 static cfgMsgData cfgMsg2;
 static evaluatorReadyMsgData evalReadyMsg;
 static evaluationResult resultMsg;
+
+ptrHash *evalHash = NULL;
 
 int cfgsSent = 0;
 int resultsRecvd = 0;
@@ -40,6 +43,53 @@ static int debug;
 int numEvaluators = 0;
 
 static FILE *bombFP = NULL;
+
+unsigned long evalHashFunc(const char *evalName) {
+  const char *c;
+  if (!evalName) return 0;
+  unsigned long key = 0;
+
+  for (c = evalName+5; c; c++) {
+    if (*c == '-') continue;
+    unsigned char ch = tolower(*c);
+    unsigned long chKey = 0;
+
+    if (ch >= '0' && ch <= '9') {
+      chKey = ch - '0';
+    } else if (ch >= 'a' && ch <= 'z') {
+      chKey = (ch - 'a')%10;
+    }
+    key = (key*10 + chKey);
+  }
+
+  return key;
+}
+
+void updateEvalHash(const char *evalName) {
+  unsigned long key = evalHashFunc(evalName);
+  int i;
+
+  ptrList *p = evalHash->getBin(key);
+  if (!p) {
+    logWarning("updateEvalHash");
+    logPrintf("  no bin in hash table for evaluator %s\n", evalName);
+    return;
+  }
+
+  for (i = 0; i < p->n; i++) {
+    const char *recName = (const char *)(p->list[i]);
+    if (!strcmp(recName, evalName)) {
+      numEvaluators--;
+      delete recName;
+      p->removePtr(i);
+      return;
+    }
+  }
+
+  logWarning("updateEvalHash");
+  logPrintf("  didn't find evaluator %s in evalHash\n", evalName);
+  return;
+}
 
 void resetTimer(void) {
   startSecs = (ulong)getSecs();
@@ -71,6 +121,11 @@ void sendCfg(configuration *cfg, char *moduleName) {
 void handleNewConnections(pmObject *obj) {
   while(RTC_IS_OK(rtcRecvMessage(NULL, EVAL_STARTUP_MSG_ID, &evalReadyMsg,
 				 RTC_NO_WAIT))) {
+    char *evalName = copyString(evalReadyMsg.moduleName);
+    unsigned long key = evalHashFunc(evalName);
+
+    evalHash->addPtr(evalName, key);
+    
     numEvaluators++;
     logPrintf("evaluator %s connected [total %d].\n", evalReadyMsg.moduleName,
 	      numEvaluators);
@@ -236,6 +291,7 @@ void checkConnections(pmObject *obj) {
     } else {
       logPrintf("Connection died [1]: %s\n", rec->evalName);
       writeBombCfg(rec);
+      updateEvalHash(rec->evalName);
     }
 
     obj->removePendingHead();
@@ -261,6 +317,7 @@ void checkConnections(pmObject *obj) {
 	logPrintf("  prev: %d  next: %d\n",
 		  prev->cfg->id, rec->next ? rec->next->cfg->id : -1);
 	writeBombCfg(rec);
+	updateEvalHash(rec->evalName);
       }
       cfgRecord *next = rec->next;
       delete rec;
@@ -271,7 +328,7 @@ void checkConnections(pmObject *obj) {
 	obj->pendingQTail = prev;
       }
       obj->pendingQlen--; 
-      logPrintf("number of evaluators left: %d\n", --numEvaluators);
+      logPrintf("number of evaluators left: %d\n", numEvaluators);
    } else {
       prev = rec;
       rec = rec->next;
@@ -321,6 +378,9 @@ void initComm(void) {
 			      EVAL_KILL_MSG_ID, RTC_NO_QUEUE}
   };
 		
+
+  evalHash = new ptrHash(200);
+  
   logPrintf("Opening communications.\n");
 
   serverName = getenv("RTCHOST");
