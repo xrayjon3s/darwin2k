@@ -477,24 +477,15 @@ void configuration::computeDynamics(void) {
       logPrintf("constraintDOFs: %d\n", constraintDOFs);
     }    
 
-    // resize svContexts (including base)
-    //if (baseIsMobile()) getBase()->sv->resize(newSize);
-    for (i = 0; i < numChains(); i++) {
-      c = getChain(i);
-      //c->sv->resize(newSize);
-    }
-
     // resize constraints and set offsets
     int idx = 0;
     for (i = 0; i < numBConstraints(); i++) {
       bconstraint *bc = getBConstraint(i);
-      //bc->resize(newSize);
       bc->setIndex(idx);
       idx += bc->dim();
     }
     for (i = 0; i < numUConstraints(); i++) {
       uconstraint *uc = getUConstraint(i);
-      //uc->resize(newSize);
       uc->setIndex(idx);
       idx += uc->dim();
     }
@@ -579,7 +570,7 @@ void configuration::computeDynamics(void) {
       getBConstraint(i)->updateFlags();
     }
     for (i = 0; i < uconstraints->n; i++) {
-      getUConstraint(i)->setDirtyFlags();
+      getUConstraint(i)->updateFlags();
     }
 
     // equations have changed, so recompute dynamics
