@@ -1597,10 +1597,6 @@ inline double abs(const quaternion &q) {
   return sqrt(q.r*q.r + q.i*q.i + q.j*q.j + q.k*q.k);
 }
 
-inline quaternion normalize(const quaternion &q) {
-  return quaternion(q/abs(q));
-}
-
 inline quaternion quaternion::operator-(void) const {
   return quaternion(-r, -i, -j, -k);
 }
@@ -1627,6 +1623,10 @@ inline quaternion &quaternion::operator/=(double d) {
 
 inline quaternion operator/(const quaternion &q, double d) {
   return quaternion(q.r/d, q.i/d, q.j/d, q.k/d);
+}
+
+inline quaternion normalize(const quaternion &q) {
+  return quaternion(q/abs(q));
 }
 
 inline quaternion operator+(const quaternion &q1, const quaternion &q2) {
