@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: csolve.cxx,v 1.26 2002/02/28 15:33:36 xrayjones Exp $
+//   $Id: csolve.cxx,v 1.27 2002/03/02 17:31:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: csolve.cxx,v $
+//   Revision 1.27  2002/03/02 17:31:23  xrayjones
+//   Fixing impulse stuff for featherstone dynamics
+//
 //   Revision 1.26  2002/02/28 15:33:36  xrayjones
 //   Featherstone constraint stuff
 //
@@ -452,6 +455,7 @@ void constraintSolver::computeImpulseVector(vector &bi) {
 	addToB(bi, Jcl, sv, c->findex);
       }
     }
+    bi.negate();
   } else {
     bi = -(Jc*(*mech->systemVel));
   }
@@ -548,14 +552,17 @@ int constraintSolver::computeImpulse(void) {
 
     if (verboseLevel >= SO_DEBUG) {
       PRINT_VECTOR(x);
-      PRINT_VECTOR(A*x-bi);
     }
-    // compute dvel, the change in velocity 
-    dvel = x*JcMinv;
-    satisfied = 1;
+
+    if (!useFeatherstoneConstraints) {
+      dvel = x*JcMinv;
+    }
+    vector b2 = A*x - bi;
 
     // compute the new velocity at each contact
-    vector b2 = Jc*(*mech->systemVel + dvel);
+
+    satisfied = 1;
+
     for (i = 0; i < n; i++) {
       constraint *c = constraintFromIndex[i];
       if (ignored[i] && b2(i) < -c->cDotTol && !c->isFrictional(i)) {
@@ -569,12 +576,6 @@ int constraintSolver::computeImpulse(void) {
       }
     }
 
-    if (verboseLevel >= SO_DEBUG) {
-      PRINT_VECTOR(b2);
-      PRINT_VECTOR(*mech->systemVel);
-      PRINT_VECTOR(dvel);
-      PRINT_VECTOR(*mech->systemVel+dvel);
-    }
   }
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("iterations: %d\n", iterations);
@@ -663,12 +664,10 @@ int constraintSolver::computeConsistencyImpulse(void) {
       return 0;
     }
 
-    if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(x);
-    //dvel = MinvJcT*x;
-    dvel = x*JcMinv;
     satisfied = 1;
 
-    vector b2 = Jc*(*mech->systemVel + dvel);
+    vector b2 = A*x - bi;
+
     for (i = 0; i < n; i++) {
       constraint *c = constraintFromIndex[i];
       if (ignored[i] && b2(i) < -c->cDotTol && !c->isFrictional(i)) {
@@ -680,12 +679,6 @@ int constraintSolver::computeConsistencyImpulse(void) {
       }
     }
 
-    if (verboseLevel >= SO_DEBUG) {
-      PRINT_VECTOR(b2);
-      PRINT_VECTOR(*mech->systemVel);
-      PRINT_VECTOR(dvel);
-      PRINT_VECTOR(*mech->systemVel+dvel);
-    }
   }
 
   if (verboseLevel >= SO_DEBUG) {
@@ -697,7 +690,7 @@ int constraintSolver::computeConsistencyImpulse(void) {
 //////////////////////////////////////////////////////////////////////
 //
 // int constraintSolver::applyImpulse(void)
-//   applies the impulse dvel computed by computeImpulse() or
+//   applies the impulse dvel (or x) computed by computeImpulse() or
 //   computeConsistencyImpulse().  Mostly just updates the
 //   mechanism's state variables and then calls 
 //   mechanism::updateAfterImpulse() to update s-val constant
@@ -712,46 +705,48 @@ int constraintSolver::computeConsistencyImpulse(void) {
 int constraintSolver::applyImpulse(void) {
   int i, j;
 
-  *mech->systemVel += dvel;
-
-  // need to update mechanism state; re-evaluate s-vals to reflect changes
-  vector TmV(mech->systemDOFs);
-  mech->updateAfterImpulse(&TmV);
-
-  // need to recompute bc, since it depends on constraint::eval()
-  // also, check to see if any constraints have become deactivated by
-  // the impulse (stiction, for example, if a joint velocity is now
-  // nonzero).  Note that technically we should also see if any new
-  // constraints are active, but that could lead to infinite loops so 
-  // we'll skip it. 
-
-  for (i = 0; i < numConstraints(); i++) {
-    constraint *c = getConstraint(i);
-    for (j = 0; j < c->dim(); j++) {
-      bc(j+c->findex) = *(c->getCoefficients(j));
-    }
-#if 0
-    if (!c->active) {
-      // bail now; we'll need to recompute matrices and such
-      return 2;
-    }
-#endif
+  if (verboseLevel >= SO_DEBUG) {
+    PRINT_VECTOR(*mech->systemVel);
+    PRINT_VECTOR(*mech->systemAcc);
   }
 
-  // update b as well
-  b = bc + JcMinv*TmV;
-  a = b;
+  if (useFeatherstoneConstraints) {
+    mech->applyImpulseF(x);
+  } else {
+    // need to update mechanism state; re-evaluate s-vals to reflect changes
+    vector TmV(mech->systemDOFs);
+    *mech->systemVel += dvel;
+    PRINT_VECTOR(dvel);
+
+    mech->updateAfterImpulse(&TmV);
+
+    // need to recompute bc, since it depends on constraint::eval()
+    // also, check to see if any constraints have become deactivated by
+    // the impulse (stiction, for example, if a joint velocity is now
+    // nonzero).  Note that technically we should also see if any new
+    // constraints are active, but that could lead to infinite loops so 
+    // we'll skip it. 
+
+    for (i = 0; i < numConstraints(); i++) {
+      constraint *c = getConstraint(i);
+      for (j = 0; j < c->dim(); j++) {
+	bc(j+c->findex) = *(c->getCoefficients(j));
+      }
+    }
+
+    // update b as well
+    b = bc + JcMinv*TmV;
+    a = b;
+  }
 
   if (verboseLevel >= SO_DEBUG) {
-    vector vimp = Jc*(*mech->systemVel);
     logPrintf("constraintSolver::applyImpulse\n");
-    PRINT_VECTOR(TmV);	
     PRINT_VECTOR(*mech->Vs);
     PRINT_VECTOR(b);
     PRINT_VECTOR(a);
     PRINT_VECTOR(bc);
     PRINT_VECTOR(*mech->systemVel);
-    PRINT_VECTOR(vimp);
+    PRINT_VECTOR(*mech->systemAcc);
   }
 
   return 1;

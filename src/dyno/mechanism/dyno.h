@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dyno.h,v 1.85 2002/02/27 06:11:22 xrayjones Exp $
+//   $Id: dyno.h,v 1.86 2002/03/02 17:31:24 xrayjones Exp $
 //
 // Change history:
 //   $Log: dyno.h,v $
+//   Revision 1.86  2002/03/02 17:31:24  xrayjones
+//   Fixing impulse stuff for featherstone dynamics
+//
 //   Revision 1.85  2002/02/27 06:11:22  xrayjones
 //   argh
 //
@@ -1969,6 +1972,8 @@ protected:
   int computeIandZ(link *l);
   int updateFeatherstone(const vector &f, link *l = NULL,
 			 const vector *parentDa = NULL);
+  int applyImpulseF(const vector &dv, link *l = NULL,
+		    const vector *parentDv = NULL);
 
   // these are used by dynamicSystem
   int addConstraintToSystem(constraint *c, int checkForResize);

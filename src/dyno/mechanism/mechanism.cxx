@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.83 2002/02/28 17:08:02 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.84 2002/03/02 17:31:24 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.84  2002/03/02 17:31:24  xrayjones
+//   Fixing impulse stuff for featherstone dynamics
+//
 //   Revision 1.83  2002/02/28 17:08:02  xrayjones
 //   Actuator inertias working w/ featherstone
 //
@@ -3769,3 +3772,81 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
 
   return 1;
 }
+
+int mechanism::applyImpulseF(const vector &imp, link *l,
+			     const vector *parentDv) {
+  double dq = 0;
+  double dtemp = 0;
+  vector dv(6);
+  int i;
+  int retval = 1;
+
+  if (!l) {
+    l = root;
+  } 
+
+  logPrintf("applyImpulseF: link %d\n", l->idx);
+
+  if (l->parent) {
+    joint *jt = l->parentJoint;
+
+    if (l->F.ncols > 0) {
+      // vtemp = l->F * imp
+      mvMult(tempV, l->F, imp);
+
+      // dq = s'*l->F*imp
+      vvMult6(dq, jt->st, tempV);
+    } else dq = 0;
+
+    logPrintf("dq: %.3f\n", dq);
+
+    // dv = fromParent*parentDv
+    mvMult6(dv, l->fromParent, *parentDv);
+
+    // tempV = I*fromParent*parentDv
+    mvMult6(tempV, l->I, dv);
+    
+    // dtemp = s'*I*fromParent*parentDv
+    vvMult6(dtemp, jt->st, tempV);
+    
+    // dq = -s'*I*fromParent*parentDv + s'*F*f
+    dq -= dtemp;
+
+    (*systemVel)(jt->offset) += dq;
+    
+    logPrintf("dq: %.3f\n", dq);
+    logPrintf("vel(%d): %.3f\n", jt->offset, 
+	      (*systemVel)(jt->offset));
+    
+    // dv = fromParent*parentDa + s*dq
+    vMultAccum6(dv, jt->s, dq);
+
+    PRINT_VECTOR(dv);
+  } else {
+    // no parent; just compute dv
+    if (baseType == FREE_BASE && l->F.ncols > 0) {
+      mvMult(dv, l->F, imp);
+      PRINT_VECTOR(dv);
+      (*systemVel)(offset+0) += dv(0);
+      (*systemVel)(offset+1) += dv(1);
+      (*systemVel)(offset+2) += dv(2);
+      (*systemVel)(offset+3) += dv(3);
+      (*systemVel)(offset+4) += dv(4);
+      (*systemVel)(offset+5) += dv(5);
+    } else {
+      dv = 0;
+    } 
+  }
+
+  for (i = 0; i < l->numChildren(); i++) {
+    applyImpulseF(imp, l->getChild(i), &dv);
+  }
+
+  if (!l->parent) {
+    retval = setDynamicValues();
+    retval &= computeDynamicsF();
+  }
+
+  return retval;
+}
+
