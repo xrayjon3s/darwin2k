@@ -100,5 +100,6 @@ void continuousSaturationMetric::reset(void) {}
 void linkDeflectionMetric::evaluate(evaluator *ev) {}
 void collisionMetric::evaluate(evaluator *ev) {}
 void wheelSlippageMetric::evaluate(evaluator *ev) {}
+void wheelSlippageMetric::reset(void) {}
 void structuralSafetyMetric::evaluate(evaluator *ev) {}
 
