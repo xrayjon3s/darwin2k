@@ -12,6 +12,10 @@ xml_ldflags_save=$LDFLAGS
 xml_cppflags_save=$CPPFLAGS
 xml_libs_save=$LIBS
 LIBS="$LIBS -lpopt"
+echo ENABLE_XML=$enable_xml
+if test "$enable_xml" = no; then
+    enable_xml=''
+fi
 AC_CHECK_LIB(popt, poptGetContext, D2K_POPT_LIBS=-lpopt, enable_xml='')
 if test "$enable_xml"; then
     D2K_XML_LIBS=$D2K_POPT_LIBS
@@ -54,6 +58,9 @@ AC_SUBST(D2K_GTKGL_CPPFLAGS)
 AC_SUBST(D2K_GTKGL_LIBS)
 AC_ARG_ENABLE(gtk,
  [  --enable-gtk            Enable generation of Gtk interface (experimental)])
+if test "$enable_gtk" = no; then
+    enable_gtk=''
+fi
 gtkgl_ldflags_save=$LDFLAGS
 gtkgl_cppflags_save=$CPPFLAGS
 gtkgl_libs_save=$LIBS
