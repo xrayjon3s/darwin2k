@@ -13,7 +13,8 @@ TEXT_FILES = $(srcdir)/BUGS \
 	$(srcdir)/RELNOTES \
 	$(srcdir)/TROUBLESHOOTING
 
-EXTRA_DIST = autogen.sh BUGS CHANGELOG LICENSE README RELNOTES TODO busy.pl
+EXTRA_DIST = autogen.sh BUGS CHANGELOG LICENSE README RELNOTES TODO busy.pl \
+	depcomp
 
 D2K_DOCFILELIST=$(top_builddir)/doc++.files
 D2K_HTMLBUILDDIR=$(top_builddir)/darwin2k-docs
