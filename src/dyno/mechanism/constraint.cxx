@@ -968,7 +968,6 @@ int planarPinConstraint::init(void) {
   }
 
   if (verboseLevel >= SO_DEBUG) logPrintf("planarPinConstraint::init\n");
-  PRINT_TRIPLE(n);
 
   n.normalize();
 
@@ -980,9 +979,6 @@ int planarPinConstraint::init(void) {
   py = n ^ px;
   py.normalize();
 
-  PRINT_TRIPLE(px);
-  PRINT_TRIPLE(py);
-  
   findex = -1;
   resizeJacobian();
 
