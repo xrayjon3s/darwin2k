@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: roverController2.cxx,v 1.7 2002/04/22 18:06:55 xrayjones Exp $
+//   $Id: roverController2.cxx,v 1.8 2002/06/18 16:02:04 xrayjones Exp $
 //
 // Change history:
 //   $Log: roverController2.cxx,v $
+//   Revision 1.8  2002/06/18 16:02:04  xrayjones
+//   Fixed bug in ackermann
+//
 //   Revision 1.7  2002/04/22 18:06:55  xrayjones
 //   Fixed bug in distToAngle and angleToDist
 //
@@ -561,8 +564,18 @@ int roverController2::ackermann(double radius, double distance, double vel) {
 
   for (i = 0; i < wheels.n; i++) {
     triple disp = jdisp[i];
+    int swapped = 1;
+
     disp(0) += radius;
     double angle = atan2(disp(1), disp(0));
+
+    if (angle > M_PI/2) {
+      angle -= M_PI;
+      swapped = -1;
+    } else if (angle < -M_PI/2) {
+      angle += M_PI;
+      swapped = -1;
+    }
 
     if (steeringCtrl[i]) {
       steeringCtrl[i]->followTrajectory(angle*steeringSign[i], 
@@ -573,7 +586,7 @@ int roverController2::ackermann(double radius, double distance, double vel) {
 
     driveVel[i] = copysign(groundVel*distToAngle, driveSign[i]);
     driveDist[i] = copysign(distance*distToAngle*abs(disp)/fabs(radius),
-			    driveSign[i]);
+			    driveSign[i]*swapped);
     if (driveCtrl[i]) {
       driveCtrl[i]->holdPosition();
     }
