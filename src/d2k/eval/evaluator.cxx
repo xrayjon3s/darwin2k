@@ -47,6 +47,7 @@ evaluator::evaluator(void) {
   verboseLevel = SO_WARNINGS;
   gravity = triple(0, 0, 0);
   useGravity = 0;
+  useDynamicSimulation = 0;
 }
 
 evaluator::~evaluator(void) {
@@ -88,6 +89,7 @@ int evaluator::readParams(const char *filename) {
 
   EVparser.pushContext("evaluator");
 
+  retval &= EVparser.GET_INT(useDynamicSimulation);
   EVparser.GET_DOUBLE(maxRealtime);
   EVparser.GET_INT(startPaused);
   EVparser.GET_DOUBLE(dt);
@@ -125,6 +127,12 @@ int evaluator::init(configuration *Cfg) {
   setPauseState(startPaused);
 
   ds = new dynamicSystem;
+  if (useDynamicSimulation) {
+    ds->setMode(dynamicSystem::DYNAMIC);
+  } else {
+    ds->setMode(dynamicSystem::KINEMATIC);
+  }
+
   if (useGravity) {
     ds->addInfluence(new uniformField(gravity));
   }

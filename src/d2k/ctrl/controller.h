@@ -101,10 +101,13 @@ public:
   //@}
 
   /**
-   * computes a torque command; the current simulation time is supplied
-   * in currentTime.
+   * computes a torque command. The current simulation time is supplied
+   * in currentTime.  If the controller has also computed the acceleration
+   * caused by the torque command and has stored it in accCmd, 
+   * computeAcc should be set to 1 by the method.
    */
-  virtual int computeTorqueCommand(double currentTime) = 0;
+  virtual int computeTorqueCommand(double currentTime,
+				   int &computedAcc) = 0;
 
   /**
    * computes an acceleration command; the current simulation time is supplied

@@ -163,7 +163,8 @@ int ffController::madeProgress(double currentTime) {
   return _madeProgress;
 }
 
-int ffController::computeTorqueCommand(double currentTime) {
+int ffController::computeTorqueCommand(double currentTime, 
+				       int &computedAcc) {
   computeAccelerationCommand(currentTime);
 
   extractMassMatrixBlocks();
@@ -186,8 +187,9 @@ int ffController::computeTorqueCommand(double currentTime) {
   // copy torque command into Tcmd
   bzero(&Tcmd(0), baseSize*sizeof(double)); // base torque is zero
   bcopy(&tc(0), &Tcmd(baseSize), chainSize*sizeof(double));
+  computedAcc = 1;
 
-  return 0;
+  return 1;
 }
 
 static void computeBaseVelocityComponent(configuration *cfg,

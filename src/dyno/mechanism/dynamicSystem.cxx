@@ -733,6 +733,10 @@ int dynamicSystem::setAccelerationFromCommand(double *stateDot) {
   int retval = 1;
   int offset = 0;
 
+  for (i = 0; i < mechs.n; i++) {
+    getMech(i)->acc = 0;
+  }
+
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("dynamicSystem::setAccelerationFromCommand\n");
   }

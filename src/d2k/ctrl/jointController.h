@@ -148,7 +148,8 @@ class jointController : public controller {
   //////////////////////////////
   // inherited from controller
   //////////////////////////////
-  virtual int computeTorqueCommand(double currentTime);
+  virtual int computeTorqueCommand(double currentTime,
+				   int &computedAcc);
   virtual int computeAccelerationCommand(double currentTime);
   virtual int madeProgress(double currentTime);
 

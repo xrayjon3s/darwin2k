@@ -36,9 +36,9 @@ void logPrintf(const char *fmt, ...);
 void _logError(const char *fmt, ...);
 void _logWarning(const char *fmt, ...);
 
-#define logError(func) _logError("ERROR: %s, line %d in file %s:\n",\
+#define logError(func) _logError("ERROR: %s,\n  line %d in file %s:\n",\
                             func, __LINE__, __FILE__);
-#define logWarning(func) _logWarning("WARNING: %s, line %d in file %s:\n", \
+#define logWarning(func) _logWarning("WARNING: %s,\n  line %d in file %s:\n", \
 				   func, __LINE__, __FILE__);
 
 #endif /* INClog_h */

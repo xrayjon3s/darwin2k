@@ -65,6 +65,7 @@ public:
   ulong startSecs;
   triple gravity;
   int useGravity;
+  int useDynamicSimulation;
 
   MAKE_COVER_FUNCTIONS(evaluator);
   DECLARE_PARENT_CLASS(synObject);

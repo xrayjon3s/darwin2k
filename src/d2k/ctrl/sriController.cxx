@@ -239,11 +239,14 @@ void sriController::setMode(sriControllerMode m) {
   lastOmega = 1.0;
 }
 
-int sriController::computeTorqueCommand(double currentTime) {
+int sriController::computeTorqueCommand(double currentTime,
+					int &accComputed) {
   computeAccelerationCommand(currentTime);
+  mech->getDynamicEquations(NULL, NULL);
   Tcmd = mech->M*accCmd + mech->V;
+  accComputed = 1;
 
-  return 0;
+  return 1;
 }
 
 int sriController::computeAccelerationCommand(double currentTime) {
@@ -263,6 +266,11 @@ int sriController::computeAccelerationCommand(double currentTime) {
   // compute jacobian, and joint commands from SRI/SVD
   cfg->computeJacobian();
   dx = (*cfg->J)*cfg->vel;
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("\n\nsriController::computeAccelerationCommand\n");
+    PRINT_MATRIX(*cfg->J);
+  }
 
   // compute desired endpoint velocities
   for (j = 0; j < cfg->numEndPoints(); j++) {
@@ -376,7 +384,7 @@ int sriController::computeAccelerationCommand(double currentTime) {
   accCmd -= cfg->vel;
   accCmd /= maxDt();
 
-  return 0;
+  return 1;
 }
 
 double breakTime = 1e6; 

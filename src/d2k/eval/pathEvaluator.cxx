@@ -38,8 +38,6 @@ pathEvaluator::pathEvaluator(void) {
   ctrl = NULL;
   cd = NULL;
 
-  useDynamicSimulation = 0;
- 
   doBaseMoves = 0;
   baseFixed = 0;
   baseCost = 1.0;                 // during normal motion
@@ -173,7 +171,6 @@ int pathEvaluator::readParams(const char *filename) {
 
   EVparser.pushContext("pathEvaluator");
 
-  retval &= EVparser.GET_INT(useDynamicSimulation);
   retval &= EVparser.GET_INT(numEndPoints);
   retval &= EVparser.GET_INT(numBasePoses);
 
@@ -441,13 +438,6 @@ int pathEvaluator::evaluateConfiguration(void) {
     if (verboseLevel >= SO_INFO) {
       logPrintf("using collision detection.\n");
     }
-  }
-
-  if (useDynamicSimulation) {
-    ds->setMode(dynamicSystem::DYNAMIC);
-    dynamicsActive = 1;
-  } else {
-    ds->setMode(dynamicSystem::KINEMATIC);
   }
 
   int numPasses = useDynamicSimulation && dynamicsActive ? 2 : 1;

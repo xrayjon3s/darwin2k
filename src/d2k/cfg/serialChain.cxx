@@ -134,7 +134,7 @@ int serialChain::computeJacobian(matrix &J,
 
   if (joints->n < 1) return 1;
 
-  if (includeRotations) {
+  if (!includeRotations) {
     logError("serialChain::computeJacobian");
     logPrintf("  includeRotations = 0 is currently disabled.\n");
     return 0;

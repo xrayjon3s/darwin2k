@@ -12,15 +12,25 @@ int dofInfluence::apply(void) {
     logPrintf("  Tcmd is NULL.\n");
     return 0;
   }
-  
-  if (Tcmd->size() != mech->T.size()) {
-    logError("dofInfluence::apply");
-    logPrintf("  mismatched sizes:  Tcmd = %d  mech->T = %d\n",
-	      Tcmd->size(), mech->T.size());
-    return 0;
-  }
 
-  mech->T += *Tcmd;
+  if (ds->getMode() == dynamicSystem::DYNAMIC) {
+    if (Tcmd->size() != mech->T.size()) {
+      logError("dofInfluence::apply");
+      logPrintf("  mismatched sizes:  Tcmd = %d  mech->T = %d\n",
+		Tcmd->size(), mech->T.size());
+      return 0;
+    }
+    
+    mech->T += *Tcmd;
+  } else {
+    if (Tcmd->size() != mech->acc.size()) {
+      logError("dofInfluence::apply");
+      logPrintf("  mismatched sizes:  Tcmd = %d  mech->T = %d\n",
+		Tcmd->size(), mech->T.size());
+      return 0;
+    }
+    mech->acc += *Tcmd;
+  }
   return 1;
 }
 

@@ -741,9 +741,16 @@ int mechanism::rotateTree2(link *newParent) {
 /////////////////////////////////////////////////////////////////////////////
 int mechanism::setPoseFromJoints(void) {
   int i;
+  int limited;
 
   if (!dynamicsDirty) dynamicsDirty = 1;
 
+  if (ds && ds->getMode() == dynamicSystem::KINEMATIC) {
+    // enforce joint limits
+    for (i = 0; i < joints->n; i++) {
+      getJoint(i)->enforceLimits(limited);
+    }
+  }
   for (i = 0; i < joints->n; i++) {
     getJoint(i)->matrixCurrent = false;
     getJoint(i)->updateMatrix();
@@ -763,6 +770,20 @@ int mechanism::setPoseFromJoints(const quaternion &q, const triple &t) {
     root->Q.i = root->Q.j = 0;
     root->Q.normalize();
   }
+  int i;
+  int limited;
+
+  if (!dynamicsDirty) dynamicsDirty = 1;
+
+  if (ds && ds->getMode() == dynamicSystem::KINEMATIC) {
+    // enforce joint limits
+    getJoint(i)->enforceLimits(limited);
+  }
+  for (i = 0; i < joints->n; i++) {
+    getJoint(i)->matrixCurrent = false;
+    getJoint(i)->updateMatrix();
+  }
+
   triple Offset(t);
   return setPoseDFS(root, &Offset);
 }

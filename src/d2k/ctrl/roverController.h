@@ -61,7 +61,8 @@ public:
 
   // inherited from controller
   virtual int init(configuration *cfg);
-  virtual int computeTorqueCommand(double currentTime);
+  virtual int computeTorqueCommand(double currentTime,
+				   int &computedAcc);
   virtual int computeAccelerationCommand(double currentTime);
   virtual int madeProgress(double currentTime);
 

@@ -29,6 +29,7 @@ static int ctrlTimerCB(void *userData, dynoTimer *tm, double t,
 		       dynoTimer::timerAction &action) {
   controller *ctrl = (controller *)userData;
   int retval;
+  int computedAcc = 0;
 
   if (!userData) {
     logError("ctrlTimerCB");
@@ -37,9 +38,11 @@ static int ctrlTimerCB(void *userData, dynoTimer *tm, double t,
   }
 
   if (ctrl->cfg->mech->ds->useDynamics()) {
-    retval = ctrl->computeTorqueCommand(t);
+    retval = ctrl->computeTorqueCommand(t, computedAcc);
+    ctrl->inf->Tcmd = &ctrl->Tcmd;
   } else {
     retval = ctrl->computeAccelerationCommand(t);
+    ctrl->inf->Tcmd = &ctrl->accCmd;
   }
   if (retval) {
     double tempDt = ctrl->maxDt();
@@ -80,7 +83,11 @@ int controller::init(configuration *Cfg) {
   accCmd = 0;
   Tcmd = 0;
 
-  inf = new dofInfluence(mech, &Tcmd);
+  if (mech->ds->getMode() == dynamicSystem::KINEMATIC) {
+    inf = new dofInfluence(mech, &accCmd);
+  } else {
+    inf = new dofInfluence(mech, &Tcmd);
+  }
   if (!mech->ds->addInfluence(inf)) {
     logError("controller::init");
     logPrintf("  couldn't add influence to system\n");

@@ -149,7 +149,7 @@ int baseModule::computeJacobian(matrix &Jp, link *endLink, const triple &pt,
 				int includeRotations) {
   int i, j;
 
-  if (includeRotations) {
+  if (!includeRotations) {
     logError("baseModule::computeJacobian");
     logPrintf("  includeRotations = 0 is currently disabled.\n");
     return 0;

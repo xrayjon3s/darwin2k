@@ -20,7 +20,7 @@ double fov = 70.0;
 #evaluator 
 
 int numComponents = 7;
-
+int useDynamicSimulation = 0;
 double maxRealtime = 120.0; 
 int startPaused = 1;
 double dt = 0.1;
@@ -63,7 +63,6 @@ char taskParamVariableName3[80] = "maxOmegaDot";
 #pathEvaluator
 double TO_RAD = 0.017453293;
 double M_PI = 3.1415;
-int useDynamicSimulation = 0;
 int numEndPoints = 1;
 int numBasePoses = 1;
 int doBaseMoves = 0;
@@ -93,6 +92,7 @@ double maxDt = 0.03;
 double mu = 0.1;
 double lambda0 = 0.01;
 double minRate = 0.0001;
+int verboseLevel = 4;
 
 
 /***********************************************************************/ 

@@ -141,7 +141,8 @@ int roverController::setVariables(const ptrList *taskParams) {
 //  int roverController::computeTorqueCommand(double currentTime)
 //
 //////////////////////////////////////////////////////////////////////
-int roverController::computeTorqueCommand(double currentTime) {
+int roverController::computeTorqueCommand(double currentTime,
+					  int &computedAcc) {
   computeVelocityCommand();
 
   if (verboseLevel >= SO_DEBUG) {
@@ -189,7 +190,7 @@ int roverController::computeAccelerationCommand(double currentTime) {
     else if (a < -accMax) a = -accMax;
     accCmd(jt->offset - jt->mech->offset) = a/wm->radius;
   }
-  return 0;
+  return 1;
 }
 
 int roverController::computeVelocityCommand(void) {

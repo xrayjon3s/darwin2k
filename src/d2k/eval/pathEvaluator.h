@@ -40,7 +40,6 @@ public:
   int numBasePoses;
   int numEndPoints;
   int doBaseMoves;
-  int useDynamicSimulation;
 
   // fields for finding base poses
   int baseFixed;

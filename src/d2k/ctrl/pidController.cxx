@@ -81,9 +81,11 @@ int pidController::readParams(paramParser *p) {
 //  int pidController::computeTorqueCommand(double currentTime);
 //
 //////////////////////////////////////////////////////////////////////
-int pidController::computeTorqueCommand(double currentTime) {
+int pidController::computeTorqueCommand(double currentTime,
+					int &computedAcc) {
   int i = 0;
 
+  computedAcc = 0;
   cfg->updateStateFromMech();
 
   e = pos(i) - cfg->pos;
@@ -128,7 +130,7 @@ int pidController::computeAccelerationCommand(double currentTime) {
     accCmd(i) = aki(i)*esum(i) + akp(i)*e(i) + akd(i)*edot(i);
   }
 
-  return 0;
+  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////

@@ -277,6 +277,25 @@ int joint::updateWorldState(void) {
   return 1;
 }
 
+int joint::enforceLimits(int &limited) {
+  int i;
+  limited = 0;
+
+  for (i = 0; i < dim(); i++) {
+    if (useLimits(i)) {
+      if (pos(i) < min(i)) {
+	pos(i) = min(i);
+	limited++;
+      } else if (pos(i) > max(i)) {
+	pos(i) = max(i);
+	limited++;
+      }
+    }
+  }
+
+  return 1;
+}
+
 // assumes that matrix already represents a pure translation (possibly zero)
 // along the z axis for the prismatic case, or a pure rotation about z for
 // the revolute case.

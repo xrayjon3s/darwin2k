@@ -546,12 +546,14 @@ int jointController::cleanup(void) {
   return retval && controller::cleanup();
 }
 
-int jointController::computeTorqueCommand(double CurrentTime) {
+int jointController::computeTorqueCommand(double CurrentTime,
+					  int &computedAcc) {
   int i;
 
   currentTime = CurrentTime;
   Tcmd = 0;
   status = CTRL_DONE;
+  computedAcc = 0;
 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("computing torque command\n");

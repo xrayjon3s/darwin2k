@@ -792,6 +792,12 @@ public:
     return limits ? limits[i] : 0;
   }
 
+  /** kinematically enforces joint limits.
+   * This method should only be used with kinematic simulation.
+   * Returns the number of DOFs that were modified in 'modified'
+   */
+  int enforceLimits(int &modified);
+
   /// computes the joint's effect on the given world point.
   virtual int computeJacobian(const triple &worldPt, matrix &J,
 			      int rowOffset, int columnOffset);
