@@ -56,7 +56,7 @@ int polyhedronFace::process(mpoly *MP) {
   }
   
   // compute bounding box
-  for (int i = 1; i < npts; i++) {
+  for (i = 1; i < npts; i++) {
     triple &tempPt = mp->pts[indices[i]];
 
     if (tempPt(0) < min(0)) min(0) = tempPt(0);
