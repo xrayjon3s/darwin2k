@@ -141,15 +141,15 @@ A6. This is usually due to the broken logic we used in the autogen/configure
     configure script should use it.  
 
     For older versions, you may have to explicitly make this link:
-      cd <path-to-rtc>
+      cd [path-to-rtc]
       cd lib
-      ln -s <arch-dir> default
-    Where <path-to-rtc> is the top-level RTC directory and <arch-dir> is the
+      ln -s [arch-dir] default
+    Where [path-to-rtc] is the top-level RTC directory and [arch-dir] is the
     subdirectory of lib/ that corresponds to your system.  
 
     If you're using RTC 1.6 on Linux machine using the 2.2.x kernel, then
     you should try making a link from linux22 to linux24 in the
-    <path-to-rtc>/lib directory.  This shouldn't be necessary in later
+    [path-to-rtc]/lib directory.  This shouldn't be necessary in later
     versions of Darwin2K.
 
     Send us email (see Q1/A1 above) if you still can't figure it out.
@@ -158,14 +158,14 @@ A6. This is usually due to the broken logic we used in the autogen/configure
 Building application-specific libraries
 ----------------------------------------
 
-Q6. I get the followin error when running a darwin2k program:
+Q6. I get the following error when running a darwin2k program:
 ****************************************
 ERROR: loadDynamicLib,
   line 22 in file /home/cleger/darwin2k/src/d2k/misc/dynamicLibs.cxx:
 ****************************************
 
-  dlopen failed for library libsyn<your-library>.so:
-  undefined symbol: <your-class-name>.staticClassID
+  dlopen failed for library libsyn[your-library].so:
+  undefined symbol: [your-class-name].staticClassID
 
 A6. You need to use the DEFINE_CLASS_ID(your-class-name) macro in one of your
    source files.
@@ -179,12 +179,12 @@ ERROR: loadDynamicLib,
   line 22 in file /home/cleger/darwin2k/src/d2k/misc/dynamicLibs.cxx:
 ****************************************
 
-  dlopen failed for library libsyn<your-library>.so:
-  undefined symbol: <your-class-name-mangled>.depTab
+  dlopen failed for library libsyn[your-library].so:
+  undefined symbol: [your-class-name-mangled].depTab
 
 A7: You've defined a new class that has a component dependency ptrList as
    a static member, but you haven't defined the list anywhere.  You need to
-   add "ptrList <your-class-name>::depTab" in one of your source files.
+   add "ptrList [your-class-name]::depTab" in one of your source files.
 
 
 
@@ -197,7 +197,7 @@ ERROR: dbClassList::createByName,
   line 88 in file /home/cleger/darwin2k/src/d2k/db/synDB.cxx:
 ****************************************
 
-  unknown module type <your-module-type>
+  unknown module type [your-module-type]
 
 A8: You need to use the ADD_DB_TYPE() macro in initializeUserPMDB()
    or initializeUserEvalDB(), depending on which library (PM or Eval)

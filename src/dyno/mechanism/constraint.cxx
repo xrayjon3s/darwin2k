@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: constraint.cxx,v 1.59 2002/01/25 20:05:49 xrayjones Exp $
+// $Id: constraint.cxx,v 1.60 2002/01/25 23:27:23 xrayjones Exp $
 //
 // Change History:
 //   $Log: constraint.cxx,v $
+//   Revision 1.60  2002/01/25 23:27:23  xrayjones
+//   Misc changes
+//
 //   Revision 1.59  2002/01/25 20:05:49  xrayjones
 //   contact stuff
 //
@@ -2018,6 +2021,7 @@ contactConstraint::contactConstraint(link *L, const triple &Xlink,
 				     double Tol,
 				     part *P) {
   l = L;
+  l2 = NULL;
   p = P;
   updateConstants(Xlink, Cworld, N, Tol);
 
