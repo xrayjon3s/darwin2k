@@ -33,7 +33,7 @@ MODULE =
 ##############################################################################
 sun4_CFLAGS = 
 solaris_CFLAGS = 
-lin_CFLAGS = -O3 
+lin_CFLAGS = -O3 -m486 -funroll-loops
 irix53_CFLAGS = -O2 -mips2 
 irix62_CFLAGS = -O3 -n32 -mips4 -LANG:pch -LANG:pch_dir=obj/irix62
 #rix62_CFLAGS = -DUSE_CHECKS -g -n32 -mips4 -LANG:pch -LANG:pch_dir=obj/irix62

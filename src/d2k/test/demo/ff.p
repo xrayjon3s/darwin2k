@@ -31,7 +31,7 @@ int numComponents = 24;
 double maxRealtime = 1000.0;
 double simTimeout = 600.0;  
 int startPaused = 1;
-double dt = 0.1;
+double dt = 0.03;
 int recordFrames = 0;
 char animBaseName[80] = "/user/blah/redneck/temp/ff10-8Anim";
 int verboseLevel = 1;
@@ -127,7 +127,7 @@ char class[80] = "ffController";
 
 int enabled = 1;
 char label[80] = "ffController";
-double maxDt = 0.04;
+double maxDt = 0.03;
 double mu = 0.1;
 double lambda0 = 0.01;
 double minRate = 0.0001;

@@ -35,6 +35,9 @@ int lowDetailDisplay = 0;
 double kp = 10000.0;
 double kv = 1000.0;  
 
+#synGLDisplay
+int verboseLevel = 2;
+
 #evaluator  
 int numComponents = 4;
 int PElowDetailDisplay = 0;
@@ -43,7 +46,7 @@ int PEdisplayPaths = 0;
 int PEshowWorldAxes = 0;
 double maxRealtime = 120.0;
 double simTimeout = 90.0;  
-int startPaused = 0;
+int startPaused = 1;
 double dt = 0.03;
 int recordFrames = 1;
 char animBaseName[80] = "/user/blah/hopperAnim";

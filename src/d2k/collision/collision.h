@@ -131,6 +131,9 @@ public:
 
   int removeObject(cdObject *o);
 
+  cdPolyhedronObstacle *getObstacle(int i) { 
+    return (cdPolyhedronObstacle *)(obstacles->list[i]);
+  }
   cdObject *getObject(int i) { return (cdObject *)(objects->list[i]); }
   cdPair *getPair(int i) { return (cdPair *)(pairs->list[i]); }
 

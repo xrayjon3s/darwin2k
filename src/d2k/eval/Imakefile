@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.1 2000/09/07 21:21:46 xrayjones Exp $
+# $Id: Imakefile,v 1.2 2000/09/27 00:49:19 xrayjones Exp $
 ##############################################################################
 
 ##############################################################################
@@ -60,7 +60,7 @@ vxMips_INC_PATH =
 ##############################################################################
 sun4_LFLAGS = 
 solaris_LFLAGS = 
-lin_LFLAGS = -L/usr/X11R6/lib
+lin_LFLAGS = 
 irix53_LFLAGS = -mips2
 irix62_LFLAGS = -mips4 -n32  -L/user/blah/redneck/lib32
 vx68k_LFLAGS = 
@@ -73,7 +73,7 @@ vxMips_LFLAGS =
 ##############################################################################
 sun4_LIB_PATH = 
 solaris_LIB_PATH = 
-lin_LIB_PATH = 
+lin_LIB_PATH = -L/usr/X11R6/lib
 irix53_LIB_PATH = -L../../rtc/lib/irix53
 irix62_LIB_PATH = -L../../rtc/lib/irix62
 vx68k_LIB_PATH = 

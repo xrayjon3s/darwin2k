@@ -21,6 +21,31 @@ in ~/darwin2k/config:
 3. run the 'setup' script in ~/darwin2k/config
 
 
+Graphics library & include locations
+----------------------------------------------
+If your xforms or GL libraries (either OpenGL or MesaGL) aren't located in the
+normal places you'll have to change few lines in some Imakefiles.  The
+Imakefiles currently assume that GL and xform headers are located in
+/usr/X11R6/include, and libraries are in /usr/X11R6/lib.  If yours aren't, or
+if you're not using Linux or Irix, you'll have to change the library and/or
+header paths as appropriate:
+
+In:
+  ~/darwin2k/src/d2k/disp/Imakefile
+
+Change:
+  lin_INC_PATH = to 
+  lin_INC_PATH = -I(path-to-headers)
+
+In:
+  ~/darwin2k/src/d2k/eval/Imakefile
+  ~/darwin2k/src/d2k/test/Imakefile
+
+Change:
+  lin_LIB_PATH = to 
+  lin_LIB_PATH = -L(path-to-libraries)
+
+
 Building the Makefiles
 ----------------------
 
@@ -44,7 +69,8 @@ run the configure script in that directory.
 Setting up the makeSynLinks.pl script
 -------------------------------------
   in ~darwin2k/scripts/makeSynLinks.pl, change $d2kdir to the top-level
-directory for darwin2k (i.e. ~/darwin2k, which is the default value in the
+directory for darwin2k (i.e. /home/username/darwin2k).  Note: you can't
+use '~' in the pathname within the perl script, unfortunately.
 script).  Also change archList to include the architectures ("lin" for linux
 or "irix62" for Irix) that you want to build for.  When you run this script
 the first time, you may get some messages like "<library> does not exist;
@@ -124,6 +150,52 @@ So, if you want to build things, cd into darwin2k/src and type:
 "make clean.arch" will nuke all object files, libraries, and binaries in the
 source tree (but not in the lib/ and bin/ directories).  Note that object
 files are stored in obj/<arch> for each source directory.
+
+Running Darwin2K programs
+-------------------------
+Since Darwin2K uses dynamic libraries, you'll need to set your LD_LIBRARY_PATH
+(or LD_LIBRARY_N32 path if you're using irix62 and the -n32 switch, which is
+recommended) to include ~/darwin2k/bin/lin. If you already have
+LD_LIBRARY_PATH defined, use:
+
+  setenv LD_LIBRARY_PATH ~/darwin2k/lib/lin:$LD_LIBRARY_PATH
+    or
+  setenv LD_LIBRARYN32_PATH ~/darwin2k/lib/irix62:$LD_LIBRARYN32_PATH
+
+if not, just do
+
+  setenv LD_LIBRARY_PATH ~/darwin2k/lib/lin
+    or
+  setenv LD_LIBRARYN32_PATH ~/darwin2k/lib/irix62
+
+This will make sure Darwin2K finds the appropriate dynamic libraries.
+
+Alright, enough talk; you probably want to see robots do stuff.  All of these
+programs have a similar interface: there's a 'pause' button, a 'punt' button
+(for exiting), and you can use the mouse to change the viewpoint in the
+display window.  Dragging w/ the left button rotates the scene, dragging
+with the middle moves the scene up/down and left/right, and dragging with
+the right zooms in and out.  Once you've maneuvered the viewpoint around so
+that you can see things, hit the 'pause' button on the GUI to un-pause the
+simulation. 
+
+  cd ~/darwin2k/src/d2k/test/demo
+  ./hexDemo
+  ./rbDemo
+  ./rockerDemo
+  
+Also, try this one:
+
+  ~/darwin2k/scripts/makeSynLinks.pl FF
+  cd ~/darwin2k/src/d2k/eval
+  make clean.lin; make install.lin
+  cd ~/darwin2k/src/d2k/test/demo
+  ./ffDemo
+
+
+
+
+
 
 
 

@@ -41,6 +41,10 @@ char animBaseName[80] = "/user/blah/hopperAnim";
 int addJointConstraints = 1;
 double kp = 20000.0;
 double kv = 100.0;  
+
+#synGLDisplay
+int verboseLevel = 2;
+
 #evaluator  
 int numComponents = 7; 
 int PElowDetailDisplay = 1;
@@ -123,7 +127,7 @@ double muD = 0.5;
 #evComponent6
 char class[80] = "collisionDetector";
 char label[80] = "foo";
-int verboseLevel = 1;
+int verboseLevel = 3;
 int enabled = 1;
 enum checkSelfCollisions {CD_ALL,CD_IGNORE_JOINTS,CD_NONE} = CD_NONE;
 int checkExternalCollisions = 1;

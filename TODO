@@ -1,0 +1,23 @@
+Small things:
+- Fix plugins under linux--currently have to re-link executables when
+  switching between libraries
+- Improve GL lighting and materials; everything looks plastic!
+- Test OpenInventor display under Linux, now that OpenInventor is open source
+- Add a "view all" feature to the GL renderer
+- Fix initial viewpoint stuff
+- Seems to be a memory leak in the MesaGL renderer
+
+Medium-sized things:
+- Finish GL display classes 
+  - path display
+  - point display
+- Find better SVD code; current code doesn't always work w/ gcc
+
+Big things:
+- Switch from Imakefiles to autoconf/automake
+- Rewrite contact force calculation code
+- Documentation!
+
+Things for people with way too much free time:
+- Interactive robot building GUI
+

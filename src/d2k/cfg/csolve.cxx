@@ -1965,7 +1965,8 @@ int constraintSolver::computeForces(ptrList *bconstraints,
     if (doSVD(A, f, cc) != -1) {
       dT += JcT*f;
     } else {
-      if (verboseLevel >= SO_WARNINGS) {
+      if (verboseLevel >= SO_DEBUG) {
+	/* this happens a lot w/ gcc; don't bother reporting */
 	logWarning("constraintSolver::computeForces");
 	logPrintf("doSVD failed when solving for corrective forces\n");
 	PRINT_MATRIX(A);

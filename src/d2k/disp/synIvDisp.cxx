@@ -1200,12 +1200,10 @@ int createObjDisplay(synObject *c, synDisplay *d) {
     handled = 1;
   } else if (IS_OF_TYPE(c, collisionDetector, 1)) {
     collisionDetector *cd = (collisionDetector *)c;
-    for (int j = 0; j < cd->objects->n; j++) {
-      if (IS_OF_TYPE(cd->getObject(j), cdPolyhedronObstacle, 1)) {
-	cdPolyhedronObstacle *o = (cdPolyhedronObstacle *)cd->getObject(j);
-	new polyObstacleDisplay(o->o, synDisp);
-	handled = 1;
-      }
+    for (int j = 0; j < cd->obstacles->n; j++) {
+      cdPolyhedronObstacle *o = cd->getObstacle(j);
+      new polyObstacleDisplay(o->o, synDisp);
+      handled = 1;
     }
   } else if (IS_OF_TYPE(c, polyhedronObstacle, 1)) {
     // these can also occur independently of a collisionDetector

@@ -8,7 +8,7 @@
 # building for linux and irix, you want:
 #  @archList = ("lin", "irix62")
 @archList = ("lin");
-$d2kdir = "~/darwin2k";
+$d2kdir = "/home/cleger/darwin2k";
 
 
 $libdir = "$d2kdir/lib";

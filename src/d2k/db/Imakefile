@@ -59,7 +59,7 @@ vxMips_INC_PATH =
 ##############################################################################
 sun4_LFLAGS = 
 solaris_LFLAGS = 
-lin_LFLAGS = 
+lin_LFLAGS = -E
 irix53_LFLAGS = -mips2
 irix62_LFLAGS = -mips4 -n32
 vx68k_LFLAGS = 

@@ -59,6 +59,7 @@ sun4_LFLAGS =
 solaris_LFLAGS = 
 irix53_LFLAGS = 
 irix62_LFLAGS = -mips4 -n32 
+lin_LFLAGS = 
 vx68k_LFLAGS = 
 vxMips_LFLAGS = 
 

@@ -832,6 +832,7 @@ int parseObstacleFile(const char *filename, ptrList *objects,
       if (verboseLevel) {
 	name = new char[40];
 	sprintf(name, "polyhedronObstacle%d", obsId);
+	logPrintf("collisionDetector: added object %s\n", name);
       }
       cdPolyhedronObstacle *o = new cdPolyhedronObstacle(name);
       o->setObstacle((polyhedronObstacle *)obs, createITris);

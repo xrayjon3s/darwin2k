@@ -117,7 +117,17 @@ synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize,
   //  visual and state-update routines
   glwin = fl_get_canvas_id(glform->glScene);
   
-  setUpScene();
+  // set background color
+  params.background[0] = 0;
+  params.background[1] = 0;
+  params.background[2] = 0;
+  
+  // Set up the eye position (projection matrix stack)
+  params.eyePos = triple(3, 3, 2);
+  params.lookAt = triple(0, 0, 0);
+  params.nearClip = 0.01;
+  params.farClip = 10.0;
+
   manipulateScene = 1;
   draggingActive = NODRAG;
   useLowDetail = 0;
@@ -127,6 +137,7 @@ synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize,
 }
 
 synGLDisplay::~synGLDisplay(void) {
+  logPrintf("deleting synGLDisplay\n");
   if (glform->synGLForm) {
     fl_hide_form(glform->synGLForm);
     fl_free_form(glform->synGLForm);
@@ -149,16 +160,6 @@ void synGLDisplay::setUpScene(void) {
   glPolygonMode(GL_FRONT, GL_FILL);    // polygons are drawn filled
   //glLineWidth(3.0);
 
-  // set background color
-  params.background[0] = 0;
-  params.background[1] = 0;
-  params.background[2] = 0;
-  
-  // Set up the eye position (projection matrix stack)
-  params.eyePos = triple(3, 0, 1);
-  params.lookAt = triple(0, 0, 1);
-  params.nearClip = 0.01;
-  params.farClip = 10.0;
 
   glMatrixMode( GL_PROJECTION );
   glLoadIdentity();
@@ -167,6 +168,10 @@ void synGLDisplay::setUpScene(void) {
 
   // Set up the model positions (modelview matrix stack)
   glMatrixMode( GL_MODELVIEW ); 
+  if (gldispVerboseLevel >= SO_INFO) {
+    PRINT_TRIPLE(params.eyePos);
+    PRINT_TRIPLE(params.lookAt);
+  }
   gluLookAt(params.eyePos(0), params.eyePos(1), params.eyePos(2),  
 	    params.lookAt(0), params.lookAt(1), params.lookAt(2), 
 	    0, 0, 1);                  
@@ -203,8 +208,8 @@ void synGLDisplay::setUpScene(void) {
   glEnable(GL_LIGHTING); 
   glEnable(GL_LIGHT0); 
   glEnable(GL_LIGHT1); 
-  //glShadeModel(GL_SMOOTH);
-  glShadeModel(GL_FLAT);
+  glShadeModel(GL_SMOOTH);
+  //glShadeModel(GL_FLAT);
 }
   
 void synGLDisplay::saveViewpoint(void) {
@@ -228,6 +233,11 @@ void synGLDisplay::parseDisplayVariables(paramParser *p) {
   p->getFloat("backgroundR", params.background[0], 1);
   p->getFloat("backgroundG", params.background[1], 1);
   p->getFloat("backgroundB", params.background[2], 1);
+  p->getTriple("eyePos", params.eyePos, 1);
+  p->getTriple("lookAt", params.lookAt, 1);
+  p->getDouble("nearClip", params.nearClip, 1);
+  p->getDouble("farClip", params.farClip, 1);
+  p->getInt("verboseLevel", gldispVerboseLevel, 1);
   p->popContext();
 }
 
@@ -301,7 +311,7 @@ void synGLDisplay::drawScene(void) {
 
   // Draw the arcball
   if (manipulateScene) {
-    Ball_Draw( &ball, 1, 1, 1 );
+    //Ball_Draw( &ball, 1, 1, 1 );
   }
   
   // Adjust the modelmatrix according to the arcball orientation
@@ -390,7 +400,7 @@ void synGLDisplay::cameraUpdate(void) {
   gluPerspective(70.0, w/(float)h, params.nearClip, params.farClip);
   gluLookAt(params.eyePos(0), params.eyePos(1), params.eyePos(2),
             params.lookAt(0), params.lookAt(1), params.lookAt(2),
-            0,1,0);
+            0, 1, 0);
   //glGetDoublev(GL_PROJECTION_MATRIX, (double *) projectionMatrix);
   glGetIntegerv(GL_VIEWPORT, viewport);
 }
@@ -667,6 +677,9 @@ int polyObstacleGLDisplay::makeDisplay(void) {
   if (!dirty) return 0;
   listID = glGenLists(1);
   glNewList(listID, GL_COMPILE);
+  p->p->color[0] = 0.8;
+  p->p->color[0] = 0.6;
+  p->p->color[0] = 0.2;
   makeMPolyDisplay(p->p);
   glEndList();
 
@@ -872,6 +885,7 @@ synDisplay *initDisplay(evaluator *ev, configuration *cfg,
   synGLDisplay *synDisp = new synGLDisplay(ev);
   
   if (parser) synDisp->parseDisplayVariables(parser);
+  synDisp->setUpScene();
   
   synDisp->addCfg(cfg, synDisplay::NONE);
   
@@ -907,16 +921,21 @@ int createObjDisplay(synObject *c, synDisplay *d) {
 #endif	
   } else if (IS_OF_TYPE(c, collisionDetector, 1)) {
     collisionDetector *cd = (collisionDetector *)c;
-    for (int j = 0; j < cd->objects->n; j++) {
-      if (IS_OF_TYPE(cd->getObject(j), cdPolyhedronObstacle, 1)) {
-	cdPolyhedronObstacle *o = (cdPolyhedronObstacle *)cd->getObject(j);
-	new polyObstacleGLDisplay(o->o, synDisp);
-      }
+    if (gldispVerboseLevel >= SO_INFO) {
+      logPrintf("createObjDisplay: Found collisionDetector, %d objects\n",
+		cd->objects->n);
+    }
+    for (int j = 0; j < cd->obstacles->n; j++) {
+      cdPolyhedronObstacle *o = cd->getObstacle(j);
+      new polyObstacleGLDisplay(o->o, synDisp);
     }
   } else if (IS_OF_TYPE(c, polyhedronObstacle, 1)) {
     // these can also occur independently of a collisionDetector
     polyhedronObstacle *o = (polyhedronObstacle *)c;
     new polyObstacleGLDisplay(o, synDisp);
+    if (gldispVerboseLevel >= SO_INFO) {
+      logPrintf("createObjDisplay: Found polyhedronObstacle\n");
+    }
     handled = 1;
   }
   return handled;

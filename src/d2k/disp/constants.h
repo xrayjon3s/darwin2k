@@ -49,9 +49,9 @@ enum {
   LIGHT_0, LIGHT_1, POS_X_WALL, NEG_Z_WALL
 };
 const GLfloat light0_position[] = {10, 10, 5, 0};
-const GLfloat light0_ambient[]  = {0, 0, 0, 0};
-const GLfloat light0_diffuse[]  = {0.9, 0.9, 0.9, 0};
-const GLfloat light0_specular[]  = {0.8, 0.8, 0.8, 0};
+const GLfloat light0_ambient[]  = {0.3, 0.3, 0.3, 0};
+const GLfloat light0_diffuse[]  = {0.8, 0.8, 0.7, 0};
+const GLfloat light0_specular[]  = {0.5, 0.5, 0.4, 0};
 
 //const GLfloat light1_position[] = {0, 30, 0, 0};
 const GLfloat light1_position[] = {0, -10, 0, 0};
@@ -59,7 +59,7 @@ const GLfloat light1_ambient[]  = {0.1, 0.1, 0.1, 0};
 const GLfloat light1_diffuse[]  = {0.8, 0.8, 0.8, 0};
 const GLfloat light1_specular[]  = {0.4, 0.4, 0.4, 0};
 
-const GLfloat material_ambient[]  = {0.1, 0.1, 0.1};
+const GLfloat material_ambient[]  = {0.3, 0.3, 0.3};
 const GLfloat material_diffuse[]  = {0.5, 0.5, 0.5};
 const GLfloat material_specular[] = {0.9, 0.9, 0.9};
 const GLfloat material_shine    = 127.5;
