@@ -216,15 +216,17 @@ STD_GL_LIBS = log synEvalD rapid forms m GL GLU
 #nstallBinary(displayCfg,OBJ4,DEPLIBS_D,BASELIBS_D,irix62)
 #nstallBinary(displayCfg,OBJ4,DEPLIBS_D,BASELIBS_D,irix64)
 
-InstallBinary(ctest,CTEST_OBJ,IV_LIBS,STD_IV_LIBS,irix62)
-InstallBinary(ctest,CTEST_OBJ,IV_LIBS,STD_IV_LIBS,irix64)
+#
+# GL targets
+#
+InstallBinary(displayCfgGL,GL_DISP_OBJ,GL_LIBS,STD_GL_LIBS,lin)
+InstallBinary(displayCfgGL,GL_DISP_OBJ,GL_LIBS,STD_GL_LIBS,irix62)
+InstallBinary(displayCfgGL,GL_DISP_OBJ,GL_LIBS,STD_GL_LIBS,irix64)
+
 InstallBinary(ctestGL,CTEST_OBJ,GL_LIBS,STD_GL_LIBS,lin)
 InstallBinary(ctestGL,CTEST_OBJ,GL_LIBS,STD_GL_LIBS,irix62)
 InstallBinary(ctestGL,CTEST_OBJ,GL_LIBS,STD_GL_LIBS,irix64)
 
-
-InstallBinary(wtest,WTEST_OBJ,IV_LIBS,STD_IV_LIBS,irix62)
-InstallBinary(wtest,WTEST_OBJ,IV_LIBS,STD_IV_LIBS,irix64)
 InstallBinary(wtestGL,WTEST_OBJ,GL_LIBS,STD_GL_LIBS,irix62)
 InstallBinary(wtestGL,WTEST_OBJ,GL_LIBS,STD_GL_LIBS,irix64)
 InstallBinary(wtestGL,WTEST_OBJ,GL_LIBS,STD_GL_LIBS,lin)
@@ -233,9 +235,14 @@ InstallBinary(ttestGL,TTEST_OBJ,GL_LIBS,STD_GL_LIBS,lin)
 InstallBinary(ttestGL,TTEST_OBJ,GL_LIBS,STD_GL_LIBS,irix62)
 InstallBinary(ttestGL,TTEST_OBJ,GL_LIBS,STD_GL_LIBS,irix64)
 
+#
+# Inventor targets
+#
 InstallBinary(displayCfg,IV_DISP_OBJ,IV_LIBS,STD_IV_LIBS,irix62)
 InstallBinary(displayCfg,IV_DISP_OBJ,IV_LIBS,STD_IV_LIBS,irix64)
-InstallBinary(displayCfgGL,GL_DISP_OBJ,GL_LIBS,STD_GL_LIBS,lin)
-InstallBinary(displayCfgGL,GL_DISP_OBJ,GL_LIBS,STD_GL_LIBS,irix62)
-InstallBinary(displayCfgGL,GL_DISP_OBJ,GL_LIBS,STD_GL_LIBS,irix64)
 
+InstallBinary(ctest,CTEST_OBJ,IV_LIBS,STD_IV_LIBS,irix62)
+InstallBinary(ctest,CTEST_OBJ,IV_LIBS,STD_IV_LIBS,irix64)
+
+InstallBinary(wtest,WTEST_OBJ,IV_LIBS,STD_IV_LIBS,irix62)
+InstallBinary(wtest,WTEST_OBJ,IV_LIBS,STD_IV_LIBS,irix64)
