@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.78 2002/02/27 06:11:22 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.79 2002/02/27 23:49:36 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.79  2002/02/27 23:49:36  xrayjones
+//   Fixing bugs
+//
 //   Revision 1.78  2002/02/27 06:11:22  xrayjones
 //   argh
 //
@@ -3505,8 +3508,11 @@ int mechanism::computeIandZ(link *l) {
 	logPrintf("link %d: setting constraint %p (%s) index to %d\n",
 		  l->idx, c, c->className(), cdim);
 	c->setIndex(cdim);
+	cdim += c->dim();
+      } else {
+	logPrintf("link %d: processing constraint %p (%s), index %d\n",
+		  l->idx, c, c->className(), cdim);
       }
-      cdim += c->dim();
       matrixSlice *Jc = newMatrixSlice(c->dim(), c->index());
       c->computeLinkJacobianT(l, *Jc->m);
       if (l->F.addSlice(Jc)) delete Jc;
@@ -3736,7 +3742,7 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
   }
 
   if (!l->parent) {
-    
+    // FIXME
   }
 
   return 1;

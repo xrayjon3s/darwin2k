@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: slices.cxx,v 1.4 2002/02/24 03:46:40 xrayjones Exp $
+//   $Id: slices.cxx,v 1.5 2002/02/27 23:49:36 xrayjones Exp $
 //
 // Change history:
 //   $Log: slices.cxx,v $
+//   Revision 1.5  2002/02/27 23:49:36  xrayjones
+//   Fixing bugs
+//
 //   Revision 1.4  2002/02/24 03:46:40  xrayjones
 //   Adding featherstone constraint stuff
 //
@@ -253,8 +256,8 @@ inline void mmultAccumC6(matrix &result, matrix &m1, matrix &m2) {
 
 int sparseColMatrix::addSlice(matrixSlice *slice) {
   if (!tail) {
-    /*logPrintf("first slice: %d -> %d\n", 
-      slice->c0, slice->c0+slice->m->ncols()-1);*/
+    logPrintf("first slice: %d -> %d\n", 
+      slice->c0, slice->c0+slice->m->ncols()-1);
     head = tail = slice;
     ncols = slice->c0 + slice->m->ncols();
     return 0;
@@ -266,8 +269,8 @@ int sparseColMatrix::addSlice(matrixSlice *slice) {
     slice->prev = tail;
     tail = slice;
     ncols = slice->c0 + slice->m->ncols();
-    /*logPrintf("new tail: %d -> %d\n",
-      slice->c0, slice->c0+slice->m->ncols()-1);*/
+    logPrintf("new tail: %d -> %d\n",
+      slice->c0, slice->c0+slice->m->ncols()-1);
     return 0;
   } 
 
@@ -288,10 +291,8 @@ int sparseColMatrix::addSlice(matrixSlice *slice) {
     } else if (s->c0 < slice->c0) {
       // too far; slice comes right after s
       // DEBUG
-      /*
-	logPrintf("found location: %d, after %d, before %d\n",
+      logPrintf("found location: %d, after %d, before %d\n",
 	s->c0, slice->c0, s->next ? s->next->c0 : -1);
-      */
       slice->next = s->next;
       slice->prev = s;
       if (slice->next) {
@@ -304,10 +305,8 @@ int sparseColMatrix::addSlice(matrixSlice *slice) {
   
   // fell through; this must be the new head
   // DEBUG
-  /*
-    logPrintf("added new head: %d->%d\n",
+  logPrintf("added new head: %d->%d\n",
     slice->c0, slice->c0+slice->m->ncols()-1);
-  */
   slice->next = head;
   head->prev = slice;
   head = slice;

@@ -5,7 +5,7 @@ int testSize = 4;
 int useFeatherstone = 1;
 int useFeatherstoneConstraints = 1;
 int armLength = 1;
-int useDisplay = 1;
+int useDisplay = 0;
 int fudgeInertials = 1;
 int setVelocity = 0;
 
