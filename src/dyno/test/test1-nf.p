@@ -1,13 +1,13 @@
-int whichTest = 4;
+int whichTest = 2;
 double endTime = 2.0;
 double dt = 0.03;
 int testSize = 1;
 int useFeatherstone = 1;
 int useFeatherstoneConstraints = 1;
-int featherstoneBreakpoint = 138;
+int featherstoneBreakpoint = 83;
 int armLength = 6;
 int useDisplay = 1;
-int fudgeInertials = 0;
+int fudgeInertials = 1;
 int setVelocity = 0;
 
 int dynamicVerboseLevel = 3;
@@ -40,7 +40,7 @@ double initPosZ = 0;
 int addJointLimits = 1;
 double viscousFriction = -2;
 double dryFriction = -2;
-double inertia = 0.1;
+double inertia = -0.1;
 
 
 #dynoGLDisplay

@@ -5,7 +5,6 @@ Priority:
 - more dynamic lib docs
 - Complete featherstone stuff:
   - debug constraint stuff
-  - joint variable constraints
   - write constraint jacobian functions
   - merge setDynamicValues code
   - multi-mechanism stuff

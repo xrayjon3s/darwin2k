@@ -114,16 +114,19 @@ int test1(void) {
 int test2(void) {
   assembly *as;
   mechanism *m;
+  int i;
 
-  /*
   as = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700,
 			   G_BLUE2, G_YELLOW2, G_BLUE1);
-  */
+  /*
   as = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
 			   G_YELLOW1, G_YELLOW2);
+  */
   if ((m = as->connectParts(baseType, SO_DEBUG))) {
-    m->getJoint(0)->pos(0) = 
-      (m->getJoint(0)->min(0) + m->getJoint(0)->max(0))/2;
+    for (i = 0; i < m->numJoints(); i++) {
+      m->getJoint(i)->pos(0) = 
+	(m->getJoint(i)->min(0) + m->getJoint(i)->max(0))/2;
+    }
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
     setInertia(m);

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: csolve.cxx,v 1.29 2002/03/04 15:44:20 xrayjones Exp $
+//   $Id: csolve.cxx,v 1.30 2002/03/05 01:41:22 xrayjones Exp $
 //
 // Change history:
 //   $Log: csolve.cxx,v $
+//   Revision 1.30  2002/03/05 01:41:22  xrayjones
+//   Featherstone stuff
+//
 //   Revision 1.29  2002/03/04 15:44:20  xrayjones
 //   Featherstone stuff
 //
@@ -302,7 +305,11 @@ static void addToA(matrix &A, matrix &Jcl, sparseColMatrix &H, int rowOffset) {
   for (slice = H.head; slice; slice = slice->next) {
     Jptr = Jcl.elem();
 
-    // multiple J*slice->m and store it at (rowOffset, slice->c0) in A
+    logPrintf("slice: c0 = %d  size = %d x %d\n",
+	      slice->c0, slice->m->nrows(), slice->m->ncols());
+    logPrintf("Jcl: %d x %d\n", Jcl.nrows(), Jcl.ncols());
+
+    // multiply J*slice->m and store it at (rowOffset, slice->c0) in A
     for (r = 0; r < Jcl.nrows(); r++, Jptr += 6) {
       Aptr = A.addr(rowOffset, slice->c0);
       
@@ -316,6 +323,10 @@ static void addToA(matrix &A, matrix &Jcl, sparseColMatrix &H, int rowOffset) {
 
       // J has 6 columns and H has 6 rows, so unroll the innermost loop
       for (c = 0; c < slice->m->ncols(); c++, Hptr++, Aptr++) {
+	logPrintf("A[%d] coming starting at J[%d], H[%d]\n",
+		  Aptr - A.elem(),
+		  Jptr - Jcl.elem(),
+		  Hptr - slice->m->elem());
 	*Aptr += 
 	  Jptr[0]*Hptr[0] +
 	  Jptr[1]*Hptr[o1] +
