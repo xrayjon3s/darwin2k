@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: csolve.cxx,v 1.33 2002/03/08 03:17:15 xrayjones Exp $
+//   $Id: csolve.cxx,v 1.34 2002/03/17 00:02:34 xrayjones Exp $
 //
 // Change history:
 //   $Log: csolve.cxx,v $
+//   Revision 1.34  2002/03/17 00:02:34  xrayjones
+//   Fixed memory bugs
+//
 //   Revision 1.33  2002/03/08 03:17:15  xrayjones
 //   Featherstone stuff
 //
@@ -215,9 +218,11 @@ int constraintSolver::composeMatricesCommon(void) {
 		i, c->className(), c->findex, c->dim());
     }
     if (verboseLevel >= SO_ULTRASPEW) {
-      PRINT_MATRIX(c->Jc);
-      vector ba = c->Jc*((*mech->systemAcc));
-      PRINT_VECTOR(ba);
+      if (!useFeatherstoneConstraints) {
+	PRINT_MATRIX(c->Jc);
+	vector ba = c->Jc*((*mech->systemAcc));
+	PRINT_VECTOR(ba);
+      }
     }
   }
 
@@ -1992,7 +1997,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
 
   // compose matrices that we'll need later, and resize all vectors,
   // matrices, and sets appropriately
-  if (mech->tryFeatherstone) {
+  if (useFeatherstoneConstraints) {
     if (!composeMatricesFeatherstone()) {
       if (verboseLevel >= SO_ERRORS) {
 	logError("constraintSolver::computeConstraintForces()");
@@ -2163,19 +2168,22 @@ int constraintSolver::computeForces(ptrList *bconstraints,
   ////////////////////////////////////////
   // modify torque vector
   ////////////////////////////////////////
-  dT = JcT*f;
+  if (!useFeatherstoneConstraints) {
+    dT = JcT*f;
+  }
 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("before:\n");
     PRINT_VECTOR((*mech->systemAcc));
-    PRINT_VECTOR(dT);
+    if (!useFeatherstoneConstraints) PRINT_VECTOR(dT);
     PRINT_VECTOR(f);
   }
+
 #if 0
   if (doCorrections) {
     // add in corrections 
     if (doSVD(A, df, cc) != -1) {
-      if (mech->tryFeatherstone) {
+      if (useFeatherstoneConstraints) {
 	f += df;
       } else {
 	dT += JcT*df;
@@ -2195,7 +2203,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
 #endif
   if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(*mech->Minvs*dT);
 
-  if (mech->tryFeatherstone) {
+  if (useFeatherstoneConstraints) {
     mech->updateFeatherstone(f);
   } else {
     *mech->systemAcc += *mech->Minvs*dT;

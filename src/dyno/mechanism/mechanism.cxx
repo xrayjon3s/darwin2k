@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.93 2002/03/14 17:14:33 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.94 2002/03/17 00:02:34 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.94  2002/03/17 00:02:34  xrayjones
+//   Fixed memory bugs
+//
 //   Revision 1.93  2002/03/14 17:14:33  xrayjones
 //   Misc stuff
 //
@@ -177,12 +180,6 @@ mechanism::~mechanism(void) {
 
   freeEquations();
 
-  // note: joints are connectors, and are thus deleted by the parts
-  // they're connected to
-  for (i = 0; i < links->n; i++) {
-    delete getLink(i);
-  }
-
   for (i = bconstraints->n-1; i >= 0; i--) {
     constraint *c = getBConstraint(i);
     if (c->inSystem) c->removeFromSystem(); 
@@ -195,6 +192,12 @@ mechanism::~mechanism(void) {
     delete c;
   }
   
+  // note: joints are connectors, and are thus deleted by the parts
+  // they're connected to
+  for (i = 0; i < links->n; i++) {
+    delete getLink(i);
+  }
+
   delete links;
   delete joints;
   delete children;

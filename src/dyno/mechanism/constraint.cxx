@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: constraint.cxx,v 1.72 2002/03/14 17:14:09 xrayjones Exp $
+// $Id: constraint.cxx,v 1.73 2002/03/17 00:02:34 xrayjones Exp $
 //
 // Change History:
 //   $Log: constraint.cxx,v $
+//   Revision 1.73  2002/03/17 00:02:34  xrayjones
+//   Fixed memory bugs
+//
 //   Revision 1.72  2002/03/14 17:14:09  xrayjones
 //   Misc stuff
 //
@@ -235,7 +238,7 @@ int constraint::addToSystem(void) {
 //
 //////////////////////////////////////////////////////////////////////
 int constraint::removeFromSystem(void) {
-  int i;
+  int i, j;
 
 #if 0
   logPrintf("*** removing constraint %s (%p, idx = %d) from system ***\n",
@@ -291,7 +294,12 @@ int constraint::removeFromSystem(void) {
 
   for (i = 0; i < links.n; i++) {
     link *l = (link *)links(i);
-    l->constraints.removePtr(this);
+    for (j = 0; j < l->constraints.n; j++) {
+      if (l->constraints(j) == this) {
+	l->constraints.removePtr(j);
+	j--;
+      }
+    }
   }
 
   return 1;

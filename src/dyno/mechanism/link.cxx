@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: link.cxx,v 1.41 2002/03/08 03:17:15 xrayjones Exp $
+//   $Id: link.cxx,v 1.42 2002/03/17 00:02:34 xrayjones Exp $
 //
 // Change history:
 //   $Log: link.cxx,v $
+//   Revision 1.42  2002/03/17 00:02:34  xrayjones
+//   Fixed memory bugs
+//
 //   Revision 1.41  2002/03/08 03:17:15  xrayjones
 //   Featherstone stuff
 //
@@ -219,6 +222,7 @@ int allocCount = 0;
 /////////////////////////////////////////////////////////////////////////////
 link::~link(void) {
   int i;
+  int j;
 
   // this will delete force records
   clearForceAccumulators();
@@ -228,6 +232,15 @@ link::~link(void) {
   for (i = 0; i < parts->n; i++) {
     getPart(i)->l = NULL;
     delete getPart(i);
+  }
+
+  for (i = 0; i < constraints.n; i++) {
+    for (j = 0; j < getConstraint(i)->links.n; j++) {
+      if (getConstraint(i)->links(j) == this) {
+	getConstraint(i)->links.removePtr(j);
+	j--;
+      }
+    }
   }
 
   for (i = 0; i < msegs->n; i++) {

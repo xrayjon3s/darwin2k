@@ -1,11 +1,11 @@
 int whichTest = 2;
-double endTime = 20.0;
+double endTime = 5.0;
 double dt = 0.03;
 int testSize = 4;
 int useFeatherstone = 1;
 int useFeatherstoneConstraints = 1;
 int armLength = 1;
-int useDisplay = 1;
+int useDisplay = 0;
 int fudgeInertials = 1;
 int setVelocity = 0;
 
