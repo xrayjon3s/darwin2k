@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: constraint.cxx,v 1.73 2002/03/17 00:02:34 xrayjones Exp $
+// $Id: constraint.cxx,v 1.74 2002/03/17 05:12:15 xrayjones Exp $
 //
 // Change History:
 //   $Log: constraint.cxx,v $
+//   Revision 1.74  2002/03/17 05:12:15  xrayjones
+//   Fixed bugs
+//
 //   Revision 1.73  2002/03/17 00:02:34  xrayjones
 //   Fixed memory bugs
 //
@@ -1921,7 +1924,7 @@ int simpleJointConstraint::setDynamicValues(void) {
 // if sense == -1,
 // we want a = ((jt2->l1->vcDot - jt2->l0->vcDot))*jt2->axis + 
 //             ((jt1->l1->vcDot - jt1->l0->vcDot))*jt1->axis = 0 
-
+// (s/vcDot/omegaDot/, for revolute)
 int simpleJointConstraint::computeLinkJacobian(link *l, matrix &J) {
   double sign;
 

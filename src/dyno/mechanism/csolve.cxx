@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: csolve.cxx,v 1.34 2002/03/17 00:02:34 xrayjones Exp $
+//   $Id: csolve.cxx,v 1.35 2002/03/17 05:12:15 xrayjones Exp $
 //
 // Change history:
 //   $Log: csolve.cxx,v $
+//   Revision 1.35  2002/03/17 05:12:15  xrayjones
+//   Fixed bugs
+//
 //   Revision 1.34  2002/03/17 00:02:34  xrayjones
 //   Fixed memory bugs
 //
@@ -427,8 +430,8 @@ int constraintSolver::composeMatricesFeatherstone(void) {
       c->computeLinkJacobian(l, Jcl);
       if (verboseLevel >= SO_DEBUG) {
 	logPrintf("constraint %d (%p), link %d\n", c->findex, c, l->idx);
-	PRINT_MATRIX(Jcl);
-	PRINT_SMATRIX(l->H);
+	LPRINT_MATRIX(Jcl);
+	LPRINT_SMATRIX(l->H);
 	PRINT_VECTOR(l->sa);
       }	
       addToA(A, Jcl, l->H, c->findex);

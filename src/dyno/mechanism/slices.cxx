@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: slices.cxx,v 1.7 2002/03/08 03:17:15 xrayjones Exp $
+//   $Id: slices.cxx,v 1.8 2002/03/17 05:12:15 xrayjones Exp $
 //
 // Change history:
 //   $Log: slices.cxx,v $
+//   Revision 1.8  2002/03/17 05:12:15  xrayjones
+//   Fixed bugs
+//
 //   Revision 1.7  2002/03/08 03:17:15  xrayjones
 //   Featherstone stuff
 //
@@ -479,13 +482,13 @@ void mmultAccum(sparseColMatrix &result, matrix &m, sparseColMatrix &other,
   if (result.tail) result.ncols = result.tail->c0 + result.tail->m->ncols();
 }
 
-void sparseColMatrix::print(void) {
+void sparseColMatrix::print(int numDigits) {
   matrixSlice *slice;
 
   printf("ncols: %d\n", ncols);
   for (slice = head; slice; slice = slice->next) {
     printf("columns %d - %d\n", slice->c0, slice->c0+slice->m->ncols()-1);
-    printMatrix(*slice->m);
+    printMatrix(*slice->m, numDigits);
     printf("\n");
   }
 }

@@ -37,8 +37,8 @@ doc++:
 #	cp $(TEXT_FILES) $(DYNO_HTMLBUILDDIR)
 
 dist-hook: doc++
-	find $(srcdir) \( -name core -o -name spew \) -exec rm {} \;
-	find $(distdir) \( -name core -o -name spew \) -exec rm {} \;
+	find $(srcdir) \( -name core -o -name *spew* \) -exec rm -i {} \;
+	find $(distdir) \( -name core -o -name *spew* \) -exec rm -i {} \;
 	mkdir $(distdir)/p
 	cp -r $(srcdir)/p $(distdir)
 	mkdir $(distdir)/scripts

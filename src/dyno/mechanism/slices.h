@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: slices.h,v 1.5 2002/03/04 15:44:21 xrayjones Exp $
+//   $Id: slices.h,v 1.6 2002/03/17 05:12:15 xrayjones Exp $
 //
 // Change history:
 //   $Log: slices.h,v $
+//   Revision 1.6  2002/03/17 05:12:15  xrayjones
+//   Fixed bugs
+//
 //   Revision 1.5  2002/03/04 15:44:21  xrayjones
 //   Featherstone stuff
 //
@@ -107,7 +110,7 @@ class sparseColMatrix {
   sparseColMatrix &operator+=(sparseColMatrix &other);
   sparseColMatrix &operator=(sparseColMatrix &other);
 
-  void print(void);
+  void print(int numDigits = 3);
   void expand(matrix &m, int maxCol = -1);
 };
 
@@ -119,6 +122,7 @@ inline void mAccumC6(matrix &result, matrix &m);
 inline void mmultAccumC6(matrix &result, matrix &m1, matrix &m2); 
 
 #define PRINT_SMATRIX(m) {logPrintf("%s: \n", #m); m.print(); logPrintf("\n");}
+#define LPRINT_SMATRIX(m) {logPrintf("%s: \n", #m); m.print(9); logPrintf("\n");}
 
 inline matrixSlice* ::newMatrixSlice(int n, int c0 = 0) {
   return matrixSlice::newMatrixSlice(n, c0);

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.94 2002/03/17 00:02:34 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.95 2002/03/17 05:12:15 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.95  2002/03/17 05:12:15  xrayjones
+//   Fixed bugs
+//
 //   Revision 1.94  2002/03/17 00:02:34  xrayjones
 //   Fixed memory bugs
 //
@@ -3668,6 +3671,7 @@ int mechanism::computeIandZ(link *l) {
     vAccum6(l->Zsa, tempV2);
 
     if (verboseLevel >= SO_DEBUG) {
+      logPrintf("\n------------------\nchild->idx = %d\n", child->idx);
       PRINT_VECTOR(child->ZIc);
       logPrintf("dtemp: %.3f\n", dtemp);
       logPrintf("jt->friction(0): %.3f\n", jt->friction(0));
@@ -3698,12 +3702,12 @@ int mechanism::computeIandZ(link *l) {
       }
 
       // tempResult = (I*s*s') / (s'*I*s)
-      mDiv6(tempResult, child->sIs);
+      mDiv6(tempResult, -child->sIs);     // changed sign
 
-      // tempResult = (I*s*s') / (s'*I*s) - 1
-      decrementDiagonal6(tempResult);
+      // tempResult = 1 - (I*s*s') / (s'*I*s) 
+      incrementDiagonal6(tempResult);     // was decrement
 
-      // D = toParent * [ (I*s*s') / (s'*I*s) - 1]
+      // D = toParent * [ 1 - (I*s*s') / (s'*I*s) ]
       mmMult6(D, Tparent, tempResult);
 
       // transform child->F and add to F
@@ -3748,6 +3752,7 @@ int mechanism::computeIandZ(link *l) {
 		  Jc->c0, c->index());
 	PRINT_MATRIX(*Jc->m);
       }
+      Jc->m->negate();  // changed
       if (l->F.addSlice(Jc)) delete Jc;
       if (verboseLevel >= SO_DEBUG) {
 	PRINT_SMATRIX(l->F);
@@ -3793,7 +3798,14 @@ int mechanism::computeAccelerationsF(link *l) {
       vAccum6(child->sa, child->csa);
       vMult6(tempV, jt->s, (*systemAcc)(offset+ix));
       vAccum6(child->sa, tempV);
+      if (verboseLevel >= SO_DEBUG) {
+	logPrintf("child->idx = %d\n", child->idx);
+	PRINT_MATRIX(child->fromParent);
+	PRINT_VECTOR(child->sa);
+	logPrintf("acc(%d) = %.3f\n", offset+ix, (*systemAcc)(offset+ix));
+      }
     }
+
     if (constraintsActive) {
       //////////////////////////////
       // compute U
@@ -3821,19 +3833,19 @@ int mechanism::computeAccelerationsF(link *l) {
 	outerProduct6(K, jt->s, jt->st);
 	
 	// K = s*s' / (s'*I*s)
-	mDiv6(K, child->sIs);
+	mDiv6(K, -child->sIs);
 
-	// child->H = K*child->F
+	// child->H = -K*child->F
 	mmult(child->H, K, child->F);
 
-	// child->H = U*this->H + K*child->F
+	// child->H = U*this->H - K*child->F
 	// (skipping any blocks not in F)
-	mmultAccum(child->H, U, l->H, 1);
+	mmultAccum(child->H, U, l->H, 0); // was 1
 
 	if (verboseLevel >= SO_DEBUG) {
-	  PRINT_MATRIX(U);
-	  PRINT_MATRIX(K);
-	  PRINT_SMATRIX(child->H);
+	  LPRINT_MATRIX(U);
+	  LPRINT_MATRIX(K);
+	  LPRINT_SMATRIX(child->H);
 	}
       } else child->H.clear();
     }
@@ -3956,8 +3968,8 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
     // dtemp = s'*I*fromParent*parentDa
     vvMult6(dtemp, jt->st, tempV);
     
-    // dq = -s'*I*fromParent*parentDa + s'*F*f
-    dq = (dq - dtemp) / l->sIs;
+    // dq = -(s'*I*fromParent*parentDa + s'*F*f)/l->sIs
+    dq = -(dq + dtemp) / l->sIs;
     
     (*systemAcc)(jt->offset) += dq;
     
@@ -4053,8 +4065,8 @@ int mechanism::applyImpulseF(const vector &imp, link *l,
     // dtemp = s'*I*fromParent*parentDv
     vvMult6(dtemp, jt->st, tempV);
 
-    // dq = (-s'*I*fromParent*parentDv + s'*F*f) / (s'*I*s)
-    dq = (dq - dtemp) / l->sIs;
+    // dq = -(s'*I*fromParent*parentDv + s'*F*f) / (s'*I*s)
+    dq = -(dq + dtemp) / l->sIs;
 
     (*systemVel)(jt->offset) += dq;
     

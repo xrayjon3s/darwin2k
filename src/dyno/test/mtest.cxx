@@ -26,6 +26,7 @@ int useRolling = 0;
 int contactVerboseLevel = 0;
 int computeConnectionForces = 0;;
 int armLength = 5;
+triple linkSize(0.05, 0.05, 0.15);
 
 joint *g_jt1;
 joint *g_jt2;
@@ -108,7 +109,8 @@ int test1(void) {
   mechanism *m;
   double foo;
 
-  as = makeElbowJoint(NULL, 0.2, 0.2, 0.8, 2700, G_BLUE1, G_BLUE2);
+  as = makeElbowJoint(NULL, linkSize(0), linkSize(1), linkSize(2), 
+		      2700, G_BLUE1, G_BLUE2);
   part *p = createSpherePart(0.5, 2700, 16, 16, foo, G_BLUE2, G_BLUE1);
   assembly *as2 = new assembly;
   as2->addPart(p);
@@ -188,11 +190,12 @@ int test5(void) {
   assembly *rootAs = NULL;
 
   for (i = 0; i < armLength; i++) {
-    as1 = makeElbowJoint(NULL, 0.05, 0.05, 0.15, 2700, G_BLUE1, G_BLUE2);
+    as1 = makeElbowJoint(NULL, linkSize(0), linkSize(1), linkSize(2), 
+			 2700, G_BLUE1, G_BLUE2);
     if (rootAs) {
       int useJoint = (i%3)==0 ? 1:0;
       double angle = useJoint ? drand48()*180 : (i&1)*90.0;
-      angle = 0;
+      //angle = 0;
       if (!connectAssemblies(rootAs, 1, as1, 0, angle, useJoint)) {
 	logError("test5");
 	logPrintf("  connectAssemblies failed\n");
@@ -435,13 +438,13 @@ int test11(void) {
 #if 1
   as1 = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700,
 			    G_BLUE2, G_YELLOW2, G_BLUE1);
-  as2 = makeElbowJoint(NULL, 0.2, 0.2, 0.8, 2700, G_BLUE1, G_BLUE2);
+  //as2 = makeElbowJoint(NULL, 0.2, 0.2, 0.8, 2700, G_BLUE1, G_BLUE2);
   //as2 = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700,
   //G_BLUE2, G_YELLOW2, G_BLUE1);
   //as1 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
   //G_YELLOW1, G_YELLOW2);
-  //as2 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
-  //G_YELLOW1, G_YELLOW2);
+  as2 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
+			    G_YELLOW1, G_YELLOW2);
   //as1->getConnector(1)->rotate(tmatrix::x, M_PI/2);
   connectAssemblies(as1, 1, as2, 0);
 #else
@@ -545,6 +548,7 @@ int main(int argc, char *argv[]) {
     else if (freeBase == 1) baseType = mechanism::PLANAR_BASE;
     else baseType = mechanism::FREE_BASE;
   }
+  parser.QGET_TRIPLE(linkSize);
   parser.QGET_INT(armLength);
   parser.QGET_INT(computeConnectionForces);
   parser.QGET_DOUBLE(dt);
