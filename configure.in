@@ -75,11 +75,17 @@ fi
 
 # Used in src/d2k/eval/Makefile.am
 AC_SUBST(RTCEVALUATOR)
+
+# Used in src/d2k/eval/Makefile.am
+AC_SUBST(RTCEVALUATORGL)
+
 # Used in src/d2k/pm/Makefile.am
 AC_SUBST(RTCPMPROGS)
+
 if test x$with_rtc '!=' xno; then
     RTCEVALUATOR=evaluator
     if test none '!=' "$D2K_FORMS_LIBS"; then 
+	RTCEVALUATORGL=evaluatorGL
 	RTCPMPROGS=pm
     fi
 fi

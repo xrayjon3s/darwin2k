@@ -561,7 +561,7 @@ public:
 // rigidClosure
 //
 //######################################################################
-/** A bilater constraint that prevents one link from moving relative to 
+/** A bilateral constraint that prevents one link from moving relative to 
  * the world coordinate system, or prevents two links from moving relative
  * to each other.  After activation, a rigidConstraint allows no further 
  * relative motion between the two links.  
@@ -591,21 +591,86 @@ public:
   link *l1, *l2;
   svTripleResult *vDotDiff;         // sval eqn for linear acc difference
   svTripleResult *omegaDotDiff;     // sval eqn for angular acc difference
+  triple x1;
+  quaternion q1;
 
   MAKE_COVER_FUNCTIONS(rigidClosure);
   DECLARE_PARENT_CLASS(bconstraint);
   
+  /// constructor
   rigidClosure(void) {
     vDotDiff = omegaDotDiff = NULL;
     mech = NULL;
   }
 
-  rigidClosure::rigidClosure(link *L1, link *L2);
-  rigidClosure::rigidClosure(link *L1);
+  /// constructor
+  rigidClosure(link *L1, link *L2);
+
+  /// constructor
+  rigidClosure(link *L1);
 
   // inherited methods
   int dim(void) const { return 6; }
   int ne(void) const { return 6; }
+  int ni(void) const { return 0; }
+  int correctDrift(int i) const { return 1; }
+
+  int setDynamicValues(void);
+  void print(int printVal = 0);
+  int createConstraintEquations(void);
+  int deleteConstraintEquations(void);
+  int resize(int newSize);
+  int setDirtyFlags(void);
+  int updateFlags(void);
+  int eval(int onlyConst = 0);
+  const double *getCoefficients(int whichDof) const;
+  int violated(void);
+
+  // non-virtual methods
+private:  
+  int init(void);
+};
+
+
+//######################################################################
+//
+// ballJointConstraint
+//
+//######################################################################
+/** A bilateral constraint for ball joints.
+ * The ballJointConstraint keeps body points on two different links
+ * coincident, or keeps a body point on one link at the same world-space
+ * location.
+ */
+class ballJointConstraint : public bconstraint {
+  friend mechanism;
+  friend dynamicSystem;
+ protected:
+  ~ballJointConstraint(void);
+
+public:
+  link *l1, *l2;
+  triple bodyPt1, bodyPt2;
+  svTripleResult *vDotDiff;
+  triple vDotTerms, v1, v2;
+
+  MAKE_COVER_FUNCTIONS(ballJointConstraint);
+  DECLARE_PARENT_CLASS(bconstraint);
+  
+  ballJointConstraint(void) {
+    mech = NULL;
+    l1 = l2 = NULL;
+    vDotDiff = NULL;
+  }
+
+  ballJointConstraint(link *L1, const triple &bodyPt1,
+		      link *L2, const triple &bodyPt2);
+  ballJointConstraint(link *L1, const triple &bodyPt1,
+		      const triple &worldPt);
+
+  // inherited methods
+  int dim(void) const { return 3; }
+  int ne(void) const { return 3; }
   int ni(void) const { return 0; }
   int correctDrift(int i) const { return 1; }
 

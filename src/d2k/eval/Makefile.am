@@ -1,10 +1,11 @@
 EXTRA_LIBRARIES =  libevalDispGL.a
 d2klib_LIBRARIES = libeval.a @LIBEVALDISPGL@
 
-EXTRA_PROGRAMS = evaluator evStandaloneGL
+EXTRA_PROGRAMS = evaluator evStandaloneGL evaluatorGL
 # if we have rtc, then RTCEVALUATOR=evaluator
 # if we have xforms, then EVSTANDALONEGL=evStandaloneGL
-bin_PROGRAMS   = evStandalone @EVSTANDALONEGL@ @RTCEVALUATOR@
+# if we have rtc and xforms, then RTCEVALUATORGL=evaluatorGL
+bin_PROGRAMS   = evStandalone @EVSTANDALONEGL@ @RTCEVALUATOR@ @RTCEVALUATORGL@
 
 d2kinclude_HEADERS = \
  evaluator.h \
@@ -84,6 +85,11 @@ evStandalone_LDFLAGS = -export-dynamic
 evaluator_SOURCES = evmain.cxx evcomm.cxx
 evaluator_LDADD   = libeval.a $(BASELIBS) $(STDLIBS) @LIBDL@
 evaluator_LDFLAGS = -export-dynamic
+
+evaluatorGL_SOURCES = evmain.cxx evcomm.cxx
+evaluatorGL_LDADD   = \
+  libeval.a -levalDispGL -lsynGLDisp  $(BASELIBS) $(STDLIBS) @LIBDL@
+evaluatorGL_LDFLAGS = -export-dynamic
 
 evStandaloneGL_SOURCES = evstandalone.cxx
 evStandaloneGL_LDADD   = \

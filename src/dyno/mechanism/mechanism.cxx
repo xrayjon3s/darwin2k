@@ -63,6 +63,7 @@ mechanism::mechanism(void) {
   Ts = Vc = accF = NULL;
   Ms = Minvs = NULL;
   Vs = NULL;
+  Ac = NULL;
 
   locked = lockedS = NULL;
 
@@ -278,6 +279,9 @@ int mechanism::allocateMatrices(void) {
 
     if (Vc) Vc->resize(constraintDOFs);
     else Vc = new vector(constraintDOFs);
+
+    if (Ac) Ac->resize(constraintDOFs);
+    else Ac = new vector(constraintDOFs);
   }
 
   for (i = 0; i < numChildren(); i++) {
@@ -976,11 +980,12 @@ int mechanism::freeMatrices(void) {
     if (Mc) delete Mc;
     if (Ec) delete Ec;
     if (Vc) delete Vc;
+    if (Ac) delete Ac;
     if (accF) delete accF;
   }
 
   Mc = Ec = Ms = Minvs = NULL;
-  Vc = accF = Ts = NULL;
+  Vc = Ac = accF = Ts = NULL;
 
   systemVel = systemAcc = NULL;
 
@@ -1440,6 +1445,7 @@ int mechanism::clearForceAccumulators(void) {
 //////////////////////////////////////////////////////////////////////
 int mechanism::evaluateEquations(int onlyConst) {
   int i, j;
+  int applyUConstraints = 0;
 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("mechanism %p::evaluateEquations: dynamicsDirty = %d\n",
@@ -1474,23 +1480,27 @@ int mechanism::evaluateEquations(int onlyConst) {
       uconstraint *uc = getUConstraint(i);
       uc->setIndex(idx);
       idx += uc->dim();
+      if (uc->active) applyUConstraints = 1;
     }
 
     dynamicsDirty = 1;
 
     if (constraintDOFs > 0) {
       // allocate or resize matrices used for constraints
-      if (Mc) Mc->resize(numDOFs, constraintDOFs);
-      else Mc = new matrix(numDOFs, constraintDOFs);
+      if (Mc) Mc->resize(systemDOFs, constraintDOFs);
+      else Mc = new matrix(systemDOFs, constraintDOFs);
       
-      if (Ec) Ec->resize(constraintDOFs, numDOFs+constraintDOFs);
-      else Ec = new matrix(constraintDOFs, numDOFs+constraintDOFs);
+      if (Ec) Ec->resize(constraintDOFs, systemDOFs+constraintDOFs);
+      else Ec = new matrix(constraintDOFs, systemDOFs+constraintDOFs);
 
-      if (accF) accF->resize(numDOFs + constraintDOFs);
-      else accF = new vector(numDOFs + constraintDOFs);
+      if (accF) accF->resize(systemDOFs + constraintDOFs);
+      else accF = new vector(systemDOFs + constraintDOFs);
 
       if (Vc) Vc->resize(constraintDOFs);
       else Vc = new vector(constraintDOFs);
+
+      if (Ac) Ac->resize(constraintDOFs);
+      else Ac = new vector(constraintDOFs);
     }
 
     if (lockedS) {
@@ -1647,6 +1657,8 @@ int mechanism::evaluateEquations(int onlyConst) {
     // Mc is the transpose of the first systemDOFs cols of Ec
     int rowSize = systemDOFs + constraintDOFs;
 
+    *Ac = 0;
+
     for (i = 0; i < numBConstraints(); i++) {
       bconstraint *dc = getBConstraint(i);
       
@@ -1658,6 +1670,13 @@ int mechanism::evaluateEquations(int onlyConst) {
 	
 	(*Vc)(dc->index()+j) = d[0]; 
 	bcopy(d+1, arr, systemDOFs*sizeof(double)); 
+
+	if (!applyUConstraints) {
+	  // need to correct drift now, since we won't be doing it later
+	  if (dc->correctDrift(j)) {
+	    (*Ac)(dc->index()+j) = -dc->C(j)*dc->kp - dc->Cdot(j)*dc->kv;
+	  } 
+	} 
       }
     }
     for (i = 0; i < Mc->nrows(); i++) {
@@ -1778,12 +1797,14 @@ int mechanism::computeAccelerationFromTorque(double *state,
   TmV = *Ts - *Vs;
 
   if (constraintDOFs > 0 && !applyUConstraints) {
-    if (doSVD2(*Ms, *Mc, *Ec, *accF, TmV, -*Vc, lockedS) == -1) {
+    LPRINT_VECTOR(*Ac);
+    if (doSVD2(*Ms, *Mc, *Ec, *accF, TmV, *Ac-*Vc, lockedS) == -1) {
       logWarning("mechanism::computeAccelerationFromTorque");
       logPrintf("doSVD2 failed\n");
     } 
     accPtr = accF;
     bcopy(accF->elem(), systemAcc->elem(), systemDOFs*sizeof(double));
+    LPRINT_VECTOR((*Ec)*(*accF)+*Vc);
     retval = 1;
   } else if (applyUConstraints) {
     // we'll need Minv later, so compute it now and use it

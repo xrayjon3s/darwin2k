@@ -1,2 +1,1 @@
-#!/bin/sh
-perl runDemo ctestGL dyn4.l ctest.p p/newDB
+ctestGL dynSimp2.l ctest.p p/newDB

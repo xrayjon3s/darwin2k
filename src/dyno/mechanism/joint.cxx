@@ -426,7 +426,7 @@ int joint::setDynamicValues(void) {
     
     vDotTerms = l0->omega ^ p;
     vcDotTerms = l1->omega ^ pc;
-    l1->v = l0->v + vDotTerms + (l1->omega ^ pc);
+    l1->v = l0->v + vDotTerms + vcDotTerms;
     vDotTerms = l0->omega ^ vDotTerms;
     vcDotTerms = l1->omega ^ vcDotTerms;
     

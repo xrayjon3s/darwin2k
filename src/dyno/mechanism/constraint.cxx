@@ -43,6 +43,7 @@ DEFINE_CLASS_ID(jointStictionConstraint);
 DEFINE_CLASS_ID(simpleJointConstraint);
 DEFINE_CLASS_ID(contactConstraint);
 DEFINE_CLASS_ID(rigidClosure);
+DEFINE_CLASS_ID(ballJointConstraint);
 DEFINE_CLASS_ID(tetherConstraint);
 DEFINE_CLASS_ID(frictionContact);
 DEFINE_CLASS_ID(rollingContact);
@@ -219,13 +220,18 @@ rigidClosure::~rigidClosure(void) {
 //
 //////////////////////////////////////////////////////////////////////
 int rigidClosure::init(void) {
+  verboseLevel = SO_DEBUG;
   mech = l1->mech;
 
   if (l2 && l2->mech != l1->mech) {
     otherMechs = new ptrList;
     otherMechs->addPtr(l2->mech);
   }
-  
+  if (!l2) {
+    x1 = l1->x;
+    q1 = l1->Q;
+  }
+
   findex = -1;
   resizeJacobian();
 
@@ -235,6 +241,11 @@ int rigidClosure::init(void) {
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// int rigidClosure::createConstraintEquations(void)
+//
+//////////////////////////////////////////////////////////////////////
 int rigidClosure::createConstraintEquations(void) {
   if (vDotDiff) {
     if (verboseLevel >= SO_ERRORS) {
@@ -272,6 +283,74 @@ int rigidClosure::createConstraintEquations(void) {
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// int rigidClosure::setDynamicValues(void)
+//
+//////////////////////////////////////////////////////////////////////
+int rigidClosure::setDynamicValues(void) {
+  C = 0;
+  Cdot = 0;
+  if (!l2) {
+    triple diff = l1->x - x1;
+    C(0) = diff(0);
+    C(1) = diff(1);
+    C(2) = diff(2);
+#if 0	
+    triple omega = computeOmega(q1, l1->Q, 1);
+    C(3) = omega(0);
+    C(4) = omega(1);
+    C(5) = omega(2);
+#endif
+
+    Cdot(0) = l1->v(0);
+    Cdot(1) = l1->v(1);
+    Cdot(2) = l1->v(2);
+
+    PRINT_TRIPLE(diff);
+    PRINT_TRIPLE(l1->v);
+    PRINT_VECTOR(C);
+    PRINT_VECTOR(Cdot);
+  } else {
+    C = 0;
+    Cdot = 0;
+  }
+  
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// int rigidClosure::eval(int onlyConst)
+//
+//////////////////////////////////////////////////////////////////////
+int rigidClosure::eval(int onlyConst) {
+#if DO_CHECKS
+  if (!vDotDiff) {
+    logError("rigidClosure::eval");
+    logPrintf("svals have not been allocatd.\n");
+    return 0;
+  }
+#endif
+  
+  vDotDiff->eval(onlyConst);
+  omegaDotDiff->eval(onlyConst);
+  if (!onlyConst) computeJacobian();
+  Cdot = Jc*(*mech->systemVel);
+  PRINT_VECTOR(Cdot);
+
+  if (verboseLevel >= SO_DEBUG) print(1);
+  
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// int rigidClosure::deleteConstraintEquations(void) 
+//
+//////////////////////////////////////////////////////////////////////
 int rigidClosure::deleteConstraintEquations(void) {
   if (vDotDiff) vDotDiff->unref();
   if (omegaDotDiff) omegaDotDiff->unref();
@@ -282,6 +361,11 @@ int rigidClosure::deleteConstraintEquations(void) {
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// void rigidClosure::print(int printVal)
+//
+//////////////////////////////////////////////////////////////////////
 void rigidClosure::print(int printVal) {
   logPrintf("%s: ", className());
   if (vDotDiff && !vDotDiff->dirty) vDotDiff->print(printVal);
@@ -295,6 +379,11 @@ void rigidClosure::print(int printVal) {
   }
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// int rigidClosure::resize(int newSize)
+//
+//////////////////////////////////////////////////////////////////////
 int rigidClosure::resize(int newSize) {
 #if DO_CHECKS
   if (!vDotDiff) {
@@ -318,6 +407,11 @@ int rigidClosure::resize(int newSize) {
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// int rigidClosure::setDirtyFlags(void)
+//
+//////////////////////////////////////////////////////////////////////
 int rigidClosure::setDirtyFlags(void) { 
 #if DO_CHECKS
   if (!vDotDiff) {
@@ -335,14 +429,17 @@ int rigidClosure::setDirtyFlags(void) {
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// int rigidClosure::updateFlags(void)
+//
+//////////////////////////////////////////////////////////////////////
 int rigidClosure::updateFlags(void) {
   int retval = 1;
 #if DO_CHECKS
   if (!vDotDiff) {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("rigidClosure::updateFlags");
-      logPrintf("svals have not yet been allocated.\n");
-    }
+    logError("rigidClosure::updateFlags");
+    logPrintf("svals have not yet been allocated.\n");
     return 0;
   }
 #endif
@@ -350,50 +447,6 @@ int rigidClosure::updateFlags(void) {
   if (omegaDotDiff->dirty) retval &= omegaDotDiff->updateFlags();
   
   return retval;
-}
-
-int rigidClosure::setDynamicValues(void) {
-#if 0
-  // not currently using the worldPt stuff
-  worldPt1 = l1->T(pt1) - l1->x;
-  vDotTerms1 = l1->omega ^ (l1->omega ^ worldPt1);
-
-  if (l2) {
-    worldPt2 = l2->T(pt2) - l2->x;
-    vDotTerms2 = l2->omega ^ (l2->omega ^ worldPt2);
-  }
-#endif
-  C = 0;
-  Cdot = 0;
-
-  return 1;
-}
-
-
-//////////////////////////////////////////////////////////////////////
-//
-// int rigidClosure::eval(int onlyConst)
-//
-//////////////////////////////////////////////////////////////////////
-int rigidClosure::eval(int onlyConst) {
-#if DO_CHECKS
-  if (!vDotDiff) {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("rigidClosure::eval");
-      logPrintf("svals have not been allocatd.\n");
-    }
-    return 0;
-  }
-#endif
-  
-  vDotDiff->eval(onlyConst);
-  omegaDotDiff->eval(onlyConst);
-  if (!onlyConst) computeJacobian();
-  Cdot = Jc*(*mech->systemVel);
-
-  if (verboseLevel >= SO_DEBUG) print(1);
-  
-  return 1;
 }
 
 
@@ -405,10 +458,8 @@ int rigidClosure::eval(int onlyConst) {
 const double *rigidClosure::getCoefficients(int whichDof) const {
 #if DO_CHECKS
   if (!vDotDiff) {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("rigidClosure::eval");
-      logPrintf("svals have not been allocatd.\n");
-    }
+    logError("rigidClosure::eval");
+    logPrintf("svals have not been allocatd.\n");
     return 0;
   }
 #endif
@@ -418,16 +469,293 @@ const double *rigidClosure::getCoefficients(int whichDof) const {
   } else if (whichDof >= 3 && whichDof < 6) {
     return omegaDotDiff->v[whichDof-3];
   } else {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("rigidClosure::getCoefficients");
-      logPrintf("bad equation index %d (should be >= 0 and <= 5)\n",
-		whichDof);
-    }
+    logError("rigidClosure::getCoefficients");
+    logPrintf("bad equation index %d (should be >= 0 and <= 5)\n",
+	      whichDof);
     return NULL;
   }
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// int rigidClosure::violated(void)
+//
+//////////////////////////////////////////////////////////////////////
 int rigidClosure::violated(void) {
+  return 0;
+}
+
+
+
+//////////////////////////////////////////////////////////////////////
+// ballJointConstraint methods
+//////////////////////////////////////////////////////////////////////
+
+//////////////////////////////////////////////////////////////////////
+//
+// ballJointConstraint
+//
+//////////////////////////////////////////////////////////////////////
+ballJointConstraint::ballJointConstraint(link *L1, const triple &BodyPt1,
+					 link *L2, const triple &BodyPt2) {
+  l1 = L1;
+  l2 = L2;
+  bodyPt1 = BodyPt1;
+  bodyPt2 = BodyPt2;
+  
+  kp = 36;
+  kv = 12;
+  C.resize(3);
+  Cdot.resize(3);
+  init();
+
+  C = 0;
+  Cdot = 0;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// ballJointConstraint
+//
+//////////////////////////////////////////////////////////////////////
+ballJointConstraint::ballJointConstraint(link *L1, const triple &BodyPt1,
+					 const triple &worldPt) {
+  l1 = L1;
+  l2 = NULL;
+  bodyPt1 = BodyPt1;
+  bodyPt2 = worldPt;
+
+  kp = 36;
+  kv = 12;
+  init();
+
+  C.resize(3);
+  Cdot.resize(3);
+
+  C = 0;
+  Cdot = 0;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// ~ballJointConstraint
+//
+//////////////////////////////////////////////////////////////////////
+ballJointConstraint::~ballJointConstraint(void) {
+  //deleteConstraintEquations();
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int ballJointConstraint::init(void)
+//
+//////////////////////////////////////////////////////////////////////
+int ballJointConstraint::init(void) {
+  mech = l1->mech;
+
+  if (l2 && l2->mech != l1->mech) {
+    otherMechs = new ptrList;
+    otherMechs->addPtr(l2->mech);
+  }
+  
+  findex = -1;
+  resizeJacobian();
+
+  vDotDiff = NULL;
+
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int ballJointConstraint::createConstraintEquations(void)
+//
+//////////////////////////////////////////////////////////////////////
+int ballJointConstraint::createConstraintEquations(void) {
+  if (vDotDiff) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("ballJointConstraint::init");
+      logPrintf("svals have already been allocated.\n");
+    }
+    return 0;
+  }
+  
+  vDotDiff = new svTripleResult(mech->systemDOFs+1);
+  vDotDiff->ref();
+  vDotDiff->name = "vDotDiff";
+
+  *vDotDiff = *l1->vcDotS + vDotTerms;
+  *vDotDiff += (*l1->omegaDotS ^ v1);
+  
+  if (l2) {
+    *vDotDiff -= *l2->vcDotS;
+    *vDotDiff -= (*l2->omegaDotS ^ v2);
+  } 
+  
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int ballJointConstraint::setDynamicValues(void)
+//
+//////////////////////////////////////////////////////////////////////
+int ballJointConstraint::setDynamicValues(void) {
+  triple pt(l1->T(bodyPt1));
+
+  v1 = pt - l1->x;
+  vDotTerms = l1->omega ^ (l1->omega ^ v1);
+
+  if (l2) {
+    C = pt;
+    pt = l2->T(bodyPt2);
+    v2 = pt - l2->x;
+    vDotTerms -= l2->omega ^ (l2->omega ^ v2);
+    C -= pt;
+  } else {
+    C = pt - bodyPt2;
+  }
+  Cdot = 0;
+
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// int ballJointConstraint::eval(int onlyConst)
+//
+//////////////////////////////////////////////////////////////////////
+int ballJointConstraint::eval(int onlyConst) {
+#if DO_CHECKS
+  if (!vDotDiff) {
+    logError("ballJointConstraint::eval");
+    logPrintf("svals have not been allocatd.\n");
+    return 0;
+  }
+#endif
+  
+  vDotDiff->eval(onlyConst);
+  if (!onlyConst) computeJacobian();
+  Cdot = Jc*(*mech->systemVel);
+  
+  if (verboseLevel >= SO_DEBUG) print(1);
+  
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// int ballJointConstraint::deleteConstraintEquations(void)
+//
+//////////////////////////////////////////////////////////////////////
+int ballJointConstraint::deleteConstraintEquations(void) {
+  if (vDotDiff) vDotDiff->unref();
+  vDotDiff = NULL;
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// void ballJointConstraint::print(int printVal)
+//
+//////////////////////////////////////////////////////////////////////
+void ballJointConstraint::print(int printVal) {
+  logPrintf("%s: ", className());
+  if (vDotDiff && !vDotDiff->dirty) vDotDiff->print(printVal);
+  logPrintf("%s: ", className());
+  if (mech->accF && vDotDiff && !vDotDiff->dirty) {
+    vDotDiff->printCollapsed(*mech->accF);
+  }
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int ballJointConstraint::resize(int newSize)
+//
+//////////////////////////////////////////////////////////////////////
+int ballJointConstraint::resize(int newSize) {
+#if DO_CHECKS
+  if (!vDotDiff) {
+    logError("ballJointConstraint::resize");
+    logPrintf("svals have not yet been allocated.\n");
+    return 0;
+  }
+#endif
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("resize: %d -> %d\n", vDotDiff->n, newSize);
+  }
+
+  newSize += 1;
+  vDotDiff->resize(newSize); 
+  resizeJacobian();
+
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int ballJointConstraint::setDirtyFlags(void)
+//
+//////////////////////////////////////////////////////////////////////
+int ballJointConstraint::setDirtyFlags(void) { 
+#if DO_CHECKS
+  if (!vDotDiff) {
+    logError("ballJointConstraint::setDirtyFlags");
+    logPrintf("svals have not yet been allocated.\n");
+    return 0;
+  }
+#endif
+  
+  vDotDiff->setDirtyFlag();
+  jdirty = 1;
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int ballJointConstraint::updateFlags(void)
+//
+//////////////////////////////////////////////////////////////////////
+int ballJointConstraint::updateFlags(void) {
+  int retval = 1;
+#if DO_CHECKS
+  if (!vDotDiff) {
+    logError("ballJointConstraint::updateFlags");
+    logPrintf("svals have not yet been allocated.\n");
+    return 0;
+  }
+#endif
+  if (vDotDiff->dirty) retval &= vDotDiff->updateFlags();
+  
+  return retval;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// const double *ballJointConstraint::getCoefficients(int whichDof) const
+//
+//////////////////////////////////////////////////////////////////////
+const double *ballJointConstraint::getCoefficients(int whichDof) const {
+#if DO_CHECKS
+  if (!vDotDiff) {
+    logError("ballJointConstraint::eval");
+    logPrintf("svals have not been allocatd.\n");
+    return 0;
+  }
+#endif
+
+  return vDotDiff->v[whichDof];
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int ballJointConstraint::violated(void)
+//
+//////////////////////////////////////////////////////////////////////
+int ballJointConstraint::violated(void) {
   return 0;
 }
 
@@ -435,8 +763,12 @@ int rigidClosure::violated(void) {
 
 
 //////////////////////////////////////////////////////////////////////
-//
 // limitConstraint - implements unilateral joint limit constraint
+//////////////////////////////////////////////////////////////////////
+
+//////////////////////////////////////////////////////////////////////
+//
+// limitConstraint::limitConstraint(joint *Jt, int Jdim)
 //
 //////////////////////////////////////////////////////////////////////
 limitConstraint::limitConstraint(joint *Jt, int Jdim) {

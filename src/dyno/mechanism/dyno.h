@@ -1368,8 +1368,11 @@ public:
   /// The system torque vector for parent mechanisms
   vector *Ts;
 
-  /// The system inertial and external vector for parent mechanisms
+  /// The system constant constraint term vector for parent mechanisms
   vector *Vc; 
+
+  /// The system correctional constraint acceleration for parent mechanisms
+  vector *Ac;
 
   /** The combined acceleration and constraint force vector for
    * parent mechanisms.  */

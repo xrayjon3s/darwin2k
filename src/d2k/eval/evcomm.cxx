@@ -30,10 +30,12 @@ extern "C" {
 #include <parseCfg.h>
 #include <evcomm.h>
 #include <signal.h>
+#include <paramParser.h>
 
 static evaluationResult evalResultMsg;
 static evaluatorReadyMsgData evalReadyMsg;
 static cfgMsgData cfgMsg;
+static int checkLoad = 0;
 static int killFlag = 0;
 static int lastCheckSecs = -1;
 static componentDB *compDB = NULL;
@@ -150,7 +152,7 @@ void sendResultMessage(evaluator *ev) {
 int sendReadyMessage(evaluator *ev) {
   int i;
 
-  if (checkIdle()) return 0;
+  if (checkLoad && checkIdle()) return 0;
 
   if (RTC_IS_NOT_OK(rtcRecvMessage(PM_NAME, CFG_MSG_ID, 
 				   &cfgMsg, RTC_NO_WAIT))) {
@@ -240,6 +242,7 @@ evaluator *getInitMsg(void) {
     delete ev;
     ev = NULL;
   }
+  EVparser.QGET_INT(checkLoad);
 
   numTaskParamsG = ev->numTaskParams();
 
