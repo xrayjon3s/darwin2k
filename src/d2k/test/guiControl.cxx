@@ -34,7 +34,7 @@ static char str[200];
 static int initializedDisplay = 0;
 static configuration *cfg;
 static synDisplay *theDisp;
-static char basename[200];
+static char baseName[200];
 static int saveCount = 0;
 static serialChain *chain = NULL;
 static joint *jt = NULL;
@@ -147,7 +147,7 @@ void jointSliderCB(FL_OBJECT *obj, long) {
 }
 
 void basenameInputCB(FL_OBJECT *obj, long) {
-  strcpy(basename, fl_get_input(obj));
+  strcpy(baseName, fl_get_input(obj));
 }
 
 void frameInputCB(FL_OBJECT *obj, long) {
@@ -160,9 +160,9 @@ void quitButtonCB(FL_OBJECT *obj, long dummy2) {
 
 void saveButtonCB(FL_OBJECT *obj, long dummy2) {
   extern void printStateVars(configuration *cfg);
-  sprintf(printBuf, "%s%d", basename, saveCount);
+  sprintf(printBuf, "%s%d", baseName, saveCount);
   theDisp->saveFrame(printBuf);
-  sprintf(printBuf, "%s%d.iv", basename, saveCount);
+  sprintf(printBuf, "%s%d.iv", baseName, saveCount);
   theDisp->print(printBuf);
   printStateVars(cfg);
   saveCount++;
@@ -176,8 +176,8 @@ void viewpointButtonCB(FL_OBJECT *obj, long) {
 
 void initCfgGUI(int &argc, char *argv[], 
 		configuration *Cfg, const char *filename,
-		const char *basename, synDisplay *disp) {
-  if (!basename) basename = "syn";
+		const char *baseName, synDisplay *disp) {
+  if (!baseName) baseName = "syn";
   cfg = Cfg;
   theDisp = disp;
 
@@ -193,7 +193,7 @@ void initCfgGUI(int &argc, char *argv[],
                "displayCfg controls");
 
   setCfgFilename(filename);
-  setBasename(basename);
+  setBasename(baseName);
   updateSaveCount();
   updateJointInputText();
   if (cfg->chains->n > 0) {

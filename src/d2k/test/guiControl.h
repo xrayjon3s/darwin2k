@@ -25,7 +25,7 @@
 
 void initCfgGUI(int &argc, char *argv[],
 		configuration *Cfg, const char *filename,
-		const char *basename, synDisplay *disp);
+		const char *baseName, synDisplay *disp);
 
 void checkGUI(void);
 
