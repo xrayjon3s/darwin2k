@@ -97,7 +97,7 @@ for $i (0..$#plotList) {
     my $cfg = $optCfgs[$j];
     if (!$useLimits || 
 	$$cfg[$clipAxis] >= $min && $$cfg[$clipAxis] < $max) {
-      print file "$$cfg[$x] $$cfg[$y]\n";
+      print file "$$cfg[$x] $$cfg[$y] $$cfg[0]\n";
     }
   }
 
