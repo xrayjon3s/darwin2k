@@ -69,6 +69,7 @@ public:
   triple &operator/=(double d);
 
   friend double abs(const triple &v);
+  friend double sqr(const triple &v);
   friend triple normalize(const triple &v);
   friend double crossz(const triple &t1, const triple &t2);
 
@@ -137,6 +138,7 @@ public:
   vector &operator/=(double d);
 
   friend double abs(const vector &v);
+  friend double sqr(const vector &v);
   friend vector normalize(const vector &v);
 
   friend vector operator-(const vector &v);
@@ -209,6 +211,7 @@ public:
   friend quaternion operator/(const quaternion &q, double d);
 
   friend double abs(const quaternion &q);
+  friend double sqr(const quaternion &q);
 };
 
 class matrix {
@@ -445,6 +448,11 @@ inline void triple::normalize(void) {
 // output: the magnitude of the triple */
 inline double abs(const triple &v) {
   return sqrt(v(0)*v(0) + v(1)*v(1) + v(2)*v(2));
+}
+
+// output: the squared magnitude of the triple */
+inline double sqr(const triple &v) {
+  return v(0)*v(0) + v(1)*v(1) + v(2)*v(2);
 }
 
 // input: two triples
@@ -737,6 +745,14 @@ inline double abs(const vector &v) {
 
   for (int i = 0; i < v.n; i++) sum += v.ptr[i]*v.ptr[i];
   return sqrt(sum);
+}
+
+// output: the squared magnitude of the vector */
+inline double sqr(const vector &v) {
+  double sum = 0;
+
+  for (int i = 0; i < v.n; i++) sum += v.ptr[i]*v.ptr[i];
+  return sum;
 }
 
 inline void vector::normalize(void) {
@@ -1096,6 +1112,10 @@ inline quaternion operator*(double d, const quaternion &q) {
 
 inline double abs(const quaternion &q) {
   return sqrt(q.r*q.r + q.i*q.i + q.j*q.j + q.k*q.k);
+}
+
+inline double sqr(const quaternion &q) {
+  return q.r*q.r + q.i*q.i + q.j*q.j + q.k*q.k;
 }
 
 //////////////////////////////////////////////////////////////////////
