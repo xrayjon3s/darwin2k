@@ -19,10 +19,31 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: svdSupportNew2.cxx,v 1.9 2002/02/05 04:02:39 xrayjones Exp $
+//   $Id: svdSupportNew2.cxx,v 1.10 2002/03/27 16:20:51 underdog Exp $
 //
 // Change history:
 //   $Log: svdSupportNew2.cxx,v $
+//   Revision 1.10  2002/03/27 16:20:51  underdog
+//   (doSVD):
+//   Fixed Lapack SVD.
+//
+//   Since Fortran uses column-major matrices, everything looks transposed to
+//   it.  So instead of
+//
+//           A = UWV,
+//
+//   if we don't transpose A then the Lapack routine will actually solve
+//
+//           A^T = (U W V)^T = V^T W^T U^T = V^T W U^T
+//
+//   but since it will write V^T and U^T as column-major matrices, the result
+//   actually looks like normal V and U matrices to C code like yours.  So
+//   the only thing you need to do when calling the SVD routine is swap the V
+//   and U matrices in the argument list (which is what the code above does).
+//
+//   Also, dgesvd computes V^T instead of V, so in our code here we need to
+//   transpose U after the computation.
+//
 //   Revision 1.9  2002/02/05 04:02:39  xrayjones
 //   Preparing for 0.90 release
 //
@@ -400,18 +421,13 @@ int doSVD(const matrix &A, vector &x, const vector &b, int *rank,
     composeMatrix(A, *st->A);
   }
 
-#define HAVE_LAPACK 0
 #if HAVE_LAPACK
-  st->A->transpose();
-  st->u->transpose();
-  st->v->transpose();
-  if (!svd_sgesvd(*st->u, *st->w, *st->v, *st->A)) {
+  if (!svd_sgesvd(*st->v, *st->w, *st->u, *st->A)) {
     if (svdVerboseLevel >= SO_WARNINGS) {
       logPrintf("svd_sgesvd failed\n");
     }
   }
   st->u->transpose();
-  st->v->transpose();
 #else
   if (svdTryOrder == 0) {
     if (!svdnew(*st->A, *st->w, *st->v, *st->rv)) {
