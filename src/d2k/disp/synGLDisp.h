@@ -58,6 +58,7 @@ public:
   int smoothShading;
   int drawWorldAxes;
   int relativeToBase;
+  int displayConnectionForces;
 
   synGLParams(void) {
     useLowDetail = 1;
@@ -72,6 +73,7 @@ public:
     drawWorldAxes = 0;
     xsize = 640; ysize = 480;
     relativeToBase = 0;
+    displayConnectionForces = 0;
   }
 };
 

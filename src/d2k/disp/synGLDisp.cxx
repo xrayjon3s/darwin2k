@@ -378,6 +378,7 @@ void synGLDisplay::parseGLDisplayVariables(paramParser *p,
     p->getInt("xsize", params->xsize, 1);
     p->getInt("ysize", params->ysize, 1);
     p->getInt("relativeToBase", params->relativeToBase, 1);
+    p->getInt("displayConnectionForces", params->displayConnectionForces, 1);
   }
 }
 
@@ -1195,12 +1196,13 @@ void screenToGl(int x, int y, int w, int h,
 synDisplay *initDisplay(d2kSimulator *sim, configuration *cfg,
 			paramParser *parser) {
   int i;
+  int pushedContext = 0;
 
   synGLDisplay *synDisp = new synGLDisplay(sim, 640, 480);
   
   if (parser && parser->pushContext("synGLDisplay")) {
     synDisp->parseDisplayVariables(parser);
-    parser->popContext();
+    pushedContext = 1;
   }
   synDisp->setUpScene();
   
@@ -1254,6 +1256,11 @@ synDisplay *initDisplay(d2kSimulator *sim, configuration *cfg,
       }
     }
   }
+
+  if (pushedContext) {
+    parser->popContext();
+  }
+
   synDisp->updateDisplay();
   fl_raise_form(synDisp->glform->synGLForm);
 #if 0
