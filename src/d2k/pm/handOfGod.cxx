@@ -180,6 +180,12 @@ void main(int argc, char *argv[]) {
     logPrintf("  couldn't parse cfg file %s\n", cfgFile);
     exit(-1);
   }
+  if (numTaskParams > 0 &&
+      !(cfg->taskParams = readParameterList(fp, numTaskParams))) {
+    logError("main");
+    logPrintf("  couldn't read task parameters for configuration\n");
+    exit(-1);
+  }
   logPrintf("read cfg:\n");
   writeCfg(cfg, stdout);
   initComm();

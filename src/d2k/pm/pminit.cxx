@@ -97,6 +97,7 @@ int readParameters(pmParameters *params) {
   parser.getInt("initPopSize", params->initPopSize);
   parser.getInt("maxIndividuals", params->maxIndividuals);
   parser.getInt("stageLimit", params->stageLimit);
+  parser.getInt("advLimit", params->advLimit, 1);
 
   if (!parser.getInt("numMetrics", params->numMetrics)) {
     logError("readParameters");

@@ -56,6 +56,7 @@ void evaluateInitialPopulation(pmObject *obj) {
   for (i = 0; i < obj->initialPopulation->n; i++) {
     rec = new cfgRecord((configuration *)(obj->initialPopulation->list[i]),
 			obj->params.numMetrics);
+    if (rec->cfg->id == 0) rec->cfg->id = getNextCfgId();
     obj->addToEvalQueue(rec);
   }
   delete obj->initialPopulation;
