@@ -99,11 +99,11 @@ if test x$enable_xforms '=' xno; then enable_xforms=''; fi
 if test "$enable_xforms"; then
     LDFLAGS="$LDFLAGS $X_PRE_LIBS $X_LIBS"
     AC_CHECK_LIB(forms, fl_initialize, 
-        D2K_FORMS_LIBS="$X_PRE_LIBS $X_LIBS -lforms -lX11 $X_EXTRA_LIBS",
+        D2K_FORMS_LIBS="$X_PRE_LIBS $X_LIBS -lforms -lXext -lX11 $X_EXTRA_LIBS",
 	AC_CHECK_LIB(xforms, fl_initialize,
-            D2K_FORMS_LIBS="$X_PRE_LIBS $X_LIBS -lxforms -lX11 $X_EXTRA_LIBS",
-	    enable_xforms='', -lX11 $X_EXTRA_LIBS -lm),
-	-lX11 $X_EXTRA_LIBS -lm)
+            D2K_FORMS_LIBS="$X_PRE_LIBS $X_LIBS -lxforms -lXext -lX11 $X_EXTRA_LIBS",
+	    enable_xforms='', -lXext -lX11 $X_EXTRA_LIBS -lm),
+	-lXext -lX11 $X_EXTRA_LIBS -lm)
 fi
 if test "$enable_xforms"; then 
 ### Check for xforms headers
@@ -129,27 +129,15 @@ unset xforms_libs_save
 ])
 dnl Usage AC_PATH_GL
 AC_DEFUN(AC_PATH_GL,[
-path_gl_ldflags_save=$LDFLAGS
-if test '!' -z "$X_PRE_LIBS$X_LIBS"; then
-  LDFLAGS="$LDFLAGS $X_PRE_LIBS $X_LIBS"
-fi
 AC_SUBST(GLLIB)
-AC_CHECK_LIB(MesaGL,glBegin,GLLIB="-lMesaGL")
-AC_CHECK_LIB(GL,glBegin,GLLIB="-lGL")
-LDFLAGS=$path_gl_ldflags_save
-unset path_gl_ldflags_save
+AC_CHECK_LIB(MesaGL,glBegin,GLLIB="-lMesaGL",,$D2K_X_LIBS)
+AC_CHECK_LIB(GL,glBegin,GLLIB="-lGL",,$D2K_X_LIBS)
 ])
 dnl Usage AC_PATH_GLU
 AC_DEFUN(AC_PATH_GLU,[
-path_glu_ldflags_save=$LDFLAGS
-if test '!' -z "$X_PRE_LIBS$X_LIBS"; then
-  LDFLAGS="$LDFLAGS $X_PRE_LIBS $X_LIBS"
-fi
 AC_SUBST(GLULIB)
-AC_CHECK_LIB(MesaGLU,gluErrorString,GLULIB="-lMesaGLU",,$GLLIB -lm)
-AC_CHECK_LIB(GLU,gluErrorString,GLULIB="-lGLU",,$GLLIB -lm)
-LDFLAGS=$path_glu_ldflags_save
-unset path_glu_ldflags_save
+AC_CHECK_LIB(MesaGLU,gluErrorString,GLULIB="-lMesaGLU",,$GLLIB $D2K_X_LIBS -lm)
+AC_CHECK_LIB(GLU,gluErrorString,GLULIB="-lGLU",,$GLLIB $D2K_X_LIBS -lm)
 ])
 dnl --- Figure-out how to use RTC, if it is available --
 AC_DEFUN(AC_PATH_RTC,[
