@@ -224,6 +224,35 @@ int terrainModel::computeContacts(void) {
 	    }
 	  }
 	  delete patches;
+	} else if (IS_OF_TYPE(endPt->tool, footModule, 1)) {
+	  footModule *fm = (footModule *)(endPt->tool);
+	  ptrList *patches = computeFootContacts(fm, cdoi);
+
+	  for (int j = 0; j < patches->n; j++) {
+	    contactPatch *patch = (contactPatch *)(patches->list[j]);
+	    terrainContact *tc = newContact();
+	    tc->pt = endPt;
+	    tc->l = endPt->l;
+	    tc->xcontact = patch->pt + patch->depth*patch->n;
+	    tc->xlink = tc->l->Tinv(patch->pt);
+	    tc->xworld = patch->pt;
+	    tc->xdisp = tc->xcontact - tc->xworld;
+	    tc->n = patch->n;
+	    tc->sliding = -1;  // check
+	    tc->otherData = NULL;
+	    tc->depth = tc->maxDepth = patch->depth;
+	    tc->patch = patch;
+	    tc->isWheel = 1;
+	    tc->wm = wm;
+
+	    contacts.addPtr(tc);
+	    makeContact(tc);
+
+	    if (verboseLevel >= SO_DEBUG) {
+	      logPrintf("contact %d made: module %p\n", i, wm);
+	    }
+	  }
+	  delete patches;
 	} else {
 	  // uh do something ELSE
 	}

@@ -255,6 +255,39 @@ int contactPatch::mergeCWPatch(contactPatch *other) {
   return 1;
 }
 
+int patch::computeCentroid(void) {
+  int i, j;
+
+  area = 0;
+  pt = 0;
+
+  intersection *is = (intersection *)(ilist.list[i]);
+  
+  for (i = 0; i < ilist.n; i++) {
+    j = i+1;
+    if (j >= ilist.n) j = 0;
+    intersection *is2 = (intersection *)(ilist.list[j]);
+
+    double dist = abs(is2->pt - is1->pt);
+
+    area += dist;
+    pt += dist*((is2->pt + is1->pt)*0.5);
+    is = is2;
+  }
+  pt /= area;
+
+  return 1;
+}
+
+int patch::centroidMerge(contactPatch *other) {
+  double newArea = area + other->area;
+  
+  pt = (pt*area + other->pt*other->area)/newArea;
+  area = newArea;
+
+  return 1;
+}
+
 int intersectionsTouch(intersection *i1, intersection *i2) {
   return abs(i1->pt-i2->pt) < pointDistThresh;
 }
@@ -291,8 +324,10 @@ int patchCompare(const void *ptr1, const void *ptr2) {
 
 
 //////////////////////////////////////////////////////////////////////
-// computePolyhedralContacts - computes list of contact patches from 
+//
+// computeWheelContacts - computes list of contact patches from 
 //   list of object intersections. 
+//
 //////////////////////////////////////////////////////////////////////
 ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
   int j, k;
@@ -932,6 +967,99 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
   
   if (patchWriteFiles > 0) writePatches(outputFileIdx++, 
 					patches, &wm->wheelToWorld);
+  return patches;
+}
+
+class patchExtent {
+public:
+  float x1, x2;
+  float y1, y2;
+  float z1, z2;
+  int ix, iy, iz;
+  patch *p;
+};
+
+
+int patchExtentCompareX(const void *ptr1, const void *ptr2) {
+  const patchExtent *p1 = *(patchExtent **)(ptr1);
+  const patchExtent *p2 = *(patchExtent **)(ptr2);
+  if (p1->x1 < p2->x1) return -1;
+  else if (p1->x1 > p2->x1) return 1;
+  return 0;
+}
+
+int patchExtentCompareY(const void *ptr1, const void *ptr2) {
+  const patchExtent *p1 = *(patchExtent **)(ptr1);
+  const patchExtent *p2 = *(patchExtent **)(ptr2);
+  if (p1->y1 < p2->y1) return -1;
+  else if (p1->y1 > p2->y1) return 1;
+  return 0;
+}
+
+int patchExtentCompareZ(const void *ptr1, const void *ptr2) {
+  const patchExtent *p1 = *(patchExtent **)(ptr1);
+  const patchExtent *p2 = *(patchExtent **)(ptr2);
+  if (p1->z1 < p2->z1) return -1;
+  else if (p1->z1 > p2->z1) return 1;
+  return 0;
+}
+
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// computeFootContacts
+//
+//////////////////////////////////////////////////////////////////////
+ptrList *computeFootContacts(footModule *fm, ptrList *cdoi) {
+  int i, j, k;
+  ptrList *patches = new ptrList;
+
+  if (patchWriteFiles > 0) writeIntersections(NULL, NULL, NULL, 1, 
+					      &cdoi->triIntersections);
+
+  for (j = 0; j < cdoi->triIntersections.n; j++) {
+    ptrList *ilist = (ptrList *)(cdoi->triIntersections.list[j]);
+    if (patchVerboseLevel >= SO_DEBUG) {
+      logPrintf("# intersections: %d\n", ilist->n);
+    }
+  
+    for (k = 0; k < ilist->n; k++) {
+      intersection *is = (intersection *)(ilist->list[k]);
+      
+    }
+
+    // create a new patch and add to list
+    contactPatch *patch = new contactPatch(patches->n, ilist);
+    patch->computeCentroid();
+    patches->addPtr(patch);
+  }
+
+  ptrList patchXE(*patches);
+  ptrList patchYE(*patches);
+  ptrList patchZE(*patches);
+
+  patchXE.sort(patchExtentCompareX);
+  patchYE.sort(patchExtentCompareY);
+  patchZE.sort(patchExtentCompareZ);
+
+  for (i = 0; i < patchXE.n-1; i++) {
+    patch *p1 = (patchExtent *)(patchXE.list[i]);
+
+
+    // find all patches that overlap in X extent
+    for (j = i+1; j < n; j++) {
+      patch *p2 = (patchExtent *)(patchXE.list[j]);
+      if (p2->idx == p1->idx) continue;
+      if (p2->x1 > p1->x2 + pointDistThresh) break;
+    }
+
+    // if none, continue.
+    if (coincident.n == 0) {
+      continue;
+    }
+  }
+
   return patches;
 }
 

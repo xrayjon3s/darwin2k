@@ -43,6 +43,9 @@ double vupX = 0.0;
 double vupY = 0.0;
 double vupZ = 1.0;
 double fov = 70.0;
+float backgroundR = 1.0;
+float backgroundG = 1.0;
+float backgroundB = 1.0;
 
 #evaluator  
 int verboseLevel = 1;

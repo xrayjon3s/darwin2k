@@ -59,6 +59,10 @@ int verboseLevel = 2;
 int useLowDetail = 0;
 int smoothShading = 1; 
 
+float backgroundR = 1.0;
+float backgroundG = 1.0;
+float backgroundB = 1.0;
+
 double eyePosX = -1.0;
 double eyePosY = 1.5;
 double eyePosZ = 2.5;

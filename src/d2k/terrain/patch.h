@@ -53,6 +53,8 @@ public:
 
   // returns 0 if full-circle contact has been made
   int mergeCWPatch(contactPatch *other);
+  int computeCentroid(void);
+  int centroidMerge(contactPatch *other);
   intersection *getIntersection(int i) { 
     return (intersection *)(ilist.list[i]);
   }

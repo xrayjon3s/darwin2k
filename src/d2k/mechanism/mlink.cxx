@@ -405,7 +405,10 @@ int computePolyGridSize(ptrList *mpolys,
   return 1;
 }
 
-int intersectionCmpFunc(const intersection **p1, const intersection **p2) {
+int intersectionCmpFunc(const void **pt1, const void **pt2) {
+  const intersection **p1 = (const intersection **)pt1;
+  const intersection **p2 = (const intersection **)pt2;
+
   if ((*p1)->z < (*p2)->z) return -1;
   else if ((*p1)->z > (*p2)->z) return 1;
   return 0;
@@ -461,8 +464,7 @@ int computeIntersections(ptrList *mpolyList, ptrList *intersections,
 
   //
   // now sort the list according to increasing Z
-  qsort(intersections->list, intersections->n, sizeof(intersection *),
-	(int (*)(const void *, const void *))intersectionCmpFunc);
+  intersections->sort(intersectionCmpFunc);
 
   static ptrList insidePolys(20);
   int inside = 0;
