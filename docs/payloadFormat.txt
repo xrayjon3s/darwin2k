@@ -1,0 +1,26 @@
+The payload file format describes a rigid body to be interacted with by a
+robot.  The body can contain multiple convex polyhedra, each with a separate
+material density.  The payload file also describes any coordinate frames
+attached to the payload, for use by controllers.  
+
+The format is:
+
+<number of coordinate frames>
+<coordinate frame 1: 16 floating point numbers specifying a homogeneous
+ coordinate system>
+
+<number of polyhedra>
+
+for each polyhedra:
+  <density>
+  <r g b>
+  <number of points>
+
+  <list of points: x, y, and z for each point>
+  
+  <number of faces>
+
+  for each face:
+    <number of vertices>
+    <list of point indices from the list of points (starts at 0)>
+
