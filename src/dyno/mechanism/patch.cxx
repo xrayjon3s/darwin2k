@@ -61,7 +61,7 @@ static void checkBreakpoint(void) {
 //////////////////////////////////////////////////////////////////////
 
 contactPatch::contactPatch(int id, ptrList *IList, int computeWheelProps) {
-  int i;
+  int i = 0;
 
   idx = id;
   ilist = *IList;

@@ -54,6 +54,7 @@ mechanism::mechanism(void) {
   systemVarsAllocated = 0;
   _numLocked = 0;
   _numSystemLocked = 0;
+  usedCS = 0;
 
   systemVel = NULL;
   systemAcc = NULL;
@@ -430,8 +431,6 @@ int mechanism::updateLock(void) {
 //
 //////////////////////////////////////////////////////////////////////
 int mechanism::setLock(int sysOffset, int val) {
-  int i;
-
   if (numDOFs < 0) {
     if (!allocateMatrices()) {
       logError("mechanism::setLock");
@@ -1108,8 +1107,6 @@ int mechanism::setOffset(int newOffset) {
 //
 //////////////////////////////////////////////////////////////////////
 int mechanism::addConstraintToSystem(constraint *c) {
-  int mine = 0;
-
   if (parent) {
     logError("mechanism::addConstraint");
     logPrintf("  this method should only be called for parent mechs\n");
@@ -1151,18 +1148,14 @@ int mechanism::removeConstraintFromSystem(constraint *c) {
 
   if (IS_OF_TYPE(c, bconstraint, 1)) {
     if (bconstraints->removePtr(c) == -1) {
-      if (verboseLevel >= SO_WARNINGS) {
-	logWarning("mechanism::removeConstraintFromSystem");
-	logPrintf("  bconstraint %p (%s) not found.\n", c, c->className());
-      }
+      logWarning("mechanism::removeConstraintFromSystem");
+      logPrintf("  bconstraint %p (%s) not found.\n", c, c->className());
       return 0;
     }
   } else {
     if (uconstraints->removePtr(c) == -1) {
-      if (verboseLevel >= SO_WARNINGS) {
-	logWarning("mechanism::removeConstraintFromSystem");
-	logPrintf("  uconstraint %p (%s) not found.\n", c, c->className());
-      }
+      logWarning("mechanism::removeConstraintFromSystem");
+      logPrintf("  uconstraint %p (%s) not found.\n", c, c->className());
       return 0;
     }
   }
@@ -1480,8 +1473,6 @@ int mechanism::evaluateEquations(int onlyConst) {
 
     for (i = 0; i < numUConstraints(); i++) {
       uconstraint *uc = getUConstraint(i);
-      uc->setIndex(idx);
-      idx += uc->dim();
       if (uc->active) applyUConstraints = 1;
     }
 
@@ -1766,7 +1757,10 @@ int mechanism::computeAccelerationFromTorque(double *state,
   appliedImpulse = 0;
 
   for (i = 0; i < uconstraints->n; i++) {
-    if (getUConstraint(i)->active) applyUConstraints = 1;
+    if (getUConstraint(i)->active) {
+      applyUConstraints = 1;
+      break;
+    }
   }
 
   for (i = 0; i < bconstraints->n; i++) {
@@ -1775,6 +1769,7 @@ int mechanism::computeAccelerationFromTorque(double *state,
       // we'll need to go through the whole constraint satisfaction deal
       // now.  sigh.
       applyUConstraints = 1;
+      break;
     }
   }
   
@@ -1839,6 +1834,8 @@ int mechanism::computeAccelerationFromTorque(double *state,
     //}
   }
 
+  usedCS = 0;
+
   if (applyUConstraints) {
     if (!inverseIsCurrent) {
       if (inverse(*Minvs, *Ms, lockedS)) {
@@ -1877,7 +1874,7 @@ int mechanism::computeAccelerationFromTorque(double *state,
 	temp = cs->computeForces(bconstraints, uconstraints, TmV, 
 				 appliedImpulse);
       }
-	
+      usedCS = 1;
       if (!temp) {
 	logError("mechanism::computeAcclerationFromTorque");
 	logPrintf("  constraintSolver::computeForces() failed.\n");

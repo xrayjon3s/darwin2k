@@ -31,7 +31,6 @@
 //
 /////////////////////////////////////////////////////////////////////////////
 void concatenateBodyPose(tmatrix &part, link *rb) {
-  int i, j;
   tmatrix center(tmatrix::translate, -rb->com(0), -rb->com(1), -rb->com(2));
 
   tmatrix translate(tmatrix::translate, rb->x(0), rb->x(1), rb->x(2));
@@ -205,10 +204,7 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
   connector *c, *c2;
   connection *cn;
   int i, j, order;
-  tmatrix bframe1, bframe2, rbPose;
   link *l1, *l2;
-  quaternion q;
-  double dtemp;
 
   mechanism *mech = new mechanism;
   mech->verboseLevel = verboseLevel;

@@ -518,7 +518,7 @@ int dynamicSystem::setMechParent(mechanism *m, mechanism *newParent,
 }
 
 int dynamicSystem::removeConstraintInternal(constraint *c) {
-  int i, current, cnt;
+  int i;
   mechanism *m;
 
   if (c->mech->parent) {

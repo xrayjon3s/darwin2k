@@ -55,7 +55,6 @@ void free_dvector(double *v, int nl, int nh) {
 }
 
 void free_dmatrix(double **m, int nrl, int nrh, int ncl, int nch) {
-  int i;
   delete [] &(m[nrl][ncl]);
 
   m += nrl;

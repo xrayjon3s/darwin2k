@@ -162,6 +162,8 @@ int doEvaluation(configuration *origCfg) {
   delete ev->cfg;
   ev->cfg = NULL;
   ev->cleanup();
+
+  return 1;
 }
 
 void sendCfg(configuration *cfg, char *moduleName) { 
@@ -183,6 +185,7 @@ void handleReadyMessages(pmObject *obj) {
 int handleResultMessages(pmObject *obj) {
   int deleted = 0;
   int received = 0;
+  int i;
 
   cfgRecord *rec = obj->removeFromPendingQueue(resultMsg.id);
   resultsRecvd++;
@@ -200,7 +203,7 @@ int handleResultMessages(pmObject *obj) {
   rec->next = NULL;
 
   if (!deleted) {
-    for (int i = 0; i < rec->nm; i++) {
+    for (i = 0; i < rec->nm; i++) {
       rec->fitness[i].raw = resultMsg.raw[i];
       rec->fitness[i].std = resultMsg.std[i];
       
@@ -244,7 +247,7 @@ int handleMessages(pmObject *obj) {
   return 0;
 }
 
-void main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
   pmObject *obj;
 
   openLogFile("pm.log");
@@ -279,5 +282,7 @@ void main(int argc, char *argv[]) {
   }
 
   pmMainLoop(obj, argc, argv);
+
+  return 0;
 }
 

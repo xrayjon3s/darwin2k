@@ -108,6 +108,7 @@ DEFINE_CLASS_ID(mpolyGLDisplay);
 //////////////////////////////////////////////////////////////////////
 synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize, 
 			   const char *Name) : synDisplay(Ev, Xsize, Ysize) {
+  int i;
   name = Name;
   if (!name) name = "Darwin2K visualization";
   recording = 0;
@@ -147,7 +148,7 @@ synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize,
     fl_get_glcanvas_attributes(glform->glScene, readBuf);
     
     if (gldispVerboseLevel >= SO_DEBUG) {
-      for (int i = 0; readBuf[i] != None; i++) {
+      for (i = 0; readBuf[i] != None; i++) {
 	printf("readBuf[%d] = %d\n", i, readBuf[i]);
       }
     }
@@ -171,9 +172,10 @@ synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize,
 }
 
 synGLDisplay::~synGLDisplay(void) {
+  int i;
   if (verboseLevel >= SO_INFO) logPrintf("deleting synGLDisplay\n");
 
-  for (int i = 0; i < linkDisplays->n; ) {
+  for (i = 0; i < linkDisplays->n; ) {
     // this will remove the link display from linkDisplays and thus
     // decrement linkDisplays->n
     delete getLinkDisplay(i);
@@ -181,7 +183,7 @@ synGLDisplay::~synGLDisplay(void) {
   delete linkDisplays;
 
   // we'll let synDisplay delete objDisplays
-  for (int i = 0; i < objDisplays->n; i) {
+  for (i = 0; i < objDisplays->n; i) {
     objDisplay *od = getObjDisplay(0);
 
     // this removes od from objDisplays, thus decrementing objDisplays->n
@@ -357,10 +359,11 @@ int synGLDisplay::saveFrame(const char *filename, int saveRange) {
   static int bufY = 0;
   char fname[200];
   char fnum[10];
+  int i;
 
   if (filename == NULL) {
     sprintf(fnum, "%5d", frameCount);
-    for (int i = 0; i < 5; i++) {
+    for (i = 0; i < 5; i++) {
       if (fnum[i] == ' ') {
 	fnum[i] = '0';
       }
@@ -566,7 +569,9 @@ void synGLDisplay::addCfg(configuration *cfg,
 }
 
 void synGLDisplay::removeCfg(configuration *cfg) {
-  for (int i = 0; i < linkDisplays->n; i++) {
+  int i;
+
+  for (i = 0; i < linkDisplays->n; i++) {
     linkGLDisplay *ld = getLinkDisplay(i);
     if (ld->cfg == cfg) destroyDisplay(ld);
     i--;

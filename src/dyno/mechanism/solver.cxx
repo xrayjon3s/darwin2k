@@ -386,7 +386,6 @@ double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
 double dynoSolver::adaptiveStep(double dt, int *foundError) {
   double elapsed = 0;
   double ratio, error = -1, smallDt, saveDt;
-  int i;
   int totalSteps = 0; 
   double tr;              // remaining time
   double tcr;          // remaining time til next timer update req'd
@@ -720,8 +719,6 @@ int rungeKutta4::updateStateSize(void) {
   }
   return retval;
 }
-
-static int cnt = 0;
 
 // assumes that origState contains current state
 int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {

@@ -1021,7 +1021,7 @@ inline void swap(double &d1, double &d2) {
 // (http://www.cs.cmu.edu/afs/cs/user/ajw/www/software/index.html)
 int inverse(matrix &B, const matrix &m, int *unused,
 	    double *determinant, double singTol) {
-  int i, j, k;
+  int i, j = 0, k;
   int n = m.nr;
   double t, pivot, det;
   double max;
@@ -1695,7 +1695,7 @@ int tmatrix::read(FILE *infile) {
   register int i;
 
   for (i = 0; i < 16; i += 4) {
-    if (fscanf(infile, "%lf %lf %lf %lf",
+    if (fscanf(infile, "%f %f %f %f",
 	       &m[i], &m[i+1], &m[i+2], &m[i+3]) != 4) {
       return 0;
     }
@@ -1707,7 +1707,7 @@ void tmatrix::write(FILE *outfile) const {
   register int i;
   
   for (i = 0; i < 16; i+=4) {
-    fprintf(outfile, "%12.6lf %12.6lf %12.6lf %12.6lf\n", 
+    fprintf(outfile, "%12.6f %12.6f %12.6f %12.6f\n", 
 	    m[i], m[i+1], m[i+2], m[i+3]);
   }
 }

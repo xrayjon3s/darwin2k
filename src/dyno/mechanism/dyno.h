@@ -1315,6 +1315,9 @@ public:
   /// indicates whether Minv is up-to-date
   int inverseIsCurrent;
 
+  /// indicates whether the constraintSolver was used for bilateral constraints
+  int usedCS;
+
   /// the parent mechanism (or NULL if this mechanism is a parent)
   mechanism *parent;     
 
@@ -1751,7 +1754,7 @@ public:
   dynamicSystem(void);
 
   /// destructor
-  ~dynamicSystem(void);
+  virtual ~dynamicSystem(void);
 
   /** reads parameters from the current context of a paramParser.  The 
    * variables read by the dynamicSystem are: <ul>

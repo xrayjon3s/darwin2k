@@ -156,7 +156,7 @@ static void initialWV(matrix &a, vector &w, matrix &v, vector &rv1 ) {
 
 int SVDecomp(matrix &a, vector &w, matrix &v, vector &rv1) {
    int m = a.nrows(), n = a.ncols() ;
-   int  flag, i, its, j, jj, k, l, nm ;
+   int  flag, i, its, j, jj, k, l, nm = 0;
    double   c, f, h, s, x, y, z ;
    double   anorm=0.0, g=0.0, r ;
 

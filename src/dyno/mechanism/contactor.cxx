@@ -665,7 +665,8 @@ int dynoContactor::findExistingContact(dynoContact *dc) {
   } else if (IS_OF_TYPE(oldc->otherData, constraint, 1)) {
     ((constraint *)(oldc->otherData))->active = 1;
     if (verboseLevel >= SO_DEBUG) {
-      logPrintf("  set constraint->active to 1.\n");
+      logPrintf("  set constraint %p->active to 1.\n", oldc->otherData);
+      logPrintf("  findex = %d\n", ((constraint *)(oldc->otherData))->index());
     }
 
     if (IS_OF_TYPE(oldc->otherData, rollingContact, 1)) {

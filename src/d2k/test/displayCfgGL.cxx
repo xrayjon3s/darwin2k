@@ -224,7 +224,7 @@ void keypressCB(void *dummy, SoEventCallback *eventCB) {
 }
 #endif
 
-void main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
   componentDB *compDB = NULL;
   synDisplay *synDisp;
   const char *dbfilename = "componentDB";
@@ -357,4 +357,5 @@ void main(int argc, char *argv[]) {
 
   delete ds;
 
+  return 0;
 }

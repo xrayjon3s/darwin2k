@@ -71,6 +71,39 @@ int constraint::computeJacobian(void) {
   return 1;
 }
 
+int constraint::getGeneralizedForce(vector &gf) {
+  if (gf.size() != dim()) gf.resize(dim());
+
+  if (!active) {
+    logWarning("constraint::getGeneralizedForce");
+    logPrintf("  constraint is not active\n");
+    gf = 0;
+    return 0;
+  }
+
+  mechanism *m = mech;
+  if (!mech) {
+    logWarning("constraint::getGeneralizedForce");
+    logPrintf("  no mechanism!\n");
+    gf = 0;
+    return 0;
+  }
+  if (m->parent) m = m->parent;
+
+  if (isBilateral() && !m->usedCS) {
+    // get force from mech->accF
+    m->accF->getSlice(mech->systemDOFs+findex, gf);
+  } else if (m->usedCS) {
+    m->cs->f.getSlice(findex, gf);
+  } else {
+    logWarning("constraint::getGeneralizedForce");
+    logPrintf("  constraint is unilateral and active, but usedCS = 0\n");
+    return 0;
+  }
+
+  return 1;
+}
+
 //////////////////////////////////////////////////////////////////////
 //
 // int constraint::addToSystem(void)
@@ -122,17 +155,17 @@ int constraint::removeFromSystem(void) {
   int i;
 
 #if 0
-  logPrintf("*** removing constraint %s (%p) from system ***\n",
-	    className(), this);
+  logPrintf("*** removing constraint %s (%p, idx = %d) from system ***\n",
+	    className(), this, findex);
 #endif
 
   if (!inSystem) {
-    if (constraintVerboseLevel >= SO_WARNINGS) {
-      logWarning("constraint::removeFromSystem");
-      logPrintf("  constraint %p (%s) is not in a system\n", this, 
-		className());
-    }
-    return 1;
+    logWarning("constraint::removeFromSystem");
+    logPrintf("  constraint %p (%s) is not in a system\n", this, 
+	      className());
+    logPrintf("  ---deactivating---\n");
+    active = 0;
+    return 0;
   }
   inSystem = 0;
   if (!mech) {
@@ -147,10 +180,21 @@ int constraint::removeFromSystem(void) {
       logPrintf("  dynamicSystem::addConstraint failed for %s\n", className());
       return 0;
     }
-    mech->myConstraints->removePtr(this);
+    if (mech->myConstraints->removePtr(this) < 0) {
+      logError("contraint::removeFromSystem");
+      logPrintf("  [1] constraint %p was not in mech %p's myConstraints\n",
+		this, mech);
+      return 0;
+    }
     if (otherMechs) {
       for (i = 0; i < otherMechs->n; i++) {
-	((mechanism *)(otherMechs->list[i]))->myConstraints->removePtr(this);
+	mechanism *otherMech = (mechanism *)(otherMechs->list[i]);
+	if (otherMech->myConstraints->removePtr(this) < 0) {
+	  logError("contraint::removeFromSystem");
+	  logPrintf("  [2] constraint %p was not in mech %p's myConstraints\n",
+		    this, otherMech);
+	  return 0;
+	}
       }
     }
   } else {
@@ -478,6 +522,8 @@ int rigidClosure::violated(void) {
   return 0;
 }
 
+int rigidClosure::applyToMech(void) {
+}
 
 
 //////////////////////////////////////////////////////////////////////
@@ -753,18 +799,22 @@ int ballJointConstraint::violated(void) {
   return 0;
 }
 
-triple ballJointConstraint::getForce(constraintSolver *cs) {
+triple ballJointConstraint::getForce(void) {
   if (!active) return 0;
-  if (cs) {
-    return triple(cs->f(findex), cs->f(findex+1), cs->f(findex+2));
-  }
 
   mechanism *m = mech;
   if (m->parent) m = m->parent;
 
+  if (m->usedCS) {
+    return triple(m->cs->f(findex), m->cs->f(findex+1), m->cs->f(findex+2));
+  }
+
+
   return triple(m->accF->elem(m->systemDOFs + findex),
 		m->accF->elem(m->systemDOFs + findex + 1),
 		m->accF->elem(m->systemDOFs + findex + 2));
+}
+int ballJointConstraint::applyToMech(void) {
 }
 
 
@@ -1139,19 +1189,23 @@ int planarPinConstraint::needsImpulse(int i) {
     (Cdot(i) < -cDotTol && !hasPosLimit(i));
 }
 
-triple planarPinConstraint::getForce(constraintSolver *cs) {
+triple planarPinConstraint::getForce(void) {
   if (!active) return 0;
-  if (cs) {
-    return cs->f(findex)*px + cs->f(findex+1)*py;
-  }
+
   mechanism *m = mech;
   if (m->parent) m = m->parent;
+
+  if (m->usedCS) {
+    return m->cs->f(findex)*px + m->cs->f(findex+1)*py;
+  }
 
   return m->accF->elem(m->systemDOFs + findex)*px + 
     m->accF->elem(m->systemDOFs + findex + 1)*py;
 }
 
 
+int planarPinConstraint::applyToMech(void) {
+}
 
 
 //////////////////////////////////////////////////////////////////////
@@ -1245,6 +1299,9 @@ int limitConstraint::violated(void) {
   return 0;
 }
 
+int limitConstraint::applyToMech(void) {
+}
+
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -1255,8 +1312,6 @@ tetherConstraint::tetherConstraint(link *L,
 				   const triple &BodyPt, 
 				   const triple &AnchorPt,
 				   double *Len, svScalar *LenDotDot) {
-  int i, j;
-
   l = L;
 
   if (!l) {
@@ -1429,6 +1484,9 @@ int tetherConstraint::resize(int newSize) {
   return 1;
 }
 
+int tetherConstraint::applyToMech(void) {
+}
+
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -1478,6 +1536,9 @@ int jointStictionConstraint::eval(int onlyConst) {
   }
 
   return 1;
+}
+
+int jointStictionConstraint::applyToMech(void) {
 }
 
 
@@ -1573,6 +1634,8 @@ int simpleJointConstraint::violated(void) {
   return 0;
 }
 
+int simpleJointConstraint::applyToMech(void) {
+}
 
 
 //////////////////////////////////////////////////////////////////////
@@ -1722,8 +1785,17 @@ int contactConstraint::violated(void) {
   return 0;
 }
 
-triple contactConstraint::getForce(constraintSolver *cs) { 
-  return cs->f(findex)*n;
+triple contactConstraint::getForce(void) {
+  mechanism *m = mech;
+  if (m->parent) m = m->parent;
+
+  if (!m->usedCS) {
+    return 0;
+  }
+  return m->cs->f(findex)*n;
+}
+
+int contactConstraint::applyToMech(void) {
 }
 
 
@@ -2221,8 +2293,17 @@ double frictionContact::computeFStep(vector &a, vector &da,
   return s;
 } 
 
-triple frictionContact::getForce(constraintSolver *cs) { 
-  return cs->f(findex)*n + cs->f(findex+1)*tx + cs->f(findex+2)*ty;
+triple frictionContact::getForce(void) {
+  mechanism *m = mech;
+  if (m->parent) m = m->parent;
+
+  if (!m->usedCS) {
+    return 0;
+  }
+  return m->cs->f(findex)*n + m->cs->f(findex+1)*tx + m->cs->f(findex+2)*ty;
+}
+
+int frictionContact::applyToMech(void) {
 }
 
 
@@ -2266,7 +2347,7 @@ int rollingContact::setDynamicValues(void) {
 int rollingContact::eval(int onlyConst) {
   int retval = frictionContact::eval(onlyConst);
   triple rad = xworld - rotCenter;
-  triple wheelCA = rotOmega ^ (rotOmega ^ rad);
+  //triple wheelCA = rotOmega ^ (rotOmega ^ rad);
 
   Cdot(0) -= n * (rotOmega ^ rad);
 

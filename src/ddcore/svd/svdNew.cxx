@@ -21,7 +21,7 @@ static double maxarg1,maxarg2;
 
 int svdnew(matrix &a, vector &w, matrix &v, vector &rv1) {
   int m, n;
-  int flag,i,its,j,jj,k,l,nm;
+  int flag,i,its,j,jj,k,l = 0, nm = 0;
   double c,f,h,s,x,y,z;
   double anorm=0.0,g=0.0,scale=0.0;
   

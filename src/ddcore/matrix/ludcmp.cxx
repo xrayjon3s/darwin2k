@@ -4,7 +4,7 @@
 #define TINY 1.0e-20;
 
 int ludcmp(double **a, int n, int *indx, double *d, double *vv) {
-  int i,imax,j,k;
+  int i,imax = 0,j,k;
 
   double big, dum, sum, temp; 
 

@@ -1924,8 +1924,8 @@ int constraintSolver::computeForces(ptrList *bconstraints,
 
   if (doCorrections) {
     // add in corrections 
-    if (doSVD(A, f, cc) != -1) {
-      dT += JcT*f;
+    if (doSVD(A, a, cc) != -1) {
+      dT += JcT*a;
     } else {
       if (verboseLevel >= SO_WARNINGS) {
 	logWarning("constraintSolver::computeForces");

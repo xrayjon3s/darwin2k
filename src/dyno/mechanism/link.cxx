@@ -235,8 +235,6 @@ int link::addMPoly(mpoly *mp, mpolyType whichType) {
 //
 //////////////////////////////////////////////////////////////////////
 int link::addMPoly(mpoly *poly, const tmatrix &m, mpolyType whichType) {
-  int i;
-
   poly->transform(m);
   addMPoly(poly, whichType);
 
@@ -370,6 +368,8 @@ int link::computeInertialsVolInt(void) {
     IbodyInv *= 1e6;
     if (mass < 1e-6) mass = 1e-6;
   }
+
+  return 1;
 }
 
 int link::processPolyGeometry(void) {
@@ -586,7 +586,6 @@ int link::computeInertials(void) {
   triple min, max;
   double x, y;
   int xi, yi;
-  triple pt;
   ptrList intersections(10);
   ptrList currentPolys(mpolyList->n);
   int i;
@@ -804,10 +803,12 @@ void link::groupOwnerSegments(void) {
 
   for (int i = 0; i < msegs->n; i++) {
     ownerSegment *ms = getOwnerSegment(i);
-
+    // FINISH (?)
+    /*
     for (int j = 0; j < ms->connectors.n; j++) {
       connector *c = ms->getConnector(j);
     }	
+    */
   }
   fflush(stdout);
 }

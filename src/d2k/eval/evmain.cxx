@@ -34,7 +34,7 @@ extern int initializeEvalDB(void);
 char moduleName[100];
 int useDisplay = 0;
 
-void main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
   char hostName[100];
 
   initializeDB(initializeEvalDB);
@@ -45,7 +45,7 @@ void main(int argc, char *argv[]) {
     if (end) *end = 0;
     sprintf(moduleName, "eval-%s-%d", hostName, getpid());
   } else {
-    sprintf(moduleName, "eval-%x-%d", gethostid(), getpid());
+    sprintf(moduleName, "eval-%u-%d", gethostid(), getpid());
   }
 
   evaluator *ev = initComm(moduleName);
@@ -65,6 +65,8 @@ void main(int argc, char *argv[]) {
   delete ev;
   rtcIdle(0.1);
   rtcCloseCommunications();
+
+  return 0;
 }
 
 

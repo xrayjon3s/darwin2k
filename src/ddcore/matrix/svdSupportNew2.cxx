@@ -178,7 +178,6 @@ static void decomposeMatrix(const matrix &m1, matrix &m2) {
 }
 
 static int vectorToDiagMatrix(vector &M, matrix &m) {
-  int nr = m.nrows();
   int row, col;
 
 #if USE_CHECKS

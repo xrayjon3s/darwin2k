@@ -320,7 +320,7 @@ void pmMessageIdle(double val) {
 }
 
 
-void main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
   pmObject *obj;
   char *outputDir = NULL;
   char str[1000];
@@ -352,6 +352,8 @@ void main(int argc, char *argv[]) {
   }
 
   pmMainLoop(obj, argc, argv);
+
+  return 0;
 }
 
 

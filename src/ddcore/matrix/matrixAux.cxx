@@ -460,15 +460,13 @@ void printQuaternion(const quaternion &q, int numDigits) {
 //        A, N x N matrix _indexed_from_1_
 //  Returns:
 //        U, N x N matrix, _indexed_from_1_, you must allocate before
-//                calling this routine,
-//        nullity, integer
+//                calling this routine
 //
 //////////////////////////////////////////////////////////////////////
 
 int cholesky(const matrix &A, matrix &U) {
   int row, j, k;
   double sum;
-  int nullity = 0;
 
   for (row = 0; row < A.nrows(); row++) {
     /* First compute U(row, row) */
@@ -675,5 +673,6 @@ int choleskyInverse(const matrix &A, matrix &Ainv) {
   choleskyInPlace(A, diag);
   choleskyInvert(A, diag);
 #endif
+  return 0;
 }
 

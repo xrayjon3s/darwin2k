@@ -238,6 +238,12 @@ public:
   /// sets len elements of the vector to v, starting at element n0
   inline void setSlice(const double *d, int n0, int len);
  
+  /// copies v.n elements (starting at n0) into v
+  inline void getSlice(int n0, vector &v);
+
+  /// copies len elements (starting at n0) into d
+  inline void getSlice(int n0, int len, double *d);
+ 
   /// returns a pointer to the vector's elements
   double *elem(void) { return ptr; }
 
@@ -1261,6 +1267,14 @@ inline void vector::setSlice(const double *d, int n0, int len) {
 
 inline void vector::setSlice(const vector &v, int n0) {
   bcopy(v.arr, arr+n0, v.n*sizeof(double));
+}
+
+inline void vector::getSlice(int n0, int len, double *d) {
+  bcopy(arr+n0, d, len*sizeof(double));
+}
+
+inline void vector::getSlice(int n0, vector &v) {
+  bcopy(arr+n0, v.arr, v.n*sizeof(double));
 }
 
 // NOTE: this just zeros the vector, to allow vector v = 0;

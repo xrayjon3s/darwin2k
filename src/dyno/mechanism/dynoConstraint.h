@@ -353,6 +353,14 @@ public:
    * if a joint is past its min or max value */
   virtual int violated(void) = 0;
 
+  /** this applies the constraint's force to the mechanism by using
+   * mechanism::applyForce().  This is useful for re-computing joint
+   * loads after constraints have been satisfied, thus enabling structural
+   * analysis. */
+  virtual int applyToMech(void) = 0;
+
+  int getGeneralizedForce(vector &gf);
+
   //######################################################################
   // double computeEqVal(vector &a, vector &f, int eidx)
   //   computes the value for the eidx'th equality constraint
@@ -625,6 +633,7 @@ public:
   int eval(int onlyConst = 0);
   const double *getCoefficients(int whichDof) const;
   int violated(void);
+  int applyToMech(void);
 
   // non-virtual methods
 private:  
@@ -684,8 +693,9 @@ public:
   int eval(int onlyConst = 0);
   const double *getCoefficients(int whichDof) const;
   int violated(void);
+  int applyToMech(void);
 
-  virtual triple getForce(constraintSolver *cs);
+  virtual triple getForce(void);
 
   // non-virtual methods
 private:  
@@ -754,8 +764,9 @@ public:
   const double *getCoefficients(int whichDof) const;
   int violated(void);
   int needsImpulse(int i);
+  int applyToMech(void);
 
-  virtual triple getForce(constraintSolver *cs);
+  virtual triple getForce(void);
 
   // non-virtual methods
 private:  
@@ -817,6 +828,7 @@ public:
   int resize(int newSize) { coef.resize(newSize); return 1; }
   int correctDrift(int i) const { return 1; }
   int violated(void);
+  int applyToMech(void);
 };
 
 
@@ -890,6 +902,7 @@ public:
   }
 
   int ineqAffine(int iidx) { return 1; }
+  int applyToMech(void);
 };
 
 
@@ -943,6 +956,7 @@ public:
   int resize(int newSize) { return 1; }
   int correctDrift(int i) const { return active; }
   int violated(void);
+  int applyToMech(void);
 
   double computeEqVal(vector &a, vector &f, int eidx) {
     return f(findex+eidx)*a(findex+eidx);
@@ -1034,6 +1048,7 @@ public:
   int correctDrift(int i) const { return active; }
   int violated(void);
   int needsImpulse(int i) { return useImpulses; }
+  int applyToMech(void);
 
   double computeEqVal(vector &a, vector &f, int eidx) {
     return f(findex+eidx)*a(findex+eidx);
@@ -1105,7 +1120,7 @@ public:
   virtual int updateConstants(const triple &xlink, const triple &cworld,
 			      const triple &n, double tol);
 
-  virtual triple getForce(constraintSolver *cs);
+  virtual triple getForce(void);
 
   // inherited methods
   int dim(void) const { return 1; }
@@ -1124,6 +1139,7 @@ public:
   int resize(int newSize);
   int correctDrift(int i) const;
   int violated(void);
+  int applyToMech(void);
 
   double computeEqVal(vector &a, vector &f, int eidx) {
     return a(findex+eidx)*f(findex+eidx);
@@ -1221,7 +1237,8 @@ public:
   int eval(int onlyConst = 0);
   virtual int isFrictional(int i) const { return (i != findex); }
 
-  virtual triple getForce(constraintSolver *cs);
+  int applyToMech(void);
+  virtual triple getForce(void);
 
   int createConstraintEquations(void);
   int deleteConstraintEquations(void);
