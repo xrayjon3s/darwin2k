@@ -212,7 +212,102 @@ int terrainModel::computeContacts(void) {
 	  continue;
 	}
 
-	if (IS_OF_TYPE(endPt->tool, wheelModule, 1)) {
+	if (IS_OF_TYPE(endPt->tool, footModule, 1)) {
+	  ptrList *patches = computeContactPatches(cdoi);
+	  footModule *fm = (footModule *)(endPt->tool);
+
+	  for (j = 0; j < patches->n; j++) {
+	    contactPatch *patch = (contactPatch *)(patches->list[j]);
+	    if (checkViolations && patch->depth > tol) {
+	      if (verboseLevel >= SO_DEBUG) {
+		logPrintf("terrainModel: depth > tol; returning early\n");
+	      }
+	      for (k = 0; k < patches->n; k++) {
+		contactPatch *patch = (contactPatch *)(patches->list[k]);
+		delete patch;
+	      }
+	      delete patches;
+	      return -1;
+	    }
+	  }
+	  for (j = 0; j < patches->n; j++) {
+	    contactPatch *patch = (contactPatch *)(patches->list[j]);
+	    terrainContact *tc = newContact();
+	    tc->pt = endPt;
+	    tc->l = endPt->l;
+	    tc->xcontact = patch->pt + patch->depth*patch->n;
+	    tc->xlink = tc->l->Tinv(patch->pt);
+	    tc->xworld = patch->pt;
+	    tc->xdisp = tc->xcontact - tc->xworld;
+	    tc->n = patch->n;
+	    tc->sliding = -1;  // check
+	    tc->otherData = NULL;
+	    tc->depth = tc->maxDepth = patch->depth;
+	    tc->patch = patch;
+	    tc->isWheel = 0;
+	    tc->m = fm;
+
+	    contacts.addPtr(tc);
+	    makeContact(tc);
+
+	    if (verboseLevel >= SO_DEBUG) {
+	      logPrintf("contact %d made: module %p\n", i, fm);
+	      PRINT_TRIPLE(tc->xworld);
+	      PRINT_TRIPLE(endPt->xworld);
+	      PRINT_TRIPLE(tc->xlink);
+	      PRINT_TRIPLE(fm->xlink);
+	    }
+	  }
+	  delete patches;
+	} else if (IS_OF_TYPE(endPt->tool, sphericalWheel, 1)) {
+	  wheelModule *wm = (wheelModule *)(endPt->tool);
+	  wm->computeWheelTransforms();
+	  ptrList *patches = computeContactPatches(cdoi);
+
+	  for (j = 0; j < patches->n; j++) {
+	    contactPatch *patch = (contactPatch *)(patches->list[j]);
+	    if (checkViolations && patch->depth > tol) {
+	      if (verboseLevel >= SO_DEBUG) {
+		logPrintf("terrainModel: depth > tol; returning early\n");
+	      }
+	      for (k = 0; k < patches->n; k++) {
+		contactPatch *patch = (contactPatch *)(patches->list[k]);
+		delete patch;
+	      }
+	      delete patches;
+	      return -1;
+	    }
+	  }
+	  for (j = 0; j < patches->n; j++) {
+	    contactPatch *patch = (contactPatch *)(patches->list[j]);
+	    terrainContact *tc = newContact();
+	    tc->pt = endPt;
+	    tc->l = endPt->l;
+	    tc->xcontact = patch->pt + patch->depth*patch->n;
+	    tc->xlink = tc->l->Tinv(patch->pt);
+	    tc->xworld = patch->pt;
+	    tc->xdisp = tc->xcontact - tc->xworld;
+	    tc->n = patch->n;
+	    tc->sliding = -1;  // check
+	    tc->otherData = NULL;
+	    tc->depth = tc->maxDepth = patch->depth;
+	    tc->patch = patch;
+	    tc->isWheel = 1;
+	    tc->m = wm;
+
+	    contacts.addPtr(tc);
+	    makeContact(tc);
+	    if (verboseLevel >= SO_DEBUG) {
+	      logPrintf("contact %d made: module %p\n", i, wm);
+	      PRINT_TRIPLE(tc->xworld);
+	      PRINT_TRIPLE(endPt->xworld);
+	      PRINT_TRIPLE(tc->xlink);
+	      PRINT_TRIPLE(wm->xlink);
+	    }
+	  }
+	  delete patches;
+
+	} else if (IS_OF_TYPE(endPt->tool, wheelModule, 1)) {
 	  wheelModule *wm = (wheelModule *)(endPt->tool);
 	  wm->computeWheelTransforms();
 	  // intersections found; now compute contact patches
@@ -257,54 +352,7 @@ int terrainModel::computeContacts(void) {
 	    }
 	  }
 	  delete patches;
-	} else if (IS_OF_TYPE(endPt->tool, footModule, 1)) {
-	  footModule *fm = (footModule *)(endPt->tool);
-	  ptrList *patches = computeFootContacts(fm, cdoi);
 
-	  for (j = 0; j < patches->n; j++) {
-	    contactPatch *patch = (contactPatch *)(patches->list[j]);
-	    if (checkViolations && patch->depth > tol) {
-	      if (verboseLevel >= SO_DEBUG) {
-		logPrintf("terrainModel: depth > tol; returning early\n");
-	      }
-	      for (k = 0; k < patches->n; k++) {
-		contactPatch *patch = (contactPatch *)(patches->list[k]);
-		delete patch;
-	      }
-	      delete patches;
-	      return -1;
-	    }
-	  }
-
-	  for (j = 0; j < patches->n; j++) {
-	    contactPatch *patch = (contactPatch *)(patches->list[j]);
-	    terrainContact *tc = newContact();
-	    tc->pt = endPt;
-	    tc->l = endPt->l;
-	    tc->xcontact = patch->pt + patch->depth*patch->n;
-	    tc->xlink = tc->l->Tinv(patch->pt);
-	    tc->xworld = patch->pt;
-	    tc->xdisp = tc->xcontact - tc->xworld;
-	    tc->n = patch->n;
-	    tc->sliding = -1;  // check
-	    tc->otherData = NULL;
-	    tc->depth = tc->maxDepth = patch->depth;
-	    tc->patch = patch;
-	    tc->isWheel = 0;
-	    tc->m = fm;
-
-	    contacts.addPtr(tc);
-	    makeContact(tc);
-
-	    if (verboseLevel >= SO_DEBUG) {
-	      logPrintf("contact %d made: module %p\n", i, fm);
-	      PRINT_TRIPLE(tc->xworld);
-	      PRINT_TRIPLE(endPt->xworld);
-	      PRINT_TRIPLE(tc->xlink);
-	      PRINT_TRIPLE(fm->xlink);
-	    }
-	  }
-	  delete patches;
 	} else {
 	  // uh do something ELSE
 	}

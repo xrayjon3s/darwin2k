@@ -69,7 +69,7 @@ EXTRA_DIST = evlocal.h evaluator.h pathEvaluator.h \
 BASELIBS = -lsyndb -lcfg -lcoll -lmechanism -lmetric \
  -lmodules -lplan -lterrain -lctrl -ltmatrix -lsvd
 
-STANDALONELIBS = -lddmisc -ld2kmisc -lrapid -ldl -lm
+STANDALONELIBS = -lddmisc -ld2kmisc -lrapid @LIBDL@ -lm
 STDLIBS        = $(D2K_RTC_LIBS) $(STANDALONELIBS)
 
 STDGLLIBS = $(D2K_FORMS_LIBS) $(STDLIBS)
@@ -86,5 +86,5 @@ evaluator_LDFLAGS = -export-dynamic
 
 evStandaloneGL_SOURCES = evstandalone.cxx
 evStandaloneGL_LDADD   = \
- -levalDispGL -lsynGLDisp $(BASELIBS) $(STANDALONE_GLLIBS) @LIBDL@
+ -levalDispGL -lsynGLDisp $(BASELIBS) $(STANDALONE_GLLIBS) 
 evStandaloneGL_LDFLAGS = -export-dynamic

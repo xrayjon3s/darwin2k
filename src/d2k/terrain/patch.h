@@ -68,7 +68,7 @@ public:
 //////////////////////////////////////////////////////////////////////
 
 ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi);
-ptrList *computeFootContacts(footModule *wm, cdObjectIntersection *cdoi);
+ptrList *computeContactPatches(cdObjectIntersection *cdoi);
 
 
 #endif /* INCpatch_h */

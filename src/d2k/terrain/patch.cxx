@@ -1543,10 +1543,10 @@ int sortAndSplitPatches(ptrList *patches, int start, int endPlus1, int coord) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// computeFootContacts
+// computeContactPatches
 //
 //////////////////////////////////////////////////////////////////////
-ptrList *computeFootContacts(footModule *wm, cdObjectIntersection *cdoi) {
+ptrList *computeContactPatches(cdObjectIntersection *cdoi) {
   int i, j, k;
   ptrList *patches = new ptrList;
 
