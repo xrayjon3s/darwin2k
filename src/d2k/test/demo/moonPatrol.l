@@ -35,6 +35,8 @@
 				 (var 0.001 0.01 3 0) 
 				 (var 0.05 1.0 3 0)) 
 	     ((var 1 (6 0 left (var 0 270 2 0)))))
- (sphericalWheel ((var 0.25 0.75 4 15))
+ (sphericalWheel ((var 0.25 0.5 1 1)
+		  (var 500 800 1 1)
+		  (var 1 20 1 1))
 		 nil))
 

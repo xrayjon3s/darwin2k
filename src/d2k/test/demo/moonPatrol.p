@@ -16,7 +16,7 @@ char auxFunc0[80] = "glDisplayInit";
 #cfg0
 double initPosX = 0;
 double initPosY = 2.5;
-double initPosZ = 2.6;    
+double initPosZ = 2.2;    
 double initQR = 1.0;
 double initQI = 0.0;
 double initQJ = 0.0;
@@ -29,7 +29,7 @@ char solverContext[100] = "rungeKutta4";
 #rungeKutta4
 double maxDt = 0.03;
 double minDt = 1e-5;
-double tol = 5e-3;
+double tol = 1e-2;
 int maxSteps = 10;
 int verboseLevel = 1;
 

@@ -79,10 +79,10 @@ public:
   }
 
   /** Computes the maximum traction that can be supported by the given
-   * contact area and force, based on soil cohesion and internal friction
+   * contact area and force.
    */
   double computeMaximumTraction(double area, double force) {
-    return force*10;
+    return force;
   }
 
   /* reads parameters; called by terrainModel::init */

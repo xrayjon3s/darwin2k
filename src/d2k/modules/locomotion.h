@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: locomotion.h,v 1.32 2002/02/02 06:58:13 xrayjones Exp $
+//   $Id: locomotion.h,v 1.33 2002/02/05 02:56:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: locomotion.h,v $
+//   Revision 1.33  2002/02/05 02:56:10  xrayjones
+//   Fixed moonPatrol demos
+//
 //   Revision 1.32  2002/02/02 06:58:13  xrayjones
 //   *** empty log message ***
 //
@@ -126,6 +129,7 @@ public:
  * <ul>
  * <li> 0 - radius
  * <li> 1 - width
+ * </ul>
  */
 class simpleWheel : public wheelModule {
 public:
@@ -167,11 +171,12 @@ class rubberWheel : public simpleWheel {
 			  dynoContactor::contactAction action);
 };
 
-/** a spherical wheel.  The density of the surface material is assumed
- * to be 0.5kg/m^2, from which the mass of the wheel is computed.  <p>
+/** a spherical wheel.  
  * parameters:
  * <ul>
  * <li> 0 - wheel radius
+ * <li> 1 - kp (stiffness coefficient) 
+ * <li> 2 - kd (damping coefficient)
  * </ul>
  */
 class sphericalWheel : public wheelModule {
@@ -181,15 +186,21 @@ public:
 
   double actualWidth;
 
-  virtual int numParams(void) const { return 1; }
+  virtual int numParams(void) const { return 3; }
   virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 1; }
   virtual connectorSpec * getConnectorSpec(void) const;
   virtual int requiresContext(void) const { return 0; }
   virtual int createGeometry(module::handedness which);
+  virtual int isCompliant(void) { return 1; }
   virtual int isCylindrical(void) { return 0; }
 
   double computeActualWidth(void) const;
+
+  int addContactInfo(dynoContactor *dc,
+		     int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS);
+  static int contactObjCB(void *userData, dynoContact *dc,
+			  dynoContactor::contactAction action);
 };
 
 /** a simple cylindrical foot. 

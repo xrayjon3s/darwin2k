@@ -65,11 +65,10 @@
 				 (var 0.001 0.01 3 0) 
 				 (var 0.05 1.0 3 0)) 
              ((var 1 (11 0 inherit (var 0 270 2 0)))))
- (sphericalWheel ((var 0.25 0.75 4 13))
+ (sphericalWheel ((var 0.25 0.5 1 1)
+		  (var 500 1000 1 1)
+		  (var 10 50 1 1))
 		 nil))
-(var 0.5 20 6 20)
-(var 1.5 10 5 3)
-(var 1.5 20 5 4)
-(var 1.5 100 6 29)
+
 
 

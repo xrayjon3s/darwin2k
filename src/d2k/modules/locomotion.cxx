@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: locomotion.cxx,v 1.50 2002/02/02 06:58:13 xrayjones Exp $
+//   $Id: locomotion.cxx,v 1.51 2002/02/05 02:56:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: locomotion.cxx,v $
+//   Revision 1.51  2002/02/05 02:56:10  xrayjones
+//   Fixed moonPatrol demos
+//
 //   Revision 1.50  2002/02/02 06:58:13  xrayjones
 //   *** empty log message ***
 //
@@ -276,7 +279,9 @@ int rubberWheel::addContactInfo(dynoContactor *dc, int flags) {
 paramSpec * sphericalWheel::getParamSpec(void) const {
   static paramSpec specs[] = {
     { "radius",   "wheel radius (m)", 0.5, NULL, NULL, NULL },
-    { NULL, NULL, 0.0, NULL, NULL, NULL }
+    { "kp",    "stiffness constant (N/m)", 1000, NULL, NULL, NULL },
+    { "kv",    "damping constant (N*s/m)", 300, NULL, NULL, NULL },
+   { NULL, NULL, 0.0, NULL, NULL, NULL }
   };
   return specs;
 }
@@ -295,17 +300,13 @@ double sphericalWheel::computeActualWidth(void) const {
 
 
 int sphericalWheel::createGeometry(module::handedness which) {
-  double surfaceDensity = 0.5;  // kg/m*m
-
   radius = getParam(0)->val;
+  kp = getParam(1)->val;
+  kv = getParam(2)->val;
   width = radius*2;
 
-  // area = 4*pi*r^2, volume = (4/3)*pi*r^3	
-  // density = surfaceDensity*area/volume
-  double density = surfaceDensity*3/radius;
-
-  part *p = createSpherePart(radius, density, 9, 16, actualWidth,
-			     G_ORANGE1, G_ORANGE2);
+  part *p = createSpherePart(radius, 2.0, 9, 16, actualWidth,
+			     G_WHITE, G_GREY1);
   p->name = "sphericalWheel";
   actualWidth *= 2;
   as = new assembly;
@@ -318,6 +319,58 @@ int sphericalWheel::createGeometry(module::handedness which) {
   assignConnectorIDs();
 
   return 1;
+}
+
+int sphericalWheel::contactObjCB(void *userData, dynoContact *dc,
+			      dynoContactor::contactAction action) {
+  sphericalWheel *wheel = (sphericalWheel *)userData;
+  wheelContactInfluence *inf;
+
+  inf = (wheelContactInfluence *)dc->contactObj;
+
+  dynamicSystem *ds = wheel->cfg->mech->ds;
+  
+  if (action == dynoContactor::UPDATE) {
+    inf->updateFromContact(dc, wheel);
+    inf->active = 1;
+  } else if (action == dynoContactor::CREATE) {
+    inf = new wheelContactInfluence(dc, wheel);
+    inf->kp = wheel->kp;
+    inf->kv = wheel->kv;
+
+    if (!ds->addObject(inf)) {
+      logError("sphericalWheel::contactObjCB");
+      logPrintf("  failed to add contactInfluence to dynamicSystem\n");
+      return 0;
+    }
+    inf->active = 1;
+    dc->contactObj = inf;
+  } else if (action == dynoContactor::DEACTIVATE) {
+    inf->active = 0;
+  } else if (action == dynoContactor::DELETE) {
+    if (inf) ds->deleteObject(inf);
+    dc->contactObj = NULL;
+  }
+  
+  return 1;
+}
+
+int sphericalWheel::addContactInfo(dynoContactor *dc, int flags) {
+  int retval = 1;
+  cdRecord *rec = dc->addLink(tcpPart->l, 
+			      dynoContactor::POINT,
+			      1.0, 1.0, 
+			      flags,
+			      contactParts);
+  if (!rec) {
+    logError("sphericalWheel::addContactInfo");
+    logPrintf("  failed to add link model to dynoContactor\n");
+    return 0;
+  }
+  rec->objectCB = contactObjCB;
+  rec->objectCBdata = this;
+
+  return retval;
 }
 
 
@@ -359,23 +412,30 @@ int wheelContactInfluence::updateFromContact(dynoContact *Dc,
   // compute the correct depth
   //////////////////////////////
 
-  // vector along width of wheel
-  triple wv = wheel->axis()*wheel->width;
+  if (wheel->isCylindrical()) {
+    // vector along width of wheel
+    triple wv = wheel->axis()*wheel->width;
 
-  // compute radial vector in plane of n
-  triple rv = -(n - (n*wheel->axis())*wheel->axis())*wheel->radius;
+    // compute radial vector in plane of n
+    triple rv = -(n - (n*wheel->axis())*wheel->axis())*wheel->radius;
 
-  // depth on inner side
-  triple v1 = wheel->center() + rv - worldPt;
-  double d1 = v1*n;
-  double d2 = d1 + wv*n;
+    // depth on inner side
+    triple v1 = wheel->center() + rv - worldPt;
+    double d1 = v1*n;
+    double d2 = d1 + wv*n;
 
-  if (d1 < d2) depth = -d1;
-  else depth = -d2;
+    if (d1 < d2) depth = -d1;
+    else depth = -d2;
 
-  if (depth < 0) depth = 0;
+    if (depth < 0) depth = 0;
 
-  bodyPt = l->Tinv(worldPt + depth*dc->n);
+    bodyPt = l->Tinv(worldPt + depth*dc->n);
+  } else {
+    depth = wheel->radius - abs(dc->xcontact - wheel->getWorldPt());
+    worldPt = dc->xcontact;
+    bodyPt = l->Tinv(worldPt + depth*dc->n);
+    n = dc->n;
+  }
 
   return 1;
 }
@@ -400,7 +460,7 @@ int wheelContactInfluence::apply(void) {
 
   v = l->v * n;
 
-  //verboseLevel = SO_ERRORS;
+  //verboseLevel = SO_DEBUG;
 
   //////////////////////////////
   // compute patch area
@@ -410,9 +470,7 @@ int wheelContactInfluence::apply(void) {
   rpatch = sqrt(rpatch);
   area = sqrt(rpatch)*wheel->width;
 
-  if (IS_OF_TYPE(wheel, rubberWheel, 1)) {
-    f = disp*kp;
-  } 
+  f = disp*kp;
 
   double zw = 0;
 
