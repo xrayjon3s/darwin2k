@@ -1,5 +1,7 @@
 d2klib_LIBRARIES = libdyno.a
 libdyno_a_SOURCES = \
+	link.cxx\
+	assembly.cxx\
 	patch.cxx\
 	contactor.cxx\
 	collision.cxx\
@@ -11,9 +13,7 @@ libdyno_a_SOURCES = \
 	part.cxx\
 	connections.cxx\
 	svals.cxx\
-	link.cxx\
 	joint.cxx\
-	assembly.cxx\
 	constraint.cxx\
 	csolve.cxx\
 	influence.cxx\

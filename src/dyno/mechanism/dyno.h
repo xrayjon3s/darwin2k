@@ -66,74 +66,123 @@ class dynoTimer;
 class mpoly;
 class polyhedronFace;
 
-//
-// this variable is used for debugging output in many source files
-//
-extern double simTime;
-
 //////////////////////////////////////////////////////////////////////
+//
 // connection class
 //
-// a connection between 2 connectors.  Connections can be fixed 
-// or moving.  When two parts are connected by a fixed connection,
-// the parts get merged into the same link; when the parts are
-// connected by a joint (a subclass of connection), the parts belong
-// to separated links, connected by the joint.  Note that joints can
-// be fixed, which later allows the joint to be broken (links cannot
-// be broken up, but two links connected by a fixed joint can be)
-//
-// The frames on the two connectors are initially aligned when the
-// mechanism is created.
-//
 //////////////////////////////////////////////////////////////////////
 
+/**
+ * connection class - a connection between 2 connectors.  
+ * Connections can be fixed or moving, with moving connections belonging
+ * to the derived class joint.  
+ * When two parts are connected by a fixed connection,
+ * the parts get merged into the same link; when the parts are
+ * connected by a joint, the parts belong to separate links, connected 
+ * by the joint.  Note that joints can also be fixed, which later allows 
+ * the joint to be broken (links cannot be broken up, but two links 
+ * connected by a fixed joint can be)  
+ *
+ * The frames on the two connectors are initially aligned when the
+ * mechanism is created.
+ */
+
 class connection {
-public:
+  friend assembly;
+  friend connector;
+
   int processed;
+public:
+
+  /// the creator of the connection
   synObject *owner;
+
+  /// an id, for use by the owner
   int id;
+
+  /// the two connectors being connected
   connector *c0, *c1;
 
+  /** constructor; returns 1 in error if there was a problem.
+   * note that since the connectors keep track of the newly-created
+   * connection, it is not necessary to independently create a 	
+   * variable to keep track of the connection.
+   */
   connection(connector *c1, connector *c2, int id, int &error,
 	     synObject *owner = NULL);
+
+  /// destructor
   virtual ~connection(void) {}
   
+  /// convenience function for determining class type
   virtual int isJoint(void) { return 0; }
 };
 
+/**
+ * connector - a coordinate frame located on a part.
+ * connectors easily allow parts to be aligned and attached to each other
+ * by connectors.  each connector has an id, an associated part, and
+ * a coordinate frame relative to the part's origin.  when connecting
+ * two parts via their respective connectors, one part (the child) is
+ * oriented so that its connector's frame is aligned to the frame
+ * of the parent's connector.  a part may have any number of connectors.
+ */
 class connector {
-friend connection;
+  friend connection;
+  friend assembly;
   connection *c;
+
   int setConnection(connection *C);
 
 public:
+  /// an identifier for the connector
   int id; 
+
+  /// the part to which the connector is attached
   part *p;
+
+  /// the position and orientation of the connector relative to the part
   tmatrix frame;
 
+  /// constructor
   connector(void) {
     id = 0; c = NULL; p = NULL; 
   }
+
+  /// constructor.  adds the connector to p's list of connectors
   connector(part *P, int ID = 0);
   ~connector(void);
 
+  /// translates the frame by the specified vector
   void translate(double x, double y, double z) {
     frame[0][3] += x;
     frame[1][3] += y;
     frame[2][3] += z;
   }
 
+  /// rotates the frame about the indicated axis, by the given angle
   void rotate(tmatrix::axis a, double angle) {
     frame = frame*tmatrix(a, angle);
   }
+
+  /// sets the connector's frame to m
   void setFrame(tmatrix &m) {
     frame = m;
   }
 
+  /// indicates whether the connector is connected to another connector
   int used(void) { return (c ? 1 : 0); }
+
+  /// breaks a connection between connectors
   void clearConnection(void);
+
+  /// access method; returns 1 if processed
   int wasProcessed(void) { return c->processed; }
+
+  /// returns the connection; may be null
   connection *getConnection(void) { return c; }
+
+  /// returns the connector on the other side of the connection, if any
   connector *getOtherConnector(void) {
     if (c) {
       if (c->c0 != this) return c->c0;
@@ -141,6 +190,7 @@ public:
     } else return NULL;
   }
 
+  /// returns the part on the other side of the connection, if any
   part *getOtherPart(void) {
     if (c) {
       if (c->c0 != this) return c->c0->p;
@@ -148,6 +198,7 @@ public:
     } else return NULL;
   }
 
+  /// returns the current location of the connector in world coordinates
   inline triple computePosition(void);
 };
 
@@ -157,31 +208,84 @@ public:
 // polyhedronFace - polygon + appearance properties; used by mpoly
 //
 //////////////////////////////////////////////////////////////////////
+/**
+ * polyhedronFace - polygon representation used by the mpoly class.
+ * A polyhedronFace represents a single face of a polyhedron.  It
+ * is an indexed representation: rather than storing the vertices
+ * themselves, the index of each vertex (in the mpoly's array of
+ * vertices) is stored.  The indices should be ordered counter-clockwise
+ * when looking at the face from outside the mpoly.  The vertices
+ * should be coplanar; don't count on anything if they're not.
+ *
+ * For convenience, each face has several members associated with 
+ * the face's appearance: 
+ * - color: an array of 3 floats for RGB color information
+ * - appearance: a generic (void) pointer for other
+ *   appearance: data (e.g. material properties)  
+ * - narr: a pointer to an array of surface normals; this may be NULL,
+ *   indicating that the computed normal should be used, or it 
+ *   can point to an array of npts surface normals, one per vertex.
+ */
 class polyhedronFace {
+  friend mpoly;
+  friend link;
+  int computeIntersection(const double x, const double y, double *z);
+  friend computeIntersections(ptrList *mpolyList, ptrList *intersections,
+			      double x, double y);
+
 public:
+  /// bounds on the polyhedronFace's vertices; used by process
   triple min, max;
+
+  /// the face's normal; computed by process
   triple n;
+
+  /// distance from the origin; computed by process
   double d;
+
+  /// the mpoly owning the face
   mpoly *mp;
+
+  /// the number of vertices in the face
   int npts;
+
+  /** indices into mp->pts indicating which vertices are used by the
+   * face.  vertices should be ordered counter-clockwise when viewed
+   * from the outside of the polyhedron.
+   */
   int *indices;
+
+  /// an array of normals, one per vertex; can be NULL, in which case n is used
   triple *narr;
+
+  /// used by process
   double zinv;
+
+  /// 1 if the face should not be displayed
   unsigned char noDisplay;
+
+  /// RGB color of the face, 
   float color[3];
+
+  /// other appearance data
   void *appearance;
 
+  /// constructor
   polyhedronFace(void) { 
     mp = NULL; indices = NULL; narr = NULL; noDisplay = 0;
     appearance = NULL;
   }
+
+  /// destructor
   ~polyhedronFace(void) { 
     if (indices) delete [] indices; 
     if (narr) delete [] narr;
   }
+
+  /// computes the plane equation (n, d, and zinv)
   int process(mpoly *MP);
-  int computeIntersection(const double x, const double y,
-			  double *z);
+
+  /// copies the color information from Color to color
   void setColor(const float *Color) {
     bcopy(Color, color, 3*sizeof(float));
   }
@@ -196,6 +300,10 @@ public:
 
 /** 
  * The mpoly class represenents a polyhedra and its material properties.
+ * mpolys are used for several purposes:
+ * - for computing inertial properties of a link
+ * - for checking collisions between objects
+ * - for display
  * The mpoly is organized as an indexed face set: there is an array
  * of vertices and an array of polyhedronFaces.  Each face contains
  * an array of indices indicating which vertices are used by the face.
@@ -252,7 +360,6 @@ public:
   void setColor(const float *Color);
 };
 
-/// this enum is used by link::addMPoly
 typedef enum { DEFAULT, BOUNDING, DISPLAY } mpolyType;
 
 
@@ -262,38 +369,70 @@ typedef enum { DEFAULT, BOUNDING, DISPLAY } mpolyType;
 //
 //////////////////////////////////////////////////////////////////////
 /**
- * Parts are the basic building blocks from which links and joints are made.
+ * Parts are the basic building blocks from which links are made.
  * each part has a number of connectors through which it can be connected 
- * to other parts.  Parts also contain descriptions of their geometry:
+ * to other parts.  All of the parts in a link are connected in a tree,
+ * with connections between parts formed by objects of the connection
+ * class.  All parts within a link are rigidly attached to each other.
+ * Parts also contain descriptions of their geometry:
  * a list of mpoly objects (mpolyList) is used for computing inertial
  * properties, an optional list of mpolys for bounding geometry (bpolyList),
  * and an optional list of mpolys for display geometry (dpolyList).
  */
-
 class part {
 public:
-  int numConnectors;               // number of connectors the part has
-  part *root;                      // root of part tree
-  part *parent;                    // parent part 
-  ptrList *children;               // child parts
-  connector *parentConnector;      // connector to parent
+  /// root of part tree for parts belonging to the same link.
+  part *root;                      
+
+  /**
+   * the parent part.  if this part is the parent for the tree, 
+   * then parent should be NULL.
+   */
+  part *parent;     
+
+  /// list of child parts
+  ptrList *children;    
+
+  /// connector to the parent part; NULL if this part is the parent
+  connector *parentConnector;
+
+  /// a list of the part's connectors
   ptrList *connectors;
-  ptrList *mpolyList;                 // list of polyhedra + materials 
-  ptrList *bpolyList;          // list of polyhedra for bounds checking
-  ptrList *dpolyList;           // list of display polyhedra
-  assembly *as;                    // assembly to which the part belongs
-  link *l;                         // rigid body for the part
-  tmatrix toOrigin;                // inverse of frame for connector to root
+
+  /// list of polyhedra used for computing inertial properties
+  ptrList *mpolyList;                 
+
+  /// list of polyhedra that bound the part; used for checking collisions
+  ptrList *bpolyList;          
+
+  /// list of polyhedra used for display purposes
+  ptrList *dpolyList;           
+
+  /// assembly to which the part belongs
+  assembly *as;                    
+
+  /// the link to which the part belongs
+  link *l;                         
+  
+  /// a matrix transforming part to link coordinates
+  tmatrix toOrigin;                
+
+  /// the name of the part; can be NULL
   const char *name;          
+
+  /// the owner of the part
   synObject *owner;
                                     
+  /// constructor
   part(void);
+
+  /// destructor
   ~part(void);
   
-  //////////////////////////////
-  /// normal mpoly functions
-  //////////////////////////////
 
+  // /////////////////////////////
+  /// @name normal mpoly methods 
+  // //////////////////////////////
   //@{
 
   /// adds an mpoly
@@ -305,11 +444,10 @@ public:
   //@}
 
 
-  //////////////////////////////
-  /// display mpoly functions
-  //////////////////////////////
-
-  //@ {
+  // //////////////////////////////
+  ///@name display mpoly methods 
+  // //////////////////////////////
+  //@{
 
   /// adds a single display mpoly
   void addDPoly(mpoly *mp) {
@@ -330,10 +468,10 @@ public:
 
   //@}
 
-  //////////////////////////////
-  /// bounding mpoly functions
-  //////////////////////////////
 
+  // //////////////////////////////
+  /// @name bounding mpoly methods 
+  // //////////////////////////////
   //@{
 
   /// explicitly allocates bpolyList
@@ -354,10 +492,9 @@ public:
   }
   //@}
 
-  ////////////////////////////////////////
-  /// convenience functions
-  ////////////////////////////////////////
-  
+  // //////////////////////////////
+  /// @name convenience methods
+  // //////////////////////////////
   //@{
 
   /// returns the indicated connector
@@ -396,14 +533,12 @@ public:
 
   //@}
 
-  //////////////////////////////
-  /// coordinate transformation
-  //////////////////////////////
-  
+  /** @name coordinate transformation
+   */
   //@{
 
   /// converts the given point from part to link coordinates
-  triple convertToLinkCoords(const triple &partCoord) {
+  inline triple convertToLinkCoords(const triple &partCoord) {
     return toOrigin*partCoord;
   }
 
@@ -429,6 +564,35 @@ typedef int (*svalCreationCallback)(synObject *owner, joint *jt);
 //
 //////////////////////////////////////////////////////////////////////
 
+/**
+ * joint - a connection between links.
+ * Links in a mechanism are connected by joints.  Joints are usually
+ * movable, so that links may move relative to one others; however,
+ * to allow mechanism to split and joint without breaking individual
+ * links, a fixed joint can also be used to attach two links.
+ *
+ * Joints are a subclass of connection, and are significantly more
+ * complex: they can create dynamic equations arising from their motion;
+ * can compute the relative pose between links based on the joint
+ * position variables; contain compute a jacobian, transforming
+ * joint to cartesian velocity; and have properties such as dry friction,
+ * viscous friction, and inertia for each degree of freedom, used for
+ * computing the equations of motion for a mechanism.
+ *
+ * Joints may have any number of degrees of freedom (DOFs), but the number
+ * of DOFs cannot change over time.  (Well, it can, but I won't guaruntee
+ * things will work right.)  There are several built-in joint types:
+ * fixed, prismatic, revolute, planar, and other.  (Naturally, 'other'
+ * joints don't do a whole lot right now.)  Prismatic joints cause
+ * a translation along the joint's z axis, while revolute joints
+ * cause a rotation about z.  planar joints rotate about z and 
+ * translate along x and y, while fixed joints do nothing at all.
+ * joints may have limits along each degree of freedom, as indicated
+ * by the limits[], min, and max members.
+ *
+ * Many members of the joint class are exposed for use by user programs;
+ * however, most of these should not actually be changed by users.
+ */
 class joint : public connection {
   friend link;
   friend mechanism;
@@ -439,79 +603,212 @@ protected:
   char *locked;
 
 public:
+  /**
+   * indicates joint type:
+   * FIXED - the two links are rigidly attached.
+   * PRISMATIC - the two 
+   */
   typedef enum { FIXED, PRISMATIC, REVOLUTE, PLANAR, OTHER } jointType;
 
-  tmatrix xform;
-  synObject *owner;
-  jointType type;
-  mechanism *mech;
+  /** 
+   * the two links connected by the joint. l0 is the parent of l1;
+   * l1 is connected to l0 by l1->parentJoint, which is this.
+   */
   link *l0, *l1;
+
+  /// l1->pose = l0->pose*xform
+  tmatrix xform;
+
+  /// the owner/creator of the joint
+  synObject *owner;
+
+  /// the type of joint
+  jointType type;
+
+  /// the mechanism to which the joint belongs
+  mechanism *mech;
+
+  /// the coordinate frames on l0 and l1, respectively
   tmatrix bframe0, bframe1;
+
+  /// a callback for creating specialized dynamic equations
   svalCreationCallback svCallback;
+
+  /// the origin of the joint
   triple origin;
+
+  /// an array of triples, one per DOF, indicating the joint axes
   triple *axis;
-  int sense;     // 1 = normal, 0 = swapped frames
 
+  /// the sense of the joint; 1 = normal, 0 = swapped frames.
+  int sense;
+
+  /// when allocated, limit[i] indicates whether the ith DOF has limits
   char *limits;
-  vector min, max;        // joint limits
-  vector pos;             // current position
-  vector vel;             // current velocity
-  vector acc;             // current velocity
-  vector prevVel;         // previous velocity
-  vector vtol;            // velocity < vtol considered to be 0
-  vector inertia;         // actuator inertia        < 0 -> disabled
-  vector dryFriction;     // dry (sliding) friction; < 0 -> disabled
-  vector viscousFriction; // viscous friction        < 0 -> disabled
-  vector friction;        // summed dry + viscous friction
 
-  int offset;                  // starting offset in dyn. eqns
-  int idx;                     // position in mechanism's list of joints 
-  int ownerIdx;                // index for owner's use
+  /** joint limits; min(i) and max(i) determine the range of the
+   * i'th DOF when limits[i] = 1, and are ignored otherwise.
+   */
+  vector min, max;        
+
+  /// the current position of each DOF
+  vector pos;             
+
+  /// the current velocity of each DOF
+  vector vel;            
+  
+  /// a velocity tolerance for each DOF; velocity < vtol considered to be 0
+  vector vtol;             
+
+  /// the previous velocity of each DOF; reserved
+  vector prevVel;         
+
+  /** @name dynamic properties.
+   * These variables are incorporated into a joint's dynamic equations,	
+   * and thus must be set before createEquations() is called.  For
+   * reference, createEquations() is called by mechanism::createEquations(),
+   * which in turn is called (eventually) by dynamicSystem::stepForward.
+   * So, make sure these variables are set before taking the first
+   * simulation time step.
+   */
+
+  //@{
+
+  /**
+   * the actuator inertia for each DOF; < 0 -> disabled.
+   * affects joint torque by adding inertia(i)*acceleration(i).
+   */
+  vector inertia;         
+
+  /**
+   * dry (sliding) friction; < 0 -> disabled.  the dry frictional force
+   * for the i'th DOF is dryFriction(i)*sgn(vel(i)).
+   */
+  vector dryFriction;     
+
+  /**
+   * viscous friction; < 0 -> disabled.  the viscous frictional force
+   * for the i'th DOF is viscousFriction(i)*vel(i).
+   */
+  vector viscousFriction; 
+
+  /// summed dry + viscous friction; used internally
+  vector friction;        
+
+  //@}
+
+  /**
+   * @name bookkeeping members - these should not be changed by users,
+   */
+  //@{
+
+  /// starting offset in dyn. eqns  
+  int offset;                  
+
+  /// position in mechanism's list of joints 
+  int idx;                     
+
+  /// index for owner's use
+  int ownerIdx;                
+
+  /// indicates whether the joint's matrix is updated
   char matrixCurrent;
 
-  // for other types
+  //@}
+
+
+  /** @name dynamic equations
+   * don't mess with these unless you really
+   * know what you're doing or are interested in wacky results.
+   */
+
+  //@{
+
+  /** an array of svals for joint torque equations.
+   * the coefficients of torqueS[i] go into the (i+offset) row
+   * of the mechanism's M and V matrices, respectively.
+   */
   svScalarResult **torqueS;
+
+  /** an array of svals for joint acceleration variables.
+   * accS[i] represents the (i+offset) entry in the mechanism's 
+   * acceleration vector.
+   */
   svScalar **accS;
+
+  /// the force applied by the joint, from l0 to l1
   svTripleResult *f;
+
+  /// the moment applied by the joint, from l0 to l1
   svTripleResult *n;
 
-  triple p, pc;          
+  /// vector from previous joint origin to this one
+  triple p;
+
+  /// vector from the joint origin to l1's c.o.m.
+  triple pc;          
+
+  /// various inertial terms for vDot
   triple vDotTerms;
+
+  /// various inertial terms for omegaDot
   triple omegaDotTerms;
+
+  /// various inertial terms for vcDot
   triple vcDotTerms;
+  //@}
   
   //////////////////////////////
   // methods
   //////////////////////////////
+
   joint(connector *c1, connector *c2, int ID, jointType t,
 	int &error, synObject *Owner, svalCreationCallback cb = NULL);
   ~joint(void);
 
-  virtual int swapLinks(void);
-  virtual int updateMatrix(void);
+  /// returns the dynamic equation coefficients for the i'th DOF
   virtual const double *getCoefficients(int i);
-  virtual int updateWorldState(void);
+
+  /// returns dimension (or number of DOFs) of the joint
   virtual int dim(void) const { return _dim; }
+
+  /// returns 1 for joints, 0 for connectors
   virtual int isJoint(void) { return 1; }
+
+  /// locks or unlocks the indicated DOF
   virtual int setLock(int jdim, int newStatus);
+
+  /// returns 1 if the indicated DOF is locked, or 0 if not
   virtual int isLocked(int jdim) const { return locked && locked[jdim]; }
+
+  /// returns a string containing name the joint's type
   virtual const char *typeName(void) const;
 
+  /// returns 1 if the indicated DOF has limits
   int useLimits(int i) {
     return limits ? limits[i] : 0;
   }
 
+  /// returns 1 if any DOFs have changed velocity
   inline int checkSignChanges(void) const;
-  void saveSignState(void) {
-    prevVel = vel;
-  }
+
+  /** prints the dynamic equations.  if printValue is 1, then
+   * the equations' numeric values will be printed; otherwise,
+   * more symbolic information is displayed
+   */
   virtual void printDynamics(int printValue) const;
 
+  /// returns the torque of the indicated DOF, taken from mech->T
   inline double &torque(int jdim);
+
+  /// returns the torque of the indicated DOF, taken from mech->T
   inline double torque(int jdim) const;
 
 protected:
   int init(mechanism *Mech);
+  virtual int swapLinks(void);
+  virtual int updateMatrix(void);
+  virtual int updateWorldState(void);
 
   virtual int allocateEquations(int size);
   virtual int freeEquations(void);
@@ -522,17 +819,28 @@ protected:
   virtual int setDirtyFlags(void);
   virtual int setDynamicValues(void);
   virtual int setOffset(int newOffset);
+  void saveSignState(void) { prevVel = vel; }
 
   int allocate(void);
 };
 
+/**
+ * The ownerSegment keeps track of a contiguous block of parts that
+ * all have the same owner 'm'.  The connectors delineating the block	
+ * are stored in the ptrList 'connectors'.
+ */
 class ownerSegment {
 public:
+  /// the owner of the parts in the segment
   synObject *m;
+
+  /// a list of connectors delineating the segment
   ptrList connectors;
 
+  /// constructor
   ownerSegment(synObject *_m) { m = _m; }
 
+  /// convenience method for getting connectors
   connector *getConnector(int i) { return (connector *)(connectors.list[i]); }
 };
 
@@ -542,6 +850,17 @@ public:
 // link class
 //
 //////////////////////////////////////////////////////////////////////
+/**
+ * The link class represents rigid bodies, either freely-moving or
+ * part of a mechanism.  In a mechanism, links are connected by
+ * joints into a tree structure.  Closed-chain mechanisms may be 
+ * created by adding further constraints between links.  
+ * Links are composed of parts, and can compute their inertial properties
+ * from the list of polyhedra (and their densities) in their parts.
+ * The parts in a link are also connected in a tree, and the root part
+ * of the tree shares the same coordinate system as the link.
+ */
+
 class link {
   friend joint;
   friend mechanism;
@@ -553,115 +872,228 @@ class link {
 
 public:
 
+  /// the world-space location of the link's center of mass
   triple x;
+
+  /// the orientation of the link
   quaternion Q;
-  triple v;
-  triple omega;
-  triple vdot;
-  triple omegaDot;
-  matrix Ibody;
-  matrix IbodyInv;
-  triple com;
-  matrix I;
+
+  /// the orientation of the link as a 3x3 rotation matrix; corresponds to Q
   matrix r;
+
+  /// the current velocity of the link's center of mass
+  triple v;
+
+  /// the current angular velocity of the link
+  triple omega;
+
+  /// the body-space inertia matrix for the link
+  matrix Ibody;
+
+  /// the inverse of Ibody
+  matrix IbodyInv;
+
+  /// the link's center-of-mass, in link coordinates
+  triple com;
+
+  /// the link's world-space inertia matrix
+  matrix I;
+
+  /// the inverse of the link's world-space inertia matrix
   matrix Iinv;
+
+  /// the mass of the link
   double mass;
+
+  /// an optional name for the link; may be NULL
   const char *name;
 
+  /// a matrix converting from the link's coordinate system to its parent's
   tmatrix toParent;
+
+  /// the index of the link in the mechanism's list of links
   int idx;
+
+  /// the parent link
   link *parent;
-  mechanism *mech;
+
+  /// the joint connecting the link to its parent; NULL if the link is a root.
   joint *parentJoint;
+
+  /// the mechanism of which the link is a part
+  mechanism *mech;
+
+  /// an object used for collision detection
   cdBody *cdb;
 
+  /** @name Lists
+   */
+  //@{
+
+  /// list of child links
   ptrList *children;
+
+  /// list of parts composing the link
   ptrList *parts;
+
+  /// list of joints (including parentJoint) connected to the link
   ptrList *joints;
-  ptrList *mpolyList;    // physical mpolys
-  ptrList *bpolyList;    // bounding mpolys
-  ptrList *dpolyList;    // display mpolys
+
+  /// mpolys representing the physical form of the link
+  ptrList *mpolyList;    
+
+  /// mpolys used for collision detection
+  ptrList *bpolyList;    
+
+  /// mpolys used for display
+  ptrList *dpolyList;    
+
+  /// a list of ownerSegments for the link
   ptrList *msegs;     
+  //@}
 
-  // dynamics stuff
-  int useExternalForce;
-  triple Fext, Next;     // external forces/moments
+  /** @name Dynamics-related members
+   */
+  //@{
 
+  /// the sum of external forces applied to the link; see also applyForce
+  triple Fext;
+
+  /// the sum of external moments applied to the link; see also applyForce
+  triple Next;     
+
+  /// the sum of inertial forces and forces applied to child links
   svTripleResult *FS;
-  svTripleResult *NS;
-  svTripleResult *vcDotS;
-  svTripleResult *vDotS;
-  svTripleResult *omegaDotS;
-  triple inertialGunk;
 
+  /// the sum of inertial moments and moments applied to child links
+  svTripleResult *NS;
+
+  /// the acceleration of the link's center of mass
+  svTripleResult *vcDotS;
+
+  /// the acceleration of the link's parent joint
+  svTripleResult *vDotS;
+
+  /// the angular acceleration of the link
+  svTripleResult *omegaDotS;
+
+  /// other terms that don't depend on acceleration
+  triple inertialGunk;
+  //@}
+
+  /// constructor
   link(void);
+
+  /// destructor
   ~link(void);
 
+  /// returns the pose of the link's origin in m
   void getOriginPose(tmatrix &m);
+
+  /// adds an mpoly of the indicated type
   int addMPoly(mpoly *mp, mpolyType whichType = DEFAULT);
-  // note: modifies mp
+
+  /** adds an mpoly of the indicated type, transforming first
+   * by m.  Note: this modifies mp
+   */
   int addMPoly(mpoly *mp, const tmatrix &m, mpolyType whichType = DEFAULT);
 
-  void createGeometryFromParts();
-  int processPolyGeometry(void);
-  void groupOwnerSegments(void);
-  int computeInertials(void);
+  /// prints the dynamic equations for the link
   int printDynamics(int printValue) const;
 
+  /** adds a force applied at the point pt (in world cooredinates) to
+   * Fext, and the corresponding moment to Next.
+   */
   void addForce(const triple &f, const triple &pt) {
     Fext += f;
     Next += (pt - x) ^ f;
   }
 
+  /** adds a force applied at the point pt (in world cooredinates) to
+   * Fext, and the sum of n and the corresponding moment to Next.
+   */
   void addForce(const triple &f, const triple &n, const triple &pt) {
     Fext += f;
     Next += n + ((pt - x) ^ f);
   }
 
+  /// adds the supplied moment to Next
   void addMoment(const triple &n) {
     Next += n;
   }
 
+  /// transforms pt from link to world coordinates
   triple T(const triple &pt) {
     return (Q*(pt-com)*~Q) + x;
   }
 
+  /// transforms pt from world to link coordinates
   triple Tinv(const triple &pt) {
     return (~Q*(pt-x)*Q) + com;
   }
 
+  /// returns the world-space velocity of the point
   triple Tdot(const triple &pt) {
     return v + omega ^ (pt - x);
   }
 
+  /// transforms a direction vector from link to world coordinates
   triple Tdir(const triple &dir) {
     return Q*dir*~Q;
   }
 
+  /** @name convenience functions	
+   */
+  //@{
+  
+  /// returns the i'th part
   part *getPart(int i) { return (part *)(parts->list[i]); }
+
+  /// returns the i'th joint
   joint *getJoint(int i) { return (joint *)(joints->list[i]); }
+
+  /// returns the i'th child link
   link *getChild(int i) { return (link *)(children->list[i]); }
 
+  /// returns the i'th part
   const part *getPart(int i) const { return (part *)(parts->list[i]); } 
+
+  /// returns the i'th child link
   const joint *getJoint(int i) const { return (joint *)(joints->list[i]); }
+
+  /// returns the i'th child link
   const link *getChild(int i) const { return (link *)(children->list[i]); }
 
+  /// returns the i'th mpoly
   mpoly *getMPoly(int i) { 
     return (mpoly *)(mpolyList->list[i]); 
   }
+
+  /// returns the i'th bounding poly
   mpoly *getBPoly(int i) { 
     return (mpoly *)(bpolyList->list[i]); 
   }
+
+  /// returns the i'th display poly
   mpoly *getDPoly(int i) { 
     return (mpoly *)(dpolyList->list[i]); 
   }
+
+  /// returns the i'th owner segment
   ownerSegment *getOwnerSegment(int i) { 
     return (ownerSegment *)(msegs->list[i]); 
   }
 
+  /// returns the number of mpolys
   int numPolys(void) const { return mpolyList->n; }
+  //@}
 
 protected:
+  void createGeometryFromParts();
+  int processPolyGeometry(void);
+  void groupOwnerSegments(void);
+  int computeInertials(void);
+
   int allocateEquations(int size);
   int freeEquations(void);
   int createEquations(void);
@@ -856,6 +1288,7 @@ protected:
   int updateLock(void);
 
   static int setPoseDFS(link *root, triple *rootOffset = NULL);
+  static int rotateTree2(link *m);
 };
 
 
@@ -889,6 +1322,11 @@ public:
 			  int mechVerboseLevel = SO_WARNINGS);
   void merge(assembly *other);
   int numParts(void) const { return parts->n; }
+
+private:
+  static int rotateTree(link *m);
+  static void connectChildren(part *p);
+  static void setBodyPoses(part *p);
 };
 
 
@@ -1113,9 +1551,6 @@ inline triple connector::computePosition(void) {
 					frame[1][3], 
 					frame[2][3]));
 }
-
-int rotateTree(link *m);
-int rotateTree2(link *m);
 
 inline int joint::checkSignChanges(void) const {
   for (int i = 0; i < dim(); i++) {

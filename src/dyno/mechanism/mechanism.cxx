@@ -529,10 +529,10 @@ int mechanism::renumberLinksAndJoints(void) {
 
 /////////////////////////////////////////////////////////////////////////////
 //
-// int rotateTree2(link *newParent)
+// int mechanism::rotateTree2(link *newParent)
 //
 /////////////////////////////////////////////////////////////////////////////
-int rotateTree2(link *newParent) {
+int mechanism::rotateTree2(link *newParent) {
   link *oldParent;
   int i;
 

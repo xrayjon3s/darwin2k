@@ -203,7 +203,6 @@ part *createBlockPart(const triple &dim, double density, const float *color) {
   connector *c;
 
   p->addMPoly(createBlock(dim, triple(0, 0, 0), density, DEFAULT(color)));
-  p->numConnectors = 2;
   
   // connector 0 is at top of block, pointing out (z = dim(2))
   c = new connector(p, 0);
@@ -337,7 +336,6 @@ part *createDiscPart(double radius, double thickness, double density,
   
   connector *c = new connector(wheel);
   c->frame = tmatrix(0, 0, 0, 0, 0, thickness);
-  wheel->numConnectors = 1;
 
   return wheel;
 }
@@ -393,7 +391,6 @@ part *createSpherePart(double radius, double density,
 
   connector *c = new connector(wheel);
   c->frame = tmatrix(0, 0, 0, 0, 0, radius);
-  wheel->numConnectors = 1;
 
   return wheel;
 }
@@ -448,7 +445,6 @@ part *makeElbowHalf(double w, double h, double l, double density,
   poly->faces = f;
   poly->density = density;
   poly->setColor(DEFAULT(color));
-  p->numConnectors = 2;
   
   // connector 0 is at end of elbow, pointing out
   c = new connector(p, 0);
@@ -772,8 +768,6 @@ part *makeBoxBeam(double len, double iw, double ow, double ih, double oh,
 			    triple(-ow/2, -oh/2, 0),
 			    density, DEFAULT(color)));
   }
-
-  p->numConnectors = 2;
 
   // connector at origin of part, aligned with part
   c = new connector(p, 0);

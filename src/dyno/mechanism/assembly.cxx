@@ -93,7 +93,7 @@ part *assembly::getPart(const char *name) {
 // parent & child relations between parts.  
 //
 /////////////////////////////////////////////////////////////////////////////
-void connectChildren(part *p) {
+void assembly::connectChildren(part *p) {
   int j;
   connector *c;
   part *p2;
@@ -116,10 +116,10 @@ void connectChildren(part *p) {
 
 /////////////////////////////////////////////////////////////////////////////
 //
-// 
+// void assembly::setBodyPoses(part *p)
 //
 /////////////////////////////////////////////////////////////////////////////
-void setBodyPoses(part *p) {
+void assembly::setBodyPoses(part *p) {
   matrix rot(3, 3);
   connector *c, *c2;
   connection *cn;
@@ -168,10 +168,10 @@ void setBodyPoses(part *p) {
 // makes newParent's parent a child of newParent
 /////////////////////////////////////////////////////////////////////////////
 //
-// int rotateTree(link *newParent)
+// int assembly::rotateTree(link *newParent)
 //
 /////////////////////////////////////////////////////////////////////////////
-int rotateTree(link *newParent) {
+int assembly::rotateTree(link *newParent) {
   link *oldParent;
   int i;
 
