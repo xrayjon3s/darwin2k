@@ -34,6 +34,7 @@ int interactivePath::init(configuration *cfg) {
     logPrintf("  path::init() failed\n");
     return 0;
   }
+  reachedStart = 0;
   reachedEnd = 0;
 
   double tempTol = tol[0];
@@ -45,22 +46,25 @@ int interactivePath::init(configuration *cfg) {
   tol[0] = tempTol;
   vTol[0] = tempvTol;
   angleTol[0] = tempAngleTol;
-
-  if (!endPt) {
-    logError("interactivePath::init");
-    logPrintf("  no end effector assigned\n");
-    return 0;
-  }
-
-  waypt[0] = endPt->xworld;
-  orientation[0] = endPt->qworld;
-  stopAtPoint[0] = 1;
+  targetPt = 0;
+  waypt[0] = 0;
+  orientation[0] = 0;
 
   return 1;
 }
 
 int interactivePath::getTargetPoint(const triple &pos, const quaternion &q,
 				    triple &targetPos, quaternion &targetQ) {
+  if (!reachedStart) {
+    if (!endPt) {
+      logError("interactivePath::getTargetPoint");
+      logPrintf("  no end effector assigned\n");
+      return 0;
+    }
+    waypt[0] = endPt->xworld;
+    orientation[0] = endPt->qworld;
+  }
+
   targetPos = waypt[0];
   targetQ = orientation[0];
 
@@ -73,6 +77,16 @@ int interactivePath::getTargetPoint(const triple &pos, const quaternion &q,
 }
 
 int interactivePath::relativeMove(const triple &offset) {
+  if (!endPt) {
+    logError("interactivePath::relativeMove");
+    logPrintf("  no end effector assigned\n");
+    return 0;
+  }
+
+  waypt[0] = endPt->xworld;
+  orientation[0] = endPt->qworld;
+  stopAtPoint[0] = 1;
+
   waypt[0] += offset;
   targetPt = 0;
   return 1;

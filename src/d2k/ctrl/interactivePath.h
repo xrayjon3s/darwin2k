@@ -25,7 +25,11 @@
 #ifndef INCinteractivePath_h
 #define INCinteractivePath_h
 
-#include <path.h>
+#ifdef D2K_INTERNAL
+# include <path.h>
+#else
+# include <darwin2k/path.h>
+#endif
 
 class interactivePath : public path {
 public:
