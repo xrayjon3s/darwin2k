@@ -106,6 +106,7 @@ moduleRedundancyFilter::moduleRedundancyFilter(void) {
 
 int moduleRedundancyFilter::readParams(paramParser *ps) {
   int numIllegalPairs = 0;
+  int j;
   char str[80];
   const char *moduleName;
 
@@ -197,7 +198,7 @@ int moduleRedundancyFilter::readParams(paramParser *ps) {
 
     modulePair *p2 = NULL;  
 
-    for (int j = 0; j < l->n; j++) {
+    for (j = 0; j < l->n; j++) {
       // look through the list to see if there's
       // already an entry for moduleID1 and moduleID2
       p2 = (modulePair *)(l->list[j]);

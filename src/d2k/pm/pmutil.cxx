@@ -65,7 +65,7 @@ void pmObject::fillProbabilityTable(double amin, double amax) {
   double amid = (amin+amax)/2.0;
 
   double p = computeMutationProbability(amid);
-  int idx = (p-minMutationP)*scale;
+  int idx = (int)((p-minMutationP)*scale);
   
   if (idx < PM_PTAB_SIZE) {
     if (ptab[idx] >= 0) return;
@@ -76,7 +76,8 @@ void pmObject::fillProbabilityTable(double amin, double amax) {
 }  
 
 void pmObject::initializeProbabilityTable(void) {
-  for (int i = 0; i < PM_PTAB_SIZE; i++) {
+  int i;
+  for (i = 0; i < PM_PTAB_SIZE; i++) {
     ptab[i] = -1;
   }
 
@@ -109,8 +110,8 @@ void pmObject::initializeProbabilityTable(void) {
 
 double pmObject::computeAlpha(double desiredPMutation) {
   int idx;
-
-  idx = (PM_PTAB_SIZE-1)*(desiredPMutation-minMutationP)/(maxMutationP-minMutationP) + 0.5;
+  
+  idx = (int)((PM_PTAB_SIZE-1)*(desiredPMutation-minMutationP)/(maxMutationP-minMutationP) + 0.5);
   if (idx < 0) idx = 0;
   else if (idx >= PM_PTAB_SIZE) idx = PM_PTAB_SIZE-1;
 
@@ -791,6 +792,8 @@ void pmObject::fillFromCurrentPopulation(void) {
   ptrList parents;
   ptrList offspring;
   ptrList ops(6);
+  int i;
+
   ops.addPtr(new paramMutationOp(0.5));
   ops.addPtr(new attachmentMutationOp(0.5));
   ops.addPtr(new insertionOp(0.5));
@@ -805,7 +808,7 @@ void pmObject::fillFromCurrentPopulation(void) {
     pdb->decimate(params.popSize);
   }
 
-  for (int i = 0; i < pdb->cfgs->n; i++) {
+  for (i = 0; i < pdb->cfgs->n; i++) {
     resetAttachmentFlags(pdb->getCfg(i), SUBP);
   }
 
@@ -898,8 +901,9 @@ void pmObject::fillFromCurrentPopulation(void) {
 	  } else {
 	    // we should try to generate a new cfg that's not already in the 
 	    // population
+	    int cnt;
 
-	    for (int cnt = 0; cnt < 10 && pdb->inHash(rec); cnt++) {
+	    for (cnt = 0; cnt < 10 && pdb->inHash(rec); cnt++) {
 	      cfg2 = applyMutations(rec->cfg, &ops, 1);
 	      if (cfg2) {
 		if (applyFilters(cfg2, filters)) {

@@ -209,7 +209,9 @@ metricSelector::metricSelector(metricSpecifierList *spec) {
 }
 
 metricSelector::~metricSelector(void) {
-  for (int i = 0; i < groups->n; i++) {
+  int i;
+
+  for (i = 0; i < groups->n; i++) {
     delete getGroup(i);
   }
   for (i = 0; i < requirements->n; i++) {

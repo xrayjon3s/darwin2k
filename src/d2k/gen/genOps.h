@@ -47,7 +47,7 @@ public:
   double prob, baseProb;
 
 protected:
-  geneticOp(void);
+  geneticOp(void) {}
   geneticOp(double p) {
     prob = baseProb = p;
   }
@@ -75,7 +75,7 @@ public:
   MAKE_COVER_FUNCTIONS(paramMutationOp);
   DECLARE_PARENT_CLASS(geneticOp);
 
-  paramMutationOp(void);
+  paramMutationOp(void) : geneticOp() {}
   paramMutationOp(double p) : geneticOp(p) { }
 
   virtual void apply(ptrList *parents, ptrList *offspring);

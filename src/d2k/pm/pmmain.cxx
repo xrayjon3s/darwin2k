@@ -22,6 +22,14 @@ void checkMessages(void *data) {
   obj->checkQueues();
 }
 
+static void getTime(struct timeval *t) {
+#ifdef GET_TIME_OF_DAY_TWO_ARGS
+  gettimeofday(t, NULL);
+#else
+  gettimeofday(t);
+#endif
+}
+
 void evaluateInitialPopulation(pmObject *obj) {
   int i;
   cfgRecord *rec;
@@ -402,7 +410,7 @@ void main(int argc, char *argv[]) {
     writeScatterPlots(obj);
   }
 
-  gettimeofday(&tp);
+  getTime(&tp);
   startTime = tp.tv_sec;
   resetTimer();
 
@@ -532,7 +540,7 @@ void main(int argc, char *argv[]) {
       break;
     }
 
-    gettimeofday(&tp);
+    getTime(&tp);
     if (tp.tv_sec - startTime > obj->params.runTime*3600) {
       printStatusMessage("Reached time limit.");
       break;

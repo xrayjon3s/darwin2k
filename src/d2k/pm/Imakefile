@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.2 2000/09/30 22:49:32 xrayjones Exp $
+# $Id: Imakefile,v 1.3 2000/10/02 01:15:42 xrayjones Exp $
 ##############################################################################
 
 ##############################################################################
@@ -46,10 +46,9 @@ vxMips_CFLAGS =
 ##############################################################################
 sun4_INC_PATH = 
 solaris_INC_PATH = 
-lin_INC_PATH = 
-irix53_INC_PATH = 
-irix62_INC_PATH = -I../../rtc/include\
-		 -I/user/blah/redneck/include
+lin_INC_PATH = -I../../../rtc/include -I/usr/X11R6/include 
+irix53_INC_PATH = -I../../../rtc/include -I/usr/X11R6/include 
+irix62_INC_PATH = -I../../../rtc/include -I/usr/X11R6/include 
 vx68k_INC_PATH = 
 vxMips_INC_PATH = 
 
@@ -73,10 +72,9 @@ vxMips_LFLAGS =
 ##############################################################################
 sun4_LIB_PATH = 
 solaris_LIB_PATH = 
-lin_LIB_PATH = 
-irix53_LIB_PATH = -L../../rtc/lib/irix53
-irix62_LIB_PATH = -L../../rtc/lib/irix62\
-                -L/user/blah/redneck/lib32
+lin_LIB_PATH = -L../../../rtc/lib/linux22 -L/usr/X11R6/lib
+irix53_LIB_PATH = -L../../../rtc/lib/irix53 -L/usr/X11R6/lib
+irix62_LIB_PATH = -L../../../rtc/lib/irix62 -L/usr/X11R6/lib
 vx68k_LIB_PATH = 
 vxMips_LIB_PATH = 
 
@@ -184,6 +182,8 @@ LIBS = 	syndb\
 	mechanism\
 	metricStub\
 	modules\
+	coll\
+	rapid\
 	gen\
 	log\
 	parse\

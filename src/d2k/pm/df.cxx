@@ -354,7 +354,8 @@ int mdfVariableRandom::eval(void) {
   }
 
   double total = 0;
-  for (int i = 0; i < dfStatement::nmetrics; i++) {
+  int i;
+  for (i = 0; i < dfStatement::nmetrics; i++) {
     total += mdfWeightAssignment::weights[i];
   }
 

@@ -53,7 +53,11 @@ int checkIdle(void) {
   // 
   // if we recently checked the cpu status, don't bother re-checking
   //
+#ifdef GET_TIME_OF_DAY_TWO_ARGS
+  gettimeofday(&tp, NULL);
+#else
   gettimeofday(&tp);
+#endif
 
   dt = tp.tv_sec - lastCheckSecs;
   if (lastCheckSecs > 0 && dt < 15 && dt > 0) {
@@ -65,7 +69,11 @@ int checkIdle(void) {
   // loop until system is idle or until we get a kill message
   //
   do {
+#ifdef GET_TIME_OF_DAY_TWO_ARGS
+    gettimeofday(&tp, NULL);
+#else
     gettimeofday(&tp);
+#endif
     lastCheckSecs = tp.tv_sec;
 
     logPrintf("checking system usage.\n");
@@ -143,6 +151,8 @@ void sendResultMessage(evaluator *ev) {
 }
 
 int sendReadyMessage(evaluator *ev) {
+  int i;
+
   if (checkIdle()) return 0;
 
   if (RTC_IS_NOT_OK(rtcRecvMessage(PM_NAME, CFG_MSG_ID, 
@@ -179,7 +189,7 @@ int sendReadyMessage(evaluator *ev) {
   ///////////////////////
 
   logPrintf("active metrics: ");
-  for (int i = 0; i < ev->metrics.n; i++) {
+  for (i = 0; i < ev->metrics.n; i++) {
     metric *m = ev->getMetric(i);
     m->active = 0;
   }

@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.3 2000/09/30 22:49:32 xrayjones Exp $
+# $Id: Imakefile,v 1.4 2000/10/02 01:15:42 xrayjones Exp $
 ##############################################################################
 
 ##############################################################################
@@ -46,10 +46,9 @@ vxMips_CFLAGS =
 ##############################################################################
 sun4_INC_PATH = 
 solaris_INC_PATH = 
-lin_INC_PATH = 
-irix53_INC_PATH = -I../../rtc/include
-irix62_INC_PATH = -I../../rtc/include\
-			-I/user/blah/redneck/include
+lin_INC_PATH = -I../../../rtc/include 
+irix53_INC_PATH = -I../../../rtc/include
+irix62_INC_PATH = -I../../../rtc/include 
 vx68k_INC_PATH = 
 vxMips_INC_PATH = 
 
@@ -60,9 +59,9 @@ vxMips_INC_PATH =
 ##############################################################################
 sun4_LFLAGS = 
 solaris_LFLAGS = 
-lin_LFLAGS = 
+lin_LFLAGS =  
 irix53_LFLAGS = -mips2
-irix62_LFLAGS = -mips4 -n32  -L/user/blah/redneck/lib32
+irix62_LFLAGS = -mips4 -n32 -L/user/blah/redneck/lib32
 vx68k_LFLAGS = 
 vxMips_LFLAGS = 
 
@@ -73,9 +72,9 @@ vxMips_LFLAGS =
 ##############################################################################
 sun4_LIB_PATH = 
 solaris_LIB_PATH = 
-lin_LIB_PATH = -L/usr/X11R6/lib
-irix53_LIB_PATH = -L../../rtc/lib/irix53
-irix62_LIB_PATH = -L../../rtc/lib/irix62
+lin_LIB_PATH = -L../../../rtc/lib/linux22 -L/usr/X11R6/lib
+irix53_LIB_PATH = -L../../../rtc/lib/irix53 -L/usr/X11R6/lib
+irix62_LIB_PATH = -L../../../rtc/lib/irix62 -L/usr/X11R6/lib
 vx68k_LIB_PATH = 
 vxMips_LIB_PATH = 
 
@@ -228,7 +227,7 @@ InstallLibrary(evalDispGL,LIB_GL_OBJS,lin)
 #
 InstallBinary(evaluator,OBJS,LIBS,STD_LIBS,irix62)
 #nstallBinary(evaluator,OBJS,LIBS,STD_LIBS,irix53)
-#nstallBinary(evaluator,OBJS,LIBS,STD_LIBS,lin)
+InstallBinary(evaluator,OBJS,LIBS,STD_LIBS,lin)
 
 #
 #evaluator targets - with display

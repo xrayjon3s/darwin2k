@@ -19,13 +19,21 @@ static FILE *bombFP = NULL;
 
 void resetTimer(void) {
   struct timeval tp;
-  gettimeofday(&tp);
+#ifdef GET_TIME_OF_DAY_TWO_ARGS
+    gettimeofday(&tp, NULL);
+#else
+    gettimeofday(&tp);
+#endif
   startSecs = tp.tv_sec;
 }
 
 int checkTimeout(void) {
   struct timeval tp;
-  gettimeofday(&tp);
+#ifdef GET_TIME_OF_DAY_TWO_ARGS
+    gettimeofday(&tp, NULL);
+#else
+    gettimeofday(&tp);
+#endif
   if (tp.tv_sec - startSecs > 60) return 1;
   return 0;
 }

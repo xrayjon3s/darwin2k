@@ -17,6 +17,7 @@
 #include <math.h>
 #include <string.h>
 #include <strings.h>
+#define GET_TIME_OF_DAY_TWO_ARGS
 #endif
 
 /* d2k headers and #defines - all platforms */

@@ -58,8 +58,9 @@ populationDB::~populationDB(void) {
 
 void populationDB::deleteCfgs(void) {
   cfgRecord *temp;
+  int i;
 
-  for (int i = 0; i < cfgs->n; i++) {
+  for (i = 0; i < cfgs->n; i++) {
     temp = getCfgRec(i);
     delete temp;
   }
@@ -107,6 +108,7 @@ cfgRecord *populationDB::getCfgRecByID(int id) {
 //////////////////////////////////////////////////////////////////////
 int populationDB::addCfg(cfgRecord *cr) {
   cfgRecord *tableRec = NULL;
+  int i;
 
   if (preventDuplicates) tableRec = addToHash(cr);
 
@@ -162,7 +164,7 @@ int populationDB::addCfg(cfgRecord *cr) {
 
   // update fitness sums
   // NOTE: sumInv[i] is NOT weighted by the # of instances
-  for (int i = 0; i < nmetrics; i++) {
+  for (i = 0; i < nmetrics; i++) {
     if (weightByInstance) {
       sumAdj[i] += tableRec->fitness[i].adj*cr->instances;
     } else {
@@ -218,6 +220,8 @@ int populationDB::addCfg(cfgRecord *cr) {
 //
 ////////////////////////////////////////////////////////////////////
 int populationDB::removeCfg(cfgRecord *cr) {
+  int i;
+
   if (cfgs->n <= 0) {
     logPrintf("no configurations in population.\n");
     return 0;
@@ -233,7 +237,7 @@ int populationDB::removeCfg(cfgRecord *cr) {
 
   // update fitness sums
   // NOTE:  sumInv[i] is NOT weighted by # instances
-  for (int i = 0; i < nmetrics; i++) {
+  for (i = 0; i < nmetrics; i++) {
     if (weightByInstance) {
       sumAdj[i] -= cr->fitness[i].adj*cr->instances;
     } else {
@@ -764,6 +768,7 @@ void computeKeys(configuration *cfg, unsigned long &moduleHash,
 		 unsigned long &paramHash) {
   unsigned long paramSum = 0;
   moduleHash = paramHash = 0;
+  int j;
 
   for (int i = 0; i < cfg->prototypes->n; i++) {
     module *m = cfg->getPrototype(i);
@@ -771,7 +776,7 @@ void computeKeys(configuration *cfg, unsigned long &moduleHash,
     moduleHash *= numModuleTypes();
     moduleHash += m->classID();
     
-    for (int j = 0; j < m->numParams(); j++) {
+    for (j = 0; j < m->numParams(); j++) {
       param *p = m->getParam(j);
       if (p->constFlag) continue;
       paramHash <<= p->bits;
