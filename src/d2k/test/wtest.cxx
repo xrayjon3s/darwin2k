@@ -260,8 +260,6 @@ void main(int argc, char *argv[]) {
       logPrintf("cycle complete\n");
       hex->moveToNext = 1;
     }
-    
-    if (useDisplay && ev->updateDisplay()) exit(-1);
   }
 
   double end = getSecs();
