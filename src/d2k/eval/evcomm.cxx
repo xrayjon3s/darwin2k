@@ -146,11 +146,12 @@ void sendResultMessage(evaluator *ev) {
   rtcSendMessage(PM_NAME, EVAL_RESULT_MSG_ID, &evalResultMsg);
 
   ev->cleanup();
-  delete ev->ds;
-  ev->ds = NULL;
 
   delete ev->cfg;
   ev->cfg = NULL;
+
+  delete ev->ds;
+  ev->ds = NULL;
 }
 
 int sendReadyMessage(evaluator *ev) {

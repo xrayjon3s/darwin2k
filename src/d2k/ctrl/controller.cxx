@@ -116,7 +116,10 @@ int controller::init(configuration *Cfg) {
 }
 
 int controller::cleanup(void) {
-  // inf and timer will be deleted by the dynamicSystem
+  if (inf) mech->ds->deleteObject(inf);
+  if (timer) mech->ds->deleteObject(timer);
+  inf = NULL;
+  timer = NULL;
   return evComponent::cleanup();
 }
 

@@ -1139,7 +1139,7 @@ int mechanism::deleteAllConstraints(void) {
   
   for (i = 0; i < numUConstraints(); ) {
     uconstraint *c = getUConstraint(i);
-    if (!ds->deleteConstraint(c)) {
+    if (!ds->deleteObject(c)) {
       logError("mechanism::deleteAllConstraints");
       logPrintf("  removeConstraint failed for uconstraint %s\n", 
 		c->className());
@@ -1149,7 +1149,7 @@ int mechanism::deleteAllConstraints(void) {
 
   for (i = 0; i < numBConstraints(); ) {
     bconstraint *c = getBConstraint(i);
-    if (!ds->deleteConstraint(c)) {
+    if (!ds->deleteObject(c)) {
       logError("mechanism::deleteAllConstraints");
       logPrintf("  removeConstraint failed for bconstraint %s\n", 
 		c->className());
@@ -2717,7 +2717,8 @@ int mechanism::saveConstraintForces(void) {
     return 0;
   }
 #endif
-
+  return 1;
+#if 0
   if (cs) {
     for (i = 0; i < numBConstraints(); i++) {
       if (getBConstraint(i)->active) getBConstraint(i)->saveState(cs->f);
@@ -2727,6 +2728,7 @@ int mechanism::saveConstraintForces(void) {
       if (getBConstraint(i)->active) getUConstraint(i)->saveState(cs->f);
     }
   }
+#endif
 
   return 1;
 }

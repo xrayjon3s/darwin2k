@@ -441,7 +441,7 @@ protected:
   dynoContact *newContact(cdRecord *cdrLink, cdRecord *cdrOther,
 				  contactPatch *p);
   int makeContact(dynoContact *c);
-  int breakContact(dynoContact *c);
+  int breakContact(dynoContact *c, int deleteContact = 0);
 };
 
 //######################################################################

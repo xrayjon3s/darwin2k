@@ -130,6 +130,8 @@ configuration::~configuration(void) {
     logPrintf("  This may be a memory leak.\n");
   }
 
+  if (constrainingModules) delete constrainingModules;
+
   delete modules;
   delete chains;
   delete prototypes;

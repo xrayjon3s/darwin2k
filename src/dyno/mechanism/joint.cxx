@@ -532,8 +532,14 @@ int joint::freeEquations(void) {
     
   case PRISMATIC:
   case REVOLUTE:
-    if (torqueS) torqueS[0]->unref();
-    if (accS) accS[0]->unref();
+    if (torqueS) {
+      torqueS[0]->unref();
+      delete [] torqueS;
+    }
+    if (accS) {
+      accS[0]->unref();
+      delete [] accS;
+    }
     break;
     
   case PLANAR:

@@ -65,9 +65,9 @@ int main(int argc, char *argv[]) {
       ev->evaluateConfiguration();
       end = getSecs();
       numEvals++;
-      logPrintf("[%d] evaluation time: %.3sf\n", numEvals, end-start);
+      logPrintf("[%d] evaluation time: %.3fs\n", numEvals, end-start);
       elapsed += end-start;
-      logPrintf("average time per eval: %.3sf\n", elapsed/numEvals);
+      logPrintf("average time per eval: %.3fs\n", elapsed/numEvals);
       logPrintf("duty cycle: %.1fs / %.1fs = %.3f%\n",
 		elapsed, end-evalStart, elapsed / (end-evalStart));
 		

@@ -102,7 +102,20 @@ int terrainModel::init(configuration *Cfg) {
 }
 
 int terrainModel::cleanup(void) {
-  if (dc && dc->ds) dc->ds->deleteObject(dc);
+  int i;
+
+  if (dc) {
+    for (i = 0; i < dc->cd->obstacles->n; i++) {
+      if (IS_OF_TYPE(dc->cd->getObstacle(i), cdPolyhedronObstacle, 1)) {
+	cdPolyhedronObstacle *o = 
+	  (cdPolyhedronObstacle *)dc->cd->getObstacle(i);
+	if (o->p) delete o->p;
+	o->p = NULL;
+      }
+    }
+      
+    if (dc->ds) dc->ds->deleteObject(dc);
+  }
   dc = NULL;
   return evComponent::cleanup();
 }

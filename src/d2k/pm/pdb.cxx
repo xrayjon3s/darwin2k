@@ -813,7 +813,7 @@ void computeKeys(configuration *cfg, unsigned long &moduleHash,
     }
   }
 
-  if (cfg->taskParams->n > 0) {
+  if (cfg->taskParams && cfg->taskParams->n > 0) {
     for (int i = 0; i < cfg->numTaskParams(); i++) {
       param *p = cfg->getTaskParam(i);
       if (p->constFlag) continue;

@@ -49,6 +49,8 @@ dynamicSystem::~dynamicSystem(void) {
   for (i = 0; i < mechs.n; i++) {
     delete getMech(i);
   }
+
+  if (solver) delete solver;
 }
 
 //////////////////////////////////////////////////////////////////////

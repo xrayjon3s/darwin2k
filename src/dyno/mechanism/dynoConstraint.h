@@ -236,7 +236,9 @@ public:
 
   virtual int saveState(const vector &f) {
     prevF.resize(dim());
-    prevF.set(&f.elem(findex));
+    if (findex >= 0) {
+      prevF.set(&f.elem(findex));
+    }
     return 1;
   }
 

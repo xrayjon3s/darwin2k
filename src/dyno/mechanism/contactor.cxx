@@ -35,7 +35,7 @@ dynoContactor::~dynoContactor(void) {
 
   for (i = 0; i < contacts.n; i++) {
     dynoContact *dc = getContact(i);
-    if (!breakContact(dc)) {
+    if (!breakContact(dc, 1)) {
       logError("dynoContactor::~dynoContactor");
       logPrintf("  breakContact failed for contact %d\n", i);
     }
@@ -512,7 +512,7 @@ int dynoContactor::makeContact(dynoContact *dc) {
 // int dynoContactor::breakContact(dynoContact *c)
 //
 //######################################################################
-int dynoContactor::breakContact(dynoContact *c) {
+int dynoContactor::breakContact(dynoContact *c, int deleteContact) {
   int retval = 1;
 
   if (c->objectCB) {
@@ -523,6 +523,11 @@ int dynoContactor::breakContact(dynoContact *c) {
     }
   } else if (c->contactObj && IS_OF_TYPE(c->contactObj, dynoObject, 1)) {
     ds->deleteObject((dynoObject *)(c->contactObj));
+  }
+
+  if (deleteContact) {
+    delete c;
+    return 1;
   }
 
   // need to remove this contact from the hash
@@ -636,6 +641,10 @@ int dynoContactor::findExistingContact(dynoContact *dc) {
   // copy new info to oldc
   *oldc = *dc;
 
+  // ~dynoContact will delete the patch if there is one, so 
+  // we'd better set it to NULL here
+  dc->patch = NULL;
+
   // update stuff
   oldc->active = 1;
   oldc->lastTimeActive = ds->currentTime();
@@ -747,6 +756,8 @@ int dynoContactor::updateContacts(void) {
       logPrintf("  findExistingContact() failed.\n");
       retval = 0;
 
+      delete dc;
+
     } else if (flag == 1) {
 
       // found existing contact; don't need to do anything
@@ -754,6 +765,7 @@ int dynoContactor::updateContacts(void) {
       if (verboseLevel >= SO_DEBUG) {
 	logPrintf("updateContacts: found existing contact\n");
       }
+      delete dc;
 
     } else if (flag == 2) {
 

@@ -53,6 +53,7 @@ singleJointController::singleJointController(void) {
   lastPos = 0;
   vfilt = 0;
   v = 0;
+  startT = -1;
 }
 
 int singleJointController::init(joint *Jt) {
@@ -568,6 +569,7 @@ int jointController::cleanup(void) {
   for (int i = 0; i < controllers.n; i++) {
     if (ctrl(i)) delete ctrl(i);
   }
+  controllers.clear();
   return retval && controller::cleanup();
 }
 
