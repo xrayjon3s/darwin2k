@@ -580,11 +580,17 @@ double serialChain::checkInternalForces(void) {
   return sum;
 }
 
-void copyFromSvContext(serialChain *c, int i) {
-  if (c->sv->f[i+1]->dirty) c->sv->f[i+1]->eval();
-  if (c->sv->n[i+1]->dirty) c->sv->n[i+1]->eval();
-  if (c->sv->omegaDot[i]->dirty) c->sv->omegaDot[i]->eval();
-  if (c->sv->vDot[i]->dirty) c->sv->vDot[i]->eval();
+int copyFromSvContext(serialChain *c, int i) {
+  if (c->sv->f[i+1]->dirty) {
+    if (cfgVerboseLevel >= SO_ERRORS) {
+      logError("copyFromSvContext");
+      logPrintf("  chain's dynamics are not up-to-date; this\n");
+      logPrintf("  function should only be called after\n");
+      logPrintf("  configuration::computeDynamics()\n");
+      logPrintf("  (Normally, this is called by DEsolver::adaptiveStep)\n");
+      return 0;
+    }
+  }
   
   c->f[i+1] = c->sv->f[i+1]->collapse(*c->cfg->accCmd);
   c->n[i+1] = c->sv->n[i+1]->collapse(*c->cfg->accCmd);
@@ -592,12 +598,6 @@ void copyFromSvContext(serialChain *c, int i) {
   c->vDot[i] = c->sv->vDot[i]->collapse(*c->cfg->accCmd);
   c->omega[i] = c->sv->omega[i];
 } 
-
-void updateFromDynamics(serialChain *c) {
-  for (int i = 0; i < c->numJoints(); i++) {
-    c->torque[i] = c->sv->torque[i]->collapse(*c->cfg->accCmd);
-  }
-}
 
 int serialChain::computeDeflections(triple &trans, quaternion &rot) {
   int retval = 1;
@@ -614,7 +614,11 @@ int serialChain::computeDeflections(triple &trans, quaternion &rot) {
     joint *jt2 = getJoint(i);
     
     if (sv) {
-      copyFromSvContext(this, i); 
+      if (!copyFromSvContext(this, i)) {
+	logError("serialChain::computeDeflections");
+	logPrintf("copyFromSvContext failed.\n");
+	return 0;
+      }
     } 
 #if 0
     logPrintf("\ni = %d\n", i);
@@ -659,6 +663,11 @@ int serialChain::computeDeflections(triple &trans, quaternion &rot) {
     }
   }
 
+  if (!retval) {
+    logError("serialChain::computeDeflections");
+    logPrintf("  one or more module segments failed to compute deflections\n");
+  }
+
   return retval;
 }
 
@@ -682,6 +691,11 @@ int serialChain::computeEndpointDeflections(double &dist, double &ang) {
 
   dist = abs(trans);
   ang = 2*acos(rot.r);
+
+  if (!retval) {
+    logError("serialChain::computeEndpointDeflections");
+    logPrintf("  Call failed; see messages above.\n");
+  }
 
   return retval;
 }

@@ -307,7 +307,7 @@ int svTripleResult::set(svTriple *other) {
     // change pointers for v and flags to point to other
     v[0] = other->v[0]; v[1] = other->v[1]; v[2] = other->v[2];
     flags = other->flags;
-    s->setDirtyFlag();
+    setDirtyFlag2(this, s, 1);
     sign = 1;
   } else /* other == NULL && myMem == 0 */ {
     // in this case, v[] and flags[] pointed to another s-val's data,
@@ -380,8 +380,11 @@ int svTripleResult::updateFlags(void) {
 
   dirty = 0;
   if (s) {
-    logPrintf("  %d s = ", s->dirty);
-    s->printName();
+    if (dynamicVerboseLevel >= SO_DEBUG) {
+      logPrintf("  %d s = ", s->dirty);
+      s->printName();
+    }
+
     if (s->dirty) retval = s->updateFlags(); 
     if (!myMem) {
       svTriple *st = (svTriple *)s;
@@ -397,13 +400,15 @@ int svTripleResult::updateFlags(void) {
     for (int i = 0; i < p->n; i++) {
       // update each child svTriple's flags and union its flags
       svTriple *sv = (svTriple *)(p->list[i]);
-      logPrintf("  %d sv = ", sv->dirty);
-      sv->printName();
+      if (dynamicVerboseLevel >= SO_DEBUG) {
+	logPrintf("  %d sv = ", sv->dirty);
+	sv->printName();
+      }
       if (sv->dirty) retval &= sv->updateFlags();
       unionFlags(sv);
     }
   } else {
-    logPrintf("  -- no children\n");
+    if (dynamicVerboseLevel >= SO_DEBUG) logPrintf("  -- no children\n");
     if (!flags) flags = new char[n];
     bzero(flags, n*sizeof(char)); 
     myMem = 1;
@@ -652,10 +657,10 @@ void svTripleResult::setDirtyFlag(void) {
   if (p) {
     for (int i = 0; i < p->n; i++) {
       svAtom *stemp = (svAtom *)(p->list[i]);
-      if (!stemp->dirty) stemp->setDirtyFlag();
+      if (!stemp->dirty) setDirtyFlag2(this, stemp, 1);
     }
   } else if (s) {
-    if (!s->dirty) s->setDirtyFlag();
+    if (!s->dirty) setDirtyFlag2(this, s, 1);
   } 
   dirty = 1;
 }
@@ -1252,11 +1257,7 @@ svContext::svContext(int numLinks, int totalJoints, int NumEndPoints) {
   vcDotTerms = new triple[dim];
   omegaDotTerms = new triple[dim];
   inertialGunk = new triple[dim];
-
-  for (i = 0; i < dim; i++) {
-    omegaDotTerms[i] = 0;
-  }
-
+  
   endPtPos = new triple[dim];
   endPtGunk = new triple[dim];
   endPtGunk2 = new triple[dim];
@@ -1264,6 +1265,21 @@ svContext::svContext(int numLinks, int totalJoints, int NumEndPoints) {
   pc = new triple[dim];
   p = new triple[dim];
   v1 = new triple[dim];
+
+  bzero(damping, dim*sizeof(double));
+  bzero(thetaDot, dim*sizeof(double));
+  bzero(actI, dim*sizeof(double));
+  bzero(omega, dim*sizeof(triple));
+  bzero(vDotTerms, dim*sizeof(triple));
+  bzero(vcDotTerms, dim*sizeof(triple));
+  bzero(omegaDotTerms, dim*sizeof(triple));
+  bzero(inertialGunk, dim*sizeof(triple));
+  bzero(endPtPos, dim*sizeof(triple));
+  bzero(endPtGunk, dim*sizeof(triple));
+  bzero(endPtGunk2, dim*sizeof(triple));
+  bzero(pc, dim*sizeof(triple));
+  bzero(p, dim*sizeof(triple));
+  bzero(v1, dim*sizeof(triple));
 
   toolFlags = new int[numEndPoints];
   bzero(toolFlags, numEndPoints*sizeof(int));
@@ -1753,6 +1769,11 @@ svBaseContext::svBaseContext(int numDOF, int totalDOF, int NumBaseChains) {
   I = new matrix(3, 3);
   chainPos = new triple[numBaseChains];
   chainAccelTerms = new triple[numBaseChains];
+
+  for (i = 0; i < numBaseChains; i++) {
+    bzero(chainPos, numBaseChains*sizeof(triple));
+    bzero(chainAccelTerms, numBaseChains*sizeof(triple));
+  }
   
   setNames();
 }

@@ -249,7 +249,13 @@ int ffEvaluator::evaluateConfiguration(void) {
       if (pathnum >= numKinematicPaths ) {
 	// only apply metrics after kinematic paths
 	if (checkCollisions) cd->checkCollisions();
-	if (dm && dm->active) cfg->computeDeflections();
+	if (dm && dm->active) {
+	  if (!cfg->computeDeflections()) {
+	    logError("skyEvaluator::followPath");
+	    logPrintf("  cfg->computeDeflections() failed.\n");
+	  }
+	}
+
 	applyMetrics(&metrics, this, 0, 1);
 	if (verboseLevel >= SO_DEBUG) {
 	  if (firstTime) {

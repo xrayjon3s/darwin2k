@@ -907,6 +907,11 @@ int configuration::computeDeflections(void) {
     angularDeflection += fabs(cang);
   }
 
+  if (!retval) {
+    logError("configuration::computeDeflections");
+    logPrintf("  one or more serial chains failed to compute deflections\n");
+  }
+
   return retval;
 }
 

@@ -24,8 +24,8 @@
 #define INCsvals_h
 
 // change the value of SVAL_DEBUG to 1 if you want debugging checks
-// enables (slight performance hit) or 0 if not
-#define SVAL_DEBUG 1   
+// enabled (a bunch of printfs and a slight performance hit) or 0 if not
+#define SVAL_DEBUG 0   
 
 class triple;
 class matrix;
@@ -132,6 +132,31 @@ public:
   }
 };
 
+inline int setDirtyFlag2(svAtom *parent, svAtom *s, int val) {
+#if SVAL_DEBUG
+  if (dynamicVerboseLevel >= SO_DEBUG) {
+    parent->printName();
+    logPrintf(" -> ");
+    if (s) {
+      logPrintf("  %d s = ", s->dirty);
+      s->printName(); 
+      logPrintf("\n");
+    } else logPrintf("  s = NULL\n");
+  }
+#endif
+  if (s && s->dirty != val) s->setDirtyFlag();
+  return 1;
+}
+
+inline int printDirty2(svAtom *s) {
+  logPrintf("  ");
+  if (s) {
+    s->printDirty();
+  } else {
+    logPrintf("<nil>\n");
+  }
+}
+
 
 
 
@@ -208,7 +233,7 @@ public:
 
   virtual void setDirtyFlag(void) { 
     dirty = 1; 
-    if (s && !s->dirty) s->setDirtyFlag(); 
+    setDirtyFlag2(this, s, 1);
   }
   svScalarOp &operator=(svScalarOp &other) {
     // this is here to *prevent* copies from happening.
@@ -220,11 +245,11 @@ protected:
   ~svScalarOp(void) { 
     if (s) {
 #if SVAL_DEBUG
-      logPrintf("svScalarOp: ");
-      if (name) logPrintf("%s ", name);
-      else logPrintf("%p ", this);
-      logPrintf("unref'ing %s\n", s->name ?
-	     s->name : "<no name>");
+      if (dynamicVerboseLevel >= SO_INFO) {
+	logPrintf("svScalarOp: "); printName();
+	logPrintf("\nunref'ing "); s->printName();
+	logPrintf("\n");
+      }
 #endif
       s->unref(); 
     }
@@ -235,11 +260,7 @@ protected:
     if (dynamicVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf(" svScalarOp::updateFlags: dirty = %d\n", dirty);
-      if (s) {
-	logPrintf("  %d s = ", s->dirty);
-	s->printName(); 
-	logPrintf("\n");
-      } else logPrintf("  s = NULL\n");
+      printDirty2(s);
     }
 #endif
     if (!dirty) return 1;
@@ -270,7 +291,7 @@ public:
 
   virtual void setDirtyFlag(void) { 
     dirty = 1; 
-    if (s && !s->dirty) s->setDirtyFlag(); 
+    setDirtyFlag2(this, s, 1);
   }
   svTripleOp &operator=(svTripleOp &other) {
     // this is here to *prevent* copies from happening.
@@ -295,11 +316,7 @@ protected:
     if (dynamicVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf(" svTripleOp::updateFlags: dirty = %d\n", dirty);
-      if (s) {
-	logPrintf("  %d s = ", s->dirty);
-	s->printName(); 
-	logPrintf("\n");
-      } else logPrintf("  s = NULL\n");
+      printDirty2(s);
     }
 #endif
     if (!dirty) return 1;
@@ -361,11 +378,7 @@ public:
     if (dynamicVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf(" svScalarResult::updateFlags: dirty = %d\n", dirty);
-      if (s) {
-	logPrintf("  %d s = ", s->dirty);
-	s->printName();
-	logPrintf("\n");
-      } else logPrintf("  no children\n");
+      printDirty2(s);
     }
 #endif
     if (!dirty) return 1;
@@ -434,11 +447,7 @@ public:
     if (dynamicVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf(" svScalarAddition::updateFlags: dirty = %d\n", dirty);
-      if (s) {
-	logPrintf("  %d s = ", s->dirty);
-	s->printName(); 
-	logPrintf("\n");
-      } else logPrintf("  s = NULL\n");
+      printDirty2(s);
     }
 #endif
     if (!dirty) return 1;
@@ -478,24 +487,16 @@ public:
   virtual void printExpr(void);
   virtual void setDirtyFlag(void) { 
     dirty = 1; 
-    if (s && !s->dirty) s->setDirtyFlag(); 
-    if (s2 && !s2->dirty) s2->setDirtyFlag();
+    setDirtyFlag2(this, s, 1);
+    setDirtyFlag2(this, s2, 1);
   }
   virtual int updateFlags(void) {
 #if SVAL_DEBUG
     if (dynamicVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf("  svScalarAddition2::updateFlags: dirty = %d\n", dirty);
-      if (s) { 
-	logPrintf("  %d s = ", s->dirty);
-	s->printName(); 
-	logPrintf("  \n");
-      } else logPrintf("  s = NULL\n");
-      if (s2) { 
-	logPrintf("  %d s2 = ", s2->dirty);
-	s2->printName(); 
-	logPrintf("  \n");
-      } else logPrintf("  s2 = NULL\n");
+      printDirty2(s);
+      printDirty2(s2);
     }
 #endif
     if (!dirty) return 1;
@@ -691,8 +692,8 @@ public:
   virtual void printExpr(void);
   virtual void setDirtyFlag(void) { 
     dirty = 1; 
-    if (s && !s->dirty) s->setDirtyFlag(); 
-    if (s2 && !s2->dirty) s2->setDirtyFlag();
+    setDirtyFlag2(this, s, 1);
+    setDirtyFlag2(this, s2, 1);
   }
   void computeFlags(void);
 
@@ -701,16 +702,8 @@ public:
     if (dynamicVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf("  svTripleBinOp2::updateFlags: dirty = %d\n", dirty);
-      if (s) {
-	logPrintf("  %d s = ", s->dirty);
-	s->printName(); 
-	logPrintf("\n");
-      } else logPrintf("  s = NULL\n");
-      if (s2) {
-	logPrintf("  %d s2 = ", s2->dirty);
-	s2->printName(); 
-	logPrintf("\n");
-      } else logPrintf("  s2 = NULL\n");
+      printDirty2(s);
+      printDirty2(s2);
     }
 #endif
     if (!dirty) return 1;

@@ -17,7 +17,7 @@ INSTALL_DIR =
 # SUBDIRS
 #    This specifies all subdirectories which should be compiled.
 ##############################################################################
-SUBDIRS = walker ff rover 
+SUBDIRS = walker ff rover sky
 
 ##############################################################################
 # MODULE

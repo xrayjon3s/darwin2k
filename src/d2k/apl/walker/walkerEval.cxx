@@ -546,7 +546,12 @@ int walkerEvaluator::followPath(relativePath *p, int dynamicsActive,
 
     if (checkCollisions) cd->checkCollisions();
     if (cm && cm->active) cm->evaluate(this);
-    if (dm && dm->active) cfg->computeDeflections();
+    if (dm && dm->active) {
+      if (!cfg->computeDeflections()) {
+	logError("skyEvaluator::followPath");
+	logPrintf("  cfg->computeDeflections() failed.\n");
+      }
+    }
     if (useMetrics) applyMetrics(&metrics, this, 0, 1);
     if (verboseLevel >= SO_DEBUG) {
       if (firstTime) {

@@ -448,7 +448,12 @@ int skyEvaluator::followPath(relativePath *p, int dynamicsActive,
 
     if (checkCollisions) cd->checkCollisions();
     if (cm && cm->active) cm->evaluate(this);
-    if (dm && dm->active) cfg->computeDeflections();
+    if (dm && dm->active) {
+      if (!cfg->computeDeflections()) {
+	logError("skyEvaluator::followPath");
+	logPrintf("  cfg->computeDeflections() failed.\n");
+      }
+    }
     if (useMetrics) applyMetrics(&metrics, this, 0, 1);
     if (verboseLevel >= SO_DEBUG) {
       if (firstTime) {
@@ -670,17 +675,6 @@ int skyEvaluator::grabPayload(void) {
   printf("grabangle = %e\n",grabAngle);
 
   int checkCollisions = 0;
-  collisionMetric *cm;
-  linkDeflectionMetric *dm = NULL;
-
-  dm = GET_METRIC_BY_NAME(linkDeflectionMetric);
-  cm = GET_METRIC_BY_NAME(collisionMetric);
-  if (cm && cm->active) checkCollisions = 1;
-
-  if (checkCollisions) cd->checkCollisions();
-  if (cm && cm->active) cm->evaluate(this);
-  if (dm && dm->active) cfg->computeDeflections();
-  applyMetrics(&metrics, this, 0, 1);
 
   fixedPt = cfg->getEndPoint(0); 
   movingPt = cfg->getEndPoint(1);
@@ -753,7 +747,6 @@ int skyEvaluator::grabPayload(void) {
 
 // Initialize path to pull payload along truss
 void skyEvaluator::pullPayloadPath(int segnum) {
-
   int i;
   int dragAngle;
 
@@ -819,7 +812,7 @@ void skyEvaluator::pullPayloadPath(int segnum) {
   //cfg->setToolPath(payloadPt, NULL);
   truss->computeToolCoords(fixedPt->xworld, fixedPt->qworld);
   cfg->setPayload(fixedPt, truss);
-  
+
 }
 
 
@@ -836,6 +829,7 @@ int skyEvaluator::evaluateConfiguration(void) {
   initializeCfgAndTrussPoses();
 
   printf("finished initializecfgandtrussposes\n");
+
 
   resetTimer();
 

@@ -94,9 +94,7 @@ int configuration::initializeDynamics(void) {
 
   if (dynamicVerboseLevel >= SO_DEBUG) {
     printDynamics(0);
-    printDynamics(1);
     printDynamicsFlags();
-    printDynamicsDirty();
   }
 
   return retval;
@@ -457,6 +455,11 @@ void configuration::computeDynamics(void) {
 
   if (dynamicsFlagsDirty) {
     dynamicsFlagsDirty = 0;
+    if (dynamicVerboseLevel >= SO_ULTRASPEW) {
+      logPrintf("**** Dynamics flags dirty--setting dirty ****\n");
+      logPrintf("  before:\n");
+      printDynamicsDirty();
+    }
 
     //
     // set dirty flags
@@ -474,6 +477,8 @@ void configuration::computeDynamics(void) {
     }
 
     if (dynamicVerboseLevel >= SO_ULTRASPEW) {
+      logPrintf("**** after setting dirty flags: ****\n");
+      printDynamicsDirty();
     }
 
     //
@@ -567,7 +572,7 @@ void configuration::computeDynamics(void) {
     (*V)(4) = sv->n->v[1][0];
     (*V)(5) = sv->n->v[2][0];
 
-    if (dynamicVerboseLevel >= SO_ULTRASPEW) {
+    if (dynamicVerboseLevel >= SO_SUPER_ULTRA_MEGA_TURBO_SPEW) {
       logPrintf("\n### base ###\n", i);
       sv->print(0);
       sv->print(1);
@@ -582,7 +587,7 @@ void configuration::computeDynamics(void) {
     } else {
       c->sv->eval(0, NULL);
     }
-    if (dynamicVerboseLevel >= SO_ULTRASPEW) {
+    if (dynamicVerboseLevel >= SO_SUPER_ULTRA_MEGA_TURBO_SPEW) {
       logPrintf("\n### chain %d ###\n", i);
       c->sv->print(0);
       c->sv->print(1);
@@ -972,6 +977,10 @@ int configuration::checkViolations(void) {
   return retval;
 }
 
+int printDirty(configuration *cfg) {
+  cfg->printDynamicsDirty();
+}
+
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -1221,7 +1230,19 @@ void serialChain::propagateVelocityEqns(svTriple *baseAcceleration,
 } 
 
 void serialChain::updateEndpointDynamics(endPointRec *e) {
-  if (!sv) return;
+  if (!sv) {
+    if (cfg->M) {
+      // configuration's dynamics have been initialized, but for some
+      // reason there's no svContext here
+      if (dynamicVerboseLevel >= SO_ERRORS) {
+	logError("serialChain::updateEndpointDynamics");
+	logPrintf("  cfg dynamics have been initialized, but sv is null!\n");
+	logPrintf("  endpoint: %p  (chainIndex = %d linkIndex = %d)\n",
+		  e, e->chainIndex, e->linkIndex);
+      }
+    }
+    return;
+  }
 
   int i;
   for (i = 0; i < endPoints->n; i++) {

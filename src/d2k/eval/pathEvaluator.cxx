@@ -546,7 +546,13 @@ int pathEvaluator::evaluateConfiguration(void) {
 
 	if (cd) cd->checkCollisions();
 	if (pass == 0) cfg->computeTorques();
-	if (dm && dm->isActive()) cfg->computeDeflections();
+	if (dm && dm->active) {
+	  if (!cfg->computeDeflections()) {
+	    logError("skyEvaluator::followPath");
+	    logPrintf("  cfg->computeDeflections() failed.\n");
+	  }
+	}
+
 	applyMetrics(&metrics, this, 0, 1);
 
 	if (cfg->getBase()->isFixed() == 0) {
