@@ -138,7 +138,7 @@ joint::joint(connector *C0, connector *C1, int ID, joint::jointType t,
   allocate();
 }
 
-joint::allocate(void) {
+int joint::allocate(void) {
   if (dim() > 0) {
     if (limits) delete [] limits;
     if (locked) delete [] locked;
@@ -160,6 +160,8 @@ joint::allocate(void) {
     bzero(limits, dim()*sizeof(char));
     bzero(locked, dim()*sizeof(char));
   }
+
+  return 1;
 }
 
 int joint::init(mechanism *Mech) {
