@@ -25,7 +25,12 @@
 #ifndef INClocomotion_h
 #define INClocomotion_h
 
-#include <dynoCollision.h>
+#ifdef D2K_INTERNAL
+# include <dynoCollision.h>
+#else
+# include <darwin2k/dynoCollision.h>
+#endif
+
 class joint;
 class balloonContactInfluence;
 

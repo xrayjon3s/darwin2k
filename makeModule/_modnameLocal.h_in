@@ -9,6 +9,8 @@
 #ifndef INC@modname@local_h
 #define INC@modname@local_h
 
+#define HAVE_CONFIG_H
+
 #include <darwin2k/dynoUser.h>
 #include <darwin2k/globals.h>
 #include <darwin2k/configuration.h>

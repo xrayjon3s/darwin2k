@@ -1516,7 +1516,16 @@ public:
   int getState(double *state, double *stateDot);
 
   /// sets the mechanism's position (and velocity, if stateDot is non-NULL).
-  int setState(double *state, double *stateDot);
+  int setState(const double *state, const double *stateDot);
+
+  /** saves the mechanism's state (position and velocity) in the supplied
+   * vector, resizing it if necessary to 2*stateSize */
+  int getState(vector &state);
+
+  /** sets the mechanism's state (position and velocity) from the supplied
+   * vector, returning 0 if the vector is the wrong size or if an error
+   * occurred. */
+  int setState(const vector &state);
 
   /// updates systemVel from link and joint velocities
   int updateSystemVelFromMech(void);
@@ -1844,7 +1853,15 @@ public:
   int getState(double *state);
 
   /// sets the position and velocity of all mechanisms from 'state'
-  int setState(double *state);
+  int setState(const double *state);
+
+  /** saves the state (position and velocity) of all mechanisms into 'state',
+   * resizing it if necessary to stateSize */
+  int getState(vector &state);
+  
+  /** sets the state of all mechanisms from the supplied state vector,
+   * returning 0 if 'state' was the wrong size or if an error occurred */
+  int setState(const vector &state);
 
   /// returns the current simulation time
   double currentTime(void) { return _currentTime; }
@@ -2077,7 +2094,7 @@ public:
   virtual int getState(double *state) { return 1; }
 
   /// copies state info from the stateSize doubles in 'state'
-  virtual int setState(double *state) { return 1; }
+  virtual int setState(const double *state) { return 1; }
 };
 
 //######################################################################

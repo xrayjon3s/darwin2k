@@ -327,7 +327,7 @@ mpoly *terrainGenerator::generateRock(int isEllipsoidal,
   double actualZ;
 
   if (isEllipsoidal) {
-    mp = createSphere(0.5, 100, 5, 6, color, color, actualZ);
+    mp = createSphere(0.5, 100, 6, 8, color, color, actualZ);
     matrix scale(3, 3);
     scale.makeIdentity();
     scale(0, 0) = dim(0);

@@ -563,7 +563,7 @@ int writeIntersections(FILE *outfile, ptrList *ilist,
     myFile = 1;
   }
   if (includeHeader) writeInventorHeader(outfile);
-  if (ilist && writeIntersections) {
+  if (ilist) {
     fprintf(outfile, "Separator {\n");
     fprintf(outfile, "  Coordinate3 {\n");
     fprintf(outfile, "    point [\n");

@@ -2336,10 +2336,10 @@ int mechanism::getState(double *state, double *stateDot) {
 }
 //////////////////////////////////////////////////////////////////////
 //
-// int mechanism::setState(double *state, double *stateDot)
+// int mechanism::setState(const double *state, const double *stateDot)
 //
 //////////////////////////////////////////////////////////////////////
-int mechanism::setState(double *state, double *stateDot) {
+int mechanism::setState(const double *state, const double *stateDot) {
   int i;
   int start = 0;
   
@@ -2412,6 +2412,33 @@ int mechanism::setState(double *state, double *stateDot) {
   setPoseFromJoints();
 
   return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+// 
+// int mechanism::getState(vector &state)
+// 
+//////////////////////////////////////////////////////////////////////
+int mechanism::getState(vector &state) {
+  if (state.size() != stateSize*2) state.resize(stateSize*2);
+  return getState(&state(0), &state(stateSize));
+}
+
+
+//////////////////////////////////////////////////////////////////////
+// 
+// int mechanism::setState(vector &state)
+// 
+//////////////////////////////////////////////////////////////////////
+int mechanism::setState(const vector &state) {
+  if (state.size() != stateSize*2) {
+    logError("mechanism::setState");
+    logPrintf("  The supplied state vector has the wrong size.\n");
+    logPrintf("  (size = %d; should be %d\n", state.size(),
+	      stateSize*2);
+    return 0;
+  }
+  return setState(&state(0), &state(stateSize));
 }
 
 

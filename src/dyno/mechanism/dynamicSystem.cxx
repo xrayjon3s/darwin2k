@@ -834,7 +834,7 @@ int dynamicSystem::getState(double *state) {
 //   see computeAccelerationFromTorque() for state
 //
 //////////////////////////////////////////////////////////////////////
-int dynamicSystem::setState(double *state) {
+int dynamicSystem::setState(const double *state) {
   int i, j;
   int offset = 0;
   int retval = 1;
@@ -872,6 +872,23 @@ int dynamicSystem::setState(double *state) {
   }
 
   return retval;
+}
+
+int dynamicSystem::getState(vector &state) {
+  if (state.size() != stateSize) {
+    state.resize(stateSize);
+  }
+  return getState(&state(0));
+}
+
+int dynamicSystem::setState(const vector &state) {
+  if (state.size() != stateSize) {
+    logError("dynamicSystem::setState");
+    logPrintf("  state vector has the wrong size (%d, should be %d)\n",
+	      state.size(), stateSize);
+    return 0;
+  }
+  return setState(&state(0));
 }
 
 //////////////////////////////////////////////////////////////////////
