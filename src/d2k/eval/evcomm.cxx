@@ -39,6 +39,7 @@ static int lastCheckSecs = -1;
 static componentDB *compDB = NULL;
 static int debug;
 static int numTaskParamsG;
+static char d2kScriptDir[400] = "\0";
 
 extern int isNan(volatile double x);
 
@@ -88,7 +89,7 @@ int checkIdle(void) {
     lastCheckSecs = getSecs();
 
     logPrintf("checking system usage.\n");
-    busy = system("bin/busy.pl");
+    busy = system("busy.pl");
     if (!busy) return 0;
     logPrintf("system is busy; sleeping...\n");
     if (busy == 1) rtcIdle(60.0);  // high load
