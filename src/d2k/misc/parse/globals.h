@@ -124,5 +124,13 @@ extern int constraintUseCorrections;
 extern int constraintApplyImpulses;  
 extern int constraintComputeForces;  
 extern int constraintUseIter;        
+extern int constraintUseDonlp2;
+
+extern int dsolveVerboseLevel;
+extern int dsolveUseCorrections;
+extern int dsolveApplyImpulses;
+extern int dsolveComputeForces;
+extern int dsolveBreakpoint;
+extern int dsolveDebugCount;
 
 #endif /* INCglobals_h */

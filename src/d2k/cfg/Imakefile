@@ -177,8 +177,8 @@ OBJS =	module\
 	dynamics\
 	constraint\
 	csolve\
-	dsolve\
-	donlpInterface
+	donlpInterface\
+	dsolve
 
 InstallLibrary(cfg,OBJS,irix53)
 InstallLibrary(cfg,OBJS,irix62)

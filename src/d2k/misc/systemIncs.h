@@ -61,5 +61,7 @@ inline const char *copyString(const char *oldString) {
   return newString;
 }
 
+#include <globals.h>
+
 #endif /* INCsystemIncs_h */
 

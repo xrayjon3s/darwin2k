@@ -733,6 +733,7 @@ public:
   void updateAfterImpulse(vector *TmV);
   void printDynamics(int printValue);
   void printDynamicsFlags(void);
+  void printDynamicsDirty(void);
   int limitTorques(vector &Tcmd);
   int computeAccelerationFromTorque(vector &Tcmd, double *state,
 				    double *stateDot,

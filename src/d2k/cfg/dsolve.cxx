@@ -43,12 +43,6 @@ DEFINE_CLASS_ID(donlpSolver);
 // global, externally-visible variables used for debugging
 //
 //////////////////////////////////////////////////////////////////////
-int dsolveVerboseLevel = SO_WARNINGS;
-int dsolveUseCorrections = 1;
-int dsolveApplyImpulses = 1;
-int dsolveComputeForces = 1;
-int dsolveBreakpoint = -1;
-int dsolveDebugCount = 0;
 
 static void printSet(const char *name, ptrList &p) {
   if (p.n > 0) {
@@ -74,12 +68,15 @@ void _dbpt(void) {
 //   T = M*A + V  ->  TmV = T-V = M*A  
 //////////////////////////////////////////////////////////////////////
 int donlpSolver::composeMatrices(const vector &TmV) {
-  int i, j, r, c, col;
-
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("donlpSolver::composeMatrices");
   }
-  constraintSolver::composeMatrices(TmV);
+  if (!constraintSolver::composeMatrices(TmV)) return 0;
+  return updateDInfo();
+}
+
+int donlpSolver::updateDInfo(void) {
+  int i, j, r, c, col;
 
   updateS();
   computeAf(S);
@@ -92,26 +89,20 @@ int donlpSolver::composeMatrices(const vector &TmV) {
     
     nf = n - S.n;
 
-    Fd.resize(r, nf);
-    Ad.resize(r, nf);
+    Fd.resize(n, nf);
+    Ad.resize(n, nf);
     
     for (c = 0; c < S.n; c++) {
       ignored[S.getInt(c)] = 1;
     }
     
-    for (c = 0; c < n; c++) {
+    for (c = col = 0; c < n; c++) {
       if (ignored[c]) continue;
       for (r = 0; r < n; r++) {
 	Fd(r, col) = Rf(r, c);
 	Ad(r, col) = Af(r, c);
       }
       col++;
-    }
-
-    if (verboseLevel >= SO_DEBUG) {
-      printSet("S", S);
-      PRINT_MATRIX(Fd);
-      PRINT_MATRIX(Ad);
     }
 
   } else {
@@ -133,11 +124,16 @@ int donlpSolver::composeMatrices(const vector &TmV) {
     cc->fdindex = c;
     ne += cc->ne();
     ni += cc->ni();
-    if (IS_OF_TYPE(cc, frictionContact, 1) && 
-	((frictionContact *)cc)->sliding) {
-      // we don't include the frictional components in fd, when
-      // cc is sliding, so don't count them here
-      c += 1;
+    if (IS_OF_TYPE(cc, frictionContact, 1)) {
+      if (((frictionContact *)cc)->sliding) {
+	// we don't include the frictional components in fd, when
+	// cc is sliding, so don't count them here
+	c += 1;
+	logPrintf(" --sliding--\n");
+      } else {
+	c += 3;
+	logPrintf(" --not sliding--\n");
+      }
     } else {
       c += 3;
     }
@@ -169,6 +165,16 @@ int donlpSolver::composeMatrices(const vector &TmV) {
     }
   }
 
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("donlpSolver::updateDInfo\n");
+    printf("n: %d  ne: %d  ni: %d  nf: %d\n", n, ne, ni, nf);
+    printSet("S", S);
+    PRINT_MATRIX(Fd);
+    PRINT_MATRIX(Ad);
+    PRINT_MATRIX(A);
+    PRINT_VECTOR(dlpf);
+  }
+
   return 1;
 }
 
@@ -186,8 +192,13 @@ void donlpSolver::updateState(double *F) {
     f = dlpf;
     a = A*f + b;
   }
+
+  if (verboseLevel >= SO_ULTRASPEW) {
+    PRINT_VECTOR(f);
+    PRINT_VECTOR(a);
+  }
       
-  lastCount = dlpxCount;
+  lastCount = dlpxcount;
 }
 
 
@@ -229,7 +240,7 @@ int donlpSolver::computeForces(ptrList *bconstraints,
     }
   }
   if (verboseLevel >= SO_DEBUG) {
-    logPrintf("\n\n\n-----------computeForces: %d constraints---------\n", 
+    logPrintf("\n\n\n------donlpSolver::computeForces: %d constraints-----\n", 
 	      constraints.n);
   }
 
@@ -252,6 +263,9 @@ int donlpSolver::computeForces(ptrList *bconstraints,
     //////////////////////////////////////
     appliedImpulse = computeImpulse();
     if (appliedImpulse) appliedImpulse &= applyImpulse();
+  }
+  if (appliedImpulse) {
+    updateDInfo();
   }
 
   ////////////////////////////////////////
@@ -333,5 +347,12 @@ int donlpSolver::computeForces(ptrList *bconstraints,
 int donlpSolver::doDonlp(void) {
   // need to load in initial forces here, from previous iterations or
   // from bconstraints
-  return computeConstraintsDonlp2(this);
+  if (verboseLevel >= SO_ULTRASPEW) {
+    logPrintf("STARTED donlpSolver::doDonlp");
+  }
+  int temp = computeConstraintsDonlp2(this);
+  if (verboseLevel >= SO_ULTRASPEW) {
+    logPrintf("FINISHED donlpSolver::doDonlp");
+  }
+  return temp;
 }

@@ -34,7 +34,7 @@
 // donlpSolver
 //////////////////////////////////////////////////////////////////////
 
-extern int dlpxCount; // from donlp
+extern int dlpxcount; // from donlp
 
 class donlpSolver : public constraintSolver {
 public:
@@ -65,6 +65,7 @@ public:
   ~donlpSolver(void);
 
   int composeMatrices(const vector &TmV);  
+  int updateDInfo(void);
 
   int computeForces(ptrList *bconstraints,
 		    ptrList *uconstraints,
@@ -73,7 +74,7 @@ public:
 
   // returns 1 if the state needs to be sync'd w/ donlp, 0 o/w
   int needsStateUpdate(void) {
-    return (dlpxCount != lastCount);
+    return (dlpxcount != lastCount);
   }
   
   // updates f, a, and thetaDotDot based on F

@@ -21,9 +21,7 @@
 
 #line 1 "comp.y"
  
-#include <stdio.h>
-#include <string.h>
-#include <stdlib.h>
+#include <systemIncs.h>
 #include <ptrList.h>
 #include <ptrHash.h>
 #include <synDB.h> 
@@ -40,7 +38,7 @@ static componentDB *theComponentDB;
 static ptrList tempComponentLists;
 
 
-#line 22 "comp.y"
+#line 20 "comp.y"
 typedef union {
   int ival;
   double dval;
@@ -122,9 +120,9 @@ static const short yyrhs[] = {    15,
 
 #if YYDEBUG != 0
 static const short yyrline[] = { 0,
-    57,    60,    65,    69,    75,    87,    88,    91,    95,   101,
-   103,   109,   115,   123,   127,   133,   143,   146,   151,   156,
-   167,   169,   173,   179,   180,   187,   191,   196
+    55,    58,    63,    67,    73,    85,    86,    89,    93,    99,
+   101,   107,   113,   121,   125,   131,   141,   144,   149,   154,
+   165,   167,   171,   177,   178,   185,   189,   194
 };
 #endif
 
@@ -743,33 +741,33 @@ yyreduce:
   switch (yyn) {
 
 case 1:
-#line 57 "comp.y"
+#line 55 "comp.y"
 {
                  yyval.db = theComponentDB; 
                ;
     break;}
 case 2:
-#line 60 "comp.y"
+#line 58 "comp.y"
 {
                  yyval.db = theComponentDB;
                ;
     break;}
 case 3:
-#line 65 "comp.y"
+#line 63 "comp.y"
 {
                       theComponentDB->addComponent(yyvsp[0].comp);
                       yyval.db = theComponentDB;
                       ;
     break;}
 case 4:
-#line 69 "comp.y"
+#line 67 "comp.y"
 { 
                       theComponentDB->addComponent(yyvsp[0].comp);
                       yyval.db = theComponentDB;
                       ;
     break;}
 case 5:
-#line 75 "comp.y"
+#line 73 "comp.y"
 {
                    yyval.comp = createComponentByName(yyvsp[-3].str, yyvsp[-2].str);
                    if (yyval.comp) {
@@ -783,33 +781,33 @@ case 5:
                  ;
     break;}
 case 6:
-#line 87 "comp.y"
+#line 85 "comp.y"
 { yyval.val = yyvsp[-1].val; ;
     break;}
 case 7:
-#line 88 "comp.y"
+#line 86 "comp.y"
 { yyval.val = NULL; ;
     break;}
 case 8:
-#line 91 "comp.y"
+#line 89 "comp.y"
 {
                yyvsp[0].val->next = yyvsp[-1].val;
                yyval.val = yyvsp[0].val;                          
              ;
     break;}
 case 9:
-#line 95 "comp.y"
+#line 93 "comp.y"
 {
                yyval.val = yyvsp[0].val;             
                yyval.val->next = NULL;
              ;
     break;}
 case 10:
-#line 101 "comp.y"
+#line 99 "comp.y"
 { yyval.val = yyvsp[-1].val; strncpy(yyval.val->name, yyvsp[-3].str, 32); ;
     break;}
 case 11:
-#line 103 "comp.y"
+#line 101 "comp.y"
 {
           yyval.val = new symbolTableEntry;
           yyval.val->dval = yyvsp[0].dval;
@@ -818,7 +816,7 @@ case 11:
         ;
     break;}
 case 12:
-#line 109 "comp.y"
+#line 107 "comp.y"
 {
           yyval.val = new symbolTableEntry;
           yyval.val->ival = yyvsp[0].ival;
@@ -827,7 +825,7 @@ case 12:
         ;
     break;}
 case 13:
-#line 115 "comp.y"
+#line 113 "comp.y"
 {
           yyval.val = new symbolTableEntry;
           strncpy(yyval.val->val, yyvsp[0].str, 32);
@@ -836,21 +834,21 @@ case 13:
         ;
     break;}
 case 14:
-#line 123 "comp.y"
+#line 121 "comp.y"
 {
                            theComponentDB->addContext(yyvsp[0].ctx);
                            yyval.db = theComponentDB;
                          ;
     break;}
 case 15:
-#line 127 "comp.y"
+#line 125 "comp.y"
 {
                            theComponentDB->addContext(yyvsp[0].ctx);
                            yyval.db = theComponentDB;
                          ;
     break;}
 case 16:
-#line 133 "comp.y"
+#line 131 "comp.y"
 {
                       yyval.ctx = new componentContext;
                       strncpy(yyval.ctx->ctxName, yyvsp[-3].str, 32); 
@@ -861,19 +859,19 @@ case 16:
                     ;
     break;}
 case 17:
-#line 143 "comp.y"
+#line 141 "comp.y"
 {
                           yyval.compListWrap = yyvsp[0].compListWrap;
                         ;
     break;}
 case 18:
-#line 146 "comp.y"
+#line 144 "comp.y"
 {
                           yyval.compListWrap = yyvsp[0].compListWrap;
                         ;
     break;}
 case 19:
-#line 151 "comp.y"
+#line 149 "comp.y"
 {
                          yyval.compListWrap = new componentListWrapper(yyvsp[-3].ival, yyvsp[-1].compList);
                          tempComponentLists.addPtr(yyval.compListWrap); 
@@ -881,7 +879,7 @@ case 19:
                        ;
     break;}
 case 20:
-#line 156 "comp.y"
+#line 154 "comp.y"
 {
                          yyval.compListWrap = new componentListWrapper(yyvsp[-2].ival,
                                 theComponentDB->getComponentListByName(yyvsp[-1].str));
@@ -893,17 +891,17 @@ case 20:
                        ;
     break;}
 case 21:
-#line 167 "comp.y"
+#line 165 "comp.y"
 {
                       ;
     break;}
 case 22:
-#line 169 "comp.y"
+#line 167 "comp.y"
 {
                       ;
     break;}
 case 23:
-#line 173 "comp.y"
+#line 171 "comp.y"
 {
                       yyval.compList = new componentList(yyvsp[0].val);
 	              strncpy(yyval.compList->name, yyvsp[-1].str, 32);
@@ -911,28 +909,28 @@ case 23:
                     ;
     break;}
 case 24:
-#line 179 "comp.y"
+#line 177 "comp.y"
 { yyval.val = yyvsp[-1].val; ;
     break;}
 case 25:
-#line 180 "comp.y"
+#line 178 "comp.y"
 { yyval.val = NULL; ;
     break;}
 case 26:
-#line 187 "comp.y"
+#line 185 "comp.y"
 {
                    yyval.val = yyvsp[0].val;
 	           yyval.val->next = yyvsp[-1].val;
                  ;
     break;}
 case 27:
-#line 191 "comp.y"
+#line 189 "comp.y"
 {
                    yyval.val = yyvsp[0].val;
                  ;
     break;}
 case 28:
-#line 196 "comp.y"
+#line 194 "comp.y"
 { yyval.val = new symbolTableEntry;
                            strncpy(yyval.val->name, yyvsp[-2].str, 32);
                            strncpy(yyval.val->val, yyvsp[-1].str, 32);
@@ -1162,7 +1160,7 @@ yyerrhandle:
     }
   return 1;
 }
-#line 204 "comp.y"
+#line 202 "comp.y"
 
 
 componentDB *parseComponentFile(const char *filename, int Verbose) {

@@ -29,7 +29,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 #include <systemIncs.h>
-#include <globals.h>
+
 #include <ctype.h>
 #include <mechanism.h>
 #include <obstacles.h>

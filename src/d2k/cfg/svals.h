@@ -23,7 +23,9 @@
 #ifndef INCsvals_h
 #define INCsvals_h
 
-#define SVAL_DEBUG 0
+// change the value of SVAL_DEBUG to 1 if you want debugging checks
+// enables (slight performance hit) or 0 if not
+#define SVAL_DEBUG 1   
 
 class triple;
 class matrix;
@@ -87,6 +89,10 @@ public:
       }
     }
     logPrintf("\n");
+  }
+
+  void printDirty(void) {
+    logPrintf("%s dirty = %d\n", name, dirty);
   }
 
   void printName(void) { 
@@ -225,6 +231,7 @@ protected:
   }
 
   virtual int updateFlags(void) {
+#if SVAL_DEBUG
     if (dynamicVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf(" svScalarOp::updateFlags: dirty = %d\n", dirty);
@@ -234,6 +241,7 @@ protected:
 	logPrintf("\n");
       } else logPrintf("  s = NULL\n");
     }
+#endif
     if (!dirty) return 1;
     dirty = 0;
     if (s && s->dirty) {
@@ -283,6 +291,7 @@ protected:
   }
 
   virtual int updateFlags(void) {
+#if SVAL_DEBUG
     if (dynamicVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf(" svTripleOp::updateFlags: dirty = %d\n", dirty);
@@ -292,6 +301,7 @@ protected:
 	logPrintf("\n");
       } else logPrintf("  s = NULL\n");
     }
+#endif
     if (!dirty) return 1;
     dirty = 0;
     if (s && s->dirty) {
@@ -347,6 +357,7 @@ public:
 
   virtual int updateFlags(void) { 
     int retval = 1;
+#if SVAL_DEBUG
     if (dynamicVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf(" svScalarResult::updateFlags: dirty = %d\n", dirty);
@@ -356,6 +367,7 @@ public:
 	logPrintf("\n");
       } else logPrintf("  no children\n");
     }
+#endif
     if (!dirty) return 1;
     dirty = 0;
     if (s && s->dirty) {
@@ -418,6 +430,7 @@ public:
   virtual void printExpr(void);
 
   virtual int updateFlags(void) {
+#if SVAL_DEBUG
     if (dynamicVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf(" svScalarAddition::updateFlags: dirty = %d\n", dirty);
@@ -427,6 +440,7 @@ public:
 	logPrintf("\n");
       } else logPrintf("  s = NULL\n");
     }
+#endif
     if (!dirty) return 1;
     dirty = 0;
     if (s && s->dirty) {
@@ -468,6 +482,7 @@ public:
     if (s2 && !s2->dirty) s2->setDirtyFlag();
   }
   virtual int updateFlags(void) {
+#if SVAL_DEBUG
     if (dynamicVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf("  svScalarAddition2::updateFlags: dirty = %d\n", dirty);
@@ -482,6 +497,7 @@ public:
 	logPrintf("  \n");
       } else logPrintf("  s2 = NULL\n");
     }
+#endif
     if (!dirty) return 1;
     dirty = 0;
 
@@ -681,6 +697,7 @@ public:
   void computeFlags(void);
 
   virtual int updateFlags(void) {
+#if SVAL_DEBUG
     if (dynamicVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf("  svTripleBinOp2::updateFlags: dirty = %d\n", dirty);
@@ -695,6 +712,7 @@ public:
 	logPrintf("\n");
       } else logPrintf("  s2 = NULL\n");
     }
+#endif
     if (!dirty) return 1;
     dirty = 0;
 
@@ -777,6 +795,7 @@ public:
   void freeNames(void);
   void print(int printValue = 0);
   void printFlags(void);
+  void printDirty(void);
   void printCollapsed(vector &acc);
   void eval(int onlyConst = 0, int *evalFlag = NULL);
   void setDirtyFlags(void);
@@ -815,6 +834,7 @@ public:
   void freeNames(void);
   void print(int printValue = 0);
   void printFlags(void);
+  void printDirty(void);
   void printCollapsed(vector &acc);
   void eval(int onlyConst = 0);
   void setDirtyFlags(void);

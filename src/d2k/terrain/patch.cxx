@@ -21,7 +21,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include <systemIncs.h> 
-#include <globals.h>
+
 #include <configuration.h>
 #include <mathClasses.h>
 #include <locomotion.h>

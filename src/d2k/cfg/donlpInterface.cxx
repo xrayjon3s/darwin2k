@@ -26,18 +26,16 @@
 
 #include <dsolve.h>
 
-extern "C" {
 #define X extern
 #include "o8para.h"
 #include "o8comm.h"
 //#include "o8fuco.h"
 //#include "o8fint.h"
 #undef X
-};
 
 void donlp2(void);
 void ef(DOUBLE [], DOUBLE *);
-void egradf(DOUBLE[], DOUBLE *);
+void egradfARGH(DOUBLE[], DOUBLE []);
 void eh(INTEGER, DOUBLE [], DOUBLE *);
 void egradh(INTEGER, DOUBLE [], DOUBLE []);
 void eg(INTEGER, DOUBLE [], DOUBLE *);
@@ -58,20 +56,14 @@ static vector grad;
 
 //////////////////////////////////////////////////////////////////////
 //
-// Functions
-//
-//////////////////////////////////////////////////////////////////////
-int computeConstraintsDonlp2(donlpSolver *dlps) {
-  ds = dlps;
-}
-
-//////////////////////////////////////////////////////////////////////
-//
 // void setup(void) - some setup stuff for DONLP2 
 //
 //////////////////////////////////////////////////////////////////////
 void setup(void) {
   silent = FALSE;
+  if (dsolveVerboseLevel >= SO_DEBUG) {
+    logPrintf("in setup()\n");
+  }
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -116,10 +108,16 @@ void setup0(void) {
     }
   }
   grad.resize(n);
+  if (dsolveVerboseLevel >= SO_DEBUG) {
+    logPrintf("in setup0()\n");
+  }
 }
 
 void solchk(void) {
   ds->updateState(x+1);
+  if (dsolveVerboseLevel >= SO_DEBUG) {
+    logPrintf("in solchk()\n");
+  }
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -132,6 +130,9 @@ void solchk(void) {
 void ef(DOUBLE x_off_by_one[], DOUBLE *fx) {
   if (ds->needsStateUpdate()) ds->updateState(x_off_by_one+1);
   *fx = 0.5*ds->a*ds->a;
+  if (dsolveVerboseLevel >= SO_ULTRASPEW) {
+    logPrintf("f(x): %g\n", *fx);
+  }
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -141,15 +142,27 @@ void ef(DOUBLE x_off_by_one[], DOUBLE *fx) {
 //   gradf_off_by_one. Note that the elements in x_off_by_one start 
 //   at 1, not 0 
 //
+// this is COMPLETELY FREAKING LAME, but g++ refuses to see egradf
+// but works fine when i rename it egradfARGH.  whatever.
+//
 //////////////////////////////////////////////////////////////////////
-void egradf(DOUBLE x_off_by_one[], DOUBLE gradf_off_by_one[]) {
+void egradfARGH(DOUBLE x_off_by_one[], DOUBLE gradf_off_by_one[]) {
   if (ds->needsStateUpdate()) {
     ds->updateState(x_off_by_one+1);
     grad = ds->a * ds->Ad;
   }
   bcopy(grad.elem(), gradf_off_by_one+1, ds->nf*sizeof(double));
+  if (dsolveVerboseLevel >= SO_ULTRASPEW) {
+    PRINT_VECTOR(grad);
+  }
 }
 
+static void printArr(double *arr, int nelem) {
+  for (int i = 0; i < nelem; i++) {
+    logPrintf("%.6f ", arr[i]);
+  }
+  logPrintf("\n");
+}
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -165,6 +178,10 @@ void eh(INTEGER i, DOUBLE *x_off_by_one, DOUBLE *hxi) {
   constraint *c = ds->constraintFromHIndex[i];
 
   *hxi = c->computeEqVal(ds->a, ds->f, i-c->eindex);
+  if (dsolveVerboseLevel >= SO_ULTRASPEW) {
+    logPrintf("h[%d] = %g    <%d %s>\n", i, *hxi,
+	      c->index(), c->className());
+  }
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -184,6 +201,10 @@ void egradh(INTEGER i, DOUBLE x_off_by_one[], DOUBLE *gradhi_off_by_one) {
   constraint *c = ds->constraintFromHIndex[i];
 
   c->computeEqGrad(ds->a, ds->f, ds->Ad, i-c->eindex, gradhi_off_by_one+1);
+  if (dsolveVerboseLevel >= SO_ULTRASPEW) {
+    logPrintf("gradh[%d] = <%d %s>\n", i, c->index(), c->className());
+    printArr(gradhi_off_by_one+1, ds->ne);
+  }
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -199,7 +220,11 @@ void eg(INTEGER i, DOUBLE *x_off_by_one, DOUBLE *gxi) {
   i--;
   constraint *c = ds->constraintFromGIndex[i];
 
-  *gxi = c->computeEqVal(ds->a, ds->f, i-c->eindex);
+  *gxi = c->computeIneqVal(ds->a, ds->f, i-c->eindex);
+  if (dsolveVerboseLevel >= SO_ULTRASPEW) {
+    logPrintf("g[%d] = %g    <%d %s>\n", i, *gxi,
+	      c->index(), c->className());
+  }
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -219,12 +244,32 @@ void egradg(INTEGER i, DOUBLE x_off_by_one[], DOUBLE *gradgi_off_by_one) {
   constraint *c = ds->constraintFromGIndex[i];
 
   c->computeIneqGrad(ds->a, ds->f, ds->Ad, i-c->iindex, gradgi_off_by_one+1);
+  if (dsolveVerboseLevel >= SO_ULTRASPEW) {
+    logPrintf("gradg[%d] =     <%d %s>\n", i, c->index(), c->className());
+    printArr(gradgi_off_by_one+1, ds->ni);
+  }
 }
 
 void eval_extern(INTEGER mode) {
   // empty, but must be defined for DONLP2
   logError("eval_extern");
   logPrintf("hot dabbit! don't call this function!\n");
-  return;
+}
+
+void user_eval(DOUBLE xvar[], INTEGER mode) {
+  logError("user_eval");
+  logPrintf("This function should not be called!\n");
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// Functions
+//
+//////////////////////////////////////////////////////////////////////
+int computeConstraintsDonlp2(donlpSolver *dlps) {
+  printf("%p %p %p %p %p %p %p %p %p\n",
+	 setup, setup0, ef, egradfARGH, eg, egradg, eh, egradh, solchk);
+  ds = dlps;
+  donlp2();
 }
 

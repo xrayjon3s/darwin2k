@@ -22,7 +22,7 @@
 
 #pragma hdrstop
 #include <systemIncs.h> 
-#include <globals.h>
+
 #include <ptrList.h>
 #include <mathClasses.h>
 #include <svals.h>
@@ -1524,6 +1524,56 @@ void svContext::printFlags(void) {
   }
 }
 
+void svContext::printDirty(void) {
+  int i;
+
+  logPrintf("\noutward iterations: \n");
+  if (baseAcceleration) {
+    baseAcceleration->printDirty();
+  }
+  if (baseOmegaDot) {
+    baseOmegaDot->printDirty();
+  }
+
+  for (i = 0; i < dim; i++) {
+    if (i < dim-1) {
+      thetaDotDot[i]->printDirty();
+    }
+    omegaDot[i]->printDirty();
+    vDot[i]->printDirty();
+    if (i > 0) {
+      vcDot[i]->printDirty();
+      F[i]->printDirty();
+      N[i]->printDirty();
+    }
+  }
+
+  logPrintf("\ninward iterations: \n");
+  for (i = dim-1; i >= 0; i--) {
+    if (toolForceSum[i]) toolForceSum[i]->printDirty();
+    if (toolTorqueSum[i]) toolTorqueSum[i]->printDirty();
+    
+    f[i]->printDirty();
+    n[i]->printDirty();
+
+    if (i < dim-1) {
+      torque[i]->printDirty();
+    }
+  }
+  for (i = numEndPoints-1; i >= 0; i--) {
+    if (toolForce[i]) toolForce[i]->printDirty();
+    if (toolTorque[i]) toolTorque[i]->printDirty();
+    if (toolFlags[i] & 1) {
+      if (payloadForce[i]) payloadForce[i]->printDirty();
+      if (payloadTorque[i]) payloadTorque[i]->printDirty();
+    }
+    if (toolFlags[i] & 2) {
+      if (appliedForce[i]) appliedForce[i]->printDirty();
+      if (appliedTorque[i]) appliedTorque[i]->printDirty();
+    }
+  }
+}
+
 void svContext::printCollapsed(vector &acc) {
   int i;
 
@@ -1825,6 +1875,34 @@ void svBaseContext::printFlags(void) {
   }
   if (baseOmegaDot) {
     baseOmegaDot->printFlags();
+  }
+}
+
+void svBaseContext::printDirty(void) {
+  int i;
+
+  n->printDirty();
+  f->printDirty();
+  N->printDirty();
+  F->printDirty();
+  vDot->printDirty();
+  omegaDot->printDirty();
+  xDotDot->printDirty();
+  thetaDotDot->printDirty();
+  if (chainForceSum) chainForceSum->printDirty();
+  if (chainTorqueSum) chainTorqueSum->printDirty();
+
+  for (i = 0; i < numBaseChains; i++) {
+    if (chainAcceleration[i]) chainAcceleration[i]->printDirty();
+    if (chainForce[i]) chainForce[i]->printDirty();
+    if (chainTorque[i]) chainTorque[i]->printDirty();
+  }
+
+  if (baseAcceleration) {
+    baseAcceleration->printDirty();
+  }
+  if (baseOmegaDot) {
+    baseOmegaDot->printDirty();
   }
 }
 

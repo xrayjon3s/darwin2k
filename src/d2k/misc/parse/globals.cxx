@@ -24,7 +24,7 @@
 #include <synObject.h>
 #include <log.h>
 #include <paramParse.h>
-#include <globals.h>
+
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -47,6 +47,13 @@ int constraintComputeForces = 1;
 int constraintBreakpoint = -1;
 int constraintDebugCount = 0;
 int constraintUseIter = 0;
+int constraintUseDonlp2 = 0;
+
+int dsolveUseCorrections = 1;
+int dsolveApplyImpulses = 1;
+int dsolveComputeForces = 1;
+int dsolveBreakpoint = -1;
+int dsolveDebugCount = 0;
 
 double simTime = 0.0;
 int preventInitialPose = 0;
@@ -83,11 +90,19 @@ int parseGlobals(paramParser *p) {
   p->QGET_INT(constraintVerboseLevel);
   p->QGET_INT(dsolveVerboseLevel);
   p->QGET_INT(lowDetailTubeNumSides); 
+
   p->QGET_INT(constraintUseCorrections);
   p->QGET_INT(constraintApplyImpulses); 
   p->QGET_INT(constraintComputeForces); 
   p->QGET_INT(constraintBreakpoint);    
   p->QGET_INT(constraintUseIter);       
+
+  p->QGET_INT(constraintUseDonlp2);       
+  p->QGET_INT(dsolveUseCorrections);
+  p->QGET_INT(dsolveApplyImpulses); 
+  p->QGET_INT(dsolveComputeForces); 
+  p->QGET_INT(dsolveBreakpoint);    
+  
   p->QGET_DOUBLE(MECHpartConnectionDist);
   p->QGET_DOUBLE(MECHmoduleConnectionDist);
   p->QGET_DOUBLE(MECHjointConnectionDist);

@@ -28,6 +28,7 @@
 #include <svd.h>
 #include <payload.h>
 #include <constraint.h>
+#include <dsolve.h>
 
 extern void makeName(svAtom *s, const char *arrName, int index);   
 
@@ -95,6 +96,7 @@ int configuration::initializeDynamics(void) {
     printDynamics(0);
     printDynamics(1);
     printDynamicsFlags();
+    printDynamicsDirty();
   }
 
   return retval;
@@ -152,6 +154,17 @@ void configuration::printDynamicsFlags(void) {
   for (int i = 0; i < numChains(); i++) {
     logPrintf("### chain %d ###\n", i);
     getChain(i)->sv->printFlags();
+  }
+}
+
+void configuration::printDynamicsDirty(void) {
+  if (baseIsMobile()) {
+    logPrintf("### base ###\n");
+    getBase()->sv->printDirty();
+  }
+  for (int i = 0; i < numChains(); i++) {
+    logPrintf("### chain %d ###\n", i);
+    getChain(i)->sv->printDirty();
   }
 }
 
@@ -460,6 +473,9 @@ void configuration::computeDynamics(void) {
       getUConstraint(i)->setDirtyFlags();
     }
 
+    if (dynamicVerboseLevel >= SO_ULTRASPEW) {
+    }
+
     //
     // update flags
     //
@@ -680,7 +696,13 @@ int configuration::computeAccelerationFromTorque(vector &Tcmd,
   if (applyUConstraints) {
     if (inverseIsCurrent || inverse(*Minv, *M)) {
       inverseIsCurrent = 1;
-      if (!cs) cs = new constraintSolver(this);
+      if (!cs) {
+	if (constraintUseDonlp2) {
+	  cs = new donlpSolver(this);
+	} else {
+	  cs = new constraintSolver(this);
+	}
+      }
       cs->verboseLevel = constraintVerboseLevel;
       if (constraintVerboseLevel >= SO_DEBUG && constraintDOFs > 0) {
 	logPrintf("matrices from doSVD:\n");

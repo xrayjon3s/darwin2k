@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.6 2000/10/09 20:47:47 xrayjones Exp $
+# $Id: Imakefile,v 1.7 2000/10/16 16:14:05 xrayjones Exp $
 ##############################################################################
 
 ##############################################################################
@@ -165,6 +165,7 @@ STANDALONE_OBJS = evstandalone
 BASE_LIBS = \
 	syndb\
 	cfg\
+	donlp2\
 	coll\
 	mechanism\
 	metric\
@@ -179,7 +180,7 @@ BASE_LIBS = \
 
 LIBS =  eval $(BASE_LIBS)
 IV_LIBS = evalDispIv synIvDisp $(BASE_LIBS)
-GL_LIBS = evalDispGL synGLDisp $(BASE_LIBS)
+GL_LIBS = evalDispGL synGLDisp $(BASE_LIBS) 
 
 STD_LIBS = log synEval rtc rapid m
 STANDALONE_LIBS = log synEval rapid m

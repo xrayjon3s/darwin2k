@@ -7,7 +7,7 @@
 //////////////////////////////////////////////////////////////////////
 #include <systemIncs.h>
 #include <log.h>
-#include <globals.h>
+
 
 #include <ctype.h>
 #include <paramParse.h>

@@ -23,7 +23,7 @@
 #include <evlocal.h>   
 #pragma hdrstop
 
-#include <globals.h>
+
 #include <time.h>
 #include <sys/time.h>
 #include <synDB.h>

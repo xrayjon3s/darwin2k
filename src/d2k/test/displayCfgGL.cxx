@@ -22,7 +22,7 @@
 
 #include <time.h>
 #include <systemIncs.h>
-#include <globals.h>
+
 #include <mechanism.h>
 #include <configuration.h>
 #include <synDB.h>
