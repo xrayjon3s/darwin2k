@@ -603,38 +603,49 @@ int dynoCollisionDetector::removeObject(cdObject *o) {
   int i;
 
   // first, remove all pairs referencing the object
-  for (i = 0; i < pairs->n; i++) {
-    cdPair *p = getPair(i);
-    if (p->o1 == o || p->o2 == o) {
-      delete p;
+  if (pairs) {
+    for (i = 0; i < pairs->n; i++) {
+      cdPair *p = getPair(i);
+      if (p->o1 == o || p->o2 == o) {
+	delete p;
+      }
+      pairs->removePtr(i);
+      i--;
     }
-    pairs->removePtr(i);
-    i--;
   }
 
-  // next, move the last object in the object list into o's slot
-  // (which is recorded in o->index)
-  objects->list[o->index] = objects->list[objects->n-1];
-  getObject(o->index)->index = o->index;
-  objects->n--;
+  if (objects) {
 
-  // look through the ignoredList for each object and
-  // remove any references to o
-  for (i = 0; i < objects->n; i++) {
-    cdObject *oo = getObject(i);
-    if (oo->ignoreList) {
-      for (int j = 0; j < oo->ignoreList->n; j++) {
-	if (oo->ignoreList->list[j] == o) {
-	  oo->ignoreList->removePtr(j);
-	  j--;
+    // next, move the last object in the object list into o's slot
+    // (which is recorded in o->index)
+    objects->list[o->index] = objects->list[objects->n-1];
+    getObject(o->index)->index = o->index;
+    objects->n--;
+
+    // look through the ignoredList for each object and
+    // remove any references to o
+
+    for (i = 0; i < objects->n; i++) {
+      cdObject *oo = getObject(i);
+      if (oo->ignoreList) {
+	for (int j = 0; j < oo->ignoreList->n; j++) {
+	  if (oo->ignoreList->list[j] == o) {
+	    oo->ignoreList->removePtr(j);
+	    j--;
+	  }
 	}
       }
     }
+  } else {
+    logWarning("dynoCollisionDetector::removeObject");
+    logPrintf("  no objects present.\n");
   }
 
-  // also remove o from the obstacle list, if present
-  obstacles->removePtr(o);
-  if (IS_OF_TYPE(o, cdBody, 1)) {
+  if (obstacles) {
+    // also remove o from the obstacle list, if present
+    obstacles->removePtr(o);
+  }
+  if (links && IS_OF_TYPE(o, cdBody, 1)) {
     links->removePtr(o);
   }
 

@@ -360,14 +360,11 @@ mpoly *createSphere(double radius, double density,
   // create pts
   for (i = 0; i < numRings; i++) {
     z = radius - 2*radius*i/(numRings-1);
-    logPrintf("i: z: %.3f\n", z);
     if (i == 0) {
       z -= 0.5*radius/(numRings-1);
-      logPrintf("-->z = %.3f\n", z);
       actualZ = z;
     } else if (i == numRings-1) {
       z += 0.5*radius/(numRings-1);
-      logPrintf("-->z = %.3f\n", z);
     }
 
     r2 = sqrt(radius*radius - z*z);
