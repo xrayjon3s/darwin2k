@@ -1,12 +1,14 @@
-EXTRA_PROGRAMS  = d2k-xml-test
-EXTRA_LTLIBRARIES = libd2kxml.la
-
-bin_PROGRAMS = @D2KXMLPROGS@
-d2klib_LTLIBRARIES = @LIBD2KXML@
+if D2KXML
+d2klib_LTLIBRARIES = libd2kxml.la
+bin_PROGRAMS = d2k-xml-test
+else 
+d2klib_LTLIBRARIES =
+bin_PROGRAMS =
+endif
 d2kinclude_HEADERS = xmlmodule.h
 
 libd2kxml_la_SOURCES = xmlmodule.cxx
-libd2kxml_la_SOURCES = xmlmodule.cxx
+libd2kxml_la_LDFLAGS = -export-dynamic -rpath=$(d2kmoduledir)
 libd2kxml_la_LIBADD = $(D2K_XML_LIBS)
 
 BASELIBS = -lsyndb -lcfg -lcoll -lmetric \
