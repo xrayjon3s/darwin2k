@@ -45,6 +45,8 @@ struct module;
 int
 doEvaluation(evaluator *ev, configuration *cfg, int print_components)
 {
+  static char *fn = "doEvaluator";
+  printf ("%s: checkpoint %d\n", fn, 1);
   if (!ev->init(cfg)) {
     logError("doEvaluation");
     logPrintf("  %s::init() failed.\n", ev->className());
@@ -52,10 +54,13 @@ doEvaluation(evaluator *ev, configuration *cfg, int print_components)
   }
   if ( print_components ) { printComponents(cfg); }
 
+  printf ("%s: checkpoint %d\n", fn, 2);
   double start = getSecs();
+  printf ("%s: checkpoint %d\n", fn, 3);
   ev->evaluateConfiguration();
   double end = getSecs();
   
+  printf ("%s: checkpoint %d\n", fn, 4);
   if (ev->verboseLevel >= SO_INFO) {
     logPrintf("finished evaluation: %.3f seconds\n", end-start);
   }
@@ -111,7 +116,8 @@ main(int argc, char *argv[])
   int  list_modules  = 0;
   int  print_components = 0;
   char *config_convert_root = NULL;
-  char *shared_library = NULL;
+  char *pm_shared_library = NULL;
+  char *eval_shared_library = NULL;
 
   uniformField *gravityInfluence = NULL;
 
@@ -137,8 +143,10 @@ main(int argc, char *argv[])
 	"print components in module", NULL },
       { "convert-config", 'C', POPT_ARG_STRING, &config_convert_root, 0,
 	"convert .l file to .xml file", NULL },
-      { "load-lib", 'L', POPT_ARG_STRING, &shared_library, 'L',
-	"load shared library", "<name>" },
+      { "load-pm-lib", 'L', POPT_ARG_STRING, &pm_shared_library, 'L',
+	"load pm module library", "<name>" },
+      { "load-eval-lib", 'E', POPT_ARG_STRING, &eval_shared_library, 'E',
+	"load pm module library", "<name>" },
       { "no-display", 'n', POPT_ARG_NONE, &no_display, 0, 
 	"turn-off display",  NULL },
       POPT_AUTOHELP
@@ -152,7 +160,14 @@ main(int argc, char *argv[])
       printf ("rc = %d\n", rc);
       switch (rc) {
       case 'L':
-	if ( ! loadDynamicLib (shared_library, "initializeUserPMDB_C") ) {
+	if ( ! loadDynamicLib (pm_shared_library,
+			       "initializeUserPMDB_C") ) {
+	  exit (1);
+	}
+	break;
+      case 'E':
+	if ( ! loadDynamicLib (eval_shared_library,
+			       "initializeUserEvalDB_C") ) {
 	  exit (1);
 	}
 	break;
