@@ -1334,7 +1334,11 @@ inline int operator!=(const module &m1, const module &m2) {
 }
 
 #ifdef HAS_DYNO_H
-#include <cfgInline.h>
+# ifdef D2K_INTERNAL
+#  include <cfgInline.h>
+# else
+#  include <darwin2k/cfgInline.h>
+# endif
 #endif
 
 //######################################################################

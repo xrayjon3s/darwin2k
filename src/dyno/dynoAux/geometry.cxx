@@ -42,7 +42,10 @@ const float *gcolorTab[] = {
   G_PURPLE1,
   G_PURPLE2,
   G_ORANGE1,
-  G_ORANGE2
+  G_ORANGE2,
+  G_RED1,
+  G_RED2,
+  G_DARKGREY
 };
 
 static int blockInd[][4] = { {3, 2, 1, 0}, {4, 5, 6, 7},

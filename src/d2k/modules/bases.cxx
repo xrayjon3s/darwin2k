@@ -754,19 +754,20 @@ int rockerBase::addDynamicConstraints(void) {
     for (int j = 0; j < c->numJoints(); j++) {
       joint *jt = c->getJoint(j);
       if (jt->owner == this) {
-	if (jt->idx == 0) {
+	if (jt->ownerIdx == 0) {
 	  c1 = i;
 	  j1 = j;
 	  jt1 = jt;
 	  break;
-	} else if (jt->idx == 1) {
+	} else if (jt->ownerIdx == 1) {
 	  c2 = i;
 	  j2 = j;
 	  jt2 = jt;
 	  break;
 	} else {
 	  logWarning("rockerBase::addDynamicConstraints");
-	  logPrintf("  unknown joint id %d!  programmer error.\n", jt->idx);
+	  logPrintf("  unknown joint id %d!  programmer error.\n", 
+		    jt->ownerIdx);
 	}
       }
     }

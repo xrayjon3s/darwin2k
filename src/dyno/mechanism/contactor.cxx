@@ -15,17 +15,20 @@ public:
   userContactCB *cb;
   void *userData;
   double muS, muD;
+  double kp, kv;
 
   cdRecord(link *L, dynoContactor::contactType Type,
 	   double MuS, double MuD,
 	   userContactCB *CB = NULL, void *UserData = NULL) {
     l = L; type = Type; muS = MuS; muD = MuD; cb = CB; userData = UserData;
+    kp = kv = -1;
     o = NULL;
   }
 
   cdRecord(cdPolyhedronObstacle *O, double MuS, double MuD) {
     o = O; muS = MuS; muD = MuD;
     l = NULL; type = dynoContactor::OBSTACLE; cb = NULL; userData = NULL;
+    kp = kv = -1;
   }
 };
 
@@ -48,6 +51,7 @@ dynoContactor::dynoContactor(dynamicSystem *DS) : dynoComponent(DS) {
 dynoContactor::~dynoContactor(void) {
   int i;
 
+  // FINISH - ~dynoContactor - delete cdrs, cd, etc
   for (i = 0; i < contacts.n; i++) {
     // FINISH
   }
@@ -94,7 +98,8 @@ int dynoContactor::update(int &violated, int shortCircuit) {
 //
 //////////////////////////////////////////////////////////////////////
 int dynoContactor::addLink(link *l, contactType type, double muS, double muD,
-			   userContactCB *cb = NULL, void *userData = NULL) {
+			   ptrList *whichParts,
+			   userContactCB *cb, void *userData) {
   if (type == CYLINDER || type == SPHERE) {
     logError("dynoContactor::addLink");
     logPrintf("  use addRollingLink for CYLINDER and SPHERE contacts.\n");
@@ -104,7 +109,7 @@ int dynoContactor::addLink(link *l, contactType type, double muS, double muD,
   cdRecord *rec = new cdRecord(l, type, muS, muD, cb, userData);
   recs.addPtr(rec);
 
-  if (!cd->addLinkModel(l, rec)) {
+  if (!cd->addLinkModel(l, whichParts, rec)) {
     logError("dynoContactor::addLink");
     logPrintf("  dynoCollisionDetector::addLinkModel failed\n");
     return 0;
@@ -115,7 +120,8 @@ int dynoContactor::addLink(link *l, contactType type, double muS, double muD,
 }
 
 int dynoContactor::addRollingLink(link *l, contactType type, double muS, 
-				  double muD, dynoWheelInfo *winfo) {
+				  double muD, dynoWheelInfo *winfo,
+				  ptrList *whichParts) {
   if (type != CYLINDER && type != SPHERE) {
     logError("dynoContactor::addRollingLink");
     logPrintf("  use addLink for non-CYLINDER/SPHERE contacts\n");
@@ -125,7 +131,7 @@ int dynoContactor::addRollingLink(link *l, contactType type, double muS,
   cdRecord *rec = new cdRecord(l, type, muS, muD, NULL, winfo);
   recs.addPtr(rec);
 
-  if (!cd->addLinkModel(l, rec)) {
+  if (!cd->addLinkModel(l, whichParts, rec)) {
     logError("dynoContactor::addLink");
     logPrintf("  dynoCollisionDetector::addLinkModel failed\n");
     return 0;
@@ -151,7 +157,7 @@ int dynoContactor::addMechanism(mechanism *m, contactType type,
   int i;
 
   for (i = 0; i < m->numLinks(); i++) {
-    if (!addLink(m->getLink(i), type, muS, muD, cb, userData)) {
+    if (!addLink(m->getLink(i), type, muS, muD, NULL, cb, userData)) {
       logError("dynoContactor::addMechanism");
       logPrintf("  addLink failed for link %d\n", i);
       return 0;
@@ -414,6 +420,7 @@ int dynoContactor::makeContact(dynoContact *c) {
     ////////////////////////////////////////
 
     // create influence
+    // FINISH
     //i->muS = c->cdr1->muS*c->cdr2->muS;
     //i->muD = c->cdr1->muD*c->cdr2->muD;
   } else if (c->cdr1->type & FRICTIONLESS) {

@@ -193,14 +193,19 @@ void cdObject::getPose(matrix &r, triple &t) {
 //  cdObject::processLinkGeometry(link *l)
 //
 //////////////////////////////////////////////////////////////////////
-void cdObject::processLinkGeometry(link *l, int createITris) {
+void cdObject::processLinkGeometry(link *l, ptrList *whichParts,
+				   int createITris) {
   ptrList *p;
+  int i, j;
+  int useLowDetail;
 
   if (l->bpolyList) {
     // link has low-detail polys
     p = l->bpolyList;
+    useLowDetail = 1;
   } else {
     p = l->mpolyList;
+    useLowDetail = 0;
   }
 
   if (iTris) deleteITris();
@@ -208,9 +213,27 @@ void cdObject::processLinkGeometry(link *l, int createITris) {
     if (!iTris) iTris = new ptrList(40);
   }
 
-  for (int i = 0; i < p->n; i++) {
-    mpoly *mp = (mpoly *)(p->list[i]);
-    processMPolyGeometry(m, mp, iTris, this);
+  if (whichParts) {
+    // only add mpolys for the parts in whichParts
+    for (i = 0; i < whichParts->n; i++) {
+      part *pt = (part *)(whichParts->list[i]);
+      if (pt->l != l) continue;  // ignore parts from other links
+      p = NULL;
+
+      if (useLowDetail) p = pt->bpolyList;
+      else p = pt->mpolyList;
+      if (!p) continue;
+
+      for (j = 0; j < p->n; j++) {
+	mpoly *mp = (mpoly *)(p->list[j]);
+	processMPolyGeometry(m, mp, iTris, this);
+      }
+    }
+  } else {
+    for (i = 0; i < p->n; i++) {
+      mpoly *mp = (mpoly *)(p->list[i]);
+      processMPolyGeometry(m, mp, iTris, this);
+    }
   }
 }
 
@@ -257,7 +280,8 @@ cdBody::cdBody(const char *Name) : cdObject(Name) {
 }
 
 
-void cdBody::setLink(link *L, int createITris) {
+void cdBody::setLink(link *L, ptrList *whichParts,
+		     int createITris) {
   l = L;
   l->cdb = this;
   fixed = 0;
@@ -265,7 +289,7 @@ void cdBody::setLink(link *L, int createITris) {
   if (iTris) deleteITris();
 
   m->BeginModel();
-  processLinkGeometry(l, createITris);
+  processLinkGeometry(l, whichParts, createITris);
   m->EndModel();
 }
 
@@ -329,14 +353,15 @@ void dynoCollisionDetector::freeIntersectionList(ptrList *oiList) {
   delete oiList;
 }
 
-cdBody *dynoCollisionDetector::addLinkModel(link *l, void *userData) {
+cdBody *dynoCollisionDetector::addLinkModel(link *l, ptrList *whichParts, 
+					    void *userData) {
   if (!links) links = new ptrList();
   //
   // first, create cdBodies for the root
   //
   cdBody *b = new cdBody;
   b->userData = userData;
-  b->setLink(l, createITris);
+  b->setLink(l, whichParts, createITris);
   links->addPtr(b);
   addObject(b);
 
@@ -724,7 +749,7 @@ ptrList *createCDBodies(mechanism *mech, int mode, int createITris,
     sprintf(name, "root");
   }
   cdBody *b = new cdBody(name);
-  b->setLink(l, createITris);
+  b->setLink(l, NULL, createITris);
   cdbList->addPtr(b);
 
 
@@ -738,7 +763,7 @@ ptrList *createCDBodies(mechanism *mech, int mode, int createITris,
     } else name = NULL;
     l = mech->getLink(j);
     cdBody *b = new cdBody(name);
-    b->setLink(l, createITris);
+    b->setLink(l, NULL, createITris);
     cdbList->addPtr(b);
   }
 

@@ -23,6 +23,7 @@
 #define D2K_INTERNAL
 #include <globals.h> 
 #include <dyno.h>
+#include <dynoAux.h>
 #include <configuration.h>
 #include <mathClasses.h>
 #include <evaluator.h>
@@ -41,6 +42,8 @@ DEFINE_CLASS_ID(terrainModel);
 // methods for terrainModel
 //
 //////////////////////////////////////////////////////////////////////
+
+
 int terrainModel::evInit(evaluator *Ev) {
   int retval = evComponent::evInit(Ev);
 
@@ -58,52 +61,51 @@ int terrainModel::init(configuration *Cfg) {
     return 0;
   }
 
-  if (useEndPoints) {
-    for (int i = 0; i < cfg->numEndPoints(); i++) {
-      pts.addPtr(NULL);
-      if (IS_OF_TYPE(cfg->getEndPoint(i)->tool, locomotorModule, 1)) {
-	cfg->getEndPoint(i)->useAppliedForce = 1;
-      }
-    }
+  dc = daInitializeObstacles(ev->ds, terrainFilename);
+
+  if (!dc) {
+    logError("terrainModel::init");
+    logPrintf("  failed to create dynoContactor (see above).\n");
+    return 0;
   }
-  if (verboseLevel >= SO_DEBUG) {
-    logPrintf("terrainModel::init(): %d endpoints\n", pts.n);
-  }
+  dc->verboseLevel = verboseLevel;
+  dc->tol = tol;
 
   for (int i = 0; i < cfg->numEndPoints(); i++) {
-    if (IS_OF_TYPE(cfg->getEndPoint(i)->tool, wheelModule, 1)) {
-      wheelModule *wm = (wheelModule *)(cfg->getEndPoint(i)->tool);
-      if (wm->radius < 0 || wm->width < 0) {
-	if (verboseLevel >= SO_ERRORS) {
-	  logError("terrainModel::init");
-	  logPrintf("  wheel module %d (%s) has radius = %.1f, width = %.1f\n",
-		    wm->radius, wm->width);
-	  logPrintf("  Make sure the radius and width are properly set.\n");
-	}
-	return 0;
+    if (IS_OF_TYPE(cfg->getEndPoint(i)->tool, locomotorModule, 1)) {
+      locomotorModule *lm = (locomotorModule *)(cfg->getEndPoint(i)->tool);
+      if (!lm->addContactInfo(dc)) {
+	logError("terrainModel::init");
+	logPrintf("  failed to add contact info for module %d (%s)\n",
+		  lm->ref, lm->className());
+	retval = 0;
       }
     }
   }
-
-  // FINISH - init - create dynoContactor, add locomotor modules
 
   return retval;
 }
 
 int terrainModel::cleanup(void) {
-  pts.clear();
+  delete dc;
+  dc = NULL;
   return evComponent::cleanup();
 }
 
 int terrainModel::readParams(paramParser *parser) {
+  const char *temp = NULL;
+
   parser->QGET_DOUBLE(tol);
   parser->QGET_INT(verboseLevel);
 
+  if (!parser->getString("terrainFilename", temp)) {
+    logError("terrainModel::readParams");
+    logPrintf("  terrainFilename must be specified in the p-file.\n");
+    return 0;
+  }
+  strncpy(terrainFilename, temp, 200);
+  
   return evComponent::readParams(parser);
-}
-
-int terrainModel::update(int &violated) {
-  // FINISH - terrainModel::update
 }
 
 

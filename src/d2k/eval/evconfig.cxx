@@ -95,6 +95,7 @@ int initializeEvalDB(void) {
   ADD_DB_TYPE(evComponent, payload, NULL);
   ADD_DB_TYPE(evComponent, hexController, NULL);
   ADD_DB_TYPE(evComponent, terrainGenerator, NULL);
+  ADD_DB_TYPE(evComponent, terrainModel, NULL);
   ADD_DB_TYPE(evComponent, jointController, NULL);
 
   //////////////////////////////////////////////////////////////////////

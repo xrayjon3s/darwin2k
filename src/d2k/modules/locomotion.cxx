@@ -23,6 +23,7 @@
 #include <modLocal.h>
 #pragma hdrstop
 #include <locomotion.h>
+#include <dynoCollision.h>
 
 DEFINE_CLASS_ID(locomotorModule);
 DEFINE_CLASS_ID(wheelModule);
@@ -32,11 +33,36 @@ DEFINE_CLASS_ID(simpleWheel);
 DEFINE_CLASS_ID(sphericalWheel);
 DEFINE_CLASS_ID(hexapodBase); 
 
+int locomotorModule::addContactInfo(dynoContactor *dc) {
+  if (isCompliant()) {
+    // FINISH - addContactInfo for compliant contacts
+    return dc->addLink(tcpPart->l, 
+		       dynoContactor::COMPLIANT,
+		       1.0, 1.0, contactParts);
+  }
+  return dc->addLink(tcpPart->l, dynoContactor::POINT,
+		       1.0, 1.0, contactParts);
+}
+
 //////////////////////////////////////////////////////////////////////
 // 
 // wheelModule functions
 //
 //////////////////////////////////////////////////////////////////////
+
+int wheelModule::addContactInfo(dynoContactor *dc) {
+  dynoContactor::contactType ctype;
+
+  if (isCompliant()) {
+    ctype = dynoContactor::COMPLIANT;
+  } else {
+    if (isCylindrical()) ctype = dynoContactor::CYLINDER;
+    else ctype = dynoContactor::CYLINDER;
+  }
+  return dc->addRollingLink(tcpPart->l, ctype,  
+			    1.0, 1.0, winfo, contactParts);
+  
+}
 
 int wheelModule::postInstantiationInit(void) {
   if (jt) return 1; // already found joint
@@ -49,12 +75,22 @@ int wheelModule::postInstantiationInit(void) {
   }
   link *l = tcpPart->l;
   jt = l->parentJoint;
+
+  winfo = new dynoWheelInfo;
+  winfo->l = l;
+  winfo->width = width;
+  winfo->radius = radius;
+
   if (!jt) {
     logWarning("wheelModule::postInstantiationInit(void)");
     logPrintf("  link %s has no parentJoint.\n", l->name);
     logPrintf("  module %s (ref = %d)\n", className(), ref);
+    winfo->wheelCoords = tcpPart->toOrigin;
+
     return 1;
   }
+
+  winfo->wheelCoords = jt->bframe1;
   return 1;
 }
 
@@ -89,15 +125,6 @@ int simpleWheel::createGeometry(module::handedness which) {
   return 1;
 }
 
-void simpleWheel::computeWheelTransforms(void) {
-  // get the link->world transformation; use worldToWheel as temp variable
-  tcpPart->l->getOriginPose(worldToWheel);
-  wheelToWorld = worldToWheel*tcpPart->toOrigin;
-
-  worldToWheel = wheelToWorld;
-  worldToWheel.invert();
-}
-
 int sphericalWheel::createGeometry(module::handedness which) {
   double surfaceDensity = 0.5;  // kg/m*m
 
@@ -118,15 +145,6 @@ int sphericalWheel::createGeometry(module::handedness which) {
   assignConnectorIDs();
 
   return 1;
-}
-
-void sphericalWheel::computeWheelTransforms(void) {
-  // get the link->world transformation; use worldToWheel as temp variable
-  tcpPart->l->getOriginPose(worldToWheel);
-  wheelToWorld = worldToWheel*tcpPart->toOrigin;
-
-  worldToWheel = wheelToWorld;
-  worldToWheel.invert();
 }
 
 int simpleFoot::createGeometry(module::handedness which) {

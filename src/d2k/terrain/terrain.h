@@ -40,12 +40,12 @@ class dynoContactor;
 class terrainModel : public evComponent {
 public:
   dynoContactor *dc;
-  ptrList pts;
   double tol;
   int checkViolations;
   int useEndPoints;
+  char terrainFilename[200];
 
-  MAKE_ABSTRACT_COVER_FUNCTIONS(terrainModel);
+  MAKE_COVER_FUNCTIONS(terrainModel);
   DECLARE_PARENT_CLASS(evComponent);
 
   ////////////////////////////////////////
@@ -53,7 +53,6 @@ public:
   // through evComponent::update()
   ////////////////////////////////////////
   virtual int evInit(evaluator *ev);
-  virtual int update(int &violated);
   virtual int init(configuration *Cfg);
   virtual int cleanup(void);
   virtual int readParams(paramParser *parser);

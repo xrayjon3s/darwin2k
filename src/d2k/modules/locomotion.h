@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
@@ -18,51 +18,105 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+
+/*MAKEDOC++    - this line causes doc++ to process this file */
 
 #ifndef INClocomotion_h
 #define INClocomotion_h
 
 class contactPatch;
 class joint;
+class dynoContactor;
+class dynoWheelInfo;
 
+/** base class for modules specialized for terrain interaction such as
+ * wheels and feet.
+ *
+ * This class defines a new virtual method 'addContactInfo', which adds
+ * a locomotor's contact geometry to a dynoContactor so that terrain
+ * intersection and contact calculations can be performed.  
+ */
 class locomotorModule : public toolModule {
+ protected:
+  locomotorModule(void) {
+    contactParts = NULL;
+  }
 public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(locomotorModule);
   DECLARE_PARENT_CLASS(toolModule);
-  ptrList patches;  // list of contact patches
 
-  contactPatch *getPatch(int i) { return (contactPatch *)(patches.list[i]); }
+  /// Stiffness coefficient for compliant contacts
+  double kp;
+
+  /// Damping coefficient for compliant contacts
+  double kv;
+
+  /// a list of parts that should be added to the dynoContactor
+  ptrList *contactParts;
+
+  /** calls dynoContactor::addLink with tcpPart->l and contactParts.
+   * The contact type is set to POINT or COMPLIANT based on the return
+   * value of isCompliant(), and friction coefficients are 1.0.
+   * (note that the module's coefficients get multiplied by the terrain
+   * coefficients to compute the actual friction coefficients for the
+   * contact).  This will probably change in the future to allow materials
+   * to be specified for the module and terrain.  The actual friction
+   * coefficients can then be looked up in a table of material pairs */
+  virtual int addContactInfo(dynoContactor *dc);
+
+  /// indicates whether rigid or compliant contacts should be used
+  virtual int isCompliant(void) { return 0; }
 };
 
-//////////////////////////////////////////////////////////////////////
-// wheelModule - base class for wheels.  some properties:
-//   - wheel coordinates are defined with the origin at the
-//     center of the wheel's disc, along the 'inner' edge of
-//     the wheel, with z axis aligned w/ rotation axis and pointing
-//     towards the outer edge 
-//   - worldToWheel and wheelToWorld convert between world and
-//     wheel coordinates.  they are computed by computeWheelTransforms()
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+// wheelModule - base class for wheels.
+//######################################################################
+/** A base class for wheels. <ul>
+ *   <li> wheel coordinates are defined with the origin at the
+ *     center of the wheel's disc, along the 'inner' edge of
+ *     the wheel, with z axis aligned w/ rotation axis and pointing
+ *     towards the outer edge 
+ *   <li> worldToWheel and wheelToWorld convert between world and
+ *     wheel coordinates.  they are computed by computeWheelTransforms()
+ * </ul>
+ */
 class wheelModule : public locomotorModule {
 protected:
   joint *jt;
-  wheelModule(void) { jt = NULL; radius = -1; width = -1; compliance = 0; }
+  wheelModule(void) { 
+    jt = NULL; radius = width = kp = kv = -1; winfo = NULL;
+  }
 public:
-  double radius, width, compliance;
-  tmatrix worldToWheel, wheelToWorld;
+  double radius, width, kp, kv;
+  dynoWheelInfo *winfo;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(wheelModule);
   DECLARE_PARENT_CLASS(locomotorModule);
 
+  virtual int postInstantiationInit(void);
+
+  /// adds contact information to dc.  
+  virtual int addContactInfo(dynoContactor *dc);
+
+  /// returns the joint to which the wheel is attached (the drive joint)
   virtual joint *getJoint(void) { return jt; }
   virtual const joint *getJoint(void) const { return jt; }
+
+  /// returns the axis of the drive joint, in world coordinates
   virtual inline triple axis(void) const;
+
+  /// returns the velocity of the drive joint
   virtual inline double velocity(void) const;
+
+  /// returns the origin of the drive joint, in world coordinates
   virtual inline triple center(void) const;
+
+  /// returns the angular velocity due to the drive joint, in world coordinates
   virtual inline triple omega(void) const;
-  virtual int postInstantiationInit(void);
-  virtual void computeWheelTransforms(void) = 0;
+
+  /// indicates whether the wheel is cylindrical or spherical
+  virtual int isCylindrical(void) { return 1; }
 };
 
 class footModule : public locomotorModule {
@@ -71,6 +125,12 @@ public:
   DECLARE_PARENT_CLASS(locomotorModule);
 };
 
+/** a solid cylindrical wheel. The wheel's density is 100kg/m^3. <p>
+ * parameters:
+ * <ul>
+ * <li> 0 - radius
+ * <li> 1 - width
+ */
 class simpleWheel : public wheelModule {
 public:
   MAKE_COVER_FUNCTIONS(simpleWheel);
@@ -80,9 +140,15 @@ public:
   virtual int numConnectors(void) const { return 1; }
   virtual int requiresContext(void) const { return 0; }
   virtual int createGeometry(module::handedness which);
-  virtual void computeWheelTransforms(void);
 };
 
+/** a spherical wheel.  The density of the surface material is assumed
+ * to be 0.5kg/m^2, from which the mass of the wheel is computed.  <p>
+ * parameters:
+ * <ul>
+ * <li> 0 - wheel radius
+ * </ul>
+ */
 class sphericalWheel : public wheelModule {
 public:
   MAKE_COVER_FUNCTIONS(sphericalWheel);
@@ -92,15 +158,17 @@ public:
   virtual int numConnectors(void) const { return 1; }
   virtual int requiresContext(void) const { return 0; }
   virtual int createGeometry(module::handedness which);
-  virtual void computeWheelTransforms(void);
+  virtual int isCylindrical(void) { return 0; }
 };
 
-//
-// parameters:
-//   0 - length
-//   1 - tube diameter
-//   2 - tube wall thickness
-//
+/** a simple cylindrical foot. 
+ * parameters:
+ * <ul>
+ * <li> 0 - length
+ * <li> 1 - tube diameter
+ * <li> 2 - tube wall thickness
+ * </ul>
+ */
 class simpleFoot : public footModule {
 public:
   MAKE_COVER_FUNCTIONS(simpleFoot);
@@ -112,13 +180,15 @@ public:
   virtual int createGeometry(module::handedness which);
 };
 
-//
-// parameters: 
-// 0 - overall length 
-// 1 - height
-// 2 - width
-// 3 - thickness
-//
+/** a bilaterally-symmetric base for hexapod walkers.
+ * <p>
+ * parameters: 
+ * <ul>
+ * <li> 0 - overall length 
+ * <li> 1 - height
+ * <li>2 - width
+ * <li>3 - thickness
+ */
 class hexapodBase : public baseModule {
 public:
   MAKE_COVER_FUNCTIONS(hexapodBase);

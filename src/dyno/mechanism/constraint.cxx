@@ -734,19 +734,14 @@ int jointStictionConstraint::eval(int onlyConst) {
 simpleJointConstraint::simpleJointConstraint(joint *J1, joint *J2,
 					     int Jdim1, int Jdim2,
 					     int Sense) {
-  mech = j1->mech;
-  if (j1->mech != j2->mech) {
-    otherMechs = new ptrList;
-    otherMechs->addPtr(j2);
-  }
-
   j1 = J1;
   j2 = J2;
   mech = j1->mech;
-  if (j2->mech != j1->mech) {
+  if (j1->mech != j2->mech) {
     otherMechs = new ptrList;
     otherMechs->addPtr(j2->mech);
   }
+
   jdim1 = Jdim1;
   jdim2 = Jdim2;
 

@@ -20,6 +20,8 @@
 //
 //////////////////////////////////////////////////////////////////////
 
+/*MAKEDOC++ - this causes doc++ to process the file */
+
 #ifndef INCdynoCollision_h
 #define INCdynoCollision_h
 
@@ -68,7 +70,7 @@ public:
     ignoreList->addPtr(o);
   }
 
-  void processLinkGeometry(link *l, int createITris);
+  void processLinkGeometry(link *l, ptrList *whichParts, int createITris);
 };
 
 class cdPolyhedronObstacle : public cdObject {
@@ -92,7 +94,7 @@ public:
 
   cdBody(const char *Name = NULL);
 
-  void setLink(link *L, int createITris);
+  void setLink(link *L, ptrList *whichParts, int createITris);
 
   virtual void getPose(double r[3][3], double t[3]);
   virtual void getPose(matrix &r, triple &t);
@@ -141,7 +143,8 @@ public:
   int checkCollisions(void);
   ptrList *computeIntersections(void);
 
-  cdBody *addLinkModel(link *l, void *userData = NULL);
+  cdBody *addLinkModel(link *l, ptrList *whichParts = NULL, 
+		       void *userData = NULL);
   int createLinkObstaclePairs(void); 
   int createPairs(void);
 
@@ -199,9 +202,11 @@ public:
   int addMechanism(mechanism *m, contactType type, double muS, double muD,
 		   userContactCB *cb = NULL, void *userData = NULL);
   int addLink(link *l, contactType type, double muS, double muD,
+	      ptrList *whichParts = NULL,
 	      userContactCB *cb = NULL, void *userData = NULL);
   int addRollingLink(link *l, contactType type, double muS, double muD,
-		     dynoWheelInfo *winfo);
+		     dynoWheelInfo *winfo,
+		     ptrList *whichParts = NULL);
   int addFixedObject(mpoly *p, double muS, double muD);
   int removeLink(link *l);
   int removeObject(mpoly *p);
@@ -242,30 +247,57 @@ public:
 };
 
 
-//////////////////////////////////////////////////////////////////////
-//  dynoWheelInfo
-//   - wheel coordinates are defined with the origin at the
-//     center of the wheel's disc, along the 'inner' edge of
-//     the wheel, with z axis aligned w/ rotation axis and pointing
-//     towards the outer edge 
-//   - worldToWheel and wheelToWorld convert between world and
-//     wheel coordinates.  they are computed by computeWheelTransforms()
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+//
+// dynoWheelInfo
+//
+//######################################################################
+/**  Stores wheel geometry information used when creating rolling contacts.
+ *<ul>
+ *   <li> wheel coordinates are defined with the origin at the
+ *     center of the wheel's disc, along the 'inner' edge of
+ *     the wheel, with z axis aligned w/ rotation axis and pointing
+ *     towards the outer edge 
+ *   <li> worldToWheel and wheelToWorld convert between world and
+ *     wheel coordinates.  they are computed by computeWheelTransforms()
+ * </ul>
+ */
 class dynoWheelInfo {
-public:
+ public:
+  /// the link 
   link *l;
-  tmatrix wheelCoords;  // wheel-to-link transformation
-  double width, radius; // wheel dimensions; not used for spherical wheels
+  /// wheel-to-link coordinate transformation
+  tmatrix wheelCoords;  
 
-  triple center, omega;   // in world coords; computed by update()
-  tmatrix worldToWheel, wheelToWorld;   // computed by update()
+  /// width of the wheel, for cylindrical wheels
+  double width;
 
+  /// radius of the wheel
+  double radius; 
+
+  /// the world coordiantes of the origin of the wheel
+  triple center;
+
+  /** angular velocity due to the wheel's rotation about its axis. 
+   * omega is in world coordinates and is computed by update() */
+  triple omega;   
+
+  /// converts world coordinates to wheel coordinates.  Computed by update()
+  tmatrix worldToWheel;
+
+  /// converts wheel coordinates to world coordinates.  Computed by update()
+  tmatrix wheelToWorld;  
+
+  /// constructor
+  dynoWheelInfo(void) { }
+
+  /// constructor
   dynoWheelInfo(link *L, const tmatrix &WheelCoords,
 		double Width, double Radius) {
     l = L; wheelCoords = WheelCoords; width = Width; radius = Radius;
   }
 
-
+  /// updates worldToWheel, wheelToWorld, center, and omega.
   void update(void);
 };
 

@@ -123,7 +123,7 @@ joint::joint(connector *C0, connector *C1, int ID, joint::jointType t,
 
   offset = -1;
   idx = -1;
-  ownerIdx = -1;
+  ownerIdx = ID;
   
   pos = 0;
   vel = 0;

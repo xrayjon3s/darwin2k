@@ -24,6 +24,7 @@
 #pragma hdrstop
 #include <locomotion.h>
 #include <roverController.h>
+#include <dynoCollision.h>
 
 DEFINE_CLASS_ID(roverController);
 
@@ -244,9 +245,10 @@ int roverController::computeVelocityCommand(void) {
 
     for (int i = 0; i < wheels.n; i++) {
       wheelModule *wm = getWheel(i);
-      triple xwheel(wm->wheelToWorld[0][0],
-		    wm->wheelToWorld[1][0],
-		    wm->wheelToWorld[2][0]);
+      wm->winfo->update();
+      triple xwheel(wm->winfo->wheelToWorld[0][0],
+		    wm->winfo->wheelToWorld[1][0],
+		    wm->winfo->wheelToWorld[2][0]);
       triple w(xwheel - c);
       triple vw((w ^ zb)*phiDot);
       triple d = vw - (vw*wm->axis())*wm->axis();
@@ -289,9 +291,9 @@ int roverController::computeVelocityCommand(void) {
     }
     for (int i = 0; i < wheels.n; i++) {
       wheelModule *wm = getWheel(i);
-      triple xwheel(wm->wheelToWorld[0][3],
-		    wm->wheelToWorld[1][3],
-		    wm->wheelToWorld[2][3]);
+      triple xwheel(wm->winfo->wheelToWorld[0][3],
+		    wm->winfo->wheelToWorld[1][3],
+		    wm->winfo->wheelToWorld[2][3]);
       double dp = (wm->axis() ^ yb)*zb;
       double wheelDist = (xwheel-o)*xb;
       double wheelSpeed;
