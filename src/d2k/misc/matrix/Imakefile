@@ -39,7 +39,7 @@ lin_CFLAGS = -O3
 linux_CFLAGS = 
 irix53_CFLAGS = -O2 -mips2
 irix62_CFLAGS = -O3 -mips4 -n32
-irix64_CFLAGS = -O3 -mips4 -n32
+irix64_CFLAGS = -g -mips4 -n32
 vx68k_CFLAGS = 
 vxMips_CFLAGS = 
 
