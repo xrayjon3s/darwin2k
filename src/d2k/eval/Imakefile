@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.22 2000/12/09 20:21:27 xrayjones Exp $
+# $Id: Imakefile,v 1.23 2000/12/19 22:43:06 xrayjones Exp $
 ##############################################################################
 
 #include <host.def>
@@ -231,6 +231,7 @@ InstallLibrary(evalDispGL,LIB_GL_OBJS,irix64)
 
 InstallLibrary(evalDispIv,LIB_IV_OBJS,irix62)
 InstallLibrary(evalDispIv,LIB_IV_OBJS,irix64)
+#nstallLibrary(evalDispIv,LIB_IV_OBJS,lin)
 
 #nstallBinary(evStandalone,STANDALONE_OBJS,LIBS,STANDALONE_LIBS,irix62)
 #nstallBinary(evStandalone,STANDALONE_OBJS,LIBS,STANDALONE_LIBS,irix64)
@@ -251,6 +252,7 @@ InstallBinary(evaluator,OBJS,LIBS,STD_LIBS,lin)
 
 InstallBinary(evStandaloneD,STANDALONE_OBJS,IV_LIBS,STANDALONE_IV_LIBS,irix62)
 InstallBinary(evStandaloneD,STANDALONE_OBJS,IV_LIBS,STANDALONE_IV_LIBS,irix64)
+#nstallBinary(evStandaloneD,STANDALONE_OBJS,IV_LIBS,STANDALONE_IV_LIBS,lin)
 
 #
 #evaluator targets - with display

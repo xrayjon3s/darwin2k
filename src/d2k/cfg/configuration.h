@@ -27,6 +27,7 @@
 #include <ptrList.h>
 #include <synObject.h>
 
+class cfgComponent;
 class genericPath;
 class param;
 class attachment;
@@ -695,6 +696,7 @@ public:
   ptrList *bconstraints;
   ptrList *uconstraints;
   ptrList *constrainingModules;
+  ptrList *cfgComponents;
 
   // constructors & destructor
   configuration(void);
@@ -773,6 +775,16 @@ public:
   int updateState(void);
   int updatePose(void);
   int updatePose(const quaternion &q, const triple &t);
+
+  // cfgComponents
+  int initComponents(void);
+  int updateComponents(int &violated);
+  void addCfgComponent(cfgComponent *cc) {
+    cfgComponents->addPtr(cc);
+  }
+  int removeCfgComponent(cfgComponent *cc) {
+    return (cfgComponents->removePtr(cc) == -1 ? 0 : 1);
+  }
   
   friend int operator==(const configuration &cfg1, const configuration &cfg2);
   friend int operator!=(const configuration &cfg1, const configuration &cfg2) {
@@ -791,6 +803,7 @@ public:
   int numTaskParams(void) const { return taskParams ? taskParams->n : 0; }
   int numBConstraints(void) const { return bconstraints->n; }
   int numUConstraints(void) const { return uconstraints->n; }
+  int numComponents(void) const { return cfgComponents->n; }
   
   baseModule *getBase(void) { return (baseModule *)base; } // dangerous!
   module *getPrototype(int i) { return (module *)prototypes->list[i]; }
@@ -804,6 +817,9 @@ public:
   }
   uconstraint *getUConstraint(int i) { 
     return (uconstraint *)(uconstraints->list[i]); 
+  }
+  cfgComponent *getComponent(int i) { 
+    return (cfgComponent *)(cfgComponents->list[i]);
   }
   
   // getBase() is dangerous--assumes the base *is* a baseModule	
@@ -828,6 +844,10 @@ public:
   const uconstraint *getUConstraint(int i) const { 
     return (uconstraint *)(uconstraints->list[i]); 
   }
+  const cfgComponent *getComponent(int i) const { 
+    return (cfgComponent *)(cfgComponents->list[i]);
+  }
+  
 
 private:
   //////////////////////////////////////////////////////////////////////

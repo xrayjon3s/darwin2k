@@ -30,6 +30,7 @@
 #include <matrixAux.h>
 #include <paramParser.h>
 #include <collision.h>
+#include <cfgComponent.h>
 
 paramParser EVparser;
 
@@ -131,6 +132,7 @@ int evaluator::readParams(const char *filename) {
 }
 
 int evaluator::init(configuration *Cfg) {
+  int i;
   int retval = 1;
   cfg = Cfg;
   setPauseState(startPaused);
@@ -185,7 +187,7 @@ int evaluator::init(configuration *Cfg) {
     }
     ptrList compParams(taskParamRecs.n);
 
-    for (int i = -1; i < evComponents.n; i++) {
+    for (i = -1; i < evComponents.n; i++) {
       evComponent *c;
 
       if (i == -1) {
@@ -219,6 +221,9 @@ int evaluator::init(configuration *Cfg) {
       }
     }
   }
+
+  retval &= cfg->initComponents();
+
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("finished evaluator::init().\n");
   }

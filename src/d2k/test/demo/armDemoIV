@@ -1,2 +1,2 @@
 #!/bin/sh
-perl ./runDemo evStandalone p/ss/pm.p p/ss/ssEval.p manip.l
+perl ./runDemo evStandaloneD p/ss/pm.p p/ss/ssEval.p manip.l

@@ -300,7 +300,7 @@ void synIvDisplay::stopFileRendering(void) {
   renderer = NULL;
 }
 
-int synIvDisplay::saveFrame(const char *filename) {
+int synIvDisplay::saveFrame(const char *filename, int saveRange) {
   char fname[200];
   char fnum[10];
 
@@ -347,6 +347,11 @@ int synIvDisplay::saveFrame(const char *filename) {
   }
   renderer->writeToRGB(fp);
   fclose(fp);
+
+  if (saveRange) {
+    logWarning("synIvDisplay::saveFrame");
+    logPrintf("  Saving range images is not supported\n");
+  }
   return 1;
 }
 

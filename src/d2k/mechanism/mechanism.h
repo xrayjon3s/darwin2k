@@ -417,8 +417,16 @@ public:
     return (Q*(pt-com)*~Q) + x;
   }
 
+  triple Tdir(const triple &pt) {
+    return (Q*(pt-com)*~Q);
+  }
+
   triple Tinv(const triple &pt) {
     return (~Q*(pt-x)*Q) + com;
+  }
+
+  triple TdirInv(const triple &pt) {
+    return (~Q*(pt-com)*Q);
   }
 
   part *getPart(int i) { return (part *)(parts->list[i]); }

@@ -317,7 +317,7 @@ void synGLDisplay::stopFileRendering(void) {
   recording = 0;
 }
 
-int synGLDisplay::saveFrame(const char *filename) {
+int synGLDisplay::saveFrame(const char *filename, int saveRange) {
   static char *pixbuf = NULL;
   static char *linebuf = NULL;
   static int bufX = 0;
@@ -378,34 +378,36 @@ int synGLDisplay::saveFrame(const char *filename) {
     return 0;
   }
 
-#if 1	
-  // this code saves the zbuffer as filename.pgm
-  glReadPixels(0, 0, xsize, ysize, GL_DEPTH_COMPONENT, GL_UNSIGNED_BYTE, 
-	       pixbuf);
-
-  for (r1 = 0, r2 = ysize-1; r1 < r2; r1++, r2--) {
-    bcopy(pixbuf + r1*xsize, linebuf, xsize*sizeof(char));
-    bcopy(pixbuf + r2*xsize, pixbuf+r1*xsize, xsize*sizeof(char));
-    bcopy(linebuf, pixbuf + r2*xsize, xsize*sizeof(char));
-  }
-
-  if (filename != fname) {
-    strcpy(fname, filename);
-  }
-  fname[strlen(fname)-2] = 'g';
-  
-  if (!writePGM(xsize, ysize, pixbuf, fname)) {
-    if (gldispVerboseLevel >= SO_ERRORS) {
-      logError("synGLDisplay::saveFrame");
-      logPrintf("  couldn't open file %s for output.\n", fname);
-    }
-    return 0;
-  }
-#endif
-
   if (gldispVerboseLevel >= SO_WARNINGS) {
-    logPrintf("wrote image %s\n", filename);
+    logPrintf("wrote color image %s\n", filename);
   }
+  if (saveRange) {
+    glReadPixels(0, 0, xsize, ysize, GL_DEPTH_COMPONENT, GL_UNSIGNED_BYTE, 
+		 pixbuf);
+
+    for (r1 = 0, r2 = ysize-1; r1 < r2; r1++, r2--) {
+      bcopy(pixbuf + r1*xsize, linebuf, xsize*sizeof(char));
+      bcopy(pixbuf + r2*xsize, pixbuf+r1*xsize, xsize*sizeof(char));
+      bcopy(linebuf, pixbuf + r2*xsize, xsize*sizeof(char));
+    }
+
+    if (filename != fname) {
+      strcpy(fname, filename);
+    }
+    fname[strlen(fname)-2] = 'g';
+  
+    if (!writePGM(xsize, ysize, pixbuf, fname)) {
+      if (gldispVerboseLevel >= SO_ERRORS) {
+	logError("synGLDisplay::saveFrame");
+	logPrintf("  couldn't open file %s for output.\n", fname);
+      }
+      return 0;
+    }
+    if (gldispVerboseLevel >= SO_WARNINGS) {
+      logPrintf("wrote range image %s\n", filename);
+    }
+  }
+
   return 1;
 }
 

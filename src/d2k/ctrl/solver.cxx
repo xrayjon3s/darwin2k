@@ -284,6 +284,13 @@ int DEsolver::setState(vector &NewState, int &violated) {
     if (violated < 0 && !ignoreViolations) return 1;
   }
 
+  if (!cfg->updateComponents(violated)) {
+    logError("DEsolver::updateState");
+    logPrintf("  configuration::updateComponents failed.\n");
+    return 0;
+  } 
+  if (violated < 0 && !ignoreViolations) return 1;
+
   if (useDynamics) {
     cfg->computeDynamics();  // no effect if already updated
     cfg->useLimits = 0;

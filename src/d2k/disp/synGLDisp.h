@@ -102,7 +102,7 @@ public:
   
   virtual void renderFramesToFiles(const char *BaseName);
   virtual void stopFileRendering(void);
-  virtual int saveFrame(const char *filename);
+  virtual int saveFrame(const char *filename, int saveRange = 0);
   virtual void saveViewpoint(void);
   virtual int restoreViewpoint(void);
   virtual void printViewpoint(FILE *fp);

@@ -176,6 +176,7 @@ OBJS =	synDB\
 InstallInclude(componentDB)
 InstallInclude(parseCfg)
 InstallInclude(evComponent)
+InstallInclude(cfgComponent)
 InstallInclude(pmComponent)
 InstallInclude(synDB)
 

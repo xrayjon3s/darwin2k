@@ -139,7 +139,7 @@ public:
 
   void renderFramesToFiles(const char *BaseName);
   void stopFileRendering(void);
-  int saveFrame(const char *filename);
+  int saveFrame(const char *filename, int saveRange = 0);
   void saveViewpoint(void);
   int restoreViewpoint(void);
   void printViewpoint(FILE *fp);

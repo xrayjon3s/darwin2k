@@ -24,6 +24,7 @@
 #pragma hdrstop
 #include <payload.h>
 #include <path.h>
+#include <cfgComponent.h>
 
 int configuration::verboseLevel = SO_WARNINGS;
 
@@ -35,6 +36,7 @@ configuration::configuration(void) {
   blocks = new ptrList(5);
   bconstraints = new ptrList(5);
   uconstraints = new ptrList(5);
+  cfgComponents = new ptrList(5);
   constrainingModules = NULL;
 
   base = NULL;
@@ -69,6 +71,7 @@ configuration::configuration(const configuration &cfg) {
   blocks = new ptrList(cfg.blocks->n);
   bconstraints = new ptrList(cfg.bconstraints->n);
   uconstraints = new ptrList(cfg.uconstraints->n);
+  cfgComponents = new ptrList(cfg.cfgComponents->n);
   constrainingModules = NULL;
 
   base = NULL;
@@ -91,7 +94,10 @@ configuration::configuration(const configuration &cfg) {
   numDOFs = constraintDOFs = 0;
   dynamicsDirty = 1;
 
-  // just copy the prototypes; let the user call init() if necessary
+  // just copy the prototypes; let the user call init() if necessary.
+  // note that cfgComponents are not duplicated, as they aren't allocated
+  // by the configuration itself but rather by the modules or other
+  // objects
   int i;
   for (i = 0; i < cfg.numPrototypes(); i++) {
     module *proto = (module *)(cfg.getPrototype(i)->copy());
@@ -139,6 +145,16 @@ configuration::~configuration(void) {
     delete getPrototype(i);
   }
 
+  for (i = 0; i < numComponents(); i++) {
+    cfgComponent *c = getComponent(i);
+    logWarning("configuration::~configuration");
+    logPrintf("cfgComponent %d (%s, label = %s)\n was not removed\n",
+	      c ? c->className() : "(nil)", 
+	      c && c->label ? c->label : "(nil)");
+    logPrintf("  from configuration's list by its creator.\n");
+    logPrintf("  This may be a memory leak.\n");
+  }
+
   delete modules;
   delete chains;
   delete prototypes;
@@ -146,6 +162,7 @@ configuration::~configuration(void) {
   delete blocks;
   delete uconstraints;  
   delete bconstraints;  
+  delete cfgComponents;
 
   if (J) delete J;
   if (pos) delete pos;
@@ -446,7 +463,7 @@ int configuration::init(void) {
     }
   }
   updatePose(); 
-  
+
   return retval;
 }
 
@@ -1377,5 +1394,46 @@ int configuration::checkSignChanges(void) {
     }
   }
   return 0;
+}
+
+int configuration::initComponents(void) {
+  int i;
+  int retval = 1;
+
+  for (i = 0; i < cfgComponents->n; i++) {
+    if (!getComponent(i)->init()) {
+      logError("configuration::initComponents");
+      logPrintf("  %s::init failed for cfgComponent %d\n",
+		getComponent(i)->className(), i);
+      retval = 0;
+    }
+  }
+
+  return retval;
+}
+
+int configuration::updateComponents(int &violated) {
+  int i;
+  int retval = 1;
+  int cviolated;
+
+  violated = 0;
+  
+  for (i = 0; i < cfgComponents->n; i++) {
+    cfgComponent *c = getComponent(i);
+    if (c->active) retval &= c->update(cviolated);
+    if (cviolated < 0) {
+      violated = -1;
+    } else if (cviolated > 0) violated = 1;
+  }
+
+  if (!retval) {
+    logError("configuration::updateComponents");
+    logPrintf("  %s::update failed for cfgComponent %d\n",
+	      getComponent(i)->className(), i);
+    retval = 0;
+  }
+
+  return retval;
 }
 
