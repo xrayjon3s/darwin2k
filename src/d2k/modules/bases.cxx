@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: bases.cxx,v 1.20 2001/12/12 22:49:27 xrayjones Exp $
+//   $Id: bases.cxx,v 1.21 2002/03/14 23:08:51 xrayjones Exp $
 //
 // Change history:
 //   $Log: bases.cxx,v $
+//   Revision 1.21  2002/03/14 23:08:51  xrayjones
+//   Working on controller
+//
 //   Revision 1.20  2001/12/12 22:49:27  xrayjones
 //   Adding log/id info to headers
 //
@@ -811,6 +814,9 @@ int rockerBase::createGeometry(handedness which) {
   // create the right-hand connector
   connector *rightConnector = new connector(p);
   rightConnector->frame = tmatrix(0, -M_PI/2, 0, x, y, z);
+
+  // now, origin is at center of base part
+  transformPartCoords(p, triple(0, -l/2, 0), 0);
 
   double tubeRadius = getParam(6)->val/2;
   double tubeThickness = getParam(7)->val; // not currently used

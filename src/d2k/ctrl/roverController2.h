@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: roverController2.h,v 1.3 2002/03/14 17:14:02 xrayjones Exp $
+//   $Id: roverController2.h,v 1.4 2002/03/14 23:08:51 xrayjones Exp $
 //
 // Change history:
 //   $Log: roverController2.h,v $
+//   Revision 1.4  2002/03/14 23:08:51  xrayjones
+//   Working on controller
+//
 //   Revision 1.3  2002/03/14 17:14:02  xrayjones
 //   Misc stuff
 //
@@ -46,6 +49,12 @@
 # include <darwin2k/locomotion.h>
 #endif
 
+
+/** generic controller for rovers with steering joints or skid steering.
+ *  Note: assumes the base's X is to the right, Y is forward, and Z is up.
+ *  Use the 'origin' p-file variable to set the desired origin of the base
+ *  link.  (Turns are performed relative to the origin.)
+ */
 class roverController2 : public jointController {
  public:
 
@@ -67,8 +76,10 @@ class roverController2 : public jointController {
   double *driveDist;
 
   double *driveSign;
+  double *turningSign;
   double *inPlaceAngle;
   double *inPlaceSign;
+  double *steeringSign;
   triple *jdisp;
   double turningAngleToDist;
 

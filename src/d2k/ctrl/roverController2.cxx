@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: roverController2.cxx,v 1.3 2002/03/14 17:13:59 xrayjones Exp $
+//   $Id: roverController2.cxx,v 1.4 2002/03/14 23:08:51 xrayjones Exp $
 //
 // Change history:
 //   $Log: roverController2.cxx,v $
+//   Revision 1.4  2002/03/14 23:08:51  xrayjones
+//   Working on controller
+//
 //   Revision 1.3  2002/03/14 17:13:59  xrayjones
 //   Misc stuff
 //
@@ -52,6 +55,7 @@ roverController2::roverController2(void) {
   steeringCtrl = NULL;
   driveCtrl = NULL;
   driveSign = NULL;
+  steeringSign = NULL;
   inPlaceAngle = NULL;
   inPlaceSign = NULL;
   jdisp = NULL;
@@ -113,6 +117,7 @@ int roverController2::findJoints(void) {
   driveVel = new double [wheels.n];
   driveDist = new double [wheels.n];
   driveSign = new double [wheels.n];
+  steeringSign = new double [wheels.n];
   inPlaceAngle = new double [wheels.n];
   inPlaceSign = new double [wheels.n];
   jdisp = new triple [wheels.n];
@@ -126,6 +131,7 @@ int roverController2::findJoints(void) {
   bzero(driveVel, wheels.n*sizeof(double));
   bzero(driveDist, wheels.n*sizeof(double));
   bzero(driveSign, wheels.n*sizeof(double));
+  bzero(steeringSign, wheels.n*sizeof(double));
   bzero(inPlaceAngle, wheels.n*sizeof(double));
   bzero(inPlaceSign, wheels.n*sizeof(double));
   bzero(jdisp, wheels.n*sizeof(triple));
@@ -203,20 +209,34 @@ int roverController2::init(ptrList *Cfgs) {
   // figure out some kinematic stuff
   triple basex = cfg->mech->root->r*triple(1, 0, 0);
   triple basey = cfg->mech->root->r*triple(0, 1, 0);
+  triple z(0, 0, 1);
+
+  if (verboseLevel >= SO_DEBUG) {
+    PRINT_TRIPLE(basex);
+    PRINT_TRIPLE(basey);
+  }
 
   for (i = 0; i < wheels.n; i++) {
     triple disp;
+    double angle;
+
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("\n\n--------------------------------\nwheel %d\n", i);
+    }
+
     if (steeringJts[i]) {
       disp = steeringJts[i]->origin - cfg->mech->root->T(origin);
       jdisp[i](0) = disp*basex;
       jdisp[i](1) = disp*basey;
       jdisp[i](2) = 0;
 
-      double angle = atan2(jdisp[i](0), jdisp[i](1));
+      steeringSign[i] = steeringJts[i]->axis[0]*z > 0 ? 1 : -1;
+
+      angle = atan2(jdisp[i](1), jdisp[i](0));
       if (angle > M_PI/2) angle -= M_PI;
       else if (angle < -M_PI/2) angle += M_PI;
 
-      inPlaceAngle[i] = angle;
+      inPlaceAngle[i] = angle*steeringSign[i];
     } else {
       inPlaceAngle[i] = 0;
     }
@@ -229,22 +249,39 @@ int roverController2::init(ptrList *Cfgs) {
 
     turningAngleToDist = abs(jdisp[i]);
 
-    triple z(0, 0, 1);
+    // compute driveSign
+    triple wheelDriveDir = getWheel(i)->axis();
+    if (wheelDriveDir * basex < 0) driveSign[i] = 1;
+    else driveSign[i] = -1;
 
-    triple wheelDriveDir = getWheel(i)->axis() ^ z;
-    if (wheelDriveDir * basey < 0) driveSign[i] = -1;
-    else driveSign[i] = 1;
+    // compute signs for in-place drive commands
+    triple inPlaceAxis;
+    inPlaceAxis(0) = getWheel(i)->axis()*basex;
+    inPlaceAxis(1) = getWheel(i)->axis()*basey;
+    inPlaceAxis(2) = 0;
 
-    if ((disp ^ wheelDriveDir) * z > 0) {
-      inPlaceSign[i] = driveSign[i];
+    triple rot(0, 0, angle);
+    PRINT_TRIPLE(inPlaceAxis);
+    PRINT_TRIPLE(rot);
+    
+    
+    inPlaceAxis = rot^inPlaceAxis;
+
+    if ((jdisp[i] ^ inPlaceAxis)*z > 0) {
+      inPlaceSign[i] = 1;
     } else {
-      inPlaceSign[i] = -driveSign[i];
+      inPlaceSign[i] = -1;
     }
 
-    if (verboseLevel >= SO_DEBUG) {
+    if (verboseLevel >= SO_INFO) {
+      PRINT_TRIPLE(steeringJts[i]->axis[0]);
+      PRINT_TRIPLE(wheelDriveDir);
       PRINT_TRIPLE(jdisp[i]);
       printf("  angle: %.1f\n", inPlaceAngle[i]*180/M_PI);
       printf("  turningAngleToDist: %.3f\n", turningAngleToDist);
+      PRINT_TRIPLE(inPlaceAxis);
+      logPrintf("driveSign[%d] = %.0f\n", i, driveSign[i]);
+    
     }
 
   }
@@ -296,6 +333,8 @@ int roverController2::readParams(paramParser *p) {
     }
     return 0;
   }
+
+  p->QGET_TRIPLE(origin);
 
   p->GET_DOUBLE(steeringKp);
   p->GET_DOUBLE(steeringKv);
@@ -463,8 +502,13 @@ int roverController2::crab(double angle, double distance, double vel) {
   for (i = 0; i < wheels.n; i++) {
     driveVel[i] = vel*distToAngle*driveSign[i];
     driveDist[i] = distance*distToAngle*driveSign[i];
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("  wheel %d:  driveDist = %.3f  driveVel = %.3f\n",
+		driveDist[i], driveVel[i]);
+    }
     if (steeringCtrl[i]) {
-      steeringCtrl[i]->followTrajectory(cmdDriveAngle, steeringVel, 2.0);
+      steeringCtrl[i]->followTrajectory(cmdDriveAngle*steeringSign[i], 
+					steeringVel, 2.0);
     }
     if (driveCtrl[i]) {
       driveCtrl[i]->holdPosition();
@@ -499,7 +543,8 @@ int roverController2::ackermann(double radius, double distance, double vel) {
     double angle = atan2(disp(0), disp(1));
 
     if (steeringCtrl[i]) {
-      steeringCtrl[i]->followTrajectory(angle, steeringVel, 2.0);
+      steeringCtrl[i]->followTrajectory(angle*steeringSign[i], 
+					steeringVel, 2.0);
     }
 
     double groundVel = vel*abs(disp)/fabs(radius);
@@ -511,7 +556,7 @@ int roverController2::ackermann(double radius, double distance, double vel) {
       driveCtrl[i]->holdPosition();
     }
 
-    if (verboseLevel >= SO_DEBUG) {
+    if (verboseLevel >= SO_INFO) {
       logPrintf("  steeringAngle[%d] = %.3f\n  ", i, angle);
       PRINT_TRIPLE(disp);
       logPrintf("    driveVel[i] = %.3f\n", driveVel[i]);
@@ -552,7 +597,7 @@ int roverController2::turnInPlace(double heading, double vel) {
       driveCtrl[i]->holdPosition();
     }
 
-    if (verboseLevel >= SO_DEBUG) {
+    if (verboseLevel >= SO_INFO) {
       logPrintf("  steeringAngle[%d] = %.3f\n", i, inPlaceAngle[i]);
       logPrintf("   driveVel[i] = %.3f\n", driveVel[i]);
       logPrintf("   driveDist[i] = %.3f\n", driveDist[i]);

@@ -23,7 +23,7 @@ char auxFunc0[80] = "glDisplayInit";
 #cfg0
 double initPosX = 0;
 double initPosY = 1.5;
-double initPosZ = 0.6;    
+double initPosZ = 0.8;    
 double initQR = 1;
 double initQI = 0;
 double initQJ = 0;
@@ -81,7 +81,7 @@ double gravityZ = -3.68;
 #component0
 char class[80] = "roverController2";
 char label[80] = "controller";
-int verboseLevel = 4;
+int verboseLevel = 3;
 int enabled = 1;
 int alwaysUpdate = 1;
 double maxDt = 0.01;
@@ -94,9 +94,11 @@ double driveKvt = 2;
 double driveKvi = 0.1;
 double driveMaxAcc = 6.28;
 
-double steeringKp = 8;
-double steeringKv = 4;
-double steeringKi = 0.5;
+double steeringKp = 100;
+double steeringKv = 30;
+double steeringKi = 10.0;
+double steeringKvt = 10.0;
+double steeringKat = 10.0;
 double steeringThresh = 8.0;
 
 /**********************************************************************/

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: jointController.cxx,v 1.23 2002/01/28 03:44:54 xrayjones Exp $
+//   $Id: jointController.cxx,v 1.24 2002/03/14 23:08:51 xrayjones Exp $
 //
 // Change history:
 //   $Log: jointController.cxx,v $
+//   Revision 1.24  2002/03/14 23:08:51  xrayjones
+//   Working on controller
+//
 //   Revision 1.23  2002/01/28 03:44:54  xrayjones
 //   Working on getting ff code working again
 //
@@ -237,6 +240,8 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
     
   case TRAJECTORY:
     // first, check ending conditions
+    logPrintf("relT: %.3f  timeout: %.3f  tt: %.3f\n",
+	      relT, timeout, tt);
     if (relT > timeout) {
       // timed out; set status to CTRL_ERROR and hold current position, but
       // don't switch modes
@@ -287,17 +292,28 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
       torque = kvt*v + kv*(v - vfilt) + kp*(p - jt->pos(jdim)) + ki*errorI;
 
     } else {
-      if (relT > tt) relT = tt;
-      relT = tt-relT;
-      v = relT*acc;
-      p = goalP - 0.5*acc*sq(relT);
+      logPrintf("sjc %d: after decBeginT\n", idx);
+      logPrintf("relT: %.3f  tt: %.3f\n", relT, tt);
+      if (relT > tt) {
+	logPrintf("giving up; switching to position mode\n");
+	logPrintf("error: %.3f deg\n", (p - jt->pos(jdim))*RAD2DEG);
+	logPrintf("errorI: %.3f  vfilt: %.3f\n", errorI, vfilt);
+	relT = errorI;
+	setPositionCommand(goalP, timeout);
+	torque = (p - jt->pos(jdim))*kp - vfilt*kv + errorI*ki;
+	errorI = relT;
+      } else {
+	relT = tt-relT;
+	v = relT*acc;
+	p = goalP - 0.5*acc*sq(relT);
 
-      if (t > lastTime) errorI += (p - jt->pos(jdim))*dt;
+	if (t > lastTime) errorI += (p - jt->pos(jdim))*dt;
 
-      torque = -kat*acc + kvt*v + kv*(v - vfilt) + kp*(p - jt->pos(jdim)) +
-	ki*errorI;
+	torque = -kat*acc + kvt*v + kv*(v - vfilt) + kp*(p - jt->pos(jdim)) +
+	  ki*errorI;
+      }
     }
-    if (verboseLevel >= SO_ULTRASPEW) {
+    if (verboseLevel >= SO_DEBUG) {
       logPrintf("sjc-%d trajectory torque: %.3f  jt = %.3f  goalP = %.3f\n", 
 		idx, torque, jt->pos(jdim), goalP);
     }
@@ -408,8 +424,8 @@ int singleJointController::followTrajectory(double goalPosition,
     acc = -maxAcc;
   }
   if (verboseLevel >= SO_DEBUG) {
-    logPrintf("sjc::followTrajectory(%.3f, %.3f, %.3f)\n",
-	      goalPosition, maxVelocity, Timeout);
+    logPrintf("sjc(%d)::followTrajectory(%.3f, %.3f, %.3f)\n",
+	      idx, goalPosition, maxVelocity, Timeout);
     logPrintf("  goalP: %.3f  jt->pos(jdim): %.3f  acc: %.3f\n",
 	      goalP, jt->pos(jdim), acc);
   }
