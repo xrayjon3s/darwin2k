@@ -176,7 +176,10 @@ void initCfgGUI(int &argc, char *argv[],
   cfg = Cfg;
   theDisp = disp;
 
-  fl_initialize(&argc, argv, "displayCfg controls", NULL, 0);
+  if (!formsInitialized) {
+    fl_initialize(&argc, argv, "displayCfg controls", NULL, 0);
+    formsInitialized = 1;
+  }
   initializedDisplay = 1;
 
   theCfgGui = create_form_cfgGui();

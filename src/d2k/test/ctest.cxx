@@ -195,8 +195,6 @@ void main(int argc, char *argv[]) {
     int lastSteps = s->numTotalSteps;
     double dt = s->adaptiveStep(displayDt);
     t += dt;
-    logPrintf("%.3f ", dt);
-    fflush(logFP);
 
     if (ev->updateDisplay()) exit(-1); 
   }

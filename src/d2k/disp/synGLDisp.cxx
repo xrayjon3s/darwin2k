@@ -116,7 +116,10 @@ synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize,
   glGenLists(1);
 
   /* create display */
-  fl_initialize(&n, &dummy, "Evaluator", NULL, 0);
+  if (!formsInitialized) {
+    fl_initialize(&n, &dummy, "Evaluator", NULL, 0);
+    formsInitialized = 1;
+  }
   glform = create_form_synGLForm();
 
   // install event handlers for our OpenGL canvas

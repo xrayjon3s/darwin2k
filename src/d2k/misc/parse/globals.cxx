@@ -69,6 +69,7 @@ int useKinematicFriction = 1;
 double MECHpartConnectionDist = -1;
 double MECHmoduleConnectionDist = -1;
 double MECHjointConnectionDist = -1;
+int formsInitialized = 0;
 
 // matrix stuff 
 int ludVerboseLevel = SO_WARNINGS;

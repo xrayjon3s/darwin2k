@@ -128,7 +128,10 @@ void evalDisplayGUI::init(ptrList *metrics) {
   }
 
   if (!gui) {
-    fl_initialize(&n, &dummy, "Evaluator", NULL, 0);
+    if (!formsInitialized) {
+      fl_initialize(&n, &dummy, "Evaluator", NULL, 0);
+      formsInitialized = 1;
+    }
     gui = create_form_evalGUI();
     fl_show_form(gui->evalGUI, FL_PLACE_CENTER|FL_FREE_SIZE,FL_FULLBORDER,
 		 "Evaluator");
