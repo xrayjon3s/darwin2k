@@ -29,6 +29,7 @@
 #include <dynoAux.h>
 #include <configuration.h>
 #include <collision.h>
+#include <evaluator.h>
 #include <synDB.h>
 #include <paramParser.h>
 
@@ -46,14 +47,14 @@ int parseObstacleFile(const char *filename, ptrList *objects,
 //////////////////////////////////////////////////////////////////////
 
 collisionDetector::collisionDetector(void) {
-  cd = NULL;
+  dc = NULL;
   addCfgLinks = 1;
   checkJointLimits = 0;
   createITris = 0;
+  onlyFirst = 1;
 }
 
 collisionDetector::~collisionDetector(void) {
-  delete cd;
 }
 
 int collisionDetector::init(configuration *Cfg) {
@@ -61,11 +62,17 @@ int collisionDetector::init(configuration *Cfg) {
 
   cfg = Cfg;  
 
-  if (!cd) cd = new dynoCollisionDetector;
+  dc = daAddContactor(ev->ds);
 
   if (addCfgLinks) {
+    int flags = DYNO_CHECK_OBSTACLE_COLLISIONS;
+
+    if (checkSelfCollisions) {
+      flags |= DYNO_CHECK_LINK_COLLISIONS;
+    }
     for (i = 0; i < cfg->mech->numLinks(); i++) {
-      cd->addLinkModel(cfg->mech->getLink(i));
+      dc->addLink(cfg->mech->getLink(i), dynoContactor::DETECT_ONLY, 0, 0, 
+		  flags);
     }
   }
 
@@ -74,9 +81,6 @@ int collisionDetector::init(configuration *Cfg) {
 
 int collisionDetector::cleanup(void) {
   if (!cfg) return 1;
-  if (cd) delete cd;
-  cd = NULL;
-
   return evComponent::cleanup();
 }
 
@@ -89,6 +93,7 @@ int collisionDetector::readParams(paramParser *p) {
   p->QGET_INT(verboseLevel);
   p->QGET_INT(createITris);
   p->QGET_INT(addCfgLinks);
+  p->QGET_INT(onlyFirst);
   if (readObstacles) {
     if (!p->GET_STRING(obstacleFilename)) {
       if (verboseLevel > SO_ERRORS) {
@@ -99,25 +104,17 @@ int collisionDetector::readParams(paramParser *p) {
     }
   }
 
-  if (cd) delete cd;
+  if (dc) delete dc;
   
   if (readObstacles) {
-    cd = new dynoCollisionDetector;
-
-    if (!parseObstacleFile(obstacleFilename, &obstacles, createITris,
-			   verboseLevel)) {
+    dc = daInitializeObstacles(ev->ds, obstacleFilename);
+    if (dc->verboseLevel < verboseLevel) dc->verboseLevel = verboseLevel;
+    if (!dc) {
       if (verboseLevel >= SO_ERRORS) {
 	logError("collisionDetector::readParams");
 	logPrintf("  couldn't parse obstacle file %s\n", obstacleFilename);
       }
       return 0;
-    }
-    for (int i = 0; i < obstacles.n; i++) {
-      if (!cd->addObstacle((cdPolyhedronObstacle *)obstacles(i))) {
-	logError("collisionDetector::readParams");
-	logPrintf("  dynoCollisionDetector::addObstacle failed\n");
-	return 0;
-      }
     }
   }
 
@@ -129,7 +126,7 @@ int collisionDetector::checkCollisions(void) {
 
   numCollisions = 0;
 
-  if (cd) numCollisions = cd->checkCollisions();
+  if (dc) numCollisions = dc->checkCollisions(onlyFirst);
   else {
     logError("collisionDetector::checkCollisions");
     logPrintf("  no dynoCollisionDetector!\n");
@@ -157,6 +154,7 @@ int collisionDetector::checkCollisions(void) {
   return numCollisions;
 }
 
+#if 0
 //////////////////////////////////////////////////////////////////////
 // ptrList *collisionDetector::computeIntersections(void)
 //   returns a ptrList of cdObjectIntersections.
@@ -164,13 +162,15 @@ int collisionDetector::checkCollisions(void) {
 //   contents when done with it.
 //////////////////////////////////////////////////////////////////////
 ptrList *collisionDetector::computeIntersections(void) {
-  if (!cd) {
+\  if (!cd) {
     logError("collisionDetector::computeIntersections");
     logPrintf("  no dynoCollisionDetector!\n");
     return NULL;
   }
-  return cd->computeIntersections();
+
+  return cd->computeIntersections(onlyFirst);
 }
+#endif
 
 int parseObstacleFile(const char *filename, ptrList *objects, 
 		      int createITris, int verboseLevel) {

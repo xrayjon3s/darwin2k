@@ -1225,6 +1225,30 @@ synDisplay *initDisplay(evaluator *ev, configuration *cfg,
     }
   }
 
+  for (i = 0; i < ev->ds->numObjects(); i++) {
+    dynoObject *obj = ev->ds->getObject(i);
+    if (IS_OF_TYPE(obj, dynoContactor, 1)) {
+      dynoContactor *dc = (dynoContactor *)obj;
+      if (dc) {
+	if (synDisp->verboseLevel >= SO_INFO) {
+	  logPrintf("found terrain model; dc = %p\n", dc);
+	}
+	if (synDisp->verboseLevel >= SO_INFO) {
+	  logPrintf("createObjDisplay: Found dynoCollisionDetector\n",
+		    dc->cd ? dc->cd->objects->n : 0);
+	}
+	for (int j = 0; j < dc->cd->obstacles->n; j++) {
+	  cdPolyhedronObstacle *o = dc->cd->getObstacle(j);
+	  if (synDisp->verboseLevel >= SO_INFO) {
+	    logPrintf("  creating mpoly display\n");
+	  }
+	  new mpolyGLDisplay(o->p, synDisp);
+	}
+	break;
+      }
+    } 
+  }
+
   synDisp->updateDisplay();
   fl_raise_form(synDisp->glform->synGLForm);
 #if 0
@@ -1248,42 +1272,6 @@ int createObjDisplay(synObject *c, synDisplay *d) {
     new pathDisplay((path *)c, synDisp);
     handled = 1;
 #endif	
-  } else if (IS_OF_TYPE(c, terrainModel, 1)) {
-    terrainModel *tm = (terrainModel *)c;
-    dynoContactor *dc = tm->dc;
-    if (dc) {
-      if (d->verboseLevel >= SO_INFO) {
-	logPrintf("found terrain model; dc = %p\n", dc);
-      }
-      if (!dc || !dc->cd) return 1;
-      if (d->verboseLevel >= SO_INFO) {
-	logPrintf("createObjDisplay: Found dynoCollisionDetector\n",
-		  dc->cd ? dc->cd->objects->n : 0);
-      }
-      for (int j = 0; j < dc->cd->obstacles->n; j++) {
-	cdPolyhedronObstacle *o = dc->cd->getObstacle(j);
-	if (d->verboseLevel >= SO_INFO) {
-	  logPrintf("  creating mpoly display\n");
-	}
-	new mpolyGLDisplay(o->p, synDisp);
-      }
-      handled = 1;
-    }
-  } else if (IS_OF_TYPE(c, collisionDetector, 1)) {
-    collisionDetector *cd = (collisionDetector *)c;
-    if (d->verboseLevel >= SO_INFO) {
-      logPrintf("createObjDisplay: Found collisionDetector, %d objects\n",
-		cd->cd ? cd->cd->objects->n : 0);
-    }
-    if (!cd->cd) return 0;
-    for (int j = 0; j < cd->cd->obstacles->n; j++) {
-      cdPolyhedronObstacle *o = cd->cd->getObstacle(j);
-      if (d->verboseLevel >= SO_INFO) {
-	logPrintf("  creating mpoly display\n");
-      }
-      new mpolyGLDisplay(o->p, synDisp);
-    }
-    handled = 1;
-  }
+  } 
   return handled;
 }

@@ -93,4 +93,5 @@ mpoly *daReadElevationMap(FILE *fp,
 			  float *color = NULL,
 			  int averageNormals = 1);
 
+dynoContactor *daAddContactor(dynamicSystem *ds);
 #endif /* INCdynoAux_h */

@@ -104,6 +104,7 @@ int dynoContactor::update(int &violated, int shortCircuit) {
 //######################################################################
 cdRecord *dynoContactor::addLink(link *l, contactType type, 
 				 double muS, double muD,
+				 int flags,
 				 ptrList *whichParts,
 				 userContactCB *cb, void *userData) {
   if (type == CYLINDER || type == SPHERE) {
@@ -115,7 +116,7 @@ cdRecord *dynoContactor::addLink(link *l, contactType type,
   cdRecord *rec = new cdRecord(l, type, muS, muD, cb, userData);
   recs.addPtr(rec);
 
-  if (!cd->addLinkModel(l, whichParts, rec)) {
+  if (!cd->addLinkModel(l, flags, whichParts, rec)) {
     logError("dynoContactor::addLink");
     logPrintf("  dynoCollisionDetector::addLinkModel failed\n");
     delete rec;
@@ -126,8 +127,10 @@ cdRecord *dynoContactor::addLink(link *l, contactType type,
   return rec;
 }
 
-cdRecord *dynoContactor::addRollingLink(link *l, contactType type, double muS, 
+cdRecord *dynoContactor::addRollingLink(link *l, contactType type, 
+					double muS, 
 					double muD, dynoWheelInfo *winfo,
+					int flags,
 					ptrList *whichParts) {
   if (type != CYLINDER && type != SPHERE) {
     logError("dynoContactor::addRollingLink");
@@ -138,7 +141,7 @@ cdRecord *dynoContactor::addRollingLink(link *l, contactType type, double muS,
   cdRecord *rec = new cdRecord(l, type, muS, muD, NULL, winfo);
   recs.addPtr(rec);
 
-  if (!cd->addLinkModel(l, whichParts, rec)) {
+  if (!cd->addLinkModel(l, flags, whichParts, rec)) {
     logError("dynoContactor::addLink");
     logPrintf("  dynoCollisionDetector::addLinkModel failed\n");
     delete rec;
@@ -160,12 +163,13 @@ cdRecord *dynoContactor::addRollingLink(link *l, contactType type, double muS,
 //######################################################################
 int dynoContactor::addMechanism(mechanism *m, contactType type, 
 				double muS, double muD,
+				int flags,
 				userContactCB *cb,
 				void *userData) {
   int i;
 
   for (i = 0; i < m->numLinks(); i++) {
-    if (!addLink(m->getLink(i), type, muS, muD, NULL, cb, userData)) {
+    if (!addLink(m->getLink(i), type, muS, muD, flags, NULL, cb, userData)) {
       logError("dynoContactor::addMechanism");
       logPrintf("  addLink failed for link %d\n", i);
       return 0;
@@ -280,13 +284,17 @@ int dynoContactor::removeObject(cdRecord *rec) {
   return 1;
 }
 
+int dynoContactor::checkCollisions(int onlyFirst) {
+  return cd->checkCollisions(onlyFirst);
+}
+
 //######################################################################
 //
 // int dynoContactor::computeContacts(void)
 //
 //######################################################################
 
-int dynoContactor::computeContacts(int shortCircuit, int detectOnly) {
+int dynoContactor::computeContacts(int shortCircuit) {
   int i, j, k;
   int retval = 1;
   ptrList *patches = NULL;

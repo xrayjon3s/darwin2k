@@ -141,6 +141,9 @@ public:
   /// the link being checked for collisions
   link *l;
 
+  /// indicates what collision/contact checking is desired
+  int flags;
+
   MAKE_COVER_FUNCTIONS(cdBody);
   DECLARE_PARENT_CLASS(cdObject);
 
@@ -168,10 +171,10 @@ enum dynoCollisionOperation { NONE = 0,
 class cdPair {
 public:
   cdObject *o1, *o2;
-  dynoCollisionOperation flags;
+  int flags;
 
-  cdPair(cdObject *O1 = NULL, cdObject *O2 = NULL,
-	 dynoCollisionOperation flags) { o1 = O1; o2 = O2; flags = Flags; }
+  cdPair(cdObject *O1, cdObject *O2,
+	 int Flags) { o1 = O1; o2 = O2; flags = Flags; }
 };
 
 /** Indicates the level of mechanism self-collisions that should be checked
@@ -272,7 +275,7 @@ public:
    * example, wheel-terrain contacts are being computed and parts of the
    * wheel link that are not on the rim of the wheel should be ignored.
    */
-  cdBody *addLinkModel(link *l, dynoCollisionOperation op, 
+  cdBody *addLinkModel(link *l, int flags, 
 		       ptrList *whichParts = NULL, 
 		       void *userData = NULL);
 
@@ -405,7 +408,9 @@ class dynoContactor : public dynoComponent {
    * in whichParts will be ignored. Returns the cdRecord created for
    * the link, in case the caller wishes to change any of its values, or
    * NULL if there's an error. */
-  cdRecord *addLink(link *l, contactType type, double muS, double muD,
+  cdRecord *addLink(link *l, contactType type, 
+		    double muS, double muD,
+		    int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS,
 		    ptrList *whichParts = NULL,
 		    userContactCB *cb = NULL, void *userData = NULL);
 
@@ -417,8 +422,10 @@ class dynoContactor : public dynoComponent {
    * in whichParts will be ignored. Returns the cdRecord created for
    * the link, in case the caller wishes to change any of its values, or
    * NULL if there's an error. */ 
-  cdRecord *addRollingLink(link *l, contactType type, double muS, double muD,
+  cdRecord *addRollingLink(link *l, contactType type, 
+			   double muS, double muD,
 			   dynoWheelInfo *winfo,
+			   int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS,
 			   ptrList *whichParts = NULL);
 
   /** adds a fixed object with the specified friction coefficients to the
@@ -430,6 +437,7 @@ class dynoContactor : public dynoComponent {
    * all links in the object.  If cb is non-NULL, then it will be called
    * when any contacts are detected */
   int addMechanism(mechanism *m, contactType type, double muS, double muD,
+		   int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS, 
 		   userContactCB *cb = NULL, void *userData = NULL);
 
   /// removes l from the contactor and frees any associated memory
@@ -457,6 +465,9 @@ class dynoContactor : public dynoComponent {
   /// returns the ith cdRecord
   cdRecord *getRecord(int i) { return (cdRecord *)recs(i); }
   
+  /// checks objects for collisions, but doesn't compute contacts
+  int checkCollisions(int onlyFirst = 1);
+
 protected:
   int findExistingContact(dynoContact *dc);
   int computeContacts(int shortCircuit);

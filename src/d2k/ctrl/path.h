@@ -36,6 +36,7 @@ class ptrList;
 class endPointRec;
 class payload;
 class paramParser;
+class dynoContactor;
 
 #ifdef D2K_INTERNAL
 # include <evComponent.h>

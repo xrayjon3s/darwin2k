@@ -42,7 +42,9 @@ int locomotorModule::addContactInfo(dynoContactor *dc) {
   if (isCompliant()) {
     cdRecord *rec = dc->addLink(tcpPart->l, 
 				dynoContactor::COMPLIANT,
-				1.0, 1.0, contactParts);
+				1.0, 1.0, 
+				DYNO_COMPUTE_OBSTACLE_CONTACTS,
+				contactParts);
     if (rec) {
       rec->kp = kp;
       rec->kv = kv;
@@ -50,7 +52,9 @@ int locomotorModule::addContactInfo(dynoContactor *dc) {
     }
   } else {
     if (dc->addLink(tcpPart->l, dynoContactor::POINT,
-		    1.0, 1.0, contactParts)) retval = 1;
+		    1.0, 1.0, 
+		    DYNO_COMPUTE_OBSTACLE_CONTACTS,
+		    contactParts)) retval = 1;
   }
   return retval;
 }
@@ -69,7 +73,8 @@ int wheelModule::addContactInfo(dynoContactor *dc) {
 
   if (isCompliant()) {
     rec = dc->addLink(tcpPart->l, dynoContactor::COMPLIANT,
-		      1.0, 1.0, contactParts);
+		      1.0, 1.0, DYNO_COMPUTE_OBSTACLE_CONTACTS,
+		      contactParts);
     if (rec) {
       retval = 1;
       rec->kp = kp;
@@ -80,7 +85,9 @@ int wheelModule::addContactInfo(dynoContactor *dc) {
     else ctype = dynoContactor::SPHERE;
 
     if (dc->addRollingLink(tcpPart->l, ctype,  
-			   1.0, 1.0, winfo, contactParts)) {
+			   1.0, 1.0, winfo, 
+			   DYNO_COMPUTE_OBSTACLE_CONTACTS,
+			   contactParts)) {
       retval = 1;
     }
   }
@@ -287,7 +294,9 @@ int balloonWheel::addContactInfo(dynoContactor *dc) {
 #if USE_BALLOON_INFLUENCE
   cdRecord *rec = dc->addLink(tcpPart->l, 
 			      dynoContactor::POINT,
-			      1.0, 1.0, contactParts);
+			      1.0, 1.0, 
+			      DYNO_COMPUTE_OBSTACLE_CONTACTS,
+			      contactParts);
   rec->objectCB = contactObjCB;
   rec->objectCBdata = this;
   rec->kp = kp;
@@ -295,7 +304,9 @@ int balloonWheel::addContactInfo(dynoContactor *dc) {
 #else
   cdRecord *rec = dc->addLink(tcpPart->l, 
 			      dynoContactor::COMPLIANT,
-			      1.0, 1.0, contactParts);
+			      1.0, 1.0, 
+			      DYNO_COMPUTE_OBSTACLE_CONTACTS,
+			      contactParts);
   rec->objectCB = NULL;
   rec->objectCBdata = NULL;
   rec->kp = kp;

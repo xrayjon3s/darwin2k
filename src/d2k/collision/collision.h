@@ -44,12 +44,13 @@ class configuration;
 
 class collisionDetector : public evComponent {
 public:
-  dynoCollisionDetector *cd;
+  dynoContactor *dc;
   int numCollisions;
   int addCfgLinks;
   int createITris;
   int checkSelfCollisions;
   int checkJointLimits;
+  int onlyFirst;
   ptrList obstacles;
 
   MAKE_COVER_FUNCTIONS(collisionDetector);
@@ -69,7 +70,9 @@ public:
   // new methods for collisionDetector
   ////////////////////////////////////////
   int checkCollisions(void);
+#if 0
   ptrList *computeIntersections(void);
+#endif
 };
 
 #endif /* INCcollision_h */

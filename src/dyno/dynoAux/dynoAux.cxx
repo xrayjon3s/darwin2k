@@ -25,6 +25,22 @@
 #include <dynoAux.h>
 #include <dynoCollision.h>
 
+dynoContactor *daAddContactor(dynamicSystem *ds) {
+  int i;
+  
+  for (i = 0; i < ds->numObjects(); i++) {
+    dynoObject *obj = ds->getObject(i);
+    if (IS_OF_TYPE(obj, dynoContactor, 1)) {
+      return (dynoContactor *)obj;
+    }
+  }
+
+  dynoContactor *dc = new dynoContactor();
+  ds->addObject(dc);
+
+  return dc;
+}
+
 ptrList *daReadObstacles(FILE *fp, int &error) {
   ptrList *p = NULL;
   int failed = 0;
@@ -159,8 +175,7 @@ dynoContactor *daInitializeObstacles(dynamicSystem *ds, const char *filename) {
     return 0;
   }
 
-  dynoContactor *dc = new dynoContactor();
-  ds->addObject(dc);
+  dynoContactor *dc = daAddContactor(ds);
 
   if (obstacles && obstacles->n) {
     for (i = 0; i < obstacles->n; i++) {

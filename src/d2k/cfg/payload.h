@@ -32,7 +32,7 @@
 #endif
 
 class cdBody;
-class collisionDetector;
+class dynoContactor;
 
 /** A class for single-rigid-body payloads. 
  * The payload class represents payloads that can be attached to
@@ -50,7 +50,7 @@ public:
   /// the link representing the payload
   link *l;
 
-  collisionDetector *cd;
+  dynoContactor *dc;
 
   /// a list of connectors for the payload
   ptrList *connectors;
@@ -66,6 +66,8 @@ public:
 
   /// initial orientation 
   quaternion initialQ;   
+
+  int collisionFlags;
   
   MAKE_COVER_FUNCTIONS(payload);
   DECLARE_PARENT_CLASS(evComponent);

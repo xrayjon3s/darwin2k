@@ -279,6 +279,7 @@ cdPolyhedronObstacle::~cdPolyhedronObstacle(void) {
 
 cdBody::cdBody(const char *Name) : cdObject(Name) {
   l = NULL;
+  flags = 0;
 }
 
 
@@ -357,7 +358,7 @@ void dynoCollisionDetector::freeIntersectionList(ptrList *oiList) {
 }
 
 cdBody *dynoCollisionDetector::addLinkModel(link *l, 
-					    dynoCollisionOperation op,
+					    int flags,
 					    ptrList *whichParts, 
 					    void *userData) {
   if (!links) links = new ptrList();
@@ -365,7 +366,7 @@ cdBody *dynoCollisionDetector::addLinkModel(link *l,
   // first, create cdBodies for the root
   //
   cdBody *b = new cdBody;
-  b->flags = op;
+  b->flags = flags;
   b->userData = userData;
   b->setLink(l, whichParts, createITris);
   links->addPtr(b);
@@ -436,7 +437,7 @@ int dynoCollisionDetector::addObject(cdObject *o) {
   objects->addPtr(o);
   o->index = objects->n-1;
   o->processed = 0;
-  if (pairs) {
+  if (checkPairs || contactPairs) {
     //only call createPairs here if we need to update
     if (checkMultiLink) retval &= createPairs();  
     else retval &= createLinkObstaclePairs();
@@ -454,7 +455,7 @@ int dynoCollisionDetector::addObjects(ptrList *p) {
     o->index = objects->n-1;
     o->processed = 0;
   }
-  if (pairs) { 
+  if (checkPairs || contactPairs) { 
     //only call createPairs here if we need to update
     if (checkMultiLink) retval &= createPairs();  
     else retval &= createLinkObstaclePairs();
@@ -464,7 +465,7 @@ int dynoCollisionDetector::addObjects(ptrList *p) {
 }
 
 static int computePairFlags(cdObject *o1, cdObject *o2) {
-  int pairFlag = 0;
+  int pairFlags = 0;
 
   if (IS_OF_TYPE(o1, cdBody, 1)) {
     cdBody *b = (cdBody *)o1;
@@ -474,21 +475,21 @@ static int computePairFlags(cdObject *o1, cdObject *o2) {
 
       if ((b->flags & DYNO_CHECK_LINK_COLLISIONS) ||
 	  (b2->flags & DYNO_CHECK_LINK_COLLISIONS)) {
-	pairFlag |= (int)DYNO_CHECK_LINK_COLLISIONS;
+	pairFlags |= (int)DYNO_CHECK_LINK_COLLISIONS;
       } 
 
       if ((b->flags & DYNO_COMPUTE_LINK_CONTACTS) ||
 	  (b2->flags & DYNO_COMPUTE_LINK_CONTACTS)) {
-	pairFlag |= (int)DYNO_COMPUTE_LINK_CONTACTS;
+	pairFlags |= (int)DYNO_COMPUTE_LINK_CONTACTS;
       } 
 
     } else {
       // o2 is an obstacle
       if (b->flags & DYNO_CHECK_OBSTACLE_COLLISIONS) {
-	pairFlag |= DYNO_CHECK_OBSTACLE_COLLISIONS;
+	pairFlags |= DYNO_CHECK_OBSTACLE_COLLISIONS;
       }
       if (b->flags & DYNO_COMPUTE_OBSTACLE_CONTACTS) {
-	pairFlag |= DYNO_COMPUTE_OBSTACLE_CONTACTS;
+	pairFlags |= DYNO_COMPUTE_OBSTACLE_CONTACTS;
       }
     }
   } else {
@@ -498,16 +499,16 @@ static int computePairFlags(cdObject *o1, cdObject *o2) {
       cdBody *b2 = (cdBody *)o2;
 
       if (b2->flags & DYNO_CHECK_OBSTACLE_COLLISIONS) {
-	pairFlag |= DYNO_CHECK_OBSTACLE_COLLISIONS;
+	pairFlags |= DYNO_CHECK_OBSTACLE_COLLISIONS;
       }
       if (b2->flags & DYNO_COMPUTE_OBSTACLE_CONTACTS) {
-	pairFlag |= DYNO_COMPUTE_OBSTACLE_CONTACTS;
+	pairFlags |= DYNO_COMPUTE_OBSTACLE_CONTACTS;
       }
       
     }
   }
 
-  return pairFlag;
+  return pairFlags;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -521,7 +522,7 @@ int dynoCollisionDetector::createPairs(void) {
   int i, j, k;
   cdObject *o1, *o2;
   int updating = 0;
-  int pairFlag = 0;
+  int pairFlags = 0;
 
   if (!objects || objects->n == 0) return 1;
 
@@ -537,7 +538,7 @@ int dynoCollisionDetector::createPairs(void) {
 
     for (j = i+1; j < objects->n; j++) {
       o2 = getObject(j);
-      pairFlag = 0;
+      pairFlags = 0;
 
       if (updating && o2->processed) continue;
       if (o1->fixed && o2->fixed) continue;
@@ -550,25 +551,25 @@ int dynoCollisionDetector::createPairs(void) {
 	  }
 	}
       } 
-      pairFlag = computePairFlag(o1, o2);
-      if (pairFlag && (!o1->ignoreList || k == o1->ignoreList->n)) {
+      pairFlags = computePairFlags(o1, o2);
+      if (pairFlags && (!o1->ignoreList || k == o1->ignoreList->n)) {
 
-	if ((pairFlag & DYNO_CHECK_OBSTACLE_COLLISIONS) ||
-	    (pairFlag & DYNO_CHECK_LINK_COLLISIONS)) {
-	  cdPair *pair = new cdPair(o1, o2, pairFlag);
+	if ((pairFlags & DYNO_CHECK_OBSTACLE_COLLISIONS) ||
+	    (pairFlags & DYNO_CHECK_LINK_COLLISIONS)) {
+	  cdPair *pair = new cdPair(o1, o2, pairFlags);
 	  checkPairs->addPtr(pair);
 	}
 	    
-	if ((pairFlag & DYNO_COMPUTE_OBSTACLE_CONTACTS) ||
-	    (pairFlag & DYNO_COMPUTE_LINK_CONTACTS)) {
-	  cdPair *pair = new cdPair(o1, o2, pairFlag);
+	if ((pairFlags & DYNO_COMPUTE_OBSTACLE_CONTACTS) ||
+	    (pairFlags & DYNO_COMPUTE_LINK_CONTACTS)) {
+	  cdPair *pair = new cdPair(o1, o2, pairFlags);
 	  contactPairs->addPtr(pair);
 	}
 	    
-	if (pairFlag && verboseLevel >= SO_DEBUG) {
+	if (pairFlags && verboseLevel >= SO_DEBUG) {
 	  logPrintf("adding pair %s (%p) and %s (%p) (flags = %d)\n",
-		    pair->o1->name, pair->o1,
-		    pair->o2->name, pair->o2, pair->flags);
+		    o1->name, o1,
+		    o2->name, o2, pairFlags);
 	}
       }
     }
@@ -585,10 +586,11 @@ int dynoCollisionDetector::createLinkObstaclePairs(void) {
 
   if (!links || links->n == 0 || !obstacles || !obstacles->n) return 1;
 
-  if (pairs) {
+  if (checkPairs || contactPairs) {
     updating = 1;
   } else {
-    pairs = new ptrList;
+    contactPairs = new ptrList;
+    checkPairs = new ptrList;
   }
 
   for (int i = 0; i < links->n; i++) {
@@ -599,8 +601,8 @@ int dynoCollisionDetector::createLinkObstaclePairs(void) {
       if (updating && b->processed && o->processed) continue;
 
       int k;
-      if (!(b->flags & CHECK_OBSTACLE_COLLISIONS) && 
-	  !(b->flags & COMPUTE_OBSTACLE_CONTACTS)) {
+      if (!(b->flags & DYNO_CHECK_OBSTACLE_COLLISIONS) && 
+	  !(b->flags & DYNO_COMPUTE_OBSTACLE_CONTACTS)) {
 	continue;
       }
       if (b->ignoreList) {
@@ -609,18 +611,18 @@ int dynoCollisionDetector::createLinkObstaclePairs(void) {
 	}
       } 
       if (!b->ignoreList || k == b->ignoreList->n) {
-	if (b->flags & CHECK_OBSTACLE_COLLISIONS) {
-	  cdPair *pair = new cdPair(b, o, CHECK_OBSTACLE_COLLISIONS);
+	if (b->flags & DYNO_CHECK_OBSTACLE_COLLISIONS) {
+	  cdPair *pair = new cdPair(b, o, DYNO_CHECK_OBSTACLE_COLLISIONS);
 	  checkPairs->addPtr(pair);
 	}
-	if (b->flags & COMPUTE_OBSTACLE_CONTACTS) {
-	  cdPair *pair = new cdPair(b, o, COMPUTE_OBSTACLE_CONTACTS);
+	if (b->flags & DYNO_COMPUTE_OBSTACLE_CONTACTS) {
+	  cdPair *pair = new cdPair(b, o, DYNO_COMPUTE_OBSTACLE_CONTACTS);
 	  contactPairs->addPtr(pair);
 	}
 	if (verboseLevel >= SO_DEBUG) {
 	  logPrintf("adding pair %s (%p) and %s (%p)\n",
-		    pair->o1->name, pair->o1,
-		    pair->o2->name, pair->o2);
+		    b->name, b,
+		    o->name, o);
 	}
       }
     }
@@ -636,14 +638,24 @@ int dynoCollisionDetector::createLinkObstaclePairs(void) {
 }
 
 int dynoCollisionDetector::clearPairs(void) {
-  if (!pairs) return 1;
-  
-  for (int i = 0; i < pairs->n; i++) {
-    delete getPair(i);
+  if (!checkPairs && !contactPairs) return 1;
+
+  if (checkPairs) {
+    for (int i = 0; i < checkPairs->n; i++) {
+      delete getCheckPair(i);
+    }
   }
 
-  delete pairs;
-  pairs = NULL;
+  if (contactPairs) {
+    for (int i = 0; i < contactPairs->n; i++) {
+      delete getContactPair(i);
+    }
+  }
+
+  delete contactPairs;
+  delete checkPairs;
+  contactPairs = NULL;
+  checkPairs = NULL;
 
   return 1;
 }
@@ -765,10 +777,10 @@ ptrList *dynoCollisionDetector::computeIntersections(void) {
 
   numCollisions = 0;
 
-  if (!pairs) return NULL;
+  if (!contactPairs || !contactPairs->n) return NULL;
 
-  for (i = 0; i < pairs->n; i++) {
-    cdPair *p = getPair(i);
+  for (i = 0; i < contactPairs->n; i++) {
+    cdPair *p = getContactPair(i);
 
     if (!p->o1->active || !p->o2->active) continue;
 
@@ -850,7 +862,7 @@ ptrList *dynoCollisionDetector::computeIntersections(void) {
   return allIntersections;
 }
 
-ptrList *createCDBodies(mechanism *mech, int mode, int createITris,
+ptrList *createCDBodies(mechanism *mech, int flags, int mode, int createITris,
 			int verboseLevel) {
   int i, j;
   ptrList *cdbList = new ptrList(mech->numLinks());
@@ -865,6 +877,7 @@ ptrList *createCDBodies(mechanism *mech, int mode, int createITris,
     sprintf(name, "root");
   }
   cdBody *b = new cdBody(name);
+  b->flags = flags;
   b->setLink(l, NULL, createITris);
   cdbList->addPtr(b);
 

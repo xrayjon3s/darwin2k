@@ -35,9 +35,10 @@ DEFINE_CLASS_ID(payload);
 payload::payload(void) {
   connectors = new ptrList(2);
   l = new link;
-  cd = NULL;
   initialQ = 0;
   originPos = 0;
+  collisionFlags = 0;
+  dc = NULL;
 }
 
 payload::~payload(void) {
@@ -73,6 +74,7 @@ int payload::readParams(paramParser *p) {
   }
   p->QGET_TRIPLE(originPos);
   p->QGET_QUATERNION(initialQ);
+  p->QGET_INT(collisionFlags);
 
   normalize(initialQ);
 
@@ -310,19 +312,29 @@ int payload::initFromFile(const char *filename) {
 }
 
 int payload::evInit(evaluator *Ev) {
-  cd = getEvComponentByClassName(Ev,collisionDetector, 1);
   return evComponent::evInit(Ev);
 }
 
 int payload::init(configuration *cfg) {
+  int i;
+
   l->Q = initialQ;
   l->r = matrix(l->Q);
   l->x = l->r*l->com + originPos;
   computeWorldspaceInertia(l->r, l->I, l->Ibody);
   computeWorldspaceInertia(l->r, l->Iinv, l->IbodyInv);
 
-  if (cd && cd->cd) {
-    cd->cd->addLinkModel(l);
+  dc = NULL;
+
+  for (i = 0; i < ev->ds->numObjects(); i++) {
+    dynoObject *obj = ev->ds->getObject(i);
+    if (IS_OF_TYPE(obj, dynoContactor, 1)) {
+      dc = (dynoContactor *)obj;
+    }
+  }
+
+  if (collisionFlags && dc) {
+    dc->addLink(l, dynoContactor::POINT, 0, 0, collisionFlags);
   } 
 
   evComponent::init(cfg);

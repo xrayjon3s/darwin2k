@@ -1,16 +1,16 @@
 CXXFLAGS = -g
 d2klib_LIBRARIES = libdyno.a
 libdyno_a_SOURCES = \
+	collision.cxx\
+	contactor.cxx\
 	mechanism.cxx\
 	dynamicSystem.cxx\
 	influence.cxx\
 	constraint.cxx\
 	svals.cxx\
-	contactor.cxx\
 	link.cxx\
 	assembly.cxx\
 	patch.cxx\
-	collision.cxx\
 	intersect.cxx\
 	solver.cxx\
         mpoly.cxx\
@@ -33,7 +33,7 @@ d2kinclude_HEADERS = \
 	dynoCollision.h\
 	intersect.h\
 	patch.h
-noinst_HEADERS = dynoLocal.h contactLocal.h
+noinst_HEADERS = dynoLocal.h 
 
 INCLUDES = -I$(top_srcdir)/src/ddcore/misc \
  -I$(top_srcdir)/src/ddcore/matrix \
