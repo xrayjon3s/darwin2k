@@ -7,6 +7,7 @@ libdynoGLDisp_a_DEPENDENCIES = @DISPEXTRAOBJS@
 libdynoGLDisp_a_SOURCES = \
  dynoDisp.cxx \
  dynoGLDisp.cxx \
+ dynoFormsGLDisp.cxx \
  dynoGLForm.cxx \
  Ball.cxx \
  BallAux.cxx \
@@ -22,10 +23,10 @@ libdynoGtkGLDisp_a_SOURCES = \
 
 libdynoNoDisp_a_SOURCES = \
  dynoDisp.cxx
-# dynoDispDummy.cxx
 
-d2kinclude_HEADERS = dynoDisp.h dynoGLDisp.h dynoGLForm.h
-noinst_HEADERS = constants.h BallMath.h Ball.h BallAux.h
+d2kinclude_HEADERS = dynoDisp.h
+noinst_HEADERS = constants.h BallMath.h Ball.h BallAux.h \
+ dynoGLDisp.h dynoGLForm.h
 
 INCLUDES = $(D2K_FORMS_CPPFLAGS) \
  -I$(top_srcdir)/src/ddcore/misc/ \
