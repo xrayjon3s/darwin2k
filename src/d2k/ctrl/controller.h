@@ -54,6 +54,13 @@ class dynoTimer;
  * or computeTorqueCommand().  Note that very small values for maxDt()
  * (say, < 0.005 seconds) may slow the simulation since the numeric 
  * integrator will be forced to take steps < maxDt() in length.  
+ * <p>
+ * <u>File variables and defaults</u>
+ * <ul>
+ * <li>int verboseLevel = 1;
+ * <li>int alwaysUpdate = 0;
+ * <li>double maxDt = 0.03;
+ * </ul>
  */
 class controller : public d2kComponent {
 protected:

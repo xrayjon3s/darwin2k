@@ -105,7 +105,6 @@ int roverController::readParams(paramParser *p) {
   // set some defaults
   ka = 1.0;
   kv = 0.05;
-  ks = 0.05;
   tc = 0.2;
   mass = -1;
 
@@ -113,23 +112,16 @@ int roverController::readParams(paramParser *p) {
   retval &= p->GET_DOUBLE(ka);
   retval &= p->GET_DOUBLE(kv);
 
-  ks = kv*0.01;
-  p->QGET_DOUBLE(ks);
 
   kvi = kv*0.1;
   p->QGET_DOUBLE(kvi);
 
   retval &= p->GET_DOUBLE(kvt);
   
-  // torque commands will be computed as follows:
-  // ka = ka0*cfg->mass/#wheels
-  // kv = kv*cfg->mass/#wheels
-  // ks = ks*cfg->mass/#wheels
-  // a = max(accMax, (vcmd - v)/tc)
-  // torque(i) = wm->radius*(ka*a + kv*vel + ks*sgn(vel));
 
   commandMode = STOP;
   speed = radius = 0;
+  kHeading = 20.0;
 
   p->QGET_ENUM(commandMode);
   p->QGET_DOUBLE(speed);
@@ -160,8 +152,6 @@ int roverController::setVariables(const ptrList *taskParams) {
       kvi = p->val;
     } else if (!strcmp(varname, "kvt")) {
       kvt = p->val;
-    } else if (!strcmp(varname, "ks")) {
-      ks = p->val;
     } else if (!strcmp(varname, "tc")) {
       tc = p->val;
     } else if (!strcmp(varname, "accMax")) {

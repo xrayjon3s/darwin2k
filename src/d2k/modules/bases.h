@@ -31,7 +31,8 @@ class baseModule;
 /** @name bases.h
  * @memo Robot base modules
  */
-//@[
+
+//@{
 
 /// abstract base class for base modules that don't use components
 class nonComponentBase : public baseModule {

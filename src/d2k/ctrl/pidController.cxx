@@ -77,7 +77,6 @@ int pidController::readParams(paramParser *p) {
     p->getDouble("ki", tempKi, 1);
     //setTorqueGains(tempKp, tempKd, tempKi);
   }
-  p->QGET_INT(alwaysUpdate);
 
   return controller::readParams(p);
 }

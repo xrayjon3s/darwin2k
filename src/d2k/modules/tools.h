@@ -23,6 +23,17 @@
 #ifndef INCtools_h
 #define INCtools_h
 
+/*MAKEDOC++ */
+
+/** @name tools.h
+ * @memo Darwin2k modules for end-effectors (tools)
+ */
+
+//@{
+
+/** A class for a simple end effector consisting of a small block with
+ * an associated tool control point (TCP)
+ */
 class simpleTool : public toolModule {
 public:
   MAKE_COVER_FUNCTIONS(simpleTool);
@@ -36,6 +47,7 @@ public:
   virtual int requiresContext(void) const { return 0; }
 };
 
+/// A tool module for pallet forks, like those used on forklifts.
 class palletFork : public toolModule {
 public:
   MAKE_COVER_FUNCTIONS(palletFork)
@@ -48,4 +60,5 @@ public:
   virtual int requiresContext(void) const { return 0; }
 };
 
+//@}
 #endif /* INCtools_h */

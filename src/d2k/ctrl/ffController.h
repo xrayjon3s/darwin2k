@@ -31,13 +31,15 @@
 # include <darwin2k/sriController.h>
 #endif
 
-/** an SRI-based controller for free-flying robots.  This controller
- * is similar to the sriController, but uses the robot's dynamic
- * equations to compute joint torque commands that will cause the
- * desired end effector motions even when the robot's base is passively.
- * The interface for the ffController is identical to that of the
- * sriController; no class-specific variables are read from p-files or
+/** an SRI-based controller for robots with free-flying, unactuated
+ * bases.  This controller is similar to the sriController, but 
+ * uses the robot's dynamic equations to compute joint torque commands that 
+ * will cause the desired end effector motions even when the robot's base 
+ * is passively.  The interface for the ffController is identical to that of 
+ * the sriController; no class-specific variables are read from p-files or
  * task parameters. 
+ * <u>File variables</u></br>
+ * See <a href="sriController.html">sriController</a> class.
  */
 class ffController : public sriController {
 public:

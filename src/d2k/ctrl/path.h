@@ -45,7 +45,22 @@ class dynoContactor;
 #endif
 
 /**
- * a base class for cartesian-space trajectories 
+ * A base class for cartesian-space trajectories.
+ * <u>File variables</u>
+ * <br>
+ * <ul>
+ * <li> int endPtNum <em>required</em>
+ * <li> int pathNum <em>required</em>
+ * <li> int verboseLevel = 1;
+ * <li> int usePayload = 0;
+ * <li> int payloadConnectorID (<em>required</em> if usePayload = 1)
+ * <li> int alignPayload (<em>required</em> if usePayload = 1)
+ * <li> int payloadLabel (<em>required</em> if usePayload = 1)
+ * <li> int payloadConnectorID (<em>required</em> if usePayload = 1)
+ * <li> int useAppliedForce = 0;
+ * <li> triple toolForce = 0; (only used if useAppliedForce = 1)
+ * <li> triple toolTorque = 0; (only used if useAppliedForce = 1)
+ * </ul>
  */
 class genericPath : public d2kComponent {
 protected:
@@ -111,21 +126,6 @@ public:
   // functions from d2kComponent
   //######################################
 
-  /** reads variables from a p-file parser.
-   * The variables read are: <ul>
-   * <li> int endPtNum (required)
-   * <li> int pathNum (required)
-   * <li> int verboseLevel (optional)
-   * <li> int usePayload (optional)
-   * <li> int payloadConnectorID (required if usePayload = 1)
-   * <li> int alignPayload (required if usePayload = 1)
-   * <li> int payloadLabel (required if usePayload = 1)
-   * <li> int payloadConnectorID (required if usePayload = 1)
-   * <li> int useAppliedForce (optional)
-   * <li> triple toolForce (optional; may be used if useAppliedForce = 1)
-   * <li> triple toolTorque (optional; may be used if useAppliedForce = 1)
-   * </ul>
-   */
   virtual int readParams(paramParser *p);
   virtual int simInit(d2kSimulator *ev);
   virtual int cleanup(void) { endPt = NULL; return d2kComponent::cleanup(); }
@@ -181,6 +181,34 @@ public:
  * When performing synthesis, it is best to include these four values
  * as task parameters, since they have a significant impact on robot
  * performance.
+ * <p>
+ * <u>File variables</u>
+ * <br>
+ * <ul>
+ * <li> int np <em>required</em>
+ * <li> double vel = 1;
+ * <li> double maxAcc = 20;
+ * <li> double omega = pi/2;
+ * <li> double maxOmegaDot = pi;
+ * <li> int useSameTol = 1;
+ * <li> double tol = 0.002;  (only read if useSameTol is 1)
+ * <li> double vTol = 0.001; (only read if useSameTol is 1)
+ * <li> double angleTol = pi/20; (only read if useSameTol is 1)
+ * <li> int readPath = 1;
+ * <li> char pathFilename[] (<em>required</em> read if readPath is 1)
+ * </ul>
+ * If readPath is 1, then pathFilename should specify a relative or
+ * absolute path (in the filesystem sense) to a path file.  The
+ * path file contains np waypoint records, each in the following
+ * format:<ul>
+ * <li>0 or 1 indicating whether the point should be stopped at
+ * <li>3 floats for the waypoint location
+ * <li>4 floats for the waypoint orientation
+ * <li>if useSameTol is 0, then 3 floats for tol, vTol, and angleTol,
+ * respectively.
+ * <p>
+ * Also see <a href="genericPath.html">genericPath</a> documentation for
+ * other variables.
  */
 class path : public genericPath {
 public:
@@ -275,30 +303,6 @@ public:
   // functions from d2kComponent
   //######################################
 
-  /** reads path parameters from a p-file parser.
-   * The parameters are: <ul>
-   * <li> int np (required)
-   * <li> double vel
-   * <li> double omega
-   * <li> double maxOmegaDot
-   * <li> double maxAcc
-   * <li> int useSameTol
-   * <li> double tol (only read if useSameTol is 1)
-   * <li> double vTol (only read if useSameTol is 1)
-   * <li> double angleTol (only read if useSameTol is 1)
-   * <li> int readPath 
-   * <li> char pathFilename[] (only read if readPath is 1)
-   * </ul>
-   * If readPath is 1, then pathFilename should specify a relative or
-   * absolute path (in the filesystem sense) to a path file.  The
-   * path file contains np waypoint records, each in the following
-   * format:<ul>
-   * <li>0 or 1 indicating whether the point should be stopped at
-   * <li>3 floats for the waypoint location
-   * <li>4 floats for the waypoint orientation
-   * <li>if useSameTol is 0, then 3 floats for tol, vTol, and angleTol,
-   * respectively
-   */
   virtual int readParams(paramParser *p);
   /** sets path-specific variables from a list of task parameters.
    * The variables used by this function are:<ul>
@@ -359,9 +363,24 @@ public:
   virtual void setNumPoints(int n, int useSameTol);
 };
 
+
 /** a class for paths that are defined relative to a link rather than
  * in world coordinates.  The link can either be part of a robot
- * or a payload. */
+ * or a payload. 
+ * <p>
+ * <u>File variables</u>
+ * <br>
+ * <ul>
+ * <li> char relativePayloadLabel[] - (optional) Specifies the label
+ * of the payload which the path is relative to.  If this is not
+ * supplied, then it is assumed that the d2kSimulator or another d2kComponent
+ * will properly set l. 
+ * <li> int computeLinkPath = 0(optional)
+ * </ul>
+ * Also see <a href="genericPath.html">genericPath</a> documentation for
+ * other variables.
+   * See the member documentation for more information on these variables.
+   */
 class relativePath : public path {
 public:
   /// the link whose coordinates the path is defined in
@@ -399,16 +418,6 @@ public:
   // functions from d2kComponent
   //######################################
 
-  /** reads class-specific variables from a p-file parser.  The
-   * variables read by this method are: <ul>
-   * <li> char relativePayloadLabel[] - (optional) Specifies the label
-   * of the payload which the path is relative to.  If this is not
-   * supplied, then it is assumed that the d2kSimulator or another d2kComponent
-   * will properly set l. 
-   * <li> int computeLinkPath (optional)
-   * </ul>
-   * See the member documentation for more information on these variables.
-   */
   virtual int readParams(paramParser *p);
   virtual int simInit(d2kSimulator *ev);
 

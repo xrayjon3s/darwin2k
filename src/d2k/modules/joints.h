@@ -29,6 +29,16 @@
 # include <darwin2k/components.h>
 #endif
 
+/*MAKEDOC++ */
+
+/** @name links.h
+ * @memo Darwin2k modules for joints without component properties.
+ * @see componentJoints.h
+ */
+
+//@{
+
+/// Base class for joints that don't have components for actuators or materials
 class nonComponentJoint : public jointModule {
 public:
 
@@ -47,6 +57,7 @@ public:
   virtual int isPassive(joint *jt, int dof) const { return 0; }
 };
 
+/// Not yet finished
 class elbowJoint : public nonComponentJoint {
 public:
   MAKE_COVER_FUNCTIONS(elbowJoint);
@@ -58,6 +69,7 @@ public:
   virtual int numDOF(void) const { return 1; }
 };
 
+/// Not yet finished
 class offsetRevolute : public nonComponentJoint {
 public:
   MAKE_COVER_FUNCTIONS(offsetRevolute);
@@ -69,6 +81,7 @@ public:
   virtual int numDOF(void) const { return 1; }
 };
 
+/// Revolute joint having connectors in-line with joint axis
 class inlineRevolute : public nonComponentJoint {
 public:
   MAKE_COVER_FUNCTIONS(inlineRevolute);
@@ -80,6 +93,7 @@ public:
   virtual int numDOF(void) const { return 1; }
 };
 
+/// Not yet finished
 class dualArmBase : public nonComponentJoint {
 public:
   MAKE_COVER_FUNCTIONS(dualArmBase);
@@ -91,6 +105,7 @@ public:
   virtual int numDOF(void) const { return 2; }
 };
 
+/// Two-piece prismatic joint with rectangular cross-section
 class prismaticBeam2 : public nonComponentJoint {
 public:
   MAKE_COVER_FUNCTIONS(prismaticBeam2);
@@ -102,6 +117,7 @@ public:
   virtual int numDOF(void) const { return 1; }
 };
 
+/// Three-piece prismatic joint with rectangular cross-section
 class prismaticBeam3 : public nonComponentJoint {
 public:
   MAKE_COVER_FUNCTIONS(prismaticBeam3)
@@ -115,7 +131,7 @@ public:
   virtual int addAdditionalIgnoredCDPairs(void);
 };
 
-
+/// Not yet finished
 class bushJoint : public nonComponentJoint {
 public:
   MAKE_COVER_FUNCTIONS(bushJoint)
@@ -129,7 +145,7 @@ public:
 
 
 
-
+//@}
 
 
 #endif /* INCjoints_h */

@@ -67,6 +67,7 @@ static int ctrlTimerCB(void *userData, dynoTimer *tm, double t,
 controller::controller(void) {
   cfg = NULL;
   inf = NULL;
+  alwaysUpdate = 0;
 
   _maxDt = 0.03;
 }
@@ -127,10 +128,8 @@ int controller::cleanup(void) {
 int controller::readParams(paramParser *parser) {
   parser->QGET_INT(alwaysUpdate);
   parser->QGET_INT(verboseLevel);
-  if (!parser->getDouble("maxDt", _maxDt) && verboseLevel >= SO_WARNINGS) {
-    logWarning("controller::readParams");
-    logPrintf("  no maxDt supplied; using default of %g\n", _maxDt);
-  }
+  parser->getDouble("maxDt", _maxDt, 1);
+
   return 1;
 }
 

@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
@@ -18,7 +18,8 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+
 
 #ifndef INCpatch_h
 #define INCpatch_h
@@ -26,20 +27,33 @@
 class intersection;
 class cdObjectIntersection;
 
+/// Container class for contact patch geometry
 class contactPatch {
 public:
-  int idx;                 // index in list of patches
+  /// index in list of patches
+  int idx;                 
   int mergeCW, mergeCCW;
   double a1, a2;           // starting, ending angle
   intersection *i1, *i2;   // corresponding intersection points
   intersection *e1, *e2;   // endpoints during merging process
+
+  /// list of intersections
   ptrList ilist;
-  triple n;                // contact normal
-  double depth;            // -> pt is above plane
-  triple pt;               // nominal contact point
+
+  /// contact normal
+  triple n;                
+
+  /// depth of contact (interpenetration)
+  double depth;            
+
+  /// nominal contact point
+  triple pt;               
+
+  /// contact area
   double area;
-  int contactsOutside;     // is there contact w/ the outer wheel edge?
-  int contactsInside;      // is there contact w/ inner wheel edge?  
+
+  int contactsOutside;   
+  int contactsInside;    
   double min[3], max[3];
 
   contactPatch(int id) {
@@ -58,6 +72,8 @@ public:
   intersection *getIntersection(int i) { 
     return (intersection *)(ilist.list[i]);
   }
+
+  /// prints the contact's informatino
   void print(void);
   int finalizeMerges(void);
 };

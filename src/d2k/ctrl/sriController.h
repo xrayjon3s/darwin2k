@@ -36,8 +36,20 @@
  * is based on the original SRI formulation (see work by Nakamura or
  * by Kelmar & Khosla), with joint limit avoidance (see Leigois), and 
  * with several additions as described in the Darwin2K book (or thesis).
+ * <p>
+ * <u>File variables</u>
+ * <ul>
+ * <li>double mu = 0.1;
+ * <li>double lambda0 = 0.0003;
+ * <li>double ignoreLimitThresh = 0.1;
+ * <li>double gradientStepSize = 0.001;
+ * <li>double doGradientDescent = 1;
+ * </ul>
+ * Also see <a href="controller.html">controller</a> class for other
+ * parameters.
  */
 class sriController : public controller {
+protected:
 public:
   /** control modes for sriControllers.
    * <ul>
@@ -53,22 +65,40 @@ public:
     FIND_BASE_POSE, FIND_MECH_POSE, NORMAL 
   };
 
-  // matrices and vectors used repeatedly
+  /// @name Internal controller state
+  //@{
+
+  /// the computed joint velocity command
   vector velCmd;
-  vector limitGradient;        // gradient of joint limit function
-  vector *cfgState;            // state of mechanism
-  vector dx;                   // cartesian motion vector
+
+  /** gradient of the configuration's joint limit function, used for
+   * joint limit avoidance if a robot has kinematic redundancy */
+  vector limitGradient;        
+
+  /// desired cartesian motion vector for all end effectors
+  vector dx;                   
+
+  /// cost vector for all DOFs
   vector cost;        
+
+  /// maximum velocity vector for all DOFs
   vector maxVel;
 
-  matrix nullSpace;            // nullspace of cfg's jacobian
-  matrix nullSpaceInv;         // pseudoinverse of nullspace
-  matrix P;                    // projection matrix--projects onto nullspace
-  matrix *dirP;                // projection matrix--removes unwanted
-                               // components from jacobian & commands
-
+  /// nullspace of cfg's jacobian, used for joint limit avoidance
+  matrix nullSpace;            
   
-  double lastOmega;            // previous manipulability measure
+  /// pseudoinverse of nullspace
+  matrix nullSpaceInv;         
+
+  /// projection matrix; projects onto nullspace	
+  matrix P;
+
+  /// projection matrix--removes unwanted components from jacobian & commands
+  matrix *dirP;                
+  
+  /// manipulability measure at previous timestep
+  double lastOmega;           
+  //@}
 
   /** ratio for detecting singularity
    * This variable's value must often be tuned for a specific configuration
@@ -116,6 +146,8 @@ public:
 
   /// indicates whether the first points of all paths have been reached
   int reachedFirst;
+
+  /// indicates whether the last points of all paths have been reached
   int lastNumEndPts;
 
   /// the current controller mode

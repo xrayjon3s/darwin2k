@@ -238,7 +238,27 @@ class singleJointController : public synObject {
   int writeGains(FILE *fp);
 };
 
-/** A controller allowing different control modes for each joint. */
+/** A controller allowing different control modes for each joint.  
+ * <p>
+ * <u>File variables</u>
+ * <ul>
+ * <li>char gainFilename[] - optionally specifies file containing gains for
+ * each of the robot's joints.
+ * </ul>
+ * <p>
+ * The file format for the gain file consists of a number of identical entries,
+ * one for each of the robot's joints.  The order of the entries is the
+ * same as the order of the corresponding joints in the configuration's
+ * mechanism.  Each entry must contain the following floating-point values 
+ * specified in the order below:<br>
+ * kp, kv, ki, kvi, thresh, kat, kvt, maxAcc
+ * <br>
+ * See the <a href="singleJointController.html">singleJointController</a>
+ * class for descriptions of these variables.  
+ * <p>
+ * Also see <a href="controller.html">controller</a> class for other 
+ * file variables.
+ */
 class jointController : public controller {
  public:
   /** current status.  Computed from singleJointControllers. */

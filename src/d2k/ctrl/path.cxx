@@ -118,8 +118,8 @@ path::path(void) {
   //tol = 0.002;
   //angleTol = M_PI/20.0;
   //vTol = 0.001;
-  vel = 3.0;
-  maxAcc = 600.0;
+  vel = 1.0;
+  maxAcc = 20.0;
   omega = M_PI/2;
   maxOmegaDot = M_PI;
 

@@ -29,8 +29,25 @@
 # include <darwin2k/components.h>
 #endif
 
-extern int lowDetailTubeNumSides; // used for low-detail model (joints too)
+/*MAKEDOC++ */
 
+/** @name links.h
+ * @memo Darwin2k modules for links (internal robot parts with no degrees
+ * of freedom)
+ */
+
+//@{
+
+/** A link with no geometry, allowing multiple references to subgraphs
+ * that can be varied by the synthesizer.  This module is useful when
+ * the user wants to force the synthesizer to duplicate a particular
+ * subgraph (e.g. a leg in a walking robot), but does not want to force
+ * the synthesizer to use any particular module as the root of the subgraph.
+ * The virtualLink can be used as the root of the subgraph (with multiple
+ * incoming const attachments), allowing the child module(s) of the virtual
+ * link to be replaced by the synthesizer.  This module is not needed when
+ * only performing simulations, not synthesis.
+ */
 class virtualLink : public linkModule {
 public:
   MAKE_COVER_FUNCTIONS(virtualLink);
@@ -42,6 +59,7 @@ public:
   virtual int requiresContext(void) const { return 0; }
 };
 
+/// Not yet finished
 class squarePrism : public linkModule {
 public:
   MAKE_COVER_FUNCTIONS(squarePrism);
@@ -53,6 +71,7 @@ public:
   virtual int requiresContext(void) const { return 0; }
 };
 
+/// Not yet finished
 class elbowLink : public linkModule {
 public:
   MAKE_COVER_FUNCTIONS(elbowLink);
@@ -64,6 +83,7 @@ public:
   virtual int requiresContext(void) const { return 0; }
 };
 
+/// Not yet finished
 class counterWeight : public linkModule {
 public:
   MAKE_COVER_FUNCTIONS(counterWeight);
@@ -79,6 +99,18 @@ public:
 //              1 - length
 //              2 - outer diameter
 //              3 - wall thickness
+
+/** A hollow link with cylindrical cross-section.  The hollowTube class
+ * can compute deflections and structural safety factors during simulation.
+ * <br>
+ * Parameters:
+ * <ul>
+ * <li>0 - material (component selection)
+ * <li>1 - length
+ * <li>2 - outer diameter
+ * <li>3 - wall thickness
+ * </ul>
+ */
 
 class hollowTube : public linkModule {
 public:
@@ -100,10 +132,16 @@ public:
   virtual double checkInternalForces(void);
 };
 
-// parameters: 0 - material
-//             1 - length
-//             2 - outer diameter
-//             3 - wall thickness
+/** A module representing a link with a 90 degree bend.
+ * <p>
+ * Parameters:
+ * <ul>
+ * <li>0 - material
+ * <li>1 - length
+ * <li>2 - outer diameter
+ * <li>3 - wall thickness
+ * </ul>
+ */
 class elbowLink2 : public linkModule {
 public:
   MAKE_COVER_FUNCTIONS(elbowLink2);
@@ -122,11 +160,17 @@ public:
 				 triple &trans, quaternion &rot);
 };
 
-// parameters:  0 - material
-//              1 - length
-//              2 - outer diameter
-//              3 - wall thickness
-//              4 - fraction of length where connector is located
+/** A tube with three connectors, useful for rover suspensions.
+ * <p>
+ * Parameters:
+ * <ul>
+ * <li>0 - material
+ * <li>1 - length
+ * <li>2 - outer diameter
+ * <li>3 - wall thickness
+ * <li>4 - fraction of length where center connector is located
+ * <ul>
+ */
 class rockerTube : public hollowTube {
 public:
   MAKE_COVER_FUNCTIONS(rockerTube);
@@ -145,4 +189,5 @@ public:
   virtual double checkInternalForces(void);
 };
 
+//@}
 #endif /* INClinks_h */

@@ -48,6 +48,7 @@ class dynoWheelInfo;
 //
 //######################################################################
 
+
 /// a base type for objects used in collision detection
 class cdObject : public synObject {
 protected:
@@ -115,6 +116,7 @@ public:
   void processLinkGeometry(link *l, ptrList *whichParts, int createITris);
 };
 
+
 /// a fixed polyhedral obstacle
 class cdPolyhedronObstacle : public cdObject {
 public:
@@ -138,6 +140,8 @@ public:
   void setObstacle(mpoly *mp, int createTris);
 };
 
+
+/// Represents link geometry for collision detection
 class cdBody : public cdObject {
 public:
 
@@ -192,12 +196,20 @@ enum dynoCollisionOperation { NONE = 0,
 			      DYNO_COMPUTE_LINK_CONTACTS = 8
 };
 
+
 /// a pair of objects that should be checked for collisions
 class cdPair {
 public:
-  cdObject *o1, *o2;
+  /// the first object in the pair
+  cdObject *o1;
+
+  /// the second object in the pair
+  cdObject *o2;
+
+  /// types of collisions/contacts to be detected; @see dynoCollisionOperation
   int flags;
 
+  /// constructor
   cdPair(cdObject *O1, cdObject *O2,
 	 int Flags) { o1 = O1; o2 = O2; flags = Flags; }
 };
@@ -522,6 +534,7 @@ class dynoContactor : public dynoComponent {
   /// checks objects for collisions, but doesn't compute contacts
   int checkCollisions(int onlyFirst = 1);
 
+  /// Resets state; deletes contacts
   int reset(void);
 
 protected:

@@ -37,7 +37,16 @@
  * from files, so an d2kSimulator or d2kComponent (or other user-supplied
  * code) must set the gains to get any useful behavior out of the
  * controller.  The controller has different sets of gains for
- * computing torque and acceleratio commands.
+ * computing torque and acceleration commands.
+ * <p>
+ * <u>File variables</u>
+ * <ul>
+ * <li>double kp = 20;
+ * <li>double kd = 8.94;
+ * <li>double ki = 0.2;
+ * </ul>
+ * Also see <a href="controller.html">controller</a> class for other
+ * parameters.
  */
 class pidController : public controller {
 public:

@@ -120,7 +120,12 @@ protected:
   }
 
 public:
-  int n, max, dirty, myMem, vcnt;
+  /// number of elements in the s-vals; equal to system DOFs + 1
+  int n;
+  int max;
+  int dirty;
+  int myMem;
+  int vcnt;
   const char *name;
   char *flags;
   int *vars;

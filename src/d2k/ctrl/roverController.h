@@ -29,11 +29,54 @@
 # include <darwin2k/jointController.h>
 #endif
 
+
+/* MAKEDOC++ */
+
 class wheelModule;
 
+/** A controller for wheeled rovers.  The roverController class implements a
+ * simple algorithm for skid-steered control of the drive actuators for 
+ * wheeled rovers.  Several different control modes are available: 
+ * straight-line, open loop driving; drive-to-location, turn-in-place, and
+ * driving along arcs.  The roverController uses the capabilities of the
+ * jointController, from which it is derived, to compute joint torque
+ * commands for joints connected to wheelModules; all other joint torque
+ * commands are zero.  The gains for the singleJointControllers are set
+ * to ka, kv, ks, kvt, and kvi, respectively, multiplied by the radius
+ * of the wheel being controlled.  This allows control gains for the
+ * roverController to be specified in terms of linear velocity and 
+ * acceleration, regardless of wheel radius.
+ * <p>
+ * <u>File variables</u>
+ * <ul>
+ * <li>double accMax <em>required</em>
+ * <li>double ka <em>required</em>
+ * <li>double kv <em>required</em>
+ * <li>double kvt <em>required</em>
+ * <li>double kvi = kv*0.1;
+ * <li>enum commandMode { STOP, DRIVE, TURN, ROTATE, SEEK_GOAL } = STOP;
+ * <li>double speed = 0;
+ * <li>double radius = 0;
+ * <li>double kHeading = 20;
+ * <li>double goalX = 0;
+ * <li>double goalY = 5;
+ * <li>double 
+ * </ul>
+ * Also see <a href="jointController.html">jointController</a> class for other
+ * parameters.
+ */
 class roverController : public jointController {
 public:
-  enum { STOP = 0, DRIVE, TURN, ROTATE, SEEK_GOAL };
+  /** enumerated type for roverController drive modes.
+   * <ul>
+   * <li> STOP - decelerate and then hold all wheels at current position.
+   * <li> DRIVE - straight-line, open-loop driving at constant speed
+   * <li> TURN - arc turn of specified radius
+   * <li> ROTATE - turn in place
+   * <li> SEEK_GOAL - drive to a specified location
+   */
+
+  enum driveMode { STOP = 0, DRIVE, TURN, ROTATE, SEEK_GOAL };
 
   ptrList wheels;
   vector lastCmd;
@@ -41,15 +84,41 @@ public:
   vector error;
   vector wheelCmdVel;
   double mass;
+
+  /// linear acceleration to use while driving
   double accMax;
+
+  /// controller gain for computing corrections to reduce heading error
   double kHeading;
-  double ka, kv, ks, kvt, kvi, tc;
+
+  /// linear acceleration gain.  
+  double ka;
+  
+  /// gain for velocity error term
+  double kv;
+
+  /// gain for velocity (i.e. additional torque proportional to goal velocity)
+  double kvt; 
+
+  /// integral gain for accumulated velocity error
+  double kvi;
+
+  /** a time constant used for computing acceleration during kinematic
+   * simulation */
+  double tc;
+
+  /// the current mode of the controller
   int commandMode;
-  double speed;   // +ve = forward, -ve = back
-  double radius;  // +ve = left, -ve = right
+
+  /// the commanded driving speed;  positive = forward, negative = back
+  double speed;   
+
+  /// turning radius, when in TURN mode;  positive = left, negative = right
+  double radius; 
+
+  /// goal location for SEEK_GOAL mode
   triple goal;
 
-  // constructor
   MAKE_COVER_FUNCTIONS(roverController);
   DECLARE_PARENT_CLASS(controller);
 
@@ -57,7 +126,6 @@ public:
   virtual int readParams(paramParser *p);
   virtual int setVariables(const ptrList *taskParams);
 
-  // inherited from controller
   virtual int init(configuration *cfg);
   virtual int computeTorqueCommand(double currentTime,
 				   int &computedAcc);
@@ -65,10 +133,10 @@ public:
   virtual int madeProgress(double currentTime);
   virtual int reset(void);
 
-  // new for roverController
+  /// computes velocity commands for all wheels based on the current mode
   virtual int computeVelocityCommand(void);
 
-
+  /// returns the i'th wheel
   wheelModule *getWheel(int i) { return (wheelModule *)(wheels.list[i]); }
 };
 

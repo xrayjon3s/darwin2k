@@ -530,7 +530,6 @@ int jointController::readParams(paramParser *p) {
       return 0;
     }
   }
-  p->QGET_INT(alwaysUpdate);
 
   return controller::readParams(p);
 }
@@ -541,21 +540,17 @@ int jointController::init(configuration *cfg) {
   jointToCtrl = new singleJointController *[mech->numDOFs];
   bzero(jointToCtrl, mech->numDOFs*sizeof(void *));
 
-  for (int i = 0; i < cfg->numChains(); i++) {
-    serialChain *c = cfg->getChain(i);
-
-    for (int j = 0; j < c->numJoints(); j++) {
-      joint *jt = c->getJoint(j);
+  for (int i = 0; i < cfg->mech->numJoints(); i++) {
+    joint *jt = cfg->mech->getJoint(i);
       
-      singleJointController *sjc = new singleJointController;
-      sjc->verboseLevel = verboseLevel;
+    singleJointController *sjc = new singleJointController;
+    sjc->verboseLevel = verboseLevel;
 
-      if (!sjc->init(jt)) {
-	retval = 0;
-      }
-      controllers.addPtr(sjc);
-      jointToCtrl[sjc->idx] = sjc;
+    if (!sjc->init(jt)) {
+      retval = 0;
     }
+    controllers.addPtr(sjc);
+    jointToCtrl[sjc->idx] = sjc;
   }
 
   Tcmd = 0;
