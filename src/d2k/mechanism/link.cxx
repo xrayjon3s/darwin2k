@@ -23,7 +23,6 @@
 #include <mechLocal.h>
 #pragma hdrstop
 
-#include <ptrHash.h>
 #include <configuration.h>
 #include <time.h>
 

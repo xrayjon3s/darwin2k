@@ -172,7 +172,7 @@ LIBOBJS = \
 	assembly\
 	joint\
 	mpoly\
-	link
+	mlink
 
 InstallInclude(mechanism)
 InstallLibrary(mechanism,LIBOBJS,irix53)
