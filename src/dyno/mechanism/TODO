@@ -1,16 +1,14 @@
 -- look at constraint code for accuracy issues when a/f ~= 0
 ** check adding & removing obstacles on the fly
-** check constraint code for memory errors
+-- optimize cholesky funcs
+-- finish cholesky inverse
 
 ----------------------------------------------------------------------
 ** collision detection & contact creation
    ** frictionless contact
    ** rolling contact
-   ** link <--> fixed object
    -- link <--> link
-   - explicitly create pairs when adding link models (link <-> obs only)
    - wheel info
-   - multiply friction coefs
 
 locked:
 - test multi-mech locked stuff

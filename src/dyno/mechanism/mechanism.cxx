@@ -1780,8 +1780,9 @@ int mechanism::computeAccelerationFromTorque(double *state,
     *systemAcc = *Minvs*TmV;
     inverseIsCurrent = 1;
   } else {
-    // don't need Minv, so use LUD
-    if (!doLUD(*Ms, *systemAcc, TmV, lockedS)) {
+    // don't need Minv, so use cholesky
+    inverseIsCurrent = 0;
+    if (!choleskySolve(*Ms, *systemAcc, TmV, *Minvs, lockedS)) {
       logError("mechanism::computeAccelerationFromTorque");
       logPrintf("  singular mass matrix!\n");
       PRINT_MATRIX(*Ms);

@@ -178,7 +178,7 @@ int dynoSolver::setState(vector &NewState, int &violated) {
   if (ignoreViolations) {
     // if we're ignoring violations, check to see if this state is ok;
     // if so, start checking violations again.
-    if (violated) ignoreViolations = 0;
+    if (violated >= 0) ignoreViolations = 0;
     else violated = 0;
   }
 
@@ -244,6 +244,7 @@ int dynoSolver::computeDerivative(vector &state, vector &deriv, double dt,
 double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
   double smallDt = minDt;
   double tempDt;
+  double lastGood = -1;
   int restart;
 
   tempDt = (smallDt + bigDt)/2;
@@ -265,6 +266,7 @@ double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
 	logPrintf("findLegal: starting state has violations; bailing\n");
       }
 
+      bigDt = lastDt/2;
       stepForward(bigDt, restart, violated);
       return bigDt; // was tempDt
     }
@@ -292,23 +294,15 @@ double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("  findLegal: violated = %d\n", violated);
     }
-    if (restart) {
-      // an impulse was required; thus, at least one constraint was
-      // active or on the edge, and tempDt is an upper bound. So, assign
-      // it to bigDt
-      if (tempDt/bigDt < 0.9) {
-	// stepForward did actually stop early
-	bigDt = tempDt;
 
-	if (verboseLevel >= SO_DEBUG) {
-	  logPrintf("  [restart] bigDt <-- %.4f\n", tempDt);
-	}
-	continue;
-      }
-    }
     if (violated == 1) {
       // need to increase time step
       smallDt = tempDt;
+
+      // also save this timestep, and state if necessary
+      lastGood = tempDt;
+      if (!useOldDeriv) stateDot = *newState;
+
       if (verboseLevel >= SO_DEBUG) {
 	logPrintf("  [1] smallDt <-- %.4f\n", smallDt);
       }
@@ -320,6 +314,23 @@ double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
       }
     }
   } while (bigDt-smallDt > minDt);
+
+  if (violated == -1 && lastGood > 0) {
+    // if we're giving up and the state is violated, we may as well
+    // use the last good time step
+
+    tempDt = lastGood;
+
+    if (useOldDeriv) {
+      *newState = *origState + stateDot*tempDt;
+      setState(*newState, violated);
+    } else {
+      // we saved the state corresponding to lastGood in stateDot,
+      // since we weren't using it
+      setState(stateDot, violated);
+    }
+  }
+
   if (verboseLevel >= SO_INFO) {
     logPrintf("--Legal dt: %.4f  [end of loop]\n", tempDt);
   }
@@ -440,10 +451,12 @@ double dynoSolver::adaptiveStep(double dt) {
     stepForward(smallDt, restart, violated);
 
     if (violated < 0) {
-      // must find legal time step
-      useOldDeriv = restart ? 0 : USE_OLD_DERIV;
-      violated = origViolated;
-      smallDt = findLegalTimeStep(smallDt, violated);
+      if (!ignoreViolations) {
+	// must find legal time step
+	useOldDeriv = restart ? 0 : USE_OLD_DERIV;
+	violated = origViolated;
+	smallDt = findLegalTimeStep(smallDt, violated);
+      }
       currentTime += smallDt;
       elapsed += smallDt;
       smallDt = lastDt/2;
@@ -476,11 +489,13 @@ double dynoSolver::adaptiveStep(double dt) {
       stepForward(smallDt, restart, violated);
 
       if (violated < 0) {
-	// need to find legal time step
-	useOldDeriv = restart ? 0 : USE_OLD_DERIV;
-	violated = origViolated;
-	smallDt = findLegalTimeStep(smallDt, violated);
-	measureError = 0;
+	if (!ignoreViolations) {
+	  // need to find legal time step
+	  useOldDeriv = restart ? 0 : USE_OLD_DERIV;
+	  violated = origViolated;
+	  smallDt = findLegalTimeStep(smallDt, violated);
+	  measureError = 0;
+	}
       }
 
       ////////////////////////////////////////

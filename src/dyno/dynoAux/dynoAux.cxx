@@ -133,6 +133,8 @@ dynoContactor *daInitializeObstacles(dynamicSystem *ds, const char *filename) {
     }
   }
 
+  if (obstacles) delete obstacles;
+
   return dc;
 }
 

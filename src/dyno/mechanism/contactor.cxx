@@ -36,7 +36,7 @@ public:
 //////////////////////////////////////////////////////////////////////
 dynoContactor::dynoContactor(dynamicSystem *DS) : dynoComponent(DS) {
   cd = new dynoCollisionDetector;
-  checkViolations = 0;
+  checkViolations = 1;
   tol = 1e-3;
 }
 
@@ -300,7 +300,9 @@ int dynoContactor::computeContacts(void) {
 
 	  for (j = 0; j < patches->n; j++) {
 	    contactPatch *patch = (contactPatch *)(patches->list[j]);
-	    if (checkViolations && patch->depth > tol) {
+	    if (checkViolations && 
+		!(cdr->type & COMPLIANT) &&
+		patch->depth > tol) {
 	      if (verboseLevel >= SO_DEBUG) {
 		logPrintf("dynoContactor: depth > tol; returning early\n");
 	      }

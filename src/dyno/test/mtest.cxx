@@ -81,7 +81,7 @@ int test1(void) {
   assembly *as;
   mechanism *m;
 
-  as = makeElbowJoint(NULL, 0.2, 0.2, 0.5, 2700, G_BLUE1, G_BLUE2);
+  as = makeElbowJoint(NULL, 0.2, 0.2, 0.8, 2700, G_BLUE1, G_BLUE2);
   if ((m = as->connectParts(baseType, SO_DEBUG))) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
@@ -151,8 +151,8 @@ int test5(void) {
   as1 = makeElbowJoint(NULL, 0.2, 0.2, 0.5, 2700, G_BLUE1, G_BLUE2);
   as2 = makeElbowJoint(NULL, 0.2, 0.2, 0.5, 2700, G_BLUE1, G_BLUE2);
   as3 = makeElbowJoint(NULL, 0.2, 0.2, 0.5, 2700, G_BLUE1, G_BLUE2);
-  if (!connectAssemblies(as1, 0, as2, 0, 180.0) ||
-      !connectAssemblies(as1, 1, as3, 0, 180.0)) {
+  if (!connectAssemblies(as1, 1, as2, 0, 90.0) ||
+      !connectAssemblies(as1, 1, as3, 0, 90.0)) {
     logError("test5");
     logPrintf("  connectAssemblies failed\n");
     return 0;
