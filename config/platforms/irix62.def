@@ -5,4 +5,4 @@ irix62_ar       = /usr/bin/ar -rv
 irix62_ranlib   = /usr/bin/true
 irix62_cflags   = -DIRIX62 -DSGI
 irix62_lflags   = 
-irix62_ldshared = /usr/bin/ld -shared 
+irix62_ldshared = /usr/bin/ld -shared -export-dynamic
