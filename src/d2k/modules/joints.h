@@ -85,6 +85,9 @@ public:
   MAKE_COVER_FUNCTIONS(inlineRevolute);
   DECLARE_PARENT_CLASS(nonComponentJoint);
 
+  virtual paramSpec*     getParamSpec(void) const;
+  virtual connectorSpec* getConnectorSpec(void) const;
+
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 3; }
   virtual int numConnectors(void) const { return 2; }

@@ -77,6 +77,25 @@ int elbowJoint::createGeometry(handedness which) {
   return 1;
 }
 
+paramSpec * inlineRevolute::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "width",  "box width  (m)", 0.2, NULL, NULL, NULL },
+    { "height", "box height (m)", 0.2, NULL, NULL, NULL },
+    { "length", "box length (m)", 0.5, NULL, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL, NULL }
+  };
+  return specs;
+}
+
+connectorSpec * inlineRevolute::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "ctx1",  "connector to joint" },
+    { "ctx2",  "connector from joint" },
+    { NULL, NULL }
+  };
+  return specs;
+}
+
 int inlineRevolute::createGeometry(handedness which) {
   int error = 0;
   part *p1 = createBlockPart(triple(getParam(0)->val,
