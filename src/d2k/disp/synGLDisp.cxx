@@ -178,6 +178,14 @@ synGLDisplay::~synGLDisplay(void) {
   }
   delete linkDisplays;
 
+  // we'll let synDisplay delete objDisplays
+  for (int i = 0; i < objDisplays->n; i) {
+    objDisplay *od = getObjDisplay(0);
+
+    // this removes od from objDisplays, thus decrementing objDisplays->n
+    delete od;  
+  }
+
   if (glform->synGLForm) {
     fl_hide_form(glform->synGLForm);
     fl_free_form(glform->synGLForm);
