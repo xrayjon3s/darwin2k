@@ -1,7 +1,7 @@
 if D2KXFORMS
 PMFORMPROGS = pmStandalone
 if D2KRTC
-RTCPMPROGS = pm handOfGod
+RTCPMPROGS = pm pmCmd handOfGod
 endif
 endif
 
@@ -48,6 +48,29 @@ pm_LDADD = \
 handOfGod_SOURCES = handOfGod.cxx
 handOfGod_LDFLAGS = -export-dynamic
 handOfGod_LDADD = \
+ -lsyndb \
+ -lcfg \
+ -lmetricStub \
+ -lmodules \
+ -lcoll \
+ -leval \
+ -lterrain \
+ -lgen \
+ -ld2kmisc \
+ $(D2K_RTC_LIBS) \
+ $(D2K_FORMS_LIBS) \
+ -ldynoAux \
+ -ldyno \
+ -ltmatrix \
+ -lsvd \
+ -lddmisc \
+ -lrapid \
+ -lm \
+ @LIBDL@
+
+pmCmd_SOURCES = pmCmd.cxx
+pmCmd_LDFLAGS = -export-dynamic
+pmCmd_LDADD = \
  -lsyndb \
  -lcfg \
  -lmetricStub \

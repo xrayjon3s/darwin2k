@@ -163,6 +163,25 @@ public:
 #define OBSTACLE_MSG_ID 8
 #define OBSTACLE_MSG_FMT "{int,double,[10:" TRIPLE_FMT "]}"
 
+//////////////////////////////////////////////////////////////////////
+//
+// pmCmdMessage
+//
+//////////////////////////////////////////////////////////////////////
+
+class pmCmdMsg {
+public:
+  enum { EMPTY = 0, EXIT, NEXT_GROUP, DECIMATE, SET_VAR };
+  int cmd;
+  int ival;
+  double dval;
+  char str[100];
+};
+
+#define PM_CMD_MSG_NAME "pmCmd"
+#define PM_CMD_MSG_ID 9
+#define PM_CMD_MSG_FMT "{int,int,double,[100:char]}"
+
 #endif /* INCmessages_h */
 
 

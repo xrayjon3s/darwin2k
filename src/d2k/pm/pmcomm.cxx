@@ -338,11 +338,24 @@ void checkConnections(pmObject *obj) {
   obj->checkQueues();
 }
 
+int handleCmdMessages(pmObject *obj) {
+  pmCmdMsg cmdMsg;
+  int retval = 1;
+
+  while (RTC_IS_OK(rtcRecvMessage(NULL, PM_CMD_MSG_ID, &cmdMsg,
+				  RTC_NO_WAIT))) {
+    retval &= processCmd(obj, &cmdMsg);
+  }
+
+  return retval;
+}
+
 int handleMessages(pmObject *obj) {
   handleNewConnections(obj);
   handleReadyMessages(obj);
   handleResultMessages(obj);
   handleCfgMessages(obj);
+  handleCmdMessages(obj);
   checkConnections(obj);
   if (debug) return 0;
 
@@ -362,22 +375,24 @@ void sendKillMessage(void) {
 void initComm(void) {
   printStatusMessage("Opening communications.");
   
-  RTC_MESSAGE_TYPE msgs[] = {{EVAL_READY_MSG_NAME, EVAL_READY_MSG_FMT,
-			      EVAL_READY_MSG_ID, RTC_QUEUE},
-			     {CFG_MSG_NAME, CFG_MSG_FMT, CFG_MSG_ID,
-			      RTC_QUEUE},
-			     {EVAL_RESULT_MSG_NAME, EVAL_RESULT_MSG_FMT,
-			      EVAL_RESULT_MSG_ID, RTC_QUEUE},
-			     {EVAL_INIT_MSG_NAME, EVAL_INIT_MSG_FMT,
-			      EVAL_INIT_MSG_ID, RTC_NO_QUEUE},
-			     {EVAL_STARTUP_MSG_NAME, EVAL_STARTUP_MSG_FMT,
-			      EVAL_STARTUP_MSG_ID, RTC_QUEUE},
-			     {METRIC_SPEC_MSG_NAME, METRIC_SPEC_MSG_FMT,
-			      METRIC_SPEC_MSG_ID, RTC_NO_QUEUE},
-			     {EVAL_KILL_MSG_NAME, EVAL_KILL_MSG_FMT,
-			      EVAL_KILL_MSG_ID, RTC_NO_QUEUE}
+  RTC_MESSAGE_TYPE msgs[] = {
+    {EVAL_READY_MSG_NAME, EVAL_READY_MSG_FMT,
+       EVAL_READY_MSG_ID, RTC_QUEUE},
+      {CFG_MSG_NAME, CFG_MSG_FMT, CFG_MSG_ID,
+	 RTC_QUEUE},
+	{EVAL_RESULT_MSG_NAME, EVAL_RESULT_MSG_FMT,
+	   EVAL_RESULT_MSG_ID, RTC_QUEUE},
+	  {EVAL_INIT_MSG_NAME, EVAL_INIT_MSG_FMT,
+	     EVAL_INIT_MSG_ID, RTC_NO_QUEUE},
+	    {EVAL_STARTUP_MSG_NAME, EVAL_STARTUP_MSG_FMT,
+	       EVAL_STARTUP_MSG_ID, RTC_QUEUE},
+	      {METRIC_SPEC_MSG_NAME, METRIC_SPEC_MSG_FMT,
+		 METRIC_SPEC_MSG_ID, RTC_NO_QUEUE},
+		{EVAL_KILL_MSG_NAME, EVAL_KILL_MSG_FMT,
+		   EVAL_KILL_MSG_ID, RTC_NO_QUEUE},
+		  {PM_CMD_MSG_NAME, PM_CMD_MSG_FMT,
+		     PM_CMD_MSG_ID, RTC_QUEUE}
   };
-		
 
   evalHash = new ptrHash(200);
   
@@ -399,7 +414,7 @@ void initComm(void) {
     fflush(stdout);
   }
 #endif
-  rtcRegisterMessages(7, msgs);
+  rtcRegisterMessages(8, msgs);
   resetTimer();
 
   debug = getenv("PM_DEBUG") ? 1 : 0;

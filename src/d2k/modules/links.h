@@ -57,6 +57,44 @@ public:
   virtual int requiresContext(void) const { return 0; }
 };
 
+/** A link with no geometry, but with 3 connectors to form a T-junction.
+ * Parameters:
+ * <ul>
+ * <li>0 - bend angle between left and right connectors
+ * </ul>
+ */
+class virtualTee : public linkModule {
+public:
+  MAKE_COVER_FUNCTIONS(virtualTee);
+  DECLARE_PARENT_CLASS(linkModule);
+
+  double bendAngle;
+
+  virtual int createGeometry(handedness which);
+  virtual int numParams(void) const { return 1; }
+  virtual int numConnectors(void) const { return 3; }
+  virtual int requiresContext(void) const { return 0; }
+};
+
+/** A link with no geometry, but with 2 connectors at an angle.
+ * Parameters:
+ * <ul>
+ * <li>0 - bend angle between connectors
+ * </ul>
+ */
+class virtualElbow : public linkModule {
+public:
+  MAKE_COVER_FUNCTIONS(virtualElbow);
+  DECLARE_PARENT_CLASS(linkModule);
+
+  double bendAngle;
+
+  virtual int createGeometry(handedness which);
+  virtual int numParams(void) const { return 1; }
+  virtual int numConnectors(void) const { return 2; }
+  virtual int requiresContext(void) const { return 0; }
+};
+
 /// Not yet finished
 class squarePrism : public linkModule {
 public:
@@ -219,6 +257,8 @@ public:
 				 triple &trans, quaternion &rot);
   virtual double checkInternalForces(void);
 };
+
+
 
 //@}
 #endif /* INClinks_h */

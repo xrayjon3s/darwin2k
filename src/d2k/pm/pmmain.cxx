@@ -36,6 +36,8 @@ double *bestMetric = NULL;
 FILE **fitnessFP = NULL;
 FILE *optimalStatsFP = NULL;
 static int runLimit;
+static int advLimit; 
+static int minLimit;
 static int lastReqAdvance = -1;
 static char str[1000], str2[200];
 
@@ -398,13 +400,94 @@ void initializeActiveMetrics(pmObject *obj) {
   setActiveMetrics(active, obj->pdb->numMetrics());
 }
 
+const char *cmdMsgNames[] = { "EMPTY", "EXIT", "NEXT_GROUP", 
+				"DECIMATE", "SET_VAR" };
+
+int processCmd(pmObject *obj, pmCmdMsg *msg) {
+  const char *cmdName = "<BAD COMMAND!>";
+  int retval = 1;
+  int newSize;
+  int resize = 0;
+
+  if (msg->cmd >= pmCmdMsg::EMPTY && msg->cmd <= pmCmdMsg::SET_VAR) {
+    cmdName = cmdMsgNames[msg->cmd];
+  }
+  msg->str[99] = 0; // just in case
+  logPrintf("Processing command message:\n");
+  logPrintf("  cmd = %d (%s)  ival = %d  dval = %.6f\n",
+	    msg->cmd, cmdName, msg->ival, msg->dval);
+  logPrintf("  str = %s\n", msg->str);
+
+  switch (msg->cmd) {
+  case pmCmdMsg::EMPTY:
+    logPrintf("Empty command\n");
+    break;
+
+  case pmCmdMsg::EXIT:
+    logPrintf("Exiting; setting runLimit to %d\n", obj->currentIndividual-1);
+    runLimit = obj->currentIndividual-1;
+    break;
+
+  case pmCmdMsg::NEXT_GROUP:
+    if (obj->pdb->selectionMode == populationDB::req &&
+	(obj->pdb->numFeasible > 0 || msg->ival == 1)) {
+      advanceToNextGroup(obj);
+    } else {
+      printStatusMessage("Not using RP, or no feasible cfgs and force = 0");
+    }
+    break;
+
+  case pmCmdMsg::DECIMATE:
+    if (msg->ival == 0) {
+      // remove all non-feasible cfgs
+      newSize = obj->pdb->numFeasible;
+      logPrintf("decimating non-feasible\n");
+      resize = 1;
+    } else if (msg->ival < 0) {
+      // remove all non-optimal cfgs
+      newSize = obj->pdb->optimalCfgs->n;
+      logPrintf("decimating non-optimal\n");
+      resize = 1;
+    } else {
+      newSize = msg->ival;
+      logPrintf("decimating to new size of %d\n", newSize);
+      resize = 0;
+    }
+    obj->pdb->decimate(newSize);
+    if (resize && newSize < obj->params.popSize) {
+      obj->pdb->increaseSize(obj->params.popSize);
+    }
+    break;
+
+  case pmCmdMsg::SET_VAR:
+    if (!strcmp(msg->str, "runLimit")) {
+      runLimit = msg->ival;
+      logPrintf("  set runLimit to %d\n", runLimit);
+    } else if (!strcmp(msg->str, "minLimit")) {
+      minLimit = msg->ival;
+      logPrintf("  set minLimit to %d\n", minLimit);
+    } else if (!strcmp(msg->str, "advLimit")) {
+      advLimit = msg->ival;
+      logPrintf("  set advLimit to %d\n", advLimit);
+    } else {
+      logPrintf("*** Unknown or unsupported variable %s\n",
+		msg->str);
+    }
+    break;
+
+  default:
+    logPrintf("*** Bad command %d!\n", msg->cmd);
+  }
+
+  return retval;
+}
+
 void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
   double startTime;
 #if 0
   struct timeval tp;
 #endif
   int minFeasible;
-  int advLimit, minLimit;
 
   if (!obj->params.saveAndQuitAfterCreation) {
     if (obj->params.useDisplay) {

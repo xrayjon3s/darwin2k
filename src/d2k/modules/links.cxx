@@ -26,6 +26,8 @@
 #include <links.h>
 
 DEFINE_CLASS_ID(virtualLink);
+DEFINE_CLASS_ID(virtualTee);
+DEFINE_CLASS_ID(virtualElbow);
 DEFINE_CLASS_ID(squarePrism);
 DEFINE_CLASS_ID(elbowLink);
 DEFINE_CLASS_ID(counterWeight);
@@ -52,6 +54,76 @@ int virtualLink::createGeometry(handedness which) {
   c = new connector(p, 1);
   c->frame = module::connectionRotation;
   as->addConnector(c);
+  assignConnectorIDs();
+  as->root = p;
+
+  return 1;
+}
+
+int virtualTee::createGeometry(handedness which) {
+  connector *c;
+
+  bendAngle = getParam(0)->val*DEG2RAD;
+  bendAngle = M_PI-bendAngle;
+
+  as = new assembly;
+  part *p = new part;
+  as->addPart(p);
+  p->name = "virtualTee";
+
+  c = new connector(p, 0);
+  as->addConnector(c);
+
+  if (which == LEFT) {
+    c = new connector(p, 1);
+    c->rotate(tmatrix::x, -M_PI/2);
+    c->rotate(tmatrix::y, bendAngle/2);
+    as->addConnector(c);
+
+    c = new connector(p, 2);
+    c->rotate(tmatrix::x, M_PI/2);
+    c->rotate(tmatrix::y, bendAngle/2);
+    as->addConnector(c);
+  } else {
+    c->rotate(tmatrix::z, M_PI);
+
+    c = new connector(p, 1);
+    c->rotate(tmatrix::x, M_PI/2);
+    c->rotate(tmatrix::y, bendAngle/2);
+    c->rotate(tmatrix::z, M_PI);
+    as->addConnector(c);
+
+    c = new connector(p, 2);
+    c->rotate(tmatrix::x, -M_PI/2);
+    c->rotate(tmatrix::y, bendAngle/2);
+    c->rotate(tmatrix::z, M_PI);
+    as->addConnector(c);
+  }
+
+  assignConnectorIDs();
+  as->root = p;
+
+  return 1;
+}
+
+int virtualElbow::createGeometry(handedness which) {
+  connector *c;
+
+  bendAngle = getParam(0)->val*DEG2RAD;
+
+  as = new assembly;
+  part *p = new part;
+  as->addPart(p);
+  p->name = "virtualTee";
+
+  c = new connector(p, 0);
+  as->addConnector(c);
+
+  c = new connector(p, 1);
+  c->frame = module::connectionRotation;
+  c->rotate(tmatrix::x, bendAngle);
+  as->addConnector(c);
+
   assignConnectorIDs();
   as->root = p;
 

@@ -44,6 +44,7 @@ class paramCrossoverOp;
 class CPCrossoverOp;
 class componentDB;
 class geneticOp;
+class pmCmdMsg;
 
 class pmParameters {
 public:
@@ -178,7 +179,7 @@ void setCfgId(int next);
 void writeScatterPlots(pmObject *obj);
 void advanceToNextGroup(pmObject *obj);
 void pmMainLoop(pmObject *obj, int argc, char *argv[]);
-
+int processCmd(pmObject *obj, pmCmdMsg *msg);
 //
 // communications stuff
 //

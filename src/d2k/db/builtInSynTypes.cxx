@@ -85,6 +85,8 @@ int initializeModuleClasses(void) {
 
   // links
   ADD_DB_TYPE(module, virtualLink, NULL);
+  ADD_DB_TYPE(module, virtualElbow, NULL);
+  ADD_DB_TYPE(module, virtualTee, NULL);
   ADD_DB_TYPE(module, squarePrism, NULL);
   ADD_DB_TYPE(module, counterWeight, NULL);
   ADD_DB_TYPE(module, hollowTube, NULL);
