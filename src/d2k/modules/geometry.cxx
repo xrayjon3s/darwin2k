@@ -330,6 +330,62 @@ part *createDiscPart(double radius, double thickness, double density,
   return wheel;
 }
 
+part *createSpherePart(double radius, double density,
+		       int numRings, int numFacets, const float *color) {
+  int i, j;
+  double theta, phi, z, r2;
+
+  mpoly *poly = new mpoly;
+  triple *vert = new triple[numFacets*numRings];
+  polyhedronFace *f = new polyhedronFace[numFacets*(numRings-1)];
+  
+  // create pts
+  for (i = 0; i < numRings; i++) {
+    z = radius - 2*radius*i/(numRings-1);
+    r2 = sqrt(radius*radius - z*z);
+
+    for (j = 0; j < numFacets; j++) {
+      theta = j*2*M_PI/numFacets;
+      vert[i*numFacets+j] = triple(r2*cos(theta), r2*sin(theta), z);
+      
+    }
+  }
+  
+  for (i = 0; i < numRings-1; i++) {
+    for (j = 0; j < numFacets; j++) {
+      int k = i*numFacets+j;
+      f[k].indices = new int[4];
+      f[k].npts = 4;
+      f[k].indices[0] = i*numFacets+j;
+      f[k].indices[1] = (i+1)*numFacets+j;
+      f[k].indices[2] = (i+1)*numFacets+((j+1)%numFacets);
+      f[k].indices[3] = i*numFacets+((j+1)%numFacets);
+      f[k].narr = new triple[4];
+
+      f[k].narr[0] = normalize(vert[f[k].indices[0]]);
+      f[k].narr[1] = normalize(vert[f[k].indices[1]]);
+      f[k].narr[2] = normalize(vert[f[k].indices[2]]);
+      f[k].narr[3] = normalize(vert[f[k].indices[3]]);
+    }
+  }
+  
+  poly->npts = numFacets*numRings;
+  poly->nfaces = numFacets*(numRings-1);
+  poly->pts = vert;
+  poly->faces = f;
+  poly->density = density;
+  poly->setColor(DEFAULT(color));
+
+  part *wheel = new part;
+  wheel->addMPoly(poly);
+
+  connector *c = new connector(wheel);
+  c->frame = tmatrix(0, 0, 0, 0, 0, radius);
+  wheel->numConnectors = 1;
+
+  return wheel;
+}
+
 // connector 0 is at end of elbow, pointing out
 // connector 1 is at center of round part
 part *makeElbowHalf(double w, double h, double l, double density, 

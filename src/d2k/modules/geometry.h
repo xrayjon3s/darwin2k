@@ -86,6 +86,8 @@ assembly *makeTelescopingTube(module *mod,
 part *createDiscPart(double radius, double thickness, double density,
 		     int numFacets, const float *color,
 		     int includeLowDetail = 0);
+part *createSpherePart(double radius, double density,
+		       int numRings, int numFacets, const float *color);
 mpoly *extrudePolygon(int n, triple *pts, const triple &v,
 		      double density, const float *color,
 		      int computeNormals);

@@ -95,6 +95,7 @@ int initializeModuleClasses(void) {
   ADD_DB_TYPE(module, palletFork, NULL);
   ADD_DB_TYPE(module, simpleTool, NULL);
   ADD_DB_TYPE(module, simpleWheel, NULL);
+  ADD_DB_TYPE(module, sphericalWheel, NULL);
   ADD_DB_TYPE(module, simpleFoot, NULL);
 
   return 1;

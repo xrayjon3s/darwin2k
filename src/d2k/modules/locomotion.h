@@ -82,6 +82,18 @@ public:
   virtual void computeWheelTransforms(void);
 };
 
+class sphericalWheel : public wheelModule {
+public:
+  MAKE_COVER_FUNCTIONS(sphericalWheel);
+  DECLARE_PARENT_CLASS(wheelModule);
+
+  virtual int numParams(void) const { return 1; }
+  virtual int numConnectors(void) const { return 1; }
+  virtual int requiresContext(void) const { return 0; }
+  virtual int createGeometry(module::handedness which);
+  virtual void computeWheelTransforms(void);
+};
+
 //
 // parameters:
 //   0 - length

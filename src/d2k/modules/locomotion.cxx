@@ -29,6 +29,7 @@ DEFINE_CLASS_ID(wheelModule);
 DEFINE_CLASS_ID(footModule);
 DEFINE_CLASS_ID(simpleFoot);
 DEFINE_CLASS_ID(simpleWheel);
+DEFINE_CLASS_ID(sphericalWheel);
 DEFINE_CLASS_ID(hexapodBase); 
 
 //////////////////////////////////////////////////////////////////////
@@ -73,6 +74,37 @@ int simpleWheel::createGeometry(module::handedness which) {
 }
 
 void simpleWheel::computeWheelTransforms(void) {
+  // get the link->world transformation; use worldToWheel as temp variable
+  tcpPart->l->getOriginPose(worldToWheel);
+  wheelToWorld = worldToWheel*tcpPart->toOrigin;
+
+  worldToWheel = wheelToWorld;
+  worldToWheel.invert();
+}
+
+int sphericalWheel::createGeometry(module::handedness which) {
+  double surfaceDensity = 0.5;  // kg/m*m
+
+  radius = getParam(0)->val;
+  width = radius*2;
+
+  // area = 4*pi*r^2, volume = (4/3)*pi*r^3	
+  // density = surfaceDensity*area/volume
+  double density = surfaceDensity*3/radius;
+
+  part *p = createSpherePart(radius, density, 9, 16, 
+			     G_ORANGE1);
+  as = new assembly;
+  as->addPart(p);
+  as->root = p;
+  tcpPart = p;
+  as->connectors->addPtr(p->getConnector(0));
+  assignConnectorIDs();
+
+  return 1;
+}
+
+void sphericalWheel::computeWheelTransforms(void) {
   // get the link->world transformation; use worldToWheel as temp variable
   tcpPart->l->getOriginPose(worldToWheel);
   wheelToWorld = worldToWheel*tcpPart->toOrigin;
