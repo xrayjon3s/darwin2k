@@ -160,11 +160,33 @@ public:
   virtual void getPose(matrix &r, triple &t);
 };
 
+
+/** Indicates what collision checking and/or contact computation should
+ * be done for a link added to a dynoContactor or dynoCollisionDetector.
+ * The values can be bitwise-or'd to indicate multiple operations, and are
+ * passed as the 'flags' argument to dynoContactor::addLink() and	
+ * dynoContactor::addRollingLink().
+ * <ul>
+ * <li> DYNO_CHECK_OBSTACLE_COLLISIONS (1) - check the link for collisions
+ * with fixed obstacles
+ * <li> DYNO_CHECK_LINK_COLLISIONS (2) - check the link for collisions with
+ * other links
+ * <li> DYNO_COMPUTE_OBSTACLE_CONTACTS (4) - compute contact patches between
+ * the link and fixed obstacles
+ * <li> DYNO_COMPUTE_LINK_CONTACTS (8) - Not currently supported
+ * </ul>
+ * <br>
+ * For links with DYNO_COMPUTE_*_CONTACTS set, contact patches will be
+ * computed at each simulation time step and contact constraints will be
+ * generated.  In contrast, DYNO_CHECK_*_COLLISIONS does not automatically
+ * cause any collision checking to be done: the user must explicitly call
+ * dynoContactor::checkCollisions() to check if any objects are colliding.
+ */
 enum dynoCollisionOperation { NONE = 0, 
 			      DYNO_CHECK_OBSTACLE_COLLISIONS = 1,
 			      DYNO_CHECK_LINK_COLLISIONS = 2,
 			      DYNO_COMPUTE_OBSTACLE_CONTACTS = 4,
-			      DYNO_COMPUTE_LINK_CONTACTS
+			      DYNO_COMPUTE_LINK_CONTACTS = 8
 };
 
 /// a pair of objects that should be checked for collisions
@@ -274,6 +296,9 @@ public:
    * when creating collision detection models.  This is useful when, for
    * example, wheel-terrain contacts are being computed and parts of the
    * wheel link that are not on the rim of the wheel should be ignored.
+   * 'flags' indicates what collision/contact operations are desired; see
+   * dynoCollisionOperation for definitions of the values that can be
+   * bitwise or'd for 'flags'.
    */
   cdBody *addLinkModel(link *l, int flags, 
 		       ptrList *whichParts = NULL, 
@@ -405,7 +430,13 @@ class dynoContactor : public dynoComponent {
    * of contact to be created for the object.  muS and muD are the 
    * object's static and dynamic coefficients of friction.  If whichParts
    * is non-NULL, then any mpolys that do not belong to a part
-   * in whichParts will be ignored. Returns the cdRecord created for
+   * in whichParts will be ignored. 
+   *
+   * 'flags' indicates what collision/contact operations are desired; see
+   * dynoCollisionOperation for definitions of the values that can be
+   * bitwise or'd for 'flags'.
+   *
+   * Returns the cdRecord created for
    * the link, in case the caller wishes to change any of its values, or
    * NULL if there's an error. */
   cdRecord *addLink(link *l, contactType type, 
@@ -419,7 +450,13 @@ class dynoContactor : public dynoComponent {
    * and dynamic coefficients of friction, and wheel-specific geometry
    * information is supplied in 'winfo'. If whichParts
    * is non-NULL, then any mpolys that do not belong to a part
-   * in whichParts will be ignored. Returns the cdRecord created for
+   * in whichParts will be ignored. 
+   *
+   * 'flags' indicates what collision/contact operations are desired; see
+   * dynoCollisionOperation for definitions of the values that can be
+   * bitwise or'd for 'flags'.
+   *
+   * Returns the cdRecord created for
    * the link, in case the caller wishes to change any of its values, or
    * NULL if there's an error. */ 
   cdRecord *addRollingLink(link *l, contactType type, 
@@ -434,7 +471,16 @@ class dynoContactor : public dynoComponent {
   cdRecord *addFixedObject(mpoly *p, double muS, double muD);
 
   /** adds m's links to the contactor.  type, muS and muD will be used for
-   * all links in the object.  If cb is non-NULL, then it will be called
+   * all links in the object.  If more specific control over friction
+   * coefficients, contact types, and collision/contact computations is
+   * desired, addLink() and addRollingLink() can be used instead.
+   *
+   * 'flags' indicates what collision/contact operations are desired; see
+   * dynoCollisionOperation for definitions of the values that can be
+   * bitwise or'd for 'flags'.
+   *
+   *
+   * If cb is non-NULL, then it will be called
    * when any contacts are detected */
   int addMechanism(mechanism *m, contactType type, double muS, double muD,
 		   int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS, 

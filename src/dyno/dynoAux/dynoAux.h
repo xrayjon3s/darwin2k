@@ -93,5 +93,10 @@ mpoly *daReadElevationMap(FILE *fp,
 			  float *color = NULL,
 			  int averageNormals = 1);
 
+/**
+ * Looks for a dynoContactor in ds's list of dynoObjects.  If one is found,
+ * it is returned; otherwise, a new dynoContactor is created, added to ds,
+ * and returned.  Returns NULL on error.
+ */
 dynoContactor *daAddContactor(dynamicSystem *ds);
 #endif /* INCdynoAux_h */

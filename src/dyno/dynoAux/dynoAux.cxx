@@ -27,6 +27,12 @@
 
 dynoContactor *daAddContactor(dynamicSystem *ds) {
   int i;
+
+  if (!ds) {
+    logError("daAddContactor");
+    logPrintf("  NULL dynamicSystem\n");
+    return NULL;
+  }
   
   for (i = 0; i < ds->numObjects(); i++) {
     dynoObject *obj = ds->getObject(i);
