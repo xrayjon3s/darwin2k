@@ -1,3 +1,4 @@
+CXXFLAGS = -g
 EXTRA_PROGRAMS = mtestGL
 bin_PROGRAMS = @DYNTESTPROGS@
 bin_SCRIPTS = dyno-demos

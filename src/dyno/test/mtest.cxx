@@ -241,7 +241,10 @@ int test7(void) {
   assembly *as;
   mechanism *m;
 
-  as = makeElbowJoint(NULL, 0.2, 0.2, 0.8, 2700, G_BLUE1, G_BLUE2);
+  part *b = createBlockPart(triple(0.1, 0.1, 0.5), 100, G_BLUE2);
+  as = new assembly;
+  as->addPart(b);
+  as->root = b;
   if ((m = as->connectParts(mechanism::FREE_BASE, SO_DEBUG))) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
@@ -250,9 +253,10 @@ int test7(void) {
     link *l = m->getLink(0);
     
     setInertia(m);
-    triple pt(0.1, 0.1, 0);
-    return (ds->addMechanism(m) &&
-	    ds->addConstraint(new ballJointConstraint(l, pt, l->T(pt))));
+    triple pt(0.05, 0.05, 0.5);
+    ballJointConstraint *bjc = new ballJointConstraint(l, pt, l->T(pt));
+    bjc->verboseLevel = SO_DEBUG;
+    return (ds->addMechanism(m) && ds->addConstraint(bjc)); 
   }
 
   return 0;

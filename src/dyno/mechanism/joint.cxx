@@ -261,6 +261,7 @@ int joint::updateWorldState(void) {
 
   switch(type) {
   case FIXED:
+    break;
   case REVOLUTE:
   case PRISMATIC:
     axis[0] = l1->r*getVectorFromTmatrix(bframe1, 2);

@@ -664,8 +664,10 @@ int ballJointConstraint::init(void) {
 
   vDotDiff = NULL;
 
-  kp = 100;
-  kv = 80;
+  //kp = 100;
+  //kv = 80;
+  kp = 0;
+  kv = 0;
 
   C.resize(3);
   Cdot.resize(3);
@@ -726,6 +728,15 @@ int ballJointConstraint::setDynamicValues(void) {
   } else {
     C = pt - bodyPt2;
     Cdot = l1->Tdot(bodyPt1);
+  }
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("ballJointConstraint::setDynamicValues:\n");
+    PRINT_TRIPLE(pt);
+    PRINT_TRIPLE(v1);
+    PRINT_TRIPLE(vDotTerms);
+    PRINT_VECTOR(C);
+    PRINT_VECTOR(Cdot);
   }
 
   return 1;
