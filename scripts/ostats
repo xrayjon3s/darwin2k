@@ -1,0 +1,54 @@
+#!/usr/bin/perl
+
+$offset = 0;
+
+$filename = $ARGV[0];
+if ($#ARGV == 1) {
+  $offset = $ARGV[1];
+}
+
+if ($filename =~ /\.Z$/) {
+  open (infile, "zcat $filename |") || die "can't open $filename";
+} else {
+  open(infile, $filename) || die "can't open $filename";
+}
+
+@varNames = qw(avg best);
+
+$numMetrics = <infile>;
+print "numMetrics: $numMetrics\n";
+
+@lines = <infile>;
+
+foreach $i (0..$#varNames) {
+  foreach $str (@lines) {
+    $name = $varNames[$i];
+        
+    if ($str =~ s/^($name)//c) {
+      ($metric = $str) =~ m/^\d+/c;
+      $str =~ s/^\d+//c;
+      $index = $i * $numMetrics + $metric;
+      push(@{$outArr[$index]}, $str);
+    }
+  }
+}
+
+for $i (0..$#varNames) {
+  for $j (0..$numMetrics-1) {
+    print "$varNames[$i]$j\n";
+    $tempfile = $varNames[$i]."$j";
+
+    open OUT, ">$tempfile" || die "can't open $tempfile: $!\n";
+    
+    $index = $i * $numMetrics + $j;
+    foreach $a (@{$outArr[$index]}) {
+      chomp($a);
+      $a =~ s/^\s+//c;
+      my ($num, $val) = split(/\s/c, $a, 2);
+      $num += $offset;
+      print OUT "$num $val\n";
+    }
+    
+    close OUT;
+  }
+}

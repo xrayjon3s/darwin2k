@@ -1,0 +1,45 @@
+#!/usr/bin/perl
+
+$libDir = "/user/blah/software/lib/irix62";
+@files = qw(Eval);   # just one for now
+
+map { $_ = "$libDir/libsyn$_.so"; }  @files;
+
+print "@files\n";
+system("chmod +w @files");
+system("scp @files hoagie:lib32");
+exit(1);
+
+
+
+
+
+
+# old code
+
+$andrewDir = "/afs/andrew/usr16/blah";
+$andrewLib = "$andrewDir/lib";
+$andrewBin = "$andrewDir/lib";
+$localLib = "/user/blah/software/lib";
+
+if (grep(`hostname`, "redneck")) {
+  # remove old libraries
+  system("rm -f $andrewLib/irix53/libsyn*");
+  system("rm -f $andrewLib/irix62/libsyn*");
+
+  # copy new irix62 libraries
+  system("cp $localLib/irix62/libsynEval.so $andrewLib/irix62");
+
+  # copy new irix53 libraries
+#  system("cp $localLib/irix53/libsynEval.so $andrewLib/irix53");
+#  system("cp $localLib/irix53/libsynPM.so $andrewLib/irix53");
+
+  system("rsh enya 'bin/grabLibs.pl'");
+  print "done.\n";
+
+  system("rm -f $andrewLib/irix53/libsyn*");
+  system("rm -f $andrewLib/irix62/libsyn*");
+} else {
+  print "Not on redneck; assuming no afs.\n";
+  exit(0);
+}

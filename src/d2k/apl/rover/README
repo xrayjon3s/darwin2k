@@ -1,0 +1,2 @@
+This directory contains code for evaluating rovers traversing natural
+terrain.  A new evaluator, the roverEvaluator, is defined in roverEval.h.

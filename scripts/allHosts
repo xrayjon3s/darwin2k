@@ -1,0 +1,104 @@
+redneck.frc.ri.cmu.edu:0.0
+redneck.frc.ri.cmu.edu irix62 r 1
+redneck irix62 /user/blah/software/data/ssSimp/ops/cpco/pm.p r 1
+
+#
+# FRC machines
+#
+slavutych.frc.ri.cmu.edu s 1
+groundhog.frc.ri.cmu.edu s 0
+habanero.frc.ri.cmu.edu s 1
+mallard s 1
+gopher s 1
+redneck s 1
+kerch r 1
+kerch r 1
+kerch r 1
+kerch r 1
+serrano.frc.ri.cmu.edu r 0
+aristotle.frc.ri.cmu.edu r 0
+sokrates r 0
+
+#
+# REC machines
+#
+barium.rec.ri.cmu.edu s 0
+grendel.rec.ri.cmu.edu s 1
+jabberwock.rec.ri.cmu.edu s 1
+dust.rec.ri.cmu.edu s 1
+cesium.rec.ri.cmu.edu s 1
+plutonium.rec.ri.cmu.edu s 1
+uranium.rec.ri.cmu.edu s 1
+thorium.rec.ri.cmu.edu s 1
+yeti.rec.ri.cmu.edu r 0 # 4 CPUs
+yeti.rec.ri.cmu.edu r 0
+yeti.rec.ri.cmu.edu r 0
+yeti.rec.ri.cmu.edu r 0
+dragon.rec.ri.cmu.edu s 1
+phoenix.rec.ri.cmu.edu s 1
+unicorn.rec.ri.cmu.edu s 1
+gryphon.rec.ri.cmu.edu s 1
+
+#
+# andrew machines
+#
+apache.weh.andrew.cmu.edu s 0
+blackfoot.weh.andrew.cmu.edu s 0
+cherokee.weh.andrew.cmu.edu s 0
+cheyenne.weh.andrew.cmu.edu s 0
+dakota.weh.andrew.cmu.edu s 0
+hopi.weh.andrew.cmu.edu s 0
+navaho.weh.andrew.cmu.edu s 0
+seminole.weh.andrew.cmu.edu s 0
+sioux.weh.andrew.cmu.edu s 0
+
+#
+# VASC machines
+#
+alarm s 0     # daniel morris is using for memory-intensive stuff
+biscotti s 1
+biscuit s 1
+brioche s 1
+cure r 1         # MRCAS - contact costa before using
+challah s 1
+croissant s 0 # requested by hironobu@cs.cmu.edu
+crouton s 0   # requested by Yuichi_Tsuchiya@crouton.ius.cs.cmu.edu
+crumb s 0     # requested by Sundar Vedula
+crumpet s 1
+eggo s 1
+enya r 1  # use 2 CPUs on enya
+enya r 1
+foccacia s 0 # requested by sbaba
+french s 1
+hoagie s 1  # joyoni dey is using as personal machine til aug 16
+jethro s 1
+italian s 1
+kaiser s 1
+lavash s 0
+matzo s 1
+meatloaf s 1 
+phish s 0     # MRCAS - contact costa before using (currently heavily loaded)
+popover s 0  # requested by sundar 
+pretzel s 0     # requested by Farhana Kagalwala
+roll s 1
+scone s 1
+sourdough s 1
+toaster s 1
+umbriel s 1
+yes s 1           # MRCAS - contact costa before using
+
+#
+# VASC machines not currently used (mostly IRIX 5.3 machines)
+#
+a-ha s 0
+b52 s 0
+cars s 0      # R4400
+costello s 0
+dexter s 0
+fixx s 0
+fugazi s 0
+idol s 0
+madness s 0
+pooka s 0
+rem s 0
+

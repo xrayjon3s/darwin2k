@@ -1,0 +1,29 @@
+#!/usr/bin/perl
+
+$dataDir = "/user/blah/p/";
+
+if ($#ARGV == 0) {
+  $dataDir .= $ARGV[0];
+}
+
+print "Copying $dataDir\n";
+
+system("scp -r $dataDir hoagie:p");
+exit(1);
+
+
+
+# old code
+
+#!/usr/bin/perl
+
+if (grep(`hostname`, "redneck")) {
+    system("cp -r /user/blah/p/* /user/blah/andrew/p/");
+    $cmd = "rsh enya \'cp -r /afs/andrew/usr16/blah/p/* /IUS/usrp0/blah/p/\'";
+    print "$cmd\n";
+    system($cmd);
+    print "done.\n";
+} else {
+    print "Not on redneck; assuming no afs.\n";
+    exit(0);
+}

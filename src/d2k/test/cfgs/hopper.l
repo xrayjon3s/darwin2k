@@ -1,0 +1,18 @@
+((testBase ((var 0.05 1.0 3 3)
+	    (var 0.05 1.0 3 3)
+	    (var 0.05 1.0 3 3))
+	 ((var 1 (1 0 left (var 0 270 2 1)))))
+ (prismaticBeam2M prismaticTube ((var 0 1 3 2)
+				 (var 0 1 5 10)
+				 (var 0 1 1 1)
+				 (const 0 1 2 0)
+				 (var 0.02 0.15 3 3)
+				 (var 0.001 0.005 3 0)
+				 (var 0.05 1.0 3 7))
+		  ((var 1 (2 0 left (var 0 270 2 0)))))
+ (simpleFoot ((var 0.01 0.6 4 12)
+	      (var 0.005 0.08 4 15)
+	      (var 0.0015 0.005 3 7))
+	     nil))
+
+	      

@@ -1,0 +1,8 @@
+((prismaticBeam2M prismaticTube ((var 0 1 3 2)
+				 (var 0 1 5 10)
+				 (var 0 1 1 1)
+				 (const 0 1 2 0)
+				 (var 0.02 0.15 3 3)
+				 (var 0.001 0.005 3 0)
+				 (var 0.05 0.5 3 6))
+		  nil))

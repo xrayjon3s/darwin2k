@@ -1,0 +1,18 @@
+((testBase ((var 0.05 1.0 3 3)
+	    (var 0.05 1.0 3 3)
+	    (var 0.05 1.0 3 3))
+	   ((var 0 (1 0 left (var 0 270 2 3)))))
+ (offsetElbow revoluteJoint ((var 0 1 2 4)
+			     (var 0 1 2 22)
+			     (var 0 1 2 0)
+			     (var -180.0 135.0 3 0)
+			     (var 0.005 0.015 3 3) 
+			     (var 0 0.2 2 0))
+	     ((var 1 (2 0 left (var 0 270 2 0)))))
+ (simpleTool ((const 0.05 0.1 3 0)) nil))
+(var 2.0 2.5 4 7)
+(var 1.0 2.0 4 0)
+(var 0.1 1.0 4 4)
+(var 0.3 2.0 5 12)
+
+

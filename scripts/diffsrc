@@ -1,0 +1,13 @@
+#!/usr/bin/perl
+
+@files = `ls *.c *.h *.cxx`;
+$otherDir = $ARGV[0];
+
+foreach $file (@files) {
+  chomp($file);
+  $otherFile = "$otherDir/$file";
+  print "$file $otherFile\n";
+  if (-f $otherFile) {
+    system("xdiff $file $otherFile &");
+  }
+}
