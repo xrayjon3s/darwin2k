@@ -404,12 +404,12 @@ const component *module::getComponent(int whichParam) {
 	logPrintf("  Check to make sure the dependency table is being\n");
 	logPrintf("  initialized correctly (i.e. through \n");
 	logPrintf("  %s::initializeDependencyTable(), and by\n", className());
-	logPrintf("  supplying initializeDependencyTable in the\n");
-	logPrintf("  ADD_DB_TYPE macro.)\n");
+	logPrintf("  supplying initializeDependencyTable() in the\n");
+	logPrintf("  ADD_DB_TYPE macro.)\n\n");
 	fflush(logFP);
 	return NULL;
       }
-      for (i = 0; i < numParams() && i < context->numLists(); i++) {
+      for (i = 0; i < numParams() && i < context->numLists(); i++) { 
 	if (context->getList(i)) {
 	  ptrList *dependencies = (ptrList *)depTab->list[i];
 
@@ -417,8 +417,18 @@ const component *module::getComponent(int whichParam) {
 	    components->list[i] = context->getComponent(i, getParam(i)->ival);
 	  } else {  
 	    for (int j = 0; j < dependencies->n; j++) {
-	      int idx = (int)(dependencies->list[j]);
+	      int idx = dependencies->getInt(j);
 	      if (idx < i) {
+		if (!components->list[idx]) {
+		  logError("module::getComponent");
+		  logPrintf("  component for parameter %d depends on \n", i);
+		  logPrintf("  parameter %d's component, which is NULL.\n",
+			    idx);
+		  logPrintf("  Make sure you have initialized the component\n");
+		  logPrintf("  dependency table correctly.\n");
+		  return NULL;
+
+		}
 		depComps.addPtr(components->list[idx]);
 	      } else {
 		if (verboseLevel >= SO_ERRORS) {
@@ -489,7 +499,7 @@ int module::computeMaximumNumComponents(int param, const ptrList *deps) const {
 
   for (int i = 0; i < deps->n; i++) {
     // get the component list for dependent parameter j
-    int j = (int)(deps->list[i]);
+    int j = deps->getInt(i);
     context->copyComponentList(j, &depComponents);
       
     // for each component in the list, see how many components

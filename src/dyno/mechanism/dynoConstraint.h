@@ -751,6 +751,7 @@ public:
   int eval(int onlyConst = 0);
   const double *getCoefficients(int whichDof) const;
   int violated(void);
+  int needsImpulse(int i);
 
   // non-virtual methods
 private:  

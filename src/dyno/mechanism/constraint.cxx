@@ -815,6 +815,11 @@ int planarPinConstraint::init(void) {
     otherMechs->addPtr(l2->mech);
   }
 
+  logPrintf("planarPinConstraint::init\n");
+  PRINT_TRIPLE(n);
+
+  n.normalize();
+
   px = triple(1, 1, 1) ^ n;
   if (abs(px) < 1e-3) {
     px = triple(-1, 1, 1) ^ n;
@@ -822,6 +827,9 @@ int planarPinConstraint::init(void) {
   px.normalize();
   py = n ^ px;
   py.normalize();
+
+  PRINT_TRIPLE(px);
+  PRINT_TRIPLE(py);
   
   findex = -1;
   resizeJacobian();
@@ -900,15 +908,16 @@ int planarPinConstraint::setDynamicValues(void) {
     C(1) = pt * pyWorld;
 
     pt = l2->T(bodyPt2);
-    v2 = pt - l2->x;
-    vDotTerms -= l2->omega ^ (l2->omega ^ v2);
     C(0) -= pt * pxWorld;
     C(1) -= pt * pyWorld;
 
-    pt = l1->Tdot(bodyPt1) - l2->Tdot(bodyPt2);
+    v2 = pt - l2->x;
+    vDotTerms -= l2->omega ^ (l2->omega ^ v2);
 
+    pt = l1->Tdot(bodyPt1) - l2->Tdot(bodyPt2);
     Cdot(0) = pt * pxWorld;
     Cdot(1) = pt * pyWorld;
+
   } else {
 
     pt -= bodyPt2;
@@ -918,6 +927,17 @@ int planarPinConstraint::setDynamicValues(void) {
     pt = l1->Tdot(bodyPt1);
     Cdot(0) = pt * pxWorld;
     Cdot(1) = pt * pyWorld;
+  }
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("planarPinConstraint::setDynamicValues\n");
+    PRINT_TRIPLE(pt);
+    PRINT_TRIPLE(l1->T(bodyPt1));
+    PRINT_TRIPLE(l2->T(bodyPt2));
+    PRINT_TRIPLE(pxWorld);
+    PRINT_TRIPLE(pyWorld);
+    PRINT_VECTOR(C);
+    PRINT_VECTOR(Cdot);
   }
 
   return 1;
@@ -931,7 +951,7 @@ int planarPinConstraint::setDynamicValues(void) {
 //////////////////////////////////////////////////////////////////////
 int planarPinConstraint::eval(int onlyConst) {
 #if DO_CHECKS
-  if (!vDotDiff) {
+  if (!vDotDiffPx || !vDotDiffPy) {
     logError("planarPinConstraint::eval");
     logPrintf("svals have not been allocatd.\n");
     return 0;
@@ -941,6 +961,12 @@ int planarPinConstraint::eval(int onlyConst) {
   vDotDiffPx->eval(onlyConst);
   vDotDiffPy->eval(onlyConst);
   if (!onlyConst) computeJacobian();
+  logPrintf("--planarPinConstraint::eval(%d)--\n", onlyConst);
+  PRINT_VECTOR(Cdot);
+  Cdot = Jc*(*mech->systemVel);
+  PRINT_MATRIX(Jc);
+  PRINT_VECTOR(*mech->systemVel);
+  PRINT_VECTOR(Cdot);
   
   if (verboseLevel >= SO_DEBUG) print(1);
   
@@ -968,11 +994,19 @@ int planarPinConstraint::deleteConstraintEquations(void) {
 //
 //////////////////////////////////////////////////////////////////////
 void planarPinConstraint::print(int printVal) {
-  logPrintf("%s: ", className());
+  logPrintf("%s:\n", className());
   if (vDotDiff && !vDotDiff->dirty) vDotDiff->print(printVal);
+  if (vDotDiffPx && !vDotDiffPx->dirty) vDotDiffPx->print(printVal);
+  if (vDotDiffPy && !vDotDiffPy->dirty) vDotDiffPy->print(printVal);
   logPrintf("%s: ", className());
   if (mech->accF && vDotDiff && !vDotDiff->dirty) {
     vDotDiff->printCollapsed(*mech->accF);
+  }
+  if (mech->accF && vDotDiffPx && !vDotDiffPx->dirty) {
+    vDotDiffPx->printCollapsed(*mech->accF);
+  }
+  if (mech->accF && vDotDiffPy && !vDotDiffPy->dirty) {
+    vDotDiffPy->printCollapsed(*mech->accF);
   }
 }
 
@@ -983,7 +1017,7 @@ void planarPinConstraint::print(int printVal) {
 //////////////////////////////////////////////////////////////////////
 int planarPinConstraint::resize(int newSize) {
 #if DO_CHECKS
-  if (!vDotDiff) {
+  if (!vDotDiffPx || !vDotDiffPy) {
     logError("planarPinConstraint::resize");
     logPrintf("svals have not yet been allocated.\n");
     return 0;
@@ -995,7 +1029,8 @@ int planarPinConstraint::resize(int newSize) {
   }
 
   newSize += 1;
-  vDotDiff->resize(newSize); 
+  vDotDiffPx->resize(newSize); 
+  vDotDiffPy->resize(newSize); 
   resizeJacobian();
 
   return 1;
@@ -1008,14 +1043,15 @@ int planarPinConstraint::resize(int newSize) {
 //////////////////////////////////////////////////////////////////////
 int planarPinConstraint::setDirtyFlags(void) { 
 #if DO_CHECKS
-  if (!vDotDiff) {
+  if (!vDotDiffPx || !vDotDiffPy) {
     logError("planarPinConstraint::setDirtyFlags");
     logPrintf("svals have not yet been allocated.\n");
     return 0;
   }
 #endif
   
-  vDotDiff->setDirtyFlag();
+  vDotDiffPy->setDirtyFlag();
+  vDotDiffPx->setDirtyFlag();
   jdirty = 1;
   return 1;
 }
@@ -1028,13 +1064,14 @@ int planarPinConstraint::setDirtyFlags(void) {
 int planarPinConstraint::updateFlags(void) {
   int retval = 1;
 #if DO_CHECKS
-  if (!vDotDiff) {
+  if (!vDotDiffPx || !vDotDiffPy) {
     logError("planarPinConstraint::updateFlags");
     logPrintf("svals have not yet been allocated.\n");
     return 0;
   }
 #endif
-  if (vDotDiff->dirty) retval &= vDotDiff->updateFlags();
+  if (vDotDiffPx->dirty) retval &= vDotDiffPx->updateFlags();
+  if (vDotDiffPy->dirty) retval &= vDotDiffPy->updateFlags();
   
   return retval;
 }
@@ -1073,7 +1110,16 @@ int planarPinConstraint::violated(void) {
   return 0;
 }
 
-
+//////////////////////////////////////////////////////////////////////
+//
+// int planarPinConstraint::needsImpulse(int i)
+//
+//////////////////////////////////////////////////////////////////////
+int planarPinConstraint::needsImpulse(int i) {
+  return 0;
+  return (Cdot(i) > cDotTol && !hasNegLimit(i)) ||
+    (Cdot(i) < -cDotTol && !hasPosLimit(i));
+}
 
 
 //////////////////////////////////////////////////////////////////////
@@ -1246,7 +1292,7 @@ void tetherConstraint::print(int printVal) {
 
 int tetherConstraint::eval(int onlyConst) {
   acc->eval(onlyConst);
-  computeJacobian();
+  if (!onlyConst) computeJacobian();
 
   if (*len < 0 || *len - abs(v) > 3e-3) {
     active = 0;
@@ -1565,7 +1611,7 @@ const double *contactConstraint::getCoefficients(int whichDof) const {
 
 int contactConstraint::eval(int onlyConst) {
   accn->eval(onlyConst);
-  computeJacobian();
+  if (!onlyConst) computeJacobian();
   C(0) = (xworld-cworld)*n;
   Cdot = Jc*(*mech->systemVel);
   // if (C(0) <= 0) active = 1; // this should be set by creator
@@ -1750,7 +1796,7 @@ int frictionContact::eval(int onlyConst) {
   accn->eval(onlyConst);
   accx->eval(onlyConst);
   accy->eval(onlyConst);
-  computeJacobian();
+  if (!onlyConst) computeJacobian();
   C(0) = (xworld-cworld)*n;
   C(1) = (xworld-cworld)*tx;
   C(2) = (xworld-cworld)*ty;

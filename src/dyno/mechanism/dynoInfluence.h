@@ -238,7 +238,7 @@ class dofDampedSpring : public dynoInfluence {
   double kd;
 
   /// rest length of the spring
-  double restLength;
+  double setPoint;
 
   dofDampedSpring(joint *Jt, double Ks, double Kd, int Jdim = 0) {
     jt = Jt; jdim = Jdim; ks = Ks; kd = Kd;

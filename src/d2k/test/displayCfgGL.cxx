@@ -341,7 +341,10 @@ void main(int argc, char *argv[]) {
     initCfgGUI(argc, argv, 
 	       (configuration *)(cfgs.list[0]), argv[1], "syn", synDisp);
 
-    synDisp->mainLoop();
+    while (1) {
+      synDisp->updateDisplay(); 
+    }
+      
   }
 
   for (i = 0; i < cfgs.n; i++) {

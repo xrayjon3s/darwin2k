@@ -67,7 +67,7 @@ int dsolveDebugCount = 0;
 double MECHpartConnectionDist = -1;
 double MECHmoduleConnectionDist = -1;
 double MECHjointConnectionDist = -1;
-int addDisplayPolys = 0;
+int addDisplayPolys = 1;
 int linkNumCells = 2000;
 
 

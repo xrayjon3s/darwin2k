@@ -128,6 +128,7 @@ assembly *makeTelescopingBeam3(synObject *owner,
 			       const float *color1,
 			       const float *color2,
 			       const float *color3);
+/** makes a 3-segment telescoping tube. */
 assembly *makeTelescopingTube(synObject *owner, 
 			      double l1, double l2, double l3,
 			      double outerRad, double t, 

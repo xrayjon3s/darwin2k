@@ -59,7 +59,7 @@ public:
   int drawWorldAxes;
 
   synGLParams(void) {
-    useLowDetail = 0;
+    useLowDetail = 1;
     smoothShading = 1;
     eyePos = triple(0, 0, 1);
     lookAt = triple(0, 0, 0);

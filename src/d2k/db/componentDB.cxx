@@ -377,6 +377,7 @@ int componentContext::buildDependencyTable(const ptrHash *nameToPtr) {
   j = 0;
   for (i = 0; i < compLists->n; i++) {
     componentList *l = (componentList *)(compLists->list[i]);
+    if (!l) continue;
     if (!l->resolveReferences(nameToPtr, this)) {
       succeeded = 0;
     }
@@ -395,6 +396,7 @@ int componentContext::buildDependencyTable(const ptrHash *nameToPtr) {
   components = new ptrHash(j);
   for (i = 0; i < compLists->n; i++) {
     l = (componentList *)(compLists->list[i]);
+    if (!l) continue;
     for (j = 0; j < l->components->n; j++) {
       c = (component *)(l->components->list[j]);
       components->addPtr(c, nameHash(c));
@@ -406,6 +408,7 @@ int componentContext::buildDependencyTable(const ptrHash *nameToPtr) {
 
   for (i = 0; i < compLists->n; i++) {
     l = (componentList *)(compLists->list[i]);
+    if (!l) continue;
     for (j = 0; j < l->components->n; j++) {
       c = (component *)(l->components->list[j]);
       contextHashEntry *compHash = NULL;

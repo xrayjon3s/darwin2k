@@ -221,7 +221,9 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
 #endif
   if (!root) {
     logError("assembly::connectParts");
-    logPrintf("  root was not set.\n");
+    logPrintf("  The assembly's root was not set.  You must set\n");
+    logPrintf("  the root part for the assembly before calling this\n");
+    logPrintf("  function.\n");
     return NULL;
   }
   if (root->as == NULL) {
@@ -406,8 +408,16 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
   }
 
   if (root) {
-    mech->findRoot();
-    mech->setRoot(root->l);
+    if (!mech->findRoot()) {
+      logError("assembly::connectParts");
+      logPrintf("  mechanism::findRoot() failed\n");
+      return NULL;
+    }
+    if (!mech->setRoot(root->l)) {
+      logError("assembly::connectParts");
+      logPrintf("  mechanism::setRoot() failed\n");
+      return NULL;
+    }
   } else {
     logError("assembly::connectParts");
     logPrintf("  assembly's root not set.\n");
