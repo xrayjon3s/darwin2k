@@ -2,8 +2,8 @@ AUTOMAKE_OPTIONS = foreign
 SUBDIRS = src makeModule
 
 bin_SCRIPTS = darwin2k-config busy.pl
-d2klib_HEADERS = config.h
-d2kinclude_HEADERS = config.h
+d2klib_HEADERS = d2kconfig.h
+d2kinclude_HEADERS = d2kconfig.h
 
 EXTRA_DIST = autogen.sh BUGS CHANGELOG LICENSE README RELNOTES TODO busy.pl
 
