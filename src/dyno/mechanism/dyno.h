@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dyno.h,v 1.77 2002/01/31 07:51:45 xrayjones Exp $
+//   $Id: dyno.h,v 1.78 2002/01/31 17:02:09 xrayjones Exp $
 //
 // Change history:
 //   $Log: dyno.h,v $
+//   Revision 1.78  2002/01/31 17:02:09  xrayjones
+//   Added link::TinvDir
+//
 //   Revision 1.77  2002/01/31 07:51:45  xrayjones
 //   Plugin changes and some stuff for gcc3
 //
@@ -1331,6 +1334,11 @@ public:
   /// transforms a direction vector from link to world coordinates
   inline triple Tdir(const triple &dir) {
     return Q*dir*~Q;
+  }
+
+  /// transforms a direction vector from world to link coordinates
+  inline triple TdirInv(const triple &dir) {
+    return (~Q)*dir*Q;
   }
   //@}
 
