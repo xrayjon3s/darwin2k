@@ -38,6 +38,9 @@
 #include <guiControl.h>
 #include <pathEvaluator.h>
 #include <evaluator.h>
+#ifdef HAVE_XML
+# include "xmlmodule.h"
+#endif
 
 int logCount = 0;
 int idcount = 0;
@@ -77,26 +80,40 @@ int readState(configuration *cfg, const char *stateFile) {
 
 
 void readCfgs(char *fname, ptrList *cfgs, componentDB *compDB) {
-  FILE *fp = fopen(fname, "r");
-  configuration *cfg;
-  
-  if (!fp) {
-    printf("Couldn't open configuration file %s\n", fname);
-    exit(-1);
-  }
-  
-  while ((cfg = readConfigurationFile(fp, compDB))) {
-    printf("read configuration:\n");
-    writeCfg(cfg, stdout);
+  int len = strlen (fname);
+
+  if ( len > 4 && ! strcmp(fname+len-4, ".xml") ) {
+#ifdef HAVE_XML
+    configuration *cfg;
+    cfg = d2kReadXMLConfigFile (fname, compDB);
     cfgs->addPtr(cfg);
     cfg->id = idcount++;
-    break;
+#else
+    printf ("No support for loading XML files\n");
+    exit (1);
+#endif
+  } else {
+    configuration *cfg;
+    FILE *fp = fopen(fname, "r");
+  
+    if (!fp) {
+      printf("Couldn't open configuration file %s\n", fname);
+      exit(-1);
+    }
+  
+    while ((cfg = readConfigurationFile(fp, compDB))) {
+      printf("read configuration:\n");
+      writeCfg(cfg, stdout);
+      cfgs->addPtr(cfg);
+      cfg->id = idcount++;
+      break;
+    }
+    if (cfgs->n == 0) {
+      logPrintf("couldn't read configurations.\n");
+      exit(-1);
+    }
+    fclose(fp);
   }
-  if (cfgs->n == 0) {
-    logPrintf("couldn't read configurations.\n");
-    exit(-1);
-  }
-  fclose(fp);
 }
 
 serialChain *getChainSelection(configuration *cfg) {
