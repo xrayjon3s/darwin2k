@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: constraint.cxx,v 1.67 2002/02/27 06:11:22 xrayjones Exp $
+// $Id: constraint.cxx,v 1.68 2002/02/27 16:51:37 xrayjones Exp $
 //
 // Change History:
 //   $Log: constraint.cxx,v $
+//   Revision 1.68  2002/02/27 16:51:37  xrayjones
+//   Adding jacobian stuff
+//
 //   Revision 1.67  2002/02/27 06:11:22  xrayjones
 //   argh
 //
@@ -274,6 +277,11 @@ int constraint::removeFromSystem(void) {
   }
   ds = NULL;
 
+  for (i = 0; i < links.n; i++) {
+    link *l = (link *)links(i);
+    l->constraints.removePtr(this);
+  }
+
   return 1;
 }
 
@@ -381,6 +389,9 @@ int rigidClosure::init(void) {
     bodyPt1 = l1->x;
     q1 = l1->Q;
   }
+
+  links.addPtr(l1);
+  if (l2) links.addPtr(l2);
 
   findex = -1;
   resizeJacobian();
@@ -636,13 +647,74 @@ int rigidClosure::updateFlags(void) {
   return retval;
 }
 
-int rigidClosure::computeLinkJacobian(link *l, matrix &J) {
-  // FIXME
+int rigidClosure::computeLinkJacobian(link *L, matrix &J) {
+  if (l2) {
+    if (L == l2) {
+      // constraint is defined about COM
+      J = 0;
+      J(0, 3) = -1;
+      J(1, 4) = -1;
+      J(2, 5) = -1;
+      J(3, 0) = -1;
+      J(4, 1) = -1;
+      J(5, 2) = -1;
+    } else {
+      J = 0;
+
+      // radial vector
+      triple r = l1->Q*bodyPt1*~l1->Q;
+
+      J(0, 1) = r(2);
+      J(0, 2) = -r(1);
+      J(1, 0) = -r(2);
+      J(1, 2) = r(0);
+      J(2, 0) = r(1);
+      J(2, 1) = -r(0);
+      J(0, 3) = 1;
+      J(1, 4) = 1;
+      J(2, 5) = 1;
+      J(3, 0) = 1;
+      J(4, 1) = 1;
+      J(5, 2) = 1;
+    }
+  } else {
+    // constraint is defined about COM
+    J = 0;
+    J(0, 3) = 1;
+    J(1, 4) = 1;
+    J(2, 5) = 1;
+    J(3, 0) = 1;
+    J(4, 1) = 1;
+    J(5, 2) = 1;
+  }
   return 1;
 }
 
-int rigidClosure::computeLinkJacobianT(link *l, matrix &Jt) {
-  // FIXME
+int rigidClosure::computeLinkJacobianT(link *L, matrix &Jt) {
+  if (l2) {
+    if (L == l2) {
+      Jt = 0;
+      Jt(0, 0) = -1;
+      Jt(1, 1) = -1;
+      Jt(2, 2) = -1;
+      Jt(3, 3) = -1;
+      Jt(4, 4) = -1;
+      Jt(5, 5) = -1;
+    } else {
+      // radial vector
+      triple r = l1->Q*bodyPt1*~l1->Q;
+
+      Jt = 1;
+      Jt(3, 1) = r(2);
+      Jt(3, 2) = -r(1);
+      Jt(4, 0) = -r(2);
+      Jt(4, 2) = r(0);
+      Jt(5, 0) = r(1);
+      Jt(5, 1) = -r(0);
+    }
+  } else {
+    Jt = 1;
+  }
   return 1;
 }
 
@@ -780,6 +852,9 @@ ballJointConstraint::~ballJointConstraint(void) {
 //////////////////////////////////////////////////////////////////////
 int ballJointConstraint::init(void) {
   mech = l1->mech;
+
+  links.addPtr(l1);
+  if (l2) links.addPtr(l2);
 
   if (l2 && l2->mech != l1->mech) {
     otherMechs = new ptrList;
@@ -1123,6 +1198,9 @@ int planarPinConstraint::init(void) {
     otherMechs = new ptrList;
     otherMechs->addPtr(l2->mech);
   }
+
+  links.addPtr(l1);
+  if (l2) links.addPtr(l2);
 
   if (verboseLevel >= SO_DEBUG) logPrintf("planarPinConstraint::init\n");
 
@@ -1717,6 +1795,9 @@ jointStictionConstraint::jointStictionConstraint(joint *Jt, int Fmax,
   _hasPosLimit[0] = _hasNegLimit[0] = 1;
   maxForce[0] = fmax;
   minForce[0] = -fmax;
+
+  links.addPtr(jt->l0);
+  links.addPtr(jt->l1);
 }
 
 int jointStictionConstraint::createConstraintEquations(void) {
@@ -1810,6 +1891,11 @@ simpleJointConstraint::simpleJointConstraint(joint *J1, joint *J2,
   C = 0;
   Cdot = 0;
   resizeJacobian();
+
+  links.addPtr(j1->l0);
+  links.addPtr(j1->l1);
+  links.addPtr(j2->l0);
+  links.addPtr(j2->l1);
 }
 
 int simpleJointConstraint::computeLinkJacobian(link *l, matrix &J) {
@@ -1972,6 +2058,7 @@ contactConstraint::contactConstraint(link *L, const triple &Xlink,
   accn = NULL;
 
   kp = 8; kv = 5;
+  links.addPtr(l);
 }
 
 contactConstraint::contactConstraint(link *L, link *L2,
@@ -1997,6 +2084,8 @@ contactConstraint::contactConstraint(link *L, link *L2,
   acc = NULL;
   accn = NULL;
 
+  links.addPtr(l);
+  links.addPtr(l2);
   kp = 8; kv = 5;
 }
 
@@ -2858,4 +2947,6 @@ int addJointConstraints(mechanism *m, ptrList *jointConstraints) {
   return 1;
 }
 
-
+void getBodyPtJacobian(matrix &J, const triple &bodyPt, link *l) {
+  
+}
