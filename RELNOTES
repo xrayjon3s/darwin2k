@@ -1,9 +1,10 @@
-Darwin2k 0.85
+Darwin2k 0.86
 -------------
 This release mainly has lots of small changes and bug fixes.  The biggest
 simulation changes are a revision of the bilateral constraint code (much, much
 faster now for large systems) and a functioning constraints between multiple
-robots. 
+robots.  Some evil memory problems were fixed, too.
+
 
 Darwin2k 0.84
 ---------------
