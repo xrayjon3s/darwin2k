@@ -801,7 +801,7 @@ int dynamicSystem::computeAccelerationFromTorque(double *state,
     logPrintf("dynamicSystem::computeAccelerationFromTorque\n");
   }
   for (i = 0; i < numInfluences(); i++) {
-    retval &= getInfluence(i)->apply();
+    if (getInfluence(i)->active) retval &= getInfluence(i)->apply();
   }
 
   if (!retval) {
@@ -811,7 +811,7 @@ int dynamicSystem::computeAccelerationFromTorque(double *state,
   }
 
   for (i = 0; i < numLimiters(); i++) {
-    retval &= getLimiter(i)->limitForces();
+    if (getLimiter(i)->active) retval &= getLimiter(i)->limitForces();
   }
 
   if (!retval) {

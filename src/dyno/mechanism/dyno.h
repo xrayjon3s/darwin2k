@@ -1115,7 +1115,7 @@ public:
 
   /// returns the world-space velocity of the point
   triple Tdot(const triple &pt) {
-    return v + omega ^ (pt - x);
+    return v + (omega ^ (pt - x));
   }
 
   /// transforms a direction vector from link to world coordinates

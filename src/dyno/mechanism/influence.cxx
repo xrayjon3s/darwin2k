@@ -158,36 +158,53 @@ int dampedSpring::apply(void) {
 int compliantContactForce::apply(void) {
   triple t = l->T(bodyPt);
   double disp = (t - worldPt)*n;
-  double v = l->v * n;
   double f = (-kp)*disp;
+  triple vc = l->Tdot(bodyPt);
+  double v = vc * n;
+  triple vp = vc - v*n;
   double kvLim = v < 0 ? fabs(f) : 0.5*fabs(f);
-  triple vp = l->Tdot(bodyPt) - v*n;
   triple fp = 0;
 
   if (kvLim > kv) kvLim = kv;
 
+  if (1 || verboseLevel >= SO_DEBUG) {
+    logPrintf("\ncompliantContactForce::apply():\n");
+    logPrintf("disp: %.3f  v: %.3f  f: %.3f kvLim: %.3f\n", disp, v, f,
+	      kvLim);
+  }
+
   if (v > 0.02) {
     f -= kvLim;
-  } else if (v < 0.02) {
+  } else if (v < -0.02) {
     f += kvLim;
   }
 
   if (abs(vp) > 0.01 && f > 0) {
     // add frictional force
-    fp = (-0.1*fabs(f))*vp/abs(vp);
+    fp = (-0.5*fabs(f))*vp/abs(vp);
   }
 
+  logPrintf("before adding f*n: ");
+  PRINT_TRIPLE(l->Fext);
   l->Fext += f*n;
+  logPrintf("before adding fp: ");
+  PRINT_TRIPLE(l->Fext);
   l->addForce(fp, t);
 
   if (1 || verboseLevel >= SO_DEBUG) {
-    logPrintf("compliantContactForce::apply():\n");
     PRINT_TRIPLE(t);
     PRINT_TRIPLE(worldPt);
     logPrintf("disp: %.3f  v: %.3f  f: %.3f kvLim: %.3f\n", disp, v, f,
 	      kvLim);
+    PRINT_TRIPLE(n);
+    PRINT_TRIPLE(l->x);
+    PRINT_TRIPLE(l->v);
+    PRINT_TRIPLE(vc);
+    PRINT_TRIPLE(v*n);
     PRINT_TRIPLE(vp);
     PRINT_TRIPLE(fp);
+    PRINT_TRIPLE(l->Fext);
+    PRINT_TRIPLE(l->Next);
   }
   return 1;
 }

@@ -380,7 +380,7 @@ part *createSpherePart(double radius, double density,
       f[k].narr[1] = normalize(vert[f[k].indices[1]]);
       f[k].narr[2] = normalize(vert[f[k].indices[2]]);
       f[k].narr[3] = normalize(vert[f[k].indices[3]]);
-      if (j%2) f[k].setColor(DEFAULT(color1));
+      if (i == 0 || i == numRings-2 || j%2) f[k].setColor(DEFAULT(color1));
       else f[k].setColor(DEFAULT(color2));
     }
   }

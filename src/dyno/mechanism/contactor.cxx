@@ -658,6 +658,15 @@ int dynoContactor::findExistingContact(dynoContact *dc) {
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("  set influence->active to 1.\n");
     }
+    if (IS_OF_TYPE(oldc->otherData, compliantContactForce, 1)) {
+      compliantContactForce *f = ((compliantContactForce *)(oldc->otherData));
+      f->l = dc->l;
+      f->n = dc->n;
+      f->bodyPt = dc->xlink;
+      f->worldPt = dc->xcontact;
+      f->kp = dc->cdr1->kp;
+      f->kv = dc->cdr1->kv;
+    }
   } else if (IS_OF_TYPE(oldc->otherData, constraint, 1)) {
     ((constraint *)(oldc->otherData))->active = 1;
     if (verboseLevel >= SO_DEBUG) {
