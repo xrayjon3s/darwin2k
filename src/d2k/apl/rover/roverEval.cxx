@@ -123,6 +123,7 @@ int roverEvaluator::readParams(const char *filename) {
   }
 
   theSimParser.QGET_DOUBLE(totalTraverseKm);
+  retval &= theSimParser.GET_DOUBLE(maxTotalTime);
 
   if (theSimParser.getString("testCaseFile", temp)) {
     strcpy(testCaseFile, temp);
@@ -992,7 +993,9 @@ int roverEvaluator::checkTermination(void) {
   // check for timeout
   //////////////////////////////
 
-  if (ds->currentTime() > caseStartTime + maxCaseTime) {
+  if (ds->currentTime() > caseStartTime + maxCaseTime ||
+      ds->currentTime() > caseStartTime + timeRemaining ||
+      timeRemaining < 0) {
     if (verboseLevel >= SO_INFO) {
       logPrintf("*** reached case timeout (%d secs)\n",
 		(int)(ds->currentTime() - caseStartTime));
@@ -1093,9 +1096,11 @@ int roverEvaluator::doSimulation(void) {
   parseDisplayVariables(&caseParser);
   deflectionHook->active = 1;
 
-  caseStartTime = ds->currentTime();
+  lastCollisionCheckTime = -1;
+  lastStressCheckTime = -1;
   if (ctrl) ctrl->reset();
   ds->reset();
+  caseStartTime = ds->currentTime();
 
   while (!(status = checkTermination())) {
     if (updateDisplay()) {
@@ -1115,6 +1120,7 @@ int roverEvaluator::doSimulation(void) {
   }
   
   cleanupDisplay();
+  timeRemaining -= (ds->currentTime() - caseStartTime);
 
   return status;
 }
@@ -1188,6 +1194,7 @@ int roverEvaluator::evaluateConfiguration(void) {
   cfg->mech->getState(origState);
 
   numActiveTests = numTestCases;
+  timeRemaining = maxTotalTime;
 
   for (currentTest = 0; currentTest < numTestCases; currentTest++) {
     status = doNextTest();
@@ -1199,6 +1206,7 @@ int roverEvaluator::evaluateConfiguration(void) {
       logError("roverEvaluator::evaluateConfiguration");
       logPrintf("  error in test %d\n", currentTest);
       retval = 0;
+      break;
     }
 
     if (status == -2) {

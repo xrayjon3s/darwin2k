@@ -469,7 +469,8 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
   while (obj->currentIndividual < runLimit || !obj->pendingQueueEmpty()) {
     checkDisplay();
     pmMessageIdle(0.0);
-    if (handleMessages(obj) && obj->pass == 0 || obj->pass == 2) {
+    if (handleMessages(obj) && obj->pass == 0 || obj->pass == 2 
+	/*|| (obj->pass == 0 && obj->evalQueueEmpty())*/) {
       // timeout occurred; go ahead and start next pass.
       printStatusMessage("Pass %d timed out.", obj->pass);
       obj->pass++;

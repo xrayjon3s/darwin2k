@@ -215,6 +215,9 @@ public:
   /// maximum time allotted for the test 
   double maxCaseTime;
 
+  /// maximum time allotted for all tests
+  double maxTotalTime;
+
   /// Filename of the p-file containing test-case  descriptions.
   char testCaseFile[200];
 
@@ -273,6 +276,9 @@ public:
 
   /// simulation time at the start of the case
   double caseStartTime;
+
+  /// total time left for the simulation
+  double timeRemaining;
 
   /// initial rover state 
   vector origState;
