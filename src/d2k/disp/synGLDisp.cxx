@@ -1125,8 +1125,13 @@ synDisplay *initDisplay(evaluator *ev, configuration *cfg,
   }
 
   synDisp->updateDisplay();
+  fl_raise_form(synDisp->glform->synGLForm);
+#if 0
+  while (fl_XEventsQueued(0) > 0) {
+    fl_check_forms();
+  }
+#endif
   synDisp->updateDisplay();
-
   return synDisp;
 }
 
