@@ -268,7 +268,8 @@ the right zooms in and out.  Once you've maneuvered the viewpoint around so
 that you can see things, hit the 'pause' button on the GUI to un-pause the
 simulation.  Right now there are only simulation demos, as I haven't worked
 out the bugs in the standalone synthesizer and it's a bit complicated to
-run the full distributed system.
+run the full distributed system.  Some of the programs output a bunch of text
+messages; ignore them unless they start with "ERROR:".
 
   cd $D2K_HOME/src/d2k/test/demo
   ./armDemo (a simple manipulator)
