@@ -1,19 +1,19 @@
-int whichTest = 5;
+int whichTest = 4;
 
 double dt = 0.03;
 int testSize = 4;
 int useDisplay = 1;
-int solverVerboseLevel = 2;
+int solverVerboseLevel = 1;
 int dsVerboseLevel = 0;
 int mechVerboseLevel = 0;
 int dynamicVerboseLevel = 0;
 int svalVerboseLevel = 0;
 int constraintVerboseLevel = -5;
-int constraintBreakpoint = 1080;
+int constraintBreakpoint = -1080;
 int intersectVerboseLevel = 0;
 int contactVerboseLevel = 0;
 int patchVerboseLevel = -3;
-int patchBreakpoint = 2293;
+int patchBreakpoint = -2293;
 
 int freeBase = 0;
 double gravityX = 0;
@@ -29,16 +29,16 @@ double initPosX = -0.2;
 double initPosY = 0.3;
 double initPosZ = 1.5;
 
-double viscousFriction = -2;
-double dryFriction = -2;
-double inertia = -1;
+double viscousFriction = 2;
+double dryFriction = 2;
+double inertia = 1;
 
 int addTimer = 0;
 int printState = 0;
 
 /* obstacle stuff */
-int readObstacles = 1;
-int dcAddLinks = 1;
+int readObstacles = 0;
+int dcAddLinks = 0;
 char obstacleFilename[80] = "obs.dat";
 int useRolling = 0;
 
