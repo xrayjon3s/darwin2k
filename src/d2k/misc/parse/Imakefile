@@ -158,13 +158,20 @@ vxMips_LIB_PATH =
 ##############################################################################
 #define None /**/
 
-LIBOBJS = parse
+LIBOBJS = parse globals
+GLOBOBJS = globals
 
 InstallInclude(paramParse)
+InstallInclude(globals)
 InstallLibrary(parse,LIBOBJS,irix53)
 InstallLibrary(parse,LIBOBJS,irix62)
 InstallLibrary(parse,LIBOBJS,lin)
 InstallLibrary(parse,LIBOBJS,solaris)
+ 
+InstallLibrary(d2kglob,GLOBOBJS,irix53)
+InstallLibrary(d2kglob,GLOBOBJS,irix62)
+InstallLibrary(d2kglob,GLOBOBJS,lin)
+InstallLibrary(d2kglob,GLOBOBJS,solaris)
 
 
 

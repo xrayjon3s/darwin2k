@@ -10,7 +10,6 @@ static const double rotation[] = {
   0,  0,  0, 1
   };
 
-int module::defaultVerboseLevel = SO_WARNINGS;
 int module::currentID = 0;
 const tmatrix module::connectionRotation(rotation);
 
@@ -53,7 +52,7 @@ module::module(void) {
   components = NULL;
   params = new ptrList;
   attachments = new ptrList;
-  verboseLevel = defaultVerboseLevel;
+  verboseLevel = moduleVerboseLevel;
 }
 
 module::module(const module &other) {
@@ -107,7 +106,7 @@ module *module::instantiate(module *prototype, handedness which) {
   module *m = (module *)(prototype->copy());
 
   if (!m) {
-    if (defaultVerboseLevel >= SO_ERRORS) {
+    if (moduleVerboseLevel >= SO_ERRORS) {
       logError("module::instantiate");
       logPrintf("  Couldn't copy prototype for module %s\n", 
 		prototype->className());

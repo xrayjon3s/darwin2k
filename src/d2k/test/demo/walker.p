@@ -1,6 +1,9 @@
 char evalType[80] = "walkerEvaluator";  
 char componentDBFilename[80] = "p/walker/walkerDB";
 
+int preventInitialPose = 1;
+int lowDetailTubeNumSides = 16;
+
 #synGLDisplay
 int useLowDetail = 0;
 int smoothShading = 1; 
@@ -28,9 +31,6 @@ int recordFrames = 0;
 char animBaseName[80] = "/user/blah/redneck/temp/ffAnim";
 int verboseLevel = 1;
 int newEvComponentSpec = 1;
-int preventInitialPose = 1;
-int cfgDynamicVerboseLevel = 1;
-int lowDetailTubeNumSides = 16;
 
 /**************************************************/
 /**/

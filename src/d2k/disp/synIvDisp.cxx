@@ -13,8 +13,6 @@
 #undef SO_INFO
 #endif
 
-int synIvDispVerboseLevel = SO_WARNINGS;
-
 #include <synIvDisp.h>
 
 DEFINE_CLASS_ID(synIvDisplay);

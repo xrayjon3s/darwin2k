@@ -1,6 +1,6 @@
 /*****************************************************************************
- * $Revision: 1.1 $
- *     $Date: 2000/09/07 21:21:47 $
+ * $Revision: 1.2 $
+ *     $Date: 2000/10/13 21:02:58 $
  *   $Author: xrayjones $
  *                           ******************************
  *                           *      Copyright (C) 1995    *   
@@ -17,8 +17,12 @@
  * HISTORY:
  *
  * $Log: parse.cxx,v $
- * Revision 1.1  2000/09/07 21:21:47  xrayjones
- * *** empty log message ***
+ * Revision 1.2  2000/10/13 21:02:58  xrayjones
+ * Moved global variables into misc/parse/globals.{cxx,h}
+ *
+ * Revision 1.1.1.1  2000/09/07 21:21:47  xrayjones
+ * Initial import.
+ *
  *
  * Revision 1.6  2000/05/31 04:14:34  blah
  * getQuaternion() now normalizes the value before returning it.
@@ -47,6 +51,7 @@
  *****************************************************************************/
 #include <systemIncs.h>
 #include <log.h>
+#include <globals.h>
 
 #include <ctype.h>
 #include <paramParse.h>
@@ -1049,6 +1054,8 @@ int paramParser::parseFile(const char *fileName) {
     contextHead = NULL;
     symList = NULL;
   }
+  
+  parseGlobals(this);
 
   return retval;
 }

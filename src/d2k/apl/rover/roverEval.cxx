@@ -1,4 +1,5 @@
 #include <systemIncs.h>
+#include <globals.h>
 #include <mathClasses.h>
 #include <configuration.h>
 #include <evaluator.h>

@@ -1,4 +1,5 @@
 #include <systemIncs.h>
+#include <globals.h>
 
 #include <mathClasses.h>
 #include <svd.h>
@@ -40,14 +41,6 @@ static svdState *svdFreeList = NULL;
 static int svdAllocCount = 0;
 static ludState *ludFreeList = NULL;
 static int ludAllocCount = 0;
-
-#if USE_NEW_LUD
-int ludVerboseLevel = SO_DEBUG;
-#endif
-
-#if USE_NEW_SVD
-int nullspaceVerboseLevel = SO_ERRORS;
-#endif
 
 
 //////////////////////////////////////////////////////////////////////

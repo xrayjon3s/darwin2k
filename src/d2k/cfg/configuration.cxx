@@ -3,10 +3,8 @@
 #include <payload.h>
 #include <path.h>
 
-double currentTimeG;
 int configuration::verboseLevel = SO_WARNINGS;
 int configuration::dynamicVerboseLevel = SO_WARNINGS;
-int preventInitialPose = 0;
 
 configuration::configuration(void) {
   modules = new ptrList(10);

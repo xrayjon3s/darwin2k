@@ -15,12 +15,12 @@ double initI = 0;
 double initJ = 0;
 double initK = 0;
 
+int lowDetailTubeNumSides = 12;
+int constraintVerboseLevel = 0;
 
 
 double displayDt = 0.03; /* was 0.03 */
-int recordFrames = 0;
-char animBaseName[80] = "/user/blah/redneck/temp/movie/rb3";
-int addJointConstraints = 0;  /* DUH */
+int addJointConstraints = 0;  
 int lowDetailDisplay = 0;
 double kp = 10000.0;
 double kv = 1000.0;  
@@ -54,21 +54,7 @@ int recordFrames = 1;
 char animBaseName[80] = "/user/blah/hopperAnim";
 int verboseLevel = 1;
 int newEvComponentSpec = 1;
-int cfgDynamicVerboseLevel = 1;
-int lowDetailTubeNumSides = 12;
 int numTaskParams = 0;
-
-int patchVerboseLevel = 1;
-int patchBreakpoint = -10013;
-int patchWriteFiles = -2;
-int intersectVerboseLevel = 1;
-
-int constraintUseCorrections = 1;
-int constraintApplyImpulses = 1;
-int constraintComputeForces = 1;
-int constraintBreakpoint = -6914;
-int constraintUseIter = 0;
-int constraintVerboseLevel = 0;
 
 #evComponent0
 int enabled = 1;

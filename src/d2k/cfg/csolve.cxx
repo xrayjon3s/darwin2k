@@ -178,13 +178,6 @@ DEFINE_CLASS_ID(constraintSolver);
 // global, externally-visible variables used for debugging
 //
 //////////////////////////////////////////////////////////////////////
-int constraintVerboseLevel = SO_WARNINGS;
-int constraintUseCorrections = 1;
-int constraintApplyImpulses = 1;
-int constraintComputeForces = 1;
-int constraintBreakpoint = -1;
-int constraintDebugCount = 0;
-int constraintUseIter = 0;
 
 // handy place to tell your debugger to stop
 void _cbpt(void) {

@@ -1,5 +1,6 @@
 #include <time.h>
 #include <systemIncs.h>
+#include <globals.h>
 #include <mechanism.h>
 #include <configuration.h>
 #include <synDB.h>
@@ -228,8 +229,8 @@ void main(int argc, char *argv[]) {
 
   if (argc < 2 || argc > 4) { 
     printf("usage: %s <cfg file> [<componentDB file>] [<p-file>]\n", argv[0]);
-    exit(-1);
     printf("%d", i);  // to use i, and force its computation
+    exit(-1);
   }
 
   // add keybd callback here

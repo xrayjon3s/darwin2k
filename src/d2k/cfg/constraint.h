@@ -19,14 +19,6 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-extern int constraintVerboseLevel;   // how much output?
-extern int constraintUseCorrections; // apply corrective forces?
-extern int constraintApplyImpulses;  // apply impulses?
-extern int constraintComputeForces;  // actually compute constraint forces?
-extern int constraintDebugCount;     // debugging counter
-extern int constraintBreakpoint;     // counter value to stop at
-extern int constraintUseIter;        // use iterative algorithm? (default = 0)
-
 // magic numbers. these are mostly used in unit-independent ways,
 // though just for the record I'm assuming mks units and if you're
 // using something drastically different you may have to fudge these.

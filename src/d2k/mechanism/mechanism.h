@@ -498,9 +498,6 @@ inline double joint::friction(double vel) const {
   return mod->friction(id, vel); 
 }
 
-extern double MECHpartConnectionDist;
-extern double MECHmoduleConnectionDist;
-extern double MECHjointConnectionDist;
 
 
   

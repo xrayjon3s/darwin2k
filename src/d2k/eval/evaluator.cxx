@@ -1,6 +1,7 @@
 #include <evlocal.h>   
 #pragma hdrstop
 
+#include <globals.h>
 #include <time.h>
 #include <sys/time.h>
 #include <synDB.h>
@@ -64,6 +65,50 @@ int evaluator::checkTimeout(void) {
 #endif
   if (tp.tv_sec - startSecs > maxRealtime) return 1;
   return 0;
+}
+
+int evaluator::readParams(const char *filename) {
+  int retval = 1;
+
+  int bombFlag = 0;
+  int randomSeed;
+
+  EVparser.pushContext("evaluator");
+
+  EVparser.GET_DOUBLE(maxRealtime);
+  EVparser.GET_INT(startPaused);
+  EVparser.GET_DOUBLE(dt);
+  EVparser.GET_DOUBLE(simTimeout);
+  EVparser.QGET_INT(verboseLevel);
+  EVparser.QGET_INT(preventInitialPose);
+  EVparser.QGET_INT(lowDetailTubeNumSides);
+  EVparser.QGET_INT(constraintVerboseLevel);
+  EVparser.QGET_INT(patchVerboseLevel);
+  EVparser.QGET_INT(patchAverageNormals);
+  EVparser.QGET_INT(intersectVerboseLevel);
+  if (EVparser.QGET_INT(randomSeed)) {
+    if (verboseLevel >= SO_INFO) {
+      logPrintf("random seed: %d\n", randomSeed);
+    }
+    srand48(randomSeed);
+  }
+
+  EVparser.getInt("bombOnError", bombFlag, 1);
+  setBombOnError(bombFlag);
+  bombFlag = 0;
+  EVparser.getInt("bombOnWarning", bombFlag, 1);
+  setBombOnWarning(bombFlag);
+
+  EVparser.getInt("cfgVerboseLevel", configuration::verboseLevel, 1);
+  EVparser.getInt("cfgDynamicVerboseLevel", configuration::dynamicVerboseLevel,
+		  1);
+
+  if (usingDisplay()) {
+    retval &= parseDisplayVariables(&EVparser);
+  }
+  EVparser.popContext();
+
+  return retval;
 }
 
 int evaluator::init(configuration *Cfg) {
@@ -359,56 +404,6 @@ int evaluator::updateComponents(void) {
     evComponent *c = getEvComponent(i);
     if (c->active) retval &= c->update();
   }
-
-  return retval;
-}
-
-int evaluator::readParams(const char *filename) {
-  int retval = 1;
-  extern int preventInitialPose;     // cfg/configuration.cxx
-  extern int lowDetailTubeNumSides;  // modules/componentJoints.cxx
-  extern int constraintVerboseLevel; // cfg/constraint.cxx
-  extern int patchVerboseLevel;      // terrain/patch.cxx
-  extern int patchAverageNormals;    // terrain/patch.cxx
-  extern int intersectVerboseLevel;  // collision/intersect.cxx
-
-  int bombFlag = 0;
-  int randomSeed;
-
-  EVparser.pushContext("evaluator");
-
-  EVparser.GET_DOUBLE(maxRealtime);
-  EVparser.GET_INT(startPaused);
-  EVparser.GET_DOUBLE(dt);
-  EVparser.GET_DOUBLE(simTimeout);
-  EVparser.QGET_INT(verboseLevel);
-  EVparser.QGET_INT(preventInitialPose);
-  EVparser.QGET_INT(lowDetailTubeNumSides);
-  EVparser.QGET_INT(constraintVerboseLevel);
-  EVparser.QGET_INT(patchVerboseLevel);
-  EVparser.QGET_INT(patchAverageNormals);
-  EVparser.QGET_INT(intersectVerboseLevel);
-  if (EVparser.QGET_INT(randomSeed)) {
-    if (verboseLevel >= SO_INFO) {
-      logPrintf("random seed: %d\n", randomSeed);
-    }
-    srand48(randomSeed);
-  }
-
-  EVparser.getInt("bombOnError", bombFlag, 1);
-  setBombOnError(bombFlag);
-  bombFlag = 0;
-  EVparser.getInt("bombOnWarning", bombFlag, 1);
-  setBombOnWarning(bombFlag);
-
-  EVparser.getInt("cfgVerboseLevel", configuration::verboseLevel, 1);
-  EVparser.getInt("cfgDynamicVerboseLevel", configuration::dynamicVerboseLevel,
-		  1);
-
-  if (usingDisplay()) {
-    retval &= parseDisplayVariables(&EVparser);
-  }
-  EVparser.popContext();
 
   return retval;
 }

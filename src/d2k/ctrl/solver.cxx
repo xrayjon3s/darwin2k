@@ -306,7 +306,7 @@ double DEsolver::adaptiveStep(double dt) {
 
   while (elapsed < dt && totalSteps < maxSteps) {
     simTime = currentTime; 
-    currentTimeG = currentTime;
+    simTime = currentTime;
     measureError = 1;
     restart = 0;
 

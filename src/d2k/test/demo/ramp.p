@@ -1,5 +1,9 @@
 char evalType[80] = "evaluator";
 
+int cfgDynamicVerboseLevel = 1;
+int lowDetailTubeNumSides = 12;
+int constraintVerboseLevel = 0;
+
 int patchVerboseLevel = 1;
 int patchBreakpoint = -10000;
 int patchWriteFiles = 0;
@@ -75,9 +79,6 @@ int recordFrames = 1;
 char animBaseName[80] = "/user/blah/hopperAnim";
 int verboseLevel = 1;
 int newEvComponentSpec = 1;
-int cfgDynamicVerboseLevel = 1;
-int lowDetailTubeNumSides = 12;
-int constraintVerboseLevel = 0;
 int numTaskParams = 0;
 
 #evComponent0

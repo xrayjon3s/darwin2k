@@ -111,7 +111,6 @@ public:
 
   static int currentID;
   static const tmatrix connectionRotation;
-  static int defaultVerboseLevel;
   
   configuration *cfg;               // pointer to configuration
   int ref;                          // index of module in cfg's module list
@@ -908,6 +907,6 @@ void printComponents(configuration *cfg);
   }
 
 
-extern double currentTimeG; // for debugging; defined in configuration.cxx
+extern double simTime; // for debugging; defined in configuration.cxx
 
 #endif /* INCconfiguration_h */

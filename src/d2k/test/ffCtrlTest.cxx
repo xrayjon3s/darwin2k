@@ -171,7 +171,7 @@ void main(int argc, char *argv[]) {
     printf("diff %.3f %.16f\n", t, abs(cg2-cg));
 
     actualDt = s->adaptiveStep(0.03);
-    t = currentTimeG;
+    t = simTime;
 
     pdisp.update();
 

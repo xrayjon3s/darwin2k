@@ -1,12 +1,6 @@
 #include <mechLocal.h>
 #pragma hdrstop
-
-// these variable are useful for displaying cfgs & modules but
-// should normally be set to negative values so they're not used
-double MECHpartConnectionDist = -1;
-double MECHmoduleConnectionDist = -1;
-double MECHjointConnectionDist = -1;
-
+#include <globals.h>
 
 /////////////////////////////////////////////////////////////////////////////
 //

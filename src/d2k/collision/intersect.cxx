@@ -1,4 +1,5 @@
 #include <systemIncs.h>
+#include <globals.h>
 #include <ptrList.h>
 #include <ptrHash.h>
 #include <mathClasses.h>
@@ -12,8 +13,6 @@ DEFINE_ALLOCATION_LIST(intersection);
 
 const double coplanarThresh = 0.99985;  // = cos(1 degree)
 const double pointDistThresh = 1e-4;
-
-int intersectVerboseLevel = SO_WARNINGS;
 
 
 //////////////////////////////////////////////////////////////////////

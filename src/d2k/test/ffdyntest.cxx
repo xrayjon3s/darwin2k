@@ -163,7 +163,7 @@ void main(int argc, char *argv[]) {
   while (t < 10.0) {
 
     actualDt = s->adaptiveStep(0.03);
-    t = currentTimeG;
+    t = simTime;
     cfg->computeCG(mass, cg2);
     printf("diff %.3f %.16f\n", t, abs(cg2-cg));
 

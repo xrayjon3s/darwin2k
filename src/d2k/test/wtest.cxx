@@ -1,4 +1,5 @@
 #include <systemIncs.h>  
+#include <globals.h>
 #include <time.h>
 #include <configuration.h>
 #include <svals.h>
@@ -135,16 +136,6 @@ void main(int argc, char *argv[]) {
   EVparser.QGET_DOUBLE(endTime);
   EVparser.GET_INT(recordFrames);
   EVparser.QGET_INT(addJointConstraints);
-  EVparser.QGET_INT(intersectVerboseLevel);
-  EVparser.QGET_INT(nullspaceVerboseLevel);
-  EVparser.QGET_INT(patchVerboseLevel);
-  EVparser.QGET_INT(patchWriteFiles);
-  EVparser.QGET_INT(patchBreakpoint);
-  EVparser.GET_INT(constraintUseCorrections);
-  EVparser.GET_INT(constraintApplyImpulses);
-  EVparser.GET_INT(constraintComputeForces);
-  EVparser.GET_INT(constraintBreakpoint);
-  EVparser.GET_INT(constraintUseIter);
   if (recordFrames) {
     EVparser.GET_STRING(animBaseName);
   }

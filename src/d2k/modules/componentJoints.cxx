@@ -26,7 +26,6 @@ ptrList prismaticBeam3M::depTab;
 ptrList prismaticTube::depTab;
 
 int duplicatePrismaticCollisionBug = 0;
-int lowDetailTubeNumSides = 8;
 
 int elbowJoint2::createGeometry(handedness whichSide) {
   const component *temp;

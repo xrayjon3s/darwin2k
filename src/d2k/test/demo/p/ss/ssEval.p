@@ -28,9 +28,6 @@ double simTimeout = 60.0;
 int recordFrames = 0;
 char animBaseName[80] = "/usr/tmp/dynAnim";
 int newEvComponentSpec = 1;
-int verboseLevel = 3;
-int preventInitialPose = 0;
-int cfgUseLimits = 0;
 
 int VPreadParams = 1;
 int VPviewportMapping = 3;

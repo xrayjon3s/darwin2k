@@ -63,7 +63,7 @@ void setup0(void) {
   nh = ds->ne; // number of equality constraints
   ng = ds->ni; // number of inequality constraints
 
-  tau0 = 0.1;
+  tau0 = 1e-3 * (nh+ng);
   del0 = 0.1;
 
   analyt = TRUE;

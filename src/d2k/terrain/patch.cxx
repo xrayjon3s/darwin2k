@@ -1,4 +1,5 @@
 #include <systemIncs.h> 
+#include <globals.h>
 #include <configuration.h>
 #include <mathClasses.h>
 #include <locomotion.h>
@@ -14,11 +15,6 @@ const double pointDistThresh = 0.002; // 2 mm
 const double pointAngThresh = 10.0*M_PI/180.0;
 
 static int outputFileIdx = 0;
-int patchVerboseLevel = SO_ERRORS;
-int patchWriteFiles = 0;
-int patchDebugCount = 0;
-int patchBreakpoint = -1;
-int patchAverageNormals = 2;
 
 void writePatches(int fileIdx, ptrList *patches, tmatrix *wtw);
 

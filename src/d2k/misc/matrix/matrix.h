@@ -220,6 +220,7 @@ public:
   void resize(int newRows, int newCols);
   matrix &makeIdentity(void);    // ASSUMES MATRIX IS SQUARE
   void print(FILE *fp) const;
+  inline void getRow(int r, double *data) const;
   inline void setRow(int r, const double *data);
   inline void setSubRow(int r, int c0, int size, const double *data);
   inline void setColumn(int c, const double *data);
@@ -1091,6 +1092,10 @@ inline void matrix::negate(void) {
   for (int i = 0; i < nr*nc; i++) {
     ptr[i] = -ptr[i];
   }
+}
+
+inline void matrix::getRow(int r, double *d) const {
+  bcopy(ptr+r*nc, d, nc*sizeof(double));
 }
 
 inline void matrix::setRow(int r, const double *d) {

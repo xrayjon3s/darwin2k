@@ -1,4 +1,5 @@
 #include <systemIncs.h>
+#include <globals.h>
 
 #include <mathClasses.h>
 #include <svd.h>
@@ -13,15 +14,6 @@
 
 
 static double small = 1e-6;
-
-#if USE_OLD_SVD
-int nullspaceVerboseLevel = SO_ERRORS;
-#endif
-
-#if USE_OLD_LUD
-int ludVerboseLevel = SO_ERRORS;
-#endif
-
 
 //////////////////////////////////////////////////////////////////////
 //

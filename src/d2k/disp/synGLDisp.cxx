@@ -7,6 +7,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 #include <systemIncs.h>
+#include <globals.h>
 #include <ctype.h>
 #include <mechanism.h>
 #include <obstacles.h>
@@ -31,7 +32,6 @@
 // constants and global variables
 //
 //////////////////////////////////////////////////////////////////////
-int gldispVerboseLevel = SO_WARNINGS;
 
 // Internal constants
 #if 0
