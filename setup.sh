@@ -5,12 +5,16 @@ export D2K_HOME=`pwd`;
 echo "d2k home = $D2K_HOME";
 
 if [ -f ./config/host.def ]; then
-  echo "Copying ./config/host.def to ./config/host.def.old"
-  cp -f ./config/host.def ./config/host.def.old
+echo ""
+echo "*******NOTE*******"
+  echo "Leaving config/host.def in place"
+  echo "If you are updating, please check site.def for new flags"
+echo "******************"
+echo ""
+else
+  echo "Creating host.def"
+  cp ./config/site.def ./config/host.def
 fi
-
-echo "Creating host.def"
-cp ./config/site.def ./config/host.def
 
 cd ./config
 ./setup
