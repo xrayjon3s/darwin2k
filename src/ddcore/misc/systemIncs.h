@@ -94,6 +94,10 @@
 #define HUGE_VAL (1.0/0.0)
 #endif
 
+#ifndef ulong
+typedef unsigned long ulong;
+#endif
+
 /// Allocates and copies oldString and returns it
 inline char *copyString(const char *oldString) {
   if (!oldString) return NULL;
