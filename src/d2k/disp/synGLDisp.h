@@ -74,6 +74,7 @@ public:
   Window glwin;
   int viewport[4];
   int manipulateScene, draggingActive;
+  triple viewTranslation;
   
   MAKE_COVER_FUNCTIONS_NO_CONS(synGLDisplay);
   DECLARE_PARENT_CLASS(synDisplay);
@@ -91,6 +92,7 @@ public:
   virtual void updateDisplay(void);
   virtual int paused(void);
   virtual void showConnectors(enum axesDisplayType showAxes);
+  virtual int loadProjectionMatrix(void);
   virtual int setSize(int xsize, int ysize);
   
   virtual void renderFramesToFiles(const char *BaseName);
@@ -102,7 +104,6 @@ public:
   virtual void parseDisplayVariables(paramParser *p);
   virtual void viewAll(void);
 
-  void cameraUpdate(void);
   void setUpScene(void);
   void destroyDisplay(linkGLDisplay *bd);
   static void parseGLDisplayVariables(paramParser *p, synGLParams *params);
@@ -121,6 +122,8 @@ public:
   static int canvasButtonCB(FL_OBJECT *obj, Window win, int w, int h, 
 			    XEvent *xev, void *ud);
   static int canvasMotionCB(FL_OBJECT * obj, Window win, int w, int h, 
+			    XEvent *xev, void *ud);
+  static int canvasResizeCB(FL_OBJECT * obj, Window win, int w, int h, 
 			    XEvent *xev, void *ud);
   static int canvasKeyCB(FL_OBJECT *ob, Window win, int w, int h, 
 			 XEvent *xev, void *ud);

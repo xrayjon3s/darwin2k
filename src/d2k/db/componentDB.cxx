@@ -461,6 +461,16 @@ int componentContext::filterIncompatibilities(ptrList *depComponents,
       ptrList *hashList = dependencies->getBin(nameHash(c));
       contextHashEntry *hash = NULL;
 
+      if (!hashList) {
+	logError("componentContext::filterIncompatibilities");
+	logPrintf("  hashList = NULL!\n");
+	logPrintf("  This is probably caused by leaving out dependencies");
+	logPrintf("  for one or more components.\n");
+	logPrintf("  context = %s\n", ctxName);
+	logPrintf("  current component = %s\n", c->name);
+	return 0;
+      }
+
       // get the hash table for c
       for (j = 0; j < hashList->n; j++) {
 	hash = (contextHashEntry *)(hashList->list[j]);

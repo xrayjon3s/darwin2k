@@ -307,6 +307,8 @@ void componentLimits::adjustTorqueForRatio(double r, double max, double cont) {
   torqueA *= r;
   torqueB *= r;
   powerB /= r*r;
+
+  actI *= r*r;
 }
 
 

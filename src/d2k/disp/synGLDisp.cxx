@@ -125,6 +125,8 @@ synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize,
   // install event handlers for our OpenGL canvas
   fl_add_canvas_handler(glform->glScene, KeyPress, canvasKeyCB, this);
   fl_add_canvas_handler(glform->glScene, Expose, canvasExposeCB, this);
+  fl_add_canvas_handler(glform->glScene, ConfigureNotify, 
+			canvasResizeCB, this);
   fl_add_canvas_handler(glform->glScene, MotionNotify, canvasMotionCB, this);
   fl_add_canvas_handler(glform->glScene, ButtonPress, canvasButtonCB, this);
   fl_add_canvas_handler(glform->glScene, ButtonRelease, canvasButtonCB, 
@@ -172,6 +174,8 @@ void synGLDisplay::setUpScene(void) {
  
   // Set some OpenGL parameters
   fl_get_winsize(glwin, &w, &h); 
+  xsize = w;
+  ysize = h;
   glViewport(0,0, w, h); 
   glEnable(GL_CULL_FACE); 
   //glEnable( GL_LINE_SMOOTH ); 
@@ -180,11 +184,7 @@ void synGLDisplay::setUpScene(void) {
   glPolygonMode(GL_FRONT, GL_FILL);    // polygons are drawn filled
   //glLineWidth(3.0);
 
-
-  glMatrixMode( GL_PROJECTION );
-  glLoadIdentity();
-  gluPerspective(params.fov, w/(float)h, params.nearClip, params.farClip);
-  glGetIntegerv(GL_VIEWPORT, viewport);
+  loadProjectionMatrix();
 
   // Set up the model positions (modelview matrix stack)
   glMatrixMode( GL_MODELVIEW ); 
@@ -397,10 +397,30 @@ void synGLDisplay::drawScene(void) {
   glXSwapBuffers(fl_display, glwin);
 }
 
+int synGLDisplay::loadProjectionMatrix(void) {
+  GLint last_mode; 
+
+  glViewport(0,0, xsize, ysize); 
+
+  glGetIntegerv(GL_MATRIX_MODE, &last_mode);
+  glMatrixMode(GL_PROJECTION);
+  glLoadIdentity();
+  gluPerspective(params.fov, xsize/(float)ysize, 
+		 params.nearClip, params.farClip);
+  glTranslated(viewTranslation(0), viewTranslation(1), viewTranslation(2));
+  glGetIntegerv(GL_VIEWPORT, viewport);
+  glMatrixMode((GLenum)last_mode);
+
+  return 1;
+}
+
 int synGLDisplay::setSize(int x, int y) {
   xsize = x;
   ysize = y;
-  /* UNFINISHED: resize */
+  if (gldispVerboseLevel >= SO_INFO) {
+    logPrintf("synGLDisplay: resizing to %dx%d\n", x, y);
+  }
+  loadProjectionMatrix();
   updateDisplay();
   return 1;
 }
@@ -445,26 +465,17 @@ int synGLDisplay::paused(void) {
   return 0; 
 }
 
-// cameraUpdate - Update the projection matrix.  Called after changes to
-//   the eye position parameters.
-//
-void synGLDisplay::cameraUpdate(void) {
-  FL_Coord w ,h ;
-  
-  glMatrixMode(GL_PROJECTION);
-  glLoadIdentity();
-  fl_get_winsize(glwin, &w, &h); 
-  gluPerspective(70.0, w/(float)h, params.nearClip, params.farClip);
-  gluLookAt(params.eyePos(0), params.eyePos(1), params.eyePos(2),
-            params.lookAt(0), params.lookAt(1), params.lookAt(2),
-            params.vup(0), params.vup(1), params.vup(2));
-  //glGetDoublev(GL_PROJECTION_MATRIX, (double *) projectionMatrix);
-  glGetIntegerv(GL_VIEWPORT, viewport);
-}
-
 int synGLDisplay::canvasExposeCB(FL_OBJECT *obj, Window win, int w, int h, 
 				 XEvent *xev, void *ud) {
   synGLDisplay *disp = (synGLDisplay *)ud;
+  disp->drawScene();
+  return 1;
+}
+
+int synGLDisplay::canvasResizeCB(FL_OBJECT *obj, Window win, int w, int h, 
+				 XEvent *xev, void *ud) {
+  synGLDisplay *disp = (synGLDisplay *)ud;
+  disp->setSize(w, h);
   disp->drawScene();
   return 1;
 }
@@ -560,30 +571,18 @@ int synGLDisplay::canvasMotionCB(FL_OBJECT * obj, Window win, int w, int h,
   Ball_Update(&ball, -1);
 
   if (disp->draggingActive == DOLLY) {
-    GLint last_mode; 
-    glGetIntegerv(GL_MATRIX_MODE, &last_mode);
-    glMatrixMode(GL_PROJECTION);
-    
-    // The constants below are just acceleration factors
-    // to make things move more quickly.
-    double scaling = 2.0;/*0.80*maxModelDimension;*/
-    glTranslated(scaling*(x - start_x), scaling*(y - start_y), 0.0);
-    start_x = x;      start_y = y;
-
-    glMatrixMode((GLenum)last_mode);
-  }
-  else if (disp->draggingActive == ZOOM) {
-    GLint last_mode; 
-    glGetIntegerv(GL_MATRIX_MODE, &last_mode);
-    glMatrixMode(GL_PROJECTION);
-    
-    // The constants below are just acceleration factors
-    // to make things move more quickly.
-    double scaling = 1.0;/*0.80*maxModelDimension;*/
-    glTranslated(0.0, 0.0, scaling*(start_y - y));
+    double scaling = 2.0;
+    disp->viewTranslation += triple(scaling*(x - start_x), 
+				    scaling*(y - start_y), 
+				    0.0);
+    disp->loadProjectionMatrix();
+    start_x = x;
     start_y = y;
-    
-    glMatrixMode((GLenum)last_mode);
+  } else if (disp->draggingActive == ZOOM) {
+    double scaling = 2.0;
+    disp->viewTranslation += triple(0, 0, scaling*(start_y - y));
+    disp->loadProjectionMatrix();
+    start_y = y;
   }
 
   if (disp->draggingActive) {

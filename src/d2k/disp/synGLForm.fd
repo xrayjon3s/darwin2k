@@ -8,14 +8,14 @@ Unit of measure: FL_COORD_PIXEL
 
 =============== FORM ===============
 Name: synGLForm
-Width: 525
-Height: 385
+Width: 640
+Height: 480
 Number of Objects: 2
 
 --------------------
 class: FL_BOX
 type: UP_BOX
-box: 0 0 525 385
+box: 0 0 640 480
 boxtype: FL_UP_BOX
 colors: FL_COL1 FL_COL1
 alignment: FL_ALIGN_CENTER
@@ -33,7 +33,7 @@ argument:
 --------------------
 class: FL_GLCANVAS
 type: NORMAL_CANVAS
-box: 0 0 525 380
+box: 0 0 640 480
 boxtype: FL_NO_BOX
 colors: FL_NoColor FL_BLACK
 alignment: FL_ALIGN_CENTER
