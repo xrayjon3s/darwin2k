@@ -197,6 +197,7 @@ param *parseParameterString(char **string) {
   if (retval) retval &= readULong(string, &(p->bits));       
   if (retval) retval &= readULong(string, &(p->ival));       
   p->computeVal();
+  p->componentName = NULL;
 
   if (retval) retval &= expectChar(')', *string);
   if (retval) *string = findNextTokenAfterParen();
