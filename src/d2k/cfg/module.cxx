@@ -321,7 +321,7 @@ const component *module::getComponentByName(int param,
 
   if ( !comp ) {
     logError  (fn);
-    logPrintf ("  did not find component '%s' in component class '%s'\n",
+    logPrintf ("  did not find component '%s' in component context '%s'\n",
 	       compName, compListName);
     return NULL;
   }

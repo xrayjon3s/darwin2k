@@ -160,6 +160,8 @@ class rubberWheel : public simpleWheel {
   MAKE_COVER_FUNCTIONS(rubberWheel);
   DECLARE_PARENT_CLASS(simpleWheel);
 
+  rubberWheel(void) { kp = 1000; kv = 300; }
+
   virtual int isCompliant(void) { return 1; }
   virtual int numParams(void) const { return 4; }
   virtual int createGeometry(module::handedness which);

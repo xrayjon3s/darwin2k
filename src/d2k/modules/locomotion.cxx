@@ -180,7 +180,7 @@ paramSpec * rubberWheel::getParamSpec(void) const {
     { "radius",   "wheel radius (m)", 0.5, NULL, NULL, NULL },
     { "width",    "wheel width  (m)", 0.2, NULL, NULL, NULL },
     { "kp",    "stiffness constant (N/m)", 1000, NULL, NULL, NULL },
-    { "kv",    "damping constant (N*s/m)", 50, NULL, NULL, NULL },
+    { "kv",    "damping constant (N*s/m)", 300, NULL, NULL, NULL },
     { NULL, NULL, 0.0, NULL, NULL, NULL }
   };
   return specs;
