@@ -1165,11 +1165,16 @@ int frictionContact::satisfied(const vector &a, const vector &f, int j) {
 
   // check normal conditions 
   if (a(findex) > CONSTRAINT_TOL) {
-    // an > 0
-    if (fabs(fn) < CONSTRAINT_TOL) {
+    // an > 0; fn and ff must == 0
+    if (fabs(fn) > CONSTRAINT_TOL) {
       // and fn = 0 -> ok
-      ok = 1;
+      return 0;
     }
+    if (j == 0) return 1;
+    if (fabs(f(findex+j)) > CONSTRAINT_TOL) {
+      return 0;
+    }
+    return 1;
   } else if (fabs(a(findex)) <= CONSTRAINT_TOL) {
     // an == 0
     if (!hasPosLimit(0) || fn < maxForce[findex]*M_CONSTRAINT_TOL) {
@@ -1239,9 +1244,13 @@ static int solveQuadratic(double a, double b, double c,
 			  int verboseLevel = SO_ERRORS) {
   if (a == 0.0) {
     r1 = r2 = -c/b;
+    if (fabs(b) < CONSTRAINT_TOL && fabs(c) < CONSTRAINT_TOL) {
+      r1 = r2 = 0;
+      return 1;
+    }
     if (r1 < -1e-5) {
-      if (verboseLevel >= SO_ERRORS) {
-	logError("solveQuadratic");
+      if (verboseLevel >= SO_WARNINGS) {
+	logWarning("solveQuadratic");
 	logPrintf("  constraint has been broken already.\n");
 	logPrintf("  a: %g b: %g c: %g\n", a, b, c);
 	logPrintf("  [linear case]\n");
@@ -1265,7 +1274,7 @@ static int solveQuadratic(double a, double b, double c,
       r1 = temp;
     }
   } else {
-    if (a > 0 && verboseLevel >= SO_ERRORS) {
+    if (a > 0 && verboseLevel >= SO_WARNINGS) {
       logError("solveQuadratic");
       logPrintf("  complex roots found!\n");
       logPrintf("  debug count: %d\n", constraintDebugCount);
@@ -1273,7 +1282,7 @@ static int solveQuadratic(double a, double b, double c,
     r1 = r2 = 0;
     return 0;
   }
-  if (r1 < 0 && fabs(r1) < CONSTRAINT_TOL) {
+  if (r1 <= 0 && fabs(r1) < CONSTRAINT_TOL) { // was <, not <=
     // can't move in this direction, as we'll break a constraint.
     // set r1 to zero.
     r1 = 0;
@@ -1321,9 +1330,11 @@ double frictionContact::computeMaxStep(vector &f, vector &df, int i) {
     } else {
       // we're screwed up somewhere--frictional force will always be 
       // greater than normal*mu for any +ve step
-      logError("frictionContact::computeAStep");
-      logPrintf("  stepsize < 0 found: s = %g s2 = %g\n", s, s2);
-      logPrintf("  debug count: %d\n", constraintDebugCount);
+      if (verboseLevel >= SO_WARNINGS) {
+	logWarning("frictionContact::computeAStep");
+	logPrintf("  stepsize < 0 found: s = %g s2 = %g\n", s, s2);
+	logPrintf("  debug count: %d\n", constraintDebugCount);
+      }
       failed = 1;
     }
   } 
@@ -1334,14 +1345,16 @@ double frictionContact::computeMaxStep(vector &f, vector &df, int i) {
   if (fabs(fx) <= FRICTION_TOL) fx = 0;
   if (fabs(fy) <= FRICTION_TOL) fy = 0;
   if (sqrt(fx*fx + fy*fy) > muS*fn*(1.0+FRICTION_TOL)) {
-    logPrintf("bad s found in computeMaxStep: %g\n", s);
-    logPrintf("  ff: %g\n", sqrt(fx*fx + fy*fy));
-    logPrintf("u*fn: %g\n", muS*fn);
-    logPrintf("  debug count: %d\n", constraintDebugCount);
+    if (verboseLevel >= SO_WARNINGS) {
+      logPrintf("bad s found in computeMaxStep: %g\n", s);
+      logPrintf("  ff: %g\n", sqrt(fx*fx + fy*fy));
+      logPrintf("u*fn: %g\n", muS*fn);
+      logPrintf("  debug count: %d\n", constraintDebugCount);
+    }
     failed = 1;
   }
 
-  if (failed) {
+  if (failed && verboseLevel >= SO_WARNINGS) {
     logPrintf("  index %d  muS = %g\n", i, muS);
     logPrintf("  a: %g  b: %g  c: %g\n", a, b, c);
     logPrintf("  fx = %g dfx = %g\n", f(ix), df(ix));
@@ -1393,7 +1406,7 @@ double frictionContact::computeAStep(vector &a, vector &da,
     } else if (fabs(s) <= FRICTION_TOL) {
       // right on the edge; consider it to be zero
       return 0;
-    } else if (verboseLevel >= SO_ERRORS) {
+    } else if (verboseLevel >= SO_WARNINGS) {
       // we've already broken the a*f constraint
       logError("frictionContact::computeAStep");
       logPrintf("  a*f constraint already broken.  s = %g s2 = %g.\n",
@@ -1410,7 +1423,7 @@ double frictionContact::computeAStep(vector &a, vector &da,
   double d = (f(ix)+s*df(ix))*(a(ix)+s*da(ix)) + 
     (f(iy)+s*df(iy))*(a(iy)+s*da(iy));
 
-  if (fabs(d) > FRICTION_TOL) {
+  if (fabs(d) > FRICTION_TOL && verboseLevel >= SO_WARNINGS) {
     logPrintf("bad step found in computeAStep\n");
     logPrintf("  a: %g  b: %g  c: %g\n", A, b, c);
     logPrintf("  fx = %g dfx = %g\n", f(ix), df(ix));

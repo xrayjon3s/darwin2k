@@ -12,7 +12,6 @@ quaternion initQ;
 triple initPos;
 int testSize = 2;
 int mechVerboseLevel = 1;
-int dsVerboseLevel = 1;
 mechanism::baseMotionType baseType = mechanism::FIXED_BASE;
 double dryFriction = -1;
 double viscousFriction = -1;

@@ -5,6 +5,8 @@ DEFINE_CLASS_ID(influence);
 DEFINE_CLASS_ID(uniformField);
 DEFINE_CLASS_ID(dampedSpring);
 DEFINE_CLASS_ID(dofInfluence);
+DEFINE_CLASS_ID(dynoLimiter);
+DEFINE_CLASS_ID(dynoConstantLimiter);
 
 int dofInfluence::apply(void) {
   if (!Tcmd) {
@@ -30,6 +32,11 @@ int dofInfluence::apply(void) {
       return 0;
     }
     mech->acc += *Tcmd;
+  }
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("dofInfluence: ");
+    PRINT_VECTOR(*Tcmd);
   }
   return 1;
 }
@@ -141,3 +148,12 @@ int dampedSpring::apply(void) {
   return 1;
 }
 
+int dynoConstantLimiter::limitForces(void) {
+  int i;
+
+  for (i = 0; i < mech->T.size(); i++) {
+    if (mech->T(i) > maxPosForce(i)) mech->T(i) = maxPosForce(i);
+    else if (mech->T(i) < maxNegForce(i)) mech->T(i) = maxNegForce(i);
+  }
+  return 1;
+}

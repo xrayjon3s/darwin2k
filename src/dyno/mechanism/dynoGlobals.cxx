@@ -31,11 +31,12 @@
 // Global variables
 // 
 //////////////////////////////////////////////////////////////////////
-int dynamicVerboseLevel = SO_WARNINGS;
+int dynamicVerboseLevel = SO_ERRORS;
 int constraintVerboseLevel = SO_WARNINGS;
 int dsolveVerboseLevel = SO_WARNINGS;
 int svalVerboseLevel = SO_WARNINGS;
 int solverVerboseLevel = SO_WARNINGS;
+int dsVerboseLevel = SO_WARNINGS;
 
 int intersectVerboseLevel = SO_ERRORS;
 int patchVerboseLevel = SO_WARNINGS;
@@ -75,6 +76,7 @@ int addDisplayPolys = 0;
 //////////////////////////////////////////////////////////////////////
 int parseGlobals(paramParser *p) {
   p->QGET_INT(intersectVerboseLevel);
+  p->QGET_INT(dsVerboseLevel);
   p->QGET_INT(patchVerboseLevel);
   p->QGET_INT(patchBreakpoint);
   p->QGET_INT(patchWriteFiles);

@@ -13,8 +13,8 @@ dynamicSystem::dynamicSystem(void) {
   stateSize = -1;
   needAccComputed = 1;
   _currentTime = 0;
-  _maxDt = 0.05;
-  ticksPerSecond = 100;
+  _maxDt = 0.03;
+  ticksPerSecond = 500;
   solver = NULL;
 }
 
@@ -23,6 +23,14 @@ dynamicSystem::~dynamicSystem(void) {
 
   for (i = 0; i < mechs.n; i++) {
     delete getMech(i);
+  }
+
+  for (i = influences.n-1; i >= 0; i--) {
+    delete getInfluence(i);
+  }
+
+  for (i = limiters.n-1; i >= 0; i--) {
+    delete getLimiter(i);
   }
 }
 
@@ -708,6 +716,10 @@ int dynamicSystem::computeAccelerationFromTorque(double *state,
     retval &= getInfluence(i)->apply();
   }
 
+  for (i = 0; i < numLimiters(); i++) {
+    retval &= getLimiter(i)->limitForces();
+  }
+
   if (!evaluateEquations()) {
     logError("dynamicSystem::computeAccelerationFromTorque");
     logPrintf("  evaluateEquations() failed (see above)\n");
@@ -867,16 +879,21 @@ int dynamicSystem::updateComponents(double CurrentTime, int &violated,
 //////////////////////////////////////////////////////////////////////
 int dynamicSystem::checkTimers(double CurrentTime, double &nextTime) {
   int i, retval = 1;
+  int numActive = 0;
   dynoTimer::timerAction action;
   unsigned long nextTick = (long)((CurrentTime+1)*ticksPerSecond);
   double tickLength = 1.0/(double)ticksPerSecond;
-
+  unsigned long currentTick = (long)(CurrentTime*ticksPerSecond);
   _currentTime = CurrentTime;
 
   for (i = 0; i < numTimers(); i++) {
     dynoTimer *timer = getTimer(i);
 
     if (timer->active == 1) {
+      numActive++;
+      if (verboseLevel >= SO_DEBUG) {
+	logPrintf("timer %d %p active\n", i, timer);
+      }
       if (timer->nextTime <= _currentTime + tickLength*0.5) {
 	retval &= timer->doAction(_currentTime, action);
 	if (action == dynoTimer::DELETE) {
@@ -895,17 +912,24 @@ int dynamicSystem::checkTimers(double CurrentTime, double &nextTime) {
       }	
   
       unsigned long tick = (long)(timer->nextTime*ticksPerSecond);
-      if (tick > 0 && tick < nextTick) nextTick = tick;
+      if (tick == currentTick) tick = currentTick+1;
+      if (tick > currentTick && tick < nextTick) nextTick = tick;
     }
   }
-  nextTime = nextTick/(double)ticksPerSecond;
-  if (nextTime <= _currentTime+tickLength) {
-    nextTime = _currentTime + tickLength;
-  }
   
-  if (verboseLevel >= SO_DEBUG) {
-    logPrintf("dynamicSystem::checkTimers");
-    logPrintf("  next tick = %ld  next time = %.3f\n", nextTime);
+  if (numActive > 0) {
+    nextTime = nextTick/(double)ticksPerSecond;
+    if (nextTime < _currentTime+tickLength) {
+      nextTime = _currentTime + tickLength;
+    }
+    
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("dynamicSystem::checkTimers");
+      logPrintf("  next tick = %ld  next time = %.3f\n", nextTick, 
+		nextTime);
+    }
+  } else {
+    nextTime = -1;
   }
 
   return retval;
@@ -946,6 +970,46 @@ int dynamicSystem::removeInfluence(influence *inf) {
 
   if (verboseLevel >= SO_INFO) {
     logPrintf("dynamicSystem::removeInfluence: removed %p (%s)\n", inf,
+	      inf->className());
+  }
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int dynamicSystem::removeLimiter(dynoLimiter *inf) 
+//
+//////////////////////////////////////////////////////////////////////
+int dynamicSystem::removeLimiter(dynoLimiter *inf) {
+  if (limiters.removePtr(inf) < 0) {
+    logError("dynamicSystem::removeLimiter");
+    logPrintf("  dynoLimiter %p (%s) is not in list of limiters\n",
+	      inf, inf->className());
+    logPrintf("  inf->ds = %p; this = %p\n",
+	      inf->ds, this);
+    return 0;
+  }
+
+  inf->ds = NULL;
+
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("dynamicSystem::removeLimiter: removed %p (%s)\n", inf,
+	      inf->className());
+  }
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int dynamicSystem::addLimiter(dynoLimiter *inf) 
+//
+//////////////////////////////////////////////////////////////////////
+int dynamicSystem::addLimiter(dynoLimiter *inf) {
+  limiters.addPtr(inf);
+  inf->ds = this;
+
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("dynamicSystem::addLimiter: adding %p (%s)\n", inf,
 	      inf->className());
   }
   return 1;

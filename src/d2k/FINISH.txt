@@ -1,8 +1,6 @@
-  // FINISH - still need this?
-./cfg/baseModule.cxx
-  // FINISH - getMaxVelocityVector
   // FINISH - do this for mech
   // FINISH - make dynamic attachment or whatever
+      // FINISH - torque limiting for bases
 ./cfg/configuration.cxx
     logPrintf("FINISHED donlpSolver::doDonlp");
 ./cfg/dsolve.cxx
@@ -17,8 +15,7 @@
 ./cfg/serialChain.cxx
   // FINISH - computeJacobian - use joint stuffs
 ./modules/bases.cxx
-  // FINISH - init - create dynoContactor, add locomotor modules
-  // FINISH - terrainModel::update
-./terrain/terrain.cxx
+    // FINISH - addContactInfo for compliant contacts
+./modules/locomotion.cxx
 // FINISH - guiControl - account for multiple jdims
 ./test/guiControl.cxx

@@ -467,7 +467,8 @@ void peakTorqueMetric::evaluate(evaluator *ev) {
     joint *jt = ev->cfg->getJoint(i);
 
     for (j = 0; j < jt->dim(); j++) {
-      if (fabs(jt->torque(j)) > ev->cfg->maxTorque(jt, j)) {
+      int braking = (jt->torque(j)*jt->vel(j) < 0 ? 1 : 0);
+      if (fabs(jt->torque(j)) > ev->cfg->maxTorque(jt, j, braking)) {
 	maxTorque = fabs(jt->torque(j));
       }
     }
@@ -683,7 +684,8 @@ void actuatorSaturationMetric::evaluate(evaluator *ev) {
       if (jt->isLocked(j)) {
 	sat = 0;
       } else {
-	sat = fabs(jt->torque(j)/cfg->maxTorque(jt, j)) - lowLimit;
+	int braking = (jt->torque(j)*jt->vel(j) < 0 ? 1 : 0);
+	sat = fabs(jt->torque(j)/cfg->maxTorque(jt, j, braking)) - lowLimit;
 	if (sat > 0) {
 	  if (fabs(jt->torque(j)) > peakTorque[k]) {
 	    peakTorque[k] = fabs(jt->torque(j));

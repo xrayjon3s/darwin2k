@@ -57,6 +57,7 @@ int loadDynamicLibs(int numLibs, const char *libs[],
   } else {
     funcName = "initializeUserPMDB_C";
   }
+  logPrintf("  loadDynamicLibs: init function = %s\n", funcName);
 
   for (i = 0; i < numLibs; i++) {
     if (!loadDynamicLib(libs[i], funcName)) {
@@ -82,6 +83,8 @@ int loadDynamicLibs(paramParser *p, d2kDynamicLibType t) {
   } else {
     funcName = "initializeUserPMDB_C";
   }
+
+  logPrintf("  loadDynamicLibs: init function = %s\n", funcName);
 
   if (p->pushContext("libraries")) {
     if (!p->GET_INT(numLibs)) {

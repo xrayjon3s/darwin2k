@@ -90,6 +90,7 @@ int controller::init(configuration *Cfg) {
   } else {
     inf = new dofInfluence(mech, &Tcmd);
   }
+  inf->verboseLevel = verboseLevel;
   if (!mech->ds->addInfluence(inf)) {
     logError("controller::init");
     logPrintf("  couldn't add influence to system\n");
@@ -98,9 +99,9 @@ int controller::init(configuration *Cfg) {
 
   timer = new dynoTimer(mech->ds, ctrlTimerCB, maxDt(),
 			this);
-  if (!mech->ds->addTimer(timer)) {
+  if (ddStatusFlag == SO_ERRORS) {
     logError("controller::init");
-    logPrintf("  couldn't add timer to system\n");
+    logPrintf("  detected error after creating dynoTimer.\n");
     return 0;
   }
 

@@ -44,6 +44,7 @@ class assembly;
 class ownerSegment;
 class mechanism;
 class dynamicSystem;
+class dynoLimiter;
 
 class cfgComponent;
 class genericPath;
@@ -415,7 +416,7 @@ public:
   virtual double maxVel(joint *jt, int dof) const = 0;
 
   /// returns the maximum torque for the indicated DOF given current velocity
-  virtual double maxTorque(joint *jt, int dof) const = 0;
+  virtual double maxTorque(joint *jt, int dof, int isBraking) const = 0;
 
   /// returns the continuous torque rating for the indicated DOF
   virtual double contTorque(joint *jt, int dof) const = 0;
@@ -512,9 +513,11 @@ public:
   //##############################
   virtual int numDOF(void) const;
   virtual double maxVel(joint *jt, int dof) const { return 1e6; }
-  virtual double maxTorque(joint *jt, int dof) const { return 0; }
   virtual double contTorque(joint *jt, int dof) const { return 0; }
   virtual double power(joint *jt, int dof) const { return 0; }
+  virtual double maxTorque(joint *jt, int dof, int isBraking) const { 
+    return 0; 
+  }
 
   //##############################
   /// @name new methods for baseModule
@@ -1113,8 +1116,11 @@ public:
   /// returns the power used by the indicated DOF, given current vel & torque
   double power(joint *jt, int jdim);
 
-  /// returns the maximum torque for the indicated DOF given current velocity
-  double maxTorque(joint *jt, int jdim);
+  /** returns the magnitude of the maximum torque/force for the indicated
+   * DOF given current velocity. If isBraking is non-zero, then the 
+   * magnitude of the maximum braking torque/force is returned.
+   */
+  double maxTorque(joint *jt, int jdim, int isBraking);
 
   /// returns the continuous torque rating for the indicated DOF
   double contTorque(joint *jt, int jdim);
@@ -1336,9 +1342,35 @@ inline int operator!=(const module &m1, const module &m2) {
 #ifdef HAS_DYNO_H
 # ifdef D2K_INTERNAL
 #  include <cfgInline.h>
+#  include <dynoInfluence.h>
 # else
 #  include <darwin2k/cfgInline.h>
+#  include <darwin2k/dynoInfluence.h>
 # endif
+
+
+//######################################################################
+//
+// cfgLimiter 
+//
+//######################################################################
+
+///limits joint forces based on module-specified limits
+class cfgLimiter : public dynoLimiter {
+ public:
+  /// the configuration assocated with the limiter
+  configuration *cfg;
+
+  MAKE_COVER_FUNCTIONS_NO_CONS(cfgLimiter);
+  DECLARE_PARENT_CLASS(dynoLimiter);
+
+  cfgLimiter(configuration *Cfg) {
+    cfg = Cfg;
+  }
+
+  virtual int limitForces(void);
+};
+
 #endif
 
 //######################################################################

@@ -8,7 +8,7 @@ extern int constraintVerboseLevel; // constraints
 extern int dsolveVerboseLevel; 
 extern int svalVerboseLevel;
 extern int solverVerboseLevel;
-
+extern int dsVerboseLevel;  // for dynamicSystems
 extern double dynoJointVelTol;
 
 //////////////////////////////////////////////////////////////////////

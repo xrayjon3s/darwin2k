@@ -28,8 +28,8 @@ inline double configuration::power(joint *jt, int jdim) {
   return ((dofModule *)(jt->owner))->maxVel(jt, jdim);
 }
 
-inline double configuration::maxTorque(joint *jt, int jdim) {
-  return ((dofModule *)(jt->owner))->maxTorque(jt, jdim);
+inline double configuration::maxTorque(joint *jt, int jdim, int isBraking) {
+  return ((dofModule *)(jt->owner))->maxTorque(jt, jdim, isBraking);
 }
 
 inline double configuration::contTorque(joint *jt, int jdim) {

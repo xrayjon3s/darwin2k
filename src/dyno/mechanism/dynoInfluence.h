@@ -65,6 +65,11 @@ public:
   virtual int apply(void) = 0;
 };
 
+//######################################################################
+//
+// dofInfluence
+//
+//######################################################################
 /**
  * dofInfluence - adds forces/torques to a mechanism's T vector
  * The dofInfluence acts on a mechanism in joint space, rather than	
@@ -95,6 +100,11 @@ class dofInfluence : public influence {
   int apply(void);
 };
 
+//######################################################################
+//
+// uniformField
+//
+//######################################################################
 /**
  * uniformField - applies a force proportional to mass to every link.
  * The uniformField class provides an easy way to add gravity (or 
@@ -121,6 +131,12 @@ public:
   /// applies a force of acc*link::mass to each link in the system
   int apply(void);
 };
+
+//######################################################################
+//
+// dampedSpring
+//
+//######################################################################
 
 /**
  * dampedSpring - a spring and dash-pot influence
@@ -165,6 +181,67 @@ public:
   int apply(void);
 };
 
+//######################################################################
+//
+// dynoLimiter
+//
+//######################################################################
 
+/** Abstract base class for objects that limit the forces applied by
+ * influences.  The dynamicSystem has a list of limiters, and calls
+ * the limitForces() method for each limiter after applying all
+ * influences.  This provides a hook for limiting actuator torques
+ * in specialized manners. */
+class dynoLimiter : public synObject {
+ protected:
+  dynoLimiter(void) {
+    ds = NULL; active = 1;
+  }
+
+ public:
+  /// the dynamic system to which the limiter belongs
+  dynamicSystem *ds;
+
+  /// indicates whether the influece is currently active
+  int active;
+
+  MAKE_ABSTRACT_COVER_FUNCTIONS(dynoLimiter);
+  DECLARE_PARENT_CLASS(synObject);
+
+  /// destructor
+  ~dynoLimiter(void) {
+    if (ds) ds->removeLimiter(this);
+    ds = NULL;
+  }
+
+  /// limits joint forces
+  virtual int limitForces(void) = 0;
+};
+
+//######################################################################
+//
+// dynoLimiter
+//
+//######################################################################
+
+class dynoConstantLimiter : public dynoLimiter {
+ public:
+  vector maxPosForce;
+  vector maxNegForce;
+  mechanism *mech;
+
+  MAKE_COVER_FUNCTIONS_NO_CONS(dynoConstantLimiter);
+  DECLARE_PARENT_CLASS(dynoLimiter);
+
+  dynoConstantLimiter(mechanism *Mech) {
+    mech = Mech;
+    maxPosForce.resize(mech->numDOFs);
+    maxNegForce.resize(mech->numDOFs);
+    maxPosForce = 0;
+    maxNegForce = 0;
+  }
+
+  int limitForces(void);
+};
 
 #endif /* INCdynoInfluence_h */

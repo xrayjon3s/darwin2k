@@ -32,7 +32,7 @@ public:
   DECLARE_PARENT_CLASS(baseModule);
   virtual int requiresContext(void) const { return 0; }
   virtual double maxVel(int) const { return 1e6; }
-  virtual double maxTorque(int, double) const { return 1e6; }
+  virtual double maxTorque(int, double, int) const { return 1e6; }
   virtual double contTorque(int) const { return 1e6; }
   virtual double power(int dof, double vel, double force) const {
     return vel * force;
@@ -189,11 +189,10 @@ public:
   virtual int addDynamicConstraints(void);
   virtual int enforceConstraints(void);
 
-  virtual double maxTorque(int dof, double vel) const { return 1e6; }
-  virtual double contTorque(int dof) const { return 1e6; }
-  virtual double maxVel(int dof) const { return 1e6; }
-  virtual double actuatorInertia(int dof) const { return 1e-3; }
-  virtual double dynamicFriction(int idx, double vel);
+  virtual double power(joint *jt, int dof) const { return 0; }
+  virtual double maxVel(joint *jt, int dof) const { return 1e6; }
+  virtual double maxTorque(joint *jt, int jdim, int isBraking) { return 0; }
+  virtual double contTorque(joint *jt, int jdim) { return 0; }
 
   // methods from baseModule
   virtual int isHolonomic(void) const { return 1; }

@@ -140,6 +140,14 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
     if (t > lastTime) errorI = (p-jt->pos(jdim))*dt;
     torque = (p - jt->pos(jdim))*kp - (jt->vel(jdim))*kv + errorI*ki;
     if (fabs(p - jt->pos(jdim)) < thresh) status = CTRL_DONE;
+
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("sjc-%d:  p = jt->pos(%d) = %f   dt = %f\n",
+		idx, jdim, jt->pos(jdim), dt);
+      logPrintf("  vel = %f  errorI = %f\n",
+		jt->vel(jdim), errorI);
+    }
+
     else if (relT > timeout) {
       if (verboseLevel >= SO_INFO) {
 	logPrintf("sjc-%d: timed out (relT = %.1f, timeout = %.1f)\n",
@@ -551,6 +559,7 @@ int jointController::cleanup(void) {
 int jointController::computeTorqueCommand(double CurrentTime,
 					  int &computedAcc) {
   int i;
+  double actualDt = CurrentTime - currentTime;
 
   currentTime = CurrentTime;
   Tcmd = 0;
@@ -558,12 +567,13 @@ int jointController::computeTorqueCommand(double CurrentTime,
   computedAcc = 0;
 
   if (verboseLevel >= SO_DEBUG) {
-    logPrintf("computing torque command\n");
+    logPrintf("jointController: computing torque command (t = %.4f)\n",
+	      currentTime);
   }
 
   for (i = 0; i < controllers.n; i++) {
     singleJointController *sjc = ctrl(i);
-    Tcmd(sjc->idx) = sjc->computeTorqueCommand(currentTime, maxDt());
+    Tcmd(sjc->idx) = sjc->computeTorqueCommand(currentTime, actualDt);
     if (sjc->status < status) status = sjc->status;
   }
 

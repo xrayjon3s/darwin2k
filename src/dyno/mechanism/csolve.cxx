@@ -1684,14 +1684,17 @@ int constraintSolver::verifyForces(void) {
     for (j = 0; j < c->dim(); j++) {
       if (!c->satisfied(a, f, j)) {
 	ok = 0;
-	logError("constraintSolver::verifyForces");
-	logPrintf("constraint %s, dim %d not satisifed.\n", c->className(), j);
-	logPrintf("  a(%d) = %g  f(%d) = %g\n", c->findex+j, a(c->findex+j), 
+	if (verboseLevel >= SO_WARNINGS) {
+	  logWarning("constraintSolver::verifyForces");
+	  logPrintf("constraint %s, dim %d not satisifed.\n", 
+		    c->className(), j);
+	  logPrintf("  a(%d) = %g  f(%d) = %g\n", c->findex+j, a(c->findex+j), 
 		  c->findex+j, f(c->findex+j));
-	PRINT_VECTOR(a);
-	PRINT_VECTOR(f);
-	logPrintf("constraintDebugCount: %d\n",
-		  constraintDebugCount);
+	  PRINT_VECTOR(a);
+	  PRINT_VECTOR(f);
+	  logPrintf("constraintDebugCount: %d\n",
+		    constraintDebugCount);
+	}
       }
     }
   }

@@ -663,7 +663,7 @@ void printLimits(configuration *cfg) {
     logPrintf("base:\n");
     for (int i = 0; i < base->numDOF(); i++) {
       logPrintf(" dof [%d]  mv = %.3f  mt(0) = %.3f  ct = %.3f\n",
-		i, base->maxVel(NULL, 0), base->maxTorque(NULL, 0), 
+		i, base->maxVel(NULL, 0), base->maxTorque(NULL, 0, 0), 
 		base->contTorque(NULL, 0));
     }
   }
@@ -673,14 +673,15 @@ void printLimits(configuration *cfg) {
     logPrintf("chain %d\n", i);
 
     for (int j = 0; j < c->joints->n; j++) {
-      joint *jt = c->getJoint(i);
+      joint *jt = c->getJoint(j);
       double mv = cfg->maxVel(jt, 0);
-      double mt = cfg->maxTorque(jt, 0);
+      double mt = cfg->maxTorque(jt, 0, 0);
       // FINISH - do something interesting here
 #if 0	
       double eff = (mv*mt)/c->power(j, mv, mt);
       logPrintf(" dof [%d]  mv = %.3f  mt = %.3f  ct = %.3f  e(1/2) = %.3f\n",
-	     j, c->maxVel(jt, 0), c->maxTorque(jt, 0), c->contTorque(jt, 0),
+	     j, c->maxVel(jt, 0), c->maxTorque(jt, 0, 0), 
+		c->contTorque(jt, 0),
 	     eff);
       logPrintf("  stiction: %.3f  dynamicFriction(mv) = %.3f\n",
 		jt->dryFriction(j), c->dynamicFriction(j));

@@ -428,7 +428,6 @@ int dynoContactor::makeContact(dynoContact *c) {
     // frictionless contact
     ////////////////////////////////////////
     cc = new contactConstraint(c->l, c->xlink, c->xcontact, c->n, tol);
-    cc->verboseLevel = constraintVerboseLevel;
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("dynoContactor::makeContact: adding contactConstraint %p\n", 
 		cc);
@@ -465,7 +464,7 @@ int dynoContactor::makeContact(dynoContact *c) {
     cc = fc;
   }
   if (cc) {
-    cc->verboseLevel = verboseLevel;   
+    cc->verboseLevel = constraintVerboseLevel;   
     c->otherData = cc;
 
     if (!cc->addToSystem()) {

@@ -36,6 +36,8 @@
 #include <dyno.h>
 #include <configuration.h>
 #include <collision.h>
+#include <dynoCollision.h>
+#include <terrain.h>
 #include <payload.h>
 #include <path.h>
 #include <paramParser.h>
@@ -1163,15 +1165,39 @@ int createObjDisplay(synObject *c, synDisplay *d) {
     new pathDisplay((path *)c, synDisp);
     handled = 1;
 #endif	
+  } else if (IS_OF_TYPE(c, terrainModel, 1)) {
+    terrainModel *tm = (terrainModel *)c;
+    dynoContactor *dc = tm->dc;
+    if (dc) {
+      if (d->verboseLevel >= SO_INFO) {
+	logPrintf("found terrain model; dc = %p\n", dc);
+      }
+      if (!dc || !dc->cd) return 1;
+      if (d->verboseLevel >= SO_INFO) {
+	logPrintf("createObjDisplay: Found dynoCollisionDetector\n",
+		  dc->cd ? dc->cd->objects->n : 0);
+      }
+      for (int j = 0; j < dc->cd->obstacles->n; j++) {
+	cdPolyhedronObstacle *o = dc->cd->getObstacle(j);
+	if (d->verboseLevel >= SO_INFO) {
+	  logPrintf("  creating mpoly display\n");
+	}
+	new mpolyGLDisplay(o->p, synDisp);
+      }
+      handled = 1;
+    }
   } else if (IS_OF_TYPE(c, collisionDetector, 1)) {
     collisionDetector *cd = (collisionDetector *)c;
-    if (gldispVerboseLevel >= SO_INFO) {
+    if (d->verboseLevel >= SO_INFO) {
       logPrintf("createObjDisplay: Found collisionDetector, %d objects\n",
 		cd->cd ? cd->cd->objects->n : 0);
     }
     if (!cd->cd) return 0;
     for (int j = 0; j < cd->cd->obstacles->n; j++) {
       cdPolyhedronObstacle *o = cd->cd->getObstacle(j);
+      if (d->verboseLevel >= SO_INFO) {
+	logPrintf("  creating mpoly display\n");
+      }
       new mpolyGLDisplay(o->p, synDisp);
     }
     handled = 1;

@@ -132,6 +132,7 @@ int evaluator::init(configuration *Cfg) {
   } else {
     ds->setMode(dynamicSystem::KINEMATIC);
   }
+  ds->verboseLevel = dsVerboseLevel;
 
   if (useGravity) {
     ds->addInfluence(new uniformField(gravity));
@@ -159,7 +160,13 @@ int evaluator::init(configuration *Cfg) {
 	     getEvComponent(i)->className(),
 	     getEvComponent(i)->label);
     }
-    getEvComponent(i)->init(cfg);
+    if (!getEvComponent(i)->init(cfg)) {
+      logError("evaluator::init");
+      logPrintf("  init failed for evComponent %d (class %s, label %s)\n",
+		i, getEvComponent(i)->className(), 
+		getEvComponent(i)->label);
+      return 0;
+    }
   }
 
   if (taskParamRecs.n > 0) {
@@ -310,7 +317,12 @@ int evaluator::initializeComponents(paramParser &p) {
     evComponent *c;
     if (newEvComponentSpec) {
       sprintf(str, "evComponent%d", i);
-      p.pushContext(str);
+      if (!p.pushContext(str)) {
+	logError("evaluator::initializeComponents");
+	logPrintf("  no context %s\n", str);
+	retval = 0;
+	continue;
+      }
       if (!p.getString("class", componentClass)) {
 	if (verboseLevel >= SO_ERRORS) {
 	  logError("evaluator::initializeComponents");

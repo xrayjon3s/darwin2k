@@ -721,6 +721,8 @@ int rockerBase::createGeometry(handedness which) {
 			errors,
 			this);
   jt->limits[0] = 0;
+  jt->dryFriction(0) = 1;
+  jt->viscousFriction(0) = 1;
 
   // make a rotating connection for the right tube
   jt = new joint(rightConnector,
@@ -730,6 +732,8 @@ int rockerBase::createGeometry(handedness which) {
 		 errors,
 		 this);
   jt->limits[0] = 0;
+  jt->dryFriction(0) = 1;
+  jt->viscousFriction(0) = 1;
 
   assignConnectorIDs();
   jc = NULL;
@@ -794,13 +798,6 @@ int rockerBase::addDynamicConstraints(void) {
 int rockerBase::enforceConstraints(void) {
   return 1;
 }
-
-double rockerBase::dynamicFriction(int idx, double vel) {
-  if (fabs(vel) > jointGlobalVtol) {
-    return copysign(50, vel) + vel*400;
-  }
-}
-
 
 
 

@@ -26,6 +26,8 @@
 #include <path.h>
 #include <cfgComponent.h>
 
+DEFINE_CLASS_ID(cfgLimiter);
+
 int configuration::verboseLevel = SO_WARNINGS;
 
 configuration::configuration(void) {
@@ -478,6 +480,12 @@ int configuration::init(dynamicSystem *ds) {
     }
   }
   updatePose(); 
+
+  if (!ds->addLimiter(new cfgLimiter(this))) {
+    logError("configuration::init");
+    logPrintf("  failed to create & add cfgLimiter\n");
+    retval = 0;
+  }
  
   if (addJointLimitConstraints) {
     if (!addJointConstraints(mech)) {
@@ -1325,3 +1333,68 @@ int configuration::updateComponents(int &violated) {
   return retval;
 }
 
+//######################################################################
+//
+// cfgLimiter
+//
+//######################################################################
+int cfgLimiter::limitForces(void) {
+  int i, j;
+  int limited = 0;
+
+  for (i = 0; i < cfg->numDOFs; ) {
+    joint *jt = cfg->getJointByDOF(i);
+
+    if (jt) {
+      for (j = 0; j < jt->dim(); j++, i++) {
+	int idx = jt->offset + j - jt->mech->offset;
+	double t = cfg->mech->T(idx);
+	double vel = jt->vel(j);
+	
+	if (vel >= 0) {  // positive velocity
+	  if (t > 0) {   // accelerating
+	    double max = cfg->maxTorque(jt, j, 0);
+	    if (t > max) { 
+	      t = max; 
+	      limited = 1; 
+	    }
+	  } else {       // braking
+	    double max = -cfg->maxTorque(jt, j, 1); 
+	    if (t < max) {
+	      t = max;
+	      limited = 1;
+	    }
+	  }
+	} else {         // negative velocity
+	  if (t < 0) {   // accelerating
+	    double max = -cfg->maxTorque(jt, j, 0);
+	    if (t < max) {  // note: t and max are negative here
+	      t = max;
+	      limited = 1;
+	    }
+	  } else {       // braking
+	    double max = cfg->maxTorque(jt, j, 1);
+	    if (t > max) {  
+	      t = max;
+	      limited = 1;
+	    }
+	  }
+	}
+
+	if (limited) {
+	  if (verboseLevel) {
+	    logPrintf("limited T(%d): %g -> %g\n", idx, cfg->mech->T(idx),
+		      t);
+	  }
+	  cfg->mech->T(idx) = t;
+	}
+      }
+
+    } else {
+      // FINISH - torque limiting for bases
+      i += cfg->getBase()->numDOF();
+    }
+  }
+
+  return 1;
+}

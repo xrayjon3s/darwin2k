@@ -39,7 +39,7 @@ public:
   virtual int isBase(void) const { return 0; }
   virtual int isFixed(void) const { return 0; }
   virtual double maxVel(joint *, int) const { return 1e6; }
-  virtual double maxTorque(joint *, int) const { return 1e6; }
+  virtual double maxTorque(joint *, int, int) const { return 1e6; }
   virtual double contTorque(joint *, int) const { return 1e6; }
   virtual double power(joint *jt, int dof) const { 
     return jt->pos(dof)*jt->vel(dof); 

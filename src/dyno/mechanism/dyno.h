@@ -62,6 +62,7 @@ class ptrHash;
 class ownerSegment;
 class mechanism;
 class influence;
+class dynoLimiter;
 class dynoComponent;
 class dynoTimer;
 
@@ -1404,6 +1405,7 @@ public:
   ptrList parentMechs;
   ptrList influences;
   ptrList timers;
+  ptrList limiters;
   ptrList components;
 
   //##############################
@@ -1418,11 +1420,25 @@ public:
   int getMode(void) { return mode; }
   int useDynamics(void) { return mode == DYNAMIC; }
 
+  /** adds a mechanism to the system.  
+   * The mechanism will be deleted by the system if it is not removed before
+   * the system is deleted. */
   int addMechanism(mechanism *mech);
+
   int removeMechanism(mechanism *mech);
 
+  /** Adds an influence to the system.  
+   * The influence will be deleted by the system if it is not removed before
+   * the system is deleted. */
   int addInfluence(influence *inf);
+
   int removeInfluence(influence *inf);
+
+  /** adds a limiter to the system.  
+   * The limiter will be deleted by the system if it is not removed before
+   * the system is deleted. */
+  int addLimiter(dynoLimiter *lim);
+  int removeLimiter(dynoLimiter *lim);
 
   int addTimer(dynoTimer *timer);
   int removeTimer(dynoTimer *timer);
@@ -1444,12 +1460,14 @@ public:
   int numParents(void) const { return parentMechs.n; }
   int numInfluences(void) const { return influences.n; }
   int numTimers(void) const { return timers.n; }
+  int numLimiters(void) const { return limiters.n; }
   int numComponents(void) const { return components.n; }
 
   mechanism *getMech(int i) { return (mechanism *)(mechs(i)); }
   mechanism *getParent(int i) { return (mechanism *)(parentMechs(i)); }
   influence *getInfluence(int i) { return (influence *)(influences(i)); }
   dynoTimer *getTimer(int i) { return (dynoTimer *)(timers(i)); }
+  dynoLimiter *getLimiter(int i) { return (dynoLimiter *)(limiters(i)); }
 
   dynoComponent *getComponent(int i) {
     return (dynoComponent *)(components(i));
@@ -1470,6 +1488,10 @@ public:
   
   const dynoTimer *getTimer(int i) const { 
     return (dynoTimer *)(timers(i)); 
+  }
+  
+  const dynoLimiter *getLimiter(int i) const { 
+    return (dynoLimiter *)(limiters(i)); 
   }
   
   const dynoComponent *getComponent(int i) const { 

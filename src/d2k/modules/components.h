@@ -125,9 +125,9 @@ public:
   
   void computeLimits(rotaryActuator *act, gearBox *gbx);
 
-  // returns the maximum available output torque given output omega
-  // note: omega < 0 implies that braking is desired
-  double maxTorque(double omega, int addFriction = 1) const {
+  double maxTorque(double omega, int braking, int addFriction = 1) const {
+    omega = fabs(omega);
+    if (braking) omega = -omega;
     double t = torqueA - omega*torqueB;
     if (addFriction) {
       if (fabs(omega) < vtol) {
@@ -168,8 +168,8 @@ extern int useKinematicFriction;
   virtual double contTorque(joint *jt, int dof) const {\
     return lim.contTorque; \
   }\
-  virtual double maxTorque(joint *jt, int dof) const {\
-    return lim.maxTorque(jt->vel(dof)); \
+  virtual double maxTorque(joint *jt, int dof, int braking = 0) const {\
+    return lim.maxTorque(jt->vel(dof), braking, useKinematicFriction); \
   }\
   virtual double maxVel(joint *jt, int dof) const { \
     return lim.maxVel;\

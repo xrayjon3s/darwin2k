@@ -1,5 +1,3 @@
--- change dofInfluence to set acceleration when using kinematic simulation
-** add force limiting for torque commands
 ** add joint-level inverse dynamic helpers
 -- add readParams for dynamicSystem
 -- look at constraint code for accuracy issues when a/f ~= 0
