@@ -1484,6 +1484,24 @@ tmatrix tmatrix::inverse(const tmatrix &m) {
   return tmatrix(temp);
 }
 
+/* output: a tmatrix which is the inverse of tmatrix.
+ * assumptions: the tmatrix to be inverted must be composed only of
+ * rotation and translation transformations.
+ * on error: the tmatrix returned will not be the inverse of the
+ * input tmatrix */
+void tmatrix::getInverse(tmatrix &temp) {
+  temp.m[0] = m[0]; temp.m[1] = m[4]; temp.m[2] = m[8];
+  temp.m[4] = m[1]; temp.m[5] = m[5]; temp.m[6] = m[9];
+  temp.m[8] = m[2]; temp.m[9] = m[6]; temp.m[10] = m[10];
+  
+  temp.m[3] = -m[3]*temp.m[0] - m[7]*temp.m[1] - m[11]*temp.m[2];
+  temp.m[7] = -m[3]*temp.m[4] - m[7]*temp.m[5] - m[11]*temp.m[6];
+  temp.m[11] = -m[3]*temp.m[8] - m[7]*temp.m[9] - m[11]*temp.m[10];
+  
+  temp.m[12] = temp.m[13] = temp.m[14] = 0.0;
+  temp.m[15] = 1.0;
+}
+
 void tmatrix::invert(void) {
   double temp[16];
   

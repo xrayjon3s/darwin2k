@@ -365,6 +365,7 @@ public:
   operator const double *(void) const { return (const double *)m; }
   double operator()(int r, int c) const { return m[(r<<2)+c]; }
 
+  void getInverse(tmatrix &m);
   void invert(void);
   void decompose(double &rx, double &ry, double &rz,
                 double &xtrans, double &ytrans, double &ztrans) const;

@@ -778,8 +778,9 @@ int configuration::computeAccelerationFromTorque(vector &Tcmd,
     *accCmd = *Minv*TmV;
     inverseIsCurrent = 1;
   } else {
-    // don't need Minv, so use LUD
-    if (!doLUD(*M, *accCmd, TmV, locked)) {
+    inverseIsCurrent = 0;
+    // don't need Minv, so use cholesky decomposition
+    if (!choleskySolve(*M, *accCmd, TmV, *Minv, locked)) {
       logError("configuration::computeAccelerationFromTorque");
       logPrintf("  singular mass matrix!\n");
       PRINT_MATRIX(*M);

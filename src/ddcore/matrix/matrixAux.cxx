@@ -431,3 +431,239 @@ void printQuaternion(const quaternion &q, int numDigits) {
   }
 }
 
+
+#define TOOSMALL ((double) 1.0e-9)
+
+//////////////////////////////////////////////////////////////////////
+//
+//  Taken from cholesky.c
+//
+//   By Ajay_Shah@rand.org
+//   While it's not supported code, you're welcome to contact me if
+//   you get stuck.
+//   This source if in the public domain.  You are welcome to do
+//   anything you want with it.
+//
+//
+//
+//        Cholesky decomposition can be done in-place.  Why I did not
+//        implement it that way:
+//                - It makes the code a little uglier,
+//                - Sometimes you want the original matrix to not be destroyed,
+//                - I'm not interested in matrices seriously larger
+//                than 100x100, which is 80k, so the wastage of storage
+//                is a total nonissue, especially in C.
+//
+//
+//  Inputs: 
+//        N, integer
+//        A, N x N matrix _indexed_from_1_
+//  Returns:
+//        U, N x N matrix, _indexed_from_1_, you must allocate before
+//                calling this routine,
+//        nullity, integer
+//
+//////////////////////////////////////////////////////////////////////
+
+int cholesky(matrix &A, matrix &U) {
+  int row, j, k;
+  double sum;
+  int nullity = 0;
+
+  for (row = 0; row < A.nrows(); row++) {
+    /* First compute U(row, row) */
+    sum = A(row, row);
+
+    for (j = 0; j < row; j++) {
+      sum -= U(j, row)*U(j, row);
+    }
+
+    if (sum < 0) {
+      logError("cholesky");
+      logPrintf("  matrix is not SPD\n");
+      return 0;
+    }
+
+    U(row, row) = sqrt(sum);
+    /* Now find elements U(row, k), k > row. */
+    
+    for (k = (row+1); k < A.nrows(); k++) {
+      
+      sum = A(row, k);
+      for (j = 0; j < row; j++) {
+	sum -= U(j, row)*U(j, k);
+      }
+      U(row, k) = sum/U(row, row);
+    }
+  }
+
+  return 1;
+}
+
+static int choleskyInPlace(matrix &A, vector &diag) {
+  int i, j, k;
+  double sum;
+
+  diag.resize(A.nrows());
+
+  for (i = 0; i < A.nrows(); i++) {
+    for (j = i; j < A.nrows(); j++) {
+      for (sum = A(i, j), k = i-1; k >= 0; k--) {
+	sum -= A(i, k)*A(j, k);
+      }
+      if (i == j) {
+	if (sum < 0.0) {
+	  logError("choleskyInPlace");
+	  logPrintf("  matrix is not symmetric positive definite\n");
+	  return 0;
+	}
+	diag(i) = sqrt(sum);
+      } else A(j, i) = sum/diag(i);
+    } 
+  }
+
+  return 1;
+}
+
+static int choleskyInvert(matrix &A, vector &diag) {
+  int i, j, k;
+  float sum;
+
+  for (i = 0; i < A.nrows(); i++) {
+    A(i, i) = 1/diag(i);
+
+    for (j = i+1; j < A.nrows(); j++) {
+      sum = 0.0;
+      for (k = i; k < j; k++) {
+	sum -= A(j, k)*A(k, i);
+      }
+      A(j, i) = sum/diag(j);
+    }
+  }
+}
+
+static int choleskyInPlace(matrix &A, vector &diag, int *ignore) {
+  int i, j, k;
+  double sum;
+
+  diag.resize(A.nrows());
+
+  for (i = 0; i < A.nrows(); i++) {
+    if (ignore[i]) continue;
+    for (j = i; j < A.nrows(); j++) {
+      if (ignore[j]) continue;
+      for (sum = A(i, j), k = i-1; k >= 0; k--) {
+	if (ignore[k]) continue;
+	sum -= A(i, k)*A(j, k);
+      }
+      if (i == j) {
+	if (sum < 0.0) {
+	  logError("choleskyInPlace");
+	  logPrintf("  matrix is not symmetric positive definite\n");
+	  return 0;
+	}
+	diag(i) = sqrt(sum);
+      } else A(j, i) = sum/diag(i);
+    } 
+  }
+
+  return 1;
+}
+
+static int choleskyInvert(matrix &A, vector &diag, int *ignore) {
+  int i, j, k;
+  float sum;
+
+  for (i = 0; i < A.nrows(); i++) {
+    if (ignore[i]) continue;
+    A(i, i) = 1/diag(i);
+
+    for (j = i+1; j < A.nrows(); j++) {
+      if (ignore[j]) continue;
+      sum = 0.0;
+      for (k = i; k < j; k++) {
+	if (ignore[k]) continue;
+	sum -= A(j, k)*A(k, i);
+      }
+      A(j, i) = sum/diag(j);
+    }
+  }
+
+  return 1;
+}
+
+static int checkCholesky(matrix &A, vector &diag, matrix &Aorig) {
+  int i, j;
+  matrix L(A);
+
+  for (i = 0; i < L.nrows(); i++) {
+    L(i, i) = diag(i);
+    for (j = i+1; j < L.nrows(); j++) {
+      L(i, j) = 0;
+    }
+  }
+
+  PRINT_MATRIX(L);
+  L = L*transpose(L);
+  PRINT_MATRIX(L);
+  PRINT_MATRIX(Aorig);
+}
+
+// A is used as workspace when solving Aorig*x = b
+int choleskySolve(matrix &Aorig, vector &x, vector &b, matrix &A,
+		  int *ignore) {
+  int i, j;
+  double sum;
+  vector diag(A.nrows());
+
+  A = Aorig;
+
+  if (!ignore) {
+    if (!choleskyInPlace(A, diag)) {
+      return 0;
+    }
+
+    for (i = 0; i < A.nrows(); i++) {
+      for (sum = b(i), j = i-1; j >= 0; j--) {
+	sum -= A(i, j)*x(j);
+      }
+      x(i) = sum/diag(i);
+    }
+    for (i = A.nrows()-1; i >= 0; i--) {
+      for (sum = x(i), j = i+1; j < A.nrows(); j++) {
+	sum -= A(j, i)*x(j);
+      }
+      x(i) = sum/diag(i);
+    }
+
+  } else {
+    if (!choleskyInPlace(A, diag, ignore)) {
+      return 0;
+    }
+    
+    for (i = 0; i < A.nrows(); i++) {
+      if (ignore[i]) continue;
+      for (sum = b(i), j = i-1; j >= 0; j--) {
+	if (ignore[j]) continue;
+	sum -= A(i, j)*x(j);
+      }
+      x(i) = sum/diag(i);
+    }
+    for (i = A.nrows()-1; i >= 0; i--) {
+      if (ignore[i]) continue;
+      for (sum = x(i), j = i+1; j < A.nrows(); j++) {
+	if (ignore[j]) continue;
+	sum -= A(j, i)*x(j);
+      }
+      x(i) = sum/diag(i);
+    }
+  }
+}
+
+int choleskyInverse(matrix &A, matrix &Ainv) {
+  vector diag(A.nrows());
+  
+  choleskyInPlace(A, diag);
+  choleskyInvert(A, diag);
+}
+
