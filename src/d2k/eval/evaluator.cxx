@@ -177,7 +177,7 @@ int evaluator::init(configuration *Cfg) {
     printLimits(cfg);
   }
 
-  for (int i = 0; i < evComponents.n; i++) {
+  for (i = 0; i < evComponents.n; i++) {
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("calling evComponent::init for %s %s\n", 
 	     getEvComponent(i)->className(),

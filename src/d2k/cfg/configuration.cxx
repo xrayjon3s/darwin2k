@@ -27,6 +27,7 @@
 #include <cfgComponent.h>
 
 DEFINE_CLASS_ID(cfgLimiter);
+DEFINE_CLASS_ID(cfgComponent);
 
 int configuration::verboseLevel = SO_WARNINGS;
 
@@ -1189,7 +1190,6 @@ void configuration::computeCG(double &m, triple &cg) const {
 }
 
 int configuration::updateStateFromMech(void) {
-  int jointLimited = 0;
   int i, j;
   
   switch(mech->baseType) {

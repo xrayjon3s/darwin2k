@@ -32,11 +32,6 @@
 DEFINE_CLASS_ID(ffBase);
 DEFINE_CLASS_ID(MEETool);
 
-double ffBase::maxTorque(int dof, double vel) const {
-  if (dof < 3) return 10;  // 10 N of thrust
-  else return 0.5;       // 0.5Nm of torque
-}
-
 //////////////////////////////////////////////////////////////////////
 //
 //  int ffBase::createGeometry(handedness which)

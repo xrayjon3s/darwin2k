@@ -258,7 +258,7 @@ class jointController : public controller {
   DECLARE_PARENT_CLASS(controller);
 
   /// constructor
-  jointController::jointController(void);
+  jointController(void);
 
   virtual int readParams(paramParser *p);
   virtual int init(configuration *cfg);

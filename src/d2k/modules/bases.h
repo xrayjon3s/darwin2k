@@ -35,13 +35,6 @@ public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(nonComponentBaseModule);
   DECLARE_PARENT_CLASS(baseModule);
   virtual int requiresContext(void) const { return 0; }
-  virtual double maxVel(int) const { return 1e6; }
-  virtual double maxTorque(int, double, int) const { return 1e6; }
-  virtual double contTorque(int) const { return 1e6; }
-  virtual double power(int dof, double vel, double force) const {
-    return vel * force;
-  }
-  virtual double actuatorInertia(int) const { return 0; }
 };
 
 /** a fixed base for manipulators.  The base is a box with the center
@@ -241,8 +234,8 @@ public:
 
   virtual double power(joint *jt, int dof) const { return 0; }
   virtual double maxVel(joint *jt, int dof) const { return 1e6; }
-  virtual double maxTorque(joint *jt, int jdim, int isBraking) { return 0; }
-  virtual double contTorque(joint *jt, int jdim) { return 0; }
+  virtual double maxTorque(joint *jt, int jdim, int isBraking) const { return 0; }
+  virtual double contTorque(joint *jt, int jdim) const { return 0; }
 
   // methods from baseModule
   virtual int isHolonomic(void) const { return 1; }

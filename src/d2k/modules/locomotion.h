@@ -105,16 +105,16 @@ public:
   virtual const joint *getJoint(void) const { return jt; }
 
   /// returns the axis of the drive joint, in world coordinates
-  virtual inline triple axis(void) const;
+  virtual triple axis(void) const;
 
   /// returns the velocity of the drive joint
-  virtual inline double velocity(void) const;
+  virtual double velocity(void) const;
 
   /// returns the origin of the drive joint, in world coordinates
-  virtual inline triple center(void) const;
+  virtual triple center(void) const;
 
   /// returns the angular velocity due to the drive joint, in world coordinates
-  virtual inline triple omega(void) const;
+  virtual triple omega(void) const;
 
   /// indicates whether the wheel is cylindrical or spherical
   virtual int isCylindrical(void) { return 1; }
@@ -219,10 +219,6 @@ public:
   serialChain *chains[6];
 
   // methods from module 
-  virtual double maxTorque(int dof, double vel) const { return 0; }
-  virtual double contTorque(int dof) const { return 0; }
-  virtual double maxVel(int dof) const { return 1e6; }
-  virtual double actuatorInertia(int dof) const { return 0; }
   virtual int numParams(void) const { return 4; } 
   virtual int numDOF(void) const { return 6; };
   virtual int requiresContext(void) const { return 0; }

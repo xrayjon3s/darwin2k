@@ -4,7 +4,7 @@ SUBDIRS = src makeModule
 bin_SCRIPTS = darwin2k-config busy.pl
 d2klib_HEADERS = config.h
 
-EXTRA_DIST = autogen.sh BUGS CHANGELOG LICENSE README RELNOTES TODO
+EXTRA_DIST = autogen.sh BUGS CHANGELOG LICENSE README RELNOTES TODO busy.pl
 
 D2K_DOCFILELIST=$(top_builddir)/doc++.files
 D2K_HTMLBUILDDIR=$(top_builddir)/darwin2k-docs

@@ -75,7 +75,7 @@ int singleJointController::init(joint *Jt) {
 
 
 int singleJointController::setMode(motionMode newMode,
-				   singleJointController *newMaster = NULL) {
+				   singleJointController *newMaster) {
   if (!jt) {
     if (verboseLevel >= SO_ERRORS) {
       logError("singleJointController::setMode");
