@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: matrixAux.h,v 1.9 2002/02/23 21:57:45 xrayjones Exp $
+//   $Id: matrixAux.h,v 1.10 2003/02/12 01:31:05 xrayjones Exp $
 //
 // Change history:
 //   $Log: matrixAux.h,v $
+//   Revision 1.10  2003/02/12 01:31:05  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.9  2002/02/23 21:57:45  xrayjones
 //   Fixed bug in operator==(matrix &, matrix&)
 //
@@ -34,6 +37,12 @@
 
 #ifndef INCmatrixAux_h
 #define INCmatrixAux_h
+
+#ifdef D2K_INTERNAL
+# include <matrix.h>
+#else
+# include <darwin2k/matrix.h>
+#endif
 
 /** @name matrixAux.h
  * @memo Miscellaneous non-member functions for math classes.

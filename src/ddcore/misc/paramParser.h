@@ -3,9 +3,13 @@
 
 /*MAKEDOC++ */
 
-class ptrList;
-class triple;
-class quaternion;
+#ifdef D2K_INTERNAL
+# include <ptrList.h>
+# include <mathClasses.h>
+#else
+# include <darwin2k/ptrList.h>
+# include <darwin2k/mathClasses.h>
+#endif
 
 /** Environment containing parameter values.  The environment is
  *   separated into a list of "contexts" which may be selected by

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mathClasses.h,v 1.4 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: mathClasses.h,v 1.5 2003/02/12 01:31:04 xrayjones Exp $
 //
 // Change history:
 //   $Log: mathClasses.h,v $
+//   Revision 1.5  2003/02/12 01:31:04  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.4  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -46,10 +49,8 @@
 //@}
 
 #ifdef D2K_INTERNAL
-# include <matrix.h>
 # include <matrixAux.h>
 #else
-# include <darwin2k/matrix.h>
 # include <darwin2k/matrixAux.h>
 #endif
 

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: ptrList.h,v 1.4 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: ptrList.h,v 1.5 2003/02/12 01:31:05 xrayjones Exp $
 //
 // Change history:
 //   $Log: ptrList.h,v $
+//   Revision 1.5  2003/02/12 01:31:05  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.4  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -34,7 +37,11 @@
 #ifndef INCptrList_h
 #define INCptrList_h
 
-class synObject;
+#ifdef D2K_INTERNAL
+# include <synObject.h>
+#else
+# include <darwin2k/synObject.h>
+#endif
 
 /** generic extensible list class.  This list is resized automatically by
  * the addPtr() method, but *not* by accessing elements beyond the current

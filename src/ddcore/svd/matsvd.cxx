@@ -16,7 +16,7 @@
 /**************************************************/
 
 #define D2K_INTERNAL
-#include <systemIncs.h>
+#include <ddglobals.h>
 #include <mathClasses.h>
 #include "matsvd.h"
 

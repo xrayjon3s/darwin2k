@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: synObject.h,v 1.7 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: synObject.h,v 1.8 2003/02/12 01:31:05 xrayjones Exp $
 //
 // Change history:
 //   $Log: synObject.h,v $
+//   Revision 1.8  2003/02/12 01:31:05  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.7  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -41,8 +44,10 @@
 #define INCsynObject_h
 
 #ifdef D2K_INTERNAL
+# include <systemIncs.h>
 # include <synMacros.h>
 #else
+# include <darwin2k/systemIncs.h>
 # include <darwin2k/synMacros.h>
 #endif
 

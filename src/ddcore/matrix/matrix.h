@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: matrix.h,v 1.28 2002/02/27 06:11:22 xrayjones Exp $
+//   $Id: matrix.h,v 1.29 2003/02/12 01:31:05 xrayjones Exp $
 //
 // Change history:
 //   $Log: matrix.h,v $
+//   Revision 1.29  2003/02/12 01:31:05  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.28  2002/02/27 06:11:22  xrayjones
 //   argh
 //
@@ -46,6 +49,15 @@
 
 #ifndef INCmatrix_h
 #define INCmatrix_h
+
+#include <stdio.h>
+#ifdef D2K_INTERNAL
+# include <log.h>
+# include <systemIncs.h>
+#else
+# include <darwin2k/log.h>
+# include <darwin2k/systemIncs.h>
+#endif
 
 // FINISH - doc++ bug somewhere
 

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: svdSupportNew2.cxx,v 1.11 2002/04/01 15:14:53 underdog Exp $
+//   $Id: svdSupportNew2.cxx,v 1.12 2003/02/12 01:31:05 xrayjones Exp $
 //
 // Change history:
 //   $Log: svdSupportNew2.cxx,v $
+//   Revision 1.12  2003/02/12 01:31:05  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.11  2002/04/01 15:14:53  underdog
 //   Found problems with Lapack SVD again, so turned it off.  Argh!!
 //
@@ -66,7 +69,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #define D2K_INTERNAL
-#include <systemIncs.h>
+#include <ddglobals.h>
 #include <mathClasses.h>
 #include <matsvd.h>
 #include <synObject.h>

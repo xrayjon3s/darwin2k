@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: log.h,v 1.6 2002/02/05 14:47:07 underdog Exp $
+//   $Id: log.h,v 1.7 2003/02/12 01:31:05 xrayjones Exp $
 //
 // Change history:
 //   $Log: log.h,v $
+//   Revision 1.7  2003/02/12 01:31:05  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.6  2002/02/05 14:47:07  underdog
 //   (d2kDefaultLoggingOff): new function to override default Darwin2K
 //   logging
@@ -35,6 +38,8 @@
 
 #ifndef INClog_h
 #define INClog_h
+
+#include <stdio.h>
 
 /**MAKEDOC++ */
 

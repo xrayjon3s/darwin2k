@@ -11,6 +11,7 @@
 
 
 #include <ctype.h>
+#include <ddglobals.h>
 #include <paramParser.h>
 #include <ptrList.h>
 #include <matrix.h>

@@ -1,6 +1,8 @@
 #ifndef INCimages_h
 #define INCimages_h
 
+#include <stdio.h>
+
 /*MAKEDOC++ */
 
 /** @name images.h

@@ -2,7 +2,11 @@
 #define INCddglobals_h
 
 /*MAKEDOC++ */
-class paramParser;
+#ifdef D2K_INTERNAL
+# include <paramParser.h>
+#else
+# include <darwin2k/paramParser.h>
+#endif
 
 /** @name ddglobals.h
  * @memo Miscellaneous globals shared between dyno and darwin2k.

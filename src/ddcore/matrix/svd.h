@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: svd.h,v 1.4 2002/03/20 16:49:33 xrayjones Exp $
+//   $Id: svd.h,v 1.5 2003/02/12 01:31:05 xrayjones Exp $
 //
 // Change history:
 //   $Log: svd.h,v $
+//   Revision 1.5  2003/02/12 01:31:05  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.4  2002/03/20 16:49:33  xrayjones
 //   Bug fixes
 //
@@ -34,6 +37,12 @@
 
 #ifndef INCsvdSupport_h
 #define INCsvdSupport_h
+
+#ifdef D2K_INTERNAL
+# include <matrix.h>
+#else
+# include <darwin2k/matrix.h>
+#endif
 
 /** @name svd.h
  * @memo Header file for SVD, LUD, and support functions
