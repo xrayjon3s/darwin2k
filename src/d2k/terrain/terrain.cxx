@@ -168,7 +168,7 @@ int terrainModel::clearTerrain(void) {
   int i;
 
   if (dc) {
-    for (i = 0; i < terrainRecs.n; i++) {
+    for (i = terrainRecs.n-1; i >= 0; i--) {
       if (!dc->removeObject(getTerrainRec(i))) {
 	logError("terrainModel::clearTerrain");
 	logPrintf("  dynoContactor::removeObject() failed for record %d\n",
@@ -177,6 +177,7 @@ int terrainModel::clearTerrain(void) {
       }
     }
   }
+  terrainRecs.clear();
 
   return retval;
 }
@@ -214,8 +215,16 @@ int terrainModel::removeTerrainShape(mpoly *mp) {
     cdRecord *rec = getTerrainRec(i);
     if (rec->o && rec->o->p == mp) {
       if (!dc->removeObject(rec)) {
+	logError("terrainModel::removeTerrainShape");
+	logPrintf("  dynoContactor::removeObject() failed for mpoly %p\n",
+		  mp);
+	return 0;
       }
+      terrainRecs.removePtr(rec);
     }
   }
+
+
+  return 1;
 }
 
