@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.10 2000/10/16 21:59:34 xrayjones Exp $
+# $Id: Imakefile,v 1.11 2000/10/23 16:10:28 xrayjones Exp $
 ##############################################################################
 
 ##############################################################################
@@ -231,6 +231,17 @@ InstallLibrary(evalDispGL,LIB_GL_OBJS,irix62)
 InstallLibrary(evalDispGL,LIB_GL_OBJS,irix64)
 InstallLibrary(evalDispGL,LIB_GL_OBJS,lin)
 
+#nstallBinary(evStandalone,STANDALONE_OBJS,LIBS,STANDALONE_LIBS,irix62)
+#nstallBinary(evStandalone,STANDALONE_OBJS,LIBS,STANDALONE_LIBS,irix64)
+InstallBinary(evStandalone,STANDALONE_OBJS,LIBS,STANDALONE_LIBS,irix53)
+InstallBinary(evStandalone,STANDALONE_OBJS,LIBS,STANDALONE_LIBS,lin)
+
+InstallBinary(evStandaloneD,STANDALONE_OBJS,IV_LIBS,STANDALONE_IV_LIBS,irix62)
+InstallBinary(evStandaloneD,STANDALONE_OBJS,IV_LIBS,STANDALONE_IV_LIBS,irix64)
+InstallBinary(evStandaloneGL,STANDALONE_OBJS,GL_LIBS,STD_GL_LIBS,irix62)
+InstallBinary(evStandaloneGL,STANDALONE_OBJS,GL_LIBS,STD_GL_LIBS,irix64)
+InstallBinary(evStandaloneGL,STANDALONE_OBJS,GL_LIBS,STANDALONE_GL_LIBS,lin)
+
 #
 #evaluator targets - no display
 #
@@ -247,16 +258,7 @@ InstallBinary(evaluator,OBJS,LIBS,STD_LIBS,lin)
 #nstallBinary(evaluatorD,OBJS,DISPLIBS,STDDISPLIBS,irix62)
 #nstallBinary(evaluatorD,OBJS,DISPLIBS,STDDISPLIBS,irix64)
 
-InstallBinary(evStandaloneD,STANDALONE_OBJS,IV_LIBS,STANDALONE_IV_LIBS,irix62)
-InstallBinary(evStandaloneD,STANDALONE_OBJS,IV_LIBS,STANDALONE_IV_LIBS,irix64)
-InstallBinary(evStandaloneGL,STANDALONE_OBJS,GL_LIBS,STD_GL_LIBS,irix62)
-InstallBinary(evStandaloneGL,STANDALONE_OBJS,GL_LIBS,STD_GL_LIBS,irix64)
-InstallBinary(evStandaloneGL,STANDALONE_OBJS,GL_LIBS,STANDALONE_GL_LIBS,lin)
 
-#nstallBinary(evStandalone,STANDALONE_OBJS,LIBS,STANDALONE_LIBS,irix62)
-#nstallBinary(evStandalone,STANDALONE_OBJS,LIBS,STANDALONE_LIBS,irix64)
-InstallBinary(evStandalone,STANDALONE_OBJS,LIBS,STANDALONE_LIBS,irix53)
-InstallBinary(evStandalone,STANDALONE_OBJS,LIBS,STANDALONE_LIBS,lin)
 
 
 
