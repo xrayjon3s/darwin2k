@@ -660,20 +660,24 @@ mpoly *makeRoundedRectangle(double r, double d, double t,
 // single polyhedron, not a list)
 mpoly *makeRegularPrism(int n, double l, double r, double density,
 			const float *color,
-			int computeNormals) {
+			int computeNormals,
+			int includeEnds) {
   int i;
   double theta, x, y;
+  int np;
 
+  np = n;
+  if (includeEnds) np += 2;
 
   mpoly *poly = new mpoly;
   poly->density = density;
   poly->setColor(color);
 
   triple *vert = new triple[2*n];
-  polyhedronFace *f = new polyhedronFace[n+2];
+  polyhedronFace *f = new polyhedronFace[np];
 
   poly->npts = 2*n;
-  poly->nfaces = n+2;
+  poly->nfaces = np;
   poly->pts = vert;
   poly->faces = f;
 
@@ -701,13 +705,15 @@ mpoly *makeRegularPrism(int n, double l, double r, double density,
     }
   }
 
-  f[n].indices = new int[n];
-  f[n+1].indices = new int[n];
-  f[n].npts = f[n+1].npts = n;
-
-  for (i = 0; i < n; i++) {
-    f[n].indices[i] = n-i-1;
-    f[n+1].indices[i] = n+i;
+  if (includeEnds) {
+    f[n].indices = new int[n];
+    f[n+1].indices = new int[n];
+    f[n].npts = f[n+1].npts = n;
+    
+    for (i = 0; i < n; i++) {
+      f[n].indices[i] = n-i-1;
+      f[n+1].indices[i] = n+i;
+    }
   }
 
   return poly;

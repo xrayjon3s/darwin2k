@@ -50,7 +50,8 @@ ptrList *makeRegularHollowPrism(int n, double l, double r, double t,
 				double density, const float *color,
 				int computeNormals = 0);
 mpoly *makeRegularPrism(int n, double l, double r, double density,
-			const float *color, int computeNormals = 0);
+			const float *color, int computeNormals = 0,
+			int includeEnds = 1);
 part *makeElbowHalf(double w, double h, double l, double density, 
 		    const float *color);
 part *createBlockPart(const triple &dim, double density, const float *color);
