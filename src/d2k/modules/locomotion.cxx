@@ -611,7 +611,7 @@ int balloonContactInfluence::apply(void) {
     if (turningFriction < limit) turningFriction = limit;
   }
 
-  l->addMoment(turningFriction*n, wheel->tcpPart);
+  //l->addMoment(turningFriction*n, wheel->tcpPart);
   l->addForce(f*n + fresist, 
 	      wheel->tcpPart->convertToWorldCoords(0), wheel->tcpPart);
   l->addForce(fp, worldPt, wheel->tcpPart);
