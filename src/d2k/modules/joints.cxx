@@ -122,6 +122,8 @@ int inlineRevolute::createGeometry(handedness which) {
   jt->min(0) = -M_PI; 
   jt->max(0) = M_PI;
 
+  joints.addPtr (jt);
+
   as->addPart(p1);
   as->addPart(p2);
   as->addConnector(p1->getConnector(0));
