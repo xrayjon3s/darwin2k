@@ -373,6 +373,45 @@ public:
   }
 };
 
+class wheelSlippageMetric : public stateDependentMetric {
+public:
+  configuration *cfg;
+  double mass;
+  ptrList infList;
+
+  MAKE_COVER_FUNCTIONS(wheelSlippageMetric);
+  DECLARE_PARENT_CLASS(stateDependentMetric);
+
+  wheelSlippageMetric(void) {
+    highLimit = 1000;
+    lowLimit = 0.0;
+    scale = 0.01;
+  }
+  virtual void evaluate(evaluator *ev);
+  virtual int biggerIsBetter(void) { return 0; }
+  virtual void reset(void);
+};
+
+class structuralSafetyMetric : public metric {
+public:
+  double minSafety;
+  MAKE_COVER_FUNCTIONS(structuralSafetyMetric);
+  DECLARE_PARENT_CLASS(metric);
+
+  structuralSafetyMetric(void) {
+    highLimit = 100; lowLimit = 0; minSafety = 0;
+  }
+
+  virtual double getVal(void) { return minSafety; }
+  virtual int biggerIsBetter(void) { return 1; }
+  virtual void evaluate(evaluator *ev);
+  virtual int alwaysMeasure(void) { return 1; }
+  virtual void setToWorst(void) { minSafety = lowLimit; }
+  virtual void reset(void) { minSafety = highLimit; }
+};
+
+
+
 const char *metricModeName(stateDependentMetric::statMode m);
 void applyMetrics(ptrList *metrics, evaluator *ev,
 		  int applyStaticMetrics, int applySDMetrics);

@@ -29,6 +29,7 @@
 #include <collision.h>
 #include <matrixAux.h>
 #include <path.h>
+#include <locomotion.h>
 
 extern int isNan(volatile double x);
 
@@ -64,6 +65,8 @@ DEFINE_CLASS_ID(powerMetric);
 DEFINE_CLASS_ID(specificPowerMetric);
 DEFINE_CLASS_ID(stabilityMetric);
 DEFINE_CLASS_ID(collisionMetric);
+DEFINE_CLASS_ID(wheelSlippageMetric);
+DEFINE_CLASS_ID(structuralSafetyMetric);
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -971,5 +974,36 @@ void collisionMetric::evaluate(evaluator *ev) {
   if (!dc) return;
 
   addVal(dc->cd->numCollisions, ev->ds->currentTime());
+}
+
+void wheelSlippageMetric::reset(void) {
+  cfg = NULL;
+  mass = 1;
+  stateDependentMetric::reset();
+  infList.clear();
+}
+
+void wheelSlippageMetric::evaluate(evaluator *ev) {
+  int i;
+
+  if (cfg == NULL) {
+    mass = cfg->computeMass();
+  }
+
+  ev->ds->getDynoObjectsByType(balloonContactInfluence, &infList, 1);
+  for (i = 0; i < infList.n; i++) {
+    balloonContactInfluence *inf = 
+      (balloonContactInfluence *)(infList(i));
+
+    if (!inf->active) continue;
+    
+    double power = inf->lastFp*inf->lastVp + inf->lastNn*inf->lastOmegaN;
+
+    addVal(power/mass, ev->ds->currentTime());
+  }
+}
+
+void structuralSafetyMetric::evaluate(evaluator *ev) {
+  return;
 }
 

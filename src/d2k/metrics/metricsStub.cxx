@@ -57,6 +57,8 @@ DEFINE_CLASS_ID(powerMetric);
 DEFINE_CLASS_ID(specificPowerMetric);
 DEFINE_CLASS_ID(stabilityMetric);
 DEFINE_CLASS_ID(collisionMetric);
+DEFINE_CLASS_ID(wheelSlippageMetric);
+DEFINE_CLASS_ID(structuralSafetyMetric);
 
 void applyMetrics(ptrList *metrics, evaluator *ev,
 		  int applyStatic, int applySD) {}
@@ -97,4 +99,6 @@ void continuousSaturationMetric::computeStats(void) {}
 void continuousSaturationMetric::reset(void) {}
 void linkDeflectionMetric::evaluate(evaluator *ev) {}
 void collisionMetric::evaluate(evaluator *ev) {}
+void wheelSlippageMetric::evaluate(evaluator *ev) {}
+void structuralSafetyMetric::evaluate(evaluator *ev) {}
 
