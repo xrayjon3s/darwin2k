@@ -109,8 +109,10 @@ synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize,
 	       "name");
   fl_get_glcanvas_attributes(glform->glScene, readBuf);
 
-  for (int i = 0; readBuf[i] != None; i++) {
-    printf("readBuf[%d] = %d\n", i, readBuf[i]);
+  if (gldispVerboseLevel >= SO_DEBUG) {
+    for (int i = 0; readBuf[i] != None; i++) {
+      printf("readBuf[%d] = %d\n", i, readBuf[i]);
+    }
   }
 
   // get the canvas id, and do one complete run-through of all
@@ -188,8 +190,14 @@ void synGLDisplay::setUpScene(void) {
   glEnable(GL_LIGHTING); 
 
   if (params.smoothShading) {
+    if (gldispVerboseLevel >= SO_INFO) {
+      logPrintf("using smooth shading\n");
+    }
     glShadeModel(GL_SMOOTH);
   } else {
+    if (gldispVerboseLevel >= SO_INFO) {
+      logPrintf("using flat shading\n");
+    }
     glShadeModel(GL_FLAT);
   }
   
@@ -913,8 +921,8 @@ void screenToGl(int x, int y, int w, int h,
     fprintf(stderr, "screenToGl: could not convert coordinates\n");
   }
 }
-
-
+ 
+ 
 //////////////////////////////////////////////////////////////////////
 //
 // initDisplay
@@ -939,9 +947,11 @@ synDisplay *initDisplay(evaluator *ev, configuration *cfg,
   }
 #endif
 
-  for (i = 0; i < ev->evComponents.n; i++) {
-    evComponent *c = ev->getEvComponent(i);
-    createObjDisplay(c, synDisp);
+  if (ev) {
+    for (i = 0; i < ev->evComponents.n; i++) {
+      evComponent *c = ev->getEvComponent(i);
+      createObjDisplay(c, synDisp);
+    }
   }
 
   synDisp->updateDisplay();

@@ -150,6 +150,78 @@ int DEsolver::getControllerCommand(double dt) {
   return 1;
 }
 
+
+//////////////////////////////////////////////////////////////////////
+//
+//  void solver::computeDerivative(double *deriv) - computes
+//    configuration's state derivative based on commands from
+//    controller, and puts into deriv
+//
+//////////////////////////////////////////////////////////////////////
+int DEsolver::computeDerivative(double *state, double *deriv, double dt, 
+				int &restart) {
+  restart = 0;
+
+  if (ev) ev->updateComponents(); 
+  if (useDynamics) {
+    cfg->computeDynamics();  // no effect if already updated
+    cfg->useLimits = 0;
+  } //else cfg->useLimits = 1;
+
+  if (computeCommand) {
+    if (!getControllerCommand(dt)) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("DEsolver::computeDerivative");
+	logPrintf("DEsolver::getControllerCommand() failed\n");
+	return 0;
+      }
+    }
+  } else computeAcc = 1;
+
+  if (useDynamics) {
+    ////////////////////////////////////////
+    // dynamic simulation
+    ////////////////////////////////////////
+
+    if ((ctrl && cfg->limitTorques(ctrl->Tcmd)) || computeAcc) {
+      // need to compute acceleration from applied torques
+      vector *p = cfg->T;
+      if (ctrl) p = &ctrl->Tcmd;
+      if (!cfg->computeAccelerationFromTorque(*p, state, deriv, restart)) { 
+	if (verboseLevel >= SO_ERRORS) {
+	  logError("DEsolver::computeDerivative");
+	  logPrintf("configuration::computeAccelerationFromTorque() failed\n");
+	  return 0;
+	}
+      }
+      numDynamicSteps++;
+    } else {
+      // torques will yield desired acceleration, so don't need
+      // to use the dynamic equations to compute torque
+      if (ctrl) {
+	cfg->setAccelerationFromCmd(ctrl->accCmd, deriv);
+      } 
+    }
+  } else {
+
+    ////////////////////////////////////////
+    // kinematic simulation
+    ////////////////////////////////////////
+
+    cfg->setAccelerationFromCmd(ctrl->accCmd, deriv);
+#if 0
+    // compose vel & acc into deriv
+    bcopy(&(*cfg->vel)(0), deriv, cfg->stateSize*sizeof(double));
+    bcopy(&ctrl->accCmd(0), deriv+stateSize, cfg->stateSize*sizeof(double));
+
+    // set cfg's acc
+    *cfg->acc = ctrl->accCmd;
+#endif
+  }
+
+  return 1;
+}
+
 double DEsolver::adaptiveStep(double dt) {
   double elapsed = 0;
   double ratio, error, smallDt;
@@ -328,6 +400,7 @@ int midpoint::stepForward(double &dt, int &restart) {
   if (!computeDerivative(newState->elem(), stateDot->elem(), 
 			 dt, restart)) return 0;
 
+
   *newState += *stateDot * dtHalf;
   cfg->setState(&(*newState)(0));
 
@@ -339,7 +412,7 @@ int midpoint::stepForward(double &dt, int &restart) {
   *newState = *origState;
   if (!computeDerivative(newState->elem(), stateDot->elem(), 
 			 dt, restart)) return 0;
-  
+
   *newState += *stateDot*dt;
 
   cfg->setState(&(*newState)(0));
@@ -360,6 +433,7 @@ int rungeKutta4::stepForward(double &dt, int &restart) {
   *k1 *= dt*0.5;
   *newState += *k1; 
   cfg->setState(&(*newState)(0));
+
   if (restart) {
     dt *= 0.5;
     return 1;
@@ -367,7 +441,7 @@ int rungeKutta4::stepForward(double &dt, int &restart) {
   //////////////////////////////////////////
   // compute derivative from this new state
   //////////////////////////////////////////
-  if (!computeDerivative(newState->elem(), k2->elem(), dt, restart)) return 0;
+  if (!computeDerivative(newState->elem(), k2->elem(), dt, restart)) return 0; 
 
   // update state
   *k2 *= dt*0.5;        // note: factor of 0.5 here
@@ -406,7 +480,8 @@ int rungeKutta4::stepForward(double &dt, int &restart) {
   //////////////////////////////////////////
   // compute derivative from new state
   //////////////////////////////////////////
-  if (!computeDerivative(newState->elem(), k4->elem(), dt, restart)) return 0;
+  if (!computeDerivative(newState->elem(), k4->elem(), dt, 
+			 restart)) return 0;
 
   *k4 *= dt;
   if (restart) {
@@ -560,77 +635,3 @@ void DEsolver::setController(controller *Ctrl) {
     controllerState = ctrl->allocState();
   }
 }
-
-//////////////////////////////////////////////////////////////////////
-//
-//  void solver::computeDerivative(double *deriv) - computes
-//    configuration's state derivative based on commands from
-//    controller, and puts into deriv
-//
-//////////////////////////////////////////////////////////////////////
-int DEsolver::computeDerivative(double *state, double *deriv, double dt, 
-				int &restart) {
-  restart = 0;
-
-  if (ev) ev->updateComponents(); 
-  if (useDynamics) {
-    cfg->computeDynamics();  // no effect if already updated
-    cfg->useLimits = 0;
-  } //else cfg->useLimits = 1;
-
-  if (computeCommand) {
-    if (!getControllerCommand(dt)) {
-      if (verboseLevel >= SO_ERRORS) {
-	logError("DEsolver::computeDerivative");
-	logPrintf("DEsolver::getControllerCommand() failed\n");
-	return 0;
-      }
-    }
-  } else computeAcc = 1;
-
-  if (useDynamics) {
-    ////////////////////////////////////////
-    // dynamic simulation
-    ////////////////////////////////////////
-
-    if ((ctrl && cfg->limitTorques(ctrl->Tcmd)) || computeAcc) {
-      // need to compute acceleration from applied torques
-      vector *p = cfg->T;
-      if (ctrl) p = &ctrl->Tcmd;
-      if (!cfg->computeAccelerationFromTorque(*p, state, deriv, restart)) {
-	if (verboseLevel >= SO_ERRORS) {
-	  logError("DEsolver::computeDerivative");
-	  logPrintf("configuration::computeAccelerationFromTorque() failed\n");
-	  return 0;
-	}
-      }
-      numDynamicSteps++;
-    } else {
-      // torques will yield desired acceleration, so don't need
-      // to use the dynamic equations to compute torque
-      if (ctrl) {
-	cfg->setAccelerationFromCmd(ctrl->accCmd, deriv);
-      } 
-    }
-  } else {
-
-    ////////////////////////////////////////
-    // kinematic simulation
-    ////////////////////////////////////////
-
-    cfg->setAccelerationFromCmd(ctrl->accCmd, deriv);
-#if 0
-    // compose vel & acc into deriv
-    bcopy(&(*cfg->vel)(0), deriv, cfg->stateSize*sizeof(double));
-    bcopy(&ctrl->accCmd(0), deriv+stateSize, cfg->stateSize*sizeof(double));
-
-    // set cfg's acc
-    *cfg->acc = ctrl->accCmd;
-#endif
-  }
-
-  return 1;
-}
-
-
-

@@ -48,21 +48,21 @@
 enum {
   LIGHT_0, LIGHT_1, POS_X_WALL, NEG_Z_WALL
 };
-const GLfloat light0_position[] = {0, 0, 1, 0};
-const GLfloat light0_ambient[]  = {0.3, 0.3, 0.3, 1};
+const GLfloat light0_position[] = {0.1, 0.1, 1, 0};
+const GLfloat light0_ambient[]  = {0.1, 0.1, 0.1, 1};
 const GLfloat light0_diffuse[]  = {0.7, 0.7, 0.7, 1};
-const GLfloat light0_specular[]  = {0.3, 0.3, 0.3, 1};
+const GLfloat light0_specular[]  = {0.5, 0.5, 0.3, 1};
 
 //const GLfloat light1_position[] = {0, 30, 0, 0};
-const GLfloat light1_position[] = {0, 0, 1, 0};
+const GLfloat light1_position[] = {0.5, 0.5, 1, 0};
 const GLfloat light1_ambient[]  = {0.3, 0.3, 0.3, 1};
 const GLfloat light1_diffuse[]  = {1.0, 1.0, 1.0, 1};
 const GLfloat light1_specular[]  = {0.8, 0.8, 0.8, 1};
 
-const GLfloat material_ambient[]  = {0.3, 0.3, 0.3, 1.0};
-const GLfloat material_diffuse[]  = {0.6, 0.6, 0.6, 1.0};
-const GLfloat material_specular[] = {0.8, 0.8, 0.8, 1.0};
-const GLfloat material_shiny    = 70.0;
+const GLfloat material_ambient[]  = {0.2, 0.2, 0.2, 1.0};
+const GLfloat material_diffuse[]  = {0.5, 0.5, 0.5, 1.0};
+const GLfloat material_specular[] = {0.9, 0.9, 0.9, 1.0};
+const GLfloat material_shiny    = 90.0;
 const GLfloat material_dull    = 0.0;
 
 const GLfloat material_low_diffuse[] = {0.2, 0.2, 0.2, 1.0};

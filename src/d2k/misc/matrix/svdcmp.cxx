@@ -2,6 +2,8 @@
 
 #include "svdcmp.h" 
 
+#define MAX_ITS 60
+
 static double at,bt,ct;
 #define PYTHAG(a,b) ((at=fabs(a)) > (bt=fabs(b)) ? \
 		     (ct=bt/at,at*sqrt(1.0+ct*ct)) : (bt ? (ct=at/bt,bt*sqrt(1.0+ct*ct)): 0.0))
@@ -47,10 +49,6 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
 	for (k=i;k<=m;k++) a[k][i] *= scale;
       }
     }
-    if (i < 1 || i > n) {
-      printf("[1] %d\n", i);
-      fflush(stdout);
-    }
     w[i]=scale*g;
     g=s=scale=0.0;
     if (i <= m && i != n) {
@@ -73,10 +71,6 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
 	}
 	for (k=l;k<=n;k++) a[i][k] *= scale;
       }
-    }
-    if (i < 1 || i > n) {
-      printf("[2] %d\n", i);
-      fflush(stdout);
     }
     anorm=MAX(anorm,(fabs(w[i])+fabs(rv1[i])));
   }
@@ -121,18 +115,13 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
     ++a[i][i];
   }
   for (k=n;k>=1;k--) {
-    for (its=1;its<=30;its++) {
+    for (its=1;its<=MAX_ITS;its++) {
       flag=1;
       for (l=k;l>=1;l--) {
 	nm=l-1;
 	if (fabs(rv1[l])+anorm == anorm) {
 	  flag=0;
 	  break;
-	}
-	if (nm < 1 || nm > n) {
-	  /*printf("[4] %d\n", nm);
-	  fflush(stdout);*/
-	  return 0;
 	}
 	if (fabs(w[nm])+anorm == anorm) break;
       }
@@ -142,11 +131,6 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
 	for (i=l;i<=k;i++) {
 	  f=s*rv1[i];
 	  if (fabs(f)+anorm != anorm) {
-	    if (i < 1 || i > n) {
-	      printf("[5] %d\n", i);
-	      fflush(stdout);
-	      return 0;
-	    }
 	    g=w[i];
 	    h=PYTHAG(f,g);
 	    w[i]=h;
@@ -174,13 +158,8 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
 	}
 	break;
       }
-      if (its == 30) {
-	fprintf(stderr, "No convergence in 30 SVDCMP iterations\n");
-	return 0;
-      }
-      if (l < 1 || l > n) {
-	printf("[7] %d\n", l);
-	fflush(stdout);
+      if (its == MAX_ITS) {
+	fprintf(stderr, "No convergence in %d SVDCMP iterations\n", MAX_ITS);
 	return 0;
       }
       x=w[l];
@@ -213,11 +192,6 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
 	  v[jj][i]=z*c-x*s;
 	}
 	z=PYTHAG(f,h);
-	if (j < 1 || j > n) {
-	  printf("[8] %d\n", j);
-	  fflush(stdout);
-	  return 0;
-	}
 	w[j]=z;
 	if (z) {
 	  z=1.0/z;
@@ -235,10 +209,6 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
       }
       rv1[l]=0.0;
       rv1[k]=f;
-      if (k < 1 || k > n) {
-	printf("[9] %d\n", k);
-	fflush(stdout);
-      }
       w[k]=x;
     }
   }

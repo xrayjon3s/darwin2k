@@ -146,4 +146,26 @@ int mpoly::process(void) {
   return 1;
 }
 
+void mpoly::transform(const tmatrix &m) {
+  int i, j;
+  quaternion q(m);
+
+  for (i = 0; i < npts; i++) {
+    pts[i] = m*pts[i];
+  }
+  
+  for (i = 0; i < nfaces; i++) {
+    polyhedronFace *f = &faces[i];
+    if (processed) {
+      // already computed normals; need to modify them
+      f->n = q*f->n*~q;
+    }
+    if (f->narr) {
+      // this face has normals for each vertex; tranform them
+      for (j = 0; j < f->npts; j++) {
+	f->narr[j] = q*f->narr[j]*~q;
+      }
+    }
+  }
+}
 

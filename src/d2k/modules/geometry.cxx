@@ -230,7 +230,7 @@ part *createDiscPart(double radius, double thickness, double density,
     f[i].indices[0] = i;
     f[i].indices[1] = (i+1)%numFacets;
     f[i].indices[2] = ((i+1)%numFacets) + numFacets;
-    f[i].indices[3] = (i%numFacets) + numFacets;
+    f[i].indices[3] = i + numFacets;
 
     theta = i*2.0*M_PI/numFacets;
     f[i].narr = new triple[4];

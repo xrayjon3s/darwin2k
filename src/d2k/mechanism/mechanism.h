@@ -135,6 +135,8 @@ public:
   void setColor(const float *Color) {
     bcopy(Color, color, 3*sizeof(float));
   }
+
+  void transform(const tmatrix &m);
 };
 
 class polyhedronFace {
@@ -374,7 +376,9 @@ public:
 
   void getOriginPose(tmatrix &m);
   int addMPoly(mpoly *mp, int isLowDetail = 0);
-  int addMPoly(mpoly *mp, tmatrix &m, int isLowDetail = 0); // modifies mp
+  // note: modifies mp
+  int addMPoly(mpoly *mp, const tmatrix &m, int isLowDetail = 0); 
+
   void createGeometryFromParts();
   int processPolyGeometry(void);
   void groupModuleSegments(void);

@@ -227,22 +227,16 @@ int link::addMPoly(mpoly *mp, int isLowDetail) {
 //   NOTE: this function doesn't make a copy of poly
 //
 //////////////////////////////////////////////////////////////////////
-int link::addMPoly(mpoly *poly, tmatrix &m, int isLowDetail) {
+int link::addMPoly(mpoly *poly, const tmatrix &m, int isLowDetail) {
   int i;
 
+  poly->transform(m);
+#if 0
   // copy and transform vertices
   for (i = 0; i < poly->npts; i++) {
     poly->pts[i] = m*poly->pts[i];
-#if 0
-    triple p;
-    p.set(poly->pts[i](0), poly->pts[i](1), poly->pts[i](2));
-    p *= m;
-    poly->pts[i](0) = p[0];
-    poly->pts[i](1) = p[1];
-    poly->pts[i](2) = p[2];
-#endif
   }
-
+#endif
   addMPoly(poly, isLowDetail);
 
   return 1;

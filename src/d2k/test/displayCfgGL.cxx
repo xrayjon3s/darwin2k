@@ -11,6 +11,7 @@
 #include <synGLDisp.h>
 #include <paramParse.h>
 #include <guiControl.h>
+#include <pathEvaluator.h>
 #include <evaluator.h>
 
 int logCount = 0;
@@ -197,13 +198,9 @@ void keypressCB(void *dummy, SoEventCallback *eventCB) {
 }
 #endif
 
-#define USE_DISPLAY 1
-
 void main(int argc, char *argv[]) {
   componentDB *compDB = NULL;
-#if USE_DISPLAY
-  synGLDisplay synDisp(NULL);
-#endif
+  synDisplay *synDisp;
   const char *dbfilename = "componentDB";
   const char *pfilename = "disp.p";
   const char *stateFile = "cfgState";
@@ -216,9 +213,20 @@ void main(int argc, char *argv[]) {
     displayUsedAxes = 0,
     displayCfgAxes = synDisplay::NONE;
   extern int lowDetailTubeNumSides;
+  pathEvaluator *ev;
 
   theSynDisplay = 0; // just to force linking of libeval.a
   initializeDB(initializeUserEvalDB);
+
+#ifdef LINUX
+  // for some strange and irritating reason, the GNU linker doesn't 
+  // want to link in the right objects from libevalDisp.so and libctrl.so
+  // even though symbols from those libraries are referenced by 
+  // libsynEvalD.so.  So, we have to force it to link them by referencing
+  // symbols from those libraries here.  Wonderful.  Anyone have any
+  // better ideas?
+  i = pathEvaluator::staticClassID + ffController::staticClassID;
+#endif
 
   if (argc < 2 || argc > 4) { 
     printf("usage: %s <cfg file> [<componentDB file>] [<p-file>]\n", argv[0]);
@@ -286,32 +294,22 @@ void main(int argc, char *argv[]) {
     if (readStateFromFile) {
       readState(cfg, stateFile);
     }
+    synDisp = initDisplay(NULL, cfg, &ps);
+
     cfg->updateState();
     printComponents(cfg);
     printLimits(cfg);
   
     cfg->updatePose(quaternion(0), triple(i*4, 0, 0));
-
-#if USE_DISPLAY
-    synDisp.parseDisplayVariables(&ps);
-    synDisp.addCfg(cfg, synDisplay::NONE);
-    synDisp.restoreViewpoint();
-    synDisp.drawScene();
-    cfg->updatePose();
-    cfg->initializeDynamics();
-    cfg->printDynamics(0);
-    synDisp.drawScene();
-#endif
   }
-#if USE_DISPLAY
   initCfgGUI(argc, argv, 
-	     (configuration *)(cfgs.list[0]), argv[1], "syn", &synDisp);
+	     (configuration *)(cfgs.list[0]), argv[1], "syn", synDisp);
 
   while (1) {
     checkGUI();
-    synDisp.updateDisplay();
+    synDisp->updateDisplay();
   }
-#endif
+
   for (i = 0; i < cfgs.n; i++) {
     configuration *cfg = (configuration *)(cfgs.list[i]);
     delete cfg;
