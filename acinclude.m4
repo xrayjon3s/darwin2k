@@ -1,6 +1,53 @@
 AC_SUBST(D2K_LDFLAGS)
 D2K_LDFLAGS="$LDFLAGS"
 
+dnl Usage D2K_XML: Checks for libxml, glib, and popt
+AC_DEFUN(D2K_XML,[
+AC_SUBST(D2K_XML_CPPFLAGS)
+AC_SUBST(D2K_XML_LIBS)
+AC_SUBST(D2K_POPT_LIBS)
+AC_ARG_ENABLE(xml,
+ [ --enable-xml             Enable compilation of XML support])
+xml_ldflags_save=$LDFLAGS
+xml_cppflags_save=$CPPFLAGS
+xml_libs_save=$LIBS
+LIBS="$LIBS -lpopt"
+AC_CHECK_LIB(popt, poptGetContext, D2K_POPT_LIBS=-lpopt, enable_xml='')
+if test "$enable_xml"; then
+    D2K_XML_LIBS=$D2K_POPT_LIBS
+    AM_PATH_GLIB(1.2.0, , enable_xml='')
+fi
+if test "$enable_xml"; then
+    AC_PATH_PROG(XMLCONF,xml-config,no)
+    AC_PATH_PROG(GNOMECONF,gnome-config,no)
+    if test $XMLCONF '!=' no; then
+        D2K_XML_CPPFLAGS="`$XMLCONF --cflags`"
+        D2K_XML_LIBS="`$XMLCONF --libs` $D2K_XML_LIBS"
+    elif test $GNOMECONF '!=' no; then
+        D2K_XML_CPPFLAGS="`$GNOMECONF -cflags xml`"
+        D2K_XML_LIBS="`$GNOMECONF --libs xml` $D2K_XML_LIBS"
+    else
+        enable_xml=''
+    fi
+fi
+if test "$enable_xml"; then
+    AM_PATH_GLIB(1.2.0, , enable_xml='')
+fi
+if test "$enable_xml"; then
+    D2K_XML_CPPFLAGS="$D2K_XML_CPPFLAGS $GLIB_CFLAGS"
+    D2K_XML_LIBS="$D2K_XML_LIBS $GLIB_LIBS"
+else
+    unset D2K_XML_CPPFLAGS
+    unset D2K_XML_LIBS
+fi
+LIBS=$xml_libs_save
+unset xml_libs_save
+LDFLAGS=$xml_ldflags_save
+unset xml_ldflags_save
+CPPFLAGS=$xml_cppflags_save
+unset xml_cppflags_save
+])
+
 dnl Usage D2K_GTKGL: Checks for Gtk, glade, and GtkGLArea
 AC_DEFUN(D2K_GTKGL,[
 AC_SUBST(D2K_GTKGL_CPPFLAGS)
