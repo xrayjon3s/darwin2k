@@ -216,10 +216,6 @@ void link::clearForceAccumulators(void) {
 //
 //////////////////////////////////////////////////////////////////////
 int link::addMPoly(mpoly *mp, mpolyType whichType) {
-#ifdef DEBUG
-  logPrintf("addMPoly: s = %p\n", s);
-#endif
-
   switch(whichType) {
   case DEFAULT:
     mpolyList->addPtr(mp);
@@ -666,6 +662,11 @@ void link::recursePartGraph(part *p, ownerSegment *ms, ptrHash *visited) {
   }
 }
 
+//////////////////////////////////////////////////////////////////////
+// 
+// void link::groupOwnerSegments(void)
+// 
+//////////////////////////////////////////////////////////////////////
 void link::groupOwnerSegments(void) {
   ptrHash visited(7);
 
@@ -682,6 +683,196 @@ void link::groupOwnerSegments(void) {
     */
   }
   fflush(stdout);
+}
+
+//////////////////////////////////////////////////////////////////////
+// 
+// int link::rotatePartTree(part *newParent)
+// 
+//////////////////////////////////////////////////////////////////////
+int link::rotatePartTree(part *newParent) {
+  part *oldParent;
+  int i;
+
+  if (newParent->l != this) {
+    logError("link::rotatePartTree");
+    logPrintf("  part %p(%s)'s link is incorrectly set to %p (should be %p)\n",
+	      newParent, newParent->name, newParent->l, this);
+    return 0;
+  }
+
+  oldParent = newParent->parent;
+  if (!oldParent) {
+    return 1;
+  }
+
+  oldParent->children->removePtr(newParent);
+
+  if (oldParent->parent) {
+    if (!rotatePartTree(oldParent)) return 0;
+  }
+  oldParent->parentConnector = NULL;
+
+  oldParent->parent = newParent;
+  newParent->children->addPtr(oldParent);
+  return 1;
+}
+
+#define DEBUG 1
+
+//////////////////////////////////////////////////////////////////////
+// 
+// int link::fixConnections(part *p)
+// 
+//////////////////////////////////////////////////////////////////////
+int link::fixConnections(part *p) {
+  int i;
+
+
+#if DEBUG
+  logPrintf("link %d: fixing connections for part %p (%s)\n", idx,
+	    p, p->name);
+  logPrintf("  parent = %p (%s)\n", p->parent, 
+	    p->parent ? p->parent->name : "nil");
+  if (p->parent == p) {
+    logError("link::fixConnections");
+    logPrintf("  part %p (%s)'s parent is itself\n", p, p->name);
+    return 0;
+  }
+
+#endif
+
+  for (i = 0; i < p->numConnectors(); i++) {
+    connector *c = p->getConnector(i);
+    connection *cn = c->getConnection();
+    if (!cn || cn->isJoint()) continue;
+
+    part *otherPart = c->getOtherPart();
+
+    if (c->p != p) {
+      logError("link::fixConnections");
+      logPrintf("  connector %d->p = %p (%s) (should be %p(%s))\n",
+		c, c->p, c->p->name, p, p->name);
+    }
+
+    if (otherPart == p) {
+      logError("link::fixConnections");
+      logPrintf("  part %p (%s) connector %d is screwed up\n", 
+		p, p->name, i);
+      return 0;
+    }
+
+#if DEBUG
+    logPrintf("otherPart->l = %p (%d)  this = %p (%d)\n",
+	      otherPart->l, otherPart->l->idx, this, idx);
+
+    logPrintf("connector %d: otherPart = %p (%s)\n",
+	      i, otherPart, otherPart->name);
+    logPrintf("  otherPart->parent = %p (%s)\n",
+	      otherPart->parent, 
+	      otherPart->parent ? otherPart->parent->name : "(nil)"); 
+    if (otherPart->l != this) {
+      logError("link::fixConnections");
+      logPrintf("  connection %p is not a joint, but part %p (%s)\n",
+		cn, otherPart, otherPart->name);
+      logPrintf("  belongs to link %p (should be %p)\n", otherPart->l, this);
+      return 0;
+    }
+
+    if (!otherPart) {
+      logError("link::fixConnections");
+      logPrintf("  otherPart is NULL even though connection isn't\n");
+      return 0;
+    }
+#endif
+
+    if (otherPart->parent == p) {
+      if (p->parent == otherPart) {
+	logError("link::fixConnections");
+	logPrintf(" parts %p (%s) and %p (%s) have mutual parent pointers\n",
+		  p, p->name, otherPart, otherPart->name);
+	return 0;
+      }
+
+      // otherPart is a child of p; make sure that cn->c0 is c
+      
+      if (cn->c0 != c) {
+	cn->swapConnectors();
+
+	if (cn->isJoint()) {
+	  joint *jt = (joint *)cn;
+	  jt->l0 = cn->c0->p->l;
+	  jt->l1 = cn->c1->p->l;
+	}
+      }
+
+      connector *otherConnector = c->getOtherConnector();
+#if DEBUG
+
+      if (otherPart->parentConnector && 
+	  otherPart->parentConnector != otherConnector) {
+	logError("link::fixConnections");
+	logPrintf("  link %d, part %d (%s) already has a parentConnector %p\n",
+		  idx, otherPart, otherPart->name,
+		  otherPart->parentConnector);
+	logPrintf("  should be to %p (%s) or nil\n", p, p->name);
+	return 0;
+      }
+#endif
+      otherPart->parentConnector = otherConnector;
+      logPrintf("setting %p (%s) parentConnector to %p (-> %p (%s))\n",
+		otherPart, otherPart->name,
+		otherConnector,
+		otherConnector->getOtherPart(),
+		otherConnector->getOtherPart()->name);
+      if (!fixConnections(otherPart)) {
+	return 0;
+      }
+    } 
+#if DEBUG
+    else if (p->parent == otherPart) {
+      // this should be fixed already; just check
+      if (cn->c1 != c) {
+	logError("link::fixConnections");
+	logPrintf("  parent = %p (%s), but connection is reversed\n",
+		  parent->name);
+      }
+    }
+#endif	
+  }
+}
+
+//////////////////////////////////////////////////////////////////////
+// 
+// int link::setRootPart(part *newRoot)
+// 
+//////////////////////////////////////////////////////////////////////
+int link::setRootPart(part *newRoot) {
+  int i, j;
+
+  logPrintf("link %d: setting new root to %p (%s)\n",
+	    idx, newRoot, newRoot->name);
+
+  if (!rotatePartTree(newRoot)) {
+    logError("link::setRootPart");
+    logPrintf("  rotateTree() failed for part %p (%s)\n", newRoot,
+	      newRoot->name);
+    return 0;
+  }
+  newRoot->parent = NULL;
+
+  for (i = 0; i < numParts(); i++) {
+    getPart(i)->root = newRoot;
+    getPart(i)->parentConnector = NULL;
+  }
+
+  if (!fixConnections(newRoot)) {
+    logError("link::setRootPart");
+    logPrintf("  fixConnections() failed\n");
+    return 0;
+  }
+  
+  return 1;
 }
 
 

@@ -136,7 +136,7 @@ int test3(void) {
 
   as1 = makeElbowJoint(NULL, 0.2, 0.2, 0.6, 2700, G_BLUE1, G_BLUE2);
   as2 = makeElbowJoint(NULL, 0.2, 0.2, 0.6, 2700, G_BLUE1, G_BLUE2);
-  connectAssemblies(as1, 1, as2, 0);
+  connectAssemblies(as1, 1, as2, 1);
 
   if ((m = as1->connectParts(baseType, SO_DEBUG))) {
     m->setPoseFromJoints(initQ, initPos);

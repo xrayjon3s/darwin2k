@@ -112,10 +112,15 @@ class linkForceRecord;
  */
 
 class connection {
+  friend link;
   friend assembly;
+  friend mechanism;
   friend connector;
 
+protected:
   int processed;
+
+  inline void swapConnectors(void);
 public:
 
   /// the creator of the connection
@@ -164,8 +169,10 @@ public:
  * of the parent's connector.  a part may have any number of connectors.
  */
 class connector {
+  friend link;
   friend connection;
   friend assembly;
+  friend mechanism;
   connection *c;
 
   int setConnection(connection *C);
@@ -1038,6 +1045,10 @@ class link : public synObject {
 
   void clearForceAccumulators(void);
 
+  int rotatePartTree(part *newPart);
+  int setRootPart(part *newRoot);
+  int fixConnections(part *p);
+
 public:
 
   MAKE_COVER_FUNCTIONS(link);
@@ -1590,6 +1601,9 @@ public:
   /// @name Miscellaneous methods
   //########################################
   //@{
+
+  /// checks link-joint and part-connection graphs for consistency
+  int checkGraphConsistency(void);
 
   /// allocates names for each link to aid debugging
   void nameLinks(void);
@@ -2434,6 +2448,10 @@ inline triple part::convertToWorldCoords(const triple &partCoord) {
 // connector inline methods
 // 
 //######################################################################
+inline void connection::swapConnectors(void) {
+  connector *ctemp = c0; c0 = c1; c1 = ctemp;
+}
+
 inline triple connector::computeAxis(int which) {
   triple dir(frame[0][which], frame[1][which], frame[2][which]);
   quaternion toWorld(p->l->Q*quaternion(p->toLink));

@@ -108,6 +108,12 @@ void assembly::connectChildren(part *p) {
     p->children->addPtr(p2);
     p2->root = p->root;
     p2->parent = p;
+    if (c->c->c1->p == p && c->c->c0->p == p2) {
+      c->c->swapConnectors();
+    }
+    logPrintf("connectChildren(): setting parentConnector for part %p (%s)\n",
+	      p2, p2->name);
+    logPrintf("  to %p\n", c->getOtherConnector());
     p2->parentConnector = c->getOtherConnector();
     connectChildren(p2);
   }
@@ -235,6 +241,7 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
     logPrintf("  make sure all parts are added to the correct assembly.\n");
     return NULL;
   }
+
   for (i = 0; i < parts->n; i++) {
     p = getPart(i);
     if (p->as != this) {
@@ -244,6 +251,7 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
       fflush(stdout);
       return NULL;
     }
+
     if (p->root == NULL) {
       p->root = p;
       p->parent = NULL;
@@ -324,6 +332,8 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
 
       // see if connection is movable and valid
       if (c->wasProcessed() == 2 || cn->isJoint() == 0) continue;
+
+      joint *jt = (joint *)cn;
       
       cn->processed = 2;
       if (p2 == p) {
@@ -349,6 +359,7 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
 	l2->parent = l1;
 	l1->children->addPtr(l2);
       }
+      l2->parentJoint = (joint *)cn;
 
       if (MECHjointConnectionDist > 0) {
 	// add an offset to c->frame to separate links at joint
@@ -361,28 +372,104 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
 	c->frame = c->frame*offset;
       }
 
-      joint *jt = (joint *)cn;
-      if (!jt->init(mech)) {
-	logError("assembly::connectParts");
-	logPrintf("  joint::init failed for joint %p (type %s)\n",
-		  jt->typeName());
-	return NULL;
-      }
-
       l1->joints->addPtr(jt);
       l2->joints->addPtr(jt);
       mech->joints->addPtr(jt);
+    }
+  }
 
-      if (jt->c1->p->parentConnector) {
-	if (jt->c0->p->parentConnector) {
-	  logError("assembly::connectParts");
-	  logPrintf("  connector on child link already has parentConnector\n");
-	} else {
-	  jt->c0->p->parentConnector = jt->c0;
-	}
+  // set the mechanism root to the correct part
+  if (root) {
+    if (!mech->findRoot()) {
+      logError("assembly::connectParts");
+      logPrintf("  mechanism::findRoot() failed\n");
+      return NULL;
+    }
+    if (!mech->setRoot(root->l)) {
+      logError("assembly::connectParts");
+      logPrintf("  mechanism::setRoot() failed\n");
+      return NULL;
+    }
+  } else {
+    logError("assembly::connectParts");
+    logPrintf("  assembly's root not set.\n");
+    return NULL;
+  }
+  
+  // make sure that all link root parts are set to the part on the
+  // receiving end of the link's parentJoint.  right now, 
+  // part::parentConnector should not be set for the current root 
+
+  for (i = 0; i < mech->numLinks(); i++) {
+    link *l = mech->getLink(i);
+    if (!l->parentJoint) continue;
+    part *p = l->parentJoint->c1->p;
+
+    if (p->l != l) {
+      p = l->parentJoint->c0->p;
+      if (p->l == l) {
+	// joint is reversed
+	l->parentJoint->swapLinks();
       } else {
-	jt->c1->p->parentConnector = jt->c1;
+	logError("assembly::connectParts");
+	logPrintf("  joint %d's parts do not belong to the right links\n");
+	return 0;
       }
+    }
+    
+    // now, p should be the part on l's end of the parentJoint
+    if (l->getPart(0)->root != p) {
+      if (!l->setRootPart(p)) {
+	logError("assembly::connectParts");
+	logPrintf("  link::setRootPart failed for link %d, part %s (%p)\n",
+		  i, p->name, p);
+	return 0;
+      }
+    }
+  }
+
+  // compute part-to-link transformations
+  for (i = 0; i < parts->n; i++) {
+    p = getPart(i);
+    for (j = 0; j < p->numConnectors(); j++) {
+      connector *c = p->getConnector(j);
+      if (!c->used() || c->getConnection()->isJoint() ||
+	  c->wasProcessed() == 3) {
+	continue;
+      }
+      c2 = c->getOtherConnector();
+      p2 = c->getOtherPart();
+      if (p2->parent == p) {
+	p2->toLink = p->toLink * c->frame * tmatrix::inverse(c2->frame);
+	c->c->processed = 3;
+      }
+    }
+  }
+
+  // now finalize up joint stuff
+  for (i = 0; i < mech->numJoints(); i++) {
+    joint *jt = mech->getJoint(i);
+    if (!jt->init(mech)) {
+      logError("assembly::connectParts");
+      logPrintf("  joint::init failed for joint %p (type %s)\n",
+		jt->typeName());
+      return NULL;
+    }
+    
+    if (jt->c1->p->parentConnector && jt->c1->p->parentConnector != jt->c1) {
+      logError("assembly::connectParts");
+      logPrintf("  connector on child link already has parentConnector\n");
+      logPrintf("  jt: %p  c0 = %p (-> %p %s)  c1 = %p (-> %p %s)\n",
+		i, jt->c0, jt->c0->p, jt->c0->p->name,
+		jt->c1, jt->c1->p, jt->c1->p->name);
+    } else {
+      logPrintf("setting parentConnector for part %p (%s) to c1 (%p)\n",
+		jt->c1->p, jt->c1->p->name, jt->c1);
+      logPrintf("  jt->c0->p = %p (%s) jt->c1->p = %p (%s)\n",
+		jt->c0->p, jt->c0->p->name,
+		jt->c1->p, jt->c1->p->name);
+
+      jt->c1->p->parentConnector = jt->c1;
     }
   }
 
@@ -409,29 +496,17 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
     }
   }
 
-  if (root) {
-    if (!mech->findRoot()) {
-      logError("assembly::connectParts");
-      logPrintf("  mechanism::findRoot() failed\n");
-      return NULL;
-    }
-    if (!mech->setRoot(root->l)) {
-      logError("assembly::connectParts");
-      logPrintf("  mechanism::setRoot() failed\n");
-      return NULL;
-    }
-  } else {
-    logError("assembly::connectParts");
-    logPrintf("  assembly's root not set.\n");
-    return NULL;
-  }
-  
   mech->setOffset(0);
   mech->countDOFs();
   mech->setPoseFromJoints(quaternion(1, 0, 0, 0), triple(0, 0, 0));
 
   for (i = 0; i < mech->numLinks(); i++) {
     mech->getLink(i)->groupOwnerSegments();
+  }
+
+  if (!mech->checkGraphConsistency()) {
+    logError("assembly::connectParts");
+    logPrintf("  mechanism failed consistency check\n");
   }
   
   return mech;

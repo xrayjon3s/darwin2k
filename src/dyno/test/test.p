@@ -1,5 +1,5 @@
 double endTime = 2.0;
-int whichTest = 1;
+int whichTest = 3;
 int computeConnectionForces = 1;
 
 double dt = 0.03;

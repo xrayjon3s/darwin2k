@@ -100,6 +100,7 @@ joint::joint(connector *C0, connector *C1, int ID, joint::jointType t,
 
   type = t;
   svCallback = cb;
+  sense = 0;
 
   if (t == REVOLUTE || t == PRISMATIC) _dim = 1;
   else if (t == FIXED) _dim = 0;
@@ -207,22 +208,11 @@ int joint::init(mechanism *Mech) {
   mech = Mech;
 
   if (l1->parent == l0) {
-    sense = 1;
-    bframe0 = c0->p->toLink * c0->frame;
-    bframe1 = c1->p->toLink * c1->frame;
   } else if (l0->parent == l1) {
-    link *ltemp = l0;
-    l0 = l1;
-    l1 = ltemp;
-
-    connector *ctemp = c0;
-    c0 = c1;
-    c1 = ctemp;
-
-    sense = 0;
-
-    bframe0 = c0->p->toLink * c0->frame;
-    bframe1 = c1->p->toLink * c1->frame;
+    swapConnectors();
+    l0 = c0->p->l;
+    l1 = c1->p->l;
+    sense = 1-sense;
   } else {
     logError("joint::init");
     logPrintf("  can't determine link order.\n");
@@ -231,6 +221,9 @@ int joint::init(mechanism *Mech) {
 	      l1->parent);
     return 0;
   }
+
+  bframe0 = c0->p->toLink * c0->frame;
+  bframe1 = c1->p->toLink * c1->frame;
 
   l1->parentJoint = this;
 
@@ -369,12 +362,18 @@ int joint::swapLinks(void) {
   link *ltemp;
   tmatrix mtemp;
   int foundError = 0;
-  
-  ltemp = l0; l0 = l1; l1 = ltemp;
+
+  swapConnectors();
   mtemp = bframe0; 
   bframe0 = bframe1; bframe1 = mtemp;
+
+  l0 = c0->p->l;
+  l1 = c1->p->l;
+
   sense = 1-sense;
 
+  if (!l0 && !l1) return 1;
+  
   if (sense) {
     // l1->parent should be l0; c0->p->l should be l0, c1->p->l should be l1
     if (l1->parent != l0 || c0->p->l != l0 || c1->p->l != l1) foundError = 1;

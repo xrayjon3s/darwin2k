@@ -676,6 +676,8 @@ int mechanism::renumberLinksAndJoints(void) {
   return retval;
 }
 
+
+#define DEBUG
 /////////////////////////////////////////////////////////////////////////////
 //
 // int mechanism::rotateTree2(link *newParent)
@@ -686,7 +688,7 @@ int mechanism::rotateTree2(link *newParent) {
   int i;
 
 #ifdef DEBUG
-  logPrintf("rotating %d %p\n", newParent->id, newParent);
+  logPrintf("rotating %d (%p)\n", newParent->idx, newParent);
   fflush(stdout);
 #endif
 
@@ -707,12 +709,9 @@ int mechanism::rotateTree2(link *newParent) {
     if (!rotateTree2(oldParent)) return 0;
   }
   oldParent->parent = newParent;
-  if (!newParent->parentJoint) {
-    logError("rotateTree2");
-    logPrintf("  no parentJoint for joint %d\n", newParent->idx);
-    return 0;
+  if (newParent->parentJoint) {
+    newParent->parentJoint->swapLinks();
   }
-  newParent->parentJoint->swapLinks();
   newParent->children->addPtr(oldParent);
   return 1;
 }
@@ -914,6 +913,183 @@ int mechanism::freeMatrices(void) {
   systemVarsAllocated = 0;
 
   return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+// 
+// int mechanism::checkGraphConsistency(void)
+// 
+//////////////////////////////////////////////////////////////////////
+int mechanism::checkGraphConsistency(void) {
+  int retval = 1;
+  int i, j, k;
+  const char *fn = "mechanism::checkGraphConsistency";
+
+  for (i = 0; i < numLinks(); i++) {
+    link *l = getLink(i);
+    logPrintf("checking link %d\n", l->idx);
+
+    //////////////////////////////
+    // check parent and parentJoint
+    //////////////////////////////
+
+    if ((l->parent && !l->parentJoint) ||
+	(!l->parent && l->parentJoint)) {
+      logError(fn);
+      logPrintf("  link %d:\n");
+      logPrintf("  parent = %p but parentJoint = %p\n", l->parent,
+		l->parentJoint);
+      return 0;
+    }
+
+    if (l->parentJoint) {
+      if (l->parentJoint->l1 != l) {
+	logError(fn);
+	logPrintf("  link %d: parentJoint->l1 = %p (should be %p)\n",
+		  i, l->parentJoint->l1, this);
+	return 0;
+      }
+      if (l->parentJoint->l0 != l->parent) {
+	logError(fn);
+	logPrintf("  link %d: parentJoint->l0 = %p (should be %p)\n",
+		  i, l->parentJoint->l0, parent);
+      }
+    }
+
+    //////////////////////////////
+    // check parts
+    //////////////////////////////
+
+    for (j = 0; j < l->numParts(); j++) {
+      part *p = l->getPart(j);
+
+      if (p->l != l) {
+	logError(fn);
+	logPrintf("  part %p (%s)->l = %p, should be %p\n",
+		  p, p->name, p->l, l);
+	return 0;
+      }
+
+      // check parentConnector
+      if (p->parentConnector) {
+	if (!p->parentConnector->c) {
+	  logError(fn);
+	  logPrintf("  part %p (%s)'s parentConnector has no connection\n",
+		    p, p, p->name);
+	  return 0;
+	}
+
+	// check parentConnector part vs this part
+	if (p->parentConnector->c->c1->p != p) {
+	  logError(fn);
+	  logPrintf("  link %d (%p), part %p (%s): \n", l->idx, l, p, p->name);
+	  logPrintf("  bad parentConnector: c1 = %p (%s), should be %p (%s)\n",
+		    p->parentConnector->c->c1->p,
+		    p->parentConnector->c->c1->p->name, p, p->name);
+	  if (p->parentConnector->c->c0->p == p) {
+	    logPrintf("  connection appears to be reversed (c0->p = this)\n");
+	  }
+	  if (p->parentConnector->getOtherPart() == p->parent) {
+	    logPrintf("  other part is parent\n");
+	  }
+	  logPrintf("  other link: %d (%p)\n", 
+		    p->parentConnector->getOtherPart()->l->idx,
+		    p->parentConnector->getOtherPart()->l);
+	  if (p->parentConnector->c->isJoint()) logPrintf(" --joint-- \n");
+	  retval = 0;
+	  break;
+	}
+
+	// check parent part vs parentConnector other part
+	if (p->parentConnector->c->c0->p->l == l &&
+	    p->parentConnector->c->c0->p != p->parent) {
+	  logPrintf("  bad parentConnector->otherPart %p (%s) \n",
+		    p->parentConnector->c->c0->p,
+		    p->parentConnector->c->c0->p->name);
+	  logPrintf("  for part %p (%s); should be %p\n", p, 
+		    p->name, p->parent);
+	  retval = 0;
+	  break;
+	}
+
+      } else if (l != root && p->root != p) {
+	logError(fn);
+	logPrintf("  part %p (%s) has no parentConnector, but is not\n",
+		  p, p->name);
+	logPrintf("  root part of root link.\n");
+	logPrintf("  l = %p  root = %p  p->root = %p\n", l, root, p->root);
+	retval = 0;
+	break;
+      }
+
+      // make sure parent connector is in list
+      if (p->parentConnector && 
+	  !p->connectors->isPresent(p->parentConnector)) {
+	logError("fn");
+	logPrintf("  part %p (%s)'s parentConnector is not in list\n",
+		  p, p->name);
+	retval = 0;
+	break;
+      }
+
+      // now check child connections
+      for (k = 0; k < p->numConnectors(); k++) {
+	connector *c = p->getConnector(k);
+	if (!c->c) continue;
+
+	if (c == p->parentConnector) {
+	  if (c->c->c1 != c) {
+	    logError(fn);
+	    logPrintf("  part %p (%s) connector %d is bad\n", p, p->name, k);
+	    logPrintf("    <parentConnector>\n");
+	    if (c->c->isJoint()) logPrintf(" --joint-- \n");
+	    retval = 0;
+	    break;
+	  }
+	  continue; // already checked
+	}
+
+	if (c->c->c0 != c) {
+	  logError(fn);
+	  logPrintf("  link %d, part %d\n", i, j);
+	  logPrintf("  part %p (%s) connector %d is bad\n", p, p->name, k);
+	  if (c->c->isJoint()) logPrintf(" --joint-- \n");
+	  retval = 0;
+	  break;
+	}
+      }
+    }
+  }
+
+  for (i = 0; i < numJoints(); i++) {
+    logPrintf("checking joint %d\n", i);
+    joint *jt = getJoint(i);
+
+    if (jt->l1->parent != jt->l0) {
+      logError(fn);
+      logPrintf("  joint %d: l1->parent != l0\n");
+      logPrintf("  l0 = %p  l1 = %p  l1->parent = %p\n",
+		jt->l0, jt->l1, jt->l1->parent);
+      retval = 0;
+      break;
+    }
+
+    if (jt->c0->p->l != jt->l0) {
+      logError(fn);
+      logPrintf("  joint %d: connector 0's part is not l0\n");
+      retval = 0;
+      break;
+    }
+
+    if (jt->c1->p->l != jt->l1) {
+      logError(fn);
+      logPrintf("  joint %d: connector 1's part is not l1\n");
+      retval = 0;
+      break;
+    }
+  }
+
+  return retval;
 }
 
 
