@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: svals.cxx,v 1.17 2001/12/13 21:45:26 xrayjones Exp $
+//   $Id: svals.cxx,v 1.18 2002/01/28 06:26:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: svals.cxx,v $
+//   Revision 1.18  2002/01/28 06:26:11  xrayjones
+//   Removed printfs
+//
 //   Revision 1.17  2001/12/13 21:45:26  xrayjones
 //   Fixing bugs found by Insure
 //
@@ -277,8 +280,10 @@ int svTriple::resize(int newSize) {
 
   if (newSize > max) {
     if (myMem) {
+#if DYNO_SVAL_DEBUG
       logPrintf("\nsvTriple::resize\n");
       printFlags();
+#endif
       // need to reallocate arrays
       double *newV = new double[newSize*3];
       bzero(newV, 3*newSize*sizeof(double));
@@ -305,10 +310,13 @@ int svTriple::resize(int newSize) {
       }
       flags = newFlags;
       vars = newVars;
+#if DYNO_SVAL_DEBUG
       printFlags();
+#endif
       computeVars();
+#if DYNO_SVAL_DEBUG
       printFlags();
-      
+#endif      
       retval = 1;  // since we changed array pointers
     }
     max = newSize;
