@@ -47,13 +47,19 @@ vector computeSRIJointDiffs(matrix *J, vector &dx, double &lastOmega,
     logError("computeSRIJointDiffs");
     logPrintf("SVD failed.\n"); 
     PRINT_MATRIX(*J);
-    logPrintf("unused rows: ");
-    for (i = 0; i < J->nrows(); i++) {
-      logPrintf("%d", unusedOutput[i]);
+    if (unusedOutput) {
+      logPrintf("unused rows: ");
+      for (i = 0; i < J->nrows(); i++) {
+	logPrintf("%d", unusedOutput[i]);
+      }
+      logPrintf("\n");
     }
-    logPrintf("locked: ");
-    for (i = 0; i < J->ncols(); i++) {
-      logPrintf("%d", locked[i]);
+    if (locked) {
+      logPrintf("locked: ");
+      for (i = 0; i < J->ncols(); i++) {
+	logPrintf("%d", locked[i]);
+      }
+      logPrintf("\n");
     }
     
     singular = -1;
