@@ -1,5 +1,17 @@
 Darwin2k 0.83
 -------------
+The most significant improvement in this release is the addition of
+automake/autoconf support from Chris Lee.  There's also a jointController
+class which improves on the pidController substantially by allowing different
+joints to have different control modes.  Simulation image recording is also
+present in this release; set "int recordFrames = 1" in the display section of
+a p-file, and images will be recorded for each frame of animation.
+
+The past few versions since 0.82.6 have included the addition of dlopen() for
+using dynamic libraries (allowing multiple dynamic libs to be used
+simultaneously), bug fixes in the tether and dynamics code, contact
+calculation for feet in non-planar terrain, GL bug fixes, and an initial
+standalone development version of the dynamics code (in the dyno/ directory).  
 
 Darwin2k 0.82.6
 November 1, 2000

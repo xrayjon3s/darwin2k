@@ -1,6 +1,12 @@
-- Initial automake/autoconf support from Chris Lee; currently coexists w/
-Imakefile support, which will go away soon
+0.83.0 - January 10, 2001
+=========================
+- automake/autoconf support from Chris Lee; Imakefiles and related cruft
+  have been removed.
 - New d2k-demos interface to demos, also from Chris Lee
+- Bug fixes in display code and minor ones in dynamic simulation
+- new jointController class
+- darwin2k-makemod, for setting up application libraries
+- image recording is working
 
 0.82.9 - December 20, 2000
 ==========================
