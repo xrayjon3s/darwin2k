@@ -405,6 +405,8 @@ int balloonContactInfluence::apply(void) {
   triple vp = vc - v*n;
   triple fp = 0;
 
+  v = l->v * n;
+
   //verboseLevel = SO_DEBUG;
 
   //////////////////////////////

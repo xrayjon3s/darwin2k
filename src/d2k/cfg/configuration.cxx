@@ -1369,6 +1369,27 @@ int configuration::updateComponents(int &violated) {
   return retval;
 }
 
+int configuration::updateConstraintDynamicValues(void) {
+  int i;
+  int retval = 1;
+
+  if (constrainingModules) {
+    for (i = 0; i < constrainingModules->n; i++) {
+      module *m = (module *)(constrainingModules->list[i]);
+      if (!m->updateConstraintDynamicValues()) {
+	if (dynamicVerboseLevel >= SO_ERRORS) {
+	  logError("configuration::computeDynamics");
+	  logPrintf("%s->updateConstraintDynamicValues returned 0.\n",
+		    m->className());
+	  retval = 0;
+	}
+      }
+    }
+  }
+
+  return retval;
+}
+							
 //######################################################################
 //
 // cfgLimiter
@@ -1383,6 +1404,10 @@ int cfgLimiter::limitForces(void) {
 
     if (jt) {
       for (j = 0; j < jt->dim(); j++, i++) {
+	// don't limit passive joints--sometimes other dofInfluences act
+	// on them
+	if (cfg->isPassive(jt, j)) continue;
+
 	int idx = jt->offset + j - jt->mech->offset;
 	double t = cfg->mech->T(idx);
 	double vel = jt->vel(j);
@@ -1418,6 +1443,7 @@ int cfgLimiter::limitForces(void) {
 	  }
 	}
 
+	verboseLevel = SO_DEBUG;
 	if (limited) {
 	  if (verboseLevel >= SO_DEBUG) {
 	    logPrintf("limited T(%d): %g -> %g\n", idx, cfg->mech->T(idx),
@@ -1436,24 +1462,3 @@ int cfgLimiter::limitForces(void) {
   return 1;
 }
 
-int configuration::updateConstraintDynamicValues(void) {
-  int i;
-  int retval = 1;
-
-  if (constrainingModules) {
-    for (i = 0; i < constrainingModules->n; i++) {
-      module *m = (module *)(constrainingModules->list[i]);
-      if (!m->updateConstraintDynamicValues()) {
-	if (dynamicVerboseLevel >= SO_ERRORS) {
-	  logError("configuration::computeDynamics");
-	  logPrintf("%s->updateConstraintDynamicValues returned 0.\n",
-		    m->className());
-	  retval = 0;
-	}
-      }
-    }
-  }
-
-  return retval;
-}
-							

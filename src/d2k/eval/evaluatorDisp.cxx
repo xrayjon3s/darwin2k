@@ -23,7 +23,7 @@
 #include <evlocal.h> 
 #pragma hdrstop
 
-#include <metric.h>
+#include <metrics.h>
 #include <evaluator.h>
 #include <evaluatorDisp.h>
 #include <paramParser.h>

@@ -1,4 +1,4 @@
-CXXFLAGS = -g
+#CXXFLAGS = -g -O6
 d2klib_LIBRARIES = libdyno.a
 libdyno_a_SOURCES = \
 	link.cxx\

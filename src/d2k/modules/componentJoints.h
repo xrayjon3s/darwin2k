@@ -59,6 +59,7 @@ public:
   DECLARE_LIMIT_MEMBERS(lim);  
 
   virtual int numDOF(void) const { return 1; }
+  virtual int isPassive(joint *jt, int jdim) const { return 0; }
 };
 
 //######################################################################
@@ -361,6 +362,8 @@ public:
   virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 4; }
   virtual connectorSpec * getConnectorSpec(void) const;
+
+  virtual int isPassive(joint *jt, int jdim) const { return 0; }
 
   virtual int postInstantiationInit(void); 
   virtual int createGeometry(handedness which);

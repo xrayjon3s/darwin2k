@@ -553,11 +553,20 @@ void specificPowerMetric::evaluate(evaluator *ev) {
     joint *jt = cfg->mech->getJoint(i);
 
     for (j = 0; j < jt->dim(); j++) {
+      /*
+      logPrintf("joint %d, dim %d:  t = %.1f v = %.1f power = %.1f (%.1f)\n",
+		i, j, jt->torque(j), jt->vel(j),
+		jt->torque(j)*jt->vel(j), cfg->power(jt, j));
+      */
       power += cfg->power(jt, j);
     }
   }
 
-  addVal(power/mass, ev->ds->currentTime());
+  double powerPerMass = power/mass;
+
+  //logPrintf("--> %.1fW / %.1fkg = %.1f\n", power, mass, powerPerMass);
+
+  addVal(powerPerMass, ev->ds->currentTime());
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -881,8 +890,6 @@ void continuousSaturationMetric::evaluate(evaluator *ev) {
       if (jt->isLocked(j) || cfg->isPassive(jt, j)) {
 	avgTorque[k] = (avgTorque[k]*t + 0*dt) / (t+dt);
       } else {
-	logPrintf("torque: %.1f  rating: %.1f\n",
-		  jt->torque(j), cfg->contTorque(jt, j));
 	double sat = fabs(jt->torque(j)/cfg->contTorque(jt, j));
 	avgTorque[k] = (avgTorque[k]*t + sat*dt) / (t+dt);
       }

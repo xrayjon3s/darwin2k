@@ -25,7 +25,7 @@
 
 #include <synDB.h>
 #include <modules.h>
-#include <metric.h>
+#include <metrics.h>
 #include <components.h>
 #include <path.h>
 #include <dynoSolver.h>

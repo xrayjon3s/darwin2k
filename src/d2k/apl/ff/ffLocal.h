@@ -28,7 +28,7 @@
 
 #include <dyno.h>
 #include <configuration.h>
-#include <metric.h>
+#include <metrics.h>
 
 #include <evaluator.h>
 

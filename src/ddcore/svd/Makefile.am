@@ -1,4 +1,4 @@
-CXXFLAGS = -g 
+CXXFLAGS = -O 
 d2klib_LIBRARIES = libsvd.a
 libsvd_a_SOURCES = types.cxx matsvd.cxx svdNew.cxx
 

@@ -20,19 +20,24 @@ inline int configuration::baseIsMobile(void) const {
 	  && (mode != CHAINS_ONLY));
 }
 
-inline double configuration::maxVel(joint *jt, int jdim) {
+inline double configuration::maxVel(joint *jt, int jdim) const {
   return ((dofModule *)(jt->owner))->maxVel(jt, jdim);
 }
 
-inline double configuration::power(joint *jt, int jdim) { 
-  return ((dofModule *)(jt->owner))->maxVel(jt, jdim);
+inline double configuration::power(joint *jt, int jdim) const { 
+  return ((dofModule *)(jt->owner))->power(jt, jdim);
 }
 
-inline double configuration::maxTorque(joint *jt, int jdim, int isBraking) {
+inline double configuration::maxTorque(joint *jt, int jdim, 
+				       int isBraking) const {
   return ((dofModule *)(jt->owner))->maxTorque(jt, jdim, isBraking);
 }
 
-inline double configuration::contTorque(joint *jt, int jdim) {
+inline int configuration::isPassive(joint *jt, int jdim) const {
+  return ((dofModule *)(jt->owner))->isPassive(jt, jdim);
+}
+
+inline double configuration::contTorque(joint *jt, int jdim) const {
   return ((dofModule *)(jt->owner))->contTorque(jt, jdim);
 }
 

@@ -28,7 +28,7 @@
 #include <visPath.h>
 #include <simControl.h>
 #include <matrixAux.h>
-#include <metric.h>
+#include <metrics.h>
 
 #define USE_DISPLAY
 #ifdef USE_DISPLAY

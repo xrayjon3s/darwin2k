@@ -23,7 +23,7 @@
 #include <globals.h>
 #include <configuration.h>
 #include <sriController.h>
-#include <metric.h>
+#include <metrics.h>
 #include <evaluator.h>
 #include <paramParser.h>
 #include <bases.h>

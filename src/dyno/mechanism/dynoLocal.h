@@ -29,7 +29,7 @@
 #include <dyno.h>
 #include <matrixAux.h>
 
-#define DYNO_USE_CHECKS 1
-#define DYNO_GRAPH_DEBUG 1
+#define DYNO_USE_CHECKS 0
+#define DYNO_GRAPH_DEBUG 0
 
 #endif /* INCdynoLocal_h */

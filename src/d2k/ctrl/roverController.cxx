@@ -77,11 +77,11 @@ int roverController::reset(void) {
     jt->checkSignChanges = 1;
 
     singleJointController *sjc = ctrl(jt);
-    sjc->kat = ka/r;
-    sjc->kp = 0.5*kv*kv/(r*r);
-    sjc->kv = kv/r;
-    sjc->kvi = kvi/r;
-    sjc->kvt = kvt/r;
+    sjc->kat = ka*r;
+    sjc->kp = 0.5*kv*kv*r*r;
+    sjc->kv = kv*r;
+    sjc->kvi = kvi*r;
+    sjc->kvt = kvt*r;
     sjc->maxAcc = accMax/r;
   }
 
@@ -278,7 +278,8 @@ int roverController::computeVelocityCommand(void) {
     logPrintf("---roverController::computeVelocityCommand()---\n");
     logPrintf("roverController: mode = %s\n", 
 	      controllerModeNames[commandMode]);
-    logPrintf("  speed: %.3f  radius: %.3f  phiDot: %.3f\n");
+    logPrintf("  speed: %.3f  radius: %.3f  phiDot: %.3f\n",
+	      speed, radius, phiDot);
     PRINT_TRIPLE(o);
     PRINT_TRIPLE(xb);
     PRINT_TRIPLE(yb);

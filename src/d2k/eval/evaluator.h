@@ -28,11 +28,11 @@
 
 #ifdef D2K_INTERNAL
 # include <d2kSimulator.h>
-# include <metric.h>
+# include <metrics.h>
 # include <messages.h>
 #else
 # include <darwin2k/d2kSimulator.h>
-# include <darwin2k/metric.h>
+# include <darwin2k/metrics.h>
 # include <darwin2k/messages.h>
 #endif
 

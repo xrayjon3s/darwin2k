@@ -27,7 +27,7 @@
 #include <configuration.h>
 #include <modules.h>
 #include <components.h>
-#include <metric.h>
+#include <metrics.h>
 #include <payload.h>
 #include <tether.h>
 

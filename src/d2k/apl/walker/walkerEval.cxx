@@ -26,7 +26,7 @@
 #include <d2kComponent.h>
 #include <paramParser.h>
 #include <configuration.h>
-#include <metric.h>
+#include <metrics.h>
 #include <path.h>
 #include <walkerEval.h>
 #include <walkerComponents.h>

@@ -494,6 +494,9 @@ public:
   /// returns the power used by the indicated DOF, given current vel & torque
   virtual double power(joint *jt, int dof) const = 0;
 
+  /// returns 1 if the joint is passive, 0 if actuated
+  virtual int isPassive(joint *jt, int dof) const = 0;
+
   /// returns the number of joints
   int numJoints(void) const { return joints.n; }
 
@@ -591,6 +594,7 @@ public:
   virtual int numDOF(void) const;
   virtual double maxVel(joint *jt, int dof) const { return 1e6; }
   virtual double contTorque(joint *jt, int dof) const { return 0; }
+  virtual int isPassive(joint *jt, int dof) const { return 1; }
   virtual double power(joint *jt, int dof) const { return 0; }
   virtual double maxTorque(joint *jt, int dof, int isBraking) const { 
     return 0; 
@@ -1244,19 +1248,22 @@ public:
   //@{
 
   /// returns the maximum velocity for the specified DOF and joint
-  double maxVel(joint *jt, int jdim);
+  double maxVel(joint *jt, int jdim) const;
 
   /// returns the power used by the indicated DOF, given current vel & torque
-  double power(joint *jt, int jdim);
+  double power(joint *jt, int jdim) const;
 
   /** returns the magnitude of the maximum torque/force for the indicated
    * DOF given current velocity. If isBraking is non-zero, then the 
    * magnitude of the maximum braking torque/force is returned.
    */
-  double maxTorque(joint *jt, int jdim, int isBraking);
+  double maxTorque(joint *jt, int jdim, int isBraking) const;
 
   /// returns the continuous torque rating for the indicated DOF
-  double contTorque(joint *jt, int jdim);
+  double contTorque(joint *jt, int jdim) const;
+
+  /// returns 1 if the indicated joint is passive, or 0 if actuated
+  int isPassive(joint *jt, int jdim) const;
 
   /// updates cfg->pos and cfg->vel from mechanism position & velocity
   int updateStateFromMech(void);

@@ -44,6 +44,7 @@ public:
   virtual double power(joint *jt, int dof) const { 
     return jt->pos(dof)*jt->vel(dof); 
   }
+  virtual int isPassive(joint *jt, int dof) const { return 0; }
 };
 
 class elbowJoint : public nonComponentJoint {
