@@ -149,6 +149,7 @@ AC_OUTPUT([darwin2k-config
  src/dyno/dynoAux/Makefile
  src/dyno/test/Makefile
  src/d2k/test/d2k-demos
+ src/dyno/test/dyno-demos
 ])
 
 if test none '=' "$D2K_FORMS_LIBS"; then
