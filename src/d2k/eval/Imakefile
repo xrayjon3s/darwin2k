@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.18 2000/11/16 20:53:13 xrayjones Exp $
+# $Id: Imakefile,v 1.19 2000/11/17 17:43:58 xrayjones Exp $
 ##############################################################################
 
 #include <host.def>
@@ -175,27 +175,25 @@ BASE_LIBS = \
 	mechanism\
 	metric\
 	modules\
-	ptrlist\
 	plan\
 	terrain\
 	ctrl\
 	tmatrix\
-	svd\
-	parse
+	svd
 
 LIBS =  eval $(BASE_LIBS)
 IV_LIBS = evalDispIv synIvDisp $(BASE_LIBS)
 GL_LIBS = evalDispGL synGLDisp $(BASE_LIBS) 
 
-STD_LIBS = log synEval rtc rapid m
-STANDALONE_LIBS = log synEval rapid m
+STD_LIBS = d2kcore synEval rtc rapid m
+STANDALONE_LIBS = d2kcore synEval rapid m
 
-STD_IV_LIBS = log synEvalD rtc rapid forms m Xt X11 Inventor InventorXt
-STANDALONE_IV_LIBS = log synEvalD rapid forms m Xt X11 Inventor InventorXt
+STD_IV_LIBS = d2kcore synEvalD rtc rapid forms m Xt X11 Inventor InventorXt
+STANDALONE_IV_LIBS = d2kcore synEvalD rapid forms m Xt X11 Inventor InventorXt
 
-STD_GL_LIBS = log synEvalD rtc rapid forms m GL GLU
+STD_GL_LIBS = d2kcore synEvalD rtc rapid forms m GL GLU
 
-STANDALONE_GL_LIBS = log synEvalD rapid forms m GL GLU
+STANDALONE_GL_LIBS = d2kcore synEvalD rapid forms m GL GLU
 
 LIB_IV_OBJS = evaluator\
 		evaluatorDisp\

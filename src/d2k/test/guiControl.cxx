@@ -155,7 +155,7 @@ void quitButtonCB(FL_OBJECT *obj, long dummy2) {
 
 void saveButtonCB(FL_OBJECT *obj, long dummy2) {
   extern void printStateVars(configuration *cfg);
-  sprintf(printBuf, "%s%d.rgb", basename, saveCount);
+  sprintf(printBuf, "%s%d", basename, saveCount);
   theDisp->saveFrame(printBuf);
   sprintf(printBuf, "%s%d.iv", basename, saveCount);
   theDisp->print(printBuf);

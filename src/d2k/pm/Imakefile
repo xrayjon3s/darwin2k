@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.16 2000/11/11 20:54:12 xrayjones Exp $
+# $Id: Imakefile,v 1.17 2000/11/17 17:43:58 xrayjones Exp $
 ##############################################################################
 
 #include <host.def>
@@ -198,30 +198,24 @@ LIBS = 	syndb\
 	terrain\
 	rapid\
 	gen\
-	log\
-	parse\
-	ptrlist\
 	tmatrix\
 	svd
 
 S_LIBS = eval\
 	syndb\
 	cfg\
-	donlp2\
 	coll\
 	gen\
 	mechanism\
 	metric\
 	modules\
-	ptrlist\
 	plan\
 	terrain\
 	ctrl\
 	tmatrix\
-	svd\
-	parse
+	svd
 
-STDLIBS = \
+STDLIBS = d2kcore\
 	synPM\
 	rtc\
 	m\
@@ -229,7 +223,7 @@ STDLIBS = \
 	X11
 
 S_STD_LIBS = \
-	log\
+	d2kcore\
 	synEval\
 	rapid\
 	m\

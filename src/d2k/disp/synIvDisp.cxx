@@ -301,6 +301,9 @@ void synIvDisplay::stopFileRendering(void) {
 }
 
 int synIvDisplay::saveFrame(const char *filename) {
+  char fname[200];
+  char fnum[10];
+
   if (!renderer) {
     renderer = new SoOffscreenRenderer(viewer->getViewportRegion());
     renderer->setComponents(SoOffscreenRenderer::RGB);
@@ -313,8 +316,6 @@ int synIvDisplay::saveFrame(const char *filename) {
   renderer->render(scene);
 
   if (filename == NULL) {
-    char fname[200];
-    char fnum[10];
     sprintf(fnum, "%5d", frameCount);
     for (int i = 0; i < 5; i++) {
       if (fnum[i] == ' ') {
@@ -328,6 +329,9 @@ int synIvDisplay::saveFrame(const char *filename) {
     }
     filename = fname;
     frameCount++;
+  } else if (!strstr(filename, ".rgb")) {
+    sprintf(fname, "%s.rgb", filename);
+    filename = fname;
   }
 
   FILE *fp = fopen(filename, "w");

@@ -151,7 +151,7 @@ void keypressCB(void *dummy, SoEventCallback *eventCB) {
     for (done = 0; !done; ) {
       switch(getchar()) {
       case 'w':
-	sprintf(str, "cfg%d.rgb", logCount);
+	sprintf(str, "cfg%d", logCount);
 	bs->saveFrame(str);
 	sprintf(str, "cfg%d.iv", logCount);
 	bs->print(str);

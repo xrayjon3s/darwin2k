@@ -31,6 +31,7 @@
 #include <systemIncs.h>
 
 #include <ctype.h>
+#include <images.h>
 #include <mechanism.h>
 #include <obstacles.h>
 #include <collision.h>
@@ -214,14 +215,6 @@ void synGLDisplay::setUpScene(void) {
   glLightfv(GL_LIGHT0, GL_SPECULAR,  light0_specular);
   glEnable(GL_LIGHT0); 
 
-#if 0
-  glLightfv(GL_LIGHT1, GL_POSITION,  light1_position);
-  glLightfv(GL_LIGHT1, GL_AMBIENT,   light1_ambient);
-  glLightfv(GL_LIGHT1, GL_DIFFUSE,   light1_diffuse);
-  glLightfv(GL_LIGHT1, GL_SPECULAR,  light1_specular);
-  glEnable(GL_LIGHT1); 
-#endif
-
   glEnable(GL_LIGHTING); 
 
   if (params.smoothShading) {
@@ -325,12 +318,14 @@ void synGLDisplay::stopFileRendering(void) {
 }
 
 int synGLDisplay::saveFrame(const char *filename) {
-  logPrintf("Saving images under OpenGL is not yet supported.  Dang!\n");
-  return 0;
-#if 0
+  static char *pixbuf = NULL;
+  static char *linebuf = NULL;
+  static int bufX = 0;
+  static int bufY = 0;
+  char fname[200];
+  char fnum[10];
+
   if (filename == NULL) {
-    char fname[200];
-    char fnum[10];
     sprintf(fnum, "%5d", frameCount);
     for (int i = 0; i < 5; i++) {
       if (fnum[i] == ' ') {
@@ -338,29 +333,55 @@ int synGLDisplay::saveFrame(const char *filename) {
       }
     }
     if (baseFileName == NULL) {
-      sprintf(fname, "syn%s.rgb", fnum);
+      sprintf(fname, "syn%s.ppm", fnum);
     } else {
-      sprintf(fname, "%s%s.rgb", baseFileName, fnum);
+      sprintf(fname, "%s%s.ppm", baseFileName, fnum);
     }
     filename = fname;
     frameCount++;
+  } else if (!strstr(filename, ".ppm")) {
+    sprintf(fname, "%s.ppm", filename);
+    filename = fname;
   }
 
-  FILE *fp = fopen(filename, "w");
-  if (!fp) {
+  drawScene();
+  glReadBuffer(GL_BACK);
+  
+  if (xsize > bufX) {
+    if (linebuf) delete [] linebuf;
+  }
+
+  if (xsize*ysize > bufX*bufY) {
+    // need to resize buffer
+    if (pixbuf) delete [] pixbuf;
+    bufX = xsize;
+    bufY = ysize;
+    pixbuf = new char[xsize*ysize*3];
+  }
+
+  if (!linebuf) linebuf = new char[xsize*3];
+
+  glReadPixels(0, 0, xsize, ysize, GL_RGB, GL_UNSIGNED_BYTE, pixbuf);
+
+  int r1, r2;
+  for (r1 = 0, r2 = ysize-1; r1 < r2; r1++, r2--) {
+    bcopy(pixbuf + r1*xsize*3, linebuf, xsize*3*sizeof(char));
+    bcopy(pixbuf + r2*xsize*3, pixbuf+r1*xsize*3, xsize*3*sizeof(char));
+    bcopy(linebuf, pixbuf + r2*xsize*3, xsize*3*sizeof(char));
+  }
+  
+  if (!writePPM(xsize, ysize, pixbuf, filename)) {
     if (gldispVerboseLevel >= SO_ERRORS) {
       logError("synGLDisplay::saveFrame");
       logPrintf("  couldn't open file %s for output.\n", filename);
     }
     return 0;
   }
+
   if (gldispVerboseLevel >= SO_WARNINGS) {
     logPrintf("wrote image %s\n", filename);
   }
-  /* UNFINISHED: WRITE FILE HERE */
-  fclose(fp);
   return 1;
-#endif
 }
 
 void synGLDisplay::drawScene(void) {
@@ -671,6 +692,7 @@ int synGLDisplay::canvasKeyCB(FL_OBJECT *ob, Window win, int w, int h,
 
     case KEY_S:
       // save frame
+      disp->saveFrame(NULL);
       break;
 
     case KEY_A:
