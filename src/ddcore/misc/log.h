@@ -24,6 +24,9 @@
 #define INClog_h
 
 extern FILE *logFP;
+extern int ddStatusFlag;
+
+enum ddStatusValues { DD_ERROR = 0, DD_WARNING = -1, DD_OK = 1 } ;
 
 void setBombOnError(int onOff);
 void setBombOnWarning(int onOff);

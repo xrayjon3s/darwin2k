@@ -21,7 +21,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include <globals.h>
-#include <mechanism.h>
+#include <dyno.h>
 #include <path.h>
 #include <visPath.h>
 #include <Inventor/nodes/SoSeparator.h>

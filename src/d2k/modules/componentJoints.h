@@ -83,7 +83,7 @@ public:
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 6; }
   virtual int numConnectors(void) const { return 2; }
-  virtual int computeDeflections(moduleSegment *ms, linkForceContext *lf,
+  virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
   virtual int postInstantiationInit(void);
 };
@@ -111,7 +111,7 @@ public:
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 6; }
   virtual int numConnectors(void) const { return 2; }
-  virtual int computeDeflections(moduleSegment *ms, linkForceContext *lf,
+  virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
 };
 
@@ -142,7 +142,7 @@ public:
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 6; }
   virtual int numConnectors(void) const { return 2; }
-  virtual int computeDeflections(moduleSegment *ms, linkForceContext *lf,
+  virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
 };
 
@@ -177,7 +177,7 @@ public:
   virtual int isFixed(void) const { return 0; }
   virtual int numParams(void) const { return 7; }
   virtual int numConnectors(void) const { return 2; }
-  virtual int computeDeflections(moduleSegment *ms, linkForceContext *lf,
+  virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
 };
 
@@ -210,7 +210,7 @@ public:
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 7; }
   virtual int numConnectors(void) const { return 2; }
-  virtual int computeDeflections(moduleSegment *ms, linkForceContext *lf,
+  virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
   virtual int addAdditionalIgnoredCDPairs(void);
 };
@@ -243,7 +243,7 @@ public:
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 7; }
   virtual int numConnectors(void) const { return 2; }
-  virtual int computeDeflections(moduleSegment *ms, linkForceContext *lf,
+  virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
   virtual int addAdditionalIgnoredCDPairs(void);
 };
@@ -289,7 +289,7 @@ public:
   virtual int createGeometry(handedness which);
   int createScaraGeometry(double angleOffset1, double angleOffset2, 
 			  double angleOffset3);
-  virtual int computeDeflections(moduleSegment *ms, linkForceContext *lf,
+  virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
 };
 

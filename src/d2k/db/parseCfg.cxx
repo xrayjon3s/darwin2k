@@ -23,7 +23,7 @@
 #define D2K_INTERNAL
 #include <globals.h> 
 #include <synDB.h>
-
+#include <dyno.h>
 #include <configuration.h>
 #include <modules.h>
 #include <components.h>

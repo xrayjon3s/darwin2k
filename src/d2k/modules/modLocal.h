@@ -25,9 +25,9 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
-
+#include <dyno.h>
 #include <configuration.h>
-#include <geometry.h>
+#include <dynoGeometry.h>
 #include <matrixAux.h>
 
 #endif /* INCmodLocal_h */

@@ -72,14 +72,12 @@ public:
 
   virtual int computeJacobian(matrix &Jp, link *endLink, const triple &worldPt,
 			      int includeRotations = 1); 
-  virtual int differentialMove(vector &v, double dt, int offset = 0);
 
   virtual void followVelocity(triple &v, triple &omega);
   virtual void planPath(triple &p1, triple &p2, 
 			quaternion &q1, quaternion &q2);
   virtual int update(void);
   virtual int integrateCommand(double *cmd, double *state, double *newState);
-  virtual void getInertialProperties(matrix &I, double &m, triple &com);
 };
 
 class virtualBase : public nonComponentBase {
@@ -130,7 +128,6 @@ public:
 
   virtual int computeJacobian(matrix &Jp, link *endLink, const triple &worldPt,
 			      int includeRotations = 1); 
-  virtual int differentialMove(vector &v, double dt, int offset = 0);
 
   virtual int integrateCommand(double *cmd, double *state, double *newState);
 };
@@ -171,9 +168,6 @@ public:
   virtual double maneuverRadius(void) const { return 0; }
   virtual int computeCommands(void);
 
-  virtual int differentialMove(vector &v, double dt, int offset = 0) {
-    return baseModule::differentialMove(v, dt, offset);
-  }
   virtual int integrateCommand(double *cmd, double *state, double *newState);
 };
 
@@ -222,7 +216,6 @@ public:
   virtual int isHolonomic(void) const { return 1; }
   virtual int isPlanar(void) const { return 0; }
   virtual int isFreeFlying(void) const { return 1; }
-  virtual void getInertialProperties(matrix &I, double &m, triple &com);
 };
 
 

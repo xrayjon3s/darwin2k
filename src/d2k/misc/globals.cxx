@@ -35,29 +35,10 @@
 //////////////////////////////////////////////////////////////////////
 int gldispVerboseLevel = SO_WARNINGS;
 int synIvDispVerboseLevel = SO_WARNINGS;
-int dynamicVerboseLevel = SO_WARNINGS;
 int cfgVerboseLevel = SO_WARNINGS;
 int moduleVerboseLevel = SO_WARNINGS;
-int constraintVerboseLevel = SO_WARNINGS;
-int dsolveVerboseLevel = SO_WARNINGS;
 int componentVerboseLevel = SO_WARNINGS;
 int metricVerboseLevel = SO_WARNINGS;
-int lowDetailTubeNumSides = 8; 
-
-// constraints
-int constraintUseCorrections = 1;
-int constraintApplyImpulses = 1;
-int constraintComputeForces = 1;
-int constraintBreakpoint = -1;
-int constraintDebugCount = 0;
-int constraintUseIter = 0;
-int constraintUseDonlp2 = 0;
-
-int dsolveUseCorrections = 1;
-int dsolveApplyImpulses = 1;
-int dsolveComputeForces = 1;
-int dsolveBreakpoint = -1;
-int dsolveDebugCount = 0;
 
 double simTime = 0.0;
 int preventInitialPose = 0;
@@ -69,18 +50,7 @@ int useKinematicFriction = 1;
 int linkNumCells = 2000;
 
 // display
-double MECHpartConnectionDist = -1;
-double MECHmoduleConnectionDist = -1;
-double MECHjointConnectionDist = -1;
 int formsInitialized = 0;
-
-// contact patch calculation
-int patchVerboseLevel = SO_WARNINGS;
-int patchWriteFiles = 0;      
-int patchBreakpoint = -1;      
-int patchAverageNormals = 2;  
-int patchDebugCount;
-int intersectVerboseLevel = SO_WARNINGS;
 
 
 //////////////////////////////////////////////////////////////////////
@@ -88,31 +58,14 @@ int intersectVerboseLevel = SO_WARNINGS;
 // function for parsing global stuff
 //
 //////////////////////////////////////////////////////////////////////
-int parseGlobals(paramParser *p) {
+int parseD2KGlobals(paramParser *p) {
   p->QGET_INT(gldispVerboseLevel);
   p->QGET_INT(synIvDispVerboseLevel);
-  p->QGET_INT(dynamicVerboseLevel);
   p->QGET_INT(cfgVerboseLevel);
   p->QGET_INT(moduleVerboseLevel);
-  p->QGET_INT(constraintVerboseLevel);
-  p->QGET_INT(dsolveVerboseLevel);
   p->QGET_INT(componentVerboseLevel); 
   p->QGET_INT(metricVerboseLevel); 
-  p->QGET_INT(lowDetailTubeNumSides); 
 
-  p->QGET_INT(constraintUseCorrections);
-  p->QGET_INT(constraintApplyImpulses); 
-  p->QGET_INT(constraintComputeForces); 
-  p->QGET_INT(constraintBreakpoint);    
-  p->QGET_INT(constraintUseIter);       
-
-  p->QGET_INT(constraintUseDonlp2);       
-  p->QGET_INT(dsolveUseCorrections);
-  p->QGET_INT(dsolveApplyImpulses); 
-  p->QGET_INT(dsolveComputeForces); 
-  p->QGET_INT(dsolveBreakpoint);    
-  
-  p->QGET_DOUBLE(jointGlobalVtol);
   if (p->QGET_INT(addDynamicJointFriction)) {
     logPrintf("addDynamicJointFriction = %d\n", addDynamicJointFriction);
   }
@@ -126,14 +79,6 @@ int parseGlobals(paramParser *p) {
     logPrintf("useKinematicFriction = %d\n", useKinematicFriction);
   }
 
-  p->QGET_DOUBLE(MECHpartConnectionDist);
-  p->QGET_DOUBLE(MECHmoduleConnectionDist);
-  p->QGET_DOUBLE(MECHjointConnectionDist);
-  p->QGET_INT(patchVerboseLevel);
-  p->QGET_INT(patchWriteFiles);     
-  p->QGET_INT(patchBreakpoint);     
-  p->QGET_INT(patchAverageNormals); 
-  p->QGET_INT(intersectVerboseLevel);
   p->QGET_INT(preventInitialPose);
   p->QGET_INT(linkNumCells);
   if (linkNumCells < 2000) linkNumCells = 2000;

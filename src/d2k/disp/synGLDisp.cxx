@@ -33,15 +33,15 @@
 
 #include <ctype.h>
 #include <images.h>
-#include <mechanism.h>
-#include <obstacles.h>
+#include <dyno.h>
+#include <configuration.h>
 #include <collision.h>
 #include <payload.h>
 #include <path.h>
 #include <paramParser.h>
 #include <evaluator.h>
 #include <evComponent.h>
-#include <constraint.h>
+#include <dynoConstraint.h>
 #include <GL/gl.h>
 #include <GL/glx.h>
 #include <GL/glu.h>
@@ -96,7 +96,7 @@ DEFINE_CLASS_ID(linkGLDisplay);
 DEFINE_CLASS_ID(objGLDisplay);
 DEFINE_CLASS_ID(payloadGLDisplay);
 DEFINE_CLASS_ID(tetherGLDisplay);
-DEFINE_CLASS_ID(polyObstacleGLDisplay);
+DEFINE_CLASS_ID(mpolyGLDisplay);
 
 
 //////////////////////////////////////////////////////////////////////
@@ -538,7 +538,7 @@ void synGLDisplay::addCfg(configuration *cfg,
 			  enum axesDisplayType ShowAxes) {
   int i;
 
-  for (i = 0; i < cfg->mech->links->n; i++) {
+  for (i = 0; i < cfg->mech->numLinks(); i++) {
     link *l = cfg->mech->getLink(i);
     linkGLDisplay *ld = new linkGLDisplay(cfg, l, this);
     linkDisplays->addPtr(ld);
@@ -770,9 +770,9 @@ static void makeMPolyDisplay(mpoly *mp) {
 
   if (!mp->processed) mp->process();
 
-  glColor3f(mp->color[0], mp->color[1], mp->color[2]);
   for (j = 0; j < mp->nfaces; j++) {
     polyhedronFace *f = &mp->faces[j];
+    glColor3fv(f->color);
 
     if (f->noDisplay) continue;
     
@@ -816,8 +816,8 @@ int linkGLDisplay::makeDisplay(enum synGLDisplay::axesDisplayType showAxes,
   if (listID) return 0;
   listID = glGenLists(1);
   glNewList(listID, GL_COMPILE);
-  if (useLowDetail && b->lpolyList) {
-    makeMPolyDisplay(b->lpolyList);
+  if (useLowDetail && b->dpolyList) {
+    makeMPolyDisplay(b->dpolyList);
   } else {
     makeMPolyDisplay(b->mpolyList);
   }
@@ -860,31 +860,28 @@ int linkGLDisplay::updateAndDraw(void) {
 
 
 //////////////////////////////////////////////////////////////////////
-// polyObstacleGLDisplay
+// mpolyGLDisplay
 //////////////////////////////////////////////////////////////////////
-polyObstacleGLDisplay::polyObstacleGLDisplay(polyhedronObstacle *P,
-					     synGLDisplay *SynDisp) : 
+mpolyGLDisplay::mpolyGLDisplay(mpoly *P,
+			       synGLDisplay *SynDisp) : 
   objGLDisplay(P, SynDisp) {
   p = P;
 }
 
-polyObstacleGLDisplay::~polyObstacleGLDisplay(void) {
+mpolyGLDisplay::~mpolyGLDisplay(void) {
   glDeleteLists(listID, 1);
 }
 
-int polyObstacleGLDisplay::makeDisplay(void) {
+int mpolyGLDisplay::makeDisplay(void) {
   if (!dirty) return 0;
   listID = glGenLists(1);
   glNewList(listID, GL_COMPILE);
   glPushAttrib(GL_LIGHTING_BIT | GL_POLYGON_BIT);
-  p->p->color[0] = 0.8;
-  p->p->color[1] = 0.6;
-  p->p->color[2] = 0.2;
   glDisable(GL_CULL_FACE); 
   glMaterialfv(GL_FRONT_AND_BACK, GL_SHININESS, &material_dull);
   glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, material_low_diffuse);
   glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, material_no_specular);
-  makeMPolyDisplay(p->p);
+  makeMPolyDisplay(p);
   glPopAttrib();
   glEndList();
 
@@ -893,7 +890,7 @@ int polyObstacleGLDisplay::makeDisplay(void) {
   return 1;
 }
 
-int polyObstacleGLDisplay::updateAndDraw(void) {
+int mpolyGLDisplay::updateAndDraw(void) {
   glCallList(listID);
   return 1;
 }
@@ -917,8 +914,8 @@ int payloadGLDisplay::makeDisplay(void) {
   listID = glGenLists(1);
   glNewList(listID, GL_COMPILE);
   
-  if (useLowDetail && p->l->lpolyList) {
-    makeMPolyDisplay(p->l->lpolyList);
+  if (useLowDetail && p->l->dpolyList) {
+    makeMPolyDisplay(p->l->dpolyList);
   } else {
     makeMPolyDisplay(p->l->mpolyList);
   }
@@ -1120,8 +1117,8 @@ synDisplay *initDisplay(evaluator *ev, configuration *cfg,
   synDisp->addCfg(cfg, synDisplay::NONE);
 
 
-  for (i = 0; i < cfg->uconstraints->n; i++) {
-    uconstraint *c = cfg->getUConstraint(i);
+  for (i = 0; i < cfg->mech->numUConstraints(); i++) {
+    uconstraint *c = cfg->mech->getUConstraint(i);
     if (IS_OF_TYPE(c, tetherConstraint, 1)) {
       new tetherGLDisplay((tetherConstraint *)c, synDisp);
     }
@@ -1169,18 +1166,12 @@ int createObjDisplay(synObject *c, synDisplay *d) {
     collisionDetector *cd = (collisionDetector *)c;
     if (gldispVerboseLevel >= SO_INFO) {
       logPrintf("createObjDisplay: Found collisionDetector, %d objects\n",
-		cd->objects->n);
+		cd->cd ? cd->cd->objects->n : 0);
     }
-    for (int j = 0; j < cd->obstacles->n; j++) {
-      cdPolyhedronObstacle *o = cd->getObstacle(j);
-      new polyObstacleGLDisplay(o->o, synDisp);
-    }
-  } else if (IS_OF_TYPE(c, polyhedronObstacle, 1)) {
-    // these can also occur independently of a collisionDetector
-    polyhedronObstacle *o = (polyhedronObstacle *)c;
-    new polyObstacleGLDisplay(o, synDisp);
-    if (gldispVerboseLevel >= SO_INFO) {
-      logPrintf("createObjDisplay: Found polyhedronObstacle\n");
+    if (!cd->cd) return 0;
+    for (int j = 0; j < cd->cd->obstacles->n; j++) {
+      cdPolyhedronObstacle *o = cd->cd->getObstacle(j);
+      new mpolyGLDisplay(o->p, synDisp);
     }
     handled = 1;
   }

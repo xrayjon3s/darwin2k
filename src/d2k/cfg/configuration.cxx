@@ -34,32 +34,24 @@ configuration::configuration(void) {
   prototypes = new ptrList(10);
   endPoints = new ptrList(5);
   blocks = new ptrList(5);
-  bconstraints = new ptrList(5);
-  uconstraints = new ptrList(5);
   cfgComponents = new ptrList(5);
   constrainingModules = NULL;
 
+  baseType = baseModule::FIXED_BASE;
   base = NULL;
   endpointsCurrent = 0;
   trackEndpointChanges = 0;
   useLimits = 1;
 
-  J = M = Minv = Mc = Ec = NULL;
-  pos = vel = acc = NULL;
-  accCmd = NULL;
+  J = NULL;
   mech = NULL;
   id = 0;
-  T = V = accFCmd = Vc = NULL;
   dposition = dorientation = 0;
   gravity = triple(0, 0, -9.8);
   taskParams = NULL;
-  locked = NULL;
   computeLockedTorques = 0;
   mode = ALL;
-  cs = NULL;
 
-  numDOFs = constraintDOFs = 0;
-  dynamicsDirty = 1;
   verboseLevel = cfgVerboseLevel;
 }
 
@@ -69,8 +61,6 @@ configuration::configuration(const configuration &cfg) {
   prototypes = new ptrList(cfg.prototypes->n);
   endPoints = new ptrList(cfg.endPoints->n);
   blocks = new ptrList(cfg.blocks->n);
-  bconstraints = new ptrList(cfg.bconstraints->n);
-  uconstraints = new ptrList(cfg.uconstraints->n);
   cfgComponents = new ptrList(cfg.cfgComponents->n);
   constrainingModules = NULL;
 
@@ -78,21 +68,13 @@ configuration::configuration(const configuration &cfg) {
   endpointsCurrent = 0;
   trackEndpointChanges = 0;
 
-  J = M = Minv = NULL;
-  pos = vel = acc = NULL;
-  accCmd = NULL;
+  J = NULL;
   mech = NULL;
   id = 0;
-  T = V = NULL;
   dposition = dorientation = 0;
   gravity = cfg.gravity;
-  locked = NULL;
   computeLockedTorques = 0;
   mode = ALL;
-  cs = NULL;
-
-  numDOFs = constraintDOFs = 0;
-  dynamicsDirty = 1;
 
   // just copy the prototypes; let the user call init() if necessary.
   // note that cfgComponents are not duplicated, as they aren't allocated
@@ -115,12 +97,6 @@ configuration::configuration(const configuration &cfg) {
 
 configuration::~configuration(void) {
   int i;
-
-  // note: freeDynamicEqns() must be called before deleting the modules,
-  // and serial chains since it calls freeDynamicEqns() for the base and
-  // serial chains
-
-  freeDynamicEqns();  
 
   if (base && base->as) delete base->as;
   if (mech) delete mech;
@@ -160,15 +136,9 @@ configuration::~configuration(void) {
   delete prototypes;
   delete endPoints;
   delete blocks;
-  delete uconstraints;  
-  delete bconstraints;  
   delete cfgComponents;
 
   if (J) delete J;
-  if (pos) delete pos;
-  if (vel) delete vel;
-  if (acc) delete acc;
-  if (locked) delete [] locked;
 
   if (taskParams) {
     for (int i = 0; i < taskParams->n; i++) {
@@ -197,6 +167,11 @@ int configuration::instantiate(void) {
   }
 
   base = module::instantiate(getPrototype(0), module::RIGHT);
+
+  if (base->isBase()) {
+    baseType = getBase()->baseType;
+  } else baseType = baseModule::FIXED_BASE;
+  
   if (!base) {
     if (verboseLevel >= SO_ERRORS) {
       logError("configuration::instantiate");
@@ -206,7 +181,7 @@ int configuration::instantiate(void) {
   }
 
   for (j = 0; j < base->as->numParts(); j++) {
-    base->as->getPart(j)->mod = base;
+    base->as->getPart(j)->owner = base;
   }
    
   // merge all module assemblies into one
@@ -214,13 +189,22 @@ int configuration::instantiate(void) {
     module *m = getModule(i);
 
     for (j = 0; j < m->as->numParts(); j++) {
-      m->as->getPart(j)->mod = m;
+      m->as->getPart(j)->owner = m;
     }
     base->as->merge(m->as);
     delete m->as;
     m->as = NULL;
   }
-  mech = base->as->connectAndAddParts();
+
+  mechanism::baseMotionType mechBaseType = mechanism::FIXED_BASE;
+
+  if (baseType == baseModule::FREE_BASE) mechBaseType = mechanism::FREE_BASE;
+  else if (baseType == baseModule::PLANAR_BASE) {
+    mechBaseType = mechanism::PLANAR_BASE;
+  }
+
+  mech = base->as->connectParts(mechBaseType, verboseLevel);
+
   if (!mech) {
     if (verboseLevel >= SO_ERRORS) {
       logError("configuration::instantiate");
@@ -242,10 +226,6 @@ int configuration::instantiate(void) {
       logPrintf("  Unable to create mechanism.\n");
     }
     return 0;
-  }
-
-  for (i = 0; i < mech->links->n; i++) {
-    mech->getLink(i)->groupModuleSegments();
   }
 
   return 1;
@@ -302,8 +282,6 @@ void configuration::identifySerialChains(link *child,
 
   if (jt) {
     chain->joints->addPtr(jt);
-    jt->ch = chain;
-    jt->jointIndex = chain->joints->n-1;
     chain->links->addPtr(child);
   } // else this is the first link of the robot; no chain yet, so do nothing 
 
@@ -409,7 +387,7 @@ int configuration::init(void) {
     c->allocateForceVariables();
     for (j = 0; j < c->joints->n; j++) {
       joint *jt = c->getJoint(j);
-      jointModule *jm = (jointModule *)(jt->mod);  
+      jointModule *jm = (jointModule *)(jt->owner);  
       jm->joints.addPtr(jt);
     }
   }
@@ -418,17 +396,7 @@ int configuration::init(void) {
   allocateCommands();
   allocateJacobian();
 
-  if (mech->joints->n > 0) {
-    for (i = 0; i < chains->n; i++) {
-      serialChain *c = getChain(i);
-      
-      for (j = 0; j < c->joints->n; j++) {
-	joint *jt = c->getJoint(j);
-	if (jt->useLimits) jt->val = (jt->min + jt->max)/2.0;
-	else jt->val = 0;
-      }
-    }
-  }
+  // FINISH - set original joint pose
 
   for (i = 0; i < modules->n; i++) {
     if (!getModule(i)->postInstantiationInit()) {
@@ -449,7 +417,8 @@ int configuration::init(void) {
       logPrintf("  ignoring initial joint poses\n");
     }
   } else {
-    updateState(); 
+    // FINISH - something might be needed here
+    // updateState(); 
   }
 
   for (i = 0; i < modules->n; i++) {
@@ -482,8 +451,6 @@ void configuration::countDOFs(void) {
 
   outputDOFs = numEndPoints()*endpointDOFs;
 
-  stateSize = 0;
-  numDOFs = 0;
 
   int blockIndex = 0;
   int startCol = 0;
@@ -497,8 +464,6 @@ void configuration::countDOFs(void) {
     baseBlock->startCol = 0;
     
     blocks->addPtr(baseBlock);
-    numDOFs += getBase()->numDOF();
-    stateSize += getBase()->stateSize();
     startCol += baseBlock->width;
 
     /*
@@ -516,9 +481,6 @@ void configuration::countDOFs(void) {
 
     c->index = blockIndex;
     c->offset = startCol;
-    c->stateOffset = stateSize;
-    numDOFs += c->numDOF();
-    stateSize += c->numDOF();
 	  
     blockRec *block = new blockRec;
     block->c = c;
@@ -534,26 +496,18 @@ void configuration::countDOFs(void) {
 
 void configuration::allocateJacobian(void) {
   countDOFs();
-  if (J && (J->nrows() != outputDOFs || J->ncols() != numDOFs)) {
+  if (J && (J->nrows() != outputDOFs || J->ncols() != mech->numDOFs)) {
     delete J;
     J = NULL;
   }
 
-  if (!J) J = new matrix(outputDOFs, numDOFs);
+  if (!J) J = new matrix(outputDOFs, mech->numDOFs);
 }
 
 void configuration::allocateCommands(void) {
-  if (pos) return; // already allocated
-
   countDOFs();
-  pos = new vector(numDOFs);
-  vel = new vector(numDOFs);
-  acc = new vector(numDOFs);
-
-  if (numDOFs) {
-    *pos = 0;
-    *vel = 0;
-    *acc = 0;
+  if (vel.size() != mech->numDOFs) {
+    vel.resize(mech->numDOFs);
   }
 }
 
@@ -646,57 +600,8 @@ void configuration::computeLimitGradient(vector &v) const {
 }
 
 
-void configuration::differentialMove(vector &cmd, double dt) {
-  int i;
-  static triple *oldx = NULL;
-  static quaternion *oldq = NULL;
-  static int lastNumEndPts = 0;
-  triple x, omega;
-  quaternion q;
-  
-  if (trackEndpointChanges) {
-    if (lastNumEndPts < numEndPoints()) {
-      if (oldx) delete oldx;
-      if (oldq) delete oldq;
-      oldx = NULL;
-      oldq = NULL;
-      lastNumEndPts = numEndPoints();
-
-      if (numEndPoints() > 0) {
-	oldx = new triple[numEndPoints()];
-	oldq = new quaternion[numEndPoints()];
-      }
-    }
-
-    for (i = 0; i < numEndPoints(); i++) {
-      oldx[i] = getEndPoint(i)->xworld;
-      oldq[i] = getEndPoint(i)->qworld;
-    }
-  }
-
-  for (i = 0; i < numBlocks(); i++) {
-    blockRec *b = getBlock(i);
-    if (b->c) {
-      if (mode != BASE_ONLY) b->c->differentialMove(cmd, dt, b->startCol);
-    } else {
-      if (mode != CHAINS_ONLY) {
-	((baseModule *)base)->differentialMove(cmd, dt, b->startCol);
-      }
-    }
-  }
-  updatePose();
-
-  if (trackEndpointChanges) {
-    dposition = dorientation = 0;
-    for (i = 0; i < numEndPoints(); i++) {
-      dposition += abs(getEndPoint(i)->xworld-oldx[i]);
-      dorientation += abs(computeOmega(oldq[i], getEndPoint(i)->qworld, 1.0));
-    }
-  }
-}
-
 void configuration::getCostVector(vector &v) const {
-  if (v.size() != numDOFs) v.resize(numDOFs);
+  if (v.size() != mech->numDOFs) v.resize(mech->numDOFs);
 
   for (int i = 0; i < numBlocks(); i++) {
     const blockRec *b = getBlock(i);
@@ -713,17 +618,19 @@ void configuration::getCostVector(vector &v) const {
 }
 
 void configuration::getMaxVelocityVector(vector &v) const {
-  if (v.size() != numDOFs) v.resize(numDOFs);
+  if (v.size() != mech->numDOFs) v.resize(mech->numDOFs);
 
   for (int i = 0; i < numBlocks(); i++) {
     const blockRec *b = getBlock(i);
     if (b->c) {
       for (int j = 0; j < b->width; j++) {
-	v(j + b->startCol) = b->c->maxVel(j);
+	// FINISH - verify this is correct
+	// v(j + b->startCol) = b->maxVel(j + b->startCol);
       }
     } else {
       for (int j = 0; j < b->width; j++) {
-	v(j + b->startCol) = getBase()->maxVel(j);
+	// FINISH - getMaxVelocityVector
+	// v(j + b->startCol) = getBase()->maxVel(j);
       }
     }
   }
@@ -744,7 +651,7 @@ void configuration::getJointVector(vector &pos) {
   int i;
   int offset;
 
-  if (pos.size() != numDOFs) pos.resize(numDOFs);
+  if (pos.size() != mech->numDOFs) pos.resize(mech->numDOFs);
 
   for (i = 0; i < numBlocks(); i++) {
     blockRec *b = getBlock(i);
@@ -757,7 +664,7 @@ double configuration::computeMass(void) const {
   double mass = 0;
   int i;
 
-  for (i = 0; i < mech->links->n; i++) {
+  for (i = 0; i < mech->numLinks(); i++) {
     mass += mech->getLink(i)->mass;
   }
 
@@ -962,78 +869,7 @@ int operator==(const configuration &cfg1, const configuration &cfg2) {
   return 1;
 }
 
-
-////////////////////////////////////////////////////////////////////// 
-//
-//
-//
-////////////////////////////////////////////////////////////////////// 
-int configuration::updateState(void) {
-  int i, retval = 1;
-
-  if (!dynamicsDirty) dynamicsDirty = 1; // if already -1, leave it
-
-  if (base->isBase()) {
-    retval = getBase()->updateCfgVarsFromBase();
-  }
-  for (i = 0; i < chains->n; i++) {
-    getChain(i)->updateCfgVarsFromJoints();
-  }
-
-  return retval;
-}
-
-
-////////////////////////////////////////////////////////////////////// 
-//
-// assumes cfg->pos, cfg->vel are updated
-//
-////////////////////////////////////////////////////////////////////// 
-void configuration::getState(double *state, int includeVel) {
-  int offset = 0, stateOffset = 0, len = stateSize;
-  double *stateDot = state+stateSize;
-
-  if (baseIsMobile()) {
-    // if we're getting the base's velocity, we need to 
-    // pass it the offset of the velocity information (i.e. stateSize)
-    getBase()->getState(state, includeVel ? stateSize : -1);
-    offset = getBase()->numDOF();
-    stateOffset = getBase()->stateSize();
-    len -= stateOffset;
-  }  
-  bcopy(&(*pos)(offset), state+stateOffset, len*sizeof(double));
-  if (includeVel) {
-    bcopy(&(*vel)(offset), stateDot+stateOffset, len*sizeof(double));
-  }
-}
-
-////////////////////////////////////////////////////////////////////// 
-//
-//
-//
-////////////////////////////////////////////////////////////////////// 
-int configuration::integrateStateDot(vector &state, const vector &dstate,
-				     double dt) {
-  int retval = 1;
-  int offset = 0;
-  double halfDtSq = 0.5*dt*dt;
-  halfDtSq = 0;
-  if (baseIsMobile()) {
-    retval = getBase()->integrateStateDot(&state(0), &dstate(0), dt, 
-					  stateSize);
-    offset = getBase()->stateSize();
-  }
-
-  // the base has integrated the values for state[0..offset-1]
-  // and state[statesize..statesize+offset-1]; now, do the rest
-  for (int i = offset; i < stateSize; i++) {
-    state(i) += dstate(i)*dt + dstate(i+stateSize)*halfDtSq;
-    state(i+stateSize) += dstate(i+stateSize)*dt;
-  }
-
-  return retval;
-}
-
+#if 0
 void printState(configuration *cfg, int digits) {
   int i, j;
   char fmt[60];
@@ -1094,42 +930,22 @@ void printState(configuration *cfg, int digits) {
     }
   }
 }
+#endif
 
 int configuration::allocateLock(void) {
-  if (!locked) {
-    locked = new int[numDOFs];
-    bzero(locked, numDOFs*sizeof(int));
-    return 1;
-  }
+  // FINISH - do this for mech if necessary
   return 0;
 }
 
 int configuration::clearLock(void) {
-  if (!locked) return 0;
-  delete [] locked;
-  locked = NULL;
+  // FINISH - do this for mech
   return 1;
 }
 
 int configuration::setLockFromEndpoint(endPointRec *endPt, int val, 
 				       int recurse) {
-  if (val && !locked) {
-    allocateLock();
-  }
-
   if (!endPt->c) return 0;
   endPt->c->setChainLock(val, recurse);
-
-  if (!val) {
-    int i;
-    for (i = 0; i < numDOFs; i++) {
-      if (locked) break;
-    }
-    if (i == numDOFs) {
-      delete [] locked;
-      locked = NULL;
-    }
-  }
 
   return 1;
 }
@@ -1209,35 +1025,18 @@ int configuration::setPayload(endPointRec *pt, payload *pl) {
   if (pl) pt->usePayload = 1;
   else pt->usePayload = 0;
 
-  getChain(pt->chainIndex)->updateEndpointDynamics(pt);
+  // FINISH - make dynamic attachment or whatever
   return 1;
 }
 
 ////////////////////////////////////////////////////////////////////// 
 //
-//
+// int configuration::updatePose(void)
 //
 ////////////////////////////////////////////////////////////////////// 
 int configuration::updatePose(void) { 
   int i;
   int retval = 1;
-
-  // NOTE: dynamicsDirty might be -1 here; if so, leave it
-  if (!dynamicsDirty) dynamicsDirty = 1;  
-
-  if (baseIsMobile()) {
-    retval = getBase()->updateFromCfgVars();
-  }
-
-  for (i = 0; i < chains->n; i++) {
-    getChain(i)->updateFromCfgVars(useLimits);
-  }
-  
-  mech->setPoseFromJoints();  
-  if (baseIsMobile()) {
-    // need to do this here to update pos from base's new pose
-    getBase()->updateCfgVarsFromBase();
-  }
 
   for (i = 0; i < endPoints->n; i++) {
     endPointRec *endPt = getEndPoint(i);
@@ -1253,29 +1052,14 @@ int configuration::updatePose(void) {
 
 ////////////////////////////////////////////////////////////////////// 
 //
-//
+// int configuration::updatePose(const quaternion &q, const triple &t)
 //
 ////////////////////////////////////////////////////////////////////// 
 int configuration::updatePose(const quaternion &q, const triple &t) {
   int i;
   int retval = 1;
 
-  if (!dynamicsDirty) dynamicsDirty = 1;  
-
-  if (baseIsMobile()) {
-    retval = getBase()->updateFromCfgVars();
-  }
-
-  for (i = 0; i < chains->n; i++) {
-    getChain(i)->updateFromCfgVars(useLimits);
-  }
-  
   mech->setPoseFromJoints(q, t);
-  if (baseIsMobile()) {
-    // need to do this here to update pos from base's new pose
-    getBase()->updateCfgVarsFromBase();
-  }
-
 
   for (i = 0; i < endPoints->n; i++) {
     endPointRec *endPt = getEndPoint(i);
@@ -1301,7 +1085,7 @@ void configuration::computeCG(double &m, triple &cg) const {
   m = 0;
 
 
-  for (i = 0; i < mech->links->n; i++) {
+  for (i = 0; i < mech->numLinks(); i++) {
     l = mech->getLink(i);
     cg += l->x*l->mass;
     m += l->mass;
@@ -1318,39 +1102,9 @@ void configuration::computeCG(double &m, triple &cg) const {
   cg /= m;
 }
 
-////////////////////////////////////////////////////////////////////// 
-//
-// int configuration::setState(double *state, int includeVel)
-//   sets state from the supplied state vector, including velocity
-//   if indicated.  returns 1 if state was modified, e.g. to observe
-//   joint limits.  changing the state is generally a Bad Idea (tm)
-//   if dynamic simulation is being used, but if it's just kinematic
-//   then it's no big deal.
-//
-////////////////////////////////////////////////////////////////////// 
-int configuration::setState(double *state, int includeVel) {
-  int i;
-  int offset = 0, stateOffset = 0, len = stateSize;
-  const double *stateDot = state+stateSize;
-  
-  if (!dynamicsDirty) dynamicsDirty = 1;  
-
-  if (baseIsMobile()) {
-    // if we're updating the base's velocity, we need to 
-    // pass it the offset of the velocity information (i.e. stateSize)
-    getBase()->setState(state, includeVel ? stateSize : -1); 
-    offset = getBase()->numDOF();
-    stateOffset = getBase()->stateSize();
-    len -= stateOffset;
-
-    getBase()->updateCfgVarsFromBase(); 
-  }
-
-  bcopy(state+stateOffset, &(*pos)(offset), len*sizeof(double));
-  if (includeVel) {
-    bcopy(stateDot+stateOffset, &(*vel)(offset), len*sizeof(double));
-  }
-
+int configuration::updateState(void) {
+#if 0
+  // FINISH - needed?
   int jointLimited = 0;
   for (i = 0; i < chains->n; i++) {
     jointLimited |= getChain(i)->updateFromCfgVars(useLimits);
@@ -1373,28 +1127,9 @@ int configuration::setState(double *state, int includeVel) {
   }
 
   return jointLimited;
+#endif
 }
 
-void configuration::saveSignState(void) {
-  int i;
-
-  for (i = 0; i < modules->n; i++) {
-    getModule(i)->saveSignState();
-  }
-}
-
-int configuration::checkSignChanges(void) {
-  int i;
-
-  if (addDynamicJointFriction) {
-    // for now, only check for sign when we're using dynamic
-    // joint friction
-    for (i = 0; i < modules->n; i++) {
-      if (getModule(i)->checkSignChanges()) return 1;
-    }
-  }
-  return 0;
-}
 
 int configuration::initComponents(void) {
   int i;
@@ -1453,3 +1188,4 @@ int configuration::computeLinkVelocities(void) {
 
   return retval;
 }
+

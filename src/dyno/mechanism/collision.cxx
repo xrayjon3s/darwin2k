@@ -318,7 +318,7 @@ dynoCollisionDetector::~dynoCollisionDetector(void) {
   delete obstacles;
   delete objects;
 
-  // cleanup() will be called by ~evComponent
+  cleanup();
 }
 
 void dynoCollisionDetector::freeIntersectionList(ptrList *oiList) {

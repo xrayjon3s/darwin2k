@@ -10,12 +10,12 @@
 #include <skyModules.h> 
 #include <synDB.h>
 #include <path.h>
-#include <solver.h>
+#include <dynoSolver.h>
 #include <collision.h>
 #include <ffController.h>
 #include <time.h>
 #include <bases.h>
-#include <svals.h>
+#include <dynoSvals.h>
 
 DEFINE_CLASS_ID(skyEvaluator);
 
@@ -412,7 +412,7 @@ int skyEvaluator::followPath(relativePath *p, int dynamicsActive,
   int failed = 0;
   triple trussStartPos = truss->l->x;
   clock_t start = clock();
-  DEsolver *solver;
+  dynoSolver *solver;
   double lastProgressTime;
   triple cg, origCG;
   double mass;

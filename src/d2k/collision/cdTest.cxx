@@ -22,7 +22,6 @@
 
 #include <synIvDisp.h>
 #include <collision.h>
-#include <obstacles.h>
 #include <configuration.h>
 #include <parseCfg.h>
 #include <stdlib.h>

@@ -22,13 +22,13 @@
 
 #define D2K_INTERNAL
 #include <globals.h> 
+#include <dyno.h>
 #include <configuration.h>
 #include <mathClasses.h>
 #include <evaluator.h>
 #include <evComponent.h>
 #include <paramParser.h>
 #include <terrain.h>
-#include <obstacles.h>
 #include <collision.h>
 
 DEFINE_CLASS_ID(terrainGenerator);
@@ -100,9 +100,8 @@ int terrainGenerator::generateFlatTerrain(double h) {
 
   mp->pts = new triple[4];
   mp->faces = new polyhedronFace[1];
-  mp->color[0] = 0.7;
-  mp->color[1] = 0.5;
-  mp->color[2] = 0.1;
+
+  float color[3] = {0.7, 0.5, 0.1};
 
   mp->pts[0] = toWorld(triple(0, 0-flatLength, h));
   mp->pts[1] = toWorld(triple(xsize, 0-flatLength, h));
@@ -114,11 +113,11 @@ int terrainGenerator::generateFlatTerrain(double h) {
   mp->faces[0].indices[0] = 1;
   mp->faces[0].indices[0] = 2;
   mp->faces[0].indices[0] = 3;
-  polyhedronObstacle *oo = new polyhedronObstacle(mp, 1);
+  mp->setColor(color);
   
   o = new cdPolyhedronObstacle;
-  o->setObstacle(oo, 0);
-  if (cd) cd->addObstacle(o);
+  o->setObstacle(mp, 1);
+  if (cd && cd->cd) cd->cd->addObstacle(o);
 
   return 1;
 }
@@ -131,9 +130,8 @@ inline int computeIndex(int x, int y, int nx) {
 mpoly *elMapToMPoly(int nx, int ny, double xs, double ys,
 		    double flatLength, triple *pts) {
   mpoly *mp = new mpoly;
-  mp->color[0] = 0.7;
-  mp->color[1] = 0.5;
-  mp->color[2] = 0.1;
+  float color[3] = {0.7, 0.5, 0.1};
+
   if (flatLength > 0) {
     mp->npts = nx*ny+4;
     mp->nfaces = (nx-1)*(ny-1)*2 + 1;
@@ -145,6 +143,8 @@ mpoly *elMapToMPoly(int nx, int ny, double xs, double ys,
     mp->pts = pts;
     mp->faces = new polyhedronFace[mp->nfaces];
   }
+
+  mp->setColor(color);
   
   int i = 0;
 
@@ -241,11 +241,10 @@ int terrainGenerator::generateSinusoidalTerrain(double xWavelen, double xAmp,
   }
 
   mpoly *mp = elMapToMPoly(nx2, ny2, xs2, ys2, flatLength, pts);
-  polyhedronObstacle *oo = new polyhedronObstacle(mp, 1);
   
   o = new cdPolyhedronObstacle;
-  o->setObstacle(oo, 1);
-  if (cd) cd->addObstacle(o);
+  o->setObstacle(mp, 1);
+  if (cd && cd->cd) cd->cd->addObstacle(o);
 
   return 1;
 }
@@ -289,19 +288,18 @@ int terrainGenerator::generateRandomTerrain(int nsamp, double exponent,
   }
 
   mpoly *mp = elMapToMPoly(nx, ny, xs, ys, flatLength, pts);
-  polyhedronObstacle *oo = new polyhedronObstacle(mp, 1);
   
   o = new cdPolyhedronObstacle;
-  o->setObstacle(oo, 0);
-  if (cd) cd->addObstacle(o);
+  o->setObstacle(mp, 1);
+  if (cd && cd->cd) cd->cd->addObstacle(o);
 
   return 1;
 }
 
 int terrainGenerator::deleteObstacle(void) {
   if (!o) return 1;
-  if (cd) cd->removeObject(o);
-  if (o->o) delete o->o;
+  if (cd && cd->cd) cd->cd->removeObject(o);
+  if (o->p) delete o->p;
   delete o;
 
   return 1;

@@ -57,7 +57,7 @@ int evaluator::usingDisplay(void) {
 }
 
 int evaluator::updateGUI(void) {
-  if (gui) return gui->update(currentTime);
+  if (gui) return gui->update(ds ? ds->currentTime() : 0);
   return 0;
 }
 

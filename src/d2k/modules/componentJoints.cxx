@@ -125,7 +125,7 @@ int elbowJoint2::createGeometry(handedness whichSide) {
   delete tubeList1;
   
   transformPolyCoords(lowDetailTube1, triple(0, 0, l/2), quaternion(0));
-  p1->addLowDetailMPoly(lowDetailTube1); 
+  p1->addBPoly(lowDetailTube1); 
 
   p2->addMPolyList(tubeList2);
   delete tubeList2;
@@ -134,7 +134,7 @@ int elbowJoint2::createGeometry(handedness whichSide) {
   p2->addMPoly(motorPoly);
 
   transformPolyCoords(lowDetailTube2, triple(0, 0, -t), quaternion(0));
-  p2->addLowDetailMPoly(lowDetailTube2);
+  p2->addBPoly(lowDetailTube2);
 
   connector *c1 = new connector(p1, 0); 
   c1->frame = tmatrix(0, 0, angleOffset*M_PI/180.0, 0, 0, l/2);
@@ -142,11 +142,11 @@ int elbowJoint2::createGeometry(handedness whichSide) {
   connector *c2 = new connector(p2, 0);
   c2->frame = tmatrix(0, 0, 0, 0, 0, l/2);
 
-  connection *cn = 
-    connection::makeConnection(connection::ROTATING, c1, c2, 0, this);
-  cn->useLimits = true;
-  cn->max = 175*M_PI/180.0;
-  cn->min = -175*M_PI/180.0;
+  joint *jt = 
+    new joint(c1, c2, 0, joint::REVOLUTE, errors, this);
+  jt->limits[0] = 1;
+  jt->max(0) = 175*M_PI/180.0;
+  jt->min(0) = -175*M_PI/180.0;
 
   c1 = new connector(p1);
   c1->frame = tmatrix(0, -M_PI/2, 0, -orad, 0, l/2);
@@ -162,7 +162,7 @@ int elbowJoint2::createGeometry(handedness whichSide) {
 
   assignConnectorIDs();
 
-  return 1;
+  return (errors == 0);
 }
 
 int offsetElbow::createGeometry(handedness whichSide) {
@@ -227,7 +227,7 @@ int offsetElbow::createGeometry(handedness whichSide) {
   p1->addMPolyList(tubeList);
   delete tubeList;
 
-  p1->addLowDetailMPoly(lowDetailTube);
+  p1->addBPoly(lowDetailTube);
   p1->addMPoly(gearboxPoly);
   p1->addMPoly(motorPoly);
 
@@ -247,19 +247,18 @@ int offsetElbow::createGeometry(handedness whichSide) {
     c1->rotate(tmatrix::y, M_PI);
     c2->rotate(tmatrix::y, M_PI);
   }
-
-  connection *cn = 
-    connection::makeConnection(connection::ROTATING, c1, c2, 0, this);
-  cn->useLimits = true;
-  cn->max = M_PI/2;
-  cn->min = -M_PI/2;
-  // was cn->max = M_PI/2 - angleOffset*M_PI/180;
-  // was cn->min = -M_PI/2 - angleOffset*M_PI/180; 
+  joint *jt = 
+    new joint(c1, c2, 0, joint::REVOLUTE, errors, this);
+  jt->limits[0] = 1;
+  jt->max(0) = M_PI/2;
+  jt->min(0) = -M_PI/2;
+  // was jt->max(0) = M_PI/2 - angleOffset*M_PI/180;
+  // was jt->min(0) = -M_PI/2 - angleOffset*M_PI/180; 
   /*
   if (whichSide == module::RIGHT) {
-    double mtemp = -cn->min;
-    cn->min = -cn->max;
-    cn->max = mtemp;
+    double mtemp = -jt->min(0);
+    jt->min(0) = -jt->max(0);
+    jt->max(0) = mtemp;
   }
   */
 
@@ -273,18 +272,18 @@ int offsetElbow::createGeometry(handedness whichSide) {
   
   assignConnectorIDs();
 
-  return 1;
+  return (errors == 0);
 }
 
 int offsetElbow::postInstantiationInit(void) {
   joint *jt = getJoint(0);
-  jt->val = getParam(3)->val;
-  if (jt->val < jt->min) jt->val = jt->min;
-  else if (jt->val > jt->max) jt->val = jt->max;
+  jt->pos(0) = getParam(3)->val;
+  if (jt->pos(0) < jt->min(0)) jt->pos(0) = jt->min(0);
+  else if (jt->pos(0) > jt->max(0)) jt->pos(0) = jt->max(0);
   return 1;  
 }
 
-int offsetElbow::computeDeflections(moduleSegment *ms, 
+int offsetElbow::computeDeflections(ownerSegment *ms, 
 				    linkForceContext *lf,
 				    triple &trans, quaternion &rot) {
   trans = 0;
@@ -361,7 +360,7 @@ int inlineRevolute2::createGeometry(handedness whichSide) {
   
   transformPolyCoords(cap1, triple(0, 0, -t), quaternion(0));
   p1->addMPoly(cap1);
-  p1->addLowDetailMPoly(lowDetailTube1); 
+  p1->addBPoly(lowDetailTube1); 
   p1->addMPoly(gearboxPoly);
   p1->addMPoly(motorPoly);
   p1->name = "inlineRevolutePart1";
@@ -385,7 +384,7 @@ int inlineRevolute2::createGeometry(handedness whichSide) {
 
       p2->addMPolyList(tubeList2);
       delete tubeList2;
-      p2->addLowDetailMPoly(lowDetailTube2);
+      p2->addBPoly(lowDetailTube2);
     } else {
       // l2 is tiny, just lump it into the cap.
       cap2 = makeRegularPrism(8, t+l2, or2, mat.density, G_BLUE2, 1);
@@ -397,7 +396,7 @@ int inlineRevolute2::createGeometry(handedness whichSide) {
 					   or2, mat.density, G_GREY2, 1);
     transformPolyCoords(lowDetailCap, triple(0, 0, geomCollGap),
 			quaternion(0));
-    p2->addLowDetailMPoly(lowDetailCap);
+    p2->addBPoly(lowDetailCap);
   }
   p2->addMPoly(cap2);
 
@@ -412,11 +411,11 @@ int inlineRevolute2::createGeometry(handedness whichSide) {
     c2->rotate(tmatrix::y, M_PI);
   }
 
-  connection *cn = 
-    connection::makeConnection(connection::ROTATING, c1, c2, 0, this);
-  cn->useLimits = true;
-  cn->max = M_PI;
-  cn->min = -M_PI;
+  joint *jt = 
+    new joint(c1, c2, 0, joint::REVOLUTE, errors, this);
+  jt->limits[0] = 1;
+  jt->max(0) = M_PI;
+  jt->min(0) = -M_PI;
 
   c1 = new connector(p1);
   c1->frame = tmatrix(0, M_PI, 0, 0, 0, -t);
@@ -439,11 +438,11 @@ int inlineRevolute2::createGeometry(handedness whichSide) {
   
   assignConnectorIDs();
 
-  return 1;
+  return (errors == 0);
 }
 
 
-int inlineRevolute2::computeDeflections(moduleSegment *ms, 
+int inlineRevolute2::computeDeflections(ownerSegment *ms, 
 					linkForceContext *lf,
 					triple &trans, quaternion &rot) {
   connector *c1 = ms->getConnector(0);
@@ -541,7 +540,7 @@ int rightAngleJoint::createGeometry(handedness whichSide) {
   
   transformPolyCoords(cap1, triple(0, 0, -t), quaternion(0));
   p1->addMPoly(cap1);
-  p1->addLowDetailMPoly(lowDetailTube1); 
+  p1->addBPoly(lowDetailTube1); 
   p1->addMPoly(gearboxPoly);
   p1->addMPoly(motorPoly);
 
@@ -577,7 +576,7 @@ int rightAngleJoint::createGeometry(handedness whichSide) {
       transformPolyCoords(lowDetailTube2, triple(0, 0, geomCollGap),
 			  quaternion(0));
       p2->addMPolyList(tubeList2);
-      p2->addLowDetailMPoly(lowDetailTube2);
+      p2->addBPoly(lowDetailTube2);
       delete tubeList2;
     } else {
       cap2 = makeRegularPrism(8, l2+t, or2, mat.density, G_GREY2, 1);
@@ -589,7 +588,7 @@ int rightAngleJoint::createGeometry(handedness whichSide) {
 					   or2, mat.density, G_GREY2, 1);
     transformPolyCoords(lowDetailCap, triple(0, 0, geomCollGap),
 			quaternion(0));
-    p2->addLowDetailMPoly(lowDetailCap);
+    p2->addBPoly(lowDetailCap);
   }
   p2->addMPoly(cap2);
 
@@ -604,11 +603,11 @@ int rightAngleJoint::createGeometry(handedness whichSide) {
     c2->rotate(tmatrix::y, M_PI);
   }
 
-  connection *cn = 
-    connection::makeConnection(connection::ROTATING, c1, c2, 0, this);
-  cn->useLimits = true;
-  cn->max = M_PI;
-  cn->min = -M_PI;
+  joint *jt = 
+    new joint(c1, c2, 0, joint::REVOLUTE, errors, this);
+  jt->limits[0] = 1;
+  jt->max(0) = M_PI;
+  jt->min(0) = -M_PI;
 
   c1 = new connector(p1);
   c1->frame = tmatrix(M_PI/2, 0, 0, 0, -orad-t, l/2);
@@ -634,7 +633,7 @@ int rightAngleJoint::createGeometry(handedness whichSide) {
   return 1;
 }
 
-int rightAngleJoint::computeDeflections(moduleSegment *ms, 
+int rightAngleJoint::computeDeflections(ownerSegment *ms, 
 					linkForceContext *lf,
 					triple &trans, quaternion &rot) {
   connector *c1 = ms->getConnector(0);
@@ -963,7 +962,7 @@ int prismaticTube::addAdditionalIgnoredCDPairs(void) {
 }
 
 
-int prismaticBeam2M::computeDeflections(moduleSegment *ms, 
+int prismaticBeam2M::computeDeflections(ownerSegment *ms, 
 					linkForceContext *lf,
 					triple &trans, quaternion &rot) {
   connector *c0 = ms->getConnector(0), *c1 = ms->getConnector(1), *c2, *c3;
@@ -1033,7 +1032,7 @@ int prismaticBeam2M::computeDeflections(moduleSegment *ms,
   return 1;
 }
 
-int prismaticBeam3M::computeDeflections(moduleSegment *ms, 
+int prismaticBeam3M::computeDeflections(ownerSegment *ms, 
 					linkForceContext *lf,
 					triple &trans, quaternion &rot) {
   connector *c0 = ms->getConnector(0), *c1 = ms->getConnector(1);
@@ -1196,7 +1195,7 @@ int prismaticBeam3M::computeDeflections(moduleSegment *ms,
   return 1;
 }
 
-int prismaticTube::computeDeflections(moduleSegment *ms, 
+int prismaticTube::computeDeflections(ownerSegment *ms, 
 				      linkForceContext *lf,
 				      triple &trans, quaternion &rot) {
   connector *c0 = ms->getConnector(0), *c1 = ms->getConnector(1);
@@ -1502,7 +1501,7 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
     p1->addMPoly(motorPoly);
     p1->addMPoly(gearboxPoly);
     p1->addMPoly(cap1);
-    p1->addLowDetailMPoly(lowDetailTube1);
+    p1->addBPoly(lowDetailTube1);
 
     //
     // add polyhedrons to p2
@@ -1514,7 +1513,7 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
     p2->addMPoly(cap2);
     transformPolyCoords(lowDetailTube2, triple(0, 0, l2[i]), 
 			quaternion(0));
-    p2->addLowDetailMPoly(lowDetailTube2);
+    p2->addBPoly(lowDetailTube2);
 
 
     //
@@ -1526,11 +1525,11 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
     connector *c2 = new connector(p2, 0);
     c2->frame = tmatrix(0, 0, 0, 0, 0, l2[i]);
 
-    connection *cn = 
-      connection::makeConnection(connection::ROTATING, c1, c2, i, this);
-    cn->useLimits = true;
-    cn->max = 2*M_PI + angleOffset[i];
-    cn->min = -2*M_PI + angleOffset[i];
+    joint *jt = 
+      new joint(c1, c2, i, joint::REVOLUTE, errors, this);
+    jt->limits[0] = 1;
+    jt->max(0) = 2*M_PI + angleOffset[i];
+    jt->min(0) = -2*M_PI + angleOffset[i];
 
     //
     // make connectors for right attachments to other parts
@@ -1619,15 +1618,15 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
     tube[i]->addMPolyList(tubeList);
     delete tubeList;
 
-    tube[i]->addLowDetailMPoly(lowDetailTube);
+    tube[i]->addBPoly(lowDetailTube);
     connector *c1 = new connector(tube[i], 0); 
     c1->frame = tmatrix(0, 0, 0, 0, 0, 0);
 
     connector *c2 = new connector(tube[i], 0);
     c2->frame = tmatrix(0, 0, 0, 0, 0, l[i]);
 
-    connection::makeConnection(connection::RIGID, cn0[i], c1);
-    connection::makeConnection(connection::RIGID, c2, cn1[i]);
+    new connection(cn0[i], c1, 0, errors);
+    new connection(c2, cn1[i], 1, errors);
 
     double w1 = rad[i];
     double w2 = rad[i]-2*l2[i];
@@ -1647,7 +1646,7 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
 
   reversed = -1;
 
-  return 1;
+  return (errors == 0);
 }
 
 int scaraElbow::createGeometry(handedness whichSide) {
@@ -1679,7 +1678,7 @@ int scaraElbow::postInstantiationInit(void) {
   return 1;
 }
 
-int scaraElbow::computeDeflections(moduleSegment *ms, 
+int scaraElbow::computeDeflections(ownerSegment *ms, 
 				   linkForceContext *lf,
 				   triple &trans, quaternion &rot) {
   connector *c0 = ms->getConnector(0), *c1;
@@ -1861,7 +1860,7 @@ int driveMotor::createGeometry(module::handedness which) {
   // the only difference between driveMotor and inlineRevolute2 is that
   // the driveMotor has no joint limits, while inlineRevolute2 does.
   // thus, we can call inlineRevolute2::createGeometry, and then find
-  // the connector for the joint and set useLimits to 0.
+  // the connector for the joint and set limits to 0.
 
   if (inlineRevolute2::createGeometry(which)) {
     // look through all parts in the assembly 
@@ -1872,9 +1871,9 @@ int driveMotor::createGeometry(module::handedness which) {
       // rotating connection
       for (int j = 0; j < p->numConnectors; j++) {
 	connection *cc = p->getConnector(j)->getConnection();
-	if (cc && cc->type == connection::ROTATING) {
-	  // set useLimits to 0 and exit the loop
-	  cc->useLimits = 0;
+	if (cc && cc->isJoint()) {
+	  // set limits to 0 and exit the loop
+	  ((joint *)cc)->limits[0] = 0;
 	  i = as->numParts();
 	  break;
 	}

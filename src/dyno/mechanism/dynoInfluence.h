@@ -23,54 +23,143 @@
 #ifndef INCdynoInfluence_h
 #define INCdynoInfluence_h
 
+//////////////////////////////////////////////////////////////////////
+// influence
+//////////////////////////////////////////////////////////////////////
+
+/** 
+ * influence - an abstract base class for objects that apply forces/torques
+ * to mechanisms at each simulation time step, e.g. a spring or gravity
+ * field.  influences can apply their forces through link::applyForce(),
+ * by adding or subtracting to mech->T, or by directly modifying
+ * link::Fext and link::Next.  influence::update is a virtual function
+ * that should be supplied by derived classes, and is called by 
+ * dynamicSystem::computeAccelerationFromTorque each time step, after
+ * the force accumulators (i.e. mech->T and link::Fext/Next) have been
+ * zeroed.
+ */
 class influence : public synObject {
 protected:
+  /// protected constructor.  ds gets set by dynamicSystem::addInfluence
   influence(void) { ds = NULL; active = 1; }
+
 public:
+  /// the dynamic system to which the influence belongs
   dynamicSystem *ds;
+
+  /// indicates whether the influece is currently active
   int active;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(influence);
   DECLARE_PARENT_CLASS(synObject);
   
+  /// destructor
   ~influence(void) {
     if (ds) ds->removeInfluence(this);
     ds = NULL;
   }
+
+  /// applies forces/torques to mechanism(s); should be supplied by subclasses
   virtual int apply(void) = 0;
 };
 
+/**
+ * dofInfluence - adds forces/torques to a mechanism's T vector
+ * The dofInfluence acts on a mechanism in joint space, rather than	
+ * cartesian space.  a pointer to a vector Tcmd tells the dofInfluence
+ * where to get the forces to apply.  This vector must have the same
+ * size as the mechanism's T vector, i.e. the # DOFs of the mechanism.
+ * This class, along with the dynoTimer, provide convenient hooks for
+ * controller classes in user libraries.
+ */
+class dofInfluence : public influence {
+ public:
+  MAKE_COVER_FUNCTIONS(dofInfluence);
+  DECLARE_PARENT_CLASS(influence);
+
+  /// the mechanism 
+  mechanism *mech;
+
+  /// a pointer to the vector containing the current torque command
+  vector *Tcmd;
+
+  /// constructor.  mech and Tcmd must be set later
+  dofInfluence(void) { mech = NULL; Tcmd = NULL; }
+
+  /// constructor
+  dofInfluence(mechanism *M, vector *tcmd) { mech = M; Tcmd = tcmd; }
+  
+  /// adds *Tcmd to mech->T
+  int apply(void);
+};
+
+/**
+ * uniformField - applies a force proportional to mass to every link.
+ * The uniformField class provides an easy way to add gravity (or 
+ * gravity-like forces) to all links in a dynamicSystem.  The force
+ * for each link is computed as acc*link::mass, where acc is a triple
+ * indicating direction and magnitude.  For example, acc = (0, 0, -9.8)
+ * would correspond to a gravitational acceleration of 9.8m/s^2 acting 
+ * in the -z direction.
+ */
 class uniformField : public influence {
 public:
   MAKE_COVER_FUNCTIONS(uniformField);
   DECLARE_PARENT_CLASS(influence);
 
-  triple force;
+  /// the direction and magnitude of the acceleration felt by each link
+  triple acc;
 
-  uniformField(void) { force = 0; }
-  uniformField(const triple &Force) { force = Force; }
+  /// constructor
+  uniformField(void) { acc = 0; }
+
+  /// constructor
+  uniformField(const triple &Acc) { acc = Acc; }
+
+  /// applies a force of acc*link::mass to each link in the system
   int apply(void);
 };
 
+/**
+ * dampedSpring - a spring and dash-pot influence
+ * FINISH
+ */
 class dampedSpring : public influence {
 public:
   MAKE_COVER_FUNCTIONS(dampedSpring);
   DECLARE_PARENT_CLASS(influence);
 
+  /// position & velocity gains; force = kp*(dist-restLength) - kv*vel
   double kp, kv;
+
+  /// resting length of spring
   double restLength;
 
+  /// the links acted on by the spring. l2 may be NULL.
   link *l1, *l2;
+
+  /** the body points on l1 & l2 to which the spring force is applied.
+   * when l2 is NULL, bodyPt2 is the world-space location of one
+   * end of the spring.
+   */
   triple bodyPt1, bodyPt2;
+
+  /// the last force applied by the spring; used when in a singular case.
   triple lastForce;
 
+  /// constructor.
   dampedSpring(void) { active = 0; }
 
+  /// constructor for a spring between a link and fixed world point
   dampedSpring(link *L1, const triple &bodyPoint, const triple &worldPt,
 	       double restLength = -1);
+
+  /// constructor for a spring between points on two links
   dampedSpring(link *L1, const triple &bodyPoint1, 
 	       link *L2, const triple &bodyPoint2,
 	       double restLength = -1);
+
+  /// applies the spring force
   int apply(void);
 };
 

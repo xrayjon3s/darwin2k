@@ -22,7 +22,7 @@
 
 #define D2K_INTERNAL
 #include <globals.h>  
-
+#include <dyno.h>
 #include <configuration.h>
 #include <evaluator.h>
 #include <metric.h>
@@ -380,7 +380,7 @@ void stateDependentMetric::print(FILE *fp) {
 //
 //////////////////////////////////////////////////////////////////////
 void timeMetric::evaluate(evaluator *ev) {
-  elapsed = ev->currentTime;
+  elapsed = ev->ds->currentTime();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -471,7 +471,7 @@ void peakTorqueMetric::evaluate(evaluator *ev) {
     }
   }
 
-  addVal(maxTorque, ev->currentTime);
+  addVal(maxTorque, ev->ds->currentTime());
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -485,16 +485,16 @@ void peakVelocityMetric::evaluate(evaluator *ev) {
   serialChain *c;
   double maxVel = 0;
 
-  for (i = 0; i < ev->cfg->numChains(); i++) {
-    c = ev->cfg->getChain(i);
+  for (i = 0; i < ev->cfg->mech->numJoints(); i++) {
+    joint *jt = ev->cfg->mech->getJoint(i);
     
-    for (j = 0; j < c->numJoints(); j++) {
-      double vel = fabs(c->getJoint(j)->dval);
+    for (j = 0; j < jt->dim(); j++) {
+      double vel = fabs(jt->vel(j));
       if (vel > maxVel) maxVel = vel;
     }
   }
 
-  addVal(maxVel, ev->currentTime);
+  addVal(maxVel, ev->ds->currentTime());
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -507,15 +507,15 @@ void powerMetric::evaluate(evaluator *ev) {
   serialChain *c;
   double power = 0;
 
-  for (i = 0; i < ev->cfg->numChains(); i++) {
-    c = ev->cfg->getChain(i);
-    for (j = 0; j < c->numJoints(); j++) {
-      const joint *jt = c->getJoint(j);
-      power += c->power(j);
+  for (i = 0; i < ev->cfg->mech->numJoints(); i++) {
+    joint *jt = ev->cfg->mech->getJoint(i);
+
+    for (j = 0; j < jt->dim(); j++) {
+      power += ev->cfg->power(jt, j);
     }
   }
 
-  addVal(power, ev->currentTime);
+  addVal(power, ev->ds->currentTime());
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -524,7 +524,7 @@ void powerMetric::evaluate(evaluator *ev) {
 //
 //////////////////////////////////////////////////////////////////////
 void stabilityMetric::evaluate(evaluator *ev) {
-  addVal(ev->cfg->computeEnergyStability(), ev->currentTime);
+  addVal(ev->cfg->computeEnergyStability(), ev->ds->currentTime());
 }
 
 
@@ -559,7 +559,7 @@ void rotationErrorMetric::evaluate(evaluator *ev) {
     }
   }
   if (numPaths > 0) error /= numPaths;
-  addVal(error, ev->currentTime);
+  addVal(error, ev->ds->currentTime());
   //cout << "error " << simTime << " " << error << endl;
 }
 
@@ -599,7 +599,7 @@ void positionErrorMetric::evaluate(evaluator *ev) {
     }
   }
   if (numPaths > 0) error /= numPaths;
-  addVal(error, ev->currentTime);
+  addVal(error, ev->ds->currentTime());
   //cout << "error " << simTime << " " << error << endl;
 }
 
@@ -665,31 +665,30 @@ void actuatorSaturationMetric::evaluate(evaluator *ev) {
   double dt, t;
 
   if (len == 0) {
-    dt = ev->currentTime;
+    dt = ev->ds->currentTime();
     t = 0;
   } else {
-    dt = ev->currentTime - time[len-1];
+    dt = ev->ds->currentTime() - time[len-1];
     t = time[len-1];
   }
 
-  for (i = 0; i < cfg->chains->n; i++) {
-    serialChain *c = cfg->getChain(i);
-
-    for (j = 0; j < c->numJoints(); j++, k++) {
-      joint *jt = c->getJoint(j);
+  for (i = 0; i < cfg->mech->numJoints(); i++) {
+    joint *jt = cfg->mech->getJoint(j);
+    
+    for (j = 0; j < jt->dim(); j++, k++) {
       double sat;
-      if (jt->locked) {
+      if (jt->isLocked(j)) {
 	sat = 0;
       } else {
-	sat = fabs(jt->torque/jt->maxTorque()) - lowLimit;
+	sat = fabs(jt->torque(j)/cfg->maxTorque(jt, j)) - lowLimit;
 	if (sat > 0) {
-	  if (fabs(jt->torque) > peakTorque[k]) {
-	    peakTorque[k] = fabs(jt->torque);
+	  if (fabs(jt->torque(j)) > peakTorque[k]) {
+	    peakTorque[k] = fabs(jt->torque(j));
 	  }
 	  timeSaturated += dt;
 	  if (sat > maxSat) maxSat = sat;
 	} 
-	sat = fabs(jt->torque/jt->contTorque());
+	sat = fabs(jt->torque(j)/cfg->contTorque(jt, j));
       }
 
       // compute a running average of torque for each joint
@@ -700,7 +699,7 @@ void actuatorSaturationMetric::evaluate(evaluator *ev) {
   }
   if (maxSat > 1e-6) maxSat += lowLimit;
 
-  addVal(maxSat, ev->currentTime);
+  addVal(maxSat, ev->ds->currentTime());
 }
 
 void actuatorSaturationMetric::computeStats(void) {
@@ -724,9 +723,8 @@ void actuatorSaturationMetric::computeStats(void) {
       if (verboseLevel >= SO_DEBUG) {
 	if (peakTorque[k] > 0 || temp > 0) {
 	  joint *jt = c->getJoint(j);
-	  logPrintf("  module %s [ref = %d] (chain %d, joint %d): \n",
-		    jt->mod->className(),
-		    jt->mod->ref, i, j);
+	  logPrintf("  module %s (chain %d, joint %d): \n",
+		    jt->owner->className(),i, j);
 	}
 	if (avgTorque[k] >= lowLimit) {
 	  logPrintf("    cont. saturation = %g\n", avgTorque[k]);
@@ -823,27 +821,26 @@ void continuousSaturationMetric::evaluate(evaluator *ev) {
   double dt, t;
 
   if (len == 0) {
-    dt = ev->currentTime;
+    dt = ev->ds->currentTime();
     t = 0;
   } else {
-    dt = ev->currentTime - time[0];
+    dt = ev->ds->currentTime() - time[0];
     t = time[0];
   }
 
-  for (i = 0; i < cfg->chains->n; i++) {
-    serialChain *c = cfg->getChain(i);
+  for (i = 0; i < cfg->mech->numJoints(); i++) {
+    joint *jt = cfg->mech->getJoint(i);
 
-    for (j = 0; j < c->numJoints(); j++, k++) {
-      joint *jt = c->getJoint(j);
-      if (jt->locked) {
+    for (j = 0; j < jt->dim(); j++, k++) {
+      if (jt->isLocked(j)) {
 	avgTorque[k] = (avgTorque[k]*t + 0*dt) / (t+dt);
       } else {
-	double sat = fabs(jt->torque/jt->contTorque());
+	double sat = fabs(jt->torque(j)/cfg->contTorque(jt, j));
 	avgTorque[k] = (avgTorque[k]*t + sat*dt) / (t+dt);
       }
     }
   }
-  time[0] = elapsed = ev->currentTime;
+  time[0] = elapsed = ev->ds->currentTime();
   len = 1; 
 }
 
@@ -885,7 +882,7 @@ void continuousSaturationMetric::computeStats(void) {
 void linkDeflectionMetric::evaluate(evaluator *ev) {
   configuration *cfg = ev->cfg;
 
-  addVal(cfg->linearDeflection, ev->currentTime);
+  addVal(cfg->linearDeflection, ev->ds->currentTime());
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -910,6 +907,6 @@ void collisionMetric::evaluate(evaluator *ev) {
 
   if (!cd) return;
 
-  addVal(cd->numCollisions, ev->currentTime);
+  addVal(cd->numCollisions, ev->ds->currentTime());
 }
 

@@ -27,12 +27,11 @@
 #include <configuration.h>
 #include <evaluator.h>
 #include <terrain.h>
-#include <obstacles.h>
 #include <collision.h>
-#include <solver.h>
+#include <dynoSolver.h>
 #include <roverEval.h>
 #include <paramParser.h>
-#include <constraint.h>
+#include <dynoConstraint.h>
 #include <locomotion.h>
 #include <synDB.h>
 #include <synDisp.h>
@@ -139,7 +138,7 @@ int roverEvaluator::postComponentInit(void) {
   tgen = (terrainGenerator *)getEvComponentByClassName(terrainGenerator, 1);
   tcd = (collisionDetector *)getEvComponentByLabel("terrainIntersector");
   cd = (collisionDetector *)getEvComponentByLabel("collisionDetector");
-  solver = (DEsolver *)getEvComponentByClassName(DEsolver, 1);
+  solver = (dynoSolver *)getEvComponentByClassName(dynoSolver, 1);
   return 1;
 }
 

@@ -208,6 +208,7 @@ module *module::instantiate(module *prototype, handedness which) {
 
 int module::makeConnection(attachment *att, module *otherModule) { 
   connector *c1, *c2;
+  int error;
 
   if (att->connectorID >= numConnectors() || att->connectorID < 0) {
     if (verboseLevel >= SO_ERRORS) {
@@ -235,7 +236,12 @@ int module::makeConnection(attachment *att, module *otherModule) {
 	     att->twist.val*M_PI/180.0 :
 	     -att->twist.val*M_PI/180.0);
  
-  if (!connection::makeConnection(connection::RIGID, c1, c2)) return 0;
+  new connection(c1, c2, 0, error);
+  if (error) {
+    logError("module::makeConnection");
+    logPrintf("  error in connection::connection (see above)\n");
+    return 0;
+  }
   return 1;
 }
 
@@ -262,8 +268,7 @@ void module::assignConnectorIDs(void) {
     
     for (int j = 0; j < p->connectors->n; j++) {
       connector *c = p->getConnector(j);
-      if (c->getConnection() && 
-	  c->getConnection()->type != connection::RIGID) {
+      if (c->getConnection() && c->getConnection()->isJoint()) {
 	c->id = curId++;
       }
     }
@@ -274,8 +279,7 @@ void module::assignConnectorIDs(void) {
     
     for (int j = 0; j < p->connectors->n; j++) {
       connector *c = p->getConnector(j);
-      if (c->getConnection() && 
-	  c->getConnection()->type == connection::RIGID) {
+      if (c->getConnection() && !c->getConnection()->isJoint()) {
 	c->id = curId++;
       }
     }
@@ -667,7 +671,8 @@ void printLimits(configuration *cfg) {
   for (int i = 0; i < cfg->numChains(); i++) {
     serialChain *c = cfg->getChain(i);
     logPrintf("chain %d\n", i);
-    
+#if 0	
+    // FINISH - printLimits
     for (int j = 0; j < c->joints->n; j++) {
       double mv = c->maxVel(j)/2;
       double mt = c->maxTorque(j, mv)/2;
@@ -678,6 +683,7 @@ void printLimits(configuration *cfg) {
       logPrintf("  stiction: %.3f  dynamicFriction(mv) = %.3f\n",
 		c->stiction(j), c->dynamicFriction(j, c->maxVel(j)));
     }
+#endif
   }
 }
 

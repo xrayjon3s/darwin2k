@@ -23,7 +23,7 @@
 #include <globals.h>
 #include <ffModules.h>
 #include <synDB.h>
-#include <geometry.h>
+#include <dynoGeometry.h>
 #include <components.h>
 
 int initializeUserEvalDB(void) {

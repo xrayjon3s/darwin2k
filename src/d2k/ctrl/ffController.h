@@ -54,9 +54,8 @@ public:
   virtual int readParams(paramParser *parser);
 
   // inherited from sriController
-  virtual int computeTorqueCommand(double currentTime,
-				   double dt);
-  virtual int computeAccelerationCommand(double currentTime, double dt);
+  virtual int computeTorqueCommand(double currentTime);
+  virtual int computeAccelerationCommand(double currentTime);
   virtual int madeProgress(double currentTime);
 
   // other stuff

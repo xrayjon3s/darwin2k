@@ -27,22 +27,16 @@
 #include <pathEvaluator.h>
 #include <paramParser.h>
 #include <matrixAux.h>
-#include <obstacles.h>
 #include <collision.h>
 #include <payload.h>
 #include <path.h>
 #include <sriController.h>
-#include <solver.h>
-#include <motionPlanner.h>
 
 DEFINE_CLASS_ID(pathEvaluator);
 
 pathEvaluator::pathEvaluator(void) {
-  mp = NULL; // allocated as needed in evaluateConfiguration();
   ctrl = NULL;
   cd = NULL;
-  dynSolver = NULL;
-  kinSolver = NULL;
 
   useDynamicSimulation = 0;
  
@@ -91,7 +85,7 @@ int pathEvaluator::init(configuration *Cfg) {
 
   for (i = 0; i < numBasePoses; i++) {
     basePose[i] = new double[6];
-    startState[i] = new vector(cfg->stateSize);
+    startState[i] = new vector(cfg->mech->stateSize);
   }
 
   normalize(originOrientation);
@@ -221,24 +215,11 @@ int pathEvaluator::postComponentInit(void) {
   if (!cd) {
     cd = (collisionDetector *)getEvComponentByClassName(collisionDetector, 1);
   }
-  mp = (motionPlanner *)getEvComponentByClassName(motionPlanner, 1);
   ctrl = (sriController *)getEvComponentByClassName(sriController, 1);
-  kinSolver = (DEsolver *)getEvComponentByLabel("kinematicSolver"); 
-  dynSolver = (DEsolver *)getEvComponentByLabel("dynamicSolver");
-  mpSolver = (DEsolver *)getEvComponentByLabel("plannerSolver");
   
-  if (!kinSolver) kinSolver = dynSolver;
-  if (!dynSolver) dynSolver = kinSolver;
-  if (!mpSolver) mpSolver = kinSolver;
   if (!ctrl) {
     logError("pathEvaluator::postComponentInit");
     logPrintf("  sriController required.\n");
-    return 0;
-  }
-
-  if (!dynSolver || !kinSolver) {
-    logError("pathEvaluator::postComponentInit");
-    logPrintf("  no DEsolver specified for kinSolver or dynSolver\n");
     return 0;
   }
 
@@ -273,18 +254,19 @@ int pathEvaluator::findBasePoses(void) {
   int reachedStart;
   double lastDt;
   double lastProgressTime;
+  int madeProgress;
   
   cfg->trackEndpointChanges = 1;
 
-  vector *initPose = cfg->mech->allocateStateVector();
-  cfg->mech->saveState(*initPose);
+  vector *initPose = new vector(cfg->mech->stateSize);
+  cfg->mech->getState(initPose->elem(), NULL);
 
   //
   // find base pose
   //
   lastProgressTime = 0;
   for (i = 0; i < numBasePoses; i++) {
-    cfg->mech->setState(*initPose);
+    cfg->mech->setState(initPose->elem(), NULL);
     // set tool paths
     for (j = 0; j < numPaths(i); j++) { 
       genericPath *p = getPath(i, j);
@@ -302,7 +284,7 @@ int pathEvaluator::findBasePoses(void) {
       cfg->setBaseCost(baseCost);
     
       do {
-	lastDt = kinSolver->adaptiveStep(dt);
+	lastDt = ds->stepForward(dt);
 	updateDisplay();
 	reachedStart = 1;
 	for (j = 0; j < numPaths(i); j++) {
@@ -311,12 +293,16 @@ int pathEvaluator::findBasePoses(void) {
 	    break; 
 	  }
 	}
-	if (kinSolver->madeProgress) lastProgressTime = kinSolver->currentTime;
+	madeProgress = 0;
+	if (ctrl->madeProgress(ds->currentTime())) {
+	  lastProgressTime = ds->currentTime();
+	  madeProgress = 1;
+	}
       } while ((cfg->dposition/lastDt > posThresh[0] || 
 		cfg->dorientation/lastDt > orientationThresh[0] ||
-		kinSolver->madeProgress) &&
-	       (kinSolver->currentTime - lastProgressTime < 1.0) &&
-	       kinSolver->currentTime < simTimeout &&
+		madeProgress) &&
+	       (ds->currentTime() - lastProgressTime < 1.0) &&
+	       ds->currentTime() < simTimeout &&
 	       !checkTimeout() &&
 	       !reachedStart && ctrl->singularCount < 10);
     }
@@ -338,7 +324,7 @@ int pathEvaluator::findBasePoses(void) {
     ctrl->lastTime = -1;
 
     do {
-      lastDt = kinSolver->adaptiveStep(dt);
+      lastDt = ds->stepForward(dt);
       updateDisplay();
       reachedStart = 1;
       for (j = 0; j < numPaths(i); j++) {
@@ -347,12 +333,16 @@ int pathEvaluator::findBasePoses(void) {
 	  break;
 	}
       }
-      if (kinSolver->madeProgress) lastProgressTime = kinSolver->currentTime;
+      madeProgress = 0;
+      if (ctrl->madeProgress(ds->currentTime())) {
+	lastProgressTime = ds->currentTime();
+	madeProgress = 1;
+      }
     } while ((cfg->dposition/lastDt > posThresh[1] || 
 	      cfg->dorientation/lastDt > orientationThresh[1] ||
-	     kinSolver->madeProgress) &&
-	     (kinSolver->currentTime - lastProgressTime < 1.0) &&
-	     kinSolver->currentTime < simTimeout &&
+	      madeProgress) &&
+	     (ds->currentTime() - lastProgressTime < 1.0) &&
+	     ds->currentTime() < simTimeout &&
 	     !checkTimeout() && 
 	     !reachedStart && ctrl->singularCount < 10);
     
@@ -362,7 +352,7 @@ int pathEvaluator::findBasePoses(void) {
 		  posThresh[1]);
 	logPrintf("  omega: %g  thresh: %g\n", cfg->dorientation/lastDt, 
 		  orientationThresh[1]);
-	logPrintf("  madeProgress: %d\n", kinSolver->madeProgress);
+	logPrintf("  madeProgress: %d\n", madeProgress);
 	logPrintf("  singularCount: %d\n", ctrl->singularCount);
 	logPrintf("  checkTimeout(): %d\n", checkTimeout());
       }
@@ -376,7 +366,7 @@ int pathEvaluator::findBasePoses(void) {
       return i;
     }
 
-    cfg->getState(startState[i]->elem(), 0);
+    cfg->mech->getState(startState[i]->elem(), 0);
 
     ((baseModule *)(cfg->base))->getKinematicState(basePose[i]);
   }
@@ -401,9 +391,9 @@ int pathEvaluator::evaluateConfiguration(void) {
   int poseForPath = 0;
   clock_t c0, c1, c2, c3;
   int dynamicsActive;
-  DEsolver *solver;
   vector currentState;
   double lastProgressTime;
+  int madeProgress;
   
   extern void setMinSV(double);
 
@@ -416,14 +406,11 @@ int pathEvaluator::evaluateConfiguration(void) {
   initDisplay();
   updateDisplay(); 
 
-  solver = kinSolver;
-  solver->setController(ctrl);
-
   c0 = clock();
   foundPoses = findBasePoses();
   resetMetrics(&metrics);
 
-  currentState.resize(cfg->stateSize);
+  currentState.resize(cfg->mech->stateSize);
 
   if (foundPoses == 0) {
     if (verboseLevel >= SO_INFO) logPrintf("Couldn't find initial pose.\n");
@@ -454,7 +441,6 @@ int pathEvaluator::evaluateConfiguration(void) {
   cfg->trackEndpointChanges = 1;
   //ctrl->minRate = posThresh[2]/10;
   ctrl->lastTime = -1;
-  solver->currentTime = 0;
     
   cfg->setChainCost(simChainCost);
   cfg->setBaseCost(baseCost);
@@ -470,7 +456,10 @@ int pathEvaluator::evaluateConfiguration(void) {
   }
 
   if (useDynamicSimulation) {
+    ds->setMode(dynamicSystem::DYNAMIC);
     dynamicsActive = 1;
+  } else {
+    ds->setMode(dynamicSystem::KINEMATIC);
   }
 
   int numPasses = useDynamicSimulation && dynamicsActive ? 2 : 1;
@@ -483,16 +472,10 @@ int pathEvaluator::evaluateConfiguration(void) {
     if (dpc) dpc->setToWorst();
 
     if (pass == 1) {
-      solver = dynSolver;
-      solver->useDynamics = 1;
-      if (dynSolver != kinSolver) solver->setController(ctrl); 
-      if (useDynamicSimulation) {
-	// by default, dynamics are active if useDynamicSimulation is true
-	cfg->initializeDynamics();
-      }
+      ds->setMode(dynamicSystem::DYNAMIC);
     }
     
-    solver->reset();
+    ds->reset();
 
     for (i = 0; i < metrics.n; i++) {
       metric *m = getMetric(i);
@@ -506,10 +489,10 @@ int pathEvaluator::evaluateConfiguration(void) {
 	if (verboseLevel >= SO_INFO) {
 	  logPrintf("base pose %d\n", pathnum);
 	}
-	*cfg->vel = 0;
-	*cfg->acc = 0;
+	cfg->vel = 0;
+	cfg->mech->acc = 0;
 
-	cfg->setState(startState[pathnum]->elem(), 0); 
+	cfg->mech->setState(startState[pathnum]->elem(), 0); 
 
 	if (ctrl->mode != sriController::NORMAL) {
 	  ctrl->setMode(sriController::NORMAL);
@@ -542,8 +525,8 @@ int pathEvaluator::evaluateConfiguration(void) {
       reachedEnd = 0;
   
       if (poseForPath) do {
-	actualDt = solver->adaptiveStep(displayDt);
-	currentTime = solver->currentTime;
+	actualDt = ds->stepForward(displayDt);
+	ds->currentTime();
 
 	if (cd) cd->checkCollisions();
 	if (pass == 0) cfg->computeTorques();
@@ -569,13 +552,16 @@ int pathEvaluator::evaluateConfiguration(void) {
 	  }
 	}
 	if (updateDisplay()) break;
-	if (solver->madeProgress) lastProgressTime = solver->currentTime;
+	if (ctrl->madeProgress(ds->currentTime())) {
+	  lastProgressTime = ds->currentTime();
+	  madeProgress = 1;
+	}
       } while (!reachedEnd && 
 	       (cfg->dposition/actualDt > posThresh[2] || 
 		cfg->dorientation/actualDt > orientationThresh[2] ||
-		solver->madeProgress) &&
-	       (solver->currentTime - lastProgressTime < 1.0) &&
-	       solver->currentTime < simTimeout && !checkTimeout() && 
+		madeProgress) &&
+	       (ds->currentTime() - lastProgressTime < 1.0) &&
+	       ds->currentTime() < simTimeout && !checkTimeout() && 
 	       ctrl->singularCount < 30 && stability > 0);
 
       if (!reachedEnd) {
@@ -586,9 +572,9 @@ int pathEvaluator::evaluateConfiguration(void) {
 		    posThresh[2]);
 	  logPrintf("  omega: %g  thresh: %g\n", cfg->dorientation/actualDt, 
 		    orientationThresh[2]);
-	  logPrintf("  madeProgress: %d\n", solver->madeProgress);
-	  logPrintf("  currentTime: %g  timeout: %g\n", 
-		    solver->currentTime, simTimeout);
+	  logPrintf("  madeProgress: %d\n", madeProgress);
+	  logPrintf("  currentTime(): %g  timeout: %g\n", 
+		    ds->currentTime(), simTimeout);
 	  logPrintf("  singularCount: %d  stability: %g\n",
 		    ctrl->singularCount, stability);
 	  logPrintf("  checkTimeout(): %d\n", checkTimeout());
@@ -625,7 +611,7 @@ int pathEvaluator::evaluateConfiguration(void) {
 	      cmds->n;
 	  
 	    while (!ctrl->moveToState(cmds, jointCmds, actualDt) &&
-		   solver->currentTime < simTimeout && 
+		   ds->currentTime() < simTimeout && 
 		   ctrl->singularCount < 50 && !checkTimeout()) { 
 	      if (updateDisplay()) {
 		failed = 1;
@@ -633,7 +619,7 @@ int pathEvaluator::evaluateConfiguration(void) {
 	      }
 	      if (pass == 0) cfg->computeTorques();
 	      if (dm) cfg->computeDeflections();
-	      currentTime = solver->currentTime;
+	      currentTime() = ds->currentTime();
 	      applyMetrics(&metrics, this, 0, 1);
 	      if (sm) stability = sm->val[sm->len-1];
 	      else stability = cfg->computeEnergyStability();
@@ -673,14 +659,11 @@ int pathEvaluator::evaluateConfiguration(void) {
     if (verboseLevel >= SO_INFO) logPrintf("setting time to max.\n");
     if (tm) tm->setToWorst();
   } else {
-    if (tm) tm->elapsed = solver->currentTime;
+    if (tm) tm->elapsed = ds->currentTime();
   }
 
   if (verboseLevel >= SO_INFO) {
-    kinSolver->printNumSteps(logFP);
-    if (dynSolver != kinSolver) dynSolver->printNumSteps(logFP);
-    if (mpSolver != kinSolver) mpSolver->printNumSteps(logFP);
-
+#if 0
     logPrintf("findBasePoses: %g seconds\n", (c1-c0)/(double)CLOCKS_PER_SEC);
     logPrintf("eval:          %g seconds\n", (c2-c1)/(double)CLOCKS_PER_SEC);
     if (pass == 1) {
@@ -690,6 +673,7 @@ int pathEvaluator::evaluateConfiguration(void) {
       logPrintf("dynamic eval:  %g seconds\n", (c3-c2)/(double)CLOCKS_PER_SEC);
       logPrintf("total:         %g seconds\n", (c3-c0)/(double)CLOCKS_PER_SEC);
     }
+#endif
   }
   cleanupDisplay();
 

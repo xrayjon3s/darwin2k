@@ -26,7 +26,6 @@
 #include <parseCfg.h>
 #include <path.h>
 #include <visPath.h>
-#include <obstacles.h>
 #include <simControl.h>
 #include <matrixAux.h>
 #include <metric.h>

@@ -1,10 +1,8 @@
 SUBDIRS = \
  walker \
- ff \
- rover \
- sky
+ ff
 
-# ffw \
+# sky 
 
 dist-hook:
 	mkdir $(distdir)/ap

@@ -2,9 +2,9 @@
 #pragma hdrstop
 
 #include <tether.h>
-#include <svals.h>
-#include <svOps.h>
-#include <constraint.h>
+#include <dynoSvals.h>
+#include <dynoSvOps.h>
+#include <dynoConstraint.h>
 
 DEFINE_CLASS_ID(tetherModule);
 
@@ -81,7 +81,7 @@ int tetherModule::createGeometry(handedness whichSide) {
   p1->addMPolyList(tubeList);
   delete tubeList;
 
-  p1->addLowDetailMPoly(lowDetailTube);
+  p1->addBPoly(lowDetailTube);
   p1->addMPoly(gearboxPoly);
   p1->addMPoly(motorPoly);
 
@@ -99,11 +99,11 @@ int tetherModule::createGeometry(handedness whichSide) {
     c2->rotate(tmatrix::y, M_PI);
   }
 
-  connection *cn = 
-    connection::makeConnection(connection::ROTATING, c1, c2, 0, this);
-  cn->useLimits = false;
-  cn->max = M_PI/2;
-  cn->min = -M_PI/2;
+  joint *jt = 
+    new joint(c1, c2, 0, joint::REVOLUTE, errors, this);
+  jt->limits[0] = 0;
+  jt->max(0) = M_PI/2;
+  jt->min(0) = -M_PI/2;
 
   c2 = new connector(p2);
   c2->frame = tmatrix(M_PI/2, 0, 0, 0, -d, l/2);
@@ -112,7 +112,7 @@ int tetherModule::createGeometry(handedness whichSide) {
   partPt = triple(0, orad,l/2);
   assignConnectorIDs();
 
-  return 1;
+  return (errors == 0);
 }
 
 int tetherModule::postInstantiationInit(void) {
@@ -129,8 +129,7 @@ int tetherModule::postInstantiationInit(void) {
 
     for (int j = 0; j < c->numJoints(); j++) {
       joint *jt = c->getJoint(j);
-      if (jt->mod == this) {
-	reelIndex = j;
+      if (jt->owner == this) {
 	reel = jt;
 	i = cfg->numChains(); 
 	break;
@@ -162,17 +161,17 @@ int tetherModule::postInstantiationInit(void) {
 
 int tetherModule::addDynamicConstraints(void) { 
   // we won't reference lDotDot; let the tether constraint do it
-  lDotDot = new svScalarResult(cfg->numDOFs + 1);
-  *lDotDot = r * (*c->sv->thetaDotDot[reelIndex]);
+  lDotDot = new svScalarResult(reel->accS[0]->n);
+  *lDotDot = r * (*reel->accS[0]);
   lDotDot->name = "lDotDot";
   lDotDot->print(0);
 
-  tc = new tetherConstraint(cfg, reelBase->l, bodyPt, anchorPt, 
+  tc = new tetherConstraint(reelBase->l, bodyPt, anchorPt, 
 			    &len, lDotDot);
-  cfg->addConstraint(tc);
+  tc->addToSystem();
 
   double currentLen = abs(reelBase->l->T(bodyPt) - anchorPt);
-  l0 = currentLen - reel->val/r;
+  l0 = currentLen - reel->pos(0)/r;
   if (verboseLevel >= SO_INFO) {
     logPrintf("tetherModule::addDynamicConstraints");
     logPrintf("len = %.3f  currentLen = %.3f  l0 = %.3f\n", len, currentLen,
@@ -192,10 +191,10 @@ int tetherModule::updateConstraintDynamicValues(void) {
     return 0;
   }
   if (len >= 0) {
-    len = reel->val*r + l0;
+    len = reel->pos(0)*r + l0;
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("tetherModule::updateConstraintValues");
-      logPrintf("tether:  jt = %.3f  len = %.3f \n", reel->val, len);
+      logPrintf("tether:  jt = %.3f  len = %.3f \n", reel->pos(0), len);
     }
   }
 
@@ -204,7 +203,7 @@ int tetherModule::updateConstraintDynamicValues(void) {
 
 int tetherModule::activate(double l) {
   len = l;
-  l0 = len - reel->val/r;
+  l0 = len - reel->pos(0)/r;
   if (verboseLevel >= SO_INFO) {
     logPrintf("tetherModule::activate:  len = %.3f  l0 = %.3f\n", len, l0);
   }
@@ -224,7 +223,7 @@ int tetherModule::setAnchor(const triple &newAnchorPt, int setLength) {
   }
   if (setLength) {
     len = abs(anchorPt - reelBase->l->T(bodyPt));
-    l0 = len - reel->val*r;
+    l0 = len - reel->pos(0)*r;
     if (verboseLevel >= SO_INFO) {
       logPrintf("tetherModule::setAnchor");
       logPrintf("  new length: %.3f   l0: %.3f\n", len, l0);

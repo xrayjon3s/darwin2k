@@ -25,26 +25,85 @@
 
 DEFINE_CLASS_ID(controller);
 
+static int ctrlTimerCB(void *userData, dynoTimer *tm, double t, 
+		       dynoTimer::timerAction &action) {
+  controller *ctrl = (controller *)userData;
+  int retval;
+
+  if (!userData) {
+    logError("ctrlTimerCB");
+    logPrintf("  no controller supplied through userData argument\n");
+    return 0;
+  }
+
+  if (ctrl->cfg->mech->ds->useDynamics()) {
+    retval = ctrl->computeTorqueCommand(t);
+  } else {
+    retval = ctrl->computeAccelerationCommand(t);
+  }
+  if (retval) {
+    double tempDt = ctrl->maxDt();
+    if (tempDt > 0) {
+      ctrl->timer->dt = tempDt;
+    } else {
+      logWarning("ctrlTimerCB");
+      logPrintf("  ignoring bad maxDt from %s: %g  (should be > 0)\n",
+		ctrl->className(), tempDt);
+    }
+  } else {
+    logError("ctrlTimerCB");
+    logPrintf("  %s failed to compute command\n", ctrl->className());
+  }
+
+  return retval;
+}
+
 controller::controller(void) {
   cfg = NULL;
+  inf = NULL;
 
-  _maxDt = 0.06;
+  _maxDt = 0.03;
 }
 
 controller::~controller(void) {
   cfg = NULL;
+  inf = NULL;
 }
 
 int controller::init(configuration *Cfg) {
   cfg = Cfg;
+  mech = cfg->mech;
   
-  accCmd.resize(cfg->acc->size());
-  Tcmd.resize(cfg->acc->size());
+  accCmd.resize(mech->acc.size());
+  Tcmd.resize(mech->T.size());
 
   accCmd = 0;
   Tcmd = 0;
 
+  inf = new dofInfluence(mech, &Tcmd);
+  if (!mech->ds->addInfluence(inf)) {
+    logError("controller::init");
+    logPrintf("  couldn't add influence to system\n");
+    return 0;
+  }
+
+  timer = new dynoTimer(mech->ds, ctrlTimerCB, maxDt(),
+			this);
+  if (!mech->ds->addTimer(timer)) {
+    logError("controller::init");
+    logPrintf("  couldn't add timer to system\n");
+    return 0;
+  }
+
   return 1;
+}
+
+int controller::cleanup(void) {
+  if (inf) {
+    delete inf;
+    inf = NULL;
+  }
+  return evComponent::cleanup();
 }
 
 int controller::readParams(paramParser *parser) {
@@ -55,4 +114,5 @@ int controller::readParams(paramParser *parser) {
   }
   return 1;
 }
+
 

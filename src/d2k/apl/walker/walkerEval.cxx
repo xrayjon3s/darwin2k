@@ -22,7 +22,7 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
-
+#include <dyno.h>
 #include <evComponent.h>
 #include <paramParser.h>
 #include <configuration.h>
@@ -33,12 +33,11 @@
 #include <walkerModules.h> 
 #include <synDB.h>
 #include <path.h>
-#include <solver.h>
 #include <collision.h>
 #include <ffController.h>
 #include <time.h>
 #include <bases.h>
-#include <svals.h>
+#include <dynoSvals.h>
 
 DEFINE_CLASS_ID(walkerEvaluator);
 
@@ -142,8 +141,6 @@ int walkerEvaluator::postComponentInit(void) {
 
 int walkerEvaluator::init(configuration *Cfg) {
   int retval = pathEvaluator::init(Cfg);
-
-  if (useDynamicSimulation) cfg->initializeDynamics();
 
   if (!IS_OF_TYPE(cfg->getModule(0), virtualBase, 1)) {
     if (verboseLevel > SO_NONE) {
@@ -302,10 +299,8 @@ void walkerEvaluator::initializePath(relativePath *p, int newPhase) {
   }
 
   if (verboseLevel >= SO_DEBUG) {
-    cfg->computeDynamics();
-    cfg->getBase()->sv->print();
-    cfg->getChain(0)->sv->print();
-    PRINT_MATRIX(*cfg->M);
+    cfg->mech->printDynamics(1);
+    PRINT_MATRIX(cfg->mech->M);
   }
 }
 
@@ -510,7 +505,7 @@ int walkerEvaluator::followPath(relativePath *p, int dynamicsActive,
   int failed = 0;
   triple trussStartPos = truss->l->x;
   clock_t start = clock();
-  DEsolver *solver;
+  dynoSolver *solver;
   double lastProgressTime;
   triple cg, origCG;
   double mass;
@@ -519,31 +514,24 @@ int walkerEvaluator::followPath(relativePath *p, int dynamicsActive,
   collisionMetric *cm;
   linkDeflectionMetric *dm = NULL;
   double startTime;
+  int madeProgress;
 
-  if (kinSolver == dynSolver) dynamicsActive = 1;
-
-  if (dynamicsActive) solver = dynSolver;
-  else solver = kinSolver;
-
-  if (verboseLevel >= SO_DEBUG) {
-    printf("dynamicsActive: %d useDynamics = %d\n", dynamicsActive,
-	   solver->useDynamics);
-    fflush(stdout);
+  if (dynamicsActive && ds->getMode() != dynamicSystem::DYNAMIC) {
+    ds->setMode(dynamicSystem::DYNAMIC);
   }
   
   dm = GET_METRIC_BY_NAME(linkDeflectionMetric);
   cm = GET_METRIC_BY_NAME(collisionMetric);
   if (cm && cm->active) checkCollisions = 1;
 
-  *cfg->vel = 0;
-  *cfg->acc = 0;
+  // FINISH - set mech velocity & acc to 0
+  cfg->mech->acc = 0;
   cfg->updatePose();
 
-  startTime = solver->currentTime;
+  startTime = ds->currentTime();
 
   do {
-    solver->adaptiveStep(dt);
-    currentTime = solver->currentTime;
+    ds->stepForward(dt);
 
     if (checkCollisions) cd->checkCollisions();
     if (cm && cm->active) cm->evaluate(this);
@@ -565,7 +553,12 @@ int walkerEvaluator::followPath(relativePath *p, int dynamicsActive,
     }
 
     if (updateDisplay()) break;
-    if (solver->madeProgress) lastProgressTime = solver->currentTime;
+
+    madeProgress = 0;
+    if (ctrl->madeProgress(ds->currentTime())) { 
+      lastProgressTime = ds->currentTime();
+      madeProgress = 1;
+    }
     if (dynamicsActive && abs(truss->l->x - trussStartPos) > 0.5) {
       failed = 1;
       if (verboseLevel >= SO_WARNINGS) {
@@ -574,20 +567,20 @@ int walkerEvaluator::followPath(relativePath *p, int dynamicsActive,
       break;
     }
   } while (!failed && !p->reachedEnd &&
-	   (solver->currentTime - lastProgressTime < 1.0) &&
-	   solver->currentTime < simTimeout && !checkTimeout() && 
-	   solver->currentTime-startTime < pathTimeout &&
+	   (ds->currentTime() - lastProgressTime < 1.0) &&
+	   ds->currentTime() < simTimeout && !checkTimeout() && 
+	   ds->currentTime()-startTime < pathTimeout &&
 	   ctrl->singularCount < 30);
  
   if (!p->reachedEnd) {
     if (verboseLevel >= SO_INFO) {
       printf("Couldn't complete path.\n");
       printf("  failed: %d\n", failed);
-      printf("  madeProgress: %d\n", solver->madeProgress);
+      printf("  madeProgress: %d\n", madeProgress);
       printf("  currentTime: %g  timeout: %g\n", 
-	     solver->currentTime, simTimeout);
+	     ds->currentTime(), simTimeout);
       printf("  pathTime: %g  pathTimeout: %g\n", 
-	     solver->currentTime-startTime, pathTimeout);
+	     ds->currentTime()-startTime, pathTimeout);
       printf("  singularCount: %d\n", ctrl->singularCount);
       printf("  checkTimeout(): %d\n", checkTimeout());
     }
@@ -665,10 +658,8 @@ int walkerEvaluator::walkAlongTruss(trussPath *tp, int doInitialMove) {
     more = initializeTrussPath(p, tp, phase);
 
     if (verboseLevel >= SO_DEBUG) {
-      cfg->computeDynamics();
-      cfg->getBase()->sv->print();
-      cfg->getChain(0)->sv->print();
-      PRINT_MATRIX(*cfg->M);
+      cfg->mech->printDynamics(1);
+      PRINT_MATRIX(cfg->mech->M);
     }
     if (firstTime) {
       p->currentPt = p->targetPt = 2;
@@ -682,15 +673,8 @@ int walkerEvaluator::walkAlongTruss(trussPath *tp, int doInitialMove) {
     if (success) updatePhase(1-phase);
     if (firstTime && doInitialMove) {
       // need to reset simulation time
-      currentTime = 0;
-      dynSolver->reset();
-      if (kinSolver != dynSolver) {
-	if (verboseLevel >= SO_INFO) {
-	  printf("resetting truss pose.\n");
-	  fflush(stdout);
-	}
-	initializeCfgAndTrussPoses();
-      }
+      ds->reset();
+      initializeCfgAndTrussPoses();
       firstTime = 0;
     }
   } while (more && success);
@@ -747,14 +731,6 @@ int walkerEvaluator::evaluateConfiguration(void) {
   cfg->setBaseCost(1.0);
   cfg->useLimits = 0;
   cfg->gravity = 0;
-
-  dynSolver->useDynamics = useDynamicSimulation;
-  dynSolver->setController(ffc);
-
-  if (kinSolver != dynSolver) {
-    kinSolver->useDynamics = 0;
-    kinSolver->setController(ffc);
-  }
 
   ///////////////////////////////////
   // walk along truss segment

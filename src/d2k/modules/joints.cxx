@@ -78,6 +78,7 @@ int elbowJoint::createGeometry(handedness which) {
 }
 
 int inlineRevolute::createGeometry(handedness which) {
+  int error = 0;
   part *p1 = createBlockPart(triple(getParam(0)->val,
 				    getParam(1)->val,
 				    getParam(2)->val/2.0), 400,
@@ -92,11 +93,15 @@ int inlineRevolute::createGeometry(handedness which) {
   connector *c2 = p2->getConnector(0);
   c2->rotate(tmatrix::y, -M_PI);
 
-  connection *cn = 
-    connection::makeConnection(connection::ROTATING, c1, c2, 0, this);
-  cn->useLimits = false;
-  cn->min = -M_PI; 
-  cn->max = M_PI;
+  joint *jt = new joint(c1, c2, 0, joint::REVOLUTE, error, this);
+  if (error) {
+    logError("inlineRevolute::createGeometry");
+    logPrintf("  error creating joint\n");
+    return 0;
+  }
+  jt->limits[0] = 1;
+  jt->min(0) = -M_PI; 
+  jt->max(0) = M_PI;
 
   as->addPart(p1);
   as->addPart(p2);
@@ -109,6 +114,7 @@ int inlineRevolute::createGeometry(handedness which) {
 }
 
 int dualArmBase::createGeometry(handedness which) {
+  int error;
   as = new assembly;
 
   // create first block
@@ -133,9 +139,14 @@ int dualArmBase::createGeometry(handedness which) {
   as->addPart(p1);
   as->addPart(p2);
 
-  connection *cn = connection::makeConnection(connection::ROTATING,
-					      p1->getConnector(1), c2, 
-					      0, this);
+  joint *jt = new joint(p1->getConnector(1), c2, 0, joint::REVOLUTE,
+			error, this);
+
+  if (error) {
+    logError("dualArmBase::createGeometry");
+    logPrintf("  error creating joint\n");
+    return 0;
+  }
 
   as->connectors->addPtr(p1->getConnector(0));
   as->connectors->addPtr(p2->getConnector(0));
@@ -194,6 +205,8 @@ int prismaticBeam3::addAdditionalIgnoredCDPairs(void) {
 }
 
 int bushJoint::createGeometry(handedness which) {
+  int error1, error2;
+
   double size = getParam(0)->val;
   as = makeElbowJoint(this, size/8, size/8, size/32, 400,
 		      G_BLUE2, G_GREEN1);
@@ -211,11 +224,15 @@ int bushJoint::createGeometry(handedness which) {
 
   as2->getConnector(0)->rotate(tmatrix::x, M_PI);
   as2->getConnector(0)->rotate(tmatrix::z, M_PI/2);
-  connection::makeConnection(connection::RIGID, as->getConnector(1),
-			     as2->getConnector(0), 0, this);
+  new connection(as->getConnector(1), as2->getConnector(0), 0, error1, this);
   beam->getConnector(0)->rotate(tmatrix::x, M_PI);
-  connection::makeConnection(connection::RIGID, as2->getConnector(1),
-  beam->getConnector(0), 1, this);
+  new connection(as2->getConnector(1), beam->getConnector(0), 1, error2, this);
+
+  if (error1 || error2) {
+    logError("bushJoint::createGeometry");
+    logPrintf("  error creating connections");
+    return 0;
+  }
   as->merge(as2);
   as->addPart(beam);
   delete as2;

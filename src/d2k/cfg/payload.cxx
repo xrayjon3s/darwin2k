@@ -456,13 +456,15 @@ int payload::initFromFile(const char *filename, const float *color) {
 }
 
 int payload::evInit(evaluator *ev) {
+#if 0
+  // FINISH - need to add to colision detector
   cd = (collisionDetector *)ev->getEvComponentByClassName(collisionDetector, 
 							  1);
   if (cd) {
     b = new cdBody(label);  
     b->setLink(l, 0);
   }
-
+#endif
   evComponent::evInit(ev);
   return 1;
 }
@@ -473,10 +475,12 @@ int payload::init(configuration *cfg) {
   l->x = l->r*l->com + originPos;
   computeWorldspaceInertia(l->r, l->I, l->Ibody);
   computeWorldspaceInertia(l->r, l->Iinv, l->IbodyInv);
-  
+#if 0 
+  // FINISH - need to add to collision detector 
   if (cd) {
     cd->addObject(b);
   } 
+#endif
 
   evComponent::init(cfg);
   return 1;

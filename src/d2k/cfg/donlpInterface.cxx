@@ -22,7 +22,7 @@
 
 #include <cfgLocal.h>       
 #pragma hdrstop
-#include <constraint.h>
+#include <dynoConstraint.h>
 
 #include <dsolve.h>
 

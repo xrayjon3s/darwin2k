@@ -61,10 +61,8 @@ public:
 
   // inherited from controller
   virtual int init(configuration *cfg);
-  virtual int updateEveryStep(void) { return 1; }
-  virtual int requiresState(void) { return 0; }
-  virtual int computeTorqueCommand(double currentTime, double dt);
-  virtual int computeAccelerationCommand(double currentTime, double dt);
+  virtual int computeTorqueCommand(double currentTime);
+  virtual int computeAccelerationCommand(double currentTime);
   virtual int madeProgress(double currentTime);
 
   // new for roverController

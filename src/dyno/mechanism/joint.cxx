@@ -129,7 +129,6 @@ joint::joint(connector *C0, connector *C1, int ID, joint::jointType t,
   vel = 0;
   acc = 0;
   prevVel = 0;
-  torque = 0;
   vtol = 0;
   
   matrixCurrent = false;
@@ -154,7 +153,6 @@ int joint::allocate(void) {
     vel.resize(dim());
     acc.resize(dim());
     prevVel.resize(dim());
-    torque.resize(dim());
     vtol.resize(dim());
     friction.resize(dim());
     dryFriction.resize(dim());
@@ -167,7 +165,6 @@ int joint::allocate(void) {
     vel = 0;
     acc = 0;
     prevVel = 0;
-    torque = 0;
     vtol = 0;
 
     bzero(limits, dim()*sizeof(char));

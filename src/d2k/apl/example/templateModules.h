@@ -113,7 +113,7 @@ public:
   virtual int numParams(void) const;
   virtual int numConnectors(void) const;
   virtual int requiresContext(void) const;
-  virtual int computeDeflections(moduleSegment *ms, linkForceContext *lf,
+  virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
 };
 

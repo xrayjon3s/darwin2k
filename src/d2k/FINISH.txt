@@ -1,0 +1,51 @@
+    // FINISH - set vel to 0
+./apl/ff/ffEval.cxx
+  // FINISH - set mech velocity & acc to 0
+./apl/walker/walkerEval.cxx
+  // FINISH - still need this?
+./cfg/baseModule.cxx
+  // FINISH - set original joint pose
+    // FINISH - something might be needed here
+	// FINISH - verify this is correct
+	// FINISH - getMaxVelocityVector
+  // FINISH - do this for mech if necessary
+  // FINISH - do this for mech
+  // FINISH - make dynamic attachment or whatever
+  // FINISH - needed?
+./cfg/configuration.cxx
+    logPrintf("FINISHED donlpSolver::doDonlp");
+./cfg/dsolve.cxx
+    // FINISH - printLimits
+./cfg/module.cxx
+  // FINISH - need to add to colision detector
+  // FINISH - need to add to collision detector 
+./cfg/payload.cxx
+  // FINISH - use index-to-joint mapping
+  // FINISH - computeJacobian - use joint-level stuff
+  // FINISH - clearForceAccumulators use joint/link vars
+  // FINISH - computeTorque - use joint-level stuff
+  // FINISH - propagateVelocities - use joint-level stuff
+  // FINISH - propagateForces - use joint-level stuff
+  // FINISH - copyFromSvContext copy from mlink / joint svals
+    // FINISH - computeDeflections - may not need to call copyFromSvContext
+    // FINISH - setJointLock - account for jdim
+  // FINISH - setJointLock - account for jdim
+  // FINISH - computeLinkVelocities--when using kinematic sim
+./cfg/serialChain.cxx
+  // FINISH - maxVel
+  // FINISH - power
+  // FINISH - maxTorque
+  // FINISH - contTorque
+./cfg/cfgInline.h
+    // FINISH - rovoerController::computeTCmd - fix jointIndex
+  // FINISH - roverController::computeAccelerationCommand - fix jointIndex
+./ctrl/roverController.cxx
+  // FINISH - computeJacobian - use joint stuffs
+./modules/bases.cxx
+  // FINISH - init - create dynoContactor, add locomotor modules
+  // FINISH - terrainModel::update
+./terrain/terrain.cxx
+// FINISH - guiControl - account for multiple jdims
+./test/guiControl.cxx
+  // FINISH - add jointController instead of pid
+./test/wtest.cxx

@@ -465,7 +465,7 @@ void printQuaternion(const quaternion &q, int numDigits) {
 //
 //////////////////////////////////////////////////////////////////////
 
-int cholesky(matrix &A, matrix &U) {
+int cholesky(const matrix &A, matrix &U) {
   int row, j, k;
   double sum;
   int nullity = 0;
@@ -542,7 +542,7 @@ static int choleskyInvert(matrix &A, vector &diag) {
   }
 }
 
-static int choleskyInPlace(matrix &A, vector &diag, int *ignore) {
+static int choleskyInPlace(matrix &A, vector &diag, const int *ignore) {
   int i, j, k;
   double sum;
 
@@ -570,7 +570,7 @@ static int choleskyInPlace(matrix &A, vector &diag, int *ignore) {
   return 1;
 }
 
-static int choleskyInvert(matrix &A, vector &diag, int *ignore) {
+static int choleskyInvert(matrix &A, vector &diag, const int *ignore) {
   int i, j, k;
   float sum;
 
@@ -592,7 +592,7 @@ static int choleskyInvert(matrix &A, vector &diag, int *ignore) {
   return 1;
 }
 
-static int checkCholesky(matrix &A, vector &diag, matrix &Aorig) {
+static int checkCholesky(matrix &A, vector &diag, const matrix &Aorig) {
   int i, j;
   matrix L(A);
 
@@ -610,8 +610,8 @@ static int checkCholesky(matrix &A, vector &diag, matrix &Aorig) {
 }
 
 // A is used as workspace when solving Aorig*x = b
-int choleskySolve(matrix &Aorig, vector &x, vector &b, matrix &A,
-		  int *ignore) {
+int choleskySolve(const matrix &Aorig, vector &x, const vector &b, matrix &A,
+		  const int *ignore) {
   int i, j;
   double sum;
   vector diag(A.nrows());
@@ -660,10 +660,13 @@ int choleskySolve(matrix &Aorig, vector &x, vector &b, matrix &A,
   }
 }
 
-int choleskyInverse(matrix &A, matrix &Ainv) {
+int choleskyInverse(const matrix &A, matrix &Ainv) {
+#if 0
+  // FINISH - choleskyInverse
   vector diag(A.nrows());
   
   choleskyInPlace(A, diag);
   choleskyInvert(A, diag);
+#endif
 }
 

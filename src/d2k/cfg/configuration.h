@@ -33,6 +33,16 @@
 # include <darwin2k/synObject.h>
 #endif
 
+// dyno classes
+class part;
+class connector;
+class link;
+class joint;
+class assembly;
+class ownerSegment;
+class mechanism;
+
+
 class cfgComponent;
 class genericPath;
 class param;
@@ -43,57 +53,77 @@ class configuration;
 class linkForceContext;
 class componentContext;
 class component;
-class link;
-class assembly;
-class connector;
-class part;
-class joint;
-class moduleSegment;
-class mechanism;
-class svContext;
-class svBaseContext;
-class svTriple;
 class payload;
-class constraintSolver;
-class donlpSolver;
-class constraint;
-class bconstraint;
-class uconstraint;
 
-// VAR - parameter/attachment may be modified
-// CONST - param/att should not be modified in any way
-// COMMP - Commonality Preserving.  Used temporarily in commonality-preserving
-//        crossover to indicate that a common subgraph should appear in
-//        both offspring
-// SUBP - Subgraph Preserving.  Like COMMP, but permanent, so that
-//        a subgraph effectively becomes an Automatically Defined Module
-//        and is present in all descendants of a cfg.
+/// constEnum - values for const flags
 typedef enum { VAR = 0, CONST, COMMP, SUBP } constEnum;
+
+//@{
+/// VAR - parameter/attachment may be modified
+/// CONST - param/att should not be modified in any way
+/** COMMP - Commonality Preserving.  Used temporarily in commonality-preserving
+ *         crossover to indicate that a common subgraph should appear in
+ *         both offspring
+ */
+/** SUBP - Subgraph Preserving.  Like COMMP, but permanent, so that
+ *         a subgraph effectively becomes an Automatically Defined Module
+ *         and is present in all descendants of a cfg.
+ */
+//@}
 
 //////////////////////////////////////////////////////////////////////
 //
 // param - represents properties of a module
 //
 //////////////////////////////////////////////////////////////////////
+/**
+ * param - represents properties of a module or configuration
+ *
+ */
 class param {
 public:
+  /// indicates whether the parameter can be changed
   constEnum constFlag;
+
+  /// the number of bits used to represent the value
   unsigned long bits;
+
+  /** the minimum floating-point value represented by the parameter;
+   * corresponds to an ival of 0
+   */
   double min;
+
+  /** the minimum floating-point value represented by the parameter;
+   * corresponds to an ival of 2^(bits)-1
+   */
   double max;
+
+  /// the integer / bitstring representation of the parameter value
   unsigned long ival;
+
+  /// the floating-point representation of the parameter value
   double val;
 
+  /// selects a random ival
   void randomize(void);
+
+  /// computes the ival corresponding to the current value of val
   int computeIval(void);
+
+  /// computes the val corresponding to the current value of ival
   double computeVal(void);
   
+  /// equality operator
   friend int operator==(const param &p1, const param &p2);
+
+  /// inequality operator
   friend int operator!=(const param &p1, const param &p2) { 
     return !(p1 == p2); 
   }
 };
 
+
+/// declares data members (depTab) and methods for modules w/ components
 #define DECLARE_COMPONENT_MEMBERS(needsContext)\
 static ptrList depTab;\
 virtual const ptrList *compDepTable(void) const { return &depTab; }\
@@ -173,12 +203,12 @@ public:
   virtual int updateConstraintDynamicValues(void) { return 1; }
   virtual void saveSignState(void) {}
   virtual int checkSignChanges(void) { return 0; }
-  virtual int computeDeflections(moduleSegment *ms, linkForceContext *lf,
+  virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot) {
     trans = 0; rot = 0;
     return 1;
   }
-  virtual double checkInternalForces(moduleSegment *ms,
+  virtual double checkInternalForces(ownerSegment *ms,
 				     linkForceContext *lf) { return 0; }
 
   // component-related functions
@@ -242,7 +272,6 @@ public:
 
   // methods added by dofModule
   virtual int numDOF(void) const = 0;
-  virtual int stateSize(void) const = 0;
 
   virtual double maxVel(int dof) const = 0;
   // maximum output torque for the given velocity
@@ -298,8 +327,11 @@ protected:
   virtual int computeCommands(void);
 
 public:
+  typedef enum { 
+    FIXED_BASE, PLANAR_BASE, FREE_BASE 
+  } baseMotionType;
+
   matrix *J;                      // jacobian
-  vector *vel;                    // vector of joint velocity commands
   double cost;                    // cost of movement
   int fixed;                      // is base fixed or moveable?
   int numSupportPts;              // # of points in support polygon
@@ -309,22 +341,22 @@ public:
   bodyPoint *controlPts;          // array of control points
   int numBoundingPts;
   bodyPoint *boundingPts;         // array of points bounding the base
-  svBaseContext *sv;              // data for dynamic equations
+
+  baseMotionType baseType;   
   
   MAKE_ABSTRACT_COVER_FUNCTIONS(baseModule);
   DECLARE_PARENT_CLASS(dofModule);
-
+  
   baseModule(const baseModule &other);
   ~baseModule(void);
   
   // methods inherited from module
   virtual int isBase(void) const { return 1; }
   virtual subType type(void) const { return module::BASE; }
-
+  
   // methods inherited from dofModule
   virtual int numDOF(void) const;
-  virtual int stateSize(void) const { return 7; }
-
+  
   virtual double maxVel(int dof) const { return M_PI; }
   virtual double maxTorque(int dof, double vel) const  { return 1e6; }
   virtual double contTorque(int dof) const { return 1e6; }
@@ -337,14 +369,7 @@ public:
   virtual int isFreeFlying(void) const { return 1; }
   virtual int update(void) { return 1; }
   virtual double maneuverRadius(void) const { return 0; }
-  virtual int integrateStateDot(double *state, const double *dstate,
-				double dt, int doffset);
   
-  virtual int updateFromCfgVars(void);
-  virtual int updateCfgVarsFromBase(void) const;
-  virtual int getState(double *state, int derivOffset = -1);
-  virtual int setState(double *state, int derivOffset = -1);
-
   ////////////////////////////////////////////////
   // motion planning
   ////////////////////////////////////////////////
@@ -361,13 +386,13 @@ public:
   void computeSupportPolygon(void);
   void computeControlPoints(void);
   void computeBoundingPoints(void);
-
+  
   void getCommand(int i, double *cmd);
   void setCommandDistance(double dist, double ang);
   double getCommandDistance(void) { return cmdDist; }
   int numCommands(void) const { return cmdList->n; }
   void computeConstantCommand(vector &cmd, double *goalState);
-
+  
   //////////////////////////////
   // Jacobian-related routines
   //////////////////////////////
@@ -377,20 +402,6 @@ public:
   virtual int computeLimitGradient(vector &v, int offset = 0);
   virtual int computeJacobian(matrix &J, link *endLink, const triple &worldPt,
 			      int includeRotations = 1);
-  virtual int differentialMove(vector &v, double dt, int offset = 0);
-  
-  //////////////////////////////
-  // dynamics
-  //////////////////////////////
-  virtual int buildDynamicEqns(int totalJoints);
-  int buildForceEqns(void);
-  int buildVelocityEqns(void);
-  virtual int setDynamicValues(const triple &baseOmega);
-  virtual void freeDynamicEqns(void);
-  
-  // I, com are in world-space
-  virtual void getInertialProperties(matrix &I, double &m, triple &com);
-  virtual triple computeLdot(const triple &omega, const triple &omegaDot);
 };
 
 
@@ -413,7 +424,6 @@ public:
   virtual double maxTorque(int dof, double vel) const = 0;
   virtual double contTorque(int dof) const = 0;
   virtual double actuatorInertia(int dof) const = 0;
-  virtual int stateSize(void) const { return joints.n; }
 };
 
 
@@ -524,13 +534,12 @@ public:
   ptrList *endPoints;
   link *base, *tip;
   serialChain *parent;
-  int index, offset, stateOffset;
+  int index, offset;
   vector cost;
   triple **tipForce, **tipTorque;
   triple *N, *F, *f, *n;
   triple *vDot, *vcDot, *omega, *omegaDot;
   double *torque;
-  svContext *sv;
 
   serialChain(configuration *cfg);
   ~serialChain(void);
@@ -540,12 +549,8 @@ public:
   void computeLimitGradient(vector &v, int offset = 0);
   int computeJacobian(matrix &Jp, link *endLink, const triple &worldPt, 
 		      int startRow, int includeRotations = 1);
-  void computeCGJacobian(matrix &m);
   void computeCG(double &m, triple &cg) const;
   double computeMass(void) const;
-  void differentialMove(vector &v, double dt, int offset = 0);
-  int updateFromCfgVars(int useLimits = 1);
-  void updateCfgVarsFromJoints(void) const;
   void setChainLock(int val, int recurse = 1);
   int setJointLock(int whichJoint, int val);
   int computeLinkVelocities(void);
@@ -557,16 +562,6 @@ public:
   inline double pos(int i) const;
   inline double vel(int i) const;
   inline double acc(int i) const;
-
-  inline double maxVel(int dof) const;
-  inline double maxTorque(int dof) const;
-  inline double maxTorque(int dof, double vel) const;
-  inline double contTorque(int dof) const;
-  inline double power(int dof) const;
-  inline double power(int dof, double vel, double torque) const;
-  inline double actuatorInertia(int dof) const;
-  inline double stiction(int dof) const;
-  inline double dynamicFriction(int dof, double vel) const;
 
   ///////////////////////////////
   // convenience functions
@@ -611,14 +606,6 @@ protected:
   ////////////////////////////////
   // symbolic dynamic computations
   ////////////////////////////////
-  void setDynamicValues(const triple &baseOmega);
-  void buildDynamicEqns(svTriple *baseAcceleration,
-			svTriple *baseOmegaDot,
-			int totalJoints);
-  void propagateVelocityEqns(svTriple *baseAcceleration,
-			     svTriple *baseOmegaDot);
-  void propagateForceEqns(void);
-  void freeDynamicEqns(void);
   void updateEndpointDynamics(endPointRec *e);
 
   ///////////////////////////////
@@ -672,27 +659,22 @@ public:
   int id;
   module *base;
   mechanism *mech;
-
+  baseModule::baseMotionType baseType; 
+  
   int trackEndpointChanges, useLimits;
   double dposition, dorientation;
   double linearDeflection, angularDeflection;
 
   // kinematic stuff
   int endpointsCurrent;
-  int endpointDOFs, outputDOFs, numDOFs, stateSize, constraintDOFs;
+  int endpointDOFs;
+  int outputDOFs;
   matrix *J;
-  vector *pos, *vel, *acc;
-  int *locked;
+  vector vel;
 
   // members used for dynamic calculations
-  int dynamicsDirty;
-  int dynamicsFlagsDirty;
-  int inverseIsCurrent;
   int computeLockedTorques;
-  matrix *M, *Mc, *Ec, *Minv;
-  vector *T, *V, *Vc, *accFCmd, *accCmd;
   triple gravity;
-  constraintSolver *cs;
 
   ptrList *modules;
   ptrList *taskParams;
@@ -700,8 +682,6 @@ public:
   ptrList *prototypes;
   ptrList *endPoints;
   ptrList *blocks;
-  ptrList *bconstraints;
-  ptrList *uconstraints;
   ptrList *constrainingModules;
   ptrList *cfgComponents;
 
@@ -726,11 +706,8 @@ public:
   void computeJacobian(void);
   void computeJacobian(matrix &Jc, serialChain *c, link *l, 
 		       const triple &xlink, int includeRotations);
-  void differentialMove(vector &vel, double dt);
   void setChainCost(double c);
   void setBaseCost(double c);
-  inline void setRates(const vector &vel, const vector &acc);
-  inline void getRates(vector &vel, vector &acc) const;
   void getCostVector(vector &) const;
   void getMaxVelocityVector(vector &) const;
   int setLockFromEndpoint(int endPt, int val, int recurse);
@@ -740,33 +717,18 @@ public:
   int computeLinkVelocities(void);
 
   //////////////////////////////
+  // joint stuff
+  //////////////////////////////
+  double maxVel(joint *jt, int jdim);
+  double power(joint *jt, int jdim);
+  double maxTorque(joint *jt, int jdim);
+  double contTorque(joint *jt, int jdim);
+
+  //////////////////////////////
   // dynamics
   //////////////////////////////
-  int integrateStateDot(vector &state, const vector &dstate, double dt);
-  void getState(double *state, int includeVel = 1);
-  int setState(double *state, int includeVel = 1); 
 
-  void saveConstraintForces(void);
-  int initializeDynamics(void);
-  void freeDynamicEqns(void);
-  void computeDynamics(void);
-  int checkViolations(void);
-  void saveSignState(void);
-  int checkSignChanges(void);
-  void updateAfterImpulse(vector *TmV);
-  void printDynamics(int printValue);
-  void printDynamicsFlags(void);
-  void printDynamicsDirty(void);
-  int limitTorques(vector &Tcmd);
-  
-  int computeAccelerationFromTorque(vector &Tcmd, double *state,
-				    double *stateDot,
-				    int &appliedImpulse);
-  void setAccelerationFromCmd(vector &AccCmd, double *stateDot);
-  inline int updateMassInverse(void);
   void computeTorques(void);
-  int addConstraint(constraint *c);
-  int removeConstraint(constraint *c);
   int addJointLimitConstraints(void);
   int addJointStictionConstraints(void);
 
@@ -809,8 +771,6 @@ public:
   int numEndPoints(void) const { return endPoints->n; }
   int numBlocks(void) const { return blocks->n; }
   int numTaskParams(void) const { return taskParams ? taskParams->n : 0; }
-  int numBConstraints(void) const { return bconstraints->n; }
-  int numUConstraints(void) const { return uconstraints->n; }
   int numComponents(void) const { return cfgComponents->n; }
   
   baseModule *getBase(void) { return (baseModule *)base; } // dangerous!
@@ -820,12 +780,6 @@ public:
   endPointRec *getEndPoint(int i) { return (endPointRec *)endPoints->list[i]; }
   blockRec *getBlock(int i) { return (blockRec *)blocks->list[i]; }
   param *getTaskParam(int i) { return (param *)(taskParams->list[i]); }
-  bconstraint *getBConstraint(int i) { 
-    return (bconstraint *)(bconstraints->list[i]); 
-  }
-  uconstraint *getUConstraint(int i) { 
-    return (uconstraint *)(uconstraints->list[i]); 
-  }
   cfgComponent *getComponent(int i) { 
     return (cfgComponent *)(cfgComponents->list[i]);
   }
@@ -845,12 +799,6 @@ public:
   }
   const param *getTaskParam(int i) const { 
     return (param *)(taskParams->list[i]); 
-  }
-  const bconstraint *getBConstraint(int i) const { 
-    return (bconstraint *)(bconstraints->list[i]); 
-  }
-  const uconstraint *getUConstraint(int i) const { 
-    return (uconstraint *)(uconstraints->list[i]); 
   }
   const cfgComponent *getComponent(int i) const { 
     return (cfgComponent *)(cfgComponents->list[i]);
@@ -874,95 +822,29 @@ private:
 //////////////////////////////////////////////////////////////////////
 //
 // inline functions that couldn't be defined above (either dependent
-//   on mechanism.h classes, or on classes listed after declaration)
+//   on dyno.h classes, or on classes listed after declaration)
 //
 //////////////////////////////////////////////////////////////////////
 
-inline double &serialChain::pos(int i) { return (*cfg->pos)(i+offset); }
-inline double &serialChain::vel(int i) { return (*cfg->vel)(i+offset); }
-inline double &serialChain::acc(int i) { return (*cfg->acc)(i+offset); }
-inline double serialChain::pos(int i) const { return (*cfg->pos)(i+offset); }
-inline double serialChain::vel(int i) const { return (*cfg->vel)(i+offset); }
-inline double serialChain::acc(int i) const { return (*cfg->acc)(i+offset); }
+#if 0
+inline double &serialChain::pos(int i) { return (*cfg->mech->pos)(i+offset); }
+inline double &serialChain::vel(int i) { return (*cfg->mech->vel)(i+offset); }
+inline double &serialChain::acc(int i) { return (*cfg->mech->acc)(i+offset); }
+inline double serialChain::pos(int i) const { 
+  return (*cfg->mech->pos)(i+offset); 
+}
+inline double serialChain::vel(int i) const { 
+  return (*cfg->mech->vel)(i+offset); 
+}
+inline double serialChain::acc(int i) const { 
+  return (*cfg->mech->acc)(i+offset); 
+}
 
-#ifdef D2K_INTERNAL
-# include <mechanism.h>
-#else
-# include <darwin2k/mechanism.h>
 #endif
 
-inline double serialChain::maxVel(int dof) const {
-  return getJoint(dof)->maxVel();
-}
-
-inline double serialChain::maxTorque(int dof) const {
-  return getJoint(dof)->locked ? getJoint(dof)->maxTorque()*100 : 
-    getJoint(dof)->maxTorque();
-}
-
-inline double serialChain::maxTorque(int dof, double vel) const {
-  return getJoint(dof)->maxTorque(vel);
-}
-
-inline double serialChain::contTorque(int dof) const {
-  return getJoint(dof)->locked ? getJoint(dof)->maxTorque()*100 : 
-    getJoint(dof)->contTorque();
-}
-
-inline double serialChain::power(int dof) const {
-  return getJoint(dof)->power();
-}
-
-inline double serialChain::power(int dof, double vel, double torque) const {
-  return getJoint(dof)->power(vel, torque);
-}
-
-inline double serialChain::actuatorInertia(int dof) const {
-  return getJoint(dof)->actuatorInertia();
-}
-
-inline double serialChain::stiction(int dof) const {
-  return getJoint(dof)->stiction();
-}
-
-inline double serialChain::dynamicFriction(int dof, double vel) const {
-  return getJoint(dof)->dynamicFriction(vel);
-}
-
-inline void toolModule::getWorldCoords(triple &xworld, 
-				       quaternion &qworld) const {
-  xworld = tcpPart->l->T(xlink);
-  qworld = tcpPart->l->Q*qlink;
-}
-
-inline connector *module::getConnector(int i) { 
-  return as->getConnector(i); 
-}
-
-inline const connector *module::getConnector(int i) const { 
-  return as->getConnector(i); 
-}
-
-inline int configuration::baseIsMobile(void) {
-  return (base->isBase() && !base->isFixed() && (mode != CHAINS_ONLY));
-}
-
-inline void configuration::setRates(const vector &Vel, const vector &Acc) {
-  *vel = Vel; 
-  *acc = Acc;
-}
-
-inline void configuration::getRates(vector &Vel, vector &Acc) const{
-  Vel = *vel;
-  Acc = *acc;
-}
-
-inline int configuration::updateMassInverse(void) {
-  if (inverseIsCurrent) return 0;
-  inverse(*Minv, *M);
-  inverseIsCurrent = 1;
-  return 1;
-}
+#ifdef HAS_DYNO_H
+#include <cfgInline.h>
+#endif
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -985,8 +867,5 @@ void printComponents(configuration *cfg);
 	      className(), num);\
     errors++;\
   }
-
-
-extern double simTime; // for debugging; defined in configuration.cxx
 
 #endif /* INCconfiguration_h */

@@ -22,26 +22,19 @@
 
 #define D2K_INTERNAL
 #include <globals.h> 
+#include <dyno.h>
 #include <configuration.h>
 #include <mathClasses.h>
 #include <evaluator.h>
 #include <paramParser.h>
 #include <terrain.h>
 #include <locomotion.h>
-#include <constraint.h>
+#include <dynoConstraint.h>
 #include <intersect.h>
 #include <collision.h>
 #include <patch.h>
 
 DEFINE_CLASS_ID(terrainModel);
-DEFINE_CLASS_ID(compliantTerrain);
-DEFINE_CLASS_ID(rigidTerrain);
-
-
-
-terrainContact::~terrainContact(void) { 
-  if (patch) delete patch; 
-}
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -51,29 +44,6 @@ terrainContact::~terrainContact(void) {
 int terrainModel::evInit(evaluator *Ev) {
   int retval = evComponent::evInit(Ev);
 
-  cd = (collisionDetector *)(ev->getEvComponentByLabel("terrainIntersector"));
-  
-  if (cd) {
-    if (!cd->createITris) {
-      logError("terrainModel::evInit");
-      logPrintf("  %s %s must have createITris = 1 to be used\n",
-		cd->className(), cd->label);
-      logPrintf("  by terrainModel for terrain intersection tests.\n");
-      retval = 0;
-    }
-    if (cd->checkSelfCollisions != CD_NONE) {
-      logError("terrainModel::evInit");
-      logPrintf("  %s %s should have checkSelfCollisions = CD_NONE\n",
-		cd->className(), cd->label);
-      logPrintf("  for computing terrain intersection.\n");
-      retval = 0;
-    }
-  } else {
-    logWarning("terrainModel::evInit");
-    logPrintf("  couldn't find any collision detectors\n");
-    logPrintf("  named 'terrainIntersector' for use in\n");
-    logPrintf("  computing terrain contacts.\n");
-  }
   return retval;
 }
 
@@ -88,7 +58,7 @@ int terrainModel::init(configuration *Cfg) {
     return 0;
   }
 
-  if (useEndPoints()) {
+  if (useEndPoints) {
     for (int i = 0; i < cfg->numEndPoints(); i++) {
       pts.addPtr(NULL);
       if (IS_OF_TYPE(cfg->getEndPoint(i)->tool, locomotorModule, 1)) {
@@ -115,38 +85,29 @@ int terrainModel::init(configuration *Cfg) {
     }
   }
 
-  if (cd) {
-    // need to add collision detection models for locomotor links
-    for (int i = 0; i < cfg->numEndPoints(); i++) {
-      pts.addPtr(NULL);
-      if (IS_OF_TYPE(cfg->getEndPoint(i)->tool, locomotorModule, 1)) {
-	cd->addLinkModel(cfg->getEndPoint(i)->l, cfg->getEndPoint(i));
-      }
-    }
-    retval = cd->createLinkObstaclePairs();
-  }
+  // FINISH - init - create dynoContactor, add locomotor modules
 
   return retval;
 }
 
 int terrainModel::cleanup(void) {
-  for (int i = 0; i < numContacts(); i++) {
-    delete getContact(i);
-  }
-  contacts.clear();
   pts.clear();
   return evComponent::cleanup();
 }
 
 int terrainModel::readParams(paramParser *parser) {
-  checkViolations = 0;
-  
-  parser->QGET_INT(checkViolations);
   parser->QGET_DOUBLE(tol);
   parser->QGET_INT(verboseLevel);
 
   return evComponent::readParams(parser);
 }
+
+int terrainModel::update(int &violated) {
+  // FINISH - terrainModel::update
+}
+
+
+#if 0
 
 int terrainModel::computeDisplacement(const triple &pt, triple *Disp, 
 				      triple *xcontact, triple *N,
@@ -732,44 +693,4 @@ int rigidTerrain::makeContact(terrainContact *c) {
   return cfg->addConstraint(cc);
 }
 
-int rigidTerrain::breakContact(terrainContact *c) {
-  contactConstraint *cc = (contactConstraint *)(c->otherData);
-  constraints.removePtr(cc);
-  if (verboseLevel >= SO_DEBUG) {
-    logPrintf("rigidTerrain::breakContact: removing constraint %p\n", cc);
-  }
-  return cfg->removeConstraint(cc);
-}
-
-int rigidTerrain::updateConstraints(void) {
-  for (int i = 0; i < numContacts(); i++) {
-    terrainContact *tc = getContact(i);
-    contactConstraint *cc = (contactConstraint *)(tc->otherData);
-    if (kp <= 0) {
-      // active if below surface
-      cc->active = (tc->depth >= -tol);
-    } else {
-      // active only if (roughly) as deep or deeper than max depth
-      cc->active = 1;
-      if (tc->depth < tc->maxDepth - CONSTRAINT_TOL) {
-	cc->active = 0;
-      } else if (tc->depth > tc->maxDepth + CONSTRAINT_TOL) {
-	tc->maxDepth = tc->depth;
-      }
-      cc->active = (tc->depth >= -tol);
-      cc->maxForce[0] = (tc->depth)*kp;
-    }
-    if (verboseLevel >= SO_DEBUG) {
-      logPrintf("contact %d [%p] = %s\n", i, cc, cc->className());
-      if (kp > 0) {
-	logPrintf("  depth = %g\n", tc->depth);
-	logPrintf("  max   = %g\n", tc->maxDepth);
-	logPrintf("  maxForce = %g\n", cc->maxForce[0]);
-      }
-      logPrintf("  active: %d\n", cc->active);
-    }
-  }
-
-  return 1;
-}
-
+#endif

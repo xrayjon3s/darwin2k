@@ -26,20 +26,15 @@
 #ifdef D2K_INTERNAL
 # include <ptrList.h>
 # include <evComponent.h>
+# include <dynoCollision.h>
 #else
 # include <darwin2k/ptrList.h>
 # include <darwin2k/evComponent.h>
+# include <darwin2k/dynoCollision.h>
 #endif
 
 class Shape;
-class link;
 class configuration;
-class RAPID_model;
-class obstacle;
-class polyhedronObstacle;
-class iTri;
-
-extern int intersectVerboseLevel;  // in intersect.cxx
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -47,85 +42,15 @@ extern int intersectVerboseLevel;  // in intersect.cxx
 //
 //////////////////////////////////////////////////////////////////////
 
-class cdObject : public synObject {
-public:
-  int index;
-  int fixed;
-  int processed;
-  RAPID_model *m;
-  ptrList *ignoreList;
-  ptrList *iTris;
-  const char *name;
-  void *userData;
-
-protected:
-  cdObject(const char *Name = NULL);
-
-public:
-  MAKE_ABSTRACT_COVER_FUNCTIONS(cdObject);
-  DECLARE_PARENT_CLASS(synObject);
-
-  virtual ~cdObject(void);
-  void cleanup(void);      // this should be called in derived destructors
-  void deleteITris(void);
-
-  virtual void getPose(double r[3][3], double t[3]);
-  virtual void getPose(matrix &r, triple &t);
-  void addIgnoredObject(cdObject *o) {
-    if (!ignoreList) ignoreList = new ptrList;
-    ignoreList->addPtr(o);
-  }
-
-  void processLinkGeometry(link *l, int createITris);
-};
-
-class cdPolyhedronObstacle : public cdObject {
-public:
-  polyhedronObstacle *o;
-
-  MAKE_COVER_FUNCTIONS(cdPolyhedronObstacle);
-  DECLARE_PARENT_CLASS(cdObject);
-
-  cdPolyhedronObstacle(const char *Name = NULL);
-  void setObstacle(polyhedronObstacle *o, int createTris);
-  ~cdPolyhedronObstacle(void);
-};
-
-class cdBody : public cdObject {
-public:
-  link *l;
-
-  MAKE_COVER_FUNCTIONS(cdBody);
-  DECLARE_PARENT_CLASS(cdObject);
-
-  cdBody(const char *Name = NULL);
-
-  void setLink(link *L, int createITris);
-
-
-  virtual void getPose(double r[3][3], double t[3]);
-  virtual void getPose(matrix &r, triple &t);
-};
-
-class cdPair {
-public:
-  cdObject *o1, *o2;
-
-  cdPair(cdObject *O1 = NULL, cdObject *O2 = NULL) { o1 = O1; o2 = O2; }
-};
-
 class collisionDetector : public evComponent {
 public:
-  int currentTriId;
+  dynoCollisionDetector *cd;
   int numCollisions;
+  int addCfgLinks;
+  int createITris;
   int checkSelfCollisions;
   int checkJointLimits;
-  int createITris;
-  int addCfgLinks;
-  ptrList *cfgObjects;      // objects that are part of a cfg
-  ptrList *obstacles;       // all other objects
-  ptrList *objects;         // cfgObjects + obstacles
-  ptrList *pairs;
+  ptrList obstacles;
 
   MAKE_COVER_FUNCTIONS(collisionDetector);
   DECLARE_PARENT_CLASS(evComponent);
@@ -145,42 +70,6 @@ public:
   ////////////////////////////////////////
   int checkCollisions(void);
   ptrList *computeIntersections(void);
-
-  int addLinkModel(link *l, void *userData = NULL);
-  int createLinkObstaclePairs(void); 
-
-  void addObject(cdObject *o);
-  void addObjects(ptrList *p);
-  void addObstacle(cdPolyhedronObstacle *o) {
-    obstacles->addPtr(o);
-    addObject(o);
-  }
-
-  int removeObject(cdObject *o);
-
-  cdPolyhedronObstacle *getObstacle(int i) { 
-    return (cdPolyhedronObstacle *)(obstacles->list[i]);
-  }
-  cdObject *getObject(int i) { return (cdObject *)(objects->list[i]); }
-  cdPair *getPair(int i) { return (cdPair *)(pairs->list[i]); }
-
-  void freeIntersectionList(ptrList *oiList);
-
-protected:
-  void createPairs(void);
-  void clearPairs(void);
 };
-
-//////////////////////////////////////////////////////////////////////
-//
-// public functions
-//
-//////////////////////////////////////////////////////////////////////
-
-#define CD_ALL 0 
-#define CD_IGNORE_JOINTS 1 
-#define CD_NONE 2
-
-
 
 #endif /* INCcollision_h */

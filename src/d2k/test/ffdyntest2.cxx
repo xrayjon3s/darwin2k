@@ -23,8 +23,8 @@
 #include <globals.h> 
 #include <time.h>
 #include <configuration.h>
-#include <svals.h>
-#include <svOps.h>
+#include <dynoSvals.h>
+#include <dynoSvOps.h>
 #include <parseCfg.h>
 #include <synDB.h>
 #include <evaluator.h>
@@ -32,7 +32,7 @@
 #include <synIvDisp.h>
 #include <svd.h>
 #include <pidController.h>
-#include <solver.h>
+#include <dynoSolver.h>
 #include <payload.h>
 #include <matrixAux.h>
 #include <path.h>
@@ -253,7 +253,7 @@ void main(int argc, char *argv[]) {
   printf("done\n");
 
   // create evComponents
-  DEsolver *s = new rungeKutta4;
+  dynoSolver *s = new rungeKutta4;
   pidController *pid = new pidController;
 
   // initialize stuff

@@ -148,10 +148,8 @@ class jointController : public controller {
   //////////////////////////////
   // inherited from controller
   //////////////////////////////
-  virtual int updateEveryStep(void) { return alwaysUpdate; }
-  virtual int requiresState(void) { return 0; }
-  virtual int computeTorqueCommand(double currentTime, double dt);
-  virtual int computeAccelerationCommand(double currentTime, double dt);
+  virtual int computeTorqueCommand(double currentTime);
+  virtual int computeAccelerationCommand(double currentTime);
   virtual int madeProgress(double currentTime);
 
   //////////////////////////////
@@ -165,7 +163,7 @@ class jointController : public controller {
   }
 
   singleJointController *ctrl(joint *jt) {
-    return jointToCtrl[jt->ch->ix(jt->jointIndex)];
+    return jointToCtrl[jt->offset - mech->offset];
   }
 };
 

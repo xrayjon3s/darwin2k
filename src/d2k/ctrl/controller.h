@@ -33,40 +33,101 @@
 
 class configuration;
 class ptrList;
+class dofInfluence;
+class dynoTimer;
 
+/**
+ * controller - abstract base class for robot controllers.
+ * Controllers can generate either acceleration or torque commands depending
+ * on whether the dynamicSystem is using kinematic or dynamic simulation,
+ * respectively.  Controllers use a dynoTimer to ensure that 
+ * computeTorqueCommand (or computeAcclerationCommand) get called at
+ * regular intervals by the dynamicSystem; the interval is determined by
+ * maxDt.  When dynamic simulation is used, a dofInfluce adds the torque
+ * command Tcmd to the mechanism's joint torque vector.  Note that
+ * Tcmd will be added at *every* simulation time step, while 
+ * commands will be computed only every maxDt() seconds.  Controllers
+ * can change their scheduling rate by returning different values from	
+ * maxDt(); the new value will be used after computeAccelerationCommand()
+ * or computeTorqueCommand().  Note that very small values for maxDt()
+ * (say, < 0.005 seconds) may slow the simulation since the numeric 
+ * integrator will be forced to take steps < maxDt() in length.  
+ */
 class controller : public evComponent {
 protected:
+  /// protected constructor
   controller(void);
+
+  /// maximum time between command calculations
   double _maxDt;
 
 public:
+  /// the acceleration command vector for the robot's DOFs.
   vector accCmd;
+
+  /// the torque command vector for the robot's DOFs
   vector Tcmd;
+
+  /// convenience variable - cfg->mech
+  mechanism *mech;
+
+  /**
+   * a dynoTimer used to call computeAccelerationCommand or 
+   * computeTorqueCommand at regular intervals, determined by maxDt()
+   */
+  dynoTimer *timer;
+
+  /// a dofInfluece that applies the computed torque command to the mechanism
+  dofInfluence *inf;
+
+
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(controller);
   DECLARE_PARENT_CLASS(evComponent);
 
+  /// destructor
   ~controller(void);
 
+  /// returns the maximum allowable time between commands
   virtual double maxDt(void) { return _maxDt; }
-  virtual int requiresState(void) = 0;
+
+  /// inherited from evComponent  
+  //@{
+
   virtual int init(configuration *Cfg);
+  virtual int cleanup(void);
   virtual int readParams(paramParser *parser);
 
-  // compute a torque command T for cfg.  return value indicates
-  // whether DEsolver should compute acceleration (yes if 1).
-  // if acceleration is computed here, return 0 and store torque & acc 
-  // commands into Tcmd & accCmd.  o/w, return 1 and DE solver will 
-  // compute acc
-  virtual int computeTorqueCommand(double currentTime, double dt) = 0;
-  virtual int computeAccelerationCommand(double currentTime, double dt) = 0;
-  virtual int updateEveryStep(void) = 0;
-  virtual int commandUsesDt(void) { return 0; }
+  //@}
 
+  /**
+   * computes a torque command; the current simulation time is supplied
+   * in currentTime.
+   */
+  virtual int computeTorqueCommand(double currentTime) = 0;
+
+  /**
+   * computes an acceleration command; the current simulation time is supplied
+   * in currentTime.
+   */
+  virtual int computeAccelerationCommand(double currentTime) = 0;
+
+  /** 
+   * returns 1 if the mechanism was able to "make progress" towards
+   * whatever its goal was.  used by the evaluator to determine whether
+   * the simulation should be terminated
+   */
+  virtual int madeProgress(double currentTime) = 0;
+
+  /// not currently used
+  //@{
+
+  virtual int requiresState(void) { return 0; }
   virtual vector *allocState(void) { return NULL; }
   virtual void saveState(vector &state) {}
   virtual void setState(vector &state) {}
-  virtual int madeProgress(double currentTime) = 0;
+
+  //@}
 };
 
 

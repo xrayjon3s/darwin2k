@@ -27,9 +27,9 @@ DEFINE_CLASS_ID(baseModule);
 
 baseModule::baseModule(void) {
   J = 0;
-  vel = 0;
   fixed = 0;
   cost = 1;
+  baseType = FIXED_BASE;
   _useFullMotion = 0;
   cmdList = new ptrList(1);
 
@@ -41,7 +41,6 @@ baseModule::baseModule(void) {
 
   numBoundingPts = 0;
   boundingPts = NULL;
-  sv = NULL;
 }
 
 baseModule::baseModule(const baseModule &other) {
@@ -70,7 +69,6 @@ baseModule::baseModule(const baseModule &other) {
   cmdList = new ptrList(other.cmdList->n);
 
   J = 0;
-  vel = 0;
   fixed = other.fixed;
   cost = other.cost;
 
@@ -82,13 +80,10 @@ baseModule::baseModule(const baseModule &other) {
 
   numBoundingPts = 0;
   boundingPts = NULL;
-
-  sv = NULL;
 }
 
 baseModule::~baseModule(void) {
   if (J) delete J;
-  if (vel) delete vel;
 
   for (int i = 0; i < cmdList->n; i++) {
     delete [] (double *)(cmdList->list[i]);
@@ -99,8 +94,6 @@ baseModule::~baseModule(void) {
   if (controlPts) delete [] controlPts;
   if (boundingPts) delete [] boundingPts;
   if (components) delete components;
-
-  freeDynamicEqns();
 }
 
 link *baseModule::getDesiredRootLink(void) { 
@@ -112,8 +105,6 @@ void baseModule::setFullMotion(int flag) {
   if (J && J->ncols() != numDOF()) {
     delete J;
     J = NULL;
-    if (vel) delete vel;
-    vel = NULL;
   }
 }
 
@@ -157,9 +148,12 @@ void baseModule::allocateJacobian(void) {
 } 
 
 void baseModule::allocateCommands(void) {
+#if 0
+  // FINISH - still need this?
   if (vel && vel->size() != numDOF()) delete vel;
   
   if (!vel) vel = new vector(numDOF());
+#endif
 }
 
 
@@ -275,37 +269,6 @@ int baseModule::computeLimitGradient(vector &v, int offset) {
   
   for (i = 0; i < v.size(); i++) {
     v(i+offset) = 0;
-  }
-
-  return 1;
-}
-
-int baseModule::differentialMove(vector &v, double dt, int offset) {
-  triple omega;
-  double angle;
-  int i;
-
-  if (isPlanar()) {
-    root->x(0) += dt*v(offset);
-    root->x(1) += dt*v(offset+1);
-    omega(0) = omega(1) = 0;
-    omega(2) = v(offset+2);
-  } else {
-    for (i = 0; i < 3; i++) {
-      root->x(i) += dt*v(i+offset)/cost;
-      omega(i) = dt*v(i+offset+3)/cost;
-    }
-  }
-
-  angle = abs(omega);
-
-  if (angle > 1e-6) {
-    omega /= angle;
-    quaternion rot(cos(angle/2), sin(angle/2)*omega);
-    rot /= abs(rot);
-  
-    root->Q = rot*root->Q;
-    root->r = matrix(root->Q);
   }
 
   return 1;
@@ -435,6 +398,7 @@ int baseModule::executeCommand(double *cmd) {
   return retval;
 }
 
+#if 0
 void baseModule::getInertialProperties(matrix &I, double &m, triple &com) {
   I = cfg->mech->root->I;
   m = cfg->mech->root->mass;
@@ -454,7 +418,7 @@ void baseModule::getInertialProperties(matrix &I, double &m, triple &com) {
 // stateDot[doffset+3..6] is Ldot
 //
 //////////////////////////////////////////////////////////////////////
-int baseModule::integrateStateDot(double *state, const double *stateDot,
+nt baseModule::integrateStateDot(double *state, const double *stateDot,
 				  double dt, int doffset) {
   /*
   double halfDtSq = 0.5*dt*dt;
@@ -605,6 +569,6 @@ int baseModule::updateFromCfgVars(void) {
 triple baseModule::computeLdot(const triple &omega, const triple &omegaDot) { 
   return cfg->mech->root->I*omegaDot + (omega ^ (cfg->mech->root->I * omega));
 }
-
+#endif
 
 

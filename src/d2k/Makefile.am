@@ -1,13 +1,11 @@
 SUBDIRS = \
  misc \
  db \
- mechanism \
  cfg \
  modules \
  collision \
  ctrl \
  terrain \
- plan \
  metrics \
  sensors \
  apl \

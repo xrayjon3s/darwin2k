@@ -23,8 +23,8 @@
 #include <globals.h>
 #include <ptrList.h>
 #include <peisupport/matrix.h>
-#include <svals.h>
-#include <svOps.h>
+#include <dynoSvals.h>
+#include <dynoSvOps.h>
 
 void main(void) {
   double d = 0.5;

@@ -23,11 +23,11 @@
 #include <cfgLocal.h>       
 #pragma hdrstop
 
-#include <svals.h>
-#include <svOps.h>
+#include <dynoSvals.h>
+#include <dynoSvOps.h>
 #include <svd.h>
 #include <payload.h>
-#include <constraint.h>
+#include <dynoConstraint.h>
 #include <dsolve.h>
 
 extern void makeName(svAtom *s, const char *arrName, int index);   

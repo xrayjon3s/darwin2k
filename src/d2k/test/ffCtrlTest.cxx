@@ -23,15 +23,15 @@
 #include <globals.h> 
 #include <time.h>
 #include <configuration.h>
-#include <svals.h>
-#include <svOps.h>
+#include <dynoSvals.h>
+#include <dynoSvOps.h>
 #include <parseCfg.h>
 #include <synDB.h>
 #include <evComponent.h>
 #include <synIvDisp.h>
 #include <svd.h>
 #include <ffController.h>
-#include <solver.h>
+#include <dynoSolver.h>
 #include <payload.h>
 #include <matrixAux.h>
 #include <path.h>
@@ -100,7 +100,7 @@ void main(int argc, char *argv[]) {
   pl->initFromFile(payloadFilename);
 
   // solver
-  DEsolver *s = new rungeKutta4;
+  dynoSolver *s = new rungeKutta4;
   s->tol = 1e-5;
 
   // controller 

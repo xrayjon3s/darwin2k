@@ -24,7 +24,7 @@
 #pragma hdrstop
 
 #include <synDB.h>
-#include <geometry.h>
+#include <dynoGeometry.h>
 #include <components.h>
 
 int initializeUserPMDB(void) {

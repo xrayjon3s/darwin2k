@@ -48,6 +48,7 @@ int simpleTool::createGeometry(handedness which) {
 }
 
 int palletFork::createGeometry(handedness which) {
+  int errors = 0;
   part *plate = createBlockPart(triple(1.6, 1.2, 0.02), 500, G_ORANGE2);
   part *leftFork = createBlockPart(triple(0.25, 0.05, 1.5), 1400, G_ORANGE2);
   part *rightFork = createBlockPart(triple(0.25, 0.05, 1.5), 1400, G_ORANGE2);
@@ -70,10 +71,8 @@ int palletFork::createGeometry(handedness which) {
   rightForkConnector->frame = tmatrix(0, M_PI, 0, 
 				      1.3, 0.025, 0.02);
 
-  connection::makeConnection(connection::RIGID,
-			     leftForkConnector, leftFork->getConnector(0));
-  connection::makeConnection(connection::RIGID,
-			     rightForkConnector, rightFork->getConnector(0));
+  new connection(leftForkConnector, leftFork->getConnector(0), 0, errors);
+  new connection(rightForkConnector, rightFork->getConnector(0), 1, errors);
   
 
   plate->getConnector(0)->frame = tmatrix(0, M_PI, 0,
@@ -96,7 +95,7 @@ int palletFork::createGeometry(handedness which) {
   q = rot;
   x = triple(0.8, 0.05, 1.5);
 
-  return 1;
+  return (errors == 0);
 }
 
 

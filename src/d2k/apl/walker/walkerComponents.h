@@ -35,6 +35,7 @@
 
 class mpoly;
 class relativePath;
+class endPointRec;
 
 class trussSegment {
 public:

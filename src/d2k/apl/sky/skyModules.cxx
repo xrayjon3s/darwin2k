@@ -2,9 +2,9 @@
 #include <globals.h>
 #include <skyModules.h>
 #include <synDB.h>
-#include <geometry.h>
+#include <dynoGeometry.h>
 #include <matrixAux.h>
-#include <mechanism.h>
+#include <dyno.h>
 
 DEFINE_CLASS_ID(skyGripper);
 DEFINE_CLASS_ID(tLink);
@@ -164,7 +164,7 @@ int tLink::createGeometry(handedness which) {
   return 1;
 }
 
-int tLink::computeDeflections(moduleSegment *ms, linkForceContext *lf,
+int tLink::computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				   triple &trans, quaternion &rot) {
   /*
   connector *c1 = ms->getConnector(0);
@@ -479,7 +479,7 @@ int skyHub::createGeometry(handedness which) {
   return 1;
 }
 
-int skyHub::computeDeflections(moduleSegment *ms, linkForceContext *lf,
+int skyHub::computeDeflections(ownerSegment *ms, linkForceContext *lf,
 			       triple &trans, quaternion &rot) {
   return 1;
 }

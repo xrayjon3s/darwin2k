@@ -174,7 +174,7 @@ public:
 //////////////////////////////////////////////////////////////////////
 class objGLDisplay : public objDisplay {
 protected:
-  objGLDisplay(synObject *O, synGLDisplay *SynDisp) : 
+  objGLDisplay(void *O, synGLDisplay *SynDisp) : 
     objDisplay(O, SynDisp) {
       listID = 0;
   }
@@ -207,15 +207,15 @@ public:
   void makeMPolyDisplay(ptrList *mpolyList);
 };
 
-class polyObstacleGLDisplay : public objGLDisplay {
+class mpolyGLDisplay : public objGLDisplay {
 public:
-  polyhedronObstacle *p;
+  mpoly *p;
 
   MAKE_COVER_FUNCTIONS_NO_CONS(polyObstacleGLDisplay);
   DECLARE_PARENT_CLASS(objGLDisplay);
   
-  polyObstacleGLDisplay(polyhedronObstacle *o, synGLDisplay *synDisp);
-  ~polyObstacleGLDisplay(void);
+  mpolyGLDisplay(mpoly *P, synGLDisplay *synDisp);
+  ~mpolyGLDisplay(void);
 
   virtual int makeDisplay(void);
   virtual int updateAndDraw(void);

@@ -25,7 +25,7 @@
 
 #include <linkForce.h>
 #include <payload.h>
-#include <svals.h>
+#include <dynoSvals.h>
 
 serialChain::serialChain(configuration *Cfg) {
   cfg = Cfg;
@@ -41,8 +41,6 @@ serialChain::serialChain(configuration *Cfg) {
   vDot = vcDot = NULL;
   omega = omegaDot = NULL;
   tipTorque = tipForce = NULL;
-
-  sv = NULL;
 }
 
 serialChain::~serialChain(void) {
@@ -73,8 +71,6 @@ serialChain::~serialChain(void) {
   if (omega) delete [] omega;
   if (omegaDot) delete [] omegaDot;
   if (torque) delete [] torque;
-
-  freeDynamicEqns();
 }
 
 void serialChain::allocateForceVariables(void) {
@@ -113,6 +109,8 @@ void serialChain::allocateForceVariables(void) {
 void serialChain::computeLimitGradient(vector &v, int offset) { 
   int i;
   double center;
+#if 0
+  // FINISH - use index-to-joint mapping
 
   for (i = 0; i < joints->n; i++) {
     joint *j = getJoint(i);
@@ -125,11 +123,14 @@ void serialChain::computeLimitGradient(vector &v, int offset) {
       v(i+offset) = 0;
     }
   }
+#endif
 }
 
 int serialChain::computeJacobian(matrix &J,
 				 link *endLink, const triple &p,
 				 int startRow, int includeRotations) {
+#if 0
+  // FINISH - computeJacobian - use joint-level stuff
   joint *jt;
   triple v, omega;
   int i;
@@ -158,6 +159,9 @@ int serialChain::computeJacobian(matrix &J,
     } 
   }
   return 1;
+#else
+  return 0;
+#endif
 }
 
 void serialChain::computeCG(double &m, triple &cg) const {
@@ -185,70 +189,9 @@ double serialChain::computeMass(void) const {
   return mass;
 }
 
-void serialChain::computeCGJacobian(matrix &m) {
-  joint *jt;
-  triple v, omega, p, cm, cs;
-  double mm, ms;
-  int i;
-
-  if (joints->n < 1) return; 
-  m.resize(3, joints->n);
-
-  ms = getLink(0)->mass;
-  cs = getLink(0)->x;
-
-  cm = triple(0, 0, 0);
-  mm = 0;
-  for (i = 1; i < links->n; i++) {
-    cm += getLink(i)->x*getLink(i)->mass;
-    mm += getLink(i)->mass;
-  }
-  cm /= mm;
-
-  for (i = 0; i < joints->n; i++) {
-    jt = getJoint(i);
-
-    if (jt->type == joint::REVOLUTE) {
-      v = jt->axis ^ (cm-jt->pos);
-    } else {
-      v = jt->axis;
-    }
-    
-    v = v*mm/(mm+ms);
-    m(0, i) = v(0);
-    m(1, i) = v(1);
-    m(2, i) = v(2);
-
-    // update inertial stuff by moving link i+1's mass from the mobile side
-    // to the static side
-    cs = (cs*ms + getLink(i+1)->x*getLink(i+1)->mass) / 
-      (ms + getLink(i+1)->mass);
-    ms += getLink(i+1)->mass;
-
-    cm = (cm*mm - getLink(i+1)->x*getLink(i+1)->mass) /
-      (mm - getLink(i+1)->mass);
-  }
-
-}
-
-void serialChain::differentialMove(vector &v, double dt, int offset) {
-  joint *j;
-  
-  for (int i = 0; i < numJoints(); i++) {
-    j = getJoint(i);
-    j->dval = v(i+offset)/cost(i);
-    j->val += j->dval*dt;
-
-#if 0
-    if (j->useLimits) {
-      if (j->val > j->max) j->val = j->max;
-      else if (j->val < j->min) j->val = j->min;
-    }
-#endif
-  }
-}
-
 void serialChain::clearForceAccumulators(void) {
+#if 0
+  // FINISH - clearForceAccumulators use joint/link vars
   int i;
   
   for (i = 0; i < links->n; i++) {
@@ -257,51 +200,14 @@ void serialChain::clearForceAccumulators(void) {
     if (tipTorque[i]) *tipTorque[i] = 0;
     if (tipForce[i]) *tipForce[i] = 0;
   }
-}
-
-// returns 1 if state was changed (e.g. to limit joints)
-int serialChain::updateFromCfgVars(int useLimits) {
-  int i;
-  double *p = &pos(0);
-  double *v = &vel(0);
-  int limited = 0;
-  
-  for (i = 0; i < joints->n; i++) {
-    joint *jt = getJoint(i);
-    jt->val = p[i]; 
-
-    if (useLimits && jt->useLimits) {
-      if (jt->val < jt->min) {
-	jt->val = jt->min;
-	pos(i) = jt->val;
-	limited = 1;
-      } else if (jt->val > jt->max) {
-	jt->val = jt->max;
-	pos(i) = jt->val;
-	limited = 1;
-      }
-    }
-
-    jt->dval = v[i];
-  }
-  return limited;
-}
-
-void serialChain::updateCfgVarsFromJoints(void) const {
-  int i;
-  double *p = &(*cfg->pos)(offset); 
-  double *v = &(*cfg->vel)(offset);  
-  
-  for (i = 0; i < joints->n; i++) {
-    const joint *jt = getJoint(i);
-    p[i] = jt->val;
-    v[i] = jt->dval;
-  }
+#endif
 }
 
 void serialChain::computeTorque(const triple &baseAcceleration, 
 				const triple &baseOmega,
 				const triple &baseomegaDot) {
+  // FINISH - computeTorque - use joint-level stuff
+#if 0
   int i, j;
   serialChain *child;
   triple childForce(0), childTorque(0); 
@@ -328,6 +234,7 @@ void serialChain::computeTorque(const triple &baseAcceleration,
     }
   }
   propagateForces(childForce, childTorque);
+#endif
 }
 
 #define PRINT_TORQUES 0
@@ -335,6 +242,8 @@ void serialChain::computeTorque(const triple &baseAcceleration,
 void serialChain::propagateVelocities(const triple &baseAcceleration,
 				      const triple &baseOmega,
 				      const triple &baseomegaDot) {
+#if 0
+  // FINISH - propagateVelocities - use joint-level stuff
   triple p1;
   triple p, pc;
   int i, j;
@@ -437,10 +346,14 @@ void serialChain::propagateVelocities(const triple &baseAcceleration,
       }
     }
   }
+
+#endif
 }
 
 void serialChain::propagateForces(const triple &childForces,
 				  const triple &childTorques) { 
+#if 0
+  // FINISH - propagateForces - use joint-level stuff
   int i;
   triple p2;
   triple p, pc;
@@ -550,6 +463,7 @@ void serialChain::propagateForces(const triple &childForces,
       logPrintf("torque[%d] = %g\n", i, torque[i]);
 #endif
   }
+#endif
 }
 
 double serialChain::checkInternalForces(void) {
@@ -571,9 +485,10 @@ double serialChain::checkInternalForces(void) {
 			l->mass, l->I);
 
     for (int j = 0; j < l->msegs->n; j++) {
-      moduleSegment *ms = l->getModuleSegment(j);
+      ownerSegment *ms = l->getOwnerSegment(j);
+      module *m = (module *)(ms->m);
 
-      sum += ms->m->checkInternalForces(ms, &lf);
+      sum += m->checkInternalForces(ms, &lf);
     }
   }
 
@@ -581,13 +496,16 @@ double serialChain::checkInternalForces(void) {
 }
 
 int copyFromSvContext(serialChain *c, int i) {
+  // FINISH - copyFromSvContext copy from mlink / joint svals
+#if 0
+  
   if (c->sv->f[i+1]->dirty) {
     if (cfgVerboseLevel >= SO_ERRORS) {
       logError("copyFromSvContext");
       logPrintf("  chain's dynamics are not up-to-date; this\n");
       logPrintf("  function should only be called after\n");
       logPrintf("  configuration::computeDynamics()\n");
-      logPrintf("  (Normally, this is called by DEsolver::adaptiveStep)\n");
+      logPrintf("  (Normally, this is called by dynoSolver::adaptiveStep)\n");
       logPrintf("  (c->sv->f[%d]->dirty = %d\n",
 		i+1, c->sv->f[i+1]->dirty);
       if (c->sv->f[i+1]->dirty != 1) {
@@ -602,6 +520,7 @@ int copyFromSvContext(serialChain *c, int i) {
   c->omegaDot[i] = c->sv->omegaDot[i]->collapse(*c->cfg->accCmd);
   c->vDot[i] = c->sv->vDot[i]->collapse(*c->cfg->accCmd);
   c->omega[i] = c->sv->omega[i];
+#endif
 
   return 1;
 } 
@@ -620,12 +539,11 @@ int serialChain::computeDeflections(triple &trans, quaternion &rot) {
     joint *jt1 = getJoint(i-1);
     joint *jt2 = getJoint(i);
     
-    if (sv) {
-      if (!copyFromSvContext(this, i)) {
-	logError("serialChain::computeDeflections");
-	logPrintf("copyFromSvContext failed.\n");
-	return 0;
-      }
+    // FINISH - computeDeflections - may not need to call copyFromSvContext
+    if (!copyFromSvContext(this, i)) {
+      logError("serialChain::computeDeflections");
+      logPrintf("copyFromSvContext failed.\n");
+      return 0;
     } 
 #if 0
     logPrintf("\ni = %d\n", i);
@@ -662,9 +580,10 @@ int serialChain::computeDeflections(triple &trans, quaternion &rot) {
     quaternion msrot;
 
     for (int j = 0; j < l->msegs->n; j++) {
-      moduleSegment *ms = l->getModuleSegment(j);
+      ownerSegment *ms = l->getOwnerSegment(j);
+      module *m = (module *)(ms->m);
 
-      retval &= ms->m->computeDeflections(ms, &lf, mstrans, msrot);
+      retval &= m->computeDeflections(ms, &lf, mstrans, msrot);
       trans += mstrans;
       rot = rot*msrot;
     }
@@ -710,11 +629,9 @@ int serialChain::computeEndpointDeflections(double &dist, double &ang) {
 void serialChain::setChainLock(int val, int recurse) {
   int i;
 
-  if (!cfg->locked) cfg->allocateLock();
-
   for (i = 0; i < joints->n; i++) {
-    getJoint(i)->locked = val;
-    cfg->locked[offset+i] = val;
+    // FINISH - setJointLock - account for jdim
+    getJoint(i)->setLock(0, val);
   }
   
   if (recurse && parent) parent->setChainLock(val, 1);
@@ -730,16 +647,16 @@ int serialChain::setJointLock(int whichJoint, int val) {
     return 0;
   }
 
-  getJoint(whichJoint)->locked = val;
-  if (!cfg->locked) cfg->allocateLock();
-  cfg->locked[offset+whichJoint] = val;
-
-  return 1;
+  // FINISH - setJointLock - account for jdim
+  return getJoint(whichJoint)->setLock(0, val);
 }
 
 int serialChain::computeLinkVelocities(void) {
-  int i;
   int retval = 1;
+
+#if 0
+  // FINISH - computeLinkVelocities--when using kinematic sim
+  int i;
   link *l1, *l2;
 
   l1 = getLink(0);
@@ -757,6 +674,7 @@ int serialChain::computeLinkVelocities(void) {
   for (i = 0; i < children->n; i++) {
     retval &= getChild(i)->computeLinkVelocities();
   }
+#endif
 
   return retval;
 }

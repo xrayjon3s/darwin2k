@@ -24,21 +24,19 @@
 #include <globals.h>  
 
 #include <time.h>
+#include <dyno.h>
+#include <dynoConstraint.h>
 #include <configuration.h>
-#include <svals.h>
-#include <svOps.h>
 #include <parseCfg.h>
 #include <synDB.h>
 #include <synDisp.h>
 #include <evComponent.h>
 #include <evaluator.h>
-#include <solver.h>
 #include <ffController.h>
 #include <hexController.h>
 #include <pidController.h>
 #include <tether.h>
 #include <terrain.h>
-#include <constraint.h>
 #include <collision.h>
 #include <intersect.h>
 #include <paramParser.h>
@@ -156,6 +154,8 @@ void main(int argc, char *argv[]) {
     exit(-1);
   }
 
+  dynamicSystem *ds = ev->ds;
+
   for (int i = 0; i < cfg->modules->n; i++) {
     module *m = cfg->getModule(i);
     if (IS_OF_TYPE(m, tetherModule, 1)) {
@@ -169,10 +169,6 @@ void main(int argc, char *argv[]) {
   cfg->updatePose();
 
 
-  cfg->initializeDynamics(); 
-  DEsolver *s = (DEsolver *)ev->getEvComponentByLabel("dynamicSolver");
-  s->useDynamics = 1;
-
   cfg->updatePose();
 
   if (addTetherConstraint) {
@@ -183,8 +179,8 @@ void main(int argc, char *argv[]) {
     else if (linkIndex >= c->numLinks()) linkIndex = c->numLinks()-1;
     l = c->getLink(linkIndex);
     
-    tc = new tetherConstraint(cfg, l, bodyPt, anchorPt);
-    cfg->addConstraint(tc);
+    tc = new tetherConstraint(l, bodyPt, anchorPt);
+    tc->addToSystem();
   } else if (tm) {
     logPrintf("setting anchor\n");
     fflush(logFP);
@@ -213,7 +209,6 @@ void main(int argc, char *argv[]) {
       }
     }
   }
-  cfg->computeDynamics();
 
   if (tc) tc->useImpulses = useTetherImpulses;
   if (tm && tm->tc) tm->tc->useImpulses = useTetherImpulses;
@@ -229,8 +224,7 @@ void main(int argc, char *argv[]) {
   synDisp->recording = recordFrames;
 
   while (t < timeLimit) {
-    int lastSteps = s->numTotalSteps;
-    double dt = s->adaptiveStep(displayDt);
+    double dt = ds->stepForward(displayDt);
     t += dt;
 
     if (ev->updateDisplay()) exit(-1); 
@@ -239,7 +233,6 @@ void main(int argc, char *argv[]) {
   clock_t end = clock();
 
   printf("elapsed: %g\n", (end-start)/(double)CLOCKS_PER_SEC);
-  delete s;
   delete cfg;
   delete compDB;
 }

@@ -31,6 +31,7 @@
 #include <collision.h>
 #include <cfgComponent.h>
 #include <dynamicLibs.h>
+#include <dynoAux.h>
 
 paramParser EVparser;
 
@@ -42,7 +43,6 @@ evaluator::evaluator(void) {
   cfg = NULL;
   maxRealtime = 30.0;
   startPaused = 0;
-  currentTime = 0;
   verboseLevel = SO_WARNINGS;
 }
 
@@ -92,10 +92,6 @@ int evaluator::readParams(const char *filename) {
   EVparser.QGET_INT(verboseLevel);
   EVparser.QGET_INT(preventInitialPose);
   EVparser.QGET_INT(lowDetailTubeNumSides);
-  EVparser.QGET_INT(constraintVerboseLevel);
-  EVparser.QGET_INT(patchVerboseLevel);
-  EVparser.QGET_INT(patchAverageNormals);
-  EVparser.QGET_INT(intersectVerboseLevel);
   if (EVparser.QGET_INT(randomSeed)) {
     if (verboseLevel >= SO_INFO) {
       logPrintf("random seed: %d\n", randomSeed);
@@ -122,6 +118,8 @@ int evaluator::init(configuration *Cfg) {
   int retval = 1;
   cfg = Cfg;
   setPauseState(startPaused);
+
+  ds = new dynamicSystem;
   
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("entering evaluator::init().\n");
@@ -131,6 +129,12 @@ int evaluator::init(configuration *Cfg) {
       logError("evaluator::init()");
       logPrintf("  configuration::init() failed.\n");
     }
+    return 0;
+  }
+
+  if (!ds->addMechanism(cfg->mech)) {
+    logError("evaluator::init");
+    logPrintf("  failed to add mechanism to dynamicSystem.\n");
     return 0;
   }
   

@@ -35,12 +35,13 @@
 # include <darwin2k/evComponent.h>
 #endif
 
+class dynamicSystem;
 class path;
 class configuration;
 class evaluator;
 class collisionDetector;
 class controller;
-class DEsolver;
+class dynoSolver;
 class paramParser;
 class taskParamRecord;
 class synDisplay;
@@ -49,6 +50,7 @@ extern paramParser EVparser;
 
 class evaluator : public synObject {
 public:
+  dynamicSystem *ds;
   configuration *cfg;
   metricSpecifierList metricSpec;
 
@@ -61,8 +63,6 @@ public:
   int startPaused;
   double simTimeout;
   ulong startSecs;
-
-  double currentTime;
 
   MAKE_COVER_FUNCTIONS(evaluator);
   DECLARE_PARENT_CLASS(synObject);

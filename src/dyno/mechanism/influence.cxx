@@ -4,26 +4,38 @@
 DEFINE_CLASS_ID(influence);
 DEFINE_CLASS_ID(uniformField);
 DEFINE_CLASS_ID(dampedSpring);
+DEFINE_CLASS_ID(dofInfluence);
+
+int dofInfluence::apply(void) {
+  if (!Tcmd) {
+    logError("dofInfluence::apply");
+    logPrintf("  Tcmd is NULL.\n");
+    return 0;
+  }
+  
+  if (Tcmd->size() != mech->T.size()) {
+    logError("dofInfluence::apply");
+    logPrintf("  mismatched sizes:  Tcmd = %d  mech->T = %d\n",
+	      Tcmd->size(), mech->T.size());
+    return 0;
+  }
+
+  mech->T += *Tcmd;
+  return 1;
+}
 
 int uniformField::apply(void) {
   int i, j;
 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("  uniformField: applying ");
-    PRINT_TRIPLE(force);
+    PRINT_TRIPLE(acc);
   }
   for (i = 0; i < ds->numMechs(); i++) {
     mechanism *m = ds->getMech(i);
     
     for (j = 0; j < m->numLinks(); j++) {
-      m->getLink(j)->Fext += force*m->getLink(j)->mass;
-      if (verboseLevel >= SO_ULTRASPEW) {
-	logPrintf("  applied to mech %d, link %d;\n",
-		  force(0), force(1), force(2),
-		  m->offset, m->getLink(j)->idx);
-	logPrintf("  -> ");
-	PRINT_TRIPLE(m->getLink(j)->Fext);
-      }
+      m->getLink(j)->Fext += acc*m->getLink(j)->mass;
     }
   }
 

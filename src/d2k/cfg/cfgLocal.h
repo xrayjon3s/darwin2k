@@ -25,8 +25,9 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
-
-#include <configuration.h>
+#include <dynoUser.h>
 #include <mathClasses.h>
+#include <configuration.h>
+#include <cfgInline.h>
 
 #endif /* INCcfgLocal_h */

@@ -26,9 +26,9 @@
 class controller;
 class paramParser;
 
-class DEsolver : public evComponent {
+class dynoSolver : public evComponent {
 protected: 
-  DEsolver(void) {
+  dynoSolver(void) {
     currentTime = 0;
     stateSize = 0;
     tol = 3e-3;
@@ -76,10 +76,10 @@ public:
   double lastControllerUpdate;
   double currentTime;
 
-  MAKE_ABSTRACT_COVER_FUNCTIONS(DEsolver);
+  MAKE_ABSTRACT_COVER_FUNCTIONS(dynoSolver);
   DECLARE_PARENT_CLASS(evComponent);
 
-  virtual ~DEsolver(void) {
+  virtual ~dynoSolver(void) {
     if (stateSize) {
       delete newState;
       delete stateDot;
@@ -98,7 +98,7 @@ public:
   virtual int readParams(paramParser *parser);
 
   ////////////////////////////////////////
-  // new functions for DEsolver
+  // new functions for dynoSolver
   ////////////////////////////////////////
   virtual void setController(controller *ctrl);
   virtual int reset(void) {
@@ -129,30 +129,30 @@ public:
   }
 };
 
-class midpoint : public DEsolver {
+class midpoint : public dynoSolver {
 public:
   MAKE_COVER_FUNCTIONS(midpoint);
-  DECLARE_PARENT_CLASS(DEsolver);
+  DECLARE_PARENT_CLASS(dynoSolver);
 
   virtual int stepForward(double &dt, int &restart, int &violated);
   virtual int order(void) { return 2; }
 };
 
-class euler : public DEsolver {
+class euler : public dynoSolver {
 public:
   MAKE_COVER_FUNCTIONS(euler);
-  DECLARE_PARENT_CLASS(DEsolver);
+  DECLARE_PARENT_CLASS(dynoSolver);
 
   virtual int stepForward(double &dt, int &restart, int &violated);
   virtual int order(void) { return 1; }
 };
 
-class rungeKutta4 : public DEsolver {
+class rungeKutta4 : public dynoSolver {
 public:
   vector k1, k2, k3, k4, k1save;
 
   MAKE_COVER_FUNCTIONS(rungeKutta4);
-  DECLARE_PARENT_CLASS(DEsolver);
+  DECLARE_PARENT_CLASS(dynoSolver);
 
   ////////////////////////////////////////	
   // functions from evComponent
@@ -160,7 +160,7 @@ public:
   virtual int init(configuration *Cfg);
 
   ////////////////////////////////////////	
-  // functions from DEsolver
+  // functions from dynoSolver
   ////////////////////////////////////////	
   virtual int stepForward(double &dt, int &restart, int &violated);
   virtual int order(void) { return 4; }

@@ -21,16 +21,13 @@
 //////////////////////////////////////////////////////////////////////
 
 #define D2K_INTERNAL
-#include <globals.h> 
-#include <configuration.h>
+#include <ffLocal.h>
 #include <time.h>
 #include <paramParser.h>
 #include <matrixAux.h>
-#include <obstacles.h>
 #include <collision.h>
 #include <payload.h>
 #include <path.h>
-#include <solver.h>
 #include <ffEval.h>
 #include <ffController.h>
 #include <ffModules.h>
@@ -125,9 +122,9 @@ int ffEvaluator::evaluateConfiguration(void) {
   double timeout, mass; 
   triple origCG, cg;
   int checkCollisions;
+  int madeProgress;
 
 
-  DEsolver *solver;
   double lastProgressTime;
   
   extern void setMinSV(double);
@@ -170,14 +167,8 @@ int ffEvaluator::evaluateConfiguration(void) {
     printf("using collision detection.\n");
   }
 
-  solver = dynSolver;
-  solver->useDynamics = 0;
-  solver->setController(ffc); 
-
-  cfg->initializeDynamics();
-    
-  currentTime = 0;
-  solver->reset();
+  ds->setMode(dynamicSystem::KINEMATIC);
+  ds->reset();
 
   for (i = 0; i < metrics.n; i++) {
     metric *m = getMetric(i);
@@ -199,16 +190,18 @@ int ffEvaluator::evaluateConfiguration(void) {
 
   for (pathnum = 0; pathnum < numBasePoses; pathnum++) {
     pstart = clock();
-    *cfg->vel = 0;
-    *cfg->acc = 0;
+    // FINISH - set vel to 0
+    cfg->mech->acc = 0;
     cfg->updatePose();
     satStartPos = sat->l->x;
 
     if (pathnum == numKinematicPaths) {
       // finished moving arms to initial pose
-      solver = dynSolver;
-      solver->useDynamics = dynamicsActive;
-      solver->setController(ffc);
+      if (dynamicsActive) {
+	ds->setMode(dynamicSystem::DYNAMIC);
+      } else {
+	ds->setMode(dynamicSystem::KINEMATIC);
+      }
       cfg->updatePose(originOrientation, origin);
       timeout = simTimeout;
     }
@@ -244,8 +237,7 @@ int ffEvaluator::evaluateConfiguration(void) {
     int firstTime = 1;
 
     if (!failed) do {
-      solver->adaptiveStep(displayDt);
-      currentTime = solver->currentTime;
+      ds->stepForward(displayDt);
 
       if (pathnum >= numKinematicPaths ) {
 	// only apply metrics after kinematic paths
@@ -283,7 +275,12 @@ int ffEvaluator::evaluateConfiguration(void) {
 	}
       }
       if (updateDisplay()) break;
-      if (solver->madeProgress) lastProgressTime = solver->currentTime;
+
+      madeProgress = 0;
+      if (ctrl->madeProgress(ds->currentTime())) {
+	lastProgressTime = ds->currentTime();
+	madeProgress = 1;
+      }
       if (dynamicsActive && abs(sat->l->x - satStartPos) > 0.5) {
 	reachedEnd = 0;
 	failed = 1;
@@ -292,18 +289,18 @@ int ffEvaluator::evaluateConfiguration(void) {
 	}
 	break;
       }
-    } while (!reachedEnd && /*solver->madeProgress &&*/ 
-	     (solver->currentTime - lastProgressTime < 1.0) &&
-	     solver->currentTime < timeout && !checkTimeout() && 
+    } while (!reachedEnd && /*ds->madeProgress &&*/ 
+	     (ds->currentTime() - lastProgressTime < 1.0) &&
+	     ds->currentTime() < timeout && !checkTimeout() && 
 	     ctrl->singularCount < 30);
  
     if (!reachedEnd) {
       failed = 1;
       if (verboseLevel >= SO_INFO) {
 	printf("Couldn't complete path.\n");
-	printf("  madeProgress: %d\n", solver->madeProgress);
+	printf("  madeProgress: %d\n", madeProgress);
 	printf("  currentTime: %g  timeout: %g\n", 
-	       solver->currentTime, simTimeout);
+	       ds->currentTime(), simTimeout);
 	printf(" 	 singularCount: %d\n", ctrl->singularCount);
 	printf("  checkTimeout(): %d\n", checkTimeout());
       }
@@ -321,8 +318,8 @@ int ffEvaluator::evaluateConfiguration(void) {
   double evalTime = (end-start)/(double)CLOCKS_PER_SEC;
   if (verboseLevel >= SO_INFO) {
     printf("eval time: %.3f seconds\n", evalTime);
-    printf("sim time:  %.3f seconds\n", solver->currentTime);
-    printf("ratio: %.3f (sim/real)\n", solver->currentTime/evalTime); 
+    printf("sim time:  %.3f seconds\n", ds->currentTime());
+    printf("ratio: %.3f (sim/real)\n", ds->currentTime()/evalTime); 
   }
   if (failed) {
     if (verboseLevel >= SO_INFO) {
@@ -331,10 +328,8 @@ int ffEvaluator::evaluateConfiguration(void) {
     fflush(stdout);
     if (tm) tm->setToWorst();
   } else {
-    if (tm) tm->elapsed = solver->currentTime;
+    if (tm) tm->elapsed = ds->currentTime();
   }
-
-  dynSolver->printNumSteps(stdout);
 
   cleanupDisplay();
 

@@ -70,7 +70,7 @@ public:
     currentTime = 0;
     nextTimerUpdate = -1;
     lastDt = maxDt/10;
-    return 0;
+    return 1;
   }
   virtual int setState(vector &NewState, int &violated);
 
@@ -78,7 +78,7 @@ public:
   virtual int stepForward(double &dt, int &restart, int &violated) = 0;
 
   virtual int order(void) const = 0;
-  virtual double adaptiveStep(double dt);
+  virtual double adaptiveStep(double dt, int *error = 0);
   virtual double findLegalTimeStep(double tooBigDt, int &violated);
 
   int computeDerivative(vector &state, vector &deriv, double dt, 

@@ -1,8 +1,8 @@
 #define D2K_INTERNAL
 #include <globals.h>
-#include <mechanism.h>
+#include <dyno.h>
 #include <skyComponents.h>
-#include <geometry.h>
+#include <dynoGeometry.h>
 #include <paramParser.h>
 #include <path.h>
 

@@ -20,13 +20,12 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#ifndef INCcollision_h
-#define INCcollision_h
+#ifndef INCdynoCollision_h
+#define INCdynoCollision_h
 
 class link;
 class mechanism;
 class RAPID_model;
-class obstacle;
 class iTri;
 class cdObjectIntersection;
 class cdRecord;
@@ -110,6 +109,12 @@ typedef enum { DYNO_CD_ALL = 0,
 	       DYNO_CD_IGNORE_JOINTS = 1, 
 	       DYNO_CD_NONE = 2 } dynoSelfCollisionLevel;
 
+
+//////////////////////////////////////////////////////////////////////
+//
+// class dynoCollisionDetector
+//
+//////////////////////////////////////////////////////////////////////
 class dynoCollisionDetector : public synObject {
 public:
   int currentTriId;
@@ -138,6 +143,7 @@ public:
 
   cdBody *addLinkModel(link *l, void *userData = NULL);
   int createLinkObstaclePairs(void); 
+  int createPairs(void);
 
   int addObstacle(cdPolyhedronObstacle *o) {
     obstacles->addPtr(o);
@@ -155,7 +161,6 @@ public:
   void freeIntersectionList(ptrList *oiList);
 
 protected:
-  int createPairs(void);
   int clearPairs(void);
 
   int addObject(cdObject *o);
@@ -264,4 +269,4 @@ public:
   void update(void);
 };
 
-#endif /* INCcollision_h */
+#endif /* INCdynoCollision_h */

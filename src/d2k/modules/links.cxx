@@ -148,7 +148,7 @@ int hollowTube::createGeometry(handedness which) {
 
   mpoly *poly = makeRegularPrism(lowDetailTubeNumSides, l, orad, 
 				 mat.density, G_BLUE2, 1);
-  p1->addLowDetailMPoly(poly);
+  p1->addBPoly(poly);
 
   connector *c1 = new connector(p1);
   c1->frame = tmatrix(0, M_PI, 0, 0, 0, 0);
@@ -168,7 +168,7 @@ int hollowTube::createGeometry(handedness which) {
   return 1;
 }
 
-int hollowTube::computeDeflections(moduleSegment *ms, linkForceContext *lf,
+int hollowTube::computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				   triple &trans, quaternion &rot) {
   connector *c1 = ms->getConnector(0);
   connector *c2 = ms->getConnector(1);
@@ -228,7 +228,7 @@ int elbowLink2::createGeometry(handedness which) {
 					       mat.density, G_PURPLE1);
   //transformPolyCoords(lowDetailTube1, triple(0, 0, -t), quaternion(0));
 
-  p1->addLowDetailMPoly(lowDetailTube1); 
+  p1->addBPoly(lowDetailTube1); 
 
   mpoly *lBracket = createBlock(triple(t, orad, d),
 				triple(-orad, -orad, 0), 
@@ -261,7 +261,7 @@ int elbowLink2::createGeometry(handedness which) {
   return 1;
 }
 
-int elbowLink2::computeDeflections(moduleSegment *ms, 
+int elbowLink2::computeDeflections(ownerSegment *ms, 
 				   linkForceContext *lf,
 				   triple &trans, quaternion &rot) {
   connector *c1 = ms->getConnector(0);
@@ -317,7 +317,7 @@ int rockerTube::createGeometry(handedness which) {
 
   mpoly *poly = makeRegularPrism(lowDetailTubeNumSides, l, orad, 
 				 mat.density, G_BLUE2, 1);
-  p1->addLowDetailMPoly(poly);
+  p1->addBPoly(poly);
 
   connector *c1 = new connector(p1, 0);
   c1->frame = tmatrix(0, M_PI/2, 0, 0, 0, 0);
@@ -347,7 +347,7 @@ int rockerTube::createGeometry(handedness which) {
   return 1;
 }
 
-int rockerTube::computeDeflections(moduleSegment *ms, linkForceContext *lf,
+int rockerTube::computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				   triple &trans, quaternion &rot) {
   connector *c1 = ms->getConnector(0);
   connector *c2 = ms->getConnector(1);

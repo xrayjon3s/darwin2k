@@ -28,13 +28,10 @@
 #include <metric.h>
 #include <components.h>
 #include <path.h>
-#include <solver.h>
+#include <dynoSolver.h>
 #include <sriController.h>
-#include <pidController.h>
 #include <roverController.h>
 #include <ffController.h>
-#include <motionPlanner.h>
-#include <obstacles.h> 
 #include <collision.h>
 #include <payload.h>
 #include <reactionForce.h>
@@ -84,9 +81,6 @@ int initializeEvalDB(void) {
   // new metrics
   /////////////////////////////////////////////////////////////////////
 
-  ADD_DB_TYPE(obstacle3, polyhedronObstacle, NULL); 
-  ADD_DB_TYPE(obstacle3, sphereObstacle, NULL); 
-
   //////////////////////////////////////////////////////////////////////
   // new evComponents
   //////////////////////////////////////////////////////////////////////
@@ -94,17 +88,13 @@ int initializeEvalDB(void) {
   ADD_DB_TYPE(evComponent, rungeKutta4, NULL);
   ADD_DB_TYPE(evComponent, euler, NULL); 
   ADD_DB_TYPE(evComponent, roverController, NULL);
-  ADD_DB_TYPE(evComponent, pidController, NULL);
   ADD_DB_TYPE(evComponent, sriController, NULL);
   ADD_DB_TYPE(evComponent, ffController, NULL);
   ADD_DB_TYPE(evComponent, collisionDetector, NULL);
   ADD_DB_TYPE(evComponent, reactionForceCalculator, NULL);
-  ADD_DB_TYPE(evComponent, motionPlanner, NULL);
   ADD_DB_TYPE(evComponent, path, NULL); 
   ADD_DB_TYPE(evComponent, relativePath, NULL);
   ADD_DB_TYPE(evComponent, payload, NULL);
-  ADD_DB_TYPE(evComponent, compliantTerrain, NULL);
-  ADD_DB_TYPE(evComponent, rigidTerrain, NULL);
   ADD_DB_TYPE(evComponent, hexController, NULL);
   ADD_DB_TYPE(evComponent, terrainGenerator, NULL);
   ADD_DB_TYPE(evComponent, jointController, NULL);

@@ -35,6 +35,8 @@
 
 #define DYNO_DEBUG 1
 
+#define HAS_DYNO_H
+
 class dynamicSystem;
 class dynoSolver;
 class constraintSolver;
@@ -99,8 +101,6 @@ public:
   virtual int isJoint(void) { return 0; }
 };
 
-// parts are the basic building blocks from which links and joints are made.
-// a point on a part which can be connected to points on other parts.
 class connector {
 friend connection;
   connection *c;
@@ -193,16 +193,39 @@ public:
 // mpoly - polyhedron + material properties
 //
 //////////////////////////////////////////////////////////////////////
+
+/** 
+ * The mpoly class represenents a polyhedra and its material properties.
+ * The mpoly is organized as an indexed face set: there is an array
+ * of vertices and an array of polyhedronFaces.  Each face contains
+ * an array of indices indicating which vertices are used by the face.
+ * The vertices for each face should be arranged in counter-clockwise
+ * order when viewed from outside the mpoly.
+ */
 class mpoly {
 public:
+  /// the number of vertices
   int npts;
+
+  /// the number of faces 
   int nfaces;
+
+  /// an array of vertices
   triple *pts;
+
+  /// an array of polyhedron faces
   polyhedronFace *faces;
+
+  /// the density of the mpoly; used for inertial calculations
   double density;
+
+  /// bounding information for the mpoly
   triple min, max;
+
+  /// a flag indicating whether process() has been called yet
   unsigned char processed;
   
+  /// constructor
   mpoly(void) {
     npts = nfaces = 0;
     pts = NULL;
@@ -210,34 +233,42 @@ public:
     processed = 0;
   }
 
+  /// copy constructor - makes a copy of all of other's arrays
   mpoly(const mpoly &other);
 
+  /// destructor
   ~mpoly(void);
 
+  /// computes normals and other information for each polyhedronFace
   int process(void);
+
+  /// transforms the mpoly's coordinates (both vertices and face normals)
   void transform(const tmatrix &m);
+
+  /// sets polyhedronFace::appearance for each face 
   void setAppearance(void *app);
+
+  /// set polyedronFace::color for each face, copying Color's contents.
   void setColor(const float *Color);
 };
+
+/// this enum is used by link::addMPoly
+typedef enum { DEFAULT, BOUNDING, DISPLAY } mpolyType;
 
 
 //////////////////////////////////////////////////////////////////////
 //
 // part class declaration
 //
-// parts are the basic building blocks from which links and joints are made.
-// each part has a number of connectors through which it can be connected 
-// to other parts.  parts also contain descriptions of their geometry:
-// a list of polyhedra objects is used for computing inertial
-// properties and display geometry, and a separate list of Polyhedra are
-// used for low-detail collision detection models.
-// if hasLowDetailModel is 1, then lowDetailPolys is assumed to contain
-// the appropriate representation.  lowDetailPolys can be NULL if the
-// part should not have any geometry in a low-detail model, such as when
-// the part represents an internal component such as a motor.
 //////////////////////////////////////////////////////////////////////
-
-typedef enum { DEFAULT, BOUNDING, DISPLAY } mpolyType;
+/**
+ * Parts are the basic building blocks from which links and joints are made.
+ * each part has a number of connectors through which it can be connected 
+ * to other parts.  Parts also contain descriptions of their geometry:
+ * a list of mpoly objects (mpolyList) is used for computing inertial
+ * properties, an optional list of mpolys for bounding geometry (bpolyList),
+ * and an optional list of mpolys for display geometry (dpolyList).
+ */
 
 class part {
 public:
@@ -259,10 +290,82 @@ public:
   part(void);
   ~part(void);
   
+  //////////////////////////////
+  /// normal mpoly functions
+  //////////////////////////////
+
+  //@{
+
+  /// adds an mpoly
+  void addMPoly(mpoly *mp) { mpolyList->addPtr(mp); }
+
+  /// adds a ptrlist of mpolys
+  void addMPolyList(ptrList *p) { mpolyList->merge(p); }
+
+  //@}
+
+
+  //////////////////////////////
+  /// display mpoly functions
+  //////////////////////////////
+
+  //@ {
+
+  /// adds a single display mpoly
+  void addDPoly(mpoly *mp) {
+    if (!dpolyList) dpolyList = new ptrList(2);
+    dpolyList->addPtr(mp);
+  }
+
+  /// explicitly allocates bpolyList
+  void useDPolyList(void) {
+    if (!dpolyList) dpolyList = new ptrList(2);
+  }
+
+  /// adds display mpolys from a ptrlist
+  void addDPolyList(ptrList *p) {
+    if (!dpolyList) dpolyList = new ptrList(p->n);
+    dpolyList->merge(p);
+  }
+
+  //@}
+
+  //////////////////////////////
+  /// bounding mpoly functions
+  //////////////////////////////
+
+  //@{
+
+  /// explicitly allocates bpolyList
+  void useBPolyList(void) {
+    if (!bpolyList) bpolyList = new ptrList(2);
+  }
+
+  /// adds a single bounding poly
+  void addBPoly(mpoly *mp) {
+    if (!bpolyList) bpolyList = new ptrList(2);
+    bpolyList->addPtr(mp);
+  }
+
+  /// adds bounding mpolys from a ptrlist
+  void addBPolyList(ptrList *p) {
+    if (!bpolyList) bpolyList = new ptrList(p->n);
+    bpolyList->merge(p);
+  }
+  //@}
+
+  ////////////////////////////////////////
+  /// convenience functions
+  ////////////////////////////////////////
+  
+  //@{
+
+  /// returns the indicated connector
   connector *getConnector(int n) { 
     return (connector *)(connectors->list[n]); 
   }
 
+  /// returns the connector with the given id, or NULL if not found
   connector *getConnectorById(int id) {
     for (int i = 0; i < connectors->n; i++) {
       if (((connector *)(connectors->list[i]))->id == id) {
@@ -272,69 +375,45 @@ public:
     return NULL;
   }
 
+  /// returns the number of child parts
   int numChildren(void) const { return children->n; }
+
+  /// returns the ith child part
   part *getChild(int i) { return (part *)(children->list[i]); }
 
-  //////////////////////////////
-  // normal mpoly functions
-  //////////////////////////////
-  void addMPoly(mpoly *mp) { mpolyList->addPtr(mp); }
-  void addMPolyList(ptrList *p) { mpolyList->merge(p); }
-
-  //////////////////////////////
-  // dpoly functions
-  //////////////////////////////
-  void addDPoly(mpoly *mp) {
-    if (!dpolyList) dpolyList = new ptrList(2);
-    dpolyList->addPtr(mp);
-  }
-
-  void useDPolyList(void) {
-    if (!dpolyList) dpolyList = new ptrList(2);
-  }
-
-  void addDPolyList(ptrList *p) {
-    if (!dpolyList) dpolyList = new ptrList(p->n);
-    dpolyList->merge(p);
-  }
-
-  //////////////////////////////
-  // bpoly functions
-  //////////////////////////////
-  void useBPolyList(void) {
-    if (!bpolyList) bpolyList = new ptrList(2);
-  }
-
-  void addBPoly(mpoly *mp) {
-    if (!bpolyList) bpolyList = new ptrList(2);
-    bpolyList->addPtr(mp);
-  }
-
-  void addBPolyList(ptrList *p) {
-    if (!bpolyList) bpolyList = new ptrList(p->n);
-    bpolyList->merge(p);
-  }
-
-  ////////////////////////////////////////
-  // convenience functions
-  ////////////////////////////////////////
+  /// gets the ith mpoly
   mpoly *getMPoly(int i) { return (mpoly *)(mpolyList->list[i]); }
 
-  // note: bpolyList may be NULL; check first
+  /// gets the ith bpoly.  note: bpolyList may be NULL; check first
   mpoly *getBPoly(int i) { 
     return (mpoly *)(bpolyList->list[i]); 
   }
   
-  // note: dpolys may be NULL; check first
+  /// gets the ith dpoly.   note: dpolys may be NULL; check first
   mpoly *getDPoly(int i) { 
     return (mpoly *)(dpolyList->list[i]); 
   }
+
+  //@}
+
+  //////////////////////////////
+  /// coordinate transformation
+  //////////////////////////////
   
+  //@{
+
+  /// converts the given point from part to link coordinates
   triple convertToLinkCoords(const triple &partCoord) {
     return toOrigin*partCoord;
   }
+
+  /// converts the given point from part to world coordinates
   inline triple convertToWorldCoords(const triple &partCoord);
+
+  /// convertst the given quaternion from part to link coordinates
   quaternion convertToLinkCoords(quaternion &partQ);
+
+  //@}
 
 };
 
@@ -379,7 +458,6 @@ public:
   vector vel;             // current velocity
   vector acc;             // current velocity
   vector prevVel;         // previous velocity
-  vector torque;          // current torque
   vector vtol;            // velocity < vtol considered to be 0
   vector inertia;         // actuator inertia        < 0 -> disabled
   vector dryFriction;     // dry (sliding) friction; < 0 -> disabled
@@ -428,6 +506,9 @@ public:
     prevVel = vel;
   }
   virtual void printDynamics(int printValue) const;
+
+  inline double &torque(int jdim);
+  inline double torque(int jdim) const;
 
 protected:
   int init(mechanism *Mech);
@@ -553,6 +634,10 @@ public:
     return v + omega ^ (pt - x);
   }
 
+  triple Tdir(const triple &dir) {
+    return Q*dir*~Q;
+  }
+
   part *getPart(int i) { return (part *)(parts->list[i]); }
   joint *getJoint(int i) { return (joint *)(joints->list[i]); }
   link *getChild(int i) { return (link *)(children->list[i]); }
@@ -664,6 +749,7 @@ public:
   int setRoot(link *m);
   int findRoot(void);
   int isLocked(int sysOffset) const;
+  int *getLock(void) const { return locked; }
   int renumberLinksAndJoints(void);
   int computeJacobian(matrix &J, link *l, triple *pt = NULL, 
 		       int rowOffset = 0);
@@ -850,6 +936,8 @@ public:
   dynamicSystem(void);
   ~dynamicSystem(void);
 
+  int reset(void);
+
   int setMode(systemMode newMode) { mode = newMode; return 1; }
   int getMode(void) { return mode; }
   int useDynamics(void) { return mode == DYNAMIC; }
@@ -870,7 +958,7 @@ public:
   int setState(double *state);
 
   double currentTime(void) { return _currentTime; }
-  double stepForward(double dt);
+  double stepForward(double dt, int *error = NULL);
   dynoSolver *getSolver(void) const { return solver; }
 
   //////////////////////////////
@@ -1036,6 +1124,9 @@ inline int joint::checkSignChanges(void) const {
   }
   return 0;
 }
+
+inline double &joint::torque(int jdim) { return mech->Ts->elem(offset); }
+inline double joint::torque(int jdim) const { return mech->Ts->elem(offset); }
 
 inline int mechanism::updateMassInverse(void) {
   if (inverseIsCurrent) return 0;

@@ -51,7 +51,7 @@ int ffController::init(configuration *Cfg) {
   base = cfg->getBase();
 
   baseSize = base->numDOF();
-  chainSize = cfg->numDOFs - baseSize;
+  chainSize = mech->numDOFs - baseSize;
 
   resizeMatrix(Mcc, chainSize, chainSize);
   resizeMatrix(Mcb, chainSize, baseSize);
@@ -163,10 +163,9 @@ int ffController::madeProgress(double currentTime) {
   return _madeProgress;
 }
 
-int ffController::computeTorqueCommand(double currentTime, double dt) {
-  computeAccelerationCommand(currentTime, dt);
+int ffController::computeTorqueCommand(double currentTime) {
+  computeAccelerationCommand(currentTime);
 
-  cfg->computeDynamics();  // no effect if not already updated
   extractMassMatrixBlocks();
 
   // compute acceleration of base, assuming 0 base torque
@@ -174,7 +173,9 @@ int ffController::computeTorqueCommand(double currentTime, double dt) {
   //MbbInv = Mbb.inverse();
 
   //ab = -(MbbInv*(Mbc*ac) + kb);
-  doLUD(Mbb, ab, -(Mbc*ac + kb), cfg->locked);
+  if (!choleskySolve(Mbb, ab, -(Mbc*ac + kb), MbbInv, mech->getLock())) {
+    doLUD(Mbb, ab, -(Mbc*ac + kb), mech->getLock());
+  }
 
   // compute chain torques
   tc = Mcc*ac + Mcb*ab + kc;
@@ -200,12 +201,12 @@ static void computeBaseVelocityComponent(configuration *cfg,
   for (r = 0; r < 6; r++) {
     baseVelComp(r) = 0;
     for (c = 0; c < 6; c++) {
-      baseVelComp(r) += (*cfg->J)(r+offset, c)*(*cfg->vel)(c);
+      baseVelComp(r) += (*cfg->J)(r+offset, c)*cfg->vel(c);
     }
   }
 }
 
-int ffController::computeAccelerationCommand(double currentTime, double dt) {
+int ffController::computeAccelerationCommand(double currentTime) {
   triple pt, pt2, v;
   int i, j, k, offset;
   double scale;
@@ -224,8 +225,8 @@ int ffController::computeAccelerationCommand(double currentTime, double dt) {
 
   cfg->computeJacobian();
   computeChainJacobian();
-  //bzero(&(*cfg->vel)(0), 6*sizeof(double));
-  dx = (*cfg->J)*(*cfg->vel);
+  //bzero(&cfg->vel(0), 6*sizeof(double));
+  dx = (*cfg->J) * cfg->vel;
   bzero(unusedRows, cfg->outputDOFs*sizeof(int));
 
   // compute desired endpoint velocities
@@ -270,8 +271,8 @@ int ffController::computeAccelerationCommand(double currentTime, double dt) {
 	endPt->p->lastOmega(k) = dx(offset+k+3);
       }
 
-      //dxblock = endPt->p->computeVel(dt, &base->root->Q); 
-      dxblock = endPt->p->computeVel(dt);
+      //dxblock = endPt->p->computeVel(maxDt(), &base->root->Q); 
+      dxblock = endPt->p->computeVel(maxDt());
 
       if (IS_OF_TYPE(endPt->p, path, 1)) {
 	if (((path *)(endPt->p))->P) ignoringDirections = 1;
@@ -319,7 +320,7 @@ int ffController::computeAccelerationCommand(double currentTime, double dt) {
   
   vc = computeSRIJointDiffs(&Jc, dx, lastOmega, mu, lambda0, singular,
  			    hasNullspace, &nullSpace,
-			    cfg->locked ? cfg->locked+baseSize : NULL, 
+			    mech->getLock() ? mech->getLock()+baseSize : NULL, 
 			    unused);
 
   if (verboseLevel >= SO_DEBUG) {
@@ -392,14 +393,14 @@ int ffController::computeAccelerationCommand(double currentTime, double dt) {
   // compute the acceleration command
   //////////////////////////////////////////////////////
   for (i = 0; i < ac.size(); i++) {
-    ac(i) = (vc(i)-(*cfg->vel)(i+baseSize)) / dt;
+    ac(i) = (vc(i)-cfg->vel(i+baseSize)) / maxDt();
   }
 
   // make sure locked joints aren't moved
   for (i = 0; i < cfg->chains->n; i++) {
     serialChain *c = cfg->getChain(i);
     for (j = 0; j < c->numJoints(); j++) {
-      if (c->getJoint(j)->locked) {
+      if (c->getJoint(j)->isLocked(0)) {
 	ac(c->offset-baseSize+j) = 0;
       }
     }
@@ -421,35 +422,35 @@ void ffController::computeChainJacobian(void) {
 void ffController::extractMassMatrixBlocks(void) {
   int row;
   //
-  // extract Mbb, Mbc from cfg->M
+  // extract Mbb, Mbc from mech->M
   //
   for (row = 0; row < baseSize; row++) {
     // copy first baseSize elements into Mbb
-    bcopy(&(*cfg->M)(row, 0), &Mbb(row, 0), baseSize*sizeof(double));
+    bcopy(&(mech->M)(row, 0), &Mbb(row, 0), baseSize*sizeof(double));
 
     // copy remaining chainSize elements into Mbc
-    bcopy(&(*cfg->M)(row, baseSize), &Mbc(row, 0), 
+    bcopy(&(mech->M)(row, baseSize), &Mbc(row, 0), 
 	  chainSize*sizeof(double)); 
   }
   
   //
-  // extract Mcb, Mcc from cfg->M
+  // extract Mcb, Mcc from mech->M
   //
-  for (; row < cfg->numDOFs; row++) {
+  for (; row < mech->numDOFs; row++) {
     // copy first baseSize elements into Mcb
-    bcopy(&(*cfg->M)(row, 0), &Mcb(row-baseSize, 0), 
+    bcopy(&(mech->M)(row, 0), &Mcb(row-baseSize, 0), 
 	  baseSize*sizeof(double));
 
     // copy remaining chainSize elements into Mcc
-    bcopy(&(*cfg->M)(row, baseSize), &Mcc(row-baseSize, 0), 
+    bcopy(&(mech->M)(row, baseSize), &Mcc(row-baseSize, 0), 
 	  chainSize*sizeof(double));
   }
 
   //
   // extract kb, kc from V
   //
-  bcopy(&(*cfg->V)(0), &kb(0), baseSize*sizeof(double));
-  bcopy(&(*cfg->V)(baseSize), &kc(0), chainSize*sizeof(double)); 
+  bcopy(&(mech->V)(0), &kb(0), baseSize*sizeof(double));
+  bcopy(&(mech->V)(baseSize), &kc(0), chainSize*sizeof(double)); 
 
   if (verboseLevel >= SO_ULTRASPEW) {
     PRINT_MATRIX(Mbb);

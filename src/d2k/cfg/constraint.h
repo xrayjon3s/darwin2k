@@ -33,7 +33,7 @@
 
 //////////////////////////////////////////////////////////////////////
 //
-// constraint.h - class definitions for dynamic constraint equations
+// dynoConstraint.h - class definitions for dynamic constraint equations
 //
 // note: constraints must be constructed and then added to a cfg's
 // system of dynamic equations (via configuration::addConstraint)

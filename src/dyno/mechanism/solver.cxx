@@ -372,12 +372,12 @@ double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// double dynoSolver::adaptiveStep(double dt)
+// double dynoSolver::adaptiveStep(double dt, int *error)
 //   tries to step forward by dt, using adaptive stepsizing. returns
 //   the actual time.
 //
 //////////////////////////////////////////////////////////////////////
-double dynoSolver::adaptiveStep(double dt) {
+double dynoSolver::adaptiveStep(double dt, int *foundError) {
   double elapsed = 0;
   double ratio, error = -1, smallDt, saveDt;
   int i;
@@ -453,6 +453,7 @@ double dynoSolver::adaptiveStep(double dt) {
 	  logError("dynoSolver::adapativeStep");
 	  logPrintf("%s::stepForward(%g) returned 0.\n",
 		    className(), lastDt);
+	  if (foundError) *foundError = 1;
 	  break;
 	}
       }
@@ -576,6 +577,7 @@ double dynoSolver::adaptiveStep(double dt) {
       if (!ds->checkTimers(currentTime, nextTimerUpdate)) {
 	logError("dynoSolver::adaptiveStep");
 	logPrintf("  dynamicSystem::checkTimers failed\n");
+	if (foundError) *foundError = 1;
 	break;
       }
       lastDt = saveDt;

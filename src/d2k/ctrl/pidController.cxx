@@ -78,14 +78,14 @@ int pidController::readParams(paramParser *p) {
 
 //////////////////////////////////////////////////////////////////////
 //
-//  int pidController::computeTorqueCommand(double &dt)
+//  int pidController::computeTorqueCommand(double currentTime);
 //
 //////////////////////////////////////////////////////////////////////
-int pidController::computeTorqueCommand(double currentTime, double dt) {
+int pidController::computeTorqueCommand(double currentTime) {
   int i = 0;
 
   e = pos - *cfg->pos;
-  edot = vel - *cfg->vel;
+  edot = vel - cfg->vel;
   esum += e;
 
   if (cfg->baseIsMobile()) {
@@ -104,14 +104,13 @@ int pidController::computeTorqueCommand(double currentTime, double dt) {
 
 //////////////////////////////////////////////////////////////////////
 //
-//  int pidController::computeAccelerationCommand(
-//                                                double &dt)
+//  int pidController::computeAccelerationCommand(double currentTime)
 //
 //////////////////////////////////////////////////////////////////////
-int pidController::computeAccelerationCommand(double currentTime, double dt) {
+int pidController::computeAccelerationCommand(double currentTime) {
   int i = 0;
   e = pos - *cfg->pos;
-  edot = vel - *cfg->vel;
+  edot = vel - cfg->vel;
   esum += e;
 
   if (cfg->baseIsMobile()) {

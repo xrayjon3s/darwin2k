@@ -22,6 +22,7 @@
 
 #define D2K_INTERNAL
 #include <globals.h>   
+#include <dyno.h>
 #include <synDB.h>
 #include <configuration.h>
 #include <modules.h>
@@ -35,7 +36,6 @@ dbClassList *componentDBList = NULL;
 dbClassList *metricDBList = NULL;
 dbClassList *evaluatorDBList = NULL;
 dbClassList *cfgFilterDBList = NULL;
-dbClassList *obstacle3DBList = NULL;
 dbClassList *evComponentDBList = NULL;
 dbClassList *pmComponentDBList = NULL;
 
@@ -157,17 +157,6 @@ int initializeEvaluatorClasses(void) {
 }
 
 //////////////////////////////////////////////////////////////////////
-//  void initializeObstacle3Classes(void)
-//
-//  nothing added by default
-//////////////////////////////////////////////////////////////////////
-int initializeObstacle3Classes(void) {
-  if (!createObstacle3DBList()) return 0;
-
-  return 1;
-}
-
-//////////////////////////////////////////////////////////////////////
 //  void initializeFilterClasses(void)
 //
 //  nothing added by default
@@ -214,7 +203,6 @@ int initializeDB(dbInitFunc userInitFunc) {
   retval &= initializeModuleClasses();
   retval &= initializeMetricClasses();
   retval &= initializeCfgFilterClasses();
-  retval &= initializeObstacle3Classes();
   retval &= initializeEvaluatorClasses();
   retval &= initializeEvComponentClasses(); 
   retval &= initializePmComponentClasses(); 

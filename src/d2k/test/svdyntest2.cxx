@@ -23,13 +23,13 @@
 #include <globals.h>
 #include <time.h>
 #include <configuration.h>
-#include <svals.h>
-#include <svOps.h>
+#include <dynoSvals.h>
+#include <dynoSvOps.h>
 #include <parseCfg.h>
 #include <synDB.h>
 #include <synIvDisp.h>
 #include <svd.h>
-#include <solver.h>
+#include <dynoSolver.h>
 
 #define USE_DISPLAY 0
 

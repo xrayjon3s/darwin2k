@@ -30,16 +30,12 @@
 #endif
 
 class collisionDetector;
-class motionPlanner;
 class sriController;
-class DEsolver;
 
 class pathEvaluator : public evaluator {
 public:
   collisionDetector *cd;
-  motionPlanner *mp;
   sriController *ctrl;
-  DEsolver *dynSolver, *kinSolver, *mpSolver;
 
   int numBasePoses;
   int numEndPoints;

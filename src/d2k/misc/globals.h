@@ -65,9 +65,6 @@ extern int cfgVerboseLevel;        // general configuration stuff
 extern int moduleVerboseLevel;     // modules
 extern int constraintVerboseLevel; // constraints
 extern int dsolveVerboseLevel;     // constraint solving using DONLP2
-extern int lowDetailTubeNumSides;  // # sides in cylinder for low-detail models
-extern int patchVerboseLevel;      // computing contact patches
-extern int intersectVerboseLevel;  // computing polygon intersections
 extern int componentVerboseLevel;  // components (motors, gearheads, etc)
 extern int metricVerboseLevel;     // for metrics
 
@@ -76,7 +73,6 @@ extern int metricVerboseLevel;     // for metrics
 // debugging file i/o
 //
 //////////////////////////////////////////////////////////////////////
-extern int patchWriteFiles;      // can cause LOTS of files to be written
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -117,8 +113,6 @@ extern int linkNumCells;              // # cells to use in computing inertia
 // number.  A value < 0 disables a breakpoint.
 //
 //////////////////////////////////////////////////////////////////////
-extern int patchBreakpoint;    
-extern int patchDebugCount;
 extern int constraintDebugCount;
 extern int constraintBreakpoint;
 
@@ -128,9 +122,6 @@ extern int constraintBreakpoint;
 // doing (affects simulation engine)
 //
 //////////////////////////////////////////////////////////////////////
-
-// contact calculations
-extern int patchAverageNormals; 
 
 // constraints
 extern int constraintUseCorrections; 

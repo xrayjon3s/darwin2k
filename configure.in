@@ -127,7 +127,6 @@ AC_OUTPUT([darwin2k-config
  src/d2k/Makefile
  src/d2k/db/Makefile
  src/d2k/misc/Makefile
- src/d2k/mechanism/Makefile
  src/d2k/cfg/Makefile
  src/d2k/modules/Makefile
  src/d2k/collision/Makefile

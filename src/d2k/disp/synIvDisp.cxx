@@ -22,7 +22,7 @@
 
 #include <globals.h>
 #include <ctype.h>
-#include <mechanism.h>
+#include <dyno.h>
 #include <obstacles.h>
 #include <payload.h>
 #include <path.h>

@@ -24,7 +24,9 @@
 #pragma hdrstop
 #include <dynoGeometry.h>
 
-#define DEFAULT(color) (color ? color : G_WHITE)
+#define DEFAULT(color) (color ? color : G_BLUE2)
+
+int lowDetailTubeNumSides = 8;
 
 const float *gcolorTab[] = {
   G_WHITE,

@@ -31,9 +31,9 @@
 #pragma hdrstop
 
 #include <svd.h>
-#include <svals.h>
-#include <svOps.h>
-#include <constraint.h>
+#include <dynoSvals.h>
+#include <dynoSvOps.h>
+#include <dynoConstraint.h>
 
 DEFINE_CLASS_ID(constraint);
 DEFINE_CLASS_ID(bconstraint); 

@@ -71,9 +71,9 @@ int sriController::init(configuration *cfg) {
   retval = controller::init(cfg);
 
   resizeVector(dx, cfg->J->nrows());
-  resizeVector(velCmd, cfg->vel->size());
-  resizeVector(cost, cfg->vel->size());
-  resizeVector(maxVel, cfg->vel->size());
+  resizeVector(velCmd, cfg->vel.size());
+  resizeVector(cost, cfg->vel.size());
+  resizeVector(maxVel, cfg->vel.size());
   
   if (lastNumEndPts != cfg->numEndPoints()) {
     if (lastNumEndPts > 0) {
@@ -239,14 +239,14 @@ void sriController::setMode(sriControllerMode m) {
   lastOmega = 1.0;
 }
 
-int sriController::computeTorqueCommand(double currentTime, double dt) {
-  computeAccelerationCommand(currentTime, dt);
-  Tcmd = *cfg->M*accCmd + (*cfg->V);
+int sriController::computeTorqueCommand(double currentTime) {
+  computeAccelerationCommand(currentTime);
+  Tcmd = mech->M*accCmd + mech->V;
 
   return 0;
 }
 
-int sriController::computeAccelerationCommand(double currentTime, double dt) {
+int sriController::computeAccelerationCommand(double currentTime) {
   triple pt, pt2, v;
   int j, k, offset;
   double scale;
@@ -262,7 +262,7 @@ int sriController::computeAccelerationCommand(double currentTime, double dt) {
 
   // compute jacobian, and joint commands from SRI/SVD
   cfg->computeJacobian();
-  dx = (*cfg->J)*(*cfg->vel);
+  dx = (*cfg->J)*cfg->vel;
 
   // compute desired endpoint velocities
   for (j = 0; j < cfg->numEndPoints(); j++) {
@@ -279,7 +279,7 @@ int sriController::computeAccelerationCommand(double currentTime, double dt) {
 	endPt->p->lastOmega(k) = dx(offset+k+3);
       }
 
-      dxblock = endPt->p->computeVel(dt); 
+      dxblock = endPt->p->computeVel(maxDt()); 
       lastVelCmd[j] = dxblock;
       /*
       lastPos[j] = endPt->xworld;
@@ -313,8 +313,7 @@ int sriController::computeAccelerationCommand(double currentTime, double dt) {
   velCmd = computeSRIJointDiffs(cfg->J, dx, lastOmega, mu, lambda0, singular,
 				hasNullspace, &nullSpace);
   if (verboseLevel >= SO_DEBUG) {
-    PRINT_VECTOR(*cfg->pos);
-    PRINT_VECTOR(*cfg->vel);
+    PRINT_VECTOR(cfg->vel);
     PRINT_VECTOR(velCmd);
   }
 
@@ -374,8 +373,8 @@ int sriController::computeAccelerationCommand(double currentTime, double dt) {
   // compute the acceleration command
   //////////////////////////////////////////////////////
   accCmd = velCmd;
-  accCmd -= *cfg->vel;
-  accCmd /= dt;
+  accCmd -= cfg->vel;
+  accCmd /= maxDt();
 
   return 0;
 }

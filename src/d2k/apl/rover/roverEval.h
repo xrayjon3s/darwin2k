@@ -66,7 +66,7 @@ public:
 // expects to find the following evComponents in the .p file:
 //   - collisionDetector w/ label "terrainIntersector"
 //   - collisionDetector w/ label "collisionDetector"
-//   - a DEsolver
+//   - a dynoSolver
 //   - a terrainModel
 //   - a terrainGenerator (optional)
 //
@@ -92,7 +92,7 @@ public:
   terrainGenerator *tgen;  
   collisionDetector *tcd;  // for terrain contact
   collisionDetector *cd;   // for normal use
-  DEsolver *solver;
+  dynoSolver *solver;
 
   MAKE_COVER_FUNCTIONS(roverEvaluator);
   DECLARE_PARENT_CLASS(evaluator);

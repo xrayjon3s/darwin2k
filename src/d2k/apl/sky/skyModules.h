@@ -57,7 +57,7 @@ public:
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 5; }
   virtual int numConnectors(void) const { return 3; }
-  virtual int computeDeflections(moduleSegment *ms, linkForceContext *lf,
+  virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
 };
 
@@ -137,7 +137,7 @@ class skyHub : public hollowTube {
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 5; }
   virtual int numConnectors(void) const { return getParam(1)->val; }
-  virtual int computeDeflections(moduleSegment *ms, linkForceContext *lf,
+  virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
 };  
 

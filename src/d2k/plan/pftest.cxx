@@ -23,7 +23,7 @@
 #include <globals.h>
 
 #include <time.h>
-#include <mechanism.h>
+#include <dyno.h>
 #include <configuration.h>
 #include <plan.h>
 

@@ -24,20 +24,20 @@
 #include <globals.h>  
 
 #include <time.h>
+#include <dyno.h>
 #include <configuration.h>
-#include <svals.h>
-#include <svOps.h>
+#include <dynoSvals.h>
+#include <dynoSvOps.h>
 #include <parseCfg.h>
 #include <synDB.h>
 #include <synDisp.h>
 #include <evComponent.h>
 #include <evaluator.h>
-#include <solver.h>
 #include <ffController.h>
 #include <hexController.h>
 #include <pidController.h>
 #include <terrain.h>
-#include <constraint.h>
+#include <dynoConstraint.h>
 #include <collision.h>
 #include <intersect.h>
 #include <paramParser.h>
@@ -134,29 +134,21 @@ void main(int argc, char *argv[]) {
     exit(-1);
   }
 
+  dynamicSystem *ds = ev->ds;
+
   cfg->mech->root->Q = initQ;
   cfg->updateState();
   cfg->updatePose();
 
-  cfg->initializeDynamics(); 
-  DEsolver *s = (DEsolver *)ev->getEvComponentByLabel("dynamicSolver");
-  s->useDynamics = 1;
-
-  
   if (addRigidConstraint) {
-    c = cfg->getChain(0);
-    if (c) {
-      int last = c->links->n-1;
-      rigidClosure *rigid = new rigidClosure(cfg, 
-					     c->sv->vcDot[last],
-					     c->sv->omegaDot[last]);
-      rigid->verboseLevel = constraintVerboseLevel;
-      cfg->addConstraint(rigid);
-      cfg->computeDynamics();
-      logPrintf("*** rigid constraint ***\n");
-      rigid->print(0);
-      rigid->print(1);
-    }
+    int last = cfg->mech->numLinks()-1;
+    rigidClosure *rigid = new rigidClosure(cfg->mech->getLink(last),
+					   triple(0, 0, 0)); 
+    rigid->verboseLevel = constraintVerboseLevel;
+    rigid->addToSystem();
+
+    rigid->print(0);
+    rigid->print(1);
   } 
 
   cfg->updatePose();
@@ -169,18 +161,9 @@ void main(int argc, char *argv[]) {
   //
 
   if (dynamicVerboseLevel >= SO_INFO) {
-    if (cfg->baseIsMobile()) cfg->getBase()->sv->print();
-    //if (cfg->baseIsMobile()) cfg->getBase()->sv->print(1);
-    if (cfg->baseIsMobile()) cfg->getBase()->sv->printFlags();
-    
-    for (i = 0; i < cfg->numChains(); i++) {
-      c = cfg->getChain(i);
-      c->sv->print();
-      //c->sv->print(1);
-      c->sv->printFlags();
-    }
+    cfg->mech->printDynamics(0);
+    cfg->mech->printDynamics(1);
   }
-  cfg->computeDynamics();
 
   //
   // simulation loop
@@ -193,8 +176,7 @@ void main(int argc, char *argv[]) {
   synDisp->recording = recordFrames;
 
   while (t < 10.0) {
-    int lastSteps = s->numTotalSteps;
-    double dt = s->adaptiveStep(displayDt);
+    double dt = ds->stepForward(displayDt);
     t += dt;
 
     if (ev->updateDisplay()) exit(-1); 
@@ -203,7 +185,6 @@ void main(int argc, char *argv[]) {
   clock_t end = clock();
 
   printf("elapsed: %g\n", (end-start)/(double)CLOCKS_PER_SEC);
-  delete s;
   delete cfg;
   delete compDB;
 }

@@ -23,7 +23,7 @@
 #include <time.h>
 #include <globals.h>
 
-#include <mechanism.h>
+#include <dyno.h>
 #include <configuration.h>
 #include <synDB.h>
 #include <parseCfg.h>

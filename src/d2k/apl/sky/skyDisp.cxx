@@ -1,7 +1,7 @@
 #include <globals.h>
-#include <mechanism.h>
+#include <dyno.h>
 #include <mathClasses.h>
-#include <geometry.h>
+#include <dynoGeometry.h>
 #include <paramParser.h>
 #include <cint.h>
 #include <skyComponents.h>

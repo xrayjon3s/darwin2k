@@ -25,13 +25,13 @@
 #include <globals.h>
 
 #include <dynamicLibs.h>
-#include <mechanism.h>
+#include <dyno.h>
 #include <configuration.h>
 #include <synDB.h>
 #include <parseCfg.h>
 #include <path.h>
 #include <ffController.h>
-#include <solver.h>
+#include <dynoSolver.h>
 #include <matrixAux.h>
 #include <synGLDisp.h>
 #include <paramParser.h>
@@ -44,32 +44,33 @@ int idcount = 0;
 ptrList cfgs;
 
 void printStateVars(configuration *cfg) {
-  double *state = new double[cfg->stateSize];
-  cfg->getState(state, 0);
+  double *state = new double[cfg->mech->stateSize];
+  cfg->mech->getState(state, 0);
   logPrintf("cfg state:\n");
-  for (int i = 0; i < cfg->stateSize; i++) {
+  for (int i = 0; i < cfg->mech->stateSize; i++) {
     logPrintf("%g\n", state[i]);
   }
   delete [] state;
 }
 
 int readState(configuration *cfg, const char *stateFile) {
-  double *state = new double[cfg->stateSize];
+  double *state = new double[cfg->mech->stateSize];
   FILE *fp = fopen(stateFile, "r");
   if (!fp) {
     logError("readState");
     logPrintf("couldn't open state file %s\n", stateFile);
     return 0;
   }
-  for (int i = 0; i < cfg->stateSize; i++) {
+  for (int i = 0; i < cfg->mech->stateSize; i++) {
     if (fscanf(fp, "%lf", state+i) != 1) {
       logError("readState");
-      logPrintf("couldn't read state variable %d of %d\n", i, cfg->stateSize);
+      logPrintf("couldn't read state variable %d of %d\n", i, 
+		cfg->mech->stateSize);
       return 0;
     }
   }
   fclose(fp);
-  cfg->setState(state);
+  cfg->mech->setState(state, 0);
   return 1;
 }
 
@@ -344,7 +345,7 @@ void main(int argc, char *argv[]) {
     delete cfg;
   }
 
-  DEsolver *s = (DEsolver *)(ev->getEvComponentByClassName(DEsolver, 1));
+  dynoSolver *s = (dynoSolver *)(ev->getEvComponentByClassName(dynoSolver, 1));
   if (s) { 
     s->printNumSteps(stdout);
   }

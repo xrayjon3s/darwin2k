@@ -22,6 +22,7 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
+#include <dyno.h>
 #include <configuration.h>
 #include <forms.h>
 #include <cfgGUI.h>
@@ -37,6 +38,8 @@ static char basename[200];
 static int saveCount = 0;
 static serialChain *chain = NULL;
 static joint *jt = NULL;
+
+// FINISH - guiControl - account for multiple jdims
 
 static void setNumChains(int n) {
   printBuf[0] = 0;
@@ -83,18 +86,18 @@ static void updateSaveCount(void) {
 
 static void updateJointInputText(void) {
   if (!jt) return;
-  sprintf(printBuf, "%g", jt->val);
+  sprintf(printBuf, "%g", jt->pos(0));
   fl_set_input(theCfgGui->jointValueInput, printBuf);
 }
 
 static void updateJointSlider(void) {
   if (!jt) return;
-  if (jt->useLimits) fl_set_slider_bounds(theCfgGui->jointSlider,
-					  jt->min, jt->max);
+  if (jt->limits[0]) fl_set_slider_bounds(theCfgGui->jointSlider,
+					  jt->min(0), jt->max(0));
   else if (jt->type == joint::REVOLUTE) {
     fl_set_slider_bounds(theCfgGui->jointSlider, -M_PI, M_PI);
   }
-  fl_set_slider_value(theCfgGui->jointSlider, jt->val);
+  fl_set_slider_value(theCfgGui->jointSlider, jt->pos(0));
 }
 
 void chainSelectorCB(FL_OBJECT *obj, long) {
@@ -118,26 +121,24 @@ void jointSelectorCB(FL_OBJECT *obj, long) {
 
 void jointValueInputCB(FL_OBJECT *obj, long) {
   if (!jt) return;
-  jt->val = atof(fl_get_input(obj));
-  if (jt->useLimits) {
-    if (jt->val < jt->min) jt->val = jt->min;
-    else if (jt->val > jt->max) jt->val = jt->max;
+  jt->pos(0) = atof(fl_get_input(obj));
+  if (jt->limits[0]) {
+    if (jt->pos(0) < jt->min(0)) jt->pos(0) = jt->min(0);
+    else if (jt->pos(0) > jt->max(0)) jt->pos(0) = jt->max(0);
   }
   updateJointSlider();
-  chain->updateCfgVarsFromJoints();
   cfg->updatePose();
   theDisp->drawScene();
 }
 
 void jointSliderCB(FL_OBJECT *obj, long) {
   if (!jt) return;
-  jt->val = fl_get_slider_value(obj);
-  if (jt->useLimits) {
-    if (jt->val < jt->min) jt->val = jt->min;
-    else if (jt->val > jt->max) jt->val = jt->max;
+  jt->pos(0) = fl_get_slider_value(obj);
+  if (jt->limits[0]) {
+    if (jt->pos(0) < jt->min(0)) jt->pos(0) = jt->min(0);
+    else if (jt->pos(0) > jt->max(0)) jt->pos(0) = jt->max(0);
   }
   updateJointInputText();
-  chain->updateCfgVarsFromJoints();
   cfg->updatePose();
   theDisp->drawScene();
 }

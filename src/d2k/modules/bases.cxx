@@ -23,7 +23,7 @@
 #include <modLocal.h>
 #pragma hdrstop
 #include <bases.h>
-#include <constraint.h>
+#include <dynoConstraint.h>
 
 int ptscount = 0;
 
@@ -53,11 +53,13 @@ int fixedBase::createGeometry(handedness which) {
   as->connectors->addPtr(p1->getConnector(0));
   as->root = p1;
   assignConnectorIDs();
-  
+  baseType = FIXED_BASE;
+
   return 1;
 }
 
 int testBase::createGeometry(handedness which) {
+  baseType = FREE_BASE;
   as = new assembly;
 
   // create first block
@@ -90,12 +92,6 @@ int testBase::createGeometry(handedness which) {
   numBoundingPts = 0;
 
   return 1;
-}
-
-void testBase::getInertialProperties(matrix &I, double &m, triple &com) {
-  I = cfg->mech->root->I;
-  m = cfg->mech->root->mass;
-  com = cfg->mech->root->x;
 }
 
 int testBase::computeJacobian(matrix &Jp, link *endLink, const triple &pt,
@@ -138,35 +134,6 @@ int testBase::computeJacobian(matrix &Jp, link *endLink, const triple &pt,
   return 1;
 }
 
-int testBase::differentialMove(vector &v, double dt, int offset) {
-  triple omega;
-  double angle;
-  int i;
-
-  if (useFullMotion()) {
-    baseModule::differentialMove(v, dt, offset);
-    return 0;
-  }
-
-  for (i = 0; i < 3; i++) {
-    root->x(i) += dt*v(i+offset)/cost;
-    omega(i) = dt*v(i+offset+3)/cost;
-  }
-
-  angle = abs(omega);
-
-  if (angle > 1e-6) {
-    omega /= angle;
-    quaternion rot(cos(angle/2), sin(angle/2)*omega);
-    rot /= abs(rot);
-  
-    root->Q = rot*root->Q;
-    root->r = matrix(root->Q);
-  }
-
-  return 1;
-}
-
 void testBase::followVelocity(triple &v, triple &omega) {
 }
 
@@ -189,6 +156,7 @@ int testBase::integrateCommand(double *cmd, double *state,
 }
 
 int virtualBase::createGeometry(handedness which) {
+  baseType = FREE_BASE;
   whichEndPoint = getParam(0)->ival;
   connector *c;
 
@@ -230,7 +198,7 @@ link *virtualBase::getDesiredRootLink(void) {
   int cnt = 0;
   desiredRoot = cfg->mech->root;
 
-  for (i = 0; i < cfg->mech->links->n; i++) {
+  for (i = 0; i < cfg->mech->numLinks(); i++) {
     link *l = cfg->mech->getLink(i);
     if (!l->parent && l->children->n == 1 || l->children->n == 0) {
       // found a leaf node
@@ -253,6 +221,8 @@ link *virtualBase::getDesiredRootLink(void) {
 //    4 - wheel radius
 
 int offroadChassis::createGeometry(handedness which) {
+  int error = 0;
+  baseType = FREE_BASE;
   part *wheels[4], *spars[4];
   double length = getParam(0)->val;
   double width = getParam(1)->val;
@@ -313,9 +283,8 @@ int offroadChassis::createGeometry(handedness which) {
     as->addPart(spars[i]);
     wheels[i]->getConnector(0)->rotate(tmatrix::x, M_PI);
 
-    connection::makeConnection(connection::RIGID,
-			       wheels[i]->getConnector(0),
-			       spars[i]->getConnector(0));
+    new connection(wheels[i]->getConnector(0),
+		   spars[i]->getConnector(0), 0, error);
 
   }
 
@@ -352,9 +321,8 @@ int offroadChassis::createGeometry(handedness which) {
 
   // attach wheel spars
   for (i = 0; i < 4; i++) {
-    connection::makeConnection(connection::RIGID,
-			       p1->getConnector(i),
-			       spars[i]->getConnector(1));
+    new connection(p1->getConnector(i), spars[i]->getConnector(1),
+		   0, error);
   }
 
   as->connectors->addPtr(c);
@@ -374,12 +342,14 @@ int offroadChassis::createGeometry(handedness which) {
   wheelbase = length - wheelRadius*2.0/3.0;
   wheelSep = width;
 
-  return 1;
+  return (error == 0);
 } 
 
 int offroadChassis::computeJacobian(matrix &Jp, link *endLink, 
 				    const triple &pt,
 				    int includeRotations) {
+#if 0	
+  // FINISH - computeJacobian - use joint stuffs
   if (useFullMotion()) {
     baseModule::computeJacobian(Jp, endLink, pt, includeRotations);
     return 1;
@@ -407,23 +377,7 @@ int offroadChassis::computeJacobian(matrix &Jp, link *endLink,
       putColumnIntoJacobian(Jp, 0, 2, zero);
     }
   }
-
-  return 1;
-}
-
-int offroadChassis::differentialMove(vector &v, double dt, int offset) {
-  triple axis;
-
-  if (useFullMotion()) {
-    baseModule::differentialMove(v, dt, offset);
-    return 1;
-  }
-
-  // for now, just move along 
-  axis = root->r*triple(0, 1.0, 0);
-
-  root->x += dt*axis*v(offset)/cost;
-
+#endif
   return 1;
 }
 
@@ -692,6 +646,8 @@ int mechanumBase::integrateCommand(double *cmd, double *state,
 //////////////////////////////////////////////////////////////////////
 
 int rockerBase::createGeometry(handedness which) {
+  int errors = 0;
+  baseType = FREE_BASE;
   double l = getParam(0)->val;
   double w = getParam(1)->val;
   double h = getParam(2)->val;
@@ -758,34 +714,33 @@ int rockerBase::createGeometry(handedness which) {
   rightTubePart = tubePart[1];
   
   // make a rotating connection for the left tube
-  connection *conn = connection::makeConnection(connection::ROTATING, 
-						leftConnector,
-						tubePart[0]->getConnector(0),
-						0, this);
-  conn->useLimits = 0;
+  joint *jt = new joint(leftConnector,
+			tubePart[0]->getConnector(0),
+			0,
+			joint::REVOLUTE,
+			errors,
+			this);
+  jt->limits[0] = 0;
 
   // make a rotating connection for the right tube
-  conn = connection::makeConnection(connection::ROTATING, rightConnector,
-				    tubePart[1]->getConnector(0),
-				    1, this);
-  conn->useLimits = 0;
+  jt = new joint(rightConnector,
+		 tubePart[1]->getConnector(0),
+		 1,
+		 joint::REVOLUTE,
+		 errors,
+		 this);
+  jt->limits[0] = 0;
 
   assignConnectorIDs();
   jc = NULL;
 
-  return 1;
+  return (errors == 0);
 }
 
 int rockerBase::postInstantiationInit(void) {
   leftTubeLink = leftTubePart->l;
   rightTubeLink = rightTubePart->l;
   return 1;
-}
-
-void rockerBase::getInertialProperties(matrix &I, double &m, triple &com) {
-  I = cfg->mech->root->I; 
-  m = cfg->mech->root->mass;
-  com = cfg->mech->root->x;
 }
 
 int rockerBase::addDynamicConstraints(void) { 
@@ -798,7 +753,7 @@ int rockerBase::addDynamicConstraints(void) {
 
     for (int j = 0; j < c->numJoints(); j++) {
       joint *jt = c->getJoint(j);
-      if (jt->mod == this) {
+      if (jt->owner == this) {
 	if (jt->idx == 0) {
 	  c1 = i;
 	  j1 = j;
@@ -825,13 +780,13 @@ int rockerBase::addDynamicConstraints(void) {
   }
 
   int sense = 1;
-  if (jt1->axis * jt2->axis > 0) {
+  if (jt1->axis[0] * jt2->axis[0] > 0) {
     // axes point in same direction; joint vel/acc should oppose
     sense = -1;
   }
 
-  jc = new simpleJointConstraint(cfg, c1, c2, j1, j2, sense);
-  cfg->addConstraint(jc);
+  jc = new simpleJointConstraint(jt1, jt2, 0, 0, sense);
+  jc->addToSystem();
   return 1; 
 }
 

@@ -23,7 +23,7 @@
 #define D2K_INTERNAL
 #include <globals.h>
 
-#include <mechanism.h>
+#include <dyno.h>
 #include <configuration.h>
 #include <obstacles.h>
 #include <motionPlanner.h>

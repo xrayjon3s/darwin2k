@@ -90,7 +90,7 @@ public:
   objDisplay *getObjDisplay(int i) {
     return (objDisplay *)(objDisplays->list[i]);
   }
-  inline objDisplay *getObjDisplay(synObject *object);
+  inline objDisplay *getObjDisplay(void *object);
 };
 
 
@@ -99,7 +99,7 @@ public:
 //////////////////////////////////////////////////////////////////////
 class objDisplay : public synObject {
 protected:
-  objDisplay(synObject *O, synDisplay *SynDisp) {
+  objDisplay(void *O, synDisplay *SynDisp) {
     dirty = 1;
     o = O;
     synDisp = SynDisp;
@@ -107,7 +107,7 @@ protected:
   }
 
 public:
-  synObject *o;
+  void *o;
   synDisplay *synDisp;
   int dirty;
 
@@ -120,7 +120,7 @@ public:
 };
 
 
-inline objDisplay *synDisplay::getObjDisplay(synObject *object) {
+inline objDisplay *synDisplay::getObjDisplay(void *object) {
   for (int i = 0; i < objDisplays->n; i++) {
     if (getObjDisplay(i)->o == object) return getObjDisplay(i);
   }

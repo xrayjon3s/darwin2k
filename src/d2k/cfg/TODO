@@ -1,6 +1,0 @@
-donlp2-related stuff:
-- look into scaling constraint eqns
-- look into whether contacts are deleted each cycle, or if they stick around
-(try to make them stick around)
-- cache intermediate results in various constraint::computeEq/Ineq funcs
-- what to do about inconsistent configurations?

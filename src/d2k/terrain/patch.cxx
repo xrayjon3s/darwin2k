@@ -26,7 +26,7 @@
 #include <configuration.h>
 #include <mathClasses.h>
 #include <locomotion.h>
-#include <geometry.h>
+#include <dynoGeometry.h>
 #include <intersect.h>
 #include <patch.h>
 

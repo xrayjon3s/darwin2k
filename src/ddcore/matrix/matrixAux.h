@@ -29,9 +29,10 @@ class vector;
 class quaternion;
 class tmatrix;
 
-int choleskySolve(matrix &A, vector &x, vector &b, matrix &workspace,
-		  int *ignore);
-int choleskyInverse(matrix &A, matrix &Ainv, int *ignore);
+int choleskySolve(const matrix &A, vector &x, const vector &b, 
+		  matrix &workspace,
+		  const int *ignore);
+int choleskyInverse(const matrix &A, matrix &Ainv, const int *ignore);
 
 triple getVectorFromTmatrix(tmatrix m, int which);
 void composeTmatrix(tmatrix &m, 

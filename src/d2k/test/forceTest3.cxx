@@ -25,7 +25,7 @@
 #include <matrixAux.h>
 #include <synIvDisp.h>
 #include <synDB.h>
-#include <svals.h>
+#include <dynoSvals.h>
 #include <Inventor/Xt/viewers/SoXtExaminerViewer.h>
 
 void main(int argc, char *argv[]) {

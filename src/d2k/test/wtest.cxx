@@ -24,20 +24,20 @@
 #include <globals.h>  
 
 #include <time.h>
+#include <dyno.h>
+#include <dynoConstraint.h>
+#include <dynoInfluence.h>
 #include <configuration.h>
-#include <svals.h>
-#include <svOps.h>
 #include <parseCfg.h>
 #include <synDB.h>
 #include <synDisp.h>
 #include <evComponent.h>
 #include <evaluator.h>
-#include <solver.h>
+#include <dynoSolver.h>
 #include <ffController.h>
 #include <hexController.h>
 #include <pidController.h>
 #include <terrain.h>
-#include <constraint.h>
 #include <collision.h>
 #include <intersect.h>
 #include <paramParser.h>
@@ -173,6 +173,9 @@ void main(int argc, char *argv[]) {
     exit(-1);
   }
 
+  dynamicSystem *ds = ev->ds;
+  ds->addInfluence(new uniformField(gravity));
+
   cfg->mech->root->Q = initQ;
   cfg->updateState();
   cfg->updatePose();
@@ -182,15 +185,9 @@ void main(int argc, char *argv[]) {
       minz = cfg->getEndPoint(i)->xworld(2);
     }
   }
-  cfg->updateState();
-  (*cfg->pos)(0) += initPos(0);
-  (*cfg->pos)(1) += initPos(1);
-  (*cfg->pos)(2) += initPos(2) - minz;
-  cfg->updatePose();
+  cfg->mech->root->x += initPos(0) - triple(0, 0, minz);
+  cfg->mech->setPoseFromJoints();
 
-  DEsolver *s = (DEsolver *)ev->getEvComponentByLabel("dynamicSolver");
-  pidController *pid = 
-    (pidController *)ev->getEvComponentByClassName(pidController, 1);
   ffController *ffc = 
     (ffController *)ev->getEvComponentByClassName(ffController, 1);
   hexController *hex = 
@@ -199,20 +196,12 @@ void main(int argc, char *argv[]) {
     (terrainModel *)ev->getEvComponentByLabel("terrain");
   
   if (ffc && hex) {
-    s->useDynamics = 0;
     logPrintf("using hexController\n");
-    s->setController(ffc);
     ffc->active = 1;
     hex->active = 1;
-  } else if (pid) {
-    s->useDynamics = 1;
-    logPrintf("using PID controller\n");
-    s->setController(pid);
-    pid->active = 1;
-    pid->pos = (*cfg->pos);
-    pid->vel = 0;
-    pid->setTorqueGains(kp, kv, ki);
   }
+
+  // FINISH - add jointController instead of pid
 
   for (i = 0; i < cfg->numEndPoints(); i++) {
     logPrintf("endpoint %d: ", i);
@@ -224,7 +213,6 @@ void main(int argc, char *argv[]) {
   // initialize dynamics + display
   //
   cfg->gravity = gravity;
-  cfg->initializeDynamics(); 
 
   if (lockRevoluteJoints) {
     for (i = 0; i < cfg->numChains(); i++) {
@@ -235,21 +223,6 @@ void main(int argc, char *argv[]) {
 	  c->setJointLock(j, 1);
 	}
       }
-    }
-  }
-
-  cfg->computeDynamics();
-
-  if (ev->verboseLevel >= SO_DEBUG) {
-    if (cfg->baseIsMobile()) cfg->getBase()->sv->print();
-    if (cfg->baseIsMobile()) cfg->getBase()->sv->print(1);
-    if (cfg->baseIsMobile()) cfg->getBase()->sv->printFlags();
-    
-    for (i = 0; i < cfg->numChains(); i++) {
-      c = cfg->getChain(i);
-      c->sv->print();
-      c->sv->print(1);
-      c->sv->printFlags();
     }
   }
 
@@ -270,7 +243,7 @@ void main(int argc, char *argv[]) {
   
   if (useDisplay) synDisp->recording = recordFrames;
   while (t < endTime) {
-    t += s->adaptiveStep(displayDt);
+    t += ds->stepForward(displayDt);
     if (useDisplay && ev->updateDisplay()) {
       ev->cleanup();
       exit(-1);
@@ -279,33 +252,14 @@ void main(int argc, char *argv[]) {
     if (hex && hex->active && hex->cycleComplete) {
       logPrintf("cycle complete\n");
       hex->moveToNext = 1;
-      if (s->useDynamics == 0) {
-	minz = 1e6;
-	for (i = 0; i < cfg->numEndPoints(); i++) {
-	  if (cfg->getEndPoint(i)->xworld(2) < minz) {
-	    minz = cfg->getEndPoint(i)->xworld(2);
-	  }
-	}
-	(*cfg->pos)(2) += -minz;
-	cfg->updatePose();
-	s->useDynamics = 1;
-      }
     }
     
-    if (ev->verboseLevel >= SO_DEBUG) {
-      if (cfg->baseIsMobile()) cfg->getBase()->sv->print();
-      c->sv->print();
-      if (cfg->baseIsMobile()) cfg->getBase()->sv->print(1);
-      c->sv->print(1);
-    }
-
     if (useDisplay && ev->updateDisplay()) exit(-1);
   }
 
   clock_t end = clock();
 
   printf("elapsed: %g\n", (end-start)/(double)CLOCKS_PER_SEC);
-  printf("dynamic steps: %d\n", s->numDynamicSteps);
   ev->cleanupDisplay();
   ev->cleanup();
   delete cfg;

@@ -40,7 +40,7 @@ class svScalarResult;
 
 //////////////////////////////////////////////////////////////////////
 //
-// bconstraint.h - class definitions for dynamic constraint equations
+// bdynoConstraint.h - class definitions for dynamic constraint equations
 // 
 // note: bconstraints must be constructed and then added to a cfg's
 // system of dynamic equations (via configuration::addConstraint)

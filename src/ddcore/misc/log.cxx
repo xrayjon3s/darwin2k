@@ -31,6 +31,7 @@ static int bombOnWarning = 0;
 static int logFileSet = 0;
 
 FILE *logFP = stdout;
+int ddStatusFlag = DD_OK;
 
 void setBombOnError(int flag) {
   bombOnError = flag;
@@ -74,6 +75,8 @@ void logPrintf(const char *fmt, ...) {
 void _logError(const char *fmt, ...) {
   va_list args;
 
+  ddStatusFlag = DD_ERROR;
+
   va_start(args, fmt);
   vprintf(fmt, args);
   if (logFileSet && logFP) {
@@ -88,6 +91,8 @@ void _logError(const char *fmt, ...) {
 
 void _logWarning(const char *fmt, ...) {
   va_list args;
+
+  if (ddStatusFlag == DD_OK) ddStatusFlag = DD_WARNING;
 
   va_start(args, fmt);
   vprintf(fmt, args);

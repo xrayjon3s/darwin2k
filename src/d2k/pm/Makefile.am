@@ -23,20 +23,21 @@ pm_LDFLAGS = -export-dynamic
 pm_LDADD = \
  -lsyndb \
  -lcfg \
- -lmechanism \
  -lmetricStub \
  -lmodules \
  -lcoll \
  -leval \
  -lterrain \
- -lrapid \
  -lgen \
- -ltmatrix \
- -lsvd \
- -lddmisc \
  -ld2kmisc \
  $(D2K_RTC_LIBS) \
  $(D2K_FORMS_LIBS) \
+ -ldynoAux \
+ -ldyno \
+ -ltmatrix \
+ -lsvd \
+ -lddmisc \
+ -lrapid \
  -lm \
  @LIBDL@
 
@@ -48,61 +49,60 @@ pmStandalone_LDADD = \
  -lcfg \
  -lcoll \
  -lgen \
- -lmechanism \
  -lmetric \
  -lmodules \
- -lplan \
  -lterrain \
  -lctrl \
+ -ld2kmisc \
+ $(D2K_FORMS_LIBS) \
+ -ldynoAux \
+ -ldyno \
  -ltmatrix \
  -lsvd \
  -lddmisc \
- -ld2kmisc \
  -lrapid \
- $(D2K_FORMS_LIBS) \
- -lm \
- @LIBDL@
+ @LIBDL@ \
+ -lm 
 
 INCLUDES = \
  $(D2K_FORMS_CPPFLAGS) $(D2K_RTC_CPPFLAGS) \
  -I$(top_srcdir)/src/ddcore/misc/ \
  -I$(top_srcdir)/src/ddcore/matrix \
+ -I$(top_srcdir)/src/rapid \
+ -I$(top_srcdir)/src/dyno/mechanism/ \
  -I$(top_srcdir)/src/d2k/misc/ \
  -I$(top_srcdir)/src/d2k/db \
  -I$(top_srcdir)/src/d2k/cfg \
- -I$(top_srcdir)/src/d2k/mechanism/ \
  -I$(top_srcdir)/src/d2k/collision \
  -I$(top_srcdir)/src/d2k/modules \
  -I$(top_srcdir)/src/d2k/ctrl \
  -I$(top_srcdir)/src/d2k/gen \
  -I$(top_srcdir)/src/d2k/metrics \
  -I$(top_srcdir)/src/d2k/eval \
- -I$(top_srcdir)/src/d2k/plan \
  -I$(top_srcdir)/src/d2k/terrain \
  -I$(top_srcdir)/src/d2k/pm \
- -I$(top_srcdir)/src/d2k/disp \
- -I$(top_srcdir)/src/rapid
+ -I$(top_srcdir)/src/d2k/disp 
 
 LDFLAGS = \
  -L$(top_builddir)/src/ddcore/ \
  -L$(top_builddir)/src/ddcore/misc \
  -L$(top_builddir)/src/ddcore/matrix \
  -L$(top_builddir)/src/ddcore/svd \
+ -L$(top_builddir)/src/rapid \
+ -L$(top_builddir)/src/dyno/mechanism/ \
+ -L$(top_builddir)/src/dyno/dynoAux/ \
  -L$(top_builddir)/src/d2k/misc \
  -L$(top_builddir)/src/d2k/db \
  -L$(top_builddir)/src/d2k/cfg \
- -L$(top_builddir)/src/d2k/mechanism/ \
  -L$(top_builddir)/src/d2k/collision \
  -L$(top_builddir)/src/d2k/modules \
  -L$(top_builddir)/src/d2k/ctrl \
  -L$(top_builddir)/src/d2k/gen \
  -L$(top_builddir)/src/d2k/metrics \
  -L$(top_builddir)/src/d2k/eval \
- -L$(top_builddir)/src/d2k/plan \
  -L$(top_builddir)/src/d2k/terrain \
  -L$(top_builddir)/src/d2k/pm \
- -L$(top_builddir)/src/d2k/disp \
- -L$(top_builddir)/src/rapid
+ -L$(top_builddir)/src/d2k/disp 
 
 AM_LFLAGS= -Pdf
 LEX_OUTPUT_ROOT = lex.df

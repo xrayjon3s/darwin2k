@@ -68,7 +68,6 @@ class tetherModule : public componentJoint {
 
   joint *reel;
   serialChain *c;
-  int reelIndex;
   part *reelBase;
 
   tetherConstraint *tc;

@@ -22,7 +22,7 @@
 
 #include <globals.h>
 #include <configuration.h>
-#include <geometry.h>
+#include <dynoGeometry.h>
 #include <matrixAux.h>
 #include <bases.h>
 #include <apTypes.h>

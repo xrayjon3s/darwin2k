@@ -26,12 +26,14 @@ dynamicSystem::~dynamicSystem(void) {
   }
 }
 
-mechanism **theMech;
+int dynamicSystem::reset(void) {
+  _currentTime = 0;
+  if (solver) return solver->reset();
+  return 1;
+}
 
 int dynamicSystem::addMechanism(mechanism *mech) {
   int i;
-
-  theMech = &(mech->parent);
 
   if (!mech) {
     logError("dynamicSystem::addMechanism");
@@ -981,7 +983,7 @@ int dynamicSystem::removeTimer(dynoTimer *timer) {
   return retval;
 }
 
-double dynamicSystem::stepForward(double dt) {
+double dynamicSystem::stepForward(double dt, int *error) {
   if (!solver) {
     solver = new rungeKutta4;
     solver->init(this);
@@ -989,7 +991,10 @@ double dynamicSystem::stepForward(double dt) {
     solver->verboseLevel = solverVerboseLevel;
   }
 
-  return solver->adaptiveStep(dt);
+  double actualDt = solver->adaptiveStep(dt, error);
+  _currentTime = solver->currentTime;
+
+  return actualDt;
 }
 
 

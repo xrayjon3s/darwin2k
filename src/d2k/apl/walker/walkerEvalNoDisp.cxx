@@ -30,7 +30,7 @@
 #include <walkerComponents.h>
 #include <synDB.h>
 #include <path.h>
-#include <solver.h>
+#include <dynoSolver.h>
 #include <collision.h>
 #include <ffController.h>
 #include <matrixAux.h>

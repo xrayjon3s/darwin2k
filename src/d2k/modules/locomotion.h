@@ -24,6 +24,7 @@
 #define INClocomotion_h
 
 class contactPatch;
+class joint;
 
 class locomotorModule : public toolModule {
 public:
@@ -56,10 +57,10 @@ public:
 
   virtual joint *getJoint(void) { return jt; }
   virtual const joint *getJoint(void) const { return jt; }
-  virtual triple axis(void) const { return jt->axis; }
-  virtual double velocity(void) const { return jt->dval; }
-  virtual triple center(void) const { return jt->pos; }
-  virtual triple omega(void) const { return jt->axis*jt->dval; }
+  virtual inline triple axis(void) const;
+  virtual inline double velocity(void) const;
+  virtual inline triple center(void) const;
+  virtual inline triple omega(void) const;
   virtual int postInstantiationInit(void);
   virtual void computeWheelTransforms(void) = 0;
 };
@@ -143,7 +144,7 @@ public:
   virtual int isHolonomic(void) const { return 1; }
   virtual int isPlanar(void) const { return 0; }
   virtual int isFreeFlying(void) const { return 1; }
-  virtual void getInertialProperties(matrix &I, double &m, triple &com);
 };
+
 
 #endif /* INClocomotion_h */

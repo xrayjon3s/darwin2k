@@ -58,6 +58,22 @@ int wheelModule::postInstantiationInit(void) {
   return 1;
 }
 
+triple wheelModule::axis(void) const { 
+  return jt->axis[0]; 
+}
+
+double wheelModule::velocity(void) const { 
+  return jt->vel(0); 
+}
+
+triple wheelModule::center(void) const { 
+  return jt->pos; 
+}
+
+triple wheelModule::omega(void) const { 
+  return jt->axis[0]*jt->vel(0); 
+}
+
 int simpleWheel::createGeometry(module::handedness which) {
   radius = getParam(0)->val;
   width = getParam(1)->val;
@@ -131,7 +147,7 @@ int simpleFoot::createGeometry(module::handedness which) {
   as->root = p;
   p->addMPolyList(tubeList);
   p->addMPoly(footPad);
-  p->addLowDetailMPoly(lowDetailTube);
+  p->addBPoly(lowDetailTube);
   delete tubeList;
   p->name = "simpleFoot";
 
@@ -228,10 +244,10 @@ int hexapodBase::postInstantiationInit(void) {
       if (!jt) continue;
       
       logPrintf("##chain %d:\n", j);
-      part *p2 = jt->c->c[1]->p;
+      part *p2 = jt->c1->p;
       logPrintf("##p2: %p %s\n", p2, p2->name);
       if (p2 != p) {
-	p2 = jt->c->c[0]->p;
+	p2 = jt->c0->p;
       }
       while (p2 && (p2 != p)) {
 	logPrintf("##p2: %p %s\n", p2, p2->name);
@@ -239,9 +255,9 @@ int hexapodBase::postInstantiationInit(void) {
 	  p2 = p2->parent;
 	} else {
 	  if (p2->l->parentJoint) {
-	    part *p3 = p2->l->parentJoint->c->c[0]->p;
+	    part *p3 = p2->l->parentJoint->c0->p;
 	    if (p3 == p2) {
-	      p3 = p2->l->parentJoint->c->c[1]->p;
+	      p3 = p2->l->parentJoint->c1->p;
 	    }
 	    p2 = p3;
 	  } else p2 = NULL;
@@ -263,11 +279,5 @@ int hexapodBase::postInstantiationInit(void) {
   }
 
   return 1;
-}
-
-void hexapodBase::getInertialProperties(matrix &I, double &m, triple &com) {
-  I = cfg->mech->root->I; 
-  m = cfg->mech->root->mass;
-  com = cfg->mech->root->x;
 }
 

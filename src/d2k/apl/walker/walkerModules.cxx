@@ -22,10 +22,10 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
-
+#include <dyno.h>
 #include <walkerModules.h>
 #include <synDB.h>
-#include <geometry.h>
+#include <dynoGeometry.h>
 #include <matrixAux.h>
 
 DEFINE_CLASS_ID(walkerGripper);
