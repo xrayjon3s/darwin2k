@@ -1,5 +1,6 @@
 Docs: - add header-file descriptions
 
+- update documentation on installation + RTC stuff
 - solaris RTC cfg
 - check linux kernel version to determine which RTC to use
 - fix mdb reading: blank lines should be ignored

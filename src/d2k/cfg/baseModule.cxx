@@ -49,7 +49,8 @@ baseModule::baseModule(const baseModule &other) {
   isPrototype = other.isPrototype;
   as = NULL;
   cfg = other.cfg;
-  
+  context = other.context;
+
   _useFullMotion = other._useFullMotion;
 
   // params has already been allocated by module::module()

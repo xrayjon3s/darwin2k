@@ -333,7 +333,7 @@ module *parseModuleString(char **string, const componentDB *compDB) {
       m->context = compDB->getContextByName(*string);
       // restore the string to its previous state
       if (temp) *temp = ' ';
-      
+
       if (!m->context) {
 	logError("parseModuleString");
 	logPrintf("  couldn't find componentContext %s for %s\n", *string,

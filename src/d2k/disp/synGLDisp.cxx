@@ -1223,32 +1223,33 @@ synDisplay *initDisplay(evaluator *ev, configuration *cfg,
       evComponent *c = ev->getEvComponent(i);
       createObjDisplay(c, synDisp);
     }
-  }
 
-  for (i = 0; i < ev->ds->numObjects(); i++) {
-    dynoObject *obj = ev->ds->getObject(i);
-    if (IS_OF_TYPE(obj, dynoContactor, 1)) {
-      dynoContactor *dc = (dynoContactor *)obj;
-      if (dc) {
-	if (synDisp->verboseLevel >= SO_INFO) {
-	  logPrintf("found terrain model; dc = %p\n", dc);
-	}
-	if (synDisp->verboseLevel >= SO_INFO) {
-	  logPrintf("createObjDisplay: Found dynoCollisionDetector\n",
-		    dc->cd ? dc->cd->objects->n : 0);
-	}
-	for (int j = 0; j < dc->cd->obstacles->n; j++) {
-	  cdPolyhedronObstacle *o = dc->cd->getObstacle(j);
-	  if (synDisp->verboseLevel >= SO_INFO) {
-	    logPrintf("  creating mpoly display\n");
+    if (ev->ds) {
+      for (i = 0; i < ev->ds->numObjects(); i++) {
+	dynoObject *obj = ev->ds->getObject(i);
+	if (IS_OF_TYPE(obj, dynoContactor, 1)) {
+	  dynoContactor *dc = (dynoContactor *)obj;
+	  if (dc) {
+	    if (synDisp->verboseLevel >= SO_INFO) {
+	      logPrintf("found terrain model; dc = %p\n", dc);
+	    }
+	    if (synDisp->verboseLevel >= SO_INFO) {
+	      logPrintf("createObjDisplay: Found dynoCollisionDetector\n",
+			dc->cd ? dc->cd->objects->n : 0);
+	    }
+	    for (int j = 0; j < dc->cd->obstacles->n; j++) {
+	      cdPolyhedronObstacle *o = dc->cd->getObstacle(j);
+	      if (synDisp->verboseLevel >= SO_INFO) {
+		logPrintf("  creating mpoly display\n");
+	      }
+	      new mpolyGLDisplay(o->p, synDisp);
+	    }
+	    break;
 	  }
-	  new mpolyGLDisplay(o->p, synDisp);
-	}
-	break;
+	} 
       }
-    } 
+    }
   }
-
   synDisp->updateDisplay();
   fl_raise_form(synDisp->glform->synGLForm);
 #if 0

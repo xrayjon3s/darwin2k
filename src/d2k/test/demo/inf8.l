@@ -48,6 +48,7 @@
 				 (var 0.001 0.01 3 0) 
 				 (var 0.05 1.0 3 0)) 
 	     ((var 1 (8 0 left (var 0 270 2 0)))))
- (balloonWheel ((var 0.25 0.75 4 13))
+ (balloonWheel ((var 0.25 0.75 4 13)
+		(var 0.04 0.1 3 0))
 		 nil))
 
