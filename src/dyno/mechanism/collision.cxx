@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: collision.cxx,v 1.22 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: collision.cxx,v 1.23 2003/01/08 23:49:24 xrayjones Exp $
 //
 // Change history:
 //   $Log: collision.cxx,v $
+//   Revision 1.23  2003/01/08 23:49:24  xrayjones
+//   fixed uninitialized value
+//
 //   Revision 1.22  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -348,6 +351,7 @@ dynoCollisionDetector::dynoCollisionDetector(void) {
   
   checkPairs = NULL;
   contactPairs = NULL;
+  numCollisions = 0;
 }
 
 dynoCollisionDetector::~dynoCollisionDetector(void) {
