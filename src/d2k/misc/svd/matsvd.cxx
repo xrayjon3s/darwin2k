@@ -181,6 +181,7 @@ int SVDecomp(matrix &a, vector &w, matrix &v, vector &rv1) {
                flag = 0 ;
                break;
             } // if
+	    if (nm < 0) break;
             if ( fabs( w(nm) ) + anorm == anorm )
                break;
          } // for l

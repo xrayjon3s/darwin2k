@@ -18,7 +18,10 @@
 #ifndef MATSVD_H
 #define MATSVD_H
 
+int svdnew(matrix &a, vector &w, matrix &v, vector &rv);
 int SVDecomp(matrix &a, vector &w, matrix &v, vector &rv);
+int SVDecomp2(matrix &a, matrix &u, matrix &v, vector &w);
+int SVDecomp2(matrix &a, matrix &u, matrix &v, vector &w);
 
 #endif
 
