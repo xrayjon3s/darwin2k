@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.80 2002/02/28 02:06:22 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.81 2002/02/28 16:51:02 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.81  2002/02/28 16:51:02  xrayjones
+//   Adding actuator inertia for featherstone dynamics
+//
 //   Revision 1.80  2002/02/28 02:06:22  xrayjones
 //   Featherstone fixes
 //
@@ -3425,6 +3428,8 @@ int mechanism::computeIandZ(link *l) {
     
     //child->sIs = child->sI * jt->s;
     vvMult6(child->sIs, child->sI, jt->s);
+
+    if (jt->inertia(i) > 0) child->sIs += jt->inertia(i);
 
     //child->Ic = child->Isa * child->csa;
     mvMult6(child->Ic, child->Isa, child->csa);
