@@ -560,7 +560,9 @@ int balloonContactInfluence::apply(void) {
       logPrintf("maxTraction: %.3f\n", maxTraction);
     }
     if (lastFp > maxTraction) {
-      logPrintf("-->limiting traction: %.3f -> %.3f\n", lastFp, maxTraction);
+      if (verboseLevel >= SO_DEBUG) {
+	logPrintf("-->limiting traction: %.3f -> %.3f\n", lastFp, maxTraction);
+      }
       fp = fp*(maxTraction/lastFp);
       lastFp = maxTraction;
     }
