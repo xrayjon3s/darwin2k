@@ -1308,7 +1308,7 @@ inline vector &vector::operator/=(double d) {
 inline void vector::print(FILE *outfile) const {
   fprintf(outfile, "(");
   for (int i = 0; i < n; i++) {
-    fprintf(outfile, "%f", ptr[i]);
+    fprintf(outfile, "%f ", ptr[i]);
   }
   fprintf(outfile, ")");
 }
