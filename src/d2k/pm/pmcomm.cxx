@@ -322,7 +322,7 @@ void pmMessageIdle(double val) {
 
 void main(int argc, char *argv[]) {
   pmObject *obj;
-  const char *outputDir = NULL;
+  char *outputDir = NULL;
   char str[1000];
 
   if (argc != 2 && argc != 3) {
