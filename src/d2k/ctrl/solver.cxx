@@ -544,9 +544,6 @@ double DEsolver::adaptiveStep(double dt) {
 
     useOldDeriv = 0;
     cfg->getState(&(*origState)(0));
-    if (verboseLevel >= SO_DEBUG) {
-      logPrintf("T: %.5f  dt: %.5f\n", currentTime, lastDt);
-    }
     if (verboseLevel >= SO_ULTRASPEW) {
       logPrintf("T: %g\n", currentTime);
       logPrintf("origState %g: ", currentTime);
@@ -563,6 +560,9 @@ double DEsolver::adaptiveStep(double dt) {
     }
     lastDt = smallDt*2;
 
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("T: %.5f  dt: %.5f\n", currentTime, lastDt);
+    }
     /////////////////////////////////////////////////
     //
     // take one large step

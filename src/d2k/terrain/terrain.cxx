@@ -488,6 +488,7 @@ compliantTerrain::compliantTerrain(void) {
   // -> 10*9.8/0.01
   kp = 9800;
   kv = 626;
+  kd = 600;
   muS = 0.7;
   muD = 0.5;
 }
@@ -498,6 +499,7 @@ compliantTerrain::~compliantTerrain(void) {
 int compliantTerrain::readParams(paramParser *parser) {
   parser->QGET_DOUBLE(kp);
   parser->QGET_DOUBLE(kv);
+  parser->QGET_DOUBLE(kd);
   parser->QGET_DOUBLE(muS);
   parser->QGET_DOUBLE(muD);
 
@@ -542,16 +544,21 @@ int compliantTerrain::updateContactForces(void) {
   for (int i = 0; i < numContacts(); i++) {
     terrainContact *c = (terrainContact *)(contacts(i));
 
-    triple xn = c->n*(c->n*c->xdisp);
-    triple xp = c->xdisp - xn;
+    triple xn = -c->n*(c->n*c->xdisp);
+    triple xp = -c->xdisp - xn;
 
     triple vel = c->l->v + 
       (c->l->omega ^ (c->xcontact - c->l->x));
     triple vn = (vel*c->n)*c->n;
     triple vp = vel-vn;
     
-    triple fn = kp*xn - kv*vn;
-    
+    triple fv = -kv*vn;
+    triple fd = 0;
+    if (abs(vn) > 1e-3) {
+      fd = -kd*vn/abs(vn);
+    }
+    triple fn = -kp*xn*abs(xn) + fv + fd;
+
     if (verboseLevel >= SO_DEBUG) {
       PRINT_TRIPLE(c->n);
       PRINT_TRIPLE(c->l->v);
@@ -562,6 +569,9 @@ int compliantTerrain::updateContactForces(void) {
       PRINT_TRIPLE(vel);
       PRINT_TRIPLE(vn);
       PRINT_TRIPLE(vp);
+      PRINT_TRIPLE(fn);
+      PRINT_TRIPLE(fv);
+      PRINT_TRIPLE(fd);
       logPrintf("depth: %.3f\n", c->depth);
     }
 
@@ -572,12 +582,13 @@ int compliantTerrain::updateContactForces(void) {
     } 
 
     triple f;
+    triple fp;
 
     if (c->sliding == 1) {
       if (abs(vp) < 1e-4) c->sliding = 0;
       else {
 	// sliding
-	f = -(fn - abs(fn)*muD*vp);
+	fp = -abs(fn)*muD*vp;
       }
     }
     
@@ -591,12 +602,8 @@ int compliantTerrain::updateContactForces(void) {
 	fp = fp*muD*abs(fn)/abs(fp);
 	c->sliding = 1;
       }
-      f = -(fn+fp);
-      if (verboseLevel >= SO_DEBUG) {
-	PRINT_TRIPLE(fn);
-	PRINT_TRIPLE(fp);
-      }
     } 
+    f = -(fn + fp);
     c->pt->tipForce += f;
     if (IS_OF_TYPE(c->m, wheelModule, 1)) {
       // contact point isn't at TCP (TCP is on wheel axis), so we
@@ -606,6 +613,8 @@ int compliantTerrain::updateContactForces(void) {
 
     if (verboseLevel >= SO_DEBUG) {
       PRINT_TRIPLE(f);
+      PRINT_TRIPLE(fn);
+      PRINT_TRIPLE(fp);
       PRINT_TRIPLE(c->pt->tipForce);
       PRINT_TRIPLE(c->pt->tipTorque);
     }

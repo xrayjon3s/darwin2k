@@ -357,12 +357,19 @@ part *createSpherePart(double radius, double density,
   for (i = 0; i < numRings-1; i++) {
     for (j = 0; j < numFacets; j++) {
       int k = i*numFacets+j;
+      int l = 0;
       f[k].indices = new int[4];
-      f[k].npts = 4;
-      f[k].indices[0] = i*numFacets+j;
-      f[k].indices[1] = (i+1)*numFacets+j;
-      f[k].indices[2] = (i+1)*numFacets+((j+1)%numFacets);
-      f[k].indices[3] = i*numFacets+((j+1)%numFacets);
+
+      if (i != 0 && i != numRings-2) f[k].npts = 4;
+      else f[k].npts = 3;
+
+      f[k].indices[l++] = i*numFacets+j;
+      f[k].indices[l++] = (i+1)*numFacets+j;
+      if (i != numRings-2) {
+	f[k].indices[l++] = (i+1)*numFacets+((j+1)%numFacets);
+      }
+      if (i != 0) f[k].indices[l++] = i*numFacets+((j+1)%numFacets);
+
       f[k].narr = new triple[4];
 
       f[k].narr[0] = normalize(vert[f[k].indices[0]]);

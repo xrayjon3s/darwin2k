@@ -129,8 +129,9 @@ public:
 
 class compliantTerrain : public terrainModel {
 public:
-  double kp;
-  double kv;
+  double kp;   // spring constant
+  double kv;   // viscous damping
+  double kd;   // dry friction
   double muS;
   double muD;
 
