@@ -35,7 +35,16 @@ int svAtom::computeVars(void) {
   vcnt = 0;
 
   for (int i = 0; i < n; i++) {
-    if (flags[i]) vars[vcnt++] = i;
+    int last;
+    if (flags[i]) {
+      if (vcnt == 0) {
+	vars[vcnt++] = i;
+	last = i;
+      } else {
+	vars[vcnt++] = i-last;
+	last = i;
+      }
+    }
   }
   vars[vcnt] = -1;
   
@@ -59,19 +68,21 @@ int svAtom::checkFlags(void) {
     printName();
     logPrintf(" - no flags set!\n");
   }
+  int j = 0;
   for (i = 0; vars[i] >= 0 && i < n; i++) {
-    if (vars[i] >= n) {
+    j += vars[i];
+    if (j >= n) {
       logError("svAtom::checkFlags");
       printName();
-      logPrintf("  bad var[%d] = %d (>= %d)\n", i, vars[i], n);
+      logPrintf("  bad var[%d] -> %d (>= %d)\n", j, vars[i], n);
       error = 1;
       continue;
     }
-    if (!flags[vars[i]]) {
+    if (!flags[j]) {
       logError("svAtom::checkFlags");
       printName();
       logPrintf("  var[%d] = %d, but flags[%d] = %d (n = %d)\n", 
-		i, vars[i], vars[i], flags[vars[i]], n);
+		i, vars[i], vars[i], flags[j], n);
       error = 1;
     }
   }
@@ -589,9 +600,9 @@ void svTripleResult::eval(int onlyConst) {
 	if (!child->flags) continue;
 	if (child->dirty) child->eval(onlyConst);
 	
-	int j;
+	int j = 0;
 	for (int k = 0; k < child->vcnt; k++) {
-	  j = child->vars[k];
+	  j += child->vars[k];
 
 	  if (signs->list[i]) {
 	    v[0][j] += child->v[0][j];
@@ -916,15 +927,16 @@ void svScalarAddition::eval(int onlyConst) {
     if (flags[0]) v[0] = v2[0] + *d;
     if (!onlyConst) bcopy(v2+1, v+1, (n-1)*sizeof(double));
   } else {
-    int i, j = 0;
+    int i = 0, j = 0;
 
     if (flags[0]) {
       v[0] = -v2[0] + *d;
       j = 1;
+      i = vars[0];
     } 
     if (!onlyConst) {
       for (; j < vcnt; j++) {
-	i = vars[j];
+	i += vars[j];
 	v[i] = -v2[i];
       }
     }
@@ -954,8 +966,9 @@ void svScalarAddition2::eval(int onlyConst) {
   if (onlyConst) {
     if (flags[0]) v[0] = vs1[0] + vs2[0];
   } else {
+    i = 0;
     for (j = 0; j < vcnt; j++) {
-      i = vars[j];
+      i += vars[j];
       v[i] = vs1[i] + vs2[i];
     }
   }
@@ -985,8 +998,9 @@ void svScalarMultiplication::eval(int onlyConst) {
     if (flags[0]) v[0] = v2[0] * (*d);
   } else {
     int i, j;
+    i = 0;
     for (j = 0; j < vcnt; j++) {
-      i = vars[j];
+      i += vars[j];
       v[i] = v2[i] * (*d);
     }
   }
@@ -1014,8 +1028,9 @@ void svDotProduct::eval(int onlyConst) {
     } else v[0] = 0;
   } else {
     int i, j;
+    i = 0;
     for (j = 0; j < vcnt; j++) {
-      i = vars[j];
+      i += vars[j];
       v[i] = ((svTriple *)s)->v[0][i] * (*t)(0) +
 	((svTriple *)s)->v[1][i] * (*t)(1) +
 	((svTriple *)s)->v[2][i] * (*t)(2);
@@ -1038,8 +1053,9 @@ void svMultOp1::eval(int onlyConst) {
     }
   } else {
     int i, j;
+    i = 0;
     for (j = 0; j < vcnt; j++) {
-      i = vars[j];
+      i += vars[j];
       v[0][i] = ((svTriple *)s)->v[0][i] * (*d);
       v[1][i] = ((svTriple *)s)->v[1][i] * (*d);
       v[2][i] = ((svTriple *)s)->v[2][i] * (*d);
@@ -1063,8 +1079,9 @@ void svMultOp2::eval(int onlyConst) {
     }
   } else {
     int i, j;
+    i = 0;
     for (j = 0; j < vcnt; j++) {
-      i = vars[j];
+      i += vars[j];
       v[0][i] = ((svScalar *)s)->v[i] * (*t)(0);
       v[1][i] = ((svScalar *)s)->v[i] * (*t)(1);
       v[2][i] = ((svScalar *)s)->v[i] * (*t)(2);
@@ -1092,9 +1109,9 @@ void svDivOp::eval(int onlyConst) {
     }
   } else {
     int i, j;
-
+    i = 0;
     for (j = 0; j < vcnt; j++) {
-      i = vars[j];
+      i += vars[j];
       v[0][i] = ((svTriple *)s)->v[0][i] * inv;
       v[1][i] = ((svTriple *)s)->v[1][i] * inv;
       v[2][i] = ((svTriple *)s)->v[2][i] * inv;
@@ -1119,9 +1136,9 @@ void svTripleCP::eval(int onlyConst) {
     } 
   } else {
     int j; 
-  
+    i = 0;
     for (j = 0; j < vcnt; j++) {
-      i = vars[j];
+      i += vars[j];
       v[0][i] = v2[1][i]*(*t)(2) - (*t)(1)*v2[2][i];
       v[1][i] = v2[2][i]*(*t)(0) - (*t)(2)*v2[0][i];
       v[2][i] = v2[0][i]*(*t)(1) - (*t)(0)*v2[1][i];
@@ -1145,8 +1162,9 @@ void svTripleRevCP::eval(int onlyConst) {
     }
   } else {
     int j;
+    i = 0;
     for (j = 0; j < vcnt; j++) {
-      i = vars[j];
+      i += vars[j];
       v[0][i] = v2[2][i]*(*t)(1) - (*t)(2)*v2[1][i];
       v[1][i] = v2[0][i]*(*t)(2) - (*t)(0)*v2[2][i];
       v[2][i] = v2[1][i]*(*t)(0) - (*t)(1)*v2[0][i];
@@ -1173,11 +1191,14 @@ void svTripleAdd::eval(int onlyConst) {
   
   if (!onlyConst) {
     int j = 0;
- 
-   if (flags[0]) j = 1;
-
-    for (; j < vcnt; j++) {
-      i = vars[j];
+    i = 0;
+    if (flags[0]) {
+      j = 1;
+      i = vars[0];
+    }
+   
+   for (; j < vcnt; j++) {
+      i += vars[j];
       v[0][i] = v2[0][i];
       v[1][i] = v2[1][i];
       v[2][i] = v2[2][i];
@@ -1205,10 +1226,15 @@ void svTripleSub::eval(int onlyConst) {
   
   if (!onlyConst) {
     int j = 0;
+    
+    i = 0;
+    if (flags[0]) {
+      j = 1;
+      i = vars[0];
+    }
 
-    if (flags[0]) j = 1;
     for (; j < vcnt; j++) {
-      i = vars[j];
+      i += vars[j];
       v[0][i] = v2[0][i];
       v[1][i] = v2[1][i];
       v[2][i] = v2[2][i];
@@ -1235,11 +1261,14 @@ void svTripleRevSub::eval(int onlyConst) {
   
   if (!onlyConst) {
     int j = 0;
-
-    if (flags[0]) j = 1;
+    i = 0;
+    if (flags[0]) {
+      j = 1;
+      i = vars[0];
+    }
     
     for (; j < vcnt; j++) {
-      i = vars[j];
+      i += vars[j];
       v[0][i] = -v2[0][i];
       v[1][i] = -v2[1][i];
       v[2][i] = -v2[2][i];
@@ -1321,16 +1350,17 @@ void svTripleBinOp2::eval(int onlyConst) {
 
     if (s->flags && s2->flags) {
 #if 1
+      i = 0;
       if (op == SV_ADD) {
 	for (j = 0; j < vcnt; j++) {
-	  i = vars[j];
+	  i += vars[j];
 	  v[0][i] = vs1[0][i] + vs2[0][i];
 	  v[1][i] = vs1[1][i] + vs2[1][i];
 	  v[2][i] = vs1[2][i] + vs2[2][i];
 	}
       } else {
 	for (j = 0; j < vcnt; j++) {
-	  i = vars[j];
+	  i += vars[j];
 	  v[0][i] = vs1[0][i] - vs2[0][i];
 	  v[1][i] = vs1[1][i] - vs2[1][i];
 	  v[2][i] = vs1[2][i] - vs2[2][i];
@@ -1338,28 +1368,30 @@ void svTripleBinOp2::eval(int onlyConst) {
       }
 #else	
       for (j = 0; j < vcnt; j++) {
-	i = vars[j];
+	i += vars[j];
 	v[0][i] = 0;
 	v[1][i] = 0;
 	v[2][i] = 0;
       }
 
+      i = 0;
       for (j = 0; j < s->vcnt; j++) {
-	i = s->vars[j];
+	i += s->vars[j];
 	v[0][i] += vs1[0][i];
 	v[1][i] += vs1[1][i];
 	v[2][i] += vs1[2][i];
       }
+      i = 0;
       if (op == SV_ADD) {
 	for (j = 0; j < s2->vcnt; j++) {
-	  i = s2->vars[j];
+	  i += s2->vars[j];
 	  v[0][i] += vs2[0][i];
 	  v[1][i] += vs2[1][i];
 	  v[2][i] += vs2[2][i];
 	}
       } else {
 	for (j = 0; j < s2->vcnt; j++) {
-	  i = s2->vars[j];
+	  i += s2->vars[j];
 	  v[0][i] -= vs2[0][i];
 	  v[1][i] -= vs2[1][i];
 	  v[2][i] -= vs2[2][i];
@@ -1377,8 +1409,9 @@ void svTripleBinOp2::eval(int onlyConst) {
 	bcopy(vs2[1], v[1], n*sizeof(double));
 	bcopy(vs2[2], v[2], n*sizeof(double));
       } else {
+	i = 0;
 	for (j = 0; j < vcnt; j++) {
-	  i = vars[j];
+	  i += vars[j];
 	  v[0][i] = -vs2[0][i];
 	  v[1][i] = -vs2[1][i]; 
 	  v[2][i] = -vs2[2][i]; 
@@ -1408,8 +1441,9 @@ void svTripleMatrixMult::eval(int onlyConst) {
       v[2][0] = d[6]*sv[0][0] + d[7]*sv[1][0] + d[8]*sv[2][0];
     }
   } else {
+    i = 0;
     for (j = 0; j < vcnt; j++) {
-      i = vars[j];
+      i += vars[j];
       v[0][i] = d[0]*sv[0][i] + d[1]*sv[1][i] + d[2]*sv[2][i];
       v[1][i] = d[3]*sv[0][i] + d[4]*sv[1][i] + d[5]*sv[2][i];
       v[2][i] = d[6]*sv[0][i] + d[7]*sv[1][i] + d[8]*sv[2][i];

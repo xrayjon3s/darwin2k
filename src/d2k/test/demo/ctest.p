@@ -25,7 +25,7 @@ int ticksPerSecond = 100;
 char solverContext[100] = "rungeKutta4";
 
 #rungeKutta4
-double maxDt = 0.01;
+double maxDt = 0.02;
 double minDt = 1e-5;
 double tol = 1e-4;
 int maxSteps = 20;
@@ -55,7 +55,7 @@ int numComponents = 0;
 double maxRealtime = 120.0;
 double simTimeout = 90.0;  
 int startPaused = 1;
-double dt = 0.03;
+double dt = 0.06;
 int newEvComponentSpec = 1;
 int numTaskParams = 0;
 double gravityX = 0;

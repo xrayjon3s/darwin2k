@@ -1,6 +1,7 @@
+CXXFLAGS = -O2
 d2klib_LIBRARIES = libdyno.a
 libdyno_a_SOURCES = \
-	svalsSave.cxx\
+	svals.cxx\
 	constraint.cxx\
 	contactor.cxx\
 	link.cxx\

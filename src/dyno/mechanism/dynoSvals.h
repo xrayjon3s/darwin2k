@@ -163,6 +163,12 @@ public:
       for (i = 0; i < vcnt; i++) {
 	logPrintf("%d ", vars[i]);
       }
+      logPrintf("\n   sums: ");
+      int j = 0;
+      for (i = 0; i < vcnt; i++) {
+	j += vars[i];
+	logPrintf("%d ", j);
+      }
     }
     logPrintf("\n");
   }
