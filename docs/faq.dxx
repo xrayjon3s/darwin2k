@@ -1,5 +1,6 @@
-/** @name Darwin2K FAQ
+/** @name Darwin2K-FAQ
 
+<a name="installation_troubleshooting">
 <h1>1. Installation Troubleshooting</h1>
 <h2>1.1 General</h2>
 
@@ -299,5 +300,7 @@ think you may need to convert the images to jpegs or gifs; for that,
 use the ppmConvert.pl script in the darwin2k/scripts directory.  (You need to
 have ppmquant and ppmtogif installed for this).
 <p>
+
+@memo Darwin2K Frequently Asked Questions for installation, use, etc.
 
 */

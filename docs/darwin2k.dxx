@@ -19,7 +19,8 @@
 * As with any substantial application development library, there's a learning
 * curve for Darwin2K.  The first step is to learn how the all the pieces fit
 * together.  The demo programs give a reasonable overview of the simulation
-* capabilities of Darwin2K, and we'll go through each one to see what's involved
+* capabilities of Darwin2K, and we'll go through each one to see what's
+* involved 
 * in creating a robot, setting up a scenario, and simulating a robot.  After
 * studying the demos, we'll look at Darwin2K's file formats and software
 * architecture in more detail, allowing you to understand how to create custom
@@ -35,5 +36,8 @@
 //@Include: overview.dxx
 //@Include: installation.dxx
 //@Include: demos.dxx
+//@Include: quicktour.dxx
+//@Include: makingplugins.dxx
+//@Include: faq.dxx
 //@}
  

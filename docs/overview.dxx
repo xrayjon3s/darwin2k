@@ -1,6 +1,6 @@
 /** @name Darwin2K Overview
-  
-<h2>Simulation capabilities</h2>
+
+<h2>Specifications</h2>
 <ul>
 <li>Kinematic simulation</li>
 <li>Dynamic simulation
@@ -38,4 +38,6 @@ criteria</li>
   </ul>
 </li>
 </ul>
+
+@memo Outline of Darwin2K capabilities
 */

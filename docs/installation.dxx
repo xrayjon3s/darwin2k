@@ -1,4 +1,4 @@
-/** @name Installation
+/** @name Installation Resources
 
   Darwin2k is distributed as source code, so you will have to compile it in 
   order to use it.  See the INSTALL file for installation instructions.
@@ -6,11 +6,13 @@
   been tested).  If you are interested in porting it to Windows, please
   drop me a line at xrayjones@users.sourceforge.net.
 <p>
-See the files below for installation instructions:
+See the resources below for installation instructions:
 <ul>
   <li><a href="README">README</a> - general information
   <li><a href="INSTALL">INSTALL</a> - installation instructions
-  <li><a href="TROUBLESHOOTING">TROUBLESHOOTING</a> - what to do if you have 
-  problems installing or using Darwin2K
+  <li>The <a href="Darwin2KFAQ.html#installation_troubleshooting">installation
+troubleshooting</a> section of the <a href="Darwin2KFAQ.html"- what to do if you have problems installing or using Darwin2K
 </ul>
+
+ @memo Pointers to information on installation
 */
