@@ -29,8 +29,8 @@ int minLimit = 500;
 int useAdaptiveMutation = 1;
 double adaptiveMutationTimeConstant = 5.0; 
 
-int initPopSize = 200;
-int popSize = 50;
+int initPopSize = 1000;
+int popSize = 60;
 int maxIndividuals = 10000;
 int stageLimit = 30000;
 int stopAtMax = 1;
@@ -40,7 +40,7 @@ int numMetrics = 7;
 int scaleMetrics = 0; 
 double cullRate = 0.0;
 double cullFraction = 0.000;
-double runTime = 12.0;
+double runTime = 24.0;
 
 double cpXoverRate = 0.05;
 double xoverRate = 0.65;
