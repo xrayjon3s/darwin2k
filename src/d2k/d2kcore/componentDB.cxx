@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: componentDB.cxx,v 1.2 2003/02/12 21:16:59 xrayjones Exp $
+//   $Id: componentDB.cxx,v 1.3 2003/07/08 05:58:27 xrayjones Exp $
 //
 // Change history:
 //   $Log: componentDB.cxx,v $
+//   Revision 1.3  2003/07/08 05:58:27  xrayjones
+//   updated
+//
 //   Revision 1.2  2003/02/12 21:16:59  xrayjones
 //   Fixing header dependencies.
 //
@@ -344,7 +347,7 @@ int componentContext::setComponentLists(const ptrList *lists) {
 
     if (!l) {
       logError("componentContext::setComponentLists");
-      logPrintf("  no component list for componentContext %s, param %d\n",
+      logPrintf("  no component list for componentContext '%s', param %d\n",
 		ctxName, w->paramIndex);
       return 0;
     }
