@@ -27,6 +27,17 @@ dnl macros AC_PATH_GL and AC_PATH_GLU are defined in acinclude.m4
 AC_PATH_GL
 AC_PATH_GLU
 
+dnl --- Support for building new XML code: config option and library checks
+D2K_XML
+
+# Used in src/d2k/xml/Makefile.am
+AC_SUBST(LIBD2KXML)
+AC_SUBST(D2KXMLPROGS)
+if test "$enable_xml"; then
+    LIBD2KXML="libd2kxml.la"
+    D2KXMLPROGS="d2k-xml-test"
+fi
+
 dnl --- Can we build the new, experimental GtkGLArea interface code ---
 D2K_GTKGL
 
@@ -148,6 +159,7 @@ AC_OUTPUT([darwin2k-config
  src/d2k/apl/Makefile
  src/d2k/apl/walker/Makefile
  src/d2k/apl/ff/Makefile
+ src/d2k/xml/Makefile
  src/rapid/Makefile
  src/dyno/Makefile
  src/dyno/mechanism/Makefile
@@ -172,6 +184,9 @@ if test -z "$enable_gtk"; then
     echo "--- Configured *not* to build GtkGL-dependent targets ---"
 else
     echo "--- Configured to build experimental GtkGL-dependent targets ---"
-    echo "D2K_GTKGL_CPPFLAGS=$D2K_GTKGL_CPPFLAGS"
-    echo "D2K_GTKGL_LIBS=$D2K_GTKGL_LDFLAGS"
+fi
+if test -z "$enable_xml"; then
+    echo "--- Configured *not* to build XML support ---"
+else
+    echo "--- Configured to build XML support ---"
 fi
