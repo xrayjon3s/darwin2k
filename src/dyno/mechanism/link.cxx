@@ -422,7 +422,7 @@ int link::processPolyGeometry(void) {
   return 1;
 }
 
-int link::computeConnectorForces(void) {
+int link::computeConnectionForces(void) {
   int i;
   int retval = 1;
 
@@ -432,7 +432,7 @@ int link::computeConnectorForces(void) {
   if (rootPart->root) rootPart = rootPart->root;
 
   if (!vcDotS) {
-    logError("link::computeConnectorForces");
+    logError("link::computeConnectionForces");
     logPrintf("	 dynamic equations not yet allocated\n");
     return 0;
   }
@@ -450,11 +450,11 @@ int link::computeConnectorForces(void) {
   triple dummy;
   
   // compute connector forces recursively
-  retval = rootPart->computeConnectorForces(vcDot, omegaDot, dummy);
+  retval = rootPart->computeConnectionForces(vcDot, omegaDot, dummy);
 
   if (!retval) {
-    logError("link::computeConnectorForces");
-    logPrintf("	 part::computeConnectorForces() failed\n");
+    logError("link::computeConnectionForces");
+    logPrintf("	 part::computeConnectionForces() failed\n");
   }
 
   return retval;

@@ -1,6 +1,7 @@
 CXXFLAGS = -g
 d2klib_LIBRARIES = libdyno.a
 libdyno_a_SOURCES = \
+	constraint.cxx\
 	part.cxx\
 	link.cxx\
 	collision.cxx\
@@ -8,7 +9,6 @@ libdyno_a_SOURCES = \
 	mechanism.cxx\
 	dynamicSystem.cxx\
 	influence.cxx\
-	constraint.cxx\
 	svals.cxx\
 	assembly.cxx\
 	patch.cxx\

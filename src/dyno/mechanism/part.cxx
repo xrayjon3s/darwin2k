@@ -138,7 +138,7 @@ void part::addBPolyList(ptrList *p) {
   }
 }
 
-int part::computeConnectorForces(const triple &linkVcDot,
+int part::computeConnectionForces(const triple &linkVcDot,
 				 const triple &linkOmegaDot,
 				 triple &pcn) {
   static matrix I(3, 3);
@@ -160,13 +160,13 @@ int part::computeConnectorForces(const triple &linkVcDot,
 
     triple pchild;
     
-    if (!c->isJoint()) {
-      // part belongs to this link; recurse now to compute connector
-      // forces
-      p->computeConnectorForces(linkVcDot, linkOmegaDot, pchild);
-    } else {
+    if (c->isJoint()) {
       // joint forces have already been computed
       pchild = ((joint *)c)->origin;
+    } else {
+      // part belongs to this link; recurse now to compute connector
+      // forces
+      p->computeConnectionForces(linkVcDot, linkOmegaDot, pchild);
     }
 
     f += c->fc;

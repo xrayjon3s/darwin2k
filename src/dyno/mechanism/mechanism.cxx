@@ -2882,3 +2882,27 @@ void mechanism::saveSignState(void) {
   }
 }
 
+int mechanism::computeConnectionForces(int AddConstraintForces,
+				      int evaluateDynamics) {
+  int i;
+  int retval = 1;
+
+  if (AddConstraintForces) {
+    if (!addConstraintForces(evaluateDynamics)) {
+      logError("mechanism::computeConnectionForces");
+      logPrintf("  addConstraintForces() failed\n");
+      return 0;
+    }
+  }
+
+  for (i = 0; i < numLinks(); i++) {
+    retval &= getLink(i)->computeConnectionForces();
+  }
+
+  if (!retval) {
+    logError("mechanism::computeConnectionForces");
+    logPrintf("  link::computeConnectionForces() failed (see above)\n");
+  }
+
+  return retval;
+}

@@ -76,7 +76,7 @@ constraint::~constraint(void) {
   if (maxForce) delete [] maxForce;
 
   while (frec) {
-    constraintForceRecord *next = frec->next;
+    linkForceRecord *next = frec->next;
     delete frec;
     frec = next;
   }
@@ -228,7 +228,7 @@ int constraint::removeFromSystem(void) {
 }
 
 int constraint::applyToMech(mechanism *m, int subtract) {
-  const constraintForceRecord *rec;
+  const linkForceRecord *rec;
 
   for (rec = getForces(); rec; rec = rec->next) {
     if (rec->l->mech = m) {
@@ -253,9 +253,11 @@ int constraint::applyToMech(mechanism *m, int subtract) {
 // rigidClosure
 //
 //////////////////////////////////////////////////////////////////////
-rigidClosure::rigidClosure(link *L1, link *L2) {
+rigidClosure::rigidClosure(link *L1, link *L2, part *P1, part *P2) {
   l1 = L1;
   l2 = L2;
+  p1 = P1;
+  p2 = P2;
   kp = 100;
   kv = 80;
   C.resize(6);
@@ -271,9 +273,11 @@ rigidClosure::rigidClosure(link *L1, link *L2) {
 // rigidClosure
 //
 //////////////////////////////////////////////////////////////////////
-rigidClosure::rigidClosure(link *L1) {
+rigidClosure::rigidClosure(link *L1, part *P) {
   l1 = L1;
   l2 = NULL;
+  p1 = P;
+  p2 = NULL;
   kp = 100;
   kv = 80;
   init();
@@ -557,10 +561,10 @@ int rigidClosure::violated(void) {
   return 0;
 }
 
-const constraintForceRecord *rigidClosure::getForces(void) {
+const linkForceRecord *rigidClosure::getForces(void) {
   if (!frec) {
-    frec = new constraintForceRecord;
-    if (l2) frec->next = new constraintForceRecord;
+    frec = new linkForceRecord;
+    if (l2) frec->next = new linkForceRecord;
   }
   vector v(6);
 
@@ -574,10 +578,10 @@ const constraintForceRecord *rigidClosure::getForces(void) {
   frec->n(1) = v(4);
   frec->n(2) = v(5);
   frec->pt = l1->x;
-  frec->p = NULL;
+  frec->p = p1;
 
   if (l2) {
-    constraintForceRecord *frec2 = frec->next;
+    linkForceRecord *frec2 = frec->next;
     frec2->l = l2;
     frec2->f(0) = -v(0);
     frec2->f(1) = -v(1);
@@ -586,7 +590,7 @@ const constraintForceRecord *rigidClosure::getForces(void) {
     frec2->n(1) = -v(4);
     frec2->n(2) = -v(5);
     frec2->pt = l2->x;
-    frec2->p = NULL;
+    frec2->p = p2;
   }
 
   return frec;
@@ -603,9 +607,12 @@ const constraintForceRecord *rigidClosure::getForces(void) {
 //
 //////////////////////////////////////////////////////////////////////
 ballJointConstraint::ballJointConstraint(link *L1, const triple &BodyPt1,
-					 link *L2, const triple &BodyPt2) {
+					 link *L2, const triple &BodyPt2,
+					 part *P1, part *P2) {
   l1 = L1;
   l2 = L2;
+  p1 = P1;
+  p2 = P2;
   bodyPt1 = BodyPt1;
   bodyPt2 = BodyPt2;
 
@@ -618,9 +625,12 @@ ballJointConstraint::ballJointConstraint(link *L1, const triple &BodyPt1,
 //
 //////////////////////////////////////////////////////////////////////
 ballJointConstraint::ballJointConstraint(link *L1, const triple &BodyPt1,
-					 const triple &worldPt) {
+					 const triple &worldPt,
+					 part *P1 = NULL) {
   l1 = L1;
   l2 = NULL;
+  p1 = P1;
+  p2 = NULL;
   bodyPt1 = BodyPt1;
   bodyPt2 = worldPt;
 
@@ -877,10 +887,10 @@ int ballJointConstraint::violated(void) {
   return 0;
 }
 
-const constraintForceRecord *ballJointConstraint::getForces(void) {
+const linkForceRecord *ballJointConstraint::getForces(void) {
   if (!frec) {
-    frec = new constraintForceRecord;
-    frec->next = new constraintForceRecord;
+    frec = new linkForceRecord;
+    frec->next = new linkForceRecord;
   }
 
   if (!active) return frec;
@@ -895,14 +905,16 @@ const constraintForceRecord *ballJointConstraint::getForces(void) {
   frec->l = l1;
   frec->pt = l1->T(bodyPt1);
   frec->n = 0;
+  frec->p = p1;
 
   if (l2) {
-    constraintForceRecord *frec2 = frec->next;
+    linkForceRecord *frec2 = frec->next;
     frec2->l = l2;
     frec2->f = frec->f;
     frec2->f.negate();
     frec2->pt = l2->T(bodyPt2);
     frec2->n = 0;
+    frec2->p = p2;
   }
 
   return frec;
@@ -920,9 +932,12 @@ const constraintForceRecord *ballJointConstraint::getForces(void) {
 //////////////////////////////////////////////////////////////////////
 planarPinConstraint::planarPinConstraint(link *L1, const triple &BodyPt1,
 					 link *L2, const triple &BodyPt2,
-					 const triple &nBody1) {
+					 const triple &nBody1,
+					 part *P1, part *P2) {
   l1 = L1;
   l2 = L2;
+  p1 = P1;
+  p2 = P2;
   bodyPt1 = BodyPt1;
   bodyPt2 = BodyPt2;
   n = nBody1;
@@ -937,9 +952,12 @@ planarPinConstraint::planarPinConstraint(link *L1, const triple &BodyPt1,
 //////////////////////////////////////////////////////////////////////
 planarPinConstraint::planarPinConstraint(link *L1, const triple &BodyPt1,
 					 const triple &worldPt,
-					 const triple &nBody1) {
+					 const triple &nBody1,
+					 part *P1) {
   l1 = L1;
   l2 = NULL;
+  p1 = P1;
+  p2 = NULL;
   bodyPt1 = BodyPt1;
   bodyPt2 = worldPt;
   n = nBody1;
@@ -1276,10 +1294,10 @@ int planarPinConstraint::needsImpulse(int i) {
     (Cdot(i) < -cDotTol && !hasPosLimit(i));
 }
 
-const constraintForceRecord *planarPinConstraint::getForces(void) {
+const linkForceRecord *planarPinConstraint::getForces(void) {
   if (!frec) {
-    frec = new constraintForceRecord;
-    frec->next = new constraintForceRecord;
+    frec = new linkForceRecord;
+    frec->next = new linkForceRecord;
   }
   if (!active) return 0;
 
@@ -1291,6 +1309,7 @@ const constraintForceRecord *planarPinConstraint::getForces(void) {
   frec->l = l1;
   frec->pt = l1->T(bodyPt1);
   frec->n = 0;
+  frec->p = p1;
   
   if (verboseLevel >= SO_DEBUG) {
     PRINT_TRIPLE(pxWorld);
@@ -1303,12 +1322,13 @@ const constraintForceRecord *planarPinConstraint::getForces(void) {
   }
 
   if (l2) {
-    constraintForceRecord *frec2 = frec->next;
+    linkForceRecord *frec2 = frec->next;
     frec2->l = l2;
     frec2->f = frec->f;
     frec2->f.negate();
     frec2->pt = l2->T(bodyPt2);
     frec2->n = 0;
+    frec2->p = p1;
 
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("applied to link %d:\n", l2->idx);
@@ -1339,6 +1359,8 @@ limitConstraint::limitConstraint(joint *Jt, int Jdim) {
   C.resize(1);
   Cdot.resize(1);
   resizeJacobian();
+  p1 = jt->c0->p;
+  p2 = jt->c1->p;
 
   tol = 0;
   tol = (jt->max(jdim) - jt->min(jdim))*5e-4;
@@ -1425,10 +1447,10 @@ int limitConstraint::violated(void) {
   return 0;
 }
 
-const constraintForceRecord *limitConstraint::getForces(void) {
+const linkForceRecord *limitConstraint::getForces(void) {
   if (!frec) {
-    frec = new constraintForceRecord;
-    frec->next = new constraintForceRecord;
+    frec = new linkForceRecord;
+    frec->next = new linkForceRecord;
   }
 
   double fc = 0;
@@ -1442,9 +1464,11 @@ const constraintForceRecord *limitConstraint::getForces(void) {
   frec->l = jt->l0;
   jt->computeAppliedForce(jdim, fc, 0,
 			  frec->f, frec->n, frec->pt);
+  frec->p = p1;
 
-  constraintForceRecord *frec2 = frec->next;
+  linkForceRecord *frec2 = frec->next;
   frec2->l = jt->l1;
+  frec2->p = p2;
   jt->computeAppliedForce(jdim, fc, 1,
 			  frec2->f, frec2->n, frec2->pt);
 
@@ -1460,8 +1484,10 @@ const constraintForceRecord *limitConstraint::getForces(void) {
 tetherConstraint::tetherConstraint(link *L, 
 				   const triple &BodyPt, 
 				   const triple &AnchorPt,
-				   double *Len, svScalar *LenDotDot) {
+				   double *Len, svScalar *LenDotDot,
+				   part *P1) {
   l = L;
+  p = P1;
 
   if (!l) {
     logError("tetherConstraint::tetherConstraint");
@@ -1633,10 +1659,10 @@ int tetherConstraint::resize(int newSize) {
   return 1;
 }
 
-const constraintForceRecord *tetherConstraint::getForces(void) {
+const linkForceRecord *tetherConstraint::getForces(void) {
   if (!frec) {
-    frec = new constraintForceRecord;
-    frec->next = new constraintForceRecord;
+    frec = new linkForceRecord;
+    frec->next = new linkForceRecord;
   }
   //FINISH
   return frec;
@@ -1658,6 +1684,8 @@ jointStictionConstraint::jointStictionConstraint(joint *Jt, int Fmax,
   C.resize(1);
   Cdot.resize(1);
   resizeJacobian();
+  p1 = jt->c0->p;
+  p2 = jt->c1->p;
 
   C = 0;
   Cdot = 0;
@@ -1705,10 +1733,10 @@ int jointStictionConstraint::eval(int onlyConst) {
   return 1;
 }
 
-const constraintForceRecord *jointStictionConstraint::getForces(void) {
+const linkForceRecord *jointStictionConstraint::getForces(void) {
   if (!frec) {
-    frec = new constraintForceRecord;
-    frec->next = new constraintForceRecord;
+    frec = new linkForceRecord;
+    frec->next = new linkForceRecord;
   }
 
   // FINISH
@@ -1726,6 +1754,9 @@ simpleJointConstraint::simpleJointConstraint(joint *J1, joint *J2,
 					     int Sense) {
   j1 = J1;
   j2 = J2;
+
+  p1 = j1->c1->p;
+  p2 = j2->c1->p;
   mech = j1->mech;
   if (j1->mech != j2->mech) {
     otherMechs = new ptrList;
@@ -1819,21 +1850,23 @@ int simpleJointConstraint::violated(void) {
   return 0;
 }
 
-const constraintForceRecord *simpleJointConstraint::getForces(void) {
+const linkForceRecord *simpleJointConstraint::getForces(void) {
   if (!frec) {
-    frec = new constraintForceRecord;
-    frec->next = new constraintForceRecord;
+    frec = new linkForceRecord;
+    frec->next = new linkForceRecord;
   }
   vector fc(1);
 
   getGeneralizedForce(fc);
 
   frec->l = j1->l1;
+  frec->p = p1;
   j1->computeAppliedForce(jdim1, fc(0), 1,
 			  frec->f, frec->n, frec->pt);
 
-  constraintForceRecord *frec2 = frec->next;
+  linkForceRecord *frec2 = frec->next;
   frec2->l = j2->l1;
+  frec2->p = p2;
   j2->computeAppliedForce(jdim2, -sense*fc(0), 1,
 			  frec2->f, frec2->n, frec2->pt);
 
@@ -1848,8 +1881,10 @@ const constraintForceRecord *simpleJointConstraint::getForces(void) {
 //////////////////////////////////////////////////////////////////////
 contactConstraint::contactConstraint(link *L, const triple &Xlink, 
 				     const triple &Cworld, const triple &N,
-				     double Tol) {
+				     double Tol,
+				     part *P) {
   l = L;
+  p = P;
   updateConstants(Xlink, Cworld, N, Tol);
 
   mech = l->mech;
@@ -1988,12 +2023,13 @@ int contactConstraint::violated(void) {
   return 0;
 }
 
-const constraintForceRecord *contactConstraint::getForces(void) {
+const linkForceRecord *contactConstraint::getForces(void) {
   if (!frec) {
-    frec = new constraintForceRecord;
+    frec = new linkForceRecord;
     frec->next = NULL;
   }
   frec->l = l;
+  frec->p = p;
 
   mechanism *m = mech;
   if (m->parent) m = m->parent;
@@ -2038,8 +2074,8 @@ frictionContact::frictionContact(void) : contactConstraint() {
 
 frictionContact::frictionContact(link *L, const triple &Xlink, 
 				 const triple &Cworld, const triple &N,
-				 double Tol) :
-  contactConstraint(L, Xlink, Cworld, N, Tol) 
+				 double Tol, part *P) :
+  contactConstraint(L, Xlink, Cworld, N, Tol, P) 
 {
   C.resize(3);
   Cdot.resize(3);
@@ -2508,9 +2544,9 @@ double frictionContact::computeFStep(vector &a, vector &da,
   return s;
 } 
 
-const constraintForceRecord *frictionContact::getForces(void) {
+const linkForceRecord *frictionContact::getForces(void) {
   if (!frec) {
-    frec = new constraintForceRecord;
+    frec = new linkForceRecord;
   }
 
   mechanism *m = mech;
@@ -2523,6 +2559,7 @@ const constraintForceRecord *frictionContact::getForces(void) {
   frec->f = gf(0)*n + gf(1)*tx + gf(2)*ty;
   frec->pt = l->T(xlink);
   frec->n = 0;
+  frec->p = p;
 
   if (verboseLevel >= SO_DEBUG) {
     PRINT_VECTOR(gf);
@@ -2541,11 +2578,11 @@ const constraintForceRecord *frictionContact::getForces(void) {
 //
 //////////////////////////////////////////////////////////////////////
 rollingContact::rollingContact(link *L,
-			   const triple &Xlink, const triple &Cworld,
-			   const triple &N, 
-			   const triple &RotCenter, const triple &RotOmega,
-			   double Tol) :
-  frictionContact(L, Xlink, Cworld, N, Tol)
+			       const triple &Xlink, const triple &Cworld,
+			       const triple &N, 
+			       const triple &RotCenter, const triple &RotOmega,
+			       double Tol, part *P) :
+  frictionContact(L, Xlink, Cworld, N, Tol, P)
 {
   rotCenter = RotCenter;
   rotOmega = RotOmega;

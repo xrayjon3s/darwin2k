@@ -605,8 +605,8 @@ public:
 
   //@}
 
-  // called by link::computeConnectorForces()
-  int computeConnectorForces(const triple &linkVcDot,
+  // called by link::computeConnectionForces()
+  int computeConnectionForces(const triple &linkVcDot,
 			     const triple &linkOmegaDot,
 			     triple &pcn);
 };
@@ -694,8 +694,11 @@ public:
   /// the mechanism to which the joint belongs
   mechanism *mech;
 
-  /// the coordinate frames on l0 and l1, respectively
-  tmatrix bframe0, bframe1;
+  /// the coordinate frame on l0 
+  tmatrix bframe0;
+
+  /// the coordinate frame on l1
+  tmatrix bframe1;
 
   /// a callback for creating specialized dynamic equations
   svalCreationCallback svCallback;
@@ -956,6 +959,9 @@ public:
  */
 class linkForceRecord {
  public:
+   
+  /// the link to which the force was applied
+  link *l;
 
   /// the external force applied to the link
   triple f;
@@ -969,9 +975,14 @@ class linkForceRecord {
   /// the (optional) part to which the force/moment was applied
   part *p;
 
+  /// next pointer for use in linked lists & for memory mgmt
   linkForceRecord *next;
 
   DEFINE_ALLOCATION_OPERATORS(linkForceRecord);
+
+  linkForceRecord(void) {
+    l = NULL; p = NULL; next = NULL;
+  }
 };
 
 
@@ -1185,7 +1196,7 @@ public:
   }
 
   /// computes internal forces at each connection between parts
-  int computeConnectorForces(void);
+  int computeConnectionForces(void);
 
   /// transforms pt from link to world coordinates
   triple T(const triple &pt) {
@@ -1532,9 +1543,19 @@ public:
    * the system.
    */
   int addConstraintForces(int evaluate, int subtract = 0);
+  
+  /** Computes the internal forces at every connection between parts
+   * in the mechanism, allowing structural analysis to be performed.
+   * If 'addConstraintForces' is non-zero, then 
+   * mechanism::addConstraintForces() will be called with 
+   * 'evaluateDynamics' as the first argument. 
+   */
+  int computeConnectionForces(int addConstraintForces = 1, 
+			     int evaluateDynamics = 0);
 
   /** prints the mechanism's dynamics.  Prints numeric values if printValue 
-   * is 1, or symbolic values otherwise */
+   * is 1, or symbolic values otherwise 
+   */
   void printDynamics(int printValue) const;
 
   // prints the mechanism's dynamics flags for debugging purposes 

@@ -59,27 +59,6 @@ class svTripleResult;
 class svScalarResult;
 class svScalar;
 
-/// records the forces applied by constraints to links
-class constraintForceRecord {
-public:
-  /// the link to which the force was applied
-  link *l;
-
-  /// the force that was applied, in world coordinates
-  triple f;
-
-  /// the point of application (in world coordinates) of f
-  triple pt;
-
-  /// the moment that was applied, in world coordinates
-  triple n;
-
-  /// next pointer for linked list
-  constraintForceRecord *next;
-
-  constraintForceRecord(void) { l = NULL; next = NULL; }
-};
-
 //######################################################################
 //
 // constraint - base class for unilaterial and bilateral constraints
@@ -161,7 +140,7 @@ public:
   ptrList *otherMechs;  
 
   /// linked list of applied forces. Allocated and set by getForces
-  constraintForceRecord *frec; 
+  linkForceRecord *frec; 
 
   /// Jacobian; converts joint-space to constraint-space
   matrix Jc;            
@@ -386,17 +365,17 @@ public:
   int getGeneralizedForce(vector &gf);
 
   /** computes the forces applied by the constraint (from either mech->cs->f
-   * or mech->accF) and returns a linked list of constraintForceRecords,
+   * or mech->accF) and returns a linked list of linkForceRecords,
    * one for each force applied.  For example, if the constraint is between
    * two links, then there will be two records in the list--one for each
    * of the links to which a constraint force was applied.  Callers should
    * not delete the returned record, as it is reused by subsequent calls
    * and will be deleted by the constructor.  <p>
    * Note that derived classes must allocate an array (even if only size
-   * 1) of constraintForceRecords and assign it to frec in getForces(),
+   * 1) of linkForceRecords and assign it to frec in getForces(),
    * as that behavior is expected by applyToMech().
    */
-  virtual const constraintForceRecord *getForces(void) = 0;
+  virtual const linkForceRecord *getForces(void) = 0;
 
   //######################################################################
   // double computeEqVal(vector &a, vector &f, int eidx)
@@ -634,6 +613,7 @@ class rigidClosure : public bconstraint {
 
 public:
   link *l1, *l2;
+  part *p1, *p2;
   svTripleResult *vDotDiff;         // sval eqn for linear acc difference
   svTripleResult *omegaDotDiff;     // sval eqn for angular acc difference
   triple x1;
@@ -649,10 +629,10 @@ public:
   }
 
   /// constructor
-  rigidClosure(link *L1, link *L2);
+  rigidClosure(link *L1, link *L2, part *p1 = NULL, part *p2 = NULL);
 
   /// constructor
-  rigidClosure(link *L1);
+  rigidClosure(link *L1, part *p = NULL);
 
   // inherited methods
   int dim(void) const { return 6; }
@@ -670,7 +650,7 @@ public:
   int eval(int onlyConst = 0);
   const double *getCoefficients(int whichDof) const;
   int violated(void);
-  const constraintForceRecord *getForces(void);
+  const linkForceRecord *getForces(void);
 
   // non-virtual methods
 private:  
@@ -696,6 +676,7 @@ class ballJointConstraint : public bconstraint {
 
 public:
   link *l1, *l2;
+  part *p1, *p2;
   triple bodyPt1, bodyPt2;
   svTripleResult *vDotDiff;
   triple vDotTerms, v1, v2;
@@ -703,16 +684,27 @@ public:
   MAKE_COVER_FUNCTIONS(ballJointConstraint);
   DECLARE_PARENT_CLASS(bconstraint);
   
+  /** creates an initialized ballJointConstraint */
   ballJointConstraint(void) {
     mech = NULL;
     l1 = l2 = NULL;
+    p1 = p2 = NULL;
     vDotDiff = NULL;
   }
 
+  /** creates a ball joint constraint between two specified body points
+   * on two links.  parts may be specified, if desired, for later computation
+   * of connector forces via link::computeConnectionForces */
   ballJointConstraint(link *L1, const triple &bodyPt1,
-		      link *L2, const triple &bodyPt2);
+		      link *L2, const triple &bodyPt2,
+		      part *p1 = NULL, part *p2 = NULL);
+
+  /** creates a ball joint constraint between a body point and a fixed world
+   * point.  A part may be specified, if desired, for later computation
+   * of connector forces via link::computeConnectionForces */
   ballJointConstraint(link *L1, const triple &bodyPt1,
-		      const triple &worldPt);
+		      const triple &worldPt,
+		      part *P = NULL);
 
   // inherited methods
   int dim(void) const { return 3; }
@@ -731,7 +723,7 @@ public:
   const double *getCoefficients(int whichDof) const;
   int violated(void);
 
-  const constraintForceRecord *getForces(void);
+  const linkForceRecord *getForces(void);
 
   // non-virtual methods
 private:  
@@ -756,6 +748,7 @@ class planarPinConstraint : public bconstraint {
 
 public:
   link *l1, *l2;
+  part *p1, *p2;
   triple bodyPt1, bodyPt2;
   svTripleResult *vDotDiff;
   svScalarResult *vDotDiffPx;
@@ -770,18 +763,22 @@ public:
   MAKE_COVER_FUNCTIONS(planarPinConstraint);
   DECLARE_PARENT_CLASS(bconstraint);
   
+  /// creates an uninitalized pin constraint
   planarPinConstraint(void) {
     mech = NULL;
     l1 = l2 = NULL;
     vDotDiff = NULL;
+    p1 = p2 = NULL;
   }
 
   planarPinConstraint(link *L1, const triple &bodyPt1,
 		      link *L2, const triple &bodyPt2,
-		      const triple &nBody1);
+		      const triple &nBody1,
+		      part *p1 = NULL, part *p2 = NULL);
   planarPinConstraint(link *L1, const triple &bodyPt1,
 		      const triple &worldPt,
-		      const triple &nBody1);
+		      const triple &nBody1,
+		      part *P = NULL);
 
   // inherited methods
   int dim(void) const { return 2; }
@@ -801,7 +798,7 @@ public:
   int violated(void);
   int needsImpulse(int i);
 
-  const constraintForceRecord *getForces(void);
+  const linkForceRecord *getForces(void);
 
   // non-virtual methods
 private:  
@@ -829,6 +826,7 @@ public:
   vector coef;
   double a0;
   double tol;
+  part *p1, *p2;
 
   MAKE_COVER_FUNCTIONS(simpleJointConstraint);
   DECLARE_PARENT_CLASS(bconstraint);
@@ -863,7 +861,7 @@ public:
   int resize(int newSize);
   int correctDrift(int i) const { return 1; }
   int violated(void);
-  const constraintForceRecord *getForces(void);
+  const linkForceRecord *getForces(void);
 };
 
 
@@ -883,6 +881,7 @@ public:
   vector coef;
   double vtol;
   double currentF;
+  part *p1, *p2;
 
   MAKE_COVER_FUNCTIONS(jointStictionConstraint);
   DECLARE_PARENT_CLASS(bconstraint);
@@ -937,7 +936,7 @@ public:
   }
 
   int ineqAffine(int iidx) { return 1; }
-  const constraintForceRecord *getForces(void);
+  const linkForceRecord *getForces(void);
 };
 
 
@@ -958,6 +957,7 @@ public:
   double tol;
   int jdim;
   int gindex; 
+  part *p1, *p2;
 
   MAKE_COVER_FUNCTIONS(limitConstraint);
   DECLARE_PARENT_CLASS(uconstraint);
@@ -991,7 +991,7 @@ public:
   int resize(int newSize);
   int correctDrift(int i) const { return active; }
   int violated(void);
-  const constraintForceRecord *getForces(void);
+  const linkForceRecord *getForces(void);
   
   double computeEqVal(vector &a, vector &f, int eidx) {
     return f(findex+eidx)*a(findex+eidx);
@@ -1045,6 +1045,7 @@ public:
   svScalarResult *acc;
   svTripleResult *vDotDot;
   int useImpulses;
+  part *p;
 
   MAKE_COVER_FUNCTIONS(tetherConstraint);
   DECLARE_PARENT_CLASS(uconstraint);
@@ -1062,7 +1063,8 @@ public:
    * the tether, and lenDotDot (if non-NULL) can specify an svScalar
    * that computes the acceleration of the tether.  */
   tetherConstraint(link *l, const triple &bodyPt, const triple &anchorPt,
-		   double *len = NULL, svScalar *lenDotDot = NULL);
+		   double *len = NULL, svScalar *lenDotDot = NULL,
+		   part *P = NULL);
 
 
   // inherited methods
@@ -1083,7 +1085,7 @@ public:
   int correctDrift(int i) const { return active; }
   int violated(void);
   int needsImpulse(int i) { return useImpulses; }
-  const constraintForceRecord *getForces(void);
+  const linkForceRecord *getForces(void);
 
   double computeEqVal(vector &a, vector &f, int eidx) {
     return f(findex+eidx)*a(findex+eidx);
@@ -1118,6 +1120,7 @@ class contactConstraint : public uconstraint {
   ~contactConstraint(void);
 public:
   link *l;                  
+  part *p;
   triple xlink, xworld;     // link and world coords of contact point
   triple cworld;            // contact point of external object
   triple n, tx, ty;         // coord basis at contact point
@@ -1147,7 +1150,8 @@ public:
   contactConstraint(link *L,
 		    const triple &xlink, const triple &cworld,
 		    const triple &n,
-		    double tol);
+		    double tol,
+		    part *P = NULL);
 
   /** updates constants used in the constraint equations.  This should
    * be called when using persistent contacts to update the constraint
@@ -1155,7 +1159,7 @@ public:
   virtual int updateConstants(const triple &xlink, const triple &cworld,
 			      const triple &n, double tol);
 
-  const constraintForceRecord *getForces(void);
+  const linkForceRecord *getForces(void);
 
   // inherited methods
   int dim(void) const { return 1; }
@@ -1257,7 +1261,8 @@ public:
    * violation and corrective acceleration. */
   frictionContact(link *l,
 		  const triple &xlink, const triple &cworld,
-		  const triple &n, double tol);
+		  const triple &n, double tol,
+		  part *p = NULL);
 
 
   virtual int normalForceidx(int i) const { return findex; }
@@ -1272,7 +1277,7 @@ public:
   int eval(int onlyConst = 0);
   virtual int isFrictional(int i) const { return (i != findex); }
 
-  const constraintForceRecord *getForces(void);
+  const linkForceRecord *getForces(void);
 
   int createConstraintEquations(void);
   int deleteConstraintEquations(void);
@@ -1299,6 +1304,7 @@ public:
   double computeMaxStep(vector &f, vector &df, int i); 
 };
 
+
 //######################################################################
 //
 // rollingContact 
@@ -1328,10 +1334,11 @@ public:
    * constructor with the addition of rotCenter and rotOmega, the
    * world-space rotation center and wheel angular velocity vector */
   rollingContact(link *l, 
-	       const triple &xlink, const triple &cworld,
-	       const triple &n, 
-	       const triple &rotCenter, const triple &rotOmega,
-	       double tol);
+		 const triple &xlink, const triple &cworld,
+		 const triple &n, 
+		 const triple &rotCenter, const triple &rotOmega,
+		 double tol,
+		 part *P = NULL);
 
   /** updates constants used in the constraint equations.  This should
    * be called when using persistent contacts to update the constraint

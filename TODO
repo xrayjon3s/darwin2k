@@ -5,6 +5,7 @@ evaluator -> d2kSimulator conversion:
 - fix collisionDetector class
 ----------------------------------------------------------------------
 Docs: - add header-file descriptions
+      - doc++ stuff for constraint classes
       - reorganize
       - Overviews of dyno, ddcore, and darwin2k
       - installation instructions
@@ -28,6 +29,7 @@ Misc fixes:
 - change dynoCollisionDetector & link classes to remove link::cdb and
   use a hash instead
 - Fix reporting of line numbers when errors are found in .l files
+- can probably speed up computeConnectorForce() stuff by not using svals
 
 Small things:
 
