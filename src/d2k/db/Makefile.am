@@ -18,5 +18,3 @@ INCLUDES= -I$(top_srcdir)/src/ddcore/misc/ \
  -I$(top_srcdir)/src/d2k/terrain \
  -I$(top_srcdir)/src/d2k/d2kcore/ 
 
-EXTRA_DIST = compTest.cxx synTypesStub.cxx comp_grammar.h
-#DISTCLEANFILES = comp_grammar.h comp_grammar.cxx comp_lexer.cxx

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: builtInSynTypes.cxx,v 1.22 2002/01/29 06:04:08 xrayjones Exp $
+//   $Id: builtInSynTypes.cxx,v 1.23 2002/02/02 06:58:13 xrayjones Exp $
 //
 // Change history:
 //   $Log: builtInSynTypes.cxx,v $
+//   Revision 1.23  2002/02/02 06:58:13  xrayjones
+//   *** empty log message ***
+//
 //   Revision 1.22  2002/01/29 06:04:08  xrayjones
 //   Reorganizing
 //
@@ -44,7 +47,6 @@
 #include <components.h>
 #include <pmComponent.h>
 #include <metrics.h>
-#include <tether.h>
 
 dbClassList *moduleDBList = NULL;
 dbClassList *componentDBList = NULL;
@@ -95,8 +97,6 @@ int initializeModuleClasses(void) {
 	      scaraElbow::initializeDependencyTable);
   ADD_DB_TYPE(module, scaraElbow2, NULL);
   ADD_DB_TYPE(module, driveMotor, NULL);
-  ADD_DB_TYPE(module, tetherModule, 
-	      tetherModule::initializeDependencyTable);
   ADD_DB_TYPE(module, genericJoint, 
 	      genericJoint::initializeDependencyTable);
 
@@ -119,7 +119,6 @@ int initializeModuleClasses(void) {
   ADD_DB_TYPE(module, simpleWheel, NULL);
   ADD_DB_TYPE(module, rubberWheel, NULL);
   ADD_DB_TYPE(module, sphericalWheel, NULL);
-  ADD_DB_TYPE(module, balloonWheel, NULL);
   ADD_DB_TYPE(module, simpleFoot, NULL);
 
   return 1;

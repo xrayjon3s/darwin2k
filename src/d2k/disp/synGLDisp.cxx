@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: synGLDisp.cxx,v 1.63 2002/01/29 06:06:09 xrayjones Exp $
+//   $Id: synGLDisp.cxx,v 1.64 2002/02/02 06:58:13 xrayjones Exp $
 //
 // Change history:
 //   $Log: synGLDisp.cxx,v $
+//   Revision 1.64  2002/02/02 06:58:13  xrayjones
+//   *** empty log message ***
+//
 //   Revision 1.63  2002/01/29 06:06:09  xrayjones
 //   reorganization
 //
@@ -115,7 +118,6 @@ DEFINE_CLASS_ID(linkGLDisplay);
 DEFINE_CLASS_ID(objGLDisplay);
 DEFINE_CLASS_ID(payloadGLDisplay);
 DEFINE_CLASS_ID(pathGLDisplay);
-DEFINE_CLASS_ID(tetherGLDisplay);
 DEFINE_CLASS_ID(mpolyGLDisplay);
 
 void loadLinkTransformation(link *b) {
@@ -1127,31 +1129,6 @@ int payloadGLDisplay::updateAndDraw(void) {
 }
 
 //////////////////////////////////////////////////////////////////////
-// tetherGLDisplay
-//////////////////////////////////////////////////////////////////////
-tetherGLDisplay::tetherGLDisplay(tetherConstraint *T, synGLDisplay *SynDisp) :
-  objGLDisplay(T, SynDisp) { 
-    
-  t = T;
-}
-
-int tetherGLDisplay::updateAndDraw(void) {
-  glPushAttrib(GL_LINE_BIT);
-  
-  glLineWidth(2.0);
-  glColor3d(1.0, 1.0, 1.0);
-
-  glBegin(GL_LINES);
-  glVertex3d(t->anchorPt(0), t->anchorPt(1), t->anchorPt(2));
-  glVertex3d(t->worldPt(0), t->worldPt(1), t->worldPt(2));
-  glEnd();
-
-  glPopAttrib();
-
-  return 1;
-}
-
-//////////////////////////////////////////////////////////////////////
 // pathGLDisplay
 //////////////////////////////////////////////////////////////////////
 pathGLDisplay::pathGLDisplay(path *P, synGLDisplay *SynDisp) :
@@ -1243,19 +1220,6 @@ synDisplay *initDisplay(d2kSimulator *sim, ptrList *cfgs,
   }
   synDisp->setUpScene();
   
-  for (j = 0; j < cfgs->n; j++) {
-    configuration *cfg = (configuration *)(cfgs->list[j]);
-
-    synDisp->addCfg(cfg, synDisplay::NONE);
-
-    for (i = 0; i < cfg->mech->numUConstraints(); i++) {
-      uconstraint *c = cfg->mech->getUConstraint(i);
-      if (IS_OF_TYPE(c, tetherConstraint, 1)) {
-	new tetherGLDisplay((tetherConstraint *)c, synDisp);
-      }
-    }
-  }
-
 #if 0
   if (synDisp->displayPoints) {
     for (i = 0; i < cfg->numEndPoints(); i++) {

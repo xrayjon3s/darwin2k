@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: terrain.cxx,v 1.38 2002/01/29 07:16:23 xrayjones Exp $
+//   $Id: terrain.cxx,v 1.39 2002/02/02 06:58:13 xrayjones Exp $
 //
 // Change history:
 //   $Log: terrain.cxx,v $
+//   Revision 1.39  2002/02/02 06:58:13  xrayjones
+//   *** empty log message ***
+//
 //   Revision 1.38  2002/01/29 07:16:23  xrayjones
 //   Reorganizing
 //
@@ -49,6 +52,7 @@
 #include <collision.h>
 
 DEFINE_CLASS_ID(terrainModel);
+DEFINE_CLASS_ID(terrainMaterial);
 
 //######################################################################
 // methods for terrainModel

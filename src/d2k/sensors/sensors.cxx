@@ -38,51 +38,5 @@ int inclinometer::update(int &violated) {
   return 1;
 }
 
-
-//////////////////////////////////////////////////////////////////////
-//
-// tetherAngleSensor class
-//
-//////////////////////////////////////////////////////////////////////
-void tetherAngleSensor::setVectors(const triple &aa1, const triple &aa2,
-				   const triple &la1, const triple &la2) {
-  anchorAxis1 = normalize(aa1);
-  anchorAxis2 = normalize(aa2);
-  linkAxis1 = normalize(la1);
-  linkAxis2 = normalize(la2);
-
-  anchorZ = normalize(anchorAxis1 ^ anchorAxis2);
-  linkZ = normalize(linkAxis1 ^ linkAxis2);
-}
-
-int tetherAngleSensor::update(int &violated) {
-  violated = 0;
-
-  if (active && !tc) {
-    if (verboseLevel >= SO_WARNINGS) {
-      logWarning("tetherAngleSensor::update");
-      logPrintf("  tetherConstraint tc is NULL; deactivating\n");
-    }
-    active = 0;
-    return 1;
-  }
-
-  linkWorldAxis1 = tc->l->Tdir(linkAxis1);
-  linkWorldAxis2 = tc->l->Tdir(linkAxis2);
-  linkWorldZ = tc->l->Tdir(linkZ);
-
-  double lz = tc->v*linkWorldZ;
-
-  thetaLink1 = atan2(tc->v*linkWorldAxis2, lz);
-  thetaLink2 = -atan2(tc->v*linkWorldAxis1, lz);
-
-  lz = tc->v*anchorZ;
-
-  thetaAnchor1 = atan2(tc->v*anchorAxis2, lz);
-  thetaAnchor2 = -atan2(tc->v*anchorAxis1, lz);
-
-  return 1;
-}
-
 
 

@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: constraint.cxx,v 1.63 2002/01/28 06:24:11 xrayjones Exp $
+// $Id: constraint.cxx,v 1.64 2002/02/02 06:58:13 xrayjones Exp $
 //
 // Change History:
 //   $Log: constraint.cxx,v $
+//   Revision 1.64  2002/02/02 06:58:13  xrayjones
+//   *** empty log message ***
+//
 //   Revision 1.63  2002/01/28 06:24:11  xrayjones
 //   More fixes for free-flyer demo
 //
@@ -68,7 +71,6 @@ DEFINE_CLASS_ID(contactConstraint);
 DEFINE_CLASS_ID(rigidClosure);
 DEFINE_CLASS_ID(ballJointConstraint);
 DEFINE_CLASS_ID(planarPinConstraint);
-DEFINE_CLASS_ID(tetherConstraint);
 DEFINE_CLASS_ID(frictionContact);
 DEFINE_CLASS_ID(rollingContact);
 
@@ -1585,199 +1587,6 @@ const linkForceRecord *limitConstraint::getForces(void) {
     PRINT_TRIPLE(frec2->pt);
   }
 
-  return frec;
-}
-
-
-//////////////////////////////////////////////////////////////////////
-//
-// tetherConstraint - implements a tether constraint
-//
-//////////////////////////////////////////////////////////////////////
-tetherConstraint::tetherConstraint(link *L, 
-				   const triple &BodyPt, 
-				   const triple &AnchorPt,
-				   double *Len, svScalar *LenDotDot,
-				   part *P1) {
-  l = L;
-  p = P1;
-
-  if (!l) {
-    logError("tetherConstraint::tetherConstraint");
-    logPrintf("  l is NULL! \n");
-
-    acc = 0;
-    return;
-  }
-
-  mech = l->mech;
-  bodyPt = BodyPt;
-  anchorPt = AnchorPt;
-
-  C.resize(1);
-  Cdot.resize(1);
-  C = 0;
-  Cdot = 0;
-  resizeJacobian();
-  
-  len = Len;
-  lenDotDot = LenDotDot;
-
-  kp = kv = 4.0;
-
-  useImpulses = 0;
-
-  worldPt = l->T(bodyPt);
-
-  if (!len) {
-    len = &myLen;
-    *len = abs(anchorPt - l->T(bodyPt));
-  }
-  if (*len < 0) active = 0;
-
-  lSq = (*len)*(*len);
-}
-
-tetherConstraint::~tetherConstraint(void) {
-  //deleteConstraintEquations();
-}
-
-void tetherConstraint::print(int printVal) {
-  logPrintf("tetherConstraint: d = %.3f  len = %.3f\n", d, *len);
-  logPrintf("  active = %d\n", active);
-  PRINT_TRIPLE(bodyPt);
-  PRINT_TRIPLE(worldPt);
-  PRINT_TRIPLE(anchorPt);
-  PRINT_TRIPLE(v);
-  PRINT_TRIPLE(vDot);
-  logPrintf("vlDotTerms: %g\n", vlDotTerms);
-  logPrintf("v*v: %g\n", d);
-  logPrintf("lSq - v*v: %g\n", lSq-d);
-  PRINT_TRIPLE(l->omega);
-  PRINT_TRIPLE(centripetalAcc);
-  PRINT_TRIPLE(pc);
-  PRINT_TRIPLE(mech->root->v);
-  logPrintf("  C: %.3f  Cdot: %.3f\n", C(0), Cdot(0));
-  logPrintf("  len: %.3f  lenDot: %.3f\n", *len, lenDot);
-  if (lenDotDot) lenDotDot->print(printVal);
-  l->vcDotS->print(printVal);
-  vDotDot->print(printVal);
-  acc->print(printVal);
-}
-
-int tetherConstraint::eval(int onlyConst) {
-  acc->eval(onlyConst);
-  if (!onlyConst) computeJacobian();
-
-  if (*len < 0 || *len - abs(v) > 3e-3) {
-    active = 0;
-    return 1;
-  }
-  active = 1;
-
-  C(0) = lSq - d;
-  Cdot = Jc*(*mech->systemVel);
-
-  if (verboseLevel >= SO_DEBUG) {
-    print(1);
-  }
-  return 1;
-}
-
-int tetherConstraint::createConstraintEquations(void) {
-  acc = new svScalarResult(mech->systemDOFs + 1);
-  acc->ref();
-
-  // vDotDot will be ref'd by acc, which uses it
-  vDotDot = new svTripleResult(mech->systemDOFs + 1);
-
-  *vDotDot = *l->vcDotS;
-  *vDotDot += (*l->omegaDotS ^ pc) + centripetalAcc;
-  vDotDot->name = "vDotDot";
-
-  if (lenDotDot) {
-    *acc = (twoL*(*lenDotDot)) + (*vDotDot * twoV) + vlDotTerms;
-  } else {
-    *acc = (*vDotDot * twoV) + vlDotTerms;
-  }
-
-  acc->name = "acc";
-  if (verboseLevel >= SO_INFO) {
-    if (lenDotDot) lenDotDot->print(0);
-    vDotDot->print(0);
-    acc->print(0);
-  }
-  return 1;
-} 
-
-int tetherConstraint::setDynamicValues(void){ 
-  worldPt = l->T(bodyPt);
-  v = anchorPt - worldPt;
-  pc = worldPt - l->x;
-  
-  d = v*v;
-
-  lSq = (*len) * (*len);
-
-  twoV = 2*v;
-  twoL = 2*(*len);
-  
-  lenDot = lenDotDot ? lenDotDot->collapse(*mech->systemVel, 0) : 0;
-
-  vDot = l->v + (l->omega ^ pc) + l->v;
-  centripetalAcc = l->omega ^ (l->omega ^ pc);
-  if (lenDot) {
-    vlDotTerms = 2*lenDot*lenDot - 2 * (vDot*vDot);
-  } else {
-    vlDotTerms = -2 * (vDot*vDot);
-  }
-
-  jdirty = 1;
-
-  worldPtDot = 0;
-
-  return 1;
-}
-
-int tetherConstraint::violated(void) {
-  worldPt = l->T(bodyPt);
-  v = anchorPt - worldPt;
-  return (*len - abs(v)) < -3e-3;
-}
-
-const double *tetherConstraint::getCoefficients(int whichDof) const {
-  return acc->v;
-}
-
-int tetherConstraint::deleteConstraintEquations(void) {
-  if (acc) acc->unref();
-  acc = NULL;
-  return 1;
-}
-
-int tetherConstraint::setDirtyFlags(void) {
-  acc->setDirtyFlag();
-  jdirty = 1;
-  return 1;
-}
-
-int tetherConstraint::updateFlags(void) {
-  int retval = 1;
-  if (acc->dirty) retval = acc->updateFlags();
-  return retval;
-}
-
-int tetherConstraint::resize(int newSize) {
-  acc->resize(newSize+1);
-  return 1;
-}
-
-const linkForceRecord *tetherConstraint::getForces(void) {
-  if (!frec) {
-    frec = new linkForceRecord;
-    frec->next = new linkForceRecord;
-  }
-  //FINISH
   return frec;
 }
 

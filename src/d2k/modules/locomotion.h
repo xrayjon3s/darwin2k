@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: locomotion.h,v 1.31 2001/12/12 22:49:27 xrayjones Exp $
+//   $Id: locomotion.h,v 1.32 2002/02/02 06:58:13 xrayjones Exp $
 //
 // Change history:
 //   $Log: locomotion.h,v $
+//   Revision 1.32  2002/02/02 06:58:13  xrayjones
+//   *** empty log message ***
+//
 //   Revision 1.31  2001/12/12 22:49:27  xrayjones
 //   Adding log/id info to headers
 //
@@ -45,11 +48,10 @@
 
 class joint;
 class wheelContactInfluence;
-class balloonContactInfluence;
 
 /** base class for modules specialized for terrain interaction such as
  * wheels and feet.  Some locomotor modules use non-standard contact
- * types, such as wheelContactInfluences and balloonContactInfluences. 
+ * types, such as the wheelContactInfluences
  */
 class locomotorModule : public toolModule {
 public:
@@ -190,38 +192,6 @@ public:
   double computeActualWidth(void) const;
 };
 
-/** a compliant spherical wheel.  The density of the surface 
- * material is assumed
- * to be 0.5kg/m^2, from which the mass of the wheel is computed.  <p>
- * parameters:
- * <ul>
- * <li> 0 - wheel radius
- * <li> 1 - inflation pressure (in PSI)
- * </ul>
- */
-class balloonWheel : public sphericalWheel {
- public:
-  MAKE_COVER_FUNCTIONS(balloonWheel);
-  DECLARE_PARENT_CLASS(sphericalWheel);
-
-  cdRecord *rec;
-  double psi;
-  double kr;
-
-  balloonWheel(void);
-  int addContactInfo(dynoContactor *dc,
-		     int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS);
-  static int contactObjCB(void *userData, dynoContact *dc,
-			  dynoContactor::contactAction action);
-
-  virtual int createGeometry(module::handedness which);
-  virtual int isCompliant(void) { return 1; }
-  virtual int numParams(void) const { return 2; }
-  virtual paramSpec * getParamSpec(void) const;
-  virtual connectorSpec * getConnectorSpec(void) const;
-  virtual int requiresContext(void) const { return 0; }
-};
-
 /** a simple cylindrical foot. 
  * parameters:
  * <ul>
@@ -273,34 +243,6 @@ public:
 
   // methods from baseModule
   virtual int isHolonomic(void) const { return 1; }
-};
-
-/// an influence for contact forces betweena balloon wheel and terrain
-class balloonContactInfluence : public dynoInfluence {
- public:
-  link *l;
-  triple bodyPt;
-  triple worldPt;
-  triple f;
-  triple n;
-  double psi;
-  double kr;
-  double depth;
-  double area;
-  double muS, muD;
-  double kp, kv, vtol;
-  balloonWheel *wheel;
-  double lastFp, lastVp;
-  double lastNn, lastOmegaN;
-  double lastDisp;
-  dynoContact *dc;
-
-  MAKE_COVER_FUNCTIONS_NO_CONS(balloonContactInfluence);
-  DECLARE_PARENT_CLASS(dynoInfluence);
-
-  balloonContactInfluence(dynoContact *dc, balloonWheel *wheel);
-  virtual int updateFromContact(dynoContact *dc, balloonWheel *wheel);
-  virtual int apply(void);
 };
 
 //@}

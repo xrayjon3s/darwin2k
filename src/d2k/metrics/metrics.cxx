@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: metrics.cxx,v 1.10 2002/01/29 07:16:23 xrayjones Exp $
+//   $Id: metrics.cxx,v 1.11 2002/02/02 06:58:13 xrayjones Exp $
 //
 // Change history:
 //   $Log: metrics.cxx,v $
+//   Revision 1.11  2002/02/02 06:58:13  xrayjones
+//   *** empty log message ***
+//
 //   Revision 1.10  2002/01/29 07:16:23  xrayjones
 //   Reorganizing
 //
@@ -694,12 +697,12 @@ void wheelSlippageMetric::evaluate(evaluator *ev) {
   if (!ev->ds) return;
 
   infList.clear();
-  ev->ds->getDynoObjectsByType(balloonContactInfluence, &infList, 1);
+  ev->ds->getDynoObjectsByType(wheelContactInfluence, &infList, 1);
 
   double power = 0;
   for (i = 0; i < infList.n; i++) {
-    balloonContactInfluence *inf = 
-      (balloonContactInfluence *)(infList(i));
+    wheelContactInfluence *inf = 
+      (wheelContactInfluence *)(infList(i));
 
     if (!inf->active) continue;
     

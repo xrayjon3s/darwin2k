@@ -57,10 +57,6 @@
   - collisionDetector now uses dynoContactor
   - dynoContactor can do normal collision-checking stuff in addition to
     computing contact patches
-- Improved contact forces for balloonWheel module
-  - better normal forces
-  - frictional forces for turning (rotation about contact normal)
-  - added soil-based rolling resistance
 - Tested w/ gcc 2.96
 
 0.86 - April 21, 2001
@@ -102,7 +98,6 @@
 
 0.82.8 - December 19, 2000
 ==========================
-- Fixed bug in tether code
 - Fixed errors in INSTALL file
 - Changed directory structure in preparation for rewriting & extracting
   dynamic simulation code
@@ -118,7 +113,6 @@
 - Poor-man's autoconfig using quickinstall.sh, build.sh, setup.sh
 - Updated installation instructions
 - Moved host-specific stuff into config/host.def
-- Added tetherConstraint and tetherModule
 - Added ability to read window size from .p file
 
 0.82.5 - October 26, 2000

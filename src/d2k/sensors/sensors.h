@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: sensors.h,v 1.4 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: sensors.h,v 1.5 2002/02/02 06:58:13 xrayjones Exp $
 //
 // Change history:
 //   $Log: sensors.h,v $
+//   Revision 1.5  2002/02/02 06:58:13  xrayjones
+//   *** empty log message ***
+//
 //   Revision 1.4  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -86,33 +89,5 @@ class inclinometer : public sensor {
   virtual int update(int &violated);
 };
 
-
-//////////////////////////////////////////////////////////////////////
-//
-// tetherAngleSensor class
-//
-//////////////////////////////////////////////////////////////////////
-class tetherAngleSensor : public sensor {
- public:
-  triple anchorAxis1, anchorAxis2, anchorZ;
-  triple linkAxis1, linkAxis2, linkZ;
-  triple linkWorldAxis1, linkWorldAxis2, linkWorldZ;
-  tetherConstraint *tc;
-
-  double thetaLink1, thetaLink2;
-  double thetaAnchor1, thetaAnchor2;
-
-  MAKE_COVER_FUNCTIONS_NO_CONS(tetherAngleSensor);
-  DECLARE_PARENT_CLASS(sensor);
-
-  tetherAngleSensor(configuration *Cfg, synObject *Owner,
-		    tetherConstraint *Tc) : sensor(Cfg, Owner) {
-    tc = Tc;
-  }
-
-  void setVectors(const triple &aa1, const triple &aa2,
-		  const triple &la1, const triple &la2);
-  virtual int update(int &violated);
-};
 
 #endif /* INCsensor_h */

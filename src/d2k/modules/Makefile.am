@@ -5,12 +5,11 @@ libmodules_a_SOURCES = \
  bases.cxx \
  links.cxx \
  locomotion.cxx \
- tools.cxx \
- tether.cxx 
+ tools.cxx 
 
 
 d2kinclude_HEADERS = bases.h tools.h links.h joints.h locomotion.h \
- componentJoints.h modules.h tether.h
+ componentJoints.h modules.h
 noinst_HEADERS = modLocal.h
 
 INCLUDES = -I$(top_srcdir)/src/ddcore/misc/ \

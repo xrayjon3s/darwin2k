@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoConstraint.h,v 1.41 2002/01/31 07:51:45 xrayjones Exp $
+//   $Id: dynoConstraint.h,v 1.42 2002/02/02 06:58:13 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoConstraint.h,v $
+//   Revision 1.42  2002/02/02 06:58:13  xrayjones
+//   *** empty log message ***
+//
 //   Revision 1.41  2002/01/31 07:51:45  xrayjones
 //   Plugin changes and some stuff for gcc3
 //
@@ -921,84 +924,6 @@ public:
   int violated(void);
   const linkForceRecord *getForces(void);
   
-};
-
-
-//######################################################################
-// tetherConstraint - unilateral constraint for stiff tethers
-//######################################################################
-
-/** A unilateral constraint for an ideal tether between a link and
- * a fixed world point.
- */
-class tetherConstraint : public uconstraint {
-protected:
-  vector coef;
-  ~tetherConstraint(void);
-  
-public:
-  link *l;
-  triple bodyPt, worldPtDot;
-  triple anchorPt, anchorPtDot;
-  triple worldPt;
-  triple centripetalAcc;
-  double *len;                // len < 0 --> tether is deactivated
-  double lenDot;
-  svScalar *lenDotDot;
-  double tol;
-  triple v;               
-  triple vDot;
-  triple twoV;
-  double vlDotTerms;
-  triple pc;
-  double d;
-  double lSq;
-  double twoL;
-  double lSqInv;
-  double myLen;
-  svScalarResult *acc;
-  svTripleResult *vDotDot;
-  int useImpulses;
-  part *p;
-
-  MAKE_COVER_FUNCTIONS(tetherConstraint);
-  DECLARE_PARENT_CLASS(uconstraint);
-  
-  /// constructor.
-  tetherConstraint(void) { 
-    mech = NULL; l = NULL;
-    useImpulses = 0;
-    kp = kv = 4;
-  }
-  /** constructor.  l is the link attached to the tether.  bodyPt is
-   * the location of the attachment in link coordinates.  anchorPt is
-   * the world-space location of the anchor.  len, if non-NULL, can
-   * specify a pointer to a variable holding the current length of 
-   * the tether, and lenDotDot (if non-NULL) can specify an svScalar
-   * that computes the acceleration of the tether.  */
-  tetherConstraint(link *l, const triple &bodyPt, const triple &anchorPt,
-		   double *len = NULL, svScalar *lenDotDot = NULL,
-		   part *P = NULL);
-
-
-  // inherited methods
-  inline int dim(void) const { return 1; }
-
-  void print(int printVal = 0);
-  const double *getCoefficients(int whichDof) const;
-  int eval(int onlyConst = 0);
-
-  int createConstraintEquations(void);
-  int deleteConstraintEquations(void);
-  int setDynamicValues(void);
-  int setDirtyFlags(void);
-  int updateFlags(void);
-  int resize(int newSize);
-  inline int correctDrift(int i) const { return active; }
-  int violated(void);
-  inline int needsImpulse(int i) { return useImpulses; }
-  const linkForceRecord *getForces(void);
-
 };
 
 

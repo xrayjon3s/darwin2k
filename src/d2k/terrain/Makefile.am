@@ -2,7 +2,6 @@
 d2klib_LIBRARIES = libterrain.a
 libterrain_a_SOURCES = \
  terrain.cxx \
- terrainMaterial.cxx \
  hexController.cxx \
  terrainGenerator.cxx
 
