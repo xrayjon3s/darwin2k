@@ -1,10 +1,8 @@
 Small things:
-- Fix plugins under linux--currently have to re-link executables when
-  switching between libraries. 
+- switch to dlopen, and allow dynamic libs to be specified in .p file
 - GL display:
   - Add capability to specify GL lighting via p-file
   - Add a "view all" feature
-- Figure out widget problem w/ OpenInventor display under Linux
 - Update link::omega and link::v when updating state (perhaps optionally, or
   with a dirty flag)
   - Fix tetherConstraint to use link::v

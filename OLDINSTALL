@@ -1,0 +1,360 @@
+CONTENTS
+--------
+1. Introduction
+2. Quick Installation Instructions
+  2.1 Linux
+  2.2 Irix
+3. Detailed Installation Instructions
+4. Demos
+
+1. INTRODUCTION
+------------
+10/27/2000
+
+First off, let me state right out that the current installation procedure is
+kludgy.  I've been using Imakefiles rather than Makefiles, and I got the
+Imakefiles and related fudge from a project I worked on that had to build
+binaries for many different platforms.  However, I don't really know jack
+about Imakefiles and haven't bothered to learn, so things aren't quite as nice
+as they could be. 
+
+2. QUICK INSTALLATION
+------------------
+If you think all your libraries and headers (OpenGL/MesaGL and xforms) are in
+standard locations, you can follow these quick install instructions.
+Otherwise, see DETAILED INSTALLATION below.
+
+2.1 LINUX
+---------
+The discussion that follows assumes that Darwin2K's top-level directory is
+~/darwin2k; change the paths as appropriate for your system.
+
+1. in "config/configure", change 'topDir' to the top-level darwin2k
+   directory. Note: don't use '~' in the pathname; expand it instead.
+2. in "config/getimakefile", change 'cfgDir' to the absolute path for the
+   config/ directory (e.g. /home/username/darwin2k/config)
+3. run the 'setup' script in ~/darwin2k/config
+4. edit ~/darwin2k/scripts/makeSynLinks.pl, and change $d2kdir to point to 
+   the top-level darwin2k directory (again, don't use ~)
+5. cd ~/darwin2k
+6. if you're running on a 386, 486, or 586 machines, run one of these scripts
+   as appropriate:
+      perl ~/darwin2k/scripts/imakefile686to386
+   or perl ~/darwin2k/scripts/imakefile686to486
+   or perl ~/darwin2k/scripts/imakefile686to586
+7. cd ~/darwin2k/src
+8. ~/darwin2k/config/configure -r
+9. cd ~/darwin2k/src
+10. make install.lin  (ignore errors about missing libraries)
+11. perl ~/darwin2k/scripts/makeSynLinks.pl FF
+12. make install.lin (missing -lrtc is OK for some binaries)
+13. setenv LD_LIBRARY_PATH ~/darwin2k/lib/lin
+14. Run the demos:
+  cd ~/darwin2k/src/d2k/test/demo
+  ./armDemo (a simple manipulator)
+  ./ffDemo (a free-flying robot with 2 manipulators; uses dynamic simulation)
+  ./cdemo (dynamic simulation w/ bilateral & unilateral constraints )
+  ./hexDemo (a 6-legged robot bouncing around in low gravity w/ PID control)
+  ./rampDemo (a rocker-bogie rover going off a ramp)
+  ./rockerDemo (a rocker-suspension rover traversing terrain)
+  ./rbDemo (same thing, with a rocker-bogie)
+  ./displayDemo (allows you to interactively move a robot)
+
+
+2.2 IRIX
+---------
+The discussion that follows assumes that Darwin2K's top-level directory is
+~/darwin2k; change the paths as appropriate for your system. NOTE: substitute
+'irix62' for 'irix64' in the discussion below if you're on an Irix 6.2 
+system.
+
+1. in "configure", change 'topDir' to the top-level darwin2k directory. Note:
+   don't use '~' in the pathname; expand it instead.
+2. in "getimakefile", change 'cfgDir' to the absolute path for the config/ 
+   directory (e.g. /home/username/darwin2k/config)
+3. run the 'setup' script in ~/darwin2k/config
+4. edit ~/darwin2k/scripts/makeSynLinks.pl, and change $d2kdir to point to 
+   the top-level darwin2k directory (again, don't use ~).  Also set @archList
+   to "irix64".
+5. cd ~/darwin2k
+6. cd ~/darwin2k/src
+7. ~/darwin2k/config/configure -r
+8. cd ~/darwin2k/src
+9. make install.irix64 (ignore missing library errors this time around)
+10. perl ~/darwin2k/scripts/makeSynLinks.pl FF
+11. make install.irix64 (ignore errors about missing -lrtc library)
+12. setenv LD_LIBRARY_PATH ~/darwin2k/lib/lin
+13. Run the demos: 
+  cd ~/darwin2k/src/d2k/test/demo
+  ./armDemo (a simple manipulator)
+  ./ffDemo (a free-flying robot with 2 manipulators; uses dynamic simulation)
+  ./cdemo (dynamic simulation w/ bilateral & unilateral constraints )
+  ./hexDemo (a 6-legged robot bouncing around in low gravity w/ PID control)
+  ./rampDemo (a rocker-bogie rover going off a ramp)
+  ./rockerDemo (a rocker-suspension rover traversing terrain)
+  ./rbDemo (same thing, with a rocker-bogie)
+  ./displayDemo (allows you to interactively move a robot)
+  NOTE: if you've got Inventor installed, you can also run the inventor
+  version of each demo by appending 'IV' to the end of the script name
+  (e.g. armDemoIV instead of armDemo).
+
+
+3. DETAILED INSTALLATION INSTRUCTIONS
+-------------------------------------
+The most common reason you'd use these detailed instructions are if your
+libraries or headers are in non-standard places.
+
+Configuring Imakefile setup files
+---------------------------------
+in ~/darwin2k/config:
+1. in "configure", change 'topDir' to the top-level darwin2k directory. Note:
+   don't use '~' in the pathname; expand it instead.
+2. in "getimakefile", change 'cfgDir' to the absolute path for the config/ 
+   directory (e.g. /home/username/darwin2k/config)
+3. if your C++ and C compilers (and related tools) are not in standard places,
+   (or if you run into problems when building because the Makefiles can't
+   find the compiler), edit ~/darwin2k/config/platforms/<arch>.def and change
+   the locations as necessary.
+3. run the 'setup' script in ~/darwin2k/config
+
+
+Graphics library & include locations
+----------------------------------------------
+If your xforms or GL libraries (either OpenGL or MesaGL) aren't located in the
+normal places you'll have to change few lines in some Imakefiles.  The
+Imakefiles currently assume that GL and xform headers are located in
+/usr/X11R6/include, and libraries are in /usr/X11R6/lib.  If yours aren't, or
+if you're not using Linux or Irix, you'll have to change the library and/or
+header paths as appropriate:
+
+In:
+  ~/darwin2k/src/d2k/disp/Imakefile
+
+Change:
+  lin_INC_PATH = to 
+  lin_INC_PATH = -I(path-to-headers)
+
+In:
+  ~/darwin2k/src/d2k/eval/Imakefile
+  ~/darwin2k/src/d2k/pm/Imakefile
+  ~/darwin2k/src/d2k/test/Imakefile
+
+Change:
+  lin_LIB_PATH = to 
+  lin_LIB_PATH = -L(path-to-libraries)
+
+RTC headers and libraries
+-------------------------
+If you want to run the synthesizer in addition to the simulator, you'll need
+the RTC includes, libraries, and binaries from
+http://darwin2k.sourceforge.net/rtc.  Uncompress the tarball and extract it in
+~/darwin2k; everything should end up in the right place.  Currently I only
+have the libraries and binaries for Linux and Irix 6.2 (compiled & linked with
+-mips4 -n32). 
+
+Building the Makefiles
+----------------------
+
+First, if you're on an x86 system that is *not* a Pentium II/III/Pro or
+Celeron (i.e. won't work with -march=i686), run
+  cd ~/darwin2k
+  perl ~/darwin2k/scripts/imakefile686to386
+or
+  cd ~/darwin2k
+  perl ~/darwin2k/scripts/imakefile686to486
+or 
+  cd ~/darwin2k
+  perl ~/darwin2k/scripts/imakefile686to586
+as appropriate.
+
+(You can edit one of these scripts to fix things up for, say, a K6 if you know
+the right flag for gcc.)
+
+In ~/darwin2k/src, run the configure script with -r to recursively create
+Makefiles in all source directories.  You will need to give an absolute path
+to the configure script (or alias 'configure' to the script, or change your
+path):
+
+  cd ~/darwin2k/src
+  ~/darwin2k/config/configure -r
+
+or
+
+  alias scfg ~/darwin2k/config/configure
+  cd ~/darwin2k/src
+  scfg -r
+
+I normally use the latter, as any time you change an Imakefile you'll have to
+run the configure script in that directory.
+
+Setting up the makeSynLinks.pl script
+-------------------------------------
+  in ~/darwin2k/scripts/makeSynLinks.pl, change $d2kdir to the top-level
+directory for darwin2k (i.e. /home/username/darwin2k).  Note: you can't
+use '~' in the pathname within the perl script, unfortunately.
+script).  Also change archList to include the architectures ("lin" for linux,
+"irix62" for Irix 6.2, "irix6.4" for Irix 6.4) that you want to build for.
+When you run this script the first time, you may get some messages like
+"<library> does not exist; using Stub library." Ignore them.
+
+
+Compiling
+---------
+NOTE: You need to use the GNU version of make (called "gmake" under Irix, at
+least on my system). 
+
+Short version:
+
+  1. cd ~/darwin2k/src
+  2. make install.lin  (for linux systems
+      or
+     make install.irix62 (for Irix 6.2)
+      or
+     make install.irix64 (for Irix 6.4)
+
+  3. perl ~/darwin2k/scripts/makeSynLinks.pl FF
+
+  4. make install.lin
+      or
+     make install.irix62 
+      or
+     make install.irix64 
+
+
+Long version:
+The Imakefiles define different targets for different architectures.  The
+targets are generally:
+
+install.<arch> - installs everything
+install.libs.<arch> - installs the libraries
+install.incs.<arch> - installs the includes
+install.bins.<arch> - installs the binaries
+
+Right now, the only two values for <arch> that are in working order are "lin"
+(for linux system), irix62 (for Irix 6.2) and irix64 (for Irix 6.4).  
+
+Headers, binaries and libraries get installed in the include/, bin/ and lib/
+directories, respectively, alongside the src/ directory
+(e.g. ~/darwin2k/lib/).  
+
+Since I have only the slightest of clues when it comes to run-time linking of
+libraries, Darwin2K currently links one of several dynamic libraries,
+depending on what type of target is being built:
+
+  libsynEvalD.so - for binaries w/ display
+  libsynEval.so - for non-display binaries
+  libsynPM.so - for the PopulationManager (pm)
+
+To link in application-specific code, the user makes a library with one of the
+above names (see darwin2k/src/apl/walker, for example).  By convention,
+application-specific libraries should be named 
+  libsynEval<appname>.so
+  libsynEval<appname>D.so
+  libsynPM<appname>.so 
+
+(Basically just insert <appname> after "Eval" or "PM" in the library name).
+The perl script darwin2k/scripts/makeSynLinks.pl will make the appropriate
+symbolic links in darwin2k/lib/ so that things will link correctly.  Under
+Irix, I was able to swap libraries in and out without relinking the binaries;
+however, under linux I currently seem to have to relink the binaries, which is
+annoying.  Some flavors of Unix are more equal than others, I guess.
+
+Anyway, the bottom line is that you have to do:
+
+   perl makeSynLinks.pl FF
+
+in order to get the symlinks set up so that programs will build correctly.
+(We'll use the FF, or free-flyer, application library since one of the demos
+uses it.)  There's probably a much better way to handle plugins, but I
+haven't investigated it.
+
+So, if you want to build things, cd into darwin2k/src and type:
+
+  make install.<arch>   (e.g. install.lin for linux)
+  perl ~/darwin2k/scripts/makeSynLinks.pl FF 
+  make install.<arch>   (which will build the binaries skipped earlier)
+
+"make clean.arch" will nuke all object files, libraries, and binaries in the
+source tree (but not in the lib/ and bin/ directories).  Note that object
+files are stored in obj/<arch> for each source directory.
+
+!!!!!!!!
+! NOTE !
+!!!!!!!!
+Depending on which version of xforms and OpenGL/MesaGL you have, you may get
+'duplicate symbol' errors when building the binaries.  If this happens, edit
+darwin2k/src/d2k/disp/Imakefile and remove 'gl' from the GL_LIBOBJS line, then
+re-run configure and re-build:
+  cd ~/darwin2k/src/d2k/disp/Imakefile
+  ~/darwin2k/config/configure
+  make clean.<arch>
+  cd ..
+  make install.<arch>
+
+Running Darwin2K programs
+-------------------------
+Since Darwin2K uses dynamic libraries, you'll need to set your LD_LIBRARY_PATH
+(or LD_LIBRARY_N32 path if you're using irix62 and the -n32 switch, which is
+recommended) to include ~/darwin2k/bin/lin. If you already have
+LD_LIBRARY_PATH defined, use:
+
+  setenv LD_LIBRARY_PATH ~/darwin2k/lib/lin:$LD_LIBRARY_PATH
+    or
+  setenv LD_LIBRARYN32_PATH ~/darwin2k/lib/irix62:$LD_LIBRARYN32_PATH
+
+if not, just do
+
+  setenv LD_LIBRARY_PATH ~/darwin2k/lib/lin
+    or
+  setenv LD_LIBRARYN32_PATH ~/darwin2k/lib/irix62
+
+This will make sure Darwin2K finds the appropriate dynamic libraries.
+
+Alright, enough talk; you probably want to see robots do stuff.  All of these
+programs have a similar interface: there's a 'pause' button, a 'punt' button
+(for exiting), and you can use the mouse to change the viewpoint in the
+display window.  Dragging w/ the left button rotates the scene, dragging
+with the middle moves the scene up/down and left/right, and dragging with
+the right zooms in and out.  Once you've maneuvered the viewpoint around so
+that you can see things, hit the 'pause' button on the GUI to un-pause the
+simulation. 
+
+  cd ~/darwin2k/src/d2k/test/demo
+  ./armDemo (a simple manipulator)
+  ./cdemo (dynamic simulation w/ bilateral & unilateral constraints )
+  ./ffDemo (a free-flying robot with 2 manipulators; uses dynamic simulation)
+  ./hexDemo (a 6-legged robot bouncing around in low gravity w/ PID control)
+  ./rampDemo (a rocker-bogie rover going off a ramp)
+  ./rockerDemo (a rocker-suspension rover traversing terrain)
+  ./rbDemo (same thing, with a rocker-bogie)
+  ./displayDemo
+
+The demos above use OpenGL for display; if you want to use Inventor instead
+(and you've got Inventor installed on your system), just add 'IV' to the end
+of each script (e.g. armDemoIV instead of armDemo).
+
+All of the demo files are simply scripts that in turn call the 'runDemo'
+script to autodetect the system type and run the appropriate binary.  The
+scripts run one of several binaries: evStandaloneGL (armDemo, ffDemo),
+wtestGL (hexDemo, rampDemo, rockerDemo, rbDemo), ctestGL (cdemo), or
+displayCfg (displayDemo).  You can, of course, just run the binaries directly;
+they will all print usage messages to tell you what the command-line arguments
+are. You can play with the robot files (*.l), though it's best to make copies
+of them--it's quite easy to make a robot that doesn't work!  See the tutorial
+for more detailed instructions on creating robots.    
+
+Have fun!
+
+Chris Leger
+
+
+
+
+
+
+
+
+
+
+
+

@@ -161,7 +161,7 @@ section is for you.
   10. Create symbolic links for Darwin2K's application-specific runtime
       libraries:
 
-     perl $D2K_HOME/scripts/makeSynLinks.pl FF
+     perl $D2K_HOME/scripts/makeSynLinks.pl FFW
 
   11. Do another build, which should create the binaries    
 
@@ -249,7 +249,7 @@ annoying.  Some flavors of Unix are more equal than others, I guess.
 
 Anyway, the bottom line is that you have to do:
 
-   perl makeSynLinks.pl FF
+   perl makeSynLinks.pl FFW
 
 in order to get the symlinks set up so that programs will build correctly.
 (We'll use the FF, or free-flyer, application library since one of the demos
@@ -259,7 +259,7 @@ haven't investigated it.
 So, if you want to build things, cd into darwin2k/src and type:
 
   gmake install.<arch>   (e.g. install.lin for linux)
-  perl $D2K_HOME/scripts/makeSynLinks.pl FF 
+  perl $D2K_HOME/scripts/makeSynLinks.pl FFW 
   gmake install.<arch>   (which will build the binaries skipped earlier)
 
 "gmake clean.arch" will nuke all object files, libraries, and binaries in the
@@ -366,7 +366,7 @@ Q1. I tried running the demos, but I got an error saying something like
     "unable to locate library for -lsynEval.so"  Argh!
 Q2. The binaries didn't build; the linker couldn't find a library like
     libsynEval.so.
-A1. Try running '$D2K_HOME/scripts/makeSynLinks.pl FF' manually.  You
+A1. Try running '$D2K_HOME/scripts/makeSynLinks.pl FFW' manually.  You
     shouldn't get any errors if everything has been compiled correctly.
 A2. Maybe your LD_LIBRARY_PATH variable isn't set correctly.  See section 5,
     step 12.

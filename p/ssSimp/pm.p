@@ -42,15 +42,6 @@ double cullRate = 0.0;
 double cullFraction = 0.000;
 double runTime = 24.0;
 
-double cpXoverRate = 0.05;
-double xoverRate = 0.65;
-double paramXoverRate = 0.25; 
-double paramMutationRate = 0.02; 
-double attMutationRate = 0.01;
-double replacementRate = 0.01;
-double insertionRate = 0.01;
-double deletionRate = 0.01;
-double permutationRate = 0.01;
 int doSubgraphFixing = 1;
 
 char evalType[80] = "pathEvaluator";
@@ -175,7 +166,7 @@ enum mode {MIN, MAX, AVG, RMS, INTEGRAL} = MAX;
 double wt = 1.0;
 double min = 0.0;
 double max = 100.0;
-double afdi = 5.0;   /* 5kg less = 2x selection prob */
+double afdi = 2.0;   /* 2kg less = 2x selection prob */
 int priority = 2;
 char op[20] = "NOP";
 double thresh = 0.0;
@@ -187,7 +178,7 @@ enum mode {MIN, MAX, AVG, RMS, INTEGRAL} = MAX;
 double wt = 1.0;
 double min = 0.0;
 double max = 60.0;
-double afdi = 2.0;    /* 2sec less = 2x selection prob */
+double afdi = 1.0;    /* 1 sec less = 2x selection prob */
 int priority = 2;
 char op[20] = "NOP";
 double thresh = 0.0;
