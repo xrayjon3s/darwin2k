@@ -146,6 +146,11 @@ void ptrList::sort(int (*cmp)(const void *p1, const void *p2)) {
   qsort(list, n, sizeof(void *), cmp);
 }
 
+void ptrList::sort(int start, int num,
+		   int (*cmp)(const void *p1, const void *p2)) {
+  qsort(list+start, num, sizeof(void *), cmp);
+}
+
 int ptrList::removeNullPointers(void) {
   int i, free = -1;
 

@@ -45,10 +45,14 @@ public:
   int getIndex(const void *p) const;
   int getInt(int i) const { return (int)(list[i]); }
 
+  // warning: this doesn't check to make sure the list isn't empty.
+  void *last(void) { return list[n-1]; }
+
   int removePtr(const void *p);
   int removePtr(int index);
   void merge(const ptrList *other);
   void sort(int (*cmp)(const void *p1, const void *p2));
+  void sort(int startIdx, int n, int (*cmp)(const void *p1, const void *p2));
   int removeNullPointers(void);
 };
 
