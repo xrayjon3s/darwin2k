@@ -499,6 +499,7 @@ int pathEvaluator::evaluateConfiguration(void) {
       }
 
       reachedEnd = 0;
+      madeProgress = 0;
   
       if (poseForPath) do {
 	actualDt = ds->stepForward(displayDt);
