@@ -79,6 +79,7 @@ class joint;
 class ptrHash;
 class ownerSegment;
 class mechanism;
+class dynoObject;
 class dynoInfluence;
 class dynoLimiter;
 class dynoComponent;
@@ -88,6 +89,7 @@ class paramParser;
 class mpoly;
 class polyhedronFace;
 
+
 //######################################################################
 //
 // connection class
@@ -142,6 +144,12 @@ public:
   virtual int isJoint(void) { return 0; }
 };
 
+
+//######################################################################
+//
+// connector class
+//
+//######################################################################
 /**
  * connector - a coordinate frame located on a part.
  * connectors easily allow parts to be aligned and attached to each other
@@ -224,6 +232,15 @@ public:
 
   /// returns the current location of the connector in world coordinates
   inline triple computePosition(void);
+
+  /// returns the direction of the indicated axis in world coords
+  inline triple computeAxis(int which);
+
+  /// returns the current location of the connector in link coordinates
+  inline triple computeLinkPosition(void);
+
+  /// returns the direction of the indicated axis in link coords
+  inline triple computeLinkAxis(int which);
 };
 
 
@@ -314,7 +331,7 @@ public:
   }
 };
 
-
+
 //######################################################################
 // 
 // mpoly - polyhedron + material properties
@@ -446,7 +463,7 @@ public:
   link *l;                         
   
   /// a matrix transforming part to link coordinates
-  tmatrix toOrigin;                
+  tmatrix toLink;                
 
   /// the name of the part; can be NULL
   const char *name;          
@@ -574,13 +591,13 @@ public:
 
   /// converts the given point from part to link coordinates
   inline triple convertToLinkCoords(const triple &partCoord) {
-    return toOrigin*partCoord;
+    return toLink*partCoord;
   }
 
   /// converts the given point from part to world coordinates
   inline triple convertToWorldCoords(const triple &partCoord);
 
-  /// convertst the given quaternion from part to link coordinates
+  /// converts the given quaternion from part to link coordinates
   quaternion convertToLinkCoords(quaternion &partQ);
 
   //@}
@@ -1710,7 +1727,14 @@ class dynamicSystem {
   friend dynoSolver;
   friend mechanism;
   friend constraint;
+  friend dynoInfluence;
+  friend dynoObject;
+  friend dynoTimer;
+  friend dynoLimiter;
+  friend dynoComponent;
   friend constraintSolver;
+
+  enum objectType { TIMER, COMPONENT, LIMITER, INFLUENCE, CONSTRAINT, OBJECT };
  
 public:
   /** 
@@ -1728,6 +1752,10 @@ protected:
   int needAccComputed;
   double _currentTime;
   dynoSolver *solver;
+  ptrList influences;
+  ptrList timers;
+  ptrList limiters;
+  ptrList components;
 
 public:
 
@@ -1750,17 +1778,8 @@ public:
   /// a list of parent mechanisms in the system 
   ptrList parentMechs;
 
-  /// a list of influences in the system
-  ptrList influences;
-  
-  /// a list of timers in the system
-  ptrList timers;
-
-  /// a list of dynoLimiters in the system
-  ptrList limiters;
-
-  /// a list of dynoComponents in the system
-  ptrList components;
+  /// a list of all objects in the system	
+  ptrList objects;
 
   //##############################
   // external interface
@@ -1811,6 +1830,122 @@ public:
   /// removes a mechanism from the system.
   int removeMechanism(mechanism *mech);
 
+  /** adds a dynoObject to the system.  The object will be deleted by the
+   * dynamicSystem by ~dynamicSystem if it has not been deleted by
+   * deleteObject().  To temporarily disable an object without deleting it,
+   * set the object's active member to zero.
+   */
+  int addObject(dynoObject *obj);
+  
+  /// removes the object from the system and deletes it.
+  int deleteObject(dynoObject *obj);
+
+  /// copies the position and velocity of all mechanisms into 'state'
+  int getState(double *state);
+
+  /// sets the position and velocity of all mechanisms from 'state'
+  int setState(double *state);
+
+  /// returns the current simulation time
+  double currentTime(void) { return _currentTime; }
+
+  /** integrates the motion of all mechanisms for the indicated time period.
+   * returns the actual amount of time stepped forward, which is usually
+   * equal to the requested time.  if error is non-NULL, it will be set 
+   * to a non-zero value if any errors are detected. */
+  double stepForward(double dt, int *error = NULL);
+
+  /// retuns the dynoSolver used for state integration
+  dynoSolver *getSolver(void) const { return solver; }
+
+  //##############################
+  // convenience functions
+  //##############################
+
+  /// returns the number of mechanisms
+  int numMechs(void) const { return mechs.n; }
+
+  /// returns the number of parent mechanisms
+  int numParents(void) const { return parentMechs.n; }
+
+  /// returns the number of objects
+  int numObjects(void) const { return objects.n; }
+
+  /// returns the i'th mechanism
+  mechanism *getMech(int i) { return (mechanism *)(mechs(i)); }
+
+  /// returns the i'th parent mechanism
+  mechanism *getParent(int i) { return (mechanism *)(parentMechs(i)); }
+
+  /// returns the i'th object
+  dynoObject *getObject(int i) {
+    return (dynoObject *)(objects(i));
+  }
+
+  const dynoObject *getObject(int i) const {
+    return (dynoObject *)(objects(i));
+  }
+
+  const mechanism *getMech(int i) const { 
+    return (mechanism *)(mechs(i)); 
+  }
+  
+  const mechanism *getParent(int i) const { 
+    return (mechanism *)(parentMechs(i)); 
+  }
+  
+protected:
+  //##############################
+  // convenience functions
+  //##############################
+
+  /// returns the number of influences
+  int numInfluences(void) const { return influences.n; }
+
+  /// returns the number of timers
+  int numTimers(void) const { return timers.n; }
+
+  /// returns the number of limiters
+  int numLimiters(void) const { return limiters.n; }
+
+  /// returns the number of dynoComponents
+  int numComponents(void) const { return components.n; }
+
+  const dynoInfluence *getInfluence(int i) const { 
+    return (dynoInfluence *)(influences(i)); 
+  }
+  
+  const dynoTimer *getTimer(int i) const { 
+    return (dynoTimer *)(timers(i)); 
+  }
+  
+  const dynoLimiter *getLimiter(int i) const { 
+    return (dynoLimiter *)(limiters(i)); 
+  }
+  
+  const dynoComponent *getComponent(int i) const { 
+    return (dynoComponent *)(components(i)); 
+  }
+
+  /// returns the i'th influence
+  dynoInfluence *getInfluence(int i) { 
+    return (dynoInfluence *)(influences(i)); 
+  }
+
+  /// returns the i'th timer
+  dynoTimer *getTimer(int i) { return (dynoTimer *)(timers(i)); }
+
+  /// returns the i'th limiter
+  dynoLimiter *getLimiter(int i) { return (dynoLimiter *)(limiters(i)); }
+
+  /// returns the i'th component
+  dynoComponent *getComponent(int i) {
+    return (dynoComponent *)(components(i));
+  }
+
+  //##############################
+  // dynoObject bookkeeping
+  //##############################
   /** adds a constraint to the system. The constraint will be deleted
    * by the system if it is not removed before the system is deleted. */
   int addConstraint(constraint *c);
@@ -1850,92 +1985,6 @@ public:
   /// removes the indicated component from system and deletes it
   int deleteComponent(dynoComponent *comp);
 
-  /// copies the position and velocity of all mechanisms into 'state'
-  int getState(double *state);
-
-  /// sets the position and velocity of all mechanisms from 'state'
-  int setState(double *state);
-
-  /// returns the current simulation time
-  double currentTime(void) { return _currentTime; }
-
-  /** integrates the motion of all mechanisms for the indicated time period.
-   * returns the actual amount of time stepped forward, which is usually
-   * equal to the requested time.  if error is non-NULL, it will be set 
-   * to a non-zero value if any errors are detected. */
-  double stepForward(double dt, int *error = NULL);
-
-  /// retuns the dynoSolver used for state integration
-  dynoSolver *getSolver(void) const { return solver; }
-
-  //##############################
-  // convenience functions
-  //##############################
-
-  /// returns the number of mechanisms
-  int numMechs(void) const { return mechs.n; }
-
-  /// returns the number of parent mechanisms
-  int numParents(void) const { return parentMechs.n; }
-
-  /// returns the number of influences
-  int numInfluences(void) const { return influences.n; }
-
-  /// returns the number of timers
-  int numTimers(void) const { return timers.n; }
-
-  /// returns the number of limiters
-  int numLimiters(void) const { return limiters.n; }
-
-  /// returns the number of dynoComponents
-  int numComponents(void) const { return components.n; }
-
-  /// returns the i'th mechanism
-  mechanism *getMech(int i) { return (mechanism *)(mechs(i)); }
-
-  /// returns the i'th parent mechanism
-  mechanism *getParent(int i) { return (mechanism *)(parentMechs(i)); }
-
-  /// returns the i'th influence
-  dynoInfluence *getInfluence(int i) { return (dynoInfluence *)(influences(i)); }
-
-  /// returns the i'th timer
-  dynoTimer *getTimer(int i) { return (dynoTimer *)(timers(i)); }
-
-  /// returns the i'th limiter
-  dynoLimiter *getLimiter(int i) { return (dynoLimiter *)(limiters(i)); }
-
-  /// returns the i'th component
-  dynoComponent *getComponent(int i) {
-    return (dynoComponent *)(components(i));
-  }
-
-
-  const mechanism *getMech(int i) const { 
-    return (mechanism *)(mechs(i)); 
-  }
-  
-  const mechanism *getParent(int i) const { 
-    return (mechanism *)(parentMechs(i)); 
-  }
-  
-  const dynoInfluence *getInfluence(int i) const { 
-    return (dynoInfluence *)(influences(i)); 
-  }
-  
-  const dynoTimer *getTimer(int i) const { 
-    return (dynoTimer *)(timers(i)); 
-  }
-  
-  const dynoLimiter *getLimiter(int i) const { 
-    return (dynoLimiter *)(limiters(i)); 
-  }
-  
-  const dynoComponent *getComponent(int i) const { 
-    return (dynoComponent *)(components(i)); 
-  }
-
-protected:
   //##############################
   // state & equations
   //##############################
@@ -1980,31 +2029,59 @@ protected:
 
 //######################################################################
 //
+// dynoObject - base class for a variety of objects that interact
+//   with a dynamicSystem
+//
+//######################################################################
+/** base class for objects that interact with a dynamicSystem, such as
+ * dynoInfluences, dynoConstraints, dynoTimers, and dynoComponents.
+ * A dynamicSystem must be supplied to the constructor, and the dynoObject
+ * will be automatically deleted by the dynamicSystem when the dynamicSystem
+ * is deleted.  To enforce this, the destructor is a protected method, so
+ * dynoObjects cannot be created except by the new operator. 
+ */
+class dynoObject : public synObject {
+  friend dynamicSystem;
+protected:
+  ~dynoObject(void) {
+    if (ds) ds->deleteObject(this);
+  }
+
+  dynamicSystem::objectType objType;
+
+public:
+  MAKE_ABSTRACT_COVER_FUNCTIONS(dynoObject);
+  DECLARE_PARENT_CLASS(synObject);
+
+  /// the dynamicSystem to which the object belongs
+  dynamicSystem *ds;
+
+  /// indicates whether the object is active
+  int active;
+
+  /** constructor. */
+  dynoObject(void) {
+    active = 1;
+    ds = NULL;
+    objType = dynamicSystem::OBJECT;
+  }
+};
+
+//######################################################################
+//
 // dynoComponent - 
 //  object that gets updated every time step
 //
 //######################################################################
 /** base class for objects that must get updated at every simulation time step.
- * A dynamicSystem must be supplied to the constructor, and the dynoComponent
- * will be automatically deleted by the dynamicSystem when the dynamicSystem
- * is deleted.  To enforce this, the destructor is a protected method, so
- * dynoComponents cannot be created except by the new operator. 
  * If applyAfterAccel is set, then the component's update() method is called
  * at the end of dynamicSystem::computeAccelerationFromTorque() instead
  * of in updateComponents().  applyAfterAccel should normally be 0.
  */
-class dynoComponent : public synObject {
-  friend dynamicSystem;
-protected:
-  ~dynoComponent(void) {
-    if (ds) ds->deleteComponent(this);
-  }
-public:
-  /// the dynamicSystem to which the component belongs
-  dynamicSystem *ds;
-
-  /// indicates whether the update() method should be called
-  int active;
+class dynoComponent : public dynoObject {
+ public:
+  MAKE_ABSTRACT_COVER_FUNCTIONS(dynoComponent);
+  DECLARE_PARENT_CLASS(dynoObject);
 
   /** indicates whether update() should be called at the end of
    * dynamicSystem::computeAccelerationFromTorque() instead of in
@@ -2012,22 +2089,6 @@ public:
    * components.
    */
   int applyAfterAccel;
-
-  /** constructor.  if DS is non-NULL, then the component will be added
-   * to DS. <b>NOTE</b>: if you declare a static, automatic, or global 
-   * dynoComponent rather than using the new operator to create one, you 
-   * <em>must</em> remove the dynoComponent from the dynamicSystem before
-   * deleting the dynamicSystem */
-  dynoComponent(dynamicSystem *DS) {
-    active = 1;
-    applyAfterAccel = 0;
-    ds = DS;
-    if (ds) ds->addComponent(this);
-    else {
-      logError("dynoComponent::dynoComponent");
-      logPrintf("  ds is NULL.\n");
-    }
-  }
 
   /** a virtual method called after every simulation time step.  Derived
    * classes should override this method and observe the following API:
@@ -2039,6 +2100,11 @@ public:
    * for the component, but that the system is not currenly on the edge
    * of a violation. */
   virtual int update(int &violated, int shortCircuit) = 0;
+
+  dynoComponent(void) {
+    applyAfterAccel = 0;
+    objType = dynamicSystem::COMPONENT;
+  }
 };
 
 
@@ -2054,15 +2120,8 @@ public:
  * will be automatically deleted by the dynamicSystem when the dynamicSystem
  * is deleted.  To enforce this, the destructor is a protected method, so
  * dynoTimers cannot be created except by the new operator. */
-class dynoTimer : public synObject {
+class dynoTimer : public dynoObject {
   friend dynamicSystem;
-protected:
-  /** destructor.  This method removes the timer from the dynamic system
-   * if necessary */
-  virtual ~dynoTimer(void) {
-    if (ds) ds->deleteTimer(this);
-  }
-
 public:
   /** actions to be taken after the current timer update
    * <ul>
@@ -2077,17 +2136,11 @@ public:
   typedef int (*dynoTimerCallback)(void *userData, dynoTimer *tm,
 				   double t, timerAction &action);
 
-  /// the dynamicSystem to which the timer belongs
-  dynamicSystem *ds;
-
   /// a user-specified callback
   dynoTimerCallback cb;
 
   /// user-specified callback data
   void *userData;
-
-  /// indicates whether the timer is active (1) or not (0)
-  int active;
 
   /** indicates that the timer should always be called after a simulation
    * time step.  nextTime is used as an upper limit on the amount of time
@@ -2102,21 +2155,14 @@ public:
   /// the next time the timer's doAction method will be called.
   double nextTime;
 
-
   MAKE_COVER_FUNCTIONS_NO_CONS(dynoTimer);
-  DECLARE_PARENT_CLASS(synObject);
+  DECLARE_PARENT_CLASS(dynoObject);
 
-  /** constructor.  if DS is non-NULL, then the component will be added
-   * to DS. <b>NOTE</b>: Use the new operator to create dynoTimers. */
-  dynoTimer(dynamicSystem *Ds, dynoTimerCallback CB, double Dt,
-	    void *UserData) {
-    ds = Ds;  cb = CB;  dt = Dt;  userData = UserData;  active = 1;
+  /// constructor.
+  dynoTimer(dynoTimerCallback CB, double Dt, void *UserData) {
+    cb = CB;  dt = Dt;  userData = UserData;  
     nextTime = 0;
-    if (ds) ds->addTimer(this);
-    else {
-      logError("dynoTimer::dynoTimer");
-      logPrintf("  a NULL pointer was given for the dynamicSystem.\n");
-    }
+    objType = dynamicSystem::TIMER;
   }
 
   /** this method is called by the dynamicSystem at the time specified
@@ -2144,10 +2190,28 @@ inline triple part::convertToWorldCoords(const triple &partCoord) {
   return l->T(convertToLinkCoords(partCoord));
 }
 
+inline triple connector::computeAxis(int which) {
+  triple dir(frame[0][which], frame[1][which], frame[2][which]);
+  quaternion toWorld(p->l->Q*quaternion(p->toLink));
+  return toWorld*dir*(~toWorld);
+}
+
 inline triple connector::computePosition(void) {
   return p->convertToWorldCoords(triple(frame[0][3], 
 					frame[1][3], 
 					frame[2][3]));
+}
+
+inline triple connector::computeLinkAxis(int which) {
+  triple dir(frame[0][which], frame[1][which], frame[2][which]);
+  quaternion toLink(p->toLink);
+  return toLink*dir*(~toLink);
+}
+
+inline triple connector::computeLinkPosition(void) {
+  return p->convertToLinkCoords(triple(frame[0][3], 
+				       frame[1][3], 
+				       frame[2][3]));
 }
 
 inline int joint::hasSignChanges(void) const {

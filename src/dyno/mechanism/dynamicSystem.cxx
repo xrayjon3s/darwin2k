@@ -7,6 +7,9 @@
 #include <dynoInfluence.h>
 #include <paramParser.h>
 
+DEFINE_CLASS_ID(dynoObject);
+DEFINE_CLASS_ID(dynoComponent);
+
 dynamicSystem::dynamicSystem(void) {
   mode = DYNAMIC;
   numDOFs = -1;
@@ -439,16 +442,99 @@ int dynamicSystem::addConstraintInternal(constraint *c) {
   return 1;
 }
 
+int dynamicSystem::addObject(dynoObject *o) {
+  int retval = 1;
+
+  if (o->objType == CONSTRAINT) {
+
+    retval = addConstraint((constraint *)o);
+
+  } else if (o->objType == TIMER) {
+
+    retval = addTimer((dynoTimer *)o);
+
+  } else if (o->objType == LIMITER) {
+
+    retval = addLimiter((dynoLimiter *)o);
+
+  } else if (o->objType == INFLUENCE) {
+
+    retval = addInfluence((dynoInfluence *)o);
+
+  } else if (o->objType == COMPONENT) {
+
+    retval = addComponent((dynoComponent *)o);
+
+  } else {
+    logError("dynamicSystem::addObject");
+    logPrintf("  don't know what to do with object of type %s\n",
+	      o->className());
+    return 0;
+  }
+
+  if (retval) {
+    objects.addPtr(o);
+    o->ds = this;
+  } else {
+    logError("dynamicSystem::addObject");
+    logPrintf("  failed to add object %p (%s)\n", o, o->className());
+  }
+
+  return retval;
+}
+
+int dynamicSystem::deleteObject(dynoObject *o) {
+  int retval = 1;
+
+  if (o->objType == CONSTRAINT) {
+
+    retval = deleteConstraint((constraint *)o);
+
+  } else if (o->objType == TIMER) {
+
+    retval = deleteTimer((dynoTimer *)o);
+
+  } else if (o->objType == LIMITER) {
+
+    retval = deleteLimiter((dynoLimiter *)o);
+
+  } else if (o->objType == INFLUENCE) {
+
+    retval = deleteInfluence((dynoInfluence *)o);
+
+  } else if (o->objType == COMPONENT) {
+    
+    retval = deleteComponent((dynoComponent *)o);
+
+  } else {
+    logError("dynamicSystem::deleteObject");
+    logPrintf("  don't know what to do with object of type %s\n",
+	      o->className());
+    return 0;
+  }
+
+  objects.removePtr(o);
+  if (!retval) {
+    logError("dynamicSystem::deleteObject");
+    logPrintf("  failed to delete object %p (%s)\n", o, o->className());
+  }
+
+  return retval;
+}
+
 int dynamicSystem::addConstraint(constraint *c) {
   return c->addToSystem();
 }
 
 int dynamicSystem::deleteConstraint(constraint *c) {
-  int retval = c->removeFromSystem();
+  int retval = 1;
+  if (c->inSystem) retval = c->removeFromSystem();
   if (!retval) {
     logError("dynamicSystem::deleteConstraint");
     logPrintf("  removeFromSystem() failed.\n");
   }
+
+  c->ds = NULL;
   delete c;
 
   return retval;
@@ -964,7 +1050,7 @@ void dynamicSystem::printDynamics(int printValue) const{
 
 //////////////////////////////////////////////////////////////////////
 //
-// controller-related stuff
+// object-related stuff
 //
 //////////////////////////////////////////////////////////////////////
 int dynamicSystem::updateComponents(double CurrentTime, int &violated,

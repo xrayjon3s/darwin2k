@@ -316,7 +316,7 @@ public:
   DECLARE_PARENT_CLASS(dynoComponent);
 
   /// constructor
-  dynoContactor(dynamicSystem *ds);
+  dynoContactor(void);
 
   /// destructor
   ~dynoContactor(void);
@@ -482,6 +482,7 @@ class dynoWheelInfo {
   void update(void);
 };
 
+
 //######################################################################
 //
 // cdRecord
@@ -533,6 +534,76 @@ public:
     l = NULL; type = dynoContactor::OBSTACLE; cb = NULL; userData = NULL;
     kp = kv = -1;
   }
+};
+
+
+//######################################################################
+//
+// class dynoContact
+//
+//######################################################################
+/// contact constraint/influence/patch container class.
+class dynoContact {
+public:
+  /// the link acted on by the contact
+  link *l;
+
+  /// the point of contact on the link, in world coordinates
+  triple xcontact;
+
+  /// the point of contact on the link, in link coordinates
+  triple xlink;
+
+  /// the point of contact on the other objed, in world coordinates
+  triple xworld;
+
+  /// the contact normal, in world coordinates
+  triple n;
+
+  /// the contact displacement
+  triple xdisp;
+
+  /// indicates whether the contact is sliding
+  int sliding;
+
+  /// the depth of interpenetration of the contact
+  double depth;
+
+  /// the maximum depth for the contact so far (over time)
+  double maxDepth;
+
+  /// the cdRecord for the link
+  cdRecord *cdr1;
+
+  /// the cdRecord for the other object
+  cdRecord *cdr2;
+
+  /// the contact patch for the contact
+  contactPatch *patch;
+  
+  /// user-defined data
+  synObject *otherData;
+
+  /// the last time the contact was active
+  double lastTimeActive;
+
+  /// linked-list pointer
+  dynoContact *next;
+
+  /// indicates whether the contact is currently active
+  int active;
+
+  /// constructor
+  dynoContact(void) { 
+    sliding = 0; l = NULL; ; patch = NULL; 
+    otherData = NULL; cdr1 = cdr2 = NULL;
+    next = NULL;
+    lastTimeActive = 0;
+    active = 0;
+  }
+
+  /// destructor
+  ~dynoContact(void); 
 };
 
 #endif /* INCdynoCollision_h */

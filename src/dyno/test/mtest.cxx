@@ -211,7 +211,7 @@ int test6(void) {
     if (dc) {
       dynoWheelInfo *winfo = 
 	new dynoWheelInfo(leftWheel->l, 
-			  leftWheel->toOrigin*
+			  leftWheel->toLink*
 			  leftWheel->getConnector(0)->frame, 
 			  0.1, 0.2);
       
@@ -223,7 +223,7 @@ int test6(void) {
 
       winfo = 
 	new dynoWheelInfo(rightWheel->l, 
-			  rightWheel->toOrigin*
+			  rightWheel->toLink*
 			  rightWheel->getConnector(0)->frame,
 			  0.1, 0.2);
       if (!useRolling && !dc->addLink(rightWheel->l, dynoContactor::POINT,
@@ -252,7 +252,7 @@ int test7(void) {
     setInertia(m);
     triple pt(0.05, 0.05, 0.0);
     ballJointConstraint *bjc = new ballJointConstraint(l, pt, l->T(pt));
-    return (ds->addMechanism(m) && ds->addConstraint(bjc)); 
+    return (ds->addMechanism(m) && ds->addObject(bjc)); 
   }
 
   return 0;
@@ -407,14 +407,14 @@ int main(int argc, char *argv[]) {
     spring = new dampedSpring(m->getLink(m->numLinks()-1), 
 			      triple(0, 0.2, 0),
 			      springAnchor, restLength);
-    ds->addInfluence(spring);
+    ds->addObject(spring);
     spring->verboseLevel = 3;
     spring->kp = kp;
     spring->kv = kv;
   }
   
   ds->verboseLevel = dsVerboseLevel;
-  if (gravityInfluence) ds->addInfluence(gravityInfluence);
+  if (gravityInfluence) ds->addObject(gravityInfluence);
 
   ptrList jlcList;
   if (addJointLimits) {
@@ -428,7 +428,8 @@ int main(int argc, char *argv[]) {
   }
 
   if (addTimer) {
-    timer = new dynoTimer(ds, timerCB, 0.1, NULL);
+    timer = new dynoTimer(timerCB, 0.1, NULL);
+    ds->addObject(timer);
   }
 
   if (useDisplay) {

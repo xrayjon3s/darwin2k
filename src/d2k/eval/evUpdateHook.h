@@ -8,7 +8,7 @@ class evUpdateHook : public dynoComponent {
 
   evaluator *ev;
 
-  evUpdateHook(evaluator *EV, dynamicSystem *ds) : dynoComponent(ds) {
+  evUpdateHook(evaluator *EV) {
     ev = EV;
   }
 
@@ -28,8 +28,7 @@ class postAccelHook : public dynoComponent {
   postAccelHookCB hookCB;
 
   postAccelHook(synObject *Obj, 
-		postAccelHookCB HookCB,
-		dynamicSystem *ds) : dynoComponent(ds) {
+		postAccelHookCB HookCB) {
     obj = Obj;
     hookCB = HookCB;
     applyAfterAccel = 1;

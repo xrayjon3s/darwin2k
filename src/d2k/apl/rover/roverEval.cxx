@@ -166,7 +166,7 @@ int roverEvaluator::init(configuration *Cfg) {
 	joint *jt = c->getJoint(j);
 	if (jt->type == joint::PRISMATIC && jt->useLimits) {
 	  limitConstraint *lc = new limitConstraint(cfg, c, j);
-	  cfg->addConstraint(lc);
+	  cfg->addObject(lc);
 	  lc->verboseLevel = constraintVerboseLevel;
 	}
       }

@@ -151,8 +151,8 @@ void assembly::setBodyPoses(part *p) {
     // we only want to look at children of p's rigid body
     if (l2->parent != l1) continue;
 
-    bframe1 = p->toOrigin * c->frame;
-    bframe2 = p2->toOrigin * c2->frame;
+    bframe1 = p->toLink * c->frame;
+    bframe2 = p2->toLink * c2->frame;
 
     concatenateBodyPose(bframe1, l1);
     l2->parent = l1;
@@ -299,7 +299,7 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
 	  offset[2][3] = MECHmoduleConnectionDist;
 	  c->frame = c->frame*offset;
 	}
-	p2->toOrigin = p->toOrigin * c->frame * tmatrix::inverse(c2->frame);
+	p2->toLink = p->toLink * c->frame * tmatrix::inverse(c2->frame);
 	c->getConnection()->processed = 2;
       }
     }

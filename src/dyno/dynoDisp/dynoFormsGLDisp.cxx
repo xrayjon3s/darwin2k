@@ -354,8 +354,8 @@ dynoDisplay *initDisplay(dynamicSystem *ds, paramParser *parser) {
     dynoDisp->addMechanism(ds->getMech(i), dynoDisplay::NONE);
   }
 
-  for (i = 0; i < ds->numComponents(); i++) {
-    dynoComponent *comp = ds->getComponent(i);
+  for (i = 0; i < ds->numObjects(); i++) {
+    dynoObject *comp = ds->getObject(i);
     if (IS_OF_TYPE(comp, dynoContactor, 1)) {
       dynoContactor *dc = (dynoContactor *)comp;
       new dynoCollisionGLDisplay(dc->cd, dynoDisp);

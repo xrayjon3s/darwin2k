@@ -692,7 +692,7 @@ int rigidTerrain::makeContact(terrainContact *c) {
   cc->verboseLevel = verboseLevel;   
   c->otherData = cc;
   constraints.addPtr(cc);
-  return cfg->addConstraint(cc);
+  return cfg->addObject(cc);
 }
 
 #endif

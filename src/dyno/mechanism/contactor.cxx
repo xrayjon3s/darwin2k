@@ -4,17 +4,20 @@
 #include <dynoCollision.h>
 #include <dynoConstraint.h>
 #include <patch.h>
-#include <contactLocal.h>
 #include <intersect.h>
 
 DEFINE_CLASS_ID(dynoContactor);
 
+dynoContact::~dynoContact(void) {
+  if (patch) delete patch;
+}
+
 //######################################################################
 //
-// dynoContactor::dynoContactor(dynamicSystem *DS)
+// dynoContactor::dynoContactor(void)
 //
 //######################################################################
-dynoContactor::dynoContactor(dynamicSystem *DS) : dynoComponent(DS) {
+dynoContactor::dynoContactor(void) {
   cd = new dynoCollisionDetector;
   cd->verboseLevel = collisionVerboseLevel;
   checkViolations = 0;
@@ -124,8 +127,8 @@ cdRecord *dynoContactor::addLink(link *l, contactType type,
 }
 
 cdRecord *dynoContactor::addRollingLink(link *l, contactType type, double muS, 
-				  double muD, dynoWheelInfo *winfo,
-				  ptrList *whichParts) {
+					double muD, dynoWheelInfo *winfo,
+					ptrList *whichParts) {
   if (type != CYLINDER && type != SPHERE) {
     logError("dynoContactor::addRollingLink");
     logPrintf("  use addLink for non-CYLINDER/SPHERE contacts\n");
@@ -419,7 +422,7 @@ int dynoContactor::makeContact(dynoContact *dc) {
       new compliantContactForce(dc->l, dc->xlink, dc->xcontact, dc->n,
 				dc->cdr1->kp, dc->cdr1->kv);
     inf->verboseLevel = verboseLevel;
-    ds->addInfluence(inf);
+    ds->addObject(inf);
 
     dc->otherData = inf;
 
@@ -469,9 +472,9 @@ int dynoContactor::makeContact(dynoContact *dc) {
     cc->active = 1;
     dc->otherData = cc;
 
-    if (!ds->addConstraint(cc)) {
+    if (!ds->addObject(cc)) {
       logError("dynoContactor::makeContact");
-      logPrintf("  addConstraint() failed for constraint %p\n",
+      logPrintf("  addObject() failed for constraint %p\n",
 		cc);
       return 0;
     } else if (verboseLevel >= SO_DEBUG) {
@@ -504,33 +507,8 @@ int dynoContactor::makeContact(dynoContact *dc) {
 int dynoContactor::breakContact(dynoContact *c) {
   int retval = 1;
 
-  if (c->otherData) {
-
-    if (IS_OF_TYPE(c->otherData, constraint, 1)) {
-      
-      constraint *cc = (constraint *)(c->otherData);
-      
-      if (verboseLevel >= SO_DEBUG) {
-	logPrintf("dynoContactor::breakContact: removing constraint %p\n", cc);
-      }
-      
-      if (cc) {
-	if (!ds->deleteConstraint(cc)) {
-	  logError("dynoContactor::breakContact");
-	  logPrintf("deleteConstraint(%s %p) failed\n", 
-		    cc, cc->className());
-	  return 0;
-	}
-      }
-    } else if (IS_OF_TYPE(c->otherData, compliantContactForce, 1)) {
-      compliantContactForce *inf = (compliantContactForce *)(c->otherData);
-      if (!ds->deleteInfluence(inf)) {
-	logError("dynoContactor::breakContact");
-	logPrintf("deleteInfluence(%s %p) failed\n",
-		  inf, inf->className());
-	retval = 0;
-      }
-    }
+  if (c->otherData && IS_OF_TYPE(c->otherData, dynoObject, 1)) {
+    ds->deleteObject((dynoObject *)(c->otherData));
   }
 
   // need to remove this contact from the hash
@@ -691,7 +669,7 @@ int dynoContactor::findExistingContact(dynoContact *dc) {
 
 //######################################################################
 //
-// int dynoContactor::updateConstraints(void)
+// int dynoContactor::updateContacts(void)
 //
 //######################################################################
 

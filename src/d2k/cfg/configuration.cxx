@@ -490,7 +490,7 @@ int configuration::init(dynamicSystem *ds) {
   cfgLimiter *limiter = new cfgLimiter(this);
   limiter->verboseLevel = SO_WARNINGS;
 
-  if (!ds->addLimiter(limiter)) {
+  if (!ds->addObject(limiter)) {
     logError("configuration::init");
     logPrintf("  failed to create & add cfgLimiter\n");
     retval = 0;

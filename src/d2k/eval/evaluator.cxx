@@ -160,10 +160,11 @@ int evaluator::init(configuration *Cfg) {
     ds->setMode(dynamicSystem::KINEMATIC);
   }
 
-  new evUpdateHook(this, ds);  // ds keeps track of & frees the evUpdateHook
-
+  // ds keeps track of & frees the evUpdateHook
+  ds->addObject(new evUpdateHook(this));
+  
   if (useGravity) {
-    ds->addInfluence(new uniformField(gravity));
+    ds->addObject(new uniformField(gravity));
   }
   
   if (verboseLevel >= SO_DEBUG) {
@@ -582,7 +583,7 @@ int evaluator::getEvComponentsByClassID(int classID, ptrList *l,
   return l->n;
 }
 
-void evaluator::createMetricsFromSpecs(void) {
+int evaluator::createMetricsFromSpecs(void) {
   for (int i = 0; i < metricSpec.numMetrics; i++) {
     // see if metric has already been created
     int found = 0;
@@ -598,6 +599,12 @@ void evaluator::createMetricsFromSpecs(void) {
       metricSpec.specs[i].idx = j;
     } else {
       metric *m = createMetricByName(metricSpec.specs[i].name);
+      if (!m) {
+	logError("evaluator::createMetricsFromSpecs");
+	logPrintf("  couldn't create metric of type %s\n",
+		  metricSpec.specs[i].name);
+	return 0;
+      }
       m->lowLimit = metricSpec.specs[i].min;
       m->highLimit = metricSpec.specs[i].max;
       m->scale = metricSpec.specs[i].scale;

@@ -791,7 +791,7 @@ int rockerBase::addDynamicConstraints(void) {
   }
 
   jc = new simpleJointConstraint(jt1, jt2, 0, 0, sense);
-  jt1->mech->ds->addConstraint(jc);
+  jt1->mech->ds->addObject(jc);
   return 1; 
 }
 

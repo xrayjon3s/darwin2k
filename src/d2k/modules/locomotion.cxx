@@ -106,7 +106,7 @@ int wheelModule::postInstantiationInit(void) {
     logWarning("wheelModule::postInstantiationInit(void)");
     logPrintf("  link %s has no parentJoint.\n", l->name);
     logPrintf("  module %s (ref = %d)\n", className(), ref);
-    winfo->wheelCoords = tcpPart->toOrigin;
+    winfo->wheelCoords = tcpPart->toLink;
 
     return 1;
   }

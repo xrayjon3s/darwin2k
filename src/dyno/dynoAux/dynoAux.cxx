@@ -159,7 +159,8 @@ dynoContactor *daInitializeObstacles(dynamicSystem *ds, const char *filename) {
     return 0;
   }
 
-  dynoContactor *dc = new dynoContactor(ds);
+  dynoContactor *dc = new dynoContactor();
+  ds->addObject(dc);
 
   if (obstacles && obstacles->n) {
     for (i = 0; i < obstacles->n; i++) {

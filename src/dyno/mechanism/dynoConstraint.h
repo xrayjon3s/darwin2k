@@ -124,7 +124,7 @@ public:
  * don't have time to write about it right now!  In the meantime, look
  * at the source for one of the derived classes to get you on your way.
  */
-class constraint : public synObject {
+class constraint : public dynoObject {
   friend constraintSolver;
   friend mechanism;
   friend dynamicSystem;
@@ -190,9 +190,6 @@ public:
   /// starting index in fd (donlp force vector)
   int fdindex;          
 
-  /// indicates whether constraint is active
-  int active;           
-
   /// indicates whether the constraint is in a system
   int inSystem;         
 
@@ -203,7 +200,7 @@ public:
   double kv;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(constraint);
-  DECLARE_PARENT_CLASS(synObject);
+  DECLARE_PARENT_CLASS(dynoObject);
 
   /// returns the starting index of the constraint in the constraintSolver.
   int index(void) const { return findex; }

@@ -150,7 +150,11 @@ evaluator *readFiles(const char *pmFilename, const char *evFilename) {
       logPrintf("  failed to read metrics\n");
       return NULL;
     }
-    ev->createMetricsFromSpecs();
+    if (!ev->createMetricsFromSpecs()) {
+      logError("evaluator::readFiles");
+      logPrintf("  createMetricsFromSpecs() failed\n");
+      return 0;
+    }
   }
 
   return ev;

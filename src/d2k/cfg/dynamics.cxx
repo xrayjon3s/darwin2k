@@ -85,7 +85,7 @@ int configuration::initializeDynamics(void) {
       if (!m->addDynamicConstraints()) {
 	if (dynamicVerboseLevel >= SO_ERRORS) {
 	  logError("configuration::initializeDynamics");
-	  logPrintf("%s->addConstraints returned 0.\n",
+	  logPrintf("%s->addObjects returned 0.\n",
 		    m->className());
 	  retval = 0;
 	}
@@ -214,13 +214,13 @@ void configuration::saveConstraintForces(void) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// int configuration::addConstraint(constraint *dc)
+// int configuration::addObject(constraint *dc)
 //
 //////////////////////////////////////////////////////////////////////
-int configuration::addConstraint(constraint *dc) {
+int configuration::addObject(constraint *dc) {
   if (!dc->createConstraintEquations()) {
     if (dynamicVerboseLevel >= SO_ERRORS) {
-      logError("configuration::addConstraint");
+      logError("configuration::addObject");
       logPrintf("constraint %p (%s)->createConstraintEquations() " 
 		"returned 0.\n", dc, dc->className());
     }
@@ -403,9 +403,9 @@ int configuration::addJointLimitConstraints(void) {
       joint *jt = c->getJoint(j);
       if (jt->useLimits) {
 	limitConstraint *lc = new limitConstraint(this, c, j);
-	if (!addConstraint(lc)) {
+	if (!addObject(lc)) {
 	  logError("configuration::addJointLimitConstraints");
-	  logPrintf("  addConstraint() failed for limit constraint\n");
+	  logPrintf("  addObject() failed for limit constraint\n");
 	  logPrintf("  chain = %d  joint = %d\n", i, j);
 	  return 0;
 	}
@@ -426,9 +426,9 @@ int configuration::addJointStictionConstraints(void) {
       if (jt->stiction() > 0) {
 	jointStictionConstraint *lc = 
 	  new jointStictionConstraint(this, c, j, jt->stiction());
-	if (!addConstraint(lc)) {
+	if (!addObject(lc)) {
 	  logError("configuration::addJointStictionConstraints");
-	  logPrintf("  addConstraint() failed for stiction constraint\n");
+	  logPrintf("  addObject() failed for stiction constraint\n");
 	  logPrintf("  chain = %d  joint = %d\n", i, j);
 	  return 0;
 	}

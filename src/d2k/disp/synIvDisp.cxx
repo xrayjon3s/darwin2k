@@ -619,7 +619,7 @@ int linkDisplay::makeDisplay(enum synIvDisplay::axesDisplayType showAxes,
 	connector *c = p->getConnector(j);
 	if (showAxes & synIvDisplay::PARTS) {
 	  axes = addAxes2(separator, blue,
-			  p->toOrigin*c->frame, 0.2); 
+			  p->toLink*c->frame, 0.2); 
 	  synDisp->partAxes.addPtr(axes);
 	}
 	
@@ -627,22 +627,22 @@ int linkDisplay::makeDisplay(enum synIvDisplay::axesDisplayType showAxes,
 	  switch(c->getConnection()->type) {
 	  case connection::RIGID:
 	    axes = addAxes2(separator, yellow,
-			    p->toOrigin*c->frame, 0.3);
+			    p->toLink*c->frame, 0.3);
 	    break;
 	  case connection::TRANSLATING:
 	    axes = addAxes2(separator, purple,
-			    p->toOrigin*c->frame, 0.3);
+			    p->toLink*c->frame, 0.3);
 	    break;
 	  case connection::ROTATING:
 	    axes = addAxes2(separator, red,
-			    p->toOrigin*c->frame, 0.3);
+			    p->toLink*c->frame, 0.3);
 	    break;
 	  }
 	  synDisp->usedAxes.addPtr(axes);
 	} 
 	if (!c->getConnection() && (showAxes & synIvDisplay::FREE)) {
 	  SoSeparator *axes = addAxes2(separator, green,
-				       p->toOrigin*c->frame, 0.3); 
+				       p->toLink*c->frame, 0.3); 
 	  synDisp->freeAxes.addPtr(axes);
 	}
       }

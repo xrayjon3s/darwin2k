@@ -258,7 +258,7 @@ void link::createGeometryFromParts(void) {
     if (p->mpolyList) {
       for (j = 0; j < p->mpolyList->n; j++) {
 	mpoly *mp = p->getMPoly(j);
-	p->l->addMPoly(mp, p->toOrigin);
+	p->l->addMPoly(mp, p->toLink);
       }
     }
 
@@ -278,7 +278,7 @@ void link::createGeometryFromParts(void) {
 	// otherwise, the part doesn't appear in the low-detail model
 	// NOTE: the last argument of '1' means it's a low-detail poly
 	for (j = 0; j < p->bpolyList->n; j++) {
-	  p->l->addMPoly(p->getBPoly(j), p->toOrigin, BOUNDING);
+	  p->l->addMPoly(p->getBPoly(j), p->toLink, BOUNDING);
 	}
       } else {
 	// no low-detail model, so use normal one.
@@ -306,7 +306,7 @@ void link::createGeometryFromParts(void) {
 	// otherwise, the part doesn't appear in the low-detail model
 	// NOTE: the last argument of '1' means it's a low-detail poly
 	for (j = 0; j < p->dpolyList->n; j++) {
-	  p->l->addMPoly(p->getDPoly(j), p->toOrigin, DISPLAY);
+	  p->l->addMPoly(p->getDPoly(j), p->toLink, DISPLAY);
 	}
       } else {
 	// no low-detail model, so use normal one.

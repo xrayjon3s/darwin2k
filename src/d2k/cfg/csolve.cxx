@@ -2026,7 +2026,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
       gaveUp = 0;
 
       for (i = 0; i < constraints.n; i++) {
-	int addConstraint = 0;
+	int addObject = 0;
 	constraint *c = (constraint *)(constraints.list[i]);
 
 	for (j = 0; j < c->dim(); j++) {
@@ -2038,10 +2038,10 @@ int constraintSolver::computeForces(ptrList *bconstraints,
 	    if (!doFriction) continue;
 	    // if this is the first time through, add this constraint
 	    // to initialize the index sets
-	    if (firstTime) addConstraint = 1;
+	    if (firstTime) addObject = 1;
 	  } 
-	  if (firstTime && !doFriction && !c->isBilateral()) addConstraint = 1;
-	  if (addConstraint || !c->satisfied(a, f, j)) {
+	  if (firstTime && !doFriction && !c->isBilateral()) addObject = 1;
+	  if (addObject || !c->satisfied(a, f, j)) {
 	    if (verboseLevel >= SO_DEBUG) {
 	      logPrintf("constraint %d, (%s) dim %d (d = %d) not satisfied\n",
 			i, c->className(), j, j+c->findex);
@@ -2272,17 +2272,17 @@ int constraintSolver::computeForcesIter(ptrList *bconstraints,
       gaveUp = 0;
 
       for (i = 0; i < constraints.n && U.n == 0; i++) {
-	int addConstraint = 0;
+	int addObject = 0;
 	constraint *c = (constraint *)(constraints.list[i]);
 	for (j = 0; j < c->dim(); j++) {
 	  if (c->isFrictional(j+c->findex)) {
 	    if (((frictionContact *)c)->sliding) continue;
 	    hasFriction = 1;
 	    if (!doFriction) continue;
-	    if (firstTime) addConstraint = 1;
+	    if (firstTime) addObject = 1;
 	  } 
-	  if (firstTime && !doFriction) addConstraint = 1;
-	  if (addConstraint || !c->satisfied(a, f, j)) {
+	  if (firstTime && !doFriction) addObject = 1;
+	  if (addObject || !c->satisfied(a, f, j)) {
 	    if (verboseLevel >= SO_DEBUG) {
 	      logPrintf("constraint %d, (%s) dim %d (d = %d) not satisfied\n",
 			i, c->className(), j, j+c->findex);

@@ -208,8 +208,8 @@ int joint::init(mechanism *Mech) {
 
   if (l1->parent == l0) {
     sense = 1;
-    bframe0 = c0->p->toOrigin * c0->frame;
-    bframe1 = c1->p->toOrigin * c1->frame;
+    bframe0 = c0->p->toLink * c0->frame;
+    bframe1 = c1->p->toLink * c1->frame;
   } else if (l0->parent == l1) {
     link *ltemp = l0;
     l0 = l1;
@@ -217,8 +217,8 @@ int joint::init(mechanism *Mech) {
 
     sense = 0;
 
-    bframe0 = c1->p->toOrigin * c1->frame;
-    bframe1 = c0->p->toOrigin * c0->frame;
+    bframe0 = c1->p->toLink * c1->frame;
+    bframe1 = c0->p->toLink * c0->frame;
   } else {
     logError("joint::init");
     logPrintf("  can't determine link order.\n");

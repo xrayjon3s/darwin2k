@@ -158,7 +158,7 @@ int tetherModule::addDynamicConstraints(void) {
     return 0;
   }
 
-  reel->mech->ds->addConstraint(tc);
+  reel->mech->ds->addObject(tc);
 
   double currentLen = abs(reelBase->l->T(bodyPt) - anchorPt);
   l0 = currentLen - reel->pos(0)/r;

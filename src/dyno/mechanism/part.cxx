@@ -102,10 +102,10 @@ part::~part(void) {
 
 quaternion part::convertToLinkCoords(quaternion &partQ) {
   tmatrix rot(partQ); 
-  rot = toOrigin*rot;
+  rot = toLink*rot;
 
-  quaternion toOriginQ(toOrigin);
-  quaternion qlink2 = toOriginQ*partQ;
+  quaternion toLinkQ(toLink);
+  quaternion qlink2 = toLinkQ*partQ;
 
   quaternion qlink(rot); 
   if (abs(qlink2-qlink) > 1e-6) {

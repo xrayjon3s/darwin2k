@@ -91,14 +91,18 @@ int controller::init(configuration *Cfg) {
     inf = new dofInfluence(mech, &Tcmd);
   }
   inf->verboseLevel = verboseLevel;
-  if (!mech->ds->addInfluence(inf)) {
+  if (!mech->ds->addObject(inf)) {
     logError("controller::init");
     logPrintf("  couldn't add influence to system\n");
     return 0;
   }
 
-  timer = new dynoTimer(mech->ds, ctrlTimerCB, maxDt(),
-			this);
+  timer = new dynoTimer(ctrlTimerCB, maxDt(), this);
+  if (!mech->ds->addObject(timer)) {
+    logError("controller::init");
+    logPrintf("  dynamicSystem::addObject() failed for timer.\n");
+    return 0;
+  }
   timer->alwaysUpdate = alwaysUpdate;
   if (ddStatusFlag == SO_ERRORS) {
     logError("controller::init");

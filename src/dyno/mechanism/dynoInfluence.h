@@ -59,31 +59,19 @@
  * is deleted.  To enforce this, the destructor is a protected method, so
  * influences cannot be created except by the new operator. 
  */
-class dynoInfluence : public synObject {
+class dynoInfluence : public dynoObject {
   friend dynamicSystem;
 
-protected:
-  /// protected constructor.  ds gets set by dynamicSystem::addInfluence
-  dynoInfluence(void) { ds = NULL; active = 1; }
-
-  /// destructor
-  ~dynoInfluence(void) {
-    if (ds) ds->deleteInfluence(this);
-    ds = NULL;
-  }
-
 public:
-  /// the dynamic system to which the influence belongs
-  dynamicSystem *ds;
-
-  /// indicates whether the influece is currently active
-  int active;
-
   MAKE_ABSTRACT_COVER_FUNCTIONS(dynoInfluence);
   DECLARE_PARENT_CLASS(synObject);
   
   /// applies forces/torques to mechanism(s); should be supplied by subclasses
   virtual int apply(void) = 0;
+  
+  dynoInfluence(void) {
+    objType = dynamicSystem::INFLUENCE;
+  }
 };
 
 //######################################################################
@@ -112,7 +100,9 @@ class dofInfluence : public dynoInfluence {
   vector *Tcmd;
 
   /// constructor.  mech and Tcmd must be set later
-  dofInfluence(void) { mech = NULL; Tcmd = NULL; }
+  dofInfluence(void) { 
+    mech = NULL; Tcmd = NULL; 
+  }
 
   /// constructor
   dofInfluence(mechanism *M, vector *tcmd) { mech = M; Tcmd = tcmd; }
@@ -310,21 +300,16 @@ class compliantContactForce : public dynoInfluence {
  * the limitForces() method for each limiter after applying all
  * influences.  This provides a hook for limiting actuator torques
  * in specialized manners. */
-class dynoLimiter : public synObject {
+class dynoLimiter : public dynoObject {
  protected:
   dynoLimiter(void) {
     ds = NULL; active = 1;
-  }
+    objType = dynamicSystem::LIMITER;
+  } 
 
  public:
-  /// the dynamic system to which the limiter belongs
-  dynamicSystem *ds;
-
-  /// indicates whether the influece is currently active
-  int active;
-
   MAKE_ABSTRACT_COVER_FUNCTIONS(dynoLimiter);
-  DECLARE_PARENT_CLASS(synObject);
+  DECLARE_PARENT_CLASS(dynoObject);
 
   /// destructor
   ~dynoLimiter(void) {

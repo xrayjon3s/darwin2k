@@ -56,7 +56,7 @@ DEFINE_CLASS_ID(rollingContact);
 //
 //////////////////////////////////////////////////////////////////////
 
-constraint::constraint(void) { 
+constraint::constraint(void) {
   mech = NULL; findex = fdindex = iindex = eindex = -1; cDotTol = CDOT_TOL; 
   _hasPosLimit = NULL;
   maxForce = NULL;
@@ -67,6 +67,7 @@ constraint::constraint(void) {
   otherMechs = NULL;
   inSystem = 0;
   frec = NULL;
+  objType = dynamicSystem::CONSTRAINT;
 }
 
 constraint::~constraint(void) {
@@ -2820,7 +2821,7 @@ int addJointConstraints(mechanism *m, ptrList *jointConstraints) {
       limitConstraint *jlc = new limitConstraint(jt, j);
       jlc->verboseLevel = constraintVerboseLevel;
 
-      if (!m->ds->addConstraint(jlc)) {
+      if (!m->ds->addObject(jlc)) {
 	logError("mechanism::addJointConstraints");
 	logPrintf("  failed add constraint for joint %d, dim %d\n", i, j);
 	delete jlc;

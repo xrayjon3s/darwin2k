@@ -245,7 +245,7 @@ public:
   int initializeComponents(paramParser &p);
 
   /// allocates and initializes metrics from metricSpecs
-  void createMetricsFromSpecs(void);
+  int createMetricsFromSpecs(void);
 
   /// resets the real-time clock
   void resetTimer(void);
