@@ -191,6 +191,9 @@ this:
 Or on systems that have the `env' program, you can do it like this:
      env CPPFLAGS=-I/usr/local/include LDFLAGS=-s ./configure
 
+The C++ compiler can be specified by setting the CXX environment variable.
+
+
 Compiling For Multiple Architectures
 ====================================
 
