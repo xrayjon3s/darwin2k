@@ -338,7 +338,7 @@ evaluator *initComm(char *moduleName) {
   debug = getenv("EVAL_DEBUG") ? 1 : 0;  
   logPrintf("Debug: %d\n", debug);
 
-  if (debug == 0 || !getenv("EVAL_NO_HANDLERS")) {
+  if (debug == 1 || getenv("EVAL_BOMB_HANDLERS")) {
     if (signal(SIGSEGV, (void (*)(int)) bombHandler) == SIG_ERR) {
       logError("initComm");
       logPrintf("Couldn't register SIGSEGV handler.\n");

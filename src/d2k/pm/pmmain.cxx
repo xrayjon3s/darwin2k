@@ -446,6 +446,10 @@ int processCmd(pmObject *obj, pmCmdMsg *msg) {
     if (resize && newSize < obj->params.popSize) {
       obj->pdb->increaseSize(obj->params.popSize);
     }
+    logPrintf("new max size = %d\n", obj->pdb->maxSize);
+    logPrintf("total cfgs: %d  feasible: %d  optimal: %d\n",
+	      obj->pdb->cfgs->n, obj->pdb->numFeasible,
+	      obj->pdb->optimalCfgs->n);
     break;
 
   case pmCmdMsg::WRITE_SETS:
@@ -462,10 +466,15 @@ int processCmd(pmObject *obj, pmCmdMsg *msg) {
     sprintf(str, "feasible%d.l", obj->currentIndividual);
     obj->composeFilename(str2, str);
     obj->pdb->writeFeasibleSet(str2);
+
+    writeScatterPlots(obj);
     break;
 
   case pmCmdMsg::SET_VAR:
-    if (!strcmp(msg->str, "runLimit")) {
+    if (!strcmp(msg->str, "rumTime")) {
+      runTime = (double) msg->ival;
+      logPrintf("  set runTime to %.1f\n", runTime);
+    } else if (!strcmp(msg->str, "runLimit")) {
       runLimit = msg->ival;
       logPrintf("  set runLimit to %d\n", runLimit);
     } else if (!strcmp(msg->str, "minLimit")) {
