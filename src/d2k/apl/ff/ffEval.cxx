@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: ffEval.cxx,v 1.16 2002/01/25 23:27:10 xrayjones Exp $
+//   $Id: ffEval.cxx,v 1.17 2002/01/28 03:44:54 xrayjones Exp $
 //
 // Change history:
 //   $Log: ffEval.cxx,v $
+//   Revision 1.17  2002/01/28 03:44:54  xrayjones
+//   Working on getting ff code working again
+//
 //   Revision 1.16  2002/01/25 23:27:10  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -102,7 +105,7 @@ int ffEvaluator::postComponentCreationHook(void) {
 
 
 int ffEvaluator::init(ptrList *Cfgs) {
-  if (!pathEvaluator::init(Cfgs)) return -1;
+  if (!pathEvaluator::init(Cfgs)) return 0;
 
   for (int i = 0; i < d2kComponents.n; i++) {
     d2kComponent *c = getComponent(i);
@@ -296,6 +299,8 @@ int ffEvaluator::evaluateConfiguration(void) {
 	lastProgressTime = ds->currentTime();
 	madeProgress = 1;
       }
+#if 0
+      // FIXME
       if (dynamicsActive && abs(sat->l->x - satStartPos) > 0.5) {
 	reachedEnd = 0;
 	failed = 1;
@@ -304,6 +309,7 @@ int ffEvaluator::evaluateConfiguration(void) {
 	}
 	break;
       }
+#endif
     } while (!reachedEnd && /*ds->madeProgress &&*/ 
 	     (ds->currentTime() - lastProgressTime < 1.0) &&
 	     ds->currentTime() < timeout && !checkTimeout() && 

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: sriController.cxx,v 1.13 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: sriController.cxx,v 1.14 2002/01/28 03:44:54 xrayjones Exp $
 //
 // Change history:
 //   $Log: sriController.cxx,v $
+//   Revision 1.14  2002/01/28 03:44:54  xrayjones
+//   Working on getting ff code working again
+//
 //   Revision 1.13  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -216,6 +219,8 @@ int sriController::madeProgress(double currentTime) {
 }
 
 int sriController::simInit(d2kSimulator *Sim) {
+  int i;
+
   if (!controller::simInit(Sim)) {
     logError("sriController::simInit");
     logPrintf("  controller::simInit() failed\n");
@@ -282,10 +287,24 @@ void sriController::setMode(sriControllerMode m) {
 
 int sriController::computeTorqueCommand(double currentTime,
 					int &accComputed) {
+  int i;
+
+
   computeAccelerationCommand(currentTime);
   if (jtCtrl) {
     Tcmd = 0;
     accComputed = 0;
+
+    for (i = 0; i < velCmd.size(); i++) {
+      joint *jt = cfg->getJointByDOF(i);
+      if (!jt) continue;
+      singleJointController *sjc = jtCtrl->ctrl(jt);
+      if (sjc->getMode() != singleJointController::VELOCITY) {
+	sjc->setVelocityCommand(velCmd(i));
+      } else {
+	jtCtrl->ctrl(jt)->v = velCmd(i);
+      }
+    }
   } else {
     mech->getDynamicEquations(NULL, NULL);
     Tcmd = mech->M*accCmd + mech->V;

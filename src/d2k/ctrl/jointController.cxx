@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: jointController.cxx,v 1.22 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: jointController.cxx,v 1.23 2002/01/28 03:44:54 xrayjones Exp $
 //
 // Change history:
 //   $Log: jointController.cxx,v $
+//   Revision 1.23  2002/01/28 03:44:54  xrayjones
+//   Working on getting ff code working again
+//
 //   Revision 1.22  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -224,6 +227,7 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
 		idx, torque, v, vfilt);
       logPrintf("  errorI: %.2f  kv: %.1f  kvi: %.1f  kvt: %.1f\n",
 		errorI, kv, kvi, kvt);
+      if (jt->isLocked(0)) logPrintf("  ***locked\n");
     }
     break;
 

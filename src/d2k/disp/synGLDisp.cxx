@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: synGLDisp.cxx,v 1.61 2002/01/27 17:28:57 xrayjones Exp $
+//   $Id: synGLDisp.cxx,v 1.62 2002/01/28 03:44:54 xrayjones Exp $
 //
 // Change history:
 //   $Log: synGLDisp.cxx,v $
+//   Revision 1.62  2002/01/28 03:44:54  xrayjones
+//   Working on getting ff code working again
+//
 //   Revision 1.61  2002/01/27 17:28:57  xrayjones
 //   Added pathGLDisplay
 //
@@ -1171,8 +1174,9 @@ int pathGLDisplay::updateAndDraw(void) {
 
   glPushAttrib(GL_LINE_BIT);
   glPushAttrib(GL_LIGHTING_BIT);
-  glShadeModel(GL_FLAT);
-  glDisable(GL_LIGHTING);
+  glPushAttrib(GL_ENABLE_BIT);
+  //glShadeModel(GL_FLAT);
+  //glDisable(GL_LIGHTING);
   glLineWidth(2.0);
 
   if (!p->active) return 1;
@@ -1195,6 +1199,7 @@ int pathGLDisplay::updateAndDraw(void) {
   }
   glEnd();
 
+  glPopAttrib();
   glPopAttrib();
   glPopAttrib();
 

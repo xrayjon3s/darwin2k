@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: ffController.cxx,v 1.11 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: ffController.cxx,v 1.12 2002/01/28 03:44:54 xrayjones Exp $
 //
 // Change history:
 //   $Log: ffController.cxx,v $
+//   Revision 1.12  2002/01/28 03:44:54  xrayjones
+//   Working on getting ff code working again
+//
 //   Revision 1.11  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -39,6 +42,7 @@
 #include <svd.h>
 #include <sri.h>
 #include <ffController.h>
+#include <jointController.h>
 #include <dynoSvals.h> //TEMP
 
 DEFINE_CLASS_ID(ffController);
@@ -183,6 +187,24 @@ int ffController::computeTorqueCommand(double currentTime,
 				       int &computedAcc) {
   computeAccelerationCommand(currentTime);
 
+  if (jtCtrl) {
+    int i;
+    Tcmd = 0;
+
+    PRINT_VECTOR(velCmd);
+    for (i = 0; i < velCmd.size(); i++) {
+      joint *jt = cfg->getJointByDOF(i);
+      if (!jt) continue;
+      singleJointController *sjc = jtCtrl->ctrl(jt);
+      if (sjc->getMode() != singleJointController::VELOCITY) {
+	sjc->setVelocityCommand(velCmd(i));
+      } else {
+	jtCtrl->ctrl(jt)->v = velCmd(i);
+      }
+    }
+    return 1;
+  }
+
   extractMassMatrixBlocks();
 
   // compute acceleration of base, assuming 0 base torque
@@ -252,6 +274,7 @@ int ffController::computeAccelerationCommand(double currentTime) {
   //bzero(&cfg->vel(0), 6*sizeof(double));
   dx = (*cfg->J) * cfg->vel;
   bzero(unusedRows, cfg->outputDOFs*sizeof(int));
+  velCmd = 0;
 
   // compute desired endpoint velocities
   for (j = 0; j < cfg->numEndPoints(); j++) {
@@ -400,6 +423,7 @@ int ffController::computeAccelerationCommand(double currentTime) {
   cfg->getCostVector(cost);
   cfg->getMaxVelocityVector(maxVel);
 
+#if 0
   // make sure max joint velocity is reasonable 
   for (j = 0; j < vc.size(); j++) {
     double jtVel = fabs(vc(j))/cost(j+baseSize);
@@ -409,9 +433,9 @@ int ffController::computeAccelerationCommand(double currentTime) {
       if (tempScale < scale) scale = tempScale;
     }
   }  
+#endif
 
   vc *= scale;
-
 
   //////////////////////////////////////////////////////
   // compute the acceleration command
@@ -432,6 +456,9 @@ int ffController::computeAccelerationCommand(double currentTime) {
 
   bzero(&accCmd(0), baseSize*sizeof(double));  // can probably do w/o this
   bcopy(&ac(0), &accCmd(baseSize), chainSize*sizeof(double)); 
+
+  bzero(&velCmd(0), baseSize*sizeof(double));  
+  bcopy(&vc(0), &velCmd(baseSize), chainSize*sizeof(double)); 
 
   return 1;
 }

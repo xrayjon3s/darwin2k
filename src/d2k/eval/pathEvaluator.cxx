@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pathEvaluator.cxx,v 1.18 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: pathEvaluator.cxx,v 1.19 2002/01/28 03:44:54 xrayjones Exp $
 //
 // Change history:
 //   $Log: pathEvaluator.cxx,v $
+//   Revision 1.19  2002/01/28 03:44:54  xrayjones
+//   Working on getting ff code working again
+//
 //   Revision 1.18  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -86,9 +89,9 @@ pathEvaluator::~pathEvaluator(void) {
 //
 //////////////////////////////////////////////////////////////////////
 int pathEvaluator::init(ptrList *Cfgs) {
-  int i;
+  int i, retval = 1;
 
-  int retval = evaluator::init(Cfgs);
+  if (!evaluator::init(Cfgs)) return 0;
 
   startState = new vector *[numBasePoses];
   basePose = new double *[numBasePoses];
@@ -473,6 +476,11 @@ int pathEvaluator::evaluateConfiguration(void) {
 
 
     for (pathnum = 0; pathnum < numBasePoses; pathnum++) {
+      // clear paths
+      for (i = 0; i < cfg->numEndPoints(); i++) {
+	cfg->setToolPath(i, NULL);
+      }
+
       if (pathnum < foundPoses) {
 	if (verboseLevel >= SO_INFO) {
 	  logPrintf("base pose %d\n", pathnum);
@@ -508,6 +516,16 @@ int pathEvaluator::evaluateConfiguration(void) {
 	}
 #endif 
 	p->reset();
+      }
+
+      // lock unused chains
+      for (i = 0; i < cfg->numEndPoints(); i++) {
+	endPointRec *endPt = cfg->getEndPoint(i);
+	if (endPt->p) {
+	  cfg->setLockFromEndpoint(endPt, 0, 0);
+	} else {
+	  cfg->setLockFromEndpoint(endPt, 1, 0);
+	}
       }
 
       reachedEnd = 0;

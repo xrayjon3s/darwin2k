@@ -4,6 +4,8 @@
 	       (var 0.001 0.05 3 1))
 	      ((const 2 (1 0 left  (var 0 270 2 2)))
 	       (const 3 (1 0 right  (var 0 270 2 2)))
+	       (const 4 (1 0 left  (var 0 270 2 2)))
+	       (const 5 (1 0 right  (var 0 270 2 2)))
 	       (const 6 (1 0 left (var 0 270 2 2)))
 	       (const 7 (1 0 right (var 0 270 2 2)))))
  (hollowTube hollowTube ((var 0 1 2 0)

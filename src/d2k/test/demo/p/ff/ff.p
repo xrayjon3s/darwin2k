@@ -1,11 +1,23 @@
 char evalType[80] = "ffEvaluator"; 
 char componentDBFilename[80] = "p/ff/ffDB";
 
+int useKinematicFriction = 1;
 int lowDetailTubeNumSides = 12;
 int preventInitialPose = 1;
+int addJointLimitConstraints = 0;
 
 int useSVDforSRI = 0;
 int svdTryOrder = 0;
+
+#cfg0
+double initPosX = 0.0;
+double initPosY = 2.5;
+double initPosZ = 1.5;
+double initQR = 0.7071;
+double initQI = 0.7071;
+double initQJ = 0.0;
+double initQK = 0.0;
+
 
 #libraries
 int numLibs = 1;
@@ -113,7 +125,7 @@ double originOrientationK = 0.0;
 
 /***********************************************************************/ 
 #ffEvaluator
-int useLock = 0;
+int useLock = 1;
 double initTime = 25.0;
 int numKinematicPaths = 2;
 
@@ -147,7 +159,7 @@ char class[80] = "ffController";
 
 int enabled = 1;
 char label[80] = "ffController";
-double maxDt = 0.03;
+double maxDt = 0.01;
 double mu = 0.1;
 double lambda0 = 0.01;
 double minRate = 0.0001;
@@ -155,6 +167,7 @@ int verboseLevel = 1;
 int doGradientDescent = 0;
 double gradientStepSize = 0.0;
 double ignoreLimitThresh = 1.0;
+/*char jointControllerName[80] = "jointController";*/
 
 /***********************************************************************/ 
 #component3
@@ -267,17 +280,18 @@ int enabled = 1;
 double M_PI = 3.1415;
 double TO_RAD = 0.017453293;
 
+int verboseLevel = 1;
 int np = 1;
 int endPtNum = 0;
 int pathNum = 2;
 int usePayload = 0;
-double tol = 0.01; 
-double vTol = 0.02;
-double angleTol = (0.5*TO_RAD);
-double vel = 1.0;
-double maxAcc = 6.0;
+double tol = 0.05; 
+double vTol = 0.5;
+double angleTol = (10.0*TO_RAD);  
+double vel = 0.5;                
+double maxAcc = 4.0;
 double omega = (0.5*M_PI);
-double maxOmegaDot = (2.0*M_PI);
+double maxOmegaDot = (5.0*M_PI);
 char relativePayloadLabel[80] = "ffSatellite";
 int payloadConnectorID = 0;
 char pathFilename[80] = "p/ff/ffPathToSat";
@@ -297,13 +311,13 @@ int np = 1;
 int endPtNum = 0;
 int pathNum = 3;
 int usePayload = 0;
-double tol = 0.005; 
-double vTol = 0.01;
-double angleTol = (0.5*TO_RAD);
-double vel = 0.1;
-double maxAcc = 1.0;
-double omega = (0.5*M_PI);
-double maxOmegaDot = (2.0*M_PI);
+double tol = 0.05; 
+double vTol = 0.5;
+double angleTol = (10.0*TO_RAD);  /* was 0.5 */
+double vel = 0.1;                /* was 0.1 */
+double maxAcc = 1.0;             /* was 0.25 */
+double omega = (0.5*M_PI);       /* was 0.5 */
+double maxOmegaDot = (4.0*M_PI); /* was 2.0 */
 char relativePayloadLabel[80] = "ffSatellite";
 int payloadConnectorID = 0;
 char pathFilename[80] = "p/ff/ffGraspPath";
@@ -628,3 +642,9 @@ char pathLabel[80] = "ORUPath4";
 int endPtNum1 = 1;
 int endPtNum2 = 0;
 
+#component24
+char class[80] = "jointController";
+char label[80] = "jointController";
+int enabled = 1;
+char gainFilename[80] = "p/ff/gains.dat";
+int verboseLevel = 1;

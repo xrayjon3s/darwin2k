@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: path.cxx,v 1.8 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: path.cxx,v 1.9 2002/01/28 03:44:54 xrayjones Exp $
 //
 // Change history:
 //   $Log: path.cxx,v $
+//   Revision 1.9  2002/01/28 03:44:54  xrayjones
+//   Working on getting ff code working again
+//
 //   Revision 1.8  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -518,7 +521,7 @@ int path::getTargetPoint(const triple &pos, const quaternion &q,
   }
   if (verboseLevel >= SO_INFO && currentPt != targetPt) {
     logPrintf("%s: targetPt = %d  tol = %.3f\n", label, targetPt, 
-	   tol[useSameTol ? 0 : targetPt]);
+	   tol[0]);
   }
 
   if (targetPt == np-1) {

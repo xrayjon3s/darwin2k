@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: joint.cxx,v 1.43 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: joint.cxx,v 1.44 2002/01/28 03:44:54 xrayjones Exp $
 //
 // Change history:
 //   $Log: joint.cxx,v $
+//   Revision 1.44  2002/01/28 03:44:54  xrayjones
+//   Working on getting ff code working again
+//
 //   Revision 1.43  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -1106,7 +1109,7 @@ int joint::setLock(int jdim, int newStatus) {
   if (accS && accS[jdim]) {
     accS[jdim]->v[offset+jdim+1] = 1-newStatus;
   }
-	
+
   if (mech && !mech->setLock(offset+jdim, newStatus ? 1 : 0)) {
     logError("joint::setLock");
     logPrintf("  mechanism::setLock failed\n");

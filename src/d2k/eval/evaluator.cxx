@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: evaluator.cxx,v 1.48 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: evaluator.cxx,v 1.49 2002/01/28 03:44:54 xrayjones Exp $
 //
 // Change history:
 //   $Log: evaluator.cxx,v $
+//   Revision 1.49  2002/01/28 03:44:54  xrayjones
+//   Working on getting ff code working again
+//
 //   Revision 1.48  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -145,7 +148,7 @@ int evaluator::postCfgInitHook(void) {
   setPauseState(startPaused);
 
   if (taskParamRecs.n > 0) {
-    configuration *c = getCfg(i);
+    configuration *c = getCfg(0);
     if (cfgs.n > 0) {
       logWarning("evaluator::postCfgInitHook");
       logPrintf("  only using task parameters from first configuration.\n");

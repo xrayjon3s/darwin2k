@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: configuration.cxx,v 1.42 2002/01/27 06:38:34 xrayjones Exp $
+//   $Id: configuration.cxx,v 1.43 2002/01/28 03:44:54 xrayjones Exp $
 //
 // Change history:
 //   $Log: configuration.cxx,v $
+//   Revision 1.43  2002/01/28 03:44:54  xrayjones
+//   Working on getting ff code working again
+//
 //   Revision 1.42  2002/01/27 06:38:34  xrayjones
 //   Lots of changes for multi-cfg stuff
 //
@@ -356,6 +359,7 @@ void configuration::addEndpoint(toolModule *tool) {
   newPt->usePayload = 0;
   newPt->useAppliedForce = 0;
   newPt->rowOffset = endPoints->n*6;
+  newPt->plConstraint = NULL;
 
   endPoints->addPtr(newPt);
 }
@@ -1171,11 +1175,25 @@ int configuration::setPayload(int toolIndex, payload *pl) {
 }
 
 int configuration::setPayload(endPointRec *pt, payload *pl) {
+  int addConstraint = 0;
+
+  if (pt->pl && pt->plConstraint && pl != pt->pl) {
+    mech->ds->deleteObject(pt->plConstraint);
+    pt->plConstraint = NULL;
+    if (pl && mech->ds->useDynamics()) addConstraint = 1;
+  }
   pt->pl = pl;
-  if (pl) pt->usePayload = 1;
+  if (pl) {
+    pt->usePayload = 1;
+    if (mech->ds->useDynamics()) addConstraint = 1;
+  }
   else pt->usePayload = 0;
 
-  // FINISH - make dynamic attachment or whatever
+  if (addConstraint) {
+    // need to create a rigid attachment
+    pt->plConstraint = new rigidClosure(pt->l, pl->l, pt->tool->tcpPart, NULL);
+    mech->ds->addObject(pt->plConstraint);
+  }
   return 1;
 }
 
@@ -1217,7 +1235,7 @@ int configuration::updatePose(const quaternion &q, const triple &t) {
     endPointRec *endPt = getEndPoint(i);
     endPt->xworld = endPt->l->T(endPt->tool->xlink);
     endPt->qworld = endPt->l->Q*endPt->tool->qlink;
-    if (endPt->usePayload) {  
+    if (endPt->usePayload && !mech->ds->useDynamics()) {  
       endPt->pl->updatePose(endPt->xworld, endPt->qworld);
     }
   }
@@ -1302,7 +1320,7 @@ int configuration::updateStateFromMech(void) {
     endPointRec *endPt = getEndPoint(i);
     endPt->xworld = endPt->l->T(endPt->tool->xlink);
     endPt->qworld = endPt->l->Q*endPt->tool->qlink;
-    if (endPt->usePayload) {
+    if (endPt->usePayload && !mech->ds->useDynamics()) {
       endPt->pl->updatePose(endPt->xworld, endPt->qworld);
     }
   }

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-// $Id: configuration.h,v 1.48 2002/01/27 06:38:34 xrayjones Exp $
+// $Id: configuration.h,v 1.49 2002/01/28 03:44:54 xrayjones Exp $
 //
 // Change history:
 //   $Log: configuration.h,v $
+//   Revision 1.49  2002/01/28 03:44:54  xrayjones
+//   Working on getting ff code working again
+//
 //   Revision 1.48  2002/01/27 06:38:34  xrayjones
 //   Lots of changes for multi-cfg stuff
 //
@@ -74,6 +77,7 @@ class mechanism;
 class dynamicSystem;
 class dynoLimiter;
 class dynoContactor;
+class rigidClosure;
 
 class cfgComponent;
 class genericPath;
@@ -908,6 +912,11 @@ public:
 
   /// the payload attached to the TCP (when usePayload == 1)
   payload *pl;
+
+  /** a constraint to keep the payload attached to the TCP (not used
+   * during kinematic simulation) 
+   */
+  rigidClosure *plConstraint;
 };
 
 

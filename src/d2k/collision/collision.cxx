@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: collision.cxx,v 1.14 2002/01/27 17:02:20 xrayjones Exp $
+//   $Id: collision.cxx,v 1.15 2002/01/28 03:44:54 xrayjones Exp $
 //
 // Change history:
 //   $Log: collision.cxx,v $
+//   Revision 1.15  2002/01/28 03:44:54  xrayjones
+//   Working on getting ff code working again
+//
 //   Revision 1.14  2002/01/27 17:02:20  xrayjones
 //   Fixed collisionDetector bug
 //
@@ -146,6 +149,8 @@ int collisionDetector::init(ptrList *Cfgs) {
       }
       return 0;
     }
+  } else {
+    dc = daAddContactor(sim->ds);
   }
 
   for (j = 0; j < cfgs.n; j++) {
