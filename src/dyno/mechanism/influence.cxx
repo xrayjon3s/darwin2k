@@ -159,7 +159,7 @@ int compliantContactForce::apply(void) {
   triple t = l->T(bodyPt);
   double disp = (t - worldPt)*n;
   double f = (-kp)*disp;
-  triple vc = l->Tdot(bodyPt);
+  triple vc = l->Tdot(worldPt);
   double v = vc * n;
   triple vp = vc - v*n;
   double kvLim = v < 0 ? fabs(f) : 0.5*fabs(f);
@@ -168,18 +168,18 @@ int compliantContactForce::apply(void) {
   if (kvLim > kv) kvLim = kv;
 
   if (1 || verboseLevel >= SO_DEBUG) {
-    logPrintf("\ncompliantContactForce::apply():\n");
+    logPrintf("\ncompliantContactForce::apply() link %d:\n", l->idx);
     logPrintf("disp: %.3f  v: %.3f  f: %.3f kvLim: %.3f\n", disp, v, f,
 	      kvLim);
   }
 
-  if (v > 0.02) {
+  if (v > 0.002) {
     f -= kvLim;
-  } else if (v < -0.02) {
+  } else if (v < -0.002) {
     f += kvLim;
   }
 
-  if (abs(vp) > 0.01 && f > 0) {
+  if (abs(vp) > 0.001 && f > 0) {
     // add frictional force
     fp = (-0.5*fabs(f))*vp/abs(vp);
   }
@@ -189,7 +189,7 @@ int compliantContactForce::apply(void) {
   l->Fext += f*n;
   logPrintf("before adding fp: ");
   PRINT_TRIPLE(l->Fext);
-  l->addForce(fp, t);
+  l->addForce(fp, worldPt);
 
   if (1 || verboseLevel >= SO_DEBUG) {
     PRINT_TRIPLE(t);
