@@ -862,6 +862,7 @@ contactConstraint::contactConstraint(link *L, const triple &Xlink,
   accn = NULL;
 
   tol = Tol;
+  kp = 32; kv = 12;
 }
 
 contactConstraint::~contactConstraint(void) {
@@ -964,8 +965,6 @@ int contactConstraint::correctDrift(int i) const {
 
 int contactConstraint::violated(void) {
   double val = (xworld-cworld)*n;
-  PRINT_TRIPLE(xworld);
-  logPrintf("  %s: %.6f\n", className(), val);
   if (val > tol) return 1;
   if (val < -tol) return -1;
   return 0;

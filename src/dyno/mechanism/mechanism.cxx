@@ -2642,7 +2642,6 @@ int mechanism::checkViolations(void) {
     constraint *c = getUConstraint(i);
     temp = c->violated();
     if (temp < retval) retval = temp;
-    logPrintf("mechanism: temp = %d retval = %d\n", temp, retval);
     if (retval < 0) {
       //logPrintf("%s violated\n", c->className());
       return -1;

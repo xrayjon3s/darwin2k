@@ -37,7 +37,7 @@ public:
 dynoContactor::dynoContactor(dynamicSystem *DS) : dynoComponent(DS) {
   cd = new dynoCollisionDetector;
   checkViolations = 1;
-  tol = 1e-3;
+  tol = 3e-3;
 }
 
 //////////////////////////////////////////////////////////////////////

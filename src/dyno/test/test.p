@@ -25,9 +25,9 @@ double initPosX = -0.2;
 double initPosY = 0.3;
 double initPosZ = 0.1;
 
-double viscousFriction = 2;
-double dryFriction = 2;
-double inertia = 1;
+double viscousFriction = -2;
+double dryFriction = -2;
+double inertia = -1;
 
 int addTimer = 0;
 int printState = 0;
@@ -36,9 +36,11 @@ int printState = 0;
 int readObstacles = 1;
 int dcAddLinks = 0;
 char obstacleFilename[80] = "plane.dat";
+int useRolling = 0;
+
 
 int lockJoint = -1;
-int addJointLimits = 1;
+int addJointLimits = 0;
 
 /* spring stuff */
 int useSpring = 0;

@@ -876,7 +876,7 @@ public:
   
   contactConstraint(void) { 
     mech = NULL; l = NULL; tol = 1e-3; 
-    kp = 16; kv = 8;
+    kp = 32; kv = 12;
   }
   contactConstraint(link *L,
 		    const triple &xlink, const triple &cworld,

@@ -367,6 +367,7 @@ double dynoSolver::adaptiveStep(double dt) {
   int violated = 0;
   int origViolated = 0;
   int checkTimers = 0;
+  double lastMeasuredDt = -1;
 
   if (nextTimerUpdate < 0) {
     ds->checkTimers(currentTime, nextTimerUpdate);
@@ -541,6 +542,11 @@ double dynoSolver::adaptiveStep(double dt) {
       }
 
       lastDt *= ratio;
+      lastMeasuredDt = lastDt;
+    } else {
+      // had an interruption; go ahead and switch back to the
+      // last timestep whose error we computed
+      if (lastMeasuredDt > 0) lastDt = lastMeasuredDt;
     }
     totalSteps++;
     numTotalSteps++;

@@ -22,6 +22,7 @@ dynoTimer *timer = NULL;
 dynoContactor *dc = NULL;
 int dcAddLinks = 0;
 int readObstacles = 0;
+int useRolling = 0;
 
 void setInertia(mechanism *m) {
   int j, k, sum;
@@ -211,18 +212,21 @@ int test6(void) {
       dynoWheelInfo *winfo = 
 	new dynoWheelInfo(leftWheel->l, tmatrix::identity,
 			  0.1, 0.2);
-      if (!dc->addLink(leftWheel->l, dynoContactor::FRICTIONLESS,
-			      0.7, 0.5)) return 0;
-      //if (!dc->addRollingLink(leftWheel->l, dynoContactor::CYLINDER, 
-      //0.7, 0.5, winfo)) return 0;
+      
+      if (!useRolling && !dc->addLink(leftWheel->l, dynoContactor::POINT,
+				      0.7, 0.5)) return 0;
+      if (useRolling && !dc->addRollingLink(leftWheel->l, 
+					    dynoContactor::CYLINDER, 
+					    0.7, 0.5, winfo)) return 0;
 
       winfo = 
 	new dynoWheelInfo(rightWheel->l, tmatrix::identity,
 			  0.1, 0.2);
-      if (!dc->addLink(rightWheel->l, dynoContactor::FRICTIONLESS,
-			      0.7, 0.5)) return 0;
-      //if (!dc->addRollingLink(rightWheel->l, dynoContactor::CYLINDER, 
-      //0.7, 0.5, winfo)) return 0;
+      if (!useRolling && !dc->addLink(rightWheel->l, dynoContactor::POINT,
+				      0.7, 0.5)) return 0;
+      if (useRolling && !dc->addRollingLink(rightWheel->l, 
+					 dynoContactor::CYLINDER, 
+					 0.7, 0.5, winfo)) return 0;
     }
   }
 
@@ -296,6 +300,7 @@ int main(int argc, char *argv) {
   parser.QGET_INT(printState);
   parser.QGET_INT(readObstacles);
   parser.QGET_INT(dcAddLinks);
+  parser.QGET_INT(useRolling);
 
   if (parser.QGET_QUATERNION(initQ)) {
     PRINT_QUATERNION(initQ);
