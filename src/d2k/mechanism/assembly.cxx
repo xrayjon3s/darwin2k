@@ -52,7 +52,6 @@ void concatenateBodyPose(tmatrix &part, link *rb) {
 assembly::assembly(void) {
   root = NULL;
   parts = new ptrList(10);
-  constraints = new ptrList(10);
   connectors = new ptrList(10);
 }
 
@@ -69,7 +68,6 @@ assembly::~assembly(void) {
     getPart(i)->as = NULL;
   }
   delete parts;
-  delete constraints;
   delete connectors;
 }
 
@@ -426,9 +424,7 @@ void assembly::merge(assembly *other) {
     other->getPart(i)->as = this;
   }
   parts->merge(other->parts);
-  constraints->merge(other->constraints);
   other->parts->clear();
-  other->constraints->clear();
 }
 
 #if 0

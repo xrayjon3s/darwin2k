@@ -145,7 +145,7 @@ int evaluator::init(configuration *Cfg) {
     }
     return 0;
   }
-
+  
   if (verboseLevel >= SO_INFO) {
     printComponents(cfg);
     printLimits(cfg);

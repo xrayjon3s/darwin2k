@@ -27,6 +27,7 @@
 #include <components.h>
 #include <metric.h>
 #include <payload.h>
+#include <tether.h>
 
 dbClassList *moduleDBList = NULL;
 dbClassList *componentDBList = NULL;
@@ -78,6 +79,8 @@ int initializeModuleClasses(void) {
 	      scaraElbow::initializeDependencyTable);
   ADD_DB_TYPE(module, scaraElbow2, NULL);
   ADD_DB_TYPE(module, driveMotor, NULL);
+  ADD_DB_TYPE(module, tetherModule, 
+	      tetherModule::initializeDependencyTable);
 
   // links
   ADD_DB_TYPE(module, virtualLink, NULL);

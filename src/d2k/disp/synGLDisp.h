@@ -32,6 +32,7 @@ class tmatrix;
 class link;
 class payload;
 class obstacle;
+class tetherConstraint;
 class polyhedronObstacle;
 class evaluator;
 class configuration;
@@ -46,8 +47,10 @@ public:
   triple lookAt;
   triple vup;
   double nearClip, farClip, fov;
+  int xsize, ysize;
   int useLowDetail;
   int smoothShading;
+  int drawWorldAxes;
 
   synGLParams(void) {
     useLowDetail = 0;
@@ -59,6 +62,8 @@ public:
     farClip = 20;
     background[0] = background[1] = background[2] = 0;
     fov = 70.0;
+    drawWorldAxes = 0;
+    xsize = 640; ysize = 480;
   }
 };
 
@@ -103,6 +108,7 @@ public:
   virtual void printViewpoint(FILE *fp);
   virtual void parseDisplayVariables(paramParser *p);
   virtual void viewAll(void);
+  virtual void drawAxes(void);
 
   void setUpScene(void);
   void destroyDisplay(linkGLDisplay *bd);
@@ -206,6 +212,18 @@ public:
   ~polyObstacleGLDisplay(void);
 
   virtual int makeDisplay(void);
+  virtual int updateAndDraw(void);
+};
+
+class tetherGLDisplay : public objGLDisplay {
+public:
+  tetherConstraint *t;
+
+  MAKE_COVER_FUNCTIONS_NO_CONS(tetherGLDisplay);
+  DECLARE_PARENT_CLASS(objGLDisplay);
+  
+  tetherGLDisplay(tetherConstraint *t, synGLDisplay *synDisp);
+
   virtual int updateAndDraw(void);
 };
 

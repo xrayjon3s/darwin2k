@@ -12,6 +12,7 @@ int dynamicVerboseLevel = 1;
 int svdVerboseLevel = 1;
 
 double displayDt = 0.03; /* was 0.03 */
+double timeLimit = 20.0;
 
 /*
 double initR = 0.7071;
@@ -21,9 +22,10 @@ double initK = 0.0;
 */
 
 #synGLDisplay
+int verboseLevel = 2;
 int useLowDetail = 1;
 int smoothShading = 1; 
-int verboseLevel = 2;
+int drawWorldAxes = 1;
 double eyePosX = 1.0;
 double eyePosY = 1.0;
 double eyePosZ = 1.0;

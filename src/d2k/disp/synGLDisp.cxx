@@ -39,6 +39,7 @@
 #include <paramParse.h>
 #include <evaluator.h>
 #include <evComponent.h>
+#include <constraint.h>
 #include <GL/gl.h>
 #include <GL/glx.h>
 #include <GL/glu.h>
@@ -92,6 +93,7 @@ DEFINE_CLASS_ID(synGLDisplay);
 DEFINE_CLASS_ID(linkGLDisplay);
 DEFINE_CLASS_ID(objGLDisplay);
 DEFINE_CLASS_ID(payloadGLDisplay);
+DEFINE_CLASS_ID(tetherGLDisplay);
 DEFINE_CLASS_ID(polyObstacleGLDisplay);
 
 
@@ -172,6 +174,9 @@ synGLDisplay::~synGLDisplay(void) {
 void synGLDisplay::setUpScene(void) {
   FL_Coord w ,h ;
  
+
+  fl_set_form_size(glform->synGLForm, params.xsize, params.ysize);
+
   // Set some OpenGL parameters
   fl_get_winsize(glwin, &w, &h); 
   xsize = w;
@@ -268,6 +273,11 @@ int synGLDisplay::restoreViewpoint(void) {
 }
 
 void synGLDisplay::printViewpoint(FILE *fp) {
+  logPrintf("float backgroundR = %g\n", params.background[0]);
+  logPrintf("float backgroundR = %g\n", params.background[1]);
+  logPrintf("float backgroundR = %g\n", params.background[2]);
+  logPrintf("int xsize = %d\n", xsize);
+  logPrintf("int ysize = %d\n", ysize);
 }
 
 void synGLDisplay::viewAll(void) {
@@ -298,6 +308,9 @@ void synGLDisplay::parseGLDisplayVariables(paramParser *p,
   p->getInt("verboseLevel", gldispVerboseLevel, 1);
   p->getInt("smoothShading", params->smoothShading, 1);
   p->getInt("useLowDetail", params->useLowDetail, 1);
+  p->getInt("drawWorldAxes", params->drawWorldAxes, 1);
+  p->getInt("xsize", params->xsize, 1);
+  p->getInt("ysize", params->ysize, 1);
   p->popContext();
 }
 
@@ -389,6 +402,7 @@ void synGLDisplay::drawScene(void) {
   glMultMatrixf( tempMat );
   glTranslated(-params.lookAt(0), -params.lookAt(1), -params.lookAt(2));
 
+  if (params.drawWorldAxes) drawAxes();
 
   for (i = 0; i < linkDisplays->n; i++) {
     getLinkDisplay(i)->updateAndDraw();
@@ -429,13 +443,32 @@ int synGLDisplay::setSize(int x, int y) {
   return 1;
 }
 
+void synGLDisplay::drawAxes(void) {
+  glPushAttrib(GL_LINE_BIT);
+  
+  glLineWidth(2.0);
+  glColor3d(1.0, 1.0, 1.0);
+
+  glBegin(GL_LINES);
+  glVertex3d(0, 0, 0);
+  glVertex3d(0, 0, 1);
+  glVertex3d(0, 0, 0);
+  glVertex3d(0, 1, 0);
+  glVertex3d(0, 0, 0);
+  glVertex3d(1, 0, 0);
+  glEnd();
+
+  glPopAttrib();
+}
+
 void synGLDisplay::print(const char *fname) {
 }
 
 void synGLDisplay::addCfg(configuration *cfg,
 			  enum axesDisplayType ShowAxes) {
-  
-  for (int i = 0; i < cfg->mech->links->n; i++) {
+  int i;
+
+  for (i = 0; i < cfg->mech->links->n; i++) {
     link *l = cfg->mech->getLink(i);
     linkGLDisplay *ld = new linkGLDisplay(cfg, l, this);
     linkDisplays->addPtr(ld);
@@ -650,19 +683,19 @@ static void makeMPolyDisplay(mpoly *mp) {
     polyhedronFace *f = &mp->faces[j];
 
     if (f->noDisplay) continue;
-
+    
     glBegin(GL_POLYGON);
     if (!f->narr) {
       // use face normal for all points
-      glNormal3d(f->n(0), f->n(1), f->n(2));
+      glNormal3dv(f->n.v);
     }
     for (k = 0; k < f->npts; k++) {
       triple &pt = mp->pts[f->indices[k]];
       if (f->narr) {
 	// supply normals for each vertex
-	glNormal3d(f->narr[k](0), f->narr[k](1), f->narr[k](2));
+	glNormal3dv(f->narr[k].v);
       }
-      glVertex3d(pt(0), pt(1), pt(2));
+      glVertex3dv(pt.v);
     }
     glEnd();
   }
@@ -834,6 +867,31 @@ int payloadGLDisplay::updateAndDraw(void) {
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+// tetherGLDisplay
+//////////////////////////////////////////////////////////////////////
+tetherGLDisplay::tetherGLDisplay(tetherConstraint *T, synGLDisplay *SynDisp) :
+  objGLDisplay(T, SynDisp) { 
+    
+  t = T;
+}
+
+int tetherGLDisplay::updateAndDraw(void) {
+  glPushAttrib(GL_LINE_BIT);
+  
+  glLineWidth(2.0);
+  glColor3d(1.0, 1.0, 1.0);
+
+  glBegin(GL_LINES);
+  glVertex3d(t->anchorPt(0), t->anchorPt(1), t->anchorPt(2));
+  glVertex3d(t->worldPt(0), t->worldPt(1), t->worldPt(2));
+  glEnd();
+
+  glPopAttrib();
+
+  return 1;
+}
+
 #if 0
 obstacleGLDisplay::obstacleGLDisplay(obstacle *o, synGLDisplay *SynDisp) : 
   objGLDisplay(SynDisp) 
@@ -968,7 +1026,15 @@ synDisplay *initDisplay(evaluator *ev, configuration *cfg,
   synDisp->setUpScene();
   
   synDisp->addCfg(cfg, synDisplay::NONE);
-  
+
+
+  for (i = 0; i < cfg->uconstraints->n; i++) {
+    uconstraint *c = cfg->getUConstraint(i);
+    if (IS_OF_TYPE(c, tetherConstraint, 1)) {
+      new tetherGLDisplay((tetherConstraint *)c, synDisp);
+    }
+  }
+
 #if 0
   if (synDisp->displayPoints) {
     for (i = 0; i < cfg->numEndPoints(); i++) {

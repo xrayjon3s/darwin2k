@@ -170,8 +170,9 @@ OBJ9 = svtest
 OBJ10 = ffdyntest2
 #BJ10 = ffCtrlTest
 #BJ11 = svdyntest
-OBJ11 = wtest
-OBJ12 = ctest
+WTEST_OBJ = wtest
+CTEST_OBJ = ctest
+TTEST_OBJ = ttest
 COMP_OBJ = componentTest
 TOPO_OBJ = countTopo
 PAYLOAD_OBJ = displayPayload
@@ -202,8 +203,8 @@ STD_GL_LIBS = log synEvalD rapid forms m GL GLU
 #nstallBinary(forceTest,OBJ6,DEPLIBS,STDLIBS,irix64)
 #nstallBinary(forceTest3,OBJ7,DEPLIBS,STDLIBS,irix62)
 #nstallBinary(forceTest3,OBJ7,DEPLIBS,STDLIBS,irix64)
-#nstallBinary(svdyntest,OBJ11,DEPLIBS,BASELIBS,irix62)
-#nstallBinary(svdyntest,OBJ11,DEPLIBS,BASELIBS,irix64)
+#nstallBinary(svdyntest,WTEST_OBJ,DEPLIBS,BASELIBS,irix62)
+#nstallBinary(svdyntest,WTEST_OBJ,DEPLIBS,BASELIBS,irix64)
 #nstallBinary(countTopo,TOPO_OBJ,DEPLIBS,PMLIBS,irix62)
 #nstallBinary(countTopo,TOPO_OBJ,DEPLIBS,PMLIBS,irix64)
 #nstallBinary(comptest,COMP_OBJ,DEPLIBS,PMLIBS,irix62)
@@ -213,22 +214,26 @@ STD_GL_LIBS = log synEvalD rapid forms m GL GLU
 #nstallBinary(displayCfg,OBJ4,DEPLIBS_D,BASELIBS_D,irix62)
 #nstallBinary(displayCfg,OBJ4,DEPLIBS_D,BASELIBS_D,irix64)
 
-InstallBinary(ctest,OBJ12,IV_LIBS,STD_IV_LIBS,irix62)
-InstallBinary(ctest,OBJ12,IV_LIBS,STD_IV_LIBS,irix64)
-InstallBinary(wtest,OBJ11,IV_LIBS,STD_IV_LIBS,irix62)
-InstallBinary(wtest,OBJ11,IV_LIBS,STD_IV_LIBS,irix64)
-InstallBinary(wtestGL,OBJ11,GL_LIBS,STD_GL_LIBS,irix62)
-InstallBinary(wtestGL,OBJ11,GL_LIBS,STD_GL_LIBS,irix64)
-InstallBinary(wtestGL,OBJ11,GL_LIBS,STD_GL_LIBS,lin)
-InstallBinary(ctestGL,OBJ12,GL_LIBS,STD_GL_LIBS,lin)
-InstallBinary(ctestGL,OBJ12,GL_LIBS,STD_GL_LIBS,irix62)
-InstallBinary(ctestGL,OBJ12,GL_LIBS,STD_GL_LIBS,irix64)
+InstallBinary(ctest,CTEST_OBJ,IV_LIBS,STD_IV_LIBS,irix62)
+InstallBinary(ctest,CTEST_OBJ,IV_LIBS,STD_IV_LIBS,irix64)
+InstallBinary(ctestGL,CTEST_OBJ,GL_LIBS,STD_GL_LIBS,lin)
+InstallBinary(ctestGL,CTEST_OBJ,GL_LIBS,STD_GL_LIBS,irix62)
+InstallBinary(ctestGL,CTEST_OBJ,GL_LIBS,STD_GL_LIBS,irix64)
+
+
+InstallBinary(wtest,WTEST_OBJ,IV_LIBS,STD_IV_LIBS,irix62)
+InstallBinary(wtest,WTEST_OBJ,IV_LIBS,STD_IV_LIBS,irix64)
+InstallBinary(wtestGL,WTEST_OBJ,GL_LIBS,STD_GL_LIBS,irix62)
+InstallBinary(wtestGL,WTEST_OBJ,GL_LIBS,STD_GL_LIBS,irix64)
+InstallBinary(wtestGL,WTEST_OBJ,GL_LIBS,STD_GL_LIBS,lin)
+
+InstallBinary(ttestGL,TTEST_OBJ,GL_LIBS,STD_GL_LIBS,lin)
+InstallBinary(ttestGL,TTEST_OBJ,GL_LIBS,STD_GL_LIBS,irix62)
+InstallBinary(ttestGL,TTEST_OBJ,GL_LIBS,STD_GL_LIBS,irix64)
 
 InstallBinary(displayCfg,IV_DISP_OBJ,IV_LIBS,STD_IV_LIBS,irix62)
 InstallBinary(displayCfg,IV_DISP_OBJ,IV_LIBS,STD_IV_LIBS,irix64)
+InstallBinary(displayCfgGL,GL_DISP_OBJ,GL_LIBS,STD_GL_LIBS,lin)
 InstallBinary(displayCfgGL,GL_DISP_OBJ,GL_LIBS,STD_GL_LIBS,irix62)
 InstallBinary(displayCfgGL,GL_DISP_OBJ,GL_LIBS,STD_GL_LIBS,irix64)
 
-#I would LIKE to get this working, but the GNU linker just sucks
-#when it comes to dealing with dynamic libraries.  
-InstallBinary(displayCfgGL,GL_DISP_OBJ,GL_LIBS,STD_GL_LIBS,lin)

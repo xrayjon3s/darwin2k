@@ -279,7 +279,6 @@ class assembly {
   ptrList *parts;  // force the use of addPart()
 public:
   part *root;
-  ptrList *constraints;
   ptrList *connectors;
 
   assembly(void);
