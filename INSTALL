@@ -1,3 +1,9 @@
+*** NOTE: I've just found some problems with the version of RTC I've been
+*** distributing, so the synthesis capabilities are down for the moment.
+*** Simulation is unaffected, and everything will compile fine.
+*** Please check http://darwin2k.sourceforge.net for updates!  Sorry for
+*** the inconvenience.
+
 CONTENTS
 --------
 1. Introduction
@@ -52,7 +58,7 @@ the DETAILED INSTALLATION INSTRUCTIONS.
     ./quickinstall.sh
 
   This should keep your computer busy for anywhere from a minute (on, say, 
-  a PIII-800 with a fast disk and plenty of RAM to half an hour (a pokey 
+  a PIII-800 with a fast disk and plenty of RAM) to half an hour (a pokey 
   PC with a networked filesystem).  If all goes well, you should eventually
   see two windows pop up for the first demo.  See "demos" below for running
   the other demos.
@@ -312,10 +318,10 @@ simulation.
 
   cd $D2K_HOME/src/d2k/test/demo
   ./armDemo (a simple manipulator)
-  ./cdemo (dynamic simulation w/ bilateral & unilateral constraints )
+  ./tdemo (tether demo--robot on a rope, paying out tether as it goes)
   ./ffDemo (a free-flying robot with 2 manipulators; uses dynamic simulation)
   ./hexDemo (a 6-legged robot bouncing around in low gravity w/ PID control)
-  ./rampDemo (a rocker-bogie rover going off a ramp)
+  ./hexDemo2 (a 6-legged robot bouncing around in low gravity w/ PID control)
   ./rockerDemo (a rocker-suspension rover traversing terrain)
   ./rbDemo (same thing, with a rocker-bogie)
   ./displayDemo
@@ -327,7 +333,7 @@ of each script (e.g. armDemoIV instead of armDemo).
 All of the demo files are simply scripts that in turn call the 'runDemo'
 script to autodetect the system type and run the appropriate binary.  The
 scripts run one of several binaries: evStandaloneGL (armDemo, ffDemo),
-wtestGL (hexDemo, rampDemo, rockerDemo, rbDemo), ctestGL (cdemo), or
+wtestGL (hexDemo, rockerDemo, rbDemo), ctestGL (cdemo), or
 displayCfg (displayDemo).  You can, of course, just run the binaries directly;
 they will all print usage messages to tell you what the command-line arguments
 are. You can play with the robot files (*.l), though it's best to make copies

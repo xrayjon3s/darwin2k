@@ -4,9 +4,7 @@ Small things:
 - GL display:
   - Add capability to specify GL lighting via p-file
   - Add a "view all" feature
-  - Figure out why Mesa crashes when drawing large objects (e.g. when
-    running test/demo/walkerDemo)
-- Test OpenInventor display under Linux, now that OpenInventor is open source
+- Figure out widget problem w/ OpenInventor display under Linux
 - Update link::omega and link::v when updating state (perhaps optionally, or
   with a dirty flag)
   - Fix tetherConstraint to use link::v

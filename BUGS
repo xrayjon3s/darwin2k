@@ -1,5 +1,4 @@
-- When using my Matrox G400 system, MesaGL crashes when viewing large objects
-(try running test/demo/walkerDemo).  (Works fine on my Voodoo3 system though!) 
+- Update batch startup scripts for synthesizer, as they have old pathnames
 
 - gnu linker doesn't handle dynamic libraries well - you have to run
   makeSynLinks.pl and then re-link the binaries in order to swap libraries,
