@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: svdSupportNew2.cxx,v 1.10 2002/03/27 16:20:51 underdog Exp $
+//   $Id: svdSupportNew2.cxx,v 1.11 2002/04/01 15:14:53 underdog Exp $
 //
 // Change history:
 //   $Log: svdSupportNew2.cxx,v $
+//   Revision 1.11  2002/04/01 15:14:53  underdog
+//   Found problems with Lapack SVD again, so turned it off.  Argh!!
+//
 //   Revision 1.10  2002/03/27 16:20:51  underdog
 //   (doSVD):
 //   Fixed Lapack SVD.
@@ -421,6 +424,10 @@ int doSVD(const matrix &A, vector &x, const vector &b, int *rank,
     composeMatrix(A, *st->A);
   }
 
+#if HAVE_LAPACK
+# undef HAVE_LAPACK
+# define HAVE_LAPACK 0
+#endif
 #if HAVE_LAPACK
   if (!svd_sgesvd(*st->v, *st->w, *st->u, *st->A)) {
     if (svdVerboseLevel >= SO_WARNINGS) {
