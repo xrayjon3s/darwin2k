@@ -11,16 +11,16 @@ libd2kxml_a_SOURCES = xmlmodule.cxx
 # libd2kxml_a_LDFLAGS = -export-dynamic -rpath=$(d2kmoduledir)
 # libd2kxml_a_LIBADD = $(D2K_XML_LIBS)
 
-BASELIBS = -lsyndb -lcfg -lcoll -ldyno -lmetric \
- -lmodules -lterrain -lctrl -lsyndb -ltmatrix -lsvd \
+BASELIBS = -ld2ktypes -lcoll -lmetric \
+ -lmodules -lterrain -lctrl -ld2k -ldynoAux -ldyno -ltmatrix -lsvd \
  $(LAPACK_LIBS) $(BLAS_LIBS)
 
-STANDALONELIBS = -ldynoAux -ldyno -lddmisc -ld2kmisc -lrapid -lm
+STANDALONELIBS = -lddmisc -ld2kmisc -lrapid @LIBDL@ -lm
 
 d2k_xml_conftool_SOURCES = d2k-xml-test.cxx
 d2k_xml_conftool_LDFLAGS = -export-dynamic
 d2k_xml_conftool_LDADD   = libd2kxml.a $(D2K_XML_LIBS) \
- -leval $(BASELIBS) $(STANDALONELIBS) @LIBDL@
+ $(BASELIBS) $(STANDALONELIBS)
 
 INCLUDES = $(D2K_FORMS_CPPFLAGS) $(D2K_XML_CPPFLAGS) \
  -I$(top_srcdir)/src/ddcore/misc/ \
@@ -28,8 +28,7 @@ INCLUDES = $(D2K_FORMS_CPPFLAGS) $(D2K_XML_CPPFLAGS) \
  -I$(top_srcdir)/src/dyno/mechanism/ \
  -I$(top_srcdir)/src/dyno/dynoAux/ \
  -I$(top_srcdir)/src/d2k/misc/ \
- -I$(top_srcdir)/src/d2k/db \
- -I$(top_srcdir)/src/d2k/cfg \
+ -I$(top_srcdir)/src/d2k/d2kcore/ \
  -I$(top_srcdir)/src/d2k/collision \
  -I$(top_srcdir)/src/d2k/modules \
  -I$(top_srcdir)/src/d2k/ctrl \
@@ -46,8 +45,8 @@ LDFLAGS = $(D2K_LDFLAGS) -L$(top_builddir)/src/ddcore/misc \
  -L$(top_builddir)/src/dyno/mechanism/ \
  -L$(top_builddir)/src/dyno/dynoAux/ \
  -L$(top_builddir)/src/d2k/misc/ \
+ -L$(top_builddir)/src/d2k/d2kcore \
  -L$(top_builddir)/src/d2k/db \
- -L$(top_builddir)/src/d2k/cfg \
  -L$(top_builddir)/src/d2k/collision \
  -L$(top_builddir)/src/d2k/modules \
  -L$(top_builddir)/src/d2k/ctrl \

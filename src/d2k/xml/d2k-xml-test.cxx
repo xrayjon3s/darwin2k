@@ -21,10 +21,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2k-xml-test.cxx,v 1.9 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: d2k-xml-test.cxx,v 1.10 2002/01/30 03:21:54 underdog Exp $
 //
 // Change history:
 //   $Log: d2k-xml-test.cxx,v $
+//   Revision 1.10  2002/01/30 03:21:54  underdog
+//   updated to get compiling to work after code reorganization
+//
 //   Revision 1.9  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -39,13 +42,8 @@
 #include <dynoUser.h>
 #include <dynoAux.h>
 
-#include <synDB.h>
 #include <paramParser.h>
-#include <configuration.h>
-#include <evaluator.h>
-
-#include <parseCfg.h>
-#include <dynamicLibs.h>
+#include <darwin2k.h>
 
 struct module;
 #include "xmlmodule.h"
