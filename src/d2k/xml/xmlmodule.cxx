@@ -3,7 +3,7 @@
 // Darwin2K - simulation and automated synthesis for robotics
 // 
 // This file was written for use with Darwin2K.
-//  Copyright (C) 2000 Christopher H. Lee
+//  Copyright (C) 2001 Christopher H. Lee
 // 
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
@@ -47,6 +47,7 @@
  *  - Load Database elements from XML
  *  - Generate namespaces and reference to DTD when saving
  *  - Validation with DTD upon loading XML
+ *    (this can eliminate some logErrors -- replace with g_assert's)
  */
 typedef enum {
   RET_ERROR  = -1,
@@ -810,7 +811,7 @@ module_to_xmlnode_template (const module *m, xmlNodePtr parentnode)
     }
     if ( connspec && connspec->description ) {
       xmlSetProp (anode, (xmlChar*)"description",
-		  (xmlChar*)connspec->description);
+		  (xmlChar*)connspec[i].description);
     }
   }
   return RET_OK;
