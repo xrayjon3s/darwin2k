@@ -92,23 +92,27 @@ double terrainMaterial::computeSinkage(double &force, double width,
 				       double maxZw) {
   // p = c*Nc + (gamma*zw)*Nq + 0.5*(width + 0.5*dwdz*zw)*gamma*Ng
 
+  /*
   logPrintf("force: %.3f  width: %.3f   area: %.3f  dwdz: %.3f  maxZw: %.3f\n",
 	    force, width, area, dwdz, maxZw);
+  */
 
   double zw = (force/area - cNc - 0.5*width*gamma*Ng)/
     (gamma * (Nq + 0.25*dwdz*Ng));
 
+  /*
   double pmax = cNc + 0.5*width*gamma*Ng;
   logPrintf("pmax0: %.3f  pwheel: %.3f\n", pmax, force/area);
 
   pmax = cNc + (gamma*zw)*Nq + 0.5*(width + 0.5*dwdz*zw)*gamma*Ng;
   logPrintf("zw: %.3f --> pmax = %.3f\n", zw, pmax);
+  */
 
   if (zw < 0) zw = 0;
   else if (zw > maxZw) {
     zw = maxZw;
     force = area*(cNc + (gamma*zw)*Nq + 0.5*(width + 0.5*dwdz*zw)*gamma*Ng);
-    logPrintf("-->force: %.3f\n", force);
+    //logPrintf("-->force: %.3f\n", force);
   }
 
   return zw;
