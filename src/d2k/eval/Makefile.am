@@ -46,7 +46,7 @@ EXTRA_DIST = evlocal.h evcomm.h
 
 BASELIBS = -ld2ktypes -lcoll -lmetric \
  -lmodules -lterrain -lctrl -ld2k -ldynoAux -ldyno -ltmatrix -lsvd \
- $(LAPACK_LIBS) $(BLAS_LIBS)
+ $(LAPACK_LIBS) $(BLAS_LIBS) $(PHOOEY_LIBS)
 
 STANDALONELIBS = -lddmisc -ld2kmisc -lrapid @LIBDL@ -lm
 STDLIBS        = $(D2K_RTC_LIBS) $(STANDALONELIBS)

@@ -13,7 +13,7 @@ libd2kxml_a_SOURCES = xmlmodule.cxx
 
 BASELIBS = -ld2ktypes -lcoll -lmetric \
  -lmodules -lterrain -lctrl -ld2k -ldynoAux -ldyno -ltmatrix -lsvd \
- $(LAPACK_LIBS) $(BLAS_LIBS)
+ $(LAPACK_LIBS) $(BLAS_LIBS) $(PHOOEY_LIBS)
 
 STANDALONELIBS = -lddmisc -ld2kmisc -lrapid @LIBDL@ -lm
 

@@ -17,6 +17,7 @@ BASELIBS = \
  -lsvd \
  $(LAPACK_LIBS) \
  $(BLAS_LIBS) \
+ $(PHOOEY_LIBS) \
  -lrapid 
 
 STDGLLIBS = -ldynoGLDisp \

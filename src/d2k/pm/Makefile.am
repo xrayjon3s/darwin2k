@@ -33,6 +33,7 @@ BASE_LIBS = \
  -lm \
  $(LAPACK_LIBS) \
  $(BLAS_LIBS) \
+ $(PHOOEY_LIBS) \
  @LIBDL@
 
 D2K_PM_LIBS = \
