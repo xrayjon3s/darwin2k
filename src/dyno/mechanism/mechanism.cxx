@@ -1387,6 +1387,7 @@ int mechanism::clearForceAccumulators(void) {
 //////////////////////////////////////////////////////////////////////
 int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
   int i, j;
+  int jtIndex = 0;
   int applyConstraints = 0;
 
   if (dynamicVerboseLevel >= SO_DEBUG) {
@@ -1531,6 +1532,7 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
     V(0) = root->FS->v[0][0];
     V(1) = root->FS->v[1][0];
     V(2) = root->NS->v[2][0];
+    jtIndex = 3;
     break;
 
   case FREE_BASE:
@@ -1544,11 +1546,11 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
       V(i) = root->FS->v[i][0];
       V(i+3) = root->NS->v[i][0];
     }
+    jtIndex = 6;
 
     break;
   }
 
-  int jtIndex = 0;
   for (i = 0; i < numJoints(); i++) {
     joint *jt = getJoint(i);
     
