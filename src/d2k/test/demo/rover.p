@@ -2,8 +2,8 @@ char evalType[80] = "d2kSimulator";
 char componentDBFilename[80] = "componentDB";
 double dynoJointVelTol = 0.05;
 
-int useFeatherstone = 0;
-int useFeatherstoneConstraints = 0;
+int useFeatherstone = 1;
+int useFeatherstoneConstraints = 1;
 int addJointLimitConstraints = 0;
 int useDisplay = 1;
 double endTime = 20.0;
