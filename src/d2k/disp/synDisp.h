@@ -54,6 +54,7 @@ public:
   int verboseLevel;
   int displayPoints;
   int displayPaths;
+  ptrList cfgs;
   
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(synDisplay);
@@ -94,6 +95,8 @@ public:
     return (objDisplay *)(objDisplays->list[i]);
   }
   inline objDisplay *getObjDisplay(void *object);
+
+  configuration *getCfg(int i) { return (configuration *)cfgs(i); }
 };
 
 

@@ -87,6 +87,7 @@ public:
   material mat;
   double I, J, A;    // moments used for computing deflections
   part *p;
+  double od;
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 4; }
@@ -130,6 +131,9 @@ class rockerTube : public hollowTube {
 public:
   MAKE_COVER_FUNCTIONS(rockerTube);
   DECLARE_PARENT_CLASS(hollowTube);
+  
+  connection *internalConnection;
+  part *p2;
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 5; }
@@ -138,6 +142,7 @@ public:
   virtual connectorSpec * getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
+  virtual double checkInternalForces(void);
 };
 
 #endif /* INClinks_h */

@@ -173,11 +173,11 @@ int hollowTube::createGeometry(handedness which) {
 				 mat.density, G_BLUE2, 1);
   p->addBPoly(poly);
 
-  connector *c1 = new connector(p);
+  connector *c1 = new connector(p, 0);
   c1->frame = tmatrix(0, M_PI, 0, 0, 0, 0);
   as->connectors->addPtr(c1);
 
-  connector *c2 = new connector(p);
+  connector *c2 = new connector(p, 1);
   c2->frame = tmatrix(0, 0, 0, 0, 0, l);
   as->connectors->addPtr(c2);
 
@@ -186,6 +186,7 @@ int hollowTube::createGeometry(handedness which) {
 
   assignConnectorIDs();
 
+  logPrintf("hollowTube %p: p = %p\n", this, p);
   return 1;
 }
 
@@ -451,3 +452,6 @@ int rockerTube::computeDeflections(ownerSegment *ms, linkForceContext *lf,
   return 1;
 }
 
+double rockerTube::checkInternalForces(void) {
+  return 100;
+}

@@ -379,6 +379,8 @@ void synGLDisplay::parseGLDisplayVariables(paramParser *p,
     p->getInt("ysize", params->ysize, 1);
     p->getInt("relativeToBase", params->relativeToBase, 1);
     p->getInt("displayConnectionForces", params->displayConnectionForces, 1);
+    p->getDouble("forceScale", params->forceScale, 1);
+    p->getDouble("momentScale", params->momentScale, 1);
   }
 }
 
@@ -543,6 +545,7 @@ void synGLDisplay::drawScene(void) {
     
 
   if (params.drawWorldAxes) drawAxes();
+  if (params.displayConnectionForces) drawConnectionForces();
 
   for (i = 0; i < linkDisplays->n; i++) {
     linkGLDisplay *ld = getLinkDisplay(i);
@@ -610,12 +613,67 @@ void synGLDisplay::drawAxes(void) {
   glPopAttrib();
 }
 
+//////////////////////////////////////////////////////////////////////
+// 
+// void synGLDisplay::drawConnectionForces(void)
+// 
+//////////////////////////////////////////////////////////////////////
+void synGLDisplay::drawConnectionForces(void) {
+  int i, j, k, l;
+
+  glPushAttrib(GL_LINE_BIT);
+  glPushAttrib(GL_LIGHTING_BIT);
+  glPushAttrib(GL_DEPTH_BUFFER_BIT);
+  glLineWidth(2.0);
+  glShadeModel(GL_FLAT);
+  glDepthFunc(GL_ALWAYS);
+
+  glBegin(GL_LINES);
+  for (l = 0; l < cfgs.n; l++) {
+    configuration *cfg = getCfg(l);
+    for (i = 0; i < cfg->mech->numLinks(); i++) {
+      link *l = cfg->mech->getLink(i);
+      for (j = 0; j < l->numParts(); j++) {
+	part *p = l->getPart(j);
+	for (k = 0; k < p->numConnectors(); k++) {
+	  connector *c = p->getConnector(k);
+	  
+	  if (c == p->parentConnector) continue;
+	  connection *cn = c->getConnection();
+	  if (!cn) continue;
+	  triple pos = c->computePosition();
+
+	  // draw force in red
+	  glColor3d(1.0, 0.2, 0.2);
+	  triple pt2 = pos + cn->fc*params.forceScale;
+	  glVertex3dv(pos.v);
+	  glVertex3dv(pt2.v);
+	  
+	  // draw moment in green
+	  glColor3d(0.2, 1.0, 0.2);
+	  pt2 = pos + cn->nc*params.momentScale;
+	  glVertex3dv(pos.v);
+	  glVertex3dv(pt2.v);
+	}
+      }
+    }
+  }
+
+  glEnd();
+
+  glPopAttrib();
+  glPopAttrib();
+  glPopAttrib();
+}
+
 void synGLDisplay::print(const char *fname) {
 }
 
 void synGLDisplay::addCfg(configuration *cfg,
 			  enum axesDisplayType ShowAxes) {
   int i;
+
+  cfgs.addPtr(cfg);
 
   for (i = 0; i < cfg->mech->numLinks(); i++) {
     link *l = cfg->mech->getLink(i);
@@ -627,6 +685,8 @@ void synGLDisplay::addCfg(configuration *cfg,
 
 void synGLDisplay::removeCfg(configuration *cfg) {
   int i;
+
+  cfgs.removePtr(cfg);
 
   for (i = 0; i < linkDisplays->n; i++) {
     linkGLDisplay *ld = getLinkDisplay(i);

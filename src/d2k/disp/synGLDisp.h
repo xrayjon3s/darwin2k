@@ -58,7 +58,10 @@ public:
   int smoothShading;
   int drawWorldAxes;
   int relativeToBase;
+
   int displayConnectionForces;
+  double forceScale;
+  double momentScale;
 
   synGLParams(void) {
     useLowDetail = 1;
@@ -74,6 +77,8 @@ public:
     xsize = 640; ysize = 480;
     relativeToBase = 0;
     displayConnectionForces = 0;
+    forceScale = 0.1;
+    momentScale = 0.1;
   }
 };
 
@@ -122,6 +127,7 @@ public:
   virtual void parseDisplayVariables(paramParser *p);
   virtual void viewAll(void);
   virtual void drawAxes(void);
+  virtual void drawConnectionForces(void);
 
   void setUpScene(void);
   void destroyDisplay(linkGLDisplay *bd);

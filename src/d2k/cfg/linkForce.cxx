@@ -60,13 +60,11 @@ double computeTubeSafetyFactor(const triple &axis, double od,
   triple nxy = n-nz*axis;
   od /= 2;
 
-  // compute stress in X (radial) direction, which is equal to the
+  // compute shear stress in X (radial) direction, which is equal to the
   // stress from shear forces.  Note that we're defining x to be in
-  // the direction of shear 
-  double Sx = abs(fxy)/A;
-
-  // compute torsional stress in xy plane arising from axial moment
-  double Txy = fabs(nz)*od/J;
+  // the direction of shear.  Also compute torsional stress in xy 
+  // plane arising from axial moment
+  double Txy = fabs(nz)*od/J + abs(fxy)/A;
 
   // compute stress in Z (axial) direction, which is equal to the
   // stress from bending moments about x and y plus the stress from
@@ -75,9 +73,7 @@ double computeTubeSafetyFactor(const triple &axis, double od,
   
   // use Von Mises to compute actual stress
 
-  double Sxz = Sx-Sz;
-
-  double stress = sqrt(Sx*Sx + Sz*Sz + Sxz*Sxz + 6*Txy*Txy)/M_SQRT2;
+  double stress = sqrt(Sz*Sz + 6*Txy*Txy)/M_SQRT2;
 
   if (verboseLevel >= SO_DEBUG) {
     PRINT_TRIPLE(f);
@@ -86,8 +82,8 @@ double computeTubeSafetyFactor(const triple &axis, double od,
     PRINT_TRIPLE(fxy);
     logPrintf("nz: %.3f\n", nz);
     PRINT_TRIPLE(nxy);
-    logPrintf("Sx = %.3f  Txy = %.3f  Sz = %.3f  stress = %.3f\n",
-	      Sx, Txy, Sz, stress);
+    logPrintf("Txy = %.3f  Sz = %.3f  stress = %.3f\n",
+	      Txy, Sz, stress);
     logPrintf("safety factor: %.3f\n", maxAllowableStress/stress);
   }
 

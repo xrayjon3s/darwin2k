@@ -74,6 +74,8 @@ connection::connection(connector *C0, connector *C1, int ID,
   }
   c0->setConnection(this);
   c1->setConnection(this);
+  fc = 0;
+  nc = 0;
 }
 
 
