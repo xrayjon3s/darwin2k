@@ -22,7 +22,7 @@
 
 //////////////////////////////////////////////////////////////////////
 //
-// dynoGLDisp.cxx - openGL display code 
+// dynoFormsGLDisp.cxx - XForms code for use with OpenGL
 //
 //   much of the GL guts for setting up the window, display, and
 //   arcBall code was provided by Jeff Smith.  
@@ -86,7 +86,7 @@ int formsInitialized = 0;
 
 //////////////////////////////////////////////////////////////////////
 //
-// dynoGLDisplay class methods
+// dynoFormsGLDisplay class methods
 //
 //////////////////////////////////////////////////////////////////////
 dynoFormsGLDisplay::dynoFormsGLDisplay(int Xsize, int Ysize, 
@@ -136,7 +136,7 @@ dynoFormsGLDisplay::~dynoFormsGLDisplay(void) {
 }
 
 //
-// dynoGLDisplay::setUpScene() - Set up graphics
+// dynoFormsGLDisplay::setUpScene() - Set up graphics
 //
 void dynoFormsGLDisplay::setWinSize(void) {
   FL_Coord w ,h ;
