@@ -8,13 +8,10 @@ Small things:
   - Figure out why Mesa crashes when drawing large objects (e.g. when
     running test/demo/walkerDemo)
 - Test OpenInventor display under Linux, now that OpenInventor is open source
-- Fix memory bug causing evStandaloneGL to hang/crash when exiting (e.g.
-  running ffDemo)
 - Add code to handle screen resizes
 
 - Fix "fl_initialize" startup message
 - Use entire state vector for computing adaptive stepsize error
-- Comping PM and Eval libraries; link PM against all libs
 
 Medium-sized things:
 - Finish GL display classes 

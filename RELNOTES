@@ -1,4 +1,11 @@
-
+Darwin2k 0.82.1
+October 11, 2000
+----------------
+This release fixes some memory bugs, after I built the entire system using
+Insure.  I've also incorporated donlp2 into the source tree and added some
+initial code for using it.  The walker demo works now, though I've had
+problems with GLX on my machine w/ a Matrix G400 display.  It works fine on my
+Voodoo3 system, so I'm not sure where the problem is.
 
 Darwin2k 0.82
 October 5, 2000

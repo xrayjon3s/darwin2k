@@ -1,3 +1,8 @@
+0.82.1 - October 11, 2000
+- Got walkerDemo running, at least on some systems
+- Fixed several memory problems, including core dump at end of ffDemo
+- Imported donlp2 and made initial interface code for it
+- Removed libcfgShell.a and related stuff; PM is now built will normal libs
 - Changed computation of terrain contact patch surface normals to fix skidding
 problem
 - Updated demo files
