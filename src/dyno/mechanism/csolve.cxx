@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: csolve.cxx,v 1.27 2002/03/02 17:31:23 xrayjones Exp $
+//   $Id: csolve.cxx,v 1.28 2002/03/02 21:53:09 xrayjones Exp $
 //
 // Change history:
 //   $Log: csolve.cxx,v $
+//   Revision 1.28  2002/03/02 21:53:09  xrayjones
+//   Fixing more featherstone bugs
+//
 //   Revision 1.27  2002/03/02 17:31:23  xrayjones
 //   Fixing impulse stuff for featherstone dynamics
 //
@@ -340,6 +343,32 @@ static void addToB(vector &b, matrix &Jcl, vector &sa, int rowOffset) {
       Jptr[4]*sa(4) +
       Jptr[5]*sa(5);
   }
+}
+
+int constraintSolver::composeB(void) {
+  int i;
+  int j;
+
+  b = 0;
+
+  for (i = 0; i < constraints.n; i++) {
+    constraint *c = getConstraint(i);
+    if (!c->active) continue;
+    
+    for (j = 0; j < c->links.n; j++) {
+      link *l = c->getLink(j);
+      matrix Jcl(c->dim(), 6);
+      c->computeLinkJacobian(l, Jcl);
+      if (verboseLevel >= SO_DEBUG) {
+	logPrintf("constraint %d, link %d\n", i, l->idx);
+	PRINT_MATRIX(Jcl);
+	PRINT_SMATRIX(l->H);
+	PRINT_VECTOR(l->sa);
+      }	
+      addToB(b, Jcl, l->sa, c->findex);
+    }
+  }
+  return 1;
 }
 
 int constraintSolver::composeMatricesFeatherstone(void) {
@@ -712,6 +741,7 @@ int constraintSolver::applyImpulse(void) {
 
   if (useFeatherstoneConstraints) {
     mech->applyImpulseF(x);
+    //composeB(); FIXME
   } else {
     // need to update mechanism state; re-evaluate s-vals to reflect changes
     vector TmV(mech->systemDOFs);
@@ -736,8 +766,8 @@ int constraintSolver::applyImpulse(void) {
 
     // update b as well
     b = bc + JcMinv*TmV;
-    a = b;
   }
+  a = b;
 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("constraintSolver::applyImpulse\n");

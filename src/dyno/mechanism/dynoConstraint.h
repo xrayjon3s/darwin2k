@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoConstraint.h,v 1.47 2002/02/28 15:33:36 xrayjones Exp $
+//   $Id: dynoConstraint.h,v 1.48 2002/03/02 21:53:09 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoConstraint.h,v $
+//   Revision 1.48  2002/03/02 21:53:09  xrayjones
+//   Fixing more featherstone bugs
+//
 //   Revision 1.47  2002/02/28 15:33:36  xrayjones
 //   Featherstone constraint stuff
 //
@@ -1495,6 +1498,7 @@ public:
   virtual ~constraintSolver(void);
 
   virtual int composeMatricesCommon(void);
+  virtual int composeB(void);
   virtual int composeMatrices(const vector &TmV);  
   virtual int composeMatricesFeatherstone(void);
   virtual void updateS(void);

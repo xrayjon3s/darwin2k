@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.86 2002/03/02 19:15:47 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.87 2002/03/02 21:53:09 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.87  2002/03/02 21:53:09  xrayjones
+//   Fixing more featherstone bugs
+//
 //   Revision 1.86  2002/03/02 19:15:47  xrayjones
 //   Impulse /constraint stuff
 //
@@ -3224,6 +3227,8 @@ static matrix U(6, 6);
 static matrix K(6, 6);
 static matrix H(6, 6);
 
+#define CHECK_OPERATORS 1
+
 // assumes X is 6x6 and is the identity, except for lower left 3x3 block
 static void makeTransform(matrix &X, const triple &r) {
   X(3, 1) = r(2);
@@ -3234,10 +3239,32 @@ static void makeTransform(matrix &X, const triple &r) {
   X(5, 1) = -r(0);
 }
 
+void checkMatrix(const matrix &result, const char *funcName, 
+		 const char *name) {
+  if (result.nrows() != 6 || result.ncols() != 6) {
+    logError(funcName);
+    logPrintf("  %s is size %d x %d\n", name, result.nrows(), result.ncols());
+  }
+}
+
+void checkVector(const vector &result, const char *funcName, 
+		 const char *name) {
+  if (result.size() != 6) {
+    logError(funcName);
+    logPrintf("  %s is size %d\n", name, result.size());
+  }
+}
+
+
 // assumes matrices are 6x6 and vector is 6
 inline void vmMult6(vector &result, const vector &v, const matrix &m) {
   int row;
   const double *colPtr = m.elem();
+
+#if CHECK_OPERATORS
+  checkVector(result, "vmMult6", "result");
+  checkVector(v, "vmMult6", "v");
+#endif
 
   for (row = 0; row < 6; row++, colPtr++) {
     result(row) = 
@@ -3251,6 +3278,11 @@ inline void vmMult6(vector &result, const vector &v, const matrix &m) {
 }
 
 inline void vvMult6(double &result, const vector &v1, const vector &v2) {
+#if CHECK_OPERATORS
+  checkVector(v1, "vvMult6", "v1");
+  checkVector(v2, "vvMult6", "v2");
+#endif
+
   result = 
     v1(0) * v2(0) +
     v1(1) * v2(1) +
@@ -3264,6 +3296,12 @@ inline void mvMult6(vector &result, const matrix &m, const vector &v) {
   int i;
   const double *rowPtr;
   
+#if CHECK_OPERATORS
+  checkMatrix(m, "mvMult6", "m");
+  checkVector(result, "mvMult6", "result");
+  checkVector(v, "mvMult6", "v");
+#endif
+
   rowPtr = m.elem();
 
   for (i = 0; i < 6; i++, rowPtr += 6) {
@@ -3279,6 +3317,12 @@ inline void mvMult6(vector &result, const matrix &m, const vector &v) {
 
 void mmMult6(matrix &result, const matrix &m1, const matrix &m2) {
   int r, c;
+
+#if CHECK_OPERATORS
+  checkMatrix(result, "mmMult6", "result");
+  checkMatrix(m1, "mmMult6", "m1");
+  checkMatrix(m2, "mmMult6", "m2");
+#endif
 
   double *ptr = result.elem();
   const double *rowPtr = m1.elem();
@@ -3298,6 +3342,11 @@ void mmMult6(matrix &result, const matrix &m1, const matrix &m2) {
 }
 
 inline void vAccum6(vector &result, const vector &v) {
+#if CHECK_OPERATORS
+  checkVector(result, "vAccum6", "result");
+  checkVector(v, "vAccum6", "v");
+#endif
+
   result(0) += v(0);
   result(1) += v(1);
   result(2) += v(2);
@@ -3307,6 +3356,12 @@ inline void vAccum6(vector &result, const vector &v) {
 }
 
 inline void vAdd6(vector &result, const vector &v1, const vector &v2) {
+#if CHECK_OPERATORS
+  checkVector(result, "vAdd6", "result");
+  checkVector(v1, "vAdd6", "v1");
+  checkVector(v2, "vAdd6", "v2");
+#endif
+
   result(0) = v1(0) + v2(0);
   result(1) = v1(1) + v2(1);
   result(2) = v1(2) + v2(2);
@@ -3316,6 +3371,10 @@ inline void vAdd6(vector &result, const vector &v1, const vector &v2) {
 }
 
 inline void vMult6(vector &result, double d) {
+#if CHECK_OPERATORS
+  checkVector(result, "vMult6", "result");
+#endif
+
   result(0) *= d;
   result(1) *= d;
   result(2) *= d;
@@ -3325,6 +3384,11 @@ inline void vMult6(vector &result, double d) {
 }
 
 inline void vMult6(vector &result, vector &v, double d) {
+#if CHECK_OPERATORS
+  checkVector(result, "vMult6", "result");
+  checkVector(v, "vMult6", "v");
+#endif
+
   result(0) = v(0)*d;
   result(1) = v(1)*d;
   result(2) = v(2)*d;
@@ -3334,6 +3398,11 @@ inline void vMult6(vector &result, vector &v, double d) {
 }
 
 inline void vMultAccum6(vector &result, vector &v, double d) {
+#if CHECK_OPERATORS
+  checkVector(result, "vMultAccum6", "result");
+  checkVector(v, "vMultAccum6", "v");
+#endif
+
   result(0) += v(0)*d;
   result(1) += v(1)*d;
   result(2) += v(2)*d;
@@ -3343,6 +3412,10 @@ inline void vMultAccum6(vector &result, vector &v, double d) {
 }
 
 inline void vDiv6(vector &result, double d) {
+#if CHECK_OPERATORS
+  checkVector(result, "vDiv6", "result");
+#endif
+
   result(0) /= d;
   result(1) /= d;
   result(2) /= d;
@@ -3355,6 +3428,11 @@ inline void mAccum6(matrix &result, const matrix &m) {
   int r;
   const double *ptr = m.elem();
   double *rPtr = result.elem();
+
+#if CHECK_OPERATORS
+  checkMatrix(result, "mAccum6", "result");
+  checkMatrix(m, "mAccum6", "m");
+#endif
 
   for (r = 0; r < 6; r++, ptr += 6, rPtr += 6) {
     rPtr[0] += ptr[0];
@@ -3370,6 +3448,10 @@ inline void mDiv6(matrix &result, double d) {
   int r;
   double *p = result.elem();
 
+#if CHECK_OPERATORS
+  checkMatrix(result, "mDiv6", "result");
+#endif
+
   for (r = 0; r < 6; r++, p+= 6) {
     p[0] /= d;
     p[1] /= d;
@@ -3384,6 +3466,12 @@ void outerProduct6(matrix &result, const vector &v1, const vector &v2) {
   int r;
   double *ptr = result.elem();
 
+#if CHECK_OPERATORS
+  checkMatrix(result, "outerProduct6", "result");
+  checkVector(v1, "vvMult6", "v1");
+  checkVector(v2, "vvMult6", "v2");
+#endif
+
   for (r = 0; r < 6; r++, ptr += 6) {
     ptr[0] = v1(r) * v2(0);
     ptr[1] = v1(r) * v2(1);
@@ -3395,6 +3483,10 @@ void outerProduct6(matrix &result, const vector &v1, const vector &v2) {
 }
 
 inline void decrementDiagonal6(matrix &result) {
+#if CHECK_OPERATORS
+  checkMatrix(result, "decrementDiagonal6", "result");
+#endif
+
   result.elem()[0]--;
   result.elem()[7]--;
   result.elem()[14]--;
@@ -3404,6 +3496,10 @@ inline void decrementDiagonal6(matrix &result) {
 }
 
 inline void incrementDiagonal6(matrix &result) {
+#if CHECK_OPERATORS
+  checkMatrix(result, "incrementDiagonal6", "result");
+#endif
+
   result.elem()[0]++;
   result.elem()[7]++;
   result.elem()[14]++;
@@ -3514,6 +3610,12 @@ int mechanism::computeIandZ(link *l) {
       // tempResult = I*s*s'
       outerProduct6(tempResult, Is, jt->st);
 
+      PRINT_MATRIX(child->Isa);
+      PRINT_VECTOR(Is);
+      PRINT_VECTOR(jt->st);
+      logPrintf("I*s*s':\n");
+      PRINT_MATRIX(tempResult);
+
       // tempResult = (I*s*s') / (s'*I*s)
       mDiv6(tempResult, child->sIs);
 
@@ -3521,7 +3623,8 @@ int mechanism::computeIandZ(link *l) {
       decrementDiagonal6(tempResult);
 
       // D = toParent * [ (I*s*s') / (s'*I*s) - 1]
-      mmMult6(D, child->toParent, tempResult);
+      PRINT_MATRIX(Tparent);
+      mmMult6(D, Tparent, tempResult);
 
       // transform child->F and add to F
       mmultAccum(l->F, D, child->F);
