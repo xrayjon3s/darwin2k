@@ -13,6 +13,7 @@ my %demos = (
     'ff'      => 'evStandaloneGL p/ff/ffPM.p p/ff/ff.p best8.l',
     'hex'     => 'wtestGL hex3.l terrain.p',
     'ramp'    => 'wtestGL rocker.l ramp.p',
+#    'tether'  => 'ttestGL tether.l ttest.p',
     'rb'      => 'wtestGL rockerBogie2.l rocker.p',
     'rocker'  => 'wtestGL rocker.l rocker.p',
     'walker'  => 'evStandaloneGL walker.p walker2.l',

@@ -44,7 +44,7 @@
 			     (var 0.005 0.015 3 3) 
 			     (var 0 0.2 2 0)) 
 	     ((var 1 (7 0 left (var 0 270 2 1)))))
- (tetherModule remoteTether ((var 0 1 2 3)
+ (tetherModule revoluteJoint ((var 0 1 2 0)
 			      (var 0 1 2 10)
 			      (var 0 1 2 0)
 			      (var 0.05 0.2 3 7)
