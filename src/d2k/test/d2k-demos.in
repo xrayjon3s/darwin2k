@@ -17,7 +17,9 @@ my %demos = (
     'rocker'  => 'd2kSimGL rocker.p rocker.l',
     'moonPatrol'  => 'd2kSimGL moonPatrol.p moonPatrol.l',
     'moonPatrol8'  => 'd2kSimGL moonPatrol.p moonPatrol8.l',
-    'dual'    => 'd2kSimGL rocker-dual.p rocker.l rockerBogie2.l'
+    'dual'    => 'd2kSimGL rocker-dual.p rocker.l rockerBogie2.l',
+    'hair'    => 'mtestGL hair.p',
+    'rope'    => 'mtestGL rope.p',
 #    'walker'  => 'evStandaloneGL walker.p walker2.l',
 );
 
