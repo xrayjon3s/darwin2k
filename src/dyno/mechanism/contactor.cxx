@@ -400,7 +400,7 @@ int dynoContactor::computeContacts(int shortCircuit) {
       case SPHERE:
       case CYLINDER:
 
-	if (cdr->type == CYLINDER) {
+	if (cdr->type & CYLINDER) {
 	  dynoWheelInfo *winfo = (dynoWheelInfo *)(cdr->contactCBdata);
 	  winfo->update();
 	  patches = computeWheelContacts(winfo, cdoi);
@@ -535,7 +535,7 @@ int dynoContactor::makeContact(dynoContact *dc) {
     cc = wc;
   } else {
     //###########################
-    // rolling contact
+    // frictional contact
     //###########################
     frictionContact *fc;
     fc = new frictionContact(dc->l, dc->xlink, dc->xcontact, dc->n, tol);
