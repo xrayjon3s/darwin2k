@@ -643,6 +643,12 @@ configuration *readConfigurationFile(FILE *fp, const componentDB *compDB) {
   configuration *cfg = NULL;
   char *s;
 
+  if (!fp) {
+    logError("readConfigurationFile");
+    logPrintf("  null file pointer; couldn't open file.\n");
+    return NULL;
+  }
+
   readingFromFile = 1;
 
   theFP = fp;
