@@ -154,13 +154,12 @@ int test3(void) {
     if (computeConnectionForces) m->recordLinkForces = 1;
     return ds->addMechanism(m);
   }
-  return 0;
+  return 1;
 }
 
 int test5(void) {
   assembly *as1;
   mechanism *m;
-  int error;
   int i;
 
   assembly *rootAs = NULL;
@@ -168,7 +167,10 @@ int test5(void) {
   for (i = 0; i < armLength; i++) {
     as1 = makeElbowJoint(NULL, 0.2, 0.2, 0.25, 2700, G_BLUE1, G_BLUE2);
     if (rootAs) {
-      if (!connectAssemblies(rootAs, 0, as1, 1, drand48()*180.0)) {
+      int useJoint = (i%3)==0 ? 1:0;
+      if (!connectAssemblies(rootAs, 1, as1, 0, 
+			     useJoint ? drand48()*180 : (i&1)*90.0, 
+			     useJoint)) {
 	logError("test5");
 	logPrintf("  connectAssemblies failed\n");
 	return 0;
@@ -185,7 +187,7 @@ int test5(void) {
     if (computeConnectionForces) m->recordLinkForces = 1;
     return ds->addMechanism(m);
   }
-  return 0;
+  return 1;
 }
 
 int test4(void) {

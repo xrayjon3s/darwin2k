@@ -1,7 +1,9 @@
 int whichTest = 4;
-double endTime = 10.0;
+double endTime = 20.0;
 double dt = 0.03;
-int testSize = 4;
+int testSize = 1;
+int useFeatherstone = 1;
+int armLength = 50;
 
 int freeBase = 0;
 double gravityX = 0;
@@ -41,3 +43,4 @@ double fov = 70.0;
 double backgroundR = 0.0;
 double backgroundG = 0.0;
 double backgroundB = 0.0;
+double farClip = 200;

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoGeometry.h,v 1.22 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: dynoGeometry.h,v 1.23 2002/02/12 17:22:53 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoGeometry.h,v $
+//   Revision 1.23  2002/02/12 17:22:53  xrayjones
+//   Dyno demos
+//
 //   Revision 1.22  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -220,7 +223,8 @@ mpoly *makeRoundedRectangle(double r, double d, double t,
  * angle about the connection axis. */
 int connectAssemblies(assembly *a1, int cnId1,
 		      assembly *a2, int cnId2,
-		      double twistDegrees = 0);
+		      double twistDegrees = 0,
+		      int useJoint = 0);
 
 /** @name Global color definitions 
 <pre>

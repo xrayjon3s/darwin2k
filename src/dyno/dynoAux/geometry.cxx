@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: geometry.cxx,v 1.21 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: geometry.cxx,v 1.22 2002/02/12 17:22:53 xrayjones Exp $
 //
 // Change history:
 //   $Log: geometry.cxx,v $
+//   Revision 1.22  2002/02/12 17:22:53  xrayjones
+//   Dyno demos
+//
 //   Revision 1.21  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -1247,7 +1250,8 @@ ptrList *readMPolyList(FILE *fp, int process) {
 
 int connectAssemblies(assembly *as1, int cnId1,
 		      assembly *as2, int cnId2,
-		      double twistDegrees) {
+		      double twistDegrees,
+		      int useJoint) {
   int error = 0;
 
   if (cnId1 < 0 || cnId1 >= as1->connectors->n) {
@@ -1269,7 +1273,11 @@ int connectAssemblies(assembly *as1, int cnId1,
   c1->rotate(tmatrix::y, M_PI);
   c1->rotate(tmatrix::z, twistDegrees*M_PI/180);
 
-  new connection(c1, c2, 0, error);
+  if (useJoint) {
+    new joint(c1, c2, 0, joint::REVOLUTE, error, NULL);
+  } else {
+    new connection(c1, c2, 0, error);
+  }
 
   if (error) {
     logError("connectAssemblies");
