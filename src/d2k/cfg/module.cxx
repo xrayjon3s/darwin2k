@@ -64,6 +64,7 @@ void param::randomize(void) {
 
 module::module(void) {
   ref = 0;
+  name = NULL;
   isPrototype = 0;
   as = NULL;
   cfg = NULL;
@@ -81,6 +82,7 @@ module::module(const module &other) {
   int i;
 
   ref = other.ref;
+  name = other.name;
   isPrototype = other.isPrototype;
   as = NULL;
   cfg = other.cfg;
@@ -117,6 +119,7 @@ module::~module(void) {
 
   delete attachments;
   if (components) delete components;
+  if (name) { free(name); }
 }
 
 // instantiates a module from the given prototype.  The new object will
