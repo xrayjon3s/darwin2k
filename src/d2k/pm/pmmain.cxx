@@ -35,7 +35,8 @@ void writeScatterPlots(pmObject *obj);
 double *bestMetric = NULL;
 FILE **fitnessFP = NULL;
 FILE *optimalStatsFP = NULL;
-
+static int runLimit;
+static int lastReqAdvance = -1;
 static char str[1000], str2[200];
 
 void checkMessages(void *data) {
@@ -49,7 +50,8 @@ void evaluateInitialPopulation(pmObject *obj) {
   int i;
   cfgRecord *rec;
 
-  printStatusMessage("Evaluating initial population.");
+  printStatusMessage("Evaluating initial population: %d cfgs.",
+		     obj->initialPopulation->n);
 
   for (i = 0; i < obj->initialPopulation->n; i++) {
     rec = new cfgRecord((configuration *)(obj->initialPopulation->list[i]),
@@ -76,6 +78,50 @@ int saveInitialPopulation(pmObject *obj) {
   }
   fclose(fp);
   return 1;
+}
+
+void advanceToNextGroup(pmObject *obj) {
+  char active[MAX_METRICS];
+
+  if (obj->pdb->selectionMode != populationDB::req) {
+    printStatusMessage("ERROR in advanceToNextGroup:");
+    printStatusMessage("  not using requirement prioritization\n");
+    return;
+  }
+  if (obj->pdb->selector->currentIndex >= obj->pdb->selector->groups->n) {
+    printStatusMessage("WARNING in advanceToNextGroup");
+    printStatusMessage("  already in final group\n");
+    return;
+  }
+
+  sprintf(str2, "optimal%d.l", obj->pdb->selector->currentIndex);
+  obj->composeFilename(str, str2);
+  obj->pdb->writeOptimalSet(str);
+  logPrintf("wrote optimal set %s\n", str);
+  writeScatterPlots(obj);
+  sprintf(str, "init%d.l", obj->pdb->selector->currentIndex+1);
+  obj->composeFilename(str, str2);
+  obj->pdb->writePopulation(str);
+
+  obj->pdb->advancementID = getNextCfgId();
+  obj->fillFromCurrentPopulation();
+  obj->pdb->nextRequirementGroup(1);
+  if (obj->pdb->size() > obj->params.popSize && 
+      obj->pdb->optimalCfgs->n < obj->params.popSize) {
+    obj->pdb->decimate(obj->params.popSize);
+  }
+  
+  obj->pdb->selector->readActiveMetrics(active);
+  setActiveMetrics(active, obj->pdb->numMetrics());
+  runLimit = obj->currentIndividual + obj->params.stageLimit;
+  if (runLimit < obj->params.maxIndividuals) {
+    runLimit = obj->params.maxIndividuals;
+  }
+  if (obj->params.stopAtMax && runLimit > obj->params.maxIndividuals) {
+    runLimit = obj->params.maxIndividuals;
+  }
+  
+  lastReqAdvance = -1;
 }
 
 
@@ -357,8 +403,7 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
   struct timeval tp;
 #endif
   int minFeasible;
-  int lastReqAdvance = -1;
-  int advLimit, runLimit, minLimit;
+  int advLimit, minLimit;
 
   if (!obj->params.saveAndQuitAfterCreation) {
     initDisplay(argc, argv, obj, argv[1]);
@@ -475,40 +520,13 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
 	  (timeSinceLast > minLimit || 
 	   obj->pdb->optimalCfgs->n > obj->pdb->cfgs->n*0.5)) ||
 	 (obj->pdb->numFeasible > 0 && timeSinceLast > advLimit))) {
-      char active[MAX_METRICS];
 
       if (obj->pdb->numFeasible < minFeasible) {
 	logPrintf("too long at current requirement group: %d configurations\n",
 		  100*obj->pdb->size());
       }
-      sprintf(str2, "optimal%d.l", obj->pdb->selector->currentIndex);
-      obj->composeFilename(str, str2);
-      obj->pdb->writeOptimalSet(str);
-      logPrintf("wrote optimal set %s\n", str);
-      writeScatterPlots(obj);
-      sprintf(str, "init%d.l", obj->pdb->selector->currentIndex+1);
-      obj->composeFilename(str, str2);
-      obj->pdb->writePopulation(str);
 
-      obj->pdb->advancementID = getNextCfgId();
-      obj->fillFromCurrentPopulation();
-      obj->pdb->nextRequirementGroup(1);
-      if (obj->pdb->size() > obj->params.popSize && 
-	  obj->pdb->optimalCfgs->n < obj->params.popSize) {
-	obj->pdb->decimate(obj->params.popSize);
-      }
-
-      obj->pdb->selector->readActiveMetrics(active);
-      setActiveMetrics(active, obj->pdb->numMetrics());
-      runLimit = obj->currentIndividual + obj->params.stageLimit;
-      if (runLimit < obj->params.maxIndividuals) {
-	runLimit = obj->params.maxIndividuals;
-      }
-      if (obj->params.stopAtMax && runLimit > obj->params.maxIndividuals) {
-	runLimit = obj->params.maxIndividuals;
-      }
-
-      lastReqAdvance = -1;
+      advanceToNextGroup(obj);
     }
     if (obj->currentIndividual > runLimit) {
       if (obj->pass != 2) {

@@ -29,6 +29,7 @@
 
 static char *serverName;
 static cfgMsgData cfgMsg;
+static cfgMsgData cfgMsg2;
 static evaluatorReadyMsgData evalReadyMsg;
 static evaluationResult resultMsg;
 
@@ -103,6 +104,32 @@ void handleReadyMessages(pmObject *obj) {
 	}
       }
     }
+  }
+}
+
+int handleCfgMessages(pmObject *obj) {
+  if (RTC_IS_OK(rtcRecvMessage(PM_NAME, CFG_MSG_ID, &cfgMsg, 0.0))) {
+    logPrintf("[1] Received configuration %d from the hand of god\n", 
+	      cfgMsg2.id);
+
+    if (debug) {
+      logPrintf("configuration string:\n");
+      logPrintf("%s\n", cfgMsg2.str);
+    }
+
+    configuration *cfg = parseConfigurationString(cfgMsg2.str, obj->compDB,
+						  cfgMsg2.numModules,
+						  obj->params.numTaskParams);
+    if (!cfg) {
+      printStatusMessage("ERROR in handleCfgMessages");
+      printStatusMessage("  couldn't parse configuration strings.\n");
+      return 1;
+    }
+    cfg->id = getNextCfgId();
+    printStatusMessage("Assigned id %d to new configuration\n", cfg->id);
+    
+    cfgRecord *rec = new cfgRecord(cfg, obj->params.numMetrics);
+    obj->addToEvalQueue(rec);
   }
 }
 
@@ -256,6 +283,7 @@ int handleMessages(pmObject *obj) {
   handleNewConnections(obj);
   handleReadyMessages(obj);
   handleResultMessages(obj);
+  handleCfgMessages(obj);
   checkConnections(obj);
   if (debug) return 0;
 
@@ -278,7 +306,7 @@ void initComm(void) {
   RTC_MESSAGE_TYPE msgs[] = {{EVAL_READY_MSG_NAME, EVAL_READY_MSG_FMT,
 			      EVAL_READY_MSG_ID, RTC_QUEUE},
 			     {CFG_MSG_NAME, CFG_MSG_FMT, CFG_MSG_ID,
-			      RTC_NO_QUEUE},
+			      RTC_QUEUE},
 			     {EVAL_RESULT_MSG_NAME, EVAL_RESULT_MSG_FMT,
 			      EVAL_RESULT_MSG_ID, RTC_QUEUE},
 			     {EVAL_INIT_MSG_NAME, EVAL_INIT_MSG_FMT,

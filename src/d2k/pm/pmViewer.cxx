@@ -1,25 +1,3 @@
-//////////////////////////////////////////////////////////////////////
-//
-// Darwin2K - simulation and automated synthesis for robotics
-// Copyright (C) 2000 P. Chris Leger
-// 
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-// 
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-// 
-// You should have received a copy of the GNU General Public License
-// along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
-// Boston, MA  02111-1307, USA.
-//
-//////////////////////////////////////////////////////////////////////
-
 /* Form definition file generated with fdesign. */
 
 #include "forms.h"
@@ -93,6 +71,8 @@ FD_pmViewer *create_form_pmViewer(void)
     fl_set_object_lsize(obj,FL_NORMAL_SIZE);
     fl_set_object_lstyle(obj,FL_BOLD_STYLE);
     fl_set_object_callback(obj,CPCrossoverCB,0);
+  fdui->nextGroupButton = obj = fl_add_button(FL_NORMAL_BUTTON,220,240,70,40,"Next Group");
+    fl_set_object_callback(obj,nextGroupButtonCB,0);
   fl_end_form();
 
   fdui->pmViewer->fdui = fdui;

@@ -1,6 +1,6 @@
-EXTRA_PROGRAMS = pmStandalone pm
+EXTRA_PROGRAMS = pmStandalone pm handOfGod
 # if we have xforms:         PMFORMPROGS=pmStandalone 
-# if we have rtc and xforms: RTCPMPROGS=pm 
+# if we have rtc and xforms: RTCPMPROGS=pm handOfGod
 bin_PROGRAMS   = @PMFORMPROGS@ @RTCPMPROGS@
 d2kinclude_HEADERS = messages.h
 noinst_HEADERS = cfgFilter.h df.h pdb.h pm.h pmViewer.h req.h
@@ -21,6 +21,29 @@ CORESTUFF = \
 pm_SOURCES = $(CORESTUFF) pmcomm.cxx
 pm_LDFLAGS = -export-dynamic
 pm_LDADD = \
+ -lsyndb \
+ -lcfg \
+ -lmetricStub \
+ -lmodules \
+ -lcoll \
+ -leval \
+ -lterrain \
+ -lgen \
+ -ld2kmisc \
+ $(D2K_RTC_LIBS) \
+ $(D2K_FORMS_LIBS) \
+ -ldynoAux \
+ -ldyno \
+ -ltmatrix \
+ -lsvd \
+ -lddmisc \
+ -lrapid \
+ -lm \
+ @LIBDL@
+
+handOfGod_SOURCES = handOfGod.cxx
+handOfGod_LDFLAGS = -export-dynamic
+handOfGod_LDADD = \
  -lsyndb \
  -lcfg \
  -lmetricStub \

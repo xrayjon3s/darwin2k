@@ -172,7 +172,7 @@ pmObject *readFiles(char *pfilename, char *overrideOutputDir);
 int getNextCfgId(void);
 void setCfgId(int next);
 void writeScatterPlots(pmObject *obj);
-
+void advanceToNextGroup(pmObject *obj);
 void pmMainLoop(pmObject *obj, int argc, char *argv[]);
 
 //

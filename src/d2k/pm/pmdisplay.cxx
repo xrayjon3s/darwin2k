@@ -32,6 +32,7 @@ static pmObject *thePmObject;
 static char label[200];
 static int initializedDisplay = 0;
 static char printBuf[4000];
+static int ngButtonState = 0;
 
 int closeCB(struct forms_ *dummy, void *dummy2) {
   return -1;
@@ -203,6 +204,24 @@ void permutationCB(FL_OBJECT *obj, long) {
     thePmObject->updateOperatorProbabilities();
     printStatusMessage("Permutation rate set to %.2f.",
 		       thePmObject->params.permutationRate);
+  }
+}
+
+void nextGroupButtonCB(FL_OBJECT *obj, long) {
+  ngButtonState++;
+  if (ngButtonState == 1) {
+    printStatusMessage("Click next group button again to confirm");
+  } else if (ngButtonState == 2) {
+    if (thePmObject->pdb->selectionMode == populationDB::req &&
+	thePmObject->pdb->numFeasible > 0) {
+      advanceToNextGroup(thePmObject);
+    } else {
+      printStatusMessage("Not using RP, or no feasible cfgs");
+    }
+    ngButtonState = 0;
+  } else {
+    printStatusMessage("Bad status: %d\n", ngButtonState);
+    ngButtonState = 0;
   }
 }
 

@@ -1,31 +1,9 @@
-//////////////////////////////////////////////////////////////////////
-//
-// Darwin2K - simulation and automated synthesis for robotics
-// Copyright (C) 2000 P. Chris Leger
-// 
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-// 
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-// 
-// You should have received a copy of the GNU General Public License
-// along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
-// Boston, MA  02111-1307, USA.
-//
-//////////////////////////////////////////////////////////////////////
+/** Header file generated with fdesign on Tue Apr 24 17:18:45 2001.**/
 
 #ifndef FD_pmViewer_h_
 #define FD_pmViewer_h_
-/* Header file generated with fdesign. */
 
-/**** Callback routines ****/
-
+/** Callbacks, globals and object handlers **/
 extern void pmParamFilenameCB(FL_OBJECT *, long);
 extern void parameterCrossoverCB(FL_OBJECT *, long);
 extern void deletionRateCB(FL_OBJECT *, long);
@@ -40,14 +18,15 @@ extern void evaluateCfgCB(FL_OBJECT *, long);
 extern void previousButtonCB(FL_OBJECT *, long);
 extern void nextButtonCB(FL_OBJECT *, long);
 extern void CPCrossoverCB(FL_OBJECT *, long);
+extern void nextGroupButtonCB(FL_OBJECT *, long);
 
 
 /**** Forms and Objects ****/
-
 typedef struct {
 	FL_FORM *pmViewer;
 	void *vdata;
-	long ldata;
+	char *cdata;
+	long  ldata;
 	FL_OBJECT *pmParamFilenameText;
 	FL_OBJECT *rateGroup;
 	FL_OBJECT *parameterCrossoverInput;
@@ -64,6 +43,7 @@ typedef struct {
 	FL_OBJECT *previousButton;
 	FL_OBJECT *nextButton;
 	FL_OBJECT *CPCrossoverInput;
+	FL_OBJECT *nextGroupButton;
 } FD_pmViewer;
 
 extern FD_pmViewer * create_form_pmViewer(void);
