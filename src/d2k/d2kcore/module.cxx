@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: module.cxx,v 1.2 2002/01/29 05:52:33 xrayjones Exp $
+// $Id: module.cxx,v 1.3 2003/01/16 19:07:19 xrayjones Exp $
 //
 // Change History:
 //   $Log: module.cxx,v $
+//   Revision 1.3  2003/01/16 19:07:19  xrayjones
+//   Fixed bug in fixedBase, and re-enabled printLimits()
+//
 //   Revision 1.2  2002/01/29 05:52:33  xrayjones
 //   Reorganizing
 //
@@ -786,14 +789,14 @@ void printLimits(configuration *cfg) {
       double mv = cfg->maxVel(jt, 0);
       double mt = cfg->maxTorque(jt, 0, 0);
       // FINISH - do something interesting here
-#if 0	
-      double eff = (mv*mt)/c->power(j, mv, mt);
-      logPrintf(" dof [%d]  mv = %.3f  mt = %.3f  ct = %.3f  e(1/2) = %.3f\n",
-	     j, c->maxVel(jt, 0), c->maxTorque(jt, 0, 0), 
-		c->contTorque(jt, 0),
-	     eff);
-      logPrintf("  stiction: %.3f  dynamicFriction(mv) = %.3f\n",
-		jt->dryFriction(j), c->dynamicFriction(j));
+#if 1	
+      if (jt->owner && IS_OF_TYPE(jt->owner, dofModule, 1)) {
+	dofModule *dm = (dofModule *)(jt->owner);
+	logPrintf(" dof [%d]  mv = %.3f  mt = %.3f  ct = %.3f\n",
+		  j, 
+		  dm->maxVel(jt, 0), dm->maxTorque(jt, 0, 0), 
+		  dm->contTorque(jt, 0));
+      }
 #endif
     }
   }

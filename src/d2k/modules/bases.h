@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: bases.h,v 1.17 2001/12/12 22:49:27 xrayjones Exp $
+//   $Id: bases.h,v 1.18 2003/01/16 19:07:19 xrayjones Exp $
 //
 // Change history:
 //   $Log: bases.h,v $
+//   Revision 1.18  2003/01/16 19:07:19  xrayjones
+//   Fixed bug in fixedBase, and re-enabled printLimits()
+//
 //   Revision 1.17  2001/12/12 22:49:27  xrayjones
 //   Adding log/id info to headers
 //
@@ -74,6 +77,7 @@ public:
   virtual int numParams(void) const { return 9; }
   virtual paramSpec * getParamSpec(void) const;
   virtual int stateSize(void) const { return 0; }
+  virtual int numDOF(void) const { return 0; }
 
   virtual int createGeometry(handedness which);
 };
