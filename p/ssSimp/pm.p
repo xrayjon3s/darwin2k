@@ -30,8 +30,8 @@ int useAdaptiveMutation = 1;
 double adaptiveMutationTimeConstant = 5.0; 
 
 int initPopSize = 1000;
-int popSize = 60;
-int maxIndividuals = 10000;
+int popSize = 100;
+int maxIndividuals = 80000;
 int stageLimit = 30000;
 int stopAtMax = 1;
 
