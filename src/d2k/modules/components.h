@@ -150,7 +150,7 @@ public:
 
   void adjustPowerForEfficiency(double eff);
   void adjustTorqueForRatio(double r, double max, double cont);
-  void addStage(gearBox &gbx);
+  void addStage(gearBox *gbx);
 };
 
 extern int useKinematicFriction;
