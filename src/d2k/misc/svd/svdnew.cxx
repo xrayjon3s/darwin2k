@@ -14,6 +14,10 @@ static double maxarg1,maxarg2;
 		  (maxarg1) : (maxarg2))
 #define SIGN(a,b) ((b) >= 0.0 ? fabs(a) : -fabs(a))
 
+#define EQUAL_TOL 1e-30
+
+#define IS_EQUAL(a, b) (fabs((a)-(b)) < (a)*EQUAL_TOL)
+
 int svdnew(double **a, int m, int n, double *w, double **v, double *rv1) {
   int flag,i,its,j,jj,k,l,nm;
   double c,f,h,s,x,y,z;
@@ -116,18 +120,27 @@ int svdnew(double **a, int m, int n, double *w, double **v, double *rv1) {
       flag=1;
       for (l=k;l>=0;l--) {
 	nm=l-1;
-	if (fabs(rv1[l])+anorm == anorm) {
+	if (/*fabs(rv1[l]) < anorm*1e-20*/ fabs(rv1[l])+anorm == anorm) {
 	  flag=0;
 	  break;
 	}
-	if (fabs(w[nm])+anorm == anorm) break;
+	if (nm < 0) {
+	  logWarning("svdnew");
+	  logPrintf("  bad matrix likely! [nm < 0]\n");
+	  flag = 0;
+	  break;
+	}
+	if (/*fabs(w[nm]) < anorm*1e-20*/ fabs(w[nm])+anorm == anorm) {
+	  break;
+	}
       }
       if (flag) {
 	c=0.0;
 	s=1.0;
 	for (i=l;i<=k;i++) {
 	  f=s*rv1[i];
-	  if (fabs(f)+anorm != anorm) {
+	  if (/*fabs(f) < anorm*1e-20*/ fabs(f)+anorm != anorm) {
+	      
 	    g=w[i];
 	    h=PYTHAG(f,g);
 	    w[i]=h;
@@ -152,6 +165,7 @@ int svdnew(double **a, int m, int n, double *w, double **v, double *rv1) {
 	break;
       }
       if (its == MAX_ITS) {
+	printf("SVD: failed to converge after %d iterations\n", MAX_ITS);
 	fprintf(stderr, "SVD: failed to converge after %d iterations\n", 
 		MAX_ITS);
 	return 0;
