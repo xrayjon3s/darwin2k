@@ -1,17 +1,6 @@
 - When using my Matrox G400 system, MesaGL crashes when viewing large objects
 (try running test/demo/walkerDemo).  (Works fine on my Voodoo3 system though!) 
 
-- -g/-O? give different results under g++
-
-- SVD sometimes fails under g++
-
 - gnu linker doesn't handle dynamic libraries well - you have to run
   makeSynLinks.pl and then re-link the binaries in order to swap libraries,
   and you can get undefined symbols in the PM sometimes.  Argh.
-
-- There's an "fl_initialize: already initialized" popup, since both
-  the synGLDisp and xforms call fl_initialize.  Need to check to see
-  if it's already been called.
-
-
-

@@ -30,10 +30,10 @@ The discussion that follows assumes that Darwin2K's top-level directory is
 ~/darwin2k; change the paths as appropriate for your system.
 
 
-1. in "configure", change 'topDir' to the top-level darwin2k directory. Note:
-   don't use '~' in the pathname; expand it instead.
-2. in "getimakefile", change 'cfgDir' to the absolute path for the config/ 
-   directory (e.g. /home/username/darwin2k/config)
+1. in "config/configure", change 'topDir' to the top-level darwin2k
+   directory. Note: don't use '~' in the pathname; expand it instead.
+2. in "config/getimakefile", change 'cfgDir' to the absolute path for the
+   config/ directory (e.g. /home/username/darwin2k/config)
 3. run the 'setup' script in ~/darwin2k/config
 4. edit ~/darwin2k/scripts/makeSynLinks.pl, and change $d2kdir to point to 
    the top-level darwin2k directory (again, don't use ~)
@@ -109,6 +109,10 @@ in ~/darwin2k/config:
    don't use '~' in the pathname; expand it instead.
 2. in "getimakefile", change 'cfgDir' to the absolute path for the config/ 
    directory (e.g. /home/username/darwin2k/config)
+3. if your C++ and C compilers (and related tools) are not in standard places,
+   (or if you run into problems when building because the Makefiles can't
+   find the compiler), edit ~/darwin2k/config/platforms/<arch>.def and change
+   the locations as necessary.
 3. run the 'setup' script in ~/darwin2k/config
 
 
@@ -355,6 +359,7 @@ instructions on creating robots.
 Have fun!
 
 Chris Leger
+
 
 
 

@@ -1,4 +1,17 @@
-Changes since latest release:
+0.82.5 - October 26, 2000
+=========================
+- Adaptive stepsize based on link COMs rather than end effector positions
+- Added old SVD code back in; using newer code as backup when old code fails
+- More accurate friction models for gearheads
+- Dry & viscous friction work w/ dynamic simulation
+- Fixed fl_initialize message
+- Added support for locked joints in constraint code
+- Added ability to ignore dimensions in matrix::inverse()
+- Added jointStictionConstraint, but haven't tested it yet
+- Display now handles resize events
+
+0.82.4 - October 18, 2000
+=========================
 - Replaced SVD code; new stuff is more robust
 - Cleaned up files in matrix subdirs
 - Added metrics to demos

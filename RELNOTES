@@ -1,3 +1,16 @@
+Darwin2k 0.82.5
+October 26, 2000
+----------------
+This release incorporates some significant improvements in dynamic
+simulation.  Dry and viscous joint friction are now properly handled in
+dynamic simulation, and there are more accurate models for dry, viscous, and
+static friction in motors and gearheads.  The DEsolver class now estimates
+error for adaptive stepsizing based on link and endpoint positions, rather
+than on endpoint positions alone.  The constraint satisfaction code can also
+properly handle locked joints now, too.  Finally, the GL display code has
+several minor improvements, including the ability to resize the rendering
+window and elimination of an annoying dialog.
+
 Darwin2k 0.82.3
 October 16, 2000
 ----------------
@@ -21,7 +34,7 @@ October 5, 2000
 ---------------
 (Beginning of RELNOTES)
 I've fixed a long-standing problem with simulation of rolling contact.
-Unfortunately, the gnu compiler isn't as reliable as SCI's--I get different
+Unfortunately, the gnu compiler isn't as reliable as SGI's--I get different
 simulation results depending on what level of optimization I use when building
 with g++.  I may try to track this down with painstaking printf debugging.
 Simulation of robots with rolling contact on uneven terrain is still not
