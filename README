@@ -28,7 +28,8 @@ S. Gottschalk; see src/RAPID/RAPID.h for license information.
 
 Contributors
 ------------
-- Chris Lee (MIT) provided the automake/autoconf support and d2k-demos script.
+- Chris Lee (MIT) provided substantial automake/autoconf fu, XML support, and
+d2k-demos, darwin2k-makemod, and darwin2k-config scripts.
 - Andrew Wilmott (CMU) provided matrix inversion code.
 - The RAPID collision detection library is by S. Gottschalk (UNC).
 - Public-domain code for computing inertial properties of polyhedra is

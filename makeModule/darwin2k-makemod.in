@@ -17,7 +17,9 @@ sub usage {
     print STDERR "\
 usage: darwin2k-makemod [options] <modulename>
 
-Generate the skeleton of an evaluation module for Darwin2K.
+Generate the skeleton of an evaluation module for Darwin2K *in the current
+directory*.  Thus, you probably want to  make a new directory and cd into 
+it before running this script.
 
 Options
 --help             Print this text
@@ -63,6 +65,11 @@ sub process_file {
 }
 
 sub MAIN {
+  if (!@ARGV) {
+    print "\n\n*** NOTE: This script will generate files in the current ***\n";
+    print "*** directory.  If this isn't what you want, hit ctrl-c  ***\n";
+    print "*** now, make a new directory, and cd into it.           ***\n"; 
+  }
     local (*SOURCEDIR);
     my %options = ();
     &GetOptions(\%options,"help","id=s","sourcedir=s","destdir=s");
