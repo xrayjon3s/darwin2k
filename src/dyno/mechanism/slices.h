@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: slices.h,v 1.7 2003/01/16 21:22:17 xrayjones Exp $
+//   $Id: slices.h,v 1.8 2003/02/12 01:44:07 xrayjones Exp $
 //
 // Change history:
 //   $Log: slices.h,v $
+//   Revision 1.8  2003/02/12 01:44:07  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.7  2003/01/16 21:22:17  xrayjones
 //   Fixed bugs in Solaris version
 //
@@ -50,7 +53,13 @@
 #ifndef INCslices_h
 #define INCslices_h
 
-class matrix;
+#ifdef D2K_INTERNAL
+# include <matrix.h>
+# include <ptrList.h>
+#else
+# include <darwin2k/matrix.h>
+# include <darwin2k/ptrList.h>
+#endif
 
 
 class matrixSlice {

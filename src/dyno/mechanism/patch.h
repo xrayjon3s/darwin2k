@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: patch.h,v 1.5 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: patch.h,v 1.6 2003/02/12 01:44:07 xrayjones Exp $
 //
 // Change history:
 //   $Log: patch.h,v $
+//   Revision 1.6  2003/02/12 01:44:07  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.5  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -33,8 +36,11 @@
 #ifndef INCpatch_h
 #define INCpatch_h
 
-class intersection;
-class cdObjectIntersection;
+#ifdef D2K_INTERNAL
+# include <intersect.h>
+#else
+# include <darwin2k/intersect.h>
+#endif
 
 /// Container class for contact patch geometry
 class contactPatch {

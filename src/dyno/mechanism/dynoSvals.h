@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoSvals.h,v 1.19 2003/02/12 01:04:45 xrayjones Exp $
+//   $Id: dynoSvals.h,v 1.20 2003/02/12 01:44:07 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoSvals.h,v $
+//   Revision 1.20  2003/02/12 01:44:07  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.19  2003/02/12 01:04:45  xrayjones
 //   Added dependent include files
 //
@@ -55,9 +58,13 @@
  */
 #define DYNO_SVAL_DEBUG 0   
 
-class triple;
-class matrix;
-class ptrList;
+#ifdef D2K_INTERNAL
+# include <matrix.h>
+# include <ptrList.h>
+#else
+# include <darwin2k/matrix.h>
+# include <darwin2k/ptrList.h>
+#endif
 
 //######################################################################
 //
@@ -904,13 +911,136 @@ public:
   virtual void printExpr(void);
 };
 
-//@}
+inline svScalar &operator+(svScalar &a, double &b) {
+  return *new svScalarAddition(&a, &b, 1);
+}
 
-#ifdef D2K_INTERNAL
-# include <dynoSvOps.h>
-#else
-# include <darwin2k/dynoSvOps.h>
+inline svScalar &operator+(double &b, svScalar &a) {
+  return *new svScalarAddition(&a, &b, 1);
+}
+
+inline svScalar &operator-(double &b, svScalar &a) {
+  return *new svScalarAddition(&a, &b, 0);
+}
+
+inline svScalar &operator*(svScalar &a, double &b) {
+  return *new svScalarMultiplication(&a, &b);
+}
+
+inline svScalar &operator*(double &b, svScalar &a) {
+  return *new svScalarMultiplication(&a, &b);
+}
+
+inline svTriple &operator+(svTriple &a, triple &b) {
+  return *new svTripleAdd(&a, &b);
+}
+
+inline svTriple &operator+(triple &b, svTriple &a) {
+  return *new svTripleAdd(&a, &b);
+}
+
+inline svScalar &operator+(svScalar &a, svScalar &b) {
+#ifdef USE_CHECKS	
+  if (a.n != b.n) {
+    logError("mismatched dimensions in operator+(svScalar, svScalar)\n");
+  }
 #endif
+
+  return *new svScalarAddition2(&a, &b);
+}
+
+
+inline svTriple &operator+(svTriple &a, svTriple &b) {
+#ifdef USE_CHECKS	
+  if (a.n != b.n) {
+    logError("mismatched dimensions in operator+(svTriple, svTriple)\n");
+  }
+#endif
+
+  return *new svTripleBinOp2(SV_ADD, &a, &b);
+}
+
+
+inline svTriple &operator-(svTriple &a, svTriple &b) {
+#ifdef USE_CHECKS	
+  if (a.n != b.n) {
+    logError("mismatched dimensions in operator-(svTriple, svTriple)\n");
+  }
+#endif
+
+  return *new svTripleBinOp2(SV_SUB, &a, &b);
+}
+
+
+inline svTriple &operator-(svTriple &a, triple &b) {
+  return *new svTripleSub(&a, &b);
+}
+
+
+inline svTriple &operator-(triple &a, svTriple &b) {
+  return *new svTripleRevSub(&b, &a);
+}
+
+
+inline svTriple &operator^(svTriple &a, triple &b) {
+  return *new svTripleCP(&a, &b);
+}
+
+
+inline svTriple &operator^(triple &a, svTriple &b) {
+  return *new svTripleRevCP(&b, &a);
+}
+
+
+inline svScalar &operator*(svTriple &a, triple &b) {
+  return *new svDotProduct(&a, &b);
+}
+
+inline svScalar &operator*(triple &b, svTriple &a) {
+  return *new svDotProduct(&a, &b);
+}
+
+
+// NOTE: reference to double
+inline svTriple &operator*(svTriple &a, double &b) {
+  return *new svMultOp1(&a, &b);
+}
+
+
+inline svTriple &operator*(double &b, svTriple &a) {
+  return *new svMultOp1(&a, &b);
+}
+
+inline svTriple &operator*(double *b, svTriple &a) {
+  return *new svMultOp1(&a, b);
+}
+
+
+inline svTriple &operator*(triple &a, svScalar &b) {
+  return *new svMultOp2(&a, &b);
+}
+
+
+inline svTriple &operator*(svScalar &b, triple &a) {
+  return *new svMultOp2(&a, &b);
+}
+
+
+// NOTE: reference to double
+inline svTriple &operator/(svTriple &t, double &d) {
+  return *new svDivOp(&t, &d);
+}
+
+
+inline svTriple &operator*(matrix &m, svTriple &t) {
+  return *new svTripleMatrixMult(&m, &t);
+}
+
+inline svTriple &operator*(matrix *m, svTriple &t) {
+  return *new svTripleMatrixMult(m, &t);
+}
+
+//@}
 
 #endif /* INCsvals_h */
 

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: intersect.h,v 1.4 2001/12/13 21:45:26 xrayjones Exp $
+//   $Id: intersect.h,v 1.5 2003/02/12 01:44:07 xrayjones Exp $
 //
 // Change history:
 //   $Log: intersect.h,v $
+//   Revision 1.5  2003/02/12 01:44:07  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.4  2001/12/13 21:45:26  xrayjones
 //   Fixing bugs found by Insure
 //
@@ -35,8 +38,13 @@
 #ifndef INCintersect_h
 #define INCintersect_h
 
-// externally-defined classes
-class triple;
+#ifdef D2K_INTERNAL
+# include <matrix.h>
+# include <ptrList.h>
+#else
+# include <darwin2k/matrix.h>
+# include <darwin2k/ptrList.h>
+#endif
 
 // classes defined in this file
 class edge;

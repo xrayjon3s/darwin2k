@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoGeometry.h,v 1.23 2002/02/12 17:22:53 xrayjones Exp $
+//   $Id: dynoGeometry.h,v 1.24 2003/02/12 01:46:42 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoGeometry.h,v $
+//   Revision 1.24  2003/02/12 01:46:42  xrayjones
+//   Added dependent include files
+//
 //   Revision 1.23  2002/02/12 17:22:53  xrayjones
 //   Dyno demos
 //
@@ -36,6 +39,12 @@
 
 #ifndef INCdynoGeometry_h
 #define INCdynoGeometry_h
+
+#ifdef D2K_INTERNAL
+# include <dyno.h>
+#else
+# include <darwin2k/dyno.h>
+#endif
 
 #define ELBOW_BASE "elbowBase"
 #define ELBOW_TIP "elbowTip"

@@ -5,12 +5,11 @@
 
 #ifdef D2K_INTERNAL
 #include <dynoGeometry.h>
+#include <dynoCollision.h>
 #else
 #include <darwin2k/dynoGeometry.h>
+#include <darwin2k/dynoCollision.h>
 #endif
-
-class dynoContactor;
-class dynamicSystem;
 
 /** @name dynoAux.h
  * @memo Miscellaneous utility functions for dyno.
