@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-// $Id: configuration.h,v 1.2 2002/01/29 05:52:33 xrayjones Exp $
+// $Id: configuration.h,v 1.3 2002/01/29 07:16:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: configuration.h,v $
+//   Revision 1.3  2002/01/29 07:16:23  xrayjones
+//   Reorganizing
+//
 //   Revision 1.2  2002/01/29 05:52:33  xrayjones
 //   Reorganizing
 //
@@ -898,7 +901,7 @@ public:
   triple tipTorque;
 
   /// a pointer to user-specified data
-  void *userData;
+  synObject *userData;
 
   /// the offset into the configuration's of Jacobian 
   int rowOffset;  

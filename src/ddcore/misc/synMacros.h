@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: synMacros.h,v 1.11 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: synMacros.h,v 1.12 2002/01/29 07:16:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: synMacros.h,v $
+//   Revision 1.12  2002/01/29 07:16:23  xrayjones
+//   Reorganizing
+//
 //   Revision 1.11  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -33,6 +36,8 @@
 
 #ifndef INCsynMacros_h
 #define INCsynMacros_h
+
+#define FIXME() 
 
 extern int nextClassID;
 

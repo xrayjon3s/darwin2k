@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: simconfig.cxx,v 1.1 2002/01/29 06:04:09 xrayjones Exp $
+//   $Id: simconfig.cxx,v 1.2 2002/01/29 07:16:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: simconfig.cxx,v $
+//   Revision 1.2  2002/01/29 07:16:23  xrayjones
+//   Reorganizing
+//
 //   Revision 1.1  2002/01/29 06:04:09  xrayjones
 //   Reorganizing
 //
@@ -110,6 +113,7 @@ int initializeEvalDB(void) {
   ADD_DB_TYPE(d2kComponent, terrainModel, NULL);
   ADD_DB_TYPE(d2kComponent, jointController, NULL);
   ADD_DB_TYPE(d2kComponent, pidController, NULL);
+  ADD_DB_TYPE(d2kComponent, d2kDisplayHook, NULL);
 
   return retval;
 }

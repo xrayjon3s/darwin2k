@@ -1,4 +1,11 @@
-- Integrate LAPACK SVD code
+----------------------------------------------------------------------
+Reorganization:
+- For classes that use endPointRec->userData, do typechecking
+- change endPointRec->userData to userObj
+- Change display code so that glDisplayHook causes GL to be loaded, or
+  maybe do it though p-file?
+----------------------------------------------------------------------
+- Debug LAPACK SVD interface
 - add #include capability for p-files
 - general-purpose collision stuff
   - correctly implement multi-link contacts w/ 2 objectCBs

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: terrain.cxx,v 1.37 2002/01/27 06:38:34 xrayjones Exp $
+//   $Id: terrain.cxx,v 1.38 2002/01/29 07:16:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: terrain.cxx,v $
+//   Revision 1.38  2002/01/29 07:16:23  xrayjones
+//   Reorganizing
+//
 //   Revision 1.37  2002/01/27 06:38:34  xrayjones
 //   Lots of changes for multi-cfg stuff
 //
@@ -37,14 +40,12 @@
 
 #define D2K_INTERNAL
 #include <globals.h> 
-#include <dyno.h>
+#include <dynoUser.h>
 #include <dynoAux.h>
-#include <d2kSimulator.h>
+#include <darwin2k.h>
 #include <paramParser.h>
-#include <configuration.h>
 #include <terrain.h>
 #include <locomotion.h>
-#include <dynoCollision.h>
 #include <collision.h>
 
 DEFINE_CLASS_ID(terrainModel);

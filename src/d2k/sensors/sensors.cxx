@@ -1,9 +1,7 @@
 #define D2K_INTERNAL
-#include <systemIncs.h>
-#include <dyno.h>
-#include <configuration.h>
-#include <cfgComponent.h>
-#include <dynoConstraint.h>
+#include <globals.h>
+#include <dynoUser.h>
+#include <darwin2k.h>
 #include <sensors.h>
 
 //////////////////////////////////////////////////////////////////////

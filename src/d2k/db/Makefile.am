@@ -1,6 +1,6 @@
-d2klib_LIBRARIES = libsyndb.a
+d2klib_LIBRARIES = libd2ktypes.a
 
-libsyndb_a_SOURCES = \
+libd2ktypes_a_SOURCES = \
  builtInSynTypes.cxx \
  simconfig.cxx
 

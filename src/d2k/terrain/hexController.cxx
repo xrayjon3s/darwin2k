@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: hexController.cxx,v 1.9 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: hexController.cxx,v 1.10 2002/01/29 07:16:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: hexController.cxx,v $
+//   Revision 1.10  2002/01/29 07:16:23  xrayjones
+//   Reorganizing
+//
 //   Revision 1.9  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -34,13 +37,11 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
-#include <dyno.h>
-#include <d2kComponent.h>
+#include <dynoUser.h>
+#include <dynoUser.h>
 #include <paramParser.h>
-#include <mathClasses.h>
+#include <darwin2k.h>
 #include <path.h>
-#include <configuration.h>
-#include <d2kSimulator.h>
 #include <locomotion.h>
 #include <hexController.h>
 
@@ -155,7 +156,7 @@ int hexController::init(ptrList *Cfgs) {
 
   for (i = 0; i < 6; i++) {
     paths[i]->l = cfg->mech->root; 
-    cfg->setToolPath(base->endPoints[i], paths[i]);
+    setToolPath(cfg, base->endPoints[i], paths[i]);
     base->endPoints[i]->useAppliedForce = 1;
   }
   return retval;

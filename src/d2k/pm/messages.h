@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: messages.h,v 1.7 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: messages.h,v 1.8 2002/01/29 07:16:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: messages.h,v $
+//   Revision 1.8  2002/01/29 07:16:23  xrayjones
+//   Reorganizing
+//
 //   Revision 1.7  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -130,33 +133,13 @@ public:
 
 //////////////////////////////////////////////////////////////////////
 //
-// metricSpecifierMsg
+// metricSpecifierMsg - see evaluator.h
 //
 //////////////////////////////////////////////////////////////////////
 
-class metricSpecifier {
-public:
-  stateDependentMetric::statMode mode;
-  int idx;       // used on receiving end
-  int op;
-  int priority;
-  double min, max, scale;
-  double acceptanceThresh;
-  char name[32];
-};
-
-class metricSpecifierList {
-public:
-  int numMetrics;
-  int scaleMetrics;           // scale all metrics by path completion ?
-  metricSpecifier specs[20];
-};
-
 #define METRIC_SPEC_MSG_NAME "metricSpecifier"
 #define METRIC_SPEC_MSG_ID 6
-#define METRIC_SPEC_MSG_FMT "{int, int, [20:{int, int, int, int, double, double, double, double, [32:char]}]}"
-
-
+#define METRIC_SPEC_MSG_FMT "{int, [30:{int, int, int, int, double, double, double, double, [32:char]}]}"
 
 #define EVAL_KILL_MSG_NAME "evaluatorKill"
 #define EVAL_KILL_MSG_ID 7

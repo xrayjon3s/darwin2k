@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: modLocal.h,v 1.7 2001/12/12 22:49:27 xrayjones Exp $
+//   $Id: modLocal.h,v 1.8 2002/01/29 07:16:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: modLocal.h,v $
+//   Revision 1.8  2002/01/29 07:16:23  xrayjones
+//   Reorganizing
+//
 //   Revision 1.7  2001/12/12 22:49:27  xrayjones
 //   Adding log/id info to headers
 //
@@ -34,9 +37,9 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
-#include <dyno.h>
-#include <configuration.h>
-#include <dynoGeometry.h>
+#include <dynoUser.h>
+#include <dynoAux.h>
+#include <darwin2k.h>
 #include <matrixAux.h>
 
 #endif /* INCmodLocal_h */

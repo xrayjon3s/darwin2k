@@ -123,9 +123,7 @@ AC_OUTPUT([darwin2k-config
  src/ddcore/misc/Makefile
  src/ddcore/svd/Makefile
  src/d2k/Makefile
- src/d2k/db/Makefile
- src/d2k/misc/Makefile
- src/d2k/cfg/Makefile
+ src/d2k/d2kcore/Makefile
  src/d2k/modules/Makefile
  src/d2k/collision/Makefile
  src/d2k/ctrl/Makefile
@@ -134,10 +132,10 @@ AC_OUTPUT([darwin2k-config
  src/d2k/sensors/Makefile
  src/d2k/eval/Makefile
  src/d2k/disp/Makefile
- src/d2k/gen/Makefile
  src/d2k/pm/Makefile
  src/d2k/test/Makefile
  src/d2k/apl/Makefile
+ src/d2k/apl/path/Makefile
  src/d2k/apl/walker/Makefile
  src/d2k/apl/ff/Makefile
  src/d2k/apl/rover/Makefile

@@ -10,6 +10,7 @@ d2kinclude_HEADERS = messages.h
 noinst_HEADERS = cfgFilter.h df.h pdb.h pm.h pmViewer.h req.h
 
 CORESTUFF = \
+ genOps.cxx \
  df_grammar.yxx \
  df_lexer.lxx \
  pmmain.cxx \
@@ -35,14 +36,12 @@ BASE_LIBS = \
  @LIBDL@
 
 D2K_PM_LIBS = \
- -lsyndb \
- -lcfg \
- -lmetricStub \
+ -ld2kcore \
+ -lmetric \
  -lmodules \
  -lterrain \
  -lcoll \
  -leval \
- -lgen \
  -lsyndb \
  -ld2kmisc 
 

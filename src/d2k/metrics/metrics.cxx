@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: metrics.cxx,v 1.9 2002/01/29 06:04:17 xrayjones Exp $
+//   $Id: metrics.cxx,v 1.10 2002/01/29 07:16:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: metrics.cxx,v $
+//   Revision 1.10  2002/01/29 07:16:23  xrayjones
+//   Reorganizing
+//
 //   Revision 1.9  2002/01/29 06:04:17  xrayjones
 //   reorganizing
 //
@@ -35,8 +38,7 @@
 #define D2K_INTERNAL
 #include <globals.h>  
 #include <dyno.h>
-#include <configuration.h>
-#include <evaluator.h>
+#include <darwin2k.h>
 #include <metrics.h>
 #include <collision.h>
 #include <matrixAux.h>
@@ -95,7 +97,10 @@ void pathCompletionMetric::evaluate(evaluator *ev) {
   completion = 0;
 
   for (i = 0; i < ev->cfg->numEndPoints(); i++) {
-    genericPath *p = ev->cfg->getEndPoint(i)->p;
+    if (!IS_OF_TYPE(ev->cfg->getEndPoint(i)->userData, genericPath, 1)) {
+      continue;
+    }
+    genericPath *p = (genericPath *)(ev->cfg->getEndPoint(i)->userData);
 
     if (p) {
       // see if p is in list of paths;
@@ -281,7 +286,8 @@ void rotationErrorMetric::evaluate(evaluator *ev) {
   error = numPaths = 0;
   for (i = 0; i < ev->cfg->numEndPoints(); i++) {
     endPointRec *endPt = ev->cfg->getEndPoint(i);
-    genericPath *p = endPt->p;
+    if (!IS_OF_TYPE(endPt->userData, genericPath, 1)) continue;
+    genericPath *p = (genericPath *)(endPt->userData);
 
     if (p) {
       // see if p is in list of paths;
@@ -316,7 +322,8 @@ void positionErrorMetric::evaluate(evaluator *ev) {
   error = numPaths = 0;
   for (i = 0; i < ev->cfg->numEndPoints(); i++) {
     endPointRec *endPt = ev->cfg->getEndPoint(i);
-    genericPath *p = endPt->p;
+    if (!IS_OF_TYPE(endPt->userData, genericPath, 1)) continue;
+    genericPath *p = (genericPath *)(endPt->userData);
 
     if (p) {
       // see if p is in list of paths;
@@ -334,7 +341,7 @@ void positionErrorMetric::evaluate(evaluator *ev) {
       quaternion qtool;
 
       //endPt->tool->getWorldCoords(endPoint, qtool);
-      error += abs(endPt->p->computeCrossTrackError(endPt->xworld));
+      error += abs(p->computeCrossTrackError(endPt->xworld));
       numPaths++;
     }
   }

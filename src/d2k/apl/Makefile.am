@@ -1,5 +1,6 @@
 SUBDIRS = \
- rover\
+ path \
+ rover \
  walker \
  ff \
  demos

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pathEvaluator.h,v 1.9 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: pathEvaluator.h,v 1.1 2002/01/29 07:16:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: pathEvaluator.h,v $
+//   Revision 1.1  2002/01/29 07:16:23  xrayjones
+//   Reorganizing
+//
 //   Revision 1.9  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //

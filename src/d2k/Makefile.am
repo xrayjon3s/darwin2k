@@ -1,17 +1,16 @@
 SUBDIRS = \
  misc \
- db \
- cfg \
+ d2kcore \
  modules \
  collision \
  ctrl \
  terrain \
  metrics \
  sensors \
- apl \
  disp \
+ db \
  eval \
- gen \
+ apl \
  pm \
  xml \
  test

@@ -29,10 +29,10 @@ class d2kDisplayHook : public d2kComponent {
   virtual int usingDisplay(void) { return 1; }
 
   /// pauses or unpauses the simulation
-  virtual void setPauseState(int paused);
+  virtual void setPauseState(int paused) { }
 
   /// returns the current pause state
-  virtual int getPauseState(void);
+  virtual int getPauseState(void) { return 0; }
 };
 
 
