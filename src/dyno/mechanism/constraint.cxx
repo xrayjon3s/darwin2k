@@ -176,8 +176,8 @@ int constraint::removeFromSystem(void) {
 rigidClosure::rigidClosure(link *L1, link *L2) {
   l1 = L1;
   l2 = L2;
-  kp = 36;
-  kv = 12;
+  kp = 100;
+  kv = 80;
   C.resize(6);
   Cdot.resize(6);
   init();
@@ -194,8 +194,8 @@ rigidClosure::rigidClosure(link *L1, link *L2) {
 rigidClosure::rigidClosure(link *L1) {
   l1 = L1;
   l2 = NULL;
-  kp = 36;
-  kv = 12;
+  kp = 100;
+  kv = 80;
   init();
 
   C.resize(6);
@@ -296,21 +296,11 @@ int rigidClosure::setDynamicValues(void) {
     C(0) = diff(0);
     C(1) = diff(1);
     C(2) = diff(2);
-#if 0	
+
     triple omega = computeOmega(q1, l1->Q, 1);
     C(3) = omega(0);
     C(4) = omega(1);
     C(5) = omega(2);
-#endif
-
-    Cdot(0) = l1->v(0);
-    Cdot(1) = l1->v(1);
-    Cdot(2) = l1->v(2);
-
-    PRINT_TRIPLE(diff);
-    PRINT_TRIPLE(l1->v);
-    PRINT_VECTOR(C);
-    PRINT_VECTOR(Cdot);
   } else {
     C = 0;
     Cdot = 0;
@@ -338,8 +328,6 @@ int rigidClosure::eval(int onlyConst) {
   omegaDotDiff->eval(onlyConst);
   if (!onlyConst) computeJacobian();
   Cdot = Jc*(*mech->systemVel);
-  PRINT_VECTOR(Cdot);
-
   if (verboseLevel >= SO_DEBUG) print(1);
   
   return 1;
@@ -482,6 +470,10 @@ const double *rigidClosure::getCoefficients(int whichDof) const {
 //
 //////////////////////////////////////////////////////////////////////
 int rigidClosure::violated(void) {
+  if (!l2) {
+    if (abs(l1->x - x1) > 5e-3) return -1;
+  }
+
   return 0;
 }
 

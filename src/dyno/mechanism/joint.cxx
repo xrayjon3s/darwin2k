@@ -413,7 +413,7 @@ int joint::setDynamicValues(void) {
   switch(type) {
   case FIXED:
     l1->omega = l0->omega;
-    l1->v = l0->v;
+    l1->v = l0->v + ((l0->omega) ^ (l1->x-l0->x));
     vDotTerms = l0->omega ^ (l0->omega ^ p);
     // omegaDotTerms aren't used
     break;
@@ -423,10 +423,12 @@ int joint::setDynamicValues(void) {
     omegaDotTerms = vel(0)*axis[0];
     l1->omega = l0->omega + omegaDotTerms;
     omegaDotTerms = l0->omega ^ omegaDotTerms;
-    
+
     vDotTerms = l0->omega ^ p;
     vcDotTerms = l1->omega ^ pc;
-    l1->v = l0->v + vDotTerms + vcDotTerms;
+
+    l1->v = l0->v + (l0->omega ^ (origin - l0->x)) + vcDotTerms;
+    
     vDotTerms = l0->omega ^ vDotTerms;
     vcDotTerms = l1->omega ^ vcDotTerms;
     
@@ -434,7 +436,7 @@ int joint::setDynamicValues(void) {
     
   case PRISMATIC:
     l1->omega = l0->omega;
-    l1->v = l0->v + vel(0)*axis[0];
+    l1->v = l0->v + vel(0)*axis[0] + (l0->omega ^ (l1->x - l0->x));
     
     vDotTerms = l0->omega ^ (l0->omega ^ p) +
       2*(l1->omega ^ (vel(0)*axis[0]));
@@ -930,6 +932,12 @@ const char *joint::typeName(void) const {
 void joint::printDynamics(int printValue) const {
   logPrintf("joint: idx = %d  offset = %d type = %s\n", idx, offset,
 	    typeName());
+  PRINT_TRIPLE(origin);
+  PRINT_TRIPLE(axis[0]);
+  PRINT_VECTOR(vel);
+  PRINT_TRIPLE(l0->v);
+  PRINT_TRIPLE(l1->v);
+  
 
   switch(type) {
   case REVOLUTE:

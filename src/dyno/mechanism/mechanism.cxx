@@ -1447,9 +1447,11 @@ int mechanism::evaluateEquations(int onlyConst) {
   int i, j;
   int applyUConstraints = 0;
 
-  if (verboseLevel >= SO_DEBUG) {
-    logPrintf("mechanism %p::evaluateEquations: dynamicsDirty = %d\n",
+  if (dynamicVerboseLevel >= SO_DEBUG) {
+    logPrintf("\n\n##############################\n");
+    logPrintf("\nmechanism %p::evaluateEquations: dynamicsDirty = %d\n",
 	      this, dynamicsDirty);
+    logPrintf("\n##############################\n\n");
   }
 
   if (!root) return 1;
@@ -1545,6 +1547,11 @@ int mechanism::evaluateEquations(int onlyConst) {
   setDirtyFlags();
   setDynamicValues();
 
+  if (dynamicVerboseLevel >= SO_ULTRASPEW) {
+    printDynamics(0);
+    printDynamics(1);
+  }
+
   // evaluate root link's equations
   if (baseType != FIXED_BASE) {
     root->FS->eval(onlyConst);
@@ -1588,11 +1595,6 @@ int mechanism::evaluateEquations(int onlyConst) {
 		getUConstraint(i)->className());
       return 0;
     }
-  }
-
-  if (dynamicVerboseLevel >= SO_ULTRASPEW) {
-    printDynamics(0);
-    printDynamics(1);
   }
 
   switch(baseType) {
@@ -1797,14 +1799,12 @@ int mechanism::computeAccelerationFromTorque(double *state,
   TmV = *Ts - *Vs;
 
   if (constraintDOFs > 0 && !applyUConstraints) {
-    LPRINT_VECTOR(*Ac);
     if (doSVD2(*Ms, *Mc, *Ec, *accF, TmV, *Ac-*Vc, lockedS) == -1) {
       logWarning("mechanism::computeAccelerationFromTorque");
       logPrintf("doSVD2 failed\n");
     } 
     accPtr = accF;
     bcopy(accF->elem(), systemAcc->elem(), systemDOFs*sizeof(double));
-    LPRINT_VECTOR((*Ec)*(*accF)+*Vc);
     retval = 1;
   } else if (applyUConstraints) {
     // we'll need Minv later, so compute it now and use it

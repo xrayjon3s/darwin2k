@@ -1,7 +1,7 @@
 char evalType[80] = "evaluator";
 
 int lowDetailTubeNumSides = 16;
-int addJointLimitConstraints = 0;
+int addJointLimitConstraints = 1;
 int addStaticJointFriction = 0;
 int addDynamicJointFriction = 1;
 int addRigidConstraint = 1;
@@ -19,6 +19,17 @@ double initQR = 0.7071;
 double initQI = 0.7071;
 double initQJ = 0.0;
 double initQK = 0.0;
+
+#dynamicSystem
+int ticksPerSecond = 100;
+char solverContext[100] = "rungeKutta4";
+
+#rungeKutta4
+double maxDt = 0.01;
+double minDt = 1e-5;
+double tol = 1e-5;
+int maxSteps = 20;
+int verboseLevel = 1;
 
 #synGLDisplay
 int verboseLevel = 2;
@@ -40,7 +51,7 @@ double fov = 70.0;
 
 #evaluator  
 int verboseLevel = 2;
-int numComponents = 1;
+int numComponents = 0;
 double maxRealtime = 120.0;
 double simTimeout = 90.0;  
 int startPaused = 1;
@@ -51,16 +62,4 @@ double gravityX = 0;
 double gravityY = 0;
 double gravityZ = -9.8;
 int useDynamicSimulation = 1;
-
-#evComponent0
-int verboseLevel = 1;
-int enabled = 0;
-char class[80] = "rungeKutta4";
-char label[80] = "dynamicSolver";
-double maxDt = 0.03;
-double minDt = 0.001;
-double tol = 1e-5;
-int maxSteps = 20;
-int useDynamics = 1;
-/*char controllerLabel[80] = "controller";*/
 

@@ -878,6 +878,9 @@ int link::printDynamics(int printValue) const {
   int i;
 
   logPrintf("link %d: \n", idx);
+  PRINT_TRIPLE(x);
+  PRINT_TRIPLE(v);
+  PRINT_TRIPLE(omega);
   vDotS->print(printValue);
   vcDotS->print(printValue);
   omegaDotS->print(printValue);

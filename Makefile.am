@@ -24,8 +24,8 @@ doc++:
 	doc++ -f --dir=$(DYNO_HTMLBUILDDIR) --html -I $(DYNO_DOCFILELIST)
 
 dist-hook:
-	find $(srcdir) \( -name core -o -name spew -o -name '*~' \) -exec rm -i {} \;
-	find $(distdir) \( -name core -o -name spew -o -name '*~' \) -exec rm -i {} \;
+	find $(srcdir) \( -name core -o -name spew \) -exec rm {} \;
+	find $(distdir) \( -name core -o -name spew \) -exec rm {} \;
 	mkdir $(distdir)/p
 	cp -r $(srcdir)/p $(distdir)
 	mkdir $(distdir)/scripts
