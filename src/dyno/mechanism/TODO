@@ -1,7 +1,11 @@
+-- look at constraint code for accuracy issues when a/f ~= 0
+** check adding & removing obstacles on the fly
 ** check constraint code for memory errors
 
 ----------------------------------------------------------------------
 ** collision detection & contact creation
+   ** frictionless contact
+   ** rolling contact
    ** link <--> fixed object
    -- link <--> link
    - explicitly create pairs when adding link models (link <-> obs only)
@@ -17,7 +21,11 @@ solver stuff
 
 ----------------------------------------------------------------------
 mechanism
-
+- convert svals to enumerate variables instead of using flags
+- think about reformulating constraints a la Baraff's linear time
+  dynamic paper - each mechanism, link, or whatever can just
+  compute its own mass matrix, and constraints can be made between
+  them, to be solved in linear time
 - splitting and joining:
   - need to sync solver's, DS's statesize when mechanisms split/join
   - sync mechanism system state when splitting/joining
