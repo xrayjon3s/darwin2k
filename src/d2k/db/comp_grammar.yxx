@@ -203,6 +203,7 @@ component_ref : LABEL STRING ';' { $$ = new symbolTableEntry;
 
 componentDB *parseComponentFile(const char *filename, int Verbose) {
   extern FILE *compDBin;
+  int compDBparse();
   verbose = Verbose;
 
   compDBin = fopen(filename, "r");

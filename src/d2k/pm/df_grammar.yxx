@@ -335,6 +335,7 @@ dfStatement *findLastStatement(dfStatement *st) {
 
 dfStatement *parseCdfFile(const char *filename) {
   extern FILE *dfin;
+  int dfparse();
 
   dfin = fopen(filename, "r");
 
