@@ -178,17 +178,20 @@ int getNextCfgId(void);
 void setCfgId(int next);
 void writeScatterPlots(pmObject *obj);
 
+void pmMainLoop(pmObject *obj, int argc, char *argv[]);
+
 //
 // communications stuff
 //
 void initComm(void);
+void pmMessageIdle(double secs);
 int handleMessages(pmObject *obj);
 void setActiveMetrics(char *active, int nmetrics);
 void sendCfg(configuration *cfg, char *moduleName);
 void sendKillMessage(void);
 void handleNewConnections(pmObject *obj);
 void handleReadyMessages(pmObject *obj);
-void handleResultMessages(pmObject *obj);
+int handleResultMessages(pmObject *obj);
 void resetTimer(void);
 
 //

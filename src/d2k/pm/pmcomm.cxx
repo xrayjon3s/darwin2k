@@ -21,6 +21,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include <pm.h>
+#include <synDB.h>
 #include <sys/time.h>
 #include <rtc.h>
 #include <parseCfg.h>
@@ -115,8 +116,9 @@ void handleReadyMessages(pmObject *obj) {
   }
 }
 
-void handleResultMessages(pmObject *obj) {
+int handleResultMessages(pmObject *obj) {
   int deleted = 0;
+  int received = 0;
 
   while (RTC_IS_OK(rtcRecvMessage(NULL, EVAL_RESULT_MSG_ID, &resultMsg,
 				  RTC_NO_WAIT))) {
@@ -124,10 +126,11 @@ void handleResultMessages(pmObject *obj) {
     deleted = 0;
     cfgRecord *rec = obj->removeFromPendingQueue(resultMsg.id);
     resultsRecvd++;
+    received = 1;
 
     if (!rec) {
       logPrintf("Couldn't find cfg in pendingQ: %d\n", resultMsg.id);
-      return;
+      return 0;
     }
 
     if (rec->evalName) {
@@ -180,6 +183,7 @@ void handleResultMessages(pmObject *obj) {
       }
     }
   }
+  return received;
 }
 
 void writeBombCfg(cfgRecord *rec) {
@@ -313,6 +317,34 @@ void initComm(void) {
   debug = getenv("PM_DEBUG") ? 1 : 0;
 }
 
+void pmMessageIdle(double val) {
+  if (val == 0.0) rtcIdle(RTC_NO_WAIT);
+  rtcIdle(val);
+}
 
 
+void main(int argc, char *argv[]) {
+  pmObject *obj;
+
+  openLogFile("pm.log");
+
+  if (argc != 2) {
+    logPrintf("usage: %s p-file\n", 
+	   argv[0]);
+    closeLogFile();
+    exit(-1);
+  }
+
+  initializeDB(initializePMDB);
+
+  obj = readFiles(argv[1]);
+
+  if (!obj) {
+    logError("main");
+    logPrintf("  readFiles(%s) failed. exiting.\n", argv[1]);
+    exit(-1);
+  }
+
+  pmMainLoop(obj, argc, argv);
+}
 

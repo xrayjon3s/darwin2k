@@ -23,7 +23,6 @@
 #include <pm.h>
 #include <synDB.h>
 #include <parseCfg.h>
-#include <rtc.h>
 #include <df.h>
 #include <req.h>
 #include <genOps.h>
@@ -242,6 +241,8 @@ void writeScatterPlots(pmObject *obj) {
   fclose(fp);
 }
 
+// this is possibly broken now.  it's also mostly useless anyway,
+// since there's evStandalone to use.
 void evaluateIndividual(pmObject *obj) {
   evaluationResult resultMsg;
   cfgRecord *rec = NULL;
@@ -272,22 +273,7 @@ void evaluateIndividual(pmObject *obj) {
 
     obj->checkQueues();
 
-    if (RTC_IS_OK(rtcRecvMessage(NULL, EVAL_RESULT_MSG_ID, &resultMsg,
-				  0.1))) {
-      cfgRecord *rec2 = obj->removeFromPendingQueue(resultMsg.id);
-
-      if (rec2) {
-	if (rec2->evalName) {
-	  delete [] rec2->evalName;
-	  rec2->evalName = NULL;
-	}
-	rec2->next = NULL;
-	checkDisplay();
-      } else {
-	logError("evaluateIndividual");
-	logPrintf("Couldn't find cfg in pendingQ: %d\n", resultMsg.id);
-      }
-    }
+    handleResultMessages(obj);
   }
 }
 
@@ -367,8 +353,7 @@ void initializeActiveMetrics(pmObject *obj) {
   setActiveMetrics(active, obj->pdb->numMetrics());
 }
 
-void main(int argc, char *argv[]) {
-  pmObject *obj;
+void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
   double startTime;
   struct timeval tp;
   int minFeasible;
@@ -376,25 +361,6 @@ void main(int argc, char *argv[]) {
   char str[200];
   int advLimit, runLimit, minLimit;
 
-  openLogFile("pm.log");
-
-  if (argc != 2) {
-    logPrintf("usage: %s p-file\n", 
-	   argv[0]);
-    closeLogFile();
-    exit(-1);
-  }
-
-  initializeDB(initializePMDB);
-
-  obj = readFiles(argv[1]);
-
-  if (!obj) {
-    logError("main");
-    logPrintf("  readFiles(%s) failed. exiting.\n", argv[1]);
-    exit(-1);
-  }
-  
   if (!obj->params.saveAndQuitAfterCreation) {
     initDisplay(argc, argv, obj, argv[1]);
     checkDisplay();
@@ -454,7 +420,7 @@ void main(int argc, char *argv[]) {
   printStatusMessage("Entering main loop.");
   while (obj->currentIndividual < runLimit || !obj->pendingQueueEmpty()) {
     checkDisplay();
-    rtcIdle(RTC_NO_WAIT);
+    pmMessageIdle(0.0);
     if (handleMessages(obj) && obj->pass == 0 || obj->pass == 2) {
       // timeout occurred; go ahead and start next pass.
       printStatusMessage("Pass %d timed out.", obj->pass);
@@ -469,7 +435,7 @@ void main(int argc, char *argv[]) {
       }
       writeScatterPlots(obj);
     }
-    rtcIdle(0.01);
+    pmMessageIdle(0.01);
     doLogging(obj);
 
     if (lastReqAdvance < 0 && obj->pdb->numFeasible > 0) {

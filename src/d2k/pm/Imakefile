@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.13 2000/11/02 01:25:35 xrayjones Exp $
+# $Id: Imakefile,v 1.14 2000/11/10 03:04:07 xrayjones Exp $
 ##############################################################################
 
 #include <host.def>
@@ -164,18 +164,23 @@ vxMips_LIB_PATH =
 ##############################################################################
 #define None /**/
 
-OBJS =	df.tab\
+CORE_OBJS = df.tab\
         df.lex\
         pmmain\
 	pdb\
 	cfgFilter\
 	pmutil\
 	pminit\
-	pmcomm\
 	pmViewer\
 	pmdisplay\
 	req\
         df
+
+OBJS =  $(CORE_OBJS)\
+	pmcomm
+
+S_OBJS =	$(CORE_OBJS)\
+	pmeval
 
 DF_OBJS =  df.tab\
            df.lex\
@@ -200,6 +205,22 @@ LIBS = 	syndb\
 	tmatrix\
 	svd
 
+S_LIBS = eval\
+	syndb\
+	cfg\
+	donlp2\
+	coll\
+	gen\
+	mechanism\
+	metric\
+	modules\
+	ptrlist\
+	plan\
+	terrain\
+	ctrl\
+	tmatrix\
+	svd\
+	parse
 
 STDLIBS = \
 	synPM\
@@ -208,11 +229,24 @@ STDLIBS = \
 	forms\
 	X11
 
+S_STD_LIBS = \
+	log\
+	synEval\
+	rapid\
+	m\
+	forms\
+	X11
+
 
 InstallInclude(messages)
+
+InstallBinary(pmStandalone,S_OBJS,S_LIBS,S_STD_LIBS,lin)
+
 InstallBinary(pm,OBJS,LIBS,STDLIBS,irix62)
 InstallBinary(pm,OBJS,LIBS,STDLIBS,irix64)
 InstallBinary(pm,OBJS,LIBS,STDLIBS,lin)
+
+
 #nstallBinary(pm,OBJS,LIBS,STDLIBS,irix53)
 #nstallBinary(dfTest,DF_OBJS,LIBS,STDLIBS,irix53)
 

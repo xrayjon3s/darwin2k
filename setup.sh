@@ -26,7 +26,7 @@ if [ "$_D2K_ARCH" = "Linux" ]; then
   echo "Detected Linux"
   export LIBARCH="lin"
 else 
-  if [ "$_D2K_ARCH" = "Irix" ]; then 
+  if [ "$_D2K_ARCH" = "Irix"]; then 
     echo "Detected Irix"
     if [ $_D2K_RELEASE -gt 6.39 ]; then
       export LIBARCH="irix64"
