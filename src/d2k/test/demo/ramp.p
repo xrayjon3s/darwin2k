@@ -5,6 +5,9 @@ double dynoJointVelTol = 0.05;
 int lowDetailTubeNumSides = 12;
 int constraintVerboseLevel = 0;
 
+#libraries
+char auxFunc0[80] = "glDisplayInit";
+
 #cfg0
 /* 45 degree angle - good for rampMap */
 double initPosX = -2;
@@ -93,3 +96,8 @@ double muS = 0.6;
 double muD = 0.5;
 double tol = 0.008;
 char terrainFilename[80] = "rampPoly";
+
+#component2
+char class[80] = "glDisplayHook";
+char label[80] = "masterDisplay";
+int startPaused = 1;

@@ -1,9 +1,12 @@
 int preventInitialPose = 0;
 
 #libraries
-int numLibs = 2;
-char libraryName0[80] = "libsynEvalFF.so";
-char libraryName1[80] = "libsynEvalWalker.so";
+char libraryName0[80] = "libsynPMFF.so";
+char auxFunc0[80] = "glDisplayInit";
 
 #synGLDisplay
 int verboseLevel = 4;
+
+#component0
+char class[80] = "glDisplayHook";
+char label[80] = "masterDisplay";

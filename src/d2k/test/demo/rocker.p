@@ -14,6 +14,10 @@ double displayDt = 0.03;
 double kp = 10000.0;
 double kv = 1000.0;  
 
+#libraries
+char auxFunc0[80] = "glDisplayInit";
+
+/**********************************************************************/
 #cfg0
 double initPosX = 0;
 double initPosY = 1.5;
@@ -23,10 +27,12 @@ double initQI = 0;
 double initQJ = 0;
 double initQK = 0;
 
+/**********************************************************************/
 #dynamicSystem
 int ticksPerSecond = 100;
 char solverContext[100] = "rungeKutta4";
 
+/**********************************************************************/
 #rungeKutta4
 double maxDt = 0.03;
 double minDt = 1e-5;
@@ -34,6 +40,7 @@ double tol = 1e-4;
 int maxSteps = 20;
 int verboseLevel = 1;
 
+/**********************************************************************/
 #synGLDisplay
 int useLowDetail = 1;
 int smoothShading = 1; 
@@ -52,9 +59,9 @@ float backgroundR = 1.0;
 float backgroundG = 1.0;
 float backgroundB = 1.0;
 
+/**********************************************************************/
 #d2kSimulator
 int verboseLevel = 1;
-int numComponents = 3;
 double maxRealtime = 120.0;
 double simTimeout = 90.0;  
 int startPaused = 1;
@@ -68,6 +75,7 @@ double gravityX = 0.0;
 double gravityY = 0.0;
 double gravityZ = -3.68;
 
+/**********************************************************************/
 #component0
 char class[80] = "roverController";
 char label[80] = "controller";
@@ -90,6 +98,7 @@ double goalX = 0;
 double goalY = 10.5;
 double kHeading = 20.0;
 
+/**********************************************************************/
 #component1
 char class[80] = "terrainModel";
 char label[80] = "terrain";
@@ -103,6 +112,7 @@ double tol = 0.008;
 char terrainFilename[80] = "randTerrain";
 char defaultSoil[80] = "rockMaterial";
 
+/**********************************************************************/
 #component2
 char class[80] = "glDisplayHook";
 char label[80] = "masterDisplay";

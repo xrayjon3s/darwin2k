@@ -14,6 +14,9 @@ double displayDt = 0.03;
 double kp = 10000.0;
 double kv = 1000.0;  
 
+#libraries
+char auxFunc0[80] = "glDisplayInit";
+
 #cfg0
 char label[80] = "roverA";
 double initPosX = 0;
@@ -65,7 +68,6 @@ float backgroundB = 1.0;
 
 #d2kSimulator
 int verboseLevel = 1;
-int numComponents = 4;
 double maxRealtime = 120.0;
 double simTimeout = 90.0;  
 int startPaused = 1;

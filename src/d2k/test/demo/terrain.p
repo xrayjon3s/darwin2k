@@ -2,8 +2,8 @@ char evalType[80] = "d2kSimulator";
 char componentDBFilename[80] = "componentDB";
 
 #libraries
-int numLibs = 1;
 char libraryName0[80] = "libsynEvalDEMO.so";
+char auxFunc0[80] = "glDisplayInit";
 
 
 #cfg0
@@ -52,7 +52,6 @@ double endTime = 10.0;
 int useDisplay = 1;
 
 int verboseLevel = 0;
-int numComponents = 4; 
 double maxRealtime = 120.0;
 double simTimeout = 90.0;  
 int startPaused = 1;
@@ -96,6 +95,11 @@ char class[80] = "hexDemoStuff";
 int enabled = 1;
 double kp = 15000.0;
 double kv = 50.0;  
+
+#component4
+char class[80] = "glDisplayHook";
+char label[80] = "masterDisplay";
+int startPaused = 1;
 
 
 

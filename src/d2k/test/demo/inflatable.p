@@ -10,6 +10,9 @@ int lowDetailDisplay = 0;
 double kp = 10000.0;
 double kv = 1000.0;  
 
+#libraries
+char auxFunc0[80] = "glDisplayInit";
+
 #cfg0
 double initPosX = 0;
 double initPosY = 2.5;
@@ -98,3 +101,6 @@ double muD = 0.7;
 double tol = 0.01;
 char terrainFilename[80] = "randTerrain2";
 
+#component2
+char class[80] = "glDisplayHook";
+char label[80] = "masterDisplay";

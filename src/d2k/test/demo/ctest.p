@@ -21,6 +21,9 @@ double initQI = 0.7071;
 double initQJ = 0.0;
 double initQK = 0.0;
 
+#libraries
+char auxFunc0[80] = "glDisplayInit";
+
 #dynamicSystem
 int ticksPerSecond = 100;
 char solverContext[100] = "rungeKutta4";
@@ -52,7 +55,6 @@ double fov = 70.0;
 
 #evaluator  
 int verboseLevel = 2;
-int numComponents = 0;
 double maxRealtime = 120.0;
 double simTimeout = 90.0;  
 int startPaused = 1;
@@ -64,3 +66,8 @@ double gravityY = 0;
 double gravityZ = -9.8;
 int useDynamicSimulation = 1;
 
+/**********************************************************************/
+#component0
+char class[80] = "glDisplayHook";
+char label[80] = "masterDisplay";
+int startPaused = 1;

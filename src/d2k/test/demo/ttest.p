@@ -1,4 +1,4 @@
-char evalType[80] = "evaluator";
+char evalType[80] = "d2kSimulator";
 
 /**********************************************************************/
 /* ttest-specific stuff                                               */
@@ -60,25 +60,17 @@ int xsize = 600;
 int ysize = 800;
 
 
-#evaluator  
+#d2kSimulator
 int verboseLevel = 1;
 int numComponents = 1;
 double maxRealtime = 120.0;
 double simTimeout = 90.0;  
 int startPaused = 1;
 double dt = 0.03;
-int newEvComponentSpec = 1;
-int numTaskParams = 0;
 
+/**********************************************************************/
 #component0
-int verboseLevel = 1;
-int enabled = 1;
-char class[80] = "rungeKutta4";
-char label[80] = "dynamicSolver";
-double maxDt = 0.03;
-double minDt = 0.0001;
-double tol = 1e-5;
-int maxSteps = 500;
-int useDynamics = 1;
-/*char controllerLabel[80] = "controller";*/
+char class[80] = "glDisplayHook";
+char label[80] = "masterDisplay";
+int startPaused = 1;
 

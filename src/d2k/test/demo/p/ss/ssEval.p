@@ -1,6 +1,10 @@
 char evalType[80] = "pathEvaluator"; 
 char componentDBFilename[80] = "p/ss/componentDB";
 
+#libraries
+char libraryName0[80] = "libsynEvalPATH.so";
+char auxFunc0[80] = "glDisplayInit";
+
 #synGLDisplay
 int verboseLevel = 1;
 int useLowDetail = 0;
@@ -19,7 +23,6 @@ double fov = 70.0;
 
 #evaluator 
 
-int numComponents = 7;
 int useDynamicSimulation = 0;
 double maxRealtime = 120.0; 
 int startPaused = 1;
@@ -168,4 +171,10 @@ char label[80] = "blockPayload";
 char geometryFilename[80] = "p/ss/ssPayload";
 int addToDS = 0;
 
+
+/**********************************************************************/
+#component7
+char class[80] = "glDisplayHook";
+char label[80] = "masterDisplay";
+int startPaused = 1;
 

@@ -20,8 +20,8 @@ double initQK = 0.0;
 
 
 #libraries
-int numLibs = 1;
 char libraryName0[80] = "libsynEvalFF.so";
+char auxFunc0[80] = "glDisplayInit";
 
 #synIvDisplay
 int VPreadParams = 1;
@@ -644,9 +644,17 @@ char pathLabel[80] = "ORUPath4";
 int endPtNum1 = 1;
 int endPtNum2 = 0;
 
+/**********************************************************************/
 #component24
+char class[80] = "glDisplayHook";
+char label[80] = "masterDisplay";
+int startPaused = 1;
+
+/**********************************************************************/
+#component25
 char class[80] = "jointController";
 char label[80] = "jointController";
-int enabled = 1;
+int enabled = 0;
 char gainFilename[80] = "p/ff/gains.dat";
 int verboseLevel = 1;
+
