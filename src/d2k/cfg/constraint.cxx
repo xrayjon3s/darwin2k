@@ -809,13 +809,13 @@ int frictionContact::satisfied(vector &a, vector &f, int j) {
     }
   } else if (fabs(a(findex)) <= CONSTRAINT_TOL) {
     // an == 0
-    if (!hasPosLimit(0) || fn < maxForce[j]*M_CONSTRAINT_TOL) {
+    if (!hasPosLimit(0) || fn < maxForce[findex]*M_CONSTRAINT_TOL) {
       // and there is no force limit, or fn < force limit ->ok
       ok = 1;
     } 
-  }  else {
+  } else {
     // an < 0
-    if (hasPosLimit(0) && fabs(fn/maxForce[j] - 1) <= CONSTRAINT_TOL) {
+    if (hasPosLimit(0) && fabs(fn/maxForce[findex] - 1) <= CONSTRAINT_TOL) {
       // there's a force limit and we're at it
       ok = 1;
     }
@@ -830,10 +830,11 @@ int frictionContact::satisfied(vector &a, vector &f, int j) {
 
   // we've made it here, so normal conditions are satisfied
   if (sliding) {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("frictionContact::satisfied");
+    /*
+    if (verboseLevel >= SO_INFO) {
       logPrintf("  checking frictional directions for sliding contact!\n");
     }
+    */
     return 1; // don't bother checking--should be ensured
   }
   // static friction conditions are automatically not satisfied
@@ -848,7 +849,7 @@ int frictionContact::satisfied(vector &a, vector &f, int j) {
   double ff = sqrt(fx*fx + fy*fy);
 
   if (aa <= FRICTION_TOL) {
-    if (ff <= FRICTION_TOL || ff < muS*fn*(1+FRICTION_TOL)) {
+    if (ff <= FRICTION_TOL || ff <= muS*fn*(1+FRICTION_TOL)) {
       //tangential acceleration is zero and frictional forces are < limit
       return 1;
     }
@@ -951,7 +952,7 @@ double frictionContact::computeMaxStep(vector &f, vector &df, int i) {
       // mu(fn+s*dfn) will *always* be greater than ff+s*dff no matter
       // what size step (>= 0) we take
       return HUGE_VAL; 
-    } else if (fabs(s) < FRICTION_TOL) {
+    } else if (fabs(s) <= FRICTION_TOL) {
       // right on the edge of breaking the friction limit; return 0
       return 0;
     } else {
@@ -967,8 +968,8 @@ double frictionContact::computeMaxStep(vector &f, vector &df, int i) {
   double fx = f(ix)+s*df(ix);
   double fy = f(iy)+s*df(iy);
   double fn = f(in)+s*df(in);
-  if (fabs(fx) < FRICTION_TOL) fx = 0;
-  if (fabs(fy) < FRICTION_TOL) fy = 0;
+  if (fabs(fx) <= FRICTION_TOL) fx = 0;
+  if (fabs(fy) <= FRICTION_TOL) fy = 0;
   if (sqrt(fx*fx + fy*fy) > muS*fn*(1.0+FRICTION_TOL)) {
     logPrintf("bad s found in computeMaxStep: %g\n", s);
     logPrintf("  ff: %g\n", sqrt(fx*fx + fy*fy));
@@ -997,8 +998,8 @@ double frictionContact::computeAStep(vector &a, vector &da,
   s = -a(ix)/da(ix);
   double s2 = -a(iy)/da(iy);
 
-  if (fabs(a(iy) + s*da(iy)) < FRICTION_TOL) return s;
-  if (fabs(a(ix) + s2*da(ix)) < FRICTION_TOL) return s2;
+  if (fabs(a(iy) + s*da(iy)) <= FRICTION_TOL) return s;
+  if (fabs(a(ix) + s2*da(ix)) <= FRICTION_TOL) return s2;
 
   double A = df(ix)*da(ix) + df(iy)*da(iy);
   double b = df(ix)*a(ix) + f(ix)*da(ix) + df(iy)*a(iy) + f(iy)*da(iy);
@@ -1020,7 +1021,7 @@ double frictionContact::computeAStep(vector &a, vector &da,
       // we'll never break the direction constraint for any positive
       // stepsize
       return HUGE_VAL;
-    } else if (fabs(s) < FRICTION_TOL) {
+    } else if (fabs(s) <= FRICTION_TOL) {
       // right on the edge; consider it to be zero
       return 0;
     } else if (verboseLevel >= SO_ERRORS) {

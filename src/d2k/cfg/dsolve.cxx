@@ -341,6 +341,7 @@ int donlpSolver::computeForces(ptrList *bconstraints,
     a = Jc*(*cfg->accCmd) + bc;
     logPrintf("a: "); PRINT_VECTOR(a);
   }
+  exit(0);
   return 1;
 }
 

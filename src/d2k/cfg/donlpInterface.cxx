@@ -78,7 +78,7 @@ void setup0(void) {
   ng = ds->ni; // number of inequality constraints
 
   tau0 = 1e-3 * (nh+ng);
-  del0 = 0.1;
+  del0 = 0.01;
 
   analyt = TRUE;
   cold = TRUE;
@@ -202,7 +202,7 @@ void egradh(INTEGER i, DOUBLE x_off_by_one[], DOUBLE *gradhi_off_by_one) {
 
   c->computeEqGrad(ds->a, ds->f, ds->Ad, i-c->eindex, gradhi_off_by_one+1);
   if (dsolveVerboseLevel >= SO_ULTRASPEW) {
-    logPrintf("gradh[%d] = <%d %s>\n", i, c->index(), c->className());
+    logPrintf("gradh[%d] = <%d %s>  ", i, c->index(), c->className());
     printArr(gradhi_off_by_one+1, ds->ne);
   }
 }
@@ -220,9 +220,9 @@ void eg(INTEGER i, DOUBLE *x_off_by_one, DOUBLE *gxi) {
   i--;
   constraint *c = ds->constraintFromGIndex[i];
 
-  *gxi = c->computeIneqVal(ds->a, ds->f, i-c->eindex);
+  *gxi = c->computeIneqVal(ds->a, ds->f, i-c->iindex);
   if (dsolveVerboseLevel >= SO_ULTRASPEW) {
-    logPrintf("g[%d] = %g    <%d %s>\n", i, *gxi,
+    logPrintf("g[%d] = %g <%d %s>\n", i, *gxi,
 	      c->index(), c->className());
   }
 }
@@ -245,7 +245,7 @@ void egradg(INTEGER i, DOUBLE x_off_by_one[], DOUBLE *gradgi_off_by_one) {
 
   c->computeIneqGrad(ds->a, ds->f, ds->Ad, i-c->iindex, gradgi_off_by_one+1);
   if (dsolveVerboseLevel >= SO_ULTRASPEW) {
-    logPrintf("gradg[%d] =     <%d %s>\n", i, c->index(), c->className());
+    logPrintf("gradg[%d] = <%d %s>  ", i, c->index(), c->className());
     printArr(gradgi_off_by_one+1, ds->ni);
   }
 }

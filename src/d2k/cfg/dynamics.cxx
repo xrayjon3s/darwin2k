@@ -676,7 +676,10 @@ int configuration::computeAccelerationFromTorque(vector &Tcmd,
     if (getUConstraint(i)->active) applyUConstraints = 1;
   }
   if (constraintDOFs > 0 && !applyUConstraints) {
-    doSVD2(*M, *Mc, *Ec, *accFCmd, TmV, -*Vc, locked);
+    if (doSVD2(*M, *Mc, *Ec, *accFCmd, TmV, -*Vc, locked) == -1) {
+      logWarning("configuration::computeAccelerationFromTorque");
+      logPrintf("doSVD2 failed\n");
+    }
     accPtr = accFCmd;
     bcopy(&(*accFCmd)(0), &(*accCmd)(0), numDOFs*sizeof(double));
   } else if (applyUConstraints) {

@@ -44,9 +44,9 @@
 // magic numbers. these are mostly used in unit-independent ways,
 // though just for the record I'm assuming mks units and if you're
 // using something drastically different you may have to fudge these.
-const double FRICTION_TOL = 1e-4;        
+const double FRICTION_TOL = 1e-3;        
 const double FRICTION_SLIDE_TOL = 1e-3;
-const double CONSTRAINT_TOL = 1e-6;
+const double CONSTRAINT_TOL = 1e-3;
 const double BCONSTRAINT_TOL = 1e-6;
 const double CDOT_TOL = 1e-4;
 const double BCDOT_TOL = 1e-6;
@@ -260,18 +260,9 @@ public:
 
   //////////////////////////////////////////////////////////////////////
   // virtual int satisfied(int j) - indicates whether the constraint's
-  //   jth accleration conditions are satisfied
+  //   jth accleration conditions are satisfied.  
   //////////////////////////////////////////////////////////////////////
-  virtual int satisfied(vector &a, vector &f, int j) { 
-    if (a(j+findex) >= -CONSTRAINT_TOL) {
-      // acc is >= 0, force == 0 --> satisfied
-      return fabs(f(j+findex)) <= CONSTRAINT_TOL;
-    } else {
-      // acc is < 0, force == limit --> satisfied
-      return hasPosLimit(j) && 
-	fabs(1 - f(j+findex)/maxForce[j]) <= CONSTRAINT_TOL;
-    }
-  }
+  virtual int satisfied(vector &a, vector &f, int j) = 0; 
 
   //////////////////////////////////////////////////////////////////////
   // needsImpulse(int i) - returns 1 if the ith dimension needs an
@@ -355,6 +346,26 @@ public:
   int active;
   MAKE_ABSTRACT_COVER_FUNCTIONS(uconstraint);
   DECLARE_PARENT_CLASS(constraint);
+
+  //////////////////////////////////////////////////////////////////////
+  // virtual int satisfied(int j) - indicates whether the constraint's
+  //   jth accleration conditions are satisfied.  defaults to the
+  //   normal force conditions w/ optional force limits
+  //////////////////////////////////////////////////////////////////////
+  virtual int satisfied(vector &a, vector &f, int j) { 
+    if (a(j+findex) > CONSTRAINT_TOL) {
+      // acc is >= 0, force == 0 --> satisfied
+      return fabs(f(j+findex)) <= CONSTRAINT_TOL;
+    } else if (a(j+findex) < -CONSTRAINT_TOL) {
+      // acc is < 0, force == limit --> satisfied
+      return hasPosLimit(j) && 
+	fabs(1 - f(j+findex)/maxForce[j]) <= CONSTRAINT_TOL;
+    } else {
+      // acceleration is 0; force must be >=0
+      return f(j+findex) >= -CONSTRAINT_TOL;
+    }
+  }
+
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -864,7 +875,7 @@ public:
 			ptrList *uconstraints,
 			const vector &TmV,
 			int &appliedImpulse);
-
+  virtual int verifyForces(void);
   virtual int driveToZero(ptrList &U, int &gaveUp);
   virtual void computeAf(ptrList &D);
   virtual int computeFDirection(ptrList &U);

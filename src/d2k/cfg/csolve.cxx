@@ -1702,7 +1702,7 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
 	      fc->dx *= fc->muS/fc->muD;
 	      fc->dy *= fc->muS/fc->muD;
 	      fc->sliding = 1;
-	      if (verboseLevel >= SO_DEBUG) {
+	      if (verboseLevel >= SO_INFO) {
 		logPrintf("Recomputing pseudo-sliding direction: %d", 
 			  fc->findex+1);
 		logPrintf("  (dx, dy) = %g %g\n", fc->dx, fc->dy);
@@ -1711,7 +1711,7 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
 	  } else {
 	    // we're giving up on the frictional conditions.  convert to
 	    // pseudo-sliding, and maintain current direction
-	    if (verboseLevel >= SO_DEBUG) {
+	    if (verboseLevel >= SO_INFO) {
 	      logPrintf("Converting to pseudo-sliding: %d", givingUpIdx);
 	    }
 	    fc->dx *= fc->muS/fc->muD;
@@ -1799,6 +1799,26 @@ void constraintSolver::updateS(void) {
       if (fc->sliding) {
 	S.addInt(c->findex+1);
 	S.addInt(c->findex+2);
+      }
+    }
+  }
+}
+
+int constraintSolver::verifyForces(void) {
+  int i, j;
+
+  for (i = 0; i < constraints.n; i++) {
+    constraint *c = getConstraint(i);
+    for (j = 0; j < c->dim(); j++) {
+      if (!c->satisfied(a, f, j)) {
+	logError("constraintSolver::verifyForces");
+	logPrintf("constraint %s, dim %d not satisifed.\n", c->className(), j);
+	logPrintf("  a(%d) = %g  f(%d) = %g\n", c->findex+j, a(c->findex+j), 
+		  c->findex+j, f(c->findex+j));
+	PRINT_VECTOR(a);
+	PRINT_VECTOR(f);
+	logPrintf("constraintDebugCount: %d  patchDebugCount: %d\n",
+		  constraintDebugCount, patchDebugCount);
       }
     }
   }
@@ -1986,6 +2006,8 @@ int constraintSolver::computeForces(ptrList *bconstraints,
       }
     } while (!satisfied); 
   }
+
+  verifyForces();
 
   ////////////////////////////////////////
   // modify torque vector
