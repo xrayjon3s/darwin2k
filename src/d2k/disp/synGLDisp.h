@@ -57,6 +57,7 @@ public:
   int useLowDetail;
   int smoothShading;
   int drawWorldAxes;
+  int relativeToBase;
 
   synGLParams(void) {
     useLowDetail = 1;
@@ -70,6 +71,7 @@ public:
     fov = 70.0;
     drawWorldAxes = 0;
     xsize = 640; ysize = 480;
+    relativeToBase = 0;
   }
 };
 

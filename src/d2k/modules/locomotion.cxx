@@ -158,7 +158,7 @@ int simpleWheel::createGeometry(module::handedness which) {
   radius = getParam(0)->val;
   width = getParam(1)->val;
 
-  part *p = createDiscPart(radius, width, 40, 16, G_YELLOW1, 1);
+  part *p = createDiscPart(radius, width, 40, 16, G_GREY2, G_GREY1, 1);
   as = new assembly;
   as->addPart(p);
   as->root = p;
@@ -231,7 +231,7 @@ int sphericalWheel::createGeometry(module::handedness which) {
   double density = surfaceDensity*3/radius;
 
   part *p = createSpherePart(radius, density, 9, 16, 
-			     G_ORANGE1, G_ORANGE2, 0);
+			     G_ORANGE1, G_ORANGE2);
   as = new assembly;
   as->addPart(p);
   as->root = p;

@@ -147,21 +147,30 @@ assembly *makeTelescopingTube(synObject *owner,
 /** creates a disc.  The flat faces of the disc are parallel to the x-y
  * plane.  The lower disc is centered at (0, 0, 0), and has a connector
  * there; the upper disc is centered at (0, 0, thickness).  if 
- * includeLowDetail is non-zero, then a bounding mpoly consisting of
+ * includeBounding is non-zero, then a bounding mpoly consisting of
  * only the edges (not the two flat faces) is added. */
 part *createDiscPart(double radius, double thickness, double density,
-		     int numFacets, const float *color,
-		     int includeLowDetail = 0);
+		     int numFacets, const float *color1, const float *color2,
+		     int includeBounding = 0);
+/** creates a polygonal approximation of a sphere.  The sphere is
+ * composed of a numRings rings of polygons about the Z axis, with
+ * numFacets polygons in each ring.  The top and bottom of the sphere
+ * are capped by polygons (that is, the facets of the top and bottom rings
+ * do not meet at a point); thus, the actual z extent of the sphere is 
+ * slightly less than the radius; the z extent is returned in actualZ.
+ * (The difference between actualZ and the radius is 0.5*radius/numRings-1).
+ * color1 is used for for the top and bottom rings; for other rings, color1
+ * and color2 alternate with each facet. */
 mpoly *createSphere(double radius, double density,
 		    int numRings, int numFacets, 
 		    const float *color1,
-		    const float *color2);
+		    const float *color2,
+		    double &actualZ);
 /// creates a sphere.  The sphere has one connector at (0, 0, radius)
 part *createSpherePart(double radius, double density,
 		       int numRings, int numFacets, 
 		       const float *color1,
-		       const float *color2,
-		       int includeLowDetailBPoly = 0);
+		       const float *color2);
 mpoly *extrudePolygon(int n, triple *pts, const triple &v,
 		      double density, const float *color,
 		      int computeNormals);

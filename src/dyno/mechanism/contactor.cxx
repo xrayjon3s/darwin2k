@@ -248,6 +248,38 @@ int dynoContactor::removeObject(mpoly *p) {
   
 }
 
+
+//######################################################################
+//
+// int dynoContactor::removeObject(cdRecord *rec)
+//
+//######################################################################
+int dynoContactor::removeObject(cdRecord *rec) {
+  if (recs.removePtr(rec) < 0) {
+    logError("dynoContactor::removeObject");
+    logPrintf("  cdRecord %p was not found in list of cdRecords.\n", rec);
+    return 0;
+  }
+  if (rec->o) {
+    if (!cd->removeObject(rec->o)) {
+      logError("dynoContactor::removeObject");
+      logPrintf("  collisionDetector::removeObject() failed\n");
+      delete rec->o;
+      return 0;
+    }
+    delete rec->o;
+  } else {
+    logError("dynoContactor::removeObject");
+    logPrintf("  rec->o is NULL.  rec->l = %p\n", rec->l);
+    if (rec->l) {
+      logPrintf("This function should only be used for objects, not links.\n");
+      return 0;
+    }
+  }
+  delete rec;
+  return 1;
+}
+
 //######################################################################
 //
 // int dynoContactor::computeContacts(void)
@@ -429,6 +461,8 @@ int dynoContactor::makeContact(dynoContact *dc) {
     compliantContactForce *inf = 
       new compliantContactForce(dc->l, dc->xlink, dc->xcontact, dc->n,
 				dc->cdr1->kp, dc->cdr1->kv);
+    inf->muS = dc->cdr1->muS * dc->cdr2->muS;
+    inf->muD = dc->cdr1->muD * dc->cdr2->muD;
     inf->verboseLevel = verboseLevel;
     ds->addObject(inf);
 

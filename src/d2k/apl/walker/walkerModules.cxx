@@ -41,7 +41,7 @@ int walkerGripper::createGeometry(handedness which) {
 
 
   part *wrist = createDiscPart(wristDiameter/2, wristLength, 1700, 8, 
-			       G_PURPLE1);
+			       G_PURPLE1, G_PURPLE1);
   connector *c = wrist->getConnector(0);
 
   c->frame = tmatrix(0, M_PI, 0, 

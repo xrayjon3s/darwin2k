@@ -193,9 +193,13 @@ int compliantContactForce::apply(void) {
     f += kvLim;
   }
 
-  if (abs(vp) > 0.001 && f > 0) {
+  double vpMag = abs(vp);
+
+  if (vpMag > vtol && f > 0) {
     // add frictional force
-    fp = (-0.5*fabs(f))*vp/abs(vp);
+    fp = (-muD*fabs(f))*vp/abs(vp);
+  } else if (f > 0 && abs(vp) > 1e-5) {
+    fp = -muS*(vpMag/vtol)*fabs(f)*vp/abs(vp);
   }
 
   l->Fext += f*n;

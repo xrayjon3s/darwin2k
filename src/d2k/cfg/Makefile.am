@@ -17,7 +17,7 @@ INCLUDES = -I$(top_srcdir)/src/ddcore/misc/ \
  -I$(top_srcdir)/src/d2k/metrics \
  -I$(top_srcdir)/src/d2k/pm
 
-EXTRA_DIST = cfgLocal.h bconstraint.cxx donlpInterface.cxx
+EXTRA_DIST = cfgLocal.h 
 
 dist-hook:
 	mkdir $(distdir)/iter2

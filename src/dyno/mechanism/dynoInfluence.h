@@ -260,6 +260,15 @@ class compliantContactForce : public dynoInfluence {
   /// damping
   double kv;
 
+  /// static friction
+  double muS;
+
+  /// dynamic friction
+  double muD;
+
+  /// velocity at which friction switches between static & dynamic
+  double vtol;
+
   /// the body-space location of the original point of contact of the link
   triple bodyPt;
 
@@ -276,11 +285,12 @@ class compliantContactForce : public dynoInfluence {
 			double Kp, double Kv) {
     l = L; bodyPt = bodyPoint; worldPt = WorldPt, n = Nworld;
     kp = Kp; kv = Kv;
+    muS = muD = 1.0; vtol = 1e-4;
   }
 
   int updateContact(link *L, const triple &bodyPoint, 
-		const triple &WorldPt, const triple &Nworld,
-		double Kp, double Kv) {
+		    const triple &WorldPt, const triple &Nworld,
+		    double Kp, double Kv) {
     l = L; bodyPt = bodyPoint; worldPt = WorldPt, n = Nworld;
     kp = Kp; kv = Kv;
     return 1;

@@ -178,10 +178,10 @@ int test6(void) {
   int error;
   part *center = createBlockPart(triple(0.1, 0.1, 0.5), 100, G_BLUE1);
   part *leftWheel = createDiscPart(0.2, 0.1, 100,
-				   16, G_YELLOW1,
+				   16, G_YELLOW1, G_GREY1,
 				   1);
   part *rightWheel = createDiscPart(0.2, 0.1, 100,
-				    16, G_YELLOW1,
+				    16, G_YELLOW1, G_GREY1,
 				    1);
 
   assembly *as = new assembly;

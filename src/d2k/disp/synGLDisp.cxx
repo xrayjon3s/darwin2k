@@ -100,6 +100,25 @@ DEFINE_CLASS_ID(payloadGLDisplay);
 DEFINE_CLASS_ID(tetherGLDisplay);
 DEFINE_CLASS_ID(mpolyGLDisplay);
 
+void loadLinkTransformation(link *b) {
+  tmatrix xform, centerOffset;
+
+  centerOffset = tmatrix::identity;
+  centerOffset.m[3] = -b->com(0);
+  centerOffset.m[7] = -b->com(1);
+  centerOffset.m[11] = -b->com(2);
+
+  xform = tmatrix::identity;
+  xform = b->Q;  
+  xform.m[3] = b->x(0);
+  xform.m[7] = b->x(1);
+  xform.m[11] = b->x(2);
+  xform = xform*centerOffset;
+  xform.invert();
+  xform = transpose(xform);
+  glMultMatrixd(&xform.m[0]);
+}
+
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -279,9 +298,19 @@ void synGLDisplay::setUpScene(void) {
   double tempMat[16];
   glMatrixMode( GL_MODELVIEW ); 
   glLoadIdentity();
-  gluLookAt(params.eyePos(0), params.eyePos(1), params.eyePos(2),  
-	    params.lookAt(0), params.lookAt(1), params.lookAt(2), 
-	    params.vup(0), params.vup(1), params.vup(2)); 
+  if (params.relativeToBase) {
+    triple baseOrigin = ev->cfg->mech->as->root->convertToWorldCoords(0);
+    triple eyeTemp = params.eyePos;
+    triple lookAtTemp = params.lookAt;
+    gluLookAt(eyeTemp(0), eyeTemp(1), eyeTemp(2),
+	      lookAtTemp(0), lookAtTemp(1), lookAtTemp(2),
+	      params.vup(0), params.vup(1), params.vup(2)); 
+    loadLinkTransformation(ev->cfg->mech->root);
+  } else {
+    gluLookAt(params.eyePos(0), params.eyePos(1), params.eyePos(2),  
+	      params.lookAt(0), params.lookAt(1), params.lookAt(2), 
+	      params.vup(0), params.vup(1), params.vup(2)); 
+  }
 
   glGetDoublev(GL_MODELVIEW_MATRIX, tempMat);
   matrix mview(4, 4, tempMat);
@@ -345,6 +374,7 @@ void synGLDisplay::parseGLDisplayVariables(paramParser *p,
   p->getInt("drawWorldAxes", params->drawWorldAxes, 1);
   p->getInt("xsize", params->xsize, 1);
   p->getInt("ysize", params->ysize, 1);
+  p->getInt("relativeToBase", params->relativeToBase, 1);
   p->popContext();
 }
 
@@ -470,28 +500,42 @@ void synGLDisplay::drawScene(void) {
     //Ball_Draw( &ball, 1, 1, 1 );
   }
   
-  // Adjust the modelmatrix according to the arcball orientation
-  HMatrix mNow;
-  Ball_Value( &ball, mNow );
-  
   float tempMat[16];
-  for (i=0; i<4; i++) {
-    for (j=0; j<4; j++) {
-      tempMat[i*4 + j] = mNow[i][j];
+
+  if (params.relativeToBase) {
+    glMatrixMode( GL_MODELVIEW ); 
+    glLoadIdentity();
+    glLightfv(GL_LIGHT0, GL_POSITION,  light0_position);
+    triple eyeTemp = params.eyePos;
+    triple lookAtTemp = params.lookAt;
+    gluLookAt(eyeTemp(0), eyeTemp(1), eyeTemp(2),
+	      lookAtTemp(0), lookAtTemp(1), lookAtTemp(2),
+	      params.vup(0), params.vup(1), params.vup(2)); 
+    loadLinkTransformation(ev->cfg->mech->root);
+  } else {
+    // Adjust the modelmatrix according to the arcball orientation
+    HMatrix mNow;
+    Ball_Value( &ball, mNow );
+  
+    for (i=0; i<4; i++) {
+      for (j=0; j<4; j++) {
+	tempMat[i*4 + j] = mNow[i][j];
+      }
     }
+
+    glMatrixMode( GL_MODELVIEW ); 
+    glLoadIdentity();
+    glLightfv(GL_LIGHT0, GL_POSITION,  light0_position);
+
+    // if we want the whole world to rotate:
+    glLoadIdentity();
+    double dist = abs(params.eyePos - params.lookAt);
+
+    glTranslated(0, 0, -dist);
+    glMultMatrixf( tempMat );
+    glTranslated(-params.lookAt(0), -params.lookAt(1), -params.lookAt(2));
   }
     
-  glMatrixMode( GL_MODELVIEW ); 
-  glLoadIdentity();
-  glLightfv(GL_LIGHT0, GL_POSITION,  light0_position);
-
-  // if we want the whole world to rotate:
-  glLoadIdentity();
-  double dist = abs(params.eyePos - params.lookAt);
-
-  glTranslated(0, 0, -dist);
-  glMultMatrixf( tempMat );
-  glTranslated(-params.lookAt(0), -params.lookAt(1), -params.lookAt(2));
 
   if (params.drawWorldAxes) drawAxes();
 

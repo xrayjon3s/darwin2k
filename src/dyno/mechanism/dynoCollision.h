@@ -419,8 +419,15 @@ class dynoContactor : public dynoComponent {
   /// removes l from the contactor and frees any associated memory
   int removeLink(link *l);
 
-  /// removes p from the contactor and frees any associated memory
+  /** removes p from the contactor and frees any associated memory
+   * allocated by the dynoContactor.  Does not delete p */
   int removeObject(mpoly *p);
+
+  /** removes the indicated object from the contactor and frees any 
+   * associated memory, including rec. Note: this should only be used 
+   * for objects, not links.  Does not delete the mpoly representing
+   * the object's shape. */
+  int removeObject(cdRecord *rec);
 
   /// returns the number of contacts
   int numContacts(void) const { return contacts.n; }

@@ -18,7 +18,6 @@ int constraintVerboseLevel = 0;
 
 
 double displayDt = 0.03;
-int lowDetailDisplay = 0;
 double kp = 10000.0;
 double kv = 1000.0;  
 
@@ -34,7 +33,7 @@ int maxSteps = 20;
 int verboseLevel = 1;
 
 #synGLDisplay
-int useLowDetail = 0;
+int useLowDetail = 1;
 int smoothShading = 1; 
 int verboseLevel = 2;
 double eyePosX = 5.0;
@@ -81,7 +80,7 @@ int alwaysUpdate = 1;
 double g = 9.8;
 double mu = 0.5;
 double ka0 = 0.1;
-double kv0 = 3.0;
+double kv0 = 30.0;
 double ks0 = 0.0;
 enum commandMode { STOP, DRIVE, TURN, ROTATE, SEEK_GOAL } = DRIVE;
 double accMax = 0.2;

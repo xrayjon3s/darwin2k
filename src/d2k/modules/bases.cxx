@@ -343,7 +343,7 @@ int offroadChassis::createGeometry(handedness which) {
   // create wheels and spars
   for (i = 0; i < 4; i++) {
     
-    wheels[i] = createDiscPart(wheelRadius, 0.3, 100, 16, G_GREY1);
+    wheels[i] = createDiscPart(wheelRadius, 0.3, 100, 16, G_GREY1, G_GREY2);
     wheels[i]->name = "offroadChassisWheel";
     supportPts[i].p = wheels[i];
     if (i == 0 || i == 2) {
@@ -768,7 +768,7 @@ int rockerBase::createGeometry(handedness which) {
   // y axis points up
   // z axis points from rear to front (origin at rear)
   // two connectors, one at each end
-  part *p = makeBoxBeam(l, w-2*t, w, h-2*t, h, 2700, 1, G_YELLOW2);
+  part *p = makeBoxBeam(l, w-2*t, w, h-2*t, h, 2700, 1, G_BLUE1);
   as->addPart(p);
   as->root = p;
   p->name = "rockerBase";

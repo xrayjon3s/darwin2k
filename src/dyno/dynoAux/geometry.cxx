@@ -242,7 +242,7 @@ mpoly *makePrismFromPoints(triple *pts) {
 }
 
 part *createDiscPart(double radius, double thickness, double density,
-		     int numFacets, const float *color,
+		     int numFacets, const float *color1, const float *color2,
 		     int includeBounding) {
   int i;
   double theta;
@@ -275,6 +275,8 @@ part *createDiscPart(double radius, double thickness, double density,
     theta = ((i+1)%numFacets)*2.0*M_PI/numFacets;
     f[i].narr[1] = triple(cos(theta), sin(theta), 0);
     f[i].narr[2] = triple(cos(theta), sin(theta), 0);
+    if (i&1) f[i].setColor(color2);
+    else f[i].setColor(color1);
   }
 
   // create round surfaces
@@ -284,9 +286,11 @@ part *createDiscPart(double radius, double thickness, double density,
   
   f[idx1].indices = new int[numFacets];
   f[idx1].npts = numFacets;
+  f[idx1].setColor(color1);
 
   f[idx2].indices = new int[numFacets];
   f[idx2].npts = numFacets;
+  f[idx1].setColor(color2);
 
   for (i = 0; i < numFacets; i++) {
     f[idx1].indices[i] = numFacets-1-i;
@@ -298,7 +302,6 @@ part *createDiscPart(double radius, double thickness, double density,
   poly->pts = vert;
   poly->faces = f;
   poly->density = density;
-  poly->setColor(DEFAULT(color));
 
   part *wheel = new part;
   wheel->addMPoly(poly);
@@ -333,7 +336,6 @@ part *createDiscPart(double radius, double thickness, double density,
     poly->pts = vert;
     poly->faces = f;
     poly->density = density;
-    poly->setColor(DEFAULT(color));
     wheel->addBPoly(poly);
   }
   
@@ -344,30 +346,41 @@ part *createDiscPart(double radius, double thickness, double density,
 }
 
 mpoly *createSphere(double radius, double density,
-		    int numRings, int numFacets, const float *color1,
-		    const float *color2) {
-  int i, j;
+		    int numRings, int numFacets, 
+		    const float *color1,
+		    const float *color2,
+		    double &actualZ) {
+  int i, j, k;
   double theta, phi, z, r2;
 
   mpoly *poly = new mpoly;
   triple *vert = new triple[numFacets*numRings];
-  polyhedronFace *f = new polyhedronFace[numFacets*(numRings-1)];
+  polyhedronFace *f = new polyhedronFace[numFacets*(numRings-1)+2];
   
   // create pts
   for (i = 0; i < numRings; i++) {
     z = radius - 2*radius*i/(numRings-1);
+    logPrintf("i: z: %.3f\n", z);
+    if (i == 0) {
+      z -= 0.5*radius/(numRings-1);
+      logPrintf("-->z = %.3f\n", z);
+      actualZ = z;
+    } else if (i == numRings-1) {
+      z += 0.5*radius/(numRings-1);
+      logPrintf("-->z = %.3f\n", z);
+    }
+
     r2 = sqrt(radius*radius - z*z);
 
     for (j = 0; j < numFacets; j++) {
       theta = j*2*M_PI/numFacets;
       vert[i*numFacets+j] = triple(r2*cos(theta), r2*sin(theta), z);
-      
     }
   }
   
   for (i = 0; i < numRings-1; i++) {
     for (j = 0; j < numFacets; j++) {
-      int k = i*numFacets+j;
+      k = i*numFacets+j;
       f[k].indices = new int[4];
       f[k].npts = 4;
       f[k].indices[0] = i*numFacets+j;
@@ -384,9 +397,25 @@ mpoly *createSphere(double radius, double density,
       else f[k].setColor(DEFAULT(color2));
     }
   }
+
+  k = numFacets*(numRings-1);
+  f[k].npts = f[k+1].npts = numFacets;
+  f[k].narr = new triple[numFacets];
+  f[k+1].narr = new triple[numFacets];
+  f[k].indices = new int[numFacets];
+  f[k+1].indices = new int[numFacets];
+  f[k].setColor(DEFAULT(color1));
+  f[k+1].setColor(DEFAULT(color1));
+
+  for (i = 0; i < numFacets; i++) {
+    f[k].indices[i] = i;
+    f[k+1].indices[i] = (numFacets-1-i) + numFacets*(numRings-1);
+    f[k].narr[i] = normalize(vert[f[k].indices[i]]);
+    f[k+1].narr[i] = normalize(vert[f[k+1].indices[i]]);
+  }
   
   poly->npts = numFacets*numRings;
-  poly->nfaces = numFacets*(numRings-1);
+  poly->nfaces = numFacets*(numRings-1)+2;
   poly->pts = vert;
   poly->faces = f;
   poly->density = density;
@@ -396,20 +425,15 @@ mpoly *createSphere(double radius, double density,
 
 part *createSpherePart(double radius, double density,
 		       int numRings, int numFacets, const float *color1,
-		       const float *color2, int includeCoarseBPoly) {
+		       const float *color2) {
+  double actualZ;
   part *wheel = new part;
   mpoly *poly = createSphere(radius, density, numRings, numFacets,
-			     color1, color2);
+			     color1, color2, actualZ);
   wheel->addMPoly(poly);
   
-  if (includeCoarseBPoly) {
-    poly = createSphere(radius, density, 5, 8,
-			color1, color2);
-    wheel->addBPoly(poly);
-  }
-
   connector *c = new connector(wheel);
-  c->frame = tmatrix(0, 0, 0, 0, 0, radius);
+  c->frame = tmatrix(0, 0, 0, 0, 0, actualZ);
 
   return wheel;
 }

@@ -38,57 +38,64 @@ class dynoContactor;
 #include <darwin2k/dynoCollision.h>
 #endif
 
-//////////////////////////////////////////////////////////////////////
-// terrainModel - virtual base class for models of terrain
-//   interactions: looks for a collisionDetector with label
-//                 "intersector" in evaluator's evComponents
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+/// Class for managing terrain and locomotor module objects.
+//######################################################################
 class terrainModel : public evComponent {
 public:
+  /// The dynoContactor being used for computing contacts
   dynoContactor *dc;
+
+  /// Tolerance used by dc
   double tol;
-  int checkViolations;
-  int useEndPoints;
+
+  /// The filename containing terrain polyhedra
   char terrainFilename[200];
+
+  /// A list of objects that are part of the terrain
   ptrList terrainRecs;
 
   MAKE_COVER_FUNCTIONS(terrainModel);
   DECLARE_PARENT_CLASS(evComponent);
 
-  ////////////////////////////////////////
-  // other interaction should be done 
-  // through evComponent::update()
-  ////////////////////////////////////////
   virtual int evInit(evaluator *ev);
   virtual int init(configuration *Cfg);
   virtual int cleanup(void);
   virtual int readParams(paramParser *parser);
+  
+  /// Adds an mpoly to the terrain.
+  int addTerrainShape(mpoly *mp, double muS, double muD);
+  
+  /// Removes an mpoly from the terrain.
+  int removeTerrainShape(mpoly *mp);
 
+  /// Removes all terrain objects
+  int clearTerrain(void);
+
+  /// Returns the cdPolyhedonObstacle corresponding to the i'th terrain object
   cdPolyhedronObstacle *getTerrainObj(int i) {
     return getTerrainRec(i)->o;
   }
-  
+
+  /// Returns the cdRecord for the i'th terrain object
   cdRecord *getTerrainRec(int i) {
     return (cdRecord *)terrainRecs(i);
   }
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // terrainGenerator stuff
+/// creates mpolys for various types of terrain
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 class terrainGenerator : public evComponent {
 public:
   MAKE_COVER_FUNCTIONS(terrainGenerator);
   DECLARE_PARENT_CLASS(evComponent);
 
   enum terrainMode { FROM_EVALUATOR = 0, FLAT, SINUSOID, RANDOM };
-
-  collisionDetector *cd;
-  terrainModel *tm;
-  cdPolyhedronObstacle *o;
 
   int mode;
   int nx, ny;       // # cells in x, y direction
@@ -103,15 +110,14 @@ public:
   //////////////////////////////	
   // new methods
   //////////////////////////////
-  terrainGenerator(void) { cd = 0; tm = 0; o = 0; }
-
-  int generateFlatTerrain(double h);
-  int generateSinusoidalTerrain(double xWavelen, double xAmp, double xPhase,
+  mpoly *generateFlatTerrain(double h);
+  mpoly *generateSinusoidalTerrain(double xWavelen, double xAmp, double xPhase,
 				double yWavelen, double yAmp, double yPhase,
 				int funcMode);
-  int generateRandomTerrain(int nsamp, double exponent, double max);
+  mpoly *generateRandomTerrain(int nsamp, double exponent, double max);
+  mpoly *generateRock(int isEllipsoidal, const triple &dim,
+		      const triple &center);
 
-  int deleteObstacle(void);
 
   triple toWorld(const triple &xmap) {
     return q*xmap*(~q) + origin;
