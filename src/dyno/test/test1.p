@@ -3,7 +3,7 @@ double endTime = 20.0;
 double dt = 0.03;
 int testSize = 4;
 int useFeatherstone = 1;
-int useFeatherstoneConstraints = 1;
+int useFeatherstoneConstraints = 0;
 int armLength = 1;
 int useDisplay = 1;
 int fudgeInertials = 1;
@@ -19,10 +19,12 @@ double gravityX = 0;
 double gravityY = 0;
 double gravityZ = -9.8;
 
+
 double initQR = 0.7071;
 double initQI = 0.7071;
 double initQJ = 0;
 double initQK = 0;
+
 
 /*
 double initQR = 0.8;
@@ -35,10 +37,10 @@ double initPosX = 0;
 double initPosY = 0;
 double initPosZ = 0;
 
-int addJointLimits = 1;
+int addJointLimits = 0;
 double viscousFriction = -2;
 double dryFriction = -2;
-double inertia = -1;
+double inertia = 10;
 
 
 #dynoGLDisplay
@@ -66,5 +68,5 @@ int verboseLevel = 0;
 char solverContext[80] = "rk";
 
 #rk
-int verboseLevel = 0;
+int verboseLevel = 4;
 double tol = 1e-4;
