@@ -38,7 +38,7 @@ export LD_LIBRARY_PATH=$D2K_HOME/lib/$LIBARCH:$LD_LIBRARY_PATH
 echo "set LD_LIBRARY_PATH to $LD_LIBRARY_PATH"
 
 cd $D2K_HOME/src/d2k/test/demo
-./armDemo
+./walkerDemo
 
 echo ""
 echo "*************************************************************"
