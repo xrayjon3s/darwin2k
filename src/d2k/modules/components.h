@@ -177,6 +177,7 @@ public:
   double stiction;        // stiction force   
   double damping;         // viscous friction 
   double dryFriction;     // dry friction
+  double ratio;           // total ratio
   
   void computeLimits(rotaryActuator *act, gearBox *gbx);
 

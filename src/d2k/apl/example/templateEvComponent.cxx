@@ -41,10 +41,10 @@ int templateEvComponent::evInit(evaluator *ev) {
   // evComponent *otherComponent = ev->getEvComponentByLabel("label");
   //   or
   // evComponent *otherComponent = 
-  //   ev->getEvComponentByClassName(otherClassName, derivedClassIsOk);
+  //   ev->getEvComponentByType(otherClassName, derivedClassIsOk);
   //   or
   //  ptrList otherComponents;
-  //  ev->getEvComponentsByClassName(otherComponents, otherClassName, 
+  //  ev->getEvComponentsByType(otherComponents, otherClassName, 
   //                                 derivedClassIsOk);
   //   
   //

@@ -259,6 +259,7 @@ void componentLimits::computeLimits(rotaryActuator *act, gearBox *gbx) {
   dryFriction = act->i0*act->kt*gbx->ratio + gbx->dryFriction;
   stiction = act->i0*act->kt*gbx->ratio + gbx->stiction;
   damping = gbx->viscousFriction;
+  ratio = gbx->ratio;
 
   if (componentVerboseLevel >= SO_DEBUG) {
     logPrintf("computeLimits: %s %s\n", act->name, gbx->name);
@@ -321,6 +322,7 @@ void componentLimits::adjustPowerForEfficiency(double eff) {
 
 // r is ratio by which torque is *increased* (vel is decreased)
 void componentLimits::adjustTorqueForRatio(double r, double max, double cont) {
+  ratio *= r;
   maxVel /= r;
   _maxTorque *= r;
   contTorque *= r;
@@ -341,6 +343,7 @@ void componentLimits::addStage(gearBox *gbx) {
   if (contTorque > gbx->contTorque) contTorque = gbx->contTorque;
 
   actI *= sq(gbx->ratio);
+  ratio *= gbx->ratio;
 
   if (useKinematicFriction) {
     // account for friction in torqueA

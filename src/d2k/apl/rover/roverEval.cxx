@@ -134,11 +134,11 @@ int roverEvaluator::readParams(const char *fname) {
 }
 
 int roverEvaluator::postComponentInit(void) {
-  tmodel = (terrainModel *)getEvComponentByClassName(terrainModel, 1);
-  tgen = (terrainGenerator *)getEvComponentByClassName(terrainGenerator, 1);
+  tmodel = (terrainModel *)getEvComponentByType(terrainModel, 1);
+  tgen = (terrainGenerator *)getEvComponentByType(terrainGenerator, 1);
   tcd = (collisionDetector *)getEvComponentByLabel("terrainIntersector");
   cd = (collisionDetector *)getEvComponentByLabel("collisionDetector");
-  solver = (dynoSolver *)getEvComponentByClassName(dynoSolver, 1);
+  solver = (dynoSolver *)getEvComponentByType(dynoSolver, 1);
   return 1;
 }
 

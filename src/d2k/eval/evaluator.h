@@ -313,19 +313,19 @@ public:
 
   /** A cover for getEvComponentByClassID that uses the classID for the
    * supplied class name and typecasts the returned result. */
-#define getEvComponentByClassName(ev, classname, derivedOk)\
+#define getEvComponentByType(ev, classname, derivedOk)\
   (classname* )ev->getEvComponentByClassID(classname::staticClassID, derivedOk)
 
   /** A cover for getEvComponentsByClassID that uses the classID for the
    * supplied class name. */
-#define getEvComponentsByClassName(classname, l, derivedOk)\
+#define getEvComponentsByType(classname, l, derivedOk)\
   getEvComponentsByClassID(classname::staticClassID, l, derivedOk)
 
   /// returns the i'th metric
   metric *getMetric(int i) { return (metric *)(metrics.list[i]); }
 
   /// returns the first metric with given class name
-  metric *getMetricByClassName(const char *className);
+  metric *getMetricByType(const char *className);
 
   /// returns the i'th task parameter
   taskParamRecord *getTaskParam(int i) { 
@@ -339,8 +339,8 @@ public:
    * configuration. */
   void printMetrics(FILE *fp);
 
-  /// Cover function for getMetricByClassName that does typecasting
-  #define getMetricByName(name) ((name *)getMetricByClassName(#name));
+  /// Cover function for getMetricByType that does typecasting
+  #define getMetricByName(name) ((name *)getMetricByType(#name));
 };
 
 int initializeEvalDB(void);

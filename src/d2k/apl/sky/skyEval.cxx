@@ -80,9 +80,9 @@ int skyEvaluator::readParams(const char *filename) {
 // called at the end of initializeComponents()
 int skyEvaluator::postComponentInit(void) {
 
-  truss = getEvComponentByClassName(this, trussSection, 1);
-  payload = getEvComponentByClassName(this, trussPayload, 1);
-  ffc = getEvComponentByClassName(this, ffController, 1);
+  truss = getEvComponentByType(this, trussSection, 1);
+  payload = getEvComponentByType(this, trussPayload, 1);
+  ffc = getEvComponentByType(this, ffController, 1);
   p = (relativePath *)getEvComponentByLabel("gaitPath");
   p_payload = (relativePath *)getEvComponentByLabel("payloadPath");
 

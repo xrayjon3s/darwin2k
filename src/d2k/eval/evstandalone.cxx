@@ -330,6 +330,11 @@ int main(int argc, char *argv[]) {
   initializeDB(initializeEvalDB);
   evaluator *ev = readFiles(pmFilename, evFilename);
 
+  if (!ev) {
+    logPrintf("Exiting due to previous errors\n");
+    exit(-1);
+  }
+
   if (argc != 5) {
     for (int i = 0; i < numTrials; i++) {
       cfg = readCfg(cfgFilename, ev->numTaskParams());

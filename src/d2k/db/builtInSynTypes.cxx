@@ -132,6 +132,7 @@ int initializeMetricClasses(void) {
   ADD_DB_TYPE(metric, peakVelocityMetric, NULL);
   ADD_DB_TYPE(metric, powerMetric, NULL);
   ADD_DB_TYPE(metric, rotationErrorMetric, NULL);
+  ADD_DB_TYPE(metric, motorRevolutionMetric, NULL);
   ADD_DB_TYPE(metric, stabilityMetric, NULL);
   ADD_DB_TYPE(metric, timeMetric, NULL);
   ADD_DB_TYPE(metric, massMetric, NULL);

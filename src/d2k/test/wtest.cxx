@@ -66,7 +66,7 @@ void initDisplay(evaluator *ev, configuration *cfg) {
 
 #if 0
   ptrList cds;
-  if (ev->getEvComponentsByClassName(collisionDetector, &cds, 1)) {
+  if (ev->getEvComponentsByType(collisionDetector, &cds, 1)) {
     for (int j = 0; j < cds.n; j++) {
       collisionDetector *cd = (collisionDetector *)(cds.list[j]);
       
@@ -190,9 +190,9 @@ void main(int argc, char *argv[]) {
   PRINT_TRIPLE(cfg->mech->root->x);
 
   hexController *hex = 
-    getEvComponentByClassName(ev, hexController, 1);
+    getEvComponentByType(ev, hexController, 1);
   pidController *pid = 
-    getEvComponentByClassName(ev, pidController, 1);
+    getEvComponentByType(ev, pidController, 1);
   terrainModel *ter = 
     (terrainModel *)ev->getEvComponentByLabel("terrain");
   

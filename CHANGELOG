@@ -1,4 +1,10 @@
 - Added initial XML configuration-file support
+- Substantial changes to dynoContactor/dynoCollisionDetector interfaces
+  - collisionDetector now uses dynoContactor
+  - dynoContactor can do normal collision-checking stuff in addition to
+    computing contact patches
+- Improved contact forces for balloonWheel module
+- Tested w/ gcc 2.96
 
 0.86 - April 21, 2001
 =====================

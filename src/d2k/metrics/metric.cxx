@@ -51,6 +51,7 @@ DEFINE_CLASS_ID(timeMetric);
 DEFINE_CLASS_ID(massMetric);
 DEFINE_CLASS_ID(taskCompletionMetric);
 DEFINE_CLASS_ID(pathCompletionMetric);
+DEFINE_CLASS_ID(motorRevolutionMetric);
 DEFINE_CLASS_ID(dynamicPathCompletionMetric);
 DEFINE_CLASS_ID(actuatorSaturationMetric);
 DEFINE_CLASS_ID(continuousSaturationMetric);
@@ -902,19 +903,24 @@ void linkDeflectionMetric::evaluate(evaluator *ev) {
 void collisionMetric::evaluate(evaluator *ev) {
   if (!cdInitialized) {
     ptrList cds;
-    cd = NULL;
-    if (ev->getEvComponentsByClassName(collisionDetector, &cds, 1)) {
+    collisionDetector *detector = NULL;
+    if (ev->getEvComponentsByType(collisionDetector, &cds, 1)) {
       for (int i = 0; i < cds.n; i++) {
-	cd = (collisionDetector *)(cds.list[i]);
-	if (!cd->label || cds.n == 1) break;
-	else cd = NULL;
+	detector = (collisionDetector *)(cds.list[i]);
+	if (!detector->label || cds.n == 1) break;
+	else detector = NULL;
       }
+    }
+    if (detector) {
+      dc = detector->dc;
+    } else {
+      dc = getDynoObjectByType(ev->ds, dynoContactor, 1);
     }
     cdInitialized = 1;
   }
 
-  if (!cd) return;
+  if (!dc) return;
 
-  addVal(cd->numCollisions, ev->ds->currentTime());
+  addVal(dc->cd->numCollisions, ev->ds->currentTime());
 }
 

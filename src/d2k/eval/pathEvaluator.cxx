@@ -209,9 +209,9 @@ int pathEvaluator::postComponentInit(void) {
   
   cd = (collisionDetector *)getEvComponentByLabel("collisionDetector");
   if (!cd) {
-    cd = getEvComponentByClassName(this, collisionDetector, 1);
+    cd = getEvComponentByType(this, collisionDetector, 1);
   }
-  ctrl = getEvComponentByClassName(this, sriController, 1);
+  ctrl = getEvComponentByType(this, sriController, 1);
   
   if (!ctrl) {
     logError("pathEvaluator::postComponentInit");
@@ -220,7 +220,7 @@ int pathEvaluator::postComponentInit(void) {
   }
 
   ptrList tempPaths;
-  getEvComponentsByClassName(path, &tempPaths, 1);
+  getEvComponentsByType(path, &tempPaths, 1);
 
   for (i = 0; i < numBasePoses; i++) {
     ptrList *l = new ptrList(numEndPoints);

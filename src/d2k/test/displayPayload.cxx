@@ -61,7 +61,7 @@ void main(int argc, char *argv[]) {
   }
 
   if (argc == 2) {
-    p = getEvComponentByClassName(ev,payload, 1);   
+    p = getEvComponentByType(ev,payload, 1);   
     if (!p) {
       printf("no payloads.\n");
       exit(-1);

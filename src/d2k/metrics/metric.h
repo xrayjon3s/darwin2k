@@ -33,7 +33,7 @@
 
 class configuration;
 class evaluator;
-class collisionDetector;
+class dynoContactor;
 
 class metric : public synObject {
 protected:
@@ -213,6 +213,22 @@ public:
   virtual void reset(void);
 };
 
+class motorRevolutionMetric : public metric {
+ public:
+  double motorRevsRequired;
+
+  MAKE_COVER_FUNCTIONS(motorRevolutionMetric);
+  DECLARE_PARENT_CLASS(metric);
+
+  motorRevolutionMetric(void) { motorRevsRequired = 0; }
+
+  virtual int biggerIsBetter(void) { return 0; }
+  virtual void evaluate(evaluator *ev) {}
+  virtual double getVal(void) { return motorRevsRequired; }
+  virtual void reset(void) { motorRevsRequired = 0; }
+  virtual void setToWorst(void) { motorRevsRequired = highLimit; }
+};
+
 class linkDeflectionMetric : public stateDependentMetric {
 public:
   MAKE_COVER_FUNCTIONS(linkDeflectionMetric);
@@ -322,7 +338,7 @@ public:
 class collisionMetric : public stateDependentMetric {
 public:
   int cdInitialized;
-  collisionDetector *cd;
+  dynoContactor *dc;
 
   MAKE_COVER_FUNCTIONS(collisionMetric);
   DECLARE_PARENT_CLASS(stateDependentMetric);
@@ -330,12 +346,12 @@ public:
 
   collisionMetric(void) { 
     highLimit = 100; lowLimit = 0; scale = 0.1;
-    cdInitialized = 0; cd = NULL;
+    cdInitialized = 0; dc = NULL;
   }
   virtual void evaluate(evaluator *ev);
   virtual int biggerIsBetter(void) { return 0; }
   virtual void reset(void) { 
-    cdInitialized = 0; cd = NULL;
+    cdInitialized = 0; dc = NULL;
     stateDependentMetric::reset();
   }
 };

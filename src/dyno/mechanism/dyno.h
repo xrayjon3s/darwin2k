@@ -1899,6 +1899,25 @@ public:
     return (dynoObject *)(objects(i));
   }
 
+  /** returns the first dynoObject having the given classID, or 
+   * if derivedOk = 1 having the classID of a subclass. */
+  dynoObject *getObjectByClassID(int classID, int derivedOk = 1);
+
+  /** adds all dynoObjects having the given classID (or classID of
+   * a derived class, if derivedOk is 1) to l.  Returns 1 if any
+   * matching dynoObjects were found, or 0 otherwise. */
+  int getObjectsByClassID(int classID, ptrList *l, int derivedOk = 1);
+
+  /** A cover for getDynoObjectByClassID that uses the classID for the
+   * supplied class name and typecasts the returned result. */
+#define getDynoObjectByType(ds, classname, derivedOk)\
+  (classname* )ds->getObjectByClassID(classname::staticClassID, derivedOk)
+
+  /** A cover for getDynoObjectsByClassID that uses the classID for the
+   * supplied class name. */
+#define getDynoObjectsByType(classname, l, derivedOk)\
+  getObjectsByClassID(classname::staticClassID, l, derivedOk)
+
   const dynoObject *getObject(int i) const {
     return (dynoObject *)(objects(i));
   }
@@ -1910,7 +1929,10 @@ public:
   const mechanism *getParent(int i) const { 
     return (mechanism *)(parentMechs(i)); 
   }
+
   
+  
+
 protected:
   //##############################
   // convenience functions
@@ -2209,6 +2231,9 @@ public:
 
 
 
+
+
+
 void computeWorldspaceInertia(matrix &r, matrix &I, matrix &Ibody);
 
 // in volInt.cxx

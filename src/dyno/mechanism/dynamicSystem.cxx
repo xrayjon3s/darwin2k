@@ -1124,6 +1124,26 @@ void dynamicSystem::printDynamics(int printValue) const{
 // object-related stuff
 //
 //////////////////////////////////////////////////////////////////////
+
+dynoObject *dynamicSystem::getObjectByClassID(int classID, int derivedOk) {
+  for (int i = 0; i < objects.n; i++) {
+    dynoObject *c = getObject(i);
+    if (c->isOfType(classID, derivedOk)) return c;
+  }
+  return NULL;
+}
+
+
+int dynamicSystem::getObjectsByClassID(int classID, ptrList *l, 
+				       int derivedOk) {
+  l->clear();
+  for (int i = 0; i < objects.n; i++) {
+    dynoObject *c = getObject(i);
+    if (c->isOfType(classID, derivedOk)) l->addPtr(c);
+  }
+  return l->n;
+}
+
 int dynamicSystem::updateComponents(double CurrentTime, int &violated,
 				    int shortCircuit) {
   int tempViolated = 1;
