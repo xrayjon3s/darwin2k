@@ -121,7 +121,7 @@ if test x$with_rtc '!=' xno; then
 	irix-sgi)
 	    rtc_ldflags="-L$with_rtc/lib/irix62/" ;;
 	*)
-	    with_rtc=no ;;
+	    rtc_ldflags="-L$with_rtc/lib/default" ;;
 	esac
     fi
     if test x$with_rtc '!=' xno; then
