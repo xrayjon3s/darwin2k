@@ -229,24 +229,20 @@ int constraint::removeFromSystem(void) {
 
 int constraint::applyToMech(mechanism *m, int subtract) {
   const linkForceRecord *rec;
+  int retval = -1;
 
-  logPrintf("constraint::applyToMech\n");
   for (rec = getForces(); rec; rec = rec->next) {
     if (rec->l->mech = m) {
+      retval = 1;
       if (subtract == -1) {
-	logPrintf("subtracting:\n   ");
-	PRINT_TRIPLE(-rec->f);
 	rec->l->addForce(-rec->f, -rec->n, rec->pt, rec->p);
       } else {
-	logPrintf("adding:\n   ");
-	PRINT_TRIPLE(rec->f);
 	rec->l->addForce(rec->f, rec->n, rec->pt, rec->p);
       }
     }
   }
-  logPrintf("---done\n");
 
-  return 1;
+  return retval;
 }
 
 
@@ -1535,10 +1531,12 @@ const linkForceRecord *limitConstraint::getForces(void) {
   frec2->p = p2;
   jt->computeAppliedForce(jdim, -fc, 1,
 			  frec2->f, frec2->n, frec2->pt);
-  logPrintf("limit force: fc = %.3f\n", fc);
-  PRINT_TRIPLE(frec2->f);
-  PRINT_TRIPLE(frec2->n);
-  PRINT_TRIPLE(frec2->pt);
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("limit force: fc = %.3f\n", fc);
+    PRINT_TRIPLE(frec2->f);
+    PRINT_TRIPLE(frec2->n);
+    PRINT_TRIPLE(frec2->pt);
+  }
 
   return frec;
 }
@@ -1922,43 +1920,71 @@ int simpleJointConstraint::violated(void) {
 }
 
 const linkForceRecord *simpleJointConstraint::getForces(void) {
+  return NULL;
   linkForceRecord *frec2;
   if (!frec) {
     frec = new linkForceRecord;
     frec->next = new linkForceRecord;
-    frec->next->next = new linkForceRecord;
-    frec->next->next->next = new linkForceRecord;
+    //frec->next->next = new linkForceRecord;
+    //frec->next->next->next = new linkForceRecord;
   }
   vector fc(1);
 
   getGeneralizedForce(fc);
 
-  frec->l = j1->l0;
-  frec->p = p11;
-  j1->computeAppliedForce(jdim1, fc(0), 0,
-			  frec->f, frec->n, frec->pt);
+  // sense == 1  -> accs should have same sign
 
-  frec2 = frec->next;
+  frec2 = frec;
 
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("simpleJointConstraint: fc = %.3f\n", fc(0));
+  }
+#if 0
   frec2->l = j1->l1;
   frec2->p = p12;
   j1->computeAppliedForce(jdim1, fc(0), 1,
 			  frec2->f, frec2->n, frec2->pt);
 
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("link %d part %s -> ", frec2->l->idx, p12->name);
+    PRINT_TRIPLE(frec2->n);
+  }
+
   frec2 = frec2->next;
+
+  frec2->l = j2->l1;
+  frec2->p = p22;
+  j2->computeAppliedForce(jdim2, sense*fc(0), 1,
+			  frec2->f, frec2->n, frec2->pt);
+  frec2->next = NULL;
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("link %d part %s-> ", frec2->l->idx, p22->name);
+    PRINT_TRIPLE(frec2->n);
+  }
+#endif
+
+  frec2->l = j1->l0;
+  frec2->p = p11;
+  j1->computeAppliedForce(jdim1, -fc(0), 0,
+			  frec2->f, frec2->n, frec2->pt);
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("link %d part %s -> ", frec2->l->idx, p11->name);
+    PRINT_TRIPLE(frec2->n);
+  }	
+  frec2 = frec->next;
 
   frec2->l = j2->l0;
   frec2->p = p21;
   j2->computeAppliedForce(jdim2, -sense*fc(0), 0,
 			  frec2->f, frec2->n, frec2->pt);
 
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("link %d part %s -> ", frec2->l->idx, p21->name);
+    PRINT_TRIPLE(frec2->n);
+  }
   frec2 = frec2->next;
-
-  frec2->l = j2->l1;
-  frec2->p = p22;
-  j2->computeAppliedForce(jdim2, -sense*fc(0), 1,
-			  frec2->f, frec2->n, frec2->pt);
-  frec2->next = NULL;
 
   return frec;
 }

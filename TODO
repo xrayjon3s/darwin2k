@@ -29,6 +29,7 @@ Misc fixes:
   use a hash instead
 - Fix reporting of line numbers when errors are found in .l files
 - can probably speed up computeConnectorForce() stuff by not using svals
+- resolve inconsistency w/ simpleJointContraint and addConstraintForces
 
 Small things:
 

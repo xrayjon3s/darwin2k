@@ -2425,8 +2425,9 @@ int mechanism::addConstraintForces(int evaluate, int subtract) {
   for (i = 0; i < myConstraints->n; i++) {
     constraint *c = getMyConstraint(i);
     if (c->active) {
-      retval &= c->applyToMech(this, subtract);
-      appliedConstraint = 1;
+      int temp = c->applyToMech(this, subtract);
+      if (!temp) retval = 0;
+      else if (temp > 0) appliedConstraint = 1;
     }
   }
 
@@ -3100,7 +3101,7 @@ int mechanism::computeConnectionForces(int AddConstraintForces,
     if (jt->n->dirty) jt->n->eval();
     jt->fc = jt->f->collapse(*systemAcc);
     jt->nc = jt->n->collapse(*systemAcc);
-    
+#if 0	
     logPrintf("\n\njoint %d:\n", jt->idx);
     jt->l1->FS->printCollapsed(*systemAcc);
     jt->f->printCollapsed(*systemAcc);
@@ -3109,6 +3110,7 @@ int mechanism::computeConnectionForces(int AddConstraintForces,
     jt->l1->FS->print(0);
     jt->l1->FS->setDirtyFlag();
     jt->l1->vcDotS->printCollapsed(*systemAcc);
+#endif
   }
 
   for (i = 0; i < numLinks(); i++) {
