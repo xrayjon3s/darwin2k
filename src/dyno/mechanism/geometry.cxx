@@ -479,6 +479,11 @@ assembly *makeElbowJoint(synObject *owner, double w, double h, double l,
 
   c2->rotate(tmatrix::y, M_PI);
   jt = new joint(c1, c2, 0, joint::REVOLUTE, error, owner);
+  if (error) {
+    logError("makeElbowJoint");
+    logPrintf("  failed to make joint\n");
+    return NULL;
+  }
   jt->limits[0] = 1;
   jt->max(0) = 2*M_PI/3.0;
   jt->min(0) = -2*M_PI/3.0;

@@ -29,14 +29,13 @@
 //
 //////////////////////////////////////////////////////////////////////
 #define D2K_INTERNAL
-#include <globals.h>
+#include <systemIncs.h>
+#include <dynoGlobals.h>
 
 #include <ctype.h>
 #include <images.h>
-#include <mechanism.h>
-#include <path.h>
+#include <dyno.h>
 #include <paramParser.h>
-#include <evComponent.h>
 #include <GL/gl.h>
 #include <GL/glx.h>
 #include <GL/glu.h>
@@ -275,13 +274,16 @@ void dynoGLDisplay::parseDisplayVariables(paramParser *p) {
   if (!p->pushContext("dynoGLDisplay")) return;
   dynoDisplay::parseDisplayVariables(p);
   dynoGLDisplay::parseGLDisplayVariables(p, &params);
+  if (params.verboseLevel > verboseLevel) {
+    logPrintf("dynoGLDisplay: verbose level set to %d\n", verboseLevel);
+    verboseLevel = params.verboseLevel;
+  }
   return;
 }
 
 void dynoGLDisplay::parseGLDisplayVariables(paramParser *p,
-					   dynoGLParams *params) {
+					    dynoGLParams *params) {
 
-  if (!p->pushContext("dynoGLDisplay")) return;
   int readParams = 0;
   p->QGET_INT(readParams);
   p->getFloat("backgroundR", params->background[0], 1);
@@ -293,7 +295,7 @@ void dynoGLDisplay::parseGLDisplayVariables(paramParser *p,
   p->getDouble("nearClip", params->nearClip, 1);
   p->getDouble("farClip", params->farClip, 1);
   p->getDouble("fov", params->fov, 1);
-  p->getInt("verboseLevel", verboseLevel, 1);
+  p->getInt("verboseLevel", params->verboseLevel, 1);
   p->getInt("smoothShading", params->smoothShading, 1);
   p->getInt("useLowDetail", params->useLowDetail, 1);
   p->getInt("drawWorldAxes", params->drawWorldAxes, 1);
@@ -513,10 +515,16 @@ void dynoGLDisplay::addMechanism(mechanism *mech,
 				 enum axesDisplayType ShowAxes) {
   int i;
 
-  for (i = 0; i < mech->links->n; i++) {
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("dynoGLDisplay::adding mechanism %p, %d links\n", mech,
+	      mech->numLinks());
+  }
+
+  for (i = 0; i < mech->numLinks(); i++) {
     link *l = mech->getLink(i);
     linkGLDisplay *ld = new linkGLDisplay(mech, l, this);
     linkDisplays->addPtr(ld);
+    ld->verboseLevel = verboseLevel;
     ld->makeDisplay(ShowAxes, params.useLowDetail);
   }
 }
@@ -737,15 +745,20 @@ int dynoGLDisplay::canvasKeyCB(FL_OBJECT *ob, Window win, int w, int h,
 //////////////////////////////////////////////////////////////////////
 // helper functions for link/component displays
 //////////////////////////////////////////////////////////////////////
-static void makeMPolyDisplay(mpoly *mp) {
+static void makeMPolyDisplay(mpoly *mp, int verboseLevel = SO_WARNINGS) {
   int j, k;
   triple n;
 
   if (!mp->processed) mp->process();
 
-  glColor3f(mp->color[0], mp->color[1], mp->color[2]);
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("makeMPolyDisplay: mp = %p  npts = %d nfaces = %d\n",
+	      mp, mp->npts, mp->nfaces);
+  }
   for (j = 0; j < mp->nfaces; j++) {
     polyhedronFace *f = &mp->faces[j];
+    glColor3f(f->color[0], f->color[1], f->color[2]);
+    // FINISH - set material from f->appearance
 
     if (f->noDisplay) continue;
     
@@ -761,6 +774,7 @@ static void makeMPolyDisplay(mpoly *mp) {
 	glNormal3dv(f->narr[k].v);
       }
       glVertex3dv(pt.v);
+      if (verboseLevel >= SO_DEBUG) PRINT_TRIPLE(pt);
     }
     glEnd();
   }
@@ -789,8 +803,8 @@ int linkGLDisplay::makeDisplay(enum dynoGLDisplay::axesDisplayType showAxes,
   if (listID) return 0;
   listID = glGenLists(1);
   glNewList(listID, GL_COMPILE);
-  if (useLowDetail && b->lpolyList) {
-    makeMPolyDisplay(b->lpolyList);
+  if (b->dpolyList) {
+    makeMPolyDisplay(b->dpolyList);
   } else {
     makeMPolyDisplay(b->mpolyList);
   }
@@ -808,9 +822,13 @@ void linkGLDisplay::makeMPolyDisplay(ptrList *mpolyList) {
   mpoly *mp;
   int i;
 
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("linkGLDisplay: mpolyList->n = %d\n", mpolyList->n);
+  }
+
   for (i = 0; i < mpolyList->n; i++) {
     mp = (mpoly *)(mpolyList->list[i]);
-    ::makeMPolyDisplay(mp);
+    ::makeMPolyDisplay(mp, verboseLevel);
   }
 }
 
@@ -858,12 +876,13 @@ void screenToGl(int x, int y, int w, int h,
 // initDisplay
 //
 //////////////////////////////////////////////////////////////////////
-dynoDisplay *initDisplay(evaluator *ev, mechanism *mech,
-			paramParser *parser) {
+dynoDisplay *initDisplay(mechanism *mech, paramParser *parser) {
   int i;
 
-  dynoGLDisplay *dynoDisp = new dynoGLDisplay;
+  logPrintf("in initDisplay\n");
   
+  dynoGLDisplay *dynoDisp = new dynoGLDisplay;
+
   if (parser) dynoDisp->parseDisplayVariables(parser);
   dynoDisp->setUpScene();
   

@@ -51,8 +51,10 @@ public:
   int useLowDetail;
   int smoothShading;
   int drawWorldAxes;
+  int verboseLevel;
 
   dynoGLParams(void) {
+    verboseLevel = SO_WARNINGS;
     useLowDetail = 0;
     smoothShading = 1;
     eyePos = triple(0, 0, 1);

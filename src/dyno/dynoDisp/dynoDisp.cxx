@@ -21,10 +21,10 @@
 //////////////////////////////////////////////////////////////////////
 
 #define D2K_INTERNAL
-#include <globals.h>
+#include <systemIncs.h>
+#include <dynoGlobals.h>
 
 #include <log.h>
-#include <synDB.h>
 #include <dynoDisp.h>
 #include <paramParser.h>
 

@@ -58,7 +58,11 @@ int dynamicSystem::addMechanism(mechanism *mech) {
   mech->parent = NULL;
   mechs->addPtr(mech);
   parentMechs->addPtr(mech);
+  mech->createEquations();
   countDOFs();
+  if (verboseLevel >= SO_DEBUG) {
+    mech->printDynamics(0);
+  }
   return 1;
 }
 

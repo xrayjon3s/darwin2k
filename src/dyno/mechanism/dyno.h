@@ -662,6 +662,7 @@ public:
 
   // misc/kinematic stuff
   int init(void);
+  int setBaseType(baseMotionType newType);
   int setPoseFromJoints(void);
   int setPoseFromJoints(const quaternion &q, const triple &t);
   void nameLinks(void);

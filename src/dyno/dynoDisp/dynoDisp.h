@@ -102,12 +102,14 @@ protected:
     o = O;
     dynoDisp = SynDisp;
     dynoDisp->addObjDisplay(this);
+    verboseLevel = SO_WARNINGS;
   }
 
 public:
   synObject *o;
   dynoDisplay *dynoDisp;
   int dirty;
+  int verboseLevel;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(objDisplay);
   DECLARE_PARENT_CLASS(synObject);

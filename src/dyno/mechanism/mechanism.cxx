@@ -483,6 +483,22 @@ int mechanism::computeJacobian(matrix &J, link *l, triple *pt,
 #endif
 }
 
+int mechanism::setBaseType(baseMotionType newType) {
+  int retval;
+
+  if (baseType == newType) return 1;
+  baseType = newType;
+  if (parent) retval = parent->countDOFs();
+  else retval = countDOFs();
+  if (retval) retval &= allocateEquations();
+  if (!retval) {
+    logError("mechanism::setBaseType");
+    logPrintf("  failed to set base type (see above)\n");
+  }
+
+  return retval;
+}
+
 /////////////////////////////////////////////////////////////////////////////
 //
 // void mechanism::printPose(void)
@@ -2130,12 +2146,17 @@ int mechanism::saveConstraintForces(void) {
 //////////////////////////////////////////////////////////////////////
 void mechanism::printDynamics(int printValue) const {
   int i;
-  if (!root) return;
+  if (!root) {
+    logPrintf("mechanism %p: root is NULL\n", this);
+    return;
+  }
   
   if (baseType != FIXED_BASE) {
     logPrintf("root link:\n");
     root->FS->print(printValue);
     root->NS->print(printValue);
+  } else {
+    logPrintf("*** base is fixed ***\n");
   }
 
   for (i = 0; i < numJoints(); i++) {

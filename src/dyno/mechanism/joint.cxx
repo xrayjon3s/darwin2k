@@ -45,8 +45,6 @@ connection::connection(connector *C0, connector *C1, int ID,
   error = 0;
   processed = 0;
   c0 = C0; c1 = C1;
-  c0->setConnection(this);
-  c1->setConnection(this);
   id = ID;
   owner = Owner;
 
@@ -58,22 +56,24 @@ connection::connection(connector *C0, connector *C1, int ID,
     logError("connection::makeConnection");
     logPrintf("  connector already has connection.\n");
     if (c0->c) {
-      logPrintf("c0->id = %d  c0->p = %s   c0->otherPart = %s\n",
-		c0->id, c0->p->name, c0->getOtherPart()->name);
+      logPrintf("c0->id = %d  c0->p = %s c0->c = %p c0->otherPart = %s\n",
+		c0->id, c0->p->name, c0->c, c0->getOtherPart()->name);
     } else {
       logPrintf("c0->id = %d  c0->p = %s\n",
 		c0->id, c0->p->name);
     }
 
     if (c1->c) {
-      logPrintf("c1->id = %d  c1->p = %s   c1->otherPart = %s\n",
-		c1->id, c1->p->name, c1->getOtherPart()->name);
+      logPrintf("c1->id = %d  c1->p = %s c1->c = %p  c1->otherPart = %s\n",
+		c1->id, c1->p->name, c1->c, c1->getOtherPart()->name);
     } else {
       logPrintf("c1->id = %d  c1->p = %s\n",
 		c1->id, c1->p->name);
     }
     error = 1;
   }
+  c0->setConnection(this);
+  c1->setConnection(this);
 }
 
 
@@ -95,6 +95,7 @@ joint::joint(connector *C0, connector *C1, int ID, joint::jointType t,
   if (error) {
     logError("joint::joint");
     logPrintf("  error in connection constructor\n");
+    return;
   }
 
   type = t;
@@ -119,9 +120,6 @@ joint::joint(connector *C0, connector *C1, int ID, joint::jointType t,
   // resize/allocate dimension-dependent 
   // members
   ////////////////////////////////////////  
-
-  *torqueS = NULL;
-  *accS = NULL;
 
   offset = -1;
   idx = -1;

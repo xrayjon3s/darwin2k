@@ -4,39 +4,56 @@
 #include <dyno.h>
 #include <dynoGeometry.h>
 #include <dynoGLDisp.h>
+#include <paramParser.h>
 
-int test1(void) {
-  dynoGLDisplay *disp;
-  mechanism *m;
-  dynamicSystem ds;
+paramParser parser;
+
+mechanism *test1(void) {
+  mechanism *m = NULL;
   assembly *as;
 
   as = new assembly;
-  part *p = createBlockPart(triple(1, 1, 1), 1, NULL);
+  part *p = createSpherePart(0.5, 10, 16, 16, G_BLUE2);
   as->addPart(p);
   as->root = p;
-  m = as->connectParts(SO_ULTRASPEW);
+  if ((m = as->connectParts(SO_ULTRASPEW))) {
+    m->setBaseType(mechanism::FREE_BASE);
+  }
+  return m;
+}
 
+mechanism *test2(void) {
+  assembly *as;
+  mechanism *m;
+
+  as = makeElbowJoint(NULL, 0.2, 0.2, 0.5, 2700, G_BLUE1, G_BLUE2);
+  if ((m = as->connectParts(SO_ULTRASPEW))) {
+    m->setBaseType(mechanism::FREE_BASE);
+  }
+  return m;
+}
+
+int main(int argc, char *argv) {
+  dynoGLDisplay *disp;
+  mechanism *m;
+  dynamicSystem ds;
+
+  parser.parseFile("test.p");
+
+  m = test2();
   if (!m) {
-    logError("test1");
-    logPrintf("  connectParts failed\n");
-    return 0;
+    logError("main");
+    logPrintf("  failed to create mechanism\n");
+    exit(-1);
   }
   m->printPose();
+  m->printDynamics(0);
+  m->printDynamics(1);
 
-  disp = new dynoGLDisplay();
-  disp->verboseLevel = SO_ULTRASPEW;
-
-  disp->setUpScene();
-  disp->addMechanism(m);
+  disp = (dynoGLDisplay *)initDisplay(m, &parser);
   disp->_paused = 1;
 
   while (1) {
     disp->updateDisplay();
   }
-  return 1;
-}
-
-int main(int argc, char *argv) {
-  test1();
 }
