@@ -771,7 +771,7 @@ int configuration::computeAccelerationFromTorque(vector &Tcmd,
     }
     if (locked) {
       // need to zero the rows of Minv corresponding to locked DOFs	
-      for (i = 0; i < numDOFs + constraintDOFs; i++) {
+      for (i = 0; i < numDOFs; i++) {
 	if (locked[i]) Minv->clearRow(i);
       }
     }
@@ -792,7 +792,7 @@ int configuration::computeAccelerationFromTorque(vector &Tcmd,
 	inverseIsCurrent = 1;
 	if (locked) {
 	  // need to zero the rows of Minv corresponding to locked DOFs	
-	  for (i = 0; i < numDOFs + constraintDOFs; i++) {
+	  for (i = 0; i < numDOFs; i++) {
 	    if (locked[i]) Minv->clearRow(i);
 	  }
 	}
