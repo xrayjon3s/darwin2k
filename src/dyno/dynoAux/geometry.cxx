@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: geometry.cxx,v 1.22 2002/02/12 17:22:53 xrayjones Exp $
+//   $Id: geometry.cxx,v 1.23 2002/05/21 22:02:32 underdog Exp $
 //
 // Change history:
 //   $Log: geometry.cxx,v $
+//   Revision 1.23  2002/05/21 22:02:32  underdog
+//   (createDiscPart): fixed setting color of top facet
+//
 //   Revision 1.22  2002/02/12 17:22:53  xrayjones
 //   Dyno demos
 //
@@ -302,7 +305,7 @@ part *createDiscPart(double radius, double thickness, double density,
 
   f[idx2].indices = new int[numFacets];
   f[idx2].npts = numFacets;
-  f[idx1].setColor(color2);
+  f[idx2].setColor(color2);
 
   for (i = 0; i < numFacets; i++) {
     f[idx1].indices[i] = numFacets-1-i;
