@@ -86,6 +86,7 @@ public:
   DECLARE_PARENT_CLASS(linkModule);
   material mat;
   double I, J, A;    // moments used for computing deflections
+  part *p;
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 4; }
@@ -95,6 +96,7 @@ public:
   virtual int requiresContext(void) const { return 1; }
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
+  virtual double checkInternalForces(void);
 };
 
 // parameters: 0 - material

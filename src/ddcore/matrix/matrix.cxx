@@ -1733,4 +1733,3 @@ void tmatrix::getTranspose(float d[16]) {
   }
 }
 
-

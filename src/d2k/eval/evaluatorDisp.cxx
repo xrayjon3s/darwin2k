@@ -31,14 +31,16 @@
 
 static evalDisplayGUI *gui = NULL;
 static int recordFrames = 0;
+static int startingFrame = 0;
 static const char *animBaseName = "evalAnim";
 
 void evaluator::initDisplay(void) {
   if (!useDisplay) return;
   theSynDisplay = createSynDisplay(this);
 
+  logPrintf("recordFrames: %d\n", recordFrames);
   if (recordFrames) {
-    theSynDisplay->renderFramesToFiles(animBaseName);
+    theSynDisplay->renderFramesToFiles(animBaseName, startingFrame);
     theSynDisplay->recording = 0;
   }
 
@@ -110,14 +112,20 @@ int evaluator::parseDisplayVariables(paramParser *p) {
   p->QGET_INT(useDisplay);
   p->GET_INT(recordFrames);
   p->GET_STRING(animBaseName);
+  p->QGET_INT(startingFrame);
   if (recordFrames && verboseLevel >= SO_INFO) {
-    logPrintf("Recording frames: basename = %s\n", animBaseName);
+    logPrintf("Recording frames: basename = %s starting frame = %d\n", 
+	      animBaseName);
     fflush(stdout);
   }
 
   if (theSynDisplay) {
     theSynDisplay->parseDisplayVariables(p);
     theSynDisplay->resetViewpoint();
+    if (recordFrames) {
+      theSynDisplay->renderFramesToFiles(animBaseName, startingFrame);
+      theSynDisplay->recording = 0;
+    }
   }
   return 1;
 }

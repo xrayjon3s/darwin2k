@@ -27,6 +27,61 @@
 
 //#define DEBUG
 
+double computeVonMisesStress(double Sx, double Sy, double Sz, double Txy,
+			     double Tyz, double Txz) {
+  double temp = Sz;
+  Sz = Sx-Sz;
+  Sx = Sx-temp;
+  Sy = Sy-temp;
+
+  Sx *= Sx; Sy *= Sy; Sz *= Sz;  
+  Txy *= 6*Txy;  Tyz *= 6*Tyz;  Txz *= 6*Txz;
+  return sqrt(Sx + Sy + Sz + Txy + Tyz + Txz)/M_SQRT2;
+}
+
+void computeCylindricalInertias(double od, double thickness,
+				double &I, double &J, double &A) {
+  double orad = od/2;
+  double ir = orad - thickness;
+
+  I = M_PI*0.25*(orad*orad*orad*orad - ir*ir*ir*ir);
+  J = I*2;
+  A = M_PI*(orad*orad - ir*ir);
+}
+
+double computeTubeSafetyFactor(const triple &axis, double od,
+			       const triple &f, const triple &n,
+			       double maxAllowableStress,
+			       double I, double J, double A) {
+  double fz = f*axis;
+  triple fxy = f-fz*axis;
+  double nz = n*axis;
+  triple nxy = n-nz*axis;
+  od /= 2;
+
+  // compute stress in X (radial) direction, which is equal to the
+  // stress from shear forces.  Note that we're defining x to be in
+  // the direction of shear 
+  double Sx = abs(fxy)/A;
+
+  // compute torsional stress in xy plane arising from axial moment
+  double Txy = fabs(nz)*od/J;
+
+  // compute stress in Z (axial) direction, which is equal to the
+  // stress from bending moments about x and y plus the stress from
+  // tension/compression along Z
+  double Sz = abs(nxy)*od/I + fabs(fz)/A;
+  
+  // use Von Mises to compute actual stress
+
+  double Sxz = Sx-Sz;
+
+  double stress = sqrt(Sx*Sx + Sz*Sz + Sxz*Sxz + 6*Txy*Txy)/M_SQRT2;
+
+  return maxAllowableStress/stress;
+}
+
+
 // when using the returned equation with regular coords (i.e. [d1,d2]),
 // subtract offset from coord and multiply by scale
 

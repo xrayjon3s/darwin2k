@@ -942,6 +942,9 @@ public:
   tmatrix &operator=(const quaternion &q);
 
   friend tmatrix operator*(const tmatrix &m1, const tmatrix &m2);
+
+  inline const triple transformDirection(const triple &dir) const;
+  inline void transformDirection(const triple &dir, triple &result) const;
 };
 
 
@@ -1786,6 +1789,20 @@ inline triple operator*(const tmatrix &m, const triple &t) {
 		t.v[0]*m.m[4] + t.v[1]*m.m[5] + t.v[2]*m.m[6] + m.m[7],
 		t.v[0]*m.m[8] + t.v[1]*m.m[9] + t.v[2]*m.m[10] + m.m[11]);
 }
+
+inline void tmatrix::transformDirection(const triple &t, 
+					triple &result) const {
+  result.v[0] = t.v[0]*m[0] + t.v[1]*m[1] + t.v[2]*m[2];
+  result.v[1] = t.v[0]*m[4] + t.v[1]*m[5] + t.v[2]*m[6];
+  result.v[2] = t.v[0]*m[8] + t.v[1]*m[9] + t.v[2]*m[10];
+}
+
+inline const triple tmatrix::transformDirection(const triple &dir) const {
+  triple result;
+  transformDirection(dir, result);
+  return result;
+}
+
 
 //@}
 #endif /* INCmatrix_h */

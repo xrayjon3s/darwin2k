@@ -624,6 +624,12 @@ public:
 
   /// converts the given point from part to world coordinates
   inline triple convertToWorldCoords(const triple &partCoord);
+  
+  /// converts the given direction vector from part to link coordinates
+  inline triple convertDirectionToWorldCoords(const triple &partDir);
+
+  /// converts the given direction vector from part to world coordinates
+  inline triple convertDirectionToLinkCoords(const triple &partDir);
 
   /// converts the given quaternion from part to link coordinates
   quaternion convertToLinkCoords(quaternion &partQ);
@@ -2471,6 +2477,14 @@ inline triple part::convertToWorldCoords(const triple &partCoord) {
   return l->T(convertToLinkCoords(partCoord));
 }
 
+inline triple part::convertDirectionToWorldCoords(const triple &partDir) {
+  return l->Tdir(toLink.transformDirection(partDir));
+}
+
+inline triple part::convertDirectionToLinkCoords(const triple &partDir) {
+  return toLink.transformDirection(partDir);
+}
+
 //######################################################################
 // 
 // connector inline methods
@@ -2494,8 +2508,9 @@ inline triple connector::computePosition(void) {
 
 inline triple connector::computeLinkAxis(int which) {
   triple dir(frame[0][which], frame[1][which], frame[2][which]);
-  quaternion toLink(p->toLink);
-  return toLink*dir*(~toLink);
+  return p->toLink.transformDirection(dir);
+  //quaternion toLink(p->toLink);
+  //return toLink*dir*(~toLink);
 }
 
 inline triple connector::computeLinkPosition(void) {

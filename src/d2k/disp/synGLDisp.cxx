@@ -381,10 +381,11 @@ void synGLDisplay::parseGLDisplayVariables(paramParser *p,
   }
 }
 
-void synGLDisplay::renderFramesToFiles(const char *BaseName) {
+void synGLDisplay::renderFramesToFiles(const char *BaseName, 
+				       int startingFrame) {
   baseFileName = BaseName;
   recording = 1;
-  frameCount = 0;
+  frameCount = startingFrame;
 }
 
 void synGLDisplay::stopFileRendering(void) {

@@ -40,6 +40,35 @@ class link;
 class joint;
 
 
+/** Computes maximum stress using Von Mises formula */
+double computeVonMisesStress(double Sx, double Sy, double Sz, double Txy,
+			     double Tyz, double Txz);
+
+
+/** Computes inertias for a member with hollow cylindrical cross section.
+ * 'od' is the outer diameter, 'thickness' is the wall thickness, and
+ * the inertias are returned in I (bending), J (torsion), and A (area)
+ */
+void computeCylindricalInertias(double od, double thickness,
+				double &I, double &J, double &A);
+
+/** Computes the safety factor at a particular point along the length of 
+ * a member with hollow cylindrical cross section, given the internal
+ * force and moment at the point.  'axis' is perpendicular to the cross
+ * section; 'od' is the outer diameter, 'f' and 'n' are the internal force 
+ * and moment, respectively, E is the modulus of elasticity, and I, J, and
+ * A are the inertias for the cross section.  Note that only stresses, not
+ * buckling failure, are accounted for.  This function is conservative
+ * in that the stresses arising from 'f' are added to the stresses arising
+ * from 'n', whereas in practice the peak combined stress may be lower.
+ */
+double computeTubeSafetyFactor(const triple &axis, double od,
+			       const triple &f, const triple &n,
+			       double maxAllowableStress,
+			       double I, double J, double A);
+			       
+
+
 /** finds the maxima of a parabola computed from points at
  * f1 = f(d1) & f2 = f(d2), with df1 = f'(d1) and df2 = f'(d2)
  */

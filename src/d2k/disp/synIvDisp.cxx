@@ -288,10 +288,11 @@ void synIvDisplay::parseDisplayVariables(paramParser *p) {
   p->popContext();
 }
 
-void synIvDisplay::renderFramesToFiles(const char *BaseName) {
+void synIvDisplay::renderFramesToFiles(const char *BaseName,
+				       int startingFrame) {
   baseFileName = BaseName;
   recording = 1;
-  frameCount = 0;
+  frameCount = startingFrame;
 }
 
 void synIvDisplay::stopFileRendering(void) {

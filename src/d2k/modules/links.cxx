@@ -35,6 +35,8 @@ DEFINE_CLASS_ID(rockerTube);
 
 extern int lowDetailTubeNumSides;
 
+
+
 int virtualLink::createGeometry(handedness which) {
   connector *c;
 
@@ -157,33 +159,31 @@ int hollowTube::createGeometry(handedness which) {
   ptrList *tubePolys = makeRegularHollowPrism(8, l, orad, t, 
 					      mat.density, G_BLUE2, 1);
 
-  part *p1 = new part;
-  p1->name = "hollowTube";
+  p = new part;
+  p->name = "hollowTube";
 
   as = new assembly;
-  as->addPart(p1);
-  as->root = p1;
+  as->addPart(p);
+  as->root = p;
  
-  p1->addMPolyList(tubePolys);
+  p->addMPolyList(tubePolys);
   delete tubePolys;
 
   mpoly *poly = makeRegularPrism(lowDetailTubeNumSides, l, orad, 
 				 mat.density, G_BLUE2, 1);
-  p1->addBPoly(poly);
+  p->addBPoly(poly);
 
-  connector *c1 = new connector(p1);
+  connector *c1 = new connector(p);
   c1->frame = tmatrix(0, M_PI, 0, 0, 0, 0);
   as->connectors->addPtr(c1);
 
-  connector *c2 = new connector(p1);
+  connector *c2 = new connector(p);
   c2->frame = tmatrix(0, 0, 0, 0, 0, l);
   as->connectors->addPtr(c2);
 
   // these assume a circular cross-section, not polygonal
-  I = M_PI*0.25*(orad*orad*orad*orad - ir*ir*ir*ir);
-  J = I*2;
-  A = M_PI*(orad*orad - ir*ir);
-  
+  computeCylindricalInertias(getParam(2)->val, t, I, J, A);
+
   assignConnectorIDs();
 
   return 1;
@@ -204,6 +204,27 @@ int hollowTube::computeDeflections(ownerSegment *ms, linkForceContext *lf,
 			trans, rot);
 
   return 1;
+}
+
+double hollowTube::checkInternalForces(void) {
+  connection *c = p->getConnector(0)->getConnection();
+  triple axis = p->convertDirectionToWorldCoords(triple(0, 0, 1));
+  double minSafety = 100;
+  double safety;
+
+  if (c) {
+    minSafety = computeTubeSafetyFactor(axis, getParam(2)->val, 
+				      c->fc, c->nc, mat.sy, I, J, A);
+  }
+
+  c = p->getConnector(1)->getConnection();
+  if (c) {
+    safety = computeTubeSafetyFactor(axis, getParam(2)->val, 
+				   c->fc, c->nc, mat.sy, I, J, A);
+    if (safety < minSafety) minSafety = safety;
+  }
+
+  return minSafety;
 }
 
 paramSpec * elbowLink2::getParamSpec(void) const {

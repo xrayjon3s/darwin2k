@@ -142,7 +142,7 @@ public:
   static void keypressCB(void *userData, SoEventCallback *eventCB);
   void resetViewpoint(void);
 
-  void renderFramesToFiles(const char *BaseName);
+  void renderFramesToFiles(const char *BaseName, int startingFrame = 0);
   void stopFileRendering(void);
   int saveFrame(const char *filename, int saveRange = 0);
   void saveViewpoint(void);

@@ -79,7 +79,8 @@ public:
   virtual int updateObjDisplay(synObject *o);
   virtual void checkObjDisplays(void);
     
-  virtual void renderFramesToFiles(const char *BaseName) = 0;
+  virtual void renderFramesToFiles(const char *BaseName,
+				   int startingFrameNumber = 0) = 0;
   virtual void stopFileRendering(void) = 0;
   virtual int saveFrame(const char *filename, int saveRange = 0) = 0;
   virtual void saveViewpoint(void) = 0;

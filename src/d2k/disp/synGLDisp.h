@@ -110,7 +110,8 @@ public:
   virtual int setSize(int xsize, int ysize);
   virtual void resetViewpoint(void);
   
-  virtual void renderFramesToFiles(const char *BaseName);
+  virtual void renderFramesToFiles(const char *BaseName, 
+				   int startingFrame = 0);
   virtual void stopFileRendering(void);
   virtual int saveFrame(const char *filename, int saveRange = 0);
   virtual void saveViewpoint(void);
