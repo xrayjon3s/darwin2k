@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: module.cxx,v 1.3 2003/01/16 19:07:19 xrayjones Exp $
+// $Id: module.cxx,v 1.4 2003/01/18 23:43:17 xrayjones Exp $
 //
 // Change History:
 //   $Log: module.cxx,v $
+//   Revision 1.4  2003/01/18 23:43:17  xrayjones
+//   Added more stuff to printComponents
+//
 //   Revision 1.3  2003/01/16 19:07:19  xrayjones
 //   Fixed bug in fixedBase, and re-enabled printLimits()
 //
@@ -40,6 +43,7 @@
 #include <d2kLocal.h> 
 #include <configuration.h>
 #include <componentDB.h>
+#include <components.h>
 
 static const double rotation[] = {
   -1, 0,  0, 0,
@@ -749,6 +753,9 @@ int operator==(const module &m1, const module &m2) {
 
 void printComponents(configuration *cfg) {
   int i, j;
+  double moduleComponentMass = 0;
+  double mass;
+
   for (i = 0; i < cfg->numModules(); i++) {
     module *m = cfg->getModule(i);
     logPrintf("%s\n", m->className());
@@ -760,12 +767,30 @@ void printComponents(configuration *cfg) {
 
     if (!m->components) continue;
   
+    moduleComponentMass = 0;
+
     for (j = 0; j < m->components->n; j++) {
-      const component *c = (const component *)(m->components->list[j]);
+      component *c = (component *)(m->components->list[j]);
       if (c) {
 	logPrintf("  param %d: %s %s\n", j, c->className(), c->name);
+	if (IS_OF_TYPE(c, rotaryActuator, 1)) {
+	  rotaryActuator *act = (rotaryActuator *)c;
+	  mass = act->density*act->length*M_PI*
+	    act->diameter*act->diameter/4;
+	
+	  logPrintf("    mass: %.3f kg\n", mass);
+	  moduleComponentMass += mass;
+	} else if (IS_OF_TYPE(c, gearBox, 1)) {
+	  gearBox *gbx = (gearBox *)c;
+	  mass = gbx->density*gbx->length*M_PI*
+	    gbx->diameter*gbx->diameter/4;
+	
+	  logPrintf("    mass: %.3f kg\n", mass);
+	  moduleComponentMass += mass;
+	}
       }
     }
+    logPrintf("  component mass for module %.3f\n", moduleComponentMass);
   }
 }
 
