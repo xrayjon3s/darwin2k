@@ -90,15 +90,16 @@ int polyhedronFace::process(mpoly *MP) {
   n.normalize();
   d = mp->pts[indices[0]] * n;
 
-  min = max = mp->pts[indices[0]];
-
   if (fabs(n(2)) > 1e-3) {
     zinv = 1.0/n(2);
   } else {
     zinv = -1.0;
   }
   
+#if 0
   // compute bounding box
+  min = max = mp->pts[indices[0]];
+
   for (i = 1; i < npts; i++) {
     triple &tempPt = mp->pts[indices[i]];
 
@@ -111,6 +112,7 @@ int polyhedronFace::process(mpoly *MP) {
     if (tempPt(2) < min(2)) min(2) = tempPt(2);
     else if (tempPt(2) > max(2)) max(2) = tempPt(2);
   }
+#endif
 
   return 1;
 }
@@ -177,6 +179,7 @@ mpoly::mpoly(const mpoly &other) {
   nfaces = other.nfaces;
   faces = new polyhedronFace[nfaces];
   pts = new triple[npts];
+  p = other.p;
   
   for (i = 0; i < npts; i++) {
     pts[i] = other.pts[i];
@@ -200,6 +203,7 @@ int mpoly::process(void) {
   processed = 1;
   if (npts <= 0) return 0;
 
+#if 0
   min = max = pts[0];
   for (i = 1; i < npts; i++) {
     triple &tempPt = pts[i];
@@ -217,6 +221,7 @@ int mpoly::process(void) {
   PRINT_TRIPLE(min);
   PRINT_TRIPLE(max);
   */
+#endif
 
   for (i = 0; i < nfaces; i++) {
     faces[i].process(this);

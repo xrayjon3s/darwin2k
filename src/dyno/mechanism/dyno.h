@@ -261,9 +261,6 @@ class polyhedronFace {
   int computeIntersection(const double x, const double y, double *z);
 
 public:
-  /// bounds on the polyhedronFace's vertices; used by process
-  triple min, max;
-
   /// the face's normal; computed by process
   triple n;
 
@@ -357,8 +354,8 @@ public:
   /// the density of the mpoly; used for inertial calculations
   double density;
 
-  /// bounding information for the mpoly
-  triple min, max;
+  /// the part to which the mpoly belongs
+  part *p;
 
   /// a flag indicating whether process() has been called yet
   unsigned char processed;
@@ -369,6 +366,7 @@ public:
     pts = NULL;
     faces = NULL;
     processed = 0;
+    p = NULL;
   }
 
   /// copy constructor - makes a copy of all of other's arrays
@@ -453,7 +451,16 @@ public:
   link *l;                         
   
   /// a matrix transforming part to link coordinates
-  tmatrix toLink;                
+  tmatrix toLink;  
+
+  /// center of mass of the part, in link coords
+  triple com;
+
+  /// mass of the part
+  double mass;
+
+  /// inertia matrix in link coords
+  matrix Ibody;
 
   /// the name of the part; can be NULL
   const char *name;          
@@ -474,10 +481,13 @@ public:
   //@{
 
   /// adds an mpoly
-  void addMPoly(mpoly *mp) { mpolyList->addPtr(mp); }
+  void addMPoly(mpoly *mp) { 
+    mpolyList->addPtr(mp); 
+    mp->p = this;
+  }
 
   /// adds a ptrlist of mpolys
-  void addMPolyList(ptrList *p) { mpolyList->merge(p); }
+  void addMPolyList(ptrList *p);
 
   //@}
 
@@ -491,6 +501,7 @@ public:
   void addDPoly(mpoly *mp) {
     if (!dpolyList) dpolyList = new ptrList(2);
     dpolyList->addPtr(mp);
+    mp->p = this;
   }
 
   /// explicitly allocates bpolyList
@@ -499,10 +510,7 @@ public:
   }
 
   /// adds display mpolys from a ptrlist
-  void addDPolyList(ptrList *p) {
-    if (!dpolyList) dpolyList = new ptrList(p->n);
-    dpolyList->merge(p);
-  }
+  void addDPolyList(ptrList *p);
 
   //@}
 
@@ -521,13 +529,12 @@ public:
   void addBPoly(mpoly *mp) {
     if (!bpolyList) bpolyList = new ptrList(2);
     bpolyList->addPtr(mp);
+    mp->p = this;
   }
 
   /// adds bounding mpolys from a ptrlist
-  void addBPolyList(ptrList *p) {
-    if (!bpolyList) bpolyList = new ptrList(p->n);
-    bpolyList->merge(p);
-  }
+  void addBPolyList(ptrList *p);
+
   //@}
 
   //##############################

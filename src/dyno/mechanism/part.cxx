@@ -41,6 +41,10 @@ part::part(void) {
   name = NULL;
   owner = NULL;
 
+  Ibody.resize(3, 3);
+  com = 0;
+  mass = 0;
+
   bpolyList = NULL;
   dpolyList = NULL;
   mpolyList = new ptrList(2);
@@ -115,3 +119,22 @@ quaternion part::convertToLinkCoords(quaternion &partQ) {
   }
   return qlink;
 }
+
+void part::addMPolyList(ptrList *p) { 
+  for (int i = 0; i < p->n; i++) {
+    addMPoly((mpoly *)(p->list[i]));
+  }
+}
+
+void part::addDPolyList(ptrList *p) { 
+  for (int i = 0; i < p->n; i++) {
+    addDPoly((mpoly *)(p->list[i]));
+  }
+}
+
+void part::addBPolyList(ptrList *p) { 
+  for (int i = 0; i < p->n; i++) {
+    addBPoly((mpoly *)(p->list[i]));
+  }
+}
+

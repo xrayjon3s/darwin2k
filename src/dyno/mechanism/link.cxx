@@ -325,25 +325,7 @@ void link::createGeometryFromParts(void) {
   }
 }
 
-int link::computeInertialsVolInt(void) {
-  int i;
-  matrix polyI(3, 3);
-  triple polyCom;
-  double polyMass;
-
-  Ibody = 0;
-  com = 0;
-  mass = 0;
-
-  // compute poly inertial props relative to (0, 0, 0) and sum them
-  for (i = 0; i < mpolyList->n; i++) {
-    mpoly *mp = (mpoly *)(mpolyList->list[i]);
-    ::computeInertialsVolInt(mp, polyMass, polyCom, polyI, 0);
-    mass += polyMass;
-    com += polyCom*polyMass;
-    Ibody += polyI;
-  }
-
+static void finalizeInertials(double mass, triple &com, matrix &Ibody) {
   // compute the new com
   com /= mass;
 
@@ -360,6 +342,49 @@ int link::computeInertialsVolInt(void) {
   Ibody(1, 0) = Ibody(0, 1);
   Ibody(2, 0) = Ibody(0, 2);
   Ibody(2, 1) = Ibody(1, 2);
+
+}
+
+int link::computeInertialsVolInt(void) {
+  int i;
+  matrix polyI(3, 3);
+  triple polyCom;
+  double polyMass;
+
+  Ibody = 0;
+  com = 0;
+  mass = 0;
+
+  for (i = 0; i < parts->n; i++) {
+    part *p = getPart(i);
+    p->mass = 0;
+    p->com = 0;
+    p->Ibody = 0;
+  }
+
+  // compute poly inertial props relative to (0, 0, 0) and sum them
+  for (i = 0; i < mpolyList->n; i++) {
+    mpoly *mp = (mpoly *)(mpolyList->list[i]);
+    ::computeInertialsVolInt(mp, polyMass, polyCom, polyI, 0);
+    mass += polyMass;
+    com += polyCom*polyMass;
+    Ibody += polyI;
+
+    if (mp->p) {
+      mp->p->mass += polyMass;
+      mp->p->com += polyCom*polyMass;
+      mp->p->Ibody += polyI;
+    }
+  }
+
+  finalizeInertials(mass, com, Ibody);
+
+  for (i = 0; i < parts->n; i++) {
+    part *p = getPart(i);
+    if (p->mpolyList && p->mpolyList->n > 0) {
+      finalizeInertials(p->mass, p->com, p->Ibody);
+    }
+  }
 
   if (!inverse(IbodyInv, Ibody)) {
     logError("couldn't invert Ibody in link::computeInertials.");
@@ -409,6 +434,7 @@ int link::processPolyGeometry(void) {
   return 1;
 }
 
+#if 0
 int computePolyGridSize(ptrList *mpolyList,
 			int ncells[2],
 			triple &min, triple &max,
@@ -680,7 +706,7 @@ int link::computeInertials(void) {
   return 1;
 
 }
-
+#endif
 
 /////////////////////////////////////////////////////////////////////////////
 //
