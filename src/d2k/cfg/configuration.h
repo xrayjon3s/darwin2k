@@ -130,6 +130,25 @@ public:
 };
 
 
+/// function to validate a parameter value
+typedef int (*paramValidFn)(param p,void* dat);
+
+/** structure for (optionally) adding name and validation information
+ *   for parameters in a module
+ */
+struct paramSpec {
+  /// name of the parameter
+  char*         name;
+  /// short description of parameter (including units)
+  char*         description;
+  /// a default value for parameter
+  double	default_val;
+  /// optional function to check for legal param
+  paramValidFn  validateFn;
+  /// optional data to pass to validateFn
+  void*         validateFnData;
+};
+
 /// declares data members (depTab) and methods for modules w/ components
 #define DECLARE_COMPONENT_MEMBERS(needsContext)\
 static ptrList depTab;\
@@ -226,13 +245,16 @@ public:
 
   /// the rotation applied to a connector when connecting two modules
   static const tmatrix connectionRotation;
-  
+
   /// pointer to configuration 
   configuration *cfg;               
 
   /// index of module in cfg's module list
   int ref;                          
 
+  /// (optional) name to distinguish it within a configuration
+  char* name;
+  
   /// true if used for instantiating only
   bool isPrototype;                 
 
@@ -286,6 +308,9 @@ public:
 
   /// returns the number of parameters
   virtual int numParams(void) const = 0;
+
+  /// (optionally) returns a specification for module parameters
+  virtual paramSpec * getParamSpec(void) const { return NULL; }
 
   /// returns the number of connectors
   virtual int numConnectors(void) const = 0;
