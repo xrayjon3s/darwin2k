@@ -50,12 +50,9 @@ upgrade gcc and g++.
 To build the graphical interfaces for displaying robot configurations
 and animating simulations, you will need
 
-  - XForms v0.88
+  - XForms 0.88 or 0.89 (you'll need libXpm installed for 0.89)
   - OpenGL: GL and GLU libraries (www.opengl.org)
     or the Mesa 3-D graphics library (www.mesa3d.org)
-
-I have received messages from people who had XForms 0.89 and encountered
-linking problems; the problems went away when they switched to 0.88.
 
 ----------------------------------------------------------------------
 2. OPTIONAL PACKAGES

@@ -934,12 +934,12 @@ context scaraElbow {
   parameter 6 "materials";
 }
 
-context fileBasedLink {
+context genericLink {
   parameter 0 "linkFiles";
   parameter 1 "materials";
 }
 
-context fileBasedJoint {
+context genericJoint {
   parameter 0 "jointFiles";
   parameter 1 "jointFiles";
   parameter 2 "motors";

@@ -53,11 +53,13 @@ A3. Oops.  We must've messed up the configure script.  Please mail the
 following to darwin2k-devel@lists.sourceforge.net (see Q1 above)
 
 
+
 Q4. I can't get the configure script to locate GL (or MesaGL)
 
 A4.1. On some systems, you must link with -lm in order to link with -lGL.
 Unfortunately, automake/autoconf doesn't always know this.  To see if this is
-your problem, search through config.log
+your problem, search through config.log.  [This problem should be fixed in
+Darwin2K 0.89.]
 
 A4.2. Your OpenGL/MesaGL installation may be messed up. Make sure that your
 GL/MesaGL libraries and headers are configured correctly.  If you have
@@ -99,31 +101,28 @@ A5. There are two main causes for this problem.  One, the configure script
     a message like "Cannot locate library -lforms", then you'll need to
     explicity tell the configure/autogen script where your XForms library 
     is by adding "-L<path-to-libforms>" to the LDFLAGS environment variable.
+    Make sure that libforms.so exists, and if it's a symlink to another
+    library (e.g. libforms.so.0.89), make sure that library exists.
 
     If you don't see that problem, but you see "Can't find forms.h" or
-    a similar message, then you'll need to add "-I<path-to-forms.h" to
-    the CPPFLAGS environment variable.
+    a similar message, then you'll need to add "-I<path-to-forms.h>" to
+    the CPPFLAGS environment variable.  (Also make sure you actually have
+    forms.h installed--you may need the xforms-devel RPM in some cases
+    under linux.)
 
     In either of these cases, see the sample scripts in the cfg-scripts/
-    directory for examples of how to modify these environment variables.
+    directory for examples of how to modify the appropriate environment 
+    variables.
 
     (2)
+    [This problem should be fixed in Darwin2K 0.89]
     The other common problem is that there are linker errors when linking
     to libforms.  Again, look at the 'config.log' file and search for -lforms.
     If you see undefined symbol errors after the link line, then you probably
     have some sort of library version mismatch.  In particular, different
     versions of XForms seem to depend on different sets (or versions) of 
-    libraries.  I use version 0.88; I have had problems with both 0.89 and
-    0.81.  In any case, going back to version 0.88 has
-    worked in some cases (and that's what I'm running on my system w/
-    the 2.4.10 kernel and XFree 4.1.0).  
-
-    An alternative for the adventurous who have "unresolved symbol: Xpm..."
-    errors in the config.log is to add "-lXpm" to your LDFLAGS in the
-    script you're using to run configure/autoconf.  I haven't tried this
-    yet, and naturally it'll only work if you actually have libXpm installed.
-    In the future we'll try to fix the configure/autoconf script to
-    detect this.
+    libraries.  I've used version 0.88 and 0.89, though for 0.89 you'll need
+    libXpm installed as well.
 
     In summary, try using a different version of xforms or try adding -lXpm
     to LDFLAGS if you've got it, and let us know what the problem is if you

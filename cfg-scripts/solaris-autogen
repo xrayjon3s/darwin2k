@@ -33,6 +33,7 @@
 # - Darwin2K will be built in whatever directory you're running this script
 #   from 
 #
+rm -f config.cache
 
 env srcdir=/home/cleger/darwin2k \
 CFLAGS='-O6' \

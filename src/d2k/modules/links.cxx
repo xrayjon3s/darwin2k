@@ -659,7 +659,7 @@ int genericLink::createGeometry(handedness which) {
   specs = new connectorSpec[_numConnectors+1];
   for (i = 0; i < _numConnectors; i++) {
     specs[i].name = new char[32];
-    sprintf(name, "connector %d", i);
+    sprintf(specs[i].name, "connector %d", i);
     specs[i].description = copyString("connector to link\n");
   }
   specs[i].name = NULL;
