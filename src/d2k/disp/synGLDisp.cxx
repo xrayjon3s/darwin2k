@@ -116,9 +116,6 @@ synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize,
   int n = 1;
   char *dummy = "dummy";
 
-  // we do this to make sure there are no display lists w/ id 0
-  glGenLists(1);
-
   /* create display */
   if (!formsInitialized) {
     logPrintf("synGLDisplay: Initializing forms\n");
@@ -127,6 +124,7 @@ synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize,
     formsInitialized = 1;
   }
   glform = create_form_synGLForm();
+
   if (glform) {
     logPrintf("synGLDisplay: Created glform\n");
     fflush(logFP);
@@ -214,6 +212,10 @@ void synGLDisplay::setUpScene(void) {
     PRINT_TRIPLE(params.lookAt);
   }
   // Set up base material
+
+  // we do this to make sure there are no display lists w/ id 0
+  glGenLists(1);
+
   glEnable( GL_COLOR_MATERIAL );
   glColorMaterial( GL_FRONT_AND_BACK , GL_AMBIENT_AND_DIFFUSE );
   
