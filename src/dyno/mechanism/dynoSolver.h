@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoSolver.h,v 1.19 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: dynoSolver.h,v 1.20 2002/01/31 07:51:45 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoSolver.h,v $
+//   Revision 1.20  2002/01/31 07:51:45  xrayjones
+//   Plugin changes and some stuff for gcc3
+//
 //   Revision 1.19  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -50,7 +53,7 @@ class dynamicSystem;
  * with a dynoSolver is done through the parsing of a p-file section
  * when a dynamicSystem's readParams() method is called. */
 class dynoSolver : public synObject {
-  friend dynamicSystem;
+  friend class dynamicSystem;
 protected: 
   dynoSolver(void);
   vector state1, state2;

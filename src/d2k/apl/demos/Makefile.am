@@ -1,12 +1,12 @@
 d2kmodule_LTLIBRARIES = \
- libsynEvalDEMO.la
+ libsyndemoEval.la
 
 noinst_HEADERS = demoLocal.h demoEval.h 
 
-libsynEvalDEMO_la_SOURCES  = \
+libsyndemoEval_la_SOURCES  = \
  demoEval.cxx
 
-libsynEvalDEMO_la_LDFLAGS  = -export-dynamic -rpath=$(d2kmoduledir)
+libsyndemoEval_la_LDFLAGS  = -export-dynamic -rpath=$(d2kmoduledir)
 
 INCLUDES = -I$(top_srcdir)/src/ddcore/misc \
  -I$(top_srcdir)/src/ddcore/matrix \

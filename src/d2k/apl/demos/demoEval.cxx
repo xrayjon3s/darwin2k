@@ -105,7 +105,7 @@ int jointLocker::init(ptrList *Cfgs) {
 
 // this adds our special classes to the database so that they can be
 // instantiated by classname (e.g. through the p-file)
-int initializeUserEvalDB(void) {
+int initializeUserdemoEvalDB(void) {
   printf("Adding demo types.\n");
   fflush(stdout);
   
@@ -117,4 +117,4 @@ int initializeUserEvalDB(void) {
 // dlsym reads symbols from a dynamic library, but we have to look up
 // the symbols as if they were C (not C++).  So, we use this macro to
 // make a cover function for initializeUserEvalDB().
-MAKE_C_DB_COVER(Eval);
+MAKE_C_DB_COVER(demoEval);

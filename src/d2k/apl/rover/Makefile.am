@@ -1,17 +1,14 @@
 d2kmodule_LTLIBRARIES = \
- libsynEvalRover.la \
- libsynEvalRoverD.la
+ libsynroverEval.la 
 
 d2kinclude_HEADERS = \
  roverEval.h
 
 noinst_HEADERS = roverLocal.h
 
-libsynEvalRover_la_SOURCES    = roverEval.cxx
-libsynEvalRoverD_la_SOURCES   = roverEval.cxx
+libsynroverEval_la_SOURCES    = roverEval.cxx
 
-libsynEvalRover_la_LDFLAGS    = -export-dynamic -rpath=$(d2kmoduledir)
-libsynEvalRoverD_la_LDFLAGS   = -export-dynamic -rpath=$(d2kmoduledir)
+libsynroverEval_la_LDFLAGS    = -export-dynamic -rpath=$(d2kmoduledir)
 
 INCLUDES = -I$(top_srcdir)/src/ddcore/misc/ \
  -I$(top_srcdir)/src/ddcore/matrix \

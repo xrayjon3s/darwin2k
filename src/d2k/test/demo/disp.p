@@ -1,7 +1,7 @@
 int preventInitialPose = 0;
 
 #libraries
-char libraryName0[80] = "libsynPMFF.so";
+char plugin0[80] = "ff";
 char auxFunc0[80] = "glDisplayInit";
 
 #synGLDisplay

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pathEvaluator.cxx,v 1.3 2002/01/30 03:55:52 xrayjones Exp $
+//   $Id: pathEvaluator.cxx,v 1.4 2002/01/31 07:51:44 xrayjones Exp $
 //
 // Change history:
 //   $Log: pathEvaluator.cxx,v $
+//   Revision 1.4  2002/01/31 07:51:44  xrayjones
+//   Plugin changes and some stuff for gcc3
+//
 //   Revision 1.3  2002/01/30 03:55:52  xrayjones
 //   Lots of changes
 //
@@ -686,12 +689,12 @@ int pathEvaluator::evaluateConfiguration(void) {
 
 
 
-int initializeUserEvalDB(void) {
+int initializeUserpathEvalDB(void) {
   printf("Adding path evaluator types.\n");
   fflush(stdout);
   ADD_DB_TYPE(d2kSimulator, pathEvaluator, NULL);
   return 1;
 } 
 
-MAKE_C_DB_COVER(Eval);
+MAKE_C_DB_COVER(pathEval);
 

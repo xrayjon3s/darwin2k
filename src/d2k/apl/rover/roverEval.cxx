@@ -1261,7 +1261,7 @@ int roverEvaluator::evaluateConfiguration(void) {
 // int initializeUserEvalDB(void) 
 //
 //////////////////////////////////////////////////////////////////////
-int initializeUserEvalDB(void) {
+int initializeUserroverEvalDB(void) {
   printf("Adding rover eval types.\n");
   fflush(stdout);
   ADD_DB_TYPE(d2kSimulator, roverEvaluator, NULL);

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: componentDB.h,v 1.1 2002/01/29 04:27:59 xrayjones Exp $
+//   $Id: componentDB.h,v 1.2 2002/01/31 07:51:45 xrayjones Exp $
 //
 // Change history:
 //   $Log: componentDB.h,v $
+//   Revision 1.2  2002/01/31 07:51:45  xrayjones
+//   Plugin changes and some stuff for gcc3
+//
 //   Revision 1.1  2002/01/29 04:27:59  xrayjones
 //   Massive reorg
 //
@@ -146,8 +149,8 @@ public:
 
 /// a list of components, used by the componentDB class
 class componentList {
-  friend componentContext;
-  friend componentDB;
+  friend class componentContext;
+  friend class componentDB;
 
   int refCnt;
   ptrList *components;
@@ -195,8 +198,8 @@ public:
  * <a href="components.h.html">components.h</a>
  */
 class componentContext {
-  friend componentDB;
-  friend componentList;
+  friend class componentDB;
+  friend class componentList;
 
   ptrList *compLists;
   ptrHash *dependencies;
@@ -236,8 +239,8 @@ public:
 /** a database of discrete components, lists of discrete components,
  * and grouped lists of components for use by Darwin2k modules */
 class componentDB {
-  friend componentContext;
-  friend componentList;
+  friend class componentContext;
+  friend class componentList;
 
   ptrList *components;
   ptrList *contexts;

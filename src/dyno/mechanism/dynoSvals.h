@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoSvals.h,v 1.17 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: dynoSvals.h,v 1.18 2002/01/31 07:51:45 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoSvals.h,v $
+//   Revision 1.18  2002/01/31 07:51:45  xrayjones
+//   Plugin changes and some stuff for gcc3
+//
 //   Revision 1.17  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -114,7 +117,7 @@ class ptrList;
  * are defined in dynoSvOps.h. 
  */
 class svAtom {
-  friend svTripleResult;
+  friend class svTripleResult;
 protected:
   inline virtual ~svAtom(void) { 
     if (myMem) {

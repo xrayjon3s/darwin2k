@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kComponent.h,v 1.1 2002/01/29 04:27:59 xrayjones Exp $
+//   $Id: d2kComponent.h,v 1.2 2002/01/31 07:51:45 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kComponent.h,v $
+//   Revision 1.2  2002/01/31 07:51:45  xrayjones
+//   Plugin changes and some stuff for gcc3
+//
 //   Revision 1.1  2002/01/29 04:27:59  xrayjones
 //   Massive reorg
 //
@@ -175,7 +178,7 @@ class cfgLabelRecord;
  *
  **/
 class d2kComponent : public synObject {
-  friend d2kSimulator;
+  friend class d2kSimulator;
 protected:
   d2kComponent(void) { cfg = NULL; label = NULL; sim = NULL; active = 1; }
   ~d2kComponent(void);

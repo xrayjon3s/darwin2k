@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: matrix.h,v 1.23 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: matrix.h,v 1.24 2002/01/31 07:51:45 xrayjones Exp $
 //
 // Change history:
 //   $Log: matrix.h,v $
+//   Revision 1.24  2002/01/31 07:51:45  xrayjones
+//   Plugin changes and some stuff for gcc3
+//
 //   Revision 1.23  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -152,8 +155,9 @@ public:
  * small vectors do not require dynamic memory. 
  */
 class vector {
-  friend matrix;
-  friend triple;
+  friend class matrix;
+  friend class triple;
+
   double arr[VECTOR_SPACE];
   int n;
   int useArr;
@@ -452,10 +456,10 @@ public:
  * delete.  Larger matrices allocate and deallocate dynamic memory.
  */
 class matrix {
-  friend tmatrix;
-  friend triple;
-  friend vector;
-  friend quaternion;
+  friend class tmatrix;
+  friend class triple;
+  friend class vector;
+  friend class quaternion;
 
   double arr[MATRIX_SPACE];
   int nr, nc;

@@ -5,8 +5,7 @@ int preventInitialPose = 1;
 int lowDetailTubeNumSides = 16;
 
 #libraries
-int numLibs = 1;
-char libraryName0[80] = "libsynEvalWalker.so";
+char plugin0[80] = "walker";
 
 #synGLDisplay
 int useLowDetail = 0;

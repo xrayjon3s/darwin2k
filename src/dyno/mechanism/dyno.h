@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dyno.h,v 1.76 2002/01/26 19:37:23 xrayjones Exp $
+//   $Id: dyno.h,v 1.77 2002/01/31 07:51:45 xrayjones Exp $
 //
 // Change history:
 //   $Log: dyno.h,v $
+//   Revision 1.77  2002/01/31 07:51:45  xrayjones
+//   Plugin changes and some stuff for gcc3
+//
 //   Revision 1.76  2002/01/26 19:37:23  xrayjones
 //   Changes for multiple modules, and updated plugin stuff
 //
@@ -124,10 +127,10 @@ class linkForceRecord;
  */
 
 class connection {
-  friend link;
-  friend assembly;
-  friend mechanism;
-  friend connector;
+  friend class link;
+  friend class assembly;
+  friend class mechanism;
+  friend class connector;
 
 protected:
   int processed;
@@ -181,10 +184,10 @@ public:
  * of the parent's connector.  a part may have any number of connectors.
  */
 class connector {
-  friend link;
-  friend connection;
-  friend assembly;
-  friend mechanism;
+  friend class link;
+  friend class connection;
+  friend class assembly;
+  friend class mechanism;
   connection *c;
 
   int setConnection(connection *C);
@@ -292,8 +295,8 @@ public:
  * </ul>
  */
 class polyhedronFace {
-  friend mpoly;
-  friend link;
+  friend class mpoly;
+  friend class link;
   int computeIntersection(const double x, const double y, double *z);
 
 public:
@@ -701,10 +704,10 @@ typedef int (*svalCreationCallback)(synObject *owner, joint *jt);
  * to the joint for memory management purposes.
  */
 class joint : public connection {
-  friend link;
-  friend mechanism;
-  friend dynamicSystem;
-  friend assembly;
+  friend class link;
+  friend class mechanism;
+  friend class dynamicSystem;
+  friend class assembly;
 protected:
   int _dim;
   char *locked;
@@ -1052,10 +1055,10 @@ class linkForceRecord {
  */
 
 class link : public synObject {
-  friend joint;
-  friend mechanism;
-  friend assembly;
-  friend dynamicSystem;
+  friend class joint;
+  friend class mechanism;
+  friend class assembly;
+  friend class dynamicSystem;
   void recursePartGraph(part *p, ownerSegment *ms, ptrHash *v);
   void updateParentTransform(void);
   void setOriginPose(tmatrix &m);
@@ -1451,12 +1454,12 @@ protected:
  * the mechanisms.  This process is mostly transparent to the user.
  */
 class mechanism {
-  friend dynamicSystem;
-  friend constraintSolver;
-  friend constraint;
-  friend assembly;
-  friend link;
-  friend joint;
+  friend class dynamicSystem;
+  friend class constraintSolver;
+  friend class constraint;
+  friend class assembly;
+  friend class link;
+  friend class joint;
 
 protected:
   ptrList *links;
@@ -1919,7 +1922,7 @@ protected:
  * or joints)
  */
 class assembly {
-  friend part;
+  friend class part;
 
   ptrList *parts;  // force the use of addPart()
 public:
@@ -2003,15 +2006,15 @@ private:
  * the time being they're being kept separate.
  */
 class dynamicSystem {
-  friend dynoSolver;
-  friend mechanism;
-  friend constraint;
-  friend dynoInfluence;
-  friend dynoObject;
-  friend dynoTimer;
-  friend dynoLimiter;
-  friend dynoComponent;
-  friend constraintSolver;
+  friend class dynoSolver;
+  friend class mechanism;
+  friend class constraint;
+  friend class dynoInfluence;
+  friend class dynoObject;
+  friend class dynoTimer;
+  friend class dynoLimiter;
+  friend class dynoComponent;
+  friend class constraintSolver;
 
   enum objectType { TIMER, COMPONENT, LIMITER, INFLUENCE, CONSTRAINT, OBJECT };
  
@@ -2352,7 +2355,7 @@ protected:
  * dynoObjects cannot be created except by the new operator. 
  */
 class dynoObject : public synObject {
-  friend dynamicSystem;
+  friend class dynamicSystem;
 protected:
   ~dynoObject(void) {
     if (ds) ds->deleteObject(this);
@@ -2484,7 +2487,7 @@ class postAccelHook : public dynoComponent {
  * is deleted.  To enforce this, the destructor is a protected method, so
  * dynoTimers cannot be created except by the new operator. */
 class dynoTimer : public dynoObject {
-  friend dynamicSystem;
+  friend class dynamicSystem;
 public:
   /** actions to be taken after the current timer update
    * <ul>

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: synDB.h,v 1.1 2002/01/29 04:27:59 xrayjones Exp $
+//   $Id: synDB.h,v 1.2 2002/01/31 07:51:45 xrayjones Exp $
 //
 // Change history:
 //   $Log: synDB.h,v $
+//   Revision 1.2  2002/01/31 07:51:45  xrayjones
+//   Plugin changes and some stuff for gcc3
+//
 //   Revision 1.1  2002/01/29 04:27:59  xrayjones
 //   Massive reorg
 //
@@ -85,8 +88,8 @@ public:
 };
 
 class synDB {
-  friend dbClassEntry;
-  friend dbClassList;
+  friend class dbClassEntry;
+  friend class dbClassList;
 protected:
   ptrList *dbClasses;
   int numClasses;

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoInfluence.h,v 1.19 2002/01/25 20:05:49 xrayjones Exp $
+//   $Id: dynoInfluence.h,v 1.20 2002/01/31 07:51:45 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoInfluence.h,v $
+//   Revision 1.20  2002/01/31 07:51:45  xrayjones
+//   Plugin changes and some stuff for gcc3
+//
 //   Revision 1.19  2002/01/25 20:05:49  xrayjones
 //   contact stuff
 //
@@ -73,7 +76,7 @@
  * influences cannot be created except by the new operator. 
  */
 class dynoInfluence : public dynoObject {
-  friend dynamicSystem;
+  friend class dynamicSystem;
 
 public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(dynoInfluence);

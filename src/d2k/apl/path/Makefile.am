@@ -1,9 +1,9 @@
 d2kmodule_LTLIBRARIES = \
- libsynEvalPATH.la
+ libsynpathEval.la
 
 noinst_HEADERS = pathEvaluator.h 
 
-libsynEvalPATH_la_SOURCES  = \
+libsynpathEval_la_SOURCES  = \
  pathEvaluator.cxx
 
 libsynEvalPATH_la_LDFLAGS  = -export-dynamic -rpath=$(d2kmoduledir)

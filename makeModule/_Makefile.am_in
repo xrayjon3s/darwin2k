@@ -1,19 +1,19 @@
 AUTOMAKE_OPTIONS = foreign
 
 d2kmodule_LTLIBRARIES = \
- libsynPM@MODNAME@.la \
- libsynEval@MODNAME@.la
+ libsyn@modname@PM.la \
+ libsyn@modname@Eval.la
 
 noinst_HEADERS = @modname@Local.h @modname@Eval.h @modname@Modules.h
 
-libsynPM@MODNAME@_la_SOURCES    = @modname@Modules.cxx
+libsyn@modname@PM_la_SOURCES    = @modname@Modules.cxx
 
-libsynEval@MODNAME@_la_SOURCES  = \
+libsyn@modname@Eval_la_SOURCES  = \
  @modname@Modules.cxx \
  @modname@Eval.cxx
 
-libsynPM@MODNAME@_la_LDFLAGS    = -export-dynamic -rpath=$(d2kmoduledir)
-libsynEval@MODNAME@_la_LDFLAGS  = -export-dynamic -rpath=$(d2kmoduledir)
+libsyn@modname@PM_la_LDFLAGS    = -export-dynamic -rpath=$(d2kmoduledir)
+libsyn@modname@Eval_la_LDFLAGS  = -export-dynamic -rpath=$(d2kmoduledir)
 
 INCLUDES = $(d2kinclude)
 

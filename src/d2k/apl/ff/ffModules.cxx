@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: ffModules.cxx,v 1.8 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: ffModules.cxx,v 1.9 2002/01/31 07:51:44 xrayjones Exp $
 //
 // Change history:
 //   $Log: ffModules.cxx,v $
+//   Revision 1.9  2002/01/31 07:51:44  xrayjones
+//   Plugin changes and some stuff for gcc3
+//
 //   Revision 1.8  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -122,7 +125,7 @@ int MEETool::createGeometry(handedness which) {
   return 1;
 }
 
-int initializeUserPMDB(void) {
+int initializeUserffPMDB(void) {
   printf("Adding free-flyer types.\n");
   fflush(stdout);
   ADD_DB_TYPE(module, ffBase, NULL);
@@ -130,6 +133,6 @@ int initializeUserPMDB(void) {
   return 1;
 }
 
-MAKE_C_DB_COVER(PM);
+MAKE_C_DB_COVER(ffPM);
 
 

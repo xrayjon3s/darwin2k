@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-// $Id: configuration.h,v 1.3 2002/01/29 07:16:23 xrayjones Exp $
+// $Id: configuration.h,v 1.4 2002/01/31 07:51:45 xrayjones Exp $
 //
 // Change history:
 //   $Log: configuration.h,v $
+//   Revision 1.4  2002/01/31 07:51:45  xrayjones
+//   Plugin changes and some stuff for gcc3
+//
 //   Revision 1.3  2002/01/29 07:16:23  xrayjones
 //   Reorganizing
 //
@@ -259,7 +262,7 @@ static int initializeDependencyTable(void)
 //######################################################################
 
 class module : public synObject {
-  friend configuration;
+  friend class configuration;
  protected:
   module(void);
 
@@ -937,8 +940,8 @@ public:
  */
 class serialChain {
 protected:
-  friend configuration;
-  friend baseModule;
+  friend class configuration;
+  friend class baseModule;
 
   triple **tipForce;
   triple **tipTorque;
@@ -1139,7 +1142,7 @@ public:
  *
  */
 class configuration {
-  friend module;
+  friend class module;
 
 public:
   /** Sets the current motion mode for the robot.

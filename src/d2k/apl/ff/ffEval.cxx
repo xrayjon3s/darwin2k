@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: ffEval.cxx,v 1.18 2002/01/29 20:01:39 xrayjones Exp $
+//   $Id: ffEval.cxx,v 1.19 2002/01/31 07:51:44 xrayjones Exp $
 //
 // Change history:
 //   $Log: ffEval.cxx,v $
+//   Revision 1.19  2002/01/31 07:51:44  xrayjones
+//   Plugin changes and some stuff for gcc3
+//
 //   Revision 1.18  2002/01/29 20:01:39  xrayjones
 //   More fixes for reorganization
 //
@@ -359,7 +362,7 @@ int ffEvaluator::evaluateConfiguration(void) {
   return 1;
 }
 
-int initializeUserEvalDB(void) {
+int initializeUserffEvalDB(void) {
   printf("Adding free-flyer types.\n");
   fflush(stdout);
   ADD_DB_TYPE(module, ffBase, NULL);
@@ -368,6 +371,6 @@ int initializeUserEvalDB(void) {
   return 1;
 } 
 
-MAKE_C_DB_COVER(Eval);
+MAKE_C_DB_COVER(ffEval);
 
 

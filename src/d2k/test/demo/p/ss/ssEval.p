@@ -2,7 +2,7 @@ char evalType[80] = "pathEvaluator";
 char componentDBFilename[80] = "p/ss/componentDB";
 
 #libraries
-char libraryName0[80] = "libsynEvalPATH.so";
+char plugin0[80] = "path";
 char auxFunc0[80] = "glDisplayInit";
 
 #synGLDisplay

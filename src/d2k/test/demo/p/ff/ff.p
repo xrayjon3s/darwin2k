@@ -20,7 +20,7 @@ double initQK = 0.0;
 
 
 #libraries
-char libraryName0[80] = "libsynEvalFF.so";
+char plugin0[80] = "ff";
 char auxFunc0[80] = "glDisplayInit";
 
 #synIvDisplay

@@ -1,9 +1,13 @@
+Priority:
+- Debug LAPACK SVD interface
+- gcc3 compatibility?
+- fix payload stuff
+- fix library problem
 ----------------------------------------------------------------------
 Reorganization:
 - For classes that use endPointRec->userData, do typechecking
 - change endPointRec->userData to userObj
 ----------------------------------------------------------------------
-- Debug LAPACK SVD interface
 - add #include capability for p-files
 - general-purpose collision stuff
   - correctly implement multi-link contacts w/ 2 objectCBs

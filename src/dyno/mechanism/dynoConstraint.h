@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoConstraint.h,v 1.40 2002/01/25 20:05:49 xrayjones Exp $
+//   $Id: dynoConstraint.h,v 1.41 2002/01/31 07:51:45 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoConstraint.h,v $
+//   Revision 1.41  2002/01/31 07:51:45  xrayjones
+//   Plugin changes and some stuff for gcc3
+//
 //   Revision 1.40  2002/01/25 20:05:49  xrayjones
 //   contact stuff
 //
@@ -126,9 +129,9 @@ class svScalar;
  * </ul>
  */
 class constraint : public dynoObject {
-  friend constraintSolver;
-  friend mechanism;
-  friend dynamicSystem;
+  friend class constraintSolver;
+  friend class mechanism;
+  friend class dynamicSystem;
 protected:
  
   constraint(void);
@@ -543,8 +546,8 @@ public:
  *
  */
 class rigidClosure : public bconstraint {
-  friend mechanism;
-  friend dynamicSystem;
+  friend class mechanism;
+  friend class dynamicSystem;
  protected:
   ~rigidClosure(void);
 
@@ -616,8 +619,8 @@ private:
  * location.
  */
 class ballJointConstraint : public bconstraint {
-  friend mechanism;
-  friend dynamicSystem;
+  friend class mechanism;
+  friend class dynamicSystem;
  protected:
   ~ballJointConstraint(void);
 
@@ -686,8 +689,8 @@ private:
  * location when projected onto a plane.
  */
 class planarPinConstraint : public bconstraint {
-  friend mechanism;
-  friend dynamicSystem;
+  friend class mechanism;
+  friend class dynamicSystem;
  protected:
   ~planarPinConstraint(void);
 
@@ -759,7 +762,7 @@ private:
  * opposite acceleration.  One use of this constraint is to simulate
  * the differential used in rocker-bogie suspensions. */
 class simpleJointConstraint : public bconstraint {
-  friend mechanism;
+  friend class mechanism;
 
 public:
   svTripleResult *adiff;    // sval eqn for acc difference
@@ -815,7 +818,7 @@ public:
 //   models stiction
 //######################################################################
 class jointStictionConstraint : public bconstraint {
-  friend mechanism;
+  friend class mechanism;
 
 public:
   svTripleResult *adiff;    // sval eqn for acc difference

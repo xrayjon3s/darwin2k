@@ -2,7 +2,7 @@ char evalType[80] = "d2kSimulator";
 char componentDBFilename[80] = "componentDB";
 
 #libraries
-char libraryName0[80] = "libsynEvalDEMO.so";
+char plugin0[80] = "demo";
 char auxFunc0[80] = "glDisplayInit";
 
 

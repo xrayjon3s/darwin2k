@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoCollision.h,v 1.31 2002/01/25 20:05:49 xrayjones Exp $
+//   $Id: dynoCollision.h,v 1.32 2002/01/31 07:51:45 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoCollision.h,v $
+//   Revision 1.32  2002/01/31 07:51:45  xrayjones
+//   Plugin changes and some stuff for gcc3
+//
 //   Revision 1.31  2002/01/25 20:05:49  xrayjones
 //   contact stuff
 //
@@ -64,7 +67,7 @@ class dynoWheelInfo;
 /// a base type for objects used in collision detection
 class cdObject : public synObject {
 protected:
-  friend dynoCollisionDetector;
+  friend class dynoCollisionDetector;
 
   int processed;
   RAPID_model *m;
