@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: evmain.cxx,v 1.8 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: evmain.cxx,v 1.9 2002/07/26 14:01:41 xrayjones Exp $
 //
 // Change history:
 //   $Log: evmain.cxx,v $
+//   Revision 1.9  2002/07/26 14:01:41  xrayjones
+//   bug fix
+//
 //   Revision 1.8  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -72,6 +75,7 @@ int main(int argc, char *argv[]) {
     if (sendReadyMessage(ev)) {
       ddStatusFlag = DD_OK;
       start = getSecs();
+      ev->resetTimer();
       ev->evaluateConfiguration();
       end = getSecs();
       numEvals++;
