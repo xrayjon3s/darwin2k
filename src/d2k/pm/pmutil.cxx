@@ -590,8 +590,8 @@ void pmObject::checkQueues(void) {
   while (!evalQueueEmpty() && !freeQueueEmpty()) {
     freeEvaluator *eval = removeFreeHead();
 
-    // send 2 cfgs to evalutor if possible
-    for (i = 0; i < 2 && !evalQueueEmpty(); i++) {
+    // send 1 cfgs to evalutor if possible
+    for (i = 0; i < 1 && !evalQueueEmpty(); i++) {
       // there are cfgs to evaluate, and evaluators waiting, so
       // send cfgs off for evaluation
       cfgRecord *rec = removeEvalHead();
