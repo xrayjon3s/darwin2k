@@ -38,6 +38,8 @@
 
 DEFINE_CLASS_ID(donlpSolver);
 
+int dlpxcount = 0;
+
 //////////////////////////////////////////////////////////////////////
 //
 // global, externally-visible variables used for debugging
@@ -198,7 +200,7 @@ void donlpSolver::updateState(double *F) {
     PRINT_VECTOR(a);
   }
       
-  lastCount = dlpxcount;
+  //lastCount = dlpxcount;
 }
 
 
@@ -346,6 +348,7 @@ int donlpSolver::computeForces(ptrList *bconstraints,
 }
 
 int donlpSolver::doDonlp(void) {
+#if 0
   // need to load in initial forces here, from previous iterations or
   // from bconstraints
   if (verboseLevel >= SO_ULTRASPEW) {
@@ -356,4 +359,5 @@ int donlpSolver::doDonlp(void) {
     logPrintf("FINISHED donlpSolver::doDonlp");
   }
   return temp;
+#endif
 }

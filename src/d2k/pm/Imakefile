@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.15 2000/11/10 19:46:35 xrayjones Exp $
+# $Id: Imakefile,v 1.16 2000/11/11 20:54:12 xrayjones Exp $
 ##############################################################################
 
 #include <host.def>
@@ -190,7 +190,6 @@ DF_OBJS =  df.tab\
 
 LIBS = 	syndb\
 	cfg\
-        donlp2\
 	mechanism\
 	metricStub\
 	modules\

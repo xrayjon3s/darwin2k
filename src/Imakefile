@@ -18,7 +18,7 @@ INSTALL_DIR = ..
 #    This specifies all subdirectories which should be compiled.
 ##############################################################################
 
-SUBDIRS = 	d2k rapid donlp2
+SUBDIRS = 	d2k rapid
 
 ##############################################################################
 # MODULE
