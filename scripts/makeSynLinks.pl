@@ -1,7 +1,6 @@
 #!/usr/bin/perl
 
-$d2kdir = `echo \$D2K_HOME`;
-chomp($d2kdir);
+$d2kdir = $ENV{D2K_HOME};
 
 if (!$d2kdir) {
   die "D2K_HOME environment variable is not set"

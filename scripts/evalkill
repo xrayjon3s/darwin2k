@@ -1,6 +1,10 @@
 #!/usr/bin/perl
 
-@connected = `egrep '(evaluator |RTCserver)' /user/blah/pm.log`;
+$server = 0;
+$server = $ARGV[0] if (@ARGV = 1);
+
+
+@connected = `egrep '(evaluator |RTCserver)' ~/pm.log`;
 $server = 0;
 
 @evals = ();
@@ -8,9 +12,13 @@ $server = 0;
 foreach $connection (@connected) {
   chomp($connection);
   if (/RTCserver/) {
-    ($server = $connection) =~ s/RTCserver\: //;
-    print "server: $server\n";
-    next;
+    if (!$server) {
+      # no RTC server supplied on the command line; parse pm.log to try to
+      # determine the server hostname
+      ($server = $connection) =~ s/RTCserver\: //;
+      print "server: $server\n";
+      next;
+    }
   }
   $connection =~ s/evaluator\s+//;
   $connection =~ s/ connected.*$//;
@@ -24,10 +32,13 @@ foreach $connection (@connected) {
 }
 
 if (!$server) {
-  printf("assuming server is on redneck.\n");
-  $server = "redneck";
+  $server = `echo \$RTCSERVER`;
+  chomp($server);
 }
 
+if (!$server) {
+  die "Unable to locate rtcserver.  Re-run this script and supply server name";
+}
 
 foreach $ev (@evals) {
   system("rtckill $server $ev &");
