@@ -712,9 +712,9 @@ int dynoCollisionDetector::removeObject(cdObject *o) {
       cdPair *p = getCheckPair(i);
       if (p->o1 == o || p->o2 == o) {
 	delete p;
+	checkPairs->removePtr(i);
+	i--;
       }
-      checkPairs->removePtr(i);
-      i--;
     }
   }
 
@@ -723,9 +723,9 @@ int dynoCollisionDetector::removeObject(cdObject *o) {
       cdPair *p = getContactPair(i);
       if (p->o1 == o || p->o2 == o) {
 	delete p;
+	contactPairs->removePtr(i);
+	i--;
       }
-      contactPairs->removePtr(i);
-      i--;
     }
   }
 

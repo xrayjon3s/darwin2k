@@ -92,7 +92,6 @@ baseModule::~baseModule(void) {
   if (supportPts) delete [] supportPts;
   if (controlPts) delete [] controlPts;
   if (boundingPts) delete [] boundingPts;
-  if (components) delete components;
 }
 
 link *baseModule::getDesiredRootLink(void) { 
