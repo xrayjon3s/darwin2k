@@ -24,7 +24,7 @@ if test "$enable_xml"; then
         D2K_XML_CPPFLAGS="`$XMLCONF --cflags`"
         D2K_XML_LIBS="`$XMLCONF --libs` $D2K_XML_LIBS"
     elif test $GNOMECONF '!=' no; then
-        D2K_XML_CPPFLAGS="`$GNOMECONF -cflags xml`"
+        D2K_XML_CPPFLAGS="`$GNOMECONF --cflags xml`"
         D2K_XML_LIBS="`$GNOMECONF --libs xml` $D2K_XML_LIBS"
     else
         enable_xml=''
