@@ -40,6 +40,8 @@ void readMetrics(evaluator *ev, const char *pmFilename) {
   const char *funcName;
   int newMetricSpec = 0;
 
+  parser.parseFile(pmFilename);
+  parser.pushContext("populationManager");
   parser.getInt("numMetrics", ev->metricSpec.numMetrics);
   parser.QGET_INT(newMetricSpec);
 
@@ -60,7 +62,19 @@ void readMetrics(evaluator *ev, const char *pmFilename) {
       parser.getDouble("min", ev->metricSpec.specs[i].min);
       parser.getDouble("max", ev->metricSpec.specs[i].max);
       
-      parser.getDouble("scale", ev->metricSpec.specs[i].scale);
+      // 
+      // try to read afdi
+      //
+      double afdi;
+      if (parser.QGET_DOUBLE(afdi)) {
+	// scale = ln(2)/afdi;
+	ev->metricSpec.specs[i].scale = 0.69315/afdi;
+      } else if (!parser.getDouble("scale", ev->metricSpec.specs[i].scale)) {
+	logError("readMetrics");
+	logPrintf("  error parsing pm file %s:\n", pmFilename);
+  	logPrintf("  couldn't read scale or afdi for metric %d\n", i);
+	exit(-1);
+      }
       logPrintf("read metric %d\n", i);
       parser.popContext();
     } else {
@@ -93,26 +107,9 @@ evaluator *readFiles(const char *pmFilename, const char *evFilename) {
   const char *componentDBFilename = NULL;
   evaluator *ev = NULL;
   
-  if (pmFilename) {
-    //
-    // parse PM file
-    //
-    parser.parseFile(pmFilename);
-    parser.pushContext("populationManager");
-    
-    if (!parser.getString("evalType", temp)) {
-      logError("readFiles");
-      logPrintf("  Couldn't read evaluator type from file %s\n", pmFilename);
-      exit(-1);
-    }
-    //
-    // create evaluator
-    //
-    ev = createEvaluatorByName(temp);
-  } else {
-    ev = evaluator::createEvaluatorFromFile(evFilename);
-    parser.parseFile(evFilename);
-  }
+  ev = evaluator::createEvaluatorFromFile(evFilename);
+  parser.parseFile(evFilename);
+
   if (parser.getString("componentDBFilename", temp)) {
     componentDBFilename = copyString(temp);
   } else {
@@ -141,15 +138,9 @@ evaluator *readFiles(const char *pmFilename, const char *evFilename) {
   }
 
   if (pmFilename) {
+    printf("pm filename: %s\n", pmFilename);
     readMetrics(ev, pmFilename);
-    parser.popContext();
     ev->createMetricsFromSpecs();
-    if (!ev->initializeAll(evFilename)) {
-      logError("readFiles");
-      logPrintf("%s::initializeAll(%s) failed.\n", ev->className(), 
-		evFilename);
-      exit(-1);
-    }
   }
 
   return ev;
@@ -251,7 +242,9 @@ int doEvaluation(evaluator *ev, configuration *cfg) {
   }
     
   ev->evaluateConfiguration();
-  logPrintf("finished evaluation.\n");
+  if (ev->verboseLevel >= SO_INFO) {
+    logPrintf("finished evaluation.\n");
+  }
     
   for (int i = 0; i < ev->metrics.n; i++) {
     ev->getMetric(i)->print(stdout);
@@ -331,7 +324,9 @@ void main(int argc, char *argv[]) {
       scanf("%d", &id);
     } while (id != -1);
   }
-  logPrintf("deleting evaluator\n");
+  if (ev->verboseLevel >= SO_INFO) {
+    logPrintf("deleting evaluator\n");
+  }
   delete ev;
 }
 

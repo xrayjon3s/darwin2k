@@ -42,6 +42,7 @@ evaluator::evaluator(void) {
   maxRealtime = 30.0;
   startPaused = 0;
   currentTime = 0;
+  verboseLevel = SO_WARNINGS;
 }
 
 evaluator::~evaluator(void) {
@@ -230,7 +231,9 @@ int evaluator::cleanup(void) {
 
   for (i = 0; i < evComponents.n; i++) {
     evComponent *c = getEvComponent(i);
-    logPrintf("  calling %s (%s)->cleanup\n", c->label, c->className());
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("  calling %s (%s)->cleanup\n", c->label, c->className());
+    }
     retval &= c->cleanup();
   }
 

@@ -675,11 +675,11 @@ int pathEvaluator::evaluateConfiguration(void) {
     if (tm) tm->elapsed = solver->currentTime;
   }
 
-  kinSolver->printNumSteps(stdout);
-  if (dynSolver != kinSolver) dynSolver->printNumSteps(stdout);
-  if (mpSolver != kinSolver) mpSolver->printNumSteps(stdout);
-
   if (verboseLevel >= SO_INFO) {
+    kinSolver->printNumSteps(logFP);
+    if (dynSolver != kinSolver) dynSolver->printNumSteps(logFP);
+    if (mpSolver != kinSolver) mpSolver->printNumSteps(logFP);
+
     logPrintf("findBasePoses: %g seconds\n", (c1-c0)/(double)CLOCKS_PER_SEC);
     logPrintf("eval:          %g seconds\n", (c2-c1)/(double)CLOCKS_PER_SEC);
     if (pass == 1) {
