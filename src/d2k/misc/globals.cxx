@@ -46,7 +46,7 @@ double jointGlobalVtol = 1e-3;  // 1 mrad/s or 1mm/s
 int addDynamicJointFriction = 0;
 int addStaticJointFriction = 0;
 int addJointLimitConstraints = 0;
-int useKinematicFriction = 1;  
+int useKinematicFriction = 0;  
 int useSVDforSRI = 0;
 
 // display
