@@ -1,0 +1,112 @@
+<?xml version="1.0"?>
+<!DOCTYPE d2k-robot-configuration SYSTEM "d2k-robot-configuration.dtd">
+<d2k-robot-configuration
+  xmlns="http://darwin2k.sourceforge.net/0.8/MIT/FSRL/test-cfg2">
+  <modules>
+    <module name="the-base" type="fixedBase">
+      <parameters usenames="1">
+	<param name="x-loc" type="VAR" min="0" max="2" bits="5" ival="5"/>
+	<param name="y-loc" type="VAR" min="0" max="1.5" bits="5" ival="8"/>
+	<const-param name="x-size" value="0.2"/>
+	<const-param name="y-size" value="0.2"/>
+	<param name="z-size" type="VAR" min="0.01" max="0.5" bits="3" ival="2"/>
+      </parameters>
+    </module>
+    <module name="elbow-1" type="offsetElbow" context="revoluteJoint">
+      <parameters usenames="1">
+        <name-param name="sel-motor"    component="maxonRE75.118825"/>
+        <name-param name="sel-gearbox"  component="maxon81.110413"/>
+        <name-param name="sel-material" component="7075 aluminum"/>
+	<param name="joint-offset" type="VAR" min="-1.57" max="1.57"  bits="4" ival="7"/>
+	<param name="wall-thick" type="VAR" min="0.005" max="0.015" bits="3" ival="3"/>
+	<param name="offset-dist" type="VAR" min="0" max="0.2" bits="2" ival="0"/>
+      </parameters>
+    </module>
+    <module name="elbow-2" type="offsetElbow" context="revoluteJoint">
+      <parameters>
+	<param type="VAR" min="0" max="1" bits="2" ival="6"/>
+	<param type="VAR" min="0" max="1" bits="2" ival="16"/>
+	<param type="VAR" min="0" max="1" bits="2" ival="0"/>
+	<param type="VAR" min="-1.57" max="1.57" bits="4" ival="10"/>
+	<param type="VAR" min="0.005" max="0.015" bits="3" ival="3"/>
+	<param type="VAR" min="0" max="0.2" bits="2" ival="0"/>
+      </parameters>
+    </module>
+    <module name="tube-3" type="prismaticTube" context="prismaticTube">
+      <parameters>
+	<param type="VAR" min="0" max="1" bits="3" ival="2"/>
+	<param type="VAR" min="0" max="1" bits="5" ival="8"/>
+	<param type="VAR" min="0" max="1" bits="1" ival="1"/>
+	<param type="CONST" min="0" max="1" bits="2" ival="0"/>
+	<param type="VAR" min="0.05" max="0.15" bits="3" ival="3"/>
+	<param type="VAR" min="0.001" max="0.005" bits="3" ival="3"/>
+	<param type="VAR" min="0.1" max="2" bits="4" ival="12"/>
+      </parameters>
+    </module>
+    <module name="elbow-4" type="offsetElbow" context="revoluteJoint">
+      <parameters>
+	<param type="VAR" min="0" max="1" bits="2" ival="2"/>
+	<param type="VAR" min="0" max="1" bits="2" ival="10"/>
+	<param type="VAR" min="0" max="1" bits="2" ival="0"/>
+	<param type="VAR" min="-1.57" max="1.57" bits="4" ival="7"/>
+	<param type="VAR" min="0.005" max="0.015" bits="3" ival="3"/>
+	<param type="VAR" min="0" max="0.2" bits="2" ival="0"/>
+      </parameters>
+    </module>
+    <module name="elbow-5" type="offsetElbow" context="revoluteJoint">
+      <parameters>
+	<param type="VAR" min="0" max="1" bits="2" ival="2"/>
+	<param type="VAR" min="0" max="1" bits="2" ival="10"/>
+	<param type="VAR" min="0" max="1" bits="2" ival="0"/>
+	<param type="VAR" min="-1.57" max="1.57" bits="4" ival="10"/>
+	<param type="VAR" min="0.005" max="0.015" bits="3" ival="3"/>
+	<param type="VAR" min="0" max="0.2" bits="2" ival="0"/>
+      </parameters>
+    </module>
+    <module name="revolute-6" type="inlineRevolute2" context="revoluteJoint">
+      <parameters>
+	<param type="VAR" min="0" max="1" bits="2" ival="0"/>
+	<param type="VAR" min="0" max="1" bits="2" ival="0"/>
+	<param type="VAR" min="0" max="1" bits="2" ival="0"/>
+	<param type="VAR" min="0.05" max="0.15" bits="3" ival="3"/>
+	<param type="VAR" min="0.001" max="0.005" bits="3" ival="3"/>
+	<param type="VAR" min="0.05" max="1.0" bits="3" ival="0"/>
+      </parameters>
+    </module>
+    <module name="tool-7" type="simpleTool">
+      <parameters>
+	<param type="CONST" min="0.05" max="0.1" bits="3" ival="0"/>
+      </parameters>
+    </module>
+  </modules>
+  <attachments>
+    <attachment type="VAR" from="the-base::connector"
+      to="elbow-1::connector-2" whichSide="left">
+      <param type="VAR" min="0" max="270" bits="2" ival="3"/>
+    </attachment>
+    <attachment type="CONST" from="elbow-1::connector-1"
+      to="elbow-2::connector-2" whichSide="left">
+      <param type="CONST" min="0" max="270"	bits="2" ival="1"/>
+    </attachment>
+    <attachment type="VAR" from="elbow-2::connector-1"
+      to="tube-3::connector-1" whichSide="left">
+      <param type="VAR" min="0" max="270" bits="2" ival="0"/>
+    </attachment>
+    <attachment type="SUBP" from="tube-3::connector-2"
+      to="elbow-4::connector-1" whichSide="left">
+      <param type="SUBP" min="0" max="270" bits="2" ival="0"/>
+    </attachment>
+    <attachment type="CONST" from="elbow-4::connector-2"
+      to="elbow-5::connector-1" whichSide="left">
+      <param type="CONST" min="0" max="270" bits="2" ival="1"/>
+    </attachment>
+    <attachment type="VAR" from="elbow-5::connector-2"
+      to="revolute-6::connector-1" whichSide="left">
+      <param type="VAR" min="0" max="270" bits="2" ival="2"/>
+    </attachment>
+    <attachment type="CONST" from="revolute-6::connector-2"
+      to="tool-7::connector"  whichSide="left">
+      <param type="VAR" min="0" max="270" bits="2" ival="1"/>
+    </attachment>
+  </attachments>
+</d2k-robot-configuration>
