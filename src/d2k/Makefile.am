@@ -13,8 +13,8 @@ SUBDIRS = \
  eval \
  gen \
  pm \
- test \
- xml
+ xml \
+ test
 
 dist-hook:
 	mkdir $(distdir)/doc
