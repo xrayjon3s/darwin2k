@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: componentJoints.cxx,v 1.24 2003/07/08 05:54:02 xrayjones Exp $
+//   $Id: componentJoints.cxx,v 1.25 2003/07/11 03:16:20 xrayjones Exp $
 //
 // Change history:
 //   $Log: componentJoints.cxx,v $
+//   Revision 1.25  2003/07/11 03:16:20  xrayjones
+//   fixed typo
+//
 //   Revision 1.24  2003/07/08 05:54:02  xrayjones
 //   foo
 //
@@ -2964,7 +2967,7 @@ int genericJoint::createGeometry(handedness which) {
 	p[j]->addMPoly(new mpoly(*(mpoly *)geo[j].mpolys->el(i)));
       }
     } else {
-      logError("genericJoint::createGeo[J]metry");
+      logError("genericJoint::createGeometry");
       logPrintf("  geometry component does not have an mpoly list\n");
       return 0;
     }
