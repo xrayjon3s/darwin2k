@@ -20,6 +20,8 @@
 //
 //////////////////////////////////////////////////////////////////////
 
+/*MAKEDOC++ -- this comment causes doc++ to be run on this file */
+
 #ifndef INCmechanism_h
 #define INCmechanism_h
 

@@ -20,6 +20,8 @@
 //
 //######################################################################
 
+/*MAKEDOC++ -- this comment causes doc++ to be run on this file */
+
 #ifndef INCconfiguration_h
 #define INCconfiguration_h
 
