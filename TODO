@@ -3,8 +3,12 @@ Priority:
 - gcc3 compatibility?
 - fix payload stuff
 - more dynamic lib docs
-- Complete featherstone stuff
-- merge setDynamicValues code
+- Complete featherstone stuff:
+  - debug constraint stuff
+  - write constraint hooks
+  - merge setDynamicValues code
+  - actuator inertias
+  - multi-mechanism stuff
 ----------------------------------------------------------------------
 Reorganization:
 - For classes that use endPointRec->userData, do typechecking

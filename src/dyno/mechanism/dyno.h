@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dyno.h,v 1.83 2002/02/23 23:16:19 xrayjones Exp $
+//   $Id: dyno.h,v 1.84 2002/02/24 03:46:40 xrayjones Exp $
 //
 // Change history:
 //   $Log: dyno.h,v $
+//   Revision 1.84  2002/02/24 03:46:40  xrayjones
+//   Adding featherstone constraint stuff
+//
 //   Revision 1.83  2002/02/23 23:16:19  xrayjones
 //   Got matrix slice stuff working
 //
@@ -1087,11 +1090,13 @@ class link : public synObject {
   friend class mechanism;
   friend class assembly;
   friend class dynamicSystem;
+  friend class constraintSolver;
+
   void recursePartGraph(part *p, ownerSegment *ms, ptrHash *v);
   void updateParentTransform(void);
   void setOriginPose(tmatrix &m);
 
-  sparseColMatrix Fc;
+  sparseColMatrix F;
   sparseColMatrix H;
   vector sI;
   double sIs;
@@ -1958,6 +1963,8 @@ protected:
   int computeDynamicsF(void);
   int computeAccelerationsF(link *l);
   int computeIandZ(link *l);
+  int updateFeatherstone(const vector &f, link *l = NULL,
+			 const vector *parentDa = NULL);
 
   // these are used by dynamicSystem
   int addConstraintToSystem(constraint *c, int checkForResize);

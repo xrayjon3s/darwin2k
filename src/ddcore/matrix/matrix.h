@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: matrix.h,v 1.26 2002/02/23 21:57:45 xrayjones Exp $
+//   $Id: matrix.h,v 1.27 2002/02/24 03:46:40 xrayjones Exp $
 //
 // Change history:
 //   $Log: matrix.h,v $
+//   Revision 1.27  2002/02/24 03:46:40  xrayjones
+//   Adding featherstone constraint stuff
+//
 //   Revision 1.26  2002/02/23 21:57:45  xrayjones
 //   Fixed bug in operator==(matrix &, matrix&)
 //
@@ -236,6 +239,12 @@ public:
 
   /// returns a pointer to the vector's elements
   inline const double *elem(void) const { return ptr; }
+
+  /// returns a pointer to the vector's i'th element
+  inline double *addr(int i) { return ptr+i; }
+
+  /// returns a pointer to the vector's elements
+  inline const double *addr(int i) const { return ptr+i; }
 
   /// returns a reference to the i'th element
   inline double &elem(int i) { return ptr[i]; }

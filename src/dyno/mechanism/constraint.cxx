@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: constraint.cxx,v 1.65 2002/02/17 05:14:53 xrayjones Exp $
+// $Id: constraint.cxx,v 1.66 2002/02/24 03:46:40 xrayjones Exp $
 //
 // Change History:
 //   $Log: constraint.cxx,v $
+//   Revision 1.66  2002/02/24 03:46:40  xrayjones
+//   Adding featherstone constraint stuff
+//
 //   Revision 1.65  2002/02/17 05:14:53  xrayjones
 //   Featherstone speedups
 //
@@ -85,7 +88,7 @@ DEFINE_CLASS_ID(rollingContact);
 //////////////////////////////////////////////////////////////////////
 
 constraint::constraint(void) {
-  mech = NULL; findex = fdindex = iindex = eindex = -1; cDotTol = CDOT_TOL; 
+  mech = NULL; findex = -1; cDotTol = CDOT_TOL; 
   _hasPosLimit = NULL;
   maxForce = NULL;
   minForce = NULL;
@@ -628,6 +631,11 @@ int rigidClosure::computeLinkJacobian(link *l, matrix &J) {
   return 1;
 }
 
+int rigidClosure::computeLinkJacobianT(link *l, matrix &Jt) {
+  // FIXME
+  return 1;
+}
+
 //////////////////////////////////////////////////////////////////////
 //
 // const double *rigidClosure::getCoefficients(int whichDof) const
@@ -965,6 +973,11 @@ int ballJointConstraint::updateFlags(void) {
 }
 
 int ballJointConstraint::computeLinkJacobian(link *l, matrix &J) {
+  // FIXME
+  return 1;
+}
+
+int ballJointConstraint::computeLinkJacobianT(link *l, matrix &Jt) {
   // FIXME
   return 1;
 }
@@ -1375,6 +1388,11 @@ int planarPinConstraint::computeLinkJacobian(link *l, matrix &J) {
   return 1;
 }
 
+int planarPinConstraint::computeLinkJacobianT(link *l, matrix &Jt) {
+  // FIXME
+  return 1;
+}
+
 //////////////////////////////////////////////////////////////////////
 //
 // const double *planarPinConstraint::getCoefficients(int whichDof) const
@@ -1520,6 +1538,10 @@ int limitConstraint::computeLinkJacobian(link *l, matrix &J) {
   return 1;
 }
 
+int limitConstraint::computeLinkJacobianT(link *l, matrix &Jt) {
+  return 1;
+}
+
 int limitConstraint::eval(int onlyConst) {
   active = sense = 0;
 
@@ -1660,6 +1682,11 @@ int jointStictionConstraint::computeLinkJacobian(link *l, matrix &J) {
   return 1;
 }
 
+int jointStictionConstraint::computeLinkJacobianT(link *l, matrix &Jt) {
+  // FIXME
+  return 1;
+}
+
 
 void jointStictionConstraint::print(int printVal) {
   logPrintf("	active = %d\n", active);
@@ -1747,6 +1774,11 @@ simpleJointConstraint::simpleJointConstraint(joint *J1, joint *J2,
 }
 
 int simpleJointConstraint::computeLinkJacobian(link *l, matrix &J) {
+  // FIXME
+  return 1;
+}
+
+int simpleJointConstraint::computeLinkJacobianT(link *l, matrix &Jt) {
   // FIXME
   return 1;
 }
@@ -1969,6 +2001,11 @@ void contactConstraint::print(int printVal) {
 }
 
 int contactConstraint::computeLinkJacobian(link *l, matrix &J) {
+  // FIXME
+  return 1;
+}
+
+int contactConstraint::computeLinkJacobianT(link *l, matrix &Jt) {
   // FIXME
   return 1;
 }
@@ -2228,6 +2265,11 @@ int frictionContact::correctDrift(int i) const {
 }
 
 int frictionContact::computeLinkJacobian(link *l, matrix &J) {
+  // FIXME
+  return 1;
+}
+
+int frictionContact::computeLinkJacobianT(link *l, matrix &Jt) {
   // FIXME
   return 1;
 }

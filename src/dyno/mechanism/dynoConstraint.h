@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoConstraint.h,v 1.43 2002/02/17 05:14:53 xrayjones Exp $
+//   $Id: dynoConstraint.h,v 1.44 2002/02/24 03:46:40 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoConstraint.h,v $
+//   Revision 1.44  2002/02/24 03:46:40  xrayjones
+//   Adding featherstone constraint stuff
+//
 //   Revision 1.43  2002/02/17 05:14:53  xrayjones
 //   Featherstone speedups
 //
@@ -137,6 +140,7 @@ class svScalar;
 class constraint : public dynoObject {
   friend class constraintSolver;
   friend class mechanism;
+  friend class link;
   friend class dynamicSystem;
 protected:
  
@@ -193,15 +197,6 @@ public:
 
   /// previous constraint force
   vector prevF;         
-
-  /// starting index in eq constraint (h) vector
-  int eindex;           
-
-  /// starting index in ineq constraint (g) vector
-  int iindex;           
-
-  /// starting index in fd (donlp force vector)
-  int fdindex;          
 
   /// indicates whether the constraint is in a system
   int inSystem;         
@@ -392,15 +387,20 @@ public:
    */
   virtual const linkForceRecord *getForces(void) = 0;
 
-  /** Computes the jacobian for the constraint with respect to l's
+  /** Computes the jacobian's transpose for the constraint with respect to l's
    * state variables.  J is (dim x 6) in size.
    */
+  virtual int computeLinkJacobianT(link *l, matrix &Jt) = 0;
+
   virtual int computeLinkJacobian(link *l, matrix &J) = 0;
 
   /// resizes a link jacobian matrix to the correct dimensions 
   virtual int resizeLinkJacobian(matrix &J) {
     J.resize(dim(), 6);
   }
+
+  link *getLink(int i) { return (link *)links(i); }
+  int numLinks(void) { return links.n; }
 };
 
 
@@ -618,6 +618,7 @@ public:
   int updateFlags(void);
   int eval(int onlyConst = 0);
   int computeLinkJacobian(link *l, matrix &J);
+  int computeLinkJacobianT(link *l, matrix &Jt);
   const double *getCoefficients(int whichDof) const;
   int violated(void);
   const linkForceRecord *getForces(void);
@@ -690,6 +691,7 @@ public:
   int eval(int onlyConst = 0);
   const double *getCoefficients(int whichDof) const;
   int computeLinkJacobian(link *l, matrix &J);
+  int computeLinkJacobianT(link *l, matrix &Jt);
   int violated(void);
 
   const linkForceRecord *getForces(void);
@@ -763,6 +765,7 @@ public:
   int updateFlags(void);
   int eval(int onlyConst = 0);
   int computeLinkJacobian(link *l, matrix &J);
+  int computeLinkJacobianT(link *l, matrix &Jt);
   const double *getCoefficients(int whichDof) const;
   int violated(void);
   int needsImpulse(int i);
@@ -818,6 +821,7 @@ public:
 
   void print(int printVal = 0);
   int computeLinkJacobian(link *l, matrix &J);
+  int computeLinkJacobianT(link *l, matrix &Jt);
   inline const double *getCoefficients(int whichDof) const {
     return coef.elem(); 
   }
@@ -867,6 +871,7 @@ public:
 
   void print(int printVal = 0);
   int computeLinkJacobian(link *l, matrix &J);
+  int computeLinkJacobianT(link *l, matrix &Jt);
   inline const double *getCoefficients(int whichDof) const { 
     return coef.elem(); 
   }
@@ -929,6 +934,7 @@ public:
 
   void print(int printVal = 0);
   int computeLinkJacobian(link *l, matrix &J);
+  int computeLinkJacobianT(link *l, matrix &Jt);
   inline const double *getCoefficients(int whichDof) const { 
     return coef.elem(); 
   }
@@ -1042,6 +1048,7 @@ public:
 
   void print(int printVal = 0);
   int computeLinkJacobian(link *l, matrix &J);
+  int computeLinkJacobianT(link *l, matrix &Jt);
   const double *getCoefficients(int whichDof) const;
   int eval(int onlyConst = 0);
 
@@ -1147,6 +1154,7 @@ public:
 
   void print(int printVal = 0);
   int computeLinkJacobian(link *l, matrix &J);
+  int computeLinkJacobianT(link *l, matrix &Jt);
   const double *getCoefficients(int whichDof) const;
   int eval(int onlyConst = 0);
   inline virtual int isFrictional(int i) const { return (i != findex); }
@@ -1470,7 +1478,9 @@ public:
   }
   virtual ~constraintSolver(void);
 
+  virtual int composeMatricesCommon(void);
   virtual int composeMatrices(const vector &TmV);  
+  virtual int composeMatricesFeatherstone(void);
   virtual void updateS(void);
   virtual int computeBilateralForces(void);
   virtual int computeImpulse(void);

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: slices.cxx,v 1.3 2002/02/23 23:16:19 xrayjones Exp $
+//   $Id: slices.cxx,v 1.4 2002/02/24 03:46:40 xrayjones Exp $
 //
 // Change history:
 //   $Log: slices.cxx,v $
+//   Revision 1.4  2002/02/24 03:46:40  xrayjones
+//   Adding featherstone constraint stuff
+//
 //   Revision 1.3  2002/02/23 23:16:19  xrayjones
 //   Got matrix slice stuff working
 //
@@ -411,7 +414,11 @@ void mmult(sparseColMatrix &result, matrix &m, sparseColMatrix &sm) {
   }
 }
 
-void mmultAccum(sparseColMatrix &result, matrix &m, sparseColMatrix &other) {
+// adds m*other to result.  If skipMissing is true, then blocks that are
+// present in other but not in result will be ignored. (i.e. no new blocks
+// will be added to result)
+void mmultAccum(sparseColMatrix &result, matrix &m, sparseColMatrix &other,
+		int skipMissing) {
   matrixSlice *p1;
   matrixSlice *o1;
 
@@ -435,16 +442,18 @@ void mmultAccum(sparseColMatrix &result, matrix &m, sparseColMatrix &other) {
       p1 = p1->next;
       o1 = o1->next;
     } else if (o1->c0 < p1->c0) {
-      // we haven't hit p1's block yet, so we need to add a new one
-      matrixSlice *newSlice = newMatrixSlice(o1->m->ncols(), o1->c0);
-      mmultC6(*newSlice->m, m, *o1->m);
-      newSlice->next = p1;
-      newSlice->prev = p1->prev;
-      p1->prev = newSlice;
-      if (newSlice->prev) {
-	newSlice->prev->next = newSlice;
-      } else {
-	result.head = newSlice;
+      if (!skipMissing) {
+	// we haven't hit p1's block yet, so we need to add a new one
+	matrixSlice *newSlice = newMatrixSlice(o1->m->ncols(), o1->c0);
+	mmultC6(*newSlice->m, m, *o1->m);
+	newSlice->next = p1;
+	newSlice->prev = p1->prev;
+	p1->prev = newSlice;
+	if (newSlice->prev) {
+	  newSlice->prev->next = newSlice;
+	} else {
+	  result.head = newSlice;
+	}
       }
       o1 = o1->next;
     } else {
@@ -453,6 +462,8 @@ void mmultAccum(sparseColMatrix &result, matrix &m, sparseColMatrix &other) {
       p1 = p1->next;
     }
   }
+
+  if (skipMissing) return;
 
   if (o1) {
     // still have blocks of o1 left, but done w/ p1
@@ -494,4 +505,37 @@ void sparseColMatrix::expand(matrix &m, int maxCol) {
   }
 }
 
+void mvMult(vector &result, const sparseColMatrix &sm, const vector &v) {
+  int i;
+  const matrixSlice *slice;
+  const double *mptr0, *mptr1, *mptr2, *mptr3, *mptr4, *mptr5;
+  const double *vptr;
 
+  result = 0;
+
+  for (slice = sm.head; slice; slice = slice->next) {
+    vptr = v.addr(slice->c0);
+
+    mptr0 = slice->m->elem();
+    mptr1 = mptr0 + slice->m->ncols();
+    mptr2 = mptr1 + slice->m->ncols();
+    mptr3 = mptr2 + slice->m->ncols();
+    mptr4 = mptr3 + slice->m->ncols();
+    mptr5 = mptr4 + slice->m->ncols();
+
+    for (i = 0; i < slice->m->ncols(); i++) {
+      result(0) += *mptr0*vptr[i];
+      result(1) += *mptr1*vptr[i];
+      result(2) += *mptr2*vptr[i];
+      result(3) += *mptr3*vptr[i];
+      result(4) += *mptr4*vptr[i];
+      result(5) += *mptr5*vptr[i];
+      mptr0++; 
+      mptr1++; 
+      mptr2++; 
+      mptr3++; 
+      mptr4++; 
+      mptr5++; 
+    }
+  }
+}

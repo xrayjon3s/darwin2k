@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: link.cxx,v 1.39 2002/02/23 23:16:19 xrayjones Exp $
+//   $Id: link.cxx,v 1.40 2002/02/24 03:46:40 xrayjones Exp $
 //
 // Change history:
 //   $Log: link.cxx,v $
+//   Revision 1.40  2002/02/24 03:46:40  xrayjones
+//   Adding featherstone constraint stuff
+//
 //   Revision 1.39  2002/02/23 23:16:19  xrayjones
 //   Got matrix slice stuff working
 //
@@ -1128,6 +1131,8 @@ void link::printDynamicsFlags(void) const {
   }
 }
 
+static matrix D(6, 6);
+
 int link::computeDynamicsF(void) {
   int retval = 1;
   int i;
@@ -1147,25 +1152,9 @@ int link::computeDynamicsF(void) {
   Isa(1, 4) = mass;
   Isa(2, 5) = mass;
 
+
   for (i = 0; i < children->n; i++) {
     retval &= getChild(i)->computeDynamicsF();
-  }
-#if 0
-  if (mech->constraintsActive) {
-    for (i = 0; i < constraints.n; i++) {
-      constraint *c = getConstraint(i);
-      if (!c->active) continue;
-      
-    }
-  }
-#endif
-
-  if (mech->constraintsActive) {
-    for (i = 0; i < constraints.n; i++) {
-      constraint *c = getConstraint(i);
-      if (!c->active) continue;
-      
-    }
   }
 
   return retval;

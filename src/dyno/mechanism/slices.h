@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: slices.h,v 1.3 2002/02/23 23:16:19 xrayjones Exp $
+//   $Id: slices.h,v 1.4 2002/02/24 03:46:40 xrayjones Exp $
 //
 // Change history:
 //   $Log: slices.h,v $
+//   Revision 1.4  2002/02/24 03:46:40  xrayjones
+//   Adding featherstone constraint stuff
+//
 //   Revision 1.3  2002/02/23 23:16:19  xrayjones
 //   Got matrix slice stuff working
 //
@@ -110,10 +113,11 @@ class sparseColMatrix {
 };
 
 void mmult(sparseColMatrix &result, matrix &m, sparseColMatrix &sm);
-void mmultAccum(sparseColMatrix &result, matrix &m, sparseColMatrix &other);
-inline void mvMult(vector &result, sparseColMatrix &sm, vector &v);
+void mmultAccum(sparseColMatrix &result, matrix &m, sparseColMatrix &other,
+		int skipMissing = 0);
+void mvMult(vector &result, const sparseColMatrix &sm, const vector &v);
 inline void mAccumC6(matrix &result, matrix &m);
-inline void mmultAccumC6(matrix &result, matrix &m1, matrix &m2);
+inline void mmultAccumC6(matrix &result, matrix &m1, matrix &m2); 
 
 #define PRINT_SMATRIX(m) {logPrintf("%s: \n", #m); m.print(); logPrintf("\n");}
 

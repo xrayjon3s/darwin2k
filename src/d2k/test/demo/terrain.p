@@ -1,5 +1,6 @@
 char evalType[80] = "d2kSimulator";
 char componentDBFilename[80] = "componentDB";
+int useFeatherstone = 1;
 
 #libraries
 char plugin0[80] = "demo";

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: csolve.cxx,v 1.22 2002/01/27 20:20:43 xrayjones Exp $
+//   $Id: csolve.cxx,v 1.23 2002/02/24 03:46:40 xrayjones Exp $
 //
 // Change history:
 //   $Log: csolve.cxx,v $
+//   Revision 1.23  2002/02/24 03:46:40  xrayjones
+//   Adding featherstone constraint stuff
+//
 //   Revision 1.22  2002/01/27 20:20:43  xrayjones
 //   Trying to get LAPACK SVD working
 //
@@ -94,17 +97,7 @@ constraintSolver::~constraintSolver(void) {
   if (constraintFromIndex) delete [] constraintFromIndex;
 }
 
-//////////////////////////////////////////////////////////////////////
-//
-// int constraintSolver::composeMatrices(const vector &TmV)
-//
-// Composes A, Jc, B, and other intermediate matrices/vectors given the 
-// mechanism's mass matrix M, the jacobian for each constraint, and 
-// the constant vector TmV (computed by mechanism::computeDynamics).
-// This vector comes from the dynamic equations
-//   T = M*A + V  ->  TmV = T-V = M*A  
-//////////////////////////////////////////////////////////////////////
-int constraintSolver::composeMatrices(const vector &TmV) {
+int constraintSolver::composeMatricesCommon(void) {
   int i, j;
 
   nullspaceCurrent = 0;
@@ -154,6 +147,8 @@ int constraintSolver::composeMatrices(const vector &TmV) {
   }
 
   f = 0;
+  b = 0;
+  A = 0;
 
   // build the index-to-constraint mapping for later convenience
   for (i = j = 0; i < numConstraints(); i++) {
@@ -168,8 +163,66 @@ int constraintSolver::composeMatrices(const vector &TmV) {
   // spew debugging info if we're in the mood
   if (verboseLevel >= SO_ULTRASPEW) PRINT_MATRIX(*mech->Ms);
   if (verboseLevel >= SO_ULTRASPEW) PRINT_MATRIX(*mech->Minvs);
-  if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(TmV);
   if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(*mech->Vs);
+
+  // Also add bilateral contacts to C, since they'll
+  // always be maintained.
+  for (i = 0; i < numConstraints(); i++) {
+    constraint *c = getConstraint(i);
+
+    for (j = 0; j < c->dim(); j++) {
+      if (!bilateralOnly) {
+	if (c->isBilateral()) {
+	  // add each of c's indices to C
+	  C.addInt(c->findex+j);
+	}
+      
+	// set tolerances appropriately
+	if (c->isFrictional(c->findex+j)) {
+	  tol(c->findex+j) = FRICTION_TOL;
+	} else tol(c->findex+j) = CONSTRAINT_TOL;
+      }
+    }
+
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("constraint %d (%s)  findex = %d dim = %d\n",
+		i, c->className(), c->findex, c->dim());
+    }
+    if (verboseLevel >= SO_ULTRASPEW) {
+      PRINT_MATRIX(c->Jc);
+      vector ba = c->Jc*((*mech->systemAcc));
+      PRINT_VECTOR(ba);
+    }
+  }
+
+  if (!bilateralOnly) {
+    bzero(ignored, n*sizeof(int));
+    bzero(sign, n*sizeof(int));
+    bzero(driveForce, n*sizeof(int));
+  }
+
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int constraintSolver::composeMatrices(const vector &TmV)
+//
+// Composes A, Jc, B, and other intermediate matrices/vectors given the 
+// mechanism's mass matrix M, the jacobian for each constraint, and 
+// the constant vector TmV (computed by mechanism::computeDynamics).
+// This vector comes from the dynamic equations
+//   T = M*A + V  ->  TmV = T-V = M*A  
+//////////////////////////////////////////////////////////////////////
+int constraintSolver::composeMatrices(const vector &TmV) {
+  int i, j;
+
+  if (!composeMatricesCommon()) {
+    logError("constraintSolver::composeMatrices");
+    logPrintf("  composeMatricesCommon() failed\n");
+    return 0;
+  }
+
 
   // next, build up the system's Jc (jacobian) matrix from the Jc matrices
   // of all constraints.  Also add bilateral contacts to C, since they'll
@@ -185,18 +238,6 @@ int constraintSolver::composeMatrices(const vector &TmV) {
 
       // the constant term is just the 0th entry
       bc(j+c->findex) = *(c->getCoefficients(j));
-
-      if (!bilateralOnly) {
-	if (c->isBilateral()) {
-	  // add each of c's indices to C
-	  C.addInt(c->findex+j);
-	}
-      
-	// set tolerances appropriately
-	if (c->isFrictional(c->findex+j)) {
-	  tol(c->findex+j) = FRICTION_TOL;
-	} else tol(c->findex+j) = CONSTRAINT_TOL;
-      }
     }
 
     if (verboseLevel >= SO_DEBUG) {
@@ -227,13 +268,91 @@ int constraintSolver::composeMatrices(const vector &TmV) {
     PRINT_VECTOR(bc);
   }
 
-  if (!bilateralOnly) {
-    bzero(ignored, n*sizeof(int));
-    bzero(sign, n*sizeof(int));
-    bzero(driveForce, n*sizeof(int));
+  return 1;
+}
+
+// A is square
+// Jcl is (n x 6)
+// H is (6 x m)
+// row offset is the starting row for (Jcl*H) to be accumulated in A
+static void addToA(matrix &A, matrix &Jcl, sparseColMatrix &H, int rowOffset) {
+  matrixSlice *slice;
+  int n, r, c;
+  const double *Hptr, *Jptr;
+  double *Aptr;
+  int o1, o2, o3, o4, o5;
+
+  for (slice = H.head; slice; slice = slice->next) {
+    Jptr = Jcl.elem();
+
+    // multiple J*slice->m and store it at (rowOffset, slice->c0) in A
+    for (r = 0; r < Jcl.nrows(); r++, Jptr += 6) {
+      Aptr = A.addr(rowOffset, slice->c0);
+      
+      o1 = slice->m->ncols();
+      o2 = o1 + o1;
+      o3 = o2 + o1;
+      o4 = o3 + o1;
+      o5 = o4 + o1;
+
+      Hptr = slice->m->elem();
+
+      // J has 6 columns and H has 6 rows, so unroll the innermost loop
+      for (c = 0; c < slice->m->ncols(); c++, Hptr++, Aptr++) {
+	*Aptr += 
+	  Jptr[0]*Hptr[0] +
+	  Jptr[1]*Hptr[o1] +
+	  Jptr[2]*Hptr[o2] +
+	  Jptr[3]*Hptr[o3] +
+	  Jptr[4]*Hptr[o4] +
+	  Jptr[5]*Hptr[o5];
+      }
+    }
+  }
+}
+
+// Jcl is (n x 6), sa is length 6.  accumulate product in b starting at 
+// rowOffset
+static void addToB(vector &b, matrix &Jcl, vector &sa, int rowOffset) {
+  int r;
+  double *bptr;
+  const double *Jptr;
+
+  bptr = b.addr(rowOffset);
+  Jptr = Jcl.elem();
+  for (r = 0; r < Jcl.nrows(); r++, bptr++, Jptr += 6) {
+    *bptr += 
+      Jptr[0]*sa(0) +
+      Jptr[1]*sa(1) +
+      Jptr[2]*sa(2) +
+      Jptr[3]*sa(3) +
+      Jptr[4]*sa(4) +
+      Jptr[5]*sa(5);
+  }
+}
+
+int constraintSolver::composeMatricesFeatherstone(void) {
+  int i, j;
+
+  if (!composeMatricesCommon()) {
+    logError("constraintSolver::composeMatrices");
+    logPrintf("  composeMatricesCommon() failed\n");
+    return 0;
   }
 
-  return 1;
+  for (i = 0; i < constraints.n; i++) {
+    constraint *c = getConstraint(i);
+    if (!c->active) continue;
+    
+    for (j = 0; j < c->links.n; j++) {
+      link *l = c->getLink(j);
+      matrix Jcl(c->dim(), 6);
+      c->computeLinkJacobian(l, Jcl);
+      addToA(A, Jcl, l->H, c->findex);
+      addToB(b, Jcl, l->sa, c->findex);
+    }
+  }
+  a = b;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -267,7 +386,7 @@ int constraintSolver::computeBilateralForces(void) {
     logPrintf("computeBilateralForces:");
     printIgnored(this);
   }
-
+  
   // solve for f
   f = 0;
   if (!doLUD(A, f, -b, bilateralOnly ? NULL : ignored) 
@@ -2026,13 +2145,24 @@ int constraintSolver::computeForcesIter(ptrList *bconstraints,
 
   if (constraints.n == 0) return 1;
 
-  if (!composeMatrices(TmV)) {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("constraintSolver::computeConstraintForces()");
-      logPrintf("composeA() failed.\n");
-      logPrintf("debugCount: %d\n", constraintDebugCount);
+  if (mech->tryFeatherstone) {
+    if (!composeMatrices(TmV)) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("constraintSolver::computeConstraintForces()");
+	logPrintf("composeMatrices() failed.\n");
+	logPrintf("debugCount: %d\n", constraintDebugCount);
+      }
+      return 0;
     }
-    return 0;
+  } else {
+    if (!composeMatricesFeatherstone()) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("constraintSolver::computeConstraintForces()");
+	logPrintf("composeMatricesFeatherstone() failed.\n");
+	logPrintf("debugCount: %d\n", constraintDebugCount);
+      }
+      return 0;
+    }
   }
 
   if (constraintApplyImpulses) {
@@ -2175,18 +2305,26 @@ int constraintSolver::computeForcesIter(ptrList *bconstraints,
   ////////////////////////////////////////
   // modify torque vector
   ////////////////////////////////////////
-  dT = JcT*f;
+  if (!mech->tryFeatherstone) {
+    dT = JcT*f;
+  }
 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("before:\n");
     PRINT_VECTOR((*mech->systemAcc));
-    PRINT_VECTOR(dT);
+    if (!mech->tryFeatherstone) {
+      PRINT_VECTOR(dT);
+    }
   }
 
   if (doCorrections) {
     // add in corrections 
-    if (doSVD(A, f, cc) != -1) {
-      dT += JcT*f;
+    if (doSVD(A, df, cc) != -1) {
+      if (mech->tryFeatherstone) {
+	f += df;
+      } else {
+	dT += JcT*df;
+      }
     } else {
       if (verboseLevel >= SO_WARNINGS) {
 	logWarning("constraintSolver::computeForces");
@@ -2201,7 +2339,11 @@ int constraintSolver::computeForcesIter(ptrList *bconstraints,
   }
   if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(*mech->Minvs*dT);
 
-  *mech->systemAcc += *mech->Minvs*dT;
+  if (mech->tryFeatherstone) {
+    mech->updateFeatherstone(f);
+  } else {
+    *mech->systemAcc += *mech->Minvs*dT;
+  }
   
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("after adding dT\n");
