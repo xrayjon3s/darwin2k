@@ -588,6 +588,11 @@ int copyFromSvContext(serialChain *c, int i) {
       logPrintf("  function should only be called after\n");
       logPrintf("  configuration::computeDynamics()\n");
       logPrintf("  (Normally, this is called by DEsolver::adaptiveStep)\n");
+      logPrintf("  (c->sv->f[%d]->dirty = %d\n",
+		i+1, c->sv->f[i+1]->dirty);
+      if (c->sv->f[i+1]->dirty != 1) {
+	logPrintf("*** MEMORY CORRUPTION LIKELY! ***\n");
+      }
       return 0;
     }
   }
@@ -702,14 +707,34 @@ int serialChain::computeEndpointDeflections(double &dist, double &ang) {
   return retval;
 }
 
-void serialChain::setLock(int val, int recurse) {
+void serialChain::setChainLock(int val, int recurse) {
   int i;
+
+  if (!cfg->locked) cfg->allocateLock();
 
   for (i = 0; i < joints->n; i++) {
     getJoint(i)->locked = val;
-    if (cfg->locked) cfg->locked[offset+i] = val;
+    cfg->locked[offset+i] = val;
   }
   
-  if (recurse && parent) parent->setLock(val, 1);
+  if (recurse && parent) parent->setChainLock(val, 1);
 }
+
+int serialChain::setJointLock(int whichJoint, int val) {
+  int i;
+
+  if (whichJoint < 0 || whichJoint >= joints->n) {
+    logError("");
+    logPrintf("  bad joint index %d (should be between 0 and %d)\n",
+	      whichJoint, joints->n-1);
+    return 0;
+  }
+
+  getJoint(whichJoint)->locked = val;
+  if (!cfg->locked) cfg->allocateLock();
+  cfg->locked[offset+whichJoint] = val;
+
+  return 1;
+}
+
 

@@ -142,7 +142,10 @@ public:
   virtual double contTorque(int dof) const { return lim.contTorque; }\
   virtual double maxVel(int dof) const { return lim.maxVel; }\
   virtual double actuatorInertia(int dof) const { return lim.actI; }\
-  virtual double friction(int dof, double vel) const { \
+  virtual double stiction(int dof, double vel) const { \
+    return lim.friction; \
+  }\
+  virtual double dynamicFriction(int dof, double vel) const { \
     return lim.friction; \
   }
 

@@ -305,22 +305,25 @@ public:
   tmatrix xform;
   dofModule *mod;
   jointType type;
-  int useLimits, matrixCurrent;
   connection *c;
   link *l[2];
   tmatrix bframe[2];
   triple axis, pos;
-  double min,                  // min limit
-         max,                  // max limit
-         val,                  // current position
-         dval,                 // current velocity
-         torque;               // current applied torque
+  double min,             // min limit
+    max,                  // max limit
+    val,                  // current position
+    dval,                 // current velocity
+    torque,               // current applied torque
+    prevDval,             // previous velocity
+    vtol;                 // velocity < vtol considered to be 0
   serialChain *ch;             // serial chain containing joint
   int jointIndex;              // index of joint in chain
-  int id;
-  int locked;
-  int passive;
-  int dependent;
+  int idx;                     // index in module's list of joints
+  char useLimits;
+  char matrixCurrent;
+  char locked;
+  char passive;
+  char dependent;
 
   joint(jointType t, connection *cn, link &l1, link &l2, 
 	tmatrix &m1, tmatrix &m2);
@@ -328,7 +331,6 @@ public:
 
   void init(void);
   void swapLinks(void);
-  void update(void);
   void updateMatrix(void);
 
   void setForceCmd(double f);
@@ -340,8 +342,11 @@ public:
   inline double maxTorque(void) const;  // uses dval
   inline double maxTorque(double vel) const;
   inline double contTorque(void) const;
-  inline double friction(double vel) const;
+  inline double stiction(void) const;
+  inline double dynamicFriction(double vel) const;
   inline double actuatorInertia(void) const;
+  inline int checkSignChanges(void) const;
+  inline void saveSignState(void);
 };
 
 class moduleSegment {
@@ -463,6 +468,9 @@ public:
 
   link *getLink(int i) { return (link *)(links->list[i]); }
   joint *getJoint(int i) { return (joint *)(joints->list[i]); }
+  
+  int numLinks(void) { return links->n; }
+  int numJoints(void) { return joints->n; }
 };
 
 void computeWorldspaceInertia(matrix &r, matrix &I, matrix &Ibody);
@@ -493,33 +501,48 @@ DECLARE_PTR_LIST(Mpoly, mpoly)
 
 // uses current speed & torque to compute power
 inline double joint::power(void) const { 
-  return mod->power(id, dval, torque); 
+  return mod->power(idx, dval, torque); 
 }
 
 // computes power for given speed, torque
 inline double joint::power(double vel, double torque) const { 
-  return mod->power(id, vel, torque); 
+  return mod->power(idx, vel, torque); 
 }
 
 // uses current speed to compute max torque
 inline double joint::maxTorque(void) const { 
-  return mod->maxTorque(id, dval); 
+  return mod->maxTorque(idx, dval); 
 }
 
 // computes max torque for given vel
 inline double joint::maxTorque(double vel) const { 
-  return mod->maxTorque(id, vel); 
+  return mod->maxTorque(idx, vel); 
 }
 
-inline double joint::maxVel(void) const { return mod->maxVel(id); }
-inline double joint::contTorque(void) const { return mod->contTorque(id); }
+inline double joint::maxVel(void) const { return mod->maxVel(idx); }
+
+inline double joint::contTorque(void) const { return mod->contTorque(idx); }
+
 inline double joint::actuatorInertia(void) const { 
-  return mod->actuatorInertia(id); 
-}
-inline double joint::friction(double vel) const { 
-  return mod->friction(id, vel); 
+  return mod->actuatorInertia(idx); 
 }
 
+inline double joint::stiction(void) const { 
+  return mod->stiction(idx); 
+}
+
+inline double joint::dynamicFriction(double vel) const {
+  return mod->dynamicFriction(idx, vel);
+}
+
+inline void joint::saveSignState(void) {
+  prevDval = dval;
+}
+
+inline int joint::checkSignChanges(void) const {
+  if (fabs(dval) < vtol || fabs(prevDval) < 0) return 0;
+  return dval*prevDval < 0 && (fabs(dval) > 0.2*fabs(prevDval));
+}
 
 
   

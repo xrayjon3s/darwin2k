@@ -165,6 +165,8 @@ public:
   virtual int addDynamicConstraints(void) { return 1; }
   virtual int enforceConstraints(void) { return 1; }
   virtual int updateConstraintDynamicValues(void) { return 1; }
+  virtual void saveSignState(void) {}
+  virtual int checkSignChanges(void) { return 0; }
   virtual int computeDeflections(moduleSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot) {
     trans = 0; rot = 0;
@@ -237,13 +239,19 @@ public:
   virtual int stateSize(void) const = 0;
 
   virtual double maxVel(int dof) const = 0;
+  // maximum output torque for the given velocity
   virtual double maxTorque(int dof, double vel) const = 0;
   virtual double contTorque(int dof) const = 0;
-  virtual double power(int dof, double vel, double force) const {
-    return vel * force;
+  // returns power given output velocity and torque
+  virtual double power(int dof, double vel, double torque) const {
+    return vel * torque;
   }
   virtual double actuatorInertia(int dof) const = 0;
-  virtual double friction(int dof, double vel) const { return 0; }
+  virtual double dynamicFriction(int dof, double vel) const { return 0; }
+  virtual double stiction(int dof) const { return 0; }
+
+  virtual void saveSignState(void);
+  virtual int checkSignChanges(void);
 
   int numJoints(void) const { return joints.n; }
   joint *getJoint(int i) { return (joint *)(joints.list[i]); }
@@ -509,7 +517,8 @@ public:
   void differentialMove(vector &v, double dt, int offset = 0);
   int updateFromCfgVars(int useLimits = 1);
   void updateCfgVarsFromJoints(void) const;
-  void setLock(int val, int recurse = 1);
+  void setChainLock(int val, int recurse = 1);
+  int setJointLock(int whichJoint, int val);
 
   // these 6 functions access the appropriate entries in cfg's vectors
   inline double &pos(int i);
@@ -526,6 +535,8 @@ public:
   inline double power(int dof) const;
   inline double power(int dof, double vel, double torque) const;
   inline double actuatorInertia(int dof) const;
+  inline double stiction(int dof) const;
+  inline double dynamicFriction(int dof, double vel) const;
 
   ///////////////////////////////
   // convenience functions
@@ -730,11 +741,14 @@ public:
   void freeDynamicEqns(void);
   void computeDynamics(void);
   int checkViolations(void);
+  void saveSignState(void);
+  int checkSignChanges(void);
   void updateAfterImpulse(vector *TmV);
   void printDynamics(int printValue);
   void printDynamicsFlags(void);
   void printDynamicsDirty(void);
   int limitTorques(vector &Tcmd);
+  
   int computeAccelerationFromTorque(vector &Tcmd, double *state,
 				    double *stateDot,
 				    int &appliedImpulse);
@@ -743,6 +757,8 @@ public:
   void computeTorques(void);
   int addConstraint(constraint *c);
   int removeConstraint(constraint *c);
+  int addJointLimitConstraints(void);
+  int addJointStictionConstraints(void);
 
   // deflections
   double checkInternalForces(void);
@@ -871,6 +887,14 @@ inline double serialChain::power(int dof, double vel, double torque) const {
 
 inline double serialChain::actuatorInertia(int dof) const {
   return getJoint(dof)->actuatorInertia();
+}
+
+inline double serialChain::stiction(int dof) const {
+  return getJoint(dof)->stiction();
+}
+
+inline double serialChain::dynamicFriction(int dof, double vel) const {
+  return getJoint(dof)->dynamicFriction(vel);
 }
 
 inline void toolModule::getWorldCoords(triple &xworld, 
