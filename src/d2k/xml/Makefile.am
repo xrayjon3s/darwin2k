@@ -1,6 +1,6 @@
 if D2KXML
 d2klib_LIBRARIES = libd2kxml.a
-bin_PROGRAMS = d2k-xml-test
+bin_PROGRAMS = d2k-xml-conftool
 else 
 d2klib_LTLIBRARIES =
 bin_PROGRAMS =
@@ -16,9 +16,9 @@ BASELIBS = -lsyndb -lcfg -lcoll -ldyno -lmetric \
 
 STANDALONELIBS = -ldynoAux -ldyno -lddmisc -ld2kmisc -lrapid -lm
 
-d2k_xml_test_SOURCES = d2k-xml-test.cxx
-d2k_xml_test_LDFLAGS = -export-dynamic
-d2k_xml_test_LDADD   = libd2kxml.a $(D2K_XML_LIBS) \
+d2k_xml_conftool_SOURCES = d2k-xml-test.cxx
+d2k_xml_conftool_LDFLAGS = -export-dynamic
+d2k_xml_conftool_LDADD   = libd2kxml.a $(D2K_XML_LIBS) \
  -leval $(BASELIBS) $(STANDALONELIBS) @LIBDL@
 
 INCLUDES = $(D2K_FORMS_CPPFLAGS) $(D2K_XML_CPPFLAGS) \
