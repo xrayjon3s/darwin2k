@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pmutil.cxx,v 1.13 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: pmutil.cxx,v 1.14 2003/03/15 19:28:52 xrayjones Exp $
 //
 // Change history:
 //   $Log: pmutil.cxx,v $
+//   Revision 1.14  2003/03/15 19:28:52  xrayjones
+//   Preparing for new release
+//
 //   Revision 1.13  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -104,7 +107,7 @@ pmObject::~pmObject(void) {
 
 int pmObject::composeFilename(char fullName[], 
 				    const char *relativeName,
-				    int maxLen = -1) {
+				    int maxLen) {
   if (maxLen >= 0 && (strlen(relativeName) + strlen(outputDir)+2) > maxLen) {
     logError("pmObject::composeOutputFilename");
     logPrintf("  path + output name is too long:\n");

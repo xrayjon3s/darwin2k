@@ -1,4 +1,4 @@
-ackermann -1.0 1.0 0.4
 turnInPlace -45
+ackermann 0.75 1.0 0.4
 crab 45 1.0 0.5
-drive 10.0 0.5
+drive 3.0 0.5

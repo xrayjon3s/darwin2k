@@ -1108,6 +1108,13 @@ context revoluteJoint {
   parameter 2 "materials";
 }
 
+context twoStage {
+  parameter 0 "smallMotors";
+  parameter 1 "gearBoxes";
+  parameter 2 "smallGearBoxes";
+  parameter 3 "materials";
+}
+
 context smallRevoluteJoint {
   parameter 0 "smallMotors";
   parameter 1 "smallGearBoxes";
