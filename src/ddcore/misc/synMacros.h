@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
@@ -18,7 +18,7 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 /*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
@@ -27,13 +27,12 @@
 
 extern int nextClassID;
 
-/** @name Macros for runtime synObject typing
- * Subclasses of synObject that need runtime typing should use
+/** @name synMacros.h - Macros for runtime synObject typing.
+ * @doc Subclasses of synObject that need runtime typing should use
  * the DEFINE_CLASS_ID, DECLARE_PARENT_CLASS*, and
  * MAKE_COVER_FUNCTIONS macros.  See the individual macro descriptions
  * for examples. 
  */
-//@{
 
 /// This macro should be used in one source file for every derived class.
 #define DEFINE_CLASS_ID(classname) int classname::staticClassID = -1;

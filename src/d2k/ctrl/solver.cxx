@@ -547,7 +547,7 @@ double dynoSolver::adaptiveStep(double dt) {
     if (verboseLevel >= SO_ULTRASPEW) {
       logPrintf("T: %g\n", currentTime);
       logPrintf("origState %g: ", currentTime);
-      printMvector(*origState, 6);
+      printVector(*origState, 6);
       logPrintf("\n");
     }
 

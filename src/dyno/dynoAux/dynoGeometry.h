@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
@@ -18,7 +18,7 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 /*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
@@ -37,8 +37,8 @@ const double geomMinDim = 0.001;
 const double geomCollGap = 0.001;
 extern int lowDetailTubeNumSides;
 
-/** @name dynoGeometry.h - convenience functions for creating link geometry 
- * dynoGeometry.h provides a number of functions for creating mpolys,
+/** @name dynoGeometry.h - convenience functions for creating link geometry.
+ * @doc dynoGeometry.h provides a number of functions for creating mpolys,
  * parts, and assemblies. */
 
 /** computes a multiplier to adjust the density of a regular, n-sided polygon
@@ -271,5 +271,6 @@ const int numGColors = 17;
   * 
   */
 mpoly *readMPoly(FILE *fp);
+
 
 #endif /* INCdynoGeometry_h */

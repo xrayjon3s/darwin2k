@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
@@ -18,20 +18,22 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 #ifndef INCmatrix_h
 #define INCmatrix_h
 
+// FINISH - doc++ bug somewhere
+
 /*MAKEDOC++ */
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 // matrix, vector, triple routines.
 //
 // inverse() code taken from Andrew Wilmott's (ajw@cs.cmu.edu)
 // SVL library.  see 
 // http://www.cs.cmu.edu/afs/cs/user/ajw/www/software/index.html
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 class tmatrix;
 class quaternion;
@@ -48,56 +50,140 @@ class matrix;
 /// class for representing cartesian 3-space positions and directions 
 class triple {
 public:
+  /// x, y, and z components
   double v[3];
 
+  /// constructor
   triple(void);
+
+  /// constructor for zero triples (e.g. [0, 0, 0]).  The argument must be 0.
   triple(int zero);
+
+  /// constructor for zero triples (e.g. [0, 0, 0]).  The argument must be 0.
   triple(double zero);
+
+  /// constructor
   triple(double x, double y, double z);
+
+  /// constructor.  v must have 3 elements.
   triple(const vector &v);
+
+  /// constructor.  q.r is ignored
   triple(const quaternion &q);
 
+  /// normalizes the triple
   void normalize(void);
+
+  /// negates the triple
   void negate(void);
 
+  /// prints to a file 
   void print(FILE *fp) const;
+
+  /// @name member overloaded operators
+  //@{
  
+  /// returns the i'th element
   double &operator()(int i) { return v[i]; }
+  
+  /// returns the i'th element
   const double &operator()(int i) const { return v[i]; }
+
+  /// assignment operator
   triple &operator=(const triple &v);
+
+  /// assignment operator.  d must be 0.
   triple &operator=(double d);
+
+  /// addition operator
   triple &operator+=(const triple &v);
+
+  /// subtraction operator
   triple &operator-=(const triple &v);
+
+  /// scalar multiplication
   triple &operator*=(double d);
+  
+  /// scalar division
   triple &operator/=(double d);
 
+  //@}
+
+  /// @name friend functions and overloaded operators
+  //@{
+
+  /// returns the length of a triple
   friend double abs(const triple &v);
+
+  /// returns the square of the length of a triple
   friend double sqr(const triple &v);
+
+  /// returns a v/abs(v)
   friend triple normalize(const triple &v);
+
+  /// returns the z component of cross(t1, t2)
   friend double crossz(const triple &t1, const triple &t2);
 
+  /// negation
   friend triple operator-(const triple &v);
+
+  /// addition
   friend triple operator+(const triple &v1, const triple &v2);
+
+  /// subtraction
   friend triple operator-(const triple &v1, const triple &v2);
-  friend triple operator^(const triple &v1, const triple &v2); // cross
-  friend double operator*(const triple &v1, const triple &v2); // dot
+
+  /// cross product
+  friend triple operator^(const triple &v1, const triple &v2); 
+
+  /// dot product
+  friend double operator*(const triple &v1, const triple &v2); 
+
+  /// scalar multiplication
   friend triple operator*(const triple &v, double d);
+
+  /// scalar multiplication
   friend triple operator*(double d, const triple &v);
+
+  /// scalar division
   friend triple operator/(const triple &v, double d);
 
+  /// matrix multiplication, returning m*t.  m must be 3x3
   friend triple operator *(const matrix &m, const triple &t);
+
+  /// matrix multiplication, returning transpose(t)*m.  m must be 3x3
   friend triple operator *(const triple &t, const matrix &m);
+
+  /** homogeneous matrix multiplication.  t's w coordinate is assumed
+   * to be 1. */
   friend triple operator *(const tmatrix &m, const triple &t);
 
+  /// addition
   friend triple &vadd(triple &r, const triple &v1, const triple &v2);
+
+  /// subtraction
   friend triple &vsub(triple &r, const triple &v1, const triple &v2);
+
+  /// cross product
   friend triple &vcross(triple &r, const triple &v1, const triple &v2);
+
+  /// outer product
   friend int outerProduct(matrix &result, const triple &v1, const triple &v2);
+  
+  /// element multiplication (i.e. r(i) = v1(i) * v2(i))
   friend triple &vmult(triple &r, const triple &v1, const triple &v2);
+
+  /// element multiplication (i.e. r(i) = v1(i) / v2(i))
   friend triple &vdiv(triple &r, const triple &v1, const triple &v2);
+
+  //@}
 };
 
-/// class for arbitrary-length vectors
+
+/** Class for arbitrary-length vectors.  Vectors have a small amount
+ * of storage space (determined by the constant VECTOR_SPACE) so that
+ * small vectors do not require dynamic memory. 
+ */
 class vector {
   friend matrix;
   friend triple;
@@ -107,120 +193,313 @@ class vector {
   double *ptr;
   
 public:
+  /// constructor for zero-length (uninitialized) vectors
   vector(void);
+  
+  /// constructor for a vector of length n
   vector(int n);
+
+  /// consructor for a vector of length n, with elements given by data
   vector(int n, const double *data);
+
+  /// constructor for a 3-vector with the given elements
   vector(const double f[3]);
+
+  /// constructor for a 3-vector equal to t
   vector(const triple &t);
+
+  /// copy constructor
   vector(const vector &v);
+
+  /// destructor
   ~vector(void);
 
+  /// returns the size of the vector
   int size(void) const { return n; }
+
+  /// resizes the vector, destroying existing contents
   void resize(int newsize);
+
+  /// normalizes the vector so that it is unit-length
   void normalize(void);
+
+  /// negates the vector
   void negate(void);
 
+  /// prints the vector to a file
   void print(FILE *fp) const;
 
+  /// sets the vector's elements to the values pointed to by d
   inline void set(const double *d);
+
+  /// sets v.n elements of the vector to v, starting at element n0
   inline void setSlice(const vector &v, int n0);
+
+  /// sets len elements of the vector to v, starting at element n0
   inline void setSlice(const double *d, int n0, int len);
  
+  /// returns a pointer to the vector's elements
   double *elem(void) { return ptr; }
+
+  /// returns a pointer to the vector's elements
   const double *elem(void) const { return ptr; }
+
+  /// returns a reference to the i'th element
+  double &elem(int i) { return ptr[i]; }
+
+  /// returns a reference to the i'th element
+  const double &elem(int i) const { return ptr[i]; }
+
+  /// @name member overloaded operators
+  //@{
+
+  /// returns a reference to the i'th element
   double &operator()(int i) { return ptr[i]; }
 
-  double &elem(int i) { return ptr[i]; }
-  const double &elem(int i) const { return ptr[i]; }
+  /// returns a reference to the i'th element
   const double &operator()(int i) const { return ptr[i]; }
 
+  /// assignment operator
   vector &operator=(const vector &v);
-  vector &operator=(double d);
-  vector &operator+=(const vector &v);
-  vector &operator-=(const vector &v);
-  vector &operator*=(double d);
-  vector &operator/=(double d);
 
+  /** assignment operator.  d must be 0, and all entries of the vector
+   * are zeroed */
+  vector &operator=(double d);
+
+  /// addition operator
+  vector &operator+=(const vector &v);
+
+  /// subtraction operator
+  vector &operator-=(const vector &v);
+
+  /// multiplication operator
+  vector &operator*=(double d);
+
+  /// division operator
+  vector &operator/=(double d);
+  //@}
+
+  /// @name Friend functions and overloaded operators
+  //@{
+
+  /// returns the magnitude of the vector
   friend double abs(const vector &v);
+
+  /// returns the square of the vector's magnitude
   friend double sqr(const vector &v);
+
+  /// returns v/abs(v)
   friend vector normalize(const vector &v);
 
+  /// negation operator
   friend vector operator-(const vector &v);
+
+  /// addition operator
   friend vector operator+(const vector &v1, 
 			  const vector &v2);
+
+  /// scalar division operator
   inline friend vector operator/(const vector &v, double d);
+
+  /// subtraction operator
   friend vector operator-(const vector &v1,
 			  const vector &v2);
+
+  /// vector cross product, assuming v1 and v2 are 3-vectors
   friend triple operator^(const vector &v1,
 			  const vector &v2);
+
+  /// scalar multiplication
   friend vector operator*(const vector &v, double d);
+
+  /// scalar multiplication
   friend vector operator*(double d, const vector &v);
+
+  /// dot product
   friend double operator*(const vector &v1, const vector &v2);
 
-  friend vector operator *(const matrix &m, const vector &t);
-  friend vector operator *(const vector &t, const matrix &m);
+  /** matrix-vector multiplication (i.e. m*v).  m must have number of columns
+   * equal to the number of elements in v. */
+  friend vector operator *(const matrix &m, const vector &v);
+
+  /** vector-matrix multiplication (i.e. transpose(v)*m).  m must have 
+   * number of columns equal to the number of elements in v. */
+  friend vector operator *(const vector &v, const matrix &m);
+
+  /// vector addition
   friend vector &vadd(vector &r, 
 		      const vector &v1, 
 		      const vector &v2);
+
+  /// vector subtraction
   friend vector &vsub(vector &r, 
 		      const vector &v1, 
 		      const vector &v2);
+
+  /// cross-product, assuming v1 and v2 are of size 3
   friend triple &vcross(triple &r, 
 			const vector &v1, 
 			const vector &v2);
+
+  /// element multiplication (i.e. r(i) = v1(i)*v2(i)
   friend vector &vmult(vector &r, const vector &v1, const vector &v2);
+
+  /// element division (i.e. r(i) = v1(i)*v2(i)
   friend vector &vdiv(vector &r, const vector &v1, const vector &v2);
+
+  /// vector outer product (i.e. result = v1*transpose(v2))
   friend int outerProduct(matrix &result, const vector &v1, const vector &v2);
+  //@}
 };
 
-/// class for using quaternions to represent rigid body orientations
+
+
+/** Quaternion class.  If you're not familiar with quaternions, their
+ * key properties are: <ul>
+ * <li> They're basically the 4-dimensional equivalent of complex
+ * numbers
+ * <li> They consist of a scalar component 'r' and three vector components 
+ * 'i', 'j', and 'k'.
+ * <li> They're very handy for representing orientations (or, equivalently,
+ * rotations)
+ * <li> Quaternions should be normalized (i.e. r*r + i*i + j*j + k*k = 1)
+ * if you want them to represent rotations <em>correctly</em>.
+ * </ul>
+ * Quaternions can be manually initialized or they can be typecast from
+ * matrix or tmatrix objects.  A handy trick for computing a quaternion
+ * representing a rotation of 'a' about an axis 'axis' is: 
+ * <pre>
+ quaternion q(cos(a/2), sin(a/2)*axis);
+ </pre>
+ *
+ * To rotate a triple 't' by a quaternion 'q', the syntax is
+ * <pre>
+ tRotated = q*t*(~q);
+ </pre>
+ * where ~ is the complement operator for quaternions.  To rotate
+ * a triple 't' by the <em>inverse</em> of a quaternion 'q', the 
+ * syntax is
+ * <pre>
+ tUnrotated = (~q)*t*q;
+ </pre>
+ * Note that it's a good idea to include the parentheses to ensure that
+ * the complement is computed correctly.
+ */
 class quaternion {
 public:
-  double r, i, j, k;
+  /// scalar component
+  double r;
 
+  /// 1st vector component
+  double i;
+
+  /// 2nd vector component
+  double j;
+
+  /// 3rd vector component
+  double k;
+
+  /** constructs a quaternion equal to (1, 0, 0, 0), which represents
+   * a zero rotation */
   quaternion(void) { r = 1; i = j = k = 0; }
+
+  /** constructs a quaternion equal to (1, 0, 0, 0), which represents
+   * a zero rotation */
   quaternion(int zero);
+
+  /** constructs a quaternion corresponding to a rotation matrix.
+   * NOTE: m must be 3x3 or 4x4 (in which case only the upper-left 3x3
+   * block is used), and must represent a valid rotation.
+   */ 
   quaternion(const matrix &m);
+  /// constructs a quaternion corresponding to t's rotation component.
   quaternion(const tmatrix &m);
-  //quaternion(const triple &t) { r = 0; i = t(0); j = t(1); k = t(2); }
+
+  /// constructs a quaternion 
   quaternion(double d, const triple &t) { 
     r = d; i = t(0); j = t(1); k = t(2); 
   }
+
+  /// constructs a quaternion with the supplied components
   quaternion(double R, double I, double J, double K) {
     r = R; i = I; j = J; k = K;
   }
   
+  /// normalizes the quaternion
   void normalize(void);
-  friend quaternion normalize(const quaternion &q);
 
+  /// @name member overloaded operators
+  //@{
+  /// sets the quaternion to the zero rotation
   quaternion &operator=(int zero);
-  quaternion &operator=(const quaternion &q) {
-    bcopy(&q, this, sizeof(quaternion));
-    return *this;
-  }
-  quaternion &operator=(const matrix &q);
-  quaternion &operator=(const tmatrix &q);
 
+  /** sets q to the rotation represented by m.  m must be 3x3 or 4x4
+   * (in which case only the upper 3x3 block is used) and must represent
+   * a valid rotation. */
+  quaternion &operator=(const matrix &m);
+
+  /// sets q to the rotation component of m
+  quaternion &operator=(const tmatrix &m);
+
+  /// scalar multiplication
   quaternion &operator*=(double d);
+
+  /// scalar division
   quaternion &operator/=(double d);
 
+  /// returns the negatino of the quaternion
   quaternion operator-(void) const;
+  
+  /// returns the complement of the quaternion
   quaternion operator~(void) const;
+  //@}
+  
+  ///@name Friend functions and overloaded operators
+  //@{
+  /// returns a normalized copy of q
+  friend quaternion normalize(const quaternion &q);
 
+  /// addition operator
   friend quaternion operator+(const quaternion &q1, const quaternion &q2);
+
+  /// subtraction operator
   friend quaternion operator-(const quaternion &q1, const quaternion &q2);
+
+  /** multplies two quaternions in that funky quaternion way.  See the
+   * source code if you're interested in the actual operations. */
   friend quaternion operator*(const quaternion &q1, const quaternion &q2);
+
+  /// adds the quaternion (0, t) to q
   friend quaternion operator*(const quaternion &q, const triple &t);
+
+  /// multiplies the quaternion (0, t) by q
   friend quaternion operator*(const triple &t, const quaternion &q);
+
+  /// scalar multiplication operator
   friend quaternion operator*(const quaternion &q, double d);
+
+  /// scalar multiplication operator
   friend quaternion operator*(double d, const quaternion &q);
+
+  /// scalar division operator
   friend quaternion operator/(const quaternion &q, double d);
 
+  /// returns the magnitude of the quatenrion
   friend double abs(const quaternion &q);
+
+  /// returns the square of the magnitude of the quaternion
   friend double sqr(const quaternion &q);
+  //@}
 };
 
-/// generic matrix class
+
+/** generic matrix class.  Matrix elements are stored in row-major form
+ * (i.e. the first element in a matrix's array is for (row=0, col=0), the
+ * second element in the array is for (row=0, col=1), and so on.  Each
+ * matrix has a small amount of storage (determined by the constant 
+ * MATRIX_SPACE) so that small matrices do not require calls to new and
+ * delete.  Larger matrices allocate and deallocate dynamic memory.
+ */
 class matrix {
   friend tmatrix;
   friend triple;
@@ -233,57 +512,58 @@ class matrix {
   double *ptr;
 
 public:
+  /// constructs an uninitialized matrix
   matrix(void);
+
+  /// constructs an NxN matrix but does not initialize its elements
   matrix(int N);
+
+  /// constructs an Nr x Nc matrix and sets the elements to 0 if clear is 1
   matrix(int Nr, int Nc, int clear = 1);
+
+  /** constructs an Nr x Nc matrix and sets its elements to the values
+   * pointed to by data.  Data must hold Nr x Nc elements in row-major
+   * form. 
+   */
   matrix(int Nr, int Nc, const double *data);
+  /// copy constructor
   matrix(const matrix &other);
+
+  /// copy constructor
   matrix(const tmatrix &tm);
+
+  /** constructor for a 3x3 matrix corresponding to the rotation represented
+   * by q.
+   */
   matrix(const quaternion &q);
+
+  /// destructor
   ~matrix(void);
   
-  static matrix identity(int n);
+  /// returns an N x N identity matrix
+  static matrix identity(int N);
 
+  /// returns the number of rows in the matrix
   int nrows(void) const { return nr; }
+
+  /// returns the number of columns in the matrix
   int ncols(void) const { return nc; }
-  int isSquare(void) const { return nr == nc; }
 
-  void setSize(int r, int c);
-  void resize(int newRows, int newCols);
-  matrix &makeIdentity(void);    // ASSUMES MATRIX IS SQUARE
-  void print(FILE *fp) const;
-  inline void getRow(int r, double *data) const;
-  inline void getRow(int r, vector &v) const;
-  inline void getCol(int r, double *data) const;
-  inline void getCol(int r, vector &v) const;
-  inline void setRow(int r, const double *data);
-  inline void clearRow(int r);
-  inline void setSubRow(int r, int c0, int size, const double *data);
-  inline void setColumn(int c, const double *data);
-  inline void setSubColumn(int c, int r0, int size, const double *data);
-  void setBlock(const matrix &subM, int r, int c);
-  void copyBlock(const matrix &M, int destr, int destc,
-		 int mr0, int mc0, int mr1, int mc1);
-  void clearBlock(int r, int c, int nr, int nc);
-
-  int compose(double rx, double ry, double rz);
-  int decompose(double &rx, double &ry, double &rz);
-
-  void transpose(void); 
-  void negate(void);
-  friend matrix &transpose(matrix &dest, const matrix &src);
-  friend matrix transpose(const matrix &src);
-
-  friend int eliminateUnusedDims(matrix &dest, const matrix &src,
-				 int *unused, int &numUnused);
-
-  friend int restoreUnusedDims(matrix &dest, const matrix &src,
-			       int *unused);
-
+  /// returns a reference to element (r, c)
   double &operator()(int r, int c) { return ptr[r*nc+c]; }
+
+  /// returns a reference to element (r, c)
   double &elem(int r, int c) { return ptr[r*nc+c]; }
+
+  /** returns a pointer to the matrix's storage space.  Note that this
+   * space may either be part of the matrix's internal space, or may
+   * be dynamically allocated. */
   double *elem(void) { return ptr; }
+
+  /// returns a pointer to the element at (r, c)
   double *addr(int r, int c) { return ptr+r*nc+c; }
+
+  /// returns a poitner to the first element in the indicated row
   double *rowAddr(int row) { return ptr+nc*row; }
 
   const double &operator()(int r, int c) const { return ptr[r*nc+c]; }
@@ -292,48 +572,207 @@ public:
   const double *addr(int r, int c) const { return ptr+r*nc+c; }
   const double *rowAddr(int row) const { return ptr+nc*row; }
 
+  /// returns non-zero if the matrix is square, 0 if not
+  int isSquare(void) const { return nr == nc; }
+
+  /** resizes a matrix.  if the current size is not equal to the new
+   * size, then the contents of the matrix will likely be lost.
+   */
+  void resize(int newRows, int newCols);
+
+  /** sets the matrix to the identity matrix, maintaining current dimensions
+   * and <em>assuming the matrix is square</em>
+   */
+  matrix &makeIdentity(void);
+
+  /// prints the matrix to a file
+  void print(FILE *fp) const;
+
+  /// @name Row, column, and block operations
+  //@{ 
+
+  /// copies the r'th row into data
+  inline void getRow(int r, double *data) const;
+
+  /// copies the r'th row into v; assumes v has sufficient space
+  inline void getRow(int r, vector &v) const;
+
+  /// copies the c'th col into data
+  inline void getCol(int c, double *data) const;
+
+  /// copies the c'th col into v; assumes v has sufficient space
+  inline void getCol(int c, vector &v) const;
+
+  /// sets the r'th row to the elements pointed to by data
+  inline void setRow(int r, const double *data);
+
+  /// sets the r'th row to zero
+  inline void clearRow(int r);
+
+  /** Sets part of a row to the supplied values.  'size' entries starting
+   * at column 'c0' in row 'r' are set to the values pointed to by 'data'.
+   */
+  inline void setSubRow(int r, int c0, int size, const double *data);
+
+  /// sets the c'th column to the elements pointed to by data
+  inline void setColumn(int c, const double *data);
+
+  /** Sets part of a column to the supplied values.  'size' entries starting
+   * at row 'r0' in column 'c' are set to the values pointed to by 'data'.
+   */
+  inline void setSubColumn(int c, int r0, int size, const double *data);
+
+  /// sets the sub-block starting at (r, c) to subM
+  void setBlock(const matrix &subM, int r, int c);
+
+  /** copies the block ([mr0..mr1], [mc0..mc1]) into M starting at
+   * (destr, destc).
+   */
+  void copyBlock(const matrix &M, int destr, int destc,
+		 int mr0, int mc0, int mr1, int mc1);
+
+  /** sets an nr by nc block (starting at (r, c)) to zero
+  void clearBlock(int r, int c, int nr, int nc);
+  //@}
+
+  /** composes a 3x3 rotation matrix.  The matrix is equivalent to
+   * the product of three rotation matrices: rotZ(rz)*rotX(rx)*rotY(ry)
+   * where rotZ(rz) indicates a rotation about z by rz.  
+   */
+  int compose(double rx, double ry, double rz);
+
+  /** decomposes a 3x3 rotation matrix into the rotation angles
+   * as specified by matrix::compose.  The matrix must be 3x3.
+   */
+  int decompose(double &rx, double &ry, double &rz);
+
+  /** transposes the matrix.  Note that if the matrix is not square,
+   * some dynamic is temporarily allocated to use as a workspace.
+   * If you are concerned about performance, use the two-argument
+   * friend function transpose().
+   */
+  void transpose(void); 
+
+  /// negates all elements in the matrix
+  void negate(void);
+
+  /** sets a matrix to either the zero matrix or the identity matrix.
+   *  If zeroOrOne is 0, then the matrix will be zeroed; otherwise, it
+   * will be set to the identity matrix <em>assuming the matrix is
+   * square</em>.
+   */
   matrix &operator=(int zeroOrOne);
+
+  /// assignment operator
   matrix &operator=(const matrix &src); 
+
+  /** assignment operator.  Creates a 4x4 matrix with elements equal to those
+   * of src 
+   */
   matrix &operator=(const tmatrix &src); 
+  /** assignment operator.  Creates a 3x3 matrix corresponding to the 
+   * rotation represented by q. 
+   */
   matrix &operator=(const quaternion &q); 
+
+  /// scalar multiplication operator
   matrix &operator*=(double d);
+
+  /// matrix multiplication operator; computes (*this)*src
   matrix &operator*=(const matrix &src); 
+
+  /// addition operator
   matrix &operator+=(const matrix &src); 
+
+  /// subtraction operator
   matrix &operator-=(const matrix &src); 
 
+  /// @name Friend functions and operators
+  //@{
+  /// puts the transpose of src into dest, and returns a reference to dest
+  friend matrix &transpose(matrix &dest, const matrix &src);
+
+  /** returns the transpose of src.  Note that this may cause a lot of
+   * dynamic and/or stack space to be allocated and deallocated; if you
+   * are worried about performance, use the two-argument transpose()
+   * function.
+   */
+  friend matrix transpose(const matrix &src);
+
+  friend int eliminateUnusedDims(matrix &dest, const matrix &src,
+				 int *unused, int &numUnused);
+
+  friend int restoreUnusedDims(matrix &dest, const matrix &src,
+			       int *unused);
+
+  /// addition operator
   friend matrix operator+(matrix &m1, matrix &m2);
+
+  /// subtraction operator
   friend matrix operator-(matrix &m1, matrix &m2);
 
+  /// scalar multiplication operator
   friend matrix operator*(const matrix &m, double d);
+
+  /// scalar multiplication operator
   friend matrix operator*(double d, const matrix &m);
 
-  friend vector operator*(const matrix &m, const vector &t);
-  friend vector operator*(const vector &t, const matrix &m);
+  /** matrix-vector multiplication (i.e. m*v).  m must have number of columns
+   * equal to the number of elements in v. */
+  friend vector operator*(const matrix &m, const vector &v);
 
+  /** vector-matrix multiplication (i.e. transpose(v)*m).  m must have 
+   * number of columns equal to the number of elements in v. */
+  friend vector operator*(const vector &v, const matrix &m);
+
+  /// matrix-triple multiplication (i.e. m*t).  m must be 3x3.
   friend triple operator*(const matrix &m, const triple &t);
+
+  /// triple-matrix multiplication (i.e. transpose(t)*m).  m must be 3x3.
   friend triple operator*(const triple &t, const matrix &m);
 
+  /** equality operator.  Returns 1 if corresponding elements in a and b
+   * differ by no more than MATRIX_TOL. */
   friend int operator==(const matrix &a, const matrix &b);
+
+  /** matrix multiplication operator.  Note that this returns a temporary
+   * matrix, so if you're worried about performance then you should use
+   * mmult() instead. */
   friend matrix operator *(const matrix &m1, const matrix &m2);
+
+  /// computes result = a*b
   friend int mmult(matrix &result, const matrix &a, const matrix &b);
+
+  /** computes result = a*b, treating the rows of a and columns of b 
+   * indicated by ignoredRows and ignoredColumns, respectively, as 0. 
+   */
   friend int mmult(matrix &result, const matrix &a, const matrix &b,
 		   int *ignoredR, int *ignoredC);
-  // computes result = A*transpose(B)
+
+  /// computes result = A*transpose(B)
   friend int mmultTranspose(matrix &result, const matrix &A, const matrix &B);
-  // multiplies M by the diagonal matrix represented by D
+
+  /// multiplies M by the diagonal matrix represented by D
   friend int diagMatrixMult(matrix &M, const vector &D);
 
+  /// computes the outer product of v1 and v2 (i.e. v1*transpose(v2))
   friend int outerProduct(matrix &result, const vector &v1, const vector &v2);
+
+  /// computes the outer product of v1 and v2 (i.e. v1*transpose(v2))
   friend int outerProduct(matrix &result, const triple &v1, const triple &v2);
 
-  // inverse() code taken from Andrew Wilmott's (ajw@cs.cmu.edu)
-  // SVL library 
-  // http://www.cs.cmu.edu/afs/cs/user/ajw/www/software/index.html#VL
+  /** Computes the inverse of a matrix.
+   * inverse() code adapted from Andrew Wilmott's (ajw@cs.cmu.edu)
+   * SVL library 
+   * http://www.cs.cmu.edu/afs/cs/user/ajw/www/software/index.html#VL
+   */
   friend int inverse(matrix &result, const matrix &m, int *unused = NULL,
 		     double *det = NULL,
 		     double singTol = MATRIX_TOL);  
+  //@}
 };
 
+
 /**
  * The tmatrix is a representation of a subset of 4x4 homogeneous
  * transformation matrices.  Currently, only rotation and translation
@@ -348,66 +787,152 @@ public:
 
 class tmatrix {
 public:
+  /// the tmatrix's elements, stored in row-major format
   double m[16];
 
+  /// enumerated type used for indicating an axis
   enum axis {x, y, z};
+  
+  /// enumerated type used for indicating a transformation type
   enum transformation {translate, rpy};
 
+  /// the identity tmatrix
   static tmatrix identity;
 
+  /// constructor for an identity tmatrix
   tmatrix(void);
+
+  /// constructor for a tmatrix with the supplied elements
   tmatrix(const double d[16]);
+
+  /// constructor for a tmatrix with the supplied elements
   tmatrix(const float f[16]);
+
+  /** constructor for a tmatrix representing a rotation of 'd' radians about 
+   * the indicated axis. */
   tmatrix(axis a, double d);
+
+  /** constructor for a tmatrix corresponding to the rotation represented by
+   * q 
+   */
   tmatrix(const quaternion &q);
+
+  /** constructor for a tmatrix corresponding to the rotation represented by
+   * 'q', followed by a translation of 't'
+   */
   tmatrix(const quaternion &q, const triple &t);
+
+  /** constructor for a tmatrix corresponding to either a rotation or
+   * translation.  if 't' is tmatrix::rpy, a transformation tmatrix is 
+   * constructed equivalent to rot(z, d1)*rot(x, d2)*rot(y, d3) where
+   * rot(u, v) specifies a rotation of v radians about the
+   * axis u.  if mode is tmatrix::translate, then a translation tmatrix
+   * with tx = d1, ty = d2, and tz = d3 is constructed. 
+   */
   tmatrix(transformation t, double x, double y, double z);
+
+  /** constructor for a tmatrix equivalent to
+   * tmatrix(tmatrix::rpy, roll, pitch, yaw) multiplied by
+   * tmatrix(tmatrix::translate, xtrans, ytrans, ztrans). */
   tmatrix(double rx, double ry, double rz,
 	  double xtrans, double ytrans, double ztrans);
 
+  /// sets the tmatrix's elements to the supplied values
   void set(double d[16]);
+
+  /// sets the tmatrix's elements to the supplied values
   void set(float f[16]);
 
+  /// returns a reference to the element at (r, c)
   double &operator()(int r, int c) { return m[(r<<2)+c]; }
+
+  /// returns a pointer to the i'th row
   double *operator[] (const int i) { return &m[i<<2]; }
+
+  /// returns a pointer to the tmatrix's array
   operator double *(void) { return m; }
 
   const double *operator[] (const int i) const { return &m[i<<2]; }
   operator const double *(void) const { return (const double *)m; }
   double operator()(int r, int c) const { return m[(r<<2)+c]; }
 
+  /** computes the inverse of the tmatrix and stores it in m, <em>assuming
+   * the tmatrix is composed purely of rotations and translations</em>
+   */
   void getInverse(tmatrix &m);
+
+  /** inverts the tmatrix, <em>assuming the tmatrix is composed purely of 
+   * rotations and translations</em>
+   */
   void invert(void);
+
+  /** decomposes a 3x3 rotation matrix into the rotation angles
+   * as specified by matrix::compose.  The matrix must be 3x3.
+   */
   void decompose(double &rx, double &ry, double &rz,
                 double &xtrans, double &ytrans, double &ztrans) const;
+
+  /// decomposes the tmatrix into its rotation and translation components
   void decompose(matrix &r, triple &t);
+
+  /// copies the matrix to the supplied storage
   void dump(double d[16]) const;
+
+  /// copies the matrix elements to the supplied storage
   void dump(float f[16]) const;
 
+  /// prints the matrix to a file in a human-readable format
   void print(FILE *fp) const;
+
+  /** prints the matrix to a file in a format readable by read().  <em>NOTE:
+   * some loss of precision may occur!</em> */
   void write(FILE *outfile) const;
+
+  /** reads a matrix from a file in a format produced by write(). <em>NOTE:
+   * some loss of precision may occur!</em> */
   int read(FILE *infile);
   
+  /// returns the transpose of the tmatrix in d. 
   void getTranspose(double d[16]);
+
+  /// returns the transpose of the tmatrix in d
   void getTranspose(float f[16]);
+
+  /// returns the inverse of m
   static tmatrix inverse(const tmatrix &m);
+
+  /// returns the determinant of m
   static double determinant(const tmatrix &m);
 
+  /// post-multiplies the current tmatrix by m2 (e.g. *this = (*this)*m2;)
   tmatrix &operator*=(const tmatrix &m2);
+
+  /// assignment operator
   tmatrix &operator=(const tmatrix &tm);
+
+  /** assignment operator.  if m is 3x3, then only the rotation portion
+   * of the tmatrix is copied from m and the translation portion is set
+   * to zero.  m is not checked to ensure that it represents
+   * a valid rigid-body transformation. 
+   */
   tmatrix &operator=(const matrix &m);
+
+  /** assignment operator.  sets the tmatrix's rotation component to the
+   * rotation represented by q, and sets the translation component to 0. 
+   */
   tmatrix &operator=(const quaternion &q);
 
   friend tmatrix operator*(const tmatrix &m1, const tmatrix &m2);
 };
 
-//////////////////////////////////////////////////////////////////////
+
+//######################################################################
 //
 // triple inline functions
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
-// triple constructors */
+// triple constructors 
 // input: none
 // output: returns a triple instance with all coordinates equal to
 //         zero.
@@ -453,8 +978,8 @@ inline triple::triple(const quaternion &q) {
 }
 
 inline void triple::normalize(void) {
-  double l = 1.0/sqrt(v[0]*v[0] + v[1]*v[1] + v[2]*v[2]);
-  v[0] *= l; v[1] *= l; v[2] *= l;
+  double l = sqrt(v[0]*v[0] + v[1]*v[1] + v[2]*v[2]);
+  v[0] /= l; v[1] /= l; v[2] /= l;
 }
 
 // output: the magnitude of the triple */
@@ -572,8 +1097,7 @@ inline triple operator*(double d, const triple &v) {
 // assumptions: the double must not be equal to zero
 // on error: returns a zero triple 
 inline triple operator/(const triple &v, double d) {
-  if (d != 0.0) d = 1.0/d;  /* ERRCHK */
-  return triple(v(0)*d, v(1)*d, v(2)*d);
+  return triple(v(0)/d, v(1)/d, v(2)/d);
 }
 
 // input: an instance of a triple
@@ -643,10 +1167,7 @@ inline triple &triple::operator*=(double d) {
 // assumptions: d must be nonzero
 // on error: returns a zero triple 
 inline triple &triple::operator/=(double d) {
-  if (d != 0.0) {
-    d = 1.0/d;
-    v[0] *= d; v[1] *= d; v[2] *= d;
-  }
+  v[0] /= d; v[1] /= d; v[2] /= d;
   return *this; 
 }
 
@@ -654,11 +1175,12 @@ inline void triple::print(FILE *outfile) const {
   fprintf(outfile, "(%f %f %f)", v[0], v[1], v[2]);
 }
 
-//////////////////////////////////////////////////////////////////////
+
+//######################################################################
 //
 // vector inline functions
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 // vector constructors 
 // input: none
@@ -769,10 +1291,7 @@ inline double sqr(const vector &v) {
 
 inline void vector::normalize(void) {
   double l = abs(*this);
-  if (l != 0.0) {
-    l = 1.0/l;
-    for (int i = 0; i < n; i++) ptr[i] *= l;
-  }
+  for (int i = 0; i < n; i++) ptr[i] /= l;
 }
 
 inline void vector::negate(void) {
@@ -947,10 +1466,9 @@ inline vector operator*(double d, const vector &v) {
 // assumptions: the double must not be equal to zero
 // on error: returns a zero vector 
 inline vector operator/(const vector &v, double d) {
-  if (d != 0.0) d = 1.0/d;  /* ERRCHK */
   vector v2(v.n);
 
-  for (int i = 0; i < v.n; i++) v2.ptr[i] = v.ptr[i]*d;
+  for (int i = 0; i < v.n; i++) v2.ptr[i] = v.ptr[i]/d;
   return v2;
 }
 
@@ -1019,10 +1537,7 @@ inline vector &vector::operator*=(double d) {
 // assumptions: d must be nonzero
 // on error: returns a zero vector 
 inline vector &vector::operator/=(double d) {
-  if (d != 0.0) {
-    d = 1.0/d;
-    for (int i = 0; i < n; i++) ptr[i] *= d;
-  }
+  for (int i = 0; i < n; i++) ptr[i] /= d;
   return *this; 
 }
 
@@ -1034,9 +1549,10 @@ inline void vector::print(FILE *outfile) const {
   fprintf(outfile, ")");
 }
 
-//////////////////////////////////////////////////////////////////////
+
+//######################################################################
 // quaternion foo
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 inline quaternion::quaternion(int zero) { 
   if (zero != 0) {
@@ -1060,13 +1576,13 @@ inline quaternion quaternion::operator-(void) const {
 }
 
 inline quaternion quaternion::operator~(void) const {
-  double d = 1.0/sqrt(r*r + i*i + j*j + k*k);
-  return quaternion(r*d, -i*d, -j*d, -k*d);
+  double d = sqrt(r*r + i*i + j*j + k*k);
+  return quaternion(r/d, -i/d, -j/d, -k/d);
 }
 
 inline void quaternion::normalize(void) {
-  double d = 1.0/sqrt(r*r + i*i + j*j + k*k);
-  r *= d; i *= d; j *= d; k *= d;
+  double d = sqrt(r*r + i*i + j*j + k*k);
+  r /= d; i /= d; j /= d; k /= d;
 }
 
 inline quaternion normalize(const quaternion &q) {
@@ -1079,14 +1595,12 @@ inline quaternion &quaternion::operator*=(double d) {
 }
 
 inline quaternion &quaternion::operator/=(double d) {
-  d = 1.0/d;
-  r *= d; i *= d; j *= d; k *= d;
+  r /= d; i /= d; j /= d; k /= d;
   return *this;
 }
 
 inline quaternion operator/(const quaternion &q, double d) {
-  d = 1.0/d;
-  return quaternion(q.r*d, q.i*d, q.j*d, q.k*d);
+  return quaternion(q.r/d, q.i/d, q.j/d, q.k/d);
 }
 
 inline quaternion operator+(const quaternion &q1, const quaternion &q2) {
@@ -1134,9 +1648,10 @@ inline double sqr(const quaternion &q) {
   return q.r*q.r + q.i*q.i + q.j*q.j + q.k*q.k;
 }
 
-//////////////////////////////////////////////////////////////////////
+
+//######################################################################
 // matrix foo
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 inline matrix &matrix::operator*=(double d) {
   for (int i = 0; i < nr*nc; i++) {
@@ -1228,8 +1743,7 @@ inline tmatrix &tmatrix::operator=(const tmatrix &other) {
   return *this;
 }
 
-/* input: a tmatrix and a position
- * output: the position premultiplied by the tmatrix */
+/// multiplies two tmatrices
 inline triple operator*(const tmatrix &m, const triple &t) {
   return triple(t.v[0]*m.m[0] + t.v[1]*m.m[1] + t.v[2]*m.m[2] + m.m[3],
 		t.v[0]*m.m[4] + t.v[1]*m.m[5] + t.v[2]*m.m[6] + m.m[7],

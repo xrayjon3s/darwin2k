@@ -23,7 +23,7 @@
 /*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
 /* @name dyno.h. 
- * This header contains definitions for the core classes in the dyno
+ * @doc This header contains definitions for the core classes in the dyno
  * library: <ul>
  * <li> assembly
  * <li> connection

@@ -358,7 +358,7 @@ triple computeOmega(quaternion q0, quaternion q1, double dt) {
   return q0 * omega * q0_inv;
 }
 
-void printMvector(const vector &v, int numDigits) {
+void printVector(const vector &v, int numDigits) {
   const char *fmt;
   char str[30];
   if (numDigits == 3) {

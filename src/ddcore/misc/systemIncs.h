@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
@@ -18,12 +18,14 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 #ifndef INCsystemIncs_h
 #define INCsystemIncs_h
 
 /*MAKEDOC++ */
+
+/// @name systemIncs.h - includes system-specific header files.
 
 #ifdef HAVE_CONFIG_H
 # include <config.h>

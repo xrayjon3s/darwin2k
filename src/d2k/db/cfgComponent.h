@@ -20,6 +20,8 @@
 //
 //////////////////////////////////////////////////////////////////////
 
+/*MAKEDOC++*/
+
 #ifndef INCcfgComponent_h
 #define INCcfgComponent_h
 
@@ -35,6 +37,11 @@ class configuration;
 class evaluator;
 class param;
 
+/** cfgComponent - runtime objects that are created by evComponents or
+ * modules.  For example, a sensor that is part of a module can be
+ * implemented as a cfgComponent, and the sensor will be updated at
+ * each simulation timestep. */
+
 class cfgComponent : public synObject {
 protected:
   cfgComponent(configuration *Cfg, synObject *Owner) { 
@@ -43,34 +50,46 @@ protected:
   }
 
 public:
+  /// the creator or owner of the component
   synObject *owner;
-  evaluator *ev;
+
+  /// the configuration of which the cfgComponent is a part
   configuration *cfg;
+
+  /// the evaluator simulating the configuration
+  evaluator *ev;
+
+  /// an optional name for the component
   const char *label;
+
+  /// indicates whether the cfgComponent is currently active
   int active;
 
   MAKE_COVER_FUNCTIONS_NO_CONS(cfgComponent);
   DECLARE_PARENT_CLASS(synObject);
 
+  /// destructor
   ~cfgComponent(void) {
     cfg->removeCfgComponent(this);
   }
 
-  //////////////////////////////////////////////////////////////////////
-  // virtual int init(void)
-  //   performs initialization; called after modules and all cfgComponents
-  //   have been instantiated, and after evComponent::init() is called.
-  //   this allows evComponents to create cfgComponents too.
-  //
-  //   returns 1 on success, 0 on failure
-  //////////////////////////////////////////////////////////////////////
+  /**   performs class-specific initialization. 
+   * This method is called after modules and all cfgComponents
+   * have been instantiated, and after evComponent::init() is called.
+   * This allows evComponents to create cfgComponents too.
+   *
+   *  @return Returns 1 on success, 0 on failure
+   */
   virtual int init(void) { return 1; }
 
-  //////////////////////////////////////////////////////////////////////
-  // virtual int update(int &violated) { return 1; }
-  //   this function is called each time step of simulation to 
-  //   allow the cfgComponent to update state-dependent variables
-  //////////////////////////////////////////////////////////////////////
+
+  /** This function is called each time step of simulation to 
+   * allow the cfgComponent to update state-dependent variables.
+   * If a condition is detected that requires the simulation to
+   * be backed up to a previous timestep, violated should be 
+   * set to -1 by this method.  Otherwise, it should be set to
+   * 0.
+   */
   virtual int update(int &violated) { violated = 0; return 1; }
 };
 

@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
@@ -18,7 +18,9 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+
+/*MAKEDOC++*/
 
 #ifndef INCpidController_h
 #define INCpidController_h
@@ -29,18 +31,46 @@
 # include <darwin2k/controller.h>
 #endif
 
+/** a controller for doing joint-space PID control.  Users may also want
+ * to check out the jointController, which is much more flexible than
+ * the pidController.  The pidController doesn't usefully read gains
+ * from files, so an evaluator or evComponent (or other user-supplied
+ * code) must set the gains to get any useful behavior out of the
+ * controller.  The controller has different sets of gains for
+ * computing torque and acceleratio commands.
+ */
 class pidController : public controller {
 public:
-  vector akp, akd, aki;        // gains for acceleration
-  vector kp, kd, ki;           // gains for torque
+
+  /// position gain for acceleration commands
+  vector akp;
+
+  /// derivative gain for acceleration commands
+  vector akd;
+
+  /// integral gain for acceleration commands
+  vector aki;
+
+  /// position gain for joint torque/force commands
+  vector kp;
+
+  /// derivative gain for joint torque/force commands
+  vector kd;
+
+  /// integral gain for joint torque/force commands
+  vector ki;           
+
+  /// vector of position setpoints
   vector pos;
+
+  /// vector of velocity setpoints. Defaults to 0.
   vector vel;
+
   vector e, edot, esum;
   int size;
   int alwaysUpdate;
   double lastError;
 
-  // constructor
   MAKE_COVER_FUNCTIONS(pidController);
   DECLARE_PARENT_CLASS(controller);
 
@@ -54,12 +84,34 @@ public:
   virtual int computeAccelerationCommand(double currentTime);
   virtual int madeProgress(double currentTime);
 
-  // new for pidController
+  /// sets the gains for acceleration commands for all DOFs
   virtual int setAccelerationGains(double kp, double kd, double ki);
+
+  /** sets the gains for torque commands for all DOFs
+   * the derivative and integral gains are set to 2*sqrt(kp)
+   * and kp/100, respectively
+   */
   virtual int setTorqueGains(double kp, double kd, double ki);
+
+  /** sets the gains for acceleration commands for all DOFs
+   * the derivative and integral gains are set to 2*sqrt(kp)
+   * and kp/100, respectively
+   */
   virtual int setAccelerationGains(double kp);
+
+  /// sets the gains for acceleration commands for all DOFs
   virtual int setTorqueGains(double kp);
+
+  /** sets the gains for acceleration commands for a specific DOF.  
+   * the derivative and integral gains are set to 2*sqrt(kp)
+   * and kp/100, respectively
+   */
   virtual int setAccelerationGains(int i, double kp);
+
+  /** sets the gains for torque commands for a specific DOF
+   * the derivative and integral gains are set to 2*sqrt(kp)
+   * and kp/100, respectively
+   */
   virtual int setTorqueGains(int i, double kp);
 };
 

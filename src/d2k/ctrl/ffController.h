@@ -20,6 +20,8 @@
 //
 //////////////////////////////////////////////////////////////////////
 
+/*MAKEDOC++*/
+
 #ifndef INCffController_h
 #define INCffController_h
 
@@ -29,6 +31,14 @@
 # include <darwin2k/sriController.h>
 #endif
 
+/** an SRI-based controller for free-flying robots.  This controller
+ * is similar to the sriController, but uses the robot's dynamic
+ * equations to compute joint torque commands that will cause the
+ * desired end effector motions even when the robot's base is passively.
+ * The interface for the ffController is identical to that of the
+ * sriController; no class-specific variables are read from p-files or
+ * task parameters. 
+ */
 class ffController : public sriController {
 public:
   matrix Mcc, Mbc, Mcb, Mbb;

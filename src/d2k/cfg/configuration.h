@@ -1110,10 +1110,27 @@ public:
 
   void allocateCommands(void);
   void allocateJacobian(void);
+
+  /// associates p with the indicated end effector
   int setToolPath(int toolIndex, genericPath *p);
+
+  /// associates p with the indicated end effector
   int setToolPath(endPointRec *pt, genericPath *p);
+
+  /** rigidly attaches pl to the indicated end effector.  Note
+   * that the current pose of pl relative to the end effector will
+   * be preserved; thus, callers should first call 
+   * payload::alignConnectorToPose() to ensure that one of the payload's
+   * connectors is aligned with the tool's TCP */
   int setPayload(int toolIndex, payload *pl);
+
+  /** rigidly attaches pl to the indicated end effector.  Note
+   * that the current pose of pl relative to the end effector will
+   * be preserved; thus, callers should first call 
+   * payload::alignConnectorToPose() to ensure that one of the payload's
+   * connectors is aligned with the tool's TCP */
   int setPayload(endPointRec *pt, payload *pl);
+
   /// computes the jacobian for the configuration, storing it in J
   int computeJacobian(void);
 
@@ -1121,12 +1138,42 @@ public:
   int computeJacobian(matrix &Jc, serialChain *c, link *l, 
 		      const triple &xlink, int includeRotations);
 
+  /** sets the relative cost for moving serial chains.
+   * This can be used with jacobian control to cause serial
+   * chain DOFs to be moved in preference to base DOFs when
+   * kinematic redundancy exists. */
   void setChainCost(double c);
+
+  /** sets the relative cost for moving base DOFs.
+   * This can be used with jacobian control to cause base
+   * DOFs to be moved in preference to serial chain DOFs when
+   * kinematic redundancy exists. */
   void setBaseCost(double c);
-  void getCostVector(vector &) const;
-  void getMaxVelocityVector(vector &);
+
+  /// returns the cost for each DOF in v
+  void getCostVector(vector &v) const;
+
+  /// returns the maximum velocity for each DOF in v
+  void getMaxVelocityVector(vector &v);
+
+  /** locks or unlocks all joints contributing to motion of an end effector.
+   * val determines whether joints should be locked (1) or unlocked (0).
+   * If recurse is 0, then only those joints in the serial chain
+   * containing the end effector are locked (or unlocked); if 1, then all 
+   * joints in the mechanism that cause the end effector to move are locked
+   * (or unlocked)
+   */
   int setLockFromEndpoint(int endPt, int val, int recurse);
+  /** locks or unlocks all joints contributing to motion of an end effector.
+   * val determines whether joints should be locked (1) or unlocked (0).
+   * If recurse is 0, then only those joints in the serial chain
+   * containing the end effector are locked (or unlocked); if 1, then all 
+   * joints in the mechanism that cause the end effector to move are locked
+   * (or unlocked)
+   */
   int setLockFromEndpoint(endPointRec *endPt, int val, int recurse);
+
+  /// unlocks any joints in the mechanism that are currently locked
   int clearLock(void);
 
   //@}
@@ -1175,12 +1222,13 @@ public:
   //##############################
   // deflections
   //##############################
+
   double checkInternalForces(void);
+
+  /// computes the sum of end effector deflections due to applied forces.
   int computeDeflections(double &linearDeflection, double &angularDeflection);
 
-  //##############################
   /// @name miscellaneous
-  //##############################
   //@{
 
   /// computes the mass and center of gravity of the configuration.
@@ -1200,26 +1248,23 @@ public:
   //@}
 
   /// @name cfgComponents
-  //@{
 
-  /// initComponents
+  /// initializes cfgComponents
   int initComponents(void);
 
-  /// updateComponents
+  /// calls update() for all cfgComponents.
   int updateComponents(int &violated);
 
-  /// addCfgComponent
+  /// adds a cfgComponent to a configuration
   void addCfgComponent(cfgComponent *cc) {
     cfgComponents->addPtr(cc);
   }
 
-  /// removeCfgComponent
+  /// removes a cfgComponent from a configuration
   int removeCfgComponent(cfgComponent *cc) {
     return (cfgComponents->removePtr(cc) == -1 ? 0 : 1);
   }
 
-  //@}
-  
   /// equality operator; checks module graph, but ignores mechanism
   friend int operator==(const configuration &cfg1, const configuration &cfg2);
 

@@ -35,7 +35,6 @@ DEFINE_CLASS_ID(payload);
 payload::payload(void) {
   connectors = new ptrList(2);
   l = new link;
-  b = NULL;
   cd = NULL;
   initialQ = 0;
   originPos = 0;
@@ -58,13 +57,11 @@ payload::~payload(void) {
     }
     delete l;
   }
-  if (b) delete b;
+
 }
 
 int payload::readParams(paramParser *p) {
   const char *geometryFilename;
-  float colors[3] = {1, 1, 0};
-  int perPolyColors = 0;
 
   p->QGET_INT(verboseLevel);
   if (readFromFile() && !p->GET_STRING(geometryFilename)) {
@@ -74,23 +71,12 @@ int payload::readParams(paramParser *p) {
 
     return 0;
   }
-  p->getDouble("originPosX", originPos(0), 1);
-  p->getDouble("originPosY", originPos(1), 1);
-  p->getDouble("originPosZ", originPos(2), 1);
-
-  p->getDouble("initialQR", initialQ.r, 1);
-  p->getDouble("initialQI", initialQ.i, 1);
-  p->getDouble("initialQJ", initialQ.j, 1);
-  p->getDouble("initialQK", initialQ.k, 1);
-  p->QGET_INT(perPolyColors);
-  p->getFloat("colorR", colors[0], 1);
-  p->getFloat("colorG", colors[1], 1);
-  p->getFloat("colorB", colors[2], 1);
+  p->QGET_TRIPLE(originPos);
+  p->QGET_QUATERNION(initialQ);
 
   normalize(initialQ);
 
-  return (!readFromFile() || 
-	  initFromFile(geometryFilename, perPolyColors ? NULL : colors));
+  return (!readFromFile() || initFromFile(geometryFilename));
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -255,7 +241,7 @@ connector *payload::getConnectorById(int id) {
   return NULL;
 }
 
-int payload::initFromFile(const char *filename, const float *color) {
+int payload::initFromFile(const char *filename) {
   int i, k, numConnectors, numPolys;
   double density;
 

@@ -28,6 +28,8 @@
 class module;
 class baseModule;
 
+
+/// abstract base class for base modules that don't use components
 class nonComponentBase : public baseModule {
 public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(nonComponentBaseModule);
@@ -42,6 +44,20 @@ public:
   virtual double actuatorInertia(int) const { return 0; }
 };
 
+/** a fixed base for manipulators.  The base is a box with the center
+ * of its lower base at a specified location, and having a specified
+ * x, y, and z size. Parameters: <ul>
+ * <li> 0 - base X location
+ * <li> 1 - base Y location
+ * <li> 2 - base Z location
+ * <li> 3 - not used
+ * <li> 4 - not used
+ * <li> 5 - not used
+ * <li> 6 - base X size
+ * <li> 7 - base Y size
+ * <li> 8 - base Z size
+ * </ul>
+ */
 class fixedBase : public nonComponentBase {
 public:
   enum { BASE_X, BASE_Y, BASE_Z, ROT_X, ROT_Y, ROT_Z, X_SIZE, Y_SIZE, Z_SIZE };
@@ -55,6 +71,13 @@ public:
   virtual int createGeometry(handedness which);
 };
 
+/** a free-flying base with 2 connectors.  The base's geometry is a 
+ * box with connectors on the +/-Z faces. Parameters:<ul>
+ * <li> X size
+ * <li> Y size
+ * <li> Z size
+ * </ul>
+ */
 class testBase : public nonComponentBase {
 public:
   MAKE_COVER_FUNCTIONS(testBase);
@@ -76,11 +99,23 @@ public:
   virtual int integrateCommand(double *cmd, double *state, double *newState);
 };
 
+/** a free-flying base for robots without specialized bases.  This
+ * module does not have any geometry apart from two coincident connectors,
+ * and it allows configuration geometry to be build entirely from
+ * non-base modules. Parameters: </ul>
+ * <li> 0 - indicates the endpoint that should be treated as the
+ * configuration's root link
+ * </ul>
+ */
 class virtualBase : public nonComponentBase {
 public:
   MAKE_COVER_FUNCTIONS(virtualBase);
   DECLARE_PARENT_CLASS(nonComponentBase);
+
+  /// the index of the end effector link to use as the mechanism root link
   int whichEndPoint;
+
+  /// the desired root link
   link *desiredRoot;
 
   virtual link *getDesiredRootLink(void);
@@ -92,12 +127,14 @@ public:
   virtual int numConnectors(void) const { return 2; }
 };
 
-// Parameters:
-//    0 - chassis length
-//    1 - chassis width
-//    2 - chassis height
-//    3 - front-to-back location of connector
-//    4 - wheel radius
+/** Generic four-wheeled base module for kinematic simulation.
+ * Parameters: <ul>
+ *<li> 0 - chassis length
+ *<li> 1 - chassis width
+ *<li> 2 - chassis height
+ *<li> 3 - front-to-back location of connector
+ *<li> 4 - wheel radius
+ */
 class offroadChassis : public nonComponentBase {
 public:
   triple refPt;         // center of front axle
@@ -123,6 +160,9 @@ public:
   virtual int integrateCommand(double *cmd, double *state, double *newState);
 };
 
+/** 4-wheel offroad chassis with 4-wheel drive and steering for kinematic
+ * simulation. 
+ */
 class offroadChassis4WS : public offroadChassis {
 public:
   MAKE_COVER_FUNCTIONS(offroadChassis4WS);
@@ -140,6 +180,8 @@ public:
   virtual int integrateCommand(double *cmd, double *state, double *newState);
 };
 
+/** 4-wheel kinematic base with Mecanum omnidirectional, holonomic wheels
+ */
 class mechanumBase : public offroadChassis {
 public:
   MAKE_COVER_FUNCTIONS(mechanumBase);

@@ -21,10 +21,14 @@
 //######################################################################
 
 
-/*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
 #ifndef INCsvals_h
 #define INCsvals_h
+
+/*MAKEDOC++ -- this comment causes doc++ to be run on this file */
+
+/// @name dynoSvals.h - s-val classes and operators
+//@{
 
 // change the value of DYNO_SVAL_DEBUG to 1 if you want debugging checks
 // enabled (a bunch of printfs and a slight performance hit) or 0 if not
@@ -823,105 +827,8 @@ public:
   virtual void printExpr(void);
 };
 
-#if 0
-//######################################################################
-//
-//  svContext
-//
-//  some notes on indices: joints run from 0 to n; links from 0 to n+1.
-//  joint i is before link i+1 in the chain (i.e. link 0 is the base,
-//  then joint 0, then link i+1...)
-//
-//######################################################################
-class svContext {
-public:
-  int nj;
-  int dim, max;
-  int numEndPoints;
-  svTripleResult **F, **N, **f, **n;             // i -> link[i] (joint[i-1])
-  svTripleResult **vDot, **vcDot, **omegaDot;    // i -> link[i]
-  svScalarResult **torque;                       // i -> joint[i] (link[i+1])
-  svScalar **thetaDotDot;
-  svTripleResult **toolTorqueSum,           
-    **toolForceSum;    
-  svTripleResult **toolTorque,           
-    **toolForce;    
-  svTripleResult **payloadTorque, 
-    **payloadForce;
-  svTriple **appliedForce,
-    **appliedTorque;
-  svTriple *baseAcceleration,     // from parent chain
-    *baseOmegaDot; 
-  svMultOp1 **payloadMA;
-  svTripleMatrixMult **payloadIW;
 
-  double *damping;                // i -> joint[i]
-  double *thetaDot;               // i -> joint[i]
-  double *actI;                   // i -> joint[i]
-  triple *omega;                  // i -> link[i]
-  triple *vDotTerms, *vcDotTerms, *omegaDotTerms;  // [i] -> link[i]
-  triple *inertialGunk;                            // [i] -> link[i]
-  triple *pc, *p;                        // pc[i], p[i] -> link [i]
-  triple *v1;
-  triple *endPtPos, *endPtGunk, *endPtGunk2; // all indexed by endpoint
-  triple *plMass;
-  matrix **plI;
-  int *toolFlags; // toolFlags[i]: bit 0 = use payload, bit 1 = applied force
-
-  svContext(int numLinks, int totalJoints, int numEndPoints);
-  ~svContext(void);
-  
-  void setNames(void);
-  void freeNames(void);
-  void print(int printValue = 0);
-  void printFlags(void);
-  void printDirty(void);
-  void printCollapsed(vector &acc, int addConst = 1);
-  void eval(int onlyConst = 0, int *evalFlag = NULL);
-  void setDirtyFlags(void);
-  void resize(int newSize);
-  int updateFlags(void);
-};
-
-class svBaseContext {
-public:
-  int nj;
-  int numBaseChains;
-  svTripleResult *F;
-  svTripleResult *N; 
-  svTripleResult *f; 
-  svTripleResult *n;
-  svTripleResult *chainForceSum;
-  svTripleResult *chainTorqueSum;
-  svTriple *xDotDot, *thetaDotDot;                      
-  svTripleResult *vDot, *omegaDot;                      
-  svTripleResult **chainAcceleration;                   // indexed by chain
-  svTripleResult **chainTorque, **chainForce;           // indexed by chain
-  svTriple *baseAcceleration, *baseOmegaDot;            // for entire robot
-
-  double m;
-  matrix *I;
-  triple inertialGunk;
-  triple xDot, omega;
-  triple com;
-  triple *chainPos;            // pos'n of 1st joint, indexed by chain
-  triple *chainAccelTerms;     // acc of 1st joint, indexed by chain
-
-  svBaseContext(int numDOF, int totalDOF, int numBaseChains);
-  ~svBaseContext(void);
-  
-  void setNames(void);
-  void freeNames(void);
-  void print(int printValue = 0);
-  void printFlags(void);
-  void printDirty(void);
-  void printCollapsed(vector &acc, int addConst = 1);
-  void eval(int onlyConst = 0);
-  void setDirtyFlags(void);
-  void resize(int newSize);
-  int updateFlags(void);
-};
-#endif
+//@}
 
 #endif /* INCsvals_h */
 

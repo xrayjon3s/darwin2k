@@ -470,6 +470,15 @@ int evaluator::update(int &violated, int shortCircuit) {
   violated = 0;
 
   cfg->updateConstraintDynamicValues();
+  if (!cfg->updateComponents(violated)) {
+    logError("evaluator::update");
+    logPrintf("  configuration::updateComponents() failed\n");
+    return 0;
+  }
+  if (shortCircuit && violated < 0) {
+    violated = -1;
+    return 1;
+  }
 
   for (int i = 0; i < evComponents.n; i++) {
     evComponent *c = getEvComponent(i);

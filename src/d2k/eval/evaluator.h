@@ -22,6 +22,7 @@
 
 /*MAKEDOC++ - causes doc++ to parse the comments in this file */
 
+
 #ifndef INCevaluator_h
 #define INCevaluator_h
 
@@ -50,9 +51,41 @@ class synDisplay;
 
 extern paramParser EVparser;
 
+/** @name evaluator.h - Class definitions for evaluator base class.
+ */
+
 /** base class for robot simulation and evaluation.  Evaluators perform
  * simulation book-keeping (such as allocating dynamicSystems and 
- * instantiating configurations) and coordinate multiple evComponents.
+ * instantiating configurations), coordinate multiple evComponents,
+ * and keep track of the metrics being used to evaluate configurations.
+ * <p>
+ * All of the above functionality is present in the evaluator base
+ * class.  Derived classes can take advantage of this functionality
+ * while overriding the evaluateConfiguration() method, which allows
+ * the user to write application-specific simulation control (such
+ * as sequentially simulating multiple scenarios, or changing
+ * controllers as the simulation progresses).  If no special interactions
+ * with (or between) evComponents is required, then the user
+ * can just use the evaluator to perform initialization and bookkeeping.
+ * In this case, the user can access the evaluator's dynamicSystem (ds)
+ * to control the physical simulation directly.
+ * <p>
+ * <u>Virtual methods for derived classes</u>
+ * Derived evaluators may override the following methods:
+ * <ul>
+ * <li>readParams()
+ * <li>init()
+ * <li>cleanup()
+ * <li>setVariables()
+ * <li>evaluateConfiguration()
+ * <li>postComponentInit()
+ * </ul>
+ * For all of the above functions except evaluateConfiguration,
+ * the derived methods <em>must</em> call the parent class's
+ * method (e.g. init() should call the parent class's init() method).
+ * <p>
+ * Users writing their own evaluator class should start with (or at least look
+ * at) the dummy versions created by darwin2k-makemod.
  */
 class evaluator : public synObject {
 public:
@@ -116,23 +149,40 @@ public:
   // virtual functions
   //###########################
 
-  /// reads evaluator-specific parameters from fname
+  /** reads evaluator-specific parameters from fname.
+   * Derived classes should call their parent class's init() method within 
+   * their own init().  */
   virtual int readParams(const char *fname);
 
   /** allocates memory, instantiates the configuration, and sets 
-   * initial configuration state */
+   * initial configuration state.  Derived classes should call
+   * their parent class's init() method within their own init().  */
   virtual int init(configuration *cfg);
 
-  /// called after evaluateConfiguration to free memory allocated in init()
+  /** called after evaluateConfiguration to free memory allocated in init().
+   * Derived classes should call their parent class's cleanup() method 
+   * within their own cleanup(). 
+   * @return Returns 1 on success, 0 on failure. */
   virtual int cleanup(void);
 
-  /// setVariables is called after init(cfg)
+  /** sets evaluator internal variables based on a configuration's
+   * task paramters.  
+   * setVariables is called after init(cfg).
+   * Derived classes should call their parent class's setVariables() method 
+   * within their own setVariables(). 
+   * @return Returns 1 on success, 0 on failure. */
   virtual int setVariables(const ptrList *taskParams) { return 1; }
 
-  /// evaluates the configuration set by init()
+  /** evaluates the configuration set by init().
+   * Derived classes should call their parent class's evaluateConfiguration() 
+   * method within their own evaluateConfiguration().
+   * @return Returns 1 on success, 0 on failure. */
   virtual int evaluateConfiguration(void) { return 1; }
   
-  /// called at the end of initializeComponents()
+  /** called at the end of initializeComponents()
+   * Derived classes should call their parent class's initializeComponents() 
+   * method within their own initializeComponents().
+   * @return Returns 1 on success, 0 on failure. */
   virtual int postComponentInit(void) { return 1; }
 
   //////////////////////

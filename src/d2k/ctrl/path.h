@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
@@ -18,7 +18,9 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+
+/*MAKEDOC++*/
 
 #ifndef INCpath_h
 #define INCpath_h
@@ -41,88 +43,222 @@ class paramParser;
 # include <darwin2k/evComponent.h>
 #endif
 
+/**
+ * a base class for cartesian-space trajectories 
+ */
 class genericPath : public evComponent {
 protected:
   genericPath(void);
 
 public:
-  int pathNum, endPtNum;
-  int reachedStart, reachedEnd;
+  
+  /** the group of paths to which the path belongs.  This is used
+   * by the pathEvaluator to group paths together if they should
+   * be simultaneously followed by multiple end effectors 
+   */
+  int pathNum;
 
+  /// the index of the end effector that should follow the path
+  int endPtNum;
+
+  /** indicates whether the robot has reached the first point on the
+   * the path yet */
+  int reachedStart;
+
+  /** indicates whether the robot has reached the last point on the
+   * the path yet */
+  int reachedEnd;
+
+  /// indicates whether a payload should be moved along the path
   int usePayload;
+
+  /// the payload (if any) being moved along the path
   payload *pl;
+
+  /** indicates whether the end effector should apply a force and
+   * and torque as it moves along the path */
   int useAppliedForce;
+
+  /// the force (if useAppliedForce is 1) to apply along the path
   triple toolForce;
+
+  /// the torque (if useAppliedForce is 1) to apply along the path
   triple toolTorque;
-  endPointRec *endPt;        // pointer to endpoint for path
+
+  /// a pointer to the end effector (if any) currently following the path
+  endPointRec *endPt;      
   triple lastOmega, lastVel;
 
+  /// the label for the payload (if any) to be moved along the path
   const char *payloadLabel;
+
+  /** the ID of the connector on the payload that should be connected
+   * to the tool's TCP */
   int payloadConnectorID;
-  int alignPayload;   // 0 = attach to tool, 1 = align to tool
+
+  /** indicates whether the payload's connector should be aligned to the 
+   * tool's TCP before attaching it.  */
+  int alignPayload;   
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(genericPath);
   DECLARE_PARENT_CLASS(evComponent);
+
+  /// destructor 
   ~genericPath(void);
 
-  ////////////////////////////////////////
+  //######################################
   // functions from evComponent
-  ////////////////////////////////////////
+  //######################################
+
+  /** reads variables from a p-file parser.
+   * The variables read are: <ul>
+   * <li> int endPtNum (required)
+   * <li> int pathNum (required)
+   * <li> int verboseLevel (optional)
+   * <li> int usePayload (optional)
+   * <li> int payloadConnectorID (required if usePayload = 1)
+   * <li> int alignPayload (required if usePayload = 1)
+   * <li> int payloadLabel (required if usePayload = 1)
+   * <li> int payloadConnectorID (required if usePayload = 1)
+   * <li> int useAppliedForce (optional)
+   * <li> triple toolForce (optional; may be used if useAppliedForce = 1)
+   * <li> triple toolTorque (optional; may be used if useAppliedForce = 1)
+   * </ul>
+   */
   virtual int readParams(paramParser *p);
   virtual int evInit(evaluator *ev);
   virtual int cleanup(void) { endPt = NULL; return evComponent::cleanup(); }
 
-  ////////////////////////////////////////
+  //######################################
   // new virtual functions for genericPath
-  ////////////////////////////////////////
+  //######################################
+  /// returns the pose of the first point on the path
   virtual void getStartPoint(triple &t, quaternion &q) = 0;
+
+  /** computes a velocity command for the end effector.  If outputFrame
+   * is non-NULL, then the velocity will be transformed by it. */
   virtual vector computeVel(double dt, quaternion *outputFrame = NULL) = 0;
+
+  /// resets the path state
   virtual void reset(void);
+
+  /// returns 1 if the end effector has reached the first point on the path
   virtual int atStart(void) {
     return reachedStart;
   }
+
+  /// returns 1 if the end effector has reached the last point on the path
   virtual int done(void) {
     return reachedEnd;
   }
+
+  /** returns a number between 0 and 1 indicating the fraction of the
+   * the path that has been completed */
   virtual double completion(void) { return 1.0; }
+
+  /// returns the current cross-track error of the given position
   virtual triple computeCrossTrackError(triple &pos) = 0;
+
+  /// returns the current orientation error of the given orientation
   virtual triple computeOrientationError(quaternion &q) = 0;
 };
 
+/** cartesian-space velocities that are fixed in space.  The path
+ * is represented as a series of waypoints, each of which consists
+ * of a world-space position and orientation.  The path will generate
+ * cartesian-space velocity commands that sequentially move the end effector 
+ * towards each waypoint.  Once the effector is with a certain distance
+ * of a waypoint (determined by the tol member), the next waypoint is
+ * pursued.  Waypoints can either be stopped at or moved through, depending
+ * on whether stopAtPoint[i] is 0 or 1. 
+ * <p>
+ * Cartesian-space
+ * PID control is used to compute angular and linear acceleration
+ * commands that follow a trapezoidal velocity profile.  The PID gains
+ * are computed internally from maxVel, maxAcc, maxOmega, and maxOmegaDot;
+ * these can be read from a p-file, or can be specified by task parameters.
+ * When performing synthesis, it is best to include these four values
+ * as task parameters, since they have a significant impact on robot
+ * performance.
+ */
 class path : public genericPath {
 public:
 
   MAKE_COVER_FUNCTIONS(path);
   DECLARE_PARENT_CLASS(genericPath);
 
+  /// number of points in the path
   int np;
-  int currentPt, targetPt;
+
+  /// the most recently-reached point on the path
+  int currentPt;
+
+  /// the point that the end effector is currently headed towards
+  int targetPt;
 
   int numTranslationsIgnored;
   int numRotationsIgnored;
   double KImultiplier;
 
-  double targetDist;         // distance to target point
-  double kv, kp, ki;         // pid stiffness for position
+  /// distance to target point	
+  double targetDist;         
+
+  double kv, kp, ki;         
   double pdThresh;           // distance at which to start PID control
   double qkv, qkp, qki;      // pid stiffness for orientation
   double qpdThresh;          // angle at which to start PID control
   triple ep;                 // position error vector
   
-  int useSameTol;              // use same tolerances for each point?
-  double *tol;                // constant lookahead distance
-  double *vTol;               // velocity tolerance (when stopping at pts)
-  double *angleTol;           // angular tolerance for endpoint orientations
+  /// use same tolerances for each point?
+  int useSameTol;             
 
-  double vel;                // nominal linear velocity
-  double omega;              // nominal angular velocity
-  double maxAcc;             // max linear acceleration 
-  double maxOmegaDot;        // max angular acceleration 
+  /** the position tolerance for each waypoint.  If useSameTol is 1,
+   * then tol points to a single double, which is used as the tolerance
+   * for all waypoints.  If useSameTol is 0, then tol points to an
+   * array of np doubles specifying tolerances for each waypoint. */
+  double *tol;                
+
+  /** the velocity tolerance for each waypoint.  If a point should
+   * be stopped at, then vtol determines how slowly the end effector
+   * should be moving to be considered motionless.  If useSameTol is 1,
+   * then vTol points to a single double, which is used as the tolerance
+   * for all waypoints.  If useSameTol is 0, then vTol points to an
+   * array of np doubles specifying tolerances for each waypoint. */
+  double *vTol;               
+
+  /** the angular tolerance for each waypoint.  If useSameTol is 1,
+   * then tol points to a single double, which is used as the tolerance
+   * for all waypoints.  If useSameTol is 0, then tol points to an
+   * array of np doubles specifying tolerances for each waypoint. */
+  double *angleTol;        
+
+  /// desired linear velocity
+  double vel;                
+
+  /// desired angular velocity
+  double omega;              
+
+  
+  /// maximum linear acceleration 
+  double maxAcc;  
+
+  /// maximum angular acceleration 
+  double maxOmegaDot;  
 
   triple ignoreTranslation[3];
   triple ignoreRotation[3];
+
+  /// an array of waypoint positions
   triple *waypt;
+
+  /// an array of waypont orientations
   quaternion *orientation;
+
+  /** an array indicating whether the end effector should stop at
+   * each waypoint (i.e. decelerate to zero velocity) or move through
+   * without decelerating.  vTol determines how slowly the effector must
+   * be moving to be considered stopped. 
+   */
   int *stopAtPoint;
 
   matrix *P;                 // projection matrix for removing unwanted
@@ -134,19 +270,60 @@ public:
   path(void);
   ~path(void);
 
-  ////////////////////////////////////////
+  //######################################
   // functions from evComponent
-  ////////////////////////////////////////
+  //######################################
+
+  /** reads path parameters from a p-file parser.
+   * The parameters are: <ul>
+   * <li> int np (required)
+   * <li> double vel
+   * <li> double omega
+   * <li> double maxOmegaDot
+   * <li> double maxAcc
+   * <li> int useSameTol
+   * <li> double tol (only read if useSameTol is 1)
+   * <li> double vTol (only read if useSameTol is 1)
+   * <li> double angleTol (only read if useSameTol is 1)
+   * <li> int readPath 
+   * <li> char pathFilename[] (only read if readPath is 1)
+   * </ul>
+   * If readPath is 1, then pathFilename should specify a relative or
+   * absolute path (in the filesystem sense) to a path file.  The
+   * path file contains np waypoint records, each in the following
+   * format:<ul>
+   * <li>0 or 1 indicating whether the point should be stopped at
+   * <li>3 floats for the waypoint location
+   * <li>4 floats for the waypoint orientation
+   * <li>if useSameTol is 0, then 3 floats for tol, vTol, and angleTol,
+   * respectively
+   */
   virtual int readParams(paramParser *p);
+  /** sets path-specific variables from a list of task parameters.
+   * The variables used by this function are:<ul>
+   * <li>vel
+   * <li>omega
+   * <li>maxOmegaDot
+   * <li>maxAcc
+   * </ul>  See the member documentation for more information on these
+   * variables.  It is highly recommended that you included these
+   * variables as task parameters when doing synthesis, since they 
+   * have a significant impact on the robot's ability to accurately
+   * follow the path 
+   */
   virtual int setVariables(const ptrList *taskParams);
   virtual int init(configuration *cfg);
 
-  ////////////////////////////////////////
+  //######################################
   // functions from genericPath
-  ////////////////////////////////////////
+  //######################################
   virtual vector computeVel(double dt, quaternion *outputFrame = NULL);
   virtual double completion(void);
   virtual void reset(void);
+
+  /** returns the target position and orientation given an end effector
+   * pose 
+   */
   virtual int getTargetPoint(triple &pos, quaternion &q,
 			     triple &targetPos, quaternion &targetQ);
   virtual triple computeCrossTrackError(triple &pos);
@@ -155,46 +332,88 @@ public:
     getPoint(0, t, q);
   }
   
-  ////////////////////////////////////////
+  //######################################
   // new methods for path
-  ////////////////////////////////////////
+  //######################################
+
+  /// returns the world-space pose of the i'th waypoint
   virtual void getPoint(int i, triple &pos, quaternion &q) {
     pos = waypt[i]; q = orientation[i];
   }
 
+  /** a hook to allow derived classes to modify the pose 
+   * of the point returned by getPoint */
   virtual void modifyEndpointPoseAndPath(triple &pos, quaternion &q,
 					 triple &tpos, quaternion &tq) {}
+
+  /** a hook to allow derived classes to modify the velocity command 
+   * computed by computeVel() */
   virtual void modifyVelocityCommand(triple &v, triple &omega) {}
   virtual void computeProjectionMatrix(void);
   virtual triple makeProjection(const triple &displacement);
   virtual triple makeRotationProjection(const triple &displacement);
+
+  /** resizes the arrays for storing path information.  NOTE: this
+   * does not preserve existing path data. */
   virtual void setNumPoints(int n, int useSameTol);
 };
 
+/** a class for paths that are defined relative to a link rather than
+ * in world coordinates.  The link can either be part of a robot
+ * or a payload. */
 class relativePath : public path {
 public:
+  /// the link whose coordinates the path is defined in
   link *l;
+
+  /** the payload (if any) whose coordiates the path is defined in.  l is 
+   * set to relPayload->l when relPayload is non-NULL. */
   payload *relPayload;
+
+  /// the label of the payload (if any) to use for relPayload
   const char *relativePayloadLabel;
-  triple btoolForce, btoolTorque;
+
+  /// body-space force to apply along the path, if useApplidForce is 1
+  triple btoolForce;
+
+  /// body-space torque to apply along the path, if useApplidForce is 1
+  triple btoolTorque;
+
+  /** if 1, indicates that the velocity commands generated by computeVel
+   * should be modified so that l's COM follows a straight-line 
+   * trajectory.  Defaults to 0. */
   int computeLinkPath;
   triple momentArm;
 
   MAKE_COVER_FUNCTIONS(relativePath);
   DECLARE_PARENT_CLASS(path);
 
+  /// constructor
   relativePath(void);
+  
+  /// destructor
   ~relativePath(void);
   
-  ////////////////////////////////////////
+  //######################################
   // functions from evComponent
-  ////////////////////////////////////////
+  //######################################
+
+  /** reads class-specific variables from a p-file parser.  The
+   * variables read by this method are: <ul>
+   * <li> char relativePayloadLabel[] - (optional) Specifies the label
+   * of the payload which the path is relative to.  If this is not
+   * supplied, then it is assumed that the evaluator or another evComponent
+   * will properly set l. 
+   * <li> int computeLinkPath (optional)
+   * </ul>
+   * See the member documentation for more information on these variables.
+   */
   virtual int readParams(paramParser *p);
   virtual int evInit(evaluator *ev);
 
-  ////////////////////////////////////////
+  //######################################
   // functions from path
-  ////////////////////////////////////////
+  //######################################
   virtual void getPoint(int i, triple &pos, quaternion &q);
   virtual void modifyEndpointPoseAndPath(triple &pos, quaternion &q,
 					 triple &tpos, quaternion &tq);

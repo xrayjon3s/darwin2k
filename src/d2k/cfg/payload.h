@@ -20,6 +20,8 @@
 //
 //////////////////////////////////////////////////////////////////////
 
+/*MAKEDOC++*/
+
 #ifndef INCpayload_h
 #define INCpayload_h
 
@@ -32,47 +34,111 @@
 class cdBody;
 class collisionDetector;
 
+/** A class for single-rigid-body payloads. 
+ * The payload class represents payloads that can be attached to
+ * a robot's end effector.  Each payload is a single rigid body
+ * (though possibly composed of multiple polyhedra) with one or more
+ * coordinate frames defining grasp or connector locations.  The 
+ * initFromFile() method can be used to read payload geometry (mpolys
+ * and connector frames), while the alignConnectorToPose() method
+ * sets the payloads current world-space position so that one of the
+ * payload's connectors is aligned with the provided tool control point.
+ * The payload can then be rigidly attached to the robot's end effector
+ * by using configuration::setPayload(). */
 class payload : public evComponent {
 public:
+  /// the link representing the payload
   link *l;
-  cdBody *b;
+
   collisionDetector *cd;
+
+  /// a list of connectors for the payload
   ptrList *connectors;
-  triple xrel;           // position relative to TCP
-  quaternion qrel;       // orientation relative to TCP
-  triple originPos;      // initial position of origin
-  quaternion initialQ;   // initial orientation 
+
+  /// payload position relative to TCP
+  triple xrel;           
+
+  /// payload orientation relative to TCP
+  quaternion qrel;       
+
+  /// initial position of origin
+  triple originPos;      
+
+  /// initial orientation 
+  quaternion initialQ;   
   
   MAKE_COVER_FUNCTIONS(payload);
   DECLARE_PARENT_CLASS(evComponent);
 
+  /// constructor
   payload(void);
+
+  /// destructor
   ~payload(void);
   
+  /** reads payload variables from a p-file.
+   * The variables read are:
+   * <ul>
+   * <li>int verboseLevel - desired level of output
+   * <li>char geometryFilename[] - file describing payload geometry
+   * <li>triple originPos - initial location of the payload's origin
+   * <li>quaternion initialQ - initial payload orientation
+   * </ul>
+   */
   virtual int readParams(paramParser *parser);
   virtual int evInit(evaluator *ev);
   virtual int init(configuration *cfg);
+
+  /** sets variables from any task parameters associated with the
+   * payload.  The variables that are used by the payload class are:
+   * <ul>
+   * <li>originX, originY, originZ - initial location of the payload's
+   * origin
+   * <li>initialR, initialI, initialJ, initialK - initial payload
+   * orientation.
+   * </ul>
+   */
   virtual int setVariables(const ptrList *taskParams);
+
+  /** indicates whether the class should read payload geometry
+   * from a file.  This returns 1 for the payload base class;
+   * derived classes can override this to return 0 if geometry should 
+   * not be read from a file in the readParams() method. */ 
   virtual int readFromFile(void) { return 1; }
 
-  int initFromFile(const char *filename, const float *color);
+  /** reads a payload's geometry from a file.
+   * The file is stored as text and is in the following format:
+   * <ul>
+   *<li>number of connectors
+   *<li>16 floats specifying a 4x4 matrix for each connector
+   *<li>number of mpolys
+   *<li>description for each mpoly; see readMPoly() for details
+   *</ul>
+   */
+  int initFromFile(const char *filename);
 
-  // given current pose and tool pose (xtool, qtool), compute
-  // pose relative to tool
+  /** given current pose and tool pose (xtool, qtool), compute
+   * pose relative to tool
+   */
   void computeToolCoords(triple &xtool, quaternion &qtool);
 
-  // update x and q given (xrel, qrel) and (xtool, qtool).  also
-  // compute I from Ibody.
+  /** update x and q given (xrel, qrel) and (xtool, qtool).  also
+   * compute I from Ibody.
+   */
   void updatePose(triple &xtool, quaternion &qtool);
 
-  // set (x, q) to align connector c (id = cnId) with (xtool, qtool)
+  /// set (x, q) to align connector c (id = cnId) with (xtool, qtool)
   int alignConnectorToPose(triple &xtool, quaternion &qtool, int cnId);
 
+  /// returns the number of connectors
   int numConnectors(void) { return connectors->n; }
+
+  /// returns the i'th connector
   connector *getConnector(int n) { 
     return (connector *)(connectors->list[n]); 
   }
 
+  /// returns the connector with the specified id (if any match)
   connector *getConnectorById(int id);
 };
 

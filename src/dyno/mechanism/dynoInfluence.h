@@ -1,6 +1,6 @@
 //######################################################################
 //
-// Gino - dynamic simulation for rigid bodies
+// Dyno - dynamic simulation for rigid bodies
 // Copyright (C) 2000 P. Chris Leger
 // 
 // This program is free software; you can redistribute it and/or
@@ -20,10 +20,11 @@
 //
 //######################################################################
 
-/*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
 #ifndef INCdynoInfluence_h
 #define INCdynoInfluence_h
+
+/*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
 /*
  * @name dynoInfluence.h - header file for influence and dynoLimiter class 

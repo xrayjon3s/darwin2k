@@ -337,7 +337,7 @@ void matrix::clearBlock(int r, int c, int nrs, int ncs) {
 }
 
 matrix &matrix::operator=(int zeroOrOne) {
-  if (zeroOrOne == 1) {
+  if (zeroOrOne) {
     makeIdentity();
   } else {
     bzero(ptr, nr*nc*sizeof(double));

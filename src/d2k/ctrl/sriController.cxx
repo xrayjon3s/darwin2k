@@ -106,8 +106,8 @@ int sriController::init(configuration *cfg) {
 }
   
 int sriController::readParams(paramParser *parser) {
-  parser->GET_DOUBLE(mu);
-  parser->GET_DOUBLE(lambda0);
+  parser->QGET_DOUBLE(mu);
+  parser->QGET_DOUBLE(lambda0);
   parser->QGET_DOUBLE(ignoreLimitThresh);
   parser->QGET_DOUBLE(gradientStepSize);
   parser->QGET_DOUBLE(minRate);

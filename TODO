@@ -1,4 +1,8 @@
+Docs: - add header-file descriptions
+      - fix matrix.h doc++ bug
+
 - Write getSecs()
+
 
 Small things:
 
@@ -11,8 +15,6 @@ Medium-sized things:
 - Finish GL display classes 
   - path display
   - point display
-- Change sriController/ffController to reduce velocity/acceleration to 
-  remain within torque limits
 
 
 Big things:

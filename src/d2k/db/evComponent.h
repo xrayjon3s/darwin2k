@@ -75,7 +75,7 @@ public:
    * Setting enabled to '0' will cause the entire section to be 
    * ignored.  Any class-specific parameters follow the header given 
    * above.  Derived classes can override this method, but should 
-   * call it in their own implementation. 
+   * call their parent class's method in their own implementation. 
    *
    * The order in which setVariables() is called for all evComponents is 
    * the same as the order in which the evComponents occur in the p-file.

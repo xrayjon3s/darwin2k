@@ -20,6 +20,8 @@
 //
 //////////////////////////////////////////////////////////////////////
 
+/*MAKEDOC++*/
+
 #ifndef INCpathEvaluator_h
 #define INCpathEvaluator_h
 
@@ -31,7 +33,19 @@
 
 class collisionDetector;
 class sriController;
-
+//FINISH
+/** evaluator for tasks consisting of a series of cartesian-space
+ * end-effector trajectories.
+ * Each trajectory is represented by a path (or derived class) object,
+ * and the paths are organized into groups.  Within each group, there
+ * can be 0 or 1 paths for each of the robot's end effectors, and
+ * the pathEvaluator switches to the next group of paths after all
+ * paths in the current group have been successfully followed to their
+ * ends.
+ * <p>
+ * The pathEvaluator expects to find an sriController (or derived object)
+ * to generate joint-space commands from the cartesian space paths.  
+ */
 class pathEvaluator : public evaluator {
 public:
   collisionDetector *cd;
