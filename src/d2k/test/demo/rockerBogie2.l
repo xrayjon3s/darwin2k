@@ -6,8 +6,8 @@
 	      (var 0.01 0.06 3 3)
 	      (var 0.002 0.006 3 3)
 	      (var 0.01 0.1 3 3))
-	     ((const 2 (1 0 left (var 0 270 2 0)))
-	      (const 3 (1 0 right (var 0 270 2 0)))))
+	     ((const 3 (1 0 left (var 0 270 2 2)))
+	      (const 2 (1 0 right (var 0 270 2 2)))))
  (virtualLink nil 
 	      ((const 1 (2 2 inherit (var 0 270 2 1)))))
  (rockerTube hollowTube ((var 0 1 2 0)

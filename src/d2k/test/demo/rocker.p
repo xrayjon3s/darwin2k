@@ -3,9 +3,6 @@ char evalType[80] = "evaluator";
 
 int useDisplay = 1;
 double endTime = 10.0;
-double gX = 0.0;
-double gY = 0.0;
-double gZ = -9.8;
 
 double initX = 0;
 double initY = 0;
@@ -16,13 +13,10 @@ double initJ = 0;
 double initK = 0;
 
 int lowDetailTubeNumSides = 12;
-int constraintVerboseLevel = 0;
-
-int constraintVerboseLevel = 1;
+int constraintVerboseLevel = 3;
 int componentVerboseLevel = 1;
 int dynamicVerboseLevel = 1;
 int configurationVerboseLevel = 1;
-int constraintVerboseLevel = 1;
 
 
 double displayDt = 0.03; /* was 0.03 */
@@ -30,6 +24,17 @@ int addJointConstraints = 0;
 int lowDetailDisplay = 0;
 double kp = 10000.0;
 double kv = 1000.0;  
+
+#dynamicSystem
+int ticksPerSecond = 100;
+char solverContext[100] = "rungeKutta4";
+
+#rungeKutta4
+double maxDt = 0.005;
+double minDt = 1e-5;
+double tol = 1e-5;
+int maxSteps = 20;
+int verboseLevel = 2;
 
 #synGLDisplay
 int useLowDetail = 0;
@@ -51,7 +56,7 @@ float backgroundB = 1.0;
 
 #evaluator  
 int verboseLevel = 1;
-int numComponents = 4;
+int numComponents = 2;
 int PElowDetailDisplay = 0;
 int PEdisplayPoints = 0;
 int PEdisplayPaths = 0;
@@ -64,21 +69,12 @@ int recordFrames = 0;
 char animBaseName[80] = "/user/blah/hopperAnim";
 int newEvComponentSpec = 1;
 int numTaskParams = 0;
+int useDynamicSimulation = 1;
+double gravityX = 0.0;
+double gravityY = 0.0;
+double gravityZ = -9.8;
 
 #evComponent0
-int enabled = 1;
-char class[80] = "rungeKutta4";
-char label[80] = "dynamicSolver";
-double maxDt = 0.01;
-double minDt = 0.001;
-double tol = 1e-5;
-int maxSteps = 500;
-int useDynamics = 1;
-char controllerLabel[80] = "controller";
-int verboseLevel = 1;
-int USE_OLD_DERIV = 1;
-
-#evComponent1
 char class[80] = "roverController";
 char label[80] = "controller";
 int enabled = 1;
@@ -89,14 +85,14 @@ double ka0 = 1.0;
 double kv0 = 0.5;
 double ks0 = 0.0;
 enum commandMode { STOP, DRIVE, TURN, ROTATE, SEEK_GOAL } = SEEK_GOAL;
-double speed = 1.0;
+double speed = 0.7;
 double radius = 0.0;
 double goalX = 0;
 double goalY = 10.5;
 double kHeading = 20.0;
 
-#evComponent2
-char class[80] = "rigidTerrain";
+#evComponent1
+char class[80] = "terrainModel";
 char label[80] = "terrain";
 int verboseLevel = 1;
 int enabled = 1;
@@ -105,16 +101,4 @@ double kp = -2000;
 double muS = 0.8;
 double muD = 0.7;
 double tol = 0.005;
-
-#evComponent3
-char class[80] = "collisionDetector";
-char label[80] = "terrainIntersector";
-int verboseLevel = 1;
-int enabled = 1;
-enum checkSelfCollisions {CD_ALL,CD_IGNORE_JOINTS,CD_NONE} = CD_NONE;
-int checkExternalCollisions = 1;
-int checkJointLimits = 0;
-int readObstacles = 1;
-int createITris = 1;
-int addCfgLinks = 0;
-char obstacleFilename[80] = "randTerrain";
+char terrainFilename[80] = "randTerrain";
