@@ -23,6 +23,16 @@
 #ifndef INCglobals_h
 #define INCglobals_h
 
+enum { 
+  SO_NONE = -1,       // print nothing
+  SO_ERRORS = 0,      // only print errors
+  SO_WARNINGS = 1,    // errors, warnings
+  SO_INFO = 2,        // errors, warnings, occasional useful data
+  SO_DEBUG = 3,       // full output; lots of data spewed (every sim step)
+  SO_ULTRASPEW = 4,    // hope you have lots of free disk space
+  SO_SUPER_ULTRA_MEGA_TURBO_SPEW = 5  // just don't even go there
+};
+
 class paramParser;
 
 //////////////////////////////////////////////////////////////////////

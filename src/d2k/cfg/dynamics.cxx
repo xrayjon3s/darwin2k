@@ -91,6 +91,12 @@ int configuration::initializeDynamics(void) {
     }
   }
 
+  if (dynamicVerboseLevel >= SO_DEBUG) {
+    printDynamics(0);
+    printDynamics(1);
+    printDynamicsFlags();
+  }
+
   return retval;
 }
 
@@ -129,10 +135,23 @@ void configuration::freeDynamicEqns(void) {
 //////////////////////////////////////////////////////////////////////
 void configuration::printDynamics(int printValue) {
   if (baseIsMobile()) {
+    logPrintf("### base ###\n");
     getBase()->sv->print(printValue);
   }
   for (int i = 0; i < numChains(); i++) {
+    logPrintf("### chain %d ###\n", i);
     getChain(i)->sv->print(printValue);
+  }
+}
+
+void configuration::printDynamicsFlags(void) {
+  if (baseIsMobile()) {
+    logPrintf("### base ###\n");
+    getBase()->sv->printFlags();
+  }
+  for (int i = 0; i < numChains(); i++) {
+    logPrintf("### chain %d ###\n", i);
+    getChain(i)->sv->printFlags();
   }
 }
 
@@ -444,10 +463,16 @@ void configuration::computeDynamics(void) {
     //
     // update flags
     //
-    if (baseIsMobile()) getBase()->sv->updateFlags();
-    for (i = 0; i < chains->n; i++) {
+    for (i = chains->n-1; i >= 0; i--) {
+      if (dynamicVerboseLevel >= SO_DEBUG) {
+	logPrintf("### updating chain %d flags ###\n", i);
+      }
       getChain(i)->sv->updateFlags();
     }
+    if (dynamicVerboseLevel >= SO_DEBUG) {
+      logPrintf("### updating base flags ###\n");
+    }
+    if (baseIsMobile()) getBase()->sv->updateFlags();
     for (i = 0; i < bconstraints->n; i++) {
       getBConstraint(i)->updateFlags();
     }
@@ -525,6 +550,13 @@ void configuration::computeDynamics(void) {
     (*V)(3) = sv->n->v[0][0];
     (*V)(4) = sv->n->v[1][0];
     (*V)(5) = sv->n->v[2][0];
+
+    if (dynamicVerboseLevel >= SO_ULTRASPEW) {
+      logPrintf("\n### base ###\n", i);
+      sv->print(0);
+      sv->print(1);
+      sv->printFlags();
+    }
   }  
 
   for (i = 0; i < chains->n; i++) {
@@ -533,6 +565,12 @@ void configuration::computeDynamics(void) {
       c->sv->eval(0, locked+c->offset);
     } else {
       c->sv->eval(0, NULL);
+    }
+    if (dynamicVerboseLevel >= SO_ULTRASPEW) {
+      logPrintf("\n### chain %d ###\n", i);
+      c->sv->print(0);
+      c->sv->print(1);
+      c->sv->printFlags();
     }
   }
 
@@ -677,7 +715,7 @@ int configuration::computeAccelerationFromTorque(vector &Tcmd,
   }    
 
 
-  if (configuration::dynamicVerboseLevel >= SO_DEBUG) {
+  if (dynamicVerboseLevel >= SO_DEBUG) {
     PRINT_VECTOR(Tcmd);
     PRINT_VECTOR(*accCmd);
     VPRINT_MATRIX(*M, 3);
@@ -870,7 +908,7 @@ int configuration::limitTorques(vector &Tcmd) {
     }
   }
 
-  if (limited && configuration::dynamicVerboseLevel >= SO_DEBUG) {
+  if (limited && dynamicVerboseLevel >= SO_DEBUG) {
     logPrintf("limited torques.\n");
     fflush(stdout);
   }
@@ -1143,7 +1181,7 @@ void serialChain::propagateVelocityEqns(svTriple *baseAcceleration,
 
     if (sv->toolForceSum[j]) *sv->toolForceSum[j] += *sv->toolForce[i];
     else {
-      if (configuration::dynamicVerboseLevel >= SO_ERRORS) {
+      if (dynamicVerboseLevel >= SO_ERRORS) {
 	logError("serialChain::propagateVelocityEqns");
 	logPrintf("sv->toolForceSum[%d] has not been allocated (endpt %d)\n",
 		  j, i);
@@ -1151,7 +1189,7 @@ void serialChain::propagateVelocityEqns(svTriple *baseAcceleration,
     }
     if (sv->toolTorqueSum[j]) *sv->toolTorqueSum[j] += *sv->toolTorque[i];
     else {
-      if (configuration::dynamicVerboseLevel >= SO_ERRORS) {
+      if (dynamicVerboseLevel >= SO_ERRORS) {
 	logError("serialChain::propagateVelocityEqns");
 	logPrintf("sv->toolTorqueSum[%d] has not been allocated (endpt %d)\n",
 		  j, i);
@@ -1168,14 +1206,14 @@ void serialChain::updateEndpointDynamics(endPointRec *e) {
     if (getEndPoint(i) == e) break;
   }
   if (i == endPoints->n) {
-    if (configuration::dynamicVerboseLevel >= SO_ERRORS) {
+    if (dynamicVerboseLevel >= SO_ERRORS) {
       logError("serialChain::updateEndpointDynamics");
       logPrintf("endpoint %p (link %d, chain %d) is not part of chain %d\n",
 		e, e->linkIndex, e->chainIndex, index);
     }
     return;
   }
-  if (configuration::dynamicVerboseLevel >= SO_INFO) {
+  if (dynamicVerboseLevel >= SO_INFO) {
     logPrintf("serialChain::updateEndpointDynamics(%p)\n", e);
     logPrintf("  chainIndex = %d, linkIndex = %d\n",
 	   e->chainIndex, e->linkIndex);
@@ -1200,7 +1238,7 @@ void serialChain::updateEndpointDynamics(endPointRec *e) {
     if (e->useAppliedForce) {  // CHANGED (was 0 && ...) 
       // using payload and applied force
       if (sv->toolFlags[i] != 3) {
-	if (configuration::dynamicVerboseLevel >= SO_INFO) {
+	if (dynamicVerboseLevel >= SO_INFO) {
 	  logPrintf("changing dynamics eqns to use payload and applied force.\n");
 	  logPrintf("  (toolFlags[%d] = %d; will now be 3)\n", i,
 		 sv->toolFlags[i]);
@@ -1216,7 +1254,7 @@ void serialChain::updateEndpointDynamics(endPointRec *e) {
 	cfg->dynamicsFlagsDirty = 1;
 	sv->toolForce[i]->set(sv->payloadForce[i]);
 	sv->toolTorque[i]->set(sv->payloadTorque[i]);
-	if (configuration::dynamicVerboseLevel >= SO_INFO) {
+	if (dynamicVerboseLevel >= SO_INFO) {
 	  logPrintf("changing dynamics eqns to use payload only.\n");
 	  logPrintf("  (toolFlags[%d] = %d; will now be 1)\n", i,
 		 sv->toolFlags[i]);
@@ -1230,7 +1268,7 @@ void serialChain::updateEndpointDynamics(endPointRec *e) {
       cfg->dynamicsFlagsDirty = 1;
       sv->toolForce[i]->set(sv->appliedForce[i]);
       sv->toolTorque[i]->set(sv->appliedTorque[i]);
-      if (configuration::dynamicVerboseLevel >= SO_INFO) {
+      if (dynamicVerboseLevel >= SO_INFO) {
 	logPrintf("changing dynamics eqns to use applied force only.\n");
 	logPrintf("  (toolFlags[%d] = %d; will now be 2)\n", i,
 	       sv->toolFlags[i]);
@@ -1242,13 +1280,24 @@ void serialChain::updateEndpointDynamics(endPointRec *e) {
       cfg->dynamicsFlagsDirty = 1;
       sv->toolForce[i]->set(NULL);
       sv->toolTorque[i]->set(NULL);  
-      if (configuration::dynamicVerboseLevel >= SO_INFO) {
+      if (dynamicVerboseLevel >= SO_INFO) {
 	logPrintf("changing dynamics eqns to use no payload or force.\n");
 	logPrintf("  (toolFlags[%d] = %d; will now be 0)\n", i,
 	       sv->toolFlags[i]);
       }
     }
     sv->toolFlags[i] = 0;
+  }
+  if (dynamicVerboseLevel >= SO_DEBUG) {
+    sv->toolForce[i]->print(0);
+    sv->toolTorque[i]->print(0);
+    sv->toolForceSum[e->linkIndex]->print(0);
+    sv->toolTorqueSum[e->linkIndex]->print(0);
+
+    sv->toolForce[i]->printFlags();
+    sv->toolTorque[i]->printFlags();
+    sv->toolForceSum[e->linkIndex]->printFlags();
+    sv->toolTorqueSum[e->linkIndex]->printFlags();
   }
 }
 
@@ -1532,7 +1581,7 @@ int baseModule::buildDynamicEqns(int totalJoints) {
   sv->thetaDotDot->v[2][6] = 1;
 
   if (!buildVelocityEqns()) {
-    if (configuration::dynamicVerboseLevel > SO_NONE) {
+    if (dynamicVerboseLevel > SO_NONE) {
       logError("baseModule::buildDynamicEqns");
       logPrintf("  %s::buildDynamicEqns() failed.\n", className());
     }
@@ -1554,7 +1603,7 @@ int baseModule::buildDynamicEqns(int totalJoints) {
   }
 
   if (!buildForceEqns()) {
-    if (configuration::dynamicVerboseLevel > SO_NONE) {
+    if (dynamicVerboseLevel > SO_NONE) {
       logError("baseModule::buildDynamicEqns");
       logPrintf("  %s::buildForceEqns() failed.\n", className());
     }

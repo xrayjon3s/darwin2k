@@ -650,7 +650,6 @@ private:
 
 public:
   static int verboseLevel;
-  static int dynamicVerboseLevel;
 
   int id;
   module *base;
@@ -733,6 +732,7 @@ public:
   int checkViolations(void);
   void updateAfterImpulse(vector *TmV);
   void printDynamics(int printValue);
+  void printDynamicsFlags(void);
   int limitTorques(vector &Tcmd);
   int computeAccelerationFromTorque(vector &Tcmd, double *state,
 				    double *stateDot,

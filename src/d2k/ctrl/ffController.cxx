@@ -315,6 +315,10 @@ int ffController::computeAccelerationCommand(configuration *cfg,
     dx = (*dirP)*dx;
   }
 
+  if (verboseLevel >= SO_ULTRASPEW) {
+    PRINT_MATRIX(Jc);
+  }
+  
   vc = computeSRIJointDiffs(&Jc, dx, lastOmega, mu, lambda0, singular,
  			    hasNullspace, &nullSpace,
 			    cfg->locked ? cfg->locked+baseSize : NULL, 
@@ -327,8 +331,10 @@ int ffController::computeAccelerationCommand(configuration *cfg,
       PRINT_VECTOR(vc);
       PRINT_VECTOR(Jc*vc);
     }
+    logPrintf("hasNullspace: %d  singular: %d  mu: %g lambda0: %g\n",
+	      hasNullspace, singular, mu, lambda0);
   }
-  
+
   if (singular != 0) {
     singularCount++;
     if (verboseLevel >= SO_INFO) {
@@ -446,4 +452,13 @@ void ffController::extractMassMatrixBlocks(void) {
   //
   bcopy(&(*cfg->V)(0), &kb(0), baseSize*sizeof(double));
   bcopy(&(*cfg->V)(baseSize), &kc(0), chainSize*sizeof(double)); 
+
+  if (verboseLevel >= SO_ULTRASPEW) {
+    PRINT_MATRIX(Mbb);
+    PRINT_MATRIX(Mbc);
+    PRINT_MATRIX(Mcb);
+    PRINT_MATRIX(Mcc);
+    PRINT_VECTOR(kb);
+    PRINT_VECTOR(kc);
+  }
 }

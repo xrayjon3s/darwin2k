@@ -22,6 +22,7 @@
 
 #pragma hdrstop
 #include <systemIncs.h> 
+#include <globals.h>
 #include <ptrList.h>
 #include <mathClasses.h>
 #include <svals.h>
@@ -286,6 +287,7 @@ int svTripleResult::set(svTriple *other) {
       stemp->unref();  
     }
     delete p;
+    p = NULL;
   }
 
   if (myMem) {
@@ -317,6 +319,7 @@ int svTripleResult::set(svTriple *other) {
     v[2] = v[1]+n;
     myMem = 1;
     max = n;
+    bzero(v[0], 3*n*sizeof(double));
   }
   dirty = 1;
     
@@ -341,7 +344,8 @@ svTripleResult &svTripleResult::operator=(svTriple &other) {
     logPrintf("->s has already been set.\n");
   }
   set(&other);
-  #if 0
+#if 0
+  {
     s->unref();
     if (myMem) {
       if (flags) delete [] flags;
@@ -368,10 +372,16 @@ svTripleResult &svTripleResult::operator=(svTriple &other) {
 int svTripleResult::updateFlags(void) {
   int retval = 1;
 
+  if (dynamicVerboseLevel >= SO_DEBUG) {
+    printName();
+    logPrintf("::updateFlags: dirty = %d\n", dirty);
+  }
   if (!dirty) return 1;
 
   dirty = 0;
   if (s) {
+    logPrintf("  %d s = ", s->dirty);
+    s->printName();
     if (s->dirty) retval = s->updateFlags(); 
     if (!myMem) {
       svTriple *st = (svTriple *)s;
@@ -387,10 +397,13 @@ int svTripleResult::updateFlags(void) {
     for (int i = 0; i < p->n; i++) {
       // update each child svTriple's flags and union its flags
       svTriple *sv = (svTriple *)(p->list[i]);
+      logPrintf("  %d sv = ", sv->dirty);
+      sv->printName();
       if (sv->dirty) retval &= sv->updateFlags();
       unionFlags(sv);
     }
   } else {
+    logPrintf("  -- no children\n");
     if (!flags) flags = new char[n];
     bzero(flags, n*sizeof(char)); 
     myMem = 1;
@@ -971,6 +984,7 @@ void svTripleRevSub::eval(int onlyConst) {
 }
 
 void svTripleBinOp2::computeFlags(void) {
+  bzero(flags, n*sizeof(char));
   for (int i = 0; i < n; i++) {
     if (s->flags && s->flags[i]) flags[i] = 1;
     if (s2->flags && s2->flags[i]) flags[i] = 1;
@@ -1875,6 +1889,7 @@ int svBaseContext::updateFlags(void) {
   if (f->dirty) retval &= f->updateFlags();
   if (n->dirty) retval &= n->updateFlags();
   if (N->dirty) retval &= N->updateFlags();
+  if (F->dirty) retval &= F->updateFlags();
 
   return retval;
 }

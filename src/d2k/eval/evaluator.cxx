@@ -121,10 +121,6 @@ int evaluator::readParams(const char *filename) {
   EVparser.getInt("bombOnWarning", bombFlag, 1);
   setBombOnWarning(bombFlag);
 
-  EVparser.getInt("cfgVerboseLevel", configuration::verboseLevel, 1);
-  EVparser.getInt("cfgDynamicVerboseLevel", configuration::dynamicVerboseLevel,
-		  1);
-
   if (usingDisplay()) {
     retval &= parseDisplayVariables(&EVparser);
   }

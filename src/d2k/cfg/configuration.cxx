@@ -26,7 +26,6 @@
 #include <path.h>
 
 int configuration::verboseLevel = SO_WARNINGS;
-int configuration::dynamicVerboseLevel = SO_WARNINGS;
 
 configuration::configuration(void) {
   modules = new ptrList(10);
@@ -59,6 +58,7 @@ configuration::configuration(void) {
 
   numDOFs = constraintDOFs = 0;
   dynamicsDirty = 1;
+  verboseLevel = cfgVerboseLevel;
 }
 
 configuration::configuration(const configuration &cfg) {
