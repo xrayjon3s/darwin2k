@@ -1,6 +1,6 @@
 int whichTest = 4;
 double endTime = 20.0;
-double dt = 0.03;
+double dt = 0.02;
 int testSize = 4;
 int useFeatherstone = 1;
 int armLength = 7;
@@ -19,6 +19,7 @@ double initPosX = -0.2;
 double initPosY = 0.3;
 double initPosZ = 1.5;
 
+int startPaused = 0;
 int addJointLimits = 1;
 double viscousFriction = 2;
 double dryFriction = 2;
@@ -49,4 +50,4 @@ double farClip = 200;
 char solverContext[8000] = "rk4";
 
 #rk4
-double tol = 1e-3;
+double tol = 1e-1;

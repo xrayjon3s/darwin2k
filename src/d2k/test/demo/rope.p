@@ -1,11 +1,12 @@
 int whichTest = 4;
 double endTime = 20.0;
-double dt = 0.02;
+double dt = 0.05;
 int testSize = 1;
 int useFeatherstone = 1;
 int armLength = 40;
 
 int freeBase = 0;
+int startPaused = 0;
 double gravityX = 0;
 double gravityY = 0;
 double gravityZ = -9.8;
@@ -49,4 +50,4 @@ double farClip = 200;
 char solverContext[8000] = "rk4";
 
 #rk4
-double tol = 1e-2;
+double tol = 1e-1;
