@@ -27,6 +27,8 @@ class contactConstraint;
 class collisionDetector;
 class contactPatch;
 class cdPolyhedronObstacle;
+class module;
+class footModule;
 class wheelModule;
 
 extern int patchVerboseLevel;    // in patch.cxx
@@ -45,16 +47,22 @@ public:
   triple xdisp;
   int sliding;
   int isWheel;
-  wheelModule *wm;
+  module *m;
   double depth, maxDepth;
   contactPatch *patch;
   void *otherData;
 
   terrainContact(void) { 
     sliding = 0; isWheel = 0; l = NULL; pt = NULL; patch = NULL; 
-    otherData = NULL; wm = NULL;
+    otherData = NULL; m = NULL;
   }
   virtual ~terrainContact(void);
+  wheelModule *wm(void) {
+    return (wheelModule *)m;
+  }
+  footModule *fm(void) {
+    return (footModule *)m;
+  }
 };
 
 //////////////////////////////////////////////////////////////////////

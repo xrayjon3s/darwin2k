@@ -215,7 +215,7 @@ int terrainModel::computeContacts(void) {
 	    tc->depth = tc->maxDepth = patch->depth;
 	    tc->patch = patch;
 	    tc->isWheel = 1;
-	    tc->wm = wm;
+	    tc->m = wm;
 
 	    contacts.addPtr(tc);
 	    makeContact(tc);
@@ -242,14 +242,18 @@ int terrainModel::computeContacts(void) {
 	    tc->otherData = NULL;
 	    tc->depth = tc->maxDepth = patch->depth;
 	    tc->patch = patch;
-	    tc->isWheel = 1;
-	    // tc->fm = fm; FIX!!
+	    tc->isWheel = 0;
+	    tc->m = fm;
 
 	    contacts.addPtr(tc);
 	    makeContact(tc);
 
 	    if (verboseLevel >= SO_DEBUG) {
 	      logPrintf("contact %d made: module %p\n", i, fm);
+	      PRINT_TRIPLE(tc->xworld);
+	      PRINT_TRIPLE(endPt->xworld);
+	      PRINT_TRIPLE(tc->xlink);
+	      PRINT_TRIPLE(fm->xlink);
 	    }
 	  }
 	  delete patches;
@@ -546,7 +550,7 @@ int rigidTerrain::makeContact(terrainContact *c) {
 			    c->pt->c, c->pt->linkIndex,
 			    c->xlink, c->xcontact,
 			    c->n, 
-			    c->wm->center(), c->wm->omega(),
+			    c->wm()->center(), c->wm()->omega(),
 			    tol);
       if (verboseLevel >= SO_DEBUG) {
 	logPrintf("rigidTerrain::makeContact: adding wheelContact %p\n", 

@@ -49,7 +49,7 @@ public:
     a1 = a2 = 0;
     contactsOutside = contactsInside = 0;
   }
-  contactPatch(int id, ptrList *IList);
+  contactPatch(int id, ptrList *IList, int computeWheelProps);
   ~contactPatch(void);
 
   // returns 0 if full-circle contact has been made
@@ -60,6 +60,7 @@ public:
     return (intersection *)(ilist.list[i]);
   }
   void print(void);
+  int finalizeMerges(void);
 };
 
 //////////////////////////////////////////////////////////////////////

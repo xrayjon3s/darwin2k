@@ -32,9 +32,11 @@
 
 #define USE_CHECKS 1
 #define DEBUG_OUTPUT
+#define STUPID_PATCHES 1
 
 const double pointDistThresh = 0.002; // 2 mm
 const double pointAngThresh = 10.0*M_PI/180.0;
+const double pointDistThreshSq = pointDistThresh*pointDistThresh;
 
 static int outputFileIdx = 0;
 
@@ -62,17 +64,18 @@ static void checkBreakpoint(void) {
 //
 //////////////////////////////////////////////////////////////////////
 
-contactPatch::contactPatch(int id, ptrList *IList) {
+contactPatch::contactPatch(int id, ptrList *IList, int computeWheelProps) {
   int i;
 
   idx = id;
   ilist = *IList;
 
+  n = pt = 0;
+  depth = area = 0;
   contactsOutside = contactsInside = 0;
   mergeCW = mergeCCW = 0;
   i1 = i2 = e1 = e2 = 0;
-  n = pt = 0;
-  depth = area = 0;
+  a1 = a2 = 0;
 
   intersection *is = (intersection *)(ilist.list[0]);
 
@@ -80,128 +83,133 @@ contactPatch::contactPatch(int id, ptrList *IList) {
     logPrintf("new patch: %d\n", idx);
   }
 
-  if (is->t) {
-    // non-coplanar triangles; should be 2 intersections
+  if (computeWheelProps) {
 
-    // initialize angle bounds
-    a1 = 1000;
-    a2 = -1000;
+    if (is->t) {
+      // non-coplanar triangles; should be 2 intersections
 
-    for (i = 0; i < ilist.n; i++) {
-      is = (intersection *)(ilist.list[i]);
-      // nt is normal vector for terrain triangle (t2)
-      triple nt = is->n2;
-      // nw is normal vector for wheel triangle (t1)
-      triple nw = is->n1;
-      double cz = crossz(nt, nw);
+      // initialize angle bounds
+      a1 = 1000;
+      a2 = -1000;
 
-      if (patchVerboseLevel >= SO_DEBUG) {
-	logPrintf("%d: ang = %.3f\n", i, is->a);
-	PRINT_TRIPLE(nt);
-	logPrintf("  ");
-	PRINT_TRIPLE(is->pt);
-	logPrintf("  cz: %.3f\n", cz);
-      }
+      for (i = 0; i < ilist.n; i++) {
+	is = (intersection *)(ilist.list[i]);
+	// nt is normal vector for terrain triangle (t2)
+	triple nt = is->n2;
+	// nw is normal vector for wheel triangle (t1)
+	triple nw = is->n1;
+	double cz = crossz(nt, nw);
 
-      if (is->a < a1) {
-	a1 = is->a;
-	i1 = is;
-	if (cz < 0) mergeCCW = 1;
-	else mergeCCW = 0;
-      } 
-      if (is->a > a2) {
-	a2 = is->a;
-	i2 = is;
-	if (cz > 0) mergeCW = 1;
-	else mergeCW = 0;
-      }
-    }
+	if (patchVerboseLevel >= SO_DEBUG) {
+	  logPrintf("%d: ang = %.3f\n", i, is->a);
+	  PRINT_TRIPLE(nt);
+	  logPrintf("  ");
+	  PRINT_TRIPLE(is->pt);
+	  logPrintf("  cz: %.3f\n", cz);
+	}
 
-    // check to see if angle is > 180 degrees; these are intersections
-    // btw same pair of triangles, so an angle > 180 means we've wrapped
-    // around. in this case, swap the bounds.
-    if (a2-a1 > M_PI) {
-      double temp = a1;
-      a1 = a2;
-      a2 = temp;
-      intersection *itemp = i1;
-      i1 = i2;
-      i2 = itemp;
-    }
-    e1 = i1;
-    e2 = i2;
-    if (patchVerboseLevel >= SO_DEBUG) {
-      logPrintf("non-coplanar\n");
-    }
-  } else {
-    // coplanar triangles
-    a1 = a2 = is->a;
-    i1 = i2 = is;
-    e1 = e2 = 0;    // this patch is not open-ended
-    if (patchVerboseLevel >= SO_DEBUG) {
-      logPrintf("--coplanar--\n");
-      logPrintf("1st ang = %.3f\n", i, is->a);
-    }
-
-    for (i = 1; i < ilist.n; i++) {
-      is = (intersection *)(ilist.list[i]);
-
-      if (patchVerboseLevel >= SO_DEBUG) {
-	logPrintf("%d ang = %.3f\n", i, is->a);
-      }
-      if (is->a < a1) {
-	if (is->a > a1 - M_PI) {
-	  // simple case; is->a is closest to a1
+	if (is->a < a1) {
 	  a1 = is->a;
 	  i1 = is;
-	  if (patchVerboseLevel >= SO_DEBUG) logPrintf("[1] a1: %.3f\n", a1);
-	} else {
-	  // we should consider is->a as possible replacement for a2
-	  if (a2 > a1) {
-	    // no wrap-around in current interval; is->a is new a2
-	    a2 = is->a;
-	    i2 = is;
-	    if (patchVerboseLevel >= SO_DEBUG) logPrintf("[2] a2: %.3f\n", a2);
+	  if (cz < 0) mergeCCW = 1;
+	  else mergeCCW = 0;
+	} 
+	if (is->a > a2) {
+	  a2 = is->a;
+	  i2 = is;
+	  if (cz > 0) mergeCW = 1;
+	  else mergeCW = 0;
+	}
+      }
+
+      // check to see if angle is > 180 degrees; these are intersections
+      // btw same pair of triangles, so an angle > 180 means we've wrapped
+      // around. in this case, swap the bounds.
+      if (a2-a1 > M_PI) {
+	double temp = a1;
+	a1 = a2;
+	a2 = temp;
+	intersection *itemp = i1;
+	i1 = i2;
+	i2 = itemp;
+      }
+      e1 = i1;
+      e2 = i2;
+      if (patchVerboseLevel >= SO_DEBUG) {
+	logPrintf("non-coplanar\n");
+      }
+    } else {
+      // coplanar triangles
+      a1 = a2 = is->a;
+      i1 = i2 = is;
+      e1 = e2 = 0;    // this patch is not open-ended
+      if (patchVerboseLevel >= SO_DEBUG) {
+	logPrintf("--coplanar--\n");
+	logPrintf("1st ang = %.3f\n", i, is->a);
+      }
+
+      for (i = 1; i < ilist.n; i++) {
+	is = (intersection *)(ilist.list[i]);
+
+	if (patchVerboseLevel >= SO_DEBUG) {
+	  logPrintf("%d ang = %.3f\n", i, is->a);
+	}
+	if (is->a < a1) {
+	  if (is->a > a1 - M_PI) {
+	    // simple case; is->a is closest to a1
+	    a1 = is->a;
+	    i1 = is;
+	    if (patchVerboseLevel >= SO_DEBUG) logPrintf("[1] a1: %.3f\n", a1);
 	  } else {
-	    // there is wrap-around; we have to compare is->a to a2
-	    if (is->a > a2) {
+	    // we should consider is->a as possible replacement for a2
+	    if (a2 > a1) {
+	      // no wrap-around in current interval; is->a is new a2
 	      a2 = is->a;
 	      i2 = is;
-	      if (patchVerboseLevel >= SO_DEBUG) {
-		logPrintf("[3] a2: %.3f\n", a2);
+	      if (patchVerboseLevel >= SO_DEBUG) logPrintf("[2] a2: %.3f\n", a2);
+	    } else {
+	      // there is wrap-around; we have to compare is->a to a2
+	      if (is->a > a2) {
+		a2 = is->a;
+		i2 = is;
+		if (patchVerboseLevel >= SO_DEBUG) {
+		  logPrintf("[3] a2: %.3f\n", a2);
+		}
 	      }
 	    }
 	  }
-	}
-      } else if (is->a > a2) {
-	if (is->a < a2 + M_PI) {
-	  // simple case; is->a is closest to a2
-	  a2 = is->a;
-	  i2 = is;
-	  if (patchVerboseLevel >= SO_DEBUG) logPrintf("[4] a2: %.3f\n", a2);
-	} else {
-	  // have to check is->a against a1
-	  if (a2 > a1) {
-	    // no wrap-around in current interval; is->a is new a1.
-	    // note that we've already checked is->a against a1 for
-	    // the simple case (i.e. is->a < a1) above, so we don't
-	    // need to do it again here
-	    a1 = is->a;
-	    i1 = is;
-	    if (patchVerboseLevel >= SO_DEBUG) logPrintf("[5] a1: %.3f\n", a1);
-	  } 
+	} else if (is->a > a2) {
+	  if (is->a < a2 + M_PI) {
+	    // simple case; is->a is closest to a2
+	    a2 = is->a;
+	    i2 = is;
+	    if (patchVerboseLevel >= SO_DEBUG) logPrintf("[4] a2: %.3f\n", a2);
+	  } else {
+	    // have to check is->a against a1
+	    if (a2 > a1) {
+	      // no wrap-around in current interval; is->a is new a1.
+	      // note that we've already checked is->a against a1 for
+	      // the simple case (i.e. is->a < a1) above, so we don't
+	      // need to do it again here
+	      a1 = is->a;
+	      i1 = is;
+	      if (patchVerboseLevel >= SO_DEBUG) {
+		logPrintf("[5] a1: %.3f\n", a1);
+	      }
+	    } 
+	  }
 	}
       }
     }
-  }
 
-  if (patchVerboseLevel >= SO_DEBUG) {
-    logPrintf("final props:\n");
-    logPrintf("  [%.3f, %.3f]\n", a1, a2);
-    logPrintf("  i1: %p  i2: %p\n", i1, i2);
-    logPrintf("  e1: %p  e2: %p\n", e1, e2);
-    logPrintf("  mergeCW: %d\n", mergeCW);
-    logPrintf("  mergeCCW: %d\n", mergeCCW);
+    if (patchVerboseLevel >= SO_DEBUG) {
+      logPrintf("final props:\n");
+      logPrintf("  [%.3f, %.3f]\n", a1, a2);
+      logPrintf("  i1: %p  i2: %p\n", i1, i2);
+      logPrintf("  e1: %p  e2: %p\n", e1, e2);
+      logPrintf("  mergeCW: %d\n", mergeCW);
+      logPrintf("  mergeCCW: %d\n", mergeCCW);
+    }
   }
 }
 
@@ -261,13 +269,15 @@ int contactPatch::computeCentroid(void) {
   area = 0;
   pt = 0;
 
-  intersection *is1 = (intersection *)(ilist.list[i]);
+  intersection *is1 = getIntersection(0);
   intersection *is2 = (intersection *)(ilist.last());
   
+  n = is1->t2->n;
+
   min[0] = max[0] = is2->pt(0);
   min[1] = max[1] = is2->pt(1);
   min[2] = max[2] = is2->pt(2);
-  
+
   for (i = 0; i < ilist.n; i++) {
     j = i+1;
     if (j >= ilist.n) {
@@ -285,30 +295,129 @@ int contactPatch::computeCentroid(void) {
       else if (is1->pt(2) > max[2]) max[2] = is1->pt(2);
     }
 
-    is2 = (intersection *)(ilist.list[j]);
+    is2 = getIntersection(j);
 
     double dist = abs(is2->pt - is1->pt);
 
     area += dist;
-    pt += dist*((is2->pt + is1->pt)*0.5);
-    // compute normal too, from terrain triangle!
+    pt = (is2->pt + is1->pt)*0.5;
 
     is1 = is2;
   }
-  pt /= area;
+
+  if (patchVerboseLevel >= SO_DEBUG) {
+    PRINT_TRIPLE(n);
+    logPrintf("area: %g\n", area);
+  }
 
   return 1;
 }
 
 int contactPatch::centroidMerge(contactPatch *other) {
+  int i;
   double newArea = area + other->area;
-  
-  pt = (pt*area + other->pt*other->area)/newArea;
-  n = (n*area + other->n*other->area)/newArea;
+
+  if (fabs(newArea) > 1e-6) {
+    pt = (pt*area + other->pt*other->area)/newArea;
+    n = n*area + other->n*other->area;  // normalize later
+  } else {
+    pt = (pt + other->pt)/2;
+    n = (n + other->n)/2;
+    newArea = 0;
+  }
+
   area = newArea;
+
+  if (patchVerboseLevel >= SO_DEBUG) {
+    logPrintf("merging %d %d\n", idx, other->idx);
+    PRINT_TRIPLE(n);
+  }
+
+  ilist.merge(&other->ilist);
+  other->ilist.clear();
 
   return 1;
 }
+
+int contactPatch::finalizeMerges(void) {
+  int i, j;
+  double minN, maxN, proj;
+  ptrHash linkTris(ilist.n);
+  ptrHash terrainTris(ilist.n);
+
+  n.normalize();
+
+  if (patchVerboseLevel >= SO_DEBUG) {
+    logPrintf("finalizeMerges: patch %d\n", idx);
+    PRINT_TRIPLE(n);
+    PRINT_TRIPLE(pt);
+  }
+
+  minN = maxN = 0;
+  
+  for (i = 0; i < ilist.n; i++) {
+    intersection *is = getIntersection(i);
+    if (!linkTris.addPtr(is->t1, is->t1->id)) {
+      // haven't processed this link triangle yet
+      if (patchVerboseLevel >= SO_DEBUG) {
+	logPrintf("processing link triangle %d\n", is->t1->id);
+      }
+      for (j = 0; j < 3; j++) {
+	triple ppt = is->t1->pt[j];
+	if (patchVerboseLevel >= SO_DEBUG) {
+	  PRINT_TRIPLE(ppt);
+	  PRINT_TRIPLE(ppt-is->pt);
+	  PRINT_TRIPLE(is->n2);
+	}
+	if ((ppt - is->pt) * is->n2 < 0) {
+	  // this point is inside the terrain poly; form the vector
+	  // from the patch COM to the point and project onto the normal
+	  proj = (ppt - pt) * n; 
+	  if (proj < minN) minN = proj;
+	  if (patchVerboseLevel >= SO_DEBUG) {
+	    logPrintf("  proj: %.5f\n", proj);
+	  }
+	}
+      }
+    }
+    if (!terrainTris.addPtr(is->t2, is->t2->id)) {
+      // haven't processed this terrain triangle yet
+      if (patchVerboseLevel >= SO_DEBUG) {
+	logPrintf("processing terrain triangle %d\n", is->t1->id);
+      }
+      for (j = 0; j < 3; j++) {
+	triple ppt = is->t2->pt[j];
+	if (patchVerboseLevel >= SO_DEBUG) {
+	  PRINT_TRIPLE(ppt);
+	  PRINT_TRIPLE(ppt-is->pt);
+	  PRINT_TRIPLE(is->n1);
+	}
+	if ((ppt - is->pt) * is->n1 < 0) {
+	  // this point is inside the link poly; form the vector
+	  // from the patch COM to the point and project onto the normal
+	  proj = (ppt - pt) * n; 
+	  if (proj > maxN) maxN = proj;
+	  if (patchVerboseLevel >= SO_DEBUG) {
+	    logPrintf("  proj: %.5f\n", proj);
+	  }
+	}
+      }
+    }
+  }
+
+  // adjust the contact point in the normal direction
+  pt += minN*n;
+
+  depth = maxN-minN;
+  if (patchVerboseLevel >= SO_DEBUG) {
+    logPrintf("--- max = %.5f  min = %.5f  depth = %.3f\n", maxN, minN, depth);
+    PRINT_TRIPLE(pt);
+    
+  }
+  
+  return 1;
+}
+
 
 int intersectionsTouch(intersection *i1, intersection *i2) {
   return abs(i1->pt-i2->pt) < pointDistThresh;
@@ -376,7 +485,6 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
       logPrintf("# intersections: %d\n", ilist->n);
     }
     
-    // man, ANOTHER freaking loop. WHEN WILL IT ALL END?
     // transform points to wheel coords
     for (k = 0; k < ilist->n; k++) {
       intersection *is = (intersection *)(ilist->list[k]);
@@ -389,7 +497,7 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
     }
 
     // create a new patch and add to list
-    contactPatch *patch = new contactPatch(patches->n, ilist);
+    contactPatch *patch = new contactPatch(patches->n, ilist, 1);
     patches->addPtr(patch);
   }
 
@@ -1016,30 +1124,350 @@ int patchExtentCompareZ(const void *ptr1, const void *ptr2) {
   return 0;
 }
 
-// merges all patches that have at least one nearly-coincident vertex
+int patchesTouch(contactPatch *p1, contactPatch *p2) {
+  int i1, i2;               // index of current point on each patch
+  int inext1, inext2;       // index of next point on each patch
+  int inc1 = 0, inc2 = 0;   // directions to move in for each patch
+  intersection *is1, *is2;  // current points on each patch
+  triple d1, d2, dtemp;     // direction vectors from current to next pts
+  triple v;                 // vector btw current points on each patch
+  double dp1, dp2, dpTemp;  // dot products btw dp1/dp2 and v
+  int checkPoint;           // which point to check for moving ahead?
+  
+
+  i1 = i2 = 0;
+  inext1 = inext2 = 0;
+
+  is1 = p1->getIntersection(0);
+  is2 = p2->getIntersection(0);
+
+  v = is2->pt - is1->pt;
+  v.normalize();
+
+  if (patchVerboseLevel >= SO_ULTRASPEW) {
+    printf("patchesTouch: %d %d\n", p1->idx, p2->idx);
+    PRINT_TRIPLE(is1->pt);
+    PRINT_TRIPLE(is2->pt);
+    PRINT_TRIPLE(v);
+  }
+  
+  do {
+    if (sqr(v) < pointDistThreshSq) return 1;
+  
+    ////////////////////////////////////////
+    // see if we need to decide which way 
+    // to move for p1
+    ////////////////////////////////////////
+    if (inc1 == 0 && p1->ilist.n > 1) {
+      // haven't decided which way to go for p1 yet
+      d1 = p1->getIntersection(1)->pt - is1->pt; 
+      d1.normalize();
+      dtemp = p1->getIntersection(p1->ilist.n-1)->pt - is1->pt; 
+      dtemp.normalize();
+      dp1 = d1*v;
+      dpTemp = dtemp*v;
+
+      if (patchVerboseLevel >= SO_ULTRASPEW) {
+	logPrintf("determining inc1\n");
+	PRINT_TRIPLE(d1);
+	PRINT_TRIPLE(dtemp);
+	logPrintf("  dp1: %.3f  dpTemp: %.3f\n", dp1, dpTemp);
+      }
+
+      if (dp1 > 0) {
+	if (dp1 > dpTemp) {
+	  inc1 = 1;
+	  inext1 = 1;
+	} else {
+	  inc1 = -1;
+	  inext1 = p1->ilist.n-1;
+	  dp1 = dpTemp;
+	  d1 = dtemp;
+	}
+      } else {
+	// the vector to the +ve point points away
+	if (dpTemp > 0) {
+	  dp1 = dpTemp;
+	  d1 = dtemp;
+	  inc1 = -1;
+	  inext1 = p1->ilist.n-1;
+	}
+      }
+
+      if (patchVerboseLevel >= SO_ULTRASPEW) {
+	logPrintf("inc1: %d  inext1: %d  dp1: %.3f\n", inc1, inext1, dp1);
+      }
+    }
+    
+    ////////////////////////////////////////
+    // see if we need to decide which way 
+    // to move for p2
+    ////////////////////////////////////////
+    if (inc2 == 0 && p2->ilist.n > 1) {
+      d2 = p2->getIntersection(1)->pt - is2->pt; 
+      d2.normalize();
+      dtemp = p2->getIntersection(p2->ilist.n-1)->pt - is2->pt; 
+      dtemp.normalize();
+      dp2 = -d2*v;
+      dpTemp = -dtemp*v;
+
+      if (patchVerboseLevel >= SO_ULTRASPEW) {
+	logPrintf("determining inc2\n");
+	PRINT_TRIPLE(d2);
+	PRINT_TRIPLE(dtemp);
+	logPrintf("  dp2: %.3f  dpTemp: %.3f\n", dp2, dpTemp);
+      }
+
+      if (dp2 > 0) {
+	if (dp2 > dpTemp) {
+	  inc2 = 1;
+	  inext2 = 1;
+	} else {
+	  inc2 = -1;
+	  dp2 = dpTemp;
+	  d2 = dtemp;
+	  inext2 = p2->ilist.n-1;
+	}
+      } else {
+	// the vector to the +ve point points away
+	if (dpTemp > 0) {
+	  dp2 = dpTemp;
+	  d2 = dtemp;
+	  inc2 = -1;
+	  inext2 = p2->ilist.n-1;
+	}
+      }
+
+      if (patchVerboseLevel >= SO_ULTRASPEW) {
+	logPrintf("inc2: %d  inext2: %d  dp2: %.3f\n", inc2, inext2, dp2);
+      }
+    }
+
+    ////////////////////////////////////////
+    // see which point we should move ahead
+    ////////////////////////////////////////
+    checkPoint = 0;
+    if (inc1 && inext1 != 0) {
+      // we can move point 1
+      if (inc2 && inext2 != 0) {
+	if (dp1 > dp2) {
+	  // moving point 1 is better than moving point2
+	  checkPoint = 1;
+	} else {
+	  // moving point2 is better
+	  checkPoint = 2;
+	}
+      } else {
+	// can't move point2; move point1
+	checkPoint = 1;
+      }
+    } else if (inc2 && inext2 != 0) checkPoint = 2;
+
+    ////////////////////////////////////////
+    // check point 1 or 2 as appropriate
+    ////////////////////////////////////////
+    if (checkPoint == 1) {
+      // dp1 was greatest; try to move point on patch1
+
+      if (patchVerboseLevel >= SO_ULTRASPEW) {
+	logPrintf("*** checking point 1; dp1 = %.3f\n", dp1);
+      }
+
+      if (dp1 <= 0) {
+	// can't move any closer for either patch; break and check
+	// points for coincidence
+	break;
+      } else {
+	// move to next point
+
+
+	i1 = inext1;
+	is1 = p1->getIntersection(i1);
+	
+	// update inext1
+	inext1 += inc1;
+	if (inext1 < 0) inext1 = p1->ilist.n-1;
+	else if (inext1 >= p1->ilist.n) inext1 = 0;
+	
+	// update d1
+	d1 = p1->getIntersection(inext1)->pt - is1->pt;
+	d1.normalize();
+	
+	// update v and dot products
+	v = is2->pt - is1->pt;
+	dp1 = d1*v;
+	dp2 = -d2*v;
+
+	if (patchVerboseLevel >= SO_ULTRASPEW) {
+	  logPrintf("  moving 1 to %d\n", inext1);
+	  logPrintf("  inext1: %d\n  ", inext1);
+	  PRINT_TRIPLE(v);
+	  logPrintf("  ");
+	  PRINT_TRIPLE(d1);
+	  logPrintf("  dp1: %.3f  dp2: %.3f\n", dp1, dp2);
+	}
+      }
+    } else if (checkPoint == 2) {
+      // try to move point on patch2
+
+      if (patchVerboseLevel >= SO_ULTRASPEW) {
+	logPrintf("*** checking point 2; dp2 = %.3f\n", dp2);
+      }
+
+      if (dp2 < 0) {
+	// can't move any closer for either patch; break and check
+	// points
+	break;
+      } else {
+	// move to next point
+
+	i2 = inext2;
+	is2 = p2->getIntersection(i2);
+	
+	// update inext2
+	inext2 += inc2;
+	if (inext2 < 0) inext2 = p2->ilist.n-1;
+	else if (inext2 >= p2->ilist.n) inext2 = 0;
+	
+	// update d2
+	d2 = p2->getIntersection(inext2)->pt - is2->pt;
+	d2.normalize();
+	
+	// update v and dot products
+	v = is2->pt - is1->pt;
+	dp1 = d1*v;
+	dp2 = -d2*v;
+
+	if (patchVerboseLevel >= SO_ULTRASPEW) {
+	  logPrintf("  moving 2 to %d\n", inext2);
+	  logPrintf("  inext2: %d\n  ", inext2);
+	  PRINT_TRIPLE(v);
+	  logPrintf("  ");
+	  PRINT_TRIPLE(d2);
+	  logPrintf("  dp1: %.3f  dp2: %.3f\n", dp1, dp2);
+	}
+      }
+    }
+  } while (checkPoint);
+
+  if (patchVerboseLevel >= SO_ULTRASPEW) {
+    logPrintf("exited loop.  checkPoint = %d\n", checkPoint);
+    logPrintf("  dp1 = %.3f  dp2 = %.3f\n");
+    logPrintf("  inc1 = %.3f  inc2 = %.3f\n");
+    
+    PRINT_TRIPLE(is1->pt);
+    PRINT_TRIPLE(is2->pt);
+    
+    logPrintf("  dist: %.3f\n", abs(is1->pt-is2->pt));
+  }
+
+  return sqr(is1->pt - is2->pt) < pointDistThreshSq;
+}
+
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// int mergeConnectedPatches(ptrList *patches, int start, int endPlus1)
+//    merges all patches that have at least one nearly-coincident vertex
+//
+//////////////////////////////////////////////////////////////////////
 int mergeConnectedPatches(ptrList *patches, int start, int endPlus1) {
   int i, j;
   contactPatch *p1, *p2;
+  ptrList equiv(endPlus1);
 
-  for (i = start; i < endPlus1; i++) {
-    p1 = (contactPatch *)(patches->list[i]);
+  equiv.n = endPlus1;
+  bzero(equiv.list, endPlus1*sizeof(void *));
 
-    for (j = i+1; j < endPlus1; j++) {
-      p2 = (contactPatch *)(patches->list[j]);
-      
-    }
+  if (patchVerboseLevel >= SO_DEBUG) {
+    logPrintf("mergeConnectedPatches: [%d,%d)\n", start, endPlus1);
   }
 
   for (i = start; i < endPlus1; i++) {
     p1 = (contactPatch *)(patches->list[i]);
+    if (patchVerboseLevel >= SO_DEBUG) {
+      logPrintf("re-indexing patch %d -> %d\n", p1->idx, i);
+    }
+    p1->idx = i;
+  }
+
+  for (i = endPlus1-2; i >= start; i--) {
+    p1 = (contactPatch *)patches->el(i);
+    ptrList *p1equiv = (ptrList *)equiv(i);
+
+    if (patchVerboseLevel >= SO_DEBUG) {
+      logPrintf("** i = %d\n", i);
+    }
+
+    for (j = i+1; j < endPlus1; j++) {
+      p2 = (contactPatch *)patches->el(j);
+
+      if (p2->min[2] > p1->max[2] + pointDistThresh) {
+	if (patchVerboseLevel >= SO_DEBUG) {
+	  logPrintf("  **out of bounds: %.3f > %.3f\n", p2->min[2],
+		    p1->max[2]);
+	}
+	break;
+      }
+
+      if (p1equiv && p1equiv->isPresent(j)) continue;
+
+      if (patchesTouch(p1, p2)) {
+	if (patchVerboseLevel >= SO_DEBUG) {
+	  logPrintf("  adding %d to hash %d\n", j, i);
+	  fflush(logFP);
+	}
+	if (!p1equiv) {
+	  p1equiv = new ptrList;
+	  equiv.list[i] = p1equiv;
+	}
+
+	contactPatch *parent = p2;
+	int k = j;
+
+	// search up through the list of parents for 
+	// the head of the list
+	while (parent->idx != k) {
+	  k = parent->idx;
+	  parent = (contactPatch *)patches->el(k);
+	}
+
+	// set the parent's parent index to the current patch (i)
+	parent->idx = i;
+
+	// add the parent to the current list of equivalent patches
+	p1equiv->addInt(k);
+
+	// merge the parent's equivalences 
+	ptrList *p2equiv = (ptrList *)equiv(k);
+	if (p2equiv) p1equiv->merge(p2equiv);
+      }
+    }
+  }
+  
+  for (i = endPlus1-1; i >= start; i--) {
+    p1 = (contactPatch *)patches->el(i);
     if (p1->idx != i) {
       // merge this patch with the one indicated by its index, and delete it
       p2 = (contactPatch *)(patches->list[p1->idx]);
       p2->centroidMerge(p1);
-
+      if (patchVerboseLevel >= SO_DEBUG) {
+	logPrintf("merging %d -> %d [%d]\n", i, p1->idx, p2->idx);
+	fflush(logFP);
+      }
       delete p1;
       patches->list[i] = NULL;
+
+      ptrList *p2equiv = (ptrList *)equiv(i);
+      if (p2equiv) delete p2equiv;
+      equiv(i) = NULL;
     }
+  }
+  for (i = start; i < endPlus1; i++) {
+    ptrList *p2equiv = (ptrList *)equiv(i);
+    if (p2equiv) delete p2equiv;
+    equiv(i) = NULL;
   }
 }
 
@@ -1049,10 +1477,25 @@ int (*patchExtentCompareFuncs[3])(const void *, const void *) = {
   patchExtentCompareZ
 };
 
+//////////////////////////////////////////////////////////////////////
+//
+// int sortAndSplitPatches(ptrList *patches, int start, int endPlus1, 
+//     int coord)
+//   sorts the elements of patches from start to endPlus1-1 by increasing
+//   minimum extent in the coord direction, then splits into non-overlapping
+//   segments and recurses.  
+//
+//////////////////////////////////////////////////////////////////////
 int sortAndSplitPatches(ptrList *patches, int start, int endPlus1, int coord) {
   int i, j;
   int n = endPlus1-start;
   patches->sort(start, n, patchExtentCompareFuncs[coord]);
+
+
+  if (patchVerboseLevel >= SO_DEBUG) {
+    logPrintf("sortAndSplitPatches [%d,%d)  coord = %d\n", start, endPlus1,
+	      coord);
+  }
 
   contactPatch *p1 = (contactPatch *)(patches->list[start]);
   double max = p1->max[coord];
@@ -1064,10 +1507,20 @@ int sortAndSplitPatches(ptrList *patches, int start, int endPlus1, int coord) {
     for (j = i+1; j < n; j++) {
       p2 = (contactPatch *)(patches->list[j]);
       if (p2->min[coord] > max + pointDistThresh) {
+	if (patchVerboseLevel >= SO_ULTRASPEW) {
+	  logPrintf("---found gap: %.3f %.3f\n",
+		    p2->min[coord], max);
+	}
 	j++;
 	break;
       }
-      if (p2->max[coord] > max) max = p2->max[coord];
+
+      if (p2->max[coord] > max) {
+	if (patchVerboseLevel >= SO_ULTRASPEW) {
+	  logPrintf("---new max: %.3f\n", max);
+	}
+	max = p2->max[coord];
+      }
     }
     
     // at this point, patches [i,j-1] are overlapping in X
@@ -1102,19 +1555,35 @@ ptrList *computeFootContacts(footModule *wm, cdObjectIntersection *cdoi) {
 
   for (j = 0; j < cdoi->triIntersections.n; j++) {
     ptrList *ilist = (ptrList *)(cdoi->triIntersections.list[j]);
-    if (patchVerboseLevel >= SO_DEBUG) {
-      logPrintf("# intersections: %d\n", ilist->n);
-    }
   
     // create a new patch and add to list
-    contactPatch *patch = new contactPatch(patches->n, ilist);
+    contactPatch *patch = new contactPatch(patches->n, ilist, 0);
     patch->computeCentroid();
     patches->addPtr(patch);
   }
 
-  sortAndSplitPatches(patches, 0, patches->n, 0);
+#if STUPID_PATCHES
+  contactPatch *p = ((contactPatch *)(patches->el(0)));
 
-  // now merge all patches w/ matching IDs
+  for (i = 1; i < patches->n; i++) {
+    contactPatch *p2 = ((contactPatch *)(patches->el(i)));
+    p->centroidMerge(p2);
+    delete p2;
+    patches->el(i) = NULL;
+  }
+#else
+  sortAndSplitPatches(patches, 0, patches->n, 0);
+#endif
+
+  patches->removeNullPointers();
+
+  for (i = 0; i < patches->n; i++) {
+    ((contactPatch *)(patches->list[i]))->finalizeMerges();
+  }
+
+  if (patchWriteFiles > 0) {
+    writePatches(outputFileIdx++, patches, NULL);
+  }
 
   return patches;
 }
@@ -1155,6 +1624,8 @@ static void writeInventorPatch(FILE *outfile, contactPatch *p,
   fprintf(outfile, "  }\n");
   fprintf(outfile, "  Coordinate3 {\n");
   fprintf(outfile, "    point [\n");
+  fprintf(outfile, "      %f %f %f,\n", p->pt(0), p->pt(1), p->pt(2));
+  
   for (int i = 0; i < p->ilist.n; i++) {
     intersection *is = (intersection *)(p->ilist.list[i]);
     triple pt = is->pt;
