@@ -81,8 +81,8 @@ void applyMetrics(ptrList *metrics, evaluator *ev,
   
   for (int i = 0; i < metrics->n; i++) {
     m = (metric *)(metrics->list[i]);
-    if (m->isActive() && 
-	(m->isStateDependent() && applySD || 
+    if (m->isActive() &&
+	((m->isStateDependent() && applySD) || 
 	 !m->isStateDependent() && applyStatic)) m->evaluate(ev);
   }
 }
@@ -93,6 +93,7 @@ void resetMetrics(ptrList *metrics) {
   for (int i = 0; i < metrics->n; i++) {
     m = (metric *)(metrics->list[i]);
     m->reset();
+    m->paused = 0;
   }
 }
 

@@ -374,7 +374,7 @@ int roverEvaluator::readStandardParams(int currentTest) {
   caseParser.QGET_INT(levelBody);
   caseParser.QGET_INT(useRearForCompletion);
 
-  activeMetrics.clear;
+  activeMetrics.clear();
 
   if (caseParser.getString("activeMetrics", temp, 1)) {
     strncpy(temp2, temp, 400);
@@ -456,14 +456,38 @@ int roverEvaluator::initStandardParams(void) {
 
   if (activeMetrics.n) {
     for (i = 0; i < metrics.n; i++) {
-      if (IS_OF_TYPE(getMetric(i), stateDependentMetric, 1)) {
-	stateDependentMetric *sm = (stateDependentMetric *)getMetric(i);
+      metric *sm = getMetric(i);
 
-	if (activeMetrics.isPresent(i)) {
-	  if (sm->paused) sm->resume(ds->currentTime());
+      if (activeMetrics.isPresent(i)) {
+	if (sm->paused) {
+	  logPrintf("*** resuming metric %d (%s)\n", i,
+		    getMetric(i)->className());
+	  sm->resume(ds->currentTime());
 	} else {
-	  if (!sm->paused) sm->pause();
+	  logPrintf("*** already active: %d (%s)\n", i,
+		    getMetric(i)->className());
 	}
+      } else {
+	if (!sm->paused) {
+	  logPrintf("*** pausing metric %d (%s)\n", i,
+		    getMetric(i)->className());
+	  sm->pause();
+	} else {
+	  logPrintf("*** already paused %d (%s)\n", i,
+		    getMetric(i)->className());
+	}
+      }
+    }
+  } else {
+    for (i = 0; i < metrics.n; i++) {
+      metric *sm = getMetric(i);
+      if (sm->paused) {
+	logPrintf("*** resuming metric %d (%s)\n", i,
+		  getMetric(i)->className());
+	sm->resume(ds->currentTime());
+      } else {
+	logPrintf("*** already active: %d (%s)\n", i,
+		  getMetric(i)->className());
       }
     }
   }
@@ -942,7 +966,9 @@ int roverEvaluator::deflectionCB(synObject *obj) {
 // 
 //////////////////////////////////////////////////////////////////////
 double roverEvaluator::checkStresses(void) {
-  if (ds->currentTime() < lastStressCheckTime + stressCheckInterval) {
+  structuralSafetyMetric *sm = getMetricByName(structuralSafetyMetric);
+  if (ds->currentTime() < lastStressCheckTime + stressCheckInterval ||
+      !sm || sm->paused) {
     return 1;
   }
   lastStressCheckTime = ds->currentTime();
@@ -967,6 +993,8 @@ double roverEvaluator::checkStresses(void) {
 //////////////////////////////////////////////////////////////////////
 int roverEvaluator::checkTermination(void) {
 
+  collisionMetric *cdm = getMetricByName(collisionMetric);
+
   //////////////////////////////
   // check for timeout
   //////////////////////////////
@@ -984,7 +1012,7 @@ int roverEvaluator::checkTermination(void) {
   //////////////////////////////
 
   if (dc && ds->currentTime() > lastCollisionCheckTime + 
-      collisionCheckInterval) {
+      collisionCheckInterval && cdm && !cdm->paused) {
     lastCollisionCheckTime = ds->currentTime();
     if (dc->checkCollisions()) {
       if (verboseLevel >= SO_INFO) {
@@ -1189,6 +1217,9 @@ int roverEvaluator::evaluateConfiguration(void) {
     if (status > 0) numPassed++;
   }
 
+  for (i = 0; i < metrics.n; i++) {
+    getMetric(i)->paused = 0;
+  }
   applyMetrics(&metrics, this, 1, 0);
 
   if (tcm) {

@@ -37,11 +37,12 @@ class dynoContactor;
 
 class metric : public synObject {
 protected:
-  metric(void) { scale = 1.0; active = 1; }
+  metric(void) { scale = 1.0; active = 1; paused = 0;}
 
 public:
   double scale;
   int active;
+  int paused;
 
   double highLimit, lowLimit;
 
@@ -53,13 +54,15 @@ public:
   virtual double getVal(void) = 0;
   virtual void setToWorst(void) = 0;
   virtual void reset(void) = 0;
+  virtual void pause(double pauseVal = 0) { paused = 1; }
+  virtual void resume(double currentTime) { paused = 0; }
 
   virtual double getStdVal(void);
   virtual int isStateDependent(void) { return 0; }
   virtual int alwaysMeasure(void) { return 1; }
   virtual void print(FILE *fp);
 
-  int isActive(void) { return active || alwaysMeasure(); }
+  int isActive(void) { return (active || alwaysMeasure()) && !paused; }
 };
 
 class stateDependentMetric : public metric {
@@ -77,7 +80,6 @@ public:
   double elapsed;
   int statsCurrent;
   int useWorst;
-  int paused;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(stateDependentMetric);
   DECLARE_PARENT_CLASS(metric);
