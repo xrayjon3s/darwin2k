@@ -467,15 +467,15 @@ evaluator *evaluator::createEvaluatorFromFile(const char *pfilename) {
   if (EVparser.GET_STRING(evalType)) {
     evaluator *ev = createEvaluatorByName(evalType);
     if (!ev) {
-      logPrintf("\n\n*********************************\n");
+      logPrintf("\n\n***************************************************\n");
       logError("evaluator::createEvaluatorFromFile");
       logPrintf("couldn't create evaluator of type '%s'\n", evalType);
-      logPrintf("Check to make sure that libsynEval.so (or libsynEvalD.so)\n");
-      logPrintf("are symbolic links to the correct library, and re-link\n");
-      logPrintf("this executable.\n\n");
-      logPrintf("(This could also be caused by a typo in the value of\n");
-      logPrintf("the variable 'evalType' in %s)\n", pfilename);
-      logPrintf("*********************************\n\n");
+      logPrintf("- Check for errors messages above from loadDynamicLibs()\n");
+      logPrintf("- Make sure the correct dynamic library is specifed\n");
+      logPrintf("  in the 'library' section of %s\n", pfilename);
+      logPrintf("- This could also be caused by a typo in the value of\n");
+      logPrintf("  the variable 'evalType' in %s\n", pfilename);
+      logPrintf("*******************************************************\n\n");
       return NULL;
     }
     if (!ev->readParams(pfilename)) {

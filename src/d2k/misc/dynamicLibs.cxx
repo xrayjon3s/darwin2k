@@ -15,6 +15,12 @@ int loadDynamicLib(const char *lib, char *funcName) {
     logError("loadDynamicLib");
     logPrintf("  dlopen failed for library %s:\n", lib);
     logPrintf("  %s\n", dlerror());
+    logPrintf("\n*********************************************\n");
+    logPrintf("Make sure you have your LD_LIBRARY_PATH\n");
+    logPrintf("set correctly!  See the INSTALL file for\n");
+    logPrintf("details\n");
+    logPrintf("*********************************************\n\n");
+    
     return 0;
   }
   init = (int (*)(void))dlsym(handle, funcName);
