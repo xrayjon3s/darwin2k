@@ -5,6 +5,14 @@ bin_SCRIPTS = darwin2k-config busy.pl
 d2klib_HEADERS = d2kconfig.h
 d2kinclude_HEADERS = d2kconfig.h
 
+TEXT_FILES = $(srcdir)/BUGS \
+	$(srcdir)/CHANGELOG \
+	$(srcdir)/INSTALL \
+	$(srcdir)/LICENSE \
+	$(srcdir)/README \
+	$(srcdir)/RELNOTES \
+	$(srcdir)/TROUBLESHOOTING
+
 EXTRA_DIST = autogen.sh BUGS CHANGELOG LICENSE README RELNOTES TODO busy.pl
 
 D2K_DOCFILELIST=$(top_builddir)/doc++.files
@@ -15,14 +23,17 @@ DYNO_HTMLBUILDDIR=$(top_builddir)/dyno-docs
 
 doc++: 
 	fgrep -l '/*MAKEDOC' `find $(srcdir) -name '*.h'` > $(D2K_DOCFILELIST)
+	find $(srcdir) -name '*.dxx' >> $(D2K_DOCFILELIST) 
 	if test -d $(D2K_HTMLBUILDDIR); then rm -rf $(D2K_HTMLBUILDDIR); fi
 	mkdir $(D2K_HTMLBUILDDIR)
 	doc++ -f --dir=$(D2K_HTMLBUILDDIR) --html -I $(D2K_DOCFILELIST)
+	cp $(TEXT_FILES) $(D2K_HTMLBUILDDIR)
 
 	fgrep -l '/*MAKEDOC' `find $(srcdir)/src/dyno $(srcdir)/src/ddcore -name '*.h'` > $(DYNO_DOCFILELIST)
 	if test -d $(DYNO_HTMLBUILDDIR); then rm -rf $(DYNO_HTMLBUILDDIR); fi
 	mkdir $(DYNO_HTMLBUILDDIR)
 	doc++ -f --dir=$(DYNO_HTMLBUILDDIR) --html -I $(DYNO_DOCFILELIST)
+	cp $(TEXT_FILES) $(DYNO_HTMLBUILDDIR)
 
 dist-hook: doc++
 	find $(srcdir) \( -name core -o -name spew \) -exec rm {} \;
@@ -32,5 +43,6 @@ dist-hook: doc++
 	mkdir $(distdir)/scripts
 	cp -r $(srcdir)/scripts $(distdir)
 	cp -r $(D2K_HTMLBUILDDIR) $(distdir)
+	cp $(TEXT_FILES) $(D2K_HTMLBUILDDIR)
 
 CLEANFILES = darwin2k-config

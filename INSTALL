@@ -1,5 +1,28 @@
-INSTALL DIRECTIONS FOR DARWIN2K
-===============================
+INSTALLATION DIRECTIONS FOR DARWIN2K
+====================================
+
+Contents:
+   Introduction
+1. Required packages
+2. Optional packages
+   a. RTC (Real Time Communications)
+   b. XML support
+3. The build process
+   a. Using the provided scripts (Irix, Linux, Solaris)
+   b. Fast version
+   c. Fuller explanation
+4. Building from CVS
+5. Basic Installation (generic autoconf/configure options)
+   Compliers and Options
+   Compiling for Multiple Architectures
+   Installation Names
+   Optional Features
+   Specifying the System Type
+   Sharing Defaults
+   Operation Controls
+
+----------------------------------------------------------------------
+Introduction.
 
 Darwin2K is distributed as source code, not as binaries; thus, the first step
 in using Darwin2K is to compile it.
@@ -11,6 +34,7 @@ version differences between installed packages.
 Please see the 'TROUBLESHOOTING' document for answers to specific questions,
 and instructions on what to do if your problem isn't addressed.
 
+----------------------------------------------------------------------
 1. REQUIRED PACKAGES
 --------------------
 
@@ -33,6 +57,7 @@ and animating simulations, you will need
 I have received messages from people who had XForms 0.89 and encountered
 linking problems; the problems went away when they switched to 0.88.
 
+----------------------------------------------------------------------
 2. OPTIONAL PACKAGES
 --------------------
 
@@ -80,10 +105,39 @@ the extracted sources to the configure script when you build Darwin2K.
 Currently I only have the libraries and binaries for Linux and Irix
 6.2 (compiled & linked with -mips4 -n32).
 
+
+----------------------------------------------------------------------
 3. THE BUILD PROCESS
 --------------------
 
-a. The Fast Version (for the daring)
+The easiest way to configure and build Darwin2K is to use one of the sample
+scripts in the cfg-scripts directory, as detailed in section 3a.  If you're
+feeling both daring and lucky, you can try the fast version in section 3b.
+Finally, section 3c gives more detailed instructions on what the various
+options do.
+
+
+3a. Using the provided scripts (Irix, Linux, Solaris)
+  If you're using Irix, Linux, or Solaris, then it's easiest to start with
+  one of the simple shell scripts in the 'cfg-scripts' directory.  
+  If you are building Darwin2K from the CVS sources, use the "-autogen"
+  scripts; otherwise, use the "-configure" scripts.  After selecting the
+  appropriate script, follow the steps below.  (Note that 
+  platform-instructions are provided within each script.)
+
+  1. Copy the script to the directory in which you'll be building
+     Darwin2K.
+  2. Edit the paths for the source and installation directories (these
+     are the ones that start with "/home/cleger" in the scripts.
+  3. Change the CC, CXX, CFLAGS, CXXFLAGS, and/or LDFLAGS as desired.  The
+     default values should work in most cases.
+  4. If you want or don't want to use RTC, GtkGL, or XML, change the
+     lines as appropriate.
+  5. Run the script, e.g. "sh ./linux-configure"
+  5. Type "make install"
+  6. If all goes well, run <INSTALLDIR>/bin/d2k-demos
+
+3b. The Fast Version (for the daring)
 
 If you are building from a 'darwin2k*.tar.gz' source tarball, have
 RTC unpacked in directory <RTCDIR>, and want to install Darwin2K in
@@ -102,7 +156,7 @@ Without RTC, the commands are:
 Add the flag --enable-xml to the configure script to build the XML
 file parsing support.
 
-b. The fuller explanation
+3c. The fuller explanation
 
 If you are building from a source distribution (e.g., a
 darwin2k*.tar.gz file), you should have a script named './configure'
@@ -121,6 +175,10 @@ First, decide where you want to install darwin2k.  Typically, you will
 want to install it in your home directory, either in $HOME or
 something like $HOME/D2K.  This path will be called '<INSTALLDIR>' in
 these instructions (use an *absolute*, not relative, path).
+
+Second, if you have any compiler, preprocessor, or linker options that need to
+be passed, see "Compliers and Options" in Section 4 for information on how to
+do that.  Also, some common cases are noted below in Section 3c.
 
 If you have RTC unpacked in directory '<RTCDIR>' (an *absolute* path),
 type
@@ -156,7 +214,7 @@ configurations, you can now run
 Some of the demos currently aren't working, but then, some are :)  The broken
 ones (particularly the walker and free-flyer) will hopefully be fixed soon.
 
-
+----------------------------------------------------------------------
 4. BUILDING FROM CVS
 ====================
 
@@ -182,8 +240,8 @@ C-shell like tcsh, use instead
 
 
 ----------------------------------------------------------------------
-Basic Installation
-==================
+5. Basic Installation (generic autoconf/configure options)
+========================================================== 
 
    These are generic installation instructions.
 

@@ -153,16 +153,24 @@ if test x$with_rtc '!=' xno; then
 	fi
 	changequote([, ])dnl
 	D2K_RTC_CPPFLAGS="-I$with_rtc/include"
+        rtc_ld_add="";
+
 	case $host_os in
 	solaris2.7)
-	    rtc_ldflags="-L$with_rtc/lib/solaris55/ -lsocket -lnsl" ;;
+            rtc_arch_dir="solaris55/";
+	    rtc_ld_add="-lsocket -lnsl";;
 	linux-gnu)
-	    rtc_ldflags="-L$with_rtc/lib/linux24/" ;;
+            rtc_arch_dir="linux24/";;
 	irix-sgi)
-	    rtc_ldflags="-L$with_rtc/lib/irix62/" ;;
+            rtc_arch_dir="irix62/";;
 	*)
-	    rtc_ldflags="-L$with_rtc/lib/default" ;;
+	    rtc_arch_dir="default/";;
 	esac
+        if test "-e $with_rtc/lib/default"; then
+	    rtc_arch_dir="default/";
+        fi
+        echo "Using RTC library dir: $with_rtc/lib/$rtc_arch_dir";
+        rtc_ldflags="-L$with_rtc/lib/$rtc_arch_dir $rtc_ld_add";
     fi
     if test x$with_rtc '!=' xno; then
 	rtc_ldflags_save=$LDFLAGS

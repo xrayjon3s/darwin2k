@@ -1,0 +1,45 @@
+#
+# Wrapper for 'configure' script with linux-specific options.  This makes
+# using configure easier.  
+#
+# Use this script if you're building from CVS sources, editing paths
+# as appropriate.
+#
+# Instructions:
+#
+# 1. Edit the paths below as appropriate (i.e. your files probably won't
+#    be located under "/home/cleger/").
+#
+# 2. If your forms.h/libforms.a aren't somewhere the compiler will find them,
+#    then add the following line after 'CXXFLAGS':
+#      CPPFLAGS='-I<path-to-xforms-header>' \
+#      LDFLAGS='-L<path-to-xforms-lib> \
+#
+# 3. You can change CFLAGS and CXXFLAGS to include (or not) any optimization
+#    or debugging flags as desired.
+#
+# 4. You can change '--disable-gtk' to '--enable-gtk' if you want to build
+#    GtkGL support
+#
+# 5. You can change '--enable-xml' to '--disable-xml' if you don't want XML
+#    support
+#
+# 6. If you don't want RTC, remove the line '--with-rtc'.
+#
+# Other explanations:
+# - srcdir is the top-level directory for the Darwin2K distribution
+# - prefix is the directory where you want Darwin2K header files, libraries,
+#   and binaries to be installed
+# - Darwin2K will be built in whatever directory you're running this script
+#   from 
+#
+
+env CFLAGS='-O6 -march=i686 -mcpu=i686 -g' \
+CXXFLAGS='-O6 -march=i686 -mcpu=i686 -g' \
+/home/cleger/darwin2k/configure \
+--srcdir=/home/cleger/darwin2k \
+--prefix=/home/cleger/d2k-install \
+--with-rtc=/usr/share/rtc --disable-gtk \
+--enable-xml
+
+
