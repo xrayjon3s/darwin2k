@@ -80,8 +80,6 @@ void main(int argc, char *argv[]) {
   const char *dbfilename = "componentDB";
   const char *pfilename = "disp.p";
   int lockRevoluteJoints = 0;
-  triple initPos;
-  quaternion initQ;
 
   if (argc < 2 || argc > 4) { 
     printf("usage: %s <cfg file> [<componentDB file>] [<p-file>]\n", argv[0]);
@@ -95,13 +93,7 @@ void main(int argc, char *argv[]) {
     }
   }
 
-  //
-  // allocate evComponents
-  //
   printf("parsing p-file %s\n", pfilename);
-  evaluator *ev = evaluator::createEvaluatorFromFile(pfilename);
-  if (!ev) exit(-1);
-
   compDB = parseComponentFile(dbfilename);
   if (!compDB) {
     printf("Error: error(s) reading componentDB file %s\n", argv[2]);
@@ -113,6 +105,11 @@ void main(int argc, char *argv[]) {
     exit(-1);
   }
 
+  //
+  // allocate evComponents
+  //
+  evaluator *ev = evaluator::createEvaluatorFromFile(pfilename);
+  if (!ev) exit(-1);
 
   EVparser.popContext();
 
@@ -121,21 +118,10 @@ void main(int argc, char *argv[]) {
     EVparser.GET_STRING(animBaseName);
   }
   EVparser.QGET_INT(addRigidConstraint);
-  EVparser.getDouble("initX", initPos(0), 1);
-  EVparser.getDouble("initY", initPos(1), 1);
-  EVparser.getDouble("initZ", initPos(2), 1);
-  EVparser.getDouble("initR", initQ.r, 1);
-  EVparser.getDouble("initI", initQ.i, 1);
-  EVparser.getDouble("initJ", initQ.j, 1);
-  EVparser.getDouble("initK", initQ.k, 1);
   
   if (!ev->init(cfg)) {
     exit(-1);
   }
-
-  cfg->mech->root->Q = initQ;
-  cfg->updateState();
-  cfg->updatePose();
 
   cfg->initializeDynamics(); 
   DEsolver *s = (DEsolver *)ev->getEvComponentByLabel("dynamicSolver");
@@ -151,10 +137,6 @@ void main(int argc, char *argv[]) {
 					     c->sv->omegaDot[last]);
       rigid->verboseLevel = constraintVerboseLevel;
       cfg->addConstraint(rigid);
-      cfg->computeDynamics();
-      logPrintf("*** rigid constraint ***\n");
-      rigid->print(0);
-      rigid->print(1);
     }
   } 
 
@@ -195,6 +177,7 @@ void main(int argc, char *argv[]) {
     int lastSteps = s->numTotalSteps;
     double dt = s->adaptiveStep(displayDt);
     t += dt;
+    logPrintf("%g %d\n", dt, s->numTotalSteps-lastSteps);
 
     if (ev->updateDisplay()) exit(-1); 
   }

@@ -1098,11 +1098,12 @@ int configuration::setLockFromEndpoint(int endPtIdx, int val) {
   endPointRec *endPt = getEndPoint(endPtIdx);
 
   if (val && !locked) {
-    allocateLock();
+    locked = new int[numDOFs];
+    bzero(locked, numDOFs*sizeof(int));
   }
 
   if (!endPt->c) return 0;
-  endPt->c->setChainLock(val, 1);
+  endPt->c->setLock(val, 1);
 
   if (!val) {
     int i;
@@ -1351,25 +1352,3 @@ int configuration::setState(double *state, int includeVel) {
 
   return jointLimited;
 }
-
-void configuration::saveSignState(void) {
-  int i;
-
-  for (i = 0; i < modules->n; i++) {
-    getModule(i)->saveSignState();
-  }
-}
-
-int configuration::checkSignChanges(void) {
-  int i;
-
-  if (addDynamicJointFriction) {
-    // for now, only check for sign when we're using dynamic
-    // joint friction
-    for (i = 0; i < modules->n; i++) {
-      if (getModule(i)->checkSignChanges()) return 1;
-    }
-  }
-  return 0;
-}
-

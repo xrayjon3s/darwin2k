@@ -59,9 +59,9 @@ int elbowJoint2::createGeometry(handedness whichSide) {
     GET_COMPONENT(gbx, gearBox, 1);
     GET_COMPONENT(mat, material, 2);
   } else {
-    logError("elbowJoint2::createGeometry");
-    logPrintf("  no component context was specified!\n");
-    return 0;
+    act = *getRotaryActuator(getParam(0)->ival);
+    gbx = *getGearBox(getParam(1)->ival);
+    mat = *getMaterial(getParam(2)->ival);
   }
 
   if (errors) return 0;
@@ -301,9 +301,9 @@ int inlineRevolute2::createGeometry(handedness whichSide) {
     GET_COMPONENT(gbx, gearBox, 1);
     GET_COMPONENT(mat, material, 2);
   } else {
-    logError("inlineRevolute2::createGeometry");
-    logPrintf("  no component context was specified!\n");
-    return 0;
+    act = *getRotaryActuator(getParam(0)->ival);
+    gbx = *getGearBox(getParam(1)->ival);
+    mat = *getMaterial(getParam(2)->ival);
   }
 
   if (errors) return 0;
@@ -673,9 +673,9 @@ int prismaticBeam2M::createGeometry(handedness whichSide) {
     GET_COMPONENT(screw, leadScrew, 2);
     GET_COMPONENT(mat, material, 3);
   } else {
-    logError("prismaticBeam2M::createGeometry");
-    logPrintf("  no component context was specified!\n");
-    return 0;
+    act = *getRotaryActuator(getParam(0)->ival);
+    gbx = *getGearBox(getParam(1)->ival);
+    mat = *getMaterial(getParam(2)->ival);
   }
 
   if (errors) return 0;
@@ -755,9 +755,9 @@ int prismaticBeam3M::createGeometry(handedness whichSide) {
     GET_COMPONENT(screw, leadScrew, 2);
     GET_COMPONENT(mat, material, 3);
   } else {
-    logError("prismaticBeam3M::createGeometry");
-    logPrintf("  no component context was specified!\n");
-    return 0;
+    act = *getRotaryActuator(getParam(0)->ival);
+    gbx = *getGearBox(getParam(1)->ival);
+    mat = *getMaterial(getParam(2)->ival);
   }
 
   if (errors) return 0;
@@ -863,9 +863,9 @@ int prismaticTube::createGeometry(handedness whichSide) {
     GET_COMPONENT(screw, leadScrew, 2);
     GET_COMPONENT(mat, material, 3);
   } else {
-    logError("prismaticTube::createGeometry");
-    logPrintf("  no component context was specified!\n");
-    return 0;
+    act = *getRotaryActuator(getParam(0)->ival);
+    gbx = *getGearBox(getParam(1)->ival);
+    mat = *getMaterial(getParam(2)->ival);
   }
 
   if (errors) return 0;

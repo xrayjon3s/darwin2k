@@ -4,16 +4,11 @@ int constraintUseCorrections = 1;
 int constraintApplyImpulses = 1;
 int constraintComputeForces = 1;
 int constraintBreakpoint = -7;
-int addDynamicJointFriction = 1; 
-int addStaticJointFriction = 0;
-int useKinematicFriction = 0;
-int addJointLimitConstraints = 0;
-int lockRevoluteJoints = 1;
 int lowDetailTubeNumSides = 12;
+
 int constraintVerboseLevel = 1;
 int dynamicVerboseLevel = 1;
 int cfgVerboseLevel = 1;
-
 
 int useDisplay = 1;
 /* for stumpy 
@@ -81,7 +76,7 @@ int startPaused = 1;
 double dt = 0.03;
 int recordFrames = 0;
 char animBaseName[80] = "/user/blah/hopperAnim";
-int verboseLevel = 1; 
+int verboseLevel = 3;
 int newEvComponentSpec = 1;
 int numTaskParams = 0;
 

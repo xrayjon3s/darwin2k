@@ -125,6 +125,7 @@ int parseGlobals(paramParser *p) {
   p->QGET_INT(addDynamicJointFriction);
   p->QGET_INT(addStaticJointFriction);
   p->QGET_INT(addJointLimitConstraints);
+  p->QGET_INT(useKinematicFriction);
 
   p->QGET_DOUBLE(MECHpartConnectionDist);
   p->QGET_DOUBLE(MECHmoduleConnectionDist);

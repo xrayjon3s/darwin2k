@@ -66,18 +66,15 @@ public:
   component &operator=(const component &other);
   ~component(void);
 
-  virtual int readValues(symbolTableEntry *valueList) = 0;
+  virtual void readValues(symbolTableEntry *valueList) = 0;
   
   int hasDependencies(void) const {
     return (dependencies != (ptrList *)0L);
   }
   
-  int readValue(double &val, const char *name, symbolTableEntry *&list,
-		int quiet = 0);
-  int readValue(int &val, const char *name, symbolTableEntry *&list,
-		int quiet = 0);
-  int readValue(char val[32], const char *name, symbolTableEntry *&list,
-		int quiet = 0);
+  void readValue(double &val, const char *name, symbolTableEntry *&list);
+  void readValue(int &val, const char *name, symbolTableEntry *&list);
+  void readValue(char val[32], const char *name, symbolTableEntry *&list);
   void checkAndFreeSymbols(symbolTableEntry *entry);
 };
 

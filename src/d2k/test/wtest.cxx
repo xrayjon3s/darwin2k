@@ -102,10 +102,10 @@ void main(int argc, char *argv[]) {
   initializeDB(initializeEvalDB);
   double displayDt = 0.03; 
   double kp = 100000, kv = -1, ki = -1;
+  int addJointConstraints = 0;
   triple gravity(0, 0, -2);
   const char *dbfilename = "componentDB";
   const char *pfilename = "disp.p";
-  int lockRevoluteJoints = 0;
 
   if (argc < 2 || argc > 4) { 
     printf("usage: %s <cfg file> [<componentDB file>] [<p-file>]\n", argv[0]);
@@ -144,7 +144,6 @@ void main(int argc, char *argv[]) {
 
   extern int nullspaceVerboseLevel;
   EVparser.QGET_INT(useDisplay);
-  EVparser.QGET_INT(lockRevoluteJoints);
   EVparser.getDouble("gX", gravity(0), 1);
   EVparser.getDouble("gY", gravity(1), 1);
   EVparser.getDouble("gZ", gravity(2), 1);
@@ -158,6 +157,7 @@ void main(int argc, char *argv[]) {
   EVparser.QGET_DOUBLE(displayDt);
   EVparser.QGET_DOUBLE(endTime);
   EVparser.GET_INT(recordFrames);
+  EVparser.QGET_INT(addJointConstraints);
   if (recordFrames) {
     EVparser.GET_STRING(animBaseName);
   }
@@ -221,14 +221,15 @@ void main(int argc, char *argv[]) {
   //
   cfg->gravity = gravity;
   cfg->initializeDynamics(); 
-
-  if (lockRevoluteJoints) {
+  if (addJointConstraints) {
     for (i = 0; i < cfg->numChains(); i++) {
       c = cfg->getChain(i);
       for (j = 0; j < c->numJoints(); j++) {
 	joint *jt = c->getJoint(j);
-	if (jt->type == joint::REVOLUTE) {
-	  c->setJointLock(j, 1);
+	if (jt->useLimits) {
+	  limitConstraint *lc = new limitConstraint(cfg, c, j);
+	  cfg->addConstraint(lc);
+	  lc->verboseLevel = constraintVerboseLevel;
 	}
       }
     }

@@ -73,7 +73,6 @@ protected:
     _hasPosLimit = NULL;
     maxForce = NULL;
     minForce = NULL;
-    active = 1;
   }
  
   ~constraint(void) {
@@ -104,7 +103,6 @@ public:
   int eindex;           // starting index in eq constraint (h) vector
   int iindex;           // starting index in ineq constraint (g) vector
   int fdindex;          // starting index in fd (donlp force vector)
-  int active;           // whether the constraint is active
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(constraint);
   DECLARE_PARENT_CLASS(synObject);
@@ -131,10 +129,9 @@ public:
   //////////////////////////////////////////////////////////////////////
   virtual int ni(void) const = 0;
 
-  virtual int saveState(const vector &f) {
+  virtual int saveForce(const vector &f) {
     prevF.resize(dim());
-    prevF.set(&f.elem(findex));
-    return 1;
+    bcopy(&f.elem(findex), prevF.elem(), dim()*sizeof(double));
   }
 
   //////////////////////////////////////////////////////////////////////
@@ -159,19 +156,9 @@ public:
   virtual int hasNegLimit(int i) const { return 0; }
 
   //////////////////////////////////////////////////////////////////////
-  // virtual int hasForceLimit(int i) const - returns 1 if the constraint
-  //   has any force limits (positive or negative).  NOTE: if a derived
-  //   class has a negative force limit, or has a positive force limit
-  //   but does not use _hasPosLimit, then this function should be
-  //   supplied by the derived class!
-  //////////////////////////////////////////////////////////////////////
-  virtual int hasForceLimits(void) const { return _hasPosLimit != NULL; }
-
-  //////////////////////////////////////////////////////////////////////
   // virtual void allocatePosLimits(void) - if the constraint will have
   //   any positive force limits, this function should be called to 	
-  //   allocate the appropriate arrays.  NOTE: only call this function
-  //   if the constraint will actually be using the force limits
+  //   allocate the appropriate arrays
   //////////////////////////////////////////////////////////////////////
   virtual void allocatePosLimits(void) {
     if (!_hasPosLimit) _hasPosLimit = new int[dim()];
@@ -275,7 +262,7 @@ public:
   // virtual int satisfied(int j) - indicates whether the constraint's
   //   jth accleration conditions are satisfied.  
   //////////////////////////////////////////////////////////////////////
-  virtual int satisfied(const vector &a, const vector &f, int j) = 0; 
+  virtual int satisfied(vector &a, vector &f, int j) = 0; 
 
   //////////////////////////////////////////////////////////////////////
   // needsImpulse(int i) - returns 1 if the ith dimension needs an
@@ -293,8 +280,7 @@ public:
   int computeJacobian(void);
 
   //////////////////////////////////////////////////////////////////////
-  // int violated(void)
-  //   returns 1 if a constraint's positional 
+  // int violated(void) - returns 1 if a constraint's positional 
   //   requirements are violated (e.g. significant interpenetration
   //   for a contact constraint, or an exceeded joint limit).
   //////////////////////////////////////////////////////////////////////
@@ -354,9 +340,10 @@ public:
 //////////////////////////////////////////////////////////////////////'
 class uconstraint : public constraint {
 protected:
-  uconstraint(void) {}
+  uconstraint(void) { active = 1; }
 
 public:
+  int active;
   MAKE_ABSTRACT_COVER_FUNCTIONS(uconstraint);
   DECLARE_PARENT_CLASS(constraint);
 
@@ -365,7 +352,7 @@ public:
   //   jth accleration conditions are satisfied.  defaults to the
   //   normal force conditions w/ optional force limits
   //////////////////////////////////////////////////////////////////////
-  virtual int satisfied(const vector &a, const vector &f, int j) { 
+  virtual int satisfied(vector &a, vector &f, int j) { 
     if (a(j+findex) > CONSTRAINT_TOL) {
       // acc is >= 0, force == 0 --> satisfied
       return fabs(f(j+findex)) <= CONSTRAINT_TOL;
@@ -378,6 +365,7 @@ public:
       return f(j+findex) >= -CONSTRAINT_TOL;
     }
   }
+
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -390,10 +378,12 @@ public:
   DECLARE_PARENT_CLASS(constraint);
 
   int *_hasNegLimit;   // does the constraint have a negative force limit?
+  double *minForce;    // negative force limit for each dimension
 
   bconstraint(void) { 
     cDotTol = BCDOT_TOL; 
     _hasNegLimit = NULL;
+    minForce = NULL;
   }
   ~bconstraint(void) {
     if (_hasNegLimit) delete [] _hasNegLimit;
@@ -411,7 +401,7 @@ public:
   // virtual int satisfied(int j) - indicates whether the constraint's
   //   jth accleration conditions are satisfied
   //////////////////////////////////////////////////////////////////////
-  virtual int satisfied(const vector &a, const vector &f, int j) { 
+  virtual int satisfied(vector &a, vector &f, int j) { 
     double aj = a(j+findex);
     double fj = f(j+findex);
     if (fabs(aj) <= BCONSTRAINT_TOL) {
@@ -446,10 +436,6 @@ public:
 
   virtual int isBilateral(void) const { return 1; }
 
-  virtual int hasForceLimits(void) const { 
-    return _hasPosLimit != NULL || _hasNegLimit != NULL; 
-  }
-
   virtual int hasNegLimit(int i) const {
     return (_hasNegLimit != 0) && _hasNegLimit[i];
   }
@@ -475,7 +461,6 @@ public:
   virtual double computeIneqVal(vector &a, vector &f, int iidx) {
     logError("bconstraint::computeIneqVal");
     logPrintf("  This method should not be called for %s!\n", className());
-    return 0;
   }
 
   void computeEqGrad(vector &a, vector &f, matrix &A, 
@@ -522,7 +507,6 @@ public:
   svTriple *omegaDot1, *omegaDot2;  // same, for angular acc
 
   MAKE_COVER_FUNCTIONS(rigidClosure);
-  DECLARE_PARENT_CLASS(bconstraint);
   
   rigidClosure(void) {
     vcDot1 = vcDot2 = omegaDot1 = omegaDot2 = NULL;
@@ -576,12 +560,11 @@ public:
   int jidx1, jidx2;
   int gindex1, gindex2;
   serialChain *c1, *c2;
-  vector coef;
+  double *coef;
   double a0;
   double tol;
 
   MAKE_COVER_FUNCTIONS(simpleJointConstraint);
-  DECLARE_PARENT_CLASS(bconstraint);
   
   simpleJointConstraint(void) { 
     cfg = 0; j1 = j2 = 0; c1 = c2 = 0; tol = 1e-6;
@@ -595,7 +578,7 @@ public:
   int ni(void) const { return 0; }
 
   void print(int printVal = 0);
-  const double *getCoefficients(int whichDof) const { return coef.elem(); }
+  const double *getCoefficients(int whichDof) const { return coef; }
   int eval(int onlyConst = 0);
 
   // no svals for this constraint, so these methods are trivial
@@ -604,84 +587,9 @@ public:
   int setDynamicValues(void) { return 1; }
   int setDirtyFlags(void) { jdirty = 1; return 1; }
   int updateFlags(void) { return 1; }
-  int resize(int newSize) { coef.resize(newSize); return 1; }
+  int resize(int newSize) { return 1; }
   int correctDrift(int i) const { return 1; }
   int violated(void);
-};
-
-
-//////////////////////////////////////////////////////////////////////
-// jointStictionConstraint - bilateral, limited constraint that 
-//   models stiction
-//////////////////////////////////////////////////////////////////////
-class jointStictionConstraint : public bconstraint {
-  friend configuration;
-
-public:
-  svTripleResult *adiff;    // sval eqn for acc difference
-  joint *jt;
-  double fmax;
-  int jindex;
-  int gindex;
-  serialChain *c;
-  vector coef;
-  double vtol;
-  double currentF;
-
-  MAKE_COVER_FUNCTIONS(jointStictionConstraint);
-  DECLARE_PARENT_CLASS(bconstraint);
-  
-  jointStictionConstraint(void) { 
-    cfg = 0; jt = 0; c = 0; vtol = 1e-3; 
-  }
-  jointStictionConstraint(configuration *Cfg, serialChain *c,
-			  int Jidx, int fmax);
-
-  // inherited methods
-  int dim(void) const { return 1; }
-  int ne(void) const { return 1; }
-  int ni(void) const { return 1; }
-
-  void print(int printVal = 0);
-  const double *getCoefficients(int whichDof) const { return coef.elem(); }
-  int eval(int onlyConst = 0);
-  int satisfied(const vector &a, const vector &f, int j) {
-    if (fabs(jt->dval) > vtol) return 1;
-    return bconstraint::satisfied(a, f, j);
-  }
-
-  // no svals for this constraint, so these methods are trivial
-  int createConstraintEquations(void) { return 1; }
-  int deleteConstraintEquations(void) { return 1; }
-  int setDynamicValues(void) { return 1; }
-  int setDirtyFlags(void) { jdirty = 1; return 1; }
-  int updateFlags(void) { return 1; }
-  int resize(int newSize) { coef.resize(newSize); return 1; }
-  int correctDrift(int i) const { return 0; }
-  int violated(void) { 
-    return 0;
-  }
-
-  double computeEqVal(vector &a, vector &f, int eidx) {
-    return (f(findex+eidx)-fmax)*(f(findex+eidx)+fmax)*a(findex+eidx);
-  }
-  double computeIneqVal(vector &a, vector &f, int iidx) {
-    return a(findex+iidx)*f(findex+iidx);
-  }
-  void computeEqGrad(vector &a, vector &f, matrix &A, 
-		     int iidx, double *grad) {
-    logError("jointStictionConstraint::computeEqGrad");
-    logPrintf("  not yet implemented! disable joint stiction\n");
-    logPrintf("  when using donlp2\n");
-  }
-  void computeIneqGrad(vector &a, vector &f, matrix &A, 
-		       int iidx, double *grad) {
-    logError("jointStictionConstraint::computeEqGrad");
-    logPrintf("  not yet implemented! disable joint stiction\n");
-    logPrintf("  when using donlp2\n");
-  }
-
-  int ineqAffine(int iidx) { return 1; }
 };
 
 
@@ -691,7 +599,7 @@ public:
 
 class limitConstraint : public uconstraint {
 protected:
-  vector coef;
+  double *coef;
   
 public:
   serialChain *c;
@@ -713,7 +621,7 @@ public:
   int ni(void) const { return 1; }
 
   void print(int printVal = 0);
-  const double *getCoefficients(int whichDof) const { return coef.elem(); }
+  const double *getCoefficients(int whichDof) const { return coef; }
   int eval(int onlyConst = 0);
 
   // this constraint doesn't allocate any svals, so these methods
@@ -848,7 +756,7 @@ public:
   int updateFlags(void);
   int resize(int newSize);
   int correctDrift(int i) const;
-  int satisfied(const vector &a, const vector &f, int j);
+  int satisfied(vector &a, vector &f, int j);
   int needsImpulse(int i) { return (i == 0 && Cdot(i) < -cDotTol &&
 				    !hasPosLimit(i)); }
   double computeAStep(vector &a, vector &da, vector &f, vector &df, int i); 

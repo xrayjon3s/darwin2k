@@ -172,7 +172,7 @@ int linkCmp(const void *l1, const void *l2) {
 //
 /////////////////////////////////////////////////////////////////////////////
 int jointCmp(const void *j1, const void *j2) {
-  return (*(joint **)j1)->idx - (*(joint **)j2)->idx;
+  return (*(joint **)j1)->id - (*(joint **)j2)->id;
 }
 
 typedef struct linkNodeStruct {
@@ -225,7 +225,7 @@ void mechanism::renumberLinksAndJoints(void) {
     l->id = lcount++;
 
     for (i = 0; i < l->joints->n; i++) {
-      if (l->getJoint(i)->l[0] == l) l->getJoint(i)->idx = jcount++;
+      if (l->getJoint(i)->l[0] == l) l->getJoint(i)->id = jcount++;
     }
 
     for (i = 0; i < l->children->n; i++) {
@@ -509,7 +509,7 @@ void mechanism::computeJacobian(matrix &J, link *l, triple *pt) {
     }
     
     // Stuff v and omega into the jacobian
-    putColumnIntoJacobian(J, 0, jt->idx, v, omega);
+    putColumnIntoJacobian(J, 0, jt->id, v, omega);
 
     jt = l2->parentJoint;
     l2 = l2->parent;

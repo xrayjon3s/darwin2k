@@ -18,6 +18,10 @@ double initK = 0;
 int lowDetailTubeNumSides = 12;
 int constraintVerboseLevel = 0;
 
+int constraintVerboseLevel = 1;
+int componentVerboseLevel = 1;
+int dynamicVerboseLevel = 1;
+
 
 double displayDt = 0.03; /* was 0.03 */
 int addJointConstraints = 0;  
@@ -41,6 +45,7 @@ double vupZ = 1.0;
 double fov = 70.0;
 
 #evaluator  
+int verboseLevel = 1;
 int numComponents = 4;
 int PElowDetailDisplay = 0;
 int PEdisplayPoints = 0;
@@ -52,7 +57,6 @@ int startPaused = 1;
 double dt = 0.03;
 int recordFrames = 1;
 char animBaseName[80] = "/user/blah/hopperAnim";
-int verboseLevel = 1;
 int newEvComponentSpec = 1;
 int numTaskParams = 0;
 

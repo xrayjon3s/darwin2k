@@ -166,7 +166,7 @@ vxMips_LIB_PATH =
 ##############################################################################
 #define None /**/
 
-LIBOBJS = types matsvd mes-svd svdNew
+LIBOBJS = types matsvd svdNew
 
 InstallInclude(matsvd)
 InstallLibrary(svd,LIBOBJS,irix62)

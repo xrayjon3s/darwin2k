@@ -706,7 +706,7 @@ void link::updateParentTransform(void) {
 	} else if (j->l[1] == parent) {
 	  logError("link::updateParentTransform");
 	  logPrintf("  joint %d (%p) has links reversed (%d ->%d)\n",
-		    j->idx, j, id, parent->id);
+		 j->id, j, id, parent->id);
 	  logPrintf("  (%p -> %p)\n", this, parent);
 	  fflush(stdout);
 	  exit(-1);
@@ -751,9 +751,9 @@ void link::setOriginPose(tmatrix &t) {
   Q = t;
   r = t;
   x = r*com;
-  x(0) += t(0, 3);
-  x(1) += t(1, 3);
-  x(2) += t(2, 3);
+  x(0) += t[0][3];
+  x(1) += t[1][3];
+  x(2) += t[2][3];
   computeWorldspaceInertia(r, I, Ibody);
   computeWorldspaceInertia(r, Iinv, IbodyInv);
 }

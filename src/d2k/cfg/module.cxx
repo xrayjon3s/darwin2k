@@ -554,24 +554,7 @@ int module::computeComponentParameterSizes(void) {
   return 1;
 }
 
-void dofModule::saveSignState(void) {
-  int i;
-  
-  for (i = 0; i < numJoints(); i++) {
-    joint *jt = getJoint(i);
-    jt->saveSignState();
-  }
-}
 
-int dofModule::checkSignChanges(void) {
-  int i;
-  
-  for (i = 0; i < numJoints(); i++) {
-    joint *jt = getJoint(i);
-    if (jt->checkSignChanges()) return 1;
-  }
-  return 0;
-}
 
 
 
@@ -660,13 +643,11 @@ void printLimits(configuration *cfg) {
     
     for (int j = 0; j < c->joints->n; j++) {
       double mv = c->maxVel(j)/2;
-      double mt = c->maxTorque(j, mv)/2;
+      double mt = c->maxTorque(j, mv);
       double eff = (mv*mt)/c->power(j, mv, mt);
       logPrintf(" dof [%d]  mv = %.3f  mt = %.3f  ct = %.3f  e(1/2) = %.3f\n",
 	     j, c->maxVel(j), c->maxTorque(j, 0), c->contTorque(j),
 	     eff);
-      logPrintf("  stiction: %.3f  dynamicFriction(mv) = %.3f\n",
-		c->stiction(j), c->dynamicFriction(j, c->maxVel(j)));
     }
   }
 }
