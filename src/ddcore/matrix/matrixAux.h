@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: matrixAux.h,v 1.8 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: matrixAux.h,v 1.9 2002/02/23 21:57:45 xrayjones Exp $
 //
 // Change history:
 //   $Log: matrixAux.h,v $
+//   Revision 1.9  2002/02/23 21:57:45  xrayjones
+//   Fixed bug in operator==(matrix &, matrix&)
+//
 //   Revision 1.8  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -152,31 +155,31 @@ void printQuaternion(const quaternion &q, int numdigits = 3);
 #define PRINT_QUATERNION(q) {logPrintf("%s: ", #q); printQuaternion(q); logPrintf("\n");}
 
 /// prints a vector and its name with the indicated number of digits
-#define VPRINT_VECTOR(v, d) logPrintf("%s: ", #v); printVector(v, d); logPrintf("\n");
+#define VPRINT_VECTOR(v, d) {logPrintf("%s: ", #v); printVector(v, d); logPrintf("\n");}
 
 /// prints a matrix and its name with the indicated number of digits
-#define VPRINT_MATRIX(m, d) logPrintf("%s: \n", #m); printMatrix(m, d); logPrintf("\n");
+#define VPRINT_MATRIX(m, d) {logPrintf("%s: \n", #m); printMatrix(m, d); logPrintf("\n");}
 
 /// prints a triple and its name with the indicated number of digits
-#define VPRINT_TRIPLE(t, d) logPrintf("%s: ", #t); printTriple(t, d); logPrintf("\n");
+#define VPRINT_TRIPLE(t, d) {logPrintf("%s: ", #t); printTriple(t, d); logPrintf("\n");}
 
 /// prints a quaternion and its name with the indicated number of digits
-#define VPRINT_QUATERNION(t, d) logPrintf("%s: ", #t); printQuaternion(t, d); logPrintf("\n");
+#define VPRINT_QUATERNION(t, d) {logPrintf("%s: ", #t); printQuaternion(t, d); logPrintf("\n");}
 
 /// prints a vector and its name with excessive significant digits
-#define LPRINT_VECTOR(v) logPrintf("%s: ", #v); printVector(v, 9); logPrintf("\n");
+#define LPRINT_VECTOR(v) {logPrintf("%s: ", #v); printVector(v, 9); logPrintf("\n");}
 
 /// prints a matrix and its name with excessive significant digits
-#define LPRINT_MATRIX(m) logPrintf("%s: \n", #m); printMatrix(m, 9); logPrintf("\n");
+#define LPRINT_MATRIX(m) {logPrintf("%s: \n", #m); printMatrix(m, 9); logPrintf("\n");}
 
 /// prints a triple and its name with excessive significant digits
-#define LPRINT_TRIPLE(t) logPrintf("%s: ", #t); printTriple(t, 9); logPrintf("\n");
+#define LPRINT_TRIPLE(t) {logPrintf("%s: ", #t); printTriple(t, 9); logPrintf("\n");}
 
 /// prints a quaternion and its name with excessive significant digits
-#define LPRINT_QUATERNION(t) logPrintf("%s: ", #t); printQuaternion(t, 9); logPrintf("\n");
+#define LPRINT_QUATERNION(t) {logPrintf("%s: ", #t); printQuaternion(t, 9); logPrintf("\n");}
 
 /// prints a tmatrix and its name
-#define PRINT_TMATRIX(m) printf("%s: \n", #m); m.print(stdout); printf("\n");
+#define PRINT_TMATRIX(m) {logPrintf("%s: \n", #m); m.print(stdout); printf("\n");}
 
 //@}
 

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: matrix.cxx,v 1.12 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: matrix.cxx,v 1.13 2002/02/23 21:57:45 xrayjones Exp $
 //
 // Change history:
 //   $Log: matrix.cxx,v $
+//   Revision 1.13  2002/02/23 21:57:45  xrayjones
+//   Fixed bug in operator==(matrix &, matrix&)
+//
 //   Revision 1.12  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -550,7 +553,7 @@ int operator==(const matrix &a, const matrix &b) {
   p1 = a.ptr;
   p2 = b.ptr;
 
-  for (i = 0; i < max; i++) {
+  for (i = 0; i < max; i++, p1++, p2++) {
     if (fabs(*p1-*p2) > MATRIX_TOL) return 0;
   }
   return 1;

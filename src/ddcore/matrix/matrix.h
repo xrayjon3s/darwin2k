@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: matrix.h,v 1.25 2002/02/11 01:14:17 xrayjones Exp $
+//   $Id: matrix.h,v 1.26 2002/02/23 21:57:45 xrayjones Exp $
 //
 // Change history:
 //   $Log: matrix.h,v $
+//   Revision 1.26  2002/02/23 21:57:45  xrayjones
+//   Fixed bug in operator==(matrix &, matrix&)
+//
 //   Revision 1.25  2002/02/11 01:14:17  xrayjones
 //   Adding stuff for Featherstone dynamics algorithm
 //
@@ -709,6 +712,12 @@ public:
   /** equality operator.  Returns 1 if corresponding elements in a and b
    * differ by no more than MATRIX_TOL. */
   friend int operator==(const matrix &a, const matrix &b);
+
+  /** inequality operator.  Returns 1 if corresponding elements in a and b
+   * differ by more than MATRIX_TOL. */
+  friend int operator!=(const matrix &a, const matrix &b) {
+    return !(a == b);
+  }
 
   /** matrix multiplication operator.  Note that this returns a temporary
    * matrix, so if you're worried about performance then you should use
