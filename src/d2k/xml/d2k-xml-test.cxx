@@ -37,6 +37,7 @@
 #include <evaluator.h>
 
 #include <parseCfg.h>
+#include <dynamicLibs.h>
 
 struct module;
 #include "xmlmodule.h"
@@ -110,8 +111,11 @@ main(int argc, char *argv[])
   int  list_modules  = 0;
   int  print_components = 0;
   char *config_convert_root = NULL;
+  char *shared_library = NULL;
 
   uniformField *gravityInfluence = NULL;
+
+  initializeDB(initializeEvalDB);
 
   {
     static struct poptOption poptions[] = {
@@ -133,6 +137,8 @@ main(int argc, char *argv[])
 	"print components in module", NULL },
       { "convert-config", 'C', POPT_ARG_STRING, &config_convert_root, 0,
 	"convert .l file to .xml file", NULL },
+      { "load-lib", 'L', POPT_ARG_STRING, &shared_library, 'L',
+	"load shared library", "<name>" },
       { "no-display", 'n', POPT_ARG_NONE, &no_display, 0, 
 	"turn-off display",  NULL },
       POPT_AUTOHELP
@@ -143,6 +149,14 @@ main(int argc, char *argv[])
 				      (const char**)argv, poptions, 0);
 
     while ( (rc = poptGetNextOpt (pctx)) >= 0 ) {
+      printf ("rc = %d\n", rc);
+      switch (rc) {
+      case 'L':
+	if ( ! loadDynamicLib (shared_library, "initializeUserPMDB_C") ) {
+	  exit (1);
+	}
+	break;
+      }
       /* nothing */;
     }
     if ( rc < -1 ) {
@@ -156,7 +170,6 @@ main(int argc, char *argv[])
     poptFreeContext(pctx);
   }
 
-  initializeDB(initializeEvalDB);
   if ( mod_template ) {
     d2kWriteXMLModuleTemplate (stdout, mod_template);
     exit (0);
@@ -211,6 +224,10 @@ main(int argc, char *argv[])
     d2kWriteXMLConfigFile (svcfgfile, cfg);
   }
 
+  if ( ! ev ) {
+    logPrintf ("Quitting because creation of evaluator failed.\n");
+    return 1;
+  }
   doEvaluation (ev, cfg, print_components);
 
   return 0;
