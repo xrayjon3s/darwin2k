@@ -1443,7 +1443,7 @@ int cfgLimiter::limitForces(void) {
 	  }
 	}
 
-	verboseLevel = SO_DEBUG;
+	//verboseLevel = SO_DEBUG;
 	if (limited) {
 	  if (verboseLevel >= SO_DEBUG) {
 	    logPrintf("limited T(%d): %g -> %g\n", idx, cfg->mech->T(idx),
