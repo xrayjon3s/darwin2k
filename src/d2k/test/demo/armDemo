@@ -1,1 +1,1 @@
-../../../../bin/lin/evStandaloneGL p/ss/pm.p p/ss/ssEval.p manip.l
+perl ./runDemo evStandaloneGL p/ss/pm.p p/ss/ssEval.p manip.l

@@ -1,1 +1,2 @@
-../../../../bin/lin/wtestGL rocker.l rocker.p
+#!/bin/sh
+perl runDemo wtestGL rocker.l rocker.p

@@ -1,0 +1,2 @@
+#!/bin/sh
+perl runDemo ctest dyn4.l ctest.p p/newDB

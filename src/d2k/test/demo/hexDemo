@@ -1,1 +1,2 @@
-../../../../bin/lin/wtestGL hex3.l terrain.p
+#!/bin/sh
+perl runDemo wtestGL hex3.l terrain.p
