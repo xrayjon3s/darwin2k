@@ -23,6 +23,7 @@ dynoContactor *dc = NULL;
 int dcAddLinks = 0;
 int readObstacles = 0;
 int useRolling = 0;
+int contactVerboseLevel = 0;
 
 void setInertia(mechanism *m) {
   int j, k, sum;
@@ -210,7 +211,9 @@ int test6(void) {
     }
     if (dc) {
       dynoWheelInfo *winfo = 
-	new dynoWheelInfo(leftWheel->l, tmatrix::identity,
+	new dynoWheelInfo(leftWheel->l, 
+			  leftWheel->toOrigin*
+			  leftWheel->getConnector(0)->frame, 
 			  0.1, 0.2);
       
       if (!useRolling && !dc->addLink(leftWheel->l, dynoContactor::POINT,
@@ -220,7 +223,9 @@ int test6(void) {
 					    0.7, 0.5, winfo)) return 0;
 
       winfo = 
-	new dynoWheelInfo(rightWheel->l, tmatrix::identity,
+	new dynoWheelInfo(rightWheel->l, 
+			  rightWheel->toOrigin*
+			  rightWheel->getConnector(0)->frame,
 			  0.1, 0.2);
       if (!useRolling && !dc->addLink(rightWheel->l, dynoContactor::POINT,
 				      0.7, 0.5)) return 0;
@@ -288,6 +293,7 @@ int main(int argc, char *argv) {
   }
   parser.QGET_DOUBLE(dt);
   parser.QGET_INT(mechVerboseLevel);
+  parser.QGET_INT(contactVerboseLevel);
   parser.QGET_INT(dsVerboseLevel);
   parser.QGET_INT(useDisplay);
   parser.QGET_INT(testSize);
@@ -328,6 +334,7 @@ int main(int argc, char *argv) {
 	logPrintf("daInitializeObstacles failed\n");
 	exit(-1);
       }
+      dc->verboseLevel = contactVerboseLevel;
     } else {
       logError("main");
       logPrintf("  readObstacles = 1, but no obstacleFilename\n");

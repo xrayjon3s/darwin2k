@@ -3,7 +3,7 @@ int whichTest = 6;
 double dt = 0.03;
 int testSize = 4;
 int useDisplay = 1;
-int solverVerboseLevel = 0;
+int solverVerboseLevel = 3;
 int dsVerboseLevel = 0;
 int mechVerboseLevel = 0;
 int dynamicVerboseLevel = 0;
@@ -11,19 +11,20 @@ int svalVerboseLevel = 0;
 int constraintVerboseLevel = 0;
 int constraintBreakpoint = -1;
 int intersectVerboseLevel = 0;
+int contactVerboseLevel = 3;
 int freeBase = 0;
 double gravityX = 0;
 double gravityY = 0;
 double gravityZ = -9.8;
 
-double initQR = 0.8;
-double initQI = 0.6;
+double initQR = 0.71;
+double initQI = 0.71;
 double initQJ = 0;
 double initQK = 0;
 
 double initPosX = -0.2;
 double initPosY = 0.3;
-double initPosZ = 0.1;
+double initPosZ = 0.15;
 
 double viscousFriction = -2;
 double dryFriction = -2;

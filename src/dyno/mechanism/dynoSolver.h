@@ -47,6 +47,7 @@ protected:
     useOldDeriv = 0;
     ds = NULL;
     nextTimerUpdate = -1;
+    lastMeasuredDt = -1;
   }
 
 public:
@@ -72,6 +73,7 @@ public:
   double maxDt;
   double minDt;
   double lastTimerUpdate;
+  double lastMeasuredDt;
   double currentTime;
   double nextTimerUpdate;
 

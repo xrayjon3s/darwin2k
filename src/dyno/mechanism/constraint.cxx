@@ -862,7 +862,7 @@ contactConstraint::contactConstraint(link *L, const triple &Xlink,
   accn = NULL;
 
   tol = Tol;
-  kp = 32; kv = 12;
+  kp = 8; kv = 5;
 }
 
 contactConstraint::~contactConstraint(void) {

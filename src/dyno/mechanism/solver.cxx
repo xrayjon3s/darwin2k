@@ -367,7 +367,6 @@ double dynoSolver::adaptiveStep(double dt) {
   int violated = 0;
   int origViolated = 0;
   int checkTimers = 0;
-  double lastMeasuredDt = -1;
 
   if (nextTimerUpdate < 0) {
     ds->checkTimers(currentTime, nextTimerUpdate);
