@@ -617,8 +617,10 @@ public:
   part *p1, *p2;
   svTripleResult *vDotDiff;         // sval eqn for linear acc difference
   svTripleResult *omegaDotDiff;     // sval eqn for angular acc difference
-  triple x1;
+  triple bodyPt1;
   quaternion q1;
+  triple vDotTerms, v1;
+  
 
   MAKE_COVER_FUNCTIONS(rigidClosure);
   DECLARE_PARENT_CLASS(bconstraint);
@@ -630,7 +632,8 @@ public:
   }
 
   /// constructor
-  rigidClosure(link *L1, link *L2, part *p1 = NULL, part *p2 = NULL);
+  rigidClosure(link *L1, link *L2, 
+	       part *p1 = NULL, part *p2 = NULL);
 
   /// constructor
   rigidClosure(link *L1, part *p = NULL);

@@ -5,12 +5,12 @@ int computeConnectionForces = 0;
 double dt = 0.03;
 int testSize = 2;
 int useDisplay = 1;
-int solverVerboseLevel = 4;
+int solverVerboseLevel = 0;
 int dsVerboseLevel = 0;
 int mechVerboseLevel = 0;
-int dynamicVerboseLevel = 4;
+int dynamicVerboseLevel = 0;
 int svalVerboseLevel = 0;
-int constraintVerboseLevel = 4;
+int constraintVerboseLevel = 0;
 int constraintBreakpoint = -1080;
 int intersectVerboseLevel = 0;
 int contactVerboseLevel = 0;
@@ -46,7 +46,7 @@ int useRolling = 0;
 
 
 int lockJoint = -1;
-int addJointLimits = 1;
+int addJointLimits = 0;
 
 /* spring stuff */
 int useSpring = 0;

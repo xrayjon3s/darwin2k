@@ -285,10 +285,12 @@ int test8(void) {
   mechanism *m1, *m2;
 
   as1 = makeElbowJoint(NULL, 0.1, 0.1, 0.5, 2700, G_GREEN1, G_BLUE2);
+  //as1 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
+  //G_BLUE2, G_YELLOW2);
 
   as2 = new assembly;
   part *p = createBlockPart(triple(0.5, 0.5, 0.5), 2700, G_BLUE2);
-  transformPartCoords(p, triple(1.0, -0.25, -0.25), 0);
+  transformPartCoords(p, triple(1.1, -0.25, -0.25), 0);
   as2->addPart(p);
   as2->root = p;
 
@@ -300,13 +302,15 @@ int test8(void) {
     return 0;
   }
 
-  m1->setPoseFromJoints(quaternion(cos(M_PI/4), triple(sin(M_PI/4), 0, 0)), 0);
+  m1->setPoseFromJoints(quaternion(cos(M_PI/4), triple(sin(M_PI/4), 0, 0)), 
+			triple(0, -0.05, -0.05));
     
-  link *l1 = m1->getLink(1);
+  link *l1 = m1->getLink(m1->numLinks()-1);
   link *l2 = m2->getLink(0);
     
   /*setInertia(m1);
     setInertia(m2);*/
+  triple pt(1.1, 0, 0);
   rigidClosure *rc = new rigidClosure(l1, l2);
   if (computeConnectionForces) {
     m1->recordLinkForces = 1;

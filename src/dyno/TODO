@@ -1,3 +1,5 @@
+-- bug in multi-mechanism constraints:
+   - messes up when adding mechs in reverse order
 -- make dynoComponent::~dynoComponent remove from ds
 ** add joint-level inverse dynamic helpers
 -- check adding & removing obstacles on the fly

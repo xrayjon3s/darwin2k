@@ -1242,7 +1242,7 @@ int mechanism::addConstraintToSystem(constraint *c, int resizeSystem) {
 
     if (status == 2) {
       // countDOFs found a child mechanism w/ old offset
-      logPrintf("mechanism::addConstriaint: setting offset\n");
+      logPrintf("mechanism::addConstraint: setting offset\n");
       if (!setOffset(0)) {
 	logError("mechanism::addConstraint");
 	logPrintf("  setOffset(0) failed\n");

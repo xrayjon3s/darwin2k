@@ -852,7 +852,7 @@ int dynamicSystem::setState(const double *state) {
       mechanism *m = parent->getChild(j);
 
       retval &= m->setState(state+offset, state+offset+m->stateSize);
-      offset += 2*parent->stateSize;
+      offset += 2*m->stateSize;
     }
     parent->updateSystemVelFromMech();
   }

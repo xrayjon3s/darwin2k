@@ -259,7 +259,8 @@ int constraint::applyToMech(mechanism *m, int subtract) {
 // rigidClosure
 //
 //////////////////////////////////////////////////////////////////////
-rigidClosure::rigidClosure(link *L1, link *L2, part *P1, part *P2) {
+rigidClosure::rigidClosure(link *L1, link *L2, 
+			   part *P1, part *P2) {
   l1 = L1;
   l2 = L2;
   p1 = P1;
@@ -268,7 +269,17 @@ rigidClosure::rigidClosure(link *L1, link *L2, part *P1, part *P2) {
   kv = 80;
   C.resize(6);
   Cdot.resize(6);
+  
   init();
+
+  bodyPt1 = l2->x;
+  bodyPt1 = l1->Tinv(bodyPt1);
+
+  logPrintf("-----rigidClosure-----\n");
+  PRINT_TRIPLE(l1->x);
+  PRINT_TRIPLE(l2->x);
+  PRINT_TRIPLE(bodyPt1);
+  PRINT_TRIPLE(l1->T(bodyPt1));
 
   C = 0;
   Cdot = 0;
@@ -310,7 +321,6 @@ rigidClosure::~rigidClosure(void) {
 //
 //////////////////////////////////////////////////////////////////////
 int rigidClosure::init(void) {
-  verboseLevel = SO_DEBUG;
   mech = l1->mech;
 
   if (l2 && l2->mech != l1->mech) {
@@ -318,7 +328,7 @@ int rigidClosure::init(void) {
     otherMechs->addPtr(l2->mech);
   }
   if (!l2) {
-    x1 = l1->x;
+    bodyPt1 = l1->x;
     q1 = l1->Q;
   }
 
@@ -355,16 +365,18 @@ int rigidClosure::createConstraintEquations(void) {
   omegaDotDiff->name = "omegaDotDiff";
   
   if (l2) {
-    // the constraint eqn is simply vDot1 - vDot2 = 0
-    *vDotDiff = *l1->vcDotS - *l2->vcDotS;
+    *vDotDiff = *l1->vcDotS + vDotTerms;
+    *vDotDiff += (*l1->omegaDotS ^ v1);
+    *vDotDiff -= *l2->vcDotS;
   } else {
     // the constraint eqn is simply vDot1 = 0
     *vDotDiff = *l1->vcDotS;
   }
   
   if (l2) {
-    // similar to above
     *omegaDotDiff = *l1->omegaDotS - *l2->omegaDotS;
+
+    // similar to above
   } else {
     // likewise
     *omegaDotDiff = *l1->omegaDotS;
@@ -381,8 +393,29 @@ int rigidClosure::createConstraintEquations(void) {
 int rigidClosure::setDynamicValues(void) {
   C = 0;
   Cdot = 0;
-  if (!l2) {
-    triple diff = l1->x - x1;
+
+  if (l2) {
+    triple pt(l1->T(bodyPt1));
+
+    v1 = pt - l1->x;
+    vDotTerms = l1->omega ^ (l1->omega ^ v1);
+
+    triple Ctemp = pt;
+    pt = l2->x;
+    Ctemp -= pt;
+    C(0) = Ctemp(0);
+    C(1) = Ctemp(1);
+    C(2) = Ctemp(2);
+    Ctemp = l1->Tdot(bodyPt1) - l2->v;
+    Cdot(0) = Ctemp(0);
+    Cdot(1) = Ctemp(1);
+    Cdot(2) = Ctemp(2);
+
+    C(3) = 0;
+    C(4) = 0;
+    C(5) = 0;
+  } else {
+    triple diff = l1->x - bodyPt1;
     C(0) = diff(0);
     C(1) = diff(1);
     C(2) = diff(2);
@@ -391,10 +424,7 @@ int rigidClosure::setDynamicValues(void) {
     C(3) = omega(0);
     C(4) = omega(1);
     C(5) = omega(2);
-  } else {
-    C = 0;
-    Cdot = 0;
-  }
+  } 
   
   return 1;
 }
@@ -417,9 +447,6 @@ int rigidClosure::eval(int onlyConst) {
   vDotDiff->eval(onlyConst);
   omegaDotDiff->eval(onlyConst);
   if (!onlyConst) computeJacobian();
-  Cdot = Jc*(*mech->systemVel);
-  if (verboseLevel >= SO_DEBUG) print(1);
-  
   return 1;
 }
 
@@ -454,6 +481,28 @@ void rigidClosure::print(int printVal) {
   }
   if (mech->systemAcc && omegaDotDiff && !omegaDotDiff->dirty) {
     omegaDotDiff->printCollapsed(*mech->systemAcc);
+  }
+
+  triple omegaDot1 = l1->omegaDotS->collapse(*mech->systemAcc);
+  triple vcDot1 = l1->vcDotS->collapse(*mech->systemAcc);
+  PRINT_TRIPLE(vcDot1);
+  PRINT_TRIPLE(omegaDot1);
+  PRINT_TRIPLE(l1->omega);
+  if (l2) {
+    triple omegaDot2 = l1->omegaDotS->collapse(*mech->systemAcc);
+    triple vcDot2 = l2->vcDotS->collapse(*mech->systemAcc);
+    PRINT_TRIPLE(vcDot2);
+    PRINT_TRIPLE(omegaDot2);
+    
+    triple accDiff = vcDot1 + (omegaDot1 ^ v1) - vcDot2 + vDotTerms;
+    PRINT_TRIPLE(v1);
+    PRINT_TRIPLE(l2->x);
+    PRINT_TRIPLE(l1->T(bodyPt1));
+    PRINT_TRIPLE(omegaDot1 ^ v1);
+    PRINT_TRIPLE(l1->omega ^ (l1->omega ^ v1));
+    PRINT_TRIPLE(vDotTerms);
+    PRINT_TRIPLE(accDiff);
+    
   }
 }
 
@@ -560,8 +609,10 @@ const double *rigidClosure::getCoefficients(int whichDof) const {
 //
 //////////////////////////////////////////////////////////////////////
 int rigidClosure::violated(void) {
-  if (!l2) {
-    if (abs(l1->x - x1) > 5e-3) return -1;
+  if (l2) {
+    if (abs(l1->T(bodyPt1) - l2->x) > 5e-3) return -1;
+  } else {
+    if (abs(l1->x - bodyPt1) > 5e-3) return -1;
   }
 
   return 0;
