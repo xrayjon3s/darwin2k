@@ -850,13 +850,13 @@ int joint::evaluateEquations(int onlyConst) {
     
   case REVOLUTE:
   case PRISMATIC:
-    torqueS[0]->eval(onlyConst);
+    if (!isLocked(0)) torqueS[0]->eval(onlyConst);
     break;
 
   case PLANAR:
-    torqueS[0]->eval(onlyConst);
-    torqueS[1]->eval(onlyConst);
-    torqueS[2]->eval(onlyConst);
+    if (!isLocked(0)) torqueS[0]->eval(onlyConst);
+    if (!isLocked(1)) torqueS[1]->eval(onlyConst);
+    if (!isLocked(2)) torqueS[2]->eval(onlyConst);
     break;
     
   default:
@@ -937,4 +937,29 @@ void joint::printDynamics(int printValue) const {
   n->print(printValue);
 
   l1->printDynamics(printValue);
+}
+
+int joint::setLock(int jdim, int newStatus) {
+  if (jdim < 0 || jdim >= dim()) {
+    logError("joint::setLock");
+    logPrintf("  bad jdim %d (should be 0..%d)\n", jdim, dim()-1);
+    return 0;
+  }
+  if (newStatus) newStatus = 1;
+  if (newStatus && !locked) {
+    locked = new char[dim()];
+    bzero(locked, dim()*sizeof(char));
+  }
+  locked[jdim] = newStatus;
+
+  if (accS && accS[jdim]) {
+    accS[jdim]->v[offset+jdim+1] = newStatus;
+  }
+	
+  if (mech && !mech->setLock(offset+jdim, newStatus ? 1 : 0)) {
+    logError("joint::setLock");
+    logPrintf("  mechanism::setLock failed\n");
+    logPrintf("  jt %d, offset = %d jdim = %d, val = %d\n",
+	      this, idx, offset, jdim, newStatus);
+  }
 }

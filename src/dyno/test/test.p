@@ -1,12 +1,12 @@
 int whichTest = 5;
 
 double dt = 0.03;
-int testSize = 1;
+int testSize = 2;
 int useDisplay = 1;
 int solverVerboseLevel = 0;
 int dsVerboseLevel = 0;
 int mechVerboseLevel = 0;
-int dynamicVerboseLevel = 3;
+int dynamicVerboseLevel = 1;
 int svalVerboseLevel = 0;
 int constraintVerboseLevel = 0;
 int freeBase = 0;
@@ -22,6 +22,7 @@ double viscousFriction = 100;
 double dryFriction = -200;
 double inertia = -100;
 
+int lockJoint = 1;
 int addJointLimits = 1;
 
 /* spring stuff */

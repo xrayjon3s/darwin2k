@@ -17,17 +17,39 @@ mechanism::baseMotionType baseType = mechanism::FIXED_BASE;
 double dryFriction = -1;
 double viscousFriction = -1;
 double inertia = -1;
+int lockJoint = -1;
 
 void setInertia(mechanism *m) {
-  int j, k;
+  int j, k, sum;
 
+  sum = 0;
   for (j = 0; j < m->numJoints(); j++) {
     joint *jt = m->getJoint(j);
     
-    for (k = 0; k < jt->dim(); k++) {
+    for (k = 0; k < jt->dim(); k++, sum++) {
       jt->viscousFriction(k) = viscousFriction;
       jt->dryFriction(k) = dryFriction;
       jt->inertia(k) = inertia;
+#if 0
+      if (sum == lockJoint) {
+	jt->setLock(k, 1);
+      }
+#endif
+    }
+  }
+}
+
+void setLock(mechanism *m) {
+  int j, k, sum;
+
+  sum = 0;
+  for (j = 0; j < m->numJoints(); j++) {
+    joint *jt = m->getJoint(j);
+    
+    for (k = 0; k < jt->dim(); k++, sum++) {
+      if (sum == lockJoint) {
+	jt->setLock(k, 1);
+      }
     }
   }
 }
@@ -199,6 +221,7 @@ int main(int argc, char *argv) {
   parser.QGET_DOUBLE(dryFriction);
   parser.QGET_DOUBLE(viscousFriction);
   parser.QGET_DOUBLE(inertia);
+  parser.QGET_INT(lockJoint);
 
   if (parser.QGET_QUATERNION(initQ)) {
     PRINT_QUATERNION(initQ);
@@ -224,7 +247,7 @@ int main(int argc, char *argv) {
 
   for (i = 0; i < ds->numMechs(); i++) {
     mechanism *m = ds->getMech(i);
-
+    setLock(m); 
   }
 
   parser.QGET_INT(useSpring);

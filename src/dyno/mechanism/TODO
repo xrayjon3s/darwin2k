@@ -1,5 +1,9 @@
 ** check constraint code for memory errors
 
+locked:
+- test multi-mech locked stuff
+- allow base to be locked too
+
 ----------------------------------------------------------------------
 solver stuff
 ** ds->update() gets called every sim update

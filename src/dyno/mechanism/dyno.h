@@ -353,6 +353,8 @@ class joint : public connection {
   friend assembly;
 protected:
   int _dim;
+  char *locked;
+
 public:
   typedef enum { FIXED, PRISMATIC, REVOLUTE, PLANAR, OTHER } jointType;
 
@@ -368,7 +370,6 @@ public:
   int sense;     // 1 = normal, 0 = swapped frames
 
   char *limits;
-  char *locked;
   vector min, max;        // joint limits
   vector pos;             // current position
   vector vel;             // current velocity
@@ -410,6 +411,8 @@ public:
   virtual int updateWorldState(void);
   virtual int dim(void) const { return _dim; }
   virtual int isJoint(void) { return 1; }
+  virtual int setLock(int jdim, int newStatus);
+  virtual int isLocked(int jdim) const { return locked && locked[jdim]; }
   virtual const char *typeName(void) const;
 
   int useLimits(int i) {
@@ -591,6 +594,8 @@ class mechanism {
   friend constraintSolver;
   friend constraint;
   friend assembly;
+  friend link;
+  friend joint;
 
 protected:
   ptrList *links;
@@ -599,6 +604,11 @@ protected:
   ptrList *bconstraints;
   ptrList *uconstraints;
   ptrList *myConstraints;
+
+  int *locked;
+  int *lockedS;
+  int _numLocked;
+  int _numSystemLocked;
 
 public:
   typedef enum { FIXED_BASE, PLANAR_BASE, FREE_BASE } baseMotionType;
@@ -628,12 +638,10 @@ public:
   matrix *Mc, *Ec;   // only parent mech has these allocated
   vector T, V, acc;  // note: acc may not get updated for child mechs
   vector *Ts, *Vc, *accF;  // only parent mech has these allocated
-  int *locked;
 
   // similar, but for system
   matrix *Ms, *Minvs;
   vector *Vs;
-  int *lockedS;
   dynamicSystem *ds;
   constraintSolver *cs;
 
@@ -649,6 +657,7 @@ public:
   void print(link *n = NULL);
   int setRoot(link *m);
   int findRoot(void);
+  int isLocked(int sysOffset) const;
   int renumberLinksAndJoints(void);
   int computeJacobian(matrix &J, link *l, triple *pt = NULL, 
 		       int rowOffset = 0);
@@ -688,6 +697,8 @@ public:
   link *getLink(int i) { return (link *)(links->list[i]); }
   joint *getJoint(int i) { return (joint *)(joints->list[i]); }
   mechanism *getChild(int i) { return (mechanism *)(children->list[i]); }
+  int numLocked(void) const { return _numLocked; }
+  int numSystemLocked(void) const { return _numSystemLocked; }
 
   const link *getLink(int i) const { return (link *)(links->list[i]); }
   const joint *getJoint(int i) const { return (joint *)(joints->list[i]); }
@@ -748,6 +759,9 @@ protected:
     dynamicsDirty = -1;
     return 1;
   }
+
+  int setLock(int sysOffset, int val);
+  int updateLock(void);
 
   static int setPoseDFS(link *root, triple *rootOffset = NULL);
 };
