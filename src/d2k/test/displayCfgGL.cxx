@@ -337,7 +337,7 @@ void main(int argc, char *argv[]) {
   }
 
   DEsolver *s = (DEsolver *)(ev->getEvComponentByClassName(DEsolver, 1));
-  if (s) {
+  if (s) { 
     s->printNumSteps(stdout);
   }
 }
