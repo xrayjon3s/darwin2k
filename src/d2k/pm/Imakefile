@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.20 2000/12/20 04:20:34 xrayjones Exp $
+# $Id: Imakefile,v 1.21 2000/12/27 23:29:43 xrayjones Exp $
 ##############################################################################
 
 #include <host.def>
@@ -164,8 +164,8 @@ vxMips_LIB_PATH =
 ##############################################################################
 #define None /**/
 
-CORE_OBJS = df.tab\
-        df.lex\
+CORE_OBJS = df_grammar\
+        df_lexer\
         pmmain\
 	pdb\
 	cfgFilter\
@@ -182,8 +182,8 @@ OBJS =  $(CORE_OBJS)\
 S_OBJS =	$(CORE_OBJS)\
 	pmeval
 
-DF_OBJS =  df.tab\
-           df.lex\
+DF_OBJS =  df_grammar\
+           df_lexer\
            pdb\
            dfTest\
            df
@@ -246,12 +246,13 @@ InstallBinary(pm,OBJS,LIBS,STDLIBS,irix64)
 #nstallBinary(pm,OBJS,LIBS,STDLIBS,irix53)
 #nstallBinary(dfTest,DF_OBJS,LIBS,STDLIBS,irix53)
 
-df.tab.cxx: df.y
-	bison -d df.y -b df -p df
-	mv df.tab.c df.tab.cxx
+df_grammar.cxx: df_grammar.yxx
+	bison -d df_grammar.yxx -b df -p df
+	mv df.tab.c df_grammar.cxx
+	mv df.tab.h df_grammar.h
 
-df.lex.cxx: df.l df.tab.h 
-	flex -Pdf -odf.lex.cxx df.l
+df_lexer.cxx: df_lexer.lxx df_grammar.h 
+	flex -Pdf -odf_lexer.cxx df_lexer.lxx
 
 
 
