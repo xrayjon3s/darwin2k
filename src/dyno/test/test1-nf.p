@@ -5,7 +5,7 @@ int testSize = 1;
 int useFeatherstone = 0;
 int useFeatherstoneConstraints = 0;
 int armLength = 2;
-int useDisplay = 0;
+int useDisplay = 1;
 int fudgeInertials = 0;
 int setVelocity = 0;
 
@@ -39,7 +39,7 @@ double initPosZ = 0;
 int addJointLimits = 1;
 double viscousFriction = -2;
 double dryFriction = -2;
-double inertia = -1;
+double inertia = 0.1;
 
 
 #dynoGLDisplay

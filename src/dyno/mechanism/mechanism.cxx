@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.85 2002/03/02 18:41:44 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.86 2002/03/02 19:15:47 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.86  2002/03/02 19:15:47  xrayjones
+//   Impulse /constraint stuff
+//
 //   Revision 1.85  2002/03/02 18:41:44  xrayjones
 //   Fixed some featherstone constraint/impulse bugs
 //
@@ -3798,14 +3801,16 @@ int mechanism::applyImpulseF(const vector &imp, link *l,
       // vtemp = l->F * imp
       mvMult(tempV, l->F, imp);
 
+      PRINT_VECTOR(imp);
       PRINT_SMATRIX(l->F);
       PRINT_VECTOR(tempV);
-
+      PRINT_VECTOR(jt->st);
+      
       // dq = s'*l->F*imp
       vvMult6(dq, jt->st, tempV);
     } else dq = 0;
 
-    logPrintf("dq: %.3f\n", dq);
+    logPrintf("dq: %.3f\n", dq); 
 
     // dv = fromParent*parentDv
     mvMult6(dv, l->fromParent, *parentDv);
