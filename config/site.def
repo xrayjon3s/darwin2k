@@ -1,16 +1,17 @@
-#
-# site.def - site-specific customizations
-# NOTE: copy this file to host.def.  site.def may be changed by future
-# CVS updates, but host.def never will.
-#
+/*
+ * site.def - site-specific customizations
+ * NOTE: copy this file to host.def.  site.def may be changed by future
+ * CVS updates, but host.def never will.
+ */
 
 FORMS_LIB_DIR = /usr/X11R6/lib
 FORMS_INC_DIR = /usr/X11R6/include
 GL_LIB_DIR = /usr/X11R6/lib
-GL_INC_DIR = /usr/X11R6/lib
+GL_INC_DIR = /usr/X11R6/include
 
-# note: you need the \ in front of the i386
-
+#ifdef LINUX
+/* note: you need the \ in front of the i386 */
 X86_ARCH_FLAGS = -march=\i386
+#endif
 
 
