@@ -106,20 +106,20 @@ void serialChain::allocateForceVariables(void) {
   }
 }
 
-void serialChain::computeLimitGradient(vector &v, int offset) { 
+void serialChain::computeLimitGradient(vector &v, int Offset) { 
   int i, j;
   double center;
 
   for (i = 0; i < joints->n; i++) {
     joint *jt = getJoint(i);
     
-    for (j = 0; j < jt->dim(); j++, offset++) {
+    for (j = 0; j < jt->dim(); j++, Offset++) {
       if (jt->useLimits(j) && jt->isLocked(j) == 0) {
 	center = (jt->max(j) + jt->min(j))/2;    
-	v(offset) = (jt->pos(j) - center) / (jt->max(j) - center);
-	if (fabs(v(offset)) < 0.2) v(offset) = 0;
+	v(Offset) = (jt->pos(j) - center) / (jt->max(j) - center);
+	if (fabs(v(Offset)) < 0.2) v(offset) = 0;
       } else {
-	v(offset) = 0;
+	v(Offset) = 0;
       }
     }
   }
@@ -130,7 +130,7 @@ int serialChain::computeJacobian(matrix &J,
 				 int startRow, int includeRotations) {
   joint *jt;
   triple v, omega;
-  int i;
+  int i, col;
 
   if (joints->n < 1) return 1;
 
@@ -140,9 +140,10 @@ int serialChain::computeJacobian(matrix &J,
     return 0;
   }
 
-  for (i = 0; i < joints->n && getLink(i) != endLink; i++) {
+  col = 0;
+  for (i = 0; i < joints->n && getLink(i) != endLink; i++, col++) {
     jt = getJoint(i);
-    if (!jt->computeJacobian(p, J, startRow, offset)) {
+    if (!jt->computeJacobian(p, J, startRow, offset+col)) {
       logError("serialChain::computeJacobian");
       logPrintf("  joint::computeJacobian failed for joint %d\n", i);
       return 0;
@@ -542,7 +543,7 @@ int serialChain::computeDeflections(triple &trans, quaternion &rot) {
 #endif
 
     linkForceContext lf(l, jt1, jt2,
-			jt1->pos, jt2->pos,
+			jt1->origin, jt2->origin,
 			l->x, f[i+1], n[i+1], vDot[i],
 			omega[i], omegaDot[i],
 			l->mass, l->I);

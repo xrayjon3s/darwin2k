@@ -292,8 +292,7 @@ int pathEvaluator::findBasePoses(void) {
 	  lastProgressTime = ds->currentTime();
 	  madeProgress = 1;
 	}
-      } while (madeProgress &&
-	       (ds->currentTime() - lastProgressTime < 1.0) &&
+      } while ((ds->currentTime() - lastProgressTime < 1.0) &&
 	       ds->currentTime() < simTimeout &&
 	       !checkTimeout() &&
 	       !reachedStart && ctrl->singularCount < 10);
@@ -330,8 +329,7 @@ int pathEvaluator::findBasePoses(void) {
 	lastProgressTime = ds->currentTime();
 	madeProgress = 1;
       }
-    } while (madeProgress && 
-	     (ds->currentTime() - lastProgressTime < 1.0) &&
+    } while ((ds->currentTime() - lastProgressTime < 1.0) &&
 	     ds->currentTime() < simTimeout &&
 	     !checkTimeout() && 
 	     !reachedStart && ctrl->singularCount < 10);
@@ -528,7 +526,7 @@ int pathEvaluator::evaluateConfiguration(void) {
 	  lastProgressTime = ds->currentTime();
 	  madeProgress = 1;
 	}
-      } while (!reachedEnd && madeProgress &&
+      } while (!reachedEnd && 
 	       (ds->currentTime() - lastProgressTime < 1.0) &&
 	       ds->currentTime() < simTimeout && !checkTimeout() && 
 	       ctrl->singularCount < 30 && stability > 0);

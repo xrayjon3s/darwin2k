@@ -323,6 +323,8 @@ int sriController::computeAccelerationCommand(double currentTime) {
   if (verboseLevel >= SO_DEBUG) {
     PRINT_VECTOR(cfg->vel);
     PRINT_VECTOR(velCmd);
+    PRINT_VECTOR(*cfg->J*velCmd);
+    PRINT_VECTOR(dx);
   }
 
   if (singular != 0) {

@@ -1001,12 +1001,12 @@ int joint::computeJacobian(const triple &worldPt, matrix &J,
 
   case REVOLUTE:
     if (isLocked(0)) return 1;
-    dx = ((worldPt - origin) ^ axis[0]);
+    dx = (axis[0] ^ (worldPt - origin));
     putColumnIntoJacobian(J, rowOffset, columnOffset, dx, axis[0]);
     return 1;
 
   case PLANAR:
-    dx = ((worldPt - origin) ^ axis[2]);
+    dx = (axis[2] ^ (worldPt - origin));
     if (!isLocked(0)) {
       putColumnIntoJacobian(J, rowOffset, columnOffset, axis[0], 0);
     }

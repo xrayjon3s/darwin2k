@@ -88,7 +88,7 @@ double originOrientationK = 0.0;
 #evComponent0
 char class[80] = "sriController";
 char label[80] = "controller";
-double maxDt = 0.03;
+double maxDt = 0.01;  /* was 0.03 */
 double mu = 0.1;
 double lambda0 = 0.01;
 double minRate = 0.0001;

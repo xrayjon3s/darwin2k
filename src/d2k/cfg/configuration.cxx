@@ -578,7 +578,7 @@ int configuration::computeJacobian(void) {
   // loop over all points, filling in rows for each 
   row = 0;
 
-  bzero(J->elem(), J->nrows()*J->ncols()*sizeof(double));
+  *J = 0;
 
   for (pt = 0; pt < numEndPoints(); pt++) {
     endPt = getEndPoint(pt);
@@ -696,20 +696,14 @@ void configuration::getCostVector(vector &v) const {
   }
 }
 
-void configuration::getMaxVelocityVector(vector &v) const {
-  if (v.size() != mech->numDOFs) v.resize(mech->numDOFs);
+void configuration::getMaxVelocityVector(vector &v) {
+  if (v.size() != numDOFs) v.resize(numDOFs);
 
-  // FINISH - getMaxVelocityVector
-  for (int i = 0; i < numBlocks(); i++) {
-    const blockRec *b = getBlock(i);
-    if (b->c) {
-      for (int j = 0; j < b->width; j++) {
-	// v(j + b->startCol) = maxVel(j + b->startCol);
-      }
-    } else {
-      for (int j = 0; j < b->width; j++) {
-	// v(j + b->startCol) = getBase()->maxVel(j);
-      }
+  for (int i = 0; i < numDOFs; ) {
+    joint *jt = getJointByDOF(i);
+
+    for (int j = 0; j < jt->dim(); j++, i++) {
+      v(i) = maxVel(jt, j);
     }
   }
 }
@@ -1215,7 +1209,7 @@ int configuration::updateStateFromMech(void) {
     break;
   }
 
-  for (; i < numDOFs; i++) {
+  for (; i < numDOFs; ) {
     joint *jt = getJointByDOF(i);
     for (j = 0; j < jt->dim(); j++, i++) {
       pos(i) = jt->pos(j);
@@ -1278,7 +1272,7 @@ int configuration::updateMechFromState(void) {
     break;
   }
 
-  for (; i < numDOFs; i++) {
+  for (; i < numDOFs; ) {
     joint *jt = getJointByDOF(i);
     for (j = 0; j < jt->dim(); j++, i++) {
       jt->pos(j) = pos(i);

@@ -741,7 +741,7 @@ int mechanism::rotateTree2(link *newParent) {
 /////////////////////////////////////////////////////////////////////////////
 int mechanism::setPoseFromJoints(void) {
   int i;
-  int limited;
+  int limited = 0;
 
   if (!dynamicsDirty) dynamicsDirty = 1;
 
@@ -771,13 +771,15 @@ int mechanism::setPoseFromJoints(const quaternion &q, const triple &t) {
     root->Q.normalize();
   }
   int i;
-  int limited;
+  int limited = 0;
 
   if (!dynamicsDirty) dynamicsDirty = 1;
 
   if (ds && ds->getMode() == dynamicSystem::KINEMATIC) {
     // enforce joint limits
-    getJoint(i)->enforceLimits(limited);
+    for (i = 0; i < joints->n; i++) {
+      getJoint(i)->enforceLimits(limited);
+    }
   }
   for (i = 0; i < joints->n; i++) {
     getJoint(i)->matrixCurrent = false;
@@ -1918,6 +1920,8 @@ int mechanism::computeAccelerationFromTorque(double *state,
 int mechanism::setAccelerationFromCommand(double *stateDot) {
   int i, start = 0;
   int retval;
+
+  if (!systemAcc) allocateMatrices();
   
 #if DYNO_USE_CHECKS
   if (parent) {

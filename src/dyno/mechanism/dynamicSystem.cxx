@@ -27,8 +27,17 @@ dynamicSystem::~dynamicSystem(void) {
 }
 
 int dynamicSystem::reset(void) {
+  int i;
+
   _currentTime = 0;
+
+  for (i = 0; i < numTimers(); i++) {
+    dynoTimer *timer = getTimer(i);
+    if (timer->active) timer->nextTime = 0.5/ticksPerSecond;
+  }
+
   if (solver) return solver->reset();
+
   return 1;
 }
 
@@ -68,6 +77,7 @@ int dynamicSystem::addMechanism(mechanism *mech) {
   parentMechs.addPtr(mech);
   mech->createEquations();
   countDOFs();
+  mech->allocateMatrices();
   if (verboseLevel >= SO_DEBUG) {
     mech->printDynamics(0);
   }
@@ -735,7 +745,12 @@ int dynamicSystem::setAccelerationFromCommand(double *stateDot) {
 
   for (i = 0; i < mechs.n; i++) {
     getMech(i)->acc = 0;
+    getMech(i)->clearForceAccumulators(); 
   }
+  for (i = 0; i < numInfluences(); i++) {
+    retval &= getInfluence(i)->apply();
+  }
+
 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("dynamicSystem::setAccelerationFromCommand\n");

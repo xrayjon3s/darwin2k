@@ -37,6 +37,8 @@ static int ctrlTimerCB(void *userData, dynoTimer *tm, double t,
     return 0;
   }
 
+  ctrl->cfg->updateStateFromMech();
+
   if (ctrl->cfg->mech->ds->useDynamics()) {
     retval = ctrl->computeTorqueCommand(t, computedAcc);
     ctrl->inf->Tcmd = &ctrl->Tcmd;

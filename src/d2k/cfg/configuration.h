@@ -1093,7 +1093,7 @@ public:
   void setChainCost(double c);
   void setBaseCost(double c);
   void getCostVector(vector &) const;
-  void getMaxVelocityVector(vector &) const;
+  void getMaxVelocityVector(vector &);
   int setLockFromEndpoint(int endPt, int val, int recurse);
   int setLockFromEndpoint(endPointRec *endPt, int val, int recurse);
   int clearLock(void);
