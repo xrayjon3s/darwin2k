@@ -96,10 +96,15 @@ int terrainModel::init(configuration *Cfg) {
   }
 
   if (terrainFilename[0]) {
-    dc = daInitializeObstacles(sim->ds, terrainFilename);
+    dc = daAddContactor(sim->ds);
+    if (!addTerrainFromFile(terrainFilename, defaultSoil)) {
+      logError("terrainModel::init");
+      logPrintf("  error while adding terrain from file %s\n", 
+		terrainFilename);
+      return 0;
+    }
   } else {
-    dc = new dynoContactor;
-    sim->ds->addObject(dc);
+    dc = daAddContactor(sim->ds);
   }
 
   if (!dc) {

@@ -136,7 +136,7 @@ cdRecord *dynoContactor::addLink(link *l, contactType type,
 				 int flags,
 				 ptrList *whichParts,
 				 userContactCB *cb, void *userData) {
-  if (type == CYLINDER || type == SPHERE) {
+  if ((type & CYLINDER) || (type & SPHERE)) {
     logError("dynoContactor::addLink");
     logPrintf("  use addRollingLink for CYLINDER and SPHERE contacts.\n");
     return 0;
@@ -161,7 +161,7 @@ cdRecord *dynoContactor::addRollingLink(link *l, contactType type,
 					double muD, dynoWheelInfo *winfo,
 					int flags,
 					ptrList *whichParts) {
-  if (type != CYLINDER && type != SPHERE) {
+  if (!(type & CYLINDER) && !(type & SPHERE)) {
     logError("dynoContactor::addRollingLink");
     logPrintf("  use addLink for non-CYLINDER/SPHERE contacts\n");
     return 0;

@@ -103,3 +103,18 @@ double muS = 0.6;
 double muD = 0.5;
 double tol = 0.008;
 char terrainFilename[80] = "randTerrain";
+char defaultSoil[80] = "rockMaterial";
+
+#sandyMaterial
+enum materialType {ROCK, SOIL, SNOW} = SOIL;
+double grainSize = 1e-6;
+double bulkDensity = 1000;
+double cohesion = 0.4;
+double internalFriction = 15.0;
+double gravity = 9.8; 
+double Nc = 0.0;
+double Nq = 3.5;
+double Ng = 1.0;
+
+#rockMaterial
+enum materialType {ROCK, SOIL, SNOW} = ROCK;

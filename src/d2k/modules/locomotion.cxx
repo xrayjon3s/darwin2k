@@ -230,6 +230,9 @@ int rubberWheel::contactObjCB(void *userData, dynoContact *dc,
     inf->active = 1;
   } else if (action == dynoContactor::CREATE) {
     inf = new wheelContactInfluence(dc, wheel);
+    inf->kp = wheel->kp;
+    inf->kv = wheel->kv;
+
     if (!ds->addObject(inf)) {
       logError("balloonWheel::contactObjCB");
       logPrintf("  failed to add contactInfluence to dynamicSystem\n");
@@ -249,11 +252,16 @@ int rubberWheel::contactObjCB(void *userData, dynoContact *dc,
 
 int rubberWheel::addContactInfo(dynoContactor *dc, int flags) {
   int retval = 1;
-  cdRecord *rec = dc->addLink(tcpPart->l, 
-			      dynoContactor::CYLINDER,
-			      1.0, 1.0, 
-			      flags,
-			      contactParts);
+  cdRecord *rec = dc->addRollingLink(tcpPart->l, 
+				     dynoContactor::CYLINDER,
+				     1.0, 1.0, winfo,
+				     flags,
+				     contactParts);
+  if (!rec) {
+    logError("rubberWheel::addContactInfo");
+    logPrintf("  failed to add link model to dynoContactor\n");
+    return 0;
+  }
   rec->objectCB = contactObjCB;
   rec->objectCBdata = this;
 
@@ -711,7 +719,7 @@ int wheelContactInfluence::apply(void) {
   area = sqrt(rpatch)*wheel->width;
 
   if (IS_OF_TYPE(wheel, rubberWheel, 1)) {
-    f = disp*kr;
+    f = disp*kp;
   } 
 #if 0
   //////////////////////////////
@@ -731,21 +739,22 @@ int wheelContactInfluence::apply(void) {
   //////////////////////////////
   // compute damping force
   //////////////////////////////
-  double kvLim = v < 0 ? fabs(f) : 0.3*fabs(f);
-  if (kvLim > wheel->kv) kvLim = wheel->kv;
-  
+
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("\nwheelContactForce::apply() link %d:\n", l->idx);
-    logPrintf("disp: %.3f  v: %.3f  f: %.3f kvLim: %.3f\n", disp, v, f,
-	      kvLim);
+    logPrintf("disp: %.3f  v: %.3f  f: %.3f\n", disp, v, f);
     logPrintf("mat = %p  type = %d\n", mat, mat ? mat->materialType : -1);
   }
+
+  // note: f is always positive
+  double dampingForce = -v*wheel->kv;
+  if (v < -0.002) {
+    if (dampingForce > f) dampingForce = f;
+  } else if (v > 0.002) {
+    if (dampingForce < -0.2*f) dampingForce = -0.2*f;
+  } else dampingForce = 0;
   
-  if (v > 0.002) {
-    f -= kvLim;
-  } else if (v < -0.002) {
-    f += kvLim;
-  }
+  f += dampingForce;
   
   if (mat && mat->materialType == terrainMaterial::SOIL) {
     //////////////////////////////
@@ -859,8 +868,8 @@ int wheelContactInfluence::apply(void) {
   if (verboseLevel >= SO_DEBUG) {
     PRINT_TRIPLE(t);
     PRINT_TRIPLE(worldPt);
-    logPrintf("disp: %.4f  v: %.3f  f: %.3f kvLim: %.3f\n", 
-	      disp, v, f, kvLim);
+    logPrintf("disp: %.4f  v: %.3f  f: %.3f dampingForce: %.3f\n", 
+	      disp, v, f, dampingForce);
     logPrintf("  area: %.3fcm^2 (%.5fm^2) \n",
 	      area*1e4, area);
     logPrintf("  turning friction: %.3f\n", turningFriction);
