@@ -700,7 +700,7 @@ int frictionContact::eval(int onlyConst) {
   Cdot = Jc*(*cfg->vel);
   // if (C(0) <= 0) active = 1; // this should be set by creator
   double vel = sqrt(Cdot(1)*Cdot(1) + Cdot(2)*Cdot(2));
-  if (vel > FRICTION_SLIDE_TOL) {
+  if (vel > FRICTION_SLIDE_TOL) { 
     dx = -Cdot(1);
     dy = -Cdot(2);
     vel = 1.0/vel;
