@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: configuration.cxx,v 1.2 2002/01/29 05:52:33 xrayjones Exp $
+//   $Id: configuration.cxx,v 1.3 2002/02/05 04:02:39 xrayjones Exp $
 //
 // Change history:
 //   $Log: configuration.cxx,v $
+//   Revision 1.3  2002/02/05 04:02:39  xrayjones
+//   Preparing for 0.90 release
+//
 //   Revision 1.2  2002/01/29 05:52:33  xrayjones
 //   Reorganizing
 //
@@ -1136,7 +1139,7 @@ int configuration::setPayload(int toolIndex, payload *pl) {
 int configuration::setPayload(endPointRec *pt, payload *pl) {
   int addConstraint = 0;
 
-  logPrintf("---set payload: %p, %s\n", pt, pl? pl->label : "<none>");
+  //logPrintf("---set payload: %p, %s\n", pt, pl? pl->label : "<none>");
 
   if (pt->pl && pt->plConstraint && pl != pt->pl) {
     logPrintf("---removing constraint %p for payload %s, endpt %p\n",

@@ -6,7 +6,7 @@ noinst_HEADERS = pathEvaluator.h
 libsynpathEval_la_SOURCES  = \
  pathEvaluator.cxx
 
-libsynEvalPATH_la_LDFLAGS  = -export-dynamic -rpath=$(d2kmoduledir)
+libsynpathEval_la_LDFLAGS  = -export-dynamic -rpath=$(d2kmoduledir)
 
 INCLUDES = -I$(top_srcdir)/src/ddcore/misc \
  -I$(top_srcdir)/src/ddcore/matrix \

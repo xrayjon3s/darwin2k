@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: svdSupportNew2.cxx,v 1.8 2002/01/28 04:01:23 xrayjones Exp $
+//   $Id: svdSupportNew2.cxx,v 1.9 2002/02/05 04:02:39 xrayjones Exp $
 //
 // Change history:
 //   $Log: svdSupportNew2.cxx,v $
+//   Revision 1.9  2002/02/05 04:02:39  xrayjones
+//   Preparing for 0.90 release
+//
 //   Revision 1.8  2002/01/28 04:01:23  xrayjones
 //   Messing w/ LAPACK stuff
 //
@@ -397,80 +400,71 @@ int doSVD(const matrix &A, vector &x, const vector &b, int *rank,
     composeMatrix(A, *st->A);
   }
 
-#ifdef HAVE_LAPACK
-#undef HAVE_LAPACK
-#endif
-
-#define HAVE_LAPACK 0 /* for now */
+#define HAVE_LAPACK 0
 #if HAVE_LAPACK
+  st->A->transpose();
+  st->u->transpose();
+  st->v->transpose();
   if (!svd_sgesvd(*st->u, *st->w, *st->v, *st->A)) {
     if (svdVerboseLevel >= SO_WARNINGS) {
       logPrintf("svd_sgesvd failed\n");
     }
-    // rebuild A and try a different routine.
-    if (unusedRows || unusedCols) {
-      composeMatrix(A, *st->A, unusedRows, unusedCols);
-    } else {
-      composeMatrix(A, *st->A);
-    }
-#endif /* D2K_USE_LAPACK */
-
-    if (svdTryOrder == 0) {
-      if (!svdnew(*st->A, *st->w, *st->v, *st->rv)) {
-	if (svdVerboseLevel >= SO_WARNINGS) {
-	  logWarning("doSVD");
-	  logPrintf("  svdnew failed\n");
-	}
-	// rebuild A and try a different routine.
-	if (unusedRows || unusedCols) {
-	  composeMatrix(A, *st->A, unusedRows, unusedCols);
-	} else {
-	  composeMatrix(A, *st->A);
-	}
-	if (svdVerboseLevel >= SO_ULTRASPEW) {
-	  PRINT_MATRIX(*st->A);
-	}
-	if (!SVDecomp(*st->A, *st->w, *st->v, *st->rv)) {
-	  if (svdVerboseLevel >= SO_ERRORS) {
-	    logError("doSVD");
-	    logPrintf("  SVDecomp and svdnew both failed\n");
-	  }
-	  freeSVDMatrices(st);
-	  return -1;
-	}
-      }
-    } else {
-      if (!SVDecomp(*st->A, *st->w, *st->v, *st->rv)) {
-	if (svdVerboseLevel >= SO_WARNINGS) {
-	  logWarning("doSVD");
-	  logPrintf("  SVDecomp failed\n");
-	}
-	// rebuild A and try a different routine.
-	if (unusedRows || unusedCols) {
-	  composeMatrix(A, *st->A, unusedRows, unusedCols);
-	} else {
-	  composeMatrix(A, *st->A);
-	}
-	if (svdVerboseLevel >= SO_ULTRASPEW) {
-	  PRINT_MATRIX(*st->A);
-	}
-	if (!svdnew(*st->A, *st->w, *st->v, *st->rv)) {
-	  if (svdVerboseLevel >= SO_ERRORS) {
-	    logError("doSVD");
-	    logPrintf("  svdNew and SVDecomp both failed\n");
-	  }
-	  freeSVDMatrices(st);
-	  return -1;
-	}
-      }
-    }
-
-#if HAVE_LAPACK
   }
-#endif
+  st->u->transpose();
+  st->v->transpose();
+#else
+  if (svdTryOrder == 0) {
+    if (!svdnew(*st->A, *st->w, *st->v, *st->rv)) {
+      if (svdVerboseLevel >= SO_WARNINGS) {
+	logWarning("doSVD");
+	logPrintf("  svdnew failed\n");
+      }
+      // rebuild A and try a different routine.
+      if (unusedRows || unusedCols) {
+	composeMatrix(A, *st->A, unusedRows, unusedCols);
+      } else {
+	composeMatrix(A, *st->A);
+      }
+      if (svdVerboseLevel >= SO_ULTRASPEW) {
+	PRINT_MATRIX(*st->A);
+      }
+      if (!SVDecomp(*st->A, *st->w, *st->v, *st->rv)) {
+	if (svdVerboseLevel >= SO_ERRORS) {
+	  logError("doSVD");
+	  logPrintf("  SVDecomp and svdnew both failed\n");
+	}
+	freeSVDMatrices(st);
+	return -1;
+      }
+    }
+  } else {
+    if (!SVDecomp(*st->A, *st->w, *st->v, *st->rv)) {
+      if (svdVerboseLevel >= SO_WARNINGS) {
+	logWarning("doSVD");
+	logPrintf("  SVDecomp failed\n");
+      }
+      // rebuild A and try a different routine.
+      if (unusedRows || unusedCols) {
+	composeMatrix(A, *st->A, unusedRows, unusedCols);
+      } else {
+	composeMatrix(A, *st->A);
+      }
+      if (svdVerboseLevel >= SO_ULTRASPEW) {
+	PRINT_MATRIX(*st->A);
+      }
+      if (!svdnew(*st->A, *st->w, *st->v, *st->rv)) {
+	if (svdVerboseLevel >= SO_ERRORS) {
+	  logError("doSVD");
+	  logPrintf("  svdNew and SVDecomp both failed\n");
+	}
+	freeSVDMatrices(st);
+	return -1;
+      }
+    }
+  }
 
   decomposeMatrix(*st->A, *st->u);
-
+#endif
   /*
   LPRINT_MATRIX(*st->u);
   LPRINT_MATRIX(*st->w);
