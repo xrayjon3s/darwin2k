@@ -103,10 +103,12 @@ class polyhedronFace;
  * connected by a joint, the parts belong to separate links, connected 
  * by the joint.  Note that joints can also be fixed, which later allows 
  * the joint to be broken (links cannot be broken up, but two links 
- * connected by a fixed joint can be)  
- *
+ * connected by a fixed joint can be). 
  * The frames on the two connectors are initially aligned when the
  * mechanism is created.
+ * NOTE: when creating connections, you should *always* use the new
+ * operator and you don't need to keep track of or delete the
+ * connection, as it will be recorded and deleted by one of its connectors.
  */
 
 class connection {
@@ -240,13 +242,14 @@ public:
  * should be coplanar; don't count on anything if they're not.
  *
  * For convenience, each face has several members associated with 
- * the face's appearance: 
- * - color: an array of 3 floats for RGB color information
- * - appearance: a generic (void) pointer for other
+ * the face's appearance: <ul>
+ * <li> color: an array of 3 floats for RGB color information
+ * <li> appearance: a generic (void) pointer for other
  *   appearance: data (e.g. material properties)  
- * - narr: a pointer to an array of surface normals; this may be NULL,
+ * <li> narr: a pointer to an array of surface normals; this may be NULL,
  *   indicating that the computed normal should be used, or it 
  *   can point to an array of npts surface normals, one per vertex.
+ * </ul>
  */
 class polyhedronFace {
   friend mpoly;
@@ -602,7 +605,7 @@ typedef int (*svalCreationCallback)(synObject *owner, joint *jt);
  * movable, so that links may move relative to one others; however,
  * to allow mechanism to split and joint without breaking individual
  * links, a fixed joint can also be used to attach two links.
- *
+ *<p>
  * Joints are a subclass of connection, and are significantly more
  * complex: they can create dynamic equations arising from their motion;
  * can compute the relative pose between links based on the joint
@@ -610,7 +613,7 @@ typedef int (*svalCreationCallback)(synObject *owner, joint *jt);
  * joint to cartesian velocity; and have properties such as dry friction,
  * viscous friction, and inertia for each degree of freedom, used for
  * computing the equations of motion for a mechanism.
- *
+ * <p>
  * Joints may have any number of degrees of freedom (DOFs), but the number
  * of DOFs cannot change over time.  (Well, it can, but I won't guaruntee
  * things will work right.)  There are several built-in joint types:
@@ -621,9 +624,14 @@ typedef int (*svalCreationCallback)(synObject *owner, joint *jt);
  * translate along x and y, while fixed joints do nothing at all.
  * joints may have limits along each degree of freedom, as indicated
  * by the limits[], min, and max members.
- *
+ * <p>
  * Many members of the joint class are exposed for use by user programs;
  * however, most of these should not actually be changed by users.
+ *<p>
+ * As with connections, the new operator should always be used to
+ * create joints and the joints will be deleted by one of the parts
+ * they're connected to, so the user doesn't need to retain a pointer
+ * to the joint for memory management purposes.
  */
 class joint : public connection {
   friend link;
