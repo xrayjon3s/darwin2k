@@ -720,38 +720,46 @@ void actuatorSaturationMetric::computeStats(void) {
 	sum += temp;
       }
 
-      if (peakTorque[k] > 0 || temp > 0) {
-	joint *jt = c->getJoint(j);
-	logPrintf("  module %s [ref = %d] (chain %d, joint %d): \n",
-	       jt->mod->className(),
-	       jt->mod->ref, i, j);
-      }
-      if (avgTorque[k] >= lowLimit) {
-	logPrintf("    cont. saturation = %g\n", avgTorque[k]);
-      }
-      if (peakTorque[k] > 0) {
-	logPrintf("    peakTorque = %g\n", peakTorque[k]);
+      if (ev->verboseLevel >= SO_DEBUG) {
+	if (peakTorque[k] > 0 || temp > 0) {
+	  joint *jt = c->getJoint(j);
+	  logPrintf("  module %s [ref = %d] (chain %d, joint %d): \n",
+		    jt->mod->className(),
+		    jt->mod->ref, i, j);
+	}
+	if (avgTorque[k] >= lowLimit) {
+	  logPrintf("    cont. saturation = %g\n", avgTorque[k]);
+	}
+	if (peakTorque[k] > 0) {
+	  logPrintf("    peakTorque = %g\n", peakTorque[k]);
+	}
       }
     }
   }
 
   if (timeSaturated < elapsed*minSaturationTime) {
-    logPrintf("timeSaturated = %g (< %g)\n", timeSaturated,
-	   elapsed*minSaturationTime);
+    if (ev->verboseLevel >= SO_DEBUG) {
+      logPrintf("timeSaturated = %g (< %g)\n", timeSaturated,
+		elapsed*minSaturationTime);
+    }
     // set saturated entries to lowLimit
     for (i = 0; i < len; i++) {
       if (val[i] > lowLimit) val[i] = lowLimit;
     }
-  } else {
+  } else if (ev->verboseLevel >= SO_DEBUG) {
     logPrintf("timeSaturated = %g (> %g)\n", timeSaturated,
 	   elapsed*minSaturationTime);
   }
 
   if (sum < 1e-6) {
-    logPrintf("no continuous saturation.\n");
+    if (ev->verboseLevel >= SO_DEBUG) {
+      logPrintf("no continuous saturation.\n");
+    }
   } else {
     sum += lowLimit;
-    logPrintf("  continuous saturation = %g\n\n", sum);
+    if (ev->verboseLevel >= SO_DEBUG) {
+      logPrintf("  continuous saturation = %g\n\n", sum);
+    }
 
     for (i = 0; i < len; i++) {
       if (val[i] < sum) val[i] = sum;

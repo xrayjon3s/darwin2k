@@ -43,6 +43,33 @@ int numEvaluators = 0;
 
 static FILE *bombFP = NULL;
 
+
+//////////////////////////////////////////////////////////////////////
+//
+// stub functions - not used in standalone mode
+//
+//////////////////////////////////////////////////////////////////////
+void handleNewConnections(pmObject *obj) {
+}
+
+void checkConnections(pmObject *obj) {
+}
+
+void sendKillMessage(void) {
+}
+
+void initComm(void) {
+}
+
+void pmMessageIdle(double val) {
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// useful functions
+//
+//////////////////////////////////////////////////////////////////////
 void resetTimer(void) {
   struct timeval tp;
 #ifdef GET_TIME_OF_DAY_TWO_ARGS
@@ -65,95 +92,147 @@ int checkTimeout(void) {
 }
 
 void setActiveMetrics(char *active, int nmetrics) {   
+  logPrintf("in setActiveMetrics");
   for (int i = 0; i < nmetrics; i++) {
     cfgMsg.useMetric[i] = active[i];
+    logPrintf("%d", cfgMsg.useMetric[i]);
   }
+  logPrintf("\n");
+}
+
+int doEvaluation(configuration *origCfg) {
+  int i;
+
+  configuration *cfg = new configuration(*origCfg);
+  cfg->id = origCfg->id;
+
+  for (i = 0; i < ev->metrics.n; i++) {
+    metric *m = ev->getMetric(i);
+    m->active = 0;
+  }
+
+  for (i = 0; i < ev->metricSpec.numMetrics; i++) {
+    if (cfgMsg.useMetric[i]) {
+      ev->getMetric(ev->metricSpec.specs[i].idx)->active = 1;
+    }
+  }
+
+  if (ev->verboseLevel >= SO_INFO) {
+    logPrintf("active metrics: ");
+    for (i = 0; i < ev->metricSpec.numMetrics; i++) {
+      if (cfgMsg.useMetric[i]) {
+	logPrintf("%d ", i);  
+      }
+    }
+    logPrintf("\n");
+
+    logPrintf("\n\n\nReceived cfg: \n");
+    writeCfg(cfg, stdout);
+    fflush(stdout);
+  }
+
+  ev->init(cfg);
+  if (!ev->evaluateConfiguration()) {
+    logPrintf("Failed to evaluation configuration %d\n", ev->cfg->id);
+  }
+  resultMsg.id = ev->cfg->id;
+  resultMsg.numMetrics = ev->metricSpec.numMetrics;
+
+  for (i = 0; i < ev->metricSpec.numMetrics; i++) {
+    metric *m = ev->getMetric(ev->metricSpec.specs[i].idx);
+    if (m) {
+      if (m->isStateDependent()) {
+	((stateDependentMetric *)m)->mode = ev->metricSpec.specs[i].mode;
+      } 
+      resultMsg.raw[i] = m->getVal();
+      resultMsg.std[i] = m->getStdVal();
+
+      if (isNan(resultMsg.raw[i])) {
+	// state-dependent metrics already trap this, so this
+	// is just for non-state-dependent metrics
+
+	logWarning("sendResultMessage");
+	logPrintf("NaN detected in metric %s\n", m->className());
+	if (m->biggerIsBetter()) resultMsg.raw[i] = m->lowLimit;
+	else resultMsg.raw[i] = m->highLimit;
+      }
+      resultMsg.adj[i] = exp(-m->getStdVal());
+    } else {
+      logPrintf("Null metric %d in sendResultMessage\n", i);
+      resultMsg.raw[i] = 0;
+      resultMsg.std[i] = 1e6;
+      resultMsg.adj[i] = 1e-6;
+    }
+    if (ev->verboseLevel >= SO_DEBUG) {
+      logPrintf("[%d] %s: raw = %f  std = %f  adj = %f\n", i, m->className(),
+		resultMsg.raw[i], resultMsg.std[i],
+		resultMsg.adj[i]);
+    }
+  }
+
+  delete ev->cfg;
+  ev->cfg = NULL;
+  ev->cleanup();
 }
 
 void sendCfg(configuration *cfg, char *moduleName) { 
-  storeCfg(cfg, cfgMsg.str);
-  
-  cfgMsg.id = cfg->id;
-  cfgMsg.numModules = cfg->numPrototypes();
-
-  //rtcSendMessage(moduleName, CFG_MSG_ID, &cfgMsg);
-  cfgsSent++;
-}
-
-void handleNewConnections(pmObject *obj) {
+  doEvaluation(cfg);
 }
 
 void handleReadyMessages(pmObject *obj) {
+  if (obj->evalQueueEmpty()) obj->generateOffspring();
+
+  cfgRecord *rec = obj->removeEvalHead();
+  if (rec) {
+    rec->evalName = new char[strlen(evalReadyMsg.moduleName)+1];
+    strcpy(rec->evalName, evalReadyMsg.moduleName);
+    obj->addToPendingQueue(rec);
+    sendCfg(rec->cfg, evalReadyMsg.moduleName);
+  }
 }
 
 int handleResultMessages(pmObject *obj) {
   int deleted = 0;
   int received = 0;
-#if 0
-  while (RTC_IS_OK(rtcRecvMessage(NULL, EVAL_RESULT_MSG_ID, &resultMsg,
-				  RTC_NO_WAIT))) {
-    resetTimer();
-    deleted = 0;
-    cfgRecord *rec = obj->removeFromPendingQueue(resultMsg.id);
-    resultsRecvd++;
-    received = 1;
 
-    if (!rec) {
-      logPrintf("Couldn't find cfg in pendingQ: %d\n", resultMsg.id);
-      return 0;
-    }
+  cfgRecord *rec = obj->removeFromPendingQueue(resultMsg.id);
+  resultsRecvd++;
+  received = 1;
 
-    if (rec->evalName) {
-      delete [] rec->evalName;
-      rec->evalName = NULL;
-    }
-    rec->next = NULL;
+  if (!rec) {
+    logPrintf("Couldn't find cfg in pendingQ: %d\n", resultMsg.id);
+    return 0;
+  }
 
-    /*
-    for (int i = 0; i < obj->params.numMetrics; i++) {
-      metricSpecifier *m = &obj->metrics[i];
+  if (rec->evalName) {
+    delete [] rec->evalName;
+    rec->evalName = NULL;
+  }
+  rec->next = NULL;
 
-      // test for NaN
-      int invalid = isNan(resultMsg.raw[i]);
-
-      if (obj->pass > 0 && 
-	  obj->pdb->sumAdj[i]/obj->pdb->cfgs->n > m->clipThresh 
-	  && ((m->clipSign == 1 && resultMsg.raw[i] < m->clipMin) ||
-	      (m->clipSign == 0 && resultMsg.raw[i] > m->clipMin))) {
-	delete rec;
-	deleted = 1;
-
-	obj->generateOffspring();
-	obj->checkQueues();
-	break;
-      }
-    }
-    */
-
-    if (!deleted) {
-      for (int i = 0; i < rec->nm; i++) {
-	rec->fitness[i].raw = resultMsg.raw[i];
-	rec->fitness[i].std = resultMsg.std[i];
-
-	if (resultMsg.adj[i] > 1e-100) {
-	  rec->fitness[i].adj = resultMsg.adj[i];
-	} else {
-	  rec->fitness[i].adj = 1e-100;
-	}
-      }
+  if (!deleted) {
+    for (int i = 0; i < rec->nm; i++) {
+      rec->fitness[i].raw = resultMsg.raw[i];
+      rec->fitness[i].std = resultMsg.std[i];
       
-      if (rec->cfg->id < obj->pdb->advancementID) {
-	// need to re-evaluate this cfg and clear any subgraph-preserving
-	// flags
-	rec->cfg->id = getNextCfgId();
-	resetAttachmentFlags(rec->cfg, SUBP);
-	obj->addToEvalQueue(rec);
+      if (resultMsg.adj[i] > 1e-100) {
+	rec->fitness[i].adj = resultMsg.adj[i];
       } else {
-	obj->addToPopulation(rec);
+	rec->fitness[i].adj = 1e-100;
       }
+    }
+    
+    if (rec->cfg->id < obj->pdb->advancementID) {
+      // need to re-evaluate this cfg and clear any subgraph-preserving
+      // flags
+      rec->cfg->id = getNextCfgId();
+      resetAttachmentFlags(rec->cfg, SUBP);
+      obj->addToEvalQueue(rec);
+    } else {
+      obj->addToPopulation(rec);
     }
   }
-#endif
+
   return received;
 }
 
@@ -170,19 +249,10 @@ void writeBombCfg(cfgRecord *rec) {
   }
 }
 
-void checkConnections(pmObject *obj) {
-}
-
 int handleMessages(pmObject *obj) {
-}
-
-void sendKillMessage(void) {
-}
-
-void initComm(void) {
-}
-
-void pmMessageIdle(double val) {
+  handleReadyMessages(obj);
+  handleResultMessages(obj);
+  return 0;
 }
 
 void main(int argc, char *argv[]) {
@@ -198,14 +268,23 @@ void main(int argc, char *argv[]) {
   }
 
   initializeDB(initializeEvalDB);
+  initializePMDB();
 
   obj = readFiles(argv[1]);
-
-  ev = evaluator::createEvaluatorFromFile(argv[2]);
 
   if (!obj) {
     logError("main");
     logPrintf("  readFiles(%s) failed. exiting.\n", argv[1]);
+    exit(-1);
+  }
+
+  ev = evaluator::createEvaluatorFromFile(argv[2]);
+  ev->metricSpec = obj->metrics;
+  ev->createMetricsFromSpecs();
+
+  if (!ev) {
+    logError("main");
+    logPrintf("  createEvaluatorFromFile(%s) failed. exiting.\n", argv[2]);
     exit(-1);
   }
 

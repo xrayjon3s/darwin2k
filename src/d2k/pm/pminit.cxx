@@ -95,8 +95,18 @@ int readParameters(pmParameters *params) {
   parser.getInt("initPopSize", params->initPopSize);
   parser.getInt("maxIndividuals", params->maxIndividuals);
   parser.getInt("stageLimit", params->stageLimit);
-  retval &= parser.getInt("numMetrics", params->numMetrics);
-  retval &= parser.getInt("numTaskParams", params->numTaskParams);
+
+  if (!parser.getInt("numMetrics", params->numMetrics)) {
+    logError("readParameters");
+    logPrintf("  int numMetrics must be specified in p-file\n");
+    retval = 0;
+  }
+  if (!parser.getInt("numTaskParams", params->numTaskParams)) {
+    logError("readParameters");
+    logPrintf("  int numTaskParams must be specified in p-file\n");
+    retval = 0;
+  }
+
   parser.getDouble("runTime", params->runTime);
   parser.getInt("readPopulation", params->readPopulation);
   if (params->readPopulation) {
@@ -202,7 +212,7 @@ int readMetrics(pmObject *obj, const char *pmFilename) {
   int retval = 1;
 
   obj->metrics.scaleMetrics = 0;
-  parser.getInt("scaleMetrics", obj->metrics.scaleMetrics, 1);
+
   obj->metrics.numMetrics = obj->params.numMetrics;
 
   obj->pdb->selectionMode = populationDB::req;
@@ -613,7 +623,7 @@ int readModuleDB(const char *fname, const componentDB *compDB) {
   if (fp) {
     if (!theModuleDB.readModuleFile(fp, compDB)) {
       logError("readModuleDB");
-      logPrintf("  genModuleDB::readModuleFile() failed.\n");
+      logPrintf("  genModuleDB::readModuleFile(%s) failed.\n", fname);
       return 0;
     }
   } else {
@@ -653,8 +663,13 @@ pmObject *readFiles(char *pfilename) {
   if (!readComponentDB(temp, obj)) return NULL;
 
   // read moduleDB
-  parser.getString("moduleDBFilename", temp);
+  if (!parser.getString("moduleDBFilename", temp)) {
+    logError("readFiles");
+    logPrintf("  moduleDBFilename must be specified in p-file\n");
+    return NULL;
+  }
   if (!readModuleDB(temp, obj->compDB)) return NULL;
+
   int read = obj->params.readPopulation;
   if (!parser.getString("kernelFilename", temp)) {
     parser.getString("embryoFilename", temp);

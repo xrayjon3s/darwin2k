@@ -117,17 +117,6 @@ void sendResultMessage(evaluator *ev) {
   evalResultMsg.id = ev->cfg->id;
   evalResultMsg.numMetrics = ev->metricSpec.numMetrics;
 
-  if (ev->metricSpec.scaleMetrics) {
-    for (i = 0; i < ev->metricSpec.numMetrics; i++) {
-      metric *m = ev->getMetric(ev->metricSpec.specs[i].idx);
-      if (!strcmp(m->className(), "pathCompletionMetric")) {
-	completionIndex = i;
-	scale = m->getVal()*m->getVal();
-	break;
-      }
-    }
-  }
-  
   for (i = 0; i < ev->metricSpec.numMetrics; i++) {
     metric *m = ev->getMetric(ev->metricSpec.specs[i].idx);
     if (m) {
@@ -146,11 +135,7 @@ void sendResultMessage(evaluator *ev) {
 	if (m->biggerIsBetter()) evalResultMsg.raw[i] = m->lowLimit;
 	else evalResultMsg.raw[i] = m->highLimit;
       }
-      if (ev->metricSpec.scaleMetrics && i != completionIndex) {
-	evalResultMsg.adj[i] = scale * exp(-m->getStdVal());
-      } else {
-	evalResultMsg.adj[i] = exp(-m->getStdVal());
-      }
+      evalResultMsg.adj[i] = exp(-m->getStdVal());
     } else {
       logPrintf("Null metric %d in sendResultMessage\n",
 	     i);

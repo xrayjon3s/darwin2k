@@ -1737,6 +1737,12 @@ int genModuleDB::readModuleFile(FILE *fp, const componentDB *compDB) {
 
   ptrList *p = readModuleList(fp, compDB);
 
+  if (!p) {
+    logError("genModuleDB::readModuleFile");
+    logPrintf("  readModuleList failed\n");
+    return 0;
+  }
+
   for (int i = 0; i < p->n; i++) {
     module *m = (module *)(p->list[i]);
     if (m) {
