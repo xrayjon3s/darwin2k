@@ -1,6 +1,6 @@
 #!/usr/bin/perl
 
-die "usage: el2poly.pl <elevation-map> <obstacle file>" if (@ARGV != 2);
+die "usage: el2poly.pl <elevation map> <terrain file>" if (@ARGV != 2);
 
 $elfilename = $ARGV[0];
 $obsfilename = $ARGV[1];
@@ -15,6 +15,10 @@ chomp($_ = <elfile>);
 chomp($_ = <elfile>);
 ($xo, $yo) = split(/\s+/);
 chomp($ang = <elfile>);
+chomp($_ = <elfile>);
+($muS, $muD) = split(/\s+/);
+chomp($_ = <elfile>);
+($red, $green, $blue) = split(/\s+/);
 
 print "# cells: $nx x $ny\n";
 print "cell size: $xs x $ys\n";
@@ -46,7 +50,10 @@ if ($npts != @pts) {
 }
 
 # print header
-print obsfile "polyhedronObstacle 1\n";
+print obsfile "1\n";
+print obsfile "$muS $muD\n";
+print obsfile "1\n";
+print obsfile "$red $green $blue\n";
 print obsfile "$npts\n\n";
 
 # print points
