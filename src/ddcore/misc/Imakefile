@@ -156,15 +156,16 @@ irix64_LIB_PATH =
 ##############################################################################
 #define None /**/
 
-LIBOBJS = images log parse ptrHash ptrList
+LIBOBJS = images log parse ptrHash ptrList ddglobals
 
 InstallInclude(systemIncs)
 InstallInclude(synObject)
 InstallInclude(synMacros)
 InstallInclude(images)
 InstallInclude(log)
-InstallInclude(paramParse)
+InstallInclude(paramParser)
 InstallInclude(ptrList)
+InstallInclude(ddglobals)
 
 InstallLibrary(ddmisc,LIBOBJS,lin)
 InstallLibrary(ddmisc,LIBOBJS,irix53)

@@ -10,7 +10,7 @@
 
 
 #include <ctype.h>
-#include <paramParse.h>
+#include <paramParser.h>
 #include <ptrList.h>
 #include <matrix.h>
 

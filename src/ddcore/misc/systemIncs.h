@@ -42,8 +42,9 @@
 #define GET_TIME_OF_DAY_TWO_ARGS
 #endif
 
-/* d2k headers and #defines - all platforms */
+/* ddcore headers and #defines - all platforms */
 #include <log.h>
+#include <ddglobals.h>
 
 #define RAD2DEG (180.0/M_PI)
 #define DEG2RAD (M_PI/180.0)
@@ -61,7 +62,15 @@ inline const char *copyString(const char *oldString) {
   return newString;
 }
 
-#include <globals.h>
+enum { 
+  SO_NONE = -1,       // print nothing
+  SO_ERRORS = 0,      // only print errors
+  SO_WARNINGS = 1,    // errors, warnings
+  SO_INFO = 2,        // errors, warnings, occasional useful data
+  SO_DEBUG = 3,       // full output; lots of data spewed (every sim step)
+  SO_ULTRASPEW = 4,    // hope you have lots of free disk space
+  SO_SUPER_ULTRA_MEGA_TURBO_SPEW = 5  // just don't even go there
+};
 
 #endif /* INCsystemIncs_h */
 

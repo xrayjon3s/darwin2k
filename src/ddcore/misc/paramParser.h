@@ -1,5 +1,5 @@
-#ifndef paramParseh
-#define paramParseh
+#ifndef paramParserh
+#define paramParserh
 
 #define PARSER_STR_LEN  80	/* max string length */
 #define PARSER_ENUM_VAL 20	/* max num of enumerated values */
