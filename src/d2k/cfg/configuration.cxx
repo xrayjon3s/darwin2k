@@ -848,6 +848,25 @@ double configuration::computeEnergyStability(const triple &gravity) const {
   return min;
 }
 
+int configuration::enforceConstraints(void) {
+  int retval = 1;
+  int i;
+
+  for (i = 0; i < modules->n; i++) {
+    module *m = getModule(i);
+    if (m->hasDynamicConstraints()) {
+      if (!m->enforceConstraints()) {
+	logError("configuration::init");
+	logPrintf("  module %d (%s)->enforceConstraints() failed\n",
+		  i, m->className());
+	retval = 0;
+      }
+    }
+  }
+
+  return retval;
+}
+
 void configuration::setMotionMode(motionMode m) {
   mode = m;
   if (!J) allocateJacobian();

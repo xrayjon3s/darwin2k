@@ -1218,6 +1218,7 @@ public:
   void computeTorques(const triple &gravity);
   int addJointStictionConstraints(void);
   int updateConstraintDynamicValues(void);
+  int enforceConstraints(void);
 
   //##############################
   // deflections

@@ -341,8 +341,9 @@ int main(int argc, char *argv[]) {
     initCfgGUI(argc, argv, 
 	       (configuration *)(cfgs.list[0]), argv[1], "syn", synDisp);
 
+#if 1
     synDisp->mainLoop();
-#if 0
+#else
     while (1) {
       synDisp->updateDisplay(); 
     }

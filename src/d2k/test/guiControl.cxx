@@ -127,6 +127,8 @@ void jointValueInputCB(FL_OBJECT *obj, long) {
     else if (jt->pos(0) > jt->max(0)) jt->pos(0) = jt->max(0);
   }
   updateJointSlider();
+  
+  cfg->enforceConstraints();
   cfg->updatePose();
   theDisp->drawScene();
 }
@@ -139,6 +141,7 @@ void jointSliderCB(FL_OBJECT *obj, long) {
     else if (jt->pos(0) > jt->max(0)) jt->pos(0) = jt->max(0);
   }
   updateJointInputText();
+  cfg->enforceConstraints();
   cfg->updatePose();
   theDisp->drawScene();
 }
