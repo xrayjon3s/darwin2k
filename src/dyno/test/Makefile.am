@@ -31,4 +31,4 @@ LDFLAGS = -L$(top_builddir)/src/ddcore/misc \
  -L$(top_builddir)/src/dyno/dynoDisp \
  -L$(top_builddir)/src/rapid
 
-
+EXTRA_DIST = test.p
