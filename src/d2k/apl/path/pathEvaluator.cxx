@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pathEvaluator.cxx,v 1.6 2003/02/12 21:16:55 xrayjones Exp $
+//   $Id: pathEvaluator.cxx,v 1.7 2003/03/01 18:06:17 xrayjones Exp $
 //
 // Change history:
 //   $Log: pathEvaluator.cxx,v $
+//   Revision 1.7  2003/03/01 18:06:17  xrayjones
+//   updated
+//
 //   Revision 1.6  2003/02/12 21:16:55  xrayjones
 //   Fixing header dependencies.
 //
@@ -526,6 +529,7 @@ int pathEvaluator::evaluateConfiguration(void) {
 
       for (i = 0; i < numPaths(pathnum); i++) {
 	genericPath *p = getPath(pathnum, i);
+	if (!p) continue;
 	setToolPath(cfg, p->endPtNum, p);
 #if 0
 	if (p->usePayload && p->pl) {
@@ -572,7 +576,10 @@ int pathEvaluator::evaluateConfiguration(void) {
 
 	reachedEnd = 1;
 	for (i = 0; i < numPaths(pathnum); i++) {
-	  if (!getPath(pathnum, i)->reachedEnd) { 
+	  genericPath *p = getPath(pathnum, i);
+	  if (!p) continue;
+	  
+	  if (!p->reachedEnd) { 
 	    reachedEnd = 0;
 	    break;
 	  }
