@@ -8,6 +8,7 @@ d2kmmdata_DATA = \
  _README_in\
  _Makefile.am_in \
  _autogen.sh_in \
+ _build.sh_in \
  _configure.in_in \
  _modnameEval.cxx_in \
  _modnameEval.h_in \
