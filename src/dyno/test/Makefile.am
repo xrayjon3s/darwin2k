@@ -1,4 +1,5 @@
-bin_PROGRAMS = mtestGL
+EXTRA_PROGRAMS = mtestGL
+bin_PROGRAMS = @DYNTESTPROGS@
 
 BASELIBS = \
  -ldyno \

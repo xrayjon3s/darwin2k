@@ -38,6 +38,8 @@ AC_SUBST(LIBDYNOGLDISP)
 AC_SUBST(GLTESTPROGS)
 # Used in src/d2k/pm/Makefile.am
 AC_SUBST(PMFORMPROGS)
+# Used in src/dyno/test/Makefile.am
+AC_SUBST(DYNTESTPROGS)
 if test none '!=' "$D2K_FORMS_LIBS"; then 
     LIBEVALDISPGL=libevalDispGL.a
     EVSTANDALONEGL=evStandaloneGL
@@ -45,6 +47,7 @@ if test none '!=' "$D2K_FORMS_LIBS"; then
     LIBDYNOGLDISP=libdynoGLDisp.a
     GLTESTPROGS="displayCfgGL ctestGL wtestGL ttestGL"
     PMFORMPROGS=pmStandalone
+    DYNTESTPROGS=mtest
 fi
 fi
 
