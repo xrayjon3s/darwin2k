@@ -1,12 +1,12 @@
 int whichTest = 4;
-double endTime = 3.0;
+double endTime = 1.0;
 double dt = 0.03;
 int testSize = 1;
 int useFeatherstone = 1;
 int useFeatherstoneConstraints = 1;
-int armLength = 1;
+int armLength = 2;
 int useDisplay = 1;
-int fudgeInertials = 1;
+int fudgeInertials = 0;
 int setVelocity = 0;
 
 int dynamicVerboseLevel = 0;
@@ -18,14 +18,12 @@ int freeBase = 0;
 double gravityX = 0;
 double gravityY = 0;
 double gravityZ = -9.8;
-
-
+/*
 double initQR = 0.7071;
 double initQI = 0.7071;
 double initQJ = 0;
 double initQK = 0;
-
-
+*/
 /*
 double initQR = 0.8;
 double initQI = 0.5;

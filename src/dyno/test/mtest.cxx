@@ -122,6 +122,8 @@ int test2(void) {
   as = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
 			   G_YELLOW1, G_YELLOW2);
   if ((m = as->connectParts(baseType, SO_DEBUG))) {
+    m->getJoint(0)->pos(0) = 
+      (m->getJoint(0)->min(0) + m->getJoint(0)->max(0))/2;
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
     setInertia(m);

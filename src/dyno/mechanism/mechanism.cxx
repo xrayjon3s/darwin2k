@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.84 2002/03/02 17:31:24 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.85 2002/03/02 18:41:44 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.85  2002/03/02 18:41:44  xrayjones
+//   Fixed some featherstone constraint/impulse bugs
+//
 //   Revision 1.84  2002/03/02 17:31:24  xrayjones
 //   Fixing impulse stuff for featherstone dynamics
 //
@@ -3729,14 +3732,14 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
     mvMult6(da, l->fromParent, *parentDa);
 
     // tempV = I*fromParent*parentDa
-    mvMult6(tempV, l->I, da);
+    mvMult6(tempV, l->Isa, da);
     
     // dtemp = s'*I*fromParent*parentDa
     vvMult6(dtemp, jt->st, tempV);
     
     // dq = -s'*I*fromParent*parentDa + s'*F*f
-    dq -= dtemp;
-
+    dq = (dq - dtemp) / l->sIs;
+    
     acc(jt->offset-offset) += dq;
     
     logPrintf("dq: %.3f\n", dq);
@@ -3782,6 +3785,7 @@ int mechanism::applyImpulseF(const vector &imp, link *l,
   int retval = 1;
 
   if (!l) {
+    PRINT_VECTOR(imp);
     l = root;
   } 
 
@@ -3794,6 +3798,9 @@ int mechanism::applyImpulseF(const vector &imp, link *l,
       // vtemp = l->F * imp
       mvMult(tempV, l->F, imp);
 
+      PRINT_SMATRIX(l->F);
+      PRINT_VECTOR(tempV);
+
       // dq = s'*l->F*imp
       vvMult6(dq, jt->st, tempV);
     } else dq = 0;
@@ -3803,14 +3810,23 @@ int mechanism::applyImpulseF(const vector &imp, link *l,
     // dv = fromParent*parentDv
     mvMult6(dv, l->fromParent, *parentDv);
 
+    PRINT_VECTOR(*parentDv);
+    PRINT_VECTOR(dv);
+    PRINT_MATRIX(l->Isa);
+
     // tempV = I*fromParent*parentDv
-    mvMult6(tempV, l->I, dv);
+    mvMult6(tempV, l->Isa, dv);
+    PRINT_VECTOR(tempV);
     
     // dtemp = s'*I*fromParent*parentDv
     vvMult6(dtemp, jt->st, tempV);
+
+    logPrintf("dtemp: %.3f\n", dtemp);
+
+    logPrintf("sIs: %.6f\n", l->sIs);
     
-    // dq = -s'*I*fromParent*parentDv + s'*F*f
-    dq -= dtemp;
+    // dq = (-s'*I*fromParent*parentDv + s'*F*f) / (s'*I*s)
+    dq = (dq - dtemp) / l->sIs;
 
     (*systemVel)(jt->offset) += dq;
     
@@ -3843,6 +3859,7 @@ int mechanism::applyImpulseF(const vector &imp, link *l,
   }
 
   if (!l->parent) {
+    updateMechFromSystemVel();
     retval = setDynamicValues();
     retval &= computeDynamicsF();
   }
