@@ -138,10 +138,10 @@ public:
   int alignConnectorToPose(triple &xtool, quaternion &qtool, int cnId);
 
   /// returns the number of connectors
-  int numConnectors(void) { return connectors->n; }
+  inline int numConnectors(void) { return connectors->n; }
 
   /// returns the i'th connector
-  connector *getConnector(int n) { 
+  inline connector *getConnector(int n) { 
     return (connector *)(connectors->list[n]); 
   }
 

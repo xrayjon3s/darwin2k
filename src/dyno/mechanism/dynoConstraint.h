@@ -126,7 +126,7 @@ protected:
   // setIndex(int newIndex) - sets the position of the constraint
   //   equations in the system of dynamic equations
   //######################################################################
-  virtual int setIndex(int newIndex)  { findex = newIndex; return 1; }
+  inline virtual int setIndex(int newIndex)  { findex = newIndex; return 1; }
   inline void resizeJacobian(void);
   int addToSystem(void);
   int removeFromSystem(void);
@@ -192,7 +192,7 @@ public:
   DECLARE_PARENT_CLASS(dynoObject);
 
   /// returns the starting index of the constraint in the constraintSolver.
-  int index(void) const { return findex; }
+  inline int index(void) const { return findex; }
 
 
   //######################################################################
@@ -202,19 +202,7 @@ public:
   //######################################################################
   virtual int dim(void) const = 0;
   
-  //######################################################################
-  // int ne(void) - returns the number of equality constraints
-  //    (used w/ DONLP2-based solver)
-  //######################################################################
-  virtual int ne(void) const = 0;
-
-  //######################################################################
-  // int ni(void) - returns the number of inequality constraints
-  //    (used w/ DONLP2-based solver)
-  //######################################################################
-  virtual int ni(void) const = 0;
-
-  virtual int saveState(const vector &f) {
+  inline virtual int saveState(const vector &f) {
     prevF.resize(dim());
     if (findex >= 0) {
       prevF.set(&f.elem(findex));
@@ -230,20 +218,20 @@ public:
   /** Computes a corrective acceleration for dimension i.  A 
    * velocity-dependent term is included if includeVel is non-zero.
    */
-  virtual double computeCorrection(int i, int includeVel) {
+  inline virtual double computeCorrection(int i, int includeVel) {
     if (includeVel) return -kp*C(i) - kv*Cdot(i);
     return -kp*C(i);
   }
 
   /** Returns 1 if the specified dimension has a positive force limit
    */
-  virtual int hasPosLimit(int i) const {
+  inline virtual int hasPosLimit(int i) const {
     return (_hasPosLimit != 0) && _hasPosLimit[i];
   }
 
   /** returns 1 if the specified dimension has a negative force limit.  
    * This should never be true for unilateral constraints. */
-  virtual int hasNegLimit(int i) const { return 0; }
+  inline virtual int hasNegLimit(int i) const { return 0; }
 
   /** Returns 1 if the constraint
    *   has any force limits (positive or negative).  NOTE: if a derived
@@ -251,7 +239,9 @@ public:
    *   but does not use _hasPosLimit, then this function should be
    *   supplied by the derived class!
    */
-  virtual int hasForceLimits(void) const { return _hasPosLimit != NULL; }
+  inline virtual int hasForceLimits(void) const { 
+    return _hasPosLimit != NULL; 
+  }
 
   /** Allocates variables for constraints with positive force limits.
    *  If the constraint will have
@@ -259,7 +249,7 @@ public:
    *   allocate the appropriate arrays.  NOTE: only call this function
    *   if the constraint will actually be using the force limits
    */
-  virtual void allocatePosLimits(void) {
+  inline virtual void allocatePosLimits(void) {
     if (!_hasPosLimit) _hasPosLimit = new int[dim()];
     if (!maxForce) maxForce = new double[dim()];
     bzero(_hasPosLimit, dim()*sizeof(int));
@@ -309,11 +299,11 @@ public:
   virtual int updateFlags(void) = 0;
 
   /// returns 1 if the constraint is bilateral and 0 otherwise
-  virtual int isBilateral(void) const { return 0; }
+  inline virtual int isBilateral(void) const { return 0; }
 
   /** convencience function for determining if the i'th constraint
    * dimension is a frictional condition */
-  virtual int isFrictional(int i) const { return 0; }
+  inline virtual int isFrictional(int i) const { return 0; }
 
   /** evaluates the s-val constraint equations.  Derived classes must 
    * override this method. */
@@ -321,15 +311,15 @@ public:
 
   /** computes the stepsize that will satisfy force conditions.  Most
    * derived classes do not need to override this method. */
-  virtual double computeFStep(vector &a, vector &da, 
-			      vector &f, vector &df, int i) {
+  inline virtual double computeFStep(vector &a, vector &da, 
+				     vector &f, vector &df, int i) {
     return -f(i)/df(i);
   }
 
   /** computes the stepsize that will satisfy acceleration conditions.  Most
    * derived classes do not need to override this method. */
-  virtual double computeAStep(vector &a, vector &da, 
-			      vector &f, vector &df, int i) {
+  inline virtual double computeAStep(vector &a, vector &da, 
+				     vector &f, vector &df, int i) {
     return -a(i)/da(i);
   }
 
@@ -340,7 +330,7 @@ public:
   /** indicates whether the i'th constraint dimension needs an impulse
    * to satisfy its constraint.  This method assumes the constraint is
    * currently active. */
-  virtual int needsImpulse(int i) { 
+  inline virtual int needsImpulse(int i) { 
     return (Cdot(i) < -cDotTol) && !hasPosLimit(i); 
   }
 
@@ -377,53 +367,6 @@ public:
    * as that behavior is expected by applyToMech().
    */
   virtual const linkForceRecord *getForces(void) = 0;
-
-  //######################################################################
-  // double computeEqVal(vector &a, vector &f, int eidx)
-  //   computes the value for the eidx'th equality constraint
-  //   (0 <= eidx < ne)
-  //######################################################################
-  virtual double computeEqVal(vector &a, vector &f, int eidx) = 0;
-
-  //######################################################################
-  // double computeIneqVal(vector &a, vector &f, int iidx)
-  //   computes the value for the iidx'th equality constraint
-  //   (0 <= iidx < ni)
-  //######################################################################
-  virtual double computeIneqVal(vector &a, vector &f, int iidx) = 0;
-
-  //######################################################################
-  // void computeEqGrad(vector &a, vector &f, matrix &A,
-  //                    int eidx, double *grad)
-  //   computes the gradient of the eidx'th equality constraint
-  //   (0 <= eidx < ne)
-  //######################################################################
-  virtual void computeEqGrad(vector &a, vector &f, matrix &A,
-			     int iidx, double *grad) = 0;
-
-  //######################################################################
-  // void computeIneqGrad(vector &a, vector &f, matrix &A,
-  //                      int iidx, double *grad)
-  //   computes the gradient of the iidx'th inequality constraint
-  //   (0 <= iidx < ni)
-  //######################################################################
-  virtual void computeIneqGrad(vector &a, vector &f, matrix &A,
-			       int iidx, double *grad) = 0;
-
-  //######################################################################
-  // int eqAffine(int eidx)
-  //   indicates whether the specified equality constraint is
-  //   affine (i.e. has constant gradient)
-  //######################################################################
-  virtual int eqAffine(int eidx) { return 0; }
-
-  //######################################################################
-  // int ineqAffine(int iidx)
-  //   indicates whether the specified inequality constraint is
-  //   affine (i.e. has constant gradient)
-  //######################################################################
-  virtual int ineqAffine(int iidx) { return 0; }
-
 };
 
 
@@ -449,7 +392,7 @@ public:
   // be able to use this implementation, which defaults to the normal 
   // force conditions w/ optional force limits */
   //######################################################################
-  virtual int satisfied(const vector &a, const vector &f, int j) { 
+  inline virtual int satisfied(const vector &a, const vector &f, int j) { 
     if (a(j+findex) > CONSTRAINT_TOL) {
       // acc is >= 0, force == 0 --> satisfied
       return fabs(f(j+findex)) <= CONSTRAINT_TOL;
@@ -472,7 +415,7 @@ public:
 /// base class for bilateral constraints
 class bconstraint : public constraint {
  protected:
-  ~bconstraint(void) {
+  inline ~bconstraint(void) {
     if (_hasNegLimit) delete [] _hasNegLimit;
     if (minForce) delete [] minForce;
   }
@@ -483,7 +426,7 @@ public:
 
   int *_hasNegLimit;   // does the constraint have a negative force limit?
 
-  bconstraint(void) { 
+  inline bconstraint(void) { 
     cDotTol = BCDOT_TOL; 
     _hasNegLimit = NULL;
   }
@@ -491,7 +434,8 @@ public:
   // virtual double computeStep(void) - computes step size that
   //   will satisfy force conditions
   //######################################################################
-  double computeFStep(vector &a, vector &da, vector &f, vector &df, int i) { 
+  inline double computeFStep(vector &a, vector &da, 
+			     vector &f, vector &df, int i) { 
     return HUGE_VAL; 
   }
 
@@ -527,18 +471,18 @@ public:
   //   impulse to satisfy the constraint.  assumes the constraint
   //   is active
   //######################################################################
-  virtual int needsImpulse(int i) { 
+  inline virtual int needsImpulse(int i) { 
     return (Cdot(i) > cDotTol && !hasNegLimit(i)) ||
       (Cdot(i) < -cDotTol && !hasPosLimit(i));
   }
 
   virtual int isBilateral(void) const { return 1; }
 
-  virtual int hasForceLimits(void) const { 
+  inline virtual int hasForceLimits(void) const { 
     return _hasPosLimit != NULL || _hasNegLimit != NULL; 
   }
 
-  virtual int hasNegLimit(int i) const {
+  inline virtual int hasNegLimit(int i) const {
     return (_hasNegLimit != 0) && _hasNegLimit[i];
   }
 
@@ -547,37 +491,13 @@ public:
   //   any positive force limits, this function should be called to 	
   //   allocate the appropriate arrays
   //######################################################################
-  virtual void allocateNegLimits(void) {
+  inline virtual void allocateNegLimits(void) {
     if (!minForce) minForce = new double[dim()];
     if (!_hasNegLimit) _hasNegLimit = new int[dim()];
     bzero(_hasNegLimit, dim()*sizeof(int));
     bzero(minForce, dim()*sizeof(double));
   }
 
-  // the jth equality constraint is simply a(j+findex)
-  virtual double computeEqVal(vector &a, vector &f, int j) { 
-    return a(j+findex);
-  }
-
-  // there are no inequality constraints for bconstraints
-  virtual double computeIneqVal(vector &a, vector &f, int iidx) {
-    logError("bconstraint::computeIneqVal");
-    logPrintf("  This method should not be called for %s!\n", className());
-    return 0;
-  }
-
-  void computeEqGrad(vector &a, vector &f, matrix &A, 
-		     int iidx, double *grad) {
-    A.getRow(findex + iidx, grad);
-  }
-
-  void computeIneqGrad(vector &a, vector &f, matrix &A, 
-		       int iidx, double *grad) {
-    logError("bconstraint::computeIneqGrad");
-    logPrintf("  This method should not be called for %s!\n", className());
-  }
-
-  int eqAffine(int eidx) { return 1; }
 };
 
 
@@ -652,10 +572,8 @@ public:
   rigidClosure(link *L1, part *p = NULL);
 
   // inherited methods
-  int dim(void) const { return 6; }
-  int ne(void) const { return 6; }
-  int ni(void) const { return 0; }
-  int correctDrift(int i) const { return 1; }
+  inline int dim(void) const { return 6; }
+  inline int correctDrift(int i) const { return 1; }
 
   int setDynamicValues(void);
   void print(int printVal = 0);
@@ -724,10 +642,8 @@ public:
 		      part *P = NULL);
 
   // inherited methods
-  int dim(void) const { return 3; }
-  int ne(void) const { return 3; }
-  int ni(void) const { return 0; }
-  int correctDrift(int i) const { return 1; }
+  inline int dim(void) const { return 3; }
+  inline int correctDrift(int i) const { return 1; }
 
   int setDynamicValues(void);
   void print(int printVal = 0);
@@ -798,10 +714,9 @@ public:
 		      part *P = NULL);
 
   // inherited methods
-  int dim(void) const { return 2; }
-  int ne(void) const { return 2; }
-  int ni(void) const { return 0; }
-  int correctDrift(int i) const { return 1; }
+  inline int dim(void) const { return 2; }
+
+  inline int correctDrift(int i) const { return 1; }
 
   int setDynamicValues(void);
   void print(int printVal = 0);
@@ -862,22 +777,22 @@ public:
 			int sense);
 
   // inherited methods
-  int dim(void) const { return 1; }
-  int ne(void) const { return 1; }
-  int ni(void) const { return 0; }
+  inline int dim(void) const { return 1; }
 
   void print(int printVal = 0);
-  const double *getCoefficients(int whichDof) const { return coef.elem(); }
+  inline const double *getCoefficients(int whichDof) const {
+    return coef.elem(); 
+  }
   int eval(int onlyConst = 0);
   int createConstraintEquations(void);
 
   // no svals for this constraint, so these methods are trivial
-  int deleteConstraintEquations(void) { return 1; }
-  int setDynamicValues(void) { return 1; }
-  int setDirtyFlags(void) { jdirty = 1; return 1; }
-  int updateFlags(void) { return 1; }
+  inline int deleteConstraintEquations(void) { return 1; }
+  inline int setDynamicValues(void) { return 1; }
+  inline int setDirtyFlags(void) { jdirty = 1; return 1; }
+  inline int updateFlags(void) { return 1; }
   int resize(int newSize);
-  int correctDrift(int i) const { return 1; }
+  inline int correctDrift(int i) const { return 1; }
   int violated(void);
   const linkForceRecord *getForces(void);
 };
@@ -910,50 +825,30 @@ public:
   jointStictionConstraint(joint *jt, int fmax, int Jdim = 0);
 
   // inherited methods
-  int dim(void) const { return 1; }
-  int ne(void) const { return 1; }
-  int ni(void) const { return 1; }
+  inline int dim(void) const { return 1; }
 
   void print(int printVal = 0);
-  const double *getCoefficients(int whichDof) const { return coef.elem(); }
+  inline const double *getCoefficients(int whichDof) const { 
+    return coef.elem(); 
+  }
   int eval(int onlyConst = 0);
-  int satisfied(const vector &a, const vector &f, int j) {
+  inline int satisfied(const vector &a, const vector &f, int j) {
     if (fabs(jt->vel(jdim)) > vtol) return 1;
     return bconstraint::satisfied(a, f, j);
   }
   int createConstraintEquations(void);
 
   // no svals for this constraint, so these methods are trivial
-  int deleteConstraintEquations(void) { return 1; }
-  int setDynamicValues(void) { return 1; }
-  int setDirtyFlags(void) { jdirty = 1; return 1; }
-  int updateFlags(void) { return 1; }
+  inline int deleteConstraintEquations(void) { return 1; }
+  inline int setDynamicValues(void) { return 1; }
+  inline int setDirtyFlags(void) { jdirty = 1; return 1; }
+  inline int updateFlags(void) { return 1; }
   int resize(int newSize);
-  int correctDrift(int i) const { return 0; }
-  int violated(void) { 
+  inline int correctDrift(int i) const { return 0; }
+  inline int violated(void) { 
     return 0;
   }
 
-  double computeEqVal(vector &a, vector &f, int eidx) {
-    return (f(findex+eidx)-fmax)*(f(findex+eidx)+fmax)*a(findex+eidx);
-  }
-  double computeIneqVal(vector &a, vector &f, int iidx) {
-    return a(findex+iidx)*f(findex+iidx);
-  }
-  void computeEqGrad(vector &a, vector &f, matrix &A, 
-		     int iidx, double *grad) {
-    logError("jointStictionConstraint::computeEqGrad");
-    logPrintf("  not yet implemented! disable joint stiction\n");
-    logPrintf("  when using donlp2\n");
-  }
-  void computeIneqGrad(vector &a, vector &f, matrix &A, 
-		       int iidx, double *grad) {
-    logError("jointStictionConstraint::computeEqGrad");
-    logPrintf("  not yet implemented! disable joint stiction\n");
-    logPrintf("  when using donlp2\n");
-  }
-
-  int ineqAffine(int iidx) { return 1; }
   const linkForceRecord *getForces(void);
 };
 
@@ -991,40 +886,26 @@ public:
   limitConstraint(joint *jt, int Jdim = 0);
 
   // inherited methods
-  int dim(void) const { return 1; }
-  int ne(void) const { return 1; }
-  int ni(void) const { return 1; }
+  inline int dim(void) const { return 1; }
 
   void print(int printVal = 0);
-  const double *getCoefficients(int whichDof) const { return coef.elem(); }
+  inline const double *getCoefficients(int whichDof) const { 
+    return coef.elem(); 
+  }
   int eval(int onlyConst = 0);
   int createConstraintEquations(void);
   int deleteConstraintEquations(void) { return 1; }
 
   // this constraint doesn't allocate any svals, so these methods
   // are all trivial.
-  int setDynamicValues(void) { return 1; }
-  int setDirtyFlags(void) { jdirty = 1; return 1; }
-  int updateFlags(void) { return 1; }
+  inline int setDynamicValues(void) { return 1; }
+  inline int setDirtyFlags(void) { jdirty = 1; return 1; }
+  inline int updateFlags(void) { return 1; }
   int resize(int newSize);
-  int correctDrift(int i) const { return active; }
+  inline int correctDrift(int i) const { return active; }
   int violated(void);
   const linkForceRecord *getForces(void);
   
-  double computeEqVal(vector &a, vector &f, int eidx) {
-    return f(findex+eidx)*a(findex+eidx);
-  }
-  double computeIneqVal(vector &a, vector &f, int iidx) {
-    return a(findex+iidx);
-  }
-  void computeEqGrad(vector &a, vector &f, matrix &A, 
-		     int iidx, double *grad);
-  void computeIneqGrad(vector &a, vector &f, matrix &A, 
-		       int iidx, double *grad) {
-    A.getRow(findex+iidx, grad);
-  }
-
-  int ineqAffine(int iidx) { return 1; }
 };
 
 
@@ -1086,9 +967,7 @@ public:
 
 
   // inherited methods
-  int dim(void) const { return 1; }
-  int ne(void) const { return 1; }
-  int ni(void) const { return 1; }
+  inline int dim(void) const { return 1; }
 
   void print(int printVal = 0);
   const double *getCoefficients(int whichDof) const;
@@ -1100,23 +979,11 @@ public:
   int setDirtyFlags(void);
   int updateFlags(void);
   int resize(int newSize);
-  int correctDrift(int i) const { return active; }
+  inline int correctDrift(int i) const { return active; }
   int violated(void);
-  int needsImpulse(int i) { return useImpulses; }
+  inline int needsImpulse(int i) { return useImpulses; }
   const linkForceRecord *getForces(void);
 
-  double computeEqVal(vector &a, vector &f, int eidx) {
-    return f(findex+eidx)*a(findex+eidx);
-  }
-  double computeIneqVal(vector &a, vector &f, int iidx) {
-    return a(findex+iidx);
-  }
-  void computeEqGrad(vector &a, vector &f, matrix &A, 
-		       int iidx, double *grad) { }
-
-  void computeIneqGrad(vector &a, vector &f, matrix &A, 
-		       int iidx, double *grad) { }
-  int ineqAffine(int iidx) { return 1; }
 };
 
 
@@ -1180,9 +1047,7 @@ public:
   const linkForceRecord *getForces(void);
 
   // inherited methods
-  int dim(void) const { return 1; }
-  int ne(void) const { return 1; }
-  int ni(void) const { return 1; }
+  inline int dim(void) const { return 1; }
 
   void print(int printVal = 0);
   const double *getCoefficients(int whichDof) const;
@@ -1197,20 +1062,6 @@ public:
   int correctDrift(int i) const;
   int violated(void);
 
-  double computeEqVal(vector &a, vector &f, int eidx) {
-    return a(findex+eidx)*f(findex+eidx);
-  }
-  double computeIneqVal(vector &a, vector &f, int iidx) {
-    return a(findex+iidx);
-  }
-  void computeEqGrad(vector &a, vector &f, matrix &A, 
-		     int eidx, double *grad);
-  void computeIneqGrad(vector &a, vector &f, matrix &A, 
-		       int iidx, double *grad) {
-    A.getRow(findex+iidx, grad);
-  }
-
-  int ineqAffine(int idx) { return idx == 0; }
 };
 
 
@@ -1283,17 +1134,15 @@ public:
 		  part *p = NULL);
 
 
-  virtual int normalForceidx(int i) const { return findex; }
+  inline virtual int normalForceidx(int i) const { return findex; }
 
   /// the dimension of the constraint (3 for frictionContacts)
-  int dim(void) const { return 3; }
-  int ne(void) const { return sliding ? 1 : 3; }
-  int ni(void) const { return sliding ? 1 : 3; }
+  inline int dim(void) const { return 3; }
 
   void print(int printVal = 0);
   const double *getCoefficients(int whichDof) const;
   int eval(int onlyConst = 0);
-  virtual int isFrictional(int i) const { return (i != findex); }
+  inline virtual int isFrictional(int i) const { return (i != findex); }
 
   const linkForceRecord *getForces(void);
 
@@ -1305,17 +1154,10 @@ public:
   int resize(int newSize);
   int correctDrift(int i) const;
   int satisfied(const vector &a, const vector &f, int j);
-  int needsImpulse(int i) { return (i == 0 && Cdot(i) < -cDotTol &&
-				    !hasPosLimit(i)); }
+  inline int needsImpulse(int i) { return (i == 0 && Cdot(i) < -cDotTol &&
+					   !hasPosLimit(i)); }
   double computeAStep(vector &a, vector &da, vector &f, vector &df, int i); 
   double computeFStep(vector &a, vector &da, vector &f, vector &df, int i); 
-
-  double computeEqVal(vector &a, vector &f, int eidx);
-  double computeIneqVal(vector &a, vector &f, int iidx);
-  void computeEqGrad(vector &a, vector &f, matrix &A, 
-		     int iidx, double *grad);
-  void computeIneqGrad(vector &a, vector &f, matrix &A, 
-		       int iidx, double *grad);
 
   // new methods for this class
   void computeDirection(vector &f);
@@ -1632,10 +1474,10 @@ public:
   virtual int computeFDirection(ptrList &U);
   virtual double maxStep(ptrList &U, int &limitIndex, int &limited);
 
-  virtual constraint *getConstraint(int i) {
+  inline constraint *getConstraint(int i) {
     return (constraint *)(constraints.list[i]);
   }
-  virtual int numConstraints(void) { return constraints.n; }
+  inline int numConstraints(void) { return constraints.n; }
   
 };
 
@@ -1648,7 +1490,7 @@ int addJointConstraints(mechanism *m, ptrList *jointConstraints = NULL);
 
 
 
-void constraint::resizeJacobian(void) { 
+inline void constraint::resizeJacobian(void) { 
   Jc.resize(dim(), mech->numDOFs);
 }
 

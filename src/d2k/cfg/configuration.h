@@ -134,7 +134,7 @@ public:
   friend int operator==(const param &p1, const param &p2);
 
   /// inequality operator
-  friend int operator!=(const param &p1, const param &p2) { 
+  inline friend int operator!=(const param &p1, const param &p2) { 
     return !(p1 == p2); 
   }
 };
@@ -174,8 +174,8 @@ struct connectorSpec {
 /// declares data members (depTab) and methods for modules w/ components
 #define DECLARE_COMPONENT_MEMBERS(needsContext)\
 static ptrList depTab;\
-virtual const ptrList *compDepTable(void) const { return &depTab; }\
-virtual int requiresContext(void) const { return needsContext; }\
+inline virtual const ptrList *compDepTable(void) const { return &depTab; }\
+inline virtual int requiresContext(void) const { return needsContext; }\
 static int initializeDependencyTable(void)
 
 
@@ -326,7 +326,7 @@ public:
   virtual subType type(void) const = 0;
 
   /// convenience function; returns 1 if the module is a base, 0 otherwise.
-  virtual int isBase(void) const { return 0; }
+  inline virtual int isBase(void) const { return 0; }
 
   /// returns the number of parameters
   virtual int numParams(void) const = 0;
@@ -408,29 +408,31 @@ public:
 
   //@{
   /// returns the number of attachments to child modules
-  int numAttachments(void) const { return attachments->n; }
+  inline int numAttachments(void) const { return attachments->n; }
 
   /// returns the i'th connector
   inline connector *getConnector(int i);
 
   /// returns the i'th parameter
-  param *getParam(int i) { return (param *)(params->list[i]); }
+  inline param *getParam(int i) { return (param *)(params->list[i]); }
 
   /// returns the i'th attachment
-  attachment *getAttachment(int i) { 
+  inline attachment *getAttachment(int i) { 
     return (attachment *)(attachments->list[i]);
   }
 
   /// returns the number of children (== number of attachments)
-  int numChildren(void) const { return attachments->n; }
+  inline int numChildren(void) const { return attachments->n; }
 
   inline module *getChildPrototype(int i);
   
   //@}
   
   inline const connector *getConnector(int i) const;
-  const param *getParam(int i) const { return (param *)(params->list[i]); }
-  const attachment *getAttachment(int i) const { 
+  inline const param *getParam(int i) const { 
+    return (param *)(params->list[i]); 
+  }
+  inline const attachment *getAttachment(int i) const { 
     return (attachment *)(attachments->list[i]);
   }
 
@@ -439,7 +441,7 @@ public:
    * see src/d2k/db/componentDB.cxx and src/d2k/modules/components.cxx
    * for more information on components. 
    */
-  const ptrList *getDependencies(int whichParam) {
+  inline const ptrList *getDependencies(int whichParam) {
     const ptrList *l = compDepTable();
     if (l) return (const ptrList *)(l->list[whichParam]);
     return NULL;
@@ -498,12 +500,14 @@ public:
   virtual int isPassive(joint *jt, int dof) const = 0;
 
   /// returns the number of joints
-  int numJoints(void) const { return joints.n; }
+  inline int numJoints(void) const { return joints.n; }
 
   /// returns the i'th joint
-  joint *getJoint(int i) { return (joint *)(joints.list[i]); }
+  inline joint *getJoint(int i) { return (joint *)(joints.list[i]); }
 
-  const joint *getJoint(int i) const { return (joint *)(joints.list[i]); }
+  inline const joint *getJoint(int i) const { 
+    return (joint *)(joints.list[i]); 
+  }
 };
 
 //######################################################################
@@ -639,8 +643,8 @@ public:
   
   void getCommand(int i, double *cmd);
   void setCommandDistance(double dist, double ang);
-  double getCommandDistance(void) { return cmdDist; }
-  int numCommands(void) const { return cmdList->n; }
+  inline double getCommandDistance(void) { return cmdDist; }
+  inline int numCommands(void) const { return cmdList->n; }
   void computeConstantCommand(vector &cmd, double *goalState);
   //@}
   
@@ -674,7 +678,7 @@ public:
   DECLARE_PARENT_CLASS(dofModule);
 
   // methods inherited from module
-  virtual subType type(void) const { return module::JOINT; }
+  inline virtual subType type(void) const { return module::JOINT; }
 };
 
 
@@ -690,7 +694,7 @@ public:
   DECLARE_PARENT_CLASS(module);
 
   // inherited from module
-  virtual subType type(void) const { return module::LINK; }
+  inline virtual subType type(void) const { return module::LINK; }
 };
 
 
@@ -730,7 +734,7 @@ public:
   toolModule(const toolModule &other);
 
   // inherited from module
-  virtual subType type(void) const { return module::TOOL; }
+  inline virtual subType type(void) const { return module::TOOL; }
 
   /// computes the link coordinates of the TCP
   int computeLinkCoords(void);
@@ -784,7 +788,8 @@ public:
   friend int operator==(const attachment &att1, const attachment &att2);
 
   /// inequality operator
-  friend int operator!=(const attachment &att1, const attachment &att2) {
+  inline friend int operator!=(const attachment &att1, 
+			       const attachment &att2) {
     return !(att1 == att2);
   }
 };
@@ -951,37 +956,43 @@ public:
   //@{
 
   /// returns the number of links in the serial chain
-  int numLinks(void) const { return links->n; }
+  inline int numLinks(void) const { return links->n; }
 
   /// returns the number of joints in the serial chain
-  int numJoints(void) const { return joints->n; }
+  inline int numJoints(void) const { return joints->n; }
 
   /// returns the number of child chains
-  int numChildren(void) const { return children->n; }
+  inline int numChildren(void) const { return children->n; }
 
   /// returns the i'th link
-  link *getLink(int i) { return (link *)(links->list[i]); }
+  inline link *getLink(int i) { return (link *)(links->list[i]); }
 
   /// returns the i'th joint
-  joint *getJoint(int i) { return (joint *)(joints->list[i]); }
+  inline joint *getJoint(int i) { return (joint *)(joints->list[i]); }
   
   /// returns the i'th child
-  serialChain *getChild(int i) { return (serialChain *)(children->list[i]); }
-
-  /// returns the i'th endpoint record
-  endPointRec *getEndPoint(int i) { return (endPointRec *)endPoints->list[i]; }
-
-  const link *getLink(int i) const { return (link *)(links->list[i]); }
-  const joint *getJoint(int i) const { return (joint *)(joints->list[i]); }
-  const serialChain *getChild(int i) const { 
+  inline serialChain *getChild(int i) { 
     return (serialChain *)(children->list[i]); 
   }
-  const endPointRec *getEndPoint(int i) const { 
+
+  /// returns the i'th endpoint record
+  inline endPointRec *getEndPoint(int i) { 
+     return (endPointRec *)endPoints->list[i]; 
+  }
+
+  inline const link *getLink(int i) const { return (link *)(links->list[i]); }
+  inline const joint *getJoint(int i) const { 
+    return (joint *)(joints->list[i]); 
+  }
+  inline const serialChain *getChild(int i) const { 
+    return (serialChain *)(children->list[i]); 
+  }
+  inline const endPointRec *getEndPoint(int i) const { 
     return (endPointRec *)endPoints->list[i]; 
   }
 
   /// returns the index of the i'th DOF in the configuration state vectors
-  int ix(int i) const { return offset+i; }
+  inline int ix(int i) const { return offset+i; }
   //@}
 
 protected:
@@ -1165,7 +1176,7 @@ public:
   void setMotionMode(motionMode m);
 
   /// returns the current motion mode
-  motionMode getMotionMode(void) const { return mode; }
+  inline motionMode getMotionMode(void) const { return mode; }
 
   /// returns 1 if the base is mobile, or 0 if not
   inline int baseIsMobile(void) const;
@@ -1327,12 +1338,12 @@ public:
   int updateComponents(int &violated);
 
   /// adds a cfgComponent to a configuration
-  void addCfgComponent(cfgComponent *cc) {
+  inline void addCfgComponent(cfgComponent *cc) {
     cfgComponents->addPtr(cc);
   }
 
   /// removes a cfgComponent from a configuration
-  int removeCfgComponent(cfgComponent *cc) {
+  inline int removeCfgComponent(cfgComponent *cc) {
     return (cfgComponents->removePtr(cc) == -1 ? 0 : 1);
   }
 
@@ -1340,7 +1351,8 @@ public:
   friend int operator==(const configuration &cfg1, const configuration &cfg2);
 
   /// inequality operator; checks module graph, but ignores mechanism
-  friend int operator!=(const configuration &cfg1, const configuration &cfg2) {
+  inline friend int operator!=(const configuration &cfg1, 
+			       const configuration &cfg2) {
     return !(cfg1 == cfg2);
   }
   
@@ -1351,89 +1363,103 @@ public:
 
   /** returns the joint associated with the indicated DOF, or NULL
    * if the DOF is for the base */
-  joint *getJointByDOF(int dof) { return (joint *)dofToJoint(dof); }
-  const joint *getJointByDOF(int dof) const { return (joint*)dofToJoint(dof); }
+  inline joint *getJointByDOF(int dof) { return (joint *)dofToJoint(dof); }
+  inline const joint *getJointByDOF(int dof) const { 
+    return (joint*)dofToJoint(dof); 
+  }
 
   /// returns the number of joints
-  int numJoints(void) const { return joints.n; }
+  inline int numJoints(void) const { return joints.n; }
   
   /// returns the number of links
-  int numLinks(void) const { return links.n; }
+  inline int numLinks(void) const { return links.n; }
   
   /// returns the number of modules
-  int numModules(void) const { return modules->n; }
+  inline int numModules(void) const { return modules->n; }
 
   /// returns the number of serial chains
-  int numChains(void) const { return chains->n; }
+  inline int numChains(void) const { return chains->n; }
 
   /// returns the number of prototype modules
-  int numPrototypes(void) const { return prototypes->n; }
+  inline int numPrototypes(void) const { return prototypes->n; }
 
   /// returns the number of end effectors
-  int numEndPoints(void) const { return endPoints->n; }
+  inline int numEndPoints(void) const { return endPoints->n; }
 
   /// returns the number of blocks
-  int numBlocks(void) const { return blocks->n; }
+  inline int numBlocks(void) const { return blocks->n; }
 
   /// returns the number of task parameters
-  int numTaskParams(void) const { return taskParams ? taskParams->n : 0; }
+  inline int numTaskParams(void) const { 
+    return taskParams ? taskParams->n : 0; 
+  }
 
   /// returns the number of cfgComponents
-  int numComponents(void) const { return cfgComponents->n; }
+  inline int numComponents(void) const { 
+    return cfgComponents->n; 
+  }
   
   /** returns the root module typecast to a baseModule.
    * <b>NOTE:</b> this does not check to see that the root module
    * actually <em>is</em> a baseModule, so beware!
    */
-  baseModule *getBase(void) { return (baseModule *)base; } 
+  inline baseModule *getBase(void) { return (baseModule *)base; } 
 
   /// returns the i'th prototype module
-  module *getPrototype(int i) { return (module *)prototypes->list[i]; }
+  inline module *getPrototype(int i) { return (module *)prototypes->list[i]; }
 
   /// returns the i'th module
-  module *getModule(int i) { return (module *)modules->list[i]; }
+  inline module *getModule(int i) { return (module *)modules->list[i]; }
 
   /// returns the i'th link
-  link *getLink(int i) { return (link *)links.list[i]; }
+  inline link *getLink(int i) { return (link *)links.list[i]; }
 
   /// returns the i'th joint
-  joint *getJoint(int i) { return (joint *)joints.list[i]; }
+  inline joint *getJoint(int i) { return (joint *)joints.list[i]; }
 
   /// returns the i'th serial chain
-  serialChain *getChain(int i) { return (serialChain *)chains->list[i]; }
+  inline serialChain *getChain(int i) { 
+    return (serialChain *)chains->list[i]; 
+  }
 
   /// returns the i'th endpoint record
-  endPointRec *getEndPoint(int i) { return (endPointRec *)endPoints->list[i]; }
+  inline endPointRec *getEndPoint(int i) { 
+    return (endPointRec *)endPoints->list[i]; 
+  }
 
   /// returns the i'th block
-  blockRec *getBlock(int i) { return (blockRec *)blocks->list[i]; }
+  inline blockRec *getBlock(int i) { return (blockRec *)blocks->list[i]; }
 
   /// returns the i'th task parameter
-  param *getTaskParam(int i) { return (param *)(taskParams->list[i]); }
+  inline param *getTaskParam(int i) { return (param *)(taskParams->list[i]); }
 
   /// returns the i'th cfgComponent
-  cfgComponent *getComponent(int i) { 
+  inline cfgComponent *getComponent(int i) { 
     return (cfgComponent *)(cfgComponents->list[i]);
   }
   
-  const baseModule *getBase(void) const { return (baseModule *)base; }
-  const module *getModule(int i) const { return (module *)modules->list[i]; }
-  const blockRec *getBlock(int i) const { return (blockRec *)blocks->list[i]; }
-  const link *getLink(int i) const { return (link *)links.list[i]; }
-  const joint *getJoint(int i) const { return (joint *)joints.list[i]; }
-  const module *getPrototype(int i) const { 
+  inline const baseModule *getBase(void) const { return (baseModule *)base; }
+  inline const module *getModule(int i) const { 
+    return (module *)modules->list[i]; 
+  }
+  inline const blockRec *getBlock(int i) const { 
+    return (blockRec *)blocks->list[i]; 
+  }
+  inline const link *getLink(int i) const { return (link *)links.list[i]; }
+  inline const joint *getJoint(int i) const { return (joint *)joints.list[i]; }
+  inline const module *getPrototype(int i) const { 
     return (module *)prototypes->list[i]; 
   }
-  const serialChain *getChain(int i) const { 
+  inline const serialChain *getChain(int i) const { 
     return (serialChain *)chains->list[i]; 
   }
-  const endPointRec *getEndPoint(int i) const { 
+  inline const endPointRec *getEndPoint(int i) const { 
     return (endPointRec *)endPoints->list[i]; 
   }
-  const param *getTaskParam(int i) const { 
+  inline const param *getTaskParam(int i) const { 
     return (param *)(taskParams->list[i]); 
   }
-  const cfgComponent *getComponent(int i) const { 
+  inline const cfgComponent *getComponent(int i) const { 
     return (cfgComponent *)(cfgComponents->list[i]);
   }
   //@}

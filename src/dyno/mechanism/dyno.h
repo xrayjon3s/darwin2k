@@ -150,7 +150,7 @@ public:
   virtual ~connection(void) {}
   
   /// convenience function for determining class type
-  virtual int isJoint(void) { return 0; }
+  inline virtual int isJoint(void) { return 0; }
 };
 
 
@@ -188,7 +188,7 @@ public:
   tmatrix frame;
 
   /// constructor
-  connector(void) {
+  inline connector(void) {
     id = 0; c = NULL; p = NULL; 
   }
 
@@ -197,36 +197,36 @@ public:
   ~connector(void);
 
   /// translates the frame by the specified vector
-  void translate(double x, double y, double z) {
+  inline void translate(double x, double y, double z) {
     frame[0][3] += x;
     frame[1][3] += y;
     frame[2][3] += z;
   }
 
   /// rotates the frame about the indicated axis, by the given angle
-  void rotate(tmatrix::axis a, double angle) {
+  inline void rotate(tmatrix::axis a, double angle) {
     frame = frame*tmatrix(a, angle);
   }
 
   /// sets the connector's frame to m
-  void setFrame(tmatrix &m) {
+  inline void setFrame(tmatrix &m) {
     frame = m;
   }
 
   /// indicates whether the connector is connected to another connector
-  int used(void) { return (c ? 1 : 0); }
+  inline int used(void) { return (c ? 1 : 0); }
 
   /// breaks a connection between connectors
   void clearConnection(void);
 
   /// access method; returns 1 if processed
-  int wasProcessed(void) { return c->processed; }
+  inline int wasProcessed(void) { return c->processed; }
 
   /// returns the connection; may be null
-  connection *getConnection(void) { return c; }
+  inline connection *getConnection(void) { return c; }
 
   /// returns the connector on the other side of the connection, if any
-  connector *getOtherConnector(void) {
+  inline connector *getOtherConnector(void) {
     if (c) {
       if (c->c0 != this) return c->c0;
       else return c->c1;
@@ -234,7 +234,7 @@ public:
   }
 
   /// returns the part on the other side of the connection, if any
-  part *getOtherPart(void) {
+  inline part *getOtherPart(void) {
     if (c) {
       if (c->c0 != this) return c->c0->p;
       else return c->c1->p;
@@ -319,7 +319,7 @@ public:
   void *appearance;
 
   /// constructor
-  polyhedronFace(void) { 
+  inline polyhedronFace(void) { 
     mp = NULL; indices = NULL; narr = NULL; noDisplay = 0; d = 0; zinv = 0;
     appearance = NULL;
   }
@@ -328,7 +328,7 @@ public:
   polyhedronFace &operator=(const polyhedronFace &other);
 
   /// destructor
-  ~polyhedronFace(void) { 
+  inline ~polyhedronFace(void) { 
     if (indices) delete [] indices; 
     if (narr) delete [] narr;
   }
@@ -337,7 +337,7 @@ public:
   int process(mpoly *MP);
 
   /// copies the color information from Color to color
-  void setColor(const float *Color) {
+  inline void setColor(const float *Color) {
     bcopy(Color, color, 3*sizeof(float));
   }
 };
@@ -385,7 +385,7 @@ public:
   unsigned char processed;
   
   /// constructor
-  mpoly(void) {
+  inline mpoly(void) {
     npts = nfaces = 0;
     pts = NULL;
     faces = NULL;
@@ -512,7 +512,7 @@ public:
   //@{
 
   /// adds an mpoly
-  void addMPoly(mpoly *mp) { 
+  inline void addMPoly(mpoly *mp) { 
     mpolyList->addPtr(mp); 
     mp->p = this;
   }
@@ -529,14 +529,14 @@ public:
   //@{
 
   /// adds a single display mpoly
-  void addDPoly(mpoly *mp) {
+  inline void addDPoly(mpoly *mp) {
     if (!dpolyList) dpolyList = new ptrList(2);
     dpolyList->addPtr(mp);
     mp->p = this;
   }
 
   /// explicitly allocates bpolyList
-  void useDPolyList(void) {
+  inline void useDPolyList(void) {
     if (!dpolyList) dpolyList = new ptrList(2);
   }
 
@@ -552,12 +552,12 @@ public:
   //@{
 
   /// explicitly allocates bpolyList
-  void useBPolyList(void) {
+  inline void useBPolyList(void) {
     if (!bpolyList) bpolyList = new ptrList(2);
   }
 
   /// adds a single bounding poly
-  void addBPoly(mpoly *mp) {
+  inline void addBPoly(mpoly *mp) {
     if (!bpolyList) bpolyList = new ptrList(2);
     bpolyList->addPtr(mp);
     mp->p = this;
@@ -574,15 +574,15 @@ public:
   //@{
 
   /// returns the number of connectors the part has
-  int numConnectors(void) const { return connectors->n; }
+  inline int numConnectors(void) const { return connectors->n; }
 
   /// returns the indicated connector
-  connector *getConnector(int n) { 
+  inline connector *getConnector(int n) { 
     return (connector *)(connectors->list[n]); 
   }
 
   /// returns the connector with the given id, or NULL if not found
-  connector *getConnectorById(int id) {
+  inline connector *getConnectorById(int id) {
     for (int i = 0; i < connectors->n; i++) {
       if (((connector *)(connectors->list[i]))->id == id) {
 	return (connector *)(connectors->list[i]);
@@ -592,21 +592,21 @@ public:
   }
 
   /// returns the number of child parts
-  int numChildren(void) const { return children->n; }
+  inline int numChildren(void) const { return children->n; }
 
   /// returns the ith child part
-  part *getChild(int i) { return (part *)(children->list[i]); }
+  inline part *getChild(int i) { return (part *)(children->list[i]); }
 
   /// gets the ith mpoly
-  mpoly *getMPoly(int i) { return (mpoly *)(mpolyList->list[i]); }
+  inline mpoly *getMPoly(int i) { return (mpoly *)(mpolyList->list[i]); }
 
   /// gets the ith bpoly.  note: bpolyList may be NULL; check first
-  mpoly *getBPoly(int i) { 
+  inline mpoly *getBPoly(int i) { 
     return (mpoly *)(bpolyList->list[i]); 
   }
   
   /// gets the ith dpoly.   note: dpolys may be NULL; check first
-  mpoly *getDPoly(int i) { 
+  inline mpoly *getDPoly(int i) { 
     return (mpoly *)(dpolyList->list[i]); 
   }
 
@@ -879,22 +879,24 @@ public:
   virtual const double *getCoefficients(int i);
 
   /// returns dimension (or number of DOFs) of the joint
-  virtual int dim(void) const { return _dim; }
+  inline virtual int dim(void) const { return _dim; }
 
   /// returns 1 for joints, 0 for connectors
-  virtual int isJoint(void) { return 1; }
+  inline virtual int isJoint(void) { return 1; }
 
   /// locks or unlocks the indicated DOF
   virtual int setLock(int jdim, int newStatus);
 
   /// returns 1 if the indicated DOF is locked, or 0 if not
-  virtual int isLocked(int jdim) const { return locked && locked[jdim]; }
+  inline virtual int isLocked(int jdim) const { 
+    return locked && locked[jdim];
+  }
 
   /// returns a string containing name the joint's type
   virtual const char *typeName(void) const;
 
   /// returns 1 if the indicated DOF has limits
-  int useLimits(int i) {
+  inline int useLimits(int i) {
     return limits ? limits[i] : 0;
   }
 
@@ -943,7 +945,7 @@ public:
   inline double acc(int jdim) const;
 
   /// copies vel to prevVel, enabling checking for zero crossings
-  void saveSignState(void) { prevVel = vel; }
+  inline void saveSignState(void) { prevVel = vel; }
 
 protected:
   int init(mechanism *Mech);
@@ -981,7 +983,9 @@ public:
   ownerSegment(synObject *_m) { m = _m; }
 
   /// convenience method for getting connectors
-  connector *getConnector(int i) { return (connector *)(connectors.list[i]); }
+  inline connector *getConnector(int i) { 
+    return (connector *)(connectors.list[i]); 
+  }
 };
 
 /**
@@ -1270,10 +1274,10 @@ public:
   inline linkForceRecord *addMoment(const triple &n, part *p = NULL);
 
   /// returns the resultant of external forces applied to the link
-  triple getFext(void) const { return Fext; }
+  inline triple getFext(void) const { return Fext; }
 
   /// returns the resultant of external moments applied to the link
-  triple getNext(void) const { return Next; }
+  inline triple getNext(void) const { return Next; }
 
   /// computes internal forces at each connection between parts
   int computeConnectionForces(void);
@@ -1295,22 +1299,22 @@ public:
   void getOriginPose(tmatrix &m);
 
   /// transforms pt from link to world coordinates
-  triple T(const triple &pt) {
+  inline triple T(const triple &pt) {
     return (Q*(pt-com)*~Q) + x;
   }
 
   /// transforms pt from world to link coordinates
-  triple Tinv(const triple &pt) {
+  inline triple Tinv(const triple &pt) {
     return (~Q*(pt-x)*Q) + com;
   }
 
   /// returns the world-space velocity of the point (which is in link coords)
-  triple Tdot(const triple &pt) {
+  inline triple Tdot(const triple &pt) {
     return v + (omega ^ (Q*(pt-com)*~Q));
   }
 
   /// transforms a direction vector from link to world coordinates
-  triple Tdir(const triple &dir) {
+  inline triple Tdir(const triple &dir) {
     return Q*dir*~Q;
   }
   //@}
@@ -1321,54 +1325,58 @@ public:
   //@{
 
   /// returns the number of parts
-  int numParts(void) const { return parts->n; }
+  inline int numParts(void) const { return parts->n; }
 
   /// returns the number of children
-  int numChildren(void) const { return children->n; }
+  inline int numChildren(void) const { return children->n; }
 
   /// returns the number of joints
-  int numJoints(void) const { return joints->n; }
+  inline int numJoints(void) const { return joints->n; }
   
   /// returns the number of segments
-  int numSegments(void) const { return msegs->n; }
+  inline int numSegments(void) const { return msegs->n; }
   
   /// returns the number of mpolys
-  int numPolys(void) const { return mpolyList->n; }
+  inline int numPolys(void) const { return mpolyList->n; }
 
   /// returns the i'th part
-  part *getPart(int i) { return (part *)(parts->list[i]); }
+  inline part *getPart(int i) { return (part *)(parts->list[i]); }
 
   /// returns the i'th joint
-  joint *getJoint(int i) { return (joint *)(joints->list[i]); }
+  inline joint *getJoint(int i) { return (joint *)(joints->list[i]); }
 
   /// returns the i'th child link
-  link *getChild(int i) { return (link *)(children->list[i]); }
+  inline link *getChild(int i) { return (link *)(children->list[i]); }
 
-  const part *getPart(int i) const { return (part *)(parts->list[i]); } 
-  const joint *getJoint(int i) const { return (joint *)(joints->list[i]); }
-  const link *getChild(int i) const { return (link *)(children->list[i]); }
+  inline const part *getPart(int i) const { return (part *)(parts->list[i]); } 
+  inline const joint *getJoint(int i) const { 
+    return (joint *)(joints->list[i]); 
+  }
+  inline const link *getChild(int i) const { 
+    return (link *)(children->list[i]); 
+  }
 
   /// returns the i'th mpoly
-  mpoly *getMPoly(int i) { 
+  inline mpoly *getMPoly(int i) { 
     return (mpoly *)(mpolyList->list[i]); 
   }
 
   /// returns the i'th bounding poly
-  mpoly *getBPoly(int i) { 
+  inline mpoly *getBPoly(int i) { 
     return (mpoly *)(bpolyList->list[i]); 
   }
 
   /// returns the i'th display poly
-  mpoly *getDPoly(int i) { 
+  inline mpoly *getDPoly(int i) { 
     return (mpoly *)(dpolyList->list[i]); 
   }
 
   /// returns the i'th owner segment
-  ownerSegment *getOwnerSegment(int i) { 
+  inline ownerSegment *getOwnerSegment(int i) { 
     return (ownerSegment *)(msegs->list[i]); 
   }
 
-  linkForceRecord *getForceRecord(int i) {
+  inline linkForceRecord *getForceRecord(int i) {
     return (linkForceRecord *)(frecs->list[i]);
   }
 
@@ -1666,7 +1674,7 @@ public:
   int isLocked(int sysOffset) const;
 
   /// gets the array of DOF locking values
-  int *getLock(void) const { return locked; }
+  inline int *getLock(void) const { return locked; }
 
   /// prints the current pose of the mechanism
   void printPose(void);
@@ -1779,51 +1787,55 @@ public:
   //##############################
   //@{
   /// returns the i'th link
-  link *getLink(int i) { return (link *)(links->list[i]); }
+  inline link *getLink(int i) { return (link *)(links->list[i]); }
 
   /// returns the i'th joint
-  joint *getJoint(int i) { return (joint *)(joints->list[i]); }
+  inline joint *getJoint(int i) { return (joint *)(joints->list[i]); }
 
   /// returns the i'th child mechanism
-  mechanism *getChild(int i) { return (mechanism *)(children->list[i]); }
+  inline mechanism *getChild(int i) { 
+    return (mechanism *)(children->list[i]); 
+  }
 
   /// returns the number of locked DOFs
-  int numLocked(void) const { return _numLocked; }
+  inline int numLocked(void) const { return _numLocked; }
 
   /// returns the number of locked DOFs in the system
-  int numSystemLocked(void) const { return _numSystemLocked; }
+  inline int numSystemLocked(void) const { return _numSystemLocked; }
 
-  const link *getLink(int i) const { return (link *)(links->list[i]); }
-  const joint *getJoint(int i) const { return (joint *)(joints->list[i]); }
-  const mechanism *getChild(int i) const { 
+  inline const link *getLink(int i) const { return (link *)(links->list[i]); }
+  inline const joint *getJoint(int i) const { 
+    return (joint *)(joints->list[i]); 
+  }
+  inline const mechanism *getChild(int i) const { 
     return (mechanism *)(children->list[i]); 
   }
 
   /// returns the number of links in the mechanism
-  int numLinks(void) const { return links->n; }
+  inline int numLinks(void) const { return links->n; }
 
   /// returns the number of links in the mechanism
-  int numJoints(void) const { return joints->n; }
+  inline int numJoints(void) const { return joints->n; }
 
   /// returns the number of children in the mechanism
-  int numChildren(void) const { return children->n; }
+  inline int numChildren(void) const { return children->n; }
 
   /// returns the number of bilateral constraints in the system
-  int numBConstraints(void) const { return bconstraints->n; }
+  inline int numBConstraints(void) const { return bconstraints->n; }
 
   /// returns the number of unilateral constraints in the system
-  int numUConstraints(void) const { return uconstraints->n; }
+  inline int numUConstraints(void) const { return uconstraints->n; }
 
   /// returns the number of this mechanism's constraints
-  int numMyConstraints(void) const { return myConstraints->n; }
+  inline int numMyConstraints(void) const { return myConstraints->n; }
 
-  bconstraint *getBConstraint(int i) { 
+  inline bconstraint *getBConstraint(int i) { 
     return (bconstraint *)(bconstraints->list[i]); 
   }
-  uconstraint *getUConstraint(int i) { 
+  inline uconstraint *getUConstraint(int i) { 
     return (uconstraint *)(uconstraints->list[i]); 
   }
-  constraint *getMyConstraint(int i) {
+  inline constraint *getMyConstraint(int i) {
     return (constraint *)(myConstraints->list[i]);
   }
   //@}
@@ -1914,10 +1926,10 @@ public:
   ~assembly(void);
 
   /// adds a part to the assembly
-  void addPart(part *p) { parts->addPtr(p); p->as = this; }
+  inline void addPart(part *p) { parts->addPtr(p); p->as = this; }
 
   /// adds a connector to the assembly
-  int addConnector(connector *c) { 
+  inline int addConnector(connector *c) { 
     if (c->c) {
       logError("assembly::addConnector");
       logPrintf("  connector %c (part = %s) is already used\n", c,
@@ -1928,13 +1940,15 @@ public:
   }
 
   /// gets the i'th part
-  part *getPart(int i) { return (part *)(parts->list[i]); }
+  inline part *getPart(int i) { return (part *)(parts->list[i]); }
 
   /// returns the first part with the indicated name
   part *getPart(const char *name);
 
   /// returns the i'th free connector
-  connector *getConnector(int i) { return (connector *)(connectors->list[i]); }
+  inline connector *getConnector(int i) { 
+    return (connector *)(connectors->list[i]); 
+  }
 
   /** merges the assembly's rigidly-connected parts into links and
    * creates a mechanism from them.  baseType indicates the type of motion
@@ -1948,7 +1962,7 @@ public:
   void merge(assembly *other);
 
   /// returns the number of parts in the assembly
-  int numParts(void) const { return parts->n; }
+  inline int numParts(void) const { return parts->n; }
 
 private:
   static int rotateTree(link *m);
@@ -2067,13 +2081,13 @@ public:
    * simulation, each mechanism's acceleration vector can be set arbitrarily,
    * while in DYNAMIC simulation the mechanism's acceleration is computed
    * from the forces applied to the mechanism. */
-  int setMode(systemMode newMode) { mode = newMode; return 1; }
+  inline int setMode(systemMode newMode) { mode = newMode; return 1; }
 
   /// returns the current simulation mode.
-  int getMode(void) { return mode; }
+  inline int getMode(void) { return mode; }
 
   /// returns 1 if dynamic simluation is being used, and 0 otherwise
-  int useDynamics(void) { return mode == DYNAMIC; }
+  inline int useDynamics(void) { return mode == DYNAMIC; }
 
   /** adds a mechanism to the system.  
    * The mechanism will be deleted by the system if it is not removed before
@@ -2108,7 +2122,7 @@ public:
   int setState(const vector &state);
 
   /// returns the current simulation time
-  double currentTime(void) { return _currentTime; }
+  inline double currentTime(void) { return _currentTime; }
 
   /** integrates the motion of all mechanisms for the indicated time period.
    * returns the actual amount of time stepped forward, which is usually
@@ -2117,29 +2131,29 @@ public:
   double stepForward(double dt, int *error = NULL);
 
   /// retuns the dynoSolver used for state integration
-  dynoSolver *getSolver(void) const { return solver; }
+  inline dynoSolver *getSolver(void) const { return solver; }
 
   //##############################
   // convenience functions
   //##############################
 
   /// returns the number of mechanisms
-  int numMechs(void) const { return mechs.n; }
+  inline int numMechs(void) const { return mechs.n; }
 
   /// returns the number of parent mechanisms
-  int numParents(void) const { return parentMechs.n; }
+  inline int numParents(void) const { return parentMechs.n; }
 
   /// returns the number of objects
-  int numObjects(void) const { return objects.n; }
+  inline int numObjects(void) const { return objects.n; }
 
   /// returns the i'th mechanism
-  mechanism *getMech(int i) { return (mechanism *)(mechs(i)); }
+  inline mechanism *getMech(int i) { return (mechanism *)(mechs(i)); }
 
   /// returns the i'th parent mechanism
-  mechanism *getParent(int i) { return (mechanism *)(parentMechs(i)); }
+  inline mechanism *getParent(int i) { return (mechanism *)(parentMechs(i)); }
 
   /// returns the i'th object
-  dynoObject *getObject(int i) {
+  inline dynoObject *getObject(int i) {
     return (dynoObject *)(objects(i));
   }
 
@@ -2162,15 +2176,15 @@ public:
 #define getDynoObjectsByType(classname, l, derivedOk)\
   getObjectsByClassID(classname::staticClassID, l, derivedOk)
 
-  const dynoObject *getObject(int i) const {
+  inline const dynoObject *getObject(int i) const {
     return (dynoObject *)(objects(i));
   }
 
-  const mechanism *getMech(int i) const { 
+  inline const mechanism *getMech(int i) const { 
     return (mechanism *)(mechs(i)); 
   }
   
-  const mechanism *getParent(int i) const { 
+  inline const mechanism *getParent(int i) const { 
     return (mechanism *)(parentMechs(i)); 
   }
 
@@ -2183,46 +2197,48 @@ protected:
   //##############################
 
   /// returns the number of influences
-  int numInfluences(void) const { return influences.n; }
+  inline int numInfluences(void) const { return influences.n; }
 
   /// returns the number of timers
-  int numTimers(void) const { return timers.n; }
+  inline int numTimers(void) const { return timers.n; }
 
   /// returns the number of limiters
-  int numLimiters(void) const { return limiters.n; }
+  inline int numLimiters(void) const { return limiters.n; }
 
   /// returns the number of dynoComponents
-  int numComponents(void) const { return components.n; }
+  inline int numComponents(void) const { return components.n; }
 
-  const dynoInfluence *getInfluence(int i) const { 
+  inline const dynoInfluence *getInfluence(int i) const { 
     return (dynoInfluence *)(influences(i)); 
   }
   
-  const dynoTimer *getTimer(int i) const { 
+  inline const dynoTimer *getTimer(int i) const { 
     return (dynoTimer *)(timers(i)); 
   }
   
-  const dynoLimiter *getLimiter(int i) const { 
+  inline const dynoLimiter *getLimiter(int i) const { 
     return (dynoLimiter *)(limiters(i)); 
   }
   
-  const dynoComponent *getComponent(int i) const { 
+  inline const dynoComponent *getComponent(int i) const { 
     return (dynoComponent *)(components(i)); 
   }
 
   /// returns the i'th influence
-  dynoInfluence *getInfluence(int i) { 
+  inline dynoInfluence *getInfluence(int i) { 
     return (dynoInfluence *)(influences(i)); 
   }
 
   /// returns the i'th timer
-  dynoTimer *getTimer(int i) { return (dynoTimer *)(timers(i)); }
+  inline dynoTimer *getTimer(int i) { return (dynoTimer *)(timers(i)); }
 
   /// returns the i'th limiter
-  dynoLimiter *getLimiter(int i) { return (dynoLimiter *)(limiters(i)); }
+  inline dynoLimiter *getLimiter(int i) { 
+    return (dynoLimiter *)(limiters(i)); 
+  }
 
   /// returns the i'th component
-  dynoComponent *getComponent(int i) {
+   dynoComponent *getComponent(int i) {
     return (dynoComponent *)(components(i));
   }
 
@@ -2295,7 +2311,7 @@ protected:
   // control-related stuff
   //##############################
 
-  double maxDt(void) { return _maxDt; }
+  inline double maxDt(void) { return _maxDt; }
   int commandUsesDt(void);
 
   int checkTimers(double currentTime, double &nextTime);
@@ -2349,7 +2365,7 @@ public:
   int stateSize;
 
   /** constructor. */
-  dynoObject(void) {
+  inline dynoObject(void) {
     active = 1;
     ds = NULL;
     objType = dynamicSystem::OBJECT;
@@ -2357,13 +2373,13 @@ public:
   }
 
   /// copies stateSize doubles into 'state'
-  virtual int getState(double *state) { return 1; }
+  inline virtual int getState(double *state) { return 1; }
 
   /// copies state info from the stateSize doubles in 'state'
-  virtual int setState(const double *state) { return 1; }
+  inline virtual int setState(const double *state) { return 1; }
 
   /// resets any state for a simulation restart
-  virtual int reset(void) { return 1; }
+  inline virtual int reset(void) { return 1; }
 };
 
 //######################################################################
@@ -2436,7 +2452,7 @@ class postAccelHook : public dynoComponent {
     applyAfterAccel = 1;
   }
 
-  int update(int &violated, int shortCircuit) { 
+  inline int update(int &violated, int shortCircuit) { 
     violated = 0;
     return (*hookCB)(obj);
   }

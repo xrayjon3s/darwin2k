@@ -8,11 +8,11 @@ class evUpdateHook : public dynoComponent {
 
   evaluator *ev;
 
-  evUpdateHook(evaluator *EV) {
+  inline evUpdateHook(evaluator *EV) {
     ev = EV;
   }
 
-  int update(int &violated, int shortCircuit) { 
+  inline int update(int &violated, int shortCircuit) { 
     return ev->update(violated, shortCircuit);
   }
 };
@@ -27,14 +27,14 @@ class postAccelHook : public dynoComponent {
   synObject *obj;
   postAccelHookCB hookCB;
 
-  postAccelHook(synObject *Obj, 
+  inline postAccelHook(synObject *Obj, 
 		postAccelHookCB HookCB) {
     obj = Obj;
     hookCB = HookCB;
     applyAfterAccel = 1;
   }
 
-  int update(int &violated, int shortCircuit) { 
+  inline int update(int &violated, int shortCircuit) { 
     violated = 0;
     return (*hookCB)(obj);
   }

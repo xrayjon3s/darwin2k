@@ -135,8 +135,8 @@ public:
    * contact patch.  The value for 'sinkage' can be obtained from
    * terrainMaterial::computeSinkage().
    */
-  double computeRollingResistance(double force, double width, double area,
-				  double sinkage) {
+  inline double computeRollingResistance(double force, double width, 
+					 double area, double sinkage) {
     if (force <= 0) return 0;
     return force*sinkage*width/area;
   }

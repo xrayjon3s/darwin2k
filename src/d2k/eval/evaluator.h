@@ -196,18 +196,18 @@ public:
   int createMetricsFromSpecs(void);
 
   /// returns the i'th metric
-  metric *getMetric(int i) { return (metric *)(metrics.list[i]); }
+  inline metric *getMetric(int i) { return (metric *)(metrics.list[i]); }
 
   /// returns the first metric with given class name
   metric *getMetricByType(const char *className);
 
   /// returns the i'th task parameter
-  taskParamRecord *getTaskParam(int i) { 
+  inline taskParamRecord *getTaskParam(int i) { 
     return (taskParamRecord *)(taskParamRecs.list[i]); 
   }
 
   /// returns the number of task parameters
-  int numTaskParams(void) { return taskParamRecs.n; }
+  inline int numTaskParams(void) { return taskParamRecs.n; }
 
   /** prints the metrics, including the evaluations for the current
    * configuration. */

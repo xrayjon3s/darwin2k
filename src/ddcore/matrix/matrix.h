@@ -89,10 +89,10 @@ public:
   //@{
  
   /// returns the i'th element
-  double &operator()(int i) { return v[i]; }
+  inline double &operator()(int i) { return v[i]; }
   
   /// returns the i'th element
-  const double &operator()(int i) const { return v[i]; }
+  inline const double &operator()(int i) const { return v[i]; }
 
   /// assignment operator
   triple &operator=(const triple &v);
@@ -173,7 +173,7 @@ public:
   ~vector(void);
 
   /// returns the size of the vector
-  int size(void) const { return n; }
+  inline int size(void) const { return n; }
 
   /// resizes the vector, destroying existing contents
   void resize(int newsize);
@@ -203,25 +203,25 @@ public:
   inline void getSlice(int n0, int len, double *d);
  
   /// returns a pointer to the vector's elements
-  double *elem(void) { return ptr; }
+  inline double *elem(void) { return ptr; }
 
   /// returns a pointer to the vector's elements
-  const double *elem(void) const { return ptr; }
+  inline const double *elem(void) const { return ptr; }
 
   /// returns a reference to the i'th element
-  double &elem(int i) { return ptr[i]; }
+  inline double &elem(int i) { return ptr[i]; }
 
   /// returns a reference to the i'th element
-  const double &elem(int i) const { return ptr[i]; }
+  inline const double &elem(int i) const { return ptr[i]; }
 
   /// @name member overloaded operators
   //@{
 
   /// returns a reference to the i'th element
-  double &operator()(int i) { return ptr[i]; }
+  inline double &operator()(int i) { return ptr[i]; }
 
   /// returns a reference to the i'th element
-  const double &operator()(int i) const { return ptr[i]; }
+  inline const double &operator()(int i) const { return ptr[i]; }
 
   /// assignment operator
   vector &operator=(const vector &v);
@@ -365,7 +365,7 @@ public:
 
   /** constructs a quaternion equal to (1, 0, 0, 0), which represents
    * a zero rotation */
-  quaternion(void) { r = 1; i = j = k = 0; }
+  inline quaternion(void) { r = 1; i = j = k = 0; }
 
   /** constructs a quaternion equal to (1, 0, 0, 0), which represents
    * a zero rotation */
@@ -380,12 +380,12 @@ public:
   quaternion(const tmatrix &m);
 
   /// constructs a quaternion 
-  quaternion(double d, const triple &t) { 
+  inline quaternion(double d, const triple &t) { 
     r = d; i = t(0); j = t(1); k = t(2); 
   }
 
   /// constructs a quaternion with the supplied components
-  quaternion(double R, double I, double J, double K) {
+  inline quaternion(double R, double I, double J, double K) {
     r = R; i = I; j = J; k = K;
   }
   
@@ -486,36 +486,36 @@ public:
   static matrix identity(int N);
 
   /// returns the number of rows in the matrix
-  int nrows(void) const { return nr; }
+  inline int nrows(void) const { return nr; }
 
   /// returns the number of columns in the matrix
-  int ncols(void) const { return nc; }
+  inline int ncols(void) const { return nc; }
 
   /// returns a reference to element (r, c)
-  double &operator()(int r, int c) { return ptr[r*nc+c]; }
+  inline double &operator()(int r, int c) { return ptr[r*nc+c]; }
 
   /// returns a reference to element (r, c)
-  double &elem(int r, int c) { return ptr[r*nc+c]; }
+  inline double &elem(int r, int c) { return ptr[r*nc+c]; }
 
   /** returns a pointer to the matrix's storage space.  Note that this
    * space may either be part of the matrix's internal space, or may
    * be dynamically allocated. */
-  double *elem(void) { return ptr; }
+  inline double *elem(void) { return ptr; }
 
   /// returns a pointer to the element at (r, c)
-  double *addr(int r, int c) { return ptr+r*nc+c; }
+  inline double *addr(int r, int c) { return ptr+r*nc+c; }
 
   /// returns a pointer to the first element in the indicated row
-  double *rowAddr(int row) { return ptr+nc*row; }
+  inline double *rowAddr(int row) { return ptr+nc*row; }
 
-  const double &operator()(int r, int c) const { return ptr[r*nc+c]; }
-  double elem(int r, int c) const { return ptr[r*nc+c]; }
-  const double *elem(void) const { return ptr; }
-  const double *addr(int r, int c) const { return ptr+r*nc+c; }
-  const double *rowAddr(int row) const { return ptr+nc*row; }
+  inline const double &operator()(int r, int c) const { return ptr[r*nc+c]; }
+  inline double elem(int r, int c) const { return ptr[r*nc+c]; }
+  inline const double *elem(void) const { return ptr; }
+  inline const double *addr(int r, int c) const { return ptr+r*nc+c; }
+  inline const double *rowAddr(int row) const { return ptr+nc*row; }
 
   /// returns non-zero if the matrix is square, 0 if not
-  int isSquare(void) const { return nr == nc; }
+  inline int isSquare(void) const { return nr == nc; }
 
   /** resizes a matrix.  if the current size is not equal to the new
    * size, then the contents of the matrix will likely be lost.
@@ -790,17 +790,17 @@ public:
   void set(float f[16]);
 
   /// returns a reference to the element at (r, c)
-  double &operator()(int r, int c) { return m[(r<<2)+c]; }
+  inline double &operator()(int r, int c) { return m[(r<<2)+c]; }
 
   /// returns a pointer to the i'th row
-  double *operator[] (const int i) { return &m[i<<2]; }
+  inline double *operator[] (const int i) { return &m[i<<2]; }
 
   /// returns a pointer to the tmatrix's array
-  operator double *(void) { return m; }
+  inline operator double *(void) { return m; }
 
-  const double *operator[] (const int i) const { return &m[i<<2]; }
-  operator const double *(void) const { return (const double *)m; }
-  double operator()(int r, int c) const { return m[(r<<2)+c]; }
+  inline const double *operator[] (const int i) const { return &m[i<<2]; }
+  inline operator const double *(void) const { return (const double *)m; }
+  inline double operator()(int r, int c) const { return m[(r<<2)+c]; }
 
   /** computes the inverse of the tmatrix and stores it in m, <em>assuming
    * the tmatrix is composed purely of rotations and translations</em>

@@ -56,39 +56,39 @@ public:
 
   /** returns the i'th list entry.  WARNING: does not check to make
    * sure that 'i' is in range */
-  void *operator()(int i) const { return list[i]; }
+  inline void *operator()(int i) const { return list[i]; }
   
   /** returns a reference to the i'th list entry.  WARNING: does not
    * check to make sure that 'i' is in range. */
-  void *&operator()(int i) { return list[i]; }
+  inline void *&operator()(int i) { return list[i]; }
 
   /** returns the i'th list entry.  WARNING: does not check to make
    * sure that 'i' is in range */
-  void *el(int i) const { return list[i]; }
+  inline void *el(int i) const { return list[i]; }
 
   /** returns a reference to the i'th list entry.  WARNING: does not
    * check to make sure that 'i' is in range. */
-  void *&el(int i) { return list[i]; }
+  inline void *&el(int i) { return list[i]; }
   
   /** clears the list by setting the number of elements to zero.  Does
    * not deallocate the actual array, though. */
-  void clear(void) { n = 0; }
+  inline void clear(void) { n = 0; }
 
   /// adds a pointer to the end of the list, resizing if necessary 
   int addPtr(void *p);
 
   /// adds an int to the end of the list, resizing if necessary
-  int addInt(int i) { return addPtr((void *)i); }
+  inline int addInt(int i) { return addPtr((void *)i); }
 
   /// returns 1 if the indicated pointer is present in the list.
   int isPresent(const void *p) const;
 
   /// returns 1 if the indicated int is in the list
-  int isPresent(int i) const { return isPresent((void *)i); }
+  inline int isPresent(int i) const { return isPresent((void *)i); }
 
   /** returns the index of the first occurrence of 'i' in the list,
    * or -1 if not found */
-  int getIndex(int i) const { return getIndex((void *)i); }
+  inline int getIndex(int i) const { return getIndex((void *)i); }
 
   /** returns the index of the first occurrence of 'p' in the list,
    * or -1 if not found */
@@ -96,11 +96,11 @@ public:
 
   /** typecasts the i'th list item to an int and returns it.  WARNING:
    * does not check to make sure 'i' is in range. */
-  int getInt(int i) const { return (int)(list[i]); }
+  inline int getInt(int i) const { return (int)(list[i]); }
 
   /** returns the last element in the list.  WARNING: this doesn't check to 
    * make sure the list isn't empty. */
-  void *last(void) { return list[n-1]; }
+  inline void *last(void) { return list[n-1]; }
 
   /** If p is present in the list, the last entry in the list is moved into
    * the first spot in the list where p occurs.  Returns the index of p,
@@ -143,9 +143,9 @@ public:
   cptrList &operator =(const cptrList &other);
   cptrList &operator =(const ptrList &other);
   
-  const void *operator()(int i) { return list[i]; }
+  inline const void *operator()(int i) { return list[i]; }
   int addPtr(const void *p);
-  void clear(void) { n = 0; }
+  inline void clear(void) { n = 0; }
   int isPresent(const void *p) const;
   int removePtr(const void *p);
   int removePtr(int index);
@@ -187,7 +187,7 @@ public:
   int addPtr(void *ptr, unsigned long key);
 
   /// returns the bin for the given key.
-  ptrList *getBin(unsigned long key) const {
+  inline ptrList *getBin(unsigned long key) const {
     return bins[key&mask];
   }
 
@@ -197,7 +197,7 @@ public:
   /** returns a hash table for the given key.  WARNING: this assumes you're 
    * doing a multidimensional hash table, in which case each bin has a 
    * single element in the list (a ptrHash). */
-  ptrHash *getHash(unsigned long key) {
+  inline ptrHash *getHash(unsigned long key) {
     ptrList *p = bins[key&mask];
     if (!p) return 0L;
     return (ptrHash *)(p->list[0]);
@@ -220,10 +220,10 @@ class objHashRec {
   void *data;
   
   /// constructor
-  objHashRec(void) { keyObj = 0; data = 0; }
+  inline objHashRec(void) { keyObj = 0; data = 0; }
 
   /// constructor
-  objHashRec(synObject *Key, void *Data) {
+  inline objHashRec(synObject *Key, void *Data) {
     keyObj = Key; data = Data;
   }
 };
@@ -247,7 +247,7 @@ class objHash {
   objHashRec *getRec(synObject *keyObj);
 
   /// returns 1 if keyObj is in the hash, 0 if not
-  int isPresent(synObject *keyObj) {
+  inline int isPresent(synObject *keyObj) {
     return getRec(keyObj) ? 1 : 0;
   }
 
@@ -258,7 +258,7 @@ class objHash {
 
   /** if keyObj is in the hash, *data is set with the associated data
    * pointer.  Returns 1 if keyObj was found, 0 if not */
-  int getData(synObject *keyObj, void **data) {
+  inline int getData(synObject *keyObj, void **data) {
     objHashRec *rec = getRec(keyObj);
     if (rec) {
       *data = rec->data;

@@ -136,10 +136,10 @@ public:
   static void parseGLDisplayVariables(paramParser *p, synGLParams *params);
 
   // convenience functions
-  linkGLDisplay *getLinkDisplay(int i) {
+  inline linkGLDisplay *getLinkDisplay(int i) {
     return (linkGLDisplay *)(linkDisplays->list[i]);
   }
-  void removeLinkDisplay(linkGLDisplay *ld) {
+  inline void removeLinkDisplay(linkGLDisplay *ld) {
     linkDisplays->removePtr(ld);
   }
 

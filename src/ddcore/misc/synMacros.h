@@ -77,19 +77,19 @@ extern int nextClassID;
  */
 #define MAKE_COVER_FUNCTIONS(classname) \
 static int staticClassID;\
-static synObject *constructorCover(void){ \
+inline static synObject *constructorCover(void){ \
   return (synObject *) new classname;\
 }\
-static const char *staticClassName(void) {\
+inline static const char *staticClassName(void) {\
   return #classname;\
 }\
-virtual const char *className(void) const {\
+inline virtual const char *className(void) const {\
   return staticClassName();\
 }\
-virtual int classID(void) const {\
+inline virtual int classID(void) const {\
   return staticClassID;\
 }\
-virtual synObject *copy(void) const { \
+inline virtual synObject *copy(void) const { \
   synObject *m = new classname(*this);\
   return m;\
 }
@@ -122,13 +122,13 @@ virtual synObject *copy(void) const { \
  */
 #define MAKE_ABSTRACT_COVER_FUNCTIONS(classname) \
 static int staticClassID;\
-static const char *staticClassName(void) {\
+inline static const char *staticClassName(void) {\
   return #classname;\
 }\
-virtual const char *className(void) const {\
+inline virtual const char *className(void) const {\
   return staticClassName();\
 }\
-virtual int classID(void) const {\
+inline virtual int classID(void) const {\
   return staticClassID;\
 }
 
@@ -161,16 +161,16 @@ virtual int classID(void) const {\
  */
 #define MAKE_COVER_FUNCTIONS_NO_CONS(classname) \
 static int staticClassID;\
-static const char *staticClassName(void) {\
+inline static const char *staticClassName(void) {\
   return #classname;\
 }\
-virtual const char *className(void) const {\
+inline virtual const char *className(void) const {\
   return staticClassName();\
 }\
-virtual int classID(void) const {\
+inline virtual int classID(void) const {\
   return staticClassID;\
 }\
-virtual synObject *copy(void) const { \
+inline virtual synObject *copy(void) const { \
   fprintf(stderr, "%s::copy should not be called!\n", #classname);\
   fflush(stderr);\
   return NULL;\
@@ -180,13 +180,13 @@ virtual synObject *copy(void) const { \
  * in the class definition of a derived class of synObject.  See
  * the MAKE_COVER_FUNCTIONS documentation for an example. */
 #define DECLARE_PARENT_CLASS(parentClassname) \
-virtual int isOfType(int typeNum, int derivedOk) {\
+inline virtual int isOfType(int typeNum, int derivedOk) {\
   if (staticClassID == -1) setStaticClassID();\
   if (typeNum == staticClassID) return 1;\
   if (derivedOk) return parentClassname::isOfType(typeNum, 1);\
   return 0;\
 }\
-static int setStaticClassID(void) {\
+inline static int setStaticClassID(void) {\
   if (staticClassID < 0) {\
     parentClassname::setStaticClassID(); \
     staticClassID = nextClassID++; \
@@ -197,7 +197,7 @@ static int setStaticClassID(void) {\
 /** Like DECLARE_PARENT_CLASS, but for classes that use multiple inheritance
  * from 2 base classes. */
 #define DECLARE_PARENT_CLASSES(parentClass1, parentClass2) \
-virtual int isOfType(int typeNum, int derivedOk) {\
+inline virtual int isOfType(int typeNum, int derivedOk) {\
   if (typeNum == classID) return 1;\
   if (derivedOk) {\
     if (parentClass1::isOfType(typeNum, 1)) return 1;\
@@ -206,7 +206,7 @@ virtual int isOfType(int typeNum, int derivedOk) {\
   }\
   return 0;\
 }\
-static int setStaticClassID(void) {\
+inline static int setStaticClassID(void) {\
   if (staticClassID < 0) {\
     parentClass1::setStaticClassID();\
     parentClass2::setStaticClassID();\
@@ -218,7 +218,7 @@ static int setStaticClassID(void) {\
 /** Like DECLARE_PARENT_CLASS, but for classes that use multiple inheritance
  * from 3 base classes. */
 #define DECLARE_PARENT_CLASSES3(parentClass1, parentClass2, parentClass3) \
-virtual int isOfType(int typeNum, int derivedOk) {\
+inline virtual int isOfType(int typeNum, int derivedOk) {\
   if (typeNum == classID) return 1;\
   if (derivedOk) {\
     return (parentClass1::isOfType(typeNum, 1) || \
@@ -227,7 +227,7 @@ virtual int isOfType(int typeNum, int derivedOk) {\
   }\
   return 0;\
 }\
-static int setStaticClassID(void) {\
+inline static int setStaticClassID(void) {\
   if (staticClassID < 0) {\
     parentClass1::setStaticClassID();\
     parentClass2::setStaticClassID();\
@@ -320,7 +320,7 @@ void classname::deleteFreeList(void) {\
 #define DEFINE_ALLOCATION_OPERATORS(classname)\
 static classname *freeList;\
 static void deleteFreeList(void);\
-void *operator new(size_t size) {\
+inline void *operator new(size_t size) {\
     if (freeList) {\
       classname *temp = freeList;\
       freeList = freeList->next;\
@@ -332,7 +332,7 @@ void *operator new(size_t size) {\
       return (void *)temp;\
     }\
   }\
-void operator delete(void *obj) {\
+inline void operator delete(void *obj) {\
   ((classname *)obj)->next = freeList;\
   freeList = (classname *)obj;\
 }
@@ -342,7 +342,7 @@ void operator delete(void *obj) {\
  * or initializeUserPMDB functions, which are used by Darwin2K as
  * entry points for runtime libraries. */
 #define MAKE_C_DB_COVER(which) extern "C" {\
-int initializeUser##which##DB_C(void) {\
+inline int initializeUser##which##DB_C(void) {\
   return initializeUser##which##DB();\
 }} 
 

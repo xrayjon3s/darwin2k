@@ -56,7 +56,7 @@ public:
   int contactsInside;    
   double min[3], max[3];
 
-  contactPatch(int id) {
+  inline contactPatch(int id) {
     idx = id;
     mergeCW = mergeCCW = 0;
     a1 = a2 = 0;
@@ -69,7 +69,7 @@ public:
   int mergeCWPatch(contactPatch *other);
   int computeCentroid(void);
   int centroidMerge(contactPatch *other);
-  intersection *getIntersection(int i) { 
+  inline intersection *getIntersection(int i) { 
     return (intersection *)(ilist.list[i]);
   }
 

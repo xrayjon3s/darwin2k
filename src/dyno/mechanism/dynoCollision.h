@@ -104,7 +104,7 @@ public:
 
   /** adds 'o' to the list of objects that will be ignored by this
    * object when checking for collisions */
-  void addIgnoredObject(cdObject *o) {
+  inline void addIgnoredObject(cdObject *o) {
     if (!ignoreList) ignoreList = new ptrList;
     ignoreList->addPtr(o);
   }
@@ -325,7 +325,7 @@ public:
 		       void *userData = NULL);
 
   /// adds 'o' to the list of obstacles
-  int addObstacle(cdPolyhedronObstacle *o) {
+  inline int addObstacle(cdPolyhedronObstacle *o) {
     obstacles->addPtr(o);
     return addObject(o);
   }
@@ -342,12 +342,12 @@ public:
   int createPairs(void);
 
   /// returns the i'th obstacle
-  cdPolyhedronObstacle *getObstacle(int i) { 
+  inline cdPolyhedronObstacle *getObstacle(int i) { 
     return (cdPolyhedronObstacle *)(obstacles->list[i]);
   }
 
   /// returns the i'th object
-  cdObject *getObject(int i) { return (cdObject *)(objects->list[i]); }
+  inline cdObject *getObject(int i) { return (cdObject *)(objects->list[i]); }
 
   /** convenience function for freeing the oiList returned by 
    * computeIntersections. */
@@ -359,8 +359,12 @@ protected:
   int addObject(cdObject *o);
   int addObjects(ptrList *p);
 
-  cdPair *getContactPair(int i) { return (cdPair *)(contactPairs->list[i]); }
-  cdPair *getCheckPair(int i) { return (cdPair *)(checkPairs->list[i]); }
+  inline cdPair *getContactPair(int i) { 
+    return (cdPair *)(contactPairs->list[i]); 
+  }
+  inline cdPair *getCheckPair(int i) { 
+    return (cdPair *)(checkPairs->list[i]); 
+  }
 };
 
 typedef int (userContactCB)(void *userData, cdObjectIntersection *cdoi);
@@ -520,16 +524,16 @@ class dynoContactor : public dynoComponent {
   int removeObject(cdRecord *rec);
 
   /// returns the number of contacts
-  int numContacts(void) const { return contacts.n; }
+  inline int numContacts(void) const { return contacts.n; }
 
   /// returns the i'th contact
-  dynoContact *getContact(int i) { return (dynoContact *)contacts(i); }
+  inline dynoContact *getContact(int i) { return (dynoContact *)contacts(i); }
 
   /// returns the number of cdRecords
-  int numRecords(void) const { return recs.n; };
+  inline int numRecords(void) const { return recs.n; };
 
   /// returns the ith cdRecord
-  cdRecord *getRecord(int i) { return (cdRecord *)recs(i); }
+  inline cdRecord *getRecord(int i) { return (cdRecord *)recs(i); }
   
   /// checks objects for collisions, but doesn't compute contacts
   int checkCollisions(int onlyFirst = 1);
@@ -740,7 +744,7 @@ public:
   int active;
 
   /// constructor
-  dynoContact(void) { 
+  inline dynoContact(void) { 
     sliding = 0; l = NULL; ; patch = NULL; 
     contactObj = NULL; cdr1 = cdr2 = NULL;
     next = NULL;

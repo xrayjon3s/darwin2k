@@ -107,14 +107,14 @@ class ptrList;
 class svAtom {
   friend svTripleResult;
 protected:
-  virtual ~svAtom(void) { 
+  inline virtual ~svAtom(void) { 
     if (myMem) {
       if (flags) delete [] flags; 
       if (vars) delete [] vars; 
     }
   }
   int refCnt;
-  svAtom &operator=(svAtom &other) {
+  inline svAtom &operator=(svAtom &other) {
     // this is here to *prevent* copies from happening.
     return *this;
   }
@@ -130,14 +130,14 @@ public:
   char *flags;
   int *vars;
 
-  svAtom(void) { 
+  inline svAtom(void) { 
     refCnt = 0; dirty = 1; name = NULL; flags = NULL; vars = NULL;
     vcnt = 0;
   }
 
-  int numRefs(void) { return refCnt; }
-  void ref(void) { refCnt++; }
-  void unref(void) { 
+  inline int numRefs(void) { return refCnt; }
+  inline void ref(void) { refCnt++; }
+  inline void unref(void) { 
     if (--refCnt <= 0) {
 #if DYNO_SVAL_DEBUG
       if (name) logPrintf(" %s", name);
@@ -148,8 +148,8 @@ public:
     }
   }
 
-  virtual void eval(int onlyConst = 0) { dirty = 0; }
-  virtual int updateFlags(void) { dirty = 0; computeVars(); return 1; }
+  inline virtual void eval(int onlyConst = 0) { dirty = 0; }
+  inline virtual int updateFlags(void) { dirty = 0; computeVars(); return 1; }
   virtual int resize(int newSize) = 0; // returns 1 if array pointers changed
   virtual int computeVars(void);
 
@@ -201,18 +201,18 @@ public:
   }
   virtual void setDirtyFlag(void) { dirty = 1; }
 
-  void clearFlags(void) { 
+  inline void clearFlags(void) { 
     if (flags) {
       bzero(flags, n*sizeof(char)); 
       vars[0] = -1;
       vcnt = 0;
     }
   }
-  void copyFlags(svAtom *s) {
+  inline void copyFlags(svAtom *s) {
     if (s->flags) bcopy(s->flags, flags, n*sizeof(char));
     else bzero(flags, n*sizeof(char));
   }
-  void unionFlags(svAtom *s) {
+  inline void unionFlags(svAtom *s) {
     if (!s->flags) return;
     for (int i = 0; i < n; i++) {
       if (s->flags[i]) flags[i] = 1;
@@ -258,7 +258,7 @@ inline void printDirty2(svAtom *s) {
 class svScalar : public svAtom {
 protected:
   ~svScalar(void);
-  svScalar &operator=(svScalar &other) {
+  inline svScalar &operator=(svScalar &other) {
     // this method is defined as protected to prevent users from calling
     // it. we're defining it in the first place so that the default
     // memcpy() won't be called
@@ -290,7 +290,7 @@ public:
 class svTriple : public svAtom {
 protected:
   ~svTriple(void);
-  svTriple &operator=(svTriple &other) { 
+  inline svTriple &operator=(svTriple &other) { 
     // this is defined to prevent actual assignments, as we don't want
     // a bcopy to happen
     return *this;
@@ -323,11 +323,11 @@ public:
   svAtom *s;
   svScalarOp(int n) : svScalar(n) {}
 
-  virtual void setDirtyFlag(void) { 
+  inline virtual void setDirtyFlag(void) { 
     dirty = 1; 
     setDirtyFlag2(this, s, 1);
   }
-  svScalarOp &operator=(svScalarOp &other) {
+  inline svScalarOp &operator=(svScalarOp &other) {
     // this is here to *prevent* copies from happening.
     return *this;
   }
@@ -347,7 +347,7 @@ protected:
     }
   }
 
-  virtual int updateFlags(void) {
+  inline virtual int updateFlags(void) {
 #if DYNO_SVAL_DEBUG
     if (svalVerboseLevel >= SO_DEBUG) {
       printName();
@@ -368,7 +368,7 @@ protected:
     return 1;
   }
 
-  virtual int resize(int newSize) {
+  inline virtual int resize(int newSize) {
     if (s && s->n != newSize) {
       s->resize(newSize);
     }
@@ -382,19 +382,19 @@ protected:
 class svTripleOp : public svTriple {
 public:
   svAtom *s;   // child expr
-  svTripleOp(int n) : svTriple(n) {}
+  inline svTripleOp(int n) : svTriple(n) {}
 
-  virtual void setDirtyFlag(void) { 
+  inline virtual void setDirtyFlag(void) { 
     dirty = 1; 
     setDirtyFlag2(this, s, 1);
   }
-  svTripleOp &operator=(svTripleOp &other) {
+  inline svTripleOp &operator=(svTripleOp &other) {
     // this is here to *prevent* copies from happening.
     return *this;
   }
 
 protected:
-  ~svTripleOp(void) { 
+  inline ~svTripleOp(void) { 
     if (s) {
 #if DYNO_SVAL_DEBUG
       logPrintf("svTripleOp: ");
@@ -406,7 +406,7 @@ protected:
     }
   }
 
-  virtual int updateFlags(void) {
+  inline virtual int updateFlags(void) {
 #if DYNO_SVAL_DEBUG
     if (svalVerboseLevel >= SO_DEBUG) {
       printName();
@@ -427,7 +427,7 @@ protected:
     return 1;
   }
 
-  virtual int resize(int newSize) {
+  inline virtual int resize(int newSize) {
     int retval;
     if (s && s->n != newSize) {
       retval = s->resize(newSize);
@@ -445,10 +445,12 @@ public:
     s = NULL; myMem = 0; max = n = N;
   }
 
-  virtual void eval(int onlyConst = 0) { if (s && s->dirty) s->eval(); dirty = 0; }
+  inline virtual void eval(int onlyConst = 0) { 
+    if (s && s->dirty) s->eval(); dirty = 0; 
+  }
   virtual void printExpr(void);
 
-  svScalarResult &operator=(svScalar &other) {
+  inline svScalarResult &operator=(svScalar &other) {
     if (s) {
 #if DYNO_SVAL_DEBUG
       logPrintf("svScalarResult::operator=: uref'ing %s\n",
@@ -461,7 +463,7 @@ public:
     return *this;
   }
 
-  svScalarResult &operator=(int zero) {
+  inline svScalarResult &operator=(int zero) {
     if (s) {
 #if DYNO_SVAL_DEBUG
       logPrintf("svScalarResult::operator=: uref'ing %s\n",
@@ -474,7 +476,7 @@ public:
     return *this;
   }
 
-  virtual int updateFlags(void) { 
+  inline virtual int updateFlags(void) { 
     int retval = 1;
 #if DYNO_SVAL_DEBUG
     if (svalVerboseLevel >= SO_DEBUG) {
@@ -513,7 +515,7 @@ public:
   ptrList *signs; // for p
   int sign;       // for s; 1 = +, 0 = -
 
-  svTripleResult(int N = 0) : svTripleOp(0) {
+  inline svTripleResult(int N = 0) : svTripleOp(0) {
     s = NULL; p = NULL; max = n = N; signs = NULL;
     myMem = 0; 
   }
@@ -535,7 +537,7 @@ public:
   void removeAll(void);
 
   virtual int updateFlags(void);
-  virtual int isSet(void) const { 
+  inline virtual int isSet(void) const { 
     return (s != NULL || (p != NULL && p->n > 0)); 
   }
 };
@@ -548,7 +550,8 @@ public:
   double *d;
   int sign;  // for S; 1 = plus, 0 = minus
 
-  svScalarAddition(svScalar *S, double *D, int Sign) : svScalarOp(S->n) { 
+  inline svScalarAddition(svScalar *S, double *D, int Sign) : 
+    svScalarOp(S->n) { 
     s = S; d = D; s->ref();
     copyFlags(s);
     flags[0] = 1;
@@ -560,7 +563,7 @@ public:
   virtual void eval(int onlyConst = 0);
   virtual void printExpr(void);
 
-  virtual int updateFlags(void) {
+  inline virtual int updateFlags(void) {
 #if DYNO_SVAL_DEBUG
     if (svalVerboseLevel >= SO_DEBUG) {
       printName();
@@ -584,7 +587,7 @@ public:
 /// adds two svScalars
 class svScalarAddition2 : public svScalarOp {
 protected:
-  ~svScalarAddition2(void) { 
+  inline ~svScalarAddition2(void) { 
 #if DYNO_SVAL_DEBUG
     logPrintf("svScalarAddition2: ");
     if (name) logPrintf("%s ", name);
@@ -597,7 +600,7 @@ protected:
 public:
   svScalar *s2;
 
-  svScalarAddition2(svScalar *S, svScalar *S2) : svScalarOp(S->n) { 
+  inline svScalarAddition2(svScalar *S, svScalar *S2) : svScalarOp(S->n) { 
     s = S; s2 = S2; s->ref(); s2->ref();
     copyFlags(s);
     unionFlags(s2);
@@ -606,12 +609,12 @@ public:
 
   virtual void eval(int onlyConst = 0);
   virtual void printExpr(void);
-  virtual void setDirtyFlag(void) { 
+  inline virtual void setDirtyFlag(void) { 
     dirty = 1; 
     setDirtyFlag2(this, s, 1);
     setDirtyFlag2(this, s2, 1);
   }
-  virtual int updateFlags(void) {
+  inline virtual int updateFlags(void) {
 #if DYNO_SVAL_DEBUG
     if (svalVerboseLevel >= SO_DEBUG) {
       printName();
@@ -633,7 +636,7 @@ public:
     return retval;
   }
 
-  virtual int resize(int newSize) {
+  inline virtual int resize(int newSize) {
     if (s && s->n != newSize) s->resize(newSize);
     if (s2 && s2->n != newSize) s2->resize(newSize);
     return svScalar::resize(newSize);
@@ -646,7 +649,7 @@ class svScalarMultiplication : public svScalarOp {
 public:
   double *d;
 
-  svScalarMultiplication(svScalar *S, double *D) : svScalarOp(S->n) { 
+  inline svScalarMultiplication(svScalar *S, double *D) : svScalarOp(S->n) { 
     s = S; d = D; s->ref();
     copyFlags(s);
     computeVars();
@@ -662,7 +665,7 @@ class svDotProduct : public svScalarOp {
 public:
   triple *t;
 
-  svDotProduct(svTriple *S, triple *T) : svScalarOp(S->n) { 
+  inline svDotProduct(svTriple *S, triple *T) : svScalarOp(S->n) { 
     s = S; t = T; s->ref();
     copyFlags(s);
     computeVars();
@@ -678,7 +681,7 @@ class svMultOp1 : public svTripleOp {
 public:
   double *d;
 
-  svMultOp1(svTriple *S, double *D) : svTripleOp(S->n) { 
+  inline svMultOp1(svTriple *S, double *D) : svTripleOp(S->n) { 
     s = S; d = D; s->ref(); 
     copyFlags(s);
     computeVars();
@@ -693,7 +696,7 @@ class svMultOp2 : public svTripleOp {
 public:
   triple *t;
 
-  svMultOp2(triple *T, svScalar *S) : svTripleOp(S->n) { 
+  inline svMultOp2(triple *T, svScalar *S) : svTripleOp(S->n) { 
     t = T; s = S; s->ref();
     copyFlags(s);
     computeVars();
@@ -708,7 +711,7 @@ class svDivOp : public svTripleOp {
 public:
   double *d;
 
-  svDivOp(svTriple *S, double *D) : svTripleOp(S->n) { 
+  inline svDivOp(svTriple *S, double *D) : svTripleOp(S->n) { 
     s = S; d = D; s->ref(); 
     copyFlags(s);
     computeVars();
@@ -725,7 +728,7 @@ class svTripleBinOp : public svTripleOp {
 public:
   triple *t;
 
-  svTripleBinOp(svTriple *S, triple *T) : svTripleOp(S->n) { 
+  inline svTripleBinOp(svTriple *S, triple *T) : svTripleOp(S->n) { 
     t = T; s = S; s->ref();
     copyFlags(s);
     computeVars();
@@ -736,7 +739,7 @@ public:
 class svTripleCP : public svTripleBinOp {
 public:
 
-  svTripleCP(svTriple *S, triple *T) : svTripleBinOp(S, T) { }
+  inline svTripleCP(svTriple *S, triple *T) : svTripleBinOp(S, T) { }
 
   virtual void eval(int onlyConst = 0);
   virtual void printExpr(void);
@@ -746,7 +749,7 @@ public:
 class svTripleRevCP : public svTripleBinOp {
 public:
 
-  svTripleRevCP(svTriple *S, triple *T) : svTripleBinOp(S, T) { }
+  inline svTripleRevCP(svTriple *S, triple *T) : svTripleBinOp(S, T) { }
 
   virtual void eval(int onlyConst = 0);
   virtual void printExpr(void);
@@ -756,14 +759,14 @@ public:
 class svTripleAdd : public svTripleBinOp {
 public:
 
-  svTripleAdd(svTriple *S, triple *T) : svTripleBinOp(S, T) { 
+  inline svTripleAdd(svTriple *S, triple *T) : svTripleBinOp(S, T) { 
     flags[0] = 1;
     computeVars();
   }
 
   virtual void eval(int onlyConst = 0);
   virtual void printExpr(void);
-  virtual int updateFlags(void) {
+  inline virtual int updateFlags(void) {
     int retval = svTripleBinOp::updateFlags();
     flags[0] = 1;
     computeVars();
@@ -775,14 +778,14 @@ public:
 class svTripleSub : public svTripleBinOp {
 public:
 
-  svTripleSub(svTriple *S, triple *T) : svTripleBinOp(S, T) { 
+  inline svTripleSub(svTriple *S, triple *T) : svTripleBinOp(S, T) { 
     flags[0] = 1;
     computeVars();
   }
 
   virtual void eval(int onlyConst = 0);
   virtual void printExpr(void);
-  virtual int updateFlags(void) {
+  inline virtual int updateFlags(void) {
     int retval = svTripleBinOp::updateFlags();
     flags[0] = 1;
     computeVars();
@@ -794,13 +797,13 @@ public:
 class svTripleRevSub : public svTripleBinOp {
 public:
 
-  svTripleRevSub(svTriple *S, triple *T) : svTripleBinOp(S, T) {
+  inline svTripleRevSub(svTriple *S, triple *T) : svTripleBinOp(S, T) {
     flags[0] = 1;
   }
 
   virtual void eval(int onlyConst = 0);
   virtual void printExpr(void);
-  virtual int updateFlags(void) {
+  inline virtual int updateFlags(void) {
     int retval = svTripleBinOp::updateFlags();
     flags[0] = 1;
     computeVars();
@@ -813,7 +816,7 @@ public:
 /// computes the sum or difference of two s-vals
 class svTripleBinOp2 : public svTripleOp {
 protected:
-  ~svTripleBinOp2(void) { 
+  inline ~svTripleBinOp2(void) { 
 #if DYNO_SVAL_DEBUG
     logPrintf("svTripleBinOp2: ");
     if (name) logPrintf("%s ", name);
@@ -828,7 +831,8 @@ public:
   svTriple *s2;
   svOpEnum op;
 
-  svTripleBinOp2(svOpEnum Op, svTriple *A, svTriple *B) : svTripleOp(B->n) { 
+  inline svTripleBinOp2(svOpEnum Op, svTriple *A, svTriple *B) : 
+    svTripleOp(B->n) { 
     op = Op; s = A; s2 = B; s->ref(); s2->ref();
     computeFlagsAndVars();
   }
@@ -836,14 +840,14 @@ public:
 
   virtual void eval(int onlyConst = 0);
   virtual void printExpr(void);
-  virtual void setDirtyFlag(void) { 
+  inline virtual void setDirtyFlag(void) { 
     dirty = 1; 
     setDirtyFlag2(this, s, 1);
     setDirtyFlag2(this, s2, 1);
   }
   void computeFlagsAndVars(void);
 
-  virtual int updateFlags(void) {
+  inline virtual int updateFlags(void) {
 #if DYNO_SVAL_DEBUG
     if (svalVerboseLevel >= SO_DEBUG) {
       printName();
@@ -862,7 +866,7 @@ public:
     return retval;
   }
 
-  virtual int resize(int newSize) {
+  inline virtual int resize(int newSize) {
     if (s && s->n != newSize) s->resize(newSize);
     if (s2 && s2->n != newSize) s2->resize(newSize);
     return svTriple::resize(newSize);
@@ -875,7 +879,7 @@ class svTripleMatrixMult : public svTripleOp {
 public:
   matrix *m;
 
-  svTripleMatrixMult(matrix *M, svTriple *S) : svTripleOp(S->n) { 
+  inline svTripleMatrixMult(matrix *M, svTriple *S) : svTripleOp(S->n) { 
     s = S; m = M; s->ref();
     copyFlags(s);
     computeVars();

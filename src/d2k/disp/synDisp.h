@@ -91,12 +91,12 @@ public:
   virtual void viewAll(void) = 0;
 
   // convenience functions
-  objDisplay *getObjDisplay(int i) {
+  inline objDisplay *getObjDisplay(int i) {
     return (objDisplay *)(objDisplays->list[i]);
   }
   inline objDisplay *getObjDisplay(void *object);
 
-  configuration *getCfg(int i) { return (configuration *)cfgs(i); }
+  inline configuration *getCfg(int i) { return (configuration *)cfgs(i); }
 };
 
 

@@ -105,12 +105,12 @@ public:
   int clearTerrain(void);
 
   /// Returns the cdPolyhedonObstacle corresponding to the i'th terrain object
-  cdPolyhedronObstacle *getTerrainObj(int i) {
+  inline cdPolyhedronObstacle *getTerrainObj(int i) {
     return getTerrainRec(i)->o;
   }
 
   /// Returns the cdRecord for the i'th terrain object
-  cdRecord *getTerrainRec(int i) {
+  inline cdRecord *getTerrainRec(int i) {
     return (cdRecord *)terrainRecs(i);
   }
 };
@@ -208,7 +208,7 @@ public:
 				       long seed = -1);
 
   /// converts from map to world coordinates
-  triple toWorld(const triple &xmap) {
+  inline triple toWorld(const triple &xmap) {
     return q*xmap*(~q) + origin;
   }
   

@@ -50,7 +50,7 @@ public:
   cdObject *o1, *o2;
   ptrList triIntersections; // list of intersections between triangles
 
-  cdObjectIntersection(cdObject *O1 = NULL, cdObject *O2 = NULL) {
+  inline cdObjectIntersection(cdObject *O1 = NULL, cdObject *O2 = NULL) {
     o1 = O1; o2 = O2;
   }
   ~cdObjectIntersection(void);
@@ -65,26 +65,26 @@ public:
   iTri *t;
   int id;
 
-  edge(void) { i1 = i2 = 0; }
+  inline edge(void) { i1 = i2 = 0; }
 
-  edge(const triple &pt1, const triple &pt2, iTri *T, int ID) {
+  inline edge(const triple &pt1, const triple &pt2, iTri *T, int ID) {
     set(pt1, pt2, T, ID);
   }
 
-  edge(const triple &pt1, const triple &pt2, 
+  inline edge(const triple &pt1, const triple &pt2, 
        double p1[2], double p2[2], 
        iTri *T, int ID) {
     set(pt1, pt2, p1, p2, T, ID);
   }
 
-  void set(const triple &pt1, const triple &pt2, iTri *T, int ID) {
+  inline void set(const triple &pt1, const triple &pt2, iTri *T, int ID) {
     pt[0] = pt1; pt[2] = pt2; t = T;
     dir = pt2-pt1;
     id = ID;
     i1 = i2 = 0;
   }
 
-  void set(const triple &pt1, const triple &pt2, 
+  inline void set(const triple &pt1, const triple &pt2, 
 	   double p1[2], double p2[2], 
 	   iTri *T, int ID) {
     t = T;
@@ -98,12 +98,12 @@ public:
     pp[1][0] = p2[1];
     i1 = i2 = 0;
   }
-  void transformWorldCoords(const matrix &r, const triple &T) {
+  inline void transformWorldCoords(const matrix &r, const triple &T) {
     dir = r*dir;
     pt[0] = r*pt[0] + T;
     pt[1] = r*pt[1] + T;
   }
-  void transformWorldCoords(const tmatrix &T) {
+  inline void transformWorldCoords(const tmatrix &T) {
     pt[0] = T*pt[0];
     pt[1] = T*pt[1];
     dir = pt[1]-pt[0];
@@ -124,10 +124,10 @@ public:
   int axis;        // axis of projection
 
   DEFINE_ALLOCATION_OPERATORS(iTri);
-  ~iTri(void) {  }
+  inline ~iTri(void) {  }
 
   // p1-p3 should be supplied in ccw order
-  iTri(const triple &p1, const triple &p2, const triple &p3) {
+  inline iTri(const triple &p1, const triple &p2, const triple &p3) {
     bpt[0] = p1; bpt[1] = p2; bpt[2] = p3;
     bcopy(bpt, pt, 3*sizeof(triple));
     computeEquation();
@@ -135,7 +135,7 @@ public:
     next = 0;
   }
   void computeWorldCoords(const matrix &r, const triple &t);
-  void computeEquation(void) {
+  inline void computeEquation(void) {
     n = (pt[1]-pt[0]) ^ (pt[2]-pt[1]);
     n.normalize();
     d = pt[0]*n;
@@ -144,7 +144,7 @@ public:
   int isInside(double p[2]);
   int isInside(const triple &pt);
   void makeEdges(void);
-  int isOnPlane(triple &p) {
+  inline int isOnPlane(triple &p) {
     return fabs(p*n - d) < 1e-4;
   }
   void transformWorldCoords(const matrix &r, const triple &t);
@@ -173,8 +173,8 @@ public:
 
   DEFINE_ALLOCATION_OPERATORS(intersection);
 
-  intersection(const triple &Pt, double *P, edge *E1, edge *E2, double D,
-	       iTri *T1, iTri *T2) {
+  inline intersection(const triple &Pt, double *P, edge *E1, edge *E2, 
+		      double D, iTri *T1, iTri *T2) {
     pt = Pt;
     if (P) {
       p[0] = P[0];
@@ -193,7 +193,7 @@ public:
     order = -1;
   }
 
-  intersection(const triple &Pt, edge *E, iTri *T, double D,
+  inline intersection(const triple &Pt, edge *E, iTri *T, double D,
 	       iTri *T1, iTri *T2) {
     pt = Pt;
     e1 = E;
@@ -208,7 +208,7 @@ public:
     n2 = nb2 = t2->n;
     order = -1;
   }
-  void transformWorldCoords(const matrix &r, const triple &T) {
+  inline void transformWorldCoords(const matrix &r, const triple &T) {
     pt = r*pt + T;
     n1 = r*nb1;
     n2 = r*nb2;
