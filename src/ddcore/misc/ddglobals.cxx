@@ -1,6 +1,11 @@
 #define D2K_INTERNAL
 #include <systemIncs.h>
 #include <paramParser.h>
+#include <synObject.h>
+
+// from synObject stuff
+DEFINE_CLASS_ID(synObject);  
+int nextClassID;
 
 // matrix stuff 
 int ludVerboseLevel = SO_WARNINGS;

@@ -22,7 +22,7 @@
 
 #include <dynoLocal.h> 
 #pragma hdrstop
-#include <geometry.h>
+#include <dynoGeometry.h>
 
 #define DEFAULT(color) (color ? color : G_WHITE)
 

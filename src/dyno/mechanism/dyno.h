@@ -360,7 +360,7 @@ public:
   part *getPart(int i) { return (part *)(parts->list[i]); }
   part *getPart(const char *name);
   connector *getConnector(int i) { return (connector *)(connectors->list[i]); }
-  mechanism *connectParts(void);
+  mechanism *connectParts(int mechVerboseLevel = SO_WARNINGS);
   void merge(assembly *other);
   int numParts(void) const { return parts->n; }
 };

@@ -27,8 +27,6 @@
 #include <synDB.h>
 #include <evComponent.h>
 
-int nextClassID = 0;
-DEFINE_CLASS_ID(synObject);
 DEFINE_CLASS_ID(evComponent);
 synDB theSynDB;
 

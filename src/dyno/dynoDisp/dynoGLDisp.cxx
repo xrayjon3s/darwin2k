@@ -90,6 +90,8 @@ DEFINE_CLASS_ID(dynoGLDisplay);
 DEFINE_CLASS_ID(linkGLDisplay);
 DEFINE_CLASS_ID(objGLDisplay);
 
+int formsInitialized = 0;
+
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -132,7 +134,7 @@ dynoGLDisplay::dynoGLDisplay(int Xsize, int Ysize,
 	       "name");
   fl_get_glcanvas_attributes(glform->glScene, readBuf);
 
-  if (gldispVerboseLevel >= SO_DEBUG) {
+  if (verboseLevel >= SO_DEBUG) {
     for (int i = 0; readBuf[i] != None; i++) {
       printf("readBuf[%d] = %d\n", i, readBuf[i]);
     }
@@ -187,7 +189,7 @@ void dynoGLDisplay::setUpScene(void) {
 
   // Set up the model positions (modelview matrix stack)
   glMatrixMode( GL_MODELVIEW ); 
-  if (gldispVerboseLevel >= SO_INFO) {
+  if (verboseLevel >= SO_INFO) {
     PRINT_TRIPLE(params.eyePos);
     PRINT_TRIPLE(params.lookAt);
   }
@@ -211,12 +213,12 @@ void dynoGLDisplay::setUpScene(void) {
   glEnable(GL_LIGHTING); 
 
   if (params.smoothShading) {
-    if (gldispVerboseLevel >= SO_INFO) {
+    if (verboseLevel >= SO_INFO) {
       logPrintf("using smooth shading\n");
     }
     glShadeModel(GL_SMOOTH);
   } else {
-    if (gldispVerboseLevel >= SO_INFO) {
+    if (verboseLevel >= SO_INFO) {
       logPrintf("using flat shading\n");
     }
     glShadeModel(GL_FLAT);
@@ -291,7 +293,7 @@ void dynoGLDisplay::parseGLDisplayVariables(paramParser *p,
   p->getDouble("nearClip", params->nearClip, 1);
   p->getDouble("farClip", params->farClip, 1);
   p->getDouble("fov", params->fov, 1);
-  p->getInt("verboseLevel", gldispVerboseLevel, 1);
+  p->getInt("verboseLevel", verboseLevel, 1);
   p->getInt("smoothShading", params->smoothShading, 1);
   p->getInt("useLowDetail", params->useLowDetail, 1);
   p->getInt("drawWorldAxes", params->drawWorldAxes, 1);
@@ -364,14 +366,14 @@ int dynoGLDisplay::saveFrame(const char *filename, int saveRange) {
   }
   
   if (!writePPM(xsize, ysize, pixbuf, filename)) {
-    if (gldispVerboseLevel >= SO_ERRORS) {
+    if (verboseLevel >= SO_ERRORS) {
       logError("dynoGLDisplay::saveFrame");
       logPrintf("  couldn't open file %s for output.\n", filename);
     }
     return 0;
   }
 
-  if (gldispVerboseLevel >= SO_WARNINGS) {
+  if (verboseLevel >= SO_WARNINGS) {
     logPrintf("wrote color image %s\n", filename);
   }
   if (saveRange) {
@@ -390,13 +392,13 @@ int dynoGLDisplay::saveFrame(const char *filename, int saveRange) {
     fname[strlen(fname)-2] = 'g';
   
     if (!writePGM(xsize, ysize, pixbuf, fname)) {
-      if (gldispVerboseLevel >= SO_ERRORS) {
+      if (verboseLevel >= SO_ERRORS) {
 	logError("dynoGLDisplay::saveFrame");
 	logPrintf("  couldn't open file %s for output.\n", fname);
       }
       return 0;
     }
-    if (gldispVerboseLevel >= SO_WARNINGS) {
+    if (verboseLevel >= SO_WARNINGS) {
       logPrintf("wrote range image %s\n", filename);
     }
   }
@@ -478,7 +480,7 @@ int dynoGLDisplay::loadProjectionMatrix(void) {
 int dynoGLDisplay::setSize(int x, int y) {
   xsize = x;
   ysize = y;
-  if (gldispVerboseLevel >= SO_INFO) {
+  if (verboseLevel >= SO_INFO) {
     logPrintf("dynoGLDisplay: resizing to %dx%d\n", x, y);
   }
   loadProjectionMatrix();
@@ -696,7 +698,6 @@ void glSceneCB(FL_OBJECT *obj, long dummy) {}
 
 int dynoGLDisplay::canvasKeyCB(FL_OBJECT *ob, Window win, int w, int h, 
 			    XEvent *xev, void *ud) {
-  extern int patchDebugCount, constraintDebugCount;
   XKeyEvent *ev = (XKeyEvent *) xev;
   dynoGLDisplay *disp = (dynoGLDisplay *)ud;
 
@@ -716,8 +717,7 @@ int dynoGLDisplay::canvasKeyCB(FL_OBJECT *ob, Window win, int w, int h,
       break;
 
     case KEY_A:
-      logPrintf("patchDebugCount: %d\n", patchDebugCount);
-      logPrintf("constraintDebugCount: %d\n", constraintDebugCount);
+      // nuthin
       break;
 
     case KEY_P:

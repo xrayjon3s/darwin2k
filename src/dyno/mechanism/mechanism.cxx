@@ -1081,10 +1081,30 @@ int mechanism::evaluateEquations(int onlyConst) {
   setDirtyFlags();
   setDynamicValues();
 
-  root->evaluateEquations(onlyConst);
+  // evaluate root link's equations
   if (baseType != FIXED_BASE) {
+    root->FS->eval(onlyConst);
+    root->NS->eval(onlyConst);
     if (xDotDot) xDotDot->eval(onlyConst);
     if (omegaDot) omegaDot->eval(onlyConst);
+  }
+
+  // evaluate joint equations
+  for (i = 0; i < numJoints(); i++) {
+    if (!getJoint(i)->evaluateEquations(onlyConst)) {
+      logError("mechanism::evaluateEquations");
+      logPrintf("  joint %d failed to evaluate equations\n", i);
+      return 0;
+    }
+  }
+
+  // evaluate children's equations
+  for (i = 0; i < numChildren(); i++) {
+    if (!getChild(i)->evaluateEquations(onlyConst)) {
+      logError("mechanism::evaluateEquations");
+      logPrintf("  child %d failed to evaluate equations\n", i);
+      return 0;
+    }
   }
 
   switch(baseType) {
@@ -1100,6 +1120,8 @@ int mechanism::evaluateEquations(int onlyConst) {
     break;
 
   case FREE_BASE:
+    if (xDotDot) xDotDot->eval(onlyConst);
+    if (omegaDot) omegaDot->eval(onlyConst);
     for (i = 0; i < 3; i++) {
       if (!onlyConst) {
 	M.setRow(i, root->FS->v[i]+1);

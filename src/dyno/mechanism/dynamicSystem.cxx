@@ -757,7 +757,7 @@ void dynamicSystem::printDynamics(int printValue) const{
 // controller-related stuff
 //
 //////////////////////////////////////////////////////////////////////
-int update(int &violated) {
+int dynamicSystem::update(int &violated) {
   // calls update() for synObjects that need it - maybe just a hook?
  // FINISH
   violated = 0;
@@ -778,6 +778,23 @@ int dynamicSystem::computeTorqueCommand(double currentTime, double dt) {
 
   for (i = 0; i < parentMechs->n; i++) {
     *(getParent(i)->Ts) = 0;
+  }
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int dynamicSystem::computeTorqueCommand(double currentTime, double dt)
+//
+//////////////////////////////////////////////////////////////////////
+int dynamicSystem::computeAccelerationCommand(double currentTime, double dt) {
+  int i;
+
+  // FINISH
+  needAccComputed = 1;
+
+  for (i = 0; i < parentMechs->n; i++) {
+    getParent(i)->acc = 0;
   }
   return 1;
 }

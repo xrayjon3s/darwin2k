@@ -199,7 +199,7 @@ int rotateTree(link *newParent) {
 // mechanism *assembly::connectParts(void)
 //
 /////////////////////////////////////////////////////////////////////////////
-mechanism *assembly::connectParts(void) {
+mechanism *assembly::connectParts(int verboseLevel) {
   part *p, *p2;
   connector *c, *c2;
   connection *cn;
@@ -210,6 +210,7 @@ mechanism *assembly::connectParts(void) {
   double dtemp;
 
   mechanism *mech = new mechanism;
+  mech->verboseLevel = verboseLevel;
 
   // first, connect all parts
 #ifdef DEBUG
@@ -385,7 +386,7 @@ mechanism *assembly::connectParts(void) {
     mech->findRoot();
     mech->setRoot(root->l);
   } else {
-    logWarning("assembly::connectP10arts");
+    logWarning("assembly::connectParts");
     logPrintf("  assembly's root not set.\n");
     for (i = 0; i < parts->n; i++) {
       p = getPart(i);

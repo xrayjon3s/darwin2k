@@ -1,4 +1,5 @@
 SUBDIRS = \
  mechanism\
- dynoDisp
+ dynoDisp\
+ test
 
