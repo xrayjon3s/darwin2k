@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: synGLDisp.cxx,v 1.64 2002/02/02 06:58:13 xrayjones Exp $
+//   $Id: synGLDisp.cxx,v 1.65 2002/02/05 02:05:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: synGLDisp.cxx,v $
+//   Revision 1.65  2002/02/05 02:05:23  xrayjones
+//   Fixed display problems
+//
 //   Revision 1.64  2002/02/02 06:58:13  xrayjones
 //   *** empty log message ***
 //
@@ -1219,6 +1222,11 @@ synDisplay *initDisplay(d2kSimulator *sim, ptrList *cfgs,
     pushedContext = 1;
   }
   synDisp->setUpScene();
+
+  for (i = 0 ; i < cfgs->n; i++) {
+    configuration *cfg = (configuration *)(cfgs->list[i]);
+    synDisp->addCfg(cfg);
+  }
   
 #if 0
   if (synDisp->displayPoints) {

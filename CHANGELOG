@@ -46,8 +46,6 @@
 - Added more documentation
 - Optional computation of internal forces at all connections between parts, to
   facility structural analysis
-- Revived roverEvaluator and added functionality
-- Added functionality to terrainGenerator module
 - Added angledHollowTube module
 - Added stress calculation routines to linkForce.cxx
 - PM accurately tracks number of active evaluators
@@ -99,7 +97,7 @@
 0.82.8 - December 19, 2000
 ==========================
 - Fixed errors in INSTALL file
-- Changed directory structure in preparation for rewriting & extracting
+                       z- Changed directory structure in preparation for rewriting & extracting
   dynamic simulation code
 
 0.82.7 - November 19, 2000

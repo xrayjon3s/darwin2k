@@ -1,5 +1,5 @@
 if D2KXFORMS
-GLTESTPROGS = displayCfgGL ctestGL ttestGL
+GLTESTPROGS = displayCfgGL ctestGL 
 else
 GLTESTPROGS =
 endif
@@ -41,11 +41,6 @@ ctestGL_LDADD   = \
 #wtestGL_LDFLAGS = -export-dynamic
 #wtestGL_LDADD   = \
 # -lsynGLDisp $(BASELIBS) $(STDGLLIBS) @LIBDL@
-
-ttestGL_SOURCES = ttest.cxx
-ttestGL_LDFLAGS = -export-dynamic
-ttestGL_LDADD   = \
- -lsynGLDisp $(BASELIBS) $(STDGLLIBS) @LIBDL@
 
 INCLUDES = $(XMLCPPFLAG) $(D2K_FORMS_CPPFLAGS) \
  -I$(top_srcdir)/src/ddcore/misc/ \
