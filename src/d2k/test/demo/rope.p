@@ -28,7 +28,7 @@ double inertia = 1;
 #dynoGLDisplay
 int drawWorldAxes = 1;
 int verboseLevel = 1;
-int useLowDetail = 0;
+int useLowDetail = 1;
 int smoothShading = 1; 
 double eyePosX = 20.0;
 double eyePosY = 20.0;
@@ -44,3 +44,9 @@ double backgroundR = 0.0;
 double backgroundG = 0.0;
 double backgroundB = 0.0;
 double farClip = 200;
+
+#dynamicSystem
+char solverContext[8000] = "rk4";
+
+#rk4
+double tol = 1e-2;
