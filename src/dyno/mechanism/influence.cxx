@@ -62,7 +62,7 @@ int uniformField::apply(void) {
 
 dampedSpring::dampedSpring(link *L1, const triple &bodyPoint, 
 			   const triple &worldPt,
-			   double RestLength = -1) {
+			   double RestLength) {
   active = 1;
   l1 = L1;
   l2 = NULL;
@@ -82,7 +82,7 @@ dampedSpring::dampedSpring(link *L1, const triple &bodyPoint,
 
 dampedSpring::dampedSpring(link *L1, const triple &bodyPoint1, 
 			   link *L2, const triple &bodyPoint2,
-			   double RestLength = -1) {
+			   double RestLength) {
   active = 1;
   l1 = L1;
   l2 = L2;

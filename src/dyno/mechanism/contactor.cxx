@@ -157,8 +157,8 @@ cdRecord *dynoContactor::addRollingLink(link *l, contactType type, double muS,
 //######################################################################
 int dynoContactor::addMechanism(mechanism *m, contactType type, 
 				double muS, double muD,
-				userContactCB *cb = NULL, 
-				void *userData = NULL) {
+				userContactCB *cb,
+				void *userData) {
   int i;
 
   for (i = 0; i < m->numLinks(); i++) {
@@ -585,7 +585,6 @@ int dynoContactor::breakContact(dynoContact *c) {
 int dynoContactor::findExistingContact(dynoContact *dc) {
   static ptrList matches;
   dynoContact *oldc;
-  int retval = 1;
   int i;
 
   matches.clear();
@@ -776,7 +775,7 @@ int dynoContactor::updateContacts(void) {
   // in a while
   //########################################
 
-  for (int i = 0; i < numContacts(); i++) {
+  for (i = 0; i < numContacts(); i++) {
     dc = getContact(i);
     if (!dc->active) {
       if (dc->lastTimeActive < ds->currentTime() - 0.1) {
