@@ -9,6 +9,7 @@ AC_ARG_ENABLE(gtk,
  [  --enable-gtk            Enable generation of Gtk interface (experimental)])
 gtkgl_ldflags_save=$LDFLAGS
 gtkgl_cppflags_save=$CPPFLAGS
+gtkgl_libs_save=$LIBS
 if test -z "$GLULIB"; then enable_gtk=''; fi
 if test x$enable_gtk '=' xno; then enable_gtk=''; fi
 if test "$enable_gtk"; then
@@ -30,6 +31,8 @@ else
     D2K_GTKGL_CPPFLAGS=''
     D2K_GTKGL_LDFLAGS=''
 fi
+LIBS=$gtkgl_libs_save
+unset gtkgl_libs_save
 LDFLAGS=$gtkgl_ldflags_save
 unset gtkgl_ldflags_save
 CPPFLAGS=$gtkgl_cppflags_save
