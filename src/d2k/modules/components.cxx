@@ -352,7 +352,7 @@ void componentLimits::adjustTorqueForRatio(double r, double max, double cont) {
   if (contTorque > cont) contTorque = cont;
 
   torqueA *= r;
-  torqueB *= r;
+  torqueB *= r*r;
   powerB /= r*r;
 
   actI *= r*r;
@@ -369,20 +369,19 @@ void componentLimits::addStage(gearBox *gbx) {
 
   if (useKinematicFriction) {
     // account for friction in torqueA
-    useKinematicFriction = 0;
     torqueA *= gbx->ratio - gbx->dryFriction;
     torqueB *= sq(gbx->ratio);
 
+    powerA /= gbx->efficiency;
     powerB /= sq(gbx->ratio);
   } else {
     // we'll account for friction in the call to maxTorque() and power(),
     // as friction depends on vel
     torqueA *= gbx->ratio;
-    torqueB *= gbx->ratio;
+    torqueB *= sq(gbx->ratio);
 
     // gearhead friction is now being included in the the torque, so we
     // don't use gearhead efficiency here
-    powerA /= gbx->efficiency;
     powerB /= sq(gbx->ratio);
   }
   
