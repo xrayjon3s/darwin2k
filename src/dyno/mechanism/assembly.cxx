@@ -241,6 +241,7 @@ mechanism *assembly::connectParts(void) {
       p->l->r = p->l->Q;
       p->l->parts->addPtr(p);
       mech->links->addPtr(p->l);
+      p->l->id = mech->links->n-1;
     }
     // set pose of each part connected to the current part
     for (j = 0; j < p->connectors->n; j++) { 

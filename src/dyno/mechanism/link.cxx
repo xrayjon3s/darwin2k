@@ -841,3 +841,29 @@ int link::setDynamicValues(void) {
   return retval;
 }
 
+int link::printDynamics(int printValue) const {
+  int i;
+
+  logPrintf("link %d: \n", id);
+  vcDotS->print(printValue);
+  omegaDotS->print(printValue);
+  FS->print(printValue);
+  NS->print(printValue);
+  PRINT_TRIPLE(inertialGunk);
+  PRINT_TRIPLE(Fext);
+  PRINT_TRIPLE(Next);
+  if (printValue) {
+    PRINT_MATRIX(I);
+    logPrintf("mass: %g\n", mass);
+  }
+
+  logPrintf("connected to %d joint(s): ");
+  for (i = 0; i < joints->n; i++) {
+    logPrintf("%d ", getJoint(i)->idx);
+  }
+  logPrintf("\n");
+
+  for (i = 0; i < joints->n; i++) {
+    getJoint(i)->printDynamics(printValue);
+  }
+}

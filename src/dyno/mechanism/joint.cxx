@@ -789,9 +789,36 @@ const char *typeNames[] = { "FIXED",
 			    "PLANAR", 
 			    "OTHER" };
 
-const char *joint::typeName(void) {
-  if (type > OTHER) type = OTHER;
+const char *joint::typeName(void) const {
+  if (type > OTHER) {
+    return typeNames[OTHER];
+  }
   return typeNames[type];
 }
 
+void joint::printDynamics(int printValue) const {
+  logPrintf("joint: idx = %d  offset = %d type = %s\n", idx, offset,
+	    typeName());
 
+  switch(type) {
+  case REVOLUTE:
+  case PRISMATIC:
+    accS[0]->print(printValue);
+    torqueS[0]->print(printValue);
+    break;
+    
+  case PLANAR:
+    accS[0]->print(printValue);
+    accS[1]->print(printValue);
+    accS[2]->print(printValue);
+    torqueS[0]->print(printValue);
+    torqueS[1]->print(printValue);
+    torqueS[2]->print(printValue);
+    break;
+  } 
+
+  f->print(printValue);
+  n->print(printValue);
+
+  l1->printDynamics(printValue);
+}

@@ -362,7 +362,7 @@ public:
   connector *getConnector(int i) { return (connector *)(connectors->list[i]); }
   mechanism *connectParts(void);
   void merge(assembly *other);
-  int numParts(void) { return parts->n; }
+  int numParts(void) const { return parts->n; }
 };
 
 
@@ -436,7 +436,7 @@ public:
   virtual int updateWorldState(void);
   virtual int dim(void) const { return _dim; }
   virtual int isJoint(void) { return 1; }
-  virtual const char *typeName(void);
+  virtual const char *typeName(void) const;
 
   int useLimits(int i) {
     return limits ? limits[i] : 0;
@@ -446,7 +446,7 @@ public:
   void saveSignState(void) {
     prevVel = vel;
   }
-
+  virtual void printDynamics(int printValue) const;
 
 protected:
   int init(mechanism *Mech);
@@ -543,6 +543,7 @@ public:
   int processPolyGeometry(void);
   void groupOwnerSegments(void);
   int computeInertials(void);
+  int printDynamics(int printValue) const;
 
   void addForce(const triple &f, const triple &pt) {
     Fext += f;
@@ -570,6 +571,10 @@ public:
   joint *getJoint(int i) { return (joint *)(joints->list[i]); }
   link *getChild(int i) { return (link *)(children->list[i]); }
 
+  const part *getPart(int i) const { return (part *)(parts->list[i]); } 
+  const joint *getJoint(int i) const { return (joint *)(joints->list[i]); }
+  const link *getChild(int i) const { return (link *)(children->list[i]); }
+
   mpoly *getMPoly(int i) { 
     return (mpoly *)(mpolyList->list[i]); 
   }
@@ -583,7 +588,7 @@ public:
     return (ownerSegment *)(msegs->list[i]); 
   }
 
-  int numPolys(void) { return mpolyList->n; }
+  int numPolys(void) const { return mpolyList->n; }
 
 protected:
   int allocateEquations(int size);
@@ -673,12 +678,13 @@ public:
 
   // NULL pointers are OK for Mm or Vm
   int getDynamicEquations(matrix *Mm, vector *Vm);
-  void printDynamics(int printValue);
+  void printDynamics(int printValue) const;
   void printDynamicsFlags(void);
   void printDynamicsDirty(void);
 
   int checkViolations(void);
   void saveSignState(void);
+  int saveConstraintForces(void);
   int checkSignChanges(void);
   inline int updateMassInverse(void);
 
@@ -701,11 +707,18 @@ public:
   joint *getJoint(int i) { return (joint *)(joints->list[i]); }
   mechanism *getChild(int i) { return (mechanism *)(children->list[i]); }
 
-  int numLinks(void) { return links->n; }
-  int numJoints(void) { return joints->n; }
-  int numChildren(void) { return children->n; }
-  int numBConstraints(void) { return bconstraints->n; }
-  int numUConstraints(void) { return uconstraints->n; }
+  const link *getLink(int i) const { return (link *)(links->list[i]); }
+  const joint *getJoint(int i) const { return (joint *)(joints->list[i]); }
+  const mechanism *getChild(int i) const { 
+    return (mechanism *)(children->list[i]); 
+  }
+
+
+  int numLinks(void) const { return links->n; }
+  int numJoints(void) const { return joints->n; }
+  int numChildren(void) const { return children->n; }
+  int numBConstraints(void) const { return bconstraints->n; }
+  int numUConstraints(void) const { return uconstraints->n; }
 
   bconstraint *getBConstraint(int i) { 
     return (bconstraint *)(bconstraints->list[i]); 
@@ -796,7 +809,7 @@ public:
   dynamicSystem(void);
   ~dynamicSystem(void);
 
-  int setMode(systemMode newMode); // FINISH
+  int setMode(systemMode newMode) { mode = newMode; }
   int getMode(void) { return mode; }
   int useDynamics(void) { return mode == DYNAMIC; }
 
@@ -814,6 +827,14 @@ public:
   mechanism *getMech(int i) { return (mechanism *)(mechs->list[i]); }
   mechanism *getParent(int i) { return (mechanism *)(parentMechs->list[i]); }
 
+  const mechanism *getMech(int i) const { 
+    return (mechanism *)(mechs->list[i]); 
+  }
+
+  const mechanism *getParent(int i) const { 
+    return (mechanism *)(parentMechs->list[i]); 
+  }
+
 protected:
   //////////////////////////////
   // internal methods
@@ -822,11 +843,9 @@ protected:
   //////////////////////////////
   // state & equations
   //////////////////////////////
-  int allocateEquations(void);  // FINISH - may not be necessary
-  int freeEquations(void);      // FINISH - may not be necessary
-  int createEquations(void);            // FINISH
-  int evaluateEquations(int onlyConst = 0); // FINISH
-  int countDOFs(void);         // FINISH
+  int createEquations(void);            
+  int evaluateEquations(int onlyConst = 0); 
+  int countDOFs(void);         
 
   //////////////////////////////	
   // constraints & bookkeeping
@@ -847,19 +866,18 @@ protected:
   //////////////////////////////
 
   double maxDt(void) { return _maxDt; }
-  int commandUsesDt(void); // FINISH
+  int commandUsesDt(void);
 
-  // calls update() for synObjects that need it - maybe just
-  // a hook?
-  int update(int &violated); // FINISH
-  virtual int computeTorqueCommand(double currentTime, double dt);  // FINISH
-  // FINISH
+  int update(int &violated); 
+  virtual int computeTorqueCommand(double currentTime, double dt);  
   virtual int computeAccelerationCommand(double currentTime, double dt);  
-  virtual int saveConstraintForces(void);  // FINISH
-  virtual int checkViolations(void);  // FINISH
+  virtual int saveConstraintForces(void);  
+  virtual int checkViolations(void);
 
   static int setMechParent(mechanism *m, mechanism *newParent, 
 			   constraint *ignore);
+
+  void printDynamics(int printValue) const;
 };
 
 

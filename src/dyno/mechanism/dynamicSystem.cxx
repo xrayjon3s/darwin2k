@@ -691,9 +691,98 @@ int dynamicSystem::setAccelerationFromCommand(vector &accCmd,
   return retval;
 }
 
-int dynamicSystem::computeTorqueCommand(double currentTime, double dt) {
-  // FINISH
-  needAccComputed = 1;
+//////////////////////////////////////////////////////////////////////
+//
+// int dynamicSystem::checkViolations(void)
+//
+//////////////////////////////////////////////////////////////////////
+
+int dynamicSystem::checkViolations(void) {
+  int i;
+  int retval = 1;
+  int temp;
+
+  for (i = 0; i < parentMechs->n; i++) {
+    mechanism *m = getParent(i);
+    temp = m->checkViolations();
+    if (temp < retval) retval = temp;
+    if (retval < 0) {
+      //logPrintf("%s violated\n", bc->className());
+      return -1;
+    }
+  }
+
+  return retval;
+}
+
+
+
+//////////////////////////////////////////////////////////////////////'
+//
+// int dynamicSystem::saveConstraintForces(void)
+//
+//////////////////////////////////////////////////////////////////////'
+int dynamicSystem::saveConstraintForces(void) {
+  int i;
+  int retval = 1;
+
+  for (i = 0; i < parentMechs->n; i++) {
+    retval &= getParent(i)->saveConstraintForces();
+  }
+
+  if (!retval) {
+    logError("dynamicSystem::saveConstraintForces");
+    logPrintf("  mechanism::saveConstraintForces failed (see above)\n");
+  }
+
   return 0;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// void dynamicSystem::printDynamics(int printValue) const
+//
+//////////////////////////////////////////////////////////////////////
+void dynamicSystem::printDynamics(int printValue) const{
+  int i;
+
+  for (i = 0; i < mechs->n; i++) {
+    getMech(i)->printDynamics(printValue);
+  }
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// controller-related stuff
+//
+//////////////////////////////////////////////////////////////////////
+int update(int &violated) {
+  // calls update() for synObjects that need it - maybe just a hook?
+ // FINISH
+  violated = 0;
+  
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int dynamicSystem::computeTorqueCommand(double currentTime, double dt)
+//
+//////////////////////////////////////////////////////////////////////
+int dynamicSystem::computeTorqueCommand(double currentTime, double dt) {
+  int i;
+
+  // FINISH
+  needAccComputed = 1;
+
+  for (i = 0; i < parentMechs->n; i++) {
+    *(getParent(i)->Ts) = 0;
+  }
+  return 1;
+}
+
+int commandUsesDt(void) {
+  // FINISH
+  return 0;
+}

@@ -643,6 +643,9 @@ int mechanism::allocateMatrices(void) {
 
     if (Vs) Vs->resize(systemDOFs);
     else Vs = new vector(systemDOFs);
+
+    if (Ts) Ts->resize(systemDOFs);
+    else Ts = new vector(systemDOFs);
   }
 
   for (i = 0; i < numChildren(); i++) {
@@ -667,9 +670,10 @@ int mechanism::freeMatrices(void) {
   if (Ms) delete Ms;
   if (Minvs) delete Minvs;
   if (Vs) delete Vs;
+  if (Ts) delete Ts;
 
   Mc = Ec = Ms = Minvs = NULL;
-  Vc = accF = NULL;
+  Vc = accF = Ts = NULL;
 
   if (locked) delete [] locked;
   if (lockedS) delete [] lockedS;
@@ -2026,29 +2030,70 @@ int mechanism::copyStateDot(double *state, double *stateDot,
 //////////////////////////////////////////////////////////////////////
 
 int mechanism::checkViolations(void) {
-  // FINISH
+  int i;
+  int retval = 1;
+  int temp;
 
-  return 0;
+  if (parent) {
+    logError("mechanism::checkViolations");
+    logPrintf("  this method should only be called for parent mechs\n");
+    logPrintf("     (this->parent = %p)\n", parent);
+
+    return 0;
+  }
+  
+  for (i = 0; i < numBConstraints(); i++) {
+    bconstraint *bc = getBConstraint(i);
+    if (!bc->active) continue;
+    temp = bc->violated();
+    if (temp < retval) retval = temp;
+    if (retval < 0) {
+      //logPrintf("%s violated\n", bc->className());
+      return -1;
+    }
+  }
+
+  for (i = 0; i < numUConstraints(); i++) {
+    constraint *c = getUConstraint(i);
+    temp = c->violated();
+    if (temp < retval) retval = temp;
+    if (retval < 0) {
+      //logPrintf("%s violated\n", c->className());
+      return -1;
+    }
+  }
+  
+  return retval;
 }
 
 //////////////////////////////////////////////////////////////////////
 //
-// void mechanism::saveSignState(void)
+// int mechanism::saveConstraintForces(void)
 //
 //////////////////////////////////////////////////////////////////////
-void mechanism::saveSignState(void) {
-  // FINISH
-}
+int mechanism::saveConstraintForces(void) {
+  int i;
 
-//////////////////////////////////////////////////////////////////////
-//
-// int mechanism::checkSignChanges(void)
-//
-//////////////////////////////////////////////////////////////////////
-int mechanism::checkSignChanges(void) {
-  // FINISH
+#if DYNO_USE_CHECKS
+  if (parent) {
+    logError("mechanism::saveConstraintForces");
+    logPrintf("  this should only be called for parent mechs.\n");
+    logPrintf("  this = %p  parent = %p\n", this, parent);
+    return 0;
+  }
+#endif
 
-  return 0;
+  if (cs) {
+    for (i = 0; i < numBConstraints(); i++) {
+      getBConstraint(i)->saveState(cs->f);
+    }
+    
+    for (i = 0; i < numUConstraints(); i++) {
+      getUConstraint(i)->saveState(cs->f);
+    }
+  }
+
+  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -2056,8 +2101,20 @@ int mechanism::checkSignChanges(void) {
 // void mechanism::printDynamics(int printValue)
 //
 //////////////////////////////////////////////////////////////////////
-void mechanism::printDynamics(int printValue) {
-  // FINISH
+void mechanism::printDynamics(int printValue) const {
+  int i;
+  if (!root) return;
+  
+  if (baseType != FIXED_BASE) {
+    logPrintf("root link:\n");
+    root->FS->print(printValue);
+    root->NS->print(printValue);
+  }
+
+  for (i = 0; i < numJoints(); i++) {
+    logPrintf("joint %d\n", i);
+    getJoint(i)->printDynamics(printValue);
+  }
 }
 
 //////////////////////////////////////////////////////////////////////
