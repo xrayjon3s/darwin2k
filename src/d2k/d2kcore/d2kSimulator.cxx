@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kSimulator.cxx,v 1.4 2002/01/30 03:55:52 xrayjones Exp $
+//   $Id: d2kSimulator.cxx,v 1.5 2002/03/14 17:14:04 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kSimulator.cxx,v $
+//   Revision 1.5  2002/03/14 17:14:04  xrayjones
+//   Misc stuff
+//
 //   Revision 1.4  2002/01/30 03:55:52  xrayjones
 //   Lots of changes
 //
@@ -450,8 +453,8 @@ int d2kSimulator::createComponents(paramParser &p) {
       retval &= componentRetval;
       if (!componentRetval && verboseLevel >= SO_ERRORS) {
 	logError("d2kSimulator::createComponents");
-	logPrintf("  %s->readParams() returned 0.\n", c->label ? c->label :
-	       c->className());
+	logPrintf("  %s %s->readParams() returned 0.\n", c->className(),
+		  c->label);
       }
       d2kComponents.addPtr(c);
     }

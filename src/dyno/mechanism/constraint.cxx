@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: constraint.cxx,v 1.71 2002/03/08 03:17:15 xrayjones Exp $
+// $Id: constraint.cxx,v 1.72 2002/03/14 17:14:09 xrayjones Exp $
 //
 // Change History:
 //   $Log: constraint.cxx,v $
+//   Revision 1.72  2002/03/14 17:14:09  xrayjones
+//   Misc stuff
+//
 //   Revision 1.71  2002/03/08 03:17:15  xrayjones
 //   Featherstone stuff
 //
@@ -1889,8 +1892,8 @@ simpleJointConstraint::simpleJointConstraint(joint *J1, joint *J2,
 
   links.addPtr(j1->l0);
   links.addPtr(j1->l1);
-  links.addPtr(j2->l0);
-  links.addPtr(j2->l1);
+  if (!links.isPresent(j2->l0)) links.addPtr(j2->l0);
+  if (!links.isPresent(j2->l1)) links.addPtr(j2->l1);
 }
 
 int simpleJointConstraint::setDynamicValues(void) {

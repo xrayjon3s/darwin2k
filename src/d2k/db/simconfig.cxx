@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: simconfig.cxx,v 1.2 2002/01/29 07:16:23 xrayjones Exp $
+//   $Id: simconfig.cxx,v 1.3 2002/03/14 17:14:06 xrayjones Exp $
 //
 // Change history:
 //   $Log: simconfig.cxx,v $
+//   Revision 1.3  2002/03/14 17:14:06  xrayjones
+//   Misc stuff
+//
 //   Revision 1.2  2002/01/29 07:16:23  xrayjones
 //   Reorganizing
 //
@@ -49,6 +52,7 @@
 #include <interactivePath.h>
 #include <sriController.h>
 #include <roverController.h>
+#include <roverController2.h>
 #include <ffController.h>
 #include <hexController.h>
 #include <jointController.h>
@@ -100,6 +104,8 @@ int initializeEvalDB(void) {
   //////////////////////////////////////////////////////////////////////
 
   ADD_DB_TYPE(d2kComponent, roverController, NULL);
+  ADD_DB_TYPE(d2kComponent, roverController2, NULL);
+  ADD_DB_TYPE(d2kComponent, roverSequencer, NULL);
   ADD_DB_TYPE(d2kComponent, sriController, NULL);
   ADD_DB_TYPE(d2kComponent, ffController, NULL);
   ADD_DB_TYPE(d2kComponent, collisionDetector, NULL);

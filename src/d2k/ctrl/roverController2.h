@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: roverController2.h,v 1.2 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: roverController2.h,v 1.3 2002/03/14 17:14:02 xrayjones Exp $
 //
 // Change history:
 //   $Log: roverController2.h,v $
+//   Revision 1.3  2002/03/14 17:14:02  xrayjones
+//   Misc stuff
+//
 //   Revision 1.2  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -30,7 +33,7 @@
 //   Adding roverController2 class
 //
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 #ifndef INCroverController2_h
 #define INCroverController2_h
@@ -95,17 +98,17 @@ class roverController2 : public jointController {
   double driveKat, driveKvt, driveKvi;
   double driveThresh, driveMaxAcc;      // note: driveThresh is vel, not pos
 
-  //////////////////////////////
+  //##############################
   // methods
-  //////////////////////////////
+  //##############################
   MAKE_COVER_FUNCTIONS(roverController2);
   DECLARE_PARENT_CLASS(jointController);
 
   roverController2(void);
 
-  //////////////////////////////
+  //##############################
   // inherited from d2kComponent
-  //////////////////////////////
+  //##############################
   virtual int readParams(paramParser *p);
   virtual int setVariables(const ptrList *taskParams);
   virtual int init(ptrList *cfgs);
@@ -113,9 +116,9 @@ class roverController2 : public jointController {
 
   virtual int computeTorqueCommand(double currentTime, int &computedAcc);
 
-  //////////////////////////////
+  //##############################
   // new methods
-  //////////////////////////////
+  //##############################
   virtual int abort(void);
   virtual int drive(double distance, double vel = 0.3);
   virtual int crab(double angle, double distance, double vel = 0.3);
@@ -141,5 +144,33 @@ class roverController2 : public jointController {
   int findJoints(void);
 };
 
+class roverSequencer : public d2kComponent {
+public:
+  MAKE_COVER_FUNCTIONS(roverSequencer);
+  DECLARE_PARENT_CLASS(d2kComponent);
+
+  ptrList cmds;
+  roverController2 *ctrl;
+  const char *controllerLabel;
+  int currentCmd;
+  d2kCtrlStatus status;
+
+  roverSequencer(void);
+  ~roverSequencer(void);
+
+  //##############################
+  // inherited from d2kComponent
+  //##############################
+  virtual int readParams(paramParser *p);
+  virtual int init(ptrList *cfgs);
+  virtual int cleanup(void);
+  virtual int simInit(d2kSimulator *sim);
+  virtual int update(int &violated);
+  
+  const char *getCmd(int i) { return (const char *)cmds(i); }
+  int numCmds(void) { return cmds.n; }
+  d2kCtrlStatus doCommand(int which);
+  void clearCommands(void) { cmds.clear(); }
+};
 
 #endif /* INCroverController2_h */

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.92 2002/03/08 03:17:15 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.93 2002/03/14 17:14:33 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.93  2002/03/14 17:14:33  xrayjones
+//   Misc stuff
+//
 //   Revision 1.92  2002/03/08 03:17:15  xrayjones
 //   Featherstone stuff
 //
@@ -3741,9 +3744,11 @@ int mechanism::computeIandZ(link *l) {
 	logPrintf(" 	 starting column: %d (should be %d)\n",
 		  Jc->c0, c->index());
 	PRINT_MATRIX(*Jc->m);
-	PRINT_SMATRIX(l->F);
       }
       if (l->F.addSlice(Jc)) delete Jc;
+      if (verboseLevel >= SO_DEBUG) {
+	PRINT_SMATRIX(l->F);
+      }
     }
   }
 
@@ -3841,11 +3846,15 @@ int mechanism::computeDynamicsF(void) {
   Tparent = 1;
   root->fromParent = 1;
 
+#if 0
+  // FIXME - is this still needed?  it's called in evaluateEquations(),
+  // so prolly not
   if (!root->setDynamicValues(1)) {
     logError("mechanism::computeDynamicsF");
     logPrintf("  link::setDynamicValues failed\n");
     return 0;
   }
+#endif
 
   cdim = 0;
   if (!parent) {

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: roverController2.cxx,v 1.2 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: roverController2.cxx,v 1.3 2002/03/14 17:13:59 xrayjones Exp $
 //
 // Change history:
 //   $Log: roverController2.cxx,v $
+//   Revision 1.3  2002/03/14 17:13:59  xrayjones
+//   Misc stuff
+//
 //   Revision 1.2  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -38,6 +41,7 @@
 #include <roverController2.h>
 
 DEFINE_CLASS_ID(roverController2);
+DEFINE_CLASS_ID(roverSequencer);
 
 roverController2::roverController2(void) {
   angleToDist = 0.2015/2;     // wheel radius
@@ -131,6 +135,9 @@ int roverController2::findJoints(void) {
     driveJts[i] = wheel->getJoint();
     if (driveJts[i]) {
       steeringJts[i] = driveJts[i]->l0->parentJoint;
+      if (fabs(steeringJts[i]->axis[0](2)) < 0.7071) {
+	steeringJts[i] = NULL;
+      }
     }
   }
   
@@ -222,7 +229,7 @@ int roverController2::init(ptrList *Cfgs) {
 
     turningAngleToDist = abs(jdisp[i]);
 
-    triple z = (0, 0, 1);
+    triple z(0, 0, 1);
 
     triple wheelDriveDir = getWheel(i)->axis() ^ z;
     if (wheelDriveDir * basey < 0) driveSign[i] = -1;
@@ -690,8 +697,11 @@ d2kCtrlStatus roverController2::waitForSteering(void) {
       if (steeringCtrl[i]->status < myStatus) {
 	myStatus = steeringCtrl[i]->status;
       }
+      
     }
   }
+
+  /*
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("waiting for steering: %d %d %d %d\n",
 	      steeringCtrl[0]->status,
@@ -704,6 +714,7 @@ d2kCtrlStatus roverController2::waitForSteering(void) {
 	      steeringJts[2]->pos(0), 
 	      steeringJts[3]->pos(0)); 
   }
+  */
 
   return myStatus;
 }
@@ -999,4 +1010,198 @@ d2kCtrlStatus roverController2::doTurnInPlace(void) {
 d2kCtrlStatus roverController2::doRotateAboutPoint(void) {
   return CTRL_ERROR;
 }
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// roverSequencer
+//
+//////////////////////////////////////////////////////////////////////
+
+roverSequencer::roverSequencer(void) {
+  ctrl = NULL;
+  controllerLabel = NULL;
+}
+
+roverSequencer::~roverSequencer(void) {
+  int i;
+
+  for (i = 0; i < numCmds(); i++) {
+    delete [] getCmd(i);
+  }
+}
+
+int roverSequencer::readParams(paramParser *p) {
+  const char *sequenceFilename;
+  char sequence[200];
+
+  if (!d2kComponent::readParams(p)) {
+    logError("roverSequencer::readParams");
+    logPrintf("  d2kComponent::readParams() failed\n");
+    return 0;
+  }
+
+  if (theSimParser.QGET_STRING(controllerLabel)) {
+    controllerLabel = copyString(controllerLabel);
+  } else {
+    controllerLabel = NULL;
+  }
+
+  if (theSimParser.GET_STRING(sequenceFilename)) {
+    FILE *fp = fopen(sequenceFilename, "r");
+
+    if (fp) {
+      while (fgets(sequence, 200, fp)) {
+	char *str = copyString(sequence);
+	cmds.addPtr(str);
+      }
+      fclose(fp);
+    } else {
+      logError("roverSequencer::readParams");
+      logPrintf("couldn't open sequence file %s\n", sequenceFilename);
+      return 0;
+    }
+  } else return 0;
+
+  return 1;
+}
+
+#define MAX_ARGS 6
+
+static int getArgs(const char *seqOrig, double *args, int maxArgs = MAX_ARGS) {
+  int argNum = 0;
+  char *s;
+  char seq[200];
+  const char *seps = " \t";
+
+  strncpy(seq, seqOrig, 200);
+
+  // initialize strtok; skip first argument, which is sequence name
+  s = strtok(seq, seps);
+
+  while (s = strtok(NULL, seps)) {
+    args[argNum] = atof(s);
+    argNum++;
+  }
+
+  return argNum;
+}
+
+d2kCtrlStatus roverSequencer::doCommand(int which) {
+  int n;
+  int error = 0;
+  double args[MAX_ARGS];
+  if (which < 0) return CTRL_ERROR;
+  else if (which >= cmds.n) return CTRL_DONE;
+
+  const char *seq = getCmd(which);
+
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("roverSequencer: cmd %d = %s\n", which, seq);
+  }
+
+  if (!strncmp(seq, "crab", 4)) {
+
+    n = getArgs(seq, args); 
+    if (n == 3) ctrl->crab(args[0], args[1], args[2]);
+    else if (n == 2) ctrl->crab(args[0], args[1]);
+
+  } else if (!strncmp(seq, "ackermann", 9)) {
+
+    n = getArgs(seq, args); 
+    if (n == 3) ctrl->ackermann(args[0], args[1], args[2]);
+    else if (n == 2) ctrl->ackermann(args[0], args[1]);
+    else error = 1;
+      
+  } else if (!strncmp(seq, "turnInPlace", 11)) {
+
+    n = getArgs(seq, args); 
+    if (n == 2) ctrl->turnInPlace(args[0], args[1]);
+    else if (n == 1) ctrl->turnInPlace(args[0]);
+
+  } else if (!strncmp(seq, "drive", 5)) {
+
+    n = getArgs(seq, args); 
+    if (n == 2) ctrl->drive(args[0], args[1]);
+    else if (n == 1) ctrl->drive(args[0]);
+
+  } else if (!strncmp(seq, "hold", 4)) {
+
+    ctrl->abort();
+
+  } else {
+
+    if (verboseLevel >= SO_WARNINGS) {
+      logWarning("roverSequencer::doCommand");
+      logPrintf("unknown sequence %s\n", seq);
+    }
+    return CTRL_ERROR;
+  }
+
+  if (error) {
+    logPrintf("Unknown sequence or wrong # args: %s\n", seq);
+    return CTRL_ERROR;
+  }
+
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("Sequence: %s\n", seq);
+    fflush(logFP);
+  }
+
+  return CTRL_ACTIVE;
+}
+
+int roverSequencer::update(int &violated) {
+  if (status == CTRL_DONE) return 1;
+
+  violated = 0;
+  if (currentCmd == -1 || ctrl->cmdStatus == CTRL_DONE) {
+    currentCmd++;
+    status = doCommand(currentCmd);
+  }
+
+  if (status == CTRL_ERROR) return 0;
+  return 1;
+}
+
+int roverSequencer::init(ptrList *cfgs) {
+  if (!d2kComponent::init(cfgs)) {
+    return 0;
+  }
+  status = CTRL_ACTIVE;
+  currentCmd = -1;
+
+  return 1;
+}
+
+int roverSequencer::cleanup(void) {
+  return d2kComponent::cleanup();
+}
+
+int roverSequencer::simInit(d2kSimulator *sim) {
+  if (controllerLabel) {
+    ctrl = (roverController2 *)sim->getComponentByLabel(controllerLabel);
+    if (!ctrl) {
+      logError("roverSequencer::simInit");
+      logPrintf("  no component named %s\n", controllerLabel);
+      return 0;
+    } else if (!IS_OF_TYPE(ctrl, roverController2, 1)) {
+      logError("roverSequencer::simInit");
+      logPrintf("  component %s is type %s, but should be roverController2\n",
+		controllerLabel, ctrl->className());
+      ctrl = NULL;
+      return 0;
+    }
+  } else {
+    ctrl = getD2kComponentByType(sim, roverController2, 1);
+    if (!ctrl) {
+      logError("roverSequencer::simInit");
+      logPrintf("  no roverController2 found\n");
+      return 0;
+    }
+  }
+
+  return 1;
+}
+
 

@@ -191,9 +191,9 @@ int test5(void) {
     as1 = makeElbowJoint(NULL, 0.05, 0.05, 0.15, 2700, G_BLUE1, G_BLUE2);
     if (rootAs) {
       int useJoint = (i%3)==0 ? 1:0;
-      if (!connectAssemblies(rootAs, 1, as1, 0, 
-			     useJoint ? drand48()*180 : (i&1)*90.0, 
-			     useJoint)) {
+      double angle = useJoint ? drand48()*180 : (i&1)*90.0;
+      angle = 0;
+      if (!connectAssemblies(rootAs, 1, as1, 0, angle, useJoint)) {
 	logError("test5");
 	logPrintf("  connectAssemblies failed\n");
 	return 0;
@@ -431,13 +431,18 @@ int test11(void) {
   assembly *as2;
   mechanism *m;
   int error;
-#if 0
-  as1 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
-			    G_YELLOW1, G_YELLOW2);
-  /*as2 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
-    G_YELLOW1, G_YELLOW2);*/
-  as2 = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700,
-			   G_BLUE2, G_YELLOW2, G_BLUE1);
+
+#if 1
+  as1 = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700,
+			    G_BLUE2, G_YELLOW2, G_BLUE1);
+  as2 = makeElbowJoint(NULL, 0.2, 0.2, 0.8, 2700, G_BLUE1, G_BLUE2);
+  //as2 = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700,
+  //G_BLUE2, G_YELLOW2, G_BLUE1);
+  //as1 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
+  //G_YELLOW1, G_YELLOW2);
+  //as2 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
+  //G_YELLOW1, G_YELLOW2);
+  //as1->getConnector(1)->rotate(tmatrix::x, M_PI/2);
   connectAssemblies(as1, 1, as2, 0);
 #else
   as1 = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700,
@@ -454,7 +459,8 @@ int test11(void) {
     if (computeConnectionForces) m->recordLinkForces = 1;
     ds->addMechanism(m);
   
-    g_jt1 = m->getJoint(m->numJoints()-2);
+    //g_jt1 = m->getJoint(m->numJoints()-2);
+    g_jt1 = m->getJoint(0);
     g_jt2 = m->getJoint(m->numJoints()-1);
 
     simpleJointConstraint *sjc = new simpleJointConstraint(g_jt1,

@@ -1,6 +1,5 @@
 Priority:
 - Debug LAPACK SVD interface
-- gcc3 compatibility?
 - fix payload stuff
 - more dynamic lib docs
 - Complete featherstone stuff:
@@ -10,6 +9,9 @@ Priority:
   - merge setDynamicValues code
   - multi-mechanism stuff
   - move C, Cdot into setDynamicValues, or otherwise compute.
+----------------------------------------------------------------------
+- test roverController2
+- write roverSequencer class, or add capability to roverConroller2
 ----------------------------------------------------------------------
 Reorganization:
 - For classes that use endPointRec->userData, do typechecking
@@ -25,7 +27,6 @@ Reorganization:
   - more general interface for collisionDetector class:
     - optionally skip tools 
 - revive tether demo
-- test roverController2
 ----------------------------------------------------------------------
 evaluator -> d2kSimulator conversion:
 - after switching to more general paramEnv stuff, do task params that way
