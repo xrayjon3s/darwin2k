@@ -7,6 +7,7 @@ int useFeatherstoneConstraints = 1;
 int addJointLimits = 1;
 int armLength = 40;
 int useDisplay = 1;
+int addJointLimitConstraints = 1;
 
 int freeBase = 0;
 int startPaused = 0;
@@ -30,16 +31,16 @@ double inertia = 0.1;
 
 
 #dynoGLDisplay
-int drawWorldAxes = 1;
+int drawWorldAxes = 0;
 int verboseLevel = 1;
 int useLowDetail = 1;
 int smoothShading = 1; 
-double eyePosX = 20.0;
-double eyePosY = 20.0;
+double eyePosX = 8.0;
+double eyePosY = 8.0;
 double eyePosZ = 2.0;
 double lookAtX = 0.0;
 double lookAtY = 0.0;
-double lookAtZ = -10.0;
+double lookAtZ = -6.0;
 double vupX = 0.0;
 double vupY = 0.0;
 double vupZ = 1.0;
