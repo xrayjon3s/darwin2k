@@ -400,8 +400,10 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
   startTime = getSecs();
   resetTimer();
 
-  advLimit = 100*obj->params.popSize;
-  if (advLimit > 10000) advLimit = 10000;
+  if (obj->params.advLimit < 0) {
+    advLimit = 100*obj->params.popSize;
+    if (advLimit > 10000) advLimit = 10000;
+  } else advLimit = obj->params.advLimit;
   if (obj->params.minLimit < 0) {
     minLimit = 20*obj->params.popSize;
     if (minLimit > 2000) minLimit = 2000;

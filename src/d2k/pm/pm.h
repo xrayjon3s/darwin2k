@@ -68,6 +68,7 @@ public:
   int creationTimeout;
   int debugLimit;
   int minLimit;
+  int advLimit;
   int doSubgraphFixing;
   int fillAtStartOfGroup;
   int stopAtMax;

@@ -44,6 +44,7 @@ void setDefaults(pmParameters *params) {
   params->readFitness = 1; // not all .p files specify it
   params->debugLimit = -1;
   params->minLimit = -1;
+  params->advLimit = -1;
   params->reuseEmbryos = 0;
   params->logPopulation = 1;
   params->logAllOptimalSets = 0;
