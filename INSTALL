@@ -45,6 +45,14 @@ Change:
   lin_LIB_PATH = to 
   lin_LIB_PATH = -L(path-to-libraries)
 
+RTC headers and libraries
+-------------------------
+If you want to run the synthesizer in addition to the simulator, you'll need
+the RTC includes, libraries, and binaries from
+http://darwin2k.sourceforge.net/rtc.  Uncompress the tarball and extract it in
+~/darwin2k; everything should end up in the right place.  Currently I only
+have the libraries and binaries for Linux and Irix 6.2 (compiled & linked with
+-mips4 -n32). 
 
 Building the Makefiles
 ----------------------

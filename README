@@ -2,7 +2,7 @@ Darwin2K is a system for simulation and synthesis (i.e. automated design) for
 robotics.  In order to fully utilize Darwin2K, you will need a few other
 packages:
 
-- Either OpenGL or MesaGL
+- Either OpenGL, MesaGL, or OpenInventor 
 - Xforms
 - RTC (Real-Time Communications, an IPC library)
 
@@ -13,8 +13,11 @@ just simulation.  You *can* build some targets that don't have any display
 you want to run simulations in batch mode or (b) you're doing automated
 synthesis (in which case you'll be running lots of simulation processes).
 
-You can download RTC from:
+The RTC home page is:
   http://www.rec.ri.cmu.edu/projects/rtc/
+
+However, for the time being please download the RTC libraries, binaries, and headers from:
+  http://darwin2k.sourceforge.net/rtc
 
 In addition, if you're going to be running lots of distributed simulation
 processed during synthesis runs, your life will be MUCH easier if you have ssh
@@ -28,3 +31,4 @@ If you have questions about Darwin2K, please send email to
 xrayjones@users.sourceforge.net.  
 
 -- Chris Leger
+

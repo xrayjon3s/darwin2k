@@ -24,6 +24,9 @@ Big things:
 - Rewrite contact force calculation code
 - Documentation!
 
-Things for people with way too much free time:
+Big additions:
 - Interactive robot building GUI
+- Revive the path planning code, and extend it to do planning for non-planar
+cases 
+- Sensor simulation (field of view, and generation of stereo/rangefinder data)
 
