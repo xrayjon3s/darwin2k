@@ -431,8 +431,6 @@ int synGLDisplay::loadProjectionMatrix(void) {
   glGetIntegerv(GL_VIEWPORT, viewport);
   glMatrixMode((GLenum)last_mode);
 
-  PRINT_TRIPLE(viewTranslation);
-
   return 1;
 }
 
@@ -603,11 +601,8 @@ void updateParams(triple &lookAt, triple &eyePos,
     }
   }
   triple vpTrans = m*triple(viewTranslation(0), viewTranslation(1), 0);
-  PRINT_TRIPLE(vpTrans);
   lookAt -= vpTrans;
   eyePos -= vpTrans;
-  PRINT_TRIPLE(lookAt);
-  PRINT_TRIPLE(eyePos);
 }
 
 
