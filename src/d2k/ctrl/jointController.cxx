@@ -282,6 +282,10 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
     torque = 0;
   }
 
+  if (verboseLevel >= SO_ULTRASPEW) {
+    logPrintf("sjc %d: mode = %d torque = %.3f\n", idx, mode, torque);
+  }
+
   lastTime = t;
 
   return torque;
@@ -463,6 +467,7 @@ int singleJointController::readGains(FILE *fp) {
 jointController::jointController(void) {
   jointToCtrl = NULL;
   gainFile[0] = 0;
+  alwaysUpdate = 1;
 }
 
 int jointController::readParams(paramParser *p) {
@@ -477,6 +482,7 @@ int jointController::readParams(paramParser *p) {
       return 0;
     }
   }
+  p->QGET_INT(alwaysUpdate);
 
   return controller::readParams(p);
 }
@@ -547,6 +553,10 @@ int jointController::computeTorqueCommand(double CurrentTime,
   currentTime = CurrentTime;
   Tcmd = 0;
   status = CTRL_DONE;
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("computing torque command\n");
+  }
 
   for (i = 0; i < controllers.n; i++) {
     singleJointController *sjc = ctrl(i);
