@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kSimulator.cxx,v 1.6 2002/07/26 14:00:24 xrayjones Exp $
+//   $Id: d2kSimulator.cxx,v 1.7 2003/01/03 22:14:52 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kSimulator.cxx,v $
+//   Revision 1.7  2003/01/03 22:14:52  xrayjones
+//   Fixed core dump at exit due to display cleanup
+//
 //   Revision 1.6  2002/07/26 14:00:24  xrayjones
 //   Bug fix
 //
@@ -342,8 +345,6 @@ int d2kSimulator::cleanup(void) {
     }
     retval &= c->cleanup();
   }
-
-  if (display) display->cleanup();
 
   if (!retval) {
     if (verboseLevel >= SO_ERRORS) {
