@@ -636,7 +636,7 @@ const linkForceRecord *rigidClosure::getForces(void) {
   frec->n(0) = v(3);
   frec->n(1) = v(4);
   frec->n(2) = v(5);
-  frec->pt = l1->x;
+  frec->pt = l1->T(bodyPt1);
   frec->p = p1;
 
   if (l2) {
