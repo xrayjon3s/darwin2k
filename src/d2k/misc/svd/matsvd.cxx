@@ -21,7 +21,7 @@
 
 static double at, bt, ct ;
 
-#define MAX_ITS 50
+#define MAX_ITS 70
 
 inline double PYTHAG( double a, double b ) {
   return
