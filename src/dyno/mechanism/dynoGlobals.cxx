@@ -36,6 +36,8 @@ int constraintVerboseLevel = SO_WARNINGS;
 int dsolveVerboseLevel = SO_WARNINGS;
 int svalVerboseLevel = SO_WARNINGS;
 
+double dynoJointVelTol = 1e-3;
+
 // constraints
 int constraintUseCorrections = 1;
 int constraintApplyImpulses = 1;
@@ -84,6 +86,8 @@ int parseGlobals(paramParser *p) {
   p->QGET_DOUBLE(MECHpartConnectionDist);
   p->QGET_DOUBLE(MECHmoduleConnectionDist);
   p->QGET_DOUBLE(MECHjointConnectionDist);
+
+  p->QGET_DOUBLE(dynoJointVelTol);
 
   p->QGET_INT(addDisplayPolys);
 

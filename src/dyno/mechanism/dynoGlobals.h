@@ -8,6 +8,8 @@ extern int constraintVerboseLevel; // constraints
 extern int dsolveVerboseLevel; 
 extern int svalVerboseLevel;
 
+extern double dynoJointVelTol;
+
 //////////////////////////////////////////////////////////////////////
 //
 // breakpoints - these will call a function and start spewing debugging

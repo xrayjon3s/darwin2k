@@ -376,6 +376,10 @@ public:
   vector prevVel;         // previous velocity
   vector torque;          // current torque
   vector vtol;            // velocity < vtol considered to be 0
+  vector inertia;         // actuator inertia        < 0 -> disabled
+  vector dryFriction;     // dry (sliding) friction; < 0 -> disabled
+  vector viscousFriction; // viscous friction        < 0 -> disabled
+  vector friction;        // summed dry + viscous friction
 
   int offset;                  // starting offset in dyn. eqns
   int idx;                     // position in mechanism's list of joints 

@@ -14,6 +14,23 @@ int solverVerboseLevel = 1;
 int mechVerboseLevel = 1;
 int dsVerboseLevel = 1;
 mechanism::baseMotionType baseType = mechanism::FIXED_BASE;
+double dryFriction = -1;
+double viscousFriction = -1;
+double inertia = -1;
+
+void setInertia(mechanism *m) {
+  int j, k;
+
+  for (j = 0; j < m->numJoints(); j++) {
+    joint *jt = m->getJoint(j);
+    
+    for (k = 0; k < jt->dim(); k++) {
+      jt->viscousFriction(k) = viscousFriction;
+      jt->dryFriction(k) = dryFriction;
+      jt->inertia(k) = inertia;
+    }
+  }
+}
 
 int test0(void) {
   mechanism *m = NULL;
@@ -27,7 +44,7 @@ int test0(void) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
     m->verboseLevel = mechVerboseLevel;
-
+    setInertia(m);
     return ds->addMechanism(m);
   }
 
@@ -43,6 +60,7 @@ int test1(void) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
     m->verboseLevel = mechVerboseLevel;
+    setInertia(m);
     return ds->addMechanism(m);
   }
 
@@ -59,6 +77,7 @@ int test2(void) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
     m->verboseLevel = mechVerboseLevel;
+    setInertia(m);
     return ds->addMechanism(m);
   }
   return 0;
@@ -82,6 +101,7 @@ int test3(void) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
     m->verboseLevel = mechVerboseLevel;
+    setInertia(m);
     return ds->addMechanism(m);
   }
   return 0;
@@ -124,6 +144,7 @@ int test5(void) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
     m->verboseLevel = mechVerboseLevel;
+    setInertia(m);
     return ds->addMechanism(m);
   }
   return 0;
@@ -157,6 +178,7 @@ int main(int argc, char *argv) {
   double kv = 30.0;
   int useSpring = 0;
   int addJointLimits = 0;
+  int i, j, k;
 
   ds = new dynamicSystem;
 
@@ -174,7 +196,9 @@ int main(int argc, char *argv) {
   parser.QGET_INT(useDisplay);
   parser.QGET_INT(testSize);
   parser.QGET_INT(addJointLimits);
-
+  parser.QGET_DOUBLE(dryFriction);
+  parser.QGET_DOUBLE(viscousFriction);
+  parser.QGET_DOUBLE(inertia);
 
   if (parser.QGET_QUATERNION(initQ)) {
     PRINT_QUATERNION(initQ);
@@ -196,6 +220,11 @@ int main(int argc, char *argv) {
     logError("main");
     logPrintf("  failed to initialize\n");
     exit(-1);
+  }
+
+  for (i = 0; i < ds->numMechs(); i++) {
+    mechanism *m = ds->getMech(i);
+
   }
 
   parser.QGET_INT(useSpring);
@@ -245,7 +274,7 @@ int main(int argc, char *argv) {
   }
 
   if (addJointLimits) {
-    for (int i = 0; i < jlcList.n; i++) {
+    for (i = 0; i < jlcList.n; i++) {
       constraint *c = (constraint *)jlcList(i);
       delete c;
     }

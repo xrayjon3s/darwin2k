@@ -137,6 +137,8 @@ joint::joint(connector *C0, connector *C1, int ID, joint::jointType t,
 }
 
 int joint::allocate(void) {
+  int i;
+
   if (dim() > 0) {
     if (limits) delete [] limits;
     if (locked) delete [] locked;
@@ -154,6 +156,10 @@ int joint::allocate(void) {
     prevVel.resize(dim());
     torque.resize(dim());
     vtol.resize(dim());
+    friction.resize(dim());
+    dryFriction.resize(dim());
+    viscousFriction.resize(dim());
+    inertia.resize(dim());
 
     min = 0;
     max = 0;
@@ -166,6 +172,15 @@ int joint::allocate(void) {
 
     bzero(limits, dim()*sizeof(char));
     bzero(locked, dim()*sizeof(char));
+
+    for (i = 0; i < dim(); i++) {
+      inertia(i) = -1;
+      dryFriction(i) = -1;
+      viscousFriction(i) = -1;
+      friction(i) = 0;
+      
+      vtol(i) = dynoJointVelTol;
+    }
   }
 
   return 1;
@@ -371,6 +386,8 @@ int joint::swapLinks(void) {
 }
 
 int joint::setDynamicValues(void) {
+  int i;
+
   if (l0->parentJoint) {
     p = origin - l0->parentJoint->origin;
   } else {
@@ -412,6 +429,17 @@ int joint::setDynamicValues(void) {
     
   default:
     break;
+  }
+
+  for (i = 0; i < dim(); i++) {
+    friction(i) = 0;
+    if (fabs(vel(i)) < vtol(i)) continue;
+    if (dryFriction(i) > 0) {
+      friction(i) += copysign(dryFriction(i), vel(i));
+    }
+    if (viscousFriction(i) > 0) {
+      friction(i) += viscousFriction(i)*vel(i);
+    }
   }
   
   if (mech->verboseLevel >= SO_DEBUG) {
@@ -667,17 +695,68 @@ int joint::createEquations(void) {
     break;
 
   case REVOLUTE:
-    *torqueS[0] = *n * axis[0];
+    if (inertia(0) > 0) {
+      if (dryFriction(0) > 0 || viscousFriction(0) > 0) {
+	*torqueS[0] = *n * axis[0] + *accS[0]*inertia(0) + friction(0);
+      } else {
+	*torqueS[0] = *n * axis[0] + *accS[0]*inertia(0);
+      }
+    } else {
+      if (dryFriction(0) > 0 || viscousFriction(0) > 0) {
+	*torqueS[0] = *n * axis[0] + friction(0);
+      } else {
+	*torqueS[0] = *n * axis[0];
+      }
+    }
     break;
 
   case PRISMATIC:
-    *torqueS[0] = *f * axis[0];
+    if (inertia(0) > 0) {
+      if (dryFriction(0) > 0 || viscousFriction(0) > 0) {
+	*torqueS[0] = *f * axis[0] + *accS[0]*inertia(0) + friction(0);
+      } else {
+	*torqueS[0] = *f * axis[0] + *accS[0]*inertia(0);
+      }
+    } else {
+      if (dryFriction(0) > 0 || viscousFriction(0) > 0) {
+	*torqueS[0] = *f * axis[0] + friction(0);
+      } else {
+	*torqueS[0] = *f * axis[0];
+      }
+    }
     break;
 
   case PLANAR:
-    *torqueS[0] = *f * axis[0];
-    *torqueS[1] = *f * axis[1];
-    *torqueS[2] = *n * axis[2];
+
+    for (i = 0; i < 2; i++) {
+      if (inertia(i) > 0) {
+	if (dryFriction(i) > 0 || viscousFriction(i) > 0) {
+	  *torqueS[i] = *f * axis[i] + *accS[i]*inertia(i) + friction(i);
+	} else {
+	  *torqueS[i] = *f * axis[i] + *accS[i]*inertia(i);
+	}
+      } else {
+	if (dryFriction(i) > 0 || viscousFriction(i) > 0) {
+	  *torqueS[i] = *f * axis[i] + friction(i);
+	} else {
+	  *torqueS[i] = *f * axis[i];
+	}
+      }
+    }
+
+    if (inertia(2) > 0) {
+      if (dryFriction(2) > 0 || viscousFriction(2) > 0) {
+	*torqueS[2] = *n * axis[2] + *accS[2] + friction(2);
+      } else {
+	*torqueS[2] = *n * axis[2] + *accS[2];
+      }
+    } else {
+      if (dryFriction(2) > 0 || viscousFriction(2) > 0) {
+	*torqueS[2] = *n * axis[2] + friction(2);
+      } else {
+	*torqueS[2] = *n * axis[2];
+      }
+    }
     break;
   }
 
