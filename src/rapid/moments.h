@@ -1,8 +1,8 @@
 #ifndef MOMENTS_H
 #define MOMENTS_H
 
-#include "matvec.H"
-#include "obb.H"
+#include "matvec.h"
+#include "obb.h"
 
 struct moment
 {

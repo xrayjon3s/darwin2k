@@ -35,7 +35,7 @@
 
 \*************************************************************************/
 
-#include "RAPID.H"
+#include "RAPID.h"
 #include <math.h>
 #include <stdio.h>
 

@@ -100,7 +100,7 @@ public:
   // note -- wherever the file "RAPID.H" gets copied, "RAPID_private.H"
   // should go with it.
 
-#include "RAPID_private.H"
+#include "RAPID_private.h"
 
 public:
 

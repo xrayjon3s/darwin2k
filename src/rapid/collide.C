@@ -40,7 +40,7 @@
 \**************************************************************************/
 
 
-#include "RAPID_version.H"
+#include "RAPID_version.h"
 
 static char rapidtag_data[] = "RAPIDTAG  file: "__FILE__"    date: "__DATE__"    time: "__TIME__;
 
@@ -50,10 +50,10 @@ static void r1(char *f){  r1(f);  r1(rapidtag_data);  r1(rapid_version);}
 extern int RAPID_initialized;
 void RAPID_initialize();
 
-#include "RAPID.H"
-#include "matvec.H"
-#include "overlap.H"
-#include "obb.H"
+#include "RAPID.h"
+#include "matvec.h"
+#include "overlap.h"
+#include "obb.h"
 
 double RAPID_mR[3][3];
 double RAPID_mT[3];
