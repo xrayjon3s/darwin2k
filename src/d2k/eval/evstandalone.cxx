@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: evstandalone.cxx,v 1.26 2002/01/30 03:55:53 xrayjones Exp $
+//   $Id: evstandalone.cxx,v 1.27 2003/01/07 22:06:19 xrayjones Exp $
 //
 // Change history:
 //   $Log: evstandalone.cxx,v $
+//   Revision 1.27  2003/01/07 22:06:19  xrayjones
+//   update
+//
 //   Revision 1.26  2002/01/30 03:55:53  xrayjones
 //   Lots of changes
 //
@@ -306,6 +309,7 @@ int doSimulation(d2kSimulator *sim, configuration *cfg) {
   }
   
   sim->cleanup();
+
   delete cfg;
   sim->cfg = NULL;
 
