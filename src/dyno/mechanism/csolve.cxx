@@ -1796,10 +1796,17 @@ int constraintSolver::computeForces(ptrList *bconstraints,
 	if (c->correctDrift(j)) {
 	  doCorrections = 1;
 	  cc(c->findex+j) = c->computeCorrection(j, !ignored[c->findex+j]);
+	  if (verboseLevel >= SO_ULTRASPEW) {
+	    logPrintf("constraint %s, dim %d [%d]: kp = %f kv = %f\n",
+		      c->className(), j, c->findex+j, c->kp, c->kv);
+	    PRINT_VECTOR(c->C);
+	    PRINT_VECTOR(c->Cdot);
+	    PRINT_VECTOR(cc);
+	    logPrintf("  set cc(%d) = %f\n", c->findex+j, cc(c->findex+j));
+	  }
 	}
       }
     }
-    if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(cc);
   }
 
   ////////////////////////////////////////

@@ -82,6 +82,7 @@ void main(int argc, char *argv[]) {
   int lockRevoluteJoints = 0;
   triple initPos;
   quaternion initQ;
+  double endTime = 10.0;
 
   if (argc < 2 || argc > 4) { 
     printf("usage: %s <cfg file> [<componentDB file>] [<p-file>]\n", argv[0]);
@@ -123,7 +124,8 @@ void main(int argc, char *argv[]) {
   EVparser.QGET_INT(addRigidConstraint);
   EVparser.QGET_TRIPLE(initPos);
   EVparser.QGET_QUATERNION(initQ);
-  
+  EVparser.QGET_DOUBLE(endTime);
+
   if (!ev->init(cfg)) {
     exit(-1);
   }
@@ -168,10 +170,8 @@ void main(int argc, char *argv[]) {
 
   synDisp->recording = recordFrames;
 
-  while (t < 10.0) {
-    double dt = ds->stepForward(displayDt);
-    t += dt;
-
+  while (ds->currentTime() < endTime) {
+    ds->stepForward(displayDt);
     if (ev->updateDisplay()) exit(-1); 
   }
 

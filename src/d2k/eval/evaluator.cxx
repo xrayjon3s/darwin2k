@@ -91,7 +91,11 @@ int evaluator::readParams(const char *filename) {
 
   EVparser.pushContext("evaluator");
 
-  retval &= EVparser.GET_INT(useDynamicSimulation);
+  if (!EVparser.GET_INT(useDynamicSimulation)) {
+    logError("evaluator::readParams");
+    logPrintf("  useDynamicSimulation (int) must be specified.\n");
+    retval = 0;
+  }
   EVparser.GET_DOUBLE(maxRealtime);
   EVparser.GET_INT(startPaused);
   EVparser.GET_DOUBLE(dt);
@@ -104,7 +108,7 @@ int evaluator::readParams(const char *filename) {
       logError("evaluator::readParams");
       logPrintf("  no gravity specified; add 'int useGravity = 0' if no\n");
       logPrintf("  gravity is desired.\n");
-      return 0;
+      retval = 0;
     }
   }
   if (EVparser.QGET_INT(randomSeed)) {

@@ -167,7 +167,12 @@ rigidClosure::rigidClosure(link *L1, link *L2) {
   l2 = L2;
   kp = 36;
   kv = 12;
+  C.resize(6);
+  Cdot.resize(6);
   init();
+
+  C = 0;
+  Cdot = 0;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -181,6 +186,12 @@ rigidClosure::rigidClosure(link *L1) {
   kp = 36;
   kv = 12;
   init();
+
+  C.resize(6);
+  Cdot.resize(6);
+
+  C = 0;
+  Cdot = 0;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -263,11 +274,15 @@ int rigidClosure::deleteConstraintEquations(void) {
 
 void rigidClosure::print(int printVal) {
   logPrintf("%s: ", className());
-  if (vDotDiff) vDotDiff->print(printVal);
+  if (vDotDiff && !vDotDiff->dirty) vDotDiff->print(printVal);
   logPrintf("%s: ", className());
-  if (omegaDotDiff) omegaDotDiff->print(printVal);
-  if (mech->accF && vDotDiff) vDotDiff->printCollapsed(*mech->accF);
-  if (mech->accF && omegaDotDiff) omegaDotDiff->printCollapsed(*mech->accF);
+  if (omegaDotDiff && !omegaDotDiff->dirty) omegaDotDiff->print(printVal);
+  if (mech->accF && vDotDiff && !vDotDiff->dirty) {
+    vDotDiff->printCollapsed(*mech->accF);
+  }
+  if (mech->accF && omegaDotDiff && !omegaDotDiff->dirty) {
+    omegaDotDiff->printCollapsed(*mech->accF);
+  }
 }
 
 int rigidClosure::resize(int newSize) {
@@ -429,6 +444,9 @@ limitConstraint::limitConstraint(joint *Jt, int Jdim) {
   tol = (jt->max(jdim) - jt->min(jdim))*5e-4;
   if (tol < 1e-4) tol = 5e-4;
   active = 0;
+
+  C = 0;
+  Cdot = 0;
 }
 
 void limitConstraint::print(int printVal) {
@@ -521,6 +539,8 @@ tetherConstraint::tetherConstraint(link *L,
 
   C.resize(1);
   Cdot.resize(1);
+  C = 0;
+  Cdot = 0;
   resizeJacobian();
   
   len = Len;
@@ -776,6 +796,8 @@ simpleJointConstraint::simpleJointConstraint(joint *J1, joint *J2,
   coef = 0;
   C.resize(1);
   Cdot.resize(1);
+  C = 0;
+  Cdot = 0;
   resizeJacobian();
 }
 
@@ -841,6 +863,8 @@ contactConstraint::contactConstraint(link *L, const triple &Xlink,
   ty.normalize();
   C.resize(1);
   Cdot.resize(1);
+  C = 0;
+  Cdot = 0;
   setDynamicValues();
 
   resizeJacobian();
@@ -965,6 +989,8 @@ int contactConstraint::violated(void) {
 frictionContact::frictionContact(void) : contactConstraint() {
   C.resize(3);
   Cdot.resize(3);
+  C = 0;
+  Cdot = 0;
 
   dx = dy = 0;
   dirInitialized = 0;
@@ -985,6 +1011,8 @@ frictionContact::frictionContact(link *L, const triple &Xlink,
 {
   C.resize(3);
   Cdot.resize(3);
+  C = 0;
+  Cdot = 0;
   dx = dy = 0;
   dirInitialized = 0;
   muS = muD = 0;

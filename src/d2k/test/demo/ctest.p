@@ -8,12 +8,12 @@ int addRigidConstraint = 1;
 
 int solverVerboseLevel = 0;
 int componentVerboseLevel = 1;
-int constraintVerboseLevel = 0;
+int constraintVerboseLevel = 1;
 int dynamicVerboseLevel = 0;
 int svdVerboseLevel = 0;
 
 double displayDt = 0.03; /* was 0.03 */
-double timeLimit = 20.0;
+double endTimer = 0.1;
 
 double initQR = 0.7071;
 double initQI = 0.7071;
@@ -50,6 +50,7 @@ int numTaskParams = 0;
 double gravityX = 0;
 double gravityY = 0;
 double gravityZ = -9.8;
+int useDynamicSimulation = 1;
 
 #evComponent0
 int verboseLevel = 1;

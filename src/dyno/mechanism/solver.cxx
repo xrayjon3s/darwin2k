@@ -217,6 +217,7 @@ int dynoSolver::setState(vector &NewState, int &violated) {
 int dynoSolver::computeDerivative(vector &state, vector &deriv, double dt, 
 				  int &restart) {
   restart = 0;
+  computeAcc = 1;
 
   if (ds->useDynamics()) {
     ////////////////////////////////////////
