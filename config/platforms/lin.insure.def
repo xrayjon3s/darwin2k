@@ -1,0 +1,8 @@
+lin_compiler = /usr/local/parasoft/insure++lite/bin.linux2/insure
+lin_c++_compiler = /usr/local/parasoft/insure++lite/bin.linux2/insure
+lin_linker   = /usr/local/parasoft/insure++lite/bin.linux2/insure
+lin_ar       = /usr/bin/ar -rv
+lin_ranlib   = /usr/bin/ranlib
+lin_cflags   = -DLINUX -Dx86
+lin_lflags   = 
+lin_ldshared = /usr/bin/ld -shared 
