@@ -1,4 +1,5 @@
-char evalType[80] = "evaluator";
+char evalType[80] = "d2kSimulator";
+char componentDBFilename[80] = "componentDB";
 
 int constraintUseCorrections = 1;
 int constraintApplyImpulses = 1;
@@ -15,36 +16,21 @@ int addStaticJointFriction = 0;
 int componentVerboseLevel = 1;
 int constraintVerboseLevel = 0;
 int dynamicVerboseLevel = 1;
-int cfgVerboseLevel = 1;
+int cfgVerboseLevel = 0;
 int patchVerboseLevel = 1;
-
-/* for flatTerrain 
-double gX = 0.0;
-double gY = 0.0;
-double gZ = -3.0;
-double initX = 1.2;
-double initY = -2.0;
-double initZ = 0.3; 
-*/
-
-/* for randTerrain */
-double initX = 0.0;
-double initY = 2.0;
-double initZ = 0.7; 
-
-double initR = 1.0;
-double initI = 0.0;
-double initJ = 0.0;
-double initK = 0.0;
-
-double displayDt = 0.03;
-int recordFrames = 0;
-char animBaseName[80] = "/user/blah/hopperAnim";
 int addJointConstraints = 1;
+
 double kp = 15000.0;
 double kv = 200.0;  
-double endTime = 10.0;
-int useDisplay = 1;
+
+#cfg0
+double initPosX = 0;
+double initPosY = 2.0;
+double initPosZ = 1.2;    
+double initQR = 1;
+double initQI = 0;
+double initQJ = 0;
+double initQK = 0;
 
 #dynamicSystem
 int ticksPerSecond = 1000;
@@ -78,22 +64,18 @@ double vupY = 0.0;
 double vupZ = 1.0;
 double fov = 70.0;
 
-#evaluator  
-int verboseLevel = 1;
+#d2kSimulator
+double endTime = 10.0;
+int useDisplay = 1;
+
+int verboseLevel = 0;
 int numComponents = 2; 
-int PElowDetailDisplay = 1;
-int PEdisplayPoints = 0;
-int PEdisplayPaths = 0;
-int PEshowWorldAxes = 1;
 double maxRealtime = 120.0;
 double simTimeout = 90.0;  
 int startPaused = 1;
 double dt = 0.03;
 int recordFrames = 0;
 char animBaseName[80] = "/user/blah/hopperAnim";
-int newEvComponentSpec = 1;
-int numTaskParams = 0;
-int useDynamicSimulation = 1;
 double gravityX = 0.0;
 double gravityY = 0.0;
 double gravityZ = -2.0;
@@ -105,18 +87,18 @@ char class[80] = "pidController";
 double kp = 10;
 double kd = 0;
 int alwaysUpdate = 1;
-int verboseLevel = 1; 
+int verboseLevel = 0; 
 double maxDt = 0.005;
 
 #component1
 char class[80] = "terrainModel";
 char label[80] = "terrain";
-int verboseLevel = 1;
+int verboseLevel = 0;
 int enabled = 1;
 double kr = 0;
 double kp = -2000;
 double muS = 0.7;
 double muD = 0.6;
 double tol = 0.005;
-char terrainFilename[80] = "randTerrain";
+char terrainFilename[80] = "flatTerrain";
 

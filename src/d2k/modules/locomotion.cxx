@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: locomotion.cxx,v 1.48 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: locomotion.cxx,v 1.49 2002/01/26 21:56:44 xrayjones Exp $
 //
 // Change history:
 //   $Log: locomotion.cxx,v $
+//   Revision 1.49  2002/01/26 21:56:44  xrayjones
+//   Fixed bug revealed by hex demo
+//
 //   Revision 1.48  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -1017,7 +1020,6 @@ int hexapodBase::createGeometry(handedness which) {
   as->addPart(p);
   as->root = p;
   p->name = "hexapodBase";
-  logPrintf("##root: %p (%s)\n", p, p->name);
 
   baseType = FREE_BASE;
 
@@ -1065,30 +1067,21 @@ int hexapodBase::postInstantiationInit(void) {
 
   for (i = 0; i < 6; i++) {
     part *p = legConnectors[i]->getOtherPart();
-    logPrintf("## connector %d: p = %p (%s) other = %p (%s)\n", i, 
-	      legConnectors[i]->p, legConnectors[i]->p->name, 
-	      p, p ? p->name : "NULL");
     if (!p) continue;
-    logPrintf("## other's children: %d\n## ", p->children->n);
     for (j = 0; j < p->children->n; j++) {
       part *child = (part *)(p->children->list[j]);
-      logPrintf("[%p %s] ", child, child ? child->name : "NULL");
     }
-    logPrintf("\n");
 
     for (j = 0; j < cfg->numChains(); j++) {
       serialChain *c = cfg->getChain(j);
       joint *jt = c->getJoint(0);
       if (!jt) continue;
       
-      logPrintf("##chain %d:\n", j);
       part *p2 = jt->c1->p;
-      logPrintf("##p2: %p %s\n", p2, p2->name);
       if (p2 != p) {
 	p2 = jt->c0->p;
       }
       while (p2 && (p2 != p)) {
-	logPrintf("##p2: %p %s\n", p2, p2->name);
 	if (p2->parent) {
 	  p2 = p2->parent;
 	} else {

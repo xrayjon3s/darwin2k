@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: constraint.cxx,v 1.60 2002/01/25 23:27:23 xrayjones Exp $
+// $Id: constraint.cxx,v 1.61 2002/01/26 21:56:45 xrayjones Exp $
 //
 // Change History:
 //   $Log: constraint.cxx,v $
+//   Revision 1.61  2002/01/26 21:56:45  xrayjones
+//   Fixed bug revealed by hex demo
+//
 //   Revision 1.60  2002/01/25 23:27:23  xrayjones
 //   Misc changes
 //
@@ -2429,8 +2432,10 @@ int frictionContact::createConstraintEquations(void) {
 
   *acc = *l->vcDotS + centripetalAcc;
   *acc += (*l->omegaDotS ^ pc);
-  *acc -= *l2->vcDotS;
-  *acc -= (*l2->omegaDotS ^ pc2);
+  if (l2) {
+    *acc -= *l2->vcDotS;
+    *acc -= (*l2->omegaDotS ^ pc2);
+  }
   *accx = (*acc * tx);
   *accy = (*acc * ty);
   *accn = (*acc * n);

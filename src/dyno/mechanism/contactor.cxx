@@ -625,7 +625,9 @@ int dynoContactor::breakContact(dynoContact *c, int deleteContact) {
       return 0;
     }
   } else if (c->contactObj && IS_OF_TYPE(c->contactObj, dynoObject, 1)) {
-    ds->deleteObject((dynoObject *)(c->contactObj));
+    if (ds) ds->deleteObject((dynoObject *)(c->contactObj));
+    // else this is being called from the destructor, and 
+    // ds will delete the contact
   }
 
   if (deleteContact) {

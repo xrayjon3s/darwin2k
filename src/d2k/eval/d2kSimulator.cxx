@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kSimulator.cxx,v 1.7 2002/01/26 19:37:23 xrayjones Exp $
+//   $Id: d2kSimulator.cxx,v 1.8 2002/01/26 21:56:44 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kSimulator.cxx,v $
+//   Revision 1.8  2002/01/26 21:56:44  xrayjones
+//   Fixed bug revealed by hex demo
+//
 //   Revision 1.7  2002/01/26 19:37:23  xrayjones
 //   Changes for multiple modules, and updated plugin stuff
 //
@@ -66,7 +69,7 @@ d2kSimulator::d2kSimulator(void) {
   verboseLevel = SO_WARNINGS;
   gravity = triple(0, 0, 0);
   useGravity = 1;
-  useDynamicSimulation = 0;
+  useDynamicSimulation = 1;
   gravityInfluence = NULL;
   dt = 0.03;
   simTimeout = 120.0;
@@ -121,11 +124,7 @@ int d2kSimulator::readParams(const char *filename) {
     }
   }
 
-  if (!theSimParser.GET_INT(useDynamicSimulation)) {
-    logError("d2kSimulator::readParams");
-    logPrintf("  useDynamicSimulation (int) must be specified.\n");
-    retval = 0;
-  }
+  theSimParser.QGET_INT(useDynamicSimulation);
   theSimParser.GET_DOUBLE(maxRealtime);
   theSimParser.GET_INT(startPaused);
   theSimParser.GET_DOUBLE(dt);
