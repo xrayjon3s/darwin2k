@@ -1,9 +1,9 @@
-double endTime = 0.1;
-int whichTest = 1;
+double endTime = 20.0;
+int whichTest = 5;
 
 double dt = 0.03;
 int testSize = 4;
-int useDisplay = 0;
+int useDisplay = 1;
 int solverVerboseLevel = 1;
 int dsVerboseLevel = 0;
 int mechVerboseLevel = 0;
@@ -71,6 +71,6 @@ double vupX = 0.0;
 double vupY = 0.0;
 double vupZ = 1.0;
 double fov = 70.0;
-double backgroundR = 0.1;
-double backgroundG = 0.1;
-double backgroundB = 0.3;
+double backgroundR = 0.0;
+double backgroundG = 0.0;
+double backgroundB = 0.0;

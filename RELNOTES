@@ -1,3 +1,39 @@
+Darwin2k 0.84
+---------------
+Hoo boy, this one was fun.  Two big changes: the dynamics engine has been
+re-written, and I've started using doc++ to generate documentation from the
+code  (see http://darwin2k.sourceforge.net/darwin2k-docs).
+
+All of the dynamic simulation code has been separated into a self-contained
+package called dyno (which will eventually be distributed separately).  
+Darwin2K has been extensively modified to use the new code, which basically
+consists of everything in the mechanism/ and collision/ directories, plus
+all of the dynamic simulation and constraint satisfaction code from
+d2k/src/cfg (all in all, about 30K lines).  The main advantages of dyno over
+the old code are:
+  o  The dynamics code is self contained and is tied to the mechanism,
+     rather than being part of the configuration
+  o  Because of this, multiple interacting mechanisms can now be simulated
+  o  There is better handling of external forces through the dynoInfluence
+     class.
+  o  It's a lot neater and better-architected in general.
+
+Most of the demos are working, though in slightly different form.  The ff 
+and walker demos are broken, as I haven't yet tested splitting and joining
+mechanisms with dyno (which is required for dynamic simulation w/ payloads).  
+
+As for the documentation, it's coming but it's still not complete.  The dyno
+documentation is very nearly done, but there's still a bit of darwin2k
+code to document (in addition to high-level explanations of how things fit
+together). 
+
+***Warning***: this one still has some bugs in it!  In particular, there
+is a memory error somewhere that causes some of my applications to dump
+core (though most of the demos don't dump core).  However, I'm releasing 
+it now since the number of users is rapidly increasing and I think it's better
+if they're able to start with the new code, rather than have to re-write and
+re-learn for the new version.
+
 Darwin2k 0.83
 -------------
 The most significant improvement in this release is the addition of

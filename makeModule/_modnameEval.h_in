@@ -31,7 +31,7 @@ public:
   virtual int readParams(const char *fname);
   virtual int postComponentInit(void);
   virtual int init(configuration *Cfg);
-  virtual int cleanup(configuration *Cfg);
+  virtual int cleanup(void);
   virtual int evaluateConfiguration(void);
 };
 

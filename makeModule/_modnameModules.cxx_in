@@ -10,10 +10,15 @@
 #pragma hdrstop
 
 #include <darwin2k/synDB.h>
-#include <darwin2k/geometry.h>
+#include <darwin2k/dynoUser.h>
+#include <darwin2k/dynoAux.h>
 #include <darwin2k/components.h>
 #include <darwin2k/matrixAux.h>
 
+int initializeUserPMDB(void) {
+  // you'll need a line like this for each module.
+  // ADD_DB_TYPE(module, @modname@Module, NULL);
+}
 
 MAKE_C_DB_COVER(PM);
 

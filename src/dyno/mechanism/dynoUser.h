@@ -11,12 +11,12 @@
 #include <dynoSolver.h>
 #include <dynoCollision.h>
 #else
-#include <dyno/dyno.h>
-#include <dyno/dynoGlobals.h>
-#include <dyno/dynoConstraint.h>
-#include <dyno/dynoInfluence.h>
-#include <dyno/dynoSolver.h>
-#include <dyno/dynoCollision.h>
+#include <darwin2k/dyno.h>
+#include <darwin2k/dynoGlobals.h>
+#include <darwin2k/dynoConstraint.h>
+#include <darwin2k/dynoInfluence.h>
+#include <darwin2k/dynoSolver.h>
+#include <darwin2k/dynoCollision.h>
 #endif
 
 /** @name dynoUser.h - Include file for dyno core libraries.

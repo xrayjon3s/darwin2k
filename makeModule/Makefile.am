@@ -6,6 +6,7 @@ CLEANFILES = darwin2k-makemod
 
 d2kmmdata_DATA = \
  _README_in\
+ _INSTALL_in\
  _Makefile.am_in \
  _autogen.sh_in \
  _build.sh_in \

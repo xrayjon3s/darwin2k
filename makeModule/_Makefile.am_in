@@ -17,4 +17,5 @@ libsynEval@MODNAME@_la_LDFLAGS  = -export-dynamic -rpath=$(d2kmoduledir)
 
 INCLUDES = $(d2kinclude)
 
-EXTRA_DIST =
+EXTRA_DIST = INSTALL
+

@@ -6,7 +6,7 @@
 #ifdef D2K_INTERNAL
 #include <dynoGeometry.h>
 #else
-#include <dyno/dynoGeometry.h>
+#include <darwin2k/dynoGeometry.h>
 #endif
 
 class dynoContactor;

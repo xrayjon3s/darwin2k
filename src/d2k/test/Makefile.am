@@ -75,17 +75,7 @@ LDFLAGS = -L$(top_builddir)/src/ddcore/misc \
  -L$(top_builddir)/src/d2k/disp \
  -L$(top_builddir)/src/rapid
 
-EXTRA_DIST = apTest.cxx bushTest.cxx cfg.l cfgGUI.fd cfgGUI.h \
- componentTest.cxx controlTest.cxx controlTest2.cxx countTopo.cxx \
- db.l defdyn.cxx disp.p displayBody.cxx displayPayload.cxx \
- dynSimple.l dynTest.cxx dynTest2.cxx dynTest3.cxx eqtest.cxx evalTest.cxx \
- ffCtrlTest.cxx ffdyntest.cxx ffdyntest2.cxx \
- ffold.cxx ffpayload ffpayload-big ffpayload-small ffpayload2 \
- fftest.l fftest3.l fftest4.l fftest5.l \
- forceTest.cxx forceTest2.cxx forceTest3.cxx \
- genTest2.cxx guiControl.cxx guiControl.h hooks.cxx \
- makeMaps.cxx moduleTest.cxx rover.l stabilityTest.cxx subTest.cxx \
- svdyntest.cxx svdyntest2.cxx svtest.cxx testShapes.cxx testShapes.h
+EXTRA_DIST =  cfgGUI.fd cfgGUI.h guiControl.h
 
 CLEANFILES = d2k-demos
 

@@ -12,7 +12,8 @@
 #include <darwin2k/synDB.h>
 #include <darwin2k/configuration.h>
 #include <darwin2k/paramParser.h>
-#include <darwin2k/matrixAux.h>
+#include <darwin2k/controller.h>
+#include <darwin2k/jointController.h>
 #include "@modname@Eval.h"
 // #include "@modname@Controller.h"
 #include "@modname@Modules.h"
@@ -88,7 +89,7 @@ int @modname@Evaluator::cleanup(void) {
 
   // if this class is not directly derived from evaluator, replace
   // evaluator:: with <parentClass>::
-  return evaluator::cleanup(Cfg);
+  return evaluator::cleanup();
 }
 
 // evaluates the configuration passed to init()
@@ -107,7 +108,7 @@ int @modname@Evaluator::evaluateConfiguration(void) {
 
   // we might want to loop until some condition is met (i.e. done == 1),
   // or until there's a timeout (either in realtime or in simulation)
-  while (!done && !checkTimeout() && ds->currentTime < simTimeout) {
+  while (!done && !checkTimeout() && ds->currentTime() < simTimeout) {
 
     // take a simulation step
     ds->stepForward(dt);

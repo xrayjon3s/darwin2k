@@ -24,7 +24,7 @@ libdynoGtkGLDisp_a_SOURCES = \
 libdynoNoDisp_a_SOURCES = \
  dynoDisp.cxx
 
-d2kinclude_HEADERS = dynoDisp.h
+d2kinclude_HEADERS = dynoDisp.h dynoFormsGLDisp.h
 noinst_HEADERS = constants.h BallMath.h Ball.h BallAux.h \
  dynoGLDisp.h dynoGLForm.h
 

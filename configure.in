@@ -1,7 +1,7 @@
 dnl Process this file with autoconf to produce a configure script.
 
 AC_INIT(src/d2k/cfg/cfgLocal.h)
-AM_INIT_AUTOMAKE(darwin2k, 0.83.2)
+AM_INIT_AUTOMAKE(darwin2k, 0.84)
 AM_CONFIG_HEADER(config.h)
 
 AC_PROG_CXX
@@ -132,7 +132,6 @@ AC_OUTPUT([darwin2k-config
  src/d2k/collision/Makefile
  src/d2k/ctrl/Makefile
  src/d2k/terrain/Makefile
- src/d2k/plan/Makefile
  src/d2k/metrics/Makefile
  src/d2k/sensors/Makefile
  src/d2k/eval/Makefile
@@ -143,8 +142,6 @@ AC_OUTPUT([darwin2k-config
  src/d2k/apl/Makefile
  src/d2k/apl/walker/Makefile
  src/d2k/apl/ff/Makefile
- src/d2k/apl/rover/Makefile
- src/d2k/apl/sky/Makefile
  src/rapid/Makefile
  src/dyno/Makefile
  src/dyno/mechanism/Makefile

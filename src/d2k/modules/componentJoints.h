@@ -118,13 +118,14 @@ public:
 //######################################################################
 /** a joint module with one connector at a right-angle to the joint axis.
  * parameters: <ul>
-// 0 - motor selection (integer)
-//             1 - gearbox selection (integer)
-//             2 - material selection (integer)
-//             3 - outer diameter
-//             4 - wall thickness
-//             5 - overall length
-//             
+ * <li> 0 - motor selection (integer)
+ * <li> 1 - gearbox selection (integer)
+ * <li> 2 - material selection (integer)
+ * <li> 3 - outer diameter
+ * <li> 4 - wall thickness
+ * <li> 5 - overall length
+ * </ul>
+ */             
 class rightAngleJoint : public componentJoint {
 public:
   double I, J, A;    // moments used for computing deflections
