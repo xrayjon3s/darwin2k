@@ -1,0 +1,495 @@
+//////////////////////////////////////////////////////////////////////
+//
+// Darwin2K - simulation and automated synthesis for robotics
+// Copyright (C) 2000 P. Chris Leger
+// 
+// This program is free software; you can redistribute it and/or
+// modify it under the terms of the GNU General Public License
+// as published by the Free Software Foundation; either version 2
+// of the License, or (at your option) any later version.
+// 
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+// 
+// You should have received a copy of the GNU General Public License
+// along with this program; if not, write to the Free Software
+// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Boston, MA  02111-1307, USA.
+//
+//////////////////////////////////////////////////////////////////////
+
+#include <evlocal.h>   
+#pragma hdrstop
+
+
+#include <time.h>
+#include <synDB.h>
+#include <matrixAux.h>
+#include <paramParser.h>
+#include <collision.h>
+#include <cfgComponent.h>
+#include <dynamicLibs.h>
+#include <dynoInfluence.h>
+#include <dynoAux.h>
+#include <simUpdateHook.h>
+
+paramParser theSimParser;
+
+synDisplay *theSynDisplay = NULL;
+
+DEFINE_CLASS_ID(d2kSimulator);
+DEFINE_CLASS_ID(simUpdateHook);
+DEFINE_CLASS_ID(postAccelHook);
+
+d2kSimulator::d2kSimulator(void) {
+  cfg = NULL;
+  ds = NULL;
+  maxRealtime = 30.0;
+  startPaused = 0;
+  verboseLevel = SO_WARNINGS;
+  gravity = triple(0, 0, 0);
+  useGravity = 1;
+  useDynamicSimulation = 0;
+  gravityInfluence = NULL;
+}
+
+d2kSimulator::~d2kSimulator(void) {
+  extern void freeSVDList(void);
+  freeSVDList();
+
+  int i;
+  for (i = 0; i < d2kComponents.n; i++) {
+    d2kComponent *c = getComponent(i);
+    if (c->label) delete [] c->label;
+    delete c;
+  } 
+
+  for (i = 0; i < metrics.n; i++) {
+    delete getMetric(i);
+  }
+
+  if (ds) delete ds;
+}
+
+void d2kSimulator::resetTimer(void) {
+  startSecs = (unsigned long)getSecs();
+}
+
+int d2kSimulator::dynoCleanup(void) {
+  if (ds) delete ds;
+  gravityInfluence = NULL;
+  ds = NULL;
+
+  return 1;
+}
+
+int d2kSimulator::checkTimeout(void) {
+  if (maxRealtime < 0) return 0;
+
+  if (getSecs() - startSecs > maxRealtime) return 1;
+  return 0;
+}
+
+int d2kSimulator::readParams(const char *filename) {
+  int retval = 1;
+
+  int bombFlag = 0;
+  int randomSeed;
+  int foundSimContext;
+
+  foundSimContext = theSimParser.pushContext("d2kSimulator");
+
+  if (!theSimParser.GET_INT(useDynamicSimulation)) {
+    logError("d2kSimulator::readParams");
+    logPrintf("  useDynamicSimulation (int) must be specified.\n");
+    retval = 0;
+  }
+  theSimParser.GET_DOUBLE(maxRealtime);
+  theSimParser.GET_INT(startPaused);
+  theSimParser.GET_DOUBLE(dt);
+  theSimParser.GET_DOUBLE(simTimeout);
+  theSimParser.QGET_INT(verboseLevel);
+  theSimParser.QGET_INT(lowDetailTubeNumSides);
+  theSimParser.QGET_INT(useGravity);
+  if (useGravity) {
+    if (!theSimParser.QGET_TRIPLE(gravity)) {
+      logError("d2kSimulator::readParams");
+      logPrintf("  no gravity specified; add 'int useGravity = 0' if no\n");
+      logPrintf("  gravity is desired.\n");
+      retval = 0;
+    }
+  }
+  if (theSimParser.QGET_INT(randomSeed)) {
+    if (verboseLevel >= SO_INFO) {
+      logPrintf("random seed: %d\n", randomSeed);
+    }
+    srand48(randomSeed);
+  }
+
+  theSimParser.getInt("bombOnError", bombFlag, 1);
+  setBombOnError(bombFlag);
+  bombFlag = 0;
+  theSimParser.getInt("bombOnWarning", bombFlag, 1);
+  setBombOnWarning(bombFlag);
+
+  if (foundSimContext) theSimParser.popContext();
+
+  return retval;
+}
+
+int d2kSimulator::init(configuration *Cfg) {
+  int i;
+  int retval = 1;
+  cfg = Cfg;
+  setPauseState(startPaused);
+
+  if (!ds) ds = new dynamicSystem;
+
+  if (theSimParser.pushContext("dynamicSystem")) {
+    if (!ds->readParams(&theSimParser)) {
+      logError("d2kSimulator::init");
+      logPrintf("  dynamicSystem::readParams() failed (see messages above)\n");
+      retval = 0;
+    }
+    theSimParser.popContext();
+  }
+
+  if (useDynamicSimulation) {
+    ds->setMode(dynamicSystem::DYNAMIC);
+  } else {
+    ds->setMode(dynamicSystem::KINEMATIC);
+  }
+
+  // ds keeps track of & frees the evUpdateHook
+  ds->addObject(new evUpdateHook(this));
+  
+  if (useGravity) {
+    gravityInfluence = new uniformField(gravity);
+    ds->addObject(gravityInfluence);
+  }
+  
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("entering d2kSimulator::init().\n");
+  } 
+  if (!cfg->init(ds)) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("d2kSimulator::init()");
+      logPrintf("  configuration::init() failed.\n");
+    }
+    return 0;
+  }
+
+  if (verboseLevel >= SO_INFO) {
+    printComponents(cfg);
+    printLimits(cfg);
+  }
+
+  for (i = 0; i < d2kComponents.n; i++) {
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("calling d2kComponent::init for %s %s\n", 
+	     getEvComponent(i)->className(),
+	     getEvComponent(i)->label);
+    }
+    if (!getEvComponent(i)->init(cfg)) {
+      logError("d2kSimulator::init");
+      logPrintf("  init failed for d2kComponent %d (class %s, label %s)\n",
+		i, getEvComponent(i)->className(), 
+		getEvComponent(i)->label);
+      return 0;
+    }
+  }
+
+  if (!postCfgInitHook()) {
+    logError("d2kSimulator::init"); 
+    logPrintf("%s::postCfgInitHook() failed\n", className());
+    return 0;
+  }
+
+  retval &= cfg->initComponents();
+
+  if (!postCfgComponentInitHook()) {
+    logError("d2kSimulator::init"); 
+    logPrintf("%s::postCfgComponentInitHook() failed\n", className());
+    return 0;
+  }
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("finished d2kSimulator::init().\n");
+  }
+
+  return retval;
+}
+
+int d2kSimulator::cleanup(void) {
+  int i;
+  int retval = 1;
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("d2kSimulator::cleanup\n");
+  }
+
+  for (i = 0; i < d2kComponents.n; i++) {
+    d2kComponent *c = getComponent(i);
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("  calling %s (%s)->cleanup\n", c->label, c->className());
+    }
+    retval &= c->cleanup();
+  }
+
+  if (!retval) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("d2kSimulator::cleanup");
+      logPrintf("  one or more d2kComponents returned 0 after cleanup().\n");
+    }
+  }
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("  finished d2kSimulator::cleanup\n");
+  }
+
+  return retval;
+}
+
+int d2kSimulator::addComponent(d2kComponent *c) {
+  d2kComponents.addPtr(c); 
+  return 1;
+}
+
+int d2kSimulator::createComponents(paramParser &p) {
+  int i, numComponents, enabled;
+  char str[200];
+  const char *componentClass;
+  const char *componentLabel;
+  int retval = 1;
+
+  p.pushContext("d2kSimulator");
+  p.GET_INT(numComponents);
+
+  int newComponentSpec = 1;
+  p.QGET_INT(newComponentSpec);
+  for (i = 0; i < numComponents; i++) {
+    d2kComponent *c;
+    if (newComponentSpec) {
+      sprintf(str, "d2kComponent%d", i);
+      if (!p.pushContext(str)) {
+	logError("d2kSimulator::createComponents");
+	logPrintf("  no context %s\n", str);
+	retval = 0;
+	continue;
+      }
+      if (!p.getString("class", componentClass)) {
+	if (verboseLevel >= SO_ERRORS) {
+	  logError("d2kSimulator::createComponents");
+	  logPrintf("  couldn't read class for d2kComponent%d\n", i);
+	}
+	retval = 0;
+	continue;
+      }      
+    } else {
+      ////////////////////////////////////////
+      // read class name of ith d2kComponent, 
+      // e.g. d2kComponent_2 = "path";
+      ////////////////////////////////////////
+
+      sprintf(str, "d2kComponent_%d", i);
+      if (!p.getString(str, componentClass)) {
+	if (verboseLevel >= SO_ERRORS) {
+	  logError("d2kSimulator::createComponents");
+	  logPrintf("  couldn't read %s\n", str);
+	}
+	retval = 0;
+	continue;
+      }
+
+      ////////////////////////////////////////
+      // now parse the variables in the section 
+      // labelled "<classname><i>", e.g. "path_2"
+      ////////////////////////////////////////
+      sprintf(str, "%s_%d", componentClass, i);
+      p.pushContext(str);
+    }
+    // at this point, we've read the d2kComponent class and parsed its variables
+
+    enabled = 1;
+    p.QGET_INT(enabled);
+    if (enabled) {
+      ////////////////////////////////////////
+      // create and initialize the component
+      ////////////////////////////////////////
+
+      componentLabel = NULL;
+      p.getString("label", componentLabel, 1);
+      
+      // create the component by classname
+      c = createEvComponentByName(componentClass);
+      if (!c) {
+	if (verboseLevel >= SO_ERRORS) {
+	  logError("d2kSimulator::createComponents");
+	  logPrintf("  Unable to create d2kComponent %s\n", str);
+	}
+	return 0;
+      }
+      c->ev = this;
+      if (verboseLevel >= SO_INFO) {
+	logPrintf("created d2kComponent %s\n", componentClass);
+      }
+
+      c->label = copyString(componentLabel);  
+      if (!c->label) {
+	sprintf(str, "d2kComponent%d", i);
+	c->label = copyString(str);
+      }
+      c->objectID = i;  // allows specific objects to be referred to later
+      int componentRetval = c->readParams(&p);
+      retval &= componentRetval;
+      if (!componentRetval && verboseLevel >= SO_ERRORS) {
+	logError("d2kSimulator::createComponents");
+	logPrintf("  %s->readParams() returned 0.\n", c->label ? c->label :
+	       c->className());
+      }
+      d2kComponents.addPtr(c);
+    }
+  }
+  
+  p.popContext();
+
+  if (retval) {
+    for (i = 0; i < d2kComponents.n; i++) {
+      d2kComponent *c = getComponent(i);
+      int componentRetval = c->simInit(this); 
+      if (!componentRetval && verboseLevel >= SO_ERRORS) {
+	logError("d2kSimulator::createComponents");
+	logPrintf("  %s->simInit() returned 0.\n", c->label ? c->label :
+		  c->className());
+      }
+      retval &= componentRetval;
+    }
+  }
+
+  if (!retval) {
+    if (verboseLevel >= SO_ERRORS) {
+      logPrintf("d2kSimulator::createComponents() failed (see above).\n");
+    }
+  }
+
+  if (retval) retval &= postComponentCreationHook();
+
+  return retval;
+}
+
+int d2kSimulator::update(int &violated, int shortCircuit) { 
+  int retval = 1;
+  int cviolated;
+
+  violated = 0;
+
+  cfg->updateConstraintDynamicValues();
+  if (!cfg->updateComponents(violated)) {
+    logError("d2kSimulator::update");
+    logPrintf("  configuration::updateComponents() failed\n");
+    return 0;
+  }
+  if (shortCircuit && violated < 0) {
+    violated = -1;
+    return 1;
+  }
+
+  for (int i = 0; i < d2kComponents.n; i++) {
+    d2kComponent *c = getComponent(i);
+    if (c->active) retval &= c->update(cviolated);
+    if (cviolated < 0) {
+      violated = -1;
+      if (shortCircuit) return retval;
+    } else if (cviolated > 0) violated = 1;
+  }
+
+  return retval;
+}
+
+d2kSimulator *d2kSimulator::createD2kSimulatorFromFile(const char *pfilename) {
+  const char *evalType;
+
+  if (!d2kParseFile(&theSimParser, pfilename)) {
+    logError("d2kSimulator::createD2kSimulatorFromFile");
+    logPrintf("error(s) while parsing %s\n", pfilename);
+    return NULL;
+  }
+
+  if (!loadDynamicLibs(&theSimParser, INITIALIZE_EVAL_TYPES)) {
+    logWarning("d2kSimulator::createD2kSimulatorFromFile");
+    logPrintf("  Couldn't load dynamic libraries\n");
+    logPrintf("  (This may be OK, but any unknown classes\n");
+    logPrintf("  that may occur later are probably caused\n");
+    logPrintf("  by this.)\n");
+  }
+
+  if (theSimParser.GET_STRING(evalType)) {
+    d2kSimulator *ev = createD2kSimulatorByName(evalType);
+    if (!ev) {
+      logPrintf("\n\n***************************************************\n");
+      logError("d2kSimulator::createD2kSimulatorFromFile");
+      logPrintf("couldn't create d2kSimulator of type '%s'\n", evalType);
+      logPrintf("- Check for errors messages above from loadDynamicLibs()\n");
+      logPrintf("- Make sure the correct dynamic library is specifed\n");
+      logPrintf("  in the 'library' section of %s\n", pfilename);
+      logPrintf("- This could also be caused by a typo in the value of\n");
+      logPrintf("  the variable 'evalType' in %s\n", pfilename);
+      logPrintf("*******************************************************\n\n");
+      return NULL;
+    }
+    if (!ev->readParams(pfilename)) {
+      logError("d2kSimulator::createD2kSimulatorFromFile");
+      logPrintf("%s::readParams failed\n", ev->className());
+      delete ev;
+      return NULL;
+    }
+    if (!ev->createComponents(theSimParser)) {
+      delete ev;
+      return NULL;
+    }
+    return ev;
+  }
+  return NULL;
+}
+
+int d2kSimulator::initializeAll(const char *pfilename) {
+  if (!theSimParser.parseFile(pfilename)) {
+    logError("d2kSimulator::initializeAll");
+    logPrintf("error(s) while parsing %s\n", pfilename);
+    return 0;
+  }
+
+  int retval = readParams(pfilename);
+  retval &= createComponents(theSimParser);
+  return retval;
+}
+
+d2kComponent *d2kSimulator::getComponentByLabel(const char *label) { 
+  for (int i = 0; i < d2kComponents.n; i++) {
+    d2kComponent *c = getComponent(i);
+    if (c->label && !strcmp(c->label, label)) return c;
+  }
+  return NULL;
+}
+
+d2kComponent *d2kSimulator::getComponentByClassID(int classID, int derivedOk) {
+  for (int i = 0; i < d2kComponents.n; i++) {
+    d2kComponent *c = getComponent(i);
+    if (c->isOfType(classID, derivedOk)) return c;
+  }
+  return NULL;
+}
+
+
+int d2kSimulator::getComponentsByClassID(int classID, ptrList *l, 
+					int derivedOk) {
+  l->clear();
+  for (int i = 0; i < d2kComponents.n; i++) {
+    d2kComponent *c = getComponent(i);
+    if (c->isOfType(classID, derivedOk)) l->addPtr(c);
+  }
+  return l->n;
+}
+

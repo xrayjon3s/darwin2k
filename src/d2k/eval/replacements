@@ -1,0 +1,5 @@
+perl -i.bak -pe 's/evComponent/d2kComponent/' `nsrc evComponent`
+perl -i.bak -pe 's/EVparser/theSimParser/g' `nsrc EVparser`
+perl -i.bak -pe 's/postComponentInit/postComponentCreationHook/g' `nsrc postComponentInit`
+perl -i.bak -pe 's/evInit/simInit/g' `nsrc evInit`
+alias nsrc "find . \( -name '*xx' -o -name '*.c' -o -name '*.h' -o -name '*++' \) -exec grep -l \!* {} \; "
