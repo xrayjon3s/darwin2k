@@ -47,9 +47,10 @@ vxMips_CFLAGS =
 ##############################################################################
 sun4_INC_PATH = 
 solaris_INC_PATH = 
-irix53_INC_PATH = 
-irix62_INC_PATH = 	 -I/user/blah/redneck/include
-irix64_INC_PATH = 	 -I/user/blah/redneck/include
+lin_INC_PATH = -L/usr/X11R6/include
+irix53_INC_PATH = -L/usr/X11R6/include
+irix62_INC_PATH =-L/usr/X11R6/include
+irix64_INC_PATH =-L/usr/X11R6/include
 vx68k_INC_PATH = 
 vxMips_INC_PATH = 
 
@@ -75,8 +76,8 @@ vxMips_LFLAGS =
 sun4_LIB_PATH = 
 solaris_LIB_PATH = 
 irix53_LIB_PATH = 
-irix62_LIB_PATH = -L/user/blah/redneck/lib32
-irix64_LIB_PATH = -L/user/blah/redneck/lib32
+irix62_LIB_PATH = -L/usr/X11R6/lib
+irix64_LIB_PATH = -L/usr/X11R6/lib
 lin_LIB_PATH = -L/usr/X11R6/lib
 vx68k_LIB_PATH = 
 vxMips_LIB_PATH = 

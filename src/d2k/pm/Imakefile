@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.8 2000/10/16 18:41:22 xrayjones Exp $
+# $Id: Imakefile,v 1.9 2000/10/16 21:59:34 xrayjones Exp $
 ##############################################################################
 
 ##############################################################################
@@ -78,7 +78,7 @@ solaris_LIB_PATH =
 lin_LIB_PATH = -L../../../rtc/lib/linux22 -L/usr/X11R6/lib
 irix53_LIB_PATH = -L../../../rtc/lib/irix53 -L/usr/X11R6/lib
 irix62_LIB_PATH = -L../../../rtc/lib/irix62 -L/usr/X11R6/lib
-irix62_LIB_PATH = -L../../../rtc/lib/irix64 -L/usr/X11R6/lib
+irix64_LIB_PATH = -L../../../rtc/lib/irix62 -L/usr/X11R6/lib
 vx68k_LIB_PATH = 
 vxMips_LIB_PATH = 
 

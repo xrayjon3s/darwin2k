@@ -977,7 +977,7 @@ int configuration::checkViolations(void) {
   return retval;
 }
 
-int printDirty(configuration *cfg) {
+void printDirty(configuration *cfg) {
   cfg->printDynamicsDirty();
 }
 
