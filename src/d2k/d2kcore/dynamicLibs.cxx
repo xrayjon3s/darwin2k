@@ -10,26 +10,30 @@ int loadDynamicLib(const char *lib, const char *funcName) {
   int (*init)(void);
   char *error;
 
+  if (lib) {
 #ifdef D2KMODULEDIR  
-  if ( lib[0] == '/' ) {
-    // lib is an absolue path name
-    strncpy(fullpath, lib, 1024);
-  } else {
+    if ( lib[0] == '/' ) {
+      // lib is an absolue path name
+      strncpy(fullpath, lib, 1024);
+    } else {
 #if 0
-    // FIX ME
-    snprintf (fullpath, 1024, "%s/%s", D2KMODULEDIR, lib);
+      // FIX ME
+      snprintf (fullpath, 1024, "%s/%s", D2KMODULEDIR, lib);
 #endif
-    sprintf (fullpath, "%s/%s", D2KMODULEDIR, lib);
-  }
-  printf("loading %s (%s)\n", lib, fullpath);
+      sprintf (fullpath, "%s/%s", D2KMODULEDIR, lib);
+    }
+    printf("loading %s (%s)\n", lib, fullpath);
 #else
-  strncpy(fullpath, lib, 1024);
+    strncpy(fullpath, lib, 1024);
 #endif
+    handle = dlopen(fullpath, RTLD_NOW | RTLD_GLOBAL);
+  } else {
+    handle = dlopen(NULL, RTLD_NOW | RTLD_GLOBAL);
+  }
 
-  handle = dlopen(fullpath, RTLD_NOW | RTLD_GLOBAL);
   if (!handle) {
     logError("loadDynamicLib");
-    logPrintf("  dlopen failed for library %s:\n", lib);
+    logPrintf("  dlopen failed for library %s:\n", lib ? lib : "<no-lib>");
     logPrintf("  %s\n", dlerror());
     logPrintf("\n*********************************************\n");
     logPrintf("Make sure you have your LD_LIBRARY_PATH\n");
@@ -86,24 +90,17 @@ int loadDynamicLibs(int numLibs, const char *libs[], const char *initFuncs[],
 int loadDynamicLibs(paramParser *p, d2kDynamicLibType t) {
   int i;
   int numLibs;
+  int auxFuncs;
   char paramName[200];
 
   const char *libName;
   const char *funcName;
 
-  if (p->pushContext("libraries")) {
-    if (!p->GET_INT(numLibs)) {
-      logError("loadDynamicLibs");
-      logPrintf("  Can't read # of libraries.\n");
-      return 0;
-    }
-
-    for (i = 0; i < numLibs; i++) {
+  if (p->pushContext("libraries", 1)) {
+    for (i = 0; ; i++) {
       sprintf(paramName, "libraryName%d", i);
-      if (!p->getString(paramName, libName, 0)) {
-	logError("loadDynamicLibs");
-	logPrintf("  can't read variable %s\n", paramName);
-	return 0;
+      if (!p->getString(paramName, libName, 1)) {
+	break;
       }
 
       sprintf(paramName, "initFunc%d", i);
@@ -121,6 +118,17 @@ int loadDynamicLibs(paramParser *p, d2kDynamicLibType t) {
 	logError("loadDynamicLibs");
 	logPrintf("  loadDynamicLib failed for library %s\n", libName);
 	return 0;
+      }
+    }
+
+    for (i = 0; ; i++) {
+      sprintf(paramName, "auxFunc%d", i);
+      if (!p->getString(paramName, funcName, 1)) {
+	break;
+      }
+      if (!loadDynamicLib(NULL, funcName)) {
+	logError("loadDynamicLibs");
+	logPrintf("  failed to execute auxFunc%d %s\n", i, funcName);
       }
     }
   }

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: displayCfgGL.cxx,v 1.35 2002/01/27 06:38:34 xrayjones Exp $
+//   $Id: displayCfgGL.cxx,v 1.36 2002/01/30 03:55:53 xrayjones Exp $
 //
 // Change history:
 //   $Log: displayCfgGL.cxx,v $
+//   Revision 1.36  2002/01/30 03:55:53  xrayjones
+//   Lots of changes
+//
 //   Revision 1.35  2002/01/27 06:38:34  xrayjones
 //   Lots of changes for multi-cfg stuff
 //
@@ -38,21 +41,11 @@
 #define D2K_INTERNAL
 #include <time.h>
 #include <globals.h>
-
-#include <dynamicLibs.h>
-#include <dyno.h>
-#include <configuration.h>
-#include <synDB.h>
-#include <parseCfg.h>
-#include <path.h>
-#include <ffController.h>
-#include <dynoSolver.h>
-#include <matrixAux.h>
+#include <dynoUser.h>
+#include <darwin2k.h>
 #include <synGLDisp.h>
 #include <paramParser.h>
 #include <guiControl.h>
-#include <pathEvaluator.h>
-#include <evaluator.h>
 #ifdef HAVE_XML
 # include "xmlmodule.h"
 #endif
@@ -272,20 +265,11 @@ int main(int argc, char *argv[]) {
     displayUsedAxes = 0,
     displayCfgAxes = synDisplay::NONE;
   extern int lowDetailTubeNumSides;
-  pathEvaluator *ev;
 
   theSynDisplay = 0; // just to force linking of libeval.a
   dynamicSystem *ds = new dynamicSystem;
 
   
-  // for some strange and irritating reason, the GNU linker doesn't 
-  // want to link in the right objects from libevalDisp.so and libctrl.so
-  // even though symbols from those libraries are referenced by 
-  // libsynEvalD.so.  So, we have to force it to link them by referencing
-  // symbols from those libraries here.  Wonderful.  Anyone have any
-  // better ideas?  
-  i = pathEvaluator::staticClassID + ffController::staticClassID;
-
   if (argc < 2 || argc > 4) { 
     printf("usage: %s <cfg file> [<componentDB file>] [<p-file>]\n", argv[0]);
     exit(i);

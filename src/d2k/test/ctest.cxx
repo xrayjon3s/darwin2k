@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: ctest.cxx,v 1.21 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: ctest.cxx,v 1.22 2002/01/30 03:55:53 xrayjones Exp $
 //
 // Change history:
 //   $Log: ctest.cxx,v $
+//   Revision 1.22  2002/01/30 03:55:53  xrayjones
+//   Lots of changes
+//
 //   Revision 1.21  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -34,25 +37,12 @@
 
 #define D2K_INTERNAL
 #include <globals.h>  
-
+#include <dynoUser.h>
+#include <dynoAux.h>
+#include <darwin2k.h>
 #include <time.h>
-#include <dyno.h>
-#include <configuration.h>
-#include <dynoSvals.h>
-#include <dynoSvOps.h>
-#include <parseCfg.h>
-#include <synDB.h>
-#include <synDisp.h>
-#include <d2kComponent.h>
-#include <evaluator.h>
-#include <ffController.h>
-#include <hexController.h>
-#include <pidController.h>
-#include <terrain.h>
-#include <dynoConstraint.h>
-#include <collision.h>
-#include <intersect.h>
 #include <paramParser.h>
+#include <synDisp.h>
 
 int useDisplay = 1;
 int recordFrames = 0;
@@ -61,7 +51,6 @@ synDisplay *synDisp = NULL;
 
 void initDisplay(evaluator *ev, configuration *cfg) {
   if (!useDisplay) return;
-  ev->initDisplay();
 
   synDisp = theSynDisplay;
 

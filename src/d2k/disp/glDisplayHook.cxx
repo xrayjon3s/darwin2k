@@ -231,3 +231,13 @@ void simDisplayGUI::setPauseState(int Paused) {
 void simDisplayGUI::close(void) {
 }
 
+int glDisplayInitInternal(void) {
+  ADD_DB_TYPE(d2kComponent, glDisplayHook, NULL); 
+  return 1;
+}
+
+extern "C" {
+  int glDisplayInit(void) {
+    return glDisplayInitInternal();
+  }
+}

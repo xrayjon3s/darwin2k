@@ -56,20 +56,21 @@ STANDALONE_GLLIBS = $(D2K_FORMS_LIBS) $(GLLIB) $(GLULIB) $(STANDALONELIBS)
 
 evStandalone_SOURCES = evstandalone.cxx
 evStandalone_LDADD   = $(BASELIBS) $(STANDALONELIBS) @LIBDL@
-evStandalone_LDFLAGS = -export-dynamic
+evStandalone_LDFLAGS = -export-dynamic 
 
 evaluator_SOURCES = evmain.cxx evcomm.cxx
 evaluator_LDADD   = $(BASELIBS) $(STDLIBS) @LIBDL@
-evaluator_LDFLAGS = -export-dynamic
+evaluator_LDFLAGS = -export-dynamic 
 
 evaluatorGL_SOURCES = evmain.cxx evcomm.cxx
 evaluatorGL_LDADD   = -lsynGLDisp  $(BASELIBS) $(STDLIBS) @LIBDL@
-evaluatorGL_LDFLAGS = -export-dynamic
+evaluatorGL_LDFLAGS = -export-dynamic 
+
+d2kSimGL_SOURCES = d2kSimMain.cxx
+d2kSimGL_LDADD = -lsynGLDisp $(BASELIBS) $(STANDALONE_GLLIBS) 
+d2kSimGL_LDFLAGS = -export-dynamic 
 
 evStandaloneGL_SOURCES = evstandalone.cxx
 evStandaloneGL_LDADD   = -lsynGLDisp $(BASELIBS) $(STANDALONE_GLLIBS) 
 evStandaloneGL_LDFLAGS = -export-dynamic
 
-d2kSimGL_SOURCES = d2kSimMain.cxx
-d2kSimGL_LDADD = -lsynGLDisp $(BASELIBS) $(STANDALONE_GLLIBS) 
-d2kSimGL_LDFLAGS = -export-dynamic

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kSimulator.cxx,v 1.3 2002/01/29 08:10:16 xrayjones Exp $
+//   $Id: d2kSimulator.cxx,v 1.4 2002/01/30 03:55:52 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kSimulator.cxx,v $
+//   Revision 1.4  2002/01/30 03:55:52  xrayjones
+//   Lots of changes
+//
 //   Revision 1.3  2002/01/29 08:10:16  xrayjones
 //   Reorganization
 //
@@ -355,7 +358,7 @@ int d2kSimulator::addComponent(d2kComponent *c) {
 }
 
 int d2kSimulator::createComponents(paramParser &p) {
-  int i, numComponents, enabled;
+  int i, enabled;
   char str[200];
   const char *componentClass;
   const char *componentLabel;
@@ -369,23 +372,15 @@ int d2kSimulator::createComponents(paramParser &p) {
       return 0;
     }
   }
-  if (!p.GET_INT(numComponents)) {
-    logError("d2kSimulator::createComponents");
-    logPrintf("  numComponents not specified in p-file\n");
-    return 0;
-  }
 
   int newComponentSpec = 1;
   p.QGET_INT(newComponentSpec);
-  for (i = 0; i < numComponents; i++) {
+  for (i = 0; ; i++) {
     d2kComponent *c;
     if (newComponentSpec) {
       sprintf(str, "component%d", i);
-      if (!p.pushContext(str)) {
-	logError("d2kSimulator::createComponents");
-	logPrintf("  no context %s\n", str);
-	retval = 0;
-	continue;
+      if (!p.pushContext(str, 1)) {
+	break;
       }
       if (!p.getString("class", componentClass)) {
 	if (verboseLevel >= SO_ERRORS) {

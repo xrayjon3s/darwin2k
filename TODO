@@ -2,9 +2,6 @@
 Reorganization:
 - For classes that use endPointRec->userData, do typechecking
 - change endPointRec->userData to userObj
-- Change display code so that glDisplayHook causes GL to be loaded, or
-  maybe do it though p-file?
-- Nuke old docs on sourceforge and re-upload
 ----------------------------------------------------------------------
 - Debug LAPACK SVD interface
 - add #include capability for p-files

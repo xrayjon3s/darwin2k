@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pmeval.cxx,v 1.14 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: pmeval.cxx,v 1.15 2002/01/30 03:55:53 xrayjones Exp $
 //
 // Change history:
 //   $Log: pmeval.cxx,v $
+//   Revision 1.15  2002/01/30 03:55:53  xrayjones
+//   Lots of changes
+//
 //   Revision 1.14  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -34,12 +37,12 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
-#include <synDB.h>
+#include <dyno.h>
+#include <darwin2k.h>
 #include <pm.h>
+#include <d2kTypes.h>
 #include <parseCfg.h>
 #include <genOps.h>
-#include <mathClasses.h>
-#include <evaluator.h>
 
 static ptrList cfgs;
 static cfgMsgData cfgMsg;

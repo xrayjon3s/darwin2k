@@ -5,6 +5,9 @@
   darwin2k-makemod), and FAQ
 - Moved darwin2k-makemod to darwin2k-plugin, updated the template files,
   and added some test files that demonstrate use of the plugin.
+- Massive reorganization of source files
+- Changed display interface to d2kSimulator
+- Removed the need for 'numLibs' and 'numComponents'
 - Fixed collisionDetector for kinematic sim 
 - Added pathGLDisplay
 - automake/autoconf updates for newer versions, and fortran support

@@ -73,7 +73,7 @@ public:
    * context.
    * @returns Returns 1 if the specified context was found, 0 if not.
    */
-  virtual int pushContext(const char *context) = 0;
+  virtual int pushContext(const char *context, int quiet = 0) = 0;
 
   /** pops the top context off the context stack and sets the current
    * context to it.  Returns 1 if there was a context on the stack,
@@ -330,7 +330,7 @@ public:
    * the first context definition.  
    * @returns Returns 1 if the specified context was found, 0 if not.
    */
-  int pushContext(const char *context);
+  int pushContext(const char *context, int quiet = 0);
 
   /** pops the top context off the context stack and sets the current
    * context to it.  Returns 1 if there was a context on the stack,

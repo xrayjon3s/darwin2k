@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pminit.cxx,v 1.19 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: pminit.cxx,v 1.20 2002/01/30 03:55:53 xrayjones Exp $
 //
 // Change history:
 //   $Log: pminit.cxx,v $
+//   Revision 1.20  2002/01/30 03:55:53  xrayjones
+//   Lots of changes
+//
 //   Revision 1.19  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -232,8 +235,6 @@ int readMetrics(pmObject *obj, const char *pmFilename) {
   int newMetricSpec = 1;
   int reqStartGroup = 0;
   int retval = 1;
-
-  obj->metrics.scaleMetrics = 0;
 
   obj->metrics.numMetrics = obj->params.numMetrics;
 

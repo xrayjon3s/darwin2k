@@ -1018,9 +1018,11 @@ int paramParser::setContext(const char *ctxName) {
   return 0;
 }
 
-int paramParser::pushContext(const char *ctxName) {
+int paramParser::pushContext(const char *ctxName, int quiet) {
   if (!setContext(ctxName)) {
-    logPrintf("paramParser::pushContext(): bad context '%s'\n", ctxName);
+    if (!quiet) {
+      logPrintf("paramParser::pushContext(): bad context '%s'\n", ctxName);
+    }
     return 0;
   }
   

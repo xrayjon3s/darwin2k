@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: evstandalone.cxx,v 1.25 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: evstandalone.cxx,v 1.26 2002/01/30 03:55:53 xrayjones Exp $
 //
 // Change history:
 //   $Log: evstandalone.cxx,v $
+//   Revision 1.26  2002/01/30 03:55:53  xrayjones
+//   Lots of changes
+//
 //   Revision 1.25  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -33,11 +36,10 @@
 //////////////////////////////////////////////////////////////////////
 
 #include <evlocal.h>    
+#include <d2kSimulator.h>
 #include <evaluator.h>
-#pragma hdrstop
 
 #include <paramParser.h>
-#include <synDB.h>
 #include <parseCfg.h>
 
 int useDisplay = 0;

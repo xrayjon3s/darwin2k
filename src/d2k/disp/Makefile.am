@@ -1,7 +1,7 @@
 if D2KXFORMS
-D2K_SYN_GLDISP_LIB = libsynGLDisp.a
+D2K_SYN_GLDISP_LIB = libsynGLDisp.la
 else
-D2K_SYN_GLDISP_LIB = libsynNoDisp.a
+D2K_SYN_GLDISP_LIB = libsynNoDisp.la
 endif
 
 if D2KXFORMS_HASGL
@@ -10,9 +10,9 @@ else
 EXTRA_GL_SOURCE = gl.c
 endif
 
-d2klib_LIBRARIES = $(D2K_SYN_GLDISP_LIB)
+d2klib_LTLIBRARIES = $(D2K_SYN_GLDISP_LIB)
 
-libsynGLDisp_a_SOURCES = \
+libsynGLDisp_la_SOURCES = \
  synDisp.cxx \
  synGLDisp.cxx \
  synGLForm.cxx \
@@ -23,8 +23,10 @@ libsynGLDisp_a_SOURCES = \
  evaluatorGUI.cxx \
  $(EXTRA_GL_SOURCE)
 
-libsynNoDisp_a_SOURCES = \
+libsynNoDisp_la_SOURCES = \
  synDisp.cxx
+
+libsynGLDisp_la_LDFLAGS = -export-dynamic
 
 d2kinclude_HEADERS = synDisp.h synGLDisp.h synGLForm.h glDisplayHook.h 
 noinst_HEADERS = constants.h BallMath.h Ball.h BallAux.h

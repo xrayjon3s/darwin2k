@@ -36,13 +36,13 @@ BASE_LIBS = \
  @LIBDL@
 
 D2K_PM_LIBS = \
- -ld2kcore \
+ -ld2ktypes \
  -lmetric \
+ -lctrl \
  -lmodules \
  -lterrain \
  -lcoll \
- -leval \
- -lsyndb \
+ -ld2k \
  -ld2kmisc 
 
 pm_SOURCES = $(CORESTUFF) pmcomm.cxx
@@ -72,17 +72,14 @@ pmCmd_LDADD = \
 pmStandalone_SOURCES = $(CORESTUFF) pmeval.cxx
 pmStandalone_LDFLAGS = -export-dynamic
 pmStandalone_LDADD = \
- -lsyndb \
- -lcfg \
+ -ld2ktypes \
  -lmetric \
  -lmodules \
  -lterrain \
  -lcoll \
- -leval  \
  -lterrain \
- -lgen \
  -lctrl \
- -lsyndb \
+ -ld2k \
  -ld2kmisc \
  $(D2K_FORMS_LIBS) \
  $(BASE_LIBS)
@@ -95,11 +92,10 @@ INCLUDES = \
  -I$(top_srcdir)/src/dyno/mechanism/ \
  -I$(top_srcdir)/src/d2k/misc/ \
  -I$(top_srcdir)/src/d2k/db \
- -I$(top_srcdir)/src/d2k/cfg \
+ -I$(top_srcdir)/src/d2k/d2kcore \
  -I$(top_srcdir)/src/d2k/collision \
  -I$(top_srcdir)/src/d2k/modules \
  -I$(top_srcdir)/src/d2k/ctrl \
- -I$(top_srcdir)/src/d2k/gen \
  -I$(top_srcdir)/src/d2k/metrics \
  -I$(top_srcdir)/src/d2k/eval \
  -I$(top_srcdir)/src/d2k/terrain \
@@ -116,11 +112,10 @@ LDFLAGS = $(D2K_LDFLAGS)\
  -L$(top_builddir)/src/dyno/dynoAux/ \
  -L$(top_builddir)/src/d2k/misc \
  -L$(top_builddir)/src/d2k/db \
- -L$(top_builddir)/src/d2k/cfg \
+ -L$(top_builddir)/src/d2k/d2kcore \
  -L$(top_builddir)/src/d2k/collision \
  -L$(top_builddir)/src/d2k/modules \
  -L$(top_builddir)/src/d2k/ctrl \
- -L$(top_builddir)/src/d2k/gen \
  -L$(top_builddir)/src/d2k/metrics \
  -L$(top_builddir)/src/d2k/eval \
  -L$(top_builddir)/src/d2k/terrain \

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pathEvaluator.cxx,v 1.2 2002/01/29 08:10:15 xrayjones Exp $
+//   $Id: pathEvaluator.cxx,v 1.3 2002/01/30 03:55:52 xrayjones Exp $
 //
 // Change history:
 //   $Log: pathEvaluator.cxx,v $
+//   Revision 1.3  2002/01/30 03:55:52  xrayjones
+//   Lots of changes
+//
 //   Revision 1.2  2002/01/29 08:10:15  xrayjones
 //   Reorganization
 //
@@ -682,4 +685,13 @@ int pathEvaluator::evaluateConfiguration(void) {
 
 
 
+
+int initializeUserEvalDB(void) {
+  printf("Adding path evaluator types.\n");
+  fflush(stdout);
+  ADD_DB_TYPE(d2kSimulator, pathEvaluator, NULL);
+  return 1;
+} 
+
+MAKE_C_DB_COVER(Eval);
 
