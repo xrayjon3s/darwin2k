@@ -135,6 +135,12 @@ configuration *readCfg(const char *filename, int numTaskParams) {
   FILE *fp = fopen(filename, "r");
   configuration *cfg;
 
+  if (!fp) {
+    logError("readCfg");
+    logPrintf("  Couldn't open configuration file %s\n", filename);
+    exit(-1);
+  }
+
   if (!(cfg = readConfigurationFile(fp, compDB))) {
     logError("readCfg");
     logPrintf("  Couldn't read configuration from file %s\n", filename);
