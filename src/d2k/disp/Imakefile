@@ -36,6 +36,7 @@ solaris_CFLAGS =
 lin_CFLAGS = -O3 -march=i686 -fno-strength-reduce
 irix53_CFLAGS = -O2 -mips2
 irix62_CFLAGS = -g -mips4 -n32 -woff 3322
+irix64_CFLAGS = -g -mips4 -n32
 vx68k_CFLAGS = 
 vxMips_CFLAGS = 
 
@@ -49,6 +50,7 @@ solaris_INC_PATH =
 lin_INC_PATH = -I/usr/X11R6/include
 irix53_INC_PATH = 
 irix62_INC_PATH = -I/user/blah/redneck/include
+irix64_INC_PATH = -I/user/blah/redneck/include
 vx68k_INC_PATH = 
 vxMips_INC_PATH = 
 
@@ -62,6 +64,7 @@ solaris_LFLAGS =
 lin_LFLAGS = 
 irix53_LFLAGS = 
 irix62_LFLAGS = 
+irix64_LFLAGS = 
 vx68k_LFLAGS = 
 vxMips_LFLAGS = 
 
@@ -75,6 +78,7 @@ solaris_LIB_PATH =
 lin_LIB_PATH = 
 irix53_LIB_PATH = 
 irix62_LIB_PATH = 
+irix64_LIB_PATH = 
 vx68k_LIB_PATH = 
 vxMips_LIB_PATH = 
 
@@ -167,9 +171,12 @@ InstallInclude(synIvDisp)
 InstallInclude(synGLDisp)
 InstallInclude(synGLForm)
 InstallLibrary(synIvDisp,IV_LIBOBJS,irix62)
+InstallLibrary(synIvDisp,IV_LIBOBJS,irix64)
 InstallLibrary(synGLDisp,GL_LIBOBJS,irix62)
+InstallLibrary(synGLDisp,GL_LIBOBJS,irix64)
 InstallLibrary(synGLDisp,GL_LIBOBJS,lin)
 InstallLibrary(synNoDisp,STUB_LIBOBJS,irix62)
+InstallLibrary(synNoDisp,STUB_LIBOBJS,irix64)
 InstallLibrary(synNoDisp,STUB_LIBOBJS,lin)
 
 

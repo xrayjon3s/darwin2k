@@ -36,6 +36,7 @@ solaris_CFLAGS =
 lin_CFLAGS = -O3 -march=i686 -fno-strength-reduce
 irix53_CFLAGS = -O2 -mips2
 irix62_CFLAGS = -O3 -mips4 -n32 -woff 3322
+irix64_CFLAGS = -O3 -mips4 -n32
 vx68k_CFLAGS = 
 vxMips_CFLAGS = 
 
@@ -49,6 +50,7 @@ solaris_INC_PATH =
 lin_INC_PATH = 
 irix53_INC_PATH = 
 irix62_INC_PATH = 
+irix64_INC_PATH = 
 vx68k_INC_PATH = 
 vxMips_INC_PATH = 
 
@@ -62,6 +64,7 @@ solaris_LFLAGS =
 lin_LFLAGS = 
 irix53_LFLAGS = 
 irix62_LFLAGS = -mips4 -n32
+irix64_LFLAGS = -mips4 -n32
 vx68k_LFLAGS = 
 vxMips_LFLAGS = 
 
@@ -74,7 +77,8 @@ sun4_LIB_PATH =
 solaris_LIB_PATH = 
 lin_LIB_PATH = 
 irix53_LIB_PATH =  
-irix62_LIB_PATH =  -L/user/blah/redneck/lib32
+irix62_LIB_PATH =  
+irix64_LIB_PATH =  
 vx68k_LIB_PATH = 
 vxMips_LIB_PATH = 
 
@@ -127,8 +131,11 @@ InstallInclude(obsUtil)
 
 InstallLibrary(coll,LIBOBJS,irix53)
 InstallLibrary(coll,LIBOBJS,irix62)
+InstallLibrary(coll,LIBOBJS,irix64)
 InstallLibrary(coll,LIBOBJS,lin)
 
 #nstallBinary(cdTest,TESTOBJS,DEPLIBS,STDLIBS,irix62)
+#nstallBinary(cdTest,TESTOBJS,DEPLIBS,STDLIBS,irix64)
 #nstallBinary(itest,TEST2OBJS,DEPLIBS,STDLIBS,irix62)
+#nstallBinary(itest,TEST2OBJS,DEPLIBS,STDLIBS,irix64)
 #nstallBinary(itest,TEST2OBJS,DEPLIBS,STDLIBS,lin)

@@ -37,6 +37,7 @@ solaris_CFLAGS =
 lin_CFLAGS = 
 irix53_CFLAGS = 
 irix62_CFLAGS = 
+irix64_CFLAGS = 
 vx68k_CFLAGS = 
 vxMips_CFLAGS = 
 
@@ -50,6 +51,7 @@ solaris_INC_PATH =
 lin_INC_PATH = 
 irix53_INC_PATH = 
 irix62_INC_PATH = 
+irix64_INC_PATH = 
 vx68k_INC_PATH = 
 vxMips_INC_PATH = 
 
@@ -63,6 +65,7 @@ solaris_LFLAGS =
 lin_LFLAGS = 
 irix53_LFLAGS = 
 irix62_LFLAGS = 
+irix64_LFLAGS = 
 vx68k_LFLAGS = 
 vxMips_LFLAGS = 
 
@@ -76,6 +79,7 @@ solaris_LIB_PATH =
 lin_LIB_PATH = 
 irix53_LIB_PATH = 
 irix62_LIB_PATH = 
+irix64_LIB_PATH = 
 vx68k_LIB_PATH = 
 vxMips_LIB_PATH = 
 

@@ -36,20 +36,21 @@ solaris_CFLAGS =
 lin_CFLAGS = -O3 -march=i686 -fno-strength-reduce
 irix53_CFLAGS = -O2 -mips2
 irix62_CFLAGS = -g -mips4 -n32 -woff 3322 -LANG:pch -LANG:pch_dir=obj/irix62
+irix64_CFLAGS = -g -mips4 -n32
 vx68k_CFLAGS = 
 vxMips_CFLAGS = 
 
 ##############################################################################
-# <arch>_INC_PATH
+# <arch>_INC_PATH 
 #    These are extra include paths that may be added to the compiler 
 #    command for each architecture <arch>.
 ##############################################################################
 sun4_INC_PATH = 
 solaris_INC_PATH = 
 lin_INC_PATH = 
-irix53_INC_PATH = -I/home/cat/software/external/rtc/include
-irix62_INC_PATH = -I/home/cat/software/external/rtc/include\
-			-I/user/blah/redneck/include
+irix53_INC_PATH = 
+irix62_INC_PATH = 
+irix64_INC_PATH = 
 vx68k_INC_PATH = 
 vxMips_INC_PATH = 
 
@@ -62,7 +63,8 @@ sun4_LFLAGS =
 solaris_LFLAGS = 
 lin_LFLAGS = 
 irix53_LFLAGS = -mips2
-irix62_LFLAGS = -mips4 -n32  -L/user/blah/redneck/lib32
+irix62_LFLAGS = -mips4 -n32
+irix64_LFLAGS = -mips4 -n32
 vx68k_LFLAGS = 
 vxMips_LFLAGS = 
 
@@ -74,8 +76,9 @@ vxMips_LFLAGS =
 sun4_LIB_PATH = 
 solaris_LIB_PATH = 
 lin_LIB_PATH = 
-irix53_LIB_PATH = -L/home/cat/software/external/rtc/lib/irix53
-irix62_LIB_PATH = -L/home/cat/software/external/rtc/lib/irix62n32
+irix53_LIB_PATH = 
+irix62_LIB_PATH = 
+irix62_LIB_PATH = 
 vx68k_LIB_PATH = 
 vxMips_LIB_PATH = 
 
@@ -171,10 +174,13 @@ EVAL_DISP_OBJS = $(EVAL_OBJS)
 
 # note: don't put spaces in the following lines or configure will barf
 InstallSharedLibrary(synPMTemplate,synPM,PM_OBJS,irix62)
+InstallSharedLibrary(synPMTemplate,synPM,PM_OBJS,irix64)
 InstallSharedLibrary(synPMTemplate,synPM,PM_OBJS,lin)
 
 InstallSharedLibrary(synEvalTemplate,synEval,EVAL_OBJS,irix62)
+InstallSharedLibrary(synEvalTemplate,synEval,EVAL_OBJS,irix64)
 InstallSharedLibrary(synEvalTemplate,synEval,EVAL_OBJS,lin)
 
 InstallSharedLibrary(synEvalTemplateD,synEval,EVAL_DISP_OBJS,irix62)
+InstallSharedLibrary(synEvalTemplateD,synEval,EVAL_DISP_OBJS,irix64)
 InstallSharedLibrary(synEvalTemplateD,synEval,EVAL_DISP_OBJS,lin)

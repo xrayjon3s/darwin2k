@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.8 2000/10/16 18:02:51 xrayjones Exp $
+# $Id: Imakefile,v 1.9 2000/10/16 18:41:22 xrayjones Exp $
 ##############################################################################
 
 ##############################################################################
@@ -36,6 +36,7 @@ solaris_CFLAGS =
 lin_CFLAGS = -g -march=i686 -fno-strength-reduce
 irix53_CFLAGS = -O2 -mips2
 irix62_CFLAGS = -g -mips4 -n32 -woff 3322 -LANG:pch -LANG:pch_dir=obj/irix62
+irix64_CFLAGS = -g -mips4 -n32
 vx68k_CFLAGS = 
 vxMips_CFLAGS = 
 
@@ -49,6 +50,7 @@ solaris_INC_PATH =
 lin_INC_PATH = -I../../../rtc/include 
 irix53_INC_PATH = -I../../../rtc/include
 irix62_INC_PATH = -I../../../rtc/include 
+irix64_INC_PATH = -I../../../rtc/include 
 vx68k_INC_PATH = 
 vxMips_INC_PATH = 
 
@@ -61,7 +63,8 @@ sun4_LFLAGS =
 solaris_LFLAGS = 
 lin_LFLAGS =  
 irix53_LFLAGS = -mips2
-irix62_LFLAGS = -mips4 -n32 -L/user/blah/redneck/lib32
+irix62_LFLAGS = -mips4 -n32 
+irix64_LFLAGS = -mips4 -n32 
 vx68k_LFLAGS = 
 vxMips_LFLAGS = 
 
@@ -73,8 +76,9 @@ vxMips_LFLAGS =
 sun4_LIB_PATH = 
 solaris_LIB_PATH = 
 lin_LIB_PATH = -L../../../rtc/lib/linux22 -L/usr/X11R6/lib
-irix53_LIB_PATH = -L../../../rtc/lib/irix53 -L/usr/X11R6/lib
+irix53_LIB_PATH = 
 irix62_LIB_PATH = -L../../../rtc/lib/irix62 -L/usr/X11R6/lib
+irix62_LIB_PATH = -L../../../rtc/lib/irix64 -L/usr/X11R6/lib
 vx68k_LIB_PATH = 
 vxMips_LIB_PATH = 
 
@@ -219,15 +223,19 @@ InstallInclude(pathEvaluator)
 #
 InstallLibrary(eval,LIB_NODISP_OBJS,irix53)
 InstallLibrary(eval,LIB_NODISP_OBJS,irix62)
+InstallLibrary(eval,LIB_NODISP_OBJS,irix64)
 InstallLibrary(eval,LIB_NODISP_OBJS,lin)
 InstallLibrary(evalDispIv,LIB_IV_OBJS,irix62)
+InstallLibrary(evalDispIv,LIB_IV_OBJS,irix64)
 InstallLibrary(evalDispGL,LIB_GL_OBJS,irix62)
+InstallLibrary(evalDispGL,LIB_GL_OBJS,irix64)
 InstallLibrary(evalDispGL,LIB_GL_OBJS,lin)
 
 #
 #evaluator targets - no display
 #
 InstallBinary(evaluator,OBJS,LIBS,STD_LIBS,irix62)
+InstallBinary(evaluator,OBJS,LIBS,STD_LIBS,irix64)
 #nstallBinary(evaluator,OBJS,LIBS,STD_LIBS,irix53)
 InstallBinary(evaluator,OBJS,LIBS,STD_LIBS,lin)
 
@@ -235,13 +243,18 @@ InstallBinary(evaluator,OBJS,LIBS,STD_LIBS,lin)
 #evaluator targets - with display
 #
 #nstallBinary(evaluatorD,OBJS,DISPLIBS,STDDISPLIBS,irix62)
+#nstallBinary(evaluatorD,OBJS,DISPLIBS,STDDISPLIBS,irix64)
 #nstallBinary(evaluatorD,OBJS,DISPLIBS,STDDISPLIBS,irix62)
+#nstallBinary(evaluatorD,OBJS,DISPLIBS,STDDISPLIBS,irix64)
 
 InstallBinary(evStandaloneD,STANDALONE_OBJS,IV_LIBS,STANDALONE_IV_LIBS,irix62)
+InstallBinary(evStandaloneD,STANDALONE_OBJS,IV_LIBS,STANDALONE_IV_LIBS,irix64)
 InstallBinary(evStandaloneGL,STANDALONE_OBJS,GL_LIBS,STD_GL_LIBS,irix62)
+InstallBinary(evStandaloneGL,STANDALONE_OBJS,GL_LIBS,STD_GL_LIBS,irix64)
 InstallBinary(evStandaloneGL,STANDALONE_OBJS,GL_LIBS,STANDALONE_GL_LIBS,lin)
 
 #nstallBinary(evStandalone,STANDALONE_OBJS,LIBS,STANDALONE_LIBS,irix62)
+#nstallBinary(evStandalone,STANDALONE_OBJS,LIBS,STANDALONE_LIBS,irix64)
 InstallBinary(evStandalone,STANDALONE_OBJS,LIBS,STANDALONE_LIBS,irix53)
 InstallBinary(evStandalone,STANDALONE_OBJS,LIBS,STANDALONE_LIBS,lin)
 

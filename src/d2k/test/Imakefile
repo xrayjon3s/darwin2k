@@ -36,6 +36,7 @@ solaris_CFLAGS =
 lin_CFLAGS = -g -march=i686 -fno-strength-reduce
 irix53_CFLAGS = -O2 -mips2
 irix62_CFLAGS = -g -mips4 -n32 -woff 3322
+irix64_CFLAGS = -g -mips4 -n32
 vx68k_CFLAGS = 
 vxMips_CFLAGS = 
 
@@ -48,6 +49,7 @@ sun4_INC_PATH =
 solaris_INC_PATH = 
 irix53_INC_PATH = 
 irix62_INC_PATH = 	 -I/user/blah/redneck/include
+irix64_INC_PATH = 	 -I/user/blah/redneck/include
 vx68k_INC_PATH = 
 vxMips_INC_PATH = 
 
@@ -60,6 +62,7 @@ sun4_LFLAGS =
 solaris_LFLAGS = 
 irix53_LFLAGS = 
 irix62_LFLAGS = -mips4 -n32 
+irix64_LFLAGS = -mips4 -n32 
 lin_LFLAGS = 
 vx68k_LFLAGS = 
 vxMips_LFLAGS = 
@@ -73,6 +76,7 @@ sun4_LIB_PATH =
 solaris_LIB_PATH = 
 irix53_LIB_PATH = 
 irix62_LIB_PATH = -L/user/blah/redneck/lib32
+irix64_LIB_PATH = -L/user/blah/redneck/lib32
 lin_LIB_PATH = -L/usr/X11R6/lib
 vx68k_LIB_PATH = 
 vxMips_LIB_PATH = 
@@ -194,20 +198,32 @@ STD_IV_LIBS = log synEvalD rapid forms m Xt X11 Inventor InventorXt
 STD_GL_LIBS = log synEvalD rapid forms m GL GLU
 
 #nstallBinary(forceTest,OBJ6,DEPLIBS,STDLIBS,irix62)
+#nstallBinary(forceTest,OBJ6,DEPLIBS,STDLIBS,irix64)
 #nstallBinary(forceTest3,OBJ7,DEPLIBS,STDLIBS,irix62)
+#nstallBinary(forceTest3,OBJ7,DEPLIBS,STDLIBS,irix64)
 #nstallBinary(svdyntest,OBJ11,DEPLIBS,BASELIBS,irix62)
+#nstallBinary(svdyntest,OBJ11,DEPLIBS,BASELIBS,irix64)
 #nstallBinary(countTopo,TOPO_OBJ,DEPLIBS,PMLIBS,irix62)
+#nstallBinary(countTopo,TOPO_OBJ,DEPLIBS,PMLIBS,irix64)
 #nstallBinary(comptest,COMP_OBJ,DEPLIBS,PMLIBS,irix62)
+#nstallBinary(comptest,COMP_OBJ,DEPLIBS,PMLIBS,irix64)
 #nstallBinary(ctest,OBJ12,DEPLIBS_D,BASELIBS_D,irix62)
+#nstallBinary(ctest,OBJ12,DEPLIBS_D,BASELIBS_D,irix64)
 #nstallBinary(displayPayload,PAYLOAD_OBJ,DEPLIBS_D,BASELIBS_D,irix62)
+#nstallBinary(displayPayload,PAYLOAD_OBJ,DEPLIBS_D,BASELIBS_D,irix64)
 #nstallBinary(displayCfg,OBJ4,DEPLIBS_D,BASELIBS_D,irix62)
+#nstallBinary(displayCfg,OBJ4,DEPLIBS_D,BASELIBS_D,irix64)
 
 InstallBinary(wtest,OBJ11,IV_LIBS,STD_IV_LIBS,irix62)
+InstallBinary(wtest,OBJ11,IV_LIBS,STD_IV_LIBS,irix64)
 InstallBinary(wtestGL,OBJ11,GL_LIBS,STD_GL_LIBS,irix62)
+InstallBinary(wtestGL,OBJ11,GL_LIBS,STD_GL_LIBS,irix64)
 InstallBinary(wtestGL,OBJ11,GL_LIBS,STD_GL_LIBS,lin)
 
 InstallBinary(displayCfg,IV_DISP_OBJ,IV_LIBS,STD_IV_LIBS,irix62)
+InstallBinary(displayCfg,IV_DISP_OBJ,IV_LIBS,STD_IV_LIBS,irix64)
 InstallBinary(displayCfgGL,GL_DISP_OBJ,GL_LIBS,STD_GL_LIBS,irix62)
+InstallBinary(displayCfgGL,GL_DISP_OBJ,GL_LIBS,STD_GL_LIBS,irix64)
 
 #I would LIKE to get this working, but the GNU linker just sucks
 #when it comes to dealing with dynamic libraries.  

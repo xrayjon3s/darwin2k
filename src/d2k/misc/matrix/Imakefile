@@ -37,6 +37,7 @@ lin_CFLAGS = -O3 -march=i686 -fno-strength-reduce
 linux_CFLAGS = 
 irix53_CFLAGS = -O2 -mips2
 irix62_CFLAGS = -O3 -mips4 -n32
+irix64_CFLAGS = -O3 -mips4 -n32
 vx68k_CFLAGS = 
 vxMips_CFLAGS = 
 
@@ -51,6 +52,7 @@ lin_INC_PATH =
 linux_INC_PATH = 
 irix53_INC_PATH = 
 irix62_INC_PATH =
+irix64_INC_PATH =
 vx68k_INC_PATH = 
 vxMips_INC_PATH = 
 
@@ -65,6 +67,7 @@ lin_LFLAGS =
 linux_LFLAGS = 
 irix53_LFLAGS = 
 irix62_LFLAGS = -mips4 -n32
+irix64_LFLAGS = -mips4 -n32
 vx68k_LFLAGS = 
 vxMips_LFLAGS = 
 
@@ -78,7 +81,8 @@ solaris_LIB_PATH =
 lin_LIB_PATH = 
 linux_LIB_PATH = 
 irix53_LIB_PATH = 
-irix62_LIB_PATH = -L/user/blah/redneck/lib32
+irix62_LIB_PATH = 
+irix64_LIB_PATH = 
 vx68k_LIB_PATH = 
 vxMips_LIB_PATH = 
 
@@ -173,6 +177,8 @@ InstallInclude(mathClasses)
 InstallInclude(matrixAux)
 InstallInclude(svd)
 InstallLibrary(tmatrix,LIBOBJS,irix62)
+InstallLibrary(tmatrix,LIBOBJS,irix64)
 InstallLibrary(tmatrix,LIBOBJS,lin)
 
 #nstallBinary(mtest,TEST_OBJS,DEPLIBS,STDLIBS,irix62)
+#nstallBinary(mtest,TEST_OBJS,DEPLIBS,STDLIBS,irix64)

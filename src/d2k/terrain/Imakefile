@@ -36,6 +36,7 @@ solaris_CFLAGS =
 lin_CFLAGS = -g -march=i686 -fno-strength-reduce
 irix53_CFLAGS = 
 irix62_CFLAGS = -g -mips4 -n32 -woff 3322
+irix64_CFLAGS = -g -mips4 -n32
 vx68k_CFLAGS = 
 vxMips_CFLAGS = 
 lin_CFLAGS = -g 
@@ -50,6 +51,7 @@ solaris_INC_PATH =
 lin_INC_PATH = 
 irix53_INC_PATH = 
 irix62_INC_PATH = 
+irix64_INC_PATH = 
 vx68k_INC_PATH = 
 vxMips_INC_PATH = 
 lin_INC_PATH = 
@@ -64,6 +66,7 @@ solaris_LFLAGS =
 lin_LFLAGS = 
 irix53_LFLAGS = 
 irix62_LFLAGS = -mips4 -n32 
+irix64_LFLAGS = -mips4 -n32 
 vx68k_LFLAGS = 
 vxMips_LFLAGS = 
 lin_LFLAGS = 
@@ -78,6 +81,7 @@ solaris_LIB_PATH =
 lin_LIB_PATH = 
 irix53_LIB_PATH = 
 irix62_LIB_PATH = -L/user/blah/redneck/lib32
+irix64_LIB_PATH = -L/user/blah/redneck/lib32
 vx68k_LIB_PATH = 
 vxMips_LIB_PATH = 
 lin_LIB_PATH = 
@@ -160,8 +164,10 @@ STDLIBS = $(BASELIBS) synEval
 InstallInclude(terrain)
 InstallInclude(hexController)
 InstallLibrary(terrain,LIBOBJS,irix62)
+InstallLibrary(terrain,LIBOBJS,irix64)
 InstallLibrary(terrain,LIBOBJS,lin)
 
 #nstallBinary(ttest,TTESTOBJS,DEPLIBS_D,BASELIBS_D,irix62)
+#nstallBinary(ttest,TTESTOBJS,DEPLIBS_D,BASELIBS_D,irix64)
 #nstallBinary(ttest,TTESTOBJS,DEPLIBS_D,BASELIBS_D,lin)
 
