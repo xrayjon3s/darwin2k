@@ -42,11 +42,11 @@ int numEvaluators = 0;
 static FILE *bombFP = NULL;
 
 void resetTimer(void) {
-  startSecs = getSecs();
+  startSecs = (ulong)getSecs();
 }
 
 int checkTimeout(void) {
-  ulong secs = getSecs();
+  ulong secs = (ulong)getSecs();
   if (secs - startSecs > 300) return 1;
 
   return 0;

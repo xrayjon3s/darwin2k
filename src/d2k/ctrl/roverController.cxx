@@ -32,6 +32,11 @@ static const char *controllerModeNames[] = {
   "STOP", "DRIVE", "TURN", "ROTATE"
 };
 
+//////////////////////////////////////////////////////////////////////
+// 
+// int roverController::init(configuration *Cfg)
+// 
+//////////////////////////////////////////////////////////////////////
 int roverController::init(configuration *Cfg) {
   int i;
 
@@ -63,6 +68,11 @@ int roverController::init(configuration *Cfg) {
   reset();
 }
 
+//////////////////////////////////////////////////////////////////////
+// 
+// int roverController::reset(void)
+// 
+//////////////////////////////////////////////////////////////////////
 int roverController::reset(void) {
   int i;
   int retval = 1;
@@ -77,12 +87,24 @@ int roverController::reset(void) {
     jt->checkSignChanges = 1;
 
     singleJointController *sjc = ctrl(jt);
-    sjc->kat = ka*r;
-    sjc->kp = 0.5*kv*kv*r*r;
-    sjc->kv = kv*r;
-    sjc->kvi = kvi*r;
-    sjc->kvt = kvt*r;
-    sjc->maxAcc = accMax/r;
+    
+    double mass = cfg->computeMass();
+
+    if (useMassProportionalGains) {
+      sjc->kat = ka*r*mass;
+      sjc->kp = 0.5*kv*kv*r*r*mass;
+      sjc->kv = kv*r*mass;
+      sjc->kvi = kvi*r*mass;
+      sjc->kvt = kvt*r*mass;
+      sjc->maxAcc = accMax/r;
+    } else {
+      sjc->kat = ka*r*mass;
+      sjc->kp = 0.5*kv*kv*r*r*mass;
+      sjc->kv = kv*r*mass;
+      sjc->kvi = kvi*r*mass;
+      sjc->kvt = kvt*r*mass;
+      sjc->maxAcc = accMax/r;
+    }
   }
 
   for (i = 0; i < wheels.n; i++) {
@@ -100,6 +122,11 @@ int roverController::reset(void) {
   return retval;
 }
 
+//////////////////////////////////////////////////////////////////////
+// 
+// int roverController::readParams(paramParser *p)
+// 
+//////////////////////////////////////////////////////////////////////
 int roverController::readParams(paramParser *p) {
   int retval = 1;
   // set some defaults
@@ -107,11 +134,11 @@ int roverController::readParams(paramParser *p) {
   kv = 0.05;
   tc = 0.2;
   mass = -1;
+  useMassProportionalGains = 0;
 
   retval &= p->GET_DOUBLE(accMax);
   retval &= p->GET_DOUBLE(ka);
   retval &= p->GET_DOUBLE(kv);
-
 
   kvi = kv*0.1;
   p->QGET_DOUBLE(kvi);
@@ -131,10 +158,16 @@ int roverController::readParams(paramParser *p) {
   p->QGET_DOUBLE(goalX);
   p->QGET_DOUBLE(goalY);
   goal = triple(goalX, goalY, 0);
+  p->QGET_INT(useMassProportionalGains);
 
   return (retval & controller::readParams(p));
 }
 
+//////////////////////////////////////////////////////////////////////
+// 
+// 
+// 
+//////////////////////////////////////////////////////////////////////
 int roverController::setVariables(const ptrList *taskParams) {
   int retval = controller::setVariables(taskParams);
   
@@ -160,8 +193,12 @@ int roverController::setVariables(const ptrList *taskParams) {
       kHeading = p->val;
     } else if (!strcmp(varname, "speed")) {
       speed = p->val;
+    } else if (!strcmp(varname, "useMassProportionalGains")) {
+      useMassProportionalGains = p->ival ? 1 : 0;
     }
   }
+
+  reset();
 
   return retval;
 }
@@ -232,6 +269,11 @@ int roverController::computeAccelerationCommand(double currentTime) {
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+// 
+// int roverController::computeVelocityCommand(void)
+// 
+//////////////////////////////////////////////////////////////////////
 int roverController::computeVelocityCommand(void) {
   double phiDot;
 

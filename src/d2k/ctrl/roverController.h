@@ -60,7 +60,7 @@ class wheelModule;
  * <li>double kHeading = 20;
  * <li>double goalX = 0;
  * <li>double goalY = 5;
- * <li>double 
+ * <li>int useMassProportionalGains = 0;
  * </ul>
  * Also see <a href="jointController.html">jointController</a> class for other
  * parameters.
@@ -102,6 +102,9 @@ public:
 
   /// integral gain for accumulated velocity error
   double kvi;
+
+  /// indicates whether gains should be multiplied by rover mass
+  int useMassProportionalGains;
 
   /** a time constant used for computing acceleration during kinematic
    * simulation */

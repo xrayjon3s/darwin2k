@@ -7,6 +7,10 @@ inline void toolModule::getWorldCoords(triple &xworld,
   qworld = tcpPart->l->Q*qlink;
 }
 
+inline triple toolModule::getWorldPt(void) {
+  return tcpPart->l->T(xlink);
+}
+
 inline connector *module::getConnector(int i) { 
   return as->getConnector(i); 
 }

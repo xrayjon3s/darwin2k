@@ -40,6 +40,8 @@ class dynoContactor;
 #include <darwin2k/terrainMaterial.h>
 #endif
 
+/*MAKEDOC++ */
+
 /** @name Terrain classes
  * @memo terrain.h - classes for terrain objects
  */
@@ -79,7 +81,9 @@ public:
   virtual int cleanup(void);
   virtual int readParams(paramParser *parser);
 
-  /// Reads terrain objects from a file
+  /** Reads terrain objects from a file, in the format used by
+   * <a href="daReadObstacles.2.html">daReadObstacles()</a>
+   */
   int addTerrainFromFile(const char *fname);
   
   /// Adds an mpoly to the terrain.
@@ -105,12 +109,9 @@ public:
 
 
 //######################################################################
-//
-// terrainGenerator stuff
 /** creates mpolys for various types of terrain.  The most useful
  * methods are generateRock() and createRocksFromDistribution().
  */
-//
 //######################################################################
 class terrainGenerator : public d2kComponent {
 public:

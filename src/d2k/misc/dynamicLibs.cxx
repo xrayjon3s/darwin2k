@@ -4,7 +4,7 @@
 #include <paramParser.h>
 #include <dynamicLibs.h>
 
-int loadDynamicLib(const char *lib, char *funcName) {
+int loadDynamicLib(const char *lib, const char *funcName) {
   char fullpath[1024];
   void *handle;
   int (*init)(void);
@@ -22,7 +22,7 @@ int loadDynamicLib(const char *lib, char *funcName) {
   strncpy(fullpath, lib, 1024);
 #endif
 
-  handle = dlopen(fullpath, RTLD_NOW);
+  handle = dlopen(fullpath, RTLD_NOW | RTLD_GLOBAL);
   if (!handle) {
     logError("loadDynamicLib");
     logPrintf("  dlopen failed for library %s:\n", lib);
@@ -52,19 +52,23 @@ int loadDynamicLib(const char *lib, char *funcName) {
   return 1;
 }
 
-int loadDynamicLibs(int numLibs, const char *libs[], 
+int loadDynamicLibs(int numLibs, const char *libs[], const char *initFuncs[],
 		    d2kDynamicLibType t) {
   int i;
-  char *funcName;
-
-  if (t == INITIALIZE_EVAL_TYPES) {
-    funcName = "initializeUserEvalDB_C";
-  } else {
-    funcName = "initializeUserPMDB_C";
-  }
-  logPrintf("  loadDynamicLibs: init function = %s\n", funcName);
+  const char *funcName;
 
   for (i = 0; i < numLibs; i++) {
+    if (initFuncs[i]) {
+      funcName = initFuncs[i];
+    } else {
+      if (t == INITIALIZE_EVAL_TYPES) {
+	funcName = "initializeUserEvalDB_C";
+      } else {
+	funcName = "initializeUserPMDB_C";
+      }
+    }
+    logPrintf("  loadDynamicLibs: init function = %s\n", funcName);
+
     if (!loadDynamicLib(libs[i], funcName)) {
       logError("loadDynamicLibs");
       logPrintf("  loadDynamicLib failed for library %s\n", libs[i]);
@@ -81,13 +85,7 @@ int loadDynamicLibs(paramParser *p, d2kDynamicLibType t) {
   char paramName[200];
 
   const char *libName;
-  char *funcName;
-
-  if (t == INITIALIZE_EVAL_TYPES) {
-    funcName = "initializeUserEvalDB_C";
-  } else {
-    funcName = "initializeUserPMDB_C";
-  }
+  const char *funcName;
 
   logPrintf("  loadDynamicLibs: init function = %s\n", funcName);
 
@@ -104,6 +102,15 @@ int loadDynamicLibs(paramParser *p, d2kDynamicLibType t) {
 	logError("loadDynamicLibs");
 	logPrintf("  can't read variable %s\n", paramName);
 	return 0;
+      }
+
+      sprintf(paramName, "initFunc%d", i);
+      if (!p->getString(paramName, funcName, 1)) {
+	if (t == INITIALIZE_EVAL_TYPES) {
+	  funcName = "initializeUserEvalDB_C";
+	} else {
+	  funcName = "initializeUserPMDB_C";
+	}
       }
 
       if (!loadDynamicLib(libName, funcName)) {

@@ -51,6 +51,11 @@ roverEvaluator::roverEvaluator(void) {
   maxRoll = 50;
   maxPitch = 50;
   minSafety = 100;
+  levelBody = 1;
+
+  pitchQ = 0;
+  baseYOffset = 0;
+  baseZOffset = 0;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -86,7 +91,7 @@ int roverEvaluator::readParams(const char *filename) {
     if (!caseParser.parseFile(temp)) {
       logError("roverEvaluator::readParams");
       logPrintf("  failed to parse test case file %s\n", testCaseFile);
-      retval = 0;
+      return 0;
     }
     retval &= caseParser.GET_INT(numTestCases);
 
@@ -127,7 +132,6 @@ int roverEvaluator::postComponentCreationHook(void) {
   return retval;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // int roverEvaluator::init(configuration *Cfg)
@@ -159,8 +163,6 @@ int roverEvaluator::init(configuration *Cfg) {
     return 0;
   }
 
-  ptrList toolLinks;
-
   dc = daAddContactor(ds);
 
   if (!dc) {
@@ -169,27 +171,12 @@ int roverEvaluator::init(configuration *Cfg) {
     return 0;
   }
 
-  //////////////////////////////
-  // compute initial Z offset 
-  // for base
-  //////////////////////////////
+  toolLinks.clear();
 
   for (i = 0; i < cfg->numEndPoints(); i++) {
     toolModule *m = cfg->getEndPoint(i)->tool;
     toolLinks.addPtr(m->tcpPart->l);
-    if (IS_OF_TYPE(m, wheelModule, 1)) {
-      wheelModule *wm = (wheelModule *)m;
-      double z = cfg->getEndPoint(i)->xworld(2);
-      double y = cfg->getEndPoint(i)->xworld(1);
-      z -= wm->radius;
-      y += wm->radius;
-      if (z < baseZOffset) baseZOffset = z;
-      if (y > baseYOffset) baseYOffset = y;
-    }
   }
-
-  baseZOffset = -baseZOffset;
-  baseYOffset = -baseYOffset;
 
   //////////////////////////////
   // add links to dynoContactor
@@ -211,6 +198,82 @@ int roverEvaluator::init(configuration *Cfg) {
 
 
   return retval;
+}
+
+//////////////////////////////////////////////////////////////////////
+// 
+// int roverEvaluator::computeInitialPose(void)
+// 
+//////////////////////////////////////////////////////////////////////
+int roverEvaluator::computeInitialPose(void) {
+  int i;
+
+  //////////////////////////////
+  // compute initial Z offset 
+  // for base
+  //////////////////////////////
+
+  if (levelBody) {
+    triple *pts = new triple[cfg->numEndPoints()];
+    int numWheelsFound = 0;
+
+    for (i = 0; i < cfg->numEndPoints(); i++) {
+      toolModule *m = cfg->getEndPoint(i)->tool;
+      toolLinks.addPtr(m->tcpPart->l);
+      if (IS_OF_TYPE(m, wheelModule, 1)) {
+	wheelModule *wm = (wheelModule *)m;
+	if (wm->getJoint()) {
+	  pts[numWheelsFound] = wm->getJoint()->origin;
+	  numWheelsFound++;
+	}
+      }
+    }
+
+    double minY = 1000, minZ = 1000;
+    double maxY = -1000, maxZ = -1000;
+    for (i = 0; i < numWheelsFound; i++) {
+      if (pts[i](1) < minY) {
+	minY = pts[i](1);
+	minZ = pts[i](2);
+      }
+      if (pts[i](1) > maxY) {
+	maxY = pts[i](1);
+	maxZ = pts[i](2);
+      }
+    }
+
+    double pitch = atan2(maxZ-minZ, maxY-minY);
+    logPrintf("pitch: %.3f\n", pitch);
+    pitchQ.r = cos(-pitch/2);
+    pitchQ.i = sin(-pitch/2);
+    pitchQ.j = 0;
+    pitchQ.k = 0;
+   
+    delete [] pts;
+
+    cfg->mech->setPoseFromJoints(pitchQ, 0);
+  }
+
+  for (i = 0; i < cfg->numEndPoints(); i++) {
+    toolModule *m = cfg->getEndPoint(i)->tool;
+    toolLinks.addPtr(m->tcpPart->l);
+    if (IS_OF_TYPE(m, wheelModule, 1)) {
+      wheelModule *wm = (wheelModule *)m;
+      triple pt = wm->getWorldPt();
+
+      double z = pt(2);
+      double y = pt(1);
+      z -= wm->radius;
+      y += wm->radius;
+      if (z < baseZOffset) baseZOffset = z;
+      if (y > baseYOffset) baseYOffset = y;
+    }
+  }
+
+  baseZOffset = -baseZOffset;
+  baseYOffset = -baseYOffset;
+
+  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -240,6 +303,7 @@ int roverEvaluator::readStandardParams(int currentTest) {
   retval &= caseParser.GET_TRIPLE(initPos);
   retval &= caseParser.GET_QUATERNION(initQ);
   retval &= caseParser.GET_DOUBLE(maxCaseTime);
+  caseParser.QGET_INT(levelBody);
   caseParser.QGET_DOUBLE(terrainSizeX);
   caseParser.QGET_DOUBLE(terrainSizeY);
   caseParser.QGET_TRIPLE(terrainOrigin);
@@ -256,6 +320,7 @@ int roverEvaluator::readStandardParams(int currentTest) {
   caseParser.QGET_DOUBLE(maxPitch);
   caseParser.QGET_DOUBLE(driveSpeed);
   caseParser.QGET_DOUBLE(driveAcc);
+  caseParser.QGET_INT(levelBody);
   
   if (!retval) {
     logError("roverEvaluator::readStandardParams");
@@ -326,7 +391,8 @@ int roverEvaluator::doNextTest(void) {
   if (!retval) return 0;
 
   cfg->mech->setState(origState);
-  cfg->mech->setPoseFromJoints(initQ, initPos + 
+  computeInitialPose();
+  cfg->mech->setPoseFromJoints(initQ*pitchQ, initPos + 
 			       triple(0, baseYOffset, baseZOffset));
   retval &= cfg->mech->updateSystemVelFromMech();
   retval &= cfg->mech->setDynamicValues();

@@ -59,9 +59,16 @@ dynoContactor *daInitializeObstacles(dynamicSystem *ds, const char *filename);
  * <pre>
   [n, number of obstacles]
   n obstacles, each in the format:
+    [obstacle type (either "polyhedron" or "elevationMap")]
     [static friction coefficient] [dynamic friction coefficient]
-    [an mpoly in the format described by readMPoly]
+    [an mpoly in the format described by readMPoly, or an elevation map:
+     <nx = # x points> <ny = # y points>
+     <x cell size> <y cell size>
+     <x starting coord> <y starting coord>
+     <nx * ny elevation values>]
  </pre>
+ * @see readMPoly
+ * @see daReadElevationMap
 */
 ptrList *daReadObstacles(FILE *fp, int &error);
 
@@ -71,9 +78,16 @@ ptrList *daReadObstacles(FILE *fp, int &error);
  * <pre>
   [n, number of obstacles]
   n obstacles, each in the format:
+    [obstacle type (either "polyhedron" or "elevationMap")]
     [static friction coefficient] [dynamic friction coefficient]
-    [an mpoly in the format described by readMPoly]
+    [an mpoly in the format described by readMPoly, or an elevation map:
+     <nx = # x points> <ny = # y points>
+     <x cell size> <y cell size>
+     <x starting coord> <y starting coord>
+     <nx * ny elevation values>]
  </pre>
+ * @see readMPoly
+ * @see daReadElevationMap
 */
 ptrList *daReadObstacles(const char *filename, int &error);
 
@@ -81,6 +95,7 @@ ptrList *daReadObstacles(const char *filename, int &error);
  * Reads an elevation map from a file.  The file should contain
  * nx * ny floating-point numbers in text format; each number
  * is the elevation (z coordinate) of a point.
+ * <p>
  */
 mpoly *daReadElevationMap(FILE *fp,
 			  int nx, int ny, 

@@ -2,6 +2,9 @@ d2kmodule_LTLIBRARIES = \
  libsynEvalRover.la \
  libsynEvalRoverD.la
 
+d2kinclude_HEADERS = \
+ roverEval.h
+
 libsynEvalRover_la_SOURCES    = roverEval.cxx
 libsynEvalRoverD_la_SOURCES   = roverEval.cxx
 
@@ -24,4 +27,4 @@ INCLUDES = -I$(top_srcdir)/src/ddcore/misc/ \
  -I$(top_srcdir)/src/d2k/pm \
  -I$(top_srcdir)/src/d2k/eval
 
-EXTRA_DIST = roverEval.h roverModules.h README
+EXTRA_DIST = README

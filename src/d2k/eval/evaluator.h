@@ -79,6 +79,8 @@ extern paramParser theSimParser;
  * <p>
  * Users writing their own evaluator class should start with (or at least look
  * at) the dummy versions created by darwin2k-makemod.
+ * @see pathEvaluator
+ * @see roverEvaluator
  */
 
 

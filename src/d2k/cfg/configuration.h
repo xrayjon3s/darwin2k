@@ -737,6 +737,9 @@ public:
  
   /// returns the position and orientation of the TCP in world coordinates
   inline void getWorldCoords(triple &xworld, quaternion &qworld) const;
+
+  /// returs the position of the TCP in world coordinates
+  inline triple getWorldPt(void);
 };
 
 
