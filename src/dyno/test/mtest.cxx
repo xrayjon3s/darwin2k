@@ -338,6 +338,7 @@ int main(int argc, char *argv[]) {
 	exit(-1);
       }
       dc->verboseLevel = contactVerboseLevel;
+      dc->tol = 0.001;
     } else {
       logError("main");
       logPrintf("  readObstacles = 1, but no obstacleFilename\n");

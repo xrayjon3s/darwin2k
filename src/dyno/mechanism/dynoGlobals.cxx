@@ -32,7 +32,7 @@
 // 
 //////////////////////////////////////////////////////////////////////
 int dynamicVerboseLevel = SO_ERRORS;
-int constraintVerboseLevel = SO_WARNINGS;
+int constraintVerboseLevel = SO_ERRORS;
 int dsolveVerboseLevel = SO_WARNINGS;
 int svalVerboseLevel = SO_WARNINGS;
 int solverVerboseLevel = SO_WARNINGS;

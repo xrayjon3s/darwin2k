@@ -22,10 +22,6 @@ dynamicSystem::dynamicSystem(void) {
 dynamicSystem::~dynamicSystem(void) {
   int i;
 
-  for (i = 0; i < mechs.n; i++) {
-    delete getMech(i);
-  }
-
   for (i = influences.n-1; i >= 0; i--) {
     getInfluence(i)->ds = NULL;
     delete getInfluence(i);
@@ -44,6 +40,11 @@ dynamicSystem::~dynamicSystem(void) {
   for (i = timers.n-1; i >= 0; i--) {
     getTimer(i)->ds = NULL;
     delete getTimer(i);
+  }
+
+  // delete mechs last, since other things may still refer to them
+  for (i = 0; i < mechs.n; i++) {
+    delete getMech(i);
   }
 }
 

@@ -1,0 +1,71 @@
+#! @PERL@ -w
+# -*- perl -*-
+
+my $DEMODIR="@srcdir@";
+my $BINDIR="@D2KBINDIR@";
+
+my $quit = 0;
+
+my %demos = (
+    'test0'     => 'mtestGL test0.p',
+    'test1'     => 'mtestGL test1.p',
+    'test2'     => 'mtestGL test2.p',
+#    'test3'     => 'mtestGL test3.p',
+#    'test4'     => 'mtestGL test4.p',
+#    'test5'     => 'mtestGL test5.p',
+);
+
+sub RunDemo {
+    my $name = shift;
+    if ( exists $demos{$name} ) {
+	my $demo = $demos{$name};
+	my $command = "(cd $DEMODIR; $BINDIR/$demo)\n";
+	print "running $command\n";
+	system($command);
+    } else {
+	print "Don't know demo '$name'\n";
+    }
+}
+
+sub help {
+    print <<EOF;
+       Dyno Demos
+       ---------
+h/?        - print this help message
+l          - list the demos
+r <demo>   - run selected demo
+q          - quit
+EOF
+    prompt();
+}
+
+sub prompt {
+    print "DYNODEMO> ";
+}
+
+if ( @ARGV ) {
+    foreach my $name (@ARGV) { RunDemo($name); }
+    exit (0);
+}
+
+help();
+
+while (<>) {
+    /^[hH]/ and do {
+	help ();
+	next;
+    };
+    /^[lL]/ and do {
+	print (" - ", join ("\n - ", sort (keys (%demos))), "\n");
+	prompt();
+	next;
+    };
+    /^[rR] ([^\s]+)/ and do {
+	RunDemo($1);
+	prompt();
+	next;
+    };
+    /^q/ and exit(0);
+    help();
+}
+exit(0);

@@ -29,7 +29,6 @@ dynoContactor::dynoContactor(dynamicSystem *DS) : dynoComponent(DS) {
 dynoContactor::~dynoContactor(void) {
   int i;
 
-  // FINISH - ~dynoContactor - delete cdrs, cd, etc
   for (i = 0; i < contacts.n; i++) {
     dynoContact *dc = getContact(i);
     if (!breakContact(dc)) {

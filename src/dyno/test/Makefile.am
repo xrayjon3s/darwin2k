@@ -1,5 +1,6 @@
 EXTRA_PROGRAMS = mtestGL
 bin_PROGRAMS = @DYNTESTPROGS@
+bin_SCRIPTS = dyno-demos
 
 BASELIBS = \
  -ldyno \
@@ -32,3 +33,6 @@ LDFLAGS = -L$(top_builddir)/src/ddcore/misc \
  -L$(top_builddir)/src/rapid
 
 EXTRA_DIST = test.p
+
+CLEANFILES = dyno-demos
+
