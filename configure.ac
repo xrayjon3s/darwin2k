@@ -85,12 +85,14 @@ AC_PATH_RTC
 # Used in src/d2k/eval/Makefile.am, src/d2k/pm/Makefile.am
 AM_CONDITIONAL(D2KRTC, test x$with_rtc '!=' xno)
 
-    
-BLAS_LIBS=""
-LAPACK_LIBS=""
+AC_ARG_ENABLE(lapack,
+ [ --enable-lapack             Use Lapack (www.netlib.org)])
 AC_SUBST(BLAS_LIBS)
 AC_SUBST(LAPACK_LIBS)
-if test "$F77"; then
+BLAS_LIBS=""
+LAPACK_LIBS=""
+if test "$enable_lapack" = no; then enable_lapack=""; fi
+if test \( "$enable_lapack" \) -a \( "$F77" \); then
     AC_F77_LIBRARY_LDFLAGS
     AC_F77_DUMMY_MAIN
     AC_F77_WRAPPERS
