@@ -455,6 +455,7 @@ void serialChain::propagateForces(const triple &childForces,
 }
 
 double serialChain::checkInternalForces(void) {
+  #if 0
   double sum = 0;
 
   // don't start w/ link 0, 'cause it's either the base or a bifurcation
@@ -478,8 +479,9 @@ double serialChain::checkInternalForces(void) {
       sum += m->checkInternalForces(ms, &lf);
     }
   }
+#endif
 
-  return sum;
+  return 0;
 }
 
 int copyFromSvContext(serialChain *c, int i) {

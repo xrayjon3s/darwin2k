@@ -373,9 +373,11 @@ public:
     return 1;
   }
 
-  /// checks link forces to ensure that breaking strengths aren't exceeded
-  virtual double checkInternalForces(ownerSegment *ms,
-				     linkForceContext *lf) { return 0; }
+  /** checks link forces to ensure that breaking strengths aren't exceeded.
+   * returns safety factor, or a negative number on error.  By default,
+   * module::checkInternalForces() returns 10.
+   */
+  virtual double checkInternalForces(void) { return 10; }
 
   //@}
 

@@ -110,7 +110,7 @@ int readMetrics(evaluator *ev, const char *pmFilename) {
 }
 
 evaluator *readFiles(const char *pmFilename, const char *evFilename) {
-  const char *temp;
+  const char *temp = NULL;
   const char *componentDBFilename = NULL;
   evaluator *ev = NULL;
   
