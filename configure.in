@@ -1,7 +1,7 @@
 dnl Process this file with autoconf to produce a configure script.
 
 AC_INIT(src/d2k/cfg/cfgLocal.h)
-AM_INIT_AUTOMAKE(darwin2k, 0.86a)
+AM_INIT_AUTOMAKE(darwin2k, 0.87)
 AM_CONFIG_HEADER(d2kconfig.h)
 
 AC_PROG_CXX

@@ -77,13 +77,12 @@ int evaluator::readParams(const char *filename) {
 	taskParamRecord *rec = new taskParamRecord;
 
 	sprintf(str, "taskParamComponentLabel%d", i);
-	if (!theSimParser.getString(str, temp, 0)) {
-	  logError("evaluator::readParams");
-	  logPrintf("  couldn't read %s\n", str);
-	  retval = 0;
+	theSimParser.getString(str, temp, 1);
+	if (temp && temp[0]) {
+	  rec->simCompName = copyString(temp);
+	} else {
+	  rec->simCompName = NULL;
 	}
-	
-	rec->simCompName = copyString(temp);
 
 	sprintf(str, "taskParamVariableName%d", i);
 	if (!theSimParser.getString(str, temp, 0)) {

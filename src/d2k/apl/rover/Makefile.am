@@ -5,6 +5,8 @@ d2kmodule_LTLIBRARIES = \
 d2kinclude_HEADERS = \
  roverEval.h
 
+noinst_HEADERS = roverLocal.h
+
 libsynEvalRover_la_SOURCES    = roverEval.cxx
 libsynEvalRoverD_la_SOURCES   = roverEval.cxx
 
