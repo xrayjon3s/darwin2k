@@ -185,11 +185,16 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
       if (t > lastTime) errorI += (p - jt->val)*dt;
 
       torque = (p - jt->val)*kp - (jt->dval)*kv + errorI*ki;
+      if (verboseLevel >= SO_DEBUG) {
+	logPrintf("  sjc-%d: timed out: relT = %.3f  timeout = %.3f\n",
+		  idx, relT, timeout);
+      }
       
     } else if (fabs(goalP - jt->val) < thresh) {
       // finished; start PID control to hold position
       status = CTRL_DONE;
-      torque = (p - jt->val)*kp - (jt->dval)*kv + errorI*ki;
+      p = goalP;
+      torque = (goalP - jt->val)*kp - (jt->dval)*kv + errorI*ki;
 
       // save the old error integral, as it will be cleared by
       // setPositionCommand()
@@ -198,6 +203,11 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
       setPositionCommand(goalP, timeout);
       errorI = temp;
       status = CTRL_DONE;
+
+      if (verboseLevel >= SO_DEBUG) {
+	logPrintf("sjc-%d: done  goalP=%.3f  jt->val = %.3f  thresh = %.3f\n",
+		  idx, goalP, jt->val, thresh);
+      }
 
     } else if (relT < accEndT) {
 
@@ -211,7 +221,7 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
     } else if (relT < decBeginT) {
 
       v = accEndT*acc;
-      p = 0.5*acc*accEndT*accEndT + (relT-accEndT)*v;
+      p = 0.5*acc*sq(accEndT) + (relT-accEndT)*v;
       if (t > lastTime) errorI += (p - jt->val)*dt;
 
       torque = kvt*v + kv*(v - jt->dval) + kp*(p - jt->val) + ki*errorI;
@@ -228,7 +238,8 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
 	ki*errorI;
     }
     if (verboseLevel >= SO_ULTRASPEW) {
-      logPrintf("sjc-%d trajectory torque: %.3f\n", idx, torque);
+      logPrintf("sjc-%d trajectory torque: %.3f  jt = %.3f  goalP = %.3f\n", 
+		idx, torque, jt->val, goalP);
     }
     if (torque != torque) {
       logPrintf("relT: %.3f  accEndT: %.3f  decBeginT: %.3f\n",
@@ -280,6 +291,9 @@ int singleJointController::holdPosition(void) {
   if (!setMode(POSITION)) return 0;
   timeout = 1e6;
   p = jt->val;
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("sjc-%d: holding position at %.3f\n", idx, p);
+  }
   return 1;
 }
 
@@ -297,6 +311,10 @@ int singleJointController::setPositionCommand(double P, double Timeout) {
   if (!setMode(POSITION)) return 0;
   timeout = Timeout;
   p = P;
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("sjc-%d: setting position to %.3f\n", idx, p);
+  }
   return 1;
 }
 

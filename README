@@ -29,6 +29,7 @@ Contributors
 - Andrew Wilmott (CMU) provided matrix inversion code.
 - The RAPID collision detection library is by S. Gottschalk (UNC).
 - RTC was written by Jorgen Pedersen.
+- Jeff Smith gave me the OpenGL lighting, keyboard, and mouse code
 - Public-domain arcball code for GL scene manipulation adapted from Ken
 Shoemake's Graphics Gems IV article, via Victor Ng-Thow-Hing and Michael Garland.
 
