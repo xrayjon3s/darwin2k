@@ -138,6 +138,7 @@ AC_OUTPUT([darwin2k-config
  src/d2k/apl/walker/Makefile
  src/d2k/apl/ff/Makefile
  src/d2k/apl/rover/Makefile
+ src/d2k/apl/demos/Makefile
  src/d2k/xml/Makefile
  src/rapid/Makefile
  src/dyno/Makefile

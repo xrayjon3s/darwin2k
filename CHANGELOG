@@ -1,5 +1,10 @@
 0.90 - ?
 ========================
+- Added multi-configuration support to Darwin2K classes (finally!)
+- Added documentation for general stuff, darwin2k-makeplugin (formerly
+  darwin2k-makemod), and FAQ
+- Moved darwin2k-makemod to darwin2k-plugin, updated the template files,
+  and added some test files that demonstrate use of the plugin.
 - automake/autoconf updates for newer versions, and fortran support
 - added LAPACK SVD code 
 - Changed many member functions defined in header files to inline
@@ -7,15 +12,11 @@
 - bug fix in rigidClosure::getForces()
 - Change collisionDetector to allow both collision detection and contact
   calculations, w/ different settings possible for tool and non-tool links.
+- Added link-link contacts and influences, though not yet tested
 - Adding the roverController2 class, which can use articulated steering.  Not
   yet tested (at all!)
 - Added CVS ID and log info to source files
 - fixed some memory problems
-- Added multi-configuration support to Darwin2K classes
-- Added documentation for general stuff, darwin2k-makeplugin (formerly
-  darwin2k-makemod), and FAQ
-- Moved darwin2k-makemod to darwin2k-plugin, updated the template files,
-  and added some test files that demonstrate use of the plugin.
 
 
 0.89 - November 15, 2001
