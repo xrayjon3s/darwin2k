@@ -1,6 +1,8 @@
 #ifndef INCdynoAux_h
 #define INCdynoAux_h
 
+/*MAKEDOC++ */
+
 #ifdef D2K_INTERNAL
 #include <dynoGeometry.h>
 #else
@@ -33,8 +35,36 @@ public:
 //
 //////////////////////////////////////////////////////////////////////
 
+/** Adds obstacles and a dynoContactor to a dynamicSystem.  
+ * This function reads obstacles from the file given by 'filename',
+ * creates a dynoContactor, adds the obstacles to the dynoContactor,
+ * and adds the dynoContactor to the specified dynamicSystem.  See
+ * daReadObstacles() for the file format.
+ */
 dynoContactor *daInitializeObstacles(dynamicSystem *ds, const char *filename);
-ptrList *daReadObstacle(FILE *fp);
+
+/**
+ * Reads a list of obstacles from a file pointer.
+ * The file format is:
+ * <pre>
+  <n, number of obstacles>
+  n obstacles, each in the format:
+    <static friction coefficient> <dynamic friction coefficient>
+    <an mpoly in the format described by readMPoly>
+ </pre>
+*/
+ptrList *daReadObstacles(FILE *fp);
+
+/**
+ * Reads a list of obstacles from a file.
+ * The file format is:
+ * <pre>
+  <n, number of obstacles>
+  n obstacles, each in the format:
+    <static friction coefficient> <dynamic friction coefficient>
+    <an mpoly in the format described by readMPoly>
+ </pre>
+*/
 ptrList *daReadObstacles(const char *filename);
 
 #endif /* INCdynoAux_h */

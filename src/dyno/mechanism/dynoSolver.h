@@ -28,6 +28,11 @@
 class paramParser;
 class dynamicSystem;
 
+/** The dynoSolver performs numerical integration of differential equations.
+ * Users will normally have little or no direct use for dynoSolvers, as
+ * they are allocated automatically by dynamicSystems.  Most interaction
+ * with a dynoSolver is done through the parsing of a p-file section
+ * when a dynamicSystem's readParams() method is called. */
 class dynoSolver : public synObject {
   friend dynamicSystem;
 protected: 
@@ -83,7 +88,16 @@ public:
 
   virtual ~dynoSolver(void) {}
 
-  /// reads parameter from the parser's current context
+  /** reads parameter from the parser's current context.  The parameters
+   * read by the dynoSolver class are: <ul>
+   * <li> double maxDt - the maximum time step to take
+   * <li> double minDt - the minimum time step to take
+   * <li> double tol - the error tolerance
+   * <li> int maxSteps - the maximum number of steps to take before
+   * returning control to the dynamicSystem
+   * <li> int verboseLevel - the desired level of debugging output
+   * </ul>
+   */
   virtual int readParams(paramParser *parser);
 
   /// resets the simulation time and related variables

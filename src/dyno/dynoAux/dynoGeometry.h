@@ -145,7 +145,7 @@ assembly *makeTelescopingTube(synObject *owner,
 part *createDiscPart(double radius, double thickness, double density,
 		     int numFacets, const float *color,
 		     int includeLowDetail = 0);
-/// creates a sphere
+/// creates a sphere.  The sphere has one connector at (0, 0, radius)
 part *createSpherePart(double radius, double density,
 		       int numRings, int numFacets, const float *color);
 mpoly *extrudePolygon(int n, triple *pts, const triple &v,

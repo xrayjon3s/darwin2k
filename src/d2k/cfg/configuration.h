@@ -62,7 +62,7 @@ class payload;
 // constEnum - values for const flags
 //######################################################################
 
-/** values for parameter and attachment const flags
+/** values for parameter and attachment const flags.
  * <ul>
  * <li> VAR - parameter/attachment may be modified by the synthesizer
  * <li> CONST - parameter/attachment may not be modified by the synthesizer

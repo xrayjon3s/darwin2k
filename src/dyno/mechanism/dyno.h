@@ -22,6 +22,24 @@
 
 /*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
+/** @name dyno.h. 
+ * This header contains definitions for the core classes in the dyno
+ * library: <ul>
+ * <li> assembly
+ * <li> connection
+ * <li> connector
+ * <li> dynamicSystem
+ * <li> dynoComponent
+ * <li> dynoTimer
+ * <li> joint
+ * <li> link
+ * <li> mechanism
+ * <li> mpoly
+ * <li> part
+ * <li> polyhedronFace
+ * </ul> 
+ */
+
 #ifndef INCmechanism_h
 #define INCmechanism_h
 
@@ -1694,8 +1712,20 @@ public:
   /// destructor
   ~dynamicSystem(void);
 
-  /** reads parameters from a paramParser.  The parser's current context
-   * is used. */
+  /** reads parameters from the current context of a paramParser.  The 
+   * variables read by the dynamicSystem are: <ul>
+   * <li> char solverContext[] - the name, if any, of the parser context
+   * containing variables for the dynoSolver.
+   * <li> double maxDt - the size of the maximum timestep to take.  Values
+   * for maxDt in the solver's context override the dynamicSystem's maxDt.
+   * <li> int ticksPerSecond - the resolution of the dynamicSystem's
+   * scheduler for dynoTimers.
+   * <li> int verboseLevel - the desired level of debugging output
+   * <li> int useDynamicSimulation - indicates whether dynamic simulation
+   * should be used.
+   * </ul>
+   * All of these variables are optional and have reasonable default values.
+   */
   int readParams(paramParser *p);
 
   /// resets all state, including current time

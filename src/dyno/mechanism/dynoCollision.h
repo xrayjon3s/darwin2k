@@ -35,6 +35,9 @@ class dynoContact;
 class contactPatch;
 class dynoWheelInfo;
 
+/** @name dynoCollision.h - This file contains definitions
+ * for classes relating to collision detection and contact. */
+
 //////////////////////////////////////////////////////////////////////
 //
 // collision detection stuff

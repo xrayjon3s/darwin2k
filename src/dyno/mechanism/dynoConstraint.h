@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
@@ -18,22 +18,22 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 /*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
 #ifndef INCconstraint_h
 #define INCconstraint_h
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Copyright 1998-2000 Chris Leger.
 // All Rights Reserved
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // dynoConstraint.h - class definitions for dynamic constraint equations
 //
@@ -41,7 +41,7 @@
 // system of dynamic equations (via mechanism::addConstraint)
 // *after* mechanism::initializeDynamics() has been called
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 // magic numbers. these are mostly used in unit-independent ways,
 // though just for the record I'm assuming mks units and if you're
@@ -59,11 +59,47 @@ class svTripleResult;
 class svScalarResult;
 class svScalar;
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // constraint - base class for unilaterial and bilateral constraints
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+
+//FINISH
+/** base class for dynamic constraints.
+ * The constraint class is used to create dynamic constraints on mechanisms.
+ * Constraints restrict the motion of a mechanism by ensuring that the
+ * first and second derivatives of a constraint equation are zero.  There
+ * are two general classes of constraints: bilateral constraints 
+ * and unilateral constraints (represented by the classes bconstraint
+ * and uconstraint, respectively).  The constraint equations for bilateral
+ * constraints are of the form 
+ <pre>
+ C(t) = 0
+ </pre>
+ * while unilateral constraints are of the form
+ <pre>
+ C(t) >= 0
+ </pre>
+ * An example of a bilateral constraint is a mechanism with a closed
+ * kinematic chain, while a joint limit is a unilateral constraint.  
+ * Unilateral constraints are much trickier (and more computationally
+ * expensive) to deal with than bilateral constraints.
+ * <p>
+ * From a usage point of view, you simply create a constraint and
+ * then call constraint::addToSystem().  Note that the mechanism(s) which
+ * are acted on by the constraint must already belong to a dynamicSystem
+ * before you call constraint::addToSystem()--otherwise, the constraint
+ * won't know what system to add itself to.  If you wish to delete a 
+ * constraint, you must first call constraint::removeFromSystem().  
+ * Constraints are associated with mechanisms, and if you do not explicitly 
+ * remove and delete a constraint, the mechanism will do it automatically 
+ * when you delete the mechanism. 
+ * <p>
+ * Creating new constraint classes is more involved, and unfortunately I
+ * don't have time to write about it right now!  In the meantime, look
+ * at the source for one of the derived classes to get you on your way.
+ */
 class constraint : public synObject {
   friend constraintSolver;
   friend mechanism;
@@ -81,77 +117,110 @@ protected:
     inSystem = 0;
   }
  
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   // setIndex(int newIndex) - sets the position of the constraint
   //   equations in the system of dynamic equations
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   virtual int setIndex(int newIndex)  { findex = newIndex; return 1; }
   inline void resizeJacobian(void);
   
   int findex;           // starting index in constraint force vector
 
 public:
-  mechanism *mech;      // mechanism owning the contraint
-  ptrList *otherMechs;  // other mechanisms, if any (NULL if not)
-  matrix Jc;            // Jacobian; converts joint-space to constraint-space
-  double cDotTol;       // tolerance on constraint time derivative
-  vector C;             // constraint value
-  vector Cdot;          // constraint time derivative
-  int jdirty;           // 0 = jacobian up-to-date, 1 = not
-  int *_hasPosLimit;    // does dimension d have a +ve force limit?
-  double *maxForce;     // maximum +ve force for dimension d
-  double *minForce;     // NOTE: this should only be non-null for bconstraints
-  vector prevF;         // previous constraint force
-  int eindex;           // starting index in eq constraint (h) vector
-  int iindex;           // starting index in ineq constraint (g) vector
-  int fdindex;          // starting index in fd (donlp force vector)
-  int active;           // indicates whether constraint is active
-  int inSystem;         // indicates whether the constraint is in a system
+  /// mechanism owning the contraint
+  mechanism *mech;      
+
+  /// other mechanisms, if any (NULL if not)
+  ptrList *otherMechs;  
+
+  /// Jacobian; converts joint-space to constraint-space
+  matrix Jc;            
+
+  /// tolerance on constraint time derivative
+  double cDotTol;       
+
+  /// constraint value
+  vector C;             
+
+  /// constraint time derivative
+  vector Cdot;          
+
+  /// 0 = jacobian up-to-date, 1 = not
+  int jdirty;           
+
+  /// does dimension d have a +ve force limit?
+  int *_hasPosLimit;    
+
+  /// maximum +ve force for dimension d
+  double *maxForce;     
+
+  /// NOTE: this should only be non-null for bconstraints
+  double *minForce;     
+
+  /// previous constraint force
+  vector prevF;         
+
+  /// starting index in eq constraint (h) vector
+  int eindex;           
+
+  /// starting index in ineq constraint (g) vector
+  int iindex;           
+
+  /// starting index in fd (donlp force vector)
+  int fdindex;          
+
+  /// indicates whether constraint is active
+  int active;           
+
+  /// indicates whether the constraint is in a system
+  int inSystem;         
+
+  /// position coefficient for computing corrective accelerations
   double kp;
+
+  /// velocity coefficient for computing corrective accelerations
   double kv;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(constraint);
   DECLARE_PARENT_CLASS(synObject);
 
+  /// returns the starting index of the constraint in the constraintSolver.
   int index(void) const { return findex; }
 
+  /// destructor
   ~constraint(void) {
     if (otherMechs) delete [] otherMechs;
     if (_hasPosLimit) delete [] _hasPosLimit; 
     if (maxForce) delete [] maxForce;
   }
 
-  //////////////////////////////////////////////////////////////////////
-  // int addToSystem(void) - adds the constraint to the appropriate
-  //   dynamic system.  This function must be called in order to activate
-  //   the constraint for the first time
-  ////////////////////////////////////////////////////////////////////// 
+
+  /** Adds the constraint to the appropriate dynamic system.  This function 
+   * must be called in order to activate the constraint for the first time
+   */
   int addToSystem(void);
 
-  //////////////////////////////////////////////////////////////////////
-  // int removeFromSystem(void) - removes the constraint from the
-  //   dynamicSystem.  this should be called before deleting the
-  //   constraint
-  //////////////////////////////////////////////////////////////////////
+  /** Removes the constraint from the dynamicSystem.  This should be 
+   * called before deleting the constraint. */
   int removeFromSystem(void);
 
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   // int dim(void) - returns the dimensionality of the constraint
   //    (number of force components)
   //    (e.g. a rigid constraint has 6 dimensions (3R, 3T))
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   virtual int dim(void) const = 0;
   
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   // int ne(void) - returns the number of equality constraints
   //    (used w/ DONLP2-based solver)
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   virtual int ne(void) const = 0;
 
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   // int ni(void) - returns the number of inequality constraints
   //    (used w/ DONLP2-based solver)
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   virtual int ni(void) const = 0;
 
   virtual int saveState(const vector &f) {
@@ -160,51 +229,43 @@ public:
     return 1;
   }
 
-  //////////////////////////////////////////////////////////////////////
-  // int correctDrift(int i) - return 1 if a corrective force
-  //   should be computed and applied for dimension i
-  //////////////////////////////////////////////////////////////////////
+  /** Indicates whether a corrective force should be computed and applied 
+   * for dimension i.  Derived classes must override this method. 
+   */
   virtual int correctDrift(int i) const = 0;
 
-  //////////////////////////////////////////////////////////////////////
-  // double correctDrift(int i) - return 1 if a corrective force
-  //   should be computed and applied for dimension i
-  //////////////////////////////////////////////////////////////////////
+  /** Computes a corrective acceleration for dimension i.  A 
+   * velocity-dependent term is included if includeVel is non-zero.
+   */
   virtual double computeCorrection(int i, int includeVel) {
     if (includeVel) return -kp*C(i) - kv*Cdot(i);
     return -kp*C(i);
   }
 
-  //////////////////////////////////////////////////////////////////////
-  // virtual int hasPosLimit(int i) const - returns 1 if the specified
-  //   dimension has a positive force limit
-  //////////////////////////////////////////////////////////////////////
+  /** Returns 1 if the specified dimension has a positive force limit
+   */
   virtual int hasPosLimit(int i) const {
     return (_hasPosLimit != 0) && _hasPosLimit[i];
   }
 
-  //////////////////////////////////////////////////////////////////////
-  // virtual int hasNegLimit(int i) const - returns 1 if the specified
-  //   dimension has a negative force limit. this is only true for
-  //   bilateral constraints
-  //////////////////////////////////////////////////////////////////////
+  /** returns 1 if the specified dimension has a negative force limit.  
+   * This should never be true for unilateral constraints. */
   virtual int hasNegLimit(int i) const { return 0; }
 
-  //////////////////////////////////////////////////////////////////////
-  // virtual int hasForceLimit(int i) const - returns 1 if the constraint
-  //   has any force limits (positive or negative).  NOTE: if a derived
-  //   class has a negative force limit, or has a positive force limit
-  //   but does not use _hasPosLimit, then this function should be
-  //   supplied by the derived class!
-  //////////////////////////////////////////////////////////////////////
+  /** Returns 1 if the constraint
+   *   has any force limits (positive or negative).  NOTE: if a derived
+   *   class has a negative force limit, or has a positive force limit
+   *   but does not use _hasPosLimit, then this function should be
+   *   supplied by the derived class!
+   */
   virtual int hasForceLimits(void) const { return _hasPosLimit != NULL; }
 
-  //////////////////////////////////////////////////////////////////////
-  // virtual void allocatePosLimits(void) - if the constraint will have
-  //   any positive force limits, this function should be called to 	
-  //   allocate the appropriate arrays.  NOTE: only call this function
-  //   if the constraint will actually be using the force limits
-  //////////////////////////////////////////////////////////////////////
+  /** Allocates variables for constraints with positive force limits.
+   *  If the constraint will have
+   *   any positive force limits, this function should be called to 	
+   *   allocate the appropriate arrays.  NOTE: only call this function
+   *   if the constraint will actually be using the force limits
+   */
   virtual void allocatePosLimits(void) {
     if (!_hasPosLimit) _hasPosLimit = new int[dim()];
     if (!maxForce) maxForce = new double[dim()];
@@ -212,178 +273,147 @@ public:
     bzero(maxForce, dim()*sizeof(double));
   }
 
-  //////////////////////////////////////////////////////////////////////
-  // print(int printVal) - prints the sval, in symbolic form (if 
-  //   printVal == 0) or numeric form (if printVal = 1)
-  //////////////////////////////////////////////////////////////////////
+  /** Prints the sval, in symbolic form (if printVal == 0) or numeric form 
+   * (if printVal = 1).  Derived classes must override this method. 
+   */
   virtual void print(int printVal = 0) = 0;
 
-  //////////////////////////////////////////////////////////////////////
-  // createConstraintEquations(void) - adds constraint equations to
-  //   the system of dynamic equations.  does not necessarily
-  //   allocate the svals for the equations
-  //////////////////////////////////////////////////////////////////////
+  /** Creates the s-val constraint equations for the constraint.
+   *  Derived classes must override this method. 
+   */
   virtual int createConstraintEquations(void) = 0;
 
-  //////////////////////////////////////////////////////////////////////
-  // deleteConstraintEquations(void) - removes constraint equations
-  //   from the system of dynamic equations.  does not necessarily
-  //   delete the svals for the equations
-  //////////////////////////////////////////////////////////////////////
+  /** Removes constraint equations from the system of dynamic equations.  
+   * Does not necessarily delete the svals for the equations.
+   *  Derived classes must override this method. 
+   */
   virtual int deleteConstraintEquations(void) = 0;
 
-  //////////////////////////////////////////////////////////////////////
-  // setDynamicValues - sets the values of any (non-sval) variables used
-  //   in the constraint equations, e.g. the position of a link
-  //////////////////////////////////////////////////////////////////////
+  /** Sets the constant terms for the constraint's s-val equations.
+   * Derived classes must override this method.
+   */
   virtual int setDynamicValues(void) = 0;
 
-  //////////////////////////////////////////////////////////////////////
-  // const double *getCoefficients(int whichDof)
-  //   returns a pointer to an array of the coefficients for the
-  //   sval of the constraint equation indicated by whichDof.  
-  //   this should be a pointer to the appropriate s-val's v[] array
-  //////////////////////////////////////////////////////////////////////
+  /** returns an array of constraint coefficients.  Typically, this
+   * is a pointer to the coefficients of the s-val for the 'whichDof'
+   * constraint equation.  Derived classes must override this method.
+   */
   virtual const double *getCoefficients(int whichDof) const = 0;
 
-  //////////////////////////////////////////////////////////////////////
-  // double getConstraintConstant(int whichDof)
-  //////////////////////////////////////////////////////////////////////
-  virtual double getConstraintConstant(int whichDof) { return 0; }
-
-  ///////////////////////////////////////////////////////////////
-  // resize(int newSize) - resize svals for newSize variables
-  //   NOTE: actual sval size becomes newSize+1; newSize
-  //   is size of system of equations
-  ///////////////////////////////////////////////////////////////
+  /** resizes the s-val equations for a system with 'newSize' acceleration
+   * variables.  NOTE: actual sval size becomes newSize+1; newSize
+   * is size of system of equations, but s-vals have an additional
+   * entry for constant terms.
+   */
   virtual int resize(int newSize) = 0;
 
-  ///////////////////////////////////////////////////////////////
-  // int setDirtyFlags(void) - sets dirty flag for svals
-  //   used in constraint equations
-  ///////////////////////////////////////////////////////////////
+  /** sets the dirty flag for the constraint's s-val equations.  Derived
+   * classes must override this method. */
   virtual int setDirtyFlags(void) = 0;
 
-  ///////////////////////////////////////////////////////////////
-  // int updateFlags(void) - updates flags for svals when
-  //   dynamic equations change
-  ///////////////////////////////////////////////////////////////
+  /** updates flags for s-val equations when the dynamic equations have
+   * changed.  Derived classes must override this method. */
   virtual int updateFlags(void) = 0;
 
-  //////////////////////////////////////////////////////////////////////
-  // int isBilateral(void) - returns 1 if the constraint is bilateral
-  //////////////////////////////////////////////////////////////////////
+  /// returns 1 if the constraint is bilateral and 0 otherwise
   virtual int isBilateral(void) const { return 0; }
 
-  //////////////////////////////////////////////////////////////////////
-  // int isFrictional(void) - returns 1 if constraint i is frictional
-  //////////////////////////////////////////////////////////////////////
+  /** convencience function for determining if the i'th constraint
+   * dimension is a frictional condition */
   virtual int isFrictional(int i) const { return 0; }
 
-  //////////////////////////////////////////////////////////////////////
-  // int eval(int onlyConst = 0) - evaluates s-val constraint equations
-  //////////////////////////////////////////////////////////////////////
+  /** evaluates the s-val constraint equations.  Derived classes must 
+   * override this method. */
   virtual int eval(int onlyConst = 0) = 0;
 
-  //////////////////////////////////////////////////////////////////////
-  // virtual double computeStep(void) - computes step size that
-  //   will satisfy force conditions
-  //////////////////////////////////////////////////////////////////////
+  /** computes the stepsize that will satisfy force conditions.  Most
+   * derived classes do not need to override this method. */
   virtual double computeFStep(vector &a, vector &da, 
 			      vector &f, vector &df, int i) {
     return -f(i)/df(i);
   }
 
-  //////////////////////////////////////////////////////////////////////
-  // virtual double computeStep(void) - computes step size that
-  //   will satisfy force conditions
-  //////////////////////////////////////////////////////////////////////
+  /** computes the stepsize that will satisfy acceleration conditions.  Most
+   * derived classes do not need to override this method. */
   virtual double computeAStep(vector &a, vector &da, 
 			      vector &f, vector &df, int i) {
     return -a(i)/da(i);
   }
 
-  //////////////////////////////////////////////////////////////////////
-  // virtual int satisfied(int j) - indicates whether the constraint's
-  //   jth accleration conditions are satisfied.  
-  //////////////////////////////////////////////////////////////////////
+  /** indicates whether the constraint's j'th acceleration condition
+   * is satisfied */
   virtual int satisfied(const vector &a, const vector &f, int j) = 0; 
 
-  //////////////////////////////////////////////////////////////////////
-  // needsImpulse(int i) - returns 1 if the ith dimension needs an
-  //   impulse to satisfy the constraint.  assumes the constraint
-  //   is active
-  //////////////////////////////////////////////////////////////////////
+  /** indicates whether the i'th constraint dimension needs an impulse
+   * to satisfy its constraint.  This method assumes the constraint is
+   * currently active. */
   virtual int needsImpulse(int i) { 
     return (Cdot(i) < -cDotTol) && !hasPosLimit(i); 
   }
 
-  //////////////////////////////////////////////////////////////////////
-  // int computeJacobian(void) - computes mapping from constraint
-  //     forces to joint torques.  
-  //////////////////////////////////////////////////////////////////////
+  /// computes the mapping from constraint forces to joint torques.  
   int computeJacobian(void);
 
-  //////////////////////////////////////////////////////////////////////
-  // int violated(void)
-  //   returns 1 if a constraint's positional 
-  //   requirements are violated (e.g. significant interpenetration
-  //   for a contact constraint, or an exceeded joint limit).
-  //////////////////////////////////////////////////////////////////////
+  /** returns 1 if a constraint's positional conditions are violated (e.g
+   * if a joint is past its min or max value */
   virtual int violated(void) = 0;
 
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   // double computeEqVal(vector &a, vector &f, int eidx)
   //   computes the value for the eidx'th equality constraint
   //   (0 <= eidx < ne)
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   virtual double computeEqVal(vector &a, vector &f, int eidx) = 0;
 
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   // double computeIneqVal(vector &a, vector &f, int iidx)
   //   computes the value for the iidx'th equality constraint
   //   (0 <= iidx < ni)
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   virtual double computeIneqVal(vector &a, vector &f, int iidx) = 0;
 
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   // void computeEqGrad(vector &a, vector &f, matrix &A,
   //                    int eidx, double *grad)
   //   computes the gradient of the eidx'th equality constraint
   //   (0 <= eidx < ne)
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   virtual void computeEqGrad(vector &a, vector &f, matrix &A,
 			     int iidx, double *grad) = 0;
 
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   // void computeIneqGrad(vector &a, vector &f, matrix &A,
   //                      int iidx, double *grad)
   //   computes the gradient of the iidx'th inequality constraint
   //   (0 <= iidx < ni)
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   virtual void computeIneqGrad(vector &a, vector &f, matrix &A,
 			       int iidx, double *grad) = 0;
 
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   // int eqAffine(int eidx)
   //   indicates whether the specified equality constraint is
   //   affine (i.e. has constant gradient)
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   virtual int eqAffine(int eidx) { return 0; }
 
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   // int ineqAffine(int iidx)
   //   indicates whether the specified inequality constraint is
   //   affine (i.e. has constant gradient)
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   virtual int ineqAffine(int iidx) { return 0; }
 
 };
 
 
-//////////////////////////////////////////////////////////////////////'
+//######################################################################
+//
 // class uConstraint - unilateral constraint
-//////////////////////////////////////////////////////////////////////'
+//
+//######################################################################
+
+/// base class for unilateral constraints
 class uconstraint : public constraint {
 protected:
   uconstraint(void) {}
@@ -392,11 +422,13 @@ public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(uconstraint);
   DECLARE_PARENT_CLASS(constraint);
 
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   // virtual int satisfied(int j) - indicates whether the constraint's
-  //   jth accleration conditions are satisfied.  defaults to the
-  //   normal force conditions w/ optional force limits
-  //////////////////////////////////////////////////////////////////////
+  // indicates whether the constraint's jth accleration conditions 
+  // are satisfied.  Derived classes can override this but will mostly
+  // be able to use this implementation, which defaults to the normal 
+  // force conditions w/ optional force limits */
+  //######################################################################
   virtual int satisfied(const vector &a, const vector &f, int j) { 
     if (a(j+findex) > CONSTRAINT_TOL) {
       // acc is >= 0, force == 0 --> satisfied
@@ -412,10 +444,12 @@ public:
   }
 };
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 // class bconstraint - abstract base class for constraints on dynamic
 //   equations, e.g. for closed kinematic chains or contact
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+
+/// base class for bilateral constraints
 class bconstraint : public constraint {
 public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(bconstraint);
@@ -431,18 +465,18 @@ public:
     if (_hasNegLimit) delete [] _hasNegLimit;
     if (minForce) delete [] minForce;
   }
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   // virtual double computeStep(void) - computes step size that
   //   will satisfy force conditions
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   double computeFStep(vector &a, vector &da, vector &f, vector &df, int i) { 
     return HUGE_VAL; 
   }
 
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   // virtual int satisfied(int j) - indicates whether the constraint's
   //   jth accleration conditions are satisfied
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   virtual int satisfied(const vector &a, const vector &f, int j) { 
     double aj = a(j+findex);
     double fj = f(j+findex);
@@ -466,11 +500,11 @@ public:
     }
   }
 
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   // needsImpulse(int i) - returns 1 if the ith dimension needs an
   //   impulse to satisfy the constraint.  assumes the constraint
   //   is active
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   virtual int needsImpulse(int i) { 
     return (Cdot(i) > cDotTol && !hasNegLimit(i)) ||
       (Cdot(i) < -cDotTol && !hasPosLimit(i));
@@ -486,11 +520,11 @@ public:
     return (_hasNegLimit != 0) && _hasNegLimit[i];
   }
 
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   // virtual void allocateNegLimits(void) - if the constraint will have
   //   any positive force limits, this function should be called to 	
   //   allocate the appropriate arrays
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   virtual void allocateNegLimits(void) {
     if (!minForce) minForce = new double[dim()];
     if (!_hasNegLimit) _hasNegLimit = new int[dim()];
@@ -525,24 +559,31 @@ public:
 };
 
 
-//////////////////////////////////////////////////////////////////////
-// class rigidClosure - a rigid constraint between two different links
-//   of a robot.  after activation, allows no further relative motion 
-//   between the two links.  the constraint equations are:
-// 
-//   vDiff = vcDot1-vcDot2 = 0
-//   omegaDiff = omegaDot1-omegaDot2 = 0
-//   f1 += fc
-//   f2 -= fc
-//   n1 += nc
-//   n2 -= nc
+//######################################################################
 //
-//   fc and nc are each triples representing the force-DOFs added to the
-//   system of equations.
-//   note that as far as enforcing the constraint is concerned, the point 
-//   of application of fc does not matter; the point of application simply 
-//   trades off between fc and nc
-//////////////////////////////////////////////////////////////////////
+// rigidClosure
+//
+//######################################################################
+/** A bilater constraint that prevents one link from moving relative to 
+ * the world coordinate system, or prevents two links from moving relative
+ * to each other.  After activation, a rigidConstraint allows no further 
+ * relative motion between the two links.  
+ * The constraint equations for a two-link rigidClosure are:
+ <pre>
+
+    *vDiff = *l1->vcDotS - *l2->vcDotS = 0
+    *omegaDotDiff = *l1->omegaDotS - *l2->omegaDotS = 0
+
+ </pre>
+ * A one-link rigidClosure has a simpler form:
+ <pre>
+
+    *vDiff = *l1->vcDotS = 0;
+    *omegaDiff = *l1->omegaDotS = 0;
+
+ </pre>
+ *
+ */
 class rigidClosure : public bconstraint {
   friend mechanism;
   friend dynamicSystem;
@@ -586,10 +627,15 @@ private:
   int init(void);
 };
 
-//////////////////////////////////////////////////////////////////////
-// simpleJointConstraint - bilateral constraint that constrains
-//   two joints to have equal or opposite acceleration
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+//
+// simpleJointConstraint  
+//
+//######################################################################
+
+/** A bilateral constraint that constrains two joints to have equal or 
+ * opposite acceleration.  One use of this constraint is to simulate
+ * the differential used in rocker-bogie suspensions. */
 class simpleJointConstraint : public bconstraint {
   friend mechanism;
 
@@ -611,6 +657,9 @@ public:
     kp = 36;
     kv = 12;
   }
+  /** constructor.  Jdim1 of joint J1 is constrained to have
+   * the same (if sense = 1) or opposite (if sense = -1) acceleration
+   * as Jdim2 of joint J2. */
   simpleJointConstraint(joint *J1, joint *J2,
 			int Jdim1, int Jdim2,
 			int sense);
@@ -636,10 +685,10 @@ public:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 // jointStictionConstraint - bilateral, limited constraint that 
 //   models stiction
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 class jointStictionConstraint : public bconstraint {
   friend mechanism;
 
@@ -709,10 +758,13 @@ public:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+//
 // limitConstraint - unilateral constraint for joint limits
-//////////////////////////////////////////////////////////////////////
+//
+//######################################################################
 
+/** A unilateral constraint for joint limits.  */
 class limitConstraint : public uconstraint {
 protected:
   vector coef;
@@ -732,6 +784,9 @@ public:
     kp = 36;
     kv = 12;
   }
+
+  /** constructor.  jt is the joint being limited, and jdim specifies
+   * which dimension of the joint is being limited. */
   limitConstraint(joint *jt, int Jdim = 0);
 
   // inherited methods
@@ -771,10 +826,13 @@ public:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 // tetherConstraint - unilateral constraint for stiff tethers
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
+/** A unilateral constraint for an ideal tether between a link and
+ * a fixed world point.
+ */
 class tetherConstraint : public uconstraint {
 protected:
   vector coef;
@@ -806,13 +864,22 @@ public:
   MAKE_COVER_FUNCTIONS(tetherConstraint);
   DECLARE_PARENT_CLASS(uconstraint);
   
+  /// constructor.
   tetherConstraint(void) { 
     mech = NULL; l = NULL;
     useImpulses = 0;
     kp = kv = 4;
   }
+  /** constructor.  l is the link attached to the tether.  bodyPt is
+   * the location of the attachment in link coordinates.  anchorPt is
+   * the world-space location of the anchor.  len, if non-NULL, can
+   * specify a pointer to a variable holding the current length of 
+   * the tether, and lenDotDot (if non-NULL) can specify an svScalar
+   * that computes the acceleration of the tether.  */
   tetherConstraint(link *l, const triple &bodyPt, const triple &anchorPt,
 		   double *len = NULL, svScalar *lenDotDot = NULL);
+
+  /// destructor
   ~tetherConstraint(void);
 
   // inherited methods
@@ -824,8 +891,6 @@ public:
   const double *getCoefficients(int whichDof) const;
   int eval(int onlyConst = 0);
 
-  // this constraint doesn't allocate any svals, so these methods
-  // are all trivial.
   int createConstraintEquations(void);
   int deleteConstraintEquations(void);
   int setDynamicValues(void);
@@ -851,12 +916,22 @@ public:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+//
 // contactConstraint - unilateral constraint for contact
-//////////////////////////////////////////////////////////////////////
+//
+//######################################################################
+/** A unilateral constraint for frictionless contact between a link and
+ * a fixed surface.  The constraint equations for a frictionless contact
+ * are: <pre>
+  1.  an >= 0       (normal acceleration must be non-negative) 
+  2.  fn >= 0       (normal force must be non-negative)
+  3.  fn*an >= 0    (normal force and/or normal acceleration must 
+ </pre>
+ */
 class contactConstraint : public uconstraint {
 public:
-  link *l;                  // pointer to the link
+  link *l;                  
   triple xlink, xworld;     // link and world coords of contact point
   triple cworld;            // contact point of external object
   triple n, tx, ty;         // coord basis at contact point
@@ -868,10 +943,21 @@ public:
   MAKE_COVER_FUNCTIONS(contactConstraint);
   DECLARE_PARENT_CLASS(uconstraint);
   
+  /// constructor
   contactConstraint(void) { 
     mech = NULL; l = NULL; tol = 1e-3; 
     kp = 8; kv = 5;
   }
+
+  /** constructor.  l is the link acted on by the contact.  xlink is
+   * the world-space location of contact point on the link and cworld
+   * is the world-space location of the contact point on the fixed
+   * surface.  n is the surface normal at cworld and points outward
+   * from the fixed surface.  tol is the tolerance on interpenetration
+   * for the contact.  Ideally xlink and cworld are the same; however, since
+   * there is a depth tolerance involved, some interpenetration always 
+   * occurs.  cworld is thus used to compute the amount of constraint 
+   * violation and corrective acceleration. */
   contactConstraint(link *L,
 		    const triple &xlink, const triple &cworld,
 		    const triple &n,
@@ -913,9 +999,40 @@ public:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+//
 // frictionContact - unilateral constraint for contact with friction
-//////////////////////////////////////////////////////////////////////
+//
+//######################################################################
+
+/** A unilateral constraint for a frictional contact between a link
+ * and a fixed surface.  Friction constraints are fairly complex in
+ * relation to other constraint types.  For static friction (i.e. when
+ * the tangential velocity is zero), the constraint equations are:
+ * <pre>
+ 1.  an >= 0                        (normal acceleration must be non-negative)
+ 2.  fn >= 0                        (normal force must be non-negative)
+ 3.  fn*an >= 0                     (normal force and/or normal acceleration 
+                                     must be zero)
+ 4.  sqrt(fx*fx + fy*fy) <= muS*fn  (magnitude of the frictional force 
+                                     must be less than muS*magnitude 
+                                     of normal force)
+ 5.  ax*fx + ay*fy <= 0             (frictional force must be at least
+                                     partially opposed to the tangential 
+                                     acceleration)
+ </pre>
+ * For dynamic friction, the last two conditions above are replaced by:
+ * <pre>
+ 4.  fx = -fn*muD*vx/sqrt(vx+vy) 
+ 5.  fy = -fn*muD*vy/sqrt(vx+vy) 
+ </pre>
+ * These two conditions ensure that the frictional force has magnitude
+ * muD*fn and is directly opposed to the tangential velocity.
+ *<p>
+ * Note that contact between multiple movable links is
+ * not yet implemented (it shouldn't be hard, but I haven't needed it yet.)
+ *<p>
+ */
 class frictionContact : public contactConstraint {
 public:
   double muS, muD;             // static, dynamic coef. of friction
@@ -930,16 +1047,28 @@ public:
   MAKE_COVER_FUNCTIONS(frictionContact);
   DECLARE_PARENT_CLASS(contactConstraint);
   
+  /// constructor
   frictionContact(void);
+
+  /** constructor.  l is the link acted on by the contact.  xlink is
+   * the world-space location of contact point on the link and cworld
+   * is the world-space location of the contact point on the fixed
+   * surface.  n is the surface normal at cworld and points outward
+   * from the fixed surface.  tol is the tolerance on interpenetration
+   * for the contact.  Ideally xlink and cworld are the same; however, since
+   * there is a depth tolerance involved, some interpenetration always 
+   * occurs.  cworld is thus used to compute the amount of constraint 
+   * violation and corrective acceleration. */
   frictionContact(link *l,
 		  const triple &xlink, const triple &cworld,
 		  const triple &n, double tol);
-  ~frictionContact(void);
 
+  /// destructor
+  ~frictionContact(void);
 
   virtual int normalForceidx(int i) const { return findex; }
 
-  // inherited methods
+  /// the dimension of the constraint (3 for frictionContacts)
   int dim(void) const { return 3; }
   int ne(void) const { return sliding ? 1 : 3; }
   int ni(void) const { return sliding ? 1 : 3; }
@@ -974,20 +1103,34 @@ public:
   double computeMaxStep(vector &f, vector &df, int i); 
 };
 
-//////////////////////////////////////////////////////////////////////
-// rollingContact - unilateral constraint for rolling contact with friction
-//   This contact just subtracts off the contact point's acceleration
-//   due to the wheel's rotation
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+//
+// rollingContact 
+//
+//######################################################################
+
+/** unilateral constraint for rolling contact with friction.
+ * This contact is like a frictionContact except that it subtracts off 
+ * the contact point's acceleration due to the wheel's rotation about
+ * the wheel axis. This simulates a rolling contact for spherical or
+ * cylindrical surfaces. 
+ */
 class rollingContact : public frictionContact {
 public:
+  /// the axis of rotation for the wheel
   triple rotCenter;   
+  /// angular velocity of the wheel <em>due to rotation about the axle</em>
   triple rotOmega;
 
   MAKE_COVER_FUNCTIONS(rollingContact);
   DECLARE_PARENT_CLASS(frictionContact);
   
+  /// constructor
   rollingContact(void) : frictionContact() {};
+
+  /** constructor.  arguments are the same as those for the frictionContact
+   * constructor with the addition of rotCenter and rotOmega, the
+   * world-space rotation center and wheel angular velocity vector */
   rollingContact(link *l, 
 	       const triple &xlink, const triple &cworld,
 	       const triple &n, 
@@ -997,9 +1140,9 @@ public:
   int setDynamicValues(void);
 };
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 // constraintSolver
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 /*----------------------------------------------------------------------*/
 /**
  * The constraintSolver class implements a modified version of
@@ -1007,8 +1150,9 @@ public:
  * with and without static and dynamic friction.  Note that the names
  * and algorithms for most of the major functions correspond to those
  * found in [1], except for the modifcations as noted below and throughout
- * the code.  Also note that there's still a lot of leftover debugging
- * code--I guess I'm not complete convinced that it's bug-free yet.
+ * the code.  Users will not normally need to create a constraintSolver
+ * or use it directly; this documentation is intended to give an overview
+ * of the constraint satisfaction algorithm.
  *
  * <u>Building constraint equations, matrices, and vectors</u>
 
