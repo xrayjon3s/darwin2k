@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.19 2000/11/17 17:43:58 xrayjones Exp $
+# $Id: Imakefile,v 1.20 2000/11/17 17:50:01 xrayjones Exp $
 ##############################################################################
 
 #include <host.def>
@@ -225,12 +225,12 @@ InstallLibrary(eval,LIB_NODISP_OBJS,irix62)
 InstallLibrary(eval,LIB_NODISP_OBJS,irix64)
 InstallLibrary(eval,LIB_NODISP_OBJS,lin)
 
-InstallLibrary(evalDispIv,LIB_IV_OBJS,irix62)
-InstallLibrary(evalDispIv,LIB_IV_OBJS,irix64)
-
 InstallLibrary(evalDispGL,LIB_GL_OBJS,lin)
 InstallLibrary(evalDispGL,LIB_GL_OBJS,irix62)
 InstallLibrary(evalDispGL,LIB_GL_OBJS,irix64)
+
+InstallLibrary(evalDispIv,LIB_IV_OBJS,irix62)
+InstallLibrary(evalDispIv,LIB_IV_OBJS,irix64)
 
 #nstallBinary(evStandalone,STANDALONE_OBJS,LIBS,STANDALONE_LIBS,irix62)
 #nstallBinary(evStandalone,STANDALONE_OBJS,LIBS,STANDALONE_LIBS,irix64)
