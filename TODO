@@ -5,10 +5,9 @@ Priority:
 - more dynamic lib docs
 - Complete featherstone stuff:
   - debug constraint stuff
-  - joint variable constraints?
+  - joint variable constraints
   - write constraint jacobian functions
   - merge setDynamicValues code
-  - actuator inertias
   - multi-mechanism stuff
   - fix impulse computation
   - add/remove constraints to links

@@ -1,15 +1,15 @@
-int whichTest = 1;
-double endTime = 20.0;
+int whichTest = 4;
+double endTime = 2.0;
 double dt = 0.03;
-int testSize = 4;
+int testSize = 1;
 int useFeatherstone = 0;
 int useFeatherstoneConstraints = 0;
-int armLength = 1;
+int armLength = 10;
 int useDisplay = 1;
 int fudgeInertials = 1;
 int setVelocity = 0;
 
-int dynamicVerboseLevel = 4;
+int dynamicVerboseLevel = 0;
 int mechVerboseLevel = 0;
 int constraintVerboseLevel = 4;
 int constraintApplyImpluses = 0;
@@ -40,7 +40,7 @@ double initPosZ = 0;
 int addJointLimits = 0;
 double viscousFriction = -2;
 double dryFriction = -2;
-double inertia = -10;
+double inertia = 100;
 
 
 #dynoGLDisplay

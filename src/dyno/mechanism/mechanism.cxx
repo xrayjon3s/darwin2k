@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.82 2002/02/28 17:00:46 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.83 2002/02/28 17:08:02 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.83  2002/02/28 17:08:02  xrayjones
+//   Actuator inertias working w/ featherstone
+//
 //   Revision 1.82  2002/02/28 17:00:46  xrayjones
 //   Fixing bugs
 //
@@ -123,7 +126,7 @@ mechanism::mechanism(void) {
   myConstraints = new ptrList(5);
 
   constraintsActive = 0;
-  tryFeatherstone = 1;
+  tryFeatherstone = useFeatherstone;
 
   dynamicsDirty = 1;
 
