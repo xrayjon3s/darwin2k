@@ -23,6 +23,9 @@
 #include <dynoLocal.h>
 #pragma hdrstop
 
+//TEMP
+#include <dynoSvals.h>
+
 
 //////////////////////////////////////////////////////////////////////////
 // part class functions
@@ -173,16 +176,11 @@ int part::computeConnectionForces(const triple &linkVcDot,
 
     triple pchild;
     
-    if (c->isJoint()) {
-      // joint forces have already been computed
-      pchild = ((joint *)c)->origin;
-    } else {
-      // part belongs to this link; recurse now to compute connector
-      // forces
-      logPrintf("***recursing from %s (%p) ***\n", name, this);
-      p->computeConnectionForces(linkVcDot, linkOmegaDot, pchild);
-      logPrintf("***returning to %s (%p) ***\n", name, this);
-    }
+    // part belongs to this link; recurse now to compute connector
+    // forces
+    logPrintf("***recursing from %s (%p) ***\n", name, this);
+    p->computeConnectionForces(linkVcDot, linkOmegaDot, pchild);
+    logPrintf("***returning to %s (%p) ***\n", name, this);
 
     PRINT_TRIPLE(pchild);
     PRINT_TRIPLE(parentConnectorPos);
@@ -193,12 +191,28 @@ int part::computeConnectionForces(const triple &linkVcDot,
     n += (pchild - parentConnectorPos) ^ c->fc;
   }
 
-  linkForceRecord *rec = frecs;
-  
-  logPrintf("=== after adding child forces:\n");
+  // compute connector forces for child parts
+  for (i = 0; i < l->numJoints(); i++) {
+    joint *jt = l->getJoint(i);
+    if (jt->c0->p != this) continue;
+
+    logPrintf("  found joint connected to this part: %d\n", jt->idx);
+
+    PRINT_TRIPLE(jt->origin);
+    PRINT_TRIPLE(parentConnectorPos);
+    PRINT_TRIPLE(jt->fc);
+    PRINT_TRIPLE(jt->nc);
+    f += jt->fc;
+    n += jt->nc;
+    n += (jt->origin - parentConnectorPos) ^ jt->fc;
+  }
+
+  logPrintf("--after adding joint forces--\n");
   PRINT_TRIPLE(f);
   PRINT_TRIPLE(n);
 
+  linkForceRecord *rec = frecs;
+  
   while (rec) {
     logPrintf("  record %p\n", rec);
     PRINT_TRIPLE(rec->f);
@@ -210,7 +224,7 @@ int part::computeConnectionForces(const triple &linkVcDot,
     rec = rec->next;
   }
 
-  logPrintf("=== after adding force records\n");
+  logPrintf("--after adding external forces--\n");
   PRINT_TRIPLE(f);
   PRINT_TRIPLE(n);
 
@@ -221,10 +235,10 @@ int part::computeConnectionForces(const triple &linkVcDot,
   triple vcDot = linkVcDot + (linkOmegaDot ^ comArm) +
     (l->omega ^ (l->omega ^ comArm));
 
-  PRINT_TRIPLE(comArm);
+  PRINT_TRIPLE(pc - l->x);
   PRINT_TRIPLE(pc);
   PRINT_TRIPLE(l->x);
-  PRINT_TRIPLE(vcDot);
+  LPRINT_TRIPLE(vcDot);
   PRINT_TRIPLE(linkVcDot);
   PRINT_TRIPLE(linkOmegaDot);
 
@@ -235,8 +249,12 @@ int part::computeConnectionForces(const triple &linkVcDot,
       parentConnector->getConnection()->nc = n + I*linkOmegaDot +
 	(l->omega ^ (I*l->omega)) + ((pc-parentConnectorPos) ^ F);
 
+      logPrintf("finalized forces for part %s:\n", name);
+      PRINT_TRIPLE(f);
       PRINT_TRIPLE(F);
-    } else {
+      PRINT_TRIPLE(parentConnector->getConnection()->fc);
+      PRINT_TRIPLE(parentConnector->getConnection()->nc);
+    }  else {
       triple F = vcDot*mass;
       triple FC = f + F;
       triple NC = n + I*linkOmegaDot +
@@ -244,14 +262,19 @@ int part::computeConnectionForces(const triple &linkVcDot,
 
       triple Ferror = FC - parentConnector->getConnection()->fc;
       triple Nerror = NC - parentConnector->getConnection()->nc;
-      PRINT_TRIPLE(F);
-      PRINT_TRIPLE(FC);
-      PRINT_TRIPLE(NC);
-      PRINT_TRIPLE(Ferror);
-      PRINT_TRIPLE(Nerror);
+      if (1 || abs(Ferror) > 1e-3 || abs(Nerror) > 1e-3) {
+	l->FS->printCollapsed(*l->mech->systemAcc);
+	PRINT_TRIPLE(linkVcDot*l->mass);
+	PRINT_TRIPLE(f);
+	PRINT_TRIPLE(F);
+	PRINT_TRIPLE(FC);
+	PRINT_TRIPLE(NC);
+	PRINT_TRIPLE(Ferror);
+	PRINT_TRIPLE(Nerror);
+	PRINT_TRIPLE(parentConnector->getConnection()->fc);
+	PRINT_TRIPLE(parentConnector->getConnection()->nc);
+      }
     }
-    PRINT_TRIPLE(parentConnector->getConnection()->fc);
-    PRINT_TRIPLE(parentConnector->getConnection()->nc);
   } else {
     logPrintf("  --> no parent connector\n");
   }

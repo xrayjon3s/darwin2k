@@ -1,6 +1,6 @@
-double endTime = 10.0;
-int whichTest = 8;
-int computeConnectionForces = 0;
+double endTime = 10;
+int whichTest = 3;
+int computeConnectionForces = 1;
 
 double dt = 0.03;
 int testSize = 2;
@@ -20,12 +20,13 @@ int patchBreakpoint = -2293;
 int freeBase = 0;
 double gravityX = 0;
 double gravityY = 0;
-double gravityZ = -9.8;
+double gravityZ = -1;
 
-double initQR = 0.8;
-double initQI = 0.6;
+double initQR = 0.7071;
+double initQI = 0.7071;
 double initQJ = 0;
 double initQK = 0;
+
 
 double initPosX = 0;
 double initPosY = 0;
@@ -46,7 +47,7 @@ int useRolling = 0;
 
 
 int lockJoint = -1;
-int addJointLimits = 0;
+int addJointLimits = 1;
 
 /* spring stuff */
 int useSpring = 0;

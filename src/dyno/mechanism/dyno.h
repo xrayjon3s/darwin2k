@@ -1003,10 +1003,12 @@ class linkForceRecord {
   /// next pointer for use in linked lists & for memory mgmt
   linkForceRecord *next;
 
+  synObject *source;
+
   DEFINE_ALLOCATION_OPERATORS(linkForceRecord);
 
   linkForceRecord(void) {
-    l = NULL; p = NULL; next = NULL;
+    l = NULL; p = NULL; next = NULL; source = NULL;
   }
 };
 
@@ -1040,8 +1042,10 @@ class link : public synObject {
 
   triple Next;     
 
-  int addForceRecord(const triple &f, const triple &pt, const triple &N,
-		     part *p = NULL, int isDistributedForce = 0);
+  linkForceRecord *addForceRecord(const triple &f, const triple &pt, 
+				  const triple &N,
+				  part *p = NULL, 
+				  int isDistributedForce = 0);
 
   void clearForceAccumulators(void);
 
@@ -1220,20 +1224,44 @@ public:
 
   /** adds a force applied at the point pt (in world coordinates) to
    * Fext, and the corresponding moment to Next.
+   * If mech->recordLinkForces is non-zero, then the linkForceRecord
+   * for the force will be returned so that the caller can modify
+   * it. This is mainly useful when computeConnectionForces() will
+   * be used, and can be completely ignored otherwise.
    */
-  inline void addForce(const triple &f, const triple &pt, part *p = NULL);
+  inline linkForceRecord *addForce(const triple &f, 
+				   const triple &pt, part *p = NULL);
 
-  /// adds a pure force to the link (applied at the COM)
-  inline void addForce(const triple &f, part *p = NULL);
+  /** adds a pure force to the link (applied at the COM)
+   * If mech->recordLinkForces is non-zero, then the linkForceRecord
+   * for the force will be returned so that the caller can modify
+   * it. This is mainly useful when computeConnectionForces() will
+   * be used, and can be completely ignored otherwise.
+   * Note that if p is NULL, then multiple linkForceRecords will be
+   * created to distribute the forces among all link parts, proportional
+   * to part mass.  (This is an arbitrary distribution; if a more specific
+   * distribution is desired, then use addForce(triple &force, triple &point, 
+   * part *p) instead.)
+   */
+  inline linkForceRecord * addForce(const triple &f, part *p = NULL);
 
   /** adds a force applied at the point pt (in world coordinates) to
    * Fext, and the sum of n and the corresponding moment to Next.
+   * If mech->recordLinkForces is non-zero, then the linkForceRecord
+   * for the force will be returned so that the caller can modify
+   * it. This is mainly useful when computeConnectionForces() will
+   * be used, and can be completely ignored otherwise.
    */
-  inline void addForce(const triple &f, const triple &n, const triple &pt,
-		       part *p = NULL);
+  inline linkForceRecord *addForce(const triple &f, const triple &n, 
+				   const triple &pt, part *p = NULL);
 
-  /// adds the supplied moment to Next
-  inline void addMoment(const triple &n, part *p = NULL);
+  /** adds the supplied moment to Next
+   * If mech->recordLinkForces is non-zero, then the linkForceRecord
+   * for the force will be returned so that the caller can modify
+   * it. This is mainly useful when computeConnectionForces() will
+   * be used, and can be completely ignored otherwise.
+   */
+  inline linkForceRecord *addMoment(const triple &n, part *p = NULL);
 
   /// returns the resultant of external forces applied to the link
   triple getFext(void) const { return Fext; }
@@ -1659,7 +1687,7 @@ public:
    * 'evaluateDynamics' as the first argument. 
    */
   int computeConnectionForces(int addConstraintForces = 1, 
-			     int evaluateDynamics = 0);
+			     int evaluateDynamics = 1);
 
   /** prints the mechanism's dynamics.  Prints numeric values if printValue 
    * is 1, or symbolic values otherwise 
@@ -2506,27 +2534,32 @@ inline double joint::acc(int jdim) const {
 // link inline methods
 // 
 //######################################################################
-inline void link::addForce(const triple &f, const triple &pt, part *p) {
+inline linkForceRecord * link::addForce(const triple &f, const triple &pt, 
+					part *p) {
   Fext += f;
   Next += (pt - x) ^ f;
-  if (mech->recordLinkForces) addForceRecord(f, pt, 0, p);
+  if (mech->recordLinkForces) return addForceRecord(f, pt, 0, p);
+  return NULL;
 }
 
-inline void link::addForce(const triple &f, part *p) {
+inline linkForceRecord * link::addForce(const triple &f, part *p) {
   Fext += f;
-  if (mech->recordLinkForces) addForceRecord(f, x, 0, p, 1);
+  if (mech->recordLinkForces) return addForceRecord(f, x, 0, p, 1);
+  return NULL;
 }
 
-inline void link::addForce(const triple &f, const triple &n, const triple &pt,
-			   part *p) {
+inline linkForceRecord * link::addForce(const triple &f, const triple &n, 
+					const triple &pt, part *p) {
   Fext += f;
   Next += n + ((pt - x) ^ f);
-  if (mech->recordLinkForces) addForceRecord(f, pt, n, p);
+  if (mech->recordLinkForces) return addForceRecord(f, pt, n, p);
+  return NULL;
 }
 
-inline void link::addMoment(const triple &n, part *p) {
+inline linkForceRecord * link::addMoment(const triple &n, part *p) {
   Next += n;
-  if (mech->recordLinkForces) addForceRecord(0, 0, n, p, 1);
+  if (mech->recordLinkForces) return addForceRecord(0, 0, n, p, 1);
+  return NULL;
 }
 
 //@}  

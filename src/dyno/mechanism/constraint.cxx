@@ -239,7 +239,7 @@ int constraint::applyToMech(mechanism *m, int subtract) {
 	rec->l->addForce(-rec->f, -rec->n, rec->pt, rec->p);
       } else {
 	logPrintf("adding:\n   ");
-	PRINT_TRIPLE(-rec->f);
+	PRINT_TRIPLE(rec->f);
 	rec->l->addForce(rec->f, rec->n, rec->pt, rec->p);
       }
     }
@@ -1011,7 +1011,7 @@ planarPinConstraint::planarPinConstraint(link *L1, const triple &BodyPt1,
 //////////////////////////////////////////////////////////////////////
 planarPinConstraint::planarPinConstraint(link *L1, const triple &BodyPt1,
 					 const triple &worldPt,
-					 const triple &nBody1,
+					 const triple &nWorld,
 					 part *P1) {
   l1 = L1;
   l2 = NULL;
@@ -1019,7 +1019,7 @@ planarPinConstraint::planarPinConstraint(link *L1, const triple &BodyPt1,
   p2 = NULL;
   bodyPt1 = BodyPt1;
   bodyPt2 = worldPt;
-  n = nBody1;
+  n = nWorld;
 
   init();
 
@@ -1057,6 +1057,9 @@ int planarPinConstraint::init(void) {
   px.normalize();
   py = n ^ px;
   py.normalize();
+
+  pxWorld = px;
+  pyWorld = py;
 
   findex = -1;
   resizeJacobian();
@@ -1127,9 +1130,6 @@ int planarPinConstraint::setDynamicValues(void) {
   v1 = pt - l1->x;
   vDotTerms = l1->omega ^ (l1->omega ^ v1);
 
-  pxWorld = l1->Tdir(px);
-  pyWorld = l1->Tdir(py);
-
   if (l2) {
     C(0) = pt * pxWorld;
     C(1) = pt * pyWorld;
@@ -1160,7 +1160,9 @@ int planarPinConstraint::setDynamicValues(void) {
     logPrintf("planarPinConstraint::setDynamicValues\n");
     PRINT_TRIPLE(pt);
     PRINT_TRIPLE(l1->T(bodyPt1));
-    PRINT_TRIPLE(l2->T(bodyPt2));
+    if (l2) PRINT_TRIPLE(l2->T(bodyPt2));
+    PRINT_TRIPLE(px);
+    PRINT_TRIPLE(py);
     PRINT_TRIPLE(pxWorld);
     PRINT_TRIPLE(pyWorld);
     PRINT_VECTOR(C);
@@ -1240,6 +1242,8 @@ void planarPinConstraint::print(int printVal) {
   if (mech->systemAcc && vDotDiffPy && !vDotDiffPy->dirty) {
     vDotDiffPy->printCollapsed(*mech->systemAcc);
   }
+  PRINT_TRIPLE(pxWorld);
+  PRINT_TRIPLE(pyWorld);
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1356,7 +1360,7 @@ int planarPinConstraint::needsImpulse(int i) {
 const linkForceRecord *planarPinConstraint::getForces(void) {
   if (!frec) {
     frec = new linkForceRecord;
-    frec->next = new linkForceRecord;
+    if (l2) frec->next = new linkForceRecord;
   }
   if (!active) return 0;
 
@@ -1507,7 +1511,6 @@ int limitConstraint::violated(void) {
 }
 
 const linkForceRecord *limitConstraint::getForces(void) {
-  return NULL;
   if (!frec) {
     frec = new linkForceRecord;
     frec->next = new linkForceRecord;

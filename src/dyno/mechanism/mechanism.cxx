@@ -2403,13 +2403,22 @@ int mechanism::reparentSystem(mechanism *newParent) {
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+// 
+// int mechanism::addConstraintForces(int evaluate, int subtract)
+// 
+//////////////////////////////////////////////////////////////////////
 int mechanism::addConstraintForces(int evaluate, int subtract) {
   int retval = 1;
   int i;
+  int appliedConstraint = 0;
 
   if (constraintVerboseLevel >= SO_DEBUG) {
     logPrintf("\n******************************\n");
     logPrintf("--addConstraintForces--\n");
+    logPrintf("  evaluate = %d  subtract = %d\n",
+	      evaluate, subtract);
+    logPrintf("  verboseLevel = %d\n", verboseLevel);
     logPrintf("\n******************************\n");
   }
 
@@ -2417,11 +2426,11 @@ int mechanism::addConstraintForces(int evaluate, int subtract) {
     constraint *c = getMyConstraint(i);
     if (c->active) {
       retval &= c->applyToMech(this, subtract);
-      dynamicsDirty = 1;
+      appliedConstraint = 1;
     }
   }
 
-  if (evaluate) {
+  if (evaluate && appliedConstraint) {
     if (verboseLevel < SO_DEBUG) retval &= evaluateEquations(1, 0);
     else {
       vector TmV1 = M*(*systemAcc);
@@ -3069,7 +3078,7 @@ void mechanism::saveSignState(void) {
 }
 
 int mechanism::computeConnectionForces(int AddConstraintForces,
-				      int evaluateDynamics) {
+				       int evaluateDynamics) {
   int i;
   int retval = 1;
 
@@ -3079,6 +3088,27 @@ int mechanism::computeConnectionForces(int AddConstraintForces,
       logPrintf("  addConstraintForces() failed\n");
       return 0;
     }
+  }
+
+  for (i = 0; i < numJoints(); i++) {
+    joint *jt = getJoint(i);
+    if (jt->type != joint::PRISMATIC &&
+	jt->type != joint::PLANAR) jt->f->setDirtyFlag();
+    if (jt->type != joint::REVOLUTE &&
+	jt->type != joint::PLANAR) jt->n->setDirtyFlag();
+    if (jt->f->dirty) jt->f->eval();
+    if (jt->n->dirty) jt->n->eval();
+    jt->fc = jt->f->collapse(*systemAcc);
+    jt->nc = jt->n->collapse(*systemAcc);
+    
+    logPrintf("\n\njoint %d:\n", jt->idx);
+    jt->l1->FS->printCollapsed(*systemAcc);
+    jt->f->printCollapsed(*systemAcc);
+    jt->f->print(0);
+    logPrintf("l1->parentJoint: %p  jt: %p\n", jt->l1->parentJoint, jt);
+    jt->l1->FS->print(0);
+    jt->l1->FS->setDirtyFlag();
+    jt->l1->vcDotS->printCollapsed(*systemAcc);
   }
 
   for (i = 0; i < numLinks(); i++) {

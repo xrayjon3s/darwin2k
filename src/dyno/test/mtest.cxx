@@ -114,10 +114,8 @@ int test2(void) {
   assembly *as;
   mechanism *m;
 
-  as = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
-			   G_BLUE2, G_YELLOW2);
-  //as = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700,
-  //G_BLUE2, G_YELLOW2, G_BLUE2);
+  as = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700,
+			   G_BLUE2, G_YELLOW2, G_BLUE1);
   if ((m = as->connectParts(baseType, SO_DEBUG))) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
@@ -136,12 +134,23 @@ int test3(void) {
 
   as1 = makeElbowJoint(NULL, 0.2, 0.2, 0.6, 2700, G_BLUE1, G_BLUE2);
   as2 = makeElbowJoint(NULL, 0.2, 0.2, 0.6, 2700, G_BLUE1, G_BLUE2);
-  connectAssemblies(as1, 1, as2, 1);
+  /*
+  as2 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
+			    G_YELLOW1, G_YELLOW2);
+  */
+  connectAssemblies(as1, 1, as2, 0);
 
   if ((m = as1->connectParts(baseType, SO_DEBUG))) {
+    /*
+    m->getJoint(1)->pos(0) = 
+      (m->getJoint(1)->min(0) + m->getJoint(1)->max(0))/2;
+    */
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
+    m->root->x -= m->getJoint(0)->origin;
+    m->setPoseFromJoints();
     setInertia(m);
+
     if (computeConnectionForces) m->recordLinkForces = 1;
     return ds->addMechanism(m);
   }
@@ -258,23 +267,33 @@ int test7(void) {
   assembly *as;
   mechanism *m;
 
-  //as = makeElbowJoint(NULL, 0.1, 0.1, 0.5, 2700, G_GREEN1, G_BLUE2);
+  as = makeElbowJoint(NULL, 0.1, 0.1, 0.5, 2700, G_GREEN1, G_BLUE2);
+  /*
   as = new assembly;
   part *p = createBlockPart(triple(0.1, 0.1, 0.5), 2700, G_BLUE2);
   as->addPart(p);
   as->root = p;
-
-  if ((m = as->connectParts(mechanism::FREE_BASE, SO_DEBUG))) {
+  */
+  if ((m = as->connectParts(mechanism::FIXED_BASE, SO_DEBUG))) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
+    m->root->x -= m->getJoint(0)->origin;
+    m->setPoseFromJoints();
     
-    link *l = m->getLink(0);
+    link *l = m->getLink(1);
+    l->Ibody.makeIdentity();
+    l->IbodyInv.makeIdentity();
+    l->mass = 1;
+    l->getPart(0)->mass = 1;
+    l->getPart(0)->Ibody.makeIdentity();
     
-    setInertia(m);
-    triple pt(0.05, 0.05, 0.0);
-    ballJointConstraint *bjc = new ballJointConstraint(l, pt, l->T(pt));
+    triple pt(0.05, 0.05, 0.2);
+    planarPinConstraint *cc = new planarPinConstraint(l, pt, l->T(pt),
+						       triple(0, 1, 0),
+						       l->getPart(0));
+    //ballJointConstraint *cc = new ballJointConstraint(l, pt, l->T(pt));
     if (computeConnectionForces) m->recordLinkForces = 1;
-    return (ds->addMechanism(m) && ds->addObject(bjc)); 
+    return (ds->addMechanism(m) && ds->addObject(cc)); 
   }
 
   return 0;
@@ -543,7 +562,7 @@ int main(int argc, char *argv[]) {
       ds->stepForward(dt);
       if (computeConnectionForces) {
 	for (i = 0; i < ds->numMechs(); i++) {
-	  ds->getMech(0)->computeConnectionForces();
+	  ds->getMech(0)->computeConnectionForces(1, 1);
 	}
       }
       if (printState) {

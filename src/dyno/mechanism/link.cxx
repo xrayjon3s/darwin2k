@@ -459,21 +459,23 @@ int link::processPolyGeometry(void) {
 
 //////////////////////////////////////////////////////////////////////
 // 
-// int link::addForceRecord(const triple &f, const triple &pt, 
-//                          const triple &N, part *p = NULL,
-//                          int isDistributedForce)
+// linkForceRecord *link::addForceRecord(const triple &f, const triple &pt, 
+//                  	        const triple &N, part *p = NULL,
+//                      	    int isDistributedForce)
 // 
 //////////////////////////////////////////////////////////////////////
-int link::addForceRecord(const triple &f, const triple &pt, 
-			 const triple &N, part *p = NULL,
-			 int isDistributedForce) {
+linkForceRecord *link::addForceRecord(const triple &f, const triple &pt, 
+				      const triple &N, part *p = NULL,
+				      int isDistributedForce) {
+  linkForceRecord *rec;
+
   if (isDistributedForce) {
     // evenly distributed force among parts, weighted by mass
     
     int i;
 
     for (i = 0; i < numParts(); i++) {
-      linkForceRecord *rec = new linkForceRecord;
+      rec = new linkForceRecord;
       p = getPart(i);
       double ratio = p->mass/mass;
 
@@ -488,7 +490,7 @@ int link::addForceRecord(const triple &f, const triple &pt,
     }
   } else {
     // force is applied to one part
-    linkForceRecord *rec = new linkForceRecord;
+    rec = new linkForceRecord;
 
     /// arbitrarily apply the force to part 0 if no part was specified
     if (!p) p = getPart(0);
@@ -503,9 +505,11 @@ int link::addForceRecord(const triple &f, const triple &pt,
 
     frecs->addPtr(rec);
   }
-  return 1;
+
+  return rec;
 }
 
+
 //////////////////////////////////////////////////////////////////////
 // 
 // int link::computeConnectionForces(void)
@@ -526,19 +530,6 @@ int link::computeConnectionForces(void) {
     return 0;
   }
 
-  // compute joint forces & moments
-  for (i = 0; i < numChildren(); i++) {
-    joint *jt = getChild(i)->parentJoint;
-    if (jt->f->dirty) jt->f->eval();
-    if (jt->n->dirty) jt->n->eval();
-    jt->fc = jt->f->collapse(*mech->systemAcc);
-    jt->nc = jt->n->collapse(*mech->systemAcc);
-    jt->n->print(0);
-    jt->n->print(1);
-    jt->l1->FS->print(0);
-    jt->l1->FS->print(1);
-  }
-  
   // compute link acceleration 
   triple vcDot(0), omegaDot(0);
   if (vcDotS->isSet()) vcDot = vcDotS->collapse(*mech->systemAcc);
