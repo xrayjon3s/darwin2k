@@ -91,6 +91,15 @@ rotaryActuator "empty" {
   g = 0;
 } {}
 
+rotaryActuator "maxon2260.815-nosize" { 
+  // 36V, 40W
+  l = 0.005;  d = 0.01;  m = 0.05;  mt = 0.916;  ct = 0.129; 
+  v = 4580; 
+  I = 6.38e-5;
+  i0 = 0.194;  R = 2.87;  kt = 0.073;  ks = 131.0;	
+  g = 5140;
+} {}
+
 
 
 
@@ -945,6 +954,26 @@ gearBox "hds.csf-65-160" {
 }
 
 //////////////////////////////////////////////////////////////////////
+// tether components
+//////////////////////////////////////////////////////////////////////
+
+
+gearBox "hds.csf-32-160-nosize" {
+  l = 0.005;  d = 0.01;  m = 0.1;  mt = 372.0;  ct = 216.0;
+  r = 160;  v = 4600;
+  I = 1.69e-4;
+
+  nt = 137;
+  rpm1 = 2000;
+  e = 0.68;
+  rpm2 = 500;
+  e2 = 0.8;
+
+} {
+  rotaryActuator "maxon2260.815-nosize"; // 40W
+}
+
+//////////////////////////////////////////////////////////////////////
 //
 // lead screws
 //   mass/l = pi*r*r*density
@@ -1067,6 +1096,14 @@ componentList "freeGearboxes" {
   gearBox "empty";	      
 }
 
+componentList "tetherRemoteMotor" {
+  rotaryActuator "maxon2260.815-nosize";
+}
+
+componentList "tetherRemoteGearbox" {
+  gearBox "hds.csf-32-160-nosize";
+}
+
 //////////////////////////////////////////////////////////////////////
 //
 // context def'ns
@@ -1115,5 +1152,11 @@ context stackerGantry {
 context passiveRevolute {
   parameter 0 "freeMotors";
   parameter 1 "freeGearboxes";
+  parameter 2 "materials";
+}
+
+context remoteTether {
+  parameter 0 "tetherRemoteMotor";
+  parameter 1 "tetherRemoteGearbox";
   parameter 2 "materials";
 }

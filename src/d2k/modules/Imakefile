@@ -35,7 +35,7 @@ MODULE =
 ##############################################################################
 sun4_CFLAGS = 
 solaris_CFLAGS = 
-lin_CFLAGS = -O3 
+lin_CFLAGS = -g 
 irix53_CFLAGS = -O2 -mips2
 irix62_CFLAGS = -g -mips4 -n32
 irix64_CFLAGS = -g -mips4 -n32

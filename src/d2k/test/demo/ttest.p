@@ -22,7 +22,7 @@ int lowDetailTubeNumSides = 16;
 int addJointLimitConstraints = 1;
 int addStaticJointFriction = 0;
 int addDynamicJointFriction = 1;
-int constraintUseCorrections = 0;
+int constraintUseCorrections = 1;
 
 int componentVerboseLevel = 1;
 int constraintVerboseLevel = 1;
@@ -38,7 +38,7 @@ double initJ = 0.0;
 double initK = 0.0;
 */
 double initX = 2.0;
-double initY = 0.0;
+double initY = 2.0;
 double initZ = 0.0;
 
 #synGLDisplay

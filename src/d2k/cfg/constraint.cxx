@@ -421,7 +421,9 @@ tetherConstraint::tetherConstraint(configuration *Cfg, link *L,
   // vDotDot will be ref'd by acc, which uses it
   vDotDot = new svTripleResult(cfg->numDOFs + 1);
 
-  for (i = 0; i < cfg->numChains(); i++) {
+  linkIndex = -1;
+
+  for (i = 0; i < cfg->numChains() && linkIndex == -1; i++) {
     c = cfg->getChain(i);
     for (j = 0; j < c->numLinks(); j++) {
       if (c->getLink(j) == l) {
@@ -429,6 +431,11 @@ tetherConstraint::tetherConstraint(configuration *Cfg, link *L,
 	break;
       }
     }
+  }
+  
+  if (linkIndex == -1) {
+    logError("tetherConstraint::tetherConstraint");
+    logPrintf("  couldn't find link %p\n", l);
   }
 
   if (!len) {

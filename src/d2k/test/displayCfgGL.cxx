@@ -303,7 +303,8 @@ void main(int argc, char *argv[]) {
   printf("parsing componentDB %s\n", dbfilename);
   compDB = parseComponentFile(dbfilename);
   if (!compDB) { 
-    printf("Warning: error(s) reading componentDB file %s\n", argv[i]);
+    printf("Error(s) reading componentDB file %s\n", argv[i]);
+    exit(-1);
   }
 
   readCfgs(argv[1], &cfgs, compDB);

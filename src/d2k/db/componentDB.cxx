@@ -209,7 +209,8 @@ int componentList::resolveReferences(const ptrHash *nameToPtr,
     if (c) {
       components->addPtr(c);
     } else {
-      logPrintf("error: could not resolve component reference\n");
+      logError("componentContext::resolveReferences");
+      logPrintf("  could not resolve component reference\n");
       logPrintf("  %s %s  (context %s, list %s)\n",
 	     componentRefs->name, componentRefs->val,
 	     ctx ? ctx->ctxName : "(n/a)", name);
@@ -315,7 +316,8 @@ int componentContext::setComponentLists(const ptrList *lists) {
     compLists->n = numParams+1;
     bzero(compLists->list, (numParams+1)*sizeof(void *));
   } else {
-    logPrintf("Error: componentContext %s's lists have already been set.\n",
+    logError("componentContext::setComponentLists");
+    logPrintf("  componentContext %s's lists have already been set.\n",
 	   ctxName);
     logPrintf("<bug; alert the moron who wrote this code>\n");
     return 0;
@@ -326,13 +328,15 @@ int componentContext::setComponentLists(const ptrList *lists) {
     componentList *l = w->l;
 
     if (!l) {
-      logPrintf("Error: no component list for componentContext %s, param %d\n",
-	     ctxName, w->paramIndex);
+      logError("componentContext::setComponentLists");
+      logPrintf("  no component list for componentContext %s, param %d\n",
+		ctxName, w->paramIndex);
       return 0;
     }
 
     if (compLists->list[w->paramIndex]) {
-      logPrintf("Error: multiple component lists with same index [%d] found for",
+      logError("componentContext::setComponentLists");
+      logPrintf("  multiple component lists with same index [%d] found for",
 	     w->paramIndex);
       logPrintf(" componentContext '%s'.\n", ctxName);
       return 0;

@@ -116,6 +116,7 @@ void main(int argc, char *argv[]) {
   compDB = parseComponentFile(dbfilename);
   if (!compDB) {
     printf("Error: error(s) reading componentDB file %s\n", argv[2]);
+    exit(-1);
   }
 
   cfg = readConfigurationFile(fopen(argv[1], "r"), compDB);
