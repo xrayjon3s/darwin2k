@@ -110,6 +110,12 @@ void sendResultMessage(evaluator *ev) {
   evalResultMsg.id = ev->cfg->id;
   evalResultMsg.numMetrics = ev->metricSpec.numMetrics;
 
+#if 0
+  for (int i = 0; i < ev->metrics.n; i++) {
+    ev->getMetric(i)->print(stdout);
+  }
+#endif
+  
   for (i = 0; i < ev->metricSpec.numMetrics; i++) {
     metric *m = ev->getMetric(ev->metricSpec.specs[i].idx);
     if (m) {
