@@ -87,10 +87,11 @@ int enabled = 1;
 char class[80] = "rungeKutta4";
 char label[80] = "dynamicSolver";
 double maxDt = 0.01;
-double minDt = 0.001;
+double minDt = 1e-8;
 double tol = 1e-5;
 int maxSteps = 20;
 int useDynamics = 1;
+int verboseLevel = 3;
 
 #evComponent1
 char class[80] = "roverController";
@@ -110,8 +111,8 @@ int verboseLevel = 1;
 int enabled = 1;
 double kr = 0;
 double kp = -2000;
-double muS = 0.6;
-double muD = 0.6;
+double muS = 0.4;
+double muD = 0.35;
 double tol = 0.003;
 
 #evComponent3

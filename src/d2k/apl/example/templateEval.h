@@ -124,7 +124,7 @@ public:
   virtual int cleanup(void);
 
   //////////////////////////////////////////////////////////////////////
-  // virtual int update(void) { return 1; }
+  // virtual int update(int &violated) { return 1; }
   //   this function is called each time step of simulation to 
   //   allow the evComponent to update state-dependent variables
   //////////////////////////////////////////////////////////////////////

@@ -123,6 +123,9 @@ int terrainModel::cleanup(void) {
 }
 
 int terrainModel::readParams(paramParser *parser) {
+  checkViolations = 0;
+  
+  parser->QGET_INT(checkViolations);
   parser->QGET_DOUBLE(tol);
   parser->QGET_INT(verboseLevel);
 
@@ -152,7 +155,7 @@ int terrainModel::computeDisplacement(const triple &pt, triple *Disp,
 }
 
 int terrainModel::computeContacts(void) {
-  int i;
+  int i, j, k;
   int retval = 1;
 
   if (cd) {
@@ -200,7 +203,21 @@ int terrainModel::computeContacts(void) {
 	  ptrList *patches = computeWheelContacts(wm, cdoi);
 	  // next, compute constraints from patches
 
-	  for (int j = 0; j < patches->n; j++) {
+	  for (j = 0; j < patches->n; j++) {
+	    contactPatch *patch = (contactPatch *)(patches->list[j]);
+	    if (checkViolations && patch->depth > tol) {
+	      if (verboseLevel >= SO_DEBUG) {
+		logPrintf("terrainModel: depth > tol; returning early\n");
+	      }
+	      for (k = 0; k < patches->n; k++) {
+		contactPatch *patch = (contactPatch *)(patches->list[k]);
+		delete patch;
+	      }
+	      delete patches;
+	      return -1;
+	    }
+	  }
+	  for (j = 0; j < patches->n; j++) {
 	    contactPatch *patch = (contactPatch *)(patches->list[j]);
 	    terrainContact *tc = newContact();
 	    tc->pt = endPt;
@@ -228,7 +245,22 @@ int terrainModel::computeContacts(void) {
 	  footModule *fm = (footModule *)(endPt->tool);
 	  ptrList *patches = computeFootContacts(fm, cdoi);
 
-	  for (int j = 0; j < patches->n; j++) {
+	  for (j = 0; j < patches->n; j++) {
+	    contactPatch *patch = (contactPatch *)(patches->list[j]);
+	    if (checkViolations && patch->depth > tol) {
+	      if (verboseLevel >= SO_DEBUG) {
+		logPrintf("terrainModel: depth > tol; returning early\n");
+	      }
+	      for (k = 0; k < patches->n; k++) {
+		contactPatch *patch = (contactPatch *)(patches->list[k]);
+		delete patch;
+	      }
+	      delete patches;
+	      return -1;
+	    }
+	  }
+
+	  for (j = 0; j < patches->n; j++) {
 	    contactPatch *patch = (contactPatch *)(patches->list[j]);
 	    terrainContact *tc = newContact();
 	    tc->pt = endPt;
@@ -285,6 +317,7 @@ int terrainModel::computeContacts(void) {
 	    delete cc;
 	  }
 	} 
+	if (checkViolations && c->depth > tol) return -1;
       } else {
 	// need to see if new contact has been made
 	endPointRec *pt = cfg->getEndPoint(i);
@@ -293,6 +326,7 @@ int terrainModel::computeContacts(void) {
 	  triple xc, n, xdisp;
 	  double depth;
 	  if (computeDisplacement(pt->xworld, &xdisp, &xc, &n, &depth)) {
+	    if (checkViolations && depth > tol) return -1;
 	    c = newContact();
 	    c->pt = pt;
 	    c->l = pt->l;
@@ -331,17 +365,29 @@ int terrainModel::computeContacts(void) {
   return retval;
 }
 
-int terrainModel::update(void) {
+int terrainModel::update(int &violated) {
   int lastContacts = numContacts();
   int retval = 1;
 
-  if (!computeContacts()) {
+
+  int val = computeContacts();
+
+  violated = 0;
+
+  if (!val) {
     if (verboseLevel >= SO_ERRORS) {
       logError("terrainModel::update");
       logPrintf("  %s::computeContacts failed.\n", className());
       retval = 0;
     }
   }
+  if (val < 0) {
+    // need to return early and back up simulation to a previous time step
+    logPrintf("terrainModel: violated = -1\n");
+    violated = -1;
+    return 1;
+  }
+
   if (numContacts() > 0 || lastContacts > 0) {
     if (hasConstraints() && !updateConstraints()) {
       if (verboseLevel >= SO_ERRORS) {

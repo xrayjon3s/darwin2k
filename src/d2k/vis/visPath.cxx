@@ -107,9 +107,11 @@ void pathDisplay::setPath(path *P) {
   update();
 }
 
-int pathDisplay::update(void) {
+int pathDisplay::update(int &violated) {
   triple t;
   quaternion q;
+
+  violated = 0;
 
   if (p->active) {
     if (p->np != coords->point.getNum()) {

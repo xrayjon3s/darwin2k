@@ -281,12 +281,7 @@ int donlpSolver::computeForces(ptrList *bconstraints,
       for (j = 0; j < c->dim(); j++) {
 	if (c->correctDrift(j)) {
 	  doCorrections = 1;
-	  cc(c->findex+j) = -kp*c->C(j);
-	  if (0 /* ignored[c->findex+j]*/) {
-	    // didn't apply an impulse, so add damping
-	    // term	
-	    cc(c->findex+j) -= kv*c->Cdot(j);
-	  }
+	  cc(c->findex+j) = c->computeCorrection(j, !ignored[c->findex+j]);
 	}
       }
     }

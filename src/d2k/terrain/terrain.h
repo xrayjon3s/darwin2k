@@ -76,6 +76,7 @@ public:
   ptrList contacts;
   ptrList pts;
   double tol;
+  int checkViolations;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(terrainModel);
   DECLARE_PARENT_CLASS(evComponent);
@@ -108,7 +109,7 @@ public:
   // through evComponent::update()
   ////////////////////////////////////////
   virtual int evInit(evaluator *ev);
-  virtual int update(void);
+  virtual int update(int &violated);
   virtual int init(configuration *Cfg);
   virtual int cleanup(void);
   virtual int readParams(paramParser *parser);

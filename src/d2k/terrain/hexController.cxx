@@ -179,10 +179,12 @@ int hexController::setVariables(const ptrList *taskParams) {
   return retval;
 }
 
-int hexController::update(void) {
+int hexController::update(int &violated) {
   cycleComplete = 1;
 
-   for (int i = 0; i < 6; i++) {
+  violated = 0;
+
+  for (int i = 0; i < 6; i++) {
     cycleComplete &= paths[i]->reachedEnd;
     if (verboseLevel >= SO_DEBUG) {
       if (paths[i]->reachedEnd) {

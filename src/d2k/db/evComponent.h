@@ -94,11 +94,11 @@ public:
   virtual int cleanup(void) { cfg = NULL; return 1; }
 
   //////////////////////////////////////////////////////////////////////
-  // virtual int update(void) { return 1; }
+  // virtual int update(int &violated) { return 1; }
   //   this function is called each time step of simulation to 
   //   allow the evComponent to update state-dependent variables
   //////////////////////////////////////////////////////////////////////
-  virtual int update(void) { return 1; }
+  virtual int update(int &violated) { violated = 0; return 1; }
 };
 
 class taskParamRecord {

@@ -80,6 +80,8 @@ rigidClosure::rigidClosure(configuration *Cfg,
 			   svTriple *OmegaDot1, svTriple *OmegaDot2) {
   vDotDiff = omegaDotDiff = NULL;
   init(Cfg, VcDot1, VcDot2, OmegaDot1, OmegaDot2);
+  kp = 36;
+  kv = 12;
 }
 
 rigidClosure::rigidClosure(configuration *Cfg,
@@ -398,6 +400,8 @@ tetherConstraint::tetherConstraint(configuration *Cfg, link *L,
   lenDotDot = LenDotDot;
 
   l = L;
+
+  kp = kv = 4.0;
 
   useImpulses = 0;
 

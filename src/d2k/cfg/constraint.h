@@ -75,6 +75,8 @@ protected:
     maxForce = NULL;
     minForce = NULL;
     active = 1;
+    kv = 0;
+    kp = 10;
   }
  
   ~constraint(void) {
@@ -106,6 +108,8 @@ public:
   int iindex;           // starting index in ineq constraint (g) vector
   int fdindex;          // starting index in fd (donlp force vector)
   int active;           // whether the constraint is active
+  double kp;
+  double kv;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(constraint);
   DECLARE_PARENT_CLASS(synObject);
@@ -143,6 +147,15 @@ public:
   //   should be computed and applied for dimension i
   //////////////////////////////////////////////////////////////////////
   virtual int correctDrift(int i) const = 0;
+
+  //////////////////////////////////////////////////////////////////////
+  // double correctDrift(int i) - return 1 if a corrective force
+  //   should be computed and applied for dimension i
+  //////////////////////////////////////////////////////////////////////
+  virtual double computeCorrection(int i, int includeVel) {
+    if (includeVel) return -kp*C(i) - kv*Cdot(i);
+    return -kp*C(i);
+  }
 
   //////////////////////////////////////////////////////////////////////
   // virtual int hasPosLimit(int i) const - returns 1 if the specified
@@ -586,6 +599,8 @@ public:
   
   simpleJointConstraint(void) { 
     cfg = 0; j1 = j2 = 0; c1 = c2 = 0; tol = 1e-6;
+    kp = 36;
+    kv = 12;
   }
   simpleJointConstraint(configuration *Cfg, int Cidx1, int Cidx2,
 			int Jidx1, int Jidx2, int sense);
@@ -705,7 +720,11 @@ public:
   MAKE_COVER_FUNCTIONS(limitConstraint);
   DECLARE_PARENT_CLASS(uconstraint);
   
-  limitConstraint(void) { cfg = NULL; c = NULL; jindex = -1; }
+  limitConstraint(void) { 
+    cfg = NULL; c = NULL; jindex = -1; 
+    kp = 36;
+    kv = 12;
+  }
   limitConstraint(configuration *Cfg, serialChain *C, int jtIndex);
 
   // inherited methods
@@ -785,6 +804,7 @@ public:
   tetherConstraint(void) { 
     cfg = NULL; c = NULL; linkIndex = -1; 
     useImpulses = 0;
+    kp = kv = 4;
   }
   tetherConstraint(configuration *Cfg, link *l, const triple &bodyPt,
 		   const triple &anchorPt,
@@ -846,7 +866,10 @@ public:
   MAKE_COVER_FUNCTIONS(contactConstraint);
   DECLARE_PARENT_CLASS(uconstraint);
   
-  contactConstraint(void) { cfg = NULL; c = NULL; linkIndex = -1; tol = 1e-3; }
+  contactConstraint(void) { 
+    cfg = NULL; c = NULL; linkIndex = -1; tol = 1e-3; 
+    kp = 16; kv = 8;
+  }
   contactConstraint(configuration *Cfg, serialChain *C, int linkIndex,
 		    const triple &xlink, const triple &cworld,
 		    const triple &n,
@@ -1016,20 +1039,15 @@ public:
   int *driveForce;       // driveForce[i] = 1 -> driving f(i) to zero
   int *sign;             // direction of force; used in computeFDirection
   int nullspaceCurrent;  // 1 iff NS and PNS are up-to-date
-  double kp, kv;         // corrective position, vel constants
   constraint **constraintFromIndex;  // maps index to constraint
 
   constraintSolver(void) { 
     cfg = NULL; n = -1; 
-    //kp = 16.0; kv = 8.0;
-    kp = 100.0; kv = 20.0;
     ignored = driveForce = sign = NULL; 
     constraintFromIndex = NULL;
   }
   constraintSolver(configuration *Cfg) {
     cfg = Cfg; n = -1; 
-    //kp = 16.0; kv = 8.0;
-    kp = 100.0; kv = 20.0;
     ignored = driveForce = sign = NULL; 
     constraintFromIndex = NULL;
   }

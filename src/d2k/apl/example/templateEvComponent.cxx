@@ -134,9 +134,11 @@ int templateEvComponent::setVariables(const ptrList *taskParams) {
   return retval;
 }
 
-int templateEvComponent::update(void) {
+int templateEvComponent::update(int &violated) {
   //
   // insert code here that should be called at each simulation time step.
   // return 0 on fatal error, 1 o/w
   //
+  violated = 0;
+  return 1;
 }

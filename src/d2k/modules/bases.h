@@ -212,10 +212,11 @@ public:
   virtual int addDynamicConstraints(void);
   virtual int enforceConstraints(void);
 
-  virtual double maxTorque(int dof, double vel) const { return 0; }
-  virtual double contTorque(int dof) const { return 0; }
+  virtual double maxTorque(int dof, double vel) const { return 1e6; }
+  virtual double contTorque(int dof) const { return 1e6; }
   virtual double maxVel(int dof) const { return 1e6; }
-  virtual double actuatorInertia(int dof) const { return 0; }
+  virtual double actuatorInertia(int dof) const { return 1e-3; }
+  virtual double dynamicFriction(int idx, double vel);
 
   // methods from baseModule
   virtual int isHolonomic(void) const { return 1; }

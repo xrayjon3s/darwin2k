@@ -197,11 +197,19 @@ int doLUD(const matrix &A, vector &x, const vector &b, const int *unused) {
   }
 
   if (!ludcmp(st->A, st->n, st->idx, &st->d, st->vv)) {
-    logError("doLUD");
-    logPrintf("matrix was not invertible.\n");
-    freeLUDMatrices(st);
-    logPrintf("using SVD instead\n");
-    if (doSVD(A, x, b, NULL, NULL, NULL, unused, unused) == -1) return 0;
+    if (ludVerboseLevel >= SO_WARNINGS) {
+      logWarning("doLUD");
+      logPrintf("matrix was not invertible.\n");
+      freeLUDMatrices(st);
+      logPrintf("using SVD instead\n");
+    }
+    if (doSVD(A, x, b, NULL, NULL, NULL, unused, unused) == -1) {
+      if (ludVerboseLevel >= SO_ERRORS) {
+	logError("doLUD");
+	logPrintf("  LUD and SVD both failed.\n");
+      }
+      return 0;
+    }
     return 1;
   }
   lubksb(st->A, st->n, st->idx, st->b);

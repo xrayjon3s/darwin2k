@@ -58,7 +58,7 @@ public:
   virtual int readParams(paramParser *parser);
   virtual int evInit(evaluator *ev);
   virtual int init(configuration *cfg);
-  virtual int update(void);
+  virtual int update(int &violated);
 };
 
 

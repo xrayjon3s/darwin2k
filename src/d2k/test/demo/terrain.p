@@ -32,7 +32,7 @@ double initZ = 0.3;
 double gX = 0.0;
 double gY = 0.0;
 double gZ = -3.0;
-double initX = 1.2;
+double initX = 0.0;
 double initY = 4.0;
 double initZ = 0.7; 
 
@@ -90,9 +90,11 @@ int enabled = 1;
 char class[80] = "rungeKutta4";
 char label[80] = "dynamicSolver";
 double maxDt = 0.03;
+double minDt = 1e-5;
 double tol = 1e-5;
 int maxSteps = 20;
 int useDynamics = 1;
+int verboseLevel = 3;
 
 #evComponent1
 int enabled = 1;

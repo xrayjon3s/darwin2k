@@ -1,2 +1,2 @@
 #!/bin/sh
-perl runDemo wtestGL rockerBogie.l ramp.p
+perl runDemo wtestGL rocker.l ramp.p

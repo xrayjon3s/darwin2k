@@ -837,7 +837,9 @@ int relativePath::evInit(evaluator *ev) {
   return retval;
 }
 
-int relativePath::update(void) {
+int relativePath::update(int &violated) {
+  violated = 0;
+
   if (active && useAppliedForce) {
     toolForce = l->Q*btoolForce*(~l->Q);
     toolTorque = l->Q*btoolTorque*(~l->Q);  

@@ -195,11 +195,9 @@ module *module::instantiate(module *prototype, handedness which) {
     } else {
       if (m->verboseLevel >= SO_ERRORS) {
 	logError("module::instantiate");
-	logPrintf("  Error: module %d (%s) references module %d (%s)\n",
+	logPrintf("  Error: module %d (%s) references module %d\n",
 		  prototype->ref, prototype->className(),
-		  att->otherModuleRef, 
-		  prototype->cfg->
-		  getPrototype(att->otherModuleRef)->className());
+		  att->otherModuleRef); 
       }
       return NULL;
     }

@@ -88,7 +88,9 @@ int reactionForceCalculator::init(configuration *Cfg) {
   return retval;
 }
 
-int reactionForceCalculator::update(void) {
+int reactionForceCalculator::update(int &violated) {
+  violated = 0;
+
   if (!p || p->active && apply->p == p) { 
     react->tipForce = -apply->tipForce; 
     react->tipTorque = -apply->tipTorque  

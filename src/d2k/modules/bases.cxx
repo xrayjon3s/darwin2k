@@ -839,6 +839,11 @@ int rockerBase::enforceConstraints(void) {
   return 1;
 }
 
+double rockerBase::dynamicFriction(int idx, double vel) {
+  if (fabs(vel) > jointGlobalVtol) {
+    return copysign(50, vel) + vel*400;
+  }
+}
 
 
 

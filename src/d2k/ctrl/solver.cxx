@@ -263,6 +263,39 @@ int DEsolver::getControllerCommand(double dt) {
 }
 
 
+int DEsolver::setState(vector &NewState, int &violated) {
+  violated = 0;
+
+  cfg->setState(NewState.elem());
+
+  if (ev) {
+    if (!ev->updateComponents(violated)) {
+      logError("DEsolver::updateState");
+      logPrintf("  evaluator::updateComponents failed.\n");
+      return 0;
+    } 
+    if (violated < 0 && !ignoreViolations) return 1;
+  }
+
+  if (useDynamics) {
+    cfg->computeDynamics();  // no effect if already updated
+    cfg->useLimits = 0;
+  } 
+  
+  if (violated == 0) {
+    violated = cfg->checkViolations();
+  }
+
+  if (ignoreViolations) {
+    // if we're ignoring violations, check to see if this state is ok;
+    // if so, start checking violations again.
+    if (violated) ignoreViolations = 0;
+    else violated = 0;
+  }
+
+  return 1;
+}
+
 //////////////////////////////////////////////////////////////////////
 //
 //  void solver::computeDerivative(double *deriv) - computes
@@ -273,12 +306,6 @@ int DEsolver::getControllerCommand(double dt) {
 int DEsolver::computeDerivative(double *state, double *deriv, double dt, 
 				int &restart) {
   restart = 0;
-
-  if (ev) ev->updateComponents(); 
-  if (useDynamics) {
-    cfg->computeDynamics();  // no effect if already updated
-    cfg->useLimits = 0;
-  } //else cfg->useLimits = 1;
 
   if (computeCommand) {
     if (!getControllerCommand(dt)) {
@@ -336,15 +363,15 @@ int DEsolver::computeDerivative(double *state, double *deriv, double dt,
 
 //////////////////////////////////////////////////////////////////////
 //
-// double DEsolver::findLegalTimeStep(double bigDt) - finds a time
-//   step that doesn't violate any constraints or cause sign changes
-//   in velocities 
+// double DEsolver::findLegalTimeStep(double bigDt, int violated) - 
+//   tries to find a time step that doesn't violate any constraints or 
+//   cause sign changes in velocities 
 //
 //////////////////////////////////////////////////////////////////////
-double DEsolver::findLegalTimeStep(double bigDt) {
+double DEsolver::findLegalTimeStep(double bigDt, int &violated) {
   double smallDt = minDt;
   double tempDt;
-  int restart, violated;
+  int restart;
 
   tempDt = (smallDt + bigDt)/2;
   do {
@@ -353,9 +380,21 @@ double DEsolver::findLegalTimeStep(double bigDt) {
       logPrintf("findLegal: %.4f [%.4f %.4f]\n", tempDt, smallDt, bigDt);
     }
 
-    cfg->setState(&(*origState)(0));
-    stepForward(tempDt, restart);
-    violated = cfg->checkViolations();
+    setState(*origState, violated);
+    if (violated < 0) {
+      // original state has state violations; ignore violations until
+      // there aren't any
+      ignoreViolations = 1;
+
+      if (verboseLevel >= SO_DEBUG) {
+	logPrintf("findLegal: starting state has violations; bailing\n");
+      }
+
+      stepForward(tempDt, restart, violated);
+      return tempDt;
+    }
+
+    stepForward(tempDt, restart, violated);
     
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("  tempDt after stepForward = %.4f\n", tempDt);
@@ -424,6 +463,7 @@ double DEsolver::adaptiveStep(double dt) {
   double tcr;             // remaining time til next controller update req'd
   int restart, measureError;
   vector *vtemp;
+  int violated = 0;
 
   if (lastControllerUpdate < 0) computeCommand = 1;
 
@@ -474,7 +514,7 @@ double DEsolver::adaptiveStep(double dt) {
     // take one large step
     //
     /////////////////////////////////////////////////
-    if (!stepForward(lastDt, restart)) {
+    if (!stepForward(lastDt, restart, violated)) {
       if (verboseLevel >= SO_ERRORS) {
 	logError("DEsolver::adapativeStep");
 	logPrintf("%s::stepForward(%g) returned 0.\n",
@@ -482,24 +522,8 @@ double DEsolver::adaptiveStep(double dt) {
 	break;
       }
     }
-    if (cfg->checkViolations() < 0) {
-      // some constraints have been violated, or there are some
-      // zero-crossings that need to be found.
-      lastDt = findLegalTimeStep(lastDt);
-      measureError = 0;
-      restart = 0;
-      currentTime += lastDt;
-      elapsed += lastDt;
 
-      // restore lastDt
-      lastDt = smallDt*2;
-      
-      // yeah, yeah, gotos are evil.  so is confusing code
-      // with too many nested if-else clauses.
-      goto updateStatus;
-    }
-
-    if (restart) {
+    if (restart || violated < 0) {
       // there was a discontinuity (e.g. an impulse was applied),
       // so don't use this step for computing error
       measureError = 0;
@@ -512,21 +536,28 @@ double DEsolver::adaptiveStep(double dt) {
     if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(*newState);
 
 
-    
+
     ///////////////////////////////////////////////
     //
-    // take one small step from same state
-    // Note that we can be guarunteed that there will
-    // be no constraint violations, since we're only
-    // stepping (lastDt/2), and lastDt was modified
-    // to be on the edge of constraint violation if any
-    // violations were detected earlier.
+    // take one small step from same initial state
     //
     ///////////////////////////////////////////////
-    cfg->setState(&(*origState)(0));
-    stepForward(smallDt, restart);
-    currentTime += smallDt;
-    elapsed += smallDt;
+    setState(*origState, violated);
+    stepForward(smallDt, restart, violated);
+
+    if (violated < 0) {
+      // some constraints have been violated, or there are some
+      // zero-crossings that need to be found.
+      smallDt = findLegalTimeStep(smallDt, violated);
+      currentTime += smallDt;
+      elapsed += smallDt;
+      smallDt = lastDt/2;
+      measureError = 0;
+    } else {
+      currentTime += smallDt;
+      elapsed += smallDt;
+    }
+
     if (ctrl) currentProgress += ctrl->madeProgress(currentTime);
     if (restart) measureError = 0;
     if (useDynamics) {
@@ -555,17 +586,17 @@ double DEsolver::adaptiveStep(double dt) {
     newState = vtemp;
 
     //logPrintf("t: %g 1\n", currentTime);
-    stepForward(smallDt, restart);
+    stepForward(smallDt, restart, violated);
 
-    if (cfg->checkViolations() < 0) {
-      smallDt = findLegalTimeStep(smallDt);
-      restart = 0;
+    if (violated < 0) {
+      smallDt = findLegalTimeStep(smallDt, violated);
       measureError = 0;
     }
 
     ////////////////////////////////////////
     // estimate error
     ////////////////////////////////////////
+
     if (restart) {
       measureError = 0;
       if (verboseLevel >= SO_DEBUG) logPrintf("--restart--\n");
@@ -617,7 +648,7 @@ double DEsolver::adaptiveStep(double dt) {
 //////////////////////////////////////////////////////////////////////
 
 // assumes that origState contains current state
-int euler::stepForward(double &dt, int &restart) {
+int euler::stepForward(double &dt, int &restart, int &violated) {
   restart = 0;
   *newState = *origState;
   if (!computeDerivative(newState->elem(), stateDot->elem(), 
@@ -625,12 +656,12 @@ int euler::stepForward(double &dt, int &restart) {
 
   *newState += *stateDot*dt;
   
-  cfg->setState(&(*newState)(0));
+  setState(*newState, violated);
   return 1;
 }
 
 // assumes that origState contains current state
-int midpoint::stepForward(double &dt, int &restart) {
+int midpoint::stepForward(double &dt, int &restart, int &violated) {
   restart = 0;
   double dtHalf = dt*0.5;
 
@@ -641,7 +672,7 @@ int midpoint::stepForward(double &dt, int &restart) {
 
 
   *newState += *stateDot * dtHalf;
-  cfg->setState(&(*newState)(0));
+  setState(*newState, violated);
 
   if (restart) {
     dt = dtHalf;
@@ -654,7 +685,7 @@ int midpoint::stepForward(double &dt, int &restart) {
 
   *newState += *stateDot*dt;
 
-  cfg->setState(&(*newState)(0));
+  setState(*newState, violated);
   return 1;
 }
 
@@ -700,7 +731,7 @@ int rungeKutta4::cleanup(void) {
 }
 
 // assumes that origState contains current state
-int rungeKutta4::stepForward(double &dt, int &restart) {
+int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
   restart = 0;
 
   ////////////////////////////////////////
@@ -712,9 +743,17 @@ int rungeKutta4::stepForward(double &dt, int &restart) {
   // integrate k1
   *k1 *= dt*0.5;
   *newState += *k1; 
-  cfg->setState(&(*newState)(0));
+  if (!setState(*newState, violated)) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("rungeKutta4::stepForward");
+      logPrintf("  setState failed\n");
+    }
+    return 0;
+  }
 
-  if (restart) {
+  //violated = 0;
+
+  if (restart || violated < 0) {
     dt *= 0.5;
     return 1;
   }
@@ -728,14 +767,30 @@ int rungeKutta4::stepForward(double &dt, int &restart) {
   if (restart) {
     // update the current state and return
     *newState += *k2;
-    cfg->setState(&(*newState)(0));
+    if (!setState(*newState, violated)) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("rungeKutta4::stepForward");
+	logPrintf("  setState failed\n");
+      }
+      return 0;
+    }
     return 1;
   }
 
   // integrate from original state w/ k2; we're now dt*0.5 after starting
   *newState = *origState;
   *newState += *k2;
-  cfg->setState(&(*newState)(0));
+  if (!setState(*newState, violated)) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("rungeKutta4::stepForward");
+      logPrintf("  setState failed\n");
+    }
+    return 0;
+  }
+
+  //violated = 0;
+
+  if (violated < 0) return 1;
 
   //////////////////////////////////////////
   // compute derivative from this new state
@@ -749,14 +804,30 @@ int rungeKutta4::stepForward(double &dt, int &restart) {
     // dt/2 along k2, and dt/2 along k3, so total elapsed is dt
     *k3 *= 0.5;
     *newState += *k3;
-    cfg->setState(&(*newState)(0));
+    if (!setState(*newState, violated)) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("rungeKutta4::stepForward");
+	logPrintf("  setState failed\n");
+      }
+      return 0;
+    }
     return 1;
   }
 
   // integrate from original state w/ k3
   *newState = *origState;
   *newState += *k3;
-  cfg->setState(&(*newState)(0));
+  if (!setState(*newState, violated)) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("rungeKutta4::stepForward");
+      logPrintf("  setState failed\n");
+    }
+    return 0;
+  }
+
+  //violated = 0;
+
+  if (violated < 0) return 1;
 
   //////////////////////////////////////////
   // compute derivative from new state
@@ -771,7 +842,13 @@ int rungeKutta4::stepForward(double &dt, int &restart) {
     // *k4 *= 0.5;
     // *newState += *k4;
     // dt *= 1.5;  // took step of length dt along k3, step of dt/2 along k4
-    cfg->setState(&(*newState)(0));
+    if (!setState(*newState, violated)) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("rungeKutta4::stepForward");
+	logPrintf("  setState failed\n");
+      }
+      return 0;
+    }
     return 1;
   }
 
@@ -790,7 +867,15 @@ int rungeKutta4::stepForward(double &dt, int &restart) {
   // update state
   *newState = *origState;
   *newState += *stateDot;
-  cfg->setState(&(*newState)(0));
+
+  if (!setState(*newState, violated)) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("rungeKutta4::stepForward");
+      logPrintf("  setState failed\n");
+    }
+    return 0;
+  }
+
   return 1;
 }
 

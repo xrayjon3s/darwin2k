@@ -56,7 +56,7 @@ public:
   virtual int evInit(evaluator *Ev);
   virtual int setVariables(const ptrList *taskParams);
 
-  virtual int update(void);
+  virtual int update(int &violated);
 };
 
 #endif /* INChexController_h */

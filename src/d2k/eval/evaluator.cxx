@@ -423,12 +423,19 @@ int evaluator::initializeComponents(paramParser &p) {
   return retval;
 }
 
-int evaluator::updateComponents(void) {
+int evaluator::updateComponents(int &violated) { 
   int retval = 1;
+  int cviolated;
+
+  violated = 0;
 
   for (int i = 0; i < evComponents.n; i++) {
     evComponent *c = getEvComponent(i);
-    if (c->active) retval &= c->update();
+    if (c->active) retval &= c->update(cviolated);
+    if (cviolated < 0) {
+      violated = -1;
+      //return retval;
+    } else if (cviolated > 0) violated = 1;
   }
 
   return retval;

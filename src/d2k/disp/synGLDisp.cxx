@@ -274,8 +274,8 @@ int synGLDisplay::restoreViewpoint(void) {
 
 void synGLDisplay::printViewpoint(FILE *fp) {
   logPrintf("float backgroundR = %g\n", params.background[0]);
-  logPrintf("float backgroundR = %g\n", params.background[1]);
-  logPrintf("float backgroundR = %g\n", params.background[2]);
+  logPrintf("float backgroundG = %g\n", params.background[1]);
+  logPrintf("float backgroundB = %g\n", params.background[2]);
   logPrintf("int xsize = %d\n", xsize);
   logPrintf("int ysize = %d\n", ysize);
 }

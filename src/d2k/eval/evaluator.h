@@ -107,7 +107,7 @@ public:
   void resetTimer(void);
   int checkTimeout(void);
   int initializeAll(const char *pfilename);
-  int updateComponents(void);
+  int updateComponents(int &violated);
   int addEvComponent(evComponent *c);
 
   evComponent *getEvComponent(int i) {

@@ -45,6 +45,7 @@ protected:
     numTotalSteps = 0;
     numControllerCmds = 0;
     controllerLabel = NULL;
+    ignoreViolations = 0;
   }
 
 public:
@@ -63,6 +64,7 @@ public:
   int numTotalSteps;
   int numControllerCmds;
   int maxSteps;
+  int ignoreViolations;
   controller *ctrl;
   const char *controllerLabel;
   double tol;
@@ -102,13 +104,14 @@ public:
     lastControllerUpdate = -1;
     return 0;
   }
+  virtual int setState(vector &NewState, int &violated);
 
   // note: expects current state in origState, puts new state in newState
-  virtual int stepForward(double &dt, int &restart) = 0;
+  virtual int stepForward(double &dt, int &restart, int &violated) = 0;
 
   virtual int order(void) = 0;
   virtual double adaptiveStep(double dt);
-  virtual double findLegalTimeStep(double tooBigDt);
+  virtual double findLegalTimeStep(double tooBigDt, int &violated);
 
   int getControllerCommand(double dt);
   int computeDerivative(double *state, double *deriv, double dt, 
@@ -129,7 +132,7 @@ public:
   MAKE_COVER_FUNCTIONS(midpoint);
   DECLARE_PARENT_CLASS(DEsolver);
 
-  virtual int stepForward(double &dt, int &restart);
+  virtual int stepForward(double &dt, int &restart, int &violated);
   virtual int order(void) { return 2; }
 };
 
@@ -138,7 +141,7 @@ public:
   MAKE_COVER_FUNCTIONS(euler);
   DECLARE_PARENT_CLASS(DEsolver);
 
-  virtual int stepForward(double &dt, int &restart);
+  virtual int stepForward(double &dt, int &restart, int &violated);
   virtual int order(void) { return 1; }
 };
 
@@ -160,7 +163,7 @@ public:
   ////////////////////////////////////////	
   // functions from DEsolver
   ////////////////////////////////////////	
-  virtual int stepForward(double &dt, int &restart);
+  virtual int stepForward(double &dt, int &restart, int &violated);
   virtual int order(void) { return 4; }
 };
 

@@ -195,7 +195,7 @@ public:
   virtual void modifyEndpointPoseAndPath(triple &pos, quaternion &q,
 					 triple &tpos, quaternion &tq);
   virtual void modifyVelocityCommand(triple &v, triple &omega);
-  virtual int update(void);
+  virtual int update(int &violated);
 };
 
 #endif /* INCpath_h */
