@@ -64,7 +64,7 @@ double fov = 30;
 int numComponents = 24;
 
 double maxRealtime = 1000.0;
-double simTimeout = 600.0;  
+double simTimeout = 1.0;  
 int startPaused = 1;
 double dt = 0.1;
 int recordFrames = 0;

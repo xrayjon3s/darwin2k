@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: links.cxx,v 1.20 2001/12/12 22:49:27 xrayjones Exp $
+//   $Id: links.cxx,v 1.21 2002/01/28 17:40:15 xrayjones Exp $
 //
 // Change history:
 //   $Log: links.cxx,v $
+//   Revision 1.21  2002/01/28 17:40:15  xrayjones
+//   Minor fixes
+//
 //   Revision 1.20  2001/12/12 22:49:27  xrayjones
 //   Adding log/id info to headers
 //
@@ -690,5 +693,6 @@ paramSpec *genericLink::getParamSpec(void) const {
 
 connectorSpec * genericLink::getConnectorSpec(void) const {
   if (specs) return specs;
+  return NULL;
 }
 

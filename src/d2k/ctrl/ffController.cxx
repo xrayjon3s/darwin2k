@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: ffController.cxx,v 1.12 2002/01/28 03:44:54 xrayjones Exp $
+//   $Id: ffController.cxx,v 1.13 2002/01/28 17:40:15 xrayjones Exp $
 //
 // Change history:
 //   $Log: ffController.cxx,v $
+//   Revision 1.13  2002/01/28 17:40:15  xrayjones
+//   Minor fixes
+//
 //   Revision 1.12  2002/01/28 03:44:54  xrayjones
 //   Working on getting ff code working again
 //
@@ -54,7 +57,7 @@ ffController::~ffController(void) {
 }
 
 int ffController::init(ptrList *Cfgs) {
-  int retval;
+  int retval = 1;
 
   if (!sriController::init(Cfgs)) {
     return 0;
