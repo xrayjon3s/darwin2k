@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: serialChain.cxx,v 1.2 2002/01/29 05:52:33 xrayjones Exp $
+//   $Id: serialChain.cxx,v 1.3 2003/01/08 23:49:05 xrayjones Exp $
 //
 // Change history:
 //   $Log: serialChain.cxx,v $
+//   Revision 1.3  2003/01/08 23:49:05  xrayjones
+//   re-enabled torque computation for kinematic sim
+//
 //   Revision 1.2  2002/01/29 05:52:33  xrayjones
 //   Reorganizing
 //
@@ -192,7 +195,6 @@ double serialChain::computeMass(void) const {
 }
 
 void serialChain::clearForceAccumulators(void) {
-#if 0
   // FINISH - clearForceAccumulators use joint/link vars
   int i;
   
@@ -202,14 +204,11 @@ void serialChain::clearForceAccumulators(void) {
     if (tipTorque[i]) *tipTorque[i] = 0;
     if (tipForce[i]) *tipForce[i] = 0;
   }
-#endif
 }
 
 void serialChain::computeTorque(const triple &baseAcceleration, 
 				const triple &baseOmega,
 				const triple &baseomegaDot) {
-  // FINISH - computeTorque - use joint-level stuff
-#if 0
   int i, j;
   serialChain *child;
   triple childForce(0), childTorque(0); 
@@ -218,7 +217,7 @@ void serialChain::computeTorque(const triple &baseAcceleration,
   propagateVelocities(baseAcceleration,
 		      baseOmega, baseomegaDot);
   if (joints->n > 0) {
-    p1 = getJoint(joints->n-1)->pos;
+    p1 = getJoint(joints->n-1)->origin;
   }
   for (i = 0; i < children->n; i++) {
     child = getChild(i);
@@ -226,7 +225,7 @@ void serialChain::computeTorque(const triple &baseAcceleration,
     if (joints->n > 0) {
       j = links->n-1;
       child->computeTorque(vcDot[j], omega[j], omegaDot[j]);
-      p2 = child->getJoint(0)->pos;
+      p2 = child->getJoint(0)->origin;
       v1 = p2-p1;
       
       childForce += child->f[0];
@@ -236,23 +235,19 @@ void serialChain::computeTorque(const triple &baseAcceleration,
     }
   }
   propagateForces(childForce, childTorque);
-#endif
 }
 
-#define PRINT_TORQUES 0
+#define PRINT_TORQUES 1
 
 void serialChain::propagateVelocities(const triple &baseAcceleration,
 				      const triple &baseOmega,
 				      const triple &baseomegaDot) {
-#if 0
   // FINISH - propagateVelocities - use joint-level stuff
   triple p1;
   triple p, pc;
   int i, j;
   joint *jt;
   link *l;
-  double *thetaDot = &vel(0);
-  double *thetaDotDot = &acc(0);
   
   // compute inertial forces
   vDot[0] = baseAcceleration;
@@ -269,36 +264,36 @@ void serialChain::propagateVelocities(const triple &baseAcceleration,
   logPrintf("propagateVelocities:\n");
 #endif
 
-  if (parent == NULL || parent->joints->n == 0) p1 = getJoint(0)->pos; 
-  else p1 = parent->getJoint(parent->joints->n-1)->pos;
+  if (parent == NULL || parent->joints->n == 0) p1 = getJoint(0)->origin; 
+  else p1 = parent->getJoint(parent->joints->n-1)->origin;
 
   for (i = 0; i < links->n-1; i++) {
     l = getLink(i+1);
     jt = getJoint(i);
 #if PRINT_TORQUES
     logPrintf("\njoint: %d\n", i);
-    PRINT_TRIPLE(jt->pos);
-    PRINT_TRIPLE(jt->axis);
+    PRINT_TRIPLE(jt->origin);
+    PRINT_TRIPLE(jt->axis[0]);
     logPrintf("link %d:  mass = %g\n", i+1, l->mass);
     PRINT_TRIPLE(l->x);
 #endif
-    p = jt->pos - p1;
-    pc = l->x - jt->pos;
+    p = jt->origin - p1;
+    pc = l->x - jt->origin;
 
-    p1 = jt->pos;
+    p1 = jt->origin;
 
     if (jt->type == joint::REVOLUTE) {
-      omega[i+1] = omega[i] + thetaDot[i]*jt->axis;
-      omegaDot[i+1] = omegaDot[i] + (omega[i+1] ^ (thetaDot[i]*jt->axis)) +
-	(thetaDotDot[i] * jt->axis);
+      omega[i+1] = omega[i] + jt->vel(0)*jt->axis[0];
+      omegaDot[i+1] = omegaDot[i] + (omega[i+1] ^ (jt->vel(0)*jt->axis[0])) +
+	(jt->acc(0) * jt->axis[0]);
       vDot[i+1] = (omegaDot[i] ^ p) + (omega[i] ^ (omega[i] ^ p)) +
 	vDot[i];
     } else {
       omega[i+1] = omega[i];
       omegaDot[i+1] = omegaDot[i];
       vDot[i+1] = (omegaDot[i] ^ p) + (omega[i] ^ (omega[i] ^ p)) +
-	vDot[i] + 2*(omega[i+1] ^ (thetaDot[i]*jt->axis)) + 
-	(thetaDotDot[i]*jt->axis);
+	vDot[i] + 2*(omega[i+1] ^ (jt->vel(0)*jt->axis[0])) + 
+	(jt->acc(0)*jt->axis[0]);
     }
     vcDot[i+1] = (omegaDot[i+1] ^ pc) + (omega[i+1] ^ (omega[i+1] ^ pc)) +
       vDot[i+1];
@@ -325,7 +320,7 @@ void serialChain::propagateVelocities(const triple &baseAcceleration,
 
     if (e->usePayload && e->pl) {
       payload *pl = e->pl;
-      p1 = pl->l->x - getJoint(i-1)->pos;
+      p1 = pl->l->x - getJoint(i-1)->origin;
       
       triple vpDot = (omegaDot[i] ^ p1) + (omega[i] ^ (omega[i] ^ p1)) +
 	vDot[i];
@@ -338,7 +333,7 @@ void serialChain::propagateVelocities(const triple &baseAcceleration,
       *tipForce[i] += e->tipForce;
       *tipTorque[i] += e->tipTorque;
       if (e->linkIndex > 0) {
-	triple p = e->xworld - getJoint(i-1)->pos; 
+	triple p = e->xworld - getJoint(i-1)->origin; 
 #if PRINT_TORQUES
 	logPrintf("tipTorque[%d]:  \n  ", i);
 	PRINT_TRIPLE(p);  logPrintf("  ");
@@ -348,14 +343,10 @@ void serialChain::propagateVelocities(const triple &baseAcceleration,
       }
     }
   }
-
-#endif
 }
 
 void serialChain::propagateForces(const triple &childForces,
 				  const triple &childTorques) { 
-#if 0
-  // FINISH - propagateForces - use joint-level stuff
   int i;
   triple p2;
   triple p, pc;
@@ -372,7 +363,7 @@ void serialChain::propagateForces(const triple &childForces,
   // compute forces applied to last link
   i = links->n-1;
   if (i > 0) {
-    pc = getLink(i)->x - getJoint(i-1)->pos;
+    pc = getLink(i)->x - getJoint(i-1)->origin;
     f[i] += F[i];
     n[i] += N[i] + (pc ^ F[i]); 
   } else {
@@ -386,7 +377,7 @@ void serialChain::propagateForces(const triple &childForces,
   logPrintf("N[%d] = %g %g %g\n", i, N[i](0), N[i](1), N[i](2));
 #endif
   if (joints->n > 0) {
-    p2 = getJoint(joints->n-1)->pos;
+    p2 = getJoint(joints->n-1)->origin;
   }
 
   for (i = joints->n-1; i >= 0; i--) { 
@@ -394,10 +385,10 @@ void serialChain::propagateForces(const triple &childForces,
     
     if (i > 0) {
       jt = getJoint(i-1) ;
-      p = p2 - jt->pos;
-      pc = l->x - jt->pos;
+      p = p2 - jt->origin;
+      pc = l->x - jt->origin;
     
-      p2 = jt->pos;
+      p2 = jt->origin;
 #if PRINT_TORQUES
       logPrintf("joint %d\n", i-1);
       logPrintf("  p  = %g %g %g\n", p(0), p(1), p(2));
@@ -452,20 +443,19 @@ void serialChain::propagateForces(const triple &childForces,
 
     jt = getJoint(i);
     if (jt->type == joint::PRISMATIC) {
-      torque[i] = f[i+1] * jt->axis + acc(i)*jt->actuatorInertia();
+      torque[i] = f[i+1] * jt->axis[0] + jt->acc(0)*jt->inertia(0);
     } else {
-      torque[i] = n[i+1] * jt->axis + acc(i)*jt->actuatorInertia();
+      torque[i] = n[i+1] * jt->axis[0] + jt->acc(0)*jt->inertia(0);
     }
-    getJoint(i)->torque = torque[i];
+    getJoint(i)->torque(0) = torque[i];
 #if PRINT_TORQUES
       logPrintf("jt[%d]->axis: %g %g %g\n", i, 
-	     jt->axis(0),
-	     jt->axis(1),
-	     jt->axis(2));
+	     jt->axis[0](0),
+	     jt->axis[0](1),
+	     jt->axis[0](2));
       logPrintf("torque[%d] = %g\n", i, torque[i]);
 #endif
   }
-#endif
 }
 
 double serialChain::checkInternalForces(void) {
@@ -543,11 +533,13 @@ int serialChain::computeDeflections(triple &trans, quaternion &rot) {
     joint *jt2 = getJoint(i);
     
     // FINISH - computeDeflections - may not need to call copyFromSvContext
+#if 0
     if (!copyFromSvContext(this, i)) {
       logError("serialChain::computeDeflections");
       logPrintf("copyFromSvContext failed.\n");
       return 0;
-    } 
+    }
+#endif 
 #if 0
     logPrintf("\ni = %d\n", i);
     PRINT_TRIPLE(f[i]);
