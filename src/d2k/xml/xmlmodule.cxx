@@ -709,8 +709,11 @@ xmlnode_set_constflag (constEnum constFlag, xmlNodePtr node)
 
 static void
 module_parameter_to_xmlnode (const param *p,
+			     const module *m,
+			     int   idx_param,
 			     xmlNodePtr parentnode,
-			     paramSpec *paramspec)
+			     paramSpec *paramspec,
+			     gboolean  constify)
 {
   xmlNodePtr node;
   char       tempstr[80];
@@ -724,10 +727,25 @@ module_parameter_to_xmlnode (const param *p,
       xmlSetProp (node, (xmlChar*)"name", (xmlChar*)paramspec->name);
     }
     xmlSetProp (node, (xmlChar*)"component", (xmlChar*)p->componentName);
-  } else if ( p->constFlag == CONST
-	      && p->bits == 1
-	      && p->ival == 0 
-	      && p->min  == p->max ) {
+  } else if ( constify == TRUE 
+	      && paramspec && paramspec->componentClassName ) {
+    node = xmlNewChild (parentnode, NULL, (xmlChar*)"name-param", NULL);
+    if ( paramspec ) {
+      xmlSetProp (node, (xmlChar*)"name", (xmlChar*)paramspec->name);
+    }
+    if ( m && m->components && (idx_param < m->components->n) ) {
+      char buffer[512];
+      const component *c = (const component *)m->components->list[idx_param];
+      g_snprintf (buffer, 510, "%s? (a %s)", c->name, c->className());
+      xmlSetProp (node, (xmlChar*)"component", (xmlChar*)buffer);
+    } else {
+      xmlSetProp (node, (xmlChar*)"component", (xmlChar*) "??");
+    }
+  } else if ( constify == TRUE
+	      || ( p->constFlag == CONST
+		   && p->bits == 1
+		   && p->ival == 0 
+		   && p->min  == p->max ) ) {
     node = xmlNewChild (parentnode, NULL, (xmlChar*)"const-param", NULL);
     if ( paramspec ) {
       xmlSetProp (node, (xmlChar*)"name", (xmlChar*)paramspec->name);
@@ -836,7 +854,7 @@ d2kWriteXMLModuleTemplate (FILE *outfile, const char *modulename)
 }
 
 static void
-module_to_xmlnode (module *m, xmlNodePtr parentnode)
+module_to_xmlnode (module *m, xmlNodePtr parentnode, gboolean constify)
 {
   xmlNodePtr node = xmlNewChild (parentnode, NULL, (xmlChar*)"module", NULL);
 
@@ -860,9 +878,10 @@ module_to_xmlnode (module *m, xmlNodePtr parentnode)
     }
 
     for ( int i = 0; i < m->numParams(); i++ ) {
-      module_parameter_to_xmlnode (m->getParam(i),
+      module_parameter_to_xmlnode (m->getParam(i), m, i,
 				   param_node,
-				   (paramspec ? paramspec+i : NULL));
+				   (paramspec ? paramspec+i : NULL),
+				   constify);
     }
   }
 }
@@ -882,11 +901,19 @@ module_attachment_to_xmlnode (const configuration *cfg,
   g_assert (att);
   g_assert (att_node);
 
-  from_module = cfg->getPrototype (att->moduleRef);
-  g_assert (from_module);
+  if ( cfg->modules ) {
+    from_module = cfg->getModule (att->moduleRef);
+    g_assert (from_module);
 
-  to_module   = cfg->getPrototype (att->otherModuleRef);
-  g_assert (to_module);
+    to_module   = cfg->getModule (att->otherModuleRef);
+    g_assert (to_module);
+  } else {
+    from_module = cfg->getPrototype (att->moduleRef);
+    g_assert (from_module);
+
+    to_module   = cfg->getPrototype (att->otherModuleRef);
+    g_assert (to_module);
+  }
 
   from_connspec = from_module->getConnectorSpec ();
   if ( from_connspec ) {
@@ -923,13 +950,14 @@ module_attachment_to_xmlnode (const configuration *cfg,
   default:
     g_error ("Internal error -- illegal whichSide value");
   }
-  module_parameter_to_xmlnode (&att->twist, node, NULL);
+  module_parameter_to_xmlnode (&att->twist, NULL, 0, node, NULL, FALSE);
 }
 
 static void
 module_attachments_to_xmlnode (const configuration *cfg,
 				const module *m, xmlNodePtr node)
 {
+  int i;
   for ( int i = 0; i < m->numAttachments(); i++ ) {
     module_attachment_to_xmlnode (cfg, m->getAttachment(i), node);
   }
@@ -947,7 +975,7 @@ d2kWriteXMLConfigFile (const char* filename, configuration* cfg)
   mnode = xmlNewChild (doc->root, NULL, (xmlChar*)"modules", NULL);
 
   for ( int i = 0; i < cfg->numPrototypes(); i++ ) {
-    module_to_xmlnode (cfg->getPrototype(i), mnode);
+    module_to_xmlnode (cfg->getPrototype(i), mnode, FALSE);
   }
   anode = xmlNewChild (doc->root, NULL, (xmlChar*)"attachments", NULL);
   for ( int i = 0; i < cfg->numPrototypes(); i++ ) {
@@ -962,3 +990,38 @@ d2kWriteXMLConfigFile (const char* filename, configuration* cfg)
   xmlFreeDoc (doc);
   return 1;
 }
+
+int
+d2kWriteXMLConstConfigFile (const char* filename, configuration* cfg)
+{
+  static char *fn = "";
+  xmlNodePtr mnode, anode;
+  xmlDocPtr doc = xmlNewDoc ((xmlChar*)"1.0");
+  doc->root = xmlNewDocNode (doc, NULL,
+			     (xmlChar*)"d2k-robot-configuration",
+			     NULL);
+  mnode = xmlNewChild (doc->root, NULL, (xmlChar*)"modules", NULL);
+
+  if ( cfg->modules ) {
+    for ( int i = 0; i < cfg->numModules(); i++ ) {
+      module_to_xmlnode (cfg->getModule(i), mnode, TRUE);
+    }
+  } else {
+    for ( int i = 0; i < cfg->numPrototypes(); i++ ) {
+      module_to_xmlnode (cfg->getPrototype(i), mnode, TRUE);
+    }
+  }
+  anode = xmlNewChild (doc->root, NULL, (xmlChar*)"attachments", NULL);
+  for ( int i = 0; i < cfg->numPrototypes(); i++ ) {
+    module_attachments_to_xmlnode (cfg, cfg->getPrototype(i), anode);
+  }
+  if ( -1 == xmlSaveFile (filename, doc) ) {
+    logError  (fn);
+    logPrintf ("  failed to write '%s'", filename);
+    xmlFreeDoc (doc);
+    return 0;
+  }
+  xmlFreeDoc (doc);
+  return 1;
+}
+
