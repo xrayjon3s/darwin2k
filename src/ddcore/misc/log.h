@@ -19,10 +19,14 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: log.h,v 1.5 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: log.h,v 1.6 2002/02/05 14:47:07 underdog Exp $
 //
 // Change history:
 //   $Log: log.h,v $
+//   Revision 1.6  2002/02/05 14:47:07  underdog
+//   (d2kDefaultLoggingOff): new function to override default Darwin2K
+//   logging
+//
 //   Revision 1.5  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -123,5 +127,7 @@ void _logWarning(const char *fmt, ...);
  */
 #define logWarning(func) _logWarning("WARNING: %s,\n  line %d in file %s:\n", \
 				   func, __LINE__, __FILE__);
+
+void d2kDefaultLoggingOff (void);
 
 #endif /* INClog_h */
