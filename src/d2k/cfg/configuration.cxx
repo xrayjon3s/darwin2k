@@ -237,20 +237,6 @@ int configuration::instantiate(void) {
     return 0;
   }
 
-  for (i = 0; i < mech->numJoints(); i++) {
-    joint *jt = mech->getJoint(i);
-    if (jt->owner && IS_OF_TYPE(jt->owner, dofModule, 1)) {
-      dofModule *dmod = (dofModule *)(jt->owner);
-      dmod->joints.addPtr(jt);
-    }
-  }
-
-  for (i = 0; i < numModules(); i++) {
-    if (!IS_OF_TYPE(getModule(i), dofModule, 1)) continue;
-    dofModule *dmod = (dofModule *)getModule(i);
-    dmod->joints.sort(jointSortFunc);
-  }
-
   return 1;
 }
 
@@ -409,8 +395,10 @@ int configuration::init(dynamicSystem *ds) {
   }
   for (i = 0; i < mech->numJoints(); i++) {
     joint *jt = mech->getJoint(i);
-    dofModule *jm = (dofModule *)(jt->owner);  
-    jm->joints.addPtr(jt);
+    if (jt->owner && IS_OF_TYPE(jt->owner, dofModule, 1)) {
+      dofModule *dmod = (dofModule *)(jt->owner);
+      dmod->joints.addPtr(jt);
+    }
 
     for (j = 0; j < jt->dim(); j++) {
       dofToJoint.addPtr(jt);
@@ -418,6 +406,12 @@ int configuration::init(dynamicSystem *ds) {
 	jt->pos(j) = (jt->min(j) + jt->max(j))/2;
       }
     }
+  }
+
+  for (i = 0; i < numModules(); i++) {
+    if (!IS_OF_TYPE(getModule(i), dofModule, 1)) continue;
+    dofModule *dmod = (dofModule *)getModule(i);
+    dmod->joints.sort(jointSortFunc);
   }
 
   if (dofToJoint.n != mech->numDOFs) {
