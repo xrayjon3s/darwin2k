@@ -103,3 +103,9 @@ void wheelSlippageMetric::evaluate(evaluator *ev) {}
 void wheelSlippageMetric::reset(void) {}
 void structuralSafetyMetric::evaluate(evaluator *ev) {}
 
+void stateDependentMetric::pause(double pauseVal) {
+}
+
+void stateDependentMetric::resume(double currentTime) {
+}
+

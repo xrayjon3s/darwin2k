@@ -174,12 +174,22 @@ stateDependentMetric::~stateDependentMetric(void) {
   delete [] time;
 }
 
+//////////////////////////////////////////////////////////////////////
+// 
+// void stateDependentMetric::pause(double pauseVal)
+// 
+//////////////////////////////////////////////////////////////////////
 void stateDependentMetric::pause(double pauseVal) {
   paused = 1;
   if (len > 0) addVal(pauseVal, time[len-1]);
   else addVal(pauseVal, 0);
 }
 
+//////////////////////////////////////////////////////////////////////
+// 
+// void stateDependentMetric::resume(double currentTime)
+// 
+//////////////////////////////////////////////////////////////////////
 void stateDependentMetric::resume(double currentTime) {
   paused = 0;
   if (len > 0) addVal(currentTime, val[len-1]);
