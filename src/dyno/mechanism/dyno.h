@@ -428,9 +428,9 @@ public:
   ~part(void);
   
 
-  // /////////////////////////////
+  //##############################
   /// @name normal mpoly methods 
-  // //////////////////////////////
+  //##############################
   //@{
 
   /// adds an mpoly
@@ -442,9 +442,9 @@ public:
   //@}
 
 
-  // //////////////////////////////
+  //##############################
   ///@name display mpoly methods 
-  // //////////////////////////////
+  //##############################
   //@{
 
   /// adds a single display mpoly
@@ -467,9 +467,9 @@ public:
   //@}
 
 
-  // //////////////////////////////
+  //##############################
   /// @name bounding mpoly methods 
-  // //////////////////////////////
+  //##############################
   //@{
 
   /// explicitly allocates bpolyList
@@ -490,9 +490,9 @@ public:
   }
   //@}
 
-  // //////////////////////////////
+  //##############################
   /// @name convenience methods
-  // //////////////////////////////
+  //##############################
   //@{
 
   /// returns the number of connectors the part has
@@ -534,8 +534,9 @@ public:
 
   //@}
 
-  /** @name coordinate transformation
-   */
+  //##############################
+  /// @name coordinate transformation
+  //##############################
   //@{
 
   /// converts the given point from part to link coordinates
@@ -661,6 +662,7 @@ public:
   /// the previous velocity of each DOF; reserved
   vector prevVel;         
 
+  //##############################
   /** @name dynamic properties.
    * These variables are incorporated into a joint's dynamic equations,	
    * and thus must be set before createEquations() is called.  For
@@ -669,6 +671,7 @@ public:
    * So, make sure these variables are set before taking the first
    * simulation time step.
    */ 
+  //##############################
   //@{
 
   /**
@@ -694,9 +697,9 @@ public:
 
   //@}
 
-  /**
-   * @name bookkeeping members - these should not be changed by users,
-   */
+  //##############################
+  /// @name bookkeeping members - these should not be changed by users
+  //##############################
   //@{
 
   /// starting offset in dyn. eqns  
@@ -714,6 +717,9 @@ public:
   //@}
 
 
+  //##############################
+  // dynamic equations 
+  //##############################
   /** @name dynamic equations
    * don't mess with these unless you really
    * know what you're doing or are interested in wacky results.
@@ -755,9 +761,9 @@ public:
   triple vcDotTerms;
   //@}
   
-  //////////////////////////////
+  //##############################
   // methods
-  //////////////////////////////
+  //##############################
 
   joint(connector *c1, connector *c2, int ID, jointType t,
 	int &error, synObject *Owner, svalCreationCallback cb = NULL);
@@ -785,6 +791,10 @@ public:
   int useLimits(int i) {
     return limits ? limits[i] : 0;
   }
+
+  /// computes the joint's effect on the given world point.
+  virtual int computeJacobian(const triple &worldPt, matrix &J,
+			      int rowOffset, int columnOffset);
 
   /// returns 1 if any DOFs have changed velocity
   inline int checkSignChanges(void) const;
@@ -931,8 +941,9 @@ public:
   /// an object used for collision detection
   cdBody *cdb;
 
-  /** @name Lists
-   */
+  //##############################
+  /// @name Lists
+  //##############################
   //@{
 
   /// list of child links
@@ -957,8 +968,9 @@ public:
   ptrList *msegs;     
   //@}
 
-  /** @name Dynamics-related members
-   */
+  //########################################
+  /// @name Dynamics-related members
+  //########################################
   //@{
 
   /// the sum of external forces applied to the link; see also applyForce
@@ -985,6 +997,10 @@ public:
   /// other terms that don't depend on acceleration
   triple inertialGunk;
   //@}
+
+  //########################################
+  // methods
+  //########################################
 
   /// constructor
   link(void);
@@ -1050,8 +1066,9 @@ public:
     return Q*dir*~Q;
   }
 
-  /** @name convenience functions	
-   */
+  //########################################
+  /// @name convenience functions	
+  //########################################
   //@{
   
   /// returns the i'th part
@@ -1213,10 +1230,12 @@ public:
   int saveConstraintForces(void);
   int checkSignChanges(void);
   inline int updateMassInverse(void);
+  int computeBaseJacobian(const triple &worldPt, matrix &J,
+			  int rowOffset, int columnOffset);
 
-  //////////////////////////////
+  //##############################
   // dynamics
-  //////////////////////////////
+  //##############################
   int computeAccelerationFromTorque(double *state,
 				    double *stateDot,
 				    int &appliedImpulse);
@@ -1226,9 +1245,9 @@ public:
   int updateSystemVelFromMech(void);
   int updateMechFromSystemVel(void);
 
-  //////////////////////////////
+  //##############################
   // convenience functions
-  //////////////////////////////
+  //##############################
   link *getLink(int i) { return (link *)(links->list[i]); }
   joint *getJoint(int i) { return (joint *)(joints->list[i]); }
   mechanism *getChild(int i) { return (mechanism *)(children->list[i]); }
@@ -1384,9 +1403,9 @@ public:
   ptrList timers;
   ptrList components;
 
-  //////////////////////////////
+  //##############################
   // external interface
-  //////////////////////////////
+  //##############################
   dynamicSystem(void);
   ~dynamicSystem(void);
 
@@ -1415,9 +1434,9 @@ public:
   double stepForward(double dt, int *error = NULL);
   dynoSolver *getSolver(void) const { return solver; }
 
-  //////////////////////////////
+  //##############################
   // convenience functions
-  //////////////////////////////
+  //##############################
   int numMechs(void) const { return mechs.n; }
   int numParents(void) const { return parentMechs.n; }
   int numInfluences(void) const { return influences.n; }
@@ -1455,34 +1474,30 @@ public:
   }
 
 protected:
-  //////////////////////////////
-  // internal methods
-  //////////////////////////////
-
-  //////////////////////////////
+  //##############################
   // state & equations
-  //////////////////////////////
+  //##############################
   int createEquations(void);            
   int evaluateEquations(int onlyConst = 0); 
   int countDOFs(void);         
 
-  //////////////////////////////	
+  //##############################
   // constraints & bookkeeping
-  //////////////////////////////	
+  //##############################
   int addConstraint(constraint *c);
   int removeConstraint(constraint *c);
   
-  //////////////////////////////
+  //##############################
   // dynamics
-  //////////////////////////////
+  //##############################
   int computeAccelerationFromTorque(double *state,
 				    double *stateDot,
 				    int &appliedImpulse);
   int setAccelerationFromCommand(double *stateDot);
 
-  //////////////////////////////
+  //##############################
   // control-related stuff
-  //////////////////////////////
+  //##############################
 
   double maxDt(void) { return _maxDt; }
   int commandUsesDt(void);

@@ -161,56 +161,13 @@ int baseModule::computeJacobian(matrix &Jp, link *endLink, const triple &pt,
 				int includeRotations) {
   int i, j;
 
-  // FINISH - computeJacobian
-  triple v, axis, zero(0, 0, 0), center;
-  matrix rot(3,3);
-  link *root = cfg->mech->root;
-
-  if (_useFullMotion || isFreeFlying()) {
-    rot = matrix(root->Q);
-    if (!endLink) endLink = root;
-
-    center = root->x;
-
-    //cout << "center: " << center;
-    //cout << "\nendPoint: " << pt;
-    //cout << "\ndisp: " << pt - center << "\n";
-
-    if (isPlanar()) {
-      // compute jacobian for planar motion
-      axis = triple(0, 0, 1);
-      v = axis ^ (pt - center);
-      
-      // put into Jacobian
-      if (includeRotations) {
-	putColumnIntoJacobian(Jp, 0, 0, triple(1, 0, 0), zero);
-	putColumnIntoJacobian(Jp, 0, 1, triple(0, 1, 0), zero);
-	putColumnIntoJacobian(Jp, 0, 2, v, axis);
-      } else {
-	putColumnIntoJacobian(Jp, 0, 0, triple(1, 0, 0));
-	putColumnIntoJacobian(Jp, 0, 1, triple(0, 1, 0));
-	putColumnIntoJacobian(Jp, 0, 2, v);
-      }
-    } else {
-      // compute jacobian for full 6DOF motion
-
-      for (i = 0; i < 3; i++) {
-	for (j = 0; j < 3; j++) {
-	  axis(j) = (i == j) ? 1.0/cost : 0;
-	}
-	v = axis ^ (pt - center);
-	if (includeRotations) {
-	  putColumnIntoJacobian(Jp, 0, i, axis, zero);
-	  putColumnIntoJacobian(Jp, 0, i+3, v, axis);
-	} else {
-	  putColumnIntoJacobian(Jp, 0, i, axis);
-	  putColumnIntoJacobian(Jp, 0, i+3, v);
-	}
-      }
-    }
+  if (includeRotations) {
+    logError("baseModule::computeJacobian");
+    logPrintf("  includeRotations = 0 is currently disabled.\n");
+    return 0;
   }
 
-  return 1;
+  return cfg->mech->computeBaseJacobian(pt, Jp, 0, 0);
 }
 
 //////////////////////////////////////////////////////////////////////

@@ -2732,6 +2732,54 @@ void mechanism::printDynamicsDirty(void) {
   // FINISH
 }
 
+int mechanism::computeBaseJacobian(const triple &worldPt, matrix &J,
+				   int rowOffset, int columnOffset) {
+  if (baseType == FIXED_BASE) return 1;
+
+  triple vec = worldPt - root->x;
+  triple axis(0, 0, 1);
+
+  switch(baseType) {
+  case PLANAR_BASE:
+    putColumnIntoJacobian(J, rowOffset, columnOffset,
+			  triple(1, 0, 0), 0);
+    putColumnIntoJacobian(J, rowOffset, columnOffset+1,
+			  triple(0, 1, 0), 0);
+
+    putColumnIntoJacobian(J, rowOffset, columnOffset+2,
+			  vec ^ axis, triple(0, 0, 1));
+
+
+    return 1;
+
+  case FREE_BASE:
+    putColumnIntoJacobian(J, rowOffset, columnOffset,
+			  triple(1, 0, 0), 0);
+    putColumnIntoJacobian(J, rowOffset, columnOffset+1,
+			  triple(0, 1, 0), 0);
+    putColumnIntoJacobian(J, rowOffset, columnOffset+2,
+			  triple(0, 0, 1), 0);
+
+    axis(0) = 1; axis(2) = 0;
+    putColumnIntoJacobian(J, rowOffset, columnOffset+3,
+			  vec ^ axis, axis);
+
+    axis(0) = 0; axis(1) = 1;
+    putColumnIntoJacobian(J, rowOffset, columnOffset+4,
+			  vec ^ axis, axis);
+
+    axis(1) = 0; axis(2) = 1;
+    putColumnIntoJacobian(J, rowOffset, columnOffset+5,
+			  vec ^ axis, axis);
+
+    return 1;
+  }
+
+  logError("mechanism::computBaseJacobian");
+  logPrintf("  don't know what to do with base type %d\n", baseType);
+  
+  return 0;
+}
 
 
 

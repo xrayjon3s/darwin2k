@@ -592,6 +592,12 @@ void configuration::computeJacobian(void) {
 void configuration::computeJacobian(matrix &Jc, serialChain *c,
 				    link *l, const triple &xlink, 
 				    int includeRotations) {
+  if (includeRotations) {
+    logError("configuration::computeJacobian");
+    logPrintf("  includeRotations = 0 is currently disabled.\n");
+    return 0;
+  }
+
   triple xworld = l->T(xlink);
 
   Jc = 0;

@@ -128,39 +128,27 @@ void serialChain::computeLimitGradient(vector &v, int offset) {
 int serialChain::computeJacobian(matrix &J,
 				 link *endLink, const triple &p,
 				 int startRow, int includeRotations) {
-#if 0
-  // FINISH - computeJacobian - use joint-level stuff
   joint *jt;
   triple v, omega;
   int i;
 
   if (joints->n < 1) return 1;
 
+  if (includeRotations) {
+    logError("serialChain::computeJacobian");
+    logPrintf("  includeRotations = 0 is currently disabled.\n");
+    return 0;
+  }
+
   for (i = 0; i < joints->n && getLink(i) != endLink; i++) {
     jt = getJoint(i);
-    // First, compute transformation from joint to world
-    if (jt->locked == 0) {
-      if (jt->type == joint::REVOLUTE) {
-	v = jt->axis ^ (p-jt->pos);
-	omega = jt->axis;
-      } else {
-	v = jt->axis; 
-	omega = triple(0, 0, 0);
-      }
-    
-      // Stuff v and omega into the jacobian
-      if (includeRotations) {
-	putColumnIntoJacobian(J, startRow, i+offset, v/cost(i), 
-			      omega/cost(i)); 
-      } else { 
-	putColumnIntoJacobian(J, startRow, i+offset, v/cost(i)); 
-      }
-    } 
+    if (!jt->computeJacobian(p, J, startRow, offset)) {
+      logError("serialChain::computeJacobian");
+      logPrintf("  joint::computeJacobian failed for joint %d\n", i);
+      return 0;
+    }
   }
   return 1;
-#else
-  return 0;
-#endif
 }
 
 void serialChain::computeCG(double &m, triple &cg) const {

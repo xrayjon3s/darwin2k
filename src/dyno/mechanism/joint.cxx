@@ -953,7 +953,57 @@ int joint::setLock(int jdim, int newStatus) {
   if (mech && !mech->setLock(offset+jdim, newStatus ? 1 : 0)) {
     logError("joint::setLock");
     logPrintf("  mechanism::setLock failed\n");
-    logPrintf("  jt %d, offset = %d jdim = %d, val = %d\n",
+    logPrintf("  jt %p %d, offset = %d jdim = %d, val = %d\n",
 	      this, idx, offset, jdim, newStatus);
   }
+}
+
+int joint::computeJacobian(const triple &worldPt, matrix &J,
+			   int rowOffset, int columnOffset) {
+  triple dq, dx;
+  int i;
+
+  if (locked) {
+    for (i = 0; i < dim(); i++) {
+      if (isLocked(i)) {
+	putColumnIntoJacobian(J, rowOffset, columnOffset, 0, 0);
+      }
+    }
+  }
+
+  switch(type) {
+  case FIXED:
+    return 1;
+
+  case PRISMATIC:
+    if (isLocked(0)) return 1;
+    putColumnIntoJacobian(J, rowOffset, columnOffset, axis[0], 0);
+    return 1;
+
+  case REVOLUTE:
+    if (isLocked(0)) return 1;
+    dx = ((worldPt - origin) ^ axis[0]);
+    putColumnIntoJacobian(J, rowOffset, columnOffset, dx, axis[0]);
+    return 1;
+
+  case PLANAR:
+    dx = ((worldPt - origin) ^ axis[2]);
+    if (!isLocked(0)) {
+      putColumnIntoJacobian(J, rowOffset, columnOffset, axis[0], 0);
+    }
+
+    if (!isLocked(1)) {
+      putColumnIntoJacobian(J, rowOffset, columnOffset+1, axis[1], 0);
+    }
+    
+    if (!isLocked(2)) {
+      putColumnIntoJacobian(J, rowOffset, columnOffset+2, dx, axis[2]);
+    }
+    return 1;
+  }
+
+  logError("joint::computeJacobian");
+  logPrintf("  don't know how to deal with joint type %d\n", type);
+
+  return 0;
 }
