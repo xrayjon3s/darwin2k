@@ -110,7 +110,7 @@ const float G_PURPLE2[3] = {0.7, 0.2, 0.9};
 const float G_ORANGE1[3] = {1.0, 0.35, 0.0};
 const float G_ORANGE2[3] = {1, 0.63, 0.2};
 const float G_RED1[3] = {1, 0.2, 0.2};
-const float G_RED2[3] = {1, 0.6, 0.6};
+const float G_RED2[3] = {1, 0.4, 0.4};
 const float G_DARKGREY[3] = {0.1, 0.1, 0.1};
 
 extern const float *gcolorTab[];

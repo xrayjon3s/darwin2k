@@ -103,18 +103,6 @@ int loadDynamicLibs(paramParser *p, d2kDynamicLibType t) {
 	return 0;
       }
     }
-  } else {
-    if (t == INITIALIZE_EVAL_TYPES) {
-      logWarning("loadDynamicLibs");
-      logPrintf("  no dynamic libraries specified.\n");
-      logPrintf("  trying to load libsynEval.so\n");
-      loadDynamicLib("libsynEval.so", funcName);
-    } else {
-      logWarning("loadDynamicLibs");
-      logPrintf("  no dynamic libraries specified.\n");
-      logPrintf("  trying to load libsynEval.so\n");
-      loadDynamicLib("libsynPM.so", funcName);
-    }
   }
   return 1;
 }

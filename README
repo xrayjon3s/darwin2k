@@ -1,4 +1,4 @@
-Darwin2k - Version 0.82.9
+Darwin2k - Version 0.83
 -------------------------
 Darwin2K is a system for simulation and synthesis (i.e. automated design) for
 robotics.  It consists of a set of simulation capabilities and a multiobjective
@@ -13,6 +13,8 @@ at CMU.
 *** after you've tried out the system, even if you just compile it ***
 *** (or try to)--any feedback will be useful to me.  Thanks!       ***
 
+ -- Chris Leger
+
 License information
 -------------------
 Darwin2K is free software, but it does have some license conditions.  The
@@ -20,6 +22,15 @@ parts that I've written (i.e. everything not explicitly stated to have been
 authored by anyone; this applies to the bulk of the code) is covered by the
 GNU Public License.  The Darwin2K distribution also contains source code by
 S. Gottschalk; see src/RAPID/RAPID.h for license information. 
+
+Contributors
+------------
+- Chris Lee (MIT) provided the automake/autoconf support and d2k-demos script.
+- Andrew Wilmott (CMU) provided matrix inversion code.
+- The RAPID collision detection library is by S. Gottschalk (UNC).
+- RTC was written by Jorgen Pedersen.
+- Public-domain arcball code for GL scene manipulation adapted from Ken
+Shoemake's Graphics Gems IV article, via Victor Ng-Thow-Hing and Michael Garland.
 
 Mailing lists
 -------------

@@ -1,3 +1,7 @@
+- Initial automake/autoconf support from Chris Lee; currently coexists w/
+Imakefile support, which will go away soon
+- New d2k-demos interface to demos, also from Chris Lee
+
 0.82.9 - December 20, 2000
 ==========================
 - Changed dynamic library stuff to use dlopen().  Multiple libraries may

@@ -103,6 +103,7 @@ extern int addStaticJointFriction;    // include static joint friction?
 extern int useKinematicFriction;      // include friction in power & torque
                                       // calculations for kinematic sim?
 extern int addJointLimitConstraints;  // add constraints for joint limits?
+extern int linkNumCells;              // # cells to use in computing inertia
 
 //////////////////////////////////////////////////////////////////////
 //

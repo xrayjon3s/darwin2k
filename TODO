@@ -1,5 +1,7 @@
 Small things:
-- switch to dlopen, and allow dynamic libs to be specified in .p file
+- Finalize switch from Imakefiles to autoconf/automake
+- automake/autoconf templates for application libraries
+
 - GL display:
   - Add capability to specify GL lighting via p-file
   - Add a "view all" feature
@@ -17,10 +19,10 @@ Medium-sized things:
 
 
 Big things:
-- Switch from Imakefiles to autoconf/automake
 - Documentation!
 - Use threads to take advantage of multiple CPUs: can do multiple sim steps
   in parallel to speed up adaptive stepsizing
+- redo dynamic simulation
 
 Big additions:
 - Interactive robot building GUI

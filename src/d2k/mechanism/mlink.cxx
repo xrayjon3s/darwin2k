@@ -26,7 +26,6 @@
 #include <configuration.h>
 #include <time.h>
 
-const int linkNumCells = 2000;
 const int linkMinCells = 5;
 
 class intersection {
@@ -425,8 +424,7 @@ int computeIntersections(ptrList *mpolyList, ptrList *intersections,
     int polyIntersections = 0;
 
     mpoly *mp = (mpoly *)(mpolyList->list[i]);
-    if (/*x >= mp->min(0) &&*/ y >= mp->min(1) &&
-	/*x < mp->max(0) &&*/ y < mp->max(1)) {
+    if (y >= mp->min(1) && y < mp->max(1)) {
       for (j = 0; j < mp->nfaces; j++) {
 	double z;
 	polyhedronFace *f = &mp->faces[j];
@@ -560,7 +558,7 @@ int link::computeInertials(void) {
     currentPolys.n = 0;
     for (i = 0; i < mpolyList->n; i++) {
       mpoly *mp = getMPoly(i);
-      if (mp->max(0) <= x || mp->min(0) > x) continue;
+      if (mp->density <= 0 || mp->max(0) <= x || mp->min(0) > x) continue;
       currentPolys.addPtr(mp);
     }
 
