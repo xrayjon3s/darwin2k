@@ -664,7 +664,7 @@ int findNullspace(const matrix &A, matrix &NS, int *unusedRows,
   }
 
   if (!svdnew(*st->A, *st->w, *st->v, *st->rv)) {
-    if (nullspaceVerboseLevel >= SO_WARNING) {
+    if (nullspaceVerboseLevel >= SO_WARNINGS) {
       logWarning("findNullspace");
       logPrintf("svdnew failed.\n");
     }
