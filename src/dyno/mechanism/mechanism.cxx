@@ -1349,7 +1349,219 @@ int mechanism::resizeEquations(int newSize) {
   return 1;
 }
 
+mechanism *mechanism::split(joint *jt, baseMotionType newBaseMotion) {
+  // FINISH
+  if (!ds->countDOFs()) {
+    logError("mechanism::split");
+    logPrintf("  countDOFs failed\n");
+    return 0;
+  }
 
+  return NULL;
+}
+
+int mechanism::joinMechanisms(mechanism *otherMech, joint *newJoint) {
+  // FINISH
+  if (!ds->countDOFs()) {
+    logError("mechanism::jointMechanisms");
+    logPrintf("  countDOFs failed\n");
+    return 0;
+  }
+
+  return 0;
+}
+
+int mechanism::reparentSystem(mechanism *newParent) {
+  int i;
+
+#if DYNO_USE_CHECKS
+  if (parent && numChildren() > 0) {
+    logError("mechanism::reparentSystem");
+    logPrintf("  error detected: parent = %p, numChildren = %d\n",
+	      parent, numChildren());
+    return 0;
+  }
+  if (parent == this) {
+    logError("mechanism::reparentSystem");
+    logPrintf("  error detected: parent = this (%p)\n", this);
+    return 0;
+  }
+#endif
+
+  if (parent == newParent) {
+    logError("mechanism::reparentSystem");
+    logPrintf("  parent of mechanism %p is already %p\n", this, newParent);
+  }
+
+  if (parent) return parent->reparentSystem(newParent);
+
+  // at this point, we are at the parent for the entire system.
+  // first, switch children over to new parent
+  for (i = 0; i < numChildren(); i++) {
+#if DYNO_USE_CHECKS
+    if (getChild(i)->parent != this) {
+      logError("mechanism::reparentSystem");
+      logPrintf("  error detected: child's parent is not correct\n");
+      logPrintf("  child = %p this = %p child->parent = %p\n",
+		getChild(i), this, getChild(i)->parent);
+      return 0;
+    }
+#endif
+    getChild(i)->parent = newParent;
+  }
+  newParent->children->merge(children);
+
+  // find all the constraints we need to move
+  ptrList constraintsToMove(*bconstraints);
+  constraintsToMove.merge(uconstraints);
+
+  // now remove constraints from this system
+  for (i = 0; i < constraintsToMove.n; i++) {
+    constraint *c = (constraint *)constraintsToMove(i);
+    if (!removeConstraintFromSystem(c)) {
+      logError("mechanism::reparentSystem");
+      logPrintf("  failed to remove constraint %p (%s) from system\n",
+		c, c->className());
+      return 0;
+    }
+  }
+
+  // reparent this mechanism
+  parent = newParent;
+  
+  // finally, add the constraints to the new system
+  for (i = 0; i < constraintsToMove.n; i++) {
+    constraint *c = (constraint *)constraintsToMove(i);
+    if (!parent->addConstraintToSystem(c)) {
+      logError("mechanism::reparentSystem");
+      logPrintf("  failed to add constraint %p (%s) to mechanism %p\n",
+		c, c->className(), parent);
+      return 0;
+    }
+  }
+  
+  return 1;
+}
+
+int mechanism::getState(double *state, double *stateDot) {
+  int i;
+  int offset = 0;
+  
+  switch(baseType) {
+  case PLANAR_BASE:
+    offset = 2;
+
+    state[0] = root->x(0);
+    state[1] = root->x(1);
+    // FINISH
+
+    if (stateDot) {
+      stateDot[0] = root->v(0);
+      stateDot[1] = root->v(1);
+      stateDot[2] = root->omega(2);
+    }
+    break;
+    
+  case FREE_BASE:
+    offset = 7;
+
+    state[0] = root->x(0);
+    state[1] = root->x(1);
+    state[2] = root->x(2);
+    state[3] = root->Q.r;
+    state[4] = root->Q.i;
+    state[5] = root->Q.j;
+    state[6] = root->Q.k;
+
+    if (stateDot) {
+      state[0] = root->v(0);
+      state[1] = root->v(1);
+      state[2] = root->v(2);
+
+      // need to convert omega into L (momentum) into by premultiplying
+      // omega by the world-space inertial tensor:
+      // L = I*omega
+      triple L = root->I*root->omega;
+    
+      state[3] = L(0);
+      state[4] = L(1);
+      state[5] = L(2);
+      state[6] = 0;
+    }
+  }
+
+  for (i = 0; i < numJoints(); i++) {
+    joint *jt = getJoint(i);
+    bcopy(state+offset, jt->pos.elem(), jt->dim()*sizeof(double));
+    if (stateDot) {
+      bcopy(stateDot+offset, jt->vel.elem(), jt->dim()*sizeof(double));
+    }
+    offset += jt->dim();
+  }
+
+  return 1;
+}
+
+int mechanism::setState(double *state, double *stateDot) {
+  int i;
+  int offset = 0;
+  
+  switch(baseType) {
+  case PLANAR_BASE:
+    offset = 2;
+
+    root->x(0) = state[0];
+    root->x(1) = state[1];
+
+    if (stateDot) {
+      root->v(0) = stateDot[0];
+      root->v(1) = stateDot[1];
+      root->v(2) = 0;
+      root->omega(0) = 0;
+      root->omega(1) = 0;
+      root->omega(2) = stateDot[2];
+    }
+    break;
+    
+  case FREE_BASE:
+    offset = 7;
+
+    root->x(0) = state[0];
+    root->x(1) = state[1];
+    root->x(2) = state[2];
+    root->Q.r = state[3];
+    root->Q.i = state[4];
+    root->Q.j = state[5];
+    root->Q.k = state[6];
+    normalize(root->Q);
+
+    if (stateDot) {
+      root->v(0) = state[0];
+      root->v(1) = state[1];
+      root->v(2) = state[2];
+      
+      // need to convert L (momentum) into omega by multiplying
+      // by the inverse of the world-space inertial tensor:
+      // omega = inverse(I)*L
+      root->r = matrix(root->Q);
+      computeWorldspaceInertia(root->r, root->Iinv, root->IbodyInv);
+      triple L(state[3], state[4], state[5]);
+      
+      root->omega = root->Iinv * L;
+    }
+  }
+
+  for (i = 0; i < numJoints(); i++) {
+    joint *jt = getJoint(i);
+    bcopy(state+offset, jt->pos.elem(), jt->dim()*sizeof(double));
+    if (stateDot) {
+      bcopy(stateDot+offset, jt->vel.elem(), jt->dim()*sizeof(double));
+    }
+    offset += jt->dim();
+  }
+
+  return 1;
+}
 
 
 

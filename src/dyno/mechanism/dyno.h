@@ -673,8 +673,8 @@ public:
 
   void printPose(void);
 
-  int join(link *l, mechanism *other, link *otherL, joint *newJoint);
-  mechanism split(joint *jt, baseMotionType newBaseMotion);
+  int joinMechanisms(mechanism *otherMech, joint *newJoint);
+  mechanism *split(joint *jt, baseMotionType newBaseMotion);
 
   // NULL pointers are OK for Mm or Vm
   int getDynamicEquations(matrix *Mm, vector *Vm);
@@ -691,8 +691,8 @@ public:
   //////////////////////////////
   // dynamics
   //////////////////////////////
-  void getState(double *state, int includeVel = 1);
-  int setState(double *state, int includeVel = 1); 
+  int getState(double *state, double *stateDot);
+  int setState(double *state, double *stateDot);
   
   //////////////////////////////
   // convenience functions
@@ -736,12 +736,13 @@ protected:
   int updateAfterImpulse(vector *TmV);
   int updateFlags(void);
 
-  // these three should be called by dynamicSystem
+  // these are used by dynamicSystem
   int addConstraintToSystem(constraint *c);
   int removeConstraintFromSystem(constraint *c);
   int deleteAllConstraints(void);
+  int reparentSystem(mechanism *newParent);
 
-  // these two should be called by the constraint (c)
+  // these are used by the constraint (c)
   inline int addConstraint(constraint *c) {
     myConstraints->addPtr(c); dynamicsDirty = -1; return 1;
   }
@@ -799,8 +800,8 @@ public:
   int addMechanism(mechanism *mech);
   int removeMechanism(mechanism *mech);
 
-  void getState(double *state, int includeVel = 1);
-  int setState(double *state, int includeVel = 1); 
+  int getState(double *state, int includeVel = 1);
+  int setState(double *state, int includeVel = 1);
 
   //////////////////////////////
   // convenience functions
@@ -857,6 +858,9 @@ protected:
   virtual int limitTorques(vector &tcmd);  // FINISH
   virtual int saveConstraintForces(void);  // FINISH
   virtual int checkViolations(void);  // FINISH
+
+  static int setMechParent(mechanism *m, mechanism *newParent, 
+			   constraint *ignore);
 };
 
 

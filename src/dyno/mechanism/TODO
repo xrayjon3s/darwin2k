@@ -2,6 +2,9 @@
 constraints
 - constraints should automagically handle adding/removing themselves
  (in a class-specific way) to dynamicSystems & mechanisms.
+ - should also update myConstraints for each mechanism
+- after calling dynamicSystem::removeConstraint, constraint must remove
+  itself from mechanisms' myConstraints list
 
 ----------------------------------------------------------------------
 solver
@@ -9,8 +12,13 @@ solver
 
 ----------------------------------------------------------------------
 mechanism
-- check that constraint adding/removing has correct effects on
-  matrix/vector sizes
+- need to figure out when to synchronize pos() and vel() vectors; explicitly?
+  where are they used?
+- systemVel is only used in constraint solving stuff
+- split
+  - redo equations
+- join
+  - redo equations
 - sync mechanism system state when splitting/joining
 - check:
   - matrix allocation
@@ -23,9 +31,9 @@ mechanism
 dynamicSystem
 - compose torque vector
 - compose acc vector
-- adding & removing constraints - reparent automatically
 - hooks for controllers & influences - should controllers be influences?
-
+- when does countDOFs() need to be called?  whenever adding/removing
+  mechanisms, and whenever splitting/joining
 ----------------------------------------------------------------------
 - for links, joints, mechs, check that the following methods get every sval:
   - setDirtyFlags * source looks OK
@@ -35,4 +43,59 @@ dynamicSystem
   - createEquations * source looks OK
 
 
+----------------------------------------------------------------------
+testing:
+
+- single part link
+- multi-part link
+- single link mechanism
+  - creating dynamic equations
+    - free base
+    - fixed base
+    - planar base
+  - deleting dynamic equations
+
+- multi-link mechanisms:
+  - 1 prismatic joint, 1 revolute joint, 1 planar joint
+  - serial chain
+  - tree
+
+- simulate a single, multi-link mechanism w/o constraints
+  - no controller
+  
+- simulate a single, multi-link mechanism w/ constraints
+  - check that constraint adding/removing has correct effects on
+    matrix/vector sizes
+  
+- simulate two single-link mechanisms
+  - separate at first
+  - add a constraint between them
+  - remove the constraint
+- one 2-link, one 1-link mechanism
+  - separate at first
+  - add constraint to the 2-link
+  - add constraint between mechs
+  - remove the constraint internal to the 2-link
+  - remove constraint between mechs
+  - re-add constraint between
+  - re-add internal constraint
+
+- n single-link mechanisms
+  - separate
+  - incrementally add 2-way constraints
+  - add a 3-way constraint
+  - incrementally break 2-way constraints
+  - break 3-way constraint
+
+- n 2-link mechanisms
+  - separate
+  - add internal constraints
+  - add 2-way constraints
+  - remove internal constraints
+  - remove 2-way constraints
+  - add 2-way
+  - add internal
+
+- single mechanism with controller
+- multiple mechanisms with controllers
 

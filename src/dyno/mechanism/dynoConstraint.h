@@ -96,7 +96,7 @@ protected:
 
 public:
   mechanism *mech;      // mechanism owning the contraint
-  ptrList *otherMechs;  // other mechanisms, if any (NULL or length 0 if not)
+  ptrList *otherMechs;  // other mechanisms, if any (NULL if not)
   matrix Jc;            // Jacobian; converts joint-space to constraint-space
   double cDotTol;       // tolerance on constraint time derivative
   vector C;             // constraint value

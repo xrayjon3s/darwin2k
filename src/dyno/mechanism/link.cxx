@@ -422,8 +422,8 @@ int computeIntersections(ptrList *mpolyList, ptrList *intersections,
     int polyIntersections = 0;
 
     mpoly *mp = (mpoly *)(mpolyList->list[i]);
-    if (/*x >= mp->min(0) &&*/ y >= mp->min(1) &&
-	/*x < mp->max(0) &&*/ y < mp->max(1)) {
+    // note: already assured (by caller) that x is within range of mpoly
+    if (y >= mp->min(1) && y < mp->max(1)) {
       for (j = 0; j < mp->nfaces; j++) {
 	double z;
 	polyhedronFace *f = &mp->faces[j];

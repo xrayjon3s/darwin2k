@@ -29,4 +29,6 @@
 #include <dyno.h>
 #include <matrixAux.h>
 
+#define DYNO_USE_CHECKS 1
+
 #endif /* INCdynoLocal_h */

@@ -1,0 +1,18 @@
+constraints
+- constraints should automagically handle adding/removing themselves
+  (in a class-specific way) to dynamicSystems & mechanisms.
+- mech and otherMechs should never be destroyed until deleting a constraint.
+  this will allow reparenting to be done more efficiently
+
+- when removing a parent mech from a dynamic system, the constraints
+  that directly affect the parent are removed (via
+  mechanism::removeConstraint), and then the constraints are deleted.
+  Deleting the constraints takes care of calling
+  mechanism->myConstraints->removePtr(c) for all mechs associated with the
+  constraint.
+
+- how should constraints get shuffled when mechs get reparented?
+  - call removeConstraintFromSystem for current parent
+  - add relevant mechs to new parent
+  - call addConstraintToSystem for new parent
+  
