@@ -1,0 +1,2 @@
+#!/bin/sh
+perl runDemo displayCfgGL best8.l

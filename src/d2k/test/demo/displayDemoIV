@@ -1,0 +1,2 @@
+#!/bin/sh
+perl runDemo displayCfg best8.l
