@@ -79,6 +79,7 @@ public:
   virtual int numParams(void) const { return 4; }
   virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 3; }
+  virtual connectorSpec * getConnectorSpec(void) const;
 };
 
 
@@ -107,6 +108,7 @@ public:
   virtual int numParams(void) const { return 6; }
   virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
+  virtual connectorSpec * getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
   virtual int postInstantiationInit(void);
@@ -141,6 +143,7 @@ public:
   virtual int numParams(void) const { return 6; }
   virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
+  virtual connectorSpec * getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
 };
@@ -179,6 +182,7 @@ public:
   virtual int numParams(void) const { return 6; }
   virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
+  virtual connectorSpec * getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
 };
@@ -221,6 +225,7 @@ public:
   virtual int numParams(void) const { return 7; }
   virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
+  virtual connectorSpec * getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
 };
@@ -261,6 +266,7 @@ public:
   virtual int numParams(void) const { return 7; }
   virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
+  virtual connectorSpec * getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
   virtual int addAdditionalIgnoredCDPairs(void);
@@ -300,6 +306,7 @@ public:
   virtual int numParams(void) const { return 7; }
   virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
+  virtual connectorSpec * getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
   virtual int addAdditionalIgnoredCDPairs(void);
@@ -348,6 +355,7 @@ public:
   virtual int numParams(void) const { return 13; }
   virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 4; }
+  virtual connectorSpec * getConnectorSpec(void) const;
 
   virtual int postInstantiationInit(void); 
   virtual int createGeometry(handedness which);

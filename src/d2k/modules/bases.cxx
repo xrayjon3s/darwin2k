@@ -52,6 +52,14 @@ paramSpec * fixedBase::getParamSpec(void) const {
   return specs;
 }
 
+connectorSpec * fixedBase::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector", "base attachment point" },
+    { NULL, NULL }
+  };
+  return specs;
+}
+
 int fixedBase::createGeometry(handedness which) {
   part *p1 = createBlockPart(triple(getParam(X_SIZE)->val,
 				    getParam(Y_SIZE)->val,
@@ -80,6 +88,15 @@ paramSpec * testBase::getParamSpec(void) const {
     { "y-size", "base X location (m)", 1.0, NULL, NULL },
     { "z-size", "base X location (m)", 1.0, NULL, NULL },
     { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
+connectorSpec * testBase::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "top-ctx", "connector at top of base (pointing out)"},
+    { "bot-ctx", "connector at bottom of base (pointing out)"},
+    { NULL, NULL }
   };
   return specs;
 }
@@ -191,6 +208,15 @@ paramSpec * virtualBase::getParamSpec(void) const {
   return specs;
 }
 
+connectorSpec * virtualBase::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "ctx-1", "connector -- no offset, no rotation" },
+    { "ctx-2", "connector -- no offset, rotation=module::connectionRotation" },
+    { NULL, NULL }
+  };
+  return specs;
+}
+
 int virtualBase::createGeometry(handedness which) {
   baseType = FREE_BASE;
   whichEndPoint = getParam(0)->ival;
@@ -264,6 +290,14 @@ paramSpec * offroadChassis::getParamSpec(void) const {
       "front-to-back location of connector (m)",  0.5, NULL, NULL },
     { "radius", "wheel radius (m)",   0.2, NULL, NULL },
     { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
+connectorSpec * offroadChassis::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector", "attachment point for manipulator" },
+    { NULL, NULL }
   };
   return specs;
 }
@@ -710,6 +744,16 @@ paramSpec * rockerBase::getParamSpec(void) const {
   return specs;
 }
 
+connectorSpec * rockerBase::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "front-connector", "attachment point at front of chassis (??)" },
+    { "back-connector",  "attachment point at back of chassis (??)" },
+    { "_int-ctx-1",      "DON'T USE (connection to left rocker)" },
+    { "_int-ctx-2",      "DON'T USE (connection to right rocker)" },
+    { NULL, NULL }
+  };
+  return specs;
+}
 
 int rockerBase::createGeometry(handedness which) {
   int errors = 0;

@@ -140,6 +140,14 @@ paramSpec * simpleWheel::getParamSpec(void) const {
   return specs;
 }
 
+connectorSpec * simpleWheel::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector",  "connector to wheel" },
+    { NULL, NULL }
+  };
+  return specs;
+}
+
 int simpleWheel::createGeometry(module::handedness which) {
   radius = getParam(0)->val;
   width = getParam(1)->val;
@@ -159,6 +167,14 @@ paramSpec * sphericalWheel::getParamSpec(void) const {
   static paramSpec specs[] = {
     { "radius",   "wheel radius (m)", 0.5, NULL, NULL },
     { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
+connectorSpec * sphericalWheel::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector",  "connector to wheel" },
+    { NULL, NULL }
   };
   return specs;
 }
@@ -191,6 +207,14 @@ paramSpec * simpleFoot::getParamSpec(void) const {
     { "diameter",  "tube diameter (m)",  0.5, NULL, NULL },
     { "thickness", "tube thickness (m)", 0.1, NULL, NULL },
     { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
+connectorSpec * simpleFoot::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector",  "connector to foot" },
+    { NULL, NULL }
   };
   return specs;
 }
@@ -238,6 +262,21 @@ paramSpec * hexapodBase::getParamSpec(void) const {
     { "width",     "base width (m)",      0.5, NULL, NULL },
     { "thickness", "base thickness (m)",  0.1, NULL, NULL },
     { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
+connectorSpec * hexapodBase::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "ctx-base-front", "connector to front of body (??)" },
+    { "ctx-base-back",  "connector to back of body (??)" },
+    { "ctx-fl-leg",     "connector to front left leg (??)" },
+    { "ctx-fr-leg",     "connector to front right leg (??)" },
+    { "ctx-ml-leg",     "connector to middle left leg (??)" },
+    { "ctx-mr-leg",     "connector to middle right leg (??)" },
+    { "ctx-bl-leg",     "connector to back left leg (??)" },
+    { "ctx-br-leg",     "connector to back right leg (??)" },
+    { NULL, NULL }
   };
   return specs;
 }

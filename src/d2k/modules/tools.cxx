@@ -35,6 +35,14 @@ paramSpec * simpleTool::getParamSpec(void) const {
   return specs;
 }
 
+connectorSpec * simpleTool::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector",  "connector to tether" },
+    { NULL, NULL }
+  };
+  return specs;
+}
+
 int simpleTool::createGeometry(handedness which) {
   double dim = getParam(0)->val;
 
@@ -53,6 +61,14 @@ int simpleTool::createGeometry(handedness which) {
   as->root = block;
 
   return 1;
+}
+
+connectorSpec * palletFork::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector",  "connector to palletFork" },
+    { NULL, NULL }
+  };
+  return specs;
 }
 
 int palletFork::createGeometry(handedness which) {

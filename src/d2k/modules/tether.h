@@ -103,6 +103,7 @@ class tetherModule : public componentJoint {
   virtual int numParams(void) const { return 6; }
   virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 1; }
+  virtual connectorSpec * getConnectorSpec(void) const;
 
   virtual int postInstantiationInit(void); 
   virtual int createGeometry(handedness which);

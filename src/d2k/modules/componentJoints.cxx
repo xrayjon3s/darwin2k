@@ -60,6 +60,16 @@ paramSpec * elbowJoint2::getParamSpec(void) const {
   return specs;
 }
 
+connectorSpec * elbowJoint2::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector-1", "connector to base of first SCARA link (??)" },
+    { "connector-2", "connector to end of first SCARA link  (??)" },
+    { "connector-2", "connector to end of second SCARA link (??)" },
+    { NULL, NULL }
+  };
+  return specs;
+}
+
 int elbowJoint2::createGeometry(handedness whichSide) {
   const component *temp;
   int errors = 0;
@@ -188,6 +198,15 @@ paramSpec * offsetElbow::getParamSpec(void) const {
     { "wall-thick",    "wall thickness (m)",       0.1, NULL, NULL },
     { "offset-dist",   "offset distance (m)",      0.5, NULL, NULL },
     { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
+connectorSpec * offsetElbow::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector-1", "connector to base of first joint link (??)" },
+    { "connector-2", "connector to end of second joint link (??)" },
+    { NULL, NULL }
   };
   return specs;
 }
@@ -509,6 +528,15 @@ paramSpec * rightAngleJoint::getParamSpec(void) const {
     { "wall-thick",    "wall thickness (m)",       0.1, NULL, NULL },
     { "length",        "overall-length (m)",       1.0, NULL, NULL },
     { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
+connectorSpec * rightAngleJoint::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector-1", "connector to base of first joint link (??)" },
+    { "connector-2", "connector to end of second joint link (??)" },
+    { NULL, NULL }
   };
   return specs;
 }
@@ -1478,6 +1506,17 @@ paramSpec * scaraElbow::getParamSpec(void) const {
   return specs;
 }
 
+connectorSpec * scaraElbow::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "ctx-j0-base",  "connector at base of joint 0 (??)" },
+    { "ctx-j0-plane", "connector on plane of joint 0 (??)" },
+    { "ctx-j2-plane", "connector on plane of joint 2 (??)" },
+    { "ctx-j2-base",  "connector to base of joint 2 (??)" },
+    { NULL, NULL }
+  };
+  return specs;
+}
+
 int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
 				    double angleOffset3) {
   const component *temp;
@@ -1905,6 +1944,15 @@ paramSpec * inlineRevolute2::getParamSpec(void) const {
   return specs;
 }
 
+connectorSpec * inlineRevolute2::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector-1", "connector to base of first joint link (??)" },
+    { "connector-2", "connector to end of second joint link (??)" },
+    { NULL, NULL }
+  };
+  return specs;
+}
+
 int inlineRevolute2::initializeDependencyTable(void) {
   if (depTab.n > 0) return 0;
 
@@ -1967,6 +2015,15 @@ paramSpec * prismaticBeam2M::getParamSpec(void) const {
   return specs;
 }
 
+connectorSpec * prismaticBeam2M::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector-1", "connector to base of first joint link (??)" },
+    { "connector-2", "connector to end of second joint link (??)" },
+    { NULL, NULL }
+  };
+  return specs;
+}
+
 int prismaticBeam2M::initializeDependencyTable(void) {
   if (depTab.n > 0) return 0;
 
@@ -1998,6 +2055,15 @@ paramSpec * prismaticBeam3M::getParamSpec(void) const {
   return specs;
 }
 
+connectorSpec * prismaticBeam3M::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector-1", "connector to base of first joint link (??)" },
+    { "connector-2", "connector to end of third joint link (??)" },
+    { NULL, NULL }
+  };
+  return specs;
+}
+
 int prismaticBeam3M::initializeDependencyTable(void) {
   if (depTab.n > 0) return 0;
 
@@ -2025,6 +2091,15 @@ paramSpec * prismaticTube::getParamSpec(void) const {
     { "wall-thick",    "wall thickness (m)",       0.1, NULL, NULL },
     { "length",        "overall-length (m)",       1.0, NULL, NULL },
     { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
+connectorSpec * prismaticTube::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector-1", "connector to base of first joint link (??)" },
+    { "connector-2", "connector to end of third joint link (??)" },
+    { NULL, NULL }
   };
   return specs;
 }

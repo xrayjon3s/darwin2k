@@ -130,6 +130,15 @@ paramSpec * hollowTube::getParamSpec(void) const {
   return specs;
 }
 
+connectorSpec * hollowTube::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector-1", "connector to base of link (??)" },
+    { "connector-2", "connector to end of link (??)" },
+    { NULL, NULL }
+  };
+  return specs;
+}
+
 int hollowTube::createGeometry(handedness which) {
   const component *temp = getComponent(0);
   if (temp) mat = *(material *)temp;
@@ -203,6 +212,15 @@ paramSpec * elbowLink2::getParamSpec(void) const {
     { "diameter",      "outer diameter (m)",       0.4, NULL, NULL },
     { "thickness",     "wall thickness (m)",       0.1, NULL, NULL },
     { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
+connectorSpec * elbowLink2::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector-1", "connector to base of link (??)" },
+    { "connector-2", "connector to end of link (??)" },
+    { NULL, NULL }
   };
   return specs;
 }
@@ -310,6 +328,16 @@ paramSpec * rockerTube::getParamSpec(void) const {
     { "connector-loc", "fraction of length where connector is located",
       0.5, NULL, NULL },
     { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
+connectorSpec * rockerTube::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "ctx-front",  "connector to front of rockerTube (??)" },
+    { "ctx-back",   "connector to back of rockerTube (??)" },
+    { "ctx-center", "connector to center of rockerTube (??)" },
+    { NULL, NULL }
   };
   return specs;
 }

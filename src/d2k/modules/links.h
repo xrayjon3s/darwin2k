@@ -91,6 +91,7 @@ public:
   virtual int numParams(void) const { return 4; }
   virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
+  virtual connectorSpec * getConnectorSpec(void) const;
   virtual int requiresContext(void) const { return 1; }
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
@@ -112,6 +113,7 @@ public:
   virtual int numParams(void) const { return 4; }
   virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
+  virtual connectorSpec * getConnectorSpec(void) const;
   virtual int requiresContext(void) const { return 1; }
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
@@ -131,6 +133,7 @@ public:
   virtual int numParams(void) const { return 5; }
   virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 3; }
+  virtual connectorSpec * getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
 				 triple &trans, quaternion &rot);
 };

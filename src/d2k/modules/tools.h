@@ -32,6 +32,7 @@ public:
   virtual int numParams(void) const { return 1; }
   virtual paramSpec * getParamSpec(void) const;
   virtual int numConnectors(void) const { return 1; }
+  virtual connectorSpec * getConnectorSpec(void) const;
   virtual int requiresContext(void) const { return 0; }
 };
 
@@ -43,6 +44,7 @@ public:
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 0; }
   virtual int numConnectors(void) const { return 1; }
+  virtual connectorSpec * getConnectorSpec(void) const;
   virtual int requiresContext(void) const { return 0; }
 };
 

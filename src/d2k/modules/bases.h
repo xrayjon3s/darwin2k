@@ -58,6 +58,7 @@ public:
   DECLARE_PARENT_CLASS(nonComponentBase);
 
   virtual int numConnectors(void) const { return 1; }
+  virtual connectorSpec * getConnectorSpec(void) const;
   virtual int numParams(void) const { return 9; }
   virtual paramSpec * getParamSpec(void) const;
   virtual int stateSize(void) const { return 0; }
@@ -78,6 +79,7 @@ public:
   DECLARE_PARENT_CLASS(nonComponentBase);
 
   virtual int numConnectors(void) const { return 2; }
+  virtual connectorSpec * getConnectorSpec(void) const;
   virtual int numParams(void) const { return 3; }
   virtual paramSpec * getParamSpec(void) const;
   virtual int computeCommands(void);
@@ -122,6 +124,7 @@ public:
   // methods from baseModule
   virtual int isHolonomic(void) const { return 1; }
   virtual int numConnectors(void) const { return 2; }
+  virtual connectorSpec * getConnectorSpec(void) const;
 };
 
 /** Generic four-wheeled base module for kinematic simulation.
@@ -147,6 +150,7 @@ public:
   virtual paramSpec * getParamSpec(void) const;
   virtual int isHolonomic(void) const { return 0; }
   virtual int numConnectors(void) const { return 1; }
+  virtual connectorSpec * getConnectorSpec(void) const;
   virtual double maneuverRadius(void) const { return wheelbase; }
   virtual int computeCommands(void);
 
@@ -232,6 +236,7 @@ public:
   virtual int numDOF(void) const { return 6; };
   virtual int requiresContext(void) const { return 0; }
   virtual int numConnectors(void) const { return 4; }
+  virtual connectorSpec * getConnectorSpec(void) const;
   virtual int createGeometry(handedness which);
   virtual int postInstantiationInit(void);
   virtual int hasDynamicConstraints(void) { return 1; }
