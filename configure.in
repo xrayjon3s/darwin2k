@@ -86,7 +86,7 @@ if test x$with_rtc '!=' xno; then
     RTCEVALUATOR=evaluator
     if test none '!=' "$D2K_FORMS_LIBS"; then 
 	RTCEVALUATORGL=evaluatorGL
-	RTCPMPROGS=pm
+	RTCPMPROGS="pm handOfGod"
     fi
 fi
 
