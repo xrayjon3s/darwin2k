@@ -2440,8 +2440,6 @@ int mechanism::setState(const vector &state) {
 	      stateSize*2);
     return 0;
   }
-  logPrintf("mechanism: setting state:\n");
-  PRINT_VECTOR(state);
   return setState(&state(0), &state(stateSize));
 }
 
