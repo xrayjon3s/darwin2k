@@ -322,7 +322,6 @@ evaluator *initComm(char *moduleName) {
     exit(-1);
   }
 
-#if 0
   debug = getenv("EVAL_DEBUG") ? 1 : 0;  
   logPrintf("Debug: %d\n", debug);
 
@@ -336,9 +335,12 @@ evaluator *initComm(char *moduleName) {
       logPrintf("Couldn't register SIGBUS handler.\n");
     }
   }
-#endif
 
+#if (RTC_MINOR_VERSION < 8) 
   rtcSubscribe(PM_NAME, EVAL_KILL_MSG_ID);
+#else 
+  rtcSubscribe(PM_NAME, EVAL_KILL_MSG_ID, 0);
+#endif
 
   logPrintf("Sending startup message.\n");
   rtcSendMessage(PM_NAME, EVAL_STARTUP_MSG_ID, &evalReadyMsg);

@@ -115,7 +115,7 @@ if test x$with_rtc '!=' xno; then
 	D2K_RTC_CPPFLAGS="-I$with_rtc/include"
 	case $host_os in
 	linux-gnu)
-	    rtc_ldflags="-L$with_rtc/lib/linux22/" ;;
+	    rtc_ldflags="-L$with_rtc/lib/linux24/" ;;
 	irix-sgi)
 	    rtc_ldflags="-L$with_rtc/lib/irix62/" ;;
 	*)

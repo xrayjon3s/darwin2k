@@ -1,6 +1,6 @@
-
 Docs: - add header-file descriptions
 
+- check linux kernel version to determine which RTC to use
 - fix mdb reading: blank lines should be ignored
 - metrics should have readParams() method
 - fix saturation metrics
