@@ -1,0 +1,132 @@
+9/25/2000
+
+First off, let me state right out that the current installation procedure is
+kludgy and somewhat annoying.  I've been using Imakefiles rather than
+Makefiles, and I got the Imakefiles and related fudge from a project I worked
+on that had to build binaries for many different platforms.  However, I don't
+really know jack about Imakefiles and haven't bothered to learn, so things
+aren't quite as nice as they could be.
+
+The discussion that follows assumes that Darwin2K's top-level directory is
+~/darwin2k; change the paths as appropriate for your system.
+
+
+Configuring Imakefile setup files
+---------------------------------
+in ~/darwin2k/config:
+1. in "configure", change 'topDir' to the top-level darwin2k directory. Note:
+   don't use '~' in the pathname; expand it instead.
+2. in "getimakefile", change 'cfgDir' to the absolute path for the config/ 
+   directory (e.g. /home/username/darwin2k/config)
+3. run the 'setup' script in ~/darwin2k/config
+
+
+Building the Makefiles
+----------------------
+
+In ~/darwin2k/src, run the configure script with -r to recursively create
+Makefiles in all source directories.  You will need to give an absolute path
+to the configure script (or alias 'configure' to the script, or change your
+path):
+
+  cd ~/darwin2k/src
+  ~/darwin2k/config/configure -r
+
+or
+
+  alias scfg ~/darwin2k/config/configure
+  cd ~/darwin2k/src
+  scfg -r
+
+I normally use the latter, as any time you change an Imakefile you'll have to
+run the configure script in that directory.
+
+Setting up the makeSynLinks.pl script
+-------------------------------------
+  in ~darwin2k/scripts/makeSynLinks.pl, change $d2kdir to the top-level
+directory for darwin2k (i.e. ~/darwin2k, which is the default value in the
+script).  Also change archList to include the architectures ("lin" for linux
+or "irix62" for Irix) that you want to build for.  When you run this script
+the first time, you may get some messages like "<library> does not exist;
+using Stub library." Ignore them.
+
+
+Compiling
+---------
+Short version:
+
+  1. cd ~/darwin2k/src
+  2. make install.libs.lin  (for linux systems)
+      or
+     make install.libs.irix62 (for Irix)
+
+  3. ~/darwin2k/scripts/makeSynLinks.pl Stub
+
+  4. make install.lin
+      or
+     make install.irix62
+
+
+Long version:
+The Imakefiles define different targets for different architectures.  The
+targets are generally:
+
+install.<arch> - installs everything
+install.libs.<arch> - installs the libraries
+install.incs.<arch> - installs the includes
+install.bins.<arch> - installs the binaries
+
+Right now, the only two values for <arch> that are in working order are "lin"
+(for linux system) and irix62.  I've successfully built the system under Irix
+6.4 as well, though some of the compiler flags (e.g. turning off specific
+warnings) have changed.
+
+Headers, binaries and libraries get installed in the include/, bin/ and lib/
+directories, respectively, alongside the src/ directory
+(e.g. ~/darwin2k/lib/).  
+
+Since I have only the slightest of clues when it comes to run-time linking of
+libraries, Darwin2K currently links one of several dynamic libraries,
+depending on what type of target is being built:
+
+  libsynEvalD.so - for binaries w/ display
+  libsynEval.so - for non-display binaries
+  libsynPM.so - for the PopulationManager (pm)
+
+To link in application-specific code, the user makes a library with one of the
+above names (see darwin2k/src/apl/walker, for example).  By convention,
+application-specific libraries should be named 
+  libsynEval<appname>.so
+  libsynEval<appname>D.so
+  libsynPM<appname>.so 
+
+(Basically just insert <appname> after "Eval" or "PM" in the library name).
+The perl script darwin2k/scripts/makeSynLinks.pl will make the appropriate
+symbolic links in darwin2k/lib/ so that things will link correctly.  Under
+Irix, I was able to swap libraries in and out without relinking the binaries;
+however, under linux I currently seem to have to relink the binaries, which is
+annoying.  Some flavors of Unix are more equal than others, I guess.
+
+Anyway, the bottom line is that you have to do:
+
+   makeSynLinks.pl Stub
+
+in order to get the symlinks set up so that programs will build correctly.
+There's probably a much better way to handle plugins, but I haven't
+investigated it.
+
+So, if you want to build things, cd into darwin2k/src and type:
+
+  make install.libs.<arch>   (e.g. install.lin for linux)
+  makeSynLinks.pl Stub  (use the Stub application library; a placeholder)
+  make install.bins.<arch>
+
+"make clean.arch" will nuke all object files, libraries, and binaries in the
+source tree (but not in the lib/ and bin/ directories).  Note that object
+files are stored in obj/<arch> for each source directory.
+
+
+
+
+
+

@@ -12,12 +12,13 @@ Directories and descriptions
 apl/ - application-specific code
        ff/ - free-flying robot 
        walker/ - truss walker
+       rover/ - rover stuff
 cfg/ - classes for describing configurations, including modules, dynamics,
        serial chain representations, and payloads  
-cint/ - display interface. currently supports Inventor
 collision/ - collision detection code.  Basically a wrapper for RAPID
              (see ../rapid)
 ctrl/ - control algorithms (SRI, PID) and state integration
+disp/ - GL and OpenInventor display code
 db/ - software object database
 doc/ - miscellaneous documentation
 eval/ - evaluator class description, display code, and derived classes

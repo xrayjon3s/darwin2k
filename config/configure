@@ -13,8 +13,8 @@
 ######################################################################
 
 
-
-set topDir = '/home/cleger/software/src/'
+# topDir is the top-level directory for darwin2k
+set topDir = '/home/cleger/darwin2k'
 
 
 
@@ -88,7 +88,7 @@ else
 endif
 
 mkdir -p obj
-foreach type (${UNIX_TYPES} ${SGI_TYPES} ${VX_TYPES} ${WIN_TYPES} ${LIN_TYPES})
+foreach type (${UNIX_TYPES} ${SGI_TYPES} ${WIN_TYPES} ${LIN_TYPES})
     mkdir -p obj/$type
     chmod 2775 obj/$type
 end 

@@ -21,8 +21,8 @@ rm -rf specificTargets
 echo -n "Generating the base Imakefile..."
 echo "##############################################################################" > Imakefile.base
 echo "# FILE     : Imakefile" >> Imakefile.base
-echo "# AUTHOR   : Jorgen Pedersen" >> Imakefile.base
-echo "# FOR HELP : jorgen@ri.cmu.edu" >> Imakefile.base
+echo "# AUTHOR   : Chris Leger" >> Imakefile.base
+echo "# FOR HELP : xrayjones@users.sourceforge.net" >> Imakefile.base
 echo "#" >> Imakefile.base 
 echo -n "# " >> Imakefile.base
 echo -n \$ >> Imakefile.base
@@ -55,7 +55,7 @@ echo "# <arch>_CFLAGS" >> Imakefile.base
 echo "#    These are extra flags that may be added to the compiler command" >> Imakefile.base
 echo "#    for each architecture <arch>." >> Imakefile.base
 echo "##############################################################################" >> Imakefile.base
-foreach type (${UNIX_TYPES} ${SGI_TYPES} ${VX_TYPES} ${WIN_TYPES} ${LIN_TYPES})
+foreach type (${UNIX_TYPES} ${SGI_TYPES} ${WIN_TYPES} ${LIN_TYPES})
     echo "${type}_CFLAGS = " >> Imakefile.base
 end
 echo "" >> Imakefile.base
@@ -64,7 +64,7 @@ echo "# <arch>_INC_PATH" >> Imakefile.base
 echo "#    These are extra include paths that may be added to the compiler " >> Imakefile.base
 echo "#    command for each architecture <arch>." >> Imakefile.base
 echo "##############################################################################" >> Imakefile.base
-foreach type (${UNIX_TYPES} ${SGI_TYPES} ${VX_TYPES} ${WIN_TYPES} ${LIN_TYPES})
+foreach type (${UNIX_TYPES} ${SGI_TYPES} ${WIN_TYPES} ${LIN_TYPES})
     echo "${type}_INC_PATH = " >> Imakefile.base
 end
 echo "" >> Imakefile.base
@@ -73,7 +73,7 @@ echo "# <arch>_LFLAGS" >> Imakefile.base
 echo "#    These are extra flags that may be added to the linker command" >> Imakefile.base
 echo "#    for each architecture <arch>." >> Imakefile.base
 echo "##############################################################################" >> Imakefile.base
-foreach type (${UNIX_TYPES} ${SGI_TYPES} ${VX_TYPES} ${WIN_TYPES} ${LIN_TYPES})
+foreach type (${UNIX_TYPES} ${SGI_TYPES} ${WIN_TYPES} ${LIN_TYPES})
     echo "${type}_LFLAGS = " >> Imakefile.base
 end
 echo "" >> Imakefile.base
@@ -82,7 +82,7 @@ echo "# <arch>_LIB_PATH" >> Imakefile.base
 echo "#    These are extra library paths that may be added to the linker" >> Imakefile.base
 echo "#    command for each architecture <arch>." >> Imakefile.base
 echo "##############################################################################" >> Imakefile.base
-foreach type (${UNIX_TYPES} ${SGI_TYPES} ${VX_TYPES} ${WIN_TYPES} ${LIN_TYPES})
+foreach type (${UNIX_TYPES} ${SGI_TYPES} ${WIN_TYPES} ${LIN_TYPES})
     echo "${type}_LIB_PATH = " >> Imakefile.base
 end
 echo "" >> Imakefile.base
@@ -94,8 +94,6 @@ echo "#       'InstallInclude(name)'" >> Imakefile.base
 echo "#       'InstallModuleInclude(name)'" >> Imakefile.base
 echo "#       'InstallLibrary(name,objs,arch)'" >> Imakefile.base
 echo "#       'InstallModuleLibrary(name,objs,arch)'" >> Imakefile.base
-echo "#       'InstallSharedVxWorksLibrary(name,objs,arch)'" >> Imakefile.base
-echo "#       'InstallSharedVxWorksModuleLibrary(name,objs,arch)'" >> Imakefile.base
 echo "#       'InstallBinary(name,objs,dep,indep,arch)'" >> Imakefile.base
 echo "#       'InstallModuleBinary(name,objs,dep,indep,arch)'" >> Imakefile.base
 echo "##############################################################################" >> Imakefile.base
@@ -258,55 +256,6 @@ foreach type ($LIN_TYPES)
     echo "" >> specificParameters
 end
 
-# Generate all VX parameters
-foreach type ($VX_TYPES)
-    cat platforms/${type}.def >> specificParameters
-
-    echo "" >> specificParameters
-
-    echo -n "${type}_incs  = -I. -I" >> specificParameters
-    echo -n \$ >> specificParameters
-    echo -n "(INSTALL_DIR)/include -I" >> specificParameters
-    echo -n \$ >> specificParameters
-    echo -n "(${type}_DIR)/h " >> specificParameters
-    echo -n \$ >> specificParameters
-    echo "(${type}_INC_PATH)" >> specificParameters
-
-    echo -n "${type}_cflgs = " >> specificParameters
-    echo -n \$ >> specificParameters
-    echo -n "(${type}_cflags) " >> specificParameters
-    echo -n \$ >> specificParameters
-    echo "(${type}_CFLAGS)" >> specificParameters
-
-    echo -n "${type}_comp  = " >> specificParameters
-    echo -n \$ >> specificParameters
-    echo -n "(${type}_cflgs) " >> specificParameters
-    echo -n \$ >> specificParameters
-    echo "(${type}_incs)" >> specificParameters
-
-    echo "" >> specificParameters
-
-    echo -n "${type}_libs  = -L. -L" >> specificParameters
-    echo -n \$ >> specificParameters
-    echo -n "(INSTALL_DIR)/lib/${type} " >> specificParameters
-    echo -n \$ >> specificParameters
-    echo "(${type}_LIB_PATH)" >> specificParameters
-
-    echo -n "${type}_lflgs = " >> specificParameters
-    echo -n \$ >> specificParameters
-    echo -n "(${type}_lflags) " >> specificParameters
-    echo -n \$ >> specificParameters
-    echo "(${type}_LFLAGS)" >> specificParameters
-
-    echo -n "${type}_link  = " >> specificParameters
-    echo -n \$ >> specificParameters
-    echo -n "(${type}_lflgs) " >> specificParameters
-    echo -n \$ >> specificParameters
-    echo "(${type}_libs)" >> specificParameters
-
-    echo "" >> specificParameters
-    echo "" >> specificParameters
-end
 echo "done"
 chmod 444 specificParameters
 
@@ -319,7 +268,7 @@ echo "/* NOTE: Do not edit! Generated by setup script! */" > specificRules
 echo "/* FILE: Specific Rules */" >> specificRules
 echo "/* AUTHOR: Jorgen Pedersen */" >> specificRules
 echo "" >> specificRules
-foreach type (${UNIX_TYPES} ${SGI_TYPES} ${VX_TYPES} ${WIN_TYPES} ${LIN_TYPES})
+foreach type (${UNIX_TYPES} ${SGI_TYPES} ${WIN_TYPES} ${LIN_TYPES})
     echo "obj/${type}/%.o: %.c" >> specificRules
     echo -n "\t" >> specificRules
     echo -n \$ >> specificRules
@@ -369,7 +318,7 @@ echo "/* NOTE: Do not edit! Generated by setup script! */" > specificTargets
 echo "/* FILE: Specific Targets */" >> specificTargets
 echo "/* AUTHOR: Jorgen Pedersen */" >> specificTargets
 echo "" >> specificTargets
-foreach type (${UNIX_TYPES} ${VX_TYPES})
+foreach type (${UNIX_TYPES})
     echo "COMMENT ${type} targets ************************" >> specificTargets
     echo "" >> specificTargets
     echo "installF.libs.${type}:: emptyrule" >> specificTargets

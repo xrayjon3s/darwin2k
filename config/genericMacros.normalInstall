@@ -94,46 +94,6 @@ SharedLibrary(name,soname,objs,arc,$(arc/**/_ldshared),$(arc/**/_lflgs))
 ModuleLibrary(name,objs,arc,$(arc/**/_ar),$(arc/**/_ranlib))
 #endif
 
-#ifndef SharedVxWorksLibrary()
-#define SharedVxWorksLibrary(name, objs, arc, comp, flgs) @@\
-$(INSTALL_DIR)/lib/arc/name: $(/**/objs:%=obj/arc/%.o) @@\
-    @if [ ! -d $(INSTALL_DIR)/lib/arc ]; then \ @@\
-        mkdir -p -m 2775 $(INSTALL_DIR)/lib/arc; \ @@\
-    fi @@\
-    comp flgs -o $@ $(objs:%=obj/arc/%.o) @@\
-    chmod 444 $@ @@\
-@@\
-installF.libs.arc:: $(INSTALL_DIR)/lib/arc/name @@\
-nukeF.libs.arc:: @@\
-    rm -rf $(objs:%=obj/arc/%.o) @@\
-    rm -rf $(INSTALL_DIR)/lib/arc/name
-#endif
-
-#ifndef SharedVxWorksModuleLibrary()
-#define SharedVxWorksModuleLibrary(name, objs, arc, comp, flgs) @@\
-$(INSTALL_DIR)/lib/arc/name: $(/**/objs:%=obj/arc/%.o) @@\
-    @if [ ! -d $(INSTALL_DIR)/lib/arc/$(MODULE) ]; then \ @@\
-        mkdir -p -m 2775 $(INSTALL_DIR)/lib/arc/$(MODULE); \ @@\
-    fi @@\
-    comp flgs -o $@ $(objs:%=obj/arc/%.o) @@\
-    chmod 444 $@ @@\
-@@\
-installF.libs.arc:: $(INSTALL_DIR)/lib/arc/$(MODULE)/name @@\
-nukeF.libs.arc:: @@\
-    rm -rf $(objs:%=obj/arc/%.o) @@\
-    rm -rf $(INSTALL_DIR)/lib/arc/$(MODULE)/name
-#endif
-
-#ifndef InstallSharedVxWorksLibrary()
-#define InstallSharedVxWorksLibrary(name, objs, arc) @@\
-SharedVxWorksLibrary(name,objs,arc,$(arc/**/_linker),$(arc/**/_lflgs))
-#endif
-
-#ifndef InstallSharedVxWorksModuleLibrary()
-#define InstallSharedVxWorksModuleLibrary(name, objs, arc) @@\
-SharedVxWorksModuleLibrary(name,objs,arc,$(arc/**/_linker),$(arc/**/_lflgs))
-#endif
-
 #ifndef Binary()
 #define Binary(name, objs, dep, indep, arc, cmp, flgs) @@\
 $(INSTALL_DIR)/bin/arc/name: $(objs:%=obj/arc/%.o) $(dep:%=$(INSTALL_DIR)/lib/arc/lib%.a) @@\

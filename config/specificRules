@@ -38,24 +38,6 @@ obj/irix62/%.o: %.cxx
 obj/irix62/%.o: %.C
 	$(irix62_c++_compiler) $(irix62_comp) -c $< -o $@
 
-obj/vx68k/%.o: %.c
-	$(vx68k_compiler) $(vx68k_comp) -c $< -o $@
-
-obj/vx68k/%.o: %.cxx
-	$(vx68k_c++_compiler) $(vx68k_comp) -c $< -o $@
-
-obj/vx68k/%.o: %.C
-	$(vx68k_c++_compiler) $(vx68k_comp) -c $< -o $@
-
-obj/vxMips/%.o: %.c
-	$(vxMips_compiler) $(vxMips_comp) -c $< -o $@
-
-obj/vxMips/%.o: %.cxx
-	$(vxMips_c++_compiler) $(vxMips_comp) -c $< -o $@
-
-obj/vxMips/%.o: %.C
-	$(vxMips_c++_compiler) $(vxMips_comp) -c $< -o $@
-
 obj/lin/%.o: %.c
 	$(lin_compiler) $(lin_comp) -c $< -o $@
 
