@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: evaluator.cxx,v 1.1 2002/01/29 05:52:33 xrayjones Exp $
+//   $Id: evaluator.cxx,v 1.2 2003/01/03 22:14:40 xrayjones Exp $
 //
 // Change history:
 //   $Log: evaluator.cxx,v $
+//   Revision 1.2  2003/01/03 22:14:40  xrayjones
+//   Fixed spurious warning
+//
 //   Revision 1.1  2002/01/29 05:52:33  xrayjones
 //   Reorganizing
 //
@@ -148,7 +151,7 @@ int evaluator::postCfgInitHook(void) {
 
   if (taskParamRecs.n > 0) {
     configuration *c = getCfg(0);
-    if (cfgs.n > 0) {
+    if (cfgs.n > 1) {
       logWarning("evaluator::postCfgInitHook");
       logPrintf("  only using task parameters from first configuration.\n");
       logPrintf("  (task parameters haven't been completely fixed for\n");
