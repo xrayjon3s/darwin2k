@@ -1,31 +1,26 @@
 Small things:
 - Fix plugins under linux--currently have to re-link executables when
-  switching between libraries.  Also, test/displayCfgGL doesn't link
-  right
+  switching between libraries. 
 - GL display:
   - Add capability to specify GL lighting via p-file
   - Add a "view all" feature
   - Figure out why Mesa crashes when drawing large objects (e.g. when
     running test/demo/walkerDemo)
 - Test OpenInventor display under Linux, now that OpenInventor is open source
-- Add code to handle screen resizes
-
-- Fix "fl_initialize" startup message
-- Use entire state vector for computing adaptive stepsize error
 
 Medium-sized things:
 - Finish GL display classes 
   - path display
   - point display
-- Find better SVD code; current code doesn't always work w/ gcc
 - Change sriController/ffController to reduce velocity/acceleration to 
   remain within torque limits
 
 
 Big things:
 - Switch from Imakefiles to autoconf/automake
-- Rewrite contact force calculation code
 - Documentation!
+- Use threads to take advantage of multiple CPUs: can do multiple sim steps
+  in parallel to speed up adaptive stepsizing
 
 Big additions:
 - Interactive robot building GUI

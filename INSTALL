@@ -9,7 +9,7 @@ CONTENTS
 
 1. INTRODUCTION
 ------------
-10/05/2000
+10/27/2000
 
 First off, let me state right out that the current installation procedure is
 kludgy.  I've been using Imakefiles rather than Makefiles, and I got the
@@ -28,7 +28,6 @@ Otherwise, see DETAILED INSTALLATION below.
 ---------
 The discussion that follows assumes that Darwin2K's top-level directory is
 ~/darwin2k; change the paths as appropriate for your system.
-
 
 1. in "config/configure", change 'topDir' to the top-level darwin2k
    directory. Note: don't use '~' in the pathname; expand it instead.
@@ -59,7 +58,7 @@ The discussion that follows assumes that Darwin2K's top-level directory is
   ./rampDemo (a rocker-bogie rover going off a ramp)
   ./rockerDemo (a rocker-suspension rover traversing terrain)
   ./rbDemo (same thing, with a rocker-bogie)
-  ../../../../bin/lin/displayCfg ff.l
+  ./displayDemo (allows you to interactively move a robot)
 
 
 2.2 IRIX
@@ -87,17 +86,17 @@ system.
 12. setenv LD_LIBRARY_PATH ~/darwin2k/lib/lin
 13. Run the demos: 
   cd ~/darwin2k/src/d2k/test/demo
-  ./armDemo.irix64 (a simple manipulator)
-  ./ffDemo.irix64 (a free-flying robot; uses dynamic simulation)
-  ./hexDemo.irix64 (a 6-legged robot bouncing around in low gravity)
-  ./rampDemo.irix64 (a rocker-bogie rover going off a ramp)
-  ./rockerDemo.irix64 (a rocker-suspension rover traversing terrain)
-  ./rbDemo.irix64 (same thing, with a rocker-bogie)
-  ./cdemo.irix64 (dynamic simulation w/ bilateral & unilateral constraints -
-                  not tested yet under irix, so beware)
-  ../../../../bin/irix64/displayCfg ff.l
-
-
+  ./armDemo (a simple manipulator)
+  ./ffDemo (a free-flying robot with 2 manipulators; uses dynamic simulation)
+  ./cdemo (dynamic simulation w/ bilateral & unilateral constraints )
+  ./hexDemo (a 6-legged robot bouncing around in low gravity w/ PID control)
+  ./rampDemo (a rocker-bogie rover going off a ramp)
+  ./rockerDemo (a rocker-suspension rover traversing terrain)
+  ./rbDemo (same thing, with a rocker-bogie)
+  ./displayDemo (allows you to interactively move a robot)
+  NOTE: if you've got Inventor installed, you can also run the inventor
+  version of each demo by appending 'IV' to the end of the script name
+  (e.g. armDemoIV instead of armDemo).
 
 
 3. DETAILED INSTALLATION INSTRUCTIONS
@@ -320,44 +319,29 @@ the right zooms in and out.  Once you've maneuvered the viewpoint around so
 that you can see things, hit the 'pause' button on the GUI to un-pause the
 simulation. 
 
-Linux:
-
   cd ~/darwin2k/src/d2k/test/demo
   ./armDemo (a simple manipulator)
+  ./cdemo (dynamic simulation w/ bilateral & unilateral constraints )
   ./ffDemo (a free-flying robot with 2 manipulators; uses dynamic simulation)
   ./hexDemo (a 6-legged robot bouncing around in low gravity w/ PID control)
   ./rampDemo (a rocker-bogie rover going off a ramp)
   ./rockerDemo (a rocker-suspension rover traversing terrain)
   ./rbDemo (same thing, with a rocker-bogie)
-  ../../../../bin/lin/displayCfg ff.l
+  ./displayDemo
 
-Irix 6.2:
+The demos above use OpenGL for display; if you want to use Inventor instead
+(and you've got Inventor installed on your system), just add 'IV' to the end
+of each script (e.g. armDemoIV instead of armDemo).
 
-  cd ~/darwin2k/src/d2k/test/demo
-  ./armDemo.irix62 
-  ./ffDemo.irix62 
-  ./hexDemo.irix62 
-  ./rampDemo.irix62 
-  ./rockerDemo.irix62 
-  ./rbDemo.irix62 
-  ../../../../bin/irix62/displayCfg ff.l
-
-Irix 6.4:
-
-  cd ~/darwin2k/src/d2k/test/demo
-  ./armDemo.irix64 
-  ./ffDemo.irix64
-  ./hexDemo.irix64 
-  ./rampDemo.irix64 
-  ./rockerDemo.irix64 
-  ./rbDemo.irix64 
-  ../../../../bin/irix64/displayCfg ff.l
-
-All of the demo files are simply scripts.  You'll notices that they all run
-one of two programs--either wtestGL or evStandaloneGL.  You can play with the
-robot files (*.l), though it's best to make copies of them--it's quite easy to
-make a robot that doesn't work!  See the tutorial for more detailed
-instructions on creating robots.   
+All of the demo files are simply scripts that in turn call the 'runDemo'
+script to autodetect the system type and run the appropriate binary.  The
+scripts run one of several binaries: evStandaloneGL (armDemo, ffDemo),
+wtestGL (hexDemo, rampDemo, rockerDemo, rbDemo), ctestGL (cdemo), or
+displayCfg (displayDemo).  You can, of course, just run the binaries directly;
+they will all print usage messages to tell you what the command-line arguments
+are. You can play with the robot files (*.l), though it's best to make copies
+of them--it's quite easy to make a robot that doesn't work!  See the tutorial
+for more detailed instructions on creating robots.    
 
 Have fun!
 

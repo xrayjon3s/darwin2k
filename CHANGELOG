@@ -1,5 +1,6 @@
 0.82.5 - October 26, 2000
 =========================
+- Demo scripts auto-detect host type
 - Adaptive stepsize based on link COMs rather than end effector positions
 - Added old SVD code back in; using newer code as backup when old code fails
 - More accurate friction models for gearheads
