@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: metrics.cxx,v 1.12 2003/01/08 23:48:46 xrayjones Exp $
+//   $Id: metrics.cxx,v 1.13 2003/02/22 00:21:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: metrics.cxx,v $
+//   Revision 1.13  2003/02/22 00:21:10  xrayjones
+//   Fixed bug in path metrics
+//
 //   Revision 1.12  2003/01/08 23:48:46  xrayjones
 //   updating
 //
@@ -103,7 +106,8 @@ void pathCompletionMetric::evaluate(evaluator *ev) {
   completion = 0;
 
   for (i = 0; i < ev->cfg->numEndPoints(); i++) {
-    if (!IS_OF_TYPE(ev->cfg->getEndPoint(i)->userData, genericPath, 1)) {
+    if (!ev->cfg->getEndPoint(i)->userData ||
+	!IS_OF_TYPE(ev->cfg->getEndPoint(i)->userData, genericPath, 1)) {
       continue;
     }
     genericPath *p = (genericPath *)(ev->cfg->getEndPoint(i)->userData);
@@ -292,7 +296,8 @@ void rotationErrorMetric::evaluate(evaluator *ev) {
   error = numPaths = 0;
   for (i = 0; i < ev->cfg->numEndPoints(); i++) {
     endPointRec *endPt = ev->cfg->getEndPoint(i);
-    if (!IS_OF_TYPE(endPt->userData, genericPath, 1)) continue;
+    if (!endPt->userData ||
+	!IS_OF_TYPE(endPt->userData, genericPath, 1)) continue;
     genericPath *p = (genericPath *)(endPt->userData);
 
     if (p) {
@@ -328,7 +333,8 @@ void positionErrorMetric::evaluate(evaluator *ev) {
   error = numPaths = 0;
   for (i = 0; i < ev->cfg->numEndPoints(); i++) {
     endPointRec *endPt = ev->cfg->getEndPoint(i);
-    if (!IS_OF_TYPE(endPt->userData, genericPath, 1)) continue;
+    if (!endPt->userData ||
+	!IS_OF_TYPE(endPt->userData, genericPath, 1)) continue;
     genericPath *p = (genericPath *)(endPt->userData);
 
     if (p) {
