@@ -3,6 +3,7 @@
 prefix=@prefix@
 exec_prefix=@exec_prefix@
 version=@VERSION@
+datadir=@datadir@
 
 usage="\
 Usage: darwin2k-config [--prefix] [--version] [--cflags] [--moddir]"
