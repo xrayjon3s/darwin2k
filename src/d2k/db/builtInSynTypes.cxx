@@ -142,6 +142,8 @@ int initializeMetricClasses(void) {
   ADD_DB_TYPE(metric, actuatorSaturationMetric, NULL);
   ADD_DB_TYPE(metric, continuousSaturationMetric, NULL);
   ADD_DB_TYPE(metric, linkDeflectionMetric, NULL);
+  ADD_DB_TYPE(metric, structuralSafetyMetric, NULL);
+  ADD_DB_TYPE(metric, wheelSlippageMetric, NULL);
 
   return 1;
 }
