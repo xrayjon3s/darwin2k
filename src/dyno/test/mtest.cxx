@@ -3,7 +3,7 @@
 #include <ddglobals.h>
 #include <dynoUser.h>
 #include <dynoAux.h>
-#include <dynoGLDisp.h>
+#include <dynoDisp.h>
 #include <paramParser.h>
 
 paramParser parser;
@@ -250,7 +250,7 @@ int timerCB(void *data, dynoTimer *tm, double currentTime,
 }
 
 int main(int argc, char *argv) {
-  dynoGLDisplay *disp;
+  dynoDisplay *disp;
   matrix M;
   vector V;
   int whichTest = numfuncs-1;
@@ -385,7 +385,7 @@ int main(int argc, char *argv) {
   }
 
   if (useDisplay) {
-    disp = (dynoGLDisplay *)initDisplay(ds, &parser);
+    disp = initDisplay(ds, &parser);
     disp->_paused = 1;
 
     while (1) {
