@@ -139,6 +139,10 @@ public:
    * be used. */
   int useDynamicSimulation;
 
+  /** indicates whether a display should be used, if compiled with display
+   * capabilities */
+  int useDisplay;
+
   MAKE_COVER_FUNCTIONS(evaluator);
   DECLARE_PARENT_CLASS(synObject);
 

@@ -83,7 +83,7 @@ inline char *copyString(const char *oldString) {
 
 /** returns the number of seconds of wall-clock time since the first call 
  * getSecs(). */
-unsigned long getSecs(void);
+double getSecs(void);
 
 /** The definitions for levels of program output.  Aside from SO_ERRORS
  * and SO_WARNINGS, these are mainly just conventions; However, in general

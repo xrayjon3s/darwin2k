@@ -53,7 +53,7 @@ extern double MECHjointConnectionDist;
 
 extern int addDisplayPolys;  
 
-int parseDynoGlobals(paramParser *p);
+int parseGlobals(paramParser *p);
 
 
 #endif /* INCdynoGlobals_h */

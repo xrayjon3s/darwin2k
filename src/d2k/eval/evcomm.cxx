@@ -37,7 +37,7 @@ static evaluatorReadyMsgData evalReadyMsg;
 static cfgMsgData cfgMsg;
 static int checkLoad = 0;
 static int killFlag = 0;
-static int lastCheckSecs = -1;
+static double lastCheckSecs = -1;
 static componentDB *compDB = NULL;
 static int debug;
 static int numTaskParamsG;
@@ -69,7 +69,7 @@ void die(void) {
 
 int checkIdle(void) {
   int busy;
-  int dt;
+  double dt;
 
   if (debug) return 0;
 

@@ -34,6 +34,7 @@ static int recordFrames = 0;
 static const char *animBaseName = "evalAnim";
 
 void evaluator::initDisplay(void) {
+  if (!useDisplay) return;
   theSynDisplay = createSynDisplay(this);
 
   if (recordFrames) {
@@ -45,6 +46,7 @@ void evaluator::initDisplay(void) {
 }
 
 void evaluator::initGUI(void) {
+  if (!useDisplay) return;
   // set up GUI
   if (!gui) gui = new evalDisplayGUI(this);
   gui->init(&metrics);
@@ -53,24 +55,28 @@ void evaluator::initGUI(void) {
 }
 
 int evaluator::usingDisplay(void) { 
-  return 1;
+  return useDisplay;
 }
 
 int evaluator::updateGUI(void) {
+  if (!useDisplay) return 0;
   if (gui) return gui->update(ds ? ds->currentTime() : 0);
   return 0;
 }
 
 void evaluator::closeGUI(void) {
+  if (!useDisplay) return;
   if (gui) delete gui;
   gui = NULL;
 }
 
 void evaluator::setPauseState(int paused) {
+  if (!useDisplay) return;
   if (gui) gui->setPauseState(paused);
 }
 
 int evaluator::updateDisplay(void) {
+  if (!useDisplay) return 0;
   if (updateGUI()) return 1;
   do {
     if (!gui->paused) {
@@ -86,6 +92,7 @@ int evaluator::updateDisplay(void) {
 }
 
 void evaluator::cleanupDisplay(void) {
+  if (!useDisplay) return;
   if (!theSynDisplay) return;
 
   theSynDisplay->saveViewpoint();
@@ -98,6 +105,24 @@ void evaluator::cleanupDisplay(void) {
   delete theSynDisplay;
 }
 
+int evaluator::parseDisplayVariables(paramParser *p) {
+  useDisplay = 1;
+  p->QGET_INT(useDisplay);
+  p->GET_INT(recordFrames);
+  p->GET_STRING(animBaseName);
+  if (recordFrames && verboseLevel >= SO_INFO) {
+    logPrintf("Recording frames: basename = %s\n", animBaseName);
+    fflush(stdout);
+  }
+  return 1;
+}
+
+synDisplay *createSynDisplay(evaluator *ev) {
+  theSynDisplay = initDisplay(ev, ev->cfg, &EVparser);
+  return theSynDisplay;
+}
+
+
 static void puntButtonCB(FL_OBJECT *obj, long argument) {
   evalDisplayGUI *gui = (evalDisplayGUI *)argument;
   gui->punt = 1;
@@ -208,20 +233,6 @@ void evalDisplayGUI::setPauseState(int Paused) {
 void evalDisplayGUI::close(void) {
 }
 
-synDisplay *createSynDisplay(evaluator *ev) {
-  theSynDisplay = initDisplay(ev, ev->cfg, &EVparser);
-  return theSynDisplay;
-}
-
-int evaluator::parseDisplayVariables(paramParser *p) {
-  p->GET_INT(recordFrames);
-  p->GET_STRING(animBaseName);
-  if (recordFrames && verboseLevel >= SO_INFO) {
-    logPrintf("Recording frames: basename = %s\n", animBaseName);
-    fflush(stdout);
-  }
-  return 1;
-}
 
 
 

@@ -9,7 +9,7 @@ int dsVerboseLevel = 0;
 int mechVerboseLevel = 0;
 int dynamicVerboseLevel = 0;
 int svalVerboseLevel = 0;
-int constraintVerboseLevel = -5;
+int constraintVerboseLevel = 0;
 int constraintBreakpoint = -1080;
 int intersectVerboseLevel = 0;
 int contactVerboseLevel = 0;
@@ -74,3 +74,8 @@ double fov = 70.0;
 double backgroundR = 0.0;
 double backgroundG = 0.0;
 double backgroundB = 0.0;
+
+#dynamicSystem
+int verboseLevel = 3;
+
+

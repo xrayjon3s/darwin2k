@@ -50,6 +50,7 @@ evaluator::evaluator(void) {
   startPaused = 0;
   verboseLevel = SO_WARNINGS;
   gravity = triple(0, 0, 0);
+  useDisplay = 1; 
   useGravity = 1;
   useDynamicSimulation = 0;
 }

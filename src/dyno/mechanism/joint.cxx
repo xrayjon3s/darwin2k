@@ -573,6 +573,7 @@ int joint::setOffset(int newOffset) {
       accS[0]->clear();
       accS[0]->flags[offset+1] = 1;
       accS[0]->v[offset+1] = 1;
+      accS[0]->updateFlags();
     }
     break;
 
@@ -583,6 +584,7 @@ int joint::setOffset(int newOffset) {
 	  accS[i]->clear();
 	  accS[i]->flags[offset+i+1] = 1;
 	  accS[i]->v[offset+i+1] = 1;
+	  accS[i]->updateFlags();
 	}
       }
     }
@@ -620,6 +622,7 @@ int joint::createEquations(void) {
   case REVOLUTE:
     accS[0]->flags[offset+1] = 1;
     accS[0]->v[offset+1] = 1;
+    accS[0]->updateFlags();
 
     *l1->omegaDotS = (*accS[0] * axis[0] + omegaDotTerms);
 
@@ -636,6 +639,7 @@ int joint::createEquations(void) {
   case PRISMATIC:
     accS[0]->flags[offset+1] = 1;
     accS[0]->v[offset+1] = 1;
+    accS[0]->updateFlags();
 
     *l1->vDotS = (axis[0] * (*accS[0])) + vDotTerms;
 
@@ -653,6 +657,10 @@ int joint::createEquations(void) {
     accS[0]->flags[offset+1] = 1;
     accS[1]->flags[offset+2] = 1;
     accS[2]->flags[offset+3] = 1;
+
+    accS[0]->updateFlags();
+    accS[1]->updateFlags();
+    accS[2]->updateFlags();
 
     accS[0]->v[offset+1] = 1;
     accS[1]->v[offset+2] = 1;

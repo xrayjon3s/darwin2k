@@ -36,6 +36,9 @@ int useDisplay = 0;
 
 int main(int argc, char *argv[]) {
   char hostName[100];
+  double start, end, elapsed;
+  double evalStart, evalEnd;
+  int numEvals = 0;
 
   initializeDB(initializeEvalDB);
 
@@ -54,10 +57,20 @@ int main(int argc, char *argv[]) {
     logPrintf("Failed to initialize evaluator.  Exiting.\n");
     exit(-1);
   }
+  evalStart = getSecs();
   while (!receiveKillMessage()) {
     if (sendReadyMessage(ev)) {
       ddStatusFlag = DD_OK;
+      start = getSecs();
       ev->evaluateConfiguration();
+      end = getSecs();
+      numEvals++;
+      logPrintf("[%d] evaluation time: %.3sf\n", numEvals, end-start);
+      elapsed += end-start;
+      logPrintf("average time per eval: %.3sf\n", elapsed/numEvals);
+      logPrintf("duty cycle: %.1fs / %.1fs = %.3f%\n",
+		elapsed, end-evalStart, elapsed / (end-evalStart));
+		
       sendResultMessage(ev);
     }
   } 

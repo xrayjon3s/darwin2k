@@ -246,9 +246,14 @@ int doEvaluation(evaluator *ev, configuration *cfg) {
     return 0;
   }
 
+  double start = getSecs();
   ev->evaluateConfiguration();
+  double end = getSecs();
+
+  
+  
   if (ev->verboseLevel >= SO_INFO) {
-    logPrintf("finished evaluation.\n");
+    logPrintf("finished evaluation: %.3f seconds\n", end-start);
   }
     
   for (int i = 0; i < ev->metrics.n; i++) {

@@ -1,6 +1,6 @@
-#define D2K_INTERNAL 
+#define D2K_INTERNAL  
 #include <systemIncs.h>
-#include <ddglobals.h>
+#include <dynoGlobals.h>
 #include <dynoUser.h>
 #include <dynoAux.h>
 #include <dynoDisp.h>
@@ -309,6 +309,8 @@ int main(int argc, char *argv[]) {
     logPrintf("  couldn't parse %p.\n", pfile);
     exit(-1);
   }
+
+  parseGlobals(&parser);
 
   if (parser.pushContext("dynamicSystem")) {
     ds->readParams(&parser);

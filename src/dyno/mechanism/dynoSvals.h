@@ -35,6 +35,8 @@
 // enabled (a bunch of printfs and a slight performance hit) or 0 if not
 #define DYNO_SVAL_DEBUG 0   
 
+#define DYNO_SVAL_CHECKS 1
+
 class triple;
 class matrix;
 class ptrList;
@@ -102,7 +104,12 @@ class ptrList;
 class svAtom {
   friend svTripleResult;
 protected:
-  virtual ~svAtom(void) { if (flags && myMem) delete [] flags; }
+  virtual ~svAtom(void) { 
+    if (myMem) {
+      if (flags) delete [] flags; 
+      if (vars) delete [] vars; 
+    }
+  }
   int refCnt;
   svAtom &operator=(svAtom &other) {
     // this is here to *prevent* copies from happening.
@@ -113,8 +120,11 @@ public:
   int n, max, dirty, myMem;
   const char *name;
   char *flags;
+  int *vars;
 
-  svAtom(void) { refCnt = 0; dirty = 1; name = NULL; flags = NULL; }
+  svAtom(void) { 
+    refCnt = 0; dirty = 1; name = NULL; flags = NULL; vars = NULL;
+  }
 
   int numRefs(void) { return refCnt; }
   void ref(void) { refCnt++; }
@@ -130,8 +140,9 @@ public:
   }
 
   virtual void eval(int onlyConst = 0) { dirty = 0; }
-  virtual int updateFlags(void) { dirty = 0; return 1; }
+  virtual int updateFlags(void) { dirty = 0; computeVars(); return 1; }
   virtual int resize(int newSize) = 0; // returns 1 if array pointers changed
+  virtual int computeVars(void);
 
   virtual void printVal(void) { 
     logPrintf("error: no printVal() method.\n");
@@ -170,7 +181,12 @@ public:
   }
   virtual void setDirtyFlag(void) { dirty = 1; }
 
-  void clearFlags(void) { if (flags) bzero(flags, n*sizeof(char)); }
+  void clearFlags(void) { 
+    if (flags) {
+      bzero(flags, n*sizeof(char)); 
+      vars[0] = -1;
+    }
+  }
   void copyFlags(svAtom *s) {
     if (s->flags) bcopy(s->flags, flags, n*sizeof(char));
     else bzero(flags, n*sizeof(char));
@@ -181,16 +197,7 @@ public:
       if (s->flags[i]) flags[i] = 1;
     }
   }
-  void checkFlags(void) {
-    int i;
-    for (i = 0; i < n; i++) {
-      if (flags && flags[i]) break;
-    }
-    if (i == n) {
-      printName();
-      logPrintf(" - no flags set!\n");
-    }
-  }
+  int checkFlags(void);
 };
 
 inline int setDirtyFlag2(svAtom *parent, svAtom *s, int val) {
@@ -332,9 +339,11 @@ protected:
     if (s && s->dirty) {
       int retval = s->updateFlags();
       copyFlags(s);
+      computeVars();
       return retval;
     }
     copyFlags(s);
+    computeVars();
     return 1;
   }
 
@@ -389,9 +398,11 @@ protected:
     if (s && s->dirty) {
       int retval = s->updateFlags();
       copyFlags(s);
+      computeVars();
       return retval;
     }
     copyFlags(s);
+    computeVars();
     return 1;
   }
 
@@ -422,7 +433,7 @@ public:
 #endif
       s->unref(); 
     }
-    s = &other; s->ref(); v = other.v; flags = other.flags;
+    s = &other; s->ref(); v = other.v; flags = other.flags; vars = other.vars;
     return *this;
   }
 
@@ -452,7 +463,11 @@ public:
     if (s && s->dirty) {
       s->updateFlags(); 
     }
-    if (s) flags = s->flags;
+    if (s) {
+      flags = s->flags;
+      vars = s->vars;
+    }
+    computeVars();
     return retval;
   }
 
@@ -513,6 +528,7 @@ public:
     flags[0] = 1;
     if (Sign) sign = 1;
     else sign = 0;
+    computeVars();
   }
 
   virtual void eval(int onlyConst = 0);
@@ -533,6 +549,7 @@ public:
     }
     copyFlags(s);
     flags[0] = 1;
+    computeVars();
     return 1;
   }
 };
@@ -558,6 +575,7 @@ public:
     s = S; s2 = S2; s->ref(); s2->ref();
     copyFlags(s);
     unionFlags(s2);
+    computeVars();
   }
 
   virtual void eval(int onlyConst = 0);
@@ -584,6 +602,7 @@ public:
     if (s2 && s2->dirty) retval &= s2->updateFlags();
     copyFlags(s);
     unionFlags(s2);
+    computeVars();
 
     return retval;
   }
@@ -604,6 +623,7 @@ public:
   svScalarMultiplication(svScalar *S, double *D) : svScalarOp(S->n) { 
     s = S; d = D; s->ref();
     copyFlags(s);
+    computeVars();
   }
 
   virtual void eval(int onlyConst = 0);
@@ -619,6 +639,7 @@ public:
   svDotProduct(svTriple *S, triple *T) : svScalarOp(S->n) { 
     s = S; t = T; s->ref();
     copyFlags(s);
+    computeVars();
   }
 
   virtual void eval(int onlyConst = 0);
@@ -634,6 +655,7 @@ public:
   svMultOp1(svTriple *S, double *D) : svTripleOp(S->n) { 
     s = S; d = D; s->ref(); 
     copyFlags(s);
+    computeVars();
   }
   virtual void eval(int onlyConst = 0);
   virtual void printExpr(void);
@@ -648,6 +670,7 @@ public:
   svMultOp2(triple *T, svScalar *S) : svTripleOp(S->n) { 
     t = T; s = S; s->ref();
     copyFlags(s);
+    computeVars();
   }
   virtual void eval(int onlyConst = 0);
   virtual void printExpr(void);
@@ -662,6 +685,7 @@ public:
   svDivOp(svTriple *S, double *D) : svTripleOp(S->n) { 
     s = S; d = D; s->ref(); 
     copyFlags(s);
+    computeVars();
   }
   virtual void eval(int onlyConst = 0);
   virtual void printExpr(void);
@@ -678,6 +702,7 @@ public:
   svTripleBinOp(svTriple *S, triple *T) : svTripleOp(S->n) { 
     t = T; s = S; s->ref();
     copyFlags(s);
+    computeVars();
   }
 };
 
@@ -707,6 +732,7 @@ public:
 
   svTripleAdd(svTriple *S, triple *T) : svTripleBinOp(S, T) { 
     flags[0] = 1;
+    computeVars();
   }
 
   virtual void eval(int onlyConst = 0);
@@ -714,6 +740,7 @@ public:
   virtual int updateFlags(void) {
     int retval = svTripleBinOp::updateFlags();
     flags[0] = 1;
+    computeVars();
     return retval;
   }
 };
@@ -724,6 +751,7 @@ public:
 
   svTripleSub(svTriple *S, triple *T) : svTripleBinOp(S, T) { 
     flags[0] = 1;
+    computeVars();
   }
 
   virtual void eval(int onlyConst = 0);
@@ -731,6 +759,7 @@ public:
   virtual int updateFlags(void) {
     int retval = svTripleBinOp::updateFlags();
     flags[0] = 1;
+    computeVars();
     return retval;
   }
 };
@@ -748,6 +777,7 @@ public:
   virtual int updateFlags(void) {
     int retval = svTripleBinOp::updateFlags();
     flags[0] = 1;
+    computeVars();
     return retval;
   }
 };
@@ -774,7 +804,7 @@ public:
 
   svTripleBinOp2(svOpEnum Op, svTriple *A, svTriple *B) : svTripleOp(B->n) { 
     op = Op; s = A; s2 = B; s->ref(); s2->ref();
-    computeFlags();
+    computeFlagsAndVars();
   }
   
 
@@ -785,7 +815,7 @@ public:
     setDirtyFlag2(this, s, 1);
     setDirtyFlag2(this, s2, 1);
   }
-  void computeFlags(void);
+  void computeFlagsAndVars(void);
 
   virtual int updateFlags(void) {
 #if DYNO_SVAL_DEBUG
@@ -802,7 +832,7 @@ public:
     int retval = 1;
     if (s && s->dirty) retval = s->updateFlags();
     if (s2 && s2->dirty) retval &= s2->updateFlags();
-    computeFlags();
+    computeFlagsAndVars();
     return retval;
   }
 
@@ -822,6 +852,7 @@ public:
   svTripleMatrixMult(matrix *M, svTriple *S) : svTripleOp(S->n) { 
     s = S; m = M; s->ref();
     copyFlags(s);
+    computeVars();
   }
 
   virtual void eval(int onlyConst = 0);

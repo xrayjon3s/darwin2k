@@ -34,8 +34,11 @@ int parseDDGlobals(paramParser *p) {
   return 1;
 }
 
-unsigned long getSecs(void) {
-  if (!timeInitialized) time0 = time(NULL);
+double getSecs(void) {
+  if (!timeInitialized) {
+    time0 = time(NULL);
+    timeInitialized = 1;
+  }
   time_t t = time(NULL);
   return difftime(t, time0);
 }

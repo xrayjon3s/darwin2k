@@ -1207,6 +1207,8 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
   int givingUpIdx = -1;
   int noUchange = 0;
 
+  if (timeout < 20) timeout = 20;
+
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("driveToZero()\n");
   }

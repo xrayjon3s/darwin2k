@@ -1,6 +1,6 @@
 d2klib_LIBRARIES = libdyno.a
 libdyno_a_SOURCES = \
-	volInt.cxx\
+	svals.cxx\
 	constraint.cxx\
 	contactor.cxx\
 	link.cxx\
@@ -14,11 +14,11 @@ libdyno_a_SOURCES = \
         mpoly.cxx\
 	part.cxx\
 	connections.cxx\
-	svals.cxx\
 	joint.cxx\
 	csolve.cxx\
 	influence.cxx\
-	dynoGlobals.cxx
+	dynoGlobals.cxx\
+	volInt.cxx
 
 d2kinclude_HEADERS = \
 	dyno.h\

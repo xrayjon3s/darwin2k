@@ -1003,6 +1003,8 @@ int mechanism::setOffset(int newOffset) {
     }
     break;
   }
+  if (xDotDot) xDotDot->updateFlags();
+  if (omegaDot) omegaDot->updateFlags();
 
   dynamicsFlagsDirty = 1;
   dynamicsDirty = 1;

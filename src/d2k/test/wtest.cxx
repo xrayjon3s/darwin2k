@@ -241,7 +241,7 @@ void main(int argc, char *argv[]) {
 
   double t = 0;
 
-  clock_t start = clock();
+  double start = getSecs();
 
   printf("starting.\n");
   fflush(stdout);
@@ -264,9 +264,9 @@ void main(int argc, char *argv[]) {
     if (useDisplay && ev->updateDisplay()) exit(-1);
   }
 
-  clock_t end = clock();
+  double end = getSecs();
 
-  printf("elapsed: %g\n", (end-start)/(double)CLOCKS_PER_SEC);
+  printf("elapsed: %g\n", end-start);
   if (useDisplay) ev->cleanupDisplay();
   ev->cleanup();
   delete cfg;
