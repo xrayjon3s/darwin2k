@@ -23,26 +23,54 @@
 #ifndef INCsvdSupport_h
 #define INCsvdSupport_h
 
+/** @name svd.h
+ * @memo Header file for SVD, LUD, and support functions
+ */
+//@{
+
 extern int ludVerboseLevel;
 extern int nullspaceVerboseLevel;
 
+/// Sets the minimum singular value that should considered OK
 void setMinSV(double s);
+
+/// Solves the system Ax = b using SVD.
 int doSVD(const matrix &A, vector &x, 
 	  const vector &b, int *rank = NULL, double *omega = NULL,
 	  matrix *nullSpace = NULL, const int *unusedRows = NULL, 
 	  const int *unusedCols = NULL);
+
+// no longer used
 int doSVD2(const matrix &A11, const matrix &A12, const matrix &A2,
 	   vector &x, const vector &b1, const vector &b2,
 	   const int *unused);
+
+/** Stores the pseudoinverse of 'A' in 'inv'.  Returns 1 on success, 0 on 
+ * failure
+ */
 int pseudoInverse(const matrix &A, matrix &inv);
+
+/** Stores the basis vectors of the Nullspace of A into NS, resizing NS
+ * as necessary.
+ */
 int findNullspace(const matrix &A, matrix &NS,
 		  int *unusedRows = NULL, int *unusedCols = NULL);
 
+/** Solves the system Ax = b using an LU decomposition 
+ */
 int doLUD(const matrix &A, vector &x, const vector &b, 
 	  const int *unused = NULL);
 
+/** Frees matrices used during multiple calls to doSVD, which tries to
+ * recycle matrices to reduce memory fragmentation
+ */
 void freeSVDList(void);
+
+/** Frees matrices used during multiple calls to doLUD, which tries to
+ * recycle matrices to reduce memory fragmentation
+ */
 void freeLUDList(void);
 
+//@}
 
 #endif /* INCsvdSupport_h */

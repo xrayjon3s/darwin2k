@@ -23,6 +23,19 @@
 #ifndef INCmathClasses_h
 #define INCmathClasses_h
 
+/*MAKEDOC++ */
+
+/** @name Math classes
+ * @memo mathClasses.h - Classes and routines for matrices, vectors, 
+ * quaternions, and the like.
+ */
+
+//@{
+//@Include: matrix.h
+//@Include: matrixAux.h
+//@Include: svd.h
+//@}
+
 #ifdef D2K_INTERNAL
 # include <matrix.h>
 # include <matrixAux.h>
@@ -30,5 +43,6 @@
 # include <darwin2k/matrix.h>
 # include <darwin2k/matrixAux.h>
 #endif
+
 
 #endif /* INCmathClasses_h */

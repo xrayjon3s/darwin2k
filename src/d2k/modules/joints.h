@@ -29,9 +29,7 @@
 # include <darwin2k/components.h>
 #endif
 
-/*MAKEDOC++ */
-
-/** @name links.h
+/** @name joints.h
  * @memo Darwin2k modules for joints without component properties.
  * @see componentJoints.h
  */

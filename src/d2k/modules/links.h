@@ -29,8 +29,6 @@
 # include <darwin2k/components.h>
 #endif
 
-/*MAKEDOC++ */
-
 /** @name links.h
  * @memo Darwin2k modules for links (internal robot parts with no degrees
  * of freedom)

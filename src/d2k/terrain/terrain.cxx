@@ -263,3 +263,69 @@ int terrainModel::removeTerrainShape(mpoly *mp) {
   return 1;
 }
 
+
+//////////////////////////////////////////////////////////////////////
+// terrainMaterial
+//////////////////////////////////////////////////////////////////////
+
+//////////////////////////////////////////////////////////////////////
+// 
+// int terrainMaterial::readParams(paramParser *p)
+// 
+//////////////////////////////////////////////////////////////////////
+
+int terrainMaterial::readParams(paramParser *p) {
+  int retval = 1;
+
+  retval &= p->GET_ENUM(materialType);
+  retval &= p->GET_DOUBLE(grainSize);
+  retval &= p->GET_DOUBLE(bulkDensity);
+  retval &= p->GET_DOUBLE(cohesion);
+  retval &= p->GET_DOUBLE(internalFriction);
+  
+  if (!retval) {
+    logError("terrainMaterial::readParams");
+    logPrintf("  one or more required parameters was missing\n");
+    return 0;
+  }
+  
+  if (materialType != terrainMaterial::ROCK) {
+    retval &= p->GET_DOUBLE(Nc);
+    retval &= p->GET_DOUBLE(Ng);
+    retval &= p->GET_DOUBLE(Nq);
+  }
+
+  return retval;
+}
+
+//////////////////////////////////////////////////////////////////////
+// 
+// terrainMaterial::computeDerivedConstants(double gravity)
+// 
+//////////////////////////////////////////////////////////////////////
+
+void terrainMaterial::computeDerivedConstants(double gravity) {
+  cNc = cohesion*1000*Nc;
+  gamma = bulkDensity*gravity;
+}
+
+//////////////////////////////////////////////////////////////////////
+// 
+// double terrainMaterial::computeSinkage(double force, double width, 
+//                                        double area)
+// 
+//////////////////////////////////////////////////////////////////////
+
+double terrainMaterial::computeSinkage(double force, double width, 
+				       double area) {
+  // p = c*Nc + (gamma*zw)*Nq + 0.5*width*gamma*Ng
+
+  double zw = (force/area - cNc - 0.5*width*gamma*Ng)/(gamma*Nq);
+  if (zw < 0) zw = 0;
+
+  return zw;
+}
+
+
+
+

@@ -25,8 +25,6 @@
 
 // FINISH - doc++ bug somewhere
 
-/*MAKEDOC++ */
-
 //######################################################################
 /** @name matrix.h
  * @memo Matrix, vector, triple, and quaternion routines.
@@ -48,13 +46,13 @@ class vector;
 class triple;
 class matrix;
 
-#define MATRIX_SPACE 16
 #define VECTOR_SPACE 6
 #define MATRIX_TOL 1e-9
-
+#define MATRIX_SPACE 16
 #define USE_MATRIX_CHECKS 0
 
-/// class for representing cartesian 3-space positions and directions 
+/** class for representing cartesian 3-space positions and directions.
+ */ 
 class triple {
 public:
   /// x, y, and z components
@@ -116,74 +114,27 @@ public:
 
   //@}
 
-  /// @name friend functions and overloaded operators
-  //@{
-
-  /// returns the length of a triple
   friend double abs(const triple &v);
-
-  /// returns the square of the length of a triple
   friend double sqr(const triple &v);
-
-  /// returns a v/abs(v)
   friend triple normalize(const triple &v);
-
-  /// returns the z component of cross(t1, t2)
   friend double crossz(const triple &t1, const triple &t2);
-
-  /// negation
   friend triple operator-(const triple &v);
-
-  /// addition
   friend triple operator+(const triple &v1, const triple &v2);
-
-  /// subtraction
   friend triple operator-(const triple &v1, const triple &v2);
-
-  /// cross product
   friend triple operator^(const triple &v1, const triple &v2); 
-
-  /// dot product
   friend double operator*(const triple &v1, const triple &v2); 
-
-  /// scalar multiplication
   friend triple operator*(const triple &v, double d);
-
-  /// scalar multiplication
   friend triple operator*(double d, const triple &v);
-
-  /// scalar division
   friend triple operator/(const triple &v, double d);
-
-  /// matrix multiplication, returning m*t.  m must be 3x3
   friend triple operator *(const matrix &m, const triple &t);
-
-  /// matrix multiplication, returning transpose(t)*m.  m must be 3x3
   friend triple operator *(const triple &t, const matrix &m);
-
-  /** homogeneous matrix multiplication.  t's w coordinate is assumed
-   * to be 1. */
   friend triple operator *(const tmatrix &m, const triple &t);
-
-  /// addition
   friend triple &vadd(triple &r, const triple &v1, const triple &v2);
-
-  /// subtraction
   friend triple &vsub(triple &r, const triple &v1, const triple &v2);
-
-  /// cross product
   friend triple &vcross(triple &r, const triple &v1, const triple &v2);
-
-  /// outer product
   friend int outerProduct(matrix &result, const triple &v1, const triple &v2);
-  
-  /// element multiplication (i.e. r(i) = v1(i) * v2(i))
   friend triple &vmult(triple &r, const triple &v1, const triple &v2);
-
-  /// element multiplication (i.e. r(i) = v1(i) / v2(i))
   friend triple &vdiv(triple &r, const triple &v1, const triple &v2);
-
-  //@}
 };
 
 
@@ -470,42 +421,17 @@ public:
   quaternion operator~(void) const;
   //@}
   
-  ///@name Friend functions and overloaded operators
-  //@{
-  /// returns a normalized copy of q
   friend quaternion normalize(const quaternion &q);
-
-  /// addition operator
   friend quaternion operator+(const quaternion &q1, const quaternion &q2);
-
-  /// subtraction operator
   friend quaternion operator-(const quaternion &q1, const quaternion &q2);
-
-  /** multplies two quaternions in that funky quaternion way.  See the
-   * source code if you're interested in the actual operations. */
   friend quaternion operator*(const quaternion &q1, const quaternion &q2);
-
-  /// adds the quaternion (0, t) to q
   friend quaternion operator*(const quaternion &q, const triple &t);
-
-  /// multiplies the quaternion (0, t) by q
   friend quaternion operator*(const triple &t, const quaternion &q);
-
-  /// scalar multiplication operator
   friend quaternion operator*(const quaternion &q, double d);
-
-  /// scalar multiplication operator
   friend quaternion operator*(double d, const quaternion &q);
-
-  /// scalar division operator
   friend quaternion operator/(const quaternion &q, double d);
-
-  /// returns the magnitude of the quatenrion
   friend double abs(const quaternion &q);
-
-  /// returns the square of the magnitude of the quaternion
   friend double sqr(const quaternion &q);
-  //@}
 };
 
 
@@ -1005,133 +931,10 @@ inline void triple::normalize(void) {
   v[0] /= l; v[1] /= l; v[2] /= l;
 }
 
-// output: the magnitude of the triple */
-inline double abs(const triple &v) {
-  return sqrt(v(0)*v(0) + v(1)*v(1) + v(2)*v(2));
-}
-
-// output: the squared magnitude of the triple */
-inline double sqr(const triple &v) {
-  return v(0)*v(0) + v(1)*v(1) + v(2)*v(2);
-}
-
-// input: two triples
-// output: the triple sum of the two triples
-inline triple operator+(const triple &v1, const triple &v2) {
-  return triple(v1(0)+v2(0), v1(1)+v2(1), v1(2)+v2(2));
-}
-
-// input: two triples
-// output: the triple resulting from v1-v2
-inline triple operator-(const triple &v1, const triple &v2) {
-  return triple(v1(0)-v2(0), v1(1)-v2(1), v1(2)-v2(2));
-}
-
-// input: a triple
-// output: a triple of the same direction but opposite magnitude
-inline triple operator-(const triple &v) {
-  return triple(-v(0), -v(1), -v(2));
-}
-
 // input: a triple
 // output: a triple of the same direction but opposite magnitude
 inline void triple::negate(void) {
   v[0] = -v[0]; v[1] = -v[1]; v[2] = -v[2];
-}
-
-// input: two triples
-// output: the dot product of the input triples
-inline double operator*(const triple &v1, const triple &v2) {
-  return v1(0)*v2(0) + v1(1)*v2(1) + v1(2)*v2(2);
-}
-
-// input: two triples
-// output: the cross product of the input triples
-inline triple operator^(const triple &v1, const triple &v2) {
-  return triple(v1(1)*v2(2) - v2(1)*v1(2),
-		v1(2)*v2(0) - v2(2)*v1(0),
-		v1(0)*v2(1) - v2(0)*v1(1));
-}
-
-// input: two triples
-// output: the z component of the cross product of the input triples
-inline double crossz(const triple &v1, const triple &v2) {
-  return v1(0)*v2(1) - v2(0)*v1(1);
-}
-
-// input: two triples
-// output: the triple resulting from v1+v2
-inline triple &vadd(triple &res, const triple &v1, const triple &v2) {
-  res(0) = v1(0)+v2(0);
-  res(1) = v1(1)+v2(1);
-  res(2) = v1(2)+v2(2);
-  return res;
-}
-
-// input: two triples
-// output: the triple resulting from v1-v2
-inline triple &vsub(triple &res, const triple &v1, const triple &v2) {
-  res(0) = v1(0)-v2(0);
-  res(1) = v1(1)-v2(1);
-  res(2) = v1(2)-v2(2);
-  return res;
-}
-
-inline triple &vcross(triple &res, const triple &v1, const triple &v2) {
-  res(0) = v1(1)*v2(2) - v2(1)*v1(2);
-  res(1) = v1(2)*v2(0) - v2(2)*v1(0);
-  res(2) = v1(0)*v2(1) - v2(0)*v1(1);
-  return res;
-}
-
-inline triple &vmult(triple &r, const triple &v1, const triple &v2) {
-  r(0) = v1(0)*v2(0);
-  r(1) = v1(1)*v2(1);
-  r(2) = v1(2)*v2(2);
-
-  return r;
-}
-
-inline triple &vdiv(triple &r, const triple &v1, const triple &v2) {
-  r(0) = v1(0)/v2(0);
-  r(1) = v1(1)/v2(1);
-  r(2) = v1(2)/v2(2);
-
-  return r;
-}
-
-// input: a triple and a double
-// output: a triple equal to the input triple multiplied by the scalar
-//         input value d
-inline triple operator*(const triple &v, double d) {
-  return triple(v(0)*d, v(1)*d, v(2)*d);
-}
-
-// input: a triple and a double
-// output: a triple equal to the input triple multiplied by the scalar
-//         input value d
-inline triple operator*(double d, const triple &v) {
-  return triple(v(0)*d, v(1)*d, v(2)*d);
-}
-
-// input: a triple and a double
-// output: a triple equal to the input triple divided by the scalar
-//         input value d
-// assumptions: the double must not be equal to zero
-// on error: returns a zero triple 
-inline triple operator/(const triple &v, double d) {
-  return triple(v(0)/d, v(1)/d, v(2)/d);
-}
-
-// input: an instance of a triple
-// output: a triple of length 1 which points in the same direction as
-//         the input triple
-// assumptions: at least one coordinate of the input triple must be
-//              nonzero
-// on error: returns the zero triple
-inline triple normalize(const triple &v) {
-  register double l = abs(v);
-  return v/l;
 }
 
 // triple Member function overloaded operators 
@@ -1197,6 +1000,126 @@ inline triple &triple::operator/=(double d) {
 inline void triple::print(FILE *outfile) const {
   fprintf(outfile, "(%f %f %f)", v[0], v[1], v[2]);
 }
+
+
+/// @name triple friend functions
+//@{
+
+/// returns the length of a triple
+inline double abs(const triple &v) {
+  return sqrt(v(0)*v(0) + v(1)*v(1) + v(2)*v(2));
+}
+
+/// returns the square of the length of a triple
+inline double sqr(const triple &v) {
+  return v(0)*v(0) + v(1)*v(1) + v(2)*v(2);
+}
+
+/// vector addition
+inline triple operator+(const triple &v1, const triple &v2) {
+  return triple(v1(0)+v2(0), v1(1)+v2(1), v1(2)+v2(2));
+}
+
+/// vector subtraction
+inline triple operator-(const triple &v1, const triple &v2) {
+  return triple(v1(0)-v2(0), v1(1)-v2(1), v1(2)-v2(2));
+}
+
+/// negation operator for triples
+inline triple operator-(const triple &v) {
+  return triple(-v(0), -v(1), -v(2));
+}
+
+/// dot product
+inline double operator*(const triple &v1, const triple &v2) {
+  return v1(0)*v2(0) + v1(1)*v2(1) + v1(2)*v2(2);
+}
+
+/// cross product
+inline triple operator^(const triple &v1, const triple &v2) {
+  return triple(v1(1)*v2(2) - v2(1)*v1(2),
+		v1(2)*v2(0) - v2(2)*v1(0),
+		v1(0)*v2(1) - v2(0)*v1(1));
+}
+
+/// returns the z component of cross(t1, t2)
+inline double crossz(const triple &v1, const triple &v2) {
+  return v1(0)*v2(1) - v2(0)*v1(1);
+}
+
+/// vector addition
+inline triple &vadd(triple &res, const triple &v1, const triple &v2) {
+  res(0) = v1(0)+v2(0);
+  res(1) = v1(1)+v2(1);
+  res(2) = v1(2)+v2(2);
+  return res;
+}
+
+/// vector subtraction
+inline triple &vsub(triple &res, const triple &v1, const triple &v2) {
+  res(0) = v1(0)-v2(0);
+  res(1) = v1(1)-v2(1);
+  res(2) = v1(2)-v2(2);
+  return res;
+}
+
+/// cross-product
+inline triple &vcross(triple &res, const triple &v1, const triple &v2) {
+  res(0) = v1(1)*v2(2) - v2(1)*v1(2);
+  res(1) = v1(2)*v2(0) - v2(2)*v1(0);
+  res(2) = v1(0)*v2(1) - v2(0)*v1(1);
+  return res;
+}
+
+/// element multiplication
+inline triple &vmult(triple &r, const triple &v1, const triple &v2) {
+  r(0) = v1(0)*v2(0);
+  r(1) = v1(1)*v2(1);
+  r(2) = v1(2)*v2(2);
+
+  return r;
+}
+
+/// element division
+inline triple &vdiv(triple &r, const triple &v1, const triple &v2) {
+  r(0) = v1(0)/v2(0);
+  r(1) = v1(1)/v2(1);
+  r(2) = v1(2)/v2(2);
+
+  return r;
+}
+
+/// scalar multiplication
+inline triple operator*(const triple &v, double d) {
+  return triple(v(0)*d, v(1)*d, v(2)*d);
+}
+
+/// scalar multiplication
+inline triple operator*(double d, const triple &v) {
+  return triple(v(0)*d, v(1)*d, v(2)*d);
+}
+
+/// scalar division
+inline triple operator/(const triple &v, double d) {
+  return triple(v(0)/d, v(1)/d, v(2)/d);
+}
+
+/// returns a v/abs(v)
+inline triple normalize(const triple &v) {
+  register double l = abs(v);
+  return v/l;
+}
+
+/// matrix multiplication, returning m*t.  m must be 3x3
+triple operator *(const matrix &m, const triple &t);
+
+/// matrix multiplication, returning transpose(t)*m.  m must be 3x3
+triple operator *(const triple &t, const matrix &m);
+
+/// outer product
+int outerProduct(matrix &result, const triple &v1, const triple &v2);
+
+//@}
 
 
 //######################################################################
@@ -1304,22 +1227,6 @@ inline vector &vector::operator=(double d) {
   return *this;
 }
 
-// output: the magnitude of the vector */
-inline double abs(const vector &v) {
-  double sum = 0;
-
-  for (int i = 0; i < v.n; i++) sum += v.ptr[i]*v.ptr[i];
-  return sqrt(sum);
-}
-
-// output: the squared magnitude of the vector */
-inline double sqr(const vector &v) {
-  double sum = 0;
-
-  for (int i = 0; i < v.n; i++) sum += v.ptr[i]*v.ptr[i];
-  return sum;
-}
-
 inline void vector::normalize(void) {
   double l = abs(*this);
   for (int i = 0; i < n; i++) ptr[i] /= l;
@@ -1327,180 +1234,6 @@ inline void vector::normalize(void) {
 
 inline void vector::negate(void) {
   for (int i = 0; i < n; i++) ptr[i] = -ptr[i];
-}
-
-// input: an instance of a vector
-// output: a vector of length 1 which points in the same direction as
-//         the input vector
-// assumptions: at least one coordinate of the input vector must be
-//              nonzero
-// on error: returns the zero vector
-inline vector normalize(const vector &v) {
-  register double l = abs(v);
-  return v/l;
-}
-
-inline vector &vadd(vector &r, const vector &v1, const vector &v2) {
-#if USE_MATRIX_CHECKS
-  if (v1.n != v2.n || v1.n != r.n) {
-    logError("vadd(vector, vector, vector)");
-    logPrintf("  mismatched sizes %d = %d + %d\n", r.n, v1.n, v2.n);
-  }
-#endif
-
-  for (int i = 0; i < r.n; i++) {
-    r.ptr[i] = v1.ptr[i] + v2.ptr[i];
-  }
-  return r;
-}
-
-inline vector &vsub(vector &r, const vector &v1, const vector &v2) {
-#if USE_MATRIX_CHECKS
-  if (v1.n != v2.n || v1.n != r.n) {
-    logError("vadd(vector, vector, vector)");
-    logPrintf("  mismatched sizes %d = %d + %d\n", r.n, v1.n, v2.n);
-  }
-#endif
-
-  for (int i = 0; i < r.n; i++) {
-    r.ptr[i] = v1.ptr[i] - v2.ptr[i];
-  }
-  return r;
-}
-
-inline vector &vmult(vector &r, const vector &v1, const vector &v2) {
-  for (int i = 0; i < r.n; i++) {
-    r(i) = v1(i)/v2(i);
-  }
-
-  return r;
-}
-
-inline vector &vdiv(vector &r, const vector &v1, const vector &v2) {
-  for (int i = 0; i < r.n; i++) {
-    r(i) = v1(i)/v2(i);
-  }
-
-  return r;
-}
-
-// input: two vectors
-// output: the vector sum of the two vectors
-inline vector operator+(const vector &v1, const vector &v2) {
-#if USE_MATRIX_CHECKS
-  if (v1.n != v2.n) {
-    logError("operator+(vector, vector)");
-    logPrintf("  mismatched sizes (%d vs %d)\n", v1.n, v2.n);
-  }
-#endif
-  vector result(v1.n);
-
-  for (int i = 0; i < result.n; i++) {
-    result.ptr[i] = v1.ptr[i] + v2.ptr[i];
-  }
-  return result;
-}
-
-// input: two vectors
-// output: the vector resulting from v1-v2
-inline vector operator-(const vector &v1, const vector &v2) {
-#if USE_MATRIX_CHECKS
-  if (v1.n != v2.n) {
-    logPrintf("operator-(vector, vector)");
-    logPrintf("  mismatched sizes (%d vs %d)\n", v1.n, v2.n);
-  }
-#endif
-  vector result(v1.n);
-
-  for (int i = 0; i < result.n; i++) {
-    result.ptr[i] = v1.ptr[i] - v2.ptr[i];
-  }
-  return result;
-}
-
-// input: a vector
-// output: a vector of the same direction but opposite magnitude
-inline vector operator-(const vector &v) {
-  vector v2(v.n);
-  for (int i = 0; i < v.n; i++) {
-    v2.ptr[i] = -v.ptr[i];
-  }
-  return v2;
-}
-
-// input: two vectors
-// output: the dot product of the input vectors
-inline double operator*(const vector &v1, const vector &v2) {
-#if USE_MATRIX_CHECKS
-  if(v1.n != v2.n) {
-    logPrintf("operator ^(vector, vector)");
-    logPrintf("vectors are not equal size (%d vs %d\n", v1.n, v2.n);
-  }
-#endif
-  double sum = 0.0;
-  for (int i = 0; i < v1.n; i++) sum += v1.ptr[i]*v2.ptr[i];
-  return sum;
-}
-
-
-// input: two vectors
-// output: the vector cross product of the input vectors
-inline triple operator^(const vector &v1, const vector &v2) {
-#if USE_MATRIX_CHECKS
-  if (v1.n != 3 || v2.n != 3) {
-    logPrintf("operator ^(vector, vector)");
-    logPrintf("vectors are not length 3.\n");
-    return triple(0);
-  }
-#endif
-  return triple(v1(1)*v2(2) - v2(1)*v1(2),
-		v1(2)*v2(0) - v2(2)*v1(0),
-		v1(0)*v2(1) - v2(0)*v1(1));
-}
-
-inline triple &vcross(triple &res, const vector &v1, const vector &v2) {
-#if USE_MATRIX_CHECKS
-  if (v1.n != 3 || v2.n != 3) {
-    logPrintf("vcross(vector, vector, vector)");
-    logPrintf("vectors are not 3-vectors.\n");
-    return (res = 0);
-  }
-#endif
-  res(0) = v1(1)*v2(2) - v2(1)*v1(2);
-  res(1) = v1(2)*v2(0) - v2(2)*v1(0);
-  res(2) = v1(0)*v2(1) - v2(0)*v1(1);
-
-  return res;
-}
-
-// input: a vector and a double
-// output: a vector equal to the input vector multiplied by the scalar
-//         input value d
-inline vector operator*(const vector &v, double d) {
-  vector v2(v.n);
-  for (int i = 0; i < v.n; i++) v2.ptr[i] = v.ptr[i]*d;
-  return v2;
-}
-
-// input: a vector and a double
-// output: a vector equal to the input vector multiplied by the scalar
-//         input value d
-inline vector operator*(double d, const vector &v) {
-  vector v2(v.n);
-  for (int i = 0; i < v.n; i++) v2.ptr[i] = v.ptr[i]*d;
-  return v2;
-}
-
-// input: a vector and a double
-// output: a vector equal to the input vector divided by the scalar
-//         input value d
-// assumptions: the double must not be equal to zero
-// on error: returns a zero vector 
-inline vector operator/(const vector &v, double d) {
-  vector v2(v.n);
-
-  for (int i = 0; i < v.n; i++) v2.ptr[i] = v.ptr[i]/d;
-  return v2;
 }
 
 // vector Member function overloaded operators */
@@ -1580,6 +1313,187 @@ inline void vector::print(FILE *outfile) const {
   fprintf(outfile, ")");
 }
 
+/// @name Vector friend functions
+//@{
+
+/// returns the magnitude of the vector 
+inline double abs(const vector &v) {
+  double sum = 0;
+
+  for (int i = 0; i < v.n; i++) sum += v.ptr[i]*v.ptr[i];
+  return sqrt(sum);
+}
+
+/// returns the squared magnitude of the vector 
+inline double sqr(const vector &v) {
+  double sum = 0;
+
+  for (int i = 0; i < v.n; i++) sum += v.ptr[i]*v.ptr[i];
+  return sum;
+}
+
+/// returns v/abs(v)
+inline vector normalize(const vector &v) {
+  register double l = abs(v);
+  return v/l;
+}
+
+/// vector addition
+inline vector &vadd(vector &r, const vector &v1, const vector &v2) {
+#if USE_MATRIX_CHECKS
+  if (v1.n != v2.n || v1.n != r.n) {
+    logError("vadd(vector, vector, vector)");
+    logPrintf("  mismatched sizes %d = %d + %d\n", r.n, v1.n, v2.n);
+  }
+#endif
+
+  for (int i = 0; i < r.n; i++) {
+    r.ptr[i] = v1.ptr[i] + v2.ptr[i];
+  }
+  return r;
+}
+
+/// vector subtraction
+inline vector &vsub(vector &r, const vector &v1, const vector &v2) {
+#if USE_MATRIX_CHECKS
+  if (v1.n != v2.n || v1.n != r.n) {
+    logError("vsub(vector, vector, vector)");
+    logPrintf("  mismatched sizes %d = %d + %d\n", r.n, v1.n, v2.n);
+  }
+#endif
+
+  for (int i = 0; i < r.n; i++) {
+    r.ptr[i] = v1.ptr[i] - v2.ptr[i];
+  }
+  return r;
+}
+
+/// element multiplication
+inline vector &vmult(vector &r, const vector &v1, const vector &v2) {
+  for (int i = 0; i < r.n; i++) {
+    r(i) = v1(i)/v2(i);
+  }
+
+  return r;
+}
+
+/// element division
+inline vector &vdiv(vector &r, const vector &v1, const vector &v2) {
+  for (int i = 0; i < r.n; i++) {
+    r(i) = v1(i)/v2(i);
+  }
+
+  return r;
+}
+
+/// vector addition
+inline vector operator+(const vector &v1, const vector &v2) {
+#if USE_MATRIX_CHECKS
+  if (v1.n != v2.n) {
+    logError("operator+(vector, vector)");
+    logPrintf("  mismatched sizes (%d vs %d)\n", v1.n, v2.n);
+  }
+#endif
+  vector result(v1.n);
+
+  for (int i = 0; i < result.n; i++) {
+    result.ptr[i] = v1.ptr[i] + v2.ptr[i];
+  }
+  return result;
+}
+
+/// vector subtraction
+inline vector operator-(const vector &v1, const vector &v2) {
+#if USE_MATRIX_CHECKS
+  if (v1.n != v2.n) {
+    logPrintf("operator-(vector, vector)");
+    logPrintf("  mismatched sizes (%d vs %d)\n", v1.n, v2.n);
+  }
+#endif
+  vector result(v1.n);
+
+  for (int i = 0; i < result.n; i++) {
+    result.ptr[i] = v1.ptr[i] - v2.ptr[i];
+  }
+  return result;
+}
+
+/// vector negation (reverses direction)
+inline vector operator-(const vector &v) {
+  vector v2(v.n);
+  for (int i = 0; i < v.n; i++) {
+    v2.ptr[i] = -v.ptr[i];
+  }
+  return v2;
+}
+
+/// dot product
+inline double operator*(const vector &v1, const vector &v2) {
+#if USE_MATRIX_CHECKS
+  if(v1.n != v2.n) {
+    logPrintf("operator ^(vector, vector)");
+    logPrintf("vectors are not equal size (%d vs %d\n", v1.n, v2.n);
+  }
+#endif
+  double sum = 0.0;
+  for (int i = 0; i < v1.n; i++) sum += v1.ptr[i]*v2.ptr[i];
+  return sum;
+}
+
+
+/// cross-product
+inline triple operator^(const vector &v1, const vector &v2) {
+#if USE_MATRIX_CHECKS
+  if (v1.n != 3 || v2.n != 3) {
+    logPrintf("operator ^(vector, vector)");
+    logPrintf("vectors are not length 3.\n");
+    return triple(0);
+  }
+#endif
+  return triple(v1(1)*v2(2) - v2(1)*v1(2),
+		v1(2)*v2(0) - v2(2)*v1(0),
+		v1(0)*v2(1) - v2(0)*v1(1));
+}
+
+/// cross product
+inline triple &vcross(triple &res, const vector &v1, const vector &v2) {
+#if USE_MATRIX_CHECKS
+  if (v1.n != 3 || v2.n != 3) {
+    logPrintf("vcross(vector, vector, vector)");
+    logPrintf("vectors are not 3-vectors.\n");
+    return (res = 0);
+  }
+#endif
+  res(0) = v1(1)*v2(2) - v2(1)*v1(2);
+  res(1) = v1(2)*v2(0) - v2(2)*v1(0);
+  res(2) = v1(0)*v2(1) - v2(0)*v1(1);
+
+  return res;
+}
+
+/// scalar multiplication
+inline vector operator*(const vector &v, double d) {
+  vector v2(v.n);
+  for (int i = 0; i < v.n; i++) v2.ptr[i] = v.ptr[i]*d;
+  return v2;
+}
+
+/// scalar multiplication
+inline vector operator*(double d, const vector &v) {
+  vector v2(v.n);
+  for (int i = 0; i < v.n; i++) v2.ptr[i] = v.ptr[i]*d;
+  return v2;
+}
+
+/// scalar division
+inline vector operator/(const vector &v, double d) {
+  vector v2(v.n);
+
+  for (int i = 0; i < v.n; i++) v2.ptr[i] = v.ptr[i]/d;
+  return v2;
+}
+//@}
+
 
 //######################################################################
 // quaternion foo
@@ -1607,10 +1521,6 @@ inline quaternion &quaternion::operator=(const quaternion &q) {
   return *this;
 }
 
-inline double abs(const quaternion &q) {
-  return sqrt(q.r*q.r + q.i*q.i + q.j*q.j + q.k*q.k);
-}
-
 inline quaternion quaternion::operator-(void) const {
   return quaternion(-r, -i, -j, -k);
 }
@@ -1635,22 +1545,42 @@ inline quaternion &quaternion::operator/=(double d) {
   return *this;
 }
 
+/// @name Quaternion friend functions
+
+//@{
+
+/// returns the magnitude of the quatenrion
+inline double abs(const quaternion &q) {
+  return sqrt(q.r*q.r + q.i*q.i + q.j*q.j + q.k*q.k);
+}
+
+/// returns the square of the magnitude of the quaternion
+inline double sqr(const quaternion &q) {
+  return q.r*q.r + q.i*q.i + q.j*q.j + q.k*q.k;
+}
+
+/// scalar division operator
 inline quaternion operator/(const quaternion &q, double d) {
   return quaternion(q.r/d, q.i/d, q.j/d, q.k/d);
 }
 
+/// returns a normalized copy of q
 inline quaternion normalize(const quaternion &q) {
   return quaternion(q/abs(q));
 }
 
+/// addition operator
 inline quaternion operator+(const quaternion &q1, const quaternion &q2) {
   return quaternion(q1.r + q2.r, q1.i+q2.i, q1.j+q2.j, q1.k+q2.k); 
 }
 
+/// subtraction operator
 inline quaternion operator-(const quaternion &q1, const quaternion &q2) {
   return quaternion(q1.r - q2.r, q1.i-q2.i, q1.j-q2.j, q1.k-q2.k); 
 }
 
+/** multplies two quaternions in that funky quaternion way.  See the
+ * source code if you're interested in the actual operations. */
 inline quaternion operator*(const quaternion &q1, const quaternion &q2) {
   return quaternion(q1.r*q2.r - q1.i*q2.i - q1.j*q2.j - q1.k*q2.k, 
 		    q1.r*q2.i + q1.i*q2.r + q1.j*q2.k - q1.k*q2.j, 
@@ -1658,6 +1588,7 @@ inline quaternion operator*(const quaternion &q1, const quaternion &q2) {
 		    q1.r*q2.k + q1.k*q2.r + q1.i*q2.j - q1.j*q2.i); 
 }
 
+/// adds the quaternion (0, t) to q
 inline quaternion operator*(const quaternion &q, const triple &t) {
   return quaternion(         - q.i*t(0) - q.j*t(1) - q.k*t(2), 
 		    q.r*t(0) +          + q.j*t(2) - q.k*t(1), 
@@ -1665,6 +1596,7 @@ inline quaternion operator*(const quaternion &q, const triple &t) {
 		    q.r*t(2) +          + q.i*t(1) - q.j*t(0)); 
 }
 
+/// multiplies the quaternion (0, t) by q
 inline quaternion operator*(const triple &t, const quaternion &q) {
   return quaternion(-t(0)*q.i - t(1)*q.j - t(2)*q.k, 
 		     t(0)*q.r + t(1)*q.k - t(2)*q.j, 
@@ -1672,17 +1604,16 @@ inline quaternion operator*(const triple &t, const quaternion &q) {
 		     t(2)*q.r + t(0)*q.j - t(1)*q.i); 
 }
 
+/// scalar multiplication operator
 inline quaternion operator*(const quaternion &q, double d) {
   return quaternion(q.r*d, q.i*d, q.j*d, q.k*d);
 }
 
+/// scalar multiplication operator
 inline quaternion operator*(double d, const quaternion &q) {
   return quaternion(q.r*d, q.i*d, q.j*d, q.k*d);
 }
-
-inline double sqr(const quaternion &q) {
-  return q.r*q.r + q.i*q.i + q.j*q.j + q.k*q.k;
-}
+//@}
 
 
 //######################################################################
@@ -1784,7 +1715,8 @@ inline tmatrix &tmatrix::operator=(const tmatrix &other) {
   return *this;
 }
 
-/// multiplies two tmatrices
+/** homogeneous matrix multiplication.  t's w coordinate is assumed
+ * to be 1. */
 inline triple operator*(const tmatrix &m, const triple &t) {
   return triple(t.v[0]*m.m[0] + t.v[1]*m.m[1] + t.v[2]*m.m[2] + m.m[3],
 		t.v[0]*m.m[4] + t.v[1]*m.m[5] + t.v[2]*m.m[6] + m.m[7],

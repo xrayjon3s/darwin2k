@@ -20,8 +20,6 @@
 //
 //######################################################################
 
-/*MAKEDOC++ */
-
 /** @name components.h
  * @memo Class definitions for motors, gearheads, and other components
  * @doc components.h contains class definitions for motors, gearheads,

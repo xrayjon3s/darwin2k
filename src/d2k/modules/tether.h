@@ -23,8 +23,6 @@
 //
 //######################################################################
 
-/*MAKEDOC++*/
-
 class svScalarResult;
 class tetherConstraint;
 

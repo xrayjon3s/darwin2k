@@ -20,8 +20,6 @@
 //
 //######################################################################
 
-/*MAKEDOC++    - this line causes doc++ to process this file */
-
 /** @name locomotion.h
  * @memo Modules relating to robot locomotion (e.g. wheels and feet)
  */

@@ -23,8 +23,6 @@
 #ifndef INCmatrixAux_h
 #define INCmatrixAux_h
 
-/*MAKEDOC++*/
-
 /** @name matrixAux.h
  * @memo Miscellaneous non-member functions for math classes.
  */

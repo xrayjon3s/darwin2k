@@ -39,6 +39,132 @@ class dynoContactor;
 #endif
 
 //######################################################################
+/** Class for describing terrain (soil/rock/snow) mechanical properties 
+ * for improved contact simulation
+ */
+//######################################################################
+class terrainMaterial {
+public:
+  /** Different classes of terrain materials.
+   * <ul>
+   * <li> ROCK - rocks or solid ice; effectively rigid
+   * <li> SOIL - sand, clay, drift material, and other particulate materials
+   * <li> SNOW - Snow or unconsolidated ice
+   * </ul>
+   */
+  enum terrainMaterialType { ROCK, SOIL, SNOW };
+
+  //########################################
+  /// @name General properties
+  //########################################
+
+  //@{ 
+
+  /// Type of material
+  int materialType;
+
+  /// size of particles in material (m)
+  double grainSize;
+
+  /// density of material
+  double bulkDensity;
+
+  /// Cohesion, in kPa
+  double cohesion;
+
+  /// internal friction (degrees).  
+  double internalFriction;
+  
+  //@}
+
+  //########################################
+  /** @name Soil constants
+   * @memo Constants for Terzaghi's equation
+   * @doc Tergazhi's equation for bearing
+   * capacity requires several coefficients
+   * which depend on the angle of internal
+   * friction and whether a soil is
+   * cohesionless or not.  These coefficients
+   * are usually obtained from a table,
+   * such as that on p. 375 of "Essentials of
+   * Soil Mechanics and Foundations" by
+   * McCarthy.
+   */
+  //########################################
+
+  //@{
+
+  /** Constant for cohesion in Terzaghi equation.  Reasonable values
+   * are 3.5 to 18 for cohesionless soils and 5-70 for others.  
+   * Worst case cohesionless Martian drift materials has Nc = 3.5
+   * (though cohension is 0, so this term is not used)
+   */
+  double Nc;
+
+  /** Constant for soil surcharge in Terzaghi equation.  Reasonable
+   * values are 0-16 for cohesionless soils and 0-70 for others.
+   * Worst case cohesionless Martian drift materials has Nq = 3.5.
+   */
+  double Nq;
+
+  /** Constant for gamma in Terzaghi equation.  Reasonable values are
+   * 0-16 for cohesionless soilds and 0-70 for others.  For phi <= 14 deg,
+   * Ng is 0.
+   * Worst case cohesionless Martian drift materials has Ng = 1.0.
+   */
+  double Ng;
+
+  /// soil specific weight; equals density * gravity.  Units = Newtons
+  double gamma;
+
+  /// cohesion * Nc
+  double cNc;
+
+  //@}
+
+  /** computes constants needed for later calculations, some of which depend
+   * on gravity */
+  void computeDerivedConstants(double gravity);
+
+  /** returns the sinkage of a wheel supporting a given force over
+   * a given area, which has a given width.  Sinkage is computed
+   * using Terzaghi's equation.
+   */
+  double computeSinkage(double force, double width, double area);
+
+  /** Computes the rolling resistance (in Newtons) for the given
+   * contact patch.  The value for 'sinkage' can be obtained from
+   * terrainMaterial::computeSinkage().
+   */
+  double computeRollingResistance(double sinkage, double force,
+				  double width, double area);
+
+  /** reads parameters from the current context of a parser.
+   * The parameters are:
+   * <ul>
+   * <li>enum { ROCK, SOIL, SNOW } materialType;	
+   * <li>double grainSize (meters)
+   * <li>double bulkDensity (kg/m^3)
+   * <li>double cohesion (kPa)
+   * <li>double internalFriction (degrees)
+   * </ul>
+   * <p>
+   * For materials of type SOIL or SNOW, the following additional parameters
+   * are read:
+   * <ul>
+   * <li>double Nc (dimensionless)
+   * <li>double Ny (dimensionless)
+   * <li>double Nq (dimensionless)
+   * </ul>
+   * These last three coefficients (bearing capacity factors) depend on
+   * the angle of internal friction and can be found in texts on
+   * foundations and soil mechanics (e.g. "Essentials of Soil Mechanics
+   * and Foundations", McCarthy, p. 375).
+   */
+  int readParams(paramParser *p);
+};
+
+//######################################################################
 /// Class for managing terrain and locomotor module objects.
 //######################################################################
 class terrainModel : public d2kComponent {

@@ -29,13 +29,15 @@
 # include <darwin2k/components.h>
 #endif
 
-/*MAKEDOC++ */
-
 /** @name componentJoints.h
  * @memo Darwin2k modules that use components
+ * @see components.h 
+ * @see joints.h
  */
 
 //@{
+
+//@Include: tether.h
 
 /** base class for joint modules using components.
  * Derived classes should include the DECLARE_COMPONENT_MEMBERS macro,

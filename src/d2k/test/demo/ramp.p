@@ -55,8 +55,8 @@ double fov = 65.0;
 float backgroundR = 1.0;
 float backgroundG = 1.0;
 float backgroundB = 1.0;
-int xsize = 300;
-int ysize = 300;
+int xsize = 500;
+int ysize = 500;
 
 #evaluator  
 int verboseLevel = 1;

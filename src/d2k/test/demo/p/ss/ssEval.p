@@ -96,7 +96,7 @@ double maxDt = 0.01;  /* was 0.03 */
 double mu = 0.1;
 double lambda0 = 0.01;
 double minRate = 0.0001;
-int verboseLevel = 3;
+int verboseLevel = 1;
 
 
 /***********************************************************************/ 

@@ -25,10 +25,11 @@
 
 /*MAKEDOC++ */
 
-/** @name modules.h
- * @memo Header file for core Darwin2K module classes
+/** @name Modules
+ * @memo modules.h: Header file for core Darwin2K module classes.
  * @doc This header includes a number of other header files
- * for specific module types.
+ * for specific module types.  The module classes are roughly grouped by
+ * type into header files.  
  * @see links.h
  * @see joints.h
  * @see componentJoints.h
@@ -39,6 +40,14 @@
  */
 
 //@{
+//@Include: links.h
+//@Include: joints.h
+//@Include: bases.h
+//@Include: tools.h
+//@Include: components.h
+//@Include: componentJoints.h
+//@Include: locomotion.h
+
 #ifdef D2K_INTERNAL
 # include <links.h>
 # include <joints.h>
