@@ -161,12 +161,12 @@ d2kSimulator *readFiles(const char *pmFilename, const char *simFilename) {
 	logPrintf("  createMetricsFromSpecs() failed\n");
 	return 0;
       }
+    } else {
+      logWarning("readFiles");
+      logPrintf("  PM file specified, but simulator is not an evaluator.\n");
+      logPrintf("  ignoring metrics.\n");
     }
-  } else {
-    logWarning("readFiles");
-    logPrintf("  pmFilename specified, by simulator is not an evaluator.\n");
-    logPrintf("  ignoring metrics.\n");
-  }
+  } 
 
   return sim;
 }
