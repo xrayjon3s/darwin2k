@@ -334,33 +334,44 @@ int test7(void) {
 int test8(void) {
   assembly *as1, *as2;
   mechanism *m1, *m2;
-
+#define USE_JOINT 1
+#if USE_JOINT
   as1 = makeElbowJoint(NULL, 0.1, 0.1, 0.5, 2700, G_GREEN1, G_BLUE2);
+#else
   //as1 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
   //G_BLUE2, G_YELLOW2);
+  as1 = new assembly;
+  part *p = createBlockPart(triple(0.5, 0.5, 0.5), 2700, G_BLUE2);
+  as1->addPart(p);
+  as1->root = p;
+#endif
 
   as2 = new assembly;
-  part *p = createBlockPart(triple(0.5, 0.5, 0.5), 2700, G_BLUE2);
-  transformPartCoords(p, triple(1.1, -0.25, -0.25), 0);
-  as2->addPart(p);
-  as2->root = p;
+  part *p2 = createBlockPart(triple(0.5, 0.5, 0.5), 2700, G_BLUE2);
+#if USE_JOINT
+  transformPartCoords(p2, triple(1.1, -0.25, -0.25), 0);
+#endif
+  as2->addPart(p2);
+  as2->root = p2;
 
-  if (!(m1 = as1->connectParts(mechanism::FIXED_BASE, SO_DEBUG))) {
+  if (!(m1 = as1->connectParts(baseType, SO_DEBUG))) {
     return 0;
   }
 
   if (!(m2 = as2->connectParts(mechanism::FREE_BASE, SO_DEBUG))) {
     return 0;
   }
-
+#if USE_JOINT
   m1->setPoseFromJoints(quaternion(cos(M_PI/4), triple(sin(M_PI/4), 0, 0)), 
 			triple(0, -0.05, -0.05));
-    
+#else
+  m2->setPoseFromJoints(0, triple(0.5, 0, 0));
+#endif	
   link *l1 = m1->getLink(m1->numLinks()-1);
   link *l2 = m2->getLink(0);
     
-  /*setInertia(m1);
-    setInertia(m2);*/
+  setInertia(m1);
+  setInertia(m2);
   triple pt(1.1, 0, 0);
   rigidClosure *rc = new rigidClosure(l1, l2);
   if (computeConnectionForces) {

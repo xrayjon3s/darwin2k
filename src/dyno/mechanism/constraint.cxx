@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: constraint.cxx,v 1.77 2002/03/20 16:49:33 xrayjones Exp $
+// $Id: constraint.cxx,v 1.78 2002/03/29 01:56:07 xrayjones Exp $
 //
 // Change History:
 //   $Log: constraint.cxx,v $
+//   Revision 1.78  2002/03/29 01:56:07  xrayjones
+//   Misc constraint stuff
+//
 //   Revision 1.77  2002/03/20 16:49:33  xrayjones
 //   Bug fixes
 //
@@ -359,10 +362,9 @@ rigidClosure::rigidClosure(link *L1, link *L2,
 
   init();
 
-  bodyPt1 = l2->x;
-  bodyPt1 = l1->Tinv(bodyPt1);
+  bodyPt1 = l1->Tinv(l2->x);
 
-#if 0
+#if 1
   logPrintf("-----rigidClosure-----\n");
   PRINT_TRIPLE(l1->x);
   PRINT_TRIPLE(l2->x);
@@ -699,7 +701,7 @@ int rigidClosure::computeLinkJacobian(link *L, matrix &J) {
       J = 0;
 
       // radial vector
-      triple r = l1->Q*bodyPt1*~l1->Q;
+      triple r(v1);
 
       J(0, 1) = r(2);
       J(0, 2) = -r(1);
@@ -739,7 +741,7 @@ int rigidClosure::computeLinkJacobianT(link *L, matrix &Jt) {
       Jt(5, 5) = -1;
     } else {
       // radial vector
-      triple r = l1->Q*bodyPt1*~l1->Q;
+      triple r(-v1);
 
       Jt = 1;
       Jt(3, 1) = r(2);
