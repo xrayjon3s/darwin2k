@@ -4,13 +4,15 @@
 #include <dynamicLibs.h>
 
 int loadDynamicLib(const char *lib, char *funcName) {
+  char fullpath[1024];
   void *handle;
   int (*init)(void);
   char *error;
   
-  printf("loading %s\n", lib);
+  snprintf (fullpath, 1024, "%s/%s", D2KMODULEDIR, lib);
+  printf("loading %s (%s)\n", lib, fullpath);
 
-  handle = dlopen(lib, RTLD_NOW);
+  handle = dlopen(fullpath, RTLD_NOW);
   if (!handle) {
     logError("loadDynamicLib");
     logPrintf("  dlopen failed for library %s:\n", lib);

@@ -1,357 +1,182 @@
-CONTENTS
---------
-1. Introduction
-2. RTC Headers and Libraries
-3. Quick Installation Instructions
-4. Pretty Quick Installation Instructions
-5. Detailed Installation Instructions
-6. Demos
-7. Troubleshooting
-
-1. INTRODUCTION
----------------
-11/1/2000
-
-I've made a couple changes to the Imakefile system and have added two scripts
-to make setup and installion less painful.  Instead of a lengthy series of
-steps, there are now only two or three.  If you want to run the synthesizer
-and not just the simulator, follow the instructions in the "RTC HEADERS AND
-LIBRARIES" section before installing the rest of the system.  
-
-Most Linux users should be able to use the QUICK INSTALLATION instructions
-below, though it may be helpful to the rest of the instructions while 
-things are building.  If your Forms and OpenGL/MesaGL headers and libraries
-are in non-standard places, or if you want to compile the code to use
-486/586/686 instructions, jump straight to PRETTY QUICK INSTALLATION below.  
-If you're porting to another system or have some bizarre problems, check out
-the DETAILED INSTALLATION INSTRUCTIONS.
-
-***********************************************************************
-* Note: Make sure you edit your shell configuration file (e.g. .cshrc *
-*       as instructed, or else Darwin2K won't be able to find its     *
-*       dynamic libraries in the future!                              *
-***********************************************************************
-
-2. RTC HEADERS AND LIBRARIES
-----------------------------
-  If you want to run the synthesizer in addition to the simulator, you'll need
-  the RTC includes, libraries, and binaries from
-
-    http://darwin2k.sourceforge.net/rtc  
-
-  Uncompress the tarball and extract it in ~/darwin2k; everything should end
-  up in the right place.  Currently I only have the libraries and binaries for
-  Linux and Irix 6.2 (compiled & linked with -mips4 -n32). 
-
-3. QUICK INSTALLATION
----------------------
-  If you think all your libraries and headers (OpenGL/MesaGL and xforms) are 
-  in standard locations, you can follow these quick install instructions.
-  Otherwise, see PRETTY QUICK INSTALLATION below.
-  
-    ./quickinstall.sh
-
-  This should keep your computer busy for anywhere from a minute (on, say, 
-  a PIII-800 with a fast disk and plenty of RAM) to half an hour (a pokey 
-  PC with a networked filesystem).  If all goes well, you should eventually
-  see two windows pop up for the first demo.  See "demos" below for running
-  the other demos.
-
-NOTE: You should edit your .cshrc/.tcshrc/.bashrc/whatever as instructed at
-the end of the script so that Darwin2K can find dynamic libraries, scripts,
-binaries, and so on.
-
-
-4. PRETTY QUICK INSTALLATION
-----------------------------
-  If you don't have Forms or GL/MesaGL installed in /usr/X11R6, you'll need 
-  to edit config/host.def.  This file contains some host-specific info, 
-  such as where certain headers and libraries can be found, and special 
-  architecture-dependent flags.  Note that host.def will never be updated
-  by a cvs update command; only site.def is modified.  The setup.sh
-  script will copy an existing host.def file to host.def.old before copying
-  site.def to host.def
-
-  1. Run ./setup.sh
-
-  2. Edit config/host.def. If the directories for OpenGL/MesaGL and Forms
-     libraries and headers are different from what's already in the file,
-     put in the correct paths.  If either GL_LIB_DIR or FORMS_LIB_DIR are
-     different from what's already in the file, make sure the proper paths 
-     are in *both* host.def and in your LD_LIBRARY_PATH environment 
-     variable!
-
-     If you're running Linux on some kinda fancy Pentium chip, you can also 
-     change the X86_ARCH_FLAGS to i486/i586/i686 as appropriate.
-
-  3. Edit your shell configuration file as instructed by the setup script
-
-  4. Run ./build.sh.  This should keep your computer busy for anywhere from a
-     minute (on, say, a PIII-800 with a fast disk and plenty of RAM to half an
-     hour (a pokey PC with a networked filesystem).  If all goes well, you
-     should eventually see two windows pop up for the first demo. 
-
-  5. Run the demos (see DEMOS below)
-
-5. DETAILED INSTALLATION 
-------------------------
-If you run into problems or are curious about what the shell scripts do, this
-section is for you.
-
-  1. cd into the darwin2k top-level directory (let's call it ~/darwin2k):
-
-     cd ~/darwin2k
-
-  2. Set the D2K_HOME environment variable.  This should ultimately be
-     put into your .cshrc/.tcshrc/.bashrc file.
-
-     setenv D2K_HOME `pwd`  (csh/tcsh users)
-       or
-     export D2K_HOME=`pwd`  (bash users)
-
-  2. copy config/site.def to config/host.def:
-     cp config/site.def config/host.def
-
-  3. Look at host.def with your favorite text editor.  There are four variables
-     that determine where darwin2k looks for headers and libraries:
-
-     FORMS_LIB_DIR - where libforms.so (or libforms.a) is located
-     FORMS_INC_DIR - where forms.h is located
-     GL_LIB_DIR - where libGL.so or libMesaGL.so and related libraries 
-                  are located
-     GL_INC_DIR = where the GL/ directory with OpenGL/MesaGL header files
-                  is located.
-
-     The default values are based on my own Linux systems (RedHat 6.2 running
-     XFree 4.0.1), for what it's worth.  
-
-     NOTE: if you have to change either FORMS_LIB_DIR or GL_LIB_DIR, make
-     sure that your LD_LIBRARY_PATH environment variable also includes these
-     paths as the libraries are often loaded at runtime and the linker has to
-     know where to look. 
-  
-  4. If you're running Linux on a PC, you can also change the X86_ARCH_FLAGS
-     variable to tell the compiler to generate code for a fancier chip.
-     Change the 'i386' to 'i486', 'i586', or 'i686' as appropriate.  (See
-     the gcc docs for other values; there may be flags for AMD or other 
-     clones.)
-
-  5. cd $D2K_HOME/config
-
-  6. Generate configuration info for Imake:
-
-     ./setup
-
-  7. cd $D2K_HOME/src
-
-  8. Generate Makefiles from the Imakefiles:
-
-     $D2K_HOME/config/configure -r
-
-  9. Do a preliminary build for headers and libraries.  Ignore any missing
-     library errors for now.
-
-     Linux:
-       gmake install.lin
-     Irix 6.2/6.3:
-       gmake install.irix62
-     Irix 6.4 or higher:
-       gmake install.irix64
-
-  10. Set your LD_LIBRARY_PATH (linux) or LD_LIBRARYN32_PATH (irix).  You
-      can just type these in for now, but ultimately you should add them
-      to your .cshrc/.tcshrc/.bashrc as appropriate.  
-
-      *** You will not be able to run any darwin2k programs without ***
-      ***              LD_LIBRARY_PATH set correctly!               ***
-
-      Note 1: if you're using bash, the syntax is 'export VAR=VALUE'
-      rather than 'setenv VAR VALUE'.
- 
-      Note 2: if you don't already have LD_LIBRARY_PATH or LD_LIBRARYN32_PATH
-      defined, just drop the ':$LD_LIBRARY_PATH' or ':$LD_LIBRARYN32_PATH'
-      if your shell complains.
-      
-      Linux:
-        setenv LD_LIBRARY_PATH $D2K_HOME/lib/lin:$LD_LIBRARY_PATH
-
-      Irix 6.2/6.3 w/ csh/tcsh:
-        setenv LD_LIBRARYN32_PATH $D2K_HOME/lib/irix62:$LD_LIBRARYN32_PATH
-
-      Irix 6.4 or higher w/ csh/tcsh:
-        setenv LD_LIBRARYN32_PATH $D2K_HOME/lib/irix64:$LD_LIBRARYN32_PATH
-
-  11. Try one of the demos:
-  
-      cd $D2K_HOME/src/d2k/test/demos
-      ./armDemo
-      
-      If you see a couple of windows pop up, things worked correctly!  If
-      not...send me email (xrayjones@users.sourceforge.net)
-
-  12. Run the demos (see DEMOS below)
-
-5.1 OTHER NOTES
----------------
-
-5.1.1 Imakefile system
-----------------------
-The Imakefiles define different targets for different architectures.  The
-targets are generally:
-
-install.<arch> - installs everything
-install.libs.<arch> - installs the libraries
-install.incs.<arch> - installs the includes
-install.bins.<arch> - installs the binaries
-
-Right now, the only two values for <arch> that are in working order are "lin"
-(for linux system), irix62 (for Irix 6.2) and irix64 (for Irix 6.4).  
-
-Headers, binaries and libraries get installed in the include/, bin/ and lib/
-directories, respectively, alongside the src/ directory
-(e.g. $D2K_HOME/lib/)
-
-"gmake clean.arch" will nuke all object files, libraries, and binaries in the
-source tree (but not in the lib/ and bin/ directories).  Note that object
-files are stored in obj/<arch> for each source directory.
-
-5.1.2 Dynamic libraries
------------------------
-Darwin2K uses dynamic libraries for application-specific code, rather than
-always loading every bit of code ever written for the system.  
-
-
-5.1.3 OpenGL/MesaGL/xforms interactions
----------------------------------------
-Depending on which version of xforms and OpenGL/MesaGL you have, you may get
-'duplicate symbol' errors when building the binaries.  If this happens, edit
-$D2K_HOME/src/d2k/disp/Imakefile and remove 'gl' from the GL_LIBOBJS line,
-then re-run configure and re-build:
-  cd $D2K_HOME/src/d2k/disp
-  $D2K_HOME/config/configure
-  make clean.<arch>
-  cd ..
-  make install.<arch>
-
-5.1.4 Running Darwin2K programs
--------------------------------
-Since Darwin2K uses dynamic libraries, you'll need to set your LD_LIBRARY_PATH
-(or LD_LIBRARY_N32 path if you're using irix62 and the -n32 switch, which is
-recommended) to include $D2K_HOME/bin/lin. If you already have
-LD_LIBRARY_PATH defined, use:
-
-  setenv LD_LIBRARY_PATH $D2K_HOME/lib/lin:$LD_LIBRARY_PATH
-    or
-  setenv LD_LIBRARYN32_PATH $D2K_HOME/lib/irix62:$LD_LIBRARYN32_PATH
-
-if not, just do
-
-  setenv LD_LIBRARY_PATH $D2K_HOME/lib/lin
-    or
-  setenv LD_LIBRARYN32_PATH $D2K_HOME/lib/irix62
-
-This will make sure Darwin2K finds the appropriate dynamic libraries.
-
-
-6. DEMOS
---------
-
-NOTE: make sure you have your LD_LIBRARY_PATH set correctly!  See Section 5,
-step 10 above!
-
-Alright, enough talk; you probably want to see robots do stuff.  All of these
-programs have a similar interface: there's a 'pause' button, a 'punt' button
-(for exiting), and you can use the mouse to change the viewpoint in the
-display window.  Dragging w/ the left button rotates the scene, dragging
-with the middle moves the scene up/down and left/right, and dragging with
-the right zooms in and out.  Once you've maneuvered the viewpoint around so
-that you can see things, hit the 'pause' button on the GUI to un-pause the
-simulation.  Right now there are only simulation demos, as I haven't worked
-out the bugs in the standalone synthesizer and it's a bit complicated to
-run the full distributed system.  Some of the programs output a bunch of text
-messages; ignore them unless they start with "ERROR:".
-
-  cd $D2K_HOME/src/d2k/test/demo
-  ./armDemo (a simple manipulator)
-  ./walkerDemo (a zero-G truss-walking robot evolved by Darwin2k)
-  ./ffDemo (a free-flying robot with 2 manipulators; uses dynamic simulation)
-  ./tdemo (tether demo--robot on a rope, paying out tether as it goes)
-  ./hexDemo (a 6-legged robot bouncing around in low gravity w/ PID control)
-  ./hexDemo2 (same robot on flat terrain; a bit faster)
-  ./rockerDemo (a rocker-suspension rover traversing terrain)
-  ./rbDemo (same thing, with a rocker-bogie)
-  ./displayDemo
-
-The demos above use OpenGL for display; if you want to use Inventor instead
-(and you've got Inventor installed on your system), just add 'IV' to the end
-of each script (e.g. armDemoIV instead of armDemo).
-
-All of the demo files are simply scripts that in turn call the 'runDemo'
-script to autodetect the system type and run the appropriate binary.  The
-scripts run one of several binaries: evStandaloneGL (armDemo, ffDemo),
-wtestGL (hexDemo, rockerDemo, rbDemo), ctestGL (cdemo), or
-displayCfg (displayDemo).  You can, of course, just run the binaries directly;
-they will all print usage messages to tell you what the command-line arguments
-are. You can play with the robot files (*.l), though it's best to make copies
-of them--it's quite easy to make a robot that doesn't work!  See the tutorial
-for more detailed instructions on creating robots.    
-
-
-7. TROUBLESHOOTING
-------------------
-Q. I tried to build Darwin2K, but when I type 'make install.<architecture>', 
-   I get a message like '/usr/bin/gcc: command not found'
-A. Your compiler isn't in the location assumed by the configuration file; edit
-   darwin2k/config/platforms/<architecture>.def and change the location as
-   necessary. 
-
-
-Q. My linker complains about duplicate symbols for things like
-  'fl_create_glcanvas'. 
-A. Some versions of xforms or MesaGL come with code for the glcanvas object.
-   See Section 5.1.3 above for information on fixing this.
-
-
-Q. The Makefiles don't work with make!
-A. You need to use GNU make (aka gmake) rather than make.
-
-
-Q. Some of the binaries didn't get built; the linker couldn't find a library
-   for -lrtc
-A. Some binaries depend on the RTC package.  See section 2.
-
-
-Q.  I tried running the demos, but I got an error saying something like 
-    "unable to locate library for -lsynEval.so"  Argh!
-A.  First, look for the indicated library in ~/darwin2k/lib/<arch>/; 
-    it should be there.  (<arch> should either be "lin", "irix62",
-    or "irix64", depending on what OS you're using.)  If the library
-    is not there, then there were probably errors while building
-    the system.  Try this:
-      cd ~/darwin2k; ./rebuild.sh > spew
-    and then look through the file 'spew' for any error messages.
-    Messages about RTC not being found are OK.  Make sure that your
-    forms and GL headers are being found; see section 5, step 3 above.
-
-    If things are building OK and the library is where it should be, 
-    check that your LD_LIBRARY_PATH (if you're using linux) or
-    LD_LIBRARYN32_PATH  (if you're using Irix) environment variable is set
-    correctly: 
-      printenv LD_LIBRARY_PATH
-    Make sure that ~/darwin2k/lib/<arch> is somewhere in there.  (See
-    Section 5, step 10 above.)
-
-Q. I get unresolved symbols at runtime.  What gives?
-A. This probably means that your LD_LIBRARY_PATH (linux) or  
-   LD_LIBRARYN32_PATH (irix) isn't set or isn't set correctly.  See
-   Section 5, Steps 3 and 10.
-
-
-
-
-
-
-
-
-
-
+Basic Installation
+==================
+
+   These are generic installation instructions.
+
+   The `configure' shell script attempts to guess correct values for
+various system-dependent variables used during compilation.  It uses
+those values to create a `Makefile' in each directory of the package.
+It may also create one or more `.h' files containing system-dependent
+definitions.  Finally, it creates a shell script `config.status' that
+you can run in the future to recreate the current configuration, a file
+`config.cache' that saves the results of its tests to speed up
+reconfiguring, and a file `config.log' containing compiler output
+(useful mainly for debugging `configure').
+
+   If you need to do unusual things to compile the package, please try
+to figure out how `configure' could check whether to do them, and mail
+diffs or instructions to the address given in the `README' so they can
+be considered for the next release.  If at some point `config.cache'
+contains results you don't want to keep, you may remove or edit it.
+
+   The file `configure.in' is used to create `configure' by a program
+called `autoconf'.  You only need `configure.in' if you want to change
+it or regenerate `configure' using a newer version of `autoconf'.
+
+The simplest way to compile this package is:
+
+  1. `cd' to the directory containing the package's source code and type
+     `./configure' to configure the package for your system.  If you're
+     using `csh' on an old version of System V, you might need to type
+     `sh ./configure' instead to prevent `csh' from trying to execute
+     `configure' itself.
+
+     Running `configure' takes awhile.  While running, it prints some
+     messages telling which features it is checking for.
+
+  2. Type `make' to compile the package.
+
+  3. Optionally, type `make check' to run any self-tests that come with
+     the package.
+
+  4. Type `make install' to install the programs and any data files and
+     documentation.
+
+  5. You can remove the program binaries and object files from the
+     source code directory by typing `make clean'.  To also remove the
+     files that `configure' created (so you can compile the package for
+     a different kind of computer), type `make distclean'.  There is
+     also a `make maintainer-clean' target, but that is intended mainly
+     for the package's developers.  If you use it, you may have to get
+     all sorts of other programs in order to regenerate files that came
+     with the distribution.
+
+Compilers and Options
+=====================
+
+   Some systems require unusual options for compilation or linking that
+the `configure' script does not know about.  You can give `configure'
+initial values for variables by setting them in the environment.  Using
+a Bourne-compatible shell, you can do that on the command line like
+this:
+     CC=c89 CFLAGS=-O2 LIBS=-lposix ./configure
+
+Or on systems that have the `env' program, you can do it like this:
+     env CPPFLAGS=-I/usr/local/include LDFLAGS=-s ./configure
+
+Compiling For Multiple Architectures
+====================================
+
+   You can compile the package for more than one kind of computer at the
+same time, by placing the object files for each architecture in their
+own directory.  To do this, you must use a version of `make' that
+supports the `VPATH' variable, such as GNU `make'.  `cd' to the
+directory where you want the object files and executables to go and run
+the `configure' script.  `configure' automatically checks for the
+source code in the directory that `configure' is in and in `..'.
+
+   If you have to use a `make' that does not supports the `VPATH'
+variable, you have to compile the package for one architecture at a time
+in the source code directory.  After you have installed the package for
+one architecture, use `make distclean' before reconfiguring for another
+architecture.
+
+Installation Names
+==================
+
+   By default, `make install' will install the package's files in
+`/usr/local/bin', `/usr/local/man', etc.  You can specify an
+installation prefix other than `/usr/local' by giving `configure' the
+option `--prefix=PATH'.
+
+   You can specify separate installation prefixes for
+architecture-specific files and architecture-independent files.  If you
+give `configure' the option `--exec-prefix=PATH', the package will use
+PATH as the prefix for installing programs and libraries.
+Documentation and other data files will still use the regular prefix.
+
+   In addition, if you use an unusual directory layout you can give
+options like `--bindir=PATH' to specify different values for particular
+kinds of files.  Run `configure --help' for a list of the directories
+you can set and what kinds of files go in them.
+
+   If the package supports it, you can cause programs to be installed
+with an extra prefix or suffix on their names by giving `configure' the
+option `--program-prefix=PREFIX' or `--program-suffix=SUFFIX'.
+
+Optional Features
+=================
+
+   Some packages pay attention to `--enable-FEATURE' options to
+`configure', where FEATURE indicates an optional part of the package.
+They may also pay attention to `--with-PACKAGE' options, where PACKAGE
+is something like `gnu-as' or `x' (for the X Window System).  The
+`README' should mention any `--enable-' and `--with-' options that the
+package recognizes.
+
+   For packages that use the X Window System, `configure' can usually
+find the X include and library files automatically, but if it doesn't,
+you can use the `configure' options `--x-includes=DIR' and
+`--x-libraries=DIR' to specify their locations.
+
+Specifying the System Type
+==========================
+
+   There may be some features `configure' can not figure out
+automatically, but needs to determine by the type of host the package
+will run on.  Usually `configure' can figure that out, but if it prints
+a message saying it can not guess the host type, give it the
+`--host=TYPE' option.  TYPE can either be a short name for the system
+type, such as `sun4', or a canonical name with three fields:
+     CPU-COMPANY-SYSTEM
+
+See the file `config.sub' for the possible values of each field.  If
+`config.sub' isn't included in this package, then this package doesn't
+need to know the host type.
+
+   If you are building compiler tools for cross-compiling, you can also
+use the `--target=TYPE' option to select the type of system they will
+produce code for and the `--build=TYPE' option to select the type of
+system on which you are compiling the package.
+
+Sharing Defaults
+================
+
+   If you want to set default values for `configure' scripts to share,
+you can create a site shell script called `config.site' that gives
+default values for variables like `CC', `cache_file', and `prefix'.
+`configure' looks for `PREFIX/share/config.site' if it exists, then
+`PREFIX/etc/config.site' if it exists.  Or, you can set the
+`CONFIG_SITE' environment variable to the location of the site script.
+A warning: not all `configure' scripts look for a site script.
+
+Operation Controls
+==================
+
+   `configure' recognizes the following options to control how it
+operates.
+
+`--cache-file=FILE'
+     Use and save the results of the tests in FILE instead of
+     `./config.cache'.  Set FILE to `/dev/null' to disable caching, for
+     debugging `configure'.
+
+`--help'
+     Print a summary of the options to `configure', and exit.
+
+`--quiet'
+`--silent'
+`-q'
+     Do not print messages saying which checks are being made.  To
+     suppress all normal output, redirect it to `/dev/null' (any error
+     messages will still be shown).
+
+`--srcdir=DIR'
+     Look for the package's source code in directory DIR.  Usually
+     `configure' can determine that directory automatically.
+
+`--version'
+     Print the version of Autoconf used to generate the `configure'
+     script, and exit.
+
+`configure' also accepts some other, not widely useful, options.

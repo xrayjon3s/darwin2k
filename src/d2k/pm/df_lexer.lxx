@@ -5,7 +5,7 @@ class ptrList;
 
 #include <stdlib.h>
 
-#include "df.tab.h"
+#include "df_grammar.h"
 
 static int firstTime = 1;
 %}

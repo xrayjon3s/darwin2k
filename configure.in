@@ -1,0 +1,106 @@
+dnl Process this file with autoconf to produce a configure script.
+
+AC_INIT(src/d2k/cfg/cfgLocal.h)
+AM_INIT_AUTOMAKE(darwin2k, 0.83.0)
+AM_CONFIG_HEADER(config.h)
+
+AC_PROG_CXX
+AC_PROG_INSTALL
+AC_LIBTOOL_DLOPEN
+AM_PROG_LIBTOOL
+AC_PROG_YACC
+AM_PROG_LEX
+
+AC_PATH_XTRA
+D2K_X_LIBS="$X_PRE_LIBS $X_LIBS -lX11 $X_EXTRA_LIBS"
+D2K_X_CPPFLAGS="$X_CFLAGS"
+
+dnl macros AC_PATH_GL and AC_PATH_GLU are defined in acinclude.m4
+AC_PATH_GL
+AC_PATH_GLU
+
+dnl --- Figure-out how to use XFORMS, if it is available --
+if test '!' -z "$GLLIB" -a x$enable_xforms '!=' xno; then
+dnl macro D2K_PATH_XFORMS is defined in acinclude.m4
+D2K_PATH_XFORMS
+dnl These variables contain XFORMS-dependent targets for Makefiles
+# Used in src/d2k/eval/Makefile.am
+AC_SUBST(LIBEVALDISPGL)
+AC_SUBST(EVSTANDALONEGL)
+AC_SUBST(LIBSYNGLDISP)
+AC_SUBST(GLTESTPROGS)
+# Used in src/d2k/pm/Makefile.am
+AC_SUBST(PMFORMPROGS)
+if test none '!=' "$D2K_FORMS_LIBS"; then 
+    LIBEVALDISPGL=libevalDispGL.a
+    EVSTANDALONEGL=evStandaloneGL
+    LIBSYNGLDISP=libsynGLDisp.a
+    GLTESTPROGS="displayCfgGL ctestGL wtestGL ttestGL"
+    PMFORMPROGS=pmStandalone
+    echo "Configured to build xforms-based targets"
+fi
+fi
+
+AC_PATH_RTC
+# Used in src/d2k/disp/Makefile.am
+AC_SUBST(DISPEXTRASOURCE)
+AC_SUBST(DISPEXTRAOBJS)
+if test $host_os = linux-gnu; then
+    DISPEXTRASOURCE=gl.c
+    DISPEXTRAOBJS=gl.o
+fi
+
+# Used in src/d2k/eval/Makefile.am
+AC_SUBST(RTCEVALUATOR)
+# Used in src/d2k/pm/Makefile.am
+AC_SUBST(RTCPMPROGS)
+if test x$with_rtc '!=' xno; then
+    RTCEVALUATOR=evaluator
+    if test none '!=' "$D2K_FORMS_LIBS"; then 
+	RTCPMPROGS=pm
+    fi
+fi
+
+# Directory for installing D2K shared-library modules
+d2kmoduledir=$libdir/darwin2k
+AC_SUBST(d2kmoduledir)
+D2KMODULEDIR=`echo $d2kmoduledir | sed -e 's|${exec_prefix}|'"$prefix"'|'`
+AC_DEFINE_UNQUOTED(D2KMODULEDIR, "$D2KMODULEDIR",
+          Where shared libraries will be installed)
+# Directory for installing D2K libraries
+d2klibdir=$libdir/darwin2k
+AC_SUBST(d2klibdir)
+# Directory for installing D2K include files
+d2kincludedir=$includedir/darwin2k
+AC_SUBST(d2kincludedir)
+
+AC_OUTPUT([Makefile
+ src/Makefile
+ src/ddcore/Makefile
+ src/ddcore/matrix/Makefile
+ src/ddcore/misc/Makefile
+ src/ddcore/svd/Makefile
+ src/d2k/Makefile
+ src/d2k/db/Makefile
+ src/d2k/misc/Makefile
+ src/d2k/mechanism/Makefile
+ src/d2k/cfg/Makefile
+ src/d2k/modules/Makefile
+ src/d2k/collision/Makefile
+ src/d2k/ctrl/Makefile
+ src/d2k/terrain/Makefile
+ src/d2k/plan/Makefile
+ src/d2k/metrics/Makefile
+ src/d2k/sensors/Makefile
+ src/d2k/eval/Makefile
+ src/d2k/disp/Makefile
+ src/d2k/gen/Makefile
+ src/d2k/pm/Makefile
+ src/d2k/test/Makefile
+ src/d2k/apl/Makefile
+ src/d2k/apl/walker/Makefile
+ src/d2k/apl/ff/Makefile
+ src/d2k/apl/rover/Makefile
+ src/d2k/apl/sky/Makefile
+ src/rapid/Makefile
+])

@@ -30,7 +30,7 @@
 #include <pdb.h>
 #include <df.h>
 #include <req.h>
-#include "df.tab.h"
+#include "df_grammar.h"
 #include <cfgFilter.h>
 #include <time.h>
 

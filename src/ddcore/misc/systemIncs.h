@@ -33,13 +33,17 @@
 #endif
 
 /* LINUX-specific headers */
-#ifdef LINUX
+#ifdef linux
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
 #include <string.h>
 #include <strings.h>
 #define GET_TIME_OF_DAY_TWO_ARGS
+#endif
+
+#ifdef HAVE_CONFIG_H
+# include <config.h>
 #endif
 
 /* ddcore headers and #defines - all platforms */

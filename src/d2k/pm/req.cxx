@@ -28,7 +28,7 @@
 #include <messages.h>
 #include <pdb.h>
 #include <df.h>
-#include <df.tab.h>
+#include "df_grammar.h"
 #include <req.h>
 
 requirement::requirement(int WhichMetric, int Priority, int RelOp, 
