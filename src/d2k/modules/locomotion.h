@@ -35,6 +35,7 @@
 #endif
 
 class joint;
+class wheelContactInfluence;
 class balloonContactInfluence;
 
 /** base class for modules specialized for terrain interaction such as
@@ -95,9 +96,11 @@ protected:
   joint *jt;
   wheelModule(void) { 
     jt = NULL; radius = width = -1; winfo = NULL;
+    internalResistance = 0.05;
   }
 public:
   double radius, width;
+  double internalResistance;
   dynoWheelInfo *winfo;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(wheelModule);
@@ -177,6 +180,11 @@ class rubberWheel : public simpleWheel {
   virtual int numParams(void) const { return 4; }
   virtual int createGeometry(module::handedness which);
   virtual paramSpec * getParamSpec(void) const;
+
+  int addContactInfo(dynoContactor *dc,
+		     int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS);
+  static int contactObjCB(void *userData, dynoContact *dc,
+			  dynoContactor::contactAction action);
 };
 
 /** a spherical wheel.  The density of the surface material is assumed
@@ -221,7 +229,6 @@ class balloonWheel : public sphericalWheel {
   cdRecord *rec;
   double psi;
   double kr;
-  double internalResistance;
 
   balloonWheel(void);
   int addContactInfo(dynoContactor *dc,
@@ -315,6 +322,35 @@ class balloonContactInfluence : public dynoInfluence {
 
   balloonContactInfluence(dynoContact *dc, balloonWheel *wheel);
   virtual int updateFromContact(dynoContact *dc, balloonWheel *wheel);
+  virtual int apply(void);
+};
+
+//@}
+
+class wheelContactInfluence : public dynoInfluence {
+ public:
+  link *l;
+  triple bodyPt;
+  triple worldPt;
+  triple f;
+  triple n;
+  double psi;
+  double kr;
+  double depth;
+  double area;
+  double muS, muD;
+  double kp, kv, vtol;
+  wheelModule *wheel;
+  double lastFp, lastVp;
+  double lastNn, lastOmegaN;
+  double lastDisp;
+  dynoContact *dc;
+
+  MAKE_COVER_FUNCTIONS_NO_CONS(wheelContactInfluence);
+  DECLARE_PARENT_CLASS(dynoInfluence);
+
+  wheelContactInfluence(dynoContact *dc, wheelModule *wheel);
+  virtual int updateFromContact(dynoContact *dc, wheelModule *wheel);
   virtual int apply(void);
 };
 

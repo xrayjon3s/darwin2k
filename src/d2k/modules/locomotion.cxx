@@ -38,6 +38,7 @@ DEFINE_CLASS_ID(sphericalWheel);
 DEFINE_CLASS_ID(balloonWheel);
 DEFINE_CLASS_ID(hexapodBase); 
 DEFINE_CLASS_ID(balloonContactInfluence);
+DEFINE_CLASS_ID(wheelContactInfluence);
 
 int locomotorModule::addContactInfo(dynoContactor *dc,
 				    int flags) {
@@ -215,6 +216,50 @@ int rubberWheel::createGeometry(module::handedness which) {
   return 1;
 }
 
+int rubberWheel::contactObjCB(void *userData, dynoContact *dc,
+			      dynoContactor::contactAction action) {
+  rubberWheel *wheel = (rubberWheel *)userData;
+  wheelContactInfluence *inf;
+
+  inf = (wheelContactInfluence *)dc->contactObj;
+
+  dynamicSystem *ds = wheel->cfg->mech->ds;
+  
+  if (action == dynoContactor::UPDATE) {
+    inf->updateFromContact(dc, wheel);
+    inf->active = 1;
+  } else if (action == dynoContactor::CREATE) {
+    inf = new wheelContactInfluence(dc, wheel);
+    if (!ds->addObject(inf)) {
+      logError("balloonWheel::contactObjCB");
+      logPrintf("  failed to add contactInfluence to dynamicSystem\n");
+      return 0;
+    }
+    inf->active = 1;
+    dc->contactObj = inf;
+  } else if (action == dynoContactor::DEACTIVATE) {
+    inf->active = 0;
+  } else if (action == dynoContactor::DELETE) {
+    if (inf) ds->deleteObject(inf);
+    dc->contactObj = NULL;
+  }
+  
+  return 1;
+}
+
+int rubberWheel::addContactInfo(dynoContactor *dc, int flags) {
+  int retval = 1;
+  cdRecord *rec = dc->addLink(tcpPart->l, 
+			      dynoContactor::CYLINDER,
+			      1.0, 1.0, 
+			      flags,
+			      contactParts);
+  rec->objectCB = contactObjCB;
+  rec->objectCBdata = this;
+
+  return retval;
+}
+
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -293,7 +338,6 @@ connectorSpec *balloonWheel::getConnectorSpec(void) const {
 
 balloonWheel::balloonWheel(void) {
   psi = 0.05; kr = 0.1; rec = NULL; kv = 50;
-  internalResistance = 0.05;
 }
 
 int balloonWheel::createGeometry(handedness which) {
@@ -332,11 +376,8 @@ int balloonWheel::contactObjCB(void *userData, dynoContact *dc,
   return 1;
 }
 
-#define USE_BALLOON_INFLUENCE 1
-
 int balloonWheel::addContactInfo(dynoContactor *dc, int flags) {
   int retval = 1;
-#if USE_BALLOON_INFLUENCE
   cdRecord *rec = dc->addLink(tcpPart->l, 
 			      dynoContactor::POINT,
 			      1.0, 1.0, 
@@ -344,17 +385,6 @@ int balloonWheel::addContactInfo(dynoContactor *dc, int flags) {
 			      contactParts);
   rec->objectCB = contactObjCB;
   rec->objectCBdata = this;
-#else
-  cdRecord *rec = dc->addLink(tcpPart->l, 
-			      dynoContactor::COMPLIANT,
-			      1.0, 1.0, 
-			      flags,
-			      contactParts);
-  rec->objectCB = NULL;
-  rec->objectCBdata = NULL;
-  rec->kp = kp;
-  rec->kv = kv;
-#endif
 
   return retval;
 }
@@ -585,6 +615,254 @@ int balloonContactInfluence::apply(void) {
 	      disp, v, f, kvLim);
     logPrintf("  area: %.3fcm^2 (%.5fm^2)  psi: %.3f\n",
 	      area*1e4, area, psi);
+    logPrintf("  turning friction: %.3f\n", turningFriction);
+    PRINT_TRIPLE(turningFriction*n);
+    PRINT_TRIPLE(n);
+    PRINT_TRIPLE(l->x);
+    PRINT_TRIPLE(l->v);
+    PRINT_TRIPLE(l->omega);
+    PRINT_TRIPLE(vc);
+    PRINT_TRIPLE(v*n);
+    PRINT_TRIPLE(vp);
+    PRINT_TRIPLE(fp);
+    PRINT_TRIPLE(l->getFext());
+    PRINT_TRIPLE(l->getNext());
+  }
+
+  return 1;
+}
+
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// wheelContactInfluence::wheelContactInfluence(dynoContact *dc)
+//
+//////////////////////////////////////////////////////////////////////
+
+wheelContactInfluence::wheelContactInfluence(dynoContact *Dc,
+					     wheelModule *Wheel) {
+  dc = Dc;
+  l = dc->l;
+  f = 0;
+  wheel = Wheel;
+  updateFromContact(dc, wheel);
+  vtol = 1e-3;
+  lastNn = lastFp = 0;
+  lastVp = lastOmegaN = 0;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int wheelContactInfluence::updateFromContact(dynoContact *dc)
+//
+//////////////////////////////////////////////////////////////////////
+int wheelContactInfluence::updateFromContact(dynoContact *Dc,
+					     wheelModule *Wheel) {
+  wheel = Wheel;
+  dc = Dc;
+  l = dc->l;
+  depth = wheel->radius - abs(dc->xcontact - wheel->getWorldPt());
+  worldPt = dc->xcontact;
+  bodyPt = l->Tinv(worldPt + depth*dc->n);
+  n = dc->n;
+  muS = dc->cdr1->muS * dc->cdr2->muS;
+  muD = dc->cdr1->muD * dc->cdr2->muD;
+  f = 0;
+
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// int wheelContactInfluence::apply(void)  
+//
+//////////////////////////////////////////////////////////////////////
+int wheelContactInfluence::apply(void) { 
+  triple t = l->T(bodyPt);
+  double disp = fabs((t - worldPt)*n);
+  double f;
+  //triple vc = l->Tdot(bodyPt);
+  triple vc = l->v + (l->omega ^ (worldPt - l->x));
+  double v = vc * n;
+  triple vp = vc - v*n;
+  triple fp = 0;
+  terrainMaterial *mat = NULL;
+
+  lastDisp = disp;
+
+  if (dc->cdr2->owner && IS_OF_TYPE(dc->cdr2->owner, terrainModel, 1) &&
+      dc->cdr2->objectCBdata) {
+    // use terrainMaterial to compute forces
+    mat = (terrainMaterial *)(dc->cdr2->objectCBdata);
+  }
+
+  v = l->v * n;
+
+  //verboseLevel = SO_DEBUG;
+
+  //////////////////////////////
+  // compute patch area
+  //////////////////////////////
+  double r2 = wheel->radius - fabs(disp);
+  double rpatch = sq(wheel->radius) - sq(r2);
+  rpatch = sqrt(rpatch);
+  area = sqrt(rpatch)*wheel->width;
+
+  if (IS_OF_TYPE(wheel, rubberWheel, 1)) {
+    f = disp*kr;
+  } 
+#if 0
+  //////////////////////////////
+  // compute modified tire 
+  // volume & pressure
+  //////////////////////////////
+  double rcubed = wheel->radius*sq(wheel->radius);
+  double vol = (4.0/3.0)*M_PI*rcubed - M_PI*disp*disp*(wheel->radius - disp/3);
+  double origVol = (4.0/3.0)*M_PI*rcubed;
+
+  psi = wheel->psi*origVol/vol;
+  f = area*psi/1.45e-4;
+#endif
+
+  double zw = 0;
+
+  //////////////////////////////
+  // compute damping force
+  //////////////////////////////
+  double kvLim = v < 0 ? fabs(f) : 0.3*fabs(f);
+  if (kvLim > wheel->kv) kvLim = wheel->kv;
+  
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("\nwheelContactForce::apply() link %d:\n", l->idx);
+    logPrintf("disp: %.3f  v: %.3f  f: %.3f kvLim: %.3f\n", disp, v, f,
+	      kvLim);
+    logPrintf("mat = %p  type = %d\n", mat, mat ? mat->materialType : -1);
+  }
+  
+  if (v > 0.002) {
+    f -= kvLim;
+  } else if (v < -0.002) {
+    f += kvLim;
+  }
+  
+  if (mat && mat->materialType == terrainMaterial::SOIL) {
+    //////////////////////////////
+    // compute sinkage
+    //////////////////////////////
+    double dwDz = -r2/rpatch;
+    zw = mat->computeSinkage(f, rpatch*2, area, dwDz, disp);
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("disp: %.3f  zw: %.3f  f: %.3f\n", disp, zw, f);
+    }
+  }
+
+  double vpMag = abs(vp);
+  double omegaN = l->omega * n;
+  double turningFriction = 0;
+  triple fresist = 0;
+  double maxTraction = 0;
+  double fr = 0;
+
+  //////////////////////////////////////////////////
+  // compute rolling resistance
+  //////////////////////////////////////////////////
+
+  if (mat && mat->materialType == terrainMaterial::SOIL) {
+    if (zw > 0) {
+      fr = mat->computeRollingResistance(f, rpatch*2, area, zw);
+
+      if (verboseLevel >= SO_DEBUG) {
+	logPrintf("fr = %.3f\n", fr);
+      }
+    }
+  }
+   
+  // compute lateral velocity of wheel (not contact patch)
+  triple wheelV = l->v - ((l->v*n)*n);
+  double vpMag2 = abs(wheelV);
+
+  if (f > 0) {
+    fr += wheel->internalResistance*f;
+  }
+
+  if (vpMag2 > vtol) {
+    // moving; use full force, in direction opposing velocity
+    fresist = wheelV*(-fr/vpMag2);
+  } else if (abs(vp) > 1e-5) {
+    // creep; use force proportional to abs(wheelV)/vtol, opposing velocity
+    fresist = wheelV*(-fr/vtol);
+  }
+
+  //////////////////////////////
+  // compute frictional force
+  //////////////////////////////
+
+  if (vpMag > vtol && f > 0) {
+    fp = vp*(-muD*f/vpMag);
+  } else if (f > 0) {
+    fp = vp*(-muS*f/vtol);
+  }
+
+  lastOmegaN = fabs(omegaN);
+  lastNn = fabs(turningFriction);
+
+  lastFp = abs(fp);
+  lastVp = vpMag;
+
+  //////////////////////////////
+  // compute turning friction
+  //////////////////////////////
+    
+  if (f > 0) {
+    double vrim = omegaN*rpatch;
+    if (vrim > vtol) {
+      turningFriction = -4.0*rpatch*muD*f/3.0;
+    } else if (vrim < -vtol) {
+      turningFriction = 4.0*rpatch*muD*f/3.0;
+    } else {
+      double effectiveMu = muS*vrim/vtol;
+      turningFriction = -4.0*rpatch*effectiveMu*f/3.0;
+    }
+  }
+
+  /////////////////////////////////
+  // limit traction if necessary 
+  /////////////////////////////////
+
+  if (mat && mat->materialType == terrainMaterial::SOIL && f > 0) {
+    maxTraction = mat->computeMaximumTraction(area, f);
+
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("maxTraction: %.3f\n", maxTraction);
+    }
+    if (lastFp > maxTraction) {
+      if (verboseLevel >= SO_DEBUG) {
+	logPrintf("-->limiting traction: %.3f -> %.3f\n", lastFp, maxTraction);
+      }
+      fp = fp*(maxTraction/lastFp);
+      lastFp = maxTraction;
+    }
+
+    double limit = -4.0*rpatch*maxTraction/3;
+
+    // note: turningFriction is negative
+    if (turningFriction < limit) turningFriction = limit;
+  }
+
+  l->addMoment(turningFriction*n, wheel->tcpPart);
+  l->addForce(f*n + fresist, 
+	      wheel->tcpPart->convertToWorldCoords(0), wheel->tcpPart);
+  l->addForce(fp, worldPt, wheel->tcpPart);
+
+  if (verboseLevel >= SO_DEBUG) {
+    PRINT_TRIPLE(t);
+    PRINT_TRIPLE(worldPt);
+    logPrintf("disp: %.4f  v: %.3f  f: %.3f kvLim: %.3f\n", 
+	      disp, v, f, kvLim);
+    logPrintf("  area: %.3fcm^2 (%.5fm^2) \n",
+	      area*1e4, area);
     logPrintf("  turning friction: %.3f\n", turningFriction);
     PRINT_TRIPLE(turningFriction*n);
     PRINT_TRIPLE(n);
