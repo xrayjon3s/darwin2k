@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: serialChain.cxx,v 1.1 2002/01/29 04:27:59 xrayjones Exp $
+//   $Id: serialChain.cxx,v 1.2 2002/01/29 05:52:33 xrayjones Exp $
 //
 // Change history:
 //   $Log: serialChain.cxx,v $
+//   Revision 1.2  2002/01/29 05:52:33  xrayjones
+//   Reorganizing
+//
 //   Revision 1.1  2002/01/29 04:27:59  xrayjones
 //   Massive reorg
 //
@@ -32,9 +35,8 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <cfgLocal.h>
-#pragma hdrstop
-
+#include <d2kLocal.h>
+#include <configuration.h>
 #include <linkForce.h>
 #include <payload.h>
 #include <dyno.h>

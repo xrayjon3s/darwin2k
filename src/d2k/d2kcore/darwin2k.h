@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-// $Id: darwin2k.h,v 1.1 2002/01/29 04:27:59 xrayjones Exp $
+// $Id: darwin2k.h,v 1.2 2002/01/29 05:52:33 xrayjones Exp $
 //
 // Change history:
 //   $Log: darwin2k.h,v $
+//   Revision 1.2  2002/01/29 05:52:33  xrayjones
+//   Reorganizing
+//
 //   Revision 1.1  2002/01/29 04:27:59  xrayjones
 //   Massive reorg
 //
@@ -39,14 +42,15 @@
 #include <mathClasses.h>
 #include <ptrList.h>
 #include <synObject.h>
+#include <configuration.h>
 #include <cfgComponent.h>
 #include <cfgInline.h>
-#include <cfgLocal.h>
 #include <componentDB.h>
-#include <configuration.h>
 #include <d2kComponent.h>
 #include <d2kSimulator.h>
-#include <d2kSimulatorDisp.h>
+#include <metric.h>
+#include <evaluator.h>
+#include <d2kDisplayHook.h>
 #include <dynamicLibs.h>
 #include <globals.h>
 #include <linkForce.h>
@@ -55,23 +59,6 @@
 #include <pmComponent.h>
 
 #else
-#include <darwin2k/mathClasses.h>
-#include <darwin2k/ptrList.h>
-#include <darwin2k/synObject.h>
-#include <darwin2k/cfgComponent.h>
-#include <darwin2k/cfgInline.h>
-#include <darwin2k/cfgLocal.h>
-#include <darwin2k/componentDB.h>
-#include <darwin2k/configuration.h>
-#include <darwin2k/d2kComponent.h>
-#include <darwin2k/d2kSimulator.h>
-#include <darwin2k/d2kSimulatorDisp.h>
-#include <darwin2k/dynamicLibs.h>
-#include <darwin2k/globals.h>
-#include <darwin2k/linkForce.h>
-#include <darwin2k/parseCfg.h>
-#include <darwin2k/payload.h>
-#include <darwin2k/pmComponent.h>
 
 #endif
 

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-// $Id: configuration.h,v 1.1 2002/01/29 04:27:59 xrayjones Exp $
+// $Id: configuration.h,v 1.2 2002/01/29 05:52:33 xrayjones Exp $
 //
 // Change history:
 //   $Log: configuration.h,v $
+//   Revision 1.2  2002/01/29 05:52:33  xrayjones
+//   Reorganizing
+//
 //   Revision 1.1  2002/01/29 04:27:59  xrayjones
 //   Massive reorg
 //
@@ -83,7 +86,6 @@ class dynoContactor;
 class rigidClosure;
 
 class cfgComponent;
-class genericPath;
 class param;
 class attachment;
 class serialChain;
@@ -895,8 +897,8 @@ public:
   /// the world-space moment currently being applied by the end effector
   triple tipTorque;
 
-  /// the path (if any) currently associated with the end effector
-  genericPath *p;
+  /// a pointer to user-specified data
+  void *userData;
 
   /// the offset into the configuration's of Jacobian 
   int rowOffset;  
@@ -1270,12 +1272,6 @@ public:
 
   void allocateCommands(void);
   void allocateJacobian(void);
-
-  /// associates p with the indicated end effector
-  int setToolPath(int toolIndex, genericPath *p);
-
-  /// associates p with the indicated end effector
-  int setToolPath(endPointRec *pt, genericPath *p);
 
   /** rigidly attaches pl to the indicated end effector.  Note
    * that the current pose of pl relative to the end effector will

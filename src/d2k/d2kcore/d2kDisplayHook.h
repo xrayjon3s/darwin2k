@@ -1,8 +1,6 @@
 #ifndef INCd2kDisplayHook_h
 #define INCd2kDisplayHook_h
 
-#include <synObject.h>
-
 class d2kDisplayHook : public d2kComponent {
  public:
 
@@ -25,7 +23,7 @@ class d2kDisplayHook : public d2kComponent {
   }
 
   /// reads display-related parameters
-  virtual int readParams(const char *fname);
+  virtual int readParams(paramParser *parser);
 
   /// returns 1 if a graphical display is being used
   virtual int usingDisplay(void) { return 1; }

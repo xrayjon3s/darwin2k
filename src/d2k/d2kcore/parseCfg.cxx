@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: parseCfg.cxx,v 1.1 2002/01/29 04:27:59 xrayjones Exp $
+//   $Id: parseCfg.cxx,v 1.2 2002/01/29 05:52:33 xrayjones Exp $
 //
 // Change history:
 //   $Log: parseCfg.cxx,v $
+//   Revision 1.2  2002/01/29 05:52:33  xrayjones
+//   Reorganizing
+//
 //   Revision 1.1  2002/01/29 04:27:59  xrayjones
 //   Massive reorg
 //
@@ -32,14 +35,11 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#define D2K_INTERNAL
-#include <globals.h> 
-#include <synDB.h>
-#include <dyno.h>
+#include <d2kLocal.h>
 #include <configuration.h>
-#include <modules.h>
 #include <components.h>
 #include <parseCfg.h>
+#include <synDB.h>
 
 static const char *CONST_STR = "const";
 static const char *COMMP_STR = "commp";

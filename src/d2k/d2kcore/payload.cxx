@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: payload.cxx,v 1.1 2002/01/29 04:27:59 xrayjones Exp $
+//   $Id: payload.cxx,v 1.2 2002/01/29 05:52:33 xrayjones Exp $
 //
 // Change history:
 //   $Log: payload.cxx,v $
+//   Revision 1.2  2002/01/29 05:52:33  xrayjones
+//   Reorganizing
+//
 //   Revision 1.1  2002/01/29 04:27:59  xrayjones
 //   Massive reorg
 //
@@ -38,14 +41,12 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <cfgLocal.h>
-#pragma hdrstop
-#include <dyno.h>
+#include <d2kLocal.h>
+#include <configuration.h>
 #include <payload.h>
 #include <paramParser.h>
 #include <dynoCollision.h>
 #include <dynoGeometry.h>
-#include <collision.h>
 #include <d2kSimulator.h>
 
 DEFINE_CLASS_ID(payload); 

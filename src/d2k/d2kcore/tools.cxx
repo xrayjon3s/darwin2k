@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: tools.cxx,v 1.1 2002/01/29 04:27:59 xrayjones Exp $
+// $Id: tools.cxx,v 1.2 2002/01/29 05:52:33 xrayjones Exp $
 //
 // Change History:
 //   $Log: tools.cxx,v $
+//   Revision 1.2  2002/01/29 05:52:33  xrayjones
+//   Reorganizing
+//
 //   Revision 1.1  2002/01/29 04:27:59  xrayjones
 //   Massive reorg
 //
@@ -35,7 +38,8 @@
 //////////////////////////////////////////////////////////////////////
 
 #define D2K_INTERNAL
-#include <cfgLocal.h>
+#include <d2kLocal.h>
+#include <configuration.h>
 #include <dynoCollision.h>
 
 DEFINE_CLASS_ID(toolModule);

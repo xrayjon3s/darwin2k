@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kSimulator.cxx,v 1.1 2002/01/29 04:27:59 xrayjones Exp $
+//   $Id: d2kSimulator.cxx,v 1.2 2002/01/29 05:52:33 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kSimulator.cxx,v $
+//   Revision 1.2  2002/01/29 05:52:33  xrayjones
+//   Reorganizing
+//
 //   Revision 1.1  2002/01/29 04:27:59  xrayjones
 //   Massive reorg
 //
@@ -47,22 +50,16 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <evlocal.h>   
-#pragma hdrstop
-
-
-#include <time.h>
-#include <synDB.h>
-#include <matrixAux.h>
-#include <paramParser.h>
-#include <collision.h>
-#include <cfgComponent.h>
-#include <dynamicLibs.h>
-#include <dynoInfluence.h>
+#include <d2kLocal.h>
 #include <dynoAux.h>
+#include <synDB.h>
+#include <configuration.h>
+#include <d2kSimulator.h>
+#include <d2kDisplayHook.h>
+#include <dynamicLibs.h>
+#include <paramParser.h>
+#include <cfgComponent.h>
 #include <simUpdateHook.h>
-#include <synDisp.h>
-#include <d2kSimulatorDisp.h>
 
 paramParser theSimParser;
 
@@ -74,7 +71,6 @@ d2kSimulator::d2kSimulator(void) {
   cfgs.clear();
   ds = NULL;
   maxRealtime = 30.0;
-  startPaused = 0;
   verboseLevel = SO_WARNINGS;
   gravity = triple(0, 0, 0);
   useGravity = 1;
@@ -82,7 +78,7 @@ d2kSimulator::d2kSimulator(void) {
   gravityInfluence = NULL;
   dt = 0.03;
   simTimeout = 120.0;
-  useDisplay = 1;
+  display = NULL;
 }
 
 d2kSimulator::~d2kSimulator(void) {
@@ -136,7 +132,6 @@ int d2kSimulator::readParams(const char *filename) {
 
   theSimParser.QGET_INT(useDynamicSimulation);
   theSimParser.GET_DOUBLE(maxRealtime);
-  theSimParser.GET_INT(startPaused);
   theSimParser.GET_DOUBLE(dt);
   theSimParser.GET_DOUBLE(simTimeout);
   theSimParser.QGET_INT(verboseLevel);
@@ -294,6 +289,8 @@ int d2kSimulator::init(ptrList *Cfgs) {
     }
   }
 
+  if (display) display->init(Cfgs);
+
   if (!postCfgInitHook()) {
     logError("d2kSimulator::init"); 
     logPrintf("%s::postCfgInitHook() failed\n", className());
@@ -332,6 +329,8 @@ int d2kSimulator::cleanup(void) {
     }
     retval &= c->cleanup();
   }
+
+  if (display) display->cleanup();
 
   if (!retval) {
     if (verboseLevel >= SO_ERRORS) {
@@ -475,6 +474,21 @@ int d2kSimulator::createComponents(paramParser &p) {
     }
   }
 
+  // remove the first display component; this'll be the master display
+  display = NULL;
+  for (i = 0; i < d2kComponents.n; i++) {
+    d2kComponent *dc = getComponent(i);
+    if (IS_OF_TYPE(dc, d2kDisplayHook, 1)) {
+      display = (d2kDisplayHook *)dc;
+      d2kComponents.removePtr(i);
+      if (verboseLevel >= SO_INFO) {
+	logPrintf("found display component: %s %s\n", dc->className(),
+		  dc->label);
+	break;
+      }
+    }
+  }
+
   if (!retval) {
     if (verboseLevel >= SO_ERRORS) {
       logPrintf("d2kSimulator::createComponents() failed (see above).\n");
@@ -510,7 +524,13 @@ int d2kSimulator::update(int &violated, int shortCircuit) {
 
   for (int i = 0; i < d2kComponents.n; i++) {
     d2kComponent *c = getComponent(i);
-    if (c->active) retval &= c->update(cviolated);
+    if (c->active) {
+      retval &= c->update(cviolated);
+      // the 'violated' value from display components is ignored
+      if (IS_OF_TYPE(c, d2kDisplayHook, 1)) {
+	cviolated = 0;
+      }
+    }
     if (cviolated < 0) {
       violated = -1;
       if (shortCircuit) return retval;
@@ -607,11 +627,13 @@ int d2kSimulator::getComponentsByClassID(int classID, ptrList *l,
 }
 
 int d2kSimulator::doSimulation(void) {
-  if (display) display->init
+  int punt;
+
   while (ds->currentTime() < simTimeout) {
     ds->stepForward(dt);
-    if (display)useDisplay && updateDisplay()) {
-      return 1;
+    if (display) {
+      display->update(punt);
+      if (punt) return 1;
     }
   }
   return 1;

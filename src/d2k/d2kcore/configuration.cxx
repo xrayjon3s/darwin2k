@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: configuration.cxx,v 1.1 2002/01/29 04:27:59 xrayjones Exp $
+//   $Id: configuration.cxx,v 1.2 2002/01/29 05:52:33 xrayjones Exp $
 //
 // Change history:
 //   $Log: configuration.cxx,v $
+//   Revision 1.2  2002/01/29 05:52:33  xrayjones
+//   Reorganizing
+//
 //   Revision 1.1  2002/01/29 04:27:59  xrayjones
 //   Massive reorg
 //
@@ -47,10 +50,9 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <cfgLocal.h>   
-#pragma hdrstop
+#include <d2kLocal.h>   
+#include <configuration.h>
 #include <payload.h>
-#include <path.h>
 #include <cfgComponent.h>
 
 DEFINE_CLASS_ID(cfgLimiter);
@@ -358,7 +360,7 @@ void configuration::identifySerialChains(link *child,
 void configuration::addEndpoint(toolModule *tool) {
   endPointRec *newPt = new endPointRec;
   
-  newPt->p = NULL;
+  newPt->userData = NULL;
   newPt->tool = tool;
   newPt->chainIndex = newPt->linkIndex = -1;
   newPt->l = NULL;
@@ -1118,58 +1120,6 @@ int configuration::setLockFromEndpoint(int endPtIdx, int val, int recurse) {
   endPointRec *endPt = getEndPoint(endPtIdx);
 
   return setLockFromEndpoint(endPt, val, recurse);
-}
-
-int configuration::setToolPath(int toolIndex, genericPath *p) { 
-  if (toolIndex < 0 || toolIndex >= numEndPoints()) {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("configuration::setToolPath");
-      logPrintf("  Bad toolIndex %d\n", toolIndex);
-    }
-    return 0;
-  }
-  return setToolPath(getEndPoint(toolIndex), p);
-}
-
-int configuration::setToolPath(endPointRec *pt, genericPath *p) { 
-  pt->p = p;
-  if (!p) return 1;
-
-  p->cfg = this;
-  p->endPt = pt;
-
-  if (p->useAppliedForce) {
-    pt->useAppliedForce = 1;
-    pt->tipForce = p->toolForce;
-    pt->tipTorque = p->toolTorque;
-  }
-  if (p->usePayload) {
-    if (p->pl == NULL) {
-      if (verboseLevel >= SO_ERRORS) {
-	logError("configuration::setToolPath");
-	logPrintf("  payload required for genericPath %s\n", p->label);
-      }
-      return 0;
-    }
-    if (p->alignPayload) {
-      triple t;
-      quaternion q;
-      p->getStartPoint(t, q);
-      if (!p->pl->alignConnectorToPose(t, q, p->payloadConnectorID)) {  
-	if (verboseLevel >= SO_ERRORS) {
-	  logError("configuration::setToolPath");
-	  logPrintf("  payload::alignConnectorToPose() failed in ");
-	  logPrintf("  configuration::setToolPath(%p, %s)\n", p, p->label);
-	  logPrintf("    payload = %s (%p)\n", p->pl->label, p->pl);
-	}
-	return 0;
-      }
-    } else {
-      p->pl->computeToolCoords(pt->xworld, pt->qworld);
-    }
-  }
-  setPayload(pt, p->usePayload ? p->pl : NULL);
-  return 1;
 }
 
 int configuration::setPayload(int toolIndex, payload *pl) {
