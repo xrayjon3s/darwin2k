@@ -2334,7 +2334,7 @@ int mechanism::setState(double *state, double *stateDot) {
     root->Q.i = state[4];
     root->Q.j = state[5];
     root->Q.k = state[6];
-    normalize(root->Q);
+    root->Q.normalize();
 
     if (stateDot) {
       root->v(0) = stateDot[0];

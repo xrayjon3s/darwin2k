@@ -186,6 +186,7 @@ public:
   }
   
   void normalize(void);
+  friend quaternion normalize(const quaternion &q);
 
   quaternion &operator=(int zero);
   quaternion &operator=(const quaternion &q) {
@@ -1056,6 +1057,10 @@ inline quaternion quaternion::operator~(void) const {
 inline void quaternion::normalize(void) {
   double d = 1.0/sqrt(r*r + i*i + j*j + k*k);
   r *= d; i *= d; j *= d; k *= d;
+}
+
+inline quaternion normalize(const quaternion &q) {
+  return quaternion(q/abs(q));
 }
 
 inline quaternion &quaternion::operator*=(double d) {
