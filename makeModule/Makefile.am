@@ -5,6 +5,7 @@ bin_SCRIPTS = darwin2k-makemod
 CLEANFILES = darwin2k-makemod
 
 d2kmmdata_DATA = \
+ _README_in\
  _Makefile.am_in \
  _autogen.sh_in \
  _configure.in_in \

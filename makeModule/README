@@ -1,19 +1,5 @@
 This application builds skeleton evaluation modules for use with Darwin2K.
 
-To install from CVS (or with no ./configure file):
---------------------------------------------------
-
-1. Make sure that darwin2k-config is in your path.
-2. Run 'srcdir=`pwd` ./autogen.sh --prefix=<instdir> && make install'
-   (or 'env srcdir=`pwd` ./autogen.sh --prefix=<instdir> && make install' 
-   if you use a csh-derived shell such as tcsh)
-
-To install from source distribution (with a ./configure file):
---------------------------------------------------------------
-
-1. Make sure that darwin2k-config is in your path.
-2. Run './configure --prefix=<instdir> && make install'
-
 To build a skeleton module for a module named <modname>:
 --------------------------------------------------------
 
