@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kSimulator.cxx,v 1.7 2003/01/03 22:14:52 xrayjones Exp $
+//   $Id: d2kSimulator.cxx,v 1.8 2003/01/07 22:08:32 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kSimulator.cxx,v $
+//   Revision 1.8  2003/01/07 22:08:32  xrayjones
+//   Made param context messages quiet
+//
 //   Revision 1.7  2003/01/03 22:14:52  xrayjones
 //   Fixed core dump at exit due to display cleanup
 //
@@ -136,7 +139,7 @@ int d2kSimulator::readParams(const char *filename) {
   int bombFlag = 0;
   int randomSeed;
 
-  if (!theSimParser.pushContext("d2kSimulator")) {
+  if (!theSimParser.pushContext("d2kSimulator", 1)) {
     if (!theSimParser.pushContext("evaluator")) {
       logError("d2kSimulator::readParams");
       logPrintf("  couldn't find d2kSimulator or evaluator context\n");
@@ -212,7 +215,7 @@ int d2kSimulator::init(ptrList *Cfgs) {
   if (!ds) ds = new dynamicSystem;
   ds->reset();
 
-  if (theSimParser.pushContext("dynamicSystem")) {
+  if (theSimParser.pushContext("dynamicSystem", 1)) {
     if (!ds->readParams(&theSimParser)) {
       logError("d2kSimulator::init");
       logPrintf("  dynamicSystem::readParams() failed (see messages above)\n");
@@ -241,6 +244,7 @@ int d2kSimulator::init(ptrList *Cfgs) {
 
   for (i = 0; i < cfgs.n; i++) {
     int readPose = 0;
+    int pushedContext = 0;
     triple initPos(0);
     quaternion initQ(0);
     char str[200];
@@ -249,7 +253,7 @@ int d2kSimulator::init(ptrList *Cfgs) {
     c = getCfg(i);
 
     sprintf(str, "cfg%d", i);
-    theSimParser.pushContext(str);
+    pushedContext = theSimParser.pushContext(str, 1);
     if (theSimParser.QGET_TRIPLE(initPos)) readPose = 1;
     if (theSimParser.QGET_QUATERNION(initQ)) readPose = 1;
 
@@ -267,7 +271,7 @@ int d2kSimulator::init(ptrList *Cfgs) {
 	logError("d2kSimulator::init()");
 	logPrintf("  configuration::init() failed for cfg %d.\n", i);
       }
-      theSimParser.popContext();
+      if (pushedContext) theSimParser.popContext();
       return 0;
     }
 
@@ -287,7 +291,7 @@ int d2kSimulator::init(ptrList *Cfgs) {
       printComponents(c);
       printLimits(c);
     }
-    theSimParser.popContext();
+    if (pushedContext) theSimParser.popContext();
   }
 
   for (i = 0; i < d2kComponents.n; i++) {
