@@ -22,10 +22,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: componentJoints.h,v 1.16 2001/12/12 22:49:27 xrayjones Exp $
+//   $Id: componentJoints.h,v 1.17 2002/01/25 01:53:51 xrayjones Exp $
 //
 // Change history:
 //   $Log: componentJoints.h,v $
+//   Revision 1.17  2002/01/25 01:53:51  xrayjones
+//   Fixed doc error for offsetElbow
+//
 //   Revision 1.16  2001/12/12 22:49:27  xrayjones
 //   Adding log/id info to headers
 //
@@ -110,7 +113,7 @@ public:
  * <li> 0 - motor selection (integer)
  * <li> 1 - gearbox selection (integer)
  * <li> 2 - material selection (integer)
- * <li> 3 - joint angle offset (in degrees)
+ * <li> 3 - initial joint angle (in radians)
  * <li> 4 - wall thickness
  * <li> 5 - offset distance
  * </ul>
