@@ -261,13 +261,7 @@ int angledHollowTube::createGeometry(handedness which) {
 
   if (which == RIGHT) twistAngle = -twistAngle;
 
-  logPrintf("tilt2 relative: %d\n", tilt2IsRelative);
-  logPrintf("baseTiltAngle: %.3f\n", baseTiltAngle);
-  logPrintf("tipTiltAngle: %.3f\n", tipTiltAngle);
-  logPrintf("twistAngle: %.3f\n", twistAngle);
-
   if (tilt2IsRelative) tipTiltAngle = -baseTiltAngle + tipTiltAngle;
-  logPrintf("tipTiltAngle: %.3f\n", tipTiltAngle);
 
   if (!hollowTube::createGeometry(which)) {
     logError("angledHollowTube::createGeometry");

@@ -465,21 +465,13 @@ int roverEvaluator::initStandardParams(void) {
 
       if (activeMetrics.isPresent(i)) {
 	if (sm->paused) {
-	  logPrintf("*** resuming metric %d (%s)\n", i,
-		    getMetric(i)->className());
 	  sm->resume(ds->currentTime());
 	} else {
-	  logPrintf("*** already active: %d (%s)\n", i,
-		    getMetric(i)->className());
 	}
       } else {
 	if (!sm->paused) {
-	  logPrintf("*** pausing metric %d (%s)\n", i,
-		    getMetric(i)->className());
 	  sm->pause();
 	} else {
-	  logPrintf("*** already paused %d (%s)\n", i,
-		    getMetric(i)->className());
 	}
       }
     }
@@ -487,12 +479,8 @@ int roverEvaluator::initStandardParams(void) {
     for (i = 0; i < metrics.n; i++) {
       metric *sm = getMetric(i);
       if (sm->paused) {
-	logPrintf("*** resuming metric %d (%s)\n", i,
-		  getMetric(i)->className());
 	sm->resume(ds->currentTime());
       } else {
-	logPrintf("*** already active: %d (%s)\n", i,
-		  getMetric(i)->className());
       }
     }
   }
