@@ -446,7 +446,7 @@ int processCmd(pmObject *obj, pmCmdMsg *msg) {
     if (resize && newSize < obj->params.popSize) {
       obj->pdb->increaseSize(obj->params.popSize);
     }
-    logPrintf("new max size = %d\n", obj->pdb->maxSize);
+    logPrintf("new max size = %d\n", obj->pdb->size());
     logPrintf("total cfgs: %d  feasible: %d  optimal: %d\n",
 	      obj->pdb->cfgs->n, obj->pdb->numFeasible,
 	      obj->pdb->optimalCfgs->n);
@@ -472,8 +472,8 @@ int processCmd(pmObject *obj, pmCmdMsg *msg) {
 
   case pmCmdMsg::SET_VAR:
     if (!strcmp(msg->str, "rumTime")) {
-      runTime = (double) msg->ival;
-      logPrintf("  set runTime to %.1f\n", runTime);
+      obj->params.runTime = (double) msg->ival;
+      logPrintf("  set runTime to %.1f\n", obj->params.runTime);
     } else if (!strcmp(msg->str, "runLimit")) {
       runLimit = msg->ival;
       logPrintf("  set runLimit to %d\n", runLimit);
