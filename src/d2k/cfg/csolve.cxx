@@ -491,6 +491,15 @@ int constraintSolver::computeImpulse(void) {
   for (i = 0; i < n; i++) {
     constraint *c = constraintFromIndex[i];
     if (c->isBilateral()) ignored[i] = 0;
+    /*
+    else if (c->isFrictional(i) && ((frictionContact *)c)->sliding == 1 && 
+	     !ignored[c->findex]) {
+      // this is the frictional component of a frictional contact, and we're
+      // computing an impulse for the normal component.
+      bi(i) = 0;
+      ignored[i] = 0;
+    }
+    */
   }
 
   while (!satisfied) {
@@ -518,7 +527,10 @@ int constraintSolver::computeImpulse(void) {
       return 0;
     }
 
-    if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(x);
+    if (verboseLevel >= SO_DEBUG) {
+      PRINT_VECTOR(x);
+      PRINT_VECTOR(A*x-bi);
+    }
     // compute dvel, the change in velocity 
     dvel = x*JcMinv;
     satisfied = 1;
@@ -676,10 +688,25 @@ int constraintSolver::computeConsistencyImpulse(void) {
 //   configuration::updateAfterImpulse() to update s-val constant
 //   coefficients.
 //
+//   return values:
+//     1 - succesfully applied impulse
+//     2 - one or more constraints were deactivated by the impulse;
+//         all matrices & vectors should be recomputed
+//
 //////////////////////////////////////////////////////////////////////
 int constraintSolver::applyImpulse(void) {
   int i, j;
 
+#if 0
+  double V = 0.5*((*cfg->vel)*((*cfg->M)*(*cfg->vel)));
+  double dV = 0.5*(dvel*(*cfg->M*dvel)) + (*cfg->M*(*cfg->vel))*dvel;
+  
+  logPrintf("dV: %g\n", dV);
+  if (dV > 0) {
+    logPrintf("***increase in kinetic energy!: %g\n", dV);
+    logPrintf("  V: %g\n", V);
+  }
+#endif
   *cfg->vel += dvel;
 
   // update base omega, xdot
@@ -708,11 +735,22 @@ int constraintSolver::applyImpulse(void) {
   cfg->updateAfterImpulse(&TmV);
 
   // need to recompute bc, since it depends on constraint::eval()
+  // also, check to see if any constraints have become deactivated by
+  // the impulse (stiction, for example, if a joint velocity is now
+  // nonzero).  Note that technically we should also see if any new
+  // constraints are active, but that could lead to infinite loops so 
+  // we'll skip it. 
   for (i = 0; i < numConstraints(); i++) {
     constraint *c = getConstraint(i);
     for (j = 0; j < c->dim(); j++) {
       bc(j+c->findex) = *(c->getCoefficients(j));
     }
+#if 0
+    if (!c->active) {
+      // bail now; we'll need to recompute matrices and such
+      return 2;
+    }
+#endif
   }
 
   // update b as well
@@ -727,6 +765,7 @@ int constraintSolver::applyImpulse(void) {
     PRINT_VECTOR(b);
     PRINT_VECTOR(a);
     PRINT_VECTOR(bc);
+    PRINT_VECTOR(*cfg->vel);
     PRINT_VECTOR(vimp);
   }
 
@@ -1303,6 +1342,13 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
 //
 //   In general I'm opposed to 500-line functions, but this one
 //   was unavoidable.
+//  
+//   return values:
+//     0 - failed
+//     1 - success
+//    -1 - applied impulse
+//    -2 - applied impulse, and one or more constraints were deactivated
+//         afterwards; restart w/ new constraint set
 //
 //////////////////////////////////////////////////////////////////////
 int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
@@ -1504,7 +1550,7 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
 	  Lp.clear();
 	  Ln.clear();
 	}
-	applyImpulse();
+	if (applyImpulse() == 2) return -2;  // constraints were deactivated
 	return -1;
       } else {
 	if (verboseLevel >= SO_ERRORS) {
@@ -1846,6 +1892,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
   vector dT(cfg->numDOFs);  // change to torque vector
   ptrList U(n);
 
+ reset:
   verboseLevel = constraintVerboseLevel;
   constraints.clear();
   C.clear();
@@ -1892,7 +1939,16 @@ int constraintSolver::computeForces(ptrList *bconstraints,
     // compute the impulse and apply it
     //////////////////////////////////////
     appliedImpulse = computeImpulse();
-    if (appliedImpulse) appliedImpulse &= applyImpulse();
+
+    if (appliedImpulse) {
+      int retval = applyImpulse();
+      if (retval == 2) {
+	// impulse caused some constraints to deactivate (probably stiction
+	// constraints); recompute matrices and everything
+	appliedImpulse = 1;
+	goto reset;
+      } else if (retval == 1) appliedImpulse = 1;
+    }
   }
 
   // look out, I actually use a GOTO below!
@@ -1989,6 +2045,12 @@ int constraintSolver::computeForces(ptrList *bconstraints,
 	    logPrintf("restarting after impulse.\n");
 	  }
 	  goto restart;
+	} else if (retval == -2) {
+	  appliedImpulse = 1;
+	  if (verboseLevel >= SO_INFO) {
+	    logPrintf("resetting after impulse.\n");
+	  }
+	  goto reset;
 	}
       }
       if (gaveUp || U.n > 0) satisfied = 0;
@@ -2073,6 +2135,8 @@ int constraintSolver::computeForcesIter(ptrList *bconstraints,
   ptrList U(n);
 
   verboseLevel = constraintVerboseLevel;
+
+ reset:
   constraints.clear();
   C.clear();
   NC.clear();
@@ -2113,7 +2177,15 @@ int constraintSolver::computeForcesIter(ptrList *bconstraints,
     // compute the impulse and apply it
     //////////////////////////////////////
     appliedImpulse = computeImpulse();
-    if (appliedImpulse) appliedImpulse &= applyImpulse();
+    if (appliedImpulse) {
+      int retval = applyImpulse();
+      if (retval == 2) {
+	// impulse caused some constraints to deactivate (probably stiction
+	// constraints); recompute matrices and everything
+	appliedImpulse = 1;
+	goto reset;
+      } else if (retval == 1) appliedImpulse = 1;
+    }
   }
 
   // look out, I actually use a GOTO below!
@@ -2213,10 +2285,16 @@ int constraintSolver::computeForcesIter(ptrList *bconstraints,
 	    if (retval == 0 || U.n > 0 || gaveUp) satisfied = 0;
 	    else if (retval == -1) {
 	      appliedImpulse = 1;
-	      if (verboseLevel >= SO_WARNINGS) {
+	      if (verboseLevel >= SO_INFO) {
 		logPrintf("restarting after impulse.\n");
 	      }
 	      goto restart;
+	    } else if (retval == -2) {
+	      appliedImpulse = 1;
+	      if (verboseLevel >= SO_INFO) {
+		logPrintf("resetting after impulse.\n");
+	      }
+	      goto reset;
 	    }
 	  }
 	}

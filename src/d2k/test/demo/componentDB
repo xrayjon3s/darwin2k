@@ -5,6 +5,24 @@
 //  power.
 //
 //////////////////////////////////////////////////////////////////////
+rotaryActuator "maxonRE16.118722" { 
+  // 48V, 4.5W	
+  l = 0.044;  d = 0.016;  m = 0.04;  mt = 0.035;  ct = 0.0054;  
+  v = 14200; 
+  I = 1.15e-7;
+  i0 = 0.0118;  R = 43.8;  kt = 0.0319; ks = 299;
+  g = 411000;	
+} {}
+
+rotaryActuator "maxonRE25.118748" { 
+  // 48V, 10W
+  l = 0.055;  d = 0.025;  m = 0.13;  mt = 0.135;  ct = 0.029; 
+  v = 5080; 
+  I = 1.02e-6;
+  i0 = 0.00772;  R = 31.9;  kt = 0.0897; ks = 106;
+  g = 37800;	
+} {}
+
 rotaryActuator "maxonRE25.118755" {
   // 48V, 20W
   l = 0.055;  d = 0.025;  m = 0.13;  mt = 0.262;  ct = 0.030; 
@@ -84,6 +102,7 @@ rotaryActuator "empty" {
 gearBox "empty" {
   l = 0.01; d = 0.01; m = 0.1;  mt = 0;  ct = 0;
   r = 1;  e = 1.0;  v = 20000.0;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "empty";
 }
@@ -91,6 +110,7 @@ gearBox "empty" {
 gearBox "maxon62.110502" {
   l = 0.088; d = 0.062; m = 1.25;  mt = 37.5;  ct = 25.0;
   r = 27.1;  e = 0.75;  v = 4000.0;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxon2260.815";
   rotaryActuator "maxon2260.889";
@@ -99,6 +119,7 @@ gearBox "maxon62.110502" {
 gearBox "maxon62.110504" {
   l = 0.104; d = 0.062; m = 1.54;  mt = 75.0;  ct = 50.0;
   r = 71;  e = 0.70;  v = 4000.0;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxon2260.815";
   rotaryActuator "maxon2260.889";
@@ -107,6 +128,7 @@ gearBox "maxon62.110504" {
 gearBox "maxon62.110506" {
   l = 0.104; d = 0.062; m = 1.54;  mt = 75.0;  ct = 50.0;
   r = 139;  e = 0.70;  v = 4000.0;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxon2260.815";
   rotaryActuator "maxon2260.889";
@@ -115,6 +137,7 @@ gearBox "maxon62.110506" {
 gearBox "maxon62.110508" {
   l = 0.104; d = 0.062; m = 1.54;  mt = 75.0;  ct = 50.0;
   r = 236;  e = 0.70;  v = 4000.0;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxon2260.815";
   rotaryActuator "maxon2260.889";
@@ -127,6 +150,7 @@ gearBox "maxon62.110508" {
 gearBox "maxon81.110410" {
   l = 0.106; d = 0.081; m = 3.0;  mt = 90.0;  ct = 60.0;
   r = 25.01;  e = 0.75;  v = 3000.0;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE75.118825";
 }
@@ -134,6 +158,7 @@ gearBox "maxon81.110410" {
 gearBox "maxon81.110411" {
   l = 0.127; d = 0.081; m = 3.7;  mt = 180.0;  ct = 120.0;
   r = 50.89;  e = 0.70;  v = 3000.0;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE75.118825";
 } 
@@ -141,6 +166,7 @@ gearBox "maxon81.110411" {
 gearBox "maxon81.110412" {
   l = 0.127; d = 0.081; m = 3.7;  mt = 180.0;  ct = 120.0;
   r = 92.7;  e = 0.70;  v = 3000.0;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE75.118825";
 }
@@ -148,6 +174,7 @@ gearBox "maxon81.110412" {
 gearBox "maxon81.110413" {
   l = 0.127; d = 0.081; m = 3.7;  mt = 180.0;  ct = 120.0;
   r = 307.5;  e = 0.70;  v = 3000.0;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE75.118825";
 }
@@ -164,6 +191,7 @@ gearBox "maxon81.110413" {
 gearBox "hds.csf-20-50" {
   l = 0.050;  d = 0.067;  m = 0.98;  mt = 56.0;  ct = 34.0;
   r = 50;  e = 0.80;  v = 6500;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -176,6 +204,7 @@ gearBox "hds.csf-20-50" {
 gearBox "hds.csf-20-80" {
   l = 0.050;  d = 0.067;  m = 0.98;  mt = 74.0;  ct = 47.0;
   r = 80;  e = 0.80;  v = 6500;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -188,6 +217,7 @@ gearBox "hds.csf-20-80" {
 gearBox "hds.csf-20-120" {
   l = 0.050;  d = 0.067;  m = 0.98;  mt = 87.0;  ct = 49.0;
   r = 120;  e = 0.80;  v = 6500;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -200,6 +230,7 @@ gearBox "hds.csf-20-120" {
 gearBox "hds.csf-20-160" {
   l = 0.050;  d = 0.067;  m = 0.98;  mt = 92.0;  ct = 49.0;
   r = 160;  e = 0.80;  v = 6500;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -214,6 +245,7 @@ gearBox "hds.csf-20-160" {
 gearBox "hds.csf-25-50" {
   l = 0.065;  d = 0.087;  m = 1.5;  mt = 98.0;  ct = 55.0;
   r = 50;  e = 0.80;  v = 5600;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -226,6 +258,7 @@ gearBox "hds.csf-25-50" {
 gearBox "hds.csf-25-80" {
   l = 0.065;  d = 0.087;  m = 1.5;  mt = 137.0;  ct = 87.0;
   r = 80;  e = 0.80;  v = 5600;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -238,6 +271,7 @@ gearBox "hds.csf-25-80" {
 gearBox "hds.csf-25-120" {
   l = 0.065;  d = 0.087;  m = 1.5;  mt = 167.0;  ct = 108.0;
   r = 120;  e = 0.80;  v = 5600;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -250,6 +284,7 @@ gearBox "hds.csf-25-120" {
 gearBox "hds.csf-25-160" {
   l = 0.065;  d = 0.087;  m = 1.5;  mt = 176.0;  ct = 108.0;
   r = 160;  e = 0.80;  v = 5600;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -264,6 +299,7 @@ gearBox "hds.csf-25-160" {
 gearBox "hds.csf-32-50" {
   l = 0.084;  d = 0.112;  m = 3.2;  mt = 216.0;  ct = 108.0;
   r = 50;  e = 0.80;  v = 4600;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -276,6 +312,7 @@ gearBox "hds.csf-32-50" {
 gearBox "hds.csf-32-80" {
   l = 0.084;  d = 0.112;  m = 3.2;  mt = 304.0;  ct = 167.0;
   r = 80;  e = 0.80;  v = 4600;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -288,6 +325,7 @@ gearBox "hds.csf-32-80" {
 gearBox "hds.csf-32-120" {
   l = 0.084;  d = 0.112;  m = 3.2;  mt = 353.0;  ct = 216.0;
   r = 120;  e = 0.80;  v = 4600;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -300,6 +338,7 @@ gearBox "hds.csf-32-120" {
 gearBox "hds.csf-32-160" {
   l = 0.084;  d = 0.112;  m = 3.2;  mt = 372.0;  ct = 216.0;
   r = 160;  e = 0.80;  v = 4600;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -314,6 +353,7 @@ gearBox "hds.csf-32-160" {
 gearBox "hds.csf-40-50" {
   l = 0.098;  d = 0.130;  m = 5.0;  mt = 402.0;  ct = 196.0;
   r = 50;  e = 0.80;  v = 3600;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -326,6 +366,7 @@ gearBox "hds.csf-40-50" {
 gearBox "hds.csf-40-80" {
   l = 0.098;  d = 0.130;  m = 5.0;  mt = 519.0;  ct = 284.0;
   r = 80;  e = 0.80;  v = 3600;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -338,6 +379,7 @@ gearBox "hds.csf-40-80" {
 gearBox "hds.csf-40-120" {
   l = 0.098;  d = 0.130;  m = 5.0;  mt = 617.0;  ct = 451.0;
   r = 120;  e = 0.80;  v = 3600;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -350,6 +392,7 @@ gearBox "hds.csf-40-120" {
 gearBox "hds.csf-40-160" {
   l = 0.098;  d = 0.130;  m = 5.0;  mt = 647.0;  ct = 451.0;
   r = 160;  e = 0.80;  v = 3600;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -364,6 +407,7 @@ gearBox "hds.csf-40-160" {
 gearBox "hds.csf-45-50" {
   l = 0.109;  d = 0.146;  m = 7.0;  mt = 500.0;  ct = 265.0;
   r = 50;  e = 0.80;  v = 3300;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -376,6 +420,7 @@ gearBox "hds.csf-45-50" {
 gearBox "hds.csf-45-80" {
   l = 0.109;  d = 0.146;  m = 7.0;  mt = 706.0;  ct = 390.0;
   r = 80;  e = 0.80;  v = 3300;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -388,6 +433,7 @@ gearBox "hds.csf-45-80" {
 gearBox "hds.csf-45-120" {
   l = 0.109;  d = 0.146;  m = 7.0;  mt = 823.0;  ct = 620.0;
   r = 120;  e = 0.80;  v = 3300;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -400,6 +446,7 @@ gearBox "hds.csf-45-120" {
 gearBox "hds.csf-45-160" {
   l = 0.109;  d = 0.146;  m = 7.0;  mt = 882.0;  ct = 632.0;
   r = 160;  e = 0.80;  v = 3300;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -414,6 +461,7 @@ gearBox "hds.csf-45-160" {
 gearBox "hds.csf-50-50" {
   l = 0.118;  d = 0.158;  m = 8.9;  mt = 715.0;  ct = 350.0;
   r = 50;  e = 0.80;  v = 3000;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -426,6 +474,7 @@ gearBox "hds.csf-50-50" {
 gearBox "hds.csf-50-80" {
   l = 0.118;  d = 0.158;  m = 8.9;  mt = 941.0;  ct = 519.0;
   r = 80;  e = 0.80;  v = 3000;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -438,6 +487,7 @@ gearBox "hds.csf-50-80" {
 gearBox "hds.csf-50-120" {
   l = 0.118;  d = 0.158;  m = 8.9;  mt = 1080.0;  ct = 813.0;
   r = 120;  e = 0.80;  v = 3000;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -450,6 +500,7 @@ gearBox "hds.csf-50-120" {
 gearBox "hds.csf-50-160" {
   l = 0.118;  d = 0.158;  m = 8.9;  mt = 1180.0;  ct = 843.0;
   r = 160;  e = 0.80;  v = 3000;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -464,6 +515,7 @@ gearBox "hds.csf-50-160" {
 gearBox "hds.csf-58-50" {
   l = 0.140;  d = 0.186;  m = 14.6;  mt = 1020.0;  ct = 520.0;
   r = 50;  e = 0.80;  v = 2700;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -476,6 +528,7 @@ gearBox "hds.csf-58-50" {
 gearBox "hds.csf-58-80" {
   l = 0.140;  d = 0.186;  m = 14.6;  mt = 1480.0;  ct = 770.0;
   r = 80;  e = 0.80;  v = 2700;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -488,6 +541,7 @@ gearBox "hds.csf-58-80" {
 gearBox "hds.csf-58-120" {
   l = 0.140;  d = 0.186;  m = 14.6;  mt = 1720.0;  ct = 1190.0;
   r = 120;  e = 0.80;  v = 2700;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -500,6 +554,7 @@ gearBox "hds.csf-58-120" {
 gearBox "hds.csf-58-160" {
   l = 0.140;  d = 0.186;  m = 14.6;  mt = 1840.0;  ct = 1210.0;
   r = 160;  e = 0.80;  v = 2700;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -514,6 +569,7 @@ gearBox "hds.csf-58-160" {
 gearBox "hds.csf-65-50" {
   l = 0.157;  d = 0.210;  m = 20.9;  mt = 1420.0;  ct = 720.0;
   r = 50;  e = 0.80;  v = 2400;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -526,6 +582,7 @@ gearBox "hds.csf-65-50" {
 gearBox "hds.csf-65-80" {
   l = 0.157;  d = 0.210;  m = 20.9;  mt = 2110.0;  ct = 1040.0;
   r = 80;  e = 0.80;  v = 2400;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -538,6 +595,7 @@ gearBox "hds.csf-65-80" {
 gearBox "hds.csf-65-120" {
   l = 0.157;  d = 0.210;  m = 20.9;  mt = 2510.0;  ct = 1570.0;
   r = 120;  e = 0.80;  v = 2400;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -550,6 +608,7 @@ gearBox "hds.csf-65-120" {
 gearBox "hds.csf-65-160" {
   l = 0.157;  d = 0.210;  m = 20.9;  mt = 2630.0;  ct = 1570.0;
   r = 160;  e = 0.80;  v = 2400;
+  dryFriction = 0; stiction = 0; viscousFriction = 0; I = 0;
 } {
   rotaryActuator "maxonRE25.118755";  // 20W
   rotaryActuator "maxon2260.815"; // 40W
@@ -575,6 +634,11 @@ leadScrew "screw1" {
 // 10mm dia
 leadScrew "screw2" {
   k = 0.0314;  mpl = 0.604;  mf = 2000;  d = 0.01;  e = 0.9;
+} {}
+
+// 10mm dia
+leadScrew "screw3" {
+  k = 0.0314;  mpl = 0.604;  mf = 201.96;  d = 0.01;  e = 0.9;
 } {}
 
 //////////////////////////////////////////////////////////////////////
@@ -652,6 +716,7 @@ componentList "materials" {
 componentList "screws" {
   leadScrew "screw1";
   leadScrew "screw2";
+  leadScrew "screw3";
 }
 
 componentList "freeMotors" {

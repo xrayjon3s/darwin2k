@@ -1,1 +1,1 @@
-../../../bin/lin/ctestGL dynSimple.l ctest.p demo/componentDB
+../../../bin/lin/ctestGL cfgs/dyn4.l ctest.p demo/p/newDB

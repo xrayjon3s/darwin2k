@@ -7,7 +7,12 @@ int constraintBreakpoint = -7;
 int lowDetailTubeNumSides = 12;
 
 int lockRevoluteJoints = 1;
+int useKinematicFriction = 1;
+int addDynamicJointFriction = 0;
+int addJointLimitConstraints = 1;
+int addStaticJointFriction = 0;
 
+int componentVerboseLevel = 1;
 int constraintVerboseLevel = 1;
 int dynamicVerboseLevel = 1;
 int cfgVerboseLevel = 1;
