@@ -66,7 +66,7 @@ void svScalar::printVal(void) {
   } else logPrintf("(nil)");
 }
 
-double svScalar::collapse(vector &acc) {
+double svScalar::collapse(vector &acc, int addConst) {
   int i;
 
   if (n == 0) return 0;
@@ -77,7 +77,7 @@ double svScalar::collapse(vector &acc) {
     return 0;
   }
   
-  double sum = flags[0] ? v[0] : 0;
+  double sum = (flags[0] && addConst) ? v[0] : 0;
   for (i = 1; i <= n; i++) {
     if (flags[i]) sum += acc(i-1)*v[i];
   }
@@ -206,7 +206,7 @@ void svTriple::printVal(void) {
   logPrintf(">"); 
 }
 
-triple svTriple::collapse(vector &acc) {
+triple svTriple::collapse(vector &acc, int addConst) {
   int i;
 
   if (n == 0) return triple(0);
@@ -219,7 +219,7 @@ triple svTriple::collapse(vector &acc) {
     return 0;
   }
   
-  if (flags[0]) sum = triple(v[0][0], v[1][0], v[2][0]);
+  if (flags[0] && addConst) sum = triple(v[0][0], v[1][0], v[2][0]);
 
   for (i = 1; i < n; i++) {
     if (flags[i]) {
@@ -742,8 +742,17 @@ void svScalarAddition::eval(int onlyConst) {
   double *v2 = ((svScalar *)s)->v;
 
   if (s->dirty) s->eval(onlyConst);
-  if (flags[0]) v[0] = v2[0] + *d;
-  if (!onlyConst) bcopy(v2+1, v+1, (n-1)*sizeof(double));
+  if (sign) {
+    if (flags[0]) v[0] = v2[0] + *d;
+    if (!onlyConst) bcopy(v2+1, v+1, (n-1)*sizeof(double));
+  } else {
+    if (flags[0]) v[0] = -v2[0] + *d;
+    if (!onlyConst) {
+      for (int i = 1; i < n+1; i++) {
+	v[i] = -v2[i];
+      }
+    }
+  }
   dirty = 0;
 }
 
@@ -1590,52 +1599,52 @@ void svContext::printDirty(void) {
   }
 }
 
-void svContext::printCollapsed(vector &acc) {
+void svContext::printCollapsed(vector &acc, int addConst) {
   int i;
 
   logPrintf("\noutward iterations: \n");
   if (baseAcceleration) {
-    baseAcceleration->printCollapsed(acc);
+    baseAcceleration->printCollapsed(acc, addConst);
   }
   if (baseOmegaDot) {
-    baseOmegaDot->printCollapsed(acc);
+    baseOmegaDot->printCollapsed(acc, addConst);
   }
 
   for (i = 0; i < dim; i++) {
     if (i < dim-1) {
-      thetaDotDot[i]->printCollapsed(acc);
+      thetaDotDot[i]->printCollapsed(acc, addConst);
     }
-    omegaDot[i]->printCollapsed(acc);
-    vDot[i]->printCollapsed(acc);
+    omegaDot[i]->printCollapsed(acc, addConst);
+    vDot[i]->printCollapsed(acc, addConst);
     if (i > 0) {
-      vcDot[i]->printCollapsed(acc);
-      F[i]->printCollapsed(acc);
-      N[i]->printCollapsed(acc);
+      vcDot[i]->printCollapsed(acc, addConst);
+      F[i]->printCollapsed(acc, addConst);
+      N[i]->printCollapsed(acc, addConst);
     }
   }
 
   logPrintf("\ninward iterations: \n");
   for (i = dim-1; i >= 0; i--) {
-    if (toolForceSum[i]) toolForceSum[i]->printCollapsed(acc);
-    if (toolTorqueSum[i]) toolTorqueSum[i]->printCollapsed(acc);
+    if (toolForceSum[i]) toolForceSum[i]->printCollapsed(acc, addConst);
+    if (toolTorqueSum[i]) toolTorqueSum[i]->printCollapsed(acc, addConst);
 
-    f[i]->printCollapsed(acc);
-    n[i]->printCollapsed(acc);
+    f[i]->printCollapsed(acc, addConst);
+    n[i]->printCollapsed(acc, addConst);
 
     if (i < dim-1) {
-      torque[i]->printCollapsed(acc);
+      torque[i]->printCollapsed(acc, addConst);
     }
   } 
   for (i = numEndPoints-1; i >= 0; i--) {
-    if (toolForce[i]) toolForce[i]->printCollapsed(acc);
-    if (toolTorque[i]) toolTorque[i]->printCollapsed(acc);
+    if (toolForce[i]) toolForce[i]->printCollapsed(acc, addConst);
+    if (toolTorque[i]) toolTorque[i]->printCollapsed(acc, addConst);
     if (toolFlags[i] & 1) {
-      if (payloadForce[i]) payloadForce[i]->printCollapsed(acc);
-      if (payloadTorque[i]) payloadTorque[i]->printCollapsed(acc);
+      if (payloadForce[i]) payloadForce[i]->printCollapsed(acc, addConst);
+      if (payloadTorque[i]) payloadTorque[i]->printCollapsed(acc, addConst);
     }
     if (toolFlags[i] & 2) {
-      if (appliedForce[i]) appliedForce[i]->printCollapsed(acc);
-      if (appliedTorque[i]) appliedTorque[i]->printCollapsed(acc);
+      if (appliedForce[i]) appliedForce[i]->printCollapsed(acc, addConst);
+      if (appliedTorque[i]) appliedTorque[i]->printCollapsed(acc, addConst);
     }
   }
 
@@ -1927,30 +1936,30 @@ void svBaseContext::printDirty(void) {
   }
 }
 
-void svBaseContext::printCollapsed(vector &acc) {
+void svBaseContext::printCollapsed(vector &acc, int addConst) {
   int i;
 
-  n->printCollapsed(acc);
-  f->printCollapsed(acc);
-  N->printCollapsed(acc);
-  F->printCollapsed(acc);
-  vDot->printCollapsed(acc);
-  omegaDot->printCollapsed(acc);
-  xDotDot->printCollapsed(acc);
-  thetaDotDot->printCollapsed(acc);
-  if (chainForceSum) chainForceSum->printCollapsed(acc);
-  if (chainTorqueSum) chainTorqueSum->printCollapsed(acc);
+  n->printCollapsed(acc, addConst);
+  f->printCollapsed(acc, addConst);
+  N->printCollapsed(acc, addConst);
+  F->printCollapsed(acc, addConst);
+  vDot->printCollapsed(acc, addConst);
+  omegaDot->printCollapsed(acc, addConst);
+  xDotDot->printCollapsed(acc, addConst);
+  thetaDotDot->printCollapsed(acc, addConst);
+  if (chainForceSum) chainForceSum->printCollapsed(acc, addConst);
+  if (chainTorqueSum) chainTorqueSum->printCollapsed(acc, addConst);
   for (i = 0; i < numBaseChains; i++) {
-    if (chainAcceleration[i]) chainAcceleration[i]->printCollapsed(acc);
-    if (chainForce[i]) chainForce[i]->printCollapsed(acc);
-    if (chainTorque[i]) chainTorque[i]->printCollapsed(acc);
+    if (chainAcceleration[i]) chainAcceleration[i]->printCollapsed(acc, addConst);
+    if (chainForce[i]) chainForce[i]->printCollapsed(acc, addConst);
+    if (chainTorque[i]) chainTorque[i]->printCollapsed(acc, addConst);
   }
 
   if (baseAcceleration) {
-    baseAcceleration->printCollapsed(acc);
+    baseAcceleration->printCollapsed(acc, addConst);
   }
   if (baseOmegaDot) {
-    baseOmegaDot->printCollapsed(acc);
+    baseOmegaDot->printCollapsed(acc, addConst);
   }
   logPrintf("m: %.9f\n", m);
   LPRINT_MATRIX(*I);

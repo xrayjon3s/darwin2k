@@ -43,6 +43,7 @@ DEFINE_CLASS_ID(jointStictionConstraint);
 DEFINE_CLASS_ID(simpleJointConstraint);
 DEFINE_CLASS_ID(contactConstraint);
 DEFINE_CLASS_ID(rigidClosure);
+DEFINE_CLASS_ID(tetherConstraint);
 DEFINE_CLASS_ID(frictionContact);
 DEFINE_CLASS_ID(wheelContact);
 
@@ -287,6 +288,7 @@ const double *rigidClosure::getCoefficients(int whichDof) const {
 }
 
 int rigidClosure::violated(void) {
+  return 0;
 }
 
 
@@ -370,6 +372,188 @@ int limitConstraint::violated(void) {
     return 1;
   }
   return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// tetherConstraint - implements a tether constraint
+//
+//////////////////////////////////////////////////////////////////////
+tetherConstraint::tetherConstraint(configuration *Cfg, link *L, 
+				   const triple &BodyPt, 
+				   const triple &AnchorPt,
+				   double *Len, svScalar *LenDotDot) {
+  int i, j;
+
+  cfg = Cfg;
+  bodyPt = BodyPt;
+  anchorPt = AnchorPt;
+
+  C.resize(1);
+  Cdot.resize(1);
+  resizeJacobian();
+  
+  len = Len;
+  lenDotDot = LenDotDot;
+
+  l = L;
+
+  useImpulses = 0;
+
+  if (!l) {
+    logError("tetherConstraint::tetherConstraint");
+    logPrintf("  l is NULL! \n");
+
+    acc = 0;
+    return;
+  }
+
+  worldPt = l->T(bodyPt);
+
+  acc = new svScalarResult(cfg->numDOFs + 1);
+  acc->ref();
+
+  // vDotDot will be ref'd by acc, which uses it
+  vDotDot = new svTripleResult(cfg->numDOFs + 1);
+
+  for (i = 0; i < cfg->numChains(); i++) {
+    c = cfg->getChain(i);
+    for (j = 0; j < c->numLinks(); j++) {
+      if (c->getLink(j) == l) {
+	linkIndex = j;
+	break;
+      }
+    }
+  }
+
+  if (!len) {
+    len = &myLen;
+    *len = abs(anchorPt - l->T(bodyPt));
+  }
+  if (*len < 0) active = 0;
+
+  lSq = (*len)*(*len);
+}
+
+tetherConstraint::~tetherConstraint(void) {
+  deleteConstraintEquations();
+}
+
+void tetherConstraint::print(int printVal) {
+  logPrintf("tetherConstraint: d = %.3f  len = %.3f\n", d, *len);
+  logPrintf("  active = %d\n", active);
+  PRINT_TRIPLE(bodyPt);
+  PRINT_TRIPLE(worldPt);
+  PRINT_TRIPLE(anchorPt);
+  PRINT_TRIPLE(v);
+  PRINT_TRIPLE(vDot);
+  logPrintf("vlDotTerms: %g\n", vlDotTerms);
+  logPrintf("v*v: %g\n", d);
+  logPrintf("lSq - v*v: %g\n", lSq-d);
+  PRINT_TRIPLE(c->sv->omega[linkIndex]);
+  PRINT_TRIPLE(centripetalAcc);
+  PRINT_TRIPLE(pc);
+  PRINT_TRIPLE(cfg->mech->root->v);
+  logPrintf("  C: %.3f  Cdot: %.3f\n", C(0), Cdot(0));
+  logPrintf("  len: %.3f  lenDot: %.3f\n", *len, lenDot);
+  if (lenDotDot) lenDotDot->print(printVal);
+  c->sv->vcDot[linkIndex]->print(printVal);
+  vDotDot->print(printVal);
+  acc->print(printVal);
+}
+
+int tetherConstraint::eval(int onlyConst) {
+  acc->eval(onlyConst);
+  computeJacobian();
+
+  if (*len < 0 || *len - abs(v) > 3e-3) {
+    active = 0;
+    return 1;
+  }
+  active = 1;
+
+  C(0) = lSq - d;
+  Cdot = Jc*(*cfg->vel);
+  return 1;
+}
+
+int tetherConstraint::createConstraintEquations(void) {
+  *vDotDot = *c->sv->vcDot[linkIndex];
+  *vDotDot += (*c->sv->omegaDot[linkIndex] ^ pc) + centripetalAcc;
+  vDotDot->name = "vDotDot";
+
+  if (lenDotDot) {
+    *acc = (twoL*(*lenDotDot)) + (*vDotDot * twoV) + vlDotTerms;
+  } else {
+    *acc = (*vDotDot * twoV) + vlDotTerms;
+  }
+
+  acc->name = "acc";
+  return 1;
+} 
+
+int tetherConstraint::setDynamicValues(void){ 
+  worldPt = l->T(bodyPt);
+  v = anchorPt - worldPt;
+  pc = worldPt - l->x;
+  
+  d = v*v;
+
+  lSq = (*len) * (*len);
+
+  twoV = 2*v;
+  twoL = 2*(*len);
+  
+  lenDot = lenDotDot ? lenDotDot->collapse(*cfg->vel, 0) : 0;
+
+  vDot = (c->sv->omega[linkIndex] ^ pc) + 
+    c->sv->vcDot[linkIndex]->collapse(*cfg->vel, 0) + 
+    cfg->mech->root->v;
+  centripetalAcc = c->sv->omega[linkIndex] ^ (c->sv->omega[linkIndex] ^ pc);
+  if (lenDot) {
+    vlDotTerms = 2*lenDot*lenDot - 2 * (vDot*vDot);
+  } else {
+    vlDotTerms = -2 * (vDot*vDot);
+  }
+
+  jdirty = 1;
+
+  worldPtDot = 0;
+
+  return 1;
+}
+
+int tetherConstraint::violated(void) {
+  worldPt = l->T(bodyPt);
+  v = anchorPt - worldPt;
+  return (*len - abs(v)) < -3e-3;
+}
+
+const double *tetherConstraint::getCoefficients(int whichDof) const {
+  return acc->v;
+}
+
+int tetherConstraint::deleteConstraintEquations(void) {
+  if (acc) *acc = 0;
+  return 1;
+}
+
+int tetherConstraint::setDirtyFlags(void) {
+  acc->setDirtyFlag();
+  jdirty = 1;
+  return 1;
+}
+
+int tetherConstraint::updateFlags(void) {
+  int retval = 1;
+  if (acc->dirty) retval = acc->updateFlags();
+  return retval;
+}
+
+int tetherConstraint::resize(int newSize) {
+  acc->resize(newSize+1);
+  return 1;
 }
 
 

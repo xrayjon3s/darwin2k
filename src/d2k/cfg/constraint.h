@@ -55,6 +55,7 @@ const double M_CONSTRAINT_TOL = 1+CONSTRAINT_TOL;
 class svTriple;
 class svTripleResult;
 class svScalarResult;
+class svScalar;
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -709,7 +710,7 @@ public:
 
   // inherited methods
   int dim(void) const { return 1; }
-  int ne(void) const { return 0; }
+  int ne(void) const { return 1; }
   int ni(void) const { return 1; }
 
   void print(int printVal = 0);
@@ -740,6 +741,88 @@ public:
     A.getRow(findex+iidx, grad);
   }
 
+  int ineqAffine(int iidx) { return 1; }
+};
+
+
+//////////////////////////////////////////////////////////////////////
+// tetherConstraint - unilateral constraint for stiff tethers
+//////////////////////////////////////////////////////////////////////
+
+class tetherConstraint : public uconstraint {
+protected:
+  vector coef;
+  
+public:
+  link *l;
+  triple bodyPt, worldPtDot;
+  triple anchorPt, anchorPtDot;
+  triple worldPt;
+  triple centripetalAcc;
+  double *len;                // len < 0 --> tether is deactivated
+  double lenDot;
+  svScalar *lenDotDot;
+  double tol;
+  triple v;               
+  triple vDot;
+  triple twoV;
+  double vlDotTerms;
+  triple pc;
+  double d;
+  double lSq;
+  double twoL;
+  double lSqInv;
+  double myLen;
+  svScalarResult *acc;
+  svTripleResult *vDotDot;
+  serialChain *c;
+  int linkIndex;
+  int useImpulses;
+
+  MAKE_COVER_FUNCTIONS(tetherConstraint);
+  DECLARE_PARENT_CLASS(uconstraint);
+  
+  tetherConstraint(void) { 
+    cfg = NULL; c = NULL; linkIndex = -1; 
+    useImpulses = 0;
+  }
+  tetherConstraint(configuration *Cfg, link *l, const triple &bodyPt,
+		   const triple &anchorPt,
+		   double *len = NULL, svScalar *lenDotDot = NULL);
+  ~tetherConstraint(void);
+
+  // inherited methods
+  int dim(void) const { return 1; }
+  int ne(void) const { return 1; }
+  int ni(void) const { return 1; }
+
+  void print(int printVal = 0);
+  const double *getCoefficients(int whichDof) const;
+  int eval(int onlyConst = 0);
+
+  // this constraint doesn't allocate any svals, so these methods
+  // are all trivial.
+  int createConstraintEquations(void);
+  int deleteConstraintEquations(void);
+  int setDynamicValues(void);
+  int setDirtyFlags(void);
+  int updateFlags(void);
+  int resize(int newSize);
+  int correctDrift(int i) const { return active; }
+  int violated(void);
+  int needsImpulse(int i) { return useImpulses; }
+
+  double computeEqVal(vector &a, vector &f, int eidx) {
+    return f(findex+eidx)*a(findex+eidx);
+  }
+  double computeIneqVal(vector &a, vector &f, int iidx) {
+    return a(findex+iidx);
+  }
+  void computeEqGrad(vector &a, vector &f, matrix &A, 
+		       int iidx, double *grad) { }
+
+  void computeIneqGrad(vector &a, vector &f, matrix &A, 
+		       int iidx, double *grad) { }
   int ineqAffine(int iidx) { return 1; }
 };
 

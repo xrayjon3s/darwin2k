@@ -725,7 +725,8 @@ public:
   inline void getRates(vector &vel, vector &acc) const;
   void getCostVector(vector &) const;
   void getMaxVelocityVector(vector &) const;
-  int setLockFromEndpoint(int endPt, int val);
+  int setLockFromEndpoint(int endPt, int val, int recurse);
+  int setLockFromEndpoint(endPointRec *endPt, int val, int recurse);
   int allocateLock(void);
   int clearLock(void);
 

@@ -36,11 +36,15 @@ inline void svScalar::clear(void) {
 }
 
 inline svScalar &operator+(svScalar &a, double &b) {
-  return *new svScalarAddition(&a, &b);
+  return *new svScalarAddition(&a, &b, 1);
 }
 
 inline svScalar &operator+(double &b, svScalar &a) {
-  return *new svScalarAddition(&a, &b);
+  return *new svScalarAddition(&a, &b, 1);
+}
+
+inline svScalar &operator-(double &b, svScalar &a) {
+  return *new svScalarAddition(&a, &b, 0);
 }
 
 inline svScalar &operator*(svScalar &a, double &b) {

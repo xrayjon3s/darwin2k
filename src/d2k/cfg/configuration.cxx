@@ -423,6 +423,7 @@ int configuration::init(void) {
       retval = 0;
     }
   }
+
   /* kludge for now - some old simulations didn't have this */
   if (preventInitialPose) {
     updatePose();
@@ -1093,16 +1094,14 @@ int configuration::clearLock(void) {
   return 1;
 }
 
-int configuration::setLockFromEndpoint(int endPtIdx, int val) {
-  if (endPtIdx < 0 || endPtIdx >= endPoints->n) return 0;
-  endPointRec *endPt = getEndPoint(endPtIdx);
-
+int configuration::setLockFromEndpoint(endPointRec *endPt, int val, 
+				       int recurse) {
   if (val && !locked) {
     allocateLock();
   }
 
   if (!endPt->c) return 0;
-  endPt->c->setChainLock(val, 1);
+  endPt->c->setChainLock(val, recurse);
 
   if (!val) {
     int i;
@@ -1116,6 +1115,13 @@ int configuration::setLockFromEndpoint(int endPtIdx, int val) {
   }
 
   return 1;
+}
+
+int configuration::setLockFromEndpoint(int endPtIdx, int val, int recurse) {
+  if (endPtIdx < 0 || endPtIdx >= endPoints->n) return 0;
+  endPointRec *endPt = getEndPoint(endPtIdx);
+
+  return setLockFromEndpoint(endPt, val, recurse);
 }
 
 int configuration::setToolPath(int toolIndex, genericPath *p) { 

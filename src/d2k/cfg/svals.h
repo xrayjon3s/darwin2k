@@ -184,10 +184,10 @@ public:
   inline void clear(void);
   virtual void printVal(void);
   virtual int resize(int newSize);
-  double collapse(vector &acc);
-  void printCollapsed(vector &acc) {
+  double collapse(vector &acc, int addConst = 1);
+  void printCollapsed(vector &acc, int addConst = 1) {
     printName();
-    logPrintf(" = %g\n", collapse(acc));
+    logPrintf(" = %g\n", collapse(acc, addConst));
   }
 };
 
@@ -214,11 +214,11 @@ public:
   void clear(void);
   virtual int resize(int newSize);
   virtual void printVal(void);
-  triple collapse(vector &acc);
-  void printCollapsed(vector &acc) {
+  triple collapse(vector &acc, int addConst = 1);
+  void printCollapsed(vector &acc, int addConst = 1) {
     printName();
     logPrintf(" = ");
-    triple t = collapse(acc);
+    triple t = collapse(acc, addConst);
     logPrintf("(%g %g %g)\n", t(0), t(1), t(2));
   }
 };
@@ -432,11 +432,14 @@ public:
 class svScalarAddition : public svScalarOp {
 public:
   double *d;
+  int sign;  // for S; 1 = plus, 0 = minus
 
-  svScalarAddition(svScalar *S, double *D) : svScalarOp(S->n) { 
+  svScalarAddition(svScalar *S, double *D, int Sign) : svScalarOp(S->n) { 
     s = S; d = D; s->ref();
     copyFlags(s);
     flags[0] = 1;
+    if (Sign) sign = 1;
+    else sign = 0;
   }
 
   virtual void eval(int onlyConst = 0);
@@ -789,7 +792,7 @@ public:
   void print(int printValue = 0);
   void printFlags(void);
   void printDirty(void);
-  void printCollapsed(vector &acc);
+  void printCollapsed(vector &acc, int addConst = 1);
   void eval(int onlyConst = 0, int *evalFlag = NULL);
   void setDirtyFlags(void);
   void resize(int newSize);
@@ -828,7 +831,7 @@ public:
   void print(int printValue = 0);
   void printFlags(void);
   void printDirty(void);
-  void printCollapsed(vector &acc);
+  void printCollapsed(vector &acc, int addConst = 1);
   void eval(int onlyConst = 0);
   void setDirtyFlags(void);
   void resize(int newSize);

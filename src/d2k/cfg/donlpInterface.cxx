@@ -267,9 +267,8 @@ void user_eval(DOUBLE xvar[], INTEGER mode) {
 //
 //////////////////////////////////////////////////////////////////////
 int computeConstraintsDonlp2(donlpSolver *dlps) {
-  printf("%p %p %p %p %p %p %p %p %p\n",
-	 setup, setup0, ef, egradfARGH, eg, egradg, eh, egradh, solchk);
   ds = dlps;
   donlp2();
+  return 1;
 }
 
