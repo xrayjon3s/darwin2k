@@ -40,30 +40,6 @@ DEFINE_CLASS_ID(hexapodBase);
 DEFINE_CLASS_ID(balloonContactInfluence);
 DEFINE_CLASS_ID(wheelContactInfluence);
 
-int locomotorModule::addContactInfo(dynoContactor *dc,
-				    int flags) {
-  int retval = 0;
-
-  if (isCompliant()) {
-    cdRecord *rec = dc->addLink(tcpPart->l, 
-				dynoContactor::COMPLIANT,
-				1.0, 1.0, 
-				flags,
-				contactParts);
-    if (rec) {
-      rec->kp = kp;
-      rec->kv = kv;
-      retval = 1;
-    }
-  } else {
-    if (dc->addLink(tcpPart->l, dynoContactor::POINT,
-		    1.0, 1.0, 
-		    DYNO_COMPUTE_OBSTACLE_CONTACTS,
-		    contactParts)) retval = 1;
-  }
-  return retval;
-}
-
 //////////////////////////////////////////////////////////////////////
 // 
 // wheelModule functions

@@ -37,9 +37,6 @@ DEFINE_CLASS_ID(collisionDetector);
 
 static int currentTriId = 0;
 
-int parseObstacleFile(const char *filename, ptrList *objects, 
-		      int createITris, int verboseLevel);
-
 //////////////////////////////////////////////////////////////////////
 //
 // collisionDetector::collisionDetector
@@ -50,33 +47,14 @@ collisionDetector::collisionDetector(void) {
   dc = NULL;
   addCfgLinks = 1;
   checkJointLimits = 0;
-  createITris = 0;
   onlyFirst = 1;
+  linkMode = 0;
+  toolMode = 0;
+  defaultMuS = 1.0;
+  defaultMuD = 1.0;
 }
 
 collisionDetector::~collisionDetector(void) {
-}
-
-int collisionDetector::init(configuration *Cfg) {
-  int i;
-
-  cfg = Cfg;  
-
-  dc = daAddContactor(sim->ds);
-
-  if (addCfgLinks) {
-    int flags = DYNO_CHECK_OBSTACLE_COLLISIONS;
-
-    if (checkSelfCollisions) {
-      flags |= DYNO_CHECK_LINK_COLLISIONS;
-    }
-    for (i = 0; i < cfg->mech->numLinks(); i++) {
-      dc->addLink(cfg->mech->getLink(i), dynoContactor::DETECT_ONLY, 0, 0, 
-		  flags);
-    }
-  }
-
-  return d2kComponent::init(Cfg);
 }
 
 int collisionDetector::cleanup(void) {
@@ -86,14 +64,36 @@ int collisionDetector::cleanup(void) {
 
 int collisionDetector::readParams(paramParser *p) {
   int readObstacles;
+  int readSelfCollisions = 0;
   const char *obstacleFilename;
-  p->GET_ENUM(checkSelfCollisions); 
+  int checkSelfCollisions = 0;
+
+  if (p->GET_INT(checkSelfCollisions)) {
+    readSelfCollisions = 1;
+    linkMode = DYNO_CHECK_LINK_COLLISIONS | DYNO_CHECK_OBSTACLE_COLLISIONS;
+  } else {
+    linkMode = DYNO_CHECK_OBSTACLE_COLLISIONS;
+  }
+  toolMode = linkMode;
+  
+  if (p->QGET_INT(linkMode) && readSelfCollisions) {
+    logWarning("collisionDetector::readParams");
+    logPrintf("  overriding value of checkSelfCollisions with linkMode = %d\n",
+	      linkMode);
+  }
+  if (p->QGET_INT(toolMode) && readSelfCollisions) {
+    logWarning("collisionDetector::readParams");
+    logPrintf("  overriding value of checkSelfCollisions with toolMode = %d\n",
+	      toolMode);
+  }
   p->GET_INT(readObstacles);
   p->GET_INT(checkJointLimits);
   p->QGET_INT(verboseLevel);
-  p->QGET_INT(createITris);
   p->QGET_INT(addCfgLinks);
   p->QGET_INT(onlyFirst);
+  p->QGET_DOUBLE(defaultMuS);
+  p->QGET_DOUBLE(defaultMuD);
+
   if (readObstacles) {
     if (!p->GET_STRING(obstacleFilename)) {
       if (verboseLevel > SO_ERRORS) {
@@ -115,6 +115,48 @@ int collisionDetector::readParams(paramParser *p) {
 	logPrintf("  couldn't parse obstacle file %s\n", obstacleFilename);
       }
       return 0;
+    }
+  }
+
+  return 1;
+}
+
+int collisionDetector::init(configuration *Cfg) {
+  int i;
+  ptrList contactParts;
+  
+
+  if (!d2kComponent::init(Cfg)) {
+    logError("terrainModel::init");
+    logPrintf("  d2kComponent::init failed\n");
+  }
+  
+  cfg = Cfg;  
+
+  dc = daAddContactor(sim->ds);
+
+  if (addCfgLinks) {
+    // first, add links w/ tools
+    for (i = 0; i < cfg->numEndPoints(); i++) {
+      if (IS_OF_TYPE(cfg->getEndPoint(i)->tool, toolModule, 1)) {
+	toolModule *tm = cfg->getEndPoint(i)->tool;
+	if (!tm->addContactInfo(dc, toolMode)) {
+	  logError("terrainModel::init");
+	  logPrintf("  failed to add contact info for module %d (%s)\n",
+		    tm->ref, tm->className());
+	  return 0;
+	}
+      }
+    }
+
+    for (i = 0; i < cfg->mech->numLinks(); i++) {
+      contactParts.clear();
+      if (cfg->mech->getLink(i)->cdb) {
+	// link has already been added above
+	continue;
+      }
+      dc->addLink(cfg->mech->getLink(i), dynoContactor::POINT,
+		  defaultMuS, defaultMuD, linkMode); 
     }
   }
 
@@ -154,68 +196,3 @@ int collisionDetector::checkCollisions(void) {
   return numCollisions;
 }
 
-#if 0
-//////////////////////////////////////////////////////////////////////
-// ptrList *collisionDetector::computeIntersections(void)
-//   returns a ptrList of cdObjectIntersections.
-//   caller should destroy the returned ptrList and its
-//   contents when done with it.
-//////////////////////////////////////////////////////////////////////
-ptrList *collisionDetector::computeIntersections(void) {
-\  if (!cd) {
-    logError("collisionDetector::computeIntersections");
-    logPrintf("  no dynoCollisionDetector!\n");
-    return NULL;
-  }
-
-  return cd->computeIntersections(onlyFirst);
-}
-#endif
-
-int parseObstacleFile(const char *filename, ptrList *objects, 
-		      int createITris, int verboseLevel) {
-  FILE *fp = fopen(filename, "r");
-  char obsType[200];
-  int obsId;
-  int numRead = 0;
-
-  if (!fp) {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("parseObstacleFile");
-      logPrintf("  Couldn't open obstacle file %s\n", filename);
-    }
-    return 0;
-  }
-
-  while (fscanf(fp, "%s %d", obsType, &obsId) == 2) {
-    if (strcmp(obsType, "polyhedronObstacle")) {
-      logError("parseObstacleFile");
-      logPrintf("  obstacle type %s not supported for collision detection\n", 
-		obsType); 
-      return 0;
-    }
-
-    mpoly *mp = readMPoly(fp);
-    if (!mp) {
-      logError("parseObstacleFile");
-      logPrintf("  couldn't read obstacle from file %s\n", filename);
-      logPrintf("  obstacle type = %s, id = %d\n", obsType, obsId);
-      logPrintf("  (successfully read %d obstacles before this one)\n",
-		numRead);
-      return 0;
-    }
-    char *name = NULL;
-
-    if (verboseLevel) {
-      name = new char[40];
-      sprintf(name, "polyhedronObstacle%d", obsId);
-      logPrintf("collisionDetector: added object %s\n", name);
-    }
-    cdPolyhedronObstacle *o = new cdPolyhedronObstacle(name);
-    o->setObstacle(mp, createITris);
-    objects->addPtr(o);
-    numRead++;
-  }
-
-  return 1;
-}

@@ -42,15 +42,59 @@ class configuration;
 //
 //////////////////////////////////////////////////////////////////////
 
+/** Provides high-level wrapper for collision detection and contact 
+ * calculations for configurations.  The dynamicSystem's dynoContactor
+ * is used for the actual contact/collision computations.
+ */
 class collisionDetector : public d2kComponent {
 public:
   dynoContactor *dc;
+
+  /// the number of collisions found in the last call to checkCollisions()
   int numCollisions;
+
+  /** indicates whether or not all cfg links should be added to the
+   * dynoContactor.  If false, it is assumed that a d2kSimulator or
+   * d2kComponent will add specific links to the contactor as
+   * desired. */
   int addCfgLinks;
-  int createITris;
-  int checkSelfCollisions;
+
+  /** If non-zero, any violations of joint limits are counted as collisions.  
+   * This should not be used if joint limit constraints are also used (which
+   * are enabled/disabled by the global variable addJointLimitConstraints).
+   */
   int checkJointLimits;
+
+  /** If non-zero, checkCollisions will return after finding the first
+   * collision instead of finding all collisions.  This does not affect
+   * contact computations.
+   */
   int onlyFirst;
+
+  /** the <a href="dynoCollisionOperation.html"> dynoCollisionOperation value
+   * to use for links without attached tools.
+   */
+  int linkMode;
+
+  /** the <a href="dynoCollisionOperation.html"> dynoCollisionOperation value
+   * to use for links with attached tools.
+   */
+  int toolMode;
+
+  /** Default value for static coefficient of friction for links other
+   * than tools.  Only used when computing contacts.  The actual
+   * coefficient of friction between a link and an obstacle is the
+   * product of the two object's coefficients. A value of 1.0 for defaultMuS
+   * is reasonable, since obstacles typically have a non-unity coefficient. */
+  double defaultMuS;
+  
+  /** Default value for dynamic coefficient of friction for links other
+   * than tools.  Only used when computing contacts. The actual
+   * coefficient of friction between a link and an obstacle is the
+   * product of the two object's coefficients.  A value of 1.0 for defaultMuD
+   * is reasonable, since obstacles typicall have a non-unity coefficient. */
+  double defaultMuD;
+
   ptrList obstacles;
 
   MAKE_COVER_FUNCTIONS(collisionDetector);

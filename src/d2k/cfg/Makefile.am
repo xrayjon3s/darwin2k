@@ -1,7 +1,7 @@
 d2klib_LIBRARIES = libcfg.a 
 libcfg_a_SOURCES = \
  serialChain.cxx configuration.cxx  payload.cxx baseModule.cxx \
- linkForce.cxx module.cxx 
+ linkForce.cxx module.cxx tools.cxx
 
 d2kinclude_HEADERS = configuration.h linkForce.h payload.h cfgInline.h
 

@@ -428,7 +428,7 @@ int dynoContactor::computeContacts(int shortCircuit) {
 	  contactPatch *patch = (contactPatch *)(patches->list[j]);
 	  dynoContact *dc = newContact(cdr, cdr2, patch);
 
-	  newContacts.addPtr(dc);
+	  if (dc) newContacts.addPtr(dc);
 	}
 	delete patches;
 	break;
@@ -455,6 +455,11 @@ dynoContact *dynoContactor::newContact(cdRecord *cdrLink, cdRecord *cdrOther,
 				       contactPatch *patch) {
   dynoContact *dc = new dynoContact;
   
+  if (cdrOther->l) {
+    logWarning("dynoContactor::newContact");
+    logPrintf("  multi-link contacts not yet supported\n");
+    return NULL;
+  }
   dc->l = cdrLink->l;
   dc->xcontact = patch->pt + patch->depth*patch->n;
   dc->xlink = cdrLink->l->Tinv(patch->pt);

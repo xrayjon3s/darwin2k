@@ -52,6 +52,7 @@ class ownerSegment;
 class mechanism;
 class dynamicSystem;
 class dynoLimiter;
+class dynoContactor;
 
 class cfgComponent;
 class genericPath;
@@ -703,7 +704,14 @@ public:
 // toolModule
 //
 //######################################################################
-/// abstract class for modules representing tools or end-effectors
+/** abstract class for modules representing tools or end-effectors.
+ *
+ * This class defines a new virtual method 'addContactInfo', which adds
+ * a tool's contact geometry to a dynoContactor so that intersection and 
+ * contact calculations can be performed.  If 'contactParts' is non-NULL,
+ * then only those parts in it will be added; otherwise, all tool parts
+ * are added.
+ */
 class toolModule : public module {
 public:
   /// orientation of TCP in tcpPart's ref frame	
@@ -721,6 +729,39 @@ public:
   /// part that TCP is attached to
   part *tcpPart;      
 
+  /** Stiffness coefficient for compliant tools.  This is used for
+   * setting the properties of compliant contacts between the tool
+   * and other objects. */
+  double kp;
+
+  /** Damping coefficient for compliant contacts.  This is used for
+   * setting the properties of compliant contacts between the tool
+   * and other objects. */
+  double kv;
+
+  /** a list of parts that should be added to the dynoContactor.  If NULL,
+   * then all parts will be added. */
+  ptrList *contactParts;
+
+  /** calls dynoContactor::addLink with tcpPart->l and contactParts.
+   * The contact type is set to POINT or COMPLIANT based on the return
+   * value of isCompliant(), and friction coefficients are 1.0.
+   * (note that the module's coefficients get multiplied by the terrain
+   * coefficients to compute the actual friction coefficients for the
+   * contact).  This will probably change in the future to allow materials
+   * to be specified for the module and other objects.  The actual friction
+   * coefficients can then be looked up in a table of material pairs.
+   * 'flags' indicates what collision/contact operations should be performed,
+   * and is a bitwise-OR of dynoCollisionOperation values.
+   * @see dynoCollisionOperation
+   * @see dynoContactor
+   * @see locomotion.h
+   */
+  virtual int addContactInfo(dynoContactor *dc, int flags);
+
+  /// indicates whether rigid or compliant contacts should be used
+  virtual int isCompliant(void) { return 0; }
+
   MAKE_ABSTRACT_COVER_FUNCTIONS(toolModule);
   DECLARE_PARENT_CLASS(module);
 
@@ -728,6 +769,8 @@ public:
   toolModule(void) {
     q = quaternion(1, 0, 0, 0);
     x = triple(0, 0, 0);
+    contactParts = NULL;
+    kp = kv = -1;
   }
 
   /// copy constructor

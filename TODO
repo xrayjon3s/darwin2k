@@ -1,3 +1,16 @@
+- Integrate LAPACK SVD code
+- add #include capability for p-files
+- general-purpose collision stuff
+  - multi-link contacts  
+  - change dynoCollisionDetector & link classes to remove link::cdb and
+    use a hash instead.  Need multiple cdb's for each link in some cases
+    (e.g. computing contacts for toolModule portion of a link, but just 
+    detecting collisions for remaining parts)
+  - more general interface for collisionDetector class:
+    - optionally skip tools 
+- revive tether demo
+- add steering to roverController
+----------------------------------------------------------------------
 evaluator -> d2kSimulator conversion:
 - after switching to more general paramEnv stuff, do task params that way
   (and handle through d2kComponent::readParams)
@@ -8,6 +21,7 @@ evaluator -> d2kSimulator conversion:
 ----------------------------------------------------------------------
 Docs: - add header-file descriptions
       - doc++ stuff for constraint classes
+      - collision.h
       - Overviews of dyno, ddcore, and darwin2k; include relevant headers
       - installation instructions
       - FAQ / troubleshooting / mailing lists / support / history
@@ -19,19 +33,14 @@ Docs: - add header-file descriptions
       - update documentation on installation + RTC stuff
 
 Configuration:
-- solaris RTC cfg
 - check linux kernel version to determine which RTC to use
 
 Misc fixes:
 - fix module db reading: blank lines should be ignored
 - metrics should have readParams() method; rip out all evalautor dependencies
   from PM
-- fix saturation metrics
-- change dynoCollisionDetector & link classes to remove link::cdb and
-  use a hash instead
 - Fix reporting of line numbers when errors are found in .l files
 - can probably speed up computeConnectorForce() stuff by not using svals
-- resolve inconsistency w/ simpleJointContraint and addConstraintForces
 
 Small things:
 
@@ -63,3 +72,7 @@ Darwin2K 1.0 goals:
 - demos for pm
 - multiple robots
 - attachment/detachment of robots
+
+**********************************************************************
+collision scenarios:
+- terrain model handles 

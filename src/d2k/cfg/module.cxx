@@ -18,6 +18,14 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
+// $Id: module.cxx,v 1.22 2001/12/12 04:38:10 xrayjones Exp $
+//
+// Change History:
+//   $Log: module.cxx,v $
+//   Revision 1.22  2001/12/12 04:38:10  xrayjones
+//   Changes in collision detection for more generalized use
+//
+//
 //////////////////////////////////////////////////////////////////////
 
 #include <cfgLocal.h> 
@@ -37,7 +45,6 @@ const tmatrix module::connectionRotation(rotation);
 
 DEFINE_CLASS_ID(module);
 DEFINE_CLASS_ID(linkModule);
-DEFINE_CLASS_ID(toolModule);
 DEFINE_CLASS_ID(dofModule);
 DEFINE_CLASS_ID(jointModule);
 
@@ -785,45 +792,6 @@ void printLimits(configuration *cfg) {
 #endif
     }
   }
-}
-
-toolModule::toolModule(const toolModule &other) {
-  int i;
-
-  x = other.x;
-  q = other.q;
-  ref = other.ref;
-  isPrototype = other.isPrototype;
-  as = NULL;
-  tcpPart = NULL;
-  cfg = other.cfg;
-  
-  for (i = 0; i < other.params->n; i++) {
-    params->addPtr(new param);
-    *(getParam(i)) = *(other.getParam(i));
-  }
-
-  for (i = 0; i < other.attachments->n; i++) {
-    attachments->addPtr(new attachment);
-    *(getAttachment(i)) = *(other.getAttachment(i));
-  }
-}
-
-int toolModule::computeLinkCoords(void) {
-  if (tcpPart) {
-    xlink = tcpPart->convertToLinkCoords(x);
-    qlink = tcpPart->convertToLinkCoords(q);
-  } else {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("toolModule::computeLinkCoords");
-      logPrintf("  tcpPart not set for module %s\n", className());
-    }
-    xlink = triple(0, 0, 0);
-    qlink = quaternion(1, 0, 0, 0);
-    return 0;
-  }
-
-  return 1;
 }
 
 

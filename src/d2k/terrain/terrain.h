@@ -51,9 +51,28 @@ class dynoContactor;
 //@Include: terrainMaterial.h
 
 //######################################################################
-/// Class for managing terrain and locomotor module objects.
+// 
+// terrainModel
+// 
 //######################################################################
+/** Class for managing terrain and locomotor module objects.  The terrain
+ * model adds both terrain objects and locomotor module objects to a 
+ * dynoContactor.  locomotor modules have special callback functions for
+ * creating and updating contact influences and constraints, some of which
+ * depend on terrain properties.  Thus, the terrain model also serves as
+ * a repository for terrain-specific information such as soil mechanical
+ * properties.  The terrainGenerator only adds locomotor modules to
+ * the dynoContactor that computes contacts, via toolModule::addContactInfo.
+ * For more general-purpose collision checking and contact simulation,
+ * the collisionDetector class can be used.
+ * <p>
+ * @see collisionDetector
+ * @see dynoContactor
+ * @see locomotion.h
+ */
 class terrainModel : public d2kComponent {
+  collisionDetector *cd;
+
 public:
   /// The dynoContactor being used for computing contacts
   dynoContactor *dc;
@@ -74,7 +93,9 @@ public:
   ptrList terrainRecs;
 
   /** Indicates whether DYNO_CHECK_LINK_COLLISIONS should be set
-   * when adding locomotorModules to dynoContactor
+   * when adding locomotorModules to dynoContactor. This is only used
+   * if there is no collisionDetector among the d2kSimulator's list of
+   * d2kComponents.
    */
   int checkLinkCollisions;
 

@@ -7,12 +7,12 @@ my $BINDIR="@D2KBINDIR@";
 my $quit = 0;
 
 my %demos = (
+    'display' => 'displayCfgGL best8.l componentDB disp.p',
     'arm'     => 'evStandaloneGL p/ss/pm.p p/ss/ssEval.p manip.l',
     'cdemo'   => 'ctestGL dyn4.l ctest.p p/newDB',
-    'display' => 'displayCfgGL best8.l componentDB disp.p',
     'moonPatrol' => 'wtestGL inf.l inflatable.p p/newDB',
     'moonPatrol8' => 'wtestGL inf8new.l inflatable.p p/newDB',
-    'ff'      => 'evStandaloneGL p/ff/ffPM.p p/ff/ff.p best8.l',
+#    'ff'      => 'evStandaloneGL p/ff/ffPM.p p/ff/ff.p best8.l',
     'hex'     => 'wtestGL hex3.l terrain.p',
     'ramp'    => 'wtestGL ramp-Rover.l ramp.p',
 #    'tether'  => 'ttestGL tether.l ttest.p',

@@ -39,44 +39,13 @@ class wheelContactInfluence;
 class balloonContactInfluence;
 
 /** base class for modules specialized for terrain interaction such as
- * wheels and feet.
- *
- * This class defines a new virtual method 'addContactInfo', which adds
- * a locomotor's contact geometry to a dynoContactor so that terrain
- * intersection and contact calculations can be performed.  
+ * wheels and feet.  Some locomotor modules use non-standard contact
+ * types, such as wheelContactInfluences and balloonContactInfluences. 
  */
 class locomotorModule : public toolModule {
- protected:
-  locomotorModule(void) {
-    contactParts = NULL;
-    kp = kv = -1;
-  }
 public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(locomotorModule);
   DECLARE_PARENT_CLASS(toolModule);
-
-  /// Stiffness coefficient for compliant contacts
-  double kp;
-
-  /// Damping coefficient for compliant contacts
-  double kv;
-
-  /// a list of parts that should be added to the dynoContactor
-  ptrList *contactParts;
-
-  /** calls dynoContactor::addLink with tcpPart->l and contactParts.
-   * The contact type is set to POINT or COMPLIANT based on the return
-   * value of isCompliant(), and friction coefficients are 1.0.
-   * (note that the module's coefficients get multiplied by the terrain
-   * coefficients to compute the actual friction coefficients for the
-   * contact).  This will probably change in the future to allow materials
-   * to be specified for the module and terrain.  The actual friction
-   * coefficients can then be looked up in a table of material pairs */
-  virtual int addContactInfo(dynoContactor *dc, 
-			     int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS);
-
-  /// indicates whether rigid or compliant contacts should be used
-  virtual int isCompliant(void) { return 0; }
 };
 
 //######################################################################

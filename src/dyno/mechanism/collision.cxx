@@ -371,6 +371,7 @@ cdBody *dynoCollisionDetector::addLinkModel(link *l,
     // already have a cdBody; just set the flags
     l->cdb->flags |= flags;
     b = l->cdb;
+    if (!b->userData) b->userData = userData;
   } else {
     b = new cdBody;
     b->flags = flags;

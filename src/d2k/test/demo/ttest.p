@@ -3,7 +3,7 @@ char evalType[80] = "evaluator";
 /**********************************************************************/
 /* ttest-specific stuff                                               */
 /**********************************************************************/
-int addTetherConstraint = 0;
+int addTetherConstraint = 1;
 double bodyPtX = 0.0;
 double bodyPtY = 0.1;
 double bodyPtZ = 0.0;

@@ -24,16 +24,13 @@
 #include <globals.h> 
 #include <dyno.h>
 #include <dynoAux.h>
-#include <configuration.h>
-#include <mathClasses.h>
 #include <d2kSimulator.h>
 #include <paramParser.h>
+#include <configuration.h>
 #include <terrain.h>
 #include <locomotion.h>
-#include <dynoConstraint.h>
-#include <intersect.h>
+#include <dynoCollision.h>
 #include <collision.h>
-#include <patch.h>
 
 DEFINE_CLASS_ID(terrainModel);
 
@@ -73,6 +70,19 @@ terrainModel::~terrainModel(void) {
 
 int terrainModel::simInit(d2kSimulator *Ev) {
   int retval = d2kComponent::simInit(Ev);
+
+  cd = getD2kComponentByType(sim, collisionDetector, 1);
+
+  if (verboseLevel >= SO_INFO) {
+    if (cd) {
+      logPrintf("terrainModel: found collisionDetector; using it.\n");
+      cd->toolMode |= DYNO_COMPUTE_OBSTACLE_CONTACTS;
+    } else {
+      logPrintf("terrainModel: directly using dynoContactor\n");
+    }
+  }
+
+  if (cd && cd->active) cd->toolMode |= DYNO_COMPUTE_OBSTACLE_CONTACTS;
 
   return retval;
 }
@@ -129,19 +139,23 @@ int terrainModel::init(configuration *Cfg) {
     }
   }
   
-  int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS;
-  if (checkLinkCollisions) {
-    flags |= DYNO_CHECK_LINK_COLLISIONS;
-  }
+  if (!cd || !cd->active) {
+    // no collision detector; need to manually add objects to dynoContactor
 
-  for (i = 0; i < cfg->numEndPoints(); i++) {
-    if (IS_OF_TYPE(cfg->getEndPoint(i)->tool, locomotorModule, 1)) {
-      locomotorModule *lm = (locomotorModule *)(cfg->getEndPoint(i)->tool);
-      if (!lm->addContactInfo(dc, flags)) {
-	logError("terrainModel::init");
-	logPrintf("  failed to add contact info for module %d (%s)\n",
-		  lm->ref, lm->className());
-	retval = 0;
+    int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS;
+    if (checkLinkCollisions) {
+      flags |= DYNO_CHECK_LINK_COLLISIONS;
+    }
+    
+    for (i = 0; i < cfg->numEndPoints(); i++) {
+      if (IS_OF_TYPE(cfg->getEndPoint(i)->tool, locomotorModule, 1)) {
+	locomotorModule *lm = (locomotorModule *)(cfg->getEndPoint(i)->tool);
+	if (!lm->addContactInfo(dc, flags)) {
+	  logError("terrainModel::init");
+	  logPrintf("  failed to add contact info for module %d (%s)\n",
+		    lm->ref, lm->className());
+	  retval = 0;
+	}
       }
     }
   }

@@ -29,11 +29,11 @@ doc++:
 	doc++ -f --dir=$(D2K_HTMLBUILDDIR) --html -I $(D2K_DOCFILELIST)
 	cp $(TEXT_FILES) $(D2K_HTMLBUILDDIR)
 
-	fgrep -l '/*MAKEDOC' `find $(srcdir)/src/dyno $(srcdir)/src/ddcore -name '*.h'` > $(DYNO_DOCFILELIST)
-	if test -d $(DYNO_HTMLBUILDDIR); then rm -rf $(DYNO_HTMLBUILDDIR); fi
-	mkdir $(DYNO_HTMLBUILDDIR)
-	doc++ -f --dir=$(DYNO_HTMLBUILDDIR) --html -I $(DYNO_DOCFILELIST)
-	cp $(TEXT_FILES) $(DYNO_HTMLBUILDDIR)
+#	fgrep -l '/*MAKEDOC' `find $(srcdir)/src/dyno $(srcdir)/src/ddcore -name '*.h'` > $(DYNO_DOCFILELIST)
+#	if test -d $(DYNO_HTMLBUILDDIR); then rm -rf $(DYNO_HTMLBUILDDIR); fi
+#	mkdir $(DYNO_HTMLBUILDDIR)
+#	doc++ -f --dir=$(DYNO_HTMLBUILDDIR) --html -I $(DYNO_DOCFILELIST)
+#	cp $(TEXT_FILES) $(DYNO_HTMLBUILDDIR)
 
 dist-hook: doc++
 	find $(srcdir) \( -name core -o -name spew \) -exec rm {} \;
