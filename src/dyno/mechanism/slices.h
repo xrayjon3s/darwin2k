@@ -1,0 +1,104 @@
+//######################################################################
+//
+// Darwin2K - simulation and automated synthesis for robotics
+// Copyright (C) 2000 P. Chris Leger
+// 
+// This program is free software; you can redistribute it and/or
+// modify it under the terms of the GNU General Public License
+// as published by the Free Software Foundation; either version 2
+// of the License, or (at your option) any later version.
+// 
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+// 
+// You should have received a copy of the GNU General Public License
+// along with this program; if not, write to the Free Software
+// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Boston, MA  02111-1307, USA.
+//
+// CVS ID:
+//   $Id: slices.h,v 1.1 2002/02/21 05:33:59 xrayjones Exp $
+//
+// Change history:
+//   $Log: slices.h,v $
+//   Revision 1.1  2002/02/21 05:33:59  xrayjones
+//   Added
+//
+//
+//######################################################################
+
+#ifndef INCslices_h
+#define INCslices_h
+
+class matrix;
+
+
+class matrixSlice {
+ protected:
+  matrixSlice(matrix *M, int C0 = 0) {
+    next = prev = NULL;
+    c0 = C0;
+    myMem = 0;
+    m = M;
+  }
+
+  matrixSlice(int ncols, int C0 = 0) {
+    next = prev = NULL;
+    c0 = C0;
+    myMem = 1;
+    m = new matrix(6, ncols);
+  }
+
+ public:
+  int c0;
+  int myMem;
+  matrix *m;
+  matrixSlice *next;
+  matrixSlice *prev;
+  static int maxSlices;
+
+  void operator delete(void *obj);
+  ~matrixSlice(void);
+
+  static ptrHash *freeHash;
+  static matrixSlice *newMatrixSlice(int n, int c0 = 0);
+  static matrixSlice *newMatrixSlice(matrix *m, int c0 = 0);
+  static void deleteFreeList(void);
+
+  inline friend matrixSlice* ::newMatrixSlice(int n, int c0 = 0) {
+    return matrixSlice::newMatrixSlice(n, c0);
+  }
+  inline friend matrixSlice* ::newMatrixSlice(matrix *m, int c0 = 0) {
+    return matrixSlice::newMatrixSlice(m, c0);
+  }
+};
+
+
+// invariants: list is sorted; blocks are non-overlapping
+//
+class sparseColMatrix {
+ public:
+  int ncols;
+  matrixSlice *head;
+  matrixSlice *tail;
+
+  sparseColMatrix(void) {
+    ncols = 0;
+    head = tail = NULL;
+  }
+  ~sparseColMatrix(void);
+
+  void addSlice(matrixSlice *slice);
+  void removeSlice(matrixSlice *slice);
+  void clear(void);
+  sparseColMatrix &operator+=(sparseColMatrix &other);
+  sparseColMatrix &operator=(sparseColMatrix &other);
+};
+
+void mmMult(sparseColMatrix &result, matrix &m, sparseColMatrix &sm);
+inline void mvMult(vector &result, sparseColMatrix &sm, vector &v);
+inline void mAccumC6(matrix &result, matrix &m);
+inline void mmultAccumC6(matrix &result, matrix &m1, matrix &m2);
+#endif /* INCslices_h */

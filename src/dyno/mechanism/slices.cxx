@@ -1,0 +1,412 @@
+//######################################################################
+//
+// Darwin2K - simulation and automated synthesis for robotics
+// Copyright (C) 2000 P. Chris Leger
+// 
+// This program is free software; you can redistribute it and/or
+// modify it under the terms of the GNU General Public License
+// as published by the Free Software Foundation; either version 2
+// of the License, or (at your option) any later version.
+// 
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+// 
+// You should have received a copy of the GNU General Public License
+// along with this program; if not, write to the Free Software
+// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Boston, MA  02111-1307, USA.
+//
+// CVS ID:
+//   $Id: slices.cxx,v 1.1 2002/02/21 05:33:59 xrayjones Exp $
+//
+// Change history:
+//   $Log: slices.cxx,v $
+//   Revision 1.1  2002/02/21 05:33:59  xrayjones
+//   Added
+//
+//
+//######################################################################
+
+#define D2K_INTERNAL
+#include <dynoLocal.h>
+#include <slices.h>
+
+#define SPARSE_DEBUG 1
+
+ptrHash *matrixSlice::freeHash = NULL;
+int matrixSlice::maxSlices = 0;
+
+matrixSlice *matrixSlice::newMatrixSlice(int n, int c0) {
+  ptrList *bin = freeHash ? freeHash->getBin(n) : NULL;
+  matrixSlice *slice = NULL;
+  
+  if (bin) {
+    int i;
+    for (i = 0; i < bin->n; i++) {
+      matrixSlice *tempSlice = (matrixSlice *)(bin->list[i]);
+      if (tempSlice->m->ncols() == n) {
+	bin->removePtr(i);
+	slice = tempSlice;
+	break;
+      }
+    }
+  } 
+  if (slice) {
+    slice->next = slice->prev = NULL;
+    slice->c0 = c0;
+  } else {
+    // need to allocate slice
+    matrixSlice *slice = new matrixSlice(n, c0);
+    maxSlices++;
+  }
+
+  return slice;
+}
+
+matrixSlice *matrixSlice::newMatrixSlice(matrix *m, int c0) {
+  ptrList *bin = freeHash ? freeHash->getBin(0) : NULL;
+  matrixSlice *slice = NULL;
+  
+  if (bin) {
+    int i;
+    for (i = 0; i < bin->n; i++) {
+      matrixSlice *tempSlice = (matrixSlice *)(bin->list[i]);
+      if (!tempSlice->myMem) {
+	// found a slice w/o its own memory; use it
+	bin->removePtr(i);
+	slice = tempSlice;
+	break;
+      }
+    }
+  } 
+
+  if (slice) {
+    slice->next = slice->prev = NULL;
+    slice->c0 = c0;
+    slice->m = m;
+  } else {
+    // need to allocate slice
+    matrixSlice *slice = new matrixSlice(m, c0);
+    maxSlices++;
+  }
+
+  return slice;
+}
+
+void matrixSlice::operator delete(void *obj) {
+  matrixSlice *slice = (matrixSlice *)obj;
+
+  if (!freeHash) freeHash = new ptrHash(255);
+
+  if (slice->myMem) {
+    // add to appropriate bin
+    freeHash->addPtr(slice, slice->m->ncols());
+  } else {
+    // clear matrix pointer and add to bin 0
+    slice->m = NULL;
+    freeHash->addPtr(slice, 0);
+  }
+}
+
+void matrixSlice::deleteFreeList(void) {
+  int i, j;
+
+  for (i = 0; i < freeHash->nbins; i++) {
+    ptrList *freeList = freeHash->getBin(i);
+
+    if (!freeList) continue;
+
+    for (j = 0; j < freeList->n; j++) {
+      matrixSlice *slice = (matrixSlice *)(freeList->list[i]);
+      if (!slice) {
+	logError("matrixSlice::deleteFreeList");
+	logPrintf("  null slice found; memory corruption is likely\n");
+      }
+      if (slice->myMem) {
+	if (slice->m) {
+	  delete slice->m;
+	  slice->m = 0;
+	} else {
+	  logError("matrixSlice::deleteFreeList");
+	  logPrintf("  bad slice found; memory corruption is likely\n");
+	}
+      }
+      free(slice);
+    }
+  }
+
+  // ptrHash::~ptrHash will free bin lists
+  delete freeHash;
+  freeHash = NULL;
+
+  if (dsVerboseLevel >= SO_INFO) {
+    logPrintf("max # of matrixSlices: %d\n", maxSlices);
+  }
+  maxSlices = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+// 
+// sparseColMatrix stuff
+// 
+//////////////////////////////////////////////////////////////////////
+
+sparseColMatrix::~sparseColMatrix(void) {
+  clear();
+}
+
+
+// adds m to result.
+inline void mAccumC6(matrix &result, matrix &m) {
+  int i;
+  double *p1 = result.elem();
+  const double *p2 = m.elem();
+
+  for (i = 0; i < result.ncols(); i++, p1 += 6, p2 += 6) {
+    p1[0] += p2[0];
+    p1[1] += p2[1];
+    p1[2] += p2[2];
+    p1[3] += p2[3];
+    p1[4] += p2[4];
+    p1[5] += p2[5];
+  }
+}
+
+// multiplies a 6x6 matrix by a 6xn matrix.  assumes result has been resized
+inline void mmultC6(matrix &result, matrix &m1, matrix &m2) {
+  int i;
+  int r, c;
+  int o1, o2, o3, o4, o5;
+
+  double *ptr = result.elem();
+  const double *rowPtr = m1.elem();
+
+  o1 = m2.ncols();
+  o2 = o1 + o1;
+  o3 = o2 + o1;
+  o4 = o3 + o1;
+  o5 = o4 + o1;
+#if SPARSE_CHECKS
+  if (result.ncols() != m2.ncols) {
+    logError("mmultC6");
+    logPrintf("  bad result size: %d x %d (should be %d x %d)\n",
+	      result.nrows(), result.ncols(),
+	      m2.nrows(), m2.ncols());
+    return;
+  }
+#endif
+
+  for (r = 0; r < 6; r++, rowPtr += 6) {
+    const double *colPtr = m2.elem();
+    for (c = 0; c < m2.ncols(); c++, ptr++, colPtr++) {
+      *ptr = 
+	rowPtr[0]*colPtr[0] + 
+	rowPtr[1]*colPtr[o1] + 
+	rowPtr[2]*colPtr[o2] + 
+	rowPtr[3]*colPtr[o3] + 
+	rowPtr[4]*colPtr[o4] + 
+	rowPtr[5]*colPtr[o5];
+    }
+  }
+}
+
+// multiplies a 6x6 matrix by a 6xn matrix.  assumes result has been resized
+inline void mmultAccumC6(matrix &result, matrix &m1, matrix &m2) {
+  int i;
+  int r, c;
+  int o1, o2, o3, o4, o5;
+
+  double *ptr = result.elem();
+  const double *rowPtr = m1.elem();
+
+  o1 = m2.ncols();
+  o2 = o1 + o1;
+  o3 = o2 + o1;
+  o4 = o3 + o1;
+  o5 = o4 + o1;
+#if SPARSE_CHECKS
+  if (result.ncols() != m2.ncols) {
+    logError("mmultC6");
+    logPrintf("  bad result size: %d x %d (should be %d x %d)\n",
+	      result.nrows(), result.ncols(),
+	      m2.nrows(), m2.ncols());
+    return;
+  }
+#endif
+
+  for (r = 0; r < 6; r++, rowPtr += 6) {
+    const double *colPtr = m2.elem();
+    for (c = 0; c < m2.ncols(); c++, ptr++, colPtr++) {
+      *ptr += 
+	rowPtr[0]*colPtr[0] + 
+	rowPtr[1]*colPtr[o1] + 
+	rowPtr[2]*colPtr[o2] + 
+	rowPtr[3]*colPtr[o3] + 
+	rowPtr[4]*colPtr[o4] + 
+	rowPtr[5]*colPtr[o5];
+    }
+  }
+}
+
+void sparseColMatrix::addSlice(matrixSlice *slice) {
+  if (!tail) {
+    // DEBUG
+    logPrintf("first slice: %d -> %d\n",
+	      slice->c0, slice->c0+slice->m->ncols()-1);
+    head = tail = slice;
+    ncols = slice->c0 + slice->m->ncols();
+  } else {
+    if (slice->c0 > ncols) {
+      // just tack it onto the end
+      tail->next = slice;
+      slice->prev = tail;
+      ncols = slice->c0 + slice->m->ncols();
+      logPrintf("new tail: %d -> %d\n",
+		slice->c0, slice->c0+slice->m->ncols()-1);
+    } else {
+      matrixSlice *s;
+      for (s = tail; s; s = s->prev) {
+	if (s->c0 == slice->c0) {
+	  // found the right block
+#if SLICE_DEBUG
+	  if (s->m->ncols() != slice->m->ncols()) {
+	    logError("sparseColMatrix::addSlice");
+	    logPrintf("  mismatches block sizes: %d vs %d\n",
+		      s->m->ncols(), slice->m->ncols());
+	    return;
+	  }
+#endif
+	  mAccumC6(*s->m, *slice->m);
+	} else if (s->c0 < slice->c0) {
+	  // too far; slice comes right after s
+	  // DEBUG
+	  logPrintf("found location: %d, after %d, before %d\n",
+		    s->c0, slice->c0, s->next ? s->next->c0 : -1);
+	  slice->next = s->next;
+	  slice->prev = s;
+	  if (slice->next) {
+	    slice->next->prev = slice;
+	  }
+	  s->next = slice;
+	  return;
+	} 
+      }
+
+      // fell through; this must be the new head
+      // DEBUG
+      logPrintf("added new head: %d->%d\n",
+		slice->c0, slice->c0+slice->m->ncols()-1);
+      slice->next = head;
+      head->prev = slice;
+      head = slice;
+    }
+  }
+}
+
+void sparseColMatrix::removeSlice(matrixSlice *slice) {
+  if (slice->prev) {
+    slice->prev->next = slice->next;
+  } else {
+    head = slice->next;
+  }
+
+  if (slice->next) {
+    slice->next->prev = slice->prev;
+  } else {
+    tail = slice->prev;
+  }
+  slice->next = slice->prev = NULL;
+}
+
+void sparseColMatrix::clear(void) {
+  for (tail = head; head; head = tail) {
+    tail = head->next;
+    delete head;
+  }
+  head = tail = 0;
+  ncols = 0;
+}
+
+sparseColMatrix &sparseColMatrix::operator+=(sparseColMatrix &other) {
+  matrixSlice *p1;
+  matrixSlice *o1;
+
+  // p1, p2 point to slices in this
+  p1 = head;
+
+  // loop over other's blocks
+  for (o1 = other.head; o1 && p1; o1 = o1->next) {
+    // FIXME - probably not advancing p1 enough
+    if (o1->c0 == p1->c0) {
+      // found matching block
+#if SPARSE_CHECKS
+      if (o1->m->ncols() != p1->m->ncols()) {
+	logError("sparseColMatrix::operator+=");
+	logPrinf("  mismatched blocks: %d->%d, %d->%d\n",
+		 o1->c0, o1->c0+o1->m->ncols()-1,
+		 p1->c0, p1->c0+p1->m->ncols()-1);
+	return;
+      }
+#endif      
+      mAccumC6(*p1->m, *o1->m);
+      p1 = p1->next;
+    } else if (o1->c0 < p1->c0) {
+      // we haven't hit p1's block yet, so we need to add a new one
+      matrixSlice *newSlice = matrixSlice::newMatrixSlice(o1->m->ncols());
+      newSlice->next = p1;
+      newSlice->prev = p1->prev;
+      p1->prev = newSlice;
+      if (newSlice->prev) {
+	newSlice->prev->next = newSlice;
+      } else {
+	head = newSlice;
+      }
+      *newSlice->m = *o1->m;
+    }
+  }
+
+  if (o1) {
+    // still have blocks of o1 left, but done w/ p1
+    matrixSlice *newSlice;
+    matrixSlice  *prevSlice = tail;
+
+    for (; o1; o1 = o1->next) {
+      newSlice = matrixSlice::newMatrixSlice(o1->m->ncols());
+      newSlice->prev = prevSlice;
+      if (prevSlice) {
+	prevSlice->next = newSlice;
+      }
+      *newSlice->m = *o1->m;
+    }
+    tail = newSlice;
+  }
+  return *this;
+}
+
+void mmult(sparseColMatrix &result, matrix &m, sparseColMatrix &sm) {
+  result.clear();
+  matrixSlice *p1;
+
+  for (p1 = sm.head; p1; p1 = p1->next) {
+    matrixSlice *newSlice = newMatrixSlice(p1->c0, p1->m->ncols());
+    result.addSlice(newSlice);
+    mmultC6(*newSlice->m, m, *p1->m);
+  }
+}
+
+void mmultAccum(sparseColMatrix &result, sparseColMatrix &sm, matrix &m) {
+  matrixSlice *p1;
+
+  for (p1 = sm.head; p1; p1 = p1->next) {
+    matrixSlice *newSlice = newMatrixSlice(p1->c0, p1->m->ncols());
+    result.addSlice(newSlice);
+    mmultC6(*newSlice->m, m, *p1->m);
+  }
+}
+
+
+
+
