@@ -26,7 +26,7 @@
     </module>
   </modules>
   <attachments>
-    <attachment type="CONST" from="elbow-1::connector-1"
+    <attachment type="CONST" from="elbow-1::connector-2"
       to="tube-3::connector-1" whichSide="left">
       <param type="VAR" min="0" max="270" bits="2" ival="0"/>
     </attachment>

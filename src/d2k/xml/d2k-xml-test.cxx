@@ -238,6 +238,7 @@ main(int argc, char *argv[])
   if ( svcfgfile ) {
     d2kWriteXMLConfigFile (svcfgfile, cfg);
   }
+  writeCfg(cfg, "test-output.l");
 
   if ( ! ev ) {
     logPrintf ("Quitting because creation of evaluator failed.\n");

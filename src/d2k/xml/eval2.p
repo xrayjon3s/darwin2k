@@ -101,7 +101,7 @@ int verboseLevel = 1;
 /***********************************************************************/ 
 #component1
 char class[80] = "collisionDetector";
-
+int enabled = 0;
 enum checkSelfCollisions {CD_ALL,CD_IGNORE_JOINTS,CD_NONE} = CD_IGNORE_JOINTS;
 int checkExternalCollisions = 1;
 int readObstacles = 1;
