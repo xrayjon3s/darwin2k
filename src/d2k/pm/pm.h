@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pm.h,v 1.14 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: pm.h,v 1.15 2002/07/26 14:01:16 xrayjones Exp $
 //
 // Change history:
 //   $Log: pm.h,v $
+//   Revision 1.15  2002/07/26 14:01:16  xrayjones
+//   UPdated
+//
 //   Revision 1.14  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -37,11 +40,13 @@
 # include <ptrList.h>
 # include <pdb.h>
 # include <messages.h>
+# include <dynamicLibs.h>
 #else
 # include <darwin2k/globals.h>
 # include <darwin2k/ptrList.h>
 # include <darwin2k/pdb.h>
 # include <darwin2k/messages.h>
+# include <darwin2k/dynamicLibs.h>
 #endif
 
 #define USE_NEW_REQ_ADV 0
@@ -183,7 +188,8 @@ configuration *applyMutations(configuration *cfg, ptrList *ops,
 int generatePopulation(ptrList *embryos, int size, 
 		       ptrList *newCfgs, ptrList *filters,
 		       int timeout);
-pmObject *readFiles(char *pfilename, char *overrideOutputDir);
+pmObject *readFiles(char *pfilename, char *overrideOutputDir,
+		    d2kDynamicLibType initTypes = INITIALIZE_PM_TYPES);
 int getNextCfgId(void);
 void setCfgId(int next);
 void writeScatterPlots(pmObject *obj);

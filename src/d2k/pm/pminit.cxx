@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pminit.cxx,v 1.20 2002/01/30 03:55:53 xrayjones Exp $
+//   $Id: pminit.cxx,v 1.21 2002/07/26 14:01:17 xrayjones Exp $
 //
 // Change history:
 //   $Log: pminit.cxx,v $
+//   Revision 1.21  2002/07/26 14:01:17  xrayjones
+//   UPdated
+//
 //   Revision 1.20  2002/01/30 03:55:53  xrayjones
 //   Lots of changes
 //
@@ -662,7 +665,8 @@ int readModuleDB(const char *fname, const componentDB *compDB) {
   return 1;
 }
 
-pmObject *readFiles(char *pfilename, char *overrideOutputDir) {
+pmObject *readFiles(char *pfilename, char *overrideOutputDir,
+		    d2kDynamicLibType initTypes) {
   pmObject *obj = new pmObject;
   const char *temp;
   setDefaults(&obj->params);
@@ -675,7 +679,7 @@ pmObject *readFiles(char *pfilename, char *overrideOutputDir) {
     logPrintf("  couldn't parse file %s\n", pfilename);
     return 0;
   }
-  if (!loadDynamicLibs(&parser, INITIALIZE_PM_TYPES)) {
+  if (!loadDynamicLibs(&parser, initTypes)) {
     logWarning("readFiles");
     logPrintf("  Couldn't load dynamic libraries\n");
     logPrintf("  (This may be OK, but any unknown classes\n");

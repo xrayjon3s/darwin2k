@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pmeval.cxx,v 1.16 2002/07/24 20:13:19 xrayjones Exp $
+//   $Id: pmeval.cxx,v 1.17 2002/07/26 14:01:17 xrayjones Exp $
 //
 // Change history:
 //   $Log: pmeval.cxx,v $
+//   Revision 1.17  2002/07/26 14:01:17  xrayjones
+//   UPdated
+//
 //   Revision 1.16  2002/07/24 20:13:19  xrayjones
 //   Minor updates
 //
@@ -142,6 +145,9 @@ int doEvaluation(configuration *origCfg) {
   cfgs.clear();
   cfgs.addPtr(cfg);
 
+  resetTimer();
+  ev->resetTimer();
+
   if (!ev->init(&cfgs)) {
     logError("doEvaluation");
     logPrintf("  %s::init() failed\n", ev->className());
@@ -186,9 +192,15 @@ int doEvaluation(configuration *origCfg) {
     }
   }
 
+  ev->cleanup();
   delete ev->cfg;
   ev->cfg = NULL;
-  ev->cleanup();
+
+  if (!ev->dynoCleanup()) {
+    logError("doEvaluation");
+    logPrintf("%s::dynoCleanup() failed\n", ev->className());
+    return 0;
+  }
 
   return 1;
 }
@@ -290,7 +302,7 @@ int main(int argc, char *argv[]) {
   initializeEvalDB();
   initializePMDB();
 
-  obj = readFiles(argv[1], NULL);
+  obj = readFiles(argv[1], NULL, INITIALIZE_EVAL_TYPES);
 
   if (!obj) {
     logError("main");
