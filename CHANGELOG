@@ -1,5 +1,10 @@
+0.90 - ?
+========================
+- Changed many member functions defined in header files to inline; I thought
+  gcc automatically made them inline, but it doesn't.
+
 0.89 - November 15, 2001
-======================
+========================
 - Changed installation scripts to remove config.cache
 - Added test for libXpm; XForms 0.89 can now be used.
 - Added -lm to libGL/libMesaGL configure checks (required for some systems)
