@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pminit.cxx,v 1.21 2002/07/26 14:01:17 xrayjones Exp $
+//   $Id: pminit.cxx,v 1.22 2003/01/07 17:42:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: pminit.cxx,v $
+//   Revision 1.22  2003/01/07 17:42:11  xrayjones
+//   Fixed uninitialized read
+//
 //   Revision 1.21  2002/07/26 14:01:17  xrayjones
 //   UPdated
 //
@@ -63,6 +66,7 @@ void setDefaults(pmParameters *params) {
   params->advLimit = -1;
   params->reuseEmbryos = 0;
   params->logPopulation = 1;
+  params->readPopulation = 0;
   params->logAllOptimalSets = 0;
   params->useAdaptiveMutation = 0;
   params->adaptiveMutationTimeConstant = 10.0;
