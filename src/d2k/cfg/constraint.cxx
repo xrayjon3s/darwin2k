@@ -1066,3 +1066,236 @@ int wheelContact::setDynamicValues(void) {
   centripetalAcc -= n * (n*wheelCA);
   return 1;
 }
+
+
+//////////////////////////////////////////////////////////////////////
+// donlp2-related methods
+//////////////////////////////////////////////////////////////////////
+
+//////////////////////////////////////////////////////////////////////
+//
+// limitConstraint::computeEqGrad
+//
+//////////////////////////////////////////////////////////////////////
+
+void limitConstraint::computeEqGrad(vector &a, vector &f, matrix &A, 
+				    int eidx, double *grad) {
+  double *Ai;
+  register double fi;
+  register int i;
+  eidx += findex;
+  Ai = A.rowAddr(eidx);
+  fi = f(eidx);
+
+  for (i = 0; i < A.ncols(); i++) {
+    grad[i] = Ai[i]*fi;
+  }
+  fi = a(eidx);
+  eidx -= findex;
+  grad[fdindex + eidx] += fi;
+}
+ 
+//////////////////////////////////////////////////////////////////////
+//
+// contactConstraint::computeEqGrad
+//
+//////////////////////////////////////////////////////////////////////
+void contactConstraint::computeEqGrad(vector &a, vector &f, matrix &A, 
+				    int eidx, double *grad) {
+  
+  double *Ai;
+  register double fi;
+  register int i;
+  eidx += findex;
+  Ai = A.rowAddr(eidx);
+  fi = f(eidx);
+
+  for (i = 0; i < A.ncols(); i++) {
+    grad[i] = Ai[i]*fi;
+  }
+  fi = a(eidx);
+  eidx -= findex;
+  grad[fdindex + eidx] += fi;
+}
+ 
+//////////////////////////////////////////////////////////////////////
+//
+// frictionContact::computeEqVal
+//
+//////////////////////////////////////////////////////////////////////
+double frictionContact::computeEqVal(vector &a, vector &f, int eidx) {
+  double fn, fx, fy;
+
+  if (sliding && eidx != 0) {
+    logError("frictionContact::computeEqVal");
+    logPrintf("  sliding, but idx = %d!\n", eidx);
+  }
+
+  switch(eidx) {
+  case 0:
+    return a(findex)*f(findex);
+
+  case 1:
+    fn = f(findex)*muS;
+    fx = f(findex+1);
+    fy = f(findex+2);
+    return a(findex+1)*(fn*fn - fx*fx - fy*fy);
+
+  case 2:
+    fn = f(findex)*muS;
+    fx = f(findex+1);
+    fy = f(findex+2);
+    return a(findex+2)*(fn*fn - fx*fx - fy*fy);
+
+  default:
+    logError("frictionContact::computeEqVal");
+    logPrintf("BAD MONKEY! NO BANANA!\n");
+    logPrintf("  bad index: %d, should be 0, 1, or 2\n", eidx);
+    break;
+  }
+
+  return 0;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// frictionContact::computeIneqVal
+//
+//////////////////////////////////////////////////////////////////////
+double frictionContact::computeIneqVal(vector &a, vector &f, int iidx) {
+  double fn, fx, fy;
+
+  if (sliding && iidx != 0) {
+    logError("frictionContact::computeIneqVal");
+    logPrintf("  sliding, but idx = %d!\n", iidx);
+  }
+
+  switch(iidx) {
+  case 0:
+    return a(findex);
+
+  case 1:
+    fn = f(findex)*muS;
+    fx = f(findex+1);
+    fy = f(findex+2);
+    return (fn*fn - fx*fx - fy*fy);
+
+  case 2:
+    return -f(findex+1)*a(findex+1) - f(findex+2)*a(findex+2);
+
+  default:
+    logError("frictionContact::computeIneqVal");
+    logPrintf("BAD MONKEY! NO BANANA!\n");
+    logPrintf("  bad index: %d, should be 0, 1, or 2\n", iidx);
+    break;
+  }
+
+  return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// frictionContact::computeEqGrad
+//
+//////////////////////////////////////////////////////////////////////
+void frictionContact::computeEqGrad(vector &a, vector &f, matrix &A, 
+				    int eidx, double *grad) {
+  double *Ai;
+  register double fi;
+  register int i;
+  double fn, fx, fy;
+
+  if (sliding && eidx != 0) {
+    logError("frictionContact::computeEqGrad");
+    logPrintf("  sliding, but idx = %d!\n", eidx);
+  }
+
+  Ai = A.rowAddr(findex+eidx);
+
+  switch(eidx) {
+  case 0:          // normal force; same as frictionless
+    fi = f(findex+eidx);
+    for (i = 0; i < A.ncols(); i++) {
+      grad[i] = Ai[i]*fi;
+    }
+    grad[fdindex+eidx] += a(findex+eidx);
+    break;
+
+  case 1:
+  case 2:
+    fn = f(findex)*muS;
+    fx = f(findex+1);
+    fy = f(findex+2);
+    fi = fn*fn - fx*fx - fy*fy;
+    for (i = 0; i < A.ncols(); i++) {
+      grad[i] = Ai[i]*fi;
+    }
+    grad[fdindex] +=2*muS*fn;  // additional factor of muS already included
+    grad[fdindex+1] -= 2*fx;
+    grad[fdindex+2] -= 2*fy;
+    break;
+    
+  default:
+    logError("frictionContact::computeEqGrad");
+    logPrintf("BAD MONKEY! NO BANANA!\n");
+    logPrintf("  bad index: %d, should be 0, 1, or 2\n", eidx);
+    break;
+  }
+
+  return;
+}
+ 
+//////////////////////////////////////////////////////////////////////
+//
+// frictionContact::computeIneqGrad
+//
+//////////////////////////////////////////////////////////////////////
+void frictionContact::computeIneqGrad(vector &a, vector &f, matrix &A, 
+				      int iidx, double *grad) {
+  register const double *Ax, *Ay;
+  register int i;
+  double fx, fy;
+
+  if (sliding && iidx != 0) {
+    logError("frictionContact::computeIneqGrad");
+    logPrintf("  sliding, but idx = %d!\n", iidx);
+  }
+
+  switch(iidx) {
+  case 0:          // normal force; same as frictionless
+    A.getRow(findex, grad);
+    break;
+
+  case 1:
+    bzero(grad, A.ncols()*sizeof(double));
+    grad[fdindex] = 2*f(findex)*muS*muS;
+    grad[fdindex+1] -= 2*f(findex+1);
+    grad[fdindex+2] -= 2*f(findex+2);
+    break;
+
+  case 2:
+    fx = f(findex+1);
+    fy = f(findex+2);
+    Ax = A.rowAddr(findex+1);
+    Ay = A.rowAddr(findex+2);
+    
+    for (i = 0; i < A.ncols(); i++) {
+      grad[i] = -fx*Ax[i] - fy*Ay[i];
+    }
+    grad[fdindex+1] -= a(findex+1);
+    grad[fdindex+2] -= a(findex+2);
+    break;
+
+  default:
+    logError("frictionContact::computeIneqGrad");
+    logPrintf("BAD MONKEY! NO BANANA!\n");
+    logPrintf("  bad index: %d, should be 0, 1, or 2\n", iidx);
+    break;
+  }
+
+  return;
+}
+
+
+

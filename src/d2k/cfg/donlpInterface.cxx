@@ -3,8 +3,15 @@
 #include <constraint.h>
 
 #include <dsolve.h>
+
+extern "C" {
+#define X extern
 #include "o8para.h"
-#undef DONLP2_FD_GRADIENTS
+#include "o8comm.h"
+//#include "o8fuco.h"
+//#include "o8fint.h"
+#undef X
+};
 
 void donlp2(void);
 void ef(DOUBLE [], DOUBLE *);
@@ -23,8 +30,7 @@ void solchk(void);
 //
 //////////////////////////////////////////////////////////////////////
 static donlpSolver *ds;
-
-
+static vector grad;
 
 
 
@@ -43,9 +49,6 @@ int computeConstraintsDonlp2(donlpSolver *dlps) {
 //
 //////////////////////////////////////////////////////////////////////
 void setup(void) {
-#define X extern
-#include "o8comm.h"
-#undef X
   silent = FALSE;
 }
 
@@ -55,16 +58,8 @@ void setup(void) {
 //
 //////////////////////////////////////////////////////////////////////
 void setup0(void) {
-
-#define X extern
-#include "o8comm.h"
-#ifdef DONLP2_FD_GRADIENTS
-#include "of8int.h"
-#endif
-#undef X
-  
   static INTEGER i;
-  n = ds->n;   // number of variables
+  n = ds->nf;   // number of variables
   nh = ds->ne; // number of equality constraints
   ng = ds->ni; // number of inequality constraints
 
@@ -84,17 +79,11 @@ void setup0(void) {
     gunit[2][i] = 0;
     gunit[3][i] = 0;
   }
+  grad.resize(n);
 }
 
 void solchk(void) {
-#define X extern
-#include "o8comm.h"
-#undef X
-  //#include "o8cons.h"
-
-  int i;
-
-  bcopy(x+1, ds->f.elem(), n*sizeof(double));
+  ds->updateState(x+1);
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -105,12 +94,8 @@ void solchk(void) {
 //
 //////////////////////////////////////////////////////////////////////
 void ef(DOUBLE x_off_by_one[], DOUBLE *fx) {
-#define X extern
-#include "o8fuco.h"
-#undef X
-  vector x(ds->n, x_off_by_one+1);
-  vector a = ds->A*x + ds->b;
-  *fx = 0.5*a*a;
+  if (ds->needsStateUpdate()) ds->updateState(x_off_by_one+1);
+  *fx = 0.5*ds->a*ds->a;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -122,10 +107,11 @@ void ef(DOUBLE x_off_by_one[], DOUBLE *fx) {
 //
 //////////////////////////////////////////////////////////////////////
 void egradf(DOUBLE x_off_by_one[], DOUBLE gradf_off_by_one[]) {
-#define X extern
-#include "o8fuco.h"
-#undef X
-  vector x(ds->n, x_off_by_one+1);
+  if (ds->needsStateUpdate()) {
+    ds->updateState(x_off_by_one+1);
+    grad = ds->a * ds->Ad;
+  }
+  bcopy(grad.elem(), gradf_off_by_one+1, ds->nf*sizeof(double));
 }
 
 
@@ -138,10 +124,11 @@ void egradf(DOUBLE x_off_by_one[], DOUBLE gradf_off_by_one[]) {
 //
 //////////////////////////////////////////////////////////////////////
 void eh(INTEGER i, DOUBLE *x_off_by_one, DOUBLE *hxi) {
-#define X extern
-#include "o8fuco.h"
-#undef X
-  vector x(ds->n, x_off_by_one+1);
+  if (ds->needsStateUpdate()) ds->updateState(x_off_by_one+1);
+  i--;
+  constraint *c = ds->constraintFromHIndex[i];
+
+  *hxi = c->computeEqVal(ds->a, ds->f, i-c->eindex);
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -155,10 +142,12 @@ void eh(INTEGER i, DOUBLE *x_off_by_one, DOUBLE *hxi) {
 //
 //////////////////////////////////////////////////////////////////////
 void egradh(INTEGER i, DOUBLE x_off_by_one[], DOUBLE *gradhi_off_by_one) {
-#define X extern
-#include "o8fuco.h"
-#undef X
-  vector x(ds->n, x_off_by_one+1);
+  if (ds->needsStateUpdate()) ds->updateState(x_off_by_one+1);
+  i--;
+
+  constraint *c = ds->constraintFromHIndex[i];
+
+  c->computeEqGrad(ds->a, ds->f, ds->Ad, i-c->eindex, gradhi_off_by_one+1);
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -170,10 +159,11 @@ void egradh(INTEGER i, DOUBLE x_off_by_one[], DOUBLE *gradhi_off_by_one) {
 //
 //////////////////////////////////////////////////////////////////////
 void eg(INTEGER i, DOUBLE *x_off_by_one, DOUBLE *gxi) {
-#define X extern
-#include "o8fuco.h"
-#undef X
-  vector x(ds->n, x_off_by_one+1);
+  if (ds->needsStateUpdate()) ds->updateState(x_off_by_one+1);
+  i--;
+  constraint *c = ds->constraintFromGIndex[i];
+
+  *gxi = c->computeEqVal(ds->a, ds->f, i-c->eindex);
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -187,14 +177,18 @@ void eg(INTEGER i, DOUBLE *x_off_by_one, DOUBLE *gxi) {
 //
 //////////////////////////////////////////////////////////////////////
 void egradg(INTEGER i, DOUBLE x_off_by_one[], DOUBLE *gradgi_off_by_one) {
-#define X extern
-#include "o8fuco.h"
-#undef X
-  vector x(ds->n, x_off_by_one+1);
+  if (ds->needsStateUpdate()) ds->updateState(x_off_by_one+1);
+  i--;
+
+  constraint *c = ds->constraintFromGIndex[i];
+
+  c->computeIneqGrad(ds->a, ds->f, ds->Ad, i-c->iindex, gradgi_off_by_one+1);
 }
 
 void eval_extern(INTEGER mode) {
   // empty, but must be defined for DONLP2
+  logError("eval_extern");
+  logPrintf("hot dabbit! don't call this function!\n");
   return;
 }
 

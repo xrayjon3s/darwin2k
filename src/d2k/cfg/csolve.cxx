@@ -1766,6 +1766,30 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
   return 0;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// void constraintSolver::updateS(void)
+//   computes S, the indices of the components of sliding frictional
+//   contacts
+//
+//////////////////////////////////////////////////////////////////////
+
+void constraintSolver::updateS(void) {
+  int i;
+  S.clear();
+  for (i = 0; i < numConstraints(); i++) {
+    constraint *c = getConstraint(i);
+    if (IS_OF_TYPE(c, frictionContact, 1)) {
+      frictionContact *fc = (frictionContact *)c;
+      if (fc->sliding) {
+	S.addInt(c->findex+1);
+	S.addInt(c->findex+2);
+      }
+    }
+  }
+}
+
+
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -1869,21 +1893,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
   
   bzero(ignored, n*sizeof(int));
 
-  ////////////////////////////////////////
-  // determine which frictional contacts	
-  // are sliding and place them in S
-  ////////////////////////////////////////
-  S.clear();
-  for (i = 0; i < numConstraints(); i++) {
-    constraint *c = getConstraint(i);
-    if (IS_OF_TYPE(c, frictionContact, 1)) {
-      frictionContact *fc = (frictionContact *)c;
-      if (fc->sliding) {
-	S.addInt(c->findex+1);
-	S.addInt(c->findex+2);
-      }
-    }
-  }
+  updateS();
 
   if (constraintComputeForces) {
     ////////////////////////////////////////

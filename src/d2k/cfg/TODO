@@ -1,10 +1,7 @@
 donlp2-related stuff:
-- account for dynamic friction forces in dsolve stuff--need to change A
-  matrix and remove components from f (use the R/S matrix as appropriate
-  and then remove rows/columns)
 - figure out proper initialization values for GUNIT
 - ditto for tolerances & scaling
 - properly initialize f from previous forces
 - look into whether contacts are deleted each cycle, or if they stick around
 (try to make them stick around)
-
+- cache intermediate results in various constraint::computeEq/Ineq funcs

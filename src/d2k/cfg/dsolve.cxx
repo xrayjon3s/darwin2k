@@ -28,6 +28,14 @@ int dsolveComputeForces = 1;
 int dsolveBreakpoint = -1;
 int dsolveDebugCount = 0;
 
+static void printSet(const char *name, ptrList &p) {
+  if (p.n > 0) {
+    logPrintf("=== %s: ", name);
+    for (int i = 0; i < p.n; i++) logPrintf("%d ", p.getInt(i));
+    logPrintf("\n");
+  }
+}
+
 // handy place to tell your debugger to stop
 void _dbpt(void) {
   logPrintf("=== at breakpoint");
@@ -44,83 +52,104 @@ void _dbpt(void) {
 //   T = M*A + V  ->  TmV = T-V = M*A  
 //////////////////////////////////////////////////////////////////////
 int donlpSolver::composeMatrices(const vector &TmV) {
+  int i, j, r, c, col;
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("donlpSolver::composeMatrices");
+  }
   constraintSolver::composeMatrices(TmV);
 
-  AtA = transpose(A)*A;
-  Atb = b*A;
+  updateS();
+  computeAf(S);
+
+  if (S.n) {
+    // compute Fd, which maps the force vector used by donlp into the
+    // 'real' force vector.  (donlp can't touch the frictional components
+    // of dynamics frictional forces, since they're dependent variables)
+    bzero(ignored, n*sizeof(int));
+    
+    nf = n - S.n;
+
+    Fd.resize(r, nf);
+    Ad.resize(r, nf);
+    
+    for (c = 0; c < S.n; c++) {
+      ignored[S.getInt(c)] = 1;
+    }
+    
+    for (c = 0; c < n; c++) {
+      if (ignored[c]) continue;
+      for (r = 0; r < n; r++) {
+	Fd(r, col) = Rf(r, c);
+	Ad(r, col) = Af(r, c);
+      }
+      col++;
+    }
+
+    if (verboseLevel >= SO_DEBUG) {
+      printSet("S", S);
+      PRINT_MATRIX(Fd);
+      PRINT_MATRIX(Ad);
+    }
+
+  } else {
+    nf = n;
+    Ad = A;
+    Fd = matrix::identity(n);
+  }
+
+  ni = ne = 0;
+  
+  c = 0;
+  for (i = 0; i < constraints.n; i++) {
+    constraint *cc = getConstraint(i);
+    cc->eindex = ne;
+    cc->iindex = ni;
+    cc->fdindex = c;
+    ne += cc->ne();
+    ni += cc->ni();
+    if (IS_OF_TYPE(cc, frictionContact, 1) && 
+	((frictionContact *)cc)->sliding) {
+      // we don't include the frictional components in fd, when
+      // cc is sliding, so don't count them here
+      c += 1;
+    } else {
+      c += 3;
+    }
+  }
+
+  constraintFromHIndex = new constraint * [ne];
+  constraintFromGIndex = new constraint * [ni];
+
+  for (i = 0; i < constraints.n; i++) {
+    constraint *cc = getConstraint(i);
+    for (j = 0; j < cc->ne(); j++) {
+      constraintFromHIndex[cc->eindex + j] = cc;
+    }
+    for (j = 0; j < cc->ni(); j++) {
+      constraintFromGIndex[cc->iindex + j] = cc;
+    }
+  }
 
   return 1;
 }
 
-double donlpSolver::computeO(void) {
-#if 0
-  O.resize(n, n);
-  if (findNullspace(A, NS)) {
+donlpSolver::~donlpSolver(void) {
+  if (constraintFromHIndex) delete [] constraintFromHIndex;
+  if (constraintFromGIndex) delete [] constraintFromGIndex;
+}
+
+void donlpSolver::updateState(double *F) {
+  dlpf.set(F);
+  if (n != nf) {
+    f = Fd*dlpf;
+    a = Ad*dlpf + b;
   } else {
+    f = dlpf;
+    a = A*f + b;
   }
-
-  if (!retval) {
-    if (verboseLevel >= SO_DEBUG) {
-      logPrintf("donlpSolver::computeNullspaceFStep");
-      logPrintf("  couldn't find nullspace.\n");
-    }
-    return -1;
-  }
-
-  // compute PNS, the projection onto the nullspace of A (or Af)
-  PNS.resize(n, n);
-  mmult(PNS, NS, transpose(NS));
-
-  if (verboseLevel >= SO_DEBUG) {
-    if (D.n == 0) {
-      PRINT_MATRIX(A);
-    } else {
-      PRINT_MATRIX(Af);
-    }
-    PRINT_MATRIX(NS);
-    PRINT_MATRIX(PNS);
-  }
-
-  if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(f);
-  df = PNS*f;
-  df.negate();
-
-  for (i = 0; i < D.n; i++) {
-    int k = D.getInt(i);  // index of 1st frictional component
-    frictionContact *fc = (frictionContact *)(constraintFromIndex[k]);
-    if (k != fc->findex+1) continue;  // handle w/ 1st component
-    j = fc->findex;      // index of normal component
-    if (fc->sliding) {
-      df(k) = fc->muD*fc->dx*df(j);
-      df(k+1) = fc->muD*fc->dy*df(j);
-    } else {
-      df(k) = fc->muS*fc->dx*df(j);
-      df(k+1) = fc->muS*fc->dy*df(j);
-    }
-  }
-  if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(df);
-
-  double fdfSum = 0, dfSqSum = 0;
-  for (i = 0; i < n; i++) {
-    fdfSum += f(i)*df(i);
-    dfSqSum += df(i)*df(i);
-  }
-  if (verboseLevel >= SO_DEBUG) {
-    logPrintf("fdfSum: %g  dfSqSum: %g\n", fdfSum, dfSqSum);
-  }
-
-  if (dfSqSum < CONSTRAINT_TOL || fabs(fdfSum) < CONSTRAINT_TOL) {
-    // df is zero; we are trying to move in a direction perpendicular to 
-    // the nullspace (or f is already 0), so return 0
-    return -1;
-  }
-
-  double smax = -fdfSum/dfSqSum;
-  if (verboseLevel >= SO_DEBUG) {
-    logPrintf("smax: %g\n", smax);
-  }
-  return smax;
-#endif
+      
+  lastCount = dlpxCount;
 }
 
 
@@ -173,7 +202,7 @@ int donlpSolver::computeForces(ptrList *bconstraints,
   if (!composeMatrices(TmV)) {
     if (verboseLevel >= SO_ERRORS) {
       logError("donlpSolver::computeConstraintForces()");
-      logPrintf("composeA() failed.\n");
+      logPrintf("composeMatrices() failed.\n");
       logPrintf("debugCount: %d\n", dsolveDebugCount);
     }
     return 0;
@@ -217,22 +246,6 @@ int donlpSolver::computeForces(ptrList *bconstraints,
   if (bconstraints->n > 0) computeBilateralForces();
   
   bzero(ignored, n*sizeof(int));
-
-  ////////////////////////////////////////
-  // determine which frictional contacts	
-  // are sliding and place them in S
-  ////////////////////////////////////////
-  S.clear();
-  for (i = 0; i < numConstraints(); i++) {
-    constraint *c = getConstraint(i);
-    if (IS_OF_TYPE(c, frictionContact, 1)) {
-      frictionContact *fc = (frictionContact *)c;
-      if (fc->sliding) {
-	S.addInt(c->findex+1);
-	S.addInt(c->findex+2);
-      }
-    }
-  }
 
   doDonlp();
 

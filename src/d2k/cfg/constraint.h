@@ -55,7 +55,7 @@ class constraint : public synObject {
   friend module;
 protected:
   constraint(void) { 
-    cfg = NULL; findex = -1; cDotTol = CDOT_TOL; 
+    cfg = NULL; findex = fdindex = iindex = eindex = -1; cDotTol = CDOT_TOL; 
     _hasPosLimit = NULL;
     maxForce = NULL;
     minForce = NULL;
@@ -86,6 +86,9 @@ public:
   double *maxForce;     // maximum +ve force for dimension d
   double *minForce;     // NOTE: this should only be non-null for bconstraints
   vector prevF;         // previous constraint force
+  int eindex;           // starting index in eq constraint (h) vector
+  int iindex;           // starting index in ineq constraint (g) vector
+  int fdindex;          // starting index in fd (donlp force vector)
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(constraint);
   DECLARE_PARENT_CLASS(synObject);
@@ -277,8 +280,39 @@ public:
   //   for a contact constraint, or an exceeded joint limit).
   //////////////////////////////////////////////////////////////////////
   virtual int violated(void) = 0;
-};
 
+  //////////////////////////////////////////////////////////////////////
+  // double computeEqVal(vector &a, vector &f, int eidx)
+  //   computes the value for the eidx'th equality constraint
+  //   (0 <= eidx < ne)
+  //////////////////////////////////////////////////////////////////////
+  virtual double computeEqVal(vector &a, vector &f, int eidx) = 0;
+
+  //////////////////////////////////////////////////////////////////////
+  // double computeIneqVal(vector &a, vector &f, int iidx)
+  //   computes the value for the iidx'th equality constraint
+  //   (0 <= iidx < ni)
+  //////////////////////////////////////////////////////////////////////
+  virtual double computeIneqVal(vector &a, vector &f, int iidx) = 0;
+
+  //////////////////////////////////////////////////////////////////////
+  // void computeEqGrad(vector &a, vector &f, matrix &A,
+  //                    int eidx, double *grad)
+  //   computes the gradient of the eidx'th equality constraint
+  //   (0 <= eidx < ne)
+  //////////////////////////////////////////////////////////////////////
+  virtual void computeEqGrad(vector &a, vector &f, matrix &A,
+			     int iidx, double *grad) = 0;
+
+  //////////////////////////////////////////////////////////////////////
+  // void computeIneqGrad(vector &a, vector &f, matrix &A,
+  //                      int iidx, double *grad)
+  //   computes the gradient of the iidx'th inequality constraint
+  //   (0 <= iidx < ni)
+  //////////////////////////////////////////////////////////////////////
+  virtual void computeIneqGrad(vector &a, vector &f, matrix &A,
+			       int iidx, double *grad) = 0;
+};
 
 
 //////////////////////////////////////////////////////////////////////'
@@ -376,6 +410,28 @@ public:
     if (!_hasNegLimit) _hasNegLimit = new int[dim()];
     bzero(_hasNegLimit, dim()*sizeof(int));
     bzero(minForce, dim()*sizeof(double));
+  }
+
+  // the jth equality constraint is simply a(j+findex)
+  virtual double computeEqVal(vector &a, vector &f, int j) { 
+    return a(j+findex);
+  }
+
+  // there are no inequality constraints for bconstraints
+  virtual double computeIneqVal(vector &a, vector &f, int iidx) {
+    logError("bconstraint::computeIneqVal");
+    logPrintf("  This method should not be called for %s!\n", className());
+  }
+
+  void computeEqGrad(vector &a, vector &f, matrix &A, 
+		     int iidx, double *grad) {
+    A.getRow(findex + iidx, grad);
+  }
+
+  void computeIneqGrad(vector &a, vector &f, matrix &A, 
+		       int iidx, double *grad) {
+    logError("bconstraint::computeIneqGrad");
+    logPrintf("  This method should not be called for %s!\n", className());
   }
 };
 
@@ -536,6 +592,19 @@ public:
   int resize(int newSize) { return 1; }
   int correctDrift(int i) const { return active; }
   int violated(void);
+
+  double computeEqVal(vector &a, vector &f, int eidx) {
+    return f(findex+eidx)*a(findex+eidx);
+  }
+  double computeIneqVal(vector &a, vector &f, int iidx) {
+    return a(findex+iidx);
+  }
+  void computeEqGrad(vector &a, vector &f, matrix &A, 
+		     int iidx, double *grad);
+  void computeIneqGrad(vector &a, vector &f, matrix &A, 
+		       int iidx, double *grad) {
+    A.getRow(findex+iidx, grad);
+  }
 };
 
 
@@ -582,6 +651,19 @@ public:
   int resize(int newSize);
   int correctDrift(int i) const;
   int violated(void);
+
+  double computeEqVal(vector &a, vector &f, int eidx) {
+    return a(findex+eidx)*f(findex+eidx);
+  }
+  double computeIneqVal(vector &a, vector &f, int iidx) {
+    return a(findex+iidx);
+  }
+  void computeEqGrad(vector &a, vector &f, matrix &A, 
+		     int eidx, double *grad);
+  void computeIneqGrad(vector &a, vector &f, matrix &A, 
+		       int iidx, double *grad) {
+    A.getRow(findex+iidx, grad);
+  }
 };
 
 
@@ -609,12 +691,12 @@ public:
   ~frictionContact(void);
 
 
-  virtual int normalForceIndex(int i) const { return findex; }
+  virtual int normalForceidx(int i) const { return findex; }
 
   // inherited methods
   int dim(void) const { return 3; }
-  int ne(void) const { return 3; }
-  int ni(void) const { return 3; }
+  int ne(void) const { return sliding ? 1 : 3; }
+  int ni(void) const { return sliding ? 1 : 3; }
 
   void print(int printVal = 0);
   const double *getCoefficients(int whichDof) const;
@@ -633,6 +715,13 @@ public:
 				    !hasPosLimit(i)); }
   double computeAStep(vector &a, vector &da, vector &f, vector &df, int i); 
   double computeFStep(vector &a, vector &da, vector &f, vector &df, int i); 
+
+  double computeEqVal(vector &a, vector &f, int eidx);
+  double computeIneqVal(vector &a, vector &f, int iidx);
+  void computeEqGrad(vector &a, vector &f, matrix &A, 
+		     int iidx, double *grad);
+  void computeIneqGrad(vector &a, vector &f, matrix &A, 
+		       int iidx, double *grad);
 
   // new methods for this class
   void computeDirection(vector &f);
@@ -726,6 +815,7 @@ public:
   virtual ~constraintSolver(void);
 
   virtual int composeMatrices(const vector &TmV);  
+  virtual void updateS(void);
   virtual int computeBilateralForces(void);
   virtual int computeImpulse(void);
   virtual int computeConsistencyImpulse(void);
