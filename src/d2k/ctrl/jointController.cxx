@@ -492,6 +492,7 @@ jointController::jointController(void) {
   jointToCtrl = NULL;
   gainFile[0] = 0;
   alwaysUpdate = 1;
+  currentTime = 0;
 }
 
 int jointController::readParams(paramParser *p) {
