@@ -10,6 +10,7 @@
 - Adding the roverController2 class, which can use articulated steering.  Not
   yet tested (at all!)
 - Added CVS ID and log info to source files
+- fixed some memory problems
 
 0.89 - November 15, 2001
 ========================

@@ -9,13 +9,12 @@
   - more general interface for collisionDetector class:
     - optionally skip tools 
 - revive tether demo
-- add steering to roverController
+- test roverController2
 ----------------------------------------------------------------------
 evaluator -> d2kSimulator conversion:
 - after switching to more general paramEnv stuff, do task params that way
   (and handle through d2kComponent::readParams)
 - add multi-cfg stuff
-- fix collisionDetector class
 - resolve possible inconsistencies between ordering of DOFs in 
   jacobians and mass matrices
 ----------------------------------------------------------------------
@@ -60,11 +59,11 @@ Wish list:
 cases 
 - Sensor simulation (field of view, and generation of stereo/rangefinder data)
 - Allow modules to have geometric dependencies on either parent or child
-modules (currently, can only have dependencies on parent modules)
+  modules (currently, can only have dependencies on parent modules)
 - Interactive display of collisions (turn links red, etc)
 - CAD import
-- Hooks for monitoring variables via p-file specs (e.g. save all link accels
-or part connection forces)
+- Hooks for monitoring variables via p-file specs (e.g. save all link 
+  accels or part connection forces)
 
 Darwin2K 1.0 goals:
 -------------------
@@ -73,6 +72,3 @@ Darwin2K 1.0 goals:
 - multiple robots
 - attachment/detachment of robots
 
-**********************************************************************
-collision scenarios:
-- terrain model handles 
