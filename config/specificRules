@@ -38,6 +38,15 @@ obj/irix62/%.o: %.cxx
 obj/irix62/%.o: %.C
 	$(irix62_c++_compiler) $(irix62_comp) -c $< -o $@
 
+obj/irix64/%.o: %.c
+	$(irix64_compiler) $(irix64_comp) -c $< -o $@
+
+obj/irix64/%.o: %.cxx
+	$(irix64_c++_compiler) $(irix64_comp) -c $< -o $@
+
+obj/irix64/%.o: %.C
+	$(irix64_c++_compiler) $(irix64_comp) -c $< -o $@
+
 obj/lin/%.o: %.c
 	$(lin_compiler) $(lin_comp) -c $< -o $@
 

@@ -30,6 +30,8 @@ echo -n "Id: " >> Imakefile.base
 echo \$ >> Imakefile.base
 echo "##############################################################################" >> Imakefile.base
 echo "" >> Imakefile.base
+echo "#include <host.def>" >> Imakefile.base
+echo "" >> Imakefile.base
 echo "##############################################################################" >> Imakefile.base
 echo "# INSTALL_DIR (Ensure this is set)" >> Imakefile.base
 echo "#    This specifies the directory which contains the bin, lib, and include " >> Imakefile.base

@@ -306,6 +306,122 @@ clean.irix62: subdir.clean.irix62 cleanF.irix62
 #endif
 
 
+COMMENT irix64 targets ************************
+
+#ifdef SGI
+ifeq ($(strip $(SUBDIRS)),)
+subdir.install.irix64:: emptyrule
+subdir.install.incs.irix64:: emptyrule
+subdir.install.libs.irix64:: emptyrule
+subdir.install.bins.irix64:: emptyrule
+subdir.clean.irix64:: emptyrule
+subdir.nuke.irix64:: emptyrule
+subdir.nuke.incs.irix64:: emptyrule
+subdir.nuke.libs.irix64:: emptyrule
+subdir.nuke.bins.irix64:: emptyrule
+else
+	subdir.install.irix64::
+@cwd=`pwd`; \
+for dir in $(SUBDIRS); do \
+		cd $$dir; \
+         $(MAKE) install.irix64; \
+         cd $$cwd; \
+      done
+
+   subdir.install.incs.irix64::
+      @cwd=`pwd`; \
+      for dir in $(SUBDIRS); do \
+         cd $$dir; \
+         $(MAKE) install.incs.irix64; \
+         cd $$cwd; \
+      done
+
+   subdir.install.libs.irix64::
+      @cwd=`pwd`; \
+      for dir in $(SUBDIRS); do \
+         cd $$dir; \
+         $(MAKE) install.libs.irix64; \
+         cd $$cwd; \
+      done
+
+   subdir.install.bins.irix64::
+      @cwd=`pwd`; \
+      for dir in $(SUBDIRS); do \
+         cd $$dir; \
+         $(MAKE) install.bins.irix64; \
+         cd $$cwd; \
+      done
+
+   subdir.clean.irix64::
+      @cwd=`pwd`; \
+      for dir in $(SUBDIRS); do \
+         cd $$dir; \
+         $(MAKE) clean.irix64; \
+         cd $$cwd; \
+      done
+
+   subdir.nuke.irix64::
+      @cwd=`pwd`; \
+      for dir in $(SUBDIRS); do \
+         cd $$dir; \
+         $(MAKE) nuke.irix64; \
+         cd $$cwd; \
+      done
+
+   subdir.nuke.incs.irix64::
+      @cwd=`pwd`; \
+      for dir in $(SUBDIRS); do \
+         cd $$dir; \
+         $(MAKE) nuke.incs.irix64; \
+         cd $$cwd; \
+      done
+
+   subdir.nuke.libs.irix64::
+      @cwd=`pwd`; \
+      for dir in $(SUBDIRS); do \
+         cd $$dir; \
+         $(MAKE) nuke.libs.irix64; \
+         cd $$cwd; \
+      done
+
+   subdir.nuke.bins.irix64::
+      @cwd=`pwd`; \
+      for dir in $(SUBDIRS); do \
+         cd $$dir; \
+         $(MAKE) nuke.bins.irix64; \
+         cd $$cwd; \
+      done
+endif
+
+
+installF.libs.irix64:: emptyrule
+installF.bins.irix64:: emptyrule
+
+install.incs.irix64: subdir.install.incs.irix64 installF.incs
+install.libs.irix64: subdir.install.libs.irix64 installF.libs.irix64
+install.bins.irix64: subdir.install.bins.irix64 installF.bins.irix64
+
+install.irix64: install.incs.irix64 install.libs.irix64 install.bins.irix64
+
+nukeF.libs.irix64:: emptyrule
+nukeF.bins.irix64:: emptyrule
+
+nuke.incs.irix64: subdir.nuke.incs.irix64 nukeF.incs
+nuke.libs.irix64: subdir.nuke.libs.irix64 nukeF.libs.irix64
+nuke.bins.irix64: subdir.nuke.bins.irix64 nukeF.bins.irix64
+
+nukeF.irix64::
+	rm -rf obj/irix64/$(ALL_FILES)
+	rm -rf $(FILES_TO_NUKE) *.irix64
+nuke.irix64: subdir.nuke.irix64 nukeF.irix64 nukeF.incs nukeF.libs.irix64 nukeF.bins.irix64
+
+cleanF.irix64::
+	rm -rf obj/irix64/$(ALL_FILES)
+	rm -rf $(FILES_TO_NUKE)
+clean.irix64: subdir.clean.irix64 cleanF.irix64
+#endif
+
+
 COMMENT lin targets ************************
 
 #ifdef LINUX

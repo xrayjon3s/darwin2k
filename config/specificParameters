@@ -74,12 +74,30 @@ irix62_lflgs = $(irix62_lflags) $(irix62_LFLAGS)
 irix62_link  = $(irix62_lflgs) $(irix62_libs)
 
 
+irix64_compiler = /usr/bin/cc
+irix64_c++_compiler = /usr/bin/CC
+irix64_linker   = /usr/bin/CC
+irix64_ar       = /usr/bin/ar -rv
+irix64_ranlib   = /usr/bin/true
+irix64_cflags   = -DIRIX64 -DSGI
+irix64_lflags   = 
+irix64_ldshared = /usr/bin/ld -shared 
+
+irix64_incs  = -I. -I$(INSTALL_DIR)/include $(irix64_INC_PATH)
+irix64_cflgs = $(irix64_cflags) $(irix64_CFLAGS)
+irix64_comp  = $(irix64_cflgs) $(irix64_incs)
+
+irix64_libs  = -L. -L$(INSTALL_DIR)/lib/irix64 $(irix64_LIB_PATH)
+irix64_lflgs = $(irix64_lflags) $(irix64_LFLAGS)
+irix64_link  = $(irix64_lflgs) $(irix64_libs)
+
+
 lin_compiler = /usr/bin/gcc
 lin_c++_compiler = /usr/bin/g++
 lin_linker   = /usr/bin/g++
 lin_ar       = /usr/bin/ar -rv
 lin_ranlib   = /usr/bin/ranlib
-lin_cflags   = -DLINUX -Dx86
+lin_cflags   = -DLINUX -Dx86 -fno-strength-reduce $(X86_ARCH_FLAGS)
 lin_lflags   = 
 lin_ldshared = /usr/bin/ld -shared 
 

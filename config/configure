@@ -14,9 +14,7 @@
 
 
 # topDir is the top-level directory for darwin2k
-set topDir = '/home/cleger/darwin2k'
-
-
+set topDir = $D2K_HOME
 
 ######################################################################
 #
