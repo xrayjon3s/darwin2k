@@ -127,7 +127,7 @@ public:
   DECLARE_PARENT_CLASS(locomotorModule);
 };
 
-/** a solid cylindrical wheel. The wheel's density is 100kg/m^3. <p>
+/** a solid cylindrical wheel. The wheel's density is 40kg/m^3. <p>
  * parameters:
  * <ul>
  * <li> 0 - radius
@@ -144,6 +144,26 @@ public:
   virtual connectorSpec * getConnectorSpec(void) const;
   virtual int requiresContext(void) const { return 0; }
   virtual int createGeometry(module::handedness which);
+};
+
+/** a solid, compliant cylindrical wheel. <p>
+ * parameters:
+ * <ul>
+ * <li> 0 - radius
+ * <li> 1 - width
+ * <li> 2 - kp (stiffness coefficient) 
+ * <li> 3 - kd (damping coefficient)
+ * </ul>
+ */
+class rubberWheel : public simpleWheel {
+ public:
+  MAKE_COVER_FUNCTIONS(rubberWheel);
+  DECLARE_PARENT_CLASS(simpleWheel);
+
+  virtual int isCompliant(void) { return 1; }
+  virtual int numParams(void) const { return 4; }
+  virtual int createGeometry(module::handedness which);
+  virtual paramSpec * getParamSpec(void) const;
 };
 
 /** a spherical wheel.  The density of the surface material is assumed

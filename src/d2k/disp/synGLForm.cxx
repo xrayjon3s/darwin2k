@@ -27,14 +27,18 @@
 #include <stdlib.h>
 #include "synGLForm.h"
 
+#define XSIZE 320
+#define YSIZE 240
+
+
 FD_synGLForm *create_form_synGLForm(void)
 {
   FL_OBJECT *obj;
   FD_synGLForm *fdui = (FD_synGLForm *) fl_calloc(1, sizeof(*fdui));
 
-  fdui->synGLForm = fl_bgn_form(FL_NO_BOX, 640, 480);
-  obj = fl_add_box(FL_UP_BOX,0,0,640,480,"");
-  fdui->glScene = obj = fl_add_glcanvas(FL_NORMAL_CANVAS,0,0,640,480,"");
+  fdui->synGLForm = fl_bgn_form(FL_NO_BOX, XSIZE, YSIZE);
+  obj = fl_add_box(FL_UP_BOX,0,0,XSIZE,YSIZE,"");
+  fdui->glScene = obj = fl_add_glcanvas(FL_NORMAL_CANVAS,0,0,XSIZE,YSIZE,"");
   if (!obj) {
     fprintf(stderr, "ERROR in create_form_synGLForm!\n");
     fprintf(stderr, "  couldn't add glcanvas!\n");

@@ -1,5 +1,9 @@
 #!/usr/bin/perl
 
+if (@ARGV < 1 || @ARGV > 3) {
+  die "usage: doscat <spec-file> <scat-file> [<basename>]\n";
+}
+
 open specFile, "< $ARGV[0]" || die "can't open metric spec file $ARGV[0]";
 open scatFile, "< $ARGV[1]" || die "can't open data file $ARGV[1]";
 $label = $ARGV[2]; 

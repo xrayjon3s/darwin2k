@@ -119,6 +119,9 @@ synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize,
   int n = 1;
   char *dummy = "dummy";
 
+  params.xsize = Xsize;
+  params.ysize = Ysize;
+
   /* create display */
   if (!formsInitialized) {
     logPrintf("synGLDisplay: Initializing forms\n");
@@ -203,15 +206,18 @@ void synGLDisplay::setUpScene(void) {
   FL_Coord w ,h ;
  
   if (verboseLevel >= SO_INFO) {
-    logPrintf("synGLDisplay: in setUpScene\n");
+    logPrintf("synGLDisplay: in setUpScene (%d, %d)\n", params.xsize,
+	      params.ysize);
     fflush(logFP);
   }
+  xsize = params.xsize;
+  ysize = params.ysize;
   fl_set_form_size(glform->synGLForm, params.xsize, params.ysize);
 
   // Set some OpenGL parameters
-  fl_get_winsize(glwin, &w, &h); 
-  xsize = w;
-  ysize = h;
+  //fl_get_winsize(glwin, &w, &h); 
+  w = xsize;
+  h = ysize;
   glViewport(0,0, w, h); 
   glEnable(GL_FRONT_FACE); 
   //glEnable( GL_LINE_SMOOTH ); 
@@ -523,8 +529,8 @@ int synGLDisplay::loadProjectionMatrix(void) {
 }
 
 int synGLDisplay::setSize(int x, int y) {
-  xsize = x;
-  ysize = y;
+  //xsize = x;
+  //ysize = y;
   if (gldispVerboseLevel >= SO_INFO) {
     logPrintf("synGLDisplay: resizing to %dx%d\n", x, y);
   }

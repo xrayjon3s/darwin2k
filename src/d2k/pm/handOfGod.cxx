@@ -38,6 +38,7 @@ static cfgMsgData cfgMsg;
 
 int cfgsSent = 0;
 int resultsRecvd = 0;
+int commEstablished = 0;
 
 void sendCfg(configuration *cfg) {
   storeCfg(cfg, cfgMsg.str);
@@ -105,6 +106,8 @@ void initComm(void) {
     logPrintf("Couldn't connect to PM.\n");
     exit(-1);
   }
+
+  commEstablished = 1;
 }
 
 
@@ -175,19 +178,22 @@ void main(int argc, char *argv[]) {
     logPrintf("  couldn't open cfg file %s\n", cfgFile);
     exit(-1);
   }
-  if (!(cfg = readConfigurationFile(fp, compDB))) {
-    logError("main");
-    logPrintf("  couldn't parse cfg file %s\n", cfgFile);
-    exit(-1);
+
+  while (1) {
+    if (!(cfg = readConfigurationFile(fp, compDB))) {
+      logError("main");
+      logPrintf("  couldn't parse cfg file %s\n", cfgFile);
+      exit(-1);
+    }
+    if (numTaskParams > 0 &&
+	!(cfg->taskParams = readParameterList(fp, numTaskParams))) {
+      logError("main");
+      logPrintf("  couldn't read task parameters for configuration\n");
+      exit(-1);
+    }
+    logPrintf("read cfg:\n");
+    writeCfg(cfg, stdout);
+    if (!commEstablished) initComm();
+    sendCfg(cfg);
   }
-  if (numTaskParams > 0 &&
-      !(cfg->taskParams = readParameterList(fp, numTaskParams))) {
-    logError("main");
-    logPrintf("  couldn't read task parameters for configuration\n");
-    exit(-1);
-  }
-  logPrintf("read cfg:\n");
-  writeCfg(cfg, stdout);
-  initComm();
-  sendCfg(cfg);
 }

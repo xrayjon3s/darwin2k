@@ -30,6 +30,7 @@ DEFINE_CLASS_ID(wheelModule);
 DEFINE_CLASS_ID(footModule);
 DEFINE_CLASS_ID(simpleFoot);
 DEFINE_CLASS_ID(simpleWheel);
+DEFINE_CLASS_ID(rubberWheel);
 DEFINE_CLASS_ID(sphericalWheel);
 DEFINE_CLASS_ID(balloonWheel);
 DEFINE_CLASS_ID(hexapodBase); 
@@ -131,6 +132,11 @@ triple wheelModule::omega(void) const {
   return jt->axis[0]*jt->vel(0); 
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// simpleWheel methods
+//
+//////////////////////////////////////////////////////////////////////
 paramSpec * simpleWheel::getParamSpec(void) const {
   static paramSpec specs[] = {
     { "radius",   "wheel radius (m)", 0.5, NULL, NULL, NULL },
@@ -163,6 +169,41 @@ int simpleWheel::createGeometry(module::handedness which) {
   return 1;
 }
 
+
+//////////////////////////////////////////////////////////////////////
+//
+// rubberWheel methods
+//
+//////////////////////////////////////////////////////////////////////
+paramSpec * rubberWheel::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "radius",   "wheel radius (m)", 0.5, NULL, NULL, NULL },
+    { "width",    "wheel width  (m)", 0.2, NULL, NULL, NULL },
+    { "kp",    "stiffness constant (N/m)", 1000, NULL, NULL, NULL },
+    { "kv",    "damping constant (N*s/m)", 50, NULL, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL, NULL }
+  };
+  return specs;
+}
+
+int rubberWheel::createGeometry(module::handedness which) {
+  kp = getParam(2)->val;
+  kv = getParam(3)->val;
+  if (!simpleWheel::createGeometry(which)) {
+    logError("rubberWheel::createGeometry");
+    logPrintf("  simpleWheel::createGeometry() failed\n");
+    return 0;
+  }
+
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// sphericalWheel methods
+//
+//////////////////////////////////////////////////////////////////////
 paramSpec * sphericalWheel::getParamSpec(void) const {
   static paramSpec specs[] = {
     { "radius",   "wheel radius (m)", 0.5, NULL, NULL, NULL },
@@ -201,6 +242,12 @@ int sphericalWheel::createGeometry(module::handedness which) {
   return 1;
 }
 
+
+//////////////////////////////////////////////////////////////////////
+//
+// simpleFoot methods
+//
+//////////////////////////////////////////////////////////////////////
 paramSpec * simpleFoot::getParamSpec(void) const {
   static paramSpec specs[] = {
     { "length",    "foot length (m)",    0.5, NULL, NULL, NULL },
@@ -254,7 +301,11 @@ int simpleFoot::createGeometry(module::handedness which) {
 }
 
 
-
+//////////////////////////////////////////////////////////////////////
+//
+// hexapodBase methods
+//
+//////////////////////////////////////////////////////////////////////
 paramSpec * hexapodBase::getParamSpec(void) const {
   static paramSpec specs[] = {
     { "length",    "overall length (m)",  1.0, NULL, NULL, NULL },
