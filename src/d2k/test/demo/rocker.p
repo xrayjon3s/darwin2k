@@ -20,7 +20,9 @@ int constraintVerboseLevel = 0;
 
 int constraintVerboseLevel = 1;
 int componentVerboseLevel = 1;
-int dynamicVerboseLevel = 1;
+int dynamicVerboseLevel = 4;
+int configurationVerboseLevel = 4;
+int constraintVerboseLevel = 4;
 
 
 double displayDt = 0.03; /* was 0.03 */
@@ -74,6 +76,7 @@ int maxSteps = 500;
 int useDynamics = 1;
 char controllerLabel[80] = "controller";
 int verboseLevel = 1;
+int USE_OLD_DERIV = 1;
 
 #evComponent1
 char class[80] = "roverController";

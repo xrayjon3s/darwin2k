@@ -194,7 +194,7 @@ double len = 30.5;
 double h = 6.1;
 double panelThickness = 0.18;
 double tubeDiameter = 0.08;
-int tubeFaces = 4;
+int tubeFaces = 8;
 int numSegments = 5;
 int verboseLevel = 1;
 

@@ -258,7 +258,7 @@ void main(int argc, char *argv[]) {
 
   initDisplay(ev, cfg);
   if (useDisplay) synDisp->recording = 0;
-  if (ev->updateDisplay()) exit(-1); // punt button was hit
+  if (useDisplay && ev->updateDisplay()) exit(-1); // punt button was hit
 
   double t = 0;
 
@@ -270,7 +270,10 @@ void main(int argc, char *argv[]) {
   if (useDisplay) synDisp->recording = recordFrames;
   while (t < endTime) {
     t += s->adaptiveStep(displayDt);
-    if (ev->updateDisplay()) exit(-1);
+    if (useDisplay && ev->updateDisplay()) {
+      ev->cleanup();
+      exit(-1);
+    }
 
     if (hex && hex->active && hex->cycleComplete) {
       logPrintf("cycle complete\n");
@@ -295,12 +298,13 @@ void main(int argc, char *argv[]) {
       c->sv->print(1);
     }
 
-    if (ev->updateDisplay()) exit(-1);
+    if (useDisplay && ev->updateDisplay()) exit(-1);
   }
 
   clock_t end = clock();
 
   printf("elapsed: %g\n", (end-start)/(double)CLOCKS_PER_SEC);
+  printf("dynamic steps: %d\n", s->numDynamicSteps);
   ev->cleanupDisplay();
   ev->cleanup();
   delete cfg;

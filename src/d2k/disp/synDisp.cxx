@@ -98,6 +98,7 @@ void synDisplay::checkObjDisplays(void) {
     for (int i = 0; i < objDisplays->n; i++) {
       if (getObjDisplay(i)->dirty) getObjDisplay(i)->makeDisplay();
     }
+    objDisplaysDirty = 0;
   }
 }
 

@@ -56,6 +56,7 @@ public:
   virtual int computeTorqueCommand(configuration *cfg, double dt) = 0;
   virtual int computeAccelerationCommand(configuration *cfg, double dt) = 0;
   virtual int updateEveryStep(void) = 0;
+  virtual int commandUsesDt(void) { return 0; }
 
   virtual vector *allocState(void) { return NULL; }
   virtual void saveState(vector &state) {}

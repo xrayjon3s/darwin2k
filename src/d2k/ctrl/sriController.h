@@ -87,6 +87,7 @@ public:
   virtual int computeTorqueCommand(configuration *cfg, double dt);
   virtual int computeAccelerationCommand(configuration *cfg, double dt);
   virtual int madeProgress(double currentTime);
+  virtual int commandUsesDt(void) { return 1; }
 
   // new methods for sriController
   void setMode(sriControllerMode m);

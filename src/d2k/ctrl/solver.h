@@ -46,6 +46,7 @@ protected:
     numControllerCmds = 0;
     controllerLabel = NULL;
     ignoreViolations = 0;
+    useOldDeriv = 0;
   }
 
 public:
@@ -55,6 +56,7 @@ public:
   vector *stateDot;
   vector *controllerState;
   vector errorVec1, errorVec2;
+  int useOldDeriv;
   int computeCommand;
   int computeAcc;
   int useDynamics;
@@ -147,18 +149,15 @@ public:
 
 class rungeKutta4 : public DEsolver {
 public:
-  vector *k1, *k2, *k3, *k4;
+  vector k1, k2, k3, k4, k1save;
 
   MAKE_COVER_FUNCTIONS(rungeKutta4);
   DECLARE_PARENT_CLASS(DEsolver);
-
-  rungeKutta4(void) { k1 = k2 = k3 = k4 = NULL; }
 
   ////////////////////////////////////////	
   // functions from evComponent
   ////////////////////////////////////////	
   virtual int init(configuration *Cfg);
-  virtual int cleanup(void);
 
   ////////////////////////////////////////	
   // functions from DEsolver

@@ -54,6 +54,7 @@ int pidController::init(configuration *Cfg) {
   setAccelerationGains(1.0);
   setTorqueGains(20.0);
   lastError = -1;
+  alwaysUpdate = 1;
 
   return 1;
 }
@@ -70,6 +71,7 @@ int pidController::readParams(paramParser *p) {
     p->getDouble("ki", tempKi, 1);
     //setTorqueGains(tempKp, tempKd, tempKi);
   }
+  p->QGET_INT(alwaysUpdate);
 
   return controller::readParams(p);
 }

@@ -167,7 +167,7 @@ int roverController::computeTorqueCommand(configuration *cfg, double dt) {
     }
   }
 
-  return 0;
+  return 1;
 }
 
 

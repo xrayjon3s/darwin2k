@@ -1,4 +1,4 @@
-char evalType[80] = "evaluator";
+char evalType[80] = "pathEvaluator";
 
 int constraintUseCorrections = 1;
 int constraintApplyImpulses = 1;
@@ -18,7 +18,6 @@ int dynamicVerboseLevel = 1;
 int cfgVerboseLevel = 1;
 int patchVerboseLevel = 1;
 
-int useDisplay = 1;
 /* for flatTerrain 
 double gX = 0.0;
 double gY = 0.0;
@@ -47,6 +46,8 @@ char animBaseName[80] = "/user/blah/hopperAnim";
 int addJointConstraints = 1;
 double kp = 20000.0;
 double kv = 100.0;  
+double endTime = 5.0;
+int useDisplay = 1;
 
 #synGLDisplay
 int verboseLevel = 2;
@@ -101,6 +102,7 @@ int enabled = 1;
 char class[80] = "pidController";
 double kp = 10;
 double kd = 0;
+int alwaysUpdate = 1;
 
 #evComponent2
 char class[80] = "compliantTerrain";

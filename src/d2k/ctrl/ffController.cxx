@@ -187,7 +187,7 @@ int ffController::computeTorqueCommand(configuration *cfg,
   bzero(&Tcmd(0), baseSize*sizeof(double)); // base torque is zero
   bcopy(&tc(0), &Tcmd(baseSize), chainSize*sizeof(double));
 
-  return 1;
+  return 0;
 }
 
 static void computeBaseVelocityComponent(configuration *cfg,

@@ -33,6 +33,7 @@ public:
   vector vel;
   vector e, edot, esum;
   int size;
+  int alwaysUpdate;
   double lastError;
 
   // constructor
@@ -44,7 +45,7 @@ public:
 
   // inherited from controller
   virtual int init(configuration *cfg);
-  virtual int updateEveryStep(void) { return 1; }
+  virtual int updateEveryStep(void) { return alwaysUpdate; }
   virtual int requiresState(void) { return 0; }
   virtual int computeTorqueCommand(configuration *cfg, double dt);
   virtual int computeAccelerationCommand(configuration *cfg, double dt);

@@ -752,6 +752,7 @@ int configuration::computeAccelerationFromTorque(vector &Tcmd,
   int applyUConstraints = 0;
   *T = Tcmd;
 
+  if (dynamicsDirty) computeDynamics();
   appliedImpulse = 0;
 
   for (i = 0; i < uconstraints->n; i++) {
