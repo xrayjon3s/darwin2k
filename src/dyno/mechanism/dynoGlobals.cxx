@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoGlobals.cxx,v 1.21 2002/03/04 15:44:20 xrayjones Exp $
+//   $Id: dynoGlobals.cxx,v 1.22 2002/03/05 04:03:22 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoGlobals.cxx,v $
+//   Revision 1.22  2002/03/05 04:03:22  xrayjones
+//   Featherstone constraints seem to be working.  Woo!
+//
 //   Revision 1.21  2002/03/04 15:44:20  xrayjones
 //   Featherstone stuff
 //
@@ -115,7 +118,8 @@ int parseGlobals(paramParser *p) {
   p->QGET_INT(mechVerboseLevel);
 
   p->QGET_INT(useFeatherstone);
-  p->QGET_INT(useFeatherstoneConstraints);
+  if (useFeatherstone) useFeatherstoneConstraints = 1;
+
   p->QGET_INT(featherstoneBreakpoint);
 
   p->QGET_DOUBLE(dynoJointVelTol);

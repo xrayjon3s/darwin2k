@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: csolve.cxx,v 1.30 2002/03/05 01:41:22 xrayjones Exp $
+//   $Id: csolve.cxx,v 1.31 2002/03/05 04:03:22 xrayjones Exp $
 //
 // Change history:
 //   $Log: csolve.cxx,v $
+//   Revision 1.31  2002/03/05 04:03:22  xrayjones
+//   Featherstone constraints seem to be working.  Woo!
+//
 //   Revision 1.30  2002/03/05 01:41:22  xrayjones
 //   Featherstone stuff
 //
@@ -127,7 +130,8 @@ int constraintSolver::composeMatricesCommon(void) {
   int newN = 0;
   for (i = 0; i < numConstraints(); i++) {
     constraint *c = getConstraint(i);
-    if (c->findex != newN) {
+    if (c->findex != newN && !useFeatherstoneConstraints) {
+      // don't change the index for constraints if we're using featherstone
       c->setIndex(newN);
     }
     newN += c->dim();
@@ -240,9 +244,11 @@ int constraintSolver::composeMatrices(const vector &TmV) {
   }
 
   // spew debugging info if we're in the mood
-  if (verboseLevel >= SO_ULTRASPEW) PRINT_MATRIX(*mech->Ms);
-  if (verboseLevel >= SO_ULTRASPEW) PRINT_MATRIX(*mech->Minvs);
-  if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(*mech->Vs);
+  if (verboseLevel >= SO_ULTRASPEW) {
+    PRINT_MATRIX(*mech->Ms);
+    PRINT_MATRIX(*mech->Minvs);
+    PRINT_VECTOR(*mech->Vs);
+  }
 
   // next, build up the system's Jc (jacobian) matrix from the Jc matrices
   // of all constraints.  Also add bilateral contacts to C, since they'll
@@ -283,8 +289,8 @@ int constraintSolver::composeMatrices(const vector &TmV) {
   if (verboseLevel >= SO_ULTRASPEW) {
     PRINT_MATRIX(JcT);
     PRINT_MATRIX(Jc);
-    PRINT_MATRIX(A);
-    PRINT_VECTOR(b);
+    LPRINT_MATRIX(A);
+    LPRINT_VECTOR(b);
     PRINT_VECTOR(bc);
   }
 
@@ -302,6 +308,7 @@ static void addToA(matrix &A, matrix &Jcl, sparseColMatrix &H, int rowOffset) {
   double *Aptr;
   int o1, o2, o3, o4, o5;
 
+  logPrintf("addToA: rowOffset = %d\n", rowOffset);
   for (slice = H.head; slice; slice = slice->next) {
     Jptr = Jcl.elem();
 
@@ -408,7 +415,7 @@ int constraintSolver::composeMatricesFeatherstone(void) {
       matrix Jcl(c->dim(), 6);
       c->computeLinkJacobian(l, Jcl);
       if (verboseLevel >= SO_DEBUG) {
-	logPrintf("constraint %d, link %d\n", i, l->idx);
+	logPrintf("constraint %d (%p), link %d\n", c->findex, c, l->idx);
 	PRINT_MATRIX(Jcl);
 	PRINT_SMATRIX(l->H);
 	PRINT_VECTOR(l->sa);
@@ -419,8 +426,8 @@ int constraintSolver::composeMatricesFeatherstone(void) {
   }
   a = b;
   if (verboseLevel >= SO_DEBUG) {
-    PRINT_MATRIX(A);
-    PRINT_VECTOR(b);
+    LPRINT_MATRIX(A);
+    LPRINT_VECTOR(b);
   }
 }
 

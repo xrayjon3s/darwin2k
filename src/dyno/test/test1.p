@@ -1,15 +1,15 @@
-int whichTest = 2;
+int whichTest = 4;
 double endTime = 2.0;
 double dt = 0.03;
 int testSize = 1;
 int useFeatherstone = 1;
 int useFeatherstoneConstraints = 1;
-int armLength = 6;
+int armLength = 8;
 int useDisplay = 1;
-int fudgeInertials = 1;
+int fudgeInertials = 0;
 int setVelocity = 0;
 
-int dynamicVerboseLevel = 3;
+int dynamicVerboseLevel = 0;
 int mechVerboseLevel = 0;
 int constraintVerboseLevel = 4;
 int constraintApplyImpluses = 1;
@@ -24,21 +24,20 @@ double initQI = 0.7071;
 double initQJ = 0;
 double initQK = 0;
 */
-/*
+
 double initQR = 0.8;
 double initQI = 0.5;
 double initQJ = 0;
 double initQK = -0.5;
-*/
 
 double initPosX = 0;
 double initPosY = 0;
 double initPosZ = 0;
 
 int addJointLimits = 1;
-double viscousFriction = -2;
-double dryFriction = -2;
-double inertia = -0.1;
+double viscousFriction = 0.02;
+double dryFriction = 0.02;
+double inertia = 0.1;
 
 
 #dynoGLDisplay

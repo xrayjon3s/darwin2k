@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.88 2002/03/04 15:44:20 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.89 2002/03/05 04:03:22 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.89  2002/03/05 04:03:22  xrayjones
+//   Featherstone constraints seem to be working.  Woo!
+//
 //   Revision 1.88  2002/03/04 15:44:20  xrayjones
 //   Featherstone stuff
 //
@@ -3624,11 +3627,13 @@ int mechanism::computeIandZ(link *l) {
       // tempResult = I*s*s'
       outerProduct6(tempResult, Is, jt->st);
 
-      PRINT_MATRIX(child->Isa);
-      PRINT_VECTOR(Is);
-      PRINT_VECTOR(jt->st);
-      logPrintf("I*s*s':\n");
-      PRINT_MATRIX(tempResult);
+      if (verboseLevel >= SO_DEBUG) {
+	PRINT_MATRIX(child->Isa);
+	PRINT_VECTOR(Is);
+	PRINT_VECTOR(jt->st);
+	logPrintf("I*s*s':\n");
+	PRINT_MATRIX(tempResult);
+      }
 
       // tempResult = (I*s*s') / (s'*I*s)
       mDiv6(tempResult, child->sIs);
@@ -3637,14 +3642,15 @@ int mechanism::computeIandZ(link *l) {
       decrementDiagonal6(tempResult);
 
       // D = toParent * [ (I*s*s') / (s'*I*s) - 1]
-      PRINT_MATRIX(Tparent);
       mmMult6(D, Tparent, tempResult);
 
       // transform child->F and add to F
       mmultAccum(l->F, D, child->F);
 
-      PRINT_MATRIX(D);
-      PRINT_SMATRIX(l->F);
+      if (verboseLevel >= SO_DEBUG) {
+	PRINT_MATRIX(D);
+	PRINT_SMATRIX(l->F);
+      }
     }
   }
 
@@ -3654,21 +3660,29 @@ int mechanism::computeIandZ(link *l) {
       constraint *c = l->getConstraint(i);
       if (!c->active) continue;
       if (c->index() < 0) {
-	logPrintf("link %d: setting constraint %p (%s) index to %d\n",
-		  l->idx, c, c->className(), cdim);
+	if (verboseLevel >= SO_DEBUG) {
+	  logPrintf("link %d: setting constraint %p (%s) index to %d\n",
+		    l->idx, c, c->className(), cdim);
+	}
 	c->setIndex(cdim);
 	cdim += c->dim();
       } else {
-	logPrintf("link %d: processing constraint %p (%s), index %d\n",
-		  l->idx, c, c->className(), cdim);
+	if (verboseLevel >= SO_DEBUG) {
+	  logPrintf("link %d: processing constraint %p (%s), index %d\n",
+		    l->idx, c, c->className(), c->index());
+	}
       }
       matrixSlice *Jc = newMatrixSlice(c->dim(), c->index());
       c->computeLinkJacobianT(l, *Jc->m);
+      if (verboseLevel >= SO_DEBUG) {
+	logPrintf("constraint %d: findex = %d, dim = %d\n", i, c->index(),
+		  c->dim());
+	logPrintf(" 	 starting column: %d (should be %d)\n",
+		  Jc->c0, c->index());
+	PRINT_MATRIX(*Jc->m);
+	PRINT_SMATRIX(l->F);
+      }
       if (l->F.addSlice(Jc)) delete Jc;
-      logPrintf("constraint %d: findex = %d, dim = %d\n", i, c->index(),
-		c->dim());
-      PRINT_MATRIX(*Jc->m);
-      PRINT_SMATRIX(l->F);
     }
   }
 
@@ -3729,8 +3743,6 @@ int mechanism::computeAccelerationsF(link *l) {
       mmMult6(U, tempResult, child->fromParent);
 
 
-      PRINT_MATRIX(U);
-
       //////////////////////////////
       // compute K
       //////////////////////////////
@@ -3742,15 +3754,18 @@ int mechanism::computeAccelerationsF(link *l) {
 	// K = s*s' / (s'*I*s)
 	mDiv6(K, child->sIs);
 
-	PRINT_MATRIX(K);
-
 	// child->H = K*child->F
 	mmult(child->H, K, child->F);
 
 	// child->H = U*this->H + K*child->F
 	// (skipping any blocks not in F)
 	mmultAccum(child->H, U, l->H, 1);
-	PRINT_SMATRIX(child->H);
+
+	if (verboseLevel >= SO_DEBUG) {
+	  PRINT_MATRIX(U);
+	  PRINT_MATRIX(K);
+	  PRINT_SMATRIX(child->H);
+	}
       } else child->H.clear();
     }
     computeAccelerationsF(child);
@@ -3833,7 +3848,9 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
     l = root;
   } 
 
-  logPrintf("updateFeatherstone: link %d\n", l->idx);
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("updateFeatherstone: link %d\n", l->idx);
+  }
 
   if (l->parent) {
     joint *jt = l->parentJoint;
@@ -3846,7 +3863,9 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
       vvMult6(dq, jt->st, tempV);
     } else dq = 0;
 
-    logPrintf("dq: %.3f\n", dq);
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("dq: %.3f\n", dq);
+    }
 
     // da = fromParent*parentDa
     mvMult6(da, l->fromParent, *parentDa);
@@ -3862,18 +3881,21 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
     
     acc(jt->offset-offset) += dq;
     
-    logPrintf("dq: %.3f\n", dq);
-    logPrintf("acc(%d): %.3f\n", jt->offset-offset, acc(jt->offset-offset));
-    
     // da = fromParent*parentDa + s*dq
     vMultAccum6(da, jt->s, dq);
 
-    PRINT_VECTOR(da);
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("dq: %.3f\n", dq);
+      logPrintf("acc(%d): %.3f\n", jt->offset-offset, acc(jt->offset-offset));
+      PRINT_VECTOR(da);
+    }
   } else {
     // no parent; just compute da
     if (baseType == FREE_BASE && l->F.ncols > 0) {
       mvMult(da, l->F, f);
-      PRINT_VECTOR(da);
+      if (verboseLevel >= SO_DEBUG) {
+	PRINT_VECTOR(da);
+      }
       acc(0) += da(0);
       acc(1) += da(1);
       acc(2) += da(2);
@@ -3905,7 +3927,10 @@ int mechanism::applyImpulseF(const vector &imp, link *l,
     l = root;
   } 
 
-  logPrintf("applyImpulseF: link %d\n", l->idx);
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("applyImpulseF: link %d\n", l->idx);
+  }
+
 
   if (l->parent) {
     joint *jt = l->parentJoint;
@@ -3914,10 +3939,12 @@ int mechanism::applyImpulseF(const vector &imp, link *l,
       // vtemp = l->F * imp
       mvMult(tempV, l->F, imp);
 
-      PRINT_VECTOR(imp);
-      PRINT_SMATRIX(l->F);
-      PRINT_VECTOR(tempV);
-      PRINT_VECTOR(jt->st);
+      if (verboseLevel >= SO_DEBUG) {
+	PRINT_VECTOR(imp);
+	PRINT_SMATRIX(l->F);
+	PRINT_VECTOR(tempV);
+	PRINT_VECTOR(jt->st);
+      }
       
       // dq = s'*l->F*imp
       vvMult6(dq, jt->st, tempV);
@@ -3928,39 +3955,43 @@ int mechanism::applyImpulseF(const vector &imp, link *l,
     // dv = fromParent*parentDv
     mvMult6(dv, l->fromParent, *parentDv);
 
-    PRINT_VECTOR(*parentDv);
-    PRINT_VECTOR(dv);
-    PRINT_MATRIX(l->Isa);
+    if (verboseLevel >= SO_DEBUG) {
+      PRINT_VECTOR(*parentDv);
+      PRINT_VECTOR(dv);
+      PRINT_MATRIX(l->Isa);
+    }
 
     // tempV = I*fromParent*parentDv
     mvMult6(tempV, l->Isa, dv);
-    PRINT_VECTOR(tempV);
-    
     // dtemp = s'*I*fromParent*parentDv
     vvMult6(dtemp, jt->st, tempV);
 
-    logPrintf("dtemp: %.3f\n", dtemp);
-
-    logPrintf("sIs: %.6f\n", l->sIs);
-    
     // dq = (-s'*I*fromParent*parentDv + s'*F*f) / (s'*I*s)
     dq = (dq - dtemp) / l->sIs;
 
     (*systemVel)(jt->offset) += dq;
     
-    logPrintf("dq: %.3f\n", dq);
-    logPrintf("vel(%d): %.3f\n", jt->offset, 
-	      (*systemVel)(jt->offset));
-    
     // dv = fromParent*parentDa + s*dq
     vMultAccum6(dv, jt->s, dq);
 
-    PRINT_VECTOR(dv);
+    if (verboseLevel >= SO_DEBUG) {
+      PRINT_VECTOR(tempV);
+      logPrintf("dtemp: %.3f\n", dtemp);
+      logPrintf("sIs: %.6f\n", l->sIs);
+      logPrintf("dq: %.3f\n", dq);
+      logPrintf("vel(%d): %.3f\n", jt->offset, 
+		(*systemVel)(jt->offset));
+      PRINT_VECTOR(dv);
+    }
+
   } else {
+
     // no parent; just compute dv
     if (baseType == FREE_BASE && l->F.ncols > 0) {
       mvMult(dv, l->F, imp);
-      PRINT_VECTOR(dv);
+      if (verboseLevel >= SO_DEBUG) {
+	PRINT_VECTOR(dv);
+      }
       (*systemVel)(offset+0) += dv(0);
       (*systemVel)(offset+1) += dv(1);
       (*systemVel)(offset+2) += dv(2);
