@@ -5,6 +5,23 @@
 # Use this script if you're building from CVS sources, editing paths
 # as appropriate.
 #
+# ************************************************************
+# * NOTE: If you've followed these directions and can't get 
+# * things to work, please see the TROUBLESHOOTING file.  If
+# * you still can't get things working, or if your question is
+# * not covered there, send email to:
+# *
+# * darwin2k-devel@lists.sourceforge.net
+# *
+# * and please include the following files
+# *   - the output of the 'configure' command
+# *   - your config.log file
+# *   - your config.cache file
+# *   - your configure script
+# *
+# ************************************************************
+#
+#
 # Instructions:
 #
 # 1. Edit the paths below as appropriate (i.e. your files probably won't

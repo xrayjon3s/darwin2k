@@ -14,8 +14,9 @@ General
 -------
 Q1. My problem isn't covered in this document!  What do I do?
 A1. Tell us about it.  Send email to darwin2k-devel@lists.sourceforge.net,
-   as many of the following files as you're able to locate: (they'll be either
-   in the top-level source directory or the top-level build directory)
+   including as many of the following files as you're able to locate: (they'll
+   be either in the top-level source directory or the top-level build
+   directory) 
 
   - the output of the 'configure' command
   - your config.log file

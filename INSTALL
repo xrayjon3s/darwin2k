@@ -113,6 +113,11 @@ feeling both daring and lucky, you can try the fast version in section 3b.
 Finally, section 3c gives more detailed instructions on what the various
 options do.
 
+***NOTE: if you're having trouble getting things configured and you run
+   one of the configure/autogen scripts multiple times, make sure you 
+   remove 'config.cache' (if it's not already in the script).  If you don't
+   do this, then whatever results are in config.cache will be used again!
+
 
 3a. Using the provided scripts (Irix, Linux, Solaris)
   If you're using Irix, Linux, or Solaris, then it's easiest to start with
