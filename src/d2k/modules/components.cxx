@@ -369,7 +369,8 @@ void componentLimits::addStage(gearBox *gbx) {
 
   if (useKinematicFriction) {
     // account for friction in torqueA
-    torqueA *= gbx->ratio - gbx->dryFriction;
+    torqueA *= gbx->ratio;
+    torqueA -= gbx->dryFriction;
     torqueB *= sq(gbx->ratio);
 
     powerA /= gbx->efficiency;
