@@ -153,6 +153,8 @@ public:
   void addStage(gearBox &gbx);
 };
 
+extern int useKinematicFriction;
+
 // this is handy
 #define DECLARE_LIMIT_MEMBERS(lim) \
   virtual double maxTorque(int dof, double vel) const { \
