@@ -291,6 +291,7 @@ void module::assignConnectorIDs(void) {
 
 const component *module::getComponentByName(int param, 
 					    const cptrList *deps) const {
+  int i;
   static char* fn = "module::getComponentByName";
 
   if (param < 0 || param >= numParams()) {
@@ -342,7 +343,7 @@ const component *module::getComponentByName(int param,
     return NULL;
   }
    
-  for (int i = 0; i < deps->n; i++) {
+  for (i = 0; i < deps->n; i++) {
     const component *dep = (component *)(deps->list[i]);
     if (!context->filterIncompatibilities(&p, dep)) {
       if (verboseLevel >= SO_ERRORS) {
@@ -356,7 +357,7 @@ const component *module::getComponentByName(int param,
   }
 
   // make sure that comp is in list of compatible components
-  for (int i = 0; i < p.n; i++ ) {
+  for (i = 0; i < p.n; i++ ) {
     const component *okComponent = (const component *)(p.list[i]);
     if ( comp == okComponent ) {
       return comp;

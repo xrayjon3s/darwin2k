@@ -228,6 +228,7 @@ enum dynoSelfCollisionLevel { DYNO_CD_ALL = 0,
  * also use it for more general collision detection needs.
  */
 class dynoCollisionDetector : public synObject {
+  int pairsDirty;
 public:
   /// the ID that will be assigned to the next triangle added to the system
   int currentTriId;
@@ -243,6 +244,10 @@ public:
    * with any other links.  When 0, only link-obstacle collisions
    * are checked for. */
   int checkMultiLink;
+
+  /** indicates whether the collisions detect as part of contact computations
+   * should be counted (added to numCollisions). */
+  int countContactCollisions;
 
   /** indicates whether iTris should be created for each object, enabling
    * polyhedra intersections to be computed. */
@@ -281,8 +286,8 @@ public:
   // new methods for dynoCollisionDetector
   ////////////////////////////////////////
 
-  /** computes the number of colliding polyhedra and stores it in
-   * numCollisions. */
+  /** computes the number of colliding polyhedra.  Returns it  and stores 
+   * it in numCollisions. Returns -1 on error. */
   int checkCollisions(int onlyFirst = 0);
 
   /** returns a list of cdObjectIntersections for each pair of intersectin
@@ -513,6 +518,8 @@ class dynoContactor : public dynoComponent {
   
   /// checks objects for collisions, but doesn't compute contacts
   int checkCollisions(int onlyFirst = 1);
+
+  int reset(void);
 
 protected:
   int findExistingContact(dynoContact *dc);

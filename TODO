@@ -1,10 +1,9 @@
 Docs: - add header-file descriptions
 
-- add button for moving to next req group. (save 1st)
 - solaris RTC cfg
 - check linux kernel version to determine which RTC to use
 - fix mdb reading: blank lines should be ignored
-- metrics should have readParams() method
+- metrics should have readParams() method; 
 - fix saturation metrics
 - change dynoCollisionDetector & link classes to remove link::cdb and
   use a hash instead
@@ -12,7 +11,6 @@ Docs: - add header-file descriptions
 Small things:
 
 - GL display:
-  - Add capability to specify GL lighting via p-file
   - Add a "view all" feature
 - Fix tetherConstraint to use link::v
 
@@ -30,7 +28,6 @@ cases
 
 Darwin2K 1.0 goals:
 -------------------
-- figure out pmStandalone cfg performance inconsistency
 - CAD import
 - new startup scripts for pm stuff
 - demos for pm

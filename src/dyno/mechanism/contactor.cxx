@@ -64,6 +64,30 @@ dynoContactor::~dynoContactor(void) {
   cd = NULL;
 }
 
+int dynoContactor::reset(void) {
+  int i, retval = 1;
+  dynoContact *dc;
+
+  for (i = 0; i < contacts.n; i++) {
+    dc = getContact(i);
+    dc->active = 0;
+
+    if (dc->objectCB) {
+      if (!(*dc->objectCB)(dc->objectCBdata, dc, DEACTIVATE)) {
+	logError("dynoContactor::updateContacts");
+	logPrintf("  failed to deactivate contact object\n");
+	retval = 0;
+      }
+    }
+
+    if (dc->contactObj) {
+      dc->contactObj->active = 0;
+    }
+  }
+
+  return retval;
+}
+
 //######################################################################
 //
 // int dynoContactor::update(int &violated)
@@ -122,7 +146,7 @@ cdRecord *dynoContactor::addLink(link *l, contactType type,
     delete rec;
     return NULL;
   }
-  cd->createLinkObstaclePairs();
+  //cd->createLinkObstaclePairs();
 
   return rec;
 }
@@ -147,7 +171,7 @@ cdRecord *dynoContactor::addRollingLink(link *l, contactType type,
     delete rec;
     return NULL;
   }
-  cd->createLinkObstaclePairs();
+  //cd->createLinkObstaclePairs();
 
   return rec;
 
@@ -191,7 +215,7 @@ cdRecord *dynoContactor::addFixedObject(mpoly *p, double muS, double muD) {
   cdRecord *rec = new cdRecord(o, muS, muD);
   o->userData = rec;
   recs.addPtr(rec);
-  cd->createLinkObstaclePairs();
+  //cd->createLinkObstaclePairs();
 
   return rec;
 }

@@ -44,6 +44,7 @@ DEFINE_CLASS_ID(timeMetric);
 DEFINE_CLASS_ID(massMetric);
 DEFINE_CLASS_ID(taskCompletionMetric);
 DEFINE_CLASS_ID(pathCompletionMetric);
+DEFINE_CLASS_ID(motorRevolutionMetric);
 DEFINE_CLASS_ID(dynamicPathCompletionMetric);
 DEFINE_CLASS_ID(actuatorSaturationMetric);
 DEFINE_CLASS_ID(continuousSaturationMetric);

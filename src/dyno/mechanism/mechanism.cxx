@@ -857,6 +857,7 @@ void mechanism::printPose(void) {
 
     logPrintf("link %d: m = %.3f  x = <%.3f %.3f %.3f>  I =\n", i, l->mass,
 	   l->x(0), l->x(1), l->x(2));
+    PRINT_QUATERNION(l->Q);
     for (j = 0; j < 3; j++) {
       logPrintf("   %.4f %.4f %.4f\n",
 	     l->I(j, 0),
@@ -876,6 +877,7 @@ void mechanism::printPose(void) {
 		jt->dim());
       PRINT_TRIPLE(jt->origin);
       PRINT_VECTOR(jt->pos);
+      PRINT_VECTOR(jt->vel);
       for (j = 0; j < jt->dim(); j++) {
 	PRINT_TRIPLE(jt->axis[j]);
       }
@@ -2438,6 +2440,8 @@ int mechanism::setState(const vector &state) {
 	      stateSize*2);
     return 0;
   }
+  logPrintf("mechanism: setting state:\n");
+  PRINT_VECTOR(state);
   return setState(&state(0), &state(stateSize));
 }
 

@@ -251,7 +251,7 @@ int sphericalWheel::createGeometry(module::handedness which) {
 }
 
 balloonWheel::balloonWheel(void) {
-  psi = 0.05; kr = 0.3; rec = NULL; 
+  psi = 0.1; kr = 0.3; rec = NULL; 
   kp = 600; kv = 200;
 }
 
@@ -366,11 +366,20 @@ int balloonContactInfluence::apply(void) {
   triple vp = vc - v*n;
   triple fp = 0;
 
-  // compute patch area
-  double r2 = wheel->radius - fabs(disp);
-  area = M_PI*(sq(wheel->radius) - sq(r2));
+  //verboseLevel = SO_DEBUG;
 
-  // compute modified tire volume & pressure
+  //////////////////////////////
+  // compute patch area
+  //////////////////////////////
+  double r2 = wheel->radius - fabs(disp);
+  double rpatch = sq(wheel->radius) - sq(r2);
+  area = M_PI*(rpatch);
+  rpatch = sqrt(rpatch);
+
+  //////////////////////////////
+  // compute modified tire 
+  // volume & pressure
+  //////////////////////////////
   double rcubed = wheel->radius*sq(wheel->radius);
   double vol = (4.0/3.0)*M_PI*rcubed - M_PI*disp*disp*(wheel->radius - disp/3);
   double origVol = (4.0/3.0)*M_PI*rcubed;
@@ -378,33 +387,59 @@ int balloonContactInfluence::apply(void) {
 
   f = area*psi/1.45e-4;
 
+
+  //////////////////////////////
+  // compute damping force
+  //////////////////////////////
   double kvLim = v < 0 ? fabs(f) : 0.1*fabs(f);
   if (kvLim > kv) kvLim = kv;
-
+  
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("\nballoonContactForce::apply() link %d:\n", l->idx);
     logPrintf("disp: %.3f  v: %.3f  f: %.3f kvLim: %.3f\n", disp, v, f,
 	      kvLim);
   }
-
-
+  
   if (v > 0.002) {
     f -= kvLim;
   } else if (v < -0.002) {
     f += kvLim;
   }
-
+  
   double vpMag = abs(vp);
-
+  
+  //////////////////////////////
+  // compute frictional force
+  //////////////////////////////
   if (vpMag > vtol && f > 0) {
     // add frictional force
-    fp = (-muD*fabs(f))*vp/abs(vp);
+    fp = (-muD*f)*vp/abs(vp);
   } else if (f > 0 && abs(vp) > 1e-5) {
-    fp = -muS*(vpMag/vtol)*fabs(f)*vp/abs(vp);
+    fp = -muS*(vpMag/vtol)*f*vp/abs(vp);
   }
 
   l->Fext += f*n;
   l->addForce(fp, worldPt);
+
+
+  //////////////////////////////
+  // compute turning friction
+  //////////////////////////////
+  double omegaN = l->omega * n;
+  double turningFriction = 0;
+
+  if (f > 0) {
+    double vrim = omegaN*rpatch;
+    if (vrim > vtol) {
+      turningFriction = -4.0*rpatch*muD*f/3.0;
+    } else if (vrim < -vtol) {
+      turningFriction = 4.0*rpatch*muD*f/3.0;
+    } else {
+      double effectiveMu = muS*vrim/vtol;
+      turningFriction = -4.0*rpatch*effectiveMu*f/3.0;
+    }
+  }
+  l->Next += turningFriction*n;
 
   if (verboseLevel >= SO_DEBUG) {
     PRINT_TRIPLE(t);
@@ -413,6 +448,8 @@ int balloonContactInfluence::apply(void) {
 	      disp, v, f, kvLim, kv);
     logPrintf("  area: %.3fcm^2 (%.5fm^2)  psi: %.3f\n",
 	      area*1e4, area, psi);
+    logPrintf("  turning friction: %.3f\n", turningFriction);
+    PRINT_TRIPLE(turningFriction*n);
     PRINT_TRIPLE(n);
     PRINT_TRIPLE(l->x);
     PRINT_TRIPLE(l->v);

@@ -133,4 +133,9 @@ int controller::readParams(paramParser *parser) {
   return 1;
 }
 
-
+int controller::reset(void) {
+  Tcmd = 0;
+  accCmd = 0;
+  if (timer) timer->reschedule();
+  return 1;
+}

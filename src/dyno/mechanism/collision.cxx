@@ -320,7 +320,7 @@ void cdBody::getPose(matrix &m, triple &t) {
 
 
 
-
+
 //////////////////////////////////////////////////////////////////////
 //
 // dynoCollisionDetector::dynoCollisionDetector
@@ -334,6 +334,8 @@ dynoCollisionDetector::dynoCollisionDetector(void) {
   checkSelfCollisions = DYNO_CD_IGNORE_JOINTS;
   createITris = 1;
   checkMultiLink = 0;
+  pairsDirty = 0;
+  countContactCollisions = 0;
   
   checkPairs = NULL;
   contactPairs = NULL;
@@ -437,11 +439,7 @@ int dynoCollisionDetector::addObject(cdObject *o) {
   objects->addPtr(o);
   o->index = objects->n-1;
   o->processed = 0;
-  if (checkPairs || contactPairs) {
-    //only call createPairs here if we need to update
-    if (checkMultiLink) retval &= createPairs();  
-    else retval &= createLinkObstaclePairs();
-  }
+  pairsDirty = 1;
 
   return retval;
 }
@@ -455,11 +453,7 @@ int dynoCollisionDetector::addObjects(ptrList *p) {
     o->index = objects->n-1;
     o->processed = 0;
   }
-  if (checkPairs || contactPairs) { 
-    //only call createPairs here if we need to update
-    if (checkMultiLink) retval &= createPairs();  
-    else retval &= createLinkObstaclePairs();
-  }
+  pairsDirty = 1;
 
   return retval;
 }
@@ -665,6 +659,18 @@ int dynoCollisionDetector::checkCollisions(int onlyFirst) {
   double r1[3][3], r2[3][3];
   double t1[3], t2[3];
 
+  if (pairsDirty) {
+    int retval = 1;
+    if (checkMultiLink) retval &= createPairs();  
+    else retval &= createLinkObstaclePairs();
+    if (!retval) {
+      logError("dynoCollisionDetector::checkCollisions");
+      logPrintf("  failed to create pairs\n");
+      return -1;
+    }
+    pairsDirty = 0;
+  }
+
   if (!checkPairs || checkPairs->n <= 0) return 0;
 
   numCollisions = 0;
@@ -775,7 +781,19 @@ ptrList *dynoCollisionDetector::computeIntersections(void) {
   double t1[3], t2[3];
   ptrList *allIntersections = NULL;
 
-  numCollisions = 0;
+  if (countContactCollisions) numCollisions = 0;
+
+  if (pairsDirty) {
+    int retval = 1;
+    if (checkMultiLink) retval &= createPairs();  
+    else retval &= createLinkObstaclePairs();
+    if (!retval) {
+      logError("dynoCollisionDetector::checkCollisions");
+      logPrintf("  failed to create pairs\n");
+      return NULL;
+    }
+    pairsDirty = 0;
+  }
 
   if (!contactPairs || !contactPairs->n) return NULL;
 
@@ -850,7 +868,7 @@ ptrList *dynoCollisionDetector::computeIntersections(void) {
 	allIntersections->addPtr(cdoi);
       }
     }
-    numCollisions += RAPID_num_contacts;
+    if (countContactCollisions) numCollisions += RAPID_num_contacts;
   }
   if (verboseLevel >= SO_DEBUG) {
     if (allIntersections) {

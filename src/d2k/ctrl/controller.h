@@ -127,6 +127,16 @@ public:
    */
   virtual int madeProgress(double currentTime) = 0;
 
+  /**
+   * resets any internal controller state for a new simulation of the
+   * same configuration.  For example, reset() might set the error integral
+   * of a PID controller to 0.  Derived classes should typically call 
+   * their parent class's reset() method: for instance, controller::reset
+   * sets Tcmd and accCmd to 0, which is probably desirable for derived
+   * classes as well.
+   */
+  virtual int reset(void);
+
   /// not currently used
   //@{
 

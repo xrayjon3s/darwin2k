@@ -181,6 +181,9 @@ class singleJointController : public synObject {
    * coordinated motion */
   int setMode(motionMode newMode, singleJointController *newMaster = NULL);
 
+  /** resets internal state (e.g. error integral) */
+  int reset(void);
+
   /// returns the current mode
   motionMode getMode(void) const { return mode; }
 
@@ -268,6 +271,7 @@ class jointController : public controller {
 				   int &computedAcc);
   virtual int computeAccelerationCommand(double currentTime);
   virtual int madeProgress(double currentTime);
+  virtual int reset(void);
 
   /// reads gains for all singleJointControllers from a file
   int readGains(FILE *fp);

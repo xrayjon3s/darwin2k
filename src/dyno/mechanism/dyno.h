@@ -2117,6 +2117,9 @@ public:
 
   /// copies state info from the stateSize doubles in 'state'
   virtual int setState(const double *state) { return 1; }
+
+  /// resets any state for a simulation restart
+  virtual int reset(void) { return 1; }
 };
 
 //######################################################################
@@ -2227,6 +2230,11 @@ public:
    * set to dynoTimer::DELETE, the timer will be deleted by the
    * dynamicSystem */
    virtual int doAction(double currentTime, timerAction &action);
+
+   /** reschedules the timer to go at ds->currentTime()+dt.  If
+    * newDt is greater than zero, than dt is first set to newDt.
+    */
+   virtual int reschedule(double newDt = -1);
 };
 
 

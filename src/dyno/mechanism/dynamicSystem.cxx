@@ -103,6 +103,10 @@ int dynamicSystem::reset(void) {
     if (timer->active) timer->nextTime = 0.5/ticksPerSecond;
   }
 
+  for (i = 0; i < numObjects(); i++) {
+    getObject(i)->reset();
+  }
+
   if (solver) return solver->reset();
 
   return 1;
@@ -1424,3 +1428,12 @@ int dynoTimer::doAction(double currentTime, timerAction &action) {
   return retval;
 }  
 
+int dynoTimer::reschedule(double newDt) {
+  if (newDt > 0) dt = newDt;
+  if (ds) {
+    nextTime = ds->currentTime() + dt;
+  } else {
+    nextTime = dt;
+  }
+  return 1;
+}

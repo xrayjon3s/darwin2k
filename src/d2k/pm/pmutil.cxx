@@ -511,7 +511,7 @@ void pmObject::addToPopulation(cfgRecord *rec) {
     // make more room.  
     logPrintf("optimal set approaching size of population: %d vs %d\n",
 	      pdb->optimalCfgs->n, pdb->size());
-    pdb->increaseSize(pdb->cfgs->n*1.1);
+    pdb->increaseSize((int)(pdb->cfgs->n*1.1+0.5));
   }
 
   // first, make new room in the population if it's full

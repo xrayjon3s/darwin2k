@@ -74,6 +74,17 @@ int singleJointController::init(joint *Jt) {
   return 1;
 }
 
+int singleJointController::reset(void) {
+  errorI = 0;
+  startP = jt->pos(jdim);
+  startV = jt->vel(jdim);
+  startT = -1;
+  vfilt = startV;
+  lastPos = startP;
+
+  return 1;
+}
+
 
 int singleJointController::setMode(motionMode newMode,
 				   singleJointController *newMaster) {
@@ -137,6 +148,12 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
   } else vfilt = jt->vel(jdim);
   
 
+  if (verboseLevel >= SO_ULTRASPEW) {
+    logPrintf("vfilt = %.3f\n", vfilt);
+    logPrintf("  t = %.3f  lastTime = %.3f\n", t, lastTime);
+    logPrintf("  pos = %.3f  lastPos = %.3f\n", jt->pos(jdim), lastPos);
+  }
+
   if (!jt) {
     if (verboseLevel >= SO_WARNINGS) {
       logWarning("singleJointController::computeTorqueCommand");
@@ -180,7 +197,7 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
 	goalV < v && acc < 0) goalV = v;
     if (t > lastTime) errorI += (v - vfilt)*dt;
     torque = (goalV - vfilt) * kv + errorI * kvi + goalV*kvt;
-    if (verboseLevel >= SO_ULTRASPEW) {
+    if (verboseLevel >= SO_DEBUG) {
       logPrintf("sjc-%d: torque = %.1f  goalV = %.1f  vfilt = %.1f\n",
 		idx, torque, goalV, vfilt);
       logPrintf("  errorI: %.2f  kv: %.1f  kvi: %.1f  kvt: %.1f\n",
@@ -191,6 +208,12 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
   case VELOCITY:
     if (t > lastTime) errorI += (v - vfilt)*dt;
     torque = (v - vfilt) * kv + errorI * kvi + v*kvt;
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("sjc-%d: torque = %.1f  v = %.1f  vfilt = %.1f\n",
+		idx, torque, v, vfilt);
+      logPrintf("  errorI: %.2f  kv: %.1f  kvi: %.1f  kvt: %.1f\n",
+		errorI, kv, kvi, kvt);
+    }
     break;
 
   case FORCE:
@@ -571,6 +594,19 @@ int jointController::cleanup(void) {
   }
   controllers.clear();
   return retval && controller::cleanup();
+}
+
+int jointController::reset(void) {
+  int i;
+  int retval = 1;
+
+  retval &= controller::reset();
+
+  for (i = 0; i < controllers.n; i++) {
+    retval &= ctrl(i)->reset();
+  }
+
+  return retval;
 }
 
 int jointController::computeTorqueCommand(double CurrentTime,

@@ -41,6 +41,7 @@ dynoContactor *daAddContactor(dynamicSystem *ds) {
     }
   }
 
+  logPrintf("daAddContactor(): adding dynoContactor\n");
   dynoContactor *dc = new dynoContactor();
   ds->addObject(dc);
 
