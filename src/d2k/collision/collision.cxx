@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: collision.cxx,v 1.15 2002/01/28 03:44:54 xrayjones Exp $
+//   $Id: collision.cxx,v 1.16 2002/01/29 06:22:45 xrayjones Exp $
 //
 // Change history:
 //   $Log: collision.cxx,v $
+//   Revision 1.16  2002/01/29 06:22:45  xrayjones
+//   Reorganizing
+//
 //   Revision 1.15  2002/01/28 03:44:54  xrayjones
 //   Working on getting ff code working again
 //
@@ -40,16 +43,11 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
-
-#include <ptrList.h>
-#include <dyno.h>
-#include <dynoCollision.h>
-#include <dynoAux.h>
-#include <configuration.h>
-#include <collision.h>
-#include <d2kSimulator.h>
-#include <synDB.h>
 #include <paramParser.h>
+#include <dynoUser.h>
+#include <dynoAux.h>
+#include <darwin2k.h>
+#include <collision.h>
 
 DEFINE_CLASS_ID(collisionDetector);
 
