@@ -35,8 +35,13 @@ FD_synGLForm *create_form_synGLForm(void)
   fdui->synGLForm = fl_bgn_form(FL_NO_BOX, 640, 480);
   obj = fl_add_box(FL_UP_BOX,0,0,640,480,"");
   fdui->glScene = obj = fl_add_glcanvas(FL_NORMAL_CANVAS,0,0,640,480,"");
-    fl_set_object_boxtype(obj,FL_NO_BOX);
-    fl_set_object_callback(obj,glSceneCB,0);
+  if (!obj) {
+    fprintf(stderr, "ERROR in create_form_synGLForm!\n");
+    fprintf(stderr, "  couldn't add glcanvas!\n");
+    return NULL;
+  }
+  fl_set_object_boxtype(obj,FL_NO_BOX);
+  fl_set_object_callback(obj,glSceneCB,0);
   fl_end_form();
 
   fdui->synGLForm->fdui = fdui;

@@ -737,4 +737,26 @@ int serialChain::setJointLock(int whichJoint, int val) {
   return 1;
 }
 
+int serialChain::computeLinkVelocities(void) {
+  int i;
+  int retval = 1;
+  link *l1, *l2;
 
+  l1 = getLink(0);
+  for (i = 1; i < numLinks(); i++, l1 = l2) {
+    l2 = getLink(i);
+    l2->v = l1->v + ((l2->x - l1->x) ^ l1->omega);
+    l2->omega = l1->omega;
+
+    triple jointOmega = l2->parentJoint->axis*l2->parentJoint->dval;
+
+    l2->v += (l2->x - l2->parentJoint->pos) ^ jointOmega;
+    l2->omega += jointOmega;
+  }
+
+  for (i = 0; i < children->n; i++) {
+    retval &= getChild(i)->computeLinkVelocities();
+  }
+
+  return retval;
+}

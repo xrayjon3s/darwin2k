@@ -1,3 +1,7 @@
+0.83.1 - January 22, 2001
+=========================
+- Fixed libdl autoconf problem.
+
 0.83.0 - January 10, 2001
 =========================
 - automake/autoconf support from Chris Lee; Imakefiles and related cruft

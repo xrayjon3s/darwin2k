@@ -1581,7 +1581,7 @@ ptrList *computeContactPatches(cdObjectIntersection *cdoi) {
     ((contactPatch *)(patches->list[i]))->finalizeMerges();
   }
 
-  if (patchWriteFiles > 0) {
+  if (patchWriteFiles > 0 && patches->n > 0) {
     writePatches(outputFileIdx++, patches, NULL);
   }
 

@@ -121,35 +121,46 @@ synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize,
 
   /* create display */
   if (!formsInitialized) {
+    logPrintf("synGLDisplay: Initializing forms\n");
+    fflush(logFP);
     fl_initialize(&n, &dummy, "Evaluator", NULL, 0);
     formsInitialized = 1;
   }
   glform = create_form_synGLForm();
-
-  // install event handlers for our OpenGL canvas
-  fl_add_canvas_handler(glform->glScene, KeyPress, canvasKeyCB, this);
-  fl_add_canvas_handler(glform->glScene, Expose, canvasExposeCB, this);
-  fl_add_canvas_handler(glform->glScene, ConfigureNotify, 
-			canvasResizeCB, this);
-  fl_add_canvas_handler(glform->glScene, MotionNotify, canvasMotionCB, this);
-  fl_add_canvas_handler(glform->glScene, ButtonPress, canvasButtonCB, this);
-  fl_add_canvas_handler(glform->glScene, ButtonRelease, canvasButtonCB, 
-			this);
-
-  fl_show_form(glform->synGLForm, FL_FREE_SIZE,FL_FULLBORDER,
-	       "name");
-  fl_get_glcanvas_attributes(glform->glScene, readBuf);
-
-  if (gldispVerboseLevel >= SO_DEBUG) {
-    for (int i = 0; readBuf[i] != None; i++) {
-      printf("readBuf[%d] = %d\n", i, readBuf[i]);
+  if (glform) {
+    logPrintf("synGLDisplay: Created glform\n");
+    fflush(logFP);
+    // install event handlers for our OpenGL canvas
+    fl_add_canvas_handler(glform->glScene, KeyPress, canvasKeyCB, this);
+    fl_add_canvas_handler(glform->glScene, Expose, canvasExposeCB, this);
+    fl_add_canvas_handler(glform->glScene, ConfigureNotify, 
+			  canvasResizeCB, this);
+    fl_add_canvas_handler(glform->glScene, MotionNotify, canvasMotionCB, this);
+    fl_add_canvas_handler(glform->glScene, ButtonPress, canvasButtonCB, this);
+    fl_add_canvas_handler(glform->glScene, ButtonRelease, canvasButtonCB, 
+			  this);
+    
+    fl_show_form(glform->synGLForm, FL_FREE_SIZE,FL_FULLBORDER,
+		 "name");
+    fl_get_glcanvas_attributes(glform->glScene, readBuf);
+    
+    if (gldispVerboseLevel >= SO_DEBUG) {
+      for (int i = 0; readBuf[i] != None; i++) {
+	printf("readBuf[%d] = %d\n", i, readBuf[i]);
+      }
     }
-  }
 
-  // get the canvas id, and do one complete run-through of all
-  //  visual and state-update routines
-  glwin = fl_get_canvas_id(glform->glScene);
-  
+    // get the canvas id, and do one complete run-through of all
+    //	  visual and state-update routines
+    glwin = fl_get_canvas_id(glform->glScene);
+    logPrintf("synGLDisplay: finished initializing form\n");
+    fflush(logFP);
+  } else {
+    logError("synDisplay::synDisplay");
+    logPrintf("  couldn't create glform!\n");
+    logPrintf("  please report this error to cleger2@earthlink.net\n");
+    fflush(logFP);
+  }
   manipulateScene = 1;
   draggingActive = NODRAG;
 
@@ -176,7 +187,10 @@ synGLDisplay::~synGLDisplay(void) {
 void synGLDisplay::setUpScene(void) {
   FL_Coord w ,h ;
  
-
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("synGLDisplay: in setUpScene\n");
+    fflush(logFP);
+  }
   fl_set_form_size(glform->synGLForm, params.xsize, params.ysize);
 
   // Set some OpenGL parameters
@@ -281,6 +295,7 @@ void synGLDisplay::parseDisplayVariables(paramParser *p) {
   if (!p->pushContext("synGLDisplay")) return;
   synDisplay::parseDisplayVariables(p);
   synGLDisplay::parseGLDisplayVariables(p, &params);
+  verboseLevel = gldispVerboseLevel;
   return;
 }
 

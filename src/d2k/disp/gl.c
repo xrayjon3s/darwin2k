@@ -1,5 +1,5 @@
 /*
- * $Id: gl.c,v 1.1 2000/09/07 21:21:46 xrayjones Exp $
+ * $Id: gl.c,v 1.2 2001/01/23 19:51:07 xrayjones Exp $
  *.
  *  This file is part of XForms package
  *  Copyright (c) 1996-1998  T.C. Zhao and Mark Overmars
@@ -19,7 +19,7 @@
  */
 
 #if defined(F_ID) || defined(DEBUG)
-char *fl_id_gl = "$Id: gl.c,v 1.1 2000/09/07 21:21:46 xrayjones Exp $";
+char *fl_id_gl = "$Id: gl.c,v 1.2 2001/01/23 19:51:07 xrayjones Exp $";
 #endif
 
 #include "GL/glx.h"
@@ -66,6 +66,11 @@ fl_add_glcanvas(int type, FL_Coord x, FL_Coord y, FL_Coord w, FL_Coord h,
 		const char *label)
 {
     FL_OBJECT *ob = fl_create_glcanvas(type, x, y, w, h, label);
+    if (!ob) {
+      fprintf(stderr, "ERROR in fl_add_glcanvas: couldn't create glcanvas!\n");
+      return NULL;
+      fflush(stderr);
+    }
     fl_add_object(fl_current_form, ob);
     return ob;
 }
@@ -145,6 +150,13 @@ fl_create_glcanvas(int type, FL_Coord x, FL_Coord y, FL_Coord w, FL_Coord h,
 {
     FL_OBJECT *ob = fl_create_canvas(type, x, y, w, h, label);
 
+    if (!ob) {
+      fprintf(stderr, "ERROR in fl_create_glcanvas:\n");
+      fprintf(stderr, "  couldn't create canvas\n");
+      fflush(stderr);
+      return NULL;
+    }
+
     ob->objclass = FL_GLCANVAS;
     fl_modify_canvas_prop(ob, glx_init, glx_activate, glx_cleanup);
 
@@ -167,6 +179,7 @@ glx_init(FL_OBJECT * ob)
     if (!glXQueryExtension(fl_display, 0, 0))
     {
 	fprintf(stderr, "GLCanvas: OpenGL not supported\n");
+	fflush(stderr);
 	return -1;
     }
 
@@ -174,6 +187,7 @@ glx_init(FL_OBJECT * ob)
     {
 	/* if can't get a visual, quit */
 	fprintf(stderr, "GLCanvas: Can't get visual\n");
+	fflush(stderr);
 	return -1;
     }
 
@@ -187,6 +201,7 @@ glx_init(FL_OBJECT * ob)
     if (!context)
     {
 	fprintf(stderr, "Can't create GLX context!\n");
+	fflush(stderr);
 	return -1;
     }
 

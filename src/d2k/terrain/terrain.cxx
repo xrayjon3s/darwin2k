@@ -264,18 +264,20 @@ int terrainModel::computeContacts(void) {
 	  wm->computeWheelTransforms();
 	  ptrList *patches = computeContactPatches(cdoi);
 
-	  for (j = 0; j < patches->n; j++) {
-	    contactPatch *patch = (contactPatch *)(patches->list[j]);
-	    if (checkViolations && patch->depth > tol) {
-	      if (verboseLevel >= SO_DEBUG) {
-		logPrintf("terrainModel: depth > tol; returning early\n");
+	  if (checkViolations) {
+	    for (j = 0; j < patches->n; j++) {
+	      contactPatch *patch = (contactPatch *)(patches->list[j]);
+	      if (patch->depth > tol) {
+		if (verboseLevel >= SO_DEBUG) {
+		  logPrintf("terrainModel: depth > tol; returning early\n");
+		}
+		for (k = 0; k < patches->n; k++) {
+		  contactPatch *patch = (contactPatch *)(patches->list[k]);
+		  delete patch;
+		}
+		delete patches;
+		return -1;
 	      }
-	      for (k = 0; k < patches->n; k++) {
-		contactPatch *patch = (contactPatch *)(patches->list[k]);
-		delete patch;
-	      }
-	      delete patches;
-	      return -1;
 	    }
 	  }
 	  for (j = 0; j < patches->n; j++) {
@@ -299,12 +301,14 @@ int terrainModel::computeContacts(void) {
 	    makeContact(tc);
 	    if (verboseLevel >= SO_DEBUG) {
 	      logPrintf("contact %d made: module %p\n", i, wm);
+	      PRINT_TRIPLE(tc->xcontact);
 	      PRINT_TRIPLE(tc->xworld);
 	      PRINT_TRIPLE(endPt->xworld);
 	      PRINT_TRIPLE(tc->xlink);
 	      PRINT_TRIPLE(wm->xlink);
-	    }
-	  }
+	      logPrintf("depth = %.3f\n", tc->depth);
+	    }	
+	  }	
 	  delete patches;
 
 	} else if (IS_OF_TYPE(endPt->tool, wheelModule, 1)) {
@@ -522,65 +526,88 @@ triple compliantTerrain::getClosestPoint(const triple &pt) {
 }
 
 int compliantTerrain::updateContactForces(void) {
-  for (int i = 0; i < cfg->numEndPoints(); i++) {
-    endPointRec *pt = cfg->getEndPoint(i);
-    terrainContact *c = (terrainContact *)pts.list[i];
-    if (!c) continue;
+  int i;
 
-    if (verboseLevel >= SO_DEBUG) logPrintf("endpoint %d:\n", i);
-    if (IS_OF_TYPE(pt->tool, wheelModule, 1)) {
-    } else {
-      c->xworld = pt->xworld;
-      c->xdisp = c->xcontact - c->xworld;
-      triple xn = c->n*(c->n*c->xdisp);
-      triple xp = c->xdisp - xn;
+  // first, clear tool forces & torques
+  for (int i = 0; i < numContacts(); i++) {
+    terrainContact *c = (terrainContact *)(contacts(i));
+    if (c->pt) {
+      c->pt->tipForce = 0;
+      c->pt->tipTorque = 0;
+    }
+  }
 
-      triple vel = pt->l->v + (pt->l->omega ^ (pt->xworld - pt->l->x));
-      triple vn = (vel*c->n)*c->n;
-      triple vp = vel-vn;
+  cfg->computeLinkVelocities();
 
-      triple fn = kp*xn - kv*vn;
+  for (int i = 0; i < numContacts(); i++) {
+    terrainContact *c = (terrainContact *)(contacts(i));
 
+    triple xn = c->n*(c->n*c->xdisp);
+    triple xp = c->xdisp - xn;
+
+    triple vel = c->l->v + 
+      (c->l->omega ^ (c->xcontact - c->l->x));
+    triple vn = (vel*c->n)*c->n;
+    triple vp = vel-vn;
+    
+    triple fn = kp*xn - kv*vn;
+    
+    if (verboseLevel >= SO_DEBUG) {
+      PRINT_TRIPLE(c->n);
+      PRINT_TRIPLE(c->l->v);
+      PRINT_TRIPLE(c->l->omega);
+      PRINT_TRIPLE(c->xdisp);
+      PRINT_TRIPLE(xn);
+      PRINT_TRIPLE(xp);
+      PRINT_TRIPLE(vel);
+      PRINT_TRIPLE(vn);
+      PRINT_TRIPLE(vp);
+      logPrintf("depth: %.3f\n", c->depth);
+    }
+
+    if (c->sliding == -1) {
+      // new contact; need to figure out if contact is sliding or not
+      if (abs(vp) > 1e-3) c->sliding = 1;
+      else c->sliding = 0;
+    } 
+
+    triple f;
+
+    if (c->sliding == 1) {
+      if (abs(vp) < 1e-4) c->sliding = 0;
+      else {
+	// sliding
+	f = -(fn - abs(fn)*muD*vp);
+      }
+    }
+    
+    if (c->sliding == 0) {
+      // not currently sliding
+      triple fp = kp*xp;
+      
+      if (abs(fp) > muS*abs(fn)) {
+	// parallel force is greater than maximum frictional force;
+	// reduce it and set sliding flag
+	fp = fp*muD*abs(fn)/abs(fp);
+	c->sliding = 1;
+      }
+      f = -(fn+fp);
       if (verboseLevel >= SO_DEBUG) {
-	PRINT_TRIPLE(c->xdisp);
-	PRINT_TRIPLE(xn);
-	PRINT_TRIPLE(xp);
-	PRINT_TRIPLE(vel);
-	PRINT_TRIPLE(vn);
-	PRINT_TRIPLE(vp);
+	PRINT_TRIPLE(fn);
+	PRINT_TRIPLE(fp);
       }
+    } 
+    c->pt->tipForce += f;
+    if (IS_OF_TYPE(c->m, wheelModule, 1)) {
+      // contact point isn't at TCP (TCP is on wheel axis), so we
+      // need to add a torque component
+      c->pt->tipTorque += (c->xcontact - c->pt->xworld) ^ f;
+    }
 
-      if (c->sliding == -1) {
-	// new contact; need to figure out if contact is sliding or not
-	if (abs(vp) > 1e-3) c->sliding = 1;
-	else c->sliding = 0;
-      } else if (c->sliding == 1) {
-	if (abs(vp) < 1e-4) c->sliding = 0;
-	else {
-	  // sliding
-	  pt->tipForce = -(fn - abs(fn)*muD*vp);
-	}
-      }
-
-      if (c->sliding == 0) {
-	// not currently sliding
-	triple fp = kp*xp - kv*vp;
-
-	if (abs(fp) > muS*abs(fn)) {
-	  // parallel force is greater than maximum frictional force;
-	  // reduce it and set sliding flag
-	  fp = fp*muD*abs(fn)/abs(fp);
-	  c->sliding = 1;
-	}
-	pt->tipForce = -(fn+fp);
-	if (verboseLevel >= SO_DEBUG) {
-	  PRINT_TRIPLE(fn);
-	  PRINT_TRIPLE(fp);
-	}
-      }
-      if (verboseLevel >= SO_DEBUG) {
-	PRINT_TRIPLE(pt->tipForce);
-      }
+    if (verboseLevel >= SO_DEBUG) {
+      PRINT_TRIPLE(f);
+      PRINT_TRIPLE(c->pt->tipForce);
+      PRINT_TRIPLE(c->pt->tipTorque);
     }
   }
   return 1;

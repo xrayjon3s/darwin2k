@@ -548,6 +548,7 @@ public:
   void updateCfgVarsFromJoints(void) const;
   void setChainLock(int val, int recurse = 1);
   int setJointLock(int whichJoint, int val);
+  int computeLinkVelocities(void);
 
   // these 6 functions access the appropriate entries in cfg's vectors
   inline double &pos(int i);
@@ -736,6 +737,7 @@ public:
   int setLockFromEndpoint(endPointRec *endPt, int val, int recurse);
   int allocateLock(void);
   int clearLock(void);
+  int computeLinkVelocities(void);
 
   //////////////////////////////
   // dynamics

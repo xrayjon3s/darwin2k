@@ -1437,3 +1437,19 @@ int configuration::updateComponents(int &violated) {
   return retval;
 }
 
+int configuration::computeLinkVelocities(void) {
+  int i;
+  int retval = 1;
+
+  for (i = 0; i < numChains(); i++) {
+    if (!getChain(i)->parent) {
+      retval &= getChain(i)->computeLinkVelocities();
+    }
+  }
+  if (!retval) {
+    logError("configuration::computeLinkVelocities");
+    logPrintf("  serialChain::computeLinkVelocities() failed\n");
+  }
+
+  return retval;
+}
