@@ -8,6 +8,7 @@ libdyno_a_SOURCES = \
 	joint.cxx\
 	assembly.cxx\
 	mechanism.cxx\
+	solver.cxx\
 	constraint.cxx\
 	csolve.cxx\
 	dynamicSystem.cxx\
@@ -17,7 +18,8 @@ d2kinclude_HEADERS = \
 	dyno.h\
 	dynoGlobals.h\
 	dynoSvals.h\
-	dynoSvOps.h
+	dynoSvOps.h\
+	dynoSolver.h
 noinst_HEADERS = dynoLocal.h
 
 INCLUDES = -I$(top_srcdir)/src/ddcore/misc/ \

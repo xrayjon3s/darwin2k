@@ -748,6 +748,10 @@ public:
   int addConstraint(constraint *c);
   int removeConstraint(constraint *c);
 
+  // calls update() for synObjects that need it - maybe just
+  // a hook?
+  int update(void); // FINISH
+
   int allocateEquations(void);  // FINISH - may not be necessary
   int freeEquations(void);      // FINISH - may not be necessary
   int createEquations(void);            // FINISH
