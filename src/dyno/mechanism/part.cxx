@@ -149,7 +149,8 @@ int part::computeConnectionForces(const triple &linkVcDot,
   int i;
 
   if (parentConnector) {
-    parentConnectorPos = parentConnector->computePosition();
+    parentConnectorPos = 
+      parentConnector->getOtherConnector()->computePosition();
   } else {
     parentConnectorPos = pc;
   }
@@ -193,7 +194,7 @@ int part::computeConnectionForces(const triple &linkVcDot,
 
   linkForceRecord *rec = frecs;
   
-  logPrintf("after adding child forces:\n");
+  logPrintf("=== after adding child forces:\n");
   PRINT_TRIPLE(f);
   PRINT_TRIPLE(n);
 
@@ -208,7 +209,7 @@ int part::computeConnectionForces(const triple &linkVcDot,
     rec = rec->next;
   }
 
-  logPrintf("after adding force records\n");
+  logPrintf("=== after adding force records\n");
   PRINT_TRIPLE(f);
   PRINT_TRIPLE(n);
 
@@ -242,6 +243,9 @@ int part::computeConnectionForces(const triple &linkVcDot,
 
       triple Ferror = FC - parentConnector->getConnection()->fc;
       triple Nerror = NC - parentConnector->getConnection()->nc;
+      PRINT_TRIPLE(F);
+      PRINT_TRIPLE(FC);
+      PRINT_TRIPLE(NC);
       PRINT_TRIPLE(Ferror);
       PRINT_TRIPLE(Nerror);
     }

@@ -529,13 +529,20 @@ int link::computeConnectionForces(void) {
   // compute joint forces & moments
   for (i = 0; i < numChildren(); i++) {
     joint *jt = getChild(i)->parentJoint;
+    if (jt->f->dirty) jt->f->eval();
+    if (jt->n->dirty) jt->n->eval();
     jt->fc = jt->f->collapse(*mech->systemAcc);
     jt->nc = jt->n->collapse(*mech->systemAcc);
+    jt->n->print(0);
+    jt->n->print(1);
+    jt->l1->FS->print(0);
+    jt->l1->FS->print(1);
   }
   
   // compute link acceleration 
-  triple vcDot = vcDotS->collapse(*mech->systemAcc);
-  triple omegaDot = omegaDotS->collapse(*mech->systemAcc);
+  triple vcDot(0), omegaDot(0);
+  if (vcDotS->isSet()) vcDot = vcDotS->collapse(*mech->systemAcc);
+  if (omegaDotS->isSet()) omegaDot = omegaDotS->collapse(*mech->systemAcc);
   triple dummy;
   
   // compute connector forces recursively
@@ -902,6 +909,7 @@ int link::allocateEquations(int size) {
   omegaDotS = new svTripleResult(size);
 
   FS->name = "FS";
+  if (idx == 1) FS->name = "FS1";
   NS->name = "NS";
   vcDotS->name = "vcDotS";
   vDotS->name = "vDotS";

@@ -1,6 +1,6 @@
 double endTime = 2.0;
 int whichTest = 2;
-int computeConnectionForces = 1;
+int computeConnectionForces = 0;
 
 double dt = 0.03;
 int testSize = 2;
@@ -20,20 +20,20 @@ int patchBreakpoint = -2293;
 int freeBase = 0;
 double gravityX = 0;
 double gravityY = 0;
-double gravityZ = -9.8;
+double gravityZ = -1;
 
-double initQR = 0.8;
-double initQI = 0.6;
+double initQR = 1;
+double initQI = 0;
 double initQJ = 0;
 double initQK = 0;
 
-double initPosX = -0.2;
-double initPosY = 0.3;
-double initPosZ = 1.5;
+double initPosX = 0;
+double initPosY = 0;
+double initPosZ = 0;
 
-double viscousFriction = 10;
-double dryFriction = 10;
-double inertia = 2;
+double viscousFriction = -10;
+double dryFriction = -10;
+double inertia = -2;
 
 int addTimer = 0;
 int printState = 0;

@@ -804,8 +804,12 @@ int joint::resizeEquations(int newSize) {
     break;
     
   case REVOLUTE:
+    torqueS[0]->resize(newSize+1);
+    break;
+
   case PRISMATIC:
     torqueS[0]->resize(newSize+1);
+    n->resize(newSize+1);
     break;
 
   case PLANAR:
@@ -833,8 +837,12 @@ int joint::setDirtyFlags(void) {
     break;
     
   case REVOLUTE:
+    torqueS[0]->setDirtyFlag();
+    break;
+
   case PRISMATIC:
     torqueS[0]->setDirtyFlag();
+    n->setDirtyFlag();
     break;
 
   case PLANAR:
@@ -861,8 +869,12 @@ int joint::updateFlags(void) {
     break;
     
   case REVOLUTE:
+    if (torqueS[0]->dirty) retval &= torqueS[0]->updateFlags();
+    break;
+
   case PRISMATIC:
     if (torqueS[0]->dirty) retval &= torqueS[0]->updateFlags();
+    if (n->dirty) retval &= n->updateFlags();
     break;
 
   case PLANAR:
@@ -1009,7 +1021,8 @@ void joint::printDynamics(int printValue) const {
   PRINT_VECTOR(vel);
   PRINT_TRIPLE(l0->v);
   PRINT_TRIPLE(l1->v);
-  
+  PRINT_TRIPLE(pc);
+  PRINT_TRIPLE(p);
 
   switch(type) {
   case REVOLUTE:

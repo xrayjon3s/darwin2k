@@ -230,15 +230,21 @@ int constraint::removeFromSystem(void) {
 int constraint::applyToMech(mechanism *m, int subtract) {
   const linkForceRecord *rec;
 
+  logPrintf("constraint::applyToMech\n");
   for (rec = getForces(); rec; rec = rec->next) {
     if (rec->l->mech = m) {
       if (subtract == -1) {
+	logPrintf("subtracting:\n   ");
+	PRINT_TRIPLE(-rec->f);
 	rec->l->addForce(-rec->f, -rec->n, rec->pt, rec->p);
       } else {
+	logPrintf("adding:\n   ");
+	PRINT_TRIPLE(-rec->f);
 	rec->l->addForce(rec->f, rec->n, rec->pt, rec->p);
       }
     }
   }
+  logPrintf("---done\n");
 
   return 1;
 }
@@ -1460,17 +1466,22 @@ const linkForceRecord *limitConstraint::getForces(void) {
     if (m->parent) m = m->parent;
     fc = m->cs->f(findex);
   }
+  if (sense == -1) fc = -fc;
 
   frec->l = jt->l0;
-  jt->computeAppliedForce(jdim, fc, 0,
+  jt->computeAppliedForce(jdim, -fc, 0,
 			  frec->f, frec->n, frec->pt);
   frec->p = p1;
 
   linkForceRecord *frec2 = frec->next;
   frec2->l = jt->l1;
   frec2->p = p2;
-  jt->computeAppliedForce(jdim, fc, 1,
+  jt->computeAppliedForce(jdim, -fc, 1,
 			  frec2->f, frec2->n, frec2->pt);
+  logPrintf("limit force: fc = %.3f\n", fc);
+  PRINT_TRIPLE(frec2->f);
+  PRINT_TRIPLE(frec2->n);
+  PRINT_TRIPLE(frec2->pt);
 
   return frec;
 }
