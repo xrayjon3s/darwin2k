@@ -60,29 +60,30 @@ extern double simTime;
 //////////////////////////////////////////////////////////////////////
 // connection class
 //
-// a connection between 2 connectors.  Connections can be fixed (jt = NULL)
-// or moving (jt is non-NULL).  The frames on the two connectors are aligned
-// initially. Note that a static function is used instead of a constructor to
-// ensure that the connectors are non-null.
+// a connection between 2 connectors.  Connections can be fixed 
+// or moving.  When two parts are connected by a fixed connection,
+// the parts get merged into the same link; when the parts are
+// connected by a joint (a subclass of connection), the parts belong
+// to separated links, connected by the joint.  Note that joints can
+// be fixed, which later allows the joint to be broken (links cannot
+// be broken up, but two links connected by a fixed joint can be)
+//
+// The frames on the two connectors are initially aligned when the
+// mechanism is created.
+//
 //////////////////////////////////////////////////////////////////////
 
 class connection {
-friend connector;
-protected:
-  connection(connector *c1, connector *c2, int id, joint *jt,
-	     synObject *owner);
-
-public:
   int processed;
   synObject *owner;
   int id;
-  connector *c[2];
-  joint *jt;
+  connector *c0, *c1;
 
-  static connection *makeConnection(connector *c1, connector *c2, 
-				    int id = -1, joint *jt = NULL,
-				    synObject *owner = NULL);
-
+  connection(connector *c1, connector *c2, int id, int &error,
+	     synObject *owner = NULL);
+  virtual ~connection(void) {}
+  
+  virtual int isJoint(void) { return 0; }
 };
 
 // parts are the basic building blocks from which links and joints are made.
@@ -122,15 +123,15 @@ public:
   connection *getConnection(void) { return c; }
   connector *getOtherConnector(void) {
     if (c) {
-      if (c->c[0] != this) return c->c[0];
-      else return c->c[1];
+      if (c->c0 != this) return c->c0;
+      else return c->c1;
     } else return NULL;
   }
 
   part *getOtherPart(void) {
     if (c) {
-      if (c->c[0] != this) return c->c[0]->p;
-      else return c->c[1]->p;
+      if (c->c0 != this) return c->c0->p;
+      else return c->c1->p;
     } else return NULL;
   }
 
@@ -333,7 +334,7 @@ public:
   part *getPart(int i) { return (part *)(parts->list[i]); }
   part *getPart(const char *name);
   connector *getConnector(int i) { return (connector *)(connectors->list[i]); }
-  mechanism *connectAndAddParts(void);
+  mechanism *connectParts(void);
   void merge(assembly *other);
   int numParts(void) { return parts->n; }
 };
@@ -345,20 +346,23 @@ typedef int (*svalCreationCallback)(synObject *owner, joint *jt);
 //
 // joint class
 //
+// invariants: l1's parent is l0, and l1's parentJoint is this
+//
 //////////////////////////////////////////////////////////////////////
 
-class joint {
+class joint : public connection {
   friend link;
   friend mechanism;
   friend dynamicSystem;
   friend assembly;
+protected:
+  int _dim;
 public:
   typedef enum { FIXED, PRISMATIC, REVOLUTE, PLANAR, OTHER } jointType;
 
   tmatrix xform;
   synObject *owner;
   jointType type;
-  connection *c;
   mechanism *mech;
   link *l0, *l1;
   tmatrix bframe0, bframe1;
@@ -366,7 +370,6 @@ public:
   triple origin;
   triple *axis;
   int sense;     // 1 = normal, 0 = swapped frames
-  int dim;
 
   char *limits;
   char *locked;
@@ -393,17 +396,20 @@ public:
   triple omegaDotTerms;
   triple vcDotTerms;
   
-
-  joint(jointType t, int dim, link &l1, link &l2, tmatrix &m1, tmatrix &m2,
-	synObject *owner, svalCreationCallback cb);
-  joint(jointType t, int dim, part &l1, part &l2, tmatrix &m1, tmatrix &m2,
-	synObject *owner, svalCreationCallback cb);
+  //////////////////////////////
+  // methods
+  //////////////////////////////
+  joint(connector *c1, connector *c2, int ID, jointType t,
+	int &error, synObject *Owner, svalCreationCallback cb);
   ~joint(void);
 
   virtual void swapLinks(void);
   virtual int updateMatrix(void);
   virtual const double *getCoefficients(int i);
   virtual int updateWorldState(void);
+  virtual int dim(void) { return _dim; }
+  virtual int isJoint(void) { return 1; }
+  virtual const char *typeName(void);
 
   int useLimits(int i) {
     return limits ? limits[i] : 0;
@@ -414,7 +420,10 @@ public:
     prevVel = vel;
   }
 
+
 protected:
+  int init(mechanism *Mech);
+
   virtual int allocateEquations(int size);
   virtual int freeEquations(void);
   virtual int createEquations(void);

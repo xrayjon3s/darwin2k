@@ -101,7 +101,7 @@ void connectChildren(part *p) {
   for (j = 0; j < p->connectors->n; j++) {
     c = getConnector(p->connectors, j);
     if (!c->used() || c->wasProcessed() || 
-	c->getConnection()->type != connection::RIGID) {
+	c->getConnection->isJoint()) {
       continue;
     }
     c->getConnection()->processed = 1;
@@ -140,7 +140,7 @@ void setBodyPoses(part *p) {
     l2 = p2->l;
 
     // see if connection is movable
-    if (cn->type == connection::RIGID) {
+    if (cn->isJoint() == 0) {
       //logPrintf(" <%4p - rigid\n", l2);
       if (cn->processed != 3) {
 	cn->processed = 3;
@@ -155,15 +155,11 @@ void setBodyPoses(part *p) {
     bframe1 = p->toOrigin * c->frame;
     bframe2 = p2->toOrigin * c2->frame;
 
-    //logPrintf("  %4p %s %4p\n", l2, 
-    //    cn->type == connection::ROTATING ? "R" : "T", l1);
     concatenateBodyPose(bframe1, l1);
     l2->parent = l1;
     rbPose = bframe1*tmatrix::inverse(bframe2);
     decomposeTmatrix(l2->Q, l2->x, rbPose);
     l2->r = l2->Q;
-    //l2->Q = quaternion(rot);
-    //l2->x = getVectorFromTmatrix(rbPose, 3);
 
     setBodyPoses(p2);
   }
@@ -172,7 +168,7 @@ void setBodyPoses(part *p) {
 // makes newParent's parent a child of newParent
 /////////////////////////////////////////////////////////////////////////////
 //
-//
+// void rotateTree(link *newParent)
 //
 /////////////////////////////////////////////////////////////////////////////
 void rotateTree(link *newParent) {
@@ -199,7 +195,7 @@ void rotateTree(link *newParent) {
 //
 //
 /////////////////////////////////////////////////////////////////////////////
-mechanism *assembly::connectAndAddParts(void) {
+mechanism *assembly::connectParts(void) {
   part *p, *p2;
   connector *c, *c2;
   connection *cn;
@@ -218,7 +214,7 @@ mechanism *assembly::connectAndAddParts(void) {
   for (i = 0; i < parts->n; i++) {
     p = getPart(i);
     if (p->as != this) {
-      logPrintf("error in assembly::connectAndAddParts():\n");
+      logPrintf("error in assembly::connectParts():\n");
       logPrintf("part %s (index = %d) has bad assembly ptr: \n", p->name, i);
       logPrintf("   %p should be %p\n", p->as, this);
       fflush(stdout);
@@ -231,7 +227,7 @@ mechanism *assembly::connectAndAddParts(void) {
     }
   }
 
-  // next, create RigidBodies for all groups of rigidly-connected parts
+  // next, create links for all groups of rigidly-connected parts
   for (i = 0; i < parts->n; i++) {
     p = getPart(i);
     if (p->root == p) {
@@ -246,14 +242,14 @@ mechanism *assembly::connectAndAddParts(void) {
     for (j = 0; j < p->connectors->n; j++) { 
       c = p->getConnector(j);
       if (!c->used() || c->wasProcessed() == 2 || 
-	  c->getConnection()->type != connection::RIGID) {
+	  c->isJoint()) {
 	continue;
       }
       c2 = c->getOtherConnector();
       p2 = c->getOtherPart();
       if (p2->parent == p) {
 	if (!p->l) {
-	  logError("assembly::connectAndAddParts");
+	  logError("assembly::connectParts");
 	  logPrintf("part %s (index = %d) has no link.\n", p->name, i);
 	  logPrintf("p: %p  p->root: %p (%s) \n", p, p->root, 
 		 p->root ? p->root->name : "nil");
@@ -301,11 +297,11 @@ mechanism *assembly::connectAndAddParts(void) {
       p2 = c->getOtherPart();
 
       // see if connection is movable and valid
-      if (c->wasProcessed() == 2 || cn->type == connection::RIGID) continue;
+      if (c->wasProcessed() == 2 || cn->isJoint() == 0) continue;
       
       cn->processed = 2;
       if (p2 == p) {
-	logError("assembly::connectAndAddParts");
+	logError("assembly::connectParts");
 	logPrintf("  constraint between parts of same rigid body.\n");
 	continue;
       }
@@ -327,11 +323,6 @@ mechanism *assembly::connectAndAddParts(void) {
 	l2->parent = l1;
 	l1->children->addPtr(l2);
       }
-      
-      if (order == 2) {
-	// must swap limits since sense of joint is reversed
-	dtemp = cn->min; cn->min = -cn->max; cn->max = -dtemp;
-      }
 
       if (MECHjointConnectionDist > 0) {
 	// add an offset to c->frame to separate links at joint
@@ -344,28 +335,14 @@ mechanism *assembly::connectAndAddParts(void) {
 	c->frame = c->frame*offset;
       }
 
-      bframe1 = p->toOrigin * c->frame;
-      bframe2 = p2->toOrigin * c2->frame;
-
-#ifdef DEBUG
-      logPrintf("joint type: %c   order: %d\n", 
-	     cn->type == connection::ROTATING ? 'R' : 'T', order);
-#endif
-
-      joint *jt;
-      if (cn->type == connection::ROTATING) {
-	if (order == 1) {
-	  jt = new joint(joint::REVOLUTE, cn, *l1, *l2, bframe1, bframe2);
-	} else {
-	  jt = new joint(joint::REVOLUTE, cn, *l2, *l1, bframe2, bframe1);
-	}
-      } else {
-	if (order == 1) {
-	  jt = new joint(joint::PRISMATIC, cn, *l1, *l2, bframe1, bframe2);
-	} else {
-	  jt = new joint(joint::PRISMATIC, cn, *l2, *l1, bframe2, bframe1);
-	}
+      joint *jt = (joint *)cn;
+      if (!jt->init(mech)) {
+	logError("assembly::connectParts");
+	logPrintf("  joint::init failed for joint %p (type %s)\n",
+		  jt->jt->typeName());
+	return NULL;
       }
+
       l1->joints->addPtr(jt);
       l2->joints->addPtr(jt);
       mech->joints->addPtr(jt);
@@ -387,7 +364,7 @@ mechanism *assembly::connectAndAddParts(void) {
     if (p->root == p) {
       triple oldx = p->l->x;
       if (!p->l->processPolyGeometry()) {
-	logError("assembly::connectAndAddParts");
+	logError("assembly::connectParts");
 	logPrintf("  processPolyGeometry() failed.\n");
 	return NULL;
       }
@@ -399,7 +376,7 @@ mechanism *assembly::connectAndAddParts(void) {
     mech->findRoot();
     mech->setRoot(root->l);
   } else {
-    logWarning("assembly::connectAndAddParts");
+    logWarning("assembly::connectParts");
     logPrintf("  assembly's root not set.\n");
     for (i = 0; i < parts->n; i++) {
       p = getPart(i);
@@ -414,7 +391,7 @@ mechanism *assembly::connectAndAddParts(void) {
 
 /////////////////////////////////////////////////////////////////////////////
 //
-//
+// void assembly::merge(assembly *other)
 //
 /////////////////////////////////////////////////////////////////////////////
 void assembly::merge(assembly *other) {
@@ -426,68 +403,4 @@ void assembly::merge(assembly *other) {
   parts->merge(other->parts);
   other->parts->clear();
 }
-
-#if 0
-/////////////////////////////////////////////////////////////////////////////
-//
-//
-//
-/////////////////////////////////////////////////////////////////////////////
-void assembly::showUsedAxes(void) {
-  int i, j;
-  //double red[] = {1, 0, 0};
-  double green[] = {0, 1, 0};
-  double blue[] = {0, 0, 1};
-  double yellow[] = {1, 1, 0};
-  tmatrix ident;
-  
-
-  for (i = 0; i < parts->n; i++) {
-    part *p = getPart(i);
-
-    //p->l->addAxes(red, ident, 0.3);
-
-    for (j = 0; j < p->usedConnectors->n; j++) {
-      connector *c = getConnector(p->usedConnectors, j);
-      switch (c->getConnection()->type) {
-      case connection::RIGID:
-	p->l->addAxes(green, p->toOrigin*c->frame, 0.2);
-	break;
-      case connection::TRANSLATING:
-	p->l->addAxes(blue, p->toOrigin*c->frame, 0.2);
-	break;
-      case connection::ROTATING:
-	p->l->addAxes(yellow, p->toOrigin*c->frame, 0.2);
-	break;
-      }
-    }
-  }
-}
-
-/////////////////////////////////////////////////////////////////////////////
-//
-//
-//
-/////////////////////////////////////////////////////////////////////////////
-
-void assembly::showFreeAxes(void) {
-  int i, j;
-//  double red[] = {1, 0, 0};
-  double green[] = {0, 1, 0};
-//  double blue[] = {0, 0, 1};
-//  double yellow[] = {1, 1, 0};
-  tmatrix ident;
-  
-  for (i = 0; i < parts->n; i++) {
-    part *p = getPart(i);
-
-    for (j = 0; j < p->freeConnectors->n; j++) {
-      connector *c = p->getFreeConnector(j);
-      p->l->addAxes(green, p->toOrigin*c->frame, 0.2);
-    }
-  }
-}
-
-#endif
-
 

@@ -24,6 +24,58 @@
 #pragma hdrstop
 #include <svals.h>
 #include <svOps.h>
+
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// connection class functions
+//
+/////////////////////////////////////////////////////////////////////////////
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Constructor.  Creates a connection between the specified connectors,
+// and updates the connectors' parts' lists of free & used connectors
+// accordingly.
+//
+/////////////////////////////////////////////////////////////////////////////
+connection::connection(connector *c1, connector *c2, int ID, 
+		       synObject *Owner, int &error) {
+  error = 0;
+  processed = 0;
+  c[0] = c1; c[1] = c2;
+  c1->setConnection(this);
+  c2->setConnection(this);
+  id = ID;
+  owner = Owner;
+
+  if (!c1 || !c2) {
+    logError("connection::makeConnection");
+    logPrintf("  null connector in makeConnection.\n");
+    error = 1;
+  } else if (c1->c || c2->c) {
+    logError("connection::makeConnection");
+    logPrintf("  connector already has connection.\n");
+    if (c1->c) {
+      logPrintf("c1->id = %d  c1->p = %s   c1->otherPart = %s\n",
+		c1->id, c1->p->name, c1->getOtherPart()->name);
+    } else {
+      logPrintf("c1->id = %d  c1->p = %s\n",
+		c1->id, c1->p->name);
+    }
+
+    if (c2->c) {
+      logPrintf("c2->id = %d  c2->p = %s   c2->otherPart = %s\n",
+		c2->id, c2->p->name, c2->getOtherPart()->name);
+    } else {
+      logPrintf("c2->id = %d  c2->p = %s\n",
+		c2->id, c2->p->name);
+    }
+    error = 1;
+  }
+}
+
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -31,32 +83,85 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-
 /////////////////////////////////////////////////////////////////////////////
 //
 // creates a new joint.  l1 should be the parent of l2.
 //
 /////////////////////////////////////////////////////////////////////////////
-joint::joint(joint::jointType t, int Dim, 
-	     link &L1, link &L2,
-	     tmatrix &m1, tmatrix &m2,
-	     synObject *Owner,
-	     svalCreationCallback cb) {
+joint::joint(connector *c1, connector *c2, int ID, joint::jointType t,
+	     int &error, synObject *Owner, svalCreationCallback cb) :
+  connection(c1, c2, ID, error, Owner) {
+
+  if (error) {
+    logError("joint::joint");
+    logPrintf("  error in connection constructor\n");
+  }
+
+  type = t;
+  svCallback = cb;
+
+  if (t == REVOLUTE || t == PRISMATIC) _dim = 1;
+  else if (t == FIXED) _dim = 0;
+  else if (t == PLANAR) _dim = 3;
+  else _dim == -1;  // should get set by derived class
+
+  mech = NULL;
+  l0 = l1 = NULL;
+  axis = NULL;
+  limits = NULL;
+  locked = NULL;
+  torqueS = NULL;
+  accS = NULL;
+  f = NULL;
+  n = NULL;
+}
+
+int joint::init(mechanism *Mech) {
   int i;
 
   ////////////////////////////////////////
   // set members from parameters
   ////////////////////////////////////////
-  owner = Owner;
-  type = t;
-  svCallback = cb;
 
-  l0 = &L1;
-  l1 = &L2;
-  bframe0 = m1;
-  bframe1 = m2;
-  sense = 1;
-  mech = NULL;
+  l0 = c0->p->l;
+  l1 = c1->p->l;
+
+  if (!l0 || !l1) {
+    logError("joint::init");
+    logPrintf("  One or more links are null: l0 = %p  l1 = %p\n",
+	      l0, l1);
+    return 0;
+  }
+  if (!Mech) {
+    logError("joint::init");
+    logPrintf("  mechanism is NULL\n");
+    return 0;
+  }
+  mech = Mech;
+
+  if (l1->parent == l0) {
+    sense = 1;
+    bframe0 = c0->p->toOrigin * c0->frame;
+    bframe1 = c1->p->toOrigin * c1->frame;
+  } else if (l0->parent == l1) {
+    link *ltemp = l0;
+    l0 = l1;
+    l1 = ltemp;
+
+    sense = 0;
+
+    bframe0 = c1->p->toOrigin * c1->frame;
+    bframe1 = c0->p->toOrigin * c0->frame;
+  } else {
+    logError("joint::init");
+    logPrintf("  can't determine link order.\n");
+    logPrintf("  l0 = %p  l1 = %p\n", l0, l1);
+    logPrintf("  l0->parent = %p  l1->parent = %p\n", l0->parent,
+	      l1->parent);
+    return 0;
+  }
+
+  l1->parentJoint = this;
 
   ////////////////////////////////////////  
   // resize/allocate dimension-dependent 
@@ -66,47 +171,24 @@ joint::joint(joint::jointType t, int Dim,
   *torqueS = NULL;
   *accS = NULL;
 
-  switch(type) {
-  case FIXED:
-    dim = 0;
-    break;
-
-  case PRISMATIC:
-  case REVOLUTE:
-
-    dim = 1;
-    break;
-    
-  case PLANAR:
-    
-    dim = 3;
-    break;
-    
-  default:
-    t = OTHER;
-    dim = Dim;
-    torqueS = NULL;
-    accS = NULL;
-  }
+  limits = new char[dim()];
+  locked = new char[dim()];
+  axis = new triple[dim()];
   
-  limits = new char[dim];
-  locked = new char[dim];
-  axis = new triple[dim];
-  
-  min.resize(dim);
-  max.resize(dim);
-  pos.resize(dim);
-  vel.resize(dim);
-  acc.resize(dim);
-  prevVel.resize(dim);
-  torque.resize(dim);
-  vtol.resize(dim);
+  min.resize(dim());
+  max.resize(dim());
+  pos.resize(dim());
+  vel.resize(dim());
+  acc.resize(dim());
+  prevVel.resize(dim());
+  torque.resize(dim());
+  vtol.resize(dim());
   
   offset = -1;
   ownerIdx = -1;
   
-  if (limits) bzero(limits, dim*sizeof(char));
-  if (locked) bzero(locked, dim*sizeof(char));
+  if (limits) bzero(limits, dim()*sizeof(char));
+  if (locked) bzero(locked, dim()*sizeof(char));
   
   pos = 0;
   vel = 0;
@@ -115,15 +197,9 @@ joint::joint(joint::jointType t, int Dim,
   torque = 0;
   vtol = 0;
   
-  if (l1->parent != l0) {
-    logError("joint::joint");
-    logPrintf("Error: joint %d (%p) has links reversed (%d -> %d)\n",
-	      l0->id, l0, l0->id, l1->id);
-    exit(-1);
-  }
-  l1->parentJoint = this;
-  
   matrixCurrent = false;
+
+  return 1;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -266,15 +342,32 @@ int joint::updateMatrix(void) {
   return 1;
 }
 
-void joint::swapLinks(void) {
+int joint::swapLinks(void) {
   link *ltemp;
   tmatrix mtemp;
+  int foundError = 0;
   
   ltemp = l0; l0 = l1; l1 = ltemp;
   mtemp = bframe0; 
   bframe0 = bframe1; bframe1 = mtemp;
   sense = 1-sense;
-  
+
+  if (sense) {
+    // l1->parent should be l0; c0->p->l should be l0, c1->p->l should be l1
+    if (l1->parent != l0 || c0->p->l != l0 || c1->p->l != l1) foundError = 1;
+  } else {
+    // l1->parent should be l0; c0->p->l should be l0, c1->p->l should be l1
+    if (l1->parent != l0 || c0->p->l != l0 || c1->p->l != l1) foundError = 1;
+  }
+  if (foundError) {
+    logError("joint::swapLinks");
+    logPrintf("  found inconsistency\n");
+    logPrintf("  sense = %d, c0->p->l = %p  l0 = %p\n", c0->p->l, l0);
+    logPrintf("              c1->p->l = %p  l1 = %p\n", c1->p->l, l1);
+    logPrintf("  l0->parent = %p  l1->parent = %p\n", l0->parent, 
+	      l1->parent);
+    return 0;
+  }  
 #if DEBUG
   logPrintf("swapLinks: new order = %d->%d\n", l1->id, l0->id);
   logPrintf("           new limit = %.4lf -> %.4lf\n", min, max);
@@ -284,9 +377,10 @@ void joint::swapLinks(void) {
     logError("joint::swapLinks");
     logPrintf("Found messed up links in swapLinks(): %p -> %p\n",
 	      l0, l1);
-    *(int *)0 = 69;
+    return 0;
   }
   l1->parentJoint = this;
+  return 1;
 }
 
 int joint::setDynamicValues(void) {
@@ -650,9 +744,9 @@ int joint::evaluateEquations(int onlyConst) {
 
 const double *joint::getCoefficients(int i) {
 #if DYNO_DEBUG
-  if (i < 0 || i >= dim) {
+  if (i < 0 || i >= dim()) {
     logError("joint::getCoefficients");
-    logPrintf("  dimension %d out of range (max = %d)\n", i, dim-1);
+    logPrintf("  dimension %d out of range (max = %d)\n", i, dim()-1);
     fflush(logFP);
     return NULL;
   }
@@ -678,6 +772,15 @@ const double *joint::getCoefficients(int i) {
   return NULL;
 }
 
+const char *typeNames[] = { "FIXED", 
+			    "REVOLUTE", 
+			    "PRISMATIC", 
+			    "PLANAR", 
+			    "OTHER" };
 
+const char *joint::typeName(void) {
+  if (type > OTHER) type = OTHER;
+  return typeNames[type];
+}
 
 
