@@ -1,7 +1,7 @@
 dnl Process this file with autoconf to produce a configure script.
 
 AC_INIT(src/ddcore/misc/ptrList.h)
-AM_INIT_AUTOMAKE(darwin2k, 0.90)
+AM_INIT_AUTOMAKE(darwin2k, 0.91a)
 AM_CONFIG_HEADER(d2kconfig.h)
 
 AC_PROG_F77
