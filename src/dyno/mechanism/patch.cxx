@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: patch.cxx,v 1.7 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: patch.cxx,v 1.8 2003/01/08 05:05:18 xrayjones Exp $
 //
 // Change history:
 //   $Log: patch.cxx,v $
+//   Revision 1.8  2003/01/08 05:05:18  xrayjones
+//   Syncing
+//
 //   Revision 1.7  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -36,7 +39,7 @@
 #include <dynoCollision.h>
 
 #define USE_CHECKS 0
-#define DEBUG_OUTPUT 0
+#define DEBUG_OUTPUT 1
 #define STUPID_PATCHES 1
 
 const double pointDistThresh = 0.002; // 2 mm
@@ -337,6 +340,14 @@ int contactPatch::centroidMerge(contactPatch *other) {
   int i;
   double newArea = area + other->area;
 
+  if (patchVerboseLevel >= SO_DEBUG) {
+    logPrintf("merging %d %d\n", idx, other->idx);
+    PRINT_TRIPLE(n);
+    PRINT_TRIPLE(other->n);
+    logPrintf("area: %f  other->area: %f  newArea: %f\n",
+	      area, other->area, newArea);
+  }
+
   if (fabs(newArea) > 1e-6) {
     pt = (pt*area + other->pt*other->area)/newArea;
     n = n*area + other->n*other->area;  // normalize later
@@ -346,12 +357,8 @@ int contactPatch::centroidMerge(contactPatch *other) {
     newArea = 0;
   }
 
-  area = newArea;
 
-  if (patchVerboseLevel >= SO_DEBUG) {
-    logPrintf("merging %d %d\n", idx, other->idx);
-    PRINT_TRIPLE(n);
-  }
+  area = newArea;
 
   ilist.merge(&other->ilist);
   other->ilist.clear();

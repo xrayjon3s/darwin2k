@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: locomotion.cxx,v 1.52 2002/03/05 17:13:10 xrayjones Exp $
+//   $Id: locomotion.cxx,v 1.53 2003/01/08 05:05:18 xrayjones Exp $
 //
 // Change history:
 //   $Log: locomotion.cxx,v $
+//   Revision 1.53  2003/01/08 05:05:18  xrayjones
+//   Syncing
+//
 //   Revision 1.52  2002/03/05 17:13:10  xrayjones
 //   Misc
 //
@@ -412,19 +415,26 @@ int wheelContactInfluence::updateFromContact(dynoContact *Dc,
   muD = dc->cdr1->muD * dc->cdr2->muD;
   f = 0;
 
+  //PRINT_TRIPLE(dc->xcontact);
+
   //////////////////////////////
   // compute the correct depth
   //////////////////////////////
 
+  //PRINT_TRIPLE(l->x);
+
   if (wheel->isCylindrical()) {
     // vector along width of wheel
     triple wv = wheel->axis()*wheel->width;
+    //PRINT_TRIPLE(wv);
 
     // compute radial vector in plane of n
     triple rv = -(n - (n*wheel->axis())*wheel->axis())*wheel->radius;
+    //PRINT_TRIPLE(rv);
 
     // depth on inner side
     triple v1 = wheel->center() + rv - worldPt;
+    //PRINT_TRIPLE(v1);
     double d1 = v1*n;
     double d2 = d1 + wv*n;
 
@@ -433,7 +443,11 @@ int wheelContactInfluence::updateFromContact(dynoContact *Dc,
 
     if (depth < 0) depth = 0;
 
+    //logPrintf("d1: %f d2: %f depth: %f\n", d1, d2, depth);
+
     bodyPt = l->Tinv(worldPt + depth*dc->n);
+
+    //PRINT_TRIPLE(bodyPt);
   } else {
     depth = wheel->radius - abs(dc->xcontact - wheel->getWorldPt());
     worldPt = dc->xcontact;
@@ -459,6 +473,7 @@ int wheelContactInfluence::apply(void) {
   double v = vc * n;
   triple vp = vc - v*n;
   triple fp = 0;
+  static int cnt = 0;
 
   lastDisp = disp;
 
@@ -471,6 +486,7 @@ int wheelContactInfluence::apply(void) {
   //////////////////////////////
   double r2 = wheel->radius - fabs(disp);
   double rpatch = sq(wheel->radius) - sq(r2);
+  logPrintf("rpatch: %f  r2: %f\n", rpatch, r2);
   rpatch = sqrt(rpatch);
   area = sqrt(rpatch)*wheel->width;
 
@@ -483,8 +499,15 @@ int wheelContactInfluence::apply(void) {
   //////////////////////////////
 
   if (verboseLevel >= SO_DEBUG) {
-    logPrintf("\nwheelContactForce::apply() link %d:\n", l->idx);
+    logPrintf("\nwheelContactForce::apply() [%d] link %d:\n", cnt, l->idx);
     logPrintf("disp: %.3f  v: %.3f  f: %.3f\n", disp, v, f);
+    PRINT_TRIPLE(t);
+    PRINT_TRIPLE(bodyPt);
+    PRINT_TRIPLE(worldPt);
+    PRINT_TRIPLE(n);
+    PRINT_TRIPLE(t-worldPt);
+    logPrintf("radius: %f\n", wheel->radius);
+    logPrintf("rpatch: %f  r2: %f\n", rpatch, r2);
   }
 
   // note: f is always positive
@@ -496,13 +519,19 @@ int wheelContactInfluence::apply(void) {
   } else dampingForce = 0;
   
   f += dampingForce;
-  
+
   double vpMag = abs(vp);
   double omegaN = l->omega * n;
   double turningFriction = 0;
   triple fresist = 0;
   double maxTraction = 0;
   double fr = 0;
+
+  PRINT_TRIPLE(bodyPt);
+  PRINT_TRIPLE(t);
+  PRINT_TRIPLE(worldPt);
+  PRINT_TRIPLE(n);
+  logPrintf("rpatch: %f\n", rpatch);
 
   // compute lateral velocity of wheel (not contact patch)
   triple wheelV = l->v - ((l->v*n)*n);
@@ -536,6 +565,11 @@ int wheelContactInfluence::apply(void) {
   lastFp = abs(fp);
   lastVp = vpMag;
 
+  logPrintf("lastOmegaN: %f lastNn: %f\n", omegaN, lastNn);
+  PRINT_TRIPLE(fp);
+  logPrintf("lastVp: %f\n", lastVp);
+  
+
   //////////////////////////////
   // compute turning friction
   //////////////////////////////
@@ -544,17 +578,33 @@ int wheelContactInfluence::apply(void) {
     double vrim = omegaN*rpatch;
     if (vrim > vtol) {
       turningFriction = -4.0*rpatch*muD*f/3.0;
+      logPrintf("[1] turningFriction = %f  rpatch = %f muD = %f f = %f\n",
+		turningFriction, rpatch, muD, f);
     } else if (vrim < -vtol) {
       turningFriction = 4.0*rpatch*muD*f/3.0;
+      logPrintf("[2] turningFriction = %f  rpatch = %f muD = %f f = %f\n",
+		turningFriction, rpatch, muD, f);
     } else {
       double effectiveMu = muS*vrim/vtol;
       turningFriction = -4.0*rpatch*effectiveMu*f/3.0;
+      logPrintf("[3] turningFriction = %f  rpatch = %f mu = %f f = %f\n",
+		turningFriction, rpatch, effectiveMu, f);
+      logPrintf("muS: %f vrim: %f vtol: %f\n", muS, vrim, vtol);
     }
   }
 
   /////////////////////////////////
   // limit traction if necessary 
   /////////////////////////////////
+
+#if 0
+  PRINT_TRIPLE(n);
+  PRINT_TRIPLE(turningFriction*n);
+  PRINT_TRIPLE(f*n + fresist);
+  PRINT_TRIPLE(wheel->tcpPart->convertToWorldCoords(0));
+  PRINT_TRIPLE(worldPt);
+  PRINT_TRIPLE(fp);
+#endif
 
   l->addMoment(turningFriction*n, wheel->tcpPart);
   l->addForce(f*n + fresist, 

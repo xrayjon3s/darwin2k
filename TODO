@@ -1,4 +1,6 @@
 Priority:
+- bug: when deleting cfg w/ contacts, constraint gets deleted but
+  later re-deleted in ~dynoContactor
 - Debug LAPACK SVD interface
 - fix payload stuff
 - more dynamic lib docs
