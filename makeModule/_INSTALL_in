@@ -1,0 +1,9 @@
+This file contains installation instructions for a tarball distribution.
+To make and install the software in this directory:
+
+- make sure the darwin2k executables (specifically, darwin2k-config) are 
+  in your path
+- run './configure'
+- run 'gmake install'
+
+
