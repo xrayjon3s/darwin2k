@@ -820,6 +820,8 @@ protected:
   double _maxDt;
   systemMode mode;
   int needAccComputed;
+  double _currentTime;
+  dynoSolver *solver;
 
 public:
 
@@ -829,7 +831,6 @@ public:
   int updateEveryStep;
 
   int ticksPerSecond;  // for timers
-  double currentTime;
 
   triple gravity;
 
@@ -863,6 +864,10 @@ public:
 
   int getState(double *state);
   int setState(double *state);
+
+  double currentTime(void) { return _currentTime; }
+  double stepForward(double dt);
+  dynoSolver *getSolver(void) const { return solver; }
 
   //////////////////////////////
   // convenience functions
@@ -988,7 +993,7 @@ public:
   double nextTime;
 
 
-  MAKE_ABSTRACT_COVER_FUNCTIONS(dynoTimer);
+  MAKE_COVER_FUNCTIONS_NO_CONS(dynoTimer);
   DECLARE_PARENT_CLASS(synObject);
 
   dynoTimer(dynamicSystem *Ds, dynoTimerCallback CB, double Dt,

@@ -10,7 +10,6 @@ dynamicSystem *ds;
 quaternion initQ;
 triple initPos;
 int testSize = 2;
-int solverVerboseLevel = 1;
 int mechVerboseLevel = 1;
 int dsVerboseLevel = 1;
 mechanism::baseMotionType baseType = mechanism::FIXED_BASE;
@@ -18,6 +17,7 @@ double dryFriction = -1;
 double viscousFriction = -1;
 double inertia = -1;
 int lockJoint = -1;
+dynoTimer *timer = NULL;
 
 void setInertia(mechanism *m) {
   int j, k, sum;
@@ -185,6 +185,12 @@ testfunc testfuncs[] = {
 
 int numfuncs = 6;
 
+int timerCB(void *data, dynoTimer *tm, double currentTime,
+	    dynoTimer::timerAction &action) {
+  logPrintf("TIMER: currentTime = %.3f\n", currentTime);
+  return 1;
+}
+
 int main(int argc, char *argv) {
   dynoGLDisplay *disp;
   matrix M;
@@ -201,6 +207,7 @@ int main(int argc, char *argv) {
   int useSpring = 0;
   int addJointLimits = 0;
   int i, j, k;
+  int addTimer = 0;
 
   ds = new dynamicSystem;
 
@@ -213,7 +220,6 @@ int main(int argc, char *argv) {
   }
   parser.QGET_DOUBLE(dt);
   parser.QGET_INT(mechVerboseLevel);
-  parser.QGET_INT(solverVerboseLevel);
   parser.QGET_INT(dsVerboseLevel);
   parser.QGET_INT(useDisplay);
   parser.QGET_INT(testSize);
@@ -222,6 +228,7 @@ int main(int argc, char *argv) {
   parser.QGET_DOUBLE(viscousFriction);
   parser.QGET_DOUBLE(inertia);
   parser.QGET_INT(lockJoint);
+  parser.QGET_INT(addTimer);
 
   if (parser.QGET_QUATERNION(initQ)) {
     PRINT_QUATERNION(initQ);
@@ -271,10 +278,6 @@ int main(int argc, char *argv) {
   ds->verboseLevel = dsVerboseLevel;
   if (gravityInfluence) ds->addInfluence(gravityInfluence);
 
-  rungeKutta4 solver;
-  solver.verboseLevel = solverVerboseLevel;
-  solver.init(ds);
-
   ptrList jlcList;
   if (addJointLimits) {
     if (!addJointConstraints(ds->getMech(0), jlcList)) {
@@ -284,16 +287,20 @@ int main(int argc, char *argv) {
     }
   }
 
+  if (addTimer) {
+    timer = new dynoTimer(ds, timerCB, 0.1, NULL);
+  }
+
   if (useDisplay) {
     disp = (dynoGLDisplay *)initDisplay(ds, &parser);
     disp->_paused = 1;
 
     while (1) {
       disp->updateDisplay();
-      solver.adaptiveStep(dt);
+      ds->stepForward(dt);
     }
   } else {
-    solver.adaptiveStep(dt);
+    ds->stepForward(dt);
   }
 
   if (addJointLimits) {

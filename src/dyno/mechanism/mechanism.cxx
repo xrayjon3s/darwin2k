@@ -2369,6 +2369,16 @@ int mechanism::updateMechFromSystemVel(void) {
   int i;
   int retval = 1;
   int start = 0;
+
+  if (!systemVel) {
+    logWarning("mechanism::updateMechFromSystemVel");
+    logPrintf("  systemVel is NULL; allocating\n");
+    if (!allocateMatrices()) {
+      logError("updateMechFromSystemVel");
+      logPrintf("  allocateMatrices() failed\n");
+      return 0;
+    }
+  }
   
   switch(baseType) {
   case PLANAR_BASE:
@@ -2411,6 +2421,14 @@ int mechanism::updateSystemVelFromMech(void) {
   int i;
   int retval = 1;
   int start = 0;
+  
+  if (!systemVel) {
+    if (!allocateMatrices()) {
+      logError("updateSystemVelFromMech");
+      logPrintf("  allocateMatrices() failed\n");
+      return 0;
+    }
+  }
   
   switch(baseType) {
   case PLANAR_BASE:

@@ -96,15 +96,14 @@ public:
   // note: expects current state in origState, puts new state in newState
   virtual int stepForward(double &dt, int &restart, int &violated) = 0;
 
-  virtual int order(void) = 0;
+  virtual int order(void) const = 0;
   virtual double adaptiveStep(double dt);
   virtual double findLegalTimeStep(double tooBigDt, int &violated);
 
-  int getCommand(double dt);
   int computeDerivative(vector &state, vector &deriv, double dt, 
 			int &appliedImpulse);
 
-  void printNumSteps(FILE *fp) {
+  void printNumSteps(FILE *fp) const {
     fprintf(fp, "%s statistics:\n", className());
     fprintf(fp, "totalSteps:         %d\n", numTotalSteps);
     fprintf(fp, "dynamicSteps:       %d (%3.1f %%)\n", numDynamicSteps,
@@ -120,7 +119,7 @@ public:
   DECLARE_PARENT_CLASS(dynoSolver);
 
   virtual int stepForward(double &dt, int &restart, int &violated);
-  virtual int order(void) { return 2; }
+  virtual int order(void) const { return 2; }
 };
 
 class euler : public dynoSolver {
@@ -129,7 +128,7 @@ public:
   DECLARE_PARENT_CLASS(dynoSolver);
 
   virtual int stepForward(double &dt, int &restart, int &violated);
-  virtual int order(void) { return 1; }
+  virtual int order(void) const { return 1; }
 };
 
 class rungeKutta4 : public dynoSolver {
@@ -148,7 +147,7 @@ public:
   // functions from dynoSolver
   ////////////////////////////////////////	
   virtual int stepForward(double &dt, int &restart, int &violated);
-  virtual int order(void) { return 4; }
+  virtual int order(void) const { return 4; }
   virtual int updateStateSize(void); 
 };
 

@@ -22,6 +22,8 @@ double viscousFriction = -100;
 double dryFriction = -200;
 double inertia = -100;
 
+int addTimer = 1;
+
 int lockJoint = -1;
 int addJointLimits = 1;
 

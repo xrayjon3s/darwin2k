@@ -1,5 +1,6 @@
 #include <dynoLocal.h>
 #pragma hdrstop
+#include <dynoSolver.h>
 #include <dynoSvals.h>
 #include <dynoSvOps.h>
 #include <dynoConstraint.h>
@@ -11,9 +12,10 @@ dynamicSystem::dynamicSystem(void) {
   numDOFs = -1;
   stateSize = -1;
   needAccComputed = 1;
-  currentTime = 0;
+  _currentTime = 0;
   _maxDt = 0.05;
   ticksPerSecond = 100;
+  solver = NULL;
 }
 
 dynamicSystem::~dynamicSystem(void) {
@@ -63,6 +65,14 @@ int dynamicSystem::addMechanism(mechanism *mech) {
   if (verboseLevel >= SO_DEBUG) {
     mech->printDynamics(0);
   }
+  if (solver && stateSize != solver->stateSize) {
+    if (!solver->updateStateSize()) {
+      logError("dynamicSystem::addMechanism");
+      logPrintf("  solver->updateStateSize failed\n");
+      return 0;
+    }
+  }
+
   return 1;
 }
 
@@ -255,6 +265,13 @@ int dynamicSystem::removeMechanism(mechanism *mech) {
   }
 
   countDOFs();
+  if (solver && stateSize != solver->stateSize) {
+    if (!solver->updateStateSize()) {
+      logError("dynamicSystem::addMechanism");
+      logPrintf("  solver->updateStateSize failed\n");
+      retval = 0;
+    }
+  }
   return retval;
 }
 
@@ -784,7 +801,7 @@ int dynamicSystem::updateComponents(double CurrentTime, int &violated) {
   int i;
   int retval = 1;
 
-  currentTime = CurrentTime;
+  _currentTime = CurrentTime;
 
   violated = 1;
 
@@ -803,22 +820,23 @@ int dynamicSystem::updateComponents(double CurrentTime, int &violated) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// int dynamicSystem::checkTimers(double currentTime, double &nextTime)
+// int dynamicSystem::checkTimers(double _currentTime, double &nextTime)
 //
 //////////////////////////////////////////////////////////////////////
 int dynamicSystem::checkTimers(double CurrentTime, double &nextTime) {
   int i, retval = 1;
   dynoTimer::timerAction action;
   unsigned long nextTick = (long)((CurrentTime+1)*ticksPerSecond);
+  double tickLength = 1.0/(double)ticksPerSecond;
 
-  currentTime = CurrentTime;
+  _currentTime = CurrentTime;
 
   for (i = 0; i < numTimers(); i++) {
     dynoTimer *timer = getTimer(i);
 
     if (timer->active == 1) {
-      if (timer->nextTime <= currentTime + 1e-3) {
-	retval &= timer->doAction(currentTime, action);
+      if (timer->nextTime <= _currentTime + tickLength*0.5) {
+	retval &= timer->doAction(_currentTime, action);
 	if (action == dynoTimer::DELETE) {
 	  delete timer;
 	  timers.removePtr(i);
@@ -828,18 +846,18 @@ int dynamicSystem::checkTimers(double CurrentTime, double &nextTime) {
 	  timer->active = 0;
 	}
       }
-      if (timer->nextTime < currentTime) {
+      if (timer->nextTime < _currentTime) {
 	logWarning("dynamicSystem::checkTimers");
-	logPrintf("  dynoTimer %p's nextTime (%.4f) is < currentTime (%.4f)\n",
-		  timer, timer->nextTime, currentTime);
+	logPrintf("  dynoTimer %p's nextTime (%.4f) is < _currentTime (%.4f)\n",
+		  timer, timer->nextTime, _currentTime);
       }	
   
       unsigned long tick = (long)(timer->nextTime*ticksPerSecond);
-      tick /= ticksPerSecond;
       if (tick > 0 && tick < nextTick) nextTick = tick;
     }
   }
-  nextTime = nextTick*ticksPerSecond;
+  nextTime = nextTick/(double)ticksPerSecond;
+  if (nextTime <= _currentTime) nextTime = _currentTime + tickLength;
   
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("dynamicSystem::checkTimers");
@@ -940,12 +958,22 @@ int dynamicSystem::removeTimer(dynoTimer *timer) {
   return retval;
 }
 
+double dynamicSystem::stepForward(double dt) {
+  if (!solver) {
+    solver = new rungeKutta4;
+    solver->init(this);
+    solver->maxDt = _maxDt;
+  }
+
+  return solver->adaptiveStep(dt);
+}
+
 
 DEFINE_CLASS_ID(dynoTimer);
 
 //////////////////////////////////////////////////////////////////////
 //
-// int dynoTimer::doAction(double currentTime, timerAction &action)
+// int dynoTimer::doAction(double _currentTime, timerAction &action)
 //
 //////////////////////////////////////////////////////////////////////
 int dynoTimer::doAction(double currentTime, timerAction &action) {
@@ -955,7 +983,7 @@ int dynoTimer::doAction(double currentTime, timerAction &action) {
   int retval = (*cb)(userData, this, currentTime, action);
 
   if (action == PAUSE) active = 0;
-  else if (action == CONTINUE) active = -1;
+  else if (action == DELETE) active = -1;
   else {
     active = 1;
     nextTime = currentTime + dt;
