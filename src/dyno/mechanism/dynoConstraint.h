@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoConstraint.h,v 1.46 2002/02/28 02:06:22 xrayjones Exp $
+//   $Id: dynoConstraint.h,v 1.47 2002/02/28 15:33:36 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoConstraint.h,v $
+//   Revision 1.47  2002/02/28 15:33:36  xrayjones
+//   Featherstone constraint stuff
+//
 //   Revision 1.46  2002/02/28 02:06:22  xrayjones
 //   Featherstone fixes
 //
@@ -1496,6 +1499,7 @@ public:
   virtual int composeMatricesFeatherstone(void);
   virtual void updateS(void);
   virtual int computeBilateralForces(void);
+  virtual void computeImpulseVector(vector &bi);
   virtual int computeImpulse(void);
   virtual int computeConsistencyImpulse(void);
   virtual double computeNullspaceFStep(ptrList &U);

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: joint.cxx,v 1.48 2002/02/17 05:14:53 xrayjones Exp $
+//   $Id: joint.cxx,v 1.49 2002/02/28 15:33:36 xrayjones Exp $
 //
 // Change history:
 //   $Log: joint.cxx,v $
+//   Revision 1.49  2002/02/28 15:33:36  xrayjones
+//   Featherstone constraint stuff
+//
 //   Revision 1.48  2002/02/17 05:14:53  xrayjones
 //   Featherstone speedups
 //
@@ -455,8 +458,8 @@ int joint::setDynamicValues(int omegaOnly) {
   switch(type) {
   case FIXED:
     l1->omega = l0->omega;
+    l1->v = l0->v + ((l0->omega) ^ (l1->x-l0->x));
     if (!omegaOnly) {
-      l1->v = l0->v + ((l0->omega) ^ (l1->x-l0->x));
       vDotTerms = l0->omega ^ (l0->omega ^ p);
     }
     // omegaDotTerms aren't used
@@ -466,14 +469,12 @@ int joint::setDynamicValues(int omegaOnly) {
     
     omegaDotTerms = vel(0)*axis[0];
     l1->omega = l0->omega + omegaDotTerms;
+    vcDotTerms = l1->omega ^ pc;
+    l1->v = l0->v + (l0->omega ^ (origin - l0->x)) + vcDotTerms;
+
     if (!omegaOnly) {
-      omegaDotTerms = l0->omega ^ omegaDotTerms;
-
       vDotTerms = l0->omega ^ p;
-      vcDotTerms = l1->omega ^ pc;
-
-      l1->v = l0->v + (l0->omega ^ (origin - l0->x)) + vcDotTerms;
-    
+      omegaDotTerms = l0->omega ^ omegaDotTerms;
       vDotTerms = l0->omega ^ vDotTerms;
       vcDotTerms = l1->omega ^ vcDotTerms;
     }
@@ -482,8 +483,8 @@ int joint::setDynamicValues(int omegaOnly) {
     
   case PRISMATIC:
     l1->omega = l0->omega;
+    l1->v = l0->v + vel(0)*axis[0] + (l0->omega ^ (l1->x - l0->x));
     if (!omegaOnly) {
-      l1->v = l0->v + vel(0)*axis[0] + (l0->omega ^ (l1->x - l0->x));
     
       vDotTerms = l0->omega ^ (l0->omega ^ p) +
 	2*(l1->omega ^ (vel(0)*axis[0]));

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: csolve.cxx,v 1.25 2002/02/28 02:06:22 xrayjones Exp $
+//   $Id: csolve.cxx,v 1.26 2002/02/28 15:33:36 xrayjones Exp $
 //
 // Change history:
 //   $Log: csolve.cxx,v $
+//   Revision 1.26  2002/02/28 15:33:36  xrayjones
+//   Featherstone constraint stuff
+//
 //   Revision 1.25  2002/02/28 02:06:22  xrayjones
 //   Featherstone fixes
 //
@@ -431,6 +434,29 @@ int constraintSolver::computeBilateralForces(void) {
   return 1;
 }
 
+void constraintSolver::computeImpulseVector(vector &bi) {
+  int i, j;
+  if (useFeatherstoneConstraints) {
+    vector sv(6);
+    bi = 0;
+
+    for (i = 0; i < constraints.n; i++) {
+      constraint *c = getConstraint(i);
+      if (!c->active) continue;
+    
+      for (j = 0; j < c->links.n; j++) {
+	link *l = c->getLink(j);
+	matrix Jcl(c->dim(), 6);
+	c->computeLinkJacobian(l, Jcl);
+	sv.setSV(l->omega, l->v);
+	addToB(bi, Jcl, sv, c->findex);
+      }
+    }
+  } else {
+    bi = -(Jc*(*mech->systemVel));
+  }
+}
+
 //////////////////////////////////////////////////////////////////////
 //
 // int constraintSolver::computeImpulse(void)
@@ -478,7 +504,10 @@ int constraintSolver::computeImpulse(void) {
   // claims about physical correctness though.
   // actually, on second thought, a solution may not exist unless you
   // use the same ki for all entries on the RHS. maybe.
-  vector bi = -(Jc*(*mech->systemVel));
+  vector bi(n);
+
+  computeImpulseVector(bi);
+
   dvel = 0;
 
   // make sure we include bilateral constraints here, since we don't
@@ -604,8 +633,9 @@ int constraintSolver::computeConsistencyImpulse(void) {
     return 0;
   }
 
-  //matrix MinvJcT = *mech->Minvs*JcT;
-  vector bi = -(Jc*(*mech->systemVel));
+  //matrix MinvJcT = *mech->Minvs*JcT;	
+  vector bi(n);
+  computeImpulseVector(bi);
   dvel = 0;
 
   // need to make sure that bilateral constraints are observered
