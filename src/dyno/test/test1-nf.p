@@ -9,7 +9,7 @@ int useDisplay = 1;
 int fudgeInertials = 1;
 int setVelocity = 0;
 
-int dynamicVerboseLevel = 0;
+int dynamicVerboseLevel = 4;
 int mechVerboseLevel = 0;
 int constraintVerboseLevel = 4;
 int constraintApplyImpluses = 0;
@@ -40,7 +40,7 @@ double initPosZ = 0;
 int addJointLimits = 0;
 double viscousFriction = -2;
 double dryFriction = -2;
-double inertia = 10;
+double inertia = -10;
 
 
 #dynoGLDisplay

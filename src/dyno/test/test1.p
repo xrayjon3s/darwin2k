@@ -40,7 +40,7 @@ double initPosZ = 0;
 int addJointLimits = 0;
 double viscousFriction = -2;
 double dryFriction = -2;
-double inertia = 10;
+double inertia = -10;
 
 
 #dynoGLDisplay

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.81 2002/02/28 16:51:02 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.82 2002/02/28 17:00:46 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.82  2002/02/28 17:00:46  xrayjones
+//   Fixing bugs
+//
 //   Revision 1.81  2002/02/28 16:51:02  xrayjones
 //   Adding actuator inertia for featherstone dynamics
 //
@@ -1671,7 +1674,7 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
     setDynamicValues();
   }
   if (baseType == PLANAR_BASE) tryFeatherstone = 0;
-  if (tryFeatherstone && !constraintsActive || useFeatherstoneConstraints) {
+  if (tryFeatherstone && (!constraintsActive || useFeatherstoneConstraints)) {
     dynamicsDirty = 0;
     return 1;
   }
