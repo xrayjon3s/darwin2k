@@ -176,11 +176,12 @@ synGLDisplay::~synGLDisplay(void) {
     // decrement linkDisplays->n
     delete getLinkDisplay(i);
   }
+  delete linkDisplays;
+
   if (glform->synGLForm) {
     fl_hide_form(glform->synGLForm);
     fl_free_form(glform->synGLForm);
   }
-  delete linkDisplays;
 }
 
 //

@@ -82,7 +82,10 @@ public:
   /// a dofInfluece that applies the computed torque command to the mechanism
   dofInfluence *inf;
 
-
+  /** if non-zero, indicates that the controller's dynoTimer should be
+   * activated after each simulation time step.  maxDt() still provides
+   * an upper bound on the time between calls. */ 
+  int alwaysUpdate;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(controller);
   DECLARE_PARENT_CLASS(evComponent);

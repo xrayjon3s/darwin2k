@@ -334,7 +334,7 @@ int evaluator::initializeComponents(paramParser &p) {
     taskParamRecs.addPtr(rec);
   }
   
-  int newEvComponentSpec = 0;
+  int newEvComponentSpec = 1;
   p.QGET_INT(newEvComponentSpec);
   for (i = 0; i < numComponents; i++) {
     evComponent *c;

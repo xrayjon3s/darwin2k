@@ -13,13 +13,10 @@ double initJ = 0;
 double initK = 0;
 
 int lowDetailTubeNumSides = 12;
-int constraintVerboseLevel = 3;
-int componentVerboseLevel = 1;
-int dynamicVerboseLevel = 1;
-int configurationVerboseLevel = 1;
+int constraintVerboseLevel = 0;
 
 
-double displayDt = 0.03; /* was 0.03 */
+double displayDt = 0.1;
 int addJointConstraints = 0;  
 int lowDetailDisplay = 0;
 double kp = 10000.0;
@@ -34,7 +31,7 @@ double maxDt = 0.005;
 double minDt = 1e-5;
 double tol = 1e-5;
 int maxSteps = 20;
-int verboseLevel = 2;
+int verboseLevel = 1;
 
 #synGLDisplay
 int useLowDetail = 0;
@@ -79,13 +76,15 @@ char class[80] = "roverController";
 char label[80] = "controller";
 int enabled = 1;
 int verboseLevel = 1;
+double maxDt = 0.01;
+int alwaysUpdate = 1;
 double g = 9.8;
 double mu = 0.5;
-double ka0 = 1.0;
+double ka0 = 0.5;
 double kv0 = 0.5;
 double ks0 = 0.0;
 enum commandMode { STOP, DRIVE, TURN, ROTATE, SEEK_GOAL } = SEEK_GOAL;
-double speed = 0.7;
+double speed = 0.5;
 double radius = 0.0;
 double goalX = 0;
 double goalY = 10.5;

@@ -115,6 +115,8 @@ int gearBox::readValues(symbolTableEntry *valueList) {
 
   readValue(inertia, "I", valueList, 1);
 
+  maxVel = rpm*2*M_PI/60.0;
+
   if (componentVerboseLevel >= SO_INFO) {
     logPrintf("gearBox %s:\n", name);
   }
@@ -168,8 +170,20 @@ int gearBox::readValues(symbolTableEntry *valueList) {
     }
   } else {
     dryFriction = contTorque*(1.0/efficiency - 1);
+
+#if 0
+    // dryFriction, for now, is the total friction at maxVel*0.2
+    // arbitrary assumption: viscous friction is 10% of frictional
+    // force at maxVel*0.1.  based on that, compute the viscous
+    // friction coefficient
+    viscousFriction = dryFriction*0.1/((maxVel/ratio)*0.2);
+
+    // decrease dryFriction to account for the viscous friction
+    dryFriction *= 0.8;
+#endif	
     if (componentVerboseLevel >= SO_INFO) {
       logPrintf("  dryFriction = %.3f\n", dryFriction);
+      logPrintf("  viscousFriction = %.3f\n", viscousFriction);
     }
   }      
   stiction = dryFriction;
@@ -187,7 +201,6 @@ int gearBox::readValues(symbolTableEntry *valueList) {
     logPrintf("  stiction = %.3f\n", stiction);
   }
 
-  maxVel = rpm*2*M_PI/60.0;
   density = mass/(length*M_PI*diameter*diameter/4);
   checkAndFreeSymbols(valueList);
 

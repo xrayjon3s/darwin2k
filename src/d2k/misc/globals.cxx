@@ -47,7 +47,6 @@ int addDynamicJointFriction = 0;
 int addStaticJointFriction = 0;
 int addJointLimitConstraints = 0;
 int useKinematicFriction = 1;  
-int linkNumCells = 2000;
 
 // display
 int formsInitialized = 0;
@@ -90,8 +89,6 @@ int d2kParseFile(paramParser *p, const char *filename) {
   }
 
   p->QGET_INT(preventInitialPose);
-  p->QGET_INT(linkNumCells);
-  if (linkNumCells < 2000) linkNumCells = 2000;
 
   return 1;
 }

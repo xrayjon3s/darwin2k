@@ -99,6 +99,7 @@ int controller::init(configuration *Cfg) {
 
   timer = new dynoTimer(mech->ds, ctrlTimerCB, maxDt(),
 			this);
+  timer->alwaysUpdate = alwaysUpdate;
   if (ddStatusFlag == SO_ERRORS) {
     logError("controller::init");
     logPrintf("  detected error after creating dynoTimer.\n");
@@ -109,14 +110,12 @@ int controller::init(configuration *Cfg) {
 }
 
 int controller::cleanup(void) {
-  if (inf) {
-    delete inf;
-    inf = NULL;
-  }
+  // inf and timer will be deleted by the dynamicSystem
   return evComponent::cleanup();
 }
 
 int controller::readParams(paramParser *parser) {
+  parser->QGET_INT(alwaysUpdate);
   parser->QGET_INT(verboseLevel);
   if (!parser->getDouble("maxDt", _maxDt) && verboseLevel >= SO_WARNINGS) {
     logWarning("controller::readParams");

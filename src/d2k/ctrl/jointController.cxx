@@ -50,6 +50,9 @@ singleJointController::singleJointController(void) {
   status = CTRL_DONE;
   errorI = 0;
   lastTime = 0;
+  lastPos = 0;
+  vfilt = 0;
+  v = 0;
 }
 
 int singleJointController::init(joint *Jt) {
@@ -61,9 +64,11 @@ int singleJointController::init(joint *Jt) {
     return 0;
   }
   jt = Jt;
+  jt->checkSignChanges = 1;
   idx = jt->offset - jt->mech->offset + jdim;
   startP = jt->pos(jdim);
   startV = jt->vel(jdim);
+  vfilt = startV;
 
   return 1;
 }
@@ -123,6 +128,14 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
 
   relT = t - startT;
 
+  if (t > lastTime) {
+    vfilt *= 0.75;
+    vfilt += 0.25*(jt->pos(jdim) - lastPos)/(t - lastTime);
+    if (vfilt > 100) vfilt = 100;
+    else if (vfilt < -100) vfilt = -100;
+  } else vfilt = jt->vel(jdim);
+  
+
   if (!jt) {
     if (verboseLevel >= SO_WARNINGS) {
       logWarning("singleJointController::computeTorqueCommand");
@@ -138,14 +151,14 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
 
   case POSITION:
     if (t > lastTime) errorI = (p-jt->pos(jdim))*dt;
-    torque = (p - jt->pos(jdim))*kp - (jt->vel(jdim))*kv + errorI*ki;
+    torque = (p - jt->pos(jdim))*kp - vfilt*kv + errorI*ki;
     if (fabs(p - jt->pos(jdim)) < thresh) status = CTRL_DONE;
 
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("sjc-%d:  p = jt->pos(%d) = %f   dt = %f\n",
 		idx, jdim, jt->pos(jdim), dt);
-      logPrintf("  vel = %f  errorI = %f\n",
-		jt->vel(jdim), errorI);
+      logPrintf("  vfilt = %f  vel = %f  errorI = %f\n",
+		vfilt, jt->vel(jdim), errorI);
     }
 
     else if (relT > timeout) {
@@ -164,19 +177,19 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
     goalV = startV + relT*acc;
     if (goalV > v && acc > 0 ||
 	goalV < v && acc < 0) goalV = v;
-    if (t > lastTime) errorI += (v - jt->vel(jdim))*dt;
-    torque = (goalV - jt->vel(jdim)) * kv + errorI * kvi + goalV*kvt;
+    if (t > lastTime) errorI += (v - vfilt)*dt;
+    torque = (goalV - vfilt) * kv + errorI * kvi + goalV*kvt;
     if (verboseLevel >= SO_ULTRASPEW) {
-      logPrintf("sjc-%d: torque = %.1f  goalV = %.1f  v = %.1f\n",
-		idx, torque, goalV, v);
+      logPrintf("sjc-%d: torque = %.1f  goalV = %.1f  vfilt = %.1f\n",
+		idx, torque, goalV, vfilt);
       logPrintf("  errorI: %.2f  kv: %.1f  kvi: %.1f  kvt: %.1f\n",
 		errorI, kv, kvi, kvt);
     }
     break;
 
   case VELOCITY:
-    if (t > lastTime) errorI += (v - jt->vel(jdim))*dt;
-    torque = (v - jt->vel(jdim)) * kv + errorI * kvi + v*kvt;
+    if (t > lastTime) errorI += (v - vfilt)*dt;
+    torque = (v - vfilt) * kv + errorI * kvi + v*kvt;
     break;
 
   case FORCE:
@@ -192,7 +205,7 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
 
       if (t > lastTime) errorI += (p - jt->pos(jdim))*dt;
 
-      torque = (p - jt->pos(jdim))*kp - (jt->vel(jdim))*kv + errorI*ki;
+      torque = (p - jt->pos(jdim))*kp - (vfilt)*kv + errorI*ki;
       if (verboseLevel >= SO_DEBUG) {
 	logPrintf("  sjc-%d: timed out: relT = %.3f  timeout = %.3f\n",
 		  idx, relT, timeout);
@@ -202,7 +215,7 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
       // finished; start PID control to hold position
       status = CTRL_DONE;
       p = goalP;
-      torque = (goalP - jt->pos(jdim))*kp - (jt->vel(jdim))*kv + errorI*ki;
+      torque = (goalP - jt->pos(jdim))*kp - (vfilt)*kv + errorI*ki;
 
       // save the old error integral, as it will be cleared by
       // setPositionCommand()
@@ -223,7 +236,7 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
       p = 0.5*acc*sq(relT);
       if (t > lastTime) errorI += (p - jt->pos(jdim))*dt;
 
-      torque = kat*acc + kvt*v + kv*(v - jt->vel(jdim)) + kp*(p - jt->pos(jdim)) +
+      torque = kat*acc + kvt*v + kv*(v - vfilt) + kp*(p - jt->pos(jdim)) +
 	ki*errorI;
 
     } else if (relT < decBeginT) {
@@ -232,7 +245,7 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
       p = 0.5*acc*sq(accEndT) + (relT-accEndT)*v;
       if (t > lastTime) errorI += (p - jt->pos(jdim))*dt;
 
-      torque = kvt*v + kv*(v - jt->vel(jdim)) + kp*(p - jt->pos(jdim)) + ki*errorI;
+      torque = kvt*v + kv*(v - vfilt) + kp*(p - jt->pos(jdim)) + ki*errorI;
 
     } else {
       if (relT > tt) relT = tt;
@@ -242,7 +255,7 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
 
       if (t > lastTime) errorI += (p - jt->pos(jdim))*dt;
 
-      torque = -kat*acc + kvt*v + kv*(v - jt->vel(jdim)) + kp*(p - jt->pos(jdim)) +
+      torque = -kat*acc + kvt*v + kv*(v - vfilt) + kp*(p - jt->pos(jdim)) +
 	ki*errorI;
     }
     if (verboseLevel >= SO_ULTRASPEW) {
@@ -270,8 +283,8 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
       break;
     }
     v = master->v;
-    if (t > lastTime) errorI += (v - jt->vel(jdim))*dt;
-    torque = (v - jt->vel(jdim)) * kv + errorI * kvi;
+    if (t > lastTime) errorI += (v - vfilt)*dt;
+    torque = (v - vfilt) * kv + errorI * kvi;
     break;
 
   case COORDINATED:
@@ -295,6 +308,7 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
   }
 
   lastTime = t;
+  lastPos = jt->pos(jdim);
 
   return torque;
 }
@@ -311,10 +325,10 @@ int singleJointController::holdPosition(void) {
 
 int singleJointController::accelerateToVelocity(double newVel, double newAcc) {
   if (!setMode(ACCEL)) return 0;
-  startV = jt->vel(jdim);
+  startV = vfilt;
   v = newVel;
   if (newAcc <= 0) newAcc = maxAcc;
-  if (v > jt->vel(jdim)) acc = fabs(newAcc);
+  if (v > vfilt) acc = fabs(newAcc);
   else acc = -fabs(newAcc);
   return 1;
 }

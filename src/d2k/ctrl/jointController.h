@@ -52,6 +52,8 @@ class singleJointController : public synObject {
   double kvi;          // integral gain for velocity commands
   double errorI;       // integral of error
   double thresh;       // error threshold
+  double lastPos;      // last position; used for smoothing velocity
+  double vfilt;        // filtered velocity
 
   // trajectory mode gains & variables
   double kat, kvt;     // accel, velocity gains for trajectory following

@@ -42,8 +42,8 @@ int recordFrames = 0;
 char animBaseName[80] = "/user/blah/hopperAnim";
 int addJointConstraints = 1;
 double kp = 20000.0;
-double kv = 100.0;  
-double endTime = 5.0;
+double kv = 200.0;  
+double endTime = 10.0;
 int useDisplay = 1;
 
 #dynamicSystem
@@ -51,7 +51,7 @@ int ticksPerSecond = 1000;
 char solverContext[100] = "rungeKutta4";
 
 #rungeKutta4
-double maxDt = 0.03;
+double maxDt = 0.005;
 double minDt = 1e-5;
 double tol = 1e-5;
 int maxSteps = 20;

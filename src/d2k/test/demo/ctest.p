@@ -12,7 +12,7 @@ int constraintVerboseLevel = 1;
 int dynamicVerboseLevel = 0;
 int svdVerboseLevel = 0;
 
-double displayDt = 0.03; /* was 0.03 */
+double displayDt = 0.06;
 double endTimer = 10.0;
 
 double initQR = 0.7071;
