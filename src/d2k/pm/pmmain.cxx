@@ -479,7 +479,7 @@ int processCmd(pmObject *obj, pmCmdMsg *msg) {
     break;
 
   case pmCmdMsg::SET_VAR:
-    if (!strcmp(msg->str, "rumTime")) {
+    if (!strcmp(msg->str, "runTime")) {
       obj->params.runTime = (double) msg->ival;
       logPrintf("  set runTime to %.1f\n", obj->params.runTime);
     } else if (!strcmp(msg->str, "runLimit")) {
