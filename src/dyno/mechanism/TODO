@@ -16,11 +16,6 @@ solver stuff
 
 ----------------------------------------------------------------------
 mechanism
-** locking joints:
-  - store at joint?
-  - store for each mech?
-  - store for each system?
-    - ultimately, system needs it.
 
 - splitting and joining:
   - need to sync solver's, DS's statesize when mechanisms split/join
@@ -45,7 +40,6 @@ testing:
 
 - multi-link mechanisms:
   - 1 planar joint
-  ** locking joints
 
 - simulate two single-link mechanisms
   - add a constraint between them
