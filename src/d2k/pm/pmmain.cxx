@@ -407,8 +407,10 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
   int advLimit, minLimit;
 
   if (!obj->params.saveAndQuitAfterCreation) {
-    initDisplay(argc, argv, obj, argv[1]);
-    checkDisplay();
+    if (obj->params.useDisplay) {
+      initDisplay(argc, argv, obj, argv[1]);
+      checkDisplay();
+    }
     initComm();
     initializeActiveMetrics(obj);
   }

@@ -82,6 +82,10 @@ int readParameters(pmParameters *params) {
   int retval = 1;
   int randomSeed = -1;
 
+  params->useDisplay = 1;
+
+  parser.getInt("useDisplay", params->useDisplay, 1);
+
   if (parser.GET_INT(randomSeed)) {
     if (randomSeed > 0) {
       logPrintf("Using random seed: %d\n", randomSeed);

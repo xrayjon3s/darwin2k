@@ -73,6 +73,8 @@ public:
   int fillAtStartOfGroup;
   int stopAtMax;
 
+  int useDisplay;
+
   double runTime;
   double adaptiveMutationTimeConstant;
 

@@ -267,6 +267,8 @@ void viewFitnessCB(FL_OBJECT *, long) {
 void initDisplay(int argc, char *argv[],
 		 pmObject *obj, const char *paramFilename) {
 
+  if (!obj->params.useDisplay) return;
+
   if (!formsInitialized) {
     fl_initialize(&argc, argv, "PM Viewer", NULL, 0);
     formsInitialized = 1;
