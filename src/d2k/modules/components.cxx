@@ -226,8 +226,6 @@ int material::readValues(symbolTableEntry *valueList) {
 }
 
 
-#define OLD_FRICTION 1
-
 void componentLimits::computeLimits(rotaryActuator *act, gearBox *gbx) {
   if (act->maxVel > gbx->maxVel) maxVel = gbx->maxVel;
   else maxVel = act->maxVel;
@@ -309,6 +307,41 @@ void componentLimits::adjustTorqueForRatio(double r, double max, double cont) {
   powerB /= r*r;
 
   actI *= r*r;
+}
+
+void componentLimits::addStage(gearBox &gbx) {
+  _maxTorque *= gbx.ratio;
+  contTorque *= gbx.ratio;
+  if (_maxTorque > gbx.maxTorque) _maxTorque = gbx.maxTorque;
+  if (contTorque > gbx.contTorque) contTorque = gbx.contTorque;
+
+  actI *= sq(gbx.ratio);
+
+  if (useKinematicFriction) {
+    // account for friction in torqueA
+    useKinematicFriction = 0;
+    torqueA *= gbx.ratio - gbx.dryFriction;
+    torqueB *= sq(gbx.ratio);
+
+    powerB /= sq(gbx.ratio);
+  } else {
+    // we'll account for friction in the call to maxTorque() and power(),
+    // as friction depends on vel
+    torqueA *= gbx.ratio;
+    torqueB *= gbx.ratio;
+
+    // gearhead friction is now being included in the the torque, so we
+    // don't use gearhead efficiency here
+    powerA /= gbx.efficiency;
+    powerB /= sq(gbx.ratio);
+  }
+  
+  dryFriction = dryFriction*gbx.ratio + gbx.dryFriction;
+  stiction = stiction*gbx.ratio + gbx.stiction;
+  damping = damping*gbx.ratio + gbx.viscousFriction;
+
+  if (maxVel > gbx.maxVel) maxVel = gbx.maxVel;
+  maxVel /= gbx.ratio;
 }
 
 

@@ -150,6 +150,7 @@ public:
 
   void adjustPowerForEfficiency(double eff);
   void adjustTorqueForRatio(double r, double max, double cont);
+  void addStage(gearBox &gbx);
 };
 
 // this is handy
