@@ -33,8 +33,8 @@ MODULE =
 #    These are extra flags that may be added to the compiler command
 #    for each architecture <arch>.
 ##############################################################################
-sun4_CFLAGS = -g
-solaris_CFLAGS = -g
+sun4_CFLAGS = 
+solaris_CFLAGS = 
 lin_CFLAGS = -O3 
 irix53_CFLAGS = -O2 -mips2
 irix62_CFLAGS = -O3 -mips4 -n32
@@ -65,8 +65,8 @@ sun4_LFLAGS =
 solaris_LFLAGS = 
 lin_LFLAGS = 
 irix53_LFLAGS = 
-irix62_CFLAGS = -O3 -mips4 -n32
-irix64_CFLAGS = -O3 -mips4 -n32
+irix62_LFLAGS = 
+irix64_LFLAGS = 
 vx68k_LFLAGS = 
 vxMips_LFLAGS = 
 
@@ -164,22 +164,21 @@ vxMips_LIB_PATH =
 ##############################################################################
 #define None /**/
 
-LIBOBJS = parse globals
-GLOBOBJS = globals
+LIBOBJS = images globals log parse ptrHash ptrList
 
-InstallInclude(paramParse)
+InstallInclude(systemIncs)
+InstallInclude(images)
 InstallInclude(globals)
-InstallLibrary(parse,LIBOBJS,irix53)
-InstallLibrary(parse,LIBOBJS,irix62)
-InstallLibrary(parse,LIBOBJS,irix64)
-InstallLibrary(parse,LIBOBJS,lin)
-InstallLibrary(parse,LIBOBJS,solaris)
- 
-InstallLibrary(d2kglob,GLOBOBJS,irix53)
-InstallLibrary(d2kglob,GLOBOBJS,irix62)
-InstallLibrary(d2kglob,GLOBOBJS,irix64)
-InstallLibrary(d2kglob,GLOBOBJS,lin)
-InstallLibrary(d2kglob,GLOBOBJS,solaris)
+InstallInclude(log)
+InstallInclude(paramParse)
+InstallInclude(ptrHash)
+InstallInclude(ptrList)
 
+InstallLibrary(d2kcore,LIBOBJS,lin)
+InstallLibrary(d2kcore,LIBOBJS,irix53)
+InstallLibrary(d2kcore,LIBOBJS,irix62)
+InstallLibrary(d2kcore,LIBOBJS,irix64)
+InstallLibrary(d2kcore,LIBOBJS,solaris)
+InstallLibrary(d2kcore,LIBOBJS,sun4)
 
 

@@ -19,7 +19,7 @@ INSTALL_DIR = ../../..
 # SUBDIRS
 #    This specifies all subdirectories which should be compiled.
 ##############################################################################
-SUBDIRS = parse log matrix ptrList svd
+SUBDIRS = d2kcore matrix svd
 
 ##############################################################################
 # MODULE
@@ -99,4 +99,3 @@ vxMips_LIB_PATH =
 ##############################################################################
 #define None /**/
 
-InstallInclude(systemIncs)
