@@ -51,6 +51,10 @@ public:
   /// the link representing the payload
   link *l;
 
+  /// the mechanism representing the payload
+  mechanism *m;
+
+  /// the dynoContactor 
   dynoContactor *dc;
 
   /// a list of connectors for the payload

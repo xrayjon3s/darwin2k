@@ -1150,7 +1150,7 @@ int configuration::updatePose(void) {
     endPointRec *endPt = getEndPoint(i);
     endPt->xworld = endPt->l->T(endPt->tool->xlink); 
     endPt->qworld = endPt->l->Q*endPt->tool->qlink;
-    if (endPt->usePayload) {
+    if (endPt->usePayload && !mech->ds->useDynamics()) {
       endPt->pl->updatePose(endPt->xworld, endPt->qworld);
     }
   }

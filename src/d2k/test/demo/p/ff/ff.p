@@ -57,49 +57,8 @@ int recordFrames = 0;
 char animBaseName[80] = "/user/blah/redneck/temp/ff10-8Anim";
 int verboseLevel = 1;
 int newEvComponentSpec = 1;
-/**************************************************/
-int PElowDetailDisplay = 1;
-int PEdisplayPoints = 0;
-int PEdisplayPaths = 1;
-
-/* for view of entire task */
-/*
-int VPreadParams = 1;
-int VPviewportMapping = 3;
-int VPwidgetSizeX = 675;
-int VPwidgetSizeY = 618;
-float VPpositionX = -7.00413;
-float VPpositionY = 4.53582;
-float VPpositionZ = 2.93141;
-float VPorientationR = 0.364675;
-float VPorientationI = -0.502477;
-float VPorientationJ = -0.645952;
-float VPorientationK = 0.444157;
-float VPaspectRatio = 1;
-float VPnearDistance = 0.901228;
-float VPfarDistance = 14.8688;
-float VPfocalDistance = 8.09469;
-float VPheightAngle = 0.524123;
-*/
-
-/* for initial views of diff cfgs */
-int VPreadParams = 1;
-int VPviewportMapping = 3;
-int VPwidgetSizeX = 647;
-int VPwidgetSizeY = 666;
-float VPpositionX = -5.3437;
-float VPpositionY = 5.19268;
-float VPpositionZ = 2.67558;
-float VPorientationR = 0.31206;
-float VPorientationI = -0.523748;
-float VPorientationJ = -0.680833;
-float VPorientationK = 0.405923;
-float VPaspectRatio = 1;
-float VPnearDistance = 0.0136065;
-float VPfarDistance = 13.6337;
-float VPfocalDistance = 6.57492;
-float VPheightAngle = 0.524123;
-
+int useDynamicSimulation = 1; 
+int useGravity = 0;
 
 /*************************************************/
 int numTaskParams = 6;
@@ -129,7 +88,6 @@ char taskParamVariableName6[80] = "originOrientationK";
 #pathEvaluator
 double TO_RAD = 0.017453293;
 double M_PI = 3.1415;
-int useDynamicSimulation = 0; 
 int numEndPoints = 2;
 int numBasePoses = 13;
 int doBaseMoves = 0;

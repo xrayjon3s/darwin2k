@@ -34,7 +34,8 @@ DEFINE_CLASS_ID(payload);
 
 payload::payload(void) {
   connectors = new ptrList(2);
-  l = new link;
+  l = NULL;
+  m = NULL;
   initialQ = 0;
   originPos = 0;
   collisionFlags = 0;
@@ -43,38 +44,30 @@ payload::payload(void) {
 
 payload::~payload(void) {
   int i;
-  for (i = 0; i < connectors->n; i++) {
-    delete getConnector(i);
-  }
 
   delete connectors;
   
   // normally, a link's parts contain the link's mpolys, and deallocate 
   // their memory.  however, here l has no parts and we have added the
   // mpolys directly to l, so we must delete them here before deleting l.
-  if (l) {
-    for (i = 0; i < l->mpolyList->n; i++) {
-      delete l->getMPoly(i);
-    }
-    delete l;
-  }
 
+  if (m) delete m;
 }
 
-int payload::readParams(paramParser *p) {
+int payload::readParams(paramParser *ps) {
   const char *geometryFilename;
 
-  p->QGET_INT(verboseLevel);
-  if (readFromFile() && !p->GET_STRING(geometryFilename)) {
+  ps->QGET_INT(verboseLevel);
+  if (readFromFile() && !ps->GET_STRING(geometryFilename)) {
     if (verboseLevel >= SO_ERRORS) {
       logError("Couldn't read geometryFilename from parser.\n");
     }
 
     return 0;
   }
-  p->QGET_TRIPLE(originPos);
-  p->QGET_QUATERNION(initialQ);
-  p->QGET_INT(collisionFlags);
+  ps->QGET_TRIPLE(originPos);
+  ps->QGET_QUATERNION(initialQ);
+  ps->QGET_INT(collisionFlags);
 
   normalize(initialQ);
 
@@ -111,12 +104,7 @@ int payload::setVariables(const ptrList *taskParams) {
   }
 
   normalize(initialQ);
-  l->Q = initialQ;
-  l->r = matrix(l->Q);
-  l->x = l->r*l->com + originPos;
-  computeWorldspaceInertia(l->r, l->I, l->Ibody);
-  computeWorldspaceInertia(l->r, l->Iinv, l->IbodyInv);
-
+  if (m) m->setPoseFromJoints(initialQ, originPos);
   return 1;
 }
 
@@ -134,10 +122,7 @@ int payload::setVariables(const ptrList *taskParams) {
 //
 //////////////////////////////////////////////////////////////////////
 void payload::updatePose(triple &xtool, quaternion &qtool) {
-  l->Q = qtool*qrel;
-  l->r = matrix(l->Q);
-  l->x = xtool + l->r*xrel;
-  computeWorldspaceInertia(l->r, l->I, l->Ibody);
+  if (m) m->setPoseFromJoints(qtool*qrel, xtool + l->r*xrel);
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -209,24 +194,13 @@ int payload::alignConnectorToPose(triple &xtool, quaternion &qtool,
 
   // we want (x, R(q)) = Ttool*(Tc^-1);
   Tc.invert();
-  //Ttool *= Tc;
   Ttool = Ttool*Tc;
 
   l->r = Ttool;
   decomposeTmatrix(l->Q, l->x, Ttool);
-  /*
-  copyRotationMatrix(l->r, Ttool);
-  l->x(0) = Ttool[0][3];
-  l->x(1) = Ttool[1][3];
-  l->x(2) = Ttool[2][3];
-  */
+
   decomposeTmatrix(qrel, xrel, Tc);
-  /*
-  qrel = Tc;
-  xrel(0) = Tc[0][3];
-  xrel(1) = Tc[1][3];
-  xrel(2) = Tc[2][3];
-  */
+
   computeWorldspaceInertia(l->r, l->I, l->Ibody);
 
   computeToolCoords(xtool, qtool);
@@ -247,6 +221,11 @@ int payload::initFromFile(const char *filename) {
   int i, k, numConnectors, numPolys;
   double density;
 
+  part *p = new part;
+  assembly *as = new assembly;
+  as->addPart(p);
+  as->root = p;
+
   FILE *fp = fopen(filename, "r");
   if (!fp) {
     if (verboseLevel >= SO_ERRORS) {
@@ -255,8 +234,6 @@ int payload::initFromFile(const char *filename) {
     }
     return 0;
   }
-
-
 
   // create & read connectors
   if (fscanf(fp, "%d", &numConnectors) != 1) {
@@ -269,9 +246,7 @@ int payload::initFromFile(const char *filename) {
   }
   
   for (i = 0; i < numConnectors; i++) {
-    connector *c = new connector;
-    c->id = i;
-    c->p = NULL;
+    connector *c = new connector(p, i);
     if (!c->frame.read(fp)) {
       if (verboseLevel >= SO_ERRORS) {
 	logError("payload::initFromFile");
@@ -280,6 +255,7 @@ int payload::initFromFile(const char *filename) {
       }
     }
     connectors->addPtr(c);
+    as->connectors->addPtr(c);
   }
 
   
@@ -294,17 +270,19 @@ int payload::initFromFile(const char *filename) {
   }
 
   for (k = 0; k < numPolys; k++) {
-    mpoly *p = readMPoly(fp);
+    mpoly *mp = readMPoly(fp);
 
-    if (!p) {
+    if (!mp) {
       logError("payload::initFromFile");
       logPrintf("  couldn't mpoly %d from file %s.\n", k, filename);
       return 0;
     }
-    l->addMPoly(p);
+    p->addMPoly(mp);
   }
 
-  l->processPolyGeometry();
+  m = as->connectParts(mechanism::FREE_BASE);
+  l = m->root;
+  
   if (verboseLevel >= SO_INFO) {
     logPrintf("payload %s mass = %g\n", label, l->mass);
   }
@@ -318,11 +296,7 @@ int payload::simInit(d2kSimulator *sim) {
 int payload::init(configuration *cfg) {
   int i;
 
-  l->Q = initialQ;
-  l->r = matrix(l->Q);
-  l->x = l->r*l->com + originPos;
-  computeWorldspaceInertia(l->r, l->I, l->Ibody);
-  computeWorldspaceInertia(l->r, l->Iinv, l->IbodyInv);
+  m->setPoseFromJoints(initialQ, originPos);
 
   dc = NULL;
 
