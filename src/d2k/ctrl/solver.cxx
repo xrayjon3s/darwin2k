@@ -404,6 +404,9 @@ double DEsolver::adaptiveStep(double dt) {
     elapsed += smallDt;
     if (ctrl) currentProgress += ctrl->madeProgress(currentTime);
     if (restart) measureError = 0;
+    if (useDynamics) {
+      cfg->saveConstraintForces();
+    }
 
     if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(*newState);
     ////////////////////////////////////////
@@ -448,6 +451,7 @@ double DEsolver::adaptiveStep(double dt) {
     elapsed += smallDt;
 
   updateStatus:
+    if (useDynamics) cfg->saveConstraintForces();
     if (ctrl) currentProgress += ctrl->madeProgress(currentTime);
 
     if (measureError) {

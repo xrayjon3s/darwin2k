@@ -116,6 +116,7 @@ void configuration::printDynamics(int printValue) {
 
 void configuration::saveConstraintForces(void) {
   int i;
+  return;  // not tested at all yet!
 
   if (cs) {
     for (i = 0; i < numBConstraints(); i++) {

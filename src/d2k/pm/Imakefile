@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.5 2000/10/09 20:55:47 xrayjones Exp $
+# $Id: Imakefile,v 1.6 2000/10/11 23:59:46 xrayjones Exp $
 ##############################################################################
 
 ##############################################################################
@@ -178,11 +178,13 @@ DF_OBJS =  df.tab\
            df
 
 LIBS = 	syndb\
-	cfgShell\
+	cfg\
 	mechanism\
 	metricStub\
 	modules\
 	coll\
+	eval\
+	terrain\
 	rapid\
 	gen\
 	log\
