@@ -2,7 +2,7 @@
 #define paramParseh
 
 /*****************************************************************************
- * $Revision: 1.1 $
+ * $Revision: 1.1.1.1 $
  *     $Date: 2000/09/07 21:21:47 $
  *   $Author: xrayjones $
  *                           ******************************
@@ -20,8 +20,9 @@
  * HISTORY:
  *
  * $Log: paramParse.h,v $
- * Revision 1.1  2000/09/07 21:21:47  xrayjones
- * *** empty log message ***
+ * Revision 1.1.1.1  2000/09/07 21:21:47  xrayjones
+ * Initial import.
+ *
  *
  * Revision 1.3  2000/05/31 04:12:07  blah
  * added getTriple, getQuaternion, and corresponding macros

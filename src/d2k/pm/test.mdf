@@ -1,6 +1,0 @@
-if (fpc(metric[0] != 0.5) || 1 < 0) return metric[2];
-else if (0.1 + 0.5 > 100) {
-  return metric[1];
-}
-
-
