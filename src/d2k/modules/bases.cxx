@@ -733,8 +733,12 @@ paramSpec * rockerBase::getParamSpec(void) const {
     { "width",     "base width (m)",  1, NULL, NULL, NULL },
     { "height",    "base height (m)", 1, NULL, NULL, NULL },
     { "thickness", "base thickness (m)", 0.2, NULL, NULL, NULL },
-    { "rocker-loc",
-       "front-to-back location of rocker (m)",  0.5, NULL, NULL, NULL },
+    { "rocker-hloc",
+       "front-to-back location of rocker (relative to length)",  
+	0.5, NULL, NULL, NULL },
+    { "rocker-vloc",
+       "vertical location of rocker (relative to height)",  0.5, 
+	NULL, NULL, NULL },
     { "tube-diameter",  "rocker tube diameter (m)",  0.2, NULL, NULL, NULL },
     { "tube-thickness", "rocker tube thickness (m)", 0.2, NULL, NULL, NULL },
     { "tube-length",    "rocker tube length (m)",    0.2, NULL, NULL, NULL },
@@ -786,9 +790,10 @@ int rockerBase::createGeometry(handedness which) {
   double connectorDist = getParam(4)->val;
   if (connectorDist < 0) connectorDist = 0;
   else if (connectorDist > 1) connectorDist = 1;
+  double connectorHeight = getParam(5)->val;
   double x = w/2;
   double y = l*connectorDist;
-  double z = h/2;
+  double z = h*connectorHeight;
 
   // create the left-hand connector
   connector *leftConnector = new connector(p);
@@ -798,9 +803,9 @@ int rockerBase::createGeometry(handedness which) {
   connector *rightConnector = new connector(p);
   rightConnector->frame = tmatrix(0, -M_PI/2, 0, x, y, z);
 
-  double tubeRadius = getParam(5)->val/2;
-  double tubeThickness = getParam(6)->val; // not currently used
-  double tubeLength = getParam(7)->val;
+  double tubeRadius = getParam(6)->val/2;
+  double tubeThickness = getParam(7)->val; // not currently used
+  double tubeLength = getParam(8)->val;
 
   part *tubePart[2];
   for (int i = 0; i < 2; i++) {

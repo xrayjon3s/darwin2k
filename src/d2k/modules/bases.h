@@ -261,10 +261,11 @@ class simpleJointConstraint;
  * <li> 1 - width
  * <li> 2 - height
  * <li> 3 - thickness
- * <li> 4 - front-to-back rocker location
- * <li> 5 - rocker tube diameter
- * <li> 6 - rocker tube thickness
- * <li> 7 - rocker tube length
+ * <li> 4 - front-to-back rocker location (relative to length)
+ * <li> 5 - top-to-bottom rocker location (relative to height)
+ * <li> 6 - rocker tube diameter
+ * <li> 7 - rocker tube thickness
+ * <li> 8 - rocker tube length
  * </ul>
  */
 class rockerBase : public baseModule {
@@ -278,7 +279,7 @@ public:
   simpleJointConstraint *jc;
 
   // methods from module 
-  virtual int numParams(void) const { return 8; } 
+  virtual int numParams(void) const { return 9; } 
   virtual paramSpec * getParamSpec(void) const;
   virtual int numDOF(void) const { return 6; };
   virtual int requiresContext(void) const { return 0; }
