@@ -297,10 +297,10 @@ int constraintSolver::composeMatrices(const vector &TmV) {
   }
 
   // spew debugging info if we're in the mood
-  if (verboseLevel >= SO_ULTRASPEW) PRINT_MATRIX(*mech->M);
-  if (verboseLevel >= SO_ULTRASPEW) PRINT_MATRIX(*mech->Minv);
+  if (verboseLevel >= SO_ULTRASPEW) PRINT_MATRIX(mech->M);
+  if (verboseLevel >= SO_ULTRASPEW) PRINT_MATRIX(mech->Minv);
   if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(TmV);
-  if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(*mech->V);
+  if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(mech->V);
 
   S.clear();
 
@@ -336,7 +336,7 @@ int constraintSolver::composeMatrices(const vector &TmV) {
     }
     if (verboseLevel >= SO_ULTRASPEW) {
       PRINT_MATRIX(c->Jc);
-      vector ba = c->Jc*(*mech->accCmd);
+      vector ba = c->Jc*(mech->accCmd);
       PRINT_VECTOR(ba);
     }
   }
@@ -345,7 +345,7 @@ int constraintSolver::composeMatrices(const vector &TmV) {
   // well will be using Jc*inverse(M) later, so we'll save it to avoid
   // recomputing.
   transpose(JcT, Jc); 
-  mmult(JcMinv, Jc, *mech->Minv);
+  mmult(JcMinv, Jc, mech->Minv);
   mmult(A, JcMinv, JcT);
   b = bc + JcMinv*TmV;
   a = b;
@@ -367,7 +367,7 @@ int constraintSolver::composeMatrices(const vector &TmV) {
 	logPrintf("bilateral constraint %s (%d)\n", c->className(), i);
 	/*
 	PRINT_MATRIX(c->Jc);
-	PRINT_VECTOR(*mech->accFCmd);
+	PRINT_VECTOR(mech->accFCmd);
 	PRINT_VECTOR(f);
 	*/
       }
@@ -614,7 +614,7 @@ int constraintSolver::computeConsistencyImpulse(void) {
     return 0;
   }
 
-  //matrix MinvJcT = *mech->Minv*JcT;
+  //matrix MinvJcT = mech->Minv*JcT;
   vector bi = -(Jc*(*mech->systemVel));
   dvel = 0;
 
@@ -698,8 +698,8 @@ int constraintSolver::applyImpulse(void) {
   int i, j;
 
 #if 0
-  double V = 0.5*((*mech->systemVel)*((*mech->M)*(*mech->systemVel)));
-  double dV = 0.5*(dvel*(*mech->M*dvel)) + (*mech->M*(*mech->systemVel))*dvel;
+  double V = 0.5*((*mech->systemVel)*(mech->M*(*mech->systemVel)));
+  double dV = 0.5*(dvel*(mech->M*dvel)) + (mech->M*(*mech->systemVel))*dvel;
   
   logPrintf("dV: %g\n", dV);
   if (dV > 0) {
@@ -764,7 +764,7 @@ int constraintSolver::applyImpulse(void) {
     vector vimp = Jc*(*mech->systemVel);
     logPrintf("constraintSolver::applyImpulse\n");
     PRINT_VECTOR(TmV);	
-    PRINT_VECTOR(*mech->V);
+    PRINT_VECTOR(mech->V);
     PRINT_VECTOR(b);
     PRINT_VECTOR(a);
     PRINT_VECTOR(bc);
@@ -2080,7 +2080,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("before:\n");
-    PRINT_VECTOR(*mech->accCmd);
+    PRINT_VECTOR(mech->accCmd);
     PRINT_VECTOR(dT);
   }
 
@@ -2103,14 +2103,14 @@ int constraintSolver::computeForces(ptrList *bconstraints,
       PRINT_VECTOR(dT);
     }
   }
-  if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(*mech->Minv*dT);
+  if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(mech->Minv*dT);
 
-  *mech->accCmd += *mech->Minv*dT;
+  mech->accCmd += mech->Minv*dT;
   
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("after adding dT\n");
-    PRINT_VECTOR(*mech->accCmd);
-    a = Jc*(*mech->accCmd) + bc;
+    PRINT_VECTOR(mech->accCmd);
+    a = Jc*(mech->accCmd) + bc;
     logPrintf("a: "); PRINT_VECTOR(a);
   }
   return 1;
@@ -2318,7 +2318,7 @@ int constraintSolver::computeForcesIter(ptrList *bconstraints,
 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("before:\n");
-    PRINT_VECTOR(*mech->accCmd);
+    PRINT_VECTOR(mech->accCmd);
     PRINT_VECTOR(dT);
   }
 
@@ -2338,14 +2338,14 @@ int constraintSolver::computeForcesIter(ptrList *bconstraints,
       PRINT_VECTOR(dT);
     }
   }
-  if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(*mech->Minv*dT);
+  if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(mech->Minv*dT);
 
-  *mech->accCmd += *mech->Minv*dT;
+  mech->accCmd += mech->Minv*dT;
   
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("after adding dT\n");
-    PRINT_VECTOR(*mech->accCmd);
-    a = Jc*(*mech->accCmd) + bc;
+    PRINT_VECTOR(mech->accCmd);
+    a = Jc*mech->accCmd + bc;
     logPrintf("a: "); PRINT_VECTOR(a);
   }
   return 1;

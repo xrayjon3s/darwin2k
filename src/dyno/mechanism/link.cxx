@@ -751,6 +751,16 @@ void link::groupOwnerSegments(void) {
   fflush(stdout);
 }
 
+
+//////////////////////////////////////////////////////////////////////
+// dynamics methos
+//////////////////////////////////////////////////////////////////////
+
+//////////////////////////////////////////////////////////////////////
+//
+// int link::allocateEquations(int size) - allocate equations
+//
+//////////////////////////////////////////////////////////////////////
 int link::allocateEquations(int size) {
   if (FS) {
     logError("link::allocateEquations");
@@ -773,6 +783,11 @@ int link::allocateEquations(int size) {
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// int link::freeEquations(void)
+//
+//////////////////////////////////////////////////////////////////////
 int link::freeEquations(void) {
   if (FS) FS->unref();
   if (NS) NS->unref();
@@ -785,6 +800,11 @@ int link::freeEquations(void) {
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// int link::createEquations(void)
+//
+//////////////////////////////////////////////////////////////////////
 int link::createEquations(void) {
   int i;
   int retval = 1;
@@ -816,6 +836,18 @@ int link::setDynamicValues(void) {
   for (i = 0; i < joints->n; i++) {
     getJoint(i)->setDynamicValues();
   }
+}
+
+int link::setDirtyFlags(void) {
+  // FINISH
+}
+
+int link::updateFlags(void) {
+  // FINISH
+}
+
+int link::resizeEquations(int newSize) {
+  // FINISH
 }
 
 

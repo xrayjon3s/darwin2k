@@ -1,5 +1,6 @@
 d2klib_LIBRARIES = libdyno.a
 libdyno_a_SOURCES = \
+	mechanism.cxx\
 	solver.cxx\
         mpoly.cxx\
 	part.cxx\
@@ -8,7 +9,6 @@ libdyno_a_SOURCES = \
 	link.cxx\
 	joint.cxx\
 	assembly.cxx\
-	mechanism.cxx\
 	constraint.cxx\
 	csolve.cxx\
 	dynamicSystem.cxx\

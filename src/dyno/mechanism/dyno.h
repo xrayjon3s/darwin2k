@@ -603,6 +603,9 @@ protected:
 //
 // mechanism class
 //
+// Note that parent mechanisms keep track of the constraints and
+// velocity for the any child mechanisms
+//
 //////////////////////////////////////////////////////////////////////
 class mechanism {
   friend dynamicSystem;
@@ -637,8 +640,14 @@ public:
   vector vel;
   vector *systemVel;
   svTriple *xDotDot, *omegaDot; // for root
-  matrix *M, *Mc, *Ec, *Minv;
-  vector *T, *V, *Vc, *accFCmd, *accCmd;
+  matrix M, Minv;
+  matrix *Mc, *Ec;   // only parent mech has these allocated
+  vector T, V, accCmd;
+  vector *Vc, *accFCmd;  // only parent mech has these allocated
+
+  // similar, but for system
+  matrix *Ms, *Mcs, *Ecs, *Minvs;
+  vector *Ts, *Vs, *Vcs, *accFCmds, *accCmds;
   int *locked;
   dynamicSystem *ds;
   constraintSolver *cs;
@@ -670,7 +679,7 @@ public:
   mechanism split(joint *jt, baseMotionType newBaseMotion);
 
   // NULL pointers are OK for Mm or Vm
-  int getDynamicEquations(matrix *Mm, matrix *Vm);
+  int getDynamicEquations(matrix *Mm, vector *Vm);
   int limitTorques(int &limited);
   void printDynamics(int printValue);
   void printDynamicsFlags(void);
@@ -697,6 +706,8 @@ public:
   int numLinks(void) { return links->n; }
   int numJoints(void) { return joints->n; }
   int numChildren(void) { return children->n; }
+  int numBConstraints(void) { return bconstraints->n; }
+  int numUConstraints(void) { return uconstraints->n; }
 
   bconstraint *getBConstraint(int i) { 
     return (bconstraint *)(bconstraints->list[i]); 
@@ -721,6 +732,7 @@ protected:
   int setDirtyFlags(void);
   int evaluateEquations(int onlyConst = 0);
   int updateAfterImpulse(vector *TmV);
+  int updateFlags(void);
 
   int addConstraint(constraint *c);
   int removeConstraint(constraint *c);
@@ -857,7 +869,7 @@ inline int joint::checkSignChanges(void) const {
 
 inline int mechanism::updateMassInverse(void) {
   if (inverseIsCurrent) return 0;
-  inverse(*Minv, *M);
+  inverse(Minv, M);
   inverseIsCurrent = 1;
   return 1;
 }
