@@ -29,8 +29,8 @@ DEFINE_CLASS_ID(palletFork);
 
 paramSpec * simpleTool::getParamSpec(void) const {
   static paramSpec specs[] = {
-    { "dim",     "size (m)",    1.0, NULL, NULL },
-    { NULL, NULL, 0.0, NULL, NULL }
+    { "dim", "size (m)",    1.0, NULL, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL, NULL }
   };
   return specs;
 }
