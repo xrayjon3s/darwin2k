@@ -57,6 +57,21 @@ have the libraries and binaries for Linux and Irix 6.2 (compiled & linked with
 Building the Makefiles
 ----------------------
 
+First, if you're on an x86 system that is *not* a Pentium II/III/Pro or
+Celeron (i.e. won't work with -march=i686), run
+  cd ~/darwin2k
+  perl ~/darwin2k/scripts/imakefile686to386
+or
+  cd ~/darwin2k
+  perl ~/darwin2k/scripts/imakefile686to486
+or 
+  cd ~/darwin2k
+  perl ~/darwin2k/scripts/imakefile686to586
+as appropriate.
+
+(You can edit one of these scripts to fix things up for, say, a K6 if you know
+the right flag for gcc.)
+
 In ~/darwin2k/src, run the configure script with -r to recursively create
 Makefiles in all source directories.  You will need to give an absolute path
 to the configure script (or alias 'configure' to the script, or change your
@@ -97,7 +112,7 @@ Short version:
       or
      make install.irix62 (for Irix)
 
-  3. ~/darwin2k/scripts/makeSynLinks.pl FF
+  3. perl ~/darwin2k/scripts/makeSynLinks.pl FF
 
   4. make install.lin
       or
@@ -146,7 +161,7 @@ annoying.  Some flavors of Unix are more equal than others, I guess.
 
 Anyway, the bottom line is that you have to do:
 
-   makeSynLinks.pl FF
+   perl makeSynLinks.pl FF
 
 in order to get the symlinks set up so that programs will build correctly.
 (We'll use the FF, or free-flyer, application library since one of the demos
@@ -156,7 +171,7 @@ haven't investigated it.
 So, if you want to build things, cd into darwin2k/src and type:
 
   make install.<arch>   (e.g. install.lin for linux)
-  ~/darwin2k/scripts/makeSynLinks.pl Stub 
+  perl ~/darwin2k/scripts/makeSynLinks.pl FF 
   make install.<arch>   (which will build the binaries skipped earlier)
 
 "make clean.arch" will nuke all object files, libraries, and binaries in the
