@@ -37,7 +37,7 @@ double initI = 0.05;
 double initJ = 0.0;
 double initK = 0.0;
 
-double displayDt = 0.03;
+double displayDt = 0.06;
 int recordFrames = 0;
 char animBaseName[80] = "/user/blah/hopperAnim";
 int addJointConstraints = 1;
@@ -58,7 +58,7 @@ int maxSteps = 20;
 int verboseLevel = 1;
 
 #synGLDisplay
-int verboseLevel = 2;
+int verboseLevel = 1;
 int useLowDetail = 0;
 int smoothShading = 1; 
 
@@ -111,7 +111,7 @@ double maxDt = 0.005;
 #evComponent1
 char class[80] = "terrainModel";
 char label[80] = "terrain";
-int verboseLevel = 3;
+int verboseLevel = 1;
 int enabled = 1;
 double kr = 0;
 double kp = -2000;
