@@ -29,74 +29,32 @@ AC_PATH_GLU
 
 dnl --- Support for building new XML code: config option and library checks
 D2K_XML
-
 # Used in src/d2k/xml/Makefile.am
-AC_SUBST(LIBD2KXML)
-AC_SUBST(D2KXMLPROGS)
 AM_CONDITIONAL(D2KXML, test "$enable_xml")
 
 dnl --- Can we build the new, experimental GtkGLArea interface code ---
 D2K_GTKGL
-
-dnl --- GtkGL display library in src/dyno/dynodisp
-AC_SUBST(LIBDYNOGTKGLDISP)
-if test "$enable_gtk"; then
-    LIBDYNOGTKGLDISP=libdynoGtkGLDisp.a
-fi
+# Used in src/dyno/dynoDisp/Makefile.am
+AM_CONDITIONAL(D2KGTKGL, test "$enable_gtk")
 
 dnl --- Figure-out how to use XFORMS, if it is available --
 if test -z "$GLULIB" -o x$enable_xforms '=' xno; then
-AC_MSG_WARN(Not building display targets: they require xforms + GL + GLU)
+    AC_MSG_WARN(Not building display targets: they require xforms + GL + GLU)
 else
 dnl macro D2K_PATH_XFORMS is defined in acinclude.m4
-D2K_PATH_XFORMS
-dnl These variables contain XFORMS-dependent targets for Makefiles
-# Used in src/d2k/eval/Makefile.am
-AC_SUBST(LIBEVALDISPGL)
-AC_SUBST(EVSTANDALONEGL)
-AC_SUBST(LIBSYNGLDISP)
-AC_SUBST(LIBDYNOGLDISP)
-AC_SUBST(GLTESTPROGS)
-# Used in src/d2k/pm/Makefile.am
-AC_SUBST(PMFORMPROGS)
-# Used in src/dyno/test/Makefile.am
-AC_SUBST(DYNTESTPROGS)
-if test "$enable_xforms"; then 
-    LIBEVALDISPGL=libevalDispGL.a
-    EVSTANDALONEGL=evStandaloneGL
-    LIBSYNGLDISP=libsynGLDisp.a
-    LIBDYNOGLDISP=libdynoGLDisp.a
-    GLTESTPROGS="displayCfgGL ctestGL wtestGL ttestGL"
-    PMFORMPROGS=pmStandalone
-    DYNTESTPROGS=mtestGL
+    D2K_PATH_XFORMS
 fi
-fi
+# Used in src/d2k/disp/Makefile.am,
+#         src/d2k/eval/Makefile.am,
+#         src/d2k/pm/Makefile.am,
+#         src/dyno/dynoDisp/Makefile.am
+AM_CONDITIONAL(D2KXFORMS, test "$enable_xforms")
+# Used in src/d2k/disp/Makefile.am, src/dyno/dynoDisp/Makefile.am
+AM_CONDITIONAL(D2KXFORMS_HASGL, test x$D2K_XFORMS_HAS_GL '!=' xno)
 
 AC_PATH_RTC
-# Used in src/d2k/disp/Makefile.am
-AC_SUBST(DISPEXTRASOURCE)
-AC_SUBST(DISPEXTRAOBJS)
-if test x$D2K_XFORMS_HAS_GL = xno; then
-    DISPEXTRASOURCE=gl.c
-    DISPEXTRAOBJS=gl.o
-fi
-
-# Used in src/d2k/eval/Makefile.am
-AC_SUBST(RTCEVALUATOR)
-
-# Used in src/d2k/eval/Makefile.am
-AC_SUBST(RTCEVALUATORGL)
-
-# Used in src/d2k/pm/Makefile.am
-AC_SUBST(RTCPMPROGS)
-
-if test x$with_rtc '!=' xno; then
-    RTCEVALUATOR=evaluator
-    if test "$enable_xforms"; then 
-	RTCEVALUATORGL=evaluatorGL
-	RTCPMPROGS="pm handOfGod"
-    fi
-fi
+# Used in src/d2k/eval/Makefile.am, src/d2k/pm/Makefile.am
+AM_CONDITIONAL(D2KRTC, test x$with_rtc '!=' xno)
 
 # Directory for installing D2K shared-library modules
 d2kmoduledir=$libdir/darwin2k

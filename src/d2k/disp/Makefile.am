@@ -1,9 +1,17 @@
-EXTRA_LIBRARIES = libsynGLDisp.a libsynIVDisp.a libsynNoDisp.a
-d2klib_LIBRARIES = @LIBSYNGLDISP@
+if D2KXFORMS
+D2K_SYN_GLDISP_LIB = libsynGLDisp.a
+else
+D2K_SYN_GLDISP_LIB = libsynNoDisp.a
+endif
 
-EXTRA_libsynGLDisp_a_SOURCES = gl.c
-libsynGLDisp_a_LIBADD = @DISPEXTRAOBJS@
-libsynGLDisp_a_DEPENDENCIES = @DISPEXTRAOBJS@
+if D2KXFORMS_HASGL
+EXTRA_GL_SOURCE = 
+else
+EXTRA_GL_SOURCE = gl.c
+endif
+
+d2klib_LIBRARIES = $(D2K_SYN_GLDISP_LIB)
+
 libsynGLDisp_a_SOURCES = \
  synDisp.cxx \
  synGLDisp.cxx \
@@ -11,18 +19,12 @@ libsynGLDisp_a_SOURCES = \
  Ball.cxx \
  BallAux.cxx \
  BallMath.cxx \
- @DISPEXTRASOURCE@
-
+ $(EXTRA_GL_SOURCE)
 
 libsynNoDisp_a_SOURCES = \
  synDisp.cxx
-# synDispDummy.cxx
 
-libsynIVDisp_a_SOURCES = \
- synDisp.cxx \
- synIvDisp.cxx
-
-d2kinclude_HEADERS = synDisp.h synIvDisp.h synGLDisp.h synGLForm.h
+d2kinclude_HEADERS = synDisp.h synGLDisp.h synGLForm.h
 noinst_HEADERS = constants.h BallMath.h Ball.h BallAux.h
 
 INCLUDES = $(D2K_FORMS_CPPFLAGS) \

@@ -1,5 +1,10 @@
-EXTRA_PROGRAMS = displayCfgGL ctestGL wtestGL ttestGL
-bin_PROGRAMS = @GLTESTPROGS@
+if D2KXFORMS
+GLTESTPROGS = displayCfgGL ctestGL wtestGL ttestGL
+else
+GLTESTPROGS =
+endif
+
+bin_PROGRAMS = $(GLTESTPROGS)
 bin_SCRIPTS = d2k-demos
 
 BASELIBS = \

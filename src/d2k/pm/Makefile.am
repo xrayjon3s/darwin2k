@@ -1,7 +1,11 @@
-EXTRA_PROGRAMS = pmStandalone pm handOfGod
-# if we have xforms:         PMFORMPROGS=pmStandalone 
-# if we have rtc and xforms: RTCPMPROGS=pm handOfGod
-bin_PROGRAMS   = @PMFORMPROGS@ @RTCPMPROGS@
+if D2KXFORMS
+PMFORMPROGS = pmStandalone
+if D2KRTC
+RTCPMPROGS = pm handOfGod
+endif
+endif
+
+bin_PROGRAMS   = $(PMFORMPROGS) $(RTCPMPROGS)
 d2kinclude_HEADERS = messages.h
 noinst_HEADERS = cfgFilter.h df.h pdb.h pm.h pmViewer.h req.h
 

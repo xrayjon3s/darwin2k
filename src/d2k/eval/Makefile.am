@@ -1,11 +1,21 @@
-EXTRA_LIBRARIES =  libevalDispGL.a
-d2klib_LIBRARIES = libeval.a @LIBEVALDISPGL@
+if D2KRTC
+RTCEVALUATOR = evaluator
+endif
 
-EXTRA_PROGRAMS = evaluator evStandaloneGL evaluatorGL
-# if we have rtc, then RTCEVALUATOR=evaluator
-# if we have xforms, then EVSTANDALONEGL=evStandaloneGL
-# if we have rtc and xforms, then RTCEVALUATORGL=evaluatorGL
-bin_PROGRAMS   = evStandalone @EVSTANDALONEGL@ @RTCEVALUATOR@ @RTCEVALUATORGL@
+if D2KXFORMS
+D2K_DISP_GLLIB  = libevalDispGL.a
+D2K_DISP_GLEVAL = evStandaloneGL
+if D2KRTC
+RTCEVALUATORGL = evaluatorGL
+endif
+else
+D2K_DISP_GLLIB = 
+endif
+
+d2klib_LIBRARIES = libeval.a $(D2K_DISP_GLLIB)
+
+bin_PROGRAMS   = evStandalone $(D2K_DISP_GLEVAL) \
+ $(RTCEVALUATOR) $(RTCEVALUATORGL)
 
 d2kinclude_HEADERS = \
  evaluator.h \

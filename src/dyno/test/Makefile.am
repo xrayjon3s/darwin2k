@@ -1,6 +1,12 @@
+if D2KXFORMS
+DYNTESTPROGS = mtestGL 
+else
+DYNTESTPROGS =
+endif
+
 CXXFLAGS = -g
-EXTRA_PROGRAMS = mtestGL 
-bin_PROGRAMS = @DYNTESTPROGS@ mtest
+
+bin_PROGRAMS = mtest $(DYNTESTPROGS)
 bin_SCRIPTS = dyno-demos
 
 BASELIBS = \

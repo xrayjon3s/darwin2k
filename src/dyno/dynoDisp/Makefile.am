@@ -1,9 +1,23 @@
-EXTRA_LIBRARIES = libdynoGLDisp.a libdynoNoDisp.a libdynoGtkGLDisp.a
-d2klib_LIBRARIES = @LIBDYNOGLDISP@ @LIBDYNOGTKGLDISP@
+if D2KGTKGL
+D2KGTKDISPLIBS = libdynoGtkGLDisp.a
+else
+D2KGTKDISPLIBS = 
+endif
 
-EXTRA_libdynoGLDisp_a_SOURCES = gl.c
-libdynoGLDisp_a_LIBADD = @DISPEXTRAOBJS@
-libdynoGLDisp_a_DEPENDENCIES = @DISPEXTRAOBJS@
+if D2KXFORMS
+D2KXFORMDISPLIBS = libdynoGLDisp.a
+else
+D2KXFORMDISPLIBS = libdynoNoDisp.a
+endif
+
+if D2KXFORMS_HASGL
+XFORMS_GL_SOURCE =
+else
+XFORMS_GL_SOURCE = gl.c
+endif
+
+d2klib_LIBRARIES = $(D2KXFORMDISPLIBS) $(D2KGTKDISPLIBS)
+
 libdynoGLDisp_a_SOURCES = \
  dynoDisp.cxx \
  dynoGLDisp.cxx \
@@ -12,7 +26,7 @@ libdynoGLDisp_a_SOURCES = \
  Ball.cxx \
  BallAux.cxx \
  BallMath.cxx \
- @DISPEXTRASOURCE@
+ $(XFORMS_GL_SOURCE)
 
 # Need to write GtkGL equivalents for: dynoGLDisp.cxx dynoGLForm.cxx
 libdynoGtkGLDisp_a_SOURCES = \
