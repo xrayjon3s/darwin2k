@@ -221,7 +221,7 @@ int leadScrew::readValues(symbolTableEntry *valueList) {
   int retval = 1;
   double lead;
 
-  if (readValue(lead, "lead", valueList)) {
+  if (readValue(lead, "lead", valueList, 1)) {
     distPerAngle = lead/(2*M_PI);
     retval = 1;
   } else {
@@ -231,7 +231,7 @@ int leadScrew::readValues(symbolTableEntry *valueList) {
   retval &= readValue(maxForce, "mf", valueList);
   retval &= readValue(diameter,"d", valueList);
   retval &= readValue(efficiency,"e", valueList);
-  if (!readValue(bucklingConstant, "bucklingConstant", valueList)) {
+  if (!readValue(bucklingConstant, "bucklingConstant", valueList, 1)) {
     // default: assume full fill-factor and stainless steel
     bucklingConstant = pow(M_PI, 3)*0.25*pow(diameter/2, 4)*190e9;
   }

@@ -789,6 +789,10 @@ fileGeometry "tubeGeometry1" {
   mpolyFile = "tubeGeometry1.mp";
 } {}
 
+fileGeometry "tubeGeometry2" {
+  mpolyFile = "tubeGeometry2.mp";
+} {}
+
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -879,6 +883,10 @@ componentList "linkFiles" {
   fileGeometry "tubeGeometry1";
 }
 
+componentList "jointFiles" {
+  fileGeometry "tubeGeometry2";
+}
+
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -930,3 +938,14 @@ context fileBasedLink {
   parameter 0 "linkFiles";
   parameter 1 "materials";
 }
+
+context fileBasedJoint {
+  parameter 0 "jointFiles";
+  parameter 1 "jointFiles";
+  parameter 2 "motors";
+  parameter 3 "gearBoxes";
+  parameter 4 "gearBoxes";
+  parameter 5 "materials";
+}
+
+

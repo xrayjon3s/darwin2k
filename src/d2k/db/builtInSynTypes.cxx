@@ -82,6 +82,8 @@ int initializeModuleClasses(void) {
   ADD_DB_TYPE(module, driveMotor, NULL);
   ADD_DB_TYPE(module, tetherModule, 
 	      tetherModule::initializeDependencyTable);
+  ADD_DB_TYPE(module, fileBasedJoint, 
+	      fileBasedJoint::initializeDependencyTable);
 
   // links
   ADD_DB_TYPE(module, virtualLink, NULL);
@@ -227,7 +229,7 @@ int initializeDB(dbInitFunc userInitFunc) {
     logPrintf("  one or more class initializations failed (see above).\n");
   }
   
-  theSynDB.initTypes();
+  retval &= theSynDB.initTypes();
 
   return retval;
 }

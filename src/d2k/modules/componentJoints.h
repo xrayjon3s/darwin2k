@@ -426,6 +426,45 @@ public:
   virtual int createGeometry(handedness which);
 };
 
+/**
+ * a componentJoint that reads its geometry from a file.
+ * Parameters:
+ * <ul>
+ * <li>0 - selection component for part 1 fileGeometry
+ * <li>1 - selection component for part 2 fileGeometry
+ * <li>2 - selection component for rotaryActuator
+ * <li>3 - selection component for gearhead 1
+ * <li>4 - selection component for gearhead 2
+ * <li>5 - selection component for material
+ * <li>6 - indicates whether 2nd gearhead should be used
+ * <li>7 - frame from part 1 to use for joint connection
+ * <li>8 - frame from part 2 to use for joint connection
+ * <li>9 - joint limit min  (use min > max to disable limits)
+ * <li>10 - joint limit max (use min > max to disable limits)
+ * </ul>
+ */
+class fileBasedJoint : public componentJoint {
+  int _numConnectors;
+public:
+  fileGeometry geo[2];
+  material mat2;
+  gearBox auxGbx;
+  int useAuxGbx;
+  double amin, amax;
+
+  MAKE_COVER_FUNCTIONS(fileBasedJoint);
+  DECLARE_PARENT_CLASS(componentJoint);
+  DECLARE_COMPONENT_MEMBERS(1);
+
+  virtual int createGeometry(handedness which);
+  virtual int numParams(void) const { return 11; }
+  virtual paramSpec * getParamSpec(void) const;
+  virtual connectorSpec * getConnectorSpec(void) const;
+  virtual int numConnectors(void) const { 
+    return _numConnectors;
+  }
+};
+
 //@}
 
 #endif /* INCcomponentJoints_h */

@@ -37,6 +37,7 @@ DEFINE_CLASS_ID(prismaticTube);
 DEFINE_CLASS_ID(scaraElbow);
 DEFINE_CLASS_ID(scaraElbow2);
 DEFINE_CLASS_ID(driveMotor);
+DEFINE_CLASS_ID(fileBasedJoint);
 
 ptrList elbowJoint2::depTab;
 ptrList offsetElbow::depTab;
@@ -46,9 +47,14 @@ ptrList scaraElbow::depTab;
 ptrList prismaticBeam2M::depTab;
 ptrList prismaticBeam3M::depTab;
 ptrList prismaticTube::depTab;
+ptrList fileBasedJoint::depTab;
 
-int duplicatePrismaticCollisionBug = 0;
-
+
+//////////////////////////////////////////////////////////////////////
+//
+// elbowJoint2
+//
+//////////////////////////////////////////////////////////////////////
 paramSpec * elbowJoint2::getParamSpec(void) const {
   static paramSpec specs[] = {
     { "sel-motor",     "motor selection (int)",
@@ -189,6 +195,25 @@ int elbowJoint2::createGeometry(handedness whichSide) {
   return (errors == 0);
 }
 
+int elbowJoint2::initializeDependencyTable(void) {
+  if (depTab.n > 0) return 0;
+
+  ptrList *l = new ptrList(1);
+  l->addPtr(0);          // gearbox depends on motor (param 0)
+
+  depTab.addPtr(NULL);   // motor
+  depTab.addPtr(l);      // gearbox
+  depTab.addPtr(NULL);   // material
+
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// offsetElbow
+//
+//////////////////////////////////////////////////////////////////////
 paramSpec * offsetElbow::getParamSpec(void) const {
   static paramSpec specs[] = {
     { "sel-motor",     "motor selection (int)",
@@ -342,6 +367,28 @@ int offsetElbow::computeDeflections(ownerSegment *ms,
   return 1;
 }
 
+int offsetElbow::initializeDependencyTable(void) {
+  if (depTab.n > 0) return 0;
+
+  ptrList *l = new ptrList(1);
+  l->addPtr(0);          // gearbox depends on motor (param 0)
+
+  depTab.addPtr(NULL);   // motor
+  depTab.addPtr(l);      // gearbox
+  depTab.addPtr(NULL);   // material
+  depTab.addPtr(NULL);   // o.d.
+  depTab.addPtr(NULL);   // wall thickness
+  depTab.addPtr(NULL);   // offset distance
+
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// inlineRevolute2
+//
+//////////////////////////////////////////////////////////////////////
 int inlineRevolute2::createGeometry(handedness whichSide) {
   const component *temp;
   int errors = 0;
@@ -520,6 +567,53 @@ int inlineRevolute2::computeDeflections(ownerSegment *ms,
   return 1;
 }
 
+paramSpec * inlineRevolute2::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-motor",     "motor selection (int)",
+      0.0, NULL, NULL, "rotaryActuator" },
+    { "sel-gearbox",   "gearbox selection (int)",
+      0.0, NULL, NULL, "gearBox" },
+    { "sel-material",  "material selection (int)",
+      0.0, NULL, NULL, "material" },
+    { "out-diameter",  "outer diameter (m)", 0.0, NULL, NULL, NULL },
+    { "wall-thick",    "wall thickness (m)", 0.1, NULL, NULL, NULL },
+    { "length",        "overall-length (m)", 1.0, NULL, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL, NULL }
+  };
+  return specs;
+}
+
+connectorSpec * inlineRevolute2::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector-1", "connector to base of first joint link (??)" },
+    { "connector-2", "connector to end of second joint link (??)" },
+    { NULL, NULL }
+  };
+  return specs;
+}
+
+int inlineRevolute2::initializeDependencyTable(void) {
+  if (depTab.n > 0) return 0;
+
+  ptrList *l = new ptrList(1);
+  l->addPtr(0);          // gearbox depends on motor (param 0)
+
+  depTab.addPtr(NULL);   // motor
+  depTab.addPtr(l);      // gearbox
+  depTab.addPtr(NULL);   // material
+  depTab.addPtr(NULL);   // o.d.
+  depTab.addPtr(NULL);   // wall thickness
+  depTab.addPtr(NULL);   // length
+
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// rightAngleJoint
+//
+//////////////////////////////////////////////////////////////////////
 paramSpec * rightAngleJoint::getParamSpec(void) const {
   static paramSpec specs[] = {
     { "sel-motor",     "motor selection (int)",
@@ -737,6 +831,28 @@ int rightAngleJoint::computeDeflections(ownerSegment *ms,
 }
 
 
+int rightAngleJoint::initializeDependencyTable(void) {
+  if (depTab.n > 0) return 0;
+
+  ptrList *l = new ptrList(1);
+  l->addPtr(0);          // gearbox depends on motor (param 0)
+
+  depTab.addPtr(NULL);   // motor
+  depTab.addPtr(l);      // gearbox
+  depTab.addPtr(NULL);   // material
+  depTab.addPtr(NULL);   // o.d.
+  depTab.addPtr(NULL);   // wall thickness
+  depTab.addPtr(NULL);   // length
+
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// prismaticBeam2M
+//
+//////////////////////////////////////////////////////////////////////
 int prismaticBeam2M::createGeometry(handedness whichSide) {
   const component *temp;
   double ow = getParam(4)->val;
@@ -832,6 +948,52 @@ int prismaticBeam2M::createGeometry(handedness whichSide) {
   return 1;
 }
 
+paramSpec * prismaticBeam2M::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-motor",     "motor selection (int)",    0.0, NULL, NULL },
+    { "sel-gearbox",   "gearbox selection (int)",  0.0, NULL, NULL },
+    { "sel-leadscrew", "leadScrew selection (int)", 0.0, NULL, NULL },
+    { "sel-material",  "material selection (int)", 0.0, NULL, NULL },
+    { "out-width",     "outer width (m)",          0.3, NULL, NULL },
+    { "wall-thick",    "wall thickness (m)",       0.1, NULL, NULL },
+    { "length",        "overall-length (m)",       1.0, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL }
+  };
+  return specs;
+}
+
+connectorSpec * prismaticBeam2M::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector-1", "connector to base of first joint link (??)" },
+    { "connector-2", "connector to end of second joint link (??)" },
+    { NULL, NULL }
+  };
+  return specs;
+}
+
+int prismaticBeam2M::initializeDependencyTable(void) {
+  if (depTab.n > 0) return 0;
+
+  ptrList *l = new ptrList(1);
+  l->addPtr(0);          // gearbox depends on motor (param 0)
+
+  depTab.addPtr(NULL);   // motor
+  depTab.addPtr(l);      // gearbox
+  depTab.addPtr(NULL);   // lead screw
+  depTab.addPtr(NULL);   // material
+  depTab.addPtr(NULL);   // outer width
+  depTab.addPtr(NULL);   // wall thickness
+  depTab.addPtr(NULL);   // length
+
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// prismaticBeam3M
+//
+//////////////////////////////////////////////////////////////////////
 int prismaticBeam3M::createGeometry(handedness whichSide) {
   const component *temp;
   int i, j, errors = 0;
@@ -951,6 +1113,56 @@ int prismaticBeam3M::addAdditionalIgnoredCDPairs(void) {
   return 1;
 }
 
+paramSpec * prismaticBeam3M::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-motor",     "motor selection (int)",
+      0.0, NULL, NULL, "rotaryActuator" },
+    { "sel-gearbox",   "gearbox selection (int)",
+      0.0, NULL, NULL, "gearBox" },
+    { "sel-leadscrew", "leadScrew selection (int)",
+      0.0, NULL, NULL, "leadScrew" },
+    { "sel-material",  "material selection (int)",
+      0.0, NULL, NULL, "material" },
+    { "out-width",     "outer width (m)",    0.3, NULL, NULL, NULL },
+    { "wall-thick",    "wall thickness (m)", 0.1, NULL, NULL, NULL },
+    { "length",        "overall-length (m)", 1.0, NULL, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL, NULL }
+  };
+  return specs;
+}
+
+connectorSpec * prismaticBeam3M::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector-1", "connector to base of first joint link (??)" },
+    { "connector-2", "connector to end of third joint link (??)" },
+    { NULL, NULL }
+  };
+  return specs;
+}
+
+int prismaticBeam3M::initializeDependencyTable(void) {
+  if (depTab.n > 0) return 0;
+
+  ptrList *l = new ptrList(1);
+  l->addPtr(0);          // gearbox depends on motor (param 0)
+
+  depTab.addPtr(NULL);   // motor
+  depTab.addPtr(l);      // gearbox
+  depTab.addPtr(NULL);   // lead screw
+  depTab.addPtr(NULL);   // material
+  depTab.addPtr(NULL);   // outer width
+  depTab.addPtr(NULL);   // wall thickness
+  depTab.addPtr(NULL);   // length
+
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// prismaticTube
+//
+//////////////////////////////////////////////////////////////////////
 int prismaticTube::createGeometry(handedness whichSide) {
   const component *temp;
   double orad = getParam(4)->val/2;
@@ -1062,14 +1274,12 @@ int prismaticTube::createGeometry(handedness whichSide) {
 }
 
 int prismaticTube::addAdditionalIgnoredCDPairs(void) {
-  if (!duplicatePrismaticCollisionBug) {
-    p1->l->cdb->addIgnoredObject(p2->l->cdb);
-    p1->l->cdb->addIgnoredObject(p3->l->cdb);
-    p2->l->cdb->addIgnoredObject(p1->l->cdb);
-    p2->l->cdb->addIgnoredObject(p3->l->cdb);
-    p3->l->cdb->addIgnoredObject(p1->l->cdb);
-    p3->l->cdb->addIgnoredObject(p2->l->cdb);
-  }
+  p1->l->cdb->addIgnoredObject(p2->l->cdb);
+  p1->l->cdb->addIgnoredObject(p3->l->cdb);
+  p2->l->cdb->addIgnoredObject(p1->l->cdb);
+  p2->l->cdb->addIgnoredObject(p3->l->cdb);
+  p3->l->cdb->addIgnoredObject(p1->l->cdb);
+  p3->l->cdb->addIgnoredObject(p2->l->cdb);
 
   return 1;
 }
@@ -1471,6 +1681,56 @@ int prismaticTube::computeDeflections(ownerSegment *ms,
   return 1;
 }
 
+paramSpec * prismaticTube::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-motor",     "motor selection (int)",
+      0.0, NULL, NULL, "rotaryActuator" },
+    { "sel-gearbox",   "gearbox selection (int)",
+      0.0, NULL, NULL, "gearBox" },
+    { "sel-leadscrew", "leadScrew selection (int)",
+      0.0, NULL, NULL, "leadScrew" },
+    { "sel-material",  "material selection (int)",
+      0.0, NULL, NULL, "material" },
+    { "out-width",     "outer width (m)",    0.3, NULL, NULL, NULL },
+    { "wall-thick",    "wall thickness (m)", 0.1, NULL, NULL, NULL },
+    { "length",        "overall-length (m)", 1.0, NULL, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL, NULL }
+  };
+  return specs;
+}
+
+connectorSpec * prismaticTube::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector-1", "connector to base of first joint link (??)" },
+    { "connector-2", "connector to end of third joint link (??)" },
+    { NULL, NULL }
+  };
+  return specs;
+}
+
+int prismaticTube::initializeDependencyTable(void) {
+  if (depTab.n > 0) return 0;
+
+  ptrList *l = new ptrList(1);
+  l->addPtr(0);          // gearbox depends on motor (param 0)
+
+  depTab.addPtr(NULL);   // motor
+  depTab.addPtr(l);      // gearbox
+  depTab.addPtr(NULL);   // lead screw
+  depTab.addPtr(NULL);   // material
+  depTab.addPtr(NULL);   // outer diameter
+  depTab.addPtr(NULL);   // wall thickness
+  depTab.addPtr(NULL);   // length
+
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// scareElbow
+//
+//////////////////////////////////////////////////////////////////////
 const char *scaraPartNames[] = {
   "scaraShoulder1",
   "scaraShoulder2",
@@ -1856,6 +2116,41 @@ int scaraElbow::computeDeflections(ownerSegment *ms,
   return 1;
 }
 
+int scaraElbow::initializeDependencyTable(void) {
+  if (depTab.n > 0) return 0;
+
+  ptrList *g0 = new ptrList(1);
+  g0->addPtr((void *)0);          // gearbox 0 depends on motor 0 (param 0)
+
+  ptrList *g1 = new ptrList(1);
+  g1->addPtr((void *)2);          // gearbox 1 depends on motor 1 (param 2)
+
+  ptrList *g2 = new ptrList(1);
+  g2->addPtr((void *)4);          // gearbox 2 depends on motor 2 (param 4)
+
+  // add entries to dep table
+  depTab.addPtr(NULL);   // motor 0
+  depTab.addPtr(g0);     // gearbox 0
+  depTab.addPtr(NULL);   // motor 1
+  depTab.addPtr(g1);     // gearbox 1
+  depTab.addPtr(NULL);   // motor 2
+  depTab.addPtr(g2);     // gearbox 2
+  depTab.addPtr(NULL);   // material
+  depTab.addPtr(NULL);   // joint-to-joint length
+  depTab.addPtr(NULL);   // link 0 OD
+  depTab.addPtr(NULL);   // link 0 wall thickness
+  depTab.addPtr(NULL);   // link 1 OD
+  depTab.addPtr(NULL);   // overall width
+
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// scaraElbow2
+//
+//////////////////////////////////////////////////////////////////////
 paramSpec * scaraElbow2::getParamSpec(void) const {
   static paramSpec specs[] = {
     { "sel-motor-0",   "motor selection -- joint 0 (int)",
@@ -1895,251 +2190,12 @@ int scaraElbow2::createGeometry(handedness whichSide) {
 					 getParam(15)->val);
 }
 
-
 
-int elbowJoint2::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
-
-  ptrList *l = new ptrList(1);
-  l->addPtr(0);          // gearbox depends on motor (param 0)
-
-  depTab.addPtr(NULL);   // motor
-  depTab.addPtr(l);      // gearbox
-  depTab.addPtr(NULL);   // material
-
-  return 1;
-}
-
-int scaraElbow::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
-
-  ptrList *g0 = new ptrList(1);
-  g0->addPtr((void *)0);          // gearbox 0 depends on motor 0 (param 0)
-
-  ptrList *g1 = new ptrList(1);
-  g1->addPtr((void *)2);          // gearbox 1 depends on motor 1 (param 2)
-
-  ptrList *g2 = new ptrList(1);
-  g2->addPtr((void *)4);          // gearbox 2 depends on motor 2 (param 4)
-
-  // add entries to dep table
-  depTab.addPtr(NULL);   // motor 0
-  depTab.addPtr(g0);     // gearbox 0
-  depTab.addPtr(NULL);   // motor 1
-  depTab.addPtr(g1);     // gearbox 1
-  depTab.addPtr(NULL);   // motor 2
-  depTab.addPtr(g2);     // gearbox 2
-  depTab.addPtr(NULL);   // material
-  depTab.addPtr(NULL);   // joint-to-joint length
-  depTab.addPtr(NULL);   // link 0 OD
-  depTab.addPtr(NULL);   // link 0 wall thickness
-  depTab.addPtr(NULL);   // link 1 OD
-  depTab.addPtr(NULL);   // overall width
-
-  return 1;
-}
-
-paramSpec * inlineRevolute2::getParamSpec(void) const {
-  static paramSpec specs[] = {
-    { "sel-motor",     "motor selection (int)",
-      0.0, NULL, NULL, "rotaryActuator" },
-    { "sel-gearbox",   "gearbox selection (int)",
-      0.0, NULL, NULL, "gearBox" },
-    { "sel-material",  "material selection (int)",
-      0.0, NULL, NULL, "material" },
-    { "out-diameter",  "outer diameter (m)", 0.0, NULL, NULL, NULL },
-    { "wall-thick",    "wall thickness (m)", 0.1, NULL, NULL, NULL },
-    { "length",        "overall-length (m)", 1.0, NULL, NULL, NULL },
-    { NULL, NULL, 0.0, NULL, NULL, NULL }
-  };
-  return specs;
-}
-
-connectorSpec * inlineRevolute2::getConnectorSpec(void) const {
-  static connectorSpec specs[] = {
-    { "connector-1", "connector to base of first joint link (??)" },
-    { "connector-2", "connector to end of second joint link (??)" },
-    { NULL, NULL }
-  };
-  return specs;
-}
-
-int inlineRevolute2::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
-
-  ptrList *l = new ptrList(1);
-  l->addPtr(0);          // gearbox depends on motor (param 0)
-
-  depTab.addPtr(NULL);   // motor
-  depTab.addPtr(l);      // gearbox
-  depTab.addPtr(NULL);   // material
-  depTab.addPtr(NULL);   // o.d.
-  depTab.addPtr(NULL);   // wall thickness
-  depTab.addPtr(NULL);   // length
-
-  return 1;
-}
-
-int rightAngleJoint::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
-
-  ptrList *l = new ptrList(1);
-  l->addPtr(0);          // gearbox depends on motor (param 0)
-
-  depTab.addPtr(NULL);   // motor
-  depTab.addPtr(l);      // gearbox
-  depTab.addPtr(NULL);   // material
-  depTab.addPtr(NULL);   // o.d.
-  depTab.addPtr(NULL);   // wall thickness
-  depTab.addPtr(NULL);   // length
-
-  return 1;
-}
-
-int offsetElbow::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
-
-  ptrList *l = new ptrList(1);
-  l->addPtr(0);          // gearbox depends on motor (param 0)
-
-  depTab.addPtr(NULL);   // motor
-  depTab.addPtr(l);      // gearbox
-  depTab.addPtr(NULL);   // material
-  depTab.addPtr(NULL);   // o.d.
-  depTab.addPtr(NULL);   // wall thickness
-  depTab.addPtr(NULL);   // offset distance
-
-  return 1;
-}
-
-paramSpec * prismaticBeam2M::getParamSpec(void) const {
-  static paramSpec specs[] = {
-    { "sel-motor",     "motor selection (int)",    0.0, NULL, NULL },
-    { "sel-gearbox",   "gearbox selection (int)",  0.0, NULL, NULL },
-    { "sel-leadscrew", "leadScrew selection (int)", 0.0, NULL, NULL },
-    { "sel-material",  "material selection (int)", 0.0, NULL, NULL },
-    { "out-width",     "outer width (m)",          0.3, NULL, NULL },
-    { "wall-thick",    "wall thickness (m)",       0.1, NULL, NULL },
-    { "length",        "overall-length (m)",       1.0, NULL, NULL },
-    { NULL, NULL, 0.0, NULL, NULL }
-  };
-  return specs;
-}
-
-connectorSpec * prismaticBeam2M::getConnectorSpec(void) const {
-  static connectorSpec specs[] = {
-    { "connector-1", "connector to base of first joint link (??)" },
-    { "connector-2", "connector to end of second joint link (??)" },
-    { NULL, NULL }
-  };
-  return specs;
-}
-
-int prismaticBeam2M::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
-
-  ptrList *l = new ptrList(1);
-  l->addPtr(0);          // gearbox depends on motor (param 0)
-
-  depTab.addPtr(NULL);   // motor
-  depTab.addPtr(l);      // gearbox
-  depTab.addPtr(NULL);   // lead screw
-  depTab.addPtr(NULL);   // material
-  depTab.addPtr(NULL);   // outer width
-  depTab.addPtr(NULL);   // wall thickness
-  depTab.addPtr(NULL);   // length
-
-  return 1;
-}
-
-paramSpec * prismaticBeam3M::getParamSpec(void) const {
-  static paramSpec specs[] = {
-    { "sel-motor",     "motor selection (int)",
-      0.0, NULL, NULL, "rotaryActuator" },
-    { "sel-gearbox",   "gearbox selection (int)",
-      0.0, NULL, NULL, "gearBox" },
-    { "sel-leadscrew", "leadScrew selection (int)",
-      0.0, NULL, NULL, "leadScrew" },
-    { "sel-material",  "material selection (int)",
-      0.0, NULL, NULL, "material" },
-    { "out-width",     "outer width (m)",    0.3, NULL, NULL, NULL },
-    { "wall-thick",    "wall thickness (m)", 0.1, NULL, NULL, NULL },
-    { "length",        "overall-length (m)", 1.0, NULL, NULL, NULL },
-    { NULL, NULL, 0.0, NULL, NULL, NULL }
-  };
-  return specs;
-}
-
-connectorSpec * prismaticBeam3M::getConnectorSpec(void) const {
-  static connectorSpec specs[] = {
-    { "connector-1", "connector to base of first joint link (??)" },
-    { "connector-2", "connector to end of third joint link (??)" },
-    { NULL, NULL }
-  };
-  return specs;
-}
-
-int prismaticBeam3M::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
-
-  ptrList *l = new ptrList(1);
-  l->addPtr(0);          // gearbox depends on motor (param 0)
-
-  depTab.addPtr(NULL);   // motor
-  depTab.addPtr(l);      // gearbox
-  depTab.addPtr(NULL);   // lead screw
-  depTab.addPtr(NULL);   // material
-  depTab.addPtr(NULL);   // outer width
-  depTab.addPtr(NULL);   // wall thickness
-  depTab.addPtr(NULL);   // length
-
-  return 1;
-}
-
-paramSpec * prismaticTube::getParamSpec(void) const {
-  static paramSpec specs[] = {
-    { "sel-motor",     "motor selection (int)",
-      0.0, NULL, NULL, "rotaryActuator" },
-    { "sel-gearbox",   "gearbox selection (int)",
-      0.0, NULL, NULL, "gearBox" },
-    { "sel-leadscrew", "leadScrew selection (int)",
-      0.0, NULL, NULL, "leadScrew" },
-    { "sel-material",  "material selection (int)",
-      0.0, NULL, NULL, "material" },
-    { "out-width",     "outer width (m)",    0.3, NULL, NULL, NULL },
-    { "wall-thick",    "wall thickness (m)", 0.1, NULL, NULL, NULL },
-    { "length",        "overall-length (m)", 1.0, NULL, NULL, NULL },
-    { NULL, NULL, 0.0, NULL, NULL, NULL }
-  };
-  return specs;
-}
-
-connectorSpec * prismaticTube::getConnectorSpec(void) const {
-  static connectorSpec specs[] = {
-    { "connector-1", "connector to base of first joint link (??)" },
-    { "connector-2", "connector to end of third joint link (??)" },
-    { NULL, NULL }
-  };
-  return specs;
-}
-
-int prismaticTube::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
-
-  ptrList *l = new ptrList(1);
-  l->addPtr(0);          // gearbox depends on motor (param 0)
-
-  depTab.addPtr(NULL);   // motor
-  depTab.addPtr(l);      // gearbox
-  depTab.addPtr(NULL);   // lead screw
-  depTab.addPtr(NULL);   // material
-  depTab.addPtr(NULL);   // outer diameter
-  depTab.addPtr(NULL);   // wall thickness
-  depTab.addPtr(NULL);   // length
-
-  return 1;
-}
-
+//////////////////////////////////////////////////////////////////////
+// 
+// driveMotor
+// 
+//////////////////////////////////////////////////////////////////////
 int driveMotor::createGeometry(module::handedness which) {
   // the only difference between driveMotor and inlineRevolute2 is that
   // the driveMotor has no joint limits, while inlineRevolute2 does.
@@ -2173,3 +2229,183 @@ int driveMotor::createGeometry(module::handedness which) {
 
   return 1;
 }
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// fileBasedJoint
+//
+//////////////////////////////////////////////////////////////////////
+int fileBasedJoint::createGeometry(handedness which) {
+  int i, j;
+  const component *temp;
+  part *p[2];
+  int errors = 0;
+
+  GET_COMPONENT(geo[0], fileGeometry, 0);
+  GET_COMPONENT(geo[1], fileGeometry, 1);
+  GET_COMPONENT(act, rotaryActuator, 2);
+  GET_COMPONENT(gbx, gearBox, 3);
+  GET_COMPONENT(mat, material, 5);
+  useAuxGbx = getParam(6)->ival ? 1 : 0;
+  amin = getParam(9)->val;
+  amax = getParam(10)->val;
+
+  lim.computeLimits(&act, &gbx);
+  if (useAuxGbx) {
+    GET_COMPONENT(auxGbx, gearBox, 4);
+    lim.addStage(&auxGbx);
+  } else auxGbx = gbx;
+
+  if (errors) {
+    logError("fileBasedJoint::createGeometry");
+    logPrintf("  failed to read 1 or more components\n");
+    return 0;
+  }
+
+  as = new assembly;
+
+  //
+  // create parts and add geometry
+  //
+  for (j = 0; j < 2; j++) {
+    p[j] = new part;
+
+    if (geo[j].mpolys) {
+      for (i = 0; i < geo[j].mpolys->n; i++) {
+	p[j]->addMPoly(new mpoly(*(mpoly *)geo[j].mpolys->el(i)));
+      }
+    } else {
+      logError("fileBasedJoint::createGeo[J]metry");
+      logPrintf("  geometry component does not have an mpoly list\n");
+      return 0;
+    }
+
+    if (geo[j].bpolys) {
+      for (i = 0; i < geo[j].bpolys->n; i++) {
+	p[j]->addBPoly(new mpoly(*(mpoly *)geo[j].bpolys->el(i)));
+      }
+    } 
+    
+    if (geo[j].dpolys) {
+      for (i = 0; i < geo[j].dpolys->n; i++) {
+	p[j]->addDPoly(new mpoly(*(mpoly *)geo[j].dpolys->el(i)));
+      }
+    } 
+
+    as->addPart(p[j]);
+    if (geo[j].frames) {
+      for (i = 0; i < geo[j].frames->n; i++) {
+	connector *c = new connector(p[j], i);
+	c->frame = *(tmatrix *)(geo[j].frames->el(i));
+      }
+    } else {
+      logError("fileBasedJoint::createGeometry");
+      logPrintf("  part %d must have at least 1 frame defined\n");
+      return 0;
+    }
+  }
+
+  //
+  // get connectors for joints
+  //
+
+  int cidx1 = getParam(7)->ival;
+  int cidx2 = getParam(8)->ival;
+  
+  if (cidx1 < 0) cidx1 = 0;
+  if (cidx1 > p[0]->numConnectors()-1) cidx1 = p[0]->numConnectors()-1;
+
+  if (cidx2 < 0) cidx2 = 0;
+  if (cidx2 > p[1]->numConnectors()-1) cidx2 = p[1]->numConnectors()-1;
+
+  connector *c1 = p[0]->getConnector(cidx1);
+  connector *c2 = p[1]->getConnector(cidx2);
+
+  joint *jt = new joint(c1, c2, 0, joint::REVOLUTE, errors, this);
+  if (amin < amax) {
+    jt->limits[0] = 1;
+    jt->min(0) = amin*DEG2RAD;
+    jt->max(0) = amax*DEG2RAD;
+  } else {
+    jt->limits[0] = 0;
+  }
+  jt->dryFriction(0) = lim.dryFriction;
+  jt->viscousFriction(0) = lim.damping;
+  jt->inertia(0) = lim.actI;
+
+  as->root = p[0];
+
+  for (j = 0; j < 2; j++) {
+    for (i = 0; i < p[j]->numConnectors(); i++) {
+      connector *c = p[j]->getConnector(i);
+      if (!c->getConnection()) {
+	logPrintf("*** adding part %d connector %d\n", j, i);
+	as->addConnector(c);
+      }
+    }
+  }
+
+  assignConnectorIDs();
+  _numConnectors = as->connectors->n;
+
+  return 1;
+}
+
+paramSpec *fileBasedJoint::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-geometryFile1",     "fileGeometry selection for part 1 (int)",
+      0.0, NULL, NULL, "fileGeometry" },
+    { "sel-geometryFile2",     "fileGeometry selection for part 2 (int)",
+      0.0, NULL, NULL, "fileGeometry" },
+    { "sel-motor",     "motor selection (int)",
+      0.0, NULL, NULL, "rotaryActuator" },
+    { "sel-gearbox",   "gearbox selection (int)",
+      0.0, NULL, NULL, "gearBox" },
+    { "sel-aux-gearbox",   "aux gearbox selection (int)",
+      0.0, NULL, NULL, "gearBox" },
+    { "sel-material",  "material selection (int)",
+      0.0, NULL, NULL, "material" },
+    { "use-aux-gbx",  "use aux gearbox? (1/0)", 0.0, NULL, NULL, NULL },
+    { "frame-idx-1",  "index for part 1 joint frame (int)", 0.0, 
+      NULL, NULL, NULL },
+    { "frame-idx-2",  "index for part 2 joint frame (int)", 0.0, 
+      NULL, NULL, NULL },
+    { "joint-min",    "joint min angle (deg)", -180.0, NULL, NULL, NULL },
+    { "joint-max",        "joint max angle (deg)", 180.0, NULL, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL, NULL }
+  };
+  return specs;
+}
+
+connectorSpec * fileBasedJoint::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "connector-1", "connector to first part" },
+    { "connector-2", "connector to second part" },
+    { NULL, NULL }
+  };
+  return specs;
+}
+
+int fileBasedJoint::initializeDependencyTable(void) {
+  logPrintf("depTab.n: %d\n", depTab.n);
+  if (depTab.n > 0) return 0;
+
+  ptrList *l = new ptrList(1);
+  l->addInt(2);          // gearbox depends on motor (param 0)
+
+  depTab.addPtr(NULL);   // geometry 1
+  depTab.addPtr(NULL);   // geometry 2
+  depTab.addPtr(NULL);   // motor
+  depTab.addPtr(l);      // gearbox
+  depTab.addPtr(NULL);   // aux gearbox
+  depTab.addPtr(NULL);   // material
+  depTab.addPtr(NULL);   // use aux gearbox?
+  depTab.addPtr(NULL);   // frame 1
+  depTab.addPtr(NULL);   // frame 2
+  depTab.addPtr(NULL);   // joint angle min
+  depTab.addPtr(NULL);   // joint angle max
+
+  return 1;
+}
+
