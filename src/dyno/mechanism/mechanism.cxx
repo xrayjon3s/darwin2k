@@ -1384,8 +1384,8 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
 
   if (dynamicVerboseLevel >= SO_DEBUG) {
     logPrintf("\n\n##############################\n");
-    logPrintf("\nmechanism %p::evaluateEquations: dynamicsDirty = %d\n",
-	      this, dynamicsDirty);
+    logPrintf("\nmechanism::evaluateEquations: dynamicsDirty = %d\n",
+	      dynamicsDirty);
     logPrintf("\n##############################\n\n");
   }
 

@@ -25,6 +25,8 @@
 #include <dynoSvals.h>
 #include <dynoSvOps.h>
 
+#define DYNO_SVAL_CHECKS 0
+
 void setflags(char *flags, int n) {
   for (int i = 0; i < n; i++) flags[i] = 1;
 }
@@ -180,6 +182,25 @@ int svScalar::resize(int newSize) {
   return retval;
 }
 
+
+void svScalar::set(double d) {
+  bzero(v+1, (n-1)*sizeof(double)); 
+  bzero(flags, n*sizeof(char));
+  v[0] = d;
+  flags[0] = 1;
+  vars[0] = 0;
+  vars[1] = -1;
+  vcnt = 1;
+}
+
+void svScalar::clear(void) {
+  bzero(v, n*sizeof(double)); 
+  bzero(flags, n*sizeof(char));
+  vars[0] = -1;
+  vcnt = 0;
+}
+
+
 svTriple::svTriple(int N) {
   max = n = N;
   if (n > 0) {

@@ -23,21 +23,6 @@
 #ifndef INCdynoSvOps_h
 #define INCdynoSvOps_h
 
-inline void svScalar::set(double d) {
-  bzero(v+1, (n-1)*sizeof(double)); 
-  bzero(flags, n*sizeof(char));
-  v[0] = d;
-  flags[0] = 1;
-  vars[0] = 0;
-  vars[1] = -1;
-}
-
-inline void svScalar::clear(void) {
-  bzero(v, n*sizeof(double)); 
-  bzero(flags, n*sizeof(char));
-  vars[0] = -1;
-}
-
 inline svScalar &operator+(svScalar &a, double &b) {
   return *new svScalarAddition(&a, &b, 1);
 }

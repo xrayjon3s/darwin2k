@@ -54,7 +54,7 @@ dynamicSystem::~dynamicSystem(void) {
 //
 //////////////////////////////////////////////////////////////////////
 int dynamicSystem::readParams(paramParser *p) {
-  const char *solverContext;
+  const char *solverContext = NULL;
   int useDynamicSimulation = 1;
   double maxDt;
 

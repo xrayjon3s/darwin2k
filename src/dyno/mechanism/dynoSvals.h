@@ -35,8 +35,6 @@
 // enabled (a bunch of printfs and a slight performance hit) or 0 if not
 #define DYNO_SVAL_DEBUG 0   
 
-#define DYNO_SVAL_CHECKS 1
-
 class triple;
 class matrix;
 class ptrList;
@@ -117,13 +115,14 @@ protected:
   }
 
 public:
-  int n, max, dirty, myMem;
+  int n, max, dirty, myMem, vcnt;
   const char *name;
   char *flags;
   int *vars;
 
   svAtom(void) { 
     refCnt = 0; dirty = 1; name = NULL; flags = NULL; vars = NULL;
+    vcnt = 0;
   }
 
   int numRefs(void) { return refCnt; }
@@ -156,8 +155,13 @@ public:
     if (!flags) {
       logPrintf("<nil>");
     } else {
-      for (int i = 0; i < n; i++) {
+      int i;
+      for (i = 0; i < n; i++) {
 	logPrintf("%d", flags[i]);
+      }
+      logPrintf("\n   vars: ");
+      for (i = 0; i < vcnt; i++) {
+	logPrintf("%d ", vars[i]);
       }
     }
     logPrintf("\n");
@@ -185,6 +189,7 @@ public:
     if (flags) {
       bzero(flags, n*sizeof(char)); 
       vars[0] = -1;
+      vcnt = 0;
     }
   }
   void copyFlags(svAtom *s) {
@@ -249,8 +254,8 @@ public:
 
   svScalar(int N = 0);
 
-  inline void set(double d);
-  inline void clear(void);
+  void set(double d);
+  void clear(void);
   virtual void printVal(void);
   virtual int resize(int newSize);
   double collapse(vector &acc, int addConst = 1);
@@ -434,6 +439,7 @@ public:
       s->unref(); 
     }
     s = &other; s->ref(); v = other.v; flags = other.flags; vars = other.vars;
+    vcnt = other.vcnt;
     return *this;
   }
 
@@ -466,6 +472,7 @@ public:
     if (s) {
       flags = s->flags;
       vars = s->vars;
+      vcnt = s->vcnt;
     }
     computeVars();
     return retval;
