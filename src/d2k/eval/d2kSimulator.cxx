@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kSimulator.cxx,v 1.9 2002/01/27 06:38:34 xrayjones Exp $
+//   $Id: d2kSimulator.cxx,v 1.10 2002/01/27 06:51:04 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kSimulator.cxx,v $
+//   Revision 1.10  2002/01/27 06:51:04  xrayjones
+//   Misc updates
+//
 //   Revision 1.9  2002/01/27 06:38:34  xrayjones
 //   Lots of changes for multi-cfg stuff
 //
@@ -249,6 +252,7 @@ int d2kSimulator::init(ptrList *Cfgs) {
 	logError("d2kSimulator::init()");
 	logPrintf("  configuration::init() failed for cfg %d.\n", i);
       }
+      theSimParser.popContext();
       return 0;
     }
 
@@ -268,6 +272,7 @@ int d2kSimulator::init(ptrList *Cfgs) {
       printComponents(c);
       printLimits(c);
     }
+    theSimParser.popContext();
   }
 
   for (i = 0; i < d2kComponents.n; i++) {
