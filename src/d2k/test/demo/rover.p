@@ -65,7 +65,7 @@ float backgroundB = 1.0;
 #d2kSimulator
 int verboseLevel = 1;
 double maxRealtime = 120.0;
-double simTimeout = 20.0;  
+double simTimeout = 22.0;  
 int startPaused = 1;
 double dt = 0.03;
 int recordFrames = 0;
@@ -94,11 +94,11 @@ double driveKvt = 2;
 double driveKvi = 0.1;
 double driveMaxAcc = 6.28;
 
-double steeringKp = 80;
+double steeringKp = 40;
 double steeringKv = 10;
 double steeringKi = 10.0;
-double steeringKvt = 10.0;
-double steeringKat = 5.0;
+double steeringKvt = 5.0;
+double steeringKat = 2.0;
 double steeringThresh = 8.0;
 
 /**********************************************************************/
