@@ -15,7 +15,7 @@ inline const connector *module::getConnector(int i) const {
   return as->getConnector(i); 
 }
 
-inline int configuration::baseIsMobile(void) {
+inline int configuration::baseIsMobile(void) const {
   return (base->isBase() && (baseType != baseModule::FIXED_BASE) 
 	  && (mode != CHAINS_ONLY));
 }

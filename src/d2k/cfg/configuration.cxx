@@ -542,7 +542,7 @@ void configuration::allocateCommands(void) {
   }
 }
 
-void configuration::computeJacobian(void) {
+int configuration::computeJacobian(void) {
   int pt, row;
   endPointRec *endPt;
   serialChain *c;
@@ -562,7 +562,11 @@ void configuration::computeJacobian(void) {
       if (c->joints->n < 1) continue;
       
       // compute Jacobian
-      c->computeJacobian(*J, endPt->l, endPt->xworld, row, 1);
+      if (!c->computeJacobian(*J, endPt->l, endPt->xworld, row, 1)) {
+	logError("configuration::computeJacobian");
+	logPrintf("  serialChain::computeJacobian failed\n");
+	return 0;
+      }
     }
 
     // if base is mobile, add block for base
@@ -588,9 +592,11 @@ void configuration::computeJacobian(void) {
     // move to next row for next endpoint
     row += endpointDOFs;
   }
+
+  return 1;
 }
 
-void configuration::computeJacobian(matrix &Jc, serialChain *c,
+int configuration::computeJacobian(matrix &Jc, serialChain *c,
 				    link *l, const triple &xlink, 
 				    int includeRotations) {
   if (includeRotations) {
@@ -608,7 +614,11 @@ void configuration::computeJacobian(matrix &Jc, serialChain *c,
     if (c->joints->n < 1) continue;
       
     // compute Jacobian
-    c->computeJacobian(Jc, l, xworld, 0, includeRotations); 
+    if (!c->computeJacobian(Jc, l, xworld, 0, includeRotations)) {
+      logError("configuration::computeJacobian");
+      logPrintf("  serialChain::computeJacobian failed\n");
+      return 0;
+    }
   }
 
   // if base is mobile, add block for base
@@ -617,13 +627,19 @@ void configuration::computeJacobian(matrix &Jc, serialChain *c,
       baseModule *b = (baseModule *)base;
 
       // compute Jacobian	
-      b->computeJacobian(Jc, l, xworld, includeRotations);
+      if (!b->computeJacobian(Jc, l, xworld, includeRotations)) {
+	logError("configuration::computeJacobian");
+	logPrintf("  baseModule::computeJacobian failed\n");
+	return 0;
+      }
     } else {
       // moving chains only, so need to zero the base's block
       Jc.clearBlock(0, 0, includeRotations ? 6 : 3, 
 		    getBlock(0)->width);
     }
   }
+
+  return 1;
 }
 
 void configuration::computeLimitGradient(vector &v) const {

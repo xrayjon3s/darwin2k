@@ -1070,7 +1070,7 @@ public:
   motionMode getMotionMode(void) const { return mode; }
 
   /// returns 1 if the base is mobile, or 0 if not
-  inline int baseIsMobile(void);
+  inline int baseIsMobile(void) const;
 
   //##############################
   /// @name kinematics
@@ -1084,11 +1084,11 @@ public:
   int setPayload(int toolIndex, payload *pl);
   int setPayload(endPointRec *pt, payload *pl);
   /// computes the jacobian for the configuration, storing it in J
-  void computeJacobian(void);
+  int computeJacobian(void);
 
   /// computes the jacobian for the specified chain
-  void computeJacobian(matrix &Jc, serialChain *c, link *l, 
-		       const triple &xlink, int includeRotations);
+  int computeJacobian(matrix &Jc, serialChain *c, link *l, 
+		      const triple &xlink, int includeRotations);
 
   void setChainCost(double c);
   void setBaseCost(double c);
