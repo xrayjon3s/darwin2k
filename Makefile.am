@@ -41,6 +41,8 @@ dist-hook: doc++
 	find $(distdir) \( -name core -o -name *spew* \) -exec rm -i {} \;
 	mkdir $(distdir)/p
 	cp -r $(srcdir)/p $(distdir)
+	mkdir $(distdir)/macros
+	cp -r $(srcdir)/macros $(distdir)
 	mkdir $(distdir)/scripts
 	cp -r $(srcdir)/scripts $(distdir)
 	cp -r $(D2K_HTMLBUILDDIR) $(distdir)
