@@ -56,7 +56,7 @@ It should be easily portable to any UNIX platform.  In order to fully utilize
 Darwin2K, you will need a few other packages: 
 
 - Either OpenGL, MesaGL, or OpenInventor 
-- Xforms
+- Xforms (0.88 or newer, to be safe; doesn't work w/ 0.81 anyway)
 - RTC (Real-Time Communications, an IPC library)
 - lex and yacc (or equivalent, e.g. flex & bison; most unix systems should
   have these) 
