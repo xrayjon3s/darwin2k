@@ -11,12 +11,16 @@ int loadDynamicLib(const char *lib, const char *funcName) {
   char *error;
 
 #ifdef D2KMODULEDIR  
+  if ( lib[0] == '/' ) {
+    // lib is an absolue path name
+    strncpy(fullpath, lib, 1024);
+  } else {
 #if 0
-  // FIX ME
-  snprintf (fullpath, 1024, "%s/%s", D2KMODULEDIR, lib);
+    // FIX ME
+    snprintf (fullpath, 1024, "%s/%s", D2KMODULEDIR, lib);
 #endif
-  sprintf (fullpath, "%s/%s", D2KMODULEDIR, lib);
-  
+    sprintf (fullpath, "%s/%s", D2KMODULEDIR, lib);
+  }
   printf("loading %s (%s)\n", lib, fullpath);
 #else
   strncpy(fullpath, lib, 1024);
