@@ -202,17 +202,16 @@ int mechanism::allocateMatrices(void) {
   Minv.resize(numDOFs, numDOFs);
   T.resize(numDOFs);
   acc.resize(numDOFs);
+  vel.resize(numDOFs);
   V.resize(numDOFs);
 
-  T = V = acc = 0;
+  T = V = acc = vel = 0;
   M = 0;
 
   if (parent) {
     systemVel = parent->systemVel;
     systemAcc = parent->systemAcc;
   } else {
-    if (systemVel) systemVel->resize(systemDOFs);
-    else systemVel = new vector(systemDOFs);
 
     if (numChildren() > 0) {
       // need to allocate Ms, Ts, etc.
@@ -236,6 +235,7 @@ int mechanism::allocateMatrices(void) {
 	Vs->resize(systemDOFs);
 	Ts->resize(systemDOFs);
 	systemAcc->resize(systemDOFs);
+	systemVel->resize(systemDOFs);
       } else {
 	// haven't allocated them yet; do it now
 	Ms = new matrix(systemDOFs, systemDOFs);
@@ -243,6 +243,7 @@ int mechanism::allocateMatrices(void) {
 	Vs = new vector(systemDOFs);
 	Ts = new vector(systemDOFs);
 	systemAcc = new vector(systemDOFs);
+	systemVel = new vector(systemDOFs);
       }
       systemVarsAllocated = 1;
       *Ms = 0;
@@ -250,6 +251,7 @@ int mechanism::allocateMatrices(void) {
       *Vs = 0;
       *Ts = 0;
       *systemAcc = 0;
+      *systemVel = 0;
     } else {
       // no children; just set pointers appropriately
       Ms = &M;
@@ -257,6 +259,7 @@ int mechanism::allocateMatrices(void) {
       Ts = &T;
       Vs = &V;
       systemAcc = &acc;
+      systemVel = &vel;
     }
   }
 
@@ -886,11 +889,11 @@ void mechanism::printPose(void) {
 //
 //////////////////////////////////////////////////////////////////////
 int mechanism::freeMatrices(void) {
-  if (systemVel && !parent) delete systemVel;
   if (systemVarsAllocated) {
+    if (systemVel) delete systemVel;
     if (systemAcc) delete systemAcc;
     if (Ms) delete Ms;
-    if (Minvs) delete Minvs;
+    if (Minvs && Minvs != &Minv) delete Minvs;
     if (Vs) delete Vs;
     if (Ts) delete Ts;
   }
@@ -2450,6 +2453,8 @@ int mechanism::updateMechFromSystemVel(void) {
     break;
   }
 
+  systemVel->getSlice(offset, vel);
+
   for (i = 0; i < numJoints(); i++) {
     joint *jt = getJoint(i);
     bcopy(&systemVel->elem(offset+start), jt->vel.elem(), 
@@ -2510,6 +2515,8 @@ int mechanism::updateSystemVelFromMech(void) {
   for (i = 0; i < numChildren(); i++) {
     retval &= getChild(i)->updateSystemVelFromMech();
   }
+
+  systemVel->getSlice(offset, vel);
 
   return 1;
 }

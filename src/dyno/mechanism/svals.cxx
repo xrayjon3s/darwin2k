@@ -130,7 +130,6 @@ svScalar::svScalar(int N) {
 svScalar::~svScalar(void) {
   if (myMem) {
     if (v) {
-      //logPrintf("svScalar::~svScalar:: deleting %p (v)\n", v);
       delete [] v;
     }
   }
@@ -176,8 +175,7 @@ int svScalar::resize(int newSize) {
       bzero(newV, newSize*sizeof(double));
       if (v) {
 	bcopy(v, newV, n*sizeof(double));
-	//logPrintf("svScalar::resize: deleting %p (v)\n", v);
-	// delete [] v;  
+	 delete [] v;  
       }
       v = newV;
       //logPrintf("svScalar::resize: allocating v = %p\n", newV);
@@ -190,12 +188,10 @@ int svScalar::resize(int newSize) {
 
       if (flags) {
 	bcopy(flags, newFlags, n*sizeof(char));
-	//logPrintf("svScalar::resize: deleting %p (flags)\n", flags);
-	//delete [] flags;
+	delete [] flags;
       }
       if (vars) {
 	delete [] vars;
-	//logPrintf("svScalar::resize: deleting %p (vars)\n", vars);
       }
       flags = newFlags;
       vars = newVars;
@@ -259,7 +255,6 @@ svTriple::svTriple(int N) {
 
 svTriple::~svTriple(void) {
   if (myMem && n > 0) {
-    //logPrintf("svTriple::~svTriple: deleting %p (v[0])\n", v[0]);
     delete [] v[0];  // other v's are pointers into same mem
   }
   n = -1;
@@ -279,7 +274,6 @@ int svTriple::resize(int newSize) {
 	bcopy(v[0], newV, n*sizeof(double));
 	bcopy(v[1], newV+newSize, n*sizeof(double));
 	bcopy(v[2], newV+newSize*2, n*sizeof(double));
-	//logPrintf("svTriple::resize: deleting %p (v[0])\n", v[0]);
 	delete [] v[0];
       }
       v[0] = newV;
@@ -294,9 +288,7 @@ int svTriple::resize(int newSize) {
 
       if (flags) {
 	bcopy(flags, newFlags, n*sizeof(char)); 
-	//logPrintf("svTriple::resize: deleting %p (flags)\n", flags);
 	delete [] flags;
-	//logPrintf("svTriple::resize: deleting %p (vars)\n", vars);
 	delete [] vars;
       }
       flags = newFlags;
@@ -444,7 +436,6 @@ int svTripleResult::set(svTriple *other) {
       svAtom *stemp = (svAtom *)(p->list[i]);
       stemp->unref();  
     }
-    //logPrintf("svTripleResult::set: deleting %p (p)\n", p);
     delete p;
     p = NULL;
   }
@@ -453,15 +444,12 @@ int svTripleResult::set(svTriple *other) {
     // currently using own memory; must delete it now since we'll
     // just point to other's memory in the future
     if (flags) {
-      //logPrintf("svTrileResult::set:  deleting %p (flags)\n", flags);
       delete [] flags;
     }
     if (v[0]) {
-      //logPrintf("svTripleResult::set:  deleting %p (v[0])\n", v[0]);
       delete [] v[0];   // other v's are pointers into same mem
     }
     if (vars) {
-      //logPrintf("svTripleResult::set:  deleting %p (vars)\n", vars);
       delete [] vars;
     }
     v[0] = v[1] = v[2] = NULL;
@@ -936,10 +924,8 @@ svTripleResult::~svTripleResult(void) {
 #endif
       stemp->unref();  
     }
-    //logPrintf("~svTripleResult: deleting %p (p)\n", p);
     delete p;
     if (signs) {
-      //logPrintf("~svTripleResult: deleting %p (signs)\n", signs);
       delete signs;
     }
   } 

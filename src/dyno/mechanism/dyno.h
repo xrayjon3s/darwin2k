@@ -1394,6 +1394,9 @@ public:
    */
   vector acc; 
 
+  /* the mechanism's velocity vector.  */
+  vector vel;
+
   /// The system torque vector for parent mechanisms
   vector *Ts;
 

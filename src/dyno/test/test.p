@@ -1,4 +1,4 @@
-double endTime = 10.0;
+double endTime = 2.0;
 int whichTest = 4;
 
 #dynamicSystem
