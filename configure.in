@@ -61,7 +61,7 @@ AC_SUBST(GLTESTPROGS)
 AC_SUBST(PMFORMPROGS)
 # Used in src/dyno/test/Makefile.am
 AC_SUBST(DYNTESTPROGS)
-if test none '!=' "$D2K_FORMS_LIBS"; then 
+if test "$enable_xforms"; then 
     LIBEVALDISPGL=libevalDispGL.a
     EVSTANDALONEGL=evStandaloneGL
     LIBSYNGLDISP=libsynGLDisp.a
@@ -92,7 +92,7 @@ AC_SUBST(RTCPMPROGS)
 
 if test x$with_rtc '!=' xno; then
     RTCEVALUATOR=evaluator
-    if test none '!=' "$D2K_FORMS_LIBS"; then 
+    if test "$enable_xforms"; then 
 	RTCEVALUATORGL=evaluatorGL
 	RTCPMPROGS="pm handOfGod"
     fi
@@ -167,10 +167,10 @@ AC_OUTPUT([darwin2k-config
  src/d2k/test/d2k-demos
 ])
 
-if test none '=' "$D2K_FORMS_LIBS"; then
-    echo "--- Configured *not* to build XForms/OpenGL targets ---"
-else
+if test "$enable_xforms"; then
     echo "--- Configured to build XForms/OpenGL targets ---"
+else
+    echo "--- Configured *not* to build XForms/OpenGL targets ---"
 fi
 if test x$with_rtc '=' xno; then
     echo "--- Configured *not* to build RTC-dependent targets ---"
