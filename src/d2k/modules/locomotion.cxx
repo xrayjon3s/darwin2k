@@ -157,7 +157,7 @@ int sphericalWheel::createGeometry(module::handedness which) {
   double density = surfaceDensity*3/radius;
 
   part *p = createSpherePart(radius, density, 9, 16, 
-			     G_ORANGE1);
+			     G_ORANGE1, G_ORANGE2);
   as = new assembly;
   as->addPart(p);
   as->root = p;

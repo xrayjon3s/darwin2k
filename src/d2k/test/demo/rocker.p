@@ -1,7 +1,7 @@
 char evalType[80] = "evaluator";
 double dynoJointVelTol = 0.05;
 
-
+int addJointLimitConstraints = 0;
 int useDisplay = 1;
 double endTime = 20.0;
 

@@ -166,10 +166,6 @@ int configuration::instantiate(void) {
 
   base = module::instantiate(getPrototype(0), module::RIGHT);
 
-  if (base->isBase()) {
-    baseType = getBase()->baseType;
-  } else baseType = baseModule::FIXED_BASE;
-  
   if (!base) {
     if (verboseLevel >= SO_ERRORS) {
       logError("configuration::instantiate");
@@ -178,6 +174,10 @@ int configuration::instantiate(void) {
     return 0;
   }
 
+  if (base->isBase()) {
+    baseType = getBase()->baseType;
+  } else baseType = baseModule::FIXED_BASE;
+  
   for (j = 0; j < base->as->numParts(); j++) {
     base->as->getPart(j)->owner = base;
   }

@@ -344,7 +344,8 @@ part *createDiscPart(double radius, double thickness, double density,
 }
 
 part *createSpherePart(double radius, double density,
-		       int numRings, int numFacets, const float *color) {
+		       int numRings, int numFacets, const float *color1,
+		       const float *color2) {
   int i, j;
   double theta, phi, z, r2;
 
@@ -379,6 +380,8 @@ part *createSpherePart(double radius, double density,
       f[k].narr[1] = normalize(vert[f[k].indices[1]]);
       f[k].narr[2] = normalize(vert[f[k].indices[2]]);
       f[k].narr[3] = normalize(vert[f[k].indices[3]]);
+      if (j%2) f[k].setColor(DEFAULT(color1));
+      else f[k].setColor(DEFAULT(color2));
     }
   }
   
@@ -387,7 +390,6 @@ part *createSpherePart(double radius, double density,
   poly->pts = vert;
   poly->faces = f;
   poly->density = density;
-  poly->setColor(DEFAULT(color));
 
   part *wheel = new part;
   wheel->addMPoly(poly);
