@@ -1,23 +1,16 @@
-- when finding legal time step, call checkViolations() immediately after
-setting state
-  - can we just treat the final derivative from RK4 as stateDot, and then
-    search with (origState + dt*stateDot) for legal state?
 ----------------------------------------------------------------------
 solver stuff
-- ds->update() gets called every sim update
-- change ds controller stuff to "timed update" paradigm (i.e. not nec.
-  control)
-  - can return a flag indicating if some important thing changed
-- save dt and then restore when taking a time step to reach
-  ds's deadline
+** ds->update() gets called every sim update
+**  save dt and then restore when taking a time step to reach
+    ds's deadline
+-- change ds controller stuff to "timed update" paradigm (i.e. not nec.
+   control)
+   -- can return a flag indicating if some important thing changed
 
 
 ----------------------------------------------------------------------
 mechanism
-- check:
-  - matrix allocation
-  - equation allocation
-- locking joints:
+** locking joints:
   - store at joint?
   - store for each mech?
   - store for each system?
@@ -36,22 +29,18 @@ mechanism
 
 ----------------------------------------------------------------------
 dynamicSystem
+** hooks for controller
 - switch over to scheduled updates for components
 
 ----------------------------------------------------------------------
 testing:
 - planar base, planar joints
-- addJointConstraints
 - figure out spring strangeness--just need to check 0-crossings?
 
 - multi-link mechanisms:
   - 1 planar joint
-  - locking joints
+  ** locking joints
 
-- simulate a single, multi-link mechanism w/ constraints
-  - check that constraint adding/removing has correct effects on
-    matrix/vector sizes
-  
 - simulate two single-link mechanisms
   - add a constraint between them
   - remove the constraint
@@ -77,6 +66,6 @@ testing:
   - add 2-way
   - add internal
 
-- single mechanism with controller
+** single mechanism with controller
 - multiple mechanisms with controllers
 
