@@ -18,7 +18,7 @@ int patchVerboseLevel = SO_ERRORS;
 int patchWriteFiles = 0;
 int patchDebugCount = 0;
 int patchBreakpoint = -1;
-int patchAverageNormals = 1;
+int patchAverageNormals = 2;
 
 void writePatches(int fileIdx, ptrList *patches, tmatrix *wtw);
 
@@ -242,7 +242,7 @@ int intersectionsTouch(intersection *i1, intersection *i2) {
 }
 
 int patchesOverlap(contactPatch *p1, contactPatch *p2) {
-  if (p1->a1 < p1->a2) {
+  if (p1->a1 <= p1->a2) {
     // p1 is simple interval
     if ((p2->a1 >= p1->a1-pointAngThresh && 
 	 p2->a1 <= p1->a2+pointAngThresh) ||
@@ -287,6 +287,7 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
 
   if (patchVerboseLevel >= SO_DEBUG) {
     logPrintf("\n\n---------computeWheelContacts----------\n");
+    logPrintf("  wheel: %d\n", wm->ref);
     logPrintf("triangle intersections: %d\n", cdoi->triIntersections.n);
   }
   if (patchWriteFiles > 0) writeIntersections(NULL, NULL, NULL, 1, 
@@ -395,10 +396,17 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
 	  }
 	}
 	if (!candidate || !candidate->e1) continue; // closed patch
-	if (candidate->a1 > current->a2 + pointDistThresh &&
-	    (!wraps || candidate->a1 < current->a1)) {
+	if ((candidate->a1 > current->a2 + pointAngThresh &&
+	    (!wraps || candidate->a1 < current->a1))) {
 	  if (patchVerboseLevel >= SO_DEBUG) {
 	    logPrintf("# out of interval: %.3f > %.3f\n", candidate->a1,
+		      current->a2);
+	  }
+	  break;
+	}
+	if (candidate->a2 < current->a1 && !wraps) {
+	  if (patchVerboseLevel >= SO_DEBUG) {
+	    logPrintf("# [2] out of interval: %.3f > %.3f\n", candidate->a1,
 		      current->a2);
 	  }
 	  break;
@@ -721,9 +729,9 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
     // only one edge
     if (minz < pointDistThresh) p->contactsInside = 1;
     if (maxz > wm->width-pointDistThresh) p->contactsOutside = 1;
-    double angle = p->a2 - p->a1;
-    if (angle < 0) angle += 2*M_PI;
-    if (angle > M_PI) angle = M_PI;
+    double angle = fabs(p->a2 - p->a1);
+    /*if (angle < 0) angle += 2*M_PI;
+      if (angle > M_PI) angle = M_PI;*/
     p->area = (2.0*sin(angle/2)*wm->radius)*(maxz-minz);
 #if USE_CHECKS
     if (p->area < 0) {
@@ -779,7 +787,7 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
     // if only contacting one edge, use closest point to intersection
     // when computing 
 
-    if (patchAverageNormals) {
+    if (patchAverageNormals == 1) {
       double theta = 0;
       int nn = 0;
       ptrHash triHash(p->ilist.n);
@@ -806,6 +814,25 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
       p->n = q*p->n*(~q);
       // convert to world coords
       p->n = rot*p->n;
+    } else if (patchAverageNormals == 2) {
+      ptrHash triHash(p->ilist.n);
+      p->n = 0;
+
+      // we will average the side-to-side angle of all terrain triangle
+      // normals
+      for (int i = 0; i < p->ilist.n; i++) {
+	intersection *is = (intersection *)(p->ilist.list[i]);
+	// nt is triangle for terrain (t2), in wheel coords
+	iTri *tri = is->t2;
+	if (!triHash.addPtr(tri, tri->id)) {
+	  // haven't visted this triangle before
+	  p->n += is->n2;
+	}
+      }
+      p->n.normalize();
+      // convert to world coords
+      p->n = rot*p->n;
+
     } else {
       if (p->contactsInside && p->contactsOutside) {
 	// convert normal to world coords now
@@ -838,7 +865,7 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
 	triple minN;
 	for (int i = 0; i < p->ilist.n; i++) {
 	  intersection *is = (intersection *)(p->ilist.list[i]);
-	  // nt is triangle for terrain , in wheel coords
+	  // nt is triangle for terrain, in wheel coords
 	  triple nt = is->n2;
 	  if (nt(2) < minZ) {
 	    minZ = nt(2);
@@ -852,7 +879,22 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
 	  minN.normalize();
 	  p->n = minN;
 	}
-	p->n = rot*p->n;
+      }
+    }
+
+    for (int i = 0; i < p->ilist.n; i++) {
+      intersection *is = (intersection *)(p->ilist.list[i]);
+      // nt is triangle for terrain, in wheel coords
+      triple nt = is->n2;
+      nt = rot*nt;
+      if (nt * p->n < cos(M_PI/6)) {
+	logWarning("computeWheelContacts");
+	logPrintf("  large normal difference btw patch & tri: %.1f\n",
+		  acos(nt*p->n)*180/M_PI);
+	logPrintf("  patchDebugCount = %d\n", patchDebugCount);
+	PRINT_TRIPLE(nt);
+	PRINT_TRIPLE(p->n);
+		   
       }
     }
 
