@@ -39,14 +39,15 @@ DEFINE_CLASS_ID(balloonWheel);
 DEFINE_CLASS_ID(hexapodBase); 
 DEFINE_CLASS_ID(balloonContactInfluence);
 
-int locomotorModule::addContactInfo(dynoContactor *dc) {
+int locomotorModule::addContactInfo(dynoContactor *dc,
+				    int flags) {
   int retval = 0;
 
   if (isCompliant()) {
     cdRecord *rec = dc->addLink(tcpPart->l, 
 				dynoContactor::COMPLIANT,
 				1.0, 1.0, 
-				DYNO_COMPUTE_OBSTACLE_CONTACTS,
+				flags,
 				contactParts);
     if (rec) {
       rec->kp = kp;
@@ -72,7 +73,7 @@ wheelModule::~wheelModule(void) {
   if (winfo) delete winfo;
 }
 
-int wheelModule::addContactInfo(dynoContactor *dc) {
+int wheelModule::addContactInfo(dynoContactor *dc, int flags) {
   int retval = 0;
   cdRecord *rec;
 
@@ -80,7 +81,7 @@ int wheelModule::addContactInfo(dynoContactor *dc) {
 
   if (isCompliant()) {
     rec = dc->addLink(tcpPart->l, dynoContactor::COMPLIANT,
-		      1.0, 1.0, DYNO_COMPUTE_OBSTACLE_CONTACTS,
+		      1.0, 1.0, flags,
 		      contactParts);
     if (rec) {
       retval = 1;
@@ -93,7 +94,7 @@ int wheelModule::addContactInfo(dynoContactor *dc) {
 
     if (dc->addRollingLink(tcpPart->l, ctype,  
 			   1.0, 1.0, winfo, 
-			   DYNO_COMPUTE_OBSTACLE_CONTACTS,
+			   flags,
 			   contactParts)) {
       retval = 1;
     }
@@ -333,13 +334,13 @@ int balloonWheel::contactObjCB(void *userData, dynoContact *dc,
 
 #define USE_BALLOON_INFLUENCE 1
 
-int balloonWheel::addContactInfo(dynoContactor *dc) {
+int balloonWheel::addContactInfo(dynoContactor *dc, int flags) {
   int retval = 1;
 #if USE_BALLOON_INFLUENCE
   cdRecord *rec = dc->addLink(tcpPart->l, 
 			      dynoContactor::POINT,
 			      1.0, 1.0, 
-			      DYNO_COMPUTE_OBSTACLE_CONTACTS,
+			      flags,
 			      contactParts);
   rec->objectCB = contactObjCB;
   rec->objectCBdata = this;
@@ -347,7 +348,7 @@ int balloonWheel::addContactInfo(dynoContactor *dc) {
   cdRecord *rec = dc->addLink(tcpPart->l, 
 			      dynoContactor::COMPLIANT,
 			      1.0, 1.0, 
-			      DYNO_COMPUTE_OBSTACLE_CONTACTS,
+			      flags,
 			      contactParts);
   rec->objectCB = NULL;
   rec->objectCBdata = NULL;

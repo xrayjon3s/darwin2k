@@ -689,12 +689,19 @@ pmObject *readFiles(char *pfilename, char *overrideOutputDir) {
   if (!readComponentDB(temp, obj)) return NULL;
 
   // read moduleDB
-  if (!parser.getString("moduleDBFilename", temp)) {
-    logError("readFiles");
-    logPrintf("  moduleDBFilename must be specified in p-file\n");
-    return NULL;
+  if (parser.getString("moduleDBFilename", temp)) {
+    if (!readModuleDB(temp, obj->compDB)) {
+      logError("readFiles");
+      logPrintf("failed to read moduleDB file\n");
+      return NULL;
+    }
+  } else {
+    logWarning("readFiles");
+    logPrintf("No moduleDB specified.\n");
+    logPrintf("Disabling mutation operators that require it.\n");
+    obj->params.replacementRate = 0;
+    obj->params.insertionRate = 0;
   }
-  if (!readModuleDB(temp, obj->compDB)) return NULL;
 
   int read = obj->params.readPopulation;
   if (!parser.getString("kernelFilename", temp)) {
@@ -731,8 +738,13 @@ pmObject *readFiles(char *pfilename, char *overrideOutputDir) {
   obj->mutOps->addPtr(new deletionOp(obj->params.deletionRate));
   obj->mutOps->addPtr(new paramMutationOp(obj->params.paramMutationRate));
   obj->mutOps->addPtr(new attachmentMutationOp(obj->params.attMutationRate));
-  obj->mutOps->addPtr(new moduleReplacementOp(obj->params.replacementRate));
-  obj->mutOps->addPtr(new insertionOp(obj->params.insertionRate));
+
+  if (obj->params.replacementRate > 0) {
+    obj->mutOps->addPtr(new moduleReplacementOp(obj->params.replacementRate));
+  }
+  if (obj->params.insertionRate > 0) {
+    obj->mutOps->addPtr(new insertionOp(obj->params.insertionRate));
+  }
   obj->mutOps->addPtr(new permutationOp(obj->params.permutationRate));
   obj->xover = new crossoverOp(obj->params.xoverRate);
   obj->paramXover = new paramCrossoverOp(obj->params.paramXoverRate);

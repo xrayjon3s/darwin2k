@@ -112,8 +112,8 @@ void evaluator::cleanupDisplay(void) {
 int evaluator::parseDisplayVariables(paramParser *p) {
   useDisplay = 1;
   p->QGET_INT(useDisplay);
-  p->GET_INT(recordFrames);
-  p->GET_STRING(animBaseName);
+  p->QGET_INT(recordFrames);
+  p->QGET_STRING(animBaseName);
   p->QGET_INT(startingFrame);
   if (recordFrames && verboseLevel >= SO_INFO) {
     logPrintf("Recording frames: basename = %s starting frame = %d\n", 

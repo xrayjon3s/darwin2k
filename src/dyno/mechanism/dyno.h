@@ -1896,6 +1896,17 @@ public:
   /// adds a part to the assembly
   void addPart(part *p) { parts->addPtr(p); p->as = this; }
 
+  /// adds a connector to the assembly
+  int addConnector(connector *c) { 
+    if (c->c) {
+      logError("assembly::addConnector");
+      logPrintf("  connector %c (part = %s) is already used\n", c,
+		c->p && c->p->name ? c->p->name : "(null)");
+    } 
+    connectors->addPtr(c); 
+    return 1;
+  }
+
   /// gets the i'th part
   part *getPart(int i) { return (part *)(parts->list[i]); }
 

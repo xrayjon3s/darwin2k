@@ -210,7 +210,8 @@ int hollowTube::computeDeflections(ownerSegment *ms, linkForceContext *lf,
 
 double hollowTube::checkInternalForces(void) {
   connection *c = p->getConnector(0)->getConnection();
-  triple axis = p->convertDirectionToWorldCoords(triple(0, 0, 1));
+  triple axis = p->getConnector(1)->computePosition() - 
+    p->getConnector(0)->computePosition();
   double minSafety = 100;
   double safety;
 

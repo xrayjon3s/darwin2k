@@ -707,9 +707,15 @@ int generatePopulation(ptrList *embryos, int size, ptrList *newCfgs,
   ptrList ops(6);
   ops.addPtr(new paramMutationOp(0.5));
   ops.addPtr(new attachmentMutationOp(0.5));
-  ops.addPtr(new insertionOp(0.5));
-  ops.addPtr(new moduleReplacementOp(0.5));
   ops.addPtr(new permutationOp(0.5));
+
+  if (theModuleDB.numLinks() > 0 ||
+      theModuleDB.numJoints() > 0 ||
+      theModuleDB.numTools() > 0 ||
+      theModuleDB.numBases() > 0) {
+    ops.addPtr(new insertionOp(0.5));
+    ops.addPtr(new moduleReplacementOp(0.5));
+  }
 
   if (filters) numPasses = 2;
   else numPasses = 1;

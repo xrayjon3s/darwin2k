@@ -51,6 +51,7 @@ terrainModel::terrainModel(void) {
   dc = NULL;
   tol = 1e-3;
   terrainFilename[0] = 0;
+  checkLinkCollisions = 0;
 }
 
 //######################################################################
@@ -120,11 +121,16 @@ int terrainModel::init(configuration *Cfg) {
       }
     }
   }
+  
+  int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS;
+  if (checkLinkCollisions) {
+    flags |= DYNO_CHECK_LINK_COLLISIONS;
+  }
 
   for (i = 0; i < cfg->numEndPoints(); i++) {
     if (IS_OF_TYPE(cfg->getEndPoint(i)->tool, locomotorModule, 1)) {
       locomotorModule *lm = (locomotorModule *)(cfg->getEndPoint(i)->tool);
-      if (!lm->addContactInfo(dc)) {
+      if (!lm->addContactInfo(dc, flags)) {
 	logError("terrainModel::init");
 	logPrintf("  failed to add contact info for module %d (%s)\n",
 		  lm->ref, lm->className());
@@ -171,6 +177,7 @@ int terrainModel::readParams(paramParser *parser) {
 
   parser->QGET_DOUBLE(tol);
   parser->QGET_INT(verboseLevel);
+  parser->QGET_INT(checkLinkCollisions);
 
   if (parser->getString("terrainFilename", temp)) {
     strncpy(terrainFilename, temp, 200);

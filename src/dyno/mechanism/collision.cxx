@@ -364,15 +364,21 @@ cdBody *dynoCollisionDetector::addLinkModel(link *l,
 					    ptrList *whichParts, 
 					    void *userData) {
   if (!links) links = new ptrList();
-  //
-  // first, create cdBodies for the root
-  //
-  cdBody *b = new cdBody;
-  b->flags = flags;
-  b->userData = userData;
-  b->setLink(l, whichParts, createITris);
-  links->addPtr(b);
-  addObject(b);
+
+  cdBody *b;
+
+  if (l->cdb) {
+    // already have a cdBody; just set the flags
+    l->cdb->flags |= flags;
+    b = l->cdb;
+  } else {
+    b = new cdBody;
+    b->flags = flags;
+    b->userData = userData;
+    b->setLink(l, whichParts, createITris);
+    links->addPtr(b);
+    addObject(b);
+  }
 
   return b;
 }

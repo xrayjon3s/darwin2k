@@ -537,8 +537,8 @@ assembly *makeElbowJoint(synObject *owner, double w, double h, double l,
   p1->name = ELBOW_BASE;
   p2->name = ELBOW_TIP;
 
-  as->connectors->addPtr(p1->getConnector(0));
-  as->connectors->addPtr(p2->getConnector(0));
+  as->addConnector(p1->getConnector(0));
+  as->addConnector(p2->getConnector(0));
 
   as->root = p1;
 

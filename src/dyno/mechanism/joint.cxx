@@ -47,35 +47,40 @@ connection::connection(connector *C0, connector *C1, int ID,
   c0 = C0; c1 = C1;
   id = ID;
   owner = Owner;
+  fc = 0;
+  nc = 0;
 
   if (!c0 || !c1) {
     logError("connection::connection");
     logPrintf("  null connector in connection::connection.\n");
     error = 1;
+    return;
   } else if (c0->c || c1->c) {
     logError("connection::connection");
     logPrintf("  connector already has connection.\n");
     if (c0->c) {
       logPrintf("c0->id = %d  c0->p = %s c0->c = %p c0->otherPart = %s\n",
-		c0->id, c0->p->name, c0->c, c0->getOtherPart()->name);
+		c0->id, c0->p ? c0->p->name : "(null)", 
+		c0->c, 
+		c0->getOtherPart() ? c0->getOtherPart()->name : "(null)");
     } else {
       logPrintf("c0->id = %d  c0->p = %s\n",
-		c0->id, c0->p->name);
+		c0->id, c0->p ? c0->p->name : "(null)");
     }
 
     if (c1->c) {
       logPrintf("c1->id = %d  c1->p = %s c1->c = %p  c1->otherPart = %s\n",
-		c1->id, c1->p->name, c1->c, c1->getOtherPart()->name);
+		c1->id, c1->p ? c1->p->name : "(null)",
+		c1->c, c1->getOtherPart()->name);
     } else {
       logPrintf("c1->id = %d  c1->p = %s\n",
-		c1->id, c1->p->name);
+		c1->id, c1->p ? c1->p->name : "(null)");
     }
     error = 1;
-  }
+    return;
+  } 
   c0->setConnection(this);
   c1->setConnection(this);
-  fc = 0;
-  nc = 0;
 }
 
 

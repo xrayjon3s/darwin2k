@@ -81,7 +81,9 @@ class terrainModel;
  * checks for chassis-terrain collisions
  * <li>double stressCheckInterval - Maximum time (in seconds) between checks
  * for structural safety factor
- * <li>double goalY - the "finish line": when the front axle of the vehicle
+ * <li>int useRearForCompletion - (0 or 1) indicates whether rear of vehicle
+ * should be checked against goalY to determine successful completion
+ * <li>double goalY - the "finish line": when the front or rear of the vehicle
  * reaches this Y coordinate, the simulation will be terminated
  * <li>double maxXerror - the maximum allowable deviation of the base's X
  * coordinate.  If the absolute value of the base's X coordinate is ever larger
@@ -277,10 +279,19 @@ public:
    */
   double baseYOffset;
 
+  /** distance from center of base to rear axle 
+   */
+  double baseRearOffset;
+
   /** initial offset of the base so that at least one wheel is touching
    * the terrain	
    */
   double baseZOffset;
+
+  /** indicates whether front or rear of rover should be used for determining
+   * when goalY is reached
+   */
+  int useRearForCompletion;
 
   /// Rotation to level the body
   quaternion pitchQ;

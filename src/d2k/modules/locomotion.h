@@ -71,7 +71,8 @@ public:
    * contact).  This will probably change in the future to allow materials
    * to be specified for the module and terrain.  The actual friction
    * coefficients can then be looked up in a table of material pairs */
-  virtual int addContactInfo(dynoContactor *dc);
+  virtual int addContactInfo(dynoContactor *dc, 
+			     int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS);
 
   /// indicates whether rigid or compliant contacts should be used
   virtual int isCompliant(void) { return 0; }
@@ -107,7 +108,8 @@ public:
   virtual int postInstantiationInit(void);
 
   /// adds contact information to dc.  
-  virtual int addContactInfo(dynoContactor *dc);
+  virtual int addContactInfo(dynoContactor *dc, 
+			     int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS);
 
   /// returns the joint to which the wheel is attached (the drive joint)
   virtual joint *getJoint(void) { return jt; }
@@ -221,7 +223,8 @@ class balloonWheel : public sphericalWheel {
   double kr;
 
   balloonWheel(void);
-  int addContactInfo(dynoContactor *dc);
+  int addContactInfo(dynoContactor *dc,
+		     int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS);
   static int contactObjCB(void *userData, dynoContact *dc,
 			  dynoContactor::contactAction action);
 

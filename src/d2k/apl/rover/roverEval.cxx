@@ -55,7 +55,10 @@ roverEvaluator::roverEvaluator(void) {
 
   pitchQ = 0;
   baseYOffset = 0;
+  baseRearOffset = 0;
   baseZOffset = 0;
+  useRearForCompletion = 0;
+  
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -156,6 +159,7 @@ int roverEvaluator::init(configuration *Cfg) {
 
   baseZOffset = 0;
   baseYOffset = 0;
+  baseRearOffset = 0;
 
   if (!retval) {
     logError("roverEvaluator::init");
@@ -170,12 +174,15 @@ int roverEvaluator::init(configuration *Cfg) {
     logPrintf("  daAddContactor returned NULL\n");
     return 0;
   }
+  
+  dc->cd->checkSelfCollisions = DYNO_CD_ALL;
 
   toolLinks.clear();
 
   for (i = 0; i < cfg->numEndPoints(); i++) {
     toolModule *m = cfg->getEndPoint(i)->tool;
-    toolLinks.addPtr(m->tcpPart->l);
+    link *wheelLink = m->tcpPart->l;
+    toolLinks.addPtr(wheelLink);
   }
 
   //////////////////////////////
@@ -188,7 +195,8 @@ int roverEvaluator::init(configuration *Cfg) {
     link *l = cfg->mech->getLink(i);
     if (!toolLinks.isPresent(l)) {
       if (!dc->addLink(l, dynoContactor::DETECT_ONLY, 0, 0, 
-		       DYNO_CHECK_OBSTACLE_COLLISIONS)) {
+		       DYNO_CHECK_OBSTACLE_COLLISIONS |
+		       DYNO_CHECK_LINK_COLLISIONS)) {
 	logError("roverEvaluator::init");
 	logPrintf("dynoContactor::addLink() failed for link %d\n", i);
 	return 0;
@@ -264,14 +272,15 @@ int roverEvaluator::computeInitialPose(void) {
       double z = pt(2);
       double y = pt(1);
       z -= wm->radius;
-      y += wm->radius;
       if (z < baseZOffset) baseZOffset = z;
-      if (y > baseYOffset) baseYOffset = y;
+      if (y+wm->radius > baseYOffset) baseYOffset = y+wm->radius;
+      if (y+wm->radius < baseRearOffset) baseRearOffset = y-wm->radius;
     }
   }
 
   baseZOffset = -baseZOffset;
   baseYOffset = -baseYOffset;
+  baseRearOffset = -baseRearOffset;
 
   return 1;
 }
@@ -321,6 +330,7 @@ int roverEvaluator::readStandardParams(int currentTest) {
   caseParser.QGET_DOUBLE(driveSpeed);
   caseParser.QGET_DOUBLE(driveAcc);
   caseParser.QGET_INT(levelBody);
+  caseParser.QGET_INT(useRearForCompletion);
   
   if (!retval) {
     logError("roverEvaluator::readStandardParams");
@@ -373,7 +383,7 @@ int roverEvaluator::doNextTest(void) {
   }
 
   if (caseParser.QGET_INT(enabled)) {
-    if (!enabled) return -1;
+    if (!enabled) return -2;
   }
 
   if (!readStandardParams(currentTest)) {
@@ -822,7 +832,7 @@ int roverEvaluator::checkTermination(void) {
   if (ds->currentTime() > caseStartTime + maxCaseTime) {
     if (verboseLevel >= SO_INFO) {
       logPrintf("*** reached case timeout (%d secs)\n",
-		ds->currentTime() - caseStartTime);
+		(int)(ds->currentTime() - caseStartTime));
     }
     return -1;
   }
@@ -885,7 +895,24 @@ int roverEvaluator::checkTermination(void) {
   // check for success
   //////////////////////////////
 
-  if (baseLocation(1)-baseYOffset >= goalY) return 1;
+
+  if (useRearForCompletion) {
+    if (baseLocation(1)-baseRearOffset >= goalY) {
+      if (verboseLevel >= SO_INFO) {
+	logPrintf("*** reached goalY: %.3f (base = %.1f rear offset = %.1f)\n",
+		goalY, baseLocation(1), baseRearOffset);
+      }
+      return 1;
+    }
+  } else {
+    if (baseLocation(1)-baseYOffset >= goalY) {
+      if (verboseLevel >= SO_INFO) {
+	logPrintf("*** reached goalY: %.3f  (base = %.1f offset = %.1f)\n",
+		  goalY, baseLocation(1), baseRearOffset);
+      }
+      return 1;
+    }
+  }
   return 0;
 }
 			    
@@ -980,6 +1007,7 @@ int roverEvaluator::evaluateConfiguration(void) {
   int status;
   int retval = 1;
   taskCompletionMetric *tcm;
+  structuralSafetyMetric *safetyMetric;
   int numPassed = 0;
   int numActiveTests = 0;
 
@@ -987,6 +1015,7 @@ int roverEvaluator::evaluateConfiguration(void) {
   resetMetrics(&metrics);
 
   tcm = getMetricByName(taskCompletionMetric);
+  safetyMetric = getMetricByName(structuralSafetyMetric);
 
   evaluateInherentMetrics();
 
@@ -1004,7 +1033,7 @@ int roverEvaluator::evaluateConfiguration(void) {
       retval = 0;
     }
 
-    if (status < 0) {
+    if (status == -2) {
       // test was disabled
       numActiveTests--;
       continue;
@@ -1016,7 +1045,12 @@ int roverEvaluator::evaluateConfiguration(void) {
   applyMetrics(&metrics, this, 1, 0);
 
   if (tcm) {
-    tcm->completed = numPassed/(double)numActiveTests;
+    if (numPassed == 0 || numActiveTests == 0) tcm->completed = 0;
+    else tcm->completed = numPassed/(double)numActiveTests;
+  }
+
+  if (safetyMetric) {
+    safetyMetric->minSafety = minSafety;
   }
 
   logPrintf("minSafety: %.3f\n", minSafety);

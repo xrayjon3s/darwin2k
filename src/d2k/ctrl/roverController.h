@@ -30,7 +30,7 @@
 #endif
 
 
-/* MAKEDOC++ */
+/*MAKEDOC++ */
 
 class wheelModule;
 

@@ -70,6 +70,11 @@ public:
   /// A list of objects that are part of the terrain
   ptrList terrainRecs;
 
+  /** Indicates whether DYNO_CHECK_LINK_COLLISIONS should be set
+   * when adding locomotorModules to dynoContactor
+   */
+  int checkLinkCollisions;
+
   MAKE_COVER_FUNCTIONS(terrainModel);
   DECLARE_PARENT_CLASS(d2kComponent);
 
