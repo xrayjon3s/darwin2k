@@ -392,7 +392,7 @@ int roverController::computeVelocityCommand(void) {
       double wheelDist = (xwheel-o)*xb;
       double wheelSpeed;
 
-      if (abs(wheelDist) > wm->radius/2 && headingError > 0.005 &&
+      if (fabs(wheelDist) > wm->radius/2 && headingError > 0.005 &&
 	  wheelDist*headingError < 0) {
 	// slow this wheel down
 	double ratio = 1-headingError*kHeading;

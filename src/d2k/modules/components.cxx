@@ -111,6 +111,9 @@ int gearBox::readValues(symbolTableEntry *valueList) {
   retval &= readValue(diameter,"d", valueList);
   retval &= readValue(maxTorque, "mt", valueList);
   retval &= readValue(contTorque, "ct", valueList);
+  if (!readValue(momTorque, "momt", valueList, 1)) {
+    momTorque = maxTorque;
+  }
   retval &= readValue(ratio, "r", valueList);
   retval &= readValue(rpm, "v", valueList);
   retval &= readValue(efficiency, "e", valueList);

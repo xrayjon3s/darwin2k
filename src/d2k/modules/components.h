@@ -115,17 +115,47 @@ public:
   virtual int readValues(symbolTableEntry *valueList);
 };
 
+/// a class containing properties of gearheads
 class gearBox : public component {
 public:
+  /// density of the gearhead (computed from mass, length, and diameter)
   double density;
-  double length, diameter;
-  double maxTorque, contTorque;
-  double ratio, efficiency;
-  double maxVel;             // NOTE: maximum INPUT velocity, not output
-  double stiction;           // at output side 
-  double dryFriction;        // at output side
-  double viscousFriction;    // at output side
-  double inertia;            // input side
+
+  /// length of the gearhead
+  double length;
+
+  /// diameter of the gearbox
+  double diameter;
+
+  /// maximum repeated torque
+  double maxTorque;
+
+  /// maximum continuous torque
+  double contTorque;
+
+  /// maximum momentary torque
+  double momTorque;
+
+  /// reduction ratio
+  double ratio;
+
+  /// max efficiency
+  double efficiency;
+
+  /// maximum input (not output!) velocity
+  double maxVel;             
+
+  /// stiction force at output
+  double stiction;           
+
+  /// dry friction at output
+  double dryFriction;        
+
+  /// viscous friction at output
+  double viscousFriction;    
+
+  /// inertia at input
+  double inertia;      
 
   MAKE_COVER_FUNCTIONS(gearBox);
   DECLARE_PARENT_CLASS(component);
