@@ -1,8 +1,8 @@
 d2klib_LIBRARIES = libmetric.a libmetricStub.a
-libmetric_a_SOURCES = metric.cxx
-libmetricStub_a_SOURCES = metricStub.cxx
+libmetric_a_SOURCES = metrics.cxx
+libmetricStub_a_SOURCES = metricsStub.cxx
 
-d2kinclude_HEADERS = metric.h
+d2kinclude_HEADERS = metrics.h
 
 INCLUDES = -I$(top_srcdir)/src/ddcore/misc/ \
  -I$(top_srcdir)/src/ddcore/matrix \

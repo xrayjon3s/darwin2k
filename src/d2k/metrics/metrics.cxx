@@ -25,7 +25,7 @@
 #include <dyno.h>
 #include <configuration.h>
 #include <evaluator.h>
-#include <metric.h>
+#include <metrics.h>
 #include <collision.h>
 #include <matrixAux.h>
 #include <path.h>
@@ -720,7 +720,7 @@ void actuatorSaturationMetric::evaluate(evaluator *ev) {
     
     for (j = 0; j < jt->dim(); j++, k++) {
       double sat;
-      if (jt->isLocked(j)) {
+      if (jt->isLocked(j) || cfg->isPassive(jt, j)) {
 	sat = 0;
       } else {
 	int braking = (jt->torque(j)*jt->vel(j) < 0 ? 1 : 0);
@@ -845,15 +845,17 @@ void continuousSaturationMetric::reset(void) {
 void continuousSaturationMetric::evaluate(evaluator *ev) {
   int i, j, k;
 
+  //////////////////////////////
+  // count # joints
+  //////////////////////////////
   if (numActuators == -1) {
     // need to count # dofs
     cfg = ev->cfg;
 
     numActuators = 0;
-
-    for (i = 0; i < cfg->chains->n; i++) {
-      serialChain *c = cfg->getChain(i);
-      numActuators += c->numJoints();
+    for (i = 0; i < cfg->mech->numJoints(); i++) {
+      joint *jt = cfg->mech->getJoint(i);
+      numActuators += jt->dim();
     }
 
     avgTorque = new double[numActuators];
@@ -876,9 +878,11 @@ void continuousSaturationMetric::evaluate(evaluator *ev) {
     joint *jt = cfg->mech->getJoint(i);
 
     for (j = 0; j < jt->dim(); j++, k++) {
-      if (jt->isLocked(j)) {
+      if (jt->isLocked(j) || cfg->isPassive(jt, j)) {
 	avgTorque[k] = (avgTorque[k]*t + 0*dt) / (t+dt);
       } else {
+	logPrintf("torque: %.1f  rating: %.1f\n",
+		  jt->torque(j), cfg->contTorque(jt, j));
 	double sat = fabs(jt->torque(j)/cfg->contTorque(jt, j));
 	avgTorque[k] = (avgTorque[k]*t + sat*dt) / (t+dt);
       }
@@ -903,10 +907,10 @@ void continuousSaturationMetric::computeStats(void) {
 
   integral = 0;
   min = max = avgTorque[0];
-  for (i = 0; i < cfg->chains->n; i++) {
-    serialChain *c = cfg->getChain(i);
+  for (i = 0; i < cfg->mech->numJoints(); i++) {
+    joint *jt = cfg->mech->getJoint(i);
 
-    for (j = 0; j < c->numJoints(); j++, k++) {
+    for (j = 0; j < jt->dim(); j++, k++) {
       double temp = avgTorque[k];
       if (temp < min) min = temp;
       if (temp > max) max = temp;

@@ -23,7 +23,7 @@
 #define D2K_INTERNAL
 #include <globals.h>
 #include <synObject.h>
-#include <metric.h>
+#include <metrics.h>
 
 const char *modeNames[] = {
   "min",
@@ -81,6 +81,7 @@ void peakTorqueMetric::evaluate(evaluator *ev) {}
 void peakVelocityMetric::evaluate(evaluator *ev) {}
 void powerMetric::evaluate(evaluator *ev) {}
 void specificPowerMetric::evaluate(evaluator *ev) {}
+void specificPowerMetric::reset(void) {}
 void stabilityMetric::evaluate(evaluator *ev) {}
 void rotationErrorMetric::evaluate(evaluator *ev) {}
 void positionErrorMetric::evaluate(evaluator *ev) {}
