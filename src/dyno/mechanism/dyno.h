@@ -612,6 +612,7 @@ protected:
 class mechanism {
   friend dynamicSystem;
   friend constraintSolver;
+  friend constraint;
   friend assembly;
 
 protected:
@@ -645,7 +646,7 @@ public:
   svTriple *xDotDot, *omegaDot; // for root
   matrix M, Minv;
   matrix *Mc, *Ec;   // only parent mech has these allocated
-  vector T, V, acc;
+  vector T, V, acc;  // note: acc may not get updated for child mechs
   vector *Ts, *Vc, *accF;  // only parent mech has these allocated
   int *locked;
 

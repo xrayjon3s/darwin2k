@@ -1,5 +1,6 @@
 d2klib_LIBRARIES = libdyno.a
 libdyno_a_SOURCES = \
+	geometry.cxx\
 	mechanism.cxx\
 	dynamicSystem.cxx\
 	solver.cxx\

@@ -69,7 +69,14 @@ int constraint::computeJacobian(void) {
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// int constraint::addToSystem(void)
+//
+//////////////////////////////////////////////////////////////////////
 int constraint::addToSystem(void) {
+  int i;
+
   if (!mech) {
     logError("constraint::addToSystem");
     logPrintf("  %s constraint's mech is NULL\n", className());
@@ -77,6 +84,12 @@ int constraint::addToSystem(void) {
   }
 
   if (mech->ds) {
+    mech->myConstraints->addPtr(this);
+    if (otherMechs) {
+      for (i = 0; i < otherMechs->n; i++) {
+	((mechanism *)(otherMechs->list[i]))->myConstraints->addPtr(this);
+      }
+    }
     if (!mech->ds->addConstraint(this)) {
       logError("constraint::addToSystem");
       logPrintf("  dynamicSystem::addConstraint failed for %s\n", className());
@@ -89,6 +102,53 @@ int constraint::addToSystem(void) {
     logPrintf("  before creating a constraint on a mechanism\n");
     return 0;
   }
+  inSystem = 1;
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int constraint::removeFromSystem(void)
+//
+//////////////////////////////////////////////////////////////////////
+int constraint::removeFromSystem(void) {
+  int i;
+
+  if (!inSystem) {
+    if (constraintVerboseLevel >= SO_WARNINGS) {
+      logWarning("constraint::removeFromSystem");
+      logPrintf("  constraint %p (%s) is not in a system\n", this, 
+		className());
+    }
+    return 1;
+  }
+  inSystem = 0;
+  if (!mech) {
+    logError("constraint::addToSystem");
+    logPrintf("  %s constraint's mech is NULL\n", className());
+    return 0;
+  }
+
+  if (mech->ds) {
+    if (!mech->ds->removeConstraint(this)) {
+      logError("constraint::addToSystem");
+      logPrintf("  dynamicSystem::addConstraint failed for %s\n", className());
+      return 0;
+    }
+    mech->myConstraints->removePtr(this);
+    if (otherMechs) {
+      for (i = 0; i < otherMechs->n; i++) {
+	((mechanism *)(otherMechs->list[i]))->myConstraints->removePtr(this);
+      }
+    }
+  } else {
+    logError("constraint::addToSystem");
+    logPrintf("  mechanism doesn't have an associated dynamicSystem\n");
+    logPrintf("  dynamicSystem::addMechanism() must be called\n");
+    logPrintf("  before creating a constraint on a mechanism\n");
+    return 0;
+  }
+
   return 1;
 }
 
@@ -147,6 +207,7 @@ rigidClosure::~rigidClosure(void) {
 //////////////////////////////////////////////////////////////////////
 int rigidClosure::init(void) {
   mech = l1->mech;
+
   if (l2->mech != l1->mech) {
     otherMechs = new ptrList;
     otherMechs->addPtr(l2->mech);

@@ -605,6 +605,7 @@ int mechanism::allocateMatrices(void) {
   
   M.resize(systemDOFs, systemDOFs);
   T.resize(systemDOFs);
+  acc.resize(systemDOFs);
   V.resize(systemDOFs);
 
   if (parent) {
@@ -1051,6 +1052,10 @@ int mechanism::evaluateEquations(int onlyConst) {
       delete [] locked;
       locked = newLocked;
     }
+  }
+
+  if (M.nrows() != numDOFs || M.ncols() != numDOFs) {
+    allocateMatrices();
   }
 
   ////////////////////////////////////////

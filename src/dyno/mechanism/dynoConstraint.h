@@ -79,6 +79,8 @@ protected:
   }
  
   ~constraint(void) {
+    if (inSystem) removeFromSystem();
+    if (otherMechs) delete [] otherMechs;
     if (_hasPosLimit) delete [] _hasPosLimit; 
     if (maxForce) delete [] maxForce;
   }
@@ -90,7 +92,18 @@ protected:
   virtual int setIndex(int newIndex)  { findex = newIndex; return 1; }
   inline void resizeJacobian(void);
   
+  //////////////////////////////////////////////////////////////////////
+  // int addToSystem(void) - adds the constraint to the appropriate
+  //   dynamic system.  This function must be called in order to activate
+  //   the constraint for the first time
+  ////////////////////////////////////////////////////////////////////// 
   int addToSystem(void);
+
+  //////////////////////////////////////////////////////////////////////
+  // int removeFromSystem(void) - removes the constraint from the
+  //   dynamicSystem.
+  //////////////////////////////////////////////////////////////////////
+  int removeFromSystem(void);
 
   int findex;           // starting index in constraint force vector
 
@@ -110,6 +123,7 @@ public:
   int iindex;           // starting index in ineq constraint (g) vector
   int fdindex;          // starting index in fd (donlp force vector)
   int active;           // indicates whether constraint is active
+  int inSystem;         // indicates whether the constraint is in a system
   double kp;
   double kv;
 
@@ -124,7 +138,6 @@ public:
   //    (e.g. a rigid constraint has 6 dimensions (3R, 3T))
   //////////////////////////////////////////////////////////////////////
   virtual int dim(void) const = 0;
-
   
   //////////////////////////////////////////////////////////////////////
   // int ne(void) - returns the number of equality constraints

@@ -1,59 +1,33 @@
-----------------------------------------------------------------------
-constraints
-- constraints should automagically handle adding/removing themselves
- (in a class-specific way) to dynamicSystems & mechanisms.
- - should also update myConstraints for each mechanism
-- after calling dynamicSystem::removeConstraint, constraint must remove
-  itself from mechanisms' myConstraints list
-
-----------------------------------------------------------------------
-solver
-- need to sync statesize when mechanisms split/join
+add in geometry.cxx
 
 ----------------------------------------------------------------------
 mechanism
-- getState/setState go directly to/from joints & based
-- make sure updateAfterImpulse() updates root link velocity and jt->vel()
-  for all mechs
-- finish computeAccelerationFromTorque
-- compose system torque vectors (T & Ts) before computeAccelerationFromTorque
-- make sure matrices & vectors get freed & set to NULL when splitting a system
-- resolve issues with locking:
+- check:
+  - matrix allocation
+  - equation allocation
+- locking joints:
   - store at joint?
   - store for each mech?
   - store for each system?
     - ultimately, system needs it.
-- need to figure out when to synchronize pos() and vel() vectors; explicitly?
-  where are they used?
-- systemVel is only used in constraint solving stuff
-- split
-  - redo equations
-- join
-  - redo equations
-- sync mechanism system state when splitting/joining
-- check:
-  - matrix allocation
-  - equation allocation
-- when do children mechs need to recompute their dynamics? should
-  always be triggered by parent calling resize/update/etc.
-  (check re: constraints being added, and dirty flags getting set)
+
+- splitting and joining:
+  - need to sync solver's, DS's statesize when mechanisms split/join
+  - sync mechanism system state when splitting/joining
+  - make sure matrices & vectors get freed & set to NULL when splitting 
+    a system
+  - split
+    - redo equations
+  - join
+    - redo equations
+
+- compose system torque vectors (T & Ts) before computeAccelerationFromTorque
 
 ----------------------------------------------------------------------
 dynamicSystem
 - call mechanism::allocateMatrices
 - compose torque vector before calling mech::computeAccFromT
-- compose acc vector
 - hooks for controllers & influences - should controllers be influences?
-- when does countDOFs() need to be called?  whenever adding/removing
-  mechanisms, and whenever splitting/joining
-----------------------------------------------------------------------
-- for links, joints, mechs, check that the following methods get every sval:
-  - setDirtyFlags * source looks OK
-  - updateFlags * source looks OK
-  - setDynamicValues * source looks OK
-  - resize * source looks OK
-  - createEquations * source looks OK
-
 
 ----------------------------------------------------------------------
 testing:
