@@ -51,7 +51,7 @@ BASELIBS = -ld2ktypes -lcoll -lmetric \
 STANDALONELIBS = -lddmisc -ld2kmisc -lrapid @LIBDL@ -lm
 STDLIBS        = $(D2K_RTC_LIBS) $(STANDALONELIBS)
 
-STDGLLIBS = $(D2K_FORMS_LIBS) $(STDLIBS)
+STDGLLIBS = $(D2K_FORMS_LIBS) $(GLLIB) $(GLULIB) $(STDLIBS)
 STANDALONE_GLLIBS = $(D2K_FORMS_LIBS) $(GLLIB) $(GLULIB) $(STANDALONELIBS)
 
 evStandalone_SOURCES = evstandalone.cxx
@@ -63,7 +63,7 @@ evaluator_LDADD   = $(BASELIBS) $(STDLIBS) @LIBDL@
 evaluator_LDFLAGS = -export-dynamic 
 
 evaluatorGL_SOURCES = evmain.cxx evcomm.cxx
-evaluatorGL_LDADD   = -lsynGLDisp  $(BASELIBS) $(STDLIBS) @LIBDL@
+evaluatorGL_LDADD   = -lsynGLDisp  $(BASELIBS) $(STDGLLIBS) @LIBDL@
 evaluatorGL_LDFLAGS = -export-dynamic 
 
 d2kSimGL_SOURCES = d2kSimMain.cxx
