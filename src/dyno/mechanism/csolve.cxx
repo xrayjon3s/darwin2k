@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: csolve.cxx,v 1.36 2002/03/19 05:32:43 xrayjones Exp $
+//   $Id: csolve.cxx,v 1.37 2002/03/19 16:59:00 xrayjones Exp $
 //
 // Change history:
 //   $Log: csolve.cxx,v $
+//   Revision 1.37  2002/03/19 16:59:00  xrayjones
+//   Fixing rigidClosure bugs
+//
 //   Revision 1.36  2002/03/19 05:32:43  xrayjones
 //   misc changes
 //
@@ -339,7 +342,7 @@ static void addToA(matrix &A, matrix &Jcl, sparseColMatrix &H, int rowOffset) {
 
     // multiply J*slice->m and store it at (rowOffset, slice->c0) in A
     for (r = 0; r < Jcl.nrows(); r++, Jptr += 6) {
-      Aptr = A.addr(rowOffset, slice->c0);
+      Aptr = A.addr(rowOffset+r, slice->c0);
       
       o1 = slice->m->ncols();
       o2 = o1 + o1;

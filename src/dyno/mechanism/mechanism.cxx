@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.97 2002/03/19 05:32:43 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.98 2002/03/19 16:59:00 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.98  2002/03/19 16:59:00  xrayjones
+//   Fixing rigidClosure bugs
+//
 //   Revision 1.97  2002/03/19 05:32:43  xrayjones
 //   misc changes
 //
@@ -4035,11 +4038,11 @@ int mechanism::applyImpulseF(const vector &imp, link *l,
   int retval = 1;
 
   if (!l) {
-    PRINT_VECTOR(imp);
     l = root;
   } 
 
   if (verboseLevel >= SO_DEBUG) {
+    if (!l) PRINT_VECTOR(imp);
     logPrintf("applyImpulseF: link %d\n", l->idx);
   }
 

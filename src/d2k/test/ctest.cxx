@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: ctest.cxx,v 1.23 2002/03/07 21:24:58 xrayjones Exp $
+//   $Id: ctest.cxx,v 1.24 2002/03/19 16:59:00 xrayjones Exp $
 //
 // Change history:
 //   $Log: ctest.cxx,v $
+//   Revision 1.24  2002/03/19 16:59:00  xrayjones
+//   Fixing rigidClosure bugs
+//
 //   Revision 1.23  2002/03/07 21:24:58  xrayjones
 //   Fixes for gcc3
 //
@@ -180,7 +183,7 @@ int main(int argc, char *argv[]) {
 
   while (ds->currentTime() < endTime) {
     ds->stepForward(displayDt);
-    if (useDisplay && ev->updateDisplay()) exit(-1); 
+    if (useDisplay && ev->updateDisplay()) break;
   }
 
   clock_t end = clock();

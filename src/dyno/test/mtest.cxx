@@ -478,6 +478,27 @@ int test11(void) {
   return 1;
 }
 
+int test12(void) {
+  assembly *as1;
+  mechanism *m1;
+
+  as1 = new assembly;
+  part *p = createBlockPart(triple(0.5, 0.5, 0.5), 2700, G_BLUE2);
+  transformPartCoords(p, triple(-0.25, -0.25, -0.25), 0);
+  as1->addPart(p);
+  as1->root = p;
+
+  if (!(m1 = as1->connectParts(mechanism::FREE_BASE, SO_DEBUG))) {
+    return 0;
+  }
+
+  link *l1 = m1->getLink(0);
+
+  setInertia(m1);
+  rigidClosure *rc = new rigidClosure(l1);
+  return (ds->addMechanism(m1) && ds->addObject(rc)); 
+}
+
 typedef int (*testfunc)(void);
 
 testfunc testfuncs[] = {
@@ -492,10 +513,11 @@ testfunc testfuncs[] = {
   test8,
   test9,
   test10,
-  test11
+  test11,
+  test12
 };
 
-int numfuncs = 12;
+int numfuncs = 13;
 
 int timerCB(void *data, dynoTimer *tm, double currentTime,
 	    dynoTimer::timerAction &action) {
@@ -672,6 +694,7 @@ int main(int argc, char *argv[]) {
 	m->getLink(j)->IbodyInv.makeIdentity();
 	m->getLink(j)->I.makeIdentity();
       }
+      m->setPoseFromJoints();
     }
   }
 
