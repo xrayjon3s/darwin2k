@@ -206,7 +206,9 @@ int main(int argc, char *argv) {
     parser.QGET_DOUBLE(kv);
     parser.QGET_TRIPLE(springAnchor);
     parser.QGET_DOUBLE(restLength);
-    spring = new dampedSpring(ds->getMech(0)->root, triple(0, 0, 0),
+    mechanism *m = ds->getMech(0);
+    spring = new dampedSpring(m->getLink(m->numLinks()-1), 
+			      triple(0, 0.2, 0),
 			      springAnchor, restLength);
     ds->addInfluence(spring);
     spring->verboseLevel = 3;
@@ -236,7 +238,6 @@ int main(int argc, char *argv) {
 
     while (1) {
       disp->updateDisplay();
-      logPrintf("calling adaptiveStep\n");
       solver.adaptiveStep(dt);
     }
   } else {
