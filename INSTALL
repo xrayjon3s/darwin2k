@@ -35,20 +35,22 @@ The discussion that follows assumes that Darwin2K's top-level directory is
 2. in "getimakefile", change 'cfgDir' to the absolute path for the config/ 
    directory (e.g. /home/username/darwin2k/config)
 3. run the 'setup' script in ~/darwin2k/config
-4. cd ~/darwin2k
-5. if you're running on a 386, 486, or 586 machines, run one of these scripts
+4. edit ~/darwin2k/scripts/makeSynLinks.pl, and change $d2kdir to point to 
+   the top-level darwin2k directory (again, don't use ~)
+5. cd ~/darwin2k
+6. if you're running on a 386, 486, or 586 machines, run one of these scripts
    as appropriate:
       perl ~/darwin2k/scripts/imakefile686to386
    or perl ~/darwin2k/scripts/imakefile686to486
    or perl ~/darwin2k/scripts/imakefile686to586
-6. cd ~/darwin2k/src
-7. ~/darwin2k/config/configure -r
-8. cd ~/darwin2k/src
-9. make install.lin  (ignore errors about missing libraries)
-10. perl ~/darwin2k/scripts/makeSynLinks.pl FF
-11. make install.lin (missing -lrtc is OK for some binaries)
-12. setenv LD_LIBRARY_PATH ~/darwin2k/lib/lin
-13. Run the demos:
+7. cd ~/darwin2k/src
+8. ~/darwin2k/config/configure -r
+9. cd ~/darwin2k/src
+10. make install.lin  (ignore errors about missing libraries)
+11. perl ~/darwin2k/scripts/makeSynLinks.pl FF
+12. make install.lin (missing -lrtc is OK for some binaries)
+13. setenv LD_LIBRARY_PATH ~/darwin2k/lib/lin
+14. Run the demos:
   cd ~/darwin2k/src/d2k/test/demo
   ./armDemo (a simple manipulator)
   ./ffDemo (a free-flying robot with 2 manipulators; uses dynamic simulation)
@@ -69,22 +71,25 @@ The discussion that follows assumes that Darwin2K's top-level directory is
 2. in "getimakefile", change 'cfgDir' to the absolute path for the config/ 
    directory (e.g. /home/username/darwin2k/config)
 3. run the 'setup' script in ~/darwin2k/config
-4. cd ~/darwin2k
-5. cd ~/darwin2k/src
-6. ~/darwin2k/config/configure -r
-7. cd ~/darwin2k/src
-8. make install.irix62 (ignore missing library errors this time around)
-9  perl ~/darwin2k/scripts/makeSynLinks.pl FF
-10. make install.irix62 (ignore errors about missing -lrtc library)
-11. setenv LD_LIBRARY_PATH ~/darwin2k/lib/lin
-12. Run the demos:
+4. edit ~/darwin2k/scripts/makeSynLinks.pl, and change $d2kdir to point to 
+   the top-level darwin2k directory (again, don't use ~).  Also set @archList
+   to "irix64" or "irix62" as appropriate
+5. cd ~/darwin2k
+6. cd ~/darwin2k/src
+7. ~/darwin2k/config/configure -r
+8. cd ~/darwin2k/src
+9. make install.irix62 (ignore missing library errors this time around)
+10. perl ~/darwin2k/scripts/makeSynLinks.pl FF
+11. make install.irix62 (ignore errors about missing -lrtc library)
+12. setenv LD_LIBRARY_PATH ~/darwin2k/lib/lin
+13. Run the demos: (substitute irix62 for irix64 if you're running IRIX 6.2)
   cd ~/darwin2k/src/d2k/test/demo
-  ./armDemo (a simple manipulator)
-  ./ffDemo (a free-flying robot with 2 manipulators; uses dynamic simulation)
-  ./hexDemo (a 6-legged robot bouncing around in low gravity w/ PID control)
-  ./rampDemo (a rocker-bogie rover going off a ramp)
-  ./rockerDemo (a rocker-suspension rover traversing terrain)
-  ./rbDemo (same thing, with a rocker-bogie)
+  ./armDemo.irix64 (a simple manipulator)
+  ./ffDemo.irix64 (a free-flying robot; uses dynamic simulation)
+  ./hexDemo.irix64 (a 6-legged robot bouncing around in low gravity)
+  ./rampDemo.irix64 (a rocker-bogie rover going off a ramp)
+  ./rockerDemo.irix64 (a rocker-suspension rover traversing terrain)
+  ./rbDemo.irix64 (same thing, with a rocker-bogie)
 
 
 
@@ -122,6 +127,7 @@ Change:
 
 In:
   ~/darwin2k/src/d2k/eval/Imakefile
+  ~/darwin2k/src/d2k/pm/Imakefile
   ~/darwin2k/src/d2k/test/Imakefile
 
 Change:
@@ -261,6 +267,19 @@ So, if you want to build things, cd into darwin2k/src and type:
 source tree (but not in the lib/ and bin/ directories).  Note that object
 files are stored in obj/<arch> for each source directory.
 
+!!!!!!!!
+! NOTE !
+!!!!!!!!
+Depending on which version of xforms and OpenGL/MesaGL you have, you may get
+'duplicate symbol' errors when building the binaries.  If this happens, edit
+darwin2k/src/d2k/disp/Imakefile and remove 'gl' from the GL_LIBOBJS line, then
+re-run configure and re-build:
+  cd ~/darwin2k/src/d2k/disp/Imakefile
+  ~/darwin2k/config/configure
+  make clean.<arch>
+  cd ..
+  make install.<arch>
+
 Running Darwin2K programs
 -------------------------
 Since Darwin2K uses dynamic libraries, you'll need to set your LD_LIBRARY_PATH
@@ -289,6 +308,8 @@ the right zooms in and out.  Once you've maneuvered the viewpoint around so
 that you can see things, hit the 'pause' button on the GUI to un-pause the
 simulation. 
 
+Linux:
+
   cd ~/darwin2k/src/d2k/test/demo
   ./armDemo (a simple manipulator)
   ./ffDemo (a free-flying robot with 2 manipulators; uses dynamic simulation)
@@ -297,11 +318,31 @@ simulation.
   ./rockerDemo (a rocker-suspension rover traversing terrain)
   ./rbDemo (same thing, with a rocker-bogie)
 
+Irix 6.2:
+
+  cd ~/darwin2k/src/d2k/test/demo
+  ./armDemo.irix62 
+  ./ffDemo.irix62 
+  ./hexDemo.irix62 
+  ./rampDemo.irix62 
+  ./rockerDemo.irix62 
+  ./rbDemo.irix62 
+
+Irix 6.4:
+
+  cd ~/darwin2k/src/d2k/test/demo
+  ./armDemo.irix64 
+  ./ffDemo.irix64
+  ./hexDemo.irix64 
+  ./rampDemo.irix64 
+  ./rockerDemo.irix64 
+  ./rbDemo.irix64 
+
 All of the demo files are simply scripts.  You'll notices that they all run
-one of two programs--either wtestGL or evStandaloneGL.  You can play with
-the robot files (*.l), though it's best to make copies of them--it's quite
-easy to make a robot that doesn't work!  See the tutorial for more detailed
-instructions on creating robots.  
+one of two programs--either wtestGL or evStandaloneGL.  You can play with the
+robot files (*.l), though it's best to make copies of them--it's quite easy to
+make a robot that doesn't work!  See the tutorial for more detailed
+instructions on creating robots.   
 
 Have fun!
 
