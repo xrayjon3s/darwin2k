@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: slices.cxx,v 1.5 2002/02/27 23:49:36 xrayjones Exp $
+//   $Id: slices.cxx,v 1.6 2002/02/28 00:02:32 xrayjones Exp $
 //
 // Change history:
 //   $Log: slices.cxx,v $
+//   Revision 1.6  2002/02/28 00:02:32  xrayjones
+//   Fixed bug in slice operators
+//
 //   Revision 1.5  2002/02/27 23:49:36  xrayjones
 //   Fixing bugs
 //
@@ -474,11 +477,13 @@ void mmultAccum(sparseColMatrix &result, matrix &m, sparseColMatrix &other,
       newSlice->prev = result.tail;
       if (result.tail) {
 	result.tail->next = newSlice;
-      } 
+      } else {
+	result.head = newSlice;
+      }
       result.tail = newSlice;
     }
   }
-  if (result.tail) result.ncols = result.tail->c0 + result.tail->m->ncols()-1;
+  if (result.tail) result.ncols = result.tail->c0 + result.tail->m->ncols();
 }
 
 void sparseColMatrix::print(void) {
