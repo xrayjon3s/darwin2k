@@ -37,6 +37,8 @@ d2kWriteXMLModuleTemplate (FILE *outfile, const char *modulename);
 int
 d2kWriteXMLConfigFile (const char* filename, configuration* cfg);
 
+int
+d2kWriteXMLConstConfigFile (const char* filename, configuration* cfg);
 
 #ifdef __cplusplus
 }
