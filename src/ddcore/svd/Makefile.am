@@ -1,10 +1,11 @@
 CXXFLAGS = -g 
 if D2K_USE_LAPACK
 SVDLAPACK_C = svd-lapack.cxx
-SVDLAPACK_H = svd-lapack.cxx
+SVDLAPACK_H = svd-lapack.h
 else
 SVDLAPACK_C =
 SVDLAPACK_H =
+EXTRA_DIST = svd-lapack.cxx svd-lapack.h
 endif
 
 d2klib_LIBRARIES = libsvd.a

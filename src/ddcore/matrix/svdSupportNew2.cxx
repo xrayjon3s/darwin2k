@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: svdSupportNew2.cxx,v 1.7 2002/01/27 20:20:43 xrayjones Exp $
+//   $Id: svdSupportNew2.cxx,v 1.8 2002/01/28 04:01:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: svdSupportNew2.cxx,v $
+//   Revision 1.8  2002/01/28 04:01:23  xrayjones
+//   Messing w/ LAPACK stuff
+//
 //   Revision 1.7  2002/01/27 20:20:43  xrayjones
 //   Trying to get LAPACK SVD working
 //
@@ -394,8 +397,12 @@ int doSVD(const matrix &A, vector &x, const vector &b, int *rank,
     composeMatrix(A, *st->A);
   }
 
-#define D2K_USE_LAPACK 0
-#if D2K_USE_LAPACK
+#ifdef HAVE_LAPACK
+#undef HAVE_LAPACK
+#endif
+
+#define HAVE_LAPACK 0 /* for now */
+#if HAVE_LAPACK
   if (!svd_sgesvd(*st->u, *st->w, *st->v, *st->A)) {
     if (svdVerboseLevel >= SO_WARNINGS) {
       logPrintf("svd_sgesvd failed\n");
@@ -458,7 +465,7 @@ int doSVD(const matrix &A, vector &x, const vector &b, int *rank,
       }
     }
 
-#if D2K_USE_LAPACK
+#if HAVE_LAPACK
   }
 #endif
 
