@@ -119,6 +119,7 @@ dynoContactor *daInitializeObstacles(dynamicSystem *ds, const char *filename) {
 	error = 1;
 	break;
       }
+      delete o;
     }
   }
 

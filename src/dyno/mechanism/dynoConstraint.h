@@ -116,7 +116,6 @@ public:
   int index(void) const { return findex; }
 
   ~constraint(void) {
-    if (inSystem) removeFromSystem();
     if (otherMechs) delete [] otherMechs;
     if (_hasPosLimit) delete [] _hasPosLimit; 
     if (maxForce) delete [] maxForce;

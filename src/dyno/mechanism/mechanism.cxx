@@ -97,12 +97,20 @@ mechanism::~mechanism(void) {
     delete getLink(i);
   }
 
-  for (i = 0; i < bconstraints->n; i++) {
-    delete getBConstraint(i);
+  for (i = 0; i < bconstraints->n; ) {
+    constraint *c = getBConstraint(i);
+    if (c->inSystem) {
+      if (!c->removeFromSystem()) i++;
+    }
+    delete c;
   }
 
-  for (i = 0; i < uconstraints->n; i++) {
-    delete getUConstraint(i);
+  for (i = 0; i < uconstraints->n; ) {
+    constraint *c = getUConstraint(i);
+    if (c->inSystem) {
+      if (!c->removeFromSystem()) i++; 
+    }
+    delete c;
   }
   
   delete links;
@@ -1141,7 +1149,7 @@ int mechanism::removeConstraintFromSystem(constraint *c) {
       if (verboseLevel >= SO_WARNINGS) {
 	logWarning("mechanism::removeConstraintFromSystem");
 	logPrintf("  bconstraint %p (%s) not found.\n", c, c->className());
-	}
+      }
       return 0;
     }
   } else {
@@ -1174,9 +1182,12 @@ int mechanism::removeConstraintFromSystem(constraint *c) {
 int mechanism::deleteAllConstraints(void) {
   int i;
   int retval = 1;
-
-  for (i = 0; i < numUConstraints(); i++) {
+  
+  for (i = 0; i < numUConstraints(); ) {
     uconstraint *c = getUConstraint(i);
+    if (c->inSystem) {
+      if (!c->removeFromSystem()) i++;
+    }
     if (removeConstraint(c)) {
       delete c;
     } else {
@@ -1187,8 +1198,11 @@ int mechanism::deleteAllConstraints(void) {
     }
   }
 
-  for (i = 0; i < numBConstraints(); i++) {
+  for (i = 0; i < numBConstraints(); ) {
     bconstraint *c = getBConstraint(i);
+    if (c->inSystem) {
+      if (!c->removeFromSystem()) i++;
+    }
     if (removeConstraint(c)) {
       delete c;
     } else {

@@ -419,7 +419,9 @@ int main(int argc, char *argv[]) {
       }
     }
   } else {
-    ds->stepForward(dt);
+    while (ds->currentTime() < endTime) {
+      ds->stepForward(dt);
+    }
   }
 
   delete ds;

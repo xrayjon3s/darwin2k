@@ -77,6 +77,11 @@ int constraint::computeJacobian(void) {
 int constraint::addToSystem(void) {
   int i;
 
+#if 0
+  logPrintf("*** adding constraint %s (%p) to system ***\n",
+	    className(), this);
+#endif
+
   if (!mech) {
     logError("constraint::addToSystem");
     logPrintf("  %s constraint's mech is NULL\n", className());
@@ -113,6 +118,11 @@ int constraint::addToSystem(void) {
 //////////////////////////////////////////////////////////////////////
 int constraint::removeFromSystem(void) {
   int i;
+
+#if 0
+  logPrintf("*** removing constraint %s (%p) from system ***\n",
+	    className(), this);
+#endif
 
   if (!inSystem) {
     if (constraintVerboseLevel >= SO_WARNINGS) {

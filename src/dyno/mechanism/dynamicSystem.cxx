@@ -172,8 +172,6 @@ int dynamicSystem::removeMechanism(mechanism *mech) {
   }
 #endif
 
-  mech->ds = NULL;
-
   if (!mech->parent) {
     ////////////////////////////////////////
     // no other parent mechanism to worry 
@@ -351,6 +349,8 @@ int dynamicSystem::removeMechanism(mechanism *mech) {
     
     mech->parent->children->removePtr(mech);
   }
+
+  mech->ds = NULL;
 
   countDOFs();
   if (solver && stateSize != solver->stateSize) {

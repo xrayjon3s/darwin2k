@@ -37,29 +37,79 @@ const double geomMinDim = 0.001;
 const double geomCollGap = 0.001;
 extern int lowDetailTubeNumSides;
 
+/** @name dynoGeometry.h - convenience functions for creating link geometry 
+ * dynoGeometry.h provides a number of functions for creating mpolys,
+ * parts, and assemblies. */
+
+/** computes a multiplier to adjust the density of a regular, n-sided polygon
+ * so that its mass will be the same as a disc of the same radius */
 double adjustDensity(int nsides);
+
+/** computes the inner radius for an n-gon with the given outer radius
+ * and wall thickness.  */
 double computeInnerRadius(int n, double outerRadius, double t);
+/** computes the outer radius for an n-gon with the given inner radius
+ * and wall thickness.  */
 double computeOuterRadius(int n, double innerRadius, double t);
 
+/// transforms the coordinates of p's mpolys and connectors by trans and q
 void transformPartCoords(part *p, const triple &trans, const quaternion &q);
+
+/// transforms the coordinates of p by trans and q
 void transformPolyCoords(mpoly *p, const triple &trans, const quaternion &q);
+
+/// transforms the coordinates of the mpolys in p by trans and q
 void transformPolyListCoords(ptrList *p, const triple &trans, 
 			     const quaternion &q);
+
+/** creates an mpoly for a solid block.  dim specifies the size of the 
+ * block in the x, y, and z directions.  One corner of the block
+ * is at the location given by offset; the other is at (offset+dim). */
 mpoly *createBlock(const triple &dim, const triple &offset,
 		   double density, const float *color);
+
 mpoly *makePrismFromPoints(triple *pts, double density, const float *color);
+
+/** creates a list of mpolys representing a regular, hollow prism.
+ * n is the number of sides, l is the length, r is the radius (measured
+ * from the center to the vertices on the outside surface of the prism),
+ * and t is the wall thickness.  density and color provide the obvious
+ * things.  if computeNormals is 1 then per-vertex normals will be computed.
+ */
 ptrList *makeRegularHollowPrism(int n, double l, double r, double t,
 				double density, const float *color,
 				int computeNormals = 0);
+/** creates an mpolys representing a regular prism.
+ * n is the number of sides, l is the length, and r is the radius (measured
+ * from the center to the vertices on the outside surface of the prism).
+ * Density and color provide the obvious things.  if computeNormals is 
+ * 1 then per-vertex normals will be computed.
+ */
 mpoly *makeRegularPrism(int n, double l, double r, double density,
 			const float *color, int computeNormals = 0,
 			int includeEnds = 1);
 part *makeElbowHalf(double w, double h, double l, double density, 
 		    const float *color);
+/** creates a part consisting of a single block.  One corner of the block
+ * is at (0, 0, 0) and the other is at (dim). */
 part *createBlockPart(const triple &dim, double density, const float *color);
+
+/** makes a simple joint consisting of two identical pieces connected by
+ * a revolute joint.  */
 assembly *makeElbowJoint(synObject *owner, double w, double h, double l,
 			 double density, const float *color1,
 			 const float *color2);
+/** makes a part for a box beam.  <ul>
+ * <li> len - lenght
+ * <li> iw - inner width
+ * <li> ow - outer width
+ * <li> ih - inner height
+ * <li> oh - outer height
+ * <li> density - material density for the beam
+ * <li> addBounding - if non-zero, a bounding mpoly will be added to the part
+ * <li> color - if non-NULL, the RGB color for the part.
+ * </ul>
+ */
 part *makeBoxBeam(double len, double iw, double ow, double ih, double oh,
 		  double density, int addBounding, 
 		  const float *color);
@@ -87,9 +137,15 @@ assembly *makeTelescopingTube(synObject *owner,
 			      const float *color1,
 			      const float *color2,
 			      const float *color3);
+/** creates a disc.  The flat faces of the disc are parallel to the x-y
+ * plane.  The lower disc is centered at (0, 0, 0), and has a connector
+ * there; the upper disc is centered at (0, 0, thickness).  if 
+ * includeLowDetail is non-zero, then a bounding mpoly consisting of
+ * only the edges (not the two flat faces) is added. */
 part *createDiscPart(double radius, double thickness, double density,
 		     int numFacets, const float *color,
 		     int includeLowDetail = 0);
+/// creates a sphere
 part *createSpherePart(double radius, double density,
 		       int numRings, int numFacets, const float *color);
 mpoly *extrudePolygon(int n, triple *pts, const triple &v,
@@ -97,9 +153,42 @@ mpoly *extrudePolygon(int n, triple *pts, const triple &v,
 		      int computeNormals);
 mpoly *makeRoundedRectangle(double r, double d, double t,
 			    double density, const float *color);
+
+/** connects two assemblies.  This function connects a1 and a2 using 
+ * the connectors cnId1 and cnId2.  twistDegrees specifies a rotation
+ * angle about the connection axis. */
 int connectAssemblies(assembly *a1, int cnId1,
 		      assembly *a2, int cnId2,
 		      double twistDegrees = 0);
+
+/** @name Global color definitions 
+<pre>
+const float G_WHITE[3] = {1, 1, 1};
+const float G_BLACK[3] = {0, 0, 0};
+const float G_GREY1[3] = {0.4, 0.4, 0.4};
+const float G_GREY2[3] = {0.7, 0.7, 0.7};
+const float G_BLUE1[3] = {0.2, 0.2, 0.6};
+const float G_BLUE2[3] = {0.5, 0.5, 0.9};
+const float G_GREEN1[3] = {0.1, 0.6, 0};
+const float G_GREEN2[3] = {0.2, 1, 0};
+const float G_YELLOW1[3] = {0.6, 0.6, 0.1};
+const float G_YELLOW2[3] = {1, 1, 0.2};
+const float G_PURPLE1[3] = {0.5, 0.1, 0.7};
+const float G_PURPLE2[3] = {0.7, 0.2, 0.9};
+const float G_ORANGE1[3] = {1.0, 0.35, 0.0};
+const float G_ORANGE2[3] = {1, 0.63, 0.2};
+const float G_RED1[3] = {1, 0.2, 0.2};
+const float G_RED2[3] = {1, 0.4, 0.4};
+const float G_DARKGREY[3] = {0.1, 0.1, 0.1};
+</pre>
+
+gcolorTab contains all of the colors defined above, and numGColors
+is the number of entries in gcolorTab.
+<pre>
+extern const float *gcolorTab[];
+const int numGColors = 17;
+</pre>
+*/
 
 const float G_WHITE[3] = {1, 1, 1};
 const float G_BLACK[3] = {0, 0, 0};

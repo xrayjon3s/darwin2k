@@ -1,5 +1,5 @@
 double endTime = 0.1;
-int whichTest = 5;
+int whichTest = 1;
 
 double dt = 0.03;
 int testSize = 4;

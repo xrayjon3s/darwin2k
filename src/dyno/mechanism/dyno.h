@@ -1540,7 +1540,7 @@ protected:
     myConstraints->addPtr(c); dynamicsDirty = -1; return 1;
   }
   inline int removeConstraint(constraint *c) {
-    if (myConstraints->removePtr(c) == -1) return 0;
+    myConstraints->removePtr(c);
     dynamicsDirty = -1;
     return 1;
   }
@@ -1993,6 +1993,7 @@ public:
   dynoTimer(dynamicSystem *Ds, dynoTimerCallback CB, double Dt,
 	    void *UserData) {
     ds = Ds;  cb = CB;  dt = Dt;  userData = UserData;  active = 1;
+    nextTime = 0;
     if (ds) ds->addTimer(this);
     else {
       logError("dynoTimer::dynoTimer");
