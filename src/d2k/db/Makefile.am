@@ -39,6 +39,5 @@ INCLUDES= -I$(top_srcdir)/src/ddcore/misc/ \
  -I$(top_srcdir)/src/d2k/metrics \
  -I$(top_srcdir)/src/d2k/cfg/
 
-
-EXTRA_DIST = compTest.cxx synTypesStub.cxx
-DISTCLEANFILES = comp_grammer.h comp_grammar.cxx comp_lexer.cxx
+EXTRA_DIST = compTest.cxx synTypesStub.cxx comp_grammar.h
+DISTCLEANFILES = comp_grammar.h comp_grammar.cxx comp_lexer.cxx

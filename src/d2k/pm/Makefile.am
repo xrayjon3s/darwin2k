@@ -108,7 +108,7 @@ AM_LFLAGS= -Pdf
 LEX_OUTPUT_ROOT = lex.df
 AM_YFLAGS= -d -pdf
 
-CLEANFILES = df_grammar.cxx df_grammar.h df_lexer.cxx
+DISTCLEANFILES = df_grammar.cxx df_grammar.h df_lexer.cxx
 
-EXTRA_DIST = pm.p fdf.c pmViewer.fd test.cdf test.mdf test2.cdf \
+EXTRA_DIST = df_grammar.h pm.p fdf.c pmViewer.fd test.cdf test.mdf test2.cdf \
  mdfNew.c pmtest.cxx dfTest.cxx
