@@ -49,6 +49,7 @@ protected:
   int useOldDeriv;
   int computeAcc;
   int maxSteps;
+  int failed;
   double lastTimerUpdate;
   double lastMeasuredDt;
   dynamicSystem *ds;

@@ -1875,7 +1875,10 @@ int constraintSolver::computeForces(ptrList *bconstraints,
       firstTime = 0;
       if (U.n > 0) {
 	int retval = driveToZero(U, gaveUp);
-	if (!retval) satisfied = 0;
+	if (!retval) {
+	  satisfied = 0;
+	  failedCount++;
+	}
 	else if (retval == -1) {
 	  if (verboseLevel >= SO_DEBUG) {
 	    appliedImpulse = 1;
@@ -1904,7 +1907,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
 	  logPrintf("normal conditions satisfied; adding friction\n");
 	}
       }
-    } while (!satisfied && bailCount < n*2); 
+    } while (!satisfied && bailCount < n*2 && failedCount < n); 
   }
 
   //verifyForces();
@@ -1950,6 +1953,8 @@ int constraintSolver::computeForces(ptrList *bconstraints,
     a = Jc*(*mech->systemAcc) + bc;
     logPrintf("a: "); PRINT_VECTOR(a);
   }
+
+  if (failedCount >= n) return 0;
   return 1;
 }
 

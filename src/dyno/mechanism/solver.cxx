@@ -111,6 +111,7 @@ dynoSolver::dynoSolver(void) {
   ds = NULL;
   nextTimerUpdate = -1;
   lastMeasuredDt = -1;
+  failed = 0;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -247,8 +248,8 @@ int dynoSolver::computeDerivative(vector &state, vector &deriv, double dt,
 	if (verboseLevel >= SO_ERRORS) {
 	  logError("dynoSolver::computeDerivative");
 	  logPrintf("dynamicSystem::computeAccelerationFromTorque() failed\n");
-	  return 0;
 	}
+	return 0;
       }
       numDynamicSteps++;
     } else {
@@ -308,7 +309,9 @@ double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
       }
 
       bigDt = lastDt/2;
-      stepForward(bigDt, restart, violated);
+      if (!stepForward(bigDt, restart, violated)) {
+	failed = 1;
+      }
       return bigDt; // was tempDt
     }
 
@@ -319,7 +322,9 @@ double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
       *newState += *origState;
       setState(*newState, violated, -1);
     } else {
-      stepForward(tempDt, restart, violated);
+      if (!stepForward(tempDt, restart, violated)) {
+	failed = 1;
+      }
       if (!restart) useOldDeriv = 1;
     }
     
@@ -633,6 +638,8 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
   }
     
   ds->_currentTime = currentTime;
+
+  if (failed && foundError) *foundError = 1;
 
   return elapsed;
 }

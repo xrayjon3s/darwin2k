@@ -1569,17 +1569,20 @@ public:
   int *sign;             // direction of force; used in computeFDirection
   int nullspaceCurrent;  // 1 iff NS and PNS are up-to-date
   int bilateralOnly;     // 1 iff there are only bilateral constraints
+  int failedCount;       // # times driveToZero has failed
   constraint **constraintFromIndex;  // maps index to constraint
 
   constraintSolver(void) { 
     mech = NULL; n = -1; 
     ignored = driveForce = sign = NULL; 
     constraintFromIndex = NULL;
+    failedCount = 0;
   }
   constraintSolver(mechanism *Mech) {
     mech = Mech; n = -1; 
     ignored = driveForce = sign = NULL; 
     constraintFromIndex = NULL;
+    failedCount = 0;
   }
   virtual ~constraintSolver(void);
 
