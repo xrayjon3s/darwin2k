@@ -1,11 +1,55 @@
 Darwin2K is a system for simulation and synthesis (i.e. automated design) for
-robotics.  You should probably also download the Darwin2K documentation -
-there's an embryonic tutorial at http://darwin2k.sourceforge.net/tutorial.pdf,
-and my thesis explains Darwin2K's internals as well (available at
-http://www.darwin2k.sourceforge.net/thesis.pdf).  See the INSTALL file for
-instructions on installing and running Darwin2K.
+robotics.  It consists of a set of simulation capabilities and a multiobjective
+distributed evolutionary algorithm.  The system started out as my thesis work
+at CMU.
 
-In order to fully utilize Darwin2K, you will need a few other packages:
+  Disclaimer: don't blame me if your genetically-engineered robot
+  gets uppity and achieves world domination.  If this should happen, 
+  please contact me and we'll write a paper about it.
+
+License information
+-------------------
+Darwin2K is free software, but it does have some license conditions.  The
+parts that I've written (i.e. everything not explicitly stated to have been
+authored by anyone; this applies to the bulk of the code) is covered by the
+GNU Public License although there are currently no license notices in the code
+itself (this will change soon).  The Darwin2K distribution also contains
+source code by S. Gottschalk (see src/RAPID/) and P. Spellucci (see
+src/donlp2/).  The latter (donlp2) may not be used for profit without
+permission of the author (spellucci@mathematik.tu-darmstadt.de).  Currently,
+donlp2 is only used in some experimental code for computing contact forces.
+
+Mailing lists
+-------------
+You should consider joining one or both of the follow low-traffic mailing
+lists about Darwin2K:
+  
+  darwin2k-devel@lists.sourceforge.net - Darwin2K development discussions
+  darwin2k-users@lists.sourceforge.net - Darwin2K use
+
+To join either of these, go to http://sourceforge.net/mail/?group_id=10967
+
+Documentation
+-------------
+Several text files are included in this distribution:
+  README - this file; general info
+  INSTALL - installation instructions
+  TODO - things to fix or add--volunteers welcome!
+  BUGS - known bugs; these should also be reflected in the TODO list
+  CHANGELOG - a list of changes made to the software
+  RELNOTES - features and other useful information about the current release
+
+You might also consider downloading the Darwin2K documentation:
+
+  http://darwin2k.sourceforge.net/tutorial.pdf - a partial tutorial
+  http://www.darwin2k.sourceforge.net/thesis.pdf - my thesis, explaining
+    Darwin2K's internals, capabilities, and limitations
+
+Software requirements
+---------------------
+Darwin2K has been tested under Irix6.2 and 6.4 and RedHat Linux 6.1 and 6.2.
+It should be easily portable to any UNIX platform.  In order to fully utilize
+Darwin2K, you will need a few other packages: 
 
 - Either OpenGL, MesaGL, or OpenInventor 
 - Xforms
@@ -21,7 +65,8 @@ synthesis (in which case you'll be running lots of simulation processes).
 The RTC home page is:
   http://www.rec.ri.cmu.edu/projects/rtc/
 
-However, for the time being please download the RTC libraries, binaries, and headers from:
+However, for the time being please download the RTC libraries, binaries, and
+headers from: 
   http://darwin2k.sourceforge.net/rtc
 
 In addition, if you're going to be running lots of distributed simulation
@@ -29,19 +74,7 @@ processed during synthesis runs, your life will be MUCH easier if you have ssh
 and perl (5.003 or higher, I think) installed, as Darwin2K includes perl
 scripts for firing off multiple processes on other machines via ssh.
 
-Currently, Darwin2K has been tested under Irix 6.2 and 6.4, and Red Hat 6.1
-and 6.2.  
-
 If you have questions about Darwin2K, please send email to
 xrayjones@users.sourceforge.net.  
 
 -- Chris Leger
-
-*** Please see these other files for more information: ***
-- INSTALL - installation instructions
-- CHANGELOG - brief listing of changes for the current version
-- RELNOTES - a more descriptive account of any changes, capabilities, or
-  useful information for this release.
-- BUGS - known bugs.  Feeling bored?  Fix em!
-
-

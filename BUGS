@@ -1,4 +1,5 @@
-- MesaGL crashes when viewing large objects (try running test/demo/walkerDemo)
+- When using my Matrox G400 system, MesaGL crashes when viewing large objects
+(try running test/demo/walkerDemo).  (Works fine on my Voodoo3 system though!) 
 
 - -g/-O? give different results under g++
 
