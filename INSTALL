@@ -136,6 +136,9 @@ options do.
   5. Run the script, e.g. "sh ./linux-configure"
   6. Type "make install"
   7. If all goes well, run <INSTALLDIR>/bin/d2k-demos
+  8. If all does not go well, check the TROUBLESHOOTING file.  Several
+     common problems (particularly relating to RTC, GL, and Xforms
+     configuration) and their solutions are covered there.
 
 3b. The Fast Version (for the daring)
 
