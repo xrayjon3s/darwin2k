@@ -1,3 +1,8 @@
+0.89 - ?
+======================
+- Added test for libXpm; hopefully fixes xforms-related configuration errors
+- Added -lm to libGL/libMesaGL configure checks
+
 0.88 - October 17, 2001
 =======================
 - Better installation instructions

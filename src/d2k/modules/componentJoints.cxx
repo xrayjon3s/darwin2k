@@ -37,7 +37,7 @@ DEFINE_CLASS_ID(prismaticTube);
 DEFINE_CLASS_ID(scaraElbow);
 DEFINE_CLASS_ID(scaraElbow2);
 DEFINE_CLASS_ID(driveMotor);
-DEFINE_CLASS_ID(fileBasedJoint);
+DEFINE_CLASS_ID(genericJoint);
 
 ptrList elbowJoint2::depTab;
 ptrList offsetElbow::depTab;
@@ -47,7 +47,7 @@ ptrList scaraElbow::depTab;
 ptrList prismaticBeam2M::depTab;
 ptrList prismaticBeam3M::depTab;
 ptrList prismaticTube::depTab;
-ptrList fileBasedJoint::depTab;
+ptrList genericJoint::depTab;
 
 
 //////////////////////////////////////////////////////////////////////
@@ -2233,10 +2233,28 @@ int driveMotor::createGeometry(module::handedness which) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// fileBasedJoint
+// genericJoint
 //
 //////////////////////////////////////////////////////////////////////
-int fileBasedJoint::createGeometry(handedness which) {
+genericJoint::genericJoint(void) {
+  specs = NULL;
+  _numConnectors = 0;
+}
+
+genericJoint::~genericJoint(void) {
+  int i;
+
+  if (specs) {
+    for (i = 0; i < _numConnectors+1; i++) {
+      if (specs[i].name) delete [] specs[i].name;
+      if (specs[i].description) delete [] specs[i].description;
+    }
+    delete [] specs;
+    specs = NULL;
+  }
+}
+
+int genericJoint::createGeometry(handedness which) {
   int i, j;
   const component *temp;
   part *p[2];
@@ -2258,7 +2276,7 @@ int fileBasedJoint::createGeometry(handedness which) {
   } else auxGbx = gbx;
 
   if (errors) {
-    logError("fileBasedJoint::createGeometry");
+    logError("genericJoint::createGeometry");
     logPrintf("  failed to read 1 or more components\n");
     return 0;
   }
@@ -2276,7 +2294,7 @@ int fileBasedJoint::createGeometry(handedness which) {
 	p[j]->addMPoly(new mpoly(*(mpoly *)geo[j].mpolys->el(i)));
       }
     } else {
-      logError("fileBasedJoint::createGeo[J]metry");
+      logError("genericJoint::createGeo[J]metry");
       logPrintf("  geometry component does not have an mpoly list\n");
       return 0;
     }
@@ -2300,7 +2318,7 @@ int fileBasedJoint::createGeometry(handedness which) {
 	c->frame = *(tmatrix *)(geo[j].frames->el(i));
       }
     } else {
-      logError("fileBasedJoint::createGeometry");
+      logError("genericJoint::createGeometry");
       logPrintf("  part %d must have at least 1 frame defined\n");
       return 0;
     }
@@ -2349,10 +2367,24 @@ int fileBasedJoint::createGeometry(handedness which) {
   assignConnectorIDs();
   _numConnectors = as->connectors->n;
 
+  specs = new connectorSpec[_numConnectors+1];
+  for (i = 0; i < _numConnectors; i++) {
+    specs[i].name = new char[32];
+    sprintf(name, "connector %d", i);
+
+    if (getConnector(i)->p == p[0]) {
+      specs[i].description = copyString("connector to part 1\n");
+    } else {
+      specs[i].description = copyString("connector to part 2\n");
+    }
+  }
+  specs[i].name = NULL;
+  specs[i].description = NULL;
+
   return 1;
 }
 
-paramSpec *fileBasedJoint::getParamSpec(void) const {
+paramSpec *genericJoint::getParamSpec(void) const {
   static paramSpec specs[] = {
     { "sel-geometryFile1",     "fileGeometry selection for part 1 (int)",
       0.0, NULL, NULL, "fileGeometry" },
@@ -2378,16 +2410,11 @@ paramSpec *fileBasedJoint::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec * fileBasedJoint::getConnectorSpec(void) const {
-  static connectorSpec specs[] = {
-    { "connector-1", "connector to first part" },
-    { "connector-2", "connector to second part" },
-    { NULL, NULL }
-  };
+connectorSpec * genericJoint::getConnectorSpec(void) const {
   return specs;
 }
 
-int fileBasedJoint::initializeDependencyTable(void) {
+int genericJoint::initializeDependencyTable(void) {
   logPrintf("depTab.n: %d\n", depTab.n);
   if (depTab.n > 0) return 0;
 

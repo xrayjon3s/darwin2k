@@ -443,7 +443,7 @@ public:
  * <li>10 - joint limit max (use min > max to disable limits)
  * </ul>
  */
-class fileBasedJoint : public componentJoint {
+class genericJoint : public componentJoint {
   int _numConnectors;
 public:
   fileGeometry geo[2];
@@ -451,10 +451,14 @@ public:
   gearBox auxGbx;
   int useAuxGbx;
   double amin, amax;
+  connectorSpec *specs;
 
-  MAKE_COVER_FUNCTIONS(fileBasedJoint);
+  MAKE_COVER_FUNCTIONS(genericJoint);
   DECLARE_PARENT_CLASS(componentJoint);
   DECLARE_COMPONENT_MEMBERS(1);
+
+  genericJoint(void);
+  ~genericJoint(void);
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 11; }

@@ -82,8 +82,8 @@ int initializeModuleClasses(void) {
   ADD_DB_TYPE(module, driveMotor, NULL);
   ADD_DB_TYPE(module, tetherModule, 
 	      tetherModule::initializeDependencyTable);
-  ADD_DB_TYPE(module, fileBasedJoint, 
-	      fileBasedJoint::initializeDependencyTable);
+  ADD_DB_TYPE(module, genericJoint, 
+	      genericJoint::initializeDependencyTable);
 
   // links
   ADD_DB_TYPE(module, virtualLink, NULL);
@@ -96,7 +96,7 @@ int initializeModuleClasses(void) {
   ADD_DB_TYPE(module, elbowLink, NULL);
   ADD_DB_TYPE(module, elbowLink2, NULL); 
   ADD_DB_TYPE(module, rockerTube, NULL);
-  ADD_DB_TYPE(module, fileBasedLink, NULL);
+  ADD_DB_TYPE(module, genericLink, NULL);
 
   // tools
   ADD_DB_TYPE(module, palletFork, NULL);

@@ -95,20 +95,35 @@ public:
   virtual int requiresContext(void) const { return 0; }
 };
 
-class fileBasedLink : public linkModule {
+/**
+ * A link that reads its geometry from a file.
+ * Parameters:
+ * <ul>
+ * <li> 0 - fileGeometry component selection
+ * <li> 1 - material selection
+ * </ul>
+ */
+class genericLink : public linkModule {
 public:
   fileGeometry geo;
   material mat;
+  connectorSpec *specs;
+  int _numConnectors;
 
-  MAKE_COVER_FUNCTIONS(fileBasedLink);
+  MAKE_COVER_FUNCTIONS(genericLink);
   DECLARE_PARENT_CLASS(linkModule);
+
+  genericLink(void);
+  ~genericLink(void);
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 2; }
   virtual int numConnectors(void) const { 
-    return geo.frames ? geo.frames->n : 0; 
+    return _numConnectors;
   }
   virtual int requiresContext(void) const { return 1; }
+  virtual paramSpec * getParamSpec(void) const;
+  virtual connectorSpec * getConnectorSpec(void) const;
 };
 
 /// Not yet finished

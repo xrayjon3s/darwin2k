@@ -35,7 +35,7 @@ DEFINE_CLASS_ID(hollowTube);
 DEFINE_CLASS_ID(angledHollowTube);
 DEFINE_CLASS_ID(elbowLink2);
 DEFINE_CLASS_ID(rockerTube);
-DEFINE_CLASS_ID(fileBasedLink);
+DEFINE_CLASS_ID(genericLink);
 
 extern int lowDetailTubeNumSides;
 
@@ -584,7 +584,26 @@ double rockerTube::checkInternalForces(void) {
   return 100;
 }
 
-int fileBasedLink::createGeometry(handedness which) {
+
+genericLink::genericLink(void) {
+  specs = NULL;
+  _numConnectors = 0;
+}
+
+genericLink::~genericLink(void) {
+  int i;
+
+  if (specs) {
+    for (i = 0; i < _numConnectors+1; i++) {
+      if (specs[i].name) delete [] specs[i].name;
+      if (specs[i].description) delete [] specs[i].description;
+    }
+    delete [] specs;
+    specs = NULL;
+  }
+}
+
+int genericLink::createGeometry(handedness which) {
   int i;
   const component *temp;
   int errors = 0;
@@ -593,7 +612,7 @@ int fileBasedLink::createGeometry(handedness which) {
   GET_COMPONENT(mat, material, 1);
 
   if (errors) {
-    logError("fileBasedLink::createGeometry");
+    logError("genericLink::createGeometry");
     logPrintf("  failed to read 1 or more components\n");
     return 0;
   }
@@ -605,7 +624,7 @@ int fileBasedLink::createGeometry(handedness which) {
       p->addMPoly(new mpoly(*(mpoly *)geo.mpolys->el(i)));
     }
   } else {
-    logError("fileBasedLink::createGeometry");
+    logError("genericLink::createGeometry");
     logPrintf("  geometry component does not have an mpoly list\n");
     return 0;
   }
@@ -634,5 +653,33 @@ int fileBasedLink::createGeometry(handedness which) {
     }
   }
 
+  assignConnectorIDs();
+  _numConnectors = as->connectors->n;
+
+  specs = new connectorSpec[_numConnectors+1];
+  for (i = 0; i < _numConnectors; i++) {
+    specs[i].name = new char[32];
+    sprintf(name, "connector %d", i);
+    specs[i].description = copyString("connector to link\n");
+  }
+  specs[i].name = NULL;
+  specs[i].description = NULL;
+    
   return 1;
 }
+
+paramSpec *genericLink::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-geometryFile1",     "fileGeometry selection (int)",
+	0.0, NULL, NULL, "fileGeometry" },
+    { "sel-material",  "material selection (int)",
+        0.0, NULL, NULL, "material" },
+    { NULL, NULL, 0.0, NULL, NULL, NULL }
+  };
+  return specs;
+}
+
+connectorSpec * genericLink::getConnectorSpec(void) const {
+  if (specs) return specs;
+}
+
