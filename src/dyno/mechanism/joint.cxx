@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: joint.cxx,v 1.44 2002/01/28 03:44:54 xrayjones Exp $
+//   $Id: joint.cxx,v 1.45 2002/02/11 01:14:18 xrayjones Exp $
 //
 // Change history:
 //   $Log: joint.cxx,v $
+//   Revision 1.45  2002/02/11 01:14:18  xrayjones
+//   Adding stuff for Featherstone dynamics algorithm
+//
 //   Revision 1.44  2002/01/28 03:44:54  xrayjones
 //   Working on getting ff code working again
 //
@@ -1166,6 +1169,46 @@ int joint::computeJacobian(const triple &worldPt, matrix &J,
   logError("joint::computeJacobian");
   logPrintf("  don't know how to deal with joint type %d\n", type);
 
+  return 0;
+}
+
+int joint::computeCoriolisForceAndSA(vector &c) {
+  triple omegaCrossR = l0->omega ^ (l0->omega ^ (l1->x - l0->x));
+
+  if (type == FIXED || isLocked(0)) {
+    c.setSV(0, omegaCrossR);
+    return 1;
+  } else {
+    triple vi(vel(0)*axis[0]);
+
+    if (type == REVOLUTE) {
+      triple di = (l1->x - origin); 
+
+      triple viCrossDi(axis[0] ^ omegaCrossR);
+      s.setSV(axis[0], viCrossDi);
+      s.getSVTranspose(st);
+
+      viCrossDi *= vel(0);
+
+
+      c.setSV(l0->omega ^ vi, 
+	      (l0->omega ^ omegaCrossR) +
+	      2*(l0->omega ^ viCrossDi) +
+	      (vi ^ (viCrossDi)));
+      return 1;
+    } else if (type == PRISMATIC) {
+      c.setSV(0, omegaCrossR + 2*(l0->omega ^ vi));
+      s.setSV(0, axis[0]);
+      s.getSVTranspose(st);
+      return 1;
+    } else if (type == PLANAR) {
+      logError("joint::computeCoriolisForce");
+      logPrintf("  planar joints not yet supported\n");
+      return 0;
+    }
+  }
+  logError("joint::computeCoriolisForce");
+  logPrintf("  derived classes must provide this method\n");
   return 0;
 }
 

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: link.cxx,v 1.32 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: link.cxx,v 1.33 2002/02/11 01:14:18 xrayjones Exp $
 //
 // Change history:
 //   $Log: link.cxx,v $
+//   Revision 1.33  2002/02/11 01:14:18  xrayjones
+//   Adding stuff for Featherstone dynamics algorithm
+//
 //   Revision 1.32  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -159,6 +162,10 @@ link::link(void) {
   r = matrix(Q);
   Ibody = 0;
   cdb = NULL;
+  Zsa = 0;
+  Isa.resize(6, 6);
+  sa = 0;
+  csa = 0;
 
   FS = NS = vDotS = vcDotS = omegaDotS = NULL;
 }
@@ -1086,6 +1093,31 @@ void link::printDynamicsFlags(void) const {
       getJoint(i)->printDynamicsFlags();
     }
   }
+}
+
+int link::computeDynamicsF(void) {
+  int retval = 1;
+  int i;
+
+  // FIXME - need to add in joint friction torque
+  Zsa.setSV(-Fext, omega ^ (I*omega) - Next);
+  if (parentJoint) {
+    retval &= parentJoint->computeCoriolisForceAndSA(csa);
+  } else {
+    csa = 0;
+  }
+
+  Isa = 0;
+  Isa.setBlock(I, 3, 0);
+  Isa(0, 3) = mass;
+  Isa(1, 4) = mass;
+  Isa(2, 5) = mass;
+
+  for (i = 0; i < children->n; i++) {
+    retval &= getChild(i)->computeDynamicsF();
+  }
+
+  return retval;
 }
 
 

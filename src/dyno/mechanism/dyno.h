@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dyno.h,v 1.78 2002/01/31 17:02:09 xrayjones Exp $
+//   $Id: dyno.h,v 1.79 2002/02/11 01:14:18 xrayjones Exp $
 //
 // Change history:
 //   $Log: dyno.h,v $
+//   Revision 1.79  2002/02/11 01:14:18  xrayjones
+//   Adding stuff for Featherstone dynamics algorithm
+//
 //   Revision 1.78  2002/01/31 17:02:09  xrayjones
 //   Added link::TinvDir
 //
@@ -883,6 +886,13 @@ public:
 
   /// various inertial terms for vcDot
   triple vcDotTerms;
+
+  /// spatial vector 
+  vector s;
+
+  /// s.v. transpose of s
+  vector st;
+
   //@}
   
   //##############################
@@ -980,6 +990,7 @@ protected:
   virtual int setDirtyFlags(void);
   virtual int setDynamicValues(void);
   virtual int setOffset(int newOffset);
+  virtual int computeCoriolisForceAndSA(vector &c);
 
   int allocate(void);
 };
@@ -1182,7 +1193,12 @@ public:
   //@}
 
   //########################################
-  /// @name Dynamics-related members
+  /** @name Dynamics-related members
+   * Note that some of these may not be 
+   * updated continuously, depending on
+   * which dynamics algorithm (svals or
+   * Featherstone) is being used.
+   */
   //########################################
   //@{
 
@@ -1203,6 +1219,19 @@ public:
 
   /// other terms that don't depend on acceleration
   triple inertialGunk;
+
+  /// spatial articulated zero-acceleration force, for Featherstone
+  vector Zsa;
+
+  /// coriolis force, for Featherstone
+  vector csa;
+
+  /// spatial articulated inertia
+  matrix Isa;
+
+  /// spatial acceleration
+  vector sa;
+
   //@}
 
   //########################################
@@ -1417,6 +1446,8 @@ protected:
   int resizeEquations(int newSize);
   int evaluateEquations(int onlyConst = 0);
   int setDynamicValues(void);
+
+  int computeDynamicsF(void);
 };
 
 
@@ -1486,6 +1517,9 @@ protected:
   int dynamicsDirty;
   int dynamicsFlagsDirty;
   int systemVarsAllocated;
+
+  int constraintsActive;
+  int tryFeatherstone;
 
 public:
 
@@ -1886,6 +1920,11 @@ protected:
   int updateFlags(void);
   int copyStateDot(double *state, double *stateDot, int appliedImpulse);
   int clearForceAccumulators(void);
+
+  // featherstone dynamics stuff
+  int computeDynamicsF(void);
+  int computeAccelerationsF(link *l);
+  int computeIandZ(link *l);
 
   // these are used by dynamicSystem
   int addConstraintToSystem(constraint *c, int checkForResize);

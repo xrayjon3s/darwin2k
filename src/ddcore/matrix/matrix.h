@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: matrix.h,v 1.24 2002/01/31 07:51:45 xrayjones Exp $
+//   $Id: matrix.h,v 1.25 2002/02/11 01:14:17 xrayjones Exp $
 //
 // Change history:
 //   $Log: matrix.h,v $
+//   Revision 1.25  2002/02/11 01:14:17  xrayjones
+//   Adding stuff for Featherstone dynamics algorithm
+//
 //   Revision 1.24  2002/01/31 07:51:45  xrayjones
 //   Plugin changes and some stuff for gcc3
 //
@@ -63,6 +66,7 @@ class matrix;
 #define MATRIX_SPACE 16
 #define USE_MATRIX_CHECKS 0
 
+
 /** class for representing cartesian 3-space positions and directions.
  */ 
 class triple {
@@ -179,6 +183,9 @@ public:
   /// constructor for a 3-vector equal to t
   vector(const triple &t);
 
+  /// constructor for a 6-vector representing a spatial vector
+  vector(const triple &r, const triple &l);
+
   /// copy constructor
   vector(const vector &v);
 
@@ -196,6 +203,12 @@ public:
 
   /// negates the vector
   void negate(void);
+
+  /// sets the vector to the given spatial vector
+  void setSV(const triple &r, const triple &l);
+
+  /// gets the spatial vector transpose
+  void getSVTranspose(vector &v);
 
   /// prints the vector to a file
   void print(FILE *fp) const;
@@ -636,8 +649,12 @@ public:
   /// scalar multiplication operator
   matrix &operator*=(double d);
 
+  /// scalar division operator
+  matrix &operator/=(double d);
+
   /// matrix multiplication operator; computes (*this)*src
   matrix &operator*=(const matrix &src); 
+
 
   /// addition operator
   matrix &operator+=(const matrix &src); 
@@ -1154,7 +1171,13 @@ inline vector::vector(void) {
 //         zero.
 inline vector::vector(const triple &t) {
   n = 3; useArr = 1; ptr = arr;
-  bcopy(t.v, arr, 3*sizeof(double));
+  arr[0] = t.v[0]; arr[1] = t.v[1]; arr[2] = t.v[2]; 
+}
+
+inline vector::vector(const triple &r, const triple &l) {
+  n = 6; useArr = 1; ptr = arr;
+  arr[0] = r(0); arr[1] = r(1); arr[2] = r(2); 
+  arr[3] = l(0); arr[4] = l(1); arr[5] = l(2); 
 }
 
 inline vector::vector(const vector &v) {
@@ -1212,6 +1235,20 @@ inline vector::~vector(void) {
 
 inline void vector::set(const double *d) {
   bcopy(d, ptr, n*sizeof(double));
+}
+
+inline void vector::getSVTranspose(vector &result) {
+  result.arr[0] = arr[3];
+  result.arr[1] = arr[4];
+  result.arr[2] = arr[5];
+  result.arr[3] = arr[0];
+  result.arr[4] = arr[1];
+  result.arr[5] = arr[2];
+}
+
+inline void vector::setSV(const triple &r, const triple &l) {
+  arr[0] = r(0); arr[1] = r(1); arr[2] = r(2); 
+  arr[3] = l(0); arr[4] = l(1); arr[5] = l(2); 
 }
 
 inline void vector::setSlice(const double *d, int n0, int len) {
@@ -1634,15 +1671,23 @@ inline quaternion operator*(double d, const quaternion &q) {
 //######################################################################
 
 inline matrix &matrix::operator*=(double d) {
-  for (int i = 0; i < nr*nc; i++) {
+  for (int i = nr*nc-1; i >= 0; i--) {
     ptr[i] *= d;
   }
 
   return *this;
 } 
 
+inline matrix &matrix::operator/=(double d) {
+  for (int i = nr*nc-1; i >= 0; i--) {
+    ptr[i] /= d;
+  }
+
+  return *this;
+} 
+
 inline matrix &matrix::operator+=(const matrix &src) {
-  for (int i = 0; i < nr*nc; i++) {
+  for (int i = nr*nc-1; i >= 0; i--) {
     ptr[i] += src.ptr[i];
   }
 
@@ -1650,7 +1695,7 @@ inline matrix &matrix::operator+=(const matrix &src) {
 } 
 
 inline matrix &matrix::operator-=(const matrix &src) { 
-  for (int i = 0; i < nr*nc; i++) {
+  for (int i = nr*nc-1; i >= 0; i--) {
     ptr[i] -= src.ptr[i];
   }
 
@@ -1658,7 +1703,7 @@ inline matrix &matrix::operator-=(const matrix &src) {
 }
 
 inline void matrix::negate(void) {
-  for (int i = 0; i < nr*nc; i++) {
+  for (int i = nr*nc-1; i >= 0; i--) {
     ptr[i] = -ptr[i];
   }
 }
@@ -1678,7 +1723,7 @@ inline void matrix::getRow(int r, vector &d) const {
 }
 
 inline void matrix::getCol(int c, double *d) const {
-  for (int i = 0; i < nr; i++) {
+  for (int i = nr-1; i >= 0; i--) {
     d[i] = (*this)(i, c);
   }
 }
@@ -1691,7 +1736,7 @@ inline void matrix::getCol(int c, vector &d) const {
   }
 #endif
 
-  for (int i = 0; i < nr; i++) {
+  for (int i = nr-1; i >= 0; i--) {
     d(i) = (*this)(i, c);
   }
 }

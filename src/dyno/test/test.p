@@ -2,7 +2,7 @@ double endTime = 10.0;
 int whichTest = 4;
 
 double dt = 0.03;
-int testSize = 4;
+int testSize = 1;
 int useDisplay = 1;
 int solverVerboseLevel = 0;
 int dsVerboseLevel = 0;
