@@ -2,10 +2,10 @@ char evalType[80] = "evaluator";
 
 
 int useDisplay = 1;
-double endTime = 10.0;
+double endTime = 20.0;
 
 double initX = 0;
-double initY = 0;
+double initY = 1;
 double initZ = 0.5;    
 double initR = 1;
 double initI = 0;
@@ -16,8 +16,7 @@ int lowDetailTubeNumSides = 12;
 int constraintVerboseLevel = 0;
 
 
-double displayDt = 0.1;
-int addJointConstraints = 0;  
+double displayDt = 0.03;
 int lowDetailDisplay = 0;
 double kp = 10000.0;
 double kv = 1000.0;  
@@ -76,14 +75,15 @@ char class[80] = "roverController";
 char label[80] = "controller";
 int enabled = 1;
 int verboseLevel = 1;
-double maxDt = 0.01;
+double maxDt = 0.03;
 int alwaysUpdate = 1;
 double g = 9.8;
 double mu = 0.5;
-double ka0 = 0.5;
+double ka0 = 1.0;
 double kv0 = 0.5;
 double ks0 = 0.0;
 enum commandMode { STOP, DRIVE, TURN, ROTATE, SEEK_GOAL } = SEEK_GOAL;
+double accMax = 0.5;
 double speed = 0.5;
 double radius = 0.0;
 double goalX = 0;
