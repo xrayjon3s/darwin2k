@@ -45,7 +45,7 @@ class matrix;
 #define VECTOR_SPACE 6
 #define MATRIX_TOL 1e-9
 
-#define USE_CHECKS 1
+#define USE_MATRIX_CHECKS 0
 
 /// class for representing cartesian 3-space positions and directions 
 class triple {
@@ -969,7 +969,7 @@ inline triple::triple(double xc, double yc, double zc) {
 }
 
 inline triple::triple(const vector &V) {
-#if USE_CHECKS	
+#if USE_MATRIX_CHECKS	
   if (V.n != 3 && V.n != 0) {
     logError("triple::triple(const vector &)");
     logPrintf("bad vector size %d (should be 3 or 0).\n", V.n);
@@ -1324,7 +1324,7 @@ inline vector normalize(const vector &v) {
 }
 
 inline vector &vadd(vector &r, const vector &v1, const vector &v2) {
-#if USE_CHECKS
+#if USE_MATRIX_CHECKS
   if (v1.n != v2.n || v1.n != r.n) {
     logError("vadd(vector, vector, vector)");
     logPrintf("  mismatched sizes %d = %d + %d\n", r.n, v1.n, v2.n);
@@ -1338,7 +1338,7 @@ inline vector &vadd(vector &r, const vector &v1, const vector &v2) {
 }
 
 inline vector &vsub(vector &r, const vector &v1, const vector &v2) {
-#if USE_CHECKS
+#if USE_MATRIX_CHECKS
   if (v1.n != v2.n || v1.n != r.n) {
     logError("vadd(vector, vector, vector)");
     logPrintf("  mismatched sizes %d = %d + %d\n", r.n, v1.n, v2.n);
@@ -1370,7 +1370,7 @@ inline vector &vdiv(vector &r, const vector &v1, const vector &v2) {
 // input: two vectors
 // output: the vector sum of the two vectors
 inline vector operator+(const vector &v1, const vector &v2) {
-#if USE_CHECKS
+#if USE_MATRIX_CHECKS
   if (v1.n != v2.n) {
     logError("operator+(vector, vector)");
     logPrintf("  mismatched sizes (%d vs %d)\n", v1.n, v2.n);
@@ -1387,7 +1387,7 @@ inline vector operator+(const vector &v1, const vector &v2) {
 // input: two vectors
 // output: the vector resulting from v1-v2
 inline vector operator-(const vector &v1, const vector &v2) {
-#if USE_CHECKS
+#if USE_MATRIX_CHECKS
   if (v1.n != v2.n) {
     logPrintf("operator-(vector, vector)");
     logPrintf("  mismatched sizes (%d vs %d)\n", v1.n, v2.n);
@@ -1414,7 +1414,7 @@ inline vector operator-(const vector &v) {
 // input: two vectors
 // output: the dot product of the input vectors
 inline double operator*(const vector &v1, const vector &v2) {
-#if USE_CHECKS
+#if USE_MATRIX_CHECKS
   if(v1.n != v2.n) {
     logPrintf("operator ^(vector, vector)");
     logPrintf("vectors are not equal size (%d vs %d\n", v1.n, v2.n);
@@ -1429,7 +1429,7 @@ inline double operator*(const vector &v1, const vector &v2) {
 // input: two vectors
 // output: the vector cross product of the input vectors
 inline triple operator^(const vector &v1, const vector &v2) {
-#if USE_CHECKS
+#if USE_MATRIX_CHECKS
   if (v1.n != 3 || v2.n != 3) {
     logPrintf("operator ^(vector, vector)");
     logPrintf("vectors are not length 3.\n");
@@ -1442,7 +1442,7 @@ inline triple operator^(const vector &v1, const vector &v2) {
 }
 
 inline triple &vcross(triple &res, const vector &v1, const vector &v2) {
-#if USE_CHECKS
+#if USE_MATRIX_CHECKS
   if (v1.n != 3 || v2.n != 3) {
     logPrintf("vcross(vector, vector, vector)");
     logPrintf("vectors are not 3-vectors.\n");
@@ -1493,7 +1493,7 @@ inline vector operator/(const vector &v, double d) {
 // output: returns *this */
 inline vector &vector::operator=(const vector &v2) {
   if (!n) resize(v2.n);
-#if USE_CHECKS	
+#if USE_MATRIX_CHECKS	
   else if (v2.n != n) {
     logError("vector::operator=(vector &)");
     logPrintf("  mismatched sizes: %d vs %d\n", n, v2.n);
@@ -1510,7 +1510,7 @@ inline vector &vector::operator=(const vector &v2) {
 // output: returns *this 
 inline vector &vector::operator+=(const vector &v2) {
   if (!n) resize(v2.n);
-#if USE_CHECKS	
+#if USE_MATRIX_CHECKS	
   if (v2.n != n) {
     logError("vector::operator+=(vector &)");
     logPrintf("  mismatched sizes: %d vs %d\n", n, v2.n);
@@ -1526,7 +1526,7 @@ inline vector &vector::operator+=(const vector &v2) {
 //               replaces *this
 // output: returns *this 
 inline vector &vector::operator-=(const vector &v2) {
-#if USE_CHECKS	
+#if USE_MATRIX_CHECKS	
   if (v2.n != n) {
     logError("vector::operator-=(vector &)");
     logPrintf("  mismatched sizes: %d vs %d\n", n, v2.n);
@@ -1702,7 +1702,7 @@ inline void matrix::getRow(int r, double *d) const {
 }
 
 inline void matrix::getRow(int r, vector &d) const {
-#if USE_CHECKS
+#if USE_MATRIX_CHECKS
   if (d.size() != nc) {
     logError("matrix::getRow");
     logPrintf("vector is wrong size: %d (should be %d)\n", d.size(), nc);
@@ -1718,7 +1718,7 @@ inline void matrix::getCol(int c, double *d) const {
 }
 
 inline void matrix::getCol(int c, vector &d) const {
-#if USE_CHECKS
+#if USE_MATRIX_CHECKS
   if (d.size() != nr) {
     logError("matrix::getCol");
     logPrintf("vector is wrong size: %d (should be %d)\n", d.size(), nr);

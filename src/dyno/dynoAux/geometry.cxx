@@ -1204,3 +1204,24 @@ int connectAssemblies(assembly *as1, int cnId1,
 
   return 1;
 }
+
+ptrList *makeUbracket(double radius, double width, 
+		      double clearance, double thickness,
+		      double density, const float *color) {
+
+  mpoly *cap1 = makeRoundedRectangle(radius, clearance, thickness, 
+				     density, color);
+  mpoly *cap2 = makeRoundedRectangle(radius, clearance, thickness, 
+				     density, color);
+  mpoly *bracket = createBlock(triple(2*radius, thickness, width),
+			       triple(-radius, -clearance, -width/2), 
+			       density, color);
+  ptrList *polys = new ptrList(3);
+  polys->addPtr(cap1);
+  polys->addPtr(cap2);
+  polys->addPtr(bracket);
+  transformPolyCoords(cap1, triple(0, 0, width/2), quaternion(0));
+  transformPolyCoords(cap2, triple(0, 0, -thickness-width/2), quaternion(0));
+  
+  return polys;
+} 

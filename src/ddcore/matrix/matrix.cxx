@@ -358,7 +358,7 @@ matrix &matrix::operator=(const matrix &other) {
       ptr = new double[nr*nc];
     }
   }
-#if USE_CHECKS
+#if USE_MATRIX_CHECKS
   else if (nc != other.nc || nr != other.nr) {
     logError("matrix::operator=(matrix &)");
     logPrintf("  mismatched sizes: %dx%d vs %dx%d\n",
@@ -489,7 +489,7 @@ void matrix::transpose(void) {
 
 matrix &transpose(matrix &mt, const matrix &m) {
   if (mt.nr == 0) mt.resize(m.nc, m.nr);
-#if USE_CHECKS
+#if USE_MATRIX_CHECKS
   else if (mt.nr != m.nc || mt.nc != m.nr) {
     logError("transpose(matrix &, const matrix &");
     logPrintf("bad matrix sizes: %dx%d vs %dx%d\n",
@@ -586,22 +586,25 @@ int mmult(matrix &result, const matrix &m1, const matrix &m2) {
   int row, col, i, j;
   double *p1, *p2;
   double *pr;
-
+#if USE_MATRIX_CHECKS
   if (m1.nc != m2.nr) {
     logError("mmult");
     logPrintf("badly sized matrices: %dx%d vs %dx%d\n",
 	      m1.nr, m1.nc, m2.nr, m2.nc);
     return 0;
   }
-
+#endif
   if (result.nr == 0) {
     result.resize(m1.nr, m2.nc);
-  } else if (result.nr != m1.nr || result.nc != m2.nc) {
+  } 
+#if USE_MATRIX_CHECKS
+  else if (result.nr != m1.nr || result.nc != m2.nc) {
     logError("mmult");
     logPrintf("result matrix is wrong dimension %dx%d = (%dx%d) x (%dx%d)\n",
 	    result.nr, result.nc, m1.nr, m1.nc, m2.nr, m2.nc);
     return 0;
   }
+#endif
 
   pr = result.ptr;
   p1 = m1.ptr;
@@ -759,7 +762,7 @@ matrix &matrix::operator *=(const matrix &m) {
 }
 
 matrix operator +(matrix &m1, matrix &m2) {
-#ifdef USE_CHECKS
+#if USE_MATRIX_CHECKS
   if (m1.nc != m2.nr) {
     printf("badly sized matrices in matrix::operator +: %dx%d vs %dx%d\n",
            m1.nr, m1.nc, m2.nr, m2.nc);
@@ -778,7 +781,7 @@ matrix operator +(matrix &m1, matrix &m2) {
 }
 
 matrix operator -(matrix &m1, matrix &m2) {
-#ifdef USE_CHECKS
+#if USE_MATRIX_CHECKS
   if (m1.nc != m2.nr) {
     printf("badly sized matrices in matrix::operator -: %dx%d vs %dx%d\n",
            m1.nr, m1.nc, m2.nr, m2.nc);
@@ -799,7 +802,7 @@ matrix operator -(matrix &m1, matrix &m2) {
 vector operator *(const matrix &m, const vector &v) {
   int i, j;
 
-#ifdef USE_CHECKS
+#if USE_MATRIX_CHECKS
   if (m.nc != v.n) {
     logError("operator *(matrix, vector)");
     logPrintf("mismatched sizes in : %dx%d vs %d\n",
@@ -825,7 +828,7 @@ vector operator *(const vector &v, const matrix &m) {
   int i, j;
   double *p;
 
-#ifdef USE_CHECKS
+#if USE_MATRIX_CHECKS
   if (m.nr != v.n) {
     logError("operator *(vector, matrix)");
     logPrintf("mismatched sizes: %d vs %dx%d\n",
@@ -849,7 +852,7 @@ vector operator *(const vector &v, const matrix &m) {
 triple operator *(const matrix &m, const triple &t) {
   int i, j;
 
-#ifdef USE_CHECKS
+#if USE_MATRIX_CHECKS
   if (m.nc != 3 || m.nr != 3) {
     logError("operator*(matrix, triple)");
     logPrintf("bad matrix size in operator *(matrix, triple): %dx%d\n",
@@ -873,7 +876,7 @@ triple operator *(const triple &t, const matrix &m) {
   int i, j;
   double *p;
 
-#ifdef USE_CHECKS
+#if USE_MATRIX_CHECKS
   if (m.nc != 3 || m.nr != 3) {
     logError("operator*(triple, matrix)");
     logPrintf("bad matrix size in operator *(triple, matrix): %dx%d\n",
@@ -896,7 +899,7 @@ triple operator *(const triple &t, const matrix &m) {
 int outerProduct(matrix &result, const triple &v1, const triple &v2) {
   int i, j;
   
-#ifdef USE_CHECKS
+#if USE_MATRIX_CHECKS
   if (result.nr != 0 && result.nr != 3 || !result.isSquare()) {
     logError("outerProduct");
     logPrintf("bad matrix size %d (should be 0 or 3 x 3)\n",
@@ -919,7 +922,7 @@ int outerProduct(matrix &result, const triple &v1, const triple &v2) {
 int outerProduct(matrix &result, const vector &v1, const vector &v2) {
   int i, j;
 
-#ifdef USE_CHECKS
+#if USE_MATRIX_CHECKS
   if (v1.n != v2.n) {
     logError("outerProduct");
     logPrintf("mismatched vectors %d vs %d\n", v1.n, v2.n);

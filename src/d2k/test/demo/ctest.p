@@ -13,7 +13,8 @@ int dynamicVerboseLevel = 1;
 int svdVerboseLevel = 0;
 
 double displayDt = 0.06;
-double endTimer = 10.0;
+double endTime = 10.0;
+int useDisplay = 1;
 
 double initQR = 0.7071;
 double initQI = 0.7071;
@@ -25,7 +26,7 @@ int ticksPerSecond = 100;
 char solverContext[100] = "rungeKutta4";
 
 #rungeKutta4
-double maxDt = 0.02;
+double maxDt = 0.01;
 double minDt = 1e-5;
 double tol = 1e-4;
 int maxSteps = 20;

@@ -270,7 +270,10 @@ void main(int argc, char *argv[]) {
   if (useDisplay) ev->cleanupDisplay();
   ev->cleanup();
   delete cfg;
-  if (ev->ds) delete ev->ds;
+  if (ev->ds) {
+    delete ev->ds;
+    ev->ds = NULL;
+  }
   ev->cfg = NULL;
 
   delete ev;

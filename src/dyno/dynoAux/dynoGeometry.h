@@ -48,6 +48,7 @@ double adjustDensity(int nsides);
 /** computes the inner radius for an n-gon with the given outer radius
  * and wall thickness.  */
 double computeInnerRadius(int n, double outerRadius, double t);
+
 /** computes the outer radius for an n-gon with the given inner radius
  * and wall thickness.  */
 double computeOuterRadius(int n, double innerRadius, double t);
@@ -128,6 +129,11 @@ assembly *makeTelescopingBeam3(synObject *owner,
 			       const float *color1,
 			       const float *color2,
 			       const float *color3);
+
+ptrList *makeUbracket(double radius, double width, 
+		      double clearance, double thickness,
+		      double density, const float *color); 
+
 /** makes a 3-segment telescoping tube. */
 assembly *makeTelescopingTube(synObject *owner, 
 			      double l1, double l2, double l3,

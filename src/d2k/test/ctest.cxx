@@ -125,6 +125,7 @@ void main(int argc, char *argv[]) {
   EVparser.QGET_TRIPLE(initPos);
   EVparser.QGET_QUATERNION(initQ);
   EVparser.QGET_DOUBLE(endTime);
+  EVparser.QGET_INT(useDisplay);
 
   if (!ev->init(cfg)) {
     exit(-1);
@@ -148,8 +149,8 @@ void main(int argc, char *argv[]) {
   cfg->updatePose();
   cfg->mech->getDynamicEquations(NULL, NULL);
 
-  initDisplay(ev, cfg);
-  if (ev->updateDisplay()) exit(-1);
+  if (useDisplay) initDisplay(ev, cfg);
+  if (useDisplay && ev->updateDisplay()) exit(-1);
 
   // 
   // initialize constraint
@@ -172,7 +173,7 @@ void main(int argc, char *argv[]) {
 
   while (ds->currentTime() < endTime) {
     ds->stepForward(displayDt);
-    if (ev->updateDisplay()) exit(-1); 
+    if (useDisplay && ev->updateDisplay()) exit(-1); 
   }
 
   clock_t end = clock();
