@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: payload.h,v 1.1 2002/01/29 04:27:59 xrayjones Exp $
+//   $Id: payload.h,v 1.2 2003/02/12 18:45:18 xrayjones Exp $
 //
 // Change history:
 //   $Log: payload.h,v $
+//   Revision 1.2  2003/02/12 18:45:18  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.1  2002/01/29 04:27:59  xrayjones
 //   Massive reorg
 //
@@ -45,8 +48,10 @@
 
 #ifdef D2K_INTERNAL
 # include <d2kComponent.h>
+# include <configuration.h>
 #else
 # include <darwin2k/d2kComponent.h>
+# include <darwin2k/configuration.h>
 #endif
 
 class cdBody;

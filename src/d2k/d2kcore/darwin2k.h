@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-// $Id: darwin2k.h,v 1.4 2002/01/31 08:07:35 xrayjones Exp $
+// $Id: darwin2k.h,v 1.5 2003/02/12 18:45:18 xrayjones Exp $
 //
 // Change history:
 //   $Log: darwin2k.h,v $
+//   Revision 1.5  2003/02/12 18:45:18  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.4  2002/01/31 08:07:35  xrayjones
 //   Fixed plugins
 //
@@ -45,6 +48,9 @@
 
 
 #ifdef D2K_INTERNAL
+#include <dyno.h>
+#include <dynoUser.h>
+#include <globals.h>
 #include <mathClasses.h>
 #include <ptrList.h>
 #include <synObject.h>
@@ -58,7 +64,6 @@
 #include <evaluator.h>
 #include <d2kDisplayHook.h>
 #include <dynamicLibs.h>
-#include <globals.h>
 #include <linkForce.h>
 #include <parseCfg.h>
 #include <payload.h>
@@ -67,6 +72,9 @@
 
 #else
 
+#include <darwin2k/dyno.h>
+#include <darwin2k/dynoUser.h>
+#include <darwin2k/globals.h>
 #include <darwin2k/mathClasses.h>
 #include <darwin2k/ptrList.h>
 #include <darwin2k/synObject.h>
@@ -80,7 +88,6 @@
 #include <darwin2k/evaluator.h>
 #include <darwin2k/d2kDisplayHook.h>
 #include <darwin2k/dynamicLibs.h>
-#include <darwin2k/globals.h>
 #include <darwin2k/linkForce.h>
 #include <darwin2k/parseCfg.h>
 #include <darwin2k/payload.h>

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: cfgComponent.h,v 1.1 2002/01/29 04:27:59 xrayjones Exp $
+//   $Id: cfgComponent.h,v 1.2 2003/02/12 18:45:16 xrayjones Exp $
 //
 // Change history:
 //   $Log: cfgComponent.h,v $
+//   Revision 1.2  2003/02/12 18:45:16  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.1  2002/01/29 04:27:59  xrayjones
 //   Massive reorg
 //
@@ -39,8 +42,10 @@
 
 #ifdef D2K_INTERNAL
 # include <synObject.h>
+# include <configuration.h>
 #else
 # include <darwin2k/synObject.h>
+# include <darwin2k/configuration.h>
 #endif
 
 class ptrList;

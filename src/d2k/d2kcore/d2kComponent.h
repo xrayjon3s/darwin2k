@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kComponent.h,v 1.2 2002/01/31 07:51:45 xrayjones Exp $
+//   $Id: d2kComponent.h,v 1.3 2003/02/12 18:45:17 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kComponent.h,v $
+//   Revision 1.3  2003/02/12 18:45:17  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.2  2002/01/31 07:51:45  xrayjones
 //   Plugin changes and some stuff for gcc3
 //
@@ -49,8 +52,10 @@
 
 #ifdef D2K_INTERNAL
 # include <synObject.h>
+# include <ptrList.h>
 #else
 # include <darwin2k/synObject.h>
+# include <darwin2k/ptrList.h>
 #endif
 
 class ptrList;

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kSimulator.h,v 1.2 2002/01/29 08:10:16 xrayjones Exp $
+//   $Id: d2kSimulator.h,v 1.3 2003/02/12 18:45:18 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kSimulator.h,v $
+//   Revision 1.3  2003/02/12 18:45:18  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.2  2002/01/29 08:10:16  xrayjones
 //   Reorganization
 //
@@ -49,24 +52,21 @@
 
 #ifdef D2K_INTERNAL
 # include <ptrList.h>
+# include <matrix.h>
 # include <synObject.h>
 # include <d2kComponent.h>
 #else
 # include <darwin2k/ptrList.h>
+# include <darwin2k/matrix.h>
 # include <darwin2k/synObject.h>
 # include <darwin2k/d2kComponent.h>
 #endif
 
 class d2kDisplayHook;
 class dynamicSystem;
-class path;
 class configuration;
 class d2kSimulator;
-class collisionDetector;
-class controller;
-class dynoSolver;
 class paramParser;
-class taskParamRecord;
 class synDisplay;
 class uniformField;
 

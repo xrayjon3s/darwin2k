@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: parseCfg.h,v 1.1 2002/01/29 04:27:59 xrayjones Exp $
+//   $Id: parseCfg.h,v 1.2 2003/02/12 18:45:18 xrayjones Exp $
 //
 // Change history:
 //   $Log: parseCfg.h,v $
+//   Revision 1.2  2003/02/12 18:45:18  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.1  2002/01/29 04:27:59  xrayjones
 //   Massive reorg
 //
@@ -34,6 +37,13 @@
 
 #ifndef INCparseCfg_h
 #define INCparseCfg_h
+
+#ifdef D2K_INTERNAL
+# include <configuration.h>
+#else
+# include <darwin2k/configuration.h>
+#endif
+
 
 class configuration;
 class module;

@@ -1,6 +1,12 @@
 #ifndef INCd2kDisplayHook_h
 #define INCd2kDisplayHook_h
 
+# ifdef D2K_INTERNAL
+#  include <d2kComponent.h>
+# else
+#  include <darwin2k/d2kComponent.h>
+# endif
+
 class d2kDisplayHook : public d2kComponent {
  public:
 

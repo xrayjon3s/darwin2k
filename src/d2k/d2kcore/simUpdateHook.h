@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: simUpdateHook.h,v 1.1 2002/01/29 04:27:59 xrayjones Exp $
+//   $Id: simUpdateHook.h,v 1.2 2003/02/12 18:45:18 xrayjones Exp $
 //
 // Change history:
 //   $Log: simUpdateHook.h,v $
+//   Revision 1.2  2003/02/12 18:45:18  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.1  2002/01/29 04:27:59  xrayjones
 //   Massive reorg
 //
@@ -36,6 +39,14 @@
 #define INCsimUpdateHook_h
 
 /*MAKEDOC++ */
+
+#ifdef D2K_INTERNAL
+# include <dyno.h>
+# include <d2kSimulator.h>
+#else
+# include <darwin2k/dyno.h>
+# include <darwin2k/d2kSimulator.h>
+#endif
 
 class simUpdateHook : public dynoComponent {
  public:

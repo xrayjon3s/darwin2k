@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: evaluator.h,v 1.1 2002/01/29 05:52:33 xrayjones Exp $
+//   $Id: evaluator.h,v 1.2 2003/02/12 18:45:18 xrayjones Exp $
 //
 // Change history:
 //   $Log: evaluator.h,v $
+//   Revision 1.2  2003/02/12 18:45:18  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.1  2002/01/29 05:52:33  xrayjones
 //   Reorganizing
 //
@@ -44,9 +47,13 @@
 #ifndef INCevaluator_h
 #define INCevaluator_h
 
-class taskParamRecord;
-
-extern paramParser theSimParser;
+#ifdef D2K_INTERNAL
+# include <d2kSimulator.h>
+# include <metric.h>
+#else
+# include <darwin2k/d2kSimulator.h>
+# include <darwin2k/metric.h>
+#endif
 
 /* @name evaluator.h - Class definitions for evaluator base class.
  * @doc This header file (src/d2k/eval/evaluator.h) contains the definition
