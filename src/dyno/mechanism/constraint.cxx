@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: constraint.cxx,v 1.62 2002/01/27 20:20:43 xrayjones Exp $
+// $Id: constraint.cxx,v 1.63 2002/01/28 06:24:11 xrayjones Exp $
 //
 // Change History:
 //   $Log: constraint.cxx,v $
+//   Revision 1.63  2002/01/28 06:24:11  xrayjones
+//   More fixes for free-flyer demo
+//
 //   Revision 1.62  2002/01/27 20:20:43  xrayjones
 //   Trying to get LAPACK SVD working
 //
@@ -165,7 +168,16 @@ int constraint::addToSystem(void) {
     mech->myConstraints->addPtr(this);
     if (otherMechs) {
       for (i = 0; i < otherMechs->n; i++) {
-	((mechanism *)(otherMechs->list[i]))->myConstraints->addPtr(this);
+	mechanism *om = (mechanism *)(otherMechs->list[i]);
+	if (!om->ds) {
+	  logError("constraint::addToSystem");
+	  logPrintf("  mechanism has not been added to a dynamicSystem\n");
+	  logPrintf("  make sure all mechanisms are added to the\n");
+	  logPrintf("  dynamic system before creating constraints that\n");
+	  logPrintf("  reference them.\n");
+	  return 0;
+	}
+	om->myConstraints->addPtr(this);
       }
     }
     if (!mech->ds->addConstraintInternal(this)) {

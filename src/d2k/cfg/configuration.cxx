@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: configuration.cxx,v 1.43 2002/01/28 03:44:54 xrayjones Exp $
+//   $Id: configuration.cxx,v 1.44 2002/01/28 06:24:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: configuration.cxx,v $
+//   Revision 1.44  2002/01/28 06:24:11  xrayjones
+//   More fixes for free-flyer demo
+//
 //   Revision 1.43  2002/01/28 03:44:54  xrayjones
 //   Working on getting ff code working again
 //
@@ -1189,7 +1192,7 @@ int configuration::setPayload(endPointRec *pt, payload *pl) {
   }
   else pt->usePayload = 0;
 
-  if (addConstraint) {
+  if (addConstraint && pl->m->ds) {
     // need to create a rigid attachment
     pt->plConstraint = new rigidClosure(pt->l, pl->l, pt->tool->tcpPart, NULL);
     mech->ds->addObject(pt->plConstraint);
@@ -1212,7 +1215,8 @@ int configuration::updatePose(void) {
     endPointRec *endPt = getEndPoint(i);
     endPt->xworld = endPt->l->T(endPt->tool->xlink); 
     endPt->qworld = endPt->l->Q*endPt->tool->qlink;
-    if (endPt->usePayload && !mech->ds->useDynamics()) {
+    if (endPt->usePayload && 
+	(!mech->ds->useDynamics() || !endPt->pl->m->ds)) {
       endPt->pl->updatePose(endPt->xworld, endPt->qworld);
     }
   }
@@ -1235,7 +1239,8 @@ int configuration::updatePose(const quaternion &q, const triple &t) {
     endPointRec *endPt = getEndPoint(i);
     endPt->xworld = endPt->l->T(endPt->tool->xlink);
     endPt->qworld = endPt->l->Q*endPt->tool->qlink;
-    if (endPt->usePayload && !mech->ds->useDynamics()) {  
+    if (endPt->usePayload && 
+	(!mech->ds->useDynamics() || !endPt->pl->m->ds)) {
       endPt->pl->updatePose(endPt->xworld, endPt->qworld);
     }
   }
@@ -1320,7 +1325,8 @@ int configuration::updateStateFromMech(void) {
     endPointRec *endPt = getEndPoint(i);
     endPt->xworld = endPt->l->T(endPt->tool->xlink);
     endPt->qworld = endPt->l->Q*endPt->tool->qlink;
-    if (endPt->usePayload && !mech->ds->useDynamics()) {
+    if (endPt->usePayload && 
+	(!mech->ds->useDynamics() || !endPt->pl->m->ds)) {
       endPt->pl->updatePose(endPt->xworld, endPt->qworld);
     }
   }

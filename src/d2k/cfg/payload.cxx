@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: payload.cxx,v 1.13 2002/01/25 23:27:10 xrayjones Exp $
+//   $Id: payload.cxx,v 1.14 2002/01/28 06:24:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: payload.cxx,v $
+//   Revision 1.14  2002/01/28 06:24:11  xrayjones
+//   More fixes for free-flyer demo
+//
 //   Revision 1.13  2002/01/25 23:27:10  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -52,6 +55,7 @@ payload::payload(void) {
   originPos = 0;
   collisionFlags = 0;
   dc = NULL;
+  addToDS = 1;
 }
 
 payload::~payload(void) {
@@ -80,7 +84,10 @@ int payload::readParams(paramParser *ps) {
   ps->QGET_TRIPLE(originPos);
   ps->QGET_QUATERNION(initialQ);
   ps->QGET_INT(collisionFlags);
-
+  if (!ps->GET_INT(addToDS)) {
+    logPrintf("'int addToDS' must be specified for payloads.\n");
+    return 0;
+  }
   normalize(initialQ);
 
   return (!readFromFile() || initFromFile(geometryFilename));
@@ -314,6 +321,14 @@ int payload::init(ptrList *Cfgs) {
 
   m->setPoseFromJoints(initialQ, originPos);
 
+  if (addToDS) {
+    if (!sim->ds->addMechanism(m)) {
+      logError("payload::init");
+      logPrintf("  error adding mechanism to dynamic system\n");
+      return 0;
+    }
+  }
+
   dc = NULL;
 
   for (i = 0; i < sim->ds->numObjects(); i++) {
@@ -330,3 +345,13 @@ int payload::init(ptrList *Cfgs) {
   return 1;
 }
 
+int payload::cleanup(void) {
+  if (m->ds) {
+    if (!m->ds->removeMechanism(m)) {
+      logError("payload::cleanup");
+      logPrintf("  error removing mechanism from dynamicSystem\n");
+      return 0;
+    }
+  }
+  return 1;
+}

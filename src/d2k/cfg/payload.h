@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: payload.h,v 1.10 2002/01/25 23:27:10 xrayjones Exp $
+//   $Id: payload.h,v 1.11 2002/01/28 06:24:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: payload.h,v $
+//   Revision 1.11  2002/01/28 06:24:11  xrayjones
+//   More fixes for free-flyer demo
+//
 //   Revision 1.10  2002/01/25 23:27:10  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -84,6 +87,12 @@ public:
   /// initial orientation 
   quaternion initialQ;   
 
+  /** indicates whether the payload should be added to the dynamicSystem.
+   * This isn't necessary unless accurate physical simulation of the payload
+   * is desired, and dynamic simulation is being used.
+   */
+  int addToDS;
+
   int collisionFlags;
   
   MAKE_COVER_FUNCTIONS(payload);
@@ -107,6 +116,7 @@ public:
   virtual int readParams(paramParser *parser);
   virtual int simInit(d2kSimulator *sim);
   virtual int init(ptrList *Cfgs);
+  virtual int cleanup(void);
   virtual int minCfgs(void) const { return 0; }
 
   /** sets variables from any task parameters associated with the

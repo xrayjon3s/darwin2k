@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.69 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.70 2002/01/28 06:24:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.70  2002/01/28 06:24:11  xrayjones
+//   More fixes for free-flyer demo
+//
 //   Revision 1.69  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -2217,10 +2220,10 @@ int mechanism::updateFlags(void) {
 
 int mechanism::resizeEquations(int newSize) {
   int i;
-
+#if 0
   logPrintf("\n\n---resizeEquations---\n");
   printDynamicsFlags();
-
+#endif
   if (baseType != FIXED_BASE) {
     if (xDotDot) xDotDot->resize(newSize+1);
     if (omegaDot) omegaDot->resize(newSize+1);
@@ -2248,9 +2251,9 @@ int mechanism::resizeEquations(int newSize) {
   for (i = 0; i < numChildren(); i++) {
     getChild(i)->resizeEquations(newSize);
   }
-
+#if 0
   printDynamicsFlags();
-
+#endif
   return 1;
 }
 
