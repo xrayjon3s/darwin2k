@@ -1,7 +1,5 @@
-$Id: TODO,v 1.1 2001/05/08 22:00:00 underdog Exp $
+$Id: TODO,v 1.2 2001/05/09 02:32:05 underdog Exp $
 ----------------------------------------------------------------------
-d2k-xml-test:
-	- add support for loading evaluator modules from the command-line
 
 libd2kxml:
 	- probably should make a regular library, and edit displayCfgGL
