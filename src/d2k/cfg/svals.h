@@ -148,7 +148,7 @@ inline int setDirtyFlag2(svAtom *parent, svAtom *s, int val) {
   return 1;
 }
 
-inline int printDirty2(svAtom *s) {
+inline void printDirty2(svAtom *s) {
   logPrintf("  ");
   if (s) {
     s->printDirty();

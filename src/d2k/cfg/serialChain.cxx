@@ -597,6 +597,8 @@ int copyFromSvContext(serialChain *c, int i) {
   c->omegaDot[i] = c->sv->omegaDot[i]->collapse(*c->cfg->accCmd);
   c->vDot[i] = c->sv->vDot[i]->collapse(*c->cfg->accCmd);
   c->omega[i] = c->sv->omega[i];
+
+  return 1;
 } 
 
 int serialChain::computeDeflections(triple &trans, quaternion &rot) {
