@@ -240,15 +240,15 @@ void sriController::setMode(sriControllerMode m) {
 }
 
 int sriController::computeTorqueCommand(configuration *cfg,
-					double dt) {
-  computeAccelerationCommand(cfg, dt);
+					double currentTime, double dt) {
+  computeAccelerationCommand(cfg, currentTime, dt);
   Tcmd = *cfg->M*accCmd + (*cfg->V);
 
   return 0;
 }
 
 int sriController::computeAccelerationCommand(configuration *cfg,
-					      double dt) {
+					      double currentTime, double dt) {
   triple pt, pt2, v;
   int j, k, offset;
   double scale;

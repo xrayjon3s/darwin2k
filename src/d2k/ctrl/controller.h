@@ -53,8 +53,10 @@ public:
   // if acceleration is computed here, return 0 and store torque & acc 
   // commands into Tcmd & accCmd.  o/w, return 1 and DE solver will 
   // compute acc
-  virtual int computeTorqueCommand(configuration *cfg, double dt) = 0;
-  virtual int computeAccelerationCommand(configuration *cfg, double dt) = 0;
+  virtual int computeTorqueCommand(configuration *cfg, double currentTime,
+				   double dt) = 0;
+  virtual int computeAccelerationCommand(configuration *cfg, 
+					 double currentTime, double dt) = 0;
   virtual int updateEveryStep(void) = 0;
   virtual int commandUsesDt(void) { return 0; }
 

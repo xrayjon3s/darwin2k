@@ -20,11 +20,14 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <globals.h>
+#include <ctrlLocal.h>
+#pragma hdrstop
 #include <jointController.h>
 
 DEFINE_CLASS_ID(singleJointController);
 DEFINE_CLASS_ID(jointController);
+
+#define sq(x) ((x)*(x))
 
 
 //////////////////////////////////////////////////////////////////////
@@ -33,17 +36,39 @@ DEFINE_CLASS_ID(jointController);
 //
 //////////////////////////////////////////////////////////////////////
 
-singleJointController::singleJointController {
+singleJointController::singleJointController(void) {
   jt = NULL;
-  mode = POSITION;
+  master = NULL;
+  mode = DISABLED;
   jdim = 0;
 
   kp = kv = ki = 0;
   kat = kvt = 0;
-  error = 0;
+  maxAcc = 1e-5;
+  acc = 0;
+  completed = 0;
+  done = 0;
+  errorI = 0;
+  lastTime = 0;
 }
 
-int singleJointController::setMode(motionMode newMode) {
+int singleJointController::init(joint *Jt) {
+  if (!jt) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("singleJointController::init");
+      logPrintf("  joint is null!\n");
+    }
+    return 0;
+  }
+  jt = Jt;
+  idx = jt->ch->ix(jt->jointIndex);
+
+  return 1;
+}
+
+
+int singleJointController::setMode(motionMode newMode,
+				   singleJointController *newMaster = NULL) {
   if (!jt) {
     if (verboseLevel >= SO_ERRORS) {
       logError("singleJointController::setMode");
@@ -51,11 +76,48 @@ int singleJointController::setMode(motionMode newMode) {
     }
     return 0;
   }
-  mod = newMode;
+  mode = newMode;
+  startT = -1;
+  done = 0;
   errorI = 0;
+
+  if (mode == COORDINATED) {
+    done = -1;
+    if (verboseLevel >= SO_ERRORS) {
+      logError("singleJointController::setMode");
+      logPrintf("  coordinated motion not yet implemented\n");
+    }
+    mode = DISABLED;
+    return 0;
+  }
+
+  if (mode == COORDINATED || mode == VELOCITY_SYNC) {
+    master = newMaster;
+    if (!newMaster) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("singleJointController::setMode");
+	logPrintf("  mode is %s, but no master controller supplied\n");
+      }
+      return 0;
+    }
+    mode = DISABLED;
+  }
+
+  return 1;
 }
 
-double singleJointController::computeTorqueCommand(double dt) {
+double singleJointController::computeAccelerationCommand(double t, double dt) {
+  return computeTorqueCommand(t, dt);
+}
+
+double singleJointController::computeTorqueCommand(double t, double dt) {
+  double torque = 0;
+  double relT;
+  
+  if (startT < 0) startT = t;
+
+  relT = t - startT;
+
   if (!jt) {
     if (verboseLevel >= SO_WARNINGS) {
       logWarning("singleJointController::computeTorqueCommand");
@@ -66,31 +128,119 @@ double singleJointController::computeTorqueCommand(double dt) {
 
   switch(mode) {
   case DISABLED:
-    return 0;
+    torque = 0;
+    break;
 
   case POSITION:
-    errorI = (p-jt->pos)*dt;
-    return (p - jt->pos)*kp - (jt->dval)*kv + errorI*ki;
+    if (t > lastTime) errorI = (p-jt->val)*dt;
+    torque = (p - jt->val)*kp - (jt->dval)*kv + errorI*ki;
+    if (fabs(p - jt->val) < thresh) done = 1;
+    else if (relT > timeout) done = -1;
+    break;
 
   case VELOCITY:
-    errorI += (v - jt->dval)*dt;
-    return (v - jt->dval) * kv + errorI * kvi;
+    if (t > lastTime) errorI += (v - jt->dval)*dt;
+    torque = (v - jt->dval) * kv + errorI * kvi;
+    break;
 
   case FORCE:
-    return p;
+    torque = p;
+    break;
     
   case TRAJECTORY:
-    
+    // first, check ending conditions
+    if (relT > timeout) {
+      // timed out; set done to -1 and hold current position, but
+      // don't switch modes
+      done = -1;
+
+      if (t > lastTime) errorI += (p - jt->val)*dt;
+
+      torque = (p - jt->val)*kp - (jt->dval)*kv + errorI*ki;
+      
+      break;
+    }
+
+    if (fabs(goalP - jt->val) < thresh) {
+      // finished; start PID control to hold position
+      done = 1;
+      torque = (p - jt->val)*kp - (jt->dval)*kv + errorI*ki;
+
+      // save the old error integral, as it will be cleared by
+      // setPositionCommand()
+
+      double temp = errorI;
+      setPositionCommand(goalP, timeout);
+      errorI = temp;
+      done = 1;
+
+      break;
+    }
+
+    if (relT < accEndT) {
+
+      v = relT*acc;
+      p = 0.5*acc*sq(relT);
+      if (t > lastTime) errorI += (p - jt->val)*dt;
+
+      torque = kat*acc + kvt*v + kv*(v - jt->dval) + kp*(p - jt->val) +
+	ki*errorI;
+
+    } else if (relT < decBeginT) {
+
+      v = accEndT*acc;
+      p = 0.5*acc*accEndT*accEndT + (relT-accEndT)*v;
+      if (t > lastTime) errorI += (p - jt->val)*dt;
+
+      torque = kvt*v + kv*(v - jt->dval) + kp*(p - jt->val) + ki*errorI;
+
+    } else {
+      if (relT > tt) relT = tt;
+      relT = tt-relT;
+      v = relT*acc;
+      p = goalP - 0.5*acc*sq(relT);
+
+      if (t > lastTime) errorI += (p - jt->val)*dt;
+
+      torque = -kat*acc + kvt*v + kv*(v - jt->dval) + kp*(p - jt->val) +
+	ki*errorI;
+    }
+    break;
+
+  case VELOCITY_SYNC:
+    if (!master) {
+      torque = 0;
+      done = -1;
+      if (verboseLevel >= SO_WARNINGS) {
+	logWarning("singleJointController::computeTorqueCommand");
+	logPrintf("  doing velocity syncing, but master is not set\n");
+      }
+      break;
+    }
+    v = master->v;
+    if (t > lastTime) errorI += (v - jt->dval)*dt;
+    torque = (v - jt->dval) * kv + errorI * kvi;
+    break;
 
   case COORDINATED:
-    
+    if (verboseLevel >= SO_WARNINGS) {
+      logWarning("singleJointController::computeTorqueCommand");
+      logPrintf("  coordinated motion not yet implemented\n");
+    }
+    torque = 0;
+    break;
+
+  default:
+    if (verboseLevel >= SO_WARNINGS) {
+      logWarning("singleJointController::computeTorqueCommand");
+      logPrintf("  unknown mode %d\n", mode);
+    }
+    torque = 0;
   }
 
-  if (verboseLevel >= SO_WARNINGS) {
-    logWarning("singleJointController::computeTorqueCommand");
-    logPrintf("  unknown mode %d\n", mode);
-  }
-  return 0;
+  lastTime = t;
+
+  return torque;
 }
 
 int singleJointController::holdPosition(void) {
@@ -99,24 +249,284 @@ int singleJointController::holdPosition(void) {
   return 1;
 }
 
+int singleJointController::setPositionCommand(double P, double timeout) {
+  if (!setMode(POSITION)) return 0;
+  p = P;
+  return 1;
+}
+
+int singleJointController::setVelocityCommand(double V) {
+  if (!setMode(VELOCITY)) return 0;
+  v = V;
+  return 1;
+}
+
+int singleJointController::setForceCommand(double f) {
+  if (!setMode(FORCE)) return 0;
+  p = f;
+  return 1;
+}
+
 int singleJointController::followTrajectory(double goalPosition, 
-					    double maxVelocity) {
+					    double maxVelocity,
+					    double Timeout) {
   if (!setMode(TRAJECTORY)) return 0;
-  p = goalPosition;
-  tt = (maxVelocity - jt->dval)
+
+  goalP = goalPosition;
+
+  if (goalP - jt->val > 0) {
+    acc = maxAcc;
+  } else {
+    acc = -maxAcc;
+  }
+  
+  if (goalP - jt->val > maxVelocity*maxVelocity/acc) {
+
+    // should hit maximum velocity
+    accEndT = maxVelocity/maxAcc;
+
+    // compute distance traveled during acceleration phase
+    double accDist = 0.5*acc*accEndT*accEndT;
+
+    // compute distance traveled during constant-velocity
+    // phase, and divide by velocity to compute time for
+    // constant-velocity phase
+    double ctime = fabs((goalP - jt->val) - 2*accDist)/maxVelocity;
+
+    decBeginT = accEndT + ctime;
+    tt = decBeginT + accEndT;
+
+  } else {
+
+    // won't hit maximum velocity
+    accEndT = decBeginT = sqrt(goalP-jt->val/maxAcc);
+    tt = 2*accEndT;
+  }
+  timeout = tt + Timeout;
 }
 
 int singleJointController::followTimedTrajectory(double goalPosition, 
-						  double time) {
+						 double time,
+						 double Timeout) {
   if (!setMode(TRAJECTORY)) return 0;
-  p = goalPosition;
+  goalP = goalPosition;
+  tt = time;
+  timeout = Timeout;
+
+  double disc = sq(maxAcc)*sq(time) - 4*maxAcc*fabs(goalP - jt->val);
   
+  if (disc > 0) {
+    // maxAcc is big enough that we'll have a constant-velocity
+    // section in the middle.
+    
+    accEndT = (maxAcc*time + sqrt(disc))/(2*maxAcc);
+  } else {
+    // maxAcc is too small; can't accelerate fast enough, so pick
+    // maxAcc that will give constant accel followed by constant decel
+
+    accEndT = time/2;
+    acc = sqrt(goalP - jt->val)/accEndT;
+  }
+  decBeginT = time - accEndT;
+  if (goalP < jt->val) acc = -acc;
+
+  return 1;
 }
 
-void singleJointController::coordinatedMove(double goalPosition, double time, 
-					    singleJointController *master) {
+int singleJointController::coordinatedMove(double goalPosition, double time, 
+					    singleJointController *master,
+					    double Timeout) {
   if (!setMode(COORDINATED)) return 0;
+  timeout = Timeout;
+  if (verboseLevel >= SO_ERRORS) {
+    logError("singleJointController::coordinatedMove");
+    logPrintf("  coordinated motions not yet supported\n");
+  }
+  return 0;
 }
 
-void singleJointController::computeTrajectory(void) {
+int singleJointController::writeGains(FILE *fp) {
+  fprintf(fp, "%g %g %g\n", kp, kv, ki);
+  fprintf(fp, "%g %g\n", kvi, thresh);
+  fprintf(fp, "%g %g %g\n", kat, kvt, maxAcc);
+
+  return 1;
+}
+
+int singleJointController::readGains(FILE *fp) {
+  char str[200];
+  
+  if (fscanf(fp, "%g %g %g\n", &kp, &kv, &ki) != 3) {
+    logError("singleJointController::readGains");
+    logPrintf("  couldn't read kp, kv, ki\n");
+    return 0;
+  }
+
+  if (fscanf(fp, "%g %g\n", kvi, thresh) != 2) {
+    logError("singleJointController::readGains");
+    logPrintf("  couldn't read kvi, thresh\n");
+    return 0;
+  }
+
+  if (fscanf(fp, "%g %g %g\n", kat, kvt, maxAcc) != 3) {
+    logError("singleJointController::readGains");
+    logPrintf("  couldn't read kat, kvt, maxAcc\n");
+    return 0;
+  }
+
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// jointController methods
+//
+//////////////////////////////////////////////////////////////////////
+jointController::jointController(void) {
+  jointToCtrl = NULL;
+  gainFile[0] = 0;
+}
+
+int jointController::readParams(paramParser *p) {
+  const char *gainFilename;
+
+  if (p->QGET_STRING(gainFilename)) {
+    if (strlen(gainFilename) < 200) {
+      strncpy(gainFile, gainFilename, 200);
+    } else {
+      logError("jointController::readParams");
+      logPrintf("  gainFile %s is longer than 200 chars\n");
+      return 0;
+    }
+  }
+
+  return controller::readParams(p);
+}
+
+int jointController::init(configuration *cfg) {
+  int retval = controller::init(cfg);
+
+  jointToCtrl = new singleJointController *[cfg->numDOFs];
+  bzero(jointToCtrl, cfg->numDOFs*sizeof(void *));
+
+  for (int i = 0; i < cfg->numChains(); i++) {
+    serialChain *c = cfg->getChain(i);
+
+    for (int j = 0; j < c->numJoints(); j++) {
+      joint *jt = c->getJoint(j);
+      
+      singleJointController *sjc = new singleJointController;
+      sjc->verboseLevel = verboseLevel;
+
+      if (!sjc->init(jt)) {
+	retval = 0;
+      }
+      controllers.addPtr(sjc);
+      jointToCtrl[sjc->idx] = sjc;
+    }
+  }
+
+  Tcmd = 0;
+
+  if (gainFile[0]) {
+    FILE *fp = fopen(gainFile, "r");
+    if (fp) {
+      if (!readGains(fp)) {
+	if (verboseLevel >= SO_ERRORS) {
+	  logError("jointController::init");
+	  logPrintf("  error(s) reading gainFile %s\n", gainFile);
+	}
+	retval = 0;
+      }
+      fclose(fp);
+    } else {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("jointController::init");
+	logPrintf("  couldn't open gainFile %s\n", gainFile);
+      }
+      retval = 0;
+    }
+  }
+
+  return retval;
+}
+
+int jointController::cleanup(void) {
+  int retval = 1;
+
+  if (jointToCtrl) delete [] jointToCtrl;
+
+  for (int i = 0; i < controllers.n; i++) {
+    if (ctrl(i)) delete ctrl(i);
+  }
+  return retval && controller::cleanup();
+}
+
+int jointController::computeTorqueCommand(configuration *cfg, 
+					  double currentTime,
+					  double dt) {
+  int i;
+
+  Tcmd = 0;
+  done = 1;
+
+  for (i = 0; i < controllers.n; i++) {
+    singleJointController *sjc = ctrl(i);
+    Tcmd(sjc->idx) = sjc->computeTorqueCommand(currentTime, dt);
+    if (sjc->done < done) done = sjc->done;
+  }
+
+  return 1;
+}
+
+int jointController::computeAccelerationCommand(configuration *cfg, 
+						double currentTime, 
+						double dt) {
+  int i;
+
+  accCmd = 0;
+  done = 1;
+
+  for (i = 0; i < controllers.n; i++) {
+    singleJointController *sjc = ctrl(i);
+    accCmd(sjc->idx) = sjc->computeAccelerationCommand(currentTime, dt);
+    if (sjc->done < done) done = sjc->done;
+  }
+
+  return 1;
+}
+
+int jointController::madeProgress(double currentTime) {
+  return 1;
+}
+
+int jointController::readGains(FILE *fp) {
+  int i;
+
+  for (i = 0; i < controllers.n; i++) {
+    if (!ctrl(i)->readGains(fp)) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("jointController::readGains");
+	logPrintf("  controller %d failed to read gains\n", i);
+      }
+      return 0;
+    }
+  }
+  return 1;
+}
+
+int jointController::writeGains(FILE *fp) {
+  int i;
+
+  for (i = 0; i < controllers.n; i++) {
+    if (!ctrl(i)->writeGains(fp)) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("jointController::writeGains");
+	logPrintf("  controller %d failed to write gains\n", i);
+      }
+      return 0;
+    }
+  }
+  return 1;
 }

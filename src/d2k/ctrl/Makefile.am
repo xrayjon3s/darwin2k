@@ -5,6 +5,7 @@ libctrl_a_SOURCES = \
  ffController.cxx \
  pidController.cxx \
  roverController.cxx \
+ jointController.cxx \
  sri.cxx \
  solver.cxx \
  reactionForce.cxx \
@@ -16,6 +17,7 @@ d2kinclude_HEADERS = solver.h \
  ffController.h \
  pidController.h \
  roverController.h \
+ jointController.h \
  path.h \
  reactionForce.h
 
@@ -32,4 +34,4 @@ INCLUDES = -I$(top_srcdir)/src/ddcore/misc/ \
   -I$(top_srcdir)/src/d2k/modules \
   -I$(top_srcdir)/src/d2k/pm
 
-EXTRA_DIST = simControl.cxx simControl.h svdTest.cxx
+

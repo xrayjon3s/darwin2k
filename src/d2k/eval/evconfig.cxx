@@ -40,6 +40,7 @@
 #include <reactionForce.h>
 #include <terrain.h>
 #include <hexController.h>
+#include <jointController.h>
 
 //////////////////////////////////////////////////////////////////////
 // Add include files for each evaluator class here.
@@ -106,6 +107,7 @@ int initializeEvalDB(void) {
   ADD_DB_TYPE(evComponent, rigidTerrain, NULL);
   ADD_DB_TYPE(evComponent, hexController, NULL);
   ADD_DB_TYPE(evComponent, terrainGenerator, NULL);
+  ADD_DB_TYPE(evComponent, jointController, NULL);
 
   //////////////////////////////////////////////////////////////////////
   // user objects

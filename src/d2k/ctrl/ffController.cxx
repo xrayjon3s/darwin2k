@@ -164,8 +164,8 @@ int ffController::madeProgress(double currentTime) {
 }
 
 int ffController::computeTorqueCommand(configuration *cfg,
-					double dt) {
-  computeAccelerationCommand(cfg, dt);
+				       double currentTime, double dt) {
+  computeAccelerationCommand(cfg, currentTime, dt);
 
   cfg->computeDynamics();  // no effect if not already updated
   extractMassMatrixBlocks();
@@ -207,7 +207,7 @@ static void computeBaseVelocityComponent(configuration *cfg,
 }
 
 int ffController::computeAccelerationCommand(configuration *cfg,
-					     double dt) {
+					     double currentTime, double dt) {
   triple pt, pt2, v;
   int i, j, k, offset;
   double scale;

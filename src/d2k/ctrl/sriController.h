@@ -84,8 +84,10 @@ public:
   // inherited from controller
   virtual int updateEveryStep(void) { return 0; }
   virtual int requiresState(void) { return 0; }
-  virtual int computeTorqueCommand(configuration *cfg, double dt);
-  virtual int computeAccelerationCommand(configuration *cfg, double dt);
+  virtual int computeTorqueCommand(configuration *cfg, double currentTime,
+				   double dt);
+  virtual int computeAccelerationCommand(configuration *cfg, 
+					 double currentTime, double dt);
   virtual int madeProgress(double currentTime);
   virtual int commandUsesDt(void) { return 1; }
 

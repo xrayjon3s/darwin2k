@@ -479,6 +479,8 @@ evaluator *evaluator::createEvaluatorFromFile(const char *pfilename) {
       return NULL;
     }
     if (!ev->readParams(pfilename)) {
+      logError("evaluator::createEvaluatorFromFile");
+      logPrintf("%s::readParams failed\n", ev->className());
       delete ev;
       return NULL;
     }
