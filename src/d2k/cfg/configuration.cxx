@@ -149,6 +149,15 @@ configuration::~configuration(void) {
   }
 }
 
+static int jointSortFunc(const void *ptr1, const void *ptr2) {
+  const joint *jt1 = *(joint **)ptr1;
+  const joint *jt2 = *(joint **)ptr2;
+  
+  if (jt1->ownerIdx < jt2->ownerIdx) return -1;
+  else if (jt1->ownerIdx > jt2->ownerIdx) return 1;
+  return 0;
+}
+
 int configuration::instantiate(void) {
   int i, j;
 
@@ -226,6 +235,20 @@ int configuration::instantiate(void) {
       logPrintf("  Unable to create mechanism.\n");
     }
     return 0;
+  }
+
+  for (i = 0; i < mech->numJoints(); i++) {
+    joint *jt = mech->getJoint(i);
+    if (jt->owner && IS_OF_TYPE(jt->owner, dofModule, 1)) {
+      dofModule *dmod = (dofModule *)(jt->owner);
+      dmod->joints.addPtr(jt);
+    }
+  }
+
+  for (i = 0; i < numModules(); i++) {
+    if (!IS_OF_TYPE(getModule(i), dofModule, 1)) continue;
+    dofModule *dmod = (dofModule *)getModule(i);
+    dmod->joints.sort(jointSortFunc);
   }
 
   return 1;
