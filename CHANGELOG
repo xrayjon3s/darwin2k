@@ -1,3 +1,12 @@
+- Changed computation of terrain contact patch surface normals to fix skidding
+problem
+- Updated demo files
+- Fixed core dump in SVD code when dealing w/ ill-conditioned matrices
+- Added '-fno-strength-reduce' to linux CFLAGS, as I've been told there's
+a bug in GCC for x86 when using -O2/3 w/ strength reduction
+- Added -march=i686; see INSTALL if you're not using a PII/III/Pro or Celeron
+- Added scripts for changing architecures for x86
+
 0.82 - October 5, 2000
 ======================
 (Beginning of CHANGELOG)
