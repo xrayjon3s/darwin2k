@@ -53,6 +53,7 @@ evaluator::evaluator(void) {
   useDisplay = 1; 
   useGravity = 1;
   useDynamicSimulation = 0;
+  gravityInfluence = NULL;
 }
 
 evaluator::~evaluator(void) {
@@ -78,7 +79,15 @@ evaluator::~evaluator(void) {
 }
 
 void evaluator::resetTimer(void) {
-  startSecs = getSecs();
+  startSecs = (unsigned long)getSecs();
+}
+
+int evaluator::dynoCleanup(void) {
+  if (ds) delete ds;
+  gravityInfluence = NULL;
+  ds = NULL;
+
+  return 1;
 }
 
 int evaluator::checkTimeout(void) {
@@ -164,7 +173,8 @@ int evaluator::init(configuration *Cfg) {
   ds->addObject(new evUpdateHook(this));
   
   if (useGravity) {
-    ds->addObject(new uniformField(gravity));
+    gravityInfluence = new uniformField(gravity);
+    ds->addObject(gravityInfluence);
   }
   
   if (verboseLevel >= SO_DEBUG) {

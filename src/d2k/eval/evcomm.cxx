@@ -156,8 +156,7 @@ void sendResultMessage(evaluator *ev) {
   delete ev->cfg;
   ev->cfg = NULL;
 
-  delete ev->ds;
-  ev->ds = NULL;
+  ev->dynoCleanup();
 }
 
 int sendReadyMessage(evaluator *ev) {

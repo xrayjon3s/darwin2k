@@ -271,10 +271,14 @@ int doEvaluation(evaluator *ev, configuration *cfg) {
   
   ev->cleanup();
   delete cfg;
-  if (ev->ds) delete ev->ds;
-  ev->ds = NULL;
-
   ev->cfg = NULL;
+
+  if (!ev->dynoCleanup()) {
+    logError("doEvaluation");
+    logPrintf("%s::dynoCleanup() failed\n", ev->className());
+    return 0;
+  }
+
   return 1;
 }
  

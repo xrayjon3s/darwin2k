@@ -114,6 +114,11 @@ int evaluator::parseDisplayVariables(paramParser *p) {
     logPrintf("Recording frames: basename = %s\n", animBaseName);
     fflush(stdout);
   }
+
+  if (theSynDisplay) {
+    theSynDisplay->parseDisplayVariables(p);
+    theSynDisplay->resetViewpoint();
+  }
   return 1;
 }
 

@@ -48,6 +48,7 @@ class dynoSolver;
 class paramParser;
 class taskParamRecord;
 class synDisplay;
+class uniformField;
 
 extern paramParser EVparser;
 
@@ -132,6 +133,9 @@ public:
   /// gravitational acceleration vector
   triple gravity;
 
+  /// dyno influence for gravity.  May be NULL if no gravity is used.
+  uniformField *gravityInfluence;
+
   /// indicates whether gravity should be used
   int useGravity;
 
@@ -171,6 +175,14 @@ public:
    * within their own cleanup(). 
    * @return Returns 1 on success, 0 on failure. */
   virtual int cleanup(void);
+
+  /** Deletes the evaluator's dynamic system and cleans up any
+   * dangling pointers to dyno objects.  This should be called after
+   * evaluator::cleanup and after deleting the configuration.  Derived
+   * classes do not normally need to provide this method, but those that
+   * do should perform their own cleanup before calling their parent
+   * class's dynoCleanup() method. */
+  virtual int dynoCleanup(void);
 
   /** sets evaluator internal variables based on a configuration's
    * task paramters.  
