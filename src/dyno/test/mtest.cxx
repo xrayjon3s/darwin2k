@@ -508,8 +508,11 @@ int main(int argc, char *argv[]) {
     exit(-1);
   }
 
+  int numDOFs = 0;
+
   for (i = 0; i < ds->numMechs(); i++) {
     mechanism *m = ds->getMech(i);
+    numDOFs += m->numDOFs;
     setLock(m); 
     if (dcAddLinks) {
       logPrintf("adding mech %d to contactor\n");
@@ -521,6 +524,8 @@ int main(int argc, char *argv[]) {
       }
     }
   }
+
+  logPrintf("numDOFs: %d\n", numDOFs);
 
   parser.QGET_INT(useSpring);
   if (useSpring) {
