@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: csolve.cxx,v 1.37 2002/03/19 16:59:00 xrayjones Exp $
+//   $Id: csolve.cxx,v 1.38 2002/03/20 16:49:33 xrayjones Exp $
 //
 // Change history:
 //   $Log: csolve.cxx,v $
+//   Revision 1.38  2002/03/20 16:49:33  xrayjones
+//   Bug fixes
+//
 //   Revision 1.37  2002/03/19 16:59:00  xrayjones
 //   Fixing rigidClosure bugs
 //
@@ -106,6 +109,19 @@ DEFINE_CLASS_ID(constraintSolver);
 // handy place to tell your debugger to stop
 void _cbpt(void) {
   logPrintf("=== at breakpoint");
+}
+
+int constraintSolver::solveSystem(const matrix &A, vector &x, const vector &b, 
+				  const int *ignored) {
+  if (!useLUD || !doLUD(A, x, b, ignored, 0)) {
+    useLUD = 0;
+    if (!doSVD(A, x, b, NULL, NULL, NULL, ignored, ignored)) {
+      logError("solveSystem");
+      logPrintf("  Singular matrix\n");
+      return 0;
+    }
+  }
+  return 1;
 }
 
 static void printSet(const char *name, ptrList &p) {
@@ -486,10 +502,10 @@ int constraintSolver::computeBilateralForces(void) {
   
   // solve for f
   f = 0;
-  if (!doLUD(A, f, -b, bilateralOnly ? NULL : ignored) 
+  if (!solveSystem(A, f, -b, bilateralOnly ? NULL : ignored) 
       && verboseLevel >= SO_ERRORS) {
     logError("constraintSolver::computeBilateralForces");
-    logPrintf("  doLUD failed to compute initial force.");
+    logPrintf("  solveSystem failed to compute initial force.");
     logPrintf("debugCount: %d\n", constraintDebugCount);
     PRINT_MATRIX(A);
     PRINT_VECTOR(f);
@@ -611,10 +627,10 @@ int constraintSolver::computeImpulse(void) {
     }
 
     // solve for an impulse x
-    if (!doLUD(A, x, bi, ignored)) {
+    if (!solveSystem(A, x, bi, ignored)) {
       if (verboseLevel >= SO_ERRORS) {
 	logError("constraintSolver::computeImpulse");
-	logPrintf("doLUD failed\n");
+	logPrintf("solveSystem failed\n");
 	logPrintf("debugCount: %d\n", constraintDebugCount);
       }
       dvel = 0;
@@ -725,10 +741,10 @@ int constraintSolver::computeConsistencyImpulse(void) {
       printIgnored(this);
     }
 
-    if (!doLUD(A, x, bi, ignored)) {
+    if (!solveSystem(A, x, bi, ignored)) {
       if (verboseLevel >= SO_ERRORS) {
 	logError("constraintSolver::computeImpulse");
-	logPrintf("doLUD failed\n");
+	logPrintf("solveSystem failed\n");
 	logPrintf("debugCount: %d\n", constraintDebugCount);
       }
       dvel = 0;
@@ -966,10 +982,10 @@ int constraintSolver::computeFDirection(ptrList &U) {
 
     if (D.n == 0) {
       // don't have to worry about keeping friction forces satisfied
-      if (!doLUD(A, x, v1, ignored)) {
+      if (!solveSystem(A, x, v1, ignored)) {
 	if (verboseLevel >= SO_ERRORS) {
 	  logError("constraintSolver::computeFDirection");
-	  logPrintf("  doLUD() failed, constraint\n");
+	  logPrintf("  solveSystem() failed, constraint\n");
 	  logPrintf("C.n: %d\n", C.n);
 	  logPrintf("debugCount: %d\n", constraintDebugCount);
 	  PRINT_MATRIX(A);
@@ -993,10 +1009,10 @@ int constraintSolver::computeFDirection(ptrList &U) {
 	PRINT_VECTOR(v1);
       }
 
-      if (!doLUD(Af, x, v1, ignored)) {
+      if (!solveSystem(Af, x, v1, ignored)) {
 	if (verboseLevel >= SO_ERRORS) {
 	  logError("constraintSolver::computeFDirection");
-	  logPrintf("  doLUD() failed\n");
+	  logPrintf("  solveSystem() failed\n");
 	  logPrintf("C.n: %d\n", C.n);
 	  logPrintf("debugCount: %d\n", constraintDebugCount);
 	  PRINT_MATRIX(A);
@@ -1012,7 +1028,7 @@ int constraintSolver::computeFDirection(ptrList &U) {
 
     for (i = 0; i < n; i++) {
       if (!ignored[i]) {
-	// this entry was computed by doLUD() above
+	// this entry was computed by solveSystem() above
 	df(i) = x(i);
       } // else leave entry alone
     }

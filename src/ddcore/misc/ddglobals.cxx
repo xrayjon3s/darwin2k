@@ -12,7 +12,7 @@ static int timeInitialized = 0;
 time_t time0;
 
 // matrix stuff 
-int ludVerboseLevel = SO_WARNINGS;
+int ludVerboseLevel = SO_ERRORS;
 int svdVerboseLevel = SO_ERRORS;
 int nullspaceVerboseLevel = SO_ERRORS;
 int svdTryOrder = 0;

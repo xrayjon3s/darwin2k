@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: constraint.cxx,v 1.76 2002/03/19 16:59:00 xrayjones Exp $
+// $Id: constraint.cxx,v 1.77 2002/03/20 16:49:33 xrayjones Exp $
 //
 // Change History:
 //   $Log: constraint.cxx,v $
+//   Revision 1.77  2002/03/20 16:49:33  xrayjones
+//   Bug fixes
+//
 //   Revision 1.76  2002/03/19 16:59:00  xrayjones
 //   Fixing rigidClosure bugs
 //
@@ -497,7 +500,12 @@ int rigidClosure::setDynamicValues(void) {
     C(1) = Ctemp(1);
     C(2) = Ctemp(2);
 
+    PRINT_TRIPLE(l1->omega);
+    PRINT_TRIPLE(l1->Tdot(bodyPt1));
+    PRINT_TRIPLE(l1->v);
+    PRINT_TRIPLE(l2->v);
     Ctemp = l1->Tdot(bodyPt1) - l2->v;
+    PRINT_TRIPLE(Ctemp);
     Cdot(0) = Ctemp(0);
     Cdot(1) = Ctemp(1);
     Cdot(2) = Ctemp(2);

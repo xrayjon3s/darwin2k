@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.98 2002/03/19 16:59:00 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.99 2002/03/20 16:49:33 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.99  2002/03/20 16:49:33  xrayjones
+//   Bug fixes
+//
 //   Revision 1.98  2002/03/19 16:59:00  xrayjones
 //   Fixing rigidClosure bugs
 //
@@ -2242,6 +2245,14 @@ int mechanism::setDynamicValues(void) {
 
   if (!parent) constraintsActive = 0;
 
+  if (root) {
+    root->setDynamicValues();
+  }
+
+  for (i = 0; i < numChildren(); i++) {
+    getChild(i)->setDynamicValues();
+  }
+
   for (i = 0; i < bconstraints->n; i++) {
     constraint *c = getBConstraint(i);
     c->setDynamicValues();
@@ -2266,14 +2277,6 @@ int mechanism::setDynamicValues(void) {
 	}
       }
     }
-  }
-
-  if (root) {
-    root->setDynamicValues();
-  }
-
-  for (i = 0; i < numChildren(); i++) {
-    getChild(i)->setDynamicValues();
   }
 
   return 1;

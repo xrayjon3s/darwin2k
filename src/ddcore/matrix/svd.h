@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: svd.h,v 1.3 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: svd.h,v 1.4 2002/03/20 16:49:33 xrayjones Exp $
 //
 // Change history:
 //   $Log: svd.h,v $
+//   Revision 1.4  2002/03/20 16:49:33  xrayjones
+//   Bug fixes
+//
 //   Revision 1.3  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -68,7 +71,7 @@ int findNullspace(const matrix &A, matrix &NS,
 /** Solves the system Ax = b using an LU decomposition 
  */
 int doLUD(const matrix &A, vector &x, const vector &b, 
-	  const int *unused = NULL);
+	  const int *unused = NULL, int trySVD = 1);
 
 /** Frees matrices used during multiple calls to doSVD, which tries to
  * recycle matrices to reduce memory fragmentation

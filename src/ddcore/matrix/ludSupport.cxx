@@ -171,7 +171,8 @@ void freeLUDList(void) {
   ludFreeList = NULL;
 }
 
-int doLUD(const matrix &A, vector &x, const vector &b, const int *unused) {
+int doLUD(const matrix &A, vector &x, const vector &b, const int *unused,
+	  int trySVD) {
   int n = A.nrows();
   ludState *st;
 
@@ -204,13 +205,16 @@ int doLUD(const matrix &A, vector &x, const vector &b, const int *unused) {
       freeLUDMatrices(st);
       logPrintf("using SVD instead\n");
     }
+    if (!trySVD) {
+      return 0;
+    }
     if (doSVD(A, x, b, NULL, NULL, NULL, unused, unused) == -1) {
       if (ludVerboseLevel >= SO_ERRORS) {
 	logError("doLUD");
 	logPrintf("  LUD and SVD both failed.\n");
       }
       return 0;
-    }
+    } 
     return 1;
   }
   lubksb(st->A, st->n, st->idx, st->b);

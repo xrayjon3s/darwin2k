@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoConstraint.h,v 1.50 2002/03/19 05:32:43 xrayjones Exp $
+//   $Id: dynoConstraint.h,v 1.51 2002/03/20 16:49:33 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoConstraint.h,v $
+//   Revision 1.51  2002/03/20 16:49:33  xrayjones
+//   Bug fixes
+//
 //   Revision 1.50  2002/03/19 05:32:43  xrayjones
 //   misc changes
 //
@@ -1499,15 +1502,18 @@ public:
   int nullspaceCurrent;  // 1 iff NS and PNS are up-to-date
   int bilateralOnly;     // 1 iff there are only bilateral constraints
   int failedCount;       // # times driveToZero has failed
+  int useLUD;            // indicates whether LUD or SVD is used
   constraint **constraintFromIndex;  // maps index to constraint
 
   constraintSolver(void) { 
+    useLUD = 1;
     mech = NULL; n = -1; 
     ignored = driveForce = sign = NULL; 
     constraintFromIndex = NULL;
     failedCount = 0;
   }
   constraintSolver(mechanism *Mech) {
+    useLUD = 1;
     mech = Mech; n = -1; 
     ignored = driveForce = sign = NULL; 
     constraintFromIndex = NULL;
@@ -1546,7 +1552,8 @@ public:
     return (constraint *)(constraints.list[i]);
   }
   inline int numConstraints(void) { return constraints.n; }
-  
+  int solveSystem(const matrix &A, vector &x, const vector &b, 
+		  const int *ignored);
 };
 
 /** adds limitConstraints to m for the joint DOFs that have limits.

@@ -482,6 +482,28 @@ int test12(void) {
   assembly *as1;
   mechanism *m1;
 
+  as1 = makeElbowJoint(NULL, linkSize(0), linkSize(1), linkSize(2), 
+		       2700, G_BLUE1, G_BLUE2);
+
+  if (!(m1 = as1->connectParts(baseType, SO_DEBUG))) {
+    return 0;
+  }
+
+  setJointAngles(m1);
+  m1->setPoseFromJoints(initQ, initPos);
+
+  link *l1 = m1->getLink(0);
+  link *l2 = m1->getLink(1);
+
+  setInertia(m1);
+  rigidClosure *rc = new rigidClosure(l1, l2);
+  return (ds->addMechanism(m1) && ds->addObject(rc)); 
+}
+
+int test13(void) {
+  assembly *as1;
+  mechanism *m1;
+
   as1 = new assembly;
   part *p = createBlockPart(triple(0.5, 0.5, 0.5), 2700, G_BLUE2);
   transformPartCoords(p, triple(-0.25, -0.25, -0.25), 0);

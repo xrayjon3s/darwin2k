@@ -4,7 +4,6 @@ Priority:
 - more dynamic lib docs
 - Complete featherstone stuff:
   - rigidClosure testing:
-    - 2-link mech, fix one link
     - 2-link mech, constraint links together
     - 2 1-link mechs
   - handle constant terms in accel equations
