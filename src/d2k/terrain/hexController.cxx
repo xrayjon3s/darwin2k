@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: hexController.cxx,v 1.8 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: hexController.cxx,v 1.9 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: hexController.cxx,v $
+//   Revision 1.9  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.8  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -85,8 +88,8 @@ int hexController::simInit(d2kSimulator *Ev) {
   return retval;
 }
 
-int hexController::init(configuration *Cfg) {
-  int retval = d2kComponent::init(Cfg);
+int hexController::init(ptrList *Cfgs) {
+  int retval = d2kComponent::init(Cfgs);
 
   if (!IS_OF_TYPE(cfg->base, hexapodBase, 1)) {
     if (verboseLevel >= SO_ERRORS) {

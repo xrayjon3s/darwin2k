@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pmeval.cxx,v 1.13 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: pmeval.cxx,v 1.14 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: pmeval.cxx,v $
+//   Revision 1.14  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.13  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -38,6 +41,7 @@
 #include <mathClasses.h>
 #include <evaluator.h>
 
+static ptrList cfgs;
 static cfgMsgData cfgMsg;
 static evaluatorReadyMsgData evalReadyMsg;
 static evaluationResult resultMsg;
@@ -129,7 +133,15 @@ int doEvaluation(configuration *origCfg) {
     fflush(stdout);
   }
 
-  ev->init(cfg);
+  cfgs.clear();
+  cfgs.addPtr(cfg);
+
+  if (!ev->init(&cfgs)) {
+    logError("doEvaluation");
+    logPrintf("  %s::init() failed\n", ev->className());
+    return 0;
+  }
+
   if (!ev->evaluateConfiguration()) {
     logPrintf("Failed to evaluation configuration %d\n", ev->cfg->id);
   }

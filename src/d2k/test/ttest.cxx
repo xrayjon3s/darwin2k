@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: ttest.cxx,v 1.11 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: ttest.cxx,v 1.12 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: ttest.cxx,v $
+//   Revision 1.12  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.11  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -158,7 +161,7 @@ void main(int argc, char *argv[]) {
   theSimParser.getDouble("initJ", initQ.j, 1);
   theSimParser.getDouble("initK", initQ.k, 1);
   
-  if (!ev->init(cfg)) {
+  if (!ev->init(cfgs)) {
     exit(-1);
   }
 

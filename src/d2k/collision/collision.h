@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: collision.h,v 1.9 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: collision.h,v 1.10 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: collision.h,v $
+//   Revision 1.10  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.9  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -116,7 +119,9 @@ public:
   // from d2kComponent
   ////////////////////////////////////////
   int readParams(paramParser *p);
-  int init(configuration *cfg);
+  int init(ptrList *Cfgs);
+  int minCfgs(void) const { return 0; }
+  int maxCfgs(void) const { return -1; }
   int cleanup(void);
 
   ////////////////////////////////////////

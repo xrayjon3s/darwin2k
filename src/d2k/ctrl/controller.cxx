@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: controller.cxx,v 1.15 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: controller.cxx,v 1.16 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: controller.cxx,v $
+//   Revision 1.16  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.15  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -86,8 +89,10 @@ controller::~controller(void) {
   inf = NULL;
 }
 
-int controller::init(configuration *Cfg) {
-  cfg = Cfg;
+int controller::init(ptrList *Cfgs) {
+  if (!d2kComponent::init(Cfgs)) {
+    return 0;
+  }
   mech = cfg->mech;
   
   accCmd.resize(mech->acc.size());

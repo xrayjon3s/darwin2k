@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: evaluator.h,v 1.21 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: evaluator.h,v 1.22 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: evaluator.h,v $
+//   Revision 1.22  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.21  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -129,7 +132,7 @@ public:
 
   /** sets evaluator internal variables based on a configuration's
    * task paramters.  
-   * setVariables is called after init(cfg).
+   * setVariables is called after init(cfgs).
    * Derived classes should call their parent class's setVariables() method 
    * within their own setVariables(). 
    * @return Returns 1 on success, 0 on failure. */
@@ -138,6 +141,9 @@ public:
   /** evaluates the configuration set by init().
    * @return Returns 1 on success, 0 on failure. */
   virtual int evaluateConfiguration(void) { return 1; }
+
+  virtual int minCfgs(void) const { return 1; }
+  virtual int maxCfgs(void) const { return 1; }
 
   //##############################
   // hooks

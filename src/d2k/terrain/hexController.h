@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: hexController.h,v 1.5 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: hexController.h,v 1.6 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: hexController.h,v $
+//   Revision 1.6  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.5  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -60,7 +63,7 @@ public:
   hexController(void);
   
   // inherited from d2kComponent
-  virtual int init(configuration *cfg);
+  virtual int init(ptrList *cfgs);
   virtual int readParams(paramParser *parser);
   virtual int simInit(d2kSimulator *Ev);
   virtual int setVariables(const ptrList *taskParams);

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: solver.cxx,v 1.20 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: solver.cxx,v 1.21 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: solver.cxx,v $
+//   Revision 1.21  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.20  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -151,7 +154,7 @@ int dynoSolver::simInit(d2kSimulator *ev) {
   return 1;
 }
 
-int dynoSolver::init(configuration *Cfg) {
+int dynoSolver::init(ptrList *Cfgs) {
   cfg = Cfg;
   if (!stateSize || stateSize != cfg->stateSize) {
     if (stateSize) {
@@ -784,10 +787,10 @@ int midpoint::stepForward(double &dt, int &restart, int &violated) {
 //
 //////////////////////////////////////////////////////////////////////
 
-int rungeKutta4::init(configuration *Cfg) {
+int rungeKutta4::init(ptrList *Cfgs) {
   int retval = 1;
 
-  retval = dynoSolver::init(Cfg);
+  retval = dynoSolver::init(Cfgs);
 
   k1.resize(stateSize*2);
   k2.resize(stateSize*2);

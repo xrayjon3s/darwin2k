@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pidController.cxx,v 1.11 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: pidController.cxx,v 1.12 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: pidController.cxx,v $
+//   Revision 1.12  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.11  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -35,12 +38,14 @@
 
 DEFINE_CLASS_ID(pidController);
 
-int pidController::init(configuration *Cfg) {
+int pidController::init(ptrList *Cfgs) {
   int i;
 
-  controller::init(Cfg);
+  if (!controller::init(Cfgs)) {
+    return 0;
+  }
 
-  size = Cfg->vel.size(); 
+  size = cfg->vel.size(); 
   akp.resize(size);
   akd.resize(size);
   aki.resize(size);

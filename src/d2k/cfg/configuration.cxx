@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: configuration.cxx,v 1.40 2001/12/12 22:49:27 xrayjones Exp $
+//   $Id: configuration.cxx,v 1.41 2002/01/25 23:27:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: configuration.cxx,v $
+//   Revision 1.41  2002/01/25 23:27:10  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.40  2001/12/12 22:49:27  xrayjones
 //   Adding log/id info to headers
 //
@@ -41,6 +44,7 @@ DEFINE_CLASS_ID(cfgComponent);
 int configuration::verboseLevel = SO_WARNINGS;
 
 configuration::configuration(void) {
+  label = NULL;
   modules = new ptrList(10);
   chains = new ptrList(5);
   prototypes = new ptrList(10);
@@ -71,6 +75,8 @@ configuration::configuration(const configuration &cfg) {
   blocks = new ptrList(cfg.blocks->n);
   cfgComponents = new ptrList(cfg.cfgComponents->n);
   constrainingModules = NULL;
+
+  label = copyString(cfg.label);
 
   base = NULL;
   endpointsCurrent = 0;

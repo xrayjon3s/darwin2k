@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: antennaEvaluator.cxx,v 1.6 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: antennaEvaluator.cxx,v 1.7 2002/01/25 23:27:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: antennaEvaluator.cxx,v $
+//   Revision 1.7  2002/01/25 23:27:10  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.6  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -137,11 +140,11 @@ void antennaEvaluator::setupPaths(void) {
   }
 }
 
-int antennaEvaluator::init(configuration *Cfg) {
+int antennaEvaluator::init(ptrList *Cfgs) {
   int i;
 
   ctrl = new simController(Cfg);
-  evaluator::init(Cfg);
+  evaluator::init(Cfgs);
 
   base = (antennaChassis *)cfg->getBase();
 

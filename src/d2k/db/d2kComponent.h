@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kComponent.h,v 1.3 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: d2kComponent.h,v 1.4 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kComponent.h,v $
+//   Revision 1.4  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.3  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -58,9 +61,13 @@ public:
    * until simInit() is called. */
   d2kSimulator *sim;
 
-  /** the configuration being evaluated.  This is not set until init()
-   * is called. */
+  /** the configuration associated with the component, if only 1 cfg is
+   * being used, or NULL if there are multiple cfgs.  
+   * This is not set until init() is called. */
   configuration *cfg;
+
+  /* the list of configurations being used, set during init() */
+  ptrList cfgs;
 
   /// the d2kComponent's (optional) label
   const char *label;
@@ -70,6 +77,17 @@ public:
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(d2kComponent);
   DECLARE_PARENT_CLASS(synObject);
+
+  /** Returns the minimum number of configurations required for the
+   * component.  Defaults to 1, but derived classes can override.
+   */
+  virtual int minCfgs(void) const { return 1; }
+
+  /** Returns the maximum number of configurations required for the 
+   * component, or -1 if there is no maximum.  Defaults to -1, but
+   * derived classes can override.
+   */
+  virtual int maxCfgs(void) const { return -1;}
 
   /** reads parameters from a paramParser's current context.  Normally,
    * this method is called by the d2kSimulator and the parameters for
@@ -128,7 +146,7 @@ public:
    * in which the d2kComponents occur in the p-file.
    * @return  returns 1 on success, 0 on failure
    */
-  virtual int init(configuration *Cfg) { cfg = Cfg; return 1; }
+  virtual int init(ptrList *Cfgs);
 
   /** performs cleanup for items allocated by init() or during simulation.
    *   This method should do nothing if cfg is NULL.  This method is
@@ -151,6 +169,14 @@ public:
    * @return returns 1 on success, 0 on failure
    */
   virtual int update(int &violated) { violated = 0; return 1; }
+
+  virtual configuration *getCfg(int i) { 
+    return (configuration *)cfgs(i);
+  }
+
+  virtual const configuration *getCfg(int i) const { 
+    return (const configuration *)cfgs(i);
+  }
 };
 
 

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: stackerPath.h,v 1.4 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: stackerPath.h,v 1.5 2002/01/25 23:27:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: stackerPath.h,v $
+//   Revision 1.5  2002/01/25 23:27:10  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.4  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -44,7 +47,7 @@ public:
   ////////////////////////////////////////
   // functions from d2kComponent
   ////////////////////////////////////////
-  virtual int init(configuration *Cfg);
+  virtual int init(ptrList *Cfgs);
   virtual int simInit(d2kSimulator *ev);
   virtual int readParams(paramParser *parser);
   virtual int setVariables(const ptrList *taskParams);

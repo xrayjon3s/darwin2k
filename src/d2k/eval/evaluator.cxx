@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: evaluator.cxx,v 1.47 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: evaluator.cxx,v 1.48 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: evaluator.cxx,v $
+//   Revision 1.48  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.47  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -142,20 +145,27 @@ int evaluator::postCfgInitHook(void) {
   setPauseState(startPaused);
 
   if (taskParamRecs.n > 0) {
+    configuration *c = getCfg(i);
+    if (cfgs.n > 0) {
+      logWarning("evaluator::postCfgInitHook");
+      logPrintf("  only using task parameters from first configuration.\n");
+      logPrintf("  (task parameters haven't been completely fixed for\n");
+      logPrintf("  multiple configurations)\n");
+    }
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("parsing task parameters\n");
     }
-    if (!cfg->taskParams) {
+    if (!c->taskParams) {
       if (verboseLevel >= SO_ERRORS) {
 	logError("evaluator::postCfgInitHook()");
 	logPrintf("  no taskParams supplied.\n");
       }
       return 0;
     }
-    if (cfg->taskParams->n != taskParamRecs.n) {
+    if (c->taskParams->n != taskParamRecs.n) {
       if (verboseLevel >= SO_ERRORS) {
 	logError("evaluator::init");
-	logPrintf("  configuration has %d task vars\n", cfg->taskParams->n);
+	logPrintf("  configuration has %d task vars\n", c->taskParams->n);
 	logPrintf("  (should be %d)\n", taskParamRecs.n);
       }
       return 0;
@@ -167,12 +177,12 @@ int evaluator::postCfgInitHook(void) {
     ptrList compParams(taskParamRecs.n);
 
     for (i = -1; i < d2kComponents.n; i++) {
-      d2kComponent *c;
+      d2kComponent *dc;
 
       if (i == -1) {
-	c = NULL;  // params for evaluator
+	dc = NULL;  // params for evaluator
       } else {
-	c = getComponent(i);
+	dc = getComponent(i);
       }
 
       compParams.clear();
@@ -180,8 +190,8 @@ int evaluator::postCfgInitHook(void) {
       // get task params for this d2kComponent
       for (j = 0; j < taskParamRecs.n; j++) {
 	taskParamRecord *rec = getTaskParam(j);
-	param *p = cfg->getTaskParam(j);
-	if (rec->c == c) {
+	param *p = c->getTaskParam(j);
+	if (rec->c == dc) {
 	  rec->p = p;
 	  if (verboseLevel >= SO_INFO) {
 	    logPrintf("  %s->%s = %g [ival = %d]\n", rec->simCompName,
@@ -192,8 +202,8 @@ int evaluator::postCfgInitHook(void) {
       }
 
       if (compParams.n > 0) {
-	if (c) {
-	  c->setVariables(&compParams);
+	if (dc) {
+	  dc->setVariables(&compParams);
 	} else {
 	  setVariables(&compParams);
 	}

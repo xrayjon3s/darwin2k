@@ -178,11 +178,11 @@ int roverEvaluator::postComponentCreationHook(void) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// int roverEvaluator::init(configuration *Cfg)
+// int roverEvaluator::init(ptrList *Cfgs)
 //
 //////////////////////////////////////////////////////////////////////
-int roverEvaluator::init(configuration *Cfg) {
-  int retval = evaluator::init(Cfg);
+int roverEvaluator::init(ptrList *Cfgs) {
+  int retval = evaluator::init(Cfgs);
   int i;
 
   if (!retval) {

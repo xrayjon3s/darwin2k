@@ -56,12 +56,12 @@ class skyEvaluator : public pathEvaluator {
   virtual int readParams(const char *fname);
 
   // allocates memory, sets initial configuration state
-  virtual int init(configuration *cfg);
+  virtual int init(ptrList *cfgs);
 
   // called after evaluateConfiguration to free memory allocated in init()
   virtual int cleanup(void);
 
-  // setVariables is called after init(cfg)
+  // setVariables is called after init(cfgs)
   virtual int setVariables(const ptrList *taskParams);
 
   // evaluates the configuration set by init()

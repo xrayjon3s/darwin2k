@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: templateEvComponent.cxx,v 1.7 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: templateEvComponent.cxx,v 1.8 2002/01/25 23:27:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: templateEvComponent.cxx,v $
+//   Revision 1.8  2002/01/25 23:27:10  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.7  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -60,8 +63,8 @@ int templateEvComponent::simInit(evaluator *ev) {
   return retval;
 }
 
-int templateEvComponent::init(configuration *Cfg) {
-  int retval = d2kComponent::init(Cfg);
+int templateEvComponent::init(ptrList *Cfgs) {
+  int retval = d2kComponent::init(Cfgs);
   //
   // insert code here that allocates memory or performs other initialization
   // before simulating each configuration. set retval to 1 on success, 0 on 

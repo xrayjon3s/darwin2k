@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: jointController.h,v 1.15 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: jointController.h,v 1.16 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: jointController.h,v $
+//   Revision 1.16  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.15  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -293,7 +296,7 @@ class jointController : public controller {
   jointController(void);
 
   virtual int readParams(paramParser *p);
-  virtual int init(configuration *cfg);
+  virtual int init(ptrList *cfgs);
   virtual int cleanup(void);
 
   virtual int computeTorqueCommand(double currentTime,

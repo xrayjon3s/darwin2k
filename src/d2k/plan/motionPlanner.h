@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: motionPlanner.h,v 1.5 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: motionPlanner.h,v 1.6 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: motionPlanner.h,v $
+//   Revision 1.6  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.5  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -159,7 +162,7 @@ public:
   ////////////////////////////////////////
   // inherited from d2kComponent
   ////////////////////////////////////////
-  virtual int init(configuration *Cfg);
+  virtual int init(ptrList *Cfgs);
   virtual int cleanup(void);
   virtual int readParams(paramParser *p);
 

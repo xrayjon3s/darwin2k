@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: terrain.cxx,v 1.35 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: terrain.cxx,v 1.36 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: terrain.cxx,v $
+//   Revision 1.36  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.35  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -98,15 +101,15 @@ int terrainModel::simInit(d2kSimulator *Ev) {
 
 //######################################################################
 //
-// int terrainModel::init(configuration *Cfg)
+// int terrainModel::init(ptrList *Cfgs)
 //
 //######################################################################
 
-int terrainModel::init(configuration *Cfg) {
+int terrainModel::init(ptrList *Cfgs) {
   int i;
   int retval = 1;
 
-  if (!d2kComponent::init(Cfg)) {
+  if (!d2kComponent::init(Cfgs)) {
     if (verboseLevel >= SO_ERRORS) {
       logError("terrainModel::init()");
       logPrintf("  d2kComponent::init() returned 0\n");

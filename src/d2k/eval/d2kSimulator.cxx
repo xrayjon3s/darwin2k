@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kSimulator.cxx,v 1.5 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: d2kSimulator.cxx,v 1.6 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kSimulator.cxx,v $
+//   Revision 1.6  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.5  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -51,6 +54,7 @@ DEFINE_CLASS_ID(simUpdateHook);
 
 d2kSimulator::d2kSimulator(void) {
   cfg = NULL;
+  cfgs.clear();
   ds = NULL;
   maxRealtime = 30.0;
   startPaused = 0;
@@ -147,10 +151,35 @@ int d2kSimulator::readParams(const char *filename) {
   return retval;
 }
 
-int d2kSimulator::init(configuration *Cfg) {
+int d2kSimulator::init(ptrList *Cfgs) {
   int i;
   int retval = 1;
-  cfg = Cfg;
+  configuration *c;
+
+  cfgs.clear();
+  cfgs = *Cfgs;
+
+  if (cfgs.n <= 0) {
+    logError("d2kSimulator::init");
+    logPrintf("  empty configuration list\n");
+    return 0;
+  } else if (cfgs.n == 1) {
+    cfg = getCfg(0);
+  } else cfg = NULL;
+
+  if (cfgs.n < minCfgs() ||
+      (maxCfgs() >= 0 && cfgs.n > maxCfgs())) {
+    logError("d2kSimulator::init");
+    logPrintf("  number of configurations is outside allowable range\n");
+    logPrintf("  for class %s.\n", className());
+    if (maxCfgs() >= 0) {
+      logPrintf("  (must be between %d and %d, inclusive)\n",
+		minCfgs(), maxCfgs());
+    } else {
+      logPrintf("  (must be greater than %d)\n", minCfgs());
+    }
+    return -1;
+  }
 
   if (!ds) ds = new dynamicSystem;
 
@@ -180,17 +209,21 @@ int d2kSimulator::init(configuration *Cfg) {
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("entering d2kSimulator::init().\n");
   } 
-  if (!cfg->init(ds)) {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("d2kSimulator::init()");
-      logPrintf("  configuration::init() failed.\n");
-    }
-    return 0;
-  }
 
-  if (verboseLevel >= SO_INFO) {
-    printComponents(cfg);
-    printLimits(cfg);
+  for (i = 0; i < cfgs.n; i++) {
+    c = getCfg(i);
+    if (!c->init(ds)) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("d2kSimulator::init()");
+	logPrintf("  configuration::init() failed for cfg %d.\n", i);
+      }
+      return 0;
+    }
+
+    if (verboseLevel >= SO_INFO) {
+      printComponents(c);
+      printLimits(c);
+    }
   }
 
   for (i = 0; i < d2kComponents.n; i++) {
@@ -199,7 +232,7 @@ int d2kSimulator::init(configuration *Cfg) {
 		getComponent(i)->className(),
 		getComponent(i)->label);
     }
-    if (!getComponent(i)->init(cfg)) {
+    if (!getComponent(i)->init(&cfgs)) {
       logError("d2kSimulator::init");
       logPrintf("  init failed for d2kComponent %d (class %s, label %s)\n",
 		i, getComponent(i)->className(), 
@@ -214,7 +247,9 @@ int d2kSimulator::init(configuration *Cfg) {
     return 0;
   }
 
-  retval &= cfg->initComponents();
+  for (i = 0; i < cfgs.n; i++) {
+    retval &= getCfg(i)->initComponents();
+  }
 
   if (!postCfgComponentInitHook()) {
     logError("d2kSimulator::init"); 
@@ -399,20 +434,25 @@ int d2kSimulator::createComponents(paramParser &p) {
 }
 
 int d2kSimulator::update(int &violated, int shortCircuit) { 
+  int i;
   int retval = 1;
   int cviolated;
 
   violated = 0;
 
-  cfg->updateConstraintDynamicValues();
-  if (!cfg->updateComponents(violated)) {
-    logError("d2kSimulator::update");
-    logPrintf("  configuration::updateComponents() failed\n");
-    return 0;
-  }
-  if (shortCircuit && violated < 0) {
-    violated = -1;
-    return 1;
+  for (i = 0; i < cfgs.n; i++) {
+    configuration *c;
+    c = getCfg(i);
+    c->updateConstraintDynamicValues();
+    if (!c->updateComponents(violated)) {
+      logError("d2kSimulator::update");
+      logPrintf("  configuration::updateComponents() failed\n");
+      return 0;
+    }
+    if (shortCircuit && violated < 0) {
+      violated = -1;
+      return 1;
+    }
   }
 
   for (int i = 0; i < d2kComponents.n; i++) {

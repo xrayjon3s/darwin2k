@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: antennaEvaluator.h,v 1.3 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: antennaEvaluator.h,v 1.4 2002/01/25 23:27:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: antennaEvaluator.h,v $
+//   Revision 1.4  2002/01/25 23:27:10  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.3  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -56,7 +59,7 @@ public:
   void setupPaths(void);
 
   // functions for initializing/cleaning up after each evaluation
-  virtual int init(configuration *Cfg);
+  virtual int init(ptrList *Cfgs);
   
   // class-specific functions
   void evaluateConfiguration(void);

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: solver.h,v 1.9 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: solver.h,v 1.10 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: solver.h,v $
+//   Revision 1.10  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.9  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -101,7 +104,7 @@ public:
   ////////////////////////////////////////
   // functions from d2kComponent
   ////////////////////////////////////////
-  virtual int init(configuration *Cfg);
+  virtual int init(ptrList *Cfgs);
   virtual int simInit(d2kSimulator *Ev);
   virtual int cleanup(void);
   virtual int readParams(paramParser *parser);
@@ -166,7 +169,7 @@ public:
   ////////////////////////////////////////	
   // functions from d2kComponent
   ////////////////////////////////////////	
-  virtual int init(configuration *Cfg);
+  virtual int init(ptrList *Cfgs);
 
   ////////////////////////////////////////	
   // functions from dynoSolver

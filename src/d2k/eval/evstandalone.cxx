@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: evstandalone.cxx,v 1.24 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: evstandalone.cxx,v 1.25 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: evstandalone.cxx,v $
+//   Revision 1.25  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.24  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -265,8 +268,11 @@ ptrList *readCfgs(const char *filename, evaluator *ev) {
 
 int doSimulation(d2kSimulator *sim, configuration *cfg) {
   evaluator *ev = NULL;
+  ptrList cfgs;
 
-  if (!sim->init(cfg)) {
+  cfgs.addPtr(cfg);
+
+  if (!sim->init(&cfgs)) {
     logError("doEvaluation");
     logPrintf("  %s::init() failed.\n", sim->className());
     return 0;

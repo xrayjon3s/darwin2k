@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: sriController.h,v 1.13 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: sriController.h,v 1.14 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: sriController.h,v $
+//   Revision 1.14  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.13  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -181,7 +184,7 @@ public:
   /// destructor
   ~sriController(void);
 
-  virtual int init(configuration *cfg);
+  virtual int init(ptrList *Cfgs);
   /** reads sriController-specific parameters from a p-file parser.
    * The variables read from the p-file are: <ul>
    * <li> double mu;

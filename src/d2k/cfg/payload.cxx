@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: payload.cxx,v 1.12 2001/12/12 22:49:27 xrayjones Exp $
+//   $Id: payload.cxx,v 1.13 2002/01/25 23:27:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: payload.cxx,v $
+//   Revision 1.13  2002/01/25 23:27:10  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.12  2001/12/12 22:49:27  xrayjones
 //   Adding log/id info to headers
 //
@@ -302,8 +305,12 @@ int payload::simInit(d2kSimulator *sim) {
   return d2kComponent::simInit(sim);
 }
 
-int payload::init(configuration *cfg) {
+int payload::init(ptrList *Cfgs) {
   int i;
+
+  if (!d2kComponent::init(Cfgs)) {
+    return 0;
+  }
 
   m->setPoseFromJoints(initialQ, originPos);
 
@@ -320,7 +327,6 @@ int payload::init(configuration *cfg) {
     dc->addLink(l, dynoContactor::POINT, 0, 0, collisionFlags);
   } 
 
-  d2kComponent::init(cfg);
   return 1;
 }
 

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: templateEval.cxx,v 1.5 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: templateEval.cxx,v 1.6 2002/01/25 23:27:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: templateEval.cxx,v $
+//   Revision 1.6  2002/01/25 23:27:10  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.5  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -97,8 +100,8 @@ int templateEvaluator::postComponentCreationHook(void) {
   return 1;
 }
 
-int templateEvaluator::init(configuration *Cfg) {
-  int retval = evaluator::init(Cfg);
+int templateEvaluator::init(ptrList *Cfgs) {
+  int retval = evaluator::init(Cfgs);
   //
   // insert any code that does initialization based on cfg, such
   // as allocating memory

@@ -369,7 +369,7 @@ public:
   
   virtual int readParams(const char *fname);
   virtual int postComponentCreationHook(void);
-  virtual int init(configuration *Cfg);
+  virtual int init(ptrList *Cfgs);
   virtual int cleanup(void);
   virtual int evaluateConfiguration(void);
 

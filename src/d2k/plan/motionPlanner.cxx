@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: motionPlanner.cxx,v 1.7 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: motionPlanner.cxx,v 1.8 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: motionPlanner.cxx,v $
+//   Revision 1.8  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.7  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -114,8 +117,8 @@ int motionPlanner::cleanup(void) {
   return 1;
 }
 
-int motionPlanner::init(configuration *cfg) {
-  d2kComponent::init(cfg);
+int motionPlanner::init(ptrList *cfgs) {
+  d2kComponent::init(cfgs);
 
   base = cfg->getBase();
   if (!base) {

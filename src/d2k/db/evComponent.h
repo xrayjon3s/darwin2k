@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: evComponent.h,v 1.10 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: evComponent.h,v 1.11 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: evComponent.h,v $
+//   Revision 1.11  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.10  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -126,7 +129,7 @@ public:
    * in which the d2kComponents occur in the p-file.
    * @return  returns 1 on success, 0 on failure
    */
-  virtual int init(configuration *Cfg) { cfg = Cfg; return 1; }
+  virtual int init(ptrList *Cfgs) { cfg = Cfg; return 1; }
 
   /** performs cleanup for items allocated by init() or during simulation.
    *   This method should do nothing if cfg is NULL.  This method is

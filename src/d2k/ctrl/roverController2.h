@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: roverController2.h,v 1.1 2001/12/13 18:18:58 xrayjones Exp $
+//   $Id: roverController2.h,v 1.2 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: roverController2.h,v $
+//   Revision 1.2  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.1  2001/12/13 18:18:58  xrayjones
 //   Adding roverController2 class
 //
@@ -105,7 +108,7 @@ class roverController2 : public jointController {
   //////////////////////////////
   virtual int readParams(paramParser *p);
   virtual int setVariables(const ptrList *taskParams);
-  virtual int init(configuration *cfg);
+  virtual int init(ptrList *cfgs);
   virtual int cleanup(void);
 
   virtual int computeTorqueCommand(double currentTime, int &computedAcc);

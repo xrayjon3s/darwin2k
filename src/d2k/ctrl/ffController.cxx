@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: ffController.cxx,v 1.10 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: ffController.cxx,v 1.11 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: ffController.cxx,v $
+//   Revision 1.11  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.10  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -46,10 +49,14 @@ ffController::ffController(void) : sriController() {
 ffController::~ffController(void) {
 }
 
-int ffController::init(configuration *Cfg) {
+int ffController::init(ptrList *Cfgs) {
   int retval;
 
-  if (!Cfg->baseIsMobile()) {
+  if (!sriController::init(Cfgs)) {
+    return 0;
+  }
+
+  if (!cfg->baseIsMobile()) {
     if (verboseLevel >= SO_ERRORS) {
       logError("ffController::init");
       logPrintf("  base is not mobile.\n");
@@ -57,7 +64,6 @@ int ffController::init(configuration *Cfg) {
     return 0;
   }
 
-  retval = sriController::init(Cfg);
   base = cfg->getBase();
 
   baseSize = base->numDOF();

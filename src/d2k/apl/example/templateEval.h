@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: templateEval.h,v 1.5 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: templateEval.h,v 1.6 2002/01/25 23:27:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: templateEval.h,v $
+//   Revision 1.6  2002/01/25 23:27:10  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.5  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -54,9 +57,9 @@ public:
   virtual int postComponentCreationHook(void);
 
   // allocates memory, sets initial configuration state
-  virtual int init(configuration *cfg);
+  virtual int init(ptrList *cfgs);
 
-  // setVariables is called after init(cfg)
+  // setVariables is called after init(cfgs)
   virtual int setVariables(const ptrList *taskParams);
 
   // called after evaluateConfiguration to free memory allocated in init()
@@ -112,14 +115,14 @@ public:
   virtual int simInit(evaluator *Ev);
 
   //////////////////////////////////////////////////////////////////////
-  // virtual int init(configuration *Cfg) 
+  // virtual int init(ptrList *Cfgs) 
   //   performs initialization dependent on cfg - should call base class's
   //   init() function.  this function is called each time a new cfg
   //   is evaluated.
   //
   //   returns 1 on success, 0 on failure
   //////////////////////////////////////////////////////////////////////
-  virtual int init(configuration *Cfg);
+  virtual int init(ptrList *Cfgs);
 
   //////////////////////////////////////////////////////////////////////
   // virtual int cleanup(void) { cfg = NULL; }

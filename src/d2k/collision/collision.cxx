@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: collision.cxx,v 1.12 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: collision.cxx,v 1.13 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: collision.cxx,v $
+//   Revision 1.13  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.12  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -130,42 +133,49 @@ int collisionDetector::readParams(paramParser *p) {
   return 1;
 }
 
-int collisionDetector::init(configuration *Cfg) {
-  int i;
+int collisionDetector::init(ptrList *Cfgs) {
+  int i, j;
   ptrList contactParts;
   
 
-  if (!d2kComponent::init(Cfg)) {
+  if (!d2kComponent::init(Cfgs)) {
     logError("terrainModel::init");
     logPrintf("  d2kComponent::init failed\n");
   }
   
-  cfg = Cfg;  
-
   dc = daAddContactor(sim->ds);
 
-  if (addCfgLinks) {
-    // first, add links w/ tools
-    for (i = 0; i < cfg->numEndPoints(); i++) {
-      if (IS_OF_TYPE(cfg->getEndPoint(i)->tool, toolModule, 1)) {
-	toolModule *tm = cfg->getEndPoint(i)->tool;
-	if (!tm->addContactInfo(dc, toolMode)) {
-	  logError("terrainModel::init");
-	  logPrintf("  failed to add contact info for module %d (%s)\n",
-		    tm->ref, tm->className());
-	  return 0;
+  for (j = 0; j < cfgs.n; j++) {
+    configuration *c = getCfg(j);
+
+    if (addCfgLinks) {
+      // first, add links w/ tools
+      for (i = 0; i < c->numEndPoints(); i++) {
+	if (IS_OF_TYPE(c->getEndPoint(i)->tool, toolModule, 1)) {
+	  toolModule *tm = c->getEndPoint(i)->tool;
+	  if (!tm->addContactInfo(dc, toolMode)) {
+	    logError("terrainModel::init");
+	    logPrintf("  failed to add contact info for module %d (%s)\n",
+		      tm->ref, tm->className());
+	    return 0;
+	  }
 	}
       }
-    }
 
-    for (i = 0; i < cfg->mech->numLinks(); i++) {
-      contactParts.clear();
-      if (cfg->mech->getLink(i)->cdb) {
-	// link has already been added above
-	continue;
+      for (i = 0; i < c->mech->numLinks(); i++) {
+	contactParts.clear();
+	if (c->mech->getLink(i)->cdb) {
+	  // link has already been added above
+	  continue;
+	}
+	if (!dc->addLink(c->mech->getLink(i), dynoContactor::POINT,
+			 defaultMuS, defaultMuD, linkMode)) {
+	  logError("collisionDetector::init");
+	  logPrintf("  dynoContactor::addLink failed for cfg %d, link %d\n",
+		    j, i);
+	  return 0;
+	} 
       }
-      dc->addLink(cfg->mech->getLink(i), dynoContactor::POINT,
-		  defaultMuS, defaultMuD, linkMode); 
     }
   }
 
@@ -173,7 +183,7 @@ int collisionDetector::init(configuration *Cfg) {
 }
 
 int collisionDetector::checkCollisions(void) {
-  int i, j;
+  int i, j, k;
 
   numCollisions = 0;
 
@@ -185,18 +195,22 @@ int collisionDetector::checkCollisions(void) {
   }
 
   if (checkJointLimits) {
-    for (i = 0; i < cfg->mech->numJoints(); i++) {
-      joint *jt = cfg->mech->getJoint(i);
+    for (k = 0; k < cfgs.n; k++) {
+      configuration *c = getCfg(i);
+
+      for (i = 0; i < c->mech->numJoints(); i++) {
+	joint *jt = c->mech->getJoint(i);
       
-      if (!jt->limits) continue;
-      for (j = 0; j < jt->dim(); j++) {
-	if (!jt->limits[j]) continue;
-	if ((jt->pos(j) < jt->min(j) || jt->pos(j) > jt->max(j))) {
-	  if (verboseLevel >= SO_DEBUG) {
-	    logPrintf("joint limit: joint %d:%d = %.3f [%.3f -> %.3f]\n", i,
-		      j, jt->pos(j), jt->min(j), jt->max(j));
+	if (!jt->limits) continue;
+	for (j = 0; j < jt->dim(); j++) {
+	  if (!jt->limits[j]) continue;
+	  if ((jt->pos(j) < jt->min(j) || jt->pos(j) > jt->max(j))) {
+	    if (verboseLevel >= SO_DEBUG) {
+	      logPrintf("joint limit: joint %d:%d = %.3f [%.3f -> %.3f]\n", i,
+			j, jt->pos(j), jt->min(j), jt->max(j));
+	    }
+	    numCollisions++;
 	  }
-	  numCollisions++;
 	}
       }
     }

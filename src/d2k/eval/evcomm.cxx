@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: evcomm.cxx,v 1.22 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: evcomm.cxx,v 1.23 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: evcomm.cxx,v $
+//   Revision 1.23  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.22  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -53,6 +56,8 @@ static int debug = 0;
 static int numTaskParamsG;
 static char d2kScriptDir[400] = "\0";
 static int handleSignals = 0;
+static ptrList cfgs;
+
 
 extern int isNan(volatile double x);
 
@@ -225,8 +230,9 @@ int sendReadyMessage(evaluator *ev) {
     writeCfg(cfg, stdout);
     fflush(stdout);
   }
-
-  ev->init(cfg);
+  cfgs.clear();
+  cfgs.addPtr(cfg);
+  ev->init(&cfgs);
 
   return 1;
 }

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pathEvaluator.h,v 1.8 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: pathEvaluator.h,v 1.9 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: pathEvaluator.h,v $
+//   Revision 1.9  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.8  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -88,7 +91,7 @@ public:
   // methods inheritied from evaluator()
   ////////////////////////////////////////
   virtual int readParams(const char *fname);
-  virtual int init(configuration *Cfg);
+  virtual int init(ptrList *Cfgs);
   virtual int postComponentCreationHook(void);
   virtual int cleanup(void);
   virtual int evaluateConfiguration(void);

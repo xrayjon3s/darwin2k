@@ -10,7 +10,8 @@ libsyndb_a_SOURCES = \
  comp_grammar.yxx \
  comp_lexer.lxx \
  componentDB.cxx \
- parseCfg.cxx
+ parseCfg.cxx \
+ d2kComponent.cxx
 
 AM_LFLAGS= -PcompDB
 LEX_OUTPUT_ROOT = lex.compDB

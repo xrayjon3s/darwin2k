@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pathEvaluator.cxx,v 1.17 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: pathEvaluator.cxx,v 1.18 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: pathEvaluator.cxx,v $
+//   Revision 1.18  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.17  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -78,14 +81,14 @@ pathEvaluator::~pathEvaluator(void) {
 
 //////////////////////////////////////////////////////////////////////
 //
-//  void pathEvaluator::init(configuration *Cfg) - allocates memory
+//  void pathEvaluator::init(ptrList *Cfgs) - allocates memory
 //    used only for each evaluation
 //
 //////////////////////////////////////////////////////////////////////
-int pathEvaluator::init(configuration *Cfg) {
+int pathEvaluator::init(ptrList *Cfgs) {
   int i;
 
-  int retval = evaluator::init(Cfg);
+  int retval = evaluator::init(Cfgs);
 
   startState = new vector *[numBasePoses];
   basePose = new double *[numBasePoses];

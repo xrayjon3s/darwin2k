@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: ffEval.cxx,v 1.15 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: ffEval.cxx,v 1.16 2002/01/25 23:27:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: ffEval.cxx,v $
+//   Revision 1.16  2002/01/25 23:27:10  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.15  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -98,8 +101,8 @@ int ffEvaluator::postComponentCreationHook(void) {
 }
 
 
-int ffEvaluator::init(configuration *Cfg) {
-  pathEvaluator::init(Cfg);
+int ffEvaluator::init(ptrList *Cfgs) {
+  if (!pathEvaluator::init(Cfgs)) return -1;
 
   for (int i = 0; i < d2kComponents.n; i++) {
     d2kComponent *c = getComponent(i);

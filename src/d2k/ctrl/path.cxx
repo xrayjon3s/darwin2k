@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: path.cxx,v 1.7 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: path.cxx,v 1.8 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: path.cxx,v $
+//   Revision 1.8  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.7  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -358,9 +361,9 @@ int path::setVariables(const ptrList *taskParams) {
   return 1;
 }
 
-int path::init(configuration *Cfg) {
+int path::init(ptrList *Cfgs) {
   computeProjectionMatrix();
-  return genericPath::init(Cfg);
+  return genericPath::init(Cfgs);
 }
 
 void path::reset(void) {

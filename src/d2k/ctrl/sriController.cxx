@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: sriController.cxx,v 1.12 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: sriController.cxx,v 1.13 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: sriController.cxx,v $
+//   Revision 1.13  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.12  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -78,10 +81,12 @@ sriController::~sriController(void) {
   if (lastQ) delete [] lastQ;
 }
 
-int sriController::init(configuration *cfg) {
+int sriController::init(ptrList *Cfgs) {
   int i, retval;
 
-  retval = controller::init(cfg);
+  if (!controller::init(Cfgs)) {
+    return 0;
+  }
 
   resizeVector(dx, cfg->J->nrows());
   resizeVector(velCmd, cfg->vel.size());

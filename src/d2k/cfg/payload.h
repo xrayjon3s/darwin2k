@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: payload.h,v 1.9 2001/12/12 22:49:27 xrayjones Exp $
+//   $Id: payload.h,v 1.10 2002/01/25 23:27:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: payload.h,v $
+//   Revision 1.10  2002/01/25 23:27:10  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.9  2001/12/12 22:49:27  xrayjones
 //   Adding log/id info to headers
 //
@@ -103,7 +106,8 @@ public:
    */
   virtual int readParams(paramParser *parser);
   virtual int simInit(d2kSimulator *sim);
-  virtual int init(configuration *cfg);
+  virtual int init(ptrList *Cfgs);
+  virtual int minCfgs(void) const { return 0; }
 
   /** sets variables from any task parameters associated with the
    * payload.  The variables that are used by the payload class are:

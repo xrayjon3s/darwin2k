@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: ffEval.h,v 1.5 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: ffEval.h,v 1.6 2002/01/25 23:27:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: ffEval.h,v $
+//   Revision 1.6  2002/01/25 23:27:10  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.5  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -58,7 +61,7 @@ public:
   ////////////////////////////////////////
   virtual int readParams(const char *fname);
   virtual int postComponentCreationHook(void);
-  virtual int init(configuration *Cfg);
+  virtual int init(ptrList *Cfgs);
   virtual int evaluateConfiguration(void);
 };
 

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kSimulator.h,v 1.3 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: d2kSimulator.h,v 1.4 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kSimulator.h,v $
+//   Revision 1.4  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.3  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -166,7 +169,7 @@ public:
    * initial configuration state.  Derived classes should call
    * their parent class's init() method within their own init().  */
 
-  virtual int init(configuration *cfg);
+  virtual int init(ptrList *cfgs);
 
   /** called after evaluateConfiguration to free memory allocated in init().
    * Derived classes should call their parent class's cleanup() method 
@@ -183,6 +186,17 @@ public:
    * class's dynoCleanup() method. */
 
   virtual int dynoCleanup(void);
+
+  /** Returns the minimum number of configurations required for the
+   * simulator.  Defaults to 1, but derived classes can override.
+   */
+  virtual int minCfgs(void) const { return 1; }
+
+  /** Returns the maximum number of configurations required for the 
+   * simulator, or -1 if there is no maximum.  Defaults to -1, but
+   * derived classes can override.
+   */
+  virtual int maxCfgs(void) const { return -1;}
 
   //##############################
   // hooks for derived classes
@@ -253,7 +267,15 @@ public:
   /// returns the i'th d2kComponent
 
   d2kComponent *getComponent(int i) {
-    return (d2kComponent *)(d2kComponents.list[i]);
+    return (d2kComponent *)(d2kComponents(i));
+  }
+
+  configuration *getCfg(int i) {
+    return (configuration *)(cfgs(i));
+  }
+
+  const configuration *getCfg(int i) const {
+    return (const configuration *)(cfgs(i));
   }
 
   /** Creates an d2kSimulator and d2kComponents as specified in a p-file.

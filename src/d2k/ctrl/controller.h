@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: controller.h,v 1.14 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: controller.h,v 1.15 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: controller.h,v $
+//   Revision 1.15  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.14  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -115,9 +118,11 @@ public:
   /// inherited from d2kComponent  
   //@{
 
-  virtual int init(configuration *Cfg);
+  virtual int init(ptrList *Cfgs);
   virtual int cleanup(void);
   virtual int readParams(paramParser *parser);
+  virtual int minCfgs(void) const { return 1; }
+  virtual int maxCfgs(void) const { return 1; }
 
   //@}
 

@@ -149,8 +149,8 @@ int skyEvaluator::postComponentCreationHook(void) {
   return pathEvaluator::postComponentCreationHook();
 }
 
-int skyEvaluator::init(configuration *Cfg) {
-  int retval = pathEvaluator::init(Cfg);
+int skyEvaluator::init(ptrList *Cfgs) {
+  int retval = pathEvaluator::init(Cfgs);
 
   // init everything that could possibly need initing
   firstGraspPoint = 0;
@@ -219,7 +219,7 @@ int skyEvaluator::cleanup(void) {
   return pathEvaluator::cleanup();
 }
 
-// setVariables is called after init(cfg)
+// setVariables is called after init(cfgs)
 int skyEvaluator::setVariables(const ptrList *taskParams) {
   int retval = pathEvaluator::setVariables(taskParams);
   

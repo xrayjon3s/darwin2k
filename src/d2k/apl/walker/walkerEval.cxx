@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: walkerEval.cxx,v 1.15 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: walkerEval.cxx,v 1.16 2002/01/25 23:27:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: walkerEval.cxx,v $
+//   Revision 1.16  2002/01/25 23:27:10  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.15  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -150,8 +153,10 @@ int walkerEvaluator::postComponentCreationHook(void) {
   return pathEvaluator::postComponentCreationHook();
 }
 
-int walkerEvaluator::init(configuration *Cfg) {
-  int retval = pathEvaluator::init(Cfg);
+int walkerEvaluator::init(ptrList *Cfgs) {
+  int retval = pathEvaluator::init(Cfgs);
+
+  if (!retval) return 0;
 
   if (!IS_OF_TYPE(cfg->getModule(0), virtualBase, 1)) {
     if (verboseLevel > SO_NONE) {
@@ -198,7 +203,7 @@ int walkerEvaluator::cleanup(void) {
   return pathEvaluator::cleanup();
 }
 
-// setVariables is called after init(cfg)
+// setVariables is called after init(cfgs)
 int walkerEvaluator::setVariables(const ptrList *taskParams) {
   int retval = pathEvaluator::setVariables(taskParams);
   

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: interactivePath.cxx,v 1.3 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: interactivePath.cxx,v 1.4 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: interactivePath.cxx,v $
+//   Revision 1.4  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.3  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -37,8 +40,8 @@
 
 DEFINE_CLASS_ID(interactivePath);
 
-int interactivePath::init(configuration *cfg) {
-  if (!path::init(cfg)) {
+int interactivePath::init(ptrList *cfgs) {
+  if (!path::init(cfgs)) {
     logError("interactivePath::init");
     logPrintf("  path::init() failed\n");
     return 0;

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: reactionForce.cxx,v 1.5 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: reactionForce.cxx,v 1.6 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: reactionForce.cxx,v $
+//   Revision 1.6  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.5  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -71,8 +74,8 @@ int reactionForceCalculator::simInit(d2kSimulator *ev) {
   return 1;
 }
 
-int reactionForceCalculator::init(configuration *Cfg) {
-  int retval = d2kComponent::init(Cfg);
+int reactionForceCalculator::init(ptrList *Cfgs) {
+  int retval = d2kComponent::init(Cfgs);
   if (endPtNum1 >= 0 && endPtNum1 < cfg->numEndPoints()) {
     apply = cfg->getEndPoint(endPtNum1);
   } else {

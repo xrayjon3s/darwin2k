@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: jointController.cxx,v 1.21 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: jointController.cxx,v 1.22 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: jointController.cxx,v $
+//   Revision 1.22  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.21  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -543,8 +546,12 @@ int jointController::readParams(paramParser *p) {
   return controller::readParams(p);
 }
 
-int jointController::init(configuration *cfg) {
-  int retval = controller::init(cfg);
+int jointController::init(ptrList *Cfgs) {
+  int retval = 1;
+
+  if (!controller::init(Cfgs)) {
+    return 0;
+  }
 
   jointToCtrl = new singleJointController *[mech->numDOFs];
   bzero(jointToCtrl, mech->numDOFs*sizeof(void *));

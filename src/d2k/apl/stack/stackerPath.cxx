@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: stackerPath.cxx,v 1.5 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: stackerPath.cxx,v 1.6 2002/01/25 23:27:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: stackerPath.cxx,v $
+//   Revision 1.6  2002/01/25 23:27:10  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.5  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -111,7 +114,7 @@ int stackerPath::setVariables(const ptrList *taskParams) {
   return retval;
 }
 
-int stackerPath::init(configuration *cfg) {
+int stackerPath::init(ptrList *cfgs) {
   module *mod = cfg->getModule(0);
   stackerBase *base;
 

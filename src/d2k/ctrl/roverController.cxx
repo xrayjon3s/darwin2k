@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: roverController.cxx,v 1.22 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: roverController.cxx,v 1.23 2002/01/25 23:27:11 xrayjones Exp $
 //
 // Change history:
 //   $Log: roverController.cxx,v $
+//   Revision 1.23  2002/01/25 23:27:11  xrayjones
+//   Massive changes - multi-cfg
+//
 //   Revision 1.22  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -43,13 +46,13 @@ static const char *controllerModeNames[] = {
 
 //////////////////////////////////////////////////////////////////////
 // 
-// int roverController::init(configuration *Cfg)
+// int roverController::init(ptrList *Cfgs)
 // 
 //////////////////////////////////////////////////////////////////////
-int roverController::init(configuration *Cfg) {
+int roverController::init(ptrList *Cfgs) {
   int i;
 
-  if (!jointController::init(Cfg)) {
+  if (!jointController::init(Cfgs)) {
     logError("roverController::init");
     logPrintf("  jointController::init failed\n");
     return 0;
