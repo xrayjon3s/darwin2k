@@ -102,7 +102,9 @@ protected:
     dirty = 1;
     o = O;
     dynoDisp = SynDisp;
-    dynoDisp->addObjDisplay(this);
+    if ( dynoDisp ) {
+      dynoDisp->addObjDisplay(this);
+    }
     verboseLevel = SO_WARNINGS;
   }
 
@@ -115,7 +117,11 @@ public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(objDisplay);
   DECLARE_PARENT_CLASS(synObject);
   
-  virtual ~objDisplay(void) { dynoDisp->removeObjDisplay(this); }
+  virtual ~objDisplay(void) {
+    if ( dynoDisp ) {
+      dynoDisp->removeObjDisplay(this);
+    }
+  }
   virtual int makeDisplay(void) { dirty = 0; return 1; }
   virtual int updateAndDraw(void) { return 1; }
 };
