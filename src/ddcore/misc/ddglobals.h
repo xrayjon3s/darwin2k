@@ -1,6 +1,8 @@
 #ifndef INCddglobals_h
 #define INCddglobals_h
 
+/*MAKEDOC++ */
+
 class paramParser;
 
 extern int nullspaceVerboseLevel;  // computing matrix nullspaces

@@ -23,6 +23,8 @@
 #ifndef INCsystemIncs_h
 #define INCsystemIncs_h
 
+/*MAKEDOC++ */
+
 #ifdef HAVE_CONFIG_H
 # include <config.h>
 #endif
@@ -47,15 +49,20 @@
 # include <darwin2k/ddglobals.h>
 #endif
 
+/// Multiplier for converting radians to degrees
 #define RAD2DEG (180.0/M_PI)
+
+/// Multiplier for converting degrees to randians
 #define DEG2RAD (M_PI/180.0)
 
+/// Macro for squaring a number
 #define sq(x) ((x)*(x))
 
 #ifndef HUGE_VAL 
 #define HUGE_VAL (1.0/0.0)
 #endif
 
+/// Allocates and copies oldString and returns it
 inline char *copyString(const char *oldString) {
   if (!oldString) return NULL;
   char *newString = new char[strlen(oldString)+1];
@@ -63,9 +70,26 @@ inline char *copyString(const char *oldString) {
   return newString;
 }
 
+/** returns the number of seconds of wall-clock time since the first call 
+ * getSecs(). */
 unsigned long getSecs(void);
 
-enum { 
+/** The definitions for levels of program output.  Aside from SO_ERRORS
+ * and SO_WARNINGS, these are mainly just conventions; However, in general
+ * the higher you go, the more output you'll see.  Functions in dyno
+ * will *always* print messages when errors are detected, regardless of
+ * the verbose level.
+ *<ul>
+ *<li> SO_NONE = -1;     - print nothing
+ *<li> SO_ERRORS = 0;      - only print errors
+ *<li> SO_WARNINGS = 1;    - errors, warnings
+ *<li> SO_INFO = 2;        - errors, warnings, occasional useful data
+ *<li> SO_DEBUG = 3;       - full output; lots of data spewed (every sim step)
+ *<li> SO_ULTRASPEW = 4;   - hope you have lots of free disk space
+ *<li> SO_SUPER_ULTRA_MEGA_TURBO_SPEW = 5;  - just don't even go there
+ *</ul>
+ */
+enum soVerboseLevels { 
   SO_NONE = -1,       // print nothing
   SO_ERRORS = 0,      // only print errors
   SO_WARNINGS = 1,    // errors, warnings

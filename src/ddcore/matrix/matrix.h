@@ -23,6 +23,8 @@
 #ifndef INCmatrix_h
 #define INCmatrix_h
 
+/*MAKEDOC++ */
+
 //////////////////////////////////////////////////////////////////////
 // matrix, vector, triple routines.
 //
@@ -43,6 +45,7 @@ class matrix;
 
 #define USE_CHECKS 1
 
+/// class for representing cartesian 3-space positions and directions 
 class triple {
 public:
   double v[3];
@@ -94,6 +97,7 @@ public:
   friend triple &vdiv(triple &r, const triple &v1, const triple &v2);
 };
 
+/// class for arbitrary-length vectors
 class vector {
   friend matrix;
   friend triple;
@@ -169,6 +173,7 @@ public:
   friend int outerProduct(matrix &result, const vector &v1, const vector &v2);
 };
 
+/// class for using quaternions to represent rigid body orientations
 class quaternion {
 public:
   double r, i, j, k;
@@ -215,6 +220,7 @@ public:
   friend double sqr(const quaternion &q);
 };
 
+/// generic matrix class
 class matrix {
   friend tmatrix;
   friend triple;
@@ -328,7 +334,8 @@ public:
 		     double singTol = MATRIX_TOL);  
 };
 
-/* The tmatrix is a representation of a subset of 4x4 homogeneous
+/**
+ * The tmatrix is a representation of a subset of 4x4 homogeneous
  * transformation matrices.  Currently, only rotation and translation
  * transformations are supported.  Scaling and skewing are not allowed
  * because of difficulties they pose to the operations of inversion and

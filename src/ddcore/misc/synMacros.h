@@ -27,6 +27,14 @@
 
 extern int nextClassID;
 
+/** @name Macros for runtime synObject typing
+ * Subclasses of synObject that need runtime typing should use
+ * the DEFINE_CLASS_ID, DECLARE_PARENT_CLASS*, and
+ * MAKE_COVER_FUNCTIONS macros.  See the individual macro descriptions
+ * for examples. 
+ */
+//@{
+
 /// This macro should be used in one source file for every derived class.
 #define DEFINE_CLASS_ID(classname) int classname::staticClassID = -1;
 
@@ -35,7 +43,35 @@ extern int nextClassID;
 #define IS_OF_TYPE(obj, classname, derivedOk) \
   obj->isOfType(classname::setStaticClassID(), derivedOk)
 
-/** creates runtime typing methods for classes derived from synObject.
+/** creates runtime typing methods for non-abstract classes 
+ * derived from synObject.  Classes which have a constructor with
+ * no arguments should use this macro; classes without a no-argument
+ * constructor should use the MAKE_COVER_FUNCTION_NO_CONS() macro.
+ * Abstract base classes should use MAKE_ABSTRACT_COVER_FUNCTIONS(). 
+ * This macro should be used in the public section of a derived class's 
+ * class definition:
+ * <pre>
+
+ class foo : public synObject {
+ public:
+   MAKE_COVER_FUNCTIONS(foo);
+   DECLARE_PARENT_CLASS(synObject);
+   ...
+   foo(void);
+ }
+ </pre>
+ * The declares or defines the following members in accordance with the
+ * synObject API:
+ * <pre>
+
+ static int staticClassID;
+ static synObject *constructorCover(void);
+ static const char *staticClassName(void);
+ virtual const char *className(void);
+ virtual int classID(void);
+ virtual synObject *copy(void);
+ </pre>
+ *
  */
 #define MAKE_COVER_FUNCTIONS(classname) \
 static int staticClassID;\
@@ -56,6 +92,32 @@ virtual synObject *copy(void) const { \
   return m;\
 }
 
+
+/** creates runtime typing methods for abstract base classes 
+ * derived from synObject.  Abstact base classes should use this
+ * macro instead of MAKE_COVER_FUNCTIONS. 
+ * <pre>
+
+ class foo : public synObject {
+ public:
+   MAKE_ABSTRACT_COVER_FUNCTIONS(foo);
+   DECLARE_PARENT_CLASS(synObject);
+   ...
+   virtual int pureVirtualMethod(void) = 0;
+ }
+ </pre>
+ * The declares or defines the following members in accordance with the
+ * synObject API:
+ * <pre>
+
+ static int staticClassID;
+ static const char *staticClassName(void);
+ virtual const char *className(void);
+ virtual int classID(void);
+ virtual synObject *copy(void);
+ </pre>
+ *
+ */
 #define MAKE_ABSTRACT_COVER_FUNCTIONS(classname) \
 static int staticClassID;\
 static const char *staticClassName(void) {\
@@ -68,6 +130,33 @@ virtual int classID(void) const {\
   return staticClassID;\
 }
 
+/** creates runtime typing methods for non-abstract classes 
+ * derived from synObject.  Classes which do <em>not</em> have a
+ * constructor with no arguments should use this macro; classes 
+ * with a no-argument constructor should use the MAKE_COVER_FUNCTION() macro.
+ * Abstract base classes should use MAKE_ABSTRACT_COVER_FUNCTIONS(). 
+ * This macro should be used in the public section of a derived class's 
+ * class definition:
+ * <pre>
+
+ class foo : public synObject {
+ public:
+   MAKE_COVER_FUNCTIONS_NO_CONS(foo);
+   DECLARE_PARENT_CLASS(synObject);
+   ...
+   foo(int bar);
+ }
+ </pre>
+ * The declares or defines the following members in accordance with the
+ * synObject API:
+ * <pre>
+ static int staticClassID;
+ static const char *staticClassName(void);
+ virtual const char *className(void);
+ virtual int classID(void);
+ </pre>
+ *
+ */
 #define MAKE_COVER_FUNCTIONS_NO_CONS(classname) \
 static int staticClassID;\
 static const char *staticClassName(void) {\
@@ -85,7 +174,9 @@ virtual synObject *copy(void) const { \
   return NULL;\
 }
 
-
+/** Macro for runtime inheritance queries.  This macro should be used 
+ * in the class definition of a derived class of synObject.  See
+ * the MAKE_COVER_FUNCTIONS documentation for an example. */
 #define DECLARE_PARENT_CLASS(parentClassname) \
 virtual int isOfType(int typeNum, int derivedOk) {\
   if (staticClassID == -1) setStaticClassID();\
@@ -101,6 +192,8 @@ static int setStaticClassID(void) {\
   return staticClassID; \
 }
 
+/** Like DECLARE_PARENT_CLASS, but for classes that use multiple inheritance
+ * from 2 base classes. */
 #define DECLARE_PARENT_CLASSES(parentClass1, parentClass2) \
 virtual int isOfType(int typeNum, int derivedOk) {\
   if (typeNum == classID) return 1;\
@@ -120,6 +213,8 @@ static int setStaticClassID(void) {\
   return staticClassID;\
 }
 
+/** Like DECLARE_PARENT_CLASS, but for classes that use multiple inheritance
+ * from 3 base classes. */
 #define DECLARE_PARENT_CLASSES3(parentClass1, parentClass2, parentClass3) \
 virtual int isOfType(int typeNum, int derivedOk) {\
   if (typeNum == classID) return 1;\
@@ -139,6 +234,7 @@ static int setStaticClassID(void) {\
   }\
   return staticClassID;\
 }
+//@}
 
 // note: classType should be the name of the base class (i.e. the
 // class derived from synDB that is common to all the subclasses in 
@@ -202,7 +298,9 @@ void operator delete(void *obj) {\
   freeList = (classname *)obj;\
 }
 
-
+/** This macro makes a C cover function for the initializeUserEvalDB
+ * or initializeUserPMDB functions, which are used by Darwin2K as
+ * entry points for runtime libraries. */
 #define MAKE_C_DB_COVER(which) extern "C" {\
 int initializeUser##which##DB_C(void) {\
   return initializeUser##which##DB();\
