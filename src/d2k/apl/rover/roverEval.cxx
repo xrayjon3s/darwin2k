@@ -1268,4 +1268,4 @@ int initializeUserroverEvalDB(void) {
   return 1;
 } 
 
-MAKE_C_DB_COVER(Eval);
+MAKE_C_DB_COVER(roverEval);

@@ -13,8 +13,8 @@ int contactVerboseLevel = 0;
 int gldispVerboseLevel = 2;
 
 #libraries
-int numLibs = 1;
-char libraryName0[80] = "libsynEvalRover.so";
+char plugin0[80] = "rover";
+char auxFunc0[80] = "glDisplayInit";
 
 #dynamicSystem
 int ticksPerSecond = 100;
@@ -23,7 +23,7 @@ char solverContext[100] = "rungeKutta4";
 #rungeKutta4
 double maxDt = 0.03;
 double minDt = 1e-5;
-double tol = 5e-4;
+double tol = 5e-5;
 int maxSteps = 10;
 int verboseLevel = 1;
 
@@ -96,26 +96,29 @@ double gravityZ = -9.68;
 #roverEvaluator
 char testCaseFile[200] = "testCases.p";
 double totalTraverseKm = 50;
+double maxTotalTime = 50;
 
 #component0
 char class[80] = "roverController";
 char label[80] = "controller";
 int enabled = 1;
-int verboseLevel = 0;
+int verboseLevel = 1;
 double maxDt = 0.03;
 int alwaysUpdate = 1;
-double ka = 50.0;  /* was 50 */
-double kv = 20.0;  /* was 20 */
+double g = 9.8;
+double mu = 0.5;
+double ka = 5.0;
+double kv = 2.0;
 double ks = 0.0;
-double kvi = 40.0; /* was 20 */
+double kvi = 2;
 double kvt = 0.0;
 enum commandMode { STOP, DRIVE, TURN, ROTATE, SEEK_GOAL } = DRIVE;
-double accMax = 1.0;
-double speed = 0.1;
+double accMax = 1.5;
+double speed = 0.5;
 double radius = 0.0;
-double goalX = 5;
-double goalY = 15;
-double kHeading = 100.0;
+double goalX = 0;
+double goalY = 10.5;
+double kHeading = 20.0;
 
 #component1
 char class[80] = "terrainModel";
@@ -124,11 +127,10 @@ int verboseLevel = 1;
 int enabled = 1;
 double kr = 0;
 double kp = -2000;
-double muS = 0.8;
+double muS = 0.9;
 double muD = 0.7;
 double tol = 0.01;
-/*char terrainFilename[80] = "/home/cleger/subMap.dat";*/
-char defaultMaterial[80] = "weakSoil";
+char defaultSoil[80] = "rockMaterial";
 
 #component2
 char class[80] = "terrainGenerator";
@@ -142,14 +144,11 @@ double originZ = 0;
 double rz = 0;
 double flatLength = 0;
 
+#component3
+char class[80] = "glDisplayHook";
+char label[80] = "masterDisplay";
+int startPaused = 1;
 
-#weakSoil
-enum materialType {ROCK, SOIL, SNOW} = SOIL;
-double grainSize = 1e-6;
-double bulkDensity = 1000;
-double cohesion = 0;
-double internalFriction = 15.0;
-double gravity = 9.68;
-double Nc = 0.0;
-double Nq = 3.5;
-double Ng = 1.0;
+#rockMaterial
+enum materialType {ROCK, SOIL, SNOW} = ROCK;
+

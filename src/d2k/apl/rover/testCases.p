@@ -1,5 +1,6 @@
 
 int numTestCases = 5;
+double maxTotalTime = 50;
 double maxCaseTime = 4.0;
 double maxRoll = 50;
 double maxPitch = 50;
@@ -13,10 +14,10 @@ double initQI = 0;
 double initQJ = 0;
 double initQK = 0;
 
-double groundMuS = 0.8;
-double groundMuD = 0.6;
-double rockMuS = 0.8;
-double rockMuD = 0.6;
+double groundMuS = 0.9;
+double groundMuD = 0.7;
+double rockMuS = 0.9;
+double rockMuD = 0.7;
 double terrainSizeX = 10;
 double terrainSizeY = 20;
 double terrainOriginX = -5;
@@ -24,8 +25,8 @@ double terrainOriginY = 0;
 double terrainOriginZ = 0;
 
 double goalY = 15.0;
-double driveSpeed = 1.0; 
-double driveAcc = 3.0;
+double driveSpeed = 0.5; 
+double driveAcc = 1.0;
 
 double stressCheckInterval = 0.01;
 
@@ -50,7 +51,7 @@ double goalY = 18;
 int enabled = 1;
 char testFunc[200] = "stepTest";
 double stepStart = 8;
-double stepHeight = -0.25;
+double stepHeight = -0.15;
 double stepLength = 1.5;
 int useFullWidth = 1;
 int obsType = 0;
@@ -60,14 +61,14 @@ double slopeHeading = 0;
 double maxCaseTime = 15.0;
 double stressCheckInterval = 0.01;
 int recordFrames = 0;
-char animBaseName[80] = "/home/cleger/movie/inf-step/";
+char animBaseName[80] = "/home/cleger/movie/movie";
 
 
 #testCase2
 int enabled = 1;
 char testFunc[200] = "stepTest";
 double stepStart = 8;
-double stepHeight = 0.25;
+double stepHeight = 0.15;
 double stepLength = 1.5;
 int useFullWidth = 1;
 int obsType = 0;
