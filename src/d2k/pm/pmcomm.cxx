@@ -307,10 +307,17 @@ void initComm(void) {
 
   logPrintf("RTCserver: %s\n", serverName);
 
+#if (RTC_MINOR_VERSION <= 5)
+  while (RTC_IS_NOT_OK(rtcOpenCommunications(serverName, PM_NAME, 1, 0))) {
+    logPrintf("Waiting for RTC server...\n");
+    fflush(stdout);
+  }
+#else
   while (RTC_IS_NOT_OK(rtcOpenCommunications(serverName, PM_NAME, 1, 0, 60))) {
     logPrintf("Waiting for RTC server...\n");
     fflush(stdout);
   }
+#endif
   rtcRegisterMessages(7, msgs);
   resetTimer();
 
