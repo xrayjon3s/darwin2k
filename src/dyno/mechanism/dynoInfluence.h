@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoInfluence.h,v 1.21 2003/02/12 01:04:44 xrayjones Exp $
+//   $Id: dynoInfluence.h,v 1.22 2003/07/07 19:42:09 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoInfluence.h,v $
+//   Revision 1.22  2003/07/07 19:42:09  xrayjones
+//   Added jointInfluence
+//
 //   Revision 1.21  2003/02/12 01:04:44  xrayjones
 //   Added dependent include files
 //
@@ -58,6 +61,8 @@
  * <li> dofInfluence
  * <li> uniformField
  * <li> dampedSpring
+ * <li> dofDampedSpring
+ * <li> jointInfluence
  * <li> dynoLimiter
  * <li> dynoConstantLimiter
  * </ul>
@@ -133,6 +138,37 @@ class dofInfluence : public dynoInfluence {
   dofInfluence(mechanism *M, vector *tcmd) { mech = M; Tcmd = tcmd; }
   
   /// adds *Tcmd to mech->T
+  int apply(void);
+};
+
+class jointInfluence;
+
+/// callback function for jointInfluence
+typedef double (*jointInfluenceFunc)(jointInfluence *inf, void *userData);
+
+class jointInfluence : public dynoInfluence {
+ public:
+  MAKE_COVER_FUNCTIONS_NO_CONS(jointInfluence);
+  DECLARE_PARENT_CLASS(dynoInfluence);
+
+  /// constructor
+  jointInfluence(joint *Jt, jointInfluenceFunc Func, void *UserData,
+		 int Jdim = 0) {
+    jt = Jt; func = Func; userData = UserData; jdim = Jdim;
+  }
+
+  /// the joint acted on by the influence
+  joint *jt;
+
+  int jdim;
+
+  /// function that computes the force to apply at each time step
+  jointInfluenceFunc func;
+
+  /// client data passed to the joint influence function
+  void *userData;
+
+  /// adds computed force/torque to appropriate entry in mech->T
   int apply(void);
 };
 
