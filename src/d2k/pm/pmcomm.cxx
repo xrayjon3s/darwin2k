@@ -47,7 +47,7 @@ void resetTimer(void) {
 
 int checkTimeout(void) {
   ulong secs = getSecs();
-  if (secs - startSecs > 60) return 1;
+  if (secs - startSecs > 300) return 1;
 
   return 0;
 }
