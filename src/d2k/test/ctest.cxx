@@ -169,7 +169,7 @@ void main(int argc, char *argv[]) {
 
   clock_t start = clock();
 
-  synDisp->recording = recordFrames;
+  if (useDisplay) synDisp->recording = recordFrames;
 
   while (ds->currentTime() < endTime) {
     ds->stepForward(displayDt);

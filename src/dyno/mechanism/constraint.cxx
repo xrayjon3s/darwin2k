@@ -117,16 +117,7 @@ int constraint::getGeneralizedForce(vector &gf) {
   }
   if (m->parent) m = m->parent;
 
-  if (isBilateral() && !m->usedCS) {
-    // get force from mech->accF
-    m->accF->getSlice(mech->systemDOFs+findex, gf);
-  } else if (m->usedCS) {
-    m->cs->f.getSlice(findex, gf);
-  } else {
-    logWarning("constraint::getGeneralizedForce");
-    logPrintf("  constraint is unilateral and active, but usedCS = 0\n");
-    return 0;
-  }
+  m->cs->f.getSlice(findex, gf);
 
   return 1;
 }
@@ -447,11 +438,11 @@ void rigidClosure::print(int printVal) {
   if (vDotDiff && !vDotDiff->dirty) vDotDiff->print(printVal);
   logPrintf("%s: ", className());
   if (omegaDotDiff && !omegaDotDiff->dirty) omegaDotDiff->print(printVal);
-  if (mech->accF && vDotDiff && !vDotDiff->dirty) {
-    vDotDiff->printCollapsed(*mech->accF);
+  if (mech->systemAcc && vDotDiff && !vDotDiff->dirty) {
+    vDotDiff->printCollapsed(*mech->systemAcc);
   }
-  if (mech->accF && omegaDotDiff && !omegaDotDiff->dirty) {
-    omegaDotDiff->printCollapsed(*mech->accF);
+  if (mech->systemAcc && omegaDotDiff && !omegaDotDiff->dirty) {
+    omegaDotDiff->printCollapsed(*mech->systemAcc);
   }
 }
 
@@ -573,10 +564,6 @@ constraintForceRecord *rigidClosure::getForces(void) {
   vector v(6);
 
   getGeneralizedForce(v);
-  /*
-  PRINT_VECTOR(v);
-  if (mech->accF) PRINT_VECTOR(*mech->accF);
-  */
 
   frec->l = l1;
   frec->f(0) = v(0);
@@ -788,8 +775,8 @@ void ballJointConstraint::print(int printVal) {
   logPrintf("%s: ", className());
   if (vDotDiff && !vDotDiff->dirty) vDotDiff->print(printVal);
   logPrintf("%s: ", className());
-  if (mech->accF && vDotDiff && !vDotDiff->dirty) {
-    vDotDiff->printCollapsed(*mech->accF);
+  if (mech->systemAcc && vDotDiff && !vDotDiff->dirty) {
+    vDotDiff->printCollapsed(*mech->systemAcc);
   }
 }
 
@@ -899,15 +886,9 @@ constraintForceRecord *ballJointConstraint::getForces(void) {
   if (m->parent) m = m->parent;
 
   frec->n = 0;
-  if (m->usedCS) {
-    frec->f = triple(m->cs->f(findex), 
-		       m->cs->f(findex+1), 
-		       m->cs->f(findex+2));
-  } else {
-    frec->f(0) = m->accF->elem(m->systemDOFs + findex);
-    frec->f(1) = m->accF->elem(m->systemDOFs + findex + 1);
-    frec->f(2) = m->accF->elem(m->systemDOFs + findex + 2);
-  }
+  frec->f = triple(m->cs->f(findex), 
+		   m->cs->f(findex+1), 
+		   m->cs->f(findex+2));
   frec->l = l1;
   frec->pt = l1->T(bodyPt1);
   frec->n = 0;
@@ -1174,14 +1155,14 @@ void planarPinConstraint::print(int printVal) {
   if (vDotDiffPx && !vDotDiffPx->dirty) vDotDiffPx->print(printVal);
   if (vDotDiffPy && !vDotDiffPy->dirty) vDotDiffPy->print(printVal);
   logPrintf("%s: ", className());
-  if (mech->accF && vDotDiff && !vDotDiff->dirty) {
-    vDotDiff->printCollapsed(*mech->accF);
+  if (mech->systemAcc && vDotDiff && !vDotDiff->dirty) {
+    vDotDiff->printCollapsed(*mech->systemAcc);
   }
-  if (mech->accF && vDotDiffPx && !vDotDiffPx->dirty) {
-    vDotDiffPx->printCollapsed(*mech->accF);
+  if (mech->systemAcc && vDotDiffPx && !vDotDiffPx->dirty) {
+    vDotDiffPx->printCollapsed(*mech->systemAcc);
   }
-  if (mech->accF && vDotDiffPy && !vDotDiffPy->dirty) {
-    vDotDiffPy->printCollapsed(*mech->accF);
+  if (mech->systemAcc && vDotDiffPy && !vDotDiffPy->dirty) {
+    vDotDiffPy->printCollapsed(*mech->systemAcc);
   }
 }
 

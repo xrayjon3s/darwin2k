@@ -569,7 +569,7 @@ public:
   /// returns a pointer to the element at (r, c)
   double *addr(int r, int c) { return ptr+r*nc+c; }
 
-  /// returns a poitner to the first element in the indicated row
+  /// returns a pointer to the first element in the indicated row
   double *rowAddr(int row) { return ptr+nc*row; }
 
   const double &operator()(int r, int c) const { return ptr[r*nc+c]; }

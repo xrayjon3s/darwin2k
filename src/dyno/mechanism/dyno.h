@@ -1381,11 +1381,6 @@ public:
    * call updateMassInverse(). */
   matrix Minv;
 
-  /// A constraint matrix for parent mechanisms with constraints.
-  matrix *Mc;
-
-  /// A constraint matrix for parent mechanisms with constraints.
-  matrix *Ec;   
   vector T;
   vector V;
 
@@ -1399,16 +1394,6 @@ public:
 
   /// The system torque vector for parent mechanisms
   vector *Ts;
-
-  /// The system constant constraint term vector for parent mechanisms
-  vector *Vc; 
-
-  /// The system correctional constraint acceleration for parent mechanisms
-  vector *Ac;
-
-  /** The combined acceleration and constraint force vector for
-   * parent mechanisms.  */
-  vector *accF; 
 
   /// The system mass matrix.  Only parent mechanisms have this allocated.
   matrix *Ms;
@@ -1534,6 +1519,8 @@ public:
   /// updates link and joint velocities from systemVel
   int updateMechFromSystemVel(void);
 
+  /// computes the inverse mass matrix for the entire system
+  int computeSystemInverse(void);
 
   //##############################
   // convenience functions
@@ -2242,6 +2229,13 @@ inline int mechanism::updateMassInverse(void) {
     return 0;
   }
   inverseIsCurrent = 1;
+  if (locked) {
+    for (int i = 0; i < numDOFs; i++) {
+      if (locked[i]) {
+	Minv.clearRow(i);
+      }
+    }
+  }
   return 1;
 }
 

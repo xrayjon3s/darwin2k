@@ -60,11 +60,9 @@ mechanism::mechanism(void) {
   systemAcc = NULL;
   xDotDot = NULL;
   omegaDot = NULL;
-  Mc = Ec = NULL;
-  Ts = Vc = accF = NULL;
+  Ts = NULL;
   Ms = Minvs = NULL;
   Vs = NULL;
-  Ac = NULL;
 
   locked = lockedS = NULL;
 
@@ -191,6 +189,7 @@ int mechanism::countDOFs(void) {
     for (i = 0; i < uconstraints->n; i++) {
       constraintDOFs += getUConstraint(i)->dim();
     }
+    constraintDOFs = 0; // REPAIR
   }
 
   return 1;
@@ -268,23 +267,6 @@ int mechanism::allocateMatrices(void) {
     }
   }
 
-  if (!parent && constraintDOFs > 0) {
-    if (Mc) Mc->resize(systemDOFs, constraintDOFs);
-    else Mc = new matrix(systemDOFs, constraintDOFs);
-    
-    if (Ec) Ec->resize(constraintDOFs, systemDOFs+constraintDOFs);
-    else Ec = new matrix(constraintDOFs, systemDOFs+constraintDOFs);
-
-    if (accF) accF->resize(systemDOFs + constraintDOFs);
-    else accF = new vector(systemDOFs + constraintDOFs);
-
-    if (Vc) Vc->resize(constraintDOFs);
-    else Vc = new vector(constraintDOFs);
-
-    if (Ac) Ac->resize(constraintDOFs);
-    else Ac = new vector(constraintDOFs);
-  }
-
   for (i = 0; i < numChildren(); i++) {
     getChild(i)->allocateMatrices();
   }
@@ -311,6 +293,8 @@ int mechanism::updateLock(void) {
       return 0;
     }
   }
+
+  inverseIsCurrent = 0;
 
   if (!locked) {
     _numLocked = 0;
@@ -369,6 +353,7 @@ int mechanism::updateLock(void) {
     // copy locked[] for each child mech
     for (i = 0; i < numChildren(); i++) {
       mechanism *child = getChild(i);
+      child->inverseIsCurrent = 0;
       if (child->numLocked() > 0) {
 	bcopy(child->locked, lockedS + child->offset,
 	      child->numDOFs*sizeof(int));
@@ -431,6 +416,7 @@ int mechanism::updateLock(void) {
 //
 //////////////////////////////////////////////////////////////////////
 int mechanism::setLock(int sysOffset, int val) {
+  inverseIsCurrent = 0;
   if (numDOFs < 0) {
     if (!allocateMatrices()) {
       logError("mechanism::setLock");
@@ -915,16 +901,9 @@ int mechanism::freeMatrices(void) {
     if (Vs) delete Vs;
     if (Ts) delete Ts;
   }
-  if (!parent) {
-    if (Mc) delete Mc;
-    if (Ec) delete Ec;
-    if (Vc) delete Vc;
-    if (Ac) delete Ac;
-    if (accF) delete accF;
-  }
 
-  Mc = Ec = Ms = Minvs = NULL;
-  Vc = Ac = accF = Ts = NULL;
+  Ms = Minvs = NULL;
+  Ts = NULL;
 
   systemVel = systemAcc = NULL;
 
@@ -1068,6 +1047,7 @@ int mechanism::addConstraintToSystem(constraint *c) {
   } else {
     uconstraints->addPtr(c);
   }
+  constraintDOFs = 0; // REPAIR
 
   dynamicsDirty = -1;
 
@@ -1380,7 +1360,7 @@ int mechanism::clearForceAccumulators(void) {
 //////////////////////////////////////////////////////////////////////
 int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
   int i, j;
-  int applyUConstraints = 0;
+  int applyConstraints = 0;
 
   if (dynamicVerboseLevel >= SO_DEBUG) {
     logPrintf("\n\n##############################\n");
@@ -1404,39 +1384,29 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
     for (i = 0; i < numBConstraints(); i++) {
       constraintDOFs += getBConstraint(i)->dim();
     }
+    constraintDOFs = 0; // REPAIR
 
+#if 0
     // resize constraints and set offsets
     int idx = 0;
     for (i = 0; i < numBConstraints(); i++) {
       bconstraint *bc = getBConstraint(i);
-      bc->setIndex(idx);
-      idx += bc->dim();
+      if (bc->active) {
+	bc->setIndex(idx);
+	idx += bc->dim();
+      }
     }
 
     for (i = 0; i < numUConstraints(); i++) {
       uconstraint *uc = getUConstraint(i);
-      if (uc->active) applyUConstraints = 1;
+      if (uc->active) {
+	applyConstraints = 1;
+	break;
+      }
     }
+#endif
 
     dynamicsDirty = 1;
-
-    if (constraintDOFs > 0) {
-      // allocate or resize matrices used for constraints
-      if (Mc) Mc->resize(systemDOFs, constraintDOFs);
-      else Mc = new matrix(systemDOFs, constraintDOFs);
-      
-      if (Ec) Ec->resize(constraintDOFs, systemDOFs+constraintDOFs);
-      else Ec = new matrix(constraintDOFs, systemDOFs+constraintDOFs);
-
-      if (accF) accF->resize(systemDOFs + constraintDOFs);
-      else accF = new vector(systemDOFs + constraintDOFs);
-
-      if (Vc) Vc->resize(constraintDOFs);
-      else Vc = new vector(constraintDOFs);
-
-      if (Ac) Ac->resize(constraintDOFs);
-      else Ac = new vector(constraintDOFs);
-    }
 
     if (lockedS) {
       int *newLocked = new int[systemDOFs+constraintDOFs];
@@ -1588,41 +1558,6 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
     }
   }
 
-  if (!parent && constraintDOFs > 0) {
-    // have to fill in the matrices for constraints
-    // Ec has constraintDOFs rows, (systemDOFs+constraintDOFs) cols
-    // Mc is the transpose of the first systemDOFs cols of Ec
-    int rowSize = systemDOFs + constraintDOFs;
-
-    *Ac = 0;
-
-    for (i = 0; i < numBConstraints(); i++) {
-      bconstraint *dc = getBConstraint(i);
-      
-      // arr = starting address of appropriate row in Ec
-      double *arr = Ec->elem() + (dc->index())*rowSize;
-
-      for (j = 0; j < dc->dim(); j++, arr += rowSize) { 
-	const double *d = dc->getCoefficients(j);
-	
-	(*Vc)(dc->index()+j) = d[0]; 
-	bcopy(d+1, arr, systemDOFs*sizeof(double)); 
-
-	if (!applyUConstraints) {
-	  // need to correct drift now, since we won't be doing it later
-	  if (dc->correctDrift(j)) {
-	    (*Ac)(dc->index()+j) = -dc->C(j)*dc->kp - dc->Cdot(j)*dc->kv;
-	  } 
-	} 
-      }
-    }
-    for (i = 0; i < Mc->nrows(); i++) {
-      for (j = 0; j < Mc->ncols(); j++) {
-	(*Mc)(i, j) = -(*Ec)(j, i);
-      }
-    }
-  }
-
   dynamicsDirty = 0;
   
   return 1;
@@ -1650,6 +1585,38 @@ int fixNaNs(vector &v) {
   return 1;
 }
 
+int mechanism::computeSystemInverse(void) {
+  int i;
+  int retval = 1;
+
+  if (!updateMassInverse()) {
+    PRINT_MATRIX(M);
+    retval = 0;
+  }
+  if (Minvs != &Minv) {
+    *Minvs = 0;
+    Minvs->setBlock(Minv, 0, 0);
+    
+    for (i = 0; i < numChildren(); i++) {
+      mechanism *child = getChild(i);
+      if (!child->updateMassInverse()) {
+	PRINT_MATRIX(M);
+	retval = 0;
+      }
+      Minvs->setBlock(child->Minv, child->offset, child->offset);
+    }
+  }
+
+  if (!retval) {
+    logError("mechanism::computeSystemInverse");
+    logPrintf("  updateMassInverse() failed (see above)\n");
+    logPrintf("  numLocked = %d\n", _numLocked);
+  }
+
+  return retval;
+}
+
+
 //////////////////////////////////////////////////////////////////////
 //
 //  void mechanism::computeAccelerationFromTorque(double *stateDot)
@@ -1673,7 +1640,7 @@ int mechanism::computeAccelerationFromTorque(double *state,
   int i;
   int retval = 1;
   vector TmV(systemDOFs);
-  int applyUConstraints = 0;
+  int applyConstraints = 0;
   int start;
 
   if (dynamicVerboseLevel >= SO_DEBUG) {
@@ -1697,23 +1664,21 @@ int mechanism::computeAccelerationFromTorque(double *state,
       }
     }
   }
+
   if (dynamicsDirty) evaluateEquations();
   appliedImpulse = 0;
 
   for (i = 0; i < uconstraints->n; i++) {
     if (getUConstraint(i)->active) {
-      applyUConstraints = 1;
+      applyConstraints = 1;
       break;
     }
   }
 
   for (i = 0; i < bconstraints->n; i++) {
     bconstraint *bc = getBConstraint(i);
-    if (bc->active && (bc->hasForceLimits())) {
-      // we'll need to go through the whole constraint satisfaction deal
-      // now.  sigh.
-      applyUConstraints = 1;
-      break;
+    if (bc->active) {
+      applyConstraints = 1;
     }
   }
   
@@ -1737,102 +1702,49 @@ int mechanism::computeAccelerationFromTorque(double *state,
   }
   TmV = *Ts - *Vs;
 
-  if (constraintDOFs > 0 && !applyUConstraints) {
-    if (doSVD2(*Ms, *Mc, *Ec, *accF, TmV, *Ac-*Vc, lockedS) == -1) {
-      logWarning("mechanism::computeAccelerationFromTorque");
-      logPrintf("doSVD2 failed\n");
-    } 
-    accPtr = accF;
-    bcopy(accF->elem(), systemAcc->elem(), systemDOFs*sizeof(double));
-    retval = 1;
-  } else if (applyUConstraints) {
-    // we'll need Minv later, so compute it now and use it
-    retval = inverse(*Minvs, *Ms, lockedS);
-    if (!retval) {
-      logError("mechanism::computeAccelerationFromTorque");
-      logPrintf("  singular mass matrix!\n");
-      PRINT_MATRIX(*Ms);
-      retval = 0;
-    }
-    retval = 1;
-    if (lockedS) {
-      // need to zero the rows of Minv corresponding to locked DOFs	
-      // was < systemDOFs + constraintDOFs, but that's wrong, I think
-      // (Minvs only has systemDOF rows/cols)
-      for (i = 0; i < systemDOFs; i++) {
-	if (lockedS[i]) Minvs->clearRow(i);
-      }
-    }
-    *systemAcc = *Minvs*TmV;
-    inverseIsCurrent = 1;
-  } else {
+  usedCS = 0;
+
+  if (!applyConstraints) {
     // don't need Minv, so use cholesky
     inverseIsCurrent = 0;
-    // if (!choleskySolve(*Ms, *systemAcc, TmV, *Minvs, lockedS)) {
     if (!doLUD(*Ms, *systemAcc, TmV, lockedS)) {
       logError("mechanism::computeAccelerationFromTorque");
       logPrintf("  singular mass matrix!\n");
       PRINT_MATRIX(*Ms);
       return 0;
     }
-    //}
-  }
-
-  usedCS = 0;
-
-  if (applyUConstraints) {
-    if (!inverseIsCurrent) {
-      if (inverse(*Minvs, *Ms, lockedS)) {
-	inverseIsCurrent = 1;
-	if (locked) {
-	  // need to zero the rows of Minv corresponding to locked DOFs	
-	  for (i = 0; i < systemDOFs; i++) {
-	    if (lockedS[i]) Minvs->clearRow(i);
-	  }
-	}
-      } else {
-	logError("mechanism::computeAccelerationFromTorque");
-	logPrintf("  couldn't invert mass matrix!\n");
-      }
+  } else {
+    inverseIsCurrent = 0;
+    retval = computeSystemInverse();
+    if (!retval) {
+      logError("mechanism::computeAccelerationFromTorque");
+      logPrintf("  computeSystemInverse() failed\n");
+      PRINT_MATRIX(*Ms);
+      retval = 0;
     }
-    if (inverseIsCurrent) {
-      if (!cs) {
-	cs = new constraintSolver(this);
-	cs->verboseLevel = constraintVerboseLevel;
-      }
-      if (constraintVerboseLevel >= SO_DEBUG && constraintDOFs > 0) {
-	logPrintf("matrices from doSVD:\n");
-	PRINT_MATRIX(*Mc);
-	PRINT_MATRIX(*Ec);
-      }
-      int temp;
+    retval = 1;
+    *systemAcc = *Minvs*TmV;
 
-      // the constraint solver needs systemVel, so make sure it's updated
-      // now
-      updateSystemVelFromMech();
+    if (!cs) {
+      cs = new constraintSolver(this);
+      cs->verboseLevel = constraintVerboseLevel;
+    }
+    int temp;
 
-      if (constraintUseIter) {
-	temp = cs->computeForcesIter(bconstraints, uconstraints, TmV, 
-				     appliedImpulse);
-      } else {
-	temp = cs->computeForces(bconstraints, uconstraints, TmV, 
-				 appliedImpulse);
-      }
-      usedCS = 1;
-      if (!temp) {
-	logError("mechanism::computeAcclerationFromTorque");
-	logPrintf("  constraintSolver::computeForces() failed.\n");
-	logPrintf("  ignoring uconstraints.\n");
-	retval = 0;
-      }
-    } else {
+    // the constraint solver needs systemVel, so make sure it's updated
+    // now
+    updateSystemVelFromMech();
+
+    temp = cs->computeForces(bconstraints, uconstraints, TmV, 
+			     appliedImpulse);
+    usedCS = 1;
+    if (!temp) {
       logError("mechanism::computeAcclerationFromTorque");
-      logPrintf("  inverse(Minv, M) failed.\n");
+      logPrintf("  constraintSolver::computeForces() failed.\n");
       logPrintf("  ignoring uconstraints.\n");
       retval = 0;
     }
   }    
-
 
   if (dynamicVerboseLevel >= SO_DEBUG) {
     if (Ts) {
@@ -1844,17 +1756,6 @@ int mechanism::computeAccelerationFromTorque(double *state,
     PRINT_VECTOR(*systemAcc);
     if (systemAcc != &acc) {
       PRINT_VECTOR(acc);
-    }
-
-    if (constraintDOFs > 0) {
-      PRINT_VECTOR(*Vc);
-      VPRINT_MATRIX(*Mc, 3);
-      VPRINT_MATRIX(*Ec, 3);
-      if (!applyUConstraints) {
-	PRINT_VECTOR(*accF);
-	PRINT_VECTOR(*Ec*(*accF));
-      }
-      PRINT_VECTOR(*Vc);
     }
   }
 

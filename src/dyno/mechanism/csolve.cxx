@@ -59,6 +59,22 @@ static void printSet(const char *name, ptrList &p) {
   }
 }
 
+static void printArr(const char *name, int *arr, int n) {
+  logPrintf("%s: ", name);
+  if (arr) {
+    for (int i = 0; i < n; i++) {
+      logPrintf("%d", arr[i]);
+    }
+    logPrintf("\n");
+  } else {
+    logPrintf("<null>\n");
+  }
+}
+
+static void printIgnored(constraintSolver *cs) {
+  printArr("ignored", cs->ignored, cs->n);
+}
+
 constraintSolver::~constraintSolver(void) {
   if (ignored) delete [] ignored;
   if (driveForce) delete [] driveForce;
@@ -86,17 +102,7 @@ int constraintSolver::composeMatrices(const vector &TmV) {
   for (i = 0; i < numConstraints(); i++) {
     constraint *c = getConstraint(i);
     if (c->findex != newN) {
-      if (IS_OF_TYPE(c, bconstraint, 1)) {
-	if (verboseLevel >= SO_ERRORS) {
-	  logError("constraintSolver::composeMatrices");
-	  logPrintf("  indices for constraint %d (%s) are mismatched.\n",
-		    i, c->className()); 
-	  logPrintf("debugCount: %d\n", constraintDebugCount);
-	}
-	return 0;
-      } else {
-	c->setIndex(newN);
-      }
+      c->setIndex(newN);
     }
     newN += c->dim();
   }
@@ -113,11 +119,14 @@ int constraintSolver::composeMatrices(const vector &TmV) {
     bc.resize(n);
     a.resize(n);
     f.resize(n);
-    da.resize(n);
-    df.resize(n);
-    v1.resize(n);
+    if (!bilateralOnly) {
+      da.resize(n);
+      df.resize(n);
+      v1.resize(n);
+      tol.resize(n);
+    }
+
     x.resize(n);
-    tol.resize(n);
 
     // clean up old arrays
     if (ignored) delete [] ignored;
@@ -139,6 +148,8 @@ int constraintSolver::composeMatrices(const vector &TmV) {
     for (j = 0; j < c->dim(); j++) {
       constraintFromIndex[c->findex+j] = c;
     }
+
+    S.clear();
   }
 
   // spew debugging info if we're in the mood
@@ -146,8 +157,6 @@ int constraintSolver::composeMatrices(const vector &TmV) {
   if (verboseLevel >= SO_ULTRASPEW) PRINT_MATRIX(*mech->Minvs);
   if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(TmV);
   if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(*mech->Vs);
-
-  S.clear();
 
   // next, build up the system's Jc (jacobian) matrix from the Jc matrices
   // of all constraints.  Also add bilateral contacts to C, since they'll
@@ -164,15 +173,17 @@ int constraintSolver::composeMatrices(const vector &TmV) {
       // the constant term is just the 0th entry
       bc(j+c->findex) = *(c->getCoefficients(j));
 
-      if (c->isBilateral()) {
-	// add each of c's indices to C
-	C.addInt(c->findex+j);
-      }
+      if (!bilateralOnly) {
+	if (c->isBilateral()) {
+	  // add each of c's indices to C
+	  C.addInt(c->findex+j);
+	}
       
-      // set tolerances appropriately
-      if (c->isFrictional(c->findex+j)) {
-	tol(c->findex+j) = FRICTION_TOL;
-      } else tol(c->findex+j) = CONSTRAINT_TOL;
+	// set tolerances appropriately
+	if (c->isFrictional(c->findex+j)) {
+	  tol(c->findex+j) = FRICTION_TOL;
+	} else tol(c->findex+j) = CONSTRAINT_TOL;
+      }
     }
 
     if (verboseLevel >= SO_DEBUG) {
@@ -195,31 +206,6 @@ int constraintSolver::composeMatrices(const vector &TmV) {
   b = bc + JcMinv*TmV;
   a = b;
 
-#if 0
-  for (i = 0; i < numConstraints(); i++) {
-    constraint *c = getConstraint(i);
-    if (IS_OF_TYPE(c, bconstraint, 1)) {
-      // constraint will always be in C; add it now,
-      // and set elements of f and a appropriately - 
-      // f and a already satisfy a = Af + b = 0;
-      for (j = 0; j < c->dim(); j++) {
-	C.addInt(c->findex+j);
-	//f(c->findex+j) = mech->accF->elem(mech->systemDOFs+c->findex+j);
-	//a(c->findex+j) = 0;
-      }
-      if (verboseLevel >= SO_DEBUG) {
-	c->print(1);
-	logPrintf("bilateral constraint %s (%d)\n", c->className(), i);
-	/*
-	PRINT_MATRIX(c->Jc);
-	PRINT_VECTOR(*mech->accF);
-	PRINT_VECTOR(f);
-	*/
-      }
-    } 
-  }
-#endif
-
   if (verboseLevel >= SO_ULTRASPEW) {
     PRINT_MATRIX(JcT);
     PRINT_MATRIX(Jc);
@@ -227,9 +213,12 @@ int constraintSolver::composeMatrices(const vector &TmV) {
     PRINT_VECTOR(b);
     PRINT_VECTOR(bc);
   }
-  bzero(ignored, n*sizeof(int));
-  bzero(sign, n*sizeof(int));
-  bzero(driveForce, n*sizeof(int));
+
+  if (!bilateralOnly) {
+    bzero(ignored, n*sizeof(int));
+    bzero(sign, n*sizeof(int));
+    bzero(driveForce, n*sizeof(int));
+  }
 
   return 1;
 }
@@ -244,36 +233,38 @@ int constraintSolver::composeMatrices(const vector &TmV) {
 int constraintSolver::computeBilateralForces(void) {
   int i;
 
-  // first, zero ignored[] 
-  bzero(ignored, n*sizeof(int));
+  if (!bilateralOnly) {
+    // first, zero ignored[] 
+    bzero(ignored, n*sizeof(int));
 
-  for (i = 0; i < numConstraints(); i++) {
-    constraint *c = getConstraint(i);
-    if (c->isBilateral()) continue;
+    for (i = 0; i < numConstraints(); i++) {
+      constraint *c = getConstraint(i);
+      if (c->isBilateral()) continue;
 
-    // if c isn't bilaterail, set the corresponding element
-    // of ignored[] so that c will be ignored when solving
-    // for the constraint force
-    for (int j = 0; j < c->dim(); j++) {
-      ignored[j+c->findex] = 1;
+      // if c isn't bilateral, set the corresponding element
+      // of ignored[] so that c will be ignored when solving
+      // for the constraint force
+      for (int j = 0; j < c->dim(); j++) {
+	ignored[j+c->findex] = 1;
+      }
     }
   }
 
-  if (verboseLevel >= SO_DEBUG) {
+  if (!bilateralOnly && verboseLevel >= SO_DEBUG) {
     logPrintf("computeBilateralForces:");
-    logPrintf("ignored: ");
-    for (i = 0; i < n; i++) {
-      logPrintf("%d", ignored[i]);
-    }
-    logPrintf("\n");
+    printIgnored(this);
   }
 
   // solve for f
   f = 0;
-  if (!doLUD(A, f, -b, ignored) && verboseLevel >= SO_ERRORS) {
+  if (!doLUD(A, f, -b, bilateralOnly ? NULL : ignored) 
+      && verboseLevel >= SO_ERRORS) {
     logError("constraintSolver::computeBilateralForces");
     logPrintf("  doLUD failed to compute initial force.");
     logPrintf("debugCount: %d\n", constraintDebugCount);
+    PRINT_MATRIX(A);
+    PRINT_VECTOR(f);
+    PRINT_VECTOR(b);
     return 0;
   }
 
@@ -284,6 +275,7 @@ int constraintSolver::computeBilateralForces(void) {
     PRINT_VECTOR(f);
     PRINT_VECTOR(a);
   }
+
   return 1;
 }
 
@@ -359,12 +351,7 @@ int constraintSolver::computeImpulse(void) {
       //PRINT_MATRIX(MinvJcT);
       PRINT_MATRIX(A);
       PRINT_VECTOR(bi);
-
-      logPrintf("ignored: ");
-      for (i = 0; i < n; i++) {
-	logPrintf("%d", ignored[i]);
-      }
-      logPrintf("\n");
+      printIgnored(this);
     }
 
     // solve for an impulse x
@@ -481,12 +468,7 @@ int constraintSolver::computeConsistencyImpulse(void) {
       //PRINT_MATRIX(MinvJcT);
       PRINT_MATRIX(A);
       PRINT_VECTOR(bi);
-
-      logPrintf("ignored: ");
-      for (i = 0; i < n; i++) {
-	logPrintf("%d", ignored[i]);
-      }
-      logPrintf("\n");
+      printIgnored(this);
     }
 
     if (!doLUD(A, x, bi, ignored)) {
@@ -548,16 +530,6 @@ int constraintSolver::computeConsistencyImpulse(void) {
 int constraintSolver::applyImpulse(void) {
   int i, j;
 
-#if 0
-  double V = 0.5*((*mech->systemVel)*(mech->Ms*(*mech->systemVel)));
-  double dV = 0.5*(dvel*(mech->Ms*dvel)) + (mech->Ms*(*mech->systemVel))*dvel;
-  
-  logPrintf("dV: %g\n", dV);
-  if (dV > 0) {
-    logPrintf("***increase in kinetic energy!: %g\n", dV);
-    logPrintf("  V: %g\n", V);
-  }
-#endif
   *mech->systemVel += dvel;
 
   // need to update mechanism state; re-evaluate s-vals to reflect changes
@@ -570,6 +542,7 @@ int constraintSolver::applyImpulse(void) {
   // nonzero).  Note that technically we should also see if any new
   // constraints are active, but that could lead to infinite loops so 
   // we'll skip it. 
+
   for (i = 0; i < numConstraints(); i++) {
     constraint *c = getConstraint(i);
     for (j = 0; j < c->dim(); j++) {
@@ -694,19 +667,13 @@ int constraintSolver::computeFDirection(ptrList &U) {
     logPrintf("--computeFDirection--\n");
     printSet("U", U);
     printSet("D", D);
-    logPrintf("ignored: ");
-    for (i = 0; i < n; i++) {
-      logPrintf("%d", ignored[i]);
-    }
-    logPrintf("\nsign: ");
+    printIgnored(this);
+    logPrintf("sign: ");
     for (i = 0; i < n; i++) {
       logPrintf("%c", sign[i] == 0 ? '0' : (sign[i] > 0 ? '+' : '-'));
     }
-    logPrintf("\ndriveForce: ");
-    for (i = 0; i < n; i++) {
-      logPrintf("%d", driveForce[i]);
-    }
     logPrintf("\n");
+    printArr("driveForce", driveForce, n);
   }
   
   if (C.n > 0) {
@@ -1748,28 +1715,41 @@ int constraintSolver::computeForces(ptrList *bconstraints,
   ptrList U(n);
 
  reset:
+
+  bilateralOnly = 0;
+
   constraints.clear();
-  C.clear();
-  NC.clear();
-  Cf.clear();
-  NCf.clear();
-  Lp.clear();
-  Ln.clear();
- 
+
   // first, add active constraints to constraints[]
   if (bconstraints) {
     for (i = 0; i < bconstraints->n; i++) {
-      constraints.addPtr(bconstraints->list[i]);
+      bconstraint *c = (bconstraint *)(bconstraints->list[i]);
+      if (c->active) {
+	constraints.addPtr(bconstraints->list[i]);
+	bilateralOnly = 1;
+      }
     }
   }
+
   if (uconstraints) {
     for (i = 0; i < uconstraints->n; i++) {
       uconstraint *c = (uconstraint *)(uconstraints->list[i]);
       if (c->active) {
 	constraints.addPtr(uconstraints->list[i]);
+	bilateralOnly = 0;
       }
     }
   }
+
+  if (!bilateralOnly) {
+    C.clear();
+    NC.clear();
+    Cf.clear();
+    NCf.clear();
+    Lp.clear();
+    Ln.clear();
+  }
+ 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("\n\n\n-----------computeForces: %d constraints---------\n", 
 	      constraints.n);
@@ -1788,7 +1768,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
     return 0;
   }
 
-  if (constraintApplyImpulses) {
+  if (!bilateralOnly && constraintApplyImpulses) {
     //////////////////////////////////////
     // compute the impulse and apply it
     //////////////////////////////////////
@@ -1838,11 +1818,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
   ////////////////////////////////////////
   if (bconstraints->n > 0) computeBilateralForces();
   
-  bzero(ignored, n*sizeof(int));
-
-  updateS();
-
-  if (constraintComputeForces) {
+  if (!bilateralOnly && constraintComputeForces) {
     ////////////////////////////////////////
     // compute constraint forces
     ////////////////////////////////////////
@@ -1853,6 +1829,9 @@ int constraintSolver::computeForces(ptrList *bconstraints,
     int hasFriction = 0;
     int firstTime = 1;
     int bailCount = 0;
+
+    bzero(ignored, n*sizeof(int));
+    updateS();
 
     do {
       satisfied = 1;

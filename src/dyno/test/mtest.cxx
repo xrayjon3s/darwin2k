@@ -237,11 +237,17 @@ int test6(void) {
   return 1;
 }
 
+
 int test7(void) {
   assembly *as;
   mechanism *m;
 
-  as = makeElbowJoint(NULL, 0.1, 0.1, 0.5, 2700, G_GREEN1, G_BLUE2);
+  //as = makeElbowJoint(NULL, 0.1, 0.1, 0.5, 2700, G_GREEN1, G_BLUE2);
+  as = new assembly;
+  part *p = createBlockPart(triple(0.1, 0.1, 0.5), 2700, G_BLUE2);
+  as->addPart(p);
+  as->root = p;
+
   if ((m = as->connectParts(mechanism::FREE_BASE, SO_DEBUG))) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
@@ -258,6 +264,29 @@ int test7(void) {
   return 0;
 }
 
+int test8(void) {
+  assembly *as;
+  mechanism *m;
+
+  as = makeElbowJoint(NULL, 0.1, 0.1, 0.5, 2700, G_GREEN1, G_BLUE2);
+
+  if ((m = as->connectParts(mechanism::FREE_BASE, SO_DEBUG))) {
+    m->setPoseFromJoints(initQ, initPos);
+    m->dynamicVerboseLevel = dynamicVerboseLevel;
+    m->verboseLevel = mechVerboseLevel;
+    
+    link *l = m->getLink(0);
+    
+    setInertia(m);
+    triple pt(0.05, 0.05, 0.0);
+    ballJointConstraint *bjc = new ballJointConstraint(l, pt, l->T(pt));
+    //rigidClosure *bjc = new rigidClosure(l);
+    return (ds->addMechanism(m) && ds->addObject(bjc)); 
+  }
+
+  return 0;
+}
+
 typedef int (*testfunc)(void);
 
 testfunc testfuncs[] = {
@@ -268,10 +297,11 @@ testfunc testfuncs[] = {
   test4,
   test5,
   test6,
-  test7
+  test7,
+  test8
 };
 
-int numfuncs = 8;
+int numfuncs = 9;
 
 int timerCB(void *data, dynoTimer *tm, double currentTime,
 	    dynoTimer::timerAction &action) {

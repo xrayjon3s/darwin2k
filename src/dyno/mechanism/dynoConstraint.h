@@ -1557,6 +1557,7 @@ public:
   int *driveForce;       // driveForce[i] = 1 -> driving f(i) to zero
   int *sign;             // direction of force; used in computeFDirection
   int nullspaceCurrent;  // 1 iff NS and PNS are up-to-date
+  int bilateralOnly;     // 1 iff there are only bilateral constraints
   constraint **constraintFromIndex;  // maps index to constraint
 
   constraintSolver(void) { 
