@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: locomotion.cxx,v 1.55 2003/02/12 21:17:03 xrayjones Exp $
+//   $Id: locomotion.cxx,v 1.56 2003/02/12 21:42:15 xrayjones Exp $
 //
 // Change history:
 //   $Log: locomotion.cxx,v $
+//   Revision 1.56  2003/02/12 21:42:15  xrayjones
+//   Preparing for new release
+//
 //   Revision 1.55  2003/02/12 21:17:03  xrayjones
 //   Fixing header dependencies.
 //
@@ -500,7 +503,7 @@ int wheelContactInfluence::apply(void) {
   //////////////////////////////
   double r2 = wheel->radius - fabs(disp);
   double rpatch = sq(wheel->radius) - sq(r2);
-  logPrintf("rpatch: %f  r2: %f\n", rpatch, r2);
+  /*logPrintf("rpatch: %f  r2: %f\n", rpatch, r2);*/
   rpatch = sqrt(rpatch);
   area = sqrt(rpatch)*wheel->width;
 
@@ -541,11 +544,11 @@ int wheelContactInfluence::apply(void) {
   double maxTraction = 0;
   double fr = 0;
 
-  PRINT_TRIPLE(bodyPt);
-  PRINT_TRIPLE(t);
-  PRINT_TRIPLE(worldPt);
-  PRINT_TRIPLE(n);
-  logPrintf("rpatch: %f\n", rpatch);
+  //PRINT_TRIPLE(bodyPt);
+  //PRINT_TRIPLE(t);
+  //PRINT_TRIPLE(worldPt);
+  //PRINT_TRIPLE(n);
+  //logPrintf("rpatch: %f\n", rpatch);
 
   // compute lateral velocity of wheel (not contact patch)
   triple wheelV = l->v - ((l->v*n)*n);
@@ -579,9 +582,11 @@ int wheelContactInfluence::apply(void) {
   lastFp = abs(fp);
   lastVp = vpMag;
 
+  /*
   logPrintf("lastOmegaN: %f lastNn: %f\n", omegaN, lastNn);
   PRINT_TRIPLE(fp);
   logPrintf("lastVp: %f\n", lastVp);
+  */
   
 
   //////////////////////////////
@@ -592,18 +597,24 @@ int wheelContactInfluence::apply(void) {
     double vrim = omegaN*rpatch;
     if (vrim > vtol) {
       turningFriction = -4.0*rpatch*muD*f/3.0;
+      /*
       logPrintf("[1] turningFriction = %f  rpatch = %f muD = %f f = %f\n",
 		turningFriction, rpatch, muD, f);
+      */
     } else if (vrim < -vtol) {
       turningFriction = 4.0*rpatch*muD*f/3.0;
+      /*
       logPrintf("[2] turningFriction = %f  rpatch = %f muD = %f f = %f\n",
 		turningFriction, rpatch, muD, f);
+      */
     } else {
       double effectiveMu = muS*vrim/vtol;
       turningFriction = -4.0*rpatch*effectiveMu*f/3.0;
+      /*
       logPrintf("[3] turningFriction = %f  rpatch = %f mu = %f f = %f\n",
 		turningFriction, rpatch, effectiveMu, f);
       logPrintf("muS: %f vrim: %f vtol: %f\n", muS, vrim, vtol);
+      */
     }
   }
 
