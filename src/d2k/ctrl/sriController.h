@@ -88,7 +88,7 @@ public:
   int singularCount;
 
   /** threshold for joint limit avoidance.  Joint limit gradients
-   * with magnitudes less than ignoreLimitThresh are ignored. */
+   * with magnitudes less than ignoreLimitThresh are ignored.
    * This variable's value must often be tuned for a specific configuration
    * and task.  When synthesizing configurations, it is a good idea to 
    * include this as a task parameter. 

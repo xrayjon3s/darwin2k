@@ -631,7 +631,7 @@ public:
   void copyBlock(const matrix &M, int destr, int destc,
 		 int mr0, int mc0, int mr1, int mc1);
 
-  /** sets an nr by nc block (starting at (r, c)) to zero
+  /// sets an nr by nc block (starting at (r, c)) to zero
   void clearBlock(int r, int c, int nr, int nc);
   //@}
 

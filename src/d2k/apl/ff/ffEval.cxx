@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
@@ -18,7 +18,7 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 #define D2K_INTERNAL
 #include <ffLocal.h>
@@ -77,9 +77,9 @@ int ffEvaluator::postComponentInit(void) {
   payload *sat = (payload *)getEvComponentByLabel("ffSatellite");
 
   if (cd && oru && sat) {
-    if (oru->b && sat->b) {
-      oru->b->addIgnoredObject(sat->b);
-      sat->b->addIgnoredObject(oru->b);
+    if (oru->l->cdb && sat->l->cdb) {
+      oru->l->cdb->addIgnoredObject(sat->l->cdb);
+      sat->l->cdb->addIgnoredObject(oru->l->cdb);
     } else {
       printf("warning in ffEvaluator::postComponentInit():\n");
       printf("  missing cdBodies for payloads.\n");

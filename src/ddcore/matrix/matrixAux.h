@@ -38,6 +38,7 @@ class tmatrix;
  * of the same dimensions as A, and the rows and columns indicated by
  * 'ignore' are skipped. 
  * @return Returns 1 if A was SPD, 0 if not
+ */
 int choleskySolve(const matrix &A, vector &x, const vector &b, 
 		  matrix &workspace,
 		  const int *ignore);
