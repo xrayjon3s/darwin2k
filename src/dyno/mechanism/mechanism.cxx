@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.90 2002/03/05 17:13:10 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.91 2002/03/05 17:18:14 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.91  2002/03/05 17:18:14  xrayjones
+//   Fixed bug
+//
 //   Revision 1.90  2002/03/05 17:13:10  xrayjones
 //   Misc
 //
@@ -3562,7 +3565,7 @@ int mechanism::computeIandZ(link *l) {
     //child->sIs = child->sI * jt->s;
     vvMult6(child->sIs, child->sI, jt->s);
 
-    if (jt->inertia(i) > 0) child->sIs += jt->inertia(i);
+    if (jt->inertia(0) > 0) child->sIs += jt->inertia(0);
 
     //child->Ic = child->Isa * child->csa;
     mvMult6(child->Ic, child->Isa, child->csa);
