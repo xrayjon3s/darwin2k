@@ -29,9 +29,9 @@ pm_LDADD = \
  -lcfg \
  -lmetricStub \
  -lmodules \
+ -lterrain \
  -lcoll \
  -leval \
- -lterrain \
  -lgen \
  -ld2kmisc \
  $(D2K_RTC_LIBS) \
@@ -52,9 +52,9 @@ handOfGod_LDADD = \
  -lcfg \
  -lmetricStub \
  -lmodules \
+ -lterrain \
  -lcoll \
  -leval \
- -lterrain \
  -lgen \
  -ld2kmisc \
  $(D2K_RTC_LIBS) \
@@ -75,9 +75,9 @@ pmCmd_LDADD = \
  -lcfg \
  -lmetricStub \
  -lmodules \
+ -lterrain \
  -lcoll \
  -leval \
- -lterrain \
  -lgen \
  -ld2kmisc \
  $(D2K_RTC_LIBS) \
@@ -94,14 +94,14 @@ pmCmd_LDADD = \
 pmStandalone_SOURCES = $(CORESTUFF) pmeval.cxx
 pmStandalone_LDFLAGS = -export-dynamic
 pmStandalone_LDADD = \
- -leval  \
  -lsyndb \
  -lcfg \
+ -lterrain \
  -lcoll \
+ -leval  \
  -lgen \
  -lmetric \
  -lmodules \
- -lterrain \
  -lctrl \
  -ld2kmisc \
  $(D2K_FORMS_LIBS) \
