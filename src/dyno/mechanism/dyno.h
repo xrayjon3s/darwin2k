@@ -41,6 +41,8 @@ class constraintSolver;
 class constraint;
 class bconstraint;
 class uconstraint;
+class cdBody;
+class dynoCollisionDetector;
 class sval;
 class svScalar;
 class svTriple;
@@ -490,6 +492,8 @@ public:
   link *parent;
   mechanism *mech;
   joint *parentJoint;
+  cdBody *cdb;
+
   ptrList *children;
   ptrList *parts;
   ptrList *joints;

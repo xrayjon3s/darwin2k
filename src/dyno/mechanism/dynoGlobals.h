@@ -21,6 +21,8 @@ extern double dynoJointVelTol;
 extern int constraintDebugCount;
 extern int constraintBreakpoint;
 
+extern int intersectVerboseLevel;
+
 // constraints
 extern int constraintUseCorrections; 
 extern int constraintApplyImpulses;  

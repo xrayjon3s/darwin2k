@@ -1,5 +1,7 @@
 d2klib_LIBRARIES = libdyno.a
 libdyno_a_SOURCES = \
+	collision.cxx\
+	intersect.cxx\
 	dynamicSystem.cxx\
 	solver.cxx\
 	geometry.cxx\
@@ -25,12 +27,15 @@ d2kinclude_HEADERS = \
 	dynoSvOps.h\
 	dynoSolver.h\
 	dynoInfluence.h\
-	dynoUser.h
+	dynoUser.h\
+	dynoCollision.h\
+	intersect.h
 noinst_HEADERS = dynoLocal.h
 
-INCLUDES = -I$(top_srcdir)/src/ddcore/misc/ \
+INCLUDES = -I$(top_srcdir)/src/ddcore/misc \
  -I$(top_srcdir)/src/ddcore/matrix \
- -I$(top_srcdir)/src/ddcore/svd
+ -I$(top_srcdir)/src/ddcore/svd \
+ -I$(top_srcdir)/src/rapid
 
 EXTRA_DIST = 
 

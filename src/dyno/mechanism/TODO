@@ -1,14 +1,16 @@
 ** check constraint code for memory errors
 
+----------------------------------------------------------------------
+** collision detection & contact creation
+   ** link <--> fixed object
+   -- link <--> link
+
 locked:
 - test multi-mech locked stuff
 - allow base to be locked too
 
 ----------------------------------------------------------------------
 solver stuff
-**  figure out if error vec should be computed when taking 2 steps,
-    either to get to end of desired dt or to get to timer update
-
 
 ----------------------------------------------------------------------
 mechanism

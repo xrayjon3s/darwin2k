@@ -36,6 +36,7 @@ int constraintVerboseLevel = SO_WARNINGS;
 int dsolveVerboseLevel = SO_WARNINGS;
 int svalVerboseLevel = SO_WARNINGS;
 int solverVerboseLevel = SO_WARNINGS;
+int intersectVerboseLevel = SO_WARNINGS;
 
 double dynoJointVelTol = 1e-3;
 
@@ -67,6 +68,7 @@ int addDisplayPolys = 0;
 //
 //////////////////////////////////////////////////////////////////////
 int parseGlobals(paramParser *p) {
+  p->QGET_INT(intersectVerboseLevel);
   p->QGET_INT(svalVerboseLevel);
   p->QGET_INT(dynamicVerboseLevel);
   p->QGET_INT(constraintVerboseLevel);
