@@ -2,7 +2,7 @@ AUTOMAKE_OPTIONS = foreign
 SUBDIRS = src makeModule
 
 bin_SCRIPTS = darwin2k-config
-d2kdata_HEADERS = config.h
+d2klib_HEADERS = config.h
 
 EXTRA_DIST = autogen.sh BUGS CHANGELOG LICENSE README RELNOTES TODO
 

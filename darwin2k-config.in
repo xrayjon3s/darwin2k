@@ -4,6 +4,7 @@ prefix=@prefix@
 exec_prefix=@exec_prefix@
 version=@VERSION@
 datadir=@datadir@
+d2kmoduledir=@d2kmoduledir@
 
 usage="\
 Usage: darwin2k-config [--prefix] [--version] [--cflags] [--moddir]"
@@ -30,10 +31,10 @@ while test $# -gt 0; do
       if test ${prefix}/include != /usr/include ; then
         includes=-I${prefix}/include
       fi
-      echo $includes -I${datadir}/darwin2k
+      echo $includes -I${d2kmoduledir}
       ;;
     --moddir)
-      echo @d2kmoduledir@
+      echo ${d2kmoduledir}
       ;;
     *)
       echo "${usage}" 1>&2
