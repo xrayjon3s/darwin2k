@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: collision.cxx,v 1.16 2002/01/29 06:22:45 xrayjones Exp $
+//   $Id: collision.cxx,v 1.17 2003/01/07 22:08:02 xrayjones Exp $
 //
 // Change history:
 //   $Log: collision.cxx,v $
+//   Revision 1.17  2003/01/07 22:08:02  xrayjones
+//   Fixed bug
+//
 //   Revision 1.16  2002/01/29 06:22:45  xrayjones
 //   Reorganizing
 //
@@ -76,8 +79,28 @@ collisionDetector::~collisionDetector(void) {
 }
 
 int collisionDetector::cleanup(void) {
-  dc = NULL;
-  if (!cfg) return 1;
+  int i, j;
+
+  if (!cfg) {
+    dc = NULL;
+    return 1;
+  }
+
+  if (dc) {
+
+    for (j = 0; j < cfgs.n; j++) {
+      configuration *c = getCfg(j);
+    
+      for (i = 0; i < c->mech->numLinks(); i++) {
+	link *l = c->mech->getLink(i);
+	if (l->cdb) {
+	  dc->removeLink(c->mech->getLink(i));
+	}
+      }
+    }
+    
+  }
+
   return d2kComponent::cleanup();
 }
 
