@@ -14,6 +14,11 @@ AM_PROG_LIBTOOL
 
 AC_SUBST(d2kinclude)
 d2kinclude=`$D2KCONFIG --cflags`
+
+# Directory for installing D2K bin files
+AC_SUBST(D2KINSTDIR)
+D2KINSTDIR=`$D2KCONFIG --prefix`
+
 AC_SUBST(d2kmoduledir)
 d2kmoduledir=`$D2KCONFIG --moddir`
 
