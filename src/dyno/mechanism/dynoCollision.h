@@ -309,6 +309,7 @@ class dynoContactor : public dynoComponent {
 protected:
   ptrList recs;
   ptrList objects;
+  ptrList newContacts;
 public:
 
   MAKE_COVER_FUNCTIONS_NO_CONS(dynoContactor);
@@ -322,6 +323,9 @@ public:
 
   /// the list of current contacts
   ptrList contacts;
+
+  /// link-to-contact-list mapping
+  objHash *linkToContact;
 
   /// the dynoCollisionDetector used for initially detecting contact
   dynoCollisionDetector *cd;
@@ -410,12 +414,13 @@ public:
   dynoContact *getContact(int i) { return (dynoContact *)contacts(i); }
   
 protected:
-  virtual int computeContacts(int shortCircuit);
-  virtual int updateConstraints(void);
-  virtual dynoContact *newContact(cdRecord *cdrLink, cdRecord *cdrOther,
+  int findExistingContact(dynoContact *dc);
+  int computeContacts(int shortCircuit);
+  int updateContacts(void);
+  dynoContact *newContact(cdRecord *cdrLink, cdRecord *cdrOther,
 				  contactPatch *p);
-  virtual int makeContact(dynoContact *c);
-  virtual int breakContact(dynoContact *c);
+  int makeContact(dynoContact *c);
+  int breakContact(dynoContact *c);
 };
 
 //######################################################################

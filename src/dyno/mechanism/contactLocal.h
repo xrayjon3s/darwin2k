@@ -40,14 +40,22 @@ public:
   double depth, maxDepth;
   cdRecord *cdr1, *cdr2;
   contactPatch *patch;
-  void *otherData;
+  synObject *otherData;
+  double lastTimeActive;
+  dynoContact *next;
+  int active;
 
   dynoContact(void) { 
     sliding = 0; isWheel = 0; l = NULL; ; patch = NULL; 
     otherData = NULL; cdr1 = cdr2 = NULL;
+    next = NULL;
+    lastTimeActive = 0;
+    active = 0;
   }
-  virtual ~dynoContact(void) {}
 
+  ~dynoContact(void) {
+    if (patch) delete patch;
+  }
 };
 
 

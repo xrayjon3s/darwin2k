@@ -74,6 +74,8 @@ public:
     if (staticClassID <= 0) staticClassID = nextClassID++;
     return staticClassID;
   }
+
+  virtual int classID(void) const = 0;
 };
 
 typedef int (*classInitFP)(void);

@@ -176,7 +176,7 @@ void main(int argc, char *argv[]) {
     l = c->getLink(linkIndex);
     
     tc = new tetherConstraint(l, bodyPt, anchorPt);
-    tc->addToSystem();
+    ds->addConstraint(tc);
   } else if (tm) {
     logPrintf("setting anchor\n");
     fflush(logFP);

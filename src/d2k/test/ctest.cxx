@@ -139,7 +139,7 @@ void main(int argc, char *argv[]) {
     int last = cfg->mech->numLinks()-1;
     rigidClosure *rigid = new rigidClosure(cfg->mech->getLink(last));
     rigid->verboseLevel = constraintVerboseLevel;
-    rigid->addToSystem();
+    ds->addConstraint(rigid);
 
     rigid->print(0);
     rigid->print(1);

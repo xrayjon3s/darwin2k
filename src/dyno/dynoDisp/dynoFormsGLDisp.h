@@ -41,6 +41,7 @@ class dynoFormsGLDisplay : public dynoGLDisplay {
 public:  
   FD_dynoGLForm *glform;
   Window glwin;
+  int quit;
   
   MAKE_COVER_FUNCTIONS_NO_CONS(dynoFormsGLDisplay);
   DECLARE_PARENT_CLASS(dynoGLDisplay);
@@ -52,7 +53,7 @@ public:
   // virtual function from dynoGLDisplay
   void setWinSize(void);
   void swapBuffers(void);
-  void updateDisplay(void);
+  int updateDisplay(void);
 
   // callbacks
   static int canvasExposeCB(FL_OBJECT *obj, Window win, int w, int h, 

@@ -80,8 +80,6 @@ EXTRA_DIST =  cfgGUI.fd cfgGUI.h guiControl.h
 CLEANFILES = d2k-demos
 
 dist-hook:
-	mkdir $(distdir)/cfgs
-	cp -r $(srcdir)/cfgs $(distdir)
 	mkdir $(distdir)/demo
 	cp -r $(srcdir)/demo $(distdir)
 

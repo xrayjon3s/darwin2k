@@ -79,7 +79,7 @@ class joint;
 class ptrHash;
 class ownerSegment;
 class mechanism;
-class influence;
+class dynoInfluence;
 class dynoLimiter;
 class dynoComponent;
 class dynoTimer;
@@ -922,7 +922,7 @@ public:
  * of the tree shares the same coordinate system as the link.
  */
 
-class link {
+class link : public synObject {
   friend joint;
   friend mechanism;
   friend assembly;
@@ -932,6 +932,9 @@ class link {
   void setOriginPose(tmatrix &m);
 
 public:
+
+  MAKE_COVER_FUNCTIONS(link);
+  DECLARE_PARENT_CLASS(synObject);
 
   /// the world-space location of the link's center of mass
   triple x;
@@ -1657,6 +1660,17 @@ private:
 //######################################################################
 /** container class for multiple mechanisms, influences, and other
  * simulation objects.
+ * <p>
+ * Use addMechanism and removeMechanism to add and remove mechanisms
+ * from the system.  
+ * <p>
+ * dynoConstraints, dynoInfluences, dynoComponents, dynoTimers, and 
+ * dynoLimiters can be added to the system with addInfluence(), etc.  
+ * To temporarily deactivate them, set their 'active' member to 0, 
+ * rather than using deleteInfluence() et al, which deallocates the objects.
+ * <p>
+ * At some point, these interfaces may be made more consistent, but for
+ * the time being they're being kept separate.
  */
 class dynamicSystem {
   friend dynoSolver;
@@ -1763,37 +1777,44 @@ public:
   /// removes a mechanism from the system.
   int removeMechanism(mechanism *mech);
 
+  /** adds a constraint to the system. The constraint will be deleted
+   * by the system if it is not removed before the system is deleted. */
+  int addConstraint(constraint *c);
+  
+  /// removes a constraint from the system and deletes it.
+  int deleteConstraint(constraint *c);
+
   /** Adds an influence to the system.  
    * The influence will be deleted by the system if it is not removed before
    * the system is deleted. */
-  int addInfluence(influence *inf);
+  int addInfluence(dynoInfluence *inf);
 
-  /// removes the indicated influence from system.
-  int removeInfluence(influence *inf);
+  /// removes the indicated influence from system and deletes it.
+  int deleteInfluence(dynoInfluence *inf);
 
   /** adds a limiter to the system.  
    * The limiter will be deleted by the system if it is not removed before
    * the system is deleted. */
   int addLimiter(dynoLimiter *lim);
 
-  /// removes the indicated limiter from system.
-  int removeLimiter(dynoLimiter *lim);
+  /// removes the indicated limiter from system and deletes it.
+  int deleteLimiter(dynoLimiter *lim);
 
   /** adds a timer to the system.  
    * The timer will be deleted by the system if it is not removed before
    * the system is deleted. */
   int addTimer(dynoTimer *timer);
 
-  /// removes the indicated timer from system.
-  int removeTimer(dynoTimer *timer);
+  /// removes the indicated timer from system and deletes it.
+  int deleteTimer(dynoTimer *timer);
 
   /** adds a dynoComponent to the system.  
    * The dynoComponent will be deleted by the system if it is not removed 
    * before the system is deleted. */
   int addComponent(dynoComponent *comp);
 
-  /// removes the indicated componentr from system.
-  int removeComponent(dynoComponent *comp);
+  /// removes the indicated component from system and deletes it
+  int deleteComponent(dynoComponent *comp);
 
   /// copies the position and velocity of all mechanisms into 'state'
   int getState(double *state);
@@ -1842,7 +1863,7 @@ public:
   mechanism *getParent(int i) { return (mechanism *)(parentMechs(i)); }
 
   /// returns the i'th influence
-  influence *getInfluence(int i) { return (influence *)(influences(i)); }
+  dynoInfluence *getInfluence(int i) { return (dynoInfluence *)(influences(i)); }
 
   /// returns the i'th timer
   dynoTimer *getTimer(int i) { return (dynoTimer *)(timers(i)); }
@@ -1864,8 +1885,8 @@ public:
     return (mechanism *)(parentMechs(i)); 
   }
   
-  const influence *getInfluence(int i) const { 
-    return (influence *)(influences(i)); 
+  const dynoInfluence *getInfluence(int i) const { 
+    return (dynoInfluence *)(influences(i)); 
   }
   
   const dynoTimer *getTimer(int i) const { 
@@ -1893,8 +1914,8 @@ protected:
   //##############################
   // constraints & bookkeeping
   //##############################
-  int addConstraint(constraint *c);
-  int removeConstraint(constraint *c);
+  int addConstraintInternal(constraint *c);
+  int removeConstraintInternal(constraint *c);
   
   //##############################
   // dynamics
@@ -1938,11 +1959,14 @@ class dynoComponent : public synObject {
   friend dynamicSystem;
 protected:
   ~dynoComponent(void) {
-    if (ds) ds->removeComponent(this);
+    if (ds) ds->deleteComponent(this);
   }
 public:
-  /// the dynamic
+  /// the dynamicSystem to which the component belongs
   dynamicSystem *ds;
+
+  /// indicates whether the update() method should be called
+  int active;
 
   /** constructor.  if DS is non-NULL, then the component will be added
    * to DS. <b>NOTE</b>: if you declare a static, automatic, or global 
@@ -1950,6 +1974,7 @@ public:
    * <em>must</em> remove the dynoComponent from the dynamicSystem before
    * deleting the dynamicSystem */
   dynoComponent(dynamicSystem *DS) {
+    active = 1;
     ds = DS;
     if (ds) ds->addComponent(this);
     else {
@@ -1989,7 +2014,7 @@ protected:
   /** destructor.  This method removes the timer from the dynamic system
    * if necessary */
   virtual ~dynoTimer(void) {
-    if (ds) ds->removeTimer(this);
+    if (ds) ds->deleteTimer(this);
   }
 
 public:

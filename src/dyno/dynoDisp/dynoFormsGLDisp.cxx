@@ -94,6 +94,7 @@ dynoFormsGLDisplay::dynoFormsGLDisplay(int Xsize, int Ysize,
 			: dynoGLDisplay(Xsize, Ysize, Name) {
   int n = 1;
   char *dummy = "dummy";
+  quit = 0;
 
   /* create display */
   if (!formsInitialized) {
@@ -150,11 +151,13 @@ void dynoFormsGLDisplay::swapBuffers(void) {
   glXSwapBuffers(fl_display, glwin);
 }
 
-void dynoFormsGLDisplay::updateDisplay(void) {
+int dynoFormsGLDisplay::updateDisplay(void) {
   drawScene();
   do {
     fl_check_forms();
   } while (_paused);
+
+  return quit;
 }
 
 int dynoFormsGLDisplay::canvasExposeCB(FL_OBJECT *obj, Window win,
@@ -295,7 +298,7 @@ void glSceneCB(FL_OBJECT *obj, long dummy) {}
 int dynoFormsGLDisplay::canvasKeyCB(FL_OBJECT *ob, Window win, int w, int h, 
 				    XEvent *xev, void *ud) {
   XKeyEvent *ev = (XKeyEvent *) xev;
-  dynoGLDisplay *disp = (dynoGLDisplay *)ud;
+  dynoFormsGLDisplay *disp = (dynoFormsGLDisplay *)ud;
 
   printf("event.\n");
   fflush(stdout);
@@ -303,6 +306,10 @@ int dynoFormsGLDisplay::canvasKeyCB(FL_OBJECT *ob, Window win, int w, int h,
   if (ev->type == KeyPress) {
     printf("key: %d\n", ev->keycode);
     switch (ev->keycode) {
+    case KEY_Q:
+      disp->quit = 1;
+      break;
+
     case KEY_W:
       // write scene
       break;

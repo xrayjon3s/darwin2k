@@ -95,7 +95,7 @@ int constraint::addToSystem(void) {
 	((mechanism *)(otherMechs->list[i]))->myConstraints->addPtr(this);
       }
     }
-    if (!mech->ds->addConstraint(this)) {
+    if (!mech->ds->addConstraintInternal(this)) {
       logError("constraint::addToSystem");
       logPrintf("  dynamicSystem::addConstraint failed for %s\n", className());
       return 0;
@@ -140,7 +140,7 @@ int constraint::removeFromSystem(void) {
   }
 
   if (mech->ds) {
-    if (!mech->ds->removeConstraint(this)) {
+    if (!mech->ds->removeConstraintInternal(this)) {
       logError("constraint::removeFromSystem");
       logPrintf("  dynamicSystem::addConstraint failed for %s\n", className());
       return 0;
@@ -1774,7 +1774,7 @@ int addJointConstraints(mechanism *m, ptrList *jointConstraints) {
       limitConstraint *jlc = new limitConstraint(jt, j);
       jlc->verboseLevel = constraintVerboseLevel;
 
-      if (!jlc->addToSystem()) {
+      if (!m->ds->addConstraint(jlc)) {
 	logError("mechanism::addJointConstraints");
 	logPrintf("  failed add constraint for joint %d, dim %d\n", i, j);
 	delete jlc;

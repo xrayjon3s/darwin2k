@@ -388,10 +388,12 @@ int main(int argc, char *argv[]) {
 
   ptrList jlcList;
   if (addJointLimits) {
-    if (!addJointConstraints(ds->getMech(0))) {
-      logError("main");
-      logPrintf("  addJointConstraints() failed\n");
-      exit(-1);
+    for (i = 0; i < ds->numMechs(); i++) {
+      if (!addJointConstraints(ds->getMech(i))) {
+	logError("main");
+	logPrintf("  addJointConstraints() failed\n");
+	exit(-1);
+      }
     }
   }
 
@@ -404,7 +406,7 @@ int main(int argc, char *argv[]) {
     disp->_paused = 1;
 
     while (ds->currentTime() < endTime) {
-      disp->updateDisplay();
+      if (disp->updateDisplay()) break;
       ds->stepForward(dt);
       if (printState) {
 	mechanism *m = ds->getMech(0);

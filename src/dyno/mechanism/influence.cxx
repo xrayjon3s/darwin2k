@@ -1,7 +1,7 @@
 #include <dynoLocal.h>
 #include <dynoInfluence.h>
 
-DEFINE_CLASS_ID(influence);
+DEFINE_CLASS_ID(dynoInfluence);
 DEFINE_CLASS_ID(uniformField);
 DEFINE_CLASS_ID(dampedSpring);
 DEFINE_CLASS_ID(dofInfluence);

@@ -1,9 +1,9 @@
 d2klib_LIBRARIES = libdyno.a
 libdyno_a_SOURCES = \
+	contactor.cxx\
 	link.cxx\
 	assembly.cxx\
 	patch.cxx\
-	contactor.cxx\
 	collision.cxx\
 	intersect.cxx\
 	dynamicSystem.cxx\

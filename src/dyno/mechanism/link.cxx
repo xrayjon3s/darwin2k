@@ -27,6 +27,8 @@
 #include <dynoSvals.h>
 #include <dynoSvOps.h>
 
+DEFINE_CLASS_ID(link);
+
 const int linkMinCells = 5;
 
 class intersection {

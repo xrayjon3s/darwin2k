@@ -21,7 +21,9 @@
 //////////////////////////////////////////////////////////////////////
 
 #define D2K_INTERNAL
+#include <systemIncs.h>
 #include <ptrList.h>
+#include <synObject.h>
 
 ptrHash::ptrHash(unsigned int desiredSize) {
   register int i;
@@ -102,3 +104,84 @@ ptrList *ptrHash::addBin(unsigned long key, unsigned int size) {
   return l;
 }
 
+
+//######################################################################
+//
+// objHash stuff
+//
+//######################################################################
+
+objHash::objHash(int desiredSize) {
+  hash = new ptrHash(desiredSize);
+}
+
+objHash::~objHash(void) {
+  int i, j;
+
+  for (i = 0; i < hash->nbins; i++) {
+    ptrList *bin = hash->bins[i];
+
+    for (j = 0; j < bin->n; j++) {
+      objHashRec *rec = (objHashRec *)(bin->list[j]);
+      delete rec;
+    }
+  }
+
+  delete hash;
+}
+
+unsigned long objHash::computeKey(synObject *obj) {
+  unsigned long l = ((unsigned long)obj)>>2;
+  l += obj->classID();
+
+  return l;
+}
+
+objHashRec *objHash::getRec(synObject *keyObj) {
+  int i;
+  ptrList *bin = hash->getBin(computeKey(keyObj));
+
+  if (!bin) return 0;
+  
+  for (i = 0; i < bin->n; i++) {
+    objHashRec *rec = (objHashRec *)(bin->list[i]);
+    if (rec->keyObj == keyObj) return rec;
+  }
+
+  return 0;
+}
+
+int objHash::addObject(synObject *keyObj, void *data = 0) {
+  objHashRec *rec;
+
+  rec = getRec(keyObj);
+  if (rec) {
+    rec->data = data;
+    return 1;
+  } 
+
+  rec = new objHashRec(keyObj, data);
+  hash->addPtr(rec, computeKey(keyObj));
+
+  return 0;
+}
+
+int objHash::removeObject(synObject *keyObj, void **objData) {
+  objHashRec *rec;
+  int i;
+
+  ptrList *bin = hash->getBin(computeKey(keyObj));
+  if (!bin) return 0;
+
+  for (i = 0; i < bin->n; i++) {
+    rec = (objHashRec *)(bin->list[i]);
+    if (rec && rec->keyObj == keyObj) {
+      if (objData) *objData = rec->data;
+      bin->removePtr(i);
+      delete rec;
+      return 1;
+    }
+  }
+
+  return 0;
+}

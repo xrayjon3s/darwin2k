@@ -27,18 +27,22 @@ dynamicSystem::~dynamicSystem(void) {
   }
 
   for (i = influences.n-1; i >= 0; i--) {
+    getInfluence(i)->ds = NULL;
     delete getInfluence(i);
   }
 
   for (i = limiters.n-1; i >= 0; i--) {
+    getLimiter(i)->ds = NULL;
     delete getLimiter(i);
   }
 
   for (i = components.n-1; i >= 0; i--) {
+    getComponent(i)->ds = NULL;
     delete getComponent(i);
   }
 
   for (i = timers.n-1; i >= 0; i--) {
+    getTimer(i)->ds = NULL;
     delete getTimer(i);
   }
 }
@@ -363,7 +367,7 @@ int dynamicSystem::removeMechanism(mechanism *mech) {
   return retval;
 }
 
-int dynamicSystem::addConstraint(constraint *c) {
+int dynamicSystem::addConstraintInternal(constraint *c) {
   int i;
   int retval = 1;
 
@@ -434,6 +438,21 @@ int dynamicSystem::addConstraint(constraint *c) {
   return 1;
 }
 
+int dynamicSystem::addConstraint(constraint *c) {
+  return c->addToSystem();
+}
+
+int dynamicSystem::deleteConstraint(constraint *c) {
+  int retval = c->removeFromSystem();
+  if (!retval) {
+    logError("dynamicSystem::deleteConstraint");
+    logPrintf("  removeFromSystem() failed.\n");
+  }
+  delete c;
+
+  return retval;
+}
+
 int dynamicSystem::setMechParent(mechanism *m, mechanism *newParent, 
 				 constraint *ignore) {
   int i, j;
@@ -497,7 +516,7 @@ int dynamicSystem::setMechParent(mechanism *m, mechanism *newParent,
   return 1;
 }
 
-int dynamicSystem::removeConstraint(constraint *c) {
+int dynamicSystem::removeConstraintInternal(constraint *c) {
   int i, current, cnt;
   mechanism *m;
 
@@ -921,6 +940,7 @@ int dynamicSystem::updateComponents(double CurrentTime, int &violated,
   violated = 1;
 
   for (i = 0; i < numComponents(); i++) {
+    if (!getComponent(i)->active) continue;
     if (!getComponent(i)->update(tempViolated, shortCircuit)) {
       logError("dynamicSystem::update");
       logPrintf("  component %d (%p, %s)->update failed\n",
@@ -960,6 +980,7 @@ int dynamicSystem::checkTimers(double CurrentTime, double &nextTime) {
 	  timer->nextTime <= _currentTime + tickLength*0.5) {
 	retval &= timer->doAction(_currentTime, action);
 	if (action == dynoTimer::DELETE) {
+	  timer->ds = NULL;
 	  delete timer;
 	  timers.removePtr(i);
 	  i--;
@@ -1000,10 +1021,10 @@ int dynamicSystem::checkTimers(double CurrentTime, double &nextTime) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// int dynamicSystem::addInfluence(influence *inf) 
+// int dynamicSystem::addInfluence(dynoInfluence *inf) 
 //
 //////////////////////////////////////////////////////////////////////
-int dynamicSystem::addInfluence(influence *inf) {
+int dynamicSystem::addInfluence(dynoInfluence *inf) {
   influences.addPtr(inf);
   inf->ds = this;
 
@@ -1016,10 +1037,10 @@ int dynamicSystem::addInfluence(influence *inf) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// int dynamicSystem::removeInfluence(influence *inf) 
+// int dynamicSystem::deleteInfluence(dynoInfluence *inf) 
 //
 //////////////////////////////////////////////////////////////////////
-int dynamicSystem::removeInfluence(influence *inf) {
+int dynamicSystem::deleteInfluence(dynoInfluence *inf) {
   if (influences.removePtr(inf) < 0) {
     logError("dynamicSystem::removeInfluence");
     logPrintf("  influence %p (%s) is not in list of influences\n",
@@ -1030,33 +1051,10 @@ int dynamicSystem::removeInfluence(influence *inf) {
   }
 
   inf->ds = NULL;
+  delete inf;
 
   if (verboseLevel >= SO_INFO) {
     logPrintf("dynamicSystem::removeInfluence: removed %p (%s)\n", inf,
-	      inf->className());
-  }
-  return 1;
-}
-
-//////////////////////////////////////////////////////////////////////
-//
-// int dynamicSystem::removeLimiter(dynoLimiter *inf) 
-//
-//////////////////////////////////////////////////////////////////////
-int dynamicSystem::removeLimiter(dynoLimiter *inf) {
-  if (limiters.removePtr(inf) < 0) {
-    logError("dynamicSystem::removeLimiter");
-    logPrintf("  dynoLimiter %p (%s) is not in list of limiters\n",
-	      inf, inf->className());
-    logPrintf("  inf->ds = %p; this = %p\n",
-	      inf->ds, this);
-    return 0;
-  }
-
-  inf->ds = NULL;
-
-  if (verboseLevel >= SO_INFO) {
-    logPrintf("dynamicSystem::removeLimiter: removed %p (%s)\n", inf,
 	      inf->className());
   }
   return 1;
@@ -1078,6 +1076,36 @@ int dynamicSystem::addLimiter(dynoLimiter *inf) {
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// int dynamicSystem::deleteLimiter(dynoLimiter *inf) 
+//
+//////////////////////////////////////////////////////////////////////
+int dynamicSystem::deleteLimiter(dynoLimiter *inf) {
+  if (limiters.removePtr(inf) < 0) {
+    logError("dynamicSystem::removeLimiter");
+    logPrintf("  dynoLimiter %p (%s) is not in list of limiters\n",
+	      inf, inf->className());
+    logPrintf("  inf->ds = %p; this = %p\n",
+	      inf->ds, this);
+    return 0;
+  }
+
+  inf->ds = NULL;
+  delete inf;
+
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("dynamicSystem::removeLimiter: removed %p (%s)\n", inf,
+	      inf->className());
+  }
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int dynamicSystem::addComponent(dynoComponent *c)
+//
+//////////////////////////////////////////////////////////////////////
 int dynamicSystem::addComponent(dynoComponent *c) {
   components.addPtr(c);
   c->ds = this;
@@ -1085,7 +1113,12 @@ int dynamicSystem::addComponent(dynoComponent *c) {
   return 1;
 }
 
-int dynamicSystem::removeComponent(dynoComponent *c) {
+//////////////////////////////////////////////////////////////////////
+//
+// int dynamicSystem::deleteComponent(dynoComponent *c)
+//
+//////////////////////////////////////////////////////////////////////
+int dynamicSystem::deleteComponent(dynoComponent *c) {
   int retval = 1;
 
   if (c->ds != this) {
@@ -1102,6 +1135,9 @@ int dynamicSystem::removeComponent(dynoComponent *c) {
     retval = 0;
   }
 
+  c->ds = NULL;
+  delete c;
+
   return retval;
 }
 
@@ -1112,21 +1148,24 @@ int dynamicSystem::addTimer(dynoTimer *timer) {
   return 1;
 }
 
-int dynamicSystem::removeTimer(dynoTimer *timer) {
+int dynamicSystem::deleteTimer(dynoTimer *timer) {
   int retval = 1;
 
   if (timer->ds != this) {
-    logError("dynamicSystem::removeTimer");
+    logError("dynamicSystem::deleteTimer");
     logPrintf("  %p (%s)'s dynamic system %p is not this one (%p)\n",
 	      timer, timer->className(), timer->ds, this);
-    retval = 0;
+    return 0;
   }
   if (timers.removePtr(timer) == -1) {
-    logError("dynamicSystem::removeTimer");
+    logError("dynamicSystem::deleteTimer");
     logPrintf("  couldn't find dynoTimer %p (%s) in timer list\n",
 	      timer, timer->className());
     retval = 0;
   }
+
+  timer->ds = NULL;
+  delete timer;
 
   return retval;
 }

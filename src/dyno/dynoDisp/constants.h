@@ -58,6 +58,7 @@
 #define KEY_A 38
 #define KEY_W 25
 #define KEY_S 39
+#define KEY_Q 24
 #endif
 
 // arcball controls

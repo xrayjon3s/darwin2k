@@ -87,14 +87,17 @@ class svScalar;
  * expensive) to deal with than bilateral constraints.
  * <p>
  * From a usage point of view, you simply create a constraint and
- * then call constraint::addToSystem().  Note that the mechanism(s) which
+ * then call dynamicSystem::addConstraint().  Note that the mechanism(s) which
  * are acted on by the constraint must already belong to a dynamicSystem
- * before you call constraint::addToSystem()--otherwise, the constraint
+ * before you call addConstraint()--otherwise, the constraint
  * won't know what system to add itself to.  If you wish to delete a 
- * constraint, you must first call constraint::removeFromSystem().  
+ * constraint, use dynamicSystem::deleteConstraint.  If you only wish
+ * to temporarily deactivate a constraint, set its 'active' member to 0.
  * Constraints are associated with mechanisms, and if you do not explicitly 
  * remove and delete a constraint, the mechanism will do it automatically 
- * when you delete the mechanism. 
+ * when you delete the mechanism.  Note that you can only create constraints
+ * with the new operator; you can't declare static, global, or automatic
+ * constraints. (This is enforced by having a protected destructor.)
  * <p>
  * Creating new constraint classes is more involved, and unfortunately I
  * don't have time to write about it right now!  In the meantime, look
@@ -117,12 +120,20 @@ protected:
     inSystem = 0;
   }
  
+  ~constraint(void) {
+    if (otherMechs) delete [] otherMechs;
+    if (_hasPosLimit) delete [] _hasPosLimit; 
+    if (maxForce) delete [] maxForce;
+  }
+
   //######################################################################
   // setIndex(int newIndex) - sets the position of the constraint
   //   equations in the system of dynamic equations
   //######################################################################
   virtual int setIndex(int newIndex)  { findex = newIndex; return 1; }
   inline void resizeJacobian(void);
+  int addToSystem(void);
+  int removeFromSystem(void);
   
   int findex;           // starting index in constraint force vector
 
@@ -187,22 +198,6 @@ public:
   /// returns the starting index of the constraint in the constraintSolver.
   int index(void) const { return findex; }
 
-  /// destructor
-  ~constraint(void) {
-    if (otherMechs) delete [] otherMechs;
-    if (_hasPosLimit) delete [] _hasPosLimit; 
-    if (maxForce) delete [] maxForce;
-  }
-
-
-  /** Adds the constraint to the appropriate dynamic system.  This function 
-   * must be called in order to activate the constraint for the first time
-   */
-  int addToSystem(void);
-
-  /** Removes the constraint from the dynamicSystem.  This should be 
-   * called before deleting the constraint. */
-  int removeFromSystem(void);
 
   //######################################################################
   // int dim(void) - returns the dimensionality of the constraint
@@ -451,6 +446,12 @@ public:
 
 /// base class for bilateral constraints
 class bconstraint : public constraint {
+ protected:
+  ~bconstraint(void) {
+    if (_hasNegLimit) delete [] _hasNegLimit;
+    if (minForce) delete [] minForce;
+  }
+
 public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(bconstraint);
   DECLARE_PARENT_CLASS(constraint);
@@ -460,10 +461,6 @@ public:
   bconstraint(void) { 
     cDotTol = BCDOT_TOL; 
     _hasNegLimit = NULL;
-  }
-  ~bconstraint(void) {
-    if (_hasNegLimit) delete [] _hasNegLimit;
-    if (minForce) delete [] minForce;
   }
   //######################################################################
   // virtual double computeStep(void) - computes step size that
@@ -587,6 +584,8 @@ public:
 class rigidClosure : public bconstraint {
   friend mechanism;
   friend dynamicSystem;
+ protected:
+  ~rigidClosure(void);
 
 public:
   link *l1, *l2;
@@ -603,7 +602,6 @@ public:
 
   rigidClosure::rigidClosure(link *L1, link *L2);
   rigidClosure::rigidClosure(link *L1);
-  ~rigidClosure(void);
 
   // inherited methods
   int dim(void) const { return 6; }
@@ -836,6 +834,7 @@ public:
 class tetherConstraint : public uconstraint {
 protected:
   vector coef;
+  ~tetherConstraint(void);
   
 public:
   link *l;
@@ -879,8 +878,6 @@ public:
   tetherConstraint(link *l, const triple &bodyPt, const triple &anchorPt,
 		   double *len = NULL, svScalar *lenDotDot = NULL);
 
-  /// destructor
-  ~tetherConstraint(void);
 
   // inherited methods
   int dim(void) const { return 1; }
@@ -930,6 +927,8 @@ public:
  </pre>
  */
 class contactConstraint : public uconstraint {
+ protected:
+  ~contactConstraint(void);
 public:
   link *l;                  
   triple xlink, xworld;     // link and world coords of contact point
@@ -962,7 +961,6 @@ public:
 		    const triple &xlink, const triple &cworld,
 		    const triple &n,
 		    double tol);
-  ~contactConstraint(void);
 
   // inherited methods
   int dim(void) const { return 1; }
@@ -1034,6 +1032,8 @@ public:
  *<p>
  */
 class frictionContact : public contactConstraint {
+ protected:
+  ~frictionContact(void);
 public:
   double muS, muD;             // static, dynamic coef. of friction
   double dx, dy;               // direction vector for frictional force
@@ -1063,8 +1063,6 @@ public:
 		  const triple &xlink, const triple &cworld,
 		  const triple &n, double tol);
 
-  /// destructor
-  ~frictionContact(void);
 
   virtual int normalForceidx(int i) const { return findex; }
 

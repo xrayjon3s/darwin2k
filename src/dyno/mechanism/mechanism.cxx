@@ -1182,15 +1182,17 @@ int mechanism::removeConstraintFromSystem(constraint *c) {
 int mechanism::deleteAllConstraints(void) {
   int i;
   int retval = 1;
+
+  if (!ds && numUConstraints() || numBConstraints()) {
+    logError("mechanism::deleteAllConstraints");
+    logPrintf("  no dynamicSystem, but mechanism has constraints\n");
+    logPrintf("  <internal error>\n");
+    return 0;
+  }
   
   for (i = 0; i < numUConstraints(); ) {
     uconstraint *c = getUConstraint(i);
-    if (c->inSystem) {
-      if (!c->removeFromSystem()) i++;
-    }
-    if (removeConstraint(c)) {
-      delete c;
-    } else {
+    if (!ds->deleteConstraint(c)) {
       logError("mechanism::deleteAllConstraints");
       logPrintf("  removeConstraint failed for uconstraint %s\n", 
 		c->className());
@@ -1200,12 +1202,7 @@ int mechanism::deleteAllConstraints(void) {
 
   for (i = 0; i < numBConstraints(); ) {
     bconstraint *c = getBConstraint(i);
-    if (c->inSystem) {
-      if (!c->removeFromSystem()) i++;
-    }
-    if (removeConstraint(c)) {
-      delete c;
-    } else {
+    if (!ds->deleteConstraint(c)) {
       logError("mechanism::deleteAllConstraints");
       logPrintf("  removeConstraint failed for bconstraint %s\n", 
 		c->className());

@@ -66,9 +66,9 @@ public:
    * this method is called by the evaluator and the parameters for
    * a given evComponent go in a section starting with:
    * <pre>
-    #evComponent<int>
-    char class[80] = "<classname>";
-    char label[80] = "<your_label>";
+    #evComponent{int}
+    char class[80] = "{classname}";
+    char label[80] = "{your_label}";
     int enabled = 1;
     ...
     </pre>
@@ -76,11 +76,11 @@ public:
    * ignored.  Any class-specific parameters follow the header given 
    * above.  Derived classes can override this method, but should 
    * call it in their own implementation. 
-   * @return 1 on success, 0 on failure
    *
    * The order in which setVariables() is called for all evComponents is 
    * the same as the order in which the evComponents occur in the p-file.
    *
+   * @return 1 on success, 0 on failure
    */
   virtual int readParams(paramParser *parser) { return 1; }
 

@@ -1,6 +1,6 @@
 //######################################################################
 //
-// dyno - dynamic simulation for rigid bodies
+// Gino - dynamic simulation for rigid bodies
 // Copyright (C) 2000 P. Chris Leger
 // 
 // This program is free software; you can redistribute it and/or
@@ -30,7 +30,7 @@
  * definitions.  
  * @doc This header contains definitions for the following classes: 
  * <ul>
- * <li> influence
+ * <li> dynoInfluence
  * <li> dofInfluence
  * <li> uniformField
  * <li> dampedSpring
@@ -40,15 +40,15 @@
  */
 
 //######################################################################
-// influence
+// dynoInfluence
 //######################################################################
 
 /** 
- * influence - an abstract base class for objects that apply forces/torques
+ * dynoInfluence - an abstract base class for objects that apply forces/torques
  * to mechanisms at each simulation time step, e.g. a spring or gravity
  * field.  influences can apply their forces through link::applyForce(),
  * by adding or subtracting to mech->T, or by directly modifying
- * link::Fext and link::Next.  influence::update is a virtual function
+ * link::Fext and link::Next.  dynoInfluence::update is a virtual function
  * that should be supplied by derived classes, and is called by 
  * dynamicSystem::computeAccelerationFromTorque each time step, after
  * the force accumulators (i.e. mech->T and link::Fext/Next) have been
@@ -58,16 +58,16 @@
  * is deleted.  To enforce this, the destructor is a protected method, so
  * influences cannot be created except by the new operator. 
  */
-class influence : public synObject {
+class dynoInfluence : public synObject {
   friend dynamicSystem;
 
 protected:
   /// protected constructor.  ds gets set by dynamicSystem::addInfluence
-  influence(void) { ds = NULL; active = 1; }
+  dynoInfluence(void) { ds = NULL; active = 1; }
 
   /// destructor
-  ~influence(void) {
-    if (ds) ds->removeInfluence(this);
+  ~dynoInfluence(void) {
+    if (ds) ds->deleteInfluence(this);
     ds = NULL;
   }
 
@@ -78,7 +78,7 @@ public:
   /// indicates whether the influece is currently active
   int active;
 
-  MAKE_ABSTRACT_COVER_FUNCTIONS(influence);
+  MAKE_ABSTRACT_COVER_FUNCTIONS(dynoInfluence);
   DECLARE_PARENT_CLASS(synObject);
   
   /// applies forces/torques to mechanism(s); should be supplied by subclasses
@@ -99,10 +99,10 @@ public:
  * This class, along with the dynoTimer, provide convenient hooks for
  * controller classes in user libraries.
  */
-class dofInfluence : public influence {
+class dofInfluence : public dynoInfluence {
  public:
   MAKE_COVER_FUNCTIONS(dofInfluence);
-  DECLARE_PARENT_CLASS(influence);
+  DECLARE_PARENT_CLASS(dynoInfluence);
 
   /// the mechanism 
   mechanism *mech;
@@ -134,10 +134,10 @@ class dofInfluence : public influence {
  * would correspond to a gravitational acceleration of 9.8m/s^2 acting 
  * in the -z direction.
  */
-class uniformField : public influence {
+class uniformField : public dynoInfluence {
 public:
   MAKE_COVER_FUNCTIONS(uniformField);
-  DECLARE_PARENT_CLASS(influence);
+  DECLARE_PARENT_CLASS(dynoInfluence);
 
   /// the direction and magnitude of the acceleration felt by each link
   triple acc;
@@ -162,10 +162,10 @@ public:
  * dampedSpring - a spring and dash-pot influence
  * FINISH
  */
-class dampedSpring : public influence {
+class dampedSpring : public dynoInfluence {
 public:
   MAKE_COVER_FUNCTIONS(dampedSpring);
-  DECLARE_PARENT_CLASS(influence);
+  DECLARE_PARENT_CLASS(dynoInfluence);
 
   /// position & velocity gains; force = kp*(dist-restLength) - kv*vel
   double kp, kv;
@@ -230,7 +230,7 @@ class dynoLimiter : public synObject {
 
   /// destructor
   ~dynoLimiter(void) {
-    if (ds) ds->removeLimiter(this);
+    if (ds) ds->deleteLimiter(this);
     ds = NULL;
   }
 
