@@ -18,7 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: constraint.cxx,v 1.57 2001/12/05 16:14:31 xrayjones Exp $
+// $Id: constraint.cxx,v 1.58 2001/12/05 16:15:21 xrayjones Exp $
+//
+// Change History:
+//   $Log: constraint.cxx,v $
+//   Revision 1.58  2001/12/05 16:15:21  xrayjones
+//   Adding Log tag
+//
 //
 //////////////////////////////////////////////////////////////////////
 
