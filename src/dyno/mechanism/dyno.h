@@ -1440,9 +1440,15 @@ public:
   int addLimiter(dynoLimiter *lim);
   int removeLimiter(dynoLimiter *lim);
 
+  /** adds a timer to the system.  
+   * The timer will be deleted by the system if it is not removed before
+   * the system is deleted. */
   int addTimer(dynoTimer *timer);
   int removeTimer(dynoTimer *timer);
 
+  /** adds a dynoComponent to the system.  
+   * The dynoComponent will be deleted by the system if it is not removed 
+   * before the system is deleted. */
   int addComponent(dynoComponent *comp);
   int removeComponent(dynoComponent *comp);
 
@@ -1560,6 +1566,7 @@ public:
   virtual int update(int &violated, int shortCircuit) = 0;
 };
 
+
 //######################################################################
 //
 // dynoTimer - 

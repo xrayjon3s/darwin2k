@@ -505,6 +505,8 @@ tetherConstraint::tetherConstraint(link *L,
 				   double *Len, svScalar *LenDotDot) {
   int i, j;
 
+  l = L;
+
   if (!l) {
     logError("tetherConstraint::tetherConstraint");
     logPrintf("  l is NULL! \n");
@@ -513,7 +515,6 @@ tetherConstraint::tetherConstraint(link *L,
     return;
   }
 
-  l = L;
   mech = l->mech;
   bodyPt = BodyPt;
   anchorPt = AnchorPt;

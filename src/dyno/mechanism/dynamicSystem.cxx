@@ -32,6 +32,14 @@ dynamicSystem::~dynamicSystem(void) {
   for (i = limiters.n-1; i >= 0; i--) {
     delete getLimiter(i);
   }
+
+  for (i = components.n-1; i >= 0; i--) {
+    delete getComponent(i);
+  }
+
+  for (i = timers.n-1; i >= 0; i--) {
+    delete getTimer(i);
+  }
 }
 
 int dynamicSystem::reset(void) {
@@ -866,7 +874,7 @@ int dynamicSystem::updateComponents(double CurrentTime, int &violated,
       retval = 0;
     }
     if (tempViolated < violated) violated = tempViolated;
-    if (shortCircuit && violated < 1) return retval;
+    if (shortCircuit && violated < 0) return retval;
   }
   
   return retval;
