@@ -24,14 +24,14 @@
 #define INCroverController_h
 
 #ifdef D2K_INTERNAL
-# include <controller.h>
+# include <jointController.h>
 #else
-# include <darwin2k/controller.h>
+# include <darwin2k/jointController.h>
 #endif
 
 class wheelModule;
 
-class roverController : public controller {
+class roverController : public jointController {
 public:
   enum { STOP = 0, DRIVE, TURN, ROTATE, SEEK_GOAL };
 

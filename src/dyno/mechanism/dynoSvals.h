@@ -27,8 +27,9 @@
 
 /*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
-/// @name dynoSvals.h - s-val classes and operators
-//@{
+/** @name dynoSvals.h - s-val classes and operators
+ * @doc s-val classes and operators
+ */
 
 // change the value of DYNO_SVAL_DEBUG to 1 if you want debugging checks
 // enabled (a bunch of printfs and a slight performance hit) or 0 if not
@@ -827,8 +828,6 @@ public:
   virtual void printExpr(void);
 };
 
-
-//@}
 
 #endif /* INCsvals_h */
 

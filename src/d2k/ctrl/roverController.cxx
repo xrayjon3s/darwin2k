@@ -35,9 +35,9 @@ static const char *controllerModeNames[] = {
 int roverController::init(configuration *Cfg) {
   int i;
 
-  if (!controller::init(Cfg)) {
+  if (!jointController::init(Cfg)) {
     logError("roverController::init");
-    logPrintf("  controller::init failed\n");
+    logPrintf("  jointController::init failed\n");
     return 0;
   }
   
@@ -51,13 +51,22 @@ int roverController::init(configuration *Cfg) {
     }
   }
 
+  ka = ka0*mass*abs(ev->gravity)/wheels.n;  
+  kv = kv0*mass*abs(ev->gravity)/wheels.n;
+  ks = ks0*mass*abs(ev->gravity)/wheels.n;
+
   for (i = 0; i < wheels.n; i++) {
-    getWheel(i)->getJoint()->checkSignChanges = 1;
+    joint *jt = getWheel(i)->getJoint();
+    jt->checkSignChanges = 1;
+
+    singleJointController *sjc = ctrl(jt);
+    sjc->kat = ka;
+    sjc->kvt = kv;
+    sjc->kp = 0.5*kv*kv;
+    sjc->kv = kv;
+    sjc->maxAcc = accMax;
   }
 
-  ka = ka0*mass/wheels.n;  
-  kv = kv0*mass/wheels.n;
-  ks = ks0*mass/wheels.n;
 
   lastCmd.resize(wheels.n);
   lastVel.resize(wheels.n);
@@ -66,8 +75,17 @@ int roverController::init(configuration *Cfg) {
 
   _maxDt = 0.1;
 
-  accCmd = 0;
-  Tcmd = 0;
+  computeVelocityCommand();
+
+  for (i = 0; i < wheels.n; i++) {
+    wheelModule *wm = getWheel(i);
+    joint *jt = wm->getJoint();
+    if (commandMode == STOP) {
+      ctrl(jt)->holdPosition();
+    } else {
+      ctrl(jt)->accelerateToVelocity(wheelCmdVel(i), accMax/wm->radius);
+    }
+  }
 
   return 1;
 }
@@ -154,6 +172,7 @@ int roverController::setVariables(const ptrList *taskParams) {
 //////////////////////////////////////////////////////////////////////
 int roverController::computeTorqueCommand(double currentTime,
 					  int &computedAcc) {
+  int i, retval;
   computeVelocityCommand();
 
   if (verboseLevel >= SO_DEBUG) {
@@ -161,24 +180,29 @@ int roverController::computeTorqueCommand(double currentTime,
     PRINT_VECTOR(wheelCmdVel);
   }
 
-  for (int i = 0; i < wheels.n; i++) {
-    double v = wheelCmdVel(i);
+  for (i = 0; i < wheels.n; i++) {
     wheelModule *wm = getWheel(i);
     joint *jt = wm->getJoint();
-    double a = (v - wm->getJoint()->vel(0))/tc;
-    if (a > accMax) a = accMax;
-    else if (a < -accMax) a = -accMax;
-
-    int idx = jt->offset - jt->mech->offset;
-    Tcmd(idx) = wm->radius*(ka*a + kv*v + copysign(ks, v));
-    if (Tcmd(idx)*wm->getJoint()->vel(0) < 0) Tcmd(idx) /= 2;
-    if (verboseLevel >= SO_DEBUG) {
-      logPrintf("  [%d] jt->vel(0): %.3f  a: %.3f\n", idx, jt->vel(0), a);
-      logPrintf("  ---> tcmd: %.5f\n", Tcmd(idx));
+    if (commandMode == STOP) {
+      ctrl(jt)->holdPosition();
+    } else {
+      ctrl(jt)->v = wheelCmdVel(i);
     }
   }
 
-  return 1;
+  retval = jointController::computeTorqueCommand(currentTime, computedAcc);
+
+  for (i = 0; i < wheels.n; i++) {
+    wheelModule *wm = getWheel(i);
+    joint *jt = wm->getJoint();
+    
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("  wheel %d: v = %f t = %f\n", i, wheelCmdVel(i),
+		Tcmd(ctrl(jt)->idx));
+    }
+  }
+
+  return retval;
 }
 
 

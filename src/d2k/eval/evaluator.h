@@ -52,6 +52,9 @@ class synDisplay;
 extern paramParser EVparser;
 
 /** @name evaluator.h - Class definitions for evaluator base class.
+ * @doc This header file (src/d2k/eval/evaluator.h) contains the definition
+ * for the evaluator class, which serves as a container and coordinator
+ * for configurations and simulation components.
  */
 
 /** base class for robot simulation and evaluation.  Evaluators perform

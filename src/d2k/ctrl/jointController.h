@@ -82,11 +82,20 @@ class singleJointController : public synObject {
   /// @name position & velocity mode gains & variables
   //@{
 
-  /// position, velocity, integral gains
-  double kp, kv, ki;   
+  /// proportional gain
+  double kp;
 
-  /// desired position, velocity	
-  double p, v;         
+  /// velocity gain
+  double kv;
+
+  /// integral gain
+  double ki;   
+
+  /// desired position
+  double p;
+
+  /// desired velocity
+  double v;         
 
   /// integral gain for velocity commands
   double kvi;          
@@ -112,8 +121,11 @@ class singleJointController : public synObject {
   /// @name trajectory mode gains & variables
   //@{
 
-  /// accel, velocity gains for trajectory following
-  double kat, kvt;     
+  /// acceleration gain for trajectory following
+  double kat;
+
+  /// velocity gain for trajectory following
+  double kvt;     
 
   /// desired accel for trajectory    (magnitude)
   double maxAcc;       

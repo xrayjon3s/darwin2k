@@ -418,6 +418,7 @@ int dynoContactor::makeContact(dynoContact *dc) {
     compliantContactForce *inf = 
       new compliantContactForce(dc->l, dc->xlink, dc->xcontact, dc->n,
 				dc->cdr1->kp, dc->cdr1->kv);
+    inf->verboseLevel = verboseLevel;
     ds->addInfluence(inf);
 
     dc->otherData = inf;
