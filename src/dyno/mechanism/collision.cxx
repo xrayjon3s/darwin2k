@@ -569,7 +569,7 @@ int dynoCollisionDetector::clearPairs(void) {
   return 1;
 }
 
-int dynoCollisionDetector::checkCollisions(void) {
+int dynoCollisionDetector::checkCollisions(int onlyFirst) {
   int i;
   double r1[3][3], r2[3][3];
   double t1[3], t2[3];
@@ -581,7 +581,7 @@ int dynoCollisionDetector::checkCollisions(void) {
   for (i = 0; i < pairs->n; i++) {
     cdPair *p = getPair(i);
     
-    if (!p->o1->active || !p->o2->active) continue;
+    if (!(p->flags & CHECK_ONLY) || !p->o1->active || !p->o2->active) continue;
 
     p->o1->getPose(r1, t1);
     p->o2->getPose(r2, t2);
@@ -592,6 +592,7 @@ int dynoCollisionDetector::checkCollisions(void) {
 	     p->o1->name, p->o2->name);
     }
     numCollisions += RAPID_num_contacts;
+    if (RAPID_num_contacts && onlyFirst) break;
   }
 
   return numCollisions;

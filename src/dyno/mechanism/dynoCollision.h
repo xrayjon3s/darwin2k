@@ -157,10 +157,17 @@ public:
   virtual void getPose(matrix &r, triple &t);
 };
 
+enum dynoCollisionOperation { NONE = 0, 
+			      CHECK_OBSTACLE_COLLISION = 1,
+			      CHECK_LINK_COLLISIONS = 2,
+			      COMPUTE_OBSTACLE_CONTACTS = 4 
+};
+
 /// a pair of objects that should be checked for collisions
 class cdPair {
 public:
   cdObject *o1, *o2;
+  dynoCollisionOperation flags;
 
   cdPair(cdObject *O1 = NULL, cdObject *O2 = NULL) { o1 = O1; o2 = O2; }
 };
@@ -244,7 +251,7 @@ public:
 
   /** computes the number of colliding polyhedra and stores it in
    * numCollisions. */
-  int checkCollisions(void);
+  int checkCollisions(int onlyFirst = 0);
 
   /** returns a list of cdObjectIntersections for each pair of intersectin
    * objects, or NULL if no intersections were found */

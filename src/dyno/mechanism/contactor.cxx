@@ -286,7 +286,7 @@ int dynoContactor::removeObject(cdRecord *rec) {
 //
 //######################################################################
 
-int dynoContactor::computeContacts(int shortCircuit) {
+int dynoContactor::computeContacts(int shortCircuit, int detectOnly) {
   int i, j, k;
   int retval = 1;
   ptrList *patches = NULL;
