@@ -20,7 +20,8 @@ double initQK = 0.0;
 
 
 #libraries
-char plugin0[80] = "ff";
+char plugin0[80] = "path";
+char plugin1[80] = "ff";
 char auxFunc0[80] = "glDisplayInit";
 
 #synIvDisplay

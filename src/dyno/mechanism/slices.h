@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: slices.h,v 1.8 2003/02/12 01:44:07 xrayjones Exp $
+//   $Id: slices.h,v 1.9 2003/03/01 18:09:56 xrayjones Exp $
 //
 // Change history:
 //   $Log: slices.h,v $
+//   Revision 1.9  2003/03/01 18:09:56  xrayjones
+//   New release
+//
 //   Revision 1.8  2003/02/12 01:44:07  xrayjones
 //   Added dependent include files
 //
@@ -136,11 +139,11 @@ inline void mmultAccumC6(matrix &result, matrix &m1, matrix &m2);
 #define PRINT_SMATRIX(m) {logPrintf("%s: \n", #m); m.print(); logPrintf("\n");}
 #define LPRINT_SMATRIX(m) {logPrintf("%s: \n", #m); m.print(9); logPrintf("\n");}
 
-inline matrixSlice* newMatrixSlice(int n, int c0 = 0) {
+inline matrixSlice* newMatrixSlice(int n, int c0) {
   return matrixSlice::newMatrixSlice(n, c0);
 }
 
-inline matrixSlice* newMatrixSlice(matrix *m, int c0 = 0) {
+inline matrixSlice* newMatrixSlice(matrix *m, int c0) {
   return matrixSlice::newMatrixSlice(m, c0);
 }
 
