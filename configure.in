@@ -40,6 +40,7 @@ AM_CONDITIONAL(D2KGTKGL, test "$enable_gtk")
 dnl --- Figure-out how to use XFORMS, if it is available --
 if test -z "$GLULIB" -o x$enable_xforms '=' xno; then
     AC_MSG_WARN(Not building display targets: they require xforms + GL + GLU)
+    enable_xforms=''
 else
 dnl macro D2K_PATH_XFORMS is defined in acinclude.m4
     D2K_PATH_XFORMS
