@@ -418,7 +418,7 @@ int test10(void) {
 
   simpleJointConstraint *sjc = new simpleJointConstraint(g_jt1,
 							 g_jt2,
-							 0, 0, 1); 
+							 0, 0, -1); 
   if (!ds->addObject(sjc)) {
     logError("test10");
     logPrintf("  failed to add simpleJointContraint\n");

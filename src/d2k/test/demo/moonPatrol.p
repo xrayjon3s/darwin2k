@@ -5,6 +5,8 @@ double dynoJointVelTol = 0.05;
 int lowDetailTubeNumSides = 12;
 int collisionVerboseLevel = 0;
 int gldispVerboseLevel = 2;
+int useFeatherstone = 1;
+int useFeatherstoneConstraints = 1;
 
 int lowDetailDisplay = 0;
 double kp = 10000.0;
@@ -55,7 +57,7 @@ float backgroundB = 0.8;
 
 #d2kSimulator
 int useDisplay = 1;
-int verboseLevel = 0;
+int verboseLevel = 2;
 int numComponents = 2;
 double maxRealtime = 120.0;
 double simTimeout = 15.0;  
@@ -102,3 +104,4 @@ char terrainFilename[80] = "randTerrain2";
 #component2
 char class[80] = "glDisplayHook";
 char label[80] = "masterDisplay";
+int enabled = 0;

@@ -1,8 +1,8 @@
 char evalType[80] = "d2kSimulator";
 char componentDBFilename[80] = "componentDB";
-int useFeatherstone = 0;
-int useFeatherstoneConstraints = 0;
-int addJointLimitConstraints = 0;
+int useFeatherstone = 1;
+int useFeatherstoneConstraints = 1;
+int addJointLimitConstraints = 1;
 int mechVerboseLevel = 0;
 int dynamicVerboseLevel = 0;
 
@@ -75,7 +75,7 @@ double kp = 10;
 double kd = 0;
 int alwaysUpdate = 1;
 int verboseLevel = 0; 
-double maxDt = 0.005;
+double maxDt = 0.03;
 
 #component1
 char class[80] = "terrainModel";
@@ -98,8 +98,8 @@ int lockPrismaticJoints = 0;
 #component3
 char class[80] = "hexDemoStuff";
 int enabled = 1;
-double kp = 15000.0;
-double kv = 50.0;  
+double kp = 2000.0;
+double kv = 0.0;  
 
 #component4
 char class[80] = "glDisplayHook";

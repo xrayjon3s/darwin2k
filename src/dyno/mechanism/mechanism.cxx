@@ -19,12 +19,12 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.95 2002/03/17 05:12:15 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.96 2002/03/17 20:31:59 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
-//   Revision 1.95  2002/03/17 05:12:15  xrayjones
-//   Fixed bugs
+//   Revision 1.96  2002/03/17 20:31:59  xrayjones
+//   Featherstone stuff seems to be working (really! I mean it this time!)
 //
 //   Revision 1.94  2002/03/17 00:02:34  xrayjones
 //   Fixed memory bugs
@@ -3832,22 +3832,23 @@ int mechanism::computeAccelerationsF(link *l) {
 	// K = s*s'
 	outerProduct6(K, jt->s, jt->st);
 	
-	// K = s*s' / (s'*I*s)
+	// K = -s*s' / (s'*I*s)
 	mDiv6(K, -child->sIs);
 
-	// child->H = -K*child->F
+	// child->H = K*child->F
 	mmult(child->H, K, child->F);
+      }
 
-	// child->H = U*this->H - K*child->F
-	// (skipping any blocks not in F)
-	mmultAccum(child->H, U, l->H, 0); // was 1
+      // child->H = U*this->H + K*child->F
+      mmultAccum(child->H, U, l->H, 0); 
 
-	if (verboseLevel >= SO_DEBUG) {
-	  LPRINT_MATRIX(U);
-	  LPRINT_MATRIX(K);
-	  LPRINT_SMATRIX(child->H);
-	}
-      } else child->H.clear();
+      if (verboseLevel >= SO_DEBUG) {
+	LPRINT_MATRIX(U);
+	LPRINT_MATRIX(K);
+	LPRINT_SMATRIX(child->H);
+      }
+
+      // used to clear child->H if child->F was 0
     }
     computeAccelerationsF(child);
   }
@@ -3917,6 +3918,15 @@ int mechanism::computeDynamicsF(void) {
     (*systemAcc)(offset+3) = root->sa(0);
     (*systemAcc)(offset+4) = root->sa(1);
     (*systemAcc)(offset+5) = root->sa(2);
+
+    if (constraintsActive) {
+      tempResult.negate();
+      mmult(root->H, tempResult, root->F);
+      if (verboseLevel >= SO_DEBUG) {
+	LPRINT_SMATRIX(root->H);
+	LPRINT_SMATRIX(root->F);
+      }
+    }
   }
 
   if (!computeAccelerationsF(root)) {
@@ -3984,17 +3994,17 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
     }
   } else {
     // no parent; just compute da
-    if (baseType == FREE_BASE && l->F.ncols > 0) {
-      mvMult(da, l->F, f);
+    if (baseType == FREE_BASE) {
+      mvMult(da, l->H, f);
       if (verboseLevel >= SO_DEBUG) {
 	PRINT_VECTOR(da);
       }
-      (*systemAcc)(offset) += da(0);
-      (*systemAcc)(offset+1) += da(1);
-      (*systemAcc)(offset+2) += da(2);
-      (*systemAcc)(offset+3) += da(3);
-      (*systemAcc)(offset+4) += da(4);
-      (*systemAcc)(offset+5) += da(5);
+      (*systemAcc)(offset) += da(3);
+      (*systemAcc)(offset+1) += da(4);
+      (*systemAcc)(offset+2) += da(5);
+      (*systemAcc)(offset+3) += da(0);
+      (*systemAcc)(offset+4) += da(1);
+      (*systemAcc)(offset+5) += da(2);
     } else {
       da = 0;
     } 
@@ -4086,17 +4096,17 @@ int mechanism::applyImpulseF(const vector &imp, link *l,
   } else {
 
     // no parent; just compute dv
-    if (baseType == FREE_BASE && l->F.ncols > 0) {
-      mvMult(dv, l->F, imp);
+    if (baseType == FREE_BASE) {
+      mvMult(dv, l->H, imp);
       if (verboseLevel >= SO_DEBUG) {
 	PRINT_VECTOR(dv);
       }
-      (*systemVel)(offset+0) += dv(0);
-      (*systemVel)(offset+1) += dv(1);
-      (*systemVel)(offset+2) += dv(2);
-      (*systemVel)(offset+3) += dv(3);
-      (*systemVel)(offset+4) += dv(4);
-      (*systemVel)(offset+5) += dv(5);
+      (*systemVel)(offset+0) += dv(3);
+      (*systemVel)(offset+1) += dv(4);
+      (*systemVel)(offset+2) += dv(5);
+      (*systemVel)(offset+3) += dv(0);
+      (*systemVel)(offset+4) += dv(1);
+      (*systemVel)(offset+5) += dv(2);
     } else {
       dv = 0;
     } 

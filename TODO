@@ -3,6 +3,7 @@ Priority:
 - fix payload stuff
 - more dynamic lib docs
 - Complete featherstone stuff:
+  - check free-flying base stuff
   - handle constant terms in accel equations
   - handle locked joints
   - write constraint jacobian functions
