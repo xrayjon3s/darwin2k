@@ -396,8 +396,12 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
   vector *vtemp;
   int violated = 0;
   int origViolated = 0;
-  int checkTimers = 0;
   int takeOneStep = 0;
+  // checkTimers = 0 - don't call ds->checkTimers at all
+  //             = 1 - take one small step, then call checkTimers
+  //             = 2 - take two steps, call checkTimers, and restore lastDt
+  //             = 3 - call checkTimers but don't mess with lastDt
+  int checkTimers = 0;
 
   if (nextTimerUpdate < 0) {
     ds->checkTimers(currentTime, nextTimerUpdate);
@@ -411,8 +415,10 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
     takeOneStep = 0;
 
     tr = dt - elapsed;
-    if (fabs(tr) < 1e-5 && totalSteps > 0) return elapsed;
-    checkTimers = 0;
+    if (tr < minDt && totalSteps > 0) return elapsed;
+
+    // by default, call checkTimers() after taking both steps
+    checkTimers = 3;
     
     ////////////////////////////////////////
     // compute the time step
@@ -594,10 +600,14 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
 
       lastDt *= ratio;
       lastMeasuredDt = lastDt;
+      saveDt = lastDt;
     } else {
       // had an interruption; go ahead and switch back to the
       // last timestep whose error we computed
-      if (lastMeasuredDt > 0) lastDt = lastMeasuredDt;
+      if (lastMeasuredDt > 0) {
+	lastDt = lastMeasuredDt;
+	saveDt = lastMeasuredDt;
+      }
     }
     totalSteps++;
     numTotalSteps++;

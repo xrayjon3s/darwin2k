@@ -27,7 +27,6 @@
 #include <dynoSvals.h>
 #include <dynoSvOps.h>
 
-const int linkNumCells = 2000;
 const int linkMinCells = 5;
 
 class intersection {

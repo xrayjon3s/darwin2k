@@ -219,6 +219,25 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
 #ifdef DEBUG
   logPrintf("Number of parts: %d\n", parts->n);
 #endif
+  if (!root) {
+    logError("assembly::connectParts");
+    logPrintf("  root was not set.\n");
+    return NULL;
+  }
+  if (root->as == NULL) {
+    logError("assembly::connectParts");
+    logPrintf("  root->as is NULL; this probably means that the\n");
+    logPrintf("  root part was not added to the assembly.\n");
+    return NULL;
+  }
+
+  if (root->as != this) {
+    logError("assembly::connectParts");
+    logPrintf("  root->as (%p) does not equal this assembly (%p)\n",
+	      root->as, this);
+    logPrintf("  make sure all parts are added to the correct assembly.\n");
+    return NULL;
+  }
   for (i = 0; i < parts->n; i++) {
     p = getPart(i);
     if (p->as != this) {

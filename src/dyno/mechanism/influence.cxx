@@ -34,7 +34,7 @@ int dofInfluence::apply(void) {
     mech->acc += *Tcmd;
   }
 
-  if (verboseLevel >= SO_DEBUG) {
+  if (verboseLevel >= SO_ULTRASPEW) {
     logPrintf("dofInfluence: ");
     PRINT_VECTOR(*Tcmd);
   }
@@ -44,7 +44,7 @@ int dofInfluence::apply(void) {
 int uniformField::apply(void) {
   int i, j;
 
-  if (verboseLevel >= SO_DEBUG) {
+  if (verboseLevel >= SO_ULTRASPEW) {
     logPrintf("  uniformField: applying ");
     PRINT_TRIPLE(acc);
   }

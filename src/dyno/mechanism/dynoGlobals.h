@@ -10,6 +10,7 @@ extern int svalVerboseLevel;
 extern int solverVerboseLevel;
 extern int dsVerboseLevel;  // for dynamicSystems
 extern double dynoJointVelTol;
+extern int linkNumCells;              // # cells to use in computing inertia
 
 //////////////////////////////////////////////////////////////////////
 //

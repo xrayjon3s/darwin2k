@@ -67,6 +67,7 @@ double MECHpartConnectionDist = -1;
 double MECHmoduleConnectionDist = -1;
 double MECHjointConnectionDist = -1;
 int addDisplayPolys = 0;
+int linkNumCells = 2000;
 
 
 //////////////////////////////////////////////////////////////////////
@@ -106,6 +107,8 @@ int parseGlobals(paramParser *p) {
   p->QGET_DOUBLE(dynoJointVelTol);
 
   p->QGET_INT(addDisplayPolys);
+  p->QGET_INT(linkNumCells);
+  if (linkNumCells < 2000) linkNumCells = 2000;
 
   return 1;
 }

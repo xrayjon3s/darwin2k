@@ -2006,6 +2006,11 @@ public:
   /// indicates whether the timer is active (1) or not (0)
   int active;
 
+  /** indicates that the timer should always be called after a simulation
+   * time step.  nextTime is used as an upper limit on the amount of time
+   * between calls */
+  int alwaysUpdate;
+
   /** the desired time between steps.  subclasses or callbacks can
    * change the value of dt, and doAction will compute the next 
    * time at which the timer will be called. */

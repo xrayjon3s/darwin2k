@@ -956,7 +956,8 @@ int dynamicSystem::checkTimers(double CurrentTime, double &nextTime) {
       if (verboseLevel >= SO_DEBUG) {
 	logPrintf("timer %d %p active\n", i, timer);
       }
-      if (timer->nextTime <= _currentTime + tickLength*0.5) {
+      if (timer->alwaysUpdate ||
+	  timer->nextTime <= _currentTime + tickLength*0.5) {
 	retval &= timer->doAction(_currentTime, action);
 	if (action == dynoTimer::DELETE) {
 	  delete timer;
@@ -969,7 +970,7 @@ int dynamicSystem::checkTimers(double CurrentTime, double &nextTime) {
       }
       if (timer->nextTime < _currentTime) {
 	logWarning("dynamicSystem::checkTimers");
-	logPrintf("  dynoTimer %p's nextTime (%.4f) is < _currentTime (%.4f)\n",
+	logPrintf("  dynoTimer %p's nextTime (%.4f) is < currentTime (%.4f)\n",
 		  timer, timer->nextTime, _currentTime);
       }	
   
