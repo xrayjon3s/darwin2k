@@ -18,6 +18,15 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
+// CVS ID:
+//   $Id: modLocal.h,v 1.7 2001/12/12 22:49:27 xrayjones Exp $
+//
+// Change history:
+//   $Log: modLocal.h,v $
+//   Revision 1.7  2001/12/12 22:49:27  xrayjones
+//   Adding log/id info to headers
+//
+//
 //////////////////////////////////////////////////////////////////////
 
 #ifndef INCmodLocal_h

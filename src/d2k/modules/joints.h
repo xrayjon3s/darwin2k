@@ -18,6 +18,15 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
+// CVS ID:
+//   $Id: joints.h,v 1.10 2001/12/12 22:49:27 xrayjones Exp $
+//
+// Change history:
+//   $Log: joints.h,v $
+//   Revision 1.10  2001/12/12 22:49:27  xrayjones
+//   Adding log/id info to headers
+//
+//
 //////////////////////////////////////////////////////////////////////
 
 #ifndef INCjoints_h

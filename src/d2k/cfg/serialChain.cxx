@@ -18,6 +18,15 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
+// CVS ID:
+//   $Id: serialChain.cxx,v 1.19 2001/12/12 22:49:27 xrayjones Exp $
+//
+// Change history:
+//   $Log: serialChain.cxx,v $
+//   Revision 1.19  2001/12/12 22:49:27  xrayjones
+//   Adding log/id info to headers
+//
+//
 //////////////////////////////////////////////////////////////////////
 
 #include <cfgLocal.h>

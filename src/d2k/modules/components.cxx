@@ -18,6 +18,15 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
+// CVS ID:
+//   $Id: components.cxx,v 1.26 2001/12/12 22:49:27 xrayjones Exp $
+//
+// Change history:
+//   $Log: components.cxx,v $
+//   Revision 1.26  2001/12/12 22:49:27  xrayjones
+//   Adding log/id info to headers
+//
+//
 //////////////////////////////////////////////////////////////////////
 
 #define D2K_INTERNAL
