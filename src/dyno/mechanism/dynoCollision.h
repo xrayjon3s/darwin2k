@@ -310,11 +310,12 @@ typedef int (userContactCB)(void *userData, cdObjectIntersection *cdoi);
  * change in the future to use enumerated material types and a lookup
  * table for friction coefficients versus pairs of materials. */
 class dynoContactor : public dynoComponent {
-protected:
+ protected:
   ptrList recs;
   ptrList objects;
   ptrList newContacts;
-public:
+ public:
+
 
   MAKE_COVER_FUNCTIONS_NO_CONS(dynoContactor);
   DECLARE_PARENT_CLASS(dynoComponent);
@@ -421,6 +422,12 @@ public:
 
   /// returns the i'th contact
   dynoContact *getContact(int i) { return (dynoContact *)contacts(i); }
+
+  /// returns the number of cdRecords
+  int numRecords(void) const { return recs.n; };
+
+  /// returns the ith cdRecord
+  cdRecord *getRecord(int i) { return (cdRecord *)recs(i); }
   
 protected:
   int findExistingContact(dynoContact *dc);

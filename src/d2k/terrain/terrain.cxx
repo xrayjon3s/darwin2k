@@ -51,6 +51,7 @@ int terrainModel::evInit(evaluator *Ev) {
 }
 
 int terrainModel::init(configuration *Cfg) {
+  int i;
   int retval = 1;
 
   if (!evComponent::init(Cfg)) {
@@ -71,7 +72,21 @@ int terrainModel::init(configuration *Cfg) {
   dc->verboseLevel = verboseLevel;
   dc->tol = tol;
 
-  for (int i = 0; i < cfg->numEndPoints(); i++) {
+  terrainRecs.clear();
+
+  for (i = 0; i < dc->cd->obstacles->n; i++) {
+    cdObject *obj = (cdObject *)(dc->cd->obstacles->list[i]);
+    if (IS_OF_TYPE(obj, cdPolyhedronObstacle, 1)) {
+      for (int j = 0; j < dc->numRecords(); j++) {
+	cdRecord *cdr = dc->getRecord(i);
+	if (cdr->o == obj) {
+	  terrainRecs.addPtr(cdr);
+	}
+      }
+    }
+  }
+
+  for (i = 0; i < cfg->numEndPoints(); i++) {
     if (IS_OF_TYPE(cfg->getEndPoint(i)->tool, locomotorModule, 1)) {
       locomotorModule *lm = (locomotorModule *)(cfg->getEndPoint(i)->tool);
       if (!lm->addContactInfo(dc)) {

@@ -32,6 +32,12 @@ class footModule;
 class wheelModule;
 class dynoContactor;
 
+#ifdef D2K_INTERNAL
+#include <dynoCollision.h>
+#else
+#include <darwin2k/dynoCollision.h>
+#endif
+
 //////////////////////////////////////////////////////////////////////
 // terrainModel - virtual base class for models of terrain
 //   interactions: looks for a collisionDetector with label
@@ -44,6 +50,7 @@ public:
   int checkViolations;
   int useEndPoints;
   char terrainFilename[200];
+  ptrList terrainRecs;
 
   MAKE_COVER_FUNCTIONS(terrainModel);
   DECLARE_PARENT_CLASS(evComponent);
@@ -56,6 +63,14 @@ public:
   virtual int init(configuration *Cfg);
   virtual int cleanup(void);
   virtual int readParams(paramParser *parser);
+
+  cdPolyhedronObstacle *getTerrainObj(int i) {
+    return getTerrainRec(i)->o;
+  }
+  
+  cdRecord *getTerrainRec(int i) {
+    return (cdRecord *)terrainRecs(i);
+  }
 };
 
 

@@ -17,7 +17,7 @@ int lowDetailTubeNumSides = 12;
 int collisionVerboseLevel = 0;
 int gldispVerboseLevel = 2;
 
-double displayDt = 0.05;
+double displayDt = 0.06;
 int lowDetailDisplay = 0;
 double kp = 10000.0;
 double kv = 1000.0;  
@@ -27,9 +27,9 @@ int ticksPerSecond = 100;
 char solverContext[100] = "rungeKutta4";
 
 #rungeKutta4
-double maxDt = 0.02;
+double maxDt = 0.03;
 double minDt = 1e-5;
-double tol = 5e-4;
+double tol = 5e-3;
 int maxSteps = 10;
 int verboseLevel = 1;
 

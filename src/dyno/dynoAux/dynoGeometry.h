@@ -152,11 +152,16 @@ assembly *makeTelescopingTube(synObject *owner,
 part *createDiscPart(double radius, double thickness, double density,
 		     int numFacets, const float *color,
 		     int includeLowDetail = 0);
+mpoly *createSphere(double radius, double density,
+		    int numRings, int numFacets, 
+		    const float *color1,
+		    const float *color2);
 /// creates a sphere.  The sphere has one connector at (0, 0, radius)
 part *createSpherePart(double radius, double density,
 		       int numRings, int numFacets, 
 		       const float *color1,
-		       const float *color2);
+		       const float *color2,
+		       int includeLowDetailBPoly = 0);
 mpoly *extrudePolygon(int n, triple *pts, const triple &v,
 		      double density, const float *color,
 		      int computeNormals);

@@ -343,9 +343,9 @@ part *createDiscPart(double radius, double thickness, double density,
   return wheel;
 }
 
-part *createSpherePart(double radius, double density,
-		       int numRings, int numFacets, const float *color1,
-		       const float *color2) {
+mpoly *createSphere(double radius, double density,
+		    int numRings, int numFacets, const float *color1,
+		    const float *color2) {
   int i, j;
   double theta, phi, z, r2;
 
@@ -391,8 +391,22 @@ part *createSpherePart(double radius, double density,
   poly->faces = f;
   poly->density = density;
 
+  return poly;
+}
+
+part *createSpherePart(double radius, double density,
+		       int numRings, int numFacets, const float *color1,
+		       const float *color2, int includeCoarseBPoly) {
   part *wheel = new part;
+  mpoly *poly = createSphere(radius, density, numRings, numFacets,
+			     color1, color2);
   wheel->addMPoly(poly);
+  
+  if (includeCoarseBPoly) {
+    poly = createSphere(radius, density, 5, 8,
+			color1, color2);
+    wheel->addBPoly(poly);
+  }
 
   connector *c = new connector(wheel);
   c->frame = tmatrix(0, 0, 0, 0, 0, radius);
