@@ -5,10 +5,10 @@ char componentDBFilename[80] = "p/ssSimp/ssDB";
 
 int numComponents = 6;
 
-double maxRealtime = 120.0; 
+double maxRealtime = 20.0; 
 int startPaused = 1;
 double dt = 0.1;
-double simTimeout = 60.0;
+double simTimeout = 30.0;
 int recordFrames = 0;
 char animBaseName[80] = "/usr/tmp/dynAnim";
 int newEvComponentSpec = 1;
