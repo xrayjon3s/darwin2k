@@ -418,10 +418,12 @@ protected:
   }
 
   virtual int resize(int newSize) {
+    int retval;
     if (s && s->n != newSize) {
-      s->resize(newSize);
+      retval = s->resize(newSize);
     }
-    return svTriple::resize(newSize);
+    retval |= svTriple::resize(newSize);
+    return retval;
   }
 };
 
@@ -457,7 +459,8 @@ public:
 #endif
       s->unref(); 
     }
-    s = NULL; myMem = 0; max = n = 0;
+    s = NULL; myMem = 0; max = n = 0; flags = NULL;
+    vars = NULL; vcnt = 0;
     return *this;
   }
 
@@ -480,7 +483,7 @@ public:
       vars = s->vars;
       vcnt = s->vcnt;
     }
-    computeVars();
+    // computeVars();  removed 4/14
     return retval;
   }
 

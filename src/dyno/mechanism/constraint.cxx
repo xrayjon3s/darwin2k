@@ -71,7 +71,7 @@ constraint::constraint(void) {
 }
 
 constraint::~constraint(void) {
-  if (otherMechs) delete [] otherMechs;
+  if (otherMechs) delete otherMechs;
   if (_hasPosLimit) delete [] _hasPosLimit; 
   if (maxForce) delete [] maxForce;
 
@@ -1337,9 +1337,6 @@ limitConstraint::limitConstraint(joint *Jt, int Jdim) {
   jt = Jt;
   jdim = Jdim;
   mech = jt->mech;
-  gindex = jt->offset + jdim;
-  coef.resize(mech->systemDOFs+1);
-  coef = 0;
   C.resize(1);
   Cdot.resize(1);
   resizeJacobian();
@@ -1357,6 +1354,20 @@ void limitConstraint::print(int printVal) {
   logPrintf("joint %d->val(%d) >= %g, <= %g\n",
 	    jt->idx, jdim, jt->min(jdim), jt->max(jdim));
   logPrintf("	(active = %d, sense = %d)\n", active, sense);
+}
+
+int limitConstraint::createConstraintEquations(void) {
+  gindex = jt->offset + jdim;
+  coef.resize(mech->systemDOFs+1);
+  coef = 0;
+  return 1;
+}
+
+int limitConstraint::resize(int newSize) {
+  gindex = jt->offset + jdim;
+  coef.resize(newSize+1);
+  coef = 0;
+  return 1;
 }
 
 int limitConstraint::eval(int onlyConst) {
@@ -1645,8 +1656,6 @@ jointStictionConstraint::jointStictionConstraint(joint *Jt, int Fmax,
   mech = jt->mech;
   jdim = Jdim;
   fmax = Fmax;
-  gindex = jt->offset + jdim;
-  coef.resize(mech->systemDOFs+1);
   C.resize(1);
   Cdot.resize(1);
   resizeJacobian();
@@ -1663,6 +1672,20 @@ jointStictionConstraint::jointStictionConstraint(joint *Jt, int Fmax,
   maxForce[0] = fmax;
   minForce[0] = -fmax;
 }
+
+int jointStictionConstraint::createConstraintEquations(void) {
+  gindex = jt->offset + jdim;
+  coef.resize(mech->systemDOFs+1);
+  return 1;
+}
+
+int jointStictionConstraint::resize(int newSize) {
+  gindex = jt->offset + jdim;
+  coef.resize(newSize+1);
+  return 1;
+}
+
+
 
 void jointStictionConstraint::print(int printVal) {
   logPrintf("	active = %d\n", active);
@@ -1713,9 +1736,6 @@ simpleJointConstraint::simpleJointConstraint(joint *J1, joint *J2,
   jdim1 = Jdim1;
   jdim2 = Jdim2;
 
-  gindex1 = j1->offset + jdim1;
-  gindex2 = j2->offset + jdim2;
-
   tol = 0;
   if (j1->useLimits(jdim1)) {
     tol = 1e-4*(j1->max(jdim1) - j1->min(jdim1));
@@ -1739,13 +1759,27 @@ simpleJointConstraint::simpleJointConstraint(joint *J1, joint *J2,
     a0 = j2->pos(jdim2) + j1->pos(jdim1);
   }
 
-  coef.resize(mech->systemDOFs+1);
-  coef = 0;
   C.resize(1);
   Cdot.resize(1);
   C = 0;
   Cdot = 0;
   resizeJacobian();
+}
+
+int simpleJointConstraint::createConstraintEquations(void) {
+  gindex1 = j1->offset + jdim1;
+  gindex2 = j2->offset + jdim2;
+  coef.resize(mech->systemDOFs+1);
+  coef = 0;
+  return 1;
+}
+
+int simpleJointConstraint::resize(int newSize) {
+  gindex1 = j1->offset + jdim1;
+  gindex2 = j2->offset + jdim2;
+  coef.resize(newSize+1);
+  coef = 0;
+  return 1;
 }
 
 void simpleJointConstraint::print(int printVal) {

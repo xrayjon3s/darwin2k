@@ -32,10 +32,10 @@ void setflags(char *flags, int n) {
 }
 
 int svAtom::computeVars(void) {
+  int last;
   vcnt = 0;
 
   for (int i = 0; i < n; i++) {
-    int last;
     if (flags[i]) {
       if (vcnt == 0) {
 	vars[vcnt++] = i;
@@ -63,21 +63,23 @@ int svAtom::checkFlags(void) {
   for (i = 0; i < n; i++) {
     if (flags && flags[i]) break;
   }
+#if 0
   if (i == n) {
     logError("svAtom::checkFlags");
     printName();
     logPrintf(" - no flags set!\n");
   }
+#endif
   int j = 0;
   for (i = 0; vars[i] >= 0 && i < n; i++) {
     j += vars[i];
-    if (j >= n) {
+    if (j >= n || j < 0) {
       logError("svAtom::checkFlags");
       printName();
       logPrintf("  bad var[%d] -> %d (>= %d)\n", j, vars[i], n);
       error = 1;
       continue;
-    }
+    } 
     if (!flags[j]) {
       logError("svAtom::checkFlags");
       printName();
@@ -115,6 +117,7 @@ svScalar::svScalar(int N) {
     vars = new int[N+1];
     bzero(v, n*sizeof(double));
     bzero(flags, n*sizeof(char));
+    bzero(vars, (n+1)*sizeof(int));
     myMem = 1;
   } else {
     v = NULL;
@@ -126,7 +129,10 @@ svScalar::svScalar(int N) {
 
 svScalar::~svScalar(void) {
   if (myMem) {
-    if (v) delete [] v;
+    if (v) {
+      //logPrintf("svScalar::~svScalar:: deleting %p (v)\n", v);
+      delete [] v;
+    }
   }
   n = -1;
   v = NULL;
@@ -170,9 +176,11 @@ int svScalar::resize(int newSize) {
       bzero(newV, newSize*sizeof(double));
       if (v) {
 	bcopy(v, newV, n*sizeof(double));
-	delete [] v;
+	//logPrintf("svScalar::resize: deleting %p (v)\n", v);
+	// delete [] v;  
       }
       v = newV;
+      //logPrintf("svScalar::resize: allocating v = %p\n", newV);
       
       char *newFlags = new char[newSize];
       int *newVars = new int[newSize+1];
@@ -182,8 +190,12 @@ int svScalar::resize(int newSize) {
 
       if (flags) {
 	bcopy(flags, newFlags, n*sizeof(char));
-	delete [] flags;
+	//logPrintf("svScalar::resize: deleting %p (flags)\n", flags);
+	//delete [] flags;
+      }
+      if (vars) {
 	delete [] vars;
+	//logPrintf("svScalar::resize: deleting %p (vars)\n", vars);
       }
       flags = newFlags;
       vars = newVars;
@@ -195,6 +207,13 @@ int svScalar::resize(int newSize) {
   }
   
   n = newSize;
+
+#if DYNO_SVAL_CHECKS
+  if (!checkFlags()) {
+    return retval;
+  }
+#endif
+
 
   return retval;
 }
@@ -240,6 +259,7 @@ svTriple::svTriple(int N) {
 
 svTriple::~svTriple(void) {
   if (myMem && n > 0) {
+    //logPrintf("svTriple::~svTriple: deleting %p (v[0])\n", v[0]);
     delete [] v[0];  // other v's are pointers into same mem
   }
   n = -1;
@@ -250,6 +270,8 @@ int svTriple::resize(int newSize) {
 
   if (newSize > max) {
     if (myMem) {
+      logPrintf("\nsvTriple::resize\n");
+      printFlags();
       // need to reallocate arrays
       double *newV = new double[newSize*3];
       bzero(newV, 3*newSize*sizeof(double));
@@ -257,6 +279,7 @@ int svTriple::resize(int newSize) {
 	bcopy(v[0], newV, n*sizeof(double));
 	bcopy(v[1], newV+newSize, n*sizeof(double));
 	bcopy(v[2], newV+newSize*2, n*sizeof(double));
+	//logPrintf("svTriple::resize: deleting %p (v[0])\n", v[0]);
 	delete [] v[0];
       }
       v[0] = newV;
@@ -264,19 +287,23 @@ int svTriple::resize(int newSize) {
       v[2] = v[1]+newSize;
 
       char *newFlags = new char[newSize];
-      char *newVars = new char[newSize+1];
+      int *newVars = new int[newSize+1];
 
       bzero(newFlags, newSize*sizeof(char));
       bzero(newVars, (newSize+1)*sizeof(int));
 
       if (flags) {
 	bcopy(flags, newFlags, n*sizeof(char)); 
+	//logPrintf("svTriple::resize: deleting %p (flags)\n", flags);
 	delete [] flags;
+	//logPrintf("svTriple::resize: deleting %p (vars)\n", vars);
 	delete [] vars;
       }
       flags = newFlags;
-      flags = newVars;
+      vars = newVars;
+      printFlags();
       computeVars();
+      printFlags();
       
       retval = 1;  // since we changed array pointers
     }
@@ -284,6 +311,14 @@ int svTriple::resize(int newSize) {
   }
   
   n = newSize;
+
+
+#if DYNO_SVAL_CHECKS
+  if (!checkFlags()) {
+    printFlags();
+    return retval;
+  }
+#endif
 
   return retval;
 }
@@ -377,6 +412,11 @@ int svScalarResult::resize(int newSize) {
     max = s->max; n = s->n; 
   }
 
+
+#if DYNO_SVAL_CHECKS
+  if (!checkFlags()) return retval;
+#endif
+
   return retval;
 }
 
@@ -404,6 +444,7 @@ int svTripleResult::set(svTriple *other) {
       svAtom *stemp = (svAtom *)(p->list[i]);
       stemp->unref();  
     }
+    //logPrintf("svTripleResult::set: deleting %p (p)\n", p);
     delete p;
     p = NULL;
   }
@@ -411,8 +452,18 @@ int svTripleResult::set(svTriple *other) {
   if (myMem) {
     // currently using own memory; must delete it now since we'll
     // just point to other's memory in the future
-    if (flags) delete [] flags;
-    if (v[0]) delete [] v[0];   // other v's are pointers into same mem
+    if (flags) {
+      //logPrintf("svTrileResult::set:  deleting %p (flags)\n", flags);
+      delete [] flags;
+    }
+    if (v[0]) {
+      //logPrintf("svTripleResult::set:  deleting %p (v[0])\n", v[0]);
+      delete [] v[0];   // other v's are pointers into same mem
+    }
+    if (vars) {
+      //logPrintf("svTripleResult::set:  deleting %p (vars)\n", vars);
+      delete [] vars;
+    }
     v[0] = v[1] = v[2] = NULL;
     flags = NULL;
     vars = NULL;
@@ -438,7 +489,7 @@ int svTripleResult::set(svTriple *other) {
     vars = new int[n+1];
 
     bzero(flags, n*sizeof(char)); 
-    bzero(vars, (n+1)*sizeof(char)); 
+    bzero(vars, (n+1)*sizeof(int)); 
 
     vars[0] = -1;
     vcnt = 0;
@@ -473,32 +524,6 @@ svTripleResult &svTripleResult::operator=(svTriple &other) {
     logPrintf("->s has already been set.\n");
   }
   set(&other);
-#if 0
-  // this is old stuff
-  {
-    s->unref();
-    if (myMem) {
-      if (flags) delete [] flags;
-      if (v[0]) delete [] v[0]; 
-      v[0] = v[1] = v[2] = NULL;
-      flags = NULL;
-      vars = NULL;
-      if (p) {
-	p->clear();
-	signs->clear();
-      }
-      myMem = 0;
-    }
-  }
-
-  s = &other; s->ref();
-  v[0] = other.v[0]; v[1] = other.v[1]; v[2] = other.v[2];
-  flags = other.flags;
-  vars = other.vars;
-  vcnt = other.vcnt;
-  myMem = 0;
-  sign = 1;
-#endif
   return *this;
 }
 
@@ -558,7 +583,7 @@ int svTripleResult::updateFlags(void) {
 
 void svTripleResult::eval(int onlyConst) { 
 #if DYNO_SVAL_CHECKS
-  checkFlags();
+  if (!checkFlags()) return;
 #endif	
 
   if (p) {
@@ -674,7 +699,7 @@ svTripleResult &svTripleResult::operator+=(svTriple &other) {
 	vars = new int[n+1];
 
 	bzero(flags, n*sizeof(char)); 
-	bzero(vars, (n+1)*sizeof(char)); 
+	bzero(vars, (n+1)*sizeof(int)); 
 
 	max = n;
 	myMem = 1; 
@@ -842,29 +867,30 @@ int svTripleResult::resize(int newSize) {
     svTriple *stemp = (svTriple *)s;
     if (s->n != newSize) {
       // need to resize s
-      if (stemp->resize(newSize) || (!myMem && v[0] != stemp->v[0])) {
-	// fix pointers since s has reallocated arrays
-	flags = stemp->flags;
-	vars = stemp->vars;
-	vcnt = stemp->vcnt;
-	v[0] = stemp->v[0];
-	v[1] = stemp->v[1];
-	v[2] = stemp->v[2];
-	retval = 1;  // since our pointers changed
-      }
-    } else if (stemp->v[0] != v[0] && !myMem) {
-      // fix up pointers
-      v[0] = stemp->v[0];
-      v[1] = stemp->v[1];
-      v[2] = stemp->v[2];
+      if (stemp->resize(newSize)) retval = 1;
+    }
+    if (!myMem) {
+      // fix pointers since s has reallocated arrays
       flags = stemp->flags;
       vars = stemp->vars;
       vcnt = stemp->vcnt;
-      retval = 1;
+      v[0] = stemp->v[0];
+      v[1] = stemp->v[1];
+      v[2] = stemp->v[2];
+      retval = 1;  // since our pointers changed
     }
+  } 
+
+  if (myMem) {
+    retval |= svTriple::resize(newSize);
+    computeVars();
+  } else {
+    n = max = newSize;
   }
-  
-  retval |= svTriple::resize(newSize);
+
+#if DYNO_SVAL_CHECKS
+  if (myMem && !checkFlags()) return retval;
+#endif
 
   return retval;
 }
@@ -910,9 +936,12 @@ svTripleResult::~svTripleResult(void) {
 #endif
       stemp->unref();  
     }
+    //logPrintf("~svTripleResult: deleting %p (p)\n", p);
     delete p;
-    delete signs;
-
+    if (signs) {
+      //logPrintf("~svTripleResult: deleting %p (signs)\n", signs);
+      delete signs;
+    }
   } 
   // if s != nil, it will get unref'd by ~svTripleOp
   // ~svTripleOp will also take care of v[] 
@@ -953,7 +982,7 @@ void svScalarAddition::printExpr(void) {
 
 void svScalarAddition2::eval(int onlyConst) {
 #if DYNO_SVAL_CHECKS
-  checkFlags();
+  if (!checkFlags()) return;
 #endif
   double *vs1 = ((svScalar *)s)->v;
   double *vs2 = s2->v;
@@ -987,7 +1016,7 @@ void svScalarAddition2::printExpr(void) {
 
 void svScalarMultiplication::eval(int onlyConst) {
 #if DYNO_SVAL_CHECKS
-  checkFlags();
+  if (!checkFlags()) return;
 #endif
   double *v2 = ((svScalar *)s)->v;
   int N = onlyConst ? 1 : n;
@@ -1016,7 +1045,7 @@ void svScalarMultiplication::printExpr(void) {
 
 void svDotProduct::eval(int onlyConst) {
 #if DYNO_SVAL_CHECKS
-  checkFlags();
+  if (!checkFlags()) return;
 #endif
   if (s->dirty) s->eval(onlyConst);
 
@@ -1042,7 +1071,7 @@ void svDotProduct::eval(int onlyConst) {
 
 void svMultOp1::eval(int onlyConst) {
 #if DYNO_SVAL_CHECKS
-  checkFlags();
+  if (!checkFlags()) return;
 #endif
   if (s->dirty) s->eval(onlyConst);
   if (onlyConst) {
@@ -1067,7 +1096,7 @@ void svMultOp1::eval(int onlyConst) {
 
 void svMultOp2::eval(int onlyConst) {
 #if DYNO_SVAL_CHECKS
-  checkFlags();
+  if (!checkFlags()) return;
 #endif
   if (s->dirty) s->eval(onlyConst);
 
@@ -1093,7 +1122,7 @@ void svMultOp2::eval(int onlyConst) {
 
 void svDivOp::eval(int onlyConst) {
 #if DYNO_SVAL_CHECKS
-  checkFlags();
+  if (!checkFlags()) return;
 #endif
   // FIX - don't use inverse
   double inv = 1.0/(*d);
@@ -1177,6 +1206,9 @@ void svTripleAdd::eval(int onlyConst) {
   int i;
   double **v2 = ((svTriple *)s)->v;
 
+  //FIX
+  if (!checkFlags()) return;
+
   if (s->dirty) s->eval(onlyConst);
   
   if (flags[0]) {
@@ -1197,7 +1229,7 @@ void svTripleAdd::eval(int onlyConst) {
       i = vars[0];
     }
    
-   for (; j < vcnt; j++) {
+    for (; j < vcnt; j++) {
       i += vars[j];
       v[0][i] = v2[0][i];
       v[1][i] = v2[1][i];
@@ -1289,7 +1321,7 @@ void svTripleBinOp2::computeFlagsAndVars(void) {
 
 void svTripleBinOp2::eval(int onlyConst) {
 #if DYNO_SVAL_CHECKS
-  checkFlags();
+  if (!checkFlags()) return;
 #endif
   double **vs1 = ((svTriple *)s)->v;
   double **vs2 = s2->v;
@@ -1427,7 +1459,7 @@ void svTripleMatrixMult::eval(int onlyConst) {
   double **sv = ((svTriple *)s)->v;
   int N = onlyConst ? 1 : n;
 #if DYNO_SVAL_CHECKS
-  checkFlags();
+  if (!checkFlags()) return;
 #endif
 
   if (s->dirty) s->eval(onlyConst);

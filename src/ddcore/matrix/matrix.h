@@ -447,6 +447,9 @@ public:
   /// sets q to the rotation component of m
   quaternion &operator=(const tmatrix &m);
 
+  /// assignment operator
+  quaternion &operator=(const quaternion &q);
+
   /// scalar multiplication
   quaternion &operator*=(double d);
 
@@ -1585,6 +1588,19 @@ inline quaternion &quaternion::operator=(int zero) {
   return *this;
 }
 
+inline quaternion &quaternion::operator=(const quaternion &q) {
+  r = q.r; i = q.i; j = q.j; k = q.k;
+  return *this;
+}
+
+inline double abs(const quaternion &q) {
+  return sqrt(q.r*q.r + q.i*q.i + q.j*q.j + q.k*q.k);
+}
+
+inline quaternion normalize(const quaternion &q) {
+  return quaternion(q/abs(q));
+}
+
 inline quaternion quaternion::operator-(void) const {
   return quaternion(-r, -i, -j, -k);
 }
@@ -1597,10 +1613,6 @@ inline quaternion quaternion::operator~(void) const {
 inline void quaternion::normalize(void) {
   double d = sqrt(r*r + i*i + j*j + k*k);
   r /= d; i /= d; j /= d; k /= d;
-}
-
-inline quaternion normalize(const quaternion &q) {
-  return quaternion(q/abs(q));
 }
 
 inline quaternion &quaternion::operator*=(double d) {
@@ -1652,10 +1664,6 @@ inline quaternion operator*(const quaternion &q, double d) {
 
 inline quaternion operator*(double d, const quaternion &q) {
   return quaternion(q.r*d, q.i*d, q.j*d, q.k*d);
-}
-
-inline double abs(const quaternion &q) {
-  return sqrt(q.r*q.r + q.i*q.i + q.j*q.j + q.k*q.k);
 }
 
 inline double sqr(const quaternion &q) {

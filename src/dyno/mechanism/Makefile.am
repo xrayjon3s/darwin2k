@@ -1,3 +1,4 @@
+CXXFLAGS = -g
 d2klib_LIBRARIES = libdyno.a
 libdyno_a_SOURCES = \
 	svals.cxx\

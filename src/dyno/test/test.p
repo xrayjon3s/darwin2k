@@ -12,7 +12,7 @@ double maxDt = 0.01;
 int maxSteps = 20;
 
 double dt = 0.03;
-int testSize = 4;
+int testSize = 2;
 int useDisplay = 1;
 int solverVerboseLevel = 1;
 int dsVerboseLevel = 0;

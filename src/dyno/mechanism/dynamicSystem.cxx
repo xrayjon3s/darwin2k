@@ -240,6 +240,7 @@ int dynamicSystem::removeMechanism(mechanism *mech) {
       
       // clear parent for each of the children
       for (i = 0; i < mech->numChildren(); i++) {
+	mech->getChild(i)->dynamicsDirty = -1;
 	mech->getChild(i)->parent = NULL;
       }
 
@@ -254,7 +255,7 @@ int dynamicSystem::removeMechanism(mechanism *mech) {
 	  // for the one with the lowest parent mech
 	  mechanism *newParent = c->mech;
 	  while (newParent->parent) newParent = newParent->parent;
-	  
+
 	  if (c->otherMechs) {
 	    for (j = 0; j < c->otherMechs->n; j++) {
 	      mechanism *candidate = (mechanism *)(c->otherMechs->list[j]);
@@ -271,6 +272,8 @@ int dynamicSystem::removeMechanism(mechanism *mech) {
 	    }
 	  }
 
+	  newParent->dynamicsDirty = -1;
+	  
 	  // now we've found the lowest mechanism currently linked 
 	  // by constraints to any involved with this constraint.
 	  // next, set the parent for all of the current mechanism	
@@ -305,25 +308,26 @@ int dynamicSystem::removeMechanism(mechanism *mech) {
 	if (m->parent == NULL) {
 	  // this one is a new parent
 	  parentMechs.addPtr(m);
+	  m->dynamicsDirty = -1;
 	} else {
 	  // this one is a child; add it to its parent's list
-	  m->parent->children->addPtr(m);
+	  m->parent->addChild(m);
 	}
       }
-      mech->children->clear();
+      mech->clearChildren();
 
       // finally, add all the constraints to the new systems
       for (i = 0; i < parentConstraints.n; i++) {
 	constraint *c = (constraint *)parentConstraints(i);
 	if (c->mech->parent) {
-	  if (!c->mech->parent->addConstraintToSystem(c)) {
+	  if (!c->mech->parent->addConstraintToSystem(c, 1)) {
 	    logError("dynamicSystem::removeMechanism");
 	    logPrintf("  error re-adding constraint to system\n");
 	    retval = 0;
 	  }
 	} else {
 	  // the constraint should be added to c->mech's system
-	  if (!c->mech->addConstraintToSystem(c)) {
+	  if (!c->mech->addConstraintToSystem(c, 1)) {
 	    logError("dynamicSystem::removeMechanism");
 	    logPrintf("  error re-adding constraint to system\n");
 	    retval = 0;
@@ -331,6 +335,7 @@ int dynamicSystem::removeMechanism(mechanism *mech) {
 	}
       }
     }  
+
     // we're done; we've removed the constraints from the parent mechanism,
     // removed the children from the parent, reparented them, and re-added
     // the constraints.
@@ -355,7 +360,7 @@ int dynamicSystem::removeMechanism(mechanism *mech) {
       delete c;
     }
     
-    mech->parent->children->removePtr(mech);
+    mech->parent->removeChild(mech);
   }
 
   mech->ds = NULL;
@@ -368,6 +373,7 @@ int dynamicSystem::removeMechanism(mechanism *mech) {
       retval = 0;
     }
   }
+
   return retval;
 }
 
@@ -378,9 +384,9 @@ int dynamicSystem::addConstraintInternal(constraint *c) {
   if (!c->otherMechs) {
     // no other mechanisms to worry about
     if (c->mech->parent) {
-      retval = c->mech->parent->addConstraintToSystem(c);
+      retval = c->mech->parent->addConstraintToSystem(c, 0);
     } else {
-      retval = c->mech->addConstraintToSystem(c);
+      retval = c->mech->addConstraintToSystem(c, 0);
     }
     if (!retval) {
       logError("dynamicSystem::addConstraint");
@@ -406,7 +412,6 @@ int dynamicSystem::addConstraintInternal(constraint *c) {
     }
     if (!newParent) {
       newParent = c->mech;
-      parentMechs.addPtr(newParent);
     }
 
     ptrList allMechs(*c->otherMechs);
@@ -431,7 +436,7 @@ int dynamicSystem::addConstraintInternal(constraint *c) {
     }
 
     // finally, add the new constraint
-    if (!newParent->addConstraintToSystem(c)) {
+    if (!newParent->addConstraintToSystem(c, 1)) {
       logError("dynamicSystem::addConstraint");
       logPrintf("  failed to add constraint %p (%s) to system\n",
 		c, c->className());
@@ -657,8 +662,8 @@ int dynamicSystem::removeConstraintInternal(constraint *c) {
     if (child->parent != m) {
 
       // need to reparent this one
-      child->parent->children->addPtr(child);
-      m->children->removePtr(i);
+      if (child->parent) child->parent->addChild(child);
+      m->removeChild(child);
     }
   }
 
@@ -688,7 +693,7 @@ int dynamicSystem::removeConstraintInternal(constraint *c) {
     if (!newParent) newParent = candidate->mech;
 
     // add it to the new system
-    if (!newParent->addConstraintToSystem(candidate)) {
+    if (!newParent->addConstraintToSystem(candidate, 1)) {
       logError("dynamicSystem::removeConstraint");
       logPrintf("  mechanism::addConstraintToSystem failed when\n");
       logPrintf("  trying to move constraint %p (%s)\n", candidate,

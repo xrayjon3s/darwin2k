@@ -24,6 +24,9 @@ int readObstacles = 0;
 int useRolling = 0;
 int contactVerboseLevel = 0;
 
+joint *g_jt1;
+joint *g_jt2;
+
 void setInertia(mechanism *m) {
   int j, k, sum;
 
@@ -287,6 +290,41 @@ int test8(void) {
   return 0;
 }
 
+int test9(void) {
+  assembly *as;
+  mechanism *m[2];
+  int i;
+
+  for (i = 0; i < 2; i++) {
+    assembly *as = makeElbowJoint(NULL, 0.2, 0.2, 0.8, 2700, G_BLUE1, G_BLUE2);
+    if ((m[i] = as->connectParts(baseType, SO_DEBUG))) {
+      quaternion q(cos((i+1)*M_PI/8), sin((i+1)*M_PI/8)*triple(0, 1, 0));
+      m[i]->setPoseFromJoints(q*initQ, initPos + triple(0, i, 0));
+      m[i]->dynamicVerboseLevel = dynamicVerboseLevel;
+      m[i]->verboseLevel = mechVerboseLevel;
+      setInertia(m[i]);
+      if (!ds->addMechanism(m[i])) {
+	return 0;
+      }
+    }
+  }
+  
+  g_jt1 = m[0]->getJoint(0);
+  g_jt2 = m[1]->getJoint(0);
+
+  simpleJointConstraint *sjc = new simpleJointConstraint(m[0]->getJoint(0), 
+							 m[1]->getJoint(0),
+							 0, 0, 1); 
+  if (!ds->addObject(sjc)) {
+    logError("test9");
+    logPrintf("  failed to add simpleJointContraint\n");
+    return 0;
+  }
+
+
+  return 1;
+}
+
 typedef int (*testfunc)(void);
 
 testfunc testfuncs[] = {
@@ -298,10 +336,11 @@ testfunc testfuncs[] = {
   test5,
   test6,
   test7,
-  test8
+  test8,
+  test9
 };
 
-int numfuncs = 9;
+int numfuncs = 10;
 
 int timerCB(void *data, dynoTimer *tm, double currentTime,
 	    dynoTimer::timerAction &action) {

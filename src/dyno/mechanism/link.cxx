@@ -921,6 +921,27 @@ int link::createEquations(void) {
   return retval;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// int link::resizeEquations(void)
+//
+//////////////////////////////////////////////////////////////////////
+int link::resizeEquations(int newSize) {
+  if (!FS) {
+    logError("link::resizeEquations");
+    logPrintf("  equations haven't been allocated (or have been mangled)\n");
+    return 0;
+  }
+
+  if (FS->n != newSize+1) FS->resize(newSize+1);
+  if (NS->n != newSize+1) NS->resize(newSize+1);
+  if (vcDotS->n != newSize+1) vcDotS->resize(newSize+1);
+  if (vDotS->n != newSize+1) vDotS->resize(newSize+1);
+  if (omegaDotS->n != newSize+1) omegaDotS->resize(newSize+1);
+
+  return 1;
+}
+
 int link::setDynamicValues(void) {
   int i;
   int retval = 1;
@@ -969,3 +990,27 @@ int link::printDynamics(int printValue) const {
   }
   return 1;
 }
+
+void link::printDynamicsFlags(void) const {
+  int i;
+
+  logPrintf("link %d: \n", idx);
+  vDotS->printFlags();
+  vcDotS->printFlags();
+  omegaDotS->printFlags();
+  FS->printFlags();
+  NS->printFlags();
+
+  logPrintf("connected to %d joint(s): ", joints->n);
+  for (i = 0; i < joints->n; i++) {
+    logPrintf("%d ", getJoint(i)->idx);
+  }
+  logPrintf("\n");
+
+  for (i = 0; i < joints->n; i++) {
+    if (getJoint(i)->l0 == this) {
+      getJoint(i)->printDynamicsFlags();
+    }
+  }
+}
+

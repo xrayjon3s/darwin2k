@@ -887,6 +887,8 @@ public:
    */
   virtual void printDynamics(int printValue) const;
 
+  virtual void printDynamicsFlags(void) const;
+
   /// returns the torque of the indicated DOF, taken from mech->T
   inline double &torque(int jdim);
 
@@ -1110,6 +1112,8 @@ public:
   /// prints the dynamic equations for the link
   int printDynamics(int printValue) const;
 
+  void printDynamicsFlags(void) const;
+
   /** adds a force applied at the point pt (in world cooredinates) to
    * Fext, and the corresponding moment to Next.
    */
@@ -1215,6 +1219,7 @@ protected:
   int allocateEquations(int size);
   int freeEquations(void);
   int createEquations(void);
+  int resizeEquations(int newSize);
   int evaluateEquations(int onlyConst = 0);
   int setDynamicValues(void);
   static int computeIntersections(ptrList *mpolyList, ptrList *intersections,
@@ -1320,9 +1325,6 @@ public:
 
   /// the total number of DOFs in this mech and its children
   int systemDOFs;        
-
-  // the number of constraint DOFs in this mech and its children
-  int constraintDOFs;    
 
   /** the dimension of the state vector.  This may be different from
    * the number of degrees of freedom: for example, the orientation
@@ -1482,7 +1484,7 @@ public:
   void printDynamicsDirty(void);
 
   /// updates Minv.  Does nothing if 'inverseIsCurrent' is non-zero
-  inline int updateMassInverse(void);
+  int updateMassInverse(void);
 
   /** computes the jacobian matrix for 'worldPt' with respect to the
    * base's degrees of freedom, and store it in J at the position
@@ -1601,10 +1603,13 @@ protected:
   int clearForceAccumulators(void);
 
   // these are used by dynamicSystem
-  int addConstraintToSystem(constraint *c);
+  int addConstraintToSystem(constraint *c, int checkForResize);
   int removeConstraintFromSystem(constraint *c);
   int deleteAllConstraints(void);
   int reparentSystem(mechanism *newParent);
+  int addChild(mechanism *m);
+  int removeChild(mechanism *m);
+  int clearChildren(void);
 
   // these are used by the constraint (c)
   inline int addConstraint(constraint *c) {
@@ -2219,24 +2224,6 @@ inline double &joint::acc(int jdim) {
 }
 inline double joint::acc(int jdim) const { 
   return mech->systemAcc->elem(offset);
-}
-
-inline int mechanism::updateMassInverse(void) {
-  if (inverseIsCurrent) return 1;
-  if (!inverse(Minv, M, locked)) {
-    logError("mechanism::updateMassInverse");
-    logPrintf("  inverse failed.\n");
-    return 0;
-  }
-  inverseIsCurrent = 1;
-  if (locked) {
-    for (int i = 0; i < numDOFs; i++) {
-      if (locked[i]) {
-	Minv.clearRow(i);
-      }
-    }
-  }
-  return 1;
 }
 
 

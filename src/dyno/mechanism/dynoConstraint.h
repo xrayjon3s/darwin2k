@@ -123,6 +123,15 @@ public:
  * Creating new constraint classes is more involved, and unfortunately I
  * don't have time to write about it right now!  In the meantime, look
  * at the source for one of the derived classes to get you on your way.
+ * <p>
+ * Random notes:
+ * <ul>
+ * <li> Don't create any s-vals (or do anything else depending on mechanism
+ * or joint offsets, indices, systemDOFs, or s-vals) in the constructor
+ * since, at the time the constructor is called, mechanisms have not been
+ * reparented to reflect the new constraint.  Instead, do these things in
+ * createConstraintEquations().  
+ * </ul>
  */
 class constraint : public dynoObject {
   friend constraintSolver;
@@ -842,14 +851,14 @@ public:
   void print(int printVal = 0);
   const double *getCoefficients(int whichDof) const { return coef.elem(); }
   int eval(int onlyConst = 0);
+  int createConstraintEquations(void);
 
   // no svals for this constraint, so these methods are trivial
-  int createConstraintEquations(void) { return 1; }
   int deleteConstraintEquations(void) { return 1; }
   int setDynamicValues(void) { return 1; }
   int setDirtyFlags(void) { jdirty = 1; return 1; }
   int updateFlags(void) { return 1; }
-  int resize(int newSize) { coef.resize(newSize); return 1; }
+  int resize(int newSize);
   int correctDrift(int i) const { return 1; }
   int violated(void);
   constraintForceRecord *getForces(void);
@@ -893,14 +902,14 @@ public:
     if (fabs(jt->vel(jdim)) > vtol) return 1;
     return bconstraint::satisfied(a, f, j);
   }
+  int createConstraintEquations(void);
 
   // no svals for this constraint, so these methods are trivial
-  int createConstraintEquations(void) { return 1; }
   int deleteConstraintEquations(void) { return 1; }
   int setDynamicValues(void) { return 1; }
   int setDirtyFlags(void) { jdirty = 1; return 1; }
   int updateFlags(void) { return 1; }
-  int resize(int newSize) { coef.resize(newSize); return 1; }
+  int resize(int newSize);
   int correctDrift(int i) const { return 0; }
   int violated(void) { 
     return 0;
@@ -969,15 +978,15 @@ public:
   void print(int printVal = 0);
   const double *getCoefficients(int whichDof) const { return coef.elem(); }
   int eval(int onlyConst = 0);
+  int createConstraintEquations(void);
+  int deleteConstraintEquations(void) { return 1; }
 
   // this constraint doesn't allocate any svals, so these methods
   // are all trivial.
-  int createConstraintEquations(void) { return 1; }
-  int deleteConstraintEquations(void) { return 1; }
   int setDynamicValues(void) { return 1; }
   int setDirtyFlags(void) { jdirty = 1; return 1; }
   int updateFlags(void) { return 1; }
-  int resize(int newSize) { return 1; }
+  int resize(int newSize);
   int correctDrift(int i) const { return active; }
   int violated(void);
   constraintForceRecord *getForces(void);

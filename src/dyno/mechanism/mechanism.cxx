@@ -47,7 +47,6 @@ mechanism::mechanism(void) {
   stateSize = 0;
   systemStateSize = 0;
   systemDOFs = 0;
-  constraintDOFs = 0;
   verboseLevel = SO_WARNINGS;
   dynamicVerboseLevel = ::dynamicVerboseLevel;
   baseType = FIXED_BASE;
@@ -133,6 +132,7 @@ mechanism::~mechanism(void) {
 //////////////////////////////////////////////////////////////////////
 int mechanism::countDOFs(void) {
   int i;
+  int retval = 1;
 
   systemStateSize = 0;
 
@@ -174,25 +174,16 @@ int mechanism::countDOFs(void) {
     if (!getChild(i)->countDOFs()) {
       logError("mechanism::countDOFs");
       logPrintf("  countDOFs failed for child %d\n", i);
-      return 0;
+      retval = 0;
+    }
+    if (getChild(i)->offset != systemDOFs) {
+      retval = 2;
     }
     systemDOFs += getChild(i)->numDOFs;
     systemStateSize += getChild(i)->stateSize;
   }
 
-  constraintDOFs = 0;
-  if (!parent) {
-    for (i = 0; i < bconstraints->n; i++) {
-      constraintDOFs += getBConstraint(i)->dim();
-    }
-
-    for (i = 0; i < uconstraints->n; i++) {
-      constraintDOFs += getUConstraint(i)->dim();
-    }
-    constraintDOFs = 0; // REPAIR
-  }
-
-  return 1;
+  return retval;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -212,6 +203,7 @@ int mechanism::allocateMatrices(void) {
   }
   
   M.resize(numDOFs, numDOFs);
+  Minv.resize(numDOFs, numDOFs);
   T.resize(numDOFs);
   acc.resize(numDOFs);
   V.resize(numDOFs);
@@ -257,6 +249,11 @@ int mechanism::allocateMatrices(void) {
 	systemAcc = new vector(systemDOFs);
       }
       systemVarsAllocated = 1;
+      *Ms = 0;
+      *Minvs = 0;
+      *Vs = 0;
+      *Ts = 0;
+      *systemAcc = 0;
     } else {
       // no children; just set pointers appropriately
       Ms = &M;
@@ -928,6 +925,8 @@ int mechanism::freeMatrices(void) {
 //////////////////////////////////////////////////////////////////////
 //
 // int mechanism::setStart(int newStart)
+//   returns 0 on error, 1 on success, and 2 if setOffset() needs to be
+//   called.
 //
 //////////////////////////////////////////////////////////////////////
 int mechanism::setOffset(int newOffset) {
@@ -1019,6 +1018,18 @@ int mechanism::setOffset(int newOffset) {
     }
   }
 
+  int cnt = numDOFs;
+  for (i = 0; i < numChildren(); i++) {
+    if (getChild(i)->offset != cnt) {
+      if (!getChild(i)->setOffset(cnt)) {
+	logError("mechanism::countDOFs");
+	logPrintf("  setOffset() failed for child mechanism %d\n", i);
+	return 0;
+      }
+    }
+    cnt += getChild(i)->numDOFs;
+  }
+
   return 1;
 }
 
@@ -1027,11 +1038,36 @@ int mechanism::setOffset(int newOffset) {
 // int mechanism::addConstraintToSystem(constraint *c) 
 //
 //////////////////////////////////////////////////////////////////////
-int mechanism::addConstraintToSystem(constraint *c) {
+int mechanism::addConstraintToSystem(constraint *c, int resizeSystem) {
   if (parent) {
     logError("mechanism::addConstraint");
     logPrintf("  this method should only be called for parent mechs\n");
     return 0;
+  }
+
+  if (resizeSystem) {
+    int status = countDOFs();
+    if (!status) {
+      logError("mechanism::addConstraint");
+      logPrintf("  countDOFs failed\n");
+      return 0;
+    }
+
+    if (!resizeEquations(systemDOFs)) {
+      logError("mechanism::addConstraint");
+      logPrintf("  countDOFs failed\n");
+      return 0;
+    }
+
+    if (status == 2) {
+      // countDOFs found a child mechanism w/ old offset
+      logPrintf("mechanism::addConstriaint: setting offset\n");
+      if (!setOffset(0)) {
+	logError("mechanism::addConstraint");
+	logPrintf("  setOffset(0) failed\n");
+	return 0;
+      }
+    }
   }
 
   if (!c->createConstraintEquations()) {
@@ -1043,13 +1079,9 @@ int mechanism::addConstraintToSystem(constraint *c) {
   
   if (IS_OF_TYPE(c, bconstraint, 1)) {
     bconstraints->addPtr(c);
-    constraintDOFs += c->dim();
   } else {
     uconstraints->addPtr(c);
   }
-  constraintDOFs = 0; // REPAIR
-
-  dynamicsDirty = -1;
 
   return 1;
 }
@@ -1060,8 +1092,6 @@ int mechanism::addConstraintToSystem(constraint *c) {
 //
 //////////////////////////////////////////////////////////////////////
 int mechanism::removeConstraintFromSystem(constraint *c) {
-  dynamicsDirty = -1;
-
   if (parent) {
     logError("mechanism::removeConstraintFromSystem");
     logPrintf("  this method should only be called for parent mechs\n");
@@ -1088,8 +1118,6 @@ int mechanism::removeConstraintFromSystem(constraint *c) {
 	      c, c->className());
     return 0;
   }
-
-  dynamicsDirty = -1;
 
   return 1;
 }
@@ -1181,15 +1209,15 @@ int mechanism::allocateEquations(void) {
     }
   }
   
-  xDotDot = new svTriple(systemDOFs + constraintDOFs + 1);
+  xDotDot = new svTriple(systemDOFs + 1);
   xDotDot->name = "xDotDot";
   xDotDot->ref();
-  omegaDot = new svTriple(systemDOFs + constraintDOFs + 1);
+  omegaDot = new svTriple(systemDOFs + 1);
   omegaDot->name = "omegaDot";
   omegaDot->ref();
   
   for (i = 0; i < links->n; i++) {
-    if (!getLink(i)->allocateEquations(systemDOFs + constraintDOFs + 1)) {
+    if (!getLink(i)->allocateEquations(systemDOFs + 1)) {
       logError("mechanism::allocateEquations");
       logPrintf("  link::allocateEquations() failed for link %d\n", i);
       return 0;
@@ -1197,7 +1225,7 @@ int mechanism::allocateEquations(void) {
   }
 
   for (i = 0; i < joints->n; i++) {
-    if (!getJoint(i)->allocateEquations(systemDOFs + constraintDOFs + 1)) {
+    if (!getJoint(i)->allocateEquations(systemDOFs + 1)) {
       logError("mechanism::allocateEquations");
       logPrintf("  joint::allocateEquations() failed for joint %d\n", i);
       return 0;
@@ -1373,49 +1401,41 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
   if (!dynamicsDirty) return 1;
 
   ////////////////////////////////////////
-  // if constraints have been added, or 
-  // dynamics eqns have otherwised changes,
+  // if systemDOFs have changed, 
   // update things
   ////////////////////////////////////////
   if (dynamicsDirty == -1 && !parent) {
-    constraintDOFs = 0;
-
-    // add DOFs for constraints
-    for (i = 0; i < numBConstraints(); i++) {
-      constraintDOFs += getBConstraint(i)->dim();
-    }
-    constraintDOFs = 0; // REPAIR
-
-#if 0
-    // resize constraints and set offsets
-    int idx = 0;
-    for (i = 0; i < numBConstraints(); i++) {
-      bconstraint *bc = getBConstraint(i);
-      if (bc->active) {
-	bc->setIndex(idx);
-	idx += bc->dim();
-      }
-    }
-
-    for (i = 0; i < numUConstraints(); i++) {
-      uconstraint *uc = getUConstraint(i);
-      if (uc->active) {
-	applyConstraints = 1;
-	break;
-      }
-    }
-#endif
-
     dynamicsDirty = 1;
 
     if (lockedS) {
-      int *newLocked = new int[systemDOFs+constraintDOFs];
-      bzero(newLocked, (systemDOFs+constraintDOFs)*sizeof(int));
+      int *newLocked = new int[systemDOFs];
+      bzero(newLocked, systemDOFs*sizeof(int));
       bcopy(lockedS, newLocked, systemDOFs*sizeof(int));
       delete [] lockedS;
       if (lockedS == locked) locked = newLocked;
       lockedS = newLocked;
     }
+
+    int oldDOFs = systemDOFs;
+
+    if (!countDOFs()) {
+      logError("mechanism::addConstraint");
+      logPrintf("  countDOFs failed\n");
+      return 0;
+    }
+
+    if (systemDOFs != oldDOFs) {
+      if (!resizeEquations(systemDOFs)) {
+	logError("mechanism::addConstraint");
+	logPrintf("  countDOFs failed\n");
+	return 0;
+      }
+      if (!allocateMatrices()) {
+	logError("mechanism::addConstraint");
+	logPrintf("  allocateMatrices() failed\n");
+      }
+    }
+    
   }
 
   // we need to fill out the M and V matrices; make sure they're
@@ -1505,9 +1525,9 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
   switch(baseType) {
   case PLANAR_BASE:
     if (!onlyConst) {
-      M.setRow(0, root->FS->v[0]+1);
-      M.setRow(1, root->FS->v[1]+1);
-      M.setRow(2, root->NS->v[2]+1);
+      M.setRow(0, root->FS->v[0]+offset+1);
+      M.setRow(1, root->FS->v[1]+offset+1);
+      M.setRow(2, root->NS->v[2]+offset+1);
     }
     V(0) = root->FS->v[0][0];
     V(1) = root->FS->v[1][0];
@@ -1519,8 +1539,8 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
     if (omegaDot) omegaDot->eval(onlyConst);
     for (i = 0; i < 3; i++) {
       if (!onlyConst) {
-	M.setRow(i, root->FS->v[i]+1);
-	M.setRow(i+3, root->NS->v[i]+1);
+	M.setRow(i, root->FS->v[i]+offset+1);
+	M.setRow(i+3, root->NS->v[i]+offset+1);
       }
       V(i) = root->FS->v[i][0];
       V(i+3) = root->NS->v[i][0];
@@ -1529,15 +1549,17 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
     break;
   }
 
+  int jtIndex = 0;
   for (i = 0; i < numJoints(); i++) {
     joint *jt = getJoint(i);
     
     for (int j = 0; j < jt->dim(); j++) {
       const double *jtRow = jt->getCoefficients(j);
       if (!jt->isLocked(j)) {
-	if (!onlyConst) M.setRow(jt->offset, jtRow+1);
-	V(jt->offset) = *jtRow;
+	if (!onlyConst) M.setRow(jtIndex, jtRow+offset+1);
+	V(jtIndex) = *jtRow; 
       }
+      jtIndex++;
     }
   }
 
@@ -1547,6 +1569,10 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
     PRINT_VECTOR(V);
   }
 
+  if (!onlyConst) {
+    inverseIsCurrent = 0;
+  }
+
   if (numChildren() > 0) {
     // fill in Ms & Vs from parent & child mechs
     if (!onlyConst) Ms->setBlock(M, 0, 0);
@@ -1554,7 +1580,7 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
     for (i = 0; i < numChildren(); i++) {
       mechanism *mech = getChild(i);
       if (!onlyConst) Ms->setBlock(mech->M, mech->offset, mech->offset);
-      Vs->setSlice(mech->V, 0);
+      Vs->setSlice(mech->V, mech->offset);
     }
   }
 
@@ -1585,6 +1611,32 @@ int fixNaNs(vector &v) {
   return 1;
 }
 
+int mechanism::updateMassInverse(void) {
+  if (inverseIsCurrent) return 1;
+  if (numJoints() == 0 && baseType == FREE_BASE) {
+    double minv = 1.0/getLink(0)->mass;
+    Minv(0, 0) = minv;
+    Minv(1, 1) = minv;
+    Minv(2, 2) = minv;
+    Minv.setBlock(getLink(0)->Iinv, 3, 3);
+  } else {
+    if (!inverse(Minv, M, locked)) {
+      logError("mechanism::updateMassInverse");
+      logPrintf("  inverse failed.\n");
+      return 0;
+    }
+  }
+  inverseIsCurrent = 1;
+  if (locked) {
+    for (int i = 0; i < numDOFs; i++) {
+      if (locked[i]) {
+	Minv.clearRow(i);
+      }
+    }
+  }
+  return 1;
+}
+
 int mechanism::computeSystemInverse(void) {
   int i;
   int retval = 1;
@@ -1592,6 +1644,9 @@ int mechanism::computeSystemInverse(void) {
   if (!updateMassInverse()) {
     PRINT_MATRIX(M);
     retval = 0;
+  }
+  if (dynamicVerboseLevel >= SO_DEBUG) {
+    logPrintf("mechanism::computeSystemInverse:\n");
   }
   if (Minvs != &Minv) {
     *Minvs = 0;
@@ -1603,7 +1658,19 @@ int mechanism::computeSystemInverse(void) {
 	PRINT_MATRIX(M);
 	retval = 0;
       }
+      if (dynamicVerboseLevel >= SO_DEBUG) {
+	logPrintf("child %d inverse (offset = %d):\n", i, offset);
+	PRINT_MATRIX(child->Minv);
+	PRINT_MATRIX(*Minvs);
+      }
       Minvs->setBlock(child->Minv, child->offset, child->offset);
+    }
+  }
+
+  if (dynamicVerboseLevel >= SO_DEBUG) {
+    PRINT_MATRIX(Minv);
+    if (Minvs != &Minv) {
+      PRINT_MATRIX(*Minvs);
     }
   }
 
@@ -1683,15 +1750,15 @@ int mechanism::computeAccelerationFromTorque(double *state,
   }
   
   if (numChildren() > 0) {
-    // compose Ts
+    // compose Ts and Vs
     
     Ts->setSlice(T, 0);
-    start = numDOFs;
+    Vs->setSlice(V, 0);
     
     for (i = 0; i < numChildren(); i++) {
       mechanism *child = getChild(i);
-      Ts->setSlice(child->T, start);
-      start += child->numDOFs;
+      Ts->setSlice(child->T, child->offset);
+      Vs->setSlice(child->V, child->offset);
     }
     
   }  
@@ -1706,7 +1773,6 @@ int mechanism::computeAccelerationFromTorque(double *state,
 
   if (!applyConstraints) {
     // don't need Minv, so use cholesky
-    inverseIsCurrent = 0;
     if (!doLUD(*Ms, *systemAcc, TmV, lockedS)) {
       logError("mechanism::computeAccelerationFromTorque");
       logPrintf("  singular mass matrix!\n");
@@ -1714,7 +1780,6 @@ int mechanism::computeAccelerationFromTorque(double *state,
       return 0;
     }
   } else {
-    inverseIsCurrent = 0;
     retval = computeSystemInverse();
     if (!retval) {
       logError("mechanism::computeAccelerationFromTorque");
@@ -1775,7 +1840,6 @@ int mechanism::computeAccelerationFromTorque(double *state,
 	      start, stateSize, 2*stateSize);
   }
 #endif
-  if (Minvs != &Minv) inverseIsCurrent = 0;
 
   return retval;
 }
@@ -1963,6 +2027,9 @@ int mechanism::updateFlags(void) {
 int mechanism::resizeEquations(int newSize) {
   int i;
 
+  logPrintf("\n\n---resizeEquations---\n");
+  printDynamicsFlags();
+
   if (baseType != FIXED_BASE) {
     if (xDotDot) xDotDot->resize(newSize+1);
     if (omegaDot) omegaDot->resize(newSize+1);
@@ -1976,6 +2043,10 @@ int mechanism::resizeEquations(int newSize) {
     getJoint(i)->resizeEquations(newSize);
   }
 
+  for (i = 0; i < numLinks(); i++) {
+    getLink(i)->resizeEquations(newSize);
+  }
+
   for (i = 0; i < bconstraints->n; i++) {
     getBConstraint(i)->resize(newSize);
   }
@@ -1986,6 +2057,8 @@ int mechanism::resizeEquations(int newSize) {
   for (i = 0; i < numChildren(); i++) {
     getChild(i)->resizeEquations(newSize);
   }
+
+  printDynamicsFlags();
 
   return 1;
 }
@@ -2022,6 +2095,39 @@ int mechanism::joinMechanisms(mechanism *otherMech, joint *newJoint) {
   return 0;
 }
 
+////////////////////////////////////////////////////////////////////////
+//
+// int mechanism::addChild(mechanism *child)
+//
+////////////////////////////////////////////////////////////////////////
+int mechanism::addChild(mechanism *child) {
+  children->addPtr(child);
+  dynamicsDirty = -1;
+  return 1;
+}
+
+////////////////////////////////////////////////////////////////////////
+//
+// int mechanism::removeChild(mechanism *child)
+//
+////////////////////////////////////////////////////////////////////////
+int mechanism::removeChild(mechanism *child) {
+  children->removePtr(child);
+  dynamicsDirty = -1;
+  return 1;
+}
+
+////////////////////////////////////////////////////////////////////////
+//
+// int mechanism::removeChild(mechanism *child)
+//
+////////////////////////////////////////////////////////////////////////
+int mechanism::clearChildren(void) {
+  children->clear();
+  dynamicsDirty = -1;
+  return 1;
+}
+
 //////////////////////////////////////////////////////////////////////
 //
 // int mechanism::reparentSystem(mechanism *newParent)
@@ -2051,6 +2157,8 @@ int mechanism::reparentSystem(mechanism *newParent) {
 
   if (parent) return parent->reparentSystem(newParent);
 
+  dynamicsDirty = -1;
+
   // at this point, we are at the parent for the entire system.
   // first, switch children over to new parent
   for (i = 0; i < numChildren(); i++) {
@@ -2073,6 +2181,7 @@ int mechanism::reparentSystem(mechanism *newParent) {
     getChild(i)->parent = newParent;
   }
   newParent->children->merge(children);
+  newParent->addChild(this);
 
   // find all the constraints we need to move
   ptrList constraintsToMove(*bconstraints);
@@ -2101,7 +2210,7 @@ int mechanism::reparentSystem(mechanism *newParent) {
   // finally, add the constraints to the new system
   for (i = 0; i < constraintsToMove.n; i++) {
     constraint *c = (constraint *)constraintsToMove(i);
-    if (!parent->addConstraintToSystem(c)) {
+    if (!parent->addConstraintToSystem(c, 1)) {
       logError("mechanism::reparentSystem");
       logPrintf("  failed to add constraint %p (%s) to mechanism %p\n",
 		c, c->className(), parent);
@@ -2649,7 +2758,7 @@ void mechanism::printDynamics(int printValue) const {
 //
 //////////////////////////////////////////////////////////////////////
 void mechanism::printDynamicsFlags(void) {
-  // FINISH
+  root->printDynamicsFlags();
 }
 
 //////////////////////////////////////////////////////////////////////

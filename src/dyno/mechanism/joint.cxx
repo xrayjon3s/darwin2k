@@ -813,6 +813,9 @@ int joint::resizeEquations(int newSize) {
     return 0;
   }
 
+  if (f->n != newSize+1) f->resize(newSize+1);
+  if (n->n != newSize+1) n->resize(newSize+1);
+
   return 1;
 }
 
@@ -1021,6 +1024,33 @@ void joint::printDynamics(int printValue) const {
   n->print(printValue);
 
   l1->printDynamics(printValue);
+}
+
+void joint::printDynamicsFlags(void) const {
+  logPrintf("joint: idx = %d  offset = %d type = %s\n", idx, offset,
+	    typeName());
+
+  switch(type) {
+  case REVOLUTE:
+  case PRISMATIC:
+    accS[0]->printFlags();
+    torqueS[0]->printFlags();
+    break;
+    
+  case PLANAR:
+    accS[0]->printFlags();
+    accS[1]->printFlags();
+    accS[2]->printFlags();
+    torqueS[0]->printFlags();
+    torqueS[1]->printFlags();
+    torqueS[2]->printFlags();
+    break;
+  } 
+
+  f->printFlags();
+  n->printFlags();
+
+  l1->printDynamicsFlags();
 }
 
 int joint::setLock(int jdim, int newStatus) {

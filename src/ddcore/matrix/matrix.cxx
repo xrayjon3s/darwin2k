@@ -1698,7 +1698,7 @@ int tmatrix::read(FILE *infile) {
   register int i;
 
   for (i = 0; i < 16; i += 4) {
-    if (fscanf(infile, "%f %f %f %f",
+    if (fscanf(infile, "%lf %lf %lf %lf",
 	       &m[i], &m[i+1], &m[i+2], &m[i+3]) != 4) {
       return 0;
     }
