@@ -22,8 +22,8 @@ double initPosY = 0.3;
 double initPosZ = 1.5;
 
 int addJointLimits = 1;
-double viscousFriction = 2;
-double dryFriction = 2;
+double viscousFriction = 0.01;
+double dryFriction = 0.01;
 double inertia = 1;
 
 

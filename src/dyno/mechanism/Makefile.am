@@ -1,6 +1,7 @@
 #CXXFLAGS = -g -O6
 d2klib_LIBRARIES = libdyno.a
 libdyno_a_SOURCES = \
+        slices.cxx\
 	link.cxx\
 	part.cxx\
 	assembly.cxx\
@@ -32,6 +33,7 @@ d2kinclude_HEADERS = \
 	dynoUser.h\
 	dynoCollision.h\
 	intersect.h\
+	slices.h\
 	patch.h
 noinst_HEADERS = dynoLocal.h 
 

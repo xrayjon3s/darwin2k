@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: slices.h,v 1.1 2002/02/21 05:33:59 xrayjones Exp $
+//   $Id: slices.h,v 1.2 2002/02/21 17:02:24 xrayjones Exp $
 //
 // Change history:
 //   $Log: slices.h,v $
+//   Revision 1.2  2002/02/21 17:02:24  xrayjones
+//   Adding stuff for featherston+constraints
+//
 //   Revision 1.1  2002/02/21 05:33:59  xrayjones
 //   Added
 //
@@ -60,9 +63,8 @@ class matrixSlice {
   static int maxSlices;
 
   void operator delete(void *obj);
-  ~matrixSlice(void);
 
-  static ptrHash *freeHash;
+  static ptrHash freeHash;
   static matrixSlice *newMatrixSlice(int n, int c0 = 0);
   static matrixSlice *newMatrixSlice(matrix *m, int c0 = 0);
   static void deleteFreeList(void);

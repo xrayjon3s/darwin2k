@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: link.cxx,v 1.37 2002/02/20 02:31:23 xrayjones Exp $
+//   $Id: link.cxx,v 1.38 2002/02/21 17:02:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: link.cxx,v $
+//   Revision 1.38  2002/02/21 17:02:23  xrayjones
+//   Adding stuff for featherston+constraints
+//
 //   Revision 1.37  2002/02/20 02:31:23  xrayjones
 //   Updated
 //
@@ -50,6 +53,8 @@
 #include <time.h>
 #include <dynoSvals.h>
 #include <dynoSvOps.h>
+#include <dynoConstraint.h>
+#include <slices.h> 
 
 DEFINE_CLASS_ID(link);
 DEFINE_ALLOCATION_LIST(linkForceRecord);
@@ -183,15 +188,12 @@ link::link(void) {
   Ic.resize(6);
   ZIc.resize(6);
   fromParent.resize(6, 6);
-  Fc.resize(6, 6);  // gets resized later
-  H.resize(6, 6);   // gets resized later
   
   fromParent = 1;
   Isa = 0;
   Zsa = 0;
   sa = 0;
   csa = 0;
-  Fc = 0;
   Ic = 0;
   sI = 0;
 
@@ -1144,6 +1146,14 @@ int link::computeDynamicsF(void) {
 
   for (i = 0; i < children->n; i++) {
     retval &= getChild(i)->computeDynamicsF();
+  }
+
+  if (mech->constraintsActive) {
+    for (i = 0; i < constraints.n; i++) {
+      constraint *c = getConstraint(i);
+      if (!c->active) continue;
+      
+    }
   }
 
   return retval;

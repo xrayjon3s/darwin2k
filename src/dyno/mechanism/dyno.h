@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dyno.h,v 1.81 2002/02/17 05:14:53 xrayjones Exp $
+//   $Id: dyno.h,v 1.82 2002/02/21 17:02:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: dyno.h,v $
+//   Revision 1.82  2002/02/21 17:02:23  xrayjones
+//   Adding stuff for featherston+constraints
+//
 //   Revision 1.81  2002/02/17 05:14:53  xrayjones
 //   Featherstone speedups
 //
@@ -71,10 +74,12 @@
 # include <synObject.h>
 # include <ptrList.h>
 # include <mathClasses.h>
+//# include <slices.h> //TEMP
 #else
 # include <darwin2k/synObject.h>
 # include <darwin2k/ptrList.h>
 # include <darwin2k/mathClasses.h>
+//# include <darwin2k/slices.h> //TEMP
 #endif
 
 #define DYNO_DEBUG 1
@@ -1083,8 +1088,8 @@ class link : public synObject {
   void updateParentTransform(void);
   void setOriginPose(tmatrix &m);
 
-  matrix Fc;
-  matrix H;
+  //sparseColMatrix Fc;  //TEMP
+  //sparseColMatrix H;
   vector sI;
   double sIs;
   vector Ic;
@@ -1544,6 +1549,7 @@ protected:
 
   int constraintsActive;
   int tryFeatherstone;
+  int cdim;
 
 public:
 
@@ -2636,6 +2642,9 @@ void computeWorldspaceInertia(const matrix &r, matrix &I,
 int computeInertialsVolInt(mpoly *p, double &mass,
 			   triple &com, matrix &Ibody,
 			   int translateToCom = 1);
+
+/// Frees internal memory allocated by dyno.
+void dynoCleanup(void);
 
 
 //######################################################################

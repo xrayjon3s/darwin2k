@@ -19,12 +19,12 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: slices.cxx,v 1.1 2002/02/21 05:33:59 xrayjones Exp $
+//   $Id: slices.cxx,v 1.2 2002/02/21 17:02:24 xrayjones Exp $
 //
 // Change history:
 //   $Log: slices.cxx,v $
-//   Revision 1.1  2002/02/21 05:33:59  xrayjones
-//   Added
+//   Revision 1.2  2002/02/21 17:02:24  xrayjones
+//   Adding stuff for featherston+constraints
 //
 //
 //######################################################################
@@ -35,11 +35,11 @@
 
 #define SPARSE_DEBUG 1
 
-ptrHash *matrixSlice::freeHash = NULL;
+ptrHash matrixSlice::freeHash(255);
 int matrixSlice::maxSlices = 0;
 
 matrixSlice *matrixSlice::newMatrixSlice(int n, int c0) {
-  ptrList *bin = freeHash ? freeHash->getBin(n) : NULL;
+  ptrList *bin = freeHash.getBin(n);
   matrixSlice *slice = NULL;
   
   if (bin) {
@@ -58,7 +58,7 @@ matrixSlice *matrixSlice::newMatrixSlice(int n, int c0) {
     slice->c0 = c0;
   } else {
     // need to allocate slice
-    matrixSlice *slice = new matrixSlice(n, c0);
+    matrixSlice *slice = newMatrixSlice(n, c0);
     maxSlices++;
   }
 
@@ -66,7 +66,7 @@ matrixSlice *matrixSlice::newMatrixSlice(int n, int c0) {
 }
 
 matrixSlice *matrixSlice::newMatrixSlice(matrix *m, int c0) {
-  ptrList *bin = freeHash ? freeHash->getBin(0) : NULL;
+  ptrList *bin = freeHash.getBin(0);
   matrixSlice *slice = NULL;
   
   if (bin) {
@@ -88,33 +88,31 @@ matrixSlice *matrixSlice::newMatrixSlice(matrix *m, int c0) {
     slice->m = m;
   } else {
     // need to allocate slice
-    matrixSlice *slice = new matrixSlice(m, c0);
+    matrixSlice *slice = newMatrixSlice(m, c0);
     maxSlices++;
   }
 
   return slice;
 }
 
-void matrixSlice::operator delete(void *obj) {
+inline void matrixSlice::operator delete(void *obj) {
   matrixSlice *slice = (matrixSlice *)obj;
-
-  if (!freeHash) freeHash = new ptrHash(255);
 
   if (slice->myMem) {
     // add to appropriate bin
-    freeHash->addPtr(slice, slice->m->ncols());
+    freeHash.addPtr(slice, slice->m->ncols());
   } else {
     // clear matrix pointer and add to bin 0
     slice->m = NULL;
-    freeHash->addPtr(slice, 0);
+    freeHash.addPtr(slice, 0);
   }
 }
 
 void matrixSlice::deleteFreeList(void) {
   int i, j;
 
-  for (i = 0; i < freeHash->nbins; i++) {
-    ptrList *freeList = freeHash->getBin(i);
+  for (i = 0; i < freeHash.nbins; i++) {
+    ptrList *freeList = freeHash.getBin(i);
 
     if (!freeList) continue;
 
@@ -136,10 +134,6 @@ void matrixSlice::deleteFreeList(void) {
       free(slice);
     }
   }
-
-  // ptrHash::~ptrHash will free bin lists
-  delete freeHash;
-  freeHash = NULL;
 
   if (dsVerboseLevel >= SO_INFO) {
     logPrintf("max # of matrixSlices: %d\n", maxSlices);
@@ -355,7 +349,7 @@ sparseColMatrix &sparseColMatrix::operator+=(sparseColMatrix &other) {
       p1 = p1->next;
     } else if (o1->c0 < p1->c0) {
       // we haven't hit p1's block yet, so we need to add a new one
-      matrixSlice *newSlice = matrixSlice::newMatrixSlice(o1->m->ncols());
+      matrixSlice *newSlice = newMatrixSlice(o1->m->ncols());
       newSlice->next = p1;
       newSlice->prev = p1->prev;
       p1->prev = newSlice;
@@ -365,16 +359,20 @@ sparseColMatrix &sparseColMatrix::operator+=(sparseColMatrix &other) {
 	head = newSlice;
       }
       *newSlice->m = *o1->m;
+    } else {
+      // p1 comes before o1; don't need to do anything w/ this block, so 
+      // advance p1
+      p1 = p1->next;
     }
   }
 
   if (o1) {
     // still have blocks of o1 left, but done w/ p1
     matrixSlice *newSlice;
-    matrixSlice  *prevSlice = tail;
+    matrixSlice *prevSlice = tail;
 
     for (; o1; o1 = o1->next) {
-      newSlice = matrixSlice::newMatrixSlice(o1->m->ncols());
+      newSlice = newMatrixSlice(o1->m->ncols());
       newSlice->prev = prevSlice;
       if (prevSlice) {
 	prevSlice->next = newSlice;
@@ -383,6 +381,7 @@ sparseColMatrix &sparseColMatrix::operator+=(sparseColMatrix &other) {
     }
     tail = newSlice;
   }
+
   return *this;
 }
 
@@ -397,13 +396,63 @@ void mmult(sparseColMatrix &result, matrix &m, sparseColMatrix &sm) {
   }
 }
 
-void mmultAccum(sparseColMatrix &result, sparseColMatrix &sm, matrix &m) {
+void mmultAccum(sparseColMatrix &result, matrix &m, sparseColMatrix &other) {
   matrixSlice *p1;
+  matrixSlice *o1;
 
-  for (p1 = sm.head; p1; p1 = p1->next) {
-    matrixSlice *newSlice = newMatrixSlice(p1->c0, p1->m->ncols());
-    result.addSlice(newSlice);
-    mmultC6(*newSlice->m, m, *p1->m);
+  // p1 points to slices in result
+  p1 = result.head;
+
+  // loop over other's blocks
+  for (o1 = other.head; o1 && p1; o1 = o1->next) {
+    // FIXME - probably not advancing p1 enough
+    if (o1->c0 == p1->c0) {
+      // found matching block
+#if SPARSE_CHECKS
+      if (o1->m->ncols() != p1->m->ncols()) {
+	logError("sparseColMatrix::operator+=");
+	logPrinf("  mismatched blocks: %d->%d, %d->%d\n",
+		 o1->c0, o1->c0+o1->m->ncols()-1,
+		 p1->c0, p1->c0+p1->m->ncols()-1);
+	return;
+      }
+#endif      
+      mmultAccumC6(*p1->m, m, *o1->m);
+      p1 = p1->next;
+    } else if (o1->c0 < p1->c0) {
+      // we haven't hit p1's block yet, so we need to add a new one
+      matrixSlice *newSlice = newMatrixSlice(o1->m->ncols());
+      mmultC6(*newSlice->m, m, *o1->m);
+      newSlice->next = p1;
+      newSlice->prev = p1->prev;
+      p1->prev = newSlice;
+      if (newSlice->prev) {
+	newSlice->prev->next = newSlice;
+      } else {
+	result.head = newSlice;
+      }
+      *newSlice->m = *o1->m;
+    } else {
+      // p1 comes before o1; don't need to do anything w/ this block, so 
+      // advance p1
+      p1 = p1->next;
+    }
+  }
+
+  if (o1) {
+    // still have blocks of o1 left, but done w/ p1
+    matrixSlice *newSlice;
+    matrixSlice *prevSlice = result.tail;
+
+    for (; o1; o1 = o1->next) {
+      newSlice = newMatrixSlice(o1->m->ncols());
+      newSlice->prev = prevSlice;
+      if (prevSlice) {
+	prevSlice->next = newSlice;
+      }
+      *newSlice->m = *o1->m;
+    }
+    result.tail = newSlice;
   }
 }
 

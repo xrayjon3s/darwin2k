@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.75 2002/02/20 02:31:23 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.76 2002/02/21 17:02:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.76  2002/02/21 17:02:23  xrayjones
+//   Adding stuff for featherston+constraints
+//
 //   Revision 1.75  2002/02/20 02:31:23  xrayjones
 //   Updated
 //
@@ -82,6 +85,7 @@ mechanism::mechanism(void) {
   _numSystemLocked = 0;
   usedCS = 0;
   recordLinkForces = 0;
+  cdim = 0;
 
   systemVel = NULL;
   systemAcc = NULL;
@@ -3484,6 +3488,8 @@ int mechanism::computeDynamicsF(void) {
     logPrintf("  link::setDynamicValues failed\n");
     return 0;
   }
+
+  cdim = 0;
 
   if (!root->computeDynamicsF()) {
     logError("mechanism::computeDynamicsF");

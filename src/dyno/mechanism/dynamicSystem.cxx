@@ -53,9 +53,6 @@ dynamicSystem::~dynamicSystem(void) {
   }
 
   if (solver) delete solver;
-
-  iTri::deleteFreeList();
-  intersection::deleteFreeList();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1441,4 +1438,11 @@ int dynoTimer::reschedule(double newDt) {
     nextTime = dt;
   }
   return 1;
+}
+
+
+void dynoCleanup(void) {
+  iTri::deleteFreeList();
+  intersection::deleteFreeList();
+  //matrixSlice::deleteFreeList();  //TEMP
 }
