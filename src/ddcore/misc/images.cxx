@@ -34,9 +34,6 @@ int writePPM(int w, int h, char *RGBbuf, const char *filename){
   return 0;
 }
 
-
-
-
 int writePGM(int w, int h, char *buf, FILE *fp) {
   int numWritten;
 
