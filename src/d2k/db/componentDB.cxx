@@ -681,19 +681,21 @@ component::~component(void) {
 
 
 //////////////////////////////////////////////////////////////////////
-//  void component::readValue(double &val, const char *varName, 
-//	                      symbolTableEntry *&list) {
+//  int component::readValue(double &val, const char *varName, 
+//	                      symbolTableEntry *&list, int quiet) {
 //////////////////////////////////////////////////////////////////////
 
-void component::readValue(double &val, const char *varName, 
-			   symbolTableEntry *&list) {
+int component::readValue(double &val, const char *varName, 
+			 symbolTableEntry *&list, int quiet) {
   symbolTableEntry **prevPtr, *entry;
 
   if (!list) {
-    logError("component::readValue(double &, ...)");
-    logPrintf("unable to read double '%s' for component %s %s\n",
-	   varName, className(), name);
-    return;
+    if (!quiet) {
+      logWarning("component::readValue(double &, ...)");
+      logPrintf("unable to read double '%s' for component %s %s\n",
+		varName, className(), name);
+    }
+    return 0;
   }
 
   prevPtr = &list;
@@ -710,38 +712,43 @@ void component::readValue(double &val, const char *varName,
 	}
 	*prevPtr = entry->next;
 	delete entry;
-	return;
+	return 1;
       } else {
 	logError("component::readValue(double &, ...)");
 	logPrintf("  field '%s' for component %s %s should be numeric.\n",
 	       varName, className(), name);
-	return;
+	return 0;
       }
     } else {
       prevPtr = &entry->next;
     }
   }
-  logError("component::readValue(double &, ...)");
-  logPrintf("  unable to read double '%s' for component %s %s\n",
-	 varName, className(), name);
+  if (!quiet) {
+    logWarning("component::readValue(double &, ...)");
+    logPrintf("  unable to read double '%s' for component %s %s\n",
+	      varName, className(), name);
+  }
+  return 0;
 }
 
 
 
 //////////////////////////////////////////////////////////////////////
 //  void component::readValue(int &val, const char *varName, 
-//                            symbolTableEntry *&list)
+//                            symbolTableEntry *&list, int quiet)
 //////////////////////////////////////////////////////////////////////
 
-void component::readValue(int &val, const char *varName, 
-			  symbolTableEntry *&list) {
+int component::readValue(int &val, const char *varName, 
+			  symbolTableEntry *&list, int quiet) {
   symbolTableEntry **prevPtr, *entry;
 
   if (!list) {
-    logError("component::readValue(int &, ...)");
-    logPrintf("  unable to read integer '%s' for component %s %s\n",
-	   varName, className(), name);
-    return;
+    if (!quiet) {
+      logError("component::readValue(int &, ...)");
+      logPrintf("  unable to read integer '%s' for component %s %s\n",
+		varName, className(), name);
+    }
+    return 0;
   }
 
   prevPtr = &list;
@@ -754,37 +761,42 @@ void component::readValue(int &val, const char *varName,
 	*prevPtr = entry->next;
 	delete entry;
 
-	return;
+	return 1;
       } else {
 	logError("component::readValue(int &, ...)");
 	logPrintf("  field '%s' for component %s %s should be an integer.\n",
 	       varName, className(), name);
-	return;
+	return 0;
       }
     } else {
       prevPtr = &entry->next;
     }
   }
-  logError("component::readValue(int &, ...)");
-  logPrintf("  unable to read integer '%s' for component %s %s\n",
-	 varName, className(), name);
+  if (!quiet) {
+    logError("component::readValue(int &, ...)");
+    logPrintf("  unable to read integer '%s' for component %s %s\n",
+	      varName, className(), name);
+  } 
+  return 0;
 }
 
 
 //////////////////////////////////////////////////////////////////////
 //  void component::readValue(char val[32], const char *varName, 
-//                            symbolTableEntry *&list)
+//                            symbolTableEntry *&list, int quiet)
 //////////////////////////////////////////////////////////////////////
 
-void component::readValue(char val[32], const char *varName, 
-			  symbolTableEntry *&list) {
+int component::readValue(char val[32], const char *varName, 
+			 symbolTableEntry *&list, int quiet) {
   symbolTableEntry **prevPtr, *entry;
 
   if (!list) {
-    logError("component::readValue(char [], ...)");
-    logPrintf("  unable to read string '%s' for component %s %s\n",
-	   varName, className(), name);
-    return;
+    if (!quiet) {
+      logError("component::readValue(char [], ...)");
+      logPrintf("  unable to read string '%s' for component %s %s\n",
+		varName, className(), name);
+    }
+    return 0;
   }
 
   prevPtr = &list;
@@ -796,20 +808,23 @@ void component::readValue(char val[32], const char *varName,
 	strncpy(val, entry->val, 32);
 	*prevPtr = entry->next;
 	delete entry;
-	return;
+	return 1;
       } else {
 	logError("component::readValue(char [], ...)");
 	logPrintf("  field '%s' for component %s %s should be a string.\n",
 	       varName, className(), name);
-	return;
+	return 0;
       }
     } else {
       prevPtr = &entry->next;
     }
   }
-  logError("component::readValue(char [], ...)");
-  logPrintf("  unable to read string '%s' for component %s %s\n",
-	 varName, className(), name);
+  if (!quiet) {
+    logError("component::readValue(char [], ...)");
+    logPrintf("  unable to read string '%s' for component %s %s\n",
+	      varName, className(), name);
+  }
+  return 0;
 }
 
 

@@ -282,6 +282,7 @@ int pathEvaluator::findBasePoses(void) {
   //
   // find base pose
   //
+  lastProgressTime = 0;
   for (i = 0; i < numBasePoses; i++) {
     cfg->mech->setState(*initPose);
     // set tool paths

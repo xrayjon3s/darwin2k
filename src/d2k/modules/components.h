@@ -46,7 +46,7 @@ public:
   MAKE_COVER_FUNCTIONS(rotaryActuator);
   DECLARE_PARENT_CLASS(component);
 
-  virtual void readValues(symbolTableEntry *valueList);
+  virtual int readValues(symbolTableEntry *valueList);
 };
 
 class linearActuator : public component {
@@ -62,7 +62,7 @@ public:
   MAKE_COVER_FUNCTIONS(linearActuator);
   DECLARE_PARENT_CLASS(component);
 
-  virtual void readValues(symbolTableEntry *valueList);
+  virtual int readValues(symbolTableEntry *valueList);
 };
 
 class gearBox : public component {
@@ -76,7 +76,7 @@ public:
   MAKE_COVER_FUNCTIONS(gearBox);
   DECLARE_PARENT_CLASS(component);
 
-  virtual void readValues(symbolTableEntry *valueList);
+  virtual int readValues(symbolTableEntry *valueList);
 };
 
 class leadScrew : public component {
@@ -88,7 +88,7 @@ public:
   MAKE_COVER_FUNCTIONS(leadScrew);
   DECLARE_PARENT_CLASS(component);
 
-  virtual void readValues(symbolTableEntry *valueList);
+  virtual int readValues(symbolTableEntry *valueList);
 };
 
 class material : public component {
@@ -99,7 +99,7 @@ public:
   MAKE_COVER_FUNCTIONS(material);
   DECLARE_PARENT_CLASS(component);
 
-  virtual void readValues(symbolTableEntry *valueList);
+  virtual int readValues(symbolTableEntry *valueList);
 };
 
 material *getMaterial(int which);

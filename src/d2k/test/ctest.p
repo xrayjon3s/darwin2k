@@ -5,9 +5,11 @@ int addJointLimitConstraints = 0;
 int addStaticJointFriction = 0;
 int addDynamicJointFriction = 0;
 int addRigidConstraint = 1;
-int constraintVerboseLevel = 4;
-int dynamicVerboseLevel = 3;
-int svdVerboseLevel = 3;
+
+int constraintVerboseLevel = 1;
+int dynamicVerboseLevel = 1;
+int svdVerboseLevel = 1;
+
 double displayDt = 0.03; /* was 0.03 */
 
 #synGLDisplay
@@ -28,24 +30,24 @@ double fov = 70.0;
 
 
 #evaluator  
+int verboseLevel = 1;
 int numComponents = 1;
 double maxRealtime = 120.0;
 double simTimeout = 90.0;  
 int startPaused = 1;
 double dt = 0.03;
-int verboseLevel = 1;
 int newEvComponentSpec = 1;
 int numTaskParams = 0;
 
 #evComponent0
+int verboseLevel = 1;
 int enabled = 1;
 char class[80] = "rungeKutta4";
 char label[80] = "dynamicSolver";
-double maxDt = 0.01;
+double maxDt = 0.03;
 double minDt = 0.001;
-double tol = 1e-5;
+double tol = 1e-6;
 int maxSteps = 500;
 int useDynamics = 1;
 /*char controllerLabel[80] = "controller";*/
-int verboseLevel = 1;
 

@@ -30,6 +30,101 @@ DEFINE_CLASS_ID(euler);
 DEFINE_CLASS_ID(midpoint);
 DEFINE_CLASS_ID(rungeKutta4);
 
+#define USE_LINK_CENTERS 1
+#define DISTANCE_ERROR 1
+
+//////////////////////////////////////////////////////////////////////
+//
+//  static helper functions
+//
+//////////////////////////////////////////////////////////////////////
+
+#if DISTANCE_ERROR
+static void getBodyVector(configuration *cfg, vector &errorVec) {
+  int i, j = 0;
+
+#if USE_LINK_CENTERS
+  errorVec.resize(3*(cfg->numEndPoints() + cfg->mech->numLinks()));
+#else  
+  errorVec.resize(3*cfg->numEndPoints());
+#endif
+
+  for (i = 0; i < cfg->numEndPoints(); i++) {
+    endPointRec *endPt = cfg->getEndPoint(i);
+    if (IS_OF_TYPE(endPt->tool, wheelModule, 1)) {
+      wheelModule *wm = (wheelModule *)(endPt->tool);
+      wm->computeWheelTransforms();
+      triple temp = wm->wheelToWorld*triple(wm->radius, 0, 0);
+      errorVec(j++) = temp(0);
+      errorVec(j++) = temp(1);
+      errorVec(j++) = temp(2);
+    } else {
+      errorVec(j++) = endPt->xworld(0);
+      errorVec(j++) = endPt->xworld(1);
+      errorVec(j++) = endPt->xworld(2);
+    }
+  }
+#if USE_LINK_CENTERS
+  for (i = 0; i < cfg->mech->links->n; i++) {
+    link *l = cfg->mech->getLink(i);
+    errorVec(j++) = l->x(0);
+    errorVec(j++) = l->x(1);
+    errorVec(j++) = l->x(2);
+  }
+#endif
+}
+
+static double computeError(configuration *cfg, vector &errorVec1,
+			   vector &errorVec2) {
+  int j;
+  double error = 0;
+
+  for (j = 0; j < errorVec1.size(); j+=3) {
+    triple t(errorVec1(j)-errorVec2(j), 
+	     errorVec1(j+1)-errorVec2(j+1), 
+	     errorVec1(j+2)-errorVec2(j+2));
+    double temp = abs(t);
+    if (temp > error) error = temp;
+  }
+  return error;
+}
+
+#else
+
+static void getBodyVector(configuration *cfg, vector &errorVec) {
+  int i;
+  errorVec.resize(cfg->mech->numLinks());
+
+  for (i = 0; i < cfg->mech->links->n; i++) {
+    link *l = cfg->mech->getLink(i);
+    errorVec(i) = 0.5*l->mass*(l->v*l->v);
+    errorVec(i) += 0.5*(l->omega*(l->I*l->omega));
+  }
+  PRINT_VECTOR(errorVec);
+}
+
+static double computeError(configuration *cfg, vector errorVec1,
+			   vector errorVec2) {
+  double error = 0;
+
+  for (int i = 0; i < errorVec1.size(); i++) {
+    double e = fabs(errorVec2(i) - errorVec1(i)) / errorVec2(i);
+    e = (1+e)*(1+e)-1;
+    if (e > 1) e = 1;
+    if (e > error) error = e;
+  }
+  logPrintf("error: %g\n", error);
+  return error;
+}
+
+#endif
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// DEsolver methods
+//
+//////////////////////////////////////////////////////////////////////
 int DEsolver::evInit(evaluator *ev) {
   if (controllerLabel) {
     ctrl = (controller *)(ev->getEvComponentByLabel(controllerLabel));
@@ -60,11 +155,6 @@ int DEsolver::init(configuration *Cfg) {
     tempState = new vector(stateSize*2);
   }
 
-  if (endPts1) delete [] endPts1;
-  if (endPts2) delete [] endPts2;
-  endPts1 = new triple[cfg->numEndPoints()];
-  endPts2 = new triple[cfg->numEndPoints()];
-
   lastDt = maxDt/10.0;
   lastControllerUpdate = -1;
   currentTime = 0;
@@ -85,10 +175,6 @@ int DEsolver::cleanup(void) {
 
     newState = stateDot = origState = tempState = NULL;
   }
-  if (endPts1) delete [] endPts1;
-  if (endPts2) delete [] endPts2; 
-
-  endPts1 = endPts2 = NULL;
 
   stateSize = 0;
 
@@ -115,21 +201,24 @@ int DEsolver::readParams(paramParser *p) {
   return retval;  
 }
 
-void getEndPointVector(configuration *cfg, triple *endPts) {
-  int i;
+void DEsolver::setController(controller *Ctrl) {
+  if (controllerState) {
+    delete controllerState;
+    controllerState = NULL;
+  }
 
-  for (i = 0; i < cfg->numEndPoints(); i++) {
-    endPointRec *endPt = cfg->getEndPoint(i);
-    if (IS_OF_TYPE(endPt->tool, wheelModule, 1)) {
-      wheelModule *wm = (wheelModule *)(endPt->tool);
-      wm->computeWheelTransforms();
-      endPts[i] = wm->wheelToWorld*triple(wm->radius, 0, 0);
-    } else {
-      endPts[i] = endPt->xworld;
-    }
+  ctrl = Ctrl;
+
+  if (ctrl->requiresState()) {
+    controllerState = ctrl->allocState();
   }
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// int DEsolver::getControllerCommand(double dt)
+//
+//////////////////////////////////////////////////////////////////////
 int DEsolver::getControllerCommand(double dt) {
   computeAcc = 0;
 
@@ -245,6 +334,13 @@ int DEsolver::computeDerivative(double *state, double *deriv, double dt,
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// double DEsolver::findLegalTimeStep(double bigDt) - finds a time
+//   step that doesn't violate any constraints or cause sign changes
+//   in velocities 
+//
+//////////////////////////////////////////////////////////////////////
 double DEsolver::findLegalTimeStep(double bigDt) {
   double smallDt = minDt;
   double tempDt;
@@ -310,6 +406,13 @@ double DEsolver::findLegalTimeStep(double bigDt) {
   return tempDt;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// double DEsolver::adaptiveStep(double dt)
+//   tries to step forward by dt, using adaptive stepsizing. returns
+//   the actual time.
+//
+//////////////////////////////////////////////////////////////////////
 double DEsolver::adaptiveStep(double dt) {
   double elapsed = 0;
   double ratio, error, smallDt;
@@ -404,7 +507,7 @@ double DEsolver::adaptiveStep(double dt) {
       lastDt = smallDt*2;
       if (verboseLevel >= SO_INFO) logPrintf("--restart--\n");
     }
-    else getEndPointVector(cfg, endPts1);
+    else getBodyVector(cfg, errorVec1);
 
     if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(*newState);
 
@@ -466,7 +569,7 @@ double DEsolver::adaptiveStep(double dt) {
     if (restart) {
       measureError = 0;
       if (verboseLevel >= SO_DEBUG) logPrintf("--restart--\n");
-    } else getEndPointVector(cfg, endPts2);
+    } else getBodyVector(cfg, errorVec2);
     if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(*newState);
 
     currentTime += smallDt;
@@ -477,12 +580,7 @@ double DEsolver::adaptiveStep(double dt) {
     if (ctrl) currentProgress += ctrl->madeProgress(currentTime);
 
     if (measureError) {
-      error = 0;
-      for (i = 0; i < cfg->numEndPoints(); i++) {
-	double temp = abs(endPts1[i]-endPts2[i]);
-	if (temp > error) error = temp;
-      }
-      
+      error = computeError(cfg, errorVec1, errorVec2);
       if (error < tol * 0.001) error = tol * 0.001; 
       error = error/(pow(2, order())-1);
 
@@ -510,6 +608,13 @@ double DEsolver::adaptiveStep(double dt) {
 
   return elapsed;
 }
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// derived class methods
+//
+//////////////////////////////////////////////////////////////////////
 
 // assumes that origState contains current state
 int euler::stepForward(double &dt, int &restart) {
@@ -551,6 +656,47 @@ int midpoint::stepForward(double &dt, int &restart) {
 
   cfg->setState(&(*newState)(0));
   return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// Runge Kutta 4 methods
+//
+//////////////////////////////////////////////////////////////////////
+
+int rungeKutta4::init(configuration *Cfg) {
+  int retval = 1;
+
+  if (!stateSize || stateSize != Cfg->stateSize) {
+    if (stateSize) {
+      delete k1;
+      delete k2;
+      delete k3;
+      delete k4;
+    }
+
+    retval = DEsolver::init(Cfg);
+
+    k1 = new vector(stateSize*2);
+    k2 = new vector(stateSize*2);
+    k3 = new vector(stateSize*2);
+    k4 = new vector(stateSize*2);
+  }
+
+  return retval;
+}
+
+int rungeKutta4::cleanup(void) {
+  if (stateSize) {
+    delete k1;
+    delete k2;
+    delete k3;
+    delete k4;
+
+    k1 = k2 = k3 = k4 = NULL;
+  }
+  return DEsolver::cleanup();
 }
 
 // assumes that origState contains current state
@@ -647,127 +793,4 @@ int rungeKutta4::stepForward(double &dt, int &restart) {
   cfg->setState(&(*newState)(0));
   return 1;
 }
- 
-#if 0
 
-// assumes that origState contains current state
-void euler::stepForward(double dt) {
-  computeDerivative(&(*stateDot)(0), dt);
-
-  *newState = *origState;
-  *stateDot *= dt;
-  cfg->integrateStateDot(*newState, *stateDot);
-  
-  cfg->setState(&(*newState)(0));
-}
-
-// assumes that origState contains current state
-void midpoint::stepForward(double dt) {
-  double dtHalf = dt*0.5;
-
-  *newState = *origState;
-
-  computeDerivative(&(*stateDot)(0), dt);
-  *stateDot *= dtHalf;
-
-  cfg->integrateStateDot(*newState, *stateDot);
-  cfg->setState(&(*newState)(0));
-
-  computeDerivative(&(*stateDot)(0), dt);
-  
-  *newState = *origState;
-  *stateDot *= dt;
-  cfg->integrateStateDot(*newState, *stateDot);
-  cfg->setState(&(*newState)(0));
-}
-
-// assumes that origState contains current state
-// uses configuration::integrateState, which shouldn't be necessary
-// anymore
-void rungeKutta4::stepForward(double dt) {
-  // compute derivative k1 at initial state
-  *newState = *origState;
-  computeDerivative(&(*stateDot)(0), dt);
-  *k1 = *stateDot;
-
-  // integrate derivative k1
-  cfg->integrateStateDot(*newState, *k1, dt*0.5); 
-  cfg->setState(&(*newState)(0));
-  // compute derivative k2 at new state
-  computeDerivative(&(*stateDot)(0), dt);
-  *k2 = *stateDot;
-
-  // integrate w/ new derivative k2, but from original state
-  *newState = *origState;
-  cfg->integrateStateDot(*newState, *k2, dt*0.5); 
-  cfg->setState(&(*newState)(0));
-  // compute derivative k3 at new state
-  computeDerivative(&(*stateDot)(0), dt);
-  *k3 = *stateDot;
-
-  // integrate w/ new derivative k3, but from original state
-  *newState = *origState;
-  cfg->integrateStateDot(*newState, *k3, dt);  
-  cfg->setState(&(*newState)(0));
-  
-  // compute derivative at new state
-  computeDerivative(&(*stateDot)(0), dt);
-  *k4 = *stateDot;
-
-  // make composite derivative
-  *stateDot = (*k1 + *k2*2 + *k3*2 + *k4) * (1/6.0);
-
-  *newState = *origState;
-  // integrate from initial state w/ composite derivative
-  cfg->integrateStateDot(*newState, *stateDot, dt);
-  cfg->setState(&(*newState)(0));
-}
-#endif
-
-
-int rungeKutta4::init(configuration *Cfg) {
-  int retval = 1;
-
-  if (!stateSize || stateSize != Cfg->stateSize) {
-    if (stateSize) {
-      delete k1;
-      delete k2;
-      delete k3;
-      delete k4;
-    }
-
-    retval = DEsolver::init(Cfg);
-
-    k1 = new vector(stateSize*2);
-    k2 = new vector(stateSize*2);
-    k3 = new vector(stateSize*2);
-    k4 = new vector(stateSize*2);
-  }
-
-  return retval;
-}
-
-int rungeKutta4::cleanup(void) {
-  if (stateSize) {
-    delete k1;
-    delete k2;
-    delete k3;
-    delete k4;
-
-    k1 = k2 = k3 = k4 = NULL;
-  }
-  return DEsolver::cleanup();
-}
-
-void DEsolver::setController(controller *Ctrl) {
-  if (controllerState) {
-    delete controllerState;
-    controllerState = NULL;
-  }
-
-  ctrl = Ctrl;
-
-  if (ctrl->requiresState()) {
-    controllerState = ctrl->allocState();
-  }
-}

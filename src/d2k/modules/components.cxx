@@ -32,10 +32,10 @@ DEFINE_CLASS_ID(leadScrew);
 DEFINE_CLASS_ID(material);
 
 //////////////////////////////////////////////////////////////////////
-//  void rotaryActuator::readValues(symbolTableEntry *valueList)
+//  int rotaryActuator::readValues(symbolTableEntry *valueList)
 //////////////////////////////////////////////////////////////////////
 
-void rotaryActuator::readValues(symbolTableEntry *valueList) {
+int rotaryActuator::readValues(symbolTableEntry *valueList) {
   double mass, rpm;
 
   readValue(mass, "m", valueList);
@@ -56,13 +56,14 @@ void rotaryActuator::readValues(symbolTableEntry *valueList) {
   maxVel = rpm*M_PI/30.0;    // rpm to rad/s
   density = mass/(length*M_PI*diameter*diameter/4);
   checkAndFreeSymbols(valueList);
+  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
 //  linearActuator::readValues(symbolTableEntry *valueList)
 //////////////////////////////////////////////////////////////////////
 
-void linearActuator::readValues(symbolTableEntry *valueList) {
+int linearActuator::readValues(symbolTableEntry *valueList) {
   double mass;
 
   readValue(mass, "m", valueList);
@@ -80,13 +81,14 @@ void linearActuator::readValues(symbolTableEntry *valueList) {
 
   density = mass/(length*M_PI*diameter*diameter/4);
   checkAndFreeSymbols(valueList);
+  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
-//  void gearBox::readValues(symbolTableEntry *valueList)
+//  int gearBox::readValues(symbolTableEntry *valueList)
 //////////////////////////////////////////////////////////////////////
 
-void gearBox::readValues(symbolTableEntry *valueList) {
+int gearBox::readValues(symbolTableEntry *valueList) {
   double mass, rpm;
 
   readValue(mass, "m", valueList);
@@ -101,13 +103,14 @@ void gearBox::readValues(symbolTableEntry *valueList) {
   maxVel = rpm*2*M_PI/60.0;
   density = mass/(length*M_PI*diameter*diameter/4);
   checkAndFreeSymbols(valueList);
+  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
-//  void gearBox::readValues(symbolTableEntry *valueList)
+//  int gearBox::readValues(symbolTableEntry *valueList)
 //////////////////////////////////////////////////////////////////////
 
-void leadScrew::readValues(symbolTableEntry *valueList) {
+int leadScrew::readValues(symbolTableEntry *valueList) {
   readValue(distPerAngle, "k", valueList);
   readValue(massPerLength, "mpl", valueList);
   readValue(maxForce, "mf", valueList);
@@ -115,18 +118,20 @@ void leadScrew::readValues(symbolTableEntry *valueList) {
   readValue(efficiency,"e", valueList);
 
   checkAndFreeSymbols(valueList);
+  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
-//  void material::readValues(symbolTableEntry *valueList)
+//  int material::readValues(symbolTableEntry *valueList)
 //////////////////////////////////////////////////////////////////////
 
-void material::readValues(symbolTableEntry *valueList) {
+int material::readValues(symbolTableEntry *valueList) {
   readValue(density, "d", valueList);
   readValue(e, "e", valueList);
   readValue(g, "g", valueList);
 
   checkAndFreeSymbols(valueList);
+  return 1;
 }
 
 

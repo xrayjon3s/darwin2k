@@ -39,7 +39,6 @@ protected:
     ctrl = NULL;
     controllerState = NULL;
     newState = stateDot = origState = tempState = NULL;
-    endPts1 = endPts2 = NULL;
     lastControllerUpdate = -1;
     currentTime = 0;
     numDynamicSteps = 0;
@@ -54,7 +53,7 @@ public:
   vector *tempState;
   vector *stateDot;
   vector *controllerState;
-  triple *endPts1, *endPts2;
+  vector errorVec1, errorVec2;
   int computeCommand;
   int computeAcc;
   int useDynamics;
@@ -82,8 +81,6 @@ public:
       delete stateDot;
       delete origState;
       delete tempState;
-      delete [] endPts1;
-      delete [] endPts2;
     }
     if (controllerState) delete controllerState;
   }
