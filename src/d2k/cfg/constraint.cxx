@@ -475,6 +475,10 @@ int tetherConstraint::eval(int onlyConst) {
 
   C(0) = lSq - d;
   Cdot = Jc*(*cfg->vel);
+
+  if (verboseLevel >= SO_DEBUG) {
+    print(1);
+  }
   return 1;
 }
 
@@ -490,6 +494,11 @@ int tetherConstraint::createConstraintEquations(void) {
   }
 
   acc->name = "acc";
+  if (verboseLevel >= SO_INFO) {
+    if (lenDotDot) lenDotDot->print(0);
+    vDotDot->print(0);
+    acc->print(0);
+  }
   return 1;
 } 
 

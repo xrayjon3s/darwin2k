@@ -1,0 +1,5 @@
+#!/bin/sh
+perl runDemo ttestGL tether.l ttest.p p/newDB
+
+# gdb ../../../../bin/lin/ttestGL
+# run tether.l ttest2.p p/newDB

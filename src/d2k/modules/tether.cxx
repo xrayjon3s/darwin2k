@@ -123,7 +123,6 @@ int tetherModule::postInstantiationInit(void) {
   lDotDot = NULL;
   anchorPt = 0;
 
-  logPrintf("---postInstantiationInit---\n");
   // find the index & joint for the reel
   for (int i = 0; i < cfg->numChains(); i++) {
     c = cfg->getChain(i);
@@ -140,28 +139,28 @@ int tetherModule::postInstantiationInit(void) {
   }
 
   if (!reel) {
-    logError("tetherModule::postInstantiationInit");
-    logPrintf("couldn't find reel joint\n");
+    if (verboseLevel >= SO_ERRORS) {
+      logError("tetherModule::postInstantiationInit");
+      logPrintf("couldn't find reel joint\n");
+    }
     return 0;
   }
 
-  PRINT_TRIPLE(partPt);
-  PRINT_TRIPLE(bodyPt);
-  PRINT_TRIPLE(anchorPt);
-  PRINT_TRIPLE(theTether->anchorPt);
-  logPrintf("tc: %p reel: %p lDotDot: %p\n", tc, reel, lDotDot);
-  logPrintf("c: %p\n", c);
-  fflush(logFP);
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("---postInstantiationInit---\n");
+    PRINT_TRIPLE(partPt);
+    PRINT_TRIPLE(bodyPt);
+    PRINT_TRIPLE(anchorPt);
+    PRINT_TRIPLE(theTether->anchorPt);
+    logPrintf("tc: %p reel: %p lDotDot: %p\n", tc, reel, lDotDot);
+    logPrintf("c: %p\n", c);
+    fflush(logFP);
+  }
 
   return 1;
 }
 
 int tetherModule::addDynamicConstraints(void) { 
-  logPrintf("---addDynamicConstraints---\n");
-  PRINT_TRIPLE(anchorPt);
-  PRINT_TRIPLE(theTether->anchorPt);
-  fflush(logFP);
-
   // we won't reference lDotDot; let the tether constraint do it
   lDotDot = new svScalarResult(cfg->numDOFs + 1);
   *lDotDot = r * (*c->sv->thetaDotDot[reelIndex]);
@@ -172,15 +171,43 @@ int tetherModule::addDynamicConstraints(void) {
 			    &len, lDotDot);
   cfg->addConstraint(tc);
 
-  logPrintf("tc: %p %s\n", tc, tc->className());
-
+  double currentLen = abs(reelBase->l->T(bodyPt) - anchorPt);
+  l0 = currentLen - reel->val/r;
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("tetherModule::addDynamicConstraints");
+    logPrintf("len = %.3f  currentLen = %.3f  l0 = %.3f\n", len, currentLen,
+	      l0);
+  }
   len = -1;  // deactivate for now
+
+  return 1;
+}
+
+int tetherModule::updateConstraintDynamicValues(void) {
+  if (!reel) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("tetherModule::updateConstraintDynamicValues");
+      logPrintf("  reel joint is not set!\n");
+    }
+    return 0;
+  }
+  if (len >= 0) {
+    len = reel->val*r + l0;
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("tetherModule::updateConstraintValues");
+      logPrintf("tether:  jt = %.3f  len = %.3f \n", reel->val, len);
+    }
+  }
 
   return 1;
 }
 
 int tetherModule::activate(double l) {
   len = l;
+  l0 = len - reel->val/r;
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("tetherModule::activate:  len = %.3f  l0 = %.3f\n", len, l0);
+  }
   return 1;
 }
 
@@ -190,21 +217,19 @@ int tetherModule::deactivate(void) {
 }
 
 int tetherModule::setAnchor(const triple &newAnchorPt, int setLength) {
-  logPrintf("--in setAnchor--\n");
-  PRINT_TRIPLE(anchorPt);
-  PRINT_TRIPLE(theTether->anchorPt);
-  fflush(logFP);
-  logPrintf("tc: %p\n", tc);
-  fflush(logFP);
-  logPrintf("reelBase: %p\n", reelBase);
-  fflush(logFP);
-
   anchorPt = newAnchorPt;
   if (tc) {
     tc->anchorPt = anchorPt;
     tc->active = 1;
   }
-  if (setLength) len = abs(anchorPt - reelBase->l->T(bodyPt));
+  if (setLength) {
+    len = abs(anchorPt - reelBase->l->T(bodyPt));
+    l0 = len - reel->val*r;
+    if (verboseLevel >= SO_INFO) {
+      logPrintf("tetherModule::setAnchor");
+      logPrintf("  new length: %.3f   l0: %.3f\n", len, l0);
+    }
+  }
 
   return 1;
 }

@@ -88,8 +88,11 @@ void main(int argc, char *argv[]) {
   triple anchorPt;
   int linkIndex = -1;
   int addTetherConstraint = 0;
+  int useTetherImpulses = 1;
   double timeLimit = 10.0;
   link *l;
+  tetherConstraint *tc = NULL;
+  tetherModule *tm = NULL;
 
   if (argc < 2 || argc > 4) { 
     printf("usage: %s <cfg file> [<componentDB file>] [<p-file>]\n", argv[0]);
@@ -136,6 +139,8 @@ void main(int argc, char *argv[]) {
     EVparser.QGET_INT(chainIndex);
   }
 
+  EVparser.QGET_INT(lockRevoluteJoints);
+  EVparser.QGET_INT(useTetherImpulses);
   EVparser.QGET_DOUBLE(timeLimit);
   EVparser.getDouble("initX", initPos(0), 1);
   EVparser.getDouble("initY", initPos(1), 1);
@@ -148,8 +153,6 @@ void main(int argc, char *argv[]) {
   if (!ev->init(cfg)) {
     exit(-1);
   }
-
-  tetherModule *tm = NULL;
 
   for (int i = 0; i < cfg->modules->n; i++) {
     module *m = cfg->getModule(i);
@@ -178,7 +181,7 @@ void main(int argc, char *argv[]) {
     else if (linkIndex >= c->numLinks()) linkIndex = c->numLinks()-1;
     l = c->getLink(linkIndex);
     
-    tetherConstraint *tc = new tetherConstraint(cfg, l, bodyPt, anchorPt);
+    tc = new tetherConstraint(cfg, l, bodyPt, anchorPt);
     cfg->addConstraint(tc);
   } else if (tm) {
     logPrintf("setting anchor\n");
@@ -197,23 +200,21 @@ void main(int argc, char *argv[]) {
   initDisplay(ev, cfg);
   if (ev->updateDisplay()) exit(-1);
 
-  // 
-  // initialize constraint
-  //
-
-  if (dynamicVerboseLevel >= SO_INFO) {
-    if (cfg->baseIsMobile()) cfg->getBase()->sv->print();
-    //if (cfg->baseIsMobile()) cfg->getBase()->sv->print(1);
-    if (cfg->baseIsMobile()) cfg->getBase()->sv->printFlags();
-    
+  if (lockRevoluteJoints) {
     for (i = 0; i < cfg->numChains(); i++) {
       c = cfg->getChain(i);
-      c->sv->print();
-      //c->sv->print(1);
-      c->sv->printFlags();
+      for (j = 0; j < c->numJoints(); j++) {
+	joint *jt = c->getJoint(j);
+	if (jt->type == joint::REVOLUTE) {
+	  c->setJointLock(j, 1);
+	}
+      }
     }
   }
   cfg->computeDynamics();
+
+  if (tc) tc->useImpulses = useTetherImpulses;
+  if (tm && tm->tc) tm->tc->useImpulses = useTetherImpulses;
 
   //
   // simulation loop

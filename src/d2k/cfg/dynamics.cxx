@@ -226,6 +226,10 @@ int configuration::addConstraint(constraint *dc) {
     return 0;
   } 
 
+  if (constraintVerboseLevel >= dc->verboseLevel) {
+    dc->verboseLevel = constraintVerboseLevel;
+  }
+
   if (IS_OF_TYPE(dc, bconstraint, 1)) {
     bconstraints->addPtr(dc);
     constraintDOFs += dc->dim();

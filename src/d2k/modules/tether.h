@@ -53,6 +53,7 @@ class tetherModule : public componentJoint {
   double d;
   double w;
 
+  double l0;
   double len;         
   double lDot;
   svScalarResult *lDotDot;
@@ -78,6 +79,7 @@ class tetherModule : public componentJoint {
   virtual int hasDynamicConstraints(void) { return 1; }
   virtual int addDynamicConstraints(void);
 
+  virtual int updateConstraintDynamicValues(void);
   virtual int activate(double l);
   virtual int deactivate(void);
   virtual int setAnchor(const triple &pt, int setLength = 1);
