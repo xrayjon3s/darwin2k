@@ -22,6 +22,8 @@
 
 /*MAKEDOC++*/
 
+class jointController;
+
 #ifndef INCsriController_h
 #define INCsriController_h
 
@@ -131,11 +133,15 @@ public:
    * include this as a task parameter. 
    */
   double gradientStepSize;     
-  
+
   /** determines whether joint limits are avoided using a gradient descent
    * method */
   int doGradientDescent;
 
+  /** the label of the jointController (if any) to be used to compute
+   * torque commands from velocity commands */
+  const char *jointControllerName;
+  
   /// the minimum rate considered to be progress towards a goal
   double minRate;
   double *lastCompletion;
@@ -152,6 +158,9 @@ public:
 
   /// the current controller mode
   sriControllerMode mode;
+
+  /// the joint controller used to compute torque commands (if any)
+  jointController *jtCtrl;
 
   MAKE_COVER_FUNCTIONS(sriController);
   DECLARE_PARENT_CLASS(controller);
@@ -189,6 +198,10 @@ public:
    * See the documentation for each of these members for their meanings.
    */
   virtual int setVariables(const ptrList *taskParams);
+
+  /** locates the jointController named by the variable jointControllerName,
+   * if any, and stores it in jtCtrl */
+  virtual int simInit(d2kSimulator *sim);
 
   // inherited from controller
   virtual int updateEveryStep(void) { return 0; }

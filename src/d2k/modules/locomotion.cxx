@@ -691,9 +691,11 @@ int wheelContactInfluence::updateFromContact(dynoContact *Dc,
   double d1 = v1*n;
   double d2 = d1 + wv*n;
 
+  /*
   PRINT_TRIPLE(wheel->center());
   PRINT_TRIPLE(v1);
   logPrintf("depth: %.3f  d1: %.3f  d2: %.3f\n", dc->depth, d1, d2);
+  */
 
   if (d1 < d2) depth = -d1;
   else depth = -d2;
@@ -732,7 +734,7 @@ int wheelContactInfluence::apply(void) {
 
   v = l->v * n;
 
-  verboseLevel = SO_DEBUG;
+  //verboseLevel = SO_ERRORS;
 
   //////////////////////////////
   // compute patch area

@@ -25,6 +25,7 @@
 #include <path.h>
 #include <svd.h>
 #include <sriController.h>
+#include <jointController.h>
 #include <sri.h>
 
 DEFINE_CLASS_ID(sriController);
@@ -54,6 +55,9 @@ sriController::sriController(void) {
   lastQ = NULL;
   
   cfg = NULL;
+
+  jtCtrl = NULL;
+  jointControllerName = NULL;
 }
 
 sriController::~sriController(void) {
@@ -112,6 +116,9 @@ int sriController::readParams(paramParser *parser) {
   parser->QGET_DOUBLE(gradientStepSize);
   parser->QGET_DOUBLE(minRate);
   parser->QGET_INT(doGradientDescent);
+  if (parser->QGET_STRING(jointControllerName)) {
+    jointControllerName = copyString(jointControllerName);
+  }
 
   return controller::readParams(parser);
 }
@@ -194,6 +201,26 @@ int sriController::madeProgress(double currentTime) {
   return _madeProgress;
 }
 
+int sriController::simInit(d2kSimulator *Sim) {
+  if (!controller::simInit(Sim)) {
+    logError("sriController::simInit");
+    logPrintf("  controller::simInit() failed\n");
+    return 0;
+  }
+
+  if (jointControllerName) {
+    jtCtrl = (jointController *)sim->getComponentByLabel(jointControllerName);
+    if (!jtCtrl) {
+      logError("sriController::simInit");
+      logPrintf("  couldn't find simComponent named %s\n",
+		jointControllerName);
+      return 0;
+    }
+  }
+
+  return 1;
+}
+
 int sriController::setVariables(const ptrList *taskParams) {
   int retval = controller::setVariables(taskParams);
   
@@ -242,9 +269,14 @@ void sriController::setMode(sriControllerMode m) {
 int sriController::computeTorqueCommand(double currentTime,
 					int &accComputed) {
   computeAccelerationCommand(currentTime);
-  mech->getDynamicEquations(NULL, NULL);
-  Tcmd = mech->M*accCmd + mech->V;
-  accComputed = 1;
+  if (jtCtrl) {
+    Tcmd = 0;
+    accComputed = 0;
+  } else {
+    mech->getDynamicEquations(NULL, NULL);
+    Tcmd = mech->M*accCmd + mech->V;
+    accComputed = 1;
+  }
 
   return 1;
 }

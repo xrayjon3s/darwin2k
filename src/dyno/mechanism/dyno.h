@@ -1532,7 +1532,13 @@ public:
   /** a pointer to the system acceleration vector.  This vector is allocated
    * only by parent mechanisms; in child mechanisms, systemAcc points
    * to the system acceleration vector of the parent.  Additionally,
-   * if a parent mechanism has no children, systemAcc points to acc. */
+   * if a parent mechanism has no children, systemAcc points to acc. 
+   * It is easier for users to use 'acc' to access acceleration than to
+   * use systemAcc, though note that updateAccVector() may need to be called
+   * in some cases.
+   * @see mechanism::acc
+   * @see mechanism::updateAccVector
+   */
   vector *systemAcc;
 
   /// the s-val for the base's acceleration, if the base link is mobile
@@ -1556,9 +1562,17 @@ public:
   vector V;
 
   /** The mechanism's acceleration vector.  This may not be up-to-date
-   * for child mechanisms. You can compute it manually by: <pre>
-      mech->updateMassInverse();
-      acc = mech->Minv*(mech->T - mech->V); </pre>
+   * for mechanisms that have constraints with other mechanisms, in which
+   * case you should call updateAccVector() before using 'acc'.  The format
+   * of acc is:
+   * <ul>
+   * <li> linear acceleration (0 entries for FIXED_BASE, 2 for PLANAR_BASE,
+   * or 3 for FREE_BASE
+   * <li> angular acceleration (0 entries for FIXED_BASE, 1 for PLANAR_BASE,
+   * or 3 for FREE_BASE
+   * <li> joint accelerations (one per joint DOF; total number is (numDOFs - 
+   * (0 for FIXED_BASE, 3 for PLANAR_BASE, 6 for FREE_BASE))
+   * </ul>
    * 
    */
   vector acc; 
@@ -1708,6 +1722,12 @@ public:
 
   /// updates Minv.  Does nothing if 'inverseIsCurrent' is non-zero
   int updateMassInverse(void);
+
+  /** updates 'acc' from systemAcc, if necessary.  returns 1 if acc was 
+   * changes, 0 if not.  This method is only needed if you have constraints
+   * between mechanisms; otherwise, systemAcc just points to acc.
+   */
+  inline int updateAccVector(void);
 
   /** Nomputes the acceleration of the system's mechanisms given the 
    * applied forces.  This method handles constraint satisfaction
@@ -2387,6 +2407,42 @@ class dynoComponent : public dynoObject {
 };
 
 
+/** A callback used by the postAccelHook class.
+ * @see postAccelHook
+ */
+typedef int (*postAccelHookCB)(synObject *obj);
+
+//######################################################################
+// 
+// postAccelHook
+//
+//######################################################################
+/**
+ * a dynoComponent that calls a user-defined function
+ * immediately after the dynamicSystem's acceleration has been computed.
+ */
+class postAccelHook : public dynoComponent {
+ public:
+  MAKE_COVER_FUNCTIONS_NO_CONS(simUpdateHook);
+  DECLARE_PARENT_CLASS(dynoComponent);
+
+  synObject *obj;
+  postAccelHookCB hookCB;
+
+  postAccelHook(synObject *Obj, 
+		postAccelHookCB HookCB) {
+    obj = Obj;
+    hookCB = HookCB;
+    applyAfterAccel = 1;
+  }
+
+  int update(int &violated, int shortCircuit) { 
+    violated = 0;
+    return (*hookCB)(obj);
+  }
+};
+
+
 //######################################################################
 //
 // dynoTimer - 
@@ -2478,6 +2534,21 @@ void computeWorldspaceInertia(const matrix &r, matrix &I,
 int computeInertialsVolInt(mpoly *p, double &mass,
 			   triple &com, matrix &Ibody,
 			   int translateToCom = 1);
+
+//######################################################################
+//
+// mechanism inline methods
+//
+//######################################################################
+inline int mechanism::updateAccVector(void) {
+  if (systemAcc != &acc) {
+    bcopy(&systemAcc->elem(offset), &acc(0),
+	  numDOFs*sizeof(double));
+    return 1;
+  }
+
+  return 0;
+}
 
 //######################################################################
 // 

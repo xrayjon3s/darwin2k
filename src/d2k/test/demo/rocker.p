@@ -26,16 +26,16 @@ int ticksPerSecond = 100;
 char solverContext[100] = "rungeKutta4";
 
 #rungeKutta4
-double maxDt = 0.005;
+double maxDt = 0.03;
 double minDt = 1e-5;
-double tol = 1e-5;
+double tol = 1e-4;
 int maxSteps = 20;
 int verboseLevel = 1;
 
 #synGLDisplay
 int useLowDetail = 1;
 int smoothShading = 1; 
-int verboseLevel = 2;
+int verboseLevel = 1;
 double eyePosX = 5.0;
 double eyePosY = 5.0;
 double eyePosZ = 2.0;
@@ -79,14 +79,14 @@ double maxDt = 0.03;
 int alwaysUpdate = 1;
 double g = 9.8;
 double mu = 0.5;
-double ka = 50.0;
-double kv = 20.0;
+double ka = 5.0;
+double kv = 2.0;
 double ks = 0.0;
-double kvi = 20;
+double kvi = 2;
 double kvt = 0.0;
 enum commandMode { STOP, DRIVE, TURN, ROTATE, SEEK_GOAL } = DRIVE;
-double accMax = 3.0;
-double speed = 1.5;
+double accMax = 1.5;
+double speed = 1.0;
 double radius = 0.0;
 double goalX = 0;
 double goalY = 10.5;

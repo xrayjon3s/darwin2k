@@ -24,6 +24,31 @@ RTC includes, libraries, and binaries from
 
     http://darwin2k.sourceforge.net/rtc
 
+The available RTC packages are:
+    rtc-1.8-nosrc-irix62n32only.tar.gz - Irix 6.x, compiled w/ -mips4 -n32
+    rtc-1.8-nosrc-irix62only.tar.gz    - Irix 6.x
+    rtc-1.8-nosrc-linux24only.tar.gz   - Linux w/ 2.4 kernel
+    rtc-bin-1.6.tar.gz                 - Linux w/ 2.2 kernel, Irix 6.x
+    rtc-1.8-nosrc-solaris55only.tar.gz - Solaris
+
+    Download the appropriate package for the operating system(s) you're
+    using and uncompress and unpack the tar file.  You'll need to tell
+    Darwin2K the location of your RTC installation later.
+
+    IMPORTANT: If you use the rtc-bin-1.6.tar.gz file (to get linux22
+    support), then you will need to do the following:
+      cd <path-to-installed-RTC>
+      cd lib
+      ln -s <arch> default
+ 
+    This is to make sure Darwin2K's configure script uses the correct
+    architecture, since the tar file contains both Linux 2.2 kernel and 
+    Irix 6.2 libraries.
+
+    NOTE: if you're building for multiple architectures on the same
+    filesystem, then you should install the RTC packages for each
+    architecture in *different* directories.
+
 To try the new XML configuration file format, you need
   - libpopt (the command-line option parser used by RPM)
   - libxml  (www.xmlsoft.org)
