@@ -237,6 +237,27 @@ int test6(void) {
   return 1;
 }
 
+int test7(void) {
+  assembly *as;
+  mechanism *m;
+
+  as = makeElbowJoint(NULL, 0.2, 0.2, 0.8, 2700, G_BLUE1, G_BLUE2);
+  if ((m = as->connectParts(mechanism::FREE_BASE, SO_DEBUG))) {
+    m->setPoseFromJoints(initQ, initPos);
+    m->dynamicVerboseLevel = dynamicVerboseLevel;
+    m->verboseLevel = mechVerboseLevel;
+    
+    link *l = m->getLink(0);
+    
+    setInertia(m);
+    triple pt(0.1, 0.1, 0);
+    return (ds->addMechanism(m) &&
+	    ds->addConstraint(new ballJointConstraint(l, pt, l->T(pt))));
+  }
+
+  return 0;
+}
+
 typedef int (*testfunc)(void);
 
 testfunc testfuncs[] = {
@@ -246,10 +267,11 @@ testfunc testfuncs[] = {
   test3,
   test4,
   test5,
-  test6
+  test6,
+  test7
 };
 
-int numfuncs = 7;
+int numfuncs = 8;
 
 int timerCB(void *data, dynoTimer *tm, double currentTime,
 	    dynoTimer::timerAction &action) {
@@ -287,6 +309,11 @@ int main(int argc, char *argv[]) {
     logPrintf("  couldn't parse %p.\n", pfile);
     exit(-1);
   }
+
+  if (parser.pushContext("dynamicSystem")) {
+    ds->readParams(&parser);
+  }
+
   parser.GET_INT(whichTest);
   if (parser.GET_INT(freeBase)) {
     if (freeBase == 0) baseType = mechanism::FIXED_BASE;

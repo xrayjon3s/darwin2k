@@ -4,6 +4,7 @@
 DEFINE_CLASS_ID(dynoInfluence);
 DEFINE_CLASS_ID(uniformField);
 DEFINE_CLASS_ID(dampedSpring);
+DEFINE_CLASS_ID(dofDampedSpring);
 DEFINE_CLASS_ID(dofInfluence);
 DEFINE_CLASS_ID(dynoLimiter);
 DEFINE_CLASS_ID(dynoConstantLimiter);
@@ -39,6 +40,10 @@ int dofInfluence::apply(void) {
     logPrintf("dofInfluence: ");
     PRINT_VECTOR(*Tcmd);
   }
+  return 1;
+}
+
+int dofDampedSpring::apply(void) {
   return 1;
 }
 

@@ -690,6 +690,73 @@ private:
   int init(void);
 };
 
+
+//######################################################################
+//
+// planarPinConstraint
+//
+//######################################################################
+/** A bilateral constraint for pin joints.
+ * The planarPinConstraint keeps points on two links in the same world-space
+ * location when projected onto a plane.
+ */
+class planarPinConstraint : public bconstraint {
+  friend mechanism;
+  friend dynamicSystem;
+ protected:
+  ~planarPinConstraint(void);
+
+public:
+  link *l1, *l2;
+  triple bodyPt1, bodyPt2;
+  svTripleResult *vDotDiff;
+  svScalarResult *vDotDiffPx;
+  svScalarResult *vDotDiffPy;
+  triple vDotTerms, v1, v2;
+  triple n;
+  triple px;
+  triple py;
+  triple pxWorld;
+  triple pyWorld;
+
+  MAKE_COVER_FUNCTIONS(planarPinConstraint);
+  DECLARE_PARENT_CLASS(bconstraint);
+  
+  planarPinConstraint(void) {
+    mech = NULL;
+    l1 = l2 = NULL;
+    vDotDiff = NULL;
+  }
+
+  planarPinConstraint(link *L1, const triple &bodyPt1,
+		      link *L2, const triple &bodyPt2,
+		      const triple &nBody1);
+  planarPinConstraint(link *L1, const triple &bodyPt1,
+		      const triple &worldPt,
+		      const triple &nBody1);
+
+  // inherited methods
+  int dim(void) const { return 2; }
+  int ne(void) const { return 2; }
+  int ni(void) const { return 0; }
+  int correctDrift(int i) const { return 1; }
+
+  int setDynamicValues(void);
+  void print(int printVal = 0);
+  int createConstraintEquations(void);
+  int deleteConstraintEquations(void);
+  int resize(int newSize);
+  int setDirtyFlags(void);
+  int updateFlags(void);
+  int eval(int onlyConst = 0);
+  const double *getCoefficients(int whichDof) const;
+  int violated(void);
+
+  // non-virtual methods
+private:  
+  int init(void);
+};
+
 //######################################################################
 //
 // simpleJointConstraint  

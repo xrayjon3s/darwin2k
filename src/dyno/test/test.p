@@ -1,6 +1,16 @@
 double endTime = 10.0;
 int whichTest = 4;
 
+#dynamicSystem
+double maxDt = 0.03;
+char solverContext[80] = "rungeKutta4";
+
+#rungeKutta4
+double tol = 1e-5;
+double minDt = 1e-5;
+double maxDt = 0.01;
+int maxSteps = 20;
+
 double dt = 0.03;
 int testSize = 4;
 int useDisplay = 1;
@@ -30,9 +40,9 @@ double initPosX = -0.2;
 double initPosY = 0.3;
 double initPosZ = 1.5;
 
-double viscousFriction = 2;
-double dryFriction = 2;
-double inertia = 1;
+double viscousFriction = 10;
+double dryFriction = 10;
+double inertia = 2;
 
 int addTimer = 0;
 int printState = 0;

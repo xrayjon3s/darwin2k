@@ -136,8 +136,6 @@ int dynoSolver::cleanup(void) {
 }
 
 int dynoSolver::readParams(paramParser *p) { 
-  int retval = 1;
-
   p->QGET_DOUBLE(maxDt);
   p->QGET_DOUBLE(tol);
   p->QGET_DOUBLE(minDt);
@@ -145,10 +143,10 @@ int dynoSolver::readParams(paramParser *p) {
 
   lastDt = maxDt/10;
   maxSteps = 100;
-  retval &= p->GET_INT(maxSteps);
+  p->QGET_INT(maxSteps);
   p->QGET_INT(verboseLevel);
 
-  return retval;  
+  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////

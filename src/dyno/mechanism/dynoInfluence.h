@@ -160,28 +160,37 @@ public:
 //######################################################################
 
 /**
- * dampedSpring - a spring and dash-pot influence
- * FINISH
+ * A spring and dash-pot influence.
+ * force = kp*(dist-restLength) - kv*vel
  */
 class dampedSpring : public dynoInfluence {
 public:
   MAKE_COVER_FUNCTIONS(dampedSpring);
   DECLARE_PARENT_CLASS(dynoInfluence);
 
-  /// position & velocity gains; force = kp*(dist-restLength) - kv*vel
-  double kp, kv;
+  /// position gain
+  double kp;
+
+  /// velocity gain
+  double kv;
 
   /// resting length of spring
   double restLength;
 
-  /// the links acted on by the spring. l2 may be NULL.
-  link *l1, *l2;
+  /// the first link acted on by the spring
+  link *l1;
 
-  /** the body points on l1 & l2 to which the spring force is applied.
-   * when l2 is NULL, bodyPt2 is the world-space location of one
-   * end of the spring.
+  /// the second link acted on by the spring (can be NULL)
+  link *l2;
+
+  /** the body point on l1 at which the spring force is applied.
    */
-  triple bodyPt1, bodyPt2;
+  triple bodyPt1;
+
+  /* the body point on l2 at which the spring force is applied, or
+   * the world-space location of one end of the spring if l2 is NULL.
+   */
+  triple bodyPt2;
 
   /// the last force applied by the spring; used when in a singular case.
   triple lastForce;
@@ -197,6 +206,43 @@ public:
   dampedSpring(link *L1, const triple &bodyPoint1, 
 	       link *L2, const triple &bodyPoint2,
 	       double restLength = -1);
+
+  /// applies the spring force
+  int apply(void);
+};
+
+//######################################################################
+//
+// dofDampedSpring
+//
+//######################################################################
+
+/** 
+ * An influence that acts on a DOF as a damped spring.
+ */
+class dofDampedSpring : public dynoInfluence {
+ public:
+  MAKE_COVER_FUNCTIONS_NO_CONS(dofDampedSpring);
+  DECLARE_PARENT_CLASS(dynoInfluence);
+
+  /// the joint on which the influence acts
+  joint *jt;
+
+  /// the dof of the joint on which the influence acts
+  int jdim;
+
+  /// spring constant
+  double ks;
+
+  /// damping coefficient
+  double kd;
+
+  /// rest length of the spring
+  double restLength;
+
+  dofDampedSpring(joint *Jt, double Ks, double Kd, int Jdim = 0) {
+    jt = Jt; jdim = Jdim; ks = Ks; kd = Kd;
+  }
 
   /// applies the spring force
   int apply(void);

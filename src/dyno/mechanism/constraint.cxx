@@ -44,6 +44,7 @@ DEFINE_CLASS_ID(simpleJointConstraint);
 DEFINE_CLASS_ID(contactConstraint);
 DEFINE_CLASS_ID(rigidClosure);
 DEFINE_CLASS_ID(ballJointConstraint);
+DEFINE_CLASS_ID(planarPinConstraint);
 DEFINE_CLASS_ID(tetherConstraint);
 DEFINE_CLASS_ID(frictionContact);
 DEFINE_CLASS_ID(rollingContact);
@@ -494,15 +495,8 @@ ballJointConstraint::ballJointConstraint(link *L1, const triple &BodyPt1,
   l2 = L2;
   bodyPt1 = BodyPt1;
   bodyPt2 = BodyPt2;
-  
-  kp = 36;
-  kv = 12;
-  C.resize(3);
-  Cdot.resize(3);
-  init();
 
-  C = 0;
-  Cdot = 0;
+  init();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -517,15 +511,8 @@ ballJointConstraint::ballJointConstraint(link *L1, const triple &BodyPt1,
   bodyPt1 = BodyPt1;
   bodyPt2 = worldPt;
 
-  kp = 36;
-  kv = 12;
   init();
 
-  C.resize(3);
-  Cdot.resize(3);
-
-  C = 0;
-  Cdot = 0;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -554,6 +541,15 @@ int ballJointConstraint::init(void) {
   resizeJacobian();
 
   vDotDiff = NULL;
+
+  kp = 100;
+  kv = 80;
+
+  C.resize(3);
+  Cdot.resize(3);
+
+  C = 0;
+  Cdot = 0;
 
   return 1;
 }
@@ -604,10 +600,11 @@ int ballJointConstraint::setDynamicValues(void) {
     v2 = pt - l2->x;
     vDotTerms -= l2->omega ^ (l2->omega ^ v2);
     C -= pt;
+    Cdot = l1->Tdot(bodyPt1) - l2->Tdot(bodyPt2);
   } else {
     C = pt - bodyPt2;
+    Cdot = l1->Tdot(bodyPt1);
   }
-  Cdot = 0;
 
   return 1;
 }
@@ -629,7 +626,6 @@ int ballJointConstraint::eval(int onlyConst) {
   
   vDotDiff->eval(onlyConst);
   if (!onlyConst) computeJacobian();
-  Cdot = Jc*(*mech->systemVel);
   
   if (verboseLevel >= SO_DEBUG) print(1);
   
@@ -645,6 +641,7 @@ int ballJointConstraint::eval(int onlyConst) {
 int ballJointConstraint::deleteConstraintEquations(void) {
   if (vDotDiff) vDotDiff->unref();
   vDotDiff = NULL;
+
   return 1;
 }
 
@@ -748,6 +745,331 @@ const double *ballJointConstraint::getCoefficients(int whichDof) const {
 //
 //////////////////////////////////////////////////////////////////////
 int ballJointConstraint::violated(void) {
+  if (l2) {
+    if (abs(l1->T(bodyPt1) - l2->T(bodyPt2)) > 5e-3) return -1;
+  } else {
+    if (abs(l1->T(bodyPt1) - bodyPt2) > 5e-3) return -1;
+  }
+  return 0;
+}
+
+
+
+//////////////////////////////////////////////////////////////////////
+// planarPinConstraint methods
+//////////////////////////////////////////////////////////////////////
+
+//////////////////////////////////////////////////////////////////////
+//
+// planarPinConstraint
+//
+//////////////////////////////////////////////////////////////////////
+planarPinConstraint::planarPinConstraint(link *L1, const triple &BodyPt1,
+					 link *L2, const triple &BodyPt2,
+					 const triple &nBody1) {
+  l1 = L1;
+  l2 = L2;
+  bodyPt1 = BodyPt1;
+  bodyPt2 = BodyPt2;
+  n = nBody1;
+
+  init();
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// planarPinConstraint
+//
+//////////////////////////////////////////////////////////////////////
+planarPinConstraint::planarPinConstraint(link *L1, const triple &BodyPt1,
+					 const triple &worldPt,
+					 const triple &nBody1) {
+  l1 = L1;
+  l2 = NULL;
+  bodyPt1 = BodyPt1;
+  bodyPt2 = worldPt;
+  n = nBody1;
+
+  init();
+
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// ~planarPinConstraint
+//
+//////////////////////////////////////////////////////////////////////
+planarPinConstraint::~planarPinConstraint(void) {
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int planarPinConstraint::init(void)
+//
+//////////////////////////////////////////////////////////////////////
+int planarPinConstraint::init(void) {
+  mech = l1->mech;
+
+  if (l2 && l2->mech != l1->mech) {
+    otherMechs = new ptrList;
+    otherMechs->addPtr(l2->mech);
+  }
+
+  px = triple(1, 1, 1) ^ n;
+  if (abs(px) < 1e-3) {
+    px = triple(-1, 1, 1) ^ n;
+  }
+  px.normalize();
+  py = n ^ px;
+  py.normalize();
+  
+  findex = -1;
+  resizeJacobian();
+
+  vDotDiff = NULL;
+  vDotDiffPx = NULL;
+  vDotDiffPy = NULL;
+
+  kp = 100;
+  kv = 80;
+
+  C.resize(2);
+  Cdot.resize(2);
+
+  C = 0;
+  Cdot = 0;
+
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int planarPinConstraint::createConstraintEquations(void)
+//
+//////////////////////////////////////////////////////////////////////
+int planarPinConstraint::createConstraintEquations(void) {
+  if (vDotDiff) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("planarPinConstraint::init");
+      logPrintf("svals have already been allocated.\n");
+    }
+    return 0;
+  }
+  
+  vDotDiff = new svTripleResult(mech->systemDOFs+1);
+  vDotDiff->name = "vDotDiff";
+
+  *vDotDiff = *l1->vcDotS + vDotTerms;
+  *vDotDiff += (*l1->omegaDotS ^ v1);
+  
+  if (l2) {
+    *vDotDiff -= *l2->vcDotS;
+    *vDotDiff -= (*l2->omegaDotS ^ v2);
+  } 
+
+  vDotDiffPx = new svScalarResult(mech->systemDOFs+1);
+  vDotDiffPy = new svScalarResult(mech->systemDOFs+1);
+
+  vDotDiffPx->ref();
+  vDotDiffPy->ref();
+  vDotDiffPx->name = "vDotDiffPx";
+  vDotDiffPy->name = "vDotDiffPy";
+
+  *vDotDiffPx = *vDotDiff * pxWorld;
+  *vDotDiffPy = *vDotDiff * pyWorld;
+  
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int planarPinConstraint::setDynamicValues(void)
+//
+//////////////////////////////////////////////////////////////////////
+int planarPinConstraint::setDynamicValues(void) {
+  triple pt(l1->T(bodyPt1));
+
+  v1 = pt - l1->x;
+  vDotTerms = l1->omega ^ (l1->omega ^ v1);
+
+  pxWorld = l1->Tdir(px);
+  pyWorld = l1->Tdir(py);
+
+  if (l2) {
+    C(0) = pt * pxWorld;
+    C(1) = pt * pyWorld;
+
+    pt = l2->T(bodyPt2);
+    v2 = pt - l2->x;
+    vDotTerms -= l2->omega ^ (l2->omega ^ v2);
+    C(0) -= pt * pxWorld;
+    C(1) -= pt * pyWorld;
+
+    pt = l1->Tdot(bodyPt1) - l2->Tdot(bodyPt2);
+
+    Cdot(0) = pt * pxWorld;
+    Cdot(1) = pt * pyWorld;
+  } else {
+
+    pt -= bodyPt2;
+    C(0) = pt * pxWorld;
+    C(1) = pt * pyWorld;
+
+    pt = l1->Tdot(bodyPt1);
+    Cdot(0) = pt * pxWorld;
+    Cdot(1) = pt * pyWorld;
+  }
+
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// int planarPinConstraint::eval(int onlyConst)
+//
+//////////////////////////////////////////////////////////////////////
+int planarPinConstraint::eval(int onlyConst) {
+#if DO_CHECKS
+  if (!vDotDiff) {
+    logError("planarPinConstraint::eval");
+    logPrintf("svals have not been allocatd.\n");
+    return 0;
+  }
+#endif
+  
+  vDotDiffPx->eval(onlyConst);
+  vDotDiffPy->eval(onlyConst);
+  if (!onlyConst) computeJacobian();
+  
+  if (verboseLevel >= SO_DEBUG) print(1);
+  
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// int planarPinConstraint::deleteConstraintEquations(void)
+//
+//////////////////////////////////////////////////////////////////////
+int planarPinConstraint::deleteConstraintEquations(void) {
+  if (vDotDiffPx) vDotDiffPx->unref();
+  if (vDotDiffPy) vDotDiffPy->unref();
+
+  vDotDiffPx = NULL;
+  vDotDiffPy = NULL;
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// void planarPinConstraint::print(int printVal)
+//
+//////////////////////////////////////////////////////////////////////
+void planarPinConstraint::print(int printVal) {
+  logPrintf("%s: ", className());
+  if (vDotDiff && !vDotDiff->dirty) vDotDiff->print(printVal);
+  logPrintf("%s: ", className());
+  if (mech->accF && vDotDiff && !vDotDiff->dirty) {
+    vDotDiff->printCollapsed(*mech->accF);
+  }
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int planarPinConstraint::resize(int newSize)
+//
+//////////////////////////////////////////////////////////////////////
+int planarPinConstraint::resize(int newSize) {
+#if DO_CHECKS
+  if (!vDotDiff) {
+    logError("planarPinConstraint::resize");
+    logPrintf("svals have not yet been allocated.\n");
+    return 0;
+  }
+#endif
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("resize: %d -> %d\n", vDotDiff->n, newSize);
+  }
+
+  newSize += 1;
+  vDotDiff->resize(newSize); 
+  resizeJacobian();
+
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int planarPinConstraint::setDirtyFlags(void)
+//
+//////////////////////////////////////////////////////////////////////
+int planarPinConstraint::setDirtyFlags(void) { 
+#if DO_CHECKS
+  if (!vDotDiff) {
+    logError("planarPinConstraint::setDirtyFlags");
+    logPrintf("svals have not yet been allocated.\n");
+    return 0;
+  }
+#endif
+  
+  vDotDiff->setDirtyFlag();
+  jdirty = 1;
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int planarPinConstraint::updateFlags(void)
+//
+//////////////////////////////////////////////////////////////////////
+int planarPinConstraint::updateFlags(void) {
+  int retval = 1;
+#if DO_CHECKS
+  if (!vDotDiff) {
+    logError("planarPinConstraint::updateFlags");
+    logPrintf("svals have not yet been allocated.\n");
+    return 0;
+  }
+#endif
+  if (vDotDiff->dirty) retval &= vDotDiff->updateFlags();
+  
+  return retval;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// const double *planarPinConstraint::getCoefficients(int whichDof) const
+//
+//////////////////////////////////////////////////////////////////////
+const double *planarPinConstraint::getCoefficients(int whichDof) const {
+#if DO_CHECKS
+  if (!vDotDiff) {
+    logError("planarPinConstraint::eval");
+    logPrintf("svals have not been allocatd.\n");
+    return 0;
+  }
+#endif
+
+  if (whichDof == 0) {
+    return vDotDiffPx->v;
+  }
+  return vDotDiffPy->v;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int planarPinConstraint::violated(void)
+//
+//////////////////////////////////////////////////////////////////////
+int planarPinConstraint::violated(void) {
+  if (l2) {
+    if (abs(l1->T(bodyPt1) - l2->T(bodyPt2)) > 5e-3) return -1;
+  } else {
+    if (abs(l1->T(bodyPt1) - bodyPt2) > 5e-3) return -1;
+  }
   return 0;
 }
 
