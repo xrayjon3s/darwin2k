@@ -1011,7 +1011,7 @@ int patchExtentCompareZ(const void *ptr1, const void *ptr2) {
 // computeFootContacts
 //
 //////////////////////////////////////////////////////////////////////
-ptrList *computeFootContacts(footModule *fm, ptrList *cdoi) {
+ptrList *computeFootContacts(footModule *wm, cdObjectIntersection *cdoi) {
 #if 0
   int i, j, k;
   ptrList *patches = new ptrList;
