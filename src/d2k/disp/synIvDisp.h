@@ -140,6 +140,7 @@ public:
   void showConnectors(enum axesDisplayType showAxes) {}
   int setSize(int xsize, int ysize);
   static void keypressCB(void *userData, SoEventCallback *eventCB);
+  void resetViewpoint(void);
 
   void renderFramesToFiles(const char *BaseName);
   void stopFileRendering(void);

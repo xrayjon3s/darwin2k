@@ -425,6 +425,11 @@ int synIvDisplay::setSize(int x, int y) {
   return 1;
 }
 
+void synIvDisplay::resetViewpoint(void) {
+  if (viewpoint.saved) restoreViewpoint();
+  else viewer->viewAll();
+}
+
 void synIvDisplay::print(const char *fname) {
   SoWriteAction outAction;
 

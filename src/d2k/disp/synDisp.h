@@ -72,6 +72,7 @@ public:
   virtual int paused(void) = 0;
   virtual void showConnectors(enum axesDisplayType showAxes) = 0;
   virtual int setSize(int xsize, int ysize) = 0;
+  virtual void resetViewpoint(void) = 0;
   
   virtual void addObjDisplay(objDisplay *obj);
   virtual void removeObjDisplay(objDisplay *obj);

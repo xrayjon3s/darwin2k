@@ -108,6 +108,7 @@ public:
   virtual void showConnectors(enum axesDisplayType showAxes);
   virtual int loadProjectionMatrix(void);
   virtual int setSize(int xsize, int ysize);
+  virtual void resetViewpoint(void);
   
   virtual void renderFramesToFiles(const char *BaseName);
   virtual void stopFileRendering(void);

@@ -287,9 +287,13 @@ void synGLDisplay::setUpScene(void) {
     }
     glShadeModel(GL_FLAT);
   }
-  
+
+  resetViewpoint();
+}
+
+void synGLDisplay::resetViewpoint(void) {
   // Initialize arcball
-  Ball_Init(&ball, w/(double)h);
+  Ball_Init(&ball, xsize/(double)ysize);
   Ball_Place(&ball, center, ARCBALL_RADIUS);
   Ball_Mouse(&ball, vNow);
   Ball_Update(&ball, -1);
@@ -346,7 +350,6 @@ void synGLDisplay::viewAll(void) {
 }
 
 void synGLDisplay::parseDisplayVariables(paramParser *p) {
-  if (!p->pushContext("synGLDisplay")) return;
   synDisplay::parseDisplayVariables(p);
   synGLDisplay::parseGLDisplayVariables(p, &params);
   verboseLevel = gldispVerboseLevel;
@@ -356,26 +359,26 @@ void synGLDisplay::parseDisplayVariables(paramParser *p) {
 void synGLDisplay::parseGLDisplayVariables(paramParser *p,
 					   synGLParams *params) {
 
-  if (!p->pushContext("synGLDisplay")) return;
-  int readParams = 0;
+  int readParams = 1;
   p->QGET_INT(readParams);
-  p->getFloat("backgroundR", params->background[0], 1);
-  p->getFloat("backgroundG", params->background[1], 1);
-  p->getFloat("backgroundB", params->background[2], 1);
-  p->getTriple("eyePos", params->eyePos, 1);
-  p->getTriple("lookAt", params->lookAt, 1);
-  p->getTriple("vup", params->vup, 1);
-  p->getDouble("nearClip", params->nearClip, 1);
-  p->getDouble("farClip", params->farClip, 1);
-  p->getDouble("fov", params->fov, 1);
-  p->getInt("verboseLevel", gldispVerboseLevel, 1);
-  p->getInt("smoothShading", params->smoothShading, 1);
-  p->getInt("useLowDetail", params->useLowDetail, 1);
-  p->getInt("drawWorldAxes", params->drawWorldAxes, 1);
-  p->getInt("xsize", params->xsize, 1);
-  p->getInt("ysize", params->ysize, 1);
-  p->getInt("relativeToBase", params->relativeToBase, 1);
-  p->popContext();
+  if (readParams) {
+    p->getFloat("backgroundR", params->background[0], 1);
+    p->getFloat("backgroundG", params->background[1], 1);
+    p->getFloat("backgroundB", params->background[2], 1);
+    p->getTriple("eyePos", params->eyePos, 1);
+    p->getTriple("lookAt", params->lookAt, 1);
+    p->getTriple("vup", params->vup, 1);
+    p->getDouble("nearClip", params->nearClip, 1);
+    p->getDouble("farClip", params->farClip, 1);
+    p->getDouble("fov", params->fov, 1);
+    p->getInt("verboseLevel", gldispVerboseLevel, 1);
+    p->getInt("smoothShading", params->smoothShading, 1);
+    p->getInt("useLowDetail", params->useLowDetail, 1);
+    p->getInt("drawWorldAxes", params->drawWorldAxes, 1);
+    p->getInt("xsize", params->xsize, 1);
+    p->getInt("ysize", params->ysize, 1);
+    p->getInt("relativeToBase", params->relativeToBase, 1);
+  }
 }
 
 void synGLDisplay::renderFramesToFiles(const char *BaseName) {
@@ -1191,7 +1194,10 @@ synDisplay *initDisplay(evaluator *ev, configuration *cfg,
 
   synGLDisplay *synDisp = new synGLDisplay(ev, 640, 480);
   
-  if (parser) synDisp->parseDisplayVariables(parser);
+  if (parser && parser->pushContext("synGLDisplay")) {
+    synDisp->parseDisplayVariables(parser);
+    parser->popContext();
+  }
   synDisp->setUpScene();
   
   synDisp->addCfg(cfg, synDisplay::NONE);
