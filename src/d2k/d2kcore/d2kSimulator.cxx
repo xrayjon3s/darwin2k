@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kSimulator.cxx,v 1.5 2002/03/14 17:14:04 xrayjones Exp $
+//   $Id: d2kSimulator.cxx,v 1.6 2002/07/26 14:00:24 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kSimulator.cxx,v $
+//   Revision 1.6  2002/07/26 14:00:24  xrayjones
+//   Bug fix
+//
 //   Revision 1.5  2002/03/14 17:14:04  xrayjones
 //   Misc stuff
 //
@@ -204,6 +207,7 @@ int d2kSimulator::init(ptrList *Cfgs) {
   }
 
   if (!ds) ds = new dynamicSystem;
+  ds->reset();
 
   if (theSimParser.pushContext("dynamicSystem")) {
     if (!ds->readParams(&theSimParser)) {
