@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: synGLDisp.cxx,v 1.60 2002/01/27 17:02:20 xrayjones Exp $
+//   $Id: synGLDisp.cxx,v 1.61 2002/01/27 17:28:57 xrayjones Exp $
 //
 // Change history:
 //   $Log: synGLDisp.cxx,v $
+//   Revision 1.61  2002/01/27 17:28:57  xrayjones
+//   Added pathGLDisplay
+//
 //   Revision 1.60  2002/01/27 17:02:20  xrayjones
 //   Fixed collisionDetector bug
 //
@@ -112,6 +115,7 @@ DEFINE_CLASS_ID(synGLDisplay);
 DEFINE_CLASS_ID(linkGLDisplay);
 DEFINE_CLASS_ID(objGLDisplay);
 DEFINE_CLASS_ID(payloadGLDisplay);
+DEFINE_CLASS_ID(pathGLDisplay);
 DEFINE_CLASS_ID(tetherGLDisplay);
 DEFINE_CLASS_ID(mpolyGLDisplay);
 
@@ -1148,6 +1152,55 @@ int tetherGLDisplay::updateAndDraw(void) {
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+// pathGLDisplay
+//////////////////////////////////////////////////////////////////////
+pathGLDisplay::pathGLDisplay(path *P, synGLDisplay *SynDisp) :
+  objGLDisplay(P, SynDisp) { 
+    
+  p = P;
+}
+
+pathGLDisplay::~pathGLDisplay(void) {
+}
+
+int pathGLDisplay::updateAndDraw(void) {
+  int i;
+  triple t;
+  quaternion q;
+
+  glPushAttrib(GL_LINE_BIT);
+  glPushAttrib(GL_LIGHTING_BIT);
+  glShadeModel(GL_FLAT);
+  glDisable(GL_LIGHTING);
+  glLineWidth(2.0);
+
+  if (!p->active) return 1;
+  glColor3f(0.2, 1.0, 0.2);
+  glBegin(GL_LINE_STRIP);
+  for (i = 0; i < p->np; i++) {
+    p->getPoint(i, t, q); 
+    glVertex3dv(t.v);
+  }
+  glEnd();
+
+  glColor3f(1.0, 1.0, 1.0);
+
+  glBegin(GL_LINES);
+  for (i = 0; i < p->np; i++) {
+    p->getPoint(i, t, q); 
+    triple t2 = t + (q*triple(0, 0, 0.1)*~q);
+    glVertex3dv(t.v);
+    glVertex3dv(t2.v);
+  }
+  glEnd();
+
+  glPopAttrib();
+  glPopAttrib();
+
+  return 1;
+}
+
 static double modelviewMatrix[4][4], projectionMatrix[4][4];
 //
 // Transform screen x,y into our gl coords.
@@ -1266,10 +1319,8 @@ int createObjDisplay(synObject *c, synDisplay *d) {
   if (IS_OF_TYPE(c, payload, 1)) {
     new payloadGLDisplay((payload *)c, synDisp);
   } else if (d->displayPaths && IS_OF_TYPE(c, path, 1)) {
-#if 0
-    new pathDisplay((path *)c, synDisp);
+    new pathGLDisplay((path *)c, synDisp);
     handled = 1;
-#endif	
   } 
   return handled;
 }

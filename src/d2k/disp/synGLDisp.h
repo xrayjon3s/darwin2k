@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: synGLDisp.h,v 1.22 2002/01/27 17:02:20 xrayjones Exp $
+//   $Id: synGLDisp.h,v 1.23 2002/01/27 17:28:57 xrayjones Exp $
 //
 // Change history:
 //   $Log: synGLDisp.h,v $
+//   Revision 1.23  2002/01/27 17:28:57  xrayjones
+//   Added pathGLDisplay
+//
 //   Revision 1.22  2002/01/27 17:02:20  xrayjones
 //   Fixed collisionDetector bug
 //
@@ -57,6 +60,7 @@ class configuration;
 class paramParser;
 class linkGLDisplay;
 class objGLDisplay;
+class path;
 
 class synGLParams {
 public:
@@ -257,6 +261,19 @@ public:
   DECLARE_PARENT_CLASS(objGLDisplay);
   
   tetherGLDisplay(tetherConstraint *t, synGLDisplay *synDisp);
+
+  virtual int updateAndDraw(void);
+};
+
+class pathGLDisplay : public objGLDisplay {
+ public:
+  path *p;
+
+  MAKE_COVER_FUNCTIONS_NO_CONS(pathGLDisplay);
+  DECLARE_PARENT_CLASS(objGLDisplay);
+
+  pathGLDisplay(path *p, synGLDisplay *synDisp);
+  ~pathGLDisplay(void);
 
   virtual int updateAndDraw(void);
 };

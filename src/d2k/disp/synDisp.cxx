@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: synDisp.cxx,v 1.12 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: synDisp.cxx,v 1.13 2002/01/27 17:28:57 xrayjones Exp $
 //
 // Change history:
 //   $Log: synDisp.cxx,v $
+//   Revision 1.13  2002/01/27 17:28:57  xrayjones
+//   Added pathGLDisplay
+//
 //   Revision 1.12  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -46,7 +49,8 @@ synDisplay::synDisplay(d2kSimulator *Sim, int Xsize, int Ysize) {
   objDisplays = new ptrList(10);
   objDisplaysDirty = 0;
   verboseLevel = SO_WARNINGS;
-  displayPaths = displayPoints = 0;
+  displayPaths = 1;
+  displayPoints = 0;
   recording = 0;
   baseFileName = "d2kAnim";
   _paused = 0;
