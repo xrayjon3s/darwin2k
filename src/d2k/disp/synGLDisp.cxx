@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: synGLDisp.cxx,v 1.65 2002/02/05 02:05:23 xrayjones Exp $
+//   $Id: synGLDisp.cxx,v 1.66 2003/07/10 00:31:50 xrayjones Exp $
 //
 // Change history:
 //   $Log: synGLDisp.cxx,v $
+//   Revision 1.66  2003/07/10 00:31:50  xrayjones
+//   Updating
+//
 //   Revision 1.65  2002/02/05 02:05:23  xrayjones
 //   Fixed display problems
 //
@@ -620,19 +623,26 @@ void synGLDisplay::mainLoop(void) {
 
 void synGLDisplay::drawAxes(void) {
   glPushAttrib(GL_LINE_BIT);
+  glPushAttrib(GL_LIGHTING_BIT);
+  glPushAttrib(GL_DEPTH_BUFFER_BIT);
   
   glLineWidth(2.0);
-  glColor3d(1.0, 1.0, 1.0);
+  glShadeModel(GL_FLAT);
 
   glBegin(GL_LINES);
+  glColor3d(0.0, 0.0, 1.0);
   glVertex3d(0, 0, 0);
   glVertex3d(0, 0, 1);
+  glColor3d(0.0, 1.0, 0.0);
   glVertex3d(0, 0, 0);
   glVertex3d(0, 1, 0);
+  glColor3d(1.0, 0.0, 0.0);
   glVertex3d(0, 0, 0);
   glVertex3d(1, 0, 0);
   glEnd();
 
+  glPopAttrib();
+  glPopAttrib();
   glPopAttrib();
 }
 

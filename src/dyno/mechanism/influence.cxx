@@ -6,6 +6,7 @@ DEFINE_CLASS_ID(uniformField);
 DEFINE_CLASS_ID(dampedSpring);
 DEFINE_CLASS_ID(dofDampedSpring);
 DEFINE_CLASS_ID(jointInfluence);
+DEFINE_CLASS_ID(genericInfluence);
 DEFINE_CLASS_ID(dofInfluence);
 DEFINE_CLASS_ID(dynoLimiter);
 DEFINE_CLASS_ID(dynoConstantLimiter);
@@ -258,4 +259,10 @@ int jointInfluence::apply(void) {
   f = (*func)(this, userData);
 
   jt->mech->T(jt->offset+jdim) += f;
+
+  return 1;
+}
+
+int genericInfluence::apply(void) {
+  return (*func)(this, userData);
 }

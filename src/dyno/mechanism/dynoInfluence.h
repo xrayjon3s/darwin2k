@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoInfluence.h,v 1.23 2003/07/08 05:54:31 xrayjones Exp $
+//   $Id: dynoInfluence.h,v 1.24 2003/07/10 00:31:50 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoInfluence.h,v $
+//   Revision 1.24  2003/07/10 00:31:50  xrayjones
+//   Updating
+//
 //   Revision 1.23  2003/07/08 05:54:31  xrayjones
 //   Adding influence types
 //
@@ -181,39 +184,35 @@ class jointInfluence : public dynoInfluence {
   int apply(void);
 };
 
-#if 0
+
 //######################################################################
 //
 // genericInfluence
 //
 //######################################################################
 
+class genericInfluence;
+typedef int (*genericInfluenceFunc)(genericInfluence *inf, void *userData);
+
 class genericInfluence : public dynoInfluence {
  public:
-  MAKE_COVER_FUNCTIONS_NO_CONS(jointInfluence);
+  MAKE_COVER_FUNCTIONS_NO_CONS(genericInfluence);
   DECLARE_PARENT_CLASS(dynoInfluence);
 
   /// constructor
-  jointInfluence(joint *Jt, jointInfluenceFunc Func, void *UserData,
-		 int Jdim = 0) {
-    jt = Jt; func = Func; userData = UserData; jdim = Jdim;
+  genericInfluence(genericInfluenceFunc Func, void *UserData) {
+    func = Func; userData = UserData;
   }
 
-  /// the joint acted on by the influence
-  joint *jt;
-
-  int jdim;
-
   /// function that computes the force to apply at each time step
-  jointInfluenceFunc func;
+  genericInfluenceFunc func;
 
-  /// client data passed to the joint influence function
+  /// client data passed to the influence function
   void *userData;
 
   /// adds computed force/torque to appropriate entry in mech->T
   int apply(void);
 };
-#endif
 
 //######################################################################
 //
