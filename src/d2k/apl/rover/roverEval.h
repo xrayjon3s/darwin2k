@@ -296,6 +296,9 @@ public:
   /// Rotation to level the body
   quaternion pitchQ;
 
+  /// initial pitch angle after leveling body
+  double initialPitch;
+
   /// the dynoContactor used for computing collisions
   dynoContactor *dc;
 

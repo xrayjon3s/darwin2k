@@ -33,6 +33,7 @@ roverEvaluator::roverEvaluator(void) {
   initPos = 0;
   initQ = 0;
   goalY = 12.0;
+  initialPitch = 0;
 
   terrainSizeX = 10;
   terrainSizeY = 10;
@@ -252,6 +253,7 @@ int roverEvaluator::computeInitialPose(void) {
     }
 
     double pitch = atan2(maxZ-minZ, maxY-minY);
+    initialPitch = -pitch;
     logPrintf("pitch: %.3f\n", pitch);
     pitchQ.r = cos(-pitch/2);
     pitchQ.i = sin(-pitch/2);
@@ -864,7 +866,7 @@ int roverEvaluator::checkTermination(void) {
   gdir.normalize();
 
   double sinAngle = fabs(baseY*gdir);
-  double angle = asin(sinAngle)*180/M_PI;
+  double angle = asin(sinAngle)*180/M_PI - initialPitch;
 
   if (angle > maxPitch) {
     if (verboseLevel >= SO_INFO) {
