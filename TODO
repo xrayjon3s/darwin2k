@@ -1,7 +1,8 @@
 Docs: - add header-file descriptions
 
 - Write getSecs()
-
+- change dynoCollisionDetector & link classes to remove link::cdb and
+  use a hash instead
 
 Small things:
 

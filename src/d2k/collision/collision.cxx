@@ -48,6 +48,8 @@ int parseObstacleFile(const char *filename, ptrList *objects,
 collisionDetector::collisionDetector(void) {
   cd = NULL;
   addCfgLinks = 1;
+  checkJointLimits = 0;
+  createITris = 0;
 }
 
 collisionDetector::~collisionDetector(void) {

@@ -677,7 +677,7 @@ void actuatorSaturationMetric::evaluate(evaluator *ev) {
   }
 
   for (i = 0; i < cfg->mech->numJoints(); i++) {
-    joint *jt = cfg->mech->getJoint(j);
+    joint *jt = cfg->mech->getJoint(i);
     
     for (j = 0; j < jt->dim(); j++, k++) {
       double sat;

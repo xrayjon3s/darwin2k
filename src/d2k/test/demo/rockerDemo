@@ -1,2 +1,1 @@
-#!/bin/sh
-perl runDemo wtestGL rocker.l rocker.p
+wtestGL rocker.l rocker.p

@@ -422,7 +422,7 @@ int dynoContactor::makeContact(dynoContact *dc) {
     ds->addInfluence(inf);
 
     dc->otherData = inf;
-    // FINISH - add constraint for frictional forces
+
   } else if (dc->cdr1->type & FRICTIONLESS) {
     //###########################
     // frictionless contact

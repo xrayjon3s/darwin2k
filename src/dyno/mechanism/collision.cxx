@@ -336,13 +336,13 @@ dynoCollisionDetector::dynoCollisionDetector(void) {
 }
 
 dynoCollisionDetector::~dynoCollisionDetector(void) {
+  cleanup();
+
   for (int i = 0; i < obstacles->n; i++) {
     delete (cdObject *)(obstacles->list[i]);
   }
   delete obstacles;
   delete objects;
-
-  cleanup();
 }
 
 void dynoCollisionDetector::freeIntersectionList(ptrList *oiList) {
@@ -631,6 +631,9 @@ int dynoCollisionDetector::removeObject(cdObject *o) {
 
   // also remove o from the obstacle list, if present
   obstacles->removePtr(o);
+  if (IS_OF_TYPE(o, cdBody, 1)) {
+    links->removePtr(o);
+  }
 
   return 1;
 }
