@@ -42,10 +42,19 @@ vector computeSRIJointDiffs(matrix *J, vector &dx, double &lastOmega,
   hasNullspace = doSVD(*J, dq, dx, &rank, &omega, nullSpace, unusedOutput,
 		       locked);
   if (hasNullspace < 0) { 
-    // svdcmp failed
+    int i;
+    // SVD failed
     logError("computeSRIJointDiffs");
     logPrintf("SVD failed.\n"); 
     PRINT_MATRIX(*J);
+    logPrintf("unused rows: ");
+    for (i = 0; i < J->nrows(); i++) {
+      logPrintf("%d", unusedOutput[i]);
+    }
+    logPrintf("locked: ");
+    for (i = 0; i < J->ncols(); i++) {
+      logPrintf("%d", locked[i]);
+    }
     
     singular = -1;
     return dq;
