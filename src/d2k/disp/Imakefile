@@ -166,7 +166,8 @@ vxMips_LIB_PATH =
 
 STUB_LIBOJGS = synDisp synDispDummy
 IV_LIBOBJS = synDisp synIvDisp
-GL_LIBOBJS = synDisp synGLDisp synGLForm Ball BallAux BallMath
+LIN_GL_LIBOBJS = synDisp synGLDisp synGLForm Ball BallAux BallMath gl
+GL_LIBOBJS = synDisp synGLDisp synGLForm Ball BallAux BallMath 
 
 InstallInclude(synDisp)
 InstallInclude(synIvDisp)
@@ -174,7 +175,7 @@ InstallInclude(synGLDisp)
 InstallInclude(synGLForm)
 InstallLibrary(synGLDisp,GL_LIBOBJS,irix62)
 InstallLibrary(synGLDisp,GL_LIBOBJS,irix64)
-InstallLibrary(synGLDisp,GL_LIBOBJS,lin)
+InstallLibrary(synGLDisp,LIN_GL_LIBOBJS,lin)
 InstallLibrary(synNoDisp,STUB_LIBOBJS,irix62)
 InstallLibrary(synNoDisp,STUB_LIBOBJS,irix64)
 InstallLibrary(synNoDisp,STUB_LIBOBJS,lin)
