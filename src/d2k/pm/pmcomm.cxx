@@ -49,7 +49,7 @@ unsigned long evalHashFunc(const char *evalName) {
   if (!evalName) return 0;
   unsigned long key = 0;
 
-  for (c = evalName+5; c; c++) {
+  for (c = evalName+5; *c; c++) {
     if (*c == '-') continue;
     unsigned char ch = tolower(*c);
     unsigned long chKey = 0;
@@ -65,7 +65,7 @@ unsigned long evalHashFunc(const char *evalName) {
   return key;
 }
 
-void updateEvalHash(const char *evalName) {
+int updateEvalHash(const char *evalName) {
   unsigned long key = evalHashFunc(evalName);
   int i;
 
@@ -73,7 +73,7 @@ void updateEvalHash(const char *evalName) {
   if (!p) {
     logWarning("updateEvalHash");
     logPrintf("  no bin in hash table for evaluator %s\n", evalName);
-    return;
+    return 0;
   }
 
   for (i = 0; i < p->n; i++) {
@@ -82,13 +82,11 @@ void updateEvalHash(const char *evalName) {
       numEvaluators--;
       delete recName;
       p->removePtr(i);
-      return;
+      return 1;
     }
   }
 
-  logWarning("updateEvalHash");
-  logPrintf("  didn't find evaluator %s in evalHash\n", evalName);
-  return;
+  return 0;
 }
 
 void resetTimer(void) {
@@ -289,9 +287,10 @@ void checkConnections(pmObject *obj) {
       logPrintf("  rec->evalName is NULL [1]!\n");
       logPrintf("  id = %d\n", rec->cfg->id);
     } else {
-      logPrintf("Connection died [1]: %s\n", rec->evalName);
-      writeBombCfg(rec);
-      updateEvalHash(rec->evalName);
+      if (updateEvalHash(rec->evalName)) {
+	logPrintf("Connection died [1]: %s\n", rec->evalName);
+	writeBombCfg(rec);
+      }
     }
 
     obj->removePendingHead();
@@ -312,12 +311,13 @@ void checkConnections(pmObject *obj) {
 	logPrintf("  warning: rec->evalName is NULL [2]!\n");
 	logPrintf("  id = %d\n", rec->cfg->id);
       } else {
-	logPrintf("Connection died [2]: %s\n", rec->evalName);
-	logPrintf("  removing cfg %d from pendingQ\n", rec->cfg->id);
-	logPrintf("  prev: %d  next: %d\n",
-		  prev->cfg->id, rec->next ? rec->next->cfg->id : -1);
-	writeBombCfg(rec);
-	updateEvalHash(rec->evalName);
+	if (updateEvalHash(rec->evalName)) {
+	  logPrintf("Connection died [2]: %s\n", rec->evalName);
+	  logPrintf("  removing cfg %d from pendingQ\n", rec->cfg->id);
+	  logPrintf("  prev: %d  next: %d\n",
+		    prev->cfg->id, rec->next ? rec->next->cfg->id : -1);
+	  writeBombCfg(rec);
+	}
       }
       cfgRecord *next = rec->next;
       delete rec;
