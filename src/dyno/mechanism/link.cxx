@@ -332,21 +332,13 @@ int link::processPolyGeometry(void) {
 
   if (bpolyList) {
     for (int i = 0; i < bpolyList->n; i++) {
-      mpoly *mp = getBPoly(i);
-
-      for (int j = 0; j < mp->nfaces; j++) {
-	mp->faces[j].mp = mp;
-      }
+      getBPoly(i)->process();
     }
   }
 
   if (dpolyList) {
     for (int i = 0; i < dpolyList->n; i++) {
-      mpoly *mp = getDPoly(i);
-
-      for (int j = 0; j < mp->nfaces; j++) {
-	mp->faces[j].mp = mp;
-      }
+      getDPoly(i)->process();
     }
   }
 
@@ -410,8 +402,8 @@ int intersectionCmpFunc(const void *pt1, const void *pt2) {
   return 0;
 }
 
-int computeIntersections(ptrList *mpolyList, ptrList *intersections,
-			 double x, double y) {
+int link::computeIntersections(ptrList *mpolyList, ptrList *intersections,
+			       double x, double y) {
   int i, j;
 
   intersections->n = 0;

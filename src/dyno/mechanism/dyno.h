@@ -230,8 +230,6 @@ class polyhedronFace {
   friend mpoly;
   friend link;
   int computeIntersection(const double x, const double y, double *z);
-  friend computeIntersections(ptrList *mpolyList, ptrList *intersections,
-			      double x, double y);
 
 public:
   /// bounds on the polyhedronFace's vertices; used by process
@@ -497,6 +495,9 @@ public:
   // //////////////////////////////
   //@{
 
+  /// returns the number of connectors the part has
+  int numConnectors(void) const { return connectors->n; }
+
   /// returns the indicated connector
   connector *getConnector(int n) { 
     return (connector *)(connectors->list[n]); 
@@ -670,8 +671,7 @@ public:
    * which in turn is called (eventually) by dynamicSystem::stepForward.
    * So, make sure these variables are set before taking the first
    * simulation time step.
-   */
-
+   */ 
   //@{
 
   /**
@@ -804,6 +804,9 @@ public:
   /// returns the torque of the indicated DOF, taken from mech->T
   inline double torque(int jdim) const;
 
+  /// copies vel to prevVel, enabling checking for zero crossings
+  void saveSignState(void) { prevVel = vel; }
+
 protected:
   int init(mechanism *Mech);
   virtual int swapLinks(void);
@@ -819,7 +822,6 @@ protected:
   virtual int setDirtyFlags(void);
   virtual int setDynamicValues(void);
   virtual int setOffset(int newOffset);
-  void saveSignState(void) { prevVel = vel; }
 
   int allocate(void);
 };
@@ -998,6 +1000,9 @@ public:
    */
   int addMPoly(mpoly *mp, const tmatrix &m, mpolyType whichType = DEFAULT);
 
+  /// computes surface normals and inertial properties
+  int processPolyGeometry(void);
+
   /// prints the dynamic equations for the link
   int printDynamics(int printValue) const;
 
@@ -1088,9 +1093,9 @@ public:
   int numPolys(void) const { return mpolyList->n; }
   //@}
 
+
 protected:
   void createGeometryFromParts();
-  int processPolyGeometry(void);
   void groupOwnerSegments(void);
   int computeInertials(void);
 
@@ -1099,6 +1104,8 @@ protected:
   int createEquations(void);
   int evaluateEquations(int onlyConst = 0);
   int setDynamicValues(void);
+  static int computeIntersections(ptrList *mpolyList, ptrList *intersections,
+				  double x, double y);
 };
 
 
