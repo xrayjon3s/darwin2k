@@ -8,7 +8,7 @@
                          (var 0.003 0.01 3 3))
 		  ((var 1 (2 0 left (var 0 270 2 0)))))
  (offsetElbow revoluteJoint ((var 0 1 2 4)
-			     (var 0 1 2 22)
+			     (var 0 1 2 10)
 			     (var 0 1 2 0)
 			     (var -3.14 3.14 5 16)
 			     (var 0.005 0.015 3 3) 

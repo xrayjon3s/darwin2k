@@ -1,13 +1,15 @@
 char evalType[80] = "evaluator";
 
-int lowDetailTubeNumSides = 16;
-int addJointLimitConstraints = 0;
-int addStaticJointFriction = 0;
-int addDynamicJointFriction = 0;
-int addRigidConstraint = 1;
+int componentVerboseLevel = 1;
 int constraintVerboseLevel = 1;
-int dynamicVerboseLevel = 1;
+int dynamicVerboseLevel = 2;
 int svdVerboseLevel = 1;
+
+int lowDetailTubeNumSides = 16;
+int addJointLimitConstraints = 1;
+int addStaticJointFriction = 0;
+int addDynamicJointFriction = 1;
+int addRigidConstraint = 1;
 double displayDt = 0.03; /* was 0.03 */
 
 double initR = 0.7071;
@@ -38,7 +40,7 @@ double maxRealtime = 120.0;
 double simTimeout = 90.0;  
 int startPaused = 1;
 double dt = 0.03;
-int verboseLevel = 1;
+int verboseLevel = 3;
 int newEvComponentSpec = 1;
 int numTaskParams = 0;
 

@@ -46,7 +46,7 @@ public:
   MAKE_COVER_FUNCTIONS(rotaryActuator);
   DECLARE_PARENT_CLASS(component);
 
-  virtual void readValues(symbolTableEntry *valueList);
+  virtual int readValues(symbolTableEntry *valueList);
 };
 
 class linearActuator : public component {
@@ -62,7 +62,7 @@ public:
   MAKE_COVER_FUNCTIONS(linearActuator);
   DECLARE_PARENT_CLASS(component);
 
-  virtual void readValues(symbolTableEntry *valueList);
+  virtual int readValues(symbolTableEntry *valueList);
 };
 
 class gearBox : public component {
@@ -74,11 +74,13 @@ public:
   double maxVel;             // NOTE: maximum INPUT velocity, not output
   double stiction;           // at output side 
   double dryFriction;        // at output side
+  double viscousFriction;    // at output side
+  double inertia;            // input side
 
   MAKE_COVER_FUNCTIONS(gearBox);
   DECLARE_PARENT_CLASS(component);
 
-  virtual void readValues(symbolTableEntry *valueList);
+  virtual int readValues(symbolTableEntry *valueList);
 };
 
 class leadScrew : public component {
@@ -90,7 +92,7 @@ public:
   MAKE_COVER_FUNCTIONS(leadScrew);
   DECLARE_PARENT_CLASS(component);
 
-  virtual void readValues(symbolTableEntry *valueList);
+  virtual int readValues(symbolTableEntry *valueList);
 };
 
 class material : public component {
@@ -101,7 +103,7 @@ public:
   MAKE_COVER_FUNCTIONS(material);
   DECLARE_PARENT_CLASS(component);
 
-  virtual void readValues(symbolTableEntry *valueList);
+  virtual int readValues(symbolTableEntry *valueList);
 };
 
 class componentLimits {

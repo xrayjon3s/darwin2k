@@ -332,7 +332,7 @@ gearBox "hds.csf-20-80" {
 
 gearBox "hds.csf-20-120" {
   l = 0.0455;  d = 0.093;  m = 0.98;  mt = 87.0;  ct = 49.0;
-  r = 120;  e = 0.80;  v = 6500;
+  r = 120;  v = 6500;
   I = 1.93e-5;
 
   nt = 40;
@@ -1114,6 +1114,6 @@ context stackerGantry {
 
 context passiveRevolute {
   parameter 0 "freeMotors";
-  parameter 1 "freeGearBoxes";
+  parameter 1 "freeGearboxes";
   parameter 2 "materials";
 }

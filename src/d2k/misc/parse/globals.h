@@ -73,6 +73,7 @@ extern int ludVerboseLevel;        // LU decomposition
 extern int svdVerboseLevel;        // singular value decomposition
 extern int patchVerboseLevel;      // computing contact patches
 extern int intersectVerboseLevel;  // computing polygon intersections
+extern int componentVerboseLevel;  // components (motors, gearheads, etc)
 
 
 //////////////////////////////////////////////////////////////////////

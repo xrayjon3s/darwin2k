@@ -38,6 +38,7 @@ int cfgVerboseLevel = SO_WARNINGS;
 int moduleVerboseLevel = SO_WARNINGS;
 int constraintVerboseLevel = SO_WARNINGS;
 int dsolveVerboseLevel = SO_WARNINGS;
+int componentVerboseLevel = SO_WARNINGS;
 int lowDetailTubeNumSides = 8; 
 
 // constraints
@@ -70,9 +71,9 @@ double MECHmoduleConnectionDist = -1;
 double MECHjointConnectionDist = -1;
 
 // matrix stuff 
-int nullspaceVerboseLevel = SO_WARNINGS;
 int ludVerboseLevel = SO_WARNINGS;
 int svdVerboseLevel = SO_ERRORS;
+int nullspaceVerboseLevel = SO_ERRORS;
 
 // contact patch calculation
 int patchVerboseLevel = SO_WARNINGS;
@@ -105,6 +106,7 @@ int parseGlobals(paramParser *p) {
   p->QGET_INT(moduleVerboseLevel);
   p->QGET_INT(constraintVerboseLevel);
   p->QGET_INT(dsolveVerboseLevel);
+  p->QGET_INT(componentVerboseLevel); 
   p->QGET_INT(lowDetailTubeNumSides); 
 
   p->QGET_INT(constraintUseCorrections);

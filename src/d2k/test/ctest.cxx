@@ -95,7 +95,13 @@ void main(int argc, char *argv[]) {
     }
   }
 
+  //
+  // allocate evComponents
+  //
   printf("parsing p-file %s\n", pfilename);
+  evaluator *ev = evaluator::createEvaluatorFromFile(pfilename);
+  if (!ev) exit(-1);
+
   compDB = parseComponentFile(dbfilename);
   if (!compDB) {
     printf("Error: error(s) reading componentDB file %s\n", argv[2]);
@@ -107,11 +113,6 @@ void main(int argc, char *argv[]) {
     exit(-1);
   }
 
-  //
-  // allocate evComponents
-  //
-  evaluator *ev = evaluator::createEvaluatorFromFile(pfilename);
-  if (!ev) exit(-1);
 
   EVparser.popContext();
 
@@ -194,7 +195,6 @@ void main(int argc, char *argv[]) {
     int lastSteps = s->numTotalSteps;
     double dt = s->adaptiveStep(displayDt);
     t += dt;
-    logPrintf("%g %d\n", dt, s->numTotalSteps-lastSteps);
 
     if (ev->updateDisplay()) exit(-1); 
   }
