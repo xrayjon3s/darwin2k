@@ -465,7 +465,7 @@ int link::processPolyGeometry(void) {
 // 
 //////////////////////////////////////////////////////////////////////
 linkForceRecord *link::addForceRecord(const triple &f, const triple &pt, 
-				      const triple &N, part *p = NULL,
+				      const triple &N, part *p,
 				      int isDistributedForce) {
   linkForceRecord *rec;
 
@@ -841,6 +841,7 @@ int link::fixConnections(part *p) {
     }
 #endif	
   }
+  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////

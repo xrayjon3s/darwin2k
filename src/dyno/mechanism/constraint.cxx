@@ -681,7 +681,7 @@ ballJointConstraint::ballJointConstraint(link *L1, const triple &BodyPt1,
 //////////////////////////////////////////////////////////////////////
 ballJointConstraint::ballJointConstraint(link *L1, const triple &BodyPt1,
 					 const triple &worldPt,
-					 part *P1 = NULL) {
+					 part *P1) {
   l1 = L1;
   l2 = NULL;
   p1 = P1;
@@ -996,6 +996,7 @@ planarPinConstraint::planarPinConstraint(link *L1, const triple &BodyPt1,
   bodyPt1 = BodyPt1;
   bodyPt2 = BodyPt2;
   n = nBody1;
+  //verboseLevel = SO_DEBUG; 
 
   init();
 }
@@ -1125,6 +1126,9 @@ int planarPinConstraint::setDynamicValues(void) {
 
   v1 = pt - l1->x;
   vDotTerms = l1->omega ^ (l1->omega ^ v1);
+
+  pxWorld = l1->Tdir(px);
+  pyWorld = l1->Tdir(py);
 
   if (l2) {
     C(0) = pt * pxWorld;
@@ -1348,7 +1352,6 @@ int planarPinConstraint::violated(void) {
 //
 //////////////////////////////////////////////////////////////////////
 int planarPinConstraint::needsImpulse(int i) {
-  return 0;
   return (Cdot(i) > cDotTol && !hasNegLimit(i)) ||
     (Cdot(i) < -cDotTol && !hasPosLimit(i));
 }

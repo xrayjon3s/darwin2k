@@ -61,6 +61,7 @@ DEFINE_CLASS_ID(peakVelocityMetric);
 DEFINE_CLASS_ID(positionErrorMetric);
 DEFINE_CLASS_ID(rotationErrorMetric);
 DEFINE_CLASS_ID(powerMetric);
+DEFINE_CLASS_ID(specificPowerMetric);
 DEFINE_CLASS_ID(stabilityMetric);
 DEFINE_CLASS_ID(collisionMetric);
 
@@ -520,6 +521,43 @@ void powerMetric::evaluate(evaluator *ev) {
   }
 
   addVal(power, ev->ds->currentTime());
+}
+
+//////////////////////////////////////////////////////////////////////
+// 
+// void specificPowerMetric::reset(void)
+// 
+//////////////////////////////////////////////////////////////////////
+void specificPowerMetric::reset(void) {
+  cfg = NULL;
+  mass = 1;
+  stateDependentMetric::reset();
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// specificPowerMetric::evaluate() 
+//
+//////////////////////////////////////////////////////////////////////
+void specificPowerMetric::evaluate(evaluator *ev) {
+  int i, j;
+  serialChain *c;
+  double power = 0;
+
+  if (!cfg) {
+    cfg = ev->cfg;
+    mass = cfg->computeMass();
+  }
+
+  for (i = 0; i < cfg->mech->numJoints(); i++) {
+    joint *jt = cfg->mech->getJoint(i);
+
+    for (j = 0; j < jt->dim(); j++) {
+      power += cfg->power(jt, j);
+    }
+  }
+
+  addVal(power/mass, ev->ds->currentTime());
 }
 
 //////////////////////////////////////////////////////////////////////

@@ -194,6 +194,8 @@ int evaluator::createMetricsFromSpecs(void) {
       metricSpec.specs[i].idx = metrics.n-1;
     }
   }
+
+  return 1;
 }
 
 void evaluator::printMetrics(FILE *fp) {

@@ -53,7 +53,7 @@ double computeTubeSafetyFactor(const triple &axis, double od,
 			       const triple &f, const triple &n,
 			       double maxAllowableStress,
 			       double I, double J, double A,
-			       int verboseLevel = SO_ERRORS) {
+			       int verboseLevel) {
   double fz = f*axis;
   triple fxy = f-fz*axis;
   double nz = n*axis;

@@ -54,6 +54,7 @@ DEFINE_CLASS_ID(peakVelocityMetric);
 DEFINE_CLASS_ID(positionErrorMetric);
 DEFINE_CLASS_ID(rotationErrorMetric);
 DEFINE_CLASS_ID(powerMetric);
+DEFINE_CLASS_ID(specificPowerMetric);
 DEFINE_CLASS_ID(stabilityMetric);
 DEFINE_CLASS_ID(collisionMetric);
 
@@ -79,6 +80,7 @@ double pathCompletionMetric::getStdVal(void) { return 0; }
 void peakTorqueMetric::evaluate(evaluator *ev) {}
 void peakVelocityMetric::evaluate(evaluator *ev) {}
 void powerMetric::evaluate(evaluator *ev) {}
+void specificPowerMetric::evaluate(evaluator *ev) {}
 void stabilityMetric::evaluate(evaluator *ev) {}
 void rotationErrorMetric::evaluate(evaluator *ev) {}
 void positionErrorMetric::evaluate(evaluator *ev) {}

@@ -320,6 +320,23 @@ public:
   virtual int biggerIsBetter(void) { return 0; }
 };
 
+class specificPowerMetric : public stateDependentMetric {
+public:
+  MAKE_COVER_FUNCTIONS(specificPowerMetric);
+  DECLARE_PARENT_CLASS(stateDependentMetric);
+
+  configuration *cfg;
+  double mass;
+
+  specificPowerMetric(void) { 
+    highLimit = 10000.0; lowLimit = 0.0; scale = 0.01; 
+    cfg = NULL; mass = 1;
+  }
+  virtual void evaluate(evaluator *ev);
+  virtual int biggerIsBetter(void) { return 0; }
+  virtual void reset(void);
+};
+
 class stabilityMetric : public stateDependentMetric {
 public:
   MAKE_COVER_FUNCTIONS(stabilityMetric);

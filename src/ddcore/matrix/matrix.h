@@ -944,7 +944,7 @@ public:
 
   friend tmatrix operator*(const tmatrix &m1, const tmatrix &m2);
 
-  inline const triple transformDirection(const triple &dir) const;
+  inline triple transformDirection(const triple &dir) const;
   inline void transformDirection(const triple &dir, triple &result) const;
 };
 
@@ -1798,7 +1798,7 @@ inline void tmatrix::transformDirection(const triple &t,
   result.v[2] = t.v[0]*m[8] + t.v[1]*m[9] + t.v[2]*m[10];
 }
 
-inline const triple tmatrix::transformDirection(const triple &dir) const {
+inline triple tmatrix::transformDirection(const triple &dir) const {
   triple result;
   transformDirection(dir, result);
   return result;

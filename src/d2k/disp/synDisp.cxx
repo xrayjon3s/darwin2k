@@ -47,7 +47,7 @@ synDisplay::synDisplay(d2kSimulator *Sim, int Xsize, int Ysize) {
 }
 
 synDisplay::~synDisplay(void) {
-  for (int i = 0; i < objDisplays->n; i) {
+  for (int i = 0; i < objDisplays->n; ) {
     objDisplay *od = getObjDisplay(0);
 
     // this removes od from objDisplays, thus decrementing objDisplays->n
