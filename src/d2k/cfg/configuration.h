@@ -411,6 +411,12 @@ public:
   attachment *getAttachment(int i) { 
     return (attachment *)(attachments->list[i]);
   }
+
+  /// returns the number of children (== number of attachments)
+  int numChildren(void) const { return attachments->n; }
+
+  inline module *getChildPrototype(int i);
+  
   //@}
   
   inline const connector *getConnector(int i) const;
@@ -720,7 +726,7 @@ public:
   inline void getWorldCoords(triple &xworld, quaternion &qworld) const;
 };
 
-
+
 //######################################################################
 //
 // attachments - for specifying connections between modules
@@ -1436,6 +1442,10 @@ private:
 //######################################################################
 
 
+inline module *module::getChildPrototype(int i) {
+  return cfg->getPrototype(getAttachment(i)->otherModuleRef);
+}
+  
 #if 0
 inline double &serialChain::pos(int i) { return (*cfg->mech->pos)(i+offset); }
 inline double &serialChain::vel(int i) { return (*cfg->mech->vel)(i+offset); }

@@ -26,6 +26,8 @@ Big additions:
 - Revive the path planning code, and extend it to do planning for non-planar
 cases 
 - Sensor simulation (field of view, and generation of stereo/rangefinder data)
+- Allow modules to have geometric dependencies on either parent or child
+modules (currently, can only have dependencies on parent modules)
 
 Darwin2K 1.0 goals:
 -------------------

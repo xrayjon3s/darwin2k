@@ -152,6 +152,11 @@ assembly *makeTelescopingTube(synObject *owner,
 part *createDiscPart(double radius, double thickness, double density,
 		     int numFacets, const float *color1, const float *color2,
 		     int includeBounding = 0);
+
+/** computes the actual Z extent of a polygonal approximation of a sphere,
+ * as created by createSphere() */
+double computeSphereActualZ(double radius, int numRings, int numFacets);
+
 /** creates a polygonal approximation of a sphere.  The sphere is
  * composed of a numRings rings of polygons about the Z axis, with
  * numFacets polygons in each ring.  The top and bottom of the sphere

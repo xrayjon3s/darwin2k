@@ -193,6 +193,8 @@ public:
   virtual int requiresContext(void) const { return 0; }
   virtual int createGeometry(module::handedness which);
   virtual int isCylindrical(void) { return 0; }
+
+  double computeActualWidth(void) const;
 };
 
 /** a compliant spherical wheel.  The density of the surface 

@@ -155,7 +155,6 @@ module *module::instantiate(module *prototype, handedness which) {
       logError("module::instantiate");
       logPrintf("  Failed to create geometry for module %s\n", m->className());
     }
-    delete m;
     return NULL;
   }
 

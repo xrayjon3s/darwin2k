@@ -228,6 +228,11 @@ connectorSpec * sphericalWheel::getConnectorSpec(void) const {
   return specs;
 }
 
+double sphericalWheel::computeActualWidth(void) const {
+  return computeSphereActualZ(getParam(0)->val, 9, 16);
+}
+
+
 int sphericalWheel::createGeometry(module::handedness which) {
   double surfaceDensity = 0.5;  // kg/m*m
 

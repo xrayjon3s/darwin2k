@@ -345,6 +345,10 @@ part *createDiscPart(double radius, double thickness, double density,
   return wheel;
 }
 
+double computeSphereActualZ(double radius, int numRings, int numFacets) {
+  return radius - radius*0.5/(numRings-1);
+}
+
 mpoly *createSphere(double radius, double density,
 		    int numRings, int numFacets, 
 		    const float *color1,
