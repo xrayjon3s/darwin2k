@@ -25,6 +25,8 @@
 #include <globals.h>
 #include <synDB.h>
 #include <components.h>
+#include <dyno.h>
+#include <dynoAux.h>
 
 DEFINE_CLASS_ID(rotaryActuator);
 DEFINE_CLASS_ID(linearActuator);
@@ -372,4 +374,28 @@ void componentLimits::addStage(gearBox *gbx) {
   maxVel /= gbx->ratio;
 }
 
+mpoly *createMotorPoly(rotaryActuator *act, int nfacets, float *color) {
+  return makeRegularPrism(nfacets, act->length, act->diameter/2, 
+			  act->density*adjustDensity(nfacets), 
+			  color);
+}
+
+mpoly *createGearheadPoly(gearBox *gbx, int nfacets, float *color) {
+  return makeRegularPrism(nfacets, gbx->length, gbx->diameter/2, 
+			  gbx->density*adjustDensity(nfacets), 
+			  color);
+}
+
+ptrList *createMotorAndGearheadPolys(rotaryActuator *act,
+				     gearBox *gbx, int nfacets, float *color) {
+  mpoly *motorPoly = createMotorPoly(act, nfacets, color);
+  mpoly *gbxPoly = createGearheadPoly(gbx, nfacets, color);
+  transformPolyCoords(gbxPoly, triple(0, 0, act->length), 0);
+
+  ptrList *p = new ptrList(2);
+  p->addPtr(motorPoly);
+  p->addPtr(gbxPoly);
+
+  return p;
+}
 

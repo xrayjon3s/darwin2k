@@ -39,11 +39,40 @@ extern int lowDetailTubeNumSides;
 
 /** @name dynoGeometry.h - convenience functions for creating link geometry.
  * @doc dynoGeometry.h provides a number of functions for creating mpolys,
- * parts, and assemblies. */
+ * parts, and assemblies. 
+ */
+//@{
+ /*
+ * @see adjustDensity
+ * @see computeInnerRadius
+ * @see computeOuterRadius
+ * @see computeSphereActualZ
+ * @see connectAssemblies
+ * @see createBlock	
+ * @see createBlockPart
+ * @see createDiscPart
+ * @see createSphere
+ * @see createSpherePart
+ * @see extrudePolygon
+ * @see makeBoxBeam
+ * @see makeElbowHalf
+ * @see makeElbowJoint
+ * @see makePrismFromPoints
+ * @see makeRegularHollowPrism
+ * @see makeRegularPrism
+ * @see makeRoundedRectangle
+ * @see makeTelescopingBeam
+ * @see makeTelescopingBeam3
+ * @see makeTelescopingTube
+ * @see makeUbracket
+ * @see readMPoly
+ * @see transformPartCoords
+ * @see transformPolyCoords
+ * @see transformPolyListCoords
+ * @see Globalcolordefinitions
+ **/
 
-/** computes a multiplier to adjust the density of a regular, n-sided polygon
- * so that its mass will be the same as a disc of the same radius */
-double adjustDensity(int nsides);
+extern int dynoGeometry_h;
 
 /** computes the inner radius for an n-gon with the given outer radius
  * and wall thickness.  */
@@ -52,6 +81,10 @@ double computeInnerRadius(int n, double outerRadius, double t);
 /** computes the outer radius for an n-gon with the given inner radius
  * and wall thickness.  */
 double computeOuterRadius(int n, double innerRadius, double t);
+
+/** computes a multiplier to adjust the density of a regular, n-sided polygon
+ * so that its mass will be the same as a disc of the same radius */
+double adjustDensity(int nsides);
 
 /// transforms the coordinates of p's mpolys and connectors by trans and q
 void transformPartCoords(part *p, const triple &trans, const quaternion &q);
@@ -69,6 +102,7 @@ void transformPolyListCoords(ptrList *p, const triple &trans,
 mpoly *createBlock(const triple &dim, const triple &offset,
 		   double density, const float *color);
 
+/// deprecated; see src/dyno/dynoAux/geometry.cxx for details
 mpoly *makePrismFromPoints(triple *pts, double density, const float *color);
 
 /** creates a list of mpolys representing a regular, hollow prism.
@@ -89,6 +123,8 @@ ptrList *makeRegularHollowPrism(int n, double l, double r, double t,
 mpoly *makeRegularPrism(int n, double l, double r, double density,
 			const float *color, int computeNormals = 0,
 			int includeEnds = 1);
+
+/// deprecated; see src/dyno/dynoAux/geometry.cxx for details
 part *makeElbowHalf(double w, double h, double l, double density, 
 		    const float *color);
 /** creates a part consisting of a single block.  One corner of the block
@@ -114,6 +150,8 @@ assembly *makeElbowJoint(synObject *owner, double w, double h, double l,
 part *makeBoxBeam(double len, double iw, double ow, double ih, double oh,
 		  double density, int addBounding, 
 		  const float *color);
+
+/// makes a two-piece, box-section telescoping beam
 assembly *makeTelescopingBeam(synObject *owner, 
 			      double l1, double l2,
 			      double ow, double wt, 
@@ -121,6 +159,8 @@ assembly *makeTelescopingBeam(synObject *owner,
 			      double density,
 			      const float *color1,
 			      const float *color2);
+
+/// makes a three-piece, box-section telescoping beam
 assembly *makeTelescopingBeam3(synObject *owner, 
 			       double l1, double l2, double l3,
 			       double ow, double wt,
@@ -130,6 +170,7 @@ assembly *makeTelescopingBeam3(synObject *owner,
 			       const float *color2,
 			       const float *color3);
 
+/// makes a U-bracket (yoke)
 ptrList *makeUbracket(double radius, double width, 
 		      double clearance, double thickness,
 		      double density, const float *color); 
@@ -177,9 +218,20 @@ part *createSpherePart(double radius, double density,
 		       double &actualZ,
 		       const float *color1,
 		       const float *color2);
+/** extrudes a polygon to form a solid.
+ * Assumes that v points in the direction opposite the normal computed
+ * with the right hand rule, and copies pts[] rather than using it 
+ * directly (i.e. caller should free pts[] if necessary after calling
+ * this function)
+ */
 mpoly *extrudePolygon(int n, triple *pts, const triple &v,
 		      double density, const float *color,
 		      int computeNormals);
+
+/** makes an mpoly composed of a block attached to a half-cylinder, so that
+ * the half-cylinder's rounded surface is tangent to two opposite sides of
+ * the block.
+ */
 mpoly *makeRoundedRectangle(double r, double d, double t,
 			    double density, const float *color);
 
@@ -298,6 +350,7 @@ const int numGColors = 17;
   * 
   */
 mpoly *readMPoly(FILE *fp, int process = 1);
+//@}
 
 
 #endif /* INCdynoGeometry_h */

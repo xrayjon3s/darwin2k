@@ -33,6 +33,8 @@
 # include <darwin2k/componentDB.h>
 #endif
 
+class mpoly;
+
 //######################################################################
 //
 //  derived component classes
@@ -213,6 +215,30 @@ public:
   void adjustTorqueForRatio(double r, double max, double cont);
   void addStage(gearBox *gbx);
 };
+
+/** Creates an mpoly with the appropriate size and mass for the supplied
+ * motor.  The mpoly is a cylindrical approximation with one end at
+ * the origin, and with the axis aligned with the Z axis. */
+mpoly *createMotorPoly(rotaryActuator *act, int nfacets = 8, 
+		       float *color = NULL);
+
+/** Creates an mpoly with the appropriate size and mass for the supplied
+ * gearhead.  The mpoly is a cylindrical approximation with one end at
+ * the origin, and with the axis aligned with the Z axis. */
+mpoly *createGearheadPoly(gearBox *gbx, int nfacets = 8, float *color = NULL);
+
+
+/** Creates two mpolys, one for a motor and one for a gearhead, and returns
+ * pointers to them in the ptrList.  Each of the mpolys have the correct size
+ * and mass for the supplied components.  The long axes of each of the mpolys
+ * are aligned with the Z axis, and the mpoly for the gearhead is displaced
+ * along Z so that the gearhead is attached to the end of the motor.  The
+ * caller should free the ptrList after adding the mpolys to a part or link.
+ */
+ptrList *createMotorAndGearheadPolys(rotaryActuator *act,
+				     gearBox *gbx, int nfacets = 8, 
+				     float *color = NULL);
+
 
 extern int useKinematicFriction;
 

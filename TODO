@@ -1,13 +1,27 @@
 Docs: - add header-file descriptions
+      - reorganize
+      - Overviews of dyno, ddcore, and darwin2k
+      - installation instructions
+      - FAQ / troubleshooting / mailing lists / support / history
+      - basic usage
+        - list common operations (using p-files, running programs,
+                                  creating modules, evaluators, evComponents,
+				  dynoComponents, etc) and then detail
+      - create explicit TOC file
+      - update documentation on installation + RTC stuff
 
-- update documentation on installation + RTC stuff
+Configuration:
 - solaris RTC cfg
 - check linux kernel version to determine which RTC to use
-- fix mdb reading: blank lines should be ignored
-- metrics should have readParams() method; 
+
+Misc fixes:
+- fix module db reading: blank lines should be ignored
+- metrics should have readParams() method; rip out all evalautor dependencies
+  from PM
 - fix saturation metrics
 - change dynoCollisionDetector & link classes to remove link::cdb and
   use a hash instead
+- Fix reporting of line numbers when errors are found in .l files
 
 Small things:
 
@@ -21,17 +35,18 @@ Medium-sized things:
   - point display
 
 
-Big additions:
+Wish list:
 - Interactive robot building GUI
 - Revive the path planning code, and extend it to do planning for non-planar
 cases 
 - Sensor simulation (field of view, and generation of stereo/rangefinder data)
 - Allow modules to have geometric dependencies on either parent or child
 modules (currently, can only have dependencies on parent modules)
+- Interactive display of collisions (turn links red, etc)
+- CAD import
 
 Darwin2K 1.0 goals:
 -------------------
-- CAD import
 - new startup scripts for pm stuff
 - demos for pm
 - multiple robots

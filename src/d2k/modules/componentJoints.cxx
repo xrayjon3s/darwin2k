@@ -113,10 +113,8 @@ int elbowJoint2::createGeometry(handedness whichSide) {
 
   orad = computeOuterRadius(8, r, t);
   
-  mpoly *motorPoly = makeRegularPrism(8, act.length, act.diameter/2, 
-				      act.density*adjustDensity(8), G_WHITE);
-  mpoly *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter/2, 
-					gbx.density*adjustDensity(8), G_WHITE);
+  mpoly *motorPoly = createMotorPoly(&act);
+  mpoly *gearboxPoly = createGearheadPoly(&gbx);
   ptrList *tubeList1 = makeRegularHollowPrism(8, l/2, orad, t, 
 					      mat.density, G_GREY1, 1);
   ptrList *tubeList2 = makeRegularHollowPrism(8, l/2, orad, t, 
@@ -131,7 +129,6 @@ int elbowJoint2::createGeometry(handedness whichSide) {
 
   transformPolyCoords(cap1, triple(0, 0, l), quaternion(0));
   transformPolyCoords(cap2, triple(0, 0, -t), quaternion(0));
-  transformPolyCoords(motorPoly, triple(0, 0, gbx.length), quaternion(0));
 
   part *p1 = new part;
   part *p2 = new part;
@@ -245,10 +242,9 @@ int offsetElbow::createGeometry(handedness whichSide) {
   double orad = computeOuterRadius(8, r, t);
   double d = getParam(5)->val + (t + orad)*1.001;
 
-  mpoly *motorPoly = makeRegularPrism(8, act.length, act.diameter/2, 
-				      act.density*adjustDensity(8), G_WHITE);
-  mpoly *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter/2, 
-					gbx.density*adjustDensity(8), G_WHITE);
+  mpoly *motorPoly = createMotorPoly(&act);
+  mpoly *gearboxPoly = createGearheadPoly(&gbx);
+
   ptrList *tubeList = makeRegularHollowPrism(8, l, orad, t,
 					     mat.density, G_GREY1, 1);
   mpoly *cap1 = makeRoundedRectangle(orad, d, t, mat.density, G_BLUE2);
@@ -392,10 +388,9 @@ int inlineRevolute2::createGeometry(handedness whichSide) {
   // make 1st part
   //
   part *p1 = new part;
-  mpoly *motorPoly = makeRegularPrism(8, act.length, act.diameter/2, 
-				      act.density*adjustDensity(8), G_WHITE);
-  mpoly *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter/2, 
-					gbx.density*adjustDensity(8), G_WHITE);
+  mpoly *motorPoly = createMotorPoly(&act);
+  mpoly *gearboxPoly = createGearheadPoly(&gbx);
+
   ptrList *tubeList1 = makeRegularHollowPrism(8, l, orad, t, 
 					      mat.density, G_GREY1, 1);
   mpoly *cap1 = makeRegularPrism(8, t, orad, 
@@ -599,10 +594,8 @@ int rightAngleJoint::createGeometry(handedness whichSide) {
   // make 1st part
   //
   part *p1 = new part;
-  mpoly *motorPoly = makeRegularPrism(8, act.length, act.diameter/2, 
-				      act.density*adjustDensity(8), G_WHITE);
-  mpoly *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter/2,
-					gbx.density*adjustDensity(8), G_WHITE);
+  mpoly *motorPoly = createMotorPoly(&act);
+  mpoly *gearboxPoly = createGearheadPoly(&gbx);
   ptrList *tubeList1 = makeRegularHollowPrism(8, l, orad, t, 
 					      mat.density, G_BLUE2, 1);
   mpoly *cap1 = makeRegularPrism(8, t, orad, mat.density, G_BLUE2, 1);
@@ -797,10 +790,8 @@ int prismaticBeam2M::createGeometry(handedness whichSide) {
   p1 = as->getPart(0);
   p2 = as->getPart(1);
 
-  mpoly *motorPoly = makeRegularPrism(8, act.length, act.diameter/2,
-				      act.density*adjustDensity(8), G_WHITE);
-  mpoly *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter/2,
-					gbx.density*adjustDensity(8), G_WHITE);
+  mpoly *motorPoly = createMotorPoly(&act);
+  mpoly *gearboxPoly = createGearheadPoly(&gbx);
   mpoly *screwPoly = makeRegularPrism(8, l-motorL, screw.diameter/2,
 				      screw.massPerLength*l-motorL, G_WHITE);
 
@@ -898,10 +889,8 @@ int prismaticBeam3M::createGeometry(handedness whichSide) {
   p3 = as->getPart(2);
 
 
-  mpoly *motorPoly = makeRegularPrism(8, act.length, act.diameter/2, 
-				      act.density*adjustDensity(8), G_WHITE);
-  mpoly *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter/2, 
-					gbx.density*adjustDensity(8), G_WHITE);
+  mpoly *motorPoly = createMotorPoly(&act);
+  mpoly *gearboxPoly = createGearheadPoly(&gbx);
   mpoly *screwPoly1 = makeRegularPrism(8, l-motorL, screw.diameter/2, 
 				       screw.massPerLength*l-motorL, G_WHITE);
   mpoly *screwPoly2 = makeRegularPrism(8, l-motorL, screw.diameter/2, 
@@ -1027,10 +1016,8 @@ int prismaticTube::createGeometry(handedness whichSide) {
   p2 = as->getPart(1);
   p3 = as->getPart(2);
 
-  mpoly *motorPoly = makeRegularPrism(8, act.length, act.diameter/2, 
-				      act.density*adjustDensity(8), G_WHITE);
-  mpoly *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter/2, 
-					gbx.density*adjustDensity(8), G_WHITE);
+  mpoly *motorPoly = createMotorPoly(&act);
+  mpoly *gearboxPoly = createGearheadPoly(&gbx);
   mpoly *screwPoly1 = makeRegularPrism(8, l-motorL, screw.diameter/2, 
 				       screw.massPerLength*l-motorL, G_WHITE);
   mpoly *screwPoly2 = makeRegularPrism(8, l-motorL, screw.diameter/2, 
@@ -1619,14 +1606,9 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
     logPrintf("or: %.3f\n", orad);
     logPrintf("t: %.3f\n", t);
 #endif	
-    mpoly *motorPoly = makeRegularPrism(8, act[i].length, 
-					act[i].diameter/2, 
-					act[i].density*adjustDensity(8), 
-					G_WHITE);
-    mpoly *gearboxPoly = makeRegularPrism(8, gbx[i].length, 
-					  gbx[i].diameter/2, 
-					  gbx[i].density*adjustDensity(8), 
-					  G_WHITE);
+    mpoly *motorPoly = createMotorPoly(&act[i]);
+    mpoly *gearboxPoly = createGearheadPoly(&gbx[i]);
+
     ptrList *tubeList1 = makeRegularHollowPrism(8, l2[i], orad, t, mat.density, 
 						G_PURPLE1, 1);
     ptrList *tubeList2 = makeRegularHollowPrism(8, l[i]-l2[i], orad, t,

@@ -22,23 +22,10 @@
 
 /*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
-/* @name dyno.h. 
- * @doc This header contains definitions for the core classes in the dyno
- * library: <ul>
- * <li> assembly
- * <li> connection
- * <li> connector
- * <li> dynamicSystem
- * <li> dynoComponent
- * <li> dynoTimer
- * <li> joint
- * <li> link
- * <li> mechanism
- * <li> mpoly
- * <li> part
- * <li> polyhedronFace
- * </ul> 
+/** @name Core classes for the dyno library (dyno.h).
  */
+
+//@{
 
 #ifndef INCmechanism_h
 #define INCmechanism_h
@@ -2297,7 +2284,7 @@ inline double joint::acc(int jdim) const {
   return mech->systemAcc->elem(offset);
 }
 
-
+//@}
   
 
 #endif /* INCmechanism_h */
