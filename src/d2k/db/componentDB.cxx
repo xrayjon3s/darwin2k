@@ -645,7 +645,7 @@ const componentContext *componentDB::getContextByName(const char *name) const {
   
   for (i = 0; i < contexts->n; i++) {
     const componentContext *c = getContext(i);
-    if (!strncmp(c->ctxName, name, strlen(c->ctxName))) {
+    if (!strcmp(c->ctxName, name)) {
       return c;
     }
   }

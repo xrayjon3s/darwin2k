@@ -728,8 +728,8 @@ int prismaticBeam2M::createGeometry(handedness whichSide) {
 				      act.density*adjustDensity(8), G_WHITE);
   mpoly *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter/2,
 					gbx.density*adjustDensity(8), G_WHITE);
-  mpoly *screwPoly = makeRegularPrism(8, l-motorL, screw.diameter/2
-				      , screw.massPerLength*l-motorL, G_WHITE);
+  mpoly *screwPoly = makeRegularPrism(8, l-motorL, screw.diameter/2,
+				      screw.massPerLength*l-motorL, G_WHITE);
 
   transformPolyCoords(gearboxPoly, triple(0, 0, act.length), quaternion(0));
   transformPolyCoords(screwPoly, triple(0, 0, act.length+gbx.length), 

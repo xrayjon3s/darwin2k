@@ -49,11 +49,11 @@ connection::connection(connector *C0, connector *C1, int ID,
   owner = Owner;
 
   if (!c0 || !c1) {
-    logError("connection::makeConnection");
-    logPrintf("  null connector in makeConnection.\n");
+    logError("connection::connection");
+    logPrintf("  null connector in connection::connection.\n");
     error = 1;
   } else if (c0->c || c1->c) {
-    logError("connection::makeConnection");
+    logError("connection::connection");
     logPrintf("  connector already has connection.\n");
     if (c0->c) {
       logPrintf("c0->id = %d  c0->p = %s c0->c = %p c0->otherPart = %s\n",

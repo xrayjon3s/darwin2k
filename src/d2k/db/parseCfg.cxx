@@ -320,13 +320,19 @@ module *parseModuleString(char **string, const componentDB *compDB) {
     return NULL;
   }
 
-  // added this
   *string = getNextToken();
 
   if (m->requiresContext()) {
     if (compDB) {
       // must read componentContext next
+
+      // need to terminate the string after the module name
+      temp = strchr(*string, ' ');
+      if (temp) *temp = 0;
       m->context = compDB->getContextByName(*string);
+      // restore the string to its previous state
+      if (temp) *temp = ' ';
+      
       if (!m->context) {
 	logError("parseModuleString");
 	logPrintf("  couldn't find componentContext %s for %s\n", *string,
