@@ -162,12 +162,9 @@ int constraint::removeFromSystem(void) {
 // rigidClosure
 //
 //////////////////////////////////////////////////////////////////////
-rigidClosure::rigidClosure(link *L1, link *L2,
-			   triple Pt1, triple Pt2) {
+rigidClosure::rigidClosure(link *L1, link *L2) {
   l1 = L1;
   l2 = L2;
-  pt1 = Pt1;
-  pt2 = Pt2;
   kp = 36;
   kv = 12;
   init();
@@ -178,11 +175,9 @@ rigidClosure::rigidClosure(link *L1, link *L2,
 // rigidClosure
 //
 //////////////////////////////////////////////////////////////////////
-rigidClosure::rigidClosure(link *L1, triple Pt1) {
+rigidClosure::rigidClosure(link *L1) {
   l1 = L1;
   l2 = NULL;
-  pt1 = Pt1;
-  pt2 = 0;
   kp = 36;
   kv = 12;
   init();
@@ -215,8 +210,6 @@ int rigidClosure::init(void) {
 
   vDotDiff = NULL;
   omegaDotDiff = NULL;
-  vDot1 = NULL;
-  vDot2 = NULL;
 
   return 1;
 }
@@ -230,19 +223,6 @@ int rigidClosure::createConstraintEquations(void) {
     return 0;
   }
   
-  vDot1 = new svTripleResult(mech->systemDOFs);
-
-  *vDot1 = (*l1->omegaDotS ^ worldPt1);
-  *vDot1 += (*l1->vcDotS + vDotTerms1);
-
-  if (l2) {
-    vDot2 = new svTripleResult(mech->systemDOFs);
-    *vDot2 = (*l2->omegaDotS ^ worldPt2);
-    *vDot2 += (*l2->vcDotS + vDotTerms2);
-  } else {
-    vDot2 = NULL;
-  }
-  
   vDotDiff = new svTripleResult(mech->systemDOFs+1);
   omegaDotDiff = new svTripleResult(mech->systemDOFs+1);
 
@@ -252,12 +232,12 @@ int rigidClosure::createConstraintEquations(void) {
   vDotDiff->name = "vDotDiff";
   omegaDotDiff->name = "omegaDotDiff";
   
-  if (vDot2) {
+  if (l2) {
     // the constraint eqn is simply vDot1 - vDot2 = 0
-    *vDotDiff = *vDot1 - *vDot2;
+    *vDotDiff = *l1->vcDotS - *l2->vcDotS;
   } else {
     // the constraint eqn is simply vDot1 = 0
-    *vDotDiff = *vDot1;
+    *vDotDiff = *l1->vcDotS;
   }
   
   if (l2) {
@@ -348,6 +328,8 @@ int rigidClosure::updateFlags(void) {
 }
 
 int rigidClosure::setDynamicValues(void) {
+#if 0
+  // not currently using the worldPt stuff
   worldPt1 = l1->T(pt1) - l1->x;
   vDotTerms1 = l1->omega ^ (l1->omega ^ worldPt1);
 
@@ -355,8 +337,13 @@ int rigidClosure::setDynamicValues(void) {
     worldPt2 = l2->T(pt2) - l2->x;
     vDotTerms2 = l2->omega ^ (l2->omega ^ worldPt2);
   }
+#endif
+  C = 0;
+  Cdot = 0;
+
   return 1;
 }
+
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -1712,7 +1699,7 @@ void frictionContact::computeIneqGrad(vector &a, vector &f, matrix &A,
 // int addJointConstraints(void)
 //
 //////////////////////////////////////////////////////////////////////
-int addJointConstraints(mechanism *m, ptrList &jointConstraints) {
+int addJointConstraints(mechanism *m, ptrList *jointConstraints) {
   int i, j;
   
   if (!m->ds) {
@@ -1735,7 +1722,7 @@ int addJointConstraints(mechanism *m, ptrList &jointConstraints) {
 	delete jlc;
 	return 0;
       }
-      jointConstraints.addPtr(jlc);
+      if (jointConstraints) jointConstraints->addPtr(jlc);
     }
   }
   return 1;

@@ -242,6 +242,7 @@ void main(int argc, char *argv[]) {
   pathEvaluator *ev;
 
   theSynDisplay = 0; // just to force linking of libeval.a
+  dynamicSystem ds;
 
   
   // for some strange and irritating reason, the GNU linker doesn't 
@@ -320,7 +321,7 @@ void main(int argc, char *argv[]) {
 
   for (i = 0; i < cfgs.n; i++) {
     configuration *cfg = (configuration *)(cfgs.list[i]);
-    if (!cfg->init()) exit(-1);
+    if (!cfg->init(&ds)) exit(-1);
     if (readStateFromFile) {
       readState(cfg, stateFile);
     }
@@ -345,8 +346,4 @@ void main(int argc, char *argv[]) {
     delete cfg;
   }
 
-  dynoSolver *s = (dynoSolver *)(ev->getEvComponentByClassName(dynoSolver, 1));
-  if (s) { 
-    s->printNumSteps(stdout);
-  }
 }

@@ -121,28 +121,21 @@ void main(int argc, char *argv[]) {
     EVparser.GET_STRING(animBaseName);
   }
   EVparser.QGET_INT(addRigidConstraint);
-  EVparser.getDouble("initX", initPos(0), 1);
-  EVparser.getDouble("initY", initPos(1), 1);
-  EVparser.getDouble("initZ", initPos(2), 1);
-  EVparser.getDouble("initR", initQ.r, 1);
-  EVparser.getDouble("initI", initQ.i, 1);
-  EVparser.getDouble("initJ", initQ.j, 1);
-  EVparser.getDouble("initK", initQ.k, 1);
+  EVparser.QGET_TRIPLE(initPos);
+  EVparser.QGET_QUATERNION(initQ);
   
   if (!ev->init(cfg)) {
     exit(-1);
   }
 
   dynamicSystem *ds = ev->ds;
-
   cfg->mech->root->Q = initQ;
   cfg->updatePose();
   cfg->updateStateFromMech();
 
   if (addRigidConstraint) {
     int last = cfg->mech->numLinks()-1;
-    rigidClosure *rigid = new rigidClosure(cfg->mech->getLink(last),
-					   triple(0, 0, 0)); 
+    rigidClosure *rigid = new rigidClosure(cfg->mech->getLink(last));
     rigid->verboseLevel = constraintVerboseLevel;
     rigid->addToSystem();
 
@@ -151,6 +144,7 @@ void main(int argc, char *argv[]) {
   } 
 
   cfg->updatePose();
+  cfg->mech->getDynamicEquations(NULL, NULL);
 
   initDisplay(ev, cfg);
   if (ev->updateDisplay()) exit(-1);

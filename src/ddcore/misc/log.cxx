@@ -78,9 +78,13 @@ void _logError(const char *fmt, ...) {
   ddStatusFlag = DD_ERROR;
 
   va_start(args, fmt);
+  printf("\n****************************************\n");
   vprintf(fmt, args);
+  printf("****************************************\n\n");
   if (logFileSet && logFP) {
+    fprintf(logFP, "\n****************************************\n");
     vfprintf(logFP, fmt, args);
+    fprintf(logFP, "****************************************\n\n");
     fflush(logFP);
   }
   if (bombOnError) {
@@ -95,8 +99,10 @@ void _logWarning(const char *fmt, ...) {
   if (ddStatusFlag == DD_OK) ddStatusFlag = DD_WARNING;
 
   va_start(args, fmt);
+  printf("\n----------------------------------------\n");
   vprintf(fmt, args);
   if (logFileSet && logFP) {
+    fprintf(logFP, "\n----------------------------------------\n");
     vfprintf(logFP, fmt, args);
     fflush(logFP);
   }

@@ -85,8 +85,6 @@ int initializeEvalDB(void) {
   // new evComponents
   //////////////////////////////////////////////////////////////////////
 
-  ADD_DB_TYPE(evComponent, rungeKutta4, NULL);
-  ADD_DB_TYPE(evComponent, euler, NULL); 
   ADD_DB_TYPE(evComponent, roverController, NULL);
   ADD_DB_TYPE(evComponent, sriController, NULL);
   ADD_DB_TYPE(evComponent, ffController, NULL);

@@ -126,6 +126,7 @@ int maxSteps = 20;
 #evComponent4
 char class[80] = "rungeKutta4";
 char label[80] = "dynamicSolver";
+int enabled = 0;
 double maxDt = 0.06;
 double tol = 1e-5;
 int maxSteps = 20;

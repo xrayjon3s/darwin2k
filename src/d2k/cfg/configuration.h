@@ -41,7 +41,7 @@ class joint;
 class assembly;
 class ownerSegment;
 class mechanism;
-
+class dynamicSystem;
 
 class cfgComponent;
 class genericPath;
@@ -1061,7 +1061,7 @@ public:
 
   
   /// instantiates the robot.  this should before doing any simulation.
-  int init(void);
+  int init(dynamicSystem *ds);
 
   /// sets the motion mode (base only, chains only, or all)
   void setMotionMode(motionMode m);
@@ -1135,7 +1135,6 @@ public:
   //##############################
 
   void computeTorques(const triple &gravity);
-  int addJointLimitConstraints(void);
   int addJointStictionConstraints(void);
 
   //##############################

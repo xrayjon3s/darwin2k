@@ -175,6 +175,7 @@ int parseObstacleFile(const char *filename, ptrList *objects,
   FILE *fp = fopen(filename, "r");
   char obsType[200];
   int obsId;
+  int numRead = 0;
 
   if (!fp) {
     if (verboseLevel >= SO_ERRORS) {
@@ -196,6 +197,9 @@ int parseObstacleFile(const char *filename, ptrList *objects,
     if (!mp) {
       logError("parseObstacleFile");
       logPrintf("  couldn't read obstacle from file %s\n", filename);
+      logPrintf("  obstacle type = %s, id = %d\n", obsType, obsId);
+      logPrintf("  (successfully read %d obstacles before this one)\n",
+		numRead);
       return 0;
     }
     char *name = NULL;
@@ -208,6 +212,7 @@ int parseObstacleFile(const char *filename, ptrList *objects,
     cdPolyhedronObstacle *o = new cdPolyhedronObstacle(name);
     o->setObstacle(mp, createITris);
     objects->addPtr(o);
+    numRead++;
   }
 
   return 1;

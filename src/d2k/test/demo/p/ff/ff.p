@@ -2,6 +2,7 @@ char evalType[80] = "ffEvaluator";
 char componentDBFilename[80] = "p/ff/ffDB";
 
 int lowDetailTubeNumSides = 12;
+int preventInitialPose = 1;
 
 #libraries
 int numLibs = 2;
@@ -56,7 +57,6 @@ int recordFrames = 0;
 char animBaseName[80] = "/user/blah/redneck/temp/ff10-8Anim";
 int verboseLevel = 1;
 int newEvComponentSpec = 1;
-
 /**************************************************/
 int PElowDetailDisplay = 1;
 int PEdisplayPoints = 0;
@@ -197,7 +197,7 @@ double ignoreLimitThresh = 1.0;
 /***********************************************************************/ 
 #evComponent3
 char class[80] = "rungeKutta4";
-
+int enabled = 0;
 char label[80] = "dynamicSolver";
 double maxDt = 0.03;
 double tol = 1e-5;

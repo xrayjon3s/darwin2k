@@ -360,7 +360,7 @@ int configuration::identifyTools(void) {
   return retval;
 }
 
-int configuration::init(void) {
+int configuration::init(dynamicSystem *ds) {
   int i, j, offset;
   int retval = 1;
 
@@ -420,8 +420,17 @@ int configuration::init(void) {
   allocateCommands();
   allocateJacobian();
 
+  if (!ds) {
+    logError("configuration::init");
+    logPrintf("  dynamicSystem is NULL.\n");
+    return 0;
+  }
+  if (!ds->addMechanism(mech)) {
+    logError("configuration::init");
+    logPrintf("  failed to add mechanism to dynamicSystem.\n");
+    return 0;
+  }
   
-
   for (i = 0; i < modules->n; i++) {
     if (!getModule(i)->postInstantiationInit()) {
       if (verboseLevel >= SO_WARNINGS) {
@@ -436,7 +445,7 @@ int configuration::init(void) {
   // this emulates a bug in some old simulations, in which the joint
   // poses set by postInstantiationInit() were ignored
   if (preventInitialPose) {
-    if (verboseLevel >= SO_WARNINGS) {
+    if (verboseLevel >= SO_INFO) {
       logWarning("configuration::init");
       logPrintf("  ignoring initial joint poses\n");
     }
@@ -452,7 +461,16 @@ int configuration::init(void) {
   for (i = 0; i < modules->n; i++) {
     module *m = getModule(i);
     if (m->hasDynamicConstraints()) {
-      m->enforceConstraints();
+      if (!m->enforceConstraints()) {
+	logError("configuration::init");
+	logPrintf("  module %d (%s)->enforceConstraints() failed\n");
+	retval = 0;
+      }
+      if (!m->addDynamicConstraints()) {
+	logError("configuration::init");
+	logPrintf("  module %d (%s)->addDynamicConstraints() failed\n");
+	retval = 0;
+      }
       if (!constrainingModules) {
 	constrainingModules = new ptrList(3);
       }
@@ -460,6 +478,14 @@ int configuration::init(void) {
     }
   }
   updatePose(); 
+ 
+  if (addJointLimitConstraints) {
+    if (!addJointConstraints(mech)) {
+      logError("configuration::init");
+      logPrintf("  failed to add joint constraints\n");
+      retval = 0;
+    }
+  }
 
   return retval;
 }

@@ -132,7 +132,7 @@ int evaluator::init(configuration *Cfg) {
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("entering evaluator::init().\n");
   } 
-  if (!cfg->init()) {
+  if (!cfg->init(ds)) {
     if (verboseLevel >= SO_ERRORS) {
       logError("evaluator::init()");
       logPrintf("  configuration::init() failed.\n");
@@ -140,12 +140,6 @@ int evaluator::init(configuration *Cfg) {
     return 0;
   }
 
-  if (!ds->addMechanism(cfg->mech)) {
-    logError("evaluator::init");
-    logPrintf("  failed to add mechanism to dynamicSystem.\n");
-    return 0;
-  }
-  
   if (verboseLevel >= SO_INFO) {
     printComponents(cfg);
     printLimits(cfg);
@@ -447,7 +441,7 @@ int evaluator::updateComponents(int &violated) {
 evaluator *evaluator::createEvaluatorFromFile(const char *pfilename) {
   const char *evalType;
 
-  if (d2kParseFile(&EVparser, pfilename)) {
+  if (!d2kParseFile(&EVparser, pfilename)) {
     logError("evaluator::createEvaluatorFromFile");
     logPrintf("error(s) while parsing %s\n", pfilename);
     return NULL;

@@ -6,20 +6,19 @@ int addStaticJointFriction = 0;
 int addDynamicJointFriction = 1;
 int addRigidConstraint = 1;
 
+int solverVerboseLevel = 0;
 int componentVerboseLevel = 1;
-int constraintVerboseLevel = 1;
-int dynamicVerboseLevel = 1;
-int svdVerboseLevel = 1;
+int constraintVerboseLevel = 0;
+int dynamicVerboseLevel = 0;
+int svdVerboseLevel = 0;
 
 double displayDt = 0.03; /* was 0.03 */
 double timeLimit = 20.0;
 
-/*
-double initR = 0.7071;
-double initI = 0.7071;
-double initJ = 0.0;
-double initK = 0.0;
-*/
+double initQR = 0.7071;
+double initQI = 0.7071;
+double initQJ = 0.0;
+double initQK = 0.0;
 
 #synGLDisplay
 int verboseLevel = 2;
@@ -48,10 +47,13 @@ int startPaused = 1;
 double dt = 0.03;
 int newEvComponentSpec = 1;
 int numTaskParams = 0;
+double gravityX = 0;
+double gravityY = 0;
+double gravityZ = -9.8;
 
 #evComponent0
 int verboseLevel = 1;
-int enabled = 1;
+int enabled = 0;
 char class[80] = "rungeKutta4";
 char label[80] = "dynamicSolver";
 double maxDt = 0.03;

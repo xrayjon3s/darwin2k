@@ -387,7 +387,7 @@ int main(int argc, char *argv[]) {
 
   ptrList jlcList;
   if (addJointLimits) {
-    if (!addJointConstraints(ds->getMech(0), jlcList)) {
+    if (!addJointConstraints(ds->getMech(0))) {
       logError("main");
       logPrintf("  addJointConstraints() failed\n");
       exit(-1);

@@ -548,37 +548,31 @@ class rigidClosure : public bconstraint {
 
 public:
   link *l1, *l2;
-  triple pt1, pt2;
-  triple worldPt1, worldPt2;
-  triple vDotTerms1, vDotTerms2;
   svTripleResult *vDotDiff;         // sval eqn for linear acc difference
   svTripleResult *omegaDotDiff;     // sval eqn for angular acc difference
-  svTripleResult *vDot1, *vDot2;        // references to bodies' acc svals
 
   MAKE_COVER_FUNCTIONS(rigidClosure);
   DECLARE_PARENT_CLASS(bconstraint);
   
   rigidClosure(void) {
-    vDot1 = vDot2 = NULL;
     vDotDiff = omegaDotDiff = NULL;
     mech = NULL;
   }
 
-  rigidClosure::rigidClosure(link *L1, link *L2,
-			     triple Pt1, triple Pt2);
-  rigidClosure::rigidClosure(link *L1, triple Pt1);
+  rigidClosure::rigidClosure(link *L1, link *L2);
+  rigidClosure::rigidClosure(link *L1);
   ~rigidClosure(void);
 
   // inherited methods
   int dim(void) const { return 6; }
   int ne(void) const { return 6; }
   int ni(void) const { return 0; }
-  int correctDrift(int i) const { return 0; }
-  
+  int correctDrift(int i) const { return 1; }
+
+  int setDynamicValues(void);
   void print(int printVal = 0);
   int createConstraintEquations(void);
   int deleteConstraintEquations(void);
-  int setDynamicValues(void);
   int resize(int newSize);
   int setDirtyFlags(void);
   int updateFlags(void);
@@ -1265,7 +1259,11 @@ public:
   
 };
 
-int addJointConstraints(mechanism *m, ptrList &jointConstraints);
+/** adds limitConstraints to m for the joint DOFs that have limits.
+ * if jointConstraints is non-NULL, any limitConstraints created
+ * by the system are added to jointConstraints.
+ */
+int addJointConstraints(mechanism *m, ptrList *jointConstraints = NULL);
 
 
 
