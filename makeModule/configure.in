@@ -1,0 +1,12 @@
+dnl Process this file with autoconf to produce a configure script.
+
+AC_INIT(darwin2k-makemod.in)
+AM_INIT_AUTOMAKE(d2k-makemod, 0.0.1)
+
+AC_PATH_PROG(PERL,perl)
+AC_PROG_INSTALL
+
+AC_SUBST(d2kmmdatadir)
+d2kmmdatadir=$datadir/darwin2k-makemod
+
+AC_OUTPUT(Makefile darwin2k-makemod)

@@ -1,0 +1,83 @@
+#! @PERL@ -w
+
+use Getopt::Long;
+
+my $prefix = "@prefix@";
+my $Sourcedir = "@d2kmmdatadir@";
+my $Destdir = ".";
+my $Modulename;
+my $MODULENAME;
+my $ID;
+my $Year = `date '+%Y'`;
+chop $Year;
+
+MAIN();
+
+sub usage {
+    print STDERR "\
+usage: darwin2k-makemod [options] <modulename>
+
+Generate the skeleton of an evaluation module for Darwin2K.
+
+Options
+--help             Print this text
+--id=<names>       Name and email address of author
+--sourcedir=<dir>  Source dir (default=$Sourcedir)
+--destdir=<dir>    Where generated files are put (default is current dir)
+";
+    exit 1;
+}
+
+sub askvalue {
+    my $prompt = shift;
+    print "$prompt\n > ";
+    my $answer = <STDIN>;
+    chop $answer;
+    return $answer;
+}
+
+sub process_file {
+    local (*INFILE,*OUTFILE);
+    my $sourcename  = shift;
+    my $nameroot = $sourcename;
+    $nameroot =~ s/.*\/_([^\/]+)$/$1/;
+    my $outfilename = $nameroot;
+    $outfilename =~ s/^(.*)_in$/$1/;
+    $outfilename =~ s/^modname/$Modulename/;
+    $outfilename = "$Destdir/$outfilename";
+#    print "Process $sourcename --> $outfilename\n";
+    open INFILE, "<$sourcename"
+	or die "Could not open input file '$sourcename'";
+    open OUTFILE, ">$outfilename"
+	or die "Could not open output file '$outfilename'";
+    while ( <INFILE> ) {
+	s/\@modname\@/$Modulename/g;
+	s/\@MODNAME\@/$MODULENAME/g;
+	s/\@USERNAME\@/$ID/g;
+	s/\@Year\@/$Year/g;
+	print OUTFILE;
+    }
+    close INFILE;
+    close OUTFILE;
+    $sourcename =~ /\.sh_in/ and chmod 0755, $outfilename;
+}
+
+sub MAIN {
+    local (*SOURCEDIR);
+    my %options = ();
+    &GetOptions(\%options,"help","id=s","sourcedir=s","destdir=s");
+    if ( exists($options{'help'}) || (@ARGV > 1) ) { usage(); }
+    $Modulename = $ARGV[0] || askvalue("Name of module");
+    $MODULENAME = $Modulename;
+    $MODULENAME =~ tr/a-z/A-Z/;
+    $ID = $options{'id'} || askvalue("Your username and email address:");
+    $Sourcedir = $options{'sourcedir'} || $Sourcedir;
+    $Destdir   = $options{'destdir'}   || $Destdir;
+
+    opendir SOURCEDIR, $Sourcedir or die "Cound not open '$Sourcedir'";
+    while ( my $file = readdir SOURCEDIR ) {
+	$file =~ /^_.*[^~]$/ and process_file ("$Sourcedir/$file");
+    }
+    closedir SOURCEDIR;
+    exit 0;
+}

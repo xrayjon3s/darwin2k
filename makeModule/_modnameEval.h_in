@@ -1,0 +1,33 @@
+//////////////////////////////////////////////////////////////////////
+//
+// @MODNAME@ - An evaluation module for Darwin2K
+// Copyright (C) @Year@ @USERNAME@
+// 
+// PUT LICENSE HERE
+//////////////////////////////////////////////////////////////////////
+
+#ifndef INC@modname@Eval_h
+#define INC@modname@Eval_h
+
+#include <darwin2k/pathEvaluator.h>
+
+class @modname@Controller;
+
+class @modname@Evaluator : public pathEvaluator {
+public:
+  @modname@Evaluator(void);
+  ~@modname@Evaluator(void);
+
+  MAKE_COVER_FUNCTIONS(@modname@Evaluator);
+  DECLARE_PARENT_CLASS(pathEvaluator);
+
+  ////////////////////////////////////////
+  // methods inheritied from pathEvaluator()
+  ////////////////////////////////////////
+  virtual int readParams(const char *fname);
+  virtual int postComponentInit(void);
+  virtual int init(configuration *Cfg);
+  virtual int evaluateConfiguration(void);
+};
+
+#endif /* INC@modname@Eval_h */

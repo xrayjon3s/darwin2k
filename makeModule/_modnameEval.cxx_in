@@ -1,0 +1,52 @@
+//////////////////////////////////////////////////////////////////////
+//
+// @MODNAME@ - An evaluation module for Darwin2K
+// Copyright (C) @Year@ @USERNAME@
+// 
+// PUT LICENSE HERE
+//////////////////////////////////////////////////////////////////////
+
+#include <time.h>
+#include <darwin2k/globals.h> 
+#include <darwin2k/configuration.h>
+#include <darwin2k/paramParser.h>
+#include <darwin2k/matrixAux.h>
+#include <darwin2k/obstacles.h>
+#include <darwin2k/collision.h>
+#include <darwin2k/payload.h>
+#include <darwin2k/path.h>
+#include <darwin2k/solver.h>
+#include <darwin2k/synDB.h>
+#include "@modname@Eval.h"
+// #include "@modname@Controller.h"
+#include "@modname@Modules.h"
+
+DEFINE_CLASS_ID(@modname@Evaluator);
+
+@modname@Evaluator::@modname@Evaluator(void) { 
+}
+
+@modname@Evaluator::~@modname@Evaluator(void) {
+}
+
+int @modname@Evaluator::readParams(const char *filename) {
+}
+
+int @modname@Evaluator::postComponentInit(void) {
+}
+
+
+int @modname@Evaluator::init(configuration *Cfg) {
+}
+
+int @modname@Evaluator::evaluateConfiguration(void) {
+}
+
+int initializeUserEvalDB(void) {
+  printf("Adding @modname@ types.\n");
+  fflush(stdout);
+  ADD_DB_TYPE(evaluator, @modname@Evaluator, NULL);
+  return 1;
+} 
+
+MAKE_C_DB_COVER(Eval);
