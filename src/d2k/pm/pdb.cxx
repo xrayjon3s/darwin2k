@@ -651,28 +651,35 @@ void populationDB::decimate(int newSize) {
   int i = 0;
   int limit = cfgs->n*3;
 
+  // first, get rid of worst cfgs while not touching feasible or optimal
+  // cfgs
   for (i = 0; i < limit && cfgs->n > newSize; i++) {
     cfgRecord *rec = chooseBadCfg();
-    if (rec->inOptimalSet) {
-      /*
-      logPrintf("chooseBadCfg() returned cfg in optimal set: id = %d\n",
-		rec->cfg->id);
-		*/
+    if (rec->inOptimalSet || rec->feasible) {
       continue;
     }
     removeCfg(rec);
     delete rec;
   }
 
+  // now choose cfgs randomly, still not touching feasible or optimal
   if (cfgs->n > newSize) {
     logPrintf("timed out in populationDB::decimate; nuking random cfgs now\n");
     for (i = 0; i < limit && cfgs->n > newSize; i++) {
       cfgRecord *rec = chooseRandomCfg();
+      if (rec->inOptimalSet || rec->feasible) {
+	continue;
+      }
+      removeCfg(rec);
+      delete rec;
+    }
+  }
+
+  // choose cfgs randomly, deleting feasible (but non-optimal) cfgs 
+  if (cfgs->n > newSize) {
+    for (i = 0; i < limit && cfgs->n > newSize; i++) {
+      cfgRecord *rec = chooseRandomCfg();
       if (rec->inOptimalSet) {
-	/*
-	logPrintf("chooseBadCfg() returned cfg in optimal set: id = %d\n",
-		  rec->cfg->id);
-		  */
 	continue;
       }
       removeCfg(rec);

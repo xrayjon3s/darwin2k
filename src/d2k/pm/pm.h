@@ -148,6 +148,7 @@ public:
   double computeAlpha(double desiredPMutation);
 
   void addToEvalQueue(cfgRecord *rec);
+  void addToEvalQueueHead(cfgRecord *rec);
   cfgRecord *removeEvalHead(void);
   int evalQueueEmpty(void) { return evalQ == NULL; }
 

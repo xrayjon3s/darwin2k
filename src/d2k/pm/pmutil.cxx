@@ -251,6 +251,22 @@ void pmObject::addToEvalQueue(cfgRecord *rec) {
 #endif
 }
 
+void pmObject::addToEvalQueueHead(cfgRecord *rec) {
+  if (!evalQ) {
+    evalQTail = rec;
+  }
+  rec->next = evalQ;
+  evalQ = rec;
+  evalQlen++;
+  //logPrintf("addToEvalQueue: id = %d\n", rec->cfg->id);
+#if 0
+  if (checkAttachmentFlags(rec->cfg)) {
+    logPrintf("found cfg w/ subp flags: id = %d\n", rec->cfg->id);
+    logPrintf("  parents = %d %d\n", rec->parentID1, rec->parentID2);
+  }
+#endif
+}
+
 cfgRecord *pmObject::removeEvalHead(void) {
   if (!evalQ) return NULL;
 

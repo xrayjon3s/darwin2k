@@ -182,7 +182,7 @@ int handleCfgMessages(pmObject *obj) {
     printStatusMessage("Assigned id %d to new configuration\n", cfg->id);
     
     cfgRecord *rec = new cfgRecord(cfg, obj->params.numMetrics);
-    obj->addToEvalQueue(rec);
+    obj->addToEvalQueueHead(rec);
   }
 
   return 1;
@@ -296,7 +296,7 @@ void checkConnections(pmObject *obj) {
     obj->removePendingHead();
     obj->pendingQlen--;
     //logPrintf("number of evaluators left: %d\n", --numEvaluators);
-    delete rec;
+    obj->addToEvalQueue(rec);  // was delete rec;
   }
 
   if (rec) {
@@ -320,7 +320,7 @@ void checkConnections(pmObject *obj) {
 	}
       }
       cfgRecord *next = rec->next;
-      delete rec;
+      obj->addToEvalQueue(rec);  // was delete rec;
       rec = next;
       prev->next = rec;
       if (!rec) {

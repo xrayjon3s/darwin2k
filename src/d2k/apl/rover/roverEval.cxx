@@ -1014,7 +1014,10 @@ int roverEvaluator::checkTermination(void) {
       if (verboseLevel >= SO_INFO) {
 	logPrintf("*** chassis collision\n");
       }
-      if (failOnCollision) return -1;
+      if (failOnCollision) {
+	cdm->evaluate(this);
+	return -1;
+      }
     }
   }
 
