@@ -279,7 +279,7 @@ int dynoSolver::computeDerivative(double *state, double *deriv, double dt,
     } else {
       // torques will yield desired acceleration, so don't need
       // to use the dynamic equations to compute torque
-      ds->setAccelerationFromCmd(ds->acc, deriv);
+      ds->setAccelerationFromCommand(ds->acc, deriv);
     }
   } else {
 
@@ -287,7 +287,7 @@ int dynoSolver::computeDerivative(double *state, double *deriv, double dt,
     // kinematic simulation
     ////////////////////////////////////////
 
-    ds->setAccelerationFromCmd(ds->acc, deriv);
+    ds->setAccelerationFromCommand(ds->acc, deriv);
   }
 
   return 1;

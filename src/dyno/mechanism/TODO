@@ -12,6 +12,9 @@ solver
 
 ----------------------------------------------------------------------
 mechanism
+- getState/setState go directly to/from joints & based
+- make sure updateAfterImpulse() updates root link velocity and jt->vel()
+  for all mechs
 - finish computeAccelerationFromTorque
 - compose system torque vectors (T & Ts) before computeAccelerationFromTorque
 - make sure matrices & vectors get freed & set to NULL when splitting a system
@@ -38,7 +41,7 @@ mechanism
 ----------------------------------------------------------------------
 dynamicSystem
 - call mechanism::allocateMatrices
-- compose torque vector
+- compose torque vector before calling mech::computeAccFromT
 - compose acc vector
 - hooks for controllers & influences - should controllers be influences?
 - when does countDOFs() need to be called?  whenever adding/removing

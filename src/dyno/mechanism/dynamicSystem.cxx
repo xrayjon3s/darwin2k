@@ -518,6 +518,11 @@ int dynamicSystem::evaluateEquations(int onlyConst) {
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// int dynamicSystem::countDOFs(void)
+//
+//////////////////////////////////////////////////////////////////////
 int dynamicSystem::countDOFs(void) {
   int i;
 
@@ -538,23 +543,35 @@ int dynamicSystem::countDOFs(void) {
       logPrintf("  countDOFs failed for parent mechanism %d\n", i);
       return 0;
     }
-    numDOFs += m->numDOFs;
-    stateSize += m->stateSize;
+    numDOFs += m->systemDOFs;
+    stateSize += m->systemStateSize;
   }
   return 1;
 
 }
 
-int dynamicSystem:: getState(double *state, int includeVel) {
-  int i;
+//////////////////////////////////////////////////////////////////////
+//
+// int dynamicSystem::getState(double *state)
+//   see computeAccelerationFromTorque() for state format
+//
+//////////////////////////////////////////////////////////////////////
+int dynamicSystem::getState(double *state) {
+  int i, j;
   int offset = 0;
   int retval = 1;
 
-  for (i = 0; i < mechs->n; i++) {
-    retval &= getMech(i)->getState(state+offset, 
-					includeVel ? 
-					state + stateSize + offset: 0);
-    offset += getMech(i)->stateSize;
+  for (i = 0; i < parentMechs->n; i++) {
+    mechanism *parent = getParent(i);
+    retval &= parent->getState(state+offset, state+offset+parent->stateSize);
+    offset += 2*parent->stateSize;
+
+    for (j = 0; j < parent->numChildren(); j++) {
+      mechanism *m = parent->getChild(j);
+
+      retval &= m->getState(state+offset, state+offset+m->stateSize);
+      offset += 2*m->stateSize;
+    }
   }
 
   if (!retval) {
@@ -565,16 +582,28 @@ int dynamicSystem:: getState(double *state, int includeVel) {
   return retval;
 }
 
-int dynamicSystem:: setState(double *state, int includeVel) {
-  int i;
+//////////////////////////////////////////////////////////////////////
+//
+// int dynamicSystem::setState(double *state) 
+//   see computeAccelerationFromTorque() for state
+//
+//////////////////////////////////////////////////////////////////////
+int dynamicSystem::setState(double *state) {
+  int i, j;
   int offset = 0;
   int retval = 1;
 
-  for (i = 0; i < mechs->n; i++) {
-    retval &= getMech(i)->setState(state+offset, 
-					includeVel ? 
-					state + stateSize + offset: 0);
-    offset += getMech(i)->stateSize;
+  for (i = 0; i < parentMechs->n; i++) {
+    mechanism *parent = getParent(i);
+    retval &= parent->setState(state+offset, state+offset+parent->stateSize);
+    offset += 2*parent->stateSize;
+
+    for (j = 0; j < parent->numChildren(); j++) {
+      mechanism *m = parent->getChild(j);
+
+      retval &= m->setState(state+offset, state+offset+m->stateSize);
+      offset += 2*parent->stateSize;
+    }
   }
 
   if (!retval) {
@@ -585,9 +614,31 @@ int dynamicSystem:: setState(double *state, int includeVel) {
   return retval;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// int dynamicSystem::computeAccelerationFromTorque(double *state,
+//						    double *stateDot,
+//						    int &appliedImpulse)
+//
+// state format is:
+// |-----------system0---------------------------|-----system 1--------...|
+// mech0->pos, mech0->vel, mech1->pos, mech1->vel, mech2->pos, mech2->vel,|
+//
+// stateDot format is:
+// |-----------system0---------------------------|-----system 1--------...|
+// mech0->vel, mech0->acc, mech1->vel, mech1->acc, mech2->vel, mech2->acc,|
+//
+// state and stateDot each have 2*stateSize entries.
+//
+//////////////////////////////////////////////////////////////////////
+
 int dynamicSystem::computeAccelerationFromTorque(double *state,
 						 double *stateDot,
 						 int &appliedImpulse) {
+  int i;
+  int retval = 1;
+  int offset = 0;
+
   if (!evaluateEquations()) {
     logError("dynamicSystem::computeAccelerationFromTorque");
     logPrintf("  evaluateEquations() failed (see above)\n");
@@ -595,13 +646,49 @@ int dynamicSystem::computeAccelerationFromTorque(double *state,
   }
   appliedImpulse = 0;
 
-  // FINISH
-  return 0;
+  for (i = 0; i < parentMechs->n; i++) {
+    int mechanismAppliedImpulse = 0;
+    mechanism *m = getParent(i);
+
+    retval &= 
+      m->computeAccelerationFromTorque(state + offset,
+				       stateDot+offset,
+				       mechanismAppliedImpulse);
+    appliedImpulse |= mechanismAppliedImpulse;
+    offset += 2*m->stateSize;
+  }
+
+  return retval;
 }
 
-int dynamicSystem::setAccelerationFromCmd(vector &AccCmd, double *stateDot) {
-  // FINISH
-  return 0;
+//////////////////////////////////////////////////////////////////////
+//
+// int dynamicSystem::setAccelerationFromCommand(vector &AccCmd, 
+//                                               double *stateDot);
+//
+// see computeAccelerationFromCommand() above for stateDot format.
+// 
+//////////////////////////////////////////////////////////////////////
+int dynamicSystem::setAccelerationFromCommand(vector &accCmd, 
+					      double *stateDot) {
+  int i;
+  int retval = 1;
+  int offset = 0;
+
+  for (i = 0; i < parentMechs->n; i++) {
+    mechanism *m = getParent(i);
+
+    retval &= m->setAccelerationFromCommand(&accCmd(offset), 
+					    stateDot+offset);
+    offset += 2*m->stateSize;
+  }
+
+  if (!retval) {
+    logError("dynamicSystem::setAccelerationFromCommand");
+    logPrintf("  mechanism::setAccelerationFromCommand failed\n");
+  }
+
+  return retval;
 }
 
 int dynamicSystem::computeTorqueCommand(double currentTime, double dt) {

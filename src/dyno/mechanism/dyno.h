@@ -626,7 +626,9 @@ public:
   int systemDOFs;        // DOFs in this mech & children
   int constraintDOFs;    // constraint DOFs in this mech & children
   int stateSize;         // size of state vector; maybe diff from numDOFs
+  int systemStateSize;   // size of system state vector
   int verboseLevel;
+  int dynamicVerboseLevel; 
   int dynamicsDirty;
   int dynamicsFlagsDirty;
   int inverseIsCurrent;
@@ -634,14 +636,12 @@ public:
   mechanism *parent;     // parent mechanism, if any
   link *root;
 
-  vector pos;
-  vector vel;
   vector *systemVel;
   svTriple *xDotDot, *omegaDot; // for root
   matrix M, Minv;
   matrix *Mc, *Ec;   // only parent mech has these allocated
   vector T, V, acc;
-  vector *Vc, *accF;  // only parent mech has these allocated
+  vector *Ts, *Vc, *accF;  // only parent mech has these allocated
   int *locked;
 
   // similar, but for system
@@ -685,12 +685,15 @@ public:
   //////////////////////////////
   // dynamics
   //////////////////////////////
-  int computeAccelerationFromTorque(vector &Tcmd, double *state,
+  int computeAccelerationFromTorque(double *state,
 				    double *stateDot,
 				    int &appliedImpulse);
+  int setAccelerationFromCommand(double *accCmd, double *stateDot);
   int getState(double *state, double *stateDot);
   int setState(double *state, double *stateDot);
-  
+  int updateSystemVelFromMech(void);
+  int updateMechFromSystemVel(void)  ;
+
   //////////////////////////////
   // convenience functions
   //////////////////////////////
@@ -732,6 +735,8 @@ protected:
   int evaluateEquations(int onlyConst = 0);
   int updateAfterImpulse(vector *TmV);
   int updateFlags(void);
+  int copyStateDot(double *state, double *stateDot, int appliedImpulse);
+  
 
   // these are used by dynamicSystem
   int addConstraintToSystem(constraint *c);
@@ -798,8 +803,8 @@ public:
   int addMechanism(mechanism *mech);
   int removeMechanism(mechanism *mech);
 
-  int getState(double *state, int includeVel = 1);
-  int setState(double *state, int includeVel = 1);
+  int getState(double *state);
+  int setState(double *state);
 
   //////////////////////////////
   // convenience functions
@@ -835,7 +840,7 @@ protected:
   int computeAccelerationFromTorque(double *state,
 				    double *stateDot,
 				    int &appliedImpulse);
-  int setAccelerationFromCmd(vector &AccCmd, double *stateDot);
+  int setAccelerationFromCommand(vector &AccCmd, double *stateDot);
 
   //////////////////////////////
   // control-related stuff
