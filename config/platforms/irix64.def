@@ -1,8 +1,8 @@
-irix62_compiler = /usr/bin/cc
-irix62_c++_compiler = /usr/bin/CC
-irix62_linker   = /usr/bin/CC
-irix62_ar       = /usr/bin/ar -rv
-irix62_ranlib   = /usr/bin/true
-irix62_cflags   = -DIRIX64 -DSGI
-irix62_lflags   = 
-irix62_ldshared = /usr/bin/ld -shared 
+irix64_compiler = /usr/bin/cc
+irix64_c++_compiler = /usr/bin/CC
+irix64_linker   = /usr/bin/CC
+irix64_ar       = /usr/bin/ar -rv
+irix64_ranlib   = /usr/bin/true
+irix64_cflags   = -DIRIX64 -DSGI
+irix64_lflags   = 
+irix64_ldshared = /usr/bin/ld -shared 
