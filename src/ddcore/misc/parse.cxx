@@ -1021,7 +1021,7 @@ int paramParser::setContext(const char *ctxName) {
 
 int paramParser::pushContext(const char *ctxName) {
   if (!setContext(ctxName)) {
-    logPrintf("paramParser::pushContext(): bad context %s\n", ctxName);
+    logPrintf("paramParser::pushContext(): bad context '%s'\n", ctxName);
     return 0;
   }
   
@@ -1047,7 +1047,7 @@ int paramParser::popContext(void) {
   
   if (contextName) {
     if (!setContext(contextName->name)) {
-      logPrintf("paramParser::popContext(): bad context %s\n", 
+      logPrintf("paramParser::popContext(): bad context '%s'\n", 
 		contextName->name);
       logPrintf("  (probably a result of an earlier error; check output)\n");
       return 0;
