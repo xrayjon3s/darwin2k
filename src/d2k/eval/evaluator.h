@@ -63,6 +63,8 @@ public:
   int startPaused;
   double simTimeout;
   ulong startSecs;
+  triple gravity;
+  int useGravity;
 
   MAKE_COVER_FUNCTIONS(evaluator);
   DECLARE_PARENT_CLASS(synObject);

@@ -53,6 +53,9 @@ int ffEvaluator::readParams(const char *filename) {
     return 0;
   }
 
+  useGravity = 0;
+  gravity = 0;
+
   initTime = simTimeout;
   EVparser.pushContext("ffEvaluator");
 
@@ -160,7 +163,6 @@ int ffEvaluator::evaluateConfiguration(void) {
     
   cfg->setChainCost(simChainCost);
   cfg->setBaseCost(baseCost);
-  cfg->gravity = 0;  
     
   if (cd && (cm || metrics.n == 0) && cd->active) {
     checkCollisions = 1;
@@ -183,16 +185,17 @@ int ffEvaluator::evaluateConfiguration(void) {
   }
 
   // make sure state is consistent
-  //cfg->updateState();
+  //cfg->updateStateFromMech();
 
   start = clock();
   timeout = initTime;
 
   for (pathnum = 0; pathnum < numBasePoses; pathnum++) {
     pstart = clock();
-    // FINISH - set vel to 0
+    *cfg->mech->systemVel = 0;
     cfg->mech->acc = 0;
-    cfg->updatePose();
+    cfg->mech->updateMechFromSystemVel();
+    cfg->updateStateFromMech();
     satStartPos = sat->l->x;
 
     if (pathnum == numKinematicPaths) {
@@ -242,12 +245,6 @@ int ffEvaluator::evaluateConfiguration(void) {
       if (pathnum >= numKinematicPaths ) {
 	// only apply metrics after kinematic paths
 	if (checkCollisions) cd->checkCollisions();
-	if (dm && dm->active) {
-	  if (!cfg->computeDeflections()) {
-	    logError("skyEvaluator::followPath");
-	    logPrintf("  cfg->computeDeflections() failed.\n");
-	  }
-	}
 
 	applyMetrics(&metrics, this, 0, 1);
 	if (verboseLevel >= SO_DEBUG) {

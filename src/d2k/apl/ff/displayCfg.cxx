@@ -214,7 +214,7 @@ void main(int argc, char *argv[]) {
   for (i = 0; i < cfgs.n; i++) {
     configuration *cfg = (configuration *)(cfgs.list[i]);
     cfg->init(&bs);
-    cfg->updateState();
+    cfg->updateStateFromMech();
     printComponents(cfg);
     printLimits(cfg);
   

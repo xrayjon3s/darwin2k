@@ -40,14 +40,10 @@ configuration::configuration(void) {
   baseType = baseModule::FIXED_BASE;
   base = NULL;
   endpointsCurrent = 0;
-  trackEndpointChanges = 0;
-  useLimits = 1;
 
   J = NULL;
   mech = NULL;
   id = 0;
-  dposition = dorientation = 0;
-  gravity = triple(0, 0, -9.8);
   taskParams = NULL;
   computeLockedTorques = 0;
   mode = ALL;
@@ -66,13 +62,10 @@ configuration::configuration(const configuration &cfg) {
 
   base = NULL;
   endpointsCurrent = 0;
-  trackEndpointChanges = 0;
 
   J = NULL;
   mech = NULL;
   id = 0;
-  dposition = dorientation = 0;
-  gravity = cfg.gravity;
   computeLockedTorques = 0;
   mode = ALL;
 
@@ -218,8 +211,7 @@ int configuration::instantiate(void) {
   } else newRoot = base->as->root->l;
 
   mech->setRoot(newRoot);
-  base->root = newRoot;
-  
+
   if (!mech) {
     if (verboseLevel >= SO_ERRORS) {
       logError("configuration::instantiate");
@@ -275,7 +267,7 @@ void configuration::identifySerialChains(link *child,
 
   if (!child) {
     // initially, child is NULL so set to root link
-    child = base->root;
+    child = mech->root;
     jt = NULL;
     chain = NULL;
   }
@@ -309,7 +301,7 @@ void configuration::identifySerialChains(link *child,
     // no serial chains found; just the base
     chain = new serialChain(this);
     chain->parent = NULL;
-    chain->links->addPtr(base->root);
+    chain->links->addPtr(mech->root);
     chains->addPtr(chain);
   }
 }
@@ -368,7 +360,7 @@ int configuration::identifyTools(void) {
 }
 
 int configuration::init(void) {
-  int i, j;
+  int i, j, offset;
   int retval = 1;
 
   if (!instantiate()) {
@@ -379,24 +371,55 @@ int configuration::init(void) {
     return 0;
   }
 
+  // build the DOF-to-joint mapping 
+  for (i = 0; i < mech->rootDOFs; i++) {
+    dofToJoint.addPtr(NULL);
+  }
+  for (i = 0; i < mech->numJoints(); i++) {
+    joint *jt = mech->getJoint(i);
+    jointModule *jm = (jointModule *)(jt->owner);  
+    jm->joints.addPtr(jt);
+
+    for (j = 0; j < jt->dim(); j++) {
+      dofToJoint.addPtr(jt);
+      if (jt->useLimits(j)) {
+	jt->pos(j) = (jt->min(j) + jt->max(j))/2;
+      }
+    }
+  }
+
+  if (dofToJoint.n != mech->numDOFs) {
+    logError("configuration::init");
+    logPrintf("  inconsistent DOF-to-joint mapping: mech has %d DOFs,\n",
+	      mech->numDOFs);
+    logPrintf("  but dofToJoint only has %d entries.\n", dofToJoint.n);
+    return 0;
+  }
+
+  numDOFs = mech->numDOFs;
+  // keep our own copies of the mechanism's lists links and joints, since
+  // the mechanism may later join or split and we want to keep track
+  // of things
+  for (i = 0; i < mech->numJoints(); i++) {
+    joints.addPtr(mech->getJoint(i));
+  }
+  for (i = 0; i < mech->numLinks(); i++) {
+    links.addPtr(mech->getLink(i));
+  }
+
   identifySerialChains();
   identifyTools();
 
   for (i = 0; i < chains->n; i++) {
     serialChain *c = getChain(i);
     c->allocateForceVariables();
-    for (j = 0; j < c->joints->n; j++) {
-      joint *jt = c->getJoint(j);
-      jointModule *jm = (jointModule *)(jt->owner);  
-      jm->joints.addPtr(jt);
-    }
   }
 
   mode = ALL;
   allocateCommands();
   allocateJacobian();
 
-  // FINISH - set original joint pose
+  
 
   for (i = 0; i < modules->n; i++) {
     if (!getModule(i)->postInstantiationInit()) {
@@ -409,17 +432,21 @@ int configuration::init(void) {
     }
   }
 
-  /* kludge for now - some old simulations didn't have this */
+  // this emulates a bug in some old simulations, in which the joint
+  // poses set by postInstantiationInit() were ignored
   if (preventInitialPose) {
-    updatePose();
     if (verboseLevel >= SO_WARNINGS) {
       logWarning("configuration::init");
       logPrintf("  ignoring initial joint poses\n");
     }
-  } else {
-    // FINISH - something might be needed here
-    // updateState(); 
+
+    for (i = 0; i < mech->numJoints(); i++) {
+      mech->getJoint(i)->pos = 0;
+    }
+
   }
+  mech->setPoseFromJoints();
+  updateStateFromMech();
 
   for (i = 0; i < modules->n; i++) {
     module *m = getModule(i);
@@ -508,6 +535,9 @@ void configuration::allocateCommands(void) {
   countDOFs();
   if (vel.size() != mech->numDOFs) {
     vel.resize(mech->numDOFs);
+  }
+  if (pos.size() != mech->numDOFs) {
+    pos.resize(mech->numDOFs);
   }
 }
 
@@ -620,16 +650,15 @@ void configuration::getCostVector(vector &v) const {
 void configuration::getMaxVelocityVector(vector &v) const {
   if (v.size() != mech->numDOFs) v.resize(mech->numDOFs);
 
+  // FINISH - getMaxVelocityVector
   for (int i = 0; i < numBlocks(); i++) {
     const blockRec *b = getBlock(i);
     if (b->c) {
       for (int j = 0; j < b->width; j++) {
-	// FINISH - verify this is correct
-	// v(j + b->startCol) = b->maxVel(j + b->startCol);
+	// v(j + b->startCol) = maxVel(j + b->startCol);
       }
     } else {
       for (int j = 0; j < b->width; j++) {
-	// FINISH - getMaxVelocityVector
 	// v(j + b->startCol) = getBase()->maxVel(j);
       }
     }
@@ -671,7 +700,7 @@ double configuration::computeMass(void) const {
   return mass;
 }
 
-double configuration::computeEnergyStability(void) const {
+double configuration::computeEnergyStability(const triple &gravity) const {
   triple r;
   triple cg, ug, edge;
   triple sv,             // vector from stable point to vertex of spt. poly
@@ -784,7 +813,7 @@ void configuration::setBaseCost(double c) {
   }
 }
 
-void configuration::computeTorques(void) {
+void configuration::computeTorques(const triple &gravity) {
   int i;
   serialChain *c;
   triple baseAcceleration = -gravity;
@@ -820,7 +849,8 @@ double configuration::checkInternalForces(void) {
   return sum;
 }
 
-int configuration::computeDeflections(void) {
+int configuration::computeDeflections(double &linearDeflection,
+				      double &angularDeflection) {
   int retval = 1;
   double cdist, cang;
   linearDeflection = angularDeflection = 0;
@@ -932,11 +962,6 @@ void printState(configuration *cfg, int digits) {
 }
 #endif
 
-int configuration::allocateLock(void) {
-  // FINISH - do this for mech if necessary
-  return 0;
-}
-
 int configuration::clearLock(void) {
   // FINISH - do this for mech
   return 1;
@@ -1038,6 +1063,8 @@ int configuration::updatePose(void) {
   int i;
   int retval = 1;
 
+  mech->setPoseFromJoints();
+
   for (i = 0; i < endPoints->n; i++) {
     endPointRec *endPt = getEndPoint(i);
     endPt->xworld = endPt->l->T(endPt->tool->xlink); 
@@ -1102,20 +1129,50 @@ void configuration::computeCG(double &m, triple &cg) const {
   cg /= m;
 }
 
-int configuration::updateState(void) {
-#if 0
-  // FINISH - needed?
+int configuration::updateStateFromMech(void) {
   int jointLimited = 0;
-  for (i = 0; i < chains->n; i++) {
-    jointLimited |= getChain(i)->updateFromCfgVars(useLimits);
+  int i, j;
+  
+  switch(mech->baseType) {
+  case mechanism::FIXED_BASE:
+    i = 0;
+    break;
+
+  case mechanism::PLANAR_BASE:
+    i = 3;
+    pos(0) = mech->root->x(0);
+    pos(1) = mech->root->x(1);
+    pos(2) = 2*atan2(mech->root->Q.k, mech->root->Q.r);
+
+    vel(0) = mech->root->v(0);
+    vel(1) = mech->root->v(1);
+    vel(2) = mech->root->omega(2);
+    break;
+
+  case mechanism::FREE_BASE:
+    i = 6;
+    pos(0) = mech->root->x(0);
+    pos(1) = mech->root->x(1);
+    pos(2) = mech->root->x(2);
+
+    mech->root->r.decompose(pos(3), pos(4), pos(5));
+
+    vel(0) = mech->root->v(0);
+    vel(1) = mech->root->v(1);
+    vel(2) = mech->root->v(2);
+    vel(3) = mech->root->omega(0);
+    vel(4) = mech->root->omega(1);
+    vel(5) = mech->root->omega(2);
+    break;
   }
 
-  // this bit is new
-  if (jointLimited) {
-    bcopy(&(*pos)(offset), state+stateOffset, len*sizeof(double));
+  for (; i < numDOFs; i++) {
+    joint *jt = getJointByDOF(i);
+    for (j = 0; j < jt->dim(); j++, i++) {
+      pos(i) = jt->pos(j);
+      vel(i) = jt->vel(j);
+    }
   }
-  
-  mech->setPoseFromJoints(); 
 
   for (i = 0; i < endPoints->n; i++) {
     endPointRec *endPt = getEndPoint(i);
@@ -1127,7 +1184,60 @@ int configuration::updateState(void) {
   }
 
   return jointLimited;
-#endif
+}
+
+
+int configuration::updateMechFromState(void) {
+  int jointLimited = 0;
+  int i, j;
+  
+  switch(mech->baseType) {
+  case mechanism::FIXED_BASE:
+    i = 0;
+    break;
+
+  case mechanism::PLANAR_BASE:
+    i = 3;
+    mech->root->x(0) = pos(0);
+    mech->root->x(1) = pos(1);
+    mech->root->Q = quaternion(cos(pos(2)/2), 
+			       triple(0, 0, sin(pos(2)/2)));
+
+    mech->root->v(0) = vel(0);
+    mech->root->v(1) = vel(1);
+    mech->root->v(2) = 0;
+    mech->root->omega(0) = 0;
+    mech->root->omega(1) = 0;
+    mech->root->omega(2) = vel(2);
+    break;
+
+  case mechanism::FREE_BASE:
+    i = 6;
+    mech->root->x(0) = pos(0);
+    mech->root->x(1) = pos(1);
+    mech->root->x(2) = pos(2);
+
+    mech->root->r.compose(pos(3), pos(4), pos(5));
+    mech->root->Q = mech->root->r;
+
+    mech->root->v(0) = vel(0);
+    mech->root->v(1) = vel(1);
+    mech->root->v(2) = vel(2);
+    mech->root->omega(0) = vel(3);
+    mech->root->omega(1) = vel(4);
+    mech->root->omega(2) = vel(5);
+    break;
+  }
+
+  for (; i < numDOFs; i++) {
+    joint *jt = getJointByDOF(i);
+    for (j = 0; j < jt->dim(); j++, i++) {
+      jt->pos(j) = pos(i);
+      jt->vel(j) = vel(i);
+    }
+  }
+
+  return mech->setPoseFromJoints();
 }
 
 

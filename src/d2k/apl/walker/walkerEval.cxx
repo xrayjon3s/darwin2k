@@ -62,6 +62,8 @@ int walkerEvaluator::readParams(const char *filename) {
     printf("pathEvaluator::readParams(%s) failed.\n", filename);
     return 0;
   }
+  gravity = 0;
+  useGravity = 0;
 
   retval &= EVparser.pushContext("walkerEvaluator");
 
@@ -524,9 +526,9 @@ int walkerEvaluator::followPath(relativePath *p, int dynamicsActive,
   cm = GET_METRIC_BY_NAME(collisionMetric);
   if (cm && cm->active) checkCollisions = 1;
 
-  // FINISH - set mech velocity & acc to 0
   cfg->mech->acc = 0;
-  cfg->updatePose();
+  cfg->vel = 0;
+  cfg->updateMechFromState();
 
   startTime = ds->currentTime();
 
@@ -535,12 +537,6 @@ int walkerEvaluator::followPath(relativePath *p, int dynamicsActive,
 
     if (checkCollisions) cd->checkCollisions();
     if (cm && cm->active) cm->evaluate(this);
-    if (dm && dm->active) {
-      if (!cfg->computeDeflections()) {
-	logError("skyEvaluator::followPath");
-	logPrintf("  cfg->computeDeflections() failed.\n");
-      }
-    }
     if (useMetrics) applyMetrics(&metrics, this, 0, 1);
     if (verboseLevel >= SO_DEBUG) {
       if (firstTime) {
@@ -729,8 +725,6 @@ int walkerEvaluator::evaluateConfiguration(void) {
     
   cfg->setChainCost(1.0);
   cfg->setBaseCost(1.0);
-  cfg->useLimits = 0;
-  cfg->gravity = 0;
 
   ///////////////////////////////////
   // walk along truss segment

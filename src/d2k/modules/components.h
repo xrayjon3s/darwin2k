@@ -162,24 +162,18 @@ extern int useKinematicFriction;
 
 // this is handy
 #define DECLARE_LIMIT_MEMBERS(lim) \
-  virtual double maxTorque(int dof, double vel) const { \
-    return lim.maxTorque(vel, useKinematicFriction); \
+  virtual double power(joint *jt, int dof) const { \
+    return lim.power(jt->vel(dof), jt->torque(dof), useKinematicFriction);\
   }\
-  virtual double power(int dof, double vel, double torque) const { \
-    return lim.power(vel, torque, useKinematicFriction);\
+  virtual double contTorque(joint *jt, int dof) const {\
+    return lim.contTorque; \
   }\
-  virtual double contTorque(int dof) const { return lim.contTorque; }\
-  virtual double maxVel(int dof) const { return lim.maxVel; }\
-  virtual double actuatorInertia(int dof) const { return lim.actI; }\
-  virtual double dynamicFriction(int dof, double vel) const {\
-    if (fabs(vel) > lim.vtol) {\
-      return copysign(lim.dryFriction, vel) + vel*lim.damping;\
-    }\
-    return 0;\
+  virtual double maxTorque(joint *jt, int dof) const {\
+    return lim.maxTorque(jt->vel(dof)); \
   }\
-  virtual double stiction(int dof) const {\
-    return lim.stiction;\
-  }
+  virtual double maxVel(joint *jt, int dof) const { \
+    return lim.maxVel;\
+  }\
 
 #endif /* INCcomponents_h */
 

@@ -524,7 +524,8 @@ void powerMetric::evaluate(evaluator *ev) {
 //
 //////////////////////////////////////////////////////////////////////
 void stabilityMetric::evaluate(evaluator *ev) {
-  addVal(ev->cfg->computeEnergyStability(), ev->ds->currentTime());
+  addVal(ev->cfg->computeEnergyStability(ev->ds->gravity), 
+	 ev->ds->currentTime());
 }
 
 
@@ -881,8 +882,11 @@ void continuousSaturationMetric::computeStats(void) {
 //////////////////////////////////////////////////////////////////////
 void linkDeflectionMetric::evaluate(evaluator *ev) {
   configuration *cfg = ev->cfg;
+  double linearDeflection, angularDeflection;
 
-  addVal(cfg->linearDeflection, ev->ds->currentTime());
+  cfg->computeDeflections(linearDeflection, angularDeflection);
+
+  addVal(linearDeflection, ev->ds->currentTime());
 }
 
 //////////////////////////////////////////////////////////////////////

@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
@@ -18,7 +18,7 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 #ifndef INCconfiguration_h
 #define INCconfiguration_h
@@ -55,36 +55,49 @@ class componentContext;
 class component;
 class payload;
 
-/// constEnum - values for const flags
-typedef enum { VAR = 0, CONST, COMMP, SUBP } constEnum;
-
-//@{
-/// VAR - parameter/attachment may be modified
-/// CONST - param/att should not be modified in any way
-/** COMMP - Commonality Preserving.  Used temporarily in commonality-preserving
+//######################################################################
+/// @name constEnum
+/* values for const flags.
+ * <ul>
+ * <li> CONST - 
+ * <li> COMMP - Commonality Preserving.  Used temporarily in 
+ *         commonality-preserving
  *         crossover to indicate that a common subgraph should appear in
  *         both offspring
- */
-/** SUBP - Subgraph Preserving.  Like COMMP, but permanent, so that
- *         a subgraph effectively becomes an Automatically Defined Module
- *         and is present in all descendants of a cfg.
- */
-//@}
-
-//////////////////////////////////////////////////////////////////////
-//
-// param - represents properties of a module
-//
-//////////////////////////////////////////////////////////////////////
-/**
- * param - represents properties of a module or configuration
+ * <li> SUBP - 
  *
  */
+//######################################################################
+typedef enum { 
+  /// parameter/attachment may be modified
+  VAR = 0, 
+
+  /// param/att should not be modified in any way
+  CONST, 
+
+  /** Commonality-preserving.  Used temporarily in commonality-preserving
+   * crossover operator to indicate that a common subgraph should appear
+   * in each offspring. */
+  COMMP, 
+
+  /** Subgraph Preserving.  Like COMMP, but permanent, so that
+   * a subgraph effectively becomes an Automatically Defined Module
+   * and is present in all descendants of a cfg. */
+  SUBP 
+} constEnum;
+
+
+//######################################################################
+//
+/// param - represents properties of a module or configuration.
+//
+//######################################################################
+
 class param {
 public:
   /// indicates whether the parameter can be changed
   constEnum constFlag;
-
+  
   /// the number of bits used to represent the value
   unsigned long bits;
 
@@ -131,33 +144,35 @@ virtual int requiresContext(void) const { return needsContext; }\
 static int initializeDependencyTable(void)
 
 
-//////////////////////////////////////////////////////////////////////
-//
-// class module - defines modules which may be connected together to 
-//   form configurations
-//   
-// NOTES:
-//   - attachments define connections between modules in a configuration.
-//     the configuration's module graph is directed and acyclic, and each
-//     module's ref field indicates the index of the module in the 
-//     configuration's list of modules.  every module's parent module
-//     has a lower ref than it.  a module's list of attachments only
-//     includes attachments to children (modules with a higher ref).
-//     the attachment list is sorted by connector ID.  functions
-//     which modify configurations & modules should preserve this property.
-//   - a prototype module is one that is stored in a configuration's
-//     prototype list.  prototype modules are used with the instantiate()
-//     function to create the modules actually used to generate the
-//     mechanism.  prototype modules don't have any geometry associated
-//     with them, just parameters and attachments.
-//   - derived modules should include the macro MAKE_COVER_FUNCTIONS
-//     in their definition.  this macro creates cover functions used
-//     by createModuleByName(), and creates the className() functions
-//
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+/**
+ * class module - defines modules which may be connected together to 
+ *   form configurations
+ *   
+ * NOTES:
+ *   - attachments define connections between modules in a configuration.
+ *     the configuration's module graph is directed and acyclic, and each
+ *     module's ref field indicates the index of the module in the 
+ *     configuration's list of modules.  every module's parent module
+ *     has a lower ref than it.  a module's list of attachments only
+ *     includes attachments to children (modules with a higher ref).
+ *     the attachment list is sorted by connector ID.  functions
+ *     which modify configurations & modules should preserve this property.
+ *   - a prototype module is one that is stored in a configuration's
+ *     prototype list.  prototype modules are used with the instantiate()
+ *     function to create the modules actually used to generate the
+ *     mechanism.  prototype modules don't have any geometry associated
+ *     with them, just parameters and attachments.
+ *   - derived modules should include the macro MAKE_COVER_FUNCTIONS
+ *     in their definition.  this macro creates cover functions used
+ *     by createModuleByName(), and creates the className() functions
+ *
+ */
+//######################################################################
+
 class module : public synObject {
   friend configuration;
-protected:
+ protected:
   module(void);
 
 public:
@@ -170,19 +185,38 @@ public:
   static int currentID;
   static const tmatrix connectionRotation;
   
-  configuration *cfg;               // pointer to configuration
-  int ref;                          // index of module in cfg's module list
-  bool isPrototype;                 // true if used for instantiating only
-  handedness whichSide;             // indicates left/right for some modules
-  module *parent;                   // parent module; only set if !isPrototype
-  link *root;                       // root link for the module
-  assembly *as;                     // assembly of module's parts
-  ptrList *params;                  // list of parameters
-  ptrList *attachments;             // list of attachments
-  cptrList *components;             // list of components
-  const componentContext *context;  // components for parameters
+  /// pointer to configuration 
+  configuration *cfg;               
+  /// index of module in cfg's module list
+  int ref;                          
+  /// true if used for instantiating only
+  bool isPrototype;                 
+
+  /// indicates left/right for some modules
+  handedness whichSide;             
+
+  /// parent module; only set if !isPrototype
+  module *parent;                   
+
+  /// assembly of module's parts
+  assembly *as;                     
+
+  /// list of parameters
+  ptrList *params;                  
+
+  /// list of attachments
+  ptrList *attachments;             
+
+  /// list of components
+  cptrList *components;         
+
+  /// components for parameters
+  const componentContext *context;  
   
-  
+  //##############################
+  // methods
+  //##############################
+
   module(const module &other);
   virtual ~module(void);
   
@@ -255,11 +289,11 @@ protected:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // dofModule - abstract class for modules w/ degrees of freedom
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 class dofModule : public module {
 public:
   ptrList joints;
@@ -273,17 +307,10 @@ public:
   // methods added by dofModule
   virtual int numDOF(void) const = 0;
 
-  virtual double maxVel(int dof) const = 0;
-  // maximum output torque for the given velocity
-  virtual double maxTorque(int dof, double vel) const = 0;
-  virtual double contTorque(int dof) const = 0;
-  // returns power given output velocity and torque
-  virtual double power(int dof, double vel, double torque) const {
-    return vel * torque;
-  }
-  virtual double actuatorInertia(int dof) const = 0;
-  virtual double dynamicFriction(int dof, double vel) const { return 0; }
-  virtual double stiction(int dof) const { return 0; }
+  virtual double maxVel(joint *jt, int dof) const = 0;
+  virtual double maxTorque(joint *jt, int dof) const = 0;
+  virtual double contTorque(joint *jt, int dof) const = 0;
+  virtual double power(joint *jt, int dof) const = 0;
 
   virtual void saveSignState(void);
   virtual int checkSignChanges(void);
@@ -293,11 +320,11 @@ public:
   const joint *getJoint(int i) const { return (joint *)(joints.list[i]); }
 };
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // bodyPoint - used by baseModules for planning & stability calculations
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 typedef struct {
   part *p;         // part the point is on
   triple x;       // coordinates of point in part's frame
@@ -306,7 +333,7 @@ typedef struct {
 } bodyPoint;
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 //  baseModule - subclass of module which represents a fixed or mobile
 //    base for a robot.
@@ -315,7 +342,7 @@ typedef struct {
 //    a base modules have some planning capabilities built into them.
 //    they can compute the jacobian of a point attached 
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 class baseModule : public dofModule {
 protected:
   int _useFullMotion;             // use full degrees of freedom 
@@ -350,31 +377,37 @@ public:
   baseModule(const baseModule &other);
   ~baseModule(void);
   
+  //##############################
   // methods inherited from module
+  //##############################
   virtual int isBase(void) const { return 1; }
   virtual subType type(void) const { return module::BASE; }
   
+  //##############################
   // methods inherited from dofModule
+  //##############################
   virtual int numDOF(void) const;
-  
-  virtual double maxVel(int dof) const { return M_PI; }
-  virtual double maxTorque(int dof, double vel) const  { return 1e6; }
-  virtual double contTorque(int dof) const { return 1e6; }
-  virtual double actuatorInertia(int dof) const { return 0; }
-  
-  // new methods for baseModule
+  virtual double maxVel(joint *jt, int dof) const { return 1e6; }
+  virtual double maxTorque(joint *jt, int dof) const { return 0; }
+  virtual double contTorque(joint *jt, int dof) const { return 0; }
+  virtual double power(joint *jt, int dof) const { return 0; }
+
+  //##############################
+  /// @name new methods for baseModule
+  //##############################
+  //@{
   virtual link *getDesiredRootLink(void);
   virtual int isHolonomic(void) const { return 1; }
   virtual int isPlanar(void) const { return 0; }
   virtual int isFreeFlying(void) const { return 1; }
   virtual int update(void) { return 1; }
   virtual double maneuverRadius(void) const { return 0; }
+  //@}
   
-  ////////////////////////////////////////////////
-  // motion planning
-  ////////////////////////////////////////////////
-  
-  // class-specific interface functions used for motion planning
+  //##############################
+  /// @name class-specific motion planning
+  //##############################
+  //@{
   virtual int getKinematicState(double *state) const;
   virtual int setKinematicState(const double *state);
   virtual int integrateCommand(double *cmd, double *state, double *newState);
@@ -392,24 +425,27 @@ public:
   double getCommandDistance(void) { return cmdDist; }
   int numCommands(void) const { return cmdList->n; }
   void computeConstantCommand(vector &cmd, double *goalState);
+  //@}
   
-  //////////////////////////////
-  // Jacobian-related routines
-  //////////////////////////////
+  //##############################
+  /// @name Jacobian-related routines
+  //##############################
+  //@{
   
   void allocateCommands(void);
   void allocateJacobian(void);
   virtual int computeLimitGradient(vector &v, int offset = 0);
   virtual int computeJacobian(matrix &J, link *endLink, const triple &worldPt,
 			      int includeRotations = 1);
+  //@}
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // jointModule
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 class jointModule : public dofModule {
 public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(jointModule);
@@ -417,21 +453,14 @@ public:
 
   // methods inherited from module
   virtual subType type(void) const { return module::JOINT; }
-
-  // methods inherited from dofModule
-  virtual int numDOF(void) const = 0;
-  virtual double maxVel(int dof) const = 0;
-  virtual double maxTorque(int dof, double vel) const = 0;
-  virtual double contTorque(int dof) const = 0;
-  virtual double actuatorInertia(int dof) const = 0;
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // linkModule
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 class linkModule : public module {
 public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(linkModule);
@@ -442,11 +471,11 @@ public:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // toolModule
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 class toolModule : public module {
 public:
   quaternion q;       // orientation of TCP in tcpPart's ref frame
@@ -473,11 +502,11 @@ public:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // attachments - for specifying connections between modules
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 class attachment {
 public:
   int moduleRef;                 // this module's ref
@@ -494,11 +523,11 @@ public:
   }
 };
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // endPointRec - stores data on each endpoint in a cfg
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 class endPointRec {
 public:
   int chainIndex;
@@ -518,11 +547,11 @@ public:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // serialChain
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 class serialChain {
   friend configuration;
   friend baseModule;
@@ -563,12 +592,14 @@ public:
   inline double vel(int i) const;
   inline double acc(int i) const;
 
-  ///////////////////////////////
-  // convenience functions
-  ///////////////////////////////
   void computeTorque(const triple &baseAcceleration,
 		     const triple &baseOmega,
 		     const triple &baseOmegaDot);
+
+  //##############################
+  /// @name convenience functions
+  //##############################
+  //@{
 
   const link *getLink(int i) const { return (link *)(links->list[i]); }
   const joint *getJoint(int i) const { return (joint *)(joints->list[i]); }
@@ -588,50 +619,28 @@ public:
   endPointRec *getEndPoint(int i) { return (endPointRec *)endPoints->list[i]; }
 
   int ix(int i) const { return offset+i; }
+  //@}
 
-  //////////////////////////////////////////////////////////////////////
-  // protected functions - these are called by configuration methods and
-  // shouldn't need to be called by user code
-  //////////////////////////////////////////////////////////////////////
 protected:
-  ///////////////////////////////
-  // memory management
-  ///////////////////////////////
+
   void allocateForceVariables(void);
-
-  ///////////////////////////////
-  // kinematics
-  ///////////////////////////////
-
-  ////////////////////////////////
-  // symbolic dynamic computations
-  ////////////////////////////////
   void updateEndpointDynamics(endPointRec *e);
-
-  ///////////////////////////////
-  // numeric dynamic computations
-  ///////////////////////////////
   void clearForceAccumulators(void);
   void propagateVelocities(const triple &baseAcceleration,
 			   const triple &baseOmega,
 			   const triple &baseOmegaDot);
   void propagateForces(const triple &tipForce, const triple &tipTorque);
-
-  ///////////////////////////////
-  // force & deflections
-  ///////////////////////////////
   double checkInternalForces(void);
-  int computeDeflections(triple &trans, quaternion &rot);
   int computeEndpointDeflections(double &dist, double &ang);
+  int computeDeflections(triple &trans, quaternion &rot);
 
 };
 
-//////////////////////////////////////////////////////////////////////
-//
-// blockRec - tracks where a serialChain's Jacobian & joint vars
-//   fit into the cfg's Jacobian and joint vector
-//
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+/** blockRec - tracks where a serialChain's Jacobian & joint vars
+ *   fit into the cfg's Jacobian and joint vector
+ */
+//######################################################################
 class blockRec {
 public:
   serialChain *c;
@@ -640,11 +649,11 @@ public:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
-// configuration - represents a robot.
+/// configuration - represents a robot.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 class configuration {
   friend module;
 
@@ -656,47 +665,115 @@ private:
 public:
   static int verboseLevel;
 
+  /// an identifier
   int id;
-  module *base;
-  mechanism *mech;
-  baseModule::baseMotionType baseType; 
-  
-  int trackEndpointChanges, useLimits;
-  double dposition, dorientation;
-  double linearDeflection, angularDeflection;
 
-  // kinematic stuff
-  int endpointsCurrent;
+  /// the base module
+  module *base;
+
+  /// the mechanism for the configuration
+  mechanism *mech;
+
+  /// the type of base motion
+  baseModule::baseMotionType baseType; 
+
+  /// mapping from DOFs to joints
+  ptrList dofToJoint;
+
+  /// local list of joints, in case mechanisms are split or joined
+  ptrList joints;
+
+  /// local list of links, in case mechanisms are split or joined
+  ptrList links;
+
+  //##############################
+  // kinematic members
+  //##############################
+
+  /// number of DOFs in the configuration's mechanism
+  int numDOFs;
+
+  /// number of DOFs of each of the robot's endpoints (typically 6)
   int endpointDOFs;
+
+  /// total number of DOFs of the robots endpoints (i.e. # rows in jacobian)
   int outputDOFs;
+  int endpointsCurrent;
+
+  /// the robot's jacobian matrix
   matrix *J;
+
+  /** the position of each of the robot's degrees of freedom. this	
+   * is copied from the mechanism state by updateStateFromMech(). */
+  vector pos;
+
+  /** the velocity of each of the robot's degrees of freedom. this	
+   * is copied from the mechanism state by updateStateFromMech(). */
   vector vel;
 
-  // members used for dynamic calculations
+  /// indicates whether joint torques should be computed for locked DOFs
   int computeLockedTorques;
-  triple gravity;
 
+  //############################## 
+  // lists
+  //############################## 
+
+  /// a list of the modules comprising the robot
   ptrList *modules;
+
+  /// a list of the task parameters for the configuration
   ptrList *taskParams;
+
+  /// a list of serial chains
   ptrList *chains;
+
+  /// a list of the configuration's prototype modules
   ptrList *prototypes;
+
+  /// a list of endPointRecs, one per tool module
   ptrList *endPoints;
+
+  /// a list of blockRecs, used for composing the jacobian
   ptrList *blocks;
+
+  /// a list of modules that have dynamic constraints
   ptrList *constrainingModules;
+
+  /// a list of cfgComponents
   ptrList *cfgComponents;
 
-  // constructors & destructor
+
+  //##############################
+  // methods
+  //##############################
+
+  /// constructor
   configuration(void);
+
+  /// copy constructor
   configuration(const configuration &cfg);
+
+  /// destructor
   ~configuration(void);
 
-  // user-callable routines
+  
+  /// instantiates the robot.  this should before doing any simulation.
   int init(void);
+
+  /// sets the motion mode (base only, chains only, or all)
   void setMotionMode(motionMode m);
+
+  /// returns the current motion mode
   motionMode getMotionMode(void) const { return mode; }
+
+  /// returns 1 if the base is mobile, or 0 if not
   inline int baseIsMobile(void);
 
-  // kinematics
+  //##############################
+  /// @name kinematics
+  //##############################
+  //@{
+
   void allocateCommands(void);
   void allocateJacobian(void);
   int setToolPath(int toolIndex, genericPath *p);
@@ -712,58 +789,112 @@ public:
   void getMaxVelocityVector(vector &) const;
   int setLockFromEndpoint(int endPt, int val, int recurse);
   int setLockFromEndpoint(endPointRec *endPt, int val, int recurse);
-  int allocateLock(void);
   int clearLock(void);
   int computeLinkVelocities(void);
 
-  //////////////////////////////
-  // joint stuff
-  //////////////////////////////
+  //@}
+
+  //##############################
+  /// @name joint and state stuff
+  //##############################
+  //@{
+
+  /// returns the maximum velocity for the specified DOF and joint
   double maxVel(joint *jt, int jdim);
+
+  /// returns the power used by the indicated DOF, given current vel & torque
   double power(joint *jt, int jdim);
+
+  /// returns the maximum torque for the indicated DOF given current velocity
   double maxTorque(joint *jt, int jdim);
+
+  /// returns the continuous torque rating for the indicated DOF
   double contTorque(joint *jt, int jdim);
 
-  //////////////////////////////
-  // dynamics
-  //////////////////////////////
+  /// updates cfg->pos and cfg->vel from mechanism position & velocity
+  int updateStateFromMech(void);
 
-  void computeTorques(void);
+  /// updates mechanism position & velocity from cfg->pos and cfg->vel
+  int updateMechFromState(void);
+
+  /// calls mech->setPoseFromJoints and updates endpoint info
+  int updatePose(void);
+
+  /// calls mech->setPoseFromJoints and updates endpoint info
+  int updatePose(const quaternion &q, const triple &t);
+  //@}
+
+  //##############################
+  // dynamics
+  //##############################
+
+  void computeTorques(const triple &gravity);
   int addJointLimitConstraints(void);
   int addJointStictionConstraints(void);
 
+  //##############################
   // deflections
+  //##############################
   double checkInternalForces(void);
-  int computeDeflections(void);
+  int computeDeflections(double &linearDeflection, double &angularDeflection);
 
-  // misc
+  //##############################
+  /// @name miscellaneous
+  //##############################
+  //@{
+
+  /// computes the mass and center of gravity of the configuration.
   void computeCG(double &m, triple &cg) const;
-  double computeMass(void) const;
-  double computeEnergyStability(void) const;
-  void computeLimitGradient(vector &v) const;
-  void computeStabilityGradient(vector &v) const;
-  int updateState(void);
-  int updatePose(void);
-  int updatePose(const quaternion &q, const triple &t);
 
-  // cfgComponents
+  /// computes the mass of the configuration.
+  double computeMass(void) const;
+
+  /// computes the amount of energy required to tip over the robot
+  double computeEnergyStability(const triple &gravity) const;
+
+  /// computes a gradient vector used for joint-limit avoidance
+  void computeLimitGradient(vector &v) const;
+
+  void computeStabilityGradient(vector &v) const;
+
+  //@}
+
+  /// @name cfgComponents
+  //@{
+
+  /// initComponents
   int initComponents(void);
+
+  /// updateComponents
   int updateComponents(int &violated);
+
+  /// addCfgComponent
   void addCfgComponent(cfgComponent *cc) {
     cfgComponents->addPtr(cc);
   }
+
+  /// removeCfgComponent
   int removeCfgComponent(cfgComponent *cc) {
     return (cfgComponents->removePtr(cc) == -1 ? 0 : 1);
   }
+
+  //@}
   
+  /// equality operator; checks module graph, but ignores mechanism
   friend int operator==(const configuration &cfg1, const configuration &cfg2);
+
+  /// inequality operator; checks module graph, but ignores mechanism
   friend int operator!=(const configuration &cfg1, const configuration &cfg2) {
     return !(cfg1 == cfg2);
   }
   
-  //
-  // convenience functions
-  //
+  //######################################################################
+  /// @name convenience functions
+  //######################################################################
+  //@{
+
+  joint *getJointByDOF(int dof) { return (joint *)dofToJoint(dof); }
+  const joint *getJointByDOF(int dof) const { return (joint*)dofToJoint(dof); }
   
   int numModules(void) const { return modules->n; }
   int numChains(void) const { return chains->n; }
@@ -803,12 +934,13 @@ public:
   const cfgComponent *getComponent(int i) const { 
     return (cfgComponent *)(cfgComponents->list[i]);
   }
+  //@}
   
 
 private:
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   // private methods - mainly initialization
-  //////////////////////////////////////////////////////////////////////
+  //######################################################################
   int instantiate(void);
   void identifySerialChains(link *child = NULL, joint *jt = NULL,
 			    serialChain *chain = NULL);
@@ -819,12 +951,13 @@ private:
 };
   
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // inline functions that couldn't be defined above (either dependent
 //   on dyno.h classes, or on classes listed after declaration)
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+
 
 #if 0
 inline double &serialChain::pos(int i) { return (*cfg->mech->pos)(i+offset); }
@@ -846,11 +979,11 @@ inline double serialChain::acc(int i) const {
 #include <cfgInline.h>
 #endif
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // miscellaneous non-member functions
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 void printState(configuration *cfg, int digits = 3);
 void printLimits(configuration *cfg);

@@ -147,6 +147,9 @@ int elbowJoint2::createGeometry(handedness whichSide) {
   jt->limits[0] = 1;
   jt->max(0) = 175*M_PI/180.0;
   jt->min(0) = -175*M_PI/180.0;
+  jt->dryFriction(0) = lim.dryFriction;
+  jt->viscousFriction(0) = lim.damping;
+  jt->inertia(0) = lim.actI;
 
   c1 = new connector(p1);
   c1->frame = tmatrix(0, -M_PI/2, 0, -orad, 0, l/2);
@@ -252,6 +255,9 @@ int offsetElbow::createGeometry(handedness whichSide) {
   jt->limits[0] = 1;
   jt->max(0) = M_PI/2;
   jt->min(0) = -M_PI/2;
+  jt->dryFriction(0) = lim.dryFriction;
+  jt->viscousFriction(0) = lim.damping;
+  jt->inertia(0) = lim.actI;
   // was jt->max(0) = M_PI/2 - angleOffset*M_PI/180;
   // was jt->min(0) = -M_PI/2 - angleOffset*M_PI/180; 
   /*
@@ -416,6 +422,9 @@ int inlineRevolute2::createGeometry(handedness whichSide) {
   jt->limits[0] = 1;
   jt->max(0) = M_PI;
   jt->min(0) = -M_PI;
+  jt->dryFriction(0) = lim.dryFriction;
+  jt->viscousFriction(0) = lim.damping;
+  jt->inertia(0) = lim.actI;
 
   c1 = new connector(p1);
   c1->frame = tmatrix(0, M_PI, 0, 0, 0, -t);
@@ -608,6 +617,9 @@ int rightAngleJoint::createGeometry(handedness whichSide) {
   jt->limits[0] = 1;
   jt->max(0) = M_PI;
   jt->min(0) = -M_PI;
+  jt->dryFriction(0) = lim.dryFriction;
+  jt->viscousFriction(0) = lim.damping;
+  jt->inertia(0) = lim.actI;
 
   c1 = new connector(p1);
   c1->frame = tmatrix(M_PI/2, 0, 0, 0, -orad-t, l/2);
@@ -664,7 +676,7 @@ int prismaticBeam2M::createGeometry(handedness whichSide) {
   double ow = getParam(4)->val;
   double t = getParam(5)->val;
   double l = getParam(6)->val;
-  int errors = 0;
+  int i, j, errors = 0;
 
   if (context) {
     GET_COMPONENT(act, rotaryActuator, 0);
@@ -693,6 +705,21 @@ int prismaticBeam2M::createGeometry(handedness whichSide) {
 
   as = makeTelescopingBeam(this, l, l-motorL, ow, t, ow, t, mat.density,
 			   G_BLUE1, G_BLUE2);
+
+  for (i = 0; i < as->numParts(); i++) {
+    p1 = as->getPart(i);
+    for (j = 0; j < p1->numConnectors(); j++) {
+      if (p1->getConnector(j)->getConnection() &&
+	  p1->getConnector(j)->getConnection()->isJoint()) {
+	joint *jt = (joint *)(p1->getConnector(j)->getConnection());
+	jt->dryFriction(0) = lim.dryFriction;
+	jt->viscousFriction(0) = lim.damping;
+	jt->inertia(0) = lim.actI;
+	// only one joint, so we're done
+	break;
+      }
+    }
+  }
 
   p1 = as->getPart(0);
   p2 = as->getPart(1);
@@ -743,7 +770,7 @@ int prismaticBeam2M::createGeometry(handedness whichSide) {
 
 int prismaticBeam3M::createGeometry(handedness whichSide) {
   const component *temp;
-  int errors = 0;
+  int i, j, errors = 0;
   double ow = getParam(4)->val;
   double t = getParam(5)->val;
   double l = getParam(6)->val;
@@ -778,6 +805,19 @@ int prismaticBeam3M::createGeometry(handedness whichSide) {
   as = makeTelescopingBeam3(this, l, l-motorL, l-motorL, ow, t, ow, t, 
 			    mat.density,
 			    G_BLUE1, G_BLUE2, G_BLUE1);
+
+  for (i = 0; i < as->numParts(); i++) {
+    p1 = as->getPart(i);
+    for (j = 0; j < p1->numConnectors(); j++) {
+      if (p1->getConnector(j)->getConnection() &&
+	  p1->getConnector(j)->getConnection()->isJoint()) {
+	joint *jt = (joint *)(p1->getConnector(j)->getConnection());
+	jt->dryFriction(0) = lim.dryFriction;
+	jt->viscousFriction(0) = lim.damping;
+	jt->inertia(0) = lim.actI;
+      }
+    }
+  }
   assignConnectorIDs();
 
   p1 = as->getPart(0);
@@ -854,7 +894,7 @@ int prismaticTube::createGeometry(handedness whichSide) {
   double orad = getParam(4)->val/2;
   double t = getParam(5)->val;
   double l = getParam(6)->val;
-  int errors = 0;
+  int i, j, errors = 0;
 
   if (context) {
     GET_COMPONENT(act, rotaryActuator, 0);
@@ -895,6 +935,19 @@ int prismaticTube::createGeometry(handedness whichSide) {
   as = makeTelescopingTube(this, l, l-motorL, l-motorL, orad, t, 8, 
 			   lowDetailTubeNumSides, mat.density,
 			   G_BLUE2, G_GREY2, G_BLUE2);
+  for (i = 0; i < as->numParts(); i++) {
+    p1 = as->getPart(i);
+    for (j = 0; j < p1->numConnectors(); j++) {
+      if (p1->getConnector(j)->getConnection() &&
+	  p1->getConnector(j)->getConnection()->isJoint()) {
+	joint *jt = (joint *)(p1->getConnector(j)->getConnection());
+	jt->dryFriction(0) = lim.dryFriction;
+	jt->viscousFriction(0) = lim.damping;
+	jt->inertia(0) = lim.actI;
+      }
+    }
+  }
+
   assignConnectorIDs();
 
   p1 = as->getPart(0);
@@ -1530,6 +1583,9 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
     jt->limits[0] = 1;
     jt->max(0) = 2*M_PI + angleOffset[i];
     jt->min(0) = -2*M_PI + angleOffset[i];
+    jt->dryFriction(0) = lim[i].dryFriction;
+    jt->viscousFriction(0) = lim[i].damping;
+    jt->inertia(0) = lim[i].actI;
 
     //
     // make connectors for right attachments to other parts
@@ -1869,7 +1925,7 @@ int driveMotor::createGeometry(module::handedness which) {
 
       // look through all connectors until we find the one with a
       // rotating connection
-      for (int j = 0; j < p->numConnectors; j++) {
+      for (int j = 0; j < p->numConnectors(); j++) {
 	connection *cc = p->getConnector(j)->getConnection();
 	if (cc && cc->isJoint()) {
 	  // set limits to 0 and exit the loop

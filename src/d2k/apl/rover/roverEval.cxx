@@ -181,7 +181,7 @@ int roverEvaluator::init(configuration *Cfg) {
   //
   //
  computeMinZ:
-  cfg->updateState();
+  cfg->updateStateFromMech();
   cfg->updatePose();
 
   double minz = 1e6;

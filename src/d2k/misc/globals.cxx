@@ -58,7 +58,12 @@ int formsInitialized = 0;
 // function for parsing global stuff
 //
 //////////////////////////////////////////////////////////////////////
-int parseD2KGlobals(paramParser *p) {
+int d2kParseFile(paramParser *p, const char *filename) {
+  if (!p->parseFile(filename)) {
+    logError("d2kParseFile");
+    logPrintf("  failed to parse file %s\n", filename);
+    return 0;
+  }
   p->QGET_INT(gldispVerboseLevel);
   p->QGET_INT(synIvDispVerboseLevel);
   p->QGET_INT(cfgVerboseLevel);

@@ -31,6 +31,7 @@
 #include <collision.h>
 #include <cfgComponent.h>
 #include <dynamicLibs.h>
+#include <dynoInfluence.h>
 #include <dynoAux.h>
 
 paramParser EVparser;
@@ -44,6 +45,8 @@ evaluator::evaluator(void) {
   maxRealtime = 30.0;
   startPaused = 0;
   verboseLevel = SO_WARNINGS;
+  gravity = triple(0, 0, 0);
+  useGravity = 0;
 }
 
 evaluator::~evaluator(void) {
@@ -90,8 +93,10 @@ int evaluator::readParams(const char *filename) {
   EVparser.GET_DOUBLE(dt);
   EVparser.GET_DOUBLE(simTimeout);
   EVparser.QGET_INT(verboseLevel);
-  EVparser.QGET_INT(preventInitialPose);
   EVparser.QGET_INT(lowDetailTubeNumSides);
+  if (EVparser.QGET_TRIPLE(gravity)) {
+    useGravity = 1;
+  }
   if (EVparser.QGET_INT(randomSeed)) {
     if (verboseLevel >= SO_INFO) {
       logPrintf("random seed: %d\n", randomSeed);
@@ -120,6 +125,9 @@ int evaluator::init(configuration *Cfg) {
   setPauseState(startPaused);
 
   ds = new dynamicSystem;
+  if (useGravity) {
+    ds->addInfluence(new uniformField(gravity));
+  }
   
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("entering evaluator::init().\n");

@@ -45,6 +45,7 @@ double ffBase::maxTorque(int dof, double vel) const {
 int ffBase::createGeometry(handedness which) {
   double zoffset = getParam(0)->val;
 
+  baseType = FREE_BASE;
   as = new assembly;
 
   // create first block

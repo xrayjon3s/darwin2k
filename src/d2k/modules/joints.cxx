@@ -129,7 +129,6 @@ int dualArmBase::createGeometry(handedness which) {
 				    getParam(1)->val), 
 			     400, G_GREY2);
 
-  p2->numConnectors = 3;
   connector *c2 = new connector(p2, 2);
   c2->frame = tmatrix(0, -M_PI/2.0, 0,
 		      getParam(0)->val, 

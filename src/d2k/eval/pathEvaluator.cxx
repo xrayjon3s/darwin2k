@@ -256,8 +256,6 @@ int pathEvaluator::findBasePoses(void) {
   double lastProgressTime;
   int madeProgress;
   
-  cfg->trackEndpointChanges = 1;
-
   vector *initPose = new vector(cfg->mech->stateSize);
   cfg->mech->getState(initPose->elem(), NULL);
 
@@ -298,9 +296,7 @@ int pathEvaluator::findBasePoses(void) {
 	  lastProgressTime = ds->currentTime();
 	  madeProgress = 1;
 	}
-      } while ((cfg->dposition/lastDt > posThresh[0] || 
-		cfg->dorientation/lastDt > orientationThresh[0] ||
-		madeProgress) &&
+      } while (madeProgress &&
 	       (ds->currentTime() - lastProgressTime < 1.0) &&
 	       ds->currentTime() < simTimeout &&
 	       !checkTimeout() &&
@@ -338,9 +334,7 @@ int pathEvaluator::findBasePoses(void) {
 	lastProgressTime = ds->currentTime();
 	madeProgress = 1;
       }
-    } while ((cfg->dposition/lastDt > posThresh[1] || 
-	      cfg->dorientation/lastDt > orientationThresh[1] ||
-	      madeProgress) &&
+    } while (madeProgress && 
 	     (ds->currentTime() - lastProgressTime < 1.0) &&
 	     ds->currentTime() < simTimeout &&
 	     !checkTimeout() && 
@@ -348,10 +342,6 @@ int pathEvaluator::findBasePoses(void) {
     
     if (!reachedStart) {
       if (verboseLevel >= SO_INFO) {
-	logPrintf("  vel:   %g  thresh: %g\n", cfg->dposition/lastDt, 
-		  posThresh[1]);
-	logPrintf("  omega: %g  thresh: %g\n", cfg->dorientation/lastDt, 
-		  orientationThresh[1]);
 	logPrintf("  madeProgress: %d\n", madeProgress);
 	logPrintf("  singularCount: %d\n", ctrl->singularCount);
 	logPrintf("  checkTimeout(): %d\n", checkTimeout());
@@ -438,7 +428,6 @@ int pathEvaluator::evaluateConfiguration(void) {
   }
 
   ctrl->singularCount = 0;
-  cfg->trackEndpointChanges = 1;
   //ctrl->minRate = posThresh[2]/10;
   ctrl->lastTime = -1;
     
@@ -529,19 +518,13 @@ int pathEvaluator::evaluateConfiguration(void) {
 	ds->currentTime();
 
 	if (cd) cd->checkCollisions();
-	if (pass == 0) cfg->computeTorques();
-	if (dm && dm->active) {
-	  if (!cfg->computeDeflections()) {
-	    logError("skyEvaluator::followPath");
-	    logPrintf("  cfg->computeDeflections() failed.\n");
-	  }
-	}
+	if (pass == 0) cfg->computeTorques(gravity);
 
 	applyMetrics(&metrics, this, 0, 1);
 
 	if (cfg->getBase()->isFixed() == 0) {
 	  if (sm) stability = sm->val[sm->len-1];
-	  else stability = cfg->computeEnergyStability();
+	  else stability = cfg->computeEnergyStability(gravity);
 	} else stability = 1;
 
 	reachedEnd = 1;
@@ -556,10 +539,7 @@ int pathEvaluator::evaluateConfiguration(void) {
 	  lastProgressTime = ds->currentTime();
 	  madeProgress = 1;
 	}
-      } while (!reachedEnd && 
-	       (cfg->dposition/actualDt > posThresh[2] || 
-		cfg->dorientation/actualDt > orientationThresh[2] ||
-		madeProgress) &&
+      } while (!reachedEnd && madeProgress &&
 	       (ds->currentTime() - lastProgressTime < 1.0) &&
 	       ds->currentTime() < simTimeout && !checkTimeout() && 
 	       ctrl->singularCount < 30 && stability > 0);
@@ -568,10 +548,6 @@ int pathEvaluator::evaluateConfiguration(void) {
 	failed = 1;
 	if (verboseLevel >= SO_INFO) {
 	  logPrintf("Couldn't complete path.\n");
-	  logPrintf("  vel:   %g  thresh: %g\n", cfg->dposition/actualDt, 
-		    posThresh[2]);
-	  logPrintf("  omega: %g  thresh: %g\n", cfg->dorientation/actualDt, 
-		    orientationThresh[2]);
 	  logPrintf("  madeProgress: %d\n", madeProgress);
 	  logPrintf("  currentTime(): %g  timeout: %g\n", 
 		    ds->currentTime(), simTimeout);
@@ -617,8 +593,7 @@ int pathEvaluator::evaluateConfiguration(void) {
 		failed = 1;
 		break;
 	      }
-	      if (pass == 0) cfg->computeTorques();
-	      if (dm) cfg->computeDeflections();
+	      if (pass == 0) cfg->computeTorques(gravity);
 	      currentTime() = ds->currentTime();
 	      applyMetrics(&metrics, this, 0, 1);
 	      if (sm) stability = sm->val[sm->len-1];
@@ -647,8 +622,7 @@ int pathEvaluator::evaluateConfiguration(void) {
 #endif
 
       // apply non-state-dependent metrics at end of path
-      if (pass == 0) cfg->computeTorques();
-      if (dm) cfg->computeDeflections();
+      if (pass == 0) cfg->computeTorques(gravity);
       applyMetrics(&metrics, this, 1, 0);
     }
     if (pass == 0) c2 = clock();

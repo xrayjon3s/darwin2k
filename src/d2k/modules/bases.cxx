@@ -105,9 +105,9 @@ int testBase::computeJacobian(matrix &Jp, link *endLink, const triple &pt,
     return 1;
   }
 
-  if (!endLink) endLink = root; 
+  if (!endLink) endLink = cfg->mech->root; 
 
-  center = root->T(triple(getParam(0)->val/2.0,
+  center = cfg->mech->root->T(triple(getParam(0)->val/2.0,
 			  getParam(1)->val/2.0,
 			  getParam(2)->val/2.0));
 
@@ -359,9 +359,9 @@ int offroadChassis::computeJacobian(matrix &Jp, link *endLink,
 
   if (!J) allocateJacobian();
 
-  if (!endLink) endLink = root;
+  if (!endLink) endLink = mech->root;
 
-  axis = root->r*triple(0, 1.0/cost, 0);
+  axis = mech->root->r*triple(0, 1.0/cost, 0);
 
   // under Jacobian control the steering angle is zero
   if (includeRotations) {

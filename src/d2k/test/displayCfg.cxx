@@ -315,7 +315,7 @@ void main(int argc, char *argv[]) {
     if (readStateFromFile) {
       readState(cfg, stateFile);
     }
-    cfg->updateState();
+    cfg->updateStateFromMech();
     printComponents(cfg);
     printLimits(cfg);
   

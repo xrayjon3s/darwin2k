@@ -25,7 +25,7 @@
 
 #include <linkForce.h>
 #include <payload.h>
-#include <dynoSvals.h>
+#include <dyno.h>
 
 serialChain::serialChain(configuration *Cfg) {
   cfg = Cfg;
@@ -107,23 +107,22 @@ void serialChain::allocateForceVariables(void) {
 }
 
 void serialChain::computeLimitGradient(vector &v, int offset) { 
-  int i;
+  int i, j;
   double center;
-#if 0
-  // FINISH - use index-to-joint mapping
 
   for (i = 0; i < joints->n; i++) {
-    joint *j = getJoint(i);
+    joint *jt = getJoint(i);
     
-    if (j->useLimits && j->locked == 0) {
-      center = (j->max + j->min)/2;    
-      v(i+offset) = (j->val - center) / (j->max - center);
-      if (fabs(v(i+offset)) < 0.2) v(i+offset) = 0;
-    } else {
-      v(i+offset) = 0;
+    for (j = 0; j < jt->dim(); j++, offset++) {
+      if (jt->useLimits(j) && jt->isLocked(j) == 0) {
+	center = (jt->max(j) + jt->min(j))/2;    
+	v(offset) = (jt->pos(j) - center) / (jt->max(j) - center);
+	if (fabs(v(offset)) < 0.2) v(offset) = 0;
+      } else {
+	v(offset) = 0;
+      }
     }
   }
-#endif
 }
 
 int serialChain::computeJacobian(matrix &J,
@@ -627,11 +626,14 @@ int serialChain::computeEndpointDeflections(double &dist, double &ang) {
 }
 
 void serialChain::setChainLock(int val, int recurse) {
-  int i;
+  int i, j;
 
   for (i = 0; i < joints->n; i++) {
-    // FINISH - setJointLock - account for jdim
-    getJoint(i)->setLock(0, val);
+    joint *jt = getJoint(i);
+
+    for (j = 0; j < jt->dim(); j++) {
+      jt->setLock(j, val);
+    }
   }
   
   if (recurse && parent) parent->setChainLock(val, 1);
@@ -647,13 +649,22 @@ int serialChain::setJointLock(int whichJoint, int val) {
     return 0;
   }
 
-  // FINISH - setJointLock - account for jdim
-  return getJoint(whichJoint)->setLock(0, val);
+  int retval = 1;
+  joint *jt = getJoint(whichJoint);
+
+  for (i = 0; i < jt->dim(); i++) {
+    retval &= jt->setLock(i, val);
+  }
+
+  return retval;
 }
 
 int serialChain::computeLinkVelocities(void) {
   int retval = 1;
 
+  if (cfg->mech->ds->getMode() == dynamicSystem::DYNAMIC) return 1;
+
+  retval = 0;
 #if 0
   // FINISH - computeLinkVelocities--when using kinematic sim
   int i;
@@ -675,6 +686,5 @@ int serialChain::computeLinkVelocities(void) {
     retval &= getChild(i)->computeLinkVelocities();
   }
 #endif
-
   return retval;
 }

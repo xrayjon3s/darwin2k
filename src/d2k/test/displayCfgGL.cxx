@@ -326,7 +326,7 @@ void main(int argc, char *argv[]) {
     }
     synDisp = initDisplay(NULL, cfg, &ps);
 
-    cfg->updateState();
+    cfg->updateStateFromMech();
     printComponents(cfg);
     printLimits(cfg);
     logPrintf("cfg mass: %.3f\n", cfg->computeMass());

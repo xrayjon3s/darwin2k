@@ -30,7 +30,6 @@
 #include <pdb.h>
 #include <df.h>
 #include <req.h>
-#include <modules.h>
 #include <messages.h>
 
 #define MODULE_HASH_SIZE 512

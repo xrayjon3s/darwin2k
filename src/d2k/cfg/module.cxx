@@ -663,27 +663,29 @@ void printLimits(configuration *cfg) {
     logPrintf("base:\n");
     for (int i = 0; i < base->numDOF(); i++) {
       logPrintf(" dof [%d]  mv = %.3f  mt(0) = %.3f  ct = %.3f\n",
-	     i, base->maxVel(i), base->maxTorque(i, 0), 
-	     base->contTorque(i));
+		i, base->maxVel(NULL, 0), base->maxTorque(NULL, 0), 
+		base->contTorque(NULL, 0));
     }
   }
 
   for (int i = 0; i < cfg->numChains(); i++) {
     serialChain *c = cfg->getChain(i);
     logPrintf("chain %d\n", i);
-#if 0	
-    // FINISH - printLimits
+
     for (int j = 0; j < c->joints->n; j++) {
-      double mv = c->maxVel(j)/2;
-      double mt = c->maxTorque(j, mv)/2;
+      joint *jt = c->getJoint(i);
+      double mv = cfg->maxVel(jt, 0);
+      double mt = cfg->maxTorque(jt, 0);
+      // FINISH - do something interesting here
+#if 0	
       double eff = (mv*mt)/c->power(j, mv, mt);
       logPrintf(" dof [%d]  mv = %.3f  mt = %.3f  ct = %.3f  e(1/2) = %.3f\n",
-	     j, c->maxVel(j), c->maxTorque(j, 0), c->contTorque(j),
+	     j, c->maxVel(jt, 0), c->maxTorque(jt, 0), c->contTorque(jt, 0),
 	     eff);
       logPrintf("  stiction: %.3f  dynamicFriction(mv) = %.3f\n",
-		c->stiction(j), c->dynamicFriction(j, c->maxVel(j)));
-    }
+		jt->dryFriction(j), c->dynamicFriction(j));
 #endif
+    }
   }
 }
 

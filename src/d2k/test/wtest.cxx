@@ -103,7 +103,6 @@ void main(int argc, char *argv[]) {
   initializeDB(initializeEvalDB);
   double displayDt = 0.03; 
   double kp = 100000, kv = -1, ki = -1;
-  triple gravity(0, 0, -2);
   const char *dbfilename = "componentDB";
   const char *pfilename = "disp.p";
   int lockRevoluteJoints = 0;
@@ -146,9 +145,6 @@ void main(int argc, char *argv[]) {
   extern int nullspaceVerboseLevel;
   EVparser.QGET_INT(useDisplay);
   EVparser.QGET_INT(lockRevoluteJoints);
-  EVparser.getDouble("gX", gravity(0), 1);
-  EVparser.getDouble("gY", gravity(1), 1);
-  EVparser.getDouble("gZ", gravity(2), 1);
   EVparser.getDouble("initX", initPos(0), 1);
   EVparser.getDouble("initY", initPos(1), 1);
   EVparser.getDouble("initZ", initPos(2), 1);
@@ -174,11 +170,10 @@ void main(int argc, char *argv[]) {
   }
 
   dynamicSystem *ds = ev->ds;
-  ds->addInfluence(new uniformField(gravity));
 
   cfg->mech->root->Q = initQ;
-  cfg->updateState();
   cfg->updatePose();
+  cfg->updateStateFromMech();
   double minz = 1e6;
   for (i = 0; i < cfg->numEndPoints(); i++) {
     if (cfg->getEndPoint(i)->xworld(2) < minz) {
@@ -201,7 +196,6 @@ void main(int argc, char *argv[]) {
     hex->active = 1;
   }
 
-  // FINISH - add jointController instead of pid
 
   for (i = 0; i < cfg->numEndPoints(); i++) {
     logPrintf("endpoint %d: ", i);
@@ -212,7 +206,6 @@ void main(int argc, char *argv[]) {
   //
   // initialize dynamics + display
   //
-  cfg->gravity = gravity;
 
   if (lockRevoluteJoints) {
     for (i = 0; i < cfg->numChains(); i++) {

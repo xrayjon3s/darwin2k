@@ -77,7 +77,6 @@ void main(int argc, char *argv[]) {
   double displayDt = 0.03; 
   double kp = 100000, kv = -1, ki = -1;
   int addRigidConstraint = 0;
-  triple gravity(0, 0, -2);
   const char *dbfilename = "componentDB";
   const char *pfilename = "disp.p";
   int lockRevoluteJoints = 0;
@@ -137,8 +136,8 @@ void main(int argc, char *argv[]) {
   dynamicSystem *ds = ev->ds;
 
   cfg->mech->root->Q = initQ;
-  cfg->updateState();
   cfg->updatePose();
+  cfg->updateStateFromMech();
 
   if (addRigidConstraint) {
     int last = cfg->mech->numLinks()-1;

@@ -161,8 +161,10 @@ int baseModule::computeJacobian(matrix &Jp, link *endLink, const triple &pt,
 				int includeRotations) {
   int i, j;
 
+  // FINISH - computeJacobian
   triple v, axis, zero(0, 0, 0), center;
   matrix rot(3,3);
+  link *root = cfg->mech->root;
 
   if (_useFullMotion || isFreeFlying()) {
     rot = matrix(root->Q);
@@ -223,6 +225,7 @@ void baseModule::computeConstantCommand(vector &cmd, double *state) {
   double angle;
   quaternion q(0);
   triple v;
+  link *root = cfg->mech->root;
 
   if (!isFreeFlying()) {
     if (verboseLevel >= SO_WARNINGS) {
@@ -312,6 +315,7 @@ void baseModule::computeControlPoints(void) {
 }
 
 int baseModule::getKinematicState(double *state) const {
+  link *root = cfg->mech->root;
   triple v = computeOmega(0, root->Q, 1);
 
   if (isPlanar()) {
@@ -329,6 +333,7 @@ int baseModule::getKinematicState(double *state) const {
 }
 
 int baseModule::setKinematicState(const double *state) {
+  link *root = cfg->mech->root;
   triple v;
   double angle;
 
@@ -399,12 +404,6 @@ int baseModule::executeCommand(double *cmd) {
 }
 
 #if 0
-void baseModule::getInertialProperties(matrix &I, double &m, triple &com) {
-  I = cfg->mech->root->I;
-  m = cfg->mech->root->mass;
-  com = cfg->mech->root->x;
-}
-
 //////////////////////////////////////////////////////////////////////
 //
 // state[0..2] is x   
@@ -499,6 +498,7 @@ int baseModule::getState(double *state, int doffset) {
 //
 //////////////////////////////////////////////////////////////////////
 int baseModule::setState(double *state, int doffset) {
+  link *root = cfg->mech->root;
   root->x(0) = state[0];
   root->x(1) = state[1];
   root->x(2) = state[2];
@@ -528,6 +528,7 @@ int baseModule::setState(double *state, int doffset) {
 }
 
 int baseModule::updateCfgVarsFromBase(void) const {
+  link *root = cfg->mech->root;
   (*cfg->pos)(0) = root->x(0);
   (*cfg->pos)(1) = root->x(1);
   (*cfg->pos)(2) = root->x(2);
@@ -548,6 +549,7 @@ int baseModule::updateCfgVarsFromBase(void) const {
 }
 
 int baseModule::updateFromCfgVars(void) { 
+  link *root = cfg->mech->root;
   root->x(0) = (*cfg->pos)(0);
   root->x(1) = (*cfg->pos)(1);
   root->x(2) = (*cfg->pos)(2);

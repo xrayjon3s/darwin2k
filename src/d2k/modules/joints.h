@@ -36,11 +36,14 @@ public:
   DECLARE_PARENT_CLASS(jointModule);
 
   virtual int requiresContext(void) const { return 0; }
-  virtual double maxVel(int) const { return 1e6; }
-  virtual double maxTorque(int) const { return 1e6; }
-  virtual double maxTorque(int, double) const { return 1e6; }
-  virtual double contTorque(int) const { return 1e6; }
-  virtual double actuatorInertia(int) const { return 0; }
+  virtual int isBase(void) const { return 0; }
+  virtual int isFixed(void) const { return 0; }
+  virtual double maxVel(joint *, int) const { return 1e6; }
+  virtual double maxTorque(joint *, int) const { return 1e6; }
+  virtual double contTorque(joint *, int) const { return 1e6; }
+  virtual double power(joint *jt, int dof) const { 
+    return jt->pos(dof)*jt->vel(dof); 
+  }
 };
 
 class elbowJoint : public nonComponentJoint {
@@ -49,8 +52,6 @@ public:
   DECLARE_PARENT_CLASS(nonComponentJoint);
 
   virtual int createGeometry(handedness which);
-  virtual int isBase(void) const { return 0; }
-  virtual int isFixed(void) const { return 0; }
   virtual int numParams(void) const { return 3; }
   virtual int numConnectors(void) const { return 2; }
   virtual int numDOF(void) const { return 1; }
@@ -62,12 +63,9 @@ public:
   DECLARE_PARENT_CLASS(nonComponentJoint);
 
   virtual int createGeometry(handedness which);
-  virtual int isBase(void) const { return 0; }
-  virtual int isFixed(void) const { return 0; }
   virtual int numParams(void) const { return 3; }
   virtual int numConnectors(void) const { return 2; }
   virtual int numDOF(void) const { return 1; }
-  virtual int requiresContext(void) const { return 0; }
 };
 
 class inlineRevolute : public nonComponentJoint {
@@ -76,12 +74,9 @@ public:
   DECLARE_PARENT_CLASS(nonComponentJoint);
 
   virtual int createGeometry(handedness which);
-  virtual int isBase(void) const { return 0; }
-  virtual int isFixed(void) const { return 0; }
   virtual int numParams(void) const { return 3; }
   virtual int numConnectors(void) const { return 2; }
   virtual int numDOF(void) const { return 1; }
-  virtual int requiresContext(void) const { return 0; }
 };
 
 class dualArmBase : public nonComponentJoint {
@@ -90,12 +85,9 @@ public:
   DECLARE_PARENT_CLASS(nonComponentJoint);
 
   virtual int createGeometry(handedness which);
-  virtual int isBase(void) const { return 0; }
-  virtual int isFixed(void) const { return 0; }
   virtual int numParams(void) const { return 2; }
   virtual int numConnectors(void) const { return 3; }
   virtual int numDOF(void) const { return 2; }
-  virtual int requiresContext(void) const { return 0; }
 };
 
 class prismaticBeam2 : public nonComponentJoint {
@@ -104,12 +96,9 @@ public:
   DECLARE_PARENT_CLASS(nonComponentJoint);
 
   virtual int createGeometry(handedness which);
-  virtual int isBase(void) const { return 0; }
-  virtual int isFixed(void) const { return 0; }
   virtual int numParams(void) const { return 2; }
   virtual int numConnectors(void) const { return 2; }
   virtual int numDOF(void) const { return 1; }
-  virtual int requiresContext(void) const { return 0; }
 };
 
 class prismaticBeam3 : public nonComponentJoint {
@@ -119,13 +108,10 @@ public:
   part *p1, *p3;
 
   virtual int createGeometry(handedness which);
-  virtual int isBase(void) const { return 0; }
-  virtual int isFixed(void) const { return 0; }
   virtual int numParams(void) const { return 2; }
   virtual int numConnectors(void) const { return 2; }
   virtual int numDOF(void) const { return 1; }
   virtual int addAdditionalIgnoredCDPairs(void);
-  virtual int requiresContext(void) const { return 0; }
 };
 
 
@@ -135,12 +121,9 @@ public:
   DECLARE_PARENT_CLASS(nonComponentJoint);
 
   virtual int createGeometry(handedness which);
-  virtual int isBase(void) const { return 0; }
-  virtual int isFixed(void) const { return 0; }
   virtual int numParams(void) const { return 1; }
   virtual int numDOF(void) const { return 2; }
   virtual int numConnectors(void) const { return 3; }
-  virtual int requiresContext(void) const { return 0; }
 };
 
 

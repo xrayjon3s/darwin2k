@@ -1,6 +1,7 @@
 d2klib_LIBRARIES = libctrl.a
 libctrl_a_SOURCES = \
  controller.cxx \
+ pidController.cxx \
  sriController.cxx \
  ffController.cxx \
  roverController.cxx \
@@ -12,6 +13,7 @@ libctrl_a_SOURCES = \
 d2kinclude_HEADERS = controller.h \
  sriController.h \
  ffController.h \
+ pidController.h \
  roverController.h \
  jointController.h \
  path.h \

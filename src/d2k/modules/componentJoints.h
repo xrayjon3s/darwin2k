@@ -279,7 +279,7 @@ public:
   DECLARE_PARENT_CLASS(jointModule);
   DECLARE_COMPONENT_MEMBERS(1);
 
-  DECLARE_LIMIT_MEMBERS(lim[dof]);
+  DECLARE_LIMIT_MEMBERS(lim[jt->ownerIdx+dof]);
 
   virtual int numDOF(void) const { return 3; }
   virtual int numParams(void) const { return 13; }

@@ -29,7 +29,7 @@ DEFINE_CLASS_ID(pidController);
 int pidController::init(configuration *Cfg) {
   controller::init(Cfg);
 
-  size = Cfg->vel->size(); 
+  size = Cfg->vel.size(); 
   akp.resize(size);
   akd.resize(size);
   aki.resize(size);
@@ -84,7 +84,9 @@ int pidController::readParams(paramParser *p) {
 int pidController::computeTorqueCommand(double currentTime) {
   int i = 0;
 
-  e = pos - *cfg->pos;
+  cfg->updateStateFromMech();
+
+  e = pos(i) - cfg->pos;
   edot = vel - cfg->vel;
   esum += e;
 
@@ -109,7 +111,10 @@ int pidController::computeTorqueCommand(double currentTime) {
 //////////////////////////////////////////////////////////////////////
 int pidController::computeAccelerationCommand(double currentTime) {
   int i = 0;
-  e = pos - *cfg->pos;
+
+  cfg->updateStateFromMech();
+
+  e = pos - cfg->pos;
   edot = vel - cfg->vel;
   esum += e;
 

@@ -39,6 +39,9 @@
 
 class paramParser;
 
+int d2kParseFile(paramParser *p, const char *filename);
+
+
 //////////////////////////////////////////////////////////////////////
 //
 // All of the variables in this file are system-wide globals.  They

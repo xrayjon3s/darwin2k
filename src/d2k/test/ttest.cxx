@@ -76,7 +76,6 @@ void main(int argc, char *argv[]) {
   double displayDt = 0.03; 
   double kp = 100000, kv = -1, ki = -1;
   int addRigidConstraint = 0;
-  triple gravity(0, 0, -2);
   const char *dbfilename = "componentDB";
   const char *pfilename = "disp.p";
   int lockRevoluteJoints = 0;
@@ -165,11 +164,8 @@ void main(int argc, char *argv[]) {
 
   cfg->mech->root->Q = initQ;
   cfg->mech->root->x = initPos;
-  cfg->updateState();
   cfg->updatePose();
-
-
-  cfg->updatePose();
+  cfg->updateStateFromMech();
 
   if (addTetherConstraint) {
     logPrintf("--adding tether constraint--\n");
