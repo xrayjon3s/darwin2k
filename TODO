@@ -1,5 +1,7 @@
 Docs: - add header-file descriptions
 
+- add button for moving to next req group. (save 1st)
+- solaris RTC cfg
 - check linux kernel version to determine which RTC to use
 - fix mdb reading: blank lines should be ignored
 - metrics should have readParams() method
