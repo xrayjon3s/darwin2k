@@ -93,9 +93,9 @@ void resetTimer(void) {
   startSecs = (ulong)getSecs();
 }
 
-int checkTimeout(void) {
+int checkTimeout(unsigned long timeout) {
   ulong secs = (ulong)getSecs();
-  if (secs - startSecs > 300) return 1;
+  if (secs - startSecs > timeout) return 1;
 
   return 0;
 }
@@ -346,7 +346,7 @@ int handleMessages(pmObject *obj) {
   checkConnections(obj);
   if (debug) return 0;
 
-  return checkTimeout();
+  return checkTimeout(obj->params.commTimeout);
 }
 
 void sendKillMessage(void) {

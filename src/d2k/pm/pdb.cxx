@@ -135,9 +135,9 @@ int populationDB::addCfg(cfgRecord *cr) {
   if (preventDuplicates) tableRec = addToHash(cr);
 
   if (!tableRec && cfgs->n >= maxSize) {
-    logError("populationDB::addCfg");
+    logWarning("populationDB::addCfg");
     logPrintf("  No room left in population.\n");
-    return -1;
+    increaseSize((int)(cfgs->n*1.1+0.5)); 
   }
 
   if (cr->cfg->id < advancementID) {

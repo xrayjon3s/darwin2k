@@ -72,6 +72,7 @@ public:
   int doSubgraphFixing;
   int fillAtStartOfGroup;
   int stopAtMax;
+  int commTimeout;
 
   int useDisplay;
 

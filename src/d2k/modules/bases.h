@@ -203,6 +203,50 @@ public:
   virtual int integrateCommand(double *cmd, double *state, double *newState);
 };
 
+#if 0
+//######################################################################
+//
+// simpleRoverBase
+//
+//######################################################################
+/** simple base for rovers.
+ * parameters: <ul>
+ *
+ * <li> 0 - length
+ * <li> 1 - width
+ * <li> 2 - height
+ * <li> 3 - thickness
+ * <li> 4 - connector location (0 = corners, 1 = center of sides)
+ * </ul>
+ */
+class simpleRoverBase : public baseModule {
+public:
+  MAKE_COVER_FUNCTIONS(simpleRoverBase);
+  DECLARE_PARENT_CLASS(baseModule);
+
+  // methods from module 
+  virtual int numParams(void) const { return 5; } 
+  virtual paramSpec * getParamSpec(void) const;
+  virtual int numDOF(void) const { return 6; };
+  virtual int requiresContext(void) const { return 0; }
+  virtual int numConnectors(void) const { return 4; }
+  virtual connectorSpec * getConnectorSpec(void) const;
+  virtual int createGeometry(handedness which);
+  virtual int postInstantiationInit(void);
+  virtual int hasDynamicConstraints(void) { return 1; }
+  virtual int addDynamicConstraints(void);
+  virtual int enforceConstraints(void);
+
+  virtual double power(joint *jt, int dof) const { return 0; }
+  virtual double maxVel(joint *jt, int dof) const { return 1e6; }
+  virtual double maxTorque(joint *jt, int jdim, int isBraking) const { return 0; }
+  virtual double contTorque(joint *jt, int jdim) const { return 0; }
+
+  // methods from baseModule
+  virtual int isHolonomic(void) const { return 1; }
+};
+#endif
+
 class simpleJointConstraint;
 
 //######################################################################

@@ -109,11 +109,16 @@ int dynoContactor::update(int &violated, int shortCircuit) {
     logPrintf("computeContacts failed\n");
     return 0;
   }
-  
-  if (!updateContacts()) {
+
+  val = updateContacts();
+  if (!val) {
     logError("dynoContactor::update");
     logPrintf("  updateConstraints failed\n");
-    retval = 0;
+    return 0;
+  }
+  if (val == -1 && checkViolations) {
+    violated = -1;
+    if (shortCircuit) return 1;
   }
 
   return retval;
@@ -475,13 +480,15 @@ dynoContact *dynoContactor::newContact(cdRecord *cdrLink, cdRecord *cdrOther,
 //######################################################################
 
 int dynoContactor::makeContact(dynoContact *dc) {
+  int val = 0;
   constraint *cc = NULL;
 
   dc->active = 1;
   dc->lastTimeActive = ds->currentTime();
   
   if (dc->objectCB) {
-    if (!(*dc->objectCB)(dc->objectCBdata, dc, CREATE)) {
+    val = (*dc->objectCB)(dc->objectCBdata, dc, CREATE);
+    if (!val) {
       logError("dynoContactor::makeContact");
       logPrintf("  user callback failed\n");
       return 0;
@@ -841,11 +848,14 @@ int dynoContactor::updateContacts(void) {
 	logPrintf("updateContacts: making new contact\n");
       }
 
-      if (!makeContact(dc)) {
+      int val = makeContact(dc);
+
+      if (!val) {
 	logError("dynoContactor::computeContacts");
 	logPrintf("  makeContact failed\n");
 	return 0;
       }
+      if (val == -1) retval = -1;
     }
     newContacts.removePtr(i);
   }
@@ -870,7 +880,7 @@ int dynoContactor::updateContacts(void) {
 	}
 
 	if (!breakContact(dc)) {
-	  logError("dynoContactor::updateConstraints");
+	  logError("dynoContactor::computeContacts");
 	  logPrintf("  breakContact failed\n");
 	  retval = 0;
 	}

@@ -22,6 +22,7 @@
 
 #define D2K_INTERNAL
 #include <globals.h> 
+
 #include <dynamicLibs.h>
 #include <synDB.h>
 #include <parseCfg.h>
@@ -76,6 +77,8 @@ void setDefaults(pmParameters *params) {
   params->insertionRate = 0.01;
   params->deletionRate = 0.01;
   params->permutationRate = 0.01;
+
+  params->commTimeout = 300;
 }
 
 int readParameters(pmParameters *params) {
@@ -144,6 +147,7 @@ int readParameters(pmParameters *params) {
   parser.getInt("useAdaptiveMutation", params->useAdaptiveMutation);
   parser.getInt("reuseEmbryos", params->reuseEmbryos);
   parser.getInt("stopAtMax", params->stopAtMax);
+  parser.getInt("commTimeout", params->commTimeout);
 
   parser.getDouble("cpXoverRate", params->cpXoverRate);
   parser.getDouble("xoverRate", params->xoverRate);
