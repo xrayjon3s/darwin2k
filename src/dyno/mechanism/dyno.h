@@ -56,6 +56,8 @@ class ptrHash;
 class ownerSegment;
 class mechanism;
 class influence;
+class dynoComponent;
+class dynoTimer;
 
 class mpoly;
 class polyhedronFace;
@@ -826,6 +828,7 @@ public:
   int verboseLevel;
   int updateEveryStep;
 
+  int ticksPerSecond;  // for timers
   double currentTime;
 
   triple gravity;
@@ -833,6 +836,8 @@ public:
   ptrList mechs;
   ptrList parentMechs;
   ptrList influences;
+  ptrList timers;
+  ptrList components;
 
   //////////////////////////////
   // external interface
@@ -850,6 +855,12 @@ public:
   int addInfluence(influence *inf);
   int removeInfluence(influence *inf);
 
+  int addTimer(dynoTimer *timer);
+  int removeTimer(dynoTimer *timer);
+
+  int addComponent(dynoComponent *comp);
+  int removeComponent(dynoComponent *comp);
+
   int getState(double *state);
   int setState(double *state);
 
@@ -859,21 +870,37 @@ public:
   int numMechs(void) const { return mechs.n; }
   int numParents(void) const { return parentMechs.n; }
   int numInfluences(void) const { return influences.n; }
+  int numTimers(void) const { return timers.n; }
+  int numComponents(void) const { return components.n; }
 
   mechanism *getMech(int i) { return (mechanism *)(mechs(i)); }
   mechanism *getParent(int i) { return (mechanism *)(parentMechs(i)); }
   influence *getInfluence(int i) { return (influence *)(influences(i)); }
+  dynoTimer *getTimer(int i) { return (dynoTimer *)(timers(i)); }
+
+  dynoComponent *getComponent(int i) {
+    return (dynoComponent *)(components(i));
+  }
+
 
   const mechanism *getMech(int i) const { 
     return (mechanism *)(mechs(i)); 
   }
-
+  
   const mechanism *getParent(int i) const { 
     return (mechanism *)(parentMechs(i)); 
   }
-
+  
   const influence *getInfluence(int i) const { 
     return (influence *)(influences(i)); 
+  }
+  
+  const dynoTimer *getTimer(int i) const { 
+    return (dynoTimer *)(timers(i)); 
+  }
+  
+  const dynoComponent *getComponent(int i) const { 
+    return (dynoComponent *)(components(i)); 
   }
 
 protected:
@@ -909,16 +936,71 @@ protected:
   double maxDt(void) { return _maxDt; }
   int commandUsesDt(void);
 
-  int update(int &violated); 
-  virtual int computeTorqueCommand(double currentTime, double dt);  
-  virtual int computeAccelerationCommand(double currentTime, double dt);  
+  int checkTimers(double currentTime, double &nextTime);
+  int updateComponents(double currentTime, int &violated); 
   virtual int saveConstraintForces(void);  
   virtual int checkViolations(void);
 
   static int setMechParent(mechanism *m, mechanism *newParent, 
 			   constraint *ignore);
-
+  
   void printDynamics(int printValue) const;
+};
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// dynoComponent - object that gets updated every time step
+//
+//////////////////////////////////////////////////////////////////////
+class dynoComponent : public synObject {
+public:
+  dynamicSystem *ds;
+
+  dynoComponent(dynamicSystem *DS) {
+    ds = DS;
+    if (ds) ds->addComponent(this);
+  }
+  ~dynoComponent(void) {
+    if (ds) ds->removeComponent(this);
+  }
+
+  virtual int update(int &violated) = 0;
+};
+
+//////////////////////////////////////////////////////////////////////
+//
+// dynoTimer - an object that gets called periodically during 
+//   simulation
+//
+//////////////////////////////////////////////////////////////////////
+class dynoTimer : public synObject {
+public:
+  typedef enum { CONTINUE, PAUSE, DELETE } timerAction;
+  typedef int (*dynoTimerCallback)(void *userData, dynoTimer *tm,
+				   double t, timerAction &action);
+
+  dynamicSystem *ds;
+  dynoTimerCallback cb;
+  void *userData;
+  int active;
+  double dt;
+  double nextTime;
+
+
+  MAKE_ABSTRACT_COVER_FUNCTIONS(dynoTimer);
+  DECLARE_PARENT_CLASS(synObject);
+
+  dynoTimer(dynamicSystem *Ds, dynoTimerCallback CB, double Dt,
+	    void *UserData) {
+    ds = Ds;  cb = CB;  dt = Dt;  userData = UserData;  active = 1;
+    if (ds) ds->addTimer(this);
+  }
+  virtual ~dynoTimer(void) {
+    if (ds) ds->removeTimer(this);
+  }
+
+  virtual int doAction(double currentTime, timerAction &action);
 };
 
 

@@ -39,7 +39,6 @@ protected:
     useDynamics = 0;
     newState = &state1;
     origState = &state2;
-    lastDSUpdate = -1;
     currentTime = 0;
     numDynamicSteps = 0;
     numTotalSteps = 0;
@@ -47,6 +46,7 @@ protected:
     ignoreViolations = 0;
     useOldDeriv = 0;
     ds = NULL;
+    nextTimerUpdate = -1;
   }
 
 public:
@@ -71,8 +71,9 @@ public:
   double lastDt;
   double maxDt;
   double minDt;
-  double lastDSUpdate;
+  double lastTimerUpdate;
   double currentTime;
+  double nextTimerUpdate;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(dynoSolver);
   DECLARE_PARENT_CLASS(synObject);
@@ -86,7 +87,8 @@ public:
 
   virtual int reset(void) {
     currentTime = 0;
-    lastDSUpdate = -1;
+    nextTimerUpdate = -1;
+    lastDt = maxDt/10;
     return 0;
   }
   virtual int setState(vector &NewState, int &violated);
@@ -150,39 +152,6 @@ public:
   virtual int updateStateSize(void); 
 };
 
-
-
-
-#if 0
-class dynoController : public synObject {
-protected:
-  double _maxDt;
-
-public:
-  mechanism *mech;
-  vector Tcmd;
-  vector accCmd;
-
-  MAKE_ABSTRACT_COVER_FUNCTIONS(dynoController);
-  DECLARE_PARENT_CLASS(synObject);
-
-  ~dynoController(void);
-
-  virtual double maxDt(void) { return _maxDt; }
-  virtual int requiresState(void) = 0;
-  virtual int init(mechanism *Mech);
-  virtual int readParams(paramParser *parser);
-  
-  virtual int computeTorqueCommand(double currentTime, double dt) = 0;
-  virtual int computeAccelerationCommand(double currentTime, double dt) = 0;
-  virtual int updateEveryStep(void) = 0;
-  virtual int commandUsesDt(void) { return 0; }
-
-  virtual vector *allocState(void) { return NULL; }
-  virtual void saveState(vector &state) {}
-  virtual void setState(vector &state) {}
-};
-#endif
 
 
 #endif /* INCsolver_hxx */

@@ -95,7 +95,7 @@ int dynoSolver::init(dynamicSystem *DS) {
   updateStateSize();
 
   lastDt = maxDt/10.0;
-  lastDSUpdate = -1;
+  nextTimerUpdate = -1;
   currentTime = 0;
   numDynamicSteps = 0;
   numTotalSteps = 0;
@@ -152,38 +152,9 @@ int dynoSolver::updateStateSize(void) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// int dynoSolver::getCommand(double dt)
+// int dynoSolver::setState(vector &NewState, int &violated)
 //
 //////////////////////////////////////////////////////////////////////
-int dynoSolver::getCommand(double dt) {
-  computeAcc = 0;
-
-  if (ds->useDynamics()) {
-    ////////////////////////////////////////
-    // dynamic simulation
-    ////////////////////////////////////////
-
-    computeAcc = ds->computeTorqueCommand(currentTime, dt);
-    lastDSUpdate = currentTime;
-    //logPrintf("c: %g 1.5\n", currentTime);
-    numControllerCmds++;
-  } else {
-
-    ////////////////////////////////////////
-    // kinematic simulation
-    ////////////////////////////////////////
-
-    // get velocity & acceleration cmds from controller
-    ds->computeAccelerationCommand(currentTime, dt);
-    lastDSUpdate = currentTime;
-    //logPrintf("c: %g 1.5\n", currentTime);
-    numControllerCmds++; 
-  }
-  computeCommand = 0;
-  return 1;
-}
-
-
 int dynoSolver::setState(vector &NewState, int &violated) {
   violated = 0;
 
@@ -193,7 +164,7 @@ int dynoSolver::setState(vector &NewState, int &violated) {
     PRINT_VECTOR(NewState);
   }
 
-  if (!ds->update(violated)) {
+  if (!ds->updateComponents(currentTime, violated)) {
     logError("dynoSolver::updateState");
     logPrintf("  dynamicSystem::updateComponents failed.\n");
     return 0;
@@ -214,28 +185,6 @@ int dynoSolver::setState(vector &NewState, int &violated) {
   return 1;
 }
 
-int findNaNs(vector &v) {
-  int i;
-
-  for (i = 0; i < v.size(); i++) {
-    if (v(i) != v(i)) {
-      return 1;
-    }
-  }
-  return 0;
-}
-
-int fixNaNs(vector &v) {
-  int i;
-  
-  for (i = 0; i < v.size(); i++) {
-    if (v(i) != v(i)) {
-      v(i) = 0;
-    }
-  }
-  return 1;
-}
-
 //////////////////////////////////////////////////////////////////////
 //
 //  void solver::computeDerivative(double *deriv) - computes
@@ -246,16 +195,6 @@ int fixNaNs(vector &v) {
 int dynoSolver::computeDerivative(vector &state, vector &deriv, double dt, 
 				  int &restart) {
   restart = 0;
-
-  if (computeCommand) {
-    if (!getCommand(dt)) {
-      if (verboseLevel >= SO_ERRORS) {
-	logError("dynoSolver::computeDerivative");
-	logPrintf("dynoSolver::getCommand() failed\n");
-	return 0;
-      }
-    }
-  } else computeAcc = 1;
 
   if (ds->useDynamics()) {
     ////////////////////////////////////////
@@ -326,23 +265,17 @@ double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
 	logPrintf("findLegal: starting state has violations; bailing\n");
       }
 
-      // setState(*newState, violated);
-      // return bigDt;
+      stepForward(bigDt, restart, violated);
+      return bigDt; // was tempDt
+    }
+
+    if (useOldDeriv) {
+      *newState = *origState + stateDot*tempDt;
+      setState(*newState, violated);
+    } else {
       stepForward(tempDt, restart, violated);
-      return tempDt;
+      if (!restart) useOldDeriv = 1;
     }
-
-    if (computeCommand && ds->commandUsesDt()) {
-      // we're computing a command this time step, and the controller	
-      // needs to know dt to compute the command.  thus, we can't
-      // use old derivative information, which will change with the
-      // command
-      useOldDeriv = 0;
-    }
-
-    *newState = *origState + stateDot*tempDt;
-    setState(*newState, violated);
-    //stepForward(tempDt, restart, violated);
     
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("  findLegal: tempDt after stepForward = %.4f\n", tempDt);
@@ -402,23 +335,24 @@ double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
 //////////////////////////////////////////////////////////////////////
 double dynoSolver::adaptiveStep(double dt) {
   double elapsed = 0;
-  double ratio, error, smallDt;
+  double ratio, error = -1, smallDt, saveDt;
   int i;
   int totalSteps = 0; 
-  double dsMaxDt;
   double tr;              // remaining time
-  double tcr;             // remaining time til next controller update req'd
+  double tcr;          // remaining time til next timer update req'd
   int restart, measureError;
   vector *vtemp;
   int violated = 0;
   int origViolated = 0;
+  int checkTimers = 0;
 
-  if (lastDSUpdate < 0) computeCommand = 1;
+  if (nextTimerUpdate < 0) {
+    ds->checkTimers(currentTime, nextTimerUpdate);
+  }
 
   origViolated = ds->checkViolations();
-
+  
   while (elapsed < dt && totalSteps < maxSteps) {
-    ds->currentTime = currentTime;
     measureError = 1;
     restart = 0;
 
@@ -428,65 +362,63 @@ double dynoSolver::adaptiveStep(double dt) {
     // compute the time step
     ////////////////////////////////////////
     smallDt = lastDt/2;
+    saveDt = lastDt;
+
     if (smallDt > maxDt) smallDt = maxDt;
-    if (2*smallDt > tr) {
-      if (totalSteps > 0) return elapsed;
-      smallDt = 1.00001*tr/2;
+    if (2*smallDt > tr - minDt) {
+      smallDt = tr/2;
     }
+    if (smallDt > ds->maxDt()) smallDt = ds->maxDt();
+
+    // check timer stuff
+    tcr = nextTimerUpdate - currentTime;
+    if (tcr <= 2*smallDt) {
+      if (tcr < smallDt) {
+	// we'll have to call ds->checkTimers() after first step
+	checkTimers = 1;
+	measureError = 0;
+	smallDt = tcr;
+      } else {
+	// call ds->checkTimers() after secont step
+	checkTimers = 2;
+	smallDt = tcr/2;
+	lastDt = smallDt*2;
+      }
+    }
+    lastDt = smallDt*2;
 
     useOldDeriv = 0;
     ds->getState(&(*origState)(0));
-    if (verboseLevel >= SO_ULTRASPEW) {
-      PRINT_VECTOR(*origState);
-    }
-    if (verboseLevel >= SO_DEBUG) {
-      logPrintf("T: %.5f  dt: %.5f\n", currentTime, lastDt);
-    }
-    if (verboseLevel >= SO_ULTRASPEW) {
-      logPrintf("T: %g\n", currentTime);
-      logPrintf("origState %g: ", currentTime);
-      printMvector(*origState, 6);
-      logPrintf("\n");
-    }
 
-    computeCommand = 0;
-    dsMaxDt = ds->maxDt();
-    tcr = dsMaxDt - (currentTime - lastDSUpdate);
-    if (smallDt > dsMaxDt) smallDt = dsMaxDt;
-    if (ds->updateEveryStep || smallDt > tcr) computeCommand = 1;
-
-    lastDt = smallDt*2;
-
-    /////////////////////////////////////////////////
-    //
-    // take one large step
-    //
-    /////////////////////////////////////////////////
-    if (!stepForward(lastDt, restart, violated)) {
-      if (verboseLevel >= SO_ERRORS) {
-	logError("dynoSolver::adapativeStep");
-	logPrintf("%s::stepForward(%g) returned 0.\n",
-		  className(), lastDt);
-	break;
+    if (checkTimers != 1) {
+      /////////////////////////////////////////////////
+      //
+      // take one large step
+      //
+      /////////////////////////////////////////////////
+      if (!stepForward(lastDt, restart, violated)) {
+	if (verboseLevel >= SO_ERRORS) {
+	  logError("dynoSolver::adapativeStep");
+	  logPrintf("%s::stepForward(%g) returned 0.\n",
+		    className(), lastDt);
+	  break;
+	}
+      }
+      
+      useOldDeriv = USE_OLD_DERIV;
+      
+      if (restart || violated < 0) {
+	// discontinuity or violation; don't use this step for computing error
+	measureError = 0;
+	// also restore lastDt to previous value
+	lastDt = smallDt*2;
+	useOldDeriv = 0;
+	if (verboseLevel >= SO_INFO) logPrintf("--restart--: violated = %d\n",
+					       violated);
+      } else {
+	getBodyVector(ds, errorVec1);
       }
     }
-
-    useOldDeriv = USE_OLD_DERIV;
-
-    if (restart || violated < 0) {
-      // there was a discontinuity (e.g. an impulse was applied),
-      // so don't use this step for computing error
-      measureError = 0;
-      // also restore lastDt to previous value
-      lastDt = smallDt*2;
-      useOldDeriv = 0;
-      if (verboseLevel >= SO_INFO) logPrintf("--restart--: violated = %d\n",
-					     violated);
-    } else getBodyVector(ds, errorVec1);
-
-    if (verboseLevel >= SO_ULTRASPEW) logPrintf("  small step\n");
-    if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(*newState);
-
 
     ///////////////////////////////////////////////
     //
@@ -494,27 +426,12 @@ double dynoSolver::adaptiveStep(double dt) {
     //
     ///////////////////////////////////////////////
 
-    if (computeCommand && ds->commandUsesDt()) {
-      // we're computing a command this time step, and the controller	
-      // needs to know dt to compute the command.  thus, we can't
-      // use old derivative information, which will change with the
-      // command
-      useOldDeriv = 0;
-    }
-
-    if (!useOldDeriv || restart) {
-      setState(*origState, violated);
-      origViolated = violated;
-    }
+    setState(*origState, violated);
+    origViolated = violated;
     stepForward(smallDt, restart, violated);
 
     if (violated < 0) {
-      // some constraints have been violated by this step,
-      // zero-crossings that need to be found.
-      if (verboseLevel >= SO_DEBUG) {
-	logPrintf("violated = %d  useOldDeriv = %d origViolated = %d\n",
-		  violated, useOldDeriv, origViolated);
-      }
+      // must find legal time step
       useOldDeriv = restart ? 0 : USE_OLD_DERIV;
       violated = origViolated;
       smallDt = findLegalTimeStep(smallDt, violated);
@@ -526,60 +443,49 @@ double dynoSolver::adaptiveStep(double dt) {
       currentTime += smallDt;
       elapsed += smallDt;
     }
-    ds->currentTime = currentTime;
 
     useOldDeriv = 0;
     origViolated = violated;
 
     if (restart) measureError = 0;
-    if (ds->useDynamics()) {
-      ds->saveConstraintForces();
+    if (ds->useDynamics()) ds->saveConstraintForces();
+
+    if (checkTimers != 1) {
+      ///////////////////////////////////////////
+      //
+      // take another small step from same state;
+      // we need to check for violations this time
+      //
+      ///////////////////////////////////////////
+
+      // swap newState & origState, since stepForward() left 
+      // new state in newState
+      vtemp = origState;
+      origState = newState;
+      newState = vtemp;
+      
+      stepForward(smallDt, restart, violated);
+
+      if (violated < 0) {
+	// need to find legal time step
+	useOldDeriv = restart ? 0 : USE_OLD_DERIV;
+	violated = origViolated;
+	smallDt = findLegalTimeStep(smallDt, violated);
+	measureError = 0;
+      }
+
+      ////////////////////////////////////////
+      // estimate error
+      ////////////////////////////////////////
+
+      if (restart) {
+	measureError = 0;
+	if (verboseLevel >= SO_DEBUG) logPrintf("--restart--\n");
+      } else getBodyVector(ds, errorVec2);
+
+      currentTime += smallDt;
+      elapsed += smallDt;
     }
-
-    if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(*newState);
-    ////////////////////////////////////////
-    // see if a new command is needed
-    ////////////////////////////////////////
-    tcr = dsMaxDt - (currentTime - lastDSUpdate);
-    if (smallDt > dsMaxDt) smallDt = dsMaxDt;
-    if (ds->updateEveryStep || smallDt > tcr) computeCommand = 1;
-    else computeCommand = 0;
-
-    ///////////////////////////////////////////
-    //
-    // take another small step from same state;
-    // we need to check for violations this time
-    //
-    ///////////////////////////////////////////
-
-    // swap newState & origState, since stepForward() left 
-    // new state in newState
-    vtemp = origState;
-    origState = newState;
-    newState = vtemp;
-
-    //logPrintf("t: %g 1\n", currentTime);
-    stepForward(smallDt, restart, violated);
-
-    if (violated < 0) {
-      useOldDeriv = restart ? 0 : USE_OLD_DERIV;
-      violated = origViolated;
-      smallDt = findLegalTimeStep(smallDt, violated);
-      measureError = 0;
-    }
-
-    ////////////////////////////////////////
-    // estimate error
-    ////////////////////////////////////////
-
-    if (restart) {
-      measureError = 0;
-      if (verboseLevel >= SO_DEBUG) logPrintf("--restart--\n");
-    } else getBodyVector(ds, errorVec2);
-    if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(*newState);
-
-    currentTime += smallDt;
-    elapsed += smallDt;
 
   updateStatus:
     if (ds->useDynamics()) ds->saveConstraintForces();
@@ -603,6 +509,17 @@ double dynoSolver::adaptiveStep(double dt) {
     }
     totalSteps++;
     numTotalSteps++;
+
+    if (checkTimers) {
+      if (currentTime >= nextTimerUpdate - minDt) {
+	if (!ds->checkTimers(currentTime, nextTimerUpdate)) {
+	  logError("dynoSolver::adaptiveStep");
+	  logPrintf("  dynamicSystem::checkTimers failed\n");
+	  break;
+	}
+      }
+      lastDt = saveDt;
+    }
   }
 
   return elapsed;
@@ -822,9 +739,6 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
   if (restart) {
     // update the state with newState to fix the state for any impulses,
     // and return now
-    // k4 *= 0.5;
-    // *newState += k4;
-    // dt *= 1.5;  // took step of length dt along k3, step of dt/2 along k4
     if (!setState(*newState, violated)) {
       if (verboseLevel >= SO_ERRORS) {
 	logError("rungeKutta4::stepForward");
@@ -907,7 +821,7 @@ double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
       return tempDt;
     }
 
-    if (computeCommand && ds->commandUsesDt()) {
+    if (checkTimers && ds->commandUsesDt()) {
       // we're computing a command this time step, and the controller	
       // needs to know dt to compute the command.  thus, we can't
       // use old derivative information, which will change with the
@@ -967,3 +881,39 @@ double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
 }
 
 #endif
+
+#if 0
+//////////////////////////////////////////////////////////////////////
+//
+// int dynoSolver::getCommand(double dt)
+//
+//////////////////////////////////////////////////////////////////////
+int dynoSolver::getCommand(double dt) {
+  computeAcc = 0;
+
+  if (ds->useDynamics()) {
+    ////////////////////////////////////////
+    // dynamic simulation
+    ////////////////////////////////////////
+
+    computeAcc = ds->computeTorqueCommand(currentTime, dt);
+    lastDSUpdate = currentTime;
+    //logPrintf("c: %g 1.5\n", currentTime);
+    numControllerCmds++;
+  } else {
+
+    ////////////////////////////////////////
+    // kinematic simulation
+    ////////////////////////////////////////
+
+    // get velocity & acceleration cmds from controller
+    ds->computeAccelerationCommand(currentTime, dt);
+    lastDSUpdate = currentTime;
+    //logPrintf("c: %g 1.5\n", currentTime);
+    numControllerCmds++; 
+  }
+  checkTimers = 0;
+  return 1;
+}
+#endif
+

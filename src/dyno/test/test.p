@@ -1,7 +1,7 @@
-int whichTest = 5;
+int whichTest = 2;
 
 double dt = 0.03;
-int testSize = 2;
+int testSize = 4;
 int useDisplay = 1;
 int solverVerboseLevel = 0;
 int dsVerboseLevel = 0;
@@ -18,11 +18,11 @@ double initQI = 3;
 double initQJ = 3;
 double initQK = 0;
 
-double viscousFriction = 100;
+double viscousFriction = -100;
 double dryFriction = -200;
 double inertia = -100;
 
-int lockJoint = 1;
+int lockJoint = -1;
 int addJointLimits = 1;
 
 /* spring stuff */

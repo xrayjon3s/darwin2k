@@ -1,4 +1,4 @@
-#define D2K_INTERNAL
+#define D2K_INTERNAL 
 #include <systemIncs.h>
 #include <ddglobals.h>
 #include <dynoUser.h>

@@ -5,6 +5,7 @@
 #include <dynoConstraint.h>
 #include <dynoInfluence.h>
 
+
 dynamicSystem::dynamicSystem(void) {
   mode = DYNAMIC;
   numDOFs = -1;
@@ -12,6 +13,7 @@ dynamicSystem::dynamicSystem(void) {
   needAccComputed = 1;
   currentTime = 0;
   _maxDt = 0.05;
+  ticksPerSecond = 100;
 }
 
 dynamicSystem::~dynamicSystem(void) {
@@ -777,47 +779,74 @@ void dynamicSystem::printDynamics(int printValue) const{
 // controller-related stuff
 //
 //////////////////////////////////////////////////////////////////////
-int dynamicSystem::update(int &violated) {
-  // calls update() for synObjects that need it - maybe just a hook?
- // FINISH
-  violated = 0;
-  
-  return 1;
-}
-
-//////////////////////////////////////////////////////////////////////
-//
-// int dynamicSystem::computeTorqueCommand(double currentTime, double dt)
-//
-//////////////////////////////////////////////////////////////////////
-int dynamicSystem::computeTorqueCommand(double currentTime, double dt) {
+int dynamicSystem::updateComponents(double CurrentTime, int &violated) {
+  int tempViolated = 1;
   int i;
+  int retval = 1;
 
-  needAccComputed = 1;
+  currentTime = CurrentTime;
 
-  return 1;
-}
+  violated = 1;
 
-//////////////////////////////////////////////////////////////////////
-//
-// int dynamicSystem::computeTorqueCommand(double currentTime, double dt)
-//
-//////////////////////////////////////////////////////////////////////
-int dynamicSystem::computeAccelerationCommand(double currentTime, double dt) {
-  int i;
-
-  // FINISH
-  needAccComputed = 1;
-
-  for (i = 0; i < parentMechs.n; i++) {
-    getParent(i)->acc = 0;
+  for (i = 0; i < numComponents(); i++) {
+    if (!getComponent(i)->update(tempViolated)) {
+      logError("dynamicSystem::update");
+      logPrintf("  component %d (%p, %s)->update failed\n",
+		i, getComponent(i), getComponent(i)->className());
+      retval = 0;
+    }
+    if (tempViolated < violated) violated = tempViolated;
   }
-  return 1;
+  
+  return retval;
 }
 
-int commandUsesDt(void) {
-  // FINISH
-  return 0;
+//////////////////////////////////////////////////////////////////////
+//
+// int dynamicSystem::checkTimers(double currentTime, double &nextTime)
+//
+//////////////////////////////////////////////////////////////////////
+int dynamicSystem::checkTimers(double CurrentTime, double &nextTime) {
+  int i, retval = 1;
+  dynoTimer::timerAction action;
+  unsigned long nextTick = (long)((CurrentTime+1)*ticksPerSecond);
+
+  currentTime = CurrentTime;
+
+  for (i = 0; i < numTimers(); i++) {
+    dynoTimer *timer = getTimer(i);
+
+    if (timer->active == 1) {
+      if (timer->nextTime <= currentTime + 1e-3) {
+	retval &= timer->doAction(currentTime, action);
+	if (action == dynoTimer::DELETE) {
+	  delete timer;
+	  timers.removePtr(i);
+	  i--;
+	  continue;
+	}  else if (action == dynoTimer::PAUSE) {
+	  timer->active = 0;
+	}
+      }
+      if (timer->nextTime < currentTime) {
+	logWarning("dynamicSystem::checkTimers");
+	logPrintf("  dynoTimer %p's nextTime (%.4f) is < currentTime (%.4f)\n",
+		  timer, timer->nextTime, currentTime);
+      }	
+  
+      unsigned long tick = (long)(timer->nextTime*ticksPerSecond);
+      tick /= ticksPerSecond;
+      if (tick > 0 && tick < nextTick) nextTick = tick;
+    }
+  }
+  nextTime = nextTick*ticksPerSecond;
+  
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("dynamicSystem::checkTimers");
+    logPrintf("  next tick = %ld  next time = %.3f\n", nextTime);
+  }
+
+  return retval;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -860,7 +889,78 @@ int dynamicSystem::removeInfluence(influence *inf) {
   return 1;
 }
 
-int dynamicSystem::commandUsesDt(void) {
-  // FINISH
-  return 0;
+int dynamicSystem::addComponent(dynoComponent *c) {
+  components.addPtr(c);
+  c->ds = this;
+
+  return 1;
 }
+
+int dynamicSystem::removeComponent(dynoComponent *c) {
+  int retval = 1;
+
+  if (c->ds != this) {
+    logError("dynamicSystem::removeComponent");
+    logPrintf("  %p (%s)'s dynamic system %p is not this one (%p)\n",
+	      c, c->className(), c->ds, this);
+    retval = 0;
+  }
+
+  if (components.removePtr(c) == -1) {
+    logError("dynamicSystem::removeComponent");
+    logPrintf("  couldn't find dynoComponent %p (%s) in component list\n",
+	      c, c->className());
+    retval = 0;
+  }
+
+  return retval;
+}
+
+int dynamicSystem::addTimer(dynoTimer *timer) {
+  timers.addPtr(timer);
+  timer->ds = this;
+}
+
+int dynamicSystem::removeTimer(dynoTimer *timer) {
+  int retval = 1;
+
+  if (timer->ds != this) {
+    logError("dynamicSystem::removeTimer");
+    logPrintf("  %p (%s)'s dynamic system %p is not this one (%p)\n",
+	      timer, timer->className(), timer->ds, this);
+    retval = 0;
+  }
+  if (timers.removePtr(timer) == -1) {
+    logError("dynamicSystem::removeTimer");
+    logPrintf("  couldn't find dynoTimer %p (%s) in timer list\n",
+	      timer, timer->className());
+    retval = 0;
+  }
+
+  return retval;
+}
+
+
+DEFINE_CLASS_ID(dynoTimer);
+
+//////////////////////////////////////////////////////////////////////
+//
+// int dynoTimer::doAction(double currentTime, timerAction &action)
+//
+//////////////////////////////////////////////////////////////////////
+int dynoTimer::doAction(double currentTime, timerAction &action) {
+
+  action = CONTINUE;
+
+  int retval = (*cb)(userData, this, currentTime, action);
+
+  if (action == PAUSE) active = 0;
+  else if (action == CONTINUE) active = -1;
+  else {
+    active = 1;
+    nextTime = currentTime + dt;
+  }
+
+  return retval;
+}  
+

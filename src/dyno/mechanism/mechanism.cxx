@@ -1646,6 +1646,28 @@ int mechanism::evaluateEquations(int onlyConst) {
   return 1;
 }
 
+int findNaNs(vector &v) {
+  int i;
+
+  for (i = 0; i < v.size(); i++) {
+    if (v(i) != v(i)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+int fixNaNs(vector &v) {
+  int i;
+  
+  for (i = 0; i < v.size(); i++) {
+    if (v(i) != v(i)) {
+      v(i) = 0;
+    }
+  }
+  return 1;
+}
+
 //////////////////////////////////////////////////////////////////////
 //
 //  void mechanism::computeAccelerationFromTorque(double *stateDot)
@@ -1722,6 +1744,11 @@ int mechanism::computeAccelerationFromTorque(double *state,
     }
     
   }  
+  if (findNaNs(*Ts)) {
+    logWarning("mechanism::computeAccelerationFromTorque");
+    logPrintf("  fixing NaNs in torque command\n");
+    fixNaNs(*Ts);
+  }
   TmV = *Ts - *Vs;
 
   if (constraintDOFs > 0 && !applyUConstraints) {
@@ -1883,6 +1910,11 @@ int mechanism::setAccelerationFromCommand(double *stateDot) {
     }
   }  
 
+  if (findNaNs(*systemAcc)) {
+    logWarning("mechanism::setAccelerationFromTorque");
+    logPrintf("  fixing NaNs in acceleration command\n");
+    fixNaNs(*systemAcc);
+  }
   // copy base stateDot
   retval = copyStateDot(NULL, stateDot, 0);
   start = 2*stateSize;
