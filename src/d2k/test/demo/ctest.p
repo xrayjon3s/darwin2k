@@ -55,9 +55,9 @@ int enabled = 1;
 char class[80] = "rungeKutta4";
 char label[80] = "dynamicSolver";
 double maxDt = 0.03;
-double minDt = 0.0001;
+double minDt = 0.001;
 double tol = 1e-5;
-int maxSteps = 500;
+int maxSteps = 20;
 int useDynamics = 1;
 /*char controllerLabel[80] = "controller";*/
 

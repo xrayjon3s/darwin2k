@@ -1,0 +1,2 @@
+#!/bin/sh
+perl runDemo wtestGL hex3.l hopper.p

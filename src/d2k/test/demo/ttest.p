@@ -19,7 +19,7 @@ int useTetherImpulses = 0;
 /* misc globals                                                       */
 /**********************************************************************/
 int lowDetailTubeNumSides = 16;
-int addJointLimitConstraints = 0;
+int addJointLimitConstraints = 1;
 int addStaticJointFriction = 0;
 int addDynamicJointFriction = 1;
 int constraintUseCorrections = 0;

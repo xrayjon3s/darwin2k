@@ -36,9 +36,9 @@ double initX = 0.0;
 double initY = 4.0;
 double initZ = 0.7; 
 
-double initR = 0.9900;
-double initI = 0.0527;
-double initJ = 0.0527;
+double initR = 0.95;
+double initI = 0.05;
+double initJ = 0.0;
 double initK = 0.0;
 
 double displayDt = 0.03;
@@ -57,12 +57,12 @@ float backgroundR = 1.0;
 float backgroundG = 1.0;
 float backgroundB = 1.0;
 
-double eyePosX = -1.0;
-double eyePosY = 1.5;
-double eyePosZ = 2.5;
-double lookAtX = 1.2;
-double lookAtY = -2.0;
-double lookAtZ = 0.5;
+double eyePosX = -5.0;
+double eyePosY = 7.0;
+double eyePosZ = 4.0;
+double lookAtX = 0.0;
+double lookAtY = 3.0;
+double lookAtZ = 0.7;
 
 double vupX = 0.0;
 double vupY = 0.0;
@@ -94,7 +94,7 @@ double minDt = 1e-5;
 double tol = 1e-5;
 int maxSteps = 20;
 int useDynamics = 1;
-int verboseLevel = 3;
+int verboseLevel = 1;
 
 #evComponent1
 int enabled = 1;
