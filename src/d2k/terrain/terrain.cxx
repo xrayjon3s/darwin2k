@@ -272,7 +272,7 @@ int terrainModel::addTerrainFromFile(const char *fname) {
 //
 //######################################################################
 int terrainModel::addTerrainShape(mpoly *mp, double muS, double muD,
-				  terrainMaterial *m = NULL) {
+				  terrainMaterial *m) {
   cdRecord *cdr;
 
   if (!m) m = defaultMat;
