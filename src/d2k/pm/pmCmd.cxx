@@ -110,6 +110,7 @@ int initComm(void) {
 void usage(void) {
   fprintf(stderr, "usage: pmCmd exit\n");
   fprintf(stderr, " or    pmCmd next\n");
+  fprintf(stderr, " or    pmCmd save\n");
   fprintf(stderr, " or    pmCmd set <variable-name> <value>");
   fprintf(stderr, " or    pmCmd decimate feasible\n");
   fprintf(stderr, " or    pmCmd decimate optimal\n");
@@ -145,6 +146,9 @@ void main(int argc, char *argv[]) {
     strncpy(cmdMsg.str, argv[2], 100);
     cmdMsg.dval = atof(argv[3]);
     cmdMsg.ival = atoi(argv[3]);
+  } else if (!strcmp(argv[1], "save") && argc == 2) {
+    cmdMsg.cmd = pmCmdMsg::WRITE_SETS;
+    goodCmd = 1;
   } else if (!strcmp(argv[1], "decimate") && argc == 3) {
     cmdMsg.cmd = pmCmdMsg::DECIMATE;
     if (!strcmp(argv[2], "feasible")) {

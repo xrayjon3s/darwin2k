@@ -1,4 +1,4 @@
-d2klib_LIBRARIES = libcfg.a
+d2klib_LIBRARIES = libcfg.a 
 libcfg_a_SOURCES = \
  serialChain.cxx configuration.cxx  payload.cxx baseModule.cxx \
  linkForce.cxx module.cxx 
@@ -19,6 +19,3 @@ INCLUDES = -I$(top_srcdir)/src/ddcore/misc/ \
 
 EXTRA_DIST = cfgLocal.h 
 
-dist-hook:
-	mkdir $(distdir)/iter2
-	cp -r $(srcdir)/iter2 $(distdir)

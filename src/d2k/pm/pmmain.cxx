@@ -388,7 +388,7 @@ void initializeActiveMetrics(pmObject *obj) {
 }
 
 const char *cmdMsgNames[] = { "EMPTY", "EXIT", "NEXT_GROUP", 
-				"DECIMATE", "SET_VAR" };
+				"DECIMATE", "SET_VAR", "WRITE_SETS" };
 
 int processCmd(pmObject *obj, pmCmdMsg *msg) {
   const char *cmdName = "<BAD COMMAND!>";
@@ -429,9 +429,16 @@ int processCmd(pmObject *obj, pmCmdMsg *msg) {
   case pmCmdMsg::DECIMATE:
     if (msg->ival == 0) {
       // remove all non-feasible cfgs
-      newSize = obj->pdb->numFeasible;
-      logPrintf("decimating non-feasible\n");
-      resize = 1;
+      if (obj->pdb->numFeasible > 0) {
+	newSize = obj->pdb->numFeasible;
+	logPrintf("decimating non-feasible\n");
+	resize = 1;
+      } else {
+	newSize = obj->pdb->cfgs->n;
+	resize = 0;
+	logPrintf("no feasible configurations; not decimating\n");
+	break;
+      }
     } else if (msg->ival < 0) {
       // remove all non-optimal cfgs
       newSize = obj->pdb->optimalCfgs->n;
@@ -468,6 +475,7 @@ int processCmd(pmObject *obj, pmCmdMsg *msg) {
     obj->pdb->writeFeasibleSet(str2);
 
     writeScatterPlots(obj);
+
     break;
 
   case pmCmdMsg::SET_VAR:
@@ -619,7 +627,8 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
 
     int timeSinceLast = obj->currentIndividual - lastReqAdvance;
 
-    if (obj->pdb->selectionMode == populationDB::req && 
+    if (obj->pass > 0 &&
+	obj->pdb->selectionMode == populationDB::req && 
 	obj->pdb->selector->currentIndex < obj->pdb->selector->groups->n-1 &&
 	((obj->pdb->numFeasible >= minFeasible && 
 	  (timeSinceLast > minLimit || 
@@ -675,7 +684,7 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
   closeFiles(obj);
   obj->composeFilename(str, "final.l");
   obj->pdb->writePopulation(str);
-
+		
   obj->composeFilename(str, "finalOpt.l");
   obj->pdb->writeOptimalSet(str);
   closeLogFile();
