@@ -73,7 +73,7 @@ int terrainGenerator::readParams(paramParser *parser) {
 int terrainGenerator::evInit(evaluator *Ev) {
   int retval = evComponent::evInit(Ev);
 
-  tm = (terrainModel *)ev->getEvComponentByClassName(terrainModel, 1);
+  tm = getEvComponentByClassName(ev, terrainModel, 1);
   cd = (collisionDetector *)(ev->getEvComponentByLabel("terrainIntersector"));
 
   return retval;

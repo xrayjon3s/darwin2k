@@ -209,9 +209,9 @@ int pathEvaluator::postComponentInit(void) {
   
   cd = (collisionDetector *)getEvComponentByLabel("collisionDetector");
   if (!cd) {
-    cd = (collisionDetector *)getEvComponentByClassName(collisionDetector, 1);
+    cd = getEvComponentByClassName(this, collisionDetector, 1);
   }
-  ctrl = (sriController *)getEvComponentByClassName(sriController, 1);
+  ctrl = getEvComponentByClassName(this, sriController, 1);
   
   if (!ctrl) {
     logError("pathEvaluator::postComponentInit");

@@ -25,9 +25,10 @@
 #ifndef INCdynoInfluence_h
 #define INCdynoInfluence_h
 
-/**
+/*
  * @name dynoInfluence.h - header file for influence and dynoLimiter class 
- * definitions.  This header contains definitions for the following classes: 
+ * definitions.  
+ * @doc This header contains definitions for the following classes: 
  * <ul>
  * <li> influence
  * <li> dofInfluence
@@ -36,6 +37,7 @@
  * <li> dynoLimiter
  * <li> dynoConstantLimiter
  * </ul>
+ */
 
 //######################################################################
 // influence

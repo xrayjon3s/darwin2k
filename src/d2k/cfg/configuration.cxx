@@ -383,7 +383,7 @@ int configuration::init(dynamicSystem *ds) {
   }
   for (i = 0; i < mech->numJoints(); i++) {
     joint *jt = mech->getJoint(i);
-    jointModule *jm = (jointModule *)(jt->owner);  
+    dofModule *jm = (dofModule *)(jt->owner);  
     jm->joints.addPtr(jt);
 
     for (j = 0; j < jt->dim(); j++) {

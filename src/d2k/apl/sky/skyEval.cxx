@@ -80,9 +80,9 @@ int skyEvaluator::readParams(const char *filename) {
 // called at the end of initializeComponents()
 int skyEvaluator::postComponentInit(void) {
 
-  truss = (trussSection *)getEvComponentByClassName(trussSection, 1);
-  payload = (trussPayload *)getEvComponentByClassName(trussPayload, 1);
-  ffc = (ffController *)getEvComponentByClassName(ffController, 1);
+  truss = getEvComponentByClassName(this, trussSection, 1);
+  payload = getEvComponentByClassName(this, trussPayload, 1);
+  ffc = getEvComponentByClassName(this, ffController, 1);
   p = (relativePath *)getEvComponentByLabel("gaitPath");
   p_payload = (relativePath *)getEvComponentByLabel("payloadPath");
 
@@ -433,8 +433,8 @@ int skyEvaluator::followPath(relativePath *p, int dynamicsActive,
     fflush(stdout);
   }
   
-  dm = GET_METRIC_BY_NAME(linkDeflectionMetric);
-  cm = GET_METRIC_BY_NAME(collisionMetric);
+  dm = getMetricByName(linkDeflectionMetric);
+  cm = getMetricByName(collisionMetric);
   if (cm && cm->active) checkCollisions = 1;
 
   *cfg->vel = 0;
@@ -514,7 +514,7 @@ int skyEvaluator::walkAlongTruss(trussPath *tp, int doInitialMove) {
   int more = 1;
   double tempStride = stride;
   double completion, oldcompletion;
-  taskCompletionMetric *tpm = GET_METRIC_BY_NAME(taskCompletionMetric);
+  taskCompletionMetric *tpm = getMetricByName(taskCompletionMetric);
 
   fixedPt = NULL; 
   movingPt = NULL;
@@ -856,7 +856,7 @@ int skyEvaluator::evaluateConfiguration(void) {
     kinSolver->setController(ffc);
   }
 
-  taskCompletionMetric *tpm = GET_METRIC_BY_NAME(taskCompletionMetric);
+  taskCompletionMetric *tpm = getMetricByName(taskCompletionMetric);
   tpm->completed = 0;
 
   // Reach out to grab the payload (test manipulation ability)
@@ -971,7 +971,7 @@ int skyEvaluator::evaluateConfiguration(void) {
   }
 
   if (!success) {
-    timeMetric *tm = GET_METRIC_BY_NAME(timeMetric);
+    timeMetric *tm = getMetricByName(timeMetric);
     if (tm) tm->setToWorst();
   }
 

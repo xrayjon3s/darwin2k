@@ -1,7 +1,7 @@
 #ifndef INCcomponentJoints_h
 #define INCcomponentJoints_h
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
@@ -21,7 +21,7 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 #ifdef D2K_INTERNAL
 # include <components.h>
@@ -29,29 +29,46 @@
 # include <darwin2k/components.h>
 #endif
 
+/*MAKEDOC++ */
+
+
+/** base class for joint modules using components.
+ * Derived classes should include the DECLARE_COMPONENT_MEMBERS macro,
+ * declared in components.h. */
 class componentJoint : public jointModule {
 public:
+  /// material for the joint
   material mat;
+
+  /// the joint's motor
   rotaryActuator act;
+
+  /// the joint's gearhead
   gearBox gbx;
+
+  /// joint position, velocity, and torque limits computed from the components
   componentLimits lim;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(componentJoint);
   DECLARE_PARENT_CLASS(jointModule);
-  DECLARE_LIMIT_MEMBERS(lim);  // see components.h for this handy macro
-  // derived classes should include the DECLARE_COMPONENT_MEMBERS macro
+  DECLARE_LIMIT_MEMBERS(lim);  
 
   virtual int numDOF(void) const { return 1; }
 };
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
-// parameters: 0 - motor selection (integer)
-//             1 - gearbox selection (integer)
-//             2 - material selection (integer)
-//             3 - joint angle offset (in degrees)
-//             
-//////////////////////////////////////////////////////////////////////
+// elbowJoint2
+//
+//######################################################################
+/** simple revolute elbow joint.
+ * parameters: <ul>
+ * <li> 0 - motor selection (integer)
+ * <li> 1 - gearbox selection (integer)
+ * <li> 2 - material selection (integer)
+ * <li> 3 - joint angle offset (in degrees)
+ * </ul>
+ */
 class elbowJoint2 : public componentJoint {
 public:
   MAKE_COVER_FUNCTIONS(elbowJoint2);
@@ -64,16 +81,21 @@ public:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
-// parameters: 0 - motor selection (integer)
-//             1 - gearbox selection (integer)
-//             2 - material selection (integer)
-//             3 - joint angle offset (in degrees)
-//             4 - wall thickness
-//             5 - offset distance
-//             
-//////////////////////////////////////////////////////////////////////
+// offsetElbow
+//
+//######################################################################
+/** an elbow joint with an offset mounting bracket.
+ * parameters: </ul>
+ * <li> 0 - motor selection (integer)
+ * <li> 1 - gearbox selection (integer)
+ * <li> 2 - material selection (integer)
+ * <li> 3 - joint angle offset (in degrees)
+ * <li> 4 - wall thickness
+ * <li> 5 - offset distance
+ * </ul>
+ */
 class offsetElbow : public componentJoint {
 public:
   MAKE_COVER_FUNCTIONS(offsetElbow);
@@ -89,16 +111,20 @@ public:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
-// parameters: 0 - motor selection (integer)
+// rightAngleJoint
+//
+//######################################################################
+/** a joint module with one connector at a right-angle to the joint axis.
+ * parameters: <ul>
+// 0 - motor selection (integer)
 //             1 - gearbox selection (integer)
 //             2 - material selection (integer)
 //             3 - outer diameter
 //             4 - wall thickness
 //             5 - overall length
 //             
-//////////////////////////////////////////////////////////////////////
 class rightAngleJoint : public componentJoint {
 public:
   double I, J, A;    // moments used for computing deflections
@@ -117,19 +143,25 @@ public:
 
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
-// parameters: 0 - motor selection (integer)
-//             1 - gearbox selection (integer)
-//             2 - material selection (integer)
-//             3 - outer diameter
-//             4 - wall thickness
-//             5 - overall length
+// inlineRevolute2
 //
-// note: inner diameter & length are lower-bounded by motor & gearbox
-//       dimensions
-//              
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+
+/** a joint module with two connectors aligned with the joint axis.
+ * parameters: <ul>
+ *
+ * <li> 0 - motor selection (integer)
+ * <li> 1 - gearbox selection (integer)
+ * <li> 2 - material selection (integer)
+ * <li> 3 - outer diameter
+ * <li> 4 - wall thickness
+ * <li> 5 - overall length
+ * </ul>
+ * note: inner diameter & length are lower-bounded by motor & gearbox
+ *       dimensions
+ */
 class inlineRevolute2 : public componentJoint {
 public:
   double I, J, A;    // moments used for computing deflections
@@ -148,17 +180,23 @@ public:
 
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
-// parameters: 0 - motor selection (integer)
-//             1 - gearbox selection (integer)
-//             2 - leadScrew selection (integer)
-//             3 - material selection (integer)
-//             4 - outer width
-//             5 - wall thickness
-//             6 - overall length
-//              
-//////////////////////////////////////////////////////////////////////
+// prismaticBeam2M
+//
+//######################################################################
+/** a two-segment telescoping joint module.
+ * parameters: <ul>
+ *
+ * <li> 0 - motor selection (integer)
+ * <li> 1 - gearbox selection (integer)
+ * <li> 2 - leadScrew selection (integer)
+ * <li> 3 - material selection (integer)
+ * <li> 4 - outer width
+ * <li> 5 - wall thickness
+ * <li> 6 - overall length
+ * </ul>
+ */
 class prismaticBeam2M : public componentJoint {
 public:
   leadScrew screw;
@@ -182,17 +220,23 @@ public:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
-// parameters: 0 - motor selection (integer)
-//             1 - gearbox selection (integer)
-//             2 - leadScrew selection (integer)
-//             3 - material selection (integer)
-//             4 - outer width
-//             5 - wall thickness
-//             6 - overall length
-//              
-//////////////////////////////////////////////////////////////////////
+// prismaticBeam3M
+//
+//######################################################################
+/** a three-section telescoping joint module.
+ * parameters: <ul>
+ *
+ * <li> 0 - motor selection (integer)
+ * <li> 1 - gearbox selection (integer)
+ * <li> 2 - leadScrew selection (integer)
+ * <li> 3 - material selection (integer)
+ * <li> 4 - outer width
+ * <li> 5 - wall thickness
+ * <li> 6 - overall length
+ * </ul>
+ */
 class prismaticBeam3M : public componentJoint {
 public:
   leadScrew screw;
@@ -215,17 +259,22 @@ public:
   virtual int addAdditionalIgnoredCDPairs(void);
 };
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
-// parameters: 0 - motor selection (integer)
-//             1 - gearbox selection (integer)
-//             2 - leadScrew selection (integer)
-//             3 - material selection (integer)
-//             4 - outer diameter
-//             5 - wall thickness
-//             6 - overall length
-//              
-//////////////////////////////////////////////////////////////////////
+// prismaticTube
+//
+//######################################################################
+/** a three-section telescoping joint module.
+ * parameters: <ul>
+ * <li> 0 - motor selection (integer)
+ * <li> 1 - gearbox selection (integer)
+ * <li> 2 - leadScrew selection (integer)
+ * <li> 3 - material selection (integer)
+ * <li> 4 - outer diameter
+ * <li> 5 - wall thickness
+ * <li> 6 - overall length
+ * </ul>
+ */
 class prismaticTube : public componentJoint {
 public:
   leadScrew screw;
@@ -248,23 +297,29 @@ public:
   virtual int addAdditionalIgnoredCDPairs(void);
 };
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
-// parameters: 0 - motor selection (joint 0)
-//             1 - gearbox selection (joint 0)
-//             2 - motor selection (joint 1)
-//             3 - gearbox selection (joint 1)
-//             4 - motor selection (joint 2)
-//             5 - gearbox selection (joint 2)
-//             6 - material selection (integer)
-//             7 - joint-to-joint length
-//             8 - link 0 OD
-//             9 - link 0 wall thickness
-//            10 - link 1 OD
-//            11 - link 1 wall thickness
-//            12 - inverted final joint? (only least significant bit used)
-//             
-//////////////////////////////////////////////////////////////////////
+// scaraElbow
+//
+//######################################################################
+/** a SCARA joint module with three joints.
+ * parameters: <ul>
+ *
+ * <li> 0 - motor selection (joint 0)
+ * <li> 1 - gearbox selection (joint 0)
+ * <li> 2 - motor selection (joint 1)
+ * <li> 3 - gearbox selection (joint 1)
+ * <li> 4 - motor selection (joint 2)
+ * <li> 5 - gearbox selection (joint 2)
+ * <li> 6 - material selection (integer)
+ * <li> 7 - joint-to-joint length
+ * <li> 8 - link 0 OD
+ * <li> 9 - link 0 wall thickness
+ * <li> 10 - link 1 OD
+ * <li> 11 - link 1 wall thickness
+ * <li> 12 - inverted final joint? (only least significant bit used)
+ * </ul>
+ */
 class scaraElbow : public jointModule {
 public:
   material mat;
@@ -293,28 +348,32 @@ public:
 				 triple &trans, quaternion &rot);
 };
 
-//////////////////////////////////////////////////////////////////////
-// scaraElbow2 - identical to scaraElbow, with the exception of 3 additional
-//               parameters indicating joint intervals
+//######################################################################
 //
-// parameters: 0 - motor selection (joint 0)
-//             1 - gearbox selection (joint 0)
-//             2 - motor selection (joint 1)
-//             3 - gearbox selection (joint 1)
-//             4 - motor selection (joint 2)
-//             5 - gearbox selection (joint 2)
-//             6 - material selection (integer)
-//             7 - joint-to-joint length
-//             8 - link 0 OD
-//             9 - link 0 wall thickness
-//            10 - link 1 OD
-//            11 - link 1 wall thickness
-//            12 - inverted final joint? (only least significant bit used)
-//            13 - joint angle offset (joint 0)
-//            14 - joint angle offset (joint 1)
-//            15 - joint angle offset (joint 2)
-//             
-//////////////////////////////////////////////////////////////////////
+// scaraElbow2
+//
+//######################################################################
+/** Identical to scaraElbow, with the exception of 3 additional
+ *  parameters indicating joint intervals.
+ * parameters: <ul>
+ * <li> 0 - motor selection (joint 0)
+ * <li> 1 - gearbox selection (joint 0)
+ * <li> 2 - motor selection (joint 1)
+ * <li> 3 - gearbox selection (joint 1)
+ * <li> 4 - motor selection (joint 2)
+ * <li> 5 - gearbox selection (joint 2)
+ * <li> 6 - material selection (integer)
+ * <li> 7 - joint-to-joint length
+ * <li> 8 - link 0 OD
+ * <li> 9 - link 0 wall thickness
+ * <li> 10 - link 1 OD
+ * <li> 11 - link 1 wall thickness
+ * <li> 12 - inverted final joint? (only least significant bit used)
+ * <li> 13 - joint angle offset (joint 0)
+ * <li> 14 - joint angle offset (joint 1)
+ * <li> 15 - joint angle offset (joint 2)
+ * </ul>
+ */             
 class scaraElbow2 : public scaraElbow {
 public:
   MAKE_COVER_FUNCTIONS(scaraElbow2);
@@ -325,9 +384,13 @@ public:
   virtual int numParams(void) const { return 16; }
 };
 
-//////////////////////////////////////////////////////////////////////
-// driveMotor - same as inlineRevolute2, but without joint limits
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+//
+// driveMotor
+//
+//######################################################################
+
+/// same as inlineRevolute2, but without joint limits.
 class driveMotor : public inlineRevolute2 {
 public:
   MAKE_COVER_FUNCTIONS(driveMotor);

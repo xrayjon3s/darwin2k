@@ -190,9 +190,9 @@ void main(int argc, char *argv[]) {
   PRINT_TRIPLE(cfg->mech->root->x);
 
   hexController *hex = 
-    (hexController *)ev->getEvComponentByClassName(hexController, 1);
+    getEvComponentByClassName(ev, hexController, 1);
   pidController *pid = 
-    (pidController *)ev->getEvComponentByClassName(pidController, 1);
+    getEvComponentByClassName(ev, pidController, 1);
   terrainModel *ter = 
     (terrainModel *)ev->getEvComponentByLabel("terrain");
   

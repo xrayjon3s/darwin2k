@@ -71,7 +71,7 @@ int ffEvaluator::readParams(const char *filename) {
 int ffEvaluator::postComponentInit(void) {
   int retval = pathEvaluator::postComponentInit();
 
-  ffc = (ffController *)getEvComponentByClassName(ffController, 1);
+  ffc = getEvComponentByClassName(this, ffController, 1);
   
   payload *oru = (payload *)getEvComponentByLabel("ORU");
   payload *sat = (payload *)getEvComponentByLabel("ffSatellite");

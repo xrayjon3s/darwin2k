@@ -22,12 +22,13 @@
 
 #include <cfgLocal.h>
 #pragma hdrstop
+#include <dyno.h>
 #include <payload.h>
 #include <paramParser.h>
+#include <dynoCollision.h>
+#include <dynoGeometry.h>
 #include <collision.h>
 #include <evaluator.h>
-#include <dyno.h>
-#include <dynoCollision.h>
 
 DEFINE_CLASS_ID(payload); 
 
@@ -305,151 +306,16 @@ int payload::initFromFile(const char *filename, const float *color) {
   }
 
   for (k = 0; k < numPolys; k++) {
-  
-    // read density
-    if (fscanf(fp, "%lf", &density) != 1) {
-      if (verboseLevel >= SO_ERRORS) {
-	logError("payload::initFromFile");
-	logPrintf("  couldn't read density from payload file %s.\n",
-		 filename);
-      }
+    mpoly *p = readMPoly(fp);
+
+    if (!p) {
+      logError("payload::initFromFile");
+      logPrintf("  couldn't mpoly %d from file %s.\n", k, filename);
       return 0;
     }
-
-    mpoly *p = new mpoly;
-    p->density = density;
-    if (color) p->setColor(color);
-    else {
-      float tempColor[3];
-      if (fscanf(fp, "%f %f %f", tempColor, tempColor+1, tempColor+2) != 3) {
-	logError("payload::initFromFile");
-	logPrintf("couldn't read color for polyhedron %d in payload file %s\n",
-		  k, filename);
-	delete p;
-	return 0;
-      }
-      p->setColor(tempColor);
-    }
-
-    // create & read vertices
-    if (fscanf(fp, "%d", &p->npts) != 1) {
-      if (verboseLevel >= SO_ERRORS) {
-	logError("payload::initFromFile");
-	logPrintf("couldn't read number of vertices from payload file %s.\n",
-		 filename);
-      }
-      delete p;
-      return 0;
-    } else if (p->npts < 3) {
-      if (verboseLevel >= SO_ERRORS) {
-	logError("payload::initFromFile");
-	logPrintf("too few vertices (%d) for polyhedron %d in payload file %s.\n",
-		 p->npts, k, filename);
-      }
-      delete p;
-      return 0;
-    }
-    p->pts = new triple[p->npts];
-
-    for (i = 0; i < p->npts; i++) {
-      triple &t = p->pts[i];
-      if (fscanf(fp, "%lf %lf %lf", &t(0), &t(1), &t(2)) != 3) {
-	if (verboseLevel >= SO_ERRORS) {
-	  logError("payload::initFromFile");
-	  logPrintf("  couldn't read vertex %d for polyhedronObstacle.\n", i);
-	}
-	delete [] p->pts;
-	delete p;
-	return 0;
-      }
-    }
-
-    // next, create & read faces
-    if (fscanf(fp, "%d", &p->nfaces) != 1) {
-      if (verboseLevel >= SO_ERRORS) {
-	logError("payload::initFromFile");
-	logPrintf("  couldn't read number of faces from payload file %s.\n",
-		 filename);
-      }
-      delete [] p->pts;
-      delete p;
-      return 0;
-    } else if (p->nfaces < 1) {
-      if (verboseLevel >= SO_ERRORS) {
-	logError("payload::initFromFile");
-	logPrintf("  polyhedron must have >= 1 face in payload file %s.\n",
-		 filename);
-      }
-      delete [] p->pts;
-      delete p;
-      return 0;
-    }
-    p->faces = new polyhedronFace[p->nfaces];
-
-    for (i = 0; i < p->nfaces; i++) {
-      polyhedronFace *f = &p->faces[i];
-      if (fscanf(fp, "%d", &f->npts) != 1) {
-	if (verboseLevel >= SO_ERRORS) {
-	  logError("payload::initFromFile");
-	  logPrintf("  couldn't read number of vertices for face %d of ", i);
-	  logPrintf("  payload file %s\n", filename);
-	}
-	delete [] p->pts;
-	delete [] p->faces;
-	delete p;
-	return 0;
-      } else if (f->npts < 3) {
-	if (verboseLevel >= SO_ERRORS) {
-	  logError("payload::initFromFile");
-	  logPrintf("  polyhedron face must have >= 3 points for face %d of ", 
-		    i);
-	  logPrintf("  payload file %s\n", filename);
-	}
-	delete [] p->pts;
-	delete [] p->faces;
-	delete p;
-	return 0;
-      }
-
-      int failed = 0;
-
-      // create & read indices
-      f->indices = new int[f->npts];
-
-      for (int j = 0; j < f->npts && !failed; j++) {
-
-	failed = 0;
-
-	if (fscanf(fp, "%d ", &f->indices[j]) != 1) {
-	  if (verboseLevel >= SO_ERRORS) {
-	    logError("payload::initFromFile");
-	    logPrintf("  couldn't read index %d for face %d from payload file %s\n",
-		     j, i, filename);
-	  }
-	  failed = 1;
-	}
-
-	if (f->indices[j] < 0 || f->indices[j] >= p->npts) {
-	  if (verboseLevel >= SO_ERRORS) {
-	    logError("payload::initFromFile");
-	    logPrintf("  bad index %d for face %d of payload from file %s.\n",
-		      j, i, filename);
-	    logPrintf("     (%d, should be between 0 and %d, inclusive)\n", 
-		      f->indices[j], p->npts-1);
-	  }
-	  failed = 1;
-	}
-	if (failed) break;
-      }
-
-      if (failed) {
-	delete p;
-	return 0;
-      }
-    }
-
-    l->addMPoly(p); 
+    l->addMPoly(p);
   }
+
   l->processPolyGeometry();
   if (verboseLevel >= SO_INFO) {
     logPrintf("payload %s mass = %g\n", label, l->mass);
@@ -457,11 +323,9 @@ int payload::initFromFile(const char *filename, const float *color) {
   return 1;
 }
 
-int payload::evInit(evaluator *ev) {
-  cd = (collisionDetector *)ev->getEvComponentByClassName(collisionDetector, 
-							  1);
-  evComponent::evInit(ev);
-  return 1;
+int payload::evInit(evaluator *Ev) {
+  cd = getEvComponentByClassName(Ev,collisionDetector, 1);
+  return evComponent::evInit(Ev);
 }
 
 int payload::init(configuration *cfg) {

@@ -1,11 +1,12 @@
 char evalType[80] = "evaluator";
+double dynoJointVelTol = 0.05;
 
 
 int useDisplay = 1;
 double endTime = 20.0;
 
 double initX = 0;
-double initY = 1;
+double initY = 1.5;
 double initZ = 0.5;    
 double initR = 1;
 double initI = 0;

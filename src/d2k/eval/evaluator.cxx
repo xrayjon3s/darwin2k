@@ -607,7 +607,7 @@ void evaluator::printMetrics(FILE *fp) {
   }
 }
 
-metric *evaluator::getMetricByName(const char *classname) {
+metric *evaluator::getMetricByClassName(const char *classname) {
   for (int i = 0; i < metrics.n; i++) {
     metric *m = (metric *)(metrics.list[i]);
     if (!strcmp(classname, m->className())) {

@@ -23,3 +23,6 @@ AC_SUBST(d2kmoduledir)
 d2kmoduledir=`$D2KCONFIG --moddir`
 
 AC_OUTPUT(Makefile)
+
+
+

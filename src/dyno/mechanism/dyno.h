@@ -22,7 +22,7 @@
 
 /*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
-/** @name dyno.h. 
+/* @name dyno.h. 
  * This header contains definitions for the core classes in the dyno
  * library: <ul>
  * <li> assembly
@@ -1116,6 +1116,18 @@ public:
   /// @name convenience functions	
   //########################################
   //@{
+
+  /// returns the number of parts
+  int numParts(void) const { return parts->n; }
+
+  /// returns the number of children
+  int numChildren(void) const { return children->n; }
+
+  /// returns the number of joints
+  int numJoints(void) const { return joints->n; }
+  
+  /// returns the number of segments
+  int numSegments(void) const { return msegs->n; }
   
   /// returns the i'th part
   part *getPart(int i) { return (part *)(parts->list[i]); }

@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
@@ -18,7 +18,9 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+
+/*MAKEDOC++ */
 
 #ifndef INCbases_h
 #define INCbases_h
@@ -156,18 +158,24 @@ public:
 
 class simpleJointConstraint;
 
-//////////////////////////////////////////////////////////////////////
-// rockerBase - base module w/ differential rocker mechanism
-// params
-// 0 - length
-// 1 - width
-// 2 - height
-// 3 - thickness
-// 4 - front-to-back rocker location
-// 5 - rocker tube diameter
-// 6 - rocker tube thickness
-// 7 - rocker tube length
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+//
+// rockerBase
+//
+//######################################################################
+/** mobile base module with differential rocker mechanism.
+ * parameters: <ul>
+ *
+ * <li> 0 - length
+ * <li> 1 - width
+ * <li> 2 - height
+ * <li> 3 - thickness
+ * <li> 4 - front-to-back rocker location
+ * <li> 5 - rocker tube diameter
+ * <li> 6 - rocker tube thickness
+ * <li> 7 - rocker tube length
+ * </ul>
+ */
 class rockerBase : public baseModule {
 public:
   MAKE_COVER_FUNCTIONS(rockerBase);

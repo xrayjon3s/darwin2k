@@ -101,8 +101,8 @@ int walkerEvaluator::readParams(const char *filename) {
 
 // called at the end of initializeComponents()
 int walkerEvaluator::postComponentInit(void) {
-  truss = (panelSection *)getEvComponentByClassName(panelSection, 1);
-  ffc = (ffController *)getEvComponentByClassName(ffController, 1);
+  truss = getEvComponentByClassName(this, panelSection, 1);
+  ffc = getEvComponentByClassName(this, ffController, 1);
   p = (relativePath *)getEvComponentByLabel("gaitPath");
 
   if (!p) {
@@ -522,8 +522,8 @@ int walkerEvaluator::followPath(relativePath *p, int dynamicsActive,
     ds->setMode(dynamicSystem::DYNAMIC);
   }
   
-  dm = GET_METRIC_BY_NAME(linkDeflectionMetric);
-  cm = GET_METRIC_BY_NAME(collisionMetric);
+  dm = getMetricByName(linkDeflectionMetric);
+  cm = getMetricByName(collisionMetric);
   if (cm && cm->active) checkCollisions = 1;
 
   cfg->mech->acc = 0;
@@ -693,7 +693,7 @@ int walkerEvaluator::walkAlongTruss(trussPath *tp, int doInitialMove) {
     }
   }
 
-  taskCompletionMetric *tpm = GET_METRIC_BY_NAME(taskCompletionMetric);
+  taskCompletionMetric *tpm = getMetricByName(taskCompletionMetric);
   if (tpm) tpm->completed = completion * walkingWeight;
 
   if (verboseLevel >= SO_INFO) {
@@ -737,7 +737,7 @@ int walkerEvaluator::evaluateConfiguration(void) {
   tp->verboseLevel = verboseLevel;
 
 
-  taskCompletionMetric *tpm = GET_METRIC_BY_NAME(taskCompletionMetric);
+  taskCompletionMetric *tpm = getMetricByName(taskCompletionMetric);
   if (tpm) tpm->completed = 0;
 
   success = walkAlongTruss(tp, 1);
@@ -824,7 +824,7 @@ int walkerEvaluator::evaluateConfiguration(void) {
 
   if (tpm) tpm->completed /= completion;
   if (!success) {
-    timeMetric *tm = GET_METRIC_BY_NAME(timeMetric);
+    timeMetric *tm = getMetricByName(timeMetric);
     if (tm) tm->setToWorst();
   }
 

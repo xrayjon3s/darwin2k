@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
@@ -18,7 +18,10 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+
+
+/*MAKEDOC++ -- causes doc++ to process this file */
 
 #ifndef INCevComponent_h
 #define INCevComponent_h
@@ -36,88 +39,142 @@ class evaluator;
 class param;
 class taskParamRecord;
 
+/** base class for modular simulation components. */
 class evComponent : public synObject {
 protected:
   evComponent(void) { cfg = NULL; label = NULL; ev = NULL; active = 1; }
 
 public:
+  /** the evaluator to which the evComponent belongs.  This is not set
+   * until evInit() is called. */
   evaluator *ev;
+
+  /** the configuration being evaluated.  This is not set until init()
+   * is called. */
   configuration *cfg;
+
+  /// the evComponent's (optional) label
   const char *label;
+
+  /// indicates whether the evComponent is active.
   int active;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(evComponent);
   DECLARE_PARENT_CLASS(synObject);
 
-  //////////////////////////////////////////////////////////////////////
-  // virtual int readParams(paramParser *parser) 
-  //   reads parameters which don't depend on cfg.
-  //
-  //   returns 1 on success, 0 on failure
-  //////////////////////////////////////////////////////////////////////
+  /** reads parameters from a paramParser's current context.  Normally,
+   * this method is called by the evaluator and the parameters for
+   * a given evComponent go in a section starting with:
+   * <pre>
+    #evComponent<int>
+    char class[80] = "<classname>";
+    char label[80] = "<your_label>";
+    int enabled = 1;
+    ...
+    </pre>
+   * Setting enabled to '0' will cause the entire section to be 
+   * ignored.  Any class-specific parameters follow the header given 
+   * above.  Derived classes can override this method, but should 
+   * call it in their own implementation. 
+   * @return 1 on success, 0 on failure
+   *
+   * The order in which setVariables() is called for all evComponents is 
+   * the same as the order in which the evComponents occur in the p-file.
+   *
+   */
   virtual int readParams(paramParser *parser) { return 1; }
 
-  //////////////////////////////////////////////////////////////////////
-  // virtual int setVariables(const ptrList *taskParamRecs)
-  //   reads value for variable indicated by varName from parameter p
-  //
-  //   returns 1 on success, 0 on failure
-  //////////////////////////////////////////////////////////////////////
+  /** reads task parameters and sets corresponding variables.
+   * Derived classes should call their parent class's setVariables method
+   * within their own setVariables(). 
+   *
+   * The order in which setVariables() is called for all evComponents is 
+   * the same as the order in which the evComponents occur in the p-file.
+   *
+   * @return 1 on success, 0 on failure 
+   */
   virtual int setVariables(const ptrList *taskParamRecs) { return 1; }
 
-  //////////////////////////////////////////////////////////////////////
-  // virtual int evInit(evaluator *ev)
-  //   performs initialization dependent on ev - should call base class's
-  //   evInit() function.  this function is called once after all 
-  //   evComponents have been created, and allows evComponents to
-  //   interface to each other (since ev contains a list of evComponents)
-  //
-  //   returns 1 on success, 0 on failure
-  //////////////////////////////////////////////////////////////////////
+  
+  /** 
+   * performs initialization dependent on the evaluator and other
+   *  evComponents.  This method is called by the evaluator after
+   *  instantiating all evComponents and calling their readParams() 
+   *  methods.  Derived should call base class's evInit() methods from
+   *  within their own.
+   *
+   * The order in which evInit() is called for all evComponents is 
+   * the same as the order in which the evComponents occur in the p-file.
+   *
+   * @return returns 1 on success, 0 on failure
+   */
   virtual int evInit(evaluator *Ev) { ev = Ev; return 1; }
 
-  //////////////////////////////////////////////////////////////////////
-  // virtual int init(configuration *Cfg) 
-  //   performs initialization dependent on cfg - should call base class's
-  //   init() function.  this function is called each time a new cfg
-  //   is evaluated.
-  //
-  //   returns 1 on success, 0 on failure
-  //////////////////////////////////////////////////////////////////////
+  /**
+   * Performs initialization dependent on the configuration.
+   * This method is called by the evaluator before beginning each
+   * simulation.  Derived classes should call their parent class's
+   * init() method from within their own.  The order in which
+   * init() is called for all evComponents is the same as the order
+   * in which the evComponents occur in the p-file.
+   * @return  returns 1 on success, 0 on failure
+   */
   virtual int init(configuration *Cfg) { cfg = Cfg; return 1; }
 
-  //////////////////////////////////////////////////////////////////////
-  // virtual int cleanup(void) { cfg = NULL; }
-  //   performs cleanup dependent on cfg - should call base class's cleanup
-  //   function, and should do nothing if cfg is NULL.  do not call this
-  //   from a derived class's destructor; it should be called before
-  //   the destructor, after each cfg has been evaluated.  
-  //
-  //   returns 1 on success, 0 on failure
-  //////////////////////////////////////////////////////////////////////
+  /** performs cleanup for items allocated by init() or during simulation.
+   *   This method should do nothing if cfg is NULL.  This method is
+   *   called by the evaluator after each simulation.
+   *
+   *  @return returns 1 on success, 0 on failure
+   */
   virtual int cleanup(void) { cfg = NULL; return 1; }
 
-  //////////////////////////////////////////////////////////////////////
-  // virtual int update(int &violated) { return 1; }
-  //   this function is called each time step of simulation to 
-  //   allow the evComponent to update state-dependent variables
-  //////////////////////////////////////////////////////////////////////
+  /** a virtual method called after every simulation time step.  Derived
+   * classes should override this method and observe the following API:
+   * - If a violation occurs and the simulation should be backed up
+   * to an earlier state, violated should be set to -1.  violated should
+   * be set to 0 if there are no violated states defined for the component,
+   * or if the component is on the edge of a violated state.  Otherwise,
+   * violated should be set to 1 to indicate that violated states exist
+   * for the component, but that the system is not currenly on the edge
+   * of a violation. 
+   *
+   * @return returns 1 on success, 0 on failure
+   */
   virtual int update(int &violated) { violated = 0; return 1; }
 };
 
+
+/** a record for storing task parameters.  task parameters are associated
+ * with each configuration, yet are used by evaluators and evComponents.
+ * This allows the synthesizer to vary properties that are not part of
+ * a configuration, such as controller gains. */
 class taskParamRecord {
 public:
+  /** the name of the evComponent that uses the task parameter, or NULL
+   * if the task parameter is for the evaluator. */
   const char *evCompName;
+
+  /** the name of the variable represented by the task parameter.  The
+   * evComponent or evaluator using the task parameter is responsible
+   * for determining the use of the task parameter on the basis of varName. */
   const char *varName;
+
+  /** the evComponent that uses the task parameter, or NULL if the 
+   * task parameter is for the evaluator */
   evComponent *c;
+
+  /// the param giving the task parameter's value
   param *p;
 
+  /// constructor
   taskParamRecord(void) {
     evCompName = varName = NULL;
     c = NULL;
     p = NULL;
   }
 
+  /// destructor.
   ~taskParamRecord(void) {
     if (evCompName) delete [] evCompName;
     if (varName) delete [] varName;

@@ -33,16 +33,26 @@ static const char *controllerModeNames[] = {
 };
 
 int roverController::init(configuration *Cfg) {
-  controller::init(Cfg);
+  int i;
+
+  if (!controller::init(Cfg)) {
+    logError("roverController::init");
+    logPrintf("  controller::init failed\n");
+    return 0;
+  }
   
   mass = cfg->computeMass();
 
   // first, find all wheel modules and add to list of wheels
-  for (int i = 0; i < cfg->numEndPoints(); i++) {
+  for (i = 0; i < cfg->numEndPoints(); i++) {
     toolModule *tm = cfg->getEndPoint(i)->tool;
     if (IS_OF_TYPE(tm, wheelModule, 1)) {
       wheels.addPtr(tm);
     }
+  }
+
+  for (i = 0; i < wheels.n; i++) {
+    getWheel(i)->getJoint()->checkSignChanges = 1;
   }
 
   ka = ka0*mass/wheels.n;  

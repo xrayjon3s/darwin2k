@@ -119,6 +119,7 @@ public:
   virtual int isCylindrical(void) { return 1; }
 };
 
+/// a base type for robot feet.
 class footModule : public locomotorModule {
 public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(footModule);
