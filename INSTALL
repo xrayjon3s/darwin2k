@@ -95,9 +95,12 @@ Once configure has generated the necessary Makefiles, run
 to build and install Darwin2K.
 
 To see some demonstrations of Darwin2K simulating different robot
-configureations, you can now run
+configurations, you can now run
 
    <INSTALLDIR>/bin/d2k-demos
+
+Some of the demos currently aren't working, but then, some are :)  The broken
+ones (particularly the walker and free-flyer) will hopefully be fixed soon.
 
 
 3. BUILDING FROM CVS
