@@ -20,6 +20,24 @@ rotaryActuator "maxonRE16.118722" {
   g = 411000;	
 } {}
 
+rotaryActuator "maxonRE16.118705" { 
+  // 24V, 3.2W	
+  l = 0.04045;  d = 0.016;  m = 0.038;  mt = 0.0176;  ct = 0.0054;  
+  v = 7250;
+  I = 1.15e-7;
+  i0 = 0.00311;  R = 42.8;  kt = 0.0314; ks = 304;
+  g = 414000;	
+} {}
+
+rotaryActuator "maxonRE16.118733" { 
+  // 24V, 4.5W	
+  l = 0.04345;  d = 0.016;  m = 0.04;  mt = 0.0347;  ct = 0.00544;  
+  v = 14000;
+  I = 1.23e-7;
+  i0 = 0.0023;  R = 1.2;  kt = 0.0162; ks = 589;
+  g = 408000;	
+} {}
+
 rotaryActuator "maxonRE25.118748" { 
   // 48V, 10W
   l = 0.055;  d = 0.025;  m = 0.13;  mt = 0.135;  ct = 0.029; 
@@ -118,6 +136,29 @@ gearBox "empty" {
 }
 
 //////////////////////////////////////////////////////////////////////
+// custom gearheads for SRR
+//////////////////////////////////////////////////////////////////////
+
+gearBox "srrSteeringGbx" {
+  l = 0.02; d = 0.01; m = 0.02; mt = 3.0; ct = 2.0; 
+  r = 12.4;  e = 0.8281; v = 381; 
+} {
+  rotaryActuator "maxonRE16.118705";
+  rotaryActuator "maxonRE16.118722";
+  gearBox "maxonRE16.118705";
+}
+
+gearBox "srrDriveGbx" {
+  l = 0.02; d = 0.01; m = 0.02; mt = 5.4; ct = 4.0; 
+  r = 36.1;  e = 0.8281; v = 2592; 
+} {
+  rotaryActuator "maxonRE16.118705";
+  rotaryActuator "maxonRE16.118722";
+  gearBox "maxonRE16.118705";
+  gearBox "maxonRE16.118184";
+}
+
+//////////////////////////////////////////////////////////////////////
 // 16mm diameter gearboxes for 16mm 4.5w motor
 //////////////////////////////////////////////////////////////////////
 
@@ -147,6 +188,22 @@ gearBox "maxon16.118188" {
   r = 4592;  e = 0.59;  v = 6000.0;
 } {
   rotaryActuator "maxonRE16.118722";
+}
+
+gearBox "maxon16.118184" {
+  l = 0.01555; d = 0.016; m = 0.020;  mt = 0.150;  ct = 0.1;  
+  r = 5.4;  e = 0.9;  v = 6000.0;
+} {
+  rotaryActuator "maxonRE16.118722";
+  rotaryActuator "maxonRE16.118705";
+}
+
+gearBox "maxon16.110322" {
+  l = 0.02105; d = 0.016; m = 0.023;  mt = 0.225;  ct = 0.15;
+  r = 19.225;  e = 0.81;  v = 6000.0;
+} {
+  rotaryActuator "maxonRE16.118722";
+  rotaryActuator "maxonRE16.118705";
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1104,6 +1161,25 @@ componentList "tetherRemoteGearbox" {
   gearBox "hds.csf-32-160-nosize";
 }
 
+// srr motors - 118705 is steering, 118733 is drive
+componentList "srrMotors" {
+  rotaryActuator "maxonRE16.118705";
+  rotaryActuator "maxonRE16.118733";
+}
+
+// srr gearheads - 110322 is steering, 118184 is drive
+componentList "srrGearheads" {
+  gearBox "maxon16.110322";
+  gearBox "maxon16.118184";
+}
+
+// srr auxilliary gearheads
+componentList "srrAuxGearheads" {
+  gearBox "srrSteeringGbx";  
+  gearBox "srrDriveGbx";  
+}
+
+
 //////////////////////////////////////////////////////////////////////
 //
 // context def'ns
@@ -1160,3 +1236,4 @@ context remoteTether {
   parameter 1 "tetherRemoteGearbox";
   parameter 2 "materials";
 }
+
