@@ -1,3 +1,12 @@
+Darwin2k 0.82.3
+October 16, 2000
+----------------
+The most visible changes are in the installation instructions, and in the
+addition of an explicit Irix 6.4 configuration (basically just eliminates
+heaps of compiler warning messages due to unsupported options).  There are
+also different versions of the demo scripts for different architectures.
+
+
 Darwin2k 0.82.1
 October 11, 2000
 ----------------

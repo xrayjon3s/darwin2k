@@ -1,6 +1,8 @@
 0.82.3 - October 16, 2000
+=========================
 - Added heaps of optional debugging printfs in dynamics code
 - Added demos for irix62 and irix64
+- Added configuration info for irix64
 - Fixed bug in dynamic simulation API (only affected src/apl/sky code)
 - Fixed some bugs in the installation instructions
 - Moved globals into misc/globals.h

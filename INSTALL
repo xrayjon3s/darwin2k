@@ -63,8 +63,9 @@ The discussion that follows assumes that Darwin2K's top-level directory is
 2.2 IRIX
 ---------
 The discussion that follows assumes that Darwin2K's top-level directory is
-~/darwin2k; change the paths as appropriate for your system.
-
+~/darwin2k; change the paths as appropriate for your system. NOTE: substitute
+'irix62' for 'irix64' in the discussion below if you're on an Irix 6.2 
+system.
 
 1. in "configure", change 'topDir' to the top-level darwin2k directory. Note:
    don't use '~' in the pathname; expand it instead.
@@ -73,16 +74,16 @@ The discussion that follows assumes that Darwin2K's top-level directory is
 3. run the 'setup' script in ~/darwin2k/config
 4. edit ~/darwin2k/scripts/makeSynLinks.pl, and change $d2kdir to point to 
    the top-level darwin2k directory (again, don't use ~).  Also set @archList
-   to "irix64" or "irix62" as appropriate
+   to "irix64".
 5. cd ~/darwin2k
 6. cd ~/darwin2k/src
 7. ~/darwin2k/config/configure -r
 8. cd ~/darwin2k/src
-9. make install.irix62 (ignore missing library errors this time around)
+9. make install.irix64 (ignore missing library errors this time around)
 10. perl ~/darwin2k/scripts/makeSynLinks.pl FF
-11. make install.irix62 (ignore errors about missing -lrtc library)
+11. make install.irix64 (ignore errors about missing -lrtc library)
 12. setenv LD_LIBRARY_PATH ~/darwin2k/lib/lin
-13. Run the demos: (substitute irix62 for irix64 if you're running IRIX 6.2)
+13. Run the demos: 
   cd ~/darwin2k/src/d2k/test/demo
   ./armDemo.irix64 (a simple manipulator)
   ./ffDemo.irix64 (a free-flying robot; uses dynamic simulation)
@@ -183,10 +184,10 @@ Setting up the makeSynLinks.pl script
   in ~/darwin2k/scripts/makeSynLinks.pl, change $d2kdir to the top-level
 directory for darwin2k (i.e. /home/username/darwin2k).  Note: you can't
 use '~' in the pathname within the perl script, unfortunately.
-script).  Also change archList to include the architectures ("lin" for linux
-or "irix62" for Irix) that you want to build for.  When you run this script
-the first time, you may get some messages like "<library> does not exist;
-using Stub library." Ignore them.
+script).  Also change archList to include the architectures ("lin" for linux,
+"irix62" for Irix 6.2, "irix6.4" for Irix 6.4) that you want to build for.
+When you run this script the first time, you may get some messages like
+"<library> does not exist; using Stub library." Ignore them.
 
 
 Compiling
@@ -197,15 +198,19 @@ least on my system).
 Short version:
 
   1. cd ~/darwin2k/src
-  2. make install.lin  (for linux systems)
+  2. make install.lin  (for linux systems
       or
-     make install.irix62 (for Irix)
+     make install.irix62 (for Irix 6.2)
+      or
+     make install.irix64 (for Irix 6.4)
 
   3. perl ~/darwin2k/scripts/makeSynLinks.pl FF
 
   4. make install.lin
       or
-     make install.irix62
+     make install.irix62 
+      or
+     make install.irix64 
 
 
 Long version:
@@ -218,9 +223,7 @@ install.incs.<arch> - installs the includes
 install.bins.<arch> - installs the binaries
 
 Right now, the only two values for <arch> that are in working order are "lin"
-(for linux system) and irix62.  I've successfully built the system under Irix
-6.4 as well, though some of the compiler flags (e.g. turning off specific
-warnings) have changed.
+(for linux system), irix62 (for Irix 6.2) and irix64 (for Irix 6.4).  
 
 Headers, binaries and libraries get installed in the include/, bin/ and lib/
 directories, respectively, alongside the src/ directory
