@@ -181,8 +181,6 @@ int compliantContactForce::apply(void) {
 
   if (kvLim > kv) kvLim = kv;
   
-  verboseLevel = SO_DEBUG;
-
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("\ncompliantContactForce::apply() link %d:\n", l->idx);
     logPrintf("disp: %.3f  v: %.3f  f: %.3f kvLim: %.3f\n", disp, v, f,
