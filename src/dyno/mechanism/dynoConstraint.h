@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoConstraint.h,v 1.49 2002/03/05 17:13:10 xrayjones Exp $
+//   $Id: dynoConstraint.h,v 1.50 2002/03/19 05:32:43 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoConstraint.h,v $
+//   Revision 1.50  2002/03/19 05:32:43  xrayjones
+//   misc changes
+//
 //   Revision 1.49  2002/03/05 17:13:10  xrayjones
 //   Misc
 //
@@ -418,6 +421,16 @@ public:
     J.resize(dim(), 6);
   }
 
+  /** adds constant acceleration terms (those that don't depend on the
+   * applied constraint force) to the elements of b, corresponding to
+   * elements 0..(dim-1) of the acceleration constraint equation.  This
+   * method is not needed by most constraints.  Note that this method should
+   * add to the elements of b, not replace them.
+   */
+  virtual int addConstantAccelerations(double *b) {
+    return 1;
+  }
+
   link *getLink(int i) { return (link *)links(i); }
   int numLinks(void) { return links.n; }
 };
@@ -561,7 +574,7 @@ public:
 //######################################################################
 /** A bilateral constraint that prevents one link from moving relative to 
  * the world coordinate system, or prevents two links from moving relative
- * to each other.  After activation, a rigidConstraint allows no further 
+ * to each other.  After activation, a rigidClosure allows no further 
  * relative motion between the two links.  
  * The constraint equations for a two-link rigidClosure are:
  <pre>
@@ -638,6 +651,8 @@ public:
   int eval(int onlyConst = 0);
   int computeLinkJacobian(link *l, matrix &J);
   int computeLinkJacobianT(link *l, matrix &Jt);
+  int addConstantAccelerations(double *b);
+
   const double *getCoefficients(int whichDof) const;
   int violated(void);
   const linkForceRecord *getForces(void);

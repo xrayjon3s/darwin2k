@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: constraint.cxx,v 1.74 2002/03/17 05:12:15 xrayjones Exp $
+// $Id: constraint.cxx,v 1.75 2002/03/19 05:32:43 xrayjones Exp $
 //
 // Change History:
 //   $Log: constraint.cxx,v $
+//   Revision 1.75  2002/03/19 05:32:43  xrayjones
+//   misc changes
+//
 //   Revision 1.74  2002/03/17 05:12:15  xrayjones
 //   Fixed bugs
 //
@@ -738,6 +741,13 @@ int rigidClosure::computeLinkJacobianT(link *L, matrix &Jt) {
   } else {
     Jt = 1;
   }
+  return 1;
+}
+
+int rigidClosure::addConstantAccelerations(double *b) {
+  b[0] += vDotTerms(0);
+  b[1] += vDotTerms(1);
+  b[2] += vDotTerms(2);
   return 1;
 }
 

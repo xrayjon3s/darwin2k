@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.96 2002/03/17 20:31:59 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.97 2002/03/19 05:32:43 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.97  2002/03/19 05:32:43  xrayjones
+//   misc changes
+//
 //   Revision 1.96  2002/03/17 20:31:59  xrayjones
 //   Featherstone stuff seems to be working (really! I mean it this time!)
 //
@@ -3752,7 +3755,7 @@ int mechanism::computeIandZ(link *l) {
 		  Jc->c0, c->index());
 	PRINT_MATRIX(*Jc->m);
       }
-      Jc->m->negate();  // changed
+      Jc->m->negate();  
       if (l->F.addSlice(Jc)) delete Jc;
       if (verboseLevel >= SO_DEBUG) {
 	PRINT_SMATRIX(l->F);
@@ -3837,18 +3840,16 @@ int mechanism::computeAccelerationsF(link *l) {
 
 	// child->H = K*child->F
 	mmult(child->H, K, child->F);
+
+	// child->H = U*this->H + K*child->F
+	mmultAccum(child->H, U, l->H, 0); 
+
+	if (verboseLevel >= SO_DEBUG) {
+	  LPRINT_MATRIX(U);
+	  LPRINT_MATRIX(K);
+	  LPRINT_SMATRIX(child->H);
+	}
       }
-
-      // child->H = U*this->H + K*child->F
-      mmultAccum(child->H, U, l->H, 0); 
-
-      if (verboseLevel >= SO_DEBUG) {
-	LPRINT_MATRIX(U);
-	LPRINT_MATRIX(K);
-	LPRINT_SMATRIX(child->H);
-      }
-
-      // used to clear child->H if child->F was 0
     }
     computeAccelerationsF(child);
   }

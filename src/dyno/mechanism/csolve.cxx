@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: csolve.cxx,v 1.35 2002/03/17 05:12:15 xrayjones Exp $
+//   $Id: csolve.cxx,v 1.36 2002/03/19 05:32:43 xrayjones Exp $
 //
 // Change history:
 //   $Log: csolve.cxx,v $
+//   Revision 1.36  2002/03/19 05:32:43  xrayjones
+//   misc changes
+//
 //   Revision 1.35  2002/03/17 05:12:15  xrayjones
 //   Fixed bugs
 //
@@ -402,6 +405,7 @@ int constraintSolver::composeB(void) {
       }	
       addToB(b, Jcl, l->sa, c->findex);
     }
+    c->addConstantAccelerations(b.addr(c->findex));
   }
   return 1;
 }
