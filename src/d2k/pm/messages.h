@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: messages.h,v 1.8 2002/01/29 07:16:23 xrayjones Exp $
+//   $Id: messages.h,v 1.9 2002/01/29 08:10:16 xrayjones Exp $
 //
 // Change history:
 //   $Log: messages.h,v $
+//   Revision 1.9  2002/01/29 08:10:16  xrayjones
+//   Reorganization
+//
 //   Revision 1.8  2002/01/29 07:16:23  xrayjones
 //   Reorganizing
 //
@@ -36,9 +39,9 @@
 #define INCmessages_h
 
 #ifdef D2K_INTERNAL
-# include <metrics.h>
+# include <metric.h>
 #else
-# include <darwin2k/metrics.h>
+# include <darwin2k/metric.h>
 #endif
 
 #define PM_NAME "populationManager"

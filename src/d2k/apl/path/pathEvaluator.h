@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pathEvaluator.h,v 1.1 2002/01/29 07:16:23 xrayjones Exp $
+//   $Id: pathEvaluator.h,v 1.2 2002/01/29 08:10:15 xrayjones Exp $
 //
 // Change history:
 //   $Log: pathEvaluator.h,v $
+//   Revision 1.2  2002/01/29 08:10:15  xrayjones
+//   Reorganization
+//
 //   Revision 1.1  2002/01/29 07:16:23  xrayjones
 //   Reorganizing
 //
@@ -39,6 +42,8 @@
 
 #ifndef INCpathEvaluator_h
 #define INCpathEvaluator_h
+
+class genericPath;
 
 #ifdef D2K_INTERNAL
 # include <evaluator.h>

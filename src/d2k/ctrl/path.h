@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: path.h,v 1.13 2002/01/29 07:16:23 xrayjones Exp $
+//   $Id: path.h,v 1.14 2002/01/29 08:10:15 xrayjones Exp $
 //
 // Change history:
 //   $Log: path.h,v $
+//   Revision 1.14  2002/01/29 08:10:15  xrayjones
+//   Reorganization
+//
 //   Revision 1.13  2002/01/29 07:16:23  xrayjones
 //   Reorganizing
 //
@@ -39,6 +42,12 @@
 //######################################################################
 
 /*MAKEDOC++*/
+
+/** @name path.h
+ * @memo Trajectory classes
+ */
+
+//@{
 
 #ifndef INCpath_h
 #define INCpath_h
@@ -449,11 +458,13 @@ public:
   virtual int update(int &violated);
 };
 
+/// associates p with the indicated end effector
+int setToolPath(configuration *cfg, int toolIndex, genericPath *p);
+
+/// associates p with the indicated end effector
+int setToolPath(configuration *cfg, endPointRec *pt, genericPath *p);
+
+//@}
+
 #endif /* INCpath_h */
-
-  /// associates p with the indicated end effector
-  int setToolPath(configuration *cfg, int toolIndex, void *p);
-
-  /// associates p with the indicated end effector
-  int setToolPath(configuration *cfg, endPointRec *pt, void *p);
 

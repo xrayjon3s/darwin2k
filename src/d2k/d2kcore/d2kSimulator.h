@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kSimulator.h,v 1.1 2002/01/29 04:27:59 xrayjones Exp $
+//   $Id: d2kSimulator.h,v 1.2 2002/01/29 08:10:16 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kSimulator.h,v $
+//   Revision 1.2  2002/01/29 08:10:16  xrayjones
+//   Reorganization
+//
 //   Revision 1.1  2002/01/29 04:27:59  xrayjones
 //   Massive reorg
 //
@@ -275,6 +278,11 @@ public:
    * to the end of the list of d2kComponents. */
 
   virtual int addComponent(d2kComponent *c);
+
+  /** convenience function for updating display.  Returns 1 if the display
+   * object has signalled a user exit event
+   */
+  virtual int updateDisplay(void);
 
   /// returns the i'th d2kComponent
 

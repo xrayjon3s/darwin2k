@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kSimulator.cxx,v 1.2 2002/01/29 05:52:33 xrayjones Exp $
+//   $Id: d2kSimulator.cxx,v 1.3 2002/01/29 08:10:16 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kSimulator.cxx,v $
+//   Revision 1.3  2002/01/29 08:10:16  xrayjones
+//   Reorganization
+//
 //   Revision 1.2  2002/01/29 05:52:33  xrayjones
 //   Reorganizing
 //
@@ -627,14 +630,18 @@ int d2kSimulator::getComponentsByClassID(int classID, ptrList *l,
 }
 
 int d2kSimulator::doSimulation(void) {
-  int punt;
-
   while (ds->currentTime() < simTimeout) {
     ds->stepForward(dt);
-    if (display) {
-      display->update(punt);
-      if (punt) return 1;
-    }
+    if (updateDisplay()) break;
   }
   return 1;
+}
+
+int d2kSimulator::updateDisplay(void) {
+  if (display) {
+    int punt;
+    display->update(punt);
+    if (punt) return 1;
+  }
+  return 0;
 }

@@ -10,7 +10,7 @@ class d2kDisplayHook : public d2kComponent {
 
   d2kSimulator *sim;
 
-  MAKE_ABSTRACT_COVER_FUNCTIONS(d2kDisplayHook);
+  MAKE_COVER_FUNCTIONS(d2kDisplayHook);
   DECLARE_PARENT_CLASS(synObject);
 
   d2kDisplayHook(void) {

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pathEvaluator.cxx,v 1.1 2002/01/29 07:16:23 xrayjones Exp $
+//   $Id: pathEvaluator.cxx,v 1.2 2002/01/29 08:10:15 xrayjones Exp $
 //
 // Change history:
 //   $Log: pathEvaluator.cxx,v $
+//   Revision 1.2  2002/01/29 08:10:15  xrayjones
+//   Reorganization
+//
 //   Revision 1.1  2002/01/29 07:16:23  xrayjones
 //   Reorganizing
 //
@@ -38,17 +41,18 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <evlocal.h>
-#pragma hdrstop
-
+#define D2K_INTERNAL
+#include <globals.h>
+#include <dyno.h>
+#include <paramParser.h>
+#include <darwin2k.h>
 #include <time.h>
 #include <pathEvaluator.h>
-#include <paramParser.h>
 #include <matrixAux.h>
 #include <collision.h>
-#include <payload.h>
 #include <path.h>
 #include <sriController.h>
+#include <metrics.h>
 
 DEFINE_CLASS_ID(pathEvaluator);
 
@@ -283,7 +287,7 @@ int pathEvaluator::findBasePoses(void) {
     for (j = 0; j < numPaths(i); j++) { 
       genericPath *p = getPath(i, j);
       p->reset();
-      cfg->setToolPath(p->endPtNum, p);
+      setToolPath(cfg, p->endPtNum, p);
     }
     
     if (cfg->getBase()->baseType != baseModule::FIXED_BASE) {
@@ -405,8 +409,7 @@ int pathEvaluator::evaluateConfiguration(void) {
 
   resetTimer();
 
-  initDisplay();
-  updateDisplay(); 
+  updateDisplay();
 
   c0 = clock();
   foundPoses = findBasePoses();
@@ -481,7 +484,7 @@ int pathEvaluator::evaluateConfiguration(void) {
     for (pathnum = 0; pathnum < numBasePoses; pathnum++) {
       // clear paths
       for (i = 0; i < cfg->numEndPoints(); i++) {
-	cfg->setToolPath(i, NULL);
+	setToolPath(cfg, i, NULL);
       }
 
       if (pathnum < foundPoses) {
@@ -504,7 +507,7 @@ int pathEvaluator::evaluateConfiguration(void) {
 
       for (i = 0; i < numPaths(pathnum); i++) {
 	genericPath *p = getPath(pathnum, i);
-	cfg->setToolPath(p->endPtNum, p);
+	setToolPath(cfg, p->endPtNum, p);
 #if 0
 	if (p->usePayload && p->pl) {
 	  endPointRec *endPt = cfg->getEndPoint(p->endPtNum);
@@ -524,7 +527,7 @@ int pathEvaluator::evaluateConfiguration(void) {
       // lock unused chains
       for (i = 0; i < cfg->numEndPoints(); i++) {
 	endPointRec *endPt = cfg->getEndPoint(i);
-	if (endPt->p) {
+	if (endPt->userData && IS_OF_TYPE(endPt->userData, genericPath, 1)) {
 	  cfg->setLockFromEndpoint(endPt, 0, 0);
 	} else {
 	  cfg->setLockFromEndpoint(endPt, 1, 0);
@@ -670,7 +673,7 @@ int pathEvaluator::evaluateConfiguration(void) {
     }
 #endif
   }
-  cleanupDisplay();
+  if (display) display->cleanup();
 
   return 1;
 }

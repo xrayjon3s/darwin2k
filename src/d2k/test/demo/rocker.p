@@ -54,7 +54,7 @@ float backgroundB = 1.0;
 
 #d2kSimulator
 int verboseLevel = 1;
-int numComponents = 2;
+int numComponents = 3;
 double maxRealtime = 120.0;
 double simTimeout = 90.0;  
 int startPaused = 1;
@@ -102,6 +102,12 @@ double muD = 0.5;
 double tol = 0.008;
 char terrainFilename[80] = "randTerrain";
 char defaultSoil[80] = "rockMaterial";
+
+#component2
+char class[80] = "glDisplayHook";
+char label[80] = "masterDisplay";
+int startPaused = 1;
+
 
 #sandyMaterial
 enum materialType {ROCK, SOIL, SNOW} = SOIL;

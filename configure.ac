@@ -1,6 +1,6 @@
 dnl Process this file with autoconf to produce a configure script.
 
-AC_INIT(src/d2k/cfg/cfgLocal.h)
+AC_INIT(src/ddcore/misc/ptrList.h)
 AM_INIT_AUTOMAKE(darwin2k, 0.90-beta)
 AM_CONFIG_HEADER(d2kconfig.h)
 
@@ -123,7 +123,9 @@ AC_OUTPUT([darwin2k-config
  src/ddcore/misc/Makefile
  src/ddcore/svd/Makefile
  src/d2k/Makefile
+ src/d2k/misc/Makefile
  src/d2k/d2kcore/Makefile
+ src/d2k/db/Makefile
  src/d2k/modules/Makefile
  src/d2k/collision/Makefile
  src/d2k/ctrl/Makefile
