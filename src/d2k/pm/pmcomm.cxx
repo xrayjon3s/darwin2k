@@ -322,19 +322,28 @@ void pmMessageIdle(double val) {
 
 void main(int argc, char *argv[]) {
   pmObject *obj;
+  const char *outputDir = NULL;
+  char str[1000];
 
-  openLogFile("pm.log");
-
-  if (argc != 2) {
-    logPrintf("usage: %s p-file\n", 
+  if (argc != 2 && argc != 3) {
+    logPrintf("usage: %s p-file <output-directory>\n", 
 	   argv[0]);
     closeLogFile();
     exit(-1);
   }
 
+
+  if (argc == 3) {
+    outputDir = argv[2];
+    sprintf(str, "%s/pm.log", outputDir);
+    openLogFile(str);
+  } else {
+    openLogFile("pm.log");
+  }
+
   initializeDB(initializePMDB);
 
-  obj = readFiles(argv[1]);
+  obj = readFiles(argv[1], outputDir);
 
   if (!obj) {
     logError("main");
@@ -344,4 +353,5 @@ void main(int argc, char *argv[]) {
 
   pmMainLoop(obj, argc, argv);
 }
+
 

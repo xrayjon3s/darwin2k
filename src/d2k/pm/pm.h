@@ -121,27 +121,11 @@ public:
   ptrList *mutOps;
   metricSpecifierList metrics;
   componentDB *compDB;
-  const char *outputDir;
   double ptab[PM_PTAB_SIZE];
   double minMutationP, maxMutationP;
+  char outputDir[400];
 
-  pmObject(void) {
-    pass = 0;
-    currentIndividual = 0;
-    lastImprovement = 0;
-    pdb = NULL;
-    filters = new ptrList;
-    embryos = new ptrList;
-    mutOps = new ptrList;
-    obstacles = new ptrList;
-    evalQ = evalQTail = NULL;
-    pendingQ = pendingQTail = NULL;
-    freeQ = freeQTail = NULL;
-    freeQlen = pendingQlen = evalQlen = 0;
-    compDB = NULL;
-    initialPopulation = NULL;
-    maxMutationP = 0.4;
-  }
+  pmObject(void);
   ~pmObject(void);
   
   void cull(void);
@@ -173,6 +157,9 @@ public:
   int freeQueueEmpty(void) { return freeQ == NULL; }
 
   geneticOp *getOp(int i) { return (geneticOp *)(mutOps->list[i]); }
+
+  int composeFilename(char fullName[], const char *relativeName,
+		      int maxLen = -1);
 };
 
 configuration *applyMutations(configuration *cfg, ptrList *ops,
@@ -180,7 +167,7 @@ configuration *applyMutations(configuration *cfg, ptrList *ops,
 int generatePopulation(ptrList *embryos, int size, 
 		       ptrList *newCfgs, ptrList *filters,
 		       int timeout);
-pmObject *readFiles(char *pfilename);
+pmObject *readFiles(char *pfilename, char *overrideOutputDir);
 int getNextCfgId(void);
 void setCfgId(int next);
 void writeScatterPlots(pmObject *obj);
@@ -210,6 +197,9 @@ void checkDisplay(void);
 void clearStatusBar(void);
 void printStatusMessage(const char *fmt, ...);
 
+//
+// other
+//
 int initializePMDB(void);
 
 #endif /* INCpm_h */

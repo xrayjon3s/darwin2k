@@ -590,7 +590,9 @@ int readPopulation(pmObject *obj) {
       logPrintf("decimating to %d cfgs.\n", obj->params.popSize);
       obj->pdb->decimate(obj->params.popSize);
       if (obj->params.saveAfterDecimation) {
-	obj->pdb->writePopulation("init.l");
+	char str[1000];
+	obj->composeFilename(str, "init.l");
+	obj->pdb->writePopulation(str);
       }
     }
   }
@@ -638,7 +640,7 @@ int readModuleDB(const char *fname, const componentDB *compDB) {
   return 1;
 }
 
-pmObject *readFiles(char *pfilename) {
+pmObject *readFiles(char *pfilename, char *overrideOutputDir) {
   pmObject *obj = new pmObject;
   const char *temp;
   setDefaults(&obj->params);
@@ -660,6 +662,15 @@ pmObject *readFiles(char *pfilename) {
   }
 
   parser.pushContext("populationManager");
+
+  if (overrideOutputDir) {
+    strncpy(obj->outputDir, overrideOutputDir, 400);
+  } else {
+    if (parser.getString("outputDir", temp, 1)) {
+      strncpy(obj->outputDir, temp, 400);
+    }
+  }
+  logPrintf("outputDir = %s\n", obj->outputDir);
   
   //
   // initialize data objects

@@ -36,6 +36,8 @@ double *bestMetric = NULL;
 FILE **fitnessFP = NULL;
 FILE *optimalStatsFP = NULL;
 
+static char str[1000], str2[200];
+
 void checkMessages(void *data) {
   pmObject *obj = (pmObject *)(data);
 
@@ -60,9 +62,12 @@ void evaluateInitialPopulation(pmObject *obj) {
 
 int saveInitialPopulation(pmObject *obj) {
   int i;
-  FILE *fp = fopen("initPop.l", "w");
+
+  obj->composeFilename(str, "initPop.l");
+  FILE *fp = fopen(str, "w");
   if (!fp) {
-    logError("couldn't open initPop.l for output.\n");
+    logError("saveInitialPopulation");
+    logPrintf("couldn't open %s for output.\n", str);
     return 0;
   }
   for (i = 0; i < obj->initialPopulation->n; i++) {
@@ -107,7 +112,8 @@ void writeFitness(pmObject *obj) {
   // open optimalStats file if necessary
   //
   if (!optimalStatsFP) {
-    optimalStatsFP = fopen("optimalStats", "w");
+    obj->composeFilename(str, "optimalStats");
+    optimalStatsFP = fopen(str, "w");
     if (!optimalStatsFP) {
       logError("writeFitness");
       logPrintf("  couldn't open optimalStats for output.\n");
@@ -143,8 +149,8 @@ void writeFitness(pmObject *obj) {
 	      i, obj->currentIndividual, avg);
     }
     if (bestRec && i >= minMetric && i <= maxMetric) {
-      char str[200];
-      sprintf(str, "best%d.l", i);
+      sprintf(str2, "best%d.l", i);
+      obj->composeFilename(str, str2);
       FILE *bestfp = fopen(str, "w");
       if (bestfp) {
 	writeCfg(bestRec->cfg, bestfp);
@@ -205,10 +211,10 @@ void writeFitness(pmObject *obj) {
 
 void writeScatterPlots(pmObject *obj) {
   int i, k;
-  char str[200];
   FILE *fp;
 
-  sprintf(str, "scat%d", obj->currentIndividual);
+  sprintf(str2, "scat%d", obj->currentIndividual);
+  obj->composeFilename(str, str2);
   if (!(fp = fopen(str, "w"))) {
     logError("writeScatterPlots");
     logPrintf("  couldn't open scatter file %s\n", str);
@@ -285,7 +291,6 @@ static int lastSaveCnt = 0;
 static int lastOptimalSaveCnt = 0;
 
 void doLogging(pmObject *obj) {
-  char str[200];
   int saveInterval = obj->params.logAllOptimalSets ?
     obj->params.optimalLogInterval : obj->pdb->cfgs->n;
   if (saveInterval < obj->params.popSize) saveInterval = obj->params.popSize;
@@ -294,13 +299,12 @@ void doLogging(pmObject *obj) {
   if (obj->currentIndividual - lastOptimalSaveCnt > saveInterval) {
     lastOptimalSaveCnt = obj->currentIndividual;
     if (obj->params.logAllOptimalSets) {
-      sprintf(str, "opt%d.l", obj->currentIndividual);
+      sprintf(str2, "opt%d.l", obj->currentIndividual);
+      obj->composeFilename(str, str2);
       obj->pdb->writeOptimalSet(str);
-      sprintf(str, "rm optimal.l; ln -s opt%d.l optimal.l", 
-	      obj->currentIndividual);
-      system(str);
     } else {
-      obj->pdb->writeOptimalSet("optimal.l");
+      obj->composeFilename(str, "optimal.l");
+      obj->pdb->writeOptimalSet(str);
     }
     printStatusMessage("Logged optimal set.");
   }
@@ -315,10 +319,12 @@ void doLogging(pmObject *obj) {
     if (obj->params.logPopulation) {
       if (obj->params.logInterval > 0) {
 	// write current population to new filename
-	sprintf(str, "pop%d.l", obj->currentIndividual);
+	sprintf(str2, "pop%d.l", obj->currentIndividual);
+	obj->composeFilename(str, str2);
 	obj->pdb->writePopulation(str);
       } else {
 	// just write over old pop.l
+	obj->composeFilename(str, "pop.l");
 	obj->pdb->writePopulation("pop.l");
       }
       printStatusMessage("Logged population.");
@@ -352,7 +358,6 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
 #endif
   int minFeasible;
   int lastReqAdvance = -1;
-  char str[200];
   int advLimit, runLimit, minLimit;
 
   if (!obj->params.saveAndQuitAfterCreation) {
@@ -424,7 +429,8 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
       obj->lastImprovement = obj->currentIndividual;
       if (obj->params.saveAfterDecimation) {
 	logPrintf("Wrote init.l\n");
-	obj->pdb->writePopulation("init.l");
+	obj->composeFilename(str, "init.l");
+	obj->pdb->writePopulation("str.l");
       }
       writeScatterPlots(obj);
     }
@@ -435,14 +441,15 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
       if (obj->pdb->selectionMode == populationDB::req) {
 	logPrintf("first feasible cfg for group %d: [%d]\n",
 		  obj->pdb->selector->currentIndex, obj->currentIndividual);
-	sprintf(str, "firstFeasible%d.l", obj->pdb->selector->currentIndex);
+	sprintf(str2, "firstFeasible%d.l", obj->pdb->selector->currentIndex);
       } else {
 	logPrintf("first feasible cfg: [%d]\n", obj->currentIndividual);
-	sprintf(str, "firstFeasible.l");
+	sprintf(str2, "firstFeasible.l");
 	if (obj->pdb->cfgs->n > obj->params.popSize) {
 	  obj->pdb->decimate(obj->params.popSize);
 	}
       }
+      obj->composeFilename(str, str2);
       obj->pdb->writeOptimalSet(str);
       lastReqAdvance = obj->currentIndividual;
       runLimit = lastReqAdvance + obj->params.stageLimit;
@@ -472,11 +479,13 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
 	logPrintf("too long at current requirement group: %d configurations\n",
 		  100*obj->pdb->size());
       }
-      sprintf(str, "optimal%d.l", obj->pdb->selector->currentIndex);
+      sprintf(str2, "optimal%d.l", obj->pdb->selector->currentIndex);
+      obj->composeFilename(str, str2);
       obj->pdb->writeOptimalSet(str);
       logPrintf("wrote optimal set %s\n", str);
       writeScatterPlots(obj);
       sprintf(str, "init%d.l", obj->pdb->selector->currentIndex+1);
+      obj->composeFilename(str, str2);
       obj->pdb->writePopulation(str);
 
       obj->pdb->advancementID = getNextCfgId();
@@ -539,8 +548,11 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
   writeFitness(obj);
   writeScatterPlots(obj);
   closeFiles(obj);
-  obj->pdb->writePopulation("final.l");
-  obj->pdb->writeOptimalSet("finalOpt.l");
+  obj->composeFilename(str, "final.l");
+  obj->pdb->writePopulation(str);
+
+  obj->composeFilename(str, "finalOpt.l");
+  obj->pdb->writeOptimalSet(str);
   closeLogFile();
 
   delete obj;

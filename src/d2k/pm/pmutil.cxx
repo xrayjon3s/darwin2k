@@ -35,6 +35,7 @@
 int debugID = 1973;
 int mutationsApplied = 0;
 static int cfgIdCounter = 0;
+static char outputBuf[1000];
 
 int getNextCfgId(void) {
   return cfgIdCounter++;
@@ -42,6 +43,25 @@ int getNextCfgId(void) {
 
 void setCfgId(int newId) {
   cfgIdCounter = newId;
+}
+
+pmObject::pmObject(void) {
+  pass = 0;
+  currentIndividual = 0;
+  lastImprovement = 0;
+  pdb = NULL;
+  filters = new ptrList;
+  embryos = new ptrList;
+  mutOps = new ptrList;
+  obstacles = new ptrList;
+  evalQ = evalQTail = NULL;
+  pendingQ = pendingQTail = NULL;
+  freeQ = freeQTail = NULL;
+  freeQlen = pendingQlen = evalQlen = 0;
+  compDB = NULL;
+  initialPopulation = NULL;
+  maxMutationP = 0.4;
+  outputDir[0] = 0;
 }
 
 pmObject::~pmObject(void) {
@@ -72,6 +92,27 @@ pmObject::~pmObject(void) {
     delete (configuration *)(embryos->list[i]);
   }
   delete embryos;
+}
+
+int pmObject::composeFilename(char fullName[], 
+				    const char *relativeName,
+				    int maxLen = -1) {
+  if (maxLen >= 0 && (strlen(relativeName) + strlen(outputDir)+2) > maxLen) {
+    logError("pmObject::composeOutputFilename");
+    logPrintf("  path + output name is too long:\n");
+    logPrintf("  outputDir = %s\n", outputDir);
+    logPrintf("  relativeName = %s\n", relativeName);
+    logPrintf("  maxLen = %d\n", maxLen);
+    return 0;
+  }
+
+  if (outputDir[0]) {
+    sprintf(fullName, "%s/%s", outputDir, relativeName);
+  } else {
+    strcpy(fullName, relativeName);
+  }
+
+  return 1;
 }
 
 double pmObject::computeMutationProbability(double alpha) {
@@ -512,7 +553,13 @@ void pmObject::addToPopulation(cfgRecord *rec) {
       pdb->decimate(params.popSize);
       if (params.saveAfterDecimation) {
 	logPrintf("Wrote init.l\n");
-	pdb->writePopulation("init.l");
+	if (composeFilename(outputBuf, "init.l")) {
+	  pdb->writePopulation(outputBuf);
+	} else {
+	  logWarning("pmObject::addToPopulation");
+	  logPrintf("  writing init.l to current directory\n");
+	  pdb->writePopulation("init.l");
+	}
       }
       writeScatterPlots(this);
       lastImprovement = currentIndividual;

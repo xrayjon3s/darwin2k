@@ -260,7 +260,7 @@ void main(int argc, char *argv[]) {
   initializeEvalDB();
   initializePMDB();
 
-  obj = readFiles(argv[1]);
+  obj = readFiles(argv[1], NULL);
 
   if (!obj) {
     logError("main");
