@@ -132,7 +132,7 @@ joint::joint(connector *C0, connector *C1, int ID, joint::jointType t,
 
   checkSignChanges = 0;
   
-  matrixCurrent = false;
+  matrixCurrent = 0;
   allocate();
 }
 
@@ -356,7 +356,7 @@ int joint::updateMatrix(void) {
     return 0;
 
   }
-  matrixCurrent = true;
+  matrixCurrent = 1;
 
   return 1;
 }
