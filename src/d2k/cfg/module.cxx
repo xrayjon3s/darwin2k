@@ -289,6 +289,89 @@ void module::assignConnectorIDs(void) {
   }
 }
 
+const component *module::getComponentByName(int param, 
+					    const cptrList *deps) const {
+  static char* fn = "module::getComponentByName";
+
+  if (param < 0 || param >= numParams()) {
+    logError("module::getComponentByName");
+    logPrintf("  bad parameter %d (should be from 0 to %d)\n", numParams()-1);
+    return NULL;
+  }
+  int pval = getParam(param)->ival; 
+  if (!context) return NULL;
+
+  paramSpec *pspec = getParamSpec ();
+  char      *compName     = getParam(param)->componentName;
+  char      *compListName = ( pspec ? pspec[param].componentClassName : NULL);
+
+  if ( !compName ) {
+    logError  (fn);
+    logPrintf ("  parameter %d has no component name\n", param);
+    return NULL;
+  }
+  if ( !compListName ) {
+    logError  (fn);
+    logPrintf ("  selecting component by name not supported for '%s'\n",
+	       className());
+    return NULL;
+  }
+
+  const component *comp = context->getComponent(compListName, compName);
+
+  if ( !comp ) {
+    logError  (fn);
+    logPrintf ("  did not find component '%s' in component class '%s'\n",
+	       compName, compListName);
+    return NULL;
+  }
+
+  if (!deps || deps->n == 0) {
+    // no dependencies
+    return comp;
+  }
+
+  // have to check dependencies
+  ptrList p;
+  
+  if ( !context->copyComponentList(param, &p)) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError(fn);
+      logPrintf("  copyComponentList() failed.\n");
+    }
+    return NULL;
+  }
+   
+  for (int i = 0; i < deps->n; i++) {
+    const component *dep = (component *)(deps->list[i]);
+    if (!context->filterIncompatibilities(&p, dep)) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError(fn);
+	logPrintf("  component '%s' (param %d) is not compatible with "
+		  "the previous components (a).\n",
+		  compName, param);
+      }
+      return NULL;
+    }
+  }
+
+  // make sure that comp is in list of compatible components
+  for (int i = 0; i < p.n; i++ ) {
+    const component *okComponent = (const component *)(p.list[i]);
+    if ( comp == okComponent ) {
+      return comp;
+    }
+  }
+  if (verboseLevel >= SO_ERRORS) {
+    logError(fn);
+    logPrintf("  component '%s' (param %d) is not compatible with "
+	      "the previous components (b).\n",
+	      compName, param);
+  }
+  return NULL;
+}
+
+
 //////////////////////////////////////////////////////////////////////
 // param - which parameter
 // dependencies - list of components that the parameter's comp depends on 
@@ -303,8 +386,14 @@ const component *module::getComponent(int param,
   int pval = getParam(param)->ival; 
   if (!context) return NULL;
 
+  if ( getParam(param)->componentName ) {
+    // select component by name rather than by index number
+    return getComponentByName(param, dependencies);
+  }
+
   if (!dependencies || dependencies->n == 0) {
     // no dependencies
+
     return context->getComponent(param, pval);
   }
    
@@ -422,7 +511,12 @@ const component *module::getComponent(int whichParam) {
 	  ptrList *dependencies = (ptrList *)depTab->list[i];
 
 	  if (!dependencies) {
-	    components->list[i] = context->getComponent(i, getParam(i)->ival);
+	    if ( getParam(i)->componentName ) {
+	      components->list[i] = getComponentByName(i, NULL);
+	    } else {
+	      components->list[i]
+		= context->getComponent(i, getParam(i)->ival);
+	    }
 	  } else {  
 	    for (int j = 0; j < dependencies->n; j++) {
 	      int idx = dependencies->getInt(j);
@@ -467,7 +561,11 @@ const component *module::getComponent(int whichParam) {
       // no dependencies
       for (i = 0; i < numParams() && i < context->numLists(); i++) { 
 	if (context->getList(i)) {
-	  components->list[i] = context->getComponent(i, getParam(i)->ival);
+	  if ( getParam(i)->componentName ) {
+	    components->list[i] = getComponentByName(i, NULL);
+	  } else {
+	    components->list[i] = context->getComponent(i, getParam(i)->ival);
+	  }
 	} else {
 	  components->list[i] = NULL;
 	}
