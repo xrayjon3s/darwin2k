@@ -246,5 +246,3 @@ int tetherModule::initializeDependencyTable(void) {
 
   return 1;
 }
-
-

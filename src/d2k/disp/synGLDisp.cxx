@@ -345,7 +345,6 @@ int synGLDisplay::saveFrame(const char *filename, int saveRange) {
     filename = fname;
   }
 
-  drawScene();
   glReadBuffer(GL_BACK);
   
   if (xsize > bufX) {

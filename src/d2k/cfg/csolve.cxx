@@ -2091,7 +2091,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
     } while (!satisfied); 
   }
 
-  verifyForces();
+  //verifyForces();
 
   ////////////////////////////////////////
   // modify torque vector

@@ -87,6 +87,12 @@ class tetherModule : public componentJoint {
   virtual int activate(double l);
   virtual int deactivate(void);
   virtual int setAnchor(const triple &pt, int setLength = 1);
+
+  triple getBodyPt(void) { return reelBase->l->T(bodyPt); }
+  triple getTetherDirection(void) {
+    return normalize(anchorPt-getBodyPt());
+  }
+
 };
 
 #endif /* INCtether_h */

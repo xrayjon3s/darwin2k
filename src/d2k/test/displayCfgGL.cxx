@@ -328,7 +328,7 @@ void main(int argc, char *argv[]) {
     cfg->updateState();
     printComponents(cfg);
     printLimits(cfg);
-  
+    logPrintf("cfg mass: %.3f\n", cfg->computeMass());
     cfg->updatePose(quaternion(0), triple(i*4, 0, 0));
   }
   initCfgGUI(argc, argv, 
