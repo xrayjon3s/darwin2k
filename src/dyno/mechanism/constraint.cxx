@@ -1499,6 +1499,7 @@ rollingContact::rollingContact(link *L,
 {
   rotCenter = RotCenter;
   rotOmega = RotOmega;
+  cDotTol = 1e-3;
 }
 
 
@@ -1509,6 +1510,16 @@ int rollingContact::setDynamicValues(void) {
   frictionContact::setDynamicValues();
   centripetalAcc -= n * (n*wheelCA);
   return 1;
+}
+
+int rollingContact::eval(int onlyConst) {
+  int retval = frictionContact::eval(onlyConst);
+  triple rad = xworld - rotCenter;
+  triple wheelCA = rotOmega ^ (rotOmega ^ rad);
+
+  Cdot(0) -= n * (rotOmega ^ rad);
+
+  return retval;
 }
 
 

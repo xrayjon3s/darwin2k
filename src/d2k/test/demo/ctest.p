@@ -6,14 +6,14 @@ int addStaticJointFriction = 0;
 int addDynamicJointFriction = 1;
 int addRigidConstraint = 1;
 
-int solverVerboseLevel = 0;
+int solverVerboseLevel = 1;
 int componentVerboseLevel = 1;
 int constraintVerboseLevel = 1;
 int dynamicVerboseLevel = 0;
 int svdVerboseLevel = 0;
 
 double displayDt = 0.03; /* was 0.03 */
-double endTimer = 0.1;
+double endTimer = 10.0;
 
 double initQR = 0.7071;
 double initQI = 0.7071;

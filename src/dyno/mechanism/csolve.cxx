@@ -314,6 +314,12 @@ int constraintSolver::computeImpulse(void) {
       if (c->needsImpulse(j)) {
 	ignored[c->findex+j] = 0;
 	applyImpulse = 1;
+	if (verboseLevel >= SO_DEBUG) {
+	  logPrintf("constraint %s (findex = %d), dim %d needs impulse\n",
+		    c->className(), c->findex, j);
+	  logPrintf("  ");
+	  PRINT_VECTOR(c->Cdot);
+	}
       } else ignored[c->findex+j] = 1;
     }
   }

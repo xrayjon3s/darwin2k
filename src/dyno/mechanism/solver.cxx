@@ -435,7 +435,7 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
 
     // check timer stuff
     tcr = nextTimerUpdate - currentTime;
-    if (tcr <= lastDt + minDt) {
+    if (tcr > 0 && tcr <= lastDt + minDt) {
       if (tcr < smallDt) {
 	// we'll have to call ds->checkTimers() after first step
 	checkTimers = 1;

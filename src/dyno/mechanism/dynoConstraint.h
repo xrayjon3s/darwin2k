@@ -1126,7 +1126,7 @@ public:
   DECLARE_PARENT_CLASS(frictionContact);
   
   /// constructor
-  rollingContact(void) : frictionContact() {};
+  rollingContact(void) : frictionContact() { cDotTol = 1e-3; };
 
   /** constructor.  arguments are the same as those for the frictionContact
    * constructor with the addition of rotCenter and rotOmega, the
@@ -1138,6 +1138,7 @@ public:
 	       double tol);
 
   int setDynamicValues(void);
+  int eval(int onlyConst);
 };
 
 //######################################################################
