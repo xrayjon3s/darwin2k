@@ -23,7 +23,7 @@ doc++:
 	mkdir $(DYNO_HTMLBUILDDIR)
 	doc++ -f --dir=$(DYNO_HTMLBUILDDIR) --html -I $(DYNO_DOCFILELIST)
 
-dist-hook:
+dist-hook: doc++
 	find $(srcdir) \( -name core -o -name spew \) -exec rm {} \;
 	find $(distdir) \( -name core -o -name spew \) -exec rm {} \;
 	mkdir $(distdir)/p
