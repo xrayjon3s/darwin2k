@@ -168,8 +168,8 @@ STUB_OBJS = synTypesStub
 
 OBJS =	synDB\
 	builtInSynTypes\
-	comp.tab\
-        comp.lex\
+        comp_grammar\
+	comp_lexer\
         componentDB\
 	parseCfg
 
@@ -218,11 +218,12 @@ TEST_OBJS = compTest
 #nstallBinary(compTest,TEST_OBJS,LIBS,TEST_LIBS,irix62)
 #nstallBinary(compTest,TEST_OBJS,LIBS,TEST_LIBS,irix64)
 
-comp.tab.cxx: comp.y
-	bison -d comp.y -b comp -p compDB 
-	mv comp.tab.c comp.tab.cxx
+comp_grammar.cxx: comp_grammar.yxx
+	bison -d comp_grammar.yxx -b comp -p compDB 
+	mv comp.tab.c comp_grammar.cxx
+	mv comp.tab.h comp_grammar.h
 
-comp.lex.cxx: comp.l comp.tab.h 
-	flex -PcompDB -ocomp.lex.cxx comp.l
+comp_lexer.cxx: comp_lexer.lxx comp_grammar.h
+	flex -PcompDB -ocomp_lexer.cxx comp_lexer.lxx
 
 

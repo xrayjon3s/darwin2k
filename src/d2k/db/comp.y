@@ -1,7 +1,6 @@
 %{ 
 #include <systemIncs.h>
 #include <ptrList.h>
-#include <ptrHash.h>
 #include <synDB.h> 
 
 extern void exit(int);

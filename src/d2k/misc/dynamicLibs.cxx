@@ -8,9 +8,13 @@ int loadDynamicLib(const char *lib, char *funcName) {
   void *handle;
   int (*init)(void);
   char *error;
-  
+
+#ifdef D2KMODULEDIR  
   snprintf (fullpath, 1024, "%s/%s", D2KMODULEDIR, lib);
   printf("loading %s (%s)\n", lib, fullpath);
+#else
+  strncpy(fullpath, lib, 1024);
+#endif
 
   handle = dlopen(fullpath, RTLD_NOW);
   if (!handle) {
