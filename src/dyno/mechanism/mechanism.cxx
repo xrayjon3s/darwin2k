@@ -1194,7 +1194,6 @@ int mechanism::setDynamicValues(void) {
 
   if (root) {
     root->setDynamicValues();
-    root->setDynamicValues();
   }
 
   for (i = 0; i < numJoints(); i++) {
@@ -1228,6 +1227,10 @@ int mechanism::setDirtyFlags(void) {
   if (baseType != FIXED_BASE) {
     if (xDotDot) xDotDot->setDirtyFlag();
     if (omegaDot) omegaDot->setDirtyFlag();
+    if (root && root->FS) {
+      root->FS->setDirtyFlag();
+      root->NS->setDirtyFlag();
+    }
   }
 
   for (i = 0; i < numJoints(); i++) {
@@ -1260,15 +1263,14 @@ int mechanism::updateFlags(void) {
   if (baseType != FIXED_BASE) {
     if (xDotDot) xDotDot->updateFlags();
     if (omegaDot) omegaDot->updateFlags();
+    if (root && root->FS) {
+      root->FS->updateFlags();
+      root->NS->updateFlags();
+    }
   }
 
   for (i = 0; i < numJoints(); i++) {
     getJoint(i)->updateFlags();
-  }
-
-  if (root) {
-    root->vcDotS->updateFlags();
-    root->omegaDotS->updateFlags();
   }
 
   for (i = 0; i < bconstraints->n; i++) {
@@ -1280,6 +1282,36 @@ int mechanism::updateFlags(void) {
 
   for (i = 0; i < numChildren(); i++) {
     getChild(i)->updateFlags();
+  }
+
+  return 1;
+}
+
+int mechanism::resizeEquations(int newSize) {
+  int i;
+
+  if (baseType != FIXED_BASE) {
+    if (xDotDot) xDotDot->resize(newSize+1);
+    if (omegaDot) omegaDot->resize(newSize+1);
+    if (root && root->FS) {
+      root->FS->resize(newSize+1);
+      root->NS->resize(newSize+1);
+    }
+  }
+
+  for (i = 0; i < numJoints(); i++) {
+    getJoint(i)->resizeEquations(newSize);
+  }
+
+  for (i = 0; i < bconstraints->n; i++) {
+    getBConstraint(i)->resize(newSize);
+  }
+  for (i = 0; i < uconstraints->n; i++) {
+    getUConstraint(i)->resize(newSize);
+  }
+
+  for (i = 0; i < numChildren(); i++) {
+    getChild(i)->resizeEquations(newSize);
   }
 
   return 1;

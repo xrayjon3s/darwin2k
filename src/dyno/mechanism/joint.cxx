@@ -439,8 +439,7 @@ int joint::setDynamicValues(void) {
     break;
   }
   
-  
-  l1->setDynamicValues();
+  return l1->setDynamicValues();
 }
 
 int joint::allocateEquations(int size) {

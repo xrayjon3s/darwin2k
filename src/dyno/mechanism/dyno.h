@@ -589,10 +589,7 @@ protected:
   int allocateEquations(int size);
   int freeEquations(void);
   int createEquations(void);
-  int resizeEquations(int newSize);
   int evaluateEquations(int onlyConst = 0);
-  int updateFlags(void);
-  int setDirtyFlags(void);
   int setDynamicValues(void);
 };
 
@@ -726,6 +723,7 @@ protected:
   int allocateMatrices(void);
   int freeMatrices(void);
   int allocateEquations(void);
+  int resizeEquations(int newSize);
   int freeEquations(void);
   int createEquations(void);
   int setDynamicValues(void);

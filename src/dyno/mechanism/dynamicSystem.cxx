@@ -10,7 +10,14 @@ dynamicSystem::dynamicSystem(void) {
 }
 
 dynamicSystem::~dynamicSystem(void) {
-  // FINISH
+  int i;
+
+  for (i = 0; i < mechs->n; i++) {
+    delete getMech(i);
+  }
+
+  delete mechs;
+  delete parentMechs;
 }
 
 int dynamicSystem::addMechanism(mechanism *mech) {

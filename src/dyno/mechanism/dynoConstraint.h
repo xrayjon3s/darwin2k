@@ -107,7 +107,7 @@ public:
   int eindex;           // starting index in eq constraint (h) vector
   int iindex;           // starting index in ineq constraint (g) vector
   int fdindex;          // starting index in fd (donlp force vector)
-  int active;           // whether the constraint is active
+  int active;           // indicates whether constraint is active
   double kp;
   double kv;
 

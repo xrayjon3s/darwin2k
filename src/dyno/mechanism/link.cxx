@@ -830,25 +830,14 @@ int link::createEquations(void) {
 
 int link::setDynamicValues(void) {
   int i;
+  int retval = 1;
 
   inertialGunk = omega ^ (I*omega);
 
   for (i = 0; i < joints->n; i++) {
-    getJoint(i)->setDynamicValues();
+    retval &= getJoint(i)->setDynamicValues();
   }
+
+  return retval;
 }
-
-int link::setDirtyFlags(void) {
-  // FINISH
-}
-
-int link::updateFlags(void) {
-  // FINISH
-}
-
-int link::resizeEquations(int newSize) {
-  // FINISH
-}
-
-
 

@@ -1,4 +1,9 @@
 ----------------------------------------------------------------------
+constraints
+- constraints should automagically handle adding/removing themselves
+ (in a class-specific way) to dynamicSystems & mechanisms.
+
+----------------------------------------------------------------------
 solver
 - need to sync statesize when mechanisms split/join
 
@@ -17,12 +22,11 @@ dynamicSystem
 
 ----------------------------------------------------------------------
 - for links, joints, mechs, check that the following methods get every sval:
-  - setDirtyFlags
-  - updateFlags
-  - setDynamicValues
-  - resize
-  - createEquations
+  - setDirtyFlags * source looks OK
+  - updateFlags * source looks OK
+  - setDynamicValues * source looks OK
+  - resize * source looks OK
+  - createEquations * source looks OK
 
-Some things seem to be done recursively, while others are enumerated.
-- should use enumerated wherever possible, while taking advantage of
-  s-val automatic recursion
+
+
