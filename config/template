@@ -1,9 +1,0 @@
-.KEEP_STATE:
-#include <specificParameters>
-#include <specificRules>
-#include <genericMacros>
-#include INCLUDE_IMAKEFILE
-
-#include <genericTargets>
-#include <specificTargets>
-

@@ -1,8 +1,0 @@
-lin_compiler = /usr/bin/gcc
-lin_c++_compiler = /usr/bin/g++
-lin_linker   = /usr/bin/g++
-lin_ar       = /usr/bin/ar -rv
-lin_ranlib   = /usr/bin/ranlib
-lin_cflags   = -DLINUX -Dx86 -fno-strength-reduce $(X86_ARCH_FLAGS)
-lin_lflags   = -rdynamic
-lin_ldshared = /usr/bin/ld -shared -export-dynamic

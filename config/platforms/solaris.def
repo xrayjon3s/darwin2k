@@ -1,8 +1,0 @@
-solaris_compiler = /opt/SUNWspro/bin/cc
-solaris_c++_compiler =  /opt/SUNWspro/bin/CC
-solaris_linker   = /opt/SUNWspro/bin/CC
-solaris_ar       = ar -rv
-solaris_ranlib   = ranlib
-solaris_cflags   = -DSOLARIS 
-solaris_lflags   = 
-solaris_ldshared = /opt/SUNWspro/bin/ld -shared 

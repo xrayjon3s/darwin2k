@@ -1,8 +1,0 @@
-irix64_compiler = /usr/bin/cc
-irix64_c++_compiler = /usr/bin/CC
-irix64_linker   = /usr/bin/CC
-irix64_ar       = /usr/bin/ar -rv
-irix64_ranlib   = /usr/bin/true
-irix64_cflags   = -DIRIX64 -DSGI
-irix64_lflags   = 
-irix64_ldshared = /usr/bin/ld -shared 
