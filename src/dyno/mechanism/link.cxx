@@ -325,12 +325,75 @@ void link::createGeometryFromParts(void) {
       }
     }
   }
+}
 
+int link::computeInertialsVolInt(void) {
+  int i;
+  matrix polyI(3, 3);
+  triple polyCom;
+  double polyMass;
+
+  Ibody = 0;
+  com = 0;
+  mass = 0;
+
+  // compute poly inertial props relative to (0, 0, 0) and sum them
+  for (i = 0; i < mpolyList->n; i++) {
+    mpoly *mp = (mpoly *)(mpolyList->list[i]);
+    ::computeInertialsVolInt(mp, polyMass, polyCom, polyI, 0);
+    mass += polyMass;
+    com += polyCom*polyMass;
+    Ibody += polyI;
+  }
+
+  // compute the new com
+  com /= mass;
+
+  // whip out that Parallel Axis Theorem to fix things up now
+  // that we know the com
+  Ibody(0, 0) -= mass*(com(1)*com(1) + com(2)*com(2));
+  Ibody(1, 1) -= mass*(com(0)*com(0) + com(2)*com(2));
+  Ibody(2, 2) -= mass*(com(0)*com(0) + com(1)*com(1));
+
+  Ibody(0, 1) += mass*com(0)*com(1);
+  Ibody(0, 2) += mass*com(0)*com(2);
+  Ibody(1, 2) += mass*com(1)*com(2);
+
+  Ibody(1, 0) = Ibody(0, 1);
+  Ibody(2, 0) = Ibody(0, 2);
+  Ibody(2, 1) = Ibody(1, 2);
+
+  if (!inverse(IbodyInv, Ibody)) {
+    logError("couldn't invert Ibody in link::computeInertials.");
+    LPRINT_MATRIX(Ibody);
+    IbodyInv.makeIdentity();
+    IbodyInv *= 1e6;
+    if (mass < 1e-6) mass = 1e-6;
+  }
 }
 
 int link::processPolyGeometry(void) {
-  computeInertials();
+  int i;
 
+  for (i = 0; i < numPolys(); i++) {
+    getMPoly(i)->process();
+  }
+
+  computeInertialsVolInt();
+#if 0
+  logPrintf("Inertials from volInt:\n");
+  logPrintf("mass: %.3f\n", mass);
+  PRINT_TRIPLE(com);
+  PRINT_MATRIX(Ibody);
+  PRINT_MATRIX(IbodyInv);
+
+  computeInertials();
+  logPrintf("Inertials from sampling:\n");
+  logPrintf("mass: %.3f\n", mass);
+  PRINT_TRIPLE(com);
+  PRINT_MATRIX(Ibody);
+  PRINT_MATRIX(IbodyInv);
+#endif
   if (bpolyList) {
     for (int i = 0; i < bpolyList->n; i++) {
       getBPoly(i)->process();
@@ -529,10 +592,8 @@ int link::computeInertials(void) {
   int i;
 
   bzero(Ibody.elem(), 9*sizeof(double));
-
-  for (i = 0; i < numPolys(); i++) {
-    getMPoly(i)->process();
-  }
+  com = 0;
+  mass = 0;
 
   computePolyGridSize(mpolyList, ncells, min, max, cellDim);
   cellArea = cellDim[0]*cellDim[1];

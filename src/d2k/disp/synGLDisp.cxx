@@ -211,7 +211,7 @@ void synGLDisplay::setUpScene(void) {
   xsize = w;
   ysize = h;
   glViewport(0,0, w, h); 
-  glEnable(GL_CULL_FACE); 
+  glEnable(GL_FRONT_FACE); 
   //glEnable( GL_LINE_SMOOTH ); 
   glEnable(GL_DEPTH_TEST);
   glDepthFunc(GL_LESS);

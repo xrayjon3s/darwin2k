@@ -24,12 +24,27 @@
 #pragma hdrstop
 
 int polyhedronFace::process(mpoly *MP) {
+  int i;
   mp = MP;
   
   // compute plane equation
   triple v1 = mp->pts[indices[2]] - mp->pts[indices[1]];
   triple v2 = mp->pts[indices[0]] - mp->pts[indices[1]];
-  n = normalize(v1 ^ v2);
+  n = v1 ^ v2;
+  for (i = 0; abs(n) < 1e-9 && i < npts-2; i++) {
+    v1 = mp->pts[indices[i+2]] - mp->pts[indices[i+1]];
+    v2 = mp->pts[indices[i]] - mp->pts[indices[i+1]];
+    n = v1 ^ v2;
+  }
+  if (i >= npts-2) {
+#if 0
+    logWarning("polyhedronFace::process");
+    logPrintf("  surface normal has 0 length.\n");
+#endif
+    n = triple(0, 0, 1);
+    return 1;
+  }
+  n.normalize();
   d = mp->pts[indices[0]] * n;
 
   min = max = mp->pts[indices[0]];

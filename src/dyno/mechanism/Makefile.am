@@ -1,5 +1,6 @@
 d2klib_LIBRARIES = libdyno.a
 libdyno_a_SOURCES = \
+	volInt.cxx\
 	constraint.cxx\
 	contactor.cxx\
 	link.cxx\

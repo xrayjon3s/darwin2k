@@ -1182,6 +1182,7 @@ protected:
   void createGeometryFromParts();
   void groupOwnerSegments(void);
   int computeInertials(void);
+  int computeInertialsVolInt(void);
 
   int allocateEquations(int size);
   int freeEquations(void);
@@ -2099,6 +2100,11 @@ public:
 
 
 void computeWorldspaceInertia(matrix &r, matrix &I, matrix &Ibody);
+
+// in volInt.cxx
+int computeInertialsVolInt(mpoly *p, double &mass,
+			   triple &com, matrix &Ibody,
+			   int translateToCom = 1);
 
 inline triple part::convertToWorldCoords(const triple &partCoord) {
   return l->T(convertToLinkCoords(partCoord));

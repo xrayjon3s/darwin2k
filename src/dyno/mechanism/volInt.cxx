@@ -37,6 +37,8 @@
 	                product terms to center of mass frame.  Changes 
 			confined to function main().  Thanks to 
 			Chris Hecker.
+
+         8 March 2001   Converted to dyno data structures by Chris Leger
 */
 
 
@@ -44,16 +46,13 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#include "dynoLocal.h"
 
 /*
    ============================================================================
    constants
    ============================================================================
 */
-
-#define MAX_VERTS 100     /* maximum number of polyhedral vertices */
-#define MAX_FACES 100     /* maximum number of polyhedral faces */
-#define MAX_POLYGON_SZ 10 /* maximum number of verts per polygonal face */
 
 #define X 0
 #define Y 1
@@ -67,27 +66,6 @@
 
 #define SQR(x) ((x)*(x))
 #define CUBE(x) ((x)*(x)*(x))
-
-/*
-   ============================================================================
-   data structures
-   ============================================================================
-*/
-
-typedef struct {
-  int numVerts;
-  double norm[3];
-  double w;
-  int verts[MAX_POLYGON_SZ];
-  struct polyhedron *poly;
-} FACE;
-
-typedef struct polyhedron {
-  int numVerts, numFaces;
-  double verts[MAX_VERTS][3];
-  FACE faces[MAX_FACES];
-} POLYHEDRON;
-
 
 /*
    ============================================================================
@@ -111,72 +89,13 @@ static double T0, T1[3], T2[3], TP[3];
 
 /*
    ============================================================================
-   read in a polyhedron
-   ============================================================================
-*/
-
-void readPolyhedron(char *name, POLYHEDRON *p)
-{
-  FILE *fp;
-  char line[200], *c;
-  int i, j, n;
-  double dx1, dy1, dz1, dx2, dy2, dz2, nx, ny, nz, len;
-  FACE *f;
-
-  
-  if (!(fp = fopen(name, "r"))) {
-    printf("i/o error\n");
-    exit(1);
-  }
-  
-  fscanf(fp, "%d", &p->numVerts);
-  printf("Reading in %d vertices\n", p->numVerts);
-  for (i = 0; i < p->numVerts; i++)
-    fscanf(fp, "%lf %lf %lf", 
-	   &p->verts[i][X], &p->verts[i][Y], &p->verts[i][Z]);
-
-  fscanf(fp, "%d", &p->numFaces);
-  printf("Reading in %d faces\n", p->numFaces);
-  for (i = 0; i < p->numFaces; i++) {
-    f = &p->faces[i];
-    f->poly = p;
-    fscanf(fp, "%d", &f->numVerts);
-    for (j = 0; j < f->numVerts; j++) fscanf(fp, "%d", &f->verts[j]);
-
-    /* compute face normal and offset w from first 3 vertices */
-    dx1 = p->verts[f->verts[1]][X] - p->verts[f->verts[0]][X];
-    dy1 = p->verts[f->verts[1]][Y] - p->verts[f->verts[0]][Y];
-    dz1 = p->verts[f->verts[1]][Z] - p->verts[f->verts[0]][Z];
-    dx2 = p->verts[f->verts[2]][X] - p->verts[f->verts[1]][X];
-    dy2 = p->verts[f->verts[2]][Y] - p->verts[f->verts[1]][Y];
-    dz2 = p->verts[f->verts[2]][Z] - p->verts[f->verts[1]][Z];
-    nx = dy1 * dz2 - dy2 * dz1;
-    ny = dz1 * dx2 - dz2 * dx1;
-    nz = dx1 * dy2 - dx2 * dy1;
-    len = sqrt(nx * nx + ny * ny + nz * nz);
-    f->norm[X] = nx / len;
-    f->norm[Y] = ny / len;
-    f->norm[Z] = nz / len;
-    f->w = - f->norm[X] * p->verts[f->verts[0]][X]
-           - f->norm[Y] * p->verts[f->verts[0]][Y]
-           - f->norm[Z] * p->verts[f->verts[0]][Z];
-
-  }
-
-  fclose(fp);
-
-}
-
-/*
-   ============================================================================
    compute mass properties
    ============================================================================
 */
 
 
 /* compute various integrations over projection of face */
-void compProjectionIntegrals(FACE *f)
-{
+void compProjectionIntegrals(polyhedronFace *f) {
   double a0, a1, da;
   double b0, b1, db;
   double a0_2, a0_3, a0_4, b0_2, b0_3, b0_4;
@@ -187,11 +106,11 @@ void compProjectionIntegrals(FACE *f)
 
   P1 = Pa = Pb = Paa = Pab = Pbb = Paaa = Paab = Pabb = Pbbb = 0.0;
 
-  for (i = 0; i < f->numVerts; i++) {
-    a0 = f->poly->verts[f->verts[i]][A];
-    b0 = f->poly->verts[f->verts[i]][B];
-    a1 = f->poly->verts[f->verts[(i+1) % f->numVerts]][A];
-    b1 = f->poly->verts[f->verts[(i+1) % f->numVerts]][B];
+  for (i = 0; i < f->npts; i++) {
+    a0 = f->mp->pts[f->indices[i]](A);
+    b0 = f->mp->pts[f->indices[i]](B);
+    a1 = f->mp->pts[f->indices[(i+1) % f->npts]](A);
+    b1 = f->mp->pts[f->indices[(i+1) % f->npts]](B);
     da = a1 - a0;
     db = b1 - b0;
     a0_2 = a0 * a0; a0_3 = a0_2 * a0; a0_4 = a0_3 * a0;
@@ -231,15 +150,14 @@ void compProjectionIntegrals(FACE *f)
   Pabb /= -60.0;
 }
 
-compFaceIntegrals(FACE *f)
-{
+void compFaceIntegrals(polyhedronFace *f) {
   double *n, w;
   double k1, k2, k3, k4;
 
   compProjectionIntegrals(f);
 
-  w = f->w;
-  n = f->norm;
+  w = -f->d;
+  n = f->n.v;
   k1 = 1 / n[C]; k2 = k1 * k1; k3 = k2 * k1; k4 = k3 * k1;
 
   Fa = k1 * Pa;
@@ -264,9 +182,11 @@ compFaceIntegrals(FACE *f)
 	 + w*(2*(n[A]*Paa + n[B]*Pab) + w*Pa));
 }
 
-void compVolumeIntegrals(POLYHEDRON *p)
-{
-  FACE *f;
+int volIntCnt = 0;
+int bkpt = -1;
+
+void compVolumeIntegrals(mpoly *p) {
+  polyhedronFace *f;
   double nx, ny, nz;
   int i;
 
@@ -274,13 +194,19 @@ void compVolumeIntegrals(POLYHEDRON *p)
      = T2[X] = T2[Y] = T2[Z] 
      = TP[X] = TP[Y] = TP[Z] = 0;
 
-  for (i = 0; i < p->numFaces; i++) {
+  for (i = 0; i < p->nfaces; i++) {
+    volIntCnt++;
+    if (volIntCnt > bkpt && bkpt > 0) {
+      logPrintf("at breakpoint\n");
+    }
+
 
     f = &p->faces[i];
+    if (abs(f->n) < 1e-6) continue;
 
-    nx = fabs(f->norm[X]);
-    ny = fabs(f->norm[Y]);
-    nz = fabs(f->norm[Z]);
+    nx = fabs(f->n(X));
+    ny = fabs(f->n(Y));
+    nz = fabs(f->n(Z));
     if (nx > ny && nx > nz) C = X;
     else C = (ny > nz) ? Y : Z;
     A = (C + 1) % 3;
@@ -288,17 +214,17 @@ void compVolumeIntegrals(POLYHEDRON *p)
 
     compFaceIntegrals(f);
 
-    T0 += f->norm[X] * ((A == X) ? Fa : ((B == X) ? Fb : Fc));
+    T0 += f->n(X) * ((A == X) ? Fa : ((B == X) ? Fb : Fc));
 
-    T1[A] += f->norm[A] * Faa;
-    T1[B] += f->norm[B] * Fbb;
-    T1[C] += f->norm[C] * Fcc;
-    T2[A] += f->norm[A] * Faaa;
-    T2[B] += f->norm[B] * Fbbb;
-    T2[C] += f->norm[C] * Fccc;
-    TP[A] += f->norm[A] * Faab;
-    TP[B] += f->norm[B] * Fbbc;
-    TP[C] += f->norm[C] * Fcca;
+    T1[A] += f->n(A) * Faa;
+    T1[B] += f->n(B) * Fbb;
+    T1[C] += f->n(C) * Fcc;
+    T2[A] += f->n(A) * Faaa;
+    T2[B] += f->n(B) * Fbbb;
+    T2[C] += f->n(C) * Fccc;
+    TP[A] += f->n(A) * Faab;
+    TP[B] += f->n(B) * Fbbc;
+    TP[C] += f->n(C) * Fcca;
   }
 
   T1[X] /= 2; T1[Y] /= 2; T1[Z] /= 2;
@@ -314,23 +240,13 @@ void compVolumeIntegrals(POLYHEDRON *p)
 */
 
 
-int main(int argc, char *argv[])
-{
-  POLYHEDRON p;
-  double density, mass;
-  double r[3];            /* center of mass */
-  double J[3][3];         /* inertia tensor */
+int computeInertialsVolInt(mpoly *mp, double &mass, 
+			   triple &com, matrix &Ibody,
+			   int translateToCom) {
+  compVolumeIntegrals(mp);
 
-  if (argc != 2) {
-    printf("usage:  %s <polyhedron geometry filename>\n", argv[0]);
-    exit(0);
-  }
-
-  readPolyhedron(argv[1], &p);
-
-  compVolumeIntegrals(&p);
-
-
+#if 0
+  printf("computeInertialsVolInt");
   printf("\nT1 =   %+20.6f\n\n", T0);
 
   printf("Tx =   %+20.6f\n", T1[X]);
@@ -344,37 +260,37 @@ int main(int argc, char *argv[])
   printf("Txy =  %+20.6f\n", TP[X]);
   printf("Tyz =  %+20.6f\n", TP[Y]);
   printf("Tzx =  %+20.6f\n\n", TP[Z]);
-
-  density = 1.0;  /* assume unit density */
-
-  mass = density * T0;
+#endif
+  mass = mp->density * T0;
 
   /* compute center of mass */
-  r[X] = T1[X] / T0;
-  r[Y] = T1[Y] / T0;
-  r[Z] = T1[Z] / T0;
+  com(X) = T1[X] / T0;
+  com(Y) = T1[Y] / T0;
+  com(Z) = T1[Z] / T0;
 
   /* compute inertia tensor */
-  J[X][X] = density * (T2[Y] + T2[Z]);
-  J[Y][Y] = density * (T2[Z] + T2[X]);
-  J[Z][Z] = density * (T2[X] + T2[Y]);
-  J[X][Y] = J[Y][X] = - density * TP[X];
-  J[Y][Z] = J[Z][Y] = - density * TP[Y];
-  J[Z][X] = J[X][Z] = - density * TP[Z];
+  Ibody(X, X) = mp->density * (T2[Y] + T2[Z]);
+  Ibody(Y, Y) = mp->density * (T2[Z] + T2[X]);
+  Ibody(Z, Z) = mp->density * (T2[X] + T2[Y]);
+  Ibody(X, Y) = Ibody(Y, X) = - mp->density * TP[X];
+  Ibody(Y, Z) = Ibody(Z, Y) = - mp->density * TP[Y];
+  Ibody(Z, X) = Ibody(X, Z) = - mp->density * TP[Z];
 
-  /* translate inertia tensor to center of mass */
-  J[X][X] -= mass * (r[Y]*r[Y] + r[Z]*r[Z]);
-  J[Y][Y] -= mass * (r[Z]*r[Z] + r[X]*r[X]);
-  J[Z][Z] -= mass * (r[X]*r[X] + r[Y]*r[Y]);
-  J[X][Y] = J[Y][X] += mass * r[X] * r[Y]; 
-  J[Y][Z] = J[Z][Y] += mass * r[Y] * r[Z]; 
-  J[Z][X] = J[X][Z] += mass * r[Z] * r[X]; 
+  if (translateToCom) {
+    /* translate inertia tensor to center of mass */
+    Ibody(X, X) -= mass * (com(Y)*com(Y) + com(Z)*com(Z));
+    Ibody(Y, Y) -= mass * (com(Z)*com(Z) + com(X)*com(X));
+    Ibody(Z, Z) -= mass * (com(X)*com(X) + com(Y)*com(Y));
+    Ibody(X, Y) = Ibody(Y, X) += mass * com(X) * com(Y); 
+    Ibody(Y, Z) = Ibody(Z, Y) += mass * com(Y) * com(Z); 
+    Ibody(Z, X) = Ibody(X, Z) += mass * com(Z) * com(X); 
+  }
 
-  printf("center of mass:  (%+12.6f,%+12.6f,%+12.6f)\n\n", r[X], r[Y], r[Z]);
+#if 0
+  logPrintf("mass: %f\n", mass);
+  PRINT_TRIPLE(com);
+  PRINT_MATRIX(Ibody);
+#endif
 
-  printf("inertia tensor with origin at c.o.m. :\n");
-  printf("%+15.6f  %+15.6f  %+15.6f\n", J[X][X], J[X][Y], J[X][Z]);
-  printf("%+15.6f  %+15.6f  %+15.6f\n", J[Y][X], J[Y][Y], J[Y][Z]);
-  printf("%+15.6f  %+15.6f  %+15.6f\n\n", J[Z][X], J[Z][Y], J[Z][Z]);
-  
+  return 1;
 }
