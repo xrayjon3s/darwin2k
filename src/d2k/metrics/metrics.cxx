@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: metrics.cxx,v 1.11 2002/02/02 06:58:13 xrayjones Exp $
+//   $Id: metrics.cxx,v 1.12 2003/01/08 23:48:46 xrayjones Exp $
 //
 // Change history:
 //   $Log: metrics.cxx,v $
+//   Revision 1.12  2003/01/08 23:48:46  xrayjones
+//   updating
+//
 //   Revision 1.11  2002/02/02 06:58:13  xrayjones
 //   *** empty log message ***
 //
@@ -675,7 +678,12 @@ void collisionMetric::evaluate(evaluator *ev) {
 
   if (!dc) return;
 
-  addVal(dc->cd->numCollisions, ev->ds->currentTime());
+  if (dc->cd->numCollisions < 0) {
+    logError("collisionMetric::evaluate");
+    logPrintf("bad numCollisions: %d\n", dc->cd->numCollisions);
+  } else {
+    addVal(dc->cd->numCollisions, ev->ds->currentTime());
+  }
 }
 
 void wheelSlippageMetric::reset(void) {
