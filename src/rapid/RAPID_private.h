@@ -17,8 +17,8 @@
   
   int build_hierarchy();
   
-  friend RAPID_Collide(double R1[3][3], double T1[3], 
-		       double s1, RAPID_model *RAPID_model1,
-		       double R2[3][3], double T2[3], 
-		       double s2, RAPID_model *RAPID_model2,
-		       int flag);
+  friend int RAPID_Collide(double R1[3][3], double T1[3], 
+			   double s1, RAPID_model *RAPID_model1,
+			   double R2[3][3], double T2[3], 
+			   double s2, RAPID_model *RAPID_model2,
+			   int flag);
