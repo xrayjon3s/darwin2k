@@ -23,7 +23,6 @@
 #define D2K_INTERNAL
 #include <pm.h>
 #include <synDB.h>
-#include <sys/time.h>
 #include <rtc.h>
 #include <parseCfg.h>
 #include <genOps.h>
@@ -42,6 +41,7 @@ int numEvaluators = 0;
 static FILE *bombFP = NULL;
 
 void resetTimer(void) {
+#if 0
   struct timeval tp;
 #ifdef GET_TIME_OF_DAY_TWO_ARGS
     gettimeofday(&tp, NULL);
@@ -49,9 +49,11 @@ void resetTimer(void) {
     gettimeofday(&tp);
 #endif
   startSecs = tp.tv_sec;
+#endif
 }
 
 int checkTimeout(void) {
+#if 0
   struct timeval tp;
 #ifdef GET_TIME_OF_DAY_TWO_ARGS
     gettimeofday(&tp, NULL);
@@ -59,6 +61,7 @@ int checkTimeout(void) {
     gettimeofday(&tp);
 #endif
   if (tp.tv_sec - startSecs > 60) return 1;
+#endif
   return 0;
 }
 

@@ -1,3 +1,5 @@
+- Fix broken time stuff - evcomm, evaluator, pmcomm, pmmain
+
 Small things:
 - Finalize switch from Imakefiles to autoconf/automake
 - automake/autoconf templates for application libraries

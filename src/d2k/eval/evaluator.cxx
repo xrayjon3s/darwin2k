@@ -25,7 +25,6 @@
 
 
 #include <time.h>
-#include <sys/time.h>
 #include <synDB.h>
 #include <matrixAux.h>
 #include <paramParser.h>
@@ -68,20 +67,18 @@ evaluator::~evaluator(void) {
 }
 
 void evaluator::resetTimer(void) {
+#if 0
   struct timeval tp;
-#ifdef LINUX
-  gettimeofday(&tp, NULL);
-#endif
-#ifdef SGI
-  gettimeofday(&tp);
-#endif
   startSecs = tp.tv_sec;
+#endif
 }
 
 int evaluator::checkTimeout(void) {
   if (usingDisplay() || maxRealtime < 0) return 0;
 
+#if 0
   struct timeval tp;
+
 #ifdef LINUX
   gettimeofday(&tp, NULL);
 #endif
@@ -89,6 +86,7 @@ int evaluator::checkTimeout(void) {
   gettimeofday(&tp);
 #endif
   if (tp.tv_sec - startSecs > maxRealtime) return 1;
+#endif
   return 0;
 }
 

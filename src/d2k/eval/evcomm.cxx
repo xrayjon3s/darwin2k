@@ -30,7 +30,6 @@ extern "C" {
 #include <parseCfg.h>
 #include <evcomm.h>
 #include <signal.h>
-#include <sys/time.h>
 
 static evaluationResult evalResultMsg;
 static evaluatorReadyMsgData evalReadyMsg;
@@ -67,7 +66,6 @@ void die(void) {
 
 int checkIdle(void) {
   int busy;
-  struct timeval tp;
   int dt;
 
   if (debug) return 0;
@@ -75,6 +73,8 @@ int checkIdle(void) {
   // 
   // if we recently checked the cpu status, don't bother re-checking
   //
+#if 0
+  struct timeval tp;
 #ifdef GET_TIME_OF_DAY_TWO_ARGS
   gettimeofday(&tp, NULL);
 #else
@@ -82,6 +82,7 @@ int checkIdle(void) {
 #endif
 
   dt = tp.tv_sec - lastCheckSecs;
+#endif
   if (lastCheckSecs > 0 && dt < 15 && dt > 0) {
     logPrintf("last checked status %d seconds ago.\n", dt);
     return 0;
@@ -91,12 +92,14 @@ int checkIdle(void) {
   // loop until system is idle or until we get a kill message
   //
   do {
+#if 0
 #ifdef GET_TIME_OF_DAY_TWO_ARGS
     gettimeofday(&tp, NULL);
 #else
     gettimeofday(&tp);
 #endif
     lastCheckSecs = tp.tv_sec;
+#endif
 
     logPrintf("checking system usage.\n");
     busy = system("bin/busy.pl");

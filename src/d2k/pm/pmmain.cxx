@@ -27,7 +27,6 @@
 #include <df.h>
 #include <req.h>
 #include <genOps.h>
-#include <sys/time.h>
 #include <unistd.h>
 
 extern int cfgsSent, resultsRecvd, mutationsApplied, numEvaluators;
@@ -45,10 +44,12 @@ void checkMessages(void *data) {
 }
 
 static void getTime(struct timeval *t) {
+#if 0
 #ifdef GET_TIME_OF_DAY_TWO_ARGS
   gettimeofday(t, NULL);
 #else
   gettimeofday(t);
+#endif
 #endif
 }
 
@@ -356,7 +357,9 @@ void initializeActiveMetrics(pmObject *obj) {
 
 void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
   double startTime;
+#if 0
   struct timeval tp;
+#endif
   int minFeasible;
   int lastReqAdvance = -1;
   char str[200];
@@ -399,8 +402,10 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
     writeScatterPlots(obj);
   }
 
+#if 0
   getTime(&tp);
   startTime = tp.tv_sec;
+#endif
   resetTimer();
 
   advLimit = 100*obj->params.popSize;
@@ -529,11 +534,13 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
       break;
     }
 
+#if 0
     getTime(&tp);
     if (tp.tv_sec - startTime > obj->params.runTime*3600) {
       printStatusMessage("Reached time limit.");
       break;
     }
+#endif
   }
 
   sendKillMessage();
@@ -543,8 +550,9 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
 
   logPrintf("Done.\n");
   logPrintf("Individuals: %d\n", obj->currentIndividual);
+#if 0
   logPrintf("time: %d secs\n", (int)(tp.tv_sec-startTime));
-
+#endif
   writeFitness(obj);
   writeScatterPlots(obj);
   closeFiles(obj);
