@@ -102,4 +102,4 @@ double kp = -2000;
 double muS = 0.6;
 double muD = 0.5;
 double tol = 0.008;
-char terrainFilename[80] = "rampPoly";
+char terrainFilename[80] = "randTerrain";
