@@ -23,9 +23,15 @@
 #ifndef INCreactionForce_h
 #define INCreactionForce_h
 
-#include <evComponent.h>
-#include <configuration.h>
-#include <path.h>
+#ifdef D2K_INTERNAL
+# include <evComponent.h>
+# include <configuration.h>
+# include <path.h>
+#else
+# include <darwin2k/evComponent.h>
+# include <darwin2k/configuration.h>
+# include <darwin2k/path.h>
+#endif
 
 //////////////////////////////////////////////////////////////////////
 //

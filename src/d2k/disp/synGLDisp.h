@@ -23,10 +23,16 @@
 #ifndef INCsynGLDisp_h
 #define INCsynGLDisp_h
 
-#include <ptrList.h>
-#include <synDisp.h>
 #include <forms.h>
-#include <synGLForm.h>
+#ifdef D2K_INTERNAL
+# include <ptrList.h>
+# include <synDisp.h>
+# include <synGLForm.h>
+#else
+# include <darwin2k/ptrList.h>
+# include <darwin2k/synDisp.h>
+# include <darwin2k/synGLForm.h>
+#endif
 
 class tmatrix;
 class link;

@@ -15,6 +15,7 @@
 /* Modified by Chris Leger for use with Darwin2k  */
 /**************************************************/
 
+#define D2K_INTERNAL
 #include <systemIncs.h>
 #include <mathClasses.h>
 #include "matsvd.h"

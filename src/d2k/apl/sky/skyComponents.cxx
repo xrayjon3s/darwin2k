@@ -1,3 +1,4 @@
+#define D2K_INTERNAL
 #include <globals.h>
 #include <mechanism.h>
 #include <skyComponents.h>

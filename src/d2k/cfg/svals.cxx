@@ -21,6 +21,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #pragma hdrstop
+#define D2K_INTERNAL
 #include <globals.h> 
 
 #include <ptrList.h>

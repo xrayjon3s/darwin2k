@@ -27,7 +27,11 @@ class configuration;
 class ptrHash;
 class paramParser;
 
-#include <pmComponent.h>
+#ifdef D2K_INTERNAL
+# include <pmComponent.h>
+#else
+# include <darwin2k/pmComponent.h>
+#endif
 
 //////////////////////////////////////////////////////////////////////
 //  cfgFilter - base class for filters

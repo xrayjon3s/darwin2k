@@ -416,7 +416,7 @@ public:
   // methods
   //////////////////////////////
   joint(connector *c1, connector *c2, int ID, jointType t,
-	int &error, synObject *Owner, svalCreationCallback cb);
+	int &error, synObject *Owner, svalCreationCallback cb = NULL);
   ~joint(void);
 
   virtual int swapLinks(void);

@@ -23,7 +23,11 @@
 #ifndef INClinkForce_h
 #define INClinkForce_h
 
-#include <mathClasses.h>
+#ifdef D2K_INTERNAL
+# include <mathClasses.h>
+#else
+# include <darwin2k/mathClasses.h>
+#endif
 
 class link;
 class joint;

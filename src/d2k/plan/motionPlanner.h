@@ -23,7 +23,11 @@
 #ifndef INCplan_h
 #define INCplan_h
 
-#include <evComponent.h>
+#ifdef D2K_INTERNAL
+# include <evComponent.h>
+#else
+# include <darwin2k/evComponent.h>
+#endif
 
 class BodySystem;
 class RigidBody;

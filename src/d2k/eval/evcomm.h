@@ -24,7 +24,11 @@
 #define INCevalComm_h
 
 class evaluator;
-#include <messages.h>
+#ifdef D2K_INTERNAL
+# include <messages.h>
+#else
+# include <darwin2k/messages.h>
+#endif
 
 int sendReadyMessage(evaluator *ev);
 void sendResultMessage(evaluator *ev);

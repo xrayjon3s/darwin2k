@@ -23,8 +23,13 @@
 #ifndef INCmetric_h
 #define INCmetric_h
 
-#include <ptrList.h>
-#include <synObject.h>
+#ifdef D2K_INTERNAL
+# include <ptrList.h>
+# include <synObject.h>
+#else
+# include <darwin2k/ptrList.h>
+# include <darwin2k/synObject.h>
+#endif
 
 class configuration;
 class evaluator;

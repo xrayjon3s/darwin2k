@@ -23,7 +23,11 @@
 #ifndef INCffEval_h
 #define INCffEval_h
 
-#include <pathEvaluator.h>
+#ifdef D2K_INTERNAL
+# include <pathEvaluator.h>
+#else
+# include <darwin2k/pathEvaluator.h>
+#endif
 
 class ffController;
 

@@ -23,7 +23,11 @@
 #ifndef INCsynIvDisp_h
 #define INCsynIvDisp_h
 
-#include <synDisp.h>
+#ifdef D2K_INTERNAL
+# include <synDisp.h>
+#else
+# include <darwin2k/synDisp.h>
+#endif
 
 
 #define link __IVLINK

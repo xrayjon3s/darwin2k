@@ -1,3 +1,4 @@
+#define D2K_INTERNAL
 #include <systemIncs.h>
 
 #define TINY 1.0e-20;

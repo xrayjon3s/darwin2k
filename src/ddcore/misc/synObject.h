@@ -23,7 +23,11 @@
 #ifndef INCsynObject_h
 #define INCsynObject_h
 
-#include <synMacros.h>
+#ifdef D2K_INTERNAL
+# include <synMacros.h>
+#else
+# include <darwin2k/synMacros.h>
+#endif
 
 class synObject {
 protected:

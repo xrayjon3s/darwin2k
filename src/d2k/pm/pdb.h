@@ -23,8 +23,13 @@
 #ifndef INCpdb_h
 #define INCpdb_h
 
-#include <ptrList.h>
-#include <configuration.h>
+#ifdef D2K_INTERNAL
+# include <ptrList.h>
+# include <configuration.h>
+#else
+# include <darwin2k/ptrList.h>
+# include <darwin2k/configuration.h>
+#endif
 
 class metricSelector;
 class metricSpecifierList;

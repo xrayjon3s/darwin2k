@@ -23,6 +23,7 @@
 #ifndef INCmodLocal_h
 #define INCmodLocal_h
 
+#define D2K_INTERNAL
 #include <globals.h>
 
 #include <configuration.h>

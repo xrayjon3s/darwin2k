@@ -23,6 +23,7 @@
 #ifndef INCstacklocal_h
 #define INCstacklocal_h
 
+#define D2K_INTERNAL
 #include <globals.h>
 
 

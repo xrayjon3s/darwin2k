@@ -59,7 +59,8 @@ assembly *makeElbowJoint(synObject *owner, double w, double h, double l,
 			 double density, const float *color1,
 			 const float *color2);
 part *makeBoxBeam(double len, double iw, double ow, double ih, double oh,
-		  double density, int addLowDetail, const float *color);
+		  double density, int addBounding, 
+		  const float *color);
 assembly *makeTelescopingBeam(synObject *owner, 
 			      double l1, double l2,
 			      double ow, double wt, 

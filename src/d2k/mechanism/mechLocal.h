@@ -23,6 +23,7 @@
 #ifndef INCmechLocal_h
 #define INCmechLocal_h
 
+#define D2K_INTERNAL
 #include <globals.h>
 
 #include <mechanism.h>

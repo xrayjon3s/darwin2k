@@ -23,7 +23,11 @@
 #ifndef INCcomponentDB_h
 #define INCcomponentDB_h
 
-#include <ptrList.h>
+#ifdef D2K_INTERNAL
+# include <ptrList.h>
+#else
+# include <darwin2k/ptrList.h>
+#endif
 
 class ptrHash;
 class symbolTableEntry;

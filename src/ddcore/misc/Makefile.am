@@ -7,5 +7,5 @@ d2klib_LIBRARIES = libddmisc.a
 libddmisc_a_SOURCES = \
  images.cxx log.cxx parse.cxx ptrHash.cxx ptrList.cxx ddglobals.cxx
 
-INCLUDES=-I$(top_srcdir)/src/d2k/db/ \
+INCLUDES= -I$(top_srcdir)/src/d2k/db/ \
  -I$(top_srcdir)/src/ddcore/matrix/

@@ -16,6 +16,9 @@ AC_PATH_XTRA
 D2K_X_LIBS="$X_PRE_LIBS $X_LIBS -lX11 $X_EXTRA_LIBS"
 D2K_X_CPPFLAGS="$X_CFLAGS"
 
+dnl check for some header files
+AC_CHECK_HEADERS(string.h bstring.h)
+
 dnl macros AC_PATH_GL and AC_PATH_GLU are defined in acinclude.m4
 AC_PATH_GL
 AC_PATH_GLU
@@ -73,17 +76,25 @@ fi
 D2KMODULEDIR=`echo $d2kmoduledir | sed -e 's|${exec_prefix}|'"$D2KPREFIX"'|'`
 AC_DEFINE_UNQUOTED(D2KMODULEDIR, "$D2KMODULEDIR",
           Where shared libraries will be installed)
+
 # Directory for installing D2K libraries
 d2klibdir=$libdir/darwin2k
 AC_SUBST(d2klibdir)
+
 # Directory for installing D2K include files
 d2kincludedir=$includedir/darwin2k
 AC_SUBST(d2kincludedir)
+
 # Directory for installing D2K bin files
 D2KBINDIR=`echo $bindir | sed -e 's|${exec_prefix}|'"$D2KPREFIX"'|'`
 AC_SUBST(D2KBINDIR)
 
-AC_OUTPUT([Makefile
+# Directory for installing D2K data files
+d2kdatadir=`echo $datadir | sed -e 's|${exec_prefix}|'"$D2KPREFIX"'|'`
+AC_SUBST(d2kdatadir)
+
+AC_OUTPUT([darwin2k-config
+ Makefile
  src/Makefile
  src/ddcore/Makefile
  src/ddcore/matrix/Makefile

@@ -1,3 +1,4 @@
+#define D2K_INTERNAL
 #include <systemIncs.h>
 #include <paramParser.h>
 

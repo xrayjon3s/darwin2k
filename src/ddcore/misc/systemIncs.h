@@ -23,32 +23,33 @@
 #ifndef INCsystemIncs_h
 #define INCsystemIncs_h
 
-/* SGI-specific headers */
-#ifdef SGI
-#include <stdio.h>
-#include <stdlib.h>
-#include <math.h>
-#include <strings.h>
-#include <bstring.h>
-#endif
-
-/* LINUX-specific headers */
-#ifdef linux
-#include <stdio.h>
-#include <stdlib.h>
-#include <math.h>
-#include <string.h>
-#include <strings.h>
-#define GET_TIME_OF_DAY_TWO_ARGS
-#endif
-
 #ifdef HAVE_CONFIG_H
 # include <config.h>
 #endif
+/* LINUX-specific headers */
+#ifdef linux
+#define GET_TIME_OF_DAY_TWO_ARGS
+#endif
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#include <strings.h>
+#ifdef HAVE_STRING_H
+# include <string.h>
+#endif
+#ifdef HAVE_BSTRING_H
+# include <bstring.h>
+#endif
 
 /* ddcore headers and #defines - all platforms */
-#include <log.h>
-#include <ddglobals.h>
+#ifdef D2K_INTERNAL
+# include <log.h>
+# include <ddglobals.h>
+#else
+# include <darwin2k/log.h>
+# include <darwin2k/ddglobals.h>
+#endif
 
 #define RAD2DEG (180.0/M_PI)
 #define DEG2RAD (M_PI/180.0)

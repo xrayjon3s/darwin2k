@@ -23,7 +23,11 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <components.h>
+#ifdef D2K_INTERNAL
+# include <components.h>
+#else
+# include <darwin2k/components.h>
+#endif
 
 class componentJoint : public jointModule {
 public:

@@ -23,8 +23,13 @@
 #ifndef INCcontroller_h
 #define INCcontroller_h
 
-#include <mathClasses.h>
-#include <evComponent.h>
+#ifdef D2K_INTERNAL
+# include <mathClasses.h>
+# include <evComponent.h>
+#else
+# include <darwin2k/mathClasses.h>
+# include <darwin2k/evComponent.h>
+#endif
 
 class configuration;
 class ptrList;

@@ -20,6 +20,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
+#define D2K_INTERNAL
 #include <globals.h> 
 #include <configuration.h>
 #include <mathClasses.h>

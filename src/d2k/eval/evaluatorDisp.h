@@ -24,7 +24,11 @@
 #define INCevaluatorDisp_h
 
 #include <forms.h>
-#include <evaluatorGUI.h>
+#ifdef D2K_INTERNAL
+# include <evaluatorGUI.h>
+#else
+# include <darwin2k/evaluatorGUI.h>
+#endif
 
 class evalDisplayGUI {
 public:

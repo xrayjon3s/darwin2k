@@ -3,6 +3,7 @@ class dfExpr;
 class dfStatement;
 class ptrList;
 
+#define D2K_INTERNAL
 #include <stdlib.h>
 
 #include "df_grammar.h"

@@ -23,6 +23,7 @@
 #ifndef INCevlocal_h
 #define INCevlocal_h
 
+#define D2K_INTERNAL
 #include <globals.h>
 
 

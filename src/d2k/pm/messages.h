@@ -23,7 +23,11 @@
 #ifndef INCmessages_h
 #define INCmessages_h
 
-#include <metric.h>
+#ifdef D2K_INTERNAL
+# include <metric.h>
+#else
+# include <darwin2k/metric.h>
+#endif
 
 #define PM_NAME "populationManager"
 

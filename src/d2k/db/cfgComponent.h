@@ -23,7 +23,11 @@
 #ifndef INCcfgComponent_h
 #define INCcfgComponent_h
 
-#include <synObject.h>
+#ifdef D2K_INTERNAL
+# include <synObject.h>
+#else
+# include <darwin2k/synObject.h>
+#endif
 
 class ptrList;
 class paramParser;

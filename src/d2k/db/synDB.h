@@ -23,8 +23,13 @@
 #ifndef INCsynDB_h
 #define INCsynDB_h
 
-#include <synObject.h>
-#include <ptrList.h>
+#ifdef D2K_INTERNAL
+# include <synObject.h>
+# include <ptrList.h>
+#else
+# include <darwin2k/synObject.h>
+# include <darwin2k/ptrList.h>
+#endif
 
 class dbClassEntry {
 public:
@@ -118,7 +123,11 @@ DECLARE_DB_TYPE(obstacle3, Obstacle3, OBSTACLE3);
 DECLARE_DB_TYPE(evComponent, EvComponent, EV_COMPONENT);
 DECLARE_DB_TYPE(pmComponent, PmComponent, PM_COMPONENT);
 
-#include <componentDB.h>
+#ifdef D2K_INTERNAL
+# include <componentDB.h>
+#else
+# include <darwin2k/componentDB.h>
+#endif
 
 inline void dbClassList::addType(classNameFP name, 
 				 classConstructorFP constructor,

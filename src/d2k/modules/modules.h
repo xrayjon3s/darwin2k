@@ -24,12 +24,21 @@
 #define INCmodules_h
 
 
-#include <links.h>
-#include <joints.h>
-#include <componentJoints.h>
-#include <bases.h>
-#include <tools.h>
-#include <locomotion.h>
+#ifdef D2K_INTERNAL
+# include <links.h>
+# include <joints.h>
+# include <componentJoints.h>
+# include <bases.h>
+# include <tools.h>
+# include <locomotion.h>
+#else
+# include <darwin2k/links.h>
+# include <darwin2k/joints.h>
+# include <darwin2k/componentJoints.h>
+# include <darwin2k/bases.h>
+# include <darwin2k/tools.h>
+# include <darwin2k/locomotion.h>
+#endif
 
 
 #endif /* INCmodules_h */

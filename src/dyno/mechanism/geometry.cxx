@@ -239,7 +239,7 @@ mpoly *makePrismFromPoints(triple *pts) {
 
 part *createDiscPart(double radius, double thickness, double density,
 		     int numFacets, const float *color,
-		     int includeLowDetail) {
+		     int includeBounding) {
   int i;
   double theta;
 
@@ -302,7 +302,7 @@ part *createDiscPart(double radius, double thickness, double density,
   ////////////////////////////////////////	
   // do low detail stuff - no sides
   ////////////////////////////////////////	
-  if (includeLowDetail) {
+  if (includeBounding) {
     poly = new mpoly;
     vert = new triple[numFacets*2];
     polyhedronFace *f = new polyhedronFace[numFacets*2];
@@ -330,7 +330,7 @@ part *createDiscPart(double radius, double thickness, double density,
     poly->faces = f;
     poly->density = density;
     poly->setColor(DEFAULT(color));
-    wheel->addLowDetailMPoly(poly);
+    wheel->addBPoly(poly);
   }
   
   connector *c = new connector(wheel);
@@ -466,7 +466,7 @@ part *makeElbowHalf(double w, double h, double l, double density,
 //
 // connector 0 is at the base of ELBOW_BASE
 // connector 1 is at the tip of ELBOW_TIP
-assembly *makeElbowJoint(synObject *m, double w, double h, double l, 
+assembly *makeElbowJoint(synObject *owner, double w, double h, double l, 
 			 double density, const float *color1,
 			 const float *color2) {
   assembly *as = new assembly;
@@ -479,9 +479,9 @@ assembly *makeElbowJoint(synObject *m, double w, double h, double l,
 
   c2->rotate(tmatrix::y, M_PI);
   jt = new joint(c1, c2, 0, joint::REVOLUTE, error, owner);
-  cn->useLimits = true;
-  cn->max = 2*M_PI/3.0;
-  cn->min = -2*M_PI/3.0;
+  jt->limits[0] = 1;
+  jt->max(0) = 2*M_PI/3.0;
+  jt->min(0) = -2*M_PI/3.0;
   
   as->addPart(p1);
   as->addPart(p2);
@@ -733,7 +733,7 @@ mpoly *makeRegularPrism(int n, double l, double r, double density,
 // connectors: 0 is at origin of part
 //             1 is at end of part
 part *makeBoxBeam(double len, double iw, double ow, double ih, double oh,
-		  double density, int addLowDetail,
+		  double density, int addBounding, 
 		  const float *color) {
   mpoly *top, *bottom, *left, *right;
   part *p;
@@ -754,10 +754,16 @@ part *makeBoxBeam(double len, double iw, double ow, double ih, double oh,
   p->addMPoly(left);
   p->addMPoly(right);
 
-  if (addLowDetail) {
-    p->addLowDetailMPoly(createBlock(triple(ow, oh, len), 
-				     triple(-ow/2, -oh/2, 0),
-				     density, DEFAULT(color)));
+  if (addBounding) {
+    p->addBPoly(createBlock(triple(ow, oh, len), 
+			    triple(-ow/2, -oh/2, 0),
+			    density, DEFAULT(color)));
+  }
+
+  if (addDisplayPolys) {
+    p->addDPoly(createBlock(triple(ow, oh, len), 
+			    triple(-ow/2, -oh/2, 0),
+			    density, DEFAULT(color)));
   }
 
   p->numConnectors = 2;
@@ -786,7 +792,8 @@ assembly *makeTelescopingBeam(synObject *owner,
   assembly *a;
   part *p1, *p2;
   connector *c1, *c2;
-  connection *cn;
+  joint *jt;
+  int error;
 
   // make outer beam
   p1 = makeBoxBeam(l1, ow-2*wt, ow, oh-2*ht, oh, density, 1, color1);
@@ -796,12 +803,12 @@ assembly *makeTelescopingBeam(synObject *owner,
 
   c1 = p1->getConnector(1);
   c2 = p2->getConnector(0);
-  cn = connection::makeConnection(connection::TRANSLATING, c1, c2, 0, owner);
-  cn->useLimits = true;
+  jt = new joint(c1, c2, 0, joint::PRISMATIC, error, owner);
+  jt->limits[0] = 1;
 
-  cn->min = (l2 < l1) ? -l2*0.999 : -l1;
-  cn->max = 0;
-  //logPrintf("prismatic limit: %f, %f\n", cn->min, cn->max);
+  jt->min(0) = (l2 < l1) ? -l2*0.999 : -l1;
+  jt->max(0) = 0;
+  //logPrintf("prismatic limit: %f, %f\n", cn->min(0), cn->max(0));
 
   a = new assembly;
   a->addPart(p1);
@@ -835,7 +842,8 @@ assembly *makeTelescopingBeam3(synObject *owner,
   assembly *a;
   part *p1, *p2, *p3;
   connector *c1, *c2, *c3;
-  connection *cn12, *cn23;
+  joint *jt12, *jt23;
+  int error;
 
   // make outer beam
   p1 = makeBoxBeam(l1, ow-2*wt, ow, oh-2*ht, oh, density, 1, color1);
@@ -850,19 +858,19 @@ assembly *makeTelescopingBeam3(synObject *owner,
 
   c1 = p1->getConnector(1);
   c2 = p2->getConnector(0);
-  cn12 = connection::makeConnection(connection::TRANSLATING, c1, c2, 0, owner);
+  jt12 = new joint(c1, c2, 0, joint::PRISMATIC, error, owner);
 
   c2 = p2->getConnector(1);
   c3 = p3->getConnector(0);
-  cn23 = connection::makeConnection(connection::TRANSLATING, c2, c3, 1, owner);
+  jt23 = new joint(c2, c3, 1, joint::PRISMATIC, error, owner);
 
-  cn12->useLimits = true;
-  cn12->min = (l2 < l1) ? -l2*0.999 : -l1;
-  cn12->max = 0;
+  jt12->limits[0] = 1;
+  jt12->min(0) = (l2 < l1) ? -l2*0.999 : -l1;
+  jt12->max(0) = 0;
 
-  cn23->useLimits = true;
-  cn23->min = (l3 < l2) ? -l3*0.999 : -l2;
-  cn23->max = 0;
+  jt23->limits[0] = 1;
+  jt23->min(0) = (l3 < l2) ? -l3*0.999 : -l2;
+  jt23->max(0) = 0;
 
   a = new assembly;
   a->addPart(p1);
@@ -897,7 +905,8 @@ assembly *makeTelescopingTube(synObject *owner,
   ptrList *tubePolys;
   mpoly *lowDetailTube;
   connector *c, *c1, *c2, *c3;
-  connection *cn12, *cn23;
+  joint *jt12, *jt23;
+  int error;
 
   ////////////////////////////////////////
   // make outer beam
@@ -905,13 +914,22 @@ assembly *makeTelescopingTube(synObject *owner,
 
   tubePolys = makeRegularHollowPrism(nsides, l1, or, t, density, 
 				     DEFAULT(color1), 1);
-  lowDetailTube = makeRegularPrism(lowDetailNSides, l1, or, density, 
-				   DEFAULT(color1), 1);
 
   p1 = new part;
   p1->addMPolyList(tubePolys);
-  p1->addLowDetailMPoly(lowDetailTube);
   delete tubePolys;
+
+  // add bounding polys
+  lowDetailTube = makeRegularPrism(lowDetailNSides, l1, or, density, 
+				   DEFAULT(color1), 1);
+  p1->addBPoly(lowDetailTube);
+
+  if (addDisplayPolys) {
+    // add display polys
+    lowDetailTube = makeRegularPrism(lowDetailNSides, l1, or, density, 
+				     DEFAULT(color1), 1);
+    p1->addDPoly(lowDetailTube);
+  }
 
   c = new connector(p1, 0);
   c->frame = tmatrix::identity;
@@ -925,13 +943,19 @@ assembly *makeTelescopingTube(synObject *owner,
 
   tubePolys = makeRegularHollowPrism(nsides, l2, or-t, t, density, 
 				     DEFAULT(color2), 1);
-  lowDetailTube = makeRegularPrism(lowDetailNSides, l2, or-t, density, 
-				   DEFAULT(color2), 1);
-
   p2 = new part;
   p2->addMPolyList(tubePolys);
-  p2->addLowDetailMPoly(lowDetailTube);
   delete tubePolys;
+
+  lowDetailTube = makeRegularPrism(lowDetailNSides, l2, or-t, density, 
+				   DEFAULT(color2), 1);
+  p2->addBPoly(lowDetailTube);
+
+  if (addDisplayPolys) {
+    lowDetailTube = makeRegularPrism(lowDetailNSides, l2, or-t, density, 
+				     DEFAULT(color2), 1);
+    p2->addDPoly(lowDetailTube);
+  }
 
   c = new connector(p2, 0);
   c->frame = tmatrix::identity;
@@ -946,13 +970,23 @@ assembly *makeTelescopingTube(synObject *owner,
 
   tubePolys = makeRegularHollowPrism(nsides, l3, or-2*t, t, density, 
 				     DEFAULT(color3), 1);
-  lowDetailTube = makeRegularPrism(lowDetailNSides, l3, or-2*t, density, 
-				   DEFAULT(color3), 1);
 
   p3 = new part;
   p3->addMPolyList(tubePolys);
-  p3->addLowDetailMPoly(lowDetailTube);
   delete tubePolys;
+  
+  // add bounding poly
+  lowDetailTube = makeRegularPrism(lowDetailNSides, l3, or-2*t, density, 
+				   DEFAULT(color3), 1);
+  p3->addBPoly(lowDetailTube);
+
+  if (addDisplayPolys) {
+    // add display poly  
+    lowDetailTube = makeRegularPrism(lowDetailNSides, l3, or-2*t, density, 
+				     DEFAULT(color3), 1);
+    p3->addDPoly(lowDetailTube);
+  }
+
 
   c = new connector(p3, 0);
   c->frame = tmatrix::identity;
@@ -966,19 +1000,19 @@ assembly *makeTelescopingTube(synObject *owner,
   
   c1 = p1->getConnector(1);
   c2 = p2->getConnector(0);
-  cn12 = connection::makeConnection(connection::TRANSLATING, c1, c2, 0, owner);
+  jt12 = new joint(c1, c2, 0, joint::PRISMATIC, error, owner);
 
   c2 = p2->getConnector(1);
   c3 = p3->getConnector(0);
-  cn23 = connection::makeConnection(connection::TRANSLATING, c2, c3, 1, owner);
+  jt23 = new joint(c2, c3, 1, joint::PRISMATIC, error, owner);
 
-  cn12->useLimits = true;
-  cn12->min = (l2 < l1) ? -l2*0.999 : -l1;
-  cn12->max = 0;
+  jt12->limits[0] = 1;
+  jt12->min(0) = (l2 < l1) ? -l2*0.999 : -l1;
+  jt12->max(0) = 0;
 
-  cn23->useLimits = true;
-  cn23->min = (l3 < l2) ? -l3*0.999 : -l2;
-  cn23->max = 0;
+  jt23->limits[0] = 1;
+  jt23->min(0) = (l3 < l2) ? -l3*0.999 : -l2;
+  jt23->max(0) = 0;
 
   a = new assembly;
   a->addPart(p1);

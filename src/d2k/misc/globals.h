@@ -29,8 +29,13 @@
 #ifndef INCglobals_h
 #define INCglobals_h
 
-#include <systemIncs.h>
-#include <ddglobals.h>
+#ifdef D2K_INTERNAL
+# include <systemIncs.h>
+# include <ddglobals.h>
+#else
+# include <darwin2k/systemIncs.h>
+# include <darwin2k/ddglobals.h>
+#endif
 
 class paramParser;
 

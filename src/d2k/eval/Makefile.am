@@ -6,6 +6,13 @@ EXTRA_PROGRAMS = evaluator evStandaloneGL
 # if we have xforms, then EVSTANDALONEGL=evStandaloneGL
 bin_PROGRAMS   = evStandalone @EVSTANDALONEGL@ @RTCEVALUATOR@
 
+d2kinclude_HEADERS = \
+ evaluator.h \
+ evaluatorGUI.h \
+ evaluatorDisp.h \
+ pathEvaluator.h
+
+
 libeval_a_SOURCES = \
  evaluator.cxx \
  evaluatorNoDisp.cxx \
@@ -19,7 +26,8 @@ libevalDispGL_a_SOURCES = \
   evconfig.cxx \
   pathEvaluator.cxx
 
-INCLUDES = $(D2K_FORMS_CPPFLAGS) $(D2K_RTC_CPPFLAGS) \
+INCLUDES = \
+ $(D2K_FORMS_CPPFLAGS) $(D2K_RTC_CPPFLAGS) \
  -I$(top_srcdir)/src/ddcore/misc/ \
  -I$(top_srcdir)/src/ddcore/matrix \
  -I$(top_srcdir)/src/d2k/misc \

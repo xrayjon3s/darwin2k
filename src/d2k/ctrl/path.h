@@ -35,7 +35,11 @@ class endPointRec;
 class payload;
 class paramParser;
 
-#include <evComponent.h>
+#ifdef D2K_INTERNAL
+# include <evComponent.h>
+#else
+# include <darwin2k/evComponent.h>
+#endif
 
 class genericPath : public evComponent {
 protected:

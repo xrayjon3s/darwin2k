@@ -23,8 +23,13 @@
 #ifndef INCcomponents_h
 #define INCcomponents_h
 
-#include <ptrList.h>
-#include <componentDB.h>
+#ifdef D2K_INTERNAL
+# include <ptrList.h>
+# include <componentDB.h>
+#else
+# include <darwin2k/ptrList.h>
+# include <darwin2k/componentDB.h>
+#endif
 
 //////////////////////////////////////////////////////////////////////
 //

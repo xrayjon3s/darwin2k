@@ -23,9 +23,15 @@
 #ifndef INCconfiguration_h
 #define INCconfiguration_h
 
-#include <mathClasses.h>
-#include <ptrList.h>
-#include <synObject.h>
+#ifdef D2K_INTERNAL
+# include <mathClasses.h>
+# include <ptrList.h>
+# include <synObject.h>
+#else
+# include <darwin2k/mathClasses.h>
+# include <darwin2k/ptrList.h>
+# include <darwin2k/synObject.h>
+#endif
 
 class cfgComponent;
 class genericPath;
@@ -877,7 +883,11 @@ inline double serialChain::pos(int i) const { return (*cfg->pos)(i+offset); }
 inline double serialChain::vel(int i) const { return (*cfg->vel)(i+offset); }
 inline double serialChain::acc(int i) const { return (*cfg->acc)(i+offset); }
 
-#include <mechanism.h>
+#ifdef D2K_INTERNAL
+# include <mechanism.h>
+#else
+# include <darwin2k/mechanism.h>
+#endif
 
 inline double serialChain::maxVel(int dof) const {
   return getJoint(dof)->maxVel();

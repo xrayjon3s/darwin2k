@@ -23,9 +23,15 @@
 #ifndef INCwalkerComponents_h
 #define INCwalkerComponents_h
 
-#include <mathClasses.h>
-#include <evComponent.h>
-#include <payload.h>
+#ifdef D2K_INTERNAL
+# include <mathClasses.h>
+# include <evComponent.h>
+# include <payload.h>
+#else
+# include <darwin2k/mathClasses.h>
+# include <darwin2k/evComponent.h>
+# include <darwin2k/payload.h>
+#endif
 
 class mpoly;
 class relativePath;

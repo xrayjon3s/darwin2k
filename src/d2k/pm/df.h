@@ -23,7 +23,11 @@
 #ifndef INCdf_h
 #define INCdf_h
 
-#include <pm.h>
+#ifdef D2K_INTERNAL
+# include <pm.h>
+#else
+# include <darwin2k/pm.h>
+#endif
 
 enum { BAD_MODE = -1, MDF_MODE = 0, CDF_MODE = 1, FDF_MODE = 2, REQ_MODE };
 

@@ -20,6 +20,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
+#define D2K_INTERNAL
 #include <globals.h>
 #include <synDB.h>
 #include <paramParser.h>

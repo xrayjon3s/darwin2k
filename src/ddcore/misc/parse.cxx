@@ -5,6 +5,7 @@
 //   (patrick@rec.ri.cmu.edu)
 //
 //////////////////////////////////////////////////////////////////////
+#define D2K_INTERNAL
 #include <systemIncs.h>
 #include <log.h>
 

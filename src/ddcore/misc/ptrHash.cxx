@@ -20,6 +20,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
+#define D2K_INTERNAL
 #include <ptrList.h>
 
 ptrHash::ptrHash(unsigned int desiredSize) {

@@ -639,7 +639,7 @@ inline triple &triple::operator/=(double d) {
 }
 
 inline void triple::print(FILE *outfile) const {
-  fprintf(outfile, "(%lf %lf %lf)", v[0], v[1], v[2]);
+  fprintf(outfile, "(%f %f %f)", v[0], v[1], v[2]);
 }
 
 //////////////////////////////////////////////////////////////////////

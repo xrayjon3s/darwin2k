@@ -23,8 +23,13 @@
 #ifndef INCobstacles_h
 #define INCobstacles_h
 
-#include <mathClasses.h>
-#include <mechanism.h>
+#ifdef D2K_INTERNAL
+# include <mathClasses.h>
+# include <mechanism.h>
+#else
+# include <darwin2k/mathClasses.h>
+# include <darwin2k/mechanism.h>
+#endif
 
 class synObject;
 class mpoly;

@@ -23,8 +23,13 @@
 #ifndef INCmechanism_h
 #define INCmechanism_h
 
-#include <ptrList.h>
-#include <mathClasses.h>
+#ifdef D2K_INTERNAL
+# include <ptrList.h>
+# include <mathClasses.h>
+#else
+# include <darwin2k/ptrList.h>
+# include <darwin2k/mathClasses.h>
+#endif
 
 class mpoly;
 class connector;
@@ -504,7 +509,11 @@ DECLARE_PTR_LIST(Joint, joint)
 DECLARE_PTR_LIST(Assembly, assembly)
 DECLARE_PTR_LIST(Mpoly, mpoly)
 
-#include <configuration.h>
+#ifdef D2K_INTERNAL
+# include <configuration.h>
+#else
+# include <darwin2k/configuration.h>
+#endif
 
 // uses current speed & torque to compute power
 inline double joint::power(void) const { 

@@ -23,7 +23,11 @@
 #ifndef INCwalkerEval_h
 #define INCwalkerEval_h
 
-#include <pathEvaluator.h>
+#ifdef D2K_INTERNAL
+# include <pathEvaluator.h>
+#else
+# include <darwin2k/pathEvaluator.h>
+#endif
 
 class panelSection;
 class endPointRec;

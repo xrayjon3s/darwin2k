@@ -23,10 +23,17 @@
 #ifndef INCpm_h
 #define INCpm_h
 
-#include <globals.h>
-#include <ptrList.h>
-#include <pdb.h>
-#include <messages.h>
+#ifdef D2K_INTERNAL
+# include <globals.h>
+# include <ptrList.h>
+# include <pdb.h>
+# include <messages.h>
+#else
+# include <darwin2k/globals.h>
+# include <darwin2k/ptrList.h>
+# include <darwin2k/pdb.h>
+# include <darwin2k/messages.h>
+#endif
 
 #define USE_NEW_REQ_ADV 0
 

@@ -23,7 +23,11 @@
 #ifndef INCwalkerModules_h
 #define INCwalkerModules_h
 
-#include <configuration.h>
+#ifdef D2K_INTERNAL
+# include <configuration.h>
+#else
+# include <darwin2k/configuration.h>
+#endif
 
 class walkerGripper : public toolModule {
 public:

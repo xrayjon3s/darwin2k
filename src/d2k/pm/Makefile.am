@@ -63,7 +63,8 @@ pmStandalone_LDADD = \
  -lm \
  -ldl
 
-INCLUDES = $(D2K_FORMS_CPPFLAGS) $(D2K_RTC_CPPFLAGS) \
+INCLUDES = \
+ $(D2K_FORMS_CPPFLAGS) $(D2K_RTC_CPPFLAGS) \
  -I$(top_srcdir)/src/ddcore/misc/ \
  -I$(top_srcdir)/src/ddcore/matrix \
  -I$(top_srcdir)/src/d2k/misc/ \

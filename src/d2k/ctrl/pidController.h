@@ -23,7 +23,11 @@
 #ifndef INCpidController_h
 #define INCpidController_h
 
-#include <controller.h>
+#ifdef D2K_INTERNAL
+# include <controller.h>
+#else
+# include <darwin2k/controller.h>
+#endif
 
 class pidController : public controller {
 public:

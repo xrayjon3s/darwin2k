@@ -23,7 +23,12 @@
 #ifndef INCmathClasses_h
 #define INCmathClasses_h
 
-#include <matrix.h>
-#include <matrixAux.h>
+#ifdef D2K_INTERNAL
+# include <matrix.h>
+# include <matrixAux.h>
+#else
+# include <darwin2k/matrix.h>
+# include <darwin2k/matrixAux.h>
+#endif
 
 #endif /* INCmathClasses_h */

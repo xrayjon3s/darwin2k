@@ -1,7 +1,11 @@
 #ifndef INCskyEval_h
 #define INCskyEval_h
 
-#include <pathEvaluator.h>
+#ifdef D2K_INTERNAL
+# include <pathEvaluator.h>
+#else
+# include <darwin2k/pathEvaluator.h>
+#endif
 
 class trussSection;
 class trussPayload;

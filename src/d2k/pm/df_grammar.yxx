@@ -1,4 +1,5 @@
 %{
+#define D2K_INTERNAL
 #include "df.h" 
 
 static int dflineno = -1;

@@ -23,7 +23,11 @@
 #ifndef INCgenOps_h
 #define INCgenOps_h
 
-#include <configuration.h>
+#ifdef D2K_INTERNAL
+# include <configuration.h>
+#else
+# include <darwin2k/configuration.h>
+#endif
 
 class componentDB;
 

@@ -28,6 +28,7 @@
 //   arcBall code was provided by Jeff Smith.  
 //
 //////////////////////////////////////////////////////////////////////
+#define D2K_INTERNAL
 #include <globals.h>
 
 #include <ctype.h>

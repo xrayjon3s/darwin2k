@@ -1,8 +1,13 @@
 #ifndef INCskyModules_h
 #define INCskyModules_h
 
-#include <configuration.h>
-#include <links.h>
+#ifdef D2K_INTERNAL
+# include <configuration.h>
+# include <links.h>
+#else
+# include <darwin2k/configuration.h>
+# include <darwin2k/links.h>
+#endif
 
 class skyGripper : public toolModule {
 public:

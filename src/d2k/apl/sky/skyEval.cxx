@@ -1,3 +1,4 @@
+#define D2K_INTERNAL
 #include <globals.h>
 #include <evComponent.h>
 #include <paramParser.h>

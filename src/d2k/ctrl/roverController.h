@@ -23,7 +23,11 @@
 #ifndef INCroverController_h
 #define INCroverController_h
 
-#include <controller.h>
+#ifdef D2K_INTERNAL
+# include <controller.h>
+#else
+# include <darwin2k/controller.h>
+#endif
 
 class wheelModule;
 

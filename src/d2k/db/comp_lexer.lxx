@@ -1,5 +1,6 @@
 %{ 
 
+#define D2K_INTERNAL
 #include <stdlib.h>
 #include <systemIncs.h> 
 #include <ptrList.h>

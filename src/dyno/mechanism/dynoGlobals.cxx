@@ -53,6 +53,7 @@ int dsolveDebugCount = 0;
 double MECHpartConnectionDist = -1;
 double MECHmoduleConnectionDist = -1;
 double MECHjointConnectionDist = -1;
+int addDisplayPolys = 0;
 
 
 //////////////////////////////////////////////////////////////////////
@@ -80,6 +81,8 @@ int parseGlobals(paramParser *p) {
   p->QGET_DOUBLE(MECHpartConnectionDist);
   p->QGET_DOUBLE(MECHmoduleConnectionDist);
   p->QGET_DOUBLE(MECHjointConnectionDist);
+
+  p->QGET_INT(addDisplayPolys);
 
   return 1;
 }

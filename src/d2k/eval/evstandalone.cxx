@@ -264,7 +264,7 @@ configuration *findCfgById(ptrList *cfgs, int id) {
   return NULL;
 }
 
-void main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
   configuration *cfg;
   const char *pmFilename = NULL;
   const char *evFilename = NULL;
@@ -323,6 +323,7 @@ void main(int argc, char *argv[]) {
     logPrintf("deleting evaluator\n");
   }
   delete ev;
+  return 0;
 }
 
 

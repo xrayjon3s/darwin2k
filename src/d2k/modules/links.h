@@ -23,7 +23,11 @@
 #ifndef INClinks_h
 #define INClinks_h
 
-#include <components.h>
+#ifdef D2K_INTERNAL
+# include <components.h>
+#else
+# include <darwin2k/components.h>
+#endif
 
 extern int lowDetailTubeNumSides; // used for low-detail model (joints too)
 

@@ -43,6 +43,7 @@
 */
 
 
+#define D2K_INTERNAL
 #include <globals.h>
 
 

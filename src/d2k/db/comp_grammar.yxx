@@ -1,4 +1,5 @@
 %{ 
+#define D2K_INTERNAL
 #include <systemIncs.h>
 #include <ptrList.h>
 #include <synDB.h> 

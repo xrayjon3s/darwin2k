@@ -23,7 +23,11 @@
 #ifndef INCroverEval_h
 #define INCroverEval_h
 
-#include <evaluator.h>
+#ifdef D2K_INTERNAL
+# include <evaluator.h>
+#else
+# include <darwin2k/evaluator.h>
+#endif
 
 class terrainParams {
 public:

@@ -23,7 +23,11 @@
 #ifndef INCffController_h
 #define INCffController_h
 
-#include <sriController.h>
+#ifdef D2K_INTERNAL
+# include <sriController.h>
+#else
+# include <darwin2k/sriController.h>
+#endif
 
 class ffController : public sriController {
 public:

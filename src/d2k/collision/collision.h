@@ -23,8 +23,13 @@
 #ifndef INCcollision_h
 #define INCcollision_h
 
-#include <ptrList.h>
-#include <evComponent.h>
+#ifdef D2K_INTERNAL
+# include <ptrList.h>
+# include <evComponent.h>
+#else
+# include <darwin2k/ptrList.h>
+# include <darwin2k/evComponent.h>
+#endif
 
 class Shape;
 class link;

@@ -23,7 +23,11 @@
 #ifndef INCpathEvaluator_h
 #define INCpathEvaluator_h
 
-#include <evaluator.h>
+#ifdef D2K_INTERNAL
+# include <evaluator.h>
+#else
+# include <darwin2k/evaluator.h>
+#endif
 
 class collisionDetector;
 class motionPlanner;

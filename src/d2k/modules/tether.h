@@ -28,7 +28,11 @@ class tetherConstraint;
 
 class tetherModule;
 
-#include <componentJoints.h>
+#ifdef D2K_INTERNAL
+# include <componentJoints.h>
+#else
+# include <darwin2k/componentJoints.h>
+#endif
 
 //////////////////////////////////////////////////////////////////////
 //

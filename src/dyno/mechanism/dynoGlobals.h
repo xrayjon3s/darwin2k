@@ -39,6 +39,8 @@ extern double MECHpartConnectionDist;
 extern double MECHmoduleConnectionDist;
 extern double MECHjointConnectionDist;
 
+extern int addDisplayPolys;  
+
 int parseDynoGlobals(paramParser *p);
 
 

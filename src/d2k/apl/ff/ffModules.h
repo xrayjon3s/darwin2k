@@ -23,8 +23,13 @@
 #ifndef INCffModules_h
 #define INCffModules_h
 
-#include <configuration.h>
-#include <components.h>
+#ifdef D2K_INTERNAL
+# include <configuration.h>
+# include <components.h>
+#else
+# include <darwin2k/configuration.h>
+# include <darwin2k/components.h>
+#endif
 
 class ffBase : public baseModule {
 public:

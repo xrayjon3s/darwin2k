@@ -22,6 +22,7 @@
 
 /* Form definition file generated with fdesign. */
 
+#define D2K_INTERNAL
 #include "forms.h"
 #include <stdlib.h>
 #include "synGLForm.h"
