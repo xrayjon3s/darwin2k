@@ -74,7 +74,6 @@ void transformPolyListCoords(ptrList *p, const triple &trans,
 mpoly *createBlock(const triple &dim, const triple &offset,
 		   double density, const float *color);
 
-/// deprecated; see src/dyno/dynoAux/geometry.cxx for details
 mpoly *makePrismFromPoints(triple *pts, double density, const float *color);
 
 /** creates a list of mpolys representing a regular, hollow prism.
