@@ -1,403 +1,973 @@
 //////////////////////////////////////////////////////////////////////
 //
-// Darwin2K - simulation and automated synthesis for robotics
-// Copyright (C) 2000 P. Chris Leger
+// IRT - An evaluation module for Darwin2K
+// Copyright (C) 2001 Chris Leger (chris.leger@jpl.nasa.gov)
 // 
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-// 
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-// 
-// You should have received a copy of the GNU General Public License
-// along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
-// Boston, MA  02111-1307, USA.
-//
 //////////////////////////////////////////////////////////////////////
 
-#define D2K_INTERNAL
-#include <globals.h>
-
-#include <mathClasses.h>
-#include <configuration.h>
-#include <evaluator.h>
-#include <terrain.h>
-#include <collision.h>
-#include <dynoSolver.h>
-#include <roverEval.h>
+#include "roverLocal.h"
 #include <paramParser.h>
-#include <dynoConstraint.h>
-#include <locomotion.h>
+#include <matrixAux.h>
+#include <dynoCollision.h>
+#include <terrain.h>
 #include <synDB.h>
-#include <synDisp.h>
+#include <dynoAux.h>
+#include <componentJoints.h>
+#include <locomotion.h>
+#include <roverController.h>
+#include "roverEval.h"
 
 DEFINE_CLASS_ID(roverEvaluator);
 
-roverEvaluator::roverEvaluator(void) {
-  gravity = -9.8;
+//////////////////////////////////////////////////////////////////////
+//
+// roverEvaluator::roverEvaluator(void)
+//
+//////////////////////////////////////////////////////////////////////
+roverEvaluator::roverEvaluator(void) { 
+  tmod = NULL;
+  tgen = NULL;
+  ctrl = NULL;
+  deflectionHook = NULL;
+
   initPos = 0;
   initQ = 0;
-  o = NULL;
-  addLimitConstraints = 0;
+  goalY = 12.0;
+
+  terrainSizeX = 10;
+  terrainSizeY = 10;
+  terrainOrigin = 0;
+  terrainRotation = 0;
+  groundMuS = 0.6;
+  groundMuD = 0.5;
+  rockMuS = 0.8;
+  rockMuD = 0.6;
+  dc = NULL;
+  failOnCollision = 0;
+  collisionCheckInterval = 0.2;
+  stressCheckInterval = 0.05;
+  lastCollisionCheckTime = -1;
+  totalTraverseKm = 20;
+  maxRoll = 50;
+  maxPitch = 50;
+  minSafety = 100;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// roverEvaluator::~roverEvaluator(void)
+//
+//////////////////////////////////////////////////////////////////////
 roverEvaluator::~roverEvaluator(void) {
 }
 
-int roverEvaluator::readParams(const char *fname) {
-  int i;
-  int retval = evaluator::readParams(fname);
+//////////////////////////////////////////////////////////////////////
+//
+// int roverEvaluator::readParams(const char *filename)
+//
+//////////////////////////////////////////////////////////////////////
+int roverEvaluator::readParams(const char *filename) {
+  int retval = 1;
+  const char *temp = NULL;
 
-  theSimParser.pushContext("roverEvaluator");
-  // read required parameters
-  retval &= theSimParser.GET_DOUBLE(maxTimePerMap);
-  retval &= theSimParser.GET_DOUBLE(goalY);
+  retval &= evaluator::readParams(filename);
 
-  // read optional parameters
-  theSimParser.QGET_TRIPLE(initPos);
-  theSimParser.QGET_QUATERNION(initQ);
-  theSimParser.QGET_DOUBLE(gravity);
-
-  // read terrain parameters
-  int numTerrainTypes = 1;
-  retval &= theSimParser.GET_INT(numTerrainTypes);
-  for (i = 0; i < numTerrainTypes; i++) {
-    char varname[200];
-    sprintf(varname, "terrainParams%d", i);
-
-    if (!theSimParser.pushContext(varname)) {
-      if (verboseLevel >= SO_ERRORS) {
-	logError("roverEvaluator::readParams");
-	logPrintf("  no context %s in file %s\n", varname, fname);
-      }
-      return 0;
-    }
-
-    int type, nx, ny;
-    double w, l;
-    double blendDist = 1.5, flatHeight = 0.0;
-    double zorigin = 0;
-
-    retval &= theSimParser.GET_ENUM(type);
-    retval &= theSimParser.GET_INT(nx);
-    retval &= theSimParser.GET_INT(ny);
-    retval &= theSimParser.GET_DOUBLE(w);
-    retval &= theSimParser.GET_DOUBLE(l);
-    retval &= theSimParser.GET_DOUBLE(blendDist);
-    retval &= theSimParser.GET_DOUBLE(flatHeight);
-    retval &= theSimParser.GET_DOUBLE(zorigin);
-    terrainParams *tp = new terrainParams;
-    tp->type = type;
-    tp->w = w;
-    tp->l = l;
-    tp->nx = nx;
-    tp->ny = ny;
-    tp->blendDist = blendDist;
-    tp->flatHeight = flatHeight;
-    tp->zorigin = zorigin;
-
-    switch(type) {
-    case terrainGenerator::FLAT:
-      retval &= theSimParser.getDouble("h", tp->h);
-      break;
-    case terrainGenerator::SINUSOID:
-      retval &= theSimParser.getDouble("xWavelen", tp->s.xWavelen);
-      retval &= theSimParser.getDouble("yWavelen", tp->s.yWavelen);
-      retval &= theSimParser.getDouble("xAmp", tp->s.xAmp);
-      retval &= theSimParser.getDouble("yAmp", tp->s.yAmp);
-      retval &= theSimParser.getDouble("xPhase", tp->s.xPhase);
-      retval &= theSimParser.getDouble("yPhase", tp->s.yPhase);
-      retval &= theSimParser.getInt("funcMode", tp->s.funcMode);
-      break;
-    case terrainGenerator::RANDOM:
-      retval &= theSimParser.getInt("nsamp", tp->r.nsamp);
-      retval &= theSimParser.getDouble("exponent", tp->r.exponent);
-      retval &= theSimParser.getDouble("max", tp->r.max);
-      break;
-    default:
-      if (verboseLevel >= SO_ERRORS) {
-	logError("roverEvaluator::readParams");
-	logPrintf("  bad type %d for %s\n", type, varname);
-      }
-      return 0;
-    }
-
-    tparams.addPtr(tp);
+  if (!theSimParser.pushContext("roverEvaluator")) {
+    return 0;
   }
-  theSimParser.popContext();
+
+  theSimParser.QGET_DOUBLE(totalTraverseKm);
+
+  if (theSimParser.getString("testCaseFile", temp)) {
+    strcpy(testCaseFile, temp);
+    if (verboseLevel >= SO_INFO) {
+      logPrintf("reading test cases from %s\n", temp);
+    }
+    if (!caseParser.parseFile(temp)) {
+      logError("roverEvaluator::readParams");
+      logPrintf("  failed to parse test case file %s\n", testCaseFile);
+      retval = 0;
+    }
+    retval &= caseParser.GET_INT(numTestCases);
+
+  } else {
+    logError("roverEvaluator::readParams");
+    logPrintf("  testCaseFile must be specified\n");
+    retval = 0;
+  }
+
   return retval;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// int roverEvaluator::postComponentCreationHook(void)
+//
+//////////////////////////////////////////////////////////////////////
 int roverEvaluator::postComponentCreationHook(void) {
-  tmodel = (terrainModel *)getComponentByType(terrainModel, 1);
-  tgen = (terrainGenerator *)getComponentByType(terrainGenerator, 1);
-  tcd = (collisionDetector *)getComponentByLabel("terrainIntersector");
-  cd = (collisionDetector *)getComponentByLabel("collisionDetector");
-  solver = (dynoSolver *)getComponentByType(dynoSolver, 1);
-  return 1;
+  int retval = 1;
+
+  retval = evaluator::postComponentCreationHook();
+
+  tgen = getComponentByType(terrainGenerator, 1);
+  tmod = getComponentByType(terrainModel, 1);
+  ctrl = getComponentByType(roverController, 1);
+
+  if (!tmod) {
+    logError("roverEvaluator::postComponentCreationHook");
+    logPrintf("  A terrainModel must be specified in the p-file\n");
+    retval = 0;
+  }		
+
+  if (!ctrl) {
+    logWarning("roverEvaluator::ctrl");
+    logPrintf("  No roverController specified in the p-file\n");
+  }
+
+  return retval;
 }
 
+
+//////////////////////////////////////////////////////////////////////
+//
+// int roverEvaluator::init(configuration *Cfg)
+//
+//////////////////////////////////////////////////////////////////////
 int roverEvaluator::init(configuration *Cfg) {
-  int i, j;
+  int retval = evaluator::init(Cfg);
+  int i;
 
-  if (!evaluator::init(Cfg)) return 0;
-
-  //
-  // initialize dynamics and add joint constraints if necessary
-  //
-  cfg->gravity = triple(0, 0, gravity);
-  cfg->initializeDynamics(); 
-  if (!cfg->cs) cfg->cs = new constraintSolver(cfg);
-  //cfg->cs->kp = 400;
-  //cfg->cs->kv = 40;
-
-  if (addLimitConstraints) {
-    if (verboseLevel >= SO_INFO) {
-      logPrintf("adding joint limit constraints.\n");
-    }
-    for (i = 0; i < cfg->numChains(); i++) {
-      serialChain *c = cfg->getChain(i);
-      for (j = 0; j < c->numJoints(); j++) {
-	joint *jt = c->getJoint(j);
-	if (jt->type == joint::PRISMATIC && jt->useLimits) {
-	  limitConstraint *lc = new limitConstraint(cfg, c, j);
-	  cfg->addObject(lc);
-	  lc->verboseLevel = constraintVerboseLevel;
-	}
-      }
-    }
+  if (!retval) {
+    return 0;
   }
 
-  cfg->mech->root->Q = initQ;
-  int upsideDown = 0;
+  lastCollisionCheckTime = -1;
+  lastStressCheckTime = -1;
+  minSafety = 100;
 
-  //
-  // compute the initial pose for the robot.  we want the lowest wheel/foot
-  //
-  //
- computeMinZ:
-  cfg->updateStateFromMech();
-  cfg->updatePose();
+  cfg->mech->recordLinkForces = 1;
 
-  double minz = 1e6;
-  double maxy = -1e6;
+  deflectionHook = new postAccelHook((synObject *)this, deflectionCB);
+  ds->addObject(deflectionHook);
+
+  baseZOffset = 0;
+  baseYOffset = 0;
+
+  if (!retval) {
+    logError("roverEvaluator::init");
+    logPrintf("  evaluator::init() failed\n");
+    return 0;
+  }
+
+  ptrList toolLinks;
+
+  dc = daAddContactor(ds);
+
+  if (!dc) {
+    logError("roverEvaluator::init");
+    logPrintf("  daAddContactor returned NULL\n");
+    return 0;
+  }
+
+  //////////////////////////////
+  // compute initial Z offset 
+  // for base
+  //////////////////////////////
+
   for (i = 0; i < cfg->numEndPoints(); i++) {
-    endPointRec *endPt = cfg->getEndPoint(i);
-    triple &pt = cfg->getEndPoint(i)->xworld;
-    double z = pt(2);
-    if (IS_OF_TYPE(endPt->tool, locomotorModule, 1)) {
-      if (IS_OF_TYPE(endPt->tool, wheelModule, 1)) {
-	wheelModule *wm = (wheelModule *)(endPt->tool);
-	wm->computeWheelTransforms();
-	triple zaxis = triple(0, 0, -1) - 
-	  (triple(0, 0, -1)*wm->axis())*wm->axis();
-	zaxis *= wm->radius;
-	z += zaxis(2);
+    toolModule *m = cfg->getEndPoint(i)->tool;
+    toolLinks.addPtr(m->tcpPart->l);
+    if (IS_OF_TYPE(m, wheelModule, 1)) {
+      wheelModule *wm = (wheelModule *)m;
+      double z = cfg->getEndPoint(i)->xworld(2);
+      double y = cfg->getEndPoint(i)->xworld(1);
+      z -= wm->radius;
+      y += wm->radius;
+      if (z < baseZOffset) baseZOffset = z;
+      if (y > baseYOffset) baseYOffset = y;
+    }
+  }
+
+  baseZOffset = -baseZOffset;
+  baseYOffset = -baseYOffset;
+
+  //////////////////////////////
+  // add links to dynoContactor
+  // for collision detection; 
+  // skip the wheels
+  //////////////////////////////
+  
+  for (i = 0; i < cfg->mech->numLinks(); i++) {
+    link *l = cfg->mech->getLink(i);
+    if (!toolLinks.isPresent(l)) {
+      if (!dc->addLink(l, dynoContactor::DETECT_ONLY, 0, 0, 
+		       DYNO_CHECK_OBSTACLE_COLLISIONS)) {
+	logError("roverEvaluator::init");
+	logPrintf("dynoContactor::addLink() failed for link %d\n", i);
+	return 0;
       }
-      if (z < minz) minz = z;
-      if (pt(1) > maxy) maxy = pt(1);
     }
   }
 
-  if (verboseLevel >= SO_INFO) {
-    logPrintf("minz: %g  maxy: %g\n", minz, maxy);
-  }
 
-  if (!upsideDown && minz > cfg->mech->root->x(2)) {
-    // the robot is "upside down" - wheels/feet are above origin of base.
-    // flip it about y
-    upsideDown = 1;
-    cfg->mech->root->Q = quaternion(0, 0, 1, 0)*initQ;
-    if (verboseLevel >= SO_INFO) {
-      logPrintf("upside down.\n", minz, maxy);
-    }
-    goto computeMinZ;
-  }
-
-  cfg->updateState();
-  (*cfg->pos)(0) += initPos(0);
-  (*cfg->pos)(1) += initPos(1) - maxy;
-  (*cfg->pos)(2) += initPos(2) - minz;
-  cfg->updatePose();
-
-  if (verboseLevel >= SO_DEBUG) {
-    PRINT_TRIPLE(initPos);
-    PRINT_VECTOR(*cfg->pos);
-  }
-
-  initState.resize(cfg->stateSize*2);
-  cfg->getState(initState.elem());
-
-  return 1;
+  return retval;
 }
 
-int roverEvaluator::setVariables(const ptrList *taskParams) {
-  return 1;
-}
-
+//////////////////////////////////////////////////////////////////////
+// 
+// int roverEvaluator::cleanup(void)
+// 
+//////////////////////////////////////////////////////////////////////
 int roverEvaluator::cleanup(void) {
+  ds->deleteObject(deflectionHook);
+  deflectionHook = NULL;
   return evaluator::cleanup();
 }
 
-int roverEvaluator::resetRoverAndTerrain(terrainParams *p) {
-  int success;
+
+//////////////////////////////////////////////////////////////////////
+// common initialization functions
+//////////////////////////////////////////////////////////////////////
 
-  if (verboseLevel >= SO_INFO) logPrintf("generating next terrain map\n");
+//////////////////////////////////////////////////////////////////////
+//
+// int roverEvaluator::readStandardParams(int currentTest)
+//
+//////////////////////////////////////////////////////////////////////
+int roverEvaluator::readStandardParams(int currentTest) {
+  int retval = 1;
 
-  if (tgen) {
-    // we need to generate another terrain map
-    if (tgen->o) {
+  retval &= caseParser.GET_TRIPLE(initPos);
+  retval &= caseParser.GET_QUATERNION(initQ);
+  retval &= caseParser.GET_DOUBLE(maxCaseTime);
+  caseParser.QGET_DOUBLE(terrainSizeX);
+  caseParser.QGET_DOUBLE(terrainSizeY);
+  caseParser.QGET_TRIPLE(terrainOrigin);
+  caseParser.QGET_DOUBLE(groundMuS);
+  caseParser.QGET_DOUBLE(groundMuD);
+  caseParser.QGET_DOUBLE(rockMuS);
+  caseParser.QGET_DOUBLE(rockMuD);
+  caseParser.QGET_INT(failOnCollision);
+  caseParser.QGET_DOUBLE(collisionCheckInterval);
+  caseParser.QGET_DOUBLE(stressCheckInterval);
+  caseParser.GET_DOUBLE(goalY);
+  caseParser.QGET_DOUBLE(maxXerror);
+  caseParser.QGET_DOUBLE(maxRoll);
+  caseParser.QGET_DOUBLE(maxPitch);
+  caseParser.QGET_DOUBLE(driveSpeed);
+  caseParser.QGET_DOUBLE(driveAcc);
+  
+  if (!retval) {
+    logError("roverEvaluator::readStandardParams");
+    logPrintf("  Failed to read one or more required parameters\n");
+  }
+  return retval;
+}
 
-      if (theSynDisplay) {
-	objDisplay *od = theSynDisplay->getObjDisplay(tgen->o->o);
-	if (od) delete od;
-	else if (verboseLevel >= SO_WARNINGS) {
-	  logWarning("roverEvaluator::resetRoverAndTerrain");
-	  logPrintf(" no existing display for terrain poly.\n");
-	}
-      }
-      // delete the old one
-      if (verboseLevel >= SO_DEBUG) logPrintf("deleting old model\n");
-      if (o) {
-	if (cd) cd->removeObject(o);
-	delete o;
-      }
+//////////////////////////////////////////////////////////////////////
+//
+// int roverEvaluator::initStandardParams(void)
+//
+//////////////////////////////////////////////////////////////////////
+int roverEvaluator::initStandardParams(void) {
+  int retval = 1;
+  
+  if (gravityInfluence) {
+    // slopeTest() screws with gravity, so reset it here
+    gravityInfluence->acc = gravity;
+  }
+
+  if (ctrl) {
+    ctrl->speed = driveSpeed;
+    ctrl->accMax = driveAcc;
+  }
+
+  return retval;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int roverEvaluator::doNextTest(void)
+//
+//////////////////////////////////////////////////////////////////////
+int roverEvaluator::doNextTest(void) {
+  char caseName[200];
+  const char *testFunc;
+  int enabled;
+  int retval = 1;
+
+  sprintf(caseName, "testCase%d", currentTest);
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("\nroverEvaluator: starting test %d\n", currentTest);
+  }
+
+  if (!caseParser.pushContext(caseName)) {
+    logError("roverEvaluator::initNextCase");
+    logPrintf("  no test case %d in %s\n", currentTest, testCaseFile);
+    return 0;
+  }
+
+  if (caseParser.QGET_INT(enabled)) {
+    if (!enabled) return -1;
+  }
+
+  if (!readStandardParams(currentTest)) {
+    logError("roverEvaluator::initNextCase");
+    logPrintf("  readStandardParams() failed\n");
+    retval = 0;
+  }
+
+  if (!caseParser.GET_STRING(testFunc)) {
+    logError("roverEvaluator::initNextCase");
+    logPrintf("  couldn't read test function\n");
+    retval = 0;
+  }
+
+  if (!retval) return 0;
+
+  cfg->mech->setState(origState);
+  cfg->mech->setPoseFromJoints(initQ, initPos + 
+			       triple(0, baseYOffset, baseZOffset));
+  retval &= cfg->mech->updateSystemVelFromMech();
+  retval &= cfg->mech->setDynamicValues();
+  cfg->updateStateFromMech();
+
+  if (!strcmp(testFunc, "stepTest")) {
+    retval = stepTest();
+  } else if (!strcmp(testFunc, "steeringTest")) {
+    retval = steeringTest();
+  } else if (!strcmp(testFunc, "slopeTest")) {
+    retval = slopeTest();
+  } else if (!strcmp(testFunc, "distributionTest")) {
+    retval = distributionTest();
+  } else if (!strcmp(testFunc, "fromFile")) {
+    retval = terrainTest();
+  } else {
+    logError("roverEvaluator::initNextCase");
+    logPrintf("  bad testFunc '%s'\n", testFunc);
+    return 0;
+  }
+
+  return retval;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+// test initialization functions
+//////////////////////////////////////////////////////////////////////
+
+//////////////////////////////////////////////////////////////////////
+//
+// int roverEvaluator::stepTest(void)
+//
+//////////////////////////////////////////////////////////////////////
+int roverEvaluator::stepTest(void) {
+  double stepStart;
+  double stepHeight;
+  double stepLength = -1;
+  double slope = 0;
+  double slopeHeading = 0;
+  int useFullWidth = 1;
+  int obsType = 0;
+  int status;
+  int addSlope = 0;
+
+  status = initStandardParams();
+
+  status &= caseParser.GET_DOUBLE(stepStart);
+  status &= caseParser.GET_DOUBLE(stepHeight);
+  caseParser.QGET_DOUBLE(stepLength);
+  caseParser.QGET_INT(useFullWidth);
+  caseParser.QGET_INT(obsType);
+
+  caseParser.QGET_INT(addSlope);
+  if (addSlope) {
+    caseParser.QGET_DOUBLE(slope);
+    caseParser.QGET_DOUBLE(slopeHeading);
+    slope *= M_PI/180;
+    slopeHeading *= M_PI/180;
+  }
+
+  if (!status) {
+    logError("roverEvaluator::stepTest");
+    logPrintf("  one or more required parameters was missing.\n");
+    return 0;
+  }
+
+  tmod->clearTerrain();
+  
+  if (!tgen) {
+    logError("roverEvaluator::stepTest");
+    logPrintf("  a terrainGenerator is required for this test\n");
+    return 0;
+  }
+
+  tgen->nx = tgen->ny = 2;
+  tgen->xs = terrainSizeX;
+  tgen->ys = terrainSizeY;
+  tgen->origin = terrainOrigin;
+  tgen->rz = terrainRotation*M_PI/180;
+  double xc = useFullWidth ? terrainSizeX : terrainSizeX/2;
+
+  if (stepHeight > 0) {
+    // step-up
+
+    if (stepLength < 0) {
+      // impulse, not step; set step length to go to end of terrain
+      stepLength = terrainSizeY - stepStart;
     }
-    tgen->deleteObstacle();
-    tgen->flatHeight = p->flatHeight;
-    tgen->blendDist = p->blendDist;
-    tgen->origin(2) = p->zorigin;
-    tgen->nx = p->nx;
-    tgen->ny = p->ny;
-    tgen->xs = p->w/(p->nx - 1);
-    tgen->ys = p->l/(p->ny - 1);
 
-    if (verboseLevel >= SO_DEBUG) {
-      logPrintf("map type: %d\n", p->type);
-      logPrintf("map size: %d x %d, cell size = %g x %g\n",
-		tgen->nx, tgen->ny, tgen->xs, tgen->ys);
+
+    mpoly *step = 
+      tgen->generateRock(obsType, 
+			 triple(xc, stepLength, 
+				obsType ? stepHeight*2 : stepHeight),
+			 triple(xc/2,
+				stepStart+stepLength/2,
+				obsType ? 0 : stepHeight/2));
+    mpoly *flat = tgen->generateFlatTerrain(0);
+
+    tmod->addTerrainShape(flat, groundMuS, groundMuD);
+    tmod->addTerrainShape(step, rockMuS, rockMuD);
+
+    
+  } else {
+    // step-down
+    stepHeight = fabs(stepHeight);
+
+    if (stepLength < 0) {
+      // impulse, not step
+      stepLength = stepStart;
+  
+      mpoly *step = 
+	tgen->generateRock(obsType, 
+			   triple(xc, stepLength, 
+				  obsType ? stepHeight*2 : stepHeight),
+			   triple(xc/2, stepLength/2,
+				  obsType ? -stepHeight : -stepHeight/2));
+      mpoly *flat = tgen->generateFlatTerrain(-stepHeight);
+
+      tmod->addTerrainShape(flat, groundMuS, groundMuD);
+      tmod->addTerrainShape(step, rockMuS, rockMuD);
+    } else {
+      // impulse, not step
+
+      mpoly *step1 = tgen->generateRock(obsType, 
+					triple(xc, stepStart, 
+					       obsType ? stepHeight*2 :
+					       stepHeight),
+					triple(xc/2,
+					       stepStart/2,
+					       obsType ? -stepHeight :
+					       -stepHeight/2));
+      double ysize = terrainSizeY - stepLength - stepStart;
+      mpoly *step2 = 
+	tgen->generateRock(obsType, 
+			   triple(xc, ysize, 
+				  obsType ? stepHeight*2 : stepHeight),
+			   triple(xc/2, terrainSizeY - ysize/2,
+				  obsType ? -stepHeight : -stepHeight/2));
+      mpoly *flat = tgen->generateFlatTerrain(-stepHeight);
+
+      tmod->addTerrainShape(flat, groundMuS, groundMuD);
+      tmod->addTerrainShape(step1, rockMuS, rockMuD);
+      tmod->addTerrainShape(step2, rockMuS, rockMuD);
     }
-    // create a new map
-
-    switch(p->type) {
-    case terrainGenerator::FLAT:
-      success = tgen->generateFlatTerrain(p->h);
-      break;
-    case terrainGenerator::SINUSOID:
-      success = 
-	tgen->generateSinusoidalTerrain(p->s.xWavelen, p->s.xAmp, p->s.xPhase,
-					p->s.yWavelen, p->s.yAmp, p->s.yPhase,
-					p->s.funcMode);
-      break;
-    case terrainGenerator::RANDOM:
-      success = tgen->generateRandomTerrain(p->r.nsamp, p->r.exponent,
-					    p->r.max);
-      break;
-    default:
-      success = 0;
-      break;
+    if (!useFullWidth) {
+      mpoly *flat2 = 
+	tgen->generateRock(obsType,
+			   triple(xc, terrainSizeY, stepHeight),
+			   triple(xc*1.5, terrainSizeY/2,
+				  obsType ? -stepHeight : -stepHeight/2));
+      tmod->addTerrainShape(flat2, groundMuS, groundMuD);
     }
   }
 
+  if (addSlope) {
+    quaternion Qslope(cos(-slope/2), sin(-slope/2), 0, 0);
+    quaternion Qheading(cos(slopeHeading/2), 0, 0, sin(slopeHeading/2));
+    quaternion Qboth = Qheading*Qslope;
 
-  if (cd && tgen->o) {
-    // create a copy of the polyhedronObstacle for
-    if (verboseLevel >= SO_INFO) logPrintf("copying terrain obstacle\n");
-    o = new cdPolyhedronObstacle("terrainCopy");
-    o->setObstacle(tgen->o->o, 0);
-    cd->addObstacle(o);
-
-    if (!createObjDisplay(tgen->o->o, theSynDisplay) && 
-	verboseLevel >= SO_WARNINGS) {
-      logWarning("roverEvaluator::resetRoverAndTerrain");
-      logPrintf("couldn't create display for terrain poly.\n");
+    if (gravityInfluence) {
+      triple newG = Qboth*gravity*~Qboth;
+      gravityInfluence->acc = newG;
     }
+  }
+
+  return doSimulation();
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int roverEvaluator::slopeTest(void)
+//
+//////////////////////////////////////////////////////////////////////
+int roverEvaluator::slopeTest(void) {
+  int status = 0;
+
+  double slope = 0;
+  double slopeHeading = 0;
+
+  status = initStandardParams();
+
+  status &= caseParser.GET_DOUBLE(slope);
+  caseParser.QGET_DOUBLE(slopeHeading);
+  slope *= M_PI/180;
+  slopeHeading *= M_PI/180;
+
+  if (!status) {
+    logError("roverEvaluator::stepTest");
+    logPrintf("  one or more required parameters was missing.\n");
+    return 0;
+  }
+
+  tmod->clearTerrain();
+  
+  if (!tgen) {
+    logError("roverEvaluator::stepTest");
+    logPrintf("  a terrainGenerator is required for this test\n");
+    return 0;
+  }
+
+  tgen->nx = tgen->ny = 2;
+  tgen->xs = terrainSizeX;
+  tgen->ys = terrainSizeY;
+  tgen->origin = terrainOrigin;
+  tgen->rz = terrainRotation*M_PI/180;
+  mpoly *flat = tgen->generateFlatTerrain(0);
+
+  quaternion Qslope(cos(-slope/2), sin(-slope/2), 0, 0);
+  quaternion Qheading(cos(slopeHeading/2), 0, 0, sin(slopeHeading/2));
+  quaternion Qboth = Qheading*Qslope;
+
+  if (gravityInfluence) {
+    triple newG = Qboth*gravity*~Qboth;
+    gravityInfluence->acc = newG;
+  }
+
+  tmod->addTerrainShape(flat, groundMuS, groundMuD);
+
+  return doSimulation();
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int roverEvaluator::terrainTest(void)
+//
+//////////////////////////////////////////////////////////////////////
+int roverEvaluator::terrainTest(void) {
+  int retval = 0;
+  int addSlope = 0;
+  double slope = 0;
+  double slopeHeading = 0;
+  char str[200];
+  const char *terrainFile;
+
+  retval = initStandardParams();
+
+  retval &= caseParser.GET_STRING(terrainFile);
+  strcpy(str, terrainFile);
+
+  caseParser.QGET_INT(addSlope);
+
+  if (addSlope) {
+    retval &= caseParser.QGET_DOUBLE(slope);
+    caseParser.QGET_DOUBLE(slopeHeading);
+    slope *= M_PI/180;
+    slopeHeading *= M_PI/180;
+  }
+
+  if (!retval) {
+    logError("roverEvaluator::terrainTest");
+    logPrintf("  one or more required parameters was missing.\n");
+    return 0;
+  }
+
+  tmod->clearTerrain();
+  
+  if (!tgen) {
+    logError("roverEvaluator::stepTest");
+    logPrintf("  a terrainGenerator is required for this test\n");
+    return 0;
+  }
+
+  if (addSlope) {
+    quaternion Qslope(cos(-slope/2), sin(-slope/2), 0, 0);
+    quaternion Qheading(cos(slopeHeading/2), 0, 0, sin(slopeHeading/2));
+    quaternion Qboth = Qheading*Qslope;
+    
+    if (gravityInfluence) {
+      triple newG = Qboth*gravity*~Qboth;
+      gravityInfluence->acc = newG;
+    }
+  }
+
+  tmod->addTerrainFromFile(str);
+
+  return doSimulation();
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int roverEvaluator::steeringTest(void)
+//
+//////////////////////////////////////////////////////////////////////
+int roverEvaluator::steeringTest(void) {
+  int status = 0;
+
+  return status;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int roverEvaluator::distributionTest(void)
+//
+//////////////////////////////////////////////////////////////////////
+int roverEvaluator::distributionTest(void) {
+  int status = 0;
+  double minRockDiameter = 0.15;
+  double maxRockDiameter = 2.0;
+  int i, randomSeed = -1;
+  terrainGenerator::rockDistribution distribution;
+  int addSlope = 0;
+  double slope = 0, slopeHeading = 0;
+  int seed = -1;
+  int distType;
+
+  status = initStandardParams();
+
+  caseParser.GET_ENUM(distType);
+  caseParser.QGET_DOUBLE(minRockDiameter);
+  caseParser.QGET_DOUBLE(maxRockDiameter);
+  caseParser.QGET_INT(randomSeed);
+
+  distribution = (terrainGenerator::rockDistribution)distType;
+
+  caseParser.QGET_INT(addSlope);
+  if (addSlope) {
+    caseParser.QGET_DOUBLE(slope);
+    caseParser.QGET_DOUBLE(slopeHeading);
+    slope *= M_PI/180;
+    slopeHeading *= M_PI/180;
+  }
+
+  tmod->clearTerrain();
+  
+  if (!tgen) {
+    logError("roverEvaluator::stepTest");
+    logPrintf("  a terrainGenerator is required for this test\n");
+    return 0;
+  }
+
+  tgen->nx = tgen->ny = 2;
+  tgen->xs = terrainSizeX;
+  tgen->ys = terrainSizeY;
+  tgen->origin = terrainOrigin;
+  tgen->rz = terrainRotation*M_PI/180;
+  mpoly *flat = tgen->generateFlatTerrain(0);
+
+  if (addSlope) {
+    quaternion Qslope(cos(-slope/2), sin(-slope/2), 0, 0);
+    quaternion Qheading(cos(slopeHeading/2), 0, 0, sin(slopeHeading/2));
+    quaternion Qboth = Qheading*Qslope;
+  }
+
+  tmod->addTerrainShape(flat, groundMuS, groundMuD);
+
+  ptrList *rocks = tgen->createRocksFromDistribution(distribution,
+						     minRockDiameter,
+						     maxRockDiameter,
+						     seed);
+
+  if (rocks) {
+    for (i = 0; i < rocks->n; i++) {
+      mpoly *rock = (mpoly *)(rocks->list[i]);
+      if (!rock) {
+	logError("roverEvaluator::distributionTest");
+	logPrintf("  NULL mpoly returned in list of rocks\n");
+	return 0;
+      }
+      tmod->addTerrainShape(rock, rockMuS, rockMuD);
+    }
+    delete rocks;
+  } else {
+    logError("roverEvaluator::distributionTest");
+    logPrintf("  NULL pointer list returned from terrainGenerator\n");
+    return 0;
+  }
+
+  return doSimulation();
+}
+
+
+//////////////////////////////////////////////////////////////////////
+// common simulation functions
+//////////////////////////////////////////////////////////////////////
+
+//////////////////////////////////////////////////////////////////////
+//
+//  int roverEvaluator::deflectionCB(synObject *obj) {
+//
+//////////////////////////////////////////////////////////////////////
+int roverEvaluator::deflectionCB(synObject *obj) {
+  int which[6];
+
+  roverEvaluator *ev = (roverEvaluator *)obj;
+  ev->checkStresses();
+
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+// 
+// double roverEvaluator::checkStresses(void)
+// 
+//////////////////////////////////////////////////////////////////////
+double roverEvaluator::checkStresses(void) {
+  if (ds->currentTime() < lastStressCheckTime + stressCheckInterval) {
+    return 1;
+  }
+  lastStressCheckTime = ds->currentTime();
+  if (!cfg->mech->computeConnectionForces(1, 1)) {
+    logError("amllEvaluator::checkStresses");
+    logPrintf("  mechanism::computeConnectionForces failed\n");
+    return -1;
+  }
+
+  double safety = cfg->checkInternalForces();
+
+  if (safety < minSafety) minSafety = safety;
+
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int roverEvaluator::checkTermination(void)
+// returns 1 on sub-task success, 0 on error, -1 on sub-task failure
+//
+//////////////////////////////////////////////////////////////////////
+int roverEvaluator::checkTermination(void) {
+
+  //////////////////////////////
+  // check for timeout
+  //////////////////////////////
+
+  if (ds->currentTime() > caseStartTime + maxCaseTime) {
+    if (verboseLevel >= SO_INFO) {
+      logPrintf("*** reached case timeout (%d secs)\n",
+		ds->currentTime() - caseStartTime);
+    }
+    return -1;
+  }
+
+  //////////////////////////////
+  // check for base collisions
+  //////////////////////////////
+
+  if (dc && ds->currentTime() > lastCollisionCheckTime + 
+      collisionCheckInterval) {
+    lastCollisionCheckTime = ds->currentTime();
+    if (dc->checkCollisions()) {
+      if (verboseLevel >= SO_INFO) {
+	logPrintf("*** chassis collision\n");
+      }
+      if (failOnCollision) return -1;
+    }
+  }
+
+  //////////////////////////////
+  // check for excessive
+  // pitch & roll
+  //////////////////////////////
+
+  triple baseY = cfg->mech->root->Tdir(triple(0, 1, 0));
+  triple baseX = cfg->mech->root->Tdir(triple(1, 0, 0));
+  triple gdir = gravityInfluence->acc;
+  gdir.normalize();
+
+  double sinAngle = fabs(baseY*gdir);
+  double angle = asin(sinAngle)*180/M_PI;
+
+  if (angle > maxPitch) {
+    if (verboseLevel >= SO_INFO) {
+      logPrintf("*** excessive pitch: %.1f deg\n", angle);
+    }
+    return -1;
   }
   
-  if (verboseLevel >= SO_INFO) logPrintf("resetting cfg state\n");
-  cfg->setState(initState.elem());
-  return 1;
-}
+  sinAngle = fabs(baseX*gdir);
+  angle = asin(sinAngle)*180/M_PI;
 
-// i don't know whether to be proud or ashamed of this one
-#define IS_DONE(expr)\
-((expr) ?\
-   (verboseLevel >= SO_INFO ? logPrintf("%s: %d\n", #expr, (expr)), 1 : 1)\
-: 0)
-
-int roverEvaluator::simulateDriving(void) {
-  int done = 0;
-  int reachedGoal = 0;
-  int tippedOver = 0;
-  int success = 0;
-  double elapsed, startTime;
-
-  startTime = solver->currentTime;
-  do {
-    done = 0;
-    reachedGoal = 0;
-
-    // step forward
-    solver->adaptiveStep(dt);
-
-    // check to see if the user has punted on this one
-    if (updateDisplay()) {
-      success = 0;
-      break;
+  if (angle > maxRoll) {
+    if (verboseLevel >= SO_INFO) {
+      logPrintf("*** excessive roll: %.1f deg\n", angle);
     }
-    elapsed = solver->currentTime - startTime;
-
-    // compute some stopping criteria
-    triple basePos = cfg->mech->root->x;
-    if (basePos(1) >= goalY) {
-      reachedGoal = 1;
-    } 
-
-    success = 1;
-    // first check failure conditions
-    done |= IS_DONE(elapsed > maxTimePerMap);
-    done |= IS_DONE(checkTimeout());
-    done |= IS_DONE(tippedOver);
-
-    // check success condition - if we're done already, that means we've
-    // failed for some reason
-    if (done) success = 0;
-    done |= IS_DONE(reachedGoal);
-  } while (!done);
-
-  return success;
-}
-
-int roverEvaluator::evaluateConfiguration(void) {
-  int i;
-  int success = 1;
-
-  resetTimer();
-  initDisplay();
-  resetMetrics(&metrics);
-
-  if (tparams.n > 0) {
-    for (i = 0; i < tparams.n; i++) {
-      resetRoverAndTerrain((terrainParams *)(tparams.list[i]));
-      updateDisplay();
-      success = simulateDriving();
-      if (!success) break;
-    }
-  } else {
-    updateDisplay();
-    success = simulateDriving();
+    return -1;
   }
 
-  return success;
+  triple baseLocation = cfg->mech->root->T(0);
+
+  if (fabs(baseLocation(0)) > maxXerror) {
+    if (verboseLevel >= SO_INFO) {
+      logPrintf("*** excessive X error: %.1fm\n", fabs(baseLocation(0)));
+    }
+    return -1;
+  }
+  //////////////////////////////
+  // no failure conditions; 
+  // check for success
+  //////////////////////////////
+
+  if (baseLocation(1)-baseYOffset >= goalY) return 1;
+  return 0;
+}
+			    
+//////////////////////////////////////////////////////////////////////
+//
+// int roverEvaluator::doSimulation(void)
+// return values same as checkTermination()
+//
+//////////////////////////////////////////////////////////////////////
+int roverEvaluator::doSimulation(void) {
+  int status;
+  int foundError;
+
+  initDisplay();
+  parseDisplayVariables(&caseParser);
+  deflectionHook->active = 1;
+
+  caseStartTime = ds->currentTime();
+  if (ctrl) ctrl->reset();
+  ds->reset();
+
+  while (!(status = checkTermination())) {
+    if (updateDisplay()) {
+      status = -1;
+      break;
+    }
+    ds->stepForward(dt, &foundError);
+    if (foundError) return 0;
+    applyMetrics(&metrics, this, 0, 1);
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("baseY: %.3f %.3f\n", ds->currentTime(), 
+		cfg->mech->root->x(1));
+    }
+  }
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("baseY&\n");
+  }
+  
+  cleanupDisplay();
+
+  return status;
 }
 
+//////////////////////////////////////////////////////////////////////
+// 
+// int roverEvaluator::evaluateInherentMetrics(void)
+// 
+//////////////////////////////////////////////////////////////////////
+int roverEvaluator::evaluateInherentMetrics(void) {
+  int retval = 1;
+  int i;
+  motorRevolutionMetric *mrm;
+
+  mrm = getMetricByName(motorRevolutionMetric);
+  
+  for (i = 0; i < cfg->numEndPoints(); i++) {
+    toolModule *m = cfg->getEndPoint(i)->tool;
+    if (IS_OF_TYPE(m, wheelModule, 1)) {
+      wheelModule *wm = (wheelModule *)m;
+      joint *driveJoint = m->tcpPart->l->parentJoint;
+      if (!driveJoint) continue;
+      if (!IS_OF_TYPE(driveJoint->owner, componentJoint, 1)) continue;
+      componentJoint *jtMod = (componentJoint *)driveJoint->owner;
+      
+      double distToRevs = jtMod->lim.ratio/(M_PI*2*wm->radius);
+      
+      double maxRevs = totalTraverseKm*1000*distToRevs;
+      
+      if (verboseLevel >= SO_INFO) {
+	logPrintf("  wheel %d: %.0f revs required for %.1fkm traverse\n",
+		  i, maxRevs, totalTraverseKm);
+      }
+      
+      if (mrm) {
+	if (maxRevs > mrm->motorRevsRequired) {
+	  mrm->motorRevsRequired = maxRevs;
+	}
+      }
+    }
+  }
+
+  return retval;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int roverEvaluator::evaluateConfiguration(void)
+//
+//////////////////////////////////////////////////////////////////////
+int roverEvaluator::evaluateConfiguration(void) {
+  int i;
+  int status;
+  int retval = 1;
+  taskCompletionMetric *tcm;
+  int numPassed = 0;
+  int numActiveTests = 0;
+
+  resetTimer();
+  resetMetrics(&metrics);
+
+  tcm = getMetricByName(taskCompletionMetric);
+
+  evaluateInherentMetrics();
+
+  cfg->mech->getState(origState);
+
+  numActiveTests = numTestCases;
+
+  for (currentTest = 0; currentTest < numTestCases; currentTest++) {
+    status = doNextTest();
+
+    if (!status) {
+      // test failed
+      logError("roverEvaluator::evaluateConfiguration");
+      logPrintf("  error in test %d\n", currentTest);
+      retval = 0;
+    }
+
+    if (status < 0) {
+      // test was disabled
+      numActiveTests--;
+      continue;
+    }
+    
+    if (status > 0) numPassed++;
+  }
+
+  applyMetrics(&metrics, this, 1, 0);
+
+  if (tcm) {
+    tcm->completed = numPassed/(double)numActiveTests;
+  }
+
+  logPrintf("minSafety: %.3f\n", minSafety);
+
+  return retval;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int initializeUserEvalDB(void) 
+//
+//////////////////////////////////////////////////////////////////////
 int initializeUserEvalDB(void) {
-  ADD_DB_TYPE(evaluator, roverEvaluator, NULL);
+  printf("Adding rover eval types.\n");
+  fflush(stdout);
+  ADD_DB_TYPE(d2kSimulator, roverEvaluator, NULL);
   return 1;
-}
+} 
 
+MAKE_C_DB_COVER(Eval);

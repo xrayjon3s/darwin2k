@@ -15,6 +15,7 @@ INCLUDES = -I$(top_srcdir)/src/ddcore/misc/ \
  -I$(top_srcdir)/src/d2k/cfg \
  -I$(top_srcdir)/src/d2k/modules/ \
  -I$(top_srcdir)/src/dyno/mechanism/ \
+ -I$(top_srcdir)/src/dyno/dynoAux/ \
  -I$(top_srcdir)/src/d2k/collision \
  -I$(top_srcdir)/src/d2k/ctrl \
  -I$(top_srcdir)/src/d2k/metrics \
