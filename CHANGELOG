@@ -1,7 +1,9 @@
 0.89 - ?
 ======================
-- Added test for libXpm; hopefully fixes xforms-related configuration errors
-- Added -lm to libGL/libMesaGL configure checks
+- Added test for libXpm; XForms 0.89 can now be used.
+- Added -lm to libGL/libMesaGL configure checks (required for some systems)
+- Will link against -lpthreads if it exists (required for Nvidia libraries)
+- changed fileBasedLink/Joint to genericLink/Joint
 
 0.88 - October 17, 2001
 =======================
