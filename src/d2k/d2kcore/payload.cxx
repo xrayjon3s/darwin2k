@@ -1,0 +1,360 @@
+//////////////////////////////////////////////////////////////////////
+//
+// Darwin2K - simulation and automated synthesis for robotics
+// Copyright (C) 2000 P. Chris Leger
+// 
+// This program is free software; you can redistribute it and/or
+// modify it under the terms of the GNU General Public License
+// as published by the Free Software Foundation; either version 2
+// of the License, or (at your option) any later version.
+// 
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+// 
+// You should have received a copy of the GNU General Public License
+// along with this program; if not, write to the Free Software
+// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Boston, MA  02111-1307, USA.
+//
+// CVS ID:
+//   $Id: payload.cxx,v 1.1 2002/01/29 04:27:59 xrayjones Exp $
+//
+// Change history:
+//   $Log: payload.cxx,v $
+//   Revision 1.1  2002/01/29 04:27:59  xrayjones
+//   Massive reorg
+//
+//   Revision 1.14  2002/01/28 06:24:11  xrayjones
+//   More fixes for free-flyer demo
+//
+//   Revision 1.13  2002/01/25 23:27:10  xrayjones
+//   Massive changes - multi-cfg
+//
+//   Revision 1.12  2001/12/12 22:49:27  xrayjones
+//   Adding log/id info to headers
+//
+//
+//////////////////////////////////////////////////////////////////////
+
+#include <cfgLocal.h>
+#pragma hdrstop
+#include <dyno.h>
+#include <payload.h>
+#include <paramParser.h>
+#include <dynoCollision.h>
+#include <dynoGeometry.h>
+#include <collision.h>
+#include <d2kSimulator.h>
+
+DEFINE_CLASS_ID(payload); 
+
+payload::payload(void) {
+  connectors = new ptrList(2);
+  l = NULL;
+  m = NULL;
+  initialQ = 0;
+  originPos = 0;
+  collisionFlags = 0;
+  dc = NULL;
+  addToDS = 1;
+}
+
+payload::~payload(void) {
+  int i;
+
+  delete connectors;
+  
+  // normally, a link's parts contain the link's mpolys, and deallocate 
+  // their memory.  however, here l has no parts and we have added the
+  // mpolys directly to l, so we must delete them here before deleting l.
+
+  if (m) delete m;
+}
+
+int payload::readParams(paramParser *ps) {
+  const char *geometryFilename;
+
+  ps->QGET_INT(verboseLevel);
+  if (readFromFile() && !ps->GET_STRING(geometryFilename)) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("Couldn't read geometryFilename from parser.\n");
+    }
+
+    return 0;
+  }
+  ps->QGET_TRIPLE(originPos);
+  ps->QGET_QUATERNION(initialQ);
+  ps->QGET_INT(collisionFlags);
+  if (!ps->GET_INT(addToDS)) {
+    logPrintf("'int addToDS' must be specified for payloads.\n");
+    return 0;
+  }
+  normalize(initialQ);
+
+  return (!readFromFile() || initFromFile(geometryFilename));
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int payload::setVariables(const ptrList *taskParams)
+//
+//////////////////////////////////////////////////////////////////////
+int payload::setVariables(const ptrList *taskParams) { 
+  for (int i = 0; i < taskParams->n; i++) {
+    const taskParamRecord *taskParam = 
+      (const taskParamRecord *)(taskParams->list[i]);
+    const param *p = taskParam->p;
+    const char *varname = taskParam->varName;
+
+    if (!strcmp(varname, "originX")) {
+      originPos(0) = p->val;
+    } else if (!strcmp(varname, "originY")) {
+      originPos(1) = p->val;
+    } else if (!strcmp(varname, "originZ")) {
+      originPos(2) = p->val;
+    } else if (!strcmp(varname, "initialR")) {
+      initialQ.r = p->val;
+    } else if (!strcmp(varname, "initialI")) {
+      initialQ.i = p->val;
+    } else if (!strcmp(varname, "initialJ")) {
+      initialQ.j = p->val;
+    } else if (!strcmp(varname, "initialK")) {
+      initialQ.k = p->val;
+    }
+  }
+
+  normalize(initialQ);
+  if (m) m->setPoseFromJoints(initialQ, originPos);
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+// 
+//  void payload::updatePose(triple &xtool, quaternion &qtool)
+//
+//  update x and q given (xtool, qtool) and (xrel, qrel) using the 
+//  the following formulae:
+//
+//   x = xtool + Rtool*Rrel*xrel
+//   R = Rtool*Rrel    (q = qtool*qrel)
+//
+//  also computes I given q and Ibody 
+//
+//////////////////////////////////////////////////////////////////////
+void payload::updatePose(triple &xtool, quaternion &qtool) {
+  if (m) m->setPoseFromJoints(qtool*qrel, xtool + l->r*xrel);
+}
+
+//////////////////////////////////////////////////////////////////////
+// 
+//  void payload::computeToolCoords(triple &xtool, quaternion &qtool) {
+//
+//   given current x and q, and xtool and qtool, compute xrel and qrel
+//   (x and q relative to tool frame) w/ the following formulae:
+//
+//   x = xtool + Rtool*Rrel*xrel
+//   R = Rtool*Rrel    (Q = qtool*qrel)
+//
+//   --> qrel = (qtool^-1) * Q  
+//   --> xrel = (Rtool*Rrel)^-1 * (x-xtool)
+//            = R^-1 * (x-xtool)
+//            = (Q^-1)*(x-xtool)*Q
+//
+//////////////////////////////////////////////////////////////////////
+void payload::computeToolCoords(triple &xtool, quaternion &qtool) {
+  qrel = (~qtool)*l->Q;
+  xrel = (~l->Q)*(l->x-xtool)*l->Q;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int payload::alignConnectorToPose(triple &xtool, quaternion &qtool,
+//                                   int cnId)
+//
+//   compute x, q, qrel, and xrel such that connector cnId is aligned
+//   to xtool, qtool.  this should be called once when the payload is
+//   to be aligned to a new tool; update() can then be called to update
+//   the payload's pose (i.e. x and q) as the tool moves
+//
+//////////////////////////////////////////////////////////////////////
+int payload::alignConnectorToPose(triple &xtool, quaternion &qtool,
+				  int cnId) {
+  connector *c = getConnectorById(cnId); 
+
+  if (!c) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("payload::alignConnectorToPose");
+      logPrintf("  Couldn't find connector (id = %d) in\n", cnId);
+    }
+    return 0;
+  }
+  
+  // Tc = c's frame relative to link's x
+  tmatrix Tc = c->frame;
+  // Tc is now relative to the origin; adjust it to be relative to x
+  Tc[0][3] -= l->com(0);
+  Tc[1][3] -= l->com(1);
+  Tc[2][3] -= l->com(2);
+  
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("Tc: \n");
+    Tc.print(stdout);
+  }
+
+  // compose Ttool from xtool and qtool
+  tmatrix Ttool;
+  Ttool = qtool;  // matrixToTmatrix(Ttool, matrix(qtool));
+  Ttool[0][3] = xtool(0);
+  Ttool[1][3] = xtool(1);
+  Ttool[2][3] = xtool(2);
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("Ttool: \n");
+    Ttool.print(stdout);
+  }
+
+  // we want (x, R(q)) = Ttool*(Tc^-1);
+  Tc.invert();
+  Ttool = Ttool*Tc;
+
+  l->r = Ttool;
+  decomposeTmatrix(l->Q, l->x, Ttool);
+
+  decomposeTmatrix(qrel, xrel, Tc);
+
+  computeWorldspaceInertia(l->r, l->I, l->Ibody);
+
+  computeToolCoords(xtool, qtool);
+
+  return 1;
+}
+
+connector *payload::getConnectorById(int id) {
+  for (int i = 0; i < connectors->n; i++) {
+    if (((connector *)(connectors->list[i]))->id == id) {
+      return (connector *)(connectors->list[i]);
+    }
+  }
+  return NULL;
+}
+
+int payload::initFromFile(const char *filename) {
+  int i, k, numConnectors, numPolys;
+  double density;
+
+  part *p = new part;
+  assembly *as = new assembly;
+  as->addPart(p);
+  as->root = p;
+
+  FILE *fp = fopen(filename, "r");
+  if (!fp) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("payload::initFromFile");
+      logPrintf("  couldn't open payload file %s\n", filename);
+    }
+    return 0;
+  }
+
+  // create & read connectors
+  if (fscanf(fp, "%d", &numConnectors) != 1) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("payload::initFromFile");
+      logPrintf("  couldn't read number of connectors from payload file %s.\n",
+		filename);
+    }
+    return 0;
+  }
+  
+  for (i = 0; i < numConnectors; i++) {
+    connector *c = new connector(p, i);
+    if (!c->frame.read(fp)) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("payload::initFromFile");
+	logPrintf("  couldn't read connector %d's frame from payload file %s.\n",
+		  i, filename);
+      }
+    }
+    connectors->addPtr(c);
+    as->addConnector(c);
+  }
+
+  
+  // create & read polyhedra
+  if (fscanf(fp, "%d", &numPolys) != 1) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("payload::initFromFile");
+      logPrintf("  couldn't read number of polyhedra from payload file %s.\n",
+	       filename);
+    }
+    return 0;
+  }
+
+  for (k = 0; k < numPolys; k++) {
+    mpoly *mp = readMPoly(fp);
+
+    if (!mp) {
+      logError("payload::initFromFile");
+      logPrintf("  couldn't mpoly %d from file %s.\n", k, filename);
+      return 0;
+    }
+    p->addMPoly(mp);
+  }
+
+  m = as->connectParts(mechanism::FREE_BASE);
+  l = m->root;
+  
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("payload %s mass = %g\n", label, l->mass);
+  }
+  return 1;
+}
+
+int payload::simInit(d2kSimulator *sim) {
+  return d2kComponent::simInit(sim);
+}
+
+int payload::init(ptrList *Cfgs) {
+  int i;
+
+  if (!d2kComponent::init(Cfgs)) {
+    return 0;
+  }
+
+  m->setPoseFromJoints(initialQ, originPos);
+
+  if (addToDS) {
+    if (!sim->ds->addMechanism(m)) {
+      logError("payload::init");
+      logPrintf("  error adding mechanism to dynamic system\n");
+      return 0;
+    }
+  }
+
+  dc = NULL;
+
+  for (i = 0; i < sim->ds->numObjects(); i++) {
+    dynoObject *obj = sim->ds->getObject(i);
+    if (IS_OF_TYPE(obj, dynoContactor, 1)) {
+      dc = (dynoContactor *)obj;
+    }
+  }
+
+  if (collisionFlags && dc) {
+    dc->addLink(l, dynoContactor::POINT, 0, 0, collisionFlags);
+  } 
+
+  return 1;
+}
+
+int payload::cleanup(void) {
+  if (m->ds) {
+    if (!m->ds->removeMechanism(m)) {
+      logError("payload::cleanup");
+      logPrintf("  error removing mechanism from dynamicSystem\n");
+      return 0;
+    }
+  }
+  return 1;
+}
