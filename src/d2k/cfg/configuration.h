@@ -111,6 +111,9 @@ public:
   /// the floating-point representation of the parameter value
   double val;
 
+  /// an optional text-version of parameter for component selection
+  char* componentName;
+
   /// selects a random ival
   void randomize(void);
 
@@ -147,6 +150,8 @@ struct paramSpec {
   paramValidFn  validateFn;
   /// optional data to pass to validateFn
   void*         validateFnData;
+  /// name of component class if this is a component selection parameter
+  char*		componentClassName;
 };
 
 /** structure for (optionally) adding name and description for
@@ -381,6 +386,8 @@ public:
   const component *getComponent(int param, const cptrList *dependencies) const;
   const component *getComponent(int param, const component *dep) const;
   const component *getComponent(int whichParam);
+  const component *getComponentByName(int param, 
+				      const cptrList *deps) const;
   
   int computeMaximumNumComponents(int param, const ptrList *depParams) const;
   int computeComponentParameterSizes(void);
