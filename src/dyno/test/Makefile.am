@@ -24,7 +24,7 @@ STDGLLIBS = -ldynoGLDisp \
 
 mtestGL_SOURCES = mtest2.cxx 
 mtestGL_LDFLAGS = -export-dynamic
-mtestGL_LDADD   = -ldynoGLDisp $(BASELIBS) $(STDGLLIBS) @LIBDL@
+mtestGL_LDADD   = -ldynoGLDisp $(STDGLLIBS) $(BASELIBS) @LIBDL@
 
 mtest_SOURCES = mtest.cxx
 mtest_LDFLAGS = -export-dynamic
