@@ -123,7 +123,7 @@ int handleCfgMessages(pmObject *obj) {
     if (!cfg) {
       printStatusMessage("ERROR in handleCfgMessages");
       printStatusMessage("  couldn't parse configuration strings.\n");
-      return 1;
+      return 0;
     }
     cfg->id = getNextCfgId();
     printStatusMessage("Assigned id %d to new configuration\n", cfg->id);
@@ -131,6 +131,8 @@ int handleCfgMessages(pmObject *obj) {
     cfgRecord *rec = new cfgRecord(cfg, obj->params.numMetrics);
     obj->addToEvalQueue(rec);
   }
+
+  return 1;
 }
 
 int handleResultMessages(pmObject *obj) {

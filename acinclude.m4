@@ -155,7 +155,7 @@ if test x$with_rtc '!=' xno; then
 	D2K_RTC_CPPFLAGS="-I$with_rtc/include"
 	case $host_os in
 	solaris2.7)
-	    rtc_ldflags="-L$with_rtc/lib/linux24/ -lsocket -lnsl" ;;
+	    rtc_ldflags="-L$with_rtc/lib/solaris55/ -lsocket -lnsl" ;;
 	linux-gnu)
 	    rtc_ldflags="-L$with_rtc/lib/linux24/" ;;
 	irix-sgi)

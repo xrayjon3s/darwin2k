@@ -149,6 +149,7 @@ link::link(void) {
   Q = 0;
   r = matrix(Q);
   Ibody = 0;
+  cdb = NULL;
 
   FS = NS = vDotS = vcDotS = omegaDotS = NULL;
 }

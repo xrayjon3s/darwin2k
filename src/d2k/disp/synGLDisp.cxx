@@ -190,7 +190,6 @@ synGLDisplay::synGLDisplay(d2kSimulator *Ev, int Xsize, int Ysize,
   draggingActive = NODRAG;
 
   linkDisplays = new ptrList(20);
-  objDisplays = new ptrList(20);
 }
 
 synGLDisplay::~synGLDisplay(void) {

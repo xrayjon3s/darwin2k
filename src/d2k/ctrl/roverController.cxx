@@ -47,6 +47,7 @@ int roverController::init(configuration *Cfg) {
   }
   
   mass = cfg->computeMass();
+  wheels.clear();
 
   // first, find all wheel modules and add to list of wheels
   for (i = 0; i < cfg->numEndPoints(); i++) {
@@ -66,6 +67,8 @@ int roverController::init(configuration *Cfg) {
   _maxDt = 0.1;
 
   reset();
+
+  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
