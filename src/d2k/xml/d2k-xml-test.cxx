@@ -74,6 +74,7 @@ main(int argc, char *argv[])
   int  list_modules  = 0;
   int  print_components = 0;
   char *config_convert_root = NULL;
+  char *const_config_convert_root = NULL;
   char *pm_shared_library = NULL;
   char *eval_shared_library = NULL;
 
@@ -94,6 +95,10 @@ main(int argc, char *argv[])
       { "print-components", 'P', POPT_ARG_NONE, &print_components, 0, 
 	"print components in module", NULL },
       { "convert-config", 'C', POPT_ARG_STRING, &config_convert_root, 0,
+	"convert .l file to .xml file, making all parameters constant",
+	NULL },
+      { "const-convert-config", 'N', POPT_ARG_STRING,
+	&const_config_convert_root, 0,
 	"convert .l file to .xml file", NULL },
       { "load-pm-lib", 'L', POPT_ARG_STRING, &pm_shared_library, 'L',
 	"load pm module library", "<name>" },
@@ -132,8 +137,10 @@ main(int argc, char *argv[])
       return 1;
     }
 
-    if ( !mod_template && !list_modules && (! dbfile || ! cfgfile) ) {
-      poptPrintUsage(pctx, stderr, 0);
+    if ( !mod_template && !list_modules
+	 && ! config_convert_root&& ! const_config_convert_root
+	 && (! dbfile || ! cfgfile) ) {
+      poptPrintHelp(pctx, stderr, 0);
       exit (0);
     }
 
@@ -146,6 +153,27 @@ main(int argc, char *argv[])
   }
   if ( list_modules ) {
     list_module_types ();
+    exit (0);
+  }
+  if ( const_config_convert_root ) {
+    char tmp[256];
+    componentDB   *compDB;
+    FILE          *fp;
+    configuration *cfg;
+    snprintf (tmp, 255, "%s.l", const_config_convert_root);
+    if ( !dbfile ) { fprintf (stderr, "no dbfile specified\n"); exit (1); }
+    compDB = parseComponentFile(dbfile);
+    if ( !compDB ) { fprintf (stderr, "failed to read dbfile\n"); exit (1); }
+    fp  = fopen (tmp, "r");
+    if ( !fp ) { fprintf (stderr, "failed to open '%s'\n", tmp); exit (1); }
+    cfg = readConfigurationFile(fp, compDB);
+    if ( !cfg ) { fprintf (stderr, "failed to read configuration"); exit (1); }
+    fclose (fp);
+    cfg->init(NULL);
+    if ( print_components ) { printComponents(cfg); }
+    snprintf (tmp, 255, "%s.xml", const_config_convert_root);
+    d2kWriteXMLConstConfigFile (tmp, cfg);
+    delete cfg;
     exit (0);
   }
   if ( config_convert_root ) {
