@@ -100,7 +100,7 @@ joint::joint(connector *C0, connector *C1, int ID, joint::jointType t,
 
   type = t;
   svCallback = cb;
-  sense = 0;
+  sense = 1;
 
   if (t == REVOLUTE || t == PRISMATIC) _dim = 1;
   else if (t == FIXED) _dim = 0;
@@ -207,13 +207,12 @@ int joint::init(mechanism *Mech) {
   }
   mech = Mech;
 
-  if (l1->parent == l0) {
-  } else if (l0->parent == l1) {
+  if (l0->parent == l1) {
     swapConnectors();
     l0 = c0->p->l;
     l1 = c1->p->l;
     sense = 1-sense;
-  } else {
+  } else if (l1->parent != l0) {
     logError("joint::init");
     logPrintf("  can't determine link order.\n");
     logPrintf("  l0 = %p  l1 = %p\n", l0, l1);

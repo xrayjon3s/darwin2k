@@ -1,5 +1,5 @@
 double endTime = 2.0;
-int whichTest = 3;
+int whichTest = 2;
 int computeConnectionForces = 1;
 
 double dt = 0.03;
@@ -8,7 +8,7 @@ int useDisplay = 1;
 int solverVerboseLevel = 1;
 int dsVerboseLevel = 0;
 int mechVerboseLevel = 0;
-int dynamicVerboseLevel = 4;
+int dynamicVerboseLevel = 0;
 int svalVerboseLevel = 0;
 int constraintVerboseLevel = -5;
 int constraintBreakpoint = -1080;

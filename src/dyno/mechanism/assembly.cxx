@@ -111,9 +111,11 @@ void assembly::connectChildren(part *p) {
     if (c->c->c1->p == p && c->c->c0->p == p2) {
       c->c->swapConnectors();
     }
+#if (DYNO_GRAPH_DEBUG >= 2)
     logPrintf("connectChildren(): setting parentConnector for part %p (%s)\n",
 	      p2, p2->name);
     logPrintf("  to %p\n", c->getOtherConnector());
+#endif
     p2->parentConnector = c->getOtherConnector();
     connectChildren(p2);
   }
@@ -217,7 +219,7 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
   mech->as = this;
 
   // first, connect all parts
-#ifdef DEBUG
+#if (DYNO_GRAPH_DEBUG >= 2)
   logPrintf("Number of parts: %d\n", parts->n);
 #endif
   if (!root) {
@@ -463,11 +465,13 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
 		i, jt->c0, jt->c0->p, jt->c0->p->name,
 		jt->c1, jt->c1->p, jt->c1->p->name);
     } else {
+#if (DYNO_GRAPH_DEBUG >= 2)
       logPrintf("setting parentConnector for part %p (%s) to c1 (%p)\n",
 		jt->c1->p, jt->c1->p->name, jt->c1);
       logPrintf("  jt->c0->p = %p (%s) jt->c1->p = %p (%s)\n",
 		jt->c0->p, jt->c0->p->name,
 		jt->c1->p, jt->c1->p->name);
+#endif
 
       jt->c1->p->parentConnector = jt->c1;
     }
@@ -504,10 +508,12 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
     mech->getLink(i)->groupOwnerSegments();
   }
 
+#if ((DYNO_GRAPH_DEBUG >= 1) || DYNO_USE_CHECKS)
   if (!mech->checkGraphConsistency()) {
     logError("assembly::connectParts");
     logPrintf("  mechanism failed consistency check\n");
   }
+#endif
   
   return mech;
 }

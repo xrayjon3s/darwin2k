@@ -677,7 +677,6 @@ int mechanism::renumberLinksAndJoints(void) {
 }
 
 
-#define DEBUG
 /////////////////////////////////////////////////////////////////////////////
 //
 // int mechanism::rotateTree2(link *newParent)
@@ -687,14 +686,14 @@ int mechanism::rotateTree2(link *newParent) {
   link *oldParent;
   int i;
 
-#ifdef DEBUG
+#if (DYNO_GRAPH_DEBUG >= 2)
   logPrintf("rotating %d (%p)\n", newParent->idx, newParent);
   fflush(stdout);
 #endif
 
   oldParent = newParent->parent;
   if (!oldParent) {
-#ifdef DEBUG
+#if (DYNO_GRAPH_DEBUG >= 2)
     logPrintf("At end of tree.\n");
 #endif
     return 1;
@@ -927,8 +926,9 @@ int mechanism::checkGraphConsistency(void) {
 
   for (i = 0; i < numLinks(); i++) {
     link *l = getLink(i);
+#if (DYNO_GRAPH_DEBUG >= 2)
     logPrintf("checking link %d\n", l->idx);
-
+#endif
     //////////////////////////////
     // check parent and parentJoint
     //////////////////////////////
@@ -1003,6 +1003,7 @@ int mechanism::checkGraphConsistency(void) {
 	// check parent part vs parentConnector other part
 	if (p->parentConnector->c->c0->p->l == l &&
 	    p->parentConnector->c->c0->p != p->parent) {
+	  logError(fn);
 	  logPrintf("  bad parentConnector->otherPart %p (%s) \n",
 		    p->parentConnector->c->c0->p,
 		    p->parentConnector->c->c0->p->name);
@@ -1062,7 +1063,9 @@ int mechanism::checkGraphConsistency(void) {
   }
 
   for (i = 0; i < numJoints(); i++) {
+#if (DYNO_GRAPH_DEBUG >= 2)
     logPrintf("checking joint %d\n", i);
+#endif
     joint *jt = getJoint(i);
 
     if (jt->l1->parent != jt->l0) {

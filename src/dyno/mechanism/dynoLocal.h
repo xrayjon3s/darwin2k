@@ -30,5 +30,6 @@
 #include <matrixAux.h>
 
 #define DYNO_USE_CHECKS 1
+#define DYNO_GRAPH_DEBUG 1
 
 #endif /* INCdynoLocal_h */
