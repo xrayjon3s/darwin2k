@@ -1,7 +1,7 @@
 Docs: - add header-file descriptions
 
+- metrics should have readParams() method
 - fix saturation metrics
-- Write getSecs()
 - change dynoCollisionDetector & link classes to remove link::cdb and
   use a hash instead
 
@@ -28,7 +28,6 @@ Darwin2K 1.0 goals:
 -------------------
 - figure out pmStandalone cfg performance inconsistency
 - CAD import
-- use mirtich's inertial code
 - new startup scripts for pm stuff
 - demos for pm
 - multiple robots

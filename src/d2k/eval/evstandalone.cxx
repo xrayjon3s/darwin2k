@@ -38,7 +38,7 @@ int readMetrics(evaluator *ev, const char *pmFilename) {
   int i, mode;
   char paramName[80];
   const char *funcName;
-  int newMetricSpec = 0;
+  int newMetricSpec = 1;
 
   if (!d2kParseFile(&parser, pmFilename)) {
     logError("readMetrics");

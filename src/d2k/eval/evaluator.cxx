@@ -601,8 +601,8 @@ int evaluator::createMetricsFromSpecs(void) {
       metric *m = createMetricByName(metricSpec.specs[i].name);
       if (!m) {
 	logError("evaluator::createMetricsFromSpecs");
-	logPrintf("  couldn't create metric of type %s\n",
-		  metricSpec.specs[i].name);
+	logPrintf("  couldn't create metric of type %s (metric #%d)\n",
+		  metricSpec.specs[i].name, i);
 	return 0;
       }
       m->lowLimit = metricSpec.specs[i].min;

@@ -216,7 +216,7 @@ int leadScrew::readValues(symbolTableEntry *valueList) {
   double lead;
 
   if (readValue(lead, "lead", valueList)) {
-    distPerAngle = lead/2*M_PI;
+    distPerAngle = lead/(2*M_PI);
     retval = 1;
   } else {
     retval &= readValue(distPerAngle, "k", valueList);
