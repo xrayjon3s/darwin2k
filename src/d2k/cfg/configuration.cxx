@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: configuration.cxx,v 1.44 2002/01/28 06:24:11 xrayjones Exp $
+//   $Id: configuration.cxx,v 1.45 2002/01/28 22:37:55 xrayjones Exp $
 //
 // Change history:
 //   $Log: configuration.cxx,v $
+//   Revision 1.45  2002/01/28 22:37:55  xrayjones
+//   Working on core dump related to payloads
+//
 //   Revision 1.44  2002/01/28 06:24:11  xrayjones
 //   More fixes for free-flyer demo
 //
@@ -1180,21 +1183,31 @@ int configuration::setPayload(int toolIndex, payload *pl) {
 int configuration::setPayload(endPointRec *pt, payload *pl) {
   int addConstraint = 0;
 
+  logPrintf("---set payload: %p, %s\n", pt, pl? pl->label : "<none>");
+
   if (pt->pl && pt->plConstraint && pl != pt->pl) {
+    logPrintf("---removing constraint %p for payload %s, endpt %p\n",
+	     pt->plConstraint, pt->pl->label, pt);
     mech->ds->deleteObject(pt->plConstraint);
     pt->plConstraint = NULL;
     if (pl && mech->ds->useDynamics()) addConstraint = 1;
   }
-  pt->pl = pl;
   if (pl) {
     pt->usePayload = 1;
-    if (mech->ds->useDynamics()) addConstraint = 1;
+    if (pl != pt->pl && mech->ds->useDynamics()) {
+      logPrintf("planning to add constraint to payload %s, pt %p\n",
+	       pl->label, pt);
+      addConstraint = 1;
+    }
   }
   else pt->usePayload = 0;
+  pt->pl = pl;
 
   if (addConstraint && pl->m->ds) {
     // need to create a rigid attachment
     pt->plConstraint = new rigidClosure(pt->l, pl->l, pt->tool->tcpPart, NULL);
+    logPrintf("adding constraint %p to payload %s, pt %p\n",
+	     pt->plConstraint, pl->label, pt);
     mech->ds->addObject(pt->plConstraint);
   }
   return 1;
