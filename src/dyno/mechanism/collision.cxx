@@ -693,6 +693,14 @@ int dynoCollisionDetector::checkCollisions(int onlyFirst) {
     if (RAPID_num_contacts && verboseLevel >= SO_DEBUG) {
       logPrintf("collision:  %s and %s\n", 
 	     p->o1->name, p->o2->name);
+      if (IS_OF_TYPE(p->o1, cdBody, 1)) {
+	cdBody *b = (cdBody *)p->o1;
+	logPrintf("  link %d\n", b->l->idx);
+      }
+      if (IS_OF_TYPE(p->o2, cdBody, 1)) {
+	cdBody *b = (cdBody *)p->o2;
+	logPrintf("  link %d\n", b->l->idx);
+      }
     }
     numCollisions += RAPID_num_contacts;
     if (RAPID_num_contacts && onlyFirst) break;
