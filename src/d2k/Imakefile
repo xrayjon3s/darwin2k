@@ -50,7 +50,7 @@ MODULE =
 ##############################################################################
 sun4_CFLAGS = 
 solaris_CFLAGS = 
-lin_CFLAGS = -O3 
+lin_CFLAGS = -O3 -march=i686 -fno-strength-reduce
 irix53_CFLAGS = 
 irix62_CFLAGS = 
 vx68k_CFLAGS = 
