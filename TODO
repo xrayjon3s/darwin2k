@@ -4,12 +4,9 @@ Priority:
 - fix payload stuff
 - more dynamic lib docs
 - Complete featherstone stuff:
-  - debug constraint stuff
   - write constraint jacobian functions
   - merge setDynamicValues code
   - multi-mechanism stuff
-  - fix impulse computation
-  - add/remove constraints to links
   - move C, Cdot into setDynamicValues, or otherwise compute.
 ----------------------------------------------------------------------
 Reorganization:
