@@ -1,11 +1,22 @@
 char evalType[80] = "pathEvaluator";
 char componentDBFilename[80] = "p/ssSimp/ssDB";
 
-#evaluator 
+#dynamicSystem
+int ticksPerSecond = 100;
+char solverContext[100] = "rungeKutta4";
 
-int numComponents = 6;
+#rungeKutta4
+double maxDt = 0.03;
+double minDt = 1e-5;
+double tol = 1e-5;
+int maxSteps = 20;
+int verboseLevel = 1;
+
+#evaluator 
+int numComponents = 3;
 
 double maxRealtime = 20.0; 
+int useDynamicSimulation = 0;
 int startPaused = 1;
 double dt = 0.1;
 double simTimeout = 30.0;
@@ -15,8 +26,12 @@ int newEvComponentSpec = 1;
 int verboseLevel = 1;
 int PElowDetailDisplay = 0;
 
+double gravityX = 0;
+double gravityY = 0;
+double gravityZ = -9.8;
+
 /*************************************************/
-int numTaskParams = 6;
+int numTaskParams = 0;
 char taskParamComponentLabel0[80] = "path_0_0";
 char taskParamVariableName0[80] = "vel";
 
@@ -40,7 +55,6 @@ char taskParamVariableName5[80] = "gradientStepSize";
 #pathEvaluator
 double TO_RAD = 0.017453293;
 double M_PI = 3.1415;
-int useDynamicSimulation = 0;
 int numEndPoints = 1;
 int numBasePoses = 1;
 int doBaseMoves = 0;
@@ -86,31 +100,6 @@ int verboseLevel = 1;
 
 /***********************************************************************/ 
 #evComponent2
-char class[80] = "motionPlanner"; 
-
-int enabled = 0;
-int numBasePoses = 1;
-
-/***********************************************************************/ 
-#evComponent3
-char class[80] = "rungeKutta4";
-
-int enabled = 0;
-char label[80] = "kinematicSolver";
-double maxDt = 0.06;
-double tol = 1e-5;
-int maxSteps = 20;
-
-/***********************************************************************/ 
-#evComponent4
-char class[80] = "rungeKutta4";
-char label[80] = "dynamicSolver";
-double maxDt = 0.06;
-double tol = 1e-5;
-int maxSteps = 20;
-
-/***********************************************************************/ 
-#evComponent5
 char class[80] = "path";
 char label[80] = "path_0_0";
 
@@ -135,7 +124,7 @@ int payloadConnectorID = 0;
 int alignPayload = 1;*/
 
 /**********************************************************************/
-#evComponent6
+#evComponent3
 char class[80] = "payload";
 char label[80] = "blockPayload";
 
