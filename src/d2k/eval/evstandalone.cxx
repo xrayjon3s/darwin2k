@@ -28,6 +28,7 @@
 #include <parseCfg.h>
 
 int useDisplay = 0;
+static int numTrials = 1;
 
 static paramParser parser;
 static componentDB *compDB = NULL;
@@ -122,6 +123,8 @@ evaluator *readFiles(const char *pmFilename, const char *evFilename) {
     logWarning("readFiles");
     logPrintf("Warning: couldn't read componentDB filename.\n");
   }
+
+  parser.QGET_INT(numTrials);
 
   if (!ev) {
     logError("readFiles");
@@ -322,7 +325,7 @@ int main(int argc, char *argv[]) {
   evaluator *ev = readFiles(pmFilename, evFilename);
 
   if (argc != 5) {
-    for (int i = 0; i < 1; i++) {
+    for (int i = 0; i < numTrials; i++) {
       cfg = readCfg(cfgFilename, ev->numTaskParams());
       if (!doEvaluation(ev, cfg)) exit(-1);
     }

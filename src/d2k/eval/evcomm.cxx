@@ -42,6 +42,7 @@ static componentDB *compDB = NULL;
 static int debug;
 static int numTaskParamsG;
 static char d2kScriptDir[400] = "\0";
+static int handleSignals = 0;
 
 extern int isNan(volatile double x);
 
@@ -145,10 +146,11 @@ void sendResultMessage(evaluator *ev) {
   rtcSendMessage(PM_NAME, EVAL_RESULT_MSG_ID, &evalResultMsg);
 
   ev->cleanup();
-  delete ev->cfg;
-  ev->cfg = NULL;
   delete ev->ds;
   ev->ds = NULL;
+
+  delete ev->cfg;
+  ev->cfg = NULL;
 }
 
 int sendReadyMessage(evaluator *ev) {
@@ -234,6 +236,7 @@ evaluator *getInitMsg(void) {
   }
 #endif
   EVparser.QGET_INT(checkLoad);
+  EVparser.QGET_INT(handleSignals);
 
   if (strlen(evalInitData.evalComponentDB) > 0) {
     compDB = parseComponentFile(evalInitData.evalComponentDB); 
@@ -318,6 +321,7 @@ evaluator *initComm(char *moduleName) {
     exit(-1);
   }
 
+#if 0
   debug = getenv("EVAL_DEBUG") ? 1 : 0;  
   logPrintf("Debug: %d\n", debug);
 
@@ -331,6 +335,7 @@ evaluator *initComm(char *moduleName) {
       logPrintf("Couldn't register SIGBUS handler.\n");
     }
   }
+#endif
 
   rtcSubscribe(PM_NAME, EVAL_KILL_MSG_ID);
 

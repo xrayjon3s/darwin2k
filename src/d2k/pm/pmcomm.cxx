@@ -208,9 +208,10 @@ void checkConnections(pmObject *obj) {
       logPrintf("Connection died [1]: %s\n", rec->evalName);
       writeBombCfg(rec);
     }
+
     obj->removePendingHead();
     obj->pendingQlen--;
-    logPrintf("number of evaluators left: %d\n", --numEvaluators);
+    //logPrintf("number of evaluators left: %d\n", --numEvaluators);
     delete rec;
   }
 

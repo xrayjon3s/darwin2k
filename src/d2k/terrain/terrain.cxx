@@ -102,7 +102,7 @@ int terrainModel::init(configuration *Cfg) {
 }
 
 int terrainModel::cleanup(void) {
-  delete dc;
+  if (dc && dc->ds) dc->ds->deleteObject(dc);
   dc = NULL;
   return evComponent::cleanup();
 }
