@@ -1,54 +1,10 @@
-/*****************************************************************************
- * $Revision: 1.2 $
- *     $Date: 2000/10/13 21:02:58 $
- *   $Author: xrayjones $
- *                           ******************************
- *                           *      Copyright (C) 1995    *   
- *                           * Carnegie Mellon University *
- *                           *      All Rights Reserved   *
- *                           ******************************
- *
- * PROJECT:	Automated Loading System (ALS)
- * 
- * FILE:	parse.c
- *
- * DESCRIPTION: functions which parse a file
- *
- * HISTORY:
- *
- * $Log: parse.cxx,v $
- * Revision 1.2  2000/10/13 21:02:58  xrayjones
- * Moved global variables into misc/parse/globals.{cxx,h}
- *
- * Revision 1.1.1.1  2000/09/07 21:21:47  xrayjones
- * Initial import.
- *
- *
- * Revision 1.6  2000/05/31 04:14:34  blah
- * getQuaternion() now normalizes the value before returning it.
- *
- * Revision 1.4  2000/04/24 16:52:49  blah
- * Prints default value if variable is not read.
- *
- * Revision 1.3  2000/03/11 20:56:29  blah
- * small merges
- *
- * Revision 1.2  2000/02/16 21:06:43  blah
- * fixed imakefiles for linux use
- *
- * Revision 1.1  2000/02/16 08:58:39  blah
- * first commit
- *
- * Revision 1.1  2000/02/08 17:22:57  blah
- * adding files for initial import.
- *
- * Revision 1.1  1997/04/09 14:57:44  mccall
- * Initial release of paramParse et al.
- *
- *****************************************************************************/
-/*****************************************************************************
- * INCLUDES
- *****************************************************************************/
+//////////////////////////////////////////////////////////////////////
+//
+// paramParse.cxx - parses C-like variable definitions. Converted to
+//   C++ and extensively modified from original code written by Pat Rowe 
+//   (patrick@rec.ri.cmu.edu)
+//
+//////////////////////////////////////////////////////////////////////
 #include <systemIncs.h>
 #include <log.h>
 #include <globals.h>
@@ -59,19 +15,6 @@
 #include <matrix.h>
 
 static char scratch[200];
-/*****************************************************************************
- * PRIVATE FUNCTIONS
- *****************************************************************************/
-
-/*****************************************************************************
- *  FUNCTION:    	getToken
- *  DESCRIPTION: 	returns a parsed token
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
 
 void paramParser::printParsePosition(void) {
   if (symList) {
@@ -275,16 +218,6 @@ int paramParser::getToken(FILE* f, parserToken * t) {
   return 1;
 }
 
-/*****************************************************************************
- *  FUNCTION:    	lookupVal
- *  DESCRIPTION: 	looks up a value in the symbol table
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
-
 parserSymbol *paramParser::lookupVal(const char *name) {
   parserSymbol *sym;
 
@@ -298,17 +231,6 @@ parserSymbol *paramParser::lookupVal(const char *name) {
   return sym;
 }
   
-/*****************************************************************************
- *  FUNCTION:    	parseVarName
- *  DESCRIPTION: 	adds the variable name to the symbol table; pushes
- *			a new symbol onto the current symbol stack
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
-
 int paramParser::parseVarName(FILE* f) {
   parserToken t;
 
@@ -331,16 +253,6 @@ int paramParser::parseVarName(FILE* f) {
   return 1;
 }
 
-/*****************************************************************************
- *  FUNCTION:    	parseEquals
- *  DESCRIPTION: 	parses the equals sign
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
-
 int paramParser::parseEquals(FILE* f) {
   parserToken t;
 
@@ -355,16 +267,6 @@ int paramParser::parseEquals(FILE* f) {
   }
   return 1;
 }
-
-/*****************************************************************************
- *  FUNCTION:    	parseEnumList
- *  DESCRIPTION: 	adds the enumeration list to the symbol table
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
 
 int paramParser::parseEnumList(FILE* f) {
   int i;
@@ -413,16 +315,6 @@ int paramParser::parseEnumList(FILE* f) {
   return 1;
 }
 
-/*****************************************************************************
- *  FUNCTION:    	parseSemi
- *  DESCRIPTION: 	parses the semi colon
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
-
 int paramParser::parseSemi(FILE* f) {
   parserToken t;
 
@@ -438,16 +330,6 @@ int paramParser::parseSemi(FILE* f) {
   return 1;
 }
  
-/*****************************************************************************
- *  FUNCTION:    	parseArrayLen
- *  DESCRIPTION: 	parses the length of a string (unused)
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
-
 int paramParser::parseArrayLen(FILE* f) { 
   int retval = 1;
   parserToken t;
@@ -473,16 +355,6 @@ int paramParser::parseArrayLen(FILE* f) {
 
   return retval;
 }
-
-/*****************************************************************************
- *  FUNCTION:    	getValue
- *  DESCRIPTION: 	returns the value of a symbol in the symbol table
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
 
 int paramParser::getValue(parserToken *t, int* ival, double* dval) {
   // if it's a number, store it away
@@ -512,16 +384,6 @@ int paramParser::getValue(parserToken *t, int* ival, double* dval) {
 
   return 1;
 }
-
-/*****************************************************************************
- *  FUNCTION:    	parseArithExp
- *  DESCRIPTION: 	parses a simple arithmetic expression
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
 
 int paramParser::parseArithExp(FILE* f) {
   parserToken t, op;
@@ -603,16 +465,6 @@ int paramParser::parseArithExp(FILE* f) {
   return retval;
 }
 
-/*****************************************************************************
- *  FUNCTION:    	parseInt
- *  DESCRIPTION: 	parses an integer
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
-
 int paramParser::parseInt(FILE* f) {
   int retval = 1;
   parserToken tok;
@@ -648,16 +500,6 @@ int paramParser::parseInt(FILE* f) {
 
   return retval;
 }
-
-/*****************************************************************************
- *  FUNCTION:    	parseFloat
- *  DESCRIPTION: 	parses a float
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
 
 int paramParser::parseFloat(FILE* f) {
   int retval = 1;
@@ -704,16 +546,6 @@ int paramParser::parseFloat(FILE* f) {
   return 1;
 }
 
-/*****************************************************************************
- *  FUNCTION:    	parseDouble
- *  DESCRIPTION: 	parses a double
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
-
 int paramParser::parseDouble(FILE* f) {
   int retval = 1;
   parserToken tok;
@@ -756,16 +588,6 @@ int paramParser::parseDouble(FILE* f) {
 
   return retval;
 }
-
-/*****************************************************************************
- *  FUNCTION:    	parseEnum
- *  DESCRIPTION: 	parses an enumerated type
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
 
 int paramParser::parseEnum(FILE* f) {
   int i;
@@ -817,16 +639,6 @@ int paramParser::parseEnum(FILE* f) {
   retval &= parseSemi(f);
   return retval;
 }
-
-/*****************************************************************************
- *  FUNCTION:    	parseChar
- *  DESCRIPTION: 	parses a character
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
 
 int paramParser::parseChar(FILE* f) {  
   int retval = 1;
@@ -895,16 +707,6 @@ int paramParser::parseChar(FILE* f) {
   return retval;
 }
 
-/*****************************************************************************
- *  FUNCTION:           parseStatements
- *  DESCRIPTION: 	
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
-
 int paramParser::parseStatements(FILE* in, parserToken *t) {
   int retval = 1;
 
@@ -930,10 +732,6 @@ int paramParser::parseStatements(FILE* in, parserToken *t) {
 
   return retval;
 }
-
-/*****************************************************************************
- * PUBLIC FUNCTIONS
- *****************************************************************************/
 
 paramParser::paramParser(void) {
   tableList = new ptrList(50);
@@ -969,16 +767,6 @@ void paramParser::freeSymbols(void) {
   symList = NULL;
   tableList->n = 0;
 }
-
-/*****************************************************************************
- *  FUNCTION:           parseFile
- *  DESCRIPTION: 	puts all variables and values in the symbol table
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
 
 int paramParser::parseFile(const char *fileName) {
   FILE* in;
@@ -1077,16 +865,6 @@ parserSymbol *paramParser::getSymbol(const char *name, int type) {
   return sym;
 }
       
-/*****************************************************************************
- *  FUNCTION:    	parserGetInt
- *  DESCRIPTION: 	returns a value of an integer variable
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
-
 int paramParser::getInt(const char *name, int &val, int quiet) {
   parserSymbol *sym = getSymbol(name, Integer);
 
@@ -1101,16 +879,6 @@ int paramParser::getInt(const char *name, int &val, int quiet) {
   }
   return 0;
 }
-
-/*****************************************************************************
- *  FUNCTION:    	parserGetFloat
- *  DESCRIPTION: 	returns the value of a float variable
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
 
 int paramParser::getFloat(const char *name, float &val, int quiet) {
   parserSymbol *sym = getSymbol(name, Floating);
@@ -1127,16 +895,6 @@ int paramParser::getFloat(const char *name, float &val, int quiet) {
   return 0;
 }
 
-/*****************************************************************************
- *  FUNCTION:    	parserGetDouble
- *  DESCRIPTION: 	returns the value of a double variable
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
-
 int paramParser::getDouble(const char *name, double &val, int quiet) {
   parserSymbol *sym = getSymbol(name, Floating);
 
@@ -1151,16 +909,6 @@ int paramParser::getDouble(const char *name, double &val, int quiet) {
   }
   return 0;
 }
-
-/*****************************************************************************
- *  FUNCTION:    	parserGetChar
- *  DESCRIPTION: 	returns the value of a char variable
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
 
 int paramParser::getChar(const char *name, char &val, int quiet) {
   parserSymbol *sym = getSymbol(name, Char);
@@ -1177,16 +925,6 @@ int paramParser::getChar(const char *name, char &val, int quiet) {
   return 0;
 }
 
-/*****************************************************************************
- *  FUNCTION:    	parserGetString
- *  DESCRIPTION: 	returns the value of a string variable
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
-
 int paramParser::getString(const char *name, const char *&val, int quiet) {
   parserSymbol *sym = getSymbol(name, String);
 
@@ -1201,16 +939,6 @@ int paramParser::getString(const char *name, const char *&val, int quiet) {
   }
   return 0;
 }
-
-/*****************************************************************************
- *  FUNCTION:    	parserGetEnum
- *  DESCRIPTION: 	returns the value of an enumerated variable
- *  INPUTS:      
- *  OUTPUTS:     
- *  EXCEPTIONS:  
- *  DESIGN:      
- *  NOTES:       
- *****************************************************************************/
 
 int paramParser::getEnum(const char *name, int &val, int quiet) {
   parserSymbol *sym = getSymbol(name, Enum);

@@ -1,53 +1,6 @@
 #ifndef paramParseh
 #define paramParseh
 
-/*****************************************************************************
- * $Revision: 1.1 $
- *     $Date: 2000/09/07 21:21:47 $
- *   $Author: xrayjones $
- *                           ******************************
- *                           *      Copyright (C) 1995    *   
- *                           * Carnegie Mellon University *
- *                           *      All Rights Reserved   *
- *                           ******************************
- *
- * PROJECT:	Automated Loading System (ALS)
- * 
- * FILE:	paramParse.h
- *
- * DESCRIPTION:	header file for paramParse src code
- *
- * HISTORY:
- *
- * $Log: paramParse.h,v $
- * Revision 1.1  2000/09/07 21:21:47  xrayjones
- * *** empty log message ***
- *
- * Revision 1.3  2000/05/31 04:12:07  blah
- * added getTriple, getQuaternion, and corresponding macros
- *
- * Revision 1.2  2000/02/16 21:06:42  blah
- * fixed imakefiles for linux use
- *
- * Revision 1.1  2000/02/16 08:58:39  blah
- * first commit
- *
- * Revision 1.1  2000/02/08 17:22:56  blah
- * adding files for initial import.
- *
- * Revision 1.1  1997/04/09 14:57:43  mccall
- * Initial release of paramParse et al.
- *
- *****************************************************************************/
-/*****************************************************************************
- * INCLUDES
- *****************************************************************************/
-
-
-/*****************************************************************************
- * DEFINES
- *****************************************************************************/
-
 #define PARSER_STR_LEN  80	/* max string length */
 #define PARSER_ENUM_VAL 20	/* max num of enumerated values */
 #define PARSER_MAX_PARAMS 200   /* max num of parsed variables */
@@ -55,10 +8,6 @@
 class ptrList;
 class triple;
 class quaternion;
-
-/*****************************************************************************
- * STRUCTS & TYPEDEFS
- *****************************************************************************/
 
 class parserContext {
 public:
