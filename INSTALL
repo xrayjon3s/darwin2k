@@ -24,6 +24,11 @@ RTC includes, libraries, and binaries from
 
     http://darwin2k.sourceforge.net/rtc
 
+To try the new XML configuration file format, you need
+  - libpopt (the command-line option parser used by RPM)
+  - libxml  (www.xmlsoft.org)
+  - glib    (www.gtk.org)
+
 Uncompress the tarball and extract it.  You will pass the location of
 the extracted sources to the configure script when you build Darwin2K.
 Currently I only have the libraries and binaries for Linux and Irix
@@ -47,6 +52,9 @@ Without RTC, the commands are:
    ./configure --srcdir=`pwd` --prefix=<INSTALLDIR> 
    make && make install
    <INSTALLDIR>/bin/d2k-demos
+
+Add the flag --enable-xml to the configure script to build the XML
+file parsing support.
 
 b. The fuller explanation
 

@@ -1,3 +1,5 @@
+- Added initial XML configuration-file support
+
 0.86 - April 21, 2001
 =====================
 - First cut at dynamic constraints between multiple robots
