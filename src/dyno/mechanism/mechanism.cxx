@@ -2720,11 +2720,11 @@ int mechanism::saveConstraintForces(void) {
 
   if (cs) {
     for (i = 0; i < numBConstraints(); i++) {
-      getBConstraint(i)->saveState(cs->f);
+      if (getBConstraint(i)->active) getBConstraint(i)->saveState(cs->f);
     }
     
     for (i = 0; i < numUConstraints(); i++) {
-      getUConstraint(i)->saveState(cs->f);
+      if (getBConstraint(i)->active) getUConstraint(i)->saveState(cs->f);
     }
   }
 
