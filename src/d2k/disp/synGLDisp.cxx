@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: synGLDisp.cxx,v 1.66 2003/07/10 00:31:50 xrayjones Exp $
+//   $Id: synGLDisp.cxx,v 1.67 2003/07/11 06:51:44 xrayjones Exp $
 //
 // Change history:
 //   $Log: synGLDisp.cxx,v $
+//   Revision 1.67  2003/07/11 06:51:44  xrayjones
+//   Added pointGLDisplay
+//
 //   Revision 1.66  2003/07/10 00:31:50  xrayjones
 //   Updating
 //
@@ -125,6 +128,7 @@ DEFINE_CLASS_ID(objGLDisplay);
 DEFINE_CLASS_ID(payloadGLDisplay);
 DEFINE_CLASS_ID(pathGLDisplay);
 DEFINE_CLASS_ID(mpolyGLDisplay);
+DEFINE_CLASS_ID(pointGLDisplay);
 
 void loadLinkTransformation(link *b) {
   tmatrix xform, centerOffset;
@@ -1192,6 +1196,14 @@ int pathGLDisplay::updateAndDraw(void) {
   return 1;
 }
 
+pointGLDisplay::pointGLDisplay(triple *Pts, triple *Color, int N, 
+			       colorMode Mode, 
+			       synGLDisplay *synDisp) : 
+  objGLDisplay(NULL, synDisp) {
+    pts = Pts; colors = Color; n = N; mode = Mode;
+  }
+
+
 static double modelviewMatrix[4][4], projectionMatrix[4][4];
 //
 // Transform screen x,y into our gl coords.
@@ -1307,3 +1319,4 @@ int createObjDisplay(synObject *c, synDisplay *d) {
   } 
   return handled;
 }
+

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: synGLDisp.h,v 1.23 2002/01/27 17:28:57 xrayjones Exp $
+//   $Id: synGLDisp.h,v 1.24 2003/07/11 06:51:44 xrayjones Exp $
 //
 // Change history:
 //   $Log: synGLDisp.h,v $
+//   Revision 1.24  2003/07/11 06:51:44  xrayjones
+//   Added pointGLDisplay
+//
 //   Revision 1.23  2002/01/27 17:28:57  xrayjones
 //   Added pathGLDisplay
 //
@@ -274,6 +277,35 @@ class pathGLDisplay : public objGLDisplay {
 
   pathGLDisplay(path *p, synGLDisplay *synDisp);
   ~pathGLDisplay(void);
+
+  virtual int updateAndDraw(void);
+};
+
+
+class pointGLDisplay : public objGLDisplay {
+ public:
+  triple *pts;
+  triple *colors;
+  int n;
+  typedef enum { NONE, SINGLE, INDEXED } colorMode;
+  colorMode mode;
+
+  MAKE_COVER_FUNCTIONS_NO_CONS(pointGLDisplay);
+  DECLARE_PARENT_CLASS(objGLDisplay);
+  
+  pointGLDisplay(triple *Pts, triple *Color, int N, colorMode Mode,
+		 synGLDisplay *synDisp);
+
+  ~pointGLDisplay(void) {
+    pts = NULL; 
+    colors = NULL; 
+    n = 0; 
+    mode = pointGLDisplay::NONE;
+  }
+
+  void setPoints(triple *Pts, triple *Color, int N, colorMode Mode) {
+    pts = Pts; colors = Color; n = N; mode = Mode;
+  }
 
   virtual int updateAndDraw(void);
 };
