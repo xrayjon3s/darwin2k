@@ -122,9 +122,23 @@ public:
 
 class leadScrew : public component {
 public:
+  /// mass per unit length
   double massPerLength;
-  double maxForce, diameter;
-  double efficiency, distPerAngle;
+
+  /// maximum force (from nut, usually)
+  double maxForce;
+
+  /// diameter of the screw
+  double diameter;
+
+  /// efficiency
+  double efficiency;
+
+  /// distance travelled per angle turned
+  double distPerAngle;
+
+  /// buckling constant: E*I (I = PI*0.25*(or^4 - ir^4))
+  double bucklingConstant;
 
   MAKE_COVER_FUNCTIONS(leadScrew);
   DECLARE_PARENT_CLASS(component);

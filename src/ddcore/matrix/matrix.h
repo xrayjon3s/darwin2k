@@ -618,6 +618,9 @@ public:
   /// sets the r'th row to zero
   inline void clearRow(int r);
 
+  /// sets the c'th column to zero
+  inline void clearColumn(int c);
+
   /** Sets part of a row to the supplied values.  'size' entries starting
    * at column 'c0' in row 'r' are set to the values pointed to by 'data'.
    */
@@ -1744,6 +1747,11 @@ inline void matrix::setRow(int r, const double *d) {
 
 inline void matrix::clearRow(int r) {
   bzero(ptr+r*nc, nc*sizeof(double));
+}
+
+inline void matrix::clearColumn(int c) {
+  double *p = ptr+c;
+  for (c = 0; c < nr; c++, p += nc) p[c] = 0;
 }
 
 inline void matrix::setSubRow(int r, int c0, int size, const double *d) {

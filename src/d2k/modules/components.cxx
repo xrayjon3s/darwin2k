@@ -213,12 +213,22 @@ int gearBox::readValues(symbolTableEntry *valueList) {
 
 int leadScrew::readValues(symbolTableEntry *valueList) {
   int retval = 1;
+  double lead;
 
-  retval &= readValue(distPerAngle, "k", valueList);
+  if (readValue(lead, "lead", valueList)) {
+    distPerAngle = lead/2*M_PI;
+    retval = 1;
+  } else {
+    retval &= readValue(distPerAngle, "k", valueList);
+  }
   retval &= readValue(massPerLength, "mpl", valueList);
   retval &= readValue(maxForce, "mf", valueList);
   retval &= readValue(diameter,"d", valueList);
   retval &= readValue(efficiency,"e", valueList);
+  if (!readValue(bucklingConstant, "bucklingConstant", valueList)) {
+    // default: assume full fill-factor and stainless steel
+    bucklingConstant = pow(M_PI, 3)*0.25*pow(diameter/2, 4)*190e9;
+  }
 
   checkAndFreeSymbols(valueList);
   return retval;

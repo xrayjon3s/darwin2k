@@ -1,7 +1,11 @@
 0.85 - February 26, 2001
 ========================
 - Fixed bugs in configure script
-- Misc bug fixes and changes
+- Misc bug fixes and changes (no core dumps!)
+- First cut at dynamic constraints between multiple robots
+- Added hooks for user-defined collision behavior
+- Simplified dynamicSystem interface
+- Rewrote bilateral constraint code; major speed ups (I saw 5x) on large cases
 
 0.84 - February 7, 2001
 =======================
