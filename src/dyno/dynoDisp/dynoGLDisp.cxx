@@ -877,7 +877,7 @@ void screenToGl(int x, int y, int w, int h,
 // initDisplay
 //
 //////////////////////////////////////////////////////////////////////
-dynoDisplay *initDisplay(mechanism *mech, paramParser *parser) {
+dynoDisplay *initDisplay(dynamicSystem *ds, paramParser *parser) {
   int i;
 
   logPrintf("in initDisplay\n");
@@ -887,8 +887,9 @@ dynoDisplay *initDisplay(mechanism *mech, paramParser *parser) {
   if (parser) dynoDisp->parseDisplayVariables(parser);
   dynoDisp->setUpScene();
   
-  dynoDisp->addMechanism(mech, dynoDisplay::NONE);
-
+  for (i = 0; i < ds->numMechs(); i++) {
+    dynoDisp->addMechanism(ds->getMech(i), dynoDisplay::NONE);
+  }
   dynoDisp->updateDisplay();
 
   return dynoDisp;

@@ -105,5 +105,7 @@ int dampedSpring::apply(void) {
   } else {
     l1->addForce(lastForce, worldPt1);
   }
+
+  return 1;
 }
 

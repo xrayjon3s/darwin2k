@@ -475,7 +475,7 @@ assembly *makeElbowJoint(synObject *owner, double w, double h, double l,
   connector *c1 = p1->getConnector(1);
   connector *c2 = p2->getConnector(1);
   joint *jt;
-  int error;
+  int error = 0;
 
   c2->rotate(tmatrix::y, M_PI);
   jt = new joint(c1, c2, 0, joint::REVOLUTE, error, owner);

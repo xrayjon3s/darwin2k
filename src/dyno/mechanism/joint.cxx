@@ -221,40 +221,8 @@ joint::~joint(void) {
   if (limits) delete [] limits;
   if (locked) delete [] locked;
   if (axis) delete [] axis;
-  
-  switch(type) {
-  case FIXED:
-    delete [] torqueS;
-    delete [] accS;
-    break;
-    
-  case PRISMATIC:
-  case REVOLUTE:
-    
-    torqueS[0]->unref();
-    accS[0]->unref();
-    
-    delete [] torqueS;
-    delete [] accS;
-    
-    break;
-    
-  case PLANAR:
-    
-    for (int i = 0; i < 3; i++) {
-      torqueS[i]->unref();
-      accS[i]->unref();
-    }
-    
-    delete [] torqueS;
-    delete [] accS;
-    
-    break;
-    
-  default:
-    // nothing--let's hope the derived class handled it
-    break;
-  }
+
+  freeEquations();
 }
 
 triple getVectorFromTmatrix(tmatrix m, int which) {
@@ -288,7 +256,7 @@ int joint::updateWorldState(void) {
     }
     break;
   }
-
+  return 1;
 }
 
 // assumes that matrix already represents a pure translation (possibly zero)
@@ -508,8 +476,8 @@ int joint::freeEquations(void) {
     
   case PRISMATIC:
   case REVOLUTE:
-    if (torqueS) torqueS[0]->ref();
-    if (accS) accS[0]->ref();
+    if (torqueS) torqueS[0]->unref();
+    if (accS) accS[0]->unref();
     break;
     
   case PLANAR:
@@ -517,21 +485,21 @@ int joint::freeEquations(void) {
       torqueS[0]->unref();
       torqueS[1]->unref();
       torqueS[2]->unref();
-      delete torqueS;
+      delete [] torqueS;
     } 
     if (accS) {
       accS[0]->unref();
       accS[1]->unref();
       accS[2]->unref();
-      delete accS;
+      delete [] accS;
     }
   }
 
   torqueS = NULL;
   accS = NULL;
 
-  f->unref();
-  n->unref();
+  if (f) f->unref();
+  if (n) n->unref();
   f = n = NULL;
   
   return 1;

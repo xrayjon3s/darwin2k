@@ -199,7 +199,8 @@ int rotateTree(link *newParent) {
 // mechanism *assembly::connectParts(void)
 //
 /////////////////////////////////////////////////////////////////////////////
-mechanism *assembly::connectParts(int verboseLevel) {
+mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
+				  int verboseLevel) {
   part *p, *p2;
   connector *c, *c2;
   connection *cn;
@@ -211,6 +212,8 @@ mechanism *assembly::connectParts(int verboseLevel) {
 
   mechanism *mech = new mechanism;
   mech->verboseLevel = verboseLevel;
+  mech->baseType = baseType;
+  mech->as = this;
 
   // first, connect all parts
 #ifdef DEBUG

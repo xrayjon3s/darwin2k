@@ -1,16 +1,19 @@
+int whichTest = 0;
+
+double dt = 0.06;
+int useDisplay = 0;
 int solverVerboseLevel = 0;
 int dsVerboseLevel = 0;
 int mechVerboseLevel = 0;
 int dynamicVerboseLevel = 0;
 int svalVerboseLevel = 0;
-int whichTest = 3;
-int freeBase = 0;
+int freeBase = 1;
 double gravityX = 0;
 double gravityY = 0;
 double gravityZ = -9.8;
-double initQR = 0.92;
-double initQI = 0.08;
-double initQJ = 0;
+double initQR = 0.8;
+double initQI = 0.3;
+double initQJ = 0.3;
 double initQK = 0;
 
 

@@ -23,9 +23,9 @@
 #ifndef INCsvals_h
 #define INCsvals_h
 
-// change the value of DYNO_DEBUG to 1 if you want debugging checks
+// change the value of DYNO_SVAL_DEBUG to 1 if you want debugging checks
 // enabled (a bunch of printfs and a slight performance hit) or 0 if not
-#define DYNO_DEBUG 1   
+#define DYNO_SVAL_DEBUG 1   
 
 class triple;
 class matrix;
@@ -59,7 +59,7 @@ public:
   void ref(void) { refCnt++; }
   void unref(void) { 
     if (--refCnt <= 0) {
-#if DYNO_DEBUG
+#if DYNO_SVAL_DEBUG
       if (name) logPrintf(" %s", name);
       else logPrintf(" <%p>", this);
       logPrintf("->refCnt = %d\n", refCnt);
@@ -133,7 +133,7 @@ public:
 };
 
 inline int setDirtyFlag2(svAtom *parent, svAtom *s, int val) {
-#if DYNO_DEBUG
+#if DYNO_SVAL_DEBUG
   if (svalVerboseLevel >= SO_DEBUG) {
     parent->printName();
     logPrintf(" -> ");
@@ -244,7 +244,7 @@ public:
 protected:
   ~svScalarOp(void) { 
     if (s) {
-#if DYNO_DEBUG
+#if DYNO_SVAL_DEBUG
       if (svalVerboseLevel >= SO_INFO) {
 	logPrintf("svScalarOp: "); printName();
 	logPrintf("\nunref'ing "); s->printName();
@@ -256,7 +256,7 @@ protected:
   }
 
   virtual int updateFlags(void) {
-#if DYNO_DEBUG
+#if DYNO_SVAL_DEBUG
     if (svalVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf(" svScalarOp::updateFlags: dirty = %d\n", dirty);
@@ -301,7 +301,7 @@ public:
 protected:
   ~svTripleOp(void) { 
     if (s) {
-#if DYNO_DEBUG
+#if DYNO_SVAL_DEBUG
       logPrintf("svTripleOp: ");
       if (name) logPrintf("%s ", name);
       else logPrintf("%p ", this);
@@ -312,7 +312,7 @@ protected:
   }
 
   virtual int updateFlags(void) {
-#if DYNO_DEBUG
+#if DYNO_SVAL_DEBUG
     if (svalVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf(" svTripleOp::updateFlags: dirty = %d\n", dirty);
@@ -350,7 +350,7 @@ public:
 
   svScalarResult &operator=(svScalar &other) {
     if (s) {
-#if DYNO_DEBUG
+#if DYNO_SVAL_DEBUG
       logPrintf("svScalarResult::operator=: uref'ing %s\n",
 	     s->name ? s->name : "<no name>");
 #endif
@@ -362,7 +362,7 @@ public:
 
   svScalarResult &operator=(int zero) {
     if (s) {
-#if DYNO_DEBUG
+#if DYNO_SVAL_DEBUG
       logPrintf("svScalarResult::operator=: uref'ing %s\n",
 	     s->name ? s->name : "<no name>");
 #endif
@@ -374,7 +374,7 @@ public:
 
   virtual int updateFlags(void) { 
     int retval = 1;
-#if DYNO_DEBUG
+#if DYNO_SVAL_DEBUG
     if (svalVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf(" svScalarResult::updateFlags: dirty = %d\n", dirty);
@@ -449,7 +449,7 @@ public:
   virtual void printExpr(void);
 
   virtual int updateFlags(void) {
-#if DYNO_DEBUG
+#if DYNO_SVAL_DEBUG
     if (svalVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf(" svScalarAddition::updateFlags: dirty = %d\n", dirty);
@@ -471,7 +471,7 @@ public:
 class svScalarAddition2 : public svScalarOp {
 protected:
   ~svScalarAddition2(void) { 
-#if DYNO_DEBUG
+#if DYNO_SVAL_DEBUG
     logPrintf("svScalarAddition2: ");
     if (name) logPrintf("%s ", name);
     else logPrintf("%p ", this);
@@ -497,7 +497,7 @@ public:
     setDirtyFlag2(this, s2, 1);
   }
   virtual int updateFlags(void) {
-#if DYNO_DEBUG
+#if DYNO_SVAL_DEBUG
     if (svalVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf("  svScalarAddition2::updateFlags: dirty = %d\n", dirty);
@@ -674,7 +674,7 @@ public:
 class svTripleBinOp2 : public svTripleOp {
 protected:
   ~svTripleBinOp2(void) { 
-#if DYNO_DEBUG
+#if DYNO_SVAL_DEBUG
     logPrintf("svTripleBinOp2: ");
     if (name) logPrintf("%s ", name);
     else logPrintf("%p ", this);
@@ -704,7 +704,7 @@ public:
   void computeFlags(void);
 
   virtual int updateFlags(void) {
-#if DYNO_DEBUG
+#if DYNO_SVAL_DEBUG
     if (svalVerboseLevel >= SO_DEBUG) {
       printName();
       logPrintf("  svTripleBinOp2::updateFlags: dirty = %d\n", dirty);

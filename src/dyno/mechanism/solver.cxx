@@ -39,7 +39,7 @@ int USE_OLD_DERIV = 1;
 //////////////////////////////////////////////////////////////////////
 
 static void getBodyVector(dynamicSystem *ds, vector &errorVec) {
-  int i, j = 0;
+  int i, k, j = 0;
 
   if (errorVec.size() <= 0) {
     // first time; need to compute size
@@ -55,8 +55,8 @@ static void getBodyVector(dynamicSystem *ds, vector &errorVec) {
   for (i = 0; i < ds->numMechs(); i++) {
     mechanism *mech = ds->getMech(i);
 
-    for (i = 0; i < mech->numLinks(); i++) {
-      link *l = mech->getLink(i);
+    for (k = 0; k < mech->numLinks(); k++) {
+      link *l = mech->getLink(k);
       errorVec(j++) = l->x(0);
       errorVec(j++) = l->x(1);
       errorVec(j++) = l->x(2);
@@ -230,6 +230,7 @@ int fixNaNs(vector &v) {
       v(i) = 0;
     }
   }
+  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////

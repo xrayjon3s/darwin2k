@@ -718,7 +718,7 @@ svTripleResult::~svTripleResult(void) {
   if (p) {
     for (int i = 0; i < p->n; i++) {
       svAtom *stemp = (svAtom *)(p->list[i]);
-#if SV_DEBUG
+#if DYNO_SVAL_DEBUG
       logPrintf("svTripleResult: ");
       if (name) logPrintf("%d %s ", i, name);
       else logPrintf("%d %p ", i, this);

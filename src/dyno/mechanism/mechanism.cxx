@@ -49,8 +49,18 @@ mechanism::mechanism(void) {
   systemDOFs = 0;
   constraintDOFs = 0;
   verboseLevel = SO_WARNINGS;
+  baseType = FIXED_BASE;
+
   systemVel = NULL;
   systemAcc = NULL;
+  xDotDot = NULL;
+  omegaDot = NULL;
+  Mc = Ec = NULL;
+  Ts = Vc = accF = NULL;
+  Ms = Minvs = NULL;
+  Vs = NULL;
+
+  locked = lockedS = NULL;
 
   links = new ptrList(5);
   joints = new ptrList(5);
@@ -59,10 +69,10 @@ mechanism::mechanism(void) {
   uconstraints = new ptrList(5);
   myConstraints = new ptrList(5);
 
-  locked = NULL;
 
   dynamicsDirty = 1;
 
+  as = NULL;
   cs = NULL;
   ds = NULL;
 }
@@ -74,6 +84,8 @@ mechanism::mechanism(void) {
 /////////////////////////////////////////////////////////////////////////////
 mechanism::~mechanism(void) {
   int i;
+
+  freeEquations();
 
   for (i = 0; i < joints->n; i++) {
     delete getJoint(i);
@@ -96,12 +108,11 @@ mechanism::~mechanism(void) {
   delete children;
   delete bconstraints;
   delete uconstraints;
+  delete myConstraints;
 
   if (cs) delete cs;
-  if (!parent && systemVel) delete systemVel;
-  if (!parent && systemAcc) delete systemAcc;
+  if (as) delete as;
 
-  freeEquations();
   freeMatrices();
 }
 
@@ -635,6 +646,9 @@ int mechanism::allocateMatrices(void) {
   acc.resize(numDOFs);
   V.resize(numDOFs);
 
+  T = V = acc = 0;
+  M = 0;
+
   if (parent) {
     systemVel = parent->systemVel;
     systemAcc = parent->systemAcc;
@@ -707,6 +721,8 @@ int mechanism::freeMatrices(void) {
 
   Mc = Ec = Ms = Minvs = NULL;
   Vc = accF = Ts = NULL;
+
+  systemVel = systemAcc = NULL;
 
   if (locked) delete [] locked;
   if (lockedS) delete [] lockedS;
@@ -997,9 +1013,14 @@ int mechanism::freeEquations(void) {
   if (!xDotDot || !omegaDot) {
     if (verboseLevel >= SO_INFO) {
       logPrintf("mechanism::freeEquations");
-      logPrintf("  xDotDot and/or omegaDot are NULL already.\n");
+      logPrintf("  xDotDot and/or omegaDot are NULL already: %p %p.\n",
+		xDotDot, omegaDot);
     }
     return 1;
+  }
+
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("in mechanism::freeEquations");
   }
 
   xDotDot->unref();
@@ -1194,7 +1215,7 @@ int mechanism::evaluateEquations(int onlyConst) {
     }
   }
 
-  if (M.nrows() != numDOFs || M.ncols() != numDOFs) {
+  if (M.nrows() != numDOFs || M.ncols() != numDOFs || !systemAcc) {
     allocateMatrices();
   }
 
@@ -1554,6 +1575,7 @@ int mechanism::computeAccelerationFromTorque(double *state,
     // reset these to NULL, since they haven't actually been allocated
     Minvs = Ms = NULL;
     Vs = NULL;
+    lockedS = NULL;
   }
 
   return retval;

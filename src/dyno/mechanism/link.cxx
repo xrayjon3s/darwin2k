@@ -909,4 +909,5 @@ int link::printDynamics(int printValue) const {
       getJoint(i)->printDynamics(printValue);
     }
   }
+  return 1;
 }

@@ -35,6 +35,7 @@
 class objDisplay;
 class mechanism;
 class paramParser;
+class dynamicSystem;
 
 class dynoDisplay : public synObject {
 public:  
@@ -127,7 +128,7 @@ inline objDisplay *dynoDisplay::getObjDisplay(synObject *object) {
   return NULL;
 }
 
-dynoDisplay *initDisplay(mechanism *mech, paramParser *parser);
+dynoDisplay *initDisplay(dynamicSystem *ds, paramParser *parser);
 
 int createObjDisplay(synObject *c, dynoDisplay *d);
 

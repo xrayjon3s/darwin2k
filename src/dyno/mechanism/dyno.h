@@ -334,37 +334,6 @@ public:
 
 };
 
-
-//////////////////////////////////////////////////////////////////////
-//
-// assembly methods
-//
-// assemblies are groups of parts linked together by connections.  
-// assemblies are used for representing both small pieces (such as joints
-// and links) and complete mechanisms.  The assembly class is primarily 
-// used as a temporary class for creating mechanisms.  When it is deleted,
-// it does not delete any objects it references (such as parts, links, 
-// or joints)
-//////////////////////////////////////////////////////////////////////
-class assembly {
-  friend part;
-
-  ptrList *parts;  // force the use of addPart()
-public:
-  part *root;
-  ptrList *connectors;
-
-  assembly(void);
-  ~assembly(void);
-
-  void addPart(part *p) { parts->addPtr(p); p->as = this; }
-  part *getPart(int i) { return (part *)(parts->list[i]); }
-  part *getPart(const char *name);
-  connector *getConnector(int i) { return (connector *)(connectors->list[i]); }
-  mechanism *connectParts(int mechVerboseLevel = SO_WARNINGS);
-  void merge(assembly *other);
-  int numParts(void) const { return parts->n; }
-};
 
 
 typedef int (*svalCreationCallback)(synObject *owner, joint *jt);
@@ -645,6 +614,7 @@ public:
 
   mechanism *parent;     // parent mechanism, if any
   link *root;
+  assembly *as;          // will be deleted by mech, if non-NULL
 
   vector *systemVel;
   vector *systemAcc;
@@ -780,6 +750,39 @@ protected:
 
 //////////////////////////////////////////////////////////////////////
 //
+// assembly methods
+//
+// assemblies are groups of parts linked together by connections.  
+// assemblies are used for representing both small pieces (such as joints
+// and links) and complete mechanisms.  The assembly class is primarily 
+// used as a temporary class for creating mechanisms.  When it is deleted,
+// it does not delete any objects it references (such as parts, links, 
+// or joints)
+//////////////////////////////////////////////////////////////////////
+class assembly {
+  friend part;
+
+  ptrList *parts;  // force the use of addPart()
+public:
+  part *root;
+  ptrList *connectors;
+
+  assembly(void);
+  ~assembly(void);
+
+  void addPart(part *p) { parts->addPtr(p); p->as = this; }
+  part *getPart(int i) { return (part *)(parts->list[i]); }
+  part *getPart(const char *name);
+  connector *getConnector(int i) { return (connector *)(connectors->list[i]); }
+  mechanism *connectParts(mechanism::baseMotionType baseType,
+			  int mechVerboseLevel = SO_WARNINGS);
+  void merge(assembly *other);
+  int numParts(void) const { return parts->n; }
+};
+
+
+//////////////////////////////////////////////////////////////////////
+//
 // dynamicSystem - container class for multiple mechanisms
 //
 //////////////////////////////////////////////////////////////////////
@@ -820,7 +823,7 @@ public:
   dynamicSystem(void);
   ~dynamicSystem(void);
 
-  int setMode(systemMode newMode) { mode = newMode; }
+  int setMode(systemMode newMode) { mode = newMode; return 1; }
   int getMode(void) { return mode; }
   int useDynamics(void) { return mode == DYNAMIC; }
 
@@ -923,6 +926,7 @@ inline int joint::checkSignChanges(void) const {
     if (fabs(vel(i)) < vtol(i) || fabs(prevVel(i)) < 0) return 0;
     return vel(i)*prevVel(i) < 0 && (fabs(vel(i)) > 0.2*fabs(prevVel(i)));
   }
+  return 0;
 }
 
 inline int mechanism::updateMassInverse(void) {

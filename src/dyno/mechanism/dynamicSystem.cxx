@@ -833,6 +833,7 @@ int dynamicSystem::addInfluence(influence *inf) {
     logPrintf("dynamicSystem::addInfluence: adding %p (%s)\n", inf,
 	      inf->className());
   }
+  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -861,4 +862,5 @@ int dynamicSystem::removeInfluence(influence *inf) {
 
 int dynamicSystem::commandUsesDt(void) {
   // FINISH
+  return 0;
 }
