@@ -16,7 +16,14 @@ else
 XFORMS_GL_SOURCE = gl.c
 endif
 
-d2klib_LIBRARIES = $(D2KXFORMDISPLIBS) $(D2KGTKDISPLIBS)
+d2klib_LIBRARIES = $(D2KXFORMDISPLIBS) $(D2KGTKDISPLIBS) libdynoGLDispRaw.a
+
+libdynoGLDispRaw_a_SOURCES = \
+ dynoDisp.cxx \
+ dynoGLDisp.cxx \
+ Ball.cxx \
+ BallAux.cxx \
+ BallMath.cxx
 
 libdynoGLDisp_a_SOURCES = \
  dynoDisp.cxx \
@@ -38,9 +45,9 @@ libdynoGtkGLDisp_a_SOURCES = \
 libdynoNoDisp_a_SOURCES = \
  dynoDisp.cxx
 
-d2kinclude_HEADERS = dynoDisp.h dynoFormsGLDisp.h
+d2kinclude_HEADERS = dynoDisp.h dynoGLDisp.h dynoFormsGLDisp.h
 noinst_HEADERS = constants.h BallMath.h Ball.h BallAux.h \
- dynoGLDisp.h dynoGLForm.h
+ dynoGLForm.h
 
 INCLUDES = $(D2K_FORMS_CPPFLAGS) \
  -I$(top_srcdir)/src/ddcore/misc/ \
