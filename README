@@ -105,6 +105,6 @@ and perl (5.003 or higher, I think) installed, as Darwin2K includes perl
 scripts for firing off multiple processes on other machines via ssh.
 
 If you have questions about Darwin2K, please send email to
-xrayjones@users.sourceforge.net.  
+darwin2k-users@lists.sourceforge.net.  
 
 -- Chris Leger
