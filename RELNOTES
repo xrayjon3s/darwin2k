@@ -1,0 +1,19 @@
+
+
+Darwin2k 0.82
+October 5, 2000
+---------------
+(Beginning of RELNOTES)
+I've fixed a long-standing problem with simulation of rolling contact.
+Unfortunately, the gnu compiler isn't as reliable as SCI's--I get different
+simulation results depending on what level of optimization I use when building
+with g++.  I may try to track this down with painstaking printf debugging.
+Simulation of robots with rolling contact on uneven terrain is still not
+completely stable; I may need to implement a more powerful method. 
+
+Also new in this release, the DEsolver checks for constraint violations and
+will find an appropriate time step that does not result in violations.
+
+Finally, I've fixed a bug in the initial viewpoint code and added a few more
+demos.
+

@@ -1,6 +1,11 @@
 Darwin2K is a system for simulation and synthesis (i.e. automated design) for
-robotics.  In order to fully utilize Darwin2K, you will need a few other
-packages:
+robotics.  You should probably also download the Darwin2K documentation -
+there's an embryonic tutorial at http://darwin2k.sourceforge.net/tutorial.pdf,
+and my thesis explains Darwin2K's internals as well (available at
+http://www.darwin2k.sourceforge.net/thesis.pdf).  See the INSTALL file for
+instructions on installing and running Darwin2K.
+
+In order to fully utilize Darwin2K, you will need a few other packages:
 
 - Either OpenGL, MesaGL, or OpenInventor 
 - Xforms
@@ -31,4 +36,12 @@ If you have questions about Darwin2K, please send email to
 xrayjones@users.sourceforge.net.  
 
 -- Chris Leger
+
+*** Please see these other files for more information: ***
+- INSTALL - installation instructions
+- CHANGELOG - brief listing of changes for the current version
+- RELNOTES - a more descriptive account of any changes, capabilities, or
+  useful information for this release.
+- BUGS - known bugs.  Feeling bored?  Fix em!
+
 

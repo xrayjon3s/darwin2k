@@ -1,0 +1,14 @@
+0.82 - October 5, 2000
+======================
+(Beginning of CHANGELOG)
+- Created wheelContact as a subclass of frictionContact, with a corrective term
+for centripetal acceleration. 
+- The DEsolver class now checks for constraint violation, and will back up the
+simulation to a time step were constraints were not violated before
+continuing.
+- Fixed the initial viewpoint bug
+- Updated demo p-files with good initial viewpoints
+- Fixed rampDemo 
+- Added armDemo and corresponding files
+
+
