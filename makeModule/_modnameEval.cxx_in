@@ -7,11 +7,6 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "@modname@Local.h"
-#include <darwin2k/synDB.h>
-#include <darwin2k/configuration.h>
-#include <darwin2k/paramParser.h>
-#include <darwin2k/evaluator.h>
-#include <darwin2k/payload.h>
 #include "@modname@Eval.h"
 #include "@modname@Modules.h"
 
@@ -94,9 +89,6 @@ int @modname@Evaluator::evaluateConfiguration(void) {
   int retval = 1;
   int done = 0;
 
-  // this won't do anything if we're not using a display
-  initDisplay();
-
   // reset the metrics, as this may not be the first evaluation
   resetMetrics(&metrics);
 
@@ -119,9 +111,6 @@ int @modname@Evaluator::evaluateConfiguration(void) {
     // we may also want to set 'done' if we've detected some termination
     // condition (either success or failure)
   }
-
-  // this won't do anything if we're not using a display
-  cleanupDisplay();
 
   return retval;
 }

@@ -9,8 +9,6 @@
 #ifndef INC@modname@Eval_h
 #define INC@modname@Eval_h
 
-#include <darwin2k/evaluator.h>
-
 class @modname@Controller;
 
 class @modname@Evaluator : public evaluator {

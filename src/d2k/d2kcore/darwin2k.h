@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-// $Id: darwin2k.h,v 1.3 2002/01/29 06:04:26 xrayjones Exp $
+// $Id: darwin2k.h,v 1.4 2002/01/31 08:07:35 xrayjones Exp $
 //
 // Change history:
 //   $Log: darwin2k.h,v $
+//   Revision 1.4  2002/01/31 08:07:35  xrayjones
+//   Fixed plugins
+//
 //   Revision 1.3  2002/01/29 06:04:26  xrayjones
 //   Reorganizing
 //
@@ -63,6 +66,26 @@
 #include <synDB.h>
 
 #else
+
+#include <darwin2k/mathClasses.h>
+#include <darwin2k/ptrList.h>
+#include <darwin2k/synObject.h>
+#include <darwin2k/configuration.h>
+#include <darwin2k/cfgComponent.h>
+#include <darwin2k/cfgInline.h>
+#include <darwin2k/componentDB.h>
+#include <darwin2k/d2kComponent.h>
+#include <darwin2k/d2kSimulator.h>
+#include <darwin2k/metric.h>
+#include <darwin2k/evaluator.h>
+#include <darwin2k/d2kDisplayHook.h>
+#include <darwin2k/dynamicLibs.h>
+#include <darwin2k/globals.h>
+#include <darwin2k/linkForce.h>
+#include <darwin2k/parseCfg.h>
+#include <darwin2k/payload.h>
+#include <darwin2k/pmComponent.h>
+#include <darwin2k/synDB.h>
 
 #endif
 

@@ -2,7 +2,7 @@ Priority:
 - Debug LAPACK SVD interface
 - gcc3 compatibility?
 - fix payload stuff
-- fix library problem
+- more dynamic lib docs
 ----------------------------------------------------------------------
 Reorganization:
 - For classes that use endPointRec->userData, do typechecking

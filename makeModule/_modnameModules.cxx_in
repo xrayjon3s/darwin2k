@@ -18,6 +18,8 @@
 int initializeUserPMDB(void) {
   // you'll need a line like this for each module.
   // ADD_DB_TYPE(module, @modname@Module, NULL);
+
+  return 1;
 }
 
 MAKE_C_DB_COVER(PM);
