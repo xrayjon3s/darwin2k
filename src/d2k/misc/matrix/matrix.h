@@ -243,6 +243,9 @@ public:
   matrix &makeIdentity(void);    // ASSUMES MATRIX IS SQUARE
   void print(FILE *fp) const;
   inline void getRow(int r, double *data) const;
+  inline void getRow(int r, vector &v) const;
+  inline void getCol(int r, double *data) const;
+  inline void getCol(int r, vector &v) const;
   inline void setRow(int r, const double *data);
   inline void clearRow(int r);
   inline void setSubRow(int r, int c0, int size, const double *data);
@@ -1126,6 +1129,35 @@ inline void matrix::negate(void) {
 
 inline void matrix::getRow(int r, double *d) const {
   bcopy(ptr+r*nc, d, nc*sizeof(double));
+}
+
+inline void matrix::getRow(int r, vector &d) const {
+#if USE_CHECKS
+  if (d.size() != nc) {
+    logError("matrix::getRow");
+    logPrintf("vector is wrong size: %d (should be %d)\n", d.size(), nc);
+  }
+#endif
+  bcopy(ptr+r*nc, d.elem(), nc*sizeof(double));
+}
+
+inline void matrix::getCol(int c, double *d) const {
+  for (int i = 0; i < nr; i++) {
+    d[i] = (*this)(i, c);
+  }
+}
+
+inline void matrix::getCol(int c, vector &d) const {
+#if USE_CHECKS
+  if (d.size() != nr) {
+    logError("matrix::getCol");
+    logPrintf("vector is wrong size: %d (should be %d)\n", d.size(), nr);
+  }
+#endif
+
+  for (int i = 0; i < nr; i++) {
+    d(i) = (*this)(i, c);
+  }
 }
 
 inline void matrix::setRow(int r, const double *d) {

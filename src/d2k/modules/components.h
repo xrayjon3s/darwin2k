@@ -72,6 +72,8 @@ public:
   double maxTorque, contTorque;
   double ratio, efficiency;
   double maxVel;             // NOTE: maximum INPUT velocity, not output
+  double stiction;           // at output side 
+  double dryFriction;        // at output side
 
   MAKE_COVER_FUNCTIONS(gearBox);
   DECLARE_PARENT_CLASS(component);
@@ -102,31 +104,48 @@ public:
   virtual void readValues(symbolTableEntry *valueList);
 };
 
-material *getMaterial(int which);
-rotaryActuator *getRotaryActuator(int dummy);
-linearActuator *getLinearActuator(int dummy);
-gearBox *getGearBox(int dummy);
-
 class componentLimits {
 public:
   double maxVel;
   double contTorque, _maxTorque;
-  double actI, friction;
+  double actI;
   double torqueA, torqueB;
   double powerA, powerB;
+  double vtol;            // threshold on velocity
+  double stiction;        // stiction force   
+  double damping;         // viscous friction 
+  double dryFriction;     // dry friction
   
-  double maxTorque(double omega) const {
+  void computeLimits(rotaryActuator *act, gearBox *gbx);
+
+  // returns the maximum available output torque given output omega
+  // note: omega < 0 implies that braking is desired
+  double maxTorque(double omega, int addFriction = 1) const {
     double t = torqueA - omega*torqueB;
+    if (addFriction) {
+      if (fabs(omega) < vtol) {
+	// stationary; subtract static friction only
+	t -= stiction;
+      } else {
+	t -= dryFriction - damping*omega;
+      }
+    }
     if (t > _maxTorque) t = _maxTorque;
+    else if (t < 0) t = 0;
     return t;
   }
 
-  double power(double omega, double torque) const {
-    torque += friction;
+  // omega and torque are the velocity and torque measured
+  // at the output of the actuator. 
+  double power(double omega, double torque, int addFriction = 1) const {
+    if (addFriction) {
+      if (fabs(omega) > vtol) {
+	torque += damping*omega + copysign(dryFriction, omega);
+      }
+    }
     return fabs(torque*omega)*powerA + torque*torque*powerB;
   }
 
-  void computeLimits(rotaryActuator *act, gearBox *gbx);
   void adjustPowerForEfficiency(double eff);
   void adjustTorqueForRatio(double r, double max, double cont);
 };
@@ -134,16 +153,22 @@ public:
 // this is handy
 #define DECLARE_LIMIT_MEMBERS(lim) \
   virtual double maxTorque(int dof, double vel) const { \
-    return lim.maxTorque(vel); \
+    return lim.maxTorque(vel, useKinematicFriction); \
   }\
   virtual double power(int dof, double vel, double torque) const { \
-    return lim.power(vel, torque);\
+    return lim.power(vel, torque, useKinematicFriction);\
   }\
   virtual double contTorque(int dof) const { return lim.contTorque; }\
   virtual double maxVel(int dof) const { return lim.maxVel; }\
   virtual double actuatorInertia(int dof) const { return lim.actI; }\
-  virtual double friction(int dof, double vel) const { \
-    return lim.friction; \
+  virtual double dynamicFriction(int dof, double vel) const {\
+    if (fabs(vel) > lim.vtol) {\
+      return copysign(lim.dryFriction, vel) + fabs(vel)*lim.damping;\
+    }\
+    return 0;\
+  }\
+  virtual double stiction(int dof) const {\
+    return lim.stiction;\
   }
 
 #endif /* INCcomponents_h */

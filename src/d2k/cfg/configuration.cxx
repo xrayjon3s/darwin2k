@@ -1351,3 +1351,25 @@ int configuration::setState(double *state, int includeVel) {
 
   return jointLimited;
 }
+
+void configuration::saveSignState(void) {
+  int i;
+
+  for (i = 0; i < modules->n; i++) {
+    getModule(i)->saveSignState();
+  }
+}
+
+int configuration::checkSignChanges(void) {
+  int i;
+
+  if (addDynamicJointFriction) {
+    // for now, only check for sign when we're using dynamic
+    // joint friction
+    for (i = 0; i < modules->n; i++) {
+      if (getModule(i)->checkSignChanges()) return 1;
+    }
+  }
+  return 0;
+}
+

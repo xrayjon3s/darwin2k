@@ -220,6 +220,7 @@ InstallBinary(wtest,OBJ11,IV_LIBS,STD_IV_LIBS,irix64)
 InstallBinary(wtestGL,OBJ11,GL_LIBS,STD_GL_LIBS,irix62)
 InstallBinary(wtestGL,OBJ11,GL_LIBS,STD_GL_LIBS,irix64)
 InstallBinary(wtestGL,OBJ11,GL_LIBS,STD_GL_LIBS,lin)
+InstallBinary(ctestGL,OBJ12,GL_LIBS,STD_GL_LIBS,lin)
 
 InstallBinary(displayCfg,IV_DISP_OBJ,IV_LIBS,STD_IV_LIBS,irix62)
 InstallBinary(displayCfg,IV_DISP_OBJ,IV_LIBS,STD_IV_LIBS,irix64)

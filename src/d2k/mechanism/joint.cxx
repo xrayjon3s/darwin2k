@@ -44,7 +44,7 @@ joint::joint(joint::jointType t, connection *cn,
   c = cn;
   max = cn->max;
   min = cn->min;
-  id = cn->id;
+  idx = cn->id;
   ch = NULL;
   jointIndex = -1;
 
@@ -58,6 +58,8 @@ joint::joint(joint::jointType t, connection *cn,
   val = 0;
   dval = 0;
   torque = 0;
+  prevDval = 0;
+  vtol = jointGlobalVtol;
 
   if (l[1]->parent != l[0]) {
     logError("joint::joint");
@@ -73,7 +75,7 @@ joint::joint(joint::jointType t, connection *cn,
 
 #ifdef DEBUG
   logPrintf("joint %d [%c]  min: %.4lf  max: %.4lf\n",
-	 id, type == joint::REVOLUTE ? 'R' : 'T', min, max);
+	 idx, type == joint::REVOLUTE ? 'R' : 'T', min, max);
 #endif
   locked = 0;
   dependent = 0;
@@ -88,7 +90,7 @@ joint::joint(joint::jointType t, connection *cn,
 void joint::init(void) {
 #ifdef DEBUG
   logPrintf("joint %d [%c]  min: %.4lf  max: %.4lf\n",
-	 id, type == joint::REVOLUTE ? 'R' : 'T', min, max);
+	 idx, type == joint::REVOLUTE ? 'R' : 'T', min, max);
   fflush(stdout);
 #endif
 }
@@ -128,18 +130,6 @@ void joint::updateMatrix(void) {
     xform[1][1] = cv;
   }
   matrixCurrent = true;
-}
-
-void joint::update(void) {
-  triple x1, x2, y1;
-
-  matrixCurrent = false;
-  if (type == PRISMATIC) {
-    // compute displacement vector
-  } else {
-  }
-
-  logError("joint::update");
 }
 
 void joint::swapLinks(void) {

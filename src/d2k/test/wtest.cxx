@@ -102,7 +102,6 @@ void main(int argc, char *argv[]) {
   initializeDB(initializeEvalDB);
   double displayDt = 0.03; 
   double kp = 100000, kv = -1, ki = -1;
-  int addJointConstraints = 0;
   triple gravity(0, 0, -2);
   const char *dbfilename = "componentDB";
   const char *pfilename = "disp.p";
@@ -159,7 +158,6 @@ void main(int argc, char *argv[]) {
   EVparser.QGET_DOUBLE(displayDt);
   EVparser.QGET_DOUBLE(endTime);
   EVparser.GET_INT(recordFrames);
-  EVparser.QGET_INT(addJointConstraints);
   if (recordFrames) {
     EVparser.GET_STRING(animBaseName);
   }
@@ -223,19 +221,7 @@ void main(int argc, char *argv[]) {
   //
   cfg->gravity = gravity;
   cfg->initializeDynamics(); 
-  if (addJointConstraints) {
-    for (i = 0; i < cfg->numChains(); i++) {
-      c = cfg->getChain(i);
-      for (j = 0; j < c->numJoints(); j++) {
-	joint *jt = c->getJoint(j);
-	if (jt->useLimits) {
-	  limitConstraint *lc = new limitConstraint(cfg, c, j);
-	  cfg->addConstraint(lc);
-	  lc->verboseLevel = constraintVerboseLevel;
-	}
-      }
-    }
-  }
+
   if (lockRevoluteJoints) {
     for (i = 0; i < cfg->numChains(); i++) {
       c = cfg->getChain(i);

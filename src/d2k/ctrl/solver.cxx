@@ -248,7 +248,7 @@ int DEsolver::computeDerivative(double *state, double *deriv, double dt,
 double DEsolver::findLegalTimeStep(double bigDt) {
   double smallDt = minDt;
   double tempDt;
-  int restart, violated;
+  int restart, violated, signChange;
 
   tempDt = (smallDt + bigDt)/2;
   do {
@@ -260,12 +260,15 @@ double DEsolver::findLegalTimeStep(double bigDt) {
     cfg->setState(&(*origState)(0));
     stepForward(tempDt, restart);
     violated = cfg->checkViolations();
+    if (useDynamics) {
+      signChange = cfg->checkSignChanges();
+    }
     
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("  tempDt after stepForward = %.4f\n", tempDt);
     }
 
-    if (violated == 0) {
+    if (violated == 0 && !signChange) {
       // right on the edge; stop here
       if (verboseLevel >= SO_INFO) {
 	logPrintf("--Legal dt: %.4f\n", tempDt);
@@ -290,14 +293,14 @@ double DEsolver::findLegalTimeStep(double bigDt) {
 	continue;
       }
     }
-    if (violated == 1) {
+    if (violated == 1 && !signChange) {
       // need to increase time step
       smallDt = tempDt;
       if (verboseLevel >= SO_DEBUG) {
 	logPrintf("  [1] smallDt <-- %.4f\n", smallDt);
       }
     } else {
-      // violated == -1; need to decrease time step
+      // violated = -1 or there was a sign change; need to decrease time step
       bigDt = tempDt;
       if (verboseLevel >= SO_DEBUG) {
 	logPrintf("  [-1] bigDt <-- %.4f\n", bigDt);
@@ -323,6 +326,12 @@ double DEsolver::adaptiveStep(double dt) {
   vector *vtemp;
 
   if (lastControllerUpdate < 0) computeCommand = 1;
+
+  if (useDynamics) {
+    if (addDynamicJointFriction || addStaticJointFriction) {
+      useKinematicFriction = 0;
+    }
+  }
 
   currentProgress = ctrl ? 0 : 1;
 
@@ -379,7 +388,8 @@ double DEsolver::adaptiveStep(double dt) {
 	break;
       }
     }
-    if (cfg->checkViolations() < 0) {
+    if (cfg->checkViolations() < 0 ||
+	useDynamics && cfg->checkSignChanges()) {
       // some constraints have been violated, or there are some
       // zero-crossings that need to be found.
       lastDt = findLegalTimeStep(lastDt);
@@ -428,6 +438,7 @@ double DEsolver::adaptiveStep(double dt) {
     if (restart) measureError = 0;
     if (useDynamics) {
       cfg->saveConstraintForces();
+      cfg->saveSignState();
     }
 
     if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(*newState);
@@ -454,7 +465,8 @@ double DEsolver::adaptiveStep(double dt) {
     //logPrintf("t: %g 1\n", currentTime);
     stepForward(smallDt, restart);
 
-    if (cfg->checkViolations() < 0) {
+    if (cfg->checkViolations() < 0 || 
+	(useDynamics && cfg->checkSignChanges())) {
       smallDt = findLegalTimeStep(smallDt);
       restart = 0;
       measureError = 0;
@@ -473,7 +485,10 @@ double DEsolver::adaptiveStep(double dt) {
     elapsed += smallDt;
 
   updateStatus:
-    if (useDynamics) cfg->saveConstraintForces();
+    if (useDynamics) {
+      cfg->saveConstraintForces();
+      cfg->saveSignState();
+    }
     if (ctrl) currentProgress += ctrl->madeProgress(currentTime);
 
     if (measureError) {

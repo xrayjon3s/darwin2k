@@ -1,6 +1,8 @@
+int lowDetailTubeNumSides = 16;
+
 #synGLDisplay
-int useLowDetail = 0;
-int smoothShading = 0; 
+int useLowDetail = 1;
+int smoothShading = 1; 
 int verboseLevel = 2;
 double eyePosX = 1.0;
 double eyePosY = 1.0;

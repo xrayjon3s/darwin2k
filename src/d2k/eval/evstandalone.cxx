@@ -236,11 +236,6 @@ int doEvaluation(evaluator *ev, configuration *cfg) {
     return 0;
   }
 
-  if (ev->verboseLevel >= SO_INFO) {
-    printComponents(cfg);
-    printLimits(cfg);
-  }
-    
   ev->evaluateConfiguration();
   if (ev->verboseLevel >= SO_INFO) {
     logPrintf("finished evaluation.\n");

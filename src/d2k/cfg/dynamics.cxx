@@ -92,6 +92,32 @@ int configuration::initializeDynamics(void) {
     }
   }
 
+  if (addStaticJointFriction) {
+    if (dynamicVerboseLevel >= SO_INFO) {
+      logPrintf("adding stiction constraints\n");
+    }
+    if (!addJointStictionConstraints()) {
+      if (dynamicVerboseLevel >= SO_ERRORS) {
+	logError("configuration::initializeDynamics");
+	logPrintf("addJointStictionConstraints() failed.\n");
+	return 0;
+      }
+    }
+  }
+
+  if (::addJointLimitConstraints) {
+    if (dynamicVerboseLevel >= SO_INFO) {
+      logPrintf("adding joint limit constraints\n");
+    }
+    if (!addJointLimitConstraints()) {
+      if (dynamicVerboseLevel >= SO_ERRORS) {
+	logError("configuration::initializeDynamics");
+	logPrintf("addJointLimitConstraints() failed.\n");
+	return 0;
+      }
+    }
+  }
+
   if (dynamicVerboseLevel >= SO_DEBUG) {
     printDynamics(0);
     printDynamicsFlags();
@@ -166,24 +192,28 @@ void configuration::printDynamicsDirty(void) {
   }
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// void configuration::saveConstraintForces(void)
+//
+//////////////////////////////////////////////////////////////////////
 void configuration::saveConstraintForces(void) {
   int i;
-  return;  // not tested at all yet!
 
   if (cs) {
     for (i = 0; i < numBConstraints(); i++) {
-      getBConstraint(i)->saveForce(cs->f);
+      getBConstraint(i)->saveState(cs->f);
     }
     
     for (i = 0; i < numUConstraints(); i++) {
-      getUConstraint(i)->saveForce(cs->f);
+      getUConstraint(i)->saveState(cs->f);
     }
   }
 }
 
 //////////////////////////////////////////////////////////////////////
 //
-//
+// int configuration::addConstraint(constraint *dc)
 //
 //////////////////////////////////////////////////////////////////////
 int configuration::addConstraint(constraint *dc) {
@@ -363,6 +393,51 @@ void configuration::updateAfterImpulse(vector *TmV) {
     }
   }
   */
+}
+
+int configuration::addJointLimitConstraints(void) {
+  int i, j;
+  
+  for (i = 0; i < numChains(); i++) {
+    serialChain *c = getChain(i);
+    for (j = 0; j < c->numJoints(); j++) {
+      joint *jt = c->getJoint(j);
+      if (jt->useLimits) {
+	limitConstraint *lc = new limitConstraint(this, c, j);
+	if (!addConstraint(lc)) {
+	  logError("configuration::addJointLimitConstraints");
+	  logPrintf("  addConstraint() failed for limit constraint\n");
+	  logPrintf("  chain = %d  joint = %d\n", i, j);
+	  return 0;
+	}
+	lc->verboseLevel = constraintVerboseLevel;
+      }
+    }
+  }
+  return 1;
+}
+
+int configuration::addJointStictionConstraints(void) {
+  int i, j;
+  
+  for (i = 0; i < numChains(); i++) {
+    serialChain *c = getChain(i);
+    for (j = 0; j < c->numJoints(); j++) {
+      joint *jt = c->getJoint(j);
+      if (jt->stiction() > 0) {
+	jointStictionConstraint *lc = 
+	  new jointStictionConstraint(this, c, j, jt->stiction());
+	if (!addConstraint(lc)) {
+	  logError("configuration::addJointStictionConstraints");
+	  logPrintf("  addConstraint() failed for stiction constraint\n");
+	  logPrintf("  chain = %d  joint = %d\n", i, j);
+	  return 0;
+	}
+	lc->verboseLevel = constraintVerboseLevel;
+      }
+    }
+  }
+  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -622,6 +697,9 @@ void configuration::computeDynamics(void) {
     }
   }
 
+  if (dynamicVerboseLevel >= SO_ULTRASPEW) {
+    printDynamics(1);
+  }
   if (constraintDOFs > 0) {
     // have to fill in the matrices for constraints
     // Ec has constraintDOFs rows, (numDOFs+constraintDOFs) cols
@@ -675,6 +753,15 @@ int configuration::computeAccelerationFromTorque(vector &Tcmd,
   for (i = 0; i < uconstraints->n; i++) {
     if (getUConstraint(i)->active) applyUConstraints = 1;
   }
+  for (i = 0; i < bconstraints->n; i++) {
+    bconstraint *bc = getBConstraint(i);
+    if (bc->active && (bc->hasForceLimits())) {
+      // we'll need to go through the whole constraint satisfaction deal
+      // now.  sigh.
+      applyUConstraints = 1;
+    }
+  }
+
   if (constraintDOFs > 0 && !applyUConstraints) {
     if (doSVD2(*M, *Mc, *Ec, *accFCmd, TmV, -*Vc, locked) == -1) {
       logWarning("configuration::computeAccelerationFromTorque");
@@ -763,13 +850,19 @@ int configuration::computeAccelerationFromTorque(vector &Tcmd,
 
   if (dynamicVerboseLevel >= SO_DEBUG) {
     PRINT_VECTOR(Tcmd);
+    PRINT_VECTOR(*V);
+    PRINT_VECTOR(TmV);
     PRINT_VECTOR(*accCmd);
     VPRINT_MATRIX(*M, 3);
 
     if (constraintDOFs > 0) {
+      PRINT_VECTOR(*Vc);
       VPRINT_MATRIX(*Mc, 3);
       VPRINT_MATRIX(*Ec, 3);
-      if (!applyUConstraints) PRINT_VECTOR(*accFCmd);
+      if (!applyUConstraints) {
+	PRINT_VECTOR(*accFCmd);
+	PRINT_VECTOR(*Ec*(*accFCmd));
+      }
       PRINT_VECTOR(*Vc);
     }
   }
@@ -940,7 +1033,7 @@ int configuration::limitTorques(vector &Tcmd) {
 	    t = max;
 	    limited = 1;
 	  }
-	} else {       // decelerating
+	} else {       // braking
 	  double max = c->maxTorque(j, vel);
 	  if (t > max) {  
 	    t = max;
@@ -957,6 +1050,7 @@ int configuration::limitTorques(vector &Tcmd) {
   if (limited && dynamicVerboseLevel >= SO_DEBUG) {
     logPrintf("limited torques.\n");
     fflush(stdout);
+    PRINT_VECTOR(Tcmd);
   }
   return limited;
 }
@@ -976,19 +1070,22 @@ int configuration::checkViolations(void) {
   int temp;
   
   for (i = 0; i < numBConstraints(); i++) {
-    temp = getBConstraint(i)->violated();
+    bconstraint *bc = getBConstraint(i);
+    if (!bc->active) continue;
+    temp = bc->violated();
     if (temp < retval) retval = temp;
     if (retval < 0) {
-      //logPrintf("%s violated\n", getBConstraint(i)->className());
+      //logPrintf("%s violated\n", bc->className());
       return -1;
     }
   }
 
   for (i = 0; i < numUConstraints(); i++) {
-    temp = getUConstraint(i)->violated();
+    constraint *c = getUConstraint(i);
+    temp = c->violated();
     if (temp < retval) retval = temp;
     if (retval < 0) {
-      //logPrintf("%s violated\n", getUConstraint(i)->className());
+      //logPrintf("%s violated\n", c->className());
       return -1;
     }
   }
@@ -1586,17 +1683,11 @@ void serialChain::setDynamicValues(const triple &baseOmega) {
     }
   }
 
-  // set damping
-  for (i = 0; i < numJoints(); i++) {
-#if 0
-    if (sv->thetaDot[i] > 0) {
-      sv->damping[i] = getJoint(i)->friction(sv->thetaDot[i]);
-    } else {
-      sv->damping[i] = -getJoint(i)->friction(-sv->thetaDot[i]);
-    }
-#else
-    sv->damping[i] = 0;
-#endif
+  if (addDynamicJointFriction) {
+    // set damping
+    for (i = 0; i < numJoints(); i++) {
+      sv->damping[i] = getJoint(i)->dynamicFriction(sv->thetaDot[i]);
+    } 
   }
 
   for (i = 0; i < children->n; i++) {

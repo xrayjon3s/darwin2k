@@ -20,6 +20,12 @@
 //
 //////////////////////////////////////////////////////////////////////
 
+//////////////////////////////////////////////////////////////////////
+//
+// NOTE: see globals.txt for further info on these variables
+// 
+//////////////////////////////////////////////////////////////////////
+
 #ifndef INCglobals_h
 #define INCglobals_h
 
@@ -97,6 +103,12 @@ extern double MECHjointConnectionDist;
 //////////////////////////////////////////////////////////////////////
 extern double simTime;           // global simulation time
 extern int preventInitialPose;   // when 1, all joints start in middle
+extern double jointGlobalVtol;   // velocity threshold for "not moving"
+extern int addDynamicJointFriction;   // include dynamic joint friction?
+extern int addStaticJointFriction;    // include static joint friction?
+extern int useKinematicFriction;      // include friction in power & torque
+                                      // calculations for kinematic sim?
+extern int addJointLimitConstraints;  // add constraints for joint limits?
 
 //////////////////////////////////////////////////////////////////////
 //

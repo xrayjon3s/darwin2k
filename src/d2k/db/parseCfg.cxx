@@ -649,7 +649,7 @@ ptrList *readModuleList(FILE *fp, const componentDB *compDB) {
     if (m) p->addPtr(m);
     else {
       logError("readModuleList");
-      logPrintf("  error reading module\n");
+      logPrintf("  error reading module %d\n", p->n);
     }
   }
   if (errorFlag) {
@@ -691,7 +691,8 @@ configuration *readConfigurationFile(FILE *fp, const componentDB *compDB) {
     module *proto = parseModuleString(&s, compDB);
     if (!proto) {
       logError("readConfigurationFile");
-      logPrintf("  parseModuleString() failed.\n");
+      logPrintf("  parseModuleString() failed for module %d.\n", 
+		cfg->prototypes->n);
       return NULL;
     }
 

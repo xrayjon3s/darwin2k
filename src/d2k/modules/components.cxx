@@ -98,6 +98,11 @@ void gearBox::readValues(symbolTableEntry *valueList) {
   readValue(efficiency,"e", valueList);
   readValue(rpm, "v", valueList);
 
+  dryFriction = contTorque*(1.0/efficiency - 1);
+  stiction = dryFriction;
+  readValue(stiction, "stiction", valueList);
+  readValue(dryFriction, "dryFriction", valueList);
+
   maxVel = rpm*2*M_PI/60.0;
   density = mass/(length*M_PI*diameter*diameter/4);
   checkAndFreeSymbols(valueList);
@@ -137,18 +142,26 @@ void componentLimits::computeLimits(rotaryActuator *act, gearBox *gbx) {
   maxVel = maxVel/gbx->ratio;
 
   // compute coulomb friction
-  friction = act->i0*act->kt*gbx->ratio;
+  dryFriction = act->i0*act->kt*gbx->ratio + gbx->dryFriction;
+  stiction = act->i0*act->kt*gbx->ratio + gbx->stiction;
+  damping = 0;
 
   // maxTorque(omega) = torqueA - omega*torqueB
-  //   (omega, torque for output of gearbox, not motor
-  torqueA = act->stallTorque*gbx->ratio - friction;
+  //   (omega, torque) for output of gearbox, not motor
+  torqueA = act->stallTorque*gbx->ratio;
   torqueB = sq(gbx->ratio)/(act->g);
 
   // power(omega, torque) = (torque+friction)*omega*powerA + 
   //   (torque+friction)^2 * powerB   
+#if 0	
   powerA = 1.0/(act->ks*act->kt*gbx->efficiency);
   powerB = act->R/(gbx->efficiency*sq(gbx->ratio*act->kt));
-
+#else
+  // gearhead friction is now being included in the the torque, so we
+  // don't use gearhead efficiency here
+  powerA = 1.0/(act->ks*act->kt);
+  powerB = act->R/(sq(gbx->ratio*act->kt));
+#endif
   // compute max torque
   _maxTorque = act->stallTorque*gbx->ratio;
   if (_maxTorque > gbx->maxTorque) _maxTorque = gbx->maxTorque;
@@ -160,6 +173,7 @@ void componentLimits::computeLimits(rotaryActuator *act, gearBox *gbx) {
   // compute actuatorInertia
   actI = act->I*gbx->ratio*gbx->ratio;
 
+  vtol = jointGlobalVtol;
 }
 
 void componentLimits::adjustPowerForEfficiency(double eff) {
@@ -174,71 +188,10 @@ void componentLimits::adjustTorqueForRatio(double r, double max, double cont) {
   contTorque *= r;
   if (_maxTorque > max) _maxTorque = max;
   if (contTorque > cont) contTorque = cont;
+
+  torqueA *= r;
+  torqueB *= r;
+  powerB /= r*r;
 }
 
-
-// KLUDGE for now to get stuff working
-
-material *getMaterial(int which) {
-  material *m = new material;
-  switch(which%3) {
-  case 0:
-    m->density = 2700;
-    m->e = 71e9;
-    m->g = 26.2e9;
-    sprintf(m->name, "aluminum");
-    break;
-  case 1:
-    m->density = 8700;
-    m->e = 127e9;
-    m->g = 48.3e9;
-    sprintf(m->name, "nickel steel");
-    break;
-  case 2:
-    m->density = 7755;
-    m->e = 190e9;
-    m->g = 73.1e9;
-    sprintf(m->name, "stainless steel");
-    break;
-  };
-
-  return m;
-}
-
-
-
-rotaryActuator *getRotaryActuator(int dummy) {
-  rotaryActuator *act = new rotaryActuator;
-  act->density = 2700;
-  act->length = 0.2;
-  act->diameter = 0.1;
-  act->stallTorque = 100;
-  act->maxVel = 60*2*M_PI;
-  sprintf(act->name, "testMotor1");
-
-  return act;
-}
-
-linearActuator *getLinearActuator(int dummy) {
-  linearActuator *act = new linearActuator;
-  act->density = 2700;
-  act->length = 0.2;
-  act->diameter = 0.1;
-  act->stallForce = 100;
-  act->maxVel = 60*2*M_PI;
-  sprintf(act->name, "testMotor1");
-  
-  return act;
-}
-
-gearBox *getGearBox(int dummy) {
-  gearBox *g = new gearBox;
-  g->length = 0.02;
-  g->density = 2700;
-  g->diameter = 0.15;
-  g->maxTorque = 1000;
-  g->ratio = 100;
-
-  return g;
-}
 

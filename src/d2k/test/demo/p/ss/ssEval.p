@@ -1,6 +1,8 @@
 char evalType[80] = "pathEvaluator"; 
 char componentDBFilename[80] = "p/ss/componentDB";
 
+int bombOnError = 1;
+
 #synGLDisplay
 int verboseLevel = 1;
 int useLowDetail = 0;

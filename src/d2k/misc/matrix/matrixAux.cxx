@@ -202,10 +202,10 @@ void composeTmatrix(tmatrix &m, const matrix &ma, const triple &t) {
 
   m = ma;
   for (i = 0; i < 3; i++) {
-    m[i][3] = t(i);
+    m(i,3) = t(i);
   }
   bzero(m[3], 3*sizeof(double));
-  m[3][3] = 1.0;
+  m(3, 3) = 1.0;
 }
 
 /////////////////////////////////////////////////////////////////////////////

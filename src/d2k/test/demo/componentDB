@@ -569,12 +569,17 @@ gearBox "hds.csf-65-160" {
 
 // 5mm dia
 leadScrew "screw1" {
-  k = 0.0157;  mpl = 0.151;  mf = 500;  d = 0.005;  e = 0.9;
+  k = 0.0157;  mpl = 0.151;  mf = 201.96;  d = 0.005;  e = 0.9;
 } {}
 
 // 10mm dia
 leadScrew "screw2" {
   k = 0.0314;  mpl = 0.604;  mf = 2000;  d = 0.01;  e = 0.9;
+} {}
+
+// 5mm dia
+leadScrew "screw3" {
+  k = 0.0314;  mpl = 0.604;  mf = 200.00;  d = 0.01;  e = 0.9;
 } {}
 
 //////////////////////////////////////////////////////////////////////
@@ -652,6 +657,7 @@ componentList "materials" {
 componentList "screws" {
   leadScrew "screw1";
   leadScrew "screw2";
+  leadScrew "screw3";
 }
 
 componentList "freeMotors" {

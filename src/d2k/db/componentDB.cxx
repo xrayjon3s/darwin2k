@@ -690,7 +690,7 @@ void component::readValue(double &val, const char *varName,
   symbolTableEntry **prevPtr, *entry;
 
   if (!list) {
-    logError("component::readValue(double &, ...)");
+    logWarning("component::readValue(double &, ...)");
     logPrintf("unable to read double '%s' for component %s %s\n",
 	   varName, className(), name);
     return;
@@ -721,7 +721,7 @@ void component::readValue(double &val, const char *varName,
       prevPtr = &entry->next;
     }
   }
-  logError("component::readValue(double &, ...)");
+  logWarning("component::readValue(double &, ...)");
   logPrintf("  unable to read double '%s' for component %s %s\n",
 	 varName, className(), name);
 }

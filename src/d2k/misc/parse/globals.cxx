@@ -57,6 +57,12 @@ int dsolveDebugCount = 0;
 
 double simTime = 0.0;
 int preventInitialPose = 0;
+double jointGlobalVtol = 1e-3;  // 1 mrad/s or 1mm/s
+int addDynamicJointFriction = 0;
+int addStaticJointFriction = 0;
+int addJointLimitConstraints = 0;
+int useKinematicFriction = 1;  
+
 
 // display
 double MECHpartConnectionDist = -1;
@@ -83,6 +89,15 @@ int intersectVerboseLevel = SO_WARNINGS;
 //
 //////////////////////////////////////////////////////////////////////
 int parseGlobals(paramParser *p) {
+  int bombOnError = 0;
+  int bombOnWarning = 0;
+
+  if (p->QGET_INT(bombOnError)) {
+    setBombOnError(bombOnError);
+  }
+  if (p->QGET_INT(bombOnWarning)) {
+    setBombOnWarning(bombOnWarning);
+  }
   p->QGET_INT(gldispVerboseLevel);
   p->QGET_INT(synIvDispVerboseLevel);
   p->QGET_INT(dynamicVerboseLevel);
@@ -104,6 +119,11 @@ int parseGlobals(paramParser *p) {
   p->QGET_INT(dsolveComputeForces); 
   p->QGET_INT(dsolveBreakpoint);    
   
+  p->QGET_DOUBLE(jointGlobalVtol);
+  p->QGET_INT(addDynamicJointFriction);
+  p->QGET_INT(addStaticJointFriction);
+  p->QGET_INT(addJointLimitConstraints);
+
   p->QGET_DOUBLE(MECHpartConnectionDist);
   p->QGET_DOUBLE(MECHmoduleConnectionDist);
   p->QGET_DOUBLE(MECHjointConnectionDist);

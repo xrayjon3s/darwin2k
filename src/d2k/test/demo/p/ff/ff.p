@@ -2,6 +2,8 @@ char evalType[80] = "ffEvaluator";
 char componentDBFilename[80] = "p/ff/ffDB";
 
 int lowDetailTubeNumSides = 12;
+int addJointDynamicFriction = 1;
+int dynamicVerboseLevel = 1;
 
 #synIvDisplay
 int VPreadParams = 1;
@@ -49,7 +51,7 @@ int startPaused = 1;
 double dt = 0.1;
 int recordFrames = 0;
 char animBaseName[80] = "/user/blah/redneck/temp/ff10-8Anim";
-int verboseLevel = 1;
+int verboseLevel = 2;
 int newEvComponentSpec = 1;
 
 /**************************************************/

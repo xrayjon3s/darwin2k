@@ -21,45 +21,39 @@
 //////////////////////////////////////////////////////////////////////
 
 #include <systemIncs.h>  
+
 #include <time.h>
-#include <configuration.h> 
+#include <configuration.h>
 #include <svals.h>
 #include <svOps.h>
 #include <parseCfg.h>
-#include <evaluator.h>
 #include <synDB.h>
-#include <synIvDisp.h>
+#include <synDisp.h>
 #include <evComponent.h>
+#include <evaluator.h>
 #include <solver.h>
+#include <ffController.h>
+#include <hexController.h>
 #include <pidController.h>
+#include <terrain.h>
 #include <constraint.h>
+#include <collision.h>
+#include <intersect.h>
 #include <paramParse.h>
 
-#define USE_DISPLAY 1
-#if USE_DISPLAY
-#include <Inventor/Xt/viewers/SoXtExaminerViewer.h>
-#endif
- 
+int useDisplay = 1;
 int recordFrames = 0;
 const char *animBaseName = "csim";
+synDisplay *synDisp = NULL;
 
-#if USE_DISPLAY
-synIvDisplay *synDisp = NULL;
+void initDisplay(evaluator *ev, configuration *cfg) {
+  if (!useDisplay) return;
+  ev->initDisplay();
 
-void initDisplay(configuration *cfg) {
-  synDisp = new synIvDisplay();
+  synDisp = theSynDisplay;
 
-  synDisp->addCfg(cfg, synDisplay::NONE, 1);
-  synDisp->addWorldAxes();
   synDisp->drawScene();
-  synDisp->viewer->viewAll();
-  /*
-  synDisp->viewer->setDrawStyle(SoXtViewer::STILL, 
-				SoXtViewer::VIEW_HIDDEN_LINE);
-				*/
-  synDisp->viewer->setDrawStyle(SoXtViewer::INTERACTIVE, 
-				SoXtViewer::VIEW_SAME_AS_STILL);
-  synDisp->_paused = 1;
+  synDisp->_paused = 0; 
   if (recordFrames) {
     synDisp->renderFramesToFiles(animBaseName);
   }
@@ -67,22 +61,9 @@ void initDisplay(configuration *cfg) {
   synDisp->recording = 0;
 }
 
-void updateDisplay(void) {
-  synDisp->updateDisplay();
-}
-
 void setPause(int state) {
+  if (!useDisplay) return;
   synDisp->_paused = state;
-}
-
-#else
-void initDisplay(configuration *cfg) {}
-void updateDisplay(void) {}
-void setPause(int state) {}
-#endif
-
-int initializeUserEvalDB(void) {
-  return 1;
 }
 
 void main(int argc, char *argv[]) {
@@ -92,51 +73,73 @@ void main(int argc, char *argv[]) {
   int i, j;
   serialChain *c;
   initializeDB(initializeEvalDB);
-  int addRigidConstraint = 0;
-  int addJointConstraints = 0;
-
-  if (argc == 3) compDB = parseComponentFile(argv[2]);
-  else compDB = parseComponentFile("componentDB");
-  if (!compDB) {
-    printf("Error: reading componentDB file %s\n", argc == 3 ? argv[2] :
-	   "componentDB");
-    exit(-1);
-  }
-
-  if (argc > 1) {
-    cfg = readConfigurationFile(fopen(argv[1], "r"), compDB);
-    if (!cfg) {
-      printf("error parsing configuration file %s\n", argv[1]);
-      exit(-1);
-    }
-  } else {
-    printf("usage: %s cfg-file [componentDB-file]\n", argv[0]);
-    exit(-1);
-  }
-
   double displayDt = 0.03; 
-  evaluator *ev = evaluator::createEvaluatorFromFile("constraint.p");
+  double kp = 100000, kv = -1, ki = -1;
+  int addRigidConstraint = 0;
+  triple gravity(0, 0, -2);
+  const char *dbfilename = "componentDB";
+  const char *pfilename = "disp.p";
+  int lockRevoluteJoints = 0;
+  triple initPos;
+  quaternion initQ;
+
+  if (argc < 2 || argc > 4) { 
+    printf("usage: %s <cfg file> [<componentDB file>] [<p-file>]\n", argv[0]);
+    exit(-1);
+  }
+  for (i = 2; i < argc; i++) {
+    if (strstr(argv[i], ".p")) {
+      pfilename = argv[i];
+    } else {
+      dbfilename = argv[i];
+    }
+  }
+
+  printf("parsing p-file %s\n", pfilename);
+  compDB = parseComponentFile(dbfilename);
+  if (!compDB) {
+    printf("Error: error(s) reading componentDB file %s\n", argv[2]);
+  }
+
+  cfg = readConfigurationFile(fopen(argv[1], "r"), compDB);
+  if (!cfg) {
+    printf("error parsing configuration file %s\n", argv[1]);
+    exit(-1);
+  }
+
+  //
+  // allocate evComponents
+  //
+  evaluator *ev = evaluator::createEvaluatorFromFile(pfilename);
+  if (!ev) exit(-1);
 
   EVparser.popContext();
-  EVparser.QGET_DOUBLE(displayDt);
+
   EVparser.GET_INT(recordFrames);
   if (recordFrames) {
     EVparser.GET_STRING(animBaseName);
   }
   EVparser.QGET_INT(addRigidConstraint);
-  EVparser.QGET_INT(addJointConstraints);
-  EVparser.QGET_INT(constraintVerboseLevel);
-  EVparser.QGET_INT(constraintUseCorrections);
-  EVparser.QGET_INT(constraintApplyImpulses);
-  EVparser.QGET_INT(constraintComputeForces);
+  EVparser.getDouble("initX", initPos(0), 1);
+  EVparser.getDouble("initY", initPos(1), 1);
+  EVparser.getDouble("initZ", initPos(2), 1);
+  EVparser.getDouble("initR", initQ.r, 1);
+  EVparser.getDouble("initI", initQ.i, 1);
+  EVparser.getDouble("initJ", initQ.j, 1);
+  EVparser.getDouble("initK", initQ.k, 1);
   
   if (!ev->init(cfg)) {
     exit(-1);
   }
 
+  cfg->mech->root->Q = initQ;
+  cfg->updateState();
+  cfg->updatePose();
+
   cfg->initializeDynamics(); 
   DEsolver *s = (DEsolver *)ev->getEvComponentByLabel("dynamicSolver");
   s->useDynamics = 1;
+
   
   if (addRigidConstraint) {
     c = cfg->getChain(0);
@@ -147,32 +150,23 @@ void main(int argc, char *argv[]) {
 					     c->sv->omegaDot[last]);
       rigid->verboseLevel = constraintVerboseLevel;
       cfg->addConstraint(rigid);
+      cfg->computeDynamics();
+      logPrintf("*** rigid constraint ***\n");
+      rigid->print(0);
+      rigid->print(1);
     }
   } 
 
-  if (addJointConstraints) {
-    for (i = 0; i < cfg->numChains(); i++) {
-      c = cfg->getChain(i);
-      for (j = 0; j < c->numJoints(); j++) {
-	joint *jt = c->getJoint(j);
-	if (jt->useLimits) {
-	  limitConstraint *lc = new limitConstraint(cfg, c, j);
-	  cfg->addConstraint(lc);
-	  lc->verboseLevel = constraintVerboseLevel;
-	}
-      }
-    }
-  }
   cfg->updatePose();
 
-  initDisplay(cfg);
-  updateDisplay();
+  initDisplay(ev, cfg);
+  if (ev->updateDisplay()) exit(-1);
 
   // 
   // initialize constraint
   //
 
-  if (configuration::dynamicVerboseLevel >= SO_INFO) {
+  if (dynamicVerboseLevel >= SO_INFO) {
     if (cfg->baseIsMobile()) cfg->getBase()->sv->print();
     //if (cfg->baseIsMobile()) cfg->getBase()->sv->print(1);
     if (cfg->baseIsMobile()) cfg->getBase()->sv->printFlags();
@@ -186,14 +180,6 @@ void main(int argc, char *argv[]) {
   }
   cfg->computeDynamics();
 
-#if 0
-  rigid->print();
-  rigid->print(1);
-  rigid->vDiff->printFlags();
-  rigid->omegaDiff->printFlags();
-  rigid->fc->printFlags();
-  rigid->nc->printFlags();
-#endif
   //
   // simulation loop
   //
@@ -202,16 +188,15 @@ void main(int argc, char *argv[]) {
 
   clock_t start = clock();
 
-#if USE_DISPLAY
   synDisp->recording = recordFrames;
-#endif
+
   while (t < 10.0) {
     int lastSteps = s->numTotalSteps;
     double dt = s->adaptiveStep(displayDt);
     t += dt;
     logPrintf("%g %d\n", dt, s->numTotalSteps-lastSteps);
 
-    updateDisplay();  
+    if (ev->updateDisplay()) exit(-1); 
   }
 
   clock_t end = clock();

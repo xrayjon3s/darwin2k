@@ -39,6 +39,7 @@ DEFINE_CLASS_ID(constraint);
 DEFINE_CLASS_ID(bconstraint); 
 DEFINE_CLASS_ID(uconstraint);
 DEFINE_CLASS_ID(limitConstraint);
+DEFINE_CLASS_ID(jointStictionConstraint);
 DEFINE_CLASS_ID(simpleJointConstraint);
 DEFINE_CLASS_ID(contactConstraint);
 DEFINE_CLASS_ID(rigidClosure);
@@ -301,8 +302,8 @@ limitConstraint::limitConstraint(configuration *Cfg,
   jindex = jtIndex; 
   gindex = c->offset+jindex;
   jt = c->getJoint(jindex);
-  coef = new double [cfg->numDOFs+1];
-  bzero(coef, (cfg->numDOFs+1)*sizeof(double));
+  coef.resize(cfg->numDOFs+1);
+  coef = 0;
   C.resize(1);
   Cdot.resize(1);
   resizeJacobian();
@@ -353,8 +354,8 @@ int limitConstraint::eval(int onlyConst) {
 		jt->val, jt->min, jt->max);
       logPrintf("----active: %d sense = %d----\n", active, sense);
     }
-    coef[gindex+1] = sense;
-  } else coef[gindex+1] = 0;
+    coef(gindex+1) = sense;
+  } else coef(gindex+1) = 0;
 
   return 1;
 }
@@ -369,6 +370,63 @@ int limitConstraint::violated(void) {
     return 1;
   }
   return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// jointStictionConstraint - implements unilateral joint stiction 
+//   constraint
+//
+//////////////////////////////////////////////////////////////////////
+jointStictionConstraint::jointStictionConstraint(configuration *Cfg,
+						 serialChain *Ch, 
+						 int jtIndex, int Fmax) {
+  cfg = Cfg;
+  c = Ch; 
+  jindex = jtIndex; 
+  fmax = Fmax;
+  gindex = c->offset+jindex;
+  jt = c->getJoint(jindex);
+  coef.resize(cfg->numDOFs+1);
+  C.resize(1);
+  Cdot.resize(1);
+  resizeJacobian();
+
+  C = 0;
+  Cdot = 0;
+  coef = 0;
+
+  if (jt->type == joint::REVOLUTE) {
+    vtol = M_PI*1e-3;
+  } else {
+    vtol = 1e-3;
+  }
+
+  allocatePosLimits();
+  allocateNegLimits();
+  _hasPosLimit[0] = _hasNegLimit[0] = 1;
+  maxForce[0] = fmax;
+  minForce[0] = -fmax;
+}
+
+void jointStictionConstraint::print(int printVal) {
+  logPrintf("	active = %d\n", active);
+}
+
+int jointStictionConstraint::eval(int onlyConst) {
+  active = 0;
+
+  if (fabs(jt->dval) > vtol) {
+    /* not active */
+    active = 0;
+    coef(gindex+1) = 0;
+  } else {
+    active = 1;
+    coef(gindex+1) = 1;
+  }
+
+  return 1;
 }
 
 
@@ -417,8 +475,8 @@ simpleJointConstraint::simpleJointConstraint(configuration *Cfg,
     a0 = j2->val + j1->val;
   }
 
-  coef = new double [cfg->numDOFs+1];
-  bzero(coef, (cfg->numDOFs+1)*sizeof(double));
+  coef.resize(cfg->numDOFs+1);
+  coef = 0;
   C.resize(1);
   Cdot.resize(1);
   resizeJacobian();
@@ -443,8 +501,8 @@ int simpleJointConstraint::eval(int onlyConst) {
 
   // rather than bother with an s-val, we can compute the coefficients
   // directly
-  coef[gindex2+1] = 1;
-  coef[gindex1+1] = -sense;
+  coef(gindex2+1) = 1;
+  coef(gindex1+1) = -sense;
 
   return 1;
 }
@@ -794,7 +852,7 @@ int frictionContact::resize(int newSize) {
   return 1;
 }
 
-int frictionContact::satisfied(vector &a, vector &f, int j) {
+int frictionContact::satisfied(const vector &a, const vector &f, int j) {
   int ok = 0;
   double ax, ay, fx, fy, fn;
 
