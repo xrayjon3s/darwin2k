@@ -316,6 +316,11 @@ class dynoContactor : public dynoComponent {
   ptrList newContacts;
  public:
 
+  enum contactAction { CREATE = 0, 
+		       UPDATE = 1, 
+		       DEACTIVATE = 2,
+		       DELETE = 3
+  };
 
   MAKE_COVER_FUNCTIONS_NO_CONS(dynoContactor);
   DECLARE_PARENT_CLASS(dynoComponent);
@@ -385,8 +390,8 @@ class dynoContactor : public dynoComponent {
    * the link, in case the caller wishes to change any of its values, or
    * NULL if there's an error. */
   cdRecord *addLink(link *l, contactType type, double muS, double muD,
-	      ptrList *whichParts = NULL,
-	      userContactCB *cb = NULL, void *userData = NULL);
+		    ptrList *whichParts = NULL,
+		    userContactCB *cb = NULL, void *userData = NULL);
 
   /** adds l to the contactor.  contactType must be either SPHERE
    * or CYLINDER.  muS and muD are the object's static
@@ -493,7 +498,8 @@ class dynoWheelInfo {
   void update(void);
 };
 
-typedef int (*collisionObjectCB)(void *userData, dynoContact *c);
+typedef int (collisionObjectCB)(void *userData, dynoContact *c,
+				dynoContactor::contactAction action);
 
 
 //######################################################################

@@ -417,7 +417,7 @@ int dynoContactor::makeContact(dynoContact *dc) {
   dc->lastTimeActive = ds->currentTime();
   
   if (dc->objectCB) {
-    if (!(*dc->objectCB)(dc->objectCBdata, dc)) {
+    if (!(*dc->objectCB)(dc->objectCBdata, dc, CREATE)) {
       logError("dynoContactor::makeContact");
       logPrintf("  user callback failed\n");
       return 0;
@@ -515,7 +515,13 @@ int dynoContactor::makeContact(dynoContact *dc) {
 int dynoContactor::breakContact(dynoContact *c) {
   int retval = 1;
 
-  if (c->contactObj && IS_OF_TYPE(c->contactObj, dynoObject, 1)) {
+  if (c->objectCB) {
+    if (!(*c->objectCB)(c->objectCBdata, c, DELETE)) {
+      logError("dynoContactor::makeContact");
+      logPrintf("  user callback failed\n");
+      return 0;
+    }
+  } else if (c->contactObj && IS_OF_TYPE(c->contactObj, dynoObject, 1)) {
     ds->deleteObject((dynoObject *)(c->contactObj));
   }
 
@@ -636,7 +642,7 @@ int dynoContactor::findExistingContact(dynoContact *dc) {
   
   // activate the influence or constraint
   if (oldc->objectCB) {
-    if (!(*oldc->objectCB)(oldc->objectCBdata, oldc)) {
+    if (!(*oldc->objectCB)(oldc->objectCBdata, oldc, UPDATE)) {
       logError("dynoContactor::findExistingContact");
       logPrintf("  user callback failed\n");
       return 0;
@@ -707,6 +713,14 @@ int dynoContactor::updateContacts(void) {
   for (i = 0; i < contacts.n; i++) {
     dc = getContact(i);
     dc->active = 0;
+
+    if (dc->objectCB) {
+      if (!(*dc->objectCB)(dc->objectCBdata, dc, DEACTIVATE)) {
+	logError("dynoContactor::updateContacts");
+	logPrintf("  failed to deactivate contact object\n");
+	retval = 0;
+      }
+    }
 
     if (dc->contactObj) {
       dc->contactObj->active = 0;

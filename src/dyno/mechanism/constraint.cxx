@@ -1993,8 +1993,9 @@ int contactConstraint::violated(void) {
 const constraintForceRecord *contactConstraint::getForces(void) {
   if (!frec) {
     frec = new constraintForceRecord;
-    frec->next = new constraintForceRecord;
+    frec->next = NULL;
   }
+  frec->l = l;
 
   mechanism *m = mech;
   if (m->parent) m = m->parent;
@@ -2004,9 +2005,7 @@ const constraintForceRecord *contactConstraint::getForces(void) {
     frec->n = 0;
     frec->pt = l->x;
   } else {
-    frec->f = m->cs->f(findex)*n + 
-      m->cs->f(findex+1)*tx + 
-      m->cs->f(findex+2)*ty;
+    frec->f = m->cs->f(findex)*n;
     frec->pt = xworld;
     frec->n = 0;
   }
