@@ -1,0 +1,3 @@
+#!/usr/bin/perl
+
+system("perl -i.bak -pe 's/\-march=i386/\-march=i686/g' `find . -name Imakefile`");
