@@ -7,7 +7,15 @@ endif
 bin_PROGRAMS = $(GLTESTPROGS)
 bin_SCRIPTS = d2k-demos
 
-BASELIBS = \
+if D2KXML
+XMLLIB     = -ld2kxml $(D2K_XML_LIBS)
+XMLCPPFLAG = -DHAVE_XML
+else
+XMLLIB     =
+XMLCPPFLAG =
+endif
+
+BASELIBS = $(XMLLIB) \
  -lsyndb\
  -lcfg\
  -lcoll\
@@ -27,7 +35,6 @@ displayCfgGL_LDFLAGS = -export-dynamic
 displayCfgGL_LDADD   = \
  -levalDispGL -lsynGLDisp $(BASELIBS) $(STDGLLIBS) @LIBDL@
 
-
 ctestGL_SOURCES = ctest.cxx
 ctestGL_LDFLAGS = -export-dynamic
 ctestGL_LDADD   = \
@@ -43,8 +50,7 @@ ttestGL_LDFLAGS = -export-dynamic
 ttestGL_LDADD   = \
  -levalDispGL -lsynGLDisp $(BASELIBS) $(STDGLLIBS) @LIBDL@
 
-
-INCLUDES = $(D2K_FORMS_CPPFLAGS) \
+INCLUDES = $(XMLCPPFLAG) $(D2K_FORMS_CPPFLAGS) \
  -I$(top_srcdir)/src/ddcore/misc/ \
  -I$(top_srcdir)/src/ddcore/matrix \
  -I$(top_srcdir)/src/dyno/mechanism/ \
@@ -60,7 +66,8 @@ INCLUDES = $(D2K_FORMS_CPPFLAGS) \
  -I$(top_srcdir)/src/d2k/terrain \
  -I$(top_srcdir)/src/d2k/pm \
  -I$(top_srcdir)/src/d2k/disp \
- -I$(top_srcdir)/src/rapid
+ -I$(top_srcdir)/src/rapid \
+ -I$(top_srcdir)/src/d2k/xml
 
 LDFLAGS = $(D2K_LDFLAGS) -L$(top_builddir)/src/ddcore/misc \
  -L$(top_builddir)/src/ddcore/matrix \
@@ -78,7 +85,8 @@ LDFLAGS = $(D2K_LDFLAGS) -L$(top_builddir)/src/ddcore/misc \
  -L$(top_builddir)/src/d2k/terrain \
  -L$(top_builddir)/src/d2k/pm \
  -L$(top_builddir)/src/d2k/disp \
- -L$(top_builddir)/src/rapid
+ -L$(top_builddir)/src/rapid \
+ -L$(top_builddir)/src/d2k/xml
 
 EXTRA_DIST =  cfgGUI.fd cfgGUI.h guiControl.h
 
