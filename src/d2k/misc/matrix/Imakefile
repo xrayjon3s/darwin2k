@@ -166,7 +166,7 @@ vxMips_LIB_PATH =
 ##############################################################################
 #define None /**/
 
-LIBOBJS = matrix matrixAux ludcmp ludnew svdSupport svdSupportNew
+LIBOBJS = matrix matrixAux ludcmp ludnew ludSupport svdSupportNew2
 
 TEST_OBJS = matrix mtest2 matrixAux
 DEPLIBS = log
