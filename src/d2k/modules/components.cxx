@@ -275,12 +275,26 @@ void componentLimits::computeLimits(rotaryActuator *act, gearBox *gbx) {
     // account for friction in torqueA
     useKinematicFriction = 0;
     torqueA = act->stallTorque*gbx->ratio - dryFriction;
-    torqueB = sq(gbx->ratio)/(act->g);
+
+    if (act->g > 1e-9) {
+      torqueB = sq(gbx->ratio)/(act->g);
+    } else {
+      torqueB = 0;
+    }
 
     // power(omega, torque) = (torque+friction)*omega*powerA + 
     //   (torque+friction)^2 * powerB   
-    powerA = 1.0/(act->ks*act->kt*gbx->efficiency);
-    powerB = act->R/(gbx->efficiency*sq(gbx->ratio*act->kt));
+    if (fabs(act->ks*act->kt*gbx->efficiency) > 1e-9) {
+      powerA = 1.0/(act->ks*act->kt*gbx->efficiency);
+    } else {
+      powerA = 0;
+    }
+
+    if (fabs(gbx->efficiency*sq(gbx->ratio*act->kt)) > 1e-9) {
+      powerB = act->R/(gbx->efficiency*sq(gbx->ratio*act->kt));
+    } else {
+      powerB = 0;
+    }
   } else {
     // we'll account for friction in the call to maxTorque() and power(),
     // as friction depends on vel
@@ -291,6 +305,9 @@ void componentLimits::computeLimits(rotaryActuator *act, gearBox *gbx) {
     // don't use gearhead efficiency here
     powerA = 1.0/(act->ks*act->kt);
     powerB = act->R/(sq(gbx->ratio*act->kt));
+    
+    if (fabs(act->ks*act->kt) < 1e-9) powerA = 0;
+    if (act->R < 1e-9 || (sq(gbx->ratio*act->kt) < 1e-9)) powerB = 0;
   }
 
   // compute max torque
