@@ -463,6 +463,8 @@ void synGLDisplay::drawScene(void) {
   //glXWaitGL();
   glFinish();
   glXSwapBuffers(fl_display, glwin);
+
+  if (recording) saveFrame(NULL, 0);
 }
 
 int synGLDisplay::loadProjectionMatrix(void) {

@@ -10,8 +10,8 @@ To configure and build your new module:
 ---------------------------------------
 
 1. 'cd' to the directory in which you ran 'darwin2k-makemod'
-2.  Run 'srcdir=`pwd` ./autogen.sh --prefix=<darwin2k-installation-dir>'
-    (or 'env srcdir=`pwd` ./autogen.sh --prefix=<darwin2k-installation-dir>'
+2.  Run 'srcdir=`pwd` ./autogen.sh --prefix=`darwin2k-config --prefix`'
+    (or 'env srcdir=`pwd` ./autogen.sh --prefix=`darwin2k-config --prefix`'
     if you use csh/tcsh)
 3.  Type 'make install' to build your targets.  They will be installed
     in the directory specified by the '--prefix' option above.

@@ -60,7 +60,7 @@
 #define HUGE_VAL (1.0/0.0)
 #endif
 
-inline const char *copyString(const char *oldString) {
+inline char *copyString(const char *oldString) {
   if (!oldString) return NULL;
   char *newString = new char[strlen(oldString)+1];
   strcpy(newString, oldString);
