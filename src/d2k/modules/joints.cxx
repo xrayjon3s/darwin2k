@@ -19,10 +19,14 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: joints.cxx,v 1.11 2001/12/12 22:49:27 xrayjones Exp $
+//   $Id: joints.cxx,v 1.12 2002/05/21 21:59:48 underdog Exp $
 //
 // Change history:
 //   $Log: joints.cxx,v $
+//   Revision 1.12  2002/05/21 21:59:48  underdog
+//   (elbowJoint):
+//   added paramSpec and connectorSpec
+//
 //   Revision 1.11  2001/12/12 22:49:27  xrayjones
 //   Adding log/id info to headers
 //
@@ -73,6 +77,25 @@ void jointModule::computeConnectorForces(const triple &jointPos,
   */
 }
 #endif
+
+paramSpec * elbowJoint::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "width",  "box width  (m)", 0.2, NULL, NULL, NULL },
+    { "height", "box height (m)", 0.2, NULL, NULL, NULL },
+    { "length", "box length (m)", 0.5, NULL, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL, NULL }
+  };
+  return specs;
+}
+
+connectorSpec * elbowJoint::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {
+    { "ctx-base",  "connector to joint (ELBOW_BASE)" },
+    { "ctx-tip",  "connector from joint (ELBOW_TIP)" },
+    { NULL, NULL }
+  };
+  return specs;
+}
 
 int elbowJoint::createGeometry(handedness which) {
   as = makeElbowJoint(this,

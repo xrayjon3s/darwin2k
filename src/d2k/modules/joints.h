@@ -19,10 +19,14 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: joints.h,v 1.11 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: joints.h,v 1.12 2002/05/21 21:59:59 underdog Exp $
 //
 // Change history:
 //   $Log: joints.h,v $
+//   Revision 1.12  2002/05/21 21:59:59  underdog
+//   (elbowJoint):
+//   added paramSpec and connectorSpec
+//
 //   Revision 1.11  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -76,6 +80,9 @@ public:
   virtual int numParams(void) const { return 3; }
   virtual int numConnectors(void) const { return 2; }
   virtual int numDOF(void) const { return 1; }
+
+  virtual paramSpec*     getParamSpec(void) const;
+  virtual connectorSpec* getConnectorSpec(void) const;
 };
 
 /// Not yet finished
