@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: controller.h,v 1.15 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: controller.h,v 1.16 2003/02/12 19:15:25 xrayjones Exp $
 //
 // Change history:
 //   $Log: controller.h,v $
+//   Revision 1.16  2003/02/12 19:15:25  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.15  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -38,17 +41,12 @@
 #define INCcontroller_h
 
 #ifdef D2K_INTERNAL
-# include <mathClasses.h>
 # include <d2kComponent.h>
+# include <dynoUser.h>
 #else
-# include <darwin2k/mathClasses.h>
 # include <darwin2k/d2kComponent.h>
+# include <darwin2k/dynoUser.h>
 #endif
-
-class configuration;
-class ptrList;
-class dofInfluence;
-class dynoTimer;
 
 /**
  * controller - abstract base class for robot controllers.

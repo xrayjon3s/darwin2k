@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: tools.h,v 1.6 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: tools.h,v 1.7 2003/02/12 19:11:09 xrayjones Exp $
 //
 // Change history:
 //   $Log: tools.h,v $
+//   Revision 1.7  2003/02/12 19:11:09  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.6  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -31,6 +34,12 @@
 
 #ifndef INCtools_h
 #define INCtools_h
+
+#ifdef D2K_INTERNAL
+# include <configuration.h>
+#else
+# include <darwin2k/configuration.h>
+#endif
 
 /*MAKEDOC++ */
 

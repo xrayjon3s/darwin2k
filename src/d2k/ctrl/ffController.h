@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: ffController.h,v 1.12 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: ffController.h,v 1.13 2003/02/12 19:15:25 xrayjones Exp $
 //
 // Change history:
 //   $Log: ffController.h,v $
+//   Revision 1.13  2003/02/12 19:15:25  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.12  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -39,8 +42,10 @@
 
 #ifdef D2K_INTERNAL
 # include <sriController.h>
+# include <configuration.h>
 #else
 # include <darwin2k/sriController.h>
+# include <darwin2k/configuration.h>
 #endif
 
 /** an SRI-based controller for robots with free-flying, unactuated

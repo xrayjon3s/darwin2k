@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: sri.h,v 1.4 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: sri.h,v 1.5 2003/02/12 19:15:27 xrayjones Exp $
 //
 // Change history:
 //   $Log: sri.h,v $
+//   Revision 1.5  2003/02/12 19:15:27  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.4  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -32,12 +35,15 @@
 #ifndef INCsri_h
 #define INCsri_h
 
+class matrix;
+class vector;
+
 vector computeSRIJointDiffs(matrix *J, vector &dx,
-			     double &lastOmega, double mu, 
-			     double lambda0, int &singular, 
-			     int &hasNullspace, matrix *nullSpace,
-			     const int *locked = NULL,
-			     const int *unusedOutput = NULL);
+			    double &lastOmega, double mu, 
+			    double lambda0, int &singular, 
+			    int &hasNullspace, matrix *nullSpace,
+			    const int *locked = 0,
+			    const int *unusedOutput = 0);
 
 #endif /* INCsri_h */
 

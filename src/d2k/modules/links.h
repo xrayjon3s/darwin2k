@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: links.h,v 1.15 2001/12/12 22:49:27 xrayjones Exp $
+//   $Id: links.h,v 1.16 2003/02/12 19:11:09 xrayjones Exp $
 //
 // Change history:
 //   $Log: links.h,v $
+//   Revision 1.16  2003/02/12 19:11:09  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.15  2001/12/12 22:49:27  xrayjones
 //   Adding log/id info to headers
 //
@@ -33,9 +36,13 @@
 #define INClinks_h
 
 #ifdef D2K_INTERNAL
+# include <dyno.h>
 # include <components.h>
+# include <configuration.h>
 #else
+# include <darwin2k/dyno.h>
 # include <darwin2k/components.h>
+# include <darwin2k/configuration.h>
 #endif
 
 /** @name links.h

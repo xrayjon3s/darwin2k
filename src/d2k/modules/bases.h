@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: bases.h,v 1.18 2003/01/16 19:07:19 xrayjones Exp $
+//   $Id: bases.h,v 1.19 2003/02/12 19:11:07 xrayjones Exp $
 //
 // Change history:
 //   $Log: bases.h,v $
+//   Revision 1.19  2003/02/12 19:11:07  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.18  2003/01/16 19:07:19  xrayjones
 //   Fixed bug in fixedBase, and re-enabled printLimits()
 //
@@ -35,8 +38,11 @@
 #ifndef INCbases_h
 #define INCbases_h
 
-class module;
-class baseModule;
+#ifdef D2K_INTERNAL
+# include <configuration.h>
+#else
+# include <darwin2k/configuration.h>
+#endif
 
 /** @name bases.h
  * @memo Robot base modules

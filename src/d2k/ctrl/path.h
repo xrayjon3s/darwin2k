@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: path.h,v 1.14 2002/01/29 08:10:15 xrayjones Exp $
+//   $Id: path.h,v 1.15 2003/02/12 19:15:25 xrayjones Exp $
 //
 // Change history:
 //   $Log: path.h,v $
+//   Revision 1.15  2003/02/12 19:15:25  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.14  2002/01/29 08:10:15  xrayjones
 //   Reorganization
 //
@@ -47,17 +50,22 @@
  * @memo Trajectory classes
  */
 
+#ifdef D2K_INTERNAL
+# include <d2kComponent.h>
+# include <matrix.h>
+#else
+# include <darwin2k/d2kComponent.h>
+# include <darwin2k/matrix.h>
+#endif
+
+
 //@{
 
 #ifndef INCpath_h
 #define INCpath_h
 
 class link;
-class matrix;
 class mechanism;
-class vector;
-class triple;
-class quaternion;
 class configuration;
 class ptrList;
 class endPointRec;

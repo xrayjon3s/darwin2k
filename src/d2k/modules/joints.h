@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: joints.h,v 1.12 2002/05/21 21:59:59 underdog Exp $
+//   $Id: joints.h,v 1.13 2003/02/12 19:11:09 xrayjones Exp $
 //
 // Change history:
 //   $Log: joints.h,v $
+//   Revision 1.13  2003/02/12 19:11:09  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.12  2002/05/21 21:59:59  underdog
 //   (elbowJoint):
 //   added paramSpec and connectorSpec
@@ -39,9 +42,13 @@
 #define INCjoints_h
 
 #ifdef D2K_INTERNAL
+# include <dyno.h>
 # include <components.h>
+# include <configuration.h>
 #else
+# include <darwin2k/dyno.h>
 # include <darwin2k/components.h>
+# include <darwin2k/configuration.h>
 #endif
 
 /** @name joints.h

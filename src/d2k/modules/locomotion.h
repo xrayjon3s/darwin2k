@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: locomotion.h,v 1.34 2002/03/05 17:13:10 xrayjones Exp $
+//   $Id: locomotion.h,v 1.35 2003/02/12 19:11:09 xrayjones Exp $
 //
 // Change history:
 //   $Log: locomotion.h,v $
+//   Revision 1.35  2003/02/12 19:11:09  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.34  2002/03/05 17:13:10  xrayjones
 //   Misc
 //
@@ -48,8 +51,10 @@
 
 #ifdef D2K_INTERNAL
 # include <dynoCollision.h>
+# include <configuration.h>
 #else
 # include <darwin2k/dynoCollision.h>
+# include <darwin2k/configuration.h>
 #endif
 
 class joint;

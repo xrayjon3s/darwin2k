@@ -22,10 +22,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: componentJoints.h,v 1.18 2003/01/16 18:55:47 xrayjones Exp $
+//   $Id: componentJoints.h,v 1.19 2003/02/12 19:11:08 xrayjones Exp $
 //
 // Change history:
 //   $Log: componentJoints.h,v $
+//   Revision 1.19  2003/02/12 19:11:08  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.18  2003/01/16 18:55:47  xrayjones
 //   Added joint modules w/ 2-stage gearheads
 //
@@ -39,8 +42,12 @@
 //######################################################################
 
 #ifdef D2K_INTERNAL
+# include <dyno.h>
+# include <configuration.h>
 # include <components.h>
 #else
+# include <darwin2k/dyno.h>
+# include <darwin2k/configuration.h>
 # include <darwin2k/components.h>
 #endif
 
