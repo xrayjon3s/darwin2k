@@ -398,6 +398,7 @@ void synGLDisplay::drawScene(void) {
   // if we want the whole world to rotate:
   glLoadIdentity();
   double dist = abs(params.eyePos - params.lookAt);
+
   glTranslated(0, 0, -dist);
   glMultMatrixf( tempMat );
   glTranslated(-params.lookAt(0), -params.lookAt(1), -params.lookAt(2));
@@ -425,9 +426,12 @@ int synGLDisplay::loadProjectionMatrix(void) {
   glLoadIdentity();
   gluPerspective(params.fov, xsize/(float)ysize, 
 		 params.nearClip, params.farClip);
-  glTranslated(viewTranslation(0), viewTranslation(1), viewTranslation(2));
+  //glTranslated(viewTranslation(0), viewTranslation(1), viewTranslation(2));
+  glTranslated(0, 0, viewTranslation(2));
   glGetIntegerv(GL_VIEWPORT, viewport);
   glMatrixMode((GLenum)last_mode);
+
+  PRINT_TRIPLE(viewTranslation);
 
   return 1;
 }
@@ -586,6 +590,26 @@ int synGLDisplay::canvasButtonCB(FL_OBJECT *obj, Window win, int w, int h,
 }
 
 
+void updateParams(triple &lookAt, triple &eyePos,
+		  const triple &viewTranslation) {
+  int i, j;
+  HMatrix mNow;
+  Ball_Value( &ball, mNow );
+  
+  tmatrix m;
+  for (i=0; i<3; i++) {
+    for (j=0; j<3; j++) {
+      m(i, j) = mNow[i][j];
+    }
+  }
+  triple vpTrans = m*triple(viewTranslation(0), viewTranslation(1), 0);
+  PRINT_TRIPLE(vpTrans);
+  lookAt -= vpTrans;
+  eyePos -= vpTrans;
+  PRINT_TRIPLE(lookAt);
+  PRINT_TRIPLE(eyePos);
+}
+
 
 //
 // Handle X  MotionNotify events (mouse motion)
@@ -612,6 +636,10 @@ int synGLDisplay::canvasMotionCB(FL_OBJECT * obj, Window win, int w, int h,
     disp->viewTranslation += triple(scaling*(x - start_x), 
 				    scaling*(y - start_y), 
 				    0.0);
+    updateParams(disp->params.lookAt, disp->params.eyePos,
+		 disp->viewTranslation);
+    disp->viewTranslation(0) = 0;
+    disp->viewTranslation(1) = 0;
     disp->loadProjectionMatrix();
     start_x = x;
     start_y = y;
