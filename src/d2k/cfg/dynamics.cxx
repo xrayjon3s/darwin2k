@@ -849,7 +849,7 @@ int configuration::limitTorques(vector &Tcmd) {
 //     the edge, but none are violated)
 //
 //////////////////////////////////////////////////////////////////////
-int configuration::checkViolations(vector &prevState) {
+int configuration::checkViolations(void) {
   int i;
   int retval = 1;
   int temp;
@@ -857,13 +857,19 @@ int configuration::checkViolations(vector &prevState) {
   for (i = 0; i < numBConstraints(); i++) {
     temp = getBConstraint(i)->violated();
     if (temp < retval) retval = temp;
-    if (retval < 0) return -1;
+    if (retval < 0) {
+      //logPrintf("%s violated\n", getBConstraint(i)->className());
+      return -1;
+    }
   }
 
   for (i = 0; i < numUConstraints(); i++) {
     temp = getUConstraint(i)->violated();
     if (temp < retval) retval = temp;
-    if (retval < 0) return -1;
+    if (retval < 0) {
+      //logPrintf("%s violated\n", getUConstraint(i)->className());
+      return -1;
+    }
   }
   
   return retval;

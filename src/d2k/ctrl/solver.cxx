@@ -79,6 +79,7 @@ int DEsolver::readParams(paramParser *p) {
   retval &= p->GET_DOUBLE(maxDt);
   retval &= p->GET_DOUBLE(tol);
   p->QGET_INT(useDynamics);
+  p->QGET_DOUBLE(minDt);
   const char *ctrlLabel;
   if (p->getString("controllerLabel", ctrlLabel, 1)) {
     controllerLabel = copyString(ctrlLabel);
@@ -222,6 +223,71 @@ int DEsolver::computeDerivative(double *state, double *deriv, double dt,
   return 1;
 }
 
+double DEsolver::findLegalTimeStep(double bigDt) {
+  double smallDt = minDt;
+  double tempDt;
+  int restart, violated;
+
+  tempDt = (smallDt + bigDt)/2;
+  do {
+    tempDt = (smallDt+bigDt)/2;
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("findLegal: %.4f [%.4f %.4f]\n", tempDt, smallDt, bigDt);
+    }
+
+    cfg->setState(&(*origState)(0));
+    stepForward(tempDt, restart);
+    violated = cfg->checkViolations();
+    
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("  tempDt after stepForward = %.4f\n", tempDt);
+    }
+
+    if (violated == 0) {
+      // right on the edge; stop here
+      if (verboseLevel >= SO_INFO) {
+	logPrintf("--Legal dt: %.4f\n", tempDt);
+      }
+      return tempDt;
+    }
+
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("  violated = %d\n", violated);
+    }
+    if (restart) {
+      // an impulse was required; thus, at least one constraint was
+      // active or on the edge, and tempDt is an upper bound. So, assign
+      // it to bigDt
+      if (tempDt/bigDt < 0.9) {
+	// stepForward did actually stop early
+	bigDt = tempDt;
+
+	if (verboseLevel >= SO_DEBUG) {
+	  logPrintf("  [restart] bigDt <-- %.4f\n", tempDt);
+	}
+	continue;
+      }
+    }
+    if (violated == 1) {
+      // need to increase time step
+      smallDt = tempDt;
+      if (verboseLevel >= SO_DEBUG) {
+	logPrintf("  [1] smallDt <-- %.4f\n", smallDt);
+      }
+    } else {
+      // violated == -1; need to decrease time step
+      bigDt = tempDt;
+      if (verboseLevel >= SO_DEBUG) {
+	logPrintf("  [-1] bigDt <-- %.4f\n", bigDt);
+      }
+    }
+  } while (bigDt-smallDt > minDt);
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("--Legal dt: %.4f  [end of loop]\n", tempDt);
+  }
+  return tempDt;
+}
+
 double DEsolver::adaptiveStep(double dt) {
   double elapsed = 0;
   double ratio, error, smallDt;
@@ -232,6 +298,7 @@ double DEsolver::adaptiveStep(double dt) {
   double tr;              // remaining time
   double tcr;             // remaining time til next controller update req'd
   int restart, measureError;
+  vector *vtemp;
 
   if (lastControllerUpdate < 0) computeCommand = 1;
 
@@ -257,6 +324,9 @@ double DEsolver::adaptiveStep(double dt) {
 
     cfg->getState(&(*origState)(0));
     if (verboseLevel >= SO_DEBUG) {
+      logPrintf("T: %.5f  dt: %.5f\n", currentTime, lastDt);
+    }
+    if (verboseLevel >= SO_ULTRASPEW) {
       logPrintf("T: %g\n", currentTime);
       logPrintf("origState %g: ", currentTime);
       printMvector(*origState, 6);
@@ -272,10 +342,13 @@ double DEsolver::adaptiveStep(double dt) {
     }
     lastDt = smallDt*2;
 
-    //logPrintf("t: %g 1\n", currentTime);
-    ////////////////////////////////////////
+
+
+    /////////////////////////////////////////////////
+    //
     // take one large step
-    ////////////////////////////////////////
+    //
+    /////////////////////////////////////////////////
     if (!stepForward(lastDt, restart)) {
       if (verboseLevel >= SO_ERRORS) {
 	logError("DEsolver::adapativeStep");
@@ -284,6 +357,23 @@ double DEsolver::adaptiveStep(double dt) {
 	break;
       }
     }
+    if (cfg->checkViolations() < 0) {
+      // some constraints have been violated, or there are some
+      // zero-crossings that need to be found.
+      lastDt = findLegalTimeStep(lastDt);
+      measureError = 0;
+      restart = 0;
+      currentTime += lastDt;
+      elapsed += lastDt;
+
+      // restore lastDt
+      lastDt = smallDt*2;
+      
+      // yeah, yeah, gotos are evil.  so is confusing code
+      // with too many nested if-else clauses.
+      goto updateStatus;
+    }
+
     if (restart) {
       // there was a discontinuity (e.g. an impulse was applied),
       // so don't use this step for computing error
@@ -294,11 +384,20 @@ double DEsolver::adaptiveStep(double dt) {
     }
     else getEndPointVector(cfg, endPts1);
 
-    if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(*newState);
+    if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(*newState);
+
+
     
-    ////////////////////////////////////////
+    ///////////////////////////////////////////////
+    //
     // take one small step from same state
-    ////////////////////////////////////////
+    // Note that we can be guarunteed that there will
+    // be no constraint violations, since we're only
+    // stepping (lastDt/2), and lastDt was modified
+    // to be on the edge of constraint violation if any
+    // violations were detected earlier.
+    //
+    ///////////////////////////////////////////////
     cfg->setState(&(*origState)(0));
     stepForward(smallDt, restart);
     currentTime += smallDt;
@@ -306,7 +405,7 @@ double DEsolver::adaptiveStep(double dt) {
     if (ctrl) currentProgress += ctrl->madeProgress(currentTime);
     if (restart) measureError = 0;
 
-    if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(*newState);
+    if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(*newState);
     ////////////////////////////////////////
     // see if a new command is needed
     ////////////////////////////////////////
@@ -318,16 +417,23 @@ double DEsolver::adaptiveStep(double dt) {
     }
 
     ///////////////////////////////////////////
-    // take another small step from same state
+    // take another small step from same state;
+    // we need to check for violations this time
     ///////////////////////////////////////////
     // swap newState & origState, since stepForward() left 
     // new state in newState
-    vector *temp = origState;
+    vtemp = origState;
     origState = newState;
-    newState = temp;
+    newState = vtemp;
 
     //logPrintf("t: %g 1\n", currentTime);
     stepForward(smallDt, restart);
+
+    if (cfg->checkViolations() < 0) {
+      smallDt = findLegalTimeStep(smallDt);
+      restart = 0;
+      measureError = 0;
+    }
 
     ////////////////////////////////////////
     // estimate error
@@ -336,10 +442,12 @@ double DEsolver::adaptiveStep(double dt) {
       measureError = 0;
       if (verboseLevel >= SO_DEBUG) logPrintf("--restart--\n");
     } else getEndPointVector(cfg, endPts2);
-    if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(*newState);
+    if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(*newState);
 
     currentTime += smallDt;
     elapsed += smallDt;
+
+  updateStatus:
     if (ctrl) currentProgress += ctrl->madeProgress(currentTime);
 
     if (measureError) {
@@ -452,7 +560,7 @@ int rungeKutta4::stepForward(double &dt, int &restart) {
     return 1;
   }
 
-  // integrate from original state w/ k2
+  // integrate from original state w/ k2; we're now dt*0.5 after starting
   *newState = *origState;
   *newState += *k2;
   cfg->setState(&(*newState)(0));
@@ -465,7 +573,8 @@ int rungeKutta4::stepForward(double &dt, int &restart) {
   // update state
   *k3 *= dt;
   if (restart) {
-    // halve this step and update state before returning
+    // halve this step and update state before returning; we've moved
+    // dt/2 along k2, and dt/2 along k3, so total elapsed is dt
     *k3 *= 0.5;
     *newState += *k3;
     cfg->setState(&(*newState)(0));
@@ -485,11 +594,12 @@ int rungeKutta4::stepForward(double &dt, int &restart) {
 
   *k4 *= dt;
   if (restart) {
-    // halve this step and update state
-    *k4 *= 0.5;
-    *newState += *k4;
+    // update the state with newState to fix the state for any impulses,
+    // and return now
+    // *k4 *= 0.5;
+    // *newState += *k4;
+    // dt *= 1.5;  // took step of length dt along k3, step of dt/2 along k4
     cfg->setState(&(*newState)(0));
-    dt *= 1.5;  // took step of length dt along k3, step of dt/2 along k4
     return 1;
   }
 

@@ -18,7 +18,7 @@ double initZ = 0.0;
 /* for hopper */
 double gX = 0.0;
 double gY = 0.0;
-double gZ = -2.0;
+double gZ = -3.0;
 double initX = 1.2;
 double initY = -2.0;
 double initZ = 0.3; 
@@ -28,9 +28,9 @@ double initI = 0.0527;
 double initJ = 0.0527;
 double initK = 0.0;
 
-/* 45 degree angle
-double initR = 0.9239;
-double initI = 0.3826;
+/* 30 degree angle
+double initR = 0.9659;
+double initI = 0.2588;
 double initJ = 0.0;
 double initK = 0.0;
 */
@@ -44,6 +44,20 @@ double kv = 100.0;
 
 #synGLDisplay
 int verboseLevel = 2;
+int useLowDetail = 0;
+int smoothShading = 1; 
+
+double eyePosX = -1.0;
+double eyePosY = 1.5;
+double eyePosZ = 2.5;
+double lookAtX = 1.2;
+double lookAtY = -2.0;
+double lookAtZ = 0.5;
+
+double vupX = 0.0;
+double vupY = 0.0;
+double vupZ = 1.0;
+double fov = 70.0;
 
 #evaluator  
 int numComponents = 7; 
@@ -61,7 +75,7 @@ int verboseLevel = 1;
 int newEvComponentSpec = 1;
 int cfgDynamicVerboseLevel = 1;
 int lowDetailTubeNumSides = 12;
-int constraintVerboseLevel = 1;
+int constraintVerboseLevel = 0;
 int numTaskParams = 0;
 
 #evComponent0
@@ -123,6 +137,7 @@ double kr = 0;
 double kp = -2000;
 double muS = 0.8;
 double muD = 0.5;
+double tol = 0.005;
 
 #evComponent6
 char class[80] = "collisionDetector";

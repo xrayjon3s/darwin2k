@@ -46,6 +46,21 @@ int lowDetailDisplay = 0;
 double kp = 10000.0;
 double kv = 1000.0;  
 
+#synGLDisplay
+int verboseLevel = 2;
+int useLowDetail = 0;
+int smoothShading = 1; 
+double eyePosX = 1.5;
+double eyePosY = 7.0;
+double eyePosZ = 2.0;
+double lookAtX = -1.0;
+double lookAtY = 3.0;
+double lookAtZ = 1.0;
+double vupX = 0.0;
+double vupY = 0.0;
+double vupZ = 1.0;
+double fov = 70.0;
+
 #evaluator  
 int numComponents = 4;
 int PElowDetailDisplay = 0;
@@ -62,7 +77,7 @@ int verboseLevel = 1;
 int newEvComponentSpec = 1;
 int cfgDynamicVerboseLevel = 1;
 int lowDetailTubeNumSides = 12;
-int constraintVerboseLevel = 1;
+int constraintVerboseLevel = 0;
 int numTaskParams = 0;
 
 #evComponent0
@@ -70,6 +85,7 @@ int enabled = 1;
 char class[80] = "rungeKutta4";
 char label[80] = "dynamicSolver";
 double maxDt = 0.01;
+double minDt = 0.001;
 double tol = 1e-5;
 int maxSteps = 20;
 int useDynamics = 1;
@@ -94,8 +110,9 @@ int verboseLevel = 1;
 int enabled = 1;
 double kr = 0;
 double kp = -2000;
-double muS = 0.9;
-double muD = 0.7;
+double muS = 0.6;
+double muD = 0.3;
+double tol = 0.003;
 
 #evComponent3
 char class[80] = "collisionDetector";

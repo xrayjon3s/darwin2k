@@ -33,8 +33,11 @@ public:
   DECLARE_PARENT_CLASS(locomotorModule);
 
   virtual joint *getJoint(void) { return jt; }
-  virtual triple &axis(void) { return jt->axis; }
-  virtual double &velocity(void) { return jt->dval; }
+  virtual const joint *getJoint(void) const { return jt; }
+  virtual triple axis(void) const { return jt->axis; }
+  virtual double velocity(void) const { return jt->dval; }
+  virtual triple center(void) const { return jt->pos; }
+  virtual triple omega(void) const { return jt->axis*jt->dval; }
   virtual int postInstantiationInit(void);
   virtual void computeWheelTransforms(void) = 0;
 };

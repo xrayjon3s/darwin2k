@@ -1,15 +1,5 @@
 char evalType[80] = "evaluator";
 
-int patchVerboseLevel = 1;
-int patchBreakpoint = -10013;
-int patchWriteFiles = -2;
-int intersectVerboseLevel = 1;
-
-int constraintUseCorrections = 1;
-int constraintApplyImpulses = 1;
-int constraintComputeForces = 1;
-int constraintBreakpoint = -6914;
-int constraintUseIter = 0;
 
 int useDisplay = 1;
 double endTime = 10.0;
@@ -66,18 +56,31 @@ int verboseLevel = 1;
 int newEvComponentSpec = 1;
 int cfgDynamicVerboseLevel = 1;
 int lowDetailTubeNumSides = 12;
-int constraintVerboseLevel = 1;
 int numTaskParams = 0;
+
+int patchVerboseLevel = 1;
+int patchBreakpoint = -10013;
+int patchWriteFiles = -2;
+int intersectVerboseLevel = 1;
+
+int constraintUseCorrections = 1;
+int constraintApplyImpulses = 1;
+int constraintComputeForces = 1;
+int constraintBreakpoint = -6914;
+int constraintUseIter = 0;
+int constraintVerboseLevel = 0;
 
 #evComponent0
 int enabled = 1;
 char class[80] = "rungeKutta4";
 char label[80] = "dynamicSolver";
 double maxDt = 0.01;
+double minDt = 0.001;
 double tol = 1e-5;
 int maxSteps = 500;
 int useDynamics = 1;
 char controllerLabel[80] = "controller";
+int verboseLevel = 1;
 
 #evComponent1
 char class[80] = "roverController";
@@ -86,7 +89,7 @@ int enabled = 1;
 int verboseLevel = 1;
 double g = 9.8;
 double mu = 0.5;
-double ka0 = 1.5;
+double ka0 = 1.0;
 double kv0 = 0.5;
 double ks0 = 0.0;
 enum commandMode { STOP, DRIVE, TURN, ROTATE, SEEK_GOAL } = SEEK_GOAL;
@@ -105,6 +108,7 @@ double kr = 0;
 double kp = -2000;
 double muS = 0.8;
 double muD = 0.7;
+double tol = 0.005;
 
 #evComponent3
 char class[80] = "collisionDetector";

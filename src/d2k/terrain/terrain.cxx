@@ -100,6 +100,13 @@ int terrainModel::cleanup(void) {
   return evComponent::cleanup();
 }
 
+int terrainModel::readParams(paramParser *parser) {
+  parser->QGET_DOUBLE(tol);
+  parser->QGET_INT(verboseLevel);
+
+  return evComponent::readParams(parser);
+}
+
 int terrainModel::computeDisplacement(const triple &pt, triple *Disp, 
 				      triple *xcontact, triple *N,
 				      double *depth) {
@@ -117,9 +124,9 @@ int terrainModel::computeDisplacement(const triple &pt, triple *Disp,
   // point is below the nominal surface.
   if (depth) {
     *depth = disp*n;
-    return (*depth > 0);
+    return (*depth >= -tol);
   } 
-  return (disp*n > 0);
+  return (disp*n >= -tol);
 }
 
 int terrainModel::computeContacts(void) {
@@ -185,6 +192,8 @@ int terrainModel::computeContacts(void) {
 	    tc->otherData = NULL;
 	    tc->depth = tc->maxDepth = patch->depth;
 	    tc->patch = patch;
+	    tc->isWheel = 1;
+	    tc->wm = wm;
 
 	    contacts.addPtr(tc);
 	    makeContact(tc);
@@ -322,7 +331,6 @@ int compliantTerrain::readParams(paramParser *parser) {
   parser->QGET_DOUBLE(kv);
   parser->QGET_DOUBLE(muS);
   parser->QGET_DOUBLE(muD);
-  parser->QGET_INT(verboseLevel);
 
   return terrainModel::readParams(parser);
 }
@@ -428,6 +436,7 @@ rigidTerrain::rigidTerrain(void) {
   kp = -1;
   muS = 0.7;
   muD = 0.5;
+  tol = 3e-3;
 }
 
 int rigidTerrain::readParams(paramParser *parser) {
@@ -435,7 +444,6 @@ int rigidTerrain::readParams(paramParser *parser) {
   parser->QGET_DOUBLE(kp);
   parser->QGET_DOUBLE(muS);
   parser->QGET_DOUBLE(muD);
-  parser->QGET_INT(verboseLevel);
 
   return terrainModel::readParams(parser);
 }
@@ -475,23 +483,41 @@ int rigidTerrain::makeContact(terrainContact *c) {
     cc = new contactConstraint(cfg, 
 			       c->pt->c, c->pt->linkIndex,
 			       c->xlink, c->xcontact,
-			       c->n);
+			       c->n, tol);
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("rigidTerrain::makeContact: adding contactConstraint %p\n", 
 		cc);
     }
   } else {
-    frictionContact *fc;
-    fc = new frictionContact(cfg, 
-			     c->pt->c, c->pt->linkIndex,
-			     c->xlink, c->xcontact,
-			     c->n);
-    if (verboseLevel >= SO_DEBUG) {
-      logPrintf("rigidTerrain::makeContact: adding frictionContact %p\n", cc);
+    if (c->isWheel) {
+      wheelContact *wc;
+      wc = new wheelContact(cfg, 
+			    c->pt->c, c->pt->linkIndex,
+			    c->xlink, c->xcontact,
+			    c->n, 
+			    c->wm->center(), c->wm->omega(),
+			    tol);
+      if (verboseLevel >= SO_DEBUG) {
+	logPrintf("rigidTerrain::makeContact: adding wheelContact %p\n", 
+		  wc);
+      }
+      wc->muS = muS;
+      wc->muD = muD;
+      cc = wc;
+    } else {
+      frictionContact *fc;
+      fc = new frictionContact(cfg, 
+			       c->pt->c, c->pt->linkIndex,
+			       c->xlink, c->xcontact,
+			       c->n, tol);
+      if (verboseLevel >= SO_DEBUG) {
+	logPrintf("rigidTerrain::makeContact: adding frictionContact %p\n", 
+		  fc);
+      }
+      fc->muS = muS;
+      fc->muD = muD;
+      cc = fc;
     }
-    fc->muS = muS;
-    fc->muD = muD;
-    cc = fc;
   }
   if (kp > 0) {
     cc->allocatePosLimits();  
@@ -520,7 +546,7 @@ int rigidTerrain::updateConstraints(void) {
     contactConstraint *cc = (contactConstraint *)(tc->otherData);
     if (kp <= 0) {
       // active if below surface
-      cc->active = (tc->depth > 0);
+      cc->active = (tc->depth >= -tol);
     } else {
       // active only if (roughly) as deep or deeper than max depth
       cc->active = 1;
@@ -529,7 +555,7 @@ int rigidTerrain::updateConstraints(void) {
       } else if (tc->depth > tc->maxDepth + CONSTRAINT_TOL) {
 	tc->maxDepth = tc->depth;
       }
-      cc->active = (tc->depth > 0);
+      cc->active = (tc->depth >= -tol);
       cc->maxForce[0] = (tc->depth)*kp;
     }
     if (verboseLevel >= SO_DEBUG) {

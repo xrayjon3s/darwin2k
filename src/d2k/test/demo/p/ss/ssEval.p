@@ -1,3 +1,22 @@
+char evalType[80] = "pathEvaluator"; 
+char componentDBFilename[80] = "p/ss/componentDB";
+
+#synGLDisplay
+int verboseLevel = 2;
+int useLowDetail = 0;
+int smoothShading = 1; 
+double eyePosX = -3;
+double eyePosY = -3;
+double eyePosZ = 1.5;
+double lookAtX = 1.0;
+double lookAtY = 2.0;
+double lookAtZ = 2.0;
+double vupX = 0.0;
+double vupY = 0.0;
+double vupZ = 1.0;
+double fov = 70.0;
+
+
 #evaluator 
 
 int numComponents = 7;
@@ -30,7 +49,7 @@ int widgetSizeX = 434;
 int widgetSizeY = 576;
 
 /*************************************************/
-int numTaskParams = 4;
+int numTaskParams = 0;
 char taskParamComponentLabel0[80] = "path_0_0";
 char taskParamVariableName0[80] = "vel";
 

@@ -522,17 +522,18 @@ public:
   triple cworld;            // contact point of external object
   triple n, tx, ty;         // coord basis at contact point
   triple pc;                // vector from com to contact point
-  double crossProdN;        // not used--for now
+  triple centripetalAcc;    // not used--for now
   svScalarResult *accn;     // s-val eqn for normal acceleration at contact
   double tol;
 
   MAKE_COVER_FUNCTIONS(contactConstraint);
   DECLARE_PARENT_CLASS(uconstraint);
   
-  contactConstraint(void) { cfg = NULL; c = NULL; linkIndex = -1; tol = 5e-4; }
+  contactConstraint(void) { cfg = NULL; c = NULL; linkIndex = -1; tol = 1e-3; }
   contactConstraint(configuration *Cfg, serialChain *C, int linkIndex,
 		    const triple &xlink, const triple &cworld,
-		    const triple &n);
+		    const triple &n,
+		    double tol);
   ~contactConstraint(void);
 
   // inherited methods
@@ -558,7 +559,6 @@ public:
 class frictionContact : public contactConstraint {
 public:
   double muS, muD;             // static, dynamic coef. of friction
-  triple crossProd;            // centripetal acc term
   double dx, dy;               // direction vector for frictional force
   int dirInitialized;          // 1 if dx, dy have been computed
   int atForceLimit;            // 1 if frictional force is at limit
@@ -573,7 +573,7 @@ public:
   frictionContact(void);
   frictionContact(configuration *Cfg, serialChain *C, int linkIndex,
 		  const triple &xlink, const triple &cworld,
-		  const triple &n);
+		  const triple &n, double tol);
   ~frictionContact(void);
 
 
@@ -592,7 +592,7 @@ public:
   int setDirtyFlags(void);
   int updateFlags(void);
   int resize(int newSize);
-  int correctDrift(int i) const { return (i == 0 && !hasPosLimit(i)); }
+  int correctDrift(int i) const;
   int satisfied(vector &a, vector &f, int j);
   int needsImpulse(int i) { return (i == 0 && Cdot(i) < -cDotTol &&
 				    !hasPosLimit(i)); }
@@ -602,6 +602,29 @@ public:
   // new methods for this class
   void computeDirection(vector &f);
   double computeMaxStep(vector &f, vector &df, int i); 
+};
+
+//////////////////////////////////////////////////////////////////////
+// wheelContact - unilateral constraint for rolling contact with friction
+//   This contact just subtracts off the contact point's acceleration
+//   due to the wheel's rotation
+//////////////////////////////////////////////////////////////////////
+class wheelContact : public frictionContact {
+public:
+  triple rotCenter;   
+  triple rotOmega;
+
+  MAKE_COVER_FUNCTIONS(wheelContact);
+  DECLARE_PARENT_CLASS(frictionContact);
+  
+  wheelContact(void) : frictionContact() {};
+  wheelContact(configuration *Cfg, serialChain *C, int linkIndex,
+		  const triple &xlink, const triple &cworld,
+		  const triple &n, 
+		  const triple &rotCenter, const triple &rotOmega,
+	       double tol);
+
+  int setDynamicValues(void);
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -653,13 +676,15 @@ public:
 
   constraintSolver(void) { 
     cfg = NULL; n = -1; 
-    kp = 16.0; kv = 8.0;
+    //kp = 16.0; kv = 8.0;
+    kp = 100.0; kv = 20.0;
     ignored = driveForce = sign = NULL; 
     constraintFromIndex = NULL;
   }
   constraintSolver(configuration *Cfg) {
     cfg = Cfg; n = -1; 
-    kp = 16.0; kv = 8.0;
+    //kp = 16.0; kv = 8.0;
+    kp = 100.0; kv = 20.0;
     ignored = driveForce = sign = NULL; 
     constraintFromIndex = NULL;
   }

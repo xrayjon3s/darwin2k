@@ -1271,6 +1271,7 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
   return s;
 }
 
+
 //////////////////////////////////////////////////////////////////////
 //
 // int constraintSolver::driveToZero(ptrList &U, int &gaveUp)
@@ -1278,6 +1279,8 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
 //   index in U.  In Baraff's algorithm from [1], this function
 //   only drives a single constraint dimension to zero.
 //
+//   In general I'm opposed to 500-line functions, but this one
+//   was unavoidable.
 //
 //////////////////////////////////////////////////////////////////////
 int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
@@ -1756,6 +1759,7 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
   return 0;
 }
 
+
 //////////////////////////////////////////////////////////////////////
 //
 // int constraintSolver::computeForces(ptrList *bconstraints, 
@@ -1763,7 +1767,8 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
 //				       const vector &TmV,
 // 				       int &appliedImpulse)
 //   computes contact and constraint forces satisifying all of the 
-//   constraint conditions.  See [1] for details
+//   constraint conditions.  This is based on [1] (see comments
+//   at top of file), but solves for multiple forces simultaneously.
 //
 //////////////////////////////////////////////////////////////////////
 int constraintSolver::computeForces(ptrList *bconstraints, 
@@ -1838,7 +1843,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
 	if (c->correctDrift(j)) {
 	  doCorrections = 1;
 	  cc(c->findex+j) = -kp*c->C(j);
-	  if (1 || ignored[c->findex+j]) {
+	  if (0 /* ignored[c->findex+j]*/) {
 	    // didn't apply an impulse, so add damping
 	    // term	
 	    cc(c->findex+j) -= kv*c->Cdot(j);
@@ -1846,6 +1851,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
 	}
       }
     }
+    //PRINT_VECTOR(cc);
   }
 
   ////////////////////////////////////////
@@ -1965,11 +1971,13 @@ int constraintSolver::computeForces(ptrList *bconstraints,
     if (doSVD(A, f, cc) != -1) {
       dT += JcT*f;
     } else {
-      if (verboseLevel >= SO_DEBUG) {
-	/* this happens a lot w/ gcc; don't bother reporting */
+      if (verboseLevel >= SO_WARNINGS) {
 	logWarning("constraintSolver::computeForces");
 	logPrintf("doSVD failed when solving for corrective forces\n");
-	PRINT_MATRIX(A);
+	if (verboseLevel >= SO_ULTRASPEW) {
+	  /* this happens a lot w/ gcc; don't bother reporting */
+	  PRINT_MATRIX(A);
+	}
       }
     }
     if (verboseLevel >= SO_DEBUG) {
@@ -1990,6 +1998,17 @@ int constraintSolver::computeForces(ptrList *bconstraints,
   return 1;
 }
 
+
+//////////////////////////////////////////////////////////////////////
+//
+//  int constraintSolver::computeForcesIter(ptrList *bconstraints, 
+//					    ptrList *uconstraints,
+//					    const vector &TmV,
+//					    int &appliedImpulse)
+//  This is the older, (more) iterative version of computeForces()
+//  that solves for forces one-at-a-time rather than simultaneously
+//  See [1] for details.
+//////////////////////////////////////////////////////////////////////
 int constraintSolver::computeForcesIter(ptrList *bconstraints, 
 					ptrList *uconstraints,
 					const vector &TmV,

@@ -35,7 +35,7 @@ double lookAtZ = 1;
 double vupX = 0;
 double vupY = 0;
 double vupZ = 1;
-double fov = 45;
+double fov = 30;
 
 
 #evaluator  

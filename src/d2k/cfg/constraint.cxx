@@ -21,6 +21,7 @@ DEFINE_CLASS_ID(simpleJointConstraint);
 DEFINE_CLASS_ID(contactConstraint);
 DEFINE_CLASS_ID(rigidClosure);
 DEFINE_CLASS_ID(frictionContact);
+DEFINE_CLASS_ID(wheelContact);
 
 
 //////////////////////////////////////////////////////////////////////
@@ -448,7 +449,8 @@ int simpleJointConstraint::violated(void) {
 //////////////////////////////////////////////////////////////////////
 contactConstraint::contactConstraint(configuration *Cfg, serialChain *Ch, 
 				     int LinkIndex, const triple &Xlink, 
-				     const triple &Cworld, const triple &N) {
+				     const triple &Cworld, const triple &N,
+				     double Tol) {
   cfg = Cfg;
   c = Ch;
   linkIndex = LinkIndex;
@@ -470,7 +472,7 @@ contactConstraint::contactConstraint(configuration *Cfg, serialChain *Ch,
   accn->ref();
   resizeJacobian();
 
-  tol = 5e-4;
+  tol = Tol;
 }
 
 contactConstraint::~contactConstraint(void) {
@@ -489,7 +491,7 @@ void contactConstraint::print(int printVal) {
   PRINT_TRIPLE(xworld);
   PRINT_TRIPLE(xlink);
   PRINT_TRIPLE(pc);
-  PRINT_TRIPLE(crossProdN);
+  PRINT_TRIPLE(centripetalAcc);
   if (accn) accn->print(printVal);
   PRINT_VECTOR(C);
   PRINT_VECTOR(Cdot);
@@ -507,7 +509,7 @@ int contactConstraint::eval(int onlyConst) {
   Cdot = Jc*(*cfg->vel);
   // if (C(0) <= 0) active = 1; // this should be set by creator
   if (verboseLevel >= SO_DEBUG) {
-    logPrintf("contactConstraint %p: c = %g cdot = %g\n", this, C(0), Cdot(0));
+    logPrintf("%s %p: c = %g cdot = %g\n", className(), this, C(0), Cdot(0));
     PRINT_TRIPLE(xworld);
     PRINT_TRIPLE(cworld);
     PRINT_TRIPLE(n);
@@ -527,8 +529,8 @@ int contactConstraint::createConstraintEquations(void) {
   // vcDot + dot(cross(omegaDot, pc), n)
   // I forget why crossProdN is left out--maybe because it only depends
   // on velocities? I think it's mentioned in Baraff's SIGGRAPH 94 paper
-  *accn = (*c->sv->vcDot[linkIndex] + (*c->sv->omegaDot[linkIndex] ^ pc)) * n
-    /*+ crossProdN*/;
+  *accn = (*c->sv->vcDot[linkIndex] + (*c->sv->omegaDot[linkIndex] ^ pc) 
+	   + centripetalAcc) * n;
   return 1;
 }
 
@@ -541,7 +543,8 @@ int contactConstraint::setDynamicValues(void) {
   xworld = l->T(xlink);
   if (verboseLevel >= SO_DEBUG) PRINT_TRIPLE(xworld);
   pc = xworld - l->x;
-  crossProdN = (c->sv->omega[linkIndex] ^ (c->sv->omega[linkIndex] ^ pc))*n;
+  centripetalAcc = 
+    (c->sv->omega[linkIndex] ^ (c->sv->omega[linkIndex] ^ pc))*n;
   jdirty = 1;
   return 1;
 }
@@ -565,14 +568,15 @@ int contactConstraint::resize(int newSize) {
 
 int contactConstraint::correctDrift(int i) const {
   // only correct drift if there's no force limit
-  return !hasPosLimit(i);
+  return (!hasPosLimit(i) && C(i) < 0);
 }
 
 int contactConstraint::violated(void) {
   double val = (xworld-cworld)*n;
 
-  if (val > 5e-4) return 1;
-  else if (val < -5e-4) return -1;
+  if (val > tol) return 1;
+  //logPrintf("  %s: %.6f\n", className(), val);
+  if (val < -tol) return -1;
   return 0;
 }
 
@@ -602,8 +606,9 @@ frictionContact::frictionContact(void) : contactConstraint() {
 
 frictionContact::frictionContact(configuration *Cfg, serialChain *Ch, 
 				 int LinkIndex, const triple &Xlink, 
-				 const triple &Cworld, const triple &N) :
-  contactConstraint(Cfg, Ch, LinkIndex, Xlink, Cworld, N) 
+				 const triple &Cworld, const triple &N,
+				 double Tol) :
+  contactConstraint(Cfg, Ch, LinkIndex, Xlink, Cworld, N, Tol) 
 {
   C.resize(3);
   Cdot.resize(3);
@@ -645,7 +650,7 @@ void frictionContact::computeDirection(vector &f) {
 }
 
 void frictionContact::print(int printVal) {
-  logPrintf("frictionContact (findex = %d)\n", findex);
+  logPrintf("%s (findex = %d)\n", className(), findex);
   logPrintf("  l = %d [%p], c = %d [%p]\n", linkIndex, l,
 	    c->index, c);
   setDynamicValues();
@@ -655,11 +660,17 @@ void frictionContact::print(int printVal) {
   PRINT_TRIPLE(xworld);
   PRINT_TRIPLE(xlink);
   PRINT_TRIPLE(pc);
-  PRINT_TRIPLE(crossProdN);
+  PRINT_TRIPLE(centripetalAcc);
   if (accn) accn->print(printVal);
   PRINT_VECTOR(C);
   PRINT_VECTOR(Cdot);
   PRINT_MATRIX(Jc);
+}
+
+int frictionContact::correctDrift(int i) const {
+  // only correct drift if there's no force limit
+  if (i != 0 || hasPosLimit(0)) return 0;
+  return C(0) < 0;
 }
 
 const double *frictionContact::getCoefficients(int whichDof) const {
@@ -699,7 +710,7 @@ int frictionContact::eval(int onlyConst) {
   } else sliding = 0;
 
   if (verboseLevel >= SO_DEBUG) {
-    logPrintf("frictionContact %p: c = %g cdot = %g\n", this);
+    logPrintf("%s %p:\n", className(), this);
     PRINT_VECTOR(C);
     PRINT_VECTOR(Cdot);
     if (sliding) logPrintf("---sliding---  dx = %.3f dy = %.3f\n", dx, dy);
@@ -712,7 +723,7 @@ int frictionContact::eval(int onlyConst) {
 
 int frictionContact::createConstraintEquations(void) {
   *acc = *c->sv->vcDot[linkIndex] + (*c->sv->omegaDot[linkIndex] ^ pc) +
-    crossProd;
+    centripetalAcc;
   *accx = (*acc * tx);
   *accy = (*acc * ty);
   *accn = (*acc * n);
@@ -731,7 +742,8 @@ int frictionContact::setDynamicValues(void) {
   xworld = l->T(xlink);
   if (verboseLevel >= SO_DEBUG) PRINT_TRIPLE(xworld);
   pc = xworld - l->x;
-  crossProd = c->sv->omega[linkIndex] ^ (c->sv->omega[linkIndex] ^ pc);
+  centripetalAcc = c->sv->omega[linkIndex] ^ (c->sv->omega[linkIndex] ^ pc);
+  
   jdirty = 1;
   return 1;
 }
@@ -1027,3 +1039,30 @@ double frictionContact::computeFStep(vector &a, vector &da,
   if (s < 0) s = 0;
   return s;
 } 
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// wheelContact constructor
+//
+//////////////////////////////////////////////////////////////////////
+wheelContact::wheelContact(configuration *Cfg, serialChain *C, int linkIndex,
+			   const triple &xlink, const triple &cworld,
+			   const triple &n, 
+			   const triple &RotCenter, const triple &RotOmega,
+			   double tol) :
+  frictionContact(Cfg, C, linkIndex, xlink, cworld, n, tol)
+{
+  rotCenter = RotCenter;
+  rotOmega = RotOmega;
+}
+
+
+int wheelContact::setDynamicValues(void) {
+  triple rad = xworld - rotCenter;
+  triple wheelCA = rotOmega ^ (rotOmega ^ rad);
+
+  frictionContact::setDynamicValues();
+  centripetalAcc -= n * (n*wheelCA);
+  return 1;
+}

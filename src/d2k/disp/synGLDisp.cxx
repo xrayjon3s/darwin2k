@@ -227,15 +227,6 @@ void synGLDisplay::setUpScene(void) {
   ball.qNow.z = q.k;
   ball.qNow.w = q.r;
   ball.qDown = ball.qNow;
-  /*
-  ball.vNow.x = mview(0, 3);
-  ball.vNow.y = mview(1, 3);
-  ball.vNow.z = mview(2, 3);
-  ball.vDown = ball.vNow;	
-  */
-  glMatrixMode(GL_PROJECTION);
-  double dist = abs(params.lookAt - params.eyePos);
-  glTranslated(0, 0, -dist);
 }
   
 void synGLDisplay::saveViewpoint(void) {
@@ -357,7 +348,12 @@ void synGLDisplay::drawScene(void) {
   glLightfv(GL_LIGHT0, GL_POSITION,  light0_position);
 
   // if we want the whole world to rotate:
-  glLoadMatrixf( tempMat );
+  glLoadIdentity();
+  double dist = abs(params.eyePos - params.lookAt);
+  glTranslated(0, 0, -dist);
+  glMultMatrixf( tempMat );
+  glTranslated(-params.lookAt(0), -params.lookAt(1), -params.lookAt(2));
+
 
   for (i = 0; i < linkDisplays->n; i++) {
     getLinkDisplay(i)->updateAndDraw();
@@ -365,8 +361,8 @@ void synGLDisplay::drawScene(void) {
   for (i = 0; i < objDisplays->n; i++) {
     getObjDisplay(i)->updateAndDraw();
   }
-  glXWaitGL();
-  //Finish();
+  //glXWaitGL();
+  glFinish();
   glXSwapBuffers(fl_display, glwin);
 }
 
@@ -954,6 +950,7 @@ synDisplay *initDisplay(evaluator *ev, configuration *cfg,
     }
   }
 
+  synDisp->updateDisplay();
   synDisp->updateDisplay();
 
   return synDisp;

@@ -159,7 +159,10 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
 	break;
       }
       if (its == MAX_ITS) {
-	fprintf(stderr, "No convergence in %d SVDCMP iterations\n", MAX_ITS);
+	/*
+	fprintf(stderr, "SVD: failed to converge after %d iterations\n", 
+		MAX_ITS);
+	*/
 	return 0;
       }
       x=w[l];

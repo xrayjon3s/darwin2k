@@ -22,7 +22,7 @@ vector computeSRIJointDiffs(matrix *J, vector &dx, double &lastOmega,
   if (hasNullspace < 0) { 
     // svdcmp failed
     logError("computeSRIJointDiffs");
-    logPrintf("svdcmp failed.\n"); 
+    logPrintf("SVD failed.\n"); 
     PRINT_MATRIX(*J);
     
     singular = -1;

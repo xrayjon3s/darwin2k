@@ -5,6 +5,7 @@ class contactConstraint;
 class collisionDetector;
 class contactPatch;
 class cdPolyhedronObstacle;
+class wheelModule;
 
 extern int patchVerboseLevel;    // in patch.cxx
 extern int patchWriteFiles;      // in patch.cxx
@@ -20,14 +21,16 @@ public:
   triple xworld;
   triple n;
   triple xdisp;
- int sliding;
-  void *otherData;
+  int sliding;
+  int isWheel;
+  wheelModule *wm;
   double depth, maxDepth;
   contactPatch *patch;
+  void *otherData;
 
   terrainContact(void) { 
-    sliding = 0; l = NULL; pt = NULL; patch = NULL; 
-    otherData = NULL;
+    sliding = 0; isWheel = 0; l = NULL; pt = NULL; patch = NULL; 
+    otherData = NULL; wm = NULL;
   }
   virtual ~terrainContact(void);
 };
@@ -42,6 +45,7 @@ public:
   collisionDetector *cd;
   ptrList contacts;
   ptrList pts;
+  double tol;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(terrainModel);
   DECLARE_PARENT_CLASS(evComponent);
@@ -77,6 +81,7 @@ public:
   virtual int update(void);
   virtual int init(configuration *Cfg);
   virtual int cleanup(void);
+  virtual int readParams(paramParser *parser);
 
   ////////////////////////////////////////
   // non-virtual functions

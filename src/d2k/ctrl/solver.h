@@ -12,6 +12,7 @@ protected:
     tol = 3e-3;
     maxDt = 0.03;
     lastDt = 0.003;
+    minDt = 0.001;
     useDynamics = 0;
     ctrl = NULL;
     controllerState = NULL;
@@ -46,6 +47,7 @@ public:
   double tol;
   double lastDt;
   double maxDt;
+  double minDt;
   double lastControllerUpdate;
   double currentTime;
 
@@ -87,6 +89,7 @@ public:
 
   virtual int order(void) = 0;
   virtual double adaptiveStep(double dt);
+  virtual double findLegalTimeStep(double tooBigDt);
 
   int getControllerCommand(double dt);
   int computeDerivative(double *state, double *deriv, double dt, 
