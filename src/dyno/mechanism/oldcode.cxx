@@ -314,3 +314,259 @@ int link::computeInertials(void) {
 }
 #endif
 
+
+//////////////////////////////////////////////////////////////////////
+//
+//  int constraintSolver::computeForcesIter(ptrList *bconstraints, 
+//					    ptrList *uconstraints,
+//					    const vector &TmV,
+//					    int &appliedImpulse)
+//  This is the older, (more) iterative version of computeForces()
+//  that solves for forces one-at-a-time rather than simultaneously
+//  See [1] for details.
+//////////////////////////////////////////////////////////////////////
+int constraintSolver::computeForcesIter(ptrList *bconstraints, 
+					ptrList *uconstraints,
+					const vector &TmV,
+					int &appliedImpulse) {
+  int i, j;
+  int doCorrections = 0;
+  vector dT(mech->systemDOFs);  // change to torque vector
+  ptrList U(n);
+
+ reset:
+  constraints.clear();
+  C.clear();
+  NC.clear();
+  Cf.clear();
+  NCf.clear();
+ 
+  if (bconstraints) {
+    for (i = 0; i < bconstraints->n; i++) {
+      constraints.addPtr(bconstraints->list[i]);
+    }
+  }
+  if (uconstraints) {
+    for (i = 0; i < uconstraints->n; i++) {
+      uconstraint *c = (uconstraint *)(uconstraints->list[i]);
+      if (c->active) {
+	constraints.addPtr(uconstraints->list[i]);
+      }
+    }
+  }
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("\n\n\n-----------computeForces: %d constraints---------\n", 
+	      constraints.n);
+  }
+
+  if (constraints.n == 0) return 1;
+
+  if (mech->tryFeatherstone) {
+    if (!composeMatricesFeatherstone()) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("constraintSolver::computeConstraintForces()");
+	logPrintf("composeMatricesFeatherstone() failed.\n");
+	logPrintf("debugCount: %d\n", constraintDebugCount);
+      }
+      return 0;
+    }
+  } else {
+    if (!composeMatrices(TmV)) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("constraintSolver::computeConstraintForces()");
+	logPrintf("composeMatrices() failed.\n");
+	logPrintf("debugCount: %d\n", constraintDebugCount);
+      }
+      return 0;
+    }
+  }
+
+  if (constraintApplyImpulses) {
+    //////////////////////////////////////
+    // compute the impulse and apply it
+    //////////////////////////////////////
+    appliedImpulse = computeImpulse();
+    if (appliedImpulse) {
+      int retval = applyImpulse();
+      if (retval == 2) {
+	// impulse caused some constraints to deactivate (probably stiction
+	// constraints); recompute matrices and everything
+	appliedImpulse = 1;
+	goto reset;
+      } else if (retval == 1) appliedImpulse = 1;
+    }
+  }
+
+  // look out, I actually use a GOTO below!
+ restart: 
+
+  ////////////////////////////////////////
+  // compute corrective acceleration 
+  ////////////////////////////////////////
+  vector cc(n);
+  cc = 0;
+  if (constraintUseCorrections) {
+    for (i = 0; i < constraints.n; i++) {
+      constraint *c = getConstraint(i);
+      for (j = 0; j < c->dim(); j++) {
+	if (c->correctDrift(j)) {
+	  doCorrections = 1;
+	  cc(c->findex+j) = c->computeCorrection(j, !ignored[c->findex+j]);
+	}
+      }
+    }
+  }
+
+  ////////////////////////////////////////
+  // compute initial forces for bilateral
+  // constraints
+  ////////////////////////////////////////
+  if (bconstraints->n > 0) computeBilateralForces();
+  
+  bzero(ignored, n*sizeof(int));
+
+  ////////////////////////////////////////
+  // determine which frictional contacts	
+  // are sliding and place them in S
+  ////////////////////////////////////////
+  S.clear();
+  for (i = 0; i < numConstraints(); i++) {
+    constraint *c = getConstraint(i);
+    if (IS_OF_TYPE(c, frictionContact, 1)) {
+      frictionContact *fc = (frictionContact *)c;
+      if (fc->sliding) {
+	S.addInt(c->findex+1);
+	S.addInt(c->findex+2);
+      }
+    }
+  }
+
+  if (constraintComputeForces) {
+    ////////////////////////////////////////
+    // compute constraint forces
+    ////////////////////////////////////////
+    int satisfied;
+    int doFriction = 0;
+    int normalSatisfied;
+    int gaveUp;
+    int hasFriction = 0;
+    int firstTime = 1;
+
+    do {
+      satisfied = 1;
+      normalSatisfied = 0;
+      U.clear();
+      gaveUp = 0;
+
+      for (i = 0; i < constraints.n && U.n == 0; i++) {
+	int addConstraint = 0;
+	constraint *c = (constraint *)(constraints.list[i]);
+	for (j = 0; j < c->dim(); j++) {
+	  if (c->isFrictional(j+c->findex)) {
+	    if (((frictionContact *)c)->sliding) continue;
+	    hasFriction = 1;
+	    if (!doFriction) continue;
+	    if (firstTime) addConstraint = 1;
+	  } 
+	  if (firstTime && !doFriction) addConstraint = 1;
+	  if (addConstraint || !c->satisfied(a, f, j)) {
+	    if (verboseLevel >= SO_DEBUG) {
+	      logPrintf("constraint %d, (%s) dim %d (d = %d) not satisfied\n",
+			i, c->className(), j, j+c->findex);
+	      logPrintf("a(%d) = %g\n", j+c->findex, a(j+c->findex));
+	    }
+	    if (c->isFrictional(j+c->findex)) {
+	      // add both of c's frictional coords
+	      U.addInt(c->findex+1);
+	      U.addInt(c->findex+2);
+	    } else {
+	      if (firstTime && !c->isBilateral()) {
+		// if c is bilateral, then it has already been added to C
+		U.addInt(j+c->findex);
+	      }
+	    }
+	    int retval = driveToZero(U, gaveUp);
+	    if (retval == 0 || U.n > 0 || gaveUp) satisfied = 0;
+	    else if (retval == -1) {
+	      appliedImpulse = 1;
+	      if (verboseLevel >= SO_INFO) {
+		logPrintf("restarting after impulse.\n");
+	      }
+	      goto restart;
+	    } else if (retval == -2) {
+	      appliedImpulse = 1;
+	      if (verboseLevel >= SO_INFO) {
+		logPrintf("resetting after impulse.\n");
+	      }
+	      goto reset;
+	    }
+	  }
+	}
+      }
+      firstTime = 0;
+      if (satisfied) normalSatisfied = 1;
+
+      if (normalSatisfied && hasFriction && !doFriction) {
+	// satisfied normal conditions but haven't done friction yet;
+	// add friction conditions and loop again
+	satisfied = 0;
+	doFriction = 1;
+	if (verboseLevel >= SO_DEBUG) {
+	  logPrintf("normal conditions satisfied; adding friction\n");
+	}
+      }
+    } while (!satisfied); 
+  }
+
+  ////////////////////////////////////////
+  // modify torque vector
+  ////////////////////////////////////////
+  if (!mech->tryFeatherstone) {
+    dT = JcT*f;
+  }
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("before:\n");
+    PRINT_VECTOR((*mech->systemAcc));
+    if (!mech->tryFeatherstone) {
+      PRINT_VECTOR(dT);
+    }
+  }
+
+  if (doCorrections) {
+    // add in corrections 
+    if (doSVD(A, df, cc) != -1) {
+      if (mech->tryFeatherstone) {
+	f += df;
+      } else {
+	dT += JcT*df;
+      }
+    } else {
+      if (verboseLevel >= SO_WARNINGS) {
+	logWarning("constraintSolver::computeForces");
+	logPrintf("doSVD failed when solving for corrective forces\n");
+	PRINT_MATRIX(A);
+      }
+    }
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("with corrections:\n");
+      PRINT_VECTOR(dT);
+    }
+  }
+  if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(*mech->Minvs*dT);
+
+  if (mech->tryFeatherstone) {
+    mech->updateFeatherstone(f);
+  } else {
+    *mech->systemAcc += *mech->Minvs*dT;
+  }
+  
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("after adding dT\n");
+    PRINT_VECTOR(*mech->systemAcc);
+    a = Jc*(*mech->systemAcc) + bc;
+    logPrintf("a: "); PRINT_VECTOR(a);
+  }
+  return 1;
+}
+

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoConstraint.h,v 1.45 2002/02/27 06:11:22 xrayjones Exp $
+//   $Id: dynoConstraint.h,v 1.46 2002/02/28 02:06:22 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoConstraint.h,v $
+//   Revision 1.46  2002/02/28 02:06:22  xrayjones
+//   Featherstone fixes
+//
 //   Revision 1.45  2002/02/27 06:11:22  xrayjones
 //   argh
 //
@@ -294,7 +297,8 @@ public:
    */
   virtual int deleteConstraintEquations(void) = 0;
 
-  /** Sets the constant terms for the constraint's s-val equations.  This
+  /** Sets the constant terms for the constraint's s-val equations, and
+   * compute values for C and Cdot.  This
    * method should also set or clear 'active', if the state is being changed. 
    * Alternatively, another object can modify 'active' sometime before
    * setDynamicValues is called.
@@ -1500,10 +1504,12 @@ public:
 			    ptrList *uconstraints,
 			    const vector &TmV,
 			    int &appliedImpulse);
+  /*
   virtual int computeForcesIter(ptrList *bconstraints,
 			ptrList *uconstraints,
 			const vector &TmV,
 			int &appliedImpulse);
+  */
   virtual int verifyForces(void);
   virtual int driveToZero(ptrList &U, int &gaveUp);
   virtual void computeAf(ptrList &D);
@@ -1535,12 +1541,17 @@ inline int limitConstraint::setDynamicValues(void) {
     // need +ve constraint force
     active = 1;
     sense = 1;
+    C(0) = jt->pos(jdim) - jt->min(jdim);
+    Cdot(0) = jt->vel(jdim);
   } else if (jt->pos(jdim) >= jt->max(jdim) - tol) {
     // need -ve constraint force
     active = 1;
     sense = -1;
+    C(0) = jt->max(jdim) - jt->pos(jdim);
+    Cdot(0) = -jt->vel(jdim);
   } else {
     active = sense = 0;
+    C(0) = Cdot(0) = 0;
   }
   return 1;
 }

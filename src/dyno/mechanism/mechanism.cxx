@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.79 2002/02/27 23:49:36 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.80 2002/02/28 02:06:22 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.80  2002/02/28 02:06:22  xrayjones
+//   Featherstone fixes
+//
 //   Revision 1.79  2002/02/27 23:49:36  xrayjones
 //   Fixing bugs
 //
@@ -3373,6 +3376,15 @@ void outerProduct6(matrix &result, const vector &v1, const vector &v2) {
   }
 }
 
+inline void decrementDiagonal6(matrix &result) {
+  result.elem()[0]--;
+  result.elem()[7]--;
+  result.elem()[14]--;
+  result.elem()[21]--;
+  result.elem()[28]--;
+  result.elem()[35]--;
+}
+
 inline void incrementDiagonal6(matrix &result) {
   result.elem()[0]++;
   result.elem()[7]++;
@@ -3482,13 +3494,13 @@ int mechanism::computeIandZ(link *l) {
       // tempResult = I*s*s'
       outerProduct6(tempResult, Is, jt->st);
 
-      // tempResult = -(I*s*s') / (s'*I*s)
-      mDiv6(tempResult, -child->sIs);
+      // tempResult = (I*s*s') / (s'*I*s)
+      mDiv6(tempResult, child->sIs);
 
-      // tempResult = 1 - (I*s*s') / (s'*I*s)
-      incrementDiagonal6(tempResult);
+      // tempResult = (I*s*s') / (s'*I*s) - 1
+      decrementDiagonal6(tempResult);
 
-      // D = toParent * [ 1 - (I*s*s') / (s'*I*s) ]
+      // D = toParent * [ (I*s*s') / (s'*I*s) - 1]
       mmMult6(D, child->toParent, tempResult);
 
       // transform child->F and add to F
@@ -3576,10 +3588,9 @@ int mechanism::computeAccelerationsF(link *l) {
       // tempResult = 1 - (s*s'*I) / (s'*I*s)
       incrementDiagonal6(tempResult);
 
-      // U = (s*s'*I + 1)*fromParent
+      // U = (1 - s*s'*I / (s'*I*s))*fromParent 
       mmMult6(U, tempResult, child->fromParent);
 
-      // U = (1 - s*s'*I / (s'*I*s))*fromParent 
 
       PRINT_MATRIX(U);
 
@@ -3591,8 +3602,8 @@ int mechanism::computeAccelerationsF(link *l) {
 	// K = s*s'
 	outerProduct6(K, jt->s, jt->st);
 	
-	// K = -s*s' / (s'*I*s)
-	mDiv6(K, -child->sIs);
+	// K = s*s' / (s'*I*s)
+	mDiv6(K, child->sIs);
 
 	PRINT_MATRIX(K);
 
@@ -3709,8 +3720,8 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
     // dtemp = s'*I*fromParent*parentDa
     vvMult6(dtemp, jt->st, tempV);
     
-    // dq = s'*I*fromParent*parentDa - s'*F*f
-    dq = dtemp - dq;
+    // dq = -s'*I*fromParent*parentDa + s'*F*f
+    dq -= dtemp;
 
     acc(jt->offset-offset) += dq;
     

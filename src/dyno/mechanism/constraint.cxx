@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: constraint.cxx,v 1.68 2002/02/27 16:51:37 xrayjones Exp $
+// $Id: constraint.cxx,v 1.69 2002/02/28 02:06:22 xrayjones Exp $
 //
 // Change History:
 //   $Log: constraint.cxx,v $
+//   Revision 1.69  2002/02/28 02:06:22  xrayjones
+//   Featherstone fixes
+//
 //   Revision 1.68  2002/02/27 16:51:37  xrayjones
 //   Adding jacobian stuff
 //
@@ -1682,20 +1685,6 @@ int limitConstraint::computeLinkJacobianT(link *l, matrix &Jt) {
 }
 
 int limitConstraint::eval(int onlyConst) {
-  // first, figure out if the constraint is active, and if so, the
-  // direction in which the constraint force should act
-  if (sense == 1) {
-    C(0) = jt->pos(jdim) - jt->min(jdim);
-    Cdot(0) = jt->vel(jdim);
-  } else if (sense == -1) {
-    // need -ve constraint force
-    C(0) = jt->max(jdim) - jt->pos(jdim);
-    Cdot(0) = -jt->vel(jdim);
-  } else {
-    // don't need a constraint force at all
-    C(0) = Cdot(0) = 0;
-  }
-
   // rather than bother with an s-val, we can compute the coefficients
   // directly--the coeffienct for the joint index is equal to sense,
   // and all others are zero.

@@ -12,6 +12,7 @@ Priority:
   - multi-mechanism stuff
   - fix impulse computation
   - add/remove constraints to links
+  - move C, Cdot into setDynamicValues, or otherwise compute.
 ----------------------------------------------------------------------
 Reorganization:
 - For classes that use endPointRec->userData, do typechecking
