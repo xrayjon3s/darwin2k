@@ -381,7 +381,12 @@ int roverEvaluator::readStandardParams(int currentTest) {
     char *cptr = temp2;
     char *tok;
     do {
-      tok = strsep(&cptr, " ");
+#ifdef strsep 
+      tok = strsep(&cptr, " "); 
+#else 
+      tok = strtok(cptr, " "); 
+      cptr = NULL;
+#endif 
       if (tok) activeMetrics.addInt(atoi(tok));
     } while (tok);
   }
