@@ -59,6 +59,14 @@ rotaryActuator "maxonRE75.118825" {
   g = 250;
 } {}
 
+rotaryActuator "empty" {
+  l = 0.05;  d = 0.05;  m = 0.1;  mt = 0;  ct = 0; 
+  v = 20000;
+  I = 1e-8;
+  i0 = 0.0;  R = 0.000001;  kt = 0;  ks = 0;
+  g = 0;
+} {}
+
 
 
 
@@ -72,6 +80,13 @@ rotaryActuator "maxonRE75.118825" {
 //////////////////////////////////////////////////////////////////////
 // 62mm gearheads for 40W & 80W motors
 //////////////////////////////////////////////////////////////////////
+
+gearBox "empty" {
+  l = 0.01; d = 0.01; m = 0.1;  mt = 0;  ct = 0;
+  r = 1;  e = 1.0;  v = 20000.0;
+} {
+  rotaryActuator "empty";
+}
 
 gearBox "maxon62.110502" {
   l = 0.088; d = 0.062; m = 1.25;  mt = 37.5;  ct = 25.0;
@@ -639,6 +654,14 @@ componentList "screws" {
   leadScrew "screw2";
 }
 
+componentList "freeMotors" {
+  rotaryActuator "empty";	      
+}
+
+componentList "freeGearboxes" {
+  gearBox "empty";	      
+}
+
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -649,6 +672,12 @@ componentList "screws" {
 context revoluteJoint {
   parameter 0 "motors";
   parameter 1 "gearBoxes";
+  parameter 2 "materials";
+}
+
+context unpoweredRevoluteJoint {
+  parameter 0 "freeMotors"; 
+  parameter 1 "freeGearboxes";
   parameter 2 "materials";
 }
 

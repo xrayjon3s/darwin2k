@@ -8,7 +8,7 @@ int intersectVerboseLevel = 1;
 int constraintUseCorrections = 1;
 int constraintApplyImpulses = 1;
 int constraintComputeForces = 1;
-int constraintBreakpoint = -3400;
+int constraintBreakpoint = -2000;
 
 int useDisplay = 1;
 double endTime = 12.0;
@@ -97,10 +97,9 @@ int verboseLevel = 1;
 double ka0 = 1.0;
 double g = 9.8;
 double mu = 0.5;
-double ka0 = 1.0;
+double ka0 = 0.0;
 double kv0 = 0.0;
 double ks0 = 0.0;
-
 
 
 #evComponent2
