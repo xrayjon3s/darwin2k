@@ -1,0 +1,28 @@
+----------------------------------------------------------------------
+solver
+- need to sync statesize when mechanisms split/join
+
+----------------------------------------------------------------------
+mechanism
+- check that constraint adding/removing has correct effects on
+  matrix/vector sizes
+- sync mechanism system state when splitting/joining
+- check:
+  - matrix allocation
+  - equation allocation
+----------------------------------------------------------------------
+dynamicSystem
+- compose torque vector
+- compose acc vector
+
+----------------------------------------------------------------------
+- for links, joints, mechs, check that the following methods get every sval:
+  - setDirtyFlags
+  - updateFlags
+  - setDynamicValues
+  - resize
+  - createEquations
+
+Some things seem to be done recursively, while others are enumerated.
+- should use enumerated wherever possible, while taking advantage of
+  s-val automatic recursion
