@@ -1234,6 +1234,12 @@ int roverEvaluator::evaluateConfiguration(void) {
     else tcm->completed = numPassed/(double)numActiveTests;
   }
 
+  if (numPassed == 0 || numActiveTests == 0) {
+    for (i = 0; i < metrics.n; i++) {
+      getMetric(i)->setToWorst();
+    }
+  }
+
   if (safetyMetric) {
     safetyMetric->minSafety = minSafety;
   }
