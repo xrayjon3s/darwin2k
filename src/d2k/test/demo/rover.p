@@ -65,7 +65,7 @@ float backgroundB = 1.0;
 #d2kSimulator
 int verboseLevel = 1;
 double maxRealtime = 120.0;
-double simTimeout = 90.0;  
+double simTimeout = 20.0;  
 int startPaused = 1;
 double dt = 0.03;
 int recordFrames = 0;

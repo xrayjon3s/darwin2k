@@ -3,6 +3,8 @@ double endTime = 20.0;
 double dt = 0.02;
 int testSize = 4;
 int useFeatherstone = 1;
+int useFeatherstoneConstraints = 1;
+int addJointLimits = 1;
 int armLength = 7;
 int useDisplay = 1;
 
@@ -24,7 +26,7 @@ int startPaused = 0;
 int addJointLimits = 0;
 double viscousFriction = 0.01;
 double dryFriction = 0.01;
-double inertia = 1;
+double inertia = 0.1;
 
 
 #dynoGLDisplay
