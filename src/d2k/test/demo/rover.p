@@ -21,9 +21,9 @@ char auxFunc0[80] = "glDisplayInit";
 
 /**********************************************************************/
 #cfg0
-double initPosX = 0;
-double initPosY = 1.5;
-double initPosZ = 0.8;    
+double initPosX = 2;
+double initPosY = 6;
+double initPosZ = 1.4;    
 double initQR = 1;
 double initQI = 0;
 double initQJ = 0;
@@ -47,16 +47,16 @@ int verboseLevel = 1;
 int useLowDetail = 1;
 int smoothShading = 1; 
 int verboseLevel = 1;
-double eyePosX = 5.0;
-double eyePosY = 5.0;
-double eyePosZ = 2.0;
-double lookAtX = 0.0;
-double lookAtY = 0.0;
-double lookAtZ = 0.0;
+double eyePosX = 3.0;
+double eyePosY = 8.0;
+double eyePosZ = 4.0;
+double lookAtX = 2.0;
+double lookAtY = 6.0;
+double lookAtZ = 2.0;
 double vupX = 0.0;
 double vupY = 0.0;
 double vupZ = 1.0;
-double fov = 70.0;
+double fov = 90.0;
 float backgroundR = 1.0;
 float backgroundG = 1.0;
 float backgroundB = 1.0;
@@ -94,11 +94,11 @@ double driveKvt = 2;
 double driveKvi = 0.1;
 double driveMaxAcc = 6.28;
 
-double steeringKp = 100;
-double steeringKv = 30;
+double steeringKp = 80;
+double steeringKv = 10;
 double steeringKi = 10.0;
 double steeringKvt = 10.0;
-double steeringKat = 10.0;
+double steeringKat = 5.0;
 double steeringThresh = 8.0;
 
 /**********************************************************************/
@@ -112,7 +112,7 @@ double kp = -2000;
 double muS = 0.6;
 double muD = 0.5;
 double tol = 0.008;
-char terrainFilename[80] = "randTerrain";
+char terrainFilename[80] = "randTerrain2";
 char defaultSoil[80] = "rockMaterial";
 
 /**********************************************************************/

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: roverController2.cxx,v 1.4 2002/03/14 23:08:51 xrayjones Exp $
+//   $Id: roverController2.cxx,v 1.5 2002/03/15 00:32:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: roverController2.cxx,v $
+//   Revision 1.5  2002/03/15 00:32:23  xrayjones
+//   Rover controller is now working
+//
 //   Revision 1.4  2002/03/14 23:08:51  xrayjones
 //   Working on controller
 //
@@ -247,8 +250,6 @@ int roverController2::init(ptrList *Cfgs) {
     jdisp[i](1) = disp*basey;
     jdisp[i](2) = 0;
 
-    turningAngleToDist = abs(jdisp[i]);
-
     // compute driveSign
     triple wheelDriveDir = getWheel(i)->axis();
     if (wheelDriveDir * basex < 0) driveSign[i] = 1;
@@ -260,17 +261,28 @@ int roverController2::init(ptrList *Cfgs) {
     inPlaceAxis(1) = getWheel(i)->axis()*basey;
     inPlaceAxis(2) = 0;
 
-    triple rot(0, 0, angle);
+    quaternion Q(cos(angle/2), triple(0, 0, sin(angle/2)));
     PRINT_TRIPLE(inPlaceAxis);
-    PRINT_TRIPLE(rot);
     
-    
-    inPlaceAxis = rot^inPlaceAxis;
+    inPlaceAxis = Q*inPlaceAxis*~Q;
 
-    if ((jdisp[i] ^ inPlaceAxis)*z > 0) {
+    if (jdisp[i] * inPlaceAxis > 0) {
       inPlaceSign[i] = 1;
     } else {
       inPlaceSign[i] = -1;
+    }
+
+    if (steeringJts[i]) {
+      triple v = getWheel(i)->center() - 
+	steeringJts[i]->origin;
+      v(2) = 0;
+      turningAngleToDist = abs(v);
+      v = steeringJts[i]->origin - cfg->mech->root->T(origin);
+      v(2) = 0;
+      turningAngleToDist += abs(v);
+    } else {
+      turningAngleToDist = abs(getWheel(i)->center() - 
+			       cfg->mech->root->T(origin));
     }
 
     if (verboseLevel >= SO_INFO) {
@@ -539,8 +551,8 @@ int roverController2::ackermann(double radius, double distance, double vel) {
 
   for (i = 0; i < wheels.n; i++) {
     triple disp = jdisp[i];
-    disp(1) += radius;
-    double angle = atan2(disp(0), disp(1));
+    disp(0) += radius;
+    double angle = atan2(disp(1), disp(0));
 
     if (steeringCtrl[i]) {
       steeringCtrl[i]->followTrajectory(angle*steeringSign[i], 
@@ -954,7 +966,7 @@ d2kCtrlStatus roverController2::doDrive(void) {
 	if (!driveCtrl[i]) continue;
 	driveCtrl[i]->accelerateToVelocity(0);
 	double tempTimeout = 
-	  fabs(driveVel[i] - driveCtrl[i]->vfilt)/driveCtrl[i]->maxAcc;
+	  fabs(driveCtrl[i]->vfilt)/driveCtrl[i]->maxAcc;
 	if (tempTimeout > timeout) timeout = tempTimeout;
       }
 
