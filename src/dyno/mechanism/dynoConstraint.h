@@ -372,7 +372,7 @@ public:
   /** this applies the constraint's force to the mechanism by using
    * mechanism::applyForce().  This is useful for re-computing joint
    * loads after constraints have been satisfied, thus enabling structural
-   * analysis. This method uses constraint::getForces() to determine the
+   * analysis. This method uses constraint::getForces) to determine the
    * forces that should be applied; derived classes need not override it. 
    */
   virtual int applyToMech(mechanism *m, int subtract = 0);
@@ -668,7 +668,7 @@ public:
   int eval(int onlyConst = 0);
   const double *getCoefficients(int whichDof) const;
   int violated(void);
-  constraintForceRecord *getForces(void);
+  const constraintForceRecord *getForces(void);
 
   // non-virtual methods
 private:  
@@ -729,7 +729,7 @@ public:
   const double *getCoefficients(int whichDof) const;
   int violated(void);
 
-  virtual constraintForceRecord *getForces(void);
+  const constraintForceRecord *getForces(void);
 
   // non-virtual methods
 private:  
@@ -799,7 +799,7 @@ public:
   int violated(void);
   int needsImpulse(int i);
 
-  constraintForceRecord *getForces(void);
+  const constraintForceRecord *getForces(void);
 
   // non-virtual methods
 private:  
@@ -861,7 +861,7 @@ public:
   int resize(int newSize);
   int correctDrift(int i) const { return 1; }
   int violated(void);
-  constraintForceRecord *getForces(void);
+  const constraintForceRecord *getForces(void);
 };
 
 
@@ -935,7 +935,7 @@ public:
   }
 
   int ineqAffine(int iidx) { return 1; }
-  virtual constraintForceRecord *getForces(void);
+  const constraintForceRecord *getForces(void);
 };
 
 
@@ -989,7 +989,7 @@ public:
   int resize(int newSize);
   int correctDrift(int i) const { return active; }
   int violated(void);
-  constraintForceRecord *getForces(void);
+  const constraintForceRecord *getForces(void);
   
   double computeEqVal(vector &a, vector &f, int eidx) {
     return f(findex+eidx)*a(findex+eidx);
@@ -1081,7 +1081,7 @@ public:
   int correctDrift(int i) const { return active; }
   int violated(void);
   int needsImpulse(int i) { return useImpulses; }
-  constraintForceRecord *getForces(void);
+  const constraintForceRecord *getForces(void);
 
   double computeEqVal(vector &a, vector &f, int eidx) {
     return f(findex+eidx)*a(findex+eidx);
@@ -1153,7 +1153,7 @@ public:
   virtual int updateConstants(const triple &xlink, const triple &cworld,
 			      const triple &n, double tol);
 
-  constraintForceRecord *getForces(void);
+  const constraintForceRecord *getForces(void);
 
   // inherited methods
   int dim(void) const { return 1; }
@@ -1270,7 +1270,7 @@ public:
   int eval(int onlyConst = 0);
   virtual int isFrictional(int i) const { return (i != findex); }
 
-  constraintForceRecord *getForces(void);
+  const constraintForceRecord *getForces(void);
 
   int createConstraintEquations(void);
   int deleteConstraintEquations(void);

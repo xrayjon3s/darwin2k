@@ -556,7 +556,7 @@ int rigidClosure::violated(void) {
   return 0;
 }
 
-constraintForceRecord *rigidClosure::getForces(void) {
+const constraintForceRecord *rigidClosure::getForces(void) {
   if (!frec) {
     frec = new constraintForceRecord;
     if (l2) frec->next = new constraintForceRecord;
@@ -874,7 +874,7 @@ int ballJointConstraint::violated(void) {
   return 0;
 }
 
-constraintForceRecord *ballJointConstraint::getForces(void) {
+const constraintForceRecord *ballJointConstraint::getForces(void) {
   if (!frec) {
     frec = new constraintForceRecord;
     frec->next = new constraintForceRecord;
@@ -1277,7 +1277,7 @@ int planarPinConstraint::needsImpulse(int i) {
     (Cdot(i) < -cDotTol && !hasPosLimit(i));
 }
 
-constraintForceRecord *planarPinConstraint::getForces(void) {
+const constraintForceRecord *planarPinConstraint::getForces(void) {
   if (!frec) {
     frec = new constraintForceRecord;
     frec->next = new constraintForceRecord;
@@ -1426,7 +1426,7 @@ int limitConstraint::violated(void) {
   return 0;
 }
 
-constraintForceRecord *limitConstraint::getForces(void) {
+const constraintForceRecord *limitConstraint::getForces(void) {
   if (!frec) {
     frec = new constraintForceRecord;
     frec->next = new constraintForceRecord;
@@ -1634,7 +1634,7 @@ int tetherConstraint::resize(int newSize) {
   return 1;
 }
 
-constraintForceRecord *tetherConstraint::getForces(void) {
+const constraintForceRecord *tetherConstraint::getForces(void) {
   if (!frec) {
     frec = new constraintForceRecord;
     frec->next = new constraintForceRecord;
@@ -1706,7 +1706,7 @@ int jointStictionConstraint::eval(int onlyConst) {
   return 1;
 }
 
-constraintForceRecord *jointStictionConstraint::getForces(void) {
+const constraintForceRecord *jointStictionConstraint::getForces(void) {
   if (!frec) {
     frec = new constraintForceRecord;
     frec->next = new constraintForceRecord;
@@ -1820,7 +1820,7 @@ int simpleJointConstraint::violated(void) {
   return 0;
 }
 
-constraintForceRecord *simpleJointConstraint::getForces(void) {
+const constraintForceRecord *simpleJointConstraint::getForces(void) {
   if (!frec) {
     frec = new constraintForceRecord;
     frec->next = new constraintForceRecord;
@@ -1989,7 +1989,7 @@ int contactConstraint::violated(void) {
   return 0;
 }
 
-constraintForceRecord *contactConstraint::getForces(void) {
+const constraintForceRecord *contactConstraint::getForces(void) {
   if (!frec) {
     frec = new constraintForceRecord;
     frec->next = new constraintForceRecord;
@@ -2510,7 +2510,7 @@ double frictionContact::computeFStep(vector &a, vector &da,
   return s;
 } 
 
-constraintForceRecord *frictionContact::getForces(void) {
+const constraintForceRecord *frictionContact::getForces(void) {
   if (!frec) {
     frec = new constraintForceRecord;
   }
