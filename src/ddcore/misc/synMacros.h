@@ -342,7 +342,7 @@ inline void operator delete(void *obj) {\
  * or initializeUserPMDB functions, which are used by Darwin2K as
  * entry points for runtime libraries. */
 #define MAKE_C_DB_COVER(which) extern "C" {\
-inline int initializeUser##which##DB_C(void) {\
+int initializeUser##which##DB_C(void) {\
   return initializeUser##which##DB();\
 }} 
 
