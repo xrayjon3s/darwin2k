@@ -23,6 +23,7 @@
 #include <mechLocal.h>
 #pragma hdrstop
 
+#include <ptrHash.h>
 #include <configuration.h>
 #include <time.h>
 
@@ -835,8 +836,46 @@ void link::groupModuleSegments(void) {
   fflush(stdout);
 }
 
+int link::createEquations(void) {
+  int retval = 1;
 
+  *FS = (*vcDot * mass) - Fext;
+  *NS = l1->I * (*omegaDotS) + inertialGunk - Next;
+  
+  for (i = 0; i < joints->n; i++) {
+    retval &= getJoint(i)->createEquations();
+  }
 
+  if (!retval) {
+    logError("link::createEquations");
+    logPrintf("  joint::createEquations() failed\n");
+  }
+
+  return retval;
+}
+
+int link::setDynamicValues(void) {
+  inertialGunk = omega ^ (I*omega);
+
+  for (i = 0; i < joints->n; i++) {
+    getJoint(i)->setDynamicValues();
+  }
+}
+
+void link:addForce(const triple &f, const triple &pt) {
+  Fext += f;
+  Next += (pt - x) ^ f;
+}
+
+void link:addForce(const triple &f, const triple &n, const triple &pt) {
+  Fext += f;
+  Next += n + (pt - x) ^ f;
+  
+}
+
+void link:addMoment(const triple &n) {
+  Next += n;
+}
 
 
 

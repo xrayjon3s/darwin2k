@@ -23,59 +23,63 @@
 #ifndef INCmechanism_h
 #define INCmechanism_h
 
+#include <synObject.h>
 #include <ptrList.h>
 #include <mathClasses.h>
 
-class mpoly;
+#define DYNO_DEBUG 1
+
+class dynamicSystem;
+class sval;
+class svScalar;
+class svTriple;
+class svScalarResult;
+class svTripleResult;
 class connector;
 class connection;
 class part;
 class assembly;
 class link;
 class joint;
-class module;
-class dofModule;
-class cdBody;
 class ptrHash;
 class moduleSegment;
 class mechanism;
+
+class mpoly;
 class polyhedronFace;
-class serialChain;
 
 //
 // this variable is used for debugging output in many source files
 //
 extern double simTime;
 
-// a connection between 2 connectors.  Connections can be fixed, translating,
-// or rotating.  The frames on the two connectors are alighned in a connection
-// when the val field is 0.  TRANSLATING connections change the distance
-// along the Z axis, and ROTATING connections rotate about the Z axis.
-// Note that a static function is used instead of a constructor to
+//////////////////////////////////////////////////////////////////////
+// connection class
+//
+// a connection between 2 connectors.  Connections can be fixed (jt = NULL)
+// or moving (jt is non-NULL).  The frames on the two connectors are aligned
+// initially. Note that a static function is used instead of a constructor to
 // ensure that the connectors are non-null.
-
+//////////////////////////////////////////////////////////////////////
 
 class connection {
 friend connector;
-public:
-  typedef enum { RIGID, TRANSLATING, ROTATING } connectorType;
-
 protected:
-  connection(connectorType t, connector *c1, connector *c2,
-	     int id = -1, module *mod = NULL);
+  connection(connector *c1, connector *c2, int id, joint *jt,
+	     synObject *owner);
 
 public:
   int processed;
-  module *mod;
+  synObject *owner;
   int id;
-  bool useLimits;
-  float min, max;  
   connector *c[2];
-  connectorType type;
+  joint *jt;
 
   static connection *makeConnection(connectorType t, connector *c1,
 				    connector *c2, 
-				    int id = -1, module *mod = NULL);
+				    int id = -1, 
+				    joint *jt = NULL,
+				    synObject *owner = NULL);
 
 };
 
@@ -138,7 +142,6 @@ public:
   triple *pts;
   polyhedronFace *faces;
   double density;
-  float color[3];
   triple min, max;
   unsigned char processed;
   
@@ -147,6 +150,7 @@ public:
     pts = NULL;
     faces = NULL;
     processed = 0;
+    appearance = NULL;
   }
 
   mpoly(const mpoly &other);
@@ -154,10 +158,6 @@ public:
   ~mpoly(void);
 
   int process(void);
-  void setColor(const float *Color) {
-    bcopy(Color, color, 3*sizeof(float));
-  }
-
   void transform(const tmatrix &m);
 };
 
@@ -172,6 +172,8 @@ public:
   triple *narr;
   double zinv;
   unsigned char noDisplay;
+  float color[3];
+  void *appearance;
 
   polyhedronFace(void) { 
     mp = NULL; indices = NULL; narr = NULL; noDisplay = 0;
@@ -183,6 +185,9 @@ public:
   int process(mpoly *MP);
   int computeIntersection(const double x, const double y,
 			  double *z);
+  void setColor(const float *Color) {
+    bcopy(Color, color, 3*sizeof(float));
+  }
 };
 
 // parts are the basic building blocks from which links and joints are made.
@@ -205,14 +210,13 @@ public:
   connector *parentConnector;      // connector to parent
   ptrList *connectors;
   ptrList *mpolys;                 // list of polyhedra + materials 
-  ptrList *lowDetailMPolys;        // list of low-detail polyhedra
-  ptrList *seps;                   // list of SoSeparators for the part
+  ptrList *boundingPolys;          // list of polyhedra for bounds checking
+  ptrList *displayPolys;           // list of display polyhedra
   assembly *as;                    // assembly to which the part belongs
   link *l;                         // rigid body for the part
   tmatrix toOrigin;                // inverse of frame for connector to root
   const char *name;          
-  module *mod;
-  int hasLowDetailModel;           // 1 if lowDetailPolys should be used
+  synObject *owner;
                                     
   part(void);
   ~part(void);
@@ -230,10 +234,16 @@ public:
     return NULL;
   }
 
-  void addLowDetailMPoly(mpoly *mp) {
-    if (!lowDetailMPolys) lowDetailMPolys = new ptrList;
+  void addBoundingPoly(mpoly *mp) {
+    if (!boundingPolys) boundingPolys = new ptrList;
     hasLowDetailModel = 1;
-    lowDetailMPolys->addPtr(mp);
+    boundingPolys->addPtr(mp);
+  }
+
+  void addLowDetailMPoly(mpoly *mp) {
+    if (!boundingPolys) boundingPolys = new ptrList;
+    hasLowDetailModel = 1;
+    boundingPolys->addPtr(mp);
   }
 
   void addMPolyList(ptrList *p) {
@@ -246,22 +256,23 @@ public:
     mpolys->addPtr(mp);
   }
 
+  ////////////////////////////////////////
+  // convenience functions
+  ////////////////////////////////////////
   mpoly *getMPoly(int i) { return (mpoly *)(mpolys->list[i]); }
 
-  mpoly *getLowDetailMPoly(int i) { 
-    return (mpoly *)(lowDetailMPolys->list[i]); 
+  // note: boundingPolys may be NULL; check first
+  mpoly *getBoundingPoly(int i) { 
+    return (mpoly *)(boundingPolys->list[i]); 
+  }
+  
+  // note: displayPolys may be NULL; check first
+  mpoly *getDisplayPoly(int i) { 
+    return (mpoly *)(displayPolys->list[i]); 
   }
   
   triple convertToLinkCoords(const triple &partCoord) {
-#if 0
-    tvector v(partCoord(0), partCoord(1), partCoord(2));
-    v = toOrigin*v;
-    return triple(v.getX() + toOrigin[0][3], 
-		  v.getY() + toOrigin[1][3], 
-		  v.getZ() + toOrigin[2][3]);
-#else
     return toOrigin*partCoord;
-#endif
   }
   inline triple convertToWorldCoords(const triple &partCoord);
   quaternion convertToLinkCoords(quaternion &partQ);
@@ -291,73 +302,106 @@ public:
   mechanism *connectAndAddParts(void);
   void merge(assembly *other);
   int numParts(void) { return parts->n; }
-  /*
-  void showUsedAxes(void);
-  void showFreeAxes(void);
-  */
 };
+
+
+typedef int (*svalCreationCallback)(synObject *owner, joint *jt);
+
+//////////////////////////////////////////////////////////////////////
+//
+// joint class
+//
+//////////////////////////////////////////////////////////////////////
 
 class joint {
 public:
-  typedef enum { PRISMATIC, REVOLUTE } jointType;
+  typedef enum { FIXED, PRISMATIC, REVOLUTE, PLANAR, OTHER } jointType;
 
   tmatrix xform;
-  dofModule *mod;
+  synObject *owner;
   jointType type;
   connection *c;
+  mechanism *mech;
   link *l[2];
   tmatrix bframe[2];
-  triple axis, pos;
-  double min,             // min limit
-    max,                  // max limit
-    val,                  // current position
-    dval,                 // current velocity
-    torque,               // current applied torque
-    prevDval,             // previous velocity
-    vtol;                 // velocity < vtol considered to be 0
-  serialChain *ch;             // serial chain containing joint
-  int jointIndex;              // index of joint in chain
-  int idx;                     // index in module's list of joints
-  char useLimits;
-  char matrixCurrent;
-  char locked;
-  char passive;
-  char dependent;
+  svalCreationCallback svCallback;
+  triple origin;
+  triple *axis;
 
-  joint(jointType t, connection *cn, link &l1, link &l2, 
-	tmatrix &m1, tmatrix &m2);
+  char *limits;
+  char *locked;
+  vector min, max;        // joint limits
+  vector pos;             // current position
+  vector vel;             // current velocity
+  vector acc;             // current velocity
+  vector prevVel;         // previous velocity
+  vector torque;          // current torque
+  vector vtol;            // velocity < vtol considered to be 0
+
+  int offset;                  // starting offset in dyn. eqns
+  int ownerIdx;                // index for owner's use
+  char matrixCurrent;
+
+  union {
+    {
+      // for free joints
+      svTripleResult *torqueT;              // torque sval; class-dependent
+      svTriple *accT;                 // acceleration; class-dependent
+    };
+    {
+      // for other types
+      svScalarResult **torqueS;
+      svScalar **accS;
+    };
+  };
+
+  svTripleResult *Fj;  // force applied from parent to child
+  svTripleResult *Nj;  // moment applied from parent to child
+  triple p;            // vector from prev joint to this one
+  triple pc;           // vector from joint origin to l1->x
+  triple vDotTerms;
+  triple vcDotTerms;
+  
+
+  joint(jointType t, int dim, link &l1, link &l2, tmatrix &m1, tmatrix &m2,
+	synObject *owner, svCallback cb);
   ~joint(void);
 
-  void init(void);
-  void swapLinks(void);
-  void updateMatrix(void);
+  virtual void dim(void) const;
+  virtual void swapLinks(void);
+  virtual int updateMatrix(void);
+  virtual const double *getCoefficients(int i);
+  virtual int createEquations(void);
+  virtual int resizeEquations(int newSize);
+  virtual int updateFlags(void);
+  virtual int eval(int onlyConst);
+  virtual int setDynamicValues(void);
+  virtual int updateWorldState(void);
 
-  void setForceCmd(double f);
-  void setPositionCmd(double p);
+  int useLimits(int i) {
+    return limits ? limits[i] : 0;
+  }
 
-  inline double power(void) const;  // uses dval, torque
-  inline double power(double vel, double torque) const; 
-  inline double maxVel(void) const; 
-  inline double maxTorque(void) const;  // uses dval
-  inline double maxTorque(double vel) const;
-  inline double contTorque(void) const;
-  inline double stiction(void) const;
-  inline double dynamicFriction(double vel) const;
-  inline double actuatorInertia(void) const;
   inline int checkSignChanges(void) const;
   inline void saveSignState(void);
 };
 
 class moduleSegment {
 public:
-  module *m;
+  synObject *m;
   ptrList connectors;
 
-  moduleSegment(module *_m) { m = _m; }
+  moduleSegment(synObject *_m) { m = _m; }
 
   connector *getConnector(int i) { return (connector *)(connectors.list[i]); }
 };
 
+
+//////////////////////////////////////////////////////////////////////
+//
+// link class
+//
+//////////////////////////////////////////////////////////////////////
 class link {
   friend mechanism;
   friend assembly;
@@ -382,37 +426,65 @@ public:
   const char *name;
 
   tmatrix toParent;
+  int offset;
   int id;
   link *parent;
+  mechanism *mech;
   joint *parentJoint;
   ptrList *children;
   ptrList *parts;
   ptrList *joints;
-  ptrList *mpolyList;
-  ptrList *lpolyList;
-  ptrList *msegs;
-  /*
-  MultiShape *polys;
-  MultiShape *lowDetail;
-  */
-  cdBody *cdb;
+  ptrList *mpolyList;    // physical mpolys
+  ptrList *bpolyList;    // bounding mpolys
+  ptrList *dpolyList;    // display mpolys
+  ptrList *msegs;     
+
+  // dynamics stuff
+  int useExternalForce;
+  triple Fext, Next;     // external forces/moments
+
+  svTripleResult *FS;
+  svTripleResult *NS;
+  svTripleResult *vcDotS;
+  svTripleResult *vDotS;
+  svTripleResult *omegaDotS;
+  triple inertialGunk;
+  triple vDotTerms, vcDotTerms, omegaDotTerms;
+  triple p, pc;          
 
   link(void);
   ~link(void);
 
   void getOriginPose(tmatrix &m);
-  int addMPoly(mpoly *mp, int isLowDetail = 0);
+  int addMPoly(mpoly *mp, int whichType = 0);
   // note: modifies mp
-  int addMPoly(mpoly *mp, const tmatrix &m, int isLowDetail = 0); 
+  int addMPoly(mpoly *mp, const tmatrix &m, int whichType = 0); 
 
   void createGeometryFromParts();
   int processPolyGeometry(void);
   void groupModuleSegments(void);
   int computeInertials(void);
 
+  int recurseDynamics(void);
+
   vector *allocateStateVector(void);
   void saveState(vector &state);
   void setState(const vector &state);
+
+  void addForce(const triple &f, const triple &pt) {
+    Fext += f;
+    Next += (pt - x) ^ f;
+  }
+
+  void addForce(const triple &f, const triple &n, const triple &pt) {
+    Fext += f;
+    Next += n + ((pt - x) ^ f);
+  }
+
+  void addMoment(const triple &n) {
+    Next += n;
+  }
+
   triple T(const triple &pt) {
     return (Q*(pt-com)*~Q) + x;
   }
@@ -424,11 +496,15 @@ public:
   part *getPart(int i) { return (part *)(parts->list[i]); }
   joint *getJoint(int i) { return (joint *)(joints->list[i]); }
   link *getChild(int i) { return (link *)(children->list[i]); }
+
   mpoly *getMPoly(int i) { 
     return (mpoly *)(mpolyList->list[i]); 
   }
-  mpoly *getLowDetailMPoly(int i) { 
-    return (mpoly *)(lpolyList->list[i]); 
+  mpoly *getBoundingPoly(int i) { 
+    return (mpoly *)(bpolyList->list[i]); 
+  }
+  mpoly *getDisplayPoly(int i) { 
+    return (mpoly *)(dpolyList->list[i]); 
   }
   moduleSegment *getModuleSegment(int i) { 
     return (moduleSegment *)(msegs->list[i]); 
@@ -438,15 +514,52 @@ public:
 };
 
 
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// mechanism class
+//
+//////////////////////////////////////////////////////////////////////
 class mechanism {
-public:
-  link *root;
+  friend dynamicSystem;
+  friend constraintSolver;
+  friend assembly;
+
+protected:
   ptrList *links;
   ptrList *joints;
+  ptrList *children;     // child mechanisms
+  ptrList *bconstraints;
+  ptrList *uconstraints;
+
+public:
+  typedef enum { FIXED_BASE, PLANAR_BASE, FREE_BASE } baseMotionType;
+
+  baseMotionType baseType;
+  int offset;            // offset in dynamic eqns
+  int numDOFs;           // DOFs in this mechanism
+  int systemDOFs;        // DOFs in this mech & children
+  int constraintDOFs;    // constraint DOFs in this mech & children
+  int stateSize;         // size of state vector; maybe diff from numDOFs
+  int verboseLevel;
+  int dynamicsDirty;
+  int dynamicsFlagsDirty;
+  int inverseIsCurrent;
+
+  mechanism *parent;     // parent mechanism, if any
+  link *root;
+
+  matrix *M, *Mc, *Ec, *Minv;
+  vector *T, *V, *Vc, *accFCmd, *accCmd;
+  int *locked;
+  dynamicSystem *ds;
+  constraintSolver *cs;
 
   mechanism(void);
   ~mechanism(void);
 
+  // misc/kinematic stuff
   void init(void);
   void setPoseFromJoints(void);
   void setPoseFromJoints(const quaternion &q, const triple &t);
@@ -455,21 +568,93 @@ public:
   void setRoot(link *m);
   void findRoot(void);
   void renumberLinksAndJoints(void);
+  matrix *allocateJacobian(int makeSquare = 0);
+  void computeJacobian(matrix &J, link *l, triple *pt = NULL);
   vector *allocateStateVector(void);
   void saveState(vector &v);
   void setState(const vector &v);
-  matrix *allocateJacobian(int makeSquare = 0);
-  void computeJacobian(matrix &J, link *l, triple *pt = NULL);
+  void computeCG(double &m, triple &cg) const;
+  double computeMass(void) const;
 
   void printPose(void);
 
-  static void setPoseDFS(link *root, triple *rootOffset = NULL);
+  int join(link *l, mechanism *other, link *otherL, joint *newJoint);
+  mechanism split(joint *jt, baseMotionType newBaseMotion);
 
+  int getDynamicEquations(matrix &Mm, matrix &Vm);
+  int limitTorques(int &limited);
+  void printDynamics(int printValue);
+  void printDynamicsFlags(void);
+  void printDynamicsDirty(void);
+
+  int checkViolations(void);
+  void saveSignState(void);
+  int checkSignChanges(void);
+  inline int updateMassInverse(void);
+
+  //////////////////////////////
+  // convenience functions
+  //////////////////////////////
   link *getLink(int i) { return (link *)(links->list[i]); }
   joint *getJoint(int i) { return (joint *)(joints->list[i]); }
-  
+  mechanism *getChild(int i) { return (mechanism *)(children->list[i]); }
+
   int numLinks(void) { return links->n; }
   int numJoints(void) { return joints->n; }
+  int numChildren(void) { return children->n; }
+
+protected:
+  //////////////////////////////
+  // dynamics stuff - used
+  // by dynamicSystem
+  //////////////////////////////
+  int countDOFs(void);
+  int allocateMatrices(void);
+  int freeMatrices(void);
+  int inheritMatrices(void);
+  int createEquations(void);
+  int updateAfterImpulse(vector *TmV);
+
+  int addConstraint(constraint *c);
+  int removeConstraint(constraint *c);
+
+  static void setPoseDFS(link *root, triple *rootOffset = NULL);
+};
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// dynamicSystem - container class for multiple mechanisms
+//
+//////////////////////////////////////////////////////////////////////
+class dynamicSystem {
+public:
+  ptrList *rootJoints;
+  ptrList *mechanisms;
+  ptrList *parentMechanisms;
+
+  dynamicSystem(void);
+  ~dynamicSystem(void);
+
+  int dynamicSystem::addMechanism(void);
+  int dynamicSystem::removeMechanism(void);
+
+  int addConstraint(constraint *c);
+  int removeConstraint(constraint *c);
+
+  int computeDynamics(void);
+
+  void getState(double *state, int includeVel = 1);
+  int setState(double *state, int includeVel = 1); 
+  
+  int computeAccelerationFromTorque(vector &Tcmd, double *state,
+				    double *stateDot,
+				    int &appliedImpulse);
+
+  void setAccelerationFromCmd(vector &AccCmd, double *stateDot);
+  void computeTorques(void);
+
+  inline int updateMassInverse(void);
 };
 
 void computeWorldspaceInertia(matrix &r, matrix &I, matrix &Ibody);
@@ -495,45 +680,6 @@ DECLARE_PTR_LIST(Mechanism, mechanism)
 DECLARE_PTR_LIST(Joint, joint)
 DECLARE_PTR_LIST(Assembly, assembly)
 DECLARE_PTR_LIST(Mpoly, mpoly)
-
-#include <configuration.h>
-
-// uses current speed & torque to compute power
-inline double joint::power(void) const { 
-  return mod->power(idx, dval, torque); 
-}
-
-// computes power for given speed, torque
-inline double joint::power(double vel, double torque) const { 
-  return mod->power(idx, vel, torque); 
-}
-
-// uses current speed to compute max torque
-inline double joint::maxTorque(void) const { 
-  return mod->maxTorque(idx, dval); 
-}
-
-// computes max torque for given vel
-inline double joint::maxTorque(double vel) const { 
-  return mod->maxTorque(idx, vel); 
-}
-
-inline double joint::maxVel(void) const { return mod->maxVel(idx); }
-
-inline double joint::contTorque(void) const { return mod->contTorque(idx); }
-
-inline double joint::actuatorInertia(void) const { 
-  return mod->actuatorInertia(idx); 
-}
-
-inline double joint::stiction(void) const { 
-  return mod->stiction(idx); 
-}
-
-inline double joint::dynamicFriction(double vel) const {
-  return mod->dynamicFriction(idx, vel);
-}
-
 inline void joint::saveSignState(void) {
   prevDval = dval;
 }
@@ -541,6 +687,13 @@ inline void joint::saveSignState(void) {
 inline int joint::checkSignChanges(void) const {
   if (fabs(dval) < vtol || fabs(prevDval) < 0) return 0;
   return dval*prevDval < 0 && (fabs(dval) > 0.2*fabs(prevDval));
+}
+
+inline int mechanism::updateMassInverse(void) {
+  if (inverseIsCurrent) return 0;
+  inverse(*Minv, *M);
+  inverseIsCurrent = 1;
+  return 1;
 }
 
 

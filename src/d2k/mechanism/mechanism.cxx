@@ -38,8 +38,16 @@
 /////////////////////////////////////////////////////////////////////////////
 mechanism::mechanism(void) {
   root = NULL;
+  offset = 0;
+  numDOFs = -1;
+  verboseLevel = SO_WARNINGS
+
   links = new ptrList(5);
   joints = new ptrList(5);
+  children = new ptrList(5);
+
+  M = Mc = Ec = Minv = NULL;
+  T = V = Vc = accFCmd = accCmd = NULL;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -84,7 +92,7 @@ void mechanism::print(link *l) {
     logPrintf("  parent: %d\n", l->parent->id);
     if (!l->parentJoint) {
       logPrintf("  no parentJoint!\n");
-    } else if (l->parentJoint->l[0] != l->parent) {
+    } else if (l->parentJoint->l0 != l->parent) {
       logPrintf("  bad parentJoint!\n");
     }
   } else {
@@ -225,7 +233,7 @@ void mechanism::renumberLinksAndJoints(void) {
     l->id = lcount++;
 
     for (i = 0; i < l->joints->n; i++) {
-      if (l->getJoint(i)->l[0] == l) l->getJoint(i)->idx = jcount++;
+      if (l->getJoint(i)->l0 == l) l->getJoint(i)->idx = jcount++;
     }
 
     for (i = 0; i < l->children->n; i++) {
@@ -339,6 +347,7 @@ void mechanism::setPoseFromJoints(const quaternion &q, const triple &t) {
 void mechanism::setPoseDFS(link *root, triple *offset) {
   tmatrix tm;
   int i;
+  int retval = 1;
    
   if (root->parent) {
     root->updateParentTransform();
@@ -368,14 +377,13 @@ void mechanism::setPoseDFS(link *root, triple *offset) {
   }
 
   if (root->parentJoint) {
-    root->parentJoint->axis = root->r*
-      getVectorFromTmatrix(root->parentJoint->bframe[1], 2);
-    root->parentJoint->pos = root->
-      T(getVectorFromTmatrix(root->parentJoint->bframe[1], 3));
+    retval &= root->parentJoint->updateWorldState();
   }
   for (i = 0; i < root->children->n; i++) {
-    setPoseDFS(root->getChild(i));
+    retval &= setPoseDFS(root->getChild(i));
   }
+
+  return retval;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -559,4 +567,190 @@ void mechanism::printPose(void) {
 	     jt->axis(0), jt->axis(1), jt->axis(2));
     }
   }
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// mechanism dynamics stuff
+//
+//////////////////////////////////////////////////////////////////////
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// int mechanism::countDOFs(void)
+//
+//////////////////////////////////////////////////////////////////////
+int mechanism::countDOFs(void) {
+  if (!root) {
+    numDOFs = 0;
+    return 1;
+  }
+
+  switch(baseType) {
+  case FIXED_BASE:
+    numDOFs = 0;
+    break;
+
+  case PLANAR_BASE:
+    numDOFs = 3;
+    break;
+
+  case FREE_BASE:
+    numDOFs = 6;
+    break;
+  }
+
+  for (i = 0; i < joints->n; i++) {
+    numDOFs += getJoint(i)->dim();
+  }
+
+  systemDOFs = numDOFs;
+
+  for (i = 0; i < children->n; i++) {
+    if (!getChild(i)->countDOFs()) {
+      logError("mechanism::countDOFs");
+      logPrintf("  countDOFs failed for child %d\n", i);
+      return 0;
+    }
+    systemDOFs += getChild(i)->numDOFs;
+  }
+
+  return 1;
+}
+
+int mechanism::allocateMatrices(void) {
+  if (parent) {
+    logError("mechanism::allocateMatrices");
+    logPrintf("  this mechanism has a parent; not\n");
+    logPrintf("  allocating matrices\n");
+    return 0;
+  }
+
+  if (numDOFs < 0) {
+    if (!countDOFs()) {
+      logError("mechanism::allocateMatrices");
+      logPrintf("  countDOFs failed.\n");
+      return 0;
+    }
+  }
+
+  if (M) M->resize(systemDOFs, systemDOFs);
+  else M = new matrix(systemDOFs, systemDOFs);
+
+  if (T) T->resize(systemDOFs);
+  else T = new vector(systemDOFs);
+
+  if (V) V->resize(systemDOFs);
+  else V = new vector(systemDOFs);
+
+  if (accCmd) accCmd->resize(systemDOFs + constraintDOFs);
+  else accCmd = new vector(systemDOFs + constraintDOFs);
+  
+  if (Mc) Mc->resize(systemDOFs, constraintDOFs);
+  else Mc = new matrix(systemDOFs, constraintDOFs);
+  
+  if (Ec) Ec->resize(constraintDOFs, systemDOFs+constraintDOFs);
+  else Ec = new matrix(constraintDOFs, systemDOFs+constraintDOFs);
+  
+  if (accFCmd) accFCmd->resize(systemDOFs + constraintDOFs);
+  else accFCmd = new vector(systemDOFs + constraintDOFs);
+      
+  if (Vc) Vc->resize(constraintDOFs);
+  else Vc = new vector(constraintDOFs);
+
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int mechanism::freeMatrices(void)
+//
+//////////////////////////////////////////////////////////////////////
+int mechanism::freeMatrices(void) {
+  if (M) delete M;
+  if (T) delete T;
+  if (V) delete V;
+  if (accCmd) delete accCmd;
+  
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int mechanism::inheritMatrices(void)
+//
+//////////////////////////////////////////////////////////////////////
+
+int mechanism::inheritMatrices(void) {
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int mechanism::createEquations(void)
+//
+//////////////////////////////////////////////////////////////////////
+
+int mechanism::createEquations(void) {
+  if (numDOFs < 0) {
+    if (!countDOFs()) {
+      logError("mechanism::createEquations");
+      logPrintf("countDOFs failed.\n");
+      return 0;
+    }
+  }
+
+  switch(baseType) {
+  case FIXED_BASE:
+    // nothing to do
+    break;
+
+  case PLANAR_BASE:
+    break;
+
+  case FREE_BASE:
+    break;
+  }
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int mechanism::evaluateDynamics(void)
+//
+//////////////////////////////////////////////////////////////////////
+int mechanism::evaluateDynamics(void) {
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int mechanism::addConstraint(constraint *c)
+//
+//////////////////////////////////////////////////////////////////////
+int mechanism::addConstraint(constraint *c) {
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int mechanism::removeConstraint(constraint *c)
+//
+//////////////////////////////////////////////////////////////////////
+int mechanism::removeConstraint(constraint *c) {
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int mechanism::updateAfterImpulse(vector *TmV)
+//
+//////////////////////////////////////////////////////////////////////
+
+int mechanism::updateAfterImpulse(vector *TmV) {
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int mechanism::getDynamicEquations(matrix &Mm, matrix &Vm)
+//
+//////////////////////////////////////////////////////////////////////
+
+int mechanism::getDynamicEquations(matrix &Mm, matrix &Vm) {
 }

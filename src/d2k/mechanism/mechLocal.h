@@ -23,7 +23,7 @@
 #ifndef INCmechLocal_h
 #define INCmechLocal_h
 
-#include <globals.h>
+#include <ddglobals.h>
 
 #include <mechanism.h>
 #include <matrixAux.h>

@@ -114,18 +114,16 @@ void connector::clearConnection(void) {
 // accordingly.
 //
 /////////////////////////////////////////////////////////////////////////////
-connection::connection(connectorType t, connector *c1, connector *c2,
-		       int ID, module *Mod) {
-  useLimits = false;
+connection::connection(connector *c1, connector *c2, int ID, 
+		       joint *Jt, synObject *Owner) {
   processed = 0;
-  type = t;
   c[0] = c1; c[1] = c2;
   c1->setConnection(this);
   c2->setConnection(this);
   id = ID;
-  mod = Mod;
-
-  min = max = 0;
+  owner = Owner;
+  jt = Jt;
+  if (jt) jt->c = this;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -135,10 +133,10 @@ connection::connection(connectorType t, connector *c1, connector *c2,
 // connectors, and returns a pointer to the new object.
 //
 /////////////////////////////////////////////////////////////////////////////
-connection *connection::makeConnection(connectorType t, 
-				       connector *c1, connector *c2,
+connection *connection::makeConnection(connector *c1, connector *c2,
 				       int id, 
-				       module *mod) {
+				       joint *jt,
+				       synObject *owner) {
   if (!c1 || !c2) {
     logError("connection::makeConnection");
     logPrintf("  null connector in makeConnection.\n");
@@ -165,11 +163,14 @@ connection *connection::makeConnection(connectorType t,
     return NULL;
   }
 
-  if (t != connection::RIGID && mod == NULL) {
+  if (jt && jt->c) {
     logError("connection::makeConnection");
-    logPrintf("  a module must be specified when making"
-	      " a non-rigid connection.\n");
+    logPrintf("  joint already has a connector assigned to it.\n");
+    logPrintf("  jt->id = %d  owner = %p (%s)\n", 
+	      owner, 
+	      owner ? owner->className() : "n/a");
     return NULL;
   }
-  return new connection(t, c1, c2, id, mod);
+
+  return new connection(c1, c2, id, jt, owner);
 }
