@@ -39,14 +39,24 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+
 #ifdef HAVE_STRINGS_H
 #include <strings.h>
 #endif
+
 #ifdef HAVE_STRING_H
 #include <string.h>
 #endif
+
 #ifdef HAVE_BSTRING_H
 #include <bstring.h>
+#endif
+
+#ifdef HAVE_UNISTD_H
+
+#define link unistdLink
+#include <unistd.h>
+#undef link
 #endif
 
 /* ddcore headers and #defines - all platforms */

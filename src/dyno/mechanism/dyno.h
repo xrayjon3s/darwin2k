@@ -299,9 +299,12 @@ public:
 
   /// constructor
   polyhedronFace(void) { 
-    mp = NULL; indices = NULL; narr = NULL; noDisplay = 0;
+    mp = NULL; indices = NULL; narr = NULL; noDisplay = 0; d = 0; zinv = 0;
     appearance = NULL;
   }
+
+  polyhedronFace(const polyhedronFace &other);
+  polyhedronFace &operator=(const polyhedronFace &other);
 
   /// destructor
   ~polyhedronFace(void) { 

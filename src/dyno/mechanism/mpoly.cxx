@@ -23,6 +23,49 @@
 #include <dynoLocal.h>
 #pragma hdrstop
 
+polyhedronFace::polyhedronFace(const polyhedronFace &other) {
+  mp = NULL;
+  narr = NULL;
+
+  npts = other.npts;
+  
+  indices = new int[npts];
+  bcopy(other.indices, indices, npts*sizeof(int));
+  bcopy(other.color, color, 3*sizeof(float));
+
+  if (other.narr) {
+    narr = new triple[npts];
+    bcopy(other.narr, narr, npts*sizeof(triple));
+  }
+
+  noDisplay = other.noDisplay;
+  appearance = other.appearance;
+}
+
+polyhedronFace &polyhedronFace::operator=(const polyhedronFace &other) {
+  mp = NULL;
+
+  if (narr) delete [] narr;
+  narr = NULL;
+
+  npts = other.npts;
+
+  if (indices) delete [] indices;
+  indices = new int[npts];
+  bcopy(other.indices, indices, npts*sizeof(int));
+  bcopy(other.color, color, 3*sizeof(float));
+
+  if (other.narr) {
+    narr = new triple[npts];
+    bcopy(other.narr, narr, npts*sizeof(triple));
+  }
+
+  noDisplay = other.noDisplay;
+  appearance = other.appearance;
+
+  return *this;
+}
+
 int polyhedronFace::process(mpoly *MP) {
   int i;
   mp = MP;

@@ -21,7 +21,7 @@ LIBDL=${lt_cv_dlopen_libs:--ldl}
 AC_SUBST(LIBDL)
 
 dnl check for some header files
-AC_CHECK_HEADERS(string.h bstring.h strings.h)
+AC_CHECK_HEADERS(string.h bstring.h strings.h unistd.h)
 
 dnl macros AC_PATH_GL and AC_PATH_GLU are defined in acinclude.m4
 AC_PATH_GL

@@ -641,6 +641,9 @@ void synGLDisplay::updateDisplay(void) {
   drawScene();
   do {
     fl_check_forms();
+#ifdef HAVE_UNISTD_H
+    if (_paused) usleep(33333);
+#endif
   } while (_paused);
 }
 

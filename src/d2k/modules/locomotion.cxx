@@ -280,7 +280,7 @@ connectorSpec *balloonWheel::getConnectorSpec(void) const {
 }
 
 balloonWheel::balloonWheel(void) {
-  psi = 0.05; kr = 0.3; rec = NULL; 
+  psi = 0.05; kr = 0.1; rec = NULL; kv = 50;
 }
 
 int balloonWheel::createGeometry(handedness which) {
@@ -421,8 +421,8 @@ int balloonContactInfluence::apply(void) {
   //////////////////////////////
   // compute damping force
   //////////////////////////////
-  double kvLim = v < 0 ? fabs(f) : 0.1*fabs(f);
-  if (kvLim > kv) kvLim = kv;
+  double kvLim = v < 0 ? fabs(f) : 0.3*fabs(f);
+  if (kvLim > wheel->kv) kvLim = wheel->kv;
   
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("\nballoonContactForce::apply() link %d:\n", l->idx);
