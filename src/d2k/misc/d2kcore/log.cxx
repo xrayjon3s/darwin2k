@@ -71,7 +71,6 @@ void logPrintf(const char *fmt, ...) {
 }
 
 void _logError(const char *fmt, ...) {
-  if (bombOnError) *((long *)0) = 69;
   va_list args;
 
   va_start(args, fmt);
@@ -80,10 +79,13 @@ void _logError(const char *fmt, ...) {
     vfprintf(logFP, fmt, args);
     fflush(logFP);
   }
+  if (bombOnError) {
+    fflush(stdout);
+    *((long *)0) = 69;
+  }
 }
 
 void _logWarning(const char *fmt, ...) {
-  if (bombOnWarning) *((long *)0) = 69;
   va_list args;
 
   va_start(args, fmt);
@@ -91,6 +93,10 @@ void _logWarning(const char *fmt, ...) {
   if (logFileSet && logFP) {
     vfprintf(logFP, fmt, args);
     fflush(logFP);
+  }
+  if (bombOnWarning) {
+    fflush(stdout);
+    *((long *)0) = 69;
   }
 }
 
