@@ -49,10 +49,10 @@ vxMips_CFLAGS =
 ##############################################################################
 sun4_INC_PATH = 
 solaris_INC_PATH = 
-lin_INC_PATH = -I$(FORMS_INC_PATH) -I$(GL_INC_PATH)
-irix53_INC_PATH = -I$(FORMS_INC_PATH) -I$(GL_INC_PATH)
-irix62_INC_PATH = -I$(FORMS_INC_PATH) -I$(GL_INC_PATH)
-irix64_INC_PATH = -I$(FORMS_INC_PATH) -I$(GL_INC_PATH)
+lin_INC_PATH = -I$(FORMS_INC_DIR) -I$(GL_INC_DIR)
+irix53_INC_PATH = -I$(FORMS_INC_DIR) -I$(GL_INC_DIR)
+irix62_INC_PATH = -I$(FORMS_INC_DIR) -I$(GL_INC_DIR)
+irix64_INC_PATH = -I$(FORMS_INC_DIR) -I$(GL_INC_DIR)
 vx68k_INC_PATH = 
 vxMips_INC_PATH = 
 
@@ -166,7 +166,7 @@ vxMips_LIB_PATH =
 
 STUB_LIBOJGS = synDisp synDispDummy
 IV_LIBOBJS = synDisp synIvDisp
-GL_LIBOBJS = gl synDisp synGLDisp synGLForm Ball BallAux BallMath
+GL_LIBOBJS = synDisp synGLDisp synGLForm Ball BallAux BallMath
 
 InstallInclude(synDisp)
 InstallInclude(synIvDisp)
