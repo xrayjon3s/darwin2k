@@ -425,6 +425,9 @@ public:
   void removeAll(void);
 
   virtual int updateFlags(void);
+  virtual int isSet(void) const { 
+    return (s != NULL || (p != NULL && p->n > 0)); 
+  }
 };
 
 

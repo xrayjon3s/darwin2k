@@ -542,7 +542,6 @@ ptrList *makeRegularHollowPrism(int n, double l, double r, double t,
 
     mpoly *side = new mpoly;
     side->density = density;
-    side->setColor(color);
     p->addPtr(side);
     
     polyhedronFace *f = new polyhedronFace[6];
@@ -552,6 +551,7 @@ ptrList *makeRegularHollowPrism(int n, double l, double r, double t,
     side->nfaces = 6;
     side->pts = vert;
     side->faces = f;
+    side->setColor(color);
 
     vert[0] = triple(xi2, yi2, 0);
     vert[1] = triple(xi1, yi1, 0);
@@ -687,7 +687,6 @@ mpoly *makeRegularPrism(int n, double l, double r, double density,
 
   mpoly *poly = new mpoly;
   poly->density = density;
-  poly->setColor(color);
 
   triple *vert = new triple[2*n];
   polyhedronFace *f = new polyhedronFace[np];
@@ -731,6 +730,7 @@ mpoly *makeRegularPrism(int n, double l, double r, double density,
       f[n+1].indices[i] = n+i;
     }
   }
+  if (color) poly->setColor(color);
 
   return poly;
 }

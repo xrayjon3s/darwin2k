@@ -3,25 +3,20 @@
 #include <dynoSvals.h>
 #include <dynoSvOps.h>
 #include <dynoConstraint.h>
+#include <dynoInfluence.h>
 
 dynamicSystem::dynamicSystem(void) {
   numDOFs = -1;
   stateSize = -1;
   needAccComputed = 1;
-
-  parentMechs = new ptrList(3);
-  mechs = new ptrList(2);
 }
 
 dynamicSystem::~dynamicSystem(void) {
   int i;
 
-  for (i = 0; i < mechs->n; i++) {
+  for (i = 0; i < mechs.n; i++) {
     delete getMech(i);
   }
-
-  delete mechs;
-  delete parentMechs;
 }
 
 int dynamicSystem::addMechanism(mechanism *mech) {
@@ -56,8 +51,8 @@ int dynamicSystem::addMechanism(mechanism *mech) {
 
   mech->ds = this;
   mech->parent = NULL;
-  mechs->addPtr(mech);
-  parentMechs->addPtr(mech);
+  mechs.addPtr(mech);
+  parentMechs.addPtr(mech);
   mech->createEquations();
   countDOFs();
   if (verboseLevel >= SO_DEBUG) {
@@ -100,13 +95,13 @@ int dynamicSystem::removeMechanism(mechanism *mech) {
 	return 0;
       }
 
-      if (parentMechs->removePtr(mech) == -1) {
+      if (parentMechs.removePtr(mech) == -1) {
 	logError("dynamicSystem::removeMechanism");
 	logPrintf("  mechanism %p was not found in list of parent mechs\n");
 	return 0;
       }
 
-      if (mechs->removePtr(mech) == -1) {
+      if (mechs.removePtr(mech) == -1) {
 	logError("dynamicSystem::removeMechanism");
 	logPrintf("  mechanism %p was not found in list of mechs\n");
 	return 0;
@@ -200,7 +195,7 @@ int dynamicSystem::removeMechanism(mechanism *mech) {
 	mechanism *m = mech->getChild(i);
 	if (m->parent == NULL) {
 	  // this one is a new parent
-	  parentMechs->addPtr(m);
+	  parentMechs.addPtr(m);
 	} else {
 	  // this one is a child; add it to its parent's list
 	  m->parent->children->addPtr(m);
@@ -293,7 +288,7 @@ int dynamicSystem::addConstraint(constraint *c) {
     }
     if (!newParent) {
       newParent = c->mech;
-      parentMechs->addPtr(newParent);
+      parentMechs.addPtr(newParent);
     }
 
     ptrList allMechs(*c->otherMechs);
@@ -307,7 +302,7 @@ int dynamicSystem::addConstraint(constraint *c) {
 
 	// if this mech is a parent, it will no longer be; thus, we need
 	// to remove it from the list of parent mechs
-	if (!m->parent) parentMechs->removePtr(m);
+	if (!m->parent) parentMechs.removePtr(m);
 
 	if (!m->reparentSystem(newParent)) {
 	  logError("dynamicSystem::addConstraint");
@@ -427,7 +422,7 @@ int dynamicSystem::removeConstraint(constraint *c) {
   for (i = 0; i < m->numChildren(); i++) {
     if (m->getChild(i)->parent == NULL) {
       // this one wasn't connected
-      parentMechs->addPtr(m->getChild(i));
+      parentMechs.addPtr(m->getChild(i));
 
       if (!setMechParent(m->getChild(i), NULL, c)) {
 	logError("dynamicSystem::removeConstraint");
@@ -497,7 +492,7 @@ int dynamicSystem::removeConstraint(constraint *c) {
 int dynamicSystem::createEquations(void) {
   int i;
 
-  for (i = 0; i < parentMechs->n; i++) {
+  for (i = 0; i < parentMechs.n; i++) {
     if (!getParent(i)->createEquations()) {
       logError("dynamicSystem::createEquations");
       logPrintf("  mechanism::createEquations failed for parent %d\n", i);
@@ -511,7 +506,7 @@ int dynamicSystem::createEquations(void) {
 int dynamicSystem::evaluateEquations(int onlyConst) {
   int i;
 
-  for (i = 0; i < parentMechs->n; i++) {
+  for (i = 0; i < parentMechs.n; i++) {
     if (!getParent(i)->evaluateEquations(onlyConst)) {
       logError("dynamicSystem::evaluateEquations");
       logPrintf("  mechanism::evaluateEquations failed for parent %d\n", i);
@@ -533,7 +528,7 @@ int dynamicSystem::countDOFs(void) {
   numDOFs = 0;
   stateSize = 0;
 
-  for (i = 0; i < parentMechs->n; i++) {
+  for (i = 0; i < parentMechs.n; i++) {
     mechanism *m = getMech(i);
 #if DYNO_USE_CHECKS
     if (m->parent) {
@@ -551,7 +546,6 @@ int dynamicSystem::countDOFs(void) {
     stateSize += m->systemStateSize;
   }
   return 1;
-
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -565,7 +559,7 @@ int dynamicSystem::getState(double *state) {
   int offset = 0;
   int retval = 1;
 
-  for (i = 0; i < parentMechs->n; i++) {
+  for (i = 0; i < parentMechs.n; i++) {
     mechanism *parent = getParent(i);
     retval &= parent->getState(state+offset, state+offset+parent->stateSize);
     offset += 2*parent->stateSize;
@@ -597,7 +591,7 @@ int dynamicSystem::setState(double *state) {
   int offset = 0;
   int retval = 1;
 
-  for (i = 0; i < parentMechs->n; i++) {
+  for (i = 0; i < parentMechs.n; i++) {
     mechanism *parent = getParent(i);
     retval &= parent->setState(state+offset, state+offset+parent->stateSize);
     offset += 2*parent->stateSize;
@@ -643,6 +637,14 @@ int dynamicSystem::computeAccelerationFromTorque(double *state,
   int retval = 1;
   int offset = 0;
 
+  for (i = 0; i < mechs.n; i++) {
+    retval &= getMech(i)->clearForceAccumulators();
+  }
+
+  for (i = 0; i < numInfluences(); i++) {
+    retval &= getInfluence(i)->apply();
+  }
+
   if (!evaluateEquations()) {
     logError("dynamicSystem::computeAccelerationFromTorque");
     logPrintf("  evaluateEquations() failed (see above)\n");
@@ -650,7 +652,7 @@ int dynamicSystem::computeAccelerationFromTorque(double *state,
   }
   appliedImpulse = 0;
 
-  for (i = 0; i < parentMechs->n; i++) {
+  for (i = 0; i < parentMechs.n; i++) {
     int mechanismAppliedImpulse = 0;
     mechanism *m = getParent(i);
 
@@ -673,17 +675,15 @@ int dynamicSystem::computeAccelerationFromTorque(double *state,
 // see computeAccelerationFromCommand() above for stateDot format.
 // 
 //////////////////////////////////////////////////////////////////////
-int dynamicSystem::setAccelerationFromCommand(vector &accCmd, 
-					      double *stateDot) {
+int dynamicSystem::setAccelerationFromCommand(double *stateDot) {
   int i;
   int retval = 1;
   int offset = 0;
 
-  for (i = 0; i < parentMechs->n; i++) {
+  for (i = 0; i < parentMechs.n; i++) {
     mechanism *m = getParent(i);
 
-    retval &= m->setAccelerationFromCommand(&accCmd(offset), 
-					    stateDot+offset);
+    retval &= m->setAccelerationFromCommand(stateDot+offset);
     offset += 2*m->stateSize;
   }
 
@@ -706,7 +706,7 @@ int dynamicSystem::checkViolations(void) {
   int retval = 1;
   int temp;
 
-  for (i = 0; i < parentMechs->n; i++) {
+  for (i = 0; i < parentMechs.n; i++) {
     mechanism *m = getParent(i);
     temp = m->checkViolations();
     if (temp < retval) retval = temp;
@@ -730,7 +730,7 @@ int dynamicSystem::saveConstraintForces(void) {
   int i;
   int retval = 1;
 
-  for (i = 0; i < parentMechs->n; i++) {
+  for (i = 0; i < parentMechs.n; i++) {
     retval &= getParent(i)->saveConstraintForces();
   }
 
@@ -750,7 +750,7 @@ int dynamicSystem::saveConstraintForces(void) {
 void dynamicSystem::printDynamics(int printValue) const{
   int i;
 
-  for (i = 0; i < mechs->n; i++) {
+  for (i = 0; i < mechs.n; i++) {
     getMech(i)->printDynamics(printValue);
   }
 }
@@ -777,12 +777,8 @@ int dynamicSystem::update(int &violated) {
 int dynamicSystem::computeTorqueCommand(double currentTime, double dt) {
   int i;
 
-  // FINISH
   needAccComputed = 1;
 
-  for (i = 0; i < parentMechs->n; i++) {
-    *(getParent(i)->Ts) = 0;
-  }
   return 1;
 }
 
@@ -797,7 +793,7 @@ int dynamicSystem::computeAccelerationCommand(double currentTime, double dt) {
   // FINISH
   needAccComputed = 1;
 
-  for (i = 0; i < parentMechs->n; i++) {
+  for (i = 0; i < parentMechs.n; i++) {
     getParent(i)->acc = 0;
   }
   return 1;
@@ -807,3 +803,43 @@ int commandUsesDt(void) {
   // FINISH
   return 0;
 }
+
+//////////////////////////////////////////////////////////////////////
+//
+// int dynamicSystem::addInfluence(influence *inf) 
+//
+//////////////////////////////////////////////////////////////////////
+int dynamicSystem::addInfluence(influence *inf) {
+  influences.addPtr(inf);
+  inf->ds = this;
+
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("dynamicSystem::addInfluence: adding %p (%s)\n", inf,
+	      inf->className());
+  }
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int dynamicSystem::removeInfluence(influence *inf) 
+//
+//////////////////////////////////////////////////////////////////////
+int dynamicSystem::removeInfluence(influence *inf) {
+  if (influences.removePtr(inf) < 0) {
+    logError("dynamicSystem::removeInfluence");
+    logPrintf("  influence %p (%s) is not in list of influences\n",
+	      inf, inf->className());
+    logPrintf("  inf->ds = %p; this = %p\n",
+	      inf->ds, this);
+    return 0;
+  }
+
+  inf->ds = NULL;
+
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("dynamicSystem::removeInfluence: removed %p (%s)\n", inf,
+	      inf->className());
+  }
+  return 1;
+}
+

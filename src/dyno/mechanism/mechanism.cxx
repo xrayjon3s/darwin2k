@@ -60,6 +60,8 @@ mechanism::mechanism(void) {
 
   locked = NULL;
 
+  dynamicsDirty = 1;
+
   cs = NULL;
   ds = NULL;
 }
@@ -97,6 +99,7 @@ mechanism::~mechanism(void) {
   if (cs) delete cs;
   if (!parent && systemVel) delete systemVel;
 
+  freeEquations();
   freeMatrices();
 }
 
@@ -133,9 +136,9 @@ void mechanism::print(link *l) {
   int i;
   if (l == NULL) l = root;
 
-  logPrintf("id: %d\n", l->id);
+  logPrintf("id: %d\n", l->idx);
   if (l->parent) {
-    logPrintf("  parent: %d\n", l->parent->id);
+    logPrintf("  parent: %d\n", l->parent->idx);
     if (!l->parentJoint) {
       logPrintf("  no parentJoint!\n");
     } else if (l->parentJoint->l0 != l->parent) {
@@ -146,7 +149,7 @@ void mechanism::print(link *l) {
   }
   logPrintf("  children: ");
   for (i = 0; i < l->children->n; i++) {
-    logPrintf("%d ", l->getChild(i)->id);
+    logPrintf("%d ", l->getChild(i)->idx);
   }
   logPrintf("\n");
   for (i = 0; i < l->children->n; i++) {
@@ -199,7 +202,7 @@ int mechanism::setRoot(link *m) {
 //
 /////////////////////////////////////////////////////////////////////////////
 int linkCmp(const void *l1, const void *l2) {
-  return (*(link **)l1)->id - (*(link **)l2)->id;
+  return (*(link **)l1)->idx - (*(link **)l2)->idx;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -249,7 +252,7 @@ int mechanism::renumberLinksAndJoints(void) {
 	fflush(stdout);
       }
     }
-    l->id = -1;
+    l->idx = -1;
   }
 
   // do a breadth-first traversal of the mechanism graph to order links
@@ -259,7 +262,7 @@ int mechanism::renumberLinksAndJoints(void) {
       logPrintf(" %d ", lcount);
       fflush(stdout);
     }
-    l->id = lcount++;
+    l->idx = lcount++;
 
     for (i = 0; i < l->joints->n; i++) {
       if (l->getJoint(i)->l0 == l) l->getJoint(i)->idx = jcount++;
@@ -267,7 +270,7 @@ int mechanism::renumberLinksAndJoints(void) {
 
     for (i = 0; i < l->children->n; i++) {
       l2 = l->getChild(i);
-      if (l2->id >= 0) {
+      if (l2->idx >= 0) {
 	logPrintf("\n");
 	logError("mechanism::renumberLinksAndJoints");
 	logPrintf("  Cycle detected: %p.\n", l2);
@@ -293,9 +296,9 @@ int mechanism::renumberLinksAndJoints(void) {
   if (verboseLevel >= SO_INFO) {
     for (i = 0; i < links->n; i++) {
       l = getLink(i);
-      if (!l->parent) logPrintf("root: %p, id = %d\n", l, l->id);
+      if (!l->parent) logPrintf("root: %p, id = %d\n", l, l->idx);
       else {
-	logPrintf("      %p, id = %d  parent = %p\n", l, l->id, 
+	logPrintf("      %p, id = %d  parent = %p\n", l, l->idx, 
 		  l->parent);
       }
       fflush(logFP);
@@ -337,7 +340,7 @@ int rotateTree2(link *newParent) {
   oldParent->parent = newParent;
   if (!newParent->parentJoint) {
     logError("rotateTree2");
-    logPrintf("  no parentJoint for joint %d\n", newParent->id);
+    logPrintf("  no parentJoint for joint %d\n", newParent->idx);
     return 0;
   }
   newParent->parentJoint->swapLinks();
@@ -490,7 +493,10 @@ int mechanism::setBaseType(baseMotionType newType) {
   baseType = newType;
   if (parent) retval = parent->countDOFs();
   else retval = countDOFs();
-  if (retval) retval &= allocateEquations();
+  if (retval) {
+    retval &= freeEquations();
+    retval &= allocateEquations();
+  }
   if (!retval) {
     logError("mechanism::setBaseType");
     logPrintf("  failed to set base type (see above)\n");
@@ -527,7 +533,8 @@ void mechanism::printPose(void) {
     }
     if (i < joints->n) {
       joint *jt = getJoint(i);
-      logPrintf("joint %d: type = %s\n", jt->typeName());
+      logPrintf("joint %d: type = %s dim = %d\n", jt->idx, jt->typeName(),
+		jt->dim());
       PRINT_TRIPLE(jt->origin);
       PRINT_VECTOR(jt->pos);
       for (j = 0; j < jt->dim(); j++) {
@@ -663,6 +670,9 @@ int mechanism::allocateMatrices(void) {
 
     if (Ts) Ts->resize(systemDOFs);
     else Ts = new vector(systemDOFs);
+
+    if (accs) accs->resize(systemDOFs);
+    else accs = new vector(systemDOFs);
   }
 
   for (i = 0; i < numChildren(); i++) {
@@ -688,9 +698,10 @@ int mechanism::freeMatrices(void) {
   if (Minvs) delete Minvs;
   if (Vs) delete Vs;
   if (Ts) delete Ts;
+  if (accs) delete accs;
 
   Mc = Ec = Ms = Minvs = NULL;
-  Vc = accF = Ts = NULL;
+  Vc = accF = Ts = accs = NULL;
 
   if (locked) delete [] locked;
   if (lockedS) delete [] lockedS;
@@ -718,7 +729,7 @@ int mechanism::setOffset(int newOffset) {
   int i;
 
   offset = newOffset;
-  
+
   if (xDotDot) {
     xDotDot->clear();
     omegaDot->clear();
@@ -761,6 +772,7 @@ int mechanism::setOffset(int newOffset) {
 
   for (i = 0; i < joints->n; i++) {
     joint *jt = getJoint(i);
+    jt->idx = i;
     if (!jt->setOffset(newOffset)) {
       logError("mechanism::setOffset");
       logPrintf("  joint::setOffset failed for joint %d\n", i);
@@ -770,6 +782,7 @@ int mechanism::setOffset(int newOffset) {
   }
 
   dynamicsFlagsDirty = 1;
+  dynamicsDirty = 1;
   
   return 1;
 }
@@ -801,6 +814,8 @@ int mechanism::addConstraintToSystem(constraint *c) {
   } else {
     uconstraints->addPtr(c);
   }
+
+  dynamicsDirty = -1;
 
   return 1;
 }
@@ -843,6 +858,8 @@ int mechanism::removeConstraintFromSystem(constraint *c) {
 	      c, c->className());
     return 0;
   }
+
+  dynamicsDirty = -1;
 
   return 1;
 }
@@ -916,9 +933,11 @@ int mechanism::allocateEquations(void) {
   int i;
 
   if (xDotDot || omegaDot) {
-    logError("mechanism::allocateEquations");
-    logPrintf("  xDotDot and/or omegaDot are non-NULL already.\n");
-    return 0;
+    if (verboseLevel >= SO_INFO) {
+      logPrintf("mechanism::allocateEquations");
+      logPrintf("  xDotDot and/or omegaDot are non-NULL already.\n");
+    }
+    return 1;
   }
 
   if (numDOFs < 0) {
@@ -930,7 +949,11 @@ int mechanism::allocateEquations(void) {
   }
   
   xDotDot = new svTriple(systemDOFs + constraintDOFs + 1);
+  xDotDot->name = "xDotDot";
+  xDotDot->ref();
   omegaDot = new svTriple(systemDOFs + constraintDOFs + 1);
+  omegaDot->name = "omegaDot";
+  omegaDot->ref();
   
   for (i = 0; i < links->n; i++) {
     if (!getLink(i)->allocateEquations(systemDOFs + constraintDOFs + 1)) {
@@ -948,6 +971,48 @@ int mechanism::allocateEquations(void) {
     }
   }
 
+  dynamicsDirty = 1;
+
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int mechanism::freeEquations(void)
+//
+//////////////////////////////////////////////////////////////////////
+int mechanism::freeEquations(void) {
+  int i;
+
+  if (!xDotDot || !omegaDot) {
+    if (verboseLevel >= SO_INFO) {
+      logPrintf("mechanism::freeEquations");
+      logPrintf("  xDotDot and/or omegaDot are NULL already.\n");
+    }
+    return 1;
+  }
+
+  xDotDot->unref();
+  xDotDot = NULL;
+  omegaDot->unref();
+  omegaDot = NULL;
+  
+  for (i = 0; i < links->n; i++) {
+    if (!getLink(i)->freeEquations()) {
+      logError("mechanism::freeEquations");
+      logPrintf("  link::freeEquations() failed for link %d\n", i);
+      return 0;
+    }
+  }
+
+  for (i = 0; i < joints->n; i++) {
+    if (!getJoint(i)->freeEquations()) {
+      logError("mechanism::freeEquations");
+      logPrintf("  joint::freeEquations() failed for joint %d\n", i);
+      return 0;
+    }
+  }
+
   return 1;
 }
 
@@ -959,6 +1024,10 @@ int mechanism::allocateEquations(void) {
 
 int mechanism::createEquations(void) {
   int i;
+
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("mechanism::createEquations: mech = %p\n", this);
+  }
 
   if (numDOFs < 0) {
     if (!countDOFs()) {
@@ -982,17 +1051,33 @@ int mechanism::createEquations(void) {
     return 0;
   }
 
+
   if (!root) return 1;
 
-  if (baseType != FIXED_BASE) {
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("  setting root vcDotS, omegaDotS\n");
+  }
+  if (baseType == FIXED_BASE) {
+    root->vcDotS->set(0);
+    root->vDotS->set(0);
+    root->omegaDotS->set(0);
+  } else {
     *root->vcDotS = *xDotDot;
+    *root->vDotS = *xDotDot;
     *root->omegaDotS = *omegaDot;
   }
 
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("  calling root->createEquations\n");
+  }
   if (!root->createEquations()) {
     logError("mechanism::createEquations");
     logPrintf("  root->createEquations failed.\n");
     return 0;
+  }
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("  calling createEquations for child mechs\n");
   }
 
   for (i = 0; i < numChildren(); i++) {
@@ -1003,8 +1088,30 @@ int mechanism::createEquations(void) {
     }
   }
 
+  dynamicsDirty = 1;
+
   return 1;
 }
+
+//////////////////////////////////////////////////////////////////////
+//
+// int mechanism::clearForceAccumulators(void)
+//
+//////////////////////////////////////////////////////////////////////
+
+int mechanism::clearForceAccumulators(void) {
+  int i;
+  
+  T = 0;
+
+  for (i = 0; i < numLinks(); i++) {
+    getLink(i)->Fext = 0;
+    getLink(i)->Next = 0;
+  }
+
+  return 1;
+}
+
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -1160,6 +1267,12 @@ int mechanism::evaluateEquations(int onlyConst) {
     }
   }
 
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("mechanism matrices:\n");
+    PRINT_MATRIX(M);
+    PRINT_VECTOR(V);
+  }
+
   if (Ms) {
     if (!onlyConst) Ms->setBlock(M, 0, 0);
     Vs->setSlice(V, 0);
@@ -1227,11 +1340,22 @@ int mechanism::computeAccelerationFromTorque(double *state,
   int applyUConstraints = 0;
   int start;
 
-  if (numChildren()) {
-    TmV = *Ts - *Vs;
-  } else {
+  if (numChildren() == 0) {
     TmV = T - V;
-  }
+  } else {
+    // compose Ts
+    
+    Ts->setSlice(T, 0);
+    start = numDOFs;
+    
+    for (i = 0; i < numChildren(); i++) {
+      mechanism *child = getChild(i);
+      Ts->setSlice(child->T, start);
+      start += child->numDOFs;
+    }
+    
+    TmV = *Ts - *Vs;
+  }  
 
 #if DYNO_USE_CHECKS
   if (parent) {
@@ -1404,7 +1528,7 @@ int mechanism::computeAccelerationFromTorque(double *state,
   return retval;
 }
 
-int mechanism::setAccelerationFromCommand(double *accCmd, double *stateDot) {
+int mechanism::setAccelerationFromCommand(double *stateDot) {
   int i, start;
   int retval;
   
@@ -1416,7 +1540,18 @@ int mechanism::setAccelerationFromCommand(double *accCmd, double *stateDot) {
   }
 #endif
 
-  acc.set(accCmd);
+  if (numChildren() > 0) {
+    // compose accs
+    
+    accs->setSlice(acc, 0);
+    start = numDOFs;
+    
+    for (i = 0; i < numChildren(); i++) {
+      mechanism *child = getChild(i);
+      accs->setSlice(child->acc, start);
+      start += child->numDOFs;
+    }
+  }  
 
   // copy base stateDot
   retval = copyStateDot(NULL, stateDot, 0);
@@ -1470,10 +1605,6 @@ int mechanism::setDynamicValues(void) {
 
   if (root) {
     root->setDynamicValues();
-  }
-
-  for (i = 0; i < numJoints(); i++) {
-    getJoint(i)->setDynamicValues();
   }
 
   for (i = 0; i < bconstraints->n; i++) {
@@ -1955,6 +2086,11 @@ int mechanism::copyStateDot(double *state, double *stateDot,
   int velStart = 0;
   triple L, Ldot;
   mechanism *p = parent ? parent : this;
+  vector *systemAcc;
+
+  if (accs) systemAcc = accs;
+  else if (parent) systemAcc = parent->accs;
+  else systemAcc = &acc;
 
 #if DYNO_USE_CHECKS
   if (appliedImpulse && !state) {
@@ -1967,7 +2103,7 @@ int mechanism::copyStateDot(double *state, double *stateDot,
 
   switch(baseType) {
   case PLANAR_BASE:
-    Ldot = root->NS->collapse(p->acc);
+    Ldot = root->NS->collapse(*systemAcc);
     L = root->I * root->omega;
     if (appliedImpulse) {
       // need to copy velocity into state
@@ -1978,16 +2114,16 @@ int mechanism::copyStateDot(double *state, double *stateDot,
     stateDot[0] = root->v(0);
     stateDot[1] = root->v(1);
     stateDot[2] = L(2);
-    stateDot[0] = p->acc(0);
-    stateDot[1] = p->acc(1);
-    stateDot[2] = p->acc(2);
+    stateDot[0] = (*systemAcc)(0);
+    stateDot[1] = (*systemAcc)(1);
+    stateDot[2] = (*systemAcc)(2);
 
     start = 3;
     velStart = 3;
     break;
 
   case FREE_BASE:
-    Ldot = root->NS->collapse(p->acc);
+    Ldot = root->NS->collapse((*systemAcc));
     L = root->I * root->omega;
     if (appliedImpulse) {
       // need to copy velocity into state, since the solver will
@@ -2003,7 +2139,7 @@ int mechanism::copyStateDot(double *state, double *stateDot,
     // copy xdot, xdotdot, Ldot into stateDot
     for (i = 0; i < 3; i++) {
       stateDot[i] = root->v(i);
-      stateDot[i+stateSize] = p->acc(i);
+      stateDot[i+stateSize] = (*systemAcc)(i);
       stateDot[i+stateSize+3] = Ldot(i);
     }
     stateDot[stateSize+6] = 0; 
@@ -2020,14 +2156,14 @@ int mechanism::copyStateDot(double *state, double *stateDot,
 
   // copy velocity and acceleration from system
   if (parent) {
-    bcopy(&parent->acc(offset+velStart), 
+    bcopy(&systemAcc->elem(offset+velStart), 
 	  stateDot + stateSize + start, 
 	  (numDOFs-velStart)*sizeof(double));
     bcopy(&parent->systemVel->elem(offset+velStart), 
 	  stateDot + start,
 	  (numDOFs-velStart)*sizeof(double));
   } else {
-    bcopy(&acc(offset+velStart), 
+    bcopy(&systemAcc->elem(offset+velStart), 
 	  stateDot + stateSize + start, 
 	  (numDOFs-velStart)*sizeof(double));
     bcopy(&systemVel->elem(offset+velStart), 
@@ -2146,18 +2282,23 @@ int mechanism::saveConstraintForces(void) {
 //////////////////////////////////////////////////////////////////////
 void mechanism::printDynamics(int printValue) const {
   int i;
+  logPrintf("mechanism %p: offset = %d\n", this, offset);
+  logPrintf("  numDOFs: %d  stateSize: %d\n", numDOFs, stateSize);
+  logPrintf("  systemDOFs: %d  systemStateSize: %d\n", systemDOFs, 
+	    systemStateSize);
+  logPrintf("  parent: %p\n", parent);
+
   if (!root) {
     logPrintf("mechanism %p: root is NULL\n", this);
     return;
   }
-  
-  if (baseType != FIXED_BASE) {
-    logPrintf("root link:\n");
-    root->FS->print(printValue);
-    root->NS->print(printValue);
-  } else {
-    logPrintf("*** base is fixed ***\n");
+
+  if (!xDotDot) {
+    logPrintf("---equations not yet allocated---\n");
+    return;
   }
+
+  root->printDynamics(printValue);
 
   for (i = 0; i < numJoints(); i++) {
     logPrintf("joint %d\n", i);

@@ -400,7 +400,7 @@ int joint::setDynamicValues(void) {
     p = origin - l0->x;
   }
   pc = l1->x - origin;
-  
+
   switch(type) {
   case FIXED:
     l1->omega = l0->omega;
@@ -437,6 +437,14 @@ int joint::setDynamicValues(void) {
     break;
   }
   
+  if (mech->verboseLevel >= SO_DEBUG) {
+    logPrintf("joint %d::setDynamicValues:\n", idx);
+    PRINT_TRIPLE(p);
+    PRINT_TRIPLE(pc);
+    PRINT_TRIPLE(origin);
+    PRINT_TRIPLE(l1->x);
+  }
+  
   return l1->setDynamicValues();
 }
 
@@ -460,6 +468,8 @@ int joint::allocateEquations(int size) {
     accS[0] = new svScalar(size);
     torqueS[0]->ref();
     accS[0]->ref();
+    accS[0]->name = "accS[0]";
+    torqueS[0]->name = "torqueS[0]";
     break;
     
   case PLANAR:
@@ -472,7 +482,21 @@ int joint::allocateEquations(int size) {
       torqueS[i]->ref();
       accS[i]->ref();
     }
+    accS[0]->name = "accS[0]";
+    accS[1]->name = "accS[1]";
+    accS[2]->name = "accS[2]";
+    torqueS[0]->name = "torqueS[0]";
+    torqueS[1]->name = "torqueS[1]";
+    torqueS[2]->name = "torqueS[2]";
   }
+
+  f = new svTripleResult(size);
+  n = new svTripleResult(size);
+
+  f->ref();
+  n->ref();
+  f->name = "f";
+  n->name = "n";
 
   return 1;
 }
@@ -505,6 +529,10 @@ int joint::freeEquations(void) {
 
   torqueS = NULL;
   accS = NULL;
+
+  f->unref();
+  n->unref();
+  f = n = NULL;
   
   return 1;
 }
@@ -545,25 +573,40 @@ int joint::setOffset(int newOffset) {
 int joint::createEquations(void) {
   int i;
   int retval = 1;
+  int l0fixed = 0;
+
+  if (mech->verboseLevel >= SO_ULTRASPEW) {
+    logPrintf("joint::createEquations: idx = %d offset = %d\n", idx,
+	      offset);
+  }
 
   switch(type) {
   case FIXED:
-    *l1->omegaDotS = *l0->omegaDotS;
-    
-    *l1->vDotS = (*l0->omegaDotS ^ p);
-    *l1->vDotS += (*l0->vDotS + vDotTerms);
+    if (l0->omegaDotS->isSet()) {
+
+      *l1->omegaDotS = *l0->omegaDotS;
+      *l1->vDotS = (*l0->omegaDotS ^ p) + vDotTerms;
+      if (l0->vDotS->isSet()) *l1->vDotS += *l0->vDotS;
+
+    } else if (l0->vDotS->isSet()) {
+      *l1->vDotS = (*l0->vDotS + vDotTerms);
+    }
     
     break;
     
   case REVOLUTE:
     accS[0]->flags[offset+1] = 1;
     accS[0]->v[offset+1] = 1;
-    
-    *l1->omegaDotS = *l0->omegaDotS;
-    *l1->omegaDotS += (*accS[0] * axis[0] + omegaDotTerms);
-    
-    *l1->vDotS = (*l0->omegaDotS ^ p);
-    *l1->vDotS += (*l0->vDotS + vDotTerms);
+
+    *l1->omegaDotS = (*accS[0] * axis[0] + omegaDotTerms);
+
+    if (l0->omegaDotS->isSet()) {
+      *l1->omegaDotS += *l0->omegaDotS;
+      *l1->vDotS = (*l0->omegaDotS ^ p) + vDotTerms;
+      if (l0->vDotS->isSet()) *l1->vDotS += *l0->vDotS;
+    } else if (l0->vDotS->isSet()) {
+      *l1->vDotS = *l0->vDotS + vDotTerms;
+    }
     
     break;
 
@@ -571,11 +614,15 @@ int joint::createEquations(void) {
     accS[0]->flags[offset+1] = 1;
     accS[0]->v[offset+1] = 1;
 
-    *l1->omegaDotS = *l0->omegaDotS;
+    *l1->vDotS = (axis[0] * (*accS[0])) + vDotTerms;
 
-    *l1->vDotS = (*l0->omegaDotS ^ p);
-    *l1->vDotS += (axis[0] * (*accS[0]));
-    *l1->vDotS += (*l0->vDotS + vDotTerms);
+    if (l0->omegaDotS->isSet()) {
+      *l1->omegaDotS = *l0->omegaDotS;
+      *l1->vDotS += (*l0->omegaDotS ^ p);
+    }
+    if (l0->vDotS->isSet()) {
+      *l1->vDotS += *l0->vDotS;
+    }
 
     break;
 
@@ -588,14 +635,16 @@ int joint::createEquations(void) {
     accS[1]->v[offset+2] = 1;
     accS[2]->v[offset+3] = 1;
 
-    *l1->omegaDotS = *l0->omegaDotS;
-    *l1->omegaDotS += ((*accS[2] * axis[2]) + omegaDotTerms);
-
-    *l1->vDotS = (*l0->omegaDotS ^ p);
-    *l1->vDotS += (axis[0] * (*accS[0])); 
+    
+    *l1->omegaDotS = ((*accS[2] * axis[2]) + omegaDotTerms);
+    *l1->vDotS = (axis[0] * (*accS[0])) + vDotTerms; 
     *l1->vDotS += (axis[1] * (*accS[1]));
-    *l1->vDotS += (*l0->vDotS + vDotTerms);
 
+    if (l0->omegaDotS->isSet()) {
+      *l1->omegaDotS += *l0->omegaDotS;
+      *l1->vDotS += (*l0->omegaDotS ^ p);
+    }
+    if (l0->vDotS->isSet()) *l1->vDotS += *l0->vDotS;
     break;
     
   default:
@@ -605,22 +654,35 @@ int joint::createEquations(void) {
     return 0;
   }
 
-  *l1->vcDotS = ((*l1->omegaDotS) ^ pc); 
-  *l1->vcDotS += (*l1->vDotS + vcDotTerms);
+  if (l1->omegaDotS->isSet()) {
+    *l1->vcDotS = ((*l1->omegaDotS) ^ pc); 
+    if (l1->vDotS->isSet()) {
+      *l1->vcDotS += (*l1->vDotS + vcDotTerms);
+    }
+  } else if (l1->vDotS->isSet()) *l1->vcDotS += *l1->vDotS;
+
+  if (mech->verboseLevel >= SO_DEBUG) {
+    logPrintf("  calling link%d->createEquations \n", l1->idx);
+  }
 
   if (!l1->createEquations()) {
     logError("joint::createEquations");
     logPrintf("  link::createEquations failed (offset=%d)\n", offset);
   }
 
-  *f = *l1->FS;
-  *n = *l1->NS + (pc ^ *l1->FS);
+  if (l1->NS->isSet()) *n = *l1->NS;
+  if (l1->FS->isSet()) {
+    *f = *l1->FS;
+    *n += (pc ^ *l1->FS);
+  }
 
   for (i = 0; i < l1->joints->n; i++) {
     joint *jt = l1->getJoint(i);
-    *f += *(jt->f);
-    *n += *(jt->n);
-    *n += jt->p ^ *(jt->f);
+    if (jt->l0 == l1) {
+      *f += *(jt->f);
+      *n += *(jt->n);
+      *n += jt->p ^ *(jt->f);
+    }
   }
 
   switch(type) {
@@ -632,7 +694,7 @@ int joint::createEquations(void) {
     break;
 
   case PRISMATIC:
-    *torqueS[1] = *f * axis[0];
+    *torqueS[0] = *f * axis[0];
     break;
 
   case PLANAR:
@@ -782,8 +844,8 @@ const double *joint::getCoefficients(int i) {
 }
 
 const char *typeNames[] = { "FIXED", 
-			    "REVOLUTE", 
 			    "PRISMATIC", 
+			    "REVOLUTE", 
 			    "PLANAR", 
 			    "OTHER" };
 

@@ -1,4 +1,12 @@
-add in geometry.cxx
+----------------------------------------------------------------------
+solver stuff
+- ds->update() gets called every sim update
+- influences always get updated
+- change ds controller stuff to "timed update" paradigm (i.e. not nec.
+  control)
+  - can return a flag indicating if some important thing changed
+- save dt and then restore when taking a time step to reach
+  ds's deadline
 
 ----------------------------------------------------------------------
 mechanism

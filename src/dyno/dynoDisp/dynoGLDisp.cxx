@@ -439,6 +439,7 @@ void dynoGLDisplay::drawScene(void) {
   glMatrixMode( GL_MODELVIEW ); 
   glLoadIdentity();
   glLightfv(GL_LIGHT0, GL_POSITION,  light0_position);
+  glLightfv(GL_LIGHT1, GL_POSITION,  light1_position);
 
   // if we want the whole world to rotate:
   glLoadIdentity();

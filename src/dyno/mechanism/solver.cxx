@@ -279,7 +279,7 @@ int dynoSolver::computeDerivative(double *state, double *deriv, double dt,
     } else {
       // torques will yield desired acceleration, so don't need
       // to use the dynamic equations to compute torque
-      ds->setAccelerationFromCommand(ds->acc, deriv);
+      ds->setAccelerationFromCommand(deriv);
     }
   } else {
 
@@ -287,7 +287,7 @@ int dynoSolver::computeDerivative(double *state, double *deriv, double dt,
     // kinematic simulation
     ////////////////////////////////////////
 
-    ds->setAccelerationFromCommand(ds->acc, deriv);
+    ds->setAccelerationFromCommand(deriv);
   }
 
   return 1;
@@ -822,44 +822,4 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
 
   return 1;
 }
-
-#if 0
-
-//////////////////////////////////////////////////////////////////////
-//
-// dynoController methods
-//
-//////////////////////////////////////////////////////////////////////
-dynoController::dynoController(void) {
-  mech = NULL;
-
-  _maxDt = 0.06;
-}
-
-dynoController::~dynoController(void) {
-  mech = NULL;
-}
-
-int dynoController::init(mechanism *Mech) {
-  mech = Mech;
-  
-  accCmd.resize(mech->acc->size());
-  Tcmd.resize(mech->acc->size());
-
-  accCmd = 0;
-  Tcmd = 0;
-
-  return 1;
-}
-
-int dynoController::readParams(paramParser *parser) {
-  parser->QGET_INT(verboseLevel);
-  if (!parser->getDouble("maxDt", _maxDt) && verboseLevel >= SO_WARNINGS) {
-    logWarning("dynoController::readParams");
-    logPrintf("  no maxDt supplied; using default of %g\n", _maxDt);
-  }
-  return 1;
-}
-
-#endif
 

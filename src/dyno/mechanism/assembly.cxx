@@ -242,7 +242,8 @@ mechanism *assembly::connectParts(int verboseLevel) {
       p->l->r = p->l->Q;
       p->l->parts->addPtr(p);
       mech->links->addPtr(p->l);
-      p->l->id = mech->links->n-1;
+      p->l->idx = mech->links->n-1;
+      p->l->mech = mech;
     }
     // set pose of each part connected to the current part
     for (j = 0; j < p->connectors->n; j++) { 
@@ -393,7 +394,9 @@ mechanism *assembly::connectParts(int verboseLevel) {
       if (p->root == p) root = p;
     }
   }
-
+  
+  mech->setOffset(0);
+  mech->countDOFs();
   mech->setPoseFromJoints(quaternion(1, 0, 0, 0), triple(0, 0, 0));
   
   return mech;

@@ -13,6 +13,7 @@ libdyno_a_SOURCES = \
 	assembly.cxx\
 	constraint.cxx\
 	csolve.cxx\
+	influence.cxx\
 	dynoGlobals.cxx
 
 d2kinclude_HEADERS = \
@@ -22,7 +23,9 @@ d2kinclude_HEADERS = \
 	dynoGlobals.h\
 	dynoSvals.h\
 	dynoSvOps.h\
-	dynoSolver.h
+	dynoSolver.h\
+	dynoInfluence.h\
+	dynoUser.h
 noinst_HEADERS = dynoLocal.h
 
 INCLUDES = -I$(top_srcdir)/src/ddcore/misc/ \

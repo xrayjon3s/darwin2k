@@ -1,0 +1,98 @@
+#include <dynoLocal.h>
+#include <dynoInfluence.h>
+
+DEFINE_CLASS_ID(influence);
+DEFINE_CLASS_ID(uniformField);
+DEFINE_CLASS_ID(dampedSpring);
+
+int uniformField::apply(void) {
+  int i, j;
+
+  for (i = 0; i < ds->numMechs(); i++) {
+    mechanism *m = ds->getMech(i);
+    
+    for (j = 0; j < m->numLinks(); j++) {
+      m->getLink(j)->Fext += force;
+    }
+  }
+
+  return 1;
+}
+
+dampedSpring::dampedSpring(link *L1, const triple &bodyPoint, 
+			   const triple &worldPt,
+			   double RestLength = -1) {
+  active = 1;
+  l1 = L1;
+  l2 = NULL;
+
+  bodyPt1 = bodyPoint;
+  bodyPt2 = worldPt;
+
+  if (RestLength >= 0) {
+    restLength = RestLength;
+  } else {
+    restLength = abs(worldPt - l1->T(bodyPt1));
+  }
+  lastForce = 0;
+}
+
+dampedSpring::dampedSpring(link *L1, const triple &bodyPoint1, 
+			   link *L2, const triple &bodyPoint2,
+			   double RestLength = -1) {
+  active = 1;
+  l1 = L1;
+  l2 = L2;
+
+  bodyPt1 = bodyPoint1;
+  bodyPt2 = bodyPoint2;
+
+  if (RestLength >= 0) {
+    restLength = RestLength;
+  } else {
+    restLength = abs(l2->T(bodyPt2) - l1->T(bodyPt1));
+  }
+  lastForce = 0;
+}
+
+int dampedSpring::apply(void) {
+  triple vec, rvel;
+  triple worldPt1(l1->T(bodyPt1)), worldPt2;
+
+  if (l2) {
+    // force is btw two bodies
+    worldPt2 = l2->T(bodyPt2);
+
+    triple vec = worldPt2 - worldPt1;
+    triple rvel = l2->Tdot(bodyPt2) - l1->Tdot(bodyPt1);
+  } else {
+    triple vec = bodyPt2 - worldPt1;
+    triple rvel = -l1->Tdot(bodyPt1);
+  }
+
+  double dist = abs(vec);
+
+  if (dist > 1e-9) {
+    vec /= dist;
+  } else {
+    // singularity; use same vector as last force
+    dist = abs(lastForce);
+    if (dist > 1e-9) {
+      vec = lastForce / dist;
+    } else {
+      // all right, i give up.  just pick something.
+      vec = triple(1, 0, 0);
+    }
+    dist = 0;
+  }
+
+  lastForce = (kp*(dist-restLength) + kv*(rvel*vec))*vec;
+
+  if (l2) {
+    l1->addForce(lastForce, worldPt1);
+    l2->addForce(-lastForce, worldPt2);
+  } else {
+    l1->addForce(lastForce, worldPt1);
+  }
+}
+

@@ -137,7 +137,7 @@ void computeWorldspaceInertia(matrix &r, matrix &I, matrix &Ibody) {
 
 /////////////////////////////////////////////////////////////////////////////
 //
-//
+// link::link(void)
 //
 /////////////////////////////////////////////////////////////////////////////
 link::link(void) {
@@ -150,7 +150,7 @@ link::link(void) {
   mpolyList = new ptrList(3); 
   dpolyList = NULL;
   bpolyList = NULL;
-  id = 0;
+  idx = -1;
 
   I.resize(3, 3);
   r.resize(3, 3);
@@ -652,7 +652,7 @@ void link::updateParentTransform(void) {
 	} else if (j->l1 == parent) {
 	  logError("link::updateParentTransform");
 	  logPrintf("  joint %d (%p) has links reversed (%d ->%d)\n",
-		    j->offset, j, id, parent->id);
+		    j->offset, j, idx, parent->idx);
 	  logPrintf("  (%p -> %p)\n", this, parent);
 	  fflush(stdout);
 	  exit(-1);
@@ -661,8 +661,8 @@ void link::updateParentTransform(void) {
       if (!parentJoint) {
 	logError("link::updateParentTransform");
 	logPrintf("  couldn't find parentJoint for link %d (%p).\n", 
-	       id, this);
-	logPrintf("  parent = %d (%p)\n", parent->id, parent);
+	       idx, this);
+	logPrintf("  parent = %d (%p)\n", parent->idx, parent);
 	fflush(stdout);
 	exit(-1);
       }
@@ -774,6 +774,12 @@ int link::allocateEquations(int size) {
   vDotS = new svTripleResult(size);
   omegaDotS = new svTripleResult(size);
 
+  FS->name = "FS";
+  NS->name = "NS";
+  vcDotS->name = "vcDotS";
+  vDotS->name = "vDotS";
+  omegaDotS->name = "omegaDotS";
+
   FS->ref();
   NS->ref();
   vcDotS->ref();
@@ -809,16 +815,41 @@ int link::createEquations(void) {
   int i;
   int retval = 1;
 
-  *FS = (*vcDotS * mass) - Fext;
-  *NS = I * (*omegaDotS) + inertialGunk - Next;
-  
-  for (i = 0; i < joints->n; i++) {
-    joint *jt = getJoint(i);
-    if (!jt->createEquations()) {
-      retval = 0; 
-      break;
+  if (!FS) {
+    if (!allocateEquations(mech->systemDOFs)) {
+      logError("link::createEquations");
+      logPrintf("  allocateEquations failed\n");
+      return 0;
     }
   }
+
+  if (mech->verboseLevel >= SO_ULTRASPEW) {
+    logPrintf("link::createEquations: link %d\n", idx);
+  }
+
+  if (vcDotS->isSet()) *FS = (*vcDotS * mass) - Fext;
+  if (omegaDotS->isSet()) *NS = (I * (*omegaDotS) + inertialGunk) - Next;
+
+  for (i = 0; i < joints->n; i++) {
+    joint *jt = getJoint(i);
+    if (jt->l0 == this) {
+      if (mech->verboseLevel >= SO_ULTRASPEW) {
+	logPrintf("  link %d calling jt%d->createEquations\n", 
+		  idx, getJoint(i)->idx);
+      }
+      if (!jt->createEquations()) {
+	retval = 0; 
+	break;
+      }
+      if (!parentJoint) {
+	// this is a mobile root link; we need to add reaction
+	// forces from joints
+	if (FS->isSet()) *FS += *jt->f;
+	if (NS->isSet()) *NS += *jt->n + (jt->p ^ *jt->f);
+      }
+    }
+  }
+
 
   if (!retval) {
     logError("link::createEquations");
@@ -835,7 +866,9 @@ int link::setDynamicValues(void) {
   inertialGunk = omega ^ (I*omega);
 
   for (i = 0; i < joints->n; i++) {
-    retval &= getJoint(i)->setDynamicValues();
+    if (getJoint(i)->l0 == this) {
+      retval &= getJoint(i)->setDynamicValues();
+    }
   }
 
   return retval;
@@ -844,7 +877,8 @@ int link::setDynamicValues(void) {
 int link::printDynamics(int printValue) const {
   int i;
 
-  logPrintf("link %d: \n", id);
+  logPrintf("link %d: \n", idx);
+  vDotS->print(printValue);
   vcDotS->print(printValue);
   omegaDotS->print(printValue);
   FS->print(printValue);
@@ -857,13 +891,15 @@ int link::printDynamics(int printValue) const {
     logPrintf("mass: %g\n", mass);
   }
 
-  logPrintf("connected to %d joint(s): ");
+  logPrintf("connected to %d joint(s): ", joints->n);
   for (i = 0; i < joints->n; i++) {
     logPrintf("%d ", getJoint(i)->idx);
   }
   logPrintf("\n");
 
   for (i = 0; i < joints->n; i++) {
-    getJoint(i)->printDynamics(printValue);
+    if (getJoint(i)->l0 == this) {
+      getJoint(i)->printDynamics(printValue);
+    }
   }
 }

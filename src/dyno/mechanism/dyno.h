@@ -1,6 +1,6 @@
 //////////////////////////////////////////////////////////////////////
 //
-// Darwin2K - simulation and automated synthesis for robotics
+// dyno - dynamic simulation for rigid bodies
 // Copyright (C) 2000 P. Chris Leger
 // 
 // This program is free software; you can redistribute it and/or
@@ -55,6 +55,7 @@ class joint;
 class ptrHash;
 class ownerSegment;
 class mechanism;
+class influence;
 
 class mpoly;
 class polyhedronFace;
@@ -285,7 +286,7 @@ public:
   }
 
   void useDPolyList(void) {
-    if (!bpolyList) bpolyList = new ptrList(2);
+    if (!dpolyList) dpolyList = new ptrList(2);
   }
 
   void addDPolyList(ptrList *p) {
@@ -302,7 +303,7 @@ public:
 
   void addBPoly(mpoly *mp) {
     if (!bpolyList) bpolyList = new ptrList(2);
-    dpolyList->addPtr(mp);
+    bpolyList->addPtr(mp);
   }
 
   void addBPolyList(ptrList *p) {
@@ -507,8 +508,7 @@ public:
   const char *name;
 
   tmatrix toParent;
-  int offset;
-  int id;
+  int idx;
   link *parent;
   mechanism *mech;
   joint *parentJoint;
@@ -565,6 +565,10 @@ public:
 
   triple Tinv(const triple &pt) {
     return (~Q*(pt-x)*Q) + com;
+  }
+
+  triple Tdot(const triple &pt) {
+    return v + omega ^ (pt - x);
   }
 
   part *getPart(int i) { return (part *)(parts->list[i]); }
@@ -648,6 +652,7 @@ public:
   matrix *Mc, *Ec;   // only parent mech has these allocated
   vector T, V, acc;  // note: acc may not get updated for child mechs
   vector *Ts, *Vc, *accF;  // only parent mech has these allocated
+  vector *accs;            // only parent mech has this allocated
   int *locked;
 
   // similar, but for system
@@ -696,7 +701,7 @@ public:
   int computeAccelerationFromTorque(double *state,
 				    double *stateDot,
 				    int &appliedImpulse);
-  int setAccelerationFromCommand(double *accCmd, double *stateDot);
+  int setAccelerationFromCommand(double *stateDot);
   int getState(double *state, double *stateDot);
   int setState(double *state, double *stateDot);
   int updateSystemVelFromMech(void);
@@ -751,7 +756,7 @@ protected:
   int updateAfterImpulse(vector *TmV);
   int updateFlags(void);
   int copyStateDot(double *state, double *stateDot, int appliedImpulse);
-  
+  int clearForceAccumulators(void);
 
   // these are used by dynamicSystem
   int addConstraintToSystem(constraint *c);
@@ -801,9 +806,11 @@ public:
 
   vector Tcmd;
   vector acc;
+  triple gravity;
 
-  ptrList *mechs;
-  ptrList *parentMechs;
+  ptrList mechs;
+  ptrList parentMechs;
+  ptrList influences;
 
   //////////////////////////////
   // external interface
@@ -818,23 +825,33 @@ public:
   int addMechanism(mechanism *mech);
   int removeMechanism(mechanism *mech);
 
+  int addInfluence(influence *inf);
+  int removeInfluence(influence *inf);
+
   int getState(double *state);
   int setState(double *state);
 
   //////////////////////////////
   // convenience functions
   //////////////////////////////
-  int numMechs(void) const { return mechs->n; }
-  int numParents(void) const { return parentMechs->n; }
-  mechanism *getMech(int i) { return (mechanism *)(mechs->list[i]); }
-  mechanism *getParent(int i) { return (mechanism *)(parentMechs->list[i]); }
+  int numMechs(void) const { return mechs.n; }
+  int numParents(void) const { return parentMechs.n; }
+  int numInfluences(void) const { return influences.n; }
+
+  mechanism *getMech(int i) { return (mechanism *)(mechs(i)); }
+  mechanism *getParent(int i) { return (mechanism *)(parentMechs(i)); }
+  influence *getInfluence(int i) { return (influence *)(influences(i)); }
 
   const mechanism *getMech(int i) const { 
-    return (mechanism *)(mechs->list[i]); 
+    return (mechanism *)(mechs(i)); 
   }
 
   const mechanism *getParent(int i) const { 
-    return (mechanism *)(parentMechs->list[i]); 
+    return (mechanism *)(parentMechs(i)); 
+  }
+
+  const influence *getInfluence(int i) const { 
+    return (influence *)(influences(i)); 
   }
 
 protected:
@@ -861,7 +878,7 @@ protected:
   int computeAccelerationFromTorque(double *state,
 				    double *stateDot,
 				    int &appliedImpulse);
-  int setAccelerationFromCommand(vector &AccCmd, double *stateDot);
+  int setAccelerationFromCommand(double *stateDot);
 
   //////////////////////////////
   // control-related stuff
