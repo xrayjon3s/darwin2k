@@ -189,7 +189,7 @@ public:
 		 DETECT_ONLY = 64
   } contactType; 
 
-  int update(int &violated);
+  int update(int &violated, int shortCircuit);
 
   int addMechanism(mechanism *m, contactType type, double muS, double muD,
 		   userContactCB *cb = NULL, void *userData = NULL);
@@ -205,7 +205,7 @@ public:
   dynoContact *getContact(int i) { return (dynoContact *)contacts(i); }
   
 protected:
-  virtual int computeContacts(void);
+  virtual int computeContacts(int shortCircuit);
   virtual int updateConstraints(void);
   virtual dynoContact *newContact(cdRecord *cdrLink, cdRecord *cdrOther,
 				  contactPatch *p);

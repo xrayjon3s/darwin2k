@@ -815,7 +815,8 @@ void dynamicSystem::printDynamics(int printValue) const{
 // controller-related stuff
 //
 //////////////////////////////////////////////////////////////////////
-int dynamicSystem::updateComponents(double CurrentTime, int &violated) {
+int dynamicSystem::updateComponents(double CurrentTime, int &violated,
+				    int shortCircuit) {
   int tempViolated = 1;
   int i;
   int retval = 1;
@@ -825,13 +826,14 @@ int dynamicSystem::updateComponents(double CurrentTime, int &violated) {
   violated = 1;
 
   for (i = 0; i < numComponents(); i++) {
-    if (!getComponent(i)->update(tempViolated)) {
+    if (!getComponent(i)->update(tempViolated, shortCircuit)) {
       logError("dynamicSystem::update");
       logPrintf("  component %d (%p, %s)->update failed\n",
 		i, getComponent(i), getComponent(i)->className());
       retval = 0;
     }
     if (tempViolated < violated) violated = tempViolated;
+    if (shortCircuit && violated < 1) return retval;
   }
   
   return retval;

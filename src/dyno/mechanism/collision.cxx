@@ -540,6 +540,8 @@ int dynoCollisionDetector::checkCollisions(void) {
   double r1[3][3], r2[3][3];
   double t1[3], t2[3];
 
+  if (!pairs) return 0;
+
   numCollisions = 0;
 
   for (i = 0; i < pairs->n; i++) {
@@ -621,6 +623,8 @@ ptrList *dynoCollisionDetector::computeIntersections(void) {
   ptrList *allIntersections = NULL;
 
   numCollisions = 0;
+
+  if (!pairs) return NULL;
 
   for (i = 0; i < pairs->n; i++) {
     cdPair *p = getPair(i);

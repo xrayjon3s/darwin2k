@@ -58,17 +58,17 @@ dynoContactor::~dynoContactor(void) {
 // int dynoContactor::update(int &violated)
 //
 //////////////////////////////////////////////////////////////////////
-int dynoContactor::update(int &violated) {
+int dynoContactor::update(int &violated, int shortCircuit) {
   int val;
   int retval = 1;
 
-  val = computeContacts();
+  val = computeContacts(checkViolations && shortCircuit);
   
   violated = 0;
 
   if (val == -1 && checkViolations) {
     violated = -1;
-    return 1;
+    if (shortCircuit) return 1;
   } else if (val == 0) {
     logError("dynoContactor::update");
     logPrintf("computeContacts failed\n");
@@ -240,7 +240,7 @@ int dynoContactor::removeObject(mpoly *p) {
 //
 //////////////////////////////////////////////////////////////////////
 
-int dynoContactor::computeContacts(void) {
+int dynoContactor::computeContacts(int shortCircuit) {
   int i, j, k;
   int retval = 1;
   ptrList *patches = NULL;
@@ -330,7 +330,7 @@ int dynoContactor::computeContacts(void) {
 
 	  for (j = 0; j < patches->n; j++) {
 	    contactPatch *patch = (contactPatch *)(patches->list[j]);
-	    if (checkViolations && 
+	    if (shortCircuit && 
 		!(cdr->type & COMPLIANT) &&
 		patch->depth > tol) {
 	      if (verboseLevel >= SO_DEBUG) {
@@ -421,6 +421,7 @@ int dynoContactor::makeContact(dynoContact *c) {
     // frictionless contact
     ////////////////////////////////////////
     cc = new contactConstraint(c->l, c->xlink, c->xcontact, c->n, tol);
+    cc->verboseLevel = constraintVerboseLevel;
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("dynoContactor::makeContact: adding contactConstraint %p\n", 
 		cc);

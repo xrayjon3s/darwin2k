@@ -1,3 +1,6 @@
+** make sure constraints are using right values in violated() - when
+   is violated() getting called relative to setDynamicValues? is 
+   SDV called at all before calling violated()?
 -- look at constraint code for accuracy issues when a/f ~= 0
 -- check adding & removing obstacles on the fly
 -- optimize cholesky funcs

@@ -856,6 +856,7 @@ contactConstraint::contactConstraint(link *L, const triple &Xlink,
   ty.normalize();
   C.resize(1);
   Cdot.resize(1);
+  setDynamicValues();
 
   resizeJacobian();
   accn = NULL;
@@ -899,6 +900,7 @@ int contactConstraint::eval(int onlyConst) {
     PRINT_TRIPLE(cworld);
     PRINT_TRIPLE(n);
   }
+  if (verboseLevel >= SO_ULTRASPEW) print(1);
   return 1;
 }
 
@@ -962,9 +964,9 @@ int contactConstraint::correctDrift(int i) const {
 
 int contactConstraint::violated(void) {
   double val = (xworld-cworld)*n;
-
+  PRINT_TRIPLE(xworld);
+  logPrintf("  %s: %.6f\n", className(), val);
   if (val > tol) return 1;
-  //logPrintf("  %s: %.6f\n", className(), val);
   if (val < -tol) return -1;
   return 0;
 }
@@ -1722,6 +1724,7 @@ int addJointConstraints(mechanism *m, ptrList &jointConstraints) {
   for (i = 0; i < m->numJoints(); i++) {
     joint *jt = m->getJoint(i);
     for (j = 0; j < jt->dim(); j++) {
+      if (!jt->limits || !jt->limits[j]) continue;
       limitConstraint *jlc = new limitConstraint(jt, j);
       jlc->verboseLevel = constraintVerboseLevel;
 

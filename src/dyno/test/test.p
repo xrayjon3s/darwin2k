@@ -34,7 +34,7 @@ int printState = 0;
 
 /* obstacle stuff */
 int readObstacles = 1;
-int dcAddLinks = 1;
+int dcAddLinks = 0;
 char obstacleFilename[80] = "plane.dat";
 
 int lockJoint = -1;

@@ -164,7 +164,9 @@ int dynoSolver::setState(vector &NewState, int &violated) {
     PRINT_VECTOR(NewState);
   }
 
-  if (!ds->updateComponents(currentTime, violated)) {
+  // in ds->updateComponents, we'll only short-circuit if we're not
+  // ignoring violations.
+  if (!ds->updateComponents(currentTime, violated, ignoreViolations ? 0 : 1)) {
     logError("dynoSolver::updateState");
     logPrintf("  dynamicSystem::updateComponents failed.\n");
     return 0;

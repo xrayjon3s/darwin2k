@@ -2058,6 +2058,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
     logPrintf("before:\n");
     PRINT_VECTOR((*mech->systemAcc));
     PRINT_VECTOR(dT);
+    PRINT_VECTOR(f);
   }
 
   if (doCorrections) {

@@ -1783,10 +1783,12 @@ int mechanism::computeAccelerationFromTorque(double *state,
     // don't need Minv, so use cholesky
     inverseIsCurrent = 0;
     if (!choleskySolve(*Ms, *systemAcc, TmV, *Minvs, lockedS)) {
-      logError("mechanism::computeAccelerationFromTorque");
-      logPrintf("  singular mass matrix!\n");
-      PRINT_MATRIX(*Ms);
-      return 0;
+      if (!doLUD(*Ms, *systemAcc, TmV, lockedS)) {
+	logError("mechanism::computeAccelerationFromTorque");
+	logPrintf("  singular mass matrix!\n");
+	PRINT_MATRIX(*Ms);
+	return 0;
+      }
     }
   }
 
@@ -2640,6 +2642,7 @@ int mechanism::checkViolations(void) {
     constraint *c = getUConstraint(i);
     temp = c->violated();
     if (temp < retval) retval = temp;
+    logPrintf("mechanism: temp = %d retval = %d\n", temp, retval);
     if (retval < 0) {
       //logPrintf("%s violated\n", c->className());
       return -1;

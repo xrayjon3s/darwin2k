@@ -946,7 +946,7 @@ protected:
   int commandUsesDt(void);
 
   int checkTimers(double currentTime, double &nextTime);
-  int updateComponents(double currentTime, int &violated); 
+  int updateComponents(double currentTime, int &violated, int shortCircuit); 
   virtual int saveConstraintForces(void);  
   virtual int checkViolations(void);
 
@@ -974,7 +974,7 @@ public:
     if (ds) ds->removeComponent(this);
   }
 
-  virtual int update(int &violated) = 0;
+  virtual int update(int &violated, int shortCircuit) = 0;
 };
 
 //////////////////////////////////////////////////////////////////////

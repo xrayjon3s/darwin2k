@@ -207,11 +207,11 @@ int test6(void) {
     if (!ds->addMechanism(m)) {
       return 0;
     }
-    if (0 && dc) {
+    if (dc) {
       dynoWheelInfo *winfo = 
 	new dynoWheelInfo(leftWheel->l, tmatrix::identity,
 			  0.1, 0.2);
-      if (!dc->addLink(leftWheel->l, dynoContactor::POINT, 
+      if (!dc->addLink(leftWheel->l, dynoContactor::FRICTIONLESS,
 			      0.7, 0.5)) return 0;
       //if (!dc->addRollingLink(leftWheel->l, dynoContactor::CYLINDER, 
       //0.7, 0.5, winfo)) return 0;
@@ -219,7 +219,7 @@ int test6(void) {
       winfo = 
 	new dynoWheelInfo(rightWheel->l, tmatrix::identity,
 			  0.1, 0.2);
-      if (!dc->addLink(rightWheel->l, dynoContactor::POINT,
+      if (!dc->addLink(rightWheel->l, dynoContactor::FRICTIONLESS,
 			      0.7, 0.5)) return 0;
       //if (!dc->addRollingLink(rightWheel->l, dynoContactor::CYLINDER, 
       //0.7, 0.5, winfo)) return 0;
@@ -341,7 +341,7 @@ int main(int argc, char *argv) {
     setLock(m); 
     if (dcAddLinks) {
       logPrintf("adding mech %d to contactor\n");
-      if (!dc->addMechanism(ds->getMech(i), dynoContactor::FRICTIONLESS,
+      if (!dc->addMechanism(ds->getMech(i), dynoContactor::POINT,
 			    0.5, 0.5)) {
 	logError("main");
 	logPrintf("dynoContactor::addMechanism failed for mech %d\n", i);
