@@ -1,15 +1,6 @@
 double endTime = 2.0;
-int whichTest = 4;
-
-#dynamicSystem
-double maxDt = 0.03;
-char solverContext[80] = "rungeKutta4";
-
-#rungeKutta4
-double tol = 1e-5;
-double minDt = 1e-5;
-double maxDt = 0.01;
-int maxSteps = 20;
+int whichTest = 1;
+int computeConnectionForces = 1;
 
 double dt = 0.03;
 int testSize = 2;
@@ -17,7 +8,7 @@ int useDisplay = 1;
 int solverVerboseLevel = 1;
 int dsVerboseLevel = 0;
 int mechVerboseLevel = 0;
-int dynamicVerboseLevel = 0;
+int dynamicVerboseLevel = 4;
 int svalVerboseLevel = 0;
 int constraintVerboseLevel = -5;
 int constraintBreakpoint = -1080;
@@ -65,6 +56,16 @@ double springAnchorZ = 4.0;
 double restLength = 2;
 double kp = 300;
 double kv = 100;
+
+#dynamicSystem
+double maxDt = 0.03;
+char solverContext[80] = "rungeKutta4";
+
+#rungeKutta4
+double tol = 1e-5;
+double minDt = 1e-5;
+double maxDt = 0.01;
+int maxSteps = 20;
 
 #dynoGLDisplay
 int drawWorldAxes = 1;

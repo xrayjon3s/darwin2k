@@ -215,10 +215,14 @@ int joint::init(mechanism *Mech) {
     l0 = l1;
     l1 = ltemp;
 
+    connector *ctemp = c0;
+    c0 = c1;
+    c1 = ctemp;
+
     sense = 0;
 
-    bframe0 = c1->p->toLink * c1->frame;
-    bframe1 = c0->p->toLink * c0->frame;
+    bframe0 = c0->p->toLink * c0->frame;
+    bframe1 = c1->p->toLink * c1->frame;
   } else {
     logError("joint::init");
     logPrintf("  can't determine link order.\n");

@@ -167,6 +167,7 @@ int simpleWheel::createGeometry(module::handedness which) {
   width = getParam(1)->val;
 
   part *p = createDiscPart(radius, width, 40, 16, G_GREY2, G_GREY1, 1);
+  p->name = "simpleWheel";
   as = new assembly;
   as->addPart(p);
   as->root = p;
@@ -245,6 +246,7 @@ int sphericalWheel::createGeometry(module::handedness which) {
 
   part *p = createSpherePart(radius, density, 9, 16, actualWidth,
 			     G_ORANGE1, G_ORANGE2);
+  p->name = "sphericalWheel";
   actualWidth *= 2;
   as = new assembly;
   as->addPart(p);
@@ -448,8 +450,8 @@ int balloonContactInfluence::apply(void) {
     fp = -muS*(vpMag/vtol)*f*vp/abs(vp);
   }
 
-  l->addForce(f*n, wheel->tcpPart->convertToWorldCoords(0));
-  l->addForce(fp, worldPt);
+  l->addForce(f*n, wheel->tcpPart->convertToWorldCoords(0), wheel->tcpPart);
+  //l->addForce(fp, worldPt, wheel->tcpPart);
 
 
   //////////////////////////////
@@ -469,7 +471,7 @@ int balloonContactInfluence::apply(void) {
       turningFriction = -4.0*rpatch*effectiveMu*f/3.0;
     }
   }
-  l->addMoment(turningFriction*n);
+  //l->addMoment(turningFriction*n, wheel->tcpPart);
 
   if (verboseLevel >= SO_DEBUG) {
     PRINT_TRIPLE(t);

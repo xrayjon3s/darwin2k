@@ -72,6 +72,7 @@ int roverController::reset(void) {
 
   for (i = 0; i < wheels.n; i++) {
     joint *jt = getWheel(i)->getJoint();
+    if (!jt) continue;
     double r = getWheel(i)->radius;
     jt->checkSignChanges = 1;
 
@@ -87,6 +88,7 @@ int roverController::reset(void) {
   for (i = 0; i < wheels.n; i++) {
     wheelModule *wm = getWheel(i);
     joint *jt = wm->getJoint();
+    if (!jt) continue;
     if (commandMode == STOP) {
       retval &= ctrl(jt)->holdPosition();
     } else {
@@ -192,6 +194,7 @@ int roverController::computeTorqueCommand(double currentTime,
   for (i = 0; i < wheels.n; i++) {
     wheelModule *wm = getWheel(i);
     joint *jt = wm->getJoint();
+    if (!jt) continue;
     if (commandMode == STOP) {
       ctrl(jt)->holdPosition();
     } else {
@@ -204,6 +207,7 @@ int roverController::computeTorqueCommand(double currentTime,
   for (i = 0; i < wheels.n; i++) {
     wheelModule *wm = getWheel(i);
     joint *jt = wm->getJoint();
+    if (!jt) continue;
     
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("  wheel %d: v = %f t = %f\n", i, wheelCmdVel(i),
@@ -229,6 +233,7 @@ int roverController::computeAccelerationCommand(double currentTime) {
     double v = wheelCmdVel(i);
     wheelModule *wm = getWheel(i);
     joint *jt = wm->getJoint();
+    if (!jt) continue;
     double a = (v - jt->vel(0))/tc;
     if (a > accMax) a = accMax;
     else if (a < -accMax) a = -accMax;
@@ -288,6 +293,7 @@ int roverController::computeVelocityCommand(void) {
 
     for (int i = 0; i < wheels.n; i++) {
       wheelModule *wm = getWheel(i);
+      if (!wm->getJoint()) continue;
       wm->winfo->update();
       triple xwheel(wm->winfo->wheelToWorld[0][0],
 		    wm->winfo->wheelToWorld[1][0],
@@ -334,6 +340,7 @@ int roverController::computeVelocityCommand(void) {
     }
     for (int i = 0; i < wheels.n; i++) {
       wheelModule *wm = getWheel(i);
+      if (!wm->getJoint()) continue;
       triple xwheel(wm->winfo->wheelToWorld[0][3],
 		    wm->winfo->wheelToWorld[1][3],
 		    wm->winfo->wheelToWorld[2][3]);

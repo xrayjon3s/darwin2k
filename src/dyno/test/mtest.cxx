@@ -13,7 +13,6 @@ dynamicSystem *ds;
 quaternion initQ;
 triple initPos;
 int testSize = 2;
-int mechVerboseLevel = 1;
 mechanism::baseMotionType baseType = mechanism::FIXED_BASE;
 double dryFriction = -1;
 double viscousFriction = -1;
@@ -25,6 +24,7 @@ int dcAddLinks = 0;
 int readObstacles = 0;
 int useRolling = 0;
 int contactVerboseLevel = 0;
+int computeConnectionForces = 0;;
 
 joint *g_jt1;
 joint *g_jt2;
@@ -78,6 +78,7 @@ int test0(void) {
     m->dynamicVerboseLevel = dynamicVerboseLevel;
     m->verboseLevel = mechVerboseLevel;
     setInertia(m);
+    if (computeConnectionForces) m->recordLinkForces = 1;
     return ds->addMechanism(m);
   }
 
@@ -87,13 +88,22 @@ int test0(void) {
 int test1(void) {
   assembly *as;
   mechanism *m;
+  double foo;
 
   as = makeElbowJoint(NULL, 0.2, 0.2, 0.8, 2700, G_BLUE1, G_BLUE2);
+  part *p = createSpherePart(0.5, 2700, 16, 16, foo, G_BLUE2, G_BLUE1);
+  assembly *as2 = new assembly;
+  as2->addPart(p);
+  as2->root = p;
+  as2->connectors->addPtr(p->getConnector(0));
+
+  connectAssemblies(as, 1, as2, 0);
+
   if ((m = as->connectParts(baseType, SO_DEBUG))) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
-    m->verboseLevel = mechVerboseLevel;
     setInertia(m);
+    if (computeConnectionForces) m->recordLinkForces = 1;
     return ds->addMechanism(m);
   }
 
@@ -111,8 +121,8 @@ int test2(void) {
   if ((m = as->connectParts(baseType, SO_DEBUG))) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
-    m->verboseLevel = mechVerboseLevel;
     setInertia(m);
+    if (computeConnectionForces) m->recordLinkForces = 1;
     return ds->addMechanism(m);
   }
   return 0;
@@ -126,13 +136,13 @@ int test3(void) {
 
   as1 = makeElbowJoint(NULL, 0.2, 0.2, 0.6, 2700, G_BLUE1, G_BLUE2);
   as2 = makeElbowJoint(NULL, 0.2, 0.2, 0.6, 2700, G_BLUE1, G_BLUE2);
-  connectAssemblies(as1, 1, as2, 1);
+  connectAssemblies(as1, 1, as2, 0);
 
   if ((m = as1->connectParts(baseType, SO_DEBUG))) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
-    m->verboseLevel = mechVerboseLevel;
     setInertia(m);
+    if (computeConnectionForces) m->recordLinkForces = 1;
     return ds->addMechanism(m);
   }
   return 0;
@@ -168,8 +178,8 @@ int test5(void) {
   if ((m = as1->connectParts(baseType, SO_DEBUG))) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
-    m->verboseLevel = mechVerboseLevel;
     setInertia(m);
+    if (computeConnectionForces) m->recordLinkForces = 1;
     return ds->addMechanism(m);
   }
   return 0;
@@ -208,9 +218,9 @@ int test6(void) {
   }
   m->setPoseFromJoints(initQ, initPos);
   m->dynamicVerboseLevel = dynamicVerboseLevel;
-  m->verboseLevel = mechVerboseLevel;
   setInertia(m);
   if (ds) {
+    if (computeConnectionForces) m->recordLinkForces = 1; 
     if (!ds->addMechanism(m)) {
       return 0;
     }
@@ -257,13 +267,13 @@ int test7(void) {
   if ((m = as->connectParts(mechanism::FREE_BASE, SO_DEBUG))) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
-    m->verboseLevel = mechVerboseLevel;
     
     link *l = m->getLink(0);
     
     setInertia(m);
     triple pt(0.05, 0.05, 0.0);
     ballJointConstraint *bjc = new ballJointConstraint(l, pt, l->T(pt));
+    if (computeConnectionForces) m->recordLinkForces = 1;
     return (ds->addMechanism(m) && ds->addObject(bjc)); 
   }
 
@@ -279,7 +289,6 @@ int test8(void) {
   if ((m = as->connectParts(mechanism::FREE_BASE, SO_DEBUG))) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
-    m->verboseLevel = mechVerboseLevel;
     
     link *l = m->getLink(0);
     
@@ -287,6 +296,7 @@ int test8(void) {
     triple pt(0.05, 0.05, 0.0);
     ballJointConstraint *bjc = new ballJointConstraint(l, pt, l->T(pt));
     //rigidClosure *bjc = new rigidClosure(l);
+    if (computeConnectionForces) m->recordLinkForces = 1;
     return (ds->addMechanism(m) && ds->addObject(bjc)); 
   }
 
@@ -304,8 +314,8 @@ int test9(void) {
       quaternion q(cos((i+1)*M_PI/8), sin((i+1)*M_PI/8)*triple(0, 1, 0));
       m[i]->setPoseFromJoints(q*initQ, initPos + triple(0, i, 0));
       m[i]->dynamicVerboseLevel = dynamicVerboseLevel;
-      m[i]->verboseLevel = mechVerboseLevel;
       setInertia(m[i]);
+      if (computeConnectionForces) m[i]->recordLinkForces = 1;
       if (!ds->addMechanism(m[i])) {
 	return 0;
       }
@@ -396,8 +406,8 @@ int main(int argc, char *argv[]) {
     else if (freeBase == 1) baseType = mechanism::PLANAR_BASE;
     else baseType = mechanism::FREE_BASE;
   }
+  parser.QGET_INT(computeConnectionForces);
   parser.QGET_DOUBLE(dt);
-  parser.QGET_INT(mechVerboseLevel);
   parser.QGET_INT(contactVerboseLevel);
   parser.QGET_INT(dsVerboseLevel);
   parser.QGET_INT(useDisplay);
@@ -514,6 +524,11 @@ int main(int argc, char *argv[]) {
     while (ds->currentTime() < endTime) {
       if (disp->updateDisplay()) break;
       ds->stepForward(dt);
+      if (computeConnectionForces) {
+	for (i = 0; i < ds->numMechs(); i++) {
+	  ds->getMech(0)->computeConnectionForces();
+	}
+      }
       if (printState) {
 	mechanism *m = ds->getMech(0);
 	for (i = 0; i < m->numJoints(); i++) {

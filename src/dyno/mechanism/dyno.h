@@ -2508,7 +2508,7 @@ inline void link::addForce(const triple &f, const triple &n, const triple &pt,
 
 inline void link::addMoment(const triple &n, part *p) {
   Next += n;
-  if (mech->recordLinkForces) addForceRecord(0, 0, n, p);
+  if (mech->recordLinkForces) addForceRecord(0, 0, n, p, 1);
 }
 
 //@}  

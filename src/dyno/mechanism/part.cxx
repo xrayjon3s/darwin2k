@@ -141,10 +141,9 @@ void part::addBPolyList(ptrList *p) {
 
 int part::computeConnectionForces(const triple &linkVcDot,
 				 const triple &linkOmegaDot,
-				 triple &pcn) {
+				 triple &parentConnectorPos) {
   static matrix I(3, 3);
   triple pc = l->T(com);
-  triple parentConnectorPos;
   triple f, n;
   int i;
 
@@ -154,10 +153,20 @@ int part::computeConnectionForces(const triple &linkVcDot,
     parentConnectorPos = pc;
   }
 
+  if (name) {
+    logPrintf("\n\n### part %s: computeConnectionForces", name);
+  } else {
+    logPrintf("\n\n### part %p: computeConnectionForces", this);
+  }
+  logPrintf("  children: %d\n  ", numChildren());
+  PRINT_TRIPLE(parentConnectorPos);
+
   // compute connector forces for child parts
   for (i = 0; i < numChildren(); i++) {
     part *p = getChild(i);
     connection *c = p->parentConnector->getConnection();
+
+    logPrintf("  \nchild %d: isJoint = %d\n", i, c->isJoint());
 
     triple pchild;
     
@@ -167,20 +176,54 @@ int part::computeConnectionForces(const triple &linkVcDot,
     } else {
       // part belongs to this link; recurse now to compute connector
       // forces
+      logPrintf("***recursing from %s (%p) ***\n", name, this);
       p->computeConnectionForces(linkVcDot, linkOmegaDot, pchild);
+      logPrintf("***returning to %s (%p) ***\n", name, this);
     }
 
+    PRINT_TRIPLE(pchild);
+    PRINT_TRIPLE(parentConnectorPos);
+    PRINT_TRIPLE(c->fc);
+    PRINT_TRIPLE(c->nc);
     f += c->fc;
     n += c->nc;
     n += (pchild - parentConnectorPos) ^ c->fc;
   }
+
+  linkForceRecord *rec = frecs;
+  
+  logPrintf("after adding child forces:\n");
+  PRINT_TRIPLE(f);
+  PRINT_TRIPLE(n);
+
+  while (rec) {
+    logPrintf("  record %p\n", rec);
+    PRINT_TRIPLE(rec->f);
+    PRINT_TRIPLE(rec->n);
+    PRINT_TRIPLE(rec->pt);
+    f -= rec->f;
+    n -= rec->n;
+    n -= (rec->pt - parentConnectorPos) ^ rec->f;
+    rec = rec->next;
+  }
+
+  logPrintf("after adding force records\n");
+  PRINT_TRIPLE(f);
+  PRINT_TRIPLE(n);
 
   computeWorldspaceInertia(l->r, I, Ibody);
   
   triple comArm = pc - l->x;
 
   triple vcDot = linkVcDot + (linkOmegaDot ^ comArm) +
-    (l->omega ^ (l->omega ^ (comArm)));
+    (l->omega ^ (l->omega ^ comArm));
+
+  PRINT_TRIPLE(comArm);
+  PRINT_TRIPLE(pc);
+  PRINT_TRIPLE(l->x);
+  PRINT_TRIPLE(vcDot);
+  PRINT_TRIPLE(linkVcDot);
+  PRINT_TRIPLE(linkOmegaDot);
 
   if (parentConnector) {
     if (!parentConnector->getConnection()->isJoint()) {
@@ -188,6 +231,8 @@ int part::computeConnectionForces(const triple &linkVcDot,
       parentConnector->getConnection()->fc = f + F;
       parentConnector->getConnection()->nc = n + I*linkOmegaDot +
 	(l->omega ^ (I*l->omega)) + ((pc-parentConnectorPos) ^ F);
+
+      PRINT_TRIPLE(F);
     } else {
       triple F = vcDot*mass;
       triple FC = f + F;
@@ -199,6 +244,10 @@ int part::computeConnectionForces(const triple &linkVcDot,
       PRINT_TRIPLE(Ferror);
       PRINT_TRIPLE(Nerror);
     }
+    PRINT_TRIPLE(parentConnector->getConnection()->fc);
+    PRINT_TRIPLE(parentConnector->getConnection()->nc);
+  } else {
+    logPrintf("  --> no parent connector\n");
   }
 
   return 1;

@@ -1746,7 +1746,7 @@ const linkForceRecord *jointStictionConstraint::getForces(void) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// simpleJointConstraint - constraints two joints
+// simpleJointConstraint - constrains two joints
 //
 //////////////////////////////////////////////////////////////////////
 simpleJointConstraint::simpleJointConstraint(joint *J1, joint *J2,
@@ -1755,8 +1755,11 @@ simpleJointConstraint::simpleJointConstraint(joint *J1, joint *J2,
   j1 = J1;
   j2 = J2;
 
-  p1 = j1->c1->p;
-  p2 = j2->c1->p;
+  p11 = j1->c0->p;
+  p12 = j1->c1->p;
+  p21 = j2->c0->p;
+  p22 = j2->c1->p;
+
   mech = j1->mech;
   if (j1->mech != j2->mech) {
     otherMechs = new ptrList;
@@ -1851,24 +1854,43 @@ int simpleJointConstraint::violated(void) {
 }
 
 const linkForceRecord *simpleJointConstraint::getForces(void) {
+  linkForceRecord *frec2;
   if (!frec) {
     frec = new linkForceRecord;
     frec->next = new linkForceRecord;
+    frec->next->next = new linkForceRecord;
+    frec->next->next->next = new linkForceRecord;
   }
   vector fc(1);
 
   getGeneralizedForce(fc);
 
-  frec->l = j1->l1;
-  frec->p = p1;
-  j1->computeAppliedForce(jdim1, fc(0), 1,
+  frec->l = j1->l0;
+  frec->p = p11;
+  j1->computeAppliedForce(jdim1, fc(0), 0,
 			  frec->f, frec->n, frec->pt);
 
-  linkForceRecord *frec2 = frec->next;
+  frec2 = frec->next;
+
+  frec2->l = j1->l1;
+  frec2->p = p12;
+  j1->computeAppliedForce(jdim1, fc(0), 1,
+			  frec2->f, frec2->n, frec2->pt);
+
+  frec2 = frec2->next;
+
+  frec2->l = j2->l0;
+  frec2->p = p21;
+  j2->computeAppliedForce(jdim2, -sense*fc(0), 0,
+			  frec2->f, frec2->n, frec2->pt);
+
+  frec2 = frec2->next;
+
   frec2->l = j2->l1;
-  frec2->p = p2;
+  frec2->p = p22;
   j2->computeAppliedForce(jdim2, -sense*fc(0), 1,
 			  frec2->f, frec2->n, frec2->pt);
+  frec2->next = NULL;
 
   return frec;
 }

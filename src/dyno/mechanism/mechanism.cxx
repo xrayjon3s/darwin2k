@@ -47,7 +47,7 @@ mechanism::mechanism(void) {
   stateSize = 0;
   systemStateSize = 0;
   systemDOFs = 0;
-  verboseLevel = SO_WARNINGS;
+  verboseLevel = mechVerboseLevel;
   dynamicVerboseLevel = ::dynamicVerboseLevel;
   baseType = FIXED_BASE;
   systemVarsAllocated = 0;

@@ -821,6 +821,9 @@ int rockerBase::createGeometry(handedness which) {
   }
   leftTubePart = tubePart[0];
   rightTubePart = tubePart[1];
+
+  leftTubePart->name = "leftRockerShaft";
+  rightTubePart->name = "rightRockerShaft";
   
   // make a rotating connection for the left tube
   joint *jt = new joint(leftConnector,

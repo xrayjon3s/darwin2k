@@ -207,7 +207,6 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
   link *l1, *l2;
 
   mechanism *mech = new mechanism;
-  mech->verboseLevel = verboseLevel;
   mech->baseType = baseType;
   mech->as = this;
 
@@ -329,21 +328,17 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
       cn->processed = 2;
       if (p2 == p) {
 	logError("assembly::connectParts");
-	logPrintf("  constraint between parts of same rigid body.\n");
+	logPrintf("  connection between parts of same rigid body.\n");
 	continue;
       }
       l1 = p->l;
       l2 = p2->l;
 
-      if (!l1->parent) {
-	order = 2;
-	l1->parent = l2;
-	l2->children->addPtr(l1);
-      } else if (!l2->parent) {
+      if (!l2->parent) {
 	order = 1;
 	l2->parent = l1;
 	l1->children->addPtr(l2);
-      } else {
+      }	else {
 	// both links have parents, so we'll have to rotate one of the trees
 	order = 1;
 	if (!rotateTree(l2)) {
@@ -377,6 +372,17 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
       l1->joints->addPtr(jt);
       l2->joints->addPtr(jt);
       mech->joints->addPtr(jt);
+
+      if (jt->c1->p->parentConnector) {
+	if (jt->c0->p->parentConnector) {
+	  logError("assembly::connectParts");
+	  logPrintf("  connector on child link already has parentConnector\n");
+	} else {
+	  jt->c0->p->parentConnector = jt->c0;
+	}
+      } else {
+	jt->c1->p->parentConnector = jt->c1;
+      }
     }
   }
 

@@ -199,6 +199,7 @@ void link::clearForceAccumulators(void) {
   for (i = 0; i < frecs->n; i++) {
     delete getForceRecord(i);
   }
+  frecs->clear();
 
   for (i = 0; i < numParts(); i++) {
     getPart(i)->frecs = NULL;
@@ -493,15 +494,17 @@ int link::addForceRecord(const triple &f, const triple &pt,
     // force is applied to one part
     linkForceRecord *rec = new linkForceRecord;
 
+    /// arbitrarily apply the force to part 0 if no part was specified
+    if (!p) p = getPart(0);
+
     rec->f = f;
     rec->pt = pt;
     rec->n = N;
     rec->p = p;
 
-    if (p) {
-      rec->next = p->frecs;
-      p->frecs = rec;
-    }
+    rec->next = p->frecs;
+    p->frecs = rec;
+
     frecs->addPtr(rec);
   }
   return 1;

@@ -827,7 +827,8 @@ public:
   vector coef;
   double a0;
   double tol;
-  part *p1, *p2;
+  part *p11, *p12;
+  part *p21, *p22;
 
   MAKE_COVER_FUNCTIONS(simpleJointConstraint);
   DECLARE_PARENT_CLASS(bconstraint);

@@ -174,6 +174,12 @@ public:
   /// the second link acted on by the spring (can be NULL)
   link *l2;
 
+  /// the part on the first link to which the force is applied (optional)
+  part *p1;
+
+  /// the part on the second link to which the force is applied (optional)
+  part *p2;
+
   /** the body point on l1 at which the spring force is applied.
    */
   triple bodyPt1;
@@ -191,12 +197,14 @@ public:
 
   /// constructor for a spring between a link and fixed world point
   dampedSpring(link *L1, const triple &bodyPoint, const triple &worldPt,
-	       double restLength = -1);
+	       double restLength = -1,
+	       part *P = NULL);
 
   /// constructor for a spring between points on two links
   dampedSpring(link *L1, const triple &bodyPoint1, 
 	       link *L2, const triple &bodyPoint2,
-	       double restLength = -1);
+	       double restLength = -1, 
+	       part *P1 = NULL, part *P2 = NULL);
 
   /// applies the spring force
   int apply(void);
@@ -254,6 +262,9 @@ class compliantContactForce : public dynoInfluence {
 
   /// the link acted on by the influence
   link *l;
+
+  /// the part on the link to which the force is applied
+  part *p;
   
   /// stiffness
   double kp;
@@ -283,10 +294,12 @@ class compliantContactForce : public dynoInfluence {
   /// constructor
   compliantContactForce(link *L, const triple &bodyPoint, 
 			const triple &WorldPt, const triple &Nworld,
-			double Kp, double Kv) {
+			double Kp, double Kv,
+			part *P = NULL) {
     l = L; bodyPt = bodyPoint; worldPt = WorldPt, n = Nworld;
     kp = Kp; kv = Kv;
     muS = muD = 1.0; vtol = 1e-4;
+    p = P;
   }
 
   int updateContact(link *L, const triple &bodyPoint, 

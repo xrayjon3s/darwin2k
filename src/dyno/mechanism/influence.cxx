@@ -75,12 +75,15 @@ int uniformField::apply(void) {
 
 dampedSpring::dampedSpring(link *L1, const triple &bodyPoint, 
 			   const triple &worldPt,
-			   double RestLength) {
+			   double RestLength,
+			   part *P) {
   active = 1;
   l1 = L1;
   l2 = NULL;
   kp = 100;
   kv = 20;
+  p1 = P;
+  p2 = NULL;
 
   bodyPt1 = bodyPoint;
   bodyPt2 = worldPt;
@@ -95,10 +98,13 @@ dampedSpring::dampedSpring(link *L1, const triple &bodyPoint,
 
 dampedSpring::dampedSpring(link *L1, const triple &bodyPoint1, 
 			   link *L2, const triple &bodyPoint2,
-			   double RestLength) {
+			   double RestLength,
+			   part *P1, part *P2) {
   active = 1;
   l1 = L1;
   l2 = L2;
+  p1 = P1;
+  p2 = P2;
 
   bodyPt1 = bodyPoint1;
   bodyPt2 = bodyPoint2;
@@ -153,10 +159,10 @@ int dampedSpring::apply(void) {
   }
 
   if (l2) {
-    l1->addForce(lastForce, worldPt1);
-    l2->addForce(-lastForce, worldPt2);
+    l1->addForce(lastForce, worldPt1, p1);
+    l2->addForce(-lastForce, worldPt2, p2);
   } else {
-    l1->addForce(lastForce, worldPt1);
+    l1->addForce(lastForce, worldPt1, p1);
   }
 
   return 1;
@@ -202,8 +208,8 @@ int compliantContactForce::apply(void) {
     fp = -muS*(vpMag/vtol)*fabs(f)*vp/abs(vp);
   }
 
-  l->addForce(f*n);
-  l->addForce(fp, worldPt);
+  l->addForce(f*n, p);
+  l->addForce(fp, worldPt, p);
 
   if (verboseLevel >= SO_DEBUG) {
     PRINT_TRIPLE(t);

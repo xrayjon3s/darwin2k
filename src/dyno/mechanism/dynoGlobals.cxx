@@ -67,6 +67,7 @@ int dsolveDebugCount = 0;
 double MECHpartConnectionDist = -1;
 double MECHmoduleConnectionDist = -1;
 double MECHjointConnectionDist = -1;
+int mechVerboseLevel = SO_WARNINGS;
 int addDisplayPolys = 1;
 int linkNumCells = 2000;
 
@@ -105,6 +106,7 @@ int parseGlobals(paramParser *p) {
   p->QGET_DOUBLE(MECHpartConnectionDist);
   p->QGET_DOUBLE(MECHmoduleConnectionDist);
   p->QGET_DOUBLE(MECHjointConnectionDist);
+  p->QGET_INT(mechVerboseLevel);
 
   p->QGET_DOUBLE(dynoJointVelTol);
 

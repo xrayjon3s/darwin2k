@@ -259,7 +259,7 @@ int doSimulation(d2kSimulator *sim, configuration *cfg) {
 
   if (!sim->init(cfg)) {
     logError("doEvaluation");
-    logPrintf("  %s::init() failed.\n", ev->className());
+    logPrintf("  %s::init() failed.\n", sim->className());
     return 0;
   }
 
