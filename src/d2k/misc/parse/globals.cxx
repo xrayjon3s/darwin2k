@@ -114,4 +114,6 @@ int parseGlobals(paramParser *p) {
   p->QGET_INT(patchAverageNormals); 
   p->QGET_INT(intersectVerboseLevel);
   p->QGET_INT(preventInitialPose);
+
+  return 1;
 }
