@@ -53,18 +53,32 @@ while (<scatFile>) {
 
 for $i (0..$#plotList) {
   my $axes = $plotList[$i];
-  my $x = $$axes[0];
-  my $y = $$axes[1];
-  my $useLimits = ($#$axes == 4 ? 1 : 0);
+  my $x = $$axes[0]+1;
+  my $y = $$axes[1]+1;
+  my $useLimits = ($#$axes >= 4 ? 1 : 0);
   my $min, $max, $whichClip;
+
+  my $setLabel = 0;
+
+  if ($#$axes == 2) {
+    $setLabel = $$axes[2];
+  }
+
   if ($useLimits) {
-    $clipAxis = $$axes[2];
+    $clipAxis = $$axes[2]+1;
     $min = $$axes[3];
     $max = $$axes[4];
+    if ($#$axes == 5) {
+      $setLabel = $$axes[5];
+    }
     printf("clipping on metric $clipAxis, between $min and $max\n");
   }
 
-  $filename = "$label.$x-$y.sp";
+  if ($setLabel) {
+    $filename = "$label.$setLabel.sp";
+  } else {
+    $filename = "$label.$x-$y.sp";
+  }
   open file, ">$filename" || die "can't open plot $filename";
 
   if ($allCfgs) {
@@ -72,7 +86,7 @@ for $i (0..$#plotList) {
       my $cfg = $cfgs[$j];
       if (!$useLimits || 
 	  $$cfg[$clipAxis] >= $min && $$cfg[$clipAxis] < $max) {
-	print file "$$cfg[$x] $$cfg[$y]\n";
+	print file "$$cfg[$x] $$cfg[$y] $$cfg[0]\n";
       }
     }
 
@@ -88,6 +102,10 @@ for $i (0..$#plotList) {
   }
 
   close(file);
+  if (!$allCfgs) {
+    system("sort -n $filename > $filename.temp");
+    rename("$filename.temp", "$filename");
+  }
 }
 
 
