@@ -98,7 +98,7 @@ if test x$enable_xforms '=' xno; then enable_xforms=''; fi
 ### Check for xforms library
 if test "$enable_xforms"; then
     LDFLAGS="$LDFLAGS $X_PRE_LIBS $X_LIBS"
-    AC_CHECK_LIB(Xpm, xpmSetInfo, LIBXPM=-lXpm)
+    AC_CHECK_LIB(Xpm, xpmSetInfo, LIBXPM=-lXpm,, -lXext -lX11 $X_EXTRA_LIBS -lm)
     AC_CHECK_LIB(forms, fl_initialize, 
         D2K_FORMS_LIBS="$X_PRE_LIBS $X_LIBS -lforms -lXext -lX11 $LIBXPM $X_EXTRA_LIBS",
 	AC_CHECK_LIB(xforms, fl_initialize,
