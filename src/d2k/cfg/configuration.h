@@ -26,6 +26,7 @@ class svBaseContext;
 class svTriple;
 class payload;
 class constraintSolver;
+class donlpSolver;
 class constraint;
 class bconstraint;
 class uconstraint;
@@ -704,6 +705,7 @@ public:
   void getState(double *state, int includeVel = 1);
   int setState(double *state, int includeVel = 1); 
 
+  void saveConstraintForces(void);
   int initializeDynamics(void);
   void freeDynamicEqns(void);
   void computeDynamics(void);
@@ -893,7 +895,6 @@ inline int configuration::updateMassInverse(void) {
 void printState(configuration *cfg, int digits = 3);
 void printLimits(configuration *cfg);
 void printComponents(configuration *cfg);
-void updateFromDynamics(serialChain *c);
 
 // this macro is handy for use in module::createGeometry().  it
 // requires an int named "error" and a const component * named "temp".

@@ -199,6 +199,13 @@ static void printSet(const char *name, ptrList &p) {
   }
 }
 
+constraintSolver::~constraintSolver(void) {
+  if (ignored) delete [] ignored;
+  if (driveForce) delete [] driveForce;
+  if (sign) delete [] sign;
+  if (constraintFromIndex) delete [] constraintFromIndex;
+}
+
 //////////////////////////////////////////////////////////////////////
 //
 // int constraintSolver::composeMatrices(const vector &TmV)

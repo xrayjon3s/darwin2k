@@ -177,21 +177,9 @@ OBJS =	module\
 	dynamics\
 	constraint\
 	csolve\
-	cfgEvalDep
-
-SHELL_OBJS = module\
-	configuration\
-	baseModule\
-	serialChain\
-	linkForce\
-	svals\
-	constraint\
-	csolve\
-	cfgStub
+	dsolve\
+	donlpInterface
 
 InstallLibrary(cfg,OBJS,irix53)
 InstallLibrary(cfg,OBJS,irix62)
 InstallLibrary(cfg,OBJS,lin)
-InstallLibrary(cfgShell,SHELL_OBJS,irix53)
-InstallLibrary(cfgShell,SHELL_OBJS,irix62)
-InstallLibrary(cfgShell,SHELL_OBJS,lin)

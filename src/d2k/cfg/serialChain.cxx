@@ -3,6 +3,7 @@
 
 #include <linkForce.h>
 #include <payload.h>
+#include <svals.h>
 
 serialChain::serialChain(configuration *Cfg) {
   cfg = Cfg;
@@ -557,7 +558,24 @@ double serialChain::checkInternalForces(void) {
   return sum;
 }
 
-extern void copyFromSvContext(serialChain *c, int jointNum);
+void copyFromSvContext(serialChain *c, int i) {
+  if (c->sv->f[i+1]->dirty) c->sv->f[i+1]->eval();
+  if (c->sv->n[i+1]->dirty) c->sv->n[i+1]->eval();
+  if (c->sv->omegaDot[i]->dirty) c->sv->omegaDot[i]->eval();
+  if (c->sv->vDot[i]->dirty) c->sv->vDot[i]->eval();
+  
+  c->f[i+1] = c->sv->f[i+1]->collapse(*c->cfg->accCmd);
+  c->n[i+1] = c->sv->n[i+1]->collapse(*c->cfg->accCmd);
+  c->omegaDot[i] = c->sv->omegaDot[i]->collapse(*c->cfg->accCmd);
+  c->vDot[i] = c->sv->vDot[i]->collapse(*c->cfg->accCmd);
+  c->omega[i] = c->sv->omega[i];
+} 
+
+void updateFromDynamics(serialChain *c) {
+  for (int i = 0; i < c->numJoints(); i++) {
+    c->torque[i] = c->sv->torque[i]->collapse(*c->cfg->accCmd);
+  }
+}
 
 int serialChain::computeDeflections(triple &trans, quaternion &rot) {
   int retval = 1;

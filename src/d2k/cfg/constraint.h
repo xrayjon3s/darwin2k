@@ -49,6 +49,7 @@ class svScalarResult;
 //////////////////////////////////////////////////////////////////////
 class constraint : public synObject {
   friend constraintSolver;
+  friend donlpSolver;
   friend configuration;
   friend serialChain;
   friend module;
@@ -84,6 +85,7 @@ public:
   int *_hasPosLimit;    // does dimension d have a +ve force limit?
   double *maxForce;     // maximum +ve force for dimension d
   double *minForce;     // NOTE: this should only be non-null for bconstraints
+  vector prevF;         // previous constraint force
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(constraint);
   DECLARE_PARENT_CLASS(synObject);
@@ -92,9 +94,28 @@ public:
 
   //////////////////////////////////////////////////////////////////////
   // int dim(void) - returns the dimensionality of the constraint
+  //    (number of force components)
   //    (e.g. a rigid constraint has 6 dimensions (3R, 3T))
   //////////////////////////////////////////////////////////////////////
   virtual int dim(void) const = 0;
+
+  
+  //////////////////////////////////////////////////////////////////////
+  // int ne(void) - returns the number of equality constraints
+  //    (used w/ DONLP2-based solver)
+  //////////////////////////////////////////////////////////////////////
+  virtual int ne(void) const = 0;
+
+  //////////////////////////////////////////////////////////////////////
+  // int ni(void) - returns the number of inequality constraints
+  //    (used w/ DONLP2-based solver)
+  //////////////////////////////////////////////////////////////////////
+  virtual int ni(void) const = 0;
+
+  virtual int saveForce(const vector &f) {
+    prevF.resize(dim());
+    bcopy(&f.elem(findex), prevF.elem(), dim()*sizeof(double));
+  }
 
   //////////////////////////////////////////////////////////////////////
   // int correctDrift(int i) - return 1 if a corrective force
@@ -404,6 +425,8 @@ public:
 
   // inherited methods
   int dim(void) const { return 6; }
+  int ne(void) const { return 6; }
+  int ni(void) const { return 0; }
   int correctDrift(int i) const { return 0; }
   
   void print(int printVal = 0);
@@ -453,6 +476,9 @@ public:
 
   // inherited methods
   int dim(void) const { return 1; }
+  int ne(void) const { return 1; }
+  int ni(void) const { return 0; }
+
   void print(int printVal = 0);
   const double *getCoefficients(int whichDof) const { return coef; }
   int eval(int onlyConst = 0);
@@ -493,6 +519,9 @@ public:
 
   // inherited methods
   int dim(void) const { return 1; }
+  int ne(void) const { return 0; }
+  int ni(void) const { return 1; }
+
   void print(int printVal = 0);
   const double *getCoefficients(int whichDof) const { return coef; }
   int eval(int onlyConst = 0);
@@ -538,6 +567,9 @@ public:
 
   // inherited methods
   int dim(void) const { return 1; }
+  int ne(void) const { return 1; }
+  int ni(void) const { return 1; }
+
   void print(int printVal = 0);
   const double *getCoefficients(int whichDof) const;
   int eval(int onlyConst = 0);
@@ -581,6 +613,9 @@ public:
 
   // inherited methods
   int dim(void) const { return 3; }
+  int ne(void) const { return 3; }
+  int ni(void) const { return 3; }
+
   void print(int printVal = 0);
   const double *getCoefficients(int whichDof) const;
   int eval(int onlyConst = 0);
@@ -688,31 +723,32 @@ public:
     ignored = driveForce = sign = NULL; 
     constraintFromIndex = NULL;
   }
+  virtual ~constraintSolver(void);
 
-  int composeMatrices(const vector &TmV);  
-  int computeBilateralForces(void);
-  int computeImpulse(void);
-  int computeConsistencyImpulse(void);
-  double computeNullspaceFStep(ptrList &U);
-  int applyImpulse(void);
-  int computeForces(ptrList *bconstraints,
-		    ptrList *uconstraints,
-		    const vector &TmV,
-		    int &appliedImpulse);
-  int computeForcesIter(ptrList *bconstraints,
+  virtual int composeMatrices(const vector &TmV);  
+  virtual int computeBilateralForces(void);
+  virtual int computeImpulse(void);
+  virtual int computeConsistencyImpulse(void);
+  virtual double computeNullspaceFStep(ptrList &U);
+  virtual int applyImpulse(void);
+  virtual int computeForces(ptrList *bconstraints,
+			    ptrList *uconstraints,
+			    const vector &TmV,
+			    int &appliedImpulse);
+  virtual int computeForcesIter(ptrList *bconstraints,
 			ptrList *uconstraints,
 			const vector &TmV,
 			int &appliedImpulse);
 
-  int driveToZero(ptrList &U, int &gaveUp);
-  void computeAf(ptrList &D);
-  int computeFDirection(ptrList &U);
-  double maxStep(ptrList &U, int &limitIndex, int &limited);
+  virtual int driveToZero(ptrList &U, int &gaveUp);
+  virtual void computeAf(ptrList &D);
+  virtual int computeFDirection(ptrList &U);
+  virtual double maxStep(ptrList &U, int &limitIndex, int &limited);
 
-  constraint *getConstraint(int i) {
+  virtual constraint *getConstraint(int i) {
     return (constraint *)(constraints.list[i]);
   }
-  int numConstraints(void) { return constraints.n; }
+  virtual int numConstraints(void) { return constraints.n; }
   
 };
 
