@@ -1,6 +1,8 @@
 char evalType[80] = "evaluator";
 
 int lowDetailTubeNumSides = 16;
+int useFeatherstone = 0;
+int useFeatherstoneConstraints = 0;
 int addJointLimitConstraints = 1;
 int addStaticJointFriction = 0;
 int addDynamicJointFriction = 1;

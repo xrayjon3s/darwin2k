@@ -104,4 +104,4 @@ char terrainFilename[80] = "randTerrain2";
 #component2
 char class[80] = "glDisplayHook";
 char label[80] = "masterDisplay";
-int enabled = 0;
+int enabled = 1;
