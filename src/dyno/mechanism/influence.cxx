@@ -172,7 +172,8 @@ int compliantContactForce::apply(void) {
   triple t = l->T(bodyPt);
   double disp = (t - worldPt)*n;
   double f = (-kp)*disp;
-  triple vc = l->Tdot(worldPt);
+  //triple vc = l->Tdot(worldPt);
+  triple vc = l->Tdot(bodyPt);
   double v = vc * n;
   triple vp = vc - v*n;
   double kvLim = v < 0 ? fabs(f) : 0.1*fabs(f);
