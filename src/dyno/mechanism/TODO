@@ -1,8 +1,7 @@
-- make Ts, Vs, Ms, etc point to M, etc, in the same way as systemVel and
- systemAcc, and use a separate flag to indicate whether they're allocated.
-  - track changes when adding/removing child mechs
-- fix core dump when system has 0 dofs 
-
+- when finding legal time step, call checkViolations() immediately after
+setting state
+  - can we just treat the final derivative from RK4 as stateDot, and then
+    search with (origState + dt*stateDot) for legal state?
 ----------------------------------------------------------------------
 solver stuff
 - ds->update() gets called every sim update
@@ -11,6 +10,7 @@ solver stuff
   - can return a flag indicating if some important thing changed
 - save dt and then restore when taking a time step to reach
   ds's deadline
+
 
 ----------------------------------------------------------------------
 mechanism

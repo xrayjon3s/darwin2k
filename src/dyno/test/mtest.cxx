@@ -110,15 +110,15 @@ int test5(void) {
   as1->getConnector(1)->rotate(tmatrix::y, M_PI);
   as1->getConnector(1)->rotate(tmatrix::z, M_PI/2);
   new connection(as1->getConnector(1), as2->getConnector(0), 0, error);
-  as1->merge(as2);
-  delete as2;
+  as2->getConnector(1)->rotate(tmatrix::y, M_PI);
+  as2->getConnector(1)->rotate(tmatrix::z, M_PI/2);
+  new connection(as2->getConnector(1), as3->getConnector(0), 1, error);
 
-  as1->getConnector(0)->rotate(tmatrix::y, M_PI);
-  as1->getConnector(0)->rotate(tmatrix::z, M_PI/2);
-  new connection(as1->getConnector(0), as3->getConnector(0), 0, error);
+  as1->merge(as2);
   as1->merge(as3);
-  delete as3;
   
+  delete as2;
+  delete as3;
 
   if ((m = as1->connectParts(baseType, SO_DEBUG))) {
     m->setPoseFromJoints(initQ, initPos);

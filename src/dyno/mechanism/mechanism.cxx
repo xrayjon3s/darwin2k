@@ -50,6 +50,7 @@ mechanism::mechanism(void) {
   constraintDOFs = 0;
   verboseLevel = SO_WARNINGS;
   baseType = FIXED_BASE;
+  systemVarsAllocated = 0;
 
   systemVel = NULL;
   systemAcc = NULL;
@@ -662,8 +663,45 @@ int mechanism::allocateMatrices(void) {
     if (systemVel) systemVel->resize(systemDOFs);
     else systemVel = new vector(systemDOFs);
 
-    if (systemAcc) systemAcc->resize(systemDOFs);
-    else systemAcc = new vector(systemDOFs);
+    if (numChildren() > 0) {
+      // need to allocate Ms, Ts, etc.
+
+      if (systemVarsAllocated) {
+
+	// already allocated system variables; just resize
+#if DYNO_USE_CHECKS	
+	if (!systemAcc || !Ms || !Ts || !Vs || !Minvs) {
+	  logError("mechanism::allocateMatrices");
+	  logPrintf("  systemVarsAllocated is 1, but some system\n");
+	  logPrintf("  variables are NULL:\n");
+	  logPrintf("  systemAcc = %p\n", systemAcc);
+	  logPrintf("  Ms = %p Ts = %p Vs = %p Minvs = %p",
+		    Ms, Ts, Vs, Minvs);
+	  return 0;
+	}
+#endif
+	Ms->resize(systemDOFs, systemDOFs);
+	Minvs->resize(systemDOFs, systemDOFs);
+	Vs->resize(systemDOFs);
+	Ts->resize(systemDOFs);
+	systemAcc->resize(systemDOFs);
+      } else {
+	// haven't allocated them yet; do it now
+	Ms = new matrix(systemDOFs, systemDOFs);
+	Minvs = new matrix(systemDOFs, systemDOFs);
+	Vs = new vector(systemDOFs);
+	Ts = new vector(systemDOFs);
+	systemAcc = new vector(systemDOFs);
+      }
+      systemVarsAllocated = 1;
+    } else {
+      // no children; just set pointers appropriately
+      Ms = &M;
+      Minvs = &Minv;
+      Ts = &T;
+      Vs = &V;
+      systemAcc = &acc;
+    }
   }
 
   if (!parent && constraintDOFs > 0) {
@@ -678,24 +716,6 @@ int mechanism::allocateMatrices(void) {
 
     if (Vc) Vc->resize(constraintDOFs);
     else Vc = new vector(constraintDOFs);
-  }
-
-  if (numChildren() > 0) {
-    if (constraintDOFs > 0) {
-      // resize constraint matrices later
-      dynamicsDirty = -1;
-    }
-    if (Ms) Ms->resize(systemDOFs, systemDOFs);
-    else Ms = new matrix(systemDOFs, systemDOFs);
-
-    if (Minvs) Minvs->resize(systemDOFs, systemDOFs);
-    else Minvs = new matrix(systemDOFs, systemDOFs);
-
-    if (Vs) Vs->resize(systemDOFs);
-    else Vs = new vector(systemDOFs);
-
-    if (Ts) Ts->resize(systemDOFs);
-    else Ts = new vector(systemDOFs);
   }
 
   for (i = 0; i < numChildren(); i++) {
@@ -714,16 +734,19 @@ int mechanism::allocateMatrices(void) {
 //////////////////////////////////////////////////////////////////////
 int mechanism::freeMatrices(void) {
   if (systemVel && !parent) delete systemVel;
-  if (systemAcc && !parent) delete systemAcc;
-  if (Mc) delete Mc;
-  if (Ec) delete Ec;
-  if (Vc) delete Vc;
-  if (accF) delete accF;
-
-  if (Ms) delete Ms;
-  if (Minvs) delete Minvs;
-  if (Vs) delete Vs;
-  if (Ts) delete Ts;
+  if (systemVarsAllocated) {
+    if (systemAcc) delete systemAcc;
+    if (Ms) delete Ms;
+    if (Minvs) delete Minvs;
+    if (Vs) delete Vs;
+    if (Ts) delete Ts;
+  }
+  if (!parent) {
+    if (Mc) delete Mc;
+    if (Ec) delete Ec;
+    if (Vc) delete Vc;
+    if (accF) delete accF;
+  }
 
   Mc = Ec = Ms = Minvs = NULL;
   Vc = accF = Ts = NULL;
@@ -943,13 +966,8 @@ int mechanism::updateAfterImpulse(vector *TmV) {
   retval &= evaluateEquations(1);
 
   if (TmV) {
-    if (numChildren() > 0) {
-      *TmV = *Ts - *Vs;
-      *systemAcc = *Minvs * (*TmV);
-    } else {
-      *TmV = T - V;
-      *systemAcc = Minv * (*TmV);
-    }
+    *TmV = *Ts - *Vs;
+    *systemAcc = *Minvs * (*TmV);
   }
 
   return retval;
@@ -1221,7 +1239,12 @@ int mechanism::evaluateEquations(int onlyConst) {
     }
   }
 
-  if (M.nrows() != numDOFs || M.ncols() != numDOFs || !systemAcc) {
+  // we need to fill out the M and V matrices; make sure they're
+  // allocated.  Note that this function is called for parent
+  // and child mechanisms, and they all put their data into their
+  // respective M matrices rather than into the parent's Ms matrix
+  if (M.nrows() != numDOFs || M.ncols() != numDOFs || 
+      !Ms || (numChildren() > 0 && !systemVarsAllocated)) {
     allocateMatrices();
   }
 
@@ -1274,6 +1297,25 @@ int mechanism::evaluateEquations(int onlyConst) {
     }
   }
 
+  for (i = 0; i < numBConstraints(); i++) {
+    if (!getBConstraint(i)->eval(onlyConst)) {
+      logError("mechanism::evaluateEquations");
+      logPrintf("  bconstraint %d (%p, %s)\n", i, 
+		getBConstraint(i),
+		getBConstraint(i)->className());
+      return 0;
+    }
+  }
+  for (i = 0; i < numUConstraints(); i++) {
+    if (!getUConstraint(i)->eval(onlyConst)) {
+      logError("mechanism::evaluateEquations");
+      logPrintf("  bconstraint %d (%p, %s)\n", i, 
+		getUConstraint(i),
+		getUConstraint(i)->className());
+      return 0;
+    }
+  }
+
   if (dynamicVerboseLevel >= SO_ULTRASPEW) {
     printDynamics(0);
     printDynamics(1);
@@ -1322,7 +1364,8 @@ int mechanism::evaluateEquations(int onlyConst) {
     PRINT_VECTOR(V);
   }
 
-  if (Ms) {
+  if (numChildren() > 0) {
+    // fill in Ms & Vs from parent & child mechs
     if (!onlyConst) Ms->setBlock(M, 0, 0);
     Vs->setSlice(V, 0);
     for (i = 0; i < numChildren(); i++) {
@@ -1392,23 +1435,6 @@ int mechanism::computeAccelerationFromTorque(double *state,
   if (dynamicVerboseLevel >= SO_DEBUG) {
     logPrintf("in mechanism::computeAccelerationFromTorque\n");
   }
-  if (numChildren() == 0) {
-    TmV = T - V;
-  } else {
-    // compose Ts
-    
-    Ts->setSlice(T, 0);
-    start = numDOFs;
-    
-    for (i = 0; i < numChildren(); i++) {
-      mechanism *child = getChild(i);
-      Ts->setSlice(child->T, start);
-      start += child->numDOFs;
-    }
-    
-    TmV = *Ts - *Vs;
-  }  
-
 #if DYNO_USE_CHECKS
   if (parent) {
     logError("mechanism::computeAccelerationFromTorque");
@@ -1444,10 +1470,23 @@ int mechanism::computeAccelerationFromTorque(double *state,
   }
   
   if (numChildren() == 0) {
-    Ms = &M;
-    Minvs = &Minv;
     lockedS = locked;
   }
+
+  if (numChildren() > 0) {
+    // compose Ts
+    
+    Ts->setSlice(T, 0);
+    start = numDOFs;
+    
+    for (i = 0; i < numChildren(); i++) {
+      mechanism *child = getChild(i);
+      Ts->setSlice(child->T, start);
+      start += child->numDOFs;
+    }
+    
+  }  
+  TmV = *Ts - *Vs;
 
   if (constraintDOFs > 0 && !applyUConstraints) {
     if (doSVD2(*Ms, *Mc, *Ec, *accF, TmV, -*Vc, lockedS) == -1) {
@@ -1481,16 +1520,10 @@ int mechanism::computeAccelerationFromTorque(double *state,
       logError("mechanism::computeAccelerationFromTorque");
       logPrintf("  singular mass matrix!\n");
       PRINT_MATRIX(*Ms);
-      retval = 0;
+      return 0;
     }
   }
-  if (!retval) {
-    if (numChildren() == 0) {
-      Minvs = Ms = NULL;
-      Ts = Vs = NULL;
-    }
-    return 0;
-  }
+
   if (applyUConstraints) {
     if (!inverseIsCurrent) {
       if (inverse(*Minvs, *Ms, locked)) {
@@ -1583,13 +1616,6 @@ int mechanism::computeAccelerationFromTorque(double *state,
   }
 #endif
   if (Minvs != &Minv) inverseIsCurrent = 0;
-
-  if (numChildren() == 0) {
-    // reset these to NULL, since they haven't actually been allocated
-    Minvs = Ms = NULL;
-    Vs = NULL;
-    lockedS = NULL;
-  }
 
   return retval;
 }

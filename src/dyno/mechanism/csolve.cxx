@@ -336,7 +336,7 @@ int constraintSolver::composeMatrices(const vector &TmV) {
     }
     if (verboseLevel >= SO_ULTRASPEW) {
       PRINT_MATRIX(c->Jc);
-      vector ba = c->Jc*(mech->acc);
+      vector ba = c->Jc*((*mech->systemAcc));
       PRINT_VECTOR(ba);
     }
   }
@@ -367,7 +367,7 @@ int constraintSolver::composeMatrices(const vector &TmV) {
 	logPrintf("bilateral constraint %s (%d)\n", c->className(), i);
 	/*
 	PRINT_MATRIX(c->Jc);
-	PRINT_VECTOR(mech->accF);
+	PRINT_VECTOR(*mech->accF);
 	PRINT_VECTOR(f);
 	*/
       }
@@ -1951,7 +1951,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
 	}
       }
     }
-    //PRINT_VECTOR(cc);
+    if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(cc);
   }
 
   ////////////////////////////////////////
@@ -2056,7 +2056,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("before:\n");
-    PRINT_VECTOR(mech->acc);
+    PRINT_VECTOR((*mech->systemAcc));
     PRINT_VECTOR(dT);
   }
 
@@ -2081,12 +2081,12 @@ int constraintSolver::computeForces(ptrList *bconstraints,
   }
   if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(*mech->Minvs*dT);
 
-  mech->acc += *mech->Minvs*dT;
+  *(mech->systemAcc) += *mech->Minvs*dT;
   
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("after adding dT\n");
-    PRINT_VECTOR(mech->acc);
-    a = Jc*(mech->acc) + bc;
+    PRINT_VECTOR(*mech->systemAcc);
+    a = Jc*(*mech->systemAcc) + bc;
     logPrintf("a: "); PRINT_VECTOR(a);
   }
   return 1;
@@ -2294,7 +2294,7 @@ int constraintSolver::computeForcesIter(ptrList *bconstraints,
 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("before:\n");
-    PRINT_VECTOR(mech->acc);
+    PRINT_VECTOR((*mech->systemAcc));
     PRINT_VECTOR(dT);
   }
 
@@ -2316,12 +2316,12 @@ int constraintSolver::computeForcesIter(ptrList *bconstraints,
   }
   if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(*mech->Minvs*dT);
 
-  mech->acc += *mech->Minvs*dT;
+  *mech->systemAcc += *mech->Minvs*dT;
   
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("after adding dT\n");
-    PRINT_VECTOR(mech->acc);
-    a = Jc*mech->acc + bc;
+    PRINT_VECTOR(*mech->systemAcc);
+    a = Jc*(*mech->systemAcc) + bc;
     logPrintf("a: "); PRINT_VECTOR(a);
   }
   return 1;

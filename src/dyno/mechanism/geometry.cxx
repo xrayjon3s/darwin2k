@@ -485,8 +485,8 @@ assembly *makeElbowJoint(synObject *owner, double w, double h, double l,
     return NULL;
   }
   jt->limits[0] = 1;
-  jt->max(0) = 2*M_PI/3.0;
-  jt->min(0) = -2*M_PI/3.0;
+  jt->max(0) = M_PI/2.0;
+  jt->min(0) = -M_PI/2.0;
   
   as->addPart(p1);
   as->addPart(p2);

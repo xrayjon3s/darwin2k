@@ -454,7 +454,9 @@ limitConstraint::limitConstraint(joint *Jt, int Jdim) {
   resizeJacobian();
 
   tol = 0;
-  tol = (jt->max(jdim) - jt->min(jdim))*1e-4;
+  tol = (jt->max(jdim) - jt->min(jdim))*5e-4;
+  if (tol < 1e-4) tol = 5e-4;
+  active = 0;
 }
 
 void limitConstraint::print(int printVal) {
@@ -468,13 +470,13 @@ int limitConstraint::eval(int onlyConst) {
 
   // first, figure out if the constraint is active, and if so, the
   // direction in which the constraint force should act
-  if (jt->pos(jdim) <= jt->min(jdim)) {
+  if (jt->pos(jdim) <= jt->min(jdim) + tol) {
     // need +ve constraint force
     active = 1;
     sense = 1;
     C(0) = jt->pos(jdim) - jt->min(jdim);
     Cdot(0) = jt->vel(jdim);
-  } else if (jt->pos(jdim) >= jt->max(jdim)) {
+  } else if (jt->pos(jdim) >= jt->max(jdim) - tol) {
     // need -ve constraint force
     active = 1;
     sense = -1;
@@ -490,8 +492,9 @@ int limitConstraint::eval(int onlyConst) {
   // and all others are zero.
   if (active) { 
     if (verboseLevel >= SO_DEBUG) {
-      logPrintf("jt->pos(jdim): %.8f (min = %.8f max = %.8f)\n",
-		jt->pos(jdim), jt->min(jdim), jt->max(jdim));
+      logPrintf("jt%d->pos(%d): %.6f (min = %.6f max = %.6f)\n",
+		jt->idx, 
+		jdim, jt->pos(jdim), jt->min(jdim), jt->max(jdim));
       logPrintf("----active: %d sense = %d----\n", active, sense);
     }
     coef(gindex+1) = sense;
@@ -503,6 +506,12 @@ int limitConstraint::eval(int onlyConst) {
 int limitConstraint::violated(void) {
   if (jt->pos(jdim) > jt->max(jdim) + tol ||
       jt->pos(jdim) < jt->min(jdim) - tol) {
+    if (constraintVerboseLevel >= SO_INFO) {
+      logPrintf("limitConstraint %d violated:  tol = %g\n", jt->idx, tol);
+      logPrintf(" jt->pos(%d) = %.3f jt->min(%d) = %.3f jt->max(%d) = %.3f\n",
+		jdim, jt->pos(jdim), jdim, jt->min(jdim), jdim,
+		jt->max(jdim));
+    }
     return -1;
   }
   if (jt->pos(jdim) > jt->min(jdim) + tol &&
@@ -1710,6 +1719,7 @@ int addJointConstraints(mechanism *m, ptrList &jointConstraints) {
     joint *jt = m->getJoint(i);
     for (j = 0; j < jt->dim(); j++) {
       limitConstraint *jlc = new limitConstraint(jt, j);
+      jlc->verboseLevel = constraintVerboseLevel;
 
       if (!jlc->addToSystem()) {
 	logError("mechanism::addJointConstraints");

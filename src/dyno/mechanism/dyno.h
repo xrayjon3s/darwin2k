@@ -611,6 +611,7 @@ public:
   int dynamicsDirty;
   int dynamicsFlagsDirty;
   int inverseIsCurrent;
+  int systemVarsAllocated;
 
   mechanism *parent;     // parent mechanism, if any
   link *root;
@@ -809,8 +810,6 @@ public:
 
   double currentTime;
 
-  vector Tcmd;
-  vector acc;
   triple gravity;
 
   ptrList mechs;

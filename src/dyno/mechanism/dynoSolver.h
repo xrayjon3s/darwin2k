@@ -35,7 +35,7 @@ protected:
     maxSteps = 20;
     maxDt = 0.03;
     lastDt = 0.003;
-    minDt = 0.001;
+    minDt = 0.0001;
     useDynamics = 0;
     newState = &state1;
     origState = &state2;

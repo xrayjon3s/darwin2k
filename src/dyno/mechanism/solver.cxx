@@ -188,7 +188,7 @@ int dynoSolver::setState(vector &NewState, int &violated) {
   violated = 0;
 
   ds->setState(NewState.elem());
-  if (verboseLevel >= SO_DEBUG) {
+  if (verboseLevel >= SO_ULTRASPEW) {
     logPrintf("dynoSolver: setting state:\n");
     PRINT_VECTOR(NewState);
   }
@@ -200,7 +200,7 @@ int dynoSolver::setState(vector &NewState, int &violated) {
   } 
   if (violated < 0 && !ignoreViolations) return 1;
 
-  if (violated == 0) {
+  if (violated != -1) {
     violated = ds->checkViolations();
   }
 
@@ -308,14 +308,15 @@ double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
   int restart;
 
   tempDt = (smallDt + bigDt)/2;
+  stateDot = (*newState - *origState)/bigDt;
   do {
     tempDt = (smallDt+bigDt)/2;
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("findLegal: %.4f [%.4f %.4f]\n", tempDt, smallDt, bigDt);
     }
 
-    if (!useOldDeriv) setState(*origState, violated);
-    else violated = 0;
+    setState(*origState, violated);
+
     if (violated < 0) {
       // original state has state violations; ignore violations until
       // there aren't any
@@ -339,22 +340,24 @@ double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
       useOldDeriv = 0;
     }
 
-    stepForward(tempDt, restart, violated);
+    *newState = *origState + stateDot*tempDt;
+    setState(*newState, violated);
+    //stepForward(tempDt, restart, violated);
     
     if (verboseLevel >= SO_DEBUG) {
-      logPrintf("  tempDt after stepForward = %.4f\n", tempDt);
+      logPrintf("  findLegal: tempDt after stepForward = %.4f\n", tempDt);
     }
 
     if (violated == 0) {
       // right on the edge; stop here
       if (verboseLevel >= SO_INFO) {
-	logPrintf("--Legal dt: %.4f\n", tempDt);
+	logPrintf("** found legal dt: %.4f\n", tempDt);
       }
       return tempDt;
     }
 
     if (verboseLevel >= SO_DEBUG) {
-      logPrintf("  violated = %d\n", violated);
+      logPrintf("  findLegal: violated = %d\n", violated);
     }
     if (restart) {
       // an impulse was required; thus, at least one constraint was
@@ -477,7 +480,8 @@ double dynoSolver::adaptiveStep(double dt) {
       // also restore lastDt to previous value
       lastDt = smallDt*2;
       useOldDeriv = 0;
-      if (verboseLevel >= SO_INFO) logPrintf("--restart--\n");
+      if (verboseLevel >= SO_INFO) logPrintf("--restart--: violated = %d\n",
+					     violated);
     } else getBodyVector(ds, errorVec1);
 
     if (verboseLevel >= SO_ULTRASPEW) logPrintf("  small step\n");
@@ -507,6 +511,10 @@ double dynoSolver::adaptiveStep(double dt) {
     if (violated < 0) {
       // some constraints have been violated by this step,
       // zero-crossings that need to be found.
+      if (verboseLevel >= SO_DEBUG) {
+	logPrintf("violated = %d  useOldDeriv = %d origViolated = %d\n",
+		  violated, useOldDeriv, origViolated);
+      }
       useOldDeriv = restart ? 0 : USE_OLD_DERIV;
       violated = origViolated;
       smallDt = findLegalTimeStep(smallDt, violated);
@@ -855,3 +863,107 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
   return 1;
 }
 
+#if 0
+
+// NOTE: this code is more similar to the old Darwin2K code. I'm leaving
+// it in here in case we need to revert to it.
+
+//////////////////////////////////////////////////////////////////////
+//
+// double dynoSolver::findLegalTimeStep(double bigDt, int violated) - 
+//   tries to find a time step that doesn't violate any constraints or 
+//   cause sign changes in velocities 
+//
+//////////////////////////////////////////////////////////////////////
+double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
+  double smallDt = minDt;
+  double tempDt;
+  int restart;
+
+  tempDt = (smallDt + bigDt)/2;
+  do {
+    tempDt = (smallDt+bigDt)/2;
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("findLegal: %.4f [%.4f %.4f]\n", tempDt, smallDt, bigDt);
+    }
+
+#if 0
+    if (!useOldDeriv) setState(*origState, violated);
+    else violated = 0;
+#endif
+    setState(*origState, violated);
+    if (violated < 0) {
+      // original state has state violations; ignore violations until
+      // there aren't any
+      ignoreViolations = 1;
+
+      if (verboseLevel >= SO_DEBUG) {
+	logPrintf("findLegal: starting state has violations; bailing\n");
+      }
+
+      // setState(*newState, violated);
+      // return bigDt;
+      stepForward(tempDt, restart, violated);
+      return tempDt;
+    }
+
+    if (computeCommand && ds->commandUsesDt()) {
+      // we're computing a command this time step, and the controller	
+      // needs to know dt to compute the command.  thus, we can't
+      // use old derivative information, which will change with the
+      // command
+      useOldDeriv = 0;
+    }
+
+    stepForward(tempDt, restart, violated);
+    
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("  findLegal: tempDt after stepForward = %.4f\n", tempDt);
+    }
+
+    if (violated == 0) {
+      // right on the edge; stop here
+      if (verboseLevel >= SO_INFO) {
+	logPrintf("** found legal dt: %.4f\n", tempDt);
+      }
+      return tempDt;
+    }
+
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("  findLegal: violated = %d\n", violated);
+    }
+    if (restart) {
+      // an impulse was required; thus, at least one constraint was
+      // active or on the edge, and tempDt is an upper bound. So, assign
+      // it to bigDt
+      if (tempDt/bigDt < 0.9) {
+	// stepForward did actually stop early
+	bigDt = tempDt;
+
+	if (verboseLevel >= SO_DEBUG) {
+	  logPrintf("  [restart] bigDt <-- %.4f\n", tempDt);
+	}
+	continue;
+      }
+    }
+    if (violated == 1) {
+      // need to increase time step
+      smallDt = tempDt;
+      if (verboseLevel >= SO_DEBUG) {
+	logPrintf("  [1] smallDt <-- %.4f\n", smallDt);
+      }
+    } else {
+      // violated == -1; need to decrease time step
+      bigDt = tempDt;
+      if (verboseLevel >= SO_DEBUG) {
+	logPrintf("  [-1] bigDt <-- %.4f\n", bigDt);
+      }
+    }
+  } while (bigDt-smallDt > minDt);
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("--Legal dt: %.4f  [end of loop]\n", tempDt);
+  }
+  return tempDt;
+}
+
+#endif

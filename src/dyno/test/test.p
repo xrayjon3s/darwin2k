@@ -1,21 +1,21 @@
-int whichTest = 1;
+int whichTest = 3;
 
 double dt = 0.03;
-int testSize = 2;
+int testSize = 1;
 int useDisplay = 1;
 int solverVerboseLevel = 0;
 int dsVerboseLevel = 0;
 int mechVerboseLevel = 0;
 int dynamicVerboseLevel = 0;
 int svalVerboseLevel = 0;
-int constraintVerboseLevel = 5;
+int constraintVerboseLevel = 0;
 int freeBase = 0;
 double gravityX = 0;
 double gravityY = 0;
 double gravityZ = -9.8;
-double initQR = 0.8;
-double initQI = -0.3;
-double initQJ = -0.3;
+double initQR = 8;
+double initQI = 3;
+double initQJ = 3;
 double initQK = 0;
 int addJointLimits = 1;
 
@@ -25,8 +25,8 @@ double springAnchorX = 2.5;
 double springAnchorY = 2.5;
 double springAnchorZ = 4.0;
 double restLength = 2;
-double kp = 3000;
-double kv = 1000;
+double kp = 300;
+double kv = 100;
 
 #dynoGLDisplay
 int drawWorldAxes = 1;
