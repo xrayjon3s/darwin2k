@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: serialChain.cxx,v 1.3 2003/01/08 23:49:05 xrayjones Exp $
+//   $Id: serialChain.cxx,v 1.4 2003/01/16 20:17:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: serialChain.cxx,v $
+//   Revision 1.4  2003/01/16 20:17:23  xrayjones
+//   turned off printing of joint torques
+//
 //   Revision 1.3  2003/01/08 23:49:05  xrayjones
 //   re-enabled torque computation for kinematic sim
 //
@@ -237,7 +240,7 @@ void serialChain::computeTorque(const triple &baseAcceleration,
   propagateForces(childForce, childTorque);
 }
 
-#define PRINT_TORQUES 1
+#define PRINT_TORQUES 0
 
 void serialChain::propagateVelocities(const triple &baseAcceleration,
 				      const triple &baseOmega,
