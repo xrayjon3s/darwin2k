@@ -400,10 +400,20 @@ mechanism *assembly::connectAndAddParts(void) {
     mech->setRoot(root->l);
   } else {
     logWarning("assembly::connectAndAddParts");
-    logPrintf("  assembly's root not set.\n");
+    logPrintf("  assembly's root not set\n");
     for (i = 0; i < parts->n; i++) {
       p = getPart(i);
       if (p->root == p) root = p;
+    }
+    if (root) {
+      mech->findRoot();
+      mech->setRoot(root->l);
+    } else {
+      logError("assembly::connectAndAddParts");
+      logPrintf("  unable to find assembly's root!\n");
+      fflush(logFP);
+      delete mech;
+      return NULL;
     }
   }
 
@@ -414,7 +424,7 @@ mechanism *assembly::connectAndAddParts(void) {
 
 /////////////////////////////////////////////////////////////////////////////
 //
-//
+// void assembly::merge(assembly *other)
 //
 /////////////////////////////////////////////////////////////////////////////
 void assembly::merge(assembly *other) {

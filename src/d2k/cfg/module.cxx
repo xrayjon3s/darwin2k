@@ -393,6 +393,18 @@ const component *module::getComponent(int whichParam) {
       cptrList depComps;
       //logPrintf("%s components:\n", className());
 
+      if (!depTab->list) {
+	logError("module::getComponent");
+	logPrintf("  class %s's component dependency table has a null list.\n",
+		  className());
+	logPrintf("  Check to make sure the dependency table is being\n");
+	logPrintf("  initialized correctly (i.e. through \n");
+	logPrintf("  %s::initializeDependencyTable(), and by\n", className());
+	logPrintf("  supplying initializeDependencyTable in the\n");
+	logPrintf("  ADD_DB_TYPE macro.)\n");
+	fflush(logFP);
+	return NULL;
+      }
       for (i = 0; i < numParams() && i < context->numLists(); i++) {
 	if (context->getList(i)) {
 	  ptrList *dependencies = (ptrList *)depTab->list[i];

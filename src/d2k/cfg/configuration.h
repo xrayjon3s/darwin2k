@@ -969,7 +969,8 @@ void printComponents(configuration *cfg);
   temp = getComponent(num);\
   if (temp) name = *(type *)temp;\
   else {\
-    logPrintf("No "#type" components in %s::createGeometry()\n", className());\
+    logPrintf("No "#type" components in %s::createGeometry(), parameter %d\n",\
+	      className(), num);\
     errors++;\
   }
 

@@ -33,11 +33,13 @@ public:
   classInitFP initFunc;
   int index;
   int classID;
+  int typeInitialized;
 
   dbClassEntry(classNameFP name, classConstructorFP constructor,
 	       classInitFP init) {
     nameFunc = name; constructorCover = constructor; initFunc = init;
     index = -1;
+    typeInitialized = 0;
   }
 };
 
@@ -50,7 +52,6 @@ protected:
   int index;
 public:
   const char *objTypeName;
-  int initialized;
 
   dbClassList(const char *typeName);
   ~dbClassList(void);

@@ -36,7 +36,6 @@ dbClassList::dbClassList(const char *typeName) {
   strcpy(str, typeName);
   objTypeName = str;
   objList = new ptrList(20);
-  initialized = 0;
   currentObjectID = 0;
 }
 
@@ -74,6 +73,15 @@ synObject *dbClassList::createByName(const char *name, void *data) {
     // may share substrings, i.e. offroadChassis and offroadChassis4WS
 
     if (!strcmp(name, temp)) {
+      if (entry->initFunc && !entry->typeInitialized) {
+	if (!(*entry->initFunc)()) {
+	  logError("dbClassList::initTypes");
+	  logPrintf("%s class %s initialization returned 0.\n",
+		    objTypeName, (*entry->nameFunc)());
+	  return NULL;
+	} 
+	entry->typeInitialized = 1;
+      }
       synObject *o = (*(entry->constructorCover))();
       return o;
     }
@@ -89,12 +97,14 @@ int dbClassList::initTypes(void) {
 
   for (int i = 0; i < objList->n; i++) {
     dbClassEntry *entry = (dbClassEntry *)(objList->list[i]);
-    if (entry->initFunc) {
+    if (entry->initFunc && !entry->typeInitialized) {
       if (!(*entry->initFunc)()) {
 	logError("dbClassList::initTypes");
 	logPrintf("%s class %s initialization returned 0.\n",
 		  objTypeName, (*entry->nameFunc)());
 	numFailed++;
+      } else {
+	entry->typeInitialized = 1;
       }
     }
   }

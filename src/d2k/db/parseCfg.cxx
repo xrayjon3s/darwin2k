@@ -73,6 +73,8 @@ void resetTokenizer(char *string) {
 }
 
 int compareToken(const char *string, const char *token) {
+  if (!string && token ||
+      string && !token) return 1;
   return strncmp(string, token, strlen(token));
 }
 
@@ -118,7 +120,7 @@ char *findNextTokenAfterParen(void) {
 }
 
 int expectChar(char c, char *string) {
-  if (*string != c) {
+  if (!string || *string != c) {
     logPrintf("%s\n", string);
     logPrintf("Error: expected '%c' at line %d\n", c, lineNum);
     errorFlag++;
