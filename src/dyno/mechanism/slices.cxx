@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: slices.cxx,v 1.2 2002/02/21 17:02:24 xrayjones Exp $
+//   $Id: slices.cxx,v 1.3 2002/02/23 23:16:19 xrayjones Exp $
 //
 // Change history:
 //   $Log: slices.cxx,v $
+//   Revision 1.3  2002/02/23 23:16:19  xrayjones
+//   Got matrix slice stuff working
+//
 //   Revision 1.2  2002/02/21 17:02:24  xrayjones
 //   Adding stuff for featherston+constraints
 //
@@ -58,7 +61,7 @@ matrixSlice *matrixSlice::newMatrixSlice(int n, int c0) {
     slice->c0 = c0;
   } else {
     // need to allocate slice
-    matrixSlice *slice = newMatrixSlice(n, c0);
+    slice = new matrixSlice(n, c0);
     maxSlices++;
   }
 
@@ -88,7 +91,7 @@ matrixSlice *matrixSlice::newMatrixSlice(matrix *m, int c0) {
     slice->m = m;
   } else {
     // need to allocate slice
-    matrixSlice *slice = newMatrixSlice(m, c0);
+    slice = new matrixSlice(m, c0);
     maxSlices++;
   }
 
@@ -245,59 +248,68 @@ inline void mmultAccumC6(matrix &result, matrix &m1, matrix &m2) {
   }
 }
 
-void sparseColMatrix::addSlice(matrixSlice *slice) {
+int sparseColMatrix::addSlice(matrixSlice *slice) {
   if (!tail) {
-    // DEBUG
-    logPrintf("first slice: %d -> %d\n",
-	      slice->c0, slice->c0+slice->m->ncols()-1);
+    /*logPrintf("first slice: %d -> %d\n", 
+      slice->c0, slice->c0+slice->m->ncols()-1);*/
     head = tail = slice;
     ncols = slice->c0 + slice->m->ncols();
-  } else {
-    if (slice->c0 > ncols) {
-      // just tack it onto the end
-      tail->next = slice;
-      slice->prev = tail;
-      ncols = slice->c0 + slice->m->ncols();
-      logPrintf("new tail: %d -> %d\n",
-		slice->c0, slice->c0+slice->m->ncols()-1);
-    } else {
-      matrixSlice *s;
-      for (s = tail; s; s = s->prev) {
-	if (s->c0 == slice->c0) {
-	  // found the right block
-#if SLICE_DEBUG
-	  if (s->m->ncols() != slice->m->ncols()) {
-	    logError("sparseColMatrix::addSlice");
-	    logPrintf("  mismatches block sizes: %d vs %d\n",
-		      s->m->ncols(), slice->m->ncols());
-	    return;
-	  }
-#endif
-	  mAccumC6(*s->m, *slice->m);
-	} else if (s->c0 < slice->c0) {
-	  // too far; slice comes right after s
-	  // DEBUG
-	  logPrintf("found location: %d, after %d, before %d\n",
-		    s->c0, slice->c0, s->next ? s->next->c0 : -1);
-	  slice->next = s->next;
-	  slice->prev = s;
-	  if (slice->next) {
-	    slice->next->prev = slice;
-	  }
-	  s->next = slice;
-	  return;
-	} 
-      }
+    return 0;
+  } 
+    
+  if (slice->c0 >= ncols) {
+    // just tack it onto the end
+    tail->next = slice;
+    slice->prev = tail;
+    tail = slice;
+    ncols = slice->c0 + slice->m->ncols();
+    /*logPrintf("new tail: %d -> %d\n",
+      slice->c0, slice->c0+slice->m->ncols()-1);*/
+    return 0;
+  } 
 
-      // fell through; this must be the new head
+  matrixSlice *s;
+  for (s = tail; s; s = s->prev) {
+    if (s->c0 == slice->c0) {
+      // found the right block
+#if SLICE_DEBUG
+      if (s->m->ncols() != slice->m->ncols()) {
+	logError("sparseColMatrix::addSlice");
+	logPrintf("  mismatches block sizes: %d vs %d\n",
+		  s->m->ncols(), slice->m->ncols());
+	return 0;
+      }
+#endif			
+      mAccumC6(*s->m, *slice->m);
+      return 1;
+    } else if (s->c0 < slice->c0) {
+      // too far; slice comes right after s
       // DEBUG
-      logPrintf("added new head: %d->%d\n",
-		slice->c0, slice->c0+slice->m->ncols()-1);
-      slice->next = head;
-      head->prev = slice;
-      head = slice;
-    }
+      /*
+	logPrintf("found location: %d, after %d, before %d\n",
+	s->c0, slice->c0, s->next ? s->next->c0 : -1);
+      */
+      slice->next = s->next;
+      slice->prev = s;
+      if (slice->next) {
+	slice->next->prev = slice;
+      }
+      s->next = slice;
+      return 0;
+    } 
   }
+  
+  // fell through; this must be the new head
+  // DEBUG
+  /*
+    logPrintf("added new head: %d->%d\n",
+    slice->c0, slice->c0+slice->m->ncols()-1);
+  */
+  slice->next = head;
+  head->prev = slice;
+  head = slice;
+
+  return 0;
 }
 
 void sparseColMatrix::removeSlice(matrixSlice *slice) {
@@ -332,8 +344,7 @@ sparseColMatrix &sparseColMatrix::operator+=(sparseColMatrix &other) {
   p1 = head;
 
   // loop over other's blocks
-  for (o1 = other.head; o1 && p1; o1 = o1->next) {
-    // FIXME - probably not advancing p1 enough
+  for (o1 = other.head; o1 && p1; ) {
     if (o1->c0 == p1->c0) {
       // found matching block
 #if SPARSE_CHECKS
@@ -347,9 +358,10 @@ sparseColMatrix &sparseColMatrix::operator+=(sparseColMatrix &other) {
 #endif      
       mAccumC6(*p1->m, *o1->m);
       p1 = p1->next;
+      o1 = o1->next;
     } else if (o1->c0 < p1->c0) {
       // we haven't hit p1's block yet, so we need to add a new one
-      matrixSlice *newSlice = newMatrixSlice(o1->m->ncols());
+      matrixSlice *newSlice = newMatrixSlice(o1->m->ncols(), o1->c0);
       newSlice->next = p1;
       newSlice->prev = p1->prev;
       p1->prev = newSlice;
@@ -359,6 +371,7 @@ sparseColMatrix &sparseColMatrix::operator+=(sparseColMatrix &other) {
 	head = newSlice;
       }
       *newSlice->m = *o1->m;
+      o1 = o1->next;
     } else {
       // p1 comes before o1; don't need to do anything w/ this block, so 
       // advance p1
@@ -369,18 +382,20 @@ sparseColMatrix &sparseColMatrix::operator+=(sparseColMatrix &other) {
   if (o1) {
     // still have blocks of o1 left, but done w/ p1
     matrixSlice *newSlice;
-    matrixSlice *prevSlice = tail;
 
     for (; o1; o1 = o1->next) {
-      newSlice = newMatrixSlice(o1->m->ncols());
-      newSlice->prev = prevSlice;
-      if (prevSlice) {
-	prevSlice->next = newSlice;
+      newSlice = newMatrixSlice(o1->m->ncols(), o1->c0);
+      if (!head) head = newSlice;
+      newSlice->prev = tail;
+      if (tail) {
+	tail->next = newSlice;
       }
       *newSlice->m = *o1->m;
+      tail = newSlice;
     }
-    tail = newSlice;
   }
+
+  if (tail) ncols = tail->c0 + tail->m->ncols()-1;
 
   return *this;
 }
@@ -390,7 +405,7 @@ void mmult(sparseColMatrix &result, matrix &m, sparseColMatrix &sm) {
   matrixSlice *p1;
 
   for (p1 = sm.head; p1; p1 = p1->next) {
-    matrixSlice *newSlice = newMatrixSlice(p1->c0, p1->m->ncols());
+    matrixSlice *newSlice = newMatrixSlice(p1->m->ncols(), p1->c0);
     result.addSlice(newSlice);
     mmultC6(*newSlice->m, m, *p1->m);
   }
@@ -404,8 +419,7 @@ void mmultAccum(sparseColMatrix &result, matrix &m, sparseColMatrix &other) {
   p1 = result.head;
 
   // loop over other's blocks
-  for (o1 = other.head; o1 && p1; o1 = o1->next) {
-    // FIXME - probably not advancing p1 enough
+  for (o1 = other.head; o1 && p1; ) {
     if (o1->c0 == p1->c0) {
       // found matching block
 #if SPARSE_CHECKS
@@ -419,9 +433,10 @@ void mmultAccum(sparseColMatrix &result, matrix &m, sparseColMatrix &other) {
 #endif      
       mmultAccumC6(*p1->m, m, *o1->m);
       p1 = p1->next;
+      o1 = o1->next;
     } else if (o1->c0 < p1->c0) {
       // we haven't hit p1's block yet, so we need to add a new one
-      matrixSlice *newSlice = newMatrixSlice(o1->m->ncols());
+      matrixSlice *newSlice = newMatrixSlice(o1->m->ncols(), o1->c0);
       mmultC6(*newSlice->m, m, *o1->m);
       newSlice->next = p1;
       newSlice->prev = p1->prev;
@@ -431,7 +446,7 @@ void mmultAccum(sparseColMatrix &result, matrix &m, sparseColMatrix &other) {
       } else {
 	result.head = newSlice;
       }
-      *newSlice->m = *o1->m;
+      o1 = o1->next;
     } else {
       // p1 comes before o1; don't need to do anything w/ this block, so 
       // advance p1
@@ -442,20 +457,41 @@ void mmultAccum(sparseColMatrix &result, matrix &m, sparseColMatrix &other) {
   if (o1) {
     // still have blocks of o1 left, but done w/ p1
     matrixSlice *newSlice;
-    matrixSlice *prevSlice = result.tail;
 
     for (; o1; o1 = o1->next) {
-      newSlice = newMatrixSlice(o1->m->ncols());
-      newSlice->prev = prevSlice;
-      if (prevSlice) {
-	prevSlice->next = newSlice;
-      }
-      *newSlice->m = *o1->m;
+      newSlice = newMatrixSlice(o1->m->ncols(), o1->c0);
+      mmultC6(*newSlice->m, m, *o1->m);
+      newSlice->prev = result.tail;
+      if (result.tail) {
+	result.tail->next = newSlice;
+      } 
+      result.tail = newSlice;
     }
-    result.tail = newSlice;
+  }
+  if (result.tail) result.ncols = result.tail->c0 + result.tail->m->ncols()-1;
+}
+
+void sparseColMatrix::print(void) {
+  matrixSlice *slice;
+
+  printf("ncols: %d\n", ncols);
+  for (slice = head; slice; slice = slice->next) {
+    printf("columns %d - %d\n", slice->c0, slice->c0+slice->m->ncols()-1);
+    printMatrix(*slice->m);
+    printf("\n");
   }
 }
 
+void sparseColMatrix::expand(matrix &m, int maxCol) {
+  matrixSlice *slice;
 
+  m.resize(6, maxCol >= 0 ? maxCol : ncols);
+  m = 0;
+
+
+  for (slice = head; slice; slice = slice->next) {
+    m.setBlock(*slice->m, 0, slice->c0);
+  }
+}
 
 

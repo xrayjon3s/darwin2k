@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: slices.h,v 1.2 2002/02/21 17:02:24 xrayjones Exp $
+//   $Id: slices.h,v 1.3 2002/02/23 23:16:19 xrayjones Exp $
 //
 // Change history:
 //   $Log: slices.h,v $
+//   Revision 1.3  2002/02/23 23:16:19  xrayjones
+//   Got matrix slice stuff working
+//
 //   Revision 1.2  2002/02/21 17:02:24  xrayjones
 //   Adding stuff for featherston+constraints
 //
@@ -61,8 +64,8 @@ class matrixSlice {
   matrixSlice *next;
   matrixSlice *prev;
   static int maxSlices;
-
-  void operator delete(void *obj);
+  
+  inline void operator delete(void *obj);
 
   static ptrHash freeHash;
   static matrixSlice *newMatrixSlice(int n, int c0 = 0);
@@ -92,15 +95,26 @@ class sparseColMatrix {
   }
   ~sparseColMatrix(void);
 
-  void addSlice(matrixSlice *slice);
+  /** returns 1 if caller can delete slice; otherwise, 0 is returned
+   * and the sparseColMatrix will retain a pointer to slice, and free
+   * it later
+   */
+  int addSlice(matrixSlice *slice);
   void removeSlice(matrixSlice *slice);
   void clear(void);
   sparseColMatrix &operator+=(sparseColMatrix &other);
   sparseColMatrix &operator=(sparseColMatrix &other);
+
+  void print(void);
+  void expand(matrix &m, int maxCol = -1);
 };
 
-void mmMult(sparseColMatrix &result, matrix &m, sparseColMatrix &sm);
+void mmult(sparseColMatrix &result, matrix &m, sparseColMatrix &sm);
+void mmultAccum(sparseColMatrix &result, matrix &m, sparseColMatrix &other);
 inline void mvMult(vector &result, sparseColMatrix &sm, vector &v);
 inline void mAccumC6(matrix &result, matrix &m);
 inline void mmultAccumC6(matrix &result, matrix &m1, matrix &m2);
+
+#define PRINT_SMATRIX(m) {logPrintf("%s: \n", #m); m.print(); logPrintf("\n");}
+
 #endif /* INCslices_h */

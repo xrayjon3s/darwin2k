@@ -1440,9 +1440,8 @@ int dynoTimer::reschedule(double newDt) {
   return 1;
 }
 
-
 void dynoCleanup(void) {
   iTri::deleteFreeList();
   intersection::deleteFreeList();
-  //matrixSlice::deleteFreeList();  //TEMP
+  matrixSlice::deleteFreeList();
 }

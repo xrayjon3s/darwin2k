@@ -33,7 +33,7 @@ d2kinclude_HEADERS = \
 	dynoUser.h\
 	dynoCollision.h\
 	intersect.h\
-	slices.h\
+        slices.h\
 	patch.h
 noinst_HEADERS = dynoLocal.h 
 

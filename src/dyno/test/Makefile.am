@@ -1,12 +1,12 @@
 if D2KXFORMS
 DYNTESTPROGS = mtestGL 
 else
-DYNTESTPROGS =
+DYNTESTPROGS = 
 endif
 
 CXXFLAGS = -g
 
-bin_PROGRAMS = mtest $(DYNTESTPROGS)
+bin_PROGRAMS =	dtest mtest $(DYNTESTPROGS)
 bin_SCRIPTS = dyno-demos
 
 BASELIBS = \
@@ -30,6 +30,10 @@ mtestGL_LDADD   = -ldynoGLDisp $(STDGLLIBS) $(BASELIBS) @LIBDL@
 mtest_SOURCES = mtest.cxx
 mtest_LDFLAGS = -export-dynamic
 mtest_LDADD = $(BASELIBS) -lm
+
+dtest_SOURCES	=	dtest.cxx
+dtest_LDFLAGS	=	-export-dynamic
+dtest_LDADD	=	$(BASELIBS) -lm
 
 INCLUDES = $(D2K_FORMS_CPPFLAGS) \
  -I$(top_srcdir)/src/ddcore/misc/ \

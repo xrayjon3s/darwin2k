@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: link.cxx,v 1.38 2002/02/21 17:02:23 xrayjones Exp $
+//   $Id: link.cxx,v 1.39 2002/02/23 23:16:19 xrayjones Exp $
 //
 // Change history:
 //   $Log: link.cxx,v $
+//   Revision 1.39  2002/02/23 23:16:19  xrayjones
+//   Got matrix slice stuff working
+//
 //   Revision 1.38  2002/02/21 17:02:23  xrayjones
 //   Adding stuff for featherston+constraints
 //
@@ -54,7 +57,7 @@
 #include <dynoSvals.h>
 #include <dynoSvOps.h>
 #include <dynoConstraint.h>
-#include <slices.h> 
+#include <slices.h>
 
 DEFINE_CLASS_ID(link);
 DEFINE_ALLOCATION_LIST(linkForceRecord);
@@ -1147,6 +1150,15 @@ int link::computeDynamicsF(void) {
   for (i = 0; i < children->n; i++) {
     retval &= getChild(i)->computeDynamicsF();
   }
+#if 0
+  if (mech->constraintsActive) {
+    for (i = 0; i < constraints.n; i++) {
+      constraint *c = getConstraint(i);
+      if (!c->active) continue;
+      
+    }
+  }
+#endif
 
   if (mech->constraintsActive) {
     for (i = 0; i < constraints.n; i++) {

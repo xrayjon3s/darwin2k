@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dyno.h,v 1.82 2002/02/21 17:02:23 xrayjones Exp $
+//   $Id: dyno.h,v 1.83 2002/02/23 23:16:19 xrayjones Exp $
 //
 // Change history:
 //   $Log: dyno.h,v $
+//   Revision 1.83  2002/02/23 23:16:19  xrayjones
+//   Got matrix slice stuff working
+//
 //   Revision 1.82  2002/02/21 17:02:23  xrayjones
 //   Adding stuff for featherston+constraints
 //
@@ -74,12 +77,12 @@
 # include <synObject.h>
 # include <ptrList.h>
 # include <mathClasses.h>
-//# include <slices.h> //TEMP
+# include <slices.h>
 #else
 # include <darwin2k/synObject.h>
 # include <darwin2k/ptrList.h>
 # include <darwin2k/mathClasses.h>
-//# include <darwin2k/slices.h> //TEMP
+# include <darwin2k/slices.h>
 #endif
 
 #define DYNO_DEBUG 1
@@ -1088,8 +1091,8 @@ class link : public synObject {
   void updateParentTransform(void);
   void setOriginPose(tmatrix &m);
 
-  //sparseColMatrix Fc;  //TEMP
-  //sparseColMatrix H;
+  sparseColMatrix Fc;
+  sparseColMatrix H;
   vector sI;
   double sIs;
   vector Ic;
