@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: roverController2.cxx,v 1.6 2002/03/15 01:27:59 xrayjones Exp $
+//   $Id: roverController2.cxx,v 1.7 2002/04/22 18:06:55 xrayjones Exp $
 //
 // Change history:
 //   $Log: roverController2.cxx,v $
+//   Revision 1.7  2002/04/22 18:06:55  xrayjones
+//   Fixed bug in distToAngle and angleToDist
+//
 //   Revision 1.6  2002/03/15 01:27:59  xrayjones
 //   Updated rover stuff
 //
@@ -181,6 +184,10 @@ int roverController2::init(ptrList *Cfgs) {
   //
 
   for (i = 0; i < wheels.n; i++) {
+    if (i == 0) {
+      angleToDist = getWheel(i)->radius;
+      distToAngle = 1.0/angleToDist;
+    }
     if (steeringJts[i]) steeringCtrl[i] = ctrl(steeringJts[i]);
     if (driveJts[i]) driveCtrl[i] = ctrl(driveJts[i]);
 
