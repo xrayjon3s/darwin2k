@@ -3,14 +3,20 @@ char evalType[80] = "evaluator";
 int lowDetailTubeNumSides = 16;
 int addJointLimitConstraints = 0;
 int addStaticJointFriction = 0;
-int addDynamicJointFriction = 0;
+int addDynamicJointFriction = 1;
 int addRigidConstraint = 1;
 
+int componentVerboseLevel = 4;
 int constraintVerboseLevel = 1;
-int dynamicVerboseLevel = 1;
+int dynamicVerboseLevel = 3;
 int svdVerboseLevel = 1;
 
 double displayDt = 0.03; /* was 0.03 */
+
+double initR = 0.7071;
+double initI = 0.7071;
+double initJ = 0.0;
+double initK = 0.0;
 
 #synGLDisplay
 int useLowDetail = 1;
@@ -30,7 +36,7 @@ double fov = 70.0;
 
 
 #evaluator  
-int verboseLevel = 1;
+int verboseLevel = 3;
 int numComponents = 1;
 double maxRealtime = 120.0;
 double simTimeout = 90.0;  

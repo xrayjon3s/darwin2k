@@ -146,7 +146,10 @@ public:
     return lim.friction; \
   }\
   virtual double dynamicFriction(int dof, double vel) const { \
-    return lim.friction; \
+    if (fabs(vel) > jointGlobalVtol) {\
+      return copysign(lim.friction, vel);\
+    }\
+    return 0;\
   }
 
 #endif /* INCcomponents_h */

@@ -122,10 +122,18 @@ int parseGlobals(paramParser *p) {
   p->QGET_INT(dsolveBreakpoint);    
   
   p->QGET_DOUBLE(jointGlobalVtol);
-  p->QGET_INT(addDynamicJointFriction);
-  p->QGET_INT(addStaticJointFriction);
-  p->QGET_INT(addJointLimitConstraints);
-  p->QGET_INT(useKinematicFriction);
+  if (p->QGET_INT(addDynamicJointFriction)) {
+    logPrintf("addDynamicJointFriction = %d\n", addDynamicJointFriction);
+  }
+  if (p->QGET_INT(addStaticJointFriction)) {
+    logPrintf("addStaticJointFriction = %d\n", addStaticJointFriction);
+  }
+  if (p->QGET_INT(addJointLimitConstraints)) {
+    logPrintf("addJointLimitConstraints = %d\n", addJointLimitConstraints);
+  }
+  if (p->QGET_INT(useKinematicFriction)) {
+    logPrintf("useKinematicFriction = %d\n", useKinematicFriction);
+  }
 
   p->QGET_DOUBLE(MECHpartConnectionDist);
   p->QGET_DOUBLE(MECHmoduleConnectionDist);
