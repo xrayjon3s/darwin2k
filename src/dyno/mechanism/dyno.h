@@ -1527,6 +1527,12 @@ public:
   /// computes the inverse mass matrix for the entire system
   int computeSystemInverse(void);
 
+  /** updates link velocities and other velocity-dependent variables.
+   * Call this after explicitly setting any joint or base velocities
+   * to ensure that link velocities get updated. 
+   */
+  int setDynamicValues(void);
+
   //##############################
   // convenience functions
   //##############################
@@ -1597,7 +1603,6 @@ protected:
   int resizeEquations(int newSize);
   int freeEquations(void);
   int createEquations(void);
-  int setDynamicValues(void);
   int setDirtyFlags(void);
   int evaluateEquations(int onlyConst = 0, int setDynamicVals = 1);
   int updateAfterImpulse(vector *TmV);
@@ -2054,12 +2059,25 @@ public:
   /// indicates whether the object is active
   int active;
 
+  /** the number of doubles required for any state variables that must
+   * be saved or restored.  Normally, this is 0.  dynoObjects should
+   * not change their stateSize after being added to the dynamicSystem. 
+   */
+  int stateSize;
+
   /** constructor. */
   dynoObject(void) {
     active = 1;
     ds = NULL;
     objType = dynamicSystem::OBJECT;
+    stateSize = 0;
   }
+
+  /// copies stateSize doubles into 'state'
+  virtual int getState(double *state) { return 1; }
+
+  /// copies state info from the stateSize doubles in 'state'
+  virtual int setState(double *state) { return 1; }
 };
 
 //######################################################################

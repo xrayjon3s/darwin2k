@@ -31,6 +31,7 @@ DEFINE_CLASS_ID(midpoint);
 DEFINE_CLASS_ID(rungeKutta4);
 
 int USE_OLD_DERIV = 1;
+int USE_VEL_ERROR = 0;
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -57,9 +58,15 @@ static void getBodyVector(dynamicSystem *ds, vector &errorVec) {
 
     for (k = 0; k < mech->numLinks(); k++) {
       link *l = mech->getLink(k);
-      errorVec(j++) = l->x(0);
-      errorVec(j++) = l->x(1);
-      errorVec(j++) = l->x(2);
+      if (USE_VEL_ERROR) {
+	errorVec(j++) = l->v(0);
+	errorVec(j++) = l->v(1);
+	errorVec(j++) = l->v(2);
+      } else {
+	errorVec(j++) = l->x(0);
+	errorVec(j++) = l->x(1);
+	errorVec(j++) = l->x(2);
+      }
     }
   }
 }
@@ -140,6 +147,7 @@ int dynoSolver::readParams(paramParser *p) {
   p->QGET_DOUBLE(tol);
   p->QGET_DOUBLE(minDt);
   p->QGET_INT(USE_OLD_DERIV);
+  p->QGET_INT(USE_VEL_ERROR);
 
   lastDt = maxDt/10;
   maxSteps = 100;
@@ -158,9 +166,9 @@ int dynoSolver::updateStateSize(void) {
   if (ds->stateSize >= 0 && ds->stateSize != stateSize) {
     stateSize = ds->stateSize;
 
-    state1.resize(stateSize*2);
-    state2.resize(stateSize*2);
-    stateDot.resize(stateSize*2);
+    state1.resize(stateSize);
+    state2.resize(stateSize);
+    stateDot.resize(stateSize);
     state1 = 0;
     state2 = 0;
     stateDot = 0;
@@ -690,11 +698,11 @@ int rungeKutta4::init(dynamicSystem *Ds) {
 
   retval = dynoSolver::init(Ds);
 
-  k1.resize(stateSize*2);
-  k2.resize(stateSize*2);
-  k3.resize(stateSize*2);
-  k4.resize(stateSize*2);
-  k1save.resize(stateSize*2);
+  k1.resize(stateSize);
+  k2.resize(stateSize);
+  k3.resize(stateSize);
+  k4.resize(stateSize);
+  k1save.resize(stateSize);
 
   k1 = 0;
   k2 = 0;
@@ -711,11 +719,11 @@ int rungeKutta4::updateStateSize(void) {
   if (ds->stateSize >= 0 && ds->stateSize != stateSize) {
     retval = dynoSolver::updateStateSize();
 
-    k1.resize(stateSize*2);
-    k2.resize(stateSize*2);
-    k3.resize(stateSize*2);
-    k4.resize(stateSize*2);
-    k1save.resize(stateSize*2);
+    k1.resize(stateSize);
+    k2.resize(stateSize);
+    k3.resize(stateSize);
+    k4.resize(stateSize);
+    k1save.resize(stateSize);
   }
   return retval;
 }

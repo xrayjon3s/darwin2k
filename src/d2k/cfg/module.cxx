@@ -295,6 +295,11 @@ void module::assignConnectorIDs(void) {
 //////////////////////////////////////////////////////////////////////
 const component *module::getComponent(int param, 
 				      const cptrList *dependencies) const {
+  if (param < 0 || param >= numParams()) {
+    logError("module::getComponent");
+    logPrintf("  bad parameter %d (should be from 0 to %d)\n", numParams()-1);
+    return NULL;
+  }
   int pval = getParam(param)->ival; 
   if (!context) return NULL;
 

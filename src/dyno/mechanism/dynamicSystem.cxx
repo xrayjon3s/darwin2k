@@ -108,6 +108,7 @@ int dynamicSystem::reset(void) {
 
 int dynamicSystem::addMechanism(mechanism *mech) {
   int i;
+  int retval = 1;
 
   if (!mech) {
     logError("dynamicSystem::addMechanism");
@@ -140,21 +141,20 @@ int dynamicSystem::addMechanism(mechanism *mech) {
   mech->parent = NULL;
   mechs.addPtr(mech);
   parentMechs.addPtr(mech);
-  mech->createEquations();
-  countDOFs();
-  mech->allocateMatrices();
+  retval &= mech->createEquations();
+  retval &= countDOFs();
+  retval &= mech->allocateMatrices();
+
+  if (!retval) {
+    logError("dynamicSystem::addMechanism");
+    logPrintf("  one or more functions failed; see above.\n");
+  }
+
   if (verboseLevel >= SO_DEBUG) {
     mech->printDynamics(0);
   }
-  if (solver && stateSize != solver->stateSize) {
-    if (!solver->updateStateSize()) {
-      logError("dynamicSystem::addMechanism");
-      logPrintf("  solver->updateStateSize failed\n");
-      return 0;
-    }
-  }
 
-  return 1;
+  return retval;
 }
 
 int dynamicSystem::removeMechanism(mechanism *mech) {
@@ -365,14 +365,7 @@ int dynamicSystem::removeMechanism(mechanism *mech) {
 
   mech->ds = NULL;
 
-  countDOFs();
-  if (solver && stateSize != solver->stateSize) {
-    if (!solver->updateStateSize()) {
-      logError("dynamicSystem::addMechanism");
-      logPrintf("  solver->updateStateSize failed\n");
-      retval = 0;
-    }
-  }
+  retval &= countDOFs();
 
   return retval;
 }
@@ -480,6 +473,7 @@ int dynamicSystem::addObject(dynoObject *o) {
   if (retval) {
     objects.addPtr(o);
     o->ds = this;
+    retval &= countDOFs();
   } else {
     logError("dynamicSystem::addObject");
     logPrintf("  failed to add object %p (%s)\n", o, o->className());
@@ -523,6 +517,7 @@ int dynamicSystem::deleteObject(dynoObject *o) {
     logError("dynamicSystem::deleteObject");
     logPrintf("  failed to delete object %p (%s)\n", o, o->className());
   }
+  retval &= countDOFs();
 
   return retval;
 }
@@ -772,6 +767,22 @@ int dynamicSystem::countDOFs(void) {
     numDOFs += m->systemDOFs;
     stateSize += m->systemStateSize;
   }
+
+  stateSize *= 2;
+
+  for (i = 0; i < numObjects(); i++) {
+    dynoObject *obj = getObject(i);
+    if (obj->stateSize > 0) stateSize += obj->stateSize;
+  }
+
+  if (solver && stateSize != solver->stateSize) {
+    if (!solver->updateStateSize()) {
+      logError("dynamicSystem::countDOFs");
+      logPrintf("  solver->updateStateSize failed\n");
+      return 0;
+    }
+  }
+
   return 1;
 }
 
@@ -796,6 +807,14 @@ int dynamicSystem::getState(double *state) {
 
       retval &= m->getState(state+offset, state+offset+m->stateSize);
       offset += 2*m->stateSize;
+    }
+  }
+
+  for (i = 0; i < objects.n; i++) {
+    dynoObject *obj = getObject(i);
+    if (obj->stateSize > 0) {
+      retval &= obj->getState(state+offset);
+      offset += obj->stateSize;
     }
   }
 
@@ -835,6 +854,19 @@ int dynamicSystem::setState(double *state) {
   if (!retval) {
     logError("dynamicSystem::setState");
     logPrintf("  mechanism::setState failed (see above) \n");
+  }
+
+  for (i = 0; i < objects.n; i++) {
+    dynoObject *obj = getObject(i);
+    if (obj->stateSize > 0) {
+      if (!obj->setState(state+offset)) {
+	retval = 0;
+	logError("dynamicSystem::setState");
+	logPrintf("  %s::setState failed for object %d\n",
+		  obj->className(), i);
+      }
+      offset += obj->stateSize;
+    }
   }
 
   return retval;
@@ -946,6 +978,21 @@ int dynamicSystem::computeAccelerationFromTorque(double *state,
 	logPrintf("  was ignored, since the component's applyAfterAccel\n");
 	logPrintf("  is non-zero (%d)\n", comp->applyAfterAccel);
       }
+    }
+  }
+
+  // clear stateDot for objects
+  bzero(stateDot+offset, (stateSize-offset)*sizeof(double));
+
+  for (i = 0; i < numObjects(); i++) {
+    dynoObject *obj = getObject(i);
+    if (obj->stateSize > 0) {
+      if (!obj->getState(state + offset)) {
+	logError("dynamicSystem::computeAccelerationFromTorque");
+	logPrintf("  %s::getState failed for object %d\n",
+		  obj->className());
+      }
+      offset += obj->stateSize;
     }
   }
 

@@ -104,3 +104,4 @@ double muS = 0.8;
 double muD = 0.7;
 double tol = 0.01;
 char terrainFilename[80] = "randTerrain2";
+
