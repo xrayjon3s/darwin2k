@@ -1,16 +1,11 @@
-- Fix broken time stuff - evcomm, evaluator, pmcomm, pmmain
+- Write getSecs()
 
 Small things:
-- Finalize switch from Imakefiles to autoconf/automake
-- automake/autoconf templates for application libraries
 
 - GL display:
   - Add capability to specify GL lighting via p-file
   - Add a "view all" feature
-- Update link::omega and link::v when updating state (perhaps optionally, or
-  with a dirty flag)
-  - Fix tetherConstraint to use link::v
-- separate polygonal models for hi & low detail, and for collision detection
+- Fix tetherConstraint to use link::v
 
 Medium-sized things:
 - Finish GL display classes 
@@ -24,7 +19,6 @@ Big things:
 - Documentation!
 - Use threads to take advantage of multiple CPUs: can do multiple sim steps
   in parallel to speed up adaptive stepsizing
-- redo dynamic simulation
 
 Big additions:
 - Interactive robot building GUI

@@ -71,27 +71,12 @@ void pmMessageIdle(double val) {
 //
 //////////////////////////////////////////////////////////////////////
 void resetTimer(void) {
-#if 0
-  struct timeval tp;
-#ifdef GET_TIME_OF_DAY_TWO_ARGS
-    gettimeofday(&tp, NULL);
-#else
-    gettimeofday(&tp);
-#endif
-  startSecs = tp.tv_sec;
-#endif
+  startSecs = getSecs();
 }
 
 int checkTimeout(void) {
-#if 0
-  struct timeval tp;
-#ifdef GET_TIME_OF_DAY_TWO_ARGS
-    gettimeofday(&tp, NULL);
-#else
-    gettimeofday(&tp);
-#endif
-  if (tp.tv_sec - startSecs > 60) return 1;
-#endif
+  if (getSecs() - startSecs > 60) return 1;
+
   return 0;
 }
 

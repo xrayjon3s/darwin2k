@@ -521,7 +521,7 @@ int dynoCollisionDetector::createLinkObstaclePairs(void) {
 }
 
 int dynoCollisionDetector::clearPairs(void) {
-  if (!pairs) return;
+  if (!pairs) return 1;
   
   for (int i = 0; i < pairs->n; i++) {
     delete getPair(i);
@@ -529,6 +529,8 @@ int dynoCollisionDetector::clearPairs(void) {
 
   delete pairs;
   pairs = NULL;
+
+  return 1;
 }
 
 int dynoCollisionDetector::checkCollisions(void) {

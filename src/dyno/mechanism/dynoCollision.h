@@ -162,7 +162,7 @@ typedef int (userContactCB)(void *userData, cdObjectIntersection *cdoi);
 
 class dynoContactor : public dynoComponent {
 public:
-  MAKE_COVER_FUNCTION_NO_CONS(dynoContactor);
+  MAKE_COVER_FUNCTIONS_NO_CONS(dynoContactor);
   DECLARE_PARENT_CLASS(dynoComponent);
 
   dynoContactor(dynamicSystem *ds);

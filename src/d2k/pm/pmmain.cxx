@@ -43,16 +43,6 @@ void checkMessages(void *data) {
   obj->checkQueues();
 }
 
-static void getTime(struct timeval *t) {
-#if 0
-#ifdef GET_TIME_OF_DAY_TWO_ARGS
-  gettimeofday(t, NULL);
-#else
-  gettimeofday(t);
-#endif
-#endif
-}
-
 void evaluateInitialPopulation(pmObject *obj) {
   int i;
   cfgRecord *rec;
@@ -402,10 +392,7 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
     writeScatterPlots(obj);
   }
 
-#if 0
-  getTime(&tp);
-  startTime = tp.tv_sec;
-#endif
+  startTime = getSecs();
   resetTimer();
 
   advLimit = 100*obj->params.popSize;
@@ -534,13 +521,10 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
       break;
     }
 
-#if 0
-    getTime(&tp);
-    if (tp.tv_sec - startTime > obj->params.runTime*3600) {
+    if (getSecs() - startTime > obj->params.runTime*3600) {
       printStatusMessage("Reached time limit.");
       break;
     }
-#endif
   }
 
   sendKillMessage();
@@ -550,9 +534,8 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
 
   logPrintf("Done.\n");
   logPrintf("Individuals: %d\n", obj->currentIndividual);
-#if 0
-  logPrintf("time: %d secs\n", (int)(tp.tv_sec-startTime));
-#endif
+  logPrintf("time: %d secs\n", getSecs());
+
   writeFitness(obj);
   writeScatterPlots(obj);
   closeFiles(obj);

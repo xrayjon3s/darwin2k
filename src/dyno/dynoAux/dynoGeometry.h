@@ -20,8 +20,8 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#ifndef INCgeometry_h
-#define INCgeometry_h
+#ifndef INCdynoGeometry_h
+#define INCdynoGeometry_h
 
 #define ELBOW_BASE "elbowBase"
 #define ELBOW_TIP "elbowTip"
@@ -120,4 +120,4 @@ extern const float *gcolorTab[];
 
 const int numGColors = 14;
 
-#endif /* INCgeometry_h */
+#endif /* INCdynoGeometry_h */

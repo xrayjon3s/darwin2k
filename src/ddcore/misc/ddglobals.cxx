@@ -2,10 +2,14 @@
 #include <systemIncs.h>
 #include <paramParser.h>
 #include <synObject.h>
+#include <time.h>
 
 // from synObject stuff
 DEFINE_CLASS_ID(synObject);  
 int nextClassID;
+
+static int timeInitialized = 0;
+time_t time0;
 
 // matrix stuff 
 int ludVerboseLevel = SO_WARNINGS;
@@ -28,4 +32,10 @@ int parseDDGlobals(paramParser *p) {
   p->QGET_INT(svdVerboseLevel);
 
   return 1;
+}
+
+unsigned long getSecs(void) {
+  if (!timeInitialized) time0 = time(NULL);
+  time_t t = time(NULL);
+  return difftime(t, time0);
 }

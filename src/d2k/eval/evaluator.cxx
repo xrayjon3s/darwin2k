@@ -67,26 +67,13 @@ evaluator::~evaluator(void) {
 }
 
 void evaluator::resetTimer(void) {
-#if 0
-  struct timeval tp;
-  startSecs = tp.tv_sec;
-#endif
+  startSecs = getSecs();
 }
 
 int evaluator::checkTimeout(void) {
   if (usingDisplay() || maxRealtime < 0) return 0;
 
-#if 0
-  struct timeval tp;
-
-#ifdef LINUX
-  gettimeofday(&tp, NULL);
-#endif
-#ifdef SGI
-  gettimeofday(&tp);
-#endif
-  if (tp.tv_sec - startSecs > maxRealtime) return 1;
-#endif
+  if (getSecs() - startSecs > maxRealtime) return 1;
   return 0;
 }
 

@@ -418,5 +418,8 @@ void assembly::merge(assembly *other) {
   }
   parts->merge(other->parts);
   other->parts->clear();
+
+  connectors->merge(other->connectors);
+  other->connectors->clear();
 }
 

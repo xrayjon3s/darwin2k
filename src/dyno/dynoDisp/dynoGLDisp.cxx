@@ -109,9 +109,6 @@ dynoGLDisplay::dynoGLDisplay(int Xsize, int Ysize,
   int n = 1;
   char *dummy = "dummy";
 
-  // we do this to make sure there are no display lists w/ id 0
-  glGenLists(1);
-
   /* create display */
   if (!formsInitialized) {
     fl_initialize(&n, &dummy, "Evaluator", NULL, 0);
@@ -176,6 +173,9 @@ void dynoGLDisplay::setUpScene(void) {
   fl_get_winsize(glwin, &w, &h); 
   xsize = w;
   ysize = h;
+  // we do this to make sure there are no display lists w/ id 0
+  glGenLists(1);
+
   glViewport(0,0, w, h); 
   glEnable(GL_CULL_FACE); 
   //glEnable( GL_LINE_SMOOTH ); 

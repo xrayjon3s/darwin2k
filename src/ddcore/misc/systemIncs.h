@@ -26,10 +26,6 @@
 #ifdef HAVE_CONFIG_H
 # include <config.h>
 #endif
-/* LINUX-specific headers */
-#ifdef linux
-#define GET_TIME_OF_DAY_TWO_ARGS
-#endif
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -66,6 +62,8 @@ inline char *copyString(const char *oldString) {
   strcpy(newString, oldString);
   return newString;
 }
+
+unsigned long getSecs(void);
 
 enum { 
   SO_NONE = -1,       // print nothing
