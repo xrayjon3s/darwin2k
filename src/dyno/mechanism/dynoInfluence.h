@@ -233,11 +233,21 @@ class compliantContactForce : public dynoInfluence {
   /// surface normal of the fixed object at the point of contact
   triple n;
 
+
+  /// constructor
   compliantContactForce(link *L, const triple &bodyPoint, 
 			const triple &WorldPt, const triple &Nworld,
 			double Kp, double Kv) {
     l = L; bodyPt = bodyPoint; worldPt = WorldPt, n = Nworld;
     kp = Kp; kv = Kv;
+  }
+
+  int updateContact(link *L, const triple &bodyPoint, 
+		const triple &WorldPt, const triple &Nworld,
+		double Kp, double Kv) {
+    l = L; bodyPt = bodyPoint; worldPt = WorldPt, n = Nworld;
+    kp = Kp; kv = Kv;
+    return 1;
   }
 
   int apply(void);

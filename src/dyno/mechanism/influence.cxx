@@ -167,7 +167,7 @@ int compliantContactForce::apply(void) {
 
   if (kvLim > kv) kvLim = kv;
 
-  if (1 || verboseLevel >= SO_DEBUG) {
+  if (verboseLevel >= SO_DEBUG) {
     logPrintf("\ncompliantContactForce::apply() link %d:\n", l->idx);
     logPrintf("disp: %.3f  v: %.3f  f: %.3f kvLim: %.3f\n", disp, v, f,
 	      kvLim);
@@ -184,14 +184,10 @@ int compliantContactForce::apply(void) {
     fp = (-0.5*fabs(f))*vp/abs(vp);
   }
 
-  logPrintf("before adding f*n: ");
-  PRINT_TRIPLE(l->Fext);
   l->Fext += f*n;
-  logPrintf("before adding fp: ");
-  PRINT_TRIPLE(l->Fext);
   l->addForce(fp, worldPt);
 
-  if (1 || verboseLevel >= SO_DEBUG) {
+  if (verboseLevel >= SO_DEBUG) {
     PRINT_TRIPLE(t);
     PRINT_TRIPLE(worldPt);
     logPrintf("disp: %.3f  v: %.3f  f: %.3f kvLim: %.3f\n", disp, v, f,

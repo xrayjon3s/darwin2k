@@ -521,8 +521,8 @@ int dynoContactor::breakContact(dynoContact *c) {
 	  return 0;
 	}
       }
-    } else if (IS_OF_TYPE(c->otherData, dynoInfluence, 1)) {
-      dynoInfluence *inf = (dynoInfluence *)(c->otherData);
+    } else if (IS_OF_TYPE(c->otherData, compliantContactForce, 1)) {
+      compliantContactForce *inf = (compliantContactForce *)(c->otherData);
       if (!ds->deleteInfluence(inf)) {
 	logError("dynoContactor::breakContact");
 	logPrintf("deleteInfluence(%s %p) failed\n",
@@ -653,20 +653,15 @@ int dynoContactor::findExistingContact(dynoContact *dc) {
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("  --no influence or constraint for old contact\n");
     }
-  } else if (IS_OF_TYPE(oldc->otherData, dynoInfluence, 1)) {
-    ((dynoInfluence *)(oldc->otherData))->active = 1;
+  } else if (IS_OF_TYPE(oldc->otherData, compliantContactForce, 1)) {
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("  set influence->active to 1.\n");
     }
-    if (IS_OF_TYPE(oldc->otherData, compliantContactForce, 1)) {
-      compliantContactForce *f = ((compliantContactForce *)(oldc->otherData));
-      f->l = dc->l;
-      f->n = dc->n;
-      f->bodyPt = dc->xlink;
-      f->worldPt = dc->xcontact;
-      f->kp = dc->cdr1->kp;
-      f->kv = dc->cdr1->kv;
-    }
+
+    compliantContactForce *f = ((compliantContactForce *)(oldc->otherData));
+    f->active = 1;
+    f->updateContact(dc->l, dc->xlink, dc->xcontact, dc->n, 
+		     dc->cdr1->kp, dc->cdr1->kv);
   } else if (IS_OF_TYPE(oldc->otherData, constraint, 1)) {
     ((constraint *)(oldc->otherData))->active = 1;
     if (verboseLevel >= SO_DEBUG) {
@@ -723,8 +718,8 @@ int dynoContactor::updateContacts(void) {
     if (dc->otherData) {
       if (IS_OF_TYPE(dc->otherData, constraint, 1)) {
 	((constraint *)(dc->otherData))->active = 0;
-      } else if (IS_OF_TYPE(dc->otherData, dynoInfluence, 1)) {
-	((dynoInfluence *)(dc->otherData))->active = 0;
+      } else if (IS_OF_TYPE(dc->otherData, compliantContactForce, 1)) {
+	((compliantContactForce *)(dc->otherData))->active = 0;
       }
     }
   }
