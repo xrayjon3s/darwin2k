@@ -19,101 +19,35 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: metrics.h,v 1.6 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: metrics.h,v 1.7 2002/01/29 06:04:17 xrayjones Exp $
 //
 // Change history:
 //   $Log: metrics.h,v $
+//   Revision 1.7  2002/01/29 06:04:17  xrayjones
+//   reorganizing
+//
 //   Revision 1.6  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
 //
 //////////////////////////////////////////////////////////////////////
 
-#ifndef INCmetric_h
-#define INCmetric_h
+#ifndef INCmetrics_h
+#define INCmetrics_h
 
 #ifdef D2K_INTERNAL
 # include <ptrList.h>
 # include <synObject.h>
+# include <metric.h>
 #else
 # include <darwin2k/ptrList.h>
 # include <darwin2k/synObject.h>
+# include <darwin2k/metric.h>
 #endif
 
 class configuration;
 class evaluator;
 class dynoContactor;
-
-class metric : public synObject {
-protected:
-  metric(void) { scale = 1.0; active = 1; paused = 0;}
-
-public:
-  double scale;
-  int active;
-  int paused;
-
-  double highLimit, lowLimit;
-
-  MAKE_ABSTRACT_COVER_FUNCTIONS(metric);
-  DECLARE_PARENT_CLASS(synObject);
-
-  virtual void evaluate(evaluator *ev) = 0;
-  virtual int biggerIsBetter(void) = 0;
-  virtual double getVal(void) = 0;
-  virtual void setToWorst(void) = 0;
-  virtual void reset(void) = 0;
-  virtual void pause(double pauseVal = 0) { paused = 1; }
-  virtual void resume(double currentTime) { paused = 0; }
-
-  virtual double getStdVal(void);
-  virtual int isStateDependent(void) { return 0; }
-  virtual int alwaysMeasure(void) { return 1; }
-  virtual void print(FILE *fp);
-
-  int isActive(void) { return (active || alwaysMeasure()) && !paused; }
-};
-
-class stateDependentMetric : public metric {
-protected:
-  stateDependentMetric(void);
-
-public:
-  enum statMode { MIN, MAX, AVG, RMS, INTEGRAL };
-
-  statMode mode;
-  int len, maxlen;
-  double *val;
-  double *time;
-  double min, max, avg, rms, integral;
-  double elapsed;
-  int statsCurrent;
-  int useWorst;
-
-  MAKE_ABSTRACT_COVER_FUNCTIONS(stateDependentMetric);
-  DECLARE_PARENT_CLASS(metric);
-
-  virtual ~stateDependentMetric(void);
-  void addVal(double v, double t);
-  virtual void computeStats(void);
-  
-  virtual void evaluate(evaluator *ev) = 0;
-  virtual double getVal(void);
-  virtual double getStdVal(void);
-  virtual int isStateDependent(void) { return 1; }
-  virtual int biggerIsBetter(void) = 0;
-  virtual void print(FILE *fp);
-  virtual void reset(void) { 
-    len = 0; statsCurrent = 0; useWorst = 0; 
-    elapsed = min = max = rms = integral = 0;
-    paused = 0;
-  }
-
-  virtual void setToWorst(void) { useWorst = 1; }
-
-  virtual void pause(double pauseVal = 0);
-  virtual void resume(double currentTime);
-};
 
 class timeMetric : public metric {
 public:
@@ -435,7 +369,7 @@ void applyMetrics(ptrList *metrics, evaluator *ev,
 		  int applyStaticMetrics, int applySDMetrics);
 void resetMetrics(ptrList *metrics);
 
-#endif /* INCmetric_h */
+#endif /* INCmetrics_h */
 
 
 
