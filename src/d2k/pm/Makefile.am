@@ -96,12 +96,13 @@ pmStandalone_LDFLAGS = -export-dynamic
 pmStandalone_LDADD = \
  -lsyndb \
  -lcfg \
+ -lmetric \
+ -lmodules \
  -lterrain \
  -lcoll \
  -leval  \
+ -lterrain \
  -lgen \
- -lmetric \
- -lmodules \
  -lctrl \
  -ld2kmisc \
  $(D2K_FORMS_LIBS) \
