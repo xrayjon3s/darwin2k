@@ -337,9 +337,9 @@ paramSpec * rockerTube::getParamSpec(void) const {
 
 connectorSpec * rockerTube::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
-    { "ctx-front",  "connector to front of rockerTube (??)" },
-    { "ctx-back",   "connector to back of rockerTube (??)" },
-    { "ctx-center", "connector to center of rockerTube (??)" },
+    { "ctx-front",  "connector to front of rockerTube" },
+    { "ctx-back",   "connector to back of rockerTube" },
+    { "ctx-center", "connector to center of rockerTube" },
     { NULL, NULL }
   };
   return specs;

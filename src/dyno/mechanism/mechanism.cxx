@@ -1374,8 +1374,7 @@ int mechanism::clearForceAccumulators(void) {
   T = 0;
 
   for (i = 0; i < numLinks(); i++) {
-    getLink(i)->Fext = 0;
-    getLink(i)->Next = 0;
+    getLink(i)->clearForceAccumulators();
   }
 
   return 1;

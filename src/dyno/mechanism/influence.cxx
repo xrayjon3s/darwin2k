@@ -66,7 +66,7 @@ int uniformField::apply(void) {
     mechanism *m = ds->getMech(i);
     
     for (j = 0; j < m->numLinks(); j++) {
-      m->getLink(j)->Fext += acc*m->getLink(j)->mass;
+      m->getLink(j)->addForce(acc*m->getLink(j)->mass);
     }
   }
 
@@ -202,7 +202,7 @@ int compliantContactForce::apply(void) {
     fp = -muS*(vpMag/vtol)*fabs(f)*vp/abs(vp);
   }
 
-  l->Fext += f*n;
+  l->addForce(f*n);
   l->addForce(fp, worldPt);
 
   if (verboseLevel >= SO_DEBUG) {
@@ -217,8 +217,8 @@ int compliantContactForce::apply(void) {
     PRINT_TRIPLE(v*n);
     PRINT_TRIPLE(vp);
     PRINT_TRIPLE(fp);
-    PRINT_TRIPLE(l->Fext);
-    PRINT_TRIPLE(l->Next);
+    PRINT_TRIPLE(l->getFext());
+    PRINT_TRIPLE(l->getNext());
   }
   return 1;
 }

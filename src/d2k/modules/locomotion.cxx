@@ -469,7 +469,7 @@ int balloonContactInfluence::apply(void) {
       turningFriction = -4.0*rpatch*effectiveMu*f/3.0;
     }
   }
-  l->Next += turningFriction*n;
+  l->addMoment(turningFriction*n);
 
   if (verboseLevel >= SO_DEBUG) {
     PRINT_TRIPLE(t);
@@ -487,8 +487,8 @@ int balloonContactInfluence::apply(void) {
     PRINT_TRIPLE(v*n);
     PRINT_TRIPLE(vp);
     PRINT_TRIPLE(fp);
-    PRINT_TRIPLE(l->Fext);
-    PRINT_TRIPLE(l->Next);
+    PRINT_TRIPLE(l->getFext());
+    PRINT_TRIPLE(l->getNext());
   }
 
   return 1;

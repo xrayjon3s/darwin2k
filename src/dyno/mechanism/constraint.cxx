@@ -233,9 +233,9 @@ int constraint::applyToMech(mechanism *m, int subtract) {
   for (rec = getForces(); rec; rec = rec->next) {
     if (rec->l->mech = m) {
       if (subtract == -1) {
-	rec->l->addForce(-rec->f, -rec->n, rec->pt);
+	rec->l->addForce(-rec->f, -rec->n, rec->pt, rec->p);
       } else {
-	rec->l->addForce(rec->f, rec->n, rec->pt);
+	rec->l->addForce(rec->f, rec->n, rec->pt, rec->p);
       }
     }
   }
@@ -574,6 +574,7 @@ const constraintForceRecord *rigidClosure::getForces(void) {
   frec->n(1) = v(4);
   frec->n(2) = v(5);
   frec->pt = l1->x;
+  frec->p = NULL;
 
   if (l2) {
     constraintForceRecord *frec2 = frec->next;
@@ -585,6 +586,7 @@ const constraintForceRecord *rigidClosure::getForces(void) {
     frec2->n(1) = -v(4);
     frec2->n(2) = -v(5);
     frec2->pt = l2->x;
+    frec2->p = NULL;
   }
 
   return frec;

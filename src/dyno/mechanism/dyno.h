@@ -116,6 +116,12 @@ public:
   /// the two connectors being connected
   connector *c0, *c1;
 
+  /// force exerted on part1 (c1) by part0 (c0); computed automatically
+  triple fc;
+
+  /// moment exerted on part1 (c1) by part0 (c0); computed automatically
+  triple nc;
+
   /** constructor; returns 1 in error if there was a problem.
    * note that since the connectors keep track of the newly-created
    * connection, it is not necessary to independently create a 	
@@ -599,6 +605,10 @@ public:
 
   //@}
 
+  // called by link::computeConnectorForces()
+  int computeConnectorForces(const triple &linkVcDot,
+			     const triple &linkOmegaDot,
+			     triple &pcn);
 };
 
 
@@ -940,6 +950,30 @@ public:
   connector *getConnector(int i) { return (connector *)(connectors.list[i]); }
 };
 
+/**
+ * records external forces applied to a link, for purposes of structural
+ * analysis.
+ */
+class linkForceRecord {
+ public:
+
+  /// the external force applied to the link
+  triple f;
+  
+  /// the external moment applied to the link
+  triple n;
+
+  /// the point of application of the force/moment
+  triple pt;
+
+  /// the (optional) part to which the force/moment was applied
+  part *p;
+
+  linkForceRecord *next;
+
+  DEFINE_ALLOCATION_OPERATORS(linkForceRecord);
+};
+
 
 //######################################################################
 //
@@ -965,6 +999,15 @@ class link : public synObject {
   void recursePartGraph(part *p, ownerSegment *ms, ptrHash *v);
   void updateParentTransform(void);
   void setOriginPose(tmatrix &m);
+
+  /// the sum of external forces applied to the link; see also addForce
+  triple Fext;
+
+  /// the sum of external moments applied to the link; see also addForce
+  triple Next;     
+
+  inline int addForceRecord(const triple &f, const triple &pt, const triple &N,
+			    part *p = NULL);
 
 public:
 
@@ -1050,18 +1093,15 @@ public:
 
   /// a list of ownerSegments for the link
   ptrList *msegs;     
+
+  /// linkForceRecords
+  ptrList *frecs;
   //@}
 
   //########################################
   /// @name Dynamics-related members
   //########################################
   //@{
-
-  /// the sum of external forces applied to the link; see also addForce
-  triple Fext;
-
-  /// the sum of external moments applied to the link; see also addForce
-  triple Next;     
 
   /// the sum of inertial forces and forces applied to child links
   svTripleResult *FS;
@@ -1111,26 +1151,41 @@ public:
 
   void printDynamicsFlags(void) const;
 
-  /** adds a force applied at the point pt (in world cooredinates) to
+  void clearForceAccumulators(void);
+
+  /** adds a force applied at the point pt (in world coordinates) to
    * Fext, and the corresponding moment to Next.
    */
-  void addForce(const triple &f, const triple &pt) {
+  void addForce(const triple &f, const triple &pt, part *p = NULL) {
     Fext += f;
     Next += (pt - x) ^ f;
+    addForceRecord(f, pt, 0, p);
   }
 
-  /** adds a force applied at the point pt (in world cooredinates) to
+  /// adds a pure force to the link (applied at the COM)
+  void addForce(const triple &f, part *p = NULL) {
+    Fext += f;
+    addForceRecord(f, x, 0, p);
+  }
+
+  /** adds a force applied at the point pt (in world coordinates) to
    * Fext, and the sum of n and the corresponding moment to Next.
    */
-  void addForce(const triple &f, const triple &n, const triple &pt) {
+  void addForce(const triple &f, const triple &n, const triple &pt,
+		part *p = NULL) {
     Fext += f;
     Next += n + ((pt - x) ^ f);
+    addForceRecord(f, pt, n, p);
   }
 
   /// adds the supplied moment to Next
-  void addMoment(const triple &n) {
+  void addMoment(const triple &n, part *p = NULL) {
     Next += n;
+    addForceRecord(0, 0, n, p);
   }
+
+  /// computes internal forces at each connection between parts
+  int computeConnectorForces(void);
 
   /// transforms pt from link to world coordinates
   triple T(const triple &pt) {
@@ -1151,6 +1206,10 @@ public:
   triple Tdir(const triple &dir) {
     return Q*dir*~Q;
   }
+
+  triple getFext(void) const { return Fext; }
+
+  triple getNext(void) const { return Next; }
 
   //########################################
   /// @name convenience functions	
@@ -1202,6 +1261,10 @@ public:
     return (ownerSegment *)(msegs->list[i]); 
   }
 
+  linkForceRecord *getForceRecord(int i) {
+    return (linkForceRecord *)(frecs->list[i]);
+  }
+
   /// returns the number of mpolys
   int numPolys(void) const { return mpolyList->n; }
   //@}
@@ -1210,7 +1273,6 @@ public:
 protected:
   void createGeometryFromParts();
   void groupOwnerSegments(void);
-  int computeInertials(void);
   int computeInertialsVolInt(void);
 
   int allocateEquations(int size);
@@ -1219,8 +1281,6 @@ protected:
   int resizeEquations(int newSize);
   int evaluateEquations(int onlyConst = 0);
   int setDynamicValues(void);
-  static int computeIntersections(ptrList *mpolyList, ptrList *intersections,
-				  double x, double y);
 };
 
 
@@ -1363,7 +1423,7 @@ public:
   /** a pointer to the system acceleration vector.  This vector is allocated
    * only by parent mechanisms; in child mechanisms, systemAcc points
    * to the system acceleration vector of the parent.  Additionally,
-   * if a parent mechanism has no children, systemAcc poits to acc. */
+   * if a parent mechanism has no children, systemAcc points to acc. */
   vector *systemAcc;
 
   /// the s-val for the base's acceleration, if the base link is mobile
@@ -2239,7 +2299,8 @@ public:
 
 
 
-void computeWorldspaceInertia(matrix &r, matrix &I, matrix &Ibody);
+void computeWorldspaceInertia(const matrix &r, matrix &I, 
+			      const matrix &Ibody);
 
 // in volInt.cxx
 int computeInertialsVolInt(mpoly *p, double &mass,
@@ -2296,6 +2357,20 @@ inline double joint::acc(int jdim) const {
 
 //@}
   
+
+inline int link::addForceRecord(const triple &f, const triple &pt, 
+				const triple &N,
+				part *p = NULL) {
+  linkForceRecord *rec = new linkForceRecord;
+
+  rec->f = f;
+  rec->pt = pt;
+  rec->n = N;
+  rec->p = p;
+
+  frecs->addPtr(rec);
+}
+
 
 #endif /* INCmechanism_h */
 

@@ -138,3 +138,55 @@ void part::addBPolyList(ptrList *p) {
   }
 }
 
+int part::computeConnectorForces(const triple &linkVcDot,
+				 const triple &linkOmegaDot,
+				 triple &pcn) {
+  static matrix I(3, 3);
+  triple pc = l->T(com);
+  triple parentConnectorPos;
+  triple f, n;
+  int i;
+
+  if (parentConnector) {
+    parentConnectorPos = parentConnector->computePosition();
+  } else {
+    parentConnectorPos = pc;
+  }
+
+  // compute connector forces for child parts
+  for (i = 0; i < numChildren(); i++) {
+    part *p = getChild(i);
+    connection *c = p->parentConnector->getConnection();
+
+    triple pchild;
+    
+    if (!c->isJoint()) {
+      // part belongs to this link; recurse now to compute connector
+      // forces
+      p->computeConnectorForces(linkVcDot, linkOmegaDot, pchild);
+    } else {
+      // joint forces have already been computed
+      pchild = ((joint *)c)->origin;
+    }
+
+    f += c->fc;
+    n += c->nc;
+    n += (pchild - parentConnectorPos) ^ c->fc;
+  }
+
+  computeWorldspaceInertia(l->r, I, Ibody);
+  
+  triple comArm = pc - l->x;
+
+  triple vcDot = linkVcDot + (linkOmegaDot ^ comArm) +
+    (l->omega ^ (l->omega ^ (comArm)));
+
+  if (parentConnector && !parentConnector->getConnection()->isJoint()) {
+    triple F = vcDot*mass;
+    parentConnector->getConnection()->fc = f + F;
+    parentConnector->getConnection()->nc = n + I*linkOmegaDot +
+      (l->omega ^ (I*l->omega)) + ((pc-parentConnectorPos) ^ F);
+  }
+
+  return 1;
+}

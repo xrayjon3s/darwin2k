@@ -50,6 +50,8 @@ cases
 modules (currently, can only have dependencies on parent modules)
 - Interactive display of collisions (turn links red, etc)
 - CAD import
+- Hooks for monitoring variables via p-file specs (e.g. save all link accels
+or part connection forces)
 
 Darwin2K 1.0 goals:
 -------------------
