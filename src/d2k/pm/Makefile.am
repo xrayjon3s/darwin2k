@@ -6,7 +6,7 @@ endif
 endif
 
 bin_PROGRAMS   = $(PMFORMPROGS) $(RTCPMPROGS)
-d2kinclude_HEADERS = messages.h
+d2kinclude_HEADERS = messages.h genOps.h
 noinst_HEADERS = cfgFilter.h df.h pdb.h pm.h pmViewer.h req.h
 
 CORESTUFF = \

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pathEvaluator.cxx,v 1.4 2002/01/31 07:51:44 xrayjones Exp $
+//   $Id: pathEvaluator.cxx,v 1.5 2002/02/06 02:34:47 xrayjones Exp $
 //
 // Change history:
 //   $Log: pathEvaluator.cxx,v $
+//   Revision 1.5  2002/02/06 02:34:47  xrayjones
+//   Fixed bug
+//
 //   Revision 1.4  2002/01/31 07:51:44  xrayjones
 //   Plugin changes and some stuff for gcc3
 //
@@ -486,7 +489,7 @@ int pathEvaluator::evaluateConfiguration(void) {
       else m->setToWorst();
     }
 
-
+    lastProgressTime = ds->currentTime();
     for (pathnum = 0; pathnum < numBasePoses; pathnum++) {
       // clear paths
       for (i = 0; i < cfg->numEndPoints(); i++) {

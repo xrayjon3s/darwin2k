@@ -30,6 +30,7 @@ d2kinclude_HEADERS = \
   d2kComponent.h \
   d2kSimulator.h \
   d2kDisplayHook.h \
+  simUpdateHook.h \
   dynamicLibs.h \
   evaluator.h \
   globals.h \

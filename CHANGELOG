@@ -1,4 +1,4 @@
-0.90 - ?
+0.90 - February 4, 2002
 ========================
 - Added multi-configuration support to Darwin2K classes (finally!)
 - Added documentation for general stuff, darwin2k-makeplugin (formerly
