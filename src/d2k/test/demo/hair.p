@@ -51,4 +51,4 @@ double farClip = 200;
 char solverContext[8000] = "rk4";
 
 #rk4
-double tol = 1e-3;
+double tol = 1e-4;
