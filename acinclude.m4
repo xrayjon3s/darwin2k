@@ -101,9 +101,9 @@ if test "$enable_xforms"; then
     AC_CHECK_LIB(Xpm, xpmSetInfo, LIBXPM=-lXpm,, -lXext -lX11 $X_EXTRA_LIBS -lm)
     AC_CHECK_LIB(forms, fl_initialize, 
         D2K_FORMS_LIBS="$X_PRE_LIBS $X_LIBS -lforms -lXext -lX11 $LIBXPM $X_EXTRA_LIBS",
-	AC_CHECK_LIB(xforms, fl_initialize,
+	[AC_CHECK_LIB(xforms, fl_initialize,
             D2K_FORMS_LIBS="$X_PRE_LIBS $X_LIBS -lxforms -lXext -lX11 $LIBXPM $X_EXTRA_LIBS",
-	    enable_xforms='', -lXext -lX11 $LIBXPM $X_EXTRA_LIBS -lm),
+	    enable_xforms='', -lXext -lX11 $LIBXPM $X_EXTRA_LIBS -lm)],
 	-lXext -lX11 $LIBXPM $X_EXTRA_LIBS -lm)
 fi
 if test "$enable_xforms"; then 
@@ -111,13 +111,11 @@ if test "$enable_xforms"; then
     xforms_cppflags_save=$CPPFLAGS
     CPPFLAGS=$D2K_X_CPPFLAGS
     AC_CHECK_HEADER(X11/forms.h,
-	changequote(<<, >>)dnl
 	D2K_FORMS_CPPFLAGS=`echo $D2K_X_CPPFLAGS \
-	  | sed 's/\(-I[[^ ]]*\/include\)\(\b\)/\1 \1\/X11\2/g'`,
-	changequote([, ])dnl
-    AC_CHECK_HEADER(forms.h,
-    D2K_FORMS_CPPFLAGS=$D2K_X_CPPFLAGS,
-    AC_MSG_ERROR(No header file found for xforms)))
+	  | [[sed 's/\(-I[^ ]*\/include\)\(\b\)/\1 \1\/X11\2/g'`]],
+    	[AC_CHECK_HEADER(forms.h,
+	    D2K_FORMS_CPPFLAGS=$D2K_X_CPPFLAGS,
+	    [AC_MSG_ERROR(No header file found for xforms)])])
     LIBS="$GLLIB $D2K_FORMS_LIBS -lm"
     AC_CHECK_FUNC(fl_add_glcanvas, D2K_XFORMS_HAS_GL=yes, D2K_XFORMS_HAS_GL=no)
     CPPFLAGS=$xforms_cppflags_save
@@ -148,11 +146,9 @@ AC_SUBST(D2K_RTC_LIBS)
 AC_SUBST(D2K_RTC_CPPFLAGS)
 if test x$with_rtc '!=' xno; then
     if test '!' -z "$with_rtc"; then
-	changequote(<<, >>)dnl
-	if echo $with_rtc | egrep -e '^[^\/]' > /dev/null; then
-	    AC_MSG_ERROR(RTC directory must be absolute)
+	[if echo $with_rtc | egrep -e '^[^\/]' > /dev/null; then]
+	    AC_MSG_ERROR([RTC directory must be absolute])
 	fi
-	changequote([, ])dnl
 	D2K_RTC_CPPFLAGS="-I$with_rtc/include"
         rtc_ld_add="";
 
@@ -185,7 +181,7 @@ if test x$with_rtc '!=' xno; then
 	rtc_cppflags_save=$CPPFLAGS
 	CPPFLAGS="$CPPFLAGS $D2K_RTC_CPPFLAGS"
 	AC_CHECK_HEADER(rtc.h, ,
-			AC_MSG_ERROR(rtc library found but not header))
+			[AC_MSG_ERROR(rtc library found but not header)])
 	CPPFLAGS=$rtc_cppflags_save
 	unset rtc_cppflags_save
     fi
