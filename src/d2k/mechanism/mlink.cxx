@@ -57,7 +57,8 @@ static intersection *newIntersection(double X, double Y, double Z,
     i->mp = MP;
     return i;
   }
-  return new intersection(X, Y, Z, MP);
+  intersection *i = new intersection(X, Y, Z, MP);
+  return i;
 }
 
 static void deleteIntersection(intersection *i) {
@@ -431,7 +432,8 @@ int computeIntersections(ptrList *mpolyList, ptrList *intersections,
 	if (x >= f->min(0) && y >= f->min(1) &&
 	    x < f->max(0) && y < f->max(1) && 
 	    f->computeIntersection(x, y, &z)) {
-	  intersections->addPtr(newIntersection(x, y, z, mp));
+	  intersection *i = newIntersection(x, y, z, mp);
+	  intersections->addPtr(i);
 	  polyIntersections++;
 	}
       }

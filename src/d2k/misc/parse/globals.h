@@ -64,6 +64,7 @@ extern int dsolveVerboseLevel;     // constraint solving using DONLP2
 extern int lowDetailTubeNumSides;  // # sides in cylinder for low-detail models
 extern int nullspaceVerboseLevel;  // computing matrix nullspaces
 extern int ludVerboseLevel;        // LU decomposition
+extern int svdVerboseLevel;        // singular value decomposition
 extern int patchVerboseLevel;      // computing contact patches
 extern int intersectVerboseLevel;  // computing polygon intersections
 

@@ -215,8 +215,10 @@ int SVDecomp(matrix &a, vector &w, matrix &v, vector &rv1) {
             break;
          } // if l == k
          if ( its == MAX_ITS ) {
-	   logError("SVDecomp");
-	   logPrintf("Failed to convergence after %d iterations\n", MAX_ITS);
+	   if (svdVerboseLevel >= SO_WARNINGS) {
+	     logWarning("SVDecomp");
+	     logPrintf("Failed to convergence after %d iterations\n", MAX_ITS);
+	   }
            return 0 ;
 	 } // if  
          x = w(l);

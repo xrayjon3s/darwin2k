@@ -318,8 +318,10 @@ void setMinSV(double s) {
 void freeSVDList(void) {
   svdState *st = svdFreeList;
 
-  printf("[new svd]\n");
-  printf("svdAllocCount: %d\n", svdAllocCount);
+  if (svdVerboseLevel >= SO_INFO) {
+    printf("[new svd]\n");
+    printf("svdAllocCount: %d\n", svdAllocCount);
+  }
 
   while (st) {
     delete st->A;
@@ -375,7 +377,10 @@ int doSVD(const matrix &A, vector &x, const vector &b, int *rank,
   }
 
   if (!SVDecomp(*st->A, *st->W, *st->V, *st->rv)) {
-    logPrintf("doSVD: SVDecomp failed\n");
+    if (svdVerboseLevel >= SO_WARNINGS) {
+      logWarning("doSVD");
+      logPrintf("  SVDecomp failed\n");
+    }
     freeSVDMatrices(st);
     return -1;
   }
@@ -511,7 +516,10 @@ int doSVD2(const matrix &A11, const matrix &A12, const matrix &A2,
   }
 
   if (!SVDecomp(*st->A, *st->W, *st->V, *st->rv)) {
-    logPrintf("doSVD2: SVDecomp failed.\n");
+    if (svdVerboseLevel >= SO_WARNINGS) {
+      logWarning("doSVD2");
+      logPrintf("  SVDecomp failed.\n");
+    }
     freeSVDMatrices(st);
     return -1;
   }
@@ -622,8 +630,10 @@ int findNullspace(const matrix &A, matrix &NS, int *unusedRows,
 
   if (!SVDecomp(*st->A, *st->W, *st->V, *st->rv)) {
     freeSVDMatrices(st);
-    logError("findNullspace");
-    logPrintf("SVDecomp failed.\n");
+    if (nullspaceVerboseLevel >= SO_ERRORS) {
+      logError("findNullspace");
+      logPrintf("SVDecomp failed.\n");
+    }
     return 0;
   }
     

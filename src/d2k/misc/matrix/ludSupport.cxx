@@ -150,8 +150,10 @@ static void freeLUDMatrices(ludState *st) {
 void freeLUDList(void) {
   ludState *st = ludFreeList;
 
-  printf("[old lud]\n");
-  printf("ludAllocCount: %d\n", ludAllocCount);
+  if (ludVerboseLevel >= SO_INFO) {
+    printf("[old lud]\n");
+    printf("ludAllocCount: %d\n", ludAllocCount);
+  }
 
   while (st) {
     free_dmatrix(st->A, 1, st->n, 1, st->n);
@@ -344,8 +346,10 @@ int doLUD(const matrix &A, vector &x, const vector &b, const int *unused) {
 void freeLUDList(void) {
   ludState *st = ludFreeList;
 
-  printf("[new LUD]\n");
-  printf("ludAllocCount: %d\n", ludAllocCount);
+  if (ludVerboseLevel >= SO_INFO) {
+    printf("[new lud]\n");
+    printf("ludAllocCount: %d\n", ludAllocCount);
+  }
 
   while (st) {
     free_dmatrix(st->A, 0, st->n-1, 0, st->n-1);

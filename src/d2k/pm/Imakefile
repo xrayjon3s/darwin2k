@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.9 2000/10/16 21:59:34 xrayjones Exp $
+# $Id: Imakefile,v 1.10 2000/10/18 23:50:59 xrayjones Exp $
 ##############################################################################
 
 ##############################################################################
@@ -33,7 +33,7 @@ MODULE =
 ##############################################################################
 sun4_CFLAGS = 
 solaris_CFLAGS = 
-lin_CFLAGS = -O3 -march=i686 -fno-strength-reduce
+lin_CFLAGS = -g -march=i686 -fno-strength-reduce
 irix53_CFLAGS =  -O2 -mips2
 irix62_CFLAGS = -g -mips4 -n32 -woff 3322
 irix64_CFLAGS = -g -mips4 -n32

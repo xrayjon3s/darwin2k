@@ -66,6 +66,7 @@ double MECHjointConnectionDist = -1;
 // matrix stuff 
 int nullspaceVerboseLevel = SO_WARNINGS;
 int ludVerboseLevel = SO_WARNINGS;
+int svdVerboseLevel = SO_ERRORS;
 
 // contact patch calculation
 int patchVerboseLevel = SO_WARNINGS;
@@ -108,6 +109,7 @@ int parseGlobals(paramParser *p) {
   p->QGET_DOUBLE(MECHjointConnectionDist);
   p->QGET_INT(nullspaceVerboseLevel);
   p->QGET_INT(ludVerboseLevel);
+  p->QGET_INT(svdVerboseLevel);
   p->QGET_INT(patchVerboseLevel);
   p->QGET_INT(patchWriteFiles);     
   p->QGET_INT(patchBreakpoint);     

@@ -916,13 +916,6 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
       }
     }
 
-    if (patchVerboseLevel >= SO_DEBUG) {
-      logPrintf("  ");
-      PRINT_TRIPLE(p->pt);
-      PRINT_TRIPLE(p->n);
-    }
-
-    
     // convert patch info to world coordinates
     p->pt = wm->wheelToWorld*p->pt;
 
@@ -933,7 +926,6 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
       logPrintf("  contact angle: %.3f\n", angle*180/M_PI);
       logPrintf("  area: %.4f\n  ", p->area);
       PRINT_TRIPLE(p->n);
-      logPrintf("  ");
       PRINT_TRIPLE(p->pt);
     }
   }

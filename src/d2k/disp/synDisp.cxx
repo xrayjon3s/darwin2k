@@ -36,11 +36,20 @@ synDisplay::synDisplay(evaluator *Ev, int Xsize, int Ysize) {
   objDisplays = new ptrList(10);
   objDisplaysDirty = 0;
   verboseLevel = SO_WARNINGS;
+  displayPaths = displayPoints = 0;
+  recording = 0;
+  baseFileName = "d2kAnim";
+  _paused = 0;
+  name = NULL;
+  frameCount = 0;
+  showAxes = NONE;
 }
 
 synDisplay::~synDisplay(void) {
-  for (int i = objDisplays->n; i >= 0; i--) {
-    removeObjDisplay(getObjDisplay(i));
+  for (int i = objDisplays->n-1; i >= 0; i--) {
+    objDisplay *od = getObjDisplay(i);
+    removeObjDisplay(od);
+    delete od;
   }
   delete objDisplays;
 }

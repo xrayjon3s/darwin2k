@@ -149,7 +149,7 @@ synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize,
 }
 
 synGLDisplay::~synGLDisplay(void) {
-  logPrintf("deleting synGLDisplay\n");
+  if (verboseLevel >= SO_INFO) logPrintf("deleting synGLDisplay\n");
 
   for (int i = 0; i < linkDisplays->n; i++) {
     delete getLinkDisplay(i);
@@ -720,7 +720,7 @@ int linkGLDisplay::updateAndDraw(void) {
   xform.m[11] = b->x(2);
   xform = transpose(xform);
   glMultMatrixd(&xform.m[0]);
-  glMultMatrixd(centerOffset);
+  glMultMatrixd(&centerOffset.m[0]);
   glCallList(listID);
   glPopMatrix();
 
@@ -821,7 +821,7 @@ int payloadGLDisplay::updateAndDraw(void) {
   xform.m[11] = p->l->x(2);
   xform = transpose(xform);
   glMultMatrixd(&xform.m[0]);
-  glMultMatrixd(centerOffset);
+  glMultMatrixd(&centerOffset.m[0]);
   glCallList(listID);
   glPopMatrix();
 
