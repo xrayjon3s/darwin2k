@@ -1,4 +1,4 @@
-d2kinclude_HEADERS = matrix.h mathClasses.h matrixAux.h svd.h
+d2kinclude_HEADERS = matrix.h mathClasses.h matrixAux.h svd.h svector.h
 noinst_HEADERS = svdconfig.h
 
 d2klib_LIBRARIES = libtmatrix.a
