@@ -25,10 +25,9 @@
 #ifndef INClocomotion_h
 #define INClocomotion_h
 
-class contactPatch;
+#include <dynoCollision.h>
 class joint;
-class dynoContactor;
-class dynoWheelInfo;
+class balloonContactInfluence;
 
 /** base class for modules specialized for terrain interaction such as
  * wheels and feet.
@@ -202,7 +201,14 @@ class balloonWheel : public sphericalWheel {
   MAKE_COVER_FUNCTIONS(balloonWheel);
   DECLARE_PARENT_CLASS(sphericalWheel);
 
-  balloonWheel(void) { kp = 600; kv = 200; }
+  cdRecord *rec;
+  double psi;
+  double kr;
+
+  balloonWheel(void);
+  int addContactInfo(dynoContactor *dc);
+  static int contactObjCB(void *userData, dynoContact *dc,
+			  dynoContactor::contactAction action);
 
   virtual int isCompliant(void) { return 1; }
 };
@@ -259,6 +265,31 @@ public:
   // methods from baseModule
   virtual int isHolonomic(void) const { return 1; }
 };
+
+class balloonContactInfluence : public dynoInfluence {
+ public:
+  link *l;
+  triple bodyPt;
+  triple worldPt;
+  triple f;
+  triple n;
+  double psi;
+  double kr;
+  double depth;
+  double area;
+  double muS, muD;
+  double kp, kv, vtol;
+  balloonWheel *wheel;
+
+  MAKE_COVER_FUNCTIONS_NO_CONS(balloonContactInfluence);
+  DECLARE_PARENT_CLASS(dynoInfluence);
+
+  balloonContactInfluence(dynoContact *dc);
+  virtual int updateFromContact(dynoContact *dc);
+  virtual int apply(void);
+};
+
+
 
 
 #endif /* INClocomotion_h */

@@ -659,6 +659,8 @@ int synGLDisplay::canvasResizeCB(FL_OBJECT *obj, Window win, int w, int h,
 				 XEvent *xev, void *ud) {
   synGLDisplay *disp = (synGLDisplay *)ud;
   disp->setSize(w, h);
+  disp->xsize = w;
+  disp->ysize = h;
   disp->drawScene();
   return 1;
 }

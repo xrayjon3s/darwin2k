@@ -296,6 +296,11 @@ int main(int argc, char *argv[]) {
     ps.GET_INT(lowDetailDisplay);
     ps.GET_INT(lowDetailTubeNumSides);
     ps.GET_INT(useDisplay);
+
+    const char *tempStr = NULL;
+    if (ps.getString("componentDBFilename", tempStr, 1)) {
+      dbfilename = tempStr;
+    }
     if (displayFreeAxes != 0) displayCfgAxes |= synDisplay::FREE;
     if (displayPartAxes != 0) displayCfgAxes |= synDisplay::PARTS;
     

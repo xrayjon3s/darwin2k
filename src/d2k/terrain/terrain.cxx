@@ -189,6 +189,8 @@ int terrainModel::clearTerrain(void) {
 int terrainModel::addTerrainShape(mpoly *mp, double muS, double muD) {
   cdRecord *cdr;
 
+  mp->process();
+
   cdr = dc->addFixedObject(mp, muS, muD);
   if (!cdr) {
     logError("terrainModel::addTerrainShape");

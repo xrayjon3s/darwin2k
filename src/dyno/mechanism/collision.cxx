@@ -166,6 +166,7 @@ void growRapidModelFromPoly(RAPID_model *m, polyhedronFace *poly,
 //////////////////////////////////////////////////////////////////////
 void processMPolyGeometry(RAPID_model *m, mpoly *mp, ptrList *iTris,
 			  cdObject *o) {
+  if (!mp->processed) mp->process();
   for (int j = 0; j < mp->nfaces; j++) {
     growRapidModelFromPoly(m, &mp->faces[j], iTris, o);
   }
@@ -526,7 +527,7 @@ int dynoCollisionDetector::createLinkObstaclePairs(void) {
     for (int j = 0; j < obstacles->n; j++) {
       cdObject *o = (cdObject *)(obstacles->list[j]);
 
-      if (updating && b->processed) continue;
+      if (updating && b->processed && o->processed) continue;
 
       int k;
       if (b->ignoreList) {
@@ -545,6 +546,11 @@ int dynoCollisionDetector::createLinkObstaclePairs(void) {
       }
     }
     b->processed = 1;
+  }
+
+  for (int j = 0; j < obstacles->n; j++) {
+    cdObject *o = (cdObject *)(obstacles->list[j]);
+    o->processed = 1;
   }
 
   return 1;

@@ -9,13 +9,10 @@
 #ifndef INC@modname@local_h
 #define INC@modname@local_h
 
+#include <darwin2k/dynoUser.h>
 #include <darwin2k/globals.h>
-
-
 #include <darwin2k/configuration.h>
 #include <darwin2k/metric.h>
-
-#include <darwin2k/evaluator.h>
 
 #include "@modname@Modules.h"
 

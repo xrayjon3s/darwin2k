@@ -180,6 +180,8 @@ int compliantContactForce::apply(void) {
   triple fp = 0;
 
   if (kvLim > kv) kvLim = kv;
+  
+  verboseLevel = SO_DEBUG;
 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("\ncompliantContactForce::apply() link %d:\n", l->idx);
@@ -208,8 +210,8 @@ int compliantContactForce::apply(void) {
   if (verboseLevel >= SO_DEBUG) {
     PRINT_TRIPLE(t);
     PRINT_TRIPLE(worldPt);
-    logPrintf("disp: %.3f  v: %.3f  f: %.3f kvLim: %.3f\n", disp, v, f,
-	      kvLim);
+    logPrintf("disp: %.3f  v: %.3f  f: %.3f kvLim: %.3f kp: %.3f kv: %.3f\n", 
+	      disp, v, f, kvLim, kp, kv);
     PRINT_TRIPLE(n);
     PRINT_TRIPLE(l->x);
     PRINT_TRIPLE(l->v);

@@ -121,9 +121,10 @@ mpoly *terrainGenerator::generateFlatTerrain(double h) {
 
   mp->faces[0].indices = new int[4];
   mp->faces[0].indices[0] = 0;
-  mp->faces[0].indices[0] = 1;
-  mp->faces[0].indices[0] = 2;
-  mp->faces[0].indices[0] = 3;
+  mp->faces[0].indices[1] = 1;
+  mp->faces[0].indices[2] = 2;
+  mp->faces[0].indices[3] = 3;
+  mp->faces[0].npts = 4;
   mp->setColor(color);
   
   return mp;
@@ -340,6 +341,7 @@ mpoly *terrainGenerator::generateRock(int isEllipsoidal,
   } else {
     mp = createBlock(dim, center - dim/2, 100, color);
   }
+  transformPolyCoords(mp, origin, q);
 
   return mp;
 }

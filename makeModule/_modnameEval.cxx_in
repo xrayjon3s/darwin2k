@@ -6,9 +6,7 @@
 // PUT LICENSE HERE
 //////////////////////////////////////////////////////////////////////
 
-#include <time.h>
-#include <darwin2k/globals.h> 
-#include <darwin2k/dynoUser.h>
+#include "@modname@Local.h"
 #include <darwin2k/synDB.h>
 #include <darwin2k/configuration.h>
 #include <darwin2k/paramParser.h>

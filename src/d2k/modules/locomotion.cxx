@@ -34,6 +34,7 @@ DEFINE_CLASS_ID(rubberWheel);
 DEFINE_CLASS_ID(sphericalWheel);
 DEFINE_CLASS_ID(balloonWheel);
 DEFINE_CLASS_ID(hexapodBase); 
+DEFINE_CLASS_ID(balloonContactInfluence);
 
 int locomotorModule::addContactInfo(dynoContactor *dc) {
   int retval = 0;
@@ -241,6 +242,180 @@ int sphericalWheel::createGeometry(module::handedness which) {
 
   return 1;
 }
+
+balloonWheel::balloonWheel(void) {
+  psi = 0.05; kr = 0.3; rec = NULL; 
+  kp = 600; kv = 200;
+}
+
+int balloonWheel::contactObjCB(void *userData, dynoContact *dc,
+			       dynoContactor::contactAction action) {
+  balloonWheel *wheel = (balloonWheel *)userData;
+  balloonContactInfluence *inf;
+
+  inf = (balloonContactInfluence *)dc->contactObj;
+
+  dynamicSystem *ds = wheel->cfg->mech->ds;
+  
+  if (action == dynoContactor::UPDATE) {
+    inf->updateFromContact(dc);
+    inf->active = 1;
+  } else if (action == dynoContactor::CREATE) {
+    inf = new balloonContactInfluence(dc);
+    inf->wheel = wheel;
+    if (!ds->addObject(inf)) {
+      logError("balloonWheel::contactObjCB");
+      logPrintf("  failed to add contactInfluence to dynamicSystem\n");
+      return 0;
+    }
+    inf->active = 1;
+    dc->contactObj = inf;
+  } else if (action == dynoContactor::DEACTIVATE) {
+    inf->active = 0;
+  } else if (action == dynoContactor::DELETE) {
+    if (inf) ds->deleteObject(inf);
+    dc->contactObj = NULL;
+  }
+  
+  return 1;
+}
+
+#define USE_BALLOON_INFLUENCE 1
+
+int balloonWheel::addContactInfo(dynoContactor *dc) {
+  int retval = 1;
+#if USE_BALLOON_INFLUENCE
+  cdRecord *rec = dc->addLink(tcpPart->l, 
+			      dynoContactor::POINT,
+			      1.0, 1.0, contactParts);
+  rec->objectCB = contactObjCB;
+  rec->objectCBdata = this;
+  rec->kp = kp;
+  rec->kv = kv;
+#else
+  cdRecord *rec = dc->addLink(tcpPart->l, 
+			      dynoContactor::COMPLIANT,
+			      1.0, 1.0, contactParts);
+  rec->objectCB = NULL;
+  rec->objectCBdata = NULL;
+  rec->kp = kp;
+  rec->kv = kv;
+#endif
+
+  return retval;
+}
+
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// balloonContactInfluence::balloonContactInfluence(dynoContact *dc)
+//
+//////////////////////////////////////////////////////////////////////
+
+balloonContactInfluence::balloonContactInfluence(dynoContact *dc) {
+  l = dc->l;
+  f = 0;
+  updateFromContact(dc);
+  wheel = NULL;
+  kp = 600; kv = 200;
+  vtol = 1e-4;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int balloonContactInfluence::updateFromContact(dynoContact *dc)
+//
+//////////////////////////////////////////////////////////////////////
+int balloonContactInfluence::updateFromContact(dynoContact *dc) {
+  l = dc->l;
+  depth = dc->depth;
+  bodyPt = dc->xlink;
+  worldPt = dc->xcontact;
+  n = dc->n;
+  muS = dc->cdr1->muS * dc->cdr2->muS;
+  muD = dc->cdr1->muD * dc->cdr2->muD;
+  f = 0;
+
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// int balloonContactInfluence::apply(void)  
+//
+//////////////////////////////////////////////////////////////////////
+int balloonContactInfluence::apply(void) { 
+  triple t = l->T(bodyPt);
+  double disp = fabs((t - worldPt)*n);
+  double f;
+  triple vc = l->Tdot(bodyPt);
+  double v = vc * n;
+  triple vp = vc - v*n;
+  triple fp = 0;
+
+  // compute patch area
+  double r2 = wheel->radius - fabs(disp);
+  area = M_PI*(sq(wheel->radius) - sq(r2));
+
+  // compute modified tire volume & pressure
+  double rcubed = wheel->radius*sq(wheel->radius);
+  double vol = (4.0/3.0)*M_PI*rcubed - M_PI*disp*disp*(wheel->radius - disp/3);
+  double origVol = (4.0/3.0)*M_PI*rcubed;
+  psi = wheel->psi*origVol/vol;
+
+  f = area*psi/1.45e-4;
+
+  double kvLim = v < 0 ? fabs(f) : 0.1*fabs(f);
+  if (kvLim > kv) kvLim = kv;
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("\nballoonContactForce::apply() link %d:\n", l->idx);
+    logPrintf("disp: %.3f  v: %.3f  f: %.3f kvLim: %.3f\n", disp, v, f,
+	      kvLim);
+  }
+
+
+  if (v > 0.002) {
+    f -= kvLim;
+  } else if (v < -0.002) {
+    f += kvLim;
+  }
+
+  double vpMag = abs(vp);
+
+  if (vpMag > vtol && f > 0) {
+    // add frictional force
+    fp = (-muD*fabs(f))*vp/abs(vp);
+  } else if (f > 0 && abs(vp) > 1e-5) {
+    fp = -muS*(vpMag/vtol)*fabs(f)*vp/abs(vp);
+  }
+
+  l->Fext += f*n;
+  l->addForce(fp, worldPt);
+
+  if (verboseLevel >= SO_DEBUG) {
+    PRINT_TRIPLE(t);
+    PRINT_TRIPLE(worldPt);
+    logPrintf("disp: %.4f  v: %.3f  f: %.3f kvLim: %.3f kv: %.3f\n", 
+	      disp, v, f, kvLim, kv);
+    logPrintf("  area: %.3fcm^2 (%.5fm^2)  psi: %.3f\n",
+	      area*1e4, area, psi);
+    PRINT_TRIPLE(n);
+    PRINT_TRIPLE(l->x);
+    PRINT_TRIPLE(l->v);
+    PRINT_TRIPLE(vc);
+    PRINT_TRIPLE(v*n);
+    PRINT_TRIPLE(vp);
+    PRINT_TRIPLE(fp);
+    PRINT_TRIPLE(l->Fext);
+    PRINT_TRIPLE(l->Next);
+  }
+
+  return 1;
+}
+
 
 
 //////////////////////////////////////////////////////////////////////
