@@ -227,6 +227,7 @@ void synGLDisplay::setUpScene(void) {
   ball.qNow.z = q.k;
   ball.qNow.w = q.r;
   ball.qDown = ball.qNow;
+  Ball_Update(&ball, -1);
 }
   
 void synGLDisplay::saveViewpoint(void) {
@@ -536,7 +537,7 @@ int synGLDisplay::canvasMotionCB(FL_OBJECT * obj, Window win, int w, int h,
     
     // The constants below are just acceleration factors
     // to make things move more quickly.
-    double scaling = 1.0;/*0.80*maxModelDimension;*/
+    double scaling = 2.0;/*0.80*maxModelDimension;*/
     glTranslated(scaling*(x - start_x), scaling*(y - start_y), 0.0);
     start_x = x;      start_y = y;
 
@@ -566,6 +567,7 @@ void glSceneCB(FL_OBJECT *obj, long dummy) {}
 
 int synGLDisplay::canvasKeyCB(FL_OBJECT *ob, Window win, int w, int h, 
 			    XEvent *xev, void *ud) {
+  extern int patchDebugCount, constraintDebugCount;
   XKeyEvent *ev = (XKeyEvent *) xev;
   synGLDisplay *disp = (synGLDisplay *)ud;
 
@@ -584,6 +586,8 @@ int synGLDisplay::canvasKeyCB(FL_OBJECT *ob, Window win, int w, int h,
       break;
 
     case KEY_A:
+      logPrintf("patchDebugCount: %d\n", patchDebugCount);
+      logPrintf("constraintDebugCount: %d\n", constraintDebugCount);
       break;
 
     case KEY_P:
