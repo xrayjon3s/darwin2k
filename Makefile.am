@@ -29,6 +29,6 @@ dist-hook:
 	mkdir $(distdir)/scripts
 	cp -r $(srcdir)/scripts $(distdir)
 	cp -r $(D2K_HTMLBUILDDIR) $(distdir)
-	rm -i `find $(srcdir) -name core -o -name spew -o`
+	find $(srcdir) -name core -o -name spew -exec rm -i {} \;
 
 CLEANFILES = darwin2k-config
