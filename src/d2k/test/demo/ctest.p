@@ -27,7 +27,7 @@ char solverContext[100] = "rungeKutta4";
 #rungeKutta4
 double maxDt = 0.01;
 double minDt = 1e-5;
-double tol = 1e-5;
+double tol = 1e-4;
 int maxSteps = 20;
 int verboseLevel = 1;
 

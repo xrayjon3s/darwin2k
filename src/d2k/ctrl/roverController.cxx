@@ -51,9 +51,9 @@ int roverController::init(configuration *Cfg) {
     }
   }
 
-  ka = ka0*mass*abs(ev->gravity)/wheels.n;  
-  kv = kv0*mass*abs(ev->gravity)/wheels.n;
-  ks = ks0*mass*abs(ev->gravity)/wheels.n;
+  ka = ka0;
+  kv = kv0;
+  ks = ks0;
 
   for (i = 0; i < wheels.n; i++) {
     joint *jt = getWheel(i)->getJoint();
@@ -144,13 +144,13 @@ int roverController::setVariables(const ptrList *taskParams) {
 
     if (!strcmp(varname, "ka0")) {
       ka0 = p->val;
-      ka = ka0*mass/wheels.n;
+      ka = ka0;
     } else if (!strcmp(varname, "kv0")) {
       kv0 = p->val;
-      kv = kv0*mass/wheels.n;
+      kv = kv0;
     } else if (!strcmp(varname, "ks0")) {
       ks0 = p->val;
-      ks = ks0*mass/wheels.n;
+      ks = ks0;
     } else if (!strcmp(varname, "tc")) {
       tc = p->val;
     } else if (!strcmp(varname, "accMax")) {
