@@ -68,7 +68,7 @@ run the configure script in that directory.
 
 Setting up the makeSynLinks.pl script
 -------------------------------------
-  in ~darwin2k/scripts/makeSynLinks.pl, change $d2kdir to the top-level
+  in ~/darwin2k/scripts/makeSynLinks.pl, change $d2kdir to the top-level
 directory for darwin2k (i.e. /home/username/darwin2k).  Note: you can't
 use '~' in the pathname within the perl script, unfortunately.
 script).  Also change archList to include the architectures ("lin" for linux
@@ -79,12 +79,15 @@ using Stub library." Ignore them.
 
 Compiling
 ---------
+NOTE: You need to use the GNU version of make (called "gmake" under Irix, at
+least on my system). 
+
 Short version:
 
   1. cd ~/darwin2k/src
-  2. make install.libs.lin  (for linux systems)
+  2. make install.lin  (for linux systems)
       or
-     make install.libs.irix62 (for Irix)
+     make install.irix62 (for Irix)
 
   3. ~/darwin2k/scripts/makeSynLinks.pl Stub
 
@@ -143,9 +146,9 @@ investigated it.
 
 So, if you want to build things, cd into darwin2k/src and type:
 
-  make install.libs.<arch>   (e.g. install.lin for linux)
-  makeSynLinks.pl Stub  (use the Stub application library; a placeholder)
-  make install.bins.<arch>
+  make install.<arch>   (e.g. install.lin for linux)
+  ~/darwin2k/scripts/makeSynLinks.pl Stub 
+  make install.<arch>   (which will build the binaries skipped earlier)
 
 "make clean.arch" will nuke all object files, libraries, and binaries in the
 source tree (but not in the lib/ and bin/ directories).  Note that object
