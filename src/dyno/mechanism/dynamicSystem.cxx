@@ -7,6 +7,7 @@
 dynamicSystem::dynamicSystem(void) {
   numDOFs = -1;
   stateSize = -1;
+  needAccComputed = 1;
 
   parentMechs = new ptrList(3);
   mechs = new ptrList(2);
@@ -546,32 +547,66 @@ int dynamicSystem::countDOFs(void) {
 
 int dynamicSystem:: getState(double *state, int includeVel) {
   int i;
+  int offset = 0;
+  int retval = 1;
 
-  // FINISH
-  // call getState for each mech
-  return 1;
-}
+  for (i = 0; i < mechs->n; i++) {
+    retval &= getMech(i)->getState(state+offset, 
+					includeVel ? 
+					state + stateSize + offset: 0);
+    offset += getMech(i)->stateSize;
+  }
 
-int dynamicSystem::setState(double *state, int includeVel) {
-  int i;
-
-  // FINISH 
-  // call setState for each mech
-
-  return 1;
-}
+  if (!retval) {
+    logError("dynamicSystem::getState");
+    logPrintf("  mechanism::getState failed (see above) \n");
+  }
   
-int dynamicSystem::computeAccelerationFromTorque(vector &Tcmd, double *state,
+  return retval;
+}
+
+int dynamicSystem:: setState(double *state, int includeVel) {
+  int i;
+  int offset = 0;
+  int retval = 1;
+
+  for (i = 0; i < mechs->n; i++) {
+    retval &= getMech(i)->setState(state+offset, 
+					includeVel ? 
+					state + stateSize + offset: 0);
+    offset += getMech(i)->stateSize;
+  }
+
+  if (!retval) {
+    logError("dynamicSystem::setState");
+    logPrintf("  mechanism::setState failed (see above) \n");
+  }
+  
+  return retval;
+}
+
+int dynamicSystem::computeAccelerationFromTorque(double *state,
 						 double *stateDot,
 						 int &appliedImpulse) {
+  if (!evaluateEquations()) {
+    logError("dynamicSystem::computeAccelerationFromTorque");
+    logPrintf("  evaluateEquations() failed (see above)\n");
+    return 0;
+  }
+  appliedImpulse = 0;
+
   // FINISH
+  return 0;
 }
 
-void dynamicSystem::setAccelerationFromCmd(vector &AccCmd, double *stateDot) {
+int dynamicSystem::setAccelerationFromCmd(vector &AccCmd, double *stateDot) {
   // FINISH
+  return 0;
 }
 
-void dynamicSystem::computeTorques(void) {
+int dynamicSystem::computeTorqueCommand(double currentTime, double dt) {
   // FINISH
+  needAccComputed = 1;
+  return 0;
 }
 

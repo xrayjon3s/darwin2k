@@ -640,13 +640,14 @@ public:
   svTriple *xDotDot, *omegaDot; // for root
   matrix M, Minv;
   matrix *Mc, *Ec;   // only parent mech has these allocated
-  vector T, V, accCmd;
-  vector *Vc, *accFCmd;  // only parent mech has these allocated
+  vector T, V, acc;
+  vector *Vc, *accF;  // only parent mech has these allocated
+  int *locked;
 
   // similar, but for system
-  matrix *Ms, *Mcs, *Ecs, *Minvs;
-  vector *Ts, *Vs, *Vcs, *accFCmds, *accCmds;
-  int *locked;
+  matrix *Ms, *Minvs;
+  vector *Vs;
+  int *lockedS;
   dynamicSystem *ds;
   constraintSolver *cs;
 
@@ -662,14 +663,8 @@ public:
   int setRoot(link *m);
   int findRoot(void);
   int renumberLinksAndJoints(void);
-  matrix *allocateJacobian(int makeSquare = 0);
   int computeJacobian(matrix &J, link *l, triple *pt = NULL, 
 		       int rowOffset = 0);
-  vector *allocateStateVector(void);
-  int saveState(vector &v);
-  int setState(const vector &v);
-  void computeCG(double &m, triple &cg) const;
-  double computeMass(void) const;
 
   void printPose(void);
 
@@ -678,7 +673,6 @@ public:
 
   // NULL pointers are OK for Mm or Vm
   int getDynamicEquations(matrix *Mm, vector *Vm);
-  int limitTorques(int &limited);
   void printDynamics(int printValue);
   void printDynamicsFlags(void);
   void printDynamicsDirty(void);
@@ -691,6 +685,9 @@ public:
   //////////////////////////////
   // dynamics
   //////////////////////////////
+  int computeAccelerationFromTorque(vector &Tcmd, double *state,
+				    double *stateDot,
+				    int &appliedImpulse);
   int getState(double *state, double *stateDot);
   int setState(double *state, double *stateDot);
   
@@ -773,6 +770,7 @@ public:
 protected:
   double _maxDt;
   systemMode mode;
+  int needAccComputed;
 
 public:
 
@@ -782,7 +780,7 @@ public:
   int updateEveryStep;
 
   vector Tcmd;
-  vector accCmd;
+  vector acc;
 
   ptrList *mechs;
   ptrList *parentMechs;
@@ -834,13 +832,10 @@ protected:
   //////////////////////////////
   // dynamics
   //////////////////////////////
-  int computeDynamics(void);
-  int computeAccelerationFromTorque(vector &Tcmd, double *state,
+  int computeAccelerationFromTorque(double *state,
 				    double *stateDot,
 				    int &appliedImpulse);
-  void setAccelerationFromCmd(vector &AccCmd, double *stateDot);
-  void computeTorques(void);
-  inline int updateMassInverse(void);
+  int setAccelerationFromCmd(vector &AccCmd, double *stateDot);
 
   //////////////////////////////
   // control-related stuff
@@ -855,7 +850,6 @@ protected:
   virtual int computeTorqueCommand(double currentTime, double dt);  // FINISH
   // FINISH
   virtual int computeAccelerationCommand(double currentTime, double dt);  
-  virtual int limitTorques(vector &tcmd);  // FINISH
   virtual int saveConstraintForces(void);  // FINISH
   virtual int checkViolations(void);  // FINISH
 

@@ -25,6 +25,7 @@
 #include <dynoSvals.h>
 #include <dynoSvOps.h>
 #include <dynoConstraint.h>
+#include <svd.h>
 
 
 //////////////////////////////////////////////////////////////////////
@@ -367,6 +368,10 @@ int mechanism::setPoseFromJoints(void) {
 /////////////////////////////////////////////////////////////////////////////
 int mechanism::setPoseFromJoints(const quaternion &q, const triple &t) {
   root->Q = q;
+  if (baseType == PLANAR_BASE) {
+    root->Q.i = root->Q.j = 0;
+    root->Q.normalize();
+  }
   triple Offset(t);
   return setPoseDFS(root, &Offset);
 }
@@ -416,109 +421,6 @@ int mechanism::setPoseDFS(link *root, triple *Offset) {
   }
 
   return retval;
-}
-
-/////////////////////////////////////////////////////////////////////////////
-//
-// vector *mechanism::allocateStateVector(void)
-//
-/////////////////////////////////////////////////////////////////////////////
-vector *mechanism::allocateStateVector(void) {
-  logError("mechanism::allocateStateVector");
-  logPrintf("  not yet implemented\n");
-  fflush(logFP);
-  return NULL;
-}
-
-/////////////////////////////////////////////////////////////////////////////
-//
-// void mechanism::saveState(vector &state)
-//
-/////////////////////////////////////////////////////////////////////////////
-int mechanism::saveState(vector &state) {
-  logError("mechanism::saveState");
-  logPrintf("  not implemented yet!\n");
-  fflush(logFP);
-
-  return 0;
-#if 0
-  int i, j, k;
-  link *l;
-  joint *jt;
-
-  i = 0;
-
-  for (j = 0; j < links->n; j++) {
-    l = getLink(j);
-
-    // save position
-    for (k = 0; k < 3; k++) state(i++) = l->x(k);
-
-    // save velocity
-    for (k = 0; k < 3; k++) state(i++) = l->v(k);
-
-    // save orientation
-    state(i++) = l->Q.i;
-    state(i++) = l->Q.j;
-    state(i++) = l->Q.k;
-    state(i++) = l->Q.r;
-
-    // save angular velocity
-    for (k = 0; k < 3; k++) state(i++) = l->omega(k);
-  }
-
-  for (j = 0; j < joints->n; j++) {
-    jt = getJoint(j);
-
-    state(i++) = jt->val;
-    state(i++) = jt->dval;
-  }
-#endif
-  return 0;
-}
-
-/////////////////////////////////////////////////////////////////////////////
-//
-// int mechanism::setState(const vector &state)
-//
-/////////////////////////////////////////////////////////////////////////////
-int mechanism::setState(const vector &state) {
-  logError("mechanism::setState");
-  logPrintf("  not implemented yet!\n");
-#if 0	
-  int i, j, k;
-  link *l;
-  joint *jt;
-
-  i = 0;
-
-  for (j = 0; j < links->n; j++) {
-    l = getLink(j);
-
-    // set position
-    for (k = 0; k < 3; k++) l->x(k) = state(i++);
-
-    // set velocity
-    for (k = 0; k < 3; k++) l->v(k) = state(i++);
-
-    // set orientation
-    l->Q.i = state(i++);
-    l->Q.j = state(i++);
-    l->Q.k = state(i++);
-    l->Q.r = state(i++);
-    l->r = matrix(l->Q);
-    // set angular velocity
-    for (k = 0; k < 3; k++) l->omega(k) = state(i++);
-  }
-
-  for (j = 0; j < joints->n; j++) {
-    jt = getJoint(j);
-
-    jt->val = state(i++);
-    jt->dval = state(i++);
-  }
-#endif
-  return 0;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -690,6 +592,11 @@ int mechanism::countDOFs(void) {
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// int mechanism::allocateMatrices(void)
+//
+//////////////////////////////////////////////////////////////////////
 int mechanism::allocateMatrices(void) {
   int i;
 
@@ -713,17 +620,17 @@ int mechanism::allocateMatrices(void) {
     else systemVel = new vector(systemDOFs);
   }
 
-  accCmd.resize(systemDOFs + constraintDOFs);
+  acc.resize(systemDOFs + constraintDOFs);
   
-  if (!parent) {
+  if (!parent && constraintDOFs > 0) {
     if (Mc) Mc->resize(systemDOFs, constraintDOFs);
     else Mc = new matrix(systemDOFs, constraintDOFs);
     
     if (Ec) Ec->resize(constraintDOFs, systemDOFs+constraintDOFs);
     else Ec = new matrix(constraintDOFs, systemDOFs+constraintDOFs);
 
-    if (accFCmd) accFCmd->resize(systemDOFs + constraintDOFs);
-    else accFCmd = new vector(systemDOFs + constraintDOFs);
+    if (accF) accF->resize(systemDOFs + constraintDOFs);
+    else accF = new vector(systemDOFs + constraintDOFs);
 
     if (Vc) Vc->resize(constraintDOFs);
     else Vc = new vector(constraintDOFs);
@@ -737,8 +644,8 @@ int mechanism::allocateMatrices(void) {
     if (Ms) Ms->resize(systemDOFs, systemDOFs);
     else Ms = new matrix(systemDOFs, systemDOFs);
 
-    if (Ts) Ts->resize(systemDOFs);
-    else Ts = new vector(systemDOFs);
+    if (Minvs) Minvs->resize(systemDOFs, systemDOFs);
+    else Minvs = new matrix(systemDOFs, systemDOFs);
 
     if (Vs) Vs->resize(systemDOFs);
     else Vs = new vector(systemDOFs);
@@ -758,8 +665,25 @@ int mechanism::allocateMatrices(void) {
 //////////////////////////////////////////////////////////////////////
 int mechanism::freeMatrices(void) {
   if (systemVel && !parent) delete systemVel;
+  if (Mc) delete Mc;
+  if (Ec) delete Ec;
+  if (Vc) delete Vc;
+  if (accF) delete accF;
 
-  if (locked) delete locked;
+  if (Ms) delete Ms;
+  if (Minvs) delete Minvs;
+  if (Vs) delete Vs;
+
+  Mc = Ec = Ms = Minvs = NULL;
+  Vc = accF = NULL;
+
+  if (locked) delete [] locked;
+  if (lockedS) delete [] lockedS;
+
+  locked = NULL;
+  lockedS = NULL;
+
+  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -868,7 +792,7 @@ int mechanism::createEquations(void) {
 //
 //////////////////////////////////////////////////////////////////////
 int mechanism::evaluateEquations(int onlyConst) {
-  int i;
+  int i, j;
 
   if (!root) return 1;
   if (!dynamicsDirty) return 1;
@@ -910,8 +834,8 @@ int mechanism::evaluateEquations(int onlyConst) {
       if (Ec) Ec->resize(constraintDOFs, numDOFs+constraintDOFs);
       else Ec = new matrix(constraintDOFs, numDOFs+constraintDOFs);
 
-      if (accFCmd) accFCmd->resize(numDOFs + constraintDOFs);
-      else accFCmd = new vector(numDOFs + constraintDOFs);
+      if (accF) accF->resize(numDOFs + constraintDOFs);
+      else accF = new vector(numDOFs + constraintDOFs);
 
       if (Vc) Vc->resize(constraintDOFs);
       else Vc = new vector(constraintDOFs);
@@ -1000,9 +924,277 @@ int mechanism::evaluateEquations(int onlyConst) {
     }
   }
 
+  if (!parent && constraintDOFs > 0) {
+    // have to fill in the matrices for constraints
+    // Ec has constraintDOFs rows, (systemDOFs+constraintDOFs) cols
+    // Mc is the transpose of the first systemDOFs cols of Ec
+    int rowSize = systemDOFs + constraintDOFs;
+
+    for (i = 0; i < numBConstraints(); i++) {
+      bconstraint *dc = getBConstraint(i);
+      
+      // arr = starting address of appropriate row in Ec
+      double *arr = Ec->elem() + (dc->index())*rowSize;
+
+      for (j = 0; j < dc->dim(); j++, arr += rowSize) { 
+	const double *d = dc->getCoefficients(j);
+	
+	(*Vc)(dc->index()+j) = d[0]; 
+	bcopy(d+1, arr, systemDOFs*sizeof(double)); 
+      }
+    }
+    for (i = 0; i < Mc->nrows(); i++) {
+      for (j = 0; j < Mc->ncols(); j++) {
+	(*Mc)(i, j) = -(*Ec)(j, i);
+      }
+    }
+  }
+
   dynamicsDirty = 0;
   
   return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+//  void mechanism::computeAccelerationFromTorque(double *stateDot)
+//
+//    uses current dynamic info (M, V, T) to compute acceleration.  computes
+//    Minv if it hasn't been updated already
+//
+//////////////////////////////////////////////////////////////////////
+int mechanism::computeAccelerationFromTorque(vector &Ts,
+					     double *state,
+					     double *stateDot,
+					     int &appliedImpulse) {
+  vector *accPtr = &acc;
+  int i;
+  int retval = 1;
+  vector TmV(systemDOFs);
+  int applyUConstraints = 0;
+
+  if (numChildren()) {
+    TmV = Ts - *Vs;
+  } else {
+    TmV = Ts - V;
+  }
+
+#if DYNO_USE_CHECKS
+  if (parent) {
+    logError("mechanism::computeAccelerationFromTorque");
+    logPrintf("  this method should only be called for root mechanisms.\n");
+    logPrintf("  parent = %p; should be NULL\n", parent);
+    logPrintf("  this = %p\n", this);
+    return 0;
+  }
+#endif
+
+  if (!dynamicsDirty) {
+    for (i = 0; i < numChildren(); i++) {
+      if (getChild(i)->dynamicsDirty) {
+	dynamicsDirty = 1;
+	break;
+      }
+    }
+  }
+  if (dynamicsDirty) evaluateEquations();
+  appliedImpulse = 0;
+
+  for (i = 0; i < uconstraints->n; i++) {
+    if (getUConstraint(i)->active) applyUConstraints = 1;
+  }
+
+  for (i = 0; i < bconstraints->n; i++) {
+    bconstraint *bc = getBConstraint(i);
+    if (bc->active && (bc->hasForceLimits())) {
+      // we'll need to go through the whole constraint satisfaction deal
+      // now.  sigh.
+      applyUConstraints = 1;
+    }
+  }
+  
+  if (numChildren() == 0) {
+    Ms = &M;
+    Minvs = &Minv;
+    lockedS = locked;
+  }
+
+  if (constraintDOFs > 0 && !applyUConstraints) {
+    if (doSVD2(*Ms, *Mc, *Ec, *accF, TmV, -*Vc, lockedS) == -1) {
+      logWarning("mechanism::computeAccelerationFromTorque");
+      logPrintf("doSVD2 failed\n");
+    } 
+    accPtr = accF;
+    bcopy(accF->elem(), acc.elem(), systemDOFs*sizeof(double));
+    retval = 1;
+  } else if (applyUConstraints) {
+    // we'll need Minv later, so compute it now and use it
+    retval = inverse(*Minvs, *Ms, locked);
+    if (!retval) {
+      logError("mechanism::computeAccelerationFromTorque");
+      logPrintf("  singular mass matrix!\n");
+      PRINT_MATRIX(*Ms);
+      return 0;
+    }
+    retval = 1;
+    if (locked) {
+      // need to zero the rows of Minv corresponding to locked DOFs	
+      for (i = 0; i < systemDOFs + constraintDOFs; i++) {
+	if (locked[i]) Minvs->clearRow(i);
+      }
+    }
+    acc = *Minvs*TmV;
+    inverseIsCurrent = 1;
+  } else {
+    // don't need Minv, so use LUD
+    if (!doLUD(*Ms, acc, TmV, locked)) {
+      logError("mechanism::computeAccelerationFromTorque");
+      logPrintf("  singular mass matrix!\n");
+      PRINT_MATRIX(*Ms);
+      return 0;
+    }
+  }
+  if (applyUConstraints) {
+    if (!inverseIsCurrent) {
+      if (inverse(*Minvs, *Ms, locked)) {
+	inverseIsCurrent = 1;
+	if (locked) {
+	  // need to zero the rows of Minv corresponding to locked DOFs	
+	  for (i = 0; i < systemDOFs + constraintDOFs; i++) {
+	    if (locked[i]) Minvs->clearRow(i);
+	  }
+	}
+      }
+    }
+    if (inverseIsCurrent) {
+      if (!cs) {
+	cs = new constraintSolver(this);
+      }
+      cs->verboseLevel = constraintVerboseLevel;
+      if (constraintVerboseLevel >= SO_DEBUG && constraintDOFs > 0) {
+	logPrintf("matrices from doSVD:\n");
+	PRINT_MATRIX(*Mc);
+	PRINT_MATRIX(*Ec);
+      }
+      int temp;
+      if (constraintUseIter) {
+	temp = cs->computeForcesIter(bconstraints, uconstraints, TmV, 
+				     appliedImpulse);
+      } else {
+	temp = cs->computeForces(bconstraints, uconstraints, TmV, 
+				 appliedImpulse);
+      }
+	
+      if (!temp) {
+	logError("mechanism::computeAcclerationFromTorque");
+	logPrintf("  constraintSolver::computeForces() failed.\n");
+	logPrintf("  ignoring uconstraints.\n");
+	retval = 0;
+      }
+    } else {
+      logError("mechanism::computeAcclerationFromTorque");
+      logPrintf("  inverse(Minv, M) failed.\n");
+      logPrintf("  ignoring uconstraints.\n");
+      retval = 0;
+    }
+  }    
+
+
+  if (dynamicVerboseLevel >= SO_DEBUG) {
+    PRINT_VECTOR(Ts);
+    PRINT_VECTOR(*Vs);
+    PRINT_VECTOR(TmV);
+    PRINT_VECTOR(acc);
+    VPRINT_MATRIX(*Ms, 3);
+
+    if (constraintDOFs > 0) {
+      PRINT_VECTOR(*Vc);
+      VPRINT_MATRIX(*Mc, 3);
+      VPRINT_MATRIX(*Ec, 3);
+      if (!applyUConstraints) {
+	PRINT_VECTOR(*accF);
+	PRINT_VECTOR(*Ec*(*accF));
+      }
+      PRINT_VECTOR(*Vc);
+    }
+  }
+
+#if 0
+  if (stateDot) { 
+    // copy base stateDot
+    if (baseIsMobile()) {
+      svBaseContext *sv = getBase()->sv;
+      triple Ldot = sv->N->collapse(acc);
+
+      quaternion qdot = 0.5*quaternion(0, sv->omega)*getBase()->root->Q;
+
+      if (appliedImpulse) {
+	// also need to copy adjusted velocity into state
+	triple L = getBase()->root->I * sv->omega;
+	for (i = 0; i < 3; i++) {
+	  state[i+stateSize] = sv->xDot(i);
+	  state[i+stateSize+3] = L(i);
+	}
+	if (constraintVerboseLevel >= SO_DEBUG) {
+	  logPrintf("base stateDot:\n");
+	  PRINT_TRIPLE(sv->xDot);
+	  PRINT_TRIPLE(sv->omega);
+	  PRINT_QUATERNION(qdot);
+	  PRINT_TRIPLE(Ldot);
+	}
+      }
+ 
+      // copy xdot, xdotdot, Ldot
+      for (i = 0; i < 3; i++) {
+	stateDot[i] = sv->xDot(i);
+	stateDot[i+stateSize] = (*accPtr)(i);
+	stateDot[i+stateSize+3] = Ldot(i);
+      }
+      
+      // copy qdot
+      stateDot[3] = qdot.r;
+      stateDot[4] = qdot.i;
+      stateDot[5] = qdot.j;
+      stateDot[6] = qdot.k;
+
+      stateDot[stateSize+6] = 0; // was 7
+    }
+
+    // copy chain stateDot
+    for (i = 0; i < chains->n; i++) {
+      serialChain *c = getChain(i);
+
+      int stateOffset = c->stateOffset;
+      int size = c->joints->n * sizeof(double);
+
+      bcopy(c->sv->thetaDot, stateDot + stateOffset, size);
+      bcopy(&(*accPtr)(c->offset), stateDot + stateOffset + stateSize, size);
+      if (appliedImpulse) {
+	bcopy(c->sv->thetaDot, state + stateOffset + stateSize, size);
+      }
+    }
+    if (appliedImpulse && constraintVerboseLevel >= SO_DEBUG) { 
+      logPrintf("stateDot after impulse: \n");
+      for (i = 0; i < stateSize; i++) {
+	logPrintf("%.3f ", stateDot[i]);
+      }
+      logPrintf("\n");
+      for (; i < stateSize*2; i++) {
+	logPrintf("%.3f ", stateDot[i]);
+      }
+      logPrintf("\n");
+    }
+  }
+#endif
+  inverseIsCurrent = (Minvs == &Minv) ? 1 : 0;
+
+  if (numChildren() == 0) {
+    // reset these to NULL, since they haven't actually been allocated
+    Minvs = Ms = NULL;
+    Vs = NULL;
+  }
+
+  return retval;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1189,7 +1381,7 @@ int mechanism::updateAfterImpulse(vector *TmV) {
 
   if (TmV) {
     *TmV = T - V;
-    accCmd = Minv * (*TmV);
+    acc = Minv * (*TmV);
   }
 
   return retval;
@@ -1453,11 +1645,18 @@ int mechanism::getState(double *state, double *stateDot) {
 
     state[0] = root->x(0);
     state[1] = root->x(1);
-    // FINISH
+    root->x(2) = 0;
+
+    root->Q.i = root->Q.j = 0;
+    root->Q.normalize();
+    state[2] = 2*atan2(root->Q.k, root->Q.r);
 
     if (stateDot) {
       stateDot[0] = root->v(0);
       stateDot[1] = root->v(1);
+      root->v(2) = 0;
+      root->omega(0) = 0;
+      root->omega(1) = 0;
       stateDot[2] = root->omega(2);
     }
     break;
@@ -1560,9 +1759,38 @@ int mechanism::setState(double *state, double *stateDot) {
     offset += jt->dim();
   }
 
+  setPoseFromJoints();
+
   return 1;
 }
 
+int mechanism::checkViolations(void) {
+  // FINISH
+
+  return 0;
+}
+
+void mechanism::saveSignState(void) {
+  // FINISH
+}
+
+int mechanism::checkSignChanges(void) {
+  // FINISH
+
+  return 0;
+}
+
+void mechanism::printDynamics(int printValue) {
+  // FINISH
+}
+
+void mechanism::printDynamicsFlags(void) {
+  // FINISH
+}
+
+void mechanism::printDynamicsDirty(void) {
+  // FINISH
+}
 
 
 

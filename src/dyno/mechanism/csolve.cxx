@@ -261,9 +261,9 @@ int constraintSolver::composeMatrices(const vector &TmV) {
     n = newN;
     if (verboseLevel >= SO_DEBUG) logPrintf("new size: %d\n", n);
     A.resize(n, n);
-    JcT.resize(mech->numDOFs, n);
-    Jc.resize(n, mech->numDOFs);
-    JcMinv.resize(n, mech->numDOFs);
+    JcT.resize(mech->systemDOFs, n);
+    Jc.resize(n, mech->systemDOFs);
+    JcMinv.resize(n, mech->systemDOFs);
     b.resize(n);
     bc.resize(n);
     a.resize(n);
@@ -297,10 +297,10 @@ int constraintSolver::composeMatrices(const vector &TmV) {
   }
 
   // spew debugging info if we're in the mood
-  if (verboseLevel >= SO_ULTRASPEW) PRINT_MATRIX(mech->M);
-  if (verboseLevel >= SO_ULTRASPEW) PRINT_MATRIX(mech->Minv);
+  if (verboseLevel >= SO_ULTRASPEW) PRINT_MATRIX(*mech->Ms);
+  if (verboseLevel >= SO_ULTRASPEW) PRINT_MATRIX(*mech->Minvs);
   if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(TmV);
-  if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(mech->V);
+  if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(*mech->Vs);
 
   S.clear();
 
@@ -336,7 +336,7 @@ int constraintSolver::composeMatrices(const vector &TmV) {
     }
     if (verboseLevel >= SO_ULTRASPEW) {
       PRINT_MATRIX(c->Jc);
-      vector ba = c->Jc*(mech->accCmd);
+      vector ba = c->Jc*(mech->acc);
       PRINT_VECTOR(ba);
     }
   }
@@ -345,7 +345,7 @@ int constraintSolver::composeMatrices(const vector &TmV) {
   // well will be using Jc*inverse(M) later, so we'll save it to avoid
   // recomputing.
   transpose(JcT, Jc); 
-  mmult(JcMinv, Jc, mech->Minv);
+  mmult(JcMinv, Jc, *mech->Minvs);
   mmult(A, JcMinv, JcT);
   b = bc + JcMinv*TmV;
   a = b;
@@ -359,7 +359,7 @@ int constraintSolver::composeMatrices(const vector &TmV) {
       // f and a already satisfy a = Af + b = 0;
       for (j = 0; j < c->dim(); j++) {
 	C.addInt(c->findex+j);
-	//f(c->findex+j) = mech->accFCmd->elem(mech->numDOFs+c->findex+j);
+	//f(c->findex+j) = mech->accF->elem(mech->systemDOFs+c->findex+j);
 	//a(c->findex+j) = 0;
       }
       if (verboseLevel >= SO_DEBUG) {
@@ -367,7 +367,7 @@ int constraintSolver::composeMatrices(const vector &TmV) {
 	logPrintf("bilateral constraint %s (%d)\n", c->className(), i);
 	/*
 	PRINT_MATRIX(c->Jc);
-	PRINT_VECTOR(mech->accFCmd);
+	PRINT_VECTOR(mech->accF);
 	PRINT_VECTOR(f);
 	*/
       }
@@ -459,7 +459,7 @@ int constraintSolver::computeImpulse(void) {
     logPrintf("constraintSolver::computeImpulse\n");
   }
 
-  dvel.resize(mech->numDOFs);
+  dvel.resize(mech->systemDOFs);
 
   // figure out which constraints need an impulse.  set ignored to 0
   // for constraints that need an impulse, and 1 o/w
@@ -581,7 +581,7 @@ int constraintSolver::computeConsistencyImpulse(void) {
     logPrintf("constraintSolver::computeConsistencyImpulse\n");
   }
 
-  dvel.resize(mech->numDOFs);
+  dvel.resize(mech->systemDOFs);
   
   for (i = 0; i < n; i++) {
     ignored[i] = 1;
@@ -614,7 +614,7 @@ int constraintSolver::computeConsistencyImpulse(void) {
     return 0;
   }
 
-  //matrix MinvJcT = mech->Minv*JcT;
+  //matrix MinvJcT = *mech->Minvs*JcT;
   vector bi = -(Jc*(*mech->systemVel));
   dvel = 0;
 
@@ -698,8 +698,8 @@ int constraintSolver::applyImpulse(void) {
   int i, j;
 
 #if 0
-  double V = 0.5*((*mech->systemVel)*(mech->M*(*mech->systemVel)));
-  double dV = 0.5*(dvel*(mech->M*dvel)) + (mech->M*(*mech->systemVel))*dvel;
+  double V = 0.5*((*mech->systemVel)*(mech->Ms*(*mech->systemVel)));
+  double dV = 0.5*(dvel*(mech->Ms*dvel)) + (mech->Ms*(*mech->systemVel))*dvel;
   
   logPrintf("dV: %g\n", dV);
   if (dV > 0) {
@@ -709,32 +709,8 @@ int constraintSolver::applyImpulse(void) {
 #endif
   *mech->systemVel += dvel;
 
-  // need to update mechanism state
-#if 0
-  // update base omega, xdot
-  if (mech->baseIsMobile()) {
-    svBaseContext *sv = mech->getBase()->sv;
-    if (verboseLevel >= SO_DEBUG) PRINT_TRIPLE(sv->omega);
-    for (i = 0; i < 3; i++) {
-      sv->xDot(i) += dvel(i);
-      sv->omega(i) += dvel(i+3);
-    }
-    if (verboseLevel >= SO_DEBUG) PRINT_TRIPLE(sv->omega);
-    mech->getBase()->root->v = sv->xDot;
-    mech->getBase()->root->omega = sv->omega;
-  }
-  // update joint velocities
-  for (i = 0; i < mech->chains->n; i++) {
-    serialChain *c = mech->getChain(i);
-    for (int j = 0; j < c->numJoints(); j++) {
-      c->sv->thetaDot[j] += dvel(c->offset+j);
-      c->getJoint(j)->dval = c->sv->thetaDot[j];
-    }
-  }
-#endif
-
-  // re-evaluate s-vals to reflect changes
-  vector TmV(mech->numDOFs);
+  // need to update mechanism state; re-evaluate s-vals to reflect changes
+  vector TmV(mech->systemDOFs);
   mech->updateAfterImpulse(&TmV);
 
   // need to recompute bc, since it depends on constraint::eval()
@@ -764,7 +740,7 @@ int constraintSolver::applyImpulse(void) {
     vector vimp = Jc*(*mech->systemVel);
     logPrintf("constraintSolver::applyImpulse\n");
     PRINT_VECTOR(TmV);	
-    PRINT_VECTOR(mech->V);
+    PRINT_VECTOR(*mech->Vs);
     PRINT_VECTOR(b);
     PRINT_VECTOR(a);
     PRINT_VECTOR(bc);
@@ -1896,7 +1872,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
 				    int &appliedImpulse) {
   int i, j;
   int doCorrections = 0;
-  vector dT(mech->numDOFs);  // change to torque vector
+  vector dT(mech->systemDOFs);  // change to torque vector
   ptrList U(n);
 
  reset:
@@ -2080,7 +2056,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("before:\n");
-    PRINT_VECTOR(mech->accCmd);
+    PRINT_VECTOR(mech->acc);
     PRINT_VECTOR(dT);
   }
 
@@ -2103,14 +2079,14 @@ int constraintSolver::computeForces(ptrList *bconstraints,
       PRINT_VECTOR(dT);
     }
   }
-  if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(mech->Minv*dT);
+  if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(*mech->Minvs*dT);
 
-  mech->accCmd += mech->Minv*dT;
+  mech->acc += *mech->Minvs*dT;
   
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("after adding dT\n");
-    PRINT_VECTOR(mech->accCmd);
-    a = Jc*(mech->accCmd) + bc;
+    PRINT_VECTOR(mech->acc);
+    a = Jc*(mech->acc) + bc;
     logPrintf("a: "); PRINT_VECTOR(a);
   }
   return 1;
@@ -2133,7 +2109,7 @@ int constraintSolver::computeForcesIter(ptrList *bconstraints,
 					int &appliedImpulse) {
   int i, j;
   int doCorrections = 0;
-  vector dT(mech->numDOFs);  // change to torque vector
+  vector dT(mech->systemDOFs);  // change to torque vector
   ptrList U(n);
 
   verboseLevel = constraintVerboseLevel;
@@ -2318,7 +2294,7 @@ int constraintSolver::computeForcesIter(ptrList *bconstraints,
 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("before:\n");
-    PRINT_VECTOR(mech->accCmd);
+    PRINT_VECTOR(mech->acc);
     PRINT_VECTOR(dT);
   }
 
@@ -2338,14 +2314,14 @@ int constraintSolver::computeForcesIter(ptrList *bconstraints,
       PRINT_VECTOR(dT);
     }
   }
-  if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(mech->Minv*dT);
+  if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(*mech->Minvs*dT);
 
-  mech->accCmd += mech->Minv*dT;
+  mech->acc += *mech->Minvs*dT;
   
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("after adding dT\n");
-    PRINT_VECTOR(mech->accCmd);
-    a = Jc*mech->accCmd + bc;
+    PRINT_VECTOR(mech->acc);
+    a = Jc*mech->acc + bc;
     logPrintf("a: "); PRINT_VECTOR(a);
   }
   return 1;

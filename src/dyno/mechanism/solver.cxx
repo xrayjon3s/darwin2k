@@ -192,15 +192,11 @@ int dynoSolver::setState(vector &NewState, int &violated) {
 
   if (!ds->update(violated)) {
     logError("dynoSolver::updateState");
-    logPrintf("  evaluator::updateComponents failed.\n");
+    logPrintf("  dynamicSystem::updateComponents failed.\n");
     return 0;
   } 
   if (violated < 0 && !ignoreViolations) return 1;
 
-  if (ds->useDynamics()) {
-    ds->computeDynamics();  // no effect if already updated
-  } 
-  
   if (violated == 0) {
     violated = ds->checkViolations();
   }
@@ -268,10 +264,11 @@ int dynoSolver::computeDerivative(double *state, double *deriv, double dt,
       fixNaNs(ds->Tcmd);
       computeAcc = 1;
     }
-    if (ds->limitTorques(ds->Tcmd) || computeAcc) {
+    computeAcc |= ds->needAccComputed;
+
+    if (computeAcc) {
       // need to compute acceleration from applied torques
-      if (!ds->computeAccelerationFromTorque(ds->Tcmd, state, 
-					     deriv, restart)) { 
+      if (!ds->computeAccelerationFromTorque(state, deriv, restart)) { 
 	if (verboseLevel >= SO_ERRORS) {
 	  logError("dynoSolver::computeDerivative");
 	  logPrintf("dynamicSystem::computeAccelerationFromTorque() failed\n");
@@ -282,7 +279,7 @@ int dynoSolver::computeDerivative(double *state, double *deriv, double dt,
     } else {
       // torques will yield desired acceleration, so don't need
       // to use the dynamic equations to compute torque
-      ds->setAccelerationFromCmd(ds->accCmd, deriv);
+      ds->setAccelerationFromCmd(ds->acc, deriv);
     }
   } else {
 
@@ -290,15 +287,7 @@ int dynoSolver::computeDerivative(double *state, double *deriv, double dt,
     // kinematic simulation
     ////////////////////////////////////////
 
-    ds->setAccelerationFromCmd(ds->accCmd, deriv);
-#if 0
-    // compose vel & acc into deriv
-    bcopy(&(*ds->vel)(0), deriv, ds->stateSize*sizeof(double));
-    bcopy(&ds->accCmd(0), deriv+stateSize, ds->stateSize*sizeof(double));
-
-    // set ds's acc
-    *ds->acc = ds->accCmd;
-#endif
+    ds->setAccelerationFromCmd(ds->acc, deriv);
   }
 
   return 1;

@@ -12,6 +12,14 @@ solver
 
 ----------------------------------------------------------------------
 mechanism
+- finish computeAccelerationFromTorque
+- compose system torque vectors (T & Ts) before computeAccelerationFromTorque
+- make sure matrices & vectors get freed & set to NULL when splitting a system
+- resolve issues with locking:
+  - store at joint?
+  - store for each mech?
+  - store for each system?
+    - ultimately, system needs it.
 - need to figure out when to synchronize pos() and vel() vectors; explicitly?
   where are they used?
 - systemVel is only used in constraint solving stuff
@@ -29,6 +37,7 @@ mechanism
 
 ----------------------------------------------------------------------
 dynamicSystem
+- call mechanism::allocateMatrices
 - compose torque vector
 - compose acc vector
 - hooks for controllers & influences - should controllers be influences?
@@ -59,6 +68,7 @@ testing:
   - 1 prismatic joint, 1 revolute joint, 1 planar joint
   - serial chain
   - tree
+  - locking joints
 
 - simulate a single, multi-link mechanism w/o constraints
   - no controller

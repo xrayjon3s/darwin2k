@@ -242,8 +242,8 @@ void rigidClosure::print(int printVal) {
   if (vDotDiff) vDotDiff->print(printVal);
   logPrintf("%s: ", className());
   if (omegaDotDiff) omegaDotDiff->print(printVal);
-  if (mech->accFCmd && vDotDiff) vDotDiff->printCollapsed(*mech->accFCmd);
-  if (mech->accFCmd && omegaDotDiff) omegaDotDiff->printCollapsed(*mech->accFCmd);
+  if (mech->accF && vDotDiff) vDotDiff->printCollapsed(*mech->accF);
+  if (mech->accF && omegaDotDiff) omegaDotDiff->printCollapsed(*mech->accF);
 }
 
 int rigidClosure::resize(int newSize) {
