@@ -116,6 +116,7 @@ static void freeSVDMatrices(svdState *st) {
   svdFreeList = st;
 }
 
+#if USE_NEW_LUD
 static ludState *makeLUDMatrices(int n) {
   ludState *st = ludFreeList;
   ludState *prev = ludFreeList;
@@ -145,6 +146,7 @@ static ludState *makeLUDMatrices(int n) {
   st->next = NULL;
   return st;
 }
+#endif
 
 static void freeLUDMatrices(ludState *st) {
   st->next = ludFreeList;
@@ -388,6 +390,7 @@ void setMinSV(double s) {
 void freeSVDList(void) {
   svdState *st = svdFreeList;
 
+  printf("[new svd]\n");
   printf("svdAllocCount: %d\n", svdAllocCount);
 
   while (st) {
@@ -789,7 +792,7 @@ int pseudoInverse(const matrix &A, matrix &inv) {
 
 #endif /* USE_NEW_SVD */
 
-#ifdef NEW_LUD
+#if USE_NEW_LUD
 int doLUD(const matrix &A, vector &x, const vector &b, const int *unused) {
   int n = A.nrows();
   ludState *st;
@@ -816,7 +819,7 @@ int doLUD(const matrix &A, vector &x, const vector &b, const int *unused) {
     printNrcVector(st->b, st->n);
   }
 
-  if (!ludcmp(st->A, st->n, st->idx, &st->d, st->vv)) {
+  if (!ludnew(st->A, st->n, st->idx, &st->d, st->vv)) {
     logError("doLUD");
     logPrintf("matrix was not invertible.\n");
     freeLUDMatrices(st);
@@ -824,7 +827,7 @@ int doLUD(const matrix &A, vector &x, const vector &b, const int *unused) {
     if (doSVD(A, x, b, NULL, NULL, NULL, unused, unused) == -1) return 0;
     return 1;
   }
-  lubksb(st->A, st->n, st->idx, st->b);
+  ludSolve(st->A, st->n, st->idx, st->b);
 
   if (unused) {
     nrcVectorToMvector(st->b, x, unused);
@@ -843,6 +846,7 @@ int doLUD(const matrix &A, vector &x, const vector &b, const int *unused) {
 void freeLUDList(void) {
   ludState *st = ludFreeList;
 
+  printf("[new LUD]\n");
   printf("ludAllocCount: %d\n", ludAllocCount);
 
   while (st) {

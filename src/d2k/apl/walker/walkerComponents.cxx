@@ -195,7 +195,7 @@ int panelSection::evInit(evaluator *ev) {
   }
  
   l->addMPoly(extrudePolygon(3, pts, triple(0, 0, panelThickness), 
-			     2000, G_GREY2), tmatrix::identity);
+			     2000, G_GREY2, 0), tmatrix::identity);
 
   ////////////////////////
   // finalize geometry 

@@ -218,19 +218,18 @@ void main(int argc, char *argv[]) {
   theSynDisplay = 0; // just to force linking of libeval.a
   initializeDB(initializeUserEvalDB);
 
-#ifdef LINUX
   // for some strange and irritating reason, the GNU linker doesn't 
   // want to link in the right objects from libevalDisp.so and libctrl.so
   // even though symbols from those libraries are referenced by 
   // libsynEvalD.so.  So, we have to force it to link them by referencing
   // symbols from those libraries here.  Wonderful.  Anyone have any
-  // better ideas?
+  // better ideas?  
   i = pathEvaluator::staticClassID + ffController::staticClassID;
-#endif
 
   if (argc < 2 || argc > 4) { 
     printf("usage: %s <cfg file> [<componentDB file>] [<p-file>]\n", argv[0]);
     exit(-1);
+    printf("%d", i);  // to use i, and force its computation
   }
 
   // add keybd callback here

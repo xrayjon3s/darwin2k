@@ -80,8 +80,8 @@ DEFINE_CLASS_ID(polyObstacleGLDisplay);
 //////////////////////////////////////////////////////////////////////
 synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize, 
 			   const char *Name) : synDisplay(Ev, Xsize, Ysize) {
-  if (!name) name = "Darwin2K visualization";
   name = Name;
+  if (!name) name = "Darwin2K visualization";
   recording = 0;
   baseFileName = NULL;
   frameCount = 0;
@@ -128,10 +128,15 @@ synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize,
 
 synGLDisplay::~synGLDisplay(void) {
   logPrintf("deleting synGLDisplay\n");
+
+  for (int i = 0; i < linkDisplays->n; i++) {
+    delete getLinkDisplay(i);
+  }
   if (glform->synGLForm) {
     fl_hide_form(glform->synGLForm);
     fl_free_form(glform->synGLForm);
   }
+  delete linkDisplays;
 }
 
 //
@@ -398,8 +403,7 @@ void synGLDisplay::removeCfg(configuration *cfg) {
 }
 
 void synGLDisplay::destroyDisplay(linkGLDisplay *bd) {
-  linkDisplays->removePtr(bd);
-  delete bd;
+  delete bd;  // this will call removeLinkDisplay
 }
 
 void synGLDisplay::updateDisplay(void) {
@@ -651,9 +655,7 @@ linkGLDisplay::linkGLDisplay(configuration *cfg, link *rb,
 
 linkGLDisplay::~linkGLDisplay(void) {
   glDeleteLists(listID, 1);
-  if (synDisp) {
-    synDisp->destroyDisplay(this);
-  }
+  if (synDisp) synDisp->removeLinkDisplay(this);
 }
 
 int linkGLDisplay::makeDisplay(enum synGLDisplay::axesDisplayType showAxes,

@@ -19,6 +19,10 @@ class svAtom {
 protected:
   virtual ~svAtom(void) { if (flags && myMem) delete [] flags; }
   int refCnt;
+  svAtom &operator=(svAtom &other) {
+    // this is here to *prevent* copies from happening.
+    return *this;
+  }
 
 public:
   int n, max, dirty, myMem;
@@ -111,13 +115,11 @@ public:
 class svScalar : public svAtom {
 protected:
   ~svScalar(void);
-  svScalar &operator=(const svScalar &other) {
+  svScalar &operator=(svScalar &other) {
     // this method is defined as protected to prevent users from calling
-    // it
-    logError("svScalar::operator=");
-    logPrintf("this method should not be used by derived classes.\n");
-    exit(-1);
-    return *this;  // makes compiler stop complaining
+    // it. we're defining it in the first place so that the default
+    // memcpy() won't be called
+    return *this;
   }
 
 public:
@@ -144,16 +146,11 @@ public:
 class svTriple : public svAtom {
 protected:
   ~svTriple(void);
-#if 0
-  svTriple &operator=(const svTriple &other) { 
-    // this method is defined as protected to prevent users from calling
-    // it
-    logError("svTriple::operator=");
-    logPrintf("this method should not be used by derived classes.\n");
-    exit(-1);
-    return *this;  // makes compiler stop complaining
+  svTriple &operator=(svTriple &other) { 
+    // this is defined to prevent actual assignments, as we don't want
+    // a bcopy to happen
+    return *this;
   } 
-#endif
 
 public:
   double *v[3];
@@ -185,6 +182,11 @@ public:
     dirty = 1; 
     if (s && !s->dirty) s->setDirtyFlag(); 
   }
+  svScalarOp &operator=(svScalarOp &other) {
+    // this is here to *prevent* copies from happening.
+    return *this;
+  }
+
 
 protected:
   ~svScalarOp(void) { 
@@ -230,6 +232,10 @@ public:
   virtual void setDirtyFlag(void) { 
     dirty = 1; 
     if (s && !s->dirty) s->setDirtyFlag(); 
+  }
+  svTripleOp &operator=(svTripleOp &other) {
+    // this is here to *prevent* copies from happening.
+    return *this;
   }
 
 protected:
@@ -320,7 +326,7 @@ public:
   int sign;       // for s; 1 = +, 0 = -
 
   svTripleResult(int N) : svTripleOp(0) {
-    s = NULL; p = NULL; max = n = N; 
+    s = NULL; p = NULL; max = n = N; signs = NULL;
     myMem = 0; //works
   }
 
@@ -332,6 +338,8 @@ public:
   virtual void setDirtyFlag(void);
 
   svTripleResult &operator=(svTriple &other);
+  svTripleResult &operator=(svTripleResult &other);
+
   svTripleResult &operator+=(svTriple &other);
   svTripleResult &operator-=(svTriple &other);
 

@@ -62,6 +62,9 @@ void lubksb(double **a, int n, int *indx, double b[]) {
   
   for (i=1;i<=n;i++) {
     ip=indx[i];
+    if (ip < 1) {
+      printf("lubksb: ARGH.  ip = 0\n");
+    }
     sum=b[ip];
     b[ip]=b[i];
     if (ii)

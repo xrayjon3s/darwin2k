@@ -15,6 +15,13 @@ synDisplay::synDisplay(evaluator *Ev, int Xsize, int Ysize) {
   verboseLevel = SO_WARNINGS;
 }
 
+synDisplay::~synDisplay(void) {
+  for (int i = objDisplays->n; i >= 0; i--) {
+    removeObjDisplay(getObjDisplay(i));
+  }
+  delete objDisplays;
+}
+
 void synDisplay::parseDisplayVariables(paramParser *p) {
   p->QGET_INT(displayPoints);
   p->QGET_INT(displayPaths);

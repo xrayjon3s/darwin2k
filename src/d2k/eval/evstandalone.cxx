@@ -114,6 +114,8 @@ evaluator *readFiles(const char *pmFilename, const char *evFilename) {
       logPrintf("  Failed to parse componentDB file %s\n", temp);
       exit(-1);
     }
+
+    delete [] componentDBFilename;
   }
 
   if (pmFilename) {

@@ -115,6 +115,7 @@ static void freeSVDMatrices(svdState *st) {
   svdFreeList = st;
 }
 
+#if USE_OLD_LUD
 static ludState *makeLUDMatrices(int n) {
   ludState *st = ludFreeList;
   ludState *prev = ludFreeList;
@@ -144,6 +145,7 @@ static ludState *makeLUDMatrices(int n) {
   st->next = NULL;
   return st;
 }
+#endif
 
 static void freeLUDMatrices(ludState *st) {
   st->next = ludFreeList;
@@ -388,6 +390,7 @@ void setMinSV(double s) {
 void freeSVDList(void) {
   svdState *st = svdFreeList;
 
+  printf("[old svd]\n");
   printf("svdAllocCount: %d\n", svdAllocCount);
 
   while (st) {
@@ -786,6 +789,7 @@ int pseudoInverse(const matrix &A, matrix &inv) {
 void freeLUDList(void) {
   ludState *st = ludFreeList;
 
+  printf("[old lud]\n");
   printf("ludAllocCount: %d\n", ludAllocCount);
 
   while (st) {

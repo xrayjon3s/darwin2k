@@ -33,7 +33,7 @@ public:
   DECLARE_PARENT_CLASS(synObject);
 
   synDisplay(evaluator *Ev = NULL, int Xsize = -1, int Ysize = -1);
-  virtual ~synDisplay(void) {}
+  virtual ~synDisplay(void);
   
   virtual void addCfg(configuration *cfg,
 		      enum axesDisplayType showAxes = synDisplay::NONE) = 0;

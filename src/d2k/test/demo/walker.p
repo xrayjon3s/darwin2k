@@ -1,6 +1,21 @@
 char evalType[80] = "walkerEvaluator";  
 char componentDBFilename[80] = "p/walker/walkerDB";
 
+#synGLDisplay
+int useLowDetail = 0;
+int smoothShading = 1; 
+int verboseLevel = 2;
+double eyePosX = -15.0;
+double eyePosY = -12.0;
+double eyePosZ = -7.0;
+double lookAtX = -14.0;
+double lookAtY = -10.0;
+double lookAtZ = -6.0;
+double vupX = 0.0;
+double vupY = -1.0;
+double vupZ = 0.0;
+double fov = 70.0;
+
 #evaluator  
 
 int numComponents = 6;
@@ -129,7 +144,7 @@ int computeLinkPath = 0;
 char class[80] = "sriController";
 
 char label[80] = "controller";
-double maxDt = 0.03;
+double maxDt = 0.02;
 double mu = 0.1;
 double lambda0 = 0.01;
 double minRate = 0.0001;
@@ -142,7 +157,7 @@ char class[80] = "collisionDetector";
 enum checkSelfCollisions {CD_ALL,CD_IGNORE_JOINTS,CD_NONE} = CD_ALL;
 int checkExternalCollisions = 1;
 int readObstacles = 0;
-int verboseLevel = 3;
+int verboseLevel = 1;
 
 /***********************************************************************/ 
 #evComponent2
@@ -150,7 +165,7 @@ char class[80] = "ffController";
 
 int enabled = 1;
 char label[80] = "ffController";
-double maxDt = 0.03;
+double maxDt = 0.02;
 double mu = 0.1;
 double lambda0 = 0.01;
 double minRate = 0.0001;
@@ -180,8 +195,8 @@ double h = 6.1;
 double panelThickness = 0.18;
 double tubeDiameter = 0.08;
 int tubeFaces = 4;
-int numSegments = 2;
-int verboseLevel = 3;
+int numSegments = 5;
+int verboseLevel = 1;
 
 /*
 double len = 6.0;
@@ -190,7 +205,7 @@ double panelThickness = 0.18;
 double tubeDiameter = 0.08;
 int tubeFaces = 4;
 int numSegments = 1;
-int verboseLevel = 3;
+int verboseLevel = 1;
 */
 /***********************************************************************/ 
 #evComponent5

@@ -89,6 +89,10 @@ public:
   linkGLDisplay *getLinkDisplay(int i) {
     return (linkGLDisplay *)(linkDisplays->list[i]);
   }
+  void removeLinkDisplay(linkGLDisplay *ld) {
+    linkDisplays->removePtr(ld);
+  }
+
   // callbacks
   static int canvasExposeCB(FL_OBJECT *obj, Window win, int w, int h, 
 			    XEvent *xev, void *ud);

@@ -65,7 +65,8 @@ part *createDiscPart(double radius, double thickness, double density,
 		     int numFacets, const float *color,
 		     int includeLowDetail = 0);
 mpoly *extrudePolygon(int n, triple *pts, const triple &v,
-		      double density, const float *color);
+		      double density, const float *color,
+		      int computeNormals);
 mpoly *makeRoundedRectangle(double r, double d, double t,
 			    double density, const float *color);
 

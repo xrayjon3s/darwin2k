@@ -1724,9 +1724,9 @@ int scaraElbow::initializeDependencyTable(void) {
   depTab.addPtr(NULL);   // motor 0
   depTab.addPtr(g0);     // gearbox 0
   depTab.addPtr(NULL);   // motor 1
-  depTab.addPtr(g0);     // gearbox 1
+  depTab.addPtr(g1);     // gearbox 1
   depTab.addPtr(NULL);   // motor 2
-  depTab.addPtr(g0);     // gearbox 2
+  depTab.addPtr(g2);     // gearbox 2
   depTab.addPtr(NULL);   // material
   depTab.addPtr(NULL);   // joint-to-joint length
   depTab.addPtr(NULL);   // link 0 OD

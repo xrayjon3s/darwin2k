@@ -135,11 +135,6 @@ synIvDisplay::~synIvDisplay(void) {
   }
   delete linkDisplays;
 
-  for (i = 0; i < objDisplays->n; i++) {
-    delete getObjDisplay(i);
-  }
-  delete objDisplays;
-
   if (scene) scene->unref();
   if (renderer) delete renderer;
 }

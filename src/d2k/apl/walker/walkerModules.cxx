@@ -35,7 +35,7 @@ int walkerGripper::createGeometry(handedness which) {
 		  wristLength+gripDiameter/2);
   pts[4] = triple(-gripperThickness/2, -wristDiameter/2, wristLength);
   poly = extrudePolygon(5, pts, triple(gripperThickness, 0, 0),
-			1700, G_YELLOW2);
+			1700, G_YELLOW2, 0);
   wrist->addMPoly(poly);
 
   // add first portion of right finger
@@ -47,7 +47,7 @@ int walkerGripper::createGeometry(handedness which) {
 		  wristLength+gripDiameter/2);
   pts[4] = triple(gripperThickness/2, wristDiameter/2, wristLength);
   poly = extrudePolygon(5, pts, triple(-gripperThickness, 0, 0),
-			1700, G_YELLOW2);
+			1700, G_YELLOW2, 0);
   wrist->addMPoly(poly);
 
   // add second portion of left finger
@@ -60,7 +60,7 @@ int walkerGripper::createGeometry(handedness which) {
   pts[3] = triple(-gripperThickness/2, -gripDiameter/2-gripperWidth, 
 		  wristLength+gripDiameter*1.5);
   poly = extrudePolygon(4, pts, triple(gripperThickness, 0, 0), 
-			1700, G_YELLOW2);
+			1700, G_YELLOW2, 0);
   wrist->addMPoly(poly);
 
   // add second portion of right finger
@@ -73,7 +73,7 @@ int walkerGripper::createGeometry(handedness which) {
   pts[3] = triple(gripperThickness/2, gripDiameter/2+gripperWidth, 
 		  wristLength+gripDiameter*1.5);
   poly = extrudePolygon(4, pts, triple(-gripperThickness, 0, 0), 
-			1700, G_YELLOW2);
+			1700, G_YELLOW2, 0);
   wrist->addMPoly(poly);
 
   as = new assembly;

@@ -625,6 +625,8 @@ const componentContext *componentDB::getContextByName(const char *name) const {
 component::component(void) {
   dependencies = NULL;
   dependencyRefs = NULL;
+  name[0] = 0;
+  index = 0;
 }
 
 component::component(const component &other) {

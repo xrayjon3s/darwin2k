@@ -161,8 +161,13 @@ int evaluator::cleanup(void) {
   int i;
   int retval = 1;
 
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("evaluator::cleanup\n");
+  }
+
   for (i = 0; i < evComponents.n; i++) {
     evComponent *c = getEvComponent(i);
+    logPrintf("  calling %s (%s)->cleanup\n", c->label, c->className());
     retval &= c->cleanup();
   }
 
@@ -171,6 +176,10 @@ int evaluator::cleanup(void) {
       logError("evaluator::cleanup");
       logPrintf("  one or more evComponents returned 0 after cleanup().\n");
     }
+  }
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("  finished evaluator::cleanup\n");
   }
 
   return retval;

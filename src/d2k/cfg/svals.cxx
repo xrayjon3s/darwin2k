@@ -277,14 +277,6 @@ int svTripleResult::set(svTriple *other) {
   }
 
   if (other) {
-    if (myMem) {
-      // this probably isn't necessary
-      if (flags) delete [] flags;
-      if (v[0]) delete [] v[0]; 
-      v[0] = v[1] = v[2] = NULL;
-      flags = NULL;
-    }
-
     // using other's memory
     myMem = 0;                  
     s = other; s->ref();         
@@ -293,10 +285,6 @@ int svTripleResult::set(svTriple *other) {
     flags = other->flags;
     s->setDirtyFlag();
     sign = 1;
-  } else if (myMem) {
-    // other is NULL; our value should be zero, so clear the memory
-    if (v[0]) bzero(v[0], 3*max*sizeof(double)); 
-    bzero(flags, n*sizeof(char)); 
   } else /* other == NULL && myMem == 0 */ {
     // in this case, v[] and flags[] pointed to another s-val's data,
     // so we want to create flags[] for this and remove pointers to v[]
@@ -311,6 +299,48 @@ int svTripleResult::set(svTriple *other) {
   dirty = 1;
     
   return 1;
+}
+
+svTripleResult &svTripleResult::operator=(svTripleResult &other) {
+  if (s) {
+    logPrintf("warning: svTripleResult::operator=(): ");
+    printName();
+    logPrintf("->s has already been set.\n");
+  }
+  set(&other);
+
+  return *this;
+}
+
+svTripleResult &svTripleResult::operator=(svTriple &other) {
+  if (s) {
+    logPrintf("warning: svTripleResult::operator=(): ");
+    printName();
+    logPrintf("->s has already been set.\n");
+  }
+  set(&other);
+  #if 0
+    s->unref();
+    if (myMem) {
+      if (flags) delete [] flags;
+      if (v[0]) delete [] v[0]; 
+      v[0] = v[1] = v[2] = NULL;
+      flags = NULL;
+      if (p) {
+	p->clear();
+	signs->clear();
+      }
+      myMem = 0;
+    }
+  }
+
+  s = &other; s->ref();
+  v[0] = other.v[0]; v[1] = other.v[1]; v[2] = other.v[2];
+  flags = other.flags;
+  myMem = 0;
+  sign = 1;
+#endif
+  return *this;
 }
 
 int svTripleResult::updateFlags(void) {
@@ -429,44 +459,20 @@ void svTripleResult::eval(int onlyConst) {
   dirty = 0; 
 }
 
-svTripleResult &svTripleResult::operator=(svTriple &other) {
-  if (s) {
-    logPrintf("error: svTripleResult::operator=(): ");
-    printName();
-    logPrintf("->s has already been set.\n");
-    s->unref();
-    if (myMem) {
-      if (flags) delete [] flags;
-      if (v[0]) delete [] v[0]; 
-      v[0] = v[1] = v[2] = NULL;
-      flags = NULL;
-      if (p) {
-	p->clear();
-	signs->clear();
-      }
-    }
-  }
-
-  s = &other; s->ref();
-  v[0] = other.v[0]; v[1] = other.v[1]; v[2] = other.v[2];
-  flags = other.flags;
-  myMem = 0;
-  sign = 1;
-  return *this;
-}
-
 svTripleResult &svTripleResult::operator+=(svTriple &other) {
   if (!s && !p) {
     s = &other; s->ref();
     v[0] = other.v[0]; v[1] = other.v[1]; v[2] = other.v[2];
     flags = other.flags;
     sign = 1;
+    myMem = 0;
   } else {
     if (!p) {
       // need to allocate list for multiple children
 
       p = new ptrList(3);
       signs = new ptrList(3);
+
       if (!myMem) {
 	// v[] just pointed to s.v, so we need to allocate a local copy
 	v[0] = new double[n*3];
@@ -480,7 +486,17 @@ svTripleResult &svTripleResult::operator+=(svTriple &other) {
 	p->addPtr(s); 
 	signs->addPtr((void *)sign);
 	s = NULL;
+      } else {
+	logPrintf("svTripleResult::operator +=: [%s]\n", name);
+	logPrintf("  (trying to add %s\n", other.name);
+	logPrintf("p was null, but myMem was %d\n", myMem);
+	logPrintf("  flags: %p  v[0]: %p  s: %p\n", flags, v[0], s);
       }
+    }
+    if (!flags) {
+      logPrintf("svTripleResult::operator +=: [%s]\n", name);
+      logPrintf("p is non-null, but no flags!\n");
+      logPrintf("  myMem: %d\n", myMem);
     }
     p->addPtr(&other);
     signs->addPtr((void *)1);
@@ -513,9 +529,19 @@ svTripleResult &svTripleResult::operator-=(svTriple &other) {
 	signs->addPtr((void *)sign);
 	s = NULL;
       }
+    } else {
+      logPrintf("svTripleResult::operator -=: [%s]\n", name);
+      logPrintf("  (trying to subtract %s\n", other.name);
+      logPrintf("p was null, but myMem was %d\n", myMem);
+      logPrintf("  flags: %p  v[0]: %p  s: %p\n", flags, v[0], s);
     }
   }
 
+  if (!flags) {
+    logPrintf("svTripleResult::operator +=: [%s]\n", name);
+    logPrintf("p is non-null, but no flags!\n");
+    logPrintf("  myMem: %d\n", myMem);
+  }
   p->addPtr(&other);
   signs->addPtr(0);
   other.ref();

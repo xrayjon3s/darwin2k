@@ -130,6 +130,9 @@ int pathEvaluator::setVariables(const ptrList *taskParams) {
 //
 //////////////////////////////////////////////////////////////////////
 int pathEvaluator::cleanup(void) {
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("  in pathEvaluator::cleanup()\n");
+  }
   for (int i = 0; i < numBasePoses; i++) {
     if (basePose) delete [] basePose[i];
     if (startState) delete startState[i];

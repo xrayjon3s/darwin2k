@@ -1510,7 +1510,11 @@ int baseModule::buildDynamicEqns(int totalJoints) {
       c->buildDynamicEqns(sv->vDot, /* was chainAcceleration[j] */
 			  sv->omegaDot,
 			  totalJoints);
+      logPrintf("setting chainTorque[%d] (%s) to %s\n", j,
+		sv->chainTorque[j]->name, c->sv->n[0]->name);
       *sv->chainTorque[j] = *c->sv->n[0];
+      logPrintf("setting chainForce[%d] (%s) to %s\n", j,
+		sv->chainForce[j]->name, c->sv->f[0]->name);
       *sv->chainForce[j] = *c->sv->f[0];
       j++;
     }
