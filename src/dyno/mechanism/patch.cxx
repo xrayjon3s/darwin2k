@@ -26,8 +26,8 @@
 #include <patch.h>
 #include <dynoCollision.h>
 
-#define USE_CHECKS 1
-#define DEBUG_OUTPUT
+#define USE_CHECKS 0
+#define DEBUG_OUTPUT 0
 #define STUPID_PATCHES 1
 
 const double pointDistThresh = 0.002; // 2 mm
@@ -43,7 +43,8 @@ void _pbreak(void) {
   logPrintf("At breakpoint.\n");
 }
 
-static void checkBreakpoint(void) {
+static inline void checkBreakpoint(void) {
+#if DEBUG_OUTPUT
   if (patchVerboseLevel >= SO_DEBUG) logPrintf("patchDebugCount: %d\n",
 					       patchDebugCount);
   patchDebugCount++;
@@ -52,6 +53,7 @@ static void checkBreakpoint(void) {
     _pbreak();
     if (patchWriteFiles < 0) patchWriteFiles = -patchWriteFiles;
   }
+#endif
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -96,6 +98,7 @@ contactPatch::contactPatch(int id, ptrList *IList, int computeWheelProps) {
 	triple nw = is->n1;
 	double cz = crossz(nt, nw);
 
+#if DEBUG_OUTPUT
 	if (patchVerboseLevel >= SO_DEBUG) {
 	  logPrintf("%d: ang = %.3f\n", i, is->a);
 	  PRINT_TRIPLE(nt);
@@ -103,6 +106,7 @@ contactPatch::contactPatch(int id, ptrList *IList, int computeWheelProps) {
 	  PRINT_TRIPLE(is->pt);
 	  logPrintf("  cz: %.3f\n", cz);
 	}
+#endif
 
 	if (is->a < a1) {
 	  a1 = is->a;
@@ -155,22 +159,29 @@ contactPatch::contactPatch(int id, ptrList *IList, int computeWheelProps) {
 	    // simple case; is->a is closest to a1
 	    a1 = is->a;
 	    i1 = is;
+#if DEBUG_OUTPUT	
 	    if (patchVerboseLevel >= SO_DEBUG) logPrintf("[1] a1: %.3f\n", a1);
+#endif	
 	  } else {
 	    // we should consider is->a as possible replacement for a2
 	    if (a2 > a1) {
 	      // no wrap-around in current interval; is->a is new a2
 	      a2 = is->a;
 	      i2 = is;
-	      if (patchVerboseLevel >= SO_DEBUG) logPrintf("[2] a2: %.3f\n", a2);
+#if DEBUG_OUTPUT
+	      if (patchVerboseLevel >= SO_DEBUG) logPrintf("[2] a2: %.3f\n", 
+							   a2);
+#endif
 	    } else {
 	      // there is wrap-around; we have to compare is->a to a2
 	      if (is->a > a2) {
 		a2 = is->a;
 		i2 = is;
+#if DEBUG_OUTPUT
 		if (patchVerboseLevel >= SO_DEBUG) {
 		  logPrintf("[3] a2: %.3f\n", a2);
 		}
+#endif
 	      }
 	    }
 	  }
@@ -179,7 +190,9 @@ contactPatch::contactPatch(int id, ptrList *IList, int computeWheelProps) {
 	    // simple case; is->a is closest to a2
 	    a2 = is->a;
 	    i2 = is;
+#if DEBUG_OUTPUT
 	    if (patchVerboseLevel >= SO_DEBUG) logPrintf("[4] a2: %.3f\n", a2);
+#endif
 	  } else {
 	    // have to check is->a against a1
 	    if (a2 > a1) {
@@ -189,9 +202,11 @@ contactPatch::contactPatch(int id, ptrList *IList, int computeWheelProps) {
 	      // need to do it again here
 	      a1 = is->a;
 	      i1 = is;
+#if DEBUG_OUTPUT
 	      if (patchVerboseLevel >= SO_DEBUG) {
 		logPrintf("[5] a1: %.3f\n", a1);
 	      }
+#endif
 	    } 
 	  }
 	}
@@ -360,42 +375,52 @@ int contactPatch::finalizeMerges(void) {
       }
       for (j = 0; j < 3; j++) {
 	triple ppt = is->t1->pt[j];
+#if DEBUG_OUTPUT
 	if (patchVerboseLevel >= SO_DEBUG) {
 	  PRINT_TRIPLE(ppt);
 	  PRINT_TRIPLE(ppt-is->pt);
 	  PRINT_TRIPLE(is->n2);
 	}
+#endif
 	if ((ppt - is->pt) * is->n2 < 0) {
 	  // this point is inside the terrain poly; form the vector
 	  // from the patch COM to the point and project onto the normal
 	  proj = (ppt - pt) * n; 
 	  if (proj < minN) minN = proj;
+#if DEBUG_OUTPUT
 	  if (patchVerboseLevel >= SO_DEBUG) {
 	    logPrintf("  proj: %.5f\n", proj);
 	  }
+#endif
 	}
       }
     }
     if (!terrainTris.addPtr(is->t2, is->t2->id)) {
       // haven't processed this terrain triangle yet
+#if DEBUG_OUTPUT
       if (patchVerboseLevel >= SO_DEBUG) {
 	logPrintf("processing terrain triangle %d\n", is->t1->id);
       }
+#endif
       for (j = 0; j < 3; j++) {
 	triple ppt = is->t2->pt[j];
+#if DEBUG_OUTPUT
 	if (patchVerboseLevel >= SO_DEBUG) {
 	  PRINT_TRIPLE(ppt);
 	  PRINT_TRIPLE(ppt-is->pt);
 	  PRINT_TRIPLE(is->n1);
 	}
+#endif
 	if ((ppt - is->pt) * is->n1 < 0) {
 	  // this point is inside the link poly; form the vector
 	  // from the patch COM to the point and project onto the normal
 	  proj = (ppt - pt) * n; 
 	  if (proj > maxN) maxN = proj;
+#if DEBUG_OUTPUT
 	  if (patchVerboseLevel >= SO_DEBUG) {
 	    logPrintf("  proj: %.5f\n", proj);
 	  }
+#endif
 	}
       }
     }
@@ -476,19 +501,23 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
   // of objects, and create contactPatch objects
   for (j = 0; j < cdoi->triIntersections.n; j++) {
     ptrList *ilist = (ptrList *)(cdoi->triIntersections.list[j]);
+#if DEBUG_OUTPUT
     if (patchVerboseLevel >= SO_DEBUG) {
       logPrintf("# intersections: %d\n", ilist->n);
     }
+#endif
     
     // transform points to wheel coords
     for (k = 0; k < ilist->n; k++) {
       intersection *is = (intersection *)(ilist->list[k]);
       is->transformWorldCoords(rot, trans);
       is->a = atan2(is->pt(1), is->pt(0));
+#if DEBUG_OUTPUT
       if (patchVerboseLevel >= SO_DEBUG) {
 	logPrintf("  %d: ang = %.3f ", k, is->a);
 	PRINT_TRIPLE(is->pt);
       }
+#endif
     }
 
     // create a new patch and add to list
@@ -549,11 +578,13 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
 	
       int wraps = current->a2 < current->a1 ? 1 : 0;
 
+#if DEBUG_OUTPUT
       if (patchVerboseLevel >= SO_DEBUG) {
 	logPrintf("current: %d  wraps: %d\n", current->idx, wraps);
 	logPrintf("  [%.3f %.3f]\n", current->a1, current->a2);
       }
-
+#endif
+      
 
       // loop over patches overlapping with this one, merging with
       // any open patches 
@@ -566,6 +597,7 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
 	}
 	contactPatch *candidate = (contactPatch *)(plist->list[k]);
 
+#if DEBUG_OUTPUT
 	if (patchVerboseLevel >= SO_DEBUG) {
 	  if (candidate) {
 	    logPrintf("candidate: %d [%.3f %.3f] %s\n",
@@ -573,20 +605,25 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
 		      candidate->e1 ? "" : "<closed>");
 	  }
 	}
+#endif
 	if (!candidate || !candidate->e1) continue; // closed patch
 	if ((candidate->a1 > current->a2 + pointAngThresh &&
 	    (!wraps || candidate->a1 < current->a1))) {
+#if DEBUG_OUTPUT
 	  if (patchVerboseLevel >= SO_DEBUG) {
 	    logPrintf("# out of interval: %.3f > %.3f\n", candidate->a1,
 		      current->a2);
 	  }
+#endif
 	  break;
 	}
 	if (candidate->a2 < current->a1 && !wraps) {
+#if DEBUG_OUTPUT
 	  if (patchVerboseLevel >= SO_DEBUG) {
 	    logPrintf("# [2] out of interval: %.3f > %.3f\n", candidate->a1,
 		      current->a2);
 	  }
+#endif
 	  break;
 	}
 	  
@@ -598,18 +635,22 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
 	    current->e1 = candidate->i2;
 	    if (!current->mergeCWPatch(candidate)) fullContact = 1;
 	    merged = 1;
+#if DEBUG_OUTPUT
 	    if (patchVerboseLevel >= SO_DEBUG) {
 	      logPrintf("[e1] merging %d <- %d\n", current->idx, 
 			candidate->idx);
 	    }
+#endif
 	  } else if (intersectionsTouch(current->e2, candidate->i1)) {
 	    current->e2 = candidate->i2;
 	    if (!current->mergeCWPatch(candidate)) fullContact = 1;
 	    merged = 1;
+#if DEBUG_OUTPUT
 	    if (patchVerboseLevel >= SO_DEBUG) {
 	      logPrintf("[e2] merging %d <- %d\n", current->idx, 
 			candidate->idx);
 	    }
+#endif
 	  } 
 	} else {
 	  // check candidate->e1, e2 against current endpoints
@@ -617,34 +658,42 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
 	    current->e1 = candidate->e2;
 	    if (!current->mergeCWPatch(candidate)) fullContact = 1;
 	    merged = 1;
+#if DEBUG_OUTPUT
 	    if (patchVerboseLevel >= SO_DEBUG) {
 	      logPrintf("[e1,e1] merging %d <- %d\n", current->idx, 
 			candidate->idx);
 	    }
+#endif
 	  } else if (intersectionsTouch(current->e2, candidate->e1)) {
 	    current->e2 = candidate->e2;
 	    if (!current->mergeCWPatch(candidate)) fullContact = 1;
 	    merged = 1;
+#if DEBUG_OUTPUT
 	    if (patchVerboseLevel >= SO_DEBUG) {
 	      logPrintf("[e2,e1] merging %d <- %d\n", current->idx, 
 			candidate->idx);
 	    }
+#endif
 	  } else if (intersectionsTouch(current->e1, candidate->e2)) {
 	    current->e1 = candidate->e1;
 	    if (!current->mergeCWPatch(candidate)) fullContact = 1;
 	    merged = 1;
+#if DEBUG_OUTPUT
 	    if (patchVerboseLevel >= SO_DEBUG) {
 	      logPrintf("[e1,e2] merging %d <- %d\n", current->idx, 
 			candidate->idx);
 	    }
+#endif
 	  } else if (intersectionsTouch(current->e2, candidate->e2)) {
 	    current->e2 = candidate->e1;
 	    if (!current->mergeCWPatch(candidate)) fullContact = 1;
 	    merged = 1;
+#if DEBUG_OUTPUT
 	    if (patchVerboseLevel >= SO_DEBUG) {
 	      logPrintf("[e2,e2] merging %d <- %d\n", current->idx, 
 			candidate->idx);
 	    }
+#endif
 	  }
 	}
 
@@ -652,6 +701,7 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
 	  foundMerge = 1;
 	  // update the mergeCW flag.
 	  current->mergeCW = candidate->mergeCW;
+#if DEBUG_OUTPUT
 	  if (patchVerboseLevel >= SO_DEBUG) {
 	    logPrintf("  [%.3f %.3f]\n", current->a1, current->a2);
 	    logPrintf(" mergeCW: %d  mergeCCW: %d\n",
@@ -662,7 +712,8 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
 	    }
 	    logPrintf("  deleting %d\n", candidate->idx);
 	  }
-
+#endif
+	  
 	  // remove candidate from list of patches
 	  patches->list[candidate->idx] = NULL;
 	  // if pass > 0, also need to remove candidate from openPatches
@@ -677,11 +728,13 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
 	    // we can break out of this loop now, too; don't need
 	    // to look any farther
 
+#if DEBUG_OUTPUT
 	    if (patchVerboseLevel >= SO_DEBUG) {
 	      logPrintf("# patch endpoints closed: %d\n", current->idx);
 	      logPrintf("  [%.3f %.3f]\n", current->a1, current->a2);
 	    }
-
+#endif
+	    
 	    break;
 	  }
 	  if (patchWriteFiles > 1) writePatches(outputFileIdx++, 
@@ -690,18 +743,22 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
       } // next k
 
       // at the end of current patch
+#if DEBUG_OUTPUT
       if (patchVerboseLevel >= SO_DEBUG) {
 	logPrintf("# end of patch %d\n", current->idx);
       }
-
+#endif
+      
       if (pass > 0) {
 	if (!current->e1 || (!current->mergeCW && !current->mergeCCW)) {
 	  // patch is closed;  need to remove it from openPatches
 	  openPatches.list[j] = NULL;
+#if DEBUG_OUTPUT
 	  if (patchVerboseLevel >= SO_DEBUG) {
 	    logPrintf("# removing from openPatches[%d]: %d\n", j, 
 		      current->idx);
 	  }
+#endif
 	}
       }
     } // next j
@@ -716,9 +773,11 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
 	  // this patch is still open; add it to the list of open 
 	  // patches for the next pass
 	  openPatches.addPtr(current);
+#if DEBUG_OUTPUT
 	  if (patchVerboseLevel >= SO_DEBUG) {
 	    logPrintf("# adding to openPatches: %d\n", current->idx);
 	  }
+#endif
 	}
       }
       // switch to list of open patches
@@ -751,32 +810,38 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
 
     current = (contactPatch *)(openPatches.list[j]); 
     if (!current) continue;
+#if DEBUG_OUTPUT
     if (patchVerboseLevel >= SO_DEBUG) {
       logPrintf("%d current: %d \n", j, current->idx);
       logPrintf("  [%.3f %.3f]\n", current->a1, current->a2);
       logPrintf("  mergeCW: %d\n", current->mergeCW);
       logPrintf("  mergeCCW: %d\n", current->mergeCCW);
     }
-
+#endif
+    
     if (current->mergeCCW) {
       if (cwstack.n > 0) {
 	// pop the last patch needing a CW merge
 	int idx = cwstack.getInt(cwstack.n-1);
 	candidate = (contactPatch *)(openPatches.list[idx]);
+#if DEBUG_OUTPUT
 	if (patchVerboseLevel >= SO_DEBUG) {
 	  logPrintf("# popped %d (idx = %d)\n", idx, candidate->idx);
 	  logPrintf("  [%.3f %.3f]\n", candidate->a1, candidate->a2);
 	}
+#endif
 	// do the merge
 	if (candidate != current) {
 	  if (!candidate->mergeCWPatch(current)) fullContact = 1;
 	  candidate->mergeCW = current->mergeCW;
 	  patches->list[current->idx] = 0;
 	  openPatches.list[j] = 0;
+#if DEBUG_OUTPUT
 	  if (patchVerboseLevel >= SO_DEBUG) {
 	    logPrintf("# merged: %d <- %d\n", candidate->idx, current->idx);
 	    logPrintf("  [%.3f %.3f]\n", candidate->a1, candidate->a2);
 	  }
+#endif
 	  delete current;
 	  current = NULL;
 	} else {
@@ -785,17 +850,20 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
 	  current->i2 = current->i1;
 	  current->mergeCW = current->mergeCCW = 0;
 	  fullContact = 1;
-	  if (patchVerboseLevel >= SO_DEBUG) logPrintf("#--FULL CONTACT--\n");
 	}
 	// pop off entry
 	cwstack.n--;
+#if DEBUG_OUTPUT
 	if (patchVerboseLevel >= SO_DEBUG) logPrintf("stack: %d\n", cwstack.n);
 	if (patchWriteFiles > 1) writePatches(outputFileIdx++, 
 					      patches, &winfo->wheelToWorld);
+#endif
       } else {
+#if DEBUG_OUTPUT
 	if (patchVerboseLevel >= SO_DEBUG) {
 	  logPrintf("# --stack empty--\n");
 	}
+#endif
 	// stack empty; ignore this one for now
       }
     }
@@ -803,13 +871,17 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
       // push it onto the stack
       if (cwstack.n == 0) {
 	start = j;
+#if DEBUG_OUTPUT
 	if (patchVerboseLevel >= SO_DEBUG) {
 	  logPrintf("# setting start: %d (idx = %d)\n", start, current->idx);
 	}
+#endif
       }
+#if DEBUG_OUTPUT
       if (patchVerboseLevel >= SO_DEBUG) {
 	logPrintf("# pushing %d (idx = %d)\n", j, current->idx);
       }
+#endif
       cwstack.addInt(j);
     } 
   }
@@ -831,23 +903,29 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
   for (j = 1; j < patches->n; j++) {
     checkBreakpoint();
     candidate = (contactPatch *)(patches->list[j]);
+#if DEBUG_OUTPUT
     if (patchVerboseLevel >= SO_DEBUG) {
       logPrintf("current: %d  [%.3f %.3f]\n", current->idx,
 		current->a1, current->a2);
       logPrintf("candidate: %d  [%.3f %.3f]\n", candidate->idx,
 		candidate->a1, candidate->a2);
     }
+#endif
     if (patchesOverlap(current, candidate)) {
       if (!current->mergeCWPatch(candidate)) fullContact = 1;
+#if DEBUG_OUTPUT
       if (patchVerboseLevel >= SO_DEBUG) {
 	logPrintf("  merged %d <- %d  [%.3f %.3f]\n",
 		  current->idx, candidate->idx,
 		  current->a1, current->a2);
       } 
+#endif
       delete candidate;
       patches->list[j] = 0;
+#if DEBUG_OUTPUT
       if (patchWriteFiles > 1) writePatches(outputFileIdx++, 
 					    patches, &winfo->wheelToWorld);
+#endif
     } else {
       current = candidate;
       lastKept = j;
@@ -935,6 +1013,7 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
     p->n.normalize();
     p->depth = winfo->radius + p->n(0)*px + p->n(1)*py;
 
+#if DEBUG_OUTPUT
     if (patchVerboseLevel >= SO_DEBUG) {
       logPrintf("# patch %d\n", p->idx);
       logPrintf("  px, py: (%.3f, %.3f)\n", px, py);
@@ -942,7 +1021,8 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
       PRINT_TRIPLE(p->n);
       logPrintf("  depth: %.3f\n", p->depth);
     }
-
+#endif
+    
     if (p->depth < 0) {
       if (patchVerboseLevel >= SO_DEBUG) {
 	logPrintf("--not touching wheel--\n");
@@ -1162,13 +1242,15 @@ int patchesTouch(contactPatch *p1, contactPatch *p2) {
       dp1 = d1*v;
       dpTemp = dtemp*v;
 
+#if DEBUG_OUTPUT
       if (patchVerboseLevel >= SO_ULTRASPEW) {
 	logPrintf("determining inc1\n");
 	PRINT_TRIPLE(d1);
 	PRINT_TRIPLE(dtemp);
 	logPrintf("  dp1: %.3f  dpTemp: %.3f\n", dp1, dpTemp);
       }
-
+#endif
+      
       if (dp1 > 0) {
 	if (dp1 > dpTemp) {
 	  inc1 = 1;
@@ -1189,9 +1271,11 @@ int patchesTouch(contactPatch *p1, contactPatch *p2) {
 	}
       }
 
+#if DEBUG_OUTPUT
       if (patchVerboseLevel >= SO_ULTRASPEW) {
 	logPrintf("inc1: %d  inext1: %d  dp1: %.3f\n", inc1, inext1, dp1);
       }
+#endif
     }
     
     ////////////////////////////////////////
@@ -1206,13 +1290,15 @@ int patchesTouch(contactPatch *p1, contactPatch *p2) {
       dp2 = -d2*v;
       dpTemp = -dtemp*v;
 
+#if DEBUG_OUTPUT
       if (patchVerboseLevel >= SO_ULTRASPEW) {
 	logPrintf("determining inc2\n");
 	PRINT_TRIPLE(d2);
 	PRINT_TRIPLE(dtemp);
 	logPrintf("  dp2: %.3f  dpTemp: %.3f\n", dp2, dpTemp);
       }
-
+#endif
+      
       if (dp2 > 0) {
 	if (dp2 > dpTemp) {
 	  inc2 = 1;
@@ -1233,9 +1319,11 @@ int patchesTouch(contactPatch *p1, contactPatch *p2) {
 	}
       }
 
+#if DEBUG_OUTPUT
       if (patchVerboseLevel >= SO_ULTRASPEW) {
 	logPrintf("inc2: %d  inext2: %d  dp2: %.3f\n", inc2, inext2, dp2);
       }
+#endif
     }
 
     ////////////////////////////////////////
@@ -1264,10 +1352,12 @@ int patchesTouch(contactPatch *p1, contactPatch *p2) {
     if (checkPoint == 1) {
       // dp1 was greatest; try to move point on patch1
 
+#if DEBUG_OUTPUT
       if (patchVerboseLevel >= SO_ULTRASPEW) {
 	logPrintf("*** checking point 1; dp1 = %.3f\n", dp1);
       }
-
+#endif
+      
       if (dp1 <= 0) {
 	// can't move any closer for either patch; break and check
 	// points for coincidence
@@ -1293,6 +1383,7 @@ int patchesTouch(contactPatch *p1, contactPatch *p2) {
 	dp1 = d1*v;
 	dp2 = -d2*v;
 
+#if DEBUG_OUTPUT
 	if (patchVerboseLevel >= SO_ULTRASPEW) {
 	  logPrintf("  moving 1 to %d\n", inext1);
 	  logPrintf("  inext1: %d\n  ", inext1);
@@ -1301,14 +1392,17 @@ int patchesTouch(contactPatch *p1, contactPatch *p2) {
 	  PRINT_TRIPLE(d1);
 	  logPrintf("  dp1: %.3f  dp2: %.3f\n", dp1, dp2);
 	}
+#endif
       }
     } else if (checkPoint == 2) {
       // try to move point on patch2
 
+#if DEBUG_OUTPUT
       if (patchVerboseLevel >= SO_ULTRASPEW) {
 	logPrintf("*** checking point 2; dp2 = %.3f\n", dp2);
       }
-
+#endif
+      
       if (dp2 < 0) {
 	// can't move any closer for either patch; break and check
 	// points
@@ -1333,6 +1427,7 @@ int patchesTouch(contactPatch *p1, contactPatch *p2) {
 	dp1 = d1*v;
 	dp2 = -d2*v;
 
+#if DEBUG_OUTPUT
 	if (patchVerboseLevel >= SO_ULTRASPEW) {
 	  logPrintf("  moving 2 to %d\n", inext2);
 	  logPrintf("  inext2: %d\n  ", inext2);
@@ -1341,10 +1436,12 @@ int patchesTouch(contactPatch *p1, contactPatch *p2) {
 	  PRINT_TRIPLE(d2);
 	  logPrintf("  dp1: %.3f  dp2: %.3f\n", dp1, dp2);
 	}
+#endif
       }
     }
   } while (checkPoint);
 
+#if DEBUG_OUTPUT
   if (patchVerboseLevel >= SO_ULTRASPEW) {
     logPrintf("exited loop.  checkPoint = %d\n", checkPoint);
     logPrintf("  dp1 = %.3f  dp2 = %.3f\n");
@@ -1355,7 +1452,8 @@ int patchesTouch(contactPatch *p1, contactPatch *p2) {
     
     logPrintf("  dist: %.3f\n", abs(is1->pt-is2->pt));
   }
-
+#endif
+  
   return sqr(is1->pt - is2->pt) < pointDistThreshSq;
 }
 
@@ -1381,9 +1479,11 @@ int mergeConnectedPatches(ptrList *patches, int start, int endPlus1) {
 
   for (i = start; i < endPlus1; i++) {
     p1 = (contactPatch *)(patches->list[i]);
+#if DEBUG_OUTPUT
     if (patchVerboseLevel >= SO_DEBUG) {
       logPrintf("re-indexing patch %d -> %d\n", p1->idx, i);
     }
+#endif
     p1->idx = i;
   }
 
@@ -1391,28 +1491,34 @@ int mergeConnectedPatches(ptrList *patches, int start, int endPlus1) {
     p1 = (contactPatch *)patches->el(i);
     ptrList *p1equiv = (ptrList *)equiv(i);
 
+#if DEBUG_OUTPUT
     if (patchVerboseLevel >= SO_DEBUG) {
       logPrintf("** i = %d\n", i);
     }
-
+#endif
+    
     for (j = i+1; j < endPlus1; j++) {
       p2 = (contactPatch *)patches->el(j);
 
       if (p2->min[2] > p1->max[2] + pointDistThresh) {
+#if DEBUG_OUTPUT
 	if (patchVerboseLevel >= SO_DEBUG) {
 	  logPrintf("  **out of bounds: %.3f > %.3f\n", p2->min[2],
 		    p1->max[2]);
 	}
+#endif
 	break;
       }
 
       if (p1equiv && p1equiv->isPresent(j)) continue;
 
       if (patchesTouch(p1, p2)) {
+#if DEBUG_OUTPUT
 	if (patchVerboseLevel >= SO_DEBUG) {
 	  logPrintf("  adding %d to hash %d\n", j, i);
 	  fflush(logFP);
 	}
+#endif
 	if (!p1equiv) {
 	  p1equiv = new ptrList;
 	  equiv.list[i] = p1equiv;
@@ -1447,10 +1553,12 @@ int mergeConnectedPatches(ptrList *patches, int start, int endPlus1) {
       // merge this patch with the one indicated by its index, and delete it
       p2 = (contactPatch *)(patches->list[p1->idx]);
       p2->centroidMerge(p1);
+#if DEBUG_OUTPUT
       if (patchVerboseLevel >= SO_DEBUG) {
 	logPrintf("merging %d -> %d [%d]\n", i, p1->idx, p2->idx);
 	fflush(logFP);
       }
+#endif
       delete p1;
       patches->list[i] = NULL;
 
@@ -1503,18 +1611,22 @@ int sortAndSplitPatches(ptrList *patches, int start, int endPlus1, int coord) {
     for (j = i+1; j < n; j++) {
       p2 = (contactPatch *)(patches->list[j]);
       if (p2->min[coord] > max + pointDistThresh) {
+#if DEBUG_OUTPUT
 	if (patchVerboseLevel >= SO_ULTRASPEW) {
 	  logPrintf("---found gap: %.3f %.3f\n",
 		    p2->min[coord], max);
 	}
+#endif
 	j++;
 	break;
       }
 
       if (p2->max[coord] > max) {
+#if DEBUG_OUTPUT
 	if (patchVerboseLevel >= SO_ULTRASPEW) {
 	  logPrintf("---new max: %.3f\n", max);
 	}
+#endif
 	max = p2->max[coord];
       }
     }

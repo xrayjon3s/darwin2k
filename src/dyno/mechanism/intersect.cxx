@@ -26,7 +26,8 @@
 
 #include <intersect.h>
 
-#define USE_CHECKS 1
+#define USE_CHECKS 0
+#define DEBUG_OUTPUT 0
 
 DEFINE_ALLOCATION_LIST(iTri); 
 DEFINE_ALLOCATION_LIST(intersection);
@@ -224,12 +225,14 @@ ptrList *computeTriangleIntersection(iTri *t1, iTri *t2) {
 	intersection *is = new intersection(t1->pt[i], t1->pp[i], 
 					    last, current, d,
 					    t1, t2);
+#if DEBUG_OUTPUT
 	if (intersectVerboseLevel >= SO_DEBUG) {
 	  logPrintf("point %d is inside t2: %g %g %g\n", i, 
 		    t1->pt[i](0),
 		    t1->pt[i](1),
 		    t1->pt[i](2));
 	}
+#endif
 	ilist->addPtr(is);
 	last->i2 = is;
 	current->i1 = is;
@@ -328,11 +331,13 @@ ptrList *computeTriangleIntersection(iTri *t1, iTri *t2) {
 	    // assign e1->i2 = is, e2->i1 = is
 	    is = new intersection(t2->pt[i], t2->pp[i], e1, e2, 1.0,
 				  t1, t2);
+#if DEBUG_OUTPUT
 	    if (intersectVerboseLevel >= SO_DEBUG) {
 	      logPrintf("adding intersection[1]: %d,%d -> %d,%d\n",
 			t2->id, e1->id,
 			t2->id, e2->id);
 	    }
+#endif
 #if USE_CHECKS
 	    if (e1->i2) logPrintf("no free intersection pointer: %d %d\n", 
 				  t2->id, e1->id);
@@ -345,11 +350,13 @@ ptrList *computeTriangleIntersection(iTri *t1, iTri *t2) {
 	    // assign e1->i1 = is, e2->i2 = is
 	    is = new intersection(t2->pt[i], t2->pp[i], e2, e1, 0.0,
 				  t1, t2);
+#if DEBUG_OUTPUT
 	    if (intersectVerboseLevel >= SO_DEBUG) {
 	      logPrintf("adding intersection[2]: %d,%d -> %d,%d\n",
 			t2->id, e2->id,
 			t2->id, e1->id);
 	    }
+#endif
 #if USE_CHECKS	
 	    if (e2->i2) logPrintf("e2 should have free i2 pointer: %d %d\n",
 				  t2->id, e2->id);
