@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: handOfGod.cxx,v 1.5 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: handOfGod.cxx,v 1.6 2002/03/07 21:24:58 xrayjones Exp $
 //
 // Change history:
 //   $Log: handOfGod.cxx,v $
+//   Revision 1.6  2002/03/07 21:24:58  xrayjones
+//   Fixes for gcc3
+//
 //   Revision 1.5  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -120,7 +123,7 @@ void initComm(void) {
 }
 
 
-void main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
   int numTaskParams;
   const char *componentDBFilename;
   componentDB *compDB = NULL;
@@ -205,4 +208,6 @@ void main(int argc, char *argv[]) {
     if (!commEstablished) initComm();
     sendCfg(cfg);
   }
+
+  return 1;
 }

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pftest.cxx,v 1.5 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: pftest.cxx,v 1.6 2002/03/07 21:24:58 xrayjones Exp $
 //
 // Change history:
 //   $Log: pftest.cxx,v $
+//   Revision 1.6  2002/03/07 21:24:58  xrayjones
+//   Fixes for gcc3
+//
 //   Revision 1.5  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -72,7 +75,7 @@ polyhedronObstacle *makeBoxObstacle(const triple &min, const triple &max) {
   return new polyhedronObstacle(poly, 1);
 }
 
-void main(void) {
+int main(void) {
   pfield3 *pf = new pfield3(0.01, triple(0, 0, 0), 100, 100, 100);
   pfield3 *pf2 = new pfield3(0.01, triple(0, 0, 0), 100, 100, 100);
   sphereObstacle *s1 = new sphereObstacle(triple(0.2, 0.2, 0.2), 0.1);
@@ -128,4 +131,6 @@ void main(void) {
   delete s1;
   delete p1; 
   delete obs;
+
+  return 1;
 }

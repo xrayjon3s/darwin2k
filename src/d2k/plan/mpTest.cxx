@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mpTest.cxx,v 1.3 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: mpTest.cxx,v 1.4 2002/03/07 21:24:58 xrayjones Exp $
 //
 // Change history:
 //   $Log: mpTest.cxx,v $
+//   Revision 1.4  2002/03/07 21:24:58  xrayjones
+//   Fixes for gcc3
+//
 //   Revision 1.3  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -65,7 +68,7 @@ char *cfgStr[] = {
   NULL
 };
 
-void main(void) {
+int main(void) {
   triple center(5, 5, 0);
   configuration *cfg = parseConfigurationStrings(cfgStr);
   IvBodySystem bs;
@@ -125,6 +128,8 @@ void main(void) {
       bs.drawScene();
     }
   }
+
+  return 1;
 }
 
 

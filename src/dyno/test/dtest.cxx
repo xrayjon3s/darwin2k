@@ -172,7 +172,7 @@ int accumTest(sparseColMatrix &smResult, matrix &mResult) {
   return 1;
 }
 
-void main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
   sparseColMatrix smResult;
   matrix result(6, MAXCOL);
   int i;
@@ -205,4 +205,6 @@ void main(int argc, char *argv[]) {
   }
 
   logPrintf("---finished %d tests successfully\n", i);
+
+  return 1;
 }

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: countTopo.cxx,v 1.4 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: countTopo.cxx,v 1.5 2002/03/07 21:24:58 xrayjones Exp $
 //
 // Change history:
 //   $Log: countTopo.cxx,v $
+//   Revision 1.5  2002/03/07 21:24:58  xrayjones
+//   Fixes for gcc3
+//
 //   Revision 1.4  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -225,7 +228,7 @@ void writeStats(const char *fname) {
   printf("done\n");
 }
 
-void main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
   const char *fname;
   int numTaskParams;
 
@@ -245,4 +248,6 @@ void main(int argc, char *argv[]) {
   readCfgs(argv[1], &cfgs, compDB, numTaskParams);
   makeHash(&cfgs);
   writeStats("topo.out");
+
+  return 1;
 }

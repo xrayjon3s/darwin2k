@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pmtest.cxx,v 1.4 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: pmtest.cxx,v 1.5 2002/03/07 21:24:58 xrayjones Exp $
 //
 // Change history:
 //   $Log: pmtest.cxx,v $
+//   Revision 1.5  2002/03/07 21:24:58  xrayjones
+//   Fixes for gcc3
+//
 //   Revision 1.4  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -119,7 +122,7 @@ char *cfgStr3[] = {
 };
 
 #if 0
-void main(void) {
+int main(void) {
   BodySystem bs;
   extern int allocCount, tabcount, ptscount;
   allocCount = tabcount = ptscount = 0; 
@@ -173,6 +176,8 @@ void main(void) {
   printf("allocCount: %d\n", allocCount);
   printf("tabCount: %d\n", tabcount);
   printf("ptscount: %d\n", ptscount);
+
+  return 1;
 }
 
 

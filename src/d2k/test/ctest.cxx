@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: ctest.cxx,v 1.22 2002/01/30 03:55:53 xrayjones Exp $
+//   $Id: ctest.cxx,v 1.23 2002/03/07 21:24:58 xrayjones Exp $
 //
 // Change history:
 //   $Log: ctest.cxx,v $
+//   Revision 1.23  2002/03/07 21:24:58  xrayjones
+//   Fixes for gcc3
+//
 //   Revision 1.22  2002/01/30 03:55:53  xrayjones
 //   Lots of changes
 //
@@ -68,7 +71,7 @@ void setPause(int state) {
   synDisp->_paused = state;
 }
 
-void main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
   paramParser parser;
   componentDB *compDB = NULL;
   configuration *cfg;
@@ -185,4 +188,6 @@ void main(int argc, char *argv[]) {
   printf("elapsed: %g\n", (end-start)/(double)CLOCKS_PER_SEC);
   delete cfg;
   delete compDB;
+
+  return 1;
 }

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: makeMaps.cxx,v 1.4 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: makeMaps.cxx,v 1.5 2002/03/07 21:24:58 xrayjones Exp $
 //
 // Change history:
 //   $Log: makeMaps.cxx,v $
+//   Revision 1.5  2002/03/07 21:24:58  xrayjones
+//   Fixes for gcc3
+//
 //   Revision 1.4  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -94,7 +97,7 @@ void setupObstacles(motionPlanner *mp) {
   mp->obstacles->addPtr(ob);
 }
 
-void main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
   serialChain *c;
   double displayDt;
   BodySystem bs;
@@ -132,4 +135,6 @@ void main(int argc, char *argv[]) {
   mp.computeWorkspacePotentials();
   mp.drawObstacles(1, 1); 
   mp.writeMaps(1);
+
+  return 1;
 }

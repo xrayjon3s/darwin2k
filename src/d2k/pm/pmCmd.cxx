@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pmCmd.cxx,v 1.3 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: pmCmd.cxx,v 1.4 2002/03/07 21:24:58 xrayjones Exp $
 //
 // Change history:
 //   $Log: pmCmd.cxx,v $
+//   Revision 1.4  2002/03/07 21:24:58  xrayjones
+//   Fixes for gcc3
+//
 //   Revision 1.3  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -127,7 +130,7 @@ void usage(void) {
   exit(-1);
 }
 
-void main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
   if (argc < 2 || argc > 4) {
     usage();
   }
@@ -181,4 +184,6 @@ void main(int argc, char *argv[]) {
 
   if (!goodCmd) usage();
   sendMsg();
+
+  return 1;
 }

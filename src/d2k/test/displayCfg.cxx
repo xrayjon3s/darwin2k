@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: displayCfg.cxx,v 1.14 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: displayCfg.cxx,v 1.15 2002/03/07 21:24:58 xrayjones Exp $
 //
 // Change history:
 //   $Log: displayCfg.cxx,v $
+//   Revision 1.15  2002/03/07 21:24:58  xrayjones
+//   Fixes for gcc3
+//
 //   Revision 1.14  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -232,7 +235,7 @@ void keypressCB(void *dummy, SoEventCallback *eventCB) {
 
 #define USE_DISPLAY 1
 
-void main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
   componentDB *compDB = NULL;
 #if USE_DISPLAY
   synIvDisplay synDisp(NULL);
@@ -359,4 +362,6 @@ void main(int argc, char *argv[]) {
     configuration *cfg = (configuration *)(cfgs.list[i]);
     delete cfg;
   }
+
+  return 1;
 }

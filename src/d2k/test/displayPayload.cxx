@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: displayPayload.cxx,v 1.6 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: displayPayload.cxx,v 1.7 2002/03/07 21:24:58 xrayjones Exp $
 //
 // Change history:
 //   $Log: displayPayload.cxx,v $
+//   Revision 1.7  2002/03/07 21:24:58  xrayjones
+//   Fixes for gcc3
+//
 //   Revision 1.6  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -51,7 +54,7 @@ int initializeUserEvalDB(void) {
   return 1;
 }
 
-void main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
   evaluator *ev;
   payload *p;
 
@@ -93,4 +96,6 @@ void main(int argc, char *argv[]) {
   synDisp->drawScene();
 
   SoXt::mainLoop();
+
+  return 1;
 }

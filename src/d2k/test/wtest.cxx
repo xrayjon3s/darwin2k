@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: wtest.cxx,v 1.26 2002/01/26 19:37:23 xrayjones Exp $
+//   $Id: wtest.cxx,v 1.27 2002/03/07 21:24:58 xrayjones Exp $
 //
 // Change history:
 //   $Log: wtest.cxx,v $
+//   Revision 1.27  2002/03/07 21:24:58  xrayjones
+//   Fixes for gcc3
+//
 //   Revision 1.26  2002/01/26 19:37:23  xrayjones
 //   Changes for multiple modules, and updated plugin stuff
 //
@@ -107,7 +110,7 @@ void initDisplay(evaluator *ev, configuration *cfg) {}
 void setPause(int state) {}
 #endif
 
-void main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
   paramParser parser;
   componentDB *compDB = NULL;
   configuration *cfg;
@@ -294,4 +297,6 @@ void main(int argc, char *argv[]) {
   delete ev;
   delete compDB;
 
+
+  return 1;
 }

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: compTest.cxx,v 1.1 2002/01/29 04:27:59 xrayjones Exp $
+//   $Id: compTest.cxx,v 1.2 2002/03/07 21:24:58 xrayjones Exp $
 //
 // Change history:
 //   $Log: compTest.cxx,v $
+//   Revision 1.2  2002/03/07 21:24:58  xrayjones
+//   Fixes for gcc3
+//
 //   Revision 1.1  2002/01/29 04:27:59  xrayjones
 //   Massive reorg
 //
@@ -37,7 +40,7 @@
 #include <synDB.h>
 
 
-void main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
   initializeDB();
 
   const componentDB *db = parseComponentFile(argv[1]);
@@ -68,4 +71,6 @@ void main(int argc, char *argv[]) {
   }
 
   delete db;
+
+  return 1;
 }

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: cdTest.cxx,v 1.4 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: cdTest.cxx,v 1.5 2002/03/07 21:24:58 xrayjones Exp $
 //
 // Change history:
 //   $Log: cdTest.cxx,v $
+//   Revision 1.5  2002/03/07 21:24:58  xrayjones
+//   Fixes for gcc3
+//
 //   Revision 1.4  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -253,7 +256,7 @@ void setupObstacleDisplays(collisionDetector *cd, IvBodySystem *bs) {
   }
 } 
 
-void main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
   ptrList obstacles;
 
   bs = new IvBodySystem;
@@ -290,4 +293,6 @@ void main(int argc, char *argv[]) {
   while (1) {
     bs->handleXEvents();
   }
+
+  return 1;
 }

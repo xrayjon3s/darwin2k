@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dfTest.cxx,v 1.4 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: dfTest.cxx,v 1.5 2002/03/07 21:24:58 xrayjones Exp $
 //
 // Change history:
 //   $Log: dfTest.cxx,v $
+//   Revision 1.5  2002/03/07 21:24:58  xrayjones
+//   Fixes for gcc3
+//
 //   Revision 1.4  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -33,7 +36,7 @@
 
 #include <df.h>
 
-void main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
   int which;
   int nm;
   cfgRecord *cfg1 = NULL;
@@ -94,5 +97,7 @@ void main(int argc, char *argv[]) {
   } else {
     printf("errors found.  stop.\n");
   }
+
+  return 1;
 }
 
