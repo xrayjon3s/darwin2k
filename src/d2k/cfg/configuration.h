@@ -149,6 +149,16 @@ struct paramSpec {
   void*         validateFnData;
 };
 
+/** structure for (optionally) adding name and description for
+ *   a module's connectors
+ */
+struct connectorSpec {
+  /// name of the connector
+  char*         name;
+  /// short description of connector
+  char*         description;
+};
+
 /// declares data members (depTab) and methods for modules w/ components
 #define DECLARE_COMPONENT_MEMBERS(needsContext)\
 static ptrList depTab;\
@@ -314,6 +324,9 @@ public:
 
   /// returns the number of connectors
   virtual int numConnectors(void) const = 0;
+
+  /// (optionally) returns a specification for module parameters
+  virtual connectorSpec * getConnectorSpec(void) const { return NULL; }
 
   /** indicates whether the module uses a component context to select
    * components 
