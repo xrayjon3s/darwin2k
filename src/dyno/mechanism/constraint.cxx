@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: constraint.cxx,v 1.61 2002/01/26 21:56:45 xrayjones Exp $
+// $Id: constraint.cxx,v 1.62 2002/01/27 20:20:43 xrayjones Exp $
 //
 // Change History:
 //   $Log: constraint.cxx,v $
+//   Revision 1.62  2002/01/27 20:20:43  xrayjones
+//   Trying to get LAPACK SVD working
+//
 //   Revision 1.61  2002/01/26 21:56:45  xrayjones
 //   Fixed bug revealed by hex demo
 //
@@ -443,6 +446,14 @@ int rigidClosure::setDynamicValues(void) {
     C(3) = omega(0);
     C(4) = omega(1);
     C(5) = omega(2);
+    
+    Cdot(0) = l1->v(0);
+    Cdot(1) = l1->v(1);
+    Cdot(2) = l1->v(2);
+
+    Cdot(3) = l1->omega(0);
+    Cdot(4) = l1->omega(1);
+    Cdot(5) = l1->omega(2);
   } 
   
   return 1;

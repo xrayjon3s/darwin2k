@@ -6,7 +6,8 @@ Contents:
 1. Required packages
 2. Optional packages
    a. RTC (Real Time Communications)
-   b. XML support
+   b. XML support  
+   c. LAPACK and BLAS for improved numerical stability
 3. The build process
    a. Using the provided scripts (Irix, Linux, Solaris)
    b. Fast version
@@ -106,6 +107,15 @@ the extracted sources to the configure script when you build Darwin2K.
 Currently I only have the libraries and binaries for Linux and Irix
 6.2 (compiled & linked with -mips4 -n32).
 
+2c. LAPACK and BLAS for improved numerical stability
+----------------------------------------------------
+I have yet to find a stable, self-contained, free, open-source implementation
+of SVD in C++, after having tried several (including NRiC, which isn't free).
+So, optionally, you can use the SVD routine in the LAPACK library.  If you
+want to do this, you'll need to have LAPACK and BLAS installed.  I've only
+done this under RedHat linux, in which case the procedure is simple: just
+install the lapack and blas RPMS (I use the RedHat 7.1 LAPACK rpm and 7.2 BLAS
+rpm).
 
 ----------------------------------------------------------------------
 3. THE BUILD PROCESS

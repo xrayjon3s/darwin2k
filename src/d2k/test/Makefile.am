@@ -29,7 +29,7 @@ BASELIBS = $(XMLLIB) \
  -lsvd
 
 STDGLLIBS = -ldynoAux -ldyno -lddmisc -ld2kmisc -lrapid \
- $(D2K_FORMS_LIBS) $(GLLIB) $(GLULIB) -lm
+ $(D2K_FORMS_LIBS) $(GLLIB) $(GLULIB) $(LAPACK_LIBS) $(BLAS_LIBS) -lm
 
 displayCfgGL_SOURCES = displayCfgGL.cxx guiControl.cxx cfgGUI.cxx
 displayCfgGL_LDFLAGS = -export-dynamic

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: csolve.cxx,v 1.21 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: csolve.cxx,v 1.22 2002/01/27 20:20:43 xrayjones Exp $
 //
 // Change history:
 //   $Log: csolve.cxx,v $
+//   Revision 1.22  2002/01/27 20:20:43  xrayjones
+//   Trying to get LAPACK SVD working
+//
 //   Revision 1.21  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -1935,7 +1938,16 @@ int constraintSolver::computeForces(ptrList *bconstraints,
 
   if (doCorrections) {
     // add in corrections 
-    if (doSVD(A, a, cc) != -1) {
+    int rank;
+    if (doSVD(A, a, cc, &rank) != -1) {
+#if 0
+      vector tempV = A*a;
+      double ccError = abs(tempV-cc);
+      PRINT_VECTOR(tempV);
+      PRINT_VECTOR(cc);
+      logPrintf("rank: %d  A: %d x %d   error: %.6f\n", rank,
+		A.nrows(), A.ncols(), ccError);
+#endif
       dT += JcT*a;
     } else {
       if (verboseLevel >= SO_WARNINGS) {

@@ -82,7 +82,8 @@ EXTRA_DIST = evlocal.h evaluator.h pathEvaluator.h \
  evaluatorGUI.fd
 
 BASELIBS = -lsyndb -lcfg -lcoll -lmetric \
- -lmodules -lterrain -lctrl -lsyndb -ldynoAux -ldyno -ltmatrix -lsvd
+ -lmodules -lterrain -lctrl -lsyndb -ldynoAux -ldyno -ltmatrix -lsvd \
+ $(LAPACK_LIBS) $(BLAS_LIBS)
 
 STANDALONELIBS = -lddmisc -ld2kmisc -lrapid @LIBDL@ -lm
 STDLIBS        = $(D2K_RTC_LIBS) $(STANDALONELIBS)

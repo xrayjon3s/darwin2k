@@ -15,6 +15,8 @@ BASELIBS = \
  -ltmatrix \
  -lddmisc \
  -lsvd \
+ $(LAPACK_LIBS) \
+ $(BLAS_LIBS) \
  -lrapid 
 
 STDGLLIBS = -ldynoGLDisp \

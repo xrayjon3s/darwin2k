@@ -22,9 +22,19 @@ CORESTUFF = \
  req.cxx \
  df.cxx 
 
-pm_SOURCES = $(CORESTUFF) pmcomm.cxx
-pm_LDFLAGS = -export-dynamic
-pm_LDADD = \
+BASE_LIBS = \
+ -ldynoAux \
+ -ldyno \
+ -ltmatrix \
+ -lsvd \
+ -lddmisc \
+ -lrapid \
+ -lm \
+ $(LAPACK_LIBS) \
+ $(BLAS_LIBS) \
+ @LIBDL@
+
+D2K_PM_LIBS = \
  -lsyndb \
  -lcfg \
  -lmetricStub \
@@ -34,65 +44,31 @@ pm_LDADD = \
  -leval \
  -lgen \
  -lsyndb \
- -ld2kmisc \
+ -ld2kmisc 
+
+pm_SOURCES = $(CORESTUFF) pmcomm.cxx
+pm_LDFLAGS = -export-dynamic
+pm_LDADD = \
+ $(D2K_PM_LIBS) \
  $(D2K_RTC_LIBS) \
  $(D2K_FORMS_LIBS) \
- -ldynoAux \
- -ldyno \
- -ltmatrix \
- -lsvd \
- -lddmisc \
- -lrapid \
- -lm \
- @LIBDL@
+ $(BASE_LIBS)
 
 handOfGod_SOURCES = handOfGod.cxx
 handOfGod_LDFLAGS = -export-dynamic
 handOfGod_LDADD = \
- -lsyndb \
- -lcfg \
- -lmetricStub \
- -lmodules \
- -lterrain \
- -lcoll \
- -leval \
- -lgen \
- -lsyndb \
- -ld2kmisc \
+ $(D2K_PM_LIBS) \
  $(D2K_RTC_LIBS) \
  $(D2K_FORMS_LIBS) \
- -ldynoAux \
- -ldyno \
- -ltmatrix \
- -lsvd \
- -lddmisc \
- -lrapid \
- -lm \
- @LIBDL@
+ $(BASE_LIBS)
 
 pmCmd_SOURCES = pmCmd.cxx
 pmCmd_LDFLAGS = -export-dynamic
 pmCmd_LDADD = \
- -lsyndb \
- -lcfg \
- -lmetricStub \
- -lmodules \
- -lterrain \
- -lcoll \
- -leval \
- -lgen \
- -lsyndb \
- -ld2kmisc \
+ $(D2K_PM_LIBS) \
  $(D2K_RTC_LIBS) \
  $(D2K_FORMS_LIBS) \
- -ldynoAux \
- -ldyno \
- -ltmatrix \
- -lsvd \
- -lddmisc \
- -lrapid \
- -lm \
- @LIBDL@
+ $(BASE_LIBS)
 
 pmStandalone_SOURCES = $(CORESTUFF) pmeval.cxx
 pmStandalone_LDFLAGS = -export-dynamic
@@ -110,14 +86,7 @@ pmStandalone_LDADD = \
  -lsyndb \
  -ld2kmisc \
  $(D2K_FORMS_LIBS) \
- -ldynoAux \
- -ldyno \
- -ltmatrix \
- -lsvd \
- -lddmisc \
- -lrapid \
- @LIBDL@ \
- -lm 
+ $(BASE_LIBS)
 
 INCLUDES = \
  $(D2K_FORMS_CPPFLAGS) $(D2K_RTC_CPPFLAGS) \
