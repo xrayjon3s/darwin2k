@@ -311,11 +311,10 @@ int balloonWheel::contactObjCB(void *userData, dynoContact *dc,
   dynamicSystem *ds = wheel->cfg->mech->ds;
   
   if (action == dynoContactor::UPDATE) {
-    inf->updateFromContact(dc);
+    inf->updateFromContact(dc, wheel);
     inf->active = 1;
   } else if (action == dynoContactor::CREATE) {
-    inf = new balloonContactInfluence(dc);
-    inf->wheel = wheel;
+    inf = new balloonContactInfluence(dc, wheel);
     if (!ds->addObject(inf)) {
       logError("balloonWheel::contactObjCB");
       logPrintf("  failed to add contactInfluence to dynamicSystem\n");
@@ -368,13 +367,14 @@ int balloonWheel::addContactInfo(dynoContactor *dc, int flags) {
 //
 //////////////////////////////////////////////////////////////////////
 
-balloonContactInfluence::balloonContactInfluence(dynoContact *Dc) {
+balloonContactInfluence::balloonContactInfluence(dynoContact *Dc,
+						 balloonWheel *Wheel) {
   dc = Dc;
   l = dc->l;
   f = 0;
-  updateFromContact(dc);
-  wheel = NULL;
-  vtol = 1e-4;
+  wheel = Wheel;
+  updateFromContact(dc, wheel);
+  vtol = 1e-3;
   lastNn = lastFp = 0;
   lastVp = lastOmegaN = 0;
 }
@@ -384,12 +384,14 @@ balloonContactInfluence::balloonContactInfluence(dynoContact *Dc) {
 // int balloonContactInfluence::updateFromContact(dynoContact *dc)
 //
 //////////////////////////////////////////////////////////////////////
-int balloonContactInfluence::updateFromContact(dynoContact *Dc) {
+int balloonContactInfluence::updateFromContact(dynoContact *Dc,
+					       balloonWheel *Wheel) {
+  wheel = Wheel;
   dc = Dc;
   l = dc->l;
-  depth = dc->depth;
-  bodyPt = dc->xlink;
+  depth = wheel->radius - abs(dc->xcontact - wheel->getWorldPt());
   worldPt = dc->xcontact;
+  bodyPt = l->Tinv(worldPt + depth*dc->n);
   n = dc->n;
   muS = dc->cdr1->muS * dc->cdr2->muS;
   muD = dc->cdr1->muD * dc->cdr2->muD;
@@ -414,6 +416,8 @@ int balloonContactInfluence::apply(void) {
   triple vp = vc - v*n;
   triple fp = 0;
   terrainMaterial *mat = NULL;
+
+  lastDisp = disp;
 
   if (dc->cdr2->owner && IS_OF_TYPE(dc->cdr2->owner, terrainModel, 1) &&
       dc->cdr2->objectCBdata) {
@@ -456,6 +460,7 @@ int balloonContactInfluence::apply(void) {
     logPrintf("\nballoonContactForce::apply() link %d:\n", l->idx);
     logPrintf("disp: %.3f  v: %.3f  f: %.3f kvLim: %.3f\n", disp, v, f,
 	      kvLim);
+    logPrintf("mat = %p  type = %d\n", mat, mat ? mat->materialType : -1);
   }
   
   if (v > 0.002) {
@@ -574,8 +579,8 @@ int balloonContactInfluence::apply(void) {
   if (verboseLevel >= SO_DEBUG) {
     PRINT_TRIPLE(t);
     PRINT_TRIPLE(worldPt);
-    logPrintf("disp: %.4f  v: %.3f  f: %.3f kvLim: %.3f kv: %.3f\n", 
-	      disp, v, f, kvLim, kv);
+    logPrintf("disp: %.4f  v: %.3f  f: %.3f kvLim: %.3f\n", 
+	      disp, v, f, kvLim);
     logPrintf("  area: %.3fcm^2 (%.5fm^2)  psi: %.3f\n",
 	      area*1e4, area, psi);
     logPrintf("  turning friction: %.3f\n", turningFriction);

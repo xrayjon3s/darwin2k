@@ -19,7 +19,7 @@ int terrainMaterial::readParams(paramParser *p) {
   int retval = 1;
   double gravity;
 
-  int cohesionlessSinkage = 1;
+  cohesionlessSinkage = 1;
 
   retval &= p->GET_ENUM(materialType);
   if (materialType != ROCK) {

@@ -307,13 +307,14 @@ class balloonContactInfluence : public dynoInfluence {
   balloonWheel *wheel;
   double lastFp, lastVp;
   double lastNn, lastOmegaN;
+  double lastDisp;
   dynoContact *dc;
 
   MAKE_COVER_FUNCTIONS_NO_CONS(balloonContactInfluence);
   DECLARE_PARENT_CLASS(dynoInfluence);
 
-  balloonContactInfluence(dynoContact *dc);
-  virtual int updateFromContact(dynoContact *dc);
+  balloonContactInfluence(dynoContact *dc, balloonWheel *wheel);
+  virtual int updateFromContact(dynoContact *dc, balloonWheel *wheel);
   virtual int apply(void);
 };
 

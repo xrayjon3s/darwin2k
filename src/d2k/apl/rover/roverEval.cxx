@@ -417,8 +417,8 @@ int roverEvaluator::readStandardParams(int currentTest) {
       logPrintf("  couldn't find context for terrainMaterail %s\n", temp2);
       return 0;
     }
-    soilMaterial = new terrainMaterial;
-    if (!soilMaterial->readParams(&caseParser)) {
+    rockMaterial = new terrainMaterial;
+    if (!rockMaterial->readParams(&caseParser)) {
       logError("terrainModel::readParams");
       logPrintf("  error reading parameters for terrain material %s\n",
 		temp2);
