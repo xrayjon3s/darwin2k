@@ -3,10 +3,6 @@
 #include "BallMath.h"
 #include "BallAux.h"
 
-#ifdef GFX_DEF_FMATH
-#define sqrtf sqrt
-#endif
-
 /* Convert window coordinates to sphere coordinates. */
 HVect MouseOnSphere(HVect mouse, HVect ballCenter, double ballRadius)
 {
@@ -41,7 +37,7 @@ Quat Qt_FromBallPoints(HVect from, HVect to, BallType bt)
 	float  a, s, mag;
 
 	a = .5*acos(from.x*to.x + from.y*to.y + from.z*to.z);
-	mag = sqrtf(qu.x*qu.x + qu.y*qu.y + qu.z*qu.z);
+	mag = sqrt(qu.x*qu.x + qu.y*qu.y + qu.z*qu.z);
 	qu.w = cos(a); s = sin(a);
 	if (s != 0)
 	  s /= mag;

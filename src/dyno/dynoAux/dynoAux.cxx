@@ -31,6 +31,9 @@ ptrList *daReadObstacles(FILE *fp, int &error) {
   int numMPolys = 0;
   double muS, muD;
   int i;
+  int nx, ny;
+  double xs, ys, xo, yo;
+  char obstacleType[200];
 
   error = 0;
 
@@ -45,22 +48,71 @@ ptrList *daReadObstacles(FILE *fp, int &error) {
   }
 
   for (i = 0; i < numMPolys; i++) {
-    if (fscanf(fp, "%lf %lf", &muS, &muD) != 2) {
+    if (fscanf(fp, "%s", obstacleType) != 1) {
       logError("daReadObstacles");
-      logPrintf("  couldn't read static & dynamic friction coefficients\n");
-      logPrintf("  for obstacle %d\n", i);
+      logPrintf("  couldn't read obstacle type for obstacle %d\n", i);
       error = 1;
       break;
     }
 
-    mp = readMPoly(fp);
+    if (!strcmp(obstacleType, "polyhedron")) {
+      if (fscanf(fp, "%lf %lf", &muS, &muD) != 2) {
+	logError("daReadObstacles");
+	logPrintf("  couldn't read static & dynamic friction coefficients\n");
+	logPrintf("  for obstacle %d\n", i);
+	error = 1;
+	break;
+      }
+      mp = readMPoly(fp);
+
+    } else if (!strcmp(obstacleType, "elevationMap")) {
+      if (fscanf(fp, "%lf %lf", &muS, &muD) != 2) {
+	logError("daReadObstacles");
+	logPrintf("  couldn't read static & dynamic friction coefficients\n");
+	logPrintf("  for obstacle %d\n", i);
+	error = 1;
+	break;
+      }
+      if (fscanf(fp, "%d %d", &nx, &ny) != 2) {
+	logError("daReadObstacles");
+	logPrintf("  couldn't read nx and ny for elevationMap (obstacle %d)\n",
+		  i);
+	error = 1;
+	break;
+      }
+      if (fscanf(fp, "%lf %lf", &xs, &ys) != 2) {
+	logError("daReadObstacles");
+	logPrintf("  couldn't read xs and ys for elevationMap (obstacle %d)\n",
+		  i);
+	error = 1;
+	break;
+      }
+      if (fscanf(fp, "%lf %lf", &xo, &yo) != 2) {
+	logError("daReadObstacles");
+	logPrintf("  couldn't read xo and yo for elevationMap (obstacle %d)\n",
+		  i);
+	error = 1;
+	break;
+      }
+      if (!(mp = daReadElevationMap(fp, nx, ny, xs, ys, xo, yo))) {
+	logError("daReadObstacles");
+	logPrintf("  daReadElevationMap failed for obstacle %d\n", i);
+	error = 1;
+	break;
+      }
+    } else {
+      logError("daReadObstacles");
+      logPrintf("  unknown obstacle type %s\n", obstacleType);
+      error = 1;
+      break;
+    }
     if (mp) {
       obs = new daObsStruct(mp, muS, muD);
       if (!p) p = new ptrList(numMPolys);
       p->addPtr(obs);
     } else {
       logError("daReadObstacles");
-      logPrintf("  failed to read mpoly %d of %d\n", i+1, numMPolys);
+      logPrintf("  failed to read obstacle %d of %d\n", i+1, numMPolys);
       error = 1;
       break;
     }
@@ -139,4 +191,71 @@ dynoContactor *daInitializeObstacles(dynamicSystem *ds, const char *filename) {
   return dc;
 }
 
+mpoly *daReadElevationMap(FILE *fp,
+			  int nx, int ny, 
+			  double xs, double ys,
+			  double xo, double yo,
+			  float *color,
+			  int averageNormals) {
+  int xi, yi, i;
+  mpoly *p = new mpoly;
+  int error = 0;
+  float defaultTerrainColor[3] = {0.7, 0.5, 0.2};
 
+  p->density = 1;
+  p->npts = nx*ny;
+  p->nfaces = (nx-1)*(ny-1)*2;
+  
+  p->pts = new triple[p->npts];
+  p->faces = new polyhedronFace[p->nfaces];
+
+  // read the points
+  i = 0;
+  for (yi = 0; yi < ny && !error; yi++) {
+    for (xi = 0; xi < nx && !error; xi++, i++) {
+      if (fscanf(fp, "%lf", &p->pts[i](2)) != 1) {
+	logError("readElevationMap");
+	logPrintf("couldn't read point %d, %d\n", xi, yi);
+	error = 1;
+      }
+      p->pts[i](0) = xi*xs + xo;
+      p->pts[i](1) = yi*ys + yo;
+    }
+  }
+
+  if (error) {
+    delete [] p->pts;
+    delete [] p->faces;
+    delete p;
+    return NULL;
+  }
+
+  // create the faces
+  i = 0;
+  for (yi = 0; yi < ny-1; yi++) {
+    for (xi = 0; xi < nx-1; xi++, i+=2) {
+      polyhedronFace *face = &(p->faces[i]);
+      face->npts = 3;
+      face->indices = new int[3];
+      face->indices[0] = yi*nx + xi;
+      face->indices[1] = yi*nx + xi + 1;
+      face->indices[2] = (yi+1)*nx + xi;
+      logPrintf("face %d:  %d %d %d\n", i, 
+		face->indices[0], face->indices[1], face->indices[2]);
+
+      face = &(p->faces[i+1]);
+      face->npts = 3;
+      face->indices = new int[3];
+      face->indices[0] = (yi+1)*nx + xi;
+      face->indices[1] = yi*nx + xi + 1;
+      face->indices[2] = (yi+1)*nx + xi+1;
+      logPrintf("face %d:  %d %d %d\n", i+1, 
+		face->indices[0], face->indices[1], face->indices[2]);
+    }
+  }
+
+  if (color) p->setColor(color);
+  else p->setColor(defaultTerrainColor);
+
+  return p;
+}

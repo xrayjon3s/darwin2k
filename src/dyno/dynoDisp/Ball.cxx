@@ -9,11 +9,6 @@
 #include "Ball.h"
 #include "BallMath.h"
 
-#ifdef GFX_DEF_FMATH
-#define sinf sin
-#define cosf cos
-#endif
-
 #define FALSE 0
 #define TRUE 1
 
@@ -190,8 +185,8 @@ void Ball_Draw(BallData *ball, int drawBall, int drawConstraints, int drawArc)
     if( drawBall ) {
 	glBegin(GL_LINE_LOOP);
 	for (int i=0; i < 36; i++)
-	    glVertex3f(cosf((float)i*2.0*M_PI/36.0),
-		       sinf((float)i*2.0*M_PI/36.0),0.0);
+	    glVertex3f(cos(i*2.0*M_PI/36.0),
+		       sin(i*2.0*M_PI/36.0),0.0);
 	glEnd();
     } 
 
@@ -259,7 +254,7 @@ void Ball_DrawConstraints(BallData *ball)
 	if (axis.z==1.0) {
            glBegin(GL_LINE_LOOP);
            for (i=0; i < 36; i++) 
-	      glVertex3f(cosf((float)i*2.0*M_PI/36.0),sinf((float)i*M_PI/36.0),0.0);
+	      glVertex3f(cos(i*2.0*M_PI/36.0),sin(i*M_PI/36.0),0.0);
            glEnd();
 	} else {
 	    DrawHalfArc(axis);

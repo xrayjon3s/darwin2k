@@ -1,5 +1,4 @@
 Docs: - add header-file descriptions
-      - fix matrix.h doc++ bug
 
 - Write getSecs()
 
@@ -28,3 +27,12 @@ Big additions:
 cases 
 - Sensor simulation (field of view, and generation of stereo/rangefinder data)
 
+Darwin2K 1.0 goals:
+-------------------
+- figure out pmStandalone cfg performance inconsistency
+- CAD import
+- use mirtich's inertial code
+- new startup scripts for pm stuff
+- demos for pm
+- multiple robots
+- attachment/detachment of robots

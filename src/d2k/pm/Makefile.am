@@ -83,7 +83,7 @@ INCLUDES = \
  -I$(top_srcdir)/src/d2k/pm \
  -I$(top_srcdir)/src/d2k/disp 
 
-LDFLAGS = \
+LDFLAGS = $(D2K_LDFLAGS)\
  -L$(top_builddir)/src/ddcore/ \
  -L$(top_builddir)/src/ddcore/misc \
  -L$(top_builddir)/src/ddcore/matrix \

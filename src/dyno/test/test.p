@@ -1,9 +1,9 @@
-double endTime = 0.01;
+double endTime = 10.0;
 int whichTest = 4;
 
-double dt = 0.01;
+double dt = 0.03;
 int testSize = 4;
-int useDisplay = 0;
+int useDisplay = 1;
 int solverVerboseLevel = 1;
 int dsVerboseLevel = 0;
 int mechVerboseLevel = 0;

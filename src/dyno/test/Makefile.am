@@ -24,7 +24,7 @@ INCLUDES = $(D2K_FORMS_CPPFLAGS) \
  -I$(top_srcdir)/src/dyno/dynoAux \
  -I$(top_srcdir)/src/dyno/dynoDisp 
 
-LDFLAGS = -L$(top_builddir)/src/ddcore/misc \
+LDFLAGS = $(D2K_LDFLAGS) -L$(top_builddir)/src/ddcore/misc \
  -L$(top_builddir)/src/ddcore/matrix \
  -L$(top_builddir)/src/ddcore/svd \
  -L$(top_builddir)/src/dyno/mechanism \
@@ -32,7 +32,7 @@ LDFLAGS = -L$(top_builddir)/src/ddcore/misc \
  -L$(top_builddir)/src/dyno/dynoDisp \
  -L$(top_builddir)/src/rapid
 
-EXTRA_DIST = test.p
+EXTRA_DIST = test.p test0.p test1.p test2.p
 
 CLEANFILES = dyno-demos
 

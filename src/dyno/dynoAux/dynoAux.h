@@ -81,4 +81,16 @@ ptrList *daReadObstacles(FILE *fp);
 */
 ptrList *daReadObstacles(const char *filename);
 
+/**
+ * Reads an elevation map from a file.  The file should contain
+ * nx * ny floating-point numbers in text format; each number
+ * is the elevation (z coordinate) of a point.
+ */
+mpoly *daReadElevationMap(FILE *fp,
+			  int nx, int ny, 
+			  double xs, double ys,
+			  double xo = 0, double yo = 0,
+			  float *color = NULL,
+			  int averageNormals = 1);
+
 #endif /* INCdynoAux_h */

@@ -135,6 +135,8 @@ synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize,
     fl_add_canvas_handler(glform->glScene, Expose, canvasExposeCB, this);
     fl_add_canvas_handler(glform->glScene, ConfigureNotify, 
 			  canvasResizeCB, this);
+    fl_add_canvas_handler(glform->glScene, ConfigureRequest, 
+			  canvasResizeCB, this);
     fl_add_canvas_handler(glform->glScene, MotionNotify, canvasMotionCB, this);
     fl_add_canvas_handler(glform->glScene, ButtonPress, canvasButtonCB, this);
     fl_add_canvas_handler(glform->glScene, ButtonRelease, canvasButtonCB, 
@@ -1127,7 +1129,7 @@ synDisplay *initDisplay(evaluator *ev, configuration *cfg,
 			paramParser *parser) {
   int i;
 
-  synGLDisplay *synDisp = new synGLDisplay(ev);
+  synGLDisplay *synDisp = new synGLDisplay(ev, 640, 480);
   
   if (parser) synDisp->parseDisplayVariables(parser);
   synDisp->setUpScene();

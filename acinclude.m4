@@ -1,3 +1,6 @@
+AC_SUBST(D2K_LDFLAGS)
+D2K_LDFLAGS="$LDFLAGS"
+
 dnl Usage D2K_GTKGL: Checks for Gtk, glade, and GtkGLArea
 AC_DEFUN(D2K_GTKGL,[
 AC_SUBST(D2K_GTKGL_CPPFLAGS)
@@ -59,7 +62,7 @@ AC_CHECK_HEADER(X11/forms.h,
   AC_CHECK_HEADER(forms.h,
    D2K_FORMS_CPPFLAGS=$D2K_X_CPPFLAGS,
    AC_MSG_ERROR(No header file found for xforms)))
-LIBS="$D2K_FORMS_LIBS -lm"
+LIBS="$GLLIB $D2K_FORMS_LIBS -lm"
 AC_CHECK_FUNC(fl_add_glcanvas, D2K_XFORMS_HAS_GL=yes, D2K_XFORMS_HAS_GL=no)
 CPPFLAGS=$xforms_cppflags_save
 unset xforms_cppflags_save
@@ -100,7 +103,7 @@ AC_ARG_WITH(rtc,
 AC_SUBST(D2K_RTC_LIBS)
 AC_SUBST(D2K_RTC_CPPFLAGS)
 if test x$with_rtc '!=' xno; then
-    if test '!' -z $with_rtc; then
+    if test '!' -z "$with_rtc"; then
 	changequote(<<, >>)dnl
 	if echo $with_rtc | egrep -e '^[^\/]' > /dev/null; then
 	    AC_MSG_ERROR(RTC directory must be absolute)

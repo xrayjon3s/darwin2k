@@ -57,7 +57,7 @@ INCLUDES = $(D2K_FORMS_CPPFLAGS) \
  -I$(top_srcdir)/src/d2k/disp \
  -I$(top_srcdir)/src/rapid
 
-LDFLAGS = -L$(top_builddir)/src/ddcore/misc \
+LDFLAGS = $(D2K_LDFLAGS) -L$(top_builddir)/src/ddcore/misc \
  -L$(top_builddir)/src/ddcore/matrix \
  -L$(top_builddir)/src/ddcore/svd \
  -L$(top_builddir)/src/dyno/mechanism/ \

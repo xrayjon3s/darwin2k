@@ -1,4 +1,3 @@
-- Accelerated DRI rendering is screwed up w/ Matrox G400/Xfree4.0.2/2.4.0
-  kernel.  Works fine unaccelerated, and on other setups.
 - Update batch startup scripts for synthesizer, as they have old pathnames
+- Autoconf doesn't check to see where the program 'ar' lives
 
