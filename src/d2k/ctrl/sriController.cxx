@@ -207,7 +207,7 @@ int sriController::setVariables(const ptrList *taskParams) {
       mu = p->val;
     } else if (!strcmp(varname, "lambda0")) {
       lambda0 = p->val;
-    } else if (!strcmp(varname, "ignoreLimitThres")) {
+    } else if (!strcmp(varname, "ignoreLimitThresh")) {
       ignoreLimitThresh = p->val;
     } else if (!strcmp(varname, "gradientStepSize")) {
       gradientStepSize = p->val;
