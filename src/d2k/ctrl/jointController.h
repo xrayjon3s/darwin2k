@@ -38,7 +38,7 @@ class singleJointController : public synObject {
   enum motionMode { DISABLED, POSITION, VELOCITY, FORCE, ACCEL,
 		    TRAJECTORY, COORDINATED, VELOCITY_SYNC };
  protected:
-  motionMode mode;
+  motionMode mode;  // use getMode, setMode for access
 
  public:
   joint *jt;
@@ -78,7 +78,7 @@ class singleJointController : public synObject {
 
   int init(joint *jt);
   int setMode(motionMode newMode, singleJointController *newMaster = NULL);
-  motionMode getMode(void) const;
+  motionMode getMode(void) const { return mode; }
 
   double computeTorqueCommand(double t, double dt);
   double computeAccelerationCommand(double t, double dt);

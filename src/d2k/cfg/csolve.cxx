@@ -592,7 +592,9 @@ int constraintSolver::computeConsistencyImpulse(void) {
     constraint *c = getConstraint(i);
     if (IS_OF_TYPE(c, frictionContact, 1)) {
       frictionContact *fc = (frictionContact *)c;
-      if (!fc->sliding) continue;
+      // note: commenting out this next line may be a bad idea.
+      // - CL 1/4/2001
+      //if (!fc->sliding) continue;
       if (da(c->findex)*df(c->findex) <= 0) {
 	if (verboseLevel >= SO_DEBUG) {
 	  logPrintf("  inconsistent: %d\n", c->findex);
@@ -607,11 +609,11 @@ int constraintSolver::computeConsistencyImpulse(void) {
   }
 
   if (!applyImpulse) {
-    if (verboseLevel >= SO_ERRORS) {
+    if (verboseLevel >= SO_INFO) {
       logError("constraintSolver::computeConsistencyImpulse");
       logPrintf("===no impulses needed!\n");
     }
-    return 0;
+    return -1;
   }
 
   //matrix MinvJcT = *cfg->Minv*JcT;
@@ -640,7 +642,7 @@ int constraintSolver::computeConsistencyImpulse(void) {
 
     if (!doLUD(A, x, bi, ignored)) {
       if (verboseLevel >= SO_ERRORS) {
-	logError("constraintSolver::computeImpulse");
+	logError("constraintSolver::computeConsistencyImpulse");
 	logPrintf("doLUD failed\n");
 	logPrintf("debugCount: %d\n", constraintDebugCount);
       }
@@ -826,6 +828,10 @@ int constraintSolver::computeFDirection(ptrList &U) {
 
   bzero(sign, n*sizeof(int));
 
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("--computeFDirection--\n");
+  }
+
   for (i = 0; i < U.n; i++) {
     d = U.getInt(i);
     constraint *c = constraintFromIndex[d];
@@ -834,6 +840,10 @@ int constraintSolver::computeFDirection(ptrList &U) {
       else if (f(d) > 0) sign[d] = -1;
       else sign[d] = 1;
       adir(d) = -f(d);
+      if (verboseLevel >= SO_ULTRASPEW) {
+	logPrintf("  [%d] f(%d) = %.3f  adir(%d) = %.3f\n",
+		  c->findex, d, f(d), d, adir(d));
+      }
     } else {
       if(c->isFrictional(d) || c->isBilateral()) {
 	// force should oppose acceleration
@@ -842,6 +852,10 @@ int constraintSolver::computeFDirection(ptrList &U) {
 	else sign[d] = 1;
       } else sign[d] = 1;  // unilateral or normal force; always +ve
       adir(d) = -a(d);
+      if (verboseLevel >= SO_ULTRASPEW) {
+	logPrintf("  [%d] a(%d) = %.3f  adir(%d) = %.3f\n",
+		  c->findex, d, a(d), d, adir(d));
+      }
     }
     if (IS_OF_TYPE(c, frictionContact, 1)) {
       frictionContact *fc = (frictionContact *)c;
@@ -850,6 +864,10 @@ int constraintSolver::computeFDirection(ptrList &U) {
 	// friction directions
 	adir(c->findex+1) = fc->muD*fc->dx*adir(d);
 	adir(c->findex+2) = fc->muD*fc->dy*adir(d);
+      }
+      if (verboseLevel >= SO_ULTRASPEW) {
+	logPrintf("  [%d] fc->muD: %.3f  dx,dy: %.3f,%.3f  adir(%d) = %.3f\n",
+		  c->findex, fc->muD, fc->dx, fc->dy, d, adir(d));
       }
     }
   }
@@ -861,7 +879,6 @@ int constraintSolver::computeFDirection(ptrList &U) {
   if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(adir);
 
   if (verboseLevel >= SO_DEBUG) {
-    logPrintf("--computeFDirection--\n");
     printSet("U", U);
     printSet("D", D);
     logPrintf("ignored: ");
@@ -1395,7 +1412,9 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
 					    constraintDebugCount);
     if (constraintDebugCount >= constraintBreakpoint &&
 	constraintBreakpoint >= 0) {
-      if (verboseLevel < SO_DEBUG) verboseLevel = SO_DEBUG;
+      if (verboseLevel < 0) verboseLevel = -verboseLevel;
+      else if (verboseLevel < SO_DEBUG) verboseLevel = SO_DEBUG;
+      constraintVerboseLevel = verboseLevel;
       _cbpt();
     }
 
@@ -1535,7 +1554,8 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
     s = maxStep(U, j, limited);
 
     if (j == -1) {
-      if (computeConsistencyImpulse()) {
+      int impulseResult = computeConsistencyImpulse();
+      if (impulseResult == 1) {
 	// successfully applied impulse; clear sets and return -1
 	// to indicate that things should be restarted
 	if (verboseLevel >= SO_DEBUG) {
@@ -1551,14 +1571,17 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
 	  Ln.clear();
 	}
 	if (applyImpulse() == 2) return -2;  // constraints were deactivated
-	return -1;
-      } else {
+	return -1; 
+      } else if (impulseResult == 0) {
 	if (verboseLevel >= SO_ERRORS) {
 	  logError("driveToZero");
 	  logPrintf("  unable to compute or apply impulse to resolve\n");
 	  logPrintf("  inconsistent configuration.\n");
 	}
 	return 0;
+      } else {
+	// no consistency impulse computed
+	return 1;
       }
     } 
     if (lastJ == j && fabs(lastStep) < 1e-9) {

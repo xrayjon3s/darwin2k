@@ -310,6 +310,27 @@ int DEsolver::setState(vector &NewState, int &violated) {
   return 1;
 }
 
+int findNaNs(vector &v) {
+  int i;
+
+  for (i = 0; i < v.size(); i++) {
+    if (v(i) != v(i)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+int fixNaNs(vector &v) {
+  int i;
+  
+  for (i = 0; i < v.size(); i++) {
+    if (v(i) != v(i)) {
+      v(i) = 0;
+    }
+  }
+}
+
 //////////////////////////////////////////////////////////////////////
 //
 //  void solver::computeDerivative(double *deriv) - computes
@@ -335,7 +356,14 @@ int DEsolver::computeDerivative(double *state, double *deriv, double dt,
     ////////////////////////////////////////
     // dynamic simulation
     ////////////////////////////////////////
-
+    if (ctrl && findNaNs(ctrl->Tcmd)) {
+      logError("DEsolver::computeDerivative");
+      logPrintf("  detected NaN in %s's torque command\n",
+		ctrl->label ? ctrl->label : ctrl->className());
+      PRINT_VECTOR(ctrl->Tcmd);
+      fixNaNs(ctrl->Tcmd);
+      computeAcc = 1;
+    }
     if ((ctrl && cfg->limitTorques(ctrl->Tcmd)) || computeAcc) {
       // need to compute acceleration from applied torques
       vector *p = cfg->T;
