@@ -548,7 +548,6 @@ int readPopulation(pmObject *obj) {
 	}
       }
       
-      if (id > maxId) maxId = id;
     }
     if (!(cfg = readConfigurationFile(fp, obj->compDB))) {
       logError("readPopulation");
@@ -564,6 +563,7 @@ int readPopulation(pmObject *obj) {
     }
 
     cfg->id = id;
+    if (id > maxId) maxId = id;
 
     if (obj->params.reevaluatePopulation) {
       obj->initialPopulation->addPtr(cfg);

@@ -31,6 +31,8 @@
 #include <dynamicLibs.h>
 #include <paramParser.h>
 
+#define GOD "The Hand of GOD"
+
 static char *serverName;
 static cfgMsgData cfgMsg;
 
@@ -43,11 +45,17 @@ void sendCfg(configuration *cfg) {
   cfgMsg.id = cfg->id;
   cfgMsg.numModules = cfg->numPrototypes();
 
-  rtcSendMessage(PM_NAME, CFG_MSG_ID, &cfgMsg);
+  if (RTC_IS_OK(rtcSendMessage(PM_NAME, CFG_MSG_ID, &cfgMsg))) {
+    logPrintf("sent cfg\n");
+  } else {
+    logError("sendCfg");
+    logPrintf("  failed to send configuration\n");
+  }
 }
 
 
 void initComm(void) {
+  int i;
   logPrintf("opening communications\n");
   
   RTC_MESSAGE_TYPE msgs[] = {{EVAL_READY_MSG_NAME, EVAL_READY_MSG_FMT,
@@ -74,17 +82,29 @@ void initComm(void) {
   logPrintf("RTCserver: %s\n", serverName);
 
 #if (RTC_MINOR_VERSION <= 5)
-  while (RTC_IS_NOT_OK(rtcOpenCommunications(serverName, PM_NAME, 1, 0))) {
+  while (RTC_IS_NOT_OK(rtcOpenCommunications(serverName, GOD, 1, 0))) {
     logPrintf("Waiting for RTC server...\n");
     fflush(stdout);
   }
 #else
-  while (RTC_IS_NOT_OK(rtcOpenCommunications(serverName, PM_NAME, 1, 0, 60))) {
+  while (RTC_IS_NOT_OK(rtcOpenCommunications(serverName, GOD, 1, 0, 60))) {
     logPrintf("Waiting for RTC server...\n");
     fflush(stdout);
   }
 #endif
   rtcRegisterMessages(7, msgs);
+
+  logPrintf("Connecting to PM\n");
+  for (i = 0; i < 10 && RTC_IS_NOT_OK(rtcConnect(PM_NAME, 5.0)); i++) {
+    rtcIdle(0.1);
+    logPrintf("waiting...\n");
+  }
+
+  if (RTC_IS_NOT_OK(rtcConnectionAlive(PM_NAME))) {
+    logError("initComm");
+    logPrintf("Couldn't connect to PM.\n");
+    exit(-1);
+  }
 }
 
 
@@ -102,7 +122,7 @@ void main(int argc, char *argv[]) {
     exit(-1);
   }
 
-  
+  initializeDB(NULL);
 
   if (argc == 2) {
     logError("commands not implemented");
@@ -160,7 +180,8 @@ void main(int argc, char *argv[]) {
     logPrintf("  couldn't parse cfg file %s\n", cfgFile);
     exit(-1);
   }
-
+  logPrintf("read cfg:\n");
+  writeCfg(cfg, stdout);
   initComm();
   sendCfg(cfg);
 }

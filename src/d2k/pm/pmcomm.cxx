@@ -108,7 +108,7 @@ void handleReadyMessages(pmObject *obj) {
 }
 
 int handleCfgMessages(pmObject *obj) {
-  if (RTC_IS_OK(rtcRecvMessage(PM_NAME, CFG_MSG_ID, &cfgMsg, 0.0))) {
+  if (RTC_IS_OK(rtcRecvMessage(NULL, CFG_MSG_ID, &cfgMsg2, 0.0))) {
     logPrintf("[1] Received configuration %d from the hand of god\n", 
 	      cfgMsg2.id);
 
