@@ -397,6 +397,7 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
   int violated = 0;
   int origViolated = 0;
   int checkTimers = 0;
+  int takeOneStep = 0;
 
   if (nextTimerUpdate < 0) {
     ds->checkTimers(currentTime, nextTimerUpdate);
@@ -407,6 +408,7 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
   while (elapsed < dt && totalSteps < maxSteps) {
     measureError = 1;
     restart = 0;
+    takeOneStep = 0;
 
     tr = dt - elapsed;
     if (fabs(tr) < 1e-5 && totalSteps > 0) return elapsed;
@@ -418,15 +420,22 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
     smallDt = lastDt/2;
     saveDt = lastDt;
 
-    if (smallDt > maxDt) smallDt = maxDt;
-    if (2*smallDt > tr - minDt) {
-      smallDt = tr/2;
+    if (smallDt > maxDt) {
+      smallDt = maxDt;
+      lastDt = 2*smallDt;
     }
-    if (smallDt > ds->maxDt()) smallDt = ds->maxDt();
+    if (smallDt > tr - minDt) {
+      smallDt = tr;
+      lastDt = smallDt*2;
+      takeOneStep = 1;
+    } else if (lastDt > tr - minDt) {
+      lastDt = tr;
+      smallDt = lastDt/2;
+    }
 
     // check timer stuff
     tcr = nextTimerUpdate - currentTime;
-    if (tcr <= 2*smallDt + minDt) {
+    if (tcr <= lastDt + minDt) {
       if (tcr < smallDt) {
 	// we'll have to call ds->checkTimers() after first step
 	checkTimers = 1;
@@ -436,7 +445,6 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
 	// call ds->checkTimers() after second step
 	checkTimers = 2;
 	smallDt = tcr/2;
-	lastDt = smallDt*2;
       }
     }
     lastDt = smallDt*2;
@@ -444,13 +452,13 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
     useOldDeriv = 0;
     ds->getState(&(*origState)(0));
 
-    if (verboseLevel >= SO_DEBUG) {
+    if (verboseLevel >= SO_INFO) {
       logPrintf("adaptiveStep: t = %.6f  smallDt = %.6f  checkTimers = %d\n",
 		currentTime, smallDt, checkTimers);
-      PRINT_VECTOR(*origState);
+      //PRINT_VECTOR(*origState);
     }
 
-    if (checkTimers != 1) {
+    if (checkTimers != 1 && !takeOneStep) {
       /////////////////////////////////////////////////
       //
       // take one large step
@@ -474,8 +482,10 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
 	// also restore lastDt to previous value
 	lastDt = smallDt*2;
 	useOldDeriv = 0;
-	if (verboseLevel >= SO_INFO) logPrintf("--restart--: violated = %d\n",
-					       violated);
+	if (verboseLevel >= SO_INFO) {
+	  logPrintf("--restart--: violated = %d  restored lastDt to %.5f\n",
+		    violated, lastDt);
+	}
       } else {
 	getBodyVector(ds, errorVec1);
       }
@@ -507,11 +517,18 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
       currentTime += smallDt;
       elapsed += smallDt;
     }
+    if (takeOneStep && (dt - elapsed) < minDt) return elapsed;
 
     useOldDeriv = 0;
     origViolated = violated;
 
-    if (restart) measureError = 0;
+    if (restart) {
+      measureError = 0;
+      smallDt = lastDt/2;
+      if (verboseLevel >= SO_INFO) {
+	logPrintf("---restart[1]---- restored smallDt to %.5f\n", smallDt);
+      }
+    }
     if (ds->useDynamics()) ds->saveConstraintForces();
 
     if (checkTimers != 1) {
@@ -544,13 +561,17 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
       // estimate error
       ////////////////////////////////////////
 
+      currentTime += smallDt;
+      elapsed += smallDt;
+
       if (restart) {
 	measureError = 0;
 	if (verboseLevel >= SO_DEBUG) logPrintf("--restart--\n");
+	smallDt = lastDt/2;
+	if (verboseLevel >= SO_INFO) {
+	  logPrintf("---restart[1]---- restored smallDt to %.5f\n", smallDt);
+	}
       } else getBodyVector(ds, errorVec2);
-
-      currentTime += smallDt;
-      elapsed += smallDt;
     }
 
   updateStatus:
@@ -595,7 +616,7 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
       }
     }
   }
-
+    
   ds->_currentTime = currentTime;
 
   return elapsed;
