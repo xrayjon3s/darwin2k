@@ -1,0 +1,142 @@
+//////////////////////////////////////////////////////////////////////
+//
+// Darwin2K - simulation and automated synthesis for robotics
+// Copyright (C) 2000 P. Chris Leger
+// 
+// This program is free software; you can redistribute it and/or
+// modify it under the terms of the GNU General Public License
+// as published by the Free Software Foundation; either version 2
+// of the License, or (at your option) any later version.
+// 
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+// 
+// You should have received a copy of the GNU General Public License
+// along with this program; if not, write to the Free Software
+// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Boston, MA  02111-1307, USA.
+//
+// CVS ID:
+//   $Id: roverController2.h,v 1.1 2001/12/13 18:18:58 xrayjones Exp $
+//
+// Change history:
+//   $Log: roverController2.h,v $
+//   Revision 1.1  2001/12/13 18:18:58  xrayjones
+//   Adding roverController2 class
+//
+//
+//////////////////////////////////////////////////////////////////////
+
+#ifndef INCroverController2_h
+#define INCroverController2_h
+
+#ifdef D2K_INTERNAL
+# include <jointController.h>
+# include <locomotion.h>
+#else
+# include <darwin2k/jointController.h>
+# include <darwin2k/locomotion.h>
+#endif
+
+class roverController2 : public jointController {
+ public:
+
+  enum commandMode { HOLD, TURN_IN_PLACE, CRAB, ACKERMANN,
+		     ROTATE_ABOUT_POINT, DRIVE };
+
+  ptrList wheels;
+
+  joint **steeringJts;
+  joint **driveJts;
+
+  singleJointController **steeringCtrl;
+  singleJointController **driveCtrl;
+
+  // kinematic info
+  double *steerAngle;
+  double *steerVel;
+  double *driveVel;
+  double *driveDist;
+
+  double *driveSign;
+  double *inPlaceAngle;
+  double *inPlaceSign;
+  triple *jdisp;
+  double turningAngleToDist;
+
+  double distToAngle;
+  double angleToDist;
+  triple origin;
+
+  // current command data
+  commandMode cmd;
+  int cmdState;
+  d2kCtrlStatus cmdStatus;
+
+
+  double timeout;
+  double cmdDriveDist;
+  double cmdDriveVel;
+  double cmdDriveAngle;
+  double rotationX, rotationY;
+  double steeringVel;
+
+  // gains
+  double steeringKp, steeringKv, steeringKi;
+  double steeringKat, steeringKvt, steeringKvi;
+  double steeringThresh, steeringMaxAcc; // note: steeringThresh is position
+
+  double driveKp, driveKv, driveKi;
+  double driveKat, driveKvt, driveKvi;
+  double driveThresh, driveMaxAcc;      // note: driveThresh is vel, not pos
+
+  //////////////////////////////
+  // methods
+  //////////////////////////////
+  MAKE_COVER_FUNCTIONS(roverController2);
+  DECLARE_PARENT_CLASS(jointController);
+
+  roverController2(void);
+
+  //////////////////////////////
+  // inherited from d2kComponent
+  //////////////////////////////
+  virtual int readParams(paramParser *p);
+  virtual int setVariables(const ptrList *taskParams);
+  virtual int init(configuration *cfg);
+  virtual int cleanup(void);
+
+  virtual int computeTorqueCommand(double currentTime, int &computedAcc);
+
+  //////////////////////////////
+  // new methods
+  //////////////////////////////
+  virtual int abort(void);
+  virtual int drive(double distance, double vel = 0.3);
+  virtual int crab(double angle, double distance, double vel = 0.3);
+  virtual int ackermann(double radius, double distance, double vel = 0.3);
+  virtual int turnInPlace(double heading, double vel = 0.3);
+  virtual int rotateAboutPoint(double cx, double cy, double vel = 0.3);
+  virtual void getBodyVelocity(triple &vel, triple &omega);
+
+  wheelModule *getWheel(int i) { return (wheelModule *)wheels(i); }
+  const wheelModule *getWheel(int i) const { return (wheelModule *)wheels(i); }
+
+ protected:
+  virtual d2kCtrlStatus waitForSteering(void);
+  virtual d2kCtrlStatus waitForDrive(void);
+  virtual d2kCtrlStatus waitForAccel(void);
+  virtual d2kCtrlStatus waitForBraking(void);
+
+  virtual d2kCtrlStatus doDrive(void);
+  virtual d2kCtrlStatus doAckermann(void);
+  virtual d2kCtrlStatus doTurnInPlace(void);
+  virtual d2kCtrlStatus doRotateAboutPoint(void);
+
+  int findJoints(void);
+};
+
+
+#endif /* INCroverController2_h */

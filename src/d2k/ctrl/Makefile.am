@@ -5,6 +5,7 @@ libctrl_a_SOURCES = \
  sriController.cxx \
  ffController.cxx \
  roverController.cxx \
+ roverController2.cxx \
  jointController.cxx \
  sri.cxx \
  reactionForce.cxx \
@@ -16,6 +17,7 @@ d2kinclude_HEADERS = controller.h \
  ffController.h \
  pidController.h \
  roverController.h \
+ roverController2.h \
  jointController.h \
  path.h \
  interactivePath.h \
