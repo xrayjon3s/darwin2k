@@ -114,7 +114,7 @@ int inlineRevolute::createGeometry(handedness which) {
 }
 
 int dualArmBase::createGeometry(handedness which) {
-  int error;
+  int error = 0;
   as = new assembly;
 
   // create first block
@@ -204,7 +204,7 @@ int prismaticBeam3::addAdditionalIgnoredCDPairs(void) {
 }
 
 int bushJoint::createGeometry(handedness which) {
-  int error1, error2;
+  int error1 = 0, error2 = 0;
 
   double size = getParam(0)->val;
   as = makeElbowJoint(this, size/8, size/8, size/32, 400,

@@ -358,6 +358,8 @@ int dynoCollisionDetector::cleanup(void) {
   // just clear the object list; we've deleted the cdBodies and we still
   // have the list of obstacles for next time.
   objects->clear();
+
+  return 1;
 }
 
 #if 0

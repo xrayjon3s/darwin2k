@@ -540,6 +540,9 @@ static int choleskyInvert(matrix &A, vector &diag) {
       A(j, i) = sum/diag(j);
     }
   }
+
+  // FINISH
+  return 0;
 }
 
 static int choleskyInPlace(matrix &A, vector &diag, const int *ignore) {
@@ -607,6 +610,8 @@ static int checkCholesky(matrix &A, vector &diag, const matrix &Aorig) {
   L = L*transpose(L);
   PRINT_MATRIX(L);
   PRINT_MATRIX(Aorig);
+
+  return 1;
 }
 
 // A is used as workspace when solving Aorig*x = b
@@ -658,6 +663,8 @@ int choleskySolve(const matrix &Aorig, vector &x, const vector &b, matrix &A,
       x(i) = sum/diag(i);
     }
   }
+
+  return 1;
 }
 
 int choleskyInverse(const matrix &A, matrix &Ainv) {

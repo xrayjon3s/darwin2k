@@ -975,6 +975,7 @@ int joint::setLock(int jdim, int newStatus) {
     logPrintf("  jt %p %d, offset = %d jdim = %d, val = %d\n",
 	      this, idx, offset, jdim, newStatus);
   }
+  return 1;
 }
 
 int joint::computeJacobian(const triple &worldPt, matrix &J,

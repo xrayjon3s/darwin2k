@@ -384,6 +384,8 @@ int singleJointController::followTrajectory(double goalPosition,
     logPrintf("  accEndT: %.3f  decBeginT: %.3f\n", accEndT, decBeginT);
     logPrintf("  tt: %.3f  timeout: %.3f\n", tt, Timeout);
   }
+
+  return 1;
 }
 
 int singleJointController::followTimedTrajectory(double goalPosition, 
@@ -437,19 +439,19 @@ int singleJointController::writeGains(FILE *fp) {
 int singleJointController::readGains(FILE *fp) {
   char str[200];
   
-  if (fscanf(fp, "%g %g %g", &kp, &kv, &ki) != 3) {
+  if (fscanf(fp, "%lf %lf %lf", &kp, &kv, &ki) != 3) {
     logError("singleJointController::readGains");
     logPrintf("  couldn't read kp, kv, ki\n");
     return 0;
   }
 
-  if (fscanf(fp, "%g %g", &kvi, &thresh) != 2) {
+  if (fscanf(fp, "%lf %lf", &kvi, &thresh) != 2) {
     logError("singleJointController::readGains");
     logPrintf("  couldn't read kvi, thresh\n");
     return 0;
   }
 
-  if (fscanf(fp, "%g %g %g", &kat, &kvt, &maxAcc) != 3) {
+  if (fscanf(fp, "%lf %lf %lf", &kat, &kvt, &maxAcc) != 3) {
     logError("singleJointController::readGains");
     logPrintf("  couldn't read kat, kvt, maxAcc\n");
     return 0;

@@ -794,7 +794,7 @@ assembly *makeTelescopingBeam(synObject *owner,
   part *p1, *p2;
   connector *c1, *c2;
   joint *jt;
-  int error;
+  int error = 0;
 
   // make outer beam
   p1 = makeBoxBeam(l1, ow-2*wt, ow, oh-2*ht, oh, density, 1, color1);
@@ -844,7 +844,7 @@ assembly *makeTelescopingBeam3(synObject *owner,
   part *p1, *p2, *p3;
   connector *c1, *c2, *c3;
   joint *jt12, *jt23;
-  int error;
+  int error = 0;
 
   // make outer beam
   p1 = makeBoxBeam(l1, ow-2*wt, ow, oh-2*ht, oh, density, 1, color1);
@@ -907,7 +907,7 @@ assembly *makeTelescopingTube(synObject *owner,
   mpoly *lowDetailTube;
   connector *c, *c1, *c2, *c3;
   joint *jt12, *jt23;
-  int error;
+  int error = 0;
 
   ////////////////////////////////////////
   // make outer beam
@@ -1163,7 +1163,7 @@ mpoly *readMPoly(FILE *fp) {
 int connectAssemblies(assembly *as1, int cnId1,
 		      assembly *as2, int cnId2,
 		      double twistDegrees) {
-  int error;
+  int error = 0;
 
   if (cnId1 < 0 || cnId1 >= as1->connectors->n) {
     logError("connectAssemblies");

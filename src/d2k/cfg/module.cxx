@@ -208,7 +208,7 @@ module *module::instantiate(module *prototype, handedness which) {
 
 int module::makeConnection(attachment *att, module *otherModule) { 
   connector *c1, *c2;
-  int error;
+  int error = 0;
 
   if (att->connectorID >= numConnectors() || att->connectorID < 0) {
     if (verboseLevel >= SO_ERRORS) {
