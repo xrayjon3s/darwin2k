@@ -193,8 +193,7 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
   case ACCEL:
     // compute target velocity
     goalV = startV + relT*acc;
-    if (goalV > v && acc > 0) goalV = v;
-    else if (goalV < v && acc < 0) goalV = -v;
+    if (goalV > v && acc > 0 ||	goalV < v && acc < 0) goalV = v;
     if (t > lastTime) errorI += (v - vfilt)*dt;
     torque = (goalV - vfilt) * kv + errorI * kvi + goalV*kvt;
     if (verboseLevel >= SO_DEBUG) {
