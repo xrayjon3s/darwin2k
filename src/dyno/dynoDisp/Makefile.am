@@ -1,28 +1,24 @@
-EXTRA_LIBRARIES = libsynGLDisp.a libsynIVDisp.a libsynNoDisp.a
-d2klib_LIBRARIES = @LIBSYNGLDISP@
+EXTRA_LIBRARIES = libdynoGLDisp.a libdynoNoDisp.a
+d2klib_LIBRARIES = @LIBDYNOGLDISP@
 
-EXTRA_libsynGLDisp_a_SOURCES = gl.c
-libsynGLDisp_a_LIBADD = @DISPEXTRAOBJS@
-libsynGLDisp_a_DEPENDENCIES = @DISPEXTRAOBJS@
-libsynGLDisp_a_SOURCES = \
- synDisp.cxx \
- synGLDisp.cxx \
- synGLForm.cxx \
+EXTRA_libdynoGLDisp_a_SOURCES = gl.c
+libdynoGLDisp_a_LIBADD = @DISPEXTRAOBJS@
+libdynoGLDisp_a_DEPENDENCIES = @DISPEXTRAOBJS@
+libdynoGLDisp_a_SOURCES = \
+ dynoDisp.cxx \
+ dynoGLDisp.cxx \
+ dynoGLForm.cxx \
  Ball.cxx \
  BallAux.cxx \
  BallMath.cxx \
  @DISPEXTRASOURCE@
 
 
-libsynNoDisp_a_SOURCES = \
- synDisp.cxx
-# synDispDummy.cxx
+libdynoNoDisp_a_SOURCES = \
+ dynoDisp.cxx
+# dynoDispDummy.cxx
 
-libsynIVDisp_a_SOURCES = \
- synDisp.cxx \
- synIvDisp.cxx
-
-d2kinclude_HEADERS = synDisp.h synIvDisp.h synGLDisp.h synGLForm.h
+d2kinclude_HEADERS = dynoDisp.h dynoGLDisp.h dynoGLForm.h
 noinst_HEADERS = constants.h BallMath.h Ball.h BallAux.h
 
 INCLUDES = $(D2K_FORMS_CPPFLAGS) \
@@ -38,4 +34,4 @@ INCLUDES = $(D2K_FORMS_CPPFLAGS) \
  -I$(top_srcdir)/src/d2k/metrics \
  -I$(top_srcdir)/src/d2k/pm
 
-EXTRA_DIST = README.arcball synGLForm.fd
+EXTRA_DIST = README.arcball dynoGLForm.fd
