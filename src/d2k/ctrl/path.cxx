@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: path.cxx,v 1.9 2002/01/28 03:44:54 xrayjones Exp $
+//   $Id: path.cxx,v 1.10 2002/01/29 06:16:32 xrayjones Exp $
 //
 // Change history:
 //   $Log: path.cxx,v $
+//   Revision 1.10  2002/01/29 06:16:32  xrayjones
+//   Reorganizing
+//
 //   Revision 1.9  2002/01/28 03:44:54  xrayjones
 //   Working on getting ff code working again
 //
@@ -858,9 +861,57 @@ int relativePath::update(int &violated) {
   if (active && useAppliedForce) {
     toolForce = l->Q*btoolForce*(~l->Q);
     toolTorque = l->Q*btoolTorque*(~l->Q);  
-    if (endPt && endPt->p == this) endPt->tipForce = toolForce;
-    if (endPt && endPt->p == this) endPt->tipTorque = toolTorque; 
+    if (endPt && endPt->userData == this) endPt->tipForce = toolForce;
+    if (endPt && endPt->userData == this) endPt->tipTorque = toolTorque; 
   }
   return 1;
+}
+
+int setToolPath(configuration *cfg, endPointRec *pt, genericPath *p) { 
+  pt->userData = p;
+  if (!p) return 1;
+
+  p->cfg = cfg;
+  p->endPt = pt;
+
+  if (p->useAppliedForce) {
+    pt->useAppliedForce = 1;
+    pt->tipForce = p->toolForce;
+    pt->tipTorque = p->toolTorque;
+  }
+
+  if (p->usePayload) {
+    if (p->pl == NULL) {
+      logError("configuration::setToolPath");
+      logPrintf("  payload required for genericPath %s\n", p->label);
+      return 0;
+    }
+    if (p->alignPayload) {
+      triple t;
+      quaternion q;
+      p->getStartPoint(t, q);
+      if (!p->pl->alignConnectorToPose(t, q, p->payloadConnectorID)) {  
+	logError("configuration::setToolPath");
+	logPrintf("  payload::alignConnectorToPose() failed in ");
+	logPrintf("  configuration::setToolPath(%p, %s)\n", p, p->label);
+	logPrintf("    payload = %s (%p)\n", p->pl->label, p->pl);
+	return 0;
+      }
+    } else {
+      p->pl->computeToolCoords(pt->xworld, pt->qworld);
+    }
+  }
+  cfg->setPayload(pt, p->usePayload ? p->pl : NULL);
+
+  return 1;
+}
+
+int setToolPath(configuration *cfg, int toolIndex, genericPath *p) { 
+  if (toolIndex < 0 || toolIndex >= cfg->numEndPoints()) {
+    logError("configuration::setToolPath");
+    logPrintf("  Bad toolIndex %d\n", toolIndex);
+    return 0;
+  }
+  return setToolPath(cfg, cfg->getEndPoint(toolIndex), p);
 }
 

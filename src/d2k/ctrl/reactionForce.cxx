@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: reactionForce.cxx,v 1.6 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: reactionForce.cxx,v 1.7 2002/01/29 06:16:32 xrayjones Exp $
 //
 // Change history:
 //   $Log: reactionForce.cxx,v $
+//   Revision 1.7  2002/01/29 06:16:32  xrayjones
+//   Reorganizing
+//
 //   Revision 1.6  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -103,7 +106,7 @@ int reactionForceCalculator::init(ptrList *Cfgs) {
 int reactionForceCalculator::update(int &violated) {
   violated = 0;
 
-  if (!p || p->active && apply->p == p) { 
+  if (!p || p->active && apply->userData == p) { 
     react->tipForce = -apply->tipForce; 
     react->tipTorque = -apply->tipTorque  
       -((apply->xworld - react->xworld) ^ apply->tipForce);

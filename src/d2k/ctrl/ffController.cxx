@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: ffController.cxx,v 1.13 2002/01/28 17:40:15 xrayjones Exp $
+//   $Id: ffController.cxx,v 1.14 2002/01/29 06:16:32 xrayjones Exp $
 //
 // Change history:
 //   $Log: ffController.cxx,v $
+//   Revision 1.14  2002/01/29 06:16:32  xrayjones
+//   Reorganizing
+//
 //   Revision 1.13  2002/01/28 17:40:15  xrayjones
 //   Minor fixes
 //
@@ -126,8 +129,10 @@ int ffController::madeProgress(double currentTime) {
     for (i = 0; i < cfg->numEndPoints(); i++) {
       // get relevant data	 
       endPt = cfg->getEndPoint(i);
-      genericPath *p = endPt->p;   
-      if (!p) continue;
+      if (!endPt->userData || !IS_OF_TYPE(endPt->userData, genericPath, 1)) {
+	continue;
+      }
+      genericPath *p = (genericPath *)(endPt->userData);   
 
       if (p->completion() > lastCompletion[i]) {
 	_madeProgress = 1;
@@ -152,8 +157,8 @@ int ffController::madeProgress(double currentTime) {
       lastPos[i] = endPt->xworld;
       lastQ[i] = endPt->qworld;
 
-      if (IS_OF_TYPE(endPt->p, relativePath, 1) && 
-	  ((relativePath *)(endPt->p))->l == cfg->mech->root) {
+      if (IS_OF_TYPE(endPt->userData, relativePath, 1) && 
+	  ((relativePath *)(((genericPath *)(endPt->userData))))->l == cfg->mech->root) {
 	vel -= cfg->mech->root->v;
 	omega -= cfg->mech->root->omega;
       }
@@ -178,7 +183,7 @@ int ffController::madeProgress(double currentTime) {
 
   for (i = 0; i < cfg->numEndPoints(); i++) {
     endPt = cfg->getEndPoint(i);
-    if (endPt->p) lastCompletion[i] = endPt->p->completion();
+    if (((genericPath *)(endPt->userData))) lastCompletion[i] = ((genericPath *)(endPt->userData))->completion();
   }
 
   lastTime = currentTime;
@@ -284,7 +289,7 @@ int ffController::computeAccelerationCommand(double currentTime) {
     // get relevant data 
     endPt = cfg->getEndPoint(j);
 
-    if (endPt->p) {
+    if (endPt->userData) {
       numUsedEndpoints++;
       subtractBaseVel = 0;
       // get vector containing endpoint velocity
@@ -292,8 +297,8 @@ int ffController::computeAccelerationCommand(double currentTime) {
 
       // if the path isn't relative to the base, we should
       // subtract the velocity due to the base's motion
-      if (IS_OF_TYPE(endPt->p, relativePath, 1)) {
-	relativePath *p = (relativePath *)(endPt->p);
+      if (IS_OF_TYPE(endPt->userData, relativePath, 1)) {
+	relativePath *p = (relativePath *)(endPt->userData);
 	computeBaseVelocityComponent(cfg, j, baseVelComp, offset);
 
 	if (p->l == cfg->mech->root) {
@@ -317,15 +322,15 @@ int ffController::computeAccelerationCommand(double currentTime) {
 
       // compute endpoint motion for next pt on path
       for (k = 0; k < 3; k++) {
-	endPt->p->lastVel(k) = dx(offset+k);
-	endPt->p->lastOmega(k) = dx(offset+k+3);
+	((genericPath *)(endPt->userData))->lastVel(k) = dx(offset+k);
+	((genericPath *)(endPt->userData))->lastOmega(k) = dx(offset+k+3);
       }
 
-      //dxblock = endPt->p->computeVel(maxDt(), &base->root->Q); 
-      dxblock = endPt->p->computeVel(maxDt());
+      //dxblock = endPt->userData->computeVel(maxDt(), &base->root->Q); 
+      dxblock = ((genericPath *)(endPt->userData))->computeVel(maxDt());
 
-      if (IS_OF_TYPE(endPt->p, path, 1)) {
-	if (((path *)(endPt->p))->P) ignoringDirections = 1;
+      if (IS_OF_TYPE(endPt->userData, path, 1)) {
+	if (((path *)(endPt->userData))->P) ignoringDirections = 1;
       } 
 
       lastVelCmd[j] = dxblock;

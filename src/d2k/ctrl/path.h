@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: path.h,v 1.11 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: path.h,v 1.12 2002/01/29 06:16:32 xrayjones Exp $
 //
 // Change history:
 //   $Log: path.h,v $
+//   Revision 1.12  2002/01/29 06:16:32  xrayjones
+//   Reorganizing
+//
 //   Revision 1.11  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -444,3 +447,10 @@ public:
 };
 
 #endif /* INCpath_h */
+
+  /// associates p with the indicated end effector
+  int setToolPath(int toolIndex, void *p);
+
+  /// associates p with the indicated end effector
+  int setToolPath(endPointRec *pt, void *p);
+

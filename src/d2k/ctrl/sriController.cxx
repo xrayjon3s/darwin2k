@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: sriController.cxx,v 1.14 2002/01/28 03:44:54 xrayjones Exp $
+//   $Id: sriController.cxx,v 1.15 2002/01/29 06:16:32 xrayjones Exp $
 //
 // Change history:
 //   $Log: sriController.cxx,v $
+//   Revision 1.15  2002/01/29 06:16:32  xrayjones
+//   Reorganizing
+//
 //   Revision 1.14  2002/01/28 03:44:54  xrayjones
 //   Working on getting ff code working again
 //
@@ -155,7 +158,7 @@ int sriController::madeProgress(double currentTime) {
     for (i = 0; i < cfg->numEndPoints(); i++) {
       // get relevant data	 
       endPt = cfg->getEndPoint(i);
-      genericPath *p = endPt->p;
+      genericPath *p = (genericPath *)(endPt->userData);
       if (!p) continue;
 
       if (p->completion() != lastCompletion[i]) {
@@ -200,7 +203,7 @@ int sriController::madeProgress(double currentTime) {
     for (i = 0; i < cfg->numEndPoints(); i++) {
       // get relevant data	 
       endPt = cfg->getEndPoint(i);
-      genericPath *p = endPt->p;
+      genericPath *p = (genericPath *)(endPt->userData);
 
       if (!p->reachedStart) {
 	reachedFirst = 0;
@@ -210,7 +213,8 @@ int sriController::madeProgress(double currentTime) {
 
   for (i = 0; i < cfg->numEndPoints(); i++) {
     endPt = cfg->getEndPoint(i);
-    if (endPt->p) lastCompletion[i] = endPt->p->completion();
+    if (endPt->userData) lastCompletion[i] = 
+			   ((genericPath *)(endPt->userData))->completion();
   }
 
   lastTime = currentTime;
@@ -342,30 +346,29 @@ int sriController::computeAccelerationCommand(double currentTime) {
     // get relevant data 
     endPt = cfg->getEndPoint(j);
  
-    if (endPt->p) {
+    if (endPt->userData) {
+      FIXME();
+      genericPath *mypath = (genericPath *)(endPt->userData);
+
       // get vector containing endpoint velocity
       vector dxblock;
 
       // compute endpoint motion for next pt on path
       for (k = 0; k < 3; k++) {
-	endPt->p->lastVel(k) = dx(offset+k);
-	endPt->p->lastOmega(k) = dx(offset+k+3);
+	mypath->lastVel(k) = dx(offset+k);
+	mypath->lastOmega(k) = dx(offset+k+3);
       }
 
-      dxblock = endPt->p->computeVel(maxDt()); 
+      dxblock = mypath->computeVel(maxDt()); 
       lastVelCmd[j] = dxblock;
-      /*
-      lastPos[j] = endPt->xworld;
-      lastQ[j] = endPt->qworld;
-      */
       // insert it into vector for whole mechanism
       for (k = 0; k < dxblock.size(); k++) {
 	dx(offset) = dxblock(k);
 	offset++;
       }
       
-      if (IS_OF_TYPE(endPt->p, path, 1)) {
-	if (((path *)(endPt->p))->P) ignoringDirections = 1;
+      if (IS_OF_TYPE(mypath, path, 1)) {
+	if (((path *)mypath)->P) ignoringDirections = 1;
       } 
       numUsedEndpoints++;
     }
@@ -474,7 +477,9 @@ void sriController::composeProjectionMatrix() {
 
   for (i = 0; i < cfg->numEndPoints(); i++) {
     endPt = cfg->getEndPoint(i);
-    path *p = (path *)(endPt->p); // dangerous--check type before use!
+    path *p = (path *)(endPt->userData); 
+
+    FIXME();
 
     if (p && IS_OF_TYPE(p, path, 1) && p->P) {
 

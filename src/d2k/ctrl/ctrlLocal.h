@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: ctrlLocal.h,v 1.8 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: ctrlLocal.h,v 1.9 2002/01/29 06:16:32 xrayjones Exp $
 //
 // Change history:
 //   $Log: ctrlLocal.h,v $
+//   Revision 1.9  2002/01/29 06:16:32  xrayjones
+//   Reorganizing
+//
 //   Revision 1.8  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -34,12 +37,9 @@
 
 #define D2K_INTERNAL
 #include <globals.h> 
-#include <dyno.h>
-#include <dynoInfluence.h>
-#include <configuration.h>
-#include <d2kComponent.h>
-#include <controller.h>
+#include <dynoUser.h>
 #include <paramParser.h>
-#include <d2kSimulator.h>
+#include <darwin2k.h>
+#include <controller.h>
 
 #endif /* INCctrlLocal_h */
