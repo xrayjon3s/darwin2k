@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kSimMain.cxx,v 1.1 2002/01/26 19:37:23 xrayjones Exp $
+//   $Id: d2kSimMain.cxx,v 1.2 2002/01/29 08:10:00 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kSimMain.cxx,v $
+//   Revision 1.2  2002/01/29 08:10:00  xrayjones
+//   Updated
+//
 //   Revision 1.1  2002/01/26 19:37:23  xrayjones
 //   Changes for multiple modules, and updated plugin stuff
 //
@@ -37,6 +40,7 @@
 #include <paramParser.h>
 #include <synDB.h>
 #include <parseCfg.h>
+#include <glDisplayHook.h>
 
 int useDisplay = 0;
 static int numTrials = 1;
@@ -156,6 +160,7 @@ int main(int argc, char *argv[]) {
   pfile = argv[1];
 
   initializeDB(initializeEvalDB);
+  ADD_DB_TYPE(d2kComponent, glDisplayHook, NULL); 
   d2kSimulator *sim = readFiles(pfile);
 
   if (!sim) {
