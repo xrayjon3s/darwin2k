@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: synGLDisp.cxx,v 1.62 2002/01/28 03:44:54 xrayjones Exp $
+//   $Id: synGLDisp.cxx,v 1.63 2002/01/29 06:06:09 xrayjones Exp $
 //
 // Change history:
 //   $Log: synGLDisp.cxx,v $
+//   Revision 1.63  2002/01/29 06:06:09  xrayjones
+//   reorganization
+//
 //   Revision 1.62  2002/01/28 03:44:54  xrayjones
 //   Working on getting ff code working again
 //
@@ -51,20 +54,13 @@
 //////////////////////////////////////////////////////////////////////
 #define D2K_INTERNAL
 #include <globals.h>
-
+#include <dynoUser.h>
+#include <darwin2k.h>
 #include <ctype.h>
 #include <images.h>
-#include <dyno.h>
-#include <configuration.h>
-#include <collision.h>
-#include <dynoCollision.h>
 #include <terrain.h>
-#include <payload.h>
 #include <path.h>
 #include <paramParser.h>
-#include <d2kSimulator.h>
-#include <d2kComponent.h>
-#include <dynoConstraint.h>
 #include <GL/gl.h>
 #include <GL/glx.h>
 #include <GL/glu.h>

@@ -19,12 +19,14 @@ libsynGLDisp_a_SOURCES = \
  Ball.cxx \
  BallAux.cxx \
  BallMath.cxx \
+ glDisplayHook.cxx \
+ evaluatorGUI.cxx \
  $(EXTRA_GL_SOURCE)
 
 libsynNoDisp_a_SOURCES = \
  synDisp.cxx
 
-d2kinclude_HEADERS = synDisp.h synGLDisp.h synGLForm.h
+d2kinclude_HEADERS = synDisp.h synGLDisp.h synGLForm.h glDisplayHook.h 
 noinst_HEADERS = constants.h BallMath.h Ball.h BallAux.h
 
 INCLUDES = $(D2K_FORMS_CPPFLAGS) \
@@ -32,13 +34,9 @@ INCLUDES = $(D2K_FORMS_CPPFLAGS) \
  -I$(top_srcdir)/src/ddcore/matrix \
  -I$(top_srcdir)/src/dyno/mechanism/ \
  -I$(top_srcdir)/src/d2k/misc \
- -I$(top_srcdir)/src/d2k/db \
- -I$(top_srcdir)/src/d2k/cfg \
- -I$(top_srcdir)/src/d2k/collision \
+ -I$(top_srcdir)/src/d2k/d2kcore \
  -I$(top_srcdir)/src/d2k/ctrl \
- -I$(top_srcdir)/src/d2k/eval \
- -I$(top_srcdir)/src/d2k/metrics \
- -I$(top_srcdir)/src/d2k/pm \
- -I$(top_srcdir)/src/d2k/terrain 
+ -I$(top_srcdir)/src/d2k/terrain \
+ -I$(top_srcdir)/src/d2k/eval 
 
-EXTRA_DIST = README.arcball synGLForm.fd
+EXTRA_DIST = README.arcball synGLForm.fd evaluatorGUI.fd evaluatorGUI.h
