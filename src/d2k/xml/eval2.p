@@ -16,7 +16,7 @@ double vupZ = 1.0;
 double fov = 70.0;
 
 
-#evaluator 
+#d2kSimulator
 
 int numComponents = 7;
 int useDynamicSimulation = 0;
@@ -88,7 +88,7 @@ double originOrientationJ = 0.0;
 double originOrientationK = 0.0;
 
 /***********************************************************************/ 
-#evComponent0
+#component0
 char class[80] = "sriController";
 char label[80] = "controller";
 double maxDt = 0.01;  /* was 0.03 */
@@ -99,7 +99,7 @@ int verboseLevel = 1;
 
 
 /***********************************************************************/ 
-#evComponent1
+#component1
 char class[80] = "collisionDetector";
 
 enum checkSelfCollisions {CD_ALL,CD_IGNORE_JOINTS,CD_NONE} = CD_IGNORE_JOINTS;
@@ -109,14 +109,14 @@ char obstacleFilename[80] = "ss/ssObs";
 
 
 /***********************************************************************/ 
-#evComponent2
+#component2
 char class[80] = "motionPlanner";
 
 int enabled = 0;
 int numBasePoses = 1;
 
 /***********************************************************************/ 
-#evComponent3
+#component3
 char class[80] = "rungeKutta4";
 
 int enabled = 0;
@@ -126,7 +126,7 @@ double tol = 1e-5;
 int maxSteps = 20;
 
 /***********************************************************************/ 
-#evComponent4
+#component4
 char class[80] = "rungeKutta4";
 char label[80] = "dynamicSolver";
 int enabled = 0;
@@ -135,7 +135,7 @@ double tol = 1e-5;
 int maxSteps = 20;
 
 /***********************************************************************/ 
-#evComponent5
+#component5
 char class[80] = "path";
 char label[80] = "path_0_0";
 
@@ -159,7 +159,7 @@ char pathFilename[80] = "ss/ssPath0-0";
 int alignPayload = 1;
 
 /**********************************************************************/
-#evComponent6
+#component6
 char class[80] = "payload";
 char label[80] = "blockPayload";
 
