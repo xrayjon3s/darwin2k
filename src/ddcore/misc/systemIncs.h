@@ -35,7 +35,23 @@
 //@{
 
 #ifdef HAVE_CONFIG_H
-#include <config.h>
+# ifdef D2K_INTERNAL
+#  include <d2kconfig.h>
+# else
+#  define ___PACKAGE_TMP PACKAGE
+#  define ___VERSION_TMP VERSION
+#  undef PACKAGE
+#  undef VERSION
+#  include <d2kconfig.h>
+#  define D2K_PACKAGE PACKAGE
+#  define D2K_VERSION VERSION
+#  undef PACKAGE
+#  undef VERSION
+#  define PACKAGE ___PACKAGE_TMP
+#  define VERSION ___VERSION_TMP
+#  undef  ___PACKAGE_TMP
+#  undef ___VERSION_TMP
+# endif
 #endif
 
 #include <stdio.h>
