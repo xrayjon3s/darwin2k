@@ -1,6 +1,7 @@
 #include <systemIncs.h>
 
 #include "svd-core.h" 
+#include "../matrix/svdconfig.h"
 
 #define MAX_ITS 60
 
@@ -213,6 +214,7 @@ int svdcore(double **a, int m, int n, double *w, double **v, double *rv1) {
 #undef MAX
 #undef PYTHAG
 
+#if USE_OLD_SVD
 void nrerror(char *error_text) {
   /* This added to cause a core dump so I can see what went wrong -CJP.*/
   /*int *ptr = NULL;*/
@@ -273,4 +275,5 @@ void free_dmatrix(double **m, int nrl, int nrh, int ncl, int nch) {
 
   delete [] m;
 }
+#endif
 

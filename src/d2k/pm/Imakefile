@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.3 2000/10/02 01:15:42 xrayjones Exp $
+# $Id: Imakefile,v 1.4 2000/10/06 18:54:09 xrayjones Exp $
 ##############################################################################
 
 ##############################################################################
@@ -188,7 +188,8 @@ LIBS = 	syndb\
 	log\
 	parse\
 	ptrlist\
-	tmatrix
+	tmatrix\
+	svd
 
 
 STDLIBS = \

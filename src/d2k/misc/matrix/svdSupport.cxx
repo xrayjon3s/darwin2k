@@ -9,21 +9,27 @@
 #define USE_BCOPY 1
 
 #include "../svd/svd-core.h" 
+#include "svdconfig.h"
 
-int ludVerboseLevel = SO_ERRORS;
-int nullspaceVerboseLevel = SO_ERRORS;
 
 static double small = 1e-6;
 
-void setMinSV(double s) {
-  small = s;
-}
+#if USE_OLD_SVD
+int nullspaceVerboseLevel = SO_ERRORS;
+#endif
+
+#if USE_OLD_LUD
+int ludVerboseLevel = SO_ERRORS;
+#endif
+
 
 //////////////////////////////////////////////////////////////////////
 //
 // storage management stuff for SVD routines
 //
 //////////////////////////////////////////////////////////////////////
+
+
 typedef struct _svdState {
   int m, m2, n;
   double **A, **V, *W;
@@ -33,9 +39,6 @@ typedef struct _svdState {
   vector *x, *b;
   struct _svdState *next;
 } svdState;
-
-static svdState *svdFreeList = NULL;
-static int svdAllocCount = 0;
 
 typedef struct _ludState {
   int n;
@@ -48,8 +51,10 @@ typedef struct _ludState {
 
 static ludState *ludFreeList = NULL;
 static int ludAllocCount = 0;
+static svdState *svdFreeList = NULL;
+static int svdAllocCount = 0;
 
-svdState *makeSVDMatrices(int m, int n, int makeTempVectors = 0) {
+static svdState *makeSVDMatrices(int m, int n, int makeTempVectors = 0) {
   int m2;
 
   if (m < n) {
@@ -105,37 +110,12 @@ svdState *makeSVDMatrices(int m, int n, int makeTempVectors = 0) {
   return st;
 }
 
-void freeSVDMatrices(svdState *st) {
+static void freeSVDMatrices(svdState *st) {
   st->next = svdFreeList;
   svdFreeList = st;
 }
 
-void freeSVDList(void) {
-  svdState *st = svdFreeList;
-
-  printf("svdAllocCount: %d\n", svdAllocCount);
-
-  while (st) {
-    free_dmatrix(st->A, 1, st->m2, 1, st->n);
-    free_dmatrix(st->V, 1, st->n, 1, st->n);
-    free_dvector(st->W, 1, st->n);
-    free_dvector(st->rv, 1, st->n);
-    delete st->u;
-    delete st->w;
-    delete st->v;
-    delete st->wt;
-    if (st->b) delete st->b;
-    if (st->x) delete st->x;
-
-    svdState *temp = st;
-    st = st->next;
-    delete temp;
-  }
-  svdFreeList = NULL;
-  freeLUDList();
-}
-
-ludState *makeLUDMatrices(int n) {
+static ludState *makeLUDMatrices(int n) {
   ludState *st = ludFreeList;
   ludState *prev = ludFreeList;
 
@@ -165,29 +145,9 @@ ludState *makeLUDMatrices(int n) {
   return st;
 }
 
-void freeLUDMatrices(ludState *st) {
+static void freeLUDMatrices(ludState *st) {
   st->next = ludFreeList;
   ludFreeList = st;
-}
-
-void freeLUDList(void) {
-  ludState *st = ludFreeList;
-
-  printf("ludAllocCount: %d\n", ludAllocCount);
-
-  while (st) {
-    free_dmatrix(st->A, 1, st->n, 1, st->n);
-    free_dvector(st->x, 1, st->n);
-    free_dvector(st->b, 1, st->n);
-    free_dvector(st->vv, 1, st->n);
-
-    delete [] st->idx;
-
-    ludState *temp = st;
-    st = st->next;
-    delete temp;
-  }
-  ludFreeList = NULL;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -196,7 +156,7 @@ void freeLUDList(void) {
 //
 //////////////////////////////////////////////////////////////////////
 
-void printNrcMatrix(double **M, int nr, int nc) {
+static void printNrcMatrix(double **M, int nr, int nc) {
   int row, col;
 
   for (row = 1; row <= nr; row++) {
@@ -207,7 +167,7 @@ void printNrcMatrix(double **M, int nr, int nc) {
   }
 }
 
-void printNrcVector(double *v, int nc) {
+static void printNrcVector(double *v, int nc) {
   int col;
   
   for (col = 1; col <= nc; col++) {
@@ -216,9 +176,9 @@ void printNrcVector(double *v, int nc) {
   printf("\n");
 }
 
-void solveSVD(const vector &b, const matrix &U, const matrix &W, 
-	      const matrix &V, vector &wt, 
-	      int &rank, double &omega, vector &x) {
+static void solveSVD(const vector &b, const matrix &U, const matrix &W, 
+		    const matrix &V, vector &wt, 
+		    int &rank, double &omega, vector &x) {
   int i, n;
   n = V.nrows();
 
@@ -242,24 +202,11 @@ void solveSVD(const vector &b, const matrix &U, const matrix &W,
   x = V*x;
 }
 
-void nrcMatrixToMatrix(double **M, matrix &m) {
-#if USE_BCOPY
+static void nrcMatrixToMatrix(double **M, matrix &m) {
   bcopy(&(M[1][1]), m.elem(), m.nrows()*m.ncols()*sizeof(double));
-  int nr = m.nrows();
-  int nc = m.ncols();
-
-#else 
-  int row, col;
-
-  for (row = 0; row < nr; row++) {
-    for (col = 0; col < nc; col++) {
-      m(row, col) = M[row+1][col+1];
-    }
-  }
-#endif
 }
 
-void nrcMatrixToMatrix(double **M, matrix &m, const int *unused) {
+static void nrcMatrixToMatrix(double **M, matrix &m, const int *unused) {
   int nr = m.nrows();
   int nc = m.ncols();
   int row, col, r2, c2;
@@ -281,7 +228,7 @@ void nrcMatrixToMatrix(double **M, matrix &m, const int *unused) {
   }
 }
 
-int nrcVectorToDiagMatrix(const double *M, matrix &m) {
+static int nrcVectorToDiagMatrix(const double *M, matrix &m) {
   int nr = m.nrows();
   int row, col;
 
@@ -302,11 +249,12 @@ int nrcVectorToDiagMatrix(const double *M, matrix &m) {
   return 1;
 }
 
-void nrcVectorToMvector(const double *v, vector &mv) {
+static void nrcVectorToMvector(const double *v, vector &mv) {
   bcopy(v+1, &mv(0), mv.size()*sizeof(double));
 }
 
-void nrcVectorToMvector(const double *v, vector &mv, const int *unused) {
+static void nrcVectorToMvector(const double *v, vector &mv, 
+			       const int *unused) {
   int i, i2;
 
   i2 = 1;
@@ -321,11 +269,11 @@ void nrcVectorToMvector(const double *v, vector &mv, const int *unused) {
   }
 }
 
-void vectorToNrcVector(const vector &mv, double *v) {
+static void vectorToNrcVector(const vector &mv, double *v) {
   bcopy(&(mv(0)), v+1, mv.size()*sizeof(double)); 
 }
 
-void vectorToNrcVector(const vector &mv, double *v, const int *unused) {
+static void vectorToNrcVector(const vector &mv, double *v, const int *unused) {
   int i, i2;
 
   i2 = 1;
@@ -337,33 +285,15 @@ void vectorToNrcVector(const vector &mv, double *v, const int *unused) {
   }
 }
 
-void nrcMatrixSetRow(double **m, int row, int numCols, double *vals) {
-#if USE_BCOPY
+static void nrcMatrixSetRow(double **m, int row, int numCols, double *vals) {
   bcopy(vals, &(m[row][1]), numCols*sizeof(double));
-#else
-  int i;
-
-  for (i = 1; i <= numCols; i++) {
-    m[row][i] = vals[i-1];
-  }
-#endif
 }
 
-void matrixToNrcMatrix(const matrix &m1, double **m2) {
-#if USE_BCOPY
+static void matrixToNrcMatrix(const matrix &m1, double **m2) {
   bcopy(m1.elem(), &(m2[1][1]), m1.nrows()*m1.ncols()*sizeof(double));
-#else
-  int row, col;
-
-  for (row = 0; row < m1.nrows(); row++) {
-    for (col = 0; col < m1.ncols(); col++) {
-      m2[row+1][col+1] = m1(row, col);
-    }
-  }
-#endif
 }
 
-void matricesToNrcMatrix(const matrix &M11, const matrix &M12,
+static void matricesToNrcMatrix(const matrix &M11, const matrix &M12,
 			 const matrix &M2, double **m2) {
   int row;
   const double *arr, *arr2;
@@ -371,36 +301,21 @@ void matricesToNrcMatrix(const matrix &M11, const matrix &M12,
   arr = M11.elem();
   arr2 = M12.elem();
   for (row = 0; row < M11.nrows(); row++) {
-#if USE_BCOPY
     bcopy(arr, &(m2[row+1][1]), M11.ncols()*sizeof(double));
     bcopy(arr2, &(m2[row+1][M11.ncols()+1]), 
 	  M12.ncols()*sizeof(double));
     arr += M11.ncols();
     arr2 += M12.ncols();
-#else
-    for (col = 0; col < M11.ncols(); col++) {
-      m2[row+1][col+1] = M11(row, col);
-    }
-    for (col = 0; col < M12.ncols(); col++) {
-      m2[row+1][col+M11.ncols()+1] = M12(row, col);
-    }
-#endif
   }
 
   arr = M2.elem();
   for (row = 0; row < M2.nrows(); row++) {
-#if USE_BCOPY
     bcopy(arr, &(m2[row+M11.nrows()+1][1]), M2.ncols()*sizeof(double));
     arr += M2.ncols();
-#else
-    for (col = 0; col < M2.ncols(); col++) {
-      m2[row+M11.nrows()+1][col+1] = m2(row, col);
-    }
-#endif
   }
 }
 
-void matricesToNrcMatrix(const matrix &M11, const matrix &M12,
+static void matricesToNrcMatrix(const matrix &M11, const matrix &M12,
 			 const matrix &M2, double **m2, 
 			 const int *unused) {
   int row, col;
@@ -439,7 +354,7 @@ void matricesToNrcMatrix(const matrix &M11, const matrix &M12,
 }
 
 
-void matrixToNrcMatrix(const matrix &m1, double **m2, 
+static void matrixToNrcMatrix(const matrix &m1, double **m2, 
 		       const int *unusedRows,
 		       const int *unusedCols) {
   int row, col;
@@ -465,6 +380,35 @@ void matrixToNrcMatrix(const matrix &m1, double **m2,
 // useful public SVD functions
 //
 //////////////////////////////////////////////////////////////////////
+#if USE_OLD_SVD
+void setMinSV(double s) {
+  small = s;
+}
+
+void freeSVDList(void) {
+  svdState *st = svdFreeList;
+
+  printf("svdAllocCount: %d\n", svdAllocCount);
+
+  while (st) {
+    free_dmatrix(st->A, 1, st->m2, 1, st->n);
+    free_dmatrix(st->V, 1, st->n, 1, st->n);
+    free_dvector(st->W, 1, st->n);
+    free_dvector(st->rv, 1, st->n);
+    delete st->u;
+    delete st->w;
+    delete st->v;
+    delete st->wt;
+    if (st->b) delete st->b;
+    if (st->x) delete st->x;
+
+    svdState *temp = st;
+    st = st->next;
+    delete temp;
+  }
+  svdFreeList = NULL;
+  freeLUDList();
+}
 
 int doSVD(const matrix &A, vector &x, const vector &b, int *rank, 
 	  double *omega, matrix *nullSpace,
@@ -836,6 +780,28 @@ int pseudoInverse(const matrix &A, matrix &inv) {
 
   return 1;
 }
+#endif /* USE_OLD_SVD */
+
+#if USE_OLD_LUD
+void freeLUDList(void) {
+  ludState *st = ludFreeList;
+
+  printf("ludAllocCount: %d\n", ludAllocCount);
+
+  while (st) {
+    free_dmatrix(st->A, 1, st->n, 1, st->n);
+    free_dvector(st->x, 1, st->n);
+    free_dvector(st->b, 1, st->n);
+    free_dvector(st->vv, 1, st->n);
+
+    delete [] st->idx;
+
+    ludState *temp = st;
+    st = st->next;
+    delete temp;
+  }
+  ludFreeList = NULL;
+}
 
 int doLUD(const matrix &A, vector &x, const vector &b, const int *unused) {
   int n = A.nrows();
@@ -888,3 +854,4 @@ int doLUD(const matrix &A, vector &x, const vector &b, const int *unused) {
 }
 
 
+#endif /* USE_OLD_LUD */

@@ -162,7 +162,7 @@ vxMips_LIB_PATH =
 ##############################################################################
 #define None /**/
 
-LIBOBJS = svd
+LIBOBJS = svd svdnew
 
 InstallLibrary(svd,LIBOBJS,irix62)
 InstallLibrary(svd,LIBOBJS,lin)

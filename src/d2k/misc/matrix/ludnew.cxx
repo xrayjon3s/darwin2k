@@ -2,7 +2,7 @@
 
 #define TINY 1.0e-20;
 
-int ludcmp(double **a, int n, int *indx, double *d, double *vv) {
+int ludnew(double **a, int n, int *indx, double *d, double *vv) {
   int i,imax,j,k;
 
   double big, dum, sum, temp; 
@@ -59,7 +59,7 @@ int ludcmp(double **a, int n, int *indx, double *d, double *vv) {
   return 1;
 }
 
-void lubksb(double **a, int n, int *indx, double b[]) {
+void ludSolve(double **a, int n, int *indx, double b[]) {
   int i,ii=-1,ip,j;
   double sum;
   

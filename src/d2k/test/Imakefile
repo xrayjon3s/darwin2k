@@ -182,6 +182,7 @@ BASE_LIBS = \
 	terrain\
 	ctrl\
 	tmatrix\
+	svd\
 	parse
 
 IV_LIBS = evalDispIv synIvDisp $(BASE_LIBS)

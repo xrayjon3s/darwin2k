@@ -1,6 +1,9 @@
 #include <systemIncs.h>
 
-#include "svdcmp.h" 
+#include "svd-core.h" 
+#include "../matrix/svdconfig.h"
+
+#define MAX_ITS 60
 
 static double at,bt,ct;
 #define PYTHAG(a,b) ((at=fabs(a)) > (bt=fabs(b)) ? \
@@ -9,20 +12,15 @@ static double at,bt,ct;
 static double maxarg1,maxarg2;
 #define MAX(a,b) (maxarg1=(a),maxarg2=(b),(maxarg1) > (maxarg2) ?\
 		  (maxarg1) : (maxarg2))
-
-#define MAX2(a,b) ((double)(a) > (double)(b) ? (double)a : (double) b);
 #define SIGN(a,b) ((b) >= 0.0 ? fabs(a) : -fabs(a))
 
-int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
-  register int i, j, k;
-
-  int flag,its,jj,l,nm;
-  register double temp;
+int svdnew(double **a, int m, int n, double *w, double **v, double *rv1) {
+  int flag,i,its,j,jj,k,l,nm;
   double c,f,h,s,x,y,z;
   double anorm=0.0,g=0.0,scale=0.0;
 
   if (m < n) {
-    logError("svdcmp");
+    logError("svdcore");
     logPrintf("You must augment A with extra zero rows");
     return 0;
   }
@@ -33,50 +31,32 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
     g=s=scale=0.0;
     if (i < m) {
       for (k=i;k<m;k++) scale += fabs(a[k][i]);
-      //printf("scale: %f\n", scale);
       if (scale) {
-	temp = 1.0/scale;
 	for (k=i;k<m;k++) {
-	  a[k][i] *= temp;
-	  //a[k][i] /= scale;
+	  a[k][i] /= scale;
 	  s += a[k][i]*a[k][i];
 	}
 	f=a[i][i];
 	g = -SIGN(sqrt(s),f);
 	h=f*g-s;
 	a[i][i]=f-g;
-	temp = 1.0/h;
 	if (i != n-1) {
 	  for (j=l;j<n;j++) {
 	    for (s=0.0,k=i;k<m;k++) s += a[k][i]*a[k][j];
-	    f=s*temp;
-	    //f=s/h;
-	    //printf("s: %f  h: %f\n", s, h);
-	    for (k=i;k<m;k++) {
-	      a[k][j] += f*a[k][i];
-	      //printf("a[%d][%d] = %f\n", k+1, j+1, a[k][j]);
-	    }
+	    f=s/h;
+	    for (k=i;k<m;k++) a[k][j] += f*a[k][i];
 	  }
 	}
-	for (k=i;k<m;k++) {
-	  a[k][i] *= scale;
-	  //printf("2 a[%d][%d] = %f\n", k+1, i+1, a[k][i]);
-	}
+	for (k=i;k<m;k++) a[k][i] *= scale;
       }
-    }
-    if (i < 0 || i >= n) {
-      printf("[1] %d\n", i);
-      fflush(stdout);
     }
     w[i]=scale*g;
     g=s=scale=0.0;
     if (i < m && i != n-1) {
       for (k=l;k<n;k++) scale += fabs(a[i][k]);
       if (scale) {
-	temp = 1.0/scale;
 	for (k=l;k<n;k++) {
-	  //a[i][k] /= scale;
-	  a[i][k] *= temp;
+	  a[i][k] /= scale;
 	  s += a[i][k]*a[i][k];
 	}
 	f=a[i][l];
@@ -90,26 +70,16 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
 	    for (k=l;k<n;k++) a[j][k] += s*rv1[k];
 	  }
 	}
-	for (k=l;k<n;k++) {
-	  a[i][k] *= scale;
-	  //printf("3 a[%d][%d] = %f\n", i+1, k+1, a[i][k]);
-	}
+	for (k=l;k<n;k++) a[i][k] *= scale;
       }
     }
-    if (i < 0 || i >= n) {
-      //printf("[2] %d\n", i);
-      fflush(stdout);
-    }
     anorm=MAX(anorm,(fabs(w[i])+fabs(rv1[i])));
-    //printf("anorm: %f\n", anorm);
   }
   for (i=n-1;i>=0;i--) {
     if (i < n-1) {
       if (g) {
-	temp = 1.0/(a[i][l]*g);
 	for (j=l;j<n;j++)
-	  //v[j][i]=(a[i][j]/a[i][l])/g;
-	v[j][i]=a[i][j]*temp;
+	  v[j][i]=(a[i][j]/a[i][l])/g;
 	for (j=l;j<n;j++) {
 	  for (s=0.0,k=l;k<n;k++) s += a[i][k]*v[k][j];
 	  for (k=l;k<n;k++) v[k][j] += s*v[k][i];
@@ -123,10 +93,6 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
   }
   for (i=n-1;i>=0;i--) {
     l=i+1;
-    if (i < 0 || i >= n) {
-      //printf("[3] %d\n", i);
-      fflush(stdout);
-    }
     g=w[i];
     if (i < n-1)
       for (j=l;j<n;j++) a[i][j]=0.0;
@@ -146,7 +112,7 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
     ++a[i][i];
   }
   for (k=n-1;k>=0;k--) {
-    for (its=0;its<=30;its++) {
+    for (its=1;its<=MAX_ITS;its++) {
       flag=1;
       for (l=k;l>=0;l--) {
 	nm=l-1;
@@ -154,27 +120,16 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
 	  flag=0;
 	  break;
 	}
-	if (nm < 0 || nm >= n) {
-	  /*//printf("[4] %d\n", nm);
-	  fflush(stdout);*/
-	  return 0;
-	}
 	if (fabs(w[nm])+anorm == anorm) break;
       }
       if (flag) {
 	c=0.0;
 	s=1.0;
-	for (i=l;i<k;i++) {
+	for (i=l;i<=k;i++) {
 	  f=s*rv1[i];
 	  if (fabs(f)+anorm != anorm) {
-	    if (i < 0 || i >= n) {
-	      //printf("[5] %d\n", i+1);
-	      fflush(stdout);
-	      return 0;
-	    }
 	    g=w[i];
 	    h=PYTHAG(f,g);
-	    //printf("i: %d  h: %f\n", i+1, h);
 	    w[i]=h;
 	    h=1.0/h;
 	    c=g*h;
@@ -184,14 +139,9 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
 	      z=a[j][i];
 	      a[j][nm]=y*c+z*s;
 	      a[j][i]=z*c-y*s;
-	      //printf("4 a[%d][%d] = %f\n", j+1, i+1, a[j][i]);
 	    }
 	  }
 	}
-      }
-      if (k < 0 || k >= n) {
-	//printf("[6] %d\n", k);
-	fflush(stdout);
       }
       z=w[k];
       if (l == k) {
@@ -201,13 +151,9 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
 	}
 	break;
       }
-      if (its == 30) {
-	fprintf(stderr, "No convergence in 30 SVDCMP iterations\n");
-	return 0;
-      }
-      if (l < 0 || l >= n) {
-	//printf("[7] %d\n", l);
-	fflush(stdout);
+      if (its == MAX_ITS) {
+	fprintf(stderr, "SVD: failed to converge after %d iterations\n", 
+		MAX_ITS);
 	return 0;
       }
       x=w[l];
@@ -227,11 +173,8 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
 	g=c*g;
 	z=PYTHAG(f,h);
 	rv1[j]=z;
-	//temp = 1.0/z;
 	c=f/z;
 	s=h/z;
-	//c=f*temp;
-	//s=h*temp;
 	f=x*c+g*s;
 	g=g*c-x*s;
 	h=y*s;
@@ -241,15 +184,8 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
 	  z=v[jj][i];
 	  v[jj][j]=x*c+z*s;
 	  v[jj][i]=z*c-x*s;
-	  //printf("v[%d][%d] = %f\n", jj+1, j+1, v[jj][j]);
-	  //printf("v[%d][%d] = %f\n", jj+1, i+1, v[jj][i]);
 	}
 	z=PYTHAG(f,h);
-	if (j < 0 || j >= n) {
-	  //printf("[8] %d\n", j+1);
-	  fflush(stdout);
-	  return 0;
-	}
 	w[j]=z;
 	if (z) {
 	  z=1.0/z;
@@ -263,18 +199,11 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
 	  z=a[jj][i];
 	  a[jj][j]=y*c+z*s;
 	  a[jj][i]=z*c-y*s;
-	  //printf("a[%d][%d] = %f\n", jj+1, j+1, a[jj][j]);
-	  //printf("a[%d][%d] = %f\n", jj+1, i+1, a[jj][i]);
 	}
       }
       rv1[l]=0.0;
       rv1[k]=f;
-      if (k < 0 || k >= n) {
-	//printf("[9] %d\n", k);
-	fflush(stdout);
-      }
       w[k]=x;
-      //printf("w[%d] = %f\n", k+1, w[k]);
     }
   }
 
@@ -285,6 +214,7 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
 #undef MAX
 #undef PYTHAG
 
+#if USE_NEW_SVD
 void nrerror(char *error_text) {
   /* This added to cause a core dump so I can see what went wrong -CJP.*/
   /*int *ptr = NULL;*/
@@ -346,3 +276,4 @@ void free_dmatrix(double **m, int nrl, int nrh, int ncl, int nch) {
   delete [] m;
 }
 
+#endif
