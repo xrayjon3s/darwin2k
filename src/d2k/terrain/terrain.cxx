@@ -176,7 +176,7 @@ int terrainModel::readParams(paramParser *parser) {
     strncpy(terrainFilename, temp, 200);
   } else terrainFilename[0] = 0;
 
-  if (parser->getString("defaultMaterial", temp)) {
+  if (parser->getString("defaultMaterial", temp, 1)) {
     strncpy(temp2, temp, 200);
     if (!parser->pushContext(temp2)) {
       logError("terrainModel::readParams");

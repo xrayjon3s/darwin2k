@@ -172,6 +172,7 @@ int hollowTube::createGeometry(handedness which) {
   mpoly *poly = makeRegularPrism(lowDetailTubeNumSides, l, orad, 
 				 mat.density, G_BLUE2, 1);
   p->addBPoly(poly);
+  p->addDPoly(new mpoly(*poly));
 
   connector *c1 = new connector(p, 0);
   c1->frame = tmatrix(0, M_PI, 0, 0, 0, 0);
@@ -406,6 +407,7 @@ int rockerTube::createGeometry(handedness which) {
   mpoly *poly = makeRegularPrism(lowDetailTubeNumSides, l, orad, 
 				 mat.density, G_BLUE2, 1);
   p1->addBPoly(poly);
+  p1->addDPoly(new mpoly(*poly));
 
   connector *c1 = new connector(p1, 0);
   c1->frame = tmatrix(0, M_PI/2, 0, 0, 0, 0);
