@@ -754,7 +754,17 @@ int ballJointConstraint::violated(void) {
 }
 
 triple ballJointConstraint::getForce(constraintSolver *cs) {
-  return triple(cs->f(findex), cs->f(findex+1), cs->f(findex+2));
+  if (!active) return 0;
+  if (cs) {
+    return triple(cs->f(findex), cs->f(findex+1), cs->f(findex+2));
+  }
+
+  mechanism *m = mech;
+  if (m->parent) m = m->parent;
+
+  return triple(m->accF->elem(m->systemDOFs + findex),
+		m->accF->elem(m->systemDOFs + findex + 1),
+		m->accF->elem(m->systemDOFs + findex + 2));
 }
 
 
@@ -1130,7 +1140,15 @@ int planarPinConstraint::needsImpulse(int i) {
 }
 
 triple planarPinConstraint::getForce(constraintSolver *cs) {
-  return cs->f(findex)*px + cs->f(findex+1)*py;
+  if (!active) return 0;
+  if (cs) {
+    return cs->f(findex)*px + cs->f(findex+1)*py;
+  }
+  mechanism *m = mech;
+  if (m->parent) m = m->parent;
+
+  return m->accF->elem(m->systemDOFs + findex)*px + 
+    m->accF->elem(m->systemDOFs + findex + 1)*py;
 }
 
 

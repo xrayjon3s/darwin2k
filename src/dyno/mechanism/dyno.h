@@ -1539,13 +1539,16 @@ public:
   /// returns the number of unilateral constraints in the system
   int numUConstraints(void) const { return uconstraints->n; }
 
+  /// returns the number of this mechanism's constraints
+  int numMyConstraints(void) const { return myConstraints->n; }
+
   bconstraint *getBConstraint(int i) { 
     return (bconstraint *)(bconstraints->list[i]); 
   }
   uconstraint *getUConstraint(int i) { 
     return (uconstraint *)(uconstraints->list[i]); 
   }
-  constraint *getMyConstrinat(int i) {
+  constraint *getMyConstraint(int i) {
     return (constraint *)(myConstraints->list[i]);
   }
   

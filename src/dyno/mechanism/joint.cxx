@@ -138,6 +138,7 @@ joint::joint(connector *C0, connector *C1, int ID, joint::jointType t,
 
 int joint::allocate(void) {
   int i;
+  int temp = dim();
 
   if (dim() > 0) {
     if (limits) delete [] limits;
@@ -146,7 +147,7 @@ int joint::allocate(void) {
 
     limits = new char[dim()];
     locked = new char[dim()];
-    axis = new triple[dim()];
+    axis = new triple[temp];
     
     min.resize(dim());
     max.resize(dim());
