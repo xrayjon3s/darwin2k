@@ -29,7 +29,7 @@
 DEFINE_CLASS_ID(roverController);
 
 static const char *controllerModeNames[] = {
-  "STOP", "DRIVE", "TURN", "ROTATE"
+  "STOP", "DRIVE", "TURN", "ROTATE", "SEEK_GOAL"
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -153,7 +153,13 @@ int roverController::readParams(paramParser *p) {
   speed = radius = 0;
   kHeading = 20.0;
 
-  p->QGET_ENUM(commandMode);
+  if (p->QGET_ENUM(commandMode)) {
+    if (commandMode < STOP || commandMode > SEEK_GOAL) {
+      logError("roverController::readParams");
+      logPrintf("  bad commandMode %d\n", commandMode);
+      return 0;
+    }
+  }
   p->QGET_DOUBLE(speed);
   p->QGET_DOUBLE(radius);
   p->QGET_DOUBLE(kHeading);
@@ -168,7 +174,7 @@ int roverController::readParams(paramParser *p) {
 
 //////////////////////////////////////////////////////////////////////
 // 
-// 
+// int roverController::setVariables(const ptrList *taskParams)
 // 
 //////////////////////////////////////////////////////////////////////
 int roverController::setVariables(const ptrList *taskParams) {
@@ -194,6 +200,7 @@ int roverController::setVariables(const ptrList *taskParams) {
       accMax = p->val;
     } else if (!strcmp(varname, "kHeading")) {
       kHeading = p->val;
+      logPrintf("kHeading = %.3f\n", kHeading);
     } else if (!strcmp(varname, "speed")) {
       speed = p->val;
     } else if (!strcmp(varname, "useMassProportionalGains")) {
@@ -329,11 +336,9 @@ int roverController::computeVelocityCommand(void) {
 
     for (int i = 0; i < wheels.n; i++) {
       wheelModule *wm = getWheel(i);
-      if (!wm->getJoint()) continue;
+      if (!wm->getJoint() || !wm->winfo) continue;
       wm->winfo->update();
-      triple xwheel(wm->winfo->wheelToWorld[0][0],
-		    wm->winfo->wheelToWorld[1][0],
-		    wm->winfo->wheelToWorld[2][0]);
+      triple xwheel = wm->winfo->center;
       triple w(xwheel - c);
       triple vw((w ^ zb)*phiDot);
       triple d = vw - (vw*wm->axis())*wm->axis();
@@ -366,7 +371,11 @@ int roverController::computeVelocityCommand(void) {
       xb(2) = 0;
       xb.normalize();
       headingError = goalVector*xb;
+      if (headingError > 0.999) headingError = M_PI/2;
+      else if (headingError < -0.999) headingError = -M_PI/2;
+      else headingError = asin(headingError);
       if (fabs(headingError) < 0.005) headingError = 0;
+
       if (verboseLevel >= SO_INFO) {
 	logPrintf("headingError: %g\n", headingError);
       }
@@ -376,18 +385,20 @@ int roverController::computeVelocityCommand(void) {
     }
     for (int i = 0; i < wheels.n; i++) {
       wheelModule *wm = getWheel(i);
-      if (!wm->getJoint()) continue;
-      triple xwheel(wm->winfo->wheelToWorld[0][3],
-		    wm->winfo->wheelToWorld[1][3],
-		    wm->winfo->wheelToWorld[2][3]);
+      if (!wm->getJoint() || !wm->winfo) continue;
+      wm->winfo->update();
+      triple xwheel = wm->winfo->center;
       double dp = (wm->axis() ^ yb)*zb;
       double wheelDist = (xwheel-o)*xb;
       double wheelSpeed;
 
-      if (headingError*kHeading*wheelDist > 0) {
-	// we want to slow this wheel down
-	wheelSpeed = fabs(wm->getJoint()->vel(0)) *
-	  (1-headingError*kHeading) * wheelDist/fabs(wheelDist);
+      if (abs(wheelDist) > wm->radius/2 && headingError > 0.005 &&
+	  wheelDist*headingError < 0) {
+	// slow this wheel down
+	double ratio = 1-headingError*kHeading;
+	if (ratio < -0.5) ratio = -0.5;
+	wheelSpeed = (speed/wm->radius) *
+	  ratio * wheelDist/fabs(wheelDist);
 	if (wheelSpeed < 0) wheelSpeed = 0;
       } else {
 	wheelSpeed = speed/wm->radius;
