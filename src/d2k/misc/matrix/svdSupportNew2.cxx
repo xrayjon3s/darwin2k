@@ -388,6 +388,9 @@ int doSVD(const matrix &A, vector &x, const vector &b, int *rank,
     } else {
       composeMatrix(A, *st->A);
     }
+    if (svdVerboseLevel >= SO_ULTRASPEW) {
+      PRINT_MATRIX(*st->A);
+    }
     if (!SVDecomp(*st->A, *st->w, *st->v, *st->rv)) {
       if (svdVerboseLevel >= SO_ERRORS) {
 	logError("doSVD");
@@ -742,7 +745,7 @@ int pseudoInverse(const matrix &A, matrix &inv) {
   if (m < n) m = n;
   
   st = makeSVDMatrices(m, n);
-  *st->A = A;
+  composeMatrix(A, *st->A);
 
   if (!svdnew(*st->A, *st->w, *st->v, *st->rv)) {
     *st->A = A;
