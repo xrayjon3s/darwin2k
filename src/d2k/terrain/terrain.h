@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: terrain.h,v 1.22 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: terrain.h,v 1.23 2003/02/12 19:24:36 xrayjones Exp $
 //
 // Change history:
 //   $Log: terrain.h,v $
+//   Revision 1.23  2003/02/12 19:24:36  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.22  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -45,11 +48,13 @@ class wheelModule;
 class dynoContactor;
 
 #ifdef D2K_INTERNAL
+# include <d2kComponent.h>
 #include <dynoCollision.h>
 #include <terrainMaterial.h>
 #else
 #include <darwin2k/dynoCollision.h>
 #include <darwin2k/terrainMaterial.h>
+# include <darwin2k/d2kComponent.h>
 #endif
 
 /*MAKEDOC++ */

@@ -21,10 +21,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: xmlmodule.h,v 1.3 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: xmlmodule.h,v 1.4 2003/02/12 19:27:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: xmlmodule.h,v $
+//   Revision 1.4  2003/02/12 19:27:23  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.3  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -32,6 +35,11 @@
 //////////////////////////////////////////////////////////////////////
 
 #ifndef __XMLMODULE_H__
+
+#include <stdio.h>
+
+class configuration;
+class componentDB;
 
 #ifdef __cplusplus
 extern "C" {

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: visPath.h,v 1.3 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: visPath.h,v 1.4 2003/02/12 19:26:01 xrayjones Exp $
 //
 // Change history:
 //   $Log: visPath.h,v $
+//   Revision 1.4  2003/02/12 19:26:01  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.3  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -32,6 +35,8 @@
 #ifndef INCvisPath_h
 #define INCvisPath_h
 
+
+class triple;
 class path;
 class SoSeparator;
 class SoPointSet;
@@ -63,7 +68,7 @@ public:
   SoMaterial *material;
   path *p;
 
-  pathDisplay(path *P = NULL);
+  pathDisplay(path *P = 0);
   ~pathDisplay(void);
 
   void setPath(path *P);

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: hexController.h,v 1.6 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: hexController.h,v 1.7 2003/02/12 19:24:36 xrayjones Exp $
 //
 // Change history:
 //   $Log: hexController.h,v $
+//   Revision 1.7  2003/02/12 19:24:36  xrayjones
+//   Fixed include dependencies (I think...)
+//
 //   Revision 1.6  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -34,6 +37,13 @@
 
 #ifndef INChexController_h
 #define INChexController_h
+
+
+#ifdef D2K_INTERNAL
+# include <d2kComponent.h>
+#else
+# include <darwin2k/d2kComponent.h>
+#endif
 
 class ffController;
 class relativePath;
