@@ -68,6 +68,7 @@ public:
   virtual void print(const char *fname) = 0;
   virtual void drawScene(void) = 0;
   virtual void updateDisplay(void) = 0;
+  virtual void mainLoop(void) = 0;
   virtual int paused(void) = 0;
   virtual void showConnectors(enum axesDisplayType showAxes) = 0;
   virtual int setSize(int xsize, int ysize) = 0;

@@ -101,6 +101,7 @@ public:
   virtual void print(const char *fname);
   virtual void drawScene(void);
   virtual void updateDisplay(void);
+  virtual void mainLoop(void);
   virtual int paused(void);
   virtual void showConnectors(enum axesDisplayType showAxes);
   virtual int loadProjectionMatrix(void);

@@ -518,6 +518,10 @@ int synGLDisplay::setSize(int x, int y) {
   return 1;
 }
 
+void synGLDisplay::mainLoop(void) {
+  fl_do_forms();
+}
+
 void synGLDisplay::drawAxes(void) {
   glPushAttrib(GL_LINE_BIT);
   
