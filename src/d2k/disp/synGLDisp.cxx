@@ -374,6 +374,7 @@ void synGLDisplay::parseGLDisplayVariables(paramParser *p,
     p->getInt("verboseLevel", gldispVerboseLevel, 1);
     p->getInt("smoothShading", params->smoothShading, 1);
     p->getInt("useLowDetail", params->useLowDetail, 1);
+    p->getInt("displayBPolys", params->displayBPolys, 1);
     p->getInt("drawWorldAxes", params->drawWorldAxes, 1);
     p->getInt("xsize", params->xsize, 1);
     p->getInt("ysize", params->ysize, 1);
@@ -679,7 +680,7 @@ void synGLDisplay::addCfg(configuration *cfg,
     link *l = cfg->mech->getLink(i);
     linkGLDisplay *ld = new linkGLDisplay(cfg, l, this);
     linkDisplays->addPtr(ld);
-    ld->makeDisplay(ShowAxes, params.useLowDetail);
+    ld->makeDisplay(ShowAxes, params.useLowDetail, params.displayBPolys);
   }
 }
 
@@ -960,11 +961,14 @@ linkGLDisplay::~linkGLDisplay(void) {
 }
 
 int linkGLDisplay::makeDisplay(enum synGLDisplay::axesDisplayType showAxes,
-			       int useLowDetail) {
+			       int useLowDetail, int displayBPolys) {
   if (listID) return 0;
   listID = glGenLists(1);
   glNewList(listID, GL_COMPILE);
-  if (useLowDetail && b->dpolyList) {
+  if (displayBPolys) {
+    if (b->bpolyList) makeMPolyDisplay(b->bpolyList);
+    else makeMPolyDisplay(b->mpolyList);
+  } else if (useLowDetail && b->dpolyList) {
     makeMPolyDisplay(b->dpolyList);
   } else {
     makeMPolyDisplay(b->mpolyList);

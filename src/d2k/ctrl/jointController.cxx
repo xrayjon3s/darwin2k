@@ -582,12 +582,13 @@ int jointController::cleanup(void) {
   int retval = 1;
 
   if (jointToCtrl) delete [] jointToCtrl;
+  jointToCtrl = NULL;
 
   for (int i = 0; i < controllers.n; i++) {
     if (ctrl(i)) delete ctrl(i);
   }
   controllers.clear();
-  return retval && controller::cleanup();
+  return controller::cleanup() & retval;
 }
 
 int jointController::reset(void) {

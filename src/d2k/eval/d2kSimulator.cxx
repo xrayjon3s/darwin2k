@@ -320,7 +320,8 @@ int d2kSimulator::createComponents(paramParser &p) {
       sprintf(str, "%s_%d", componentClass, i);
       p.pushContext(str);
     }
-    // at this point, we've read the d2kComponent class and parsed its variables
+    // at this point, we've read the d2kComponent class and parsed 
+    // its variables
 
     enabled = 1;
     p.QGET_INT(enabled);

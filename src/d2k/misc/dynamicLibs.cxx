@@ -38,7 +38,7 @@ int loadDynamicLib(const char *lib, const char *funcName) {
   init = (int (*)(void))dlsym(handle, funcName);
 
   if ((error = dlerror()) != NULL)  {
-    logError("loadDynamicLibs");
+    logError("loadDynamicLib");
     logPrintf("  %s\n", error);
     return 0;
   }
@@ -87,8 +87,6 @@ int loadDynamicLibs(paramParser *p, d2kDynamicLibType t) {
   const char *libName;
   const char *funcName;
 
-  logPrintf("  loadDynamicLibs: init function = %s\n", funcName);
-
   if (p->pushContext("libraries")) {
     if (!p->GET_INT(numLibs)) {
       logError("loadDynamicLibs");
@@ -112,6 +110,8 @@ int loadDynamicLibs(paramParser *p, d2kDynamicLibType t) {
 	  funcName = "initializeUserPMDB_C";
 	}
       }
+
+      logPrintf("  loadDynamicLibs: init function = %s\n", funcName);
 
       if (!loadDynamicLib(libName, funcName)) {
 	logError("loadDynamicLibs");

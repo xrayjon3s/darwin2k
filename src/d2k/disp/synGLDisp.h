@@ -55,6 +55,7 @@ public:
   double nearClip, farClip, fov;
   int xsize, ysize;
   int useLowDetail;
+  int displayBPolys;
   int smoothShading;
   int drawWorldAxes;
   int relativeToBase;
@@ -65,6 +66,7 @@ public:
 
   synGLParams(void) {
     useLowDetail = 1;
+    displayBPolys = 0;
     smoothShading = 1;
     eyePos = triple(0, 0, 1);
     lookAt = triple(0, 0, 0);
@@ -175,7 +177,7 @@ public:
 
   int makeDisplay(enum synGLDisplay::axesDisplayType showAxes = 
 		     synGLDisplay::NONE,
-		     int useLowDetail = 0);
+		     int useLowDetail = 0, int displayBPolys = 0);
   void makeMPolyDisplay(ptrList *mpolyList);
 
   int updateAndDraw(void);

@@ -1009,14 +1009,17 @@ int roverEvaluator::evaluateConfiguration(void) {
   int retval = 1;
   taskCompletionMetric *tcm;
   structuralSafetyMetric *safetyMetric;
+  timeMetric *tm;
   int numPassed = 0;
   int numActiveTests = 0;
+  double elapsed = 0;
 
   resetTimer();
   resetMetrics(&metrics);
 
   tcm = getMetricByName(taskCompletionMetric);
   safetyMetric = getMetricByName(structuralSafetyMetric);
+  tm = getMetricByName(timeMetric);
 
   evaluateInherentMetrics();
 
@@ -1026,6 +1029,8 @@ int roverEvaluator::evaluateConfiguration(void) {
 
   for (currentTest = 0; currentTest < numTestCases; currentTest++) {
     status = doNextTest();
+
+    elapsed += ds->currentTime();
 
     if (!status) {
       // test failed
@@ -1052,6 +1057,10 @@ int roverEvaluator::evaluateConfiguration(void) {
 
   if (safetyMetric) {
     safetyMetric->minSafety = minSafety;
+  }
+
+  if (tm) {
+    tm->elapsed = elapsed;
   }
 
   logPrintf("minSafety: %.3f\n", minSafety);
