@@ -1,0 +1,200 @@
+//////////////////////////////////////////////////////////////////////
+//
+// Darwin2K - simulation and automated synthesis for robotics
+// Copyright (C) 2000 P. Chris Leger
+// 
+// This program is free software; you can redistribute it and/or
+// modify it under the terms of the GNU General Public License
+// as published by the Free Software Foundation; either version 2
+// of the License, or (at your option) any later version.
+// 
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+// 
+// You should have received a copy of the GNU General Public License
+// along with this program; if not, write to the Free Software
+// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Boston, MA  02111-1307, USA.
+//
+//////////////////////////////////////////////////////////////////////
+
+#ifndef INCsynMacros_h
+#define INCsynMacros_h
+
+extern int nextClassID;
+
+#define DEFINE_CLASS_ID(classname) int classname::staticClassID = -1;
+
+#define IS_OF_TYPE(obj, classname, derivedOk) \
+  obj->isOfType(classname::setStaticClassID(), derivedOk)
+
+#define MAKE_COVER_FUNCTIONS(classname) \
+static int staticClassID;\
+static synObject *constructorCover(void){ \
+  return (synObject *) new classname;\
+}\
+static const char *staticClassName(void) {\
+  return #classname;\
+}\
+virtual const char *className(void) const {\
+  return staticClassName();\
+}\
+virtual int classID(void) const {\
+  return staticClassID;\
+}\
+virtual synObject *copy(void) const { \
+  synObject *m = new classname(*this);\
+  return m;\
+}
+
+#define MAKE_ABSTRACT_COVER_FUNCTIONS(classname) \
+static int staticClassID;\
+static const char *staticClassName(void) {\
+  return #classname;\
+}\
+virtual const char *className(void) const {\
+  return staticClassName();\
+}\
+virtual int classID(void) const {\
+  return staticClassID;\
+}
+
+#define MAKE_COVER_FUNCTIONS_NO_CONS(classname) \
+static int staticClassID;\
+static const char *staticClassName(void) {\
+  return #classname;\
+}\
+virtual const char *className(void) const {\
+  return staticClassName();\
+}\
+virtual int classID(void) const {\
+  return staticClassID;\
+}\
+virtual synObject *copy(void) const { \
+  fprintf(stderr, "%s::copy should not be called!\n", #classname);\
+  fflush(stderr);\
+  return NULL;\
+}
+
+
+#define DECLARE_PARENT_CLASS(parentClassname) \
+virtual int isOfType(int typeNum, int derivedOk) {\
+  if (staticClassID == -1) setStaticClassID();\
+  if (typeNum == staticClassID) return 1;\
+  if (derivedOk) return parentClassname::isOfType(typeNum, 1);\
+  return 0;\
+}\
+static int setStaticClassID(void) {\
+  if (staticClassID < 0) {\
+    parentClassname::setStaticClassID(); \
+    staticClassID = nextClassID++; \
+  } \
+  return staticClassID; \
+}
+
+#define DECLARE_PARENT_CLASSES(parentClass1, parentClass2) \
+virtual int isOfType(int typeNum, int derivedOk) {\
+  if (typeNum == classID) return 1;\
+  if (derivedOk) {\
+    if (parentClass1::isOfType(typeNum, 1)) return 1;\
+    return (parentClass1::isOfType(typeNum, 1) || \
+            parentClass2::isOfType(typeNum, 1)); \
+  }\
+  return 0;\
+}\
+static int setStaticClassID(void) {\
+  if (staticClassID < 0) {\
+    parentClass1::setStaticClassID();\
+    parentClass2::setStaticClassID();\
+    staticClassID = nextClassID++;\
+  }\
+  return staticClassID;\
+}
+
+#define DECLARE_PARENT_CLASSES3(parentClass1, parentClass2, parentClass3) \
+virtual int isOfType(int typeNum, int derivedOk) {\
+  if (typeNum == classID) return 1;\
+  if (derivedOk) {\
+    return (parentClass1::isOfType(typeNum, 1) || \
+            parentClass2::isOfType(typeNum, 1) || \
+            parentClass3::isOfType(typeNum, 1)); \
+  }\
+  return 0;\
+}\
+static int setStaticClassID(void) {\
+  if (staticClassID < 0) {\
+    parentClass1::setStaticClassID();\
+    parentClass2::setStaticClassID();\
+    parentClass3::setStaticClassID();\
+    staticClassID = nextClassID++;\
+  }\
+  return staticClassID;\
+}
+
+// note: classType should be the name of the base class (i.e. the
+// class derived from synDB that is common to all the subclasses in 
+// the list), such as "module", "component", "metric", or "evaluator".
+// or whatever the base class is.  ClassType should be the same
+// but w/ the first letter capitalized, allowing consistency with
+// the naming convention.  Similarly, CLASS_TYPE should be all 
+// uppercase with underscores separating words.  (really, classType is
+// the only crucial one since createClassTypeByName is typecasted to it)
+
+#define DECLARE_DB_TYPE(classType, ClassType, CLASS_TYPE) \
+class classType;\
+extern dbClassList *classType##DBList;\
+\
+inline int num##ClassType##Types(void) {\
+  return classType##DBList->numEntries();\
+}\
+\
+inline classType *create##ClassType##ByName(const char *name) {\
+  return (classType *)classType##DBList->createByName(name);\
+}\
+int initialize##ClassType##Classes(void);\
+inline int create##ClassType##DBList(void) {\
+  if (classType##DBList) {\
+    fprintf(stderr,\
+            "warning:: create##ClassType##DBList() was already called.\n");\
+    return 0;\
+  }\
+  classType##DBList = new dbClassList(#classType);\
+  theSynDB.addDBClass(classType##DBList);\
+  return 1;\
+}
+
+#define ADD_DB_TYPE(baseClass, classname, initFunc)\
+baseClass##DBList->addType(classname::staticClassName,\
+			 classname::constructorCover, \
+			 classname::setStaticClassID, initFunc);
+
+#define DEFINE_ALLOCATION_LIST(classname)\
+classname *classname::freeList = 0;\
+void classname::deleteFreeList(void) {\
+  while (freeList) {\
+    classname *temp = freeList->next;\
+    free(freeList);\
+    freeList = temp;\
+  }\
+}
+
+#define DEFINE_ALLOCATION_OPERATORS(classname)\
+static classname *freeList;\
+static void deleteFreeList(void);\
+void *operator new(size_t size) {\
+    if (freeList) {\
+      void *temp = freeList;\
+      freeList = freeList->next;\
+      return temp;\
+    } else return malloc(size);\
+  }\
+void operator delete(void *obj) {\
+  ((classname *)obj)->next = freeList;\
+  freeList = (classname *)obj;\
+}
+
+
+#endif /* INCsynMacros_h */
+
