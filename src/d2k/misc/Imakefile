@@ -17,7 +17,7 @@ INSTALL_DIR = ../../..
 # SUBDIRS
 #    This specifies all subdirectories which should be compiled.
 ##############################################################################
-SUBDIRS = parse log matrix ptrList
+SUBDIRS = parse log matrix ptrList svd
 
 ##############################################################################
 # MODULE

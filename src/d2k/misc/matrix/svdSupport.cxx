@@ -8,7 +8,7 @@
 #define USE_CHECKS 1
 #define USE_BCOPY 1
 
-#include "svdcmp.h" 
+#include "../svd/svd-core.h" 
 
 int ludVerboseLevel = SO_ERRORS;
 int nullspaceVerboseLevel = SO_ERRORS;
@@ -497,7 +497,7 @@ int doSVD(const matrix &A, vector &x, const vector &b, int *rank,
     matrixToNrcMatrix(A, st->A);
   }
 
-  if (!svdcmp(st->A, st->m2, st->n, st->W, st->V, st->rv)) {
+  if (!svdcore(st->A, st->m2, st->n, st->W, st->V, st->rv)) {
     freeSVDMatrices(st);
     return -1;
   }
@@ -628,7 +628,7 @@ int doSVD2(const matrix &A11, const matrix &A12, const matrix &A2,
 #endif
   }
 
-  if (!svdcmp(st->A, st->m2, st->n, st->W, st->V, st->rv)) {
+  if (!svdcore(st->A, st->m2, st->n, st->W, st->V, st->rv)) {
     freeSVDMatrices(st);
     return -1;
   }
@@ -737,10 +737,10 @@ int findNullspace(const matrix &A, matrix &NS, int *unusedRows,
     printNrcMatrix(st->A, st->m2, st->n);
   }
 
-  if (!svdcmp(st->A, st->m2, st->n, st->W, st->V, st->rv)) {
+  if (!svdcore(st->A, st->m2, st->n, st->W, st->V, st->rv)) {
     freeSVDMatrices(st);
     logError("findNullspace");
-    logPrintf("svdcmp failed.\n");
+    logPrintf("svdcore failed.\n");
     return 0;
   }
     
@@ -806,7 +806,7 @@ int pseudoInverse(const matrix &A, matrix &inv) {
   st = makeSVDMatrices(m, n);
   matrixToNrcMatrix(A, st->A);
 
-  if (!svdcmp(st->A, st->m, st->n, st->W, st->V, st->rv)) {
+  if (!svdcore(st->A, st->m, st->n, st->W, st->V, st->rv)) {
     freeSVDMatrices(st);
     return 0;
   }

@@ -9,7 +9,7 @@ void nrerror(char *);
 
 void clear_dmatrix(double **m, int nrl, int nrh, int ncl, int nch);
 
-int  svdcmp(double **a, int m, int n, double *w, double **v, double *rv1);
+int  svdcore(double **a, int m, int n, double *w, double **v, double *rv1);
 void lubksb(double **a, int n, int *indx, double b[]);
 int ludcmp(double **a, int n, int *indx, double *d, double *vv);
 

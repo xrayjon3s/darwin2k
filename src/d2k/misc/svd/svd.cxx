@@ -1,6 +1,6 @@
 #include <systemIncs.h>
 
-#include "svdcmp.h" 
+#include "svd-core.h" 
 
 #define MAX_ITS 60
 
@@ -13,13 +13,13 @@ static double maxarg1,maxarg2;
 		  (maxarg1) : (maxarg2))
 #define SIGN(a,b) ((b) >= 0.0 ? fabs(a) : -fabs(a))
 
-int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
+int svdcore(double **a, int m, int n, double *w, double **v, double *rv1) {
   int flag,i,its,j,jj,k,l,nm;
   double c,f,h,s,x,y,z;
   double anorm=0.0,g=0.0,scale=0.0;
 
   if (m < n) {
-    logError("svdcmp");
+    logError("svdcore");
     logPrintf("You must augment A with extra zero rows");
     return 0;
   }
@@ -92,10 +92,6 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
   }
   for (i=n;i>=1;i--) {
     l=i+1;
-    if (i < 1 || i > n) {
-      printf("[3] %d\n", i);
-      fflush(stdout);
-    }
     g=w[i];
     if (i < n)
       for (j=l;j<=n;j++) a[i][j]=0.0;
@@ -146,10 +142,6 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
 	  }
 	}
       }
-      if (k < 1 || k > n) {
-	printf("[6] %d\n", k);
-	fflush(stdout);
-      }
       z=w[k];
       if (l == k) {
 	if (z < 0.0) {
@@ -159,10 +151,8 @@ int svdcmp(double **a, int m, int n, double *w, double **v, double *rv1) {
 	break;
       }
       if (its == MAX_ITS) {
-	/*
 	fprintf(stderr, "SVD: failed to converge after %d iterations\n", 
 		MAX_ITS);
-	*/
 	return 0;
       }
       x=w[l];
