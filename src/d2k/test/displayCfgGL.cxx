@@ -271,7 +271,7 @@ void main(int argc, char *argv[]) {
   printf("parsing p-file %s\n", pfilename);
   paramParser ps;
   if (ps.parseFile(pfilename)) {
-    if (!loadDynamicLibs(&ps, INITIALIZE_EVAL_TYPES)) {
+    if (!loadDynamicLibs(&ps, INITIALIZE_PM_TYPES)) {
       exit(-1);
     }
     if (ps.GET_DOUBLE(MECHpartConnectionDist)) {

@@ -23,7 +23,11 @@
 #ifndef INCjointController_h
 #define INCjointController_h
 
+#ifdef D2K_INTERNAL
 #include <controller.h>
+#else
+#include <darwin2k/controller.h>
+#endif
 
 class joint;
 
