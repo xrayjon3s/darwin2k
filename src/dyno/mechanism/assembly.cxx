@@ -398,6 +398,10 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
   mech->setOffset(0);
   mech->countDOFs();
   mech->setPoseFromJoints(quaternion(1, 0, 0, 0), triple(0, 0, 0));
+
+  for (i = 0; i < mech->numLinks(); i++) {
+    mech->getLink(i)->groupOwnerSegments();
+  }
   
   return mech;
 }

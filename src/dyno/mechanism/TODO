@@ -1,3 +1,4 @@
+** add force limiting for torque commands
 -- look at constraint code for accuracy issues when a/f ~= 0
 -- check adding & removing obstacles on the fly
 -- optimize cholesky funcs
