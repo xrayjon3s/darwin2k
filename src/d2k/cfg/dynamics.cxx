@@ -252,7 +252,8 @@ int configuration::removeConstraint(constraint *dc) {
     if (bconstraints->removePtr(dc) == -1) {
       if (dynamicVerboseLevel >= SO_WARNINGS) {
 	logWarning("configuration::removeConstraint");
-	logPrintf("  bconstraint %p (%s) not found.\n", dc->className());
+	logPrintf("  bconstraint %p (%s) not found.\n", dc,
+		  dc->className());
       }
       return 0;
     }
