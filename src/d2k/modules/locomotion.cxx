@@ -448,7 +448,7 @@ int balloonContactInfluence::apply(void) {
     fp = -muS*(vpMag/vtol)*f*vp/abs(vp);
   }
 
-  l->Fext += f*n;
+  l->addForce(f*n, wheel->tcpPart->convertToWorldCoords(0));
   l->addForce(fp, worldPt);
 
 
