@@ -51,10 +51,8 @@ public:
   virtual int init(configuration *cfg);
   virtual int updateEveryStep(void) { return alwaysUpdate; }
   virtual int requiresState(void) { return 0; }
-  virtual int computeTorqueCommand(configuration *cfg, double currentTime,
-				   double dt);
-  virtual int computeAccelerationCommand(configuration *cfg, 
-					 double currentTime, double dt);
+  virtual int computeTorqueCommand(double currentTime, double dt);
+  virtual int computeAccelerationCommand(double currentTime, double dt);
   virtual int madeProgress(double currentTime);
 
   // new for pidController

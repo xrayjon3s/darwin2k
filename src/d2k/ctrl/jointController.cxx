@@ -62,6 +62,8 @@ int singleJointController::init(joint *Jt) {
   }
   jt = Jt;
   idx = jt->ch->ix(jt->jointIndex);
+  startP = jt->val;
+  startV = jt->dval;
 
   return 1;
 }
@@ -80,6 +82,8 @@ int singleJointController::setMode(motionMode newMode,
   startT = -1;
   status = CTRL_ACTIVE;
   errorI = 0;
+  startP = jt->val;
+  startV = jt->dval;
 
   if (mode == COORDINATED) {
     status = CTRL_ERROR;
@@ -113,6 +117,7 @@ double singleJointController::computeAccelerationCommand(double t, double dt) {
 double singleJointController::computeTorqueCommand(double t, double dt) {
   double torque = 0;
   double relT;
+  double goalV;
 
   if (startT < 0) startT = t;
 
@@ -146,9 +151,18 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
 
     break;
 
+  case ACCEL:
+    // compute target velocity
+    goalV = startV + relT*acc;
+    if (goalV > v && acc > 0 ||
+	goalV < v && acc < 0) goalV = v;
+    if (t > lastTime) errorI += (v - jt->dval)*dt;
+    torque = (goalV - jt->dval) * kv + errorI * kvi + goalV*kvt;
+    break;
+
   case VELOCITY:
     if (t > lastTime) errorI += (v - jt->dval)*dt;
-    torque = (v - jt->dval) * kv + errorI * kvi;
+    torque = (v - jt->dval) * kv + errorI * kvi + v*kvt;
     break;
 
   case FORCE:
@@ -258,6 +272,16 @@ int singleJointController::holdPosition(void) {
   return 1;
 }
 
+int singleJointController::accelerateToVelocity(double newVel, double newAcc) {
+  if (!setMode(ACCEL)) return 0;
+  startV = jt->dval;
+  v = newVel;
+  if (newAcc <= 0) newAcc = maxAcc;
+  if (v > jt->dval) acc = fabs(newAcc);
+  else acc = -fabs(newAcc);
+  return 1;
+}
+
 int singleJointController::setPositionCommand(double P, double Timeout) {
   if (!setMode(POSITION)) return 0;
   timeout = Timeout;
@@ -343,9 +367,9 @@ int singleJointController::followTimedTrajectory(double goalPosition,
   return 1;
 }
 
-int singleJointController::coordinatedMove(double goalPosition, double time, 
-					    singleJointController *master,
-					    double Timeout) {
+int singleJointController::coordinatedMove(double goalPosition, 
+					   singleJointController *master,
+					   double Timeout) {
   if (!setMode(COORDINATED)) return 0;
   timeout = Timeout;
   if (verboseLevel >= SO_ERRORS) {
@@ -473,11 +497,11 @@ int jointController::cleanup(void) {
   return retval && controller::cleanup();
 }
 
-int jointController::computeTorqueCommand(configuration *cfg, 
-					  double currentTime,
+int jointController::computeTorqueCommand(double CurrentTime,
 					  double dt) {
   int i;
 
+  currentTime = CurrentTime;
   Tcmd = 0;
   status = CTRL_DONE;
 
@@ -490,11 +514,11 @@ int jointController::computeTorqueCommand(configuration *cfg,
   return 1;
 }
 
-int jointController::computeAccelerationCommand(configuration *cfg, 
-						double currentTime, 
+int jointController::computeAccelerationCommand(double CurrentTime, 
 						double dt) {
   int i;
 
+  currentTime = CurrentTime;
   accCmd = 0;
   status = CTRL_DONE;
 
@@ -507,7 +531,7 @@ int jointController::computeAccelerationCommand(configuration *cfg,
   return 1;
 }
 
-int jointController::madeProgress(double currentTime) {
+int jointController::madeProgress(double CurrentTime) {
   return 1;
 }
 

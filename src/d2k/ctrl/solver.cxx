@@ -235,7 +235,7 @@ int DEsolver::getControllerCommand(double dt) {
     ////////////////////////////////////////
 
     if (ctrl) {
-      computeAcc = ctrl->computeTorqueCommand(cfg, currentTime, dt);
+      computeAcc = ctrl->computeTorqueCommand(currentTime, dt);
       lastControllerUpdate = currentTime;
       //logPrintf("c: %g 1.5\n", currentTime);
       numControllerCmds++;
@@ -260,7 +260,7 @@ int DEsolver::getControllerCommand(double dt) {
     }
 
     // get velocity & acceleration cmds from controller
-    ctrl->computeAccelerationCommand(cfg, currentTime, dt);
+    ctrl->computeAccelerationCommand(currentTime, dt);
     lastControllerUpdate = currentTime;
     //logPrintf("c: %g 1.5\n", currentTime);
     numControllerCmds++; 

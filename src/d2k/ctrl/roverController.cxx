@@ -138,11 +138,10 @@ int roverController::setVariables(const ptrList *taskParams) {
 
 //////////////////////////////////////////////////////////////////////
 //
-//  int roverController::computeTorqueCommand(configuration *cfg, double &dt)
+//  int roverController::computeTorqueCommand(double currentTime, double &dt)
 //
 //////////////////////////////////////////////////////////////////////
-int roverController::computeTorqueCommand(configuration *cfg, 
-					  double currentTime, double dt) {
+int roverController::computeTorqueCommand(double currentTime, double dt) {
   computeVelocityCommand();
 
   if (verboseLevel >= SO_DEBUG) {
@@ -174,12 +173,11 @@ int roverController::computeTorqueCommand(configuration *cfg,
 
 //////////////////////////////////////////////////////////////////////
 //
-//  int roverController::computeAccelerationCommand(configuration *cfg, 
+//  int roverController::computeAccelerationCommand(double currentTime
 //                                                double &dt)
 //
 //////////////////////////////////////////////////////////////////////
-int roverController::computeAccelerationCommand(configuration *cfg, 
-						double currentTime, 
+int roverController::computeAccelerationCommand(double currentTime, 
 						double dt) {
   computeVelocityCommand();
 

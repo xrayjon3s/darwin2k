@@ -239,16 +239,14 @@ void sriController::setMode(sriControllerMode m) {
   lastOmega = 1.0;
 }
 
-int sriController::computeTorqueCommand(configuration *cfg,
-					double currentTime, double dt) {
-  computeAccelerationCommand(cfg, currentTime, dt);
+int sriController::computeTorqueCommand(double currentTime, double dt) {
+  computeAccelerationCommand(currentTime, dt);
   Tcmd = *cfg->M*accCmd + (*cfg->V);
 
   return 0;
 }
 
-int sriController::computeAccelerationCommand(configuration *cfg,
-					      double currentTime, double dt) {
+int sriController::computeAccelerationCommand(double currentTime, double dt) {
   triple pt, pt2, v;
   int j, k, offset;
   double scale;

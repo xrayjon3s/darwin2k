@@ -35,7 +35,7 @@ enum d2kCtrlStatus { CTRL_ERROR = -1, CTRL_ACTIVE = 0, CTRL_DONE = 1 };
 
 class singleJointController : public synObject {
  public:
-  enum motionMode { DISABLED, POSITION, VELOCITY, FORCE, 
+  enum motionMode { DISABLED, POSITION, VELOCITY, FORCE, ACCEL,
 		    TRAJECTORY, COORDINATED, VELOCITY_SYNC };
  protected:
   motionMode mode;
@@ -61,6 +61,7 @@ class singleJointController : public synObject {
   double tt;           // predicted time to complete trajectory
   double goalP;        // goal position
   double startP;       // starting position
+  double startV;       // starting velocity
   double startT;       // starting time
   double timeout;      // max time for motion
   double accEndT;      // switch from accel to decel
@@ -82,16 +83,40 @@ class singleJointController : public synObject {
   double computeTorqueCommand(double t, double dt);
   double computeAccelerationCommand(double t, double dt);
 
+  ////////////////////////////////////////
   // functions for commanding joints
+  ////////////////////////////////////////
+
+  // tries to hold current joint value
   int holdPosition(void);
+
+  // tries to accelerate to new velocity, with the indicated acceleration.
+  // accMagnitude < 0 indicates that maxAcc should be used.
+  int accelerateToVelocity(double newV, double accMagnitude = -1);
+
+  // exerts constant force/torque
   int setForceCommand(double f);
+
+  // PID control for position
   int setPositionCommand(double p, double Timeout);
+
+  // PID control for velocity
   int setVelocityCommand(double v);
+
+  // follows a linear trajectory w/ parabolic blends, moving at
+  // the indicated maximum speed
   int followTrajectory(double goalPosition, double maxVelocity,
 		       double timeout);
+
+
+  // follows a linear trajectory w/ parabolic blends, aiming to
+  // complete the motion at the indicated time
   int followTimedTrajectory(double goalPosition, double time,
 			    double timeout);
-  int coordinatedMove(double goalPosition, double time, 
+
+  // moves to the indicated position, trying to keep percent of path
+  // complete the same as that of the master controller.
+  int coordinatedMove(double goalPosition, 
 		      singleJointController *master,
 		      double timeout);
 
@@ -106,6 +131,7 @@ class jointController : public controller {
   ptrList controllers;
   char gainFile[200];
   singleJointController **jointToCtrl;
+  double currentTime;
 
   MAKE_COVER_FUNCTIONS(jointController);
   DECLARE_PARENT_CLASS(controller);
@@ -124,10 +150,8 @@ class jointController : public controller {
   //////////////////////////////
   virtual int updateEveryStep(void) { return alwaysUpdate; }
   virtual int requiresState(void) { return 0; }
-  virtual int computeTorqueCommand(configuration *cfg, double currentTime,
-				   double dt);
-  virtual int computeAccelerationCommand(configuration *cfg, 
-					 double currentTime, double dt);
+  virtual int computeTorqueCommand(double currentTime, double dt);
+  virtual int computeAccelerationCommand(double currentTime, double dt);
   virtual int madeProgress(double currentTime);
 
   //////////////////////////////

@@ -78,11 +78,10 @@ int pidController::readParams(paramParser *p) {
 
 //////////////////////////////////////////////////////////////////////
 //
-//  int pidController::computeTorqueCommand(configuration *cfg, double &dt)
+//  int pidController::computeTorqueCommand(double &dt)
 //
 //////////////////////////////////////////////////////////////////////
-int pidController::computeTorqueCommand(configuration *cfg, 
-					double currentTime, double dt) {
+int pidController::computeTorqueCommand(double currentTime, double dt) {
   int i = 0;
 
   e = pos - *cfg->pos;
@@ -105,12 +104,11 @@ int pidController::computeTorqueCommand(configuration *cfg,
 
 //////////////////////////////////////////////////////////////////////
 //
-//  int pidController::computeAccelerationCommand(configuration *cfg, 
+//  int pidController::computeAccelerationCommand(
 //                                                double &dt)
 //
 //////////////////////////////////////////////////////////////////////
-int pidController::computeAccelerationCommand(configuration *cfg, 
-					      double currentTime, double dt) {
+int pidController::computeAccelerationCommand(double currentTime, double dt) {
   int i = 0;
   e = pos - *cfg->pos;
   edot = vel - *cfg->vel;
