@@ -56,6 +56,7 @@ void main(int argc, char *argv[]) {
   }
   while (!receiveKillMessage()) {
     if (sendReadyMessage(ev)) {
+      ddStatusFlag = DD_OK;
       ev->evaluateConfiguration();
       sendResultMessage(ev);
     }
