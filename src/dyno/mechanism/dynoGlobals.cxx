@@ -37,6 +37,7 @@ int dsolveVerboseLevel = SO_WARNINGS;
 int svalVerboseLevel = SO_WARNINGS;
 int solverVerboseLevel = SO_WARNINGS;
 int dsVerboseLevel = SO_WARNINGS;
+int collisionVerboseLevel = SO_WARNINGS;
 
 int intersectVerboseLevel = SO_ERRORS;
 int patchVerboseLevel = SO_WARNINGS;
@@ -87,6 +88,7 @@ int parseGlobals(paramParser *p) {
   p->QGET_INT(constraintVerboseLevel);
   p->QGET_INT(dsolveVerboseLevel);
   p->QGET_INT(solverVerboseLevel);
+  p->QGET_INT(collisionVerboseLevel);
 
   p->QGET_INT(constraintUseCorrections);
   p->QGET_INT(constraintApplyImpulses); 

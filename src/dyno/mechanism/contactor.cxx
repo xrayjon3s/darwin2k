@@ -16,6 +16,7 @@ DEFINE_CLASS_ID(dynoContactor);
 //######################################################################
 dynoContactor::dynoContactor(dynamicSystem *DS) : dynoComponent(DS) {
   cd = new dynoCollisionDetector;
+  cd->verboseLevel = collisionVerboseLevel;
   checkViolations = 0;
   tol = 5e-3;
   linkToContact = new objHash(200);
@@ -419,10 +420,8 @@ int dynoContactor::makeContact(dynoContact *dc) {
 				dc->cdr1->kp, dc->cdr1->kv);
     ds->addInfluence(inf);
 
-    // create influence and constraint
-    // FINISH
-    //i->muS = dc->cdr1->muS * dc->cdr2->muS;
-    //i->muD = dc->cdr1->muD * dc->cdr2->muD;
+    dc->otherData = inf;
+    // FINISH - add constraint for frictional forces
   } else if (dc->cdr1->type & FRICTIONLESS) {
     //###########################
     // frictionless contact
@@ -730,7 +729,7 @@ int dynoContactor::updateContacts(void) {
 
   for (i = newContacts.n-1; i >= 0; i--) {
     dc = (dynoContact *)(newContacts(i));
-  
+
     flag = findExistingContact(dc);
 
     if (flag == 0) {
