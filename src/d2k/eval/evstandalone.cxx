@@ -262,9 +262,11 @@ int doEvaluation(evaluator *ev, configuration *cfg) {
   if (ev->verboseLevel >= SO_INFO) {
     logPrintf("finished evaluation: %.3f seconds\n", end-start);
   }
-    
-  for (int i = 0; i < ev->metrics.n; i++) {
-    ev->getMetric(i)->print(stdout);
+
+  if (ev->metricSpec.numMetrics > 0) {
+    for (int i = 0; i < ev->metrics.n; i++) {
+      ev->getMetric(i)->print(stdout);
+    }
   }
   
   ev->cleanup();
