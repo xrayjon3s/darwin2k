@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
@@ -18,7 +18,9 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+
+/*MAKEDOC++ */
 
 #ifndef INCcomponents_h
 #define INCcomponents_h
@@ -31,22 +33,52 @@
 # include <darwin2k/componentDB.h>
 #endif
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 //  derived component classes
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
+/** Class for rotary electric motors. The assumed geometric model
+ * is a cylinder whose axis is aligned with the axis of rotation.
+ */
 class rotaryActuator : public component {
 public:
+  /// density of the motor; computed from mass, length, & diameter
   double density;
-  double length, diameter;
-  double stallTorque, contTorque;
+
+  /// the length of the motor
+  double length;
+
+  /// the diameter of the motor
+  double diameter;
+
+  /// the torque at which the motor stalls
+  double stallTorque;
+
+  /// the continuous torque rating of the motor
+  double contTorque;
+
+  /// the maximum velocity of the motor
   double maxVel;
-  double ks, kt;  // speed, torque constants
-  double i0, R;   // no-load current, resistance
-  double I;       // rotor inertia
-  double g;       // speed/torque gradient
+
+  /// speed constant (rpm/V in the file format)
+  double ks;
+
+  /// torque constant (N/A in the file format)
+  double kt;  
+
+  /// no-load current
+  double i0;
+
+  /// motor resistance
+  double R;   
+
+  /// rotor inertia	
+  double I;       
+
+  /// speed/torque gradient
+  double g;       
 
   MAKE_COVER_FUNCTIONS(rotaryActuator);
   DECLARE_PARENT_CLASS(component);
@@ -102,8 +134,17 @@ public:
 
 class material : public component {
 public:
+  /// density, kg/m^3
   double density;
-  double e, g;
+
+  /// modulus of elasticity, Pa
+  double e;
+
+  /// modulus of strength, Pa
+  double g;
+
+  /// yield strength, Pa
+  double sy;
 
   MAKE_COVER_FUNCTIONS(material);
   DECLARE_PARENT_CLASS(component);

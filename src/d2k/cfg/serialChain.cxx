@@ -466,8 +466,7 @@ double serialChain::checkInternalForces(void) {
     joint *jt1 = getJoint(i-1);
     joint *jt2 = getJoint(i);
     
-    linkForceContext lf(l, jt1, jt2,
-			jt1->pos, jt2->pos,
+    linkForceContext lf(jt1->origin, jt2->origin,
 			l->x, f[i], n[i], vDot[i],
 			omega[i], omegaDot[i],
 			l->mass, l->I);
@@ -542,8 +541,7 @@ int serialChain::computeDeflections(triple &trans, quaternion &rot) {
     PRINT_TRIPLE(omega[i]);
 #endif
 
-    linkForceContext lf(l, jt1, jt2,
-			jt1->origin, jt2->origin,
+    linkForceContext lf(jt1->origin, jt2->origin,
 			l->x, f[i+1], n[i+1], vDot[i],
 			omega[i], omegaDot[i],
 			l->mass, l->I);

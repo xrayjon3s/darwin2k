@@ -126,17 +126,13 @@ double findCubicMax(double d1, double d2,
   return findParabolaMax(d1, d2, n1, n2, dn1, dn2, max);
 }
 
-linkForceContext::linkForceContext(link *_ml, joint *_jt1, joint *_jt2,
-				   const triple &_p1, const triple &_p2,
+linkForceContext::linkForceContext(const triple &_p1, const triple &_p2,
 				   const triple &_pc,
 				   const triple &_f2, const triple &_n2,
 				   const triple &_vDot, 
 				   const triple &_omega, 
 				   const triple &_omegaDot, 
 				   double _m, const matrix &I) {
-  ml = _ml;
-  jt1 = _jt1;
-  jt2 = _jt2;
   p1 = _p1;
   p2 = _p2;
   pc = _pc; 
@@ -334,6 +330,67 @@ double linkForceContext::findMaxBendingMoment(double d1, double d2,
   max = P*max;
 
   return dmax;
+}
+
+void linkForceContext::findMaxBendingMoments(double d1, double d2, 
+					     double &maxY, double &maxZ,
+					     double &dY, double &dZ) {
+  triple nv1, dnv1, nv2, dnv2;
+  double n1, dn1, n2, dn2, temp;
+  
+  //////////////////////////////
+  // compute max Y moment
+  //////////////////////////////
+
+  // first, compute Y moment & derivative at d1
+  computeMoment(d1, &nv1, &dnv1);
+
+  n1 = y*nv1;
+  dn1 = y*dnv1;
+
+  // compute moment & derivative at d2
+  computeMoment(d2, &nv2, &dnv2);
+
+  n2 = y*nv2;
+  dn2 = y*dnv2;
+
+  dY = findCubicMax(d1, d2, n1, n2, dn1, dn2, temp);
+  
+  if (dY == d1) {
+    maxY = n1;
+  } else if (dY == d2) {
+    maxY = n2;
+  } else {
+    computeMoment(dY, &nv2);
+    maxY = nv2*y;
+  }
+
+  //////////////////////////////
+  // compute max Z moment
+  //////////////////////////////
+
+  // first, compute Z moment & derivative at d1
+  computeMoment(d1, &nv1, &dnv1);
+
+  n1 = z*nv1;
+  dn1 = z*dnv1;
+
+  // compute moment & derivative at d2
+  computeMoment(d2, &nv2, &dnv2);
+
+  n2 = z*nv2;
+  dn2 = z*dnv2;
+
+  dZ = findCubicMax(d1, d2, n1, n2, dn1, dn2, temp);
+  
+  if (dZ == d1) {
+    maxZ = n1;
+  } else if (dZ == d2) {
+    maxZ = n2;
+  } else {
+    computeMoment(dZ, &nv2);
+    maxZ = nv2*z;
+  }
 }
 
 double linkForceContext::findMaxTwistingMoment(double d1, double d2,

@@ -685,6 +685,8 @@ public:
   const double *getCoefficients(int whichDof) const;
   int violated(void);
 
+  virtual triple getForce(constraintSolver *cs);
+
   // non-virtual methods
 private:  
   int init(void);
@@ -752,6 +754,8 @@ public:
   const double *getCoefficients(int whichDof) const;
   int violated(void);
   int needsImpulse(int i);
+
+  virtual triple getForce(constraintSolver *cs);
 
   // non-virtual methods
 private:  
@@ -1101,6 +1105,8 @@ public:
   virtual int updateConstants(const triple &xlink, const triple &cworld,
 			      const triple &n, double tol);
 
+  virtual triple getForce(constraintSolver *cs);
+
   // inherited methods
   int dim(void) const { return 1; }
   int ne(void) const { return 1; }
@@ -1214,6 +1220,8 @@ public:
   const double *getCoefficients(int whichDof) const;
   int eval(int onlyConst = 0);
   virtual int isFrictional(int i) const { return (i != findex); }
+
+  virtual triple getForce(constraintSolver *cs);
 
   int createConstraintEquations(void);
   int deleteConstraintEquations(void);

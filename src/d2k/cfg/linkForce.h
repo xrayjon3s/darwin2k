@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
@@ -18,7 +18,9 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+
+/*MAKEDOC++ */
 
 #ifndef INClinkForce_h
 #define INClinkForce_h
@@ -32,34 +34,84 @@
 class link;
 class joint;
 
-// finds the maxima of a parabola computed from points at
-// f1 = f(d1) & f2 = f(d2), with df1 = f'(d1) and df2 = f'(d2)
+
+/** finds the maxima of a parabola computed from points at
+ * f1 = f(d1) & f2 = f(d2), with df1 = f'(d1) and df2 = f'(d2)
+ */
 double findParabolaMax(double d1, double d2,
 		       double f1, double f2, 
 		       double df1, double df2,
 		       double &dmax);
 
-// finds the maxima of a cubic computed from points at
-// f1 = f(d1) & f2 = f(d2), with df1 = f'(d1) and df2 = f'(d2)
+/** finds the maxima of a cubic computed from points at
+ * f1 = f(d1) & f2 = f(d2), with df1 = f'(d1) and df2 = f'(d2)
+ */
 double findCubicMax(double d1, double d2,
 		    double n1, double n2, 
 		    double dn1, double dn2,
 		    double &dmax);
 
 
+//######################################################################
+//
+// linkForceContext
+//
+//######################################################################
+/** class used for computing link deflections & stresses */
 class linkForceContext {
 public:
-  link *ml;              //link
-  joint *jt1, *jt2;       // bounding joints
-  triple p1, p2, pc;      // joint centers, COM
-  triple x, y, z;         // axes
-  double l, m, linv;      // length, mass, inverse length
-  triple f2, n2, vDot, omega, omegaDot;  // from computed torques
-  triple inertialSlime;   // inertial stuff to distribute
-  triple xCrossF2;        // x x F2
+  /// one end of the link
+  triple p1;
 
-  linkForceContext(link *ml, joint *jt1, joint *jt2,
-		   const triple &pt1, const triple &pt2,
+  /// the other end of the link
+  triple p2;
+
+  /// the center of mass
+  triple pc;
+
+  /// link x axis
+  triple x;
+  
+  /// link y axis
+  triple y;
+
+  /// link z axis
+  triple z;  
+
+  /// link mass
+  double m;
+
+  /// link length
+  double l;
+
+  /// inverse of link length
+  double linv;
+
+  /// force applied at pt2 by this link
+  triple f2;
+
+  /// moment applied at pt2 by this link
+  triple n2;
+
+  /// acceleration of pt1
+  triple vDot;
+
+  /// angular velocity of link
+  triple omega; 
+  
+  /// angular acceleration of link
+  triple omegaDot;  
+
+  /// inertial stuff to distribute
+  triple inertialSlime;   
+
+  /// cross produce of x and f2
+  triple xCrossF2;        
+
+  /** constructor.  All quantities are in world coordinates, and F2 and N2
+   * are the force & moment applied by the link to the next link (at pt2)
+   */
+   linkForceContext(const triple &pt1, const triple &pt2,
 		   const triple &pc,
 		   const triple &F2, const triple &N2,
 		   const triple &vDot, 
@@ -78,17 +130,55 @@ public:
     return (pt-p1) * x;
   }
 
-  // these all return the value of d which gives the max
+  /** computes the maximum force along the link between d1 and d2 in
+   * the direction indicated by dir.
+   * @return Returns the value of d at which the max force was found, and
+   * sets max to the magnitude of the force.
+   */
   double findMaxForce(double d1, double d2, const triple &dir, double &max);
+
+  /** computes the maximum shear force along the link between d1 and d2.
+   * @return Returns the value of d at which the maximum shear force
+   * was found, and returns the force is max.
+   */
   double findMaxShearForce(double d1, double d2, triple &max);
+
+  /** computes the maximum axial force (compression or tension) between
+   * d1 and d2.  Returns the force's magnitude in max. */
   double findMaxAxialForce(double d1, double d2, double &max);
 
+  /** computes the maximum moment between d1 and d2 in the direction
+   * indicated by dir.  Returns the value of d at which the moment occurs,
+   * and returns the magnitude in max.
+   */
   double findMaxMoment(double d1, double d2, const triple &dir, double &max);
+
+  /** computes the maximum bending moment between d1 and d2.
+   * Returns the value of d at which the moment occurs, and returns 
+   * the magnitude in max.
+   */
   double findMaxBendingMoment(double d1, double d2, triple &max);
+
+  /** computes the maximum bending moments between d1 and d2 in the Y and Z
+   * directions.  
+   */
+  void findMaxBendingMoments(double d1, double d2, 
+			     double &maxY, double &maxZ,
+			     double &dY, double &dZ);
+
+  /** computes the maximum twisting moment between d1 and d2.
+   * Returns the value of d at which the moment occurs, and returns the 
+   * magnitude in max.
+   */
   double findMaxTwistingMoment(double d1, double d2, double &max);
 
+  /// computes the force and its derivative at position d along the link.
   void computeForce(double d, triple *f, triple *df = NULL);
+
+  /// computes the moment  and its derivative at position d along the link.
   void computeMoment(double d, triple *f, triple *df = NULL);
+
+  /// computes the linear and angular deflection of the link
   void computeDeflection(double d1, double d2, 
 			 double Iy, double Iz, double J,
 			 double A, double E, double G,

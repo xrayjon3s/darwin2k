@@ -775,9 +775,8 @@ leadScrew "screw3" {
 //
 //////////////////////////////////////////////////////////////////////
 
-material "aluminum" { d = 2700;  e = 71e9;  g = 26.2e9; } {}
-material "nickel steel" { d = 8700;  e = 127e9;  g = 48.3e9; } {}
-material "stainless steel" { d = 7755;  e = 190e9;  g = 73.1e9; } {}
+material "7075 aluminum" { d = 2700;  e = 71e9;  g = 26.2e9; sy = 542e6; } {}
+material "304 stainless" { d = 7755;  e = 190e9;  g = 73.1e9; sy = 276e6; } {}
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -847,7 +846,7 @@ componentList "gearBoxes" {
 }
 
 componentList "materials" {
-  material "aluminum";
+  material "7075 aluminum";
 }
 
 componentList "screws" {

@@ -753,6 +753,9 @@ int ballJointConstraint::violated(void) {
   return 0;
 }
 
+triple ballJointConstraint::getForce(constraintSolver *cs) {
+  return triple(cs->f(findex), cs->f(findex+1), cs->f(findex+2));
+}
 
 
 //////////////////////////////////////////////////////////////////////
@@ -1125,6 +1128,12 @@ int planarPinConstraint::needsImpulse(int i) {
   return (Cdot(i) > cDotTol && !hasNegLimit(i)) ||
     (Cdot(i) < -cDotTol && !hasPosLimit(i));
 }
+
+triple planarPinConstraint::getForce(constraintSolver *cs) {
+  return cs->f(findex)*px + cs->f(findex+1)*py;
+}
+
+
 
 
 //////////////////////////////////////////////////////////////////////
@@ -1695,6 +1704,10 @@ int contactConstraint::violated(void) {
   return 0;
 }
 
+triple contactConstraint::getForce(constraintSolver *cs) { 
+  return cs->f(findex)*n;
+}
+
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -2189,6 +2202,10 @@ double frictionContact::computeFStep(vector &a, vector &da,
   if (s < 0) s = 0;
   return s;
 } 
+
+triple frictionContact::getForce(constraintSolver *cs) { 
+  return cs->f(findex)*n + cs->f(findex+1)*tx + cs->f(findex+2)*ty;
+}
 
 
 //////////////////////////////////////////////////////////////////////

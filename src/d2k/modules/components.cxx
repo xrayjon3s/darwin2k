@@ -234,6 +234,7 @@ int material::readValues(symbolTableEntry *valueList) {
   retval &= readValue(density, "d", valueList);
   retval &= readValue(e, "e", valueList);
   retval &= readValue(g, "g", valueList);
+  retval &= readValue(sy, "sy", valueList);
 
   checkAndFreeSymbols(valueList);
   return retval;
