@@ -2,10 +2,11 @@
 
 # useful values for @archList are: 
 #  "lin"     - linux
-#  "irix62"  - irix
+#  "irix62"  - irix 6.2
+#  "irix64"  - irix 6.4
 #  "solaris" - solaris 
 # include all architectures you want to build for.  For example, if you're
-# building for linux and irix, you want:
+# building for linux and irix 6.2, you want:
 #  @archList = ("lin", "irix62")
 @archList = ("lin");
 $d2kdir = "/home/cleger/darwin2k";
