@@ -20,6 +20,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
+#define D2K_INTERNAL
 #include <systemIncs.h>
 #include <dynoGlobals.h>
 #include <paramParser.h>

@@ -16,12 +16,13 @@ libdyno_a_SOURCES = \
 d2kinclude_HEADERS = \
 	dyno.h\
 	dynoGlobals.h\
-	svals\
-	svOps
+	dynoSvals.h\
+	dynoSvOps.h
 noinst_HEADERS = dynoLocal.h
 
 INCLUDES = -I$(top_srcdir)/src/ddcore/misc/ \
  -I$(top_srcdir)/src/ddcore/matrix \
+ -I$(top_srcdir)/src/ddcore/svd
 
 EXTRA_DIST = 
 

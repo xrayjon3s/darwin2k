@@ -75,6 +75,7 @@ GLLIB = @GLLIB@
 GLTESTPROGS = @GLTESTPROGS@
 GLULIB = @GLULIB@
 LEX = @LEX@
+LIBDYNOGLDISP = @LIBDYNOGLDISP@
 LIBEVALDISPGL = @LIBEVALDISPGL@
 LIBSYNGLDISP = @LIBSYNGLDISP@
 LIBTOOL = @LIBTOOL@
@@ -89,33 +90,32 @@ RTCEVALUATOR = @RTCEVALUATOR@
 RTCPMPROGS = @RTCPMPROGS@
 VERSION = @VERSION@
 YACC = @YACC@
+d2kdatadir = @d2kdatadir@
 d2kincludedir = @d2kincludedir@
 d2klibdir = @d2klibdir@
+d2kmmdatadir = @d2kmmdatadir@
 d2kmoduledir = @d2kmoduledir@
 
-EXTRA_LIBRARIES = libsynGLDisp.a libsynIVDisp.a libsynNoDisp.a
-d2klib_LIBRARIES = @LIBSYNGLDISP@
+EXTRA_LIBRARIES = libdynoGLDisp.a libdynoNoDisp.a
+d2klib_LIBRARIES = @LIBDYNOGLDISP@
 
-EXTRA_libsynGLDisp_a_SOURCES = gl.c
-libsynGLDisp_a_LIBADD = @DISPEXTRAOBJS@
-libsynGLDisp_a_DEPENDENCIES = @DISPEXTRAOBJS@
-libsynGLDisp_a_SOURCES =   synDisp.cxx  synGLDisp.cxx  synGLForm.cxx  Ball.cxx  BallAux.cxx  BallMath.cxx  @DISPEXTRASOURCE@
-
-
-libsynNoDisp_a_SOURCES =   synDisp.cxx
-
-# synDispDummy.cxx
-
-libsynIVDisp_a_SOURCES =   synDisp.cxx  synIvDisp.cxx
+EXTRA_libdynoGLDisp_a_SOURCES = gl.c
+libdynoGLDisp_a_LIBADD = @DISPEXTRAOBJS@
+libdynoGLDisp_a_DEPENDENCIES = @DISPEXTRAOBJS@
+libdynoGLDisp_a_SOURCES =   dynoDisp.cxx  dynoGLDisp.cxx  dynoGLForm.cxx  Ball.cxx  BallAux.cxx  BallMath.cxx  @DISPEXTRASOURCE@
 
 
-d2kinclude_HEADERS = synDisp.h synIvDisp.h synGLDisp.h synGLForm.h
+libdynoNoDisp_a_SOURCES =   dynoDisp.cxx
+
+# dynoDispDummy.cxx
+
+d2kinclude_HEADERS = dynoDisp.h dynoGLDisp.h dynoGLForm.h
 noinst_HEADERS = constants.h BallMath.h Ball.h BallAux.h
 
 INCLUDES = $(D2K_FORMS_CPPFLAGS)  -I$(top_srcdir)/src/ddcore/misc/  -I$(top_srcdir)/src/ddcore/matrix  -I$(top_srcdir)/src/d2k/misc  -I$(top_srcdir)/src/d2k/db  -I$(top_srcdir)/src/d2k/cfg  -I$(top_srcdir)/src/d2k/mechanism/  -I$(top_srcdir)/src/d2k/collision  -I$(top_srcdir)/src/d2k/ctrl  -I$(top_srcdir)/src/d2k/eval  -I$(top_srcdir)/src/d2k/metrics  -I$(top_srcdir)/src/d2k/pm
 
 
-EXTRA_DIST = README.arcball synGLForm.fd
+EXTRA_DIST = README.arcball dynoGLForm.fd
 mkinstalldirs = $(SHELL) $(top_srcdir)/mkinstalldirs
 CONFIG_HEADER = ../../../config.h
 CONFIG_CLEAN_FILES = 
@@ -130,12 +130,10 @@ X_CFLAGS = @X_CFLAGS@
 X_LIBS = @X_LIBS@
 X_EXTRA_LIBS = @X_EXTRA_LIBS@
 X_PRE_LIBS = @X_PRE_LIBS@
-libsynGLDisp_a_OBJECTS =  synDisp.o synGLDisp.o synGLForm.o Ball.o \
+libdynoGLDisp_a_OBJECTS =  dynoDisp.o dynoGLDisp.o dynoGLForm.o Ball.o \
 BallAux.o BallMath.o
-libsynIVDisp_a_LIBADD = 
-libsynIVDisp_a_OBJECTS =  synDisp.o synIvDisp.o
-libsynNoDisp_a_LIBADD = 
-libsynNoDisp_a_OBJECTS =  synDisp.o
+libdynoNoDisp_a_LIBADD = 
+libdynoNoDisp_a_OBJECTS =  dynoDisp.o
 AR = ar
 CXXFLAGS = @CXXFLAGS@
 CXXCOMPILE = $(CXX) $(DEFS) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS)
@@ -156,16 +154,16 @@ DISTFILES = $(DIST_COMMON) $(SOURCES) $(HEADERS) $(TEXINFOS) $(EXTRA_DIST)
 
 TAR = gtar
 GZIP_ENV = --best
-DEP_FILES =  .deps/Ball.P .deps/BallAux.P .deps/BallMath.P .deps/gl.P \
-.deps/synDisp.P .deps/synGLDisp.P .deps/synGLForm.P .deps/synIvDisp.P
-SOURCES = $(libsynGLDisp_a_SOURCES) $(EXTRA_libsynGLDisp_a_SOURCES) $(libsynIVDisp_a_SOURCES) $(libsynNoDisp_a_SOURCES)
-OBJECTS = $(libsynGLDisp_a_OBJECTS) $(libsynIVDisp_a_OBJECTS) $(libsynNoDisp_a_OBJECTS)
+DEP_FILES =  .deps/Ball.P .deps/BallAux.P .deps/BallMath.P \
+.deps/dynoDisp.P .deps/dynoGLDisp.P .deps/dynoGLForm.P .deps/gl.P
+SOURCES = $(libdynoGLDisp_a_SOURCES) $(EXTRA_libdynoGLDisp_a_SOURCES) $(libdynoNoDisp_a_SOURCES)
+OBJECTS = $(libdynoGLDisp_a_OBJECTS) $(libdynoNoDisp_a_OBJECTS)
 
 all: all-redirect
 .SUFFIXES:
 .SUFFIXES: .S .c .cxx .lo .o .s
 $(srcdir)/Makefile.in: Makefile.am $(top_srcdir)/configure.in $(ACLOCAL_M4) 
-	cd $(top_srcdir) && $(AUTOMAKE) --gnu src/d2k/disp/Makefile
+	cd $(top_srcdir) && $(AUTOMAKE) --gnu src/dyno/dynoDisp/Makefile
 
 Makefile: $(srcdir)/Makefile.in  $(top_builddir)/config.status $(BUILT_SOURCES)
 	cd $(top_builddir) \
@@ -236,20 +234,15 @@ distclean-libtool:
 
 maintainer-clean-libtool:
 
-libsynGLDisp.a: $(libsynGLDisp_a_OBJECTS) $(libsynGLDisp_a_DEPENDENCIES)
-	-rm -f libsynGLDisp.a
-	$(AR) cru libsynGLDisp.a $(libsynGLDisp_a_OBJECTS) $(libsynGLDisp_a_LIBADD)
-	$(RANLIB) libsynGLDisp.a
+libdynoGLDisp.a: $(libdynoGLDisp_a_OBJECTS) $(libdynoGLDisp_a_DEPENDENCIES)
+	-rm -f libdynoGLDisp.a
+	$(AR) cru libdynoGLDisp.a $(libdynoGLDisp_a_OBJECTS) $(libdynoGLDisp_a_LIBADD)
+	$(RANLIB) libdynoGLDisp.a
 
-libsynIVDisp.a: $(libsynIVDisp_a_OBJECTS) $(libsynIVDisp_a_DEPENDENCIES)
-	-rm -f libsynIVDisp.a
-	$(AR) cru libsynIVDisp.a $(libsynIVDisp_a_OBJECTS) $(libsynIVDisp_a_LIBADD)
-	$(RANLIB) libsynIVDisp.a
-
-libsynNoDisp.a: $(libsynNoDisp_a_OBJECTS) $(libsynNoDisp_a_DEPENDENCIES)
-	-rm -f libsynNoDisp.a
-	$(AR) cru libsynNoDisp.a $(libsynNoDisp_a_OBJECTS) $(libsynNoDisp_a_LIBADD)
-	$(RANLIB) libsynNoDisp.a
+libdynoNoDisp.a: $(libdynoNoDisp_a_OBJECTS) $(libdynoNoDisp_a_DEPENDENCIES)
+	-rm -f libdynoNoDisp.a
+	$(AR) cru libdynoNoDisp.a $(libdynoNoDisp_a_OBJECTS) $(libdynoNoDisp_a_LIBADD)
+	$(RANLIB) libdynoNoDisp.a
 .cxx.o:
 	$(CXXCOMPILE) -c $<
 .cxx.lo:
@@ -301,14 +294,14 @@ maintainer-clean-tags:
 
 distdir = $(top_builddir)/$(PACKAGE)-$(VERSION)/$(subdir)
 
-subdir = src/d2k/disp
+subdir = src/dyno/dynoDisp
 
 distdir: $(DISTFILES)
 	here=`cd $(top_builddir) && pwd`; \
 	top_distdir=`cd $(top_distdir) && pwd`; \
 	distdir=`cd $(distdir) && pwd`; \
 	cd $(top_srcdir) \
-	  && $(AUTOMAKE) --include-deps --build-dir=$$here --srcdir-name=$(top_srcdir) --output-dir=$$top_distdir --gnu src/d2k/disp/Makefile
+	  && $(AUTOMAKE) --include-deps --build-dir=$$here --srcdir-name=$(top_srcdir) --output-dir=$$top_distdir --gnu src/dyno/dynoDisp/Makefile
 	@for file in $(DISTFILES); do \
 	  d=$(srcdir); \
 	  if test -d $$d/$$file; then \

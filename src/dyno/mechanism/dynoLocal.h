@@ -23,9 +23,9 @@
 #ifndef INCdynoLocal_h
 #define INCdynoLocal_h
 
+#define D2K_INTERNAL
 #include <systemIncs.h>
 #include <dynoGlobals.h>
-
 #include <dyno.h>
 #include <matrixAux.h>
 

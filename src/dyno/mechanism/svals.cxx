@@ -20,12 +20,8 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#pragma hdrstop
-#include <systemIncs.h> 
-#include <dynoGlobals.h>
+#include <dynoLocal.h>
 
-#include <ptrList.h>
-#include <mathClasses.h>
 #include <dynoSvals.h>
 #include <dynoSvOps.h>
 

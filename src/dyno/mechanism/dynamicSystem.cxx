@@ -1,4 +1,5 @@
 #include <dynoLocal.h>
+#pragma hdrstop
 
 dynamicSystem::dynamicSystem(void) {
   numDOFs = -1;

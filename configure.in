@@ -34,6 +34,7 @@ dnl These variables contain XFORMS-dependent targets for Makefiles
 AC_SUBST(LIBEVALDISPGL)
 AC_SUBST(EVSTANDALONEGL)
 AC_SUBST(LIBSYNGLDISP)
+AC_SUBST(LIBDYNOGLDISP)
 AC_SUBST(GLTESTPROGS)
 # Used in src/d2k/pm/Makefile.am
 AC_SUBST(PMFORMPROGS)
@@ -41,6 +42,7 @@ if test none '!=' "$D2K_FORMS_LIBS"; then
     LIBEVALDISPGL=libevalDispGL.a
     EVSTANDALONEGL=evStandaloneGL
     LIBSYNGLDISP=libsynGLDisp.a
+    LIBDYNOGLDISP=libdynoGLDisp.a
     GLTESTPROGS="displayCfgGL ctestGL wtestGL ttestGL"
     PMFORMPROGS=pmStandalone
 fi
@@ -93,7 +95,13 @@ AC_SUBST(D2KBINDIR)
 d2kdatadir=`echo $datadir | sed -e 's|${exec_prefix}|'"$D2KPREFIX"'|'`
 AC_SUBST(d2kdatadir)
 
+# Directory for darwin2k-makemod
+d2kmmdatadir=$datadir/darwin2k-makemod
+AC_SUBST(d2kmmdatadir)
+
 AC_OUTPUT([darwin2k-config
+ makeModule/Makefile
+ makeModule/darwin2k-makemod
  Makefile
  src/Makefile
  src/ddcore/Makefile
@@ -123,6 +131,9 @@ AC_OUTPUT([darwin2k-config
  src/d2k/apl/rover/Makefile
  src/d2k/apl/sky/Makefile
  src/rapid/Makefile
+ src/dyno/Makefile
+ src/dyno/mechanism/Makefile
+ src/dyno/dynoDisp/Makefile
  src/d2k/test/d2k-demos
 ])
 
