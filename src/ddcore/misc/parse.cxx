@@ -942,7 +942,6 @@ int paramParser::getString(const char *name, const char *&val, int quiet) {
 
   if (!quiet) {
     logPrintf("paramParser::getString(): Unknown variable name %s\n", name);
-    logPrintf("  default value: %s\n", val);
   }
   return 0;
 }
