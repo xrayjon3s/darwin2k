@@ -41,6 +41,7 @@ part::part(void) {
   name = NULL;
   owner = NULL;
   frecs = NULL;
+  parentConnector = NULL;
 
   Ibody.resize(3, 3);
   com = 0;

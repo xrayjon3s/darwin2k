@@ -694,6 +694,11 @@ int link::rotatePartTree(part *newParent) {
   part *oldParent;
   int i;
 
+#if (DYNO_GRAPH_DEBUG >= 2) 
+  logPrintf("rotating tree: new parent = %p (%s)\n", newParent, 
+	    newParent->name);
+#endif
+
   if (newParent->l != this) {
     logError("link::rotatePartTree");
     logPrintf("  part %p(%s)'s link is incorrectly set to %p (should be %p)\n",
@@ -718,8 +723,6 @@ int link::rotatePartTree(part *newParent) {
   return 1;
 }
 
-#define DEBUG 1
-
 //////////////////////////////////////////////////////////////////////
 // 
 // int link::fixConnections(part *p)
@@ -729,7 +732,7 @@ int link::fixConnections(part *p) {
   int i;
 
 
-#if DEBUG
+#if (DYNO_GRAPH_DEBUG >= 2)
   logPrintf("link %d: fixing connections for part %p (%s)\n", idx,
 	    p, p->name);
   logPrintf("  parent = %p (%s)\n", p->parent, 
@@ -762,7 +765,7 @@ int link::fixConnections(part *p) {
       return 0;
     }
 
-#if DEBUG
+#if (DYNO_GRAPH_DEBUG >= 2)
     logPrintf("otherPart->l = %p (%d)  this = %p (%d)\n",
 	      otherPart->l, otherPart->l->idx, this, idx);
 
@@ -807,7 +810,7 @@ int link::fixConnections(part *p) {
       }
 
       connector *otherConnector = c->getOtherConnector();
-#if DEBUG
+#if (DYNO_GRAPH_DEBUG >= 1)
 
       if (otherPart->parentConnector && 
 	  otherPart->parentConnector != otherConnector) {

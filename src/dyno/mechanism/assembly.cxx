@@ -460,9 +460,11 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
     
     if (jt->c1->p->parentConnector && jt->c1->p->parentConnector != jt->c1) {
       logError("assembly::connectParts");
+      logPrintf("  jt->l0: %d (%p)  jt->l1 %d (%p)  sense = %d\n",
+		jt->l0->idx, jt->l0, jt->l1->idx, jt->l1, jt->sense);
       logPrintf("  connector on child link already has parentConnector\n");
-      logPrintf("  jt: %p  c0 = %p (-> %p %s)  c1 = %p (-> %p %s)\n",
-		i, jt->c0, jt->c0->p, jt->c0->p->name,
+      logPrintf("  jt: %d (%p)  c0 = %p (-> %p %s)  c1 = %p (-> %p %s)\n",
+		i, jt, jt->c0, jt->c0->p, jt->c0->p->name,
 		jt->c1, jt->c1->p, jt->c1->p->name);
     } else {
 #if (DYNO_GRAPH_DEBUG >= 2)
