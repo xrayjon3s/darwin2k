@@ -93,7 +93,7 @@ double kHeading = 20.0;
 #evComponent1
 char class[80] = "terrainModel";
 char label[80] = "terrain";
-int verboseLevel = 1;
+int verboseLevel = 0;
 int enabled = 1;
 double kr = 0;
 double kp = -2000;

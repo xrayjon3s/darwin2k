@@ -320,13 +320,23 @@ mpoly *terrainGenerator::generateRandomTerrain(int nsamp, double exponent,
 //######################################################################
 mpoly *terrainGenerator::generateRock(int isEllipsoidal,
 				      const triple &dim,
-				      const triple &center) {
+				      const triple &center,
+				      int detailLevel,
+				      int randomOrientation) {
   mpoly *mp = NULL;
   int i;
   float color[3] = {0.5, 0.4, 0.1};
   double actualZ;
+  int nbands, nfacets;
 
   if (isEllipsoidal) {
+    if (detailLevel == 0) {
+      nbands = 3; nfacets = 6;
+    } else if (detailLevel <= 1) {
+      nbands = 4; nfacets = 6;
+    } else {
+      nbands = 6; nfacets = 8;
+    }
     mp = createSphere(0.5, 100, 6, 8, color, color, actualZ);
     matrix scale(3, 3);
     scale.makeIdentity();
@@ -335,6 +345,13 @@ mpoly *terrainGenerator::generateRock(int isEllipsoidal,
     scale(2, 2) = dim(2);
     quaternion Qrot(0.7071, 0.7071, 0, 0);
     scale = scale*matrix(Qrot);
+
+    if (randomOrientation) {
+      quaternion Qrot2(drand48(), drand48(), drand48(), drand48());
+      Qrot2.normalize();
+      scale = matrix(Qrot2)*scale;
+    }
+
     for (i = 0; i < mp->npts; i++) {
       mp->pts[i] = scale*mp->pts[i] + center;
     }
@@ -344,5 +361,91 @@ mpoly *terrainGenerator::generateRock(int isEllipsoidal,
   transformPolyCoords(mp, origin, q);
 
   return mp;
+}
+
+ptrList *terrainGenerator::createRocksFromDistribution(double coverage,
+						       double a2,
+						       double d2,
+						       double dmin,
+						       double dmax,
+						       long seed) {
+
+  double N0;
+  double k1, k2;
+  double A = coverage*(xs*ys);
+  double areaCovered = 0;
+
+  double d1 = 0;
+  double a1 = coverage;
+
+  k2 = (log(a1)-log(a2)) / (d2-d1);
+  k1 = a1*exp(k2*d1);
+
+  if (seed > 0) {
+    logPrintf("terrainGenerating: setting seed to %d\n", seed);
+    srand48(seed);
+  }
+
+  // compute N0, the expected areal density of rocks w/ diameter dmin
+  N0 = k1*k2*exp(-k2*dmin);
+
+  ptrList *rocks = new ptrList(20);
+
+  while (areaCovered < A) {
+    // compute a candidate diameter
+    double d = drand48()*(dmax - dmin) + dmin;
+
+    double k = drand48()*N0;
+
+    // compute the probability of generating a rock of diameter d
+    double pd = k1*k2*exp(-k2*d);
+    if (k <= pd) {
+      double xsize = d*(drand48()*0.5 + 0.75);
+      double ysize = d*(drand48()*0.5 + 0.75);
+      double zsize = d*(drand48()*0.5 + 0.75);
+
+      double minDim = xsize;
+      if (ysize < minDim) minDim = ysize;
+      if (zsize < minDim) minDim = zsize;
+
+      double xc = drand48()*xs;
+      double yc = drand48()*ys;
+      double zc = drand48()*(minDim/4) + minDim/4;
+
+      int detailLevel = 2;
+      if (minDim <= 1.5) detailLevel = 1;
+      if (minDim <= 0.75) detailLevel = 0;
+      
+      mpoly *mp = generateRock(1, triple(xsize, ysize, zsize),
+			       triple(xc, yc, zc),
+			       detailLevel, 1);
+
+      areaCovered += M_PI*d*d/4;
+      rocks->addPtr(mp);
+    }
+  }
+
+  return rocks;
+}
+
+ptrList *terrainGenerator::createRocksFromDistribution(rockDistribution dist,
+						       double dmin,
+						       double dmax,
+						       long seed) {
+  switch(dist) {
+  case COVERAGE_10:
+    return createRocksFromDistribution(0.1, 0.01, 0.688, dmin, dmax, seed);
+  case COVERAGE_20:
+    return createRocksFromDistribution(0.2, 0.01, 1.13, dmin, dmax, seed);
+  case COVERAGE_30:
+    return createRocksFromDistribution(0.3, 0.01, 1.313, dmin, dmax, seed);
+  case COVERAGE_40:
+    return createRocksFromDistribution(0.4, 0.1, 0.625, dmin, dmax, seed);
+  default:
+    break;
+  }
+  logError("terrainGenerator::createRocksFromDistribution");
+  logPrintf("  bad distribution type %d\n", dist);
+  return NULL;
 }
 

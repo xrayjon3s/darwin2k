@@ -96,6 +96,8 @@ public:
   DECLARE_PARENT_CLASS(evComponent);
 
   enum terrainMode { FROM_EVALUATOR = 0, FLAT, SINUSOID, RANDOM };
+  enum rockDistribution { COVERAGE_10, COVERAGE_20, COVERAGE_30,
+			  COVERAGE_40 };
 
   int mode;
   int nx, ny;       // # cells in x, y direction
@@ -116,7 +118,17 @@ public:
 				int funcMode);
   mpoly *generateRandomTerrain(int nsamp, double exponent, double max);
   mpoly *generateRock(int isEllipsoidal, const triple &dim,
-		      const triple &center);
+		      const triple &center,
+		      int detailLevel = 2,
+		      int randomOrientation = 0);
+
+  ptrList *createRocksFromDistribution(double coverage,
+				       double a2, double d2,
+				       double dmin = 0.1, double dmax = 1.5,
+				       long seed = -1);
+  ptrList *createRocksFromDistribution(rockDistribution dist,
+				       double dmin = 0.1, double dmax = 1.5,
+				       long seed = -1);
 
 
   triple toWorld(const triple &xmap) {
