@@ -21,10 +21,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: xmlmodule.cxx,v 1.5 2002/01/30 03:22:06 underdog Exp $
+//   $Id: xmlmodule.cxx,v 1.6 2002/05/21 22:01:40 underdog Exp $
 //
 // Change history:
 //   $Log: xmlmodule.cxx,v $
+//   Revision 1.6  2002/05/21 22:01:40  underdog
+//   updated for libxml2 compatibility
+//
 //   Revision 1.5  2002/01/30 03:22:06  underdog
 //   updated to get compiling to work after code reorganization
 //
@@ -38,8 +41,8 @@
 #include <string.h>
 #include <ctype.h>
 #include <glib.h>
-#include <gnome-xml/tree.h>
-#include <gnome-xml/parser.h>
+#include <libxml/tree.h>
+#include <libxml/parser.h>
 
 #define D2K_INTERNAL
 #include <systemIncs.h>
@@ -418,13 +421,13 @@ xmlnode_to_attachment (configuration *cfg, xmlNodePtr node)
     return RET_ERROR;
   }
 
-  if ( !node->childs ) {
+  if ( !node->xmlChildrenNode ) {
     logError  (fn);
     logPrintf ("  Attachment node lacks twist parameter\n");
     delete att;
     return RET_ERROR;
   } else {
-    param *p = xmlnode_to_module_parameter (node->doc, node->childs, NULL);
+    param *p = xmlnode_to_module_parameter (node->doc, node->xmlChildrenNode, NULL);
     if ( !p ) {
       delete att;
       return RET_ERROR;
@@ -518,8 +521,8 @@ xmlnode_to_module (xmlNodePtr node, const componentDB *compDB, int refnum)
     }
   }
   
-  if ( node->childs ) {
-    node = node->childs;
+  if ( node->xmlChildrenNode ) {
+    node = node->xmlChildrenNode;
 
     if ( strcmp ((char*)node->name, "parameters") ) {
       logError  (fn);
@@ -562,7 +565,7 @@ xmlnode_to_module (xmlNodePtr node, const componentDB *compDB, int refnum)
 				g_quark_from_string (paramspec[i].name), p);
       }
       /* read user values to override defaults */
-      for ( xmlNodePtr paramnode = node->childs;
+      for ( xmlNodePtr paramnode = node->xmlChildrenNode;
 	    paramnode;
 	    paramnode = paramnode->next ) {
 	if ( RET_ERROR == xmlnode_update_module_parameter (node->doc,
@@ -585,7 +588,7 @@ xmlnode_to_module (xmlNodePtr node, const componentDB *compDB, int refnum)
       g_datalist_clear (&paramlist);
     } else {
       /* Using parameter order instead of parameter names */
-      for ( xmlNodePtr paramnode = node->childs;
+      for ( xmlNodePtr paramnode = node->xmlChildrenNode;
 	    paramnode;
 	    paramnode = paramnode->next ) {
 	param *p = xmlnode_to_module_parameter (node->doc, paramnode, NULL);
@@ -631,6 +634,9 @@ configuration*
 d2kReadXMLConfigFile (const char* filename, const componentDB *c_db)
 {
   static char *fn = "d2kReadXMLConfigFile";
+
+  xmlKeepBlanksDefault (0);
+
   configuration  *cfg = new configuration;
   xmlDocPtr      doc = xmlParseFile (filename);
   xmlNodePtr     node, mnode, anode;
@@ -641,23 +647,25 @@ d2kReadXMLConfigFile (const char* filename, const componentDB *c_db)
     logPrintf ("  failed to read '%s'\n", filename);
     return NULL;
   }
-  if ( ! doc->root
-       || g_strcasecmp("d2k-robot-configuration", (char*)doc->root->name)
-       || ! doc->root->childs
-       || g_strcasecmp ("modules", (char*)doc->root->childs->name)
-       || ! doc->root->childs->next
+  node = xmlDocGetRootElement(doc);
+
+  if ( ! node
+       || g_strcasecmp("d2k-robot-configuration", (char*)node->name)
+       || ! node->xmlChildrenNode
+       || g_strcasecmp ("modules", (char*)node->xmlChildrenNode->name)
+       || ! node->xmlChildrenNode->next
        || g_strcasecmp ("attachments",
-			(char*)doc->root->childs->next->name) ) {
+			(char*)node->xmlChildrenNode->next->name) ) {
     logError  (fn);
     logPrintf ("  '%s' has invalid file format\n", filename);
     xmlFreeDoc (doc);
     return NULL;
   }
 
-  node = doc->root->childs;
+  node = node->xmlChildrenNode;
 
   /* Read modules */
-  for ( i = 0, mnode = node->childs;
+  for ( i = 0, mnode = node->xmlChildrenNode;
 	mnode;
 	i += 1, mnode = mnode->next ) {
     module *proto = xmlnode_to_module (mnode, c_db, i);
@@ -679,7 +687,7 @@ d2kReadXMLConfigFile (const char* filename, const componentDB *c_db)
   g_assert (!g_strcasecmp ("attachments", (char*)node->name));
 
   /* Read attachments */
-  for ( i = 0, anode = node->childs;
+  for ( i = 0, anode = node->xmlChildrenNode;
 	anode;
 	i += 1, anode = anode->next ) {
     if ( RET_OK != xmlnode_to_attachment (cfg, anode) ) {
@@ -789,7 +797,7 @@ module_to_xmlnode_template (const module *m, xmlNodePtr parentnode)
 
   if ( ! paramspec ) {
     logError  (fn);
-    logPrintf ("  module class '%s' doesn't have a paramSpec",
+    logPrintf ("  module class '%s' doesn't have a paramSpec\n",
 	       m->className());
     return RET_ERROR;
   }
@@ -853,11 +861,11 @@ d2kWriteXMLModuleTemplate (FILE *outfile, const char *modulename)
   if ( ! m ) {
     g_error ("No module by name '%s' known", modulename);
   }
-  doc->root = xmlNewDocNode (doc, NULL, (xmlChar*)"modules", NULL);
+  doc->xmlRootNode  = xmlNewDocNode (doc, NULL, (xmlChar*)"modules", NULL);
   
-  module_to_xmlnode_template (m, doc->root);
-
-  xmlDocDump (outfile, doc);
+  if ( RET_OK == module_to_xmlnode_template (m, doc->xmlRootNode) ) {
+    xmlDocDump (outfile, doc);
+  }
   xmlFreeDoc (doc);
   delete m;
 }
@@ -978,15 +986,15 @@ d2kWriteXMLConfigFile (const char* filename, configuration* cfg)
   static char *fn = "";
   xmlNodePtr mnode, anode;
   xmlDocPtr doc = xmlNewDoc ((xmlChar*)"1.0");
-  doc->root = xmlNewDocNode (doc, NULL,
+  doc->xmlRootNode  = xmlNewDocNode (doc, NULL,
 			     (xmlChar*)"d2k-robot-configuration",
 			     NULL);
-  mnode = xmlNewChild (doc->root, NULL, (xmlChar*)"modules", NULL);
+  mnode = xmlNewChild (doc->xmlRootNode , NULL, (xmlChar*)"modules", NULL);
 
   for ( int i = 0; i < cfg->numPrototypes(); i++ ) {
     module_to_xmlnode (cfg->getPrototype(i), mnode, FALSE);
   }
-  anode = xmlNewChild (doc->root, NULL, (xmlChar*)"attachments", NULL);
+  anode = xmlNewChild (doc->xmlRootNode , NULL, (xmlChar*)"attachments", NULL);
   for ( int i = 0; i < cfg->numPrototypes(); i++ ) {
     module_attachments_to_xmlnode (cfg, cfg->getPrototype(i), anode);
   }
@@ -1006,10 +1014,10 @@ d2kWriteXMLConstConfigFile (const char* filename, configuration* cfg)
   static char *fn = "";
   xmlNodePtr mnode, anode;
   xmlDocPtr doc = xmlNewDoc ((xmlChar*)"1.0");
-  doc->root = xmlNewDocNode (doc, NULL,
+  doc->xmlRootNode  = xmlNewDocNode (doc, NULL,
 			     (xmlChar*)"d2k-robot-configuration",
 			     NULL);
-  mnode = xmlNewChild (doc->root, NULL, (xmlChar*)"modules", NULL);
+  mnode = xmlNewChild (doc->xmlRootNode , NULL, (xmlChar*)"modules", NULL);
 
   if ( cfg->modules ) {
     for ( int i = 0; i < cfg->numModules(); i++ ) {
@@ -1020,7 +1028,7 @@ d2kWriteXMLConstConfigFile (const char* filename, configuration* cfg)
       module_to_xmlnode (cfg->getPrototype(i), mnode, TRUE);
     }
   }
-  anode = xmlNewChild (doc->root, NULL, (xmlChar*)"attachments", NULL);
+  anode = xmlNewChild (doc->xmlRootNode , NULL, (xmlChar*)"attachments", NULL);
   for ( int i = 0; i < cfg->numPrototypes(); i++ ) {
     module_attachments_to_xmlnode (cfg, cfg->getPrototype(i), anode);
   }
