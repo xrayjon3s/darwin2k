@@ -71,7 +71,7 @@ void pmMessageIdle(double val) {
 //
 //////////////////////////////////////////////////////////////////////
 void resetTimer(void) {
-  startSecs = getSecs();
+  startSecs = (unsigned long)getSecs();
 }
 
 int checkTimeout(void) {
@@ -277,7 +277,7 @@ int main(int argc, char *argv[]) {
   if (!sim) {
     logError("getInitMsg");
     logPrintf("  couldn't create evaluator!\n");
-    return NULL;
+    return 0;
   }
   if (IS_OF_TYPE(sim, evaluator, 1)) {
     ev = (evaluator *)sim;

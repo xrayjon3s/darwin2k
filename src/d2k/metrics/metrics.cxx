@@ -237,12 +237,14 @@ void stateDependentMetric::computeStats(void) {
   statsCurrent = 1;
 
   max = min = val[0];
-  elapsed = time[len-1] - time[0];
-
+  elapsed = 0;
   integral = 0;
+
   for (i = 0; i < len-1; i++) {
-    if (time[i+1] > time[i]) {
-      integral += (time[i+1]-time[i])*(val[i+1]+val[i])/2.0;
+    double dt = time[i+1] - time[i];
+    if (dt > 0) {
+      integral += dt*(val[i+1]+val[i])/2.0;
+      elapsed += dt;
     }
     if (val[i] < min) min = val[i];
     if (val[i] > max) max = val[i];
@@ -880,25 +882,32 @@ void continuousSaturationMetric::evaluate(evaluator *ev) {
 
   if (len == 0) {
     dt = ev->ds->currentTime();
-    t = 0;
   } else {
     dt = ev->ds->currentTime() - time[0];
-    t = time[0];
   }
+
+  if (dt < 0) {
+    time[0] = ev->ds->currentTime();
+    return;
+  }
+
+  t = elapsed;
+  elapsed += dt;
 
   for (i = 0; i < cfg->mech->numJoints(); i++) {
     joint *jt = cfg->mech->getJoint(i);
 
     for (j = 0; j < jt->dim(); j++, k++) {
       if (jt->isLocked(j) || cfg->isPassive(jt, j)) {
-	avgTorque[k] = (avgTorque[k]*t + 0*dt) / (t+dt);
+	avgTorque[k] = (avgTorque[k]*t + 0*dt) / elapsed;
       } else {
 	double sat = fabs(jt->torque(j)/cfg->contTorque(jt, j));
-	avgTorque[k] = (avgTorque[k]*t + sat*dt) / (t+dt);
+	avgTorque[k] = (avgTorque[k]*t + sat*dt) / elapsed;
       }
     }
   }
-  time[0] = elapsed = ev->ds->currentTime();
+
+  time[0] = ev->ds->currentTime();
   len = 1; 
 }
 
@@ -987,20 +996,27 @@ void wheelSlippageMetric::evaluate(evaluator *ev) {
   int i;
 
   if (cfg == NULL) {
+    cfg = ev->cfg;
     mass = cfg->computeMass();
+    if (mass < 1e-6) mass = 1e-6;
   }
 
+  if (!ev->ds) return;
+
+  infList.clear();
   ev->ds->getDynoObjectsByType(balloonContactInfluence, &infList, 1);
+
+  double power = 0;
   for (i = 0; i < infList.n; i++) {
     balloonContactInfluence *inf = 
       (balloonContactInfluence *)(infList(i));
 
     if (!inf->active) continue;
     
-    double power = inf->lastFp*inf->lastVp + inf->lastNn*inf->lastOmegaN;
+    power += inf->lastFp*inf->lastVp + inf->lastNn*inf->lastOmegaN;
 
-    addVal(power/mass, ev->ds->currentTime());
   }
+  addVal(power/mass, ev->ds->currentTime());
 }
 
 void structuralSafetyMetric::evaluate(evaluator *ev) {

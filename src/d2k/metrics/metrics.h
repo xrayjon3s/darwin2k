@@ -93,7 +93,10 @@ public:
   virtual int isStateDependent(void) { return 1; }
   virtual int biggerIsBetter(void) = 0;
   virtual void print(FILE *fp);
-  virtual void reset(void) { len = 0; statsCurrent = 0; useWorst = 0; }
+  virtual void reset(void) { 
+    len = 0; statsCurrent = 0; useWorst = 0; 
+    elapsed = min = max = rms = integral = 0;
+  }
   virtual void setToWorst(void) { useWorst = 1; }
 };
 
