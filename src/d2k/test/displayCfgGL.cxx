@@ -23,6 +23,7 @@
 #include <time.h>
 #include <globals.h>
 
+#include <dynamicLibs.h>
 #include <mechanism.h>
 #include <configuration.h>
 #include <synDB.h>
@@ -239,8 +240,8 @@ void main(int argc, char *argv[]) {
   pathEvaluator *ev;
 
   theSynDisplay = 0; // just to force linking of libeval.a
-  initializeDB(initializeUserEvalDB);
 
+  
   // for some strange and irritating reason, the GNU linker doesn't 
   // want to link in the right objects from libevalDisp.so and libctrl.so
   // even though symbols from those libraries are referenced by 
@@ -263,6 +264,8 @@ void main(int argc, char *argv[]) {
       dbfilename = argv[i];
     }
   }
+
+  initializeDB(NULL);
 
   printf("parsing p-file %s\n", pfilename);
   paramParser ps;
@@ -299,6 +302,7 @@ void main(int argc, char *argv[]) {
   } else {
     logPrintf("warning: couldn't read pfile %s\n", pfilename);
   }
+  loadDynamicLibs(&ps, INITIALIZE_EVAL_TYPES);
 
   printf("parsing componentDB %s\n", dbfilename);
   compDB = parseComponentFile(dbfilename);

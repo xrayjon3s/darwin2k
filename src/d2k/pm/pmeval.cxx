@@ -261,13 +261,14 @@ void main(int argc, char *argv[]) {
   openLogFile("pm.log");
 
   if (argc != 3) {
-    logPrintf("usage: %s p-file eval-p-fil\n", 
+    logPrintf("usage: %s p-file eval-p-file\n", 
 	   argv[0]);
     closeLogFile();
     exit(-1);
   }
 
-  initializeDB(initializeEvalDB);
+  initializeDB();
+  initializeEvalDB();
   initializePMDB();
 
   obj = readFiles(argv[1]);

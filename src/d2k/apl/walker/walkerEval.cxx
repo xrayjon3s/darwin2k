@@ -870,3 +870,5 @@ int initializeUserEvalDB(void) {
   ADD_DB_TYPE(evaluator, walkerEvaluator, NULL);
   return 1;
 } 
+
+MAKE_C_DB_COVER(Eval);

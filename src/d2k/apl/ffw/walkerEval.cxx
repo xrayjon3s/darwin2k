@@ -875,3 +875,10 @@ int initializeUserEvalDB(void) {
   ADD_DB_TYPE(evaluator, ffEvaluator, NULL);
   return 1;
 } 
+
+extern "C" {
+  int initializeUserEvalDB_C(void) {
+    return initializeUserEvalDB(); 
+  }
+}
+

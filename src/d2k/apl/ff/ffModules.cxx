@@ -124,3 +124,7 @@ int initializeUserPMDB(void) {
   ADD_DB_TYPE(module, MEETool, NULL);
   return 1;
 }
+
+MAKE_C_DB_COVER(PM);
+
+

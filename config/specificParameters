@@ -63,7 +63,7 @@ irix62_ar       = /usr/bin/ar -rv
 irix62_ranlib   = /usr/bin/true
 irix62_cflags   = -DIRIX62 -DSGI
 irix62_lflags   = 
-irix62_ldshared = /usr/bin/ld -shared 
+irix62_ldshared = /usr/bin/ld -shared -export-dynamic
 
 irix62_incs  = -I. -I$(INSTALL_DIR)/include $(irix62_INC_PATH)
 irix62_cflgs = $(irix62_cflags) $(irix62_CFLAGS)
@@ -98,8 +98,8 @@ lin_linker   = /usr/bin/g++
 lin_ar       = /usr/bin/ar -rv
 lin_ranlib   = /usr/bin/ranlib
 lin_cflags   = -DLINUX -Dx86 -fno-strength-reduce $(X86_ARCH_FLAGS)
-lin_lflags   = 
-lin_ldshared = /usr/bin/ld -shared -export-dynamic 
+lin_lflags   = -rdynamic
+lin_ldshared = /usr/bin/ld -shared -export-dynamic
 
 lin_incs  = -I. -I$(INSTALL_DIR)/include $(lin_INC_PATH)
 lin_cflgs = $(lin_cflags) $(lin_CFLAGS)

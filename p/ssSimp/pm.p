@@ -1,3 +1,7 @@
+#libraries
+int numLibs = 1;
+char libraryName0[80] = "libsynEvalFF.so";
+
 #populationManager   
 
 double TO_RAD = 0.017453293;

@@ -196,5 +196,11 @@ void operator delete(void *obj) {\
 }
 
 
+#define MAKE_C_DB_COVER(which) extern "C" {\
+int initializeUser##which##DB_C(void) {\
+  return initializeUser##which##DB();\
+}\
+} 
+
 #endif /* INCsynMacros_h */
 

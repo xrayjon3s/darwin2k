@@ -4,6 +4,10 @@ char componentDBFilename[80] = "p/walker/walkerDB";
 int preventInitialPose = 1;
 int lowDetailTubeNumSides = 16;
 
+#libraries
+int numLibs = 1;
+char libraryName0[80] = "libsynEvalWalker.so";
+
 #synGLDisplay
 int useLowDetail = 0;
 int smoothShading = 1; 

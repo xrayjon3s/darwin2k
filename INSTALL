@@ -158,23 +158,12 @@ section is for you.
      Irix 6.4 or higher:
        gmake install.irix64
 
-  10. Create symbolic links for Darwin2K's application-specific runtime
-      libraries:
-
-     perl $D2K_HOME/scripts/makeSynLinks.pl FFW
-
-  11. Do another build, which should create the binaries    
-
-     Linux:
-       gmake install.lin
-     Irix 6.2/6.3:
-       gmake install.irix62
-     Irix 6.4 or higher:
-       gmake install.irix64
-
-  12. Set your LD_LIBRARY_PATH (linux) or LD_LIBRARYN32_PATH (irix).  You
+  10. Set your LD_LIBRARY_PATH (linux) or LD_LIBRARYN32_PATH (irix).  You
       can just type these in for now, but ultimately you should add them
       to your .cshrc/.tcshrc/.bashrc as appropriate.  
+
+      *** You will not be able to run any darwin2k programs without ***
+      ***              LD_LIBRARY_PATH set correctly!               ***
 
       Note 1: if you're using bash, the syntax is 'export VAR=VALUE'
       rather than 'setenv VAR VALUE'.
@@ -192,15 +181,15 @@ section is for you.
       Irix 6.4 or higher w/ csh/tcsh:
         setenv LD_LIBRARYN32_PATH $D2K_HOME/lib/irix64:$LD_LIBRARYN32_PATH
 
-  13. Try one of the demos:
-
+  11. Try one of the demos:
+  
       cd $D2K_HOME/src/d2k/test/demos
       ./armDemo
       
       If you see a couple of windows pop up, things worked correctly!  If
       not...send me email (xrayjones@users.sourceforge.net)
 
-  14. Run the demos (see DEMOS below)
+  12. Run the demos (see DEMOS below)
 
 5.1 OTHER NOTES
 ---------------
@@ -222,49 +211,15 @@ Headers, binaries and libraries get installed in the include/, bin/ and lib/
 directories, respectively, alongside the src/ directory
 (e.g. $D2K_HOME/lib/)
 
-5.1.2 Dynamic libraries
------------------------
-
-Since I have only the slightest of clues when it comes to run-time linking of
-libraries, Darwin2K currently links one of several dynamic libraries,
-depending on what type of target is being built:
-
-  libsynEvalD.so - for binaries w/ display
-  libsynEval.so - for non-display binaries
-  libsynPM.so - for the PopulationManager (pm)
-
-To link in application-specific code, the user makes a library with one of the
-above names (see darwin2k/src/apl/walker, for example).  By convention,
-application-specific libraries should be named 
-  libsynEval<appname>.so
-  libsynEval<appname>D.so
-  libsynPM<appname>.so 
-
-(Basically just insert <appname> after "Eval" or "PM" in the library name).
-The perl script darwin2k/scripts/makeSynLinks.pl will make the appropriate
-symbolic links in darwin2k/lib/ so that things will link correctly.  Under
-Irix, I was able to swap libraries in and out without relinking the binaries;
-however, under linux I currently seem to have to relink the binaries, which is
-annoying.  Some flavors of Unix are more equal than others, I guess.
-
-Anyway, the bottom line is that you have to do:
-
-   perl makeSynLinks.pl FFW
-
-in order to get the symlinks set up so that programs will build correctly.
-(We'll use the FF, or free-flyer, application library since one of the demos
-uses it.)  There's probably a much better way to handle plugins, but I
-haven't investigated it.
-
-So, if you want to build things, cd into darwin2k/src and type:
-
-  gmake install.<arch>   (e.g. install.lin for linux)
-  perl $D2K_HOME/scripts/makeSynLinks.pl FFW 
-  gmake install.<arch>   (which will build the binaries skipped earlier)
-
 "gmake clean.arch" will nuke all object files, libraries, and binaries in the
 source tree (but not in the lib/ and bin/ directories).  Note that object
 files are stored in obj/<arch> for each source directory.
+
+5.1.2 Dynamic libraries
+-----------------------
+Darwin2K uses dynamic libraries for application-specific code, rather than
+always loading every bit of code ever written for the system.  
+
 
 5.1.3 OpenGL/MesaGL/xforms interactions
 ---------------------------------------
@@ -300,6 +255,9 @@ This will make sure Darwin2K finds the appropriate dynamic libraries.
 
 6. DEMOS
 --------
+
+NOTE: make sure you have your LD_LIBRARY_PATH set correctly!  See Section 5,
+step 10 above!
 
 Alright, enough talk; you probably want to see robots do stuff.  All of these
 programs have a similar interface: there's a 'pause' button, a 'punt' button
@@ -353,7 +311,7 @@ A. Some versions of xforms or MesaGL come with code for the glcanvas object.
    See Section 5.1.3 above for information on fixing this.
 
 
-Q. The Makefiles don't work with make
+Q. The Makefiles don't work with make!
 A. You need to use GNU make (aka gmake) rather than make.
 
 
@@ -362,27 +320,30 @@ Q. Some of the binaries didn't get built; the linker couldn't find a library
 A. Some binaries depend on the RTC package.  See section 2.
 
 
-Q1. I tried running the demos, but I got an error saying something like 
+Q.  I tried running the demos, but I got an error saying something like 
     "unable to locate library for -lsynEval.so"  Argh!
-Q2. The binaries didn't build; the linker couldn't find a library like
-    libsynEval.so.
-A1. Try running '$D2K_HOME/scripts/makeSynLinks.pl FFW' manually.  You
-    shouldn't get any errors if everything has been compiled correctly.
-A2. Maybe your LD_LIBRARY_PATH variable isn't set correctly.  See section 5,
-    step 12.
+A.  First, look for the indicated library in ~/darwin2k/lib/<arch>/; 
+    it should be there.  (<arch> should either be "lin", "irix62",
+    or "irix64", depending on what OS you're using.)  If the library
+    is not there, then there were probably errors while building
+    the system.  Try this:
+      cd ~/darwin2k; ./rebuild.sh > spew
+    and then look through the file 'spew' for any error messages.
+    Messages about RTC not being found are OK.  Make sure that your
+    forms and GL headers are being found; see section 5, step 3 above.
 
+    If things are building OK and the library is where it should be, 
+    check that your LD_LIBRARY_PATH (if you're using linux) or
+    LD_LIBRARYN32_PATH  (if you're using Irix) environment variable is set
+    correctly: 
+      printenv LD_LIBRARY_PATH
+    Make sure that ~/darwin2k/lib/<arch> is somewhere in there.  (See
+    Section 5, step 10 above.)
 
 Q. I get unresolved symbols at runtime.  What gives?
 A. This probably means that your LD_LIBRARY_PATH (linux) or  
    LD_LIBRARYN32_PATH (irix) isn't set or isn't set correctly.  See
-   Section 5, Steps 3 and 12.
-
-Q. I get a "bison: command not found" or "flex: command not found" while
-   the d2k/src/pm or d2k/src/db directories are being compiled.
-A. If you don't have bison or flex on your system, you may have yacc and
-   lex; try using those instead.  If you can't find either, download bison and
-   flex from the Free Software Foundation.
-
+   Section 5, Steps 3 and 10.
 
 
 

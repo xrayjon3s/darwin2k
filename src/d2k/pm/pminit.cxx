@@ -21,7 +21,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include <globals.h> 
-
+#include <dynamicLibs.h>
 #include <synDB.h>
 #include <parseCfg.h>
 #include <paramParser.h>
@@ -646,6 +646,14 @@ pmObject *readFiles(char *pfilename) {
   // parse .p file
   //
   parser.parseFile(pfilename);
+  if (!loadDynamicLibs(&parser, INITIALIZE_PM_TYPES)) {
+    logWarning("readFiles");
+    logPrintf("  Couldn't load dynamic libraries\n");
+    logPrintf("  (This may be OK, but any unknown classes\n");
+    logPrintf("  that may occur later are probably caused\n");
+    logPrintf("  by this.)\n");
+  }
+
   parser.pushContext("populationManager");
   
   //

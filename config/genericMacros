@@ -45,13 +45,13 @@ nukeF.libs.arc:: @@\
 #endif
 
 #ifndef SharedLibrary()
-#define SharedLibrary(name, so_name, objs, arc, ldshared, ldflags) @@\
+#define SharedLibrary(name, so_name, objs, arc, ldshared) @@\
 $(INSTALL_DIR)/lib/arc/lib/**/name.so: $(/**/objs:%=obj/arc/%.o) @@\
 	@if [ ! -d $(INSTALL_DIR)/lib/arc ]; then \ @@\
 		mkdir -p -m 2775 $(INSTALL_DIR)/lib/arc; \ @@\
 	fi @@\
 	rm -rf $@ @@\
-	ldshared ldflags $(objs:%=obj/arc/%.o) -soname lib/**/so_name.so -o $@ @@\
+	ldshared $(objs:%=obj/arc/%.o) -soname lib/**/so_name.so -o $@ @@\
 	chmod 444 $@ @@\
 @@\
 installF.libs.arc:: $(INSTALL_DIR)/lib/arc/lib/**/name.so @@\
@@ -86,7 +86,7 @@ Library(name,objs,arc,$(arc/**/_ar),$(arc/**/_ranlib))
 
 #ifndef InstallSharedLibrary()
 #define InstallSharedLibrary(name, soname, objs, arc) @@\
-SharedLibrary(name,soname,objs,arc,$(arc/**/_ldshared),$(arc/**/_lflgs))
+SharedLibrary(name,soname,objs,arc,$(arc/**/_ldshared))
 #endif
 
 #ifndef InstallModuleLibrary()

@@ -31,6 +31,7 @@
 #include <paramParser.h>
 #include <collision.h>
 #include <cfgComponent.h>
+#include <dynamicLibs.h>
 
 paramParser EVparser;
 
@@ -453,6 +454,14 @@ evaluator *evaluator::createEvaluatorFromFile(const char *pfilename) {
     logError("evaluator::createEvaluatorFromFile");
     logPrintf("error(s) while parsing %s\n", pfilename);
     return NULL;
+  }
+
+  if (!loadDynamicLibs(&EVparser, INITIALIZE_EVAL_TYPES)) {
+    logWarning("evaluator::createEvaluatorFromFile");
+    logPrintf("  Couldn't load dynamic libraries\n");
+    logPrintf("  (This may be OK, but any unknown classes\n");
+    logPrintf("  that may occur later are probably caused\n");
+    logPrintf("  by this.)\n");
   }
 
   if (EVparser.GET_STRING(evalType)) {

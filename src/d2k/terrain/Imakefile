@@ -150,7 +150,6 @@ BASELIBS = \
 	rapid
 
 BASELIBS_D = \
-	synPM\
 	eval\
 	m\
 	forms\
@@ -160,7 +159,7 @@ BASELIBS_D = \
 	Inventor\
 	InventorXt		
 
-STDLIBS = $(BASELIBS) synEval 
+STDLIBS = $(BASELIBS) 
 
 
 InstallInclude(terrain)

@@ -127,3 +127,9 @@ int initializeUserPMDB(void) {
   ADD_DB_TYPE(module, MEETool, NULL);
   return 1;
 }
+
+extern "C" {
+  int initializeUserPMDB_C(void) {
+    return initializeUserPMDB();
+  }
+}

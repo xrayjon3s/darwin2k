@@ -1,3 +1,6 @@
+- Changed dynamic library stuff to use dlopen().  Multiple libraries may
+  now be loaded at runtime.  Woo!
+
 0.82.8 - December 19, 2000
 ==========================
 - Fixed bug in tether code

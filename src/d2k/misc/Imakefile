@@ -99,9 +99,10 @@ vxMips_LIB_PATH =
 ##############################################################################
 #define None /**/
 
-LIBOBJS = globals
+LIBOBJS = globals dynamicLibs
 
 InstallInclude(globals)
+InstallInclude(dynamicLibs)
 
 InstallLibrary(d2kmisc,LIBOBJS,lin)
 InstallLibrary(d2kmisc,LIBOBJS,irix53)

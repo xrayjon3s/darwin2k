@@ -124,3 +124,5 @@ int initializeUserPMDB(void) {
   ADD_DB_TYPE(module, walkerGripper, NULL);
   return 1;
 }
+
+MAKE_C_DB_COVER(PM);

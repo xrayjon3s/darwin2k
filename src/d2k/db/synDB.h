@@ -99,7 +99,7 @@ typedef int (*dbInitFunc)(void);
 
 // adds core DB types and sets up the DB.  calls initFunc after
 // initializing class lists, but before calling synDB::initTypes
-int initializeDB(dbInitFunc initFunc);
+int initializeDB(dbInitFunc initFunc = NULL);
 
 // initializeUserEvalDB is called by initializeEvalDB() [evconfig.cxx]
 // initializeUserPMDB is called by main() [pmmain.cxx]

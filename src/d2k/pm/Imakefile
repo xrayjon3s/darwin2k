@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.19 2000/12/09 20:21:27 xrayjones Exp $
+# $Id: Imakefile,v 1.20 2000/12/20 04:20:34 xrayjones Exp $
 ##############################################################################
 
 #include <host.def>
@@ -217,18 +217,18 @@ S_LIBS = eval\
 
 STDLIBS = ddmisc\
 	d2kmisc\
-	synPM\
 	rtc\
 	m\
+	dl\
 	forms\
 	X11
 
 S_STD_LIBS = \
 	ddmisc\
 	d2kmisc\
-	synEval\
 	rapid\
 	m\
+	dl\
 	forms\
 	X11
 

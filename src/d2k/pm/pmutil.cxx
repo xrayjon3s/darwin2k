@@ -958,8 +958,6 @@ int initializePMDB(void) {
   ADD_DB_TYPE(pmComponent, endPointFilter, NULL);
   ADD_DB_TYPE(pmComponent, moduleRedundancyFilter, NULL); 
 
-  retval &= initializeUserPMDB();
-  
   if (!retval) {
     logError("initializePMDB");
     logPrintf("  initializeUserPMDB returned 0.\n");

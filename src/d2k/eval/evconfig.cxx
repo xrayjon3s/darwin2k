@@ -111,10 +111,12 @@ int initializeEvalDB(void) {
   // user objects
   //////////////////////////////////////////////////////////////////////
 
+#if 0
   if (!(retval &= initializeUserEvalDB())) {
     logError("initializeEvalDB");
     logPrintf("  initializeUserEvalDB failed.\n");
   }
+#endif
 
   return retval;
 }

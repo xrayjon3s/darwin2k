@@ -56,8 +56,6 @@ Darwin2K, you will need a few other packages:
 - Either OpenGL, MesaGL, or OpenInventor 
 - Xforms (0.88 or newer, to be safe; doesn't work w/ 0.81 anyway)
 - RTC (Real-Time Communications, an IPC library)
-- lex and yacc (or equivalent, e.g. flex & bison; most unix systems should
-  have these) 
 
 Some of the Darwin2K binaries are standalone programs and thus do not need
 RTC.  You'll only need RTC if you're going to do automated synthesis, and not
