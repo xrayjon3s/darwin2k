@@ -15,7 +15,7 @@
 #include <darwin2k/dynoUser.h>
 #include <darwin2k/globals.h>
 #include <darwin2k/configuration.h>
-#include <darwin2k/metric.h>
+#include <darwin2k/metrics.h>
 
 #include "@modname@Modules.h"
 
