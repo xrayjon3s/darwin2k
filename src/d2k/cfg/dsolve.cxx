@@ -98,6 +98,9 @@ int donlpSolver::composeMatrices(const vector &TmV) {
     Fd = matrix::identity(n);
   }
 
+  dlpf.resize(nf);
+
+  // compute indices, etc for inequality & equality equations
   ni = ne = 0;
   
   c = 0;
@@ -128,6 +131,19 @@ int donlpSolver::composeMatrices(const vector &TmV) {
     }
     for (j = 0; j < cc->ni(); j++) {
       constraintFromGIndex[cc->iindex + j] = cc;
+    }
+  }
+
+  // copy previous forces into initial guess
+  for (i = 0; i < constraints.n; i++) {
+    constraint *cc = getConstraint(i);
+    if (IS_OF_TYPE(cc, frictionContact, 1) && 
+	((frictionContact *)cc)->sliding) {
+      // we don't include the frictional components in fd, when
+      // cc is sliding, so don't count them here
+      dlpf(cc->fdindex) = cc->prevF(0);
+    } else {
+      dlpf.setSlice(cc->prevF, cc->fdindex);
     }
   }
 

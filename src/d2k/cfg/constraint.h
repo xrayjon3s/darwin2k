@@ -312,6 +312,21 @@ public:
   //////////////////////////////////////////////////////////////////////
   virtual void computeIneqGrad(vector &a, vector &f, matrix &A,
 			       int iidx, double *grad) = 0;
+
+  //////////////////////////////////////////////////////////////////////
+  // int eqAffine(int eidx)
+  //   indicates whether the specified equality constraint is
+  //   affine (i.e. has constant gradient)
+  //////////////////////////////////////////////////////////////////////
+  virtual int eqAffine(int eidx) { return 0; }
+
+  //////////////////////////////////////////////////////////////////////
+  // int ineqAffine(int iidx)
+  //   indicates whether the specified inequality constraint is
+  //   affine (i.e. has constant gradient)
+  //////////////////////////////////////////////////////////////////////
+  virtual int ineqAffine(int iidx) { return 0; }
+
 };
 
 
@@ -433,6 +448,8 @@ public:
     logError("bconstraint::computeIneqGrad");
     logPrintf("  This method should not be called for %s!\n", className());
   }
+
+  int eqAffine(int eidx) { return 1; }
 };
 
 
@@ -605,6 +622,8 @@ public:
 		       int iidx, double *grad) {
     A.getRow(findex+iidx, grad);
   }
+
+  int ineqAffine(int iidx) { return 1; }
 };
 
 
@@ -664,6 +683,8 @@ public:
 		       int iidx, double *grad) {
     A.getRow(findex+iidx, grad);
   }
+
+  int ineqAffine(int idx) { return idx == 0; }
 };
 
 

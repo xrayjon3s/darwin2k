@@ -66,18 +66,32 @@ void setup0(void) {
   tau0 = 0.1;
   del0 = 0.1;
 
+  analyt = TRUE;
+  cold = TRUE;
   nreset = 2*n;
+
   strcpy(name, "dsolve");
 
-  analyt = TRUE;
+  // copy initial guess
+  bcopy(ds->dlpf.elem(), x+1, n*sizeof(double));
 
-  epsdif = 1e-8;
-
-  //FIX THESE
-  for (i = 0; i < nh+ng; i++) {
+  for (i = 0; i < nh+ng+1; i++) {
     gunit[1][i] = -1;
     gunit[2][i] = 0;
     gunit[3][i] = 0;
+  }
+
+  gconst[0] = 0; // objective does not have constant gradient
+  for (i = 0; i < ds->constraints.n; i++) {
+    constraint *c = ds->getConstraint(i);
+    int j;
+
+    for (j = 0; j < c->ne(); j++) {
+      gconst[c->eindex+j+1] = c->eqAffine(j);
+    }
+    for (j = 0; j < c->ni(); j++) {
+      gconst[nh+c->iindex+j+1] = c->ineqAffine(j);
+    }
   }
   grad.resize(n);
 }
