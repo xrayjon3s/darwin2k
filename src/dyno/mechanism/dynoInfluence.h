@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoInfluence.h,v 1.18 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: dynoInfluence.h,v 1.19 2002/01/25 20:05:49 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoInfluence.h,v $
+//   Revision 1.19  2002/01/25 20:05:49  xrayjones
+//   contact stuff
+//
 //   Revision 1.18  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -272,6 +275,9 @@ class compliantContactForce : public dynoInfluence {
   /// the link acted on by the influence
   link *l;
 
+  /// the second link acted on by the influence (or null)
+  link *l2;
+
   /// the part on the link to which the force is applied
   part *p;
   
@@ -301,20 +307,20 @@ class compliantContactForce : public dynoInfluence {
 
 
   /// constructor
-  compliantContactForce(link *L, const triple &bodyPoint, 
+  compliantContactForce(link *L, link *L2, const triple &bodyPoint, 
 			const triple &WorldPt, const triple &Nworld,
 			double Kp, double Kv,
 			part *P = NULL) {
-    l = L; bodyPt = bodyPoint; worldPt = WorldPt, n = Nworld;
+    l = L; l2 = L2; bodyPt = bodyPoint; worldPt = WorldPt, n = Nworld;
     kp = Kp; kv = Kv;
     muS = muD = 1.0; vtol = 1e-4;
     p = P;
   }
 
-  int updateContact(link *L, const triple &bodyPoint, 
+  int updateContact(link *L, link *L2, const triple &bodyPoint, 
 		    const triple &WorldPt, const triple &Nworld,
 		    double Kp, double Kv) {
-    l = L; bodyPt = bodyPoint; worldPt = WorldPt, n = Nworld;
+    l = L; l2 = L2; bodyPt = bodyPoint; worldPt = WorldPt, n = Nworld;
     kp = Kp; kv = Kv;
     return 1;
   }

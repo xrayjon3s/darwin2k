@@ -1,9 +1,8 @@
-double endTime = 10;
-int whichTest = 3;
-int computeConnectionForces = 1;
+double endTime = 10.0;
+int whichTest = 4;
 
 double dt = 0.03;
-int testSize = 2;
+int testSize = 4;
 int useDisplay = 1;
 int solverVerboseLevel = 0;
 int dsVerboseLevel = 0;
@@ -20,21 +19,20 @@ int patchBreakpoint = -2293;
 int freeBase = 0;
 double gravityX = 0;
 double gravityY = 0;
-double gravityZ = -1;
+double gravityZ = -9.8;
 
-double initQR = 0.7071;
-double initQI = 0.7071;
+double initQR = 0.8;
+double initQI = 0.5;
 double initQJ = 0;
-double initQK = 0;
+double initQK = 0.5;
 
+double initPosX = -0.2;
+double initPosY = 0.3;
+double initPosZ = 1.5;
 
-double initPosX = 0;
-double initPosY = 0;
-double initPosZ = 0;
-
-double viscousFriction = -10;
-double dryFriction = -10;
-double inertia = -2;
+double viscousFriction = 2;
+double dryFriction = 2;
+double inertia = 1;
 
 int addTimer = 0;
 int printState = 0;
@@ -58,16 +56,6 @@ double restLength = 2;
 double kp = 300;
 double kv = 100;
 
-#dynamicSystem
-double maxDt = 0.03;
-char solverContext[80] = "rungeKutta4";
-
-#rungeKutta4
-double tol = 1e-5;
-double minDt = 1e-5;
-double maxDt = 0.01;
-int maxSteps = 20;
-
 #dynoGLDisplay
 int drawWorldAxes = 1;
 int verboseLevel = 1;
@@ -86,3 +74,8 @@ double fov = 70.0;
 double backgroundR = 0.0;
 double backgroundG = 0.0;
 double backgroundB = 0.0;
+
+#dynamicSystem
+int verboseLevel = 0;
+
+

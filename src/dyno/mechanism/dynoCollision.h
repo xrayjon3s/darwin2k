@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoCollision.h,v 1.30 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: dynoCollision.h,v 1.31 2002/01/25 20:05:49 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoCollision.h,v $
+//   Revision 1.31  2002/01/25 20:05:49  xrayjones
+//   contact stuff
+//
 //   Revision 1.30  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -701,13 +704,18 @@ public:
   /// the link acted on by the contact
   link *l;
 
-  /// the point of contact on the link, in world coordinates
+  /// the second link acted on by the contact, or NULL if a fixed object
+  link *l2;
+
+  /** the point of contact on the link, in world coordinates; or the
+   * point of contact on the second link, in the second link's coordinates
+   */
   triple xcontact;
 
   /// the point of contact on the link, in link coordinates
   triple xlink;
 
-  /// the point of contact on the other objed, in world coordinates
+  /// the point of contact on the other object or link, in world coordinates
   triple xworld;
 
   /// the contact normal, in world coordinates

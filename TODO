@@ -1,7 +1,7 @@
 - Integrate LAPACK SVD code
 - add #include capability for p-files
 - general-purpose collision stuff
-  - multi-link contacts  
+  - correctly implement multi-link contacts w/ 2 objectCBs
   - change dynoCollisionDetector & link classes to remove link::cdb and
     use a hash instead.  Need multiple cdb's for each link in some cases
     (e.g. computing contacts for toolModule portion of a link, but just 

@@ -175,11 +175,18 @@ int dampedSpring::apply(void) {
 //////////////////////////////////////////////////////////////////////
 
 int compliantContactForce::apply(void) {
+  triple pt2 = worldPt;
   triple t = l->T(bodyPt);
-  double disp = (t - worldPt)*n;
+  
+  if (l2) pt2 = l2->T(worldPt);
+
+  double disp = (t - pt2)*n;
   double f = (-kp)*disp;
   //triple vc = l->Tdot(worldPt);
   triple vc = l->Tdot(bodyPt);
+  if (l2) {
+    vc -= l2->Tdot(worldPt);
+  }
   double v = vc * n;
   triple vp = vc - v*n;
   double kvLim = v < 0 ? fabs(f) : 0.1*fabs(f);
@@ -209,11 +216,16 @@ int compliantContactForce::apply(void) {
   }
 
   l->addForce(f*n, p);
-  l->addForce(fp, worldPt, p);
+  l->addForce(fp, pt2, p);
+
+  if (l2) {
+    l2->addForce(-f*n, p);
+    l2->addForce(-fp, pt2, p);
+  }
 
   if (verboseLevel >= SO_DEBUG) {
     PRINT_TRIPLE(t);
-    PRINT_TRIPLE(worldPt);
+    PRINT_TRIPLE(pt2);
     logPrintf("disp: %.3f  v: %.3f  f: %.3f kvLim: %.3f kp: %.3f kv: %.3f\n", 
 	      disp, v, f, kvLim, kp, kv);
     PRINT_TRIPLE(n);

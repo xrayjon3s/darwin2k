@@ -147,7 +147,6 @@ int test3(void) {
     */
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
-    m->root->x -= m->getJoint(0)->origin;
     m->setPoseFromJoints();
     setInertia(m);
 

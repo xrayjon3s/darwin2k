@@ -355,7 +355,9 @@ int dynoContactor::computeContacts(int shortCircuit) {
 
       cdRecord *cdr = (cdRecord *)(cdoi->o1->userData);
       cdRecord *cdr2 = (cdRecord *)(cdoi->o2->userData);
-      if (!cdr->l) {
+      if (!cdr->l || (cdr2->l && 
+		      ((cdr2->type & SPHERE) ||
+		       (cdr2->type & CYLINDER)))) {
 	cdr2 = cdr;
 	cdr = (cdRecord *)(cdoi->o2->userData);
 	if (!cdr->l) {
@@ -366,14 +368,13 @@ int dynoContactor::computeContacts(int shortCircuit) {
 	}
       }
 	
-      switch(cdr->type) {
-      case OBSTACLE:
+      if (cdr->type == OBSTACLE) {
 	logError("dynoContactor::computeContacts");
 	logPrintf("  invalid type OBSTACLE for link!\n");
 	retval = 0;
 	break;
-
-      case DETECT_ONLY:
+      } else if (cdr->type == DETECT_ONLY ||
+	  cdr2->type == DETECT_ONLY) {
 	if (verboseLevel >= SO_INFO) {
 	  logPrintf("detected collision\n");
 	  fflush(logFP);
@@ -381,27 +382,30 @@ int dynoContactor::computeContacts(int shortCircuit) {
 	if (cdr->contactCB) {
 	  retval &= (*cdr->contactCB)(cdr->contactCBdata, cdoi);
 	}
+	if (cdr2->contactCB) {
+	  retval &= (*cdr2->contactCB)(cdr2->contactCBdata, cdoi);
+	}
 	break;
-
-
-      case USER:
+      } else if (cdr->type == USER || cdr2->type == USER) {
 	if (cdr->contactCB) {
 	  retval &= (*cdr->contactCB)(cdr->contactCBdata, cdoi);
-	} else {
+	} 
+	if (cdr2->contactCB) {
+	  retval &= (*cdr2->contactCB)(cdr2->contactCBdata, cdoi);
+	}
+	if (!cdr->contactCB && !cdr2->contactCB) {
 	  logError("dynoContactor::computeContacts");
 	  logPrintf("  no callback function specified for USER contact\n");
 	  retval = 0;
 	}
 	break;
-
-      case COMPLIANT:
-      case FRICTIONLESS:
-      case POINT:
-      case SPHERE:
-      case CYLINDER:
-
+      } else {
 	if (cdr->type & CYLINDER) {
 	  dynoWheelInfo *winfo = (dynoWheelInfo *)(cdr->contactCBdata);
+	  winfo->update();
+	  patches = computeWheelContacts(winfo, cdoi);
+	} else if (cdr2->l && (cdr2->type & CYLINDER)) {
+	  dynoWheelInfo *winfo = (dynoWheelInfo *)(cdr2->contactCBdata);
 	  winfo->update();
 	  patches = computeWheelContacts(winfo, cdoi);
 	} else {
@@ -410,7 +414,8 @@ int dynoContactor::computeContacts(int shortCircuit) {
 
 	for (j = 0; j < patches->n; j++) {
 	  contactPatch *patch = (contactPatch *)(patches->list[j]);
-	  if (shortCircuit && !(cdr->type & COMPLIANT) &&
+	  if (shortCircuit && 
+	      !(cdr->type & COMPLIANT) && !(cdr2->type & COMPLIANT) &&
 	      patch->depth > tol) {
 	    if (verboseLevel >= SO_DEBUG) {
 	      logPrintf("dynoContactor: depth > tol; returning early\n");
@@ -431,7 +436,6 @@ int dynoContactor::computeContacts(int shortCircuit) {
 	  if (dc) newContacts.addPtr(dc);
 	}
 	delete patches;
-	break;
       }
     }
 
@@ -455,13 +459,18 @@ dynoContact *dynoContactor::newContact(cdRecord *cdrLink, cdRecord *cdrOther,
 				       contactPatch *patch) {
   dynoContact *dc = new dynoContact;
   
-  if (cdrOther->l) {
-    logWarning("dynoContactor::newContact");
-    logPrintf("  multi-link contacts not yet supported\n");
-    return NULL;
-  }
   dc->l = cdrLink->l;
-  dc->xcontact = patch->pt + patch->depth*patch->n;
+  dc->l2 = NULL;
+
+  if (cdrOther->l) {
+    dc->l2 = cdrOther->l;
+  }
+
+  if (dc->l2) {
+    dc->xcontact = dc->l2->Tinv(patch->pt + patch->depth*patch->n);
+  } else {
+    dc->xcontact = patch->pt + patch->depth*patch->n;
+  }
   dc->xlink = cdrLink->l->Tinv(patch->pt);
   dc->xworld = patch->pt;
   dc->xdisp = dc->xcontact - dc->xworld;
@@ -472,8 +481,13 @@ dynoContact *dynoContactor::newContact(cdRecord *cdrLink, cdRecord *cdrOther,
   dc->patch = patch;
   dc->cdr1 = cdrLink;
   dc->cdr2 = cdrOther;
-  dc->objectCB = cdrLink->objectCB;
-  dc->objectCBdata = cdrLink->objectCBdata;
+  if (cdrLink->objectCB) {
+    dc->objectCB = cdrLink->objectCB;
+    dc->objectCBdata = cdrLink->objectCBdata;
+  } else if (cdrOther->l && cdrOther->objectCB) {
+    dc->objectCB = cdrOther->objectCB;
+    dc->objectCBdata = cdrOther->objectCBdata;
+  }
 
   return dc;
 }
@@ -502,9 +516,10 @@ int dynoContactor::makeContact(dynoContact *dc) {
     //###########################
     // compliant contact
     //###########################
-    compliantContactForce *inf = 
-      new compliantContactForce(dc->l, dc->xlink, dc->xcontact, dc->n,
-				dc->cdr1->kp, dc->cdr1->kv);
+    compliantContactForce *inf;
+    inf = new compliantContactForce(dc->l, dc->l2, dc->xlink, 
+				    dc->xcontact, dc->n,
+				    dc->cdr1->kp, dc->cdr1->kv);
     inf->muS = dc->cdr1->muS * dc->cdr2->muS;
     inf->muD = dc->cdr1->muD * dc->cdr2->muD;
     inf->verboseLevel = verboseLevel;
@@ -516,7 +531,12 @@ int dynoContactor::makeContact(dynoContact *dc) {
     //###########################
     // frictionless contact
     //###########################
-    cc = new contactConstraint(dc->l, dc->xlink, dc->xcontact, dc->n, tol);
+    if (dc->l2) {
+      cc = new contactConstraint(dc->l, dc->l2, 
+				 dc->xlink, dc->xcontact, dc->n, tol);
+    } else {
+      cc = new contactConstraint(dc->l, dc->xlink, dc->xcontact, dc->n, tol);
+    }
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("dynoContactor::makeContact: adding contactConstraint %p\n", 
 		cc);
@@ -543,7 +563,12 @@ int dynoContactor::makeContact(dynoContact *dc) {
     // frictional contact
     //###########################
     frictionContact *fc;
-    fc = new frictionContact(dc->l, dc->xlink, dc->xcontact, dc->n, tol);
+    if (dc->l2) {
+      fc = new frictionContact(dc->l, dc->l2,
+			       dc->xlink, dc->xcontact, dc->n, tol);
+    } else {
+      fc = new frictionContact(dc->l, dc->xlink, dc->xcontact, dc->n, tol);
+    }
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("dynoContactor::makeContact: adding frictionContact %p\n", 
 		fc);
@@ -745,13 +770,14 @@ int dynoContactor::findExistingContact(dynoContact *dc) {
 
     compliantContactForce *f = ((compliantContactForce *)(oldc->contactObj));
     f->active = 1;
-    f->updateContact(dc->l, dc->xlink, dc->xcontact, dc->n, 
+    f->updateContact(dc->l, dc->l2, dc->xlink, dc->xcontact, dc->n, 
 		     dc->cdr1->kp, dc->cdr1->kv);
   } else if (IS_OF_TYPE(oldc->contactObj, constraint, 1)) {
     ((constraint *)(oldc->contactObj))->active = 1;
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("  set constraint %p->active to 1.\n", oldc->contactObj);
-      logPrintf("  findex = %d\n", ((constraint *)(oldc->contactObj))->index());
+      logPrintf("  findex = %d\n", 
+		((constraint *)(oldc->contactObj))->index());
     }
 
     if (IS_OF_TYPE(oldc->contactObj, rollingContact, 1)) {

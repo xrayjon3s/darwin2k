@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoConstraint.h,v 1.39 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: dynoConstraint.h,v 1.40 2002/01/25 20:05:49 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoConstraint.h,v $
+//   Revision 1.40  2002/01/25 20:05:49  xrayjones
+//   contact stuff
+//
 //   Revision 1.39  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -1014,12 +1017,21 @@ class contactConstraint : public uconstraint {
   ~contactConstraint(void);
 public:
   link *l;                  
+  link *l2;
   part *p;
-  triple xlink, xworld;     // link and world coords of contact point
-  triple cworld;            // contact point of external object
+  part *p2;
+  triple xlink;
+  triple xworld;            // link and world coords of contact point
+  triple xworld2;           // link and world coords of contact point, link 2
+
+  // contact point of external object.  also used as xlink2
+  triple cworld;            
   triple n, tx, ty;         // coord basis at contact point
   triple pc;                // vector from com to contact point
+  triple pc2;               // vector from com to contact point, link 2
   triple centripetalAcc;    // not used--for now
+  triple centripetalAcc2;   // not used--for now
+  svTripleResult *acc;      // 3D acceleration
   svScalarResult *accn;     // s-val eqn for normal acceleration at contact
   double tol;
 
@@ -1028,7 +1040,10 @@ public:
   
   /// constructor
   contactConstraint(void) { 
-    mech = NULL; l = NULL; tol = 1e-3; 
+    mech = NULL; l = l2 = NULL; tol = 1e-3; 
+    p = p2 = NULL;
+    acc = NULL;
+    accn = NULL;
     kp = 8; kv = 5;
   }
 
@@ -1047,9 +1062,26 @@ public:
 		    double tol,
 		    part *P = NULL);
 
+  /** constructor.  l is the first link acted on by the contact, l2 is
+   * the second.  xlink is the world-space location of contact point on 
+   * link l and xlink2 is the world-space location of the contact point on 
+   * link l2.  n is the surface normal at cworld and points outward from
+   * l2 towards l1.  tol is the tolerance on interpenetration
+   * for the contact.  Ideally xlink and xlink2 are the same; however, since
+   * there is a depth tolerance involved, some interpenetration always 
+   * occurs.  The difference is used to compute the amount of constraint 
+   * violation and corrective acceleration. */
+  contactConstraint(link *L, link *L2,
+		    const triple &xlink1, const triple &xlink2,
+		    const triple &n,
+		    double tol,
+		    part *P = NULL, part *P2 = NULL);
+
   /** updates constants used in the constraint equations.  This should
    * be called when using persistent contacts to update the constraint
-   * for changing conditions. */
+   * for changing conditions. In the case of two-link contact, cworld
+   * should be the world-space location of the contact point on the
+   * second link. */
   virtual int updateConstants(const triple &xlink, const triple &cworld,
 			      const triple &n, double tol);
 
@@ -1099,7 +1131,7 @@ public:
  * For dynamic friction, the last two conditions above are replaced by:
  * <pre>
  4.  fx = -fn*muD*vx/sqrt(vx+vy) 
- 5.  fy = -fn*muD*vy/sqrt(vx+vy) 
+` 5.  fy = -fn*muD*vy/sqrt(vx+vy) 
  </pre>
  * These two conditions ensure that the frictional force has magnitude
  * muD*fn and is directly opposed to the tangential velocity.
@@ -1119,7 +1151,6 @@ public:
   int sliding;                 // 1 if tangential velocity > thresh
   svScalarResult *accx;        // acceleration in tx direction
   svScalarResult *accy;        // acceleration in ty direction
-  svTripleResult *acc;         // 3D acceleration
   
 
   MAKE_COVER_FUNCTIONS(frictionContact);
@@ -1141,6 +1172,21 @@ public:
 		  const triple &xlink, const triple &cworld,
 		  const triple &n, double tol,
 		  part *p = NULL);
+
+  // FINISH
+  /** constructor.  l is the link acted on by the contact.  xlink is
+   * the world-space location of contact point on the link and cworld
+   * is the world-space location of the contact point on the fixed
+   * surface.  n is the surface normal at cworld and points outward
+   * from the fixed surface.  tol is the tolerance on interpenetration
+   * for the contact.  Ideally xlink and cworld are the same; however, since
+   * there is a depth tolerance involved, some interpenetration always 
+   * occurs.  cworld is thus used to compute the amount of constraint 
+   * violation and corrective acceleration. */
+  frictionContact(link *l, link *l2,
+		  const triple &xlink, const triple &xlink2,
+		  const triple &n, double tol,
+		  part *p = NULL, part *p2 = NULL);
 
 
   inline virtual int normalForceidx(int i) const { return findex; }
@@ -1208,6 +1254,16 @@ public:
 		 const triple &rotCenter, const triple &rotOmega,
 		 double tol,
 		 part *P = NULL);
+
+  /** constructor.  arguments are the same as those for the frictionContact
+   * constructor with the addition of rotCenter and rotOmega, the
+   * world-space rotation center and wheel angular velocity vector */
+  rollingContact(link *l, link *l2,
+		 const triple &xlink, const triple &xlink2,
+		 const triple &n, 
+		 const triple &rotCenter, const triple &rotOmega,
+		 double tol,
+		 part *P = NULL, part *P2 = NULL);
 
   /** updates constants used in the constraint equations.  This should
    * be called when using persistent contacts to update the constraint

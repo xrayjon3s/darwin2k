@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: constraint.cxx,v 1.58 2001/12/05 16:15:21 xrayjones Exp $
+// $Id: constraint.cxx,v 1.59 2002/01/25 20:05:49 xrayjones Exp $
 //
 // Change History:
 //   $Log: constraint.cxx,v $
+//   Revision 1.59  2002/01/25 20:05:49  xrayjones
+//   contact stuff
+//
 //   Revision 1.58  2001/12/05 16:15:21  xrayjones
 //   Adding Log tag
 //
@@ -2031,8 +2034,35 @@ contactConstraint::contactConstraint(link *L, const triple &Xlink,
   kp = 8; kv = 5;
 }
 
-int contactConstraint::updateConstants(const triple &Xlink, const triple &Cworld,
-				    const triple &N, double Tol) {
+contactConstraint::contactConstraint(link *L, link *L2,
+				     const triple &Xlink, 
+				     const triple &Xlink2, 
+				     const triple &N,
+				     double Tol,
+				     part *P, part *P2) {
+  l = L;
+  l2 = L2;
+  p = P;
+  p = P2;
+  updateConstants(Xlink, Xlink2, N, Tol);
+
+  mech = l->mech;
+  C.resize(1);
+  Cdot.resize(1);
+  C = 0;
+  Cdot = 0;
+  setDynamicValues();
+
+  resizeJacobian();
+  acc = NULL;
+  accn = NULL;
+
+  kp = 8; kv = 5;
+}
+
+int contactConstraint::updateConstants(const triple &Xlink, 
+				       const triple &Cworld,
+				       const triple &N, double Tol) {
   xlink = Xlink;
   cworld = Cworld;
   n = N;
@@ -2076,12 +2106,17 @@ const double *contactConstraint::getCoefficients(int whichDof) const {
 int contactConstraint::eval(int onlyConst) {
   accn->eval(onlyConst);
   if (!onlyConst) computeJacobian();
-  C(0) = (xworld-cworld)*n;
+  if (l2) {
+    C(0) = (xworld-xworld2)*n;
+  } else {
+    C(0) = (xworld-cworld)*n;
+  }
   Cdot = Jc*(*mech->systemVel);
   // if (C(0) <= 0) active = 1; // this should be set by creator
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("%s %p: c = %g cdot = %g\n", className(), this, C(0), Cdot(0));
     PRINT_TRIPLE(xworld);
+    if (l2) PRINT_TRIPLE(xworld2);
     PRINT_TRIPLE(cworld);
     PRINT_TRIPLE(n);
   }
@@ -2097,20 +2132,34 @@ int contactConstraint::eval(int onlyConst) {
 //
 //////////////////////////////////////////////////////////////////////
 int contactConstraint::createConstraintEquations(void) {
+  acc = new svTripleResult(mech->systemDOFs + 1);
   accn = new svScalarResult(mech->systemDOFs + 1);
+  acc->ref();
   accn->ref();
 
-  // acceleration of the contact point =
-  // vcDot + dot(cross(omegaDot, pc), n)
-  // I forget why crossProdN is left out--maybe because it only depends
-  // on velocities? I think it's mentioned in Baraff's SIGGRAPH 94 paper
-  *accn = (*l->vcDotS + (*l->omegaDotS ^ pc) 
-	   + centripetalAcc) * n;
+  if (l2) {
+    // acceleration of the contact point =
+    // vcDot + dot(cross(omegaDot, pc), n)
+    *acc = (*l->vcDotS + centripetalAcc);
+    *acc += (*l->omegaDotS ^ pc);
+    *acc -= *l2->vcDotS;
+    *acc -= (*l2->omegaDotS ^ pc2);
+  } else {
+    // acceleration of the contact point =
+    // vcDot + dot(cross(omegaDot, pc), n)
+    // I forget why crossProdN is left out--maybe because it only depends
+    // on velocities? I think it's mentioned in Baraff's SIGGRAPH 94 paper
+    *acc = *l->vcDotS + centripetalAcc;
+    *acc += (*l->omegaDotS ^ pc);
+  }
+  *accn = *acc * n;
   return 1;
 }
 
 int contactConstraint::deleteConstraintEquations(void) {
+  if (acc) acc->unref();
   if (accn) accn->unref();
+  acc = NULL;
   accn = NULL;
   return 1;
 }
@@ -2119,8 +2168,12 @@ int contactConstraint::setDynamicValues(void) {
   xworld = l->T(xlink);
   if (verboseLevel >= SO_DEBUG) PRINT_TRIPLE(xworld);
   pc = xworld - l->x;
-  centripetalAcc = 
-    (l->omega ^ (l->omega ^ pc));
+  centripetalAcc = (l->omega ^ (l->omega ^ pc));
+  if (l2) {
+    xworld2 = l2->T(cworld);
+    pc2 = xworld2 - l2->x;
+    centripetalAcc -= (l2->omega ^ (l2->omega ^ pc));
+  }
   jdirty = 1;
   return 1;
 }
@@ -2139,6 +2192,7 @@ int contactConstraint::updateFlags(void) {
 
 int contactConstraint::resize(int newSize) {
   accn->resize(newSize+1);
+  acc->resize(newSize+1);
   return 1;
 }
 
@@ -2148,7 +2202,12 @@ int contactConstraint::correctDrift(int i) const {
 }
 
 int contactConstraint::violated(void) {
-  double val = (xworld-cworld)*n;
+  double val;
+  if (l2) {
+    val = (xworld-xworld2)*n;
+  } else {
+    val = (xworld-cworld)*n;
+  }
   if (val > tol) return 1;
   if (val < -tol) return -1;
   return 0;
@@ -2157,7 +2216,8 @@ int contactConstraint::violated(void) {
 const linkForceRecord *contactConstraint::getForces(void) {
   if (!frec) {
     frec = new linkForceRecord;
-    frec->next = NULL;
+    if (l2) frec->next = new linkForceRecord;
+    else frec->next = NULL;
   }
   frec->l = l;
   frec->p = p;
@@ -2169,12 +2229,22 @@ const linkForceRecord *contactConstraint::getForces(void) {
     frec->f = 0;
     frec->n = 0;
     frec->pt = l->x;
+    if (l2) {
+      frec->next->f = 0;
+      frec->next->n = 0;
+      frec->next->pt = l2->x;
+    }
   } else {
     frec->f = m->cs->f(findex)*n;
     frec->pt = xworld;
     frec->n = 0;
+    if (l2) {
+      frec->next->f = -m->cs->f(findex)*n;
+      frec->next->pt = xworld2;
+      frec->next->n = 0;
+    }
   }
-  // FINISH
+
   return frec;
 }
 
@@ -2207,6 +2277,25 @@ frictionContact::frictionContact(link *L, const triple &Xlink,
 				 const triple &Cworld, const triple &N,
 				 double Tol, part *P) :
   contactConstraint(L, Xlink, Cworld, N, Tol, P) 
+{
+  C.resize(3);
+  Cdot.resize(3);
+  C = 0;
+  Cdot = 0;
+  dx = dy = 0;
+  dirInitialized = 0;
+  muS = muD = 0;
+  resizeJacobian();
+  acc = NULL;
+  accn = NULL;
+  accx = NULL;
+  accy = NULL;
+}
+
+frictionContact::frictionContact(link *L, link *L2, const triple &Xlink, 
+				 const triple &Xlink2, const triple &N,
+				 double Tol, part *P, part *P2) :
+  contactConstraint(L, L2, Xlink, Xlink2, N, Tol, P, P2) 
 {
   C.resize(3);
   Cdot.resize(3);
@@ -2307,7 +2396,11 @@ int frictionContact::eval(int onlyConst) {
     PRINT_VECTOR(Cdot);
     if (sliding) logPrintf("---sliding---  dx = %.3f dy = %.3f\n", dx, dy);
     PRINT_TRIPLE(xworld);
-    PRINT_TRIPLE(cworld);
+    if (l2) {
+      PRINT_TRIPLE(xworld2);
+    } else {
+      PRINT_TRIPLE(cworld);
+    }
     PRINT_TRIPLE(n);
   }
   return 1;
@@ -2330,7 +2423,10 @@ int frictionContact::createConstraintEquations(void) {
   accy->ref();
   accn->ref();
 
-  *acc = *l->vcDotS + (*l->omegaDotS ^ pc) + centripetalAcc;
+  *acc = *l->vcDotS + centripetalAcc;
+  *acc += (*l->omegaDotS ^ pc);
+  *acc -= *l2->vcDotS;
+  *acc -= (*l2->omegaDotS ^ pc2);
   *accx = (*acc * tx);
   *accy = (*acc * ty);
   *accn = (*acc * n);
@@ -2356,6 +2452,12 @@ int frictionContact::setDynamicValues(void) {
   if (verboseLevel >= SO_DEBUG) PRINT_TRIPLE(xworld);
   pc = xworld - l->x;
   centripetalAcc = l->omega ^ (l->omega ^ pc);
+  if (l2) {
+    xworld2 = l2->T(cworld);
+    pc2 = xworld2 - l2->x;
+    centripetalAcc -= l2->omega ^ (l2->omega ^ pc2);
+    
+  }
   
   jdirty = 1;
   return 1;
@@ -2714,6 +2816,18 @@ rollingContact::rollingContact(link *L,
 			       const triple &RotCenter, const triple &RotOmega,
 			       double Tol, part *P) :
   frictionContact(L, Xlink, Cworld, N, Tol, P)
+{
+  rotCenter = RotCenter;
+  rotOmega = RotOmega;
+  cDotTol = 1e-3;
+}
+
+rollingContact::rollingContact(link *L, link *L2,
+			       const triple &Xlink, const triple &Xlink2,
+			       const triple &N, 
+			       const triple &RotCenter, const triple &RotOmega,
+			       double Tol, part *P, part *P2) :
+  frictionContact(L, L2, Xlink, Xlink2, N, Tol, P, P2)
 {
   rotCenter = RotCenter;
   rotOmega = RotOmega;
