@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: slices.cxx,v 1.6 2002/02/28 00:02:32 xrayjones Exp $
+//   $Id: slices.cxx,v 1.7 2002/03/08 03:17:15 xrayjones Exp $
 //
 // Change history:
 //   $Log: slices.cxx,v $
+//   Revision 1.7  2002/03/08 03:17:15  xrayjones
+//   Featherstone stuff
+//
 //   Revision 1.6  2002/02/28 00:02:32  xrayjones
 //   Fixed bug in slice operators
 //
@@ -45,7 +48,7 @@
 #include <dynoLocal.h>
 #include <slices.h>
 
-#define SPARSE_DEBUG 1
+#define SPARSE_DEBUG 0
 
 ptrHash matrixSlice::freeHash(255);
 int matrixSlice::maxSlices = 0;
@@ -195,7 +198,7 @@ inline void mmultC6(matrix &result, matrix &m1, matrix &m2) {
   o3 = o2 + o1;
   o4 = o3 + o1;
   o5 = o4 + o1;
-#if SPARSE_CHECKS
+#if SPARSE_DEBUG
   if (result.ncols() != m2.ncols) {
     logError("mmultC6");
     logPrintf("  bad result size: %d x %d (should be %d x %d)\n",
@@ -233,7 +236,7 @@ inline void mmultAccumC6(matrix &result, matrix &m1, matrix &m2) {
   o3 = o2 + o1;
   o4 = o3 + o1;
   o5 = o4 + o1;
-#if SPARSE_CHECKS
+#if SPARSE_DEBUG
   if (result.ncols() != m2.ncols) {
     logError("mmultC6");
     logPrintf("  bad result size: %d x %d (should be %d x %d)\n",
@@ -259,8 +262,6 @@ inline void mmultAccumC6(matrix &result, matrix &m1, matrix &m2) {
 
 int sparseColMatrix::addSlice(matrixSlice *slice) {
   if (!tail) {
-    logPrintf("first slice: %d -> %d\n", 
-      slice->c0, slice->c0+slice->m->ncols()-1);
     head = tail = slice;
     ncols = slice->c0 + slice->m->ncols();
     return 0;
@@ -272,8 +273,6 @@ int sparseColMatrix::addSlice(matrixSlice *slice) {
     slice->prev = tail;
     tail = slice;
     ncols = slice->c0 + slice->m->ncols();
-    logPrintf("new tail: %d -> %d\n",
-      slice->c0, slice->c0+slice->m->ncols()-1);
     return 0;
   } 
 
@@ -281,7 +280,7 @@ int sparseColMatrix::addSlice(matrixSlice *slice) {
   for (s = tail; s; s = s->prev) {
     if (s->c0 == slice->c0) {
       // found the right block
-#if SLICE_DEBUG
+#if SPARSE_DEBUG
       if (s->m->ncols() != slice->m->ncols()) {
 	logError("sparseColMatrix::addSlice");
 	logPrintf("  mismatches block sizes: %d vs %d\n",
@@ -293,9 +292,6 @@ int sparseColMatrix::addSlice(matrixSlice *slice) {
       return 1;
     } else if (s->c0 < slice->c0) {
       // too far; slice comes right after s
-      // DEBUG
-      logPrintf("found location: %d, after %d, before %d\n",
-	s->c0, slice->c0, s->next ? s->next->c0 : -1);
       slice->next = s->next;
       slice->prev = s;
       if (slice->next) {
@@ -307,9 +303,6 @@ int sparseColMatrix::addSlice(matrixSlice *slice) {
   }
   
   // fell through; this must be the new head
-  // DEBUG
-  logPrintf("added new head: %d->%d\n",
-    slice->c0, slice->c0+slice->m->ncols()-1);
   slice->next = head;
   head->prev = slice;
   head = slice;
@@ -352,7 +345,7 @@ sparseColMatrix &sparseColMatrix::operator+=(sparseColMatrix &other) {
   for (o1 = other.head; o1 && p1; ) {
     if (o1->c0 == p1->c0) {
       // found matching block
-#if SPARSE_CHECKS
+#if SPARSE_DEBUG
       if (o1->m->ncols() != p1->m->ncols()) {
 	logError("sparseColMatrix::operator+=");
 	logPrinf("  mismatched blocks: %d->%d, %d->%d\n",
@@ -431,7 +424,7 @@ void mmultAccum(sparseColMatrix &result, matrix &m, sparseColMatrix &other,
   for (o1 = other.head; o1 && p1; ) {
     if (o1->c0 == p1->c0) {
       // found matching block
-#if SPARSE_CHECKS
+#if SPARSE_DEBUG
       if (o1->m->ncols() != p1->m->ncols()) {
 	logError("sparseColMatrix::operator+=");
 	logPrinf("  mismatched blocks: %d->%d, %d->%d\n",

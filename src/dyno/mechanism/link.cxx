@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: link.cxx,v 1.40 2002/02/24 03:46:40 xrayjones Exp $
+//   $Id: link.cxx,v 1.41 2002/03/08 03:17:15 xrayjones Exp $
 //
 // Change history:
 //   $Log: link.cxx,v $
+//   Revision 1.41  2002/03/08 03:17:15  xrayjones
+//   Featherstone stuff
+//
 //   Revision 1.40  2002/02/24 03:46:40  xrayjones
 //   Adding featherstone constraint stuff
 //
@@ -1136,8 +1139,6 @@ static matrix D(6, 6);
 int link::computeDynamicsF(void) {
   int retval = 1;
   int i;
-
-  // FIXME - add actuator inertia
 
   Zsa.setSV(-Fext, omegaIomega - Next);
   if (parentJoint) {

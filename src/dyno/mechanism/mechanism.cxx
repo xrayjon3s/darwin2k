@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.91 2002/03/05 17:18:14 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.92 2002/03/08 03:17:15 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.92  2002/03/08 03:17:15  xrayjones
+//   Featherstone stuff
+//
 //   Revision 1.91  2002/03/05 17:18:14  xrayjones
 //   Fixed bug
 //
@@ -1710,10 +1713,26 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
     setDynamicValues();
   }
   if (baseType == PLANAR_BASE) tryFeatherstone = 0;
-  if (tryFeatherstone && (!constraintsActive || useFeatherstoneConstraints)) {
+  if (tryFeatherstone) {
     dynamicsDirty = 0;
+
+    // evaluate children's equations
+    for (i = 0; i < numChildren(); i++) {
+      getChild(i)->tryFeatherstone = 1;
+      if (!getChild(i)->evaluateEquations(onlyConst)) {
+	logError("mechanism::evaluateEquations");
+	logPrintf("  child %d failed to evaluate equations\n", i);
+	return 0;
+      }
+    }
+
+    if ((numChildren() > 0 && systemAcc->size() != systemDOFs) ||
+	(numChildren() == 0 && acc.size() != numDOFs)) {
+      allocateMatrices();
+    }
+
     return 1;
-  }
+  } 
 
   // we need to fill out the M and V matrices; make sure they're
   // allocated.  Note that this function is called for parent
@@ -1780,6 +1799,7 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
       return 0;
     }
   }
+
   for (i = 0; i < numUConstraints(); i++) {
     if (!getUConstraint(i)->eval(onlyConst)) {
       logError("mechanism::evaluateEquations");
@@ -2005,11 +2025,6 @@ int mechanism::computeAccelerationFromTorque(double *state,
     }
   }
 
-  if (numChildren() == 0 && !parent) tryFeatherstone = 1;
-  else tryFeatherstone = 0;
-
-  if (!useFeatherstone) tryFeatherstone = 0;
-
   if (dynamicsDirty) evaluateEquations();
   appliedImpulse = 0;
 
@@ -2208,18 +2223,34 @@ int mechanism::getDynamicEquations(matrix *Mm, vector *Vm) {
 //////////////////////////////////////////////////////////////////////
 
 int mechanism::setDynamicValues(void) {
-  int i;
+  int i, j;
 
-  constraintsActive = 0;
+  if (!parent) constraintsActive = 0;
 
   for (i = 0; i < bconstraints->n; i++) {
-    getBConstraint(i)->setDynamicValues();
-    if (getBConstraint(i)->active) constraintsActive = 1;
+    constraint *c = getBConstraint(i);
+    c->setDynamicValues();
+    if (c->active) {
+      constraintsActive = 1;
+      if (c->otherMechs) {
+	for (j = 0; j < c->otherMechs->n; j++) {
+	  ((mechanism *)(c->otherMechs->list[j]))->constraintsActive = 1;
+	}
+      }
+    }
   }
 
   for (i = 0; i < uconstraints->n; i++) {
-    getUConstraint(i)->setDynamicValues();
-    if (getUConstraint(i)->active) constraintsActive = 1;
+    constraint *c = getUConstraint(i);
+    c->setDynamicValues();
+    if (c->active) {
+      constraintsActive = 1;
+      if (c->otherMechs) {
+	for (j = 0; j < c->otherMechs->n; j++) {
+	  ((mechanism *)(c->otherMechs->list[j]))->constraintsActive = 1;
+	}
+      }
+    }
   }
 
   if (root) {
@@ -2899,7 +2930,7 @@ int mechanism::copyStateDot(double *state, double *stateDot,
     break;
 
   case FREE_BASE:
-    if (!tryFeatherstone || constraintsActive) {
+    if (!tryFeatherstone) {
       rootOmegaDot = root->omegaDotS->collapse(*systemAcc);
     } else {
       rootOmegaDot(0) = (*systemAcc)(offset+3);
@@ -2946,6 +2977,7 @@ int mechanism::copyStateDot(double *state, double *stateDot,
 	  stateDot + start,
 	  (numDOFs-velStart)*sizeof(double));
   } else {
+    // FIXME - is this needed?
     bcopy(&systemAcc->elem(offset+velStart), 
 	  stateDot + stateSize + start, 
 	  (numDOFs-velStart)*sizeof(double));
@@ -3688,8 +3720,13 @@ int mechanism::computeIandZ(link *l) {
 	  logPrintf("link %d: setting constraint %p (%s) index to %d\n",
 		    l->idx, c, c->className(), cdim);
 	}
-	c->setIndex(cdim);
-	cdim += c->dim();
+	if (parent) {
+	  c->setIndex(parent->cdim);
+	  parent->cdim += c->dim();
+	} else {
+	  c->setIndex(cdim);
+	  cdim += c->dim();
+	}
       } else {
 	if (verboseLevel >= SO_DEBUG) {
 	  logPrintf("link %d: processing constraint %p (%s), index %d\n",
@@ -3726,7 +3763,7 @@ int mechanism::computeAccelerationsF(link *l) {
     ix = jt->offset-offset;
     
     if (jt->type == joint::FIXED || jt->isLocked(0)) {
-      acc(ix) = 0;
+      (*systemAcc)(offset+ix) = 0;
       makeTransform(child->fromParent, child->x - l->x);
       child->sa = child->fromParent*l->sa;
     } else {
@@ -3739,14 +3776,14 @@ int mechanism::computeAccelerationsF(link *l) {
 
       vvMult6(dtemp, child->sI, child->sa);
       
-      acc(ix) = T(jt->offset-offset) - jt->friction(0)
+      (*systemAcc)(offset+ix) = T(jt->offset-offset) - jt->friction(0)
 	- dtemp;
       vvMult6(dtemp, jt->st, child->ZIc);
-      acc(ix) -= dtemp;
-      acc(ix) /= child->sIs;
+      (*systemAcc)(offset+ix) -= dtemp;
+      (*systemAcc)(offset+ix) /= child->sIs;
 
       vAccum6(child->sa, child->csa);
-      vMult6(tempV, jt->s, acc(ix));
+      vMult6(tempV, jt->s, (*systemAcc)(offset+ix));
       vAccum6(child->sa, tempV);
     }
     if (constraintsActive) {
@@ -3850,12 +3887,12 @@ int mechanism::computeDynamicsF(void) {
       PRINT_VECTOR(root->Zsa);
       PRINT_VECTOR(root->sa);
     }
-    acc(0) = root->sa(3);
-    acc(1) = root->sa(4);
-    acc(2) = root->sa(5);
-    acc(3) = root->sa(0);
-    acc(4) = root->sa(1);
-    acc(5) = root->sa(2);
+    (*systemAcc)(offset+0) = root->sa(3);
+    (*systemAcc)(offset+1) = root->sa(4);
+    (*systemAcc)(offset+2) = root->sa(5);
+    (*systemAcc)(offset+3) = root->sa(0);
+    (*systemAcc)(offset+4) = root->sa(1);
+    (*systemAcc)(offset+5) = root->sa(2);
   }
 
   if (!computeAccelerationsF(root)) {
@@ -3864,7 +3901,12 @@ int mechanism::computeDynamicsF(void) {
     return 0;
   }
 
-  return 1;
+  int retval = 1;
+  for (i = 0; i < numChildren(); i++) {
+    retval &= getChild(i)->computeDynamicsF();
+  }
+
+  return retval;
 }
 
 int mechanism::updateFeatherstone(const vector &f, link *l, 
@@ -3893,10 +3935,6 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
       vvMult6(dq, jt->st, tempV);
     } else dq = 0;
 
-    if (verboseLevel >= SO_DEBUG) {
-      logPrintf("dq: %.3f\n", dq);
-    }
-
     // da = fromParent*parentDa
     mvMult6(da, l->fromParent, *parentDa);
 
@@ -3909,14 +3947,15 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
     // dq = -s'*I*fromParent*parentDa + s'*F*f
     dq = (dq - dtemp) / l->sIs;
     
-    acc(jt->offset-offset) += dq;
+    (*systemAcc)(jt->offset) += dq;
     
     // da = fromParent*parentDa + s*dq
     vMultAccum6(da, jt->s, dq);
 
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("dq: %.3f\n", dq);
-      logPrintf("acc(%d): %.3f\n", jt->offset-offset, acc(jt->offset-offset));
+      logPrintf("acc(%d): %.3f\n", jt->offset, 
+		(*systemAcc)(jt->offset));
       PRINT_VECTOR(da);
     }
   } else {
@@ -3926,12 +3965,12 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
       if (verboseLevel >= SO_DEBUG) {
 	PRINT_VECTOR(da);
       }
-      acc(0) += da(0);
-      acc(1) += da(1);
-      acc(2) += da(2);
-      acc(3) += da(3);
-      acc(4) += da(4);
-      acc(5) += da(5);
+      (*systemAcc)(offset) += da(0);
+      (*systemAcc)(offset+1) += da(1);
+      (*systemAcc)(offset+2) += da(2);
+      (*systemAcc)(offset+3) += da(3);
+      (*systemAcc)(offset+4) += da(4);
+      (*systemAcc)(offset+5) += da(5);
     } else {
       da = 0;
     } 
@@ -3941,7 +3980,15 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
     updateFeatherstone(f, l->getChild(i), &da);
   }
 
-  return 1;
+  int retval = 1;
+
+  if (l == root) {
+    for (i = 0; i < numChildren(); i++) {
+      retval &= getChild(i)->updateFeatherstone(f);
+    }
+  }
+
+  return retval;
 }
 
 int mechanism::applyImpulseF(const vector &imp, link *l,
@@ -3979,8 +4026,6 @@ int mechanism::applyImpulseF(const vector &imp, link *l,
       // dq = s'*l->F*imp
       vvMult6(dq, jt->st, tempV);
     } else dq = 0;
-
-    logPrintf("dq: %.3f\n", dq); 
 
     // dv = fromParent*parentDv
     mvMult6(dv, l->fromParent, *parentDv);
@@ -4037,8 +4082,13 @@ int mechanism::applyImpulseF(const vector &imp, link *l,
     applyImpulseF(imp, l->getChild(i), &dv);
   }
 
-  if (!l->parent) {
-    updateMechFromSystemVel();
+  
+  if (l == root) {
+    for (i = 0; i < numChildren(); i++) {
+      retval &= getChild(i)->applyImpulseF(imp);
+    }
+
+    if (!parent) updateMechFromSystemVel();
     retval = setDynamicValues();
     retval &= computeDynamicsF();
   }

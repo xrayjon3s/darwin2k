@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: csolve.cxx,v 1.32 2002/03/05 17:13:10 xrayjones Exp $
+//   $Id: csolve.cxx,v 1.33 2002/03/08 03:17:15 xrayjones Exp $
 //
 // Change history:
 //   $Log: csolve.cxx,v $
+//   Revision 1.33  2002/03/08 03:17:15  xrayjones
+//   Featherstone stuff
+//
 //   Revision 1.32  2002/03/05 17:13:10  xrayjones
 //   Misc
 //
@@ -311,13 +314,17 @@ static void addToA(matrix &A, matrix &Jcl, sparseColMatrix &H, int rowOffset) {
   double *Aptr;
   int o1, o2, o3, o4, o5;
 
-  logPrintf("addToA: rowOffset = %d\n", rowOffset);
+  if (constraintVerboseLevel >= SO_ULTRASPEW) {
+    logPrintf("addToA: rowOffset = %d\n", rowOffset);
+  }
   for (slice = H.head; slice; slice = slice->next) {
     Jptr = Jcl.elem();
 
-    logPrintf("slice: c0 = %d  size = %d x %d\n",
-	      slice->c0, slice->m->nrows(), slice->m->ncols());
-    logPrintf("Jcl: %d x %d\n", Jcl.nrows(), Jcl.ncols());
+    if (constraintVerboseLevel >= SO_ULTRASPEW) {
+      logPrintf("slice: c0 = %d  size = %d x %d\n",
+		slice->c0, slice->m->nrows(), slice->m->ncols());
+      logPrintf("Jcl: %d x %d\n", Jcl.nrows(), Jcl.ncols());
+    }
 
     // multiply J*slice->m and store it at (rowOffset, slice->c0) in A
     for (r = 0; r < Jcl.nrows(); r++, Jptr += 6) {
@@ -333,10 +340,6 @@ static void addToA(matrix &A, matrix &Jcl, sparseColMatrix &H, int rowOffset) {
 
       // J has 6 columns and H has 6 rows, so unroll the innermost loop
       for (c = 0; c < slice->m->ncols(); c++, Hptr++, Aptr++) {
-	logPrintf("A[%d] coming starting at J[%d], H[%d]\n",
-		  Aptr - A.elem(),
-		  Jptr - Jcl.elem(),
-		  Hptr - slice->m->elem());
 	*Aptr += 
 	  Jptr[0]*Hptr[0] +
 	  Jptr[1]*Hptr[o1] +

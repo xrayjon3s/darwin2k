@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: constraint.cxx,v 1.70 2002/03/05 17:13:10 xrayjones Exp $
+// $Id: constraint.cxx,v 1.71 2002/03/08 03:17:15 xrayjones Exp $
 //
 // Change History:
 //   $Log: constraint.cxx,v $
+//   Revision 1.71  2002/03/08 03:17:15  xrayjones
+//   Featherstone stuff
+//
 //   Revision 1.70  2002/03/05 17:13:10  xrayjones
 //   Misc
 //
@@ -1901,88 +1904,88 @@ int simpleJointConstraint::setDynamicValues(void) {
   return 1;
 }
 
+// if sense == 1,
+// we want a = ((jt2->l1->vcDot - jt2->l0->vcDot))*jt2->axis - 
+//             ((jt1->l1->vcDot - jt1->l0->vcDot))*jt1->axis = 0 
+// if sense == -1,
+// we want a = ((jt2->l1->vcDot - jt2->l0->vcDot))*jt2->axis + 
+//             ((jt1->l1->vcDot - jt1->l0->vcDot))*jt1->axis = 0 
+
 int simpleJointConstraint::computeLinkJacobian(link *l, matrix &J) {
   double sign;
-  joint *jt;
 
-  if (l == j1->l0 || l == j1->l1) jt = j1;
-  else jt = j2;
+  J = 0;
 
-  if (sense == 1) {
-    // we want a = ((jt2->l1->vcDot - jt2->l0->vcDot))*jt2->s - 
-    //             ((jt1->l1->vcDot - jt1->l0->vcDot))*jt1->s = 0 
-    if (l == j2->l1 || l == j1->l0) {
-      sign = 1;
+  // first see if the link is connected to j1
+  if (l == j1->l0 || l == j1->l1) {
+    if (l == j1->l0) sign = sense;
+    else sign = -sense;
+
+    if (j1->type == joint::REVOLUTE) {
+      J.elem(0) = sign*j1->axis[0](0);
+      J.elem(1) = sign*j1->axis[0](1);
+      J.elem(2) = sign*j1->axis[0](2);
     } else {
-      sign = -1;
-    }
-  } else {
-    // we want a = ((jt2->l1->vcDot - jt2->l0->vcDot))*jt2->s + 
-    //             ((jt1->l1->vcDot - jt1->l0->vcDot))*jt1->s = 0 
-    if (l == j2->l1 || l == j1->l1) {
-      sign = 1;
-    } else {
-      sign = -1;
+      J.elem(3) = sign*j1->axis[0](0);
+      J.elem(4) = sign*j1->axis[0](1);
+      J.elem(5) = sign*j1->axis[0](2);
     }
   }
 
-  if (jt->type == joint::REVOLUTE) {
-    J.elem(0) = sign*jt->axis[0](0);
-    J.elem(1) = sign*jt->axis[0](1);
-    J.elem(2) = sign*jt->axis[0](2);
-    J.elem(3) = 0;
-    J.elem(4) = 0;
-    J.elem(5) = 0;
-  } else {
-    J.elem(0) = 0;
-    J.elem(1) = 0;
-    J.elem(2) = 0;
-    J.elem(3) = sign*jt->axis[0](0);
-    J.elem(4) = sign*jt->axis[0](1);
-    J.elem(5) = sign*jt->axis[0](2);
+  // see if the link is connected to j2
+
+  if (l == j2->l0 || l == j2->l1) {
+    if (l == j2->l1) sign = 1;
+    else sign = -1;
+    if (j2->type == joint::REVOLUTE) {
+      J.elem(0) += sign*j2->axis[0](0);
+      J.elem(1) += sign*j2->axis[0](1);
+      J.elem(2) += sign*j2->axis[0](2);
+    } else {
+      J.elem(3) += sign*j2->axis[0](0);
+      J.elem(4) += sign*j2->axis[0](1);
+      J.elem(5) += sign*j2->axis[0](2);
+    }
   }
 
   return 1;
 }
 
-int simpleJointConstraint::computeLinkJacobianT(link *l, matrix &Jt) {
+int simpleJointConstraint::computeLinkJacobianT(link *l, matrix &J) {
   double sign;
-  joint *jt;
 
-  if (l == j1->l0 || l == j1->l1) jt = j1;
-  else jt = j2;
+  J = 0;
 
-  if (sense == 1) {
-    // we want a = ((jt2->l1->vcDot - jt2->l0->vcDot))*jt2->s - 
-    //             ((jt1->l1->vcDot - jt1->l0->vcDot))*jt1->s = 0 
-    if (l == j2->l1 || l == j1->l0) {
-      sign = 1;
+  // first see if the link is connected to j1
+  if (l == j1->l0 || l == j1->l1) {
+    if (l == j1->l0) sign = sense;
+    else sign = -sense;
+
+    if (j1->type == joint::REVOLUTE) {
+      J.elem(3) = sign*j1->axis[0](0);
+      J.elem(4) = sign*j1->axis[0](1);
+      J.elem(5) = sign*j1->axis[0](2);
     } else {
-      sign = -1;
-    }
-  } else {
-    // we want a = ((jt2->l1->vcDot - jt2->l0->vcDot))*jt2->s + 
-    //             ((jt1->l1->vcDot - jt1->l0->vcDot))*jt1->s = 0 
-    if (l == j2->l1 || l == j1->l1) {
-      sign = 1;
-    } else {
-      sign = -1;
+      J.elem(0) = sign*j1->axis[0](0);
+      J.elem(1) = sign*j1->axis[0](1);
+      J.elem(2) = sign*j1->axis[0](2);
     }
   }
-  if (jt->type == joint::REVOLUTE) {
-    Jt.elem(0) = 0;
-    Jt.elem(1) = 0;
-    Jt.elem(2) = 0;
-    Jt.elem(3) = sign*jt->axis[0](0);
-    Jt.elem(4) = sign*jt->axis[0](1);
-    Jt.elem(5) = sign*jt->axis[0](2);
-  } else {
-    Jt.elem(0) = sign*jt->axis[0](0);
-    Jt.elem(1) = sign*jt->axis[0](1);
-    Jt.elem(2) = sign*jt->axis[0](2);
-    Jt.elem(3) = 0;
-    Jt.elem(4) = 0;
-    Jt.elem(5) = 0;
+
+  // see if the link is connected to j2
+
+  if (l == j2->l0 || l == j2->l1) {
+    if (l == j2->l1) sign = 1;
+    else sign = -1;
+    if (j2->type == joint::REVOLUTE) {
+      J.elem(3) += sign*j2->axis[0](0);
+      J.elem(4) += sign*j2->axis[0](1);
+      J.elem(5) += sign*j2->axis[0](2);
+    } else {
+      J.elem(0) += sign*j2->axis[0](0);
+      J.elem(1) += sign*j2->axis[0](1);
+      J.elem(2) += sign*j2->axis[0](2);
+    }
   }
 
   return 1;

@@ -65,6 +65,23 @@ void setLock(mechanism *m) {
   }
 }
 
+void setJointAngles(mechanism *m) {
+  int j, k, sum;
+
+  sum = 0;
+  for (j = 0; j < m->numJoints(); j++) {
+    joint *jt = m->getJoint(j);
+    
+    
+    for (k = 0; k < jt->dim(); k++, sum++) {
+      if (jt->limits[k]) {
+	jt->pos(k) = (jt->min(k) + jt->max(k))/2;
+      }
+    }
+  }
+}
+
+
 int test0(void) {
   mechanism *m = NULL;
   assembly *as;
@@ -123,10 +140,7 @@ int test2(void) {
 			   G_YELLOW1, G_YELLOW2);
   */
   if ((m = as->connectParts(baseType, SO_DEBUG))) {
-    for (i = 0; i < m->numJoints(); i++) {
-      m->getJoint(i)->pos(0) = 
-	(m->getJoint(i)->min(0) + m->getJoint(i)->max(0))/2;
-    }
+    setJointAngles(m);
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
     setInertia(m);
@@ -389,6 +403,72 @@ int test9(void) {
   return 1;
 }
 
+int test10(void) {
+  mechanism *m;
+
+  test5();
+
+  m = ds->getMech(0);
+  
+  g_jt1 = m->getJoint(0);
+  g_jt2 = m->getJoint(m->numJoints()-1);
+
+  simpleJointConstraint *sjc = new simpleJointConstraint(g_jt1,
+							 g_jt2,
+							 0, 0, 1); 
+  if (!ds->addObject(sjc)) {
+    logError("test10");
+    logPrintf("  failed to add simpleJointContraint\n");
+    return 0;
+  }
+
+
+  return 1;
+}
+
+int test11(void) {
+  assembly *as1;
+  assembly *as2;
+  mechanism *m;
+  int error;
+#if 0
+  as1 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
+			    G_YELLOW1, G_YELLOW2);
+  /*as2 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
+    G_YELLOW1, G_YELLOW2);*/
+  as2 = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700,
+			   G_BLUE2, G_YELLOW2, G_BLUE1);
+  connectAssemblies(as1, 1, as2, 0);
+#else
+  as1 = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700,
+			   G_BLUE2, G_YELLOW2, G_BLUE1);
+#endif
+
+  if ((m = as1->connectParts(baseType, SO_DEBUG))) {
+    setJointAngles(m);
+    m->setPoseFromJoints(initQ, initPos);
+    m->dynamicVerboseLevel = dynamicVerboseLevel;
+    m->setPoseFromJoints();
+    setInertia(m);
+
+    if (computeConnectionForces) m->recordLinkForces = 1;
+    ds->addMechanism(m);
+  
+    g_jt1 = m->getJoint(m->numJoints()-2);
+    g_jt2 = m->getJoint(m->numJoints()-1);
+
+    simpleJointConstraint *sjc = new simpleJointConstraint(g_jt1,
+							   g_jt2,
+							   0, 0, 1); 
+    if (!ds->addObject(sjc)) {
+      logError("test11");
+      logPrintf("  failed to add simpleJointContraint\n");
+      return 0;
+    }
+  }
+  return 1;
+}
+
 typedef int (*testfunc)(void);
 
 testfunc testfuncs[] = {
@@ -401,10 +481,12 @@ testfunc testfuncs[] = {
   test6,
   test7,
   test8,
-  test9
+  test9,
+  test10,
+  test11
 };
 
-int numfuncs = 10;
+int numfuncs = 12;
 
 int timerCB(void *data, dynoTimer *tm, double currentTime,
 	    dynoTimer::timerAction &action) {
@@ -486,7 +568,7 @@ int main(int argc, char *argv[]) {
     gravityInfluence = new uniformField(gravity);
   }
 
-  if (whichTest < 0 || whichTest > numfuncs) {
+  if (whichTest < 0 || whichTest >= numfuncs) {
     logError("main");
     logPrintf("  whichTest must be between 0 and %d, inclusive\n", 0, 
 	      numfuncs-1);
