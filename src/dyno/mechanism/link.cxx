@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: link.cxx,v 1.36 2002/02/17 05:14:53 xrayjones Exp $
+//   $Id: link.cxx,v 1.37 2002/02/20 02:31:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: link.cxx,v $
+//   Revision 1.37  2002/02/20 02:31:23  xrayjones
+//   Updated
+//
 //   Revision 1.36  2002/02/17 05:14:53  xrayjones
 //   Featherstone speedups
 //
@@ -1124,7 +1127,8 @@ int link::computeDynamicsF(void) {
   int retval = 1;
   int i;
 
-  // FIXME - need to add in joint friction torque
+  // FIXME - add actuator inertia
+
   Zsa.setSV(-Fext, omegaIomega - Next);
   if (parentJoint) {
     retval &= parentJoint->computeCoriolisForceAndSA(csa);

@@ -1,4 +1,4 @@
-double endTime = 5;
+double endTime = 2;
 int whichTest = 4;
 int setVelocity = 0;
 int useFeatherstone = 1;
@@ -7,7 +7,7 @@ int dynamicVerboseLevel = 0;
 int useDisplay = 1;
 int mechVerboseLevel = 0;
 int testSize = 1;
-int armLength = 2;
+int armLength = 10;
 
 double dt = 0.03;
 int solverVerboseLevel = 0;
@@ -40,8 +40,8 @@ double initPosX = 0;
 double initPosY = 0;
 double initPosZ = 0;
 
-double viscousFriction = -2;
-double dryFriction = -2;
+double viscousFriction = 10;
+double dryFriction = 10;
 double inertia = -1;
 
 int addTimer = 0;

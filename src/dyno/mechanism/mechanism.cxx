@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.74 2002/02/17 05:14:53 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.75 2002/02/20 02:31:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.75  2002/02/20 02:31:23  xrayjones
+//   Updated
+//
 //   Revision 1.74  2002/02/17 05:14:53  xrayjones
 //   Featherstone speedups
 //
@@ -3410,7 +3413,7 @@ int mechanism::computeIandZ(link *l) {
     vvMult6(dtemp, jt->st, child->ZIc);
 
     // tempV = I*s*(Q - s' * (Z + Ic))
-    vMult6(tempV, Is, T(jt->offset-offset) - dtemp);
+    vMult6(tempV, Is, T(jt->offset-offset) - jt->friction(0) - dtemp);
 
     // tempV = (I*s*(Q - s' * (Z + Ic))) / (s'*I*s)
     // we could roll division by sIs into vMult6 above, but accuracy would
@@ -3456,7 +3459,7 @@ int mechanism::computeAccelerationsF(link *l) {
 
       vvMult6(dtemp, child->sI, child->sa);
       
-      acc(ix) = T(jt->offset-offset) 
+      acc(ix) = T(jt->offset-offset) - jt->friction(0)
 	- dtemp;
       vvMult6(dtemp, jt->st, child->ZIc);
       acc(ix) -= dtemp;

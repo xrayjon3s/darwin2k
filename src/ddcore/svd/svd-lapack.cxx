@@ -1,3 +1,4 @@
+#if HAVE_LAPACK
 #define D2K_INTERNAL
 #include <systemIncs.h>
 #include <mathClasses.h>
@@ -73,3 +74,4 @@ svd_sgesvd(matrix &U, vector &d, matrix &VT, const matrix &A)
   }
   return 1;
 }
+#endif

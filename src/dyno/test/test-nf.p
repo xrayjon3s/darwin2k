@@ -1,4 +1,4 @@
-double endTime = 5;
+double endTime = 2;
 int whichTest = 4;
 int setVelocity = 0;
 int useFeatherstone = 0;
@@ -7,7 +7,7 @@ int dynamicVerboseLevel = 0;
 int useDisplay = 1;
 int mechVerboseLevel = 0;
 int testSize = 1;
-int armLength = 20;
+int armLength = 10;
 
 double dt = 0.03;
 int solverVerboseLevel = 0;
@@ -25,23 +25,23 @@ int freeBase = 0;
 double gravityX = 0;
 double gravityY = 0;
 double gravityZ = -9.8;
-/*
+
 double initQR = 0.8;
 double initQI = 0.5;
 double initQJ = 0;
 double initQK = 0.5;
-*/
+/*
 double initQR = 0.7071;
 double initQI = 0.7071;
 double initQJ = 0;
 double initQK = 0;
-
+*/
 double initPosX = 0;
 double initPosY = 0;
 double initPosZ = 0;
 
-double viscousFriction = -2;
-double dryFriction = -2;
+double viscousFriction = 10;
+double dryFriction = 10;
 double inertia = -1;
 
 int addTimer = 0;
@@ -91,5 +91,5 @@ int verboseLevel = 0;
 char solverContext[80] = "rk";
 
 #rk
-int verboseLevel = 0;
+int verboseLevel = 4;
 
