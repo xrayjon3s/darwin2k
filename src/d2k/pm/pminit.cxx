@@ -572,7 +572,7 @@ int readPopulation(pmObject *obj) {
 
     if (obj->params.reevaluatePopulation) {
       obj->initialPopulation->addPtr(cfg);
-      if (obj->initialPopulation->n >= obj->params.initPopSize) break;
+      //if (obj->initialPopulation->n >= obj->params.initPopSize) break;
     } else {
       rec->cfg = cfg;
       cfgRecord *tableRec;

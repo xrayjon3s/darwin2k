@@ -102,8 +102,12 @@ while (<scatFile>) {
     my @cfg = split(/ /);
 
     for $axis (0..2) {
-      if ($firstTime || $cfg[$axis] > $max[$axis]) $max[$axis] = $cfg[$axis];
-      if ($firstTime || $cfg[$axis] < $min[$axis]) $min[$axis] = $cfg[$axis];
+      if ($firstTime || $cfg[$axis] > $max[$axis]) {
+	$max[$axis] = $cfg[$axis];
+      }
+      if ($firstTime || $cfg[$axis] < $min[$axis]) {
+	$min[$axis] = $cfg[$axis];
+      }
     }
     push @$whichList, \@cfg;
     $firstTime = 0;
@@ -129,7 +133,7 @@ while (<INFILE>) {
   my @args = split(/ /);
   for $i (0..$#args) {
     if ($args[$i] > $max[$i]) $args[$i] = $max[$i];
-    # ack i'm bored now.
+    if ($args[$i] < $min[$i]) $args[$i] = $min[$i];
   }
   print OUTFILE "                    $x $y $z,\n";
 }
