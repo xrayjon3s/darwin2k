@@ -77,6 +77,9 @@ if test "$F77"; then
     fi
 fi
 AM_CONDITIONAL(D2K_USE_LAPACK, test "$LAPACK_LIBS")
+if test "$LAPACK_LIBS"; then
+    AC_DEFINE([HAVE_LAPACK],1,[Defined if we can link against Lapack])
+fi
 
 # Directory for installing D2K shared-library modules
 d2kmoduledir=$libdir/darwin2k
