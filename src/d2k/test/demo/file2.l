@@ -1,0 +1,13 @@
+((fileBasedJoint fileBasedJoint ((var 0 1 2 0)
+				(var 0 1 2 0)
+				(var 0 1 2 0)
+				(var 0 1 2 0)
+				(var 0 1 2 0)
+				(var 0 1 2 0)
+				(var 0 1 1 0)
+				(var 0 1 1 2)
+				(var 0 1 1 3)
+				(var 0 90 1 0)
+				(var 0 270 1 0))
+		nil))
+
