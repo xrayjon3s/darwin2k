@@ -1,0 +1,109 @@
+#ifndef INClinks_h
+#define INClinks_h
+
+#include <components.h>
+
+extern int lowDetailTubeNumSides; // used for low-detail model (joints too)
+
+class virtualLink : public linkModule {
+public:
+  MAKE_COVER_FUNCTIONS(virtualLink);
+  DECLARE_PARENT_CLASS(linkModule);
+
+  virtual int createGeometry(handedness which);
+  virtual int numParams(void) const { return 0; }
+  virtual int numConnectors(void) const { return 2; }
+  virtual int requiresContext(void) const { return 0; }
+};
+
+class squarePrism : public linkModule {
+public:
+  MAKE_COVER_FUNCTIONS(squarePrism);
+  DECLARE_PARENT_CLASS(linkModule);
+
+  virtual int createGeometry(handedness which);
+  virtual int numParams(void) const { return 2; }
+  virtual int numConnectors(void) const { return 2; }
+  virtual int requiresContext(void) const { return 0; }
+};
+
+class elbowLink : public linkModule {
+public:
+  MAKE_COVER_FUNCTIONS(elbowLink);
+  DECLARE_PARENT_CLASS(linkModule);
+
+  virtual int createGeometry(handedness which);
+  virtual int numParams(void) const { return 1; }
+  virtual int numConnectors(void) const { return 2; }
+  virtual int requiresContext(void) const { return 0; }
+};
+
+class counterWeight : public linkModule {
+public:
+  MAKE_COVER_FUNCTIONS(counterWeight);
+  DECLARE_PARENT_CLASS(linkModule);
+
+  virtual int createGeometry(handedness which);
+  virtual int numParams(void) const { return 3; }
+  virtual int numConnectors(void) const { return 2; }
+  virtual int requiresContext(void) const { return 0; }
+};
+
+// parameters:  0 - material
+//              1 - length
+//              2 - outer diameter
+//              3 - wall thickness
+
+class hollowTube : public linkModule {
+public:
+  MAKE_COVER_FUNCTIONS(hollowTube);
+  DECLARE_PARENT_CLASS(linkModule);
+  material mat;
+  double I, J, A;    // moments used for computing deflections
+
+  virtual int createGeometry(handedness which);
+  virtual int numParams(void) const { return 4; }
+  virtual int numConnectors(void) const { return 2; }
+  virtual int requiresContext(void) const { return 1; }
+  virtual int computeDeflections(moduleSegment *ms, linkForceContext *lf,
+				 triple &trans, quaternion &rot);
+};
+
+// parameters: 0 - material
+//             1 - length
+//             2 - outer diameter
+//             3 - wall thickness
+class elbowLink2 : public linkModule {
+public:
+  MAKE_COVER_FUNCTIONS(elbowLink2);
+  DECLARE_PARENT_CLASS(linkModule);
+
+  material mat;
+  double I, J, A;    // moments used for computing deflections
+
+  virtual int createGeometry(handedness which);
+  virtual int numParams(void) const { return 4; }
+  virtual int numConnectors(void) const { return 2; }
+  virtual int requiresContext(void) const { return 1; }
+  virtual int computeDeflections(moduleSegment *ms, linkForceContext *lf,
+				 triple &trans, quaternion &rot);
+};
+
+// parameters:  0 - material
+//              1 - length
+//              2 - outer diameter
+//              3 - wall thickness
+//              4 - fraction of length where connector is located
+class rockerTube : public hollowTube {
+public:
+  MAKE_COVER_FUNCTIONS(rockerTube);
+  DECLARE_PARENT_CLASS(hollowTube);
+
+  virtual int createGeometry(handedness which);
+  virtual int numParams(void) const { return 5; }
+  virtual int numConnectors(void) const { return 3; }
+  virtual int computeDeflections(moduleSegment *ms, linkForceContext *lf,
+				 triple &trans, quaternion &rot);
+};
+
+#endif /* INClinks_h */

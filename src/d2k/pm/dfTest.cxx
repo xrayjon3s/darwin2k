@@ -1,0 +1,67 @@
+#include <systemIncs.h>
+
+#include <df.h>
+
+void main(int argc, char *argv[]) {
+  int which;
+  int nm;
+  cfgRecord *cfg1 = NULL;
+  cfgRecord *cfg2 = NULL;
+
+  if (strstr(argv[1], "cdf")) {
+    which = CDF_MODE;
+  } else if (strstr(argv[1], "mdf")) {
+    which = MDF_MODE;
+  } else if (strstr(argv[1], "fdf")) {
+    which = FDF_MODE;
+  } else {
+    printf("Couldn't figure out source file type.\n");
+    exit(-1);
+  }
+
+  if (which == CDF_MODE || which == FDF_MODE) {
+    nm = 5;
+    cfg1 = new cfgRecord(NULL, nm);
+    cfg2 = new cfgRecord(NULL, nm);
+    
+    cfg1->fitness[0].raw = 1.0;
+    cfg1->fitness[1].raw = 10.0;
+    cfg1->fitness[2].raw = 1.0;
+    cfg1->fitness[3].raw = 1.0;
+    cfg1->fitness[4].raw = 1.0;
+    
+    cfg2->fitness[0].raw = 0.8;
+    cfg2->fitness[1].raw = 4.0;
+    cfg2->fitness[2].raw = 3.0;
+    cfg2->fitness[3].raw = 3.0;
+    cfg2->fitness[4].raw = 3.0;
+  } else if (which == MDF_MODE) {
+    nm = 4;
+  }
+
+  populationDB pdb(1, nm);
+
+  dfStatement::setContext(&pdb, nm, cfg1, cfg2);
+
+  dfStatement *df = NULL;
+
+  switch(which) {
+  case CDF_MODE:
+    df = parseCdfFile(argv[1]);
+    break;
+  case MDF_MODE:
+    df = parseMdfFile(argv[1]);
+    break;
+  case FDF_MODE:
+    df = parseFdfFile(argv[1]);
+    break;
+  }
+  
+  if (df) {
+    df->print();
+    printf("eval: %d\n", df->eval());
+  } else {
+    printf("errors found.  stop.\n");
+  }
+}
+

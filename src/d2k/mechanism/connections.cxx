@@ -1,0 +1,153 @@
+#include <mechLocal.h> 
+#pragma hdrstop
+
+
+///////////////////////////////////////////////////////////////////////
+//
+//  connector class functions
+//
+///////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Constructor for a connector.  Adds the new connector to P's list
+// of connectors.
+//
+/////////////////////////////////////////////////////////////////////////////
+connector::connector(part *P, int ID) {
+  id = ID; c = NULL; p = P; p->connectors->addPtr(this);
+}
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Sets the connection for the connector, including pointer maintainance
+// for parts.
+//
+/////////////////////////////////////////////////////////////////////////////
+int connector::setConnection(connection *C) {
+  if (c) {
+    logError("connector::setConnection");
+    logPrintf("  connector already has a connection.\n");
+    logPrintf("  This is usually caused by an outgoing connection\n");
+    logPrintf("  having the same connector ID as an incoming connection,\n");
+    logPrintf("  or two outgoing connections having the same connectorID.\n");
+    return 0;
+  }
+  if (!p) {
+    logError("connector::setConnection");
+    logPrintf("  no part.\n");
+    logPrintf("  This is usually caused by a programmer error of some\n");
+    logPrintf("  sort in a module's createGeometry() method.\n");
+    return 0;
+  }
+  c = C;
+
+  return 1;
+}
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// destructor.  If the connector has a connection, it clear's the other
+// connector's connection member and deletes the connection.  It also
+// removes a part's pointer to itself.
+//
+/////////////////////////////////////////////////////////////////////////////
+connector::~connector(void) {
+  if (c) {
+    if (p) p->connectors->removePtr(this);
+    getOtherConnector()->c = NULL;
+    delete c;
+  } else {
+    if (p) p->connectors->removePtr(this);
+  }
+}
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Clears the connector's connection, including pointer maintainance.
+//
+/////////////////////////////////////////////////////////////////////////////
+void connector::clearConnection(void) {
+  if (!c) return;
+  getOtherConnector()->c = NULL;
+  delete c;
+  c = NULL;
+}
+
+
+
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// connection class functions
+//
+/////////////////////////////////////////////////////////////////////////////
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Constructor.  Creates a connection between the specified connectors,
+// and updates the connectors' parts' lists of free & used connectors
+// accordingly.
+//
+/////////////////////////////////////////////////////////////////////////////
+connection::connection(connectorType t, connector *c1, connector *c2,
+		       int ID, module *Mod) {
+  useLimits = false;
+  processed = 0;
+  type = t;
+  c[0] = c1; c[1] = c2;
+  c1->setConnection(this);
+  c2->setConnection(this);
+  id = ID;
+  mod = Mod;
+
+  min = max = 0;
+}
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// This static member function is used instead of a constructor to ensure 
+// that the arguments are valid.  Creates a connection between two 
+// connectors, and returns a pointer to the new object.
+//
+/////////////////////////////////////////////////////////////////////////////
+connection *connection::makeConnection(connectorType t, 
+				       connector *c1, connector *c2,
+				       int id, 
+				       module *mod) {
+  if (!c1 || !c2) {
+    logError("connection::makeConnection");
+    logPrintf("  null connector in makeConnection.\n");
+    return NULL;
+  } else if (c1->c || c2->c) {
+    logError("connection::makeConnection");
+    logPrintf("  connector already has connection.\n");
+    if (c1->c) {
+      logPrintf("c1->id = %d  c1->p = %s   c1->otherPart = %s\n",
+		c1->id, c1->p->name, c1->getOtherPart()->name);
+    } else {
+      logPrintf("c1->id = %d  c1->p = %s\n",
+		c1->id, c1->p->name);
+    }
+
+    if (c2->c) {
+      logPrintf("c2->id = %d  c2->p = %s   c2->otherPart = %s\n",
+		c2->id, c2->p->name, c2->getOtherPart()->name);
+    } else {
+      logPrintf("c2->id = %d  c2->p = %s\n",
+		c2->id, c2->p->name);
+    }
+
+    return NULL;
+  }
+
+  if (t != connection::RIGID && mod == NULL) {
+    logError("connection::makeConnection");
+    logPrintf("  a module must be specified when making"
+	      " a non-rigid connection.\n");
+    return NULL;
+  }
+  return new connection(t, c1, c2, id, mod);
+}

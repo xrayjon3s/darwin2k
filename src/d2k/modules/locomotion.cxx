@@ -1,0 +1,219 @@
+#include <modLocal.h>
+#pragma hdrstop
+#include <locomotion.h>
+
+DEFINE_CLASS_ID(locomotorModule);
+DEFINE_CLASS_ID(wheelModule);
+DEFINE_CLASS_ID(footModule);
+DEFINE_CLASS_ID(simpleFoot);
+DEFINE_CLASS_ID(simpleWheel);
+DEFINE_CLASS_ID(hexapodBase); 
+
+//////////////////////////////////////////////////////////////////////
+// 
+// wheelModule functions
+//
+//////////////////////////////////////////////////////////////////////
+
+int wheelModule::postInstantiationInit(void) {
+  if (jt) return 1; // already found joint
+  if (!jt && !tcpPart) {
+    logWarning("wheelModule::postInstantiationInit(void)");
+    logPrintf("  jt has not been set by derived class %s,\n", 
+	      className());
+    logPrintf("  and tcpPart is NULL.  Can't find parent joint.\n");
+    return 1;
+  }
+  link *l = tcpPart->l;
+  jt = l->parentJoint;
+  if (!jt) {
+    logWarning("wheelModule::postInstantiationInit(void)");
+    logPrintf("  link %s has no parentJoint.\n", l->name);
+    logPrintf("  module %s (ref = %d)\n", className(), ref);
+    return 1;
+  }
+  return 1;
+}
+
+int simpleWheel::createGeometry(module::handedness which) {
+  radius = getParam(0)->val;
+  width = getParam(1)->val;
+
+  part *p = createDiscPart(radius, width, 100, 16, G_YELLOW1, 1);
+  as = new assembly;
+  as->addPart(p);
+  as->root = p;
+  tcpPart = p;
+  as->connectors->addPtr(p->getConnector(0));
+  assignConnectorIDs();
+
+  return 1;
+}
+
+void simpleWheel::computeWheelTransforms(void) {
+  // get the link->world transformation; use worldToWheel as temp variable
+  tcpPart->l->getOriginPose(worldToWheel);
+  wheelToWorld = worldToWheel*tcpPart->toOrigin;
+
+  worldToWheel = wheelToWorld;
+  worldToWheel.invert();
+}
+
+int simpleFoot::createGeometry(module::handedness which) {
+  double l = getParam(0)->val;
+  double d = getParam(1)->val;
+  double t = getParam(2)->val;
+
+  as = new assembly;
+  part *p = new part;
+  mpoly *footPad = makeRegularPrism(8, t, d/2, 2700, G_BLACK);
+  ptrList *tubeList = makeRegularHollowPrism(8, l-t, d/2, t, 2700, 
+					     G_PURPLE1);
+  
+  mpoly *lowDetailTube = makeRegularPrism(lowDetailTubeNumSides, 
+					  l, d/2, 2700, G_PURPLE1);
+  transformPolyListCoords(tubeList, triple(0, 0, t), quaternion(0));
+  as->addPart(p);
+  as->root = p;
+  p->addMPolyList(tubeList);
+  p->addMPoly(footPad);
+  p->addLowDetailMPoly(lowDetailTube);
+  delete tubeList;
+  p->name = "simpleFoot";
+
+  connector *c = new connector(p);
+  c->translate(0, 0, l);
+  as->connectors->addPtr(c);
+  assignConnectorIDs();
+
+  tcpPart = p;
+  q = 0;
+  x = 0;
+
+  return 1;
+}
+
+
+
+int hexapodBase::createGeometry(handedness which) {
+  double l = getParam(0)->val;
+  double h = getParam(1)->val;
+  double w = getParam(2)->val;
+  double t = getParam(3)->val;
+
+  as = new assembly;
+  // origin is at center rear of part
+  // x axis points left
+  // y axis points up
+  // z axis points from rear to front (origin at rear)
+  // two connectors, one at each end
+  part *p = makeBoxBeam(l, w-2*t, w, h-2*t, h, 2700, 1, G_GREY1);
+  as->addPart(p);
+  as->root = p;
+  p->name = "hexapodBase";
+  logPrintf("##root: %p (%s)\n", p, p->name);
+
+  transformPartCoords(p, triple(0, 0, h/2),
+		      quaternion(cos(-M_PI/4), sin(-M_PI/4)*triple(1, 0, 0)));
+  p->getConnector(0)->rotate(tmatrix::x, M_PI);
+  as->connectors->addPtr(p->getConnector(0));
+  as->connectors->addPtr(p->getConnector(1));
+  // now, x is right
+  // y points from rear to front
+  // z is up
+  
+  // add 6 connectors, one per leg, numbered 2-7
+  for (int i = 0; i < 3; i++) {
+    double x = w/2;
+    double y = (1.0-0.5*i)*l;
+    double z = h/2;
+
+    // create the left-hand connector
+    connector *c = new connector(p, i*2+2);
+    c->frame = tmatrix(0, -M_PI/2, 0, -x, y, z);
+    // create the left-hand connector
+    as->connectors->addPtr(c);
+    legConnectors[i*2] = c;
+
+    c = new connector(p, i*2+3);
+    c->frame = tmatrix(0, M_PI/2, 0, x, y, z);
+    as->connectors->addPtr(c);
+    legConnectors[i*2+1] = c;
+  }
+
+  // add final connector on top
+  connector *c = new connector(p, 8);
+  c->frame = tmatrix(0, 0, 0, 0, l/2, h/2);
+  assignConnectorIDs();
+
+  bzero(chains, 6*sizeof(void *));
+  bzero(endPoints, 6*sizeof(void *));
+
+  return 1;
+}
+
+int hexapodBase::postInstantiationInit(void) {
+  int i, j;
+
+  for (i = 0; i < 6; i++) {
+    part *p = legConnectors[i]->getOtherPart();
+    logPrintf("## connector %d: p = %p (%s) other = %p (%s)\n", i, 
+	      legConnectors[i]->p, legConnectors[i]->p->name, 
+	      p, p ? p->name : "NULL");
+    if (!p) continue;
+    logPrintf("## other's children: %d\n## ", p->children->n);
+    for (j = 0; j < p->children->n; j++) {
+      part *child = (part *)(p->children->list[j]);
+      logPrintf("[%p %s] ", child, child ? child->name : "NULL");
+    }
+    logPrintf("\n");
+
+    for (j = 0; j < cfg->numChains(); j++) {
+      serialChain *c = cfg->getChain(j);
+      joint *jt = c->getJoint(0);
+      if (!jt) continue;
+      
+      logPrintf("##chain %d:\n", j);
+      part *p2 = jt->c->c[1]->p;
+      logPrintf("##p2: %p %s\n", p2, p2->name);
+      if (p2 != p) {
+	p2 = jt->c->c[0]->p;
+      }
+      while (p2 && (p2 != p)) {
+	logPrintf("##p2: %p %s\n", p2, p2->name);
+	if (p2->parent) {
+	  p2 = p2->parent;
+	} else {
+	  if (p2->l->parentJoint) {
+	    part *p3 = p2->l->parentJoint->c->c[0]->p;
+	    if (p3 == p2) {
+	      p3 = p2->l->parentJoint->c->c[1]->p;
+	    }
+	    p2 = p3;
+	  } else p2 = NULL;
+	}
+      }
+      if (p2 == p) {
+	chains[i] = c;
+	endPoints[i] = c->getEndPoint(0);
+	break;
+      }
+    }
+      
+    if (!chains[i]) {
+      if (verboseLevel >= SO_WARNINGS) {
+	logWarning("hexapodBase::postInstantiationInit");
+	logPrintf("  no leg for leg connector %d\n", i);
+      }
+    }
+  }
+
+  return 1;
+}
+
+void hexapodBase::getInertialProperties(matrix &I, double &m, triple &com) {
+  I = cfg->mech->root->I; 
+  m = cfg->mech->root->mass;
+  com = cfg->mech->root->x;
+}
+

@@ -1,0 +1,312 @@
+#include <evlocal.h>    
+#pragma hdrstop
+
+#include <paramParse.h>
+#include <synDB.h>
+#include <parseCfg.h>
+
+int useDisplay = 0;
+
+static paramParser parser;
+static componentDB *compDB = NULL;
+
+int initializeEvalDB(void);
+
+void readMetrics(evaluator *ev, const char *pmFilename) {
+  int i, mode;
+  char paramName[80];
+  const char *funcName;
+  int newMetricSpec = 0;
+
+  parser.getInt("numMetrics", ev->metricSpec.numMetrics);
+  parser.QGET_INT(newMetricSpec);
+
+  for (i = 0; i < ev->metricSpec.numMetrics; i++) {
+    if (newMetricSpec) {
+      sprintf(paramName, "metric%d", i);
+      parser.pushContext(paramName);
+      
+      parser.getString("name", funcName);
+      strcpy(ev->metricSpec.specs[i].name, funcName);
+      
+      parser.GET_ENUM(mode);
+      if (mode < stateDependentMetric::MIN) mode = stateDependentMetric::MIN;
+      else if (mode > stateDependentMetric::INTEGRAL) {
+	mode = stateDependentMetric::INTEGRAL;
+      }
+      
+      parser.getDouble("min", ev->metricSpec.specs[i].min);
+      parser.getDouble("max", ev->metricSpec.specs[i].max);
+      
+      parser.getDouble("scale", ev->metricSpec.specs[i].scale);
+      logPrintf("read metric %d\n", i);
+      parser.popContext();
+    } else {
+      sprintf(paramName, "metricName%d", i);
+      parser.getString(paramName, funcName);
+      strcpy(ev->metricSpec.specs[i].name, funcName);
+      
+      sprintf(paramName, "metricMode%d", i);
+      parser.getEnum(paramName, mode);
+      if (mode < stateDependentMetric::MIN) mode = stateDependentMetric::MIN;
+      else if (mode > stateDependentMetric::INTEGRAL) {
+	mode = stateDependentMetric::INTEGRAL;
+      }
+      sprintf(paramName, "metricMin%d", i);
+      parser.getDouble(paramName, ev->metricSpec.specs[i].min);
+      
+      sprintf(paramName, "metricMax%d", i);
+      parser.getDouble(paramName, ev->metricSpec.specs[i].max);
+      
+      sprintf(paramName, "metricScale%d", i);
+      parser.getDouble(paramName, ev->metricSpec.specs[i].scale);
+    }
+    ev->metricSpec.specs[i].mode = (stateDependentMetric::statMode)mode;
+    ev->metricSpec.specs[i].idx = 0;
+  }
+}
+
+evaluator *readFiles(const char *pmFilename, const char *evFilename) {
+  const char *temp;
+  const char *componentDBFilename = NULL;
+  evaluator *ev = NULL;
+  
+  if (pmFilename) {
+    //
+    // parse PM file
+    //
+    parser.parseFile(pmFilename);
+    parser.pushContext("populationManager");
+    
+    if (!parser.getString("evalType", temp)) {
+      logError("readFiles");
+      logPrintf("  Couldn't read evaluator type from file %s\n", pmFilename);
+      exit(-1);
+    }
+    //
+    // create evaluator
+    //
+    ev = createEvaluatorByName(temp);
+  } else {
+    ev = evaluator::createEvaluatorFromFile(evFilename);
+    parser.parseFile(evFilename);
+  }
+  if (parser.getString("componentDBFilename", temp)) {
+    componentDBFilename = copyString(temp);
+  } else {
+    logWarning("readFiles");
+    logPrintf("Warning: couldn't read componentDB filename.\n");
+  }
+
+  if (!ev) {
+    logError("readFiles");
+    logPrintf("  couldn't create evaluator.\n");
+    exit(-1);
+  }
+
+  //
+  // read component DB
+  //
+  if (componentDBFilename) {
+    compDB = parseComponentFile(temp);
+    if (!compDB) {
+      logError("readFiles");
+      logPrintf("  Failed to parse componentDB file %s\n", temp);
+      exit(-1);
+    }
+  }
+
+  if (pmFilename) {
+    readMetrics(ev, pmFilename);
+    parser.popContext();
+    ev->createMetricsFromSpecs();
+    if (!ev->initializeAll(evFilename)) {
+      logError("readFiles");
+      logPrintf("%s::initializeAll(%s) failed.\n", ev->className(), 
+		evFilename);
+      exit(-1);
+    }
+  }
+
+  return ev;
+}
+
+configuration *readCfg(const char *filename, int numTaskParams) {
+  FILE *fp = fopen(filename, "r");
+  configuration *cfg;
+
+  if (!(cfg = readConfigurationFile(fp, compDB))) {
+    logError("readCfg");
+    logPrintf("  Couldn't read configuration from file %s\n", filename);
+    exit(-1);
+  }
+  if (numTaskParams > 0) {
+    if (!(cfg->taskParams = readParameterList(fp, numTaskParams))) {
+      logError("readCfg");
+      logPrintf("  Couldn't read %d task parameters from file %s\n",
+	     numTaskParams, filename);
+      exit(-1);
+    }
+  }
+
+  fclose(fp);
+
+  return cfg;
+}
+
+ptrList *readCfgs(const char *filename, evaluator *ev) {
+  FILE *fp = fopen(filename, "r");
+  double dummy;
+  int idummy;
+  int id;
+  configuration *cfg;
+
+  if (!fp) {
+    logError("readCfgs");
+    logPrintf("  Couldn't open population file %s\n", filename);
+    exit(-1);
+  }
+
+  ptrList *cfgs = new ptrList;
+
+  while (fscanf(fp, "%d", &id) == 1) {
+    if (fscanf(fp, "%d %lu %lu", &idummy, &idummy, &idummy) != 3) {
+      logError("readCfgs");
+      logPrintf("  Couldn't read # instances & keys for cfg %d\n", id);
+      exit(-1);
+    }
+
+    for (int i = 0; i < ev->metricSpec.numMetrics; i++) {
+      if (fscanf(fp, "%lf %lf %lf %lf %lf", 
+		 &dummy, &dummy, &dummy, &dummy, &dummy) != 5) {
+	logError("readCfgs");
+	logPrintf("  Couldn't read metric %d for cfg %d\n", i, id);
+	exit(-1);
+      } 
+    }
+
+    if (!(cfg = readConfigurationFile(fp, compDB))) {
+      logError("readCfgs");
+      logPrintf("  Couldn't read configuration %d\n", id);
+      exit(-1);
+    }
+
+    cfg->id = id;
+
+    if (ev->numTaskParams() > 0) {
+      if (!(cfg->taskParams = readParameterList(fp, ev->numTaskParams()))) {
+	logError("readCfgs");
+	logPrintf("  Couldn't read %d task parameters from file %s, cfg %d\n",
+	       ev->numTaskParams(), filename, cfg->id);
+	exit(-1);
+      }
+    }
+
+    cfgs->addPtr(cfg);
+  }
+
+  return cfgs;
+}
+
+int doEvaluation(evaluator *ev, configuration *cfg) {
+  if (!ev->init(cfg)) {
+    logError("doEvaluation");
+    logPrintf("  %s::init() failed.\n", ev->className());
+    return 0;
+  }
+
+  if (ev->verboseLevel >= SO_INFO) {
+    printComponents(cfg);
+    printLimits(cfg);
+  }
+    
+  ev->evaluateConfiguration();
+    
+  for (int i = 0; i < ev->metrics.n; i++) {
+    ev->getMetric(i)->print(stdout);
+  }
+  
+  ev->cleanup();
+  delete cfg;
+
+  ev->cfg = NULL;
+  return 1;
+}
+ 
+configuration *findCfgById(ptrList *cfgs, int id) {
+  if (cfgs->n == 1) {
+    return new configuration(*(configuration *)(cfgs->list[0]));
+  }
+  for (int i = 0; i < cfgs->n; i++) {
+    configuration *cfg = (configuration *)(cfgs->list[i]);
+    if (cfg->id == id) return new configuration(*cfg);
+  }
+
+  return NULL;
+}
+
+void main(int argc, char *argv[]) {
+  configuration *cfg;
+  const char *pmFilename = NULL;
+  const char *evFilename = NULL;
+  const char *cfgFilename = NULL;
+  const char *popFilename = NULL;
+  int id = 0;
+
+  switch(argc) {
+  case 3:
+    evFilename = argv[1];
+    cfgFilename = argv[2];
+    break;
+  case 4:
+    pmFilename = argv[1];
+    evFilename = argv[2];
+    cfgFilename = argv[3];
+    break;
+  case 5:
+    pmFilename = argv[1];
+    evFilename = argv[2];
+    popFilename = argv[3];
+    id = atoi(argv[4]);
+    break;
+  default:
+    logPrintf("usage: %s <ev-param-file> <cfg-file>\n", argv[0]);
+    logPrintf("       %s <pm-param-file> <ev-param-file> <cfg-file>\n", 
+	      argv[0]);
+    logPrintf("       %s <pm-param-file> <ev-param-file> <pop-file> <cfg-id>\n", 
+	   argv[0]);
+    exit(-1);
+  }
+    
+  initializeDB(initializeEvalDB);
+  evaluator *ev = readFiles(pmFilename, evFilename);
+
+  if (argc != 5) {
+    for (int i = 0; i < 1; i++) {
+      cfg = readCfg(cfgFilename, ev->numTaskParams());
+      if (!doEvaluation(ev, cfg)) exit(-1);
+    }
+  } else {
+    ptrList *cfgs = readCfgs(popFilename, ev);
+
+    do {
+      cfg = findCfgById(cfgs, id);
+      if (cfg) {
+	logPrintf("Evaluating cfg %d\n", id);
+	doEvaluation(ev, cfg);
+      } else logPrintf("couldn't find cfg %d\n", id);
+
+      logPrintf("Next cfg id? (-1 to quit) ");
+      scanf("%d", &id);
+    } while (id != -1);
+  }
+
+  delete ev;
+}
+
+
+
+
+
+
+

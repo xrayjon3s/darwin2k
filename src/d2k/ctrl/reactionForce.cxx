@@ -1,0 +1,79 @@
+#include <ctrlLocal.h>
+#pragma hdrstop
+#include <reactionForce.h>
+
+DEFINE_CLASS_ID(reactionForceCalculator);
+
+int reactionForceCalculator::readParams(paramParser *parser) {
+  int retval = 1;
+
+  parser->QGET_INT(verboseLevel);
+  retval &= parser->GET_INT(endPtNum1);
+  retval &= parser->GET_INT(endPtNum2);
+
+  if (parser->GET_STRING(pathLabel)) {
+    pathLabel = copyString(pathLabel);
+  } else {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("reactionForceCalculator::readParams");
+      logPrintf("  reactionForceCalculator %s does not have a path.\n", label);
+    }
+    retval = 0;
+  }
+
+  return retval;
+}
+
+int reactionForceCalculator::evInit(evaluator *ev) {
+  if (pathLabel) {
+    p = (genericPath *) ev->getEvComponentByLabel(pathLabel);
+    if (!p) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("reactionForceCalculator::evInit");
+	logPrintf("  can't find path %s\n", pathLabel);
+	logPrintf("  (reactionForceCalculator name = %s\n", label);
+	return 0;
+      }
+    }
+  }
+
+  return 1;
+}
+
+int reactionForceCalculator::init(configuration *Cfg) {
+  int retval = evComponent::init(Cfg);
+  if (endPtNum1 >= 0 && endPtNum1 < cfg->numEndPoints()) {
+    apply = cfg->getEndPoint(endPtNum1);
+  } else {
+    if (verboseLevel > SO_NONE) {
+      logError("reactionForceCalculator::init");
+      logPrintf("  bad endPtNum1 %d (should be between 0 and %d)\n",
+	     endPtNum1, cfg->numEndPoints()-1);
+    }
+    retval = 0;
+  }
+  if (endPtNum2 >= 0 && endPtNum2 < cfg->numEndPoints()) {
+    react = cfg->getEndPoint(endPtNum2);
+  } else {
+    if (verboseLevel > SO_NONE) {
+      logError("reactionForceCalculator::init");
+      logPrintf("  bad endPtNum2 %d (should be between 0 and %d)\n",
+	     endPtNum2, cfg->numEndPoints()-1);
+    }
+    retval = 0;
+  }
+  
+  return retval;
+}
+
+int reactionForceCalculator::update(void) {
+  if (!p || p->active && apply->p == p) { 
+    react->tipForce = -apply->tipForce; 
+    react->tipTorque = -apply->tipTorque  
+      -((apply->xworld - react->xworld) ^ apply->tipForce);
+  }
+
+  return 1;
+}
+
+

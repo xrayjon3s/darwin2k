@@ -1,0 +1,216 @@
+#include <ctrlLocal.h>
+#pragma hdrstop
+#include <pidController.h>
+
+DEFINE_CLASS_ID(pidController);
+
+int pidController::init(configuration *Cfg) {
+  controller::init(Cfg);
+
+  size = Cfg->vel->size(); 
+  akp.resize(size);
+  akd.resize(size);
+  aki.resize(size);
+
+  kp.resize(size);
+  kd.resize(size);
+  ki.resize(size);
+  
+  pos.resize(size);
+  vel.resize(size);
+  e.resize(size);
+  edot.resize(size);
+  esum.resize(size);
+  
+  e = 0;
+  edot = 0;
+  esum = 0;
+  
+  pos = 0;
+  vel = 0;
+
+  setAccelerationGains(1.0);
+  setTorqueGains(20.0);
+  lastError = -1;
+
+  return 1;
+}
+
+// NOTE: this is currently broken since readParams() is called before
+// init().  setTorqueGains counts on init() having been called already.
+// fix: add params for kd, kp, ki or use temp vectors
+int pidController::readParams(paramParser *p) {
+  
+  double tempKp = 0, tempKd = -1, tempKi = -1;
+  
+  if (p->getDouble("kp", tempKp, 1)) {
+    p->getDouble("kd", tempKd, 1);
+    p->getDouble("ki", tempKi, 1);
+    //setTorqueGains(tempKp, tempKd, tempKi);
+  }
+
+  return controller::readParams(p);
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+//  int pidController::computeTorqueCommand(configuration *cfg, double &dt)
+//
+//////////////////////////////////////////////////////////////////////
+int pidController::computeTorqueCommand(configuration *cfg, double dt) {
+  int i = 0;
+
+  e = pos - *cfg->pos;
+  edot = vel - *cfg->vel;
+  esum += e;
+
+  if (cfg->baseIsMobile()) {
+    for (; i < cfg->getBase()->numDOF(); i++) {
+      Tcmd(i) = 0;
+    }
+  }
+
+  for (; i < size; i++) {
+    Tcmd(i) = ki(i)*esum(i) + kp(i)*e(i) + kd(i)*edot(i);
+  }
+
+  return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+//  int pidController::computeAccelerationCommand(configuration *cfg, 
+//                                                double &dt)
+//
+//////////////////////////////////////////////////////////////////////
+int pidController::computeAccelerationCommand(configuration *cfg, double dt) {
+  int i = 0;
+  e = pos - *cfg->pos;
+  edot = vel - *cfg->vel;
+  esum += e;
+
+  if (cfg->baseIsMobile()) {
+    for (; i < cfg->getBase()->numDOF(); i++) {
+      accCmd(i) = 0;
+    }
+  }
+
+  for (; i < size; i++) {
+    accCmd(i) = aki(i)*esum(i) + akp(i)*e(i) + akd(i)*edot(i);
+  }
+
+  return 0;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+//  int pidController::madeProgress(double currentTime)
+//
+//////////////////////////////////////////////////////////////////////
+int pidController::madeProgress(double currentTime) {
+  double error = abs(e);
+  if (lastError < 0) lastError = error;
+  int _madeProgress = error <= lastError ? 1 : 0;
+  lastError = error;
+  return _madeProgress;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+//  int pidController::setAccelerationGains(double kp, double kd, double ki)
+//
+//////////////////////////////////////////////////////////////////////
+int pidController::setAccelerationGains(double Kp, double Kd, double Ki) {
+  for (int i = 0; i < size; i++) {
+    akp(i) = Kp;
+    aki(i) = Ki;
+    akd(i) = Kd;
+  }
+  
+  return 1;
+}
+ 
+
+//////////////////////////////////////////////////////////////////////
+//
+//  int pidController::setTorqueGains(double Kp, double Kd, double Ki)
+//
+//////////////////////////////////////////////////////////////////////
+int pidController::setTorqueGains(double Kp, double Kd, double Ki) {
+  if (Ki < 0) Ki = Kp/100;
+  if (Kd < 0) Kd = 2*sqrt(Kp);
+  for (int i = 0; i < size; i++) {
+    kp(i) = Kp;
+    ki(i) = Ki;
+    kd(i) = Kd;
+  }
+
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+//  int pidController::setAccelerationGains(double kp)
+//
+//////////////////////////////////////////////////////////////////////
+int pidController::setAccelerationGains(double Kp) {
+  double Kd = 2*sqrt(Kp);
+  return setAccelerationGains(Kp, Kd, Kp/100);
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+//  int pidController::setTorqueGains(double Kp) 
+//
+//////////////////////////////////////////////////////////////////////
+int pidController::setTorqueGains(double Kp) {
+  double Kd = 2*sqrt(Kp);
+  return setTorqueGains(Kp, Kd, Kp/100);
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+//  int pidController::setAccelerationGains(double kp)
+//
+//////////////////////////////////////////////////////////////////////
+int pidController::setAccelerationGains(int i, double Kp) {
+  if (i < 0 || i >= size) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("pidController::setAccelerationGains");
+      logPrintf("  bad joint %d\n", i);
+    }
+    return 0;
+  }
+  double Kd = 2*sqrt(Kp);
+  akp(i) = Kp;
+  akd(i) = Kd;
+  aki(i) = Kp/100;
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+//  int pidController::setTorqueGains(double Kp) 
+//
+//////////////////////////////////////////////////////////////////////
+int pidController::setTorqueGains(int i, double Kp) {
+  if (i < 0 || i >= size) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("pidController::setTorqueGains");
+      logPrintf("  bad joint %d\n", i);
+    }
+    return 0;
+  }
+  double Kd = 2*sqrt(Kp);
+  kp(i) = Kp;
+  kd(i) = Kd;
+  ki(i) = Kp/100;
+  return 1;
+}
+
+
+
+
+

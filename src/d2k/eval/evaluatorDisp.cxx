@@ -1,0 +1,225 @@
+#include <evlocal.h> 
+#pragma hdrstop
+
+#include <metric.h>
+#include <evaluator.h>
+#include <evaluatorDisp.h>
+#include <paramParse.h>
+#include <synDisp.h>
+
+static evalDisplayGUI *gui = NULL;
+static int recordFrames = 0;
+static const char *animBaseName = "evalAnim";
+
+void evaluator::initDisplay(void) {
+  theSynDisplay = createSynDisplay(this);
+
+  if (recordFrames) {
+    theSynDisplay->renderFramesToFiles(animBaseName);
+    theSynDisplay->recording = 0;
+  }
+
+  initGUI();
+}
+
+void evaluator::initGUI(void) {
+  // set up GUI
+  if (!gui) gui = new evalDisplayGUI(this);
+  gui->init(&metrics);
+  if (cfg) gui->setCfgID(cfg->id);
+  gui->setPauseState(startPaused);
+}
+
+int evaluator::usingDisplay(void) { 
+  return 1;
+}
+
+int evaluator::updateGUI(void) {
+  if (gui) return gui->update(currentTime);
+  return 0;
+}
+
+void evaluator::closeGUI(void) {
+  if (gui) delete gui;
+  gui = NULL;
+}
+
+void evaluator::setPauseState(int paused) {
+  if (gui) gui->setPauseState(paused);
+}
+
+int evaluator::updateDisplay(void) {
+  if (updateGUI()) return 1;
+  do {
+    if (!gui->paused) {
+      if (recordFrames) theSynDisplay->recording = 1;
+      else theSynDisplay->recording = 0;
+    }
+    theSynDisplay->updateDisplay();
+    fl_check_forms();
+    if (gui->punt) return 1;
+  } while (gui->paused);
+
+  return 0;
+}
+
+void evaluator::cleanupDisplay(void) {
+  if (!theSynDisplay) return;
+
+  theSynDisplay->saveViewpoint();
+  theSynDisplay->printViewpoint(logFP);
+
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("deleting displays.\n");
+  }
+  
+  delete theSynDisplay;
+}
+
+static void puntButtonCB(FL_OBJECT *obj, long argument) {
+  evalDisplayGUI *gui = (evalDisplayGUI *)argument;
+  gui->punt = 1;
+}
+
+static void pauseButtonCB(FL_OBJECT *obj, long argument) {
+  evalDisplayGUI *gui = (evalDisplayGUI *)argument;
+  gui->paused = fl_get_button(gui->gui->pauseButton);
+}
+
+evalDisplayGUI::~evalDisplayGUI(void) {
+  if (gui) {
+    fl_hide_form(gui->evalGUI);
+    fl_free_form(gui->evalGUI);
+  }
+}
+
+void evalDisplayGUI::init(ptrList *metrics) {
+  int n = 1;
+  char *dummy = "dummy";
+  char str[200];
+  int i;
+
+  sdMetrics.clear();
+  for (i = 0; i < metrics->n; i++) {
+    metric *m = (metric *)(metrics->list[i]);
+    if (m->isStateDependent()) sdMetrics.addPtr(m);
+  }
+
+  if (!gui) {
+    fl_initialize(&n, &dummy, "Evaluator", NULL, 0);
+    gui = create_form_evalGUI();
+    fl_show_form(gui->evalGUI, FL_PLACE_CENTER|FL_FREE_SIZE,FL_FULLBORDER,
+		 "Evaluator");
+    fl_set_chart_bounds(gui->metricChart, 0.0, 1.0);
+    fl_set_object_callback(gui->pauseButton, pauseButtonCB, (long)this);
+    fl_set_object_callback(gui->puntButton, puntButtonCB, (long)this);
+  } 
+
+  fl_set_chart_maxnumb(gui->metricChart, 0);
+  fl_clear_chart(gui->metricChart);
+  fl_set_chart_maxnumb(gui->metricChart, sdMetrics.n);
+
+
+  for (i = 0; i < sdMetrics.n; i++) {
+    sprintf(str, "%.3s: 0.0", getMetric(i)->className());
+    fl_add_chart_value(gui->metricChart, 0.0, str, i+1);
+  }
+
+  setPauseState(0);
+  punt = 0;
+}
+
+void evalDisplayGUI::setCfgID(int id) {
+  char str[200];
+  sprintf(str, "%d", id);
+  fl_set_object_label(gui->cfgIDNumber, str);
+  fl_check_forms();
+}
+
+int evalDisplayGUI::update(double time) {
+  char str[200];
+  double val, lastVal, dt;
+  int changed = 0;
+  
+  dt = time - lastUpdateTime;
+  //fl_freeze_form(gui->evalGUI);
+  if (time >= 0.0 && dt > 0.1 || dt < 0) {
+    sprintf(str, "%.2f", time);
+    fl_set_object_label(gui->timeText, str);
+    changed = 1;
+  }
+  for (int i = 0; i < sdMetrics.n; i++) {
+    stateDependentMetric *m = getMetric(i);
+    if (m->len > 0) {
+      val = m->val[m->len-1];
+      val = (val - m->lowLimit)/(m->highLimit - m->lowLimit);
+      if (m->len > 1) {
+	lastVal = m->val[m->len-2];
+	lastVal = (lastVal - m->lowLimit)/(m->highLimit - m->lowLimit);
+	if (fabs(lastVal-val) > 0.001) changed = 1;
+      } else changed = 1;
+    } else {
+      val = 0.0;
+    }
+    
+    if (changed) {
+      sprintf(str, "%.3s: %10g", m->className(), 
+	      m->len > 0 ? m->val[m->len-1] : 0);
+      fl_replace_chart_value(gui->metricChart, i+1, val, str, i+1);
+    }
+  }
+
+  //fl_unfreeze_form(gui->evalGUI);
+  if (changed) fl_check_forms();
+
+  return punt;
+}
+
+void evalDisplayGUI::setPauseState(int Paused) {
+  paused = Paused;
+  fl_set_button(gui->pauseButton, paused);
+}
+
+void evalDisplayGUI::close(void) {
+}
+
+synDisplay *createSynDisplay(evaluator *ev) {
+  theSynDisplay = initDisplay(ev, ev->cfg, &EVparser);
+  return theSynDisplay;
+}
+
+int evaluator::parseDisplayVariables(paramParser *p) {
+  p->GET_INT(recordFrames);
+  p->GET_STRING(animBaseName);
+  if (recordFrames && verboseLevel >= SO_INFO) {
+    logPrintf("Recording frames: basename = %s\n", animBaseName);
+    fflush(stdout);
+  }
+  return 1;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

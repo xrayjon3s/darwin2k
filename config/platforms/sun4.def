@@ -1,0 +1,8 @@
+sun4_compiler = /usr/local/bin/gcc
+sun4_c++_compiler = /usr/local/bin/g++
+sun4_linker   = /usr/local/bin/g++
+sun4_ar       = ar rv
+sun4_ranlib   = ranlib
+sun4_cflags   = -DSUN4 -Wpointer-arith -Wcast-qual -Wall
+sun4_lflags   =
+sun4_ldshared   = /usr/local/bin/g++

@@ -1,0 +1,145 @@
+#!/usr/bin/perl
+#
+# txt2wrl - converts a range data file from ALS txt format to WRL format.
+# the .txt file format consists of 7 values on each line:
+#   range (millmeters) 
+#   azimuth (millirad) 
+#   elevation (millirad) 
+#   x (millimeters)
+#   y     "
+#   z     "
+#   swing angle (degrees)
+# 
+
+my $useComments = 0;
+my $outfile;
+my @firstline = "#Inventor V2.0 ascii\n";
+my @header = (qq'Separator {\n',
+	      qq'        ShapeHints {\n',
+	      qq'                vertexOrdering COUNTERCLOCKWISE\n',
+	      qq'                shapeType UNKNOWN_SHAPE_TYPE\n',
+	      qq'                faceType CONVEX\n',
+	      qq'        }\n',
+	      qq'        MaterialBinding {\n',
+	      qq'                value OVERALL\n',
+	      qq'        }\n',
+	      qq'        Material {\n',
+	      qq'                diffuseColor 1.0 0.0 0.0\n',
+	      qq'        }\n',
+	      qq'\n',
+	      qq'Separator {\n',
+	      qq'                Coordinate3 {\n',
+	      qq'                        point [ 0.0 0.0 0.0,\n',
+	      qq'                                1.0 0.0 0.0,\n',
+	      qq'                                0.0 0.0 0.0,\n',
+	      qq'                                0.0 1.0 0.0,\n',
+	      qq'                                0.0 0.0 0.0,\n',
+	      qq'                                0.0 0.0 1.0 ]\n',
+	      qq'                }\n',
+	      qq'\n',
+	      qq'LineSet { }\n',
+	      qq'        }\n',
+	      qq'\n',
+	      qq'Separator {\n',
+	      qq'                Translation {\n',
+	      qq'                        translation 0 1 0\n',
+	      qq'                }\n',
+	      qq'                Text2 {\n',
+	      qq'                        string "Y"\n',
+	      qq'                        justification LEFT\n',
+	      qq'                }\n',
+	      qq'        }\n',
+	      qq'\n',
+	      qq'Separator {\n',
+	      qq'                Translation {\n',
+	      qq'                        translation 0 0 1\n',
+	      qq'                }\n',
+	      qq'                Text2 {\n',
+	      qq'                        string "Z"\n',
+	      qq'                        justification LEFT\n',
+	      qq'                }\n',
+	      qq'        }\n',
+	      qq'\n',
+	      qq'Separator {\n',
+	      qq'                Translation {\n',
+	      qq'                        translation 1 0 0\n',
+	      qq'                }\n',
+	      qq'                Text2 {\n',
+	      qq'                        string "X"\n',
+	      qq'                        justification LEFT\n',
+	      qq'                }\n',
+	      qq'        }\n',
+	      qq'        DrawStyle { \n',
+	      qq'                style POINTS\n',
+	      qq'                pointSize 2\n',
+	      qq'        }\n',
+	      qq'        Material {\n',
+	      qq'                diffuseColor 1 1 1\n',
+	      qq'        }\n',
+	      qq'        Separator {\n',
+	      qq'                Coordinate3 {\n',
+	      qq'		  point [\n');
+
+my @trailer = (qq'                        ]\n',
+	       qq'                }\n',
+	       qq'                PointSet { }\n',
+	       qq'        }\n',
+	       qq'}\n');
+
+if ($#ARGV < 1) {
+  print "usage: txt2wrl txt-file (comment-file|none|-) <wrl-file>\n";
+  print "  'none' indicates that no comments are to be added.\n";
+  print "  - indicates that comments should be read from stdin.\n";
+  exit;
+}
+
+if ($ARGV[1] eq "-") {
+  $useComments = 1;
+} elsif ($ARGV[1] ne "none") {
+  open(COMMENTS, "<$ARGV[1]") || die "can't open comment file $ARGV[1]";
+  $useComments = 2;
+}
+
+open(INFILE, "<$ARGV[0]") || die "can't open $ARGV[0] for input";
+
+if ($#ARGV < 2) {
+  ($outfile = $ARGV[0]) =~ s/\.txt//;
+  $outfile .= ".wrl";
+} else {
+  $outfile = $ARGV[2];
+}
+
+print "writing output file $outfile\n";
+
+open(OUTFILE, ">$outfile") || die "can't open $outfile for output";
+
+print OUTFILE @firstline;
+
+if ($useComments == 1) {
+  print "Enter comments now, followed by control-D or . on an empty line.\n";
+  while (<STDIN>) {
+    last if (m/^\.$/);
+    print OUTFILE "# $_";
+  }
+} elsif ($useComments == 2) {
+  while (<COMMENTS>) {
+    print OUTFILE "# $_";
+  }
+  close(COMMENTS);
+}
+
+print OUTFILE @header;
+
+while (<INFILE>) {
+  chomp;
+  my ($range, $az, $el, $x, $y, $z, $swing) = split(/\s/);
+  $x /= 1000;
+  $y /= 1000;
+  $z /= 1000;
+  print OUTFILE "                    $x $y $z,\n";
+}
+
+print OUTFILE @trailer;
+close(OUTFILE);
+close(INFILE);
+

@@ -1,0 +1,636 @@
+#include <ctrlLocal.h>  
+#pragma hdrstop
+#include <solver.h>
+#include <locomotion.h>
+
+DEFINE_CLASS_ID(DEsolver);
+DEFINE_CLASS_ID(euler);
+DEFINE_CLASS_ID(midpoint);
+DEFINE_CLASS_ID(rungeKutta4);
+
+int DEsolver::evInit(evaluator *ev) {
+  if (controllerLabel) {
+    ctrl = (controller *)(ev->getEvComponentByLabel(controllerLabel));
+    if (!ctrl) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("DEsolver::evInit");
+	logPrintf("  couldn't find evComponent named %s\n", controllerLabel);
+      }
+      return 0;
+    }
+  }
+  return 1;
+}
+
+int DEsolver::init(configuration *Cfg) {
+  cfg = Cfg;
+  if (!stateSize || stateSize != cfg->stateSize) {
+    if (stateSize) {
+      delete newState; 
+      delete stateDot;
+      delete origState;
+      delete tempState;
+    }
+    stateSize = cfg->stateSize;
+    newState = new vector(stateSize*2);
+    stateDot = new vector(stateSize*2);
+    origState = new vector(stateSize*2);
+    tempState = new vector(stateSize*2);
+  }
+
+  if (endPts1) delete [] endPts1;
+  if (endPts2) delete [] endPts2;
+  endPts1 = new triple[cfg->numEndPoints()];
+  endPts2 = new triple[cfg->numEndPoints()];
+
+  lastDt = maxDt/10.0;
+  lastControllerUpdate = -1;
+  currentTime = 0;
+  numDynamicSteps = 0;
+  numTotalSteps = 0;
+  numControllerCmds = 0;
+  madeProgress = 2;
+
+  return 1;
+}
+
+int DEsolver::cleanup(void) {
+  if (stateSize) {
+    delete newState; 
+    delete stateDot;
+    delete origState;
+    delete tempState;
+
+    newState = stateDot = origState = tempState = NULL;
+  }
+  if (endPts1) delete [] endPts1;
+  if (endPts2) delete [] endPts2; 
+
+  endPts1 = endPts2 = NULL;
+
+  stateSize = 0;
+
+  return 1;
+}
+
+int DEsolver::readParams(paramParser *p) { 
+  int retval = 1;
+
+  retval &= p->GET_DOUBLE(maxDt);
+  retval &= p->GET_DOUBLE(tol);
+  p->QGET_INT(useDynamics);
+  const char *ctrlLabel;
+  if (p->getString("controllerLabel", ctrlLabel, 1)) {
+    controllerLabel = copyString(ctrlLabel);
+  }
+
+  lastDt = maxDt/10;
+  maxSteps = 100;
+  retval &= p->GET_INT(maxSteps);
+  p->QGET_INT(verboseLevel);
+
+  return retval;  
+}
+
+void getEndPointVector(configuration *cfg, triple *endPts) {
+  int i;
+
+  for (i = 0; i < cfg->numEndPoints(); i++) {
+    endPointRec *endPt = cfg->getEndPoint(i);
+    if (IS_OF_TYPE(endPt->tool, wheelModule, 1)) {
+      wheelModule *wm = (wheelModule *)(endPt->tool);
+      wm->computeWheelTransforms();
+      endPts[i] = wm->wheelToWorld*triple(wm->radius, 0, 0);
+    } else {
+      endPts[i] = endPt->xworld;
+    }
+  }
+}
+
+int DEsolver::getControllerCommand(double dt) {
+  computeAcc = 0;
+
+  if (useDynamics) {
+    ////////////////////////////////////////
+    // dynamic simulation
+    ////////////////////////////////////////
+
+    if (ctrl) {
+      computeAcc = ctrl->computeTorqueCommand(cfg, dt);
+      lastControllerUpdate = currentTime;
+      //logPrintf("c: %g 1.5\n", currentTime);
+      numControllerCmds++;
+    } else {
+      // no controller; zero the torque vector
+      *(cfg->T) = 0;
+      computeAcc = 1;
+    }
+  } else {
+
+    ////////////////////////////////////////
+    // kinematic simulation
+    ////////////////////////////////////////
+    if (!ctrl) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("DEsolver::getControllerCommand");
+	logPrintf("  no controller specified for %s %s, but using\n",
+	       className(), label);
+	logPrintf("  kinematic simulation.\n");
+	return 0;
+      }
+    }
+
+    // get velocity & acceleration cmds from controller
+    ctrl->computeAccelerationCommand(cfg, dt);
+    lastControllerUpdate = currentTime;
+    //logPrintf("c: %g 1.5\n", currentTime);
+    numControllerCmds++; 
+  }
+  computeCommand = 0;
+  return 1;
+}
+
+double DEsolver::adaptiveStep(double dt) {
+  double elapsed = 0;
+  double ratio, error, smallDt;
+  int i;
+  int totalSteps = 0; 
+  int currentProgress = 0;
+  double ctrlMaxDt;
+  double tr;              // remaining time
+  double tcr;             // remaining time til next controller update req'd
+  int restart, measureError;
+
+  if (lastControllerUpdate < 0) computeCommand = 1;
+
+  currentProgress = ctrl ? 0 : 1;
+
+  while (elapsed < dt && totalSteps < maxSteps) {
+    simTime = currentTime; 
+    currentTimeG = currentTime;
+    measureError = 1;
+    restart = 0;
+
+    tr = dt - elapsed;
+    
+    ////////////////////////////////////////
+    // compute the time step
+    ////////////////////////////////////////
+    smallDt = lastDt/2;
+    if (smallDt > maxDt) smallDt = maxDt;
+    if (2*smallDt > tr) {
+      if (totalSteps > 0) return elapsed;
+      smallDt = 1.00001*tr/2;
+    }
+
+    cfg->getState(&(*origState)(0));
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("T: %g\n", currentTime);
+      logPrintf("origState %g: ", currentTime);
+      printMvector(*origState, 6);
+      logPrintf("\n");
+    }
+
+    if (ctrl) {
+      ctrlMaxDt = ctrl->maxDt();
+      tcr = ctrlMaxDt - (currentTime - lastControllerUpdate);
+      if (smallDt > ctrlMaxDt) smallDt = ctrlMaxDt;
+      if (ctrl->updateEveryStep() || smallDt > tcr) computeCommand = 1;
+      else computeCommand = 0;
+    }
+    lastDt = smallDt*2;
+
+    //logPrintf("t: %g 1\n", currentTime);
+    ////////////////////////////////////////
+    // take one large step
+    ////////////////////////////////////////
+    if (!stepForward(lastDt, restart)) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("DEsolver::adapativeStep");
+	logPrintf("%s::stepForward(%g) returned 0.\n",
+		  className(), lastDt);
+	break;
+      }
+    }
+    if (restart) {
+      // there was a discontinuity (e.g. an impulse was applied),
+      // so don't use this step for computing error
+      measureError = 0;
+      // also restore lastDt to previous value
+      lastDt = smallDt*2;
+      if (verboseLevel >= SO_INFO) logPrintf("--restart--\n");
+    }
+    else getEndPointVector(cfg, endPts1);
+
+    if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(*newState);
+    
+    ////////////////////////////////////////
+    // take one small step from same state
+    ////////////////////////////////////////
+    cfg->setState(&(*origState)(0));
+    stepForward(smallDt, restart);
+    currentTime += smallDt;
+    elapsed += smallDt;
+    if (ctrl) currentProgress += ctrl->madeProgress(currentTime);
+    if (restart) measureError = 0;
+
+    if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(*newState);
+    ////////////////////////////////////////
+    // see if a new command is needed
+    ////////////////////////////////////////
+    if (ctrl) {
+      tcr = ctrlMaxDt - (currentTime - lastControllerUpdate);
+      if (smallDt > ctrlMaxDt) smallDt = ctrlMaxDt;
+      if (ctrl->updateEveryStep() || smallDt > tcr) computeCommand = 1;
+      else computeCommand = 0;
+    }
+
+    ///////////////////////////////////////////
+    // take another small step from same state
+    ///////////////////////////////////////////
+    // swap newState & origState, since stepForward() left 
+    // new state in newState
+    vector *temp = origState;
+    origState = newState;
+    newState = temp;
+
+    //logPrintf("t: %g 1\n", currentTime);
+    stepForward(smallDt, restart);
+
+    ////////////////////////////////////////
+    // estimate error
+    ////////////////////////////////////////
+    if (restart) {
+      measureError = 0;
+      if (verboseLevel >= SO_DEBUG) logPrintf("--restart--\n");
+    } else getEndPointVector(cfg, endPts2);
+    if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(*newState);
+
+    currentTime += smallDt;
+    elapsed += smallDt;
+    if (ctrl) currentProgress += ctrl->madeProgress(currentTime);
+
+    if (measureError) {
+      error = 0;
+      for (i = 0; i < cfg->numEndPoints(); i++) {
+	double temp = abs(endPts1[i]-endPts2[i]);
+	if (temp > error) error = temp;
+      }
+      
+      if (error < tol * 0.001) error = tol * 0.001; 
+      error = error/(pow(2, order())-1);
+
+      ////////////////////////////////////////
+      // compute new stepsize
+      ////////////////////////////////////////
+      ratio = tol/error;
+      if (error <= tol) {
+	ratio = 0.9*pow(ratio, 1.0/(order()));
+      } else {
+	ratio = 0.9*pow(ratio, 1.0/(order()+1));
+      }
+
+      lastDt *= ratio;
+    }
+    totalSteps++;
+    numTotalSteps++;
+  }
+
+  if (currentProgress) {
+    madeProgress = 2;
+  } else {
+    madeProgress--;
+  }
+
+  return elapsed;
+}
+
+// assumes that origState contains current state
+int euler::stepForward(double &dt, int &restart) {
+  restart = 0;
+  *newState = *origState;
+  if (!computeDerivative(newState->elem(), stateDot->elem(), 
+			 dt, restart)) return 0;
+
+  *newState += *stateDot*dt;
+  
+  cfg->setState(&(*newState)(0));
+  return 1;
+}
+
+// assumes that origState contains current state
+int midpoint::stepForward(double &dt, int &restart) {
+  restart = 0;
+  double dtHalf = dt*0.5;
+
+  *newState = *origState;
+
+  if (!computeDerivative(newState->elem(), stateDot->elem(), 
+			 dt, restart)) return 0;
+
+  *newState += *stateDot * dtHalf;
+  cfg->setState(&(*newState)(0));
+
+  if (restart) {
+    dt = dtHalf;
+    return 1;
+  }
+
+  *newState = *origState;
+  if (!computeDerivative(newState->elem(), stateDot->elem(), 
+			 dt, restart)) return 0;
+  
+  *newState += *stateDot*dt;
+
+  cfg->setState(&(*newState)(0));
+  return 1;
+}
+
+// assumes that origState contains current state
+int rungeKutta4::stepForward(double &dt, int &restart) {
+  restart = 0;
+
+  ////////////////////////////////////////
+  // compute derivative at start state
+  ////////////////////////////////////////
+  *newState = *origState;
+  if (!computeDerivative(newState->elem(), k1->elem(), dt, restart)) return 0;
+
+  // integrate k1
+  *k1 *= dt*0.5;
+  *newState += *k1; 
+  cfg->setState(&(*newState)(0));
+  if (restart) {
+    dt *= 0.5;
+    return 1;
+  }
+  //////////////////////////////////////////
+  // compute derivative from this new state
+  //////////////////////////////////////////
+  if (!computeDerivative(newState->elem(), k2->elem(), dt, restart)) return 0;
+
+  // update state
+  *k2 *= dt*0.5;        // note: factor of 0.5 here
+  if (restart) {
+    // update the current state and return
+    *newState += *k2;
+    cfg->setState(&(*newState)(0));
+    return 1;
+  }
+
+  // integrate from original state w/ k2
+  *newState = *origState;
+  *newState += *k2;
+  cfg->setState(&(*newState)(0));
+
+  //////////////////////////////////////////
+  // compute derivative from this new state
+  //////////////////////////////////////////
+  if (!computeDerivative(newState->elem(), k3->elem(), dt, restart)) return 0;
+
+  // update state
+  *k3 *= dt;
+  if (restart) {
+    // halve this step and update state before returning
+    *k3 *= 0.5;
+    *newState += *k3;
+    cfg->setState(&(*newState)(0));
+    return 1;
+  }
+
+  // integrate from original state w/ k3
+  *newState = *origState;
+  *newState += *k3;
+  cfg->setState(&(*newState)(0));
+
+  //////////////////////////////////////////
+  // compute derivative from new state
+  //////////////////////////////////////////
+  if (!computeDerivative(newState->elem(), k4->elem(), dt, restart)) return 0;
+
+  *k4 *= dt;
+  if (restart) {
+    // halve this step and update state
+    *k4 *= 0.5;
+    *newState += *k4;
+    cfg->setState(&(*newState)(0));
+    dt *= 1.5;  // took step of length dt along k3, step of dt/2 along k4
+    return 1;
+  }
+
+  // NOTE: i did some funkiness here, since k1 and k2 include a factor of 0.5
+  // already.  normally, it's k1 + k2*2 + k3*2 + k4
+  // *stateDot = (*k1*2 + *k2*4 + *k3*2 + *k4) * (1.0/6.0);
+  *k1 *= 2;
+  *k2 *= 4;
+  *k3 *= 2;
+  *stateDot = *k1;
+  *stateDot += *k2;
+  *stateDot += *k3;
+  *stateDot += *k4;
+  *stateDot *= 1.0/6.0;
+
+  // update state
+  *newState = *origState;
+  *newState += *stateDot;
+  cfg->setState(&(*newState)(0));
+  return 1;
+}
+ 
+#if 0
+
+// assumes that origState contains current state
+void euler::stepForward(double dt) {
+  computeDerivative(&(*stateDot)(0), dt);
+
+  *newState = *origState;
+  *stateDot *= dt;
+  cfg->integrateStateDot(*newState, *stateDot);
+  
+  cfg->setState(&(*newState)(0));
+}
+
+// assumes that origState contains current state
+void midpoint::stepForward(double dt) {
+  double dtHalf = dt*0.5;
+
+  *newState = *origState;
+
+  computeDerivative(&(*stateDot)(0), dt);
+  *stateDot *= dtHalf;
+
+  cfg->integrateStateDot(*newState, *stateDot);
+  cfg->setState(&(*newState)(0));
+
+  computeDerivative(&(*stateDot)(0), dt);
+  
+  *newState = *origState;
+  *stateDot *= dt;
+  cfg->integrateStateDot(*newState, *stateDot);
+  cfg->setState(&(*newState)(0));
+}
+
+// assumes that origState contains current state
+// uses configuration::integrateState, which shouldn't be necessary
+// anymore
+void rungeKutta4::stepForward(double dt) {
+  // compute derivative k1 at initial state
+  *newState = *origState;
+  computeDerivative(&(*stateDot)(0), dt);
+  *k1 = *stateDot;
+
+  // integrate derivative k1
+  cfg->integrateStateDot(*newState, *k1, dt*0.5); 
+  cfg->setState(&(*newState)(0));
+  // compute derivative k2 at new state
+  computeDerivative(&(*stateDot)(0), dt);
+  *k2 = *stateDot;
+
+  // integrate w/ new derivative k2, but from original state
+  *newState = *origState;
+  cfg->integrateStateDot(*newState, *k2, dt*0.5); 
+  cfg->setState(&(*newState)(0));
+  // compute derivative k3 at new state
+  computeDerivative(&(*stateDot)(0), dt);
+  *k3 = *stateDot;
+
+  // integrate w/ new derivative k3, but from original state
+  *newState = *origState;
+  cfg->integrateStateDot(*newState, *k3, dt);  
+  cfg->setState(&(*newState)(0));
+  
+  // compute derivative at new state
+  computeDerivative(&(*stateDot)(0), dt);
+  *k4 = *stateDot;
+
+  // make composite derivative
+  *stateDot = (*k1 + *k2*2 + *k3*2 + *k4) * (1/6.0);
+
+  *newState = *origState;
+  // integrate from initial state w/ composite derivative
+  cfg->integrateStateDot(*newState, *stateDot, dt);
+  cfg->setState(&(*newState)(0));
+}
+#endif
+
+
+int rungeKutta4::init(configuration *Cfg) {
+  int retval = 1;
+
+  if (!stateSize || stateSize != Cfg->stateSize) {
+    if (stateSize) {
+      delete k1;
+      delete k2;
+      delete k3;
+      delete k4;
+    }
+
+    retval = DEsolver::init(Cfg);
+
+    k1 = new vector(stateSize*2);
+    k2 = new vector(stateSize*2);
+    k3 = new vector(stateSize*2);
+    k4 = new vector(stateSize*2);
+  }
+
+  return retval;
+}
+
+int rungeKutta4::cleanup(void) {
+  if (stateSize) {
+    delete k1;
+    delete k2;
+    delete k3;
+    delete k4;
+
+    k1 = k2 = k3 = k4 = NULL;
+  }
+  return DEsolver::cleanup();
+}
+
+void DEsolver::setController(controller *Ctrl) {
+  if (controllerState) {
+    delete controllerState;
+    controllerState = NULL;
+  }
+
+  ctrl = Ctrl;
+
+  if (ctrl->requiresState()) {
+    controllerState = ctrl->allocState();
+  }
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+//  void solver::computeDerivative(double *deriv) - computes
+//    configuration's state derivative based on commands from
+//    controller, and puts into deriv
+//
+//////////////////////////////////////////////////////////////////////
+int DEsolver::computeDerivative(double *state, double *deriv, double dt, 
+				int &restart) {
+  restart = 0;
+
+  if (ev) ev->updateComponents(); 
+  if (useDynamics) {
+    cfg->computeDynamics();  // no effect if already updated
+    cfg->useLimits = 0;
+  } //else cfg->useLimits = 1;
+
+  if (computeCommand) {
+    if (!getControllerCommand(dt)) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("DEsolver::computeDerivative");
+	logPrintf("DEsolver::getControllerCommand() failed\n");
+	return 0;
+      }
+    }
+  } else computeAcc = 1;
+
+  if (useDynamics) {
+    ////////////////////////////////////////
+    // dynamic simulation
+    ////////////////////////////////////////
+
+    if ((ctrl && cfg->limitTorques(ctrl->Tcmd)) || computeAcc) {
+      // need to compute acceleration from applied torques
+      vector *p = cfg->T;
+      if (ctrl) p = &ctrl->Tcmd;
+      if (!cfg->computeAccelerationFromTorque(*p, state, deriv, restart)) {
+	if (verboseLevel >= SO_ERRORS) {
+	  logError("DEsolver::computeDerivative");
+	  logPrintf("configuration::computeAccelerationFromTorque() failed\n");
+	  return 0;
+	}
+      }
+      numDynamicSteps++;
+    } else {
+      // torques will yield desired acceleration, so don't need
+      // to use the dynamic equations to compute torque
+      if (ctrl) {
+	cfg->setAccelerationFromCmd(ctrl->accCmd, deriv);
+      } 
+    }
+  } else {
+
+    ////////////////////////////////////////
+    // kinematic simulation
+    ////////////////////////////////////////
+
+    cfg->setAccelerationFromCmd(ctrl->accCmd, deriv);
+#if 0
+    // compose vel & acc into deriv
+    bcopy(&(*cfg->vel)(0), deriv, cfg->stateSize*sizeof(double));
+    bcopy(&ctrl->accCmd(0), deriv+stateSize, cfg->stateSize*sizeof(double));
+
+    // set cfg's acc
+    *cfg->acc = ctrl->accCmd;
+#endif
+  }
+
+  return 1;
+}
+
+
+

@@ -1,0 +1,113 @@
+#ifndef INCpdb_h
+#define INCpdb_h
+
+#include <ptrList.h>
+#include <ptrHash.h>
+#include <configuration.h>
+
+class metricSelector;
+class metricSpecifierList;
+
+class fitnessObj {
+public:
+  double raw, std, adj;
+};
+
+class cfgRecord {
+public:
+  int index, nm;
+  int inOptimalSet;
+  int feasible;
+  int instances;
+  int parentID1, parentID2;
+  unsigned long moduleKey, paramKey;
+  fitnessObj *fitness;
+  configuration *cfg;
+  cfgRecord *next;       // used by population manager
+  char *evalName;        // ditto
+
+  cfgRecord(configuration *c, int numMetrics) {
+    cfg = c;
+    nm = numMetrics;
+    fitness = new fitnessObj[nm];
+    next = NULL;
+    evalName = NULL;
+    feasible = 0;
+    instances = 1;
+    index = -1;
+    moduleKey = paramKey = 0;
+    inOptimalSet = 0;
+    parentID1 = parentID2 = -1;
+  }
+  ~cfgRecord(void) {
+    if (fitness) delete [] fitness;
+    if (cfg) delete cfg;
+    if (evalName) delete [] evalName;
+  }
+};
+
+class dfExpr;
+
+class populationDB {
+  int maxSize;
+  int nmetrics;
+public:
+  ptrHash *cfgHash;
+  ptrList *cfgs;
+  ptrList *optimalCfgs;
+  double *sumAdj;    // weighted by # instances
+  double *sumInv;    // not weighted by # instances
+  double *optSumInv;  // sumInv for optimal set
+  double *metricWt;
+  int *metricSense;   // 1 = bigger raw value is better, 0 = smaller->better
+  dfExpr *df;
+  metricSelector *selector;
+  enum { weightedSum, cdf, mdf, req };
+  int selectionMode;
+  int totalCfgs;     // accounts for multiple instances
+  int numFeasible;
+  int weightByInstance;
+  int lastAddedCfgWasBetter;
+  int advancementID;
+  int strictlyOptimal;
+  int preventDuplicates;
+
+  populationDB(int size, int nmetrics);
+  ~populationDB(void);
+
+  void clearOptimalSet(void);
+  int updateOptimalSet(cfgRecord *cr);
+  int nextRequirementGroup(int clearSubgraphFlags);
+  int addCfg(cfgRecord *cr);
+  int removeCfg(cfgRecord *cr);
+  cfgRecord *chooseGoodCfg(void);
+  cfgRecord *chooseBadCfg(void);
+  cfgRecord *chooseRandomCfg(void);
+
+  void deleteCfgs(void);
+  void writeOptimalSet(const char *filename);
+  void writePopulation(const char *filename);
+
+  void decimate(int newSize);
+  void increaseSize(int newSize);
+
+  int size(void) { return maxSize; }
+  int numMetrics(void) { return nmetrics; }
+  cfgRecord *getCfgRecByID(int id);
+  cfgRecord *getCfgRec(int i) { return (cfgRecord *)(cfgs->list[i]); }
+  cfgRecord *getOptimalRec(int i) { 
+    return (cfgRecord *)(optimalCfgs->list[i]); 
+  }
+  configuration *getOptimalCfg(int i) { 
+    return ((cfgRecord *)(optimalCfgs->list[i]))->cfg;
+  }
+  configuration *getCfg(int i) { return ((cfgRecord *)(cfgs->list[i]))->cfg; }
+  int numCfgs(void) { return cfgs->n; }
+
+  cfgRecord *inHash(cfgRecord *rec);
+  cfgRecord *addToHash(cfgRecord *rec);
+  cfgRecord *removeFromHash(cfgRecord *rec);
+};
+
+
+#endif /* INCpdb_h */

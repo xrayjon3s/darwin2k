@@ -1,0 +1,90 @@
+#include <mechLocal.h>
+#pragma hdrstop
+
+
+//////////////////////////////////////////////////////////////////////////
+// part class functions
+//////////////////////////////////////////////////////////////////////////
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Constructor.  Creates empty lists and initializes important fields.
+//
+/////////////////////////////////////////////////////////////////////////////
+part::part(void) {
+  numConnectors = 0;
+  as = NULL;
+  parent = NULL;
+  root = NULL;
+  l = NULL;
+  name = NULL;
+  mod = NULL;
+  hasLowDetailModel = 0; 
+
+  lowDetailMPolys = NULL;
+  mpolys = new ptrList(2);
+  seps = new ptrList(2);
+  children = new ptrList(2);
+  connectors = new ptrList(2);
+}
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Destructor.  Frees lists allocated by constructor, and the elements
+// in the lists.
+//
+/////////////////////////////////////////////////////////////////////////////
+part::~part(void) {
+  int i;
+  connector *c;
+
+  for (i = 0; i < connectors->n; i++) {
+    c = getConnector(i);
+    delete c;
+    i--; // connector destructor removes the connector from the list
+  }
+
+
+  for (i = 0; i < children->n; i++) {
+    getPart(children, i)->parent = NULL;
+  }
+
+  if (mpolys) {
+    for (i = 0; i < mpolys->n; i++) {
+      delete getMPoly(i);
+    }
+  }
+
+  if (lowDetailMPolys) {
+    for (i = 0; i < lowDetailMPolys->n; i++) {
+      delete getLowDetailMPoly(i);
+    }
+
+    delete lowDetailMPolys;
+  }
+
+  if (parent) parent->children->removePtr(this);
+  if (as) as->parts->removePtr(this);
+  if (l) l->parts->removePtr(this);
+
+  if (mpolys) delete mpolys; 
+  if (seps) delete seps;
+  delete children;
+  delete connectors;
+}
+
+quaternion part::convertToLinkCoords(quaternion &partQ) {
+  tmatrix rot(partQ); 
+  rot = toOrigin*rot;
+
+  quaternion toOriginQ(toOrigin);
+  quaternion qlink2 = toOriginQ*partQ;
+
+  quaternion qlink(rot); 
+  if (abs(qlink2-qlink) > 1e-6) {
+    logPrintf("ARGH - convertToLinkCoords\n");
+    PRINT_QUATERNION(qlink);
+    PRINT_QUATERNION(qlink2);
+  }
+  return qlink;
+}

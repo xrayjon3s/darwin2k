@@ -1,0 +1,548 @@
+#include <systemIncs.h> 
+#include <configuration.h>
+#include <mathClasses.h>
+#include <evaluator.h>
+#include <paramParse.h>
+#include <terrain.h>
+#include <locomotion.h>
+#include <constraint.h>
+#include <intersect.h>
+#include <collision.h>
+#include <patch.h>
+
+DEFINE_CLASS_ID(terrainModel);
+DEFINE_CLASS_ID(compliantTerrain);
+DEFINE_CLASS_ID(rigidTerrain);
+
+
+
+terrainContact::~terrainContact(void) { 
+  if (patch) delete patch; 
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// methods for terrainModel
+//
+//////////////////////////////////////////////////////////////////////
+int terrainModel::evInit(evaluator *Ev) {
+  int retval = evComponent::evInit(Ev);
+
+  cd = (collisionDetector *)(ev->getEvComponentByLabel("terrainIntersector"));
+  
+  if (cd) {
+    if (!cd->createITris) {
+      logError("terrainModel::evInit");
+      logPrintf("  %s %s must have createITris = 1 to be used\n",
+		cd->className(), cd->label);
+      logPrintf("  by terrainModel for terrain intersection tests.\n");
+      retval = 0;
+    }
+    if (cd->checkSelfCollisions != CD_NONE) {
+      logError("terrainModel::evInit");
+      logPrintf("  %s %s should have checkSelfCollisions = CD_NONE\n",
+		cd->className(), cd->label);
+      logPrintf("  for computing terrain intersection.\n");
+      retval = 0;
+    }
+  } else {
+    logWarning("terrainModel::evInit");
+    logPrintf("  couldn't find any collision detectors\n");
+    logPrintf("  named 'terrainIntersector' for use in\n");
+    logPrintf("  computing terrain contacts.\n");
+  }
+  return retval;
+}
+
+int terrainModel::init(configuration *Cfg) {
+  int retval = 1;
+
+  if (!evComponent::init(Cfg)) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("terrainModel::init()");
+      logPrintf("  evComponent::init() returned 0\n");
+    }
+    return 0;
+  }
+
+  if (useEndPoints()) {
+    for (int i = 0; i < cfg->numEndPoints(); i++) {
+      pts.addPtr(NULL);
+      if (IS_OF_TYPE(cfg->getEndPoint(i)->tool, locomotorModule, 1)) {
+	cfg->getEndPoint(i)->useAppliedForce = 1;
+      }
+    }
+  }
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("terrainModel::init(): %d endpoints\n", pts.n);
+  }
+
+  if (cd) {
+    // need to add collision detection models for locomotor links
+    for (int i = 0; i < cfg->numEndPoints(); i++) {
+      pts.addPtr(NULL);
+      if (IS_OF_TYPE(cfg->getEndPoint(i)->tool, locomotorModule, 1)) {
+	cd->addLinkModel(cfg->getEndPoint(i)->l, cfg->getEndPoint(i));
+      }
+    }
+    retval = cd->createLinkObstaclePairs();
+  }
+
+  return retval;
+}
+
+int terrainModel::cleanup(void) {
+  for (int i = 0; i < numContacts(); i++) {
+    delete getContact(i);
+  }
+  contacts.clear();
+  pts.clear();
+  return evComponent::cleanup();
+}
+
+int terrainModel::computeDisplacement(const triple &pt, triple *Disp, 
+				      triple *xcontact, triple *N,
+				      double *depth) {
+  triple n, xc, disp;
+  
+  n = getNormal(pt);
+  xc = getClosestPoint(pt);
+  disp = xc-pt;
+
+  if (Disp) *Disp = disp;
+  if (N) *N = n;
+  if (xcontact) *xcontact = xc;
+
+  // if normal and displacement are < 90 degrees apart, then the contact
+  // point is below the nominal surface.
+  if (depth) {
+    *depth = disp*n;
+    return (*depth > 0);
+  } 
+  return (disp*n > 0);
+}
+
+int terrainModel::computeContacts(void) {
+  int i;
+  int retval = 1;
+
+  if (cd) {
+    // delete old contacts
+    for (i = 0; i < contacts.n; i++) {
+      terrainContact *tc = (terrainContact *)(contacts.list[i]);
+      breakContact(tc);
+      if (tc->otherData) {
+	contactConstraint *cc = (contactConstraint *)(tc->otherData);
+	delete cc;
+      }
+      delete tc;
+    }
+    contacts.clear();
+
+    // compute intersections btw objects
+    ptrList *oiList = cd->computeIntersections();
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("terrainModel::computeContacts\n");
+      logPrintf("  oiList: %p  # cdois: %d\n", oiList, oiList ? oiList->n : 0);
+    }
+    if (oiList) {
+      // loop over all pairs of intersecting objects
+      for (i = 0; i < oiList->n; i++) {
+	cdObjectIntersection *cdoi = (cdObjectIntersection *)(oiList->list[i]);
+	
+	if (verboseLevel >= SO_DEBUG) {
+	  logPrintf("cdoi %d: %p   %d triIntersections\n", 
+		    i, cdoi, cdoi->triIntersections.n);
+	}
+
+	endPointRec *endPt = (endPointRec *)(cdoi->o1->userData);
+	if (!endPt) {
+	  logError("terrainModel::computeContacts");
+	  logPrintf("  userData field for %s %p (idx = %d) is NULL.\n",
+		    cdoi->o1->className(), cdoi->o1, cdoi->o1->index);
+	  retval = 0;
+	  continue;
+	}
+
+	if (IS_OF_TYPE(endPt->tool, wheelModule, 1)) {
+	  wheelModule *wm = (wheelModule *)(endPt->tool);
+	  wm->computeWheelTransforms();
+	  // intersections found; now compute contact patches
+	  ptrList *patches = computeWheelContacts(wm, cdoi);
+	  // next, compute constraints from patches
+
+	  for (int j = 0; j < patches->n; j++) {
+	    contactPatch *patch = (contactPatch *)(patches->list[j]);
+	    terrainContact *tc = newContact();
+	    tc->pt = endPt;
+	    tc->l = endPt->l;
+	    tc->xcontact = patch->pt + patch->depth*patch->n;
+	    tc->xlink = tc->l->Tinv(patch->pt);
+	    tc->xworld = patch->pt;
+	    tc->xdisp = tc->xcontact - tc->xworld;
+	    tc->n = patch->n;
+	    tc->sliding = -1;  // check
+	    tc->otherData = NULL;
+	    tc->depth = tc->maxDepth = patch->depth;
+	    tc->patch = patch;
+
+	    contacts.addPtr(tc);
+	    makeContact(tc);
+	    if (verboseLevel >= SO_DEBUG) {
+	      logPrintf("contact %d made: module %p\n", i, wm);
+	    }
+	  }
+	  delete patches;
+	} else {
+	  // uh do something ELSE
+	}
+      }
+      if (verboseLevel >= SO_INFO) {
+	extern int patchDebugCount;
+	logPrintf("pcnt: %d #contacts: %d\n", patchDebugCount,
+		  contacts.n);
+      }
+      cd->freeIntersectionList(oiList);
+    }
+  } else if (useEndPoints()) {
+    for (int i = 0; i < pts.n; i++) {
+      terrainContact *c = (terrainContact *)(pts.list[i]);
+      if (c) {
+	// check to see if existing contacts are broken
+	if (!computeDisplacement(c->pt->xworld, &c->xdisp, &c->xcontact, 
+				 &c->n, &c->depth)) {
+	  // contact broken - remove contact
+	  if (verboseLevel >= SO_DEBUG) logPrintf("contact %d broken\n", i);
+	  breakContact(c);
+	  contacts.removePtr(c);
+	  pts.list[i] = NULL;
+	  if (c->otherData) {
+	    contactConstraint *cc = (contactConstraint *)(c->otherData);
+	    delete cc;
+	  }
+	} 
+      } else {
+	// need to see if new contact has been made
+	endPointRec *pt = cfg->getEndPoint(i);
+	if (IS_OF_TYPE(pt->tool, locomotorModule, 1)) {
+	  // use TCP as contact point
+	  triple xc, n, xdisp;
+	  double depth;
+	  if (computeDisplacement(pt->xworld, &xdisp, &xc, &n, &depth)) {
+	    c = newContact();
+	    c->pt = pt;
+	    c->l = pt->l;
+	    c->xcontact = xc;
+	    c->xworld = pt->xworld;
+	    c->xlink = pt->tool->xlink;
+	    c->n = n;
+	    c->xdisp = xdisp;
+	    c->sliding = -1;  // don't know yet
+	    c->maxDepth = c->depth = depth;
+
+	    contacts.addPtr(c);
+	    pts.list[i] = c;
+	    makeContact(c);
+	    if (verboseLevel >= SO_DEBUG) {
+	      logPrintf("contact %d made\n", i);
+	      PRINT_TRIPLE(c->xcontact);
+	      PRINT_TRIPLE(c->xworld);
+	      PRINT_TRIPLE(c->xlink);
+	      PRINT_TRIPLE(c->xdisp);
+	      PRINT_TRIPLE(c->n);
+	    }
+	  }
+	}
+      }
+    }
+  } else {
+    logError("terrainModel::computeContacts");
+    logPrintf("  no collision detector, and useEndPoints() = 0\n");
+    logPrintf("  perhaps %s should supply this function, or the\n",
+	      className());
+    logPrintf("  setup files should be changed.\n");
+    return 0;
+  }
+
+  return retval;
+}
+
+int terrainModel::update(void) {
+  int lastContacts = numContacts();
+  int retval = 1;
+
+  if (!computeContacts()) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("terrainModel::update");
+      logPrintf("  %s::computeContacts failed.\n", className());
+      retval = 0;
+    }
+  }
+  if (numContacts() > 0 || lastContacts > 0) {
+    if (hasConstraints() && !updateConstraints()) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("terrainModel::update");
+	logPrintf("  %s::updateConstraints failed.\n", className());
+	retval = 0;
+      }
+    }
+    if (hasForceModel() && !updateContactForces()) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("terrainModel::update");
+	logPrintf("  %s::updateContactForces failed.\n", className());
+	retval = 0;
+      }
+    }
+  }
+
+  return retval;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// methods for compliantTerrain
+//
+//////////////////////////////////////////////////////////////////////
+
+compliantTerrain::compliantTerrain(void) {
+  // 10kg mass sinks 1cm under 1g
+  // -> 10*9.8/0.01
+  kp = 9800;
+  kv = 626;
+  muS = 0.7;
+  muD = 0.5;
+}
+
+compliantTerrain::~compliantTerrain(void) {
+}
+
+int compliantTerrain::readParams(paramParser *parser) {
+  parser->QGET_DOUBLE(kp);
+  parser->QGET_DOUBLE(kv);
+  parser->QGET_DOUBLE(muS);
+  parser->QGET_DOUBLE(muD);
+  parser->QGET_INT(verboseLevel);
+
+  return terrainModel::readParams(parser);
+}
+
+int compliantTerrain::getRange(triple &min, triple &max) {
+  min = triple(-10, -10, 0);
+  max = triple(10, 10, 0);
+  return 1;
+}
+
+double compliantTerrain::getHeight(double x, double y) {
+  return 0;
+}
+
+triple compliantTerrain::getNormal(const triple &pt) {
+  return triple(0, 0, 1);
+}
+
+triple compliantTerrain::getClosestPoint(const triple &pt) {
+  triple pt2(pt);
+  
+  pt2(2) = getHeight(pt(0), pt(1));
+  return pt2;
+}
+
+int compliantTerrain::updateContactForces(void) {
+  for (int i = 0; i < cfg->numEndPoints(); i++) {
+    endPointRec *pt = cfg->getEndPoint(i);
+    terrainContact *c = (terrainContact *)pts.list[i];
+    if (!c) continue;
+
+    if (verboseLevel >= SO_DEBUG) logPrintf("endpoint %d:\n", i);
+    if (IS_OF_TYPE(pt->tool, wheelModule, 1)) {
+    } else {
+      c->xworld = pt->xworld;
+      c->xdisp = c->xcontact - c->xworld;
+      triple xn = c->n*(c->n*c->xdisp);
+      triple xp = c->xdisp - xn;
+
+      triple vel = pt->l->v + (pt->l->omega ^ (pt->xworld - pt->l->x));
+      triple vn = (vel*c->n)*c->n;
+      triple vp = vel-vn;
+
+      triple fn = kp*xn - kv*vn;
+
+      if (verboseLevel >= SO_DEBUG) {
+	PRINT_TRIPLE(c->xdisp);
+	PRINT_TRIPLE(xn);
+	PRINT_TRIPLE(xp);
+	PRINT_TRIPLE(vel);
+	PRINT_TRIPLE(vn);
+	PRINT_TRIPLE(vp);
+      }
+
+      if (c->sliding == -1) {
+	// new contact; need to figure out if contact is sliding or not
+	if (abs(vp) > 1e-3) c->sliding = 1;
+	else c->sliding = 0;
+      } else if (c->sliding == 1) {
+	if (abs(vp) < 1e-4) c->sliding = 0;
+	else {
+	  // sliding
+	  pt->tipForce = -(fn - abs(fn)*muD*vp);
+	}
+      }
+
+      if (c->sliding == 0) {
+	// not currently sliding
+	triple fp = kp*xp - kv*vp;
+
+	if (abs(fp) > muS*abs(fn)) {
+	  // parallel force is greater than maximum frictional force;
+	  // reduce it and set sliding flag
+	  fp = fp*muD*abs(fn)/abs(fp);
+	  c->sliding = 1;
+	}
+	pt->tipForce = -(fn+fp);
+	if (verboseLevel >= SO_DEBUG) {
+	  PRINT_TRIPLE(fn);
+	  PRINT_TRIPLE(fp);
+	}
+      }
+      if (verboseLevel >= SO_DEBUG) {
+	PRINT_TRIPLE(pt->tipForce);
+      }
+    }
+  }
+  return 1;
+}
+
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// methods for rigidTerrain
+//
+//////////////////////////////////////////////////////////////////////
+
+rigidTerrain::rigidTerrain(void) {
+  // 10kg mass sinks 1cm under 1g
+  // -> 10*9.8/0.01
+  kr = 0.0;
+  kp = -1;
+  muS = 0.7;
+  muD = 0.5;
+}
+
+int rigidTerrain::readParams(paramParser *parser) {
+  parser->QGET_DOUBLE(kr);
+  parser->QGET_DOUBLE(kp);
+  parser->QGET_DOUBLE(muS);
+  parser->QGET_DOUBLE(muD);
+  parser->QGET_INT(verboseLevel);
+
+  return terrainModel::readParams(parser);
+}
+
+int rigidTerrain::cleanup(void) {
+  for (int i = 0; i < numConstraints(); i++) {
+    delete getConstraint(i);
+  }
+  return terrainModel::cleanup();
+}
+
+int rigidTerrain::getRange(triple &min, triple &max) {
+  min = triple(-10, -10, 0);
+  max = triple(10, 10, 0);
+  return 1;
+}
+
+double rigidTerrain::getHeight(double x, double y) {
+  return 0;
+}
+
+triple rigidTerrain::getNormal(const triple &pt) {
+  return triple(0, 0, 1);
+}
+
+triple rigidTerrain::getClosestPoint(const triple &pt) {
+  triple pt2(pt);
+  
+  pt2(2) = getHeight(pt(0), pt(1));
+  return pt2;
+}
+
+int rigidTerrain::makeContact(terrainContact *c) {
+  contactConstraint *cc;
+  
+  if (muS <= 0) {
+    cc = new contactConstraint(cfg, 
+			       c->pt->c, c->pt->linkIndex,
+			       c->xlink, c->xcontact,
+			       c->n);
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("rigidTerrain::makeContact: adding contactConstraint %p\n", 
+		cc);
+    }
+  } else {
+    frictionContact *fc;
+    fc = new frictionContact(cfg, 
+			     c->pt->c, c->pt->linkIndex,
+			     c->xlink, c->xcontact,
+			     c->n);
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("rigidTerrain::makeContact: adding frictionContact %p\n", cc);
+    }
+    fc->muS = muS;
+    fc->muD = muD;
+    cc = fc;
+  }
+  if (kp > 0) {
+    cc->allocatePosLimits();  
+    cc->_hasPosLimit[0] = 1; 
+    // we'll set the force later in updateConstraints(),
+    // since that needs to be done for both new and old contacts
+  }
+  cc->verboseLevel = verboseLevel;   
+  c->otherData = cc;
+  constraints.addPtr(cc);
+  return cfg->addConstraint(cc);
+}
+
+int rigidTerrain::breakContact(terrainContact *c) {
+  contactConstraint *cc = (contactConstraint *)(c->otherData);
+  constraints.removePtr(cc);
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("rigidTerrain::breakContact: removing constraint %p\n", cc);
+  }
+  return cfg->removeConstraint(cc);
+}
+
+int rigidTerrain::updateConstraints(void) {
+  for (int i = 0; i < numContacts(); i++) {
+    terrainContact *tc = getContact(i);
+    contactConstraint *cc = (contactConstraint *)(tc->otherData);
+    if (kp <= 0) {
+      // active if below surface
+      cc->active = (tc->depth > 0);
+    } else {
+      // active only if (roughly) as deep or deeper than max depth
+      cc->active = 1;
+      if (tc->depth < tc->maxDepth - CONSTRAINT_TOL) {
+	cc->active = 0;
+      } else if (tc->depth > tc->maxDepth + CONSTRAINT_TOL) {
+	tc->maxDepth = tc->depth;
+      }
+      cc->active = (tc->depth > 0);
+      cc->maxForce[0] = (tc->depth)*kp;
+    }
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("contact %d [%p] = %s\n", i, cc, cc->className());
+      if (kp > 0) {
+	logPrintf("  depth = %g\n", tc->depth);
+	logPrintf("  max   = %g\n", tc->maxDepth);
+	logPrintf("  maxForce = %g\n", cc->maxForce[0]);
+      }
+      logPrintf("  active: %d\n", cc->active);
+    }
+  }
+
+  return 1;
+}
+

@@ -1,0 +1,728 @@
+#ifndef INCsvals_h
+#define INCsvals_h
+
+#define SVAL_DEBUG 0
+
+class triple;
+class matrix;
+class ptrList;
+
+//////////////////////////////////////////////////////////////////////
+//
+// svAtom
+//
+// notes: flags[] and each svAtom's values should be initialized to zero.
+//
+//////////////////////////////////////////////////////////////////////
+
+class svAtom {
+protected:
+  virtual ~svAtom(void) { if (flags && myMem) delete [] flags; }
+  int refCnt;
+
+public:
+  int n, max, dirty, myMem;
+  const char *name;
+  char *flags;
+
+  svAtom(void) { refCnt = 0; dirty = 1; name = NULL; flags = NULL; }
+
+  int numRefs(void) { return refCnt; }
+  void ref(void) { refCnt++; }
+  void unref(void) { 
+    if (--refCnt <= 0) {
+#if SVAL_DEBUG
+      if (name) logPrintf(" %s", name);
+      else logPrintf(" <%p>", this);
+      logPrintf("->refCnt = %d\n", refCnt);
+#endif
+      delete this; 
+    }
+  }
+
+  virtual void eval(int onlyConst = 0) { dirty = 0; }
+  virtual int updateFlags(void) { dirty = 0; return 1; }
+  virtual int resize(int newSize) = 0; // returns 1 if array pointers changed
+
+  virtual void printVal(void) { 
+    logPrintf("error: no printVal() method.\n");
+  }
+  virtual void printExpr(void) {
+    printVal();
+  }
+
+  void printFlags(void) {
+    logPrintf("%s flags [myMem = %d]: ", name, myMem);
+    if (!flags) {
+      logPrintf("<nil>");
+    } else {
+      for (int i = 0; i < n; i++) {
+	logPrintf("%d", flags[i]);
+      }
+    }
+    logPrintf("\n");
+  }
+
+  void printName(void) { 
+    if (name) logPrintf(" %s ", name);
+    else logPrintf(" %p ", this);
+  }
+
+  void print(int printValue = 0) {
+    printName();
+    logPrintf(" = ");
+    if (printValue) printVal();
+    else printExpr();
+    logPrintf("\n");
+  }
+  virtual void setDirtyFlag(void) { dirty = 1; }
+
+  void clearFlags(void) { if (flags) bzero(flags, n*sizeof(char)); }
+  void copyFlags(svAtom *s) {
+    if (s->flags) bcopy(s->flags, flags, n*sizeof(char));
+    else bzero(flags, n*sizeof(char));
+  }
+  void unionFlags(svAtom *s) {
+    if (!s->flags) return;
+    for (int i = 0; i < n; i++) {
+      if (s->flags[i]) flags[i] = 1;
+    }
+  }
+  void checkFlags(void) {
+    int i;
+    for (i = 0; i < n; i++) {
+      if (flags && flags[i]) break;
+    }
+    if (i == n) {
+      printName();
+      logPrintf(" - no flags set!\n");
+    }
+  }
+};
+
+
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// svScalar
+//   
+//////////////////////////////////////////////////////////////////////
+class svScalar : public svAtom {
+protected:
+  ~svScalar(void);
+  svScalar &operator=(const svScalar &other) {
+    // this method is defined as protected to prevent users from calling
+    // it
+    logError("svScalar::operator=");
+    logPrintf("this method should not be used by derived classes.\n");
+    exit(-1);
+    return *this;  // makes compiler stop complaining
+  }
+
+public:
+  double *v;  // v[0] is the scalar component
+
+  svScalar(int N);
+
+  inline void set(double d);
+  inline void clear(void);
+  virtual void printVal(void);
+  virtual int resize(int newSize);
+  double collapse(vector &acc);
+  void printCollapsed(vector &acc) {
+    printName();
+    logPrintf(" = %g\n", collapse(acc));
+  }
+};
+
+//////////////////////////////////////////////////////////////////////
+//
+// svTriple
+//   
+//////////////////////////////////////////////////////////////////////
+class svTriple : public svAtom {
+protected:
+  ~svTriple(void);
+#if 0
+  svTriple &operator=(const svTriple &other) { 
+    // this method is defined as protected to prevent users from calling
+    // it
+    logError("svTriple::operator=");
+    logPrintf("this method should not be used by derived classes.\n");
+    exit(-1);
+    return *this;  // makes compiler stop complaining
+  } 
+#endif
+
+public:
+  double *v[3];
+  
+  svTriple(int N);
+
+  void set(const triple &t);
+  void clear(void);
+  virtual int resize(int newSize);
+  virtual void printVal(void);
+  triple collapse(vector &acc);
+  void printCollapsed(vector &acc) {
+    printName();
+    logPrintf(" = ");
+    triple t = collapse(acc);
+    logPrintf("(%g %g %g)\n", t(0), t(1), t(2));
+  }
+};
+
+
+
+//////////////////////////////////////////////////////////////////////
+class svScalarOp : public svScalar {
+public:
+  svAtom *s;
+  svScalarOp(int n) : svScalar(n) {}
+
+  virtual void setDirtyFlag(void) { 
+    dirty = 1; 
+    if (s && !s->dirty) s->setDirtyFlag(); 
+  }
+
+protected:
+  ~svScalarOp(void) { 
+    if (s) {
+#if SVAL_DEBUG
+      logPrintf("svScalarOp: ");
+      if (name) logPrintf("%s ", name);
+      else logPrintf("%p ", this);
+      logPrintf("unref'ing %s\n", s->name ?
+	     s->name : "<no name>");
+#endif
+      s->unref(); 
+    }
+  }
+
+  virtual int updateFlags(void) {
+    if (!dirty) return 1;
+    dirty = 0;
+    if (s && s->dirty) {
+      int retval = s->updateFlags();
+      copyFlags(s);
+      return retval;
+    }
+    copyFlags(s);
+    return 1;
+  }
+
+  virtual int resize(int newSize) {
+    if (s && s->n != newSize) {
+      s->resize(newSize);
+    }
+    return svScalar::resize(newSize);
+  }
+};
+
+
+//////////////////////////////////////////////////////////////////////
+class svTripleOp : public svTriple {
+public:
+  svAtom *s;   // child expr
+  svTripleOp(int n) : svTriple(n) {}
+
+  virtual void setDirtyFlag(void) { 
+    dirty = 1; 
+    if (s && !s->dirty) s->setDirtyFlag(); 
+  }
+
+protected:
+  ~svTripleOp(void) { 
+    if (s) {
+#if SVAL_DEBUG
+      logPrintf("svTripleOp: ");
+      if (name) logPrintf("%s ", name);
+      else logPrintf("%p ", this);
+      logPrintf("unref'ing %s\n", s->name ? s->name : "<no name>");
+#endif
+      s->unref(); 
+    }
+  }
+
+  virtual int updateFlags(void) {
+    if (!dirty) return 1;
+    dirty = 0;
+    if (s && s->dirty) {
+      int retval = s->updateFlags();
+      copyFlags(s);
+      return retval;
+    }
+    copyFlags(s);
+    return 1;
+  }
+
+  virtual int resize(int newSize) {
+    if (s && s->n != newSize) {
+      s->resize(newSize);
+    }
+    return svTriple::resize(newSize);
+  }
+};
+
+//////////////////////////////////////////////////////////////////////
+class svScalarResult : public svScalarOp {
+public:
+  svScalarResult(int N) : svScalarOp(0) {
+    s = NULL; myMem = 0; max = n = N;
+  }
+
+  virtual void eval(int onlyConst = 0) { if (s && s->dirty) s->eval(); dirty = 0; }
+  virtual void printExpr(void);
+
+  svScalarResult &operator=(svScalar &other) {
+    if (s) {
+#if SVAL_DEBUG
+      logPrintf("svScalarResult::operator=: uref'ing %s\n",
+	     s->name ? s->name : "<no name>");
+#endif
+      s->unref(); 
+    }
+    s = &other; s->ref(); v = other.v; flags = other.flags;
+    return *this;
+  }
+
+  svScalarResult &operator=(int zero) {
+    if (s) {
+#if SVAL_DEBUG
+      logPrintf("svScalarResult::operator=: uref'ing %s\n",
+	     s->name ? s->name : "<no name>");
+#endif
+      s->unref(); 
+    }
+    s = NULL; myMem = 0; max = n = 0;
+    return *this;
+  }
+
+  virtual int updateFlags(void) { 
+    if (!dirty) return 1;
+    dirty = 0;
+    if (s && s->dirty) return s->updateFlags(); 
+    return 1;
+  }
+
+  virtual int resize(int newSize);
+};
+
+
+//////////////////////////////////////////////////////////////////////
+class svTripleResult : public svTripleOp {
+protected:
+  ~svTripleResult(void);
+public:
+  ptrList *p;     // svTriples to be summed
+  ptrList *signs; // for p
+  int sign;       // for s; 1 = +, 0 = -
+
+  svTripleResult(int N) : svTripleOp(0) {
+    s = NULL; p = NULL; max = n = N; 
+    myMem = 0; //works
+  }
+
+  virtual int set(svTriple *other);
+  virtual int resize(int newSize);
+
+  virtual void eval(int onlyConst = 0);
+  virtual void printExpr(void);
+  virtual void setDirtyFlag(void);
+
+  svTripleResult &operator=(svTriple &other);
+  svTripleResult &operator+=(svTriple &other);
+  svTripleResult &operator-=(svTriple &other);
+
+  int removeTerm(svTriple &other);
+  void removeAll(void);
+
+  virtual int updateFlags(void);
+};
+
+
+//////////////////////////////////////////////////////////////////////
+class svScalarAddition : public svScalarOp {
+public:
+  double *d;
+
+  svScalarAddition(svScalar *S, double *D) : svScalarOp(S->n) { 
+    s = S; d = D; s->ref();
+    copyFlags(s);
+    flags[0] = 1;
+  }
+
+  virtual void eval(int onlyConst = 0);
+  virtual void printExpr(void);
+
+  virtual int updateFlags(void) {
+    if (!dirty) return 1;
+    dirty = 0;
+    if (s && s->dirty) {
+      s->updateFlags();
+    }
+    copyFlags(s);
+    flags[0] = 1;
+    return 1;
+  }
+};
+
+//////////////////////////////////////////////////////////////////////
+class svScalarAddition2 : public svScalarOp {
+protected:
+  ~svScalarAddition2(void) { 
+#if SVAL_DEBUG
+    logPrintf("svScalarAddition2: ");
+    if (name) logPrintf("%s ", name);
+    else logPrintf("%p ", this);
+    logPrintf("unref'ing %s\n", s2->name ? s2->name : "<no name>");
+#endif
+    s2->unref(); 
+  }
+      
+public:
+  svScalar *s2;
+
+  svScalarAddition2(svScalar *S, svScalar *S2) : svScalarOp(S->n) { 
+    s = S; s2 = S2; s->ref(); s2->ref();
+    copyFlags(s);
+    unionFlags(s2);
+  }
+
+  virtual void eval(int onlyConst = 0);
+  virtual void printExpr(void);
+  virtual void setDirtyFlag(void) { 
+    dirty = 1; 
+    if (s && !s->dirty) s->setDirtyFlag(); 
+    if (s2 && !s2->dirty) s2->setDirtyFlag();
+  }
+  virtual int updateFlags(void) {
+    if (!dirty) return 1;
+    dirty = 0;
+
+    int retval = 1;
+    if (s && s->dirty) retval = s->updateFlags();
+    if (s2 && s2->dirty) retval &= s2->updateFlags();
+    copyFlags(s);
+    unionFlags(s2);
+
+    return retval;
+  }
+
+  virtual int resize(int newSize) {
+    if (s && s->n != newSize) s->resize(newSize);
+    if (s2 && s2->n != newSize) s2->resize(newSize);
+    return svScalar::resize(newSize);
+  }
+};
+
+//////////////////////////////////////////////////////////////////////
+class svScalarMultiplication : public svScalarOp {
+public:
+  double *d;
+
+  svScalarMultiplication(svScalar *S, double *D) : svScalarOp(S->n) { 
+    s = S; d = D; s->ref();
+    copyFlags(s);
+  }
+
+  virtual void eval(int onlyConst = 0);
+  virtual void printExpr(void);
+};
+
+//////////////////////////////////////////////////////////////////////
+class svDotProduct : public svScalarOp {
+public:
+  triple *t;
+
+  svDotProduct(svTriple *S, triple *T) : svScalarOp(S->n) { 
+    s = S; t = T; s->ref();
+    copyFlags(s);
+  }
+
+  virtual void eval(int onlyConst = 0);
+  virtual void printExpr(void);
+};
+
+//////////////////////////////////////////////////////////////////////
+class svMultOp1 : public svTripleOp {
+public:
+  double *d;
+
+  svMultOp1(svTriple *S, double *D) : svTripleOp(S->n) { 
+    s = S; d = D; s->ref(); 
+    copyFlags(s);
+  }
+  virtual void eval(int onlyConst = 0);
+  virtual void printExpr(void);
+};
+
+//////////////////////////////////////////////////////////////////////
+class svMultOp2 : public svTripleOp {
+public:
+  triple *t;
+
+  svMultOp2(triple *T, svScalar *S) : svTripleOp(S->n) { 
+    t = T; s = S; s->ref();
+    copyFlags(s);
+  }
+  virtual void eval(int onlyConst = 0);
+  virtual void printExpr(void);
+};
+
+//////////////////////////////////////////////////////////////////////
+class svDivOp : public svTripleOp {
+public:
+  double *d;
+
+  svDivOp(svTriple *S, double *D) : svTripleOp(S->n) { 
+    s = S; d = D; s->ref(); 
+    copyFlags(s);
+  }
+  virtual void eval(int onlyConst = 0);
+  virtual void printExpr(void);
+};
+
+typedef enum {SV_ADD, SV_SUB, SV_REV_SUB, SV_CP, SV_REV_CP } svOpEnum;
+
+//////////////////////////////////////////////////////////////////////
+class svTripleBinOp : public svTripleOp {
+public:
+  triple *t;
+
+  svTripleBinOp(svTriple *S, triple *T) : svTripleOp(S->n) { 
+    t = T; s = S; s->ref();
+    copyFlags(s);
+  }
+};
+
+class svTripleCP : public svTripleBinOp {
+public:
+
+  svTripleCP(svTriple *S, triple *T) : svTripleBinOp(S, T) { }
+
+  virtual void eval(int onlyConst = 0);
+  virtual void printExpr(void);
+};
+
+class svTripleRevCP : public svTripleBinOp {
+public:
+
+  svTripleRevCP(svTriple *S, triple *T) : svTripleBinOp(S, T) { }
+
+  virtual void eval(int onlyConst = 0);
+  virtual void printExpr(void);
+};
+
+class svTripleAdd : public svTripleBinOp {
+public:
+
+  svTripleAdd(svTriple *S, triple *T) : svTripleBinOp(S, T) { 
+    flags[0] = 1;
+  }
+
+  virtual void eval(int onlyConst = 0);
+  virtual void printExpr(void);
+  virtual int updateFlags(void) {
+    int retval = svTripleBinOp::updateFlags();
+    flags[0] = 1;
+    return retval;
+  }
+};
+
+class svTripleSub : public svTripleBinOp {
+public:
+
+  svTripleSub(svTriple *S, triple *T) : svTripleBinOp(S, T) { 
+    flags[0] = 1;
+  }
+
+  virtual void eval(int onlyConst = 0);
+  virtual void printExpr(void);
+  virtual int updateFlags(void) {
+    int retval = svTripleBinOp::updateFlags();
+    flags[0] = 1;
+    return retval;
+  }
+};
+
+class svTripleRevSub : public svTripleBinOp {
+public:
+
+  svTripleRevSub(svTriple *S, triple *T) : svTripleBinOp(S, T) {
+    flags[0] = 1;
+  }
+
+  virtual void eval(int onlyConst = 0);
+  virtual void printExpr(void);
+  virtual int updateFlags(void) {
+    int retval = svTripleBinOp::updateFlags();
+    flags[0] = 1;
+    return retval;
+  }
+};
+
+//////////////////////////////////////////////////////////////////////
+class svTripleBinOp2 : public svTripleOp {
+protected:
+  ~svTripleBinOp2(void) { 
+#if SVAL_DEBUG
+    logPrintf("svTripleBinOp2: ");
+    if (name) logPrintf("%s ", name);
+    else logPrintf("%p ", this);
+    logPrintf("unref'ing %s\n", s2->name ? s2->name : "<no name>");
+#endif
+    s2->unref(); 
+  }
+      
+
+public:
+  svTriple *s2;
+  svOpEnum op;
+
+  svTripleBinOp2(svOpEnum Op, svTriple *A, svTriple *B) : svTripleOp(B->n) { 
+    op = Op; s = A; s2 = B; s->ref(); s2->ref();
+    computeFlags();
+  }
+  
+
+  virtual void eval(int onlyConst = 0);
+  virtual void printExpr(void);
+  virtual void setDirtyFlag(void) { 
+    dirty = 1; 
+    if (s && !s->dirty) s->setDirtyFlag(); 
+    if (s2 && !s2->dirty) s2->setDirtyFlag();
+  }
+  void computeFlags(void);
+
+  virtual int updateFlags(void) {
+    if (!dirty) return 1;
+    dirty = 0;
+
+    int retval = 1;
+    if (s && s->dirty) retval = s->updateFlags();
+    if (s2 && s2->dirty) retval &= s2->updateFlags();
+    computeFlags();
+    return retval;
+  }
+
+  virtual int resize(int newSize) {
+    if (s && s->n != newSize) s->resize(newSize);
+    if (s2 && s2->n != newSize) s2->resize(newSize);
+    return svTriple::resize(newSize);
+  }
+};
+
+//////////////////////////////////////////////////////////////////////
+class svTripleMatrixMult : public svTripleOp {
+public:
+  matrix *m;
+
+  svTripleMatrixMult(matrix *M, svTriple *S) : svTripleOp(S->n) { 
+    s = S; m = M; s->ref();
+    copyFlags(s);
+  }
+
+  virtual void eval(int onlyConst = 0);
+  virtual void printExpr(void);
+};
+
+//////////////////////////////////////////////////////////////////////
+//
+//  svContext
+//
+//  some notes on indices: joints run from 0 to n; links from 0 to n+1.
+//  joint i is before link i+1 in the chain (i.e. link 0 is the base,
+//  then joint 0, then link i+1...)
+//
+//////////////////////////////////////////////////////////////////////
+class svContext {
+public:
+  int nj;
+  int dim, max;
+  int numEndPoints;
+  svTripleResult **F, **N, **f, **n;             // i -> link[i] (joint[i-1])
+  svTripleResult **vDot, **vcDot, **omegaDot;    // i -> link[i]
+  svScalarResult **torque;                       // i -> joint[i] (link[i+1])
+  svScalar **thetaDotDot;
+  svTripleResult **toolTorqueSum,           
+    **toolForceSum;    
+  svTripleResult **toolTorque,           
+    **toolForce;    
+  svTripleResult **payloadTorque, 
+    **payloadForce;
+  svTriple **appliedForce,
+    **appliedTorque;
+  svTriple *baseAcceleration,     // from parent chain
+    *baseOmegaDot; 
+  svMultOp1 **payloadMA;
+  svTripleMatrixMult **payloadIW;
+
+  double *damping;                // i -> joint[i]
+  double *thetaDot;               // i -> joint[i]
+  double *actI;                   // i -> joint[i]
+  triple *omega;                  // i -> link[i]
+  triple *vDotTerms, *vcDotTerms, *omegaDotTerms;  // [i] -> link[i]
+  triple *inertialGunk;                            // [i] -> link[i]
+  triple *pc, *p;                        // pc[i], p[i] -> link [i]
+  triple *v1;
+  triple *endPtPos, *endPtGunk, *endPtGunk2; // all indexed by endpoint
+  triple *plMass;
+  matrix **plI;
+  int *toolFlags; // toolFlags[i]: bit 0 = use payload, bit 1 = applied force
+
+  svContext(int numLinks, int totalJoints, int numEndPoints);
+  ~svContext(void);
+  
+  void setNames(void);
+  void freeNames(void);
+  void print(int printValue = 0);
+  void printFlags(void);
+  void printCollapsed(vector &acc);
+  void eval(int onlyConst = 0, int *evalFlag = NULL);
+  void setDirtyFlags(void);
+  void resize(int newSize);
+  int updateFlags(void);
+};
+
+class svBaseContext {
+public:
+  int nj;
+  int numBaseChains;
+  svTripleResult *F;
+  svTripleResult *N; 
+  svTripleResult *f; 
+  svTripleResult *n;
+  svTripleResult *chainForceSum;
+  svTripleResult *chainTorqueSum;
+  svTriple *xDotDot, *thetaDotDot;                      
+  svTripleResult *vDot, *omegaDot;                      
+  svTripleResult **chainAcceleration;                   // indexed by chain
+  svTripleResult **chainTorque, **chainForce;           // indexed by chain
+  svTriple *baseAcceleration, *baseOmegaDot;            // for entire robot
+
+  double m;
+  matrix *I;
+  triple inertialGunk;
+  triple xDot, omega;
+  triple com;
+  triple *chainPos;            // pos'n of 1st joint, indexed by chain
+  triple *chainAccelTerms;     // acc of 1st joint, indexed by chain
+
+  svBaseContext(int numDOF, int totalDOF, int numBaseChains);
+  ~svBaseContext(void);
+  
+  void setNames(void);
+  void freeNames(void);
+  void print(int printValue = 0);
+  void printFlags(void);
+  void printCollapsed(vector &acc);
+  void eval(int onlyConst = 0);
+  void setDirtyFlags(void);
+  void resize(int newSize);
+  int updateFlags(void);
+};
+
+#endif /* INCsvals_h */
+

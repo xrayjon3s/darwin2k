@@ -1,0 +1,85 @@
+#
+# misc stuff
+#
+alias a 'cd ~/software/src/syn/apl/walker'
+alias c 'cd ~/software/src/syn/cfg'
+alias e 'cd ~/software/src/syn/eval'
+alias se 'alias ev \!*'
+alias ded 'dbx /user/blah/software/bin/irix62/evStandaloneD'
+alias de 'dbx /user/blah/software/bin/irix62/evStandalone'
+
+alias ra 'source ~/.aliases; rehash'
+alias clean "find . \( -name core -o -name '#*#' -o -name '*~' -o -name '*.bak' \) -exec rm -i {} \;"
+alias corenuke "find . -name core -print -exec rm {} \;"
+alias pchnuke "find . -name '*.pch' -print -exec rm -i {} \;"
+alias scfg '$FRCHOME/software/src/config/configure'
+alias dbw 'dbx `which \!*`'
+alias gst '~/scripts/genstart.pl ~/scripts/pubHosts'
+alias gba '~/scripts/genbatch.pl ~/scripts/batch ~/scripts/batchHosts'
+
+alias best 'grep best\!* ~/optimalStats | tail -10'
+alias cbest 'grep best\!* ./optimalStats | tail -10' 
+alias zbest 'zgrep best\!* ./optimalStats.Z | tail -10' 
+
+alias syn 'cd $FRCHOME/software/src/syn/\!*; echo $cwd'
+alias psyn 'pushd $FRCHOME/software/src/syn/\!*'
+alias data 'cd $FRCHOME/software/data/\!*; echo $cwd'
+alias pdata 'pushd $FRCHOME/software/data/\!*'
+
+#
+# searching/finding stuff
+#
+alias fsrc "find . \( -name '*xx' -o -name '*.c' -o -name '*.h' \) -exec grep \!* {} \; -print"
+alias fa "find . -exec grep \!* {} \; -print"
+alias fc "find . -name '*.c' -exec grep \!* {} \; -print"
+alias fcxx "find . -name '*.cxx' -exec grep \!* {} \; -print"
+alias fh "find . -name '*.h' -exec grep \!* {} \; -print"
+alias fhxx "find . -name '*.hxx' -exec grep \!* {} \; -print"
+alias fxx "find . -name '*xx' -exec grep \!* {} \; -print"
+alias ff           'find . -name \!* -print'
+
+alias nsrc "find . \( -name '*xx' -o -name '*.c' -o -name '*.h' \) -exec grep -l \!* {} \; "
+alias fna "find . -exec grep -l \!* {} \;"
+alias fnc "find . -name '*.c' -exec grep -l \!* {} \;"
+alias fncxx "find . -name '*.cxx' -exec grep -l \!* {} \;"
+alias fnh "find . -name '*.h' -exec grep -l \!* {} \;"
+alias fnhxx "find . -name '*.hxx' -exec grep -l \!* {} \;"
+alias fnxx "find . -name '*xx' -exec grep -l \!* {} \;"
+alias countlines "find . \( -name '*xx' -o -name '*.c' -o -name '*.h' \) -exec cat {} \; | wc"
+
+#
+# process control
+#
+alias mine "ps -ef | egrep '(blah|PID)'"
+alias my "ps -ef | egrep \!*"
+alias aliens "ps -ef | egrep -v '(^blah|^root|^daemon|^bin)'"
+
+#
+# compiling/making
+#
+alias mi "make install.irix62"
+alias mii "make install.incs.irix62"
+alias ml "make install.libs.irix62"
+alias mc "make clean.irix62"
+alias mis "make install.solaris"
+alias mls "make install.libs.solaris"
+alias mcs "make clean.solaris"
+alias mi5 "make install.irix53"
+alias ml5 "make install.libs.irix53"
+alias mc5 "make clean.irix53"
+
+#
+# CVS
+#
+alias cvsrm "rm \!*; cvs remove \!*"
+alias stat 'cvs -q status | fgrep Status'
+alias commit 'cvs commit \!*'
+alias update 'cvs update \!*'
+alias checkout 'cvs checkout \!*'
+alias cmod "cvs -q status | egrep '(Needs|Modified|Locally|Conflict)'"
+alias cvsroot 'printenv CVSROOT'
+alias cvscat 'setenv CVSROOT /user/cat/software/Master'
+
+alias cfgo perl -i.bak -pe 's/\(^irix62.\*\)-g/\$1-O3/' \`find . -name Imakefile\ -print\`
+alias cfgg perl -i.bak -pe 's/\(^irix62.\*\)-O3/\$1-g/' \`find . -name Imakefile -print\`
+

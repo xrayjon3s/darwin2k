@@ -1,0 +1,37 @@
+#!/usr/bin/perl
+
+@connected = `egrep '(evaluator |RTCserver)' /user/blah/pm.log`;
+$server = 0;
+
+@evals = ();
+
+foreach $connection (@connected) {
+  chomp($connection);
+  if (/RTCserver/) {
+    ($server = $connection) =~ s/RTCserver\: //;
+    print "server: $server\n";
+    next;
+  }
+  $connection =~ s/evaluator\s+//;
+  $connection =~ s/ connected.*$//;
+  next if (!$connection);
+  foreach $arg (@ARGV) {
+    if ($connection =~ m/^eval\-$arg\-[\d]+$/) {
+      print "[$connection]\n";
+      push @evals, $connection;
+    }
+  }
+}
+
+if (!$server) {
+  printf("assuming server is on redneck.\n");
+  $server = "redneck";
+}
+
+
+foreach $ev (@evals) {
+  system("rtckill $server $ev &");
+  sleep(1);
+}
+
+

@@ -1,0 +1,140 @@
+#!/usr/bin/perl
+
+if ($#ARGV == -1) {
+  print "usage: doscat3d xindex yindex zindex scatfile" 
+      exit;
+}
+my @plotList, @optCfgs, @cfgs;
+
+my ($x, $y, $z) = @ARGV[0..2];
+
+my $outfile;
+my @firstline = "#Inventor V2.0 ascii\n";
+my @header = (qq'Separator {\n',
+	      qq'        ShapeHints {\n',
+	      qq'                vertexOrdering COUNTERCLOCKWISE\n',
+	      qq'                shapeType UNKNOWN_SHAPE_TYPE\n',
+	      qq'                faceType CONVEX\n',
+	      qq'        }\n',
+	      qq'        MaterialBinding {\n',
+	      qq'                value OVERALL\n',
+	      qq'        }\n',
+	      qq'        Material {\n',
+	      qq'                diffuseColor 1.0 0.0 0.0\n',
+	      qq'        }\n',
+	      qq'\n',
+	      qq'Separator {\n',
+	      qq'                Coordinate3 {\n',
+	      qq'                        point [ 0.0 0.0 0.0,\n',
+	      qq'                                1.0 0.0 0.0,\n',
+	      qq'                                0.0 0.0 0.0,\n',
+	      qq'                                0.0 1.0 0.0,\n',
+	      qq'                                0.0 0.0 0.0,\n',
+	      qq'                                0.0 0.0 1.0 ]\n',
+	      qq'                }\n',
+	      qq'\n',
+	      qq'LineSet { }\n',
+	      qq'        }\n',
+	      qq'\n',
+	      qq'Separator {\n',
+	      qq'                Translation {\n',
+	      qq'                        translation 0 1 0\n',
+	      qq'                }\n',
+	      qq'                Text2 {\n',
+	      qq'                        string "Y"\n',
+	      qq'                        justification LEFT\n',
+	      qq'                }\n',
+	      qq'        }\n',
+	      qq'\n',
+	      qq'Separator {\n',
+	      qq'                Translation {\n',
+	      qq'                        translation 0 0 1\n',
+	      qq'                }\n',
+	      qq'                Text2 {\n',
+	      qq'                        string "Z"\n',
+	      qq'                        justification LEFT\n',
+	      qq'                }\n',
+	      qq'        }\n',
+	      qq'\n',
+	      qq'Separator {\n',
+	      qq'                Translation {\n',
+	      qq'                        translation 1 0 0\n',
+	      qq'                }\n',
+	      qq'                Text2 {\n',
+	      qq'                        string "X"\n',
+	      qq'                        justification LEFT\n',
+	      qq'                }\n',
+	      qq'        }\n',
+	      qq'        DrawStyle { \n',
+	      qq'                style POINTS\n',
+	      qq'                pointSize 2\n',
+	      qq'        }\n',
+	      qq'        Material {\n',
+	      qq'                diffuseColor 1 1 1\n',
+	      qq'        }\n',
+	      qq'        Separator {\n',
+	      qq'                Coordinate3 {\n',
+	      qq'		  point [\n');
+
+my @trailer = (qq'                        ]\n',
+	       qq'                }\n',
+	       qq'                PointSet { }\n',
+	       qq'        }\n',
+	       qq'}\n');
+
+my $outfile = $infile.".iv";
+open(OUTFILE, ">$outfile") || die "can't open $outfile for output";
+
+print OUTFILE @firstline;
+print OUTFILE @header;
+
+$whichList = \@optCfgs;
+$firstTime = 1;
+while (<scatFile>) {
+  chomp;
+  if (/&/) {
+    $whichList = \@cfgs;
+    chomp($_ = <scatFile>);
+  }
+
+  if ($_) {
+    $_ =~ s/^\d+ //;
+    my @cfg = split(/ /);
+
+    for $axis (0..2) {
+      if ($firstTime || $cfg[$axis] > $max[$axis]) $max[$axis] = $cfg[$axis];
+      if ($firstTime || $cfg[$axis] < $min[$axis]) $min[$axis] = $cfg[$axis];
+    }
+    push @$whichList, \@cfg;
+    $firstTime = 0;
+  }
+}
+
+
+for $j (0..$#cfgs) {
+  my $cfg = $cfgs[$j];
+  print file "$$cfg[$x] $$cfg[$y]\n";
+}
+
+for $j (0..$#optCfgs) {
+  my $cfg = $optCfgs[$j];
+  print file "$$cfg[$x] $$cfg[$y] $$cfg[$z]\n";
+}
+
+  close(file);
+
+while (<INFILE>) {
+  chomp;
+  my @max, @min;
+  my @args = split(/ /);
+  for $i (0..$#args) {
+    if ($args[$i] > $max[$i]) $args[$i] = $max[$i];
+    # ack i'm bored now.
+  }
+  print OUTFILE "                    $x $y $z,\n";
+}
+
+print OUTFILE @trailer;
+close(OUTFILE);
+close(INFILE);
+

@@ -1,0 +1,184 @@
+#ifndef INCsynGLDisp_h
+#define INCsynGLDisp_h
+
+#include <ptrList.h>
+#include <synDisp.h>
+#include <forms.h>
+#include <synGLForm.h>
+
+class tmatrix;
+class link;
+class payload;
+class obstacle;
+class polyhedronObstacle;
+class evaluator;
+class configuration;
+class paramParser;
+class linkGLDisplay;
+class objGLDisplay;
+
+class synGLParams {
+public:
+  float background[3];
+  triple eyePos;
+  triple lookAt;
+  double nearClip, farClip;
+};
+
+
+//////////////////////////////////////////////////////////////////////
+// synGLDisplay - display code for openGL display
+//////////////////////////////////////////////////////////////////////
+class synGLDisplay : public synDisplay {
+public:  
+  FD_synGLForm *glform;
+  synGLParams params;
+  ptrList *linkDisplays;
+  Window glwin;
+  int viewport[4];
+  int manipulateScene, draggingActive;
+  int useLowDetail;
+  
+  MAKE_COVER_FUNCTIONS_NO_CONS(synGLDisplay);
+  DECLARE_PARENT_CLASS(synDisplay);
+
+  synGLDisplay(evaluator *Ev = NULL, int Xsize = -1, int Ysize = -1,
+	       const char *Name = NULL);
+  ~synGLDisplay(void);
+
+  virtual void addCfg(configuration *cfg,
+		      enum axesDisplayType showAxes = synDisplay::NONE);
+  virtual void removeCfg(configuration *cfg);
+
+  virtual void print(const char *fname);
+  virtual void drawScene(void);
+  virtual void updateDisplay(void);
+  virtual int paused(void);
+  virtual void showConnectors(enum axesDisplayType showAxes);
+  virtual int setSize(int xsize, int ysize);
+  
+  virtual void renderFramesToFiles(const char *BaseName);
+  virtual void stopFileRendering(void);
+  virtual int saveFrame(const char *filename);
+  virtual void saveViewpoint(void);
+  virtual int restoreViewpoint(void);
+  virtual void printViewpoint(FILE *fp);
+  virtual void parseDisplayVariables(paramParser *p);
+  virtual void viewAll(void);
+
+  void cameraUpdate(void);
+  void setUpScene(void);
+  void destroyDisplay(linkGLDisplay *bd);
+  static void parseGLDisplayVariables(paramParser *p, synGLParams *params);
+
+  // convenience functions
+  linkGLDisplay *getLinkDisplay(int i) {
+    return (linkGLDisplay *)(linkDisplays->list[i]);
+  }
+  // callbacks
+  static int canvasExposeCB(FL_OBJECT *obj, Window win, int w, int h, 
+			    XEvent *xev, void *ud);
+  static int canvasButtonCB(FL_OBJECT *obj, Window win, int w, int h, 
+			    XEvent *xev, void *ud);
+  static int canvasMotionCB(FL_OBJECT * obj, Window win, int w, int h, 
+			    XEvent *xev, void *ud);
+  static int canvasKeyCB(FL_OBJECT *ob, Window win, int w, int h, 
+			 XEvent *xev, void *ud);
+};
+
+
+//////////////////////////////////////////////////////////////////////
+// link display
+//////////////////////////////////////////////////////////////////////
+class linkGLDisplay : public synObject {
+public:  
+  synGLDisplay *synDisp;
+  link *b;
+  configuration *cfg;
+  unsigned long listID;
+  tmatrix centerOffset, xform;
+
+  MAKE_COVER_FUNCTIONS_NO_CONS(linkGLDisplay);
+  DECLARE_PARENT_CLASS(synObject);
+  
+  linkGLDisplay(configuration *cfg, link *b, synGLDisplay *synDisp);
+  ~linkGLDisplay(void);
+
+  int makeDisplay(enum synGLDisplay::axesDisplayType showAxes = 
+		     synGLDisplay::NONE,
+		     int useLowDetail = 0);
+  void makeMPolyDisplay(ptrList *mpolyList);
+
+  int updateAndDraw(void);
+  void adjustPoseForCenter(void);
+};
+
+
+//////////////////////////////////////////////////////////////////////
+// synObject displays
+//////////////////////////////////////////////////////////////////////
+class objGLDisplay : public objDisplay {
+protected:
+  objGLDisplay(synObject *O, synGLDisplay *SynDisp) : 
+    objDisplay(O, SynDisp) {
+      listID = 0;
+  }
+  
+public:
+  unsigned long listID;
+
+  MAKE_ABSTRACT_COVER_FUNCTIONS(objGLDisplay);
+  DECLARE_PARENT_CLASS(objDisplay);
+  
+  virtual int makeDisplay(void) { return 1; }
+  synGLDisplay *disp(void) { return (synGLDisplay *)synDisp; }
+};
+
+class payloadGLDisplay : public objGLDisplay {
+public:
+  payload *p;
+  int useLowDetail;
+  tmatrix centerOffset, xform;
+
+  MAKE_COVER_FUNCTIONS_NO_CONS(payloadGLDisplay);
+  DECLARE_PARENT_CLASS(objGLDisplay);
+  
+  payloadGLDisplay(payload *p, synGLDisplay *synDisp);
+  ~payloadGLDisplay(void);
+
+  virtual int makeDisplay(void);
+  virtual int updateAndDraw(void);
+
+  void makeMPolyDisplay(ptrList *mpolyList);
+};
+
+class polyObstacleGLDisplay : public objGLDisplay {
+public:
+  polyhedronObstacle *p;
+
+  MAKE_COVER_FUNCTIONS_NO_CONS(polyObstacleGLDisplay);
+  DECLARE_PARENT_CLASS(objGLDisplay);
+  
+  polyObstacleGLDisplay(polyhedronObstacle *o, synGLDisplay *synDisp);
+  ~polyObstacleGLDisplay(void);
+
+  virtual int makeDisplay(void);
+  virtual int updateAndDraw(void);
+};
+
+#if 0
+class workspaceBoundaryGLDisplay : public objGLDisplay {
+public:
+
+  workspaceBoundaryGLDisplay(synGLDisplay *synDisp,
+			   double x1, double y1, double x2, double y2);
+};
+
+class obstacleGLDisplay : public objGLDisplay {
+public:
+  obstacleGLDisplay(obstacle *o, synGLDisplay *synDisp);
+  ~obstacleGLDisplay(void);
+};
+#endif
+
+#endif /* INCsynGLDisp_h */

@@ -1,0 +1,101 @@
+#include <evlocal.h>  
+#pragma hdrstop
+
+#include <synDB.h>
+#include <modules.h>
+#include <metric.h>
+#include <components.h>
+#include <path.h>
+#include <solver.h>
+#include <sriController.h>
+#include <pidController.h>
+#include <roverController.h>
+#include <ffController.h>
+#include <motionPlanner.h>
+#include <obstacles.h> 
+#include <collision.h>
+#include <payload.h>
+#include <reactionForce.h>
+#include <terrain.h>
+#include <hexController.h>
+
+//////////////////////////////////////////////////////////////////////
+// Add include files for each evaluator class here.
+//////////////////////////////////////////////////////////////////////
+#include <pathEvaluator.h>
+
+//////////////////////////////////////////////////////////////////////
+// add include files for new modules here
+//////////////////////////////////////////////////////////////////////
+
+//////////////////////////////////////////////////////////////////////
+// add include files for new metrics here
+//////////////////////////////////////////////////////////////////////
+
+//////////////////////////////////////////////////////////////////////
+// add include files for new components here
+//////////////////////////////////////////////////////////////////////
+
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// evconfig gets called by evmain() to add new evaluator, module,
+// metric, and component classes to their respective lists.  
+// this is used later when parsing the configuration
+// file to create the type of evaluator desired by the user.
+//
+//////////////////////////////////////////////////////////////////////
+
+int initializeEvalDB(void) {
+  int retval = 1;
+ 
+  /////////////////////////////////////////////////////////////////////
+  // new evaluators
+  /////////////////////////////////////////////////////////////////////
+
+  ADD_DB_TYPE(evaluator, evaluator, NULL);
+  ADD_DB_TYPE(evaluator, pathEvaluator, NULL);
+
+  /////////////////////////////////////////////////////////////////////
+  // new metrics
+  /////////////////////////////////////////////////////////////////////
+
+  ADD_DB_TYPE(obstacle3, polyhedronObstacle, NULL); 
+  ADD_DB_TYPE(obstacle3, sphereObstacle, NULL); 
+
+  //////////////////////////////////////////////////////////////////////
+  // new evComponents
+  //////////////////////////////////////////////////////////////////////
+
+  ADD_DB_TYPE(evComponent, rungeKutta4, NULL);
+  ADD_DB_TYPE(evComponent, euler, NULL); 
+  ADD_DB_TYPE(evComponent, roverController, NULL);
+  ADD_DB_TYPE(evComponent, pidController, NULL);
+  ADD_DB_TYPE(evComponent, sriController, NULL);
+  ADD_DB_TYPE(evComponent, ffController, NULL);
+  ADD_DB_TYPE(evComponent, collisionDetector, NULL);
+  ADD_DB_TYPE(evComponent, reactionForceCalculator, NULL);
+  ADD_DB_TYPE(evComponent, motionPlanner, NULL);
+  ADD_DB_TYPE(evComponent, path, NULL); 
+  ADD_DB_TYPE(evComponent, relativePath, NULL);
+  ADD_DB_TYPE(evComponent, payload, NULL);
+  ADD_DB_TYPE(evComponent, compliantTerrain, NULL);
+  ADD_DB_TYPE(evComponent, rigidTerrain, NULL);
+  ADD_DB_TYPE(evComponent, hexController, NULL);
+  ADD_DB_TYPE(evComponent, terrainGenerator, NULL);
+
+  //////////////////////////////////////////////////////////////////////
+  // user objects
+  //////////////////////////////////////////////////////////////////////
+
+  if (!(retval &= initializeUserEvalDB())) {
+    logError("initializeEvalDB");
+    logPrintf("  initializeUserEvalDB failed.\n");
+  }
+
+  return retval;
+}
+
+
+

@@ -1,0 +1,315 @@
+#include <ctrlLocal.h>
+#pragma hdrstop
+#include <locomotion.h>
+#include <roverController.h>
+
+DEFINE_CLASS_ID(roverController);
+
+static const char *controllerModeNames[] = {
+  "STOP", "DRIVE", "TURN", "ROTATE"
+};
+
+int roverController::init(configuration *Cfg) {
+  controller::init(Cfg);
+  
+  mass = cfg->computeMass();
+
+  // first, find all wheel modules and add to list of wheels
+  for (int i = 0; i < cfg->numEndPoints(); i++) {
+    toolModule *tm = cfg->getEndPoint(i)->tool;
+    if (IS_OF_TYPE(tm, wheelModule, 1)) {
+      wheels.addPtr(tm);
+    }
+  }
+
+  ka = ka0*mass/wheels.n;  
+  kv = kv0*mass/wheels.n;
+  ks = ks0*mass/wheels.n;
+
+  lastCmd.resize(wheels.n);
+  lastVel.resize(wheels.n);
+  error.resize(wheels.n);
+  wheelCmdVel.resize(wheels.n);
+
+  _maxDt = 0.1;
+
+  accCmd = 0;
+  Tcmd = 0;
+
+  return 1;
+}
+
+int roverController::readParams(paramParser *p) {
+  // set some defaults
+  ka0 = 1.0;
+  kv0 = 0.05;
+  ks0 = 0.05;
+  tc = 0.2;
+  g = 9.8;
+  mu = 0.5;
+  mass = -1;
+
+  p->GET_DOUBLE(g);
+  p->GET_DOUBLE(mu);
+
+  // compute a default max acceleration
+  accMax = 0.7*mu*g;
+
+  p->GET_DOUBLE(accMax);
+  p->GET_DOUBLE(ka0);
+  p->GET_DOUBLE(kv0);
+  p->GET_DOUBLE(ks0);
+
+  // torque commands will be computed as follows:
+  // ka = ka0*cfg->mass/#wheels
+  // kv = kv0*cfg->mass/#wheels
+  // ks = ks0*cfg->mass/#wheels
+  // a = max(accMax, (vcmd - v)/tc)
+  // torque(i) = wm->radius*(ka*a + kv*vel + ks*sgn(vel));
+
+  commandMode = STOP;
+  speed = radius = 0;
+
+  p->QGET_ENUM(commandMode);
+  p->QGET_DOUBLE(speed);
+  p->QGET_DOUBLE(radius);
+  p->QGET_DOUBLE(kHeading);
+  double goalX = 0, goalY = 5.0;
+  p->QGET_DOUBLE(goalX);
+  p->QGET_DOUBLE(goalY);
+  goal = triple(goalX, goalY, 0);
+
+  return controller::readParams(p);
+}
+
+int roverController::setVariables(const ptrList *taskParams) {
+  int retval = controller::setVariables(taskParams);
+  
+  for (int i = 0; i < taskParams->n; i++) {
+    const taskParamRecord *taskParam = 
+      (const taskParamRecord *)(taskParams->list[i]);
+    const param *p = taskParam->p;
+    const char *varname = taskParam->varName;
+
+    if (!strcmp(varname, "ka0")) {
+      ka0 = p->val;
+      ka = ka0*mass/wheels.n;
+    } else if (!strcmp(varname, "kv0")) {
+      kv0 = p->val;
+      kv = kv0*mass/wheels.n;
+    } else if (!strcmp(varname, "ks0")) {
+      ks0 = p->val;
+      ks = ks0*mass/wheels.n;
+    } else if (!strcmp(varname, "tc")) {
+      tc = p->val;
+    } else if (!strcmp(varname, "accMax")) {
+      accMax = p->val;
+    } else if (!strcmp(varname, "kHeading")) {
+      kHeading = p->val;
+    } else if (!strcmp(varname, "speed")) {
+      speed = p->val;
+    }
+  }
+
+  return retval;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+//  int roverController::computeTorqueCommand(configuration *cfg, double &dt)
+//
+//////////////////////////////////////////////////////////////////////
+int roverController::computeTorqueCommand(configuration *cfg, double dt) {
+  computeVelocityCommand();
+
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("\n---roverController::computeTorqueCommand---\n");
+    PRINT_VECTOR(wheelCmdVel);
+  }
+
+  for (int i = 0; i < wheels.n; i++) {
+    double v = wheelCmdVel(i);
+    wheelModule *wm = getWheel(i);
+    joint *jt = wm->getJoint();
+    double a = (v - wm->getJoint()->dval)/tc;
+    if (a > accMax) a = accMax;
+    else if (a < -accMax) a = -accMax;
+
+    //double a = v-wm->getJoint()->dval;
+    int idx = jt->ch->ix(jt->jointIndex);
+    Tcmd(idx) = wm->radius*(ka*a + kv*v + copysign(ks, v));
+    if (Tcmd(idx)*wm->getJoint()->dval < 0) Tcmd(idx) /= 2;
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("  [%d] jt->dval: %.3f  a: %.3f\n", idx, jt->dval, a);
+      logPrintf("  ---> tcmd: %.5f\n", Tcmd(idx));
+    }
+  }
+
+  return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+//  int roverController::computeAccelerationCommand(configuration *cfg, 
+//                                                double &dt)
+//
+//////////////////////////////////////////////////////////////////////
+int roverController::computeAccelerationCommand(configuration *cfg, 
+						double dt) {
+  computeVelocityCommand();
+
+  for (int i = 0; i < wheels.n; i++) {
+    double v = wheelCmdVel(i);
+    wheelModule *wm = getWheel(i);
+    joint *jt = wm->getJoint();
+    double a = (v - jt->dval)/tc;
+    if (a > accMax) a = accMax;
+    else if (a < -accMax) a = -accMax;
+    int idx = jt->ch->ix(jt->jointIndex);
+    accCmd(idx) = a/wm->radius;
+  }
+  return 0;
+}
+
+int roverController::computeVelocityCommand(void) {
+  double phiDot;
+
+  switch (commandMode) {
+  case STOP:
+    speed = 0;
+    phiDot = 0;
+    break;
+  case DRIVE:
+  case SEEK_GOAL:
+    phiDot = 0;
+    break;
+  case TURN:
+    phiDot = speed/radius;
+    break;
+  case ROTATE:
+    phiDot = speed;
+    radius = 0;
+    break;
+  }
+
+  // create some handy vectors
+  triple o = cfg->mech->root->T(triple(0));
+  triple xb(cfg->mech->root->r(0, 0),
+	    cfg->mech->root->r(1, 0),
+	    cfg->mech->root->r(2, 0));
+  triple yb(cfg->mech->root->r(0, 1),
+	    cfg->mech->root->r(1, 1),
+	    cfg->mech->root->r(2, 1));
+  triple zb(cfg->mech->root->r(0, 2),
+	    cfg->mech->root->r(1, 2),
+	    cfg->mech->root->r(2, 2));
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("---roverController::computeVelocityCommand()---\n");
+    logPrintf("roverController: mode = %s\n", 
+	      controllerModeNames[commandMode]);
+    logPrintf("  speed: %.3f  radius: %.3f  phiDot: %.3f\n");
+    PRINT_TRIPLE(o);
+    PRINT_TRIPLE(xb);
+    PRINT_TRIPLE(yb);
+    PRINT_TRIPLE(zb);
+  }
+
+  if (commandMode == TURN || commandMode == ROTATE) {
+    triple o((*cfg->pos)(0), (*cfg->pos)(1), (*cfg->pos)(2));
+    triple c = o - radius*xb;
+    
+    if (verboseLevel >= SO_DEBUG) PRINT_TRIPLE(c);
+
+    for (int i = 0; i < wheels.n; i++) {
+      wheelModule *wm = getWheel(i);
+      triple xwheel(wm->wheelToWorld[0][0],
+		    wm->wheelToWorld[1][0],
+		    wm->wheelToWorld[2][0]);
+      triple w(xwheel - c);
+      triple vw((w ^ zb)*phiDot);
+      triple d = vw - (vw*wm->axis())*wm->axis();
+      double v = abs(d);
+      d = d/v;
+
+      if (wm->axis() * d > 0) wheelCmdVel(i) = -v/wm->radius;
+      else wheelCmdVel(i) = v/wm->radius;
+
+      if (verboseLevel >= SO_DEBUG) {
+	PRINT_TRIPLE(w);
+	PRINT_TRIPLE(vw);
+	PRINT_TRIPLE(d);
+	logPrintf("v: %.3f\n", v);
+      }
+    }
+  } else {
+    double headingError = 0;
+    if (commandMode == SEEK_GOAL) {
+      triple goalVector = goal-o;
+      if (abs(goalVector) < 0.5) {
+	commandMode = STOP;
+	speed = 0;
+	if (verboseLevel >= SO_INFO) {
+	  logPrintf("roverController: At goal.\n");
+	}
+      }
+      goalVector(2) = 0;
+      goalVector.normalize();
+      xb(2) = 0;
+      xb.normalize();
+      headingError = goalVector*xb;
+      if (fabs(headingError) < 0.005) headingError = 0;
+      if (verboseLevel >= SO_INFO) {
+	logPrintf("headingError: %g\n", headingError);
+      }
+    }
+    if (verboseLevel >= SO_DEBUG) {
+      PRINT_TRIPLE(yb);
+    }
+    for (int i = 0; i < wheels.n; i++) {
+      wheelModule *wm = getWheel(i);
+      triple xwheel(wm->wheelToWorld[0][3],
+		    wm->wheelToWorld[1][3],
+		    wm->wheelToWorld[2][3]);
+      double dp = (wm->axis() ^ yb)*zb;
+      double wheelDist = (xwheel-o)*xb;
+      double wheelSpeed;
+
+      if (headingError*kHeading*wheelDist > 0) {
+	// we want to slow this wheel down
+	wheelSpeed = fabs(wm->getJoint()->dval) *
+	  (1-headingError*kHeading) * wheelDist/fabs(wheelDist);
+	if (wheelSpeed < 0) wheelSpeed = 0;
+      } else {
+	wheelSpeed = speed/wm->radius;
+      }
+
+      if (verboseLevel >= SO_DEBUG) {
+	PRINT_TRIPLE(xwheel);
+	logPrintf("wheelDist: %g\n", wheelDist);
+	logPrintf("wheelSpeed: %g\n", wheelSpeed);
+      }      
+
+      if (dp > 0) {
+	wheelCmdVel(i) = -wheelSpeed;
+	if (verboseLevel >= SO_DEBUG) logPrintf("-speed/radius: %.3f\n",
+						wheelCmdVel(i));
+      } else {
+	wheelCmdVel(i) = wheelSpeed;
+	if (verboseLevel >= SO_DEBUG) logPrintf("+speed/radius: %.3f\n",
+						wheelCmdVel(i));
+      }
+    }
+  }
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+//  int roverController::madeProgress(double currentTime)
+//
+//////////////////////////////////////////////////////////////////////
+int roverController::madeProgress(double currentTime) {
+  return 1;
+}
+

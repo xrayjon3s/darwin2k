@@ -1,0 +1,40 @@
+#!/usr/bin/perl
+#
+# dat2txt - converts a range data file from TruckRecognizer .dat
+# to ALS .txt.  assumes 0 swing angle, since it's not known
+# the .dat file format consists of 7 values on each line:
+#   range (millmeters) 
+#   azimuth (millirad) 
+#   elevation (millirad) 
+#   scanline number
+#   x (millimeters)
+#   y     "
+#   z     "
+# 
+
+if ($#ARGV < 0) {
+  print "usage: dat2txt txt-file <dat-file>\n";
+  exit;
+}
+
+open(INFILE, "<$ARGV[0]") || die "can't open $ARGV[0] for input";
+
+if ($#ARGV == 0) {
+  ($outfile = $ARGV[0]) =~ s/\.dat$/\.txt/;
+} else {
+  $outfile = $ARGV[1];
+}
+
+print "writing output file $outfile\n";
+
+open(OUTFILE, ">$outfile") || die "can't open $outfile for output";
+
+while (<INFILE>) {
+  chomp;
+  my ($range, $az, $el, $scanline, $x, $y, $z) = split(/\s/);
+  print OUTFILE "$range $az $el $x $y $z 0\n";
+}
+
+close(OUTFILE);
+close(INFILE);
+

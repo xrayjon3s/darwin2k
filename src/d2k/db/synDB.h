@@ -1,0 +1,114 @@
+#ifndef INCsynDB_h
+#define INCsynDB_h
+
+#include <synObject.h>
+#include <ptrList.h>
+
+class dbClassEntry {
+public:
+  classNameFP nameFunc;
+  classConstructorFP constructorCover;
+  classInitFP initFunc;
+  int index;
+  int classID;
+
+  dbClassEntry(classNameFP name, classConstructorFP constructor,
+	       classInitFP init) {
+    nameFunc = name; constructorCover = constructor; initFunc = init;
+    index = -1;
+  }
+};
+
+class dbClassList {
+protected:
+  friend class synDB;
+
+  ptrList *objList;
+  int currentObjectID;
+  int index;
+public:
+  const char *objTypeName;
+  int initialized;
+
+  dbClassList(const char *typeName);
+  ~dbClassList(void);
+
+  int initTypes(void);
+
+  virtual synObject *createByName(const char *className, void *data = NULL);
+  inline void addType(classNameFP name, classConstructorFP constructor,
+		      classSetIDFP setID, classInitFP init);
+
+  int numEntries(void) { return objList->n; }
+  dbClassEntry *getEntry(int i) { return (dbClassEntry *)(objList->list[i]); }
+  int objClassID(const char *className) const;
+};
+
+class synDB {
+  friend dbClassEntry;
+  friend dbClassList;
+protected:
+  ptrList *dbClasses;
+  int numClasses;
+public:
+
+  synDB(void);
+  ~synDB(void);
+
+  int initTypes(void);
+
+  dbClassList *getClassDB(const char *className) const;
+  dbClassList *getClassDB(int i) const {
+    return (dbClassList *)(dbClasses->list[i]);
+  }
+  int numDBClasses(void) const { return dbClasses->n; }
+  int addDBClass(dbClassList *list) {
+    list->index = dbClasses->n;
+    dbClasses->addPtr(list);
+    return list->index;
+  }
+
+  int objClassID(const char *generalClassName, const char *specificClassName) const;
+};
+
+extern synDB theSynDB;
+
+typedef int (*dbInitFunc)(void);
+
+// adds core DB types and sets up the DB.  calls initFunc after
+// initializing class lists, but before calling synDB::initTypes
+int initializeDB(dbInitFunc initFunc);
+
+// initializeUserEvalDB is called by initializeEvalDB() [evconfig.cxx]
+// initializeUserPMDB is called by main() [pmmain.cxx]
+extern int initializeUserEvalDB(void);   // this should be defined by the user
+extern int initializeUserPMDB(void);     // this should be defined by the user
+
+// note: the macro DECLARE_DB_TYPE is defined in synMacros.h
+
+DECLARE_DB_TYPE(evaluator, Evaluator, EVALUATOR);
+DECLARE_DB_TYPE(component, Component, COMPONENT);
+DECLARE_DB_TYPE(metric, Metric, METRIC);
+DECLARE_DB_TYPE(module, Module, MODULE);
+DECLARE_DB_TYPE(cfgFilter, CfgFilter, CFG_FILTER);
+DECLARE_DB_TYPE(obstacle3, Obstacle3, OBSTACLE3);
+DECLARE_DB_TYPE(evComponent, EvComponent, EV_COMPONENT);
+DECLARE_DB_TYPE(pmComponent, PmComponent, PM_COMPONENT);
+
+#include <componentDB.h>
+
+inline void dbClassList::addType(classNameFP name, 
+				 classConstructorFP constructor,
+                                 classSetIDFP setID,
+				 classInitFP init) {
+  dbClassEntry *entry = new dbClassEntry(name, constructor, init);
+  entry->index = objList->n;
+  objList->addPtr(entry);
+  entry->classID = (*setID)();
+}
+
+
+
+#endif /* INCsynDB_h */
+
+

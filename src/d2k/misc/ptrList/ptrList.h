@@ -1,0 +1,64 @@
+#ifndef INCptrList_h
+#define INCptrList_h
+
+
+class ptrList {
+public:
+  int n, max;
+  void **list;
+
+  ptrList(int Max = 0);
+  ptrList(const ptrList &other);
+  ~ptrList(void);
+
+  ptrList &operator =(const ptrList &other);
+  void *operator()(int i) { return list[i]; }
+  
+  void clear(void) { n = 0; }
+  int addPtr(void *p);
+  int addInt(int i) { return addPtr((void *)i); }
+  int isPresent(const void *p) const;
+  int isPresent(int i) const { return isPresent((void *)i); }
+  int getIndex(int i) const { return getIndex((void *)i); }
+  int getIndex(const void *p) const;
+  int getInt(int i) const { return (int)(list[i]); }
+
+  int removePtr(const void *p);
+  int removePtr(int index);
+  void merge(const ptrList *other);
+  void sort(int (*cmp)(const void *p1, const void *p2));
+  int removeNullPointers(void);
+};
+
+class cptrList {
+public:
+  int n, max;
+  const void *(*list);
+
+  cptrList(int Max = 0);
+  cptrList(const cptrList &other);
+  cptrList(const ptrList &other);
+  ~cptrList(void);
+
+  cptrList &operator =(const cptrList &other);
+  cptrList &operator =(const ptrList &other);
+  
+  const void *operator()(int i) { return list[i]; }
+  int addPtr(const void *p);
+  void clear(void) { n = 0; }
+  int isPresent(const void *p) const;
+  int removePtr(const void *p);
+  int removePtr(int index);
+  void merge(const cptrList *other);
+  void sort(int (*cmp)(const void *p1, const void *p2));
+  int removeNullPointers(void);
+};
+
+#define DECLARE_PTR_LIST(name, type) \
+  inline type *get##name(ptrList *p, int n) {\
+    return (type *)(p->list[n]);\
+  }
+
+
+
+#endif /* INCptrList_h */

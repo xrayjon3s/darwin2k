@@ -1,0 +1,34 @@
+This is the top-level directory for Darwin2K source.  If you're adding new
+modules, they should go in a subdirectory of apl/.  Look there, and in the
+modules/ directory for examples showing how to create new modules; in
+particular, modules/geometry.cxx contains functions for creating various bits
+of module geometry. The files in mechanism/ will be useful for seeing how the
+guts of mechanisms, and configuration/ may be useful as well. The apl/ff and
+apl/walker directories are informative if you want to see how to add other
+software components.   
+
+Directories and descriptions
+----------------------------
+apl/ - application-specific code
+       ff/ - free-flying robot 
+       walker/ - truss walker
+cfg/ - classes for describing configurations, including modules, dynamics,
+       serial chain representations, and payloads  
+cint/ - display interface. currently supports Inventor
+collision/ - collision detection code.  Basically a wrapper for RAPID
+             (see ../rapid)
+ctrl/ - control algorithms (SRI, PID) and state integration
+db/ - software object database
+doc/ - miscellaneous documentation
+eval/ - evaluator class description, display code, and derived classes
+gen/ - genetic operators used by synthesizer
+mechanism/ - mechanical/physical representation of robots.  mechanism,
+             parts, links, joints.
+metrics/ - metrics for measuring robot performance
+misc/ - logging, matrix and vector classes, p-file parsing, etc
+modules/ - module definitions. 
+plan/ - old planning code. not currently useful
+pm/ - population manager - the main synthesizer program
+terrain/ - terrain modeling
+test/ - various test programs; good examples can be found here
+vis/ - visualization code, mainly for trajectories

@@ -1,0 +1,319 @@
+#include <time.h>
+#include <systemIncs.h>
+#include <mechanism.h>
+#include <configuration.h>
+#include <synDB.h>
+#include <parseCfg.h>
+#include <path.h>
+#include <visPath.h>
+#include <sriController.h>
+#include <matrixAux.h>
+#include <synGLDisp.h>
+#include <paramParse.h>
+#include <guiControl.h>
+#include <evaluator.h>
+
+int logCount = 0;
+int idcount = 0;
+ptrList cfgs;
+
+void printStateVars(configuration *cfg) {
+  double *state = new double[cfg->stateSize];
+  cfg->getState(state, 0);
+  logPrintf("cfg state:\n");
+  for (int i = 0; i < cfg->stateSize; i++) {
+    logPrintf("%g\n", state[i]);
+  }
+  delete [] state;
+}
+
+int readState(configuration *cfg, const char *stateFile) {
+  double *state = new double[cfg->stateSize];
+  FILE *fp = fopen(stateFile, "r");
+  if (!fp) {
+    logError("readState");
+    logPrintf("couldn't open state file %s\n", stateFile);
+    return 0;
+  }
+  for (int i = 0; i < cfg->stateSize; i++) {
+    if (fscanf(fp, "%lf", state+i) != 1) {
+      logError("readState");
+      logPrintf("couldn't read state variable %d of %d\n", i, cfg->stateSize);
+      return 0;
+    }
+  }
+  fclose(fp);
+  cfg->setState(state);
+  return 1;
+}
+
+
+
+void readCfgs(char *fname, ptrList *cfgs, componentDB *compDB) {
+  FILE *fp = fopen(fname, "r");
+  configuration *cfg;
+  
+  if (!fp) {
+    printf("Couldn't open configuration file %s\n", fname);
+    exit(-1);
+  }
+  
+  while ((cfg = readConfigurationFile(fp, compDB))) {
+    printf("read configuration:\n");
+    writeCfg(cfg, stdout);
+    cfgs->addPtr(cfg);
+    cfg->id = idcount++;
+    break;
+  }
+  if (cfgs->n == 0) {
+    logPrintf("couldn't read configurations.\n");
+    exit(-1);
+  }
+  fclose(fp);
+}
+
+serialChain *getChainSelection(configuration *cfg) {
+  int i;
+
+  printf("Which chain (0-%d)? ",
+	 cfg->chains->n-1);
+  scanf("%d", &i);
+  if (i < 0 || i >= cfg->chains->n) return NULL;
+  return cfg->getChain(i);
+}
+
+joint *getJointSelection(serialChain *c) {
+  int i;
+
+  printf("Which joint (0-%d)? ",
+	 c->joints->n-1);
+  scanf("%d", &i);
+  if (i < 0 || i >= c->joints->n) return NULL;
+  return c->getJoint(i);
+}
+
+int done;
+
+#if 0
+void keypressCB(void *dummy, SoEventCallback *eventCB) {
+  const SoEvent *event = eventCB->getEvent();
+  synIvDisplay *bs = (synIvDisplay *)dummy;
+  serialChain *c = NULL;
+  joint *jt = NULL;
+  int i;
+  enum {CHAIN, BASE, NONE} mode = NONE;;
+  configuration *cfg;
+  char str[200];
+  
+  if (SO_KEY_PRESS_EVENT(event, P)) {
+    bs->viewer->setViewing(1);
+    bs->handleXEvents();
+    if (cfgs.n > 1) {
+      printf("Which cfg (0-%d, -1 to abort)? ", cfgs.n-1);
+      fflush(stdout);
+      scanf("%d", &i);
+      if (i < 0 || i >= cfgs.n) return;
+    } else i = 0;
+    cfg = (configuration *)(cfgs.list[i]);
+
+    if (cfg->numChains() > 0) {
+      c = cfg->getChain(0);
+      jt = c->getJoint(0);
+      mode = CHAIN;
+    }
+
+    printf("Enter command (q to quit)\n");
+    fflush(stdout);
+    for (done = 0; !done; ) {
+      switch(getchar()) {
+      case 'w':
+	sprintf(str, "cfg%d.rgb", logCount);
+	bs->saveFrame(str);
+	sprintf(str, "cfg%d.iv", logCount);
+	bs->print(str);
+	bs->saveViewpoint();
+	bs->printViewpoint(stdout);
+	printStateVars(cfg);
+	logCount++;
+	break;
+      case 'x':
+	done = 2;
+	exit(-1);
+	break;
+      case 'q':
+	done = 1;
+	break;
+      case 'c':
+	if ((c = getChainSelection(cfg))) {
+	  if ((jt = getJointSelection(c))) {
+	    mode = CHAIN;
+	  } else mode = NONE;
+	} else mode = NONE;
+	break;
+      case 'j':
+	if ((jt = getJointSelection(c))) {
+	  mode = CHAIN;
+	} else mode = NONE;
+	break;
+      case 's':
+	if (mode != CHAIN) {
+	  printf("Pick a chain first.\n");
+	  continue;
+	}
+	printf("New value (%.1f-%.1f): ", 
+	       (jt->type == joint::PRISMATIC ?
+		jt->min : jt->min*180.0/M_PI),
+	       (jt->type == joint::PRISMATIC ?
+		jt->max : jt->max*180.0/M_PI));
+	scanf("%lf", &jt->val);
+	jt->val *= M_PI/180;
+	c->updateCfgVarsFromJoints();
+	cfg->updatePose();
+	bs->drawScene();
+	break;
+      case '+':
+	if (jt) {
+	  jt->val += jt->type == joint::PRISMATIC ? 0.1 : 10*M_PI/180.0;
+	  c->updateCfgVarsFromJoints();
+	  cfg->updatePose();
+	  bs->drawScene();
+	} else {
+	  printf("Press s to select a serial chain & joint.\n");
+	}
+	break;
+      case '-':
+	if (jt) {
+	  jt->val -= jt->type == joint::PRISMATIC ? 0.1 : 10*M_PI/180.0;
+	  c->updateCfgVarsFromJoints();
+	  cfg->updatePose();
+	  bs->drawScene();
+	} else {
+	  printf("Press s to select a serial chain & joint.\n");
+	}
+	break;
+      }	       
+    }
+  }
+}
+#endif
+
+#define USE_DISPLAY 1
+
+void main(int argc, char *argv[]) {
+  componentDB *compDB = NULL;
+#if USE_DISPLAY
+  synGLDisplay synDisp(NULL);
+#endif
+  const char *dbfilename = "componentDB";
+  const char *pfilename = "disp.p";
+  const char *stateFile = "cfgState";
+  int i;
+  int lowDetailDisplay = 0;
+  int readStateFromFile = 0;
+  int displayWorldAxes = 0, 
+    displayFreeAxes = 0, 
+    displayPartAxes = 0, 
+    displayUsedAxes = 0,
+    displayCfgAxes = synDisplay::NONE;
+  extern int lowDetailTubeNumSides;
+
+  theSynDisplay = 0; // just to force linking of libeval.a
+  initializeDB(initializeUserEvalDB);
+
+  if (argc < 2 || argc > 4) { 
+    printf("usage: %s <cfg file> [<componentDB file>] [<p-file>]\n", argv[0]);
+    exit(-1);
+  }
+
+  // add keybd callback here
+
+  for (i = 2; i < argc; i++) {
+    if (strstr(argv[i], ".p")) {
+      pfilename = argv[i];
+    } else {
+      dbfilename = argv[i];
+    }
+  }
+
+  printf("parsing p-file %s\n", pfilename);
+  paramParser ps;
+  if (ps.parseFile(pfilename)) {
+    if (ps.GET_DOUBLE(MECHpartConnectionDist)) {
+      printf("using MECHpartConnectionDist = %g\n",
+	     MECHpartConnectionDist);
+    }
+    if (ps.GET_DOUBLE(MECHmoduleConnectionDist)) {
+      printf("using MECHmoduleConnectionDist = %g\n",
+	     MECHmoduleConnectionDist);
+    }
+    if (ps.GET_DOUBLE(MECHjointConnectionDist)) {
+      printf("using MECHjointConnectionDist = %g\n",
+	     MECHjointConnectionDist);
+    }
+    ps.GET_INT(displayWorldAxes);
+    ps.GET_INT(displayFreeAxes);
+    ps.GET_INT(displayPartAxes);
+    ps.GET_INT(displayUsedAxes);
+    ps.GET_INT(lowDetailDisplay);
+    ps.GET_INT(lowDetailTubeNumSides);
+    if (displayFreeAxes != 0) displayCfgAxes |= synDisplay::FREE;
+    if (displayPartAxes != 0) displayCfgAxes |= synDisplay::PARTS;
+    
+    ps.getInt("readState", readStateFromFile);
+    
+    if (readStateFromFile) {
+      ps.GET_STRING(stateFile);
+      const char *temp = copyString(stateFile);
+      stateFile = temp;
+    }
+    if (displayFreeAxes != 0) displayCfgAxes |= synDisplay::USED;
+  } else {
+    logPrintf("warning: couldn't read pfile %s\n", pfilename);
+  }
+
+  printf("parsing componentDB %s\n", dbfilename);
+  compDB = parseComponentFile(dbfilename);
+  if (!compDB) { 
+    printf("Warning: error(s) reading componentDB file %s\n", argv[i]);
+  }
+
+  readCfgs(argv[1], &cfgs, compDB);
+  printf("-----------done initialization-------------\n");
+
+  for (i = 0; i < cfgs.n; i++) {
+    configuration *cfg = (configuration *)(cfgs.list[i]);
+    if (!cfg->init()) exit(-1);
+    if (readStateFromFile) {
+      readState(cfg, stateFile);
+    }
+    cfg->updateState();
+    printComponents(cfg);
+    printLimits(cfg);
+  
+    cfg->updatePose(quaternion(0), triple(i*4, 0, 0));
+
+#if USE_DISPLAY
+    synDisp.parseDisplayVariables(&ps);
+    synDisp.addCfg(cfg, synDisplay::NONE);
+    synDisp.restoreViewpoint();
+    synDisp.drawScene();
+    cfg->updatePose();
+    cfg->initializeDynamics();
+    cfg->printDynamics(0);
+    synDisp.drawScene();
+#endif
+  }
+#if USE_DISPLAY
+  initCfgGUI(argc, argv, 
+	     (configuration *)(cfgs.list[0]), argv[1], "syn", &synDisp);
+
+  while (1) {
+    checkGUI();
+    synDisp.updateDisplay();
+  }
+#endif
+  for (i = 0; i < cfgs.n; i++) {
+    configuration *cfg = (configuration *)(cfgs.list[i]);
+    delete cfg;
+  }
+}

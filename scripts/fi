@@ -1,0 +1,22 @@
+#!/usr/bin/perl
+
+$varname = $ARGV[0];
+$filename = $ARGV[1];
+
+if ($#ARGV == 2) {
+  $suffix = $ARGV[2];
+} else {
+  $suffix = "";
+}
+
+open(infile, $filename);
+open(outfile, ">$varname$suffix");
+
+while ($str = <infile>) {
+  if ($str =~ s/^($varname)(:|\b)//c) {
+    print outfile $str;
+  }
+}
+
+close infile;
+close outfile;

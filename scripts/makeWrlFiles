@@ -1,0 +1,56 @@
+#!/usr/bin/perl
+#
+# makeWrlFiles - reads a fileIndex file and creates .wrl files (with comments)
+# from .txt files.  the fileIndex format is:
+#
+# name <filename>
+# comment line(s)
+# end
+#
+# ...
+
+my $compress;
+
+if ($#ARGV != 0 && $#ARGV != 1) {
+  print "usage: makeWrlFiles file-index [optional: 1 = compress]\n";
+  exit;
+}
+
+if ($#ARGV == 1) {
+  $compress = $ARGV[1];
+}
+
+open(INFILE, "<$ARGV[0]") || die "can't open file index $ARGV[0]";
+
+while (<INFILE>) {
+  chomp;
+  if (/^name/) {
+    ($filename = $_) =~ s/^name\s+//;
+    if (($filename =~ s/.Z$//) || (!-f $filename && -f ($filename.".Z"))) {
+      print "Uncompressing $filename.\Z\n";
+      system("uncompress $filename\.Z");
+    } 
+
+    $commentsOpen = 0;
+    while (<INFILE>) {
+      last if (m/^end\s*$/);
+      if (!$commentsOpen) {
+	open(COMMENTS, ">comments.temp");
+	$commentsOpen = 1;
+      }
+      print COMMENTS $_;
+    }
+    if ($commentsOpen) {
+      close(COMMENTS);
+      system("txt2wrl $filename comments.temp");
+      unlink("comments.temp");
+    } else {
+      system("txt2wrl $filename none");
+    }
+    system("compress $filename") if ($compress);
+    ($wrlFile = $filename) =~ s/.txt$/.wrl/;
+    system("compress $wrlFile"); 
+  } else {
+    print "[comment] $_\n" if $_;
+  }
+}

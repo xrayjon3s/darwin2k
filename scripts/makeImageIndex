@@ -1,0 +1,67 @@
+#!/usr/bin/perl
+#
+# makeWrlFiles - reads a fileIndex file and creates .wrl files (with comments)
+# from .txt files.  the fileIndex format is:
+#
+# name <filename>
+# comment line(s)
+# end
+#
+# ...
+
+$compress = 0;
+
+if ($#ARGV != 0 && $#ARGV != 1) {
+  print "usage: makeWrlFiles file-index [html-file]\n";
+  exit;
+}
+
+$outfile = ($#ARGV == 1) ? $ARGV[1] : "imageImdex.html";
+
+open(INFILE, "<$ARGV[0]") || die "can't open file index $ARGV[0]";
+open(OUTFILE, ">$outfile") || die "can't open output file $outfile";
+
+while (<INFILE>) {
+  my $writeTextDesc;
+  my $writeWrlDesc;
+  chomp;
+  if (s/^name\s+//) {
+    ($filename = $_) =~ s/\.txt$//;   # get rid of .txt extension, if any
+    $filename =~ s/\.wrl$//;          # get rid of .wrl extension, if any
+    if ($compress) {
+      open(TEXTDESC, "> $filename.txt.Z.desc") 
+	  if (($writeTextDesc = -f "$filename.txt.Z"));
+      open(WRLDESC, "> $filename.wrl.Z.desc") 
+	  if (($writeWrlDesc = -f "$filename.wrl.Z"));
+    } else {
+      open(TEXTDESC, "> $filename.txt.desc") 
+	  if (($writeTextDesc = -f "$filename.txt"));
+      open(WRLDESC, "> $filename.wrl.desc") 
+	      if (($writeWrlDesc = -f "$filename.wrl"));
+    }
+    print OUTFILE "\n";
+    if ($compress) {
+      print OUTFILE "<p><a href = \"$filename.txt.Z\">$filename.txt.Z</a> / \n"
+	  if ($writeTextDesc);
+      print OUTFILE "<a href = \"$filename.wrl.Z\">$filename.wrl.Z</a>\n"
+	  if ($writeWrlDesc);
+    } else {
+      print OUTFILE "<p><a href = \"$filename.txt\">$filename.txt</a> / \n"
+	  if ($writeTextDesc);
+      print OUTFILE "<a href = \"$filename.wrl\">$filename.wrl</a>\n"
+	  if ($writeWrlDesc);
+    }
+    print OUTFILE "<pre>\n";
+    while (<INFILE>) {
+      last if (m/^end\s*$/);
+      print OUTFILE "  $_";
+      print TEXTDESC "$_" if ($writeTextDesc);
+      print WRLDESC "$_" if ($writeWrlDesc);
+    }
+    close(TEXTDESC) if ($writeTextDesc);
+    close(WRLDESC) if ($writeWrlDesc);
+    print OUTFILE "</pre>\n";
+  } else {
+    print OUTFILE "$_\n";
+  }
+}

@@ -1,0 +1,516 @@
+#include <evlocal.h>   
+#pragma hdrstop
+
+#include <time.h>
+#include <sys/time.h>
+#include <synDB.h>
+#include <matrixAux.h>
+#include <paramParse.h>
+#include <collision.h>
+
+paramParser EVparser;
+
+synDisplay *theSynDisplay = NULL;
+
+DEFINE_CLASS_ID(evaluator);
+
+evaluator::evaluator(void) {
+  cfg = NULL;
+  maxRealtime = 30.0;
+  startPaused = 0;
+  currentTime = 0;
+}
+
+evaluator::~evaluator(void) {
+  extern void freeSVDList(void);
+  freeSVDList();
+
+  int i;
+  for (i = 0; i < evComponents.n; i++) {
+    evComponent *c = getEvComponent(i);
+    if (c->label) delete [] c->label;
+    delete c;
+  } 
+
+  for (i = 0; i < metrics.n; i++) {
+    delete getMetric(i);
+  }
+
+  for (i = 0; i < taskParamRecs.n; i++) {
+    delete getTaskParam(i);
+  }
+}
+
+void evaluator::resetTimer(void) {
+  struct timeval tp;
+#ifdef LINUX
+  gettimeofday(&tp, NULL);
+#endif
+#ifdef SGI
+  gettimeofday(&tp);
+#endif
+  startSecs = tp.tv_sec;
+}
+
+int evaluator::checkTimeout(void) {
+  if (usingDisplay() || maxRealtime < 0) return 0;
+
+  struct timeval tp;
+#ifdef LINUX
+  gettimeofday(&tp, NULL);
+#endif
+#ifdef SGI
+  gettimeofday(&tp);
+#endif
+  if (tp.tv_sec - startSecs > maxRealtime) return 1;
+  return 0;
+}
+
+int evaluator::init(configuration *Cfg) {
+  int retval = 1;
+  cfg = Cfg;
+  setPauseState(startPaused);
+  
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("entering evaluator::init().\n");
+  } 
+  if (!cfg->init()) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("evaluator::init()");
+      logPrintf("  configuration::init() failed.\n");
+    }
+    return 0;
+  }
+
+  for (int i = 0; i < evComponents.n; i++) {
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("calling evComponent::init for %s %s\n", 
+	     getEvComponent(i)->className(),
+	     getEvComponent(i)->label);
+    }
+    getEvComponent(i)->init(cfg);
+  }
+
+  if (taskParamRecs.n > 0) {
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("parsing task parameters\n");
+    }
+    if (!cfg->taskParams) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("evaluator::init()");
+	logPrintf("  no taskParams supplied.\n");
+      }
+      return 0;
+    }
+    if (cfg->taskParams->n != taskParamRecs.n) {
+      if (verboseLevel >= SO_ERRORS) {
+	logError("evaluator::init");
+	logPrintf("  configuration has %d task vars\n", cfg->taskParams->n);
+	logPrintf("  (should be %d)\n", taskParamRecs.n);
+      }
+      return 0;
+    }
+
+    if (verboseLevel >= SO_INFO) {
+      logPrintf("setting task parameters:\n");
+    }
+    ptrList compParams(taskParamRecs.n);
+
+    for (int i = -1; i < evComponents.n; i++) {
+      evComponent *c;
+
+      if (i == -1) {
+	c = NULL;  // params for evaluator
+      } else {
+	c = getEvComponent(i);
+      }
+
+      compParams.clear();
+
+      // get task params for this evComponent
+      for (int j = 0; j < taskParamRecs.n; j++) {
+	taskParamRecord *rec = getTaskParam(j);
+	param *p = cfg->getTaskParam(j);
+	if (rec->c == c) {
+	  rec->p = p;
+	  if (verboseLevel >= SO_INFO) {
+	    logPrintf("  %s->%s = %g [ival = %d]\n", rec->evCompName,
+		   rec->varName, p->val, p->ival);
+	  }
+	  compParams.addPtr(rec);
+	}
+      }
+
+      if (compParams.n > 0) {
+	if (c) {
+	  c->setVariables(&compParams);
+	} else {
+	  setVariables(&compParams);
+	}
+      }
+    }
+  }
+  if (verboseLevel >= SO_DEBUG) {
+    logPrintf("finished evaluator::init().\n");
+  }
+
+  return retval;
+}
+
+int evaluator::cleanup(void) {
+  int i;
+  int retval = 1;
+
+  for (i = 0; i < evComponents.n; i++) {
+    evComponent *c = getEvComponent(i);
+    retval &= c->cleanup();
+  }
+
+  if (!retval) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("evaluator::cleanup");
+      logPrintf("  one or more evComponents returned 0 after cleanup().\n");
+    }
+  }
+
+  return retval;
+}
+
+int evaluator::addEvComponent(evComponent *c) {
+  evComponents.addPtr(c); 
+  return 1;
+}
+
+int evaluator::initializeComponents(paramParser &p) {
+  int i, numComponents, enabled;
+  char str[200];
+  const char *componentClass;
+  const char *componentLabel;
+  int retval = 1;
+
+  p.pushContext("evaluator");
+  p.GET_INT(numComponents);
+
+  // before initializing components, we need to read the task
+  // parameter descriptions
+  int numTaskParams;
+  p.GET_INT(numTaskParams);
+
+  for (i = 0; i < numTaskParams; i++) {
+    const char *temp;
+    sprintf(str, "taskParamComponentLabel%d", i);
+    taskParamRecord *rec = new taskParamRecord;
+    if (p.getString(str, temp, 1)) {
+      rec->evCompName = copyString(temp);
+    } else {
+      if (verboseLevel >= SO_INFO) {
+	logPrintf("taskParam%d is for evaluator.\n", i);
+      }
+      rec->evCompName = NULL;
+    }
+
+    sprintf(str, "taskParamVariableName%d", i);
+    if (p.getString(str, temp)) {
+      rec->varName = copyString(temp);
+    } else { 
+      rec->varName = copyString("ERROR");
+      retval = 0;
+    }
+    taskParamRecs.addPtr(rec);
+  }
+  
+  int newEvComponentSpec = 0;
+  p.QGET_INT(newEvComponentSpec);
+  for (i = 0; i < numComponents; i++) {
+    evComponent *c;
+    if (newEvComponentSpec) {
+      sprintf(str, "evComponent%d", i);
+      p.pushContext(str);
+      if (!p.getString("class", componentClass)) {
+	if (verboseLevel >= SO_ERRORS) {
+	  logError("evaluator::initializeComponents");
+	  logPrintf("  couldn't read class for evComponent%d\n", i);
+	}
+	retval = 0;
+	continue;
+      }      
+    } else {
+      ////////////////////////////////////////
+      // read class name of ith evComponent, 
+      // e.g. evComponent_2 = "path";
+      ////////////////////////////////////////
+
+      sprintf(str, "evComponent_%d", i);
+      if (!p.getString(str, componentClass)) {
+	if (verboseLevel >= SO_ERRORS) {
+	  logError("evaluator::initializeComponents");
+	  logPrintf("  couldn't read %s\n", str);
+	}
+	retval = 0;
+	continue;
+      }
+
+      ////////////////////////////////////////
+      // now parse the variables in the section 
+      // labelled "<classname><i>", e.g. "path_2"
+      ////////////////////////////////////////
+      sprintf(str, "%s_%d", componentClass, i);
+      p.pushContext(str);
+    }
+    // at this point, we've read the evComponent class and parsed its variables
+
+    enabled = 1;
+    p.QGET_INT(enabled);
+    if (enabled) {
+      ////////////////////////////////////////
+      // create and initialize the component
+      ////////////////////////////////////////
+
+      componentLabel = NULL;
+      p.getString("label", componentLabel, 1);
+      
+      // create the component by classname
+      c = createEvComponentByName(componentClass);
+      if (!c) {
+	if (verboseLevel >= SO_ERRORS) {
+	  logError("evaluator::initializeComponents");
+	  logPrintf("  Unable to create evComponent %s\n", str);
+	}
+	return 0;
+      }
+      c->ev = this;
+      if (verboseLevel >= SO_INFO) {
+	logPrintf("created evComponent %s\n", componentClass);
+      }
+
+      c->label = copyString(componentLabel);  
+      if (!c->label) {
+	sprintf(str, "evComponent%d", i);
+	c->label = copyString(str);
+      }
+      c->objectID = i;  // allows specific objects to be referred to later
+      int componentRetval = c->readParams(&p);
+      retval &= componentRetval;
+      if (!componentRetval && verboseLevel >= SO_ERRORS) {
+	logError("evaluator::initializeComponents");
+	logPrintf("  %s->readParams() returned 0.\n", c->label ? c->label :
+	       c->className());
+      }
+      evComponents.addPtr(c);
+    }
+  }
+  
+  p.popContext();
+
+  if (retval) {
+    for (i = 0; i < evComponents.n; i++) {
+      evComponent *c = getEvComponent(i);
+      int componentRetval = c->evInit(this); 
+      if (!componentRetval && verboseLevel >= SO_ERRORS) {
+	logError("evaluator::initializeComponents");
+	logPrintf("  %s->evInit() returned 0.\n", c->label ? c->label :
+		  c->className());
+      }
+      retval &= componentRetval;
+    }
+  }
+
+  if (!retval) {
+    if (verboseLevel >= SO_ERRORS) {
+      logPrintf("evaluator::initializeComponents() failed (see above).\n");
+    }
+  }
+
+  // resolve evComponent labels for task parameters
+
+  for (i = 0; i < taskParamRecs.n; i++) {
+    taskParamRecord *rec = getTaskParam(i);
+    if (rec->evCompName) {
+      rec->c = getEvComponentByLabel(rec->evCompName);
+      if (!rec->c) {
+	if (verboseLevel >= SO_ERRORS) {
+	  logError("evaluator::initializeComponents");
+	  logPrintf("  Bad evComponentLabel %s for task parameter %d.\n",
+		 rec->evCompName, i);
+	}
+	retval = 0;
+      }
+    } // else task param is for the evaluator
+  }
+
+  if (retval) retval &= postComponentInit();
+
+  return retval;
+}
+
+int evaluator::updateComponents(void) {
+  int retval = 1;
+
+  for (int i = 0; i < evComponents.n; i++) {
+    evComponent *c = getEvComponent(i);
+    if (c->active) retval &= c->update();
+  }
+
+  return retval;
+}
+
+int evaluator::readParams(const char *filename) {
+  int retval = 1;
+  extern int preventInitialPose;     // cfg/configuration.cxx
+  extern int lowDetailTubeNumSides;  // modules/componentJoints.cxx
+  extern int constraintVerboseLevel; // cfg/constraint.cxx
+  extern int patchVerboseLevel;      // terrain/patch.cxx
+  extern int patchAverageNormals;    // terrain/patch.cxx
+  extern int intersectVerboseLevel;  // collision/intersect.cxx
+
+  int bombFlag = 0;
+  int randomSeed;
+
+  EVparser.pushContext("evaluator");
+
+  EVparser.GET_DOUBLE(maxRealtime);
+  EVparser.GET_INT(startPaused);
+  EVparser.GET_DOUBLE(dt);
+  EVparser.GET_DOUBLE(simTimeout);
+  EVparser.QGET_INT(verboseLevel);
+  EVparser.QGET_INT(preventInitialPose);
+  EVparser.QGET_INT(lowDetailTubeNumSides);
+  EVparser.QGET_INT(constraintVerboseLevel);
+  EVparser.QGET_INT(patchVerboseLevel);
+  EVparser.QGET_INT(patchAverageNormals);
+  EVparser.QGET_INT(intersectVerboseLevel);
+  if (EVparser.QGET_INT(randomSeed)) {
+    if (verboseLevel >= SO_INFO) {
+      logPrintf("random seed: %d\n", randomSeed);
+    }
+    srand48(randomSeed);
+  }
+
+  EVparser.getInt("bombOnError", bombFlag, 1);
+  setBombOnError(bombFlag);
+  bombFlag = 0;
+  EVparser.getInt("bombOnWarning", bombFlag, 1);
+  setBombOnWarning(bombFlag);
+
+  EVparser.getInt("cfgVerboseLevel", configuration::verboseLevel, 1);
+  EVparser.getInt("cfgDynamicVerboseLevel", configuration::dynamicVerboseLevel,
+		  1);
+
+  if (usingDisplay()) {
+    retval &= parseDisplayVariables(&EVparser);
+  }
+  EVparser.popContext();
+
+  return retval;
+}
+
+evaluator *evaluator::createEvaluatorFromFile(const char *pfilename) {
+  const char *evalType;
+
+  if (!EVparser.parseFile(pfilename)) {
+    logError("evaluator::createEvaluatorFromFile");
+    logPrintf("error(s) while parsing %s\n", pfilename);
+    return NULL;
+  }
+
+  if (EVparser.GET_STRING(evalType)) {
+    evaluator *ev = createEvaluatorByName(evalType);
+    if (!ev->readParams(pfilename)) {
+      delete ev;
+      return NULL;
+    }
+    if (!ev->initializeComponents(EVparser)) {
+      delete ev;
+      return NULL;
+    }
+    return ev;
+  }
+  return NULL;
+}
+
+int evaluator::initializeAll(const char *pfilename) {
+  if (!EVparser.parseFile(pfilename)) {
+    logError("evaluator::initializeAll");
+    logPrintf("error(s) while parsing %s\n", pfilename);
+    return 0;
+  }
+
+  int retval = readParams(pfilename);
+  retval &= initializeComponents(EVparser);
+  return retval;
+}
+
+evComponent *evaluator::getEvComponentByLabel(const char *label) { 
+  for (int i = 0; i < evComponents.n; i++) {
+    evComponent *c = getEvComponent(i);
+    if (c->label && !strcmp(c->label, label)) return c;
+  }
+  return NULL;
+}
+
+evComponent *evaluator::getEvComponentByClassID(int classID, int derivedOk) {
+  for (int i = 0; i < evComponents.n; i++) {
+    evComponent *c = getEvComponent(i);
+    if (c->isOfType(classID, derivedOk)) return c;
+  }
+  return NULL;
+}
+
+
+int evaluator::getEvComponentsByClassID(int classID, ptrList *l, 
+					int derivedOk) {
+  l->clear();
+  for (int i = 0; i < evComponents.n; i++) {
+    evComponent *c = getEvComponent(i);
+    if (c->isOfType(classID, derivedOk)) l->addPtr(c);
+  }
+  return l->n;
+}
+
+void evaluator::createMetricsFromSpecs(void) {
+  for (int i = 0; i < metricSpec.numMetrics; i++) {
+    // see if metric has already been created
+    int found = 0;
+
+    int j;
+    for (j = 0; j < metrics.n; j++) {
+      if (!strcmp(getMetric(j)->className(), metricSpec.specs[i].name)) {
+	found = 1;
+	break;
+      }
+    }
+    if (found) {
+      metricSpec.specs[i].idx = j;
+    } else {
+      metric *m = createMetricByName(metricSpec.specs[i].name);
+      m->lowLimit = metricSpec.specs[i].min;
+      m->highLimit = metricSpec.specs[i].max;
+      m->scale = metricSpec.specs[i].scale;
+      metrics.addPtr(m);
+      metricSpec.specs[i].idx = metrics.n-1;
+    }
+  }
+}
+
+void evaluator::printMetrics(FILE *fp) {
+  for (int i = 0; i < metrics.n; i++) { 
+    if (getMetric(i)->isStateDependent()) {
+      stateDependentMetric *m = (stateDependentMetric *)getMetric(i);
+      fprintf(fp, "%s (%s) = %f\n", m->className(), 
+	     metricModeName(m->mode), m->getVal());
+    } else {
+      metric *m = getMetric(i);
+      fprintf(fp, "%s = %f\n", m->className(), m->getVal());
+    }
+  }
+}
+
+metric *evaluator::getMetricByName(const char *classname) {
+  for (int i = 0; i < metrics.n; i++) {
+    metric *m = (metric *)(metrics.list[i]);
+    if (!strcmp(classname, m->className())) {
+      return m;
+    }
+  }
+  return NULL;
+}

@@ -1,0 +1,183 @@
+#include <systemIncs.h>
+#include <evComponent.h>
+#include <paramParse.h>
+#include <mathClasses.h>
+#include <path.h>
+#include <configuration.h>
+#include <evaluator.h>
+#include <locomotion.h>
+#include <hexController.h>
+
+DEFINE_CLASS_ID(hexController);
+
+hexController::hexController(void) {
+  bzero(paths, 6*sizeof(void *));
+  angleTol = M_PI/6;
+  omega = M_PI/4;
+  omegaDot = M_PI;
+  cycleComplete = 0;
+  moveToNext = 0;
+  reachedInitialPose = 0;
+  KImultiplier = -1;
+}
+
+int hexController::evInit(evaluator *Ev) {
+  int retval = evComponent::evInit(Ev);
+  
+  for (int i = 0; i < 6; i++) {
+    relativePath *p = new relativePath;
+    paths[i] = p;
+    ev->evComponents.addPtr(p);
+
+    p->setNumPoints(4, 1);
+    p->tol[0] = tol;
+    p->vTol[0] = vtol;
+    p->angleTol[0] = M_PI/6;
+    p->vel = vel;
+    p->maxAcc = acc;
+    p->omega = omega;
+    p->maxOmegaDot = omegaDot;
+    p->numRotationsIgnored = 3;
+    p->ignoreRotation[0] = triple(1, 0, 0);
+    p->ignoreRotation[1] = triple(0, 1, 0);
+    p->ignoreRotation[2] = triple(0, 0, 1);
+    p->useAppliedForce = 0;
+    p->active = 1;
+    p->targetPt = p->np-1;
+    p->currentPt = p->np-1;
+    p->reachedStart = 1;
+    p->KImultiplier = KImultiplier;
+  }
+
+  return retval;
+}
+
+int hexController::init(configuration *Cfg) {
+  int retval = evComponent::init(Cfg);
+
+  if (!IS_OF_TYPE(cfg->base, hexapodBase, 1)) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("hexController::init");
+      logPrintf("  base is type %s; must be derived from hexapodBase.\n",
+		cfg->base->className());
+    }
+    return 0;
+  }
+  base = (hexapodBase *)(cfg->base);
+  baseLength = base->getParam(0)->val;
+  baseWidth = base->getParam(2)->val/2;
+
+  paths[0]->waypt[0] = triple(0,  stride/2, -bodyHeight);
+  paths[0]->waypt[1] = triple(0, -stride/2, -bodyHeight);
+  paths[0]->waypt[2] = triple(0, -stride/2, -bodyHeight + stepHeight);
+  paths[0]->waypt[3] = triple(0,  stride/2, -bodyHeight + stepHeight);
+
+  paths[1]->waypt[0] = paths[0]->waypt[2];
+  paths[1]->waypt[1] = paths[0]->waypt[3];
+  paths[1]->waypt[2] = paths[0]->waypt[0];
+  paths[1]->waypt[3] = paths[0]->waypt[1];
+
+  // next, copy paths 
+  for (int j = 0; j < 4; j++) {
+    paths[2]->waypt[j] = paths[1]->waypt[j];
+    paths[3]->waypt[j] = paths[0]->waypt[j];
+    paths[4]->waypt[j] = paths[0]->waypt[j];
+    paths[5]->waypt[j] = paths[1]->waypt[j];
+  }
+
+  // add left/right offset
+  int i;
+  for (i = 0; i < 4; i++) {
+    paths[0]->waypt[i] -= triple(baseWidth+stepWidth, 0, 0);
+    paths[1]->waypt[i] += triple(baseWidth+stepWidth, 0, 0);
+    paths[2]->waypt[i] -= triple(baseWidth+stepWidth, 0, 0);
+    paths[3]->waypt[i] += triple(baseWidth+stepWidth, 0, 0);
+    paths[4]->waypt[i] -= triple(baseWidth+stepWidth, 0, 0);
+    paths[5]->waypt[i] += triple(baseWidth+stepWidth, 0, 0);
+  }
+
+  // add front-to-back offsets
+  for (i = 0; i < 6; i += 2) {
+    int j;
+    for (j = 0; j < 4; j++) {
+      paths[i]->waypt[j] += triple(0, baseLength*(1.0-i*0.25), 0);
+      paths[i+1]->waypt[j] += triple(0, baseLength*(1.0-i*0.25), 0);
+    }
+    if (verboseLevel >= SO_INFO) {
+      logPrintf("---%d---\n", i);
+      for (j = 0; j < 4; j++) {
+	printTriple(paths[i]->waypt[j]);
+	logPrintf("\n");
+      }
+      logPrintf("---%d---\n", i+1);
+      for (j = 0; j < 4; j++) {
+	printTriple(paths[i+1]->waypt[j]);
+	logPrintf("\n");
+      }
+    }
+  }
+
+  for (i = 0; i < 6; i++) {
+    paths[i]->l = cfg->mech->root; 
+    cfg->setToolPath(base->endPoints[i], paths[i]);
+    base->endPoints[i]->useAppliedForce = 1;
+  }
+  return retval;
+}
+
+int hexController::readParams(paramParser *parser) {
+  int retval;
+
+  retval = parser->GET_DOUBLE(stride);
+  retval &= parser->GET_DOUBLE(bodyHeight);
+  retval &= parser->GET_DOUBLE(stepHeight);
+  retval &= parser->GET_DOUBLE(stepWidth);
+  retval &= parser->GET_DOUBLE(vel);
+  retval &= parser->GET_DOUBLE(acc);
+  retval &= parser->GET_DOUBLE(tol);
+  retval &= parser->GET_DOUBLE(vtol);
+  parser->QGET_INT(verboseLevel);
+  parser->QGET_DOUBLE(angleTol);
+  parser->QGET_DOUBLE(omega);
+  parser->QGET_DOUBLE(omegaDot);
+  parser->QGET_DOUBLE(KImultiplier);
+
+  retval &= evComponent::readParams(parser);
+  if (!retval) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("hexController::readParams");
+      logPrintf("failed to read required parameters.\n");
+    }
+  }
+  return retval;
+}
+
+int hexController::setVariables(const ptrList *taskParams) {
+  int retval = evComponent::setVariables(taskParams);
+  return retval;
+}
+
+int hexController::update(void) {
+  cycleComplete = 1;
+
+   for (int i = 0; i < 6; i++) {
+    cycleComplete &= paths[i]->reachedEnd;
+    if (verboseLevel >= SO_DEBUG) {
+      if (paths[i]->reachedEnd) {
+	logPrintf("foot path %d complete\n", i);
+      }
+    }
+  }
+  if (cycleComplete && moveToNext) {
+    for (int i = 0; i < 6; i++) {
+      paths[i]->reset();
+    }
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("completed gait cycle.\n");
+    }
+    moveToNext = 0;
+  }
+
+  return 1;
+}
+

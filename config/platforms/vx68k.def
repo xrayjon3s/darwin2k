@@ -1,0 +1,11 @@
+vx68k_TOOLS = /opt/vxworks/gnu
+vx68k_DIR   = /opt/vxworks/vx5.2
+
+vx68k_compiler = $(vx68k_TOOLS)/HOST_OSTYPE.68k/bin/cc68k
+vx68k_c++compiler = 
+vx68k_linker   = $(vx68k_TOOLS)/HOST_OSTYPE.68k/bin/ld68k
+vx68k_ar       = $(vx68k_TOOLS)/HOST_OSTYPE.68k/bin/ar68k -rv
+vx68k_ranlib   = $(vx68k_TOOLS)/HOST_OSTYPE.68k/bin/ranlib68k
+vx68k_cflags   = -DCPU=MC68030 -DVXWORKS -DVX68K -DM68k -O -B$(vx68k_TOOLS)/HOST_OSTYPE.68k/lib/gcc-lib/ -fno-builtin
+vx68k_lflags   = -r
+vx68k_ldshared   = $(vx68k_TOOLS)/HOST_OSTYPE.68k/bin/ld68k

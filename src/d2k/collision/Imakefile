@@ -1,0 +1,134 @@
+##############################################################################
+# FILE     : Imakefile
+# AUTHOR   : Jorgen Pedersen
+# FOR HELP : jorgen@ri.cmu.edu
+#
+# 
+##############################################################################
+
+##############################################################################
+# INSTALL_DIR (Ensure this is set)
+#    This specifies the directory which contains the bin, lib, and include 
+#    subdirectories into which files will be installed.
+##############################################################################
+INSTALL_DIR = ../../..
+
+##############################################################################
+# SUBDIRS
+#    This specifies all subdirectories which should be compiled.
+##############################################################################
+SUBDIRS = 
+
+##############################################################################
+# MODULE
+#    This specifies the name of the subdirectory in the bin, lib,
+#    and/or include directories to install specified files.
+##############################################################################
+MODULE = 
+
+##############################################################################
+# <arch>_CFLAGS
+#    These are extra flags that may be added to the compiler command
+#    for each architecture <arch>.
+##############################################################################
+sun4_CFLAGS = 
+solaris_CFLAGS = 
+lin_CFLAGS = -O3 
+irix53_CFLAGS = -O2 -mips2
+irix62_CFLAGS = -g -mips4 -n32 -woff 3322
+vx68k_CFLAGS = 
+vxMips_CFLAGS = 
+
+##############################################################################
+# <arch>_INC_PATH
+#    These are extra include paths that may be added to the compiler 
+#    command for each architecture <arch>.
+##############################################################################
+sun4_INC_PATH = 
+solaris_INC_PATH = 
+lin_INC_PATH = 
+irix53_INC_PATH = 
+irix62_INC_PATH = 
+vx68k_INC_PATH = 
+vxMips_INC_PATH = 
+
+##############################################################################
+# <arch>_LFLAGS
+#    These are extra flags that may be added to the linker command
+#    for each architecture <arch>.
+##############################################################################
+sun4_LFLAGS = 
+solaris_LFLAGS = 
+lin_LFLAGS = 
+irix53_LFLAGS = 
+irix62_LFLAGS = -mips4 -n32
+vx68k_LFLAGS = 
+vxMips_LFLAGS = 
+
+##############################################################################
+# <arch>_LIB_PATH
+#    These are extra library paths that may be added to the linker
+#    command for each architecture <arch>.
+##############################################################################
+sun4_LIB_PATH = 
+solaris_LIB_PATH = 
+lin_LIB_PATH = 
+irix53_LIB_PATH =  
+irix62_LIB_PATH =  -L/user/blah/redneck/lib32
+vx68k_LIB_PATH = 
+vxMips_LIB_PATH = 
+
+##############################################################################
+# TARGETS
+#    See software standards documentation for a description of the following
+#    macros:
+#       'InstallInclude(name)'
+#       'InstallModuleInclude(name)'
+#       'InstallLibrary(name,objs,arch)'
+#       'InstallModuleLibrary(name,objs,arch)'
+#       'InstallSharedVxWorksLibrary(name,objs,arch)'
+#       'InstallSharedVxWorksModuleLibrary(name,objs,arch)'
+#       'InstallBinary(name,objs,dep,indep,arch)'
+#       'InstallModuleBinary(name,objs,dep,indep,arch)'
+##############################################################################
+#define None /**/
+
+LIBOBJS = collision\
+          obstacles\
+          obsUtil\
+	  intersect
+
+TESTOBJS = cdTest
+TEST2OBJS = itest intersect
+
+DEPLIBS = \
+	synIvDisp\
+	syndb\
+	cfg\
+	coll\
+	log\
+	mechanism\
+	ptrlist\
+	parse\
+	tmatrix
+
+STDLIBS = \
+	m\
+	Xt\
+	X11\
+	rapid\
+	Inventor\
+	InventorXt
+
+InstallInclude(collision)
+InstallInclude(intersect)
+InstallInclude(obstacles)
+InstallInclude(obsUtil)
+
+InstallLibrary(coll,LIBOBJS,irix53)
+InstallLibrary(coll,LIBOBJS,irix62)
+InstallLibrary(coll,LIBOBJS,lin)
+
+#nstallBinary(cdTest,TESTOBJS,DEPLIBS,STDLIBS,irix62)
+#nstallBinary(itest,TEST2OBJS,DEPLIBS,STDLIBS,irix62)
+#nstallBinary(itest,TEST2OBJS,DEPLIBS,STDLIBS,lin)

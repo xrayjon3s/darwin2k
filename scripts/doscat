@@ -1,0 +1,81 @@
+#!/usr/bin/perl
+
+open specFile, "< $ARGV[0]" || die "can't open metric spec file $ARGV[0]";
+open scatFile, "< $ARGV[1]" || die "can't open data file $ARGV[1]";
+$label = $ARGV[2]; 
+$label = $$ if (!$label);
+
+my @plotList, @optCfgs, @cfgs;
+
+while (<specFile>) {
+  chomp;
+  my @axes = split(/ /);
+  push @plotList, \@axes if ($#axes > -1);
+}
+
+printf "%d plots:\n", $#plotList+1;
+
+for $i (0..$#plotList) {
+  my $ref = $plotList[$i];
+  print "plot $i: @$ref\n";
+}
+
+$whichList = \@optCfgs;
+while (<scatFile>) {
+  chomp;
+  if (/&/) {
+    $whichList = \@cfgs;
+    chomp($_ = <scatFile>);
+  }
+
+  if ($_) {
+    $_ =~ s/^\d+ //;
+    my @cfg = split(/ /);
+    push @$whichList, \@cfg;
+  }
+}
+
+for $i (0..$#plotList) {
+  my $axes = $plotList[$i];
+  my $x = $$axes[0];
+  my $y = $$axes[1];
+  my $useLimits = ($#$axes == 4 ? 1 : 0);
+  my $min, $max, $whichClip;
+  if ($useLimits) {
+    $clipAxis = $$axes[2];
+    $min = $$axes[3];
+    $max = $$axes[4];
+    printf("clipping on metric $clipAxis, between $min and $max\n");
+  }
+
+  $filename = "$label.$x-$y.sp";
+  open file, ">$filename" || die "can't open plot $filename";
+
+  for $j (0..$#cfgs) {
+    my $cfg = $cfgs[$j];
+    if (!$useLimits || 
+	$$cfg[$clipAxis] >= $min && $$cfg[$clipAxis] < $max) {
+      print file "$$cfg[$x] $$cfg[$y]\n";
+    }
+  }
+
+  print file "&\n";
+
+  for $j (0..$#optCfgs) {
+    my $cfg = $optCfgs[$j];
+    if (!$useLimits || 
+	$$cfg[$clipAxis] >= $min && $$cfg[$clipAxis] < $max) {
+      print file "$$cfg[$x] $$cfg[$y]\n";
+    }
+  }
+
+  close(file);
+}
+
+
+
+
+
+
+
+

@@ -1,0 +1,8 @@
+irix53_compiler = /usr/bin/cc
+irix53_c++_compiler = /usr/bin/CC
+irix53_linker   = /usr/bin/CC
+irix53_ar       = /usr/bin/ar -rv
+irix53_ranlib   = /usr/bin/true
+irix53_cflags   = -DIRIX53 -DSGI 
+irix53_lflags   = 
+irix53_ldshared = /usr/bin/ld -shared 

@@ -1,0 +1,884 @@
+#include <systemIncs.h>  
+
+#include <configuration.h>
+#include <evaluator.h>
+#include <metric.h>
+#include <collision.h>
+#include <matrixAux.h>
+#include <path.h>
+
+extern int isNan(volatile double x);
+
+const char *modeNames[] = {
+  "min",
+  "max",
+  "average",
+  "RMS",
+  "integral"
+};
+
+
+const char *metricModeName(stateDependentMetric::statMode m) {
+  return modeNames[m];
+}
+
+DEFINE_CLASS_ID(metric);
+DEFINE_CLASS_ID(stateDependentMetric);
+DEFINE_CLASS_ID(timeMetric);
+DEFINE_CLASS_ID(massMetric);
+DEFINE_CLASS_ID(taskCompletionMetric);
+DEFINE_CLASS_ID(pathCompletionMetric);
+DEFINE_CLASS_ID(dynamicPathCompletionMetric);
+DEFINE_CLASS_ID(actuatorSaturationMetric);
+DEFINE_CLASS_ID(continuousSaturationMetric);
+DEFINE_CLASS_ID(peakTorqueMetric);
+DEFINE_CLASS_ID(linkDeflectionMetric);
+DEFINE_CLASS_ID(peakVelocityMetric);
+DEFINE_CLASS_ID(positionErrorMetric);
+DEFINE_CLASS_ID(rotationErrorMetric);
+DEFINE_CLASS_ID(powerMetric);
+DEFINE_CLASS_ID(stabilityMetric);
+DEFINE_CLASS_ID(collisionMetric);
+
+//////////////////////////////////////////////////////////////////////
+//
+// void applyMetrics(ptrList *metrics, evalautor *ev,
+//                     	int applyStatic, int applySD)
+//   for each metric in the ptrList, the metric is applied to cfg.
+//
+//////////////////////////////////////////////////////////////////////
+void applyMetrics(ptrList *metrics, evaluator *ev,
+		  int applyStatic, int applySD) {
+  metric *m;
+  
+  for (int i = 0; i < metrics->n; i++) {
+    m = (metric *)(metrics->list[i]);
+    if (m->isActive() && 
+	(m->isStateDependent() && applySD || 
+	 !m->isStateDependent() && applyStatic)) m->evaluate(ev);
+  }
+}
+
+void resetMetrics(ptrList *metrics) {
+  metric *m;
+  
+  for (int i = 0; i < metrics->n; i++) {
+    m = (metric *)(metrics->list[i]);
+    m->reset();
+  }
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// void applySDMetrics(ptrList *metrics, evaluator *ev)
+//   for each metric in the ptrList, the metric is applied to cfg.
+//   This function is separate from applyMetrics() above because it's
+//   wasteful to apply non-state-dependent metrics at every time step
+//
+//////////////////////////////////////////////////////////////////////
+void applySDMetrics(ptrList *metrics, evaluator *ev) {
+  stateDependentMetric *m;
+  
+  for (int i = 0; i < metrics->n; i++) {
+    m = (stateDependentMetric *)(metrics->list[i]);
+    m->evaluate(ev);
+  }
+}
+
+
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// void metric::print(FILE *fp) - prints metric name & value to a 
+//   file in human-readable format
+//
+//////////////////////////////////////////////////////////////////////
+void metric::print(FILE *fp) {
+  fprintf(fp, "%s: val = %f\n", className(), getVal());
+}
+
+double metric::getStdVal(void) {
+  double v = getVal();
+  double retval;
+
+  if (isNan(v)) {
+    logWarning("metric::getStdVal");
+    logPrintf("  NaN detected in metric %s\n", className());
+    if (biggerIsBetter()) v = lowLimit;
+    else v = highLimit;
+  }
+
+  if (v >= highLimit) v = highLimit;
+  else if (v <= lowLimit) v = lowLimit;
+
+  if (biggerIsBetter()) retval = highLimit - v;
+  else retval = v - lowLimit;
+
+  return retval*scale;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+//  stateDependentMetric::stateDependentMetric(void) - constructor
+//
+//////////////////////////////////////////////////////////////////////
+stateDependentMetric::stateDependentMetric(void) {
+  mode = AVG;
+  len = 0;
+  maxlen = 200;
+  val = new double[maxlen];
+  time = new double[maxlen];
+  statsCurrent = 0;
+  scale = 1.0;
+  useWorst = 0;
+  elapsed = 0;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+//  stateDependentMetric::~stateDependentMetric(void) - destructor
+//
+//////////////////////////////////////////////////////////////////////
+stateDependentMetric::~stateDependentMetric(void) {
+  delete [] val;
+  delete [] time;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+//  stateDependentMetric::addVal() - adds a value to the table, growing
+//    it if necessary.
+//
+//////////////////////////////////////////////////////////////////////
+void stateDependentMetric::addVal(double v, double t) {
+  statsCurrent = 0;
+  if (len >= maxlen) {
+    maxlen *= 2;
+    double *newVal = new double[maxlen];
+    double *newTime = new double[maxlen];
+    bcopy(val, newVal, len*sizeof(double));
+    bcopy(time, newTime, len*sizeof(double));
+    delete [] val;
+    delete [] time;
+    val = newVal;
+    time = newTime;
+  }
+
+  if (isNan(v)) {
+    logWarning("stateDependentMetric::addVal");
+    logPrintf("NaN detected in metric %s [val]\n", className());
+    if (biggerIsBetter()) v = lowLimit;
+    else v = highLimit;
+  }
+
+  if (isNan(t)) {
+    logWarning("stateDependentMetric::addVal");
+    logPrintf("NaN detected in metric %s [time]\n", className());
+    return;
+  }
+
+  val[len] = v;
+  time[len] = t;
+
+  elapsed = t-time[0];
+  len++;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+//  void statDependentMetric::computeStats(void) - computes min, max,
+//    avg, rms, and integral for later use
+//
+//////////////////////////////////////////////////////////////////////
+void stateDependentMetric::computeStats(void) {
+  int i;
+
+  if (len < 1) {
+    if (biggerIsBetter()) {
+      min = max = avg = lowLimit;
+      rms = 0;
+      integral = lowLimit;
+    } else {
+      min = max = avg = highLimit;
+      rms = 0;
+      integral = highLimit;
+    }
+    return;
+  }
+  statsCurrent = 1;
+
+  max = min = val[0];
+  elapsed = time[len-1] - time[0];
+
+  integral = 0;
+  for (i = 0; i < len-1; i++) {
+    if (time[i+1] > time[i]) {
+      integral += (time[i+1]-time[i])*(val[i+1]+val[i])/2.0;
+    }
+    if (val[i] < min) min = val[i];
+    if (val[i] > max) max = val[i];
+  }
+
+  if (val[i] < min) min = val[i];
+  if (val[i] > max) max = val[i];
+
+  
+  if (len <= 1 || elapsed < 1e-6) avg = val[0];
+  else avg = integral/elapsed;
+
+  rms = 0;
+  for (i = 0; i < len-1; i++) {
+    double temp = (val[i]+val[i+1])/2.0;
+
+    if (time[i+1] > time[i]) rms += temp*temp*(time[i+1]-time[i]);
+  }
+
+  if (elapsed > 1e-3) {
+    rms = sqrt(rms/elapsed); 
+  } else {
+    rms = 0;
+  }
+
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// stateDependentMetric::getVal(void) - based on the current statistic
+//   mode, computes a statistic from val[] and time[].  
+//
+//////////////////////////////////////////////////////////////////////
+double stateDependentMetric::getVal(void) {
+  double v;
+
+  if (len < 1) {
+    useWorst = 1;
+  }
+  if (!statsCurrent) computeStats();
+
+  if (useWorst) {
+    switch(mode) {
+    case MIN:
+    case MAX:
+    case AVG:
+      if (biggerIsBetter()) return lowLimit;
+      return highLimit;
+
+    case INTEGRAL:
+      if (biggerIsBetter()) return lowLimit;
+      return highLimit;
+
+    case RMS:
+      if (biggerIsBetter()) return lowLimit;
+      return highLimit;
+    }
+  }
+
+  switch(mode) {
+  case MIN:
+    v = min;
+    break;
+  case MAX:
+    v = max;
+    break;
+  case AVG:
+    v = avg;
+    break;
+  case INTEGRAL:
+    v = integral;
+    break;
+  case RMS:
+    v = rms;
+    break;
+  }
+  return v;
+
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+//  double stateDependentMetric::getStdVal(void) - returns
+//    the standardized fitness (>=0, with 0 best)
+//
+//////////////////////////////////////////////////////////////////////
+double stateDependentMetric::getStdVal(void) {
+  double retval;
+  double v = getVal();
+
+  switch(mode) {
+  case MIN:
+  case MAX:
+  case AVG:
+    if (v >= highLimit) v = highLimit;
+    else if (v <= lowLimit) v = lowLimit;
+
+    if (biggerIsBetter()) retval = highLimit-v;
+    else retval = v - lowLimit;
+    break;
+
+  case INTEGRAL:
+    if (v >= highLimit) v = highLimit;
+    if (v <= lowLimit) v = lowLimit;
+
+    if (biggerIsBetter()) retval = highLimit - v;
+    else retval = v - lowLimit;
+    break;
+
+  case RMS:
+    // always lower-bounded by zero
+    if (biggerIsBetter()) retval = (highLimit-lowLimit)/2.0 - v;
+    else retval = v;
+  }
+
+  return retval*scale;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+//  void stateDependentMetric::print(FILE *fp) - writes stats to a
+//    file in human-readable form
+//
+//////////////////////////////////////////////////////////////////////
+void stateDependentMetric::print(FILE *fp) {
+  fprintf(fp, "%s\n", className()); 
+  if (!statsCurrent) computeStats();
+  
+  fprintf(fp, "  min:      %f\n", min);
+  fprintf(fp, "  max:      %f\n", max);
+  fprintf(fp, "  avg:      %f\n", avg);
+  fprintf(fp, "  rms:      %f\n", rms);
+  fprintf(fp, "  integral: %f\n", integral);
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// void timeMetric::evaluate(evaluator *ev)
+//   just gets current time
+//
+//////////////////////////////////////////////////////////////////////
+void timeMetric::evaluate(evaluator *ev) {
+  elapsed = ev->currentTime;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// void massMetric::evaluate(evaluator *ev)
+//   just gets current time
+//
+//////////////////////////////////////////////////////////////////////
+void massMetric::evaluate(evaluator *ev) {
+  mass = ev->cfg->computeMass();
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// void pathCompletionMetric::evaluate(evaluator *ev)
+//   measures portion of paths completed, and total # path points
+//
+//////////////////////////////////////////////////////////////////////
+void pathCompletionMetric::evaluate(evaluator *ev) {
+  int i, j;
+  int found = 0;
+  completion = 0;
+
+  for (i = 0; i < ev->cfg->numEndPoints(); i++) {
+    genericPath *p = ev->cfg->getEndPoint(i)->p;
+
+    if (p) {
+      // see if p is in list of paths;
+
+      found = 0;
+      for (j = 0; j < paths->n; j++) {
+	if (paths->list[j] == p) {
+	  found = 1;
+	  break;
+	}
+      }
+      if (!found) paths->addPtr(p);
+    }
+  }
+  
+  if (paths->n > 0) {
+    for (i = 0; i < paths->n; i++) {
+      genericPath *p = (genericPath *)(paths->list[i]);
+      completion += p->completion();
+    }
+    completion /= paths->n;
+  }
+}
+
+double pathCompletionMetric::getVal(void) {
+  return completion;
+}
+
+double pathCompletionMetric::getStdVal(void) {
+  double v = getVal();
+  double retval;
+
+  if (isNan(v)) {
+    logWarning("pathCompletionMetric::getStdVal");
+    logPrintf("  NaN detected in metric %s\n", className());
+    v = lowLimit;
+  }
+
+  if (v >= highLimit) v = highLimit;
+  else if (v <= lowLimit) v = lowLimit;
+
+  retval = highLimit - v;
+
+  return retval*retval*scale;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// peakTorqueMetric::evaluate() - finds peak actuator torque in cfg's
+//   serial chains, and stores as value for current time step
+//
+//////////////////////////////////////////////////////////////////////
+void peakTorqueMetric::evaluate(evaluator *ev) {
+  int i, j;
+  serialChain *c;
+  double maxTorque = 0;
+
+  for (i = 0; i < ev->cfg->numChains(); i++) {
+    c = ev->cfg->getChain(i);
+    
+    for (j = 0; j < c->numJoints(); j++) {
+      if (fabs(c->torque[j]) > maxTorque) maxTorque = fabs(c->torque[j]);
+    }
+  }
+
+  addVal(maxTorque, ev->currentTime);
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// peakVelocityMetric::evaluate() - finds peak actuator velocity in cfg's
+//   serial chains, and stores as value for current time step
+//
+//////////////////////////////////////////////////////////////////////
+void peakVelocityMetric::evaluate(evaluator *ev) {
+  int i, j;
+  serialChain *c;
+  double maxVel = 0;
+
+  for (i = 0; i < ev->cfg->numChains(); i++) {
+    c = ev->cfg->getChain(i);
+    
+    for (j = 0; j < c->numJoints(); j++) {
+      double vel = fabs(c->getJoint(j)->dval);
+      if (vel > maxVel) maxVel = vel;
+    }
+  }
+
+  addVal(maxVel, ev->currentTime);
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// powerMetric::evaluate() 
+//
+//////////////////////////////////////////////////////////////////////
+void powerMetric::evaluate(evaluator *ev) {
+  int i, j;
+  serialChain *c;
+  double power = 0;
+
+  for (i = 0; i < ev->cfg->numChains(); i++) {
+    c = ev->cfg->getChain(i);
+    for (j = 0; j < c->numJoints(); j++) {
+      const joint *jt = c->getJoint(j);
+      power += c->power(j);
+    }
+  }
+
+  addVal(power, ev->currentTime);
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// stabilityMetric::evaluate() 
+//
+//////////////////////////////////////////////////////////////////////
+void stabilityMetric::evaluate(evaluator *ev) {
+  addVal(ev->cfg->computeEnergyStability(), ev->currentTime);
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// void rotationErrorMetric::evaluate(evaluator *ev)
+//
+//////////////////////////////////////////////////////////////////////
+void rotationErrorMetric::evaluate(evaluator *ev) {
+  int i, j, numPaths;
+  int found = 0;
+  double error;
+
+  error = numPaths = 0;
+  for (i = 0; i < ev->cfg->numEndPoints(); i++) {
+    endPointRec *endPt = ev->cfg->getEndPoint(i);
+    genericPath *p = endPt->p;
+
+    if (p) {
+      // see if p is in list of paths;
+
+      found = 0;
+      for (j = 0; j < paths->n; j++) {
+	if (paths->list[j] == p) {
+	  found = 1;
+	  break;
+	}
+      }
+      if (!found) paths->addPtr(p);
+      error += abs(p->computeOrientationError(endPt->qworld));
+      numPaths++;
+    }
+  }
+  if (numPaths > 0) error /= numPaths;
+  addVal(error, ev->currentTime);
+  //cout << "error " << simTime << " " << error << endl;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// void positionErrorMetric::evaluate(evaluator *ev)
+//
+//////////////////////////////////////////////////////////////////////
+void positionErrorMetric::evaluate(evaluator *ev) {
+  int i, j, numPaths;
+  int found = 0;
+  double error;
+
+  error = numPaths = 0;
+  for (i = 0; i < ev->cfg->numEndPoints(); i++) {
+    endPointRec *endPt = ev->cfg->getEndPoint(i);
+    genericPath *p = endPt->p;
+
+    if (p) {
+      // see if p is in list of paths;
+
+      found = 0;
+      for (j = 0; j < paths->n; j++) {
+	if (paths->list[j] == p) {
+	  found = 1;
+	  break;
+	}
+      }
+      if (!found) paths->addPtr(p);
+
+      triple endPoint, rot;
+      quaternion qtool;
+
+      //endPt->tool->getWorldCoords(endPoint, qtool);
+      error += abs(endPt->p->computeCrossTrackError(endPt->xworld));
+      numPaths++;
+    }
+  }
+  if (numPaths > 0) error /= numPaths;
+  addVal(error, ev->currentTime);
+  //cout << "error " << simTime << " " << error << endl;
+}
+
+actuatorSaturationMetric::actuatorSaturationMetric(void) {
+  numActuators = -1;
+  avgTorque = NULL;
+
+  scale = 1.0;
+  highLimit = 1000.0;
+  lowLimit = 0;
+  minSaturationTime = 0.02;
+  timeSaturated = 0;
+}
+
+actuatorSaturationMetric::~actuatorSaturationMetric(void) {
+  if (avgTorque) {
+    delete [] avgTorque;
+    delete [] peakTorque;
+  }
+}
+
+void actuatorSaturationMetric::reset(void) {
+  if (avgTorque) {
+    delete [] avgTorque;
+    delete [] peakTorque;
+    avgTorque = NULL;
+    peakTorque = NULL;
+    numActuators = -1;
+  }
+
+  stateDependentMetric::reset();
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// void actuatorSaturationMetric::evaluate(evaluator *ev)
+//
+//////////////////////////////////////////////////////////////////////
+void actuatorSaturationMetric::evaluate(evaluator *ev) {
+  double maxSat = 0;
+  int i, j, k;
+
+  if (numActuators == -1) {
+    // need to count # dofs
+    cfg = ev->cfg;
+
+    numActuators = 0;
+
+    for (i = 0; i < cfg->chains->n; i++) {
+      serialChain *c = cfg->getChain(i);
+      numActuators += c->numJoints();
+    }
+
+    avgTorque = new double[numActuators];
+    peakTorque = new double[numActuators];
+
+    bzero(avgTorque, numActuators*sizeof(double));
+    bzero(peakTorque, numActuators*sizeof(double));
+    timeSaturated = 0;
+  }
+
+  k = 0;
+  double dt, t;
+
+  if (len == 0) {
+    dt = ev->currentTime;
+    t = 0;
+  } else {
+    dt = ev->currentTime - time[len-1];
+    t = time[len-1];
+  }
+
+  for (i = 0; i < cfg->chains->n; i++) {
+    serialChain *c = cfg->getChain(i);
+
+    for (j = 0; j < c->numJoints(); j++, k++) {
+      joint *jt = c->getJoint(j);
+      double sat;
+      if (jt->locked) {
+	sat = 0;
+      } else {
+	sat = fabs(jt->torque/jt->maxTorque()) - lowLimit;
+	if (sat > 0) {
+	  if (fabs(jt->torque) > peakTorque[k]) {
+	    peakTorque[k] = fabs(jt->torque);
+	  }
+	  timeSaturated += dt;
+	  if (sat > maxSat) maxSat = sat;
+	} 
+	sat = fabs(jt->torque/jt->contTorque());
+      }
+
+      // compute a running average of torque for each joint
+
+      avgTorque[k] = 
+	(avgTorque[k]*t + sat*dt) / (t+dt);
+    }
+  }
+  if (maxSat > 1e-6) maxSat += lowLimit;
+
+  addVal(maxSat, ev->currentTime);
+}
+
+void actuatorSaturationMetric::computeStats(void) {
+  int i, j, k;
+  double sum = 0;
+
+  if (numActuators <= 0) return;
+
+  k = 0;
+
+  for (i = 0; i < cfg->chains->n; i++) {
+    serialChain *c = cfg->getChain(i);
+
+    for (j = 0; j < c->numJoints(); j++, k++) {
+      double temp = avgTorque[k] - lowLimit;
+      
+      if (temp > 0) {
+	sum += temp;
+      }
+
+      if (peakTorque[k] > 0 || temp > 0) {
+	joint *jt = c->getJoint(j);
+	logPrintf("  module %s [ref = %d] (chain %d, joint %d): \n",
+	       jt->mod->className(),
+	       jt->mod->ref, i, j);
+      }
+      if (avgTorque[k] >= lowLimit) {
+	logPrintf("    cont. saturation = %g\n", avgTorque[k]);
+      }
+      if (peakTorque[k] > 0) {
+	logPrintf("    peakTorque = %g\n", peakTorque[k]);
+      }
+    }
+  }
+
+  if (timeSaturated < elapsed*minSaturationTime) {
+    logPrintf("timeSaturated = %g (< %g)\n", timeSaturated,
+	   elapsed*minSaturationTime);
+    // set saturated entries to lowLimit
+    for (i = 0; i < len; i++) {
+      if (val[i] > lowLimit) val[i] = lowLimit;
+    }
+  } else {
+    logPrintf("timeSaturated = %g (> %g)\n", timeSaturated,
+	   elapsed*minSaturationTime);
+  }
+
+  if (sum < 1e-6) {
+    logPrintf("no continuous saturation.\n");
+  } else {
+    sum += lowLimit;
+    logPrintf("  continuous saturation = %g\n\n", sum);
+
+    for (i = 0; i < len; i++) {
+      if (val[i] < sum) val[i] = sum;
+    }
+  }
+
+  stateDependentMetric::computeStats();
+}
+ 
+continuousSaturationMetric::continuousSaturationMetric(void) {
+  numActuators = -1;
+  avgTorque = NULL;
+
+  scale = 1.0;
+  highLimit = 1000.0;
+  lowLimit = 0;
+}
+
+continuousSaturationMetric::~continuousSaturationMetric(void) {
+  if (avgTorque) {
+    delete [] avgTorque;
+  }
+}
+
+void continuousSaturationMetric::reset(void) {
+  if (avgTorque) {
+    delete [] avgTorque;
+    avgTorque = NULL;
+    numActuators = -1;
+  }
+
+  stateDependentMetric::reset();
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// void continuousSaturationMetric::evaluate(evaluator *ev)
+//
+//////////////////////////////////////////////////////////////////////
+void continuousSaturationMetric::evaluate(evaluator *ev) {
+  int i, j, k;
+
+  if (numActuators == -1) {
+    // need to count # dofs
+    cfg = ev->cfg;
+
+    numActuators = 0;
+
+    for (i = 0; i < cfg->chains->n; i++) {
+      serialChain *c = cfg->getChain(i);
+      numActuators += c->numJoints();
+    }
+
+    avgTorque = new double[numActuators];
+
+    bzero(avgTorque, numActuators*sizeof(double));
+  }
+
+  k = 0;
+  double dt, t;
+
+  if (len == 0) {
+    dt = ev->currentTime;
+    t = 0;
+  } else {
+    dt = ev->currentTime - time[0];
+    t = time[0];
+  }
+
+  for (i = 0; i < cfg->chains->n; i++) {
+    serialChain *c = cfg->getChain(i);
+
+    for (j = 0; j < c->numJoints(); j++, k++) {
+      joint *jt = c->getJoint(j);
+      if (jt->locked) {
+	avgTorque[k] = (avgTorque[k]*t + 0*dt) / (t+dt);
+      } else {
+	double sat = fabs(jt->torque/jt->contTorque());
+	avgTorque[k] = (avgTorque[k]*t + sat*dt) / (t+dt);
+      }
+    }
+  }
+  time[0] = elapsed = ev->currentTime;
+  len = 1; 
+}
+
+void continuousSaturationMetric::computeStats(void) {
+  int i, j, k;
+
+  if (numActuators <= 0) {
+    avg = min = max = highLimit;
+    integral = highLimit;
+    rms = 0;
+    statsCurrent = 1;
+    return;
+  }
+
+  k = 0;
+
+  integral = 0;
+  min = max = avgTorque[0];
+  for (i = 0; i < cfg->chains->n; i++) {
+    serialChain *c = cfg->getChain(i);
+
+    for (j = 0; j < c->numJoints(); j++, k++) {
+      double temp = avgTorque[k];
+      if (temp < min) min = temp;
+      if (temp > max) max = temp;
+      integral += avgTorque[k];
+    }
+  }
+  avg = integral/numActuators;
+  rms = 0;  // not really useful
+  statsCurrent = 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// void linkDeflectionMetric::evaluate(evaluator *ev)
+//
+//////////////////////////////////////////////////////////////////////
+void linkDeflectionMetric::evaluate(evaluator *ev) {
+  configuration *cfg = ev->cfg;
+
+  addVal(cfg->linearDeflection, ev->currentTime);
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+//  collisionMetric::evaluate(evaluator *ev)  
+//
+//////////////////////////////////////////////////////////////////////
+
+void collisionMetric::evaluate(evaluator *ev) {
+  if (!cdInitialized) {
+    ptrList cds;
+    cd = NULL;
+    if (ev->getEvComponentsByClassName(collisionDetector, &cds, 1)) {
+      for (int i = 0; i < cds.n; i++) {
+	cd = (collisionDetector *)(cds.list[i]);
+	if (!cd->label || cds.n == 1) break;
+	else cd = NULL;
+      }
+    }
+    cdInitialized = 1;
+  }
+
+  if (!cd) return;
+
+  addVal(cd->numCollisions, ev->currentTime);
+}
+

@@ -1,0 +1,104 @@
+#include <time.h>
+#include <stdlib.h>
+#include <configuration.h>
+#include <parseCfg.h>
+#include <path.h>
+#include <visPath.h>
+#include <simControl.h>
+#include <matrixAux.h>
+#include <metric.h>
+
+#define USE_DISPLAY
+#ifdef USE_DISPLAY
+#include <synIvDisp.h>
+#include <Inventor/nodes/SoSeparator.h>
+#include <Inventor/Xt/viewers/SoXtExaminerViewer.h>
+#endif
+
+
+//#define BASE_CONTROL
+
+double __dcis;
+
+char *cfgStr[] = {
+  "(offroadChassis4WS ((var 1.5 7 4 6)"
+                   "(var 1   4 4 6)"
+                   "(var 0.5 2 3 0)"
+                   "(var 0 1 4 1)"
+                   "(var 0.2 0.5 3 6))"
+		   "nil)",
+  NULL
+};
+
+vector *startCfg[2];
+double *basePose[2];
+
+
+void setupObstacles(motionPlanner *mp) {
+  obstacle *ob = new obstacle;
+  ob->np = 4;
+  ob->h = 0.3;
+  ob->pts[0] = triple(2, 6, 0);
+  ob->pts[1] = triple(4, 6, 0);
+  ob->pts[2] = triple(4, 8, 0);
+  ob->pts[3] = triple(2, 8, 0);
+  mp->obstacles->addPtr(ob);
+
+  ob = new obstacle;
+  ob->np = 4;
+  ob->h = 0.3;
+  ob->pts[0] = triple(-4, 0, 0);
+  ob->pts[1] = triple(-1, 0, 0);
+  ob->pts[2] = triple(-1, 4, 0);
+  ob->pts[3] = triple(-4, 4, 0);
+  mp->obstacles->addPtr(ob);
+
+  ob = new obstacle;
+  ob->np = 10;
+  ob->h = 0.3;
+  triple center(6, 0, 0);
+  for (int i = 0; i < 10; i++) {
+    ob->pts[i] = center + triple(cos(i*M_PI/5.0), sin(i*M_PI/5.0), 0);
+  }
+  mp->obstacles->addPtr(ob);
+}
+
+void main(int argc, char *argv[]) {
+  serialChain *c;
+  double displayDt;
+  BodySystem bs;
+
+  int i, pathnum;
+  double dt, realTime;
+  double elapsed = 0.0;
+  double totalElapsed = 0.0;
+  clock_t start, end;
+  vector jointCmds, jointState[2];
+  ptrList metrics(2);
+
+  if (argc == 2) {
+    displayDt = atof(argv[1]);
+  } else {
+    displayDt = 0.03;
+  }
+
+  configuration *cfg = parseConfigurationStrings(cfgStr);
+  cfg->init(&bs);
+
+  cfg->mech->root->setOriginPose(quaternion(0), triple(-3, 0, 0));
+  cfg->mech->setPoseFromJoints();
+
+  cfg->getBase()->computeBoundingPoints();
+  motionPlanner mp(cfg, triple(2, 4, 0), 12.0, 0.05, 30.0*M_PI/180.0);
+  
+
+  setupObstacles(&mp);
+  
+  for (i = 0; i < cfg->getBase()->numControlPts; i++) {
+    mp.goalControlPts[i] = cfg->getBase()->controlPts[i].xworld;
+  }
+
+  mp.computeWorkspacePotentials();
+  mp.drawObstacles(1, 1); 
+  mp.writeMaps(1);
+}

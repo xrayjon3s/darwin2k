@@ -1,0 +1,344 @@
+#include <modLocal.h>
+#pragma hdrstop
+#include <linkForce.h>
+#include <links.h>
+
+DEFINE_CLASS_ID(virtualLink);
+DEFINE_CLASS_ID(squarePrism);
+DEFINE_CLASS_ID(elbowLink);
+DEFINE_CLASS_ID(counterWeight);
+DEFINE_CLASS_ID(hollowTube);
+DEFINE_CLASS_ID(elbowLink2);
+DEFINE_CLASS_ID(rockerTube);
+
+extern int lowDetailTubeNumSides;
+
+int virtualLink::createGeometry(handedness which) {
+  connector *c;
+
+  as = new assembly;
+  part *p = new part;
+  as->addPart(p);
+  p->name = "virtualLink";
+
+  c = new connector(p, 0);
+  as->connectors->addPtr(c);
+
+  c = new connector(p, 1);
+  c->frame = module::connectionRotation;
+  as->connectors->addPtr(c);
+  assignConnectorIDs();
+  as->root = p;
+
+  return 1;
+}
+
+int elbowLink::createGeometry(handedness which) {
+  double dim = getParam(0)->val;
+
+  part *p = makeBoxBeam(dim, 
+			dim*0.9, dim,
+			dim*0.9, dim, 1400, 1, G_GREY1);
+
+  p->getConnector(0)->rotate(tmatrix::y, M_PI/2.0);
+  p->getConnector(0)->translate(dim/2.0, 0, dim/2.0);
+  
+  as = new assembly;
+
+  as->addPart(p);
+  as->root = p;
+  p->name = "elbowLink";
+  
+  as->connectors->addPtr(p->getConnector(0));
+  as->connectors->addPtr(p->getConnector(1));
+  assignConnectorIDs();
+
+  return 1;
+}
+
+int squarePrism::createGeometry(handedness which) {
+  part *p = makeBoxBeam(getParam(1)->val, 
+			getParam(0)->val*0.9, getParam(0)->val, 
+			getParam(0)->val*0.9, getParam(0)->val, 1400, 1,
+			G_GREY1);
+  p->getConnector(0)->rotate(tmatrix::y, M_PI);
+  p->name = "squarePrism";
+
+  as = new assembly;
+
+  as->addPart(p);
+  as->root = p;
+  
+  as->connectors->addPtr(p->getConnector(0));
+  as->connectors->addPtr(p->getConnector(1));
+  assignConnectorIDs();
+
+  return 1;
+}
+
+int counterWeight::createGeometry(handedness which) {
+  part *p = createBlockPart(triple(getParam(0)->val, getParam(1)->val, 
+				   getParam(2)->val), 8700, G_GREY1);
+  transformPartCoords(p, triple(-getParam(0)->val/2, 
+				-getParam(1)->val/2, 
+				-getParam(2)->val/2),
+		      quaternion(0));
+
+  as = new assembly;
+
+  as->addPart(p);
+  as->root = p;
+  p->name = "counterWeight";
+  
+  as->connectors->addPtr(p->getConnector(0));
+  as->connectors->addPtr(p->getConnector(1));
+  assignConnectorIDs();
+
+  return 1;
+} 
+
+int hollowTube::createGeometry(handedness which) {
+  const component *temp = getComponent(0);
+  if (temp) mat = *(material *)temp;
+  else {
+    logError("hollowTube::createGeometry");
+    logPrintf("  no material specified.");
+    return 0;
+  }
+  double l = getParam(1)->val;
+  double or = getParam(2)->val/2;
+  double t = getParam(3)->val;
+  
+  double ir = computeInnerRadius(8, or, t);
+  
+  ptrList *tubePolys = makeRegularHollowPrism(8, l, or, t, 
+					      mat.density, G_BLUE2);
+
+  part *p1 = new part;
+  p1->name = "hollowTube";
+
+  as = new assembly;
+  as->addPart(p1);
+  as->root = p1;
+ 
+  p1->addMPolyList(tubePolys);
+  delete tubePolys;
+
+  mpoly *poly = makeRegularPrism(lowDetailTubeNumSides, l, or, 
+				 mat.density, G_BLUE2);
+  p1->addLowDetailMPoly(poly);
+
+  connector *c1 = new connector(p1);
+  c1->frame = tmatrix(0, M_PI, 0, 0, 0, 0);
+  as->connectors->addPtr(c1);
+
+  connector *c2 = new connector(p1);
+  c2->frame = tmatrix(0, 0, 0, 0, 0, l);
+  as->connectors->addPtr(c2);
+
+  // these assume a circular cross-section, not polygonal
+  I = M_PI*0.25*(or*or*or*or - ir*ir*ir*ir);
+  J = I*2;
+  A = M_PI*(or*or - ir*ir);
+  
+  assignConnectorIDs();
+
+  return 1;
+}
+
+int hollowTube::computeDeflections(moduleSegment *ms, linkForceContext *lf,
+				   triple &trans, quaternion &rot) {
+  connector *c1 = ms->getConnector(0);
+  connector *c2 = ms->getConnector(1);
+
+  triple pt1 = c1->computePosition();
+  triple pt2 = c2->computePosition();
+
+  double d1 = lf->computeD(pt1);
+  double d2 = lf->computeD(pt2);
+ 
+  lf->computeDeflection(d1, d2, I, I, J, A, mat.e, mat.g,  
+			trans, rot);
+
+  return 1;
+}
+
+int elbowLink2::createGeometry(handedness which) {
+  const component *temp;
+  int errors = 0;
+
+  
+  if (!context) {
+    logError("elbowLink2::createGeometry");
+    logPrintf("  component context required.\n");
+    return 0;
+  }
+
+  GET_COMPONENT(mat, material, 0);
+
+  if (errors) return 0;
+
+  double l = getParam(1)->val;
+  double or = getParam(2)->val/2;
+  double t = getParam(3)->val;
+  double d = or*2;
+  double ir = or-t;
+
+  if (l < d) l = d; 
+
+  as = new assembly;
+
+  //
+  // make 1st part
+  //
+  part *p1 = new part;
+  ptrList *tubeList1 = makeRegularHollowPrism(8, l, or, t, 
+					      mat.density, G_PURPLE1);
+
+  as->addPart(p1);
+  as->root = p1;
+  p1->name = "elbowLink2";
+
+  p1->addMPolyList(tubeList1);
+  delete tubeList1;
+  
+  mpoly *lowDetailTube1 = makeRoundedRectangle(or, or+t, l, 
+					       mat.density, G_PURPLE1);
+  //transformPolyCoords(lowDetailTube1, triple(0, 0, -t), quaternion(0));
+
+  p1->addLowDetailMPoly(lowDetailTube1); 
+
+  mpoly *lBracket = createBlock(triple(t, or, d),
+				triple(-or, -or, 0), 
+				mat.density, G_PURPLE1);
+  mpoly *rBracket = createBlock(triple(t, or, d),
+				triple(or-t, -or, 0), 
+				mat.density, G_PURPLE1);
+  mpoly *bBracket = createBlock(triple(2*or, t, d),
+				triple(-or, -or-t, 0), 
+				mat.density, G_PURPLE1);
+  p1->addMPoly(lBracket);
+  p1->addMPoly(rBracket);
+  p1->addMPoly(bBracket);
+
+  connector *c1 = new connector(p1);
+  c1->frame = tmatrix(M_PI/2, 0, 0, 0, -or-t, or);
+  as->connectors->addPtr(c1);                 // connectorID = 0
+
+  connector *c2 = new connector(p1);
+  c2->frame = tmatrix(0, 0, 0, 0, 0, l);
+  as->connectors->addPtr(c2);                 // connectorID = 1
+
+  // these assume a circular cross-section, not polygonal
+  I = M_PI*0.25*(or*or*or*or - ir*ir*ir*ir);
+  J = I*2;
+  A = M_PI*(or*or - ir*ir);
+  
+  assignConnectorIDs();
+
+  return 1;
+}
+
+int elbowLink2::computeDeflections(moduleSegment *ms, 
+				   linkForceContext *lf,
+				   triple &trans, quaternion &rot) {
+  connector *c1 = ms->getConnector(0);
+  connector *c2 = ms->getConnector(1);
+
+  triple pt1 = c1->computePosition();
+  triple pt2 = c2->computePosition();
+
+  double d1 = lf->computeD(pt1);
+  double d2 = lf->computeD(pt2);
+
+  lf->computeDeflection(d1, d2, I, I, J, A, mat.e, mat.g,  
+			trans, rot);
+  
+  return 1;
+}
+
+int rockerTube::createGeometry(handedness which) {
+  const component *temp = getComponent(0);
+  if (temp) mat = *(material *)temp;
+  else {
+    logError("rockerTube::createGeometry");
+    logPrintf("  no material specified.");
+    return 0;
+  }
+
+  double cdist = getParam(4)->val;
+
+  if (cdist < 0) cdist = 0;
+  else if (cdist > 1) cdist = 1;
+  if (which == RIGHT) cdist = 1.0-cdist;
+
+  cdist = cdist*getParam(1)->val;
+
+  double l = getParam(1)->val;
+  double or = getParam(2)->val/2;
+  double t = getParam(3)->val;
+  
+  double ir = computeInnerRadius(8, or, t);
+  
+  ptrList *tubePolys = makeRegularHollowPrism(8, l, or, t, 
+					      mat.density, G_BLUE2);
+
+  part *p1 = new part;
+  p1->name = "hollowTube";
+
+  as = new assembly;
+  as->addPart(p1);
+  as->root = p1;
+ 
+  p1->addMPolyList(tubePolys);
+  delete tubePolys;
+
+  mpoly *poly = makeRegularPrism(lowDetailTubeNumSides, l, or, 
+				 mat.density, G_BLUE2);
+  p1->addLowDetailMPoly(poly);
+
+  connector *c1 = new connector(p1, 0);
+  c1->frame = tmatrix(0, M_PI/2, 0, 0, 0, 0);
+
+  connector *c2 = new connector(p1, 1);
+  c2->frame = tmatrix(0, M_PI/2, 0, 0, 0, l);
+  if (which == LEFT) {
+    as->connectors->addPtr(c1);
+    as->connectors->addPtr(c2);
+  } else {
+    // swap order
+    as->connectors->addPtr(c2);
+    as->connectors->addPtr(c1);
+  }
+
+  connector *c3 = new connector(p1, 2);
+  c3->frame = tmatrix(0, -M_PI/2, 0, 0, 0, cdist);
+  as->connectors->addPtr(c3);
+
+  // these assume a circular cross-section, not polygonal
+  I = M_PI*0.25*(or*or*or*or - ir*ir*ir*ir);
+  J = I*2;
+  A = M_PI*(or*or - ir*ir);
+  
+  assignConnectorIDs();
+
+  return 1;
+}
+
+int rockerTube::computeDeflections(moduleSegment *ms, linkForceContext *lf,
+				   triple &trans, quaternion &rot) {
+  connector *c1 = ms->getConnector(0);
+  connector *c2 = ms->getConnector(1);
+
+  triple pt1 = c1->computePosition();
+  triple pt2 = c2->computePosition();
+
+  double d1 = lf->computeD(pt1);
+  double d2 = lf->computeD(pt2);
+ 
+  lf->computeDeflection(d1, d2, I, I, J, A, mat.e, mat.g,  
+			trans, rot);
+
+  return 1;
+}
+

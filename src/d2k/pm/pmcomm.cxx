@@ -1,0 +1,288 @@
+#include <pm.h>
+#include <sys/time.h>
+#include <rtc.h>
+#include <parseCfg.h>
+#include <genOps.h>
+
+static char *serverName;
+static cfgMsgData cfgMsg;
+static evaluatorReadyMsgData evalReadyMsg;
+static evaluationResult resultMsg;
+
+int cfgsSent = 0;
+int resultsRecvd = 0;
+static ulong startSecs;
+static int debug;
+int numEvaluators = 0;
+
+static FILE *bombFP = NULL;
+
+void resetTimer(void) {
+  struct timeval tp;
+  gettimeofday(&tp);
+  startSecs = tp.tv_sec;
+}
+
+int checkTimeout(void) {
+  struct timeval tp;
+  gettimeofday(&tp);
+  if (tp.tv_sec - startSecs > 60) return 1;
+  return 0;
+}
+
+void setActiveMetrics(char *active, int nmetrics) {   
+  for (int i = 0; i < nmetrics; i++) {
+    cfgMsg.useMetric[i] = active[i];
+  }
+}
+
+void sendCfg(configuration *cfg, char *moduleName) { 
+  storeCfg(cfg, cfgMsg.str);
+  
+  cfgMsg.id = cfg->id;
+  cfgMsg.numModules = cfg->numPrototypes();
+
+  rtcSendMessage(moduleName, CFG_MSG_ID, &cfgMsg);
+  cfgsSent++;
+}
+
+void handleNewConnections(pmObject *obj) {
+  while(RTC_IS_OK(rtcRecvMessage(NULL, EVAL_STARTUP_MSG_ID, &evalReadyMsg,
+				 RTC_NO_WAIT))) {
+    numEvaluators++;
+    logPrintf("evaluator %s connected [total %d].\n", evalReadyMsg.moduleName,
+	      numEvaluators);
+    rtcSendMessage(evalReadyMsg.moduleName, EVAL_INIT_MSG_ID, &obj->evData);
+    
+    rtcSendMessage(evalReadyMsg.moduleName, METRIC_SPEC_MSG_ID, &obj->metrics);
+  }
+}
+
+void handleReadyMessages(pmObject *obj) {
+  while(RTC_IS_OK(rtcRecvMessage(NULL, EVAL_READY_MSG_ID, &evalReadyMsg,
+				 RTC_NO_WAIT))) {
+    if (obj->pass == 2) {
+      // don't want to evaluate any more configurations
+      rtcSendMessage(evalReadyMsg.moduleName, EVAL_KILL_MSG_ID, NULL);
+    } else if (obj->evalQueueEmpty() || !obj->freeQueueEmpty()) {
+      freeEvaluator *eval = new freeEvaluator;
+      sprintf(eval->moduleName, evalReadyMsg.moduleName);
+      obj->addToFreeQueue(eval);
+    } else {
+      // send 2 cfgs to increase efficiency
+      for (int i = 0; i < 2; i++) {
+	if (obj->evalQueueEmpty()) obj->generateOffspring();
+
+	cfgRecord *rec = obj->removeEvalHead();
+	if (rec) {
+	  rec->evalName = new char[strlen(evalReadyMsg.moduleName)+1];
+	  strcpy(rec->evalName, evalReadyMsg.moduleName);
+	  sendCfg(rec->cfg, evalReadyMsg.moduleName);
+	  obj->addToPendingQueue(rec);
+	}
+      }
+    }
+  }
+}
+
+void handleResultMessages(pmObject *obj) {
+  int deleted = 0;
+
+  while (RTC_IS_OK(rtcRecvMessage(NULL, EVAL_RESULT_MSG_ID, &resultMsg,
+				  RTC_NO_WAIT))) {
+    resetTimer();
+    deleted = 0;
+    cfgRecord *rec = obj->removeFromPendingQueue(resultMsg.id);
+    resultsRecvd++;
+
+    if (!rec) {
+      logPrintf("Couldn't find cfg in pendingQ: %d\n", resultMsg.id);
+      return;
+    }
+
+    if (rec->evalName) {
+      delete [] rec->evalName;
+      rec->evalName = NULL;
+    }
+    rec->next = NULL;
+
+    /*
+    for (int i = 0; i < obj->params.numMetrics; i++) {
+      metricSpecifier *m = &obj->metrics[i];
+
+      // test for NaN
+      int invalid = isNan(resultMsg.raw[i]);
+
+      if (obj->pass > 0 && 
+	  obj->pdb->sumAdj[i]/obj->pdb->cfgs->n > m->clipThresh 
+	  && ((m->clipSign == 1 && resultMsg.raw[i] < m->clipMin) ||
+	      (m->clipSign == 0 && resultMsg.raw[i] > m->clipMin))) {
+	delete rec;
+	deleted = 1;
+
+	obj->generateOffspring();
+	obj->checkQueues();
+	break;
+      }
+    }
+    */
+
+    if (!deleted) {
+      for (int i = 0; i < rec->nm; i++) {
+	rec->fitness[i].raw = resultMsg.raw[i];
+	rec->fitness[i].std = resultMsg.std[i];
+
+	if (resultMsg.adj[i] > 1e-100) {
+	  rec->fitness[i].adj = resultMsg.adj[i];
+	} else {
+	  rec->fitness[i].adj = 1e-100;
+	}
+      }
+      
+      if (rec->cfg->id < obj->pdb->advancementID) {
+	// need to re-evaluate this cfg and clear any subgraph-preserving
+	// flags
+	rec->cfg->id = getNextCfgId();
+	resetAttachmentFlags(rec->cfg, SUBP);
+	obj->addToEvalQueue(rec);
+      } else {
+	obj->addToPopulation(rec);
+      }
+    }
+  }
+}
+
+void writeBombCfg(cfgRecord *rec) {
+  if (!bombFP) {
+    bombFP = fopen("bomb.l", "w");
+  }
+  if (bombFP) {
+    writeCfg(rec->cfg, bombFP);
+    fflush(bombFP);
+  } else {
+    logWarning("writeBombCfg");
+    logPrintf("  couldn't open bomb.l for output.\n");
+  }
+}
+
+void checkConnections(pmObject *obj) {
+  cfgRecord *rec, *prev;
+
+  rec = obj->pendingQ;
+  if (!rec) return;
+
+  // first, check the head of the list (and keep checking if the first
+  // one's evaluator died)
+  while ((rec = obj->pendingQ) && 
+	 (!rec->evalName || 
+	  RTC_IS_NOT_OK(rtcConnectionAlive(rec->evalName)))) {
+    if (!rec->evalName) {
+      logWarning("checkConnections");
+      logPrintf("  rec->evalName is NULL [1]!\n");
+      logPrintf("  id = %d\n", rec->cfg->id);
+    } else {
+      logPrintf("Connection died [1]: %s\n", rec->evalName);
+      writeBombCfg(rec);
+    }
+    obj->removePendingHead();
+    obj->pendingQlen--;
+    logPrintf("number of evaluators left: %d\n", --numEvaluators);
+    delete rec;
+  }
+
+  if (rec) {
+    prev = rec;
+    rec = rec->next;
+  }
+
+  while (rec) {
+    if (!rec->evalName || RTC_IS_NOT_OK(rtcConnectionAlive(rec->evalName))) {
+      if (!rec->evalName) {
+	logWarning("checkConnections");
+	logPrintf("  warning: rec->evalName is NULL [2]!\n");
+	logPrintf("  id = %d\n", rec->cfg->id);
+      } else {
+	logPrintf("Connection died [2]: %s\n", rec->evalName);
+	logPrintf("  removing cfg %d from pendingQ\n", rec->cfg->id);
+	logPrintf("  prev: %d  next: %d\n",
+		  prev->cfg->id, rec->next ? rec->next->cfg->id : -1);
+	writeBombCfg(rec);
+      }
+      cfgRecord *next = rec->next;
+      delete rec;
+      rec = next;
+      prev->next = rec;
+      if (!rec) {
+	logPrintf("end of queue: %d\n", prev->cfg->id);
+	obj->pendingQTail = prev;
+      }
+      obj->pendingQlen--; 
+      logPrintf("number of evaluators left: %d\n", --numEvaluators);
+   } else {
+      prev = rec;
+      rec = rec->next;
+    }
+  }
+  
+  obj->checkQueues();
+}
+
+int handleMessages(pmObject *obj) {
+  handleNewConnections(obj);
+  handleReadyMessages(obj);
+  handleResultMessages(obj);
+  checkConnections(obj);
+  if (debug) return 0;
+
+  return checkTimeout();
+}
+
+void sendKillMessage(void) {
+  char cmd[200];
+
+  rtcPublish(EVAL_KILL_MSG_ID, NULL);
+
+  sprintf(cmd, "rtckill %s", serverName);
+  system(cmd);
+  if (bombFP) fclose(bombFP);
+}
+
+void initComm(void) {
+  printStatusMessage("Opening communications.");
+  
+  RTC_MESSAGE_TYPE msgs[] = {{EVAL_READY_MSG_NAME, EVAL_READY_MSG_FMT,
+			      EVAL_READY_MSG_ID, RTC_QUEUE},
+			     {CFG_MSG_NAME, CFG_MSG_FMT, CFG_MSG_ID,
+			      RTC_NO_QUEUE},
+			     {EVAL_RESULT_MSG_NAME, EVAL_RESULT_MSG_FMT,
+			      EVAL_RESULT_MSG_ID, RTC_QUEUE},
+			     {EVAL_INIT_MSG_NAME, EVAL_INIT_MSG_FMT,
+			      EVAL_INIT_MSG_ID, RTC_NO_QUEUE},
+			     {EVAL_STARTUP_MSG_NAME, EVAL_STARTUP_MSG_FMT,
+			      EVAL_STARTUP_MSG_ID, RTC_QUEUE},
+			     {METRIC_SPEC_MSG_NAME, METRIC_SPEC_MSG_FMT,
+			      METRIC_SPEC_MSG_ID, RTC_NO_QUEUE},
+			     {EVAL_KILL_MSG_NAME, EVAL_KILL_MSG_FMT,
+			      EVAL_KILL_MSG_ID, RTC_NO_QUEUE}
+  };
+		
+  logPrintf("Opening communications.\n");
+
+  serverName = getenv("RTCHOST");
+  if (!serverName) serverName = "localhost";
+
+  logPrintf("RTCserver: %s\n", serverName);
+
+  while (RTC_IS_NOT_OK(rtcOpenCommunications(serverName, PM_NAME, 1, 0, 60))) {
+    logPrintf("Waiting for RTC server...\n");
+    fflush(stdout);
+  }
+  rtcRegisterMessages(7, msgs);
+  resetTimer();
+
+  debug = getenv("PM_DEBUG") ? 1 : 0;
+}
+
+
+
+

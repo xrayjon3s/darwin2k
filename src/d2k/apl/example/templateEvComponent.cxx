@@ -1,0 +1,120 @@
+#include <systemIncs.h>
+#include <mathClasses.h>
+#include <configuration.h>
+#include <evaluator.h>
+#include <evComponent.h>
+#include <templateEvaluator.h>
+
+// this macro is needed to support runtime typing
+DEFINE_CLASS_ID(templateEvComponent);
+
+int templateEvComponent::evInit(evaluator *ev) {
+  int retval = evComponent::evInit(ev);
+  //
+  // insert code here that should be called once after all evComponents
+  // have been created, and after parameters have been read.  for 
+  // example, if this evComponent has to know about some other evComponent,
+  // that code would go here and would look something like this:
+  //
+  // evComponent *otherComponent = ev->getEvComponentByLabel("label");
+  //   or
+  // evComponent *otherComponent = 
+  //   ev->getEvComponentByClassName(otherClassName, derivedClassIsOk);
+  //   or
+  //  ptrList otherComponents;
+  //  ev->getEvComponentsByClassName(otherComponents, otherClassName, 
+  //                                 derivedClassIsOk);
+  //   
+  //
+  return retval;
+}
+
+int templateEvComponent::init(configuration *Cfg) {
+  int retval = evComponent::init(Cfg);
+  //
+  // insert code here that allocates memory or performs other initialization
+  // before simulating each configuration. set retval to 1 on success, 0 on 
+  // fatal error
+  //
+  return retval;
+}
+
+int templateEvComponent::cleanup(void) {
+  // 
+  // insert code here for freeing memory or performing other cleanup
+  // for things done in init();
+  //
+  return evComponent::cleanup();
+}
+
+int templateEvComponent::readParams(paramParser *p) { 
+  int retval = evComponent::readParams(p);
+
+  //
+  // insert code for reading parameters here from p-files. set retval 
+  // to 0 if any fatal errors occur (i.e. not being able to read a 
+  // required parameter). examples:
+  //
+  // double dvar;
+  // retval &= EVparser.GET_DOUBLE(dvar);
+  //   or
+  // retval &= EVparser.getDouble("dvar", dvar);
+  //
+  //
+  // int ivar;
+  // retval &= EVparser.GET_INT(ivar);
+  //   or
+  // retval &= EVparser.getInt("ivar", ivar);
+  //
+  // note that if the variable in the p-file has the same name
+  // as the variable whose value is being read, you can use the
+  // GET_<type> macro.
+  //
+  // also note that if you have a default value for a variable,
+  // you can do something like this:
+  //
+  // int ivar = 1;
+  // EVparser.QGET_INT(ivar);
+  //   or
+  // EVparser.getInt("iver", ivar, 1);
+  //
+  // this will cause EVparser to be quiet (i.e. not report errors)
+  // when reading ivar.  
+  //
+
+  return retval;
+}
+
+int templateEvComponent::setVariables(const ptrList *taskParams) {
+  int retval = controller::setVariables(taskParams);
+  
+  for (int i = 0; i < taskParams->n; i++) {
+    const taskParamRecord *taskParam = 
+      (const taskParamRecord *)(taskParams->list[i]);
+    const param *p = taskParam->p;
+    const char *varname = taskParam->varName;
+
+    // 
+    // insert code here for reading task parameter values from p.
+    // examples:
+    // 
+    // if (!strcmp(varname, "mu")) {
+    //   mu = p->val;
+    // } else if (!strcmp(varname, "numPts")) {
+    //   numPts = p->ival;
+    // } else {
+    //   ...
+    // }
+    //
+    // set retval to 0 if fatal error occurs
+  }
+
+  return retval;
+}
+
+int templateEvComponent::update(void) {
+  //
+  // insert code here that should be called at each simulation time step.
+  // return 0 on fatal error, 1 o/w
+  //
+}
