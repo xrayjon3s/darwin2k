@@ -3,7 +3,7 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.14 2000/11/10 03:04:07 xrayjones Exp $
+# $Id: Imakefile,v 1.15 2000/11/10 19:46:35 xrayjones Exp $
 ##############################################################################
 
 #include <host.def>
@@ -240,11 +240,11 @@ S_STD_LIBS = \
 
 InstallInclude(messages)
 
-InstallBinary(pmStandalone,S_OBJS,S_LIBS,S_STD_LIBS,lin)
 
 InstallBinary(pm,OBJS,LIBS,STDLIBS,irix62)
 InstallBinary(pm,OBJS,LIBS,STDLIBS,irix64)
 InstallBinary(pm,OBJS,LIBS,STDLIBS,lin)
+InstallBinary(pmStandalone,S_OBJS,S_LIBS,S_STD_LIBS,lin)
 
 
 #nstallBinary(pm,OBJS,LIBS,STDLIBS,irix53)
