@@ -136,7 +136,8 @@ inline objDisplay *synDisplay::getObjDisplay(void *object) {
 }
 
 synDisplay *initDisplay(d2kSimulator *ev, configuration *cfg,
-			paramParser *parser);
+			paramParser *parser,
+			const char *name = NULL);
 
 int createObjDisplay(synObject *c, synDisplay *d);
 

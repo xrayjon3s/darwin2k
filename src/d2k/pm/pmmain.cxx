@@ -269,7 +269,7 @@ void writeScatterPlots(pmObject *obj) {
       cfgRecord *rec = obj->pdb->getCfgRec(i);
       if (pass == 0 && rec->inOptimalSet ||
 	  pass == 1 && !rec->inOptimalSet) {
-	fprintf(fp, "%d ", i);
+	fprintf(fp, "%d %d ", i, rec->cfg->id);
 	for (k = 0; k < obj->params.numMetrics; k++) {
 	  fprintf(fp, "%g ", rec->fitness[k].raw);
 	}

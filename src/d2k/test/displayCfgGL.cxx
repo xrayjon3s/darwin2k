@@ -350,7 +350,7 @@ int main(int argc, char *argv[]) {
       readState(cfg, stateFile);
     }
     if (useDisplay) {
-      synDisp = initDisplay(NULL, cfg, &ps);
+      synDisp = initDisplay(NULL, cfg, &ps, argv[1]);
     }
 
     cfg->updateStateFromMech();
@@ -361,7 +361,7 @@ int main(int argc, char *argv[]) {
   }
   if (useDisplay) {
     initCfgGUI(argc, argv, 
-	       (configuration *)(cfgs.list[0]), argv[1], "syn", synDisp);
+	       (configuration *)(cfgs.list[0]), argv[1], argv[1], synDisp);
 
 #if 1
     synDisp->mainLoop();

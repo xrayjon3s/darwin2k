@@ -166,7 +166,7 @@ synGLDisplay::synGLDisplay(d2kSimulator *Ev, int Xsize, int Ysize,
 			  this);
     
     fl_show_form(glform->synGLForm, FL_FREE_SIZE,FL_FULLBORDER,
-		 "name");
+		 name);
     fl_get_glcanvas_attributes(glform->glScene, readBuf);
     
     if (gldispVerboseLevel >= SO_DEBUG) {
@@ -1258,11 +1258,12 @@ void screenToGl(int x, int y, int w, int h,
 //
 //////////////////////////////////////////////////////////////////////
 synDisplay *initDisplay(d2kSimulator *sim, configuration *cfg,
-			paramParser *parser) {
+			paramParser *parser,
+			const char *name) {
   int i;
   int pushedContext = 0;
 
-  synGLDisplay *synDisp = new synGLDisplay(sim, 640, 480);
+  synGLDisplay *synDisp = new synGLDisplay(sim, 640, 480, name);
   
   if (parser && parser->pushContext("synGLDisplay")) {
     synDisp->parseDisplayVariables(parser);
