@@ -222,6 +222,7 @@ int constraint::removeFromSystem(void) {
     logPrintf("  before creating a constraint on a mechanism\n");
     return 0;
   }
+  ds = NULL;
 
   return 1;
 }

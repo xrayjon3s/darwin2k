@@ -96,19 +96,15 @@ mechanism::~mechanism(void) {
     delete getLink(i);
   }
 
-  for (i = 0; i < bconstraints->n; ) {
+  for (i = bconstraints->n-1; i >= 0; i--) {
     constraint *c = getBConstraint(i);
-    if (c->inSystem) {
-      if (!c->removeFromSystem()) i++;
-    }
+    if (c->inSystem) c->removeFromSystem(); 
     delete c;
   }
 
-  for (i = 0; i < uconstraints->n; ) {
+  for (i = uconstraints->n-1; i >= 0; i--) {
     constraint *c = getUConstraint(i);
-    if (c->inSystem) {
-      if (!c->removeFromSystem()) i++; 
-    }
+    if (c->inSystem) c->removeFromSystem();
     delete c;
   }
   
