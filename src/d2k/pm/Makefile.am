@@ -38,7 +38,7 @@ pm_LDADD = \
  $(D2K_RTC_LIBS) \
  $(D2K_FORMS_LIBS) \
  -lm \
- -ldl
+ @LIBDL@
 
 pmStandalone_SOURCES = $(CORESTUFF) pmeval.cxx
 pmStandalone_LDFLAGS = -export-dynamic
@@ -61,7 +61,7 @@ pmStandalone_LDADD = \
  -lrapid \
  $(D2K_FORMS_LIBS) \
  -lm \
- -ldl
+ @LIBDL@
 
 INCLUDES = \
  $(D2K_FORMS_CPPFLAGS) $(D2K_RTC_CPPFLAGS) \

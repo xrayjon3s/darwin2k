@@ -20,19 +20,24 @@ STDGLLIBS = -lddmisc -ld2kmisc -lrapid \
 
 displayCfgGL_SOURCES = displayCfgGL.cxx guiControl.cxx cfgGUI.cxx
 displayCfgGL_LDFLAGS = -export-dynamic
-displayCfgGL_LDADD   = -levalDispGL -lsynGLDisp $(BASELIBS) $(STDGLLIBS)
+displayCfgGL_LDADD   = \
+ -levalDispGL -lsynGLDisp $(BASELIBS) $(STDGLLIBS) @LIBDL@
+
 
 ctestGL_SOURCES = ctest.cxx
 ctestGL_LDFLAGS = -export-dynamic
-ctestGL_LDADD   = -levalDispGL -lsynGLDisp $(BASELIBS) $(STDGLLIBS)
+ctestGL_LDADD   = \
+ -levalDispGL -lsynGLDisp $(BASELIBS) $(STDGLLIBS) @LIBDL@
 
 wtestGL_SOURCES = wtest.cxx
 wtestGL_LDFLAGS = -export-dynamic
-wtestGL_LDADD   = -levalDispGL -lsynGLDisp $(BASELIBS) $(STDGLLIBS)
+wtestGL_LDADD   = \
+ -levalDispGL -lsynGLDisp $(BASELIBS) $(STDGLLIBS) @LIBDL@
 
 ttestGL_SOURCES = ttest.cxx
 ttestGL_LDFLAGS = -export-dynamic
-ttestGL_LDADD   = -levalDispGL -lsynGLDisp $(BASELIBS) $(STDGLLIBS)
+ttestGL_LDADD   = \
+ -levalDispGL -lsynGLDisp $(BASELIBS) $(STDGLLIBS) @LIBDL@
 
 
 INCLUDES = $(D2K_FORMS_CPPFLAGS) \

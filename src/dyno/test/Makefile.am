@@ -12,7 +12,7 @@ STDGLLIBS = -ldynoGLDisp \
 
 mtestGL_SOURCES = mtest.cxx 
 mtestGL_LDFLAGS = -export-dynamic
-mtestGL_LDADD   = -ldynoGLDisp $(BASELIBS) $(STDGLLIBS)
+mtestGL_LDADD   = -ldynoGLDisp $(BASELIBS) $(STDGLLIBS) @LIBDL@
 
 INCLUDES = $(D2K_FORMS_CPPFLAGS) \
  -I$(top_srcdir)/src/ddcore/misc/ \
