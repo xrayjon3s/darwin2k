@@ -22,6 +22,12 @@
 
 /*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
+/**
+ * @name synObject.h
+ * @memo Header file for the synObject core class
+ */
+//@{
+
 #ifndef INCsynObject_h
 #define INCsynObject_h
 
@@ -75,12 +81,26 @@ public:
     return staticClassID;
   }
 
+  /// returns a unique ID for the class
   virtual int classID(void) const = 0;
 };
 
+///@name hooks for runtime typing and construction-by-classname
+//@{
+/// class initialization function pointer
 typedef int (*classInitFP)(void);
+
+/// classname function pointer
 typedef const char *(*classNameFP)(void);
+
+/// class ID initialization function pointer
 typedef int (*classSetIDFP)(void);
+
+/// class constructor function pointer
 typedef synObject *(*classConstructorFP)(void);
+
+//@}
+
+//@}
 
 #endif /* INCsynObject_h */

@@ -33,8 +33,13 @@ DEFINE_ALLOCATION_LIST(linkForceRecord);
 const int linkMinCells = 5;
 
 
-// result = a*transpose(b)
-// assumes matrices are 3x3
+//////////////////////////////////////////////////////////////////////
+// 
+// void fastSymMultiplyT(double *result, const double *a, const double *b) 
+//  result = a*transpose(b)
+//  assumes matrices are 3x3
+// 
+//////////////////////////////////////////////////////////////////////
 static void fastSymMultiplyT(double *result, const double *a, const double *b) {
 #if 0
   for (int i = 0; i < 3; i++) {
@@ -57,10 +62,15 @@ static void fastSymMultiplyT(double *result, const double *a, const double *b) {
 #endif	
 }
 
-// result = a*b
-// assumes matrices are 3x3
-// NOTE: assumes result is symmetric (which is true since we're
-// just using this for inertia matrices)
+//////////////////////////////////////////////////////////////////////
+// 
+// void fastSymMultiply(double *result, const double *a, const double *b)
+//   result = a*b
+//   assumes matrices are 3x3
+//   NOTE: assumes result is symmetric (which is true since we're
+//   just using this for inertia matrices)
+// 
+//////////////////////////////////////////////////////////////////////
 static void fastSymMultiply(double *result, const double *a, const double *b) {
 #if 0
   for (int i = 0; i < 3; i++) {
@@ -86,7 +96,13 @@ static void fastSymMultiply(double *result, const double *a, const double *b) {
 #endif
 }
 
-// assumes matrices are 3x3
+//////////////////////////////////////////////////////////////////////
+// 
+// void computeWorldspaceInertia(const matrix &r, matrix &I, 
+//                               const matrix &Ibody)
+//  assumes matrices are 3x3
+// 
+//////////////////////////////////////////////////////////////////////
 void computeWorldspaceInertia(const matrix &r, matrix &I, 
 			      const matrix &Ibody) {
   static double temp[9];
@@ -139,15 +155,20 @@ link::link(void) {
 
 int allocCount = 0;
 
-// deletes parts and joints attached to the link
 /////////////////////////////////////////////////////////////////////////////
 //
 // link::~link(void)
+// note: deletes parts belonging to the link
 //
 /////////////////////////////////////////////////////////////////////////////
 link::~link(void) {
   int i;
 
+  // this will delete force records
+  clearForceAccumulators();
+  delete frecs;
+
+  // delete parts
   for (i = 0; i < parts->n; i++) {
     getPart(i)->l = NULL;
     delete getPart(i);
@@ -157,11 +178,6 @@ link::~link(void) {
     delete getOwnerSegment(i);
   }
   delete msegs;
-
-  for (i = 0; i < frecs->n; i++) {
-    delete getForceRecord(i);
-  }
-  delete frecs;
 
   if (bpolyList) delete bpolyList;
   if (dpolyList) delete dpolyList;
@@ -179,9 +195,15 @@ link::~link(void) {
 //////////////////////////////////////////////////////////////////////
 void link::clearForceAccumulators(void) {
   int i;
+
   for (i = 0; i < frecs->n; i++) {
     delete getForceRecord(i);
   }
+
+  for (i = 0; i < numParts(); i++) {
+    getPart(i)->frecs = NULL;
+  }
+
   Fext = 0;
   Next = 0;
 }
@@ -313,6 +335,11 @@ void link::createGeometryFromParts(void) {
   }
 }
 
+//////////////////////////////////////////////////////////////////////
+// 
+// void finalizeInertials(double mass, triple &com, matrix &Ibody)
+// 
+//////////////////////////////////////////////////////////////////////
 static void finalizeInertials(double mass, triple &com, matrix &Ibody) {
   // compute the new com
   com /= mass;
@@ -333,6 +360,12 @@ static void finalizeInertials(double mass, triple &com, matrix &Ibody) {
 
 }
 
+//////////////////////////////////////////////////////////////////////
+// 
+// int link::computeInertialsVolInt(void)
+//   computes mass & inertia matrices
+// 
+//////////////////////////////////////////////////////////////////////
 int link::computeInertialsVolInt(void) {
   int i;
   matrix polyI(3, 3);
@@ -385,6 +418,11 @@ int link::computeInertialsVolInt(void) {
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+// 
+// int link::processPolyGeometry(void)
+// 
+//////////////////////////////////////////////////////////////////////
 int link::processPolyGeometry(void) {
   int i;
 
@@ -422,6 +460,58 @@ int link::processPolyGeometry(void) {
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+// 
+// int link::addForceRecord(const triple &f, const triple &pt, 
+//                          const triple &N, part *p = NULL,
+//                          int isDistributedForce)
+// 
+//////////////////////////////////////////////////////////////////////
+int link::addForceRecord(const triple &f, const triple &pt, 
+			 const triple &N, part *p = NULL,
+			 int isDistributedForce) {
+  if (isDistributedForce) {
+    // evenly distributed force among parts, weighted by mass
+    
+    int i;
+
+    for (i = 0; i < numParts(); i++) {
+      linkForceRecord *rec = new linkForceRecord;
+      p = getPart(i);
+      double ratio = p->mass/mass;
+
+      rec->f = f*ratio;
+      rec->pt = T(p->com);
+      rec->n = N*ratio;
+      rec->p = p;
+
+      frecs->addPtr(rec);
+      rec->next = p->frecs;
+      p->frecs = rec;
+    }
+  } else {
+    // force is applied to one part
+    linkForceRecord *rec = new linkForceRecord;
+
+    rec->f = f;
+    rec->pt = pt;
+    rec->n = N;
+    rec->p = p;
+
+    if (p) {
+      rec->next = p->frecs;
+      p->frecs = rec;
+    }
+    frecs->addPtr(rec);
+  }
+  return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+// 
+// int link::computeConnectionForces(void)
+// 
+//////////////////////////////////////////////////////////////////////
 int link::computeConnectionForces(void) {
   int i;
   int retval = 1;

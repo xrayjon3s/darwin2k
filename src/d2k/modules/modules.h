@@ -23,7 +23,22 @@
 #ifndef INCmodules_h
 #define INCmodules_h
 
+/*MAKEDOC++ */
 
+/** @name modules.h
+ * @memo Header file for core Darwin2K module classes
+ * @doc This header includes a number of other header files
+ * for specific module types.
+ * @see links.h
+ * @see joints.h
+ * @see componentJoints.h
+ * @see bases.h
+ * @see tools.h
+ * @see locomotion.h
+ * @see components.h
+ */
+
+//@{
 #ifdef D2K_INTERNAL
 # include <links.h>
 # include <joints.h>
@@ -40,5 +55,5 @@
 # include <darwin2k/locomotion.h>
 #endif
 
-
+//@}
 #endif /* INCmodules_h */

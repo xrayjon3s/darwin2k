@@ -22,7 +22,17 @@
 
 /*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
-/** @name Core classes for the dyno library (dyno.h).
+/** @name dyno.h
+ * @memo Core classes for the dyno library.
+ * @doc This file declares the core classes used by the dyno library.  Other
+ * related classes (such as dynoConstraints and dynoObjects) are declared
+ * in several other files, listed under 'See also' below.
+ * @see dynoUser.h
+ * @see dynoSolver.h
+ * @see dynoConstraint.h
+ * @see dynoInfluence.h
+ * @see dynoCollision.h
+ * @see dynoSvals.h
  */
 
 //@{
@@ -75,6 +85,7 @@ class paramParser;
 
 class mpoly;
 class polyhedronFace;
+class linkForceRecord;
 
 
 //######################################################################
@@ -468,11 +479,18 @@ public:
   /// inertia matrix in link coords
   matrix Ibody;
 
-  /// the name of the part; can be NULL
+  /// linked list of force records associated with the part; managed by link
+  linkForceRecord *frecs;
+
+  /** the name of the part; can be NULL, and will *not* be deleted by 
+   * part::~part */
   const char *name;          
 
   /// the owner of the part
   synObject *owner;
+
+  /// an index that can be used by the owner
+  int ownerIdx;
                                     
   /// constructor
   part(void);
@@ -1011,19 +1029,24 @@ class link : public synObject {
   void updateParentTransform(void);
   void setOriginPose(tmatrix &m);
 
-  /// the sum of external forces applied to the link; see also addForce
   triple Fext;
 
-  /// the sum of external moments applied to the link; see also addForce
   triple Next;     
 
-  inline int addForceRecord(const triple &f, const triple &pt, const triple &N,
-			    part *p = NULL);
+  int addForceRecord(const triple &f, const triple &pt, const triple &N,
+		     part *p = NULL, int isDistributedForce = 0);
+
+  void clearForceAccumulators(void);
 
 public:
 
   MAKE_COVER_FUNCTIONS(link);
   DECLARE_PARENT_CLASS(synObject);
+
+  //########################################
+  /// @name State variables
+  //########################################
+  //@{
 
   /// the world-space location of the link's center of mass
   triple x;
@@ -1039,7 +1062,12 @@ public:
 
   /// the current angular velocity of the link
   triple omega;
+  //@}
 
+  //##############################
+  /// @name Mass properties
+  //##############################
+  //@{
   /// the body-space inertia matrix for the link
   matrix Ibody;
 
@@ -1057,9 +1085,12 @@ public:
 
   /// the mass of the link
   double mass;
+  //@}
 
-  /// an optional name for the link; may be NULL
-  const char *name;
+  //########################################
+  /// @name Joint/mechanism relations
+  //########################################
+  //@{
 
   /// a matrix converting from the link's coordinate system to its parent's
   tmatrix toParent;
@@ -1075,9 +1106,7 @@ public:
 
   /// the mechanism of which the link is a part
   mechanism *mech;
-
-  /// an object used for collision detection
-  cdBody *cdb;
+  //@}
 
   //##############################
   /// @name Lists
@@ -1134,6 +1163,17 @@ public:
   //@}
 
   //########################################
+  /// @name Miscellaneous members
+  //########################################
+  //@{
+  /// an optional name for the link; may be NULL
+  const char *name;
+
+  /// an object used for collision detection
+  cdBody *cdb;
+  //@}
+
+  //########################################
   // methods
   //########################################
 
@@ -1143,60 +1183,71 @@ public:
   /// destructor
   ~link(void);
 
-  /// returns the pose of the link's origin in m
-  void getOriginPose(tmatrix &m);
+  //##################################
+  /// @name Geometry-related methods
+  //#################################
+  //@{
 
-  /// adds an mpoly of the indicated type
+  /// adds an mpoly of the indicated type; normally called by an assembly
   int addMPoly(mpoly *mp, mpolyType whichType = DEFAULT);
 
   /** adds an mpoly of the indicated type, transforming first
-   * by m.  Note: this modifies mp
+   * by m; normally called by an assembly  Note: this modifies mp
    */
   int addMPoly(mpoly *mp, const tmatrix &m, mpolyType whichType = DEFAULT);
 
   /// computes surface normals and inertial properties
   int processPolyGeometry(void);
+  //@}
 
-  /// prints the dynamic equations for the link
-  int printDynamics(int printValue) const;
 
-  void printDynamicsFlags(void) const;
-
-  void clearForceAccumulators(void);
+  //########################################
+  /** @name Dynamics and force/moment 
+   * methods */
+  //########################################
+  //@{
 
   /** adds a force applied at the point pt (in world coordinates) to
    * Fext, and the corresponding moment to Next.
    */
-  void addForce(const triple &f, const triple &pt, part *p = NULL) {
-    Fext += f;
-    Next += (pt - x) ^ f;
-    addForceRecord(f, pt, 0, p);
-  }
+  inline void addForce(const triple &f, const triple &pt, part *p = NULL);
 
   /// adds a pure force to the link (applied at the COM)
-  void addForce(const triple &f, part *p = NULL) {
-    Fext += f;
-    addForceRecord(f, x, 0, p);
-  }
+  inline void addForce(const triple &f, part *p = NULL);
 
   /** adds a force applied at the point pt (in world coordinates) to
    * Fext, and the sum of n and the corresponding moment to Next.
    */
-  void addForce(const triple &f, const triple &n, const triple &pt,
-		part *p = NULL) {
-    Fext += f;
-    Next += n + ((pt - x) ^ f);
-    addForceRecord(f, pt, n, p);
-  }
+  inline void addForce(const triple &f, const triple &n, const triple &pt,
+		       part *p = NULL);
 
   /// adds the supplied moment to Next
-  void addMoment(const triple &n, part *p = NULL) {
-    Next += n;
-    addForceRecord(0, 0, n, p);
-  }
+  inline void addMoment(const triple &n, part *p = NULL);
+
+  /// returns the resultant of external forces applied to the link
+  triple getFext(void) const { return Fext; }
+
+  /// returns the resultant of external moments applied to the link
+  triple getNext(void) const { return Next; }
 
   /// computes internal forces at each connection between parts
   int computeConnectionForces(void);
+
+  /// prints the dynamic equations for the link
+  int printDynamics(int printValue) const;
+
+  /// prints the flags for s-val dynamic equations
+  void printDynamicsFlags(void) const;
+
+  //@}
+
+  //########################################
+  /// @name Coordinate transformation
+  //########################################
+  //@{
+
+  /// returns the pose of the link's origin in m
+  void getOriginPose(tmatrix &m);
 
   /// transforms pt from link to world coordinates
   triple T(const triple &pt) {
@@ -1217,10 +1268,7 @@ public:
   triple Tdir(const triple &dir) {
     return Q*dir*~Q;
   }
-
-  triple getFext(void) const { return Fext; }
-
-  triple getNext(void) const { return Next; }
+  //@}
 
   //########################################
   /// @name convenience functions	
@@ -1239,6 +1287,9 @@ public:
   /// returns the number of segments
   int numSegments(void) const { return msegs->n; }
   
+  /// returns the number of mpolys
+  int numPolys(void) const { return mpolyList->n; }
+
   /// returns the i'th part
   part *getPart(int i) { return (part *)(parts->list[i]); }
 
@@ -1276,8 +1327,6 @@ public:
     return (linkForceRecord *)(frecs->list[i]);
   }
 
-  /// returns the number of mpolys
-  int numPolys(void) const { return mpolyList->n; }
   //@}
 
 
@@ -1378,12 +1427,13 @@ public:
     FREE_BASE 
   };
 
+  //##############################
+  /// @name Bookkeeping and options
+  //##############################
+  //@{
 
   /// the type of motion allowed for the base
   baseMotionType baseType;
-
-  /// the offset of the mechanism in the dynamic eqns	
-  int offset;            
 
   /// the number of DOFs of the root link
   int rootDOFs;          
@@ -1416,15 +1466,18 @@ public:
   /// indicates whether the constraintSolver was used for bilateral constraints
   int usedCS;
 
-  /// the parent mechanism (or NULL if this mechanism is a parent)
-  mechanism *parent;     
+  /** indicates whether link forces should be recorded for later structural
+   * analysis (default is 0) */
+  int recordLinkForces;
+  //@}
 
-  /// the root link of the mechanism
-  link *root;
+  //########################################
+  /// @name State and dynamics members
+  //########################################
+  //@{
 
-  /** the assembly from which the mechanism was built, if any.  If 'as' is
-   * non-null, it will be deleted when the mechanism is deleted. */
-  assembly *as;          
+  /// the offset of the mechanism in the dynamic eqns	
+  int offset;            
 
   /** a pointer to the system velocity vector.  This vector is allocated
    * only by parent mechanisms; in child mechanisms, systemVel points
@@ -1451,7 +1504,10 @@ public:
    * call updateMassInverse(). */
   matrix Minv;
 
+  /// Vector of applied joint torques
   vector T;
+
+  /// Vector of 0th and 1st order terms in the dynamics equations
   vector V;
 
   /** The mechanism's acceleration vector.  This may not be up-to-date
@@ -1478,6 +1534,22 @@ public:
   /** The system inertial and external force vector.  Only parent mechanisms
    * have this allocated. */
   vector *Vs;
+  
+  //@}
+
+  //########################################
+  /// @name Pointers to other entities
+  //########################################
+  //@{
+  /// the parent mechanism (or NULL if this mechanism is a parent)
+  mechanism *parent;     
+
+  /// the root link of the mechanism
+  link *root;
+
+  /** the assembly from which the mechanism was built, if any.  If 'as' is
+   * non-null, it will be deleted when the mechanism is deleted. */
+  assembly *as;          
 
   /// The dynamicSystem to which the mechanism belongs.
   dynamicSystem *ds;
@@ -1485,6 +1557,7 @@ public:
   /** The object for solving dynamic constraints.  This is only allocated
    * when a mechanism has unilateral constraints. */
   constraintSolver *cs;
+  //@}
 
   /// constructor
   mechanism(void);
@@ -1492,6 +1565,10 @@ public:
   /// destructor
   ~mechanism(void);
 
+  //########################################
+  ///@name Kinematics methods
+  //########################################
+  //@{
   /// sets the type of base motion (fixed, planar, or spatial)
   int setBaseType(baseMotionType newType);
 
@@ -1501,6 +1578,18 @@ public:
   /** sets the pose of the mechanism's links from joint states, setting
    * the pose of the root link to q & t */
   int setPoseFromJoints(const quaternion &q, const triple &t);
+
+  /** computes the jacobian matrix for 'worldPt' with respect to the
+   * base's degrees of freedom, and store it in J at the position
+   * indicated by (rowOffset, columnOffset) */
+  int computeBaseJacobian(const triple &worldPt, matrix &J,
+			  int rowOffset, int columnOffset);
+  //@}
+
+  //########################################
+  /// @name Miscellaneous methods
+  //########################################
+  //@{
 
   /// allocates names for each link to aid debugging
   void nameLinks(void);
@@ -1526,7 +1615,12 @@ public:
   /** [NOT IMPLEMENTED] creates a new mechanism by splitting the
    * current mechanism at jt */
   mechanism *split(joint *jt, baseMotionType newBaseMotion);
+  //@}
 
+  //#################################
+  /// @name Dynamics-related methods
+  //#################################
+  //@{
   /** Stores M and V in Mm and Vm, respectively.  If Mm (or Vm) is NULL, then
    * M (or V) will not be stored.  This method will re-evaluate the dynamic
    * equations if they are not up to date. */
@@ -1567,15 +1661,6 @@ public:
   /// updates Minv.  Does nothing if 'inverseIsCurrent' is non-zero
   int updateMassInverse(void);
 
-  /** computes the jacobian matrix for 'worldPt' with respect to the
-   * base's degrees of freedom, and store it in J at the position
-   * indicated by (rowOffset, columnOffset) */
-  int computeBaseJacobian(const triple &worldPt, matrix &J,
-			  int rowOffset, int columnOffset);
-
-  //##############################
-  // dynamics
-  //##############################
   /** Nomputes the acceleration of the system's mechanisms given the 
    * applied forces.  This method handles constraint satisfaction
    * in addition to the normal dynamic equations.  
@@ -1619,11 +1704,12 @@ public:
    * to ensure that link velocities get updated. 
    */
   int setDynamicValues(void);
+  //@}
 
   //##############################
-  // convenience functions
+  /// @name Convenience functions
   //##############################
-
+  //@{
   /// returns the i'th link
   link *getLink(int i) { return (link *)(links->list[i]); }
 
@@ -1672,6 +1758,7 @@ public:
   constraint *getMyConstraint(int i) {
     return (constraint *)(myConstraints->list[i]);
   }
+  //@}
   
 protected:
   //##############################
@@ -2320,6 +2407,11 @@ public:
 
 
 
+//######################################################################
+// 
+// global functions
+// 
+//######################################################################
 void computeWorldspaceInertia(const matrix &r, matrix &I, 
 			      const matrix &Ibody);
 
@@ -2328,10 +2420,20 @@ int computeInertialsVolInt(mpoly *p, double &mass,
 			   triple &com, matrix &Ibody,
 			   int translateToCom = 1);
 
+//######################################################################
+// 
+// part inline methods
+// 
+//######################################################################
 inline triple part::convertToWorldCoords(const triple &partCoord) {
   return l->T(convertToLinkCoords(partCoord));
 }
 
+//######################################################################
+// 
+// connector inline methods
+// 
+//######################################################################
 inline triple connector::computeAxis(int which) {
   triple dir(frame[0][which], frame[1][which], frame[2][which]);
   quaternion toWorld(p->l->Q*quaternion(p->toLink));
@@ -2356,6 +2458,11 @@ inline triple connector::computeLinkPosition(void) {
 				       frame[2][3]));
 }
 
+//######################################################################
+// 
+// joint inline methods
+// 
+//######################################################################
 inline int joint::hasSignChanges(void) const {
   if (!checkSignChanges) return 0;
   for (int i = 0; i < dim(); i++) {
@@ -2376,21 +2483,35 @@ inline double joint::acc(int jdim) const {
   return mech->systemAcc->elem(offset);
 }
 
-//@}
-  
-
-inline int link::addForceRecord(const triple &f, const triple &pt, 
-				const triple &N,
-				part *p = NULL) {
-  linkForceRecord *rec = new linkForceRecord;
-
-  rec->f = f;
-  rec->pt = pt;
-  rec->n = N;
-  rec->p = p;
-
-  frecs->addPtr(rec);
+//######################################################################
+// 
+// link inline methods
+// 
+//######################################################################
+inline void link::addForce(const triple &f, const triple &pt, part *p) {
+  Fext += f;
+  Next += (pt - x) ^ f;
+  if (mech->recordLinkForces) addForceRecord(f, pt, 0, p);
 }
+
+inline void link::addForce(const triple &f, part *p) {
+  Fext += f;
+  if (mech->recordLinkForces) addForceRecord(f, x, 0, p, 1);
+}
+
+inline void link::addForce(const triple &f, const triple &n, const triple &pt,
+			   part *p) {
+  Fext += f;
+  Next += n + ((pt - x) ^ f);
+  if (mech->recordLinkForces) addForceRecord(f, pt, n, p);
+}
+
+inline void link::addMoment(const triple &n, part *p) {
+  Next += n;
+  if (mech->recordLinkForces) addForceRecord(0, 0, n, p);
+}
+
+//@}  
 
 
 #endif /* INCmechanism_h */

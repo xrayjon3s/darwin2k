@@ -25,9 +25,12 @@
 #ifndef INCsolver_hxx
 #define INCsolver_hxx
 
-/** @name dynoSolver.h - class definition for the dynoSolver class.
+/** @name dynoSolver.h
+ * @memo Class definition for the dynoSolver class.
  * @doc Header file for the dynoSolver class.  
  */
+
+//@{
 
 class paramParser;
 class dynamicSystem;
@@ -170,5 +173,7 @@ public:
   virtual int order(void) const { return 4; }
   virtual int updateStateSize(void); 
 };
+
+//@}
 
 #endif /* INCsolver_hxx */

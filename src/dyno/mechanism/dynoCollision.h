@@ -35,9 +35,12 @@ class dynoContact;
 class contactPatch;
 class dynoWheelInfo;
 
-/* @name dynoCollision.h
+/** @name dynoCollision.h
+ * @memo Header file for classes relating to contact and collision detection
  * @doc This file contains definitions for classes relating to 
  * collision detection and contact. */
+
+//@{
 
 //######################################################################
 //
@@ -732,5 +735,7 @@ public:
   /// destructor
   ~dynoContact(void); 
 };
+
+//@}
 
 #endif /* INCdynoCollision_h */

@@ -54,6 +54,7 @@ mechanism::mechanism(void) {
   _numLocked = 0;
   _numSystemLocked = 0;
   usedCS = 0;
+  recordLinkForces = 0;
 
   systemVel = NULL;
   systemAcc = NULL;

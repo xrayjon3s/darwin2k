@@ -22,6 +22,11 @@
 
 /*MAKEDOC++ */
 
+/** @name linkForce.h
+ * @memo Functions and classes for computing link deformations and stressess
+ */
+//@{
+
 #ifndef INClinkForce_h
 #define INClinkForce_h
 
@@ -184,5 +189,7 @@ public:
 			 double A, double E, double G,
 			 triple &dx, quaternion &dq);
 };
+
+//@}
 
 #endif /* INClinkForce_h */

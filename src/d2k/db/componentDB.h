@@ -29,6 +29,14 @@
 # include <darwin2k/ptrList.h>
 #endif
 
+/*MAKEDOC++ */
+
+/** @name componentDB.h
+ * @memo Class definitions for components and the componentDB
+ */
+
+//@{
+
 class ptrHash;
 class symbolTableEntry;
 class component;
@@ -42,49 +50,85 @@ public:
   ptrHash *hash;
 };
 
+/// symbol table entries for component member values in the componetDB file
 class symbolTableEntry {
 public:
+  /// the type of the value
   enum { SYM_INT, SYM_DOUBLE, SYM_STRING } type;
+  /// the name of the value
   char name[32];
+
+  /// the value itself
   union {
+    /// string values
     char val[32];
+
+    /// floating-point values
     double dval;
+
+    /// integer values
     int ival;
   };
+
+  /// a pointer to the next value in a linked list
   symbolTableEntry *next;
 };
 
+
+/// abstract base class for discrete components.
 class component : public synObject {
 protected:
   component(void);
 public:
-  int index;                // index into global list of components
+  /// index in global list of components
+  int index;               
+  
+  /// the name of the specific component
   char name[32];
+
+  /// dependencies on other components
   ptrList *dependencies;
+
+  /// references to the names of components on which this component depends
   symbolTableEntry *dependencyRefs;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(component);
   DECLARE_PARENT_CLASS(synObject);
 
+  /// copy constructor
   component(const component &other);
+
+  /// assignment operator
   component &operator=(const component &other);
+  
+  /// destructor
   ~component(void);
 
+  /// reads values from a symbol table
   virtual int readValues(symbolTableEntry *valueList) = 0;
   
+  /// indicates whether the component has dependencies on other components
   int hasDependencies(void) const {
     return (dependencies != (ptrList *)0L);
   }
-  
+
+  /// reads a floating point value from a list of symbols
   int readValue(double &val, const char *name, symbolTableEntry *&list,
 		int quiet = 0);
+
+  /// reads an integer value from a list of symbols
   int readValue(int &val, const char *name, symbolTableEntry *&list,
 		int quiet = 0);
+
+  /// reads a string value from a list of symbols
   int readValue(char val[32], const char *name, symbolTableEntry *&list,
 		int quiet = 0);
+
+  /// checks for unused symbols in a list of symbols and frees them
   void checkAndFreeSymbols(symbolTableEntry *entry);
 };
 
+/// a list of components, used by the componentDB class
 class componentList {
   friend componentContext;
   friend componentDB;
@@ -114,6 +158,26 @@ public:
   }
 };
 
+/** a group of component lists that are associated with specific module
+ * parameters.
+ * A componentContext can have several lists of components, each of which
+ * is associated with a specific parameter number for one or more modules.
+ * When a configuration file is parsed, each module that uses components
+ * can specify the name of a componentContext, which in turn determines
+ * how the component-related parameter values in a module are mapped into
+ * specific components.  For example, if a componentContext named 
+ * 'revoluteJoint' specifies that the componentList 'motors' is associated
+ * with the 0th module parameter and the componentList 'gearHeads' is 
+ * associated with the 1st module parameter, then the module's 0th parameter
+ * will select a motor from 'motors' and the 1st parameter will select
+ * a gearhead from 'gearHeads'.  Multiple module classes can use the same
+ * componentContext, as long as the component parameters have the same
+ * numbers in all of the modules.  For instance, if three different joint
+ * modules all use parameter 0 to select a motor, and the same set of motors
+ * is desired for all three modules, then the modules can all use the same
+ * componentContext.  Specific component classes are defined in
+ * <a href="components.h.html">components.h</a>
+ */
 class componentContext {
   friend componentDB;
   friend componentList;
@@ -123,7 +187,10 @@ class componentContext {
   ptrHash *components;
 
 public:
+  /// index into the list of contexts in a componentDB
   int index;
+
+  /// the name of the context
   char ctxName[32];
 
   componentContext(void);
@@ -150,6 +217,8 @@ public:
   }
 };
 
+/** a database of discrete components, lists of discrete components,
+ * and grouped lists of components for use by Darwin2k modules */
 class componentDB {
   friend componentContext;
   friend componentList;
@@ -159,7 +228,10 @@ class componentDB {
   ptrList *floatingCompLists;
 public:
 
+  /// constructor
   componentDB(void);
+
+  /// destructor
   ~componentDB(void);
 
   int buildTables(void);
@@ -178,22 +250,38 @@ public:
     l->ref();
   }
 
+  /// returns the i'th component
   const component *getComponent(int i) const { 
     return (component *)(components->list[i]); 
   }
 
+  /// returns the i'th component context
   const componentContext *getContext(int i) const { 
     return (componentContext *)(contexts->list[i]); 
   }
   
+  /** returns the component context with the specified name, or NULL
+   * if the specified context was not found */
   const componentContext *getContextByName(const char *name) const;
 
+  /** returns the component list of the specified name */
   componentList *getComponentListByName(const char *name) const;
+
+  /// returns the number of component contexts
   int numContexts(void) const { return contexts->n; }
+
+  /// returns the number of components
   int numComponents(void) const { return components->n; }
 };
 
+
+/** allocates a component of the indicated class (supplied in 'name')
+ * and having a specific type of 'type' */
 component *createComponentByName(const char *name, const char *type);
+
+/// parses a componentDB file and returns a new componentDB
 componentDB *parseComponentFile(const char *fname, int verbose = 0);
+
+//@}
 
 #endif /* INCcomponentDB_h */

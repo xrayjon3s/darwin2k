@@ -27,12 +27,17 @@
 
 /*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
-/** @name dynoSvals.h - s-val classes and operators
+/** @name dynoSvals.h 
+ * @memo s-val classes and operators
  * @doc s-val classes and operators
  */
 
-// change the value of DYNO_SVAL_DEBUG to 1 if you want debugging checks
-// enabled (a bunch of printfs and a slight performance hit) or 0 if not
+//@{
+
+/** Determines whether debugging checks for s-vals are used.
+ * change the value of DYNO_SVAL_DEBUG to 1 if you want debugging checks
+ * enabled (a bunch of printfs and a slight performance hit) or 0 if not
+ */
 #define DYNO_SVAL_DEBUG 0   
 
 class triple;
@@ -875,6 +880,6 @@ public:
   virtual void printExpr(void);
 };
 
-
+//@}
 #endif /* INCsvals_h */
 

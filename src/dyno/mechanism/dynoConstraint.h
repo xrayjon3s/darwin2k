@@ -34,14 +34,15 @@
 
 
 //######################################################################
-//
-// dynoConstraint.h - class definitions for dynamic constraint equations
-//
-// note: constraints must be constructed and then added to a mech's
-// system of dynamic equations (via mechanism::addConstraint)
-// *after* mechanism::initializeDynamics() has been called
-//
+/** @name dynoConstraint.h
+ * @memo Class definitions for dynamic constraints.
+ * @doc dynoConstraint.h contains class definitions for dynamic constraints
+ * and constraintSolver, a class that performs constraint satisfaction
+ * for a system of mechanisms.
+ */
 //######################################################################
+
+//@{
 
 // magic numbers. these are mostly used in unit-independent ways,
 // though just for the record I'm assuming mks units and if you're
@@ -1633,5 +1634,7 @@ int addJointConstraints(mechanism *m, ptrList *jointConstraints = NULL);
 void constraint::resizeJacobian(void) { 
   Jc.resize(dim(), mech->numDOFs);
 }
+
+//@}
 
 #endif /* INCconstraint_h */

@@ -25,7 +25,10 @@
 
 /*MAKEDOC++*/
 
-/// @name matrixAux.h - Miscellaneous non-member functions for math classes.
+/** @name matrixAux.h
+ * @memo Miscellaneous non-member functions for math classes.
+ */
+//@{
 
 class matrix;
 class triple;
@@ -167,5 +170,7 @@ void printQuaternion(const quaternion &q, int numdigits = 3);
 
 /// prints a tmatrix and its name
 #define PRINT_TMATRIX(m) printf("%s: \n", #m); m.print(stdout); printf("\n");
+
+//@}
 
 #endif /* INCmatrixAux_h */

@@ -28,13 +28,20 @@
 /*MAKEDOC++ */
 
 //######################################################################
-// matrix, vector, triple routines.
-//
-// inverse() code taken from Andrew Wilmott's (ajw@cs.cmu.edu)
-// SVL library.  see 
-// http://www.cs.cmu.edu/afs/cs/user/ajw/www/software/index.html
+/** @name matrix.h
+ * @memo Matrix, vector, triple, and quaternion routines.
+ * @doc This header file contains class declarations and inline functions
+ * for matrix, vector, triple, and quaternion classes.  
+ * <br>
+ * matrix::inverse
+ * code was taken from Andrew Wilmott's (ajw@cs.cmu.edu)
+ * SVL library.  See the
+ * <a href="http://www.cs.cmu.edu/afs/cs/user/ajw/www/software/index.html">
+ * SVL homepage</a> for more information.
+ */
 //######################################################################
 
+//@{
 class tmatrix;
 class quaternion;
 class vector;
@@ -1780,6 +1787,7 @@ inline triple operator*(const tmatrix &m, const triple &t) {
 		t.v[0]*m.m[8] + t.v[1]*m.m[9] + t.v[2]*m.m[10] + m.m[11]);
 }
 
+//@}
 #endif /* INCmatrix_h */
 
 

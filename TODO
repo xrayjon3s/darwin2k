@@ -6,8 +6,7 @@ evaluator -> d2kSimulator conversion:
 ----------------------------------------------------------------------
 Docs: - add header-file descriptions
       - doc++ stuff for constraint classes
-      - reorganize
-      - Overviews of dyno, ddcore, and darwin2k
+      - Overviews of dyno, ddcore, and darwin2k; include relevant headers
       - installation instructions
       - FAQ / troubleshooting / mailing lists / support / history
       - basic usage

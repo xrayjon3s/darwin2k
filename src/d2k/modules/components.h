@@ -22,6 +22,18 @@
 
 /*MAKEDOC++ */
 
+/** @name components.h
+ * @memo Class definitions for motors, gearheads, and other components
+ * @doc components.h contains class definitions for motors, gearheads,
+ * materials, lead screws, and other discrete components used by Darwin2K
+ * modules.  The 'component' abstract base class is declared in
+ * <a href="componentDB.h.html">componentDB.h</a>.
+ * @see componentDB.h
+ * 
+ */
+
+//@{
+
 #ifndef INCcomponents_h
 #define INCcomponents_h
 
@@ -88,6 +100,7 @@ public:
   virtual int readValues(symbolTableEntry *valueList);
 };
 
+/// component class for linear actuators
 class linearActuator : public component {
 public:
   double density;
@@ -255,7 +268,9 @@ extern int useKinematicFriction;
   }\
   virtual double maxVel(joint *jt, int dof) const { \
     return lim.maxVel;\
-  }\
+  }
+
+//@}
 
 #endif /* INCcomponents_h */
 

@@ -21,8 +21,6 @@
 //######################################################################
 
 
-/*MAKEDOC++ -- causes doc++ to process this file */
-
 #ifndef INCd2kComponent_h
 #define INCd2kComponent_h
 

@@ -12,19 +12,15 @@
 class dynoContactor;
 class dynamicSystem;
 
-/** @name dynoAux.h - miscellaneous utility functions for dyno.
+/** @name dynoAux.h
+ * @memo Miscellaneous utility functions for dyno.
  * @doc This file (src/dyno/dynoAux/dynoAux.h) contains class definitions
  * and function prototypes for miscellaneous utility functions that
  * aren't part of the core dyno library, but which are likely to be useful
- * to many users:
- * <ul>
- * <li> class daObsStruct
- * <li> dynoContactor *daInitializeObstacles(dynamicSystem *ds, 
- * const char *filename)
- * <li> ptrList *daReadObstacles(FILE *fp, int &error);
- * <li> ptrList *daReadObstacles(const char *filename, int &error);
- * </ul>
+ * to many users.
  */
+
+//@{
 
 //######################################################################
 //
@@ -70,7 +66,7 @@ dynoContactor *daInitializeObstacles(dynamicSystem *ds, const char *filename);
 ptrList *daReadObstacles(FILE *fp, int &error);
 
 /**
- * Reads a list of obstacles from a file.
+ * Reads a list of obstacles (pointers to daObsStruct objects) from a file.
  * The file format is:
  * <pre>
   [n, number of obstacles]
@@ -99,4 +95,6 @@ mpoly *daReadElevationMap(FILE *fp,
  * and returned.  Returns NULL on error.
  */
 dynoContactor *daAddContactor(dynamicSystem *ds);
+
+//@}
 #endif /* INCdynoAux_h */

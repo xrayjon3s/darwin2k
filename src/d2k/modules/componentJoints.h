@@ -31,6 +31,11 @@
 
 /*MAKEDOC++ */
 
+/** @name componentJoints.h
+ * @memo Darwin2k modules that use components
+ */
+
+//@{
 
 /** base class for joint modules using components.
  * Derived classes should include the DECLARE_COMPONENT_MEMBERS macro,
@@ -415,5 +420,7 @@ public:
   DECLARE_PARENT_CLASS(inlineRevolute2);
   virtual int createGeometry(handedness which);
 };
+
+//@}
 
 #endif /* INCcomponentJoints_h */

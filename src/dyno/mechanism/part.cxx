@@ -40,6 +40,7 @@ part::part(void) {
   l = NULL;
   name = NULL;
   owner = NULL;
+  frecs = NULL;
 
   Ibody.resize(3, 3);
   com = 0;
@@ -181,11 +182,23 @@ int part::computeConnectionForces(const triple &linkVcDot,
   triple vcDot = linkVcDot + (linkOmegaDot ^ comArm) +
     (l->omega ^ (l->omega ^ (comArm)));
 
-  if (parentConnector && !parentConnector->getConnection()->isJoint()) {
-    triple F = vcDot*mass;
-    parentConnector->getConnection()->fc = f + F;
-    parentConnector->getConnection()->nc = n + I*linkOmegaDot +
-      (l->omega ^ (I*l->omega)) + ((pc-parentConnectorPos) ^ F);
+  if (parentConnector) {
+    if (!parentConnector->getConnection()->isJoint()) {
+      triple F = vcDot*mass;
+      parentConnector->getConnection()->fc = f + F;
+      parentConnector->getConnection()->nc = n + I*linkOmegaDot +
+	(l->omega ^ (I*l->omega)) + ((pc-parentConnectorPos) ^ F);
+    } else {
+      triple F = vcDot*mass;
+      triple FC = f + F;
+      triple NC = n + I*linkOmegaDot +
+	(l->omega ^ (I*l->omega)) + ((pc-parentConnectorPos) ^ F);
+
+      triple Ferror = FC - parentConnector->getConnection()->fc;
+      triple Nerror = NC - parentConnector->getConnection()->nc;
+      PRINT_TRIPLE(Ferror);
+      PRINT_TRIPLE(Nerror);
+    }
   }
 
   return 1;

@@ -22,6 +22,13 @@
 
 /*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
+/** @name configuration.h
+ * @memo Class declarations for modules, configurations, and related classes.
+ * @see modules.h
+ * @see payload
+ */
+//@{
+
 #ifndef INCconfiguration_h
 #define INCconfiguration_h
 
@@ -1520,9 +1527,10 @@ void printLimits(configuration *cfg);
 /// prints the components used by the configuration
 void printComponents(configuration *cfg);
 
-// this macro is handy for use in module::createGeometry().  it
-// requires an int named "error" and a const component * named "temp".
-
+/** Handy macro for getting components within module::createGeometry.
+ * This macros
+ * requires an int named "error" and a const component * named "temp".
+ */
 #define GET_COMPONENT(name, type, num)\
   temp = getComponent(num);\
   if (temp) name = *(type *)temp;\
@@ -1531,5 +1539,8 @@ void printComponents(configuration *cfg);
 	      className(), num);\
     errors++;\
   }
+
+
+//@}
 
 #endif /* INCconfiguration_h */

@@ -22,6 +22,11 @@
 
 /*MAKEDOC++    - this line causes doc++ to process this file */
 
+/** @name locomotion.h
+ * @memo Modules relating to robot locomotion (e.g. wheels and feet)
+ */
+//@{
+
 #ifndef INClocomotion_h
 #define INClocomotion_h
 
@@ -281,6 +286,7 @@ public:
   virtual int isHolonomic(void) const { return 1; }
 };
 
+/// an influence for contact forces betweena balloon wheel and terrain
 class balloonContactInfluence : public dynoInfluence {
  public:
   link *l;
@@ -304,7 +310,7 @@ class balloonContactInfluence : public dynoInfluence {
   virtual int apply(void);
 };
 
-
+//@}
 
 
 #endif /* INClocomotion_h */

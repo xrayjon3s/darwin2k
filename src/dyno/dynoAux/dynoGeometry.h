@@ -37,40 +37,12 @@ const double geomMinDim = 0.001;
 const double geomCollGap = 0.001;
 extern int lowDetailTubeNumSides;
 
-/** @name dynoGeometry.h - convenience functions for creating link geometry.
+/** @name dynoGeometry.h
+ * @memo Convenience functions for creating link geometry.
  * @doc dynoGeometry.h provides a number of functions for creating mpolys,
  * parts, and assemblies. 
  */
 //@{
- /*
- * @see adjustDensity
- * @see computeInnerRadius
- * @see computeOuterRadius
- * @see computeSphereActualZ
- * @see connectAssemblies
- * @see createBlock	
- * @see createBlockPart
- * @see createDiscPart
- * @see createSphere
- * @see createSpherePart
- * @see extrudePolygon
- * @see makeBoxBeam
- * @see makeElbowHalf
- * @see makeElbowJoint
- * @see makePrismFromPoints
- * @see makeRegularHollowPrism
- * @see makeRegularPrism
- * @see makeRoundedRectangle
- * @see makeTelescopingBeam
- * @see makeTelescopingBeam3
- * @see makeTelescopingTube
- * @see makeUbracket
- * @see readMPoly
- * @see transformPartCoords
- * @see transformPolyCoords
- * @see transformPolyListCoords
- * @see Globalcolordefinitions
- **/
 
 extern int dynoGeometry_h;
 

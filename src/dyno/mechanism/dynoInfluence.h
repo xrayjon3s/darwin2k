@@ -26,9 +26,8 @@
 
 /*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
-/*
- * @name dynoInfluence.h - header file for influence and dynoLimiter class 
- * definitions.  
+/** @name dynoInfluence.h
+ * @memo Header file for influence and dynoLimiter classes.
  * @doc This header contains definitions for the following classes: 
  * <ul>
  * <li> dynoInfluence
@@ -40,14 +39,16 @@
  * </ul>
  */
 
+//@{
+
 //######################################################################
 // dynoInfluence
 //######################################################################
 
 /** 
- * dynoInfluence - an abstract base class for objects that apply forces/torques
+ * An abstract base class for objects that apply forces/torques
  * to mechanisms at each simulation time step, e.g. a spring or gravity
- * field.  influences can apply their forces through link::applyForce(),
+ * field.  Influences can apply their forces through link::applyForce(),
  * by adding or subtracting to mech->T, or by directly modifying
  * link::Fext and link::Next.  dynoInfluence::update is a virtual function
  * that should be supplied by derived classes, and is called by 
@@ -80,7 +81,7 @@ public:
 //
 //######################################################################
 /**
- * dofInfluence - adds forces/torques to a mechanism's T vector
+ * Adds forces/torques to a mechanism's T vector
  * The dofInfluence acts on a mechanism in joint space, rather than	
  * cartesian space.  a pointer to a vector Tcmd tells the dofInfluence
  * where to get the forces to apply.  This vector must have the same
@@ -117,7 +118,7 @@ class dofInfluence : public dynoInfluence {
 //
 //######################################################################
 /**
- * uniformField - applies a force proportional to mass to every link.
+ * Applies a force proportional to mass to every link.
  * The uniformField class provides an easy way to add gravity (or 
  * gravity-like forces) to all links in a dynamicSystem.  The force
  * for each link is computed as acc*link::mass, where acc is a triple
@@ -333,19 +334,27 @@ class dynoLimiter : public dynoObject {
 
 //######################################################################
 //
-// dynoLimiter
+// dynoConstantLimiter
 //
 //######################################################################
 
+/** Limits joint forces/torques based on a vector of fixed limits. 
+ */
 class dynoConstantLimiter : public dynoLimiter {
  public:
+  /// vector of maximum positive forces for each DOF
   vector maxPosForce;
+
+  /// vector of maximum negative forces for each DOF
   vector maxNegForce;
+
+  /// the mechanism whose DOF forces are being limited
   mechanism *mech;
 
   MAKE_COVER_FUNCTIONS_NO_CONS(dynoConstantLimiter);
   DECLARE_PARENT_CLASS(dynoLimiter);
 
+  /// Constructor
   dynoConstantLimiter(mechanism *Mech) {
     mech = Mech;
     maxPosForce.resize(mech->numDOFs);
@@ -354,7 +363,10 @@ class dynoConstantLimiter : public dynoLimiter {
     maxNegForce = 0;
   }
 
+  /// limits DOF forces
   int limitForces(void);
 };
+
+//@}
 
 #endif /* INCdynoInfluence_h */

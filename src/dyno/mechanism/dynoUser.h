@@ -3,7 +3,8 @@
 
 /*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
-/** @name dynoUser.h - Include file for dyno core libraries.
+/** @name dynoUser.h
+ * @memo Header file for dyno core libraries.
  * @doc This head file includes all of the core dyno header files: 
  * <ul>
  * <li> dyno.h
