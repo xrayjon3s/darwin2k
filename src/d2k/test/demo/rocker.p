@@ -20,9 +20,9 @@ int constraintVerboseLevel = 0;
 
 int constraintVerboseLevel = 1;
 int componentVerboseLevel = 1;
-int dynamicVerboseLevel = 4;
-int configurationVerboseLevel = 4;
-int constraintVerboseLevel = 4;
+int dynamicVerboseLevel = 1;
+int configurationVerboseLevel = 1;
+int constraintVerboseLevel = 1;
 
 
 double displayDt = 0.03; /* was 0.03 */

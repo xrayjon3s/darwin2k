@@ -1,4 +1,4 @@
-char evalType[80] = "pathEvaluator";
+char evalType[80] = "evaluator";
 
 int constraintUseCorrections = 1;
 int constraintApplyImpulses = 1;

@@ -162,6 +162,7 @@ static void solveSVD(const vector &b, const matrix &U, const vector &W,
   }
 
   x = V*x;
+
   if (rank != n && svdVerboseLevel >= SO_DEBUG) {
     logPrintf("solveSVD: singular matrix.\n");
     logPrintf("  n: %d  rank: %d\n", n, rank);
@@ -552,6 +553,13 @@ int doSVD2(const matrix &A11, const matrix &A12, const matrix &A2,
 
   decomposeMatrix(*st->A, *st->u);
 
+  if (svdVerboseLevel >= SO_ULTRASPEW) {
+    PRINT_MATRIX(*st->A);
+    PRINT_VECTOR(*st->w);
+    PRINT_MATRIX(*st->v);
+    PRINT_VECTOR(*st->b);
+  }
+
   if (unused) {
     int j;
 
@@ -588,7 +596,7 @@ int doSVD2(const matrix &A11, const matrix &A12, const matrix &A2,
     bcopy(&((*st->x)(0)), &x(0), x.size()*sizeof(double));
   }
 
-  if (svdVerboseLevel >= SO_DEBUG) {
+  if (svdVerboseLevel >= SO_ULTRASPEW) {
     logPrintf("doSVD2:\n");
     logPrintf("rank: %d\n", rank);
     if (unused) {

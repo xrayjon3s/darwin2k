@@ -58,6 +58,7 @@ int configuration::initializeDynamics(void) {
   
   dynamicsFlagsDirty = 0;
   dynamicsDirty = 1;
+  *T = 0;
 
   if (baseIsMobile()) {
     // base will call buildDynamicEqns() for serial chains attached to it
@@ -456,6 +457,7 @@ void configuration::computeDynamics(void) {
   triple baseOmega = 0;
   triple baseOmegaDot = 0;
 
+
   if (!M) initializeDynamics();
   
   if (dynamicsDirty == -1) {
@@ -701,8 +703,8 @@ void configuration::computeDynamics(void) {
     }
   }
 
-  if (dynamicVerboseLevel >= SO_ULTRASPEW) {
-    //printDynamics(1);
+  if (dynamicVerboseLevel >= SO_SUPER_ULTRA_MEGA_TURBO_SPEW) {
+    printDynamics(1);
   }
   if (constraintDOFs > 0) {
     // have to fill in the matrices for constraints

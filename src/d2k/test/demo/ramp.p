@@ -1,8 +1,9 @@
 char evalType[80] = "evaluator";
 
-int cfgDynamicVerboseLevel = 1;
+int dynamicVerboseLevel = 1;
+int constraintVerboseLevel = 1;
 int lowDetailTubeNumSides = 12;
-int constraintVerboseLevel = 2;
+int svdVerboseLevel = 1;
 int constraintUseDonlp2 = 0;
 
 int patchVerboseLevel = 1;
@@ -87,11 +88,11 @@ int enabled = 1;
 char class[80] = "rungeKutta4";
 char label[80] = "dynamicSolver";
 double maxDt = 0.01;
-double minDt = 1e-8;
+double minDt = 1e-5;
 double tol = 1e-5;
 int maxSteps = 20;
 int useDynamics = 1;
-int verboseLevel = 3;
+int verboseLevel = 1;
 
 #evComponent1
 char class[80] = "roverController";
@@ -113,7 +114,7 @@ double kr = 0;
 double kp = -2000;
 double muS = 0.4;
 double muD = 0.35;
-double tol = 0.003;
+double tol = 0.005;
 
 #evComponent3
 char class[80] = "collisionDetector";
