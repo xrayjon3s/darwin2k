@@ -198,7 +198,7 @@ int gearBox::readValues(symbolTableEntry *valueList) {
 //////////////////////////////////////////////////////////////////////
 
 int leadScrew::readValues(symbolTableEntry *valueList) {
-  int retval;
+  int retval = 1;
 
   retval &= readValue(distPerAngle, "k", valueList);
   retval &= readValue(massPerLength, "mpl", valueList);
@@ -215,7 +215,7 @@ int leadScrew::readValues(symbolTableEntry *valueList) {
 //////////////////////////////////////////////////////////////////////
 
 int material::readValues(symbolTableEntry *valueList) {
-  int retval;
+  int retval = 1;
 
   retval &= readValue(density, "d", valueList);
   retval &= readValue(e, "e", valueList);

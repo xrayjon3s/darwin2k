@@ -1,3 +1,6 @@
+#ifndef INCcomponentJoints_h
+#define INCcomponentJoints_h
+
 //////////////////////////////////////////////////////////////////////
 //
 // Darwin2K - simulation and automated synthesis for robotics
@@ -20,12 +23,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#ifndef INCcomponentJoints_h
-#define INCcomponentJoints_h
-
 #include <components.h>
-
-extern int lowDetailTubeNumSides; // used for low-detail model (links too)
 
 class componentJoint : public jointModule {
 public:
