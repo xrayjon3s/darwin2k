@@ -150,6 +150,7 @@ AC_OUTPUT([darwin2k-config
  src/dyno/Makefile
  src/dyno/mechanism/Makefile
  src/dyno/dynoDisp/Makefile
+ src/dyno/dynoAux/Makefile
  src/dyno/test/Makefile
  src/d2k/test/d2k-demos
 ])
