@@ -349,6 +349,7 @@ int synGLDisplay::saveFrame(const char *filename, int saveRange) {
   
   if (xsize > bufX) {
     if (linebuf) delete [] linebuf;
+    linebuf = NULL;
   }
 
   if (xsize*ysize > bufX*bufY) {
