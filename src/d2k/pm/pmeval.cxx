@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: pmeval.cxx,v 1.15 2002/01/30 03:55:53 xrayjones Exp $
+//   $Id: pmeval.cxx,v 1.16 2002/07/24 20:13:19 xrayjones Exp $
 //
 // Change history:
 //   $Log: pmeval.cxx,v $
+//   Revision 1.16  2002/07/24 20:13:19  xrayjones
+//   Minor updates
+//
 //   Revision 1.15  2002/01/30 03:55:53  xrayjones
 //   Lots of changes
 //
@@ -295,7 +298,7 @@ int main(int argc, char *argv[]) {
     exit(-1);
   }
 
-  evaluator *ev = NULL;
+  ev = NULL;
   d2kSimulator *sim = 
     d2kSimulator::createD2kSimulatorFromFile(argv[2]);
   if (!sim) {

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dyno.h,v 1.86 2002/03/02 17:31:24 xrayjones Exp $
+//   $Id: dyno.h,v 1.87 2002/07/24 20:13:19 xrayjones Exp $
 //
 // Change history:
 //   $Log: dyno.h,v $
+//   Revision 1.87  2002/07/24 20:13:19  xrayjones
+//   Minor updates
+//
 //   Revision 1.86  2002/03/02 17:31:24  xrayjones
 //   Fixing impulse stuff for featherstone dynamics
 //
@@ -989,10 +992,10 @@ public:
   /// returns the torque of the indicated DOF, taken from mech->T
   inline double torque(int jdim) const;
 
-  /// returns the torque of the indicated DOF, taken from mech->T
+  /// returns the acc of the indicated DOF, taken from mech->systemAcc
   inline double &acc(int jdim);
 
-  /// returns the torque of the indicated DOF, taken from mech->T
+  /// returns the acc of the indicated DOF, taken from mech->systemAcc
   inline double acc(int jdim) const;
 
   /// copies vel to prevVel, enabling checking for zero crossings
