@@ -29,6 +29,10 @@ int recordFrames = 0;
 char animBaseName[80] = "/usr/tmp/dynAnim";
 int newEvComponentSpec = 1;
 
+double gravityX = 0;
+double gravityY = 0;
+double gravityZ = -9.8;
+
 int VPreadParams = 1;
 int VPviewportMapping = 3;
 float VPpositionX = -1.449;

@@ -1182,6 +1182,7 @@ void svTripleMatrixMult::printExpr(void) {
   logPrintf(")");
 }
 
+#if 0
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -2011,3 +2012,4 @@ int svBaseContext::updateFlags(void) {
   return retval;
 }
 
+#endif

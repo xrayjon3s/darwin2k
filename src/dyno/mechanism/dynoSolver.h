@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Dyno - dynamic simulation
 // Copyright (C) 2000 P. Chris Leger
@@ -18,7 +18,9 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+
+/*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
 #ifndef INCsolver_hxx
 #define INCsolver_hxx
@@ -44,6 +46,10 @@ protected:
   int useDynamics;
   int stateSize;
 
+  virtual int init(dynamicSystem *ds);
+  virtual int cleanup(void);
+  virtual int updateStateSize(void); 
+
 public:
   /// the next time dynamicSystem::checkTimers will be called
   double nextTimerUpdate;
@@ -51,52 +57,66 @@ public:
   /// the current simulation time
   double currentTime;
 
+  /// indicates whether violations are currently being ignored
   int ignoreViolations;
+  
+  /// the upper bound on time stepsizes used by the solver
   double maxDt;
+
+  /// the lower bound on time stepsizes used by the solver
   double minDt;
+
+  /// the acceptable level of error for adaptive stepsizing
   double tol;
+
+  /// the size of the last time step
   double lastDt;
 
+  /// number of times dynamicSystem::computeAccelerationFromTorque was called
   int numDynamicSteps;
+
+  /// total number of steps
   int numTotalSteps;
-  int numControllerCmds;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(dynoSolver);
   DECLARE_PARENT_CLASS(synObject);
 
   virtual ~dynoSolver(void) {}
 
-  virtual int init(dynamicSystem *ds);
-  virtual int cleanup(void);
+  /// reads parameter from the parser's current context
   virtual int readParams(paramParser *parser);
-  virtual int updateStateSize(void); 
 
+  /// resets the simulation time and related variables
   virtual int reset(void) {
     currentTime = 0;
     nextTimerUpdate = -1;
     lastDt = maxDt/10;
     return 1;
   }
-  virtual int setState(vector &NewState, int &violated);
 
-  // note: expects current state in origState, puts new state in newState
-  virtual int stepForward(double &dt, int &restart, int &violated) = 0;
-
+  /// returns the order of the integration method (i.e. 4 for runge-kutta 4)
   virtual int order(void) const = 0;
-  virtual double adaptiveStep(double dt, int *error = 0);
-  virtual double findLegalTimeStep(double tooBigDt, int &violated);
 
-  int computeDerivative(vector &state, vector &deriv, double dt, 
-			int &appliedImpulse);
+  /** takes a step of size dt using adaptive stepsizing.  If error is
+   * non-NULL, its contents will be set to 1 if any error occurs. */
+  virtual double adaptiveStep(double dt, int *error = 0);
 
   void printNumSteps(FILE *fp) const {
     fprintf(fp, "%s statistics:\n", className());
     fprintf(fp, "totalSteps:         %d\n", numTotalSteps);
     fprintf(fp, "dynamicSteps:       %d (%3.1f %%)\n", numDynamicSteps,
 	    (100.0*numDynamicSteps)/numTotalSteps);
-    fprintf(fp, "controllerCommands: %d (%3.1f %%)\n", numControllerCmds,
-	    (100.0*numControllerCmds)/numTotalSteps);
   }
+
+protected:
+  // note: expects current state in origState, puts new state in newState
+  virtual int stepForward(double &dt, int &restart, int &violated) = 0;
+
+  virtual int setState(vector &NewState, int &violated);
+  int computeDerivative(vector &state, vector &deriv, double dt, 
+			int &appliedImpulse);
+  virtual double findLegalTimeStep(double tooBigDt, int &violated);
+
 };
 
 class midpoint : public dynoSolver {
@@ -117,6 +137,7 @@ public:
   virtual int order(void) const { return 1; }
 };
 
+/// a fourth-order dynoSolver using the Runge-Kutta 4 algorithm
 class rungeKutta4 : public dynoSolver {
 public:
   vector k1, k2, k3, k4, k1save;
@@ -124,14 +145,7 @@ public:
   MAKE_COVER_FUNCTIONS(rungeKutta4);
   DECLARE_PARENT_CLASS(dynoSolver);
 
-  ////////////////////////////////////////	
-  // functions from evComponent
-  ////////////////////////////////////////	
   virtual int init(dynamicSystem *ds);
-
-  ////////////////////////////////////////	
-  // functions from dynoSolver
-  ////////////////////////////////////////	
   virtual int stepForward(double &dt, int &restart, int &violated);
   virtual int order(void) const { return 4; }
   virtual int updateStateSize(void); 

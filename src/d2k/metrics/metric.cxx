@@ -527,7 +527,7 @@ void powerMetric::evaluate(evaluator *ev) {
 //
 //////////////////////////////////////////////////////////////////////
 void stabilityMetric::evaluate(evaluator *ev) {
-  addVal(ev->cfg->computeEnergyStability(ev->ds->gravity), 
+  addVal(ev->cfg->computeEnergyStability(ev->gravity), 
 	 ev->ds->currentTime());
 }
 

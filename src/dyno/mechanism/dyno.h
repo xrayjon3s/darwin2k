@@ -1876,10 +1876,16 @@ protected:
 //
 //######################################################################
 /** base class for objects that must get updated at every simulation time step.
- * If a dynamicSystem is supplied to the constructor, then the dynoComponent 
- * is automatically added to the dynamic system and will be deleted when
- * the dynamicSystem is deleted. */
+ * A dynamicSystem must be supplied to the constructor, and the dynoComponent
+ * will be automatically deleted by the dynamicSystem when the dynamicSystem
+ * is deleted.  To enforce this, the destructor is a protected method, so
+ * dynoComponents cannot be created except by the new operator. */
 class dynoComponent : public synObject {
+  friend dynamicSystem;
+protected:
+  ~dynoComponent(void) {
+    if (ds) ds->removeComponent(this);
+  }
 public:
   /// the dynamic
   dynamicSystem *ds;
@@ -1892,11 +1898,10 @@ public:
   dynoComponent(dynamicSystem *DS) {
     ds = DS;
     if (ds) ds->addComponent(this);
-  }
-
-  /// destructor
-  ~dynoComponent(void) {
-    if (ds) ds->removeComponent(this);
+    else {
+      logError("dynoComponent::dynoComponent");
+      logPrintf("  ds is NULL.\n");
+    }
   }
 
   /** a virtual method called after every simulation time step.  Derived
@@ -1920,8 +1925,20 @@ public:
 //######################################################################
 /** an object that gets called periodically during simulation.  The dynoTimer
  * allows periodic events to be triggered, such as updating a controller's
- * torque commands.  */
+ * torque commands.  
+ * A dynamicSystem must be supplied to the constructor, and the dynoTimer
+ * will be automatically deleted by the dynamicSystem when the dynamicSystem
+ * is deleted.  To enforce this, the destructor is a protected method, so
+ * dynoTimers cannot be created except by the new operator. */
 class dynoTimer : public synObject {
+  friend dynamicSystem;
+protected:
+  /** destructor.  This method removes the timer from the dynamic system
+   * if necessary */
+  virtual ~dynoTimer(void) {
+    if (ds) ds->removeTimer(this);
+  }
+
 public:
   /** actions to be taken after the current timer update
    * <ul>
@@ -1966,12 +1983,10 @@ public:
 	    void *UserData) {
     ds = Ds;  cb = CB;  dt = Dt;  userData = UserData;  active = 1;
     if (ds) ds->addTimer(this);
-  }
-
-  /** destructor.  This method removes the timer from the dynamic system
-   * if necessary */
-  virtual ~dynoTimer(void) {
-    if (ds) ds->removeTimer(this);
+    else {
+      logError("dynoTimer::dynoTimer");
+      logPrintf("  a NULL pointer was given for the dynamicSystem.\n");
+    }
   }
 
   /** this method is called by the dynamicSystem at the time specified

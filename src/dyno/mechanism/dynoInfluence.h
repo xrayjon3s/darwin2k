@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // dyno - dynamic simulation for rigid bodies
 // Copyright (C) 2000 P. Chris Leger
@@ -18,16 +18,16 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 /*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
 #ifndef INCdynoInfluence_h
 #define INCdynoInfluence_h
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 // influence
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 /** 
  * influence - an abstract base class for objects that apply forces/torques
@@ -38,12 +38,24 @@
  * that should be supplied by derived classes, and is called by 
  * dynamicSystem::computeAccelerationFromTorque each time step, after
  * the force accumulators (i.e. mech->T and link::Fext/Next) have been
- * zeroed.
+ * zeroed. <p>
+ * A dynamicSystem must be supplied to the constructor, and the influence
+ * will be automatically deleted by the dynamicSystem when the dynamicSystem
+ * is deleted.  To enforce this, the destructor is a protected method, so
+ * influences cannot be created except by the new operator. 
  */
 class influence : public synObject {
+  friend dynamicSystem;
+
 protected:
   /// protected constructor.  ds gets set by dynamicSystem::addInfluence
   influence(void) { ds = NULL; active = 1; }
+
+  /// destructor
+  ~influence(void) {
+    if (ds) ds->removeInfluence(this);
+    ds = NULL;
+  }
 
 public:
   /// the dynamic system to which the influence belongs
@@ -55,12 +67,6 @@ public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(influence);
   DECLARE_PARENT_CLASS(synObject);
   
-  /// destructor
-  ~influence(void) {
-    if (ds) ds->removeInfluence(this);
-    ds = NULL;
-  }
-
   /// applies forces/torques to mechanism(s); should be supplied by subclasses
   virtual int apply(void) = 0;
 };

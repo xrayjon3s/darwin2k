@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
@@ -18,7 +18,10 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+
+
+/*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
 #ifndef INCsvals_h
 #define INCsvals_h
@@ -31,14 +34,66 @@ class triple;
 class matrix;
 class ptrList;
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // svAtom
 //
 // notes: flags[] and each svAtom's values should be initialized to zero.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
+/** The base class for s-vals.  S-vals, short for "separated values",
+ * are a simple symbolic representation for dynamic equations.  
+ * You will most likely be using s-vals when creating new joint or constraint
+ * types; otherwise, you can ignore them.<p>
+ * One of the key steps in dynamic simulation is to compute the 
+ * acceleration of a mechanism's degrees of freedom.  To do this, the 
+ * equations can be organized in the form:
+ * <pre>
+   T = M*acc + V
+ </pre>
+ * where T is a torque vector for the mechanism's degrees of freedom, M 
+ * is a symmetric positive definite mass matrix for the mechanism, acc is 
+ * the vector of accelerations for each degree of freedom, and V is a 
+ * vector containing all terms that do not depend on joint accelerations.
+ * s-vals allow M and V to be computed by keeping the multipliers for
+ * each DOF acceleration variable separate.  Put another way, an s-val is
+ * a linear combination of joint acceleration variables plus a constant
+ * term.  The important things to keep in mind are: <ul>
+ * <li> in C++, s-val arithmetic looks pretty similar to normal arithmetic 
+ * due to the use of operator overloading
+ * <li> The coefficients for the sval for the i'th DOF's torque equation
+ * for the i'th row of M and the i'th entry in V
+ * </ul>
+ * In practice, you only need to worry about the first of these two
+ * points since the latter is taken care of by dyno.  As mentioned earlier,
+ * you will normally not need to know anything about s-vals unless you're
+ * creating new joint or constraint types.  For the case of joints, 
+ * you need to create an equation (using s-vals) that describes the
+ * torque required to cause a given acceleration of the joint.  For 
+ * constraints, you need to create an equation that describes the 
+ * acceleration of the constraint as a function of the mechanism's
+ * joint accelerations.  It's best to look at joint::createEquations()
+ * and constraint::createConstraintEquations() for examples of s-val
+ * use.  There are, however, some important rules for s-val equations that
+ * should be mentioned here: <ul>
+ * <li> You can only create s-vals with the new operator.  This is required
+ * for reference counting, since a single s-val is often part of
+ * many expressions and must only be freed once no other s-vals reference
+ * it.
+ * <li> There are no s-val operators that result in a multiplication of
+ * acceleration variables.  The reason for this is simple: in the dynamics
+ * equations there are never products of acceleration variables, so 
+ * there should never be a case where acceleration variables get multiplied
+ * in an s-val equation.  
+ * <li> When allocating an s-val, you may need to supply the size of the
+ * s-val; this is mostly easily had by just accessing an existing s-val's
+ * 'n' member.
+ * </ul>
+ * <p>
+ * There are a number of arithmetic operators overloaded for s-vals; they 
+ * are defined in dynoSvOps.h. 
+ */
 class svAtom {
   friend svTripleResult;
 protected:
@@ -161,11 +216,12 @@ inline void printDirty2(svAtom *s) {
 
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // svScalar
 //   
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+/// a base class for scalar s-vals
 class svScalar : public svAtom {
 protected:
   ~svScalar(void);
@@ -192,11 +248,12 @@ public:
   }
 };
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // svTriple
 //   
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+/// a base class for triple (3-element vector) s-vals
 class svTriple : public svAtom {
 protected:
   ~svTriple(void);
@@ -226,7 +283,8 @@ public:
 
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+/// a base class for arithmetic opertors resulting in svScalars
 class svScalarOp : public svScalar {
 public:
   svAtom *s;
@@ -284,7 +342,8 @@ protected:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+/// a base class for arithmetic opertors resulting in svTriples
 class svTripleOp : public svTriple {
 public:
   svAtom *s;   // child expr
@@ -339,7 +398,8 @@ protected:
   }
 };
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+/// stores results from svScalarOps
 class svScalarResult : public svScalarOp {
 public:
   svScalarResult(int N = 0) : svScalarOp(0) {
@@ -395,7 +455,10 @@ public:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+/** stores results from svTripleOps.  svTripleResults can also
+ * compute the sum of multiple s-vals by using the += and -= 
+ * operators */
 class svTripleResult : public svTripleOp {
 protected:
   ~svTripleResult(void);
@@ -432,7 +495,8 @@ public:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+/// adds an svScalar and a double
 class svScalarAddition : public svScalarOp {
 public:
   double *d;
@@ -468,7 +532,8 @@ public:
   }
 };
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+/// adds two svScalars
 class svScalarAddition2 : public svScalarOp {
 protected:
   ~svScalarAddition2(void) { 
@@ -525,7 +590,8 @@ public:
   }
 };
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+/// multiplies an svScalar by a double
 class svScalarMultiplication : public svScalarOp {
 public:
   double *d;
@@ -539,7 +605,8 @@ public:
   virtual void printExpr(void);
 };
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+/// takes the dot product of an svTriple and a triple
 class svDotProduct : public svScalarOp {
 public:
   triple *t;
@@ -553,7 +620,8 @@ public:
   virtual void printExpr(void);
 };
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+/// multiplies an svTriple by a double
 class svMultOp1 : public svTripleOp {
 public:
   double *d;
@@ -566,7 +634,8 @@ public:
   virtual void printExpr(void);
 };
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+/// multiplies a triple by an svScalar
 class svMultOp2 : public svTripleOp {
 public:
   triple *t;
@@ -579,7 +648,8 @@ public:
   virtual void printExpr(void);
 };
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+/// divides an svTriple by a double
 class svDivOp : public svTripleOp {
 public:
   double *d;
@@ -592,9 +662,10 @@ public:
   virtual void printExpr(void);
 };
 
-typedef enum {SV_ADD, SV_SUB, SV_REV_SUB, SV_CP, SV_REV_CP } svOpEnum;
+enum svOpEnum {SV_ADD, SV_SUB, SV_REV_SUB, SV_CP, SV_REV_CP };
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+/// base class for operators that have on svTriple and one triple as arguments
 class svTripleBinOp : public svTripleOp {
 public:
   triple *t;
@@ -605,6 +676,7 @@ public:
   }
 };
 
+/// computes the cross product of one svTriple and one triple
 class svTripleCP : public svTripleBinOp {
 public:
 
@@ -614,6 +686,7 @@ public:
   virtual void printExpr(void);
 };
 
+/// computes the left-handed cross product of one svTriple and one triple
 class svTripleRevCP : public svTripleBinOp {
 public:
 
@@ -623,6 +696,7 @@ public:
   virtual void printExpr(void);
 };
 
+/// adds one svTriple to one triple
 class svTripleAdd : public svTripleBinOp {
 public:
 
@@ -639,6 +713,7 @@ public:
   }
 };
 
+/// subtracts one triple from one svTriple
 class svTripleSub : public svTripleBinOp {
 public:
 
@@ -655,6 +730,7 @@ public:
   }
 };
 
+/// subtracts one svTriple from one triple
 class svTripleRevSub : public svTripleBinOp {
 public:
 
@@ -671,7 +747,9 @@ public:
   }
 };
 
-//////////////////////////////////////////////////////////////////////
+
+//######################################################################
+/// computes the sum or difference of two s-vals
 class svTripleBinOp2 : public svTripleOp {
 protected:
   ~svTripleBinOp2(void) { 
@@ -730,7 +808,8 @@ public:
   }
 };
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
+/// multiplies a 3x3 matrix by an svTriple
 class svTripleMatrixMult : public svTripleOp {
 public:
   matrix *m;
@@ -744,7 +823,8 @@ public:
   virtual void printExpr(void);
 };
 
-//////////////////////////////////////////////////////////////////////
+#if 0
+//######################################################################
 //
 //  svContext
 //
@@ -752,7 +832,7 @@ public:
 //  joint i is before link i+1 in the chain (i.e. link 0 is the base,
 //  then joint 0, then link i+1...)
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 class svContext {
 public:
   int nj;
@@ -841,6 +921,7 @@ public:
   void resize(int newSize);
   int updateFlags(void);
 };
+#endif
 
 #endif /* INCsvals_h */
 

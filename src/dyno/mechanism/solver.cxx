@@ -99,7 +99,6 @@ dynoSolver::dynoSolver(void) {
   currentTime = 0;
   numDynamicSteps = 0;
   numTotalSteps = 0;
-  numControllerCmds = 0;
   ignoreViolations = 0;
   useOldDeriv = 0;
   ds = NULL;
@@ -121,7 +120,6 @@ int dynoSolver::init(dynamicSystem *DS) {
   currentTime = 0;
   numDynamicSteps = 0;
   numTotalSteps = 0;
-  numControllerCmds = 0;
 
   newState = &state1;
   origState = &state2;
