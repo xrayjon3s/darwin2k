@@ -67,7 +67,7 @@ int dynamicSystem::countDOFs(void) {
   stateSize = 0;
 
   for (i = 0; i < parentMechs->n; i++) {
-    mechanism *m = getMechanism(i);
+    mechanism *m = getMech(i);
     if (!m->countDOFs()) {
       logError("dynamicSystem::countDOFs");
       logPrintf("  countDOFs failed for parent mechanism %d\n", i);

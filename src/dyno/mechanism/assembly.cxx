@@ -99,7 +99,7 @@ void connectChildren(part *p) {
   part *p2;
 
   for (j = 0; j < p->connectors->n; j++) {
-    c = getConnector(p->connectors, j);
+    c = p->getConnector(j);
     if (!c->used() || c->wasProcessed() || 
 	c->getConnection()->isJoint()) {
       continue;

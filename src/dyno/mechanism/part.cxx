@@ -67,7 +67,7 @@ part::~part(void) {
 
 
   for (i = 0; i < children->n; i++) {
-    getPart(children, i)->parent = NULL;
+    getChild(i)->parent = NULL;
   }
 
   if (mpolyList) {

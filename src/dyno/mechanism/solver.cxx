@@ -23,16 +23,12 @@
 #include <dynoLocal.h>  
 #pragma hdrstop
 #include <dynoSolver.h>
+#include <paramParser.h>
 
-DEFINE_CLASS_ID(DEsolver);
+DEFINE_CLASS_ID(dynoSolver);
 DEFINE_CLASS_ID(euler);
 DEFINE_CLASS_ID(midpoint);
 DEFINE_CLASS_ID(rungeKutta4);
-DEFINE_CLASS_ID(controller);
-
-#define USE_LINK_CENTERS 1
-#define DISTANCE_ERROR 1
-
 
 int USE_OLD_DERIV = 1;
 
@@ -42,17 +38,29 @@ int USE_OLD_DERIV = 1;
 //
 //////////////////////////////////////////////////////////////////////
 
-static void getBodyVector(mechanism *mech, vector &errorVec,
-			  int offset) {
-  int i, offset = 0;
+static void getBodyVector(dynamicSystem *ds, vector &errorVec) {
+  int i, j = 0;
 
-  errorVec.resize(mech->numLinks());
+  if (errorVec.size() <= 0) {
+    // first time; need to compute size
+    int vectorSize = 0;
+    
+    for (i = 0; i < ds->numMechs(); i++) {
+      mechanism *mech = ds->getMech(i);
+      vectorSize += 3*mech->numLinks();
+    }
+    errorVec.resize(vectorSize);
+  }
 
-  for (i = 0; i < mech->links->n; i++) {
-    link *l = mech->getLink(i);
-    errorVec(offset++) = l->x(0);
-    errorVec(offset++) = l->x(1);
-    errorVec(offset++) = l->x(2);
+  for (i = 0; i < ds->numMechs(); i++) {
+    mechanism *mech = ds->getMech(i);
+
+    for (i = 0; i < mech->numLinks(); i++) {
+      link *l = mech->getLink(i);
+      errorVec(j++) = l->x(0);
+      errorVec(j++) = l->x(1);
+      errorVec(j++) = l->x(2);
+    }
   }
 }
 
@@ -73,33 +81,26 @@ static double computeError(vector &errorVec1, vector &errorVec2) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// DEsolver methods
+// dynoSolver methods
 //
 //////////////////////////////////////////////////////////////////////
-int DEsolver::dsInit(dynamicSystem *ds) {
-  if (controllerLabel) {
-    ctrl = (controller *)(ds->getEvComponentByLabel(controllerLabel));
-    if (!ctrl) {
-      if (verboseLevel >= SO_ERRORS) {
-	logError("DEsolver::evInit");
-	logPrintf("  couldn't find evComponent named %s\n", controllerLabel);
-      }
-      return 0;
-    }
-  }
-  return 1;
-}
 
-int DEsolver::init(configuration *Cfg) {
-  cfg = Cfg;
-  if (!stateSize || stateSize != cfg->stateSize) {
+//////////////////////////////////////////////////////////////////////
+//
+// int dynoSolver::init(dynamicSystem *ds)
+//
+//////////////////////////////////////////////////////////////////////
+int dynoSolver::init(dynamicSystem *DS) {
+  ds = DS;
+
+  if (!stateSize || stateSize != ds->stateSize) {
     if (stateSize) {
       delete newState; 
       delete stateDot;
       delete origState;
       delete tempState;
     }
-    stateSize = cfg->stateSize;
+    stateSize = ds->stateSize;
     newState = new vector(stateSize*2);
     stateDot = new vector(stateSize*2);
     origState = new vector(stateSize*2);
@@ -107,17 +108,16 @@ int DEsolver::init(configuration *Cfg) {
   }
 
   lastDt = maxDt/10.0;
-  lastControllerUpdate = -1;
+  lastDSUpdate = -1;
   currentTime = 0;
   numDynamicSteps = 0;
   numTotalSteps = 0;
   numControllerCmds = 0;
-  madeProgress = 2;
 
   return 1;
 }
 
-int DEsolver::cleanup(void) {
+int dynoSolver::cleanup(void) {
   if (stateSize) {
     delete newState; 
     delete stateDot;
@@ -135,18 +135,13 @@ int DEsolver::cleanup(void) {
   return 1;
 }
 
-int DEsolver::readParams(paramParser *p) { 
+int dynoSolver::readParams(paramParser *p) { 
   int retval = 1;
 
   retval &= p->GET_DOUBLE(maxDt);
   retval &= p->GET_DOUBLE(tol);
-  p->QGET_INT(useDynamics);
   p->QGET_DOUBLE(minDt);
   p->QGET_INT(USE_OLD_DERIV);
-  const char *ctrlLabel;
-  if (p->getString("controllerLabel", ctrlLabel, 1)) {
-    controllerLabel = copyString(ctrlLabel);
-  }
 
   lastDt = maxDt/10;
   maxSteps = 100;
@@ -156,60 +151,32 @@ int DEsolver::readParams(paramParser *p) {
   return retval;  
 }
 
-void DEsolver::setController(controller *Ctrl) {
-  if (controllerState) {
-    delete controllerState;
-    controllerState = NULL;
-  }
-
-  ctrl = Ctrl;
-
-  if (ctrl->requiresState()) {
-    controllerState = ctrl->allocState();
-  }
-}
-
 //////////////////////////////////////////////////////////////////////
 //
-// int DEsolver::getControllerCommand(double dt)
+// int dynoSolver::getCommand(double dt)
 //
 //////////////////////////////////////////////////////////////////////
-int DEsolver::getControllerCommand(double dt) {
+int dynoSolver::getCommand(double dt) {
   computeAcc = 0;
 
-  if (useDynamics) {
+  if (ds->useDynamics()) {
     ////////////////////////////////////////
     // dynamic simulation
     ////////////////////////////////////////
 
-    if (ctrl) {
-      computeAcc = ctrl->computeTorqueCommand(currentTime, dt);
-      lastControllerUpdate = currentTime;
-      //logPrintf("c: %g 1.5\n", currentTime);
-      numControllerCmds++;
-    } else {
-      // no controller; zero the torque vector
-      *(cfg->T) = 0;
-      computeAcc = 1;
-    }
+    computeAcc = ds->computeTorqueCommand(currentTime, dt);
+    lastDSUpdate = currentTime;
+    //logPrintf("c: %g 1.5\n", currentTime);
+    numControllerCmds++;
   } else {
 
     ////////////////////////////////////////
     // kinematic simulation
     ////////////////////////////////////////
-    if (!ctrl) {
-      if (verboseLevel >= SO_ERRORS) {
-	logError("DEsolver::getControllerCommand");
-	logPrintf("  no controller specified for %s %s, but using\n",
-	       className(), label);
-	logPrintf("  kinematic simulation.\n");
-	return 0;
-      }
-    }
 
     // get velocity & acceleration cmds from controller
-    ctrl->computeAccelerationCommand(currentTime, dt);
-    lastControllerUpdate = currentTime;
+    ds->computeAccelerationCommand(currentTime, dt);
+    lastDSUpdate = currentTime;
     //logPrintf("c: %g 1.5\n", currentTime);
     numControllerCmds++; 
   }
@@ -218,34 +185,24 @@ int DEsolver::getControllerCommand(double dt) {
 }
 
 
-int DEsolver::setState(vector &NewState, int &violated) {
+int dynoSolver::setState(vector &NewState, int &violated) {
   violated = 0;
 
-  cfg->setState(NewState.elem());
+  ds->setState(NewState.elem());
 
-  if (ev) {
-    if (!ds->update()) {
-      logError("DEsolver::updateState");
-      logPrintf("  evaluator::updateComponents failed.\n");
-      return 0;
-    } 
-    if (violated < 0 && !ignoreViolations) return 1;
-  }
-
-  if (!cfg->updateComponents(violated)) {
-    logError("DEsolver::updateState");
-    logPrintf("  configuration::updateComponents failed.\n");
+  if (!ds->update(violated)) {
+    logError("dynoSolver::updateState");
+    logPrintf("  evaluator::updateComponents failed.\n");
     return 0;
   } 
   if (violated < 0 && !ignoreViolations) return 1;
 
-  if (useDynamics) {
-    cfg->computeDynamics();  // no effect if already updated
-    cfg->useLimits = 0;
+  if (ds->useDynamics()) {
+    ds->computeDynamics();  // no effect if already updated
   } 
   
   if (violated == 0) {
-    violated = cfg->checkViolations();
+    violated = ds->checkViolations();
   }
 
   if (ignoreViolations) {
@@ -282,44 +239,42 @@ int fixNaNs(vector &v) {
 //////////////////////////////////////////////////////////////////////
 //
 //  void solver::computeDerivative(double *deriv) - computes
-//    configuration's state derivative based on commands from
+//    dynamicSystem's state derivative based on commands from
 //    controller, and puts into deriv
 //
 //////////////////////////////////////////////////////////////////////
-int DEsolver::computeDerivative(double *state, double *deriv, double dt, 
+int dynoSolver::computeDerivative(double *state, double *deriv, double dt, 
 				int &restart) {
   restart = 0;
 
   if (computeCommand) {
-    if (!getControllerCommand(dt)) {
+    if (!getCommand(dt)) {
       if (verboseLevel >= SO_ERRORS) {
-	logError("DEsolver::computeDerivative");
-	logPrintf("DEsolver::getControllerCommand() failed\n");
+	logError("dynoSolver::computeDerivative");
+	logPrintf("dynoSolver::getCommand() failed\n");
 	return 0;
       }
     }
   } else computeAcc = 1;
 
-  if (useDynamics) {
+  if (ds->useDynamics()) {
     ////////////////////////////////////////
     // dynamic simulation
     ////////////////////////////////////////
-    if (ctrl && findNaNs(ctrl->Tcmd)) {
-      logError("DEsolver::computeDerivative");
-      logPrintf("  detected NaN in %s's torque command\n",
-		ctrl->label ? ctrl->label : ctrl->className());
-      PRINT_VECTOR(ctrl->Tcmd);
-      fixNaNs(ctrl->Tcmd);
+    if (findNaNs(ds->Tcmd)) {
+      logError("dynoSolver::computeDerivative");
+      logPrintf("  detected NaN in torque command\n");
+      PRINT_VECTOR(ds->Tcmd);
+      fixNaNs(ds->Tcmd);
       computeAcc = 1;
     }
-    if ((ctrl && cfg->limitTorques(ctrl->Tcmd)) || computeAcc) {
+    if (ds->limitTorques(ds->Tcmd) || computeAcc) {
       // need to compute acceleration from applied torques
-      vector *p = cfg->T;
-      if (ctrl) p = &ctrl->Tcmd;
-      if (!cfg->computeAccelerationFromTorque(*p, state, deriv, restart)) { 
+      if (!ds->computeAccelerationFromTorque(ds->Tcmd, state, 
+					     deriv, restart)) { 
 	if (verboseLevel >= SO_ERRORS) {
-	  logError("DEsolver::computeDerivative");
-	  logPrintf("configuration::computeAccelerationFromTorque() failed\n");
+	  logError("dynoSolver::computeDerivative");
+	  logPrintf("dynamicSystem::computeAccelerationFromTorque() failed\n");
 	  return 0;
 	}
       }
@@ -327,9 +282,7 @@ int DEsolver::computeDerivative(double *state, double *deriv, double dt,
     } else {
       // torques will yield desired acceleration, so don't need
       // to use the dynamic equations to compute torque
-      if (ctrl) {
-	cfg->setAccelerationFromCmd(ctrl->accCmd, deriv);
-      } 
+      ds->setAccelerationFromCmd(ds->accCmd, deriv);
     }
   } else {
 
@@ -337,14 +290,14 @@ int DEsolver::computeDerivative(double *state, double *deriv, double dt,
     // kinematic simulation
     ////////////////////////////////////////
 
-    cfg->setAccelerationFromCmd(ctrl->accCmd, deriv);
+    ds->setAccelerationFromCmd(ds->accCmd, deriv);
 #if 0
     // compose vel & acc into deriv
-    bcopy(&(*cfg->vel)(0), deriv, cfg->stateSize*sizeof(double));
-    bcopy(&ctrl->accCmd(0), deriv+stateSize, cfg->stateSize*sizeof(double));
+    bcopy(&(*ds->vel)(0), deriv, ds->stateSize*sizeof(double));
+    bcopy(&ds->accCmd(0), deriv+stateSize, ds->stateSize*sizeof(double));
 
-    // set cfg's acc
-    *cfg->acc = ctrl->accCmd;
+    // set ds's acc
+    *ds->acc = ds->accCmd;
 #endif
   }
 
@@ -353,12 +306,12 @@ int DEsolver::computeDerivative(double *state, double *deriv, double dt,
 
 //////////////////////////////////////////////////////////////////////
 //
-// double DEsolver::findLegalTimeStep(double bigDt, int violated) - 
+// double dynoSolver::findLegalTimeStep(double bigDt, int violated) - 
 //   tries to find a time step that doesn't violate any constraints or 
 //   cause sign changes in velocities 
 //
 //////////////////////////////////////////////////////////////////////
-double DEsolver::findLegalTimeStep(double bigDt, int &violated) {
+double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
   double smallDt = minDt;
   double tempDt;
   int restart;
@@ -387,7 +340,7 @@ double DEsolver::findLegalTimeStep(double bigDt, int &violated) {
       return tempDt;
     }
 
-    if (computeCommand && ctrl->commandUsesDt()) {
+    if (computeCommand && ds->commandUsesDt()) {
       // we're computing a command this time step, and the controller	
       // needs to know dt to compute the command.  thus, we can't
       // use old derivative information, which will change with the
@@ -448,18 +401,17 @@ double DEsolver::findLegalTimeStep(double bigDt, int &violated) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// double DEsolver::adaptiveStep(double dt)
+// double dynoSolver::adaptiveStep(double dt)
 //   tries to step forward by dt, using adaptive stepsizing. returns
 //   the actual time.
 //
 //////////////////////////////////////////////////////////////////////
-double DEsolver::adaptiveStep(double dt) {
+double dynoSolver::adaptiveStep(double dt) {
   double elapsed = 0;
   double ratio, error, smallDt;
   int i;
   int totalSteps = 0; 
-  int currentProgress = 0;
-  double ctrlMaxDt;
+  double dsMaxDt;
   double tr;              // remaining time
   double tcr;             // remaining time til next controller update req'd
   int restart, measureError;
@@ -467,11 +419,9 @@ double DEsolver::adaptiveStep(double dt) {
   int violated = 0;
   int origViolated = 0;
 
-  if (lastControllerUpdate < 0) computeCommand = 1;
+  if (lastDSUpdate < 0) computeCommand = 1;
 
-  currentProgress = ctrl ? 0 : 1;
-
-  origViolated = cfg->checkViolations();
+  origViolated = ds->checkViolations();
 
   while (elapsed < dt && totalSteps < maxSteps) {
     simTime = currentTime;
@@ -491,7 +441,7 @@ double DEsolver::adaptiveStep(double dt) {
     }
 
     useOldDeriv = 0;
-    cfg->getState(&(*origState)(0));
+    ds->getState(&(*origState)(0));
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("T: %.5f  dt: %.5f\n", currentTime, lastDt);
     }
@@ -503,12 +453,11 @@ double DEsolver::adaptiveStep(double dt) {
     }
 
     computeCommand = 0;
-    if (ctrl) {
-      ctrlMaxDt = ctrl->maxDt();
-      tcr = ctrlMaxDt - (currentTime - lastControllerUpdate);
-      if (smallDt > ctrlMaxDt) smallDt = ctrlMaxDt;
-      if (ctrl->updateEveryStep() || smallDt > tcr) computeCommand = 1;
-    }
+    dsMaxDt = ds->maxDt();
+    tcr = dsMaxDt - (currentTime - lastDSUpdate);
+    if (smallDt > dsMaxDt) smallDt = dsMaxDt;
+    if (ds->updateEveryStep || smallDt > tcr) computeCommand = 1;
+
     lastDt = smallDt*2;
 
     /////////////////////////////////////////////////
@@ -518,7 +467,7 @@ double DEsolver::adaptiveStep(double dt) {
     /////////////////////////////////////////////////
     if (!stepForward(lastDt, restart, violated)) {
       if (verboseLevel >= SO_ERRORS) {
-	logError("DEsolver::adapativeStep");
+	logError("dynoSolver::adapativeStep");
 	logPrintf("%s::stepForward(%g) returned 0.\n",
 		  className(), lastDt);
 	break;
@@ -535,8 +484,7 @@ double DEsolver::adaptiveStep(double dt) {
       lastDt = smallDt*2;
       useOldDeriv = 0;
       if (verboseLevel >= SO_INFO) logPrintf("--restart--\n");
-    }
-    else getBodyVector(cfg, errorVec1);
+    } else getBodyVector(ds, errorVec1);
 
     if (verboseLevel >= SO_ULTRASPEW) logPrintf("  small step\n");
     if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(*newState);
@@ -548,7 +496,7 @@ double DEsolver::adaptiveStep(double dt) {
     //
     ///////////////////////////////////////////////
 
-    if (computeCommand && ctrl->commandUsesDt()) {
+    if (computeCommand && ds->commandUsesDt()) {
       // we're computing a command this time step, and the controller	
       // needs to know dt to compute the command.  thus, we can't
       // use old derivative information, which will change with the
@@ -580,22 +528,19 @@ double DEsolver::adaptiveStep(double dt) {
     useOldDeriv = 0;
     origViolated = violated;
 
-    if (ctrl) currentProgress += ctrl->madeProgress(currentTime);
     if (restart) measureError = 0;
-    if (useDynamics) {
-      cfg->saveConstraintForces();
+    if (ds->useDynamics()) {
+      ds->saveConstraintForces();
     }
 
     if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(*newState);
     ////////////////////////////////////////
     // see if a new command is needed
     ////////////////////////////////////////
-    if (ctrl) {
-      tcr = ctrlMaxDt - (currentTime - lastControllerUpdate);
-      if (smallDt > ctrlMaxDt) smallDt = ctrlMaxDt;
-      if (ctrl->updateEveryStep() || smallDt > tcr) computeCommand = 1;
-      else computeCommand = 0;
-    }
+    tcr = dsMaxDt - (currentTime - lastDSUpdate);
+    if (smallDt > dsMaxDt) smallDt = dsMaxDt;
+    if (ds->updateEveryStep || smallDt > tcr) computeCommand = 1;
+    else computeCommand = 0;
 
     ///////////////////////////////////////////
     //
@@ -627,18 +572,17 @@ double DEsolver::adaptiveStep(double dt) {
     if (restart) {
       measureError = 0;
       if (verboseLevel >= SO_DEBUG) logPrintf("--restart--\n");
-    } else getBodyVector(cfg, errorVec2);
+    } else getBodyVector(ds, errorVec2);
     if (verboseLevel >= SO_ULTRASPEW) PRINT_VECTOR(*newState);
 
     currentTime += smallDt;
     elapsed += smallDt;
 
   updateStatus:
-    if (useDynamics) cfg->saveConstraintForces();
-    if (ctrl) currentProgress += ctrl->madeProgress(currentTime);
+    if (ds->useDynamics()) ds->saveConstraintForces();
 
     if (measureError) {
-      error = computeError(cfg, errorVec1, errorVec2);
+      error = computeError(errorVec1, errorVec2);
       if (error < tol * 0.001) error = tol * 0.001; 
       error = error/(pow(2, order())-1);
 
@@ -656,12 +600,6 @@ double DEsolver::adaptiveStep(double dt) {
     }
     totalSteps++;
     numTotalSteps++;
-  }
-
-  if (currentProgress) {
-    madeProgress = 2;
-  } else {
-    madeProgress--;
   }
 
   return elapsed;
@@ -723,10 +661,10 @@ int midpoint::stepForward(double &dt, int &restart, int &violated) {
 //
 //////////////////////////////////////////////////////////////////////
 
-int rungeKutta4::init(configuration *Cfg) {
+int rungeKutta4::init(dynamicSystem *Ds) {
   int retval = 1;
 
-  retval = DEsolver::init(Cfg);
+  retval = dynoSolver::init(Ds);
 
   k1.resize(stateSize*2);
   k2.resize(stateSize*2);
@@ -896,6 +834,7 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
   return 1;
 }
 
+#if 0
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -932,4 +871,6 @@ int dynoController::readParams(paramParser *parser) {
   }
   return 1;
 }
+
+#endif
 

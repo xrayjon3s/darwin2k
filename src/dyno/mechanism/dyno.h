@@ -36,6 +36,7 @@
 #define DYNO_DEBUG 1
 
 class dynamicSystem;
+class dynoSolver;
 class constraintSolver;
 class constraint;
 class bconstraint;
@@ -266,6 +267,9 @@ public:
     return NULL;
   }
 
+  int numChildren(void) const { return children->n; }
+  part *getChild(int i) { return (part *)(children->list[i]); }
+
   //////////////////////////////
   // normal mpoly functions
   //////////////////////////////
@@ -326,6 +330,7 @@ public:
   }
   inline triple convertToWorldCoords(const triple &partCoord);
   quaternion convertToLinkCoords(quaternion &partQ);
+
 };
 
 
@@ -611,7 +616,6 @@ protected:
   ptrList *bconstraints;
   ptrList *uconstraints;
 
-
 public:
   typedef enum { FIXED_BASE, PLANAR_BASE, FREE_BASE } baseMotionType;
 
@@ -731,16 +735,40 @@ protected:
 //
 //////////////////////////////////////////////////////////////////////
 class dynamicSystem {
+  friend dynoSolver;
+  friend mechanism;
+  friend constraint;
+  friend constraintSolver;
+
 public:
+  enum systemMode { KINEMATIC, DYNAMIC };
+
+protected:
+  double _maxDt;
+  systemMode mode;
+
+public:
+
   int stateSize;
   int numDOFs;
   int verboseLevel;
+  int updateEveryStep;
+
+  vector Tcmd;
+  vector accCmd;
 
   ptrList *mechs;
   ptrList *parentMechs;
 
+  //////////////////////////////
+  // external interface
+  //////////////////////////////
   dynamicSystem(void);
   ~dynamicSystem(void);
+
+  int setMode(systemMode newMode); // FINISH
+  int getMode(void) { return mode; }
+  int useDynamics(void) { return mode == DYNAMIC; }
 
   int addMechanism(mechanism *mech);
   int removeMechanism(mechanism *mech);
@@ -748,35 +776,63 @@ public:
   int addConstraint(constraint *c);
   int removeConstraint(constraint *c);
 
-  // calls update() for synObjects that need it - maybe just
-  // a hook?
-  int update(void); // FINISH
+  void getState(double *state, int includeVel = 1);
+  int setState(double *state, int includeVel = 1); 
 
+  //////////////////////////////
+  // convenience functions
+  //////////////////////////////
+  int numMechs(void) const { return mechs->n; }
+  int numParents(void) const { return parentMechs->n; }
+  mechanism *getMech(int i) { return (mechanism *)(mechs->list[i]); }
+  mechanism *getParent(int i) { return (mechanism *)(parentMechs->list[i]); }
+
+protected:
+  //////////////////////////////
+  // internal methods
+  //////////////////////////////
+
+  //////////////////////////////
+  // state & equations
+  //////////////////////////////
   int allocateEquations(void);  // FINISH - may not be necessary
   int freeEquations(void);      // FINISH - may not be necessary
   int createEquations(void);            // FINISH
   int evaluateEquations(int onlyConst = 0); // FINISH
   int countDOFs(void);         // FINISH
 
-  void getState(double *state, int includeVel = 1);
-  int setState(double *state, int includeVel = 1); 
   
+  //////////////////////////////
+  // dynamics
+  //////////////////////////////
+  int computeDynamics(void);
   int computeAccelerationFromTorque(vector &Tcmd, double *state,
 				    double *stateDot,
 				    int &appliedImpulse);
-
   void setAccelerationFromCmd(vector &AccCmd, double *stateDot);
   void computeTorques(void);
-
   inline int updateMassInverse(void);
 
   //////////////////////////////
-  // convenience functions
+  // control-related stuff
   //////////////////////////////
-  mechanism *getMechanism(int i) { return (mechanism *)(mechs->list[i]); }
-  mechanism *getParent(int i) { return (mechanism *)(parentMechs->list[i]); }
+
+  double maxDt(void) { return _maxDt; }
+  int commandUsesDt(void); // FINISH
+
+  // calls update() for synObjects that need it - maybe just
+  // a hook?
+  int update(int &violated); // FINISH
+  virtual int computeTorqueCommand(double currentTime, double dt);  // FINISH
+  // FINISH
+  virtual int computeAccelerationCommand(double currentTime, double dt);  
+  virtual int limitTorques(vector &tcmd);  // FINISH
+  virtual int saveConstraintForces(void);  // FINISH
+  virtual int checkViolations(void);  // FINISH
 };
 
+
+
 void computeWorldspaceInertia(matrix &r, matrix &I, matrix &Ibody);
 
 inline triple part::convertToWorldCoords(const triple &partCoord) {
@@ -791,15 +847,6 @@ inline triple connector::computePosition(void) {
 
 int rotateTree(link *m);
 int rotateTree2(link *m);
-
-DECLARE_PTR_LIST(Connector, connector)
-DECLARE_PTR_LIST(Connection, connection)
-DECLARE_PTR_LIST(Part, part)
-DECLARE_PTR_LIST(Mlink, link)
-DECLARE_PTR_LIST(Mechanism, mechanism)
-DECLARE_PTR_LIST(Joint, joint)
-DECLARE_PTR_LIST(Assembly, assembly)
-DECLARE_PTR_LIST(Mpoly, mpoly)
 
 inline int joint::checkSignChanges(void) const {
   for (int i = 0; i < dim(); i++) {
