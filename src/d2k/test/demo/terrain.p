@@ -1,6 +1,10 @@
 char evalType[80] = "d2kSimulator";
 char componentDBFilename[80] = "componentDB";
-int useFeatherstone = 1;
+int useFeatherstone = 0;
+int useFeatherstoneConstraints = 0;
+int addJointLimitConstraints = 0;
+int mechVerboseLevel = 0;
+int dynamicVerboseLevel = 0;
 
 #libraries
 char plugin0[80] = "demo";
@@ -21,9 +25,9 @@ int ticksPerSecond = 1000;
 char solverContext[100] = "rungeKutta4";
 
 #rungeKutta4
-double maxDt = 0.005;
+double maxDt = 0.03;
 double minDt = 1e-5;
-double tol = 1e-5;
+double tol = 1e-3;
 int maxSteps = 20;
 int verboseLevel = 1;
 

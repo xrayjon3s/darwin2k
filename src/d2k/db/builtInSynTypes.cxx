@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: builtInSynTypes.cxx,v 1.23 2002/02/02 06:58:13 xrayjones Exp $
+//   $Id: builtInSynTypes.cxx,v 1.24 2002/03/05 17:13:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: builtInSynTypes.cxx,v $
+//   Revision 1.24  2002/03/05 17:13:10  xrayjones
+//   Misc
+//
 //   Revision 1.23  2002/02/02 06:58:13  xrayjones
 //   *** empty log message ***
 //
@@ -120,6 +123,7 @@ int initializeModuleClasses(void) {
   ADD_DB_TYPE(module, rubberWheel, NULL);
   ADD_DB_TYPE(module, sphericalWheel, NULL);
   ADD_DB_TYPE(module, simpleFoot, NULL);
+  ADD_DB_TYPE(module, rubberFoot, NULL);
 
   return 1;
 }

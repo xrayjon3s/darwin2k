@@ -18,10 +18,13 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-// $Id: constraint.cxx,v 1.69 2002/02/28 02:06:22 xrayjones Exp $
+// $Id: constraint.cxx,v 1.70 2002/03/05 17:13:10 xrayjones Exp $
 //
 // Change History:
 //   $Log: constraint.cxx,v $
+//   Revision 1.70  2002/03/05 17:13:10  xrayjones
+//   Misc
+//
 //   Revision 1.69  2002/02/28 02:06:22  xrayjones
 //   Featherstone fixes
 //
@@ -1887,13 +1890,101 @@ simpleJointConstraint::simpleJointConstraint(joint *J1, joint *J2,
   links.addPtr(j2->l1);
 }
 
+int simpleJointConstraint::setDynamicValues(void) {
+  if (sense > 0) {
+    C(0) = j2->pos(jdim2) - j1->pos(jdim1) - a0;
+    Cdot(0) = j2->vel(jdim2) - j1->vel(jdim1);
+  } else {
+    C(0) = j2->pos(jdim2) + j1->pos(jdim1) - a0;
+    Cdot(0) = j2->vel(jdim2) + j1->vel(jdim1);
+  }
+  return 1;
+}
+
 int simpleJointConstraint::computeLinkJacobian(link *l, matrix &J) {
-  // FIXME
+  double sign;
+  joint *jt;
+
+  if (l == j1->l0 || l == j1->l1) jt = j1;
+  else jt = j2;
+
+  if (sense == 1) {
+    // we want a = ((jt2->l1->vcDot - jt2->l0->vcDot))*jt2->s - 
+    //             ((jt1->l1->vcDot - jt1->l0->vcDot))*jt1->s = 0 
+    if (l == j2->l1 || l == j1->l0) {
+      sign = 1;
+    } else {
+      sign = -1;
+    }
+  } else {
+    // we want a = ((jt2->l1->vcDot - jt2->l0->vcDot))*jt2->s + 
+    //             ((jt1->l1->vcDot - jt1->l0->vcDot))*jt1->s = 0 
+    if (l == j2->l1 || l == j1->l1) {
+      sign = 1;
+    } else {
+      sign = -1;
+    }
+  }
+
+  if (jt->type == joint::REVOLUTE) {
+    J.elem(0) = sign*jt->axis[0](0);
+    J.elem(1) = sign*jt->axis[0](1);
+    J.elem(2) = sign*jt->axis[0](2);
+    J.elem(3) = 0;
+    J.elem(4) = 0;
+    J.elem(5) = 0;
+  } else {
+    J.elem(0) = 0;
+    J.elem(1) = 0;
+    J.elem(2) = 0;
+    J.elem(3) = sign*jt->axis[0](0);
+    J.elem(4) = sign*jt->axis[0](1);
+    J.elem(5) = sign*jt->axis[0](2);
+  }
+
   return 1;
 }
 
 int simpleJointConstraint::computeLinkJacobianT(link *l, matrix &Jt) {
-  // FIXME
+  double sign;
+  joint *jt;
+
+  if (l == j1->l0 || l == j1->l1) jt = j1;
+  else jt = j2;
+
+  if (sense == 1) {
+    // we want a = ((jt2->l1->vcDot - jt2->l0->vcDot))*jt2->s - 
+    //             ((jt1->l1->vcDot - jt1->l0->vcDot))*jt1->s = 0 
+    if (l == j2->l1 || l == j1->l0) {
+      sign = 1;
+    } else {
+      sign = -1;
+    }
+  } else {
+    // we want a = ((jt2->l1->vcDot - jt2->l0->vcDot))*jt2->s + 
+    //             ((jt1->l1->vcDot - jt1->l0->vcDot))*jt1->s = 0 
+    if (l == j2->l1 || l == j1->l1) {
+      sign = 1;
+    } else {
+      sign = -1;
+    }
+  }
+  if (jt->type == joint::REVOLUTE) {
+    Jt.elem(0) = 0;
+    Jt.elem(1) = 0;
+    Jt.elem(2) = 0;
+    Jt.elem(3) = sign*jt->axis[0](0);
+    Jt.elem(4) = sign*jt->axis[0](1);
+    Jt.elem(5) = sign*jt->axis[0](2);
+  } else {
+    Jt.elem(0) = sign*jt->axis[0](0);
+    Jt.elem(1) = sign*jt->axis[0](1);
+    Jt.elem(2) = sign*jt->axis[0](2);
+    Jt.elem(3) = 0;
+    Jt.elem(4) = 0;
+    Jt.elem(5) = 0;
+  }
+
   return 1;
 }
 
@@ -1922,14 +2013,6 @@ void simpleJointConstraint::print(int printVal) {
 }
 
 int simpleJointConstraint::eval(int onlyConst) {
-  if (sense > 0) {
-    C(0) = j2->pos(jdim2) - j1->pos(jdim1) - a0;
-    Cdot(0) = j2->vel(jdim2) - j1->vel(jdim1);
-  } else {
-    C(0) = j2->pos(jdim2) + j1->pos(jdim1) - a0;
-    Cdot(0) = j2->vel(jdim2) + j1->vel(jdim1);
-  }
-
   // rather than bother with an s-val, we can compute the coefficients
   // directly
   coef(gindex2+1) = 1;

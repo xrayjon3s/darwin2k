@@ -4,6 +4,8 @@ Priority:
 - fix payload stuff
 - more dynamic lib docs
 - Complete featherstone stuff:
+  - handle constant terms in accel equations
+  - handle locked joints
   - write constraint jacobian functions
   - merge setDynamicValues code
   - multi-mechanism stuff

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: locomotion.cxx,v 1.51 2002/02/05 02:56:10 xrayjones Exp $
+//   $Id: locomotion.cxx,v 1.52 2002/03/05 17:13:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: locomotion.cxx,v $
+//   Revision 1.52  2002/03/05 17:13:10  xrayjones
+//   Misc
+//
 //   Revision 1.51  2002/02/05 02:56:10  xrayjones
 //   Fixed moonPatrol demos
 //
@@ -54,6 +57,7 @@ DEFINE_CLASS_ID(locomotorModule);
 DEFINE_CLASS_ID(wheelModule);
 DEFINE_CLASS_ID(footModule);
 DEFINE_CLASS_ID(simpleFoot);
+DEFINE_CLASS_ID(rubberFoot);
 DEFINE_CLASS_ID(simpleWheel);
 DEFINE_CLASS_ID(rubberWheel);
 DEFINE_CLASS_ID(sphericalWheel);
@@ -591,11 +595,11 @@ int simpleFoot::createGeometry(module::handedness which) {
 
   as = new assembly;
   part *p = new part;
-  mpoly *footPad = makeRegularPrism(8, t, d/2, 2700, G_BLACK);
-  ptrList *tubeList = makeRegularHollowPrism(8, l-t, d/2, t, 2700, 
+  mpoly *footPad = makeRegularPrism(4, t, d/2, 2700, G_BLACK);
+  ptrList *tubeList = makeRegularHollowPrism(4, l-t, d/2, t, 2700, 
 					     G_PURPLE1);
   
-  mpoly *lowDetailTube = makeRegularPrism(lowDetailTubeNumSides, 
+  mpoly *lowDetailTube = makeRegularPrism(4,
 					  l, d/2, 2700, G_PURPLE1);
   transformPolyListCoords(tubeList, triple(0, 0, t), quaternion(0));
   as->addPart(p);
@@ -616,6 +620,31 @@ int simpleFoot::createGeometry(module::handedness which) {
   x = 0;
 
   return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////
+//
+// rubberFoot methods
+//
+//////////////////////////////////////////////////////////////////////
+paramSpec * rubberFoot::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "length",    "foot length (m)",    0.5, NULL, NULL, NULL },
+    { "diameter",  "tube diameter (m)",  0.5, NULL, NULL, NULL },
+    { "thickness", "tube thickness (m)", 0.1, NULL, NULL, NULL },
+    { "stiffness", "contact stiffness (N/m)", 1000, NULL, NULL, NULL },
+    { "damping", "contact damping coefficient (N*s/m)", 50, 
+      NULL, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL, NULL }
+  };
+  return specs;
+}
+
+int rubberFoot::createGeometry(module::handedness which) {
+  kp = getParam(3)->val;
+  kv = getParam(4)->val;
+  return simpleFoot::createGeometry(which);
 }
 
 

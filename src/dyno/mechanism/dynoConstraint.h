@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoConstraint.h,v 1.48 2002/03/02 21:53:09 xrayjones Exp $
+//   $Id: dynoConstraint.h,v 1.49 2002/03/05 17:13:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoConstraint.h,v $
+//   Revision 1.49  2002/03/05 17:13:10  xrayjones
+//   Misc
+//
 //   Revision 1.48  2002/03/02 21:53:09  xrayjones
 //   Fixing more featherstone bugs
 //
@@ -846,7 +849,7 @@ public:
 
   // no svals for this constraint, so these methods are trivial
   inline int deleteConstraintEquations(void) { return 1; }
-  inline int setDynamicValues(void) { return 1; }
+  int setDynamicValues(void);
   inline int setDirtyFlags(void) { jdirty = 1; return 1; }
   inline int updateFlags(void) { return 1; }
   int resize(int newSize);

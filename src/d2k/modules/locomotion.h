@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: locomotion.h,v 1.33 2002/02/05 02:56:10 xrayjones Exp $
+//   $Id: locomotion.h,v 1.34 2002/03/05 17:13:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: locomotion.h,v $
+//   Revision 1.34  2002/03/05 17:13:10  xrayjones
+//   Misc
+//
 //   Revision 1.33  2002/02/05 02:56:10  xrayjones
 //   Fixed moonPatrol demos
 //
@@ -221,6 +224,27 @@ public:
   virtual int numConnectors(void) const { return 1; }
   virtual connectorSpec * getConnectorSpec(void) const;
   virtual int requiresContext(void) const { return 0; }
+  virtual int createGeometry(module::handedness which);
+};
+
+/** a simple cylindrical foot. 
+ * parameters:
+ * <ul>
+ * <li> 0 - length
+ * <li> 1 - tube diameter
+ * <li> 2 - tube wall thickness
+ * <li> 3 - stiffness (kp)
+ * <li> 4 - damping (kv)
+ * </ul>
+ */
+class rubberFoot : public simpleFoot {
+public:
+  MAKE_COVER_FUNCTIONS(rubberFoot);
+  DECLARE_PARENT_CLASS(simpleFoot);
+
+  virtual int isCompliant(void) { return 1; }
+  virtual int numParams(void) const { return 5; }
+  virtual paramSpec * getParamSpec(void) const;
   virtual int createGeometry(module::handedness which);
 };
 

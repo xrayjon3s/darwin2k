@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: mechanism.cxx,v 1.89 2002/03/05 04:03:22 xrayjones Exp $
+//   $Id: mechanism.cxx,v 1.90 2002/03/05 17:13:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: mechanism.cxx,v $
+//   Revision 1.90  2002/03/05 17:13:10  xrayjones
+//   Misc
+//
 //   Revision 1.89  2002/03/05 04:03:22  xrayjones
 //   Featherstone constraints seem to be working.  Woo!
 //
@@ -2086,12 +2089,14 @@ int mechanism::computeAccelerationFromTorque(double *state,
   }    
 
   if (dynamicVerboseLevel >= SO_DEBUG) {
-    if (Ts) {
-      PRINT_VECTOR(*Ts);
-      PRINT_VECTOR(*Vs);
-      VPRINT_MATRIX(*Ms, 3);
+    if (!useFeatherstone) {
+      if (Ts) {
+	PRINT_VECTOR(*Ts);
+	PRINT_VECTOR(*Vs);
+	VPRINT_MATRIX(*Ms, 3);
+      }
+      PRINT_VECTOR(TmV);
     }
-    PRINT_VECTOR(TmV);
     LPRINT_VECTOR(*systemAcc);
     if (systemAcc != &acc) {
       LPRINT_VECTOR(acc);
@@ -3621,6 +3626,22 @@ int mechanism::computeIandZ(link *l) {
     // add to parent->Z
     vAccum6(l->Zsa, tempV2);
 
+    if (verboseLevel >= SO_DEBUG) {
+      PRINT_VECTOR(child->ZIc);
+      logPrintf("dtemp: %.3f\n", dtemp);
+      logPrintf("jt->friction(0): %.3f\n", jt->friction(0));
+      PRINT_VECTOR(Is);
+      logPrintf("T(%d): %d\n", jt->offset-offset, T(jt->offset-offset));
+      PRINT_VECTOR(jt->st);
+      PRINT_VECTOR(child->Zsa);
+      PRINT_VECTOR(child->Ic);
+      PRINT_VECTOR(tempV);
+      PRINT_MATRIX(Tparent);
+      PRINT_VECTOR(tempV2);
+      PRINT_VECTOR(l->Zsa);
+      logPrintf("child->sIs: %.3f\n", child->sIs);
+    }
+
     if (child->F.ncols > 0) {
       // need to propagate child constraint forces
 
@@ -3820,6 +3841,12 @@ int mechanism::computeDynamicsF(void) {
     }
     root->sa = tempResult*root->Zsa;
     root->sa.negate();
+    if (verboseLevel >= SO_DEBUG) {
+      PRINT_MATRIX(root->Isa);
+      PRINT_MATRIX(tempResult);
+      PRINT_VECTOR(root->Zsa);
+      PRINT_VECTOR(root->sa);
+    }
     acc(0) = root->sa(3);
     acc(1) = root->sa(4);
     acc(2) = root->sa(5);

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: csolve.cxx,v 1.31 2002/03/05 04:03:22 xrayjones Exp $
+//   $Id: csolve.cxx,v 1.32 2002/03/05 17:13:10 xrayjones Exp $
 //
 // Change history:
 //   $Log: csolve.cxx,v $
+//   Revision 1.32  2002/03/05 17:13:10  xrayjones
+//   Misc
+//
 //   Revision 1.31  2002/03/05 04:03:22  xrayjones
 //   Featherstone constraints seem to be working.  Woo!
 //
@@ -767,7 +770,6 @@ int constraintSolver::applyImpulse(void) {
     // need to update mechanism state; re-evaluate s-vals to reflect changes
     vector TmV(mech->systemDOFs);
     *mech->systemVel += dvel;
-    PRINT_VECTOR(dvel);
 
     mech->updateAfterImpulse(&TmV);
 
