@@ -301,6 +301,8 @@ class balloonContactInfluence : public dynoInfluence {
   double muS, muD;
   double kp, kv, vtol;
   balloonWheel *wheel;
+  double lastFp, lastVp;
+  double lastNn, lastOmegaN;
 
   MAKE_COVER_FUNCTIONS_NO_CONS(balloonContactInfluence);
   DECLARE_PARENT_CLASS(dynoInfluence);

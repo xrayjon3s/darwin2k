@@ -363,6 +363,8 @@ balloonContactInfluence::balloonContactInfluence(dynoContact *dc) {
   updateFromContact(dc);
   wheel = NULL;
   vtol = 1e-4;
+  lastNn = lastFp = 0;
+  lastVp = lastOmegaN = 0;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -450,6 +452,8 @@ int balloonContactInfluence::apply(void) {
   } else if (f > 0 && abs(vp) > 1e-5) {
     fp = (-muS*f/vtol)*vp;
   }
+  lastFp = abs(fp);
+  lastVp = vpMag;
 
   l->addForce(f*n, wheel->tcpPart->convertToWorldCoords(0), wheel->tcpPart);
   l->addForce(fp, worldPt, wheel->tcpPart);
@@ -474,6 +478,8 @@ int balloonContactInfluence::apply(void) {
   }
 
   l->addMoment(turningFriction*n, wheel->tcpPart);
+  lastOmegaN = abs(omegaN);
+  lastNn = fabs(turningFriction);
 
   if (verboseLevel >= SO_DEBUG) {
     PRINT_TRIPLE(t);
