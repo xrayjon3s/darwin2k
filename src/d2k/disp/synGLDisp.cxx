@@ -169,7 +169,7 @@ synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize,
 synGLDisplay::~synGLDisplay(void) {
   if (verboseLevel >= SO_INFO) logPrintf("deleting synGLDisplay\n");
 
-  for (int i = 0; i < linkDisplays->n; i++) {
+  for (int i = linkDisplays->n-1; i >= 0; i++) {
     delete getLinkDisplay(i);
   }
   if (glform->synGLForm) {
@@ -807,7 +807,8 @@ linkGLDisplay::linkGLDisplay(configuration *cfg, link *rb,
 }
 
 linkGLDisplay::~linkGLDisplay(void) {
-  glDeleteLists(listID, 1);
+  if (listID) glDeleteLists(listID, 1);
+  listID = 0;
   if (synDisp) synDisp->removeLinkDisplay(this);
 }
 
