@@ -1,3 +1,12 @@
+0.91 - February, 2003
+========================
+- Bug fixes
+- Added joint modules with 2-stage gearheads
+- Fixed dependencies in header files
+- roverController2 is working
+- Added ability to use Featherstone dynamics algorithm
+- Added demos
+
 0.90 - February 4, 2002
 ========================
 - Added multi-configuration support to Darwin2K classes (finally!)
