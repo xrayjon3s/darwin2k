@@ -31,7 +31,7 @@ d2kinclude_HEADERS = \
 	dynoCollision.h\
 	intersect.h\
 	patch.h
-noinst_HEADERS = dynoLocal.h
+noinst_HEADERS = dynoLocal.h contactLocal.h
 
 INCLUDES = -I$(top_srcdir)/src/ddcore/misc \
  -I$(top_srcdir)/src/ddcore/matrix \

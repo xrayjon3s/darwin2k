@@ -1,4 +1,5 @@
 ** add joint-level inverse dynamic helpers
+-- DUH - add impulses when only using bilateral constraints
 -- add readParams for dynamicSystem
 -- look at constraint code for accuracy issues when a/f ~= 0
 -- check adding & removing obstacles on the fly

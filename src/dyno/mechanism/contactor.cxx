@@ -2,35 +2,11 @@
 #pragma hdrstop
 #include <dynoCollision.h>
 #include <dynoConstraint.h>
+#include <contactLocal.h>
 #include <intersect.h>
 #include <patch.h>
 
 DEFINE_CLASS_ID(dynoContactor);
-
-class cdRecord {
-public:
-  link *l;
-  cdPolyhedronObstacle *o;
-  dynoContactor::contactType type;
-  userContactCB *cb;
-  void *userData;
-  double muS, muD;
-  double kp, kv;
-
-  cdRecord(link *L, dynoContactor::contactType Type,
-	   double MuS, double MuD,
-	   userContactCB *CB = NULL, void *UserData = NULL) {
-    l = L; type = Type; muS = MuS; muD = MuD; cb = CB; userData = UserData;
-    kp = kv = -1;
-    o = NULL;
-  }
-
-  cdRecord(cdPolyhedronObstacle *O, double MuS, double MuD) {
-    o = O; muS = MuS; muD = MuD;
-    l = NULL; type = dynoContactor::OBSTACLE; cb = NULL; userData = NULL;
-    kp = kv = -1;
-  }
-};
 
 //////////////////////////////////////////////////////////////////////
 //

@@ -16,6 +16,7 @@ dynamicSystem::dynamicSystem(void) {
   _maxDt = 0.03;
   ticksPerSecond = 500;
   solver = NULL;
+  verboseLevel = SO_WARNINGS;
 }
 
 dynamicSystem::~dynamicSystem(void) {
@@ -1053,6 +1054,8 @@ int dynamicSystem::removeComponent(dynoComponent *c) {
 int dynamicSystem::addTimer(dynoTimer *timer) {
   timers.addPtr(timer);
   timer->ds = this;
+
+  return 1;
 }
 
 int dynamicSystem::removeTimer(dynoTimer *timer) {

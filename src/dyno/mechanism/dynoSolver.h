@@ -27,34 +27,39 @@ class paramParser;
 class dynamicSystem;
 
 class dynoSolver : public synObject {
+  friend dynamicSystem;
 protected: 
   dynoSolver(void);
-public:
-  dynamicSystem *ds;
   vector state1, state2;
   vector *newState;
   vector *origState;
   vector stateDot;
   vector errorVec1, errorVec2;
   int useOldDeriv;
-  int computeCommand;
   int computeAcc;
+  int maxSteps;
+  double lastTimerUpdate;
+  double lastMeasuredDt;
+  dynamicSystem *ds;
   int useDynamics;
   int stateSize;
-  int madeProgress;
+
+public:
+  /// the next time dynamicSystem::checkTimers will be called
+  double nextTimerUpdate;
+
+  /// the current simulation time
+  double currentTime;
+
+  int ignoreViolations;
+  double maxDt;
+  double minDt;
+  double tol;
+  double lastDt;
+
   int numDynamicSteps;
   int numTotalSteps;
   int numControllerCmds;
-  int maxSteps;
-  int ignoreViolations;
-  double tol;
-  double lastDt;
-  double maxDt;
-  double minDt;
-  double lastTimerUpdate;
-  double lastMeasuredDt;
-  double currentTime;
-  double nextTimerUpdate;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(dynoSolver);
   DECLARE_PARENT_CLASS(synObject);

@@ -277,6 +277,7 @@ int main(int argc, char *argv[]) {
   int printState = 0;
   const char *obstacleFilename;
   const char *pfile = "test.p";
+  double endTime = 1.0;
 
   ds = new dynamicSystem;
 
@@ -308,6 +309,7 @@ int main(int argc, char *argv[]) {
   parser.QGET_INT(readObstacles);
   parser.QGET_INT(dcAddLinks);
   parser.QGET_INT(useRolling);
+  parser.QGET_DOUBLE(endTime);
 
   if (parser.QGET_QUATERNION(initQ)) {
     PRINT_QUATERNION(initQ);
@@ -401,7 +403,7 @@ int main(int argc, char *argv[]) {
     disp = initDisplay(ds, &parser);
     disp->_paused = 1;
 
-    while (1) {
+    while (ds->currentTime() < endTime) {
       disp->updateDisplay();
       ds->stepForward(dt);
       if (printState) {
@@ -418,13 +420,6 @@ int main(int argc, char *argv[]) {
     }
   } else {
     ds->stepForward(dt);
-  }
-
-  if (addJointLimits) {
-    for (i = 0; i < jlcList.n; i++) {
-      constraint *c = (constraint *)jlcList(i);
-      delete c;
-    }
   }
 
   delete ds;

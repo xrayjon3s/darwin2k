@@ -1,4 +1,4 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // dyno - dynamic simulation for rigid bodies
 // Copyright (C) 2000 P. Chris Leger
@@ -18,7 +18,7 @@
 // Foundation, Inc., 59 Temple Place - Suite 330, 
 // Boston, MA  02111-1307, USA.
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 /*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
@@ -69,11 +69,11 @@ class dynoTimer;
 class mpoly;
 class polyhedronFace;
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // connection class
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 /**
  * connection class - a connection between 2 connectors.  
@@ -206,11 +206,11 @@ public:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 // 
 // polyhedronFace - polygon + appearance properties; used by mpoly
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 /**
  * polyhedronFace - polygon representation used by the mpoly class.
  * A polyhedronFace represents a single face of a polyhedron.  It
@@ -293,11 +293,11 @@ public:
 };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 // 
 // mpoly - polyhedron + material properties
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 /** 
  * The mpoly class represenents a polyhedra and its material properties.
@@ -361,14 +361,22 @@ public:
   void setColor(const float *Color);
 };
 
-typedef enum { DEFAULT, BOUNDING, DISPLAY } mpolyType;
+/** Enumerates the different uses of mpolys.
+ * <ul>
+ * <li> DEFAULT - for inertial calculations.  Also used for bounding geometry
+ * and display if no mpolys are explicitly specifed for those purposes.
+ * <li> BOUNDING - the mpoly should be used for collision detection
+ * <li> DISPLAY - the mpoly should be used for display purposes.
+ *</ul>
+ */
+enum mpolyType { DEFAULT, BOUNDING, DISPLAY };
 
 
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // part class declaration
 //
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 /**
  * Parts are the basic building blocks from which links are made.
  * each part has a number of connectors through which it can be connected 
@@ -610,10 +618,15 @@ protected:
 public:
   /**
    * indicates joint type:
-   * FIXED - the two links are rigidly attached.
-   * PRISMATIC - the two 
+   * <ul>
+   * <li>FIXED - the two links are rigidly attached.
+   * <li>PRISMATIC - the two links translate along the joint's z axis
+   * <li>REVOLUTE - the two links rotate about the joint's z axis
+   * <li>PLANAR - the two links can translate along the joint's x and y
+   * axes, and rotate about the z.
+   * </ul>
    */
-  typedef enum { FIXED, PRISMATIC, REVOLUTE, PLANAR, OTHER } jointType;
+  enum jointType { FIXED, PRISMATIC, REVOLUTE, PLANAR, OTHER };
 
   /** 
    * the two links connected by the joint. l0 is the parent of l1;
@@ -1137,12 +1150,43 @@ protected:
 
 //######################################################################
 //
-/// mechanism class
-//
-// Note that parent mechanisms keep track of the constraints and
-// velocity for the any child mechanisms
+// mechanism class
 //
 //######################################################################
+
+/**
+ * Represents a mechanism composed of links (rigid bodies) connected by 
+ * joints.  A mechanism can compute the forward dynamics, forward kinematics, 
+ * and differential kinematics (Jacobian) for a connected set of links and 
+ * joints.  The most simple mechanism is a single rigid body; a slightly
+ * more complex mechanism would have a series of rigid bodies connected by 
+ * joints.  It is also possible to have branching mechanisms whose graph of 
+ * links and joints is a tree, and loops can be created from the tree by 
+ * the addition of constraints.  
+ * <p>
+ * <u>Creating mechanisms</u>
+ * While one could create a mechanism by manually creating links and
+ * joints and then adding them to an empty mechanism, it is easier to
+ * create an assembly from parts, and then create the mechanism from the
+ * assembly through assembly::connectParts().  This will call all the
+ * necessary initialization functions and tends to be simpler in general.
+ * <p>
+ * <u>Simulating mechanisms</u>
+ * After creating a mechanism, you must add it to a dynamicSystem
+ * using dynamicSystem::addMechanism() before you can simulation the
+ * mechanism's motion.  The dynamic system's stepForward() method can
+ * then be used to compute the motion of one or more mechanisms over a
+ * period of time.  Influences, timer, and other components can be added
+ * the dynamicSystem as well, allowing complex controllers and physical
+ * phenomena to be simulated.
+ * <p>
+ * <u>Multiple mechanisms with constraints</u>
+ * When constraints between mechanisms are created, one mechanism becomes
+ * a parent mechanism and the others become children.  The parent mechanism
+ * handles the constraint calculations and computation of acceleration for
+ * the entire system, since the constraints cause interactions between
+ * the mechanisms.  This process is mostly transparent to the user.
+ */
 class mechanism {
   friend dynamicSystem;
   friend constraintSolver;
@@ -1154,9 +1198,10 @@ class mechanism {
 protected:
   ptrList *links;
   ptrList *joints;
-  ptrList *children;     // child mechanisms
+  ptrList *children;    
   ptrList *bconstraints;
   ptrList *uconstraints;
+
   ptrList *myConstraints;
 
   int *locked;
@@ -1164,98 +1209,262 @@ protected:
   int _numLocked;
   int _numSystemLocked;
 
-public:
-  typedef enum { FIXED_BASE, PLANAR_BASE, FREE_BASE } baseMotionType;
-
-  baseMotionType baseType;
-  int offset;            // offset in dynamic eqns
-  int rootDOFs;          // DOFs in the root link 
-  int numDOFs;           // DOFs in this mechanism
-  int systemDOFs;        // DOFs in this mech & children
-  int constraintDOFs;    // constraint DOFs in this mech & children
-  int stateSize;         // size of state vector; maybe diff from numDOFs
-  int systemStateSize;   // size of system state vector
-  int verboseLevel;
-  int dynamicVerboseLevel; 
   int dynamicsDirty;
   int dynamicsFlagsDirty;
-  int inverseIsCurrent;
   int systemVarsAllocated;
 
-  mechanism *parent;     // parent mechanism, if any
+public:
+
+  /** Indicates the type of motion for the mechanism's root link. 
+   * <ul>
+   * <li> FIXED_BASE - the base is fixed and has no degrees of freedom
+   * <li> PLANAR_BASE - the base can move freely in the plane and thus 
+   * has 3 DOFs
+   * <li> FREE_BASE - the base can move freely in space, and thus has 6 DOFs
+   * </ul>
+   */
+  enum baseMotionType { 
+    FIXED_BASE, 
+    PLANAR_BASE, 
+    FREE_BASE 
+  };
+
+
+  /// the type of motion allowed for the base
+  baseMotionType baseType;
+
+  /// the offset of the mechanism in the dynamic eqns	
+  int offset;            
+
+  /// the number of DOFs of the root link
+  int rootDOFs;          
+
+  // the total number of DOFs in this mechanism
+  int numDOFs;           
+
+  /// the total number of DOFs in this mech and its children
+  int systemDOFs;        
+
+  // the number of constraint DOFs in this mech and its children
+  int constraintDOFs;    
+
+  /** the dimension of the state vector.  This may be different from
+   * the number of degrees of freedom: for example, the orientation
+   * of a free base is stored as a quaternion, so the state for
+   * orientation has 4 entires while orientation has only 3 DOFs.
+   */
+  int stateSize;         
+
+  /// the size of the system state vector
+  int systemStateSize;   
+
+  /// desired level of output for general mechanism methods
+  int verboseLevel;
+
+  /// desired level of output for methods relating to dynamic simulation
+  int dynamicVerboseLevel; 
+
+  /// indicates whether Minv is up-to-date
+  int inverseIsCurrent;
+
+  /// the parent mechanism (or NULL if this mechanism is a parent)
+  mechanism *parent;     
+
+  /// the root link of the mechanism
   link *root;
-  assembly *as;          // will be deleted by mech, if non-NULL
 
+  /** the assembly from which the mechanism was built, if any.  If 'as' is
+   * non-null, it will be deleted when the mechanism is deleted. */
+  assembly *as;          
+
+  /** a pointer to the system velocity vector.  This vector is allocated
+   * only by parent mechanisms; in child mechanisms, systemVel points
+   * to the system velocity vector of the parent. */
   vector *systemVel;
-  vector *systemAcc;
-  svTriple *xDotDot, *omegaDot; // for root
-  matrix M, Minv;
-  matrix *Mc, *Ec;   // only parent mech has these allocated
-  vector T, V, acc;  // note: acc may not get updated for child mechs
-  vector *Ts, *Vc, *accF;  // only parent mech has these allocated
 
-  // similar, but for system
-  matrix *Ms, *Minvs;
+  /** a pointer to the system acceleration vector.  This vector is allocated
+   * only by parent mechanisms; in child mechanisms, systemAcc points
+   * to the system acceleration vector of the parent.  Additionally,
+   * if a parent mechanism has no children, systemAcc poits to acc. */
+  vector *systemAcc;
+
+  /// the s-val for the base's acceleration, if the base link is mobile
+  svTriple *xDotDot;
+
+  /// the s-val for the base's angular acceleration, if the base link is mobile
+  svTriple *omegaDot; 
+
+  /// the mechanism's mass marix
+  matrix M;
+
+  /** the inverse of the mechanism's mass matrix.  Check 'inverseIsCurrent'
+   * to see if Minv is up-to-date before using it.  If it is not,
+   * call updateMassInverse(). */
+  matrix Minv;
+
+  /// A constraint matrix for parent mechanisms with constraints.
+  matrix *Mc;
+
+  /// A constraint matrix for parent mechanisms with constraints.
+  matrix *Ec;   
+  vector T;
+  vector V;
+
+  /** The mechanism's acceleration vector.  This may not be up-to-date
+   * for child mechanisms. You can compute it manually by: <pre>
+      mech->updateMassInverse();
+      acc = mech->Minv*(mech->T - mech->V); </pre>
+   * 
+   */
+  vector acc; 
+
+  /// The system torque vector for parent mechanisms
+  vector *Ts;
+
+  /// The system inertial and external vector for parent mechanisms
+  vector *Vc; 
+
+  /** The combined acceleration and constraint force vector for
+   * parent mechanisms.  */
+  vector *accF; 
+
+  /// The system mass matrix.  Only parent mechanisms have this allocated.
+  matrix *Ms;
+
+  /** The inverse of the system mass matrix.  Only parent mechanisms have 
+   * this allocated. */
+  matrix *Minvs;
+
+  /** The system inertial and external force vector.  Only parent mechanisms
+   * have this allocated. */
   vector *Vs;
+
+  /// The dynamicSystem to which the mechanism belongs.
   dynamicSystem *ds;
+
+  /** The object for solving dynamic constraints.  This is only allocated
+   * when a mechanism has unilateral constraints. */
   constraintSolver *cs;
 
+  /// constructor
   mechanism(void);
+
+  /// destructor
   ~mechanism(void);
 
-  // misc/kinematic stuff
-  int init(void);
+  /// sets the type of base motion (fixed, planar, or spatial)
   int setBaseType(baseMotionType newType);
+
+  /// sets the pose of the mechanism's links from joint states
   int setPoseFromJoints(void);
+
+  /** sets the pose of the mechanism's links from joint states, setting
+   * the pose of the root link to q & t */
   int setPoseFromJoints(const quaternion &q, const triple &t);
+
+  /// allocates names for each link to aid debugging
   void nameLinks(void);
+
+  /// prints the mechanism's current state
   void print(link *n = NULL);
+
+  /// sets the root link of the mechanism
   int setRoot(link *m);
-  int findRoot(void);
+
+  /// returns 1 if the indicated DOF is locked, or 0 if not
   int isLocked(int sysOffset) const;
+
+  /// gets the array of DOF locking values
   int *getLock(void) const { return locked; }
-  int renumberLinksAndJoints(void);
+
+  /** computes the jacobian for the mechanism, storing it in J
+   * at the row indicated by rowOffset.  Only considers those
+   * joints that are in the path from l to the mechanism's root, 
+   * as other joints have no effect on l's motion. */
   int computeJacobian(matrix &J, link *l, triple *pt = NULL, 
 		       int rowOffset = 0);
 
+  /// prints the current pose of the mechanism
   void printPose(void);
 
+  /// [NOT IMPLEMENTED] connects otherMech to this one via newJoint
   int joinMechanisms(mechanism *otherMech, joint *newJoint);
+
+  /** [NOT IMPLEMENTED] creates a new mechanism by splitting the
+   * current mechanism at jt */
   mechanism *split(joint *jt, baseMotionType newBaseMotion);
 
-  // NULL pointers are OK for Mm or Vm
+  /** Stores M and V in Mm and Vm, respectively.  If Mm (or Vm) is NULL, then
+   * M (or V) will not be stored.  This method will re-evaluate the dynamic
+   * equations if they are not up to date. */
   int getDynamicEquations(matrix *Mm, vector *Vm);
+
+  /** prints the mechanism's dynamics.  Prints numeric values if printValue 
+   * is 1, or symbolic values otherwise */
   void printDynamics(int printValue) const;
+
+  // prints the mechanism's dynamics flags for debugging purposes 
   void printDynamicsFlags(void);
+
+  // prints the mechanism's dynamics dirty flags for debugging purposes 
   void printDynamicsDirty(void);
 
-  int checkViolations(void);
-  void saveSignState(void);
-  int saveConstraintForces(void);
-  int checkSignChanges(void);
+  /// updates Minv.  Does nothing if 'inverseIsCurrent' is non-zero
   inline int updateMassInverse(void);
+
+  /** computes the jacobian matrix for 'worldPt' with respect to the
+   * base's degrees of freedom, and store it in J at the position
+   * indicated by (rowOffset, columnOffset) */
   int computeBaseJacobian(const triple &worldPt, matrix &J,
 			  int rowOffset, int columnOffset);
 
   //##############################
   // dynamics
   //##############################
+  /** Nomputes the acceleration of the system's mechanisms given the 
+   * applied forces.  This method handles constraint satisfaction
+   * in addition to the normal dynamic equations.  
+   * computeAccelerationFromTorque is normally called by the dynamic 
+   * system, and should only be called for parent mechanisms. */
   int computeAccelerationFromTorque(double *state,
 				    double *stateDot,
 				    int &appliedImpulse);
+
+  /** Sets the system's acceleration to the given value. This method is 
+   * normally called by the dynamic system, and should only be called
+   * for parent mechansims. */
   int setAccelerationFromCommand(double *stateDot);
+
+  /// saves the mechanism's state (and velocity, if stateDot is non-NULL).
   int getState(double *state, double *stateDot);
+
+  /// sets the mechanism's position (and velocity, if stateDot is non-NULL).
   int setState(double *state, double *stateDot);
+
+  /// updates systemVel from link and joint velocities
   int updateSystemVelFromMech(void);
+
+  /// updates link and joint velocities from systemVel
   int updateMechFromSystemVel(void);
+
 
   //##############################
   // convenience functions
   //##############################
+
+  /// returns the i'th link
   link *getLink(int i) { return (link *)(links->list[i]); }
+
+  /// returns the i'th joint
   joint *getJoint(int i) { return (joint *)(joints->list[i]); }
+
+  /// returns the i'th child mechanism
   mechanism *getChild(int i) { return (mechanism *)(children->list[i]); }
+
+  /// returns the number of locked DOFs
   int numLocked(void) const { return _numLocked; }
+
+  /// returns the number of locked DOFs in the system
   int numSystemLocked(void) const { return _numSystemLocked; }
 
   const link *getLink(int i) const { return (link *)(links->list[i]); }
@@ -1264,11 +1473,19 @@ public:
     return (mechanism *)(children->list[i]); 
   }
 
-
+  /// returns the number of links in the mechanism
   int numLinks(void) const { return links->n; }
+
+  /// returns the number of links in the mechanism
   int numJoints(void) const { return joints->n; }
+
+  /// returns the number of children in the mechanism
   int numChildren(void) const { return children->n; }
+
+  /// returns the number of bilateral constraints in the system
   int numBConstraints(void) const { return bconstraints->n; }
+
+  /// returns the number of unilateral constraints in the system
   int numUConstraints(void) const { return uconstraints->n; }
 
   bconstraint *getBConstraint(int i) { 
@@ -1286,6 +1503,10 @@ protected:
   // dynamics stuff - used
   // by dynamicSystem
   //##############################
+  int checkViolations(void);
+  void saveSignState(void);
+  int saveConstraintForces(void);
+  int checkSignChanges(void);
   int setOffset(int newOffset);
   int countDOFs(void);
   int allocateMatrices(void);
@@ -1318,6 +1539,8 @@ protected:
     return 1;
   }
 
+  int renumberLinksAndJoints(void);
+  int findRoot(void);
   int setLock(int sysOffset, int val);
   int updateLock(void);
 
@@ -1344,19 +1567,44 @@ class assembly {
 
   ptrList *parts;  // force the use of addPart()
 public:
+  /// the root part for the assembly
   part *root;
+
+  /// the free (unused) connectors in the assembly
   ptrList *connectors;
 
+  /// constructor
   assembly(void);
+
+  /** destructor.  When an assembly belongs to a mechanism, it will
+   * be deleted by the mechanism when the mechanism is deleted, so that
+   * the creator of the mechanism does not have to keep track of it. */
   ~assembly(void);
 
+  /// adds a part to the assembly
   void addPart(part *p) { parts->addPtr(p); p->as = this; }
+
+  /// gets the i'th part
   part *getPart(int i) { return (part *)(parts->list[i]); }
+
+  /// returns the first part with the indicated name
   part *getPart(const char *name);
+
+  /// returns the i'th free connector
   connector *getConnector(int i) { return (connector *)(connectors->list[i]); }
+
+  /** merges the assembly's rigidly-connected parts into links and
+   * creates a mechanism from them.  baseType indicates the type of motion
+   * for the mechanism's root, while mechVerboseLevel sets the mechanism's
+   * verboseLevel member */
   mechanism *connectParts(mechanism::baseMotionType baseType,
 			  int mechVerboseLevel = SO_WARNINGS);
+
+  /** merges other's parts and free connectors into this assembly.  
+   * other can then be safely deleted. */
   void merge(assembly *other);
+
+  /// returns the number of parts in the assembly
   int numParts(void) const { return parts->n; }
 
 private:
@@ -1379,8 +1627,15 @@ class dynamicSystem {
   friend mechanism;
   friend constraint;
   friend constraintSolver;
-
+ 
 public:
+  /** 
+   * indicates whether kinematic or dynamic simulation is used.
+   * <ul>
+   * <li> KINEMATIC - kinematic simulation should be used
+   * <li> DYNAMIC - kinematic simulation should be used
+   * </ul>
+   */
   enum systemMode { KINEMATIC, DYNAMIC };
 
 protected:
@@ -1392,32 +1647,60 @@ protected:
 
 public:
 
+  /// the state size for all mechanisms in the system
   int stateSize;
+  
+  /// the number of degrees of freedom for all mechanisms in the system
   int numDOFs;
+
+  /// indicates the desired level of debugging output
   int verboseLevel;
-  int updateEveryStep;
 
-  int ticksPerSecond;  // for timers
+  /** the number of clock ticks per second for dynoTimers.  This is the
+   * resolution used for scheduling timer updates. */
+  int ticksPerSecond;  
 
-  triple gravity;
-
+  /// a list of all mechanisms in the system
   ptrList mechs;
+
+  /// a list of parent mechanisms in the system 
   ptrList parentMechs;
+
+  /// a list of influences in the system
   ptrList influences;
+  
+  /// a list of timers in the system
   ptrList timers;
+
+  /// a list of dynoLimiters in the system
   ptrList limiters;
+
+  /// a list of dynoComponents in the system
   ptrList components;
 
   //##############################
   // external interface
   //##############################
+
+  /// constructor
   dynamicSystem(void);
+
+  /// destructor
   ~dynamicSystem(void);
 
+  /// resets all state, including current time
   int reset(void);
 
+  /** sets the simulation mode to KINEMATIC or DYNAMIC.  in KINEMATIC
+   * simulation, each mechanism's acceleration vector can be set arbitrarily,
+   * while in DYNAMIC simulation the mechanism's acceleration is computed
+   * from the forces applied to the mechanism. */
   int setMode(systemMode newMode) { mode = newMode; return 1; }
+
+  /// returns the current simulation mode.
   int getMode(void) { return mode; }
+
+  /// returns 1 if dynamic simluation is being used, and 0 otherwise
   int useDynamics(void) { return mode == DYNAMIC; }
 
   /** adds a mechanism to the system.  
@@ -1425,6 +1708,7 @@ public:
    * the system is deleted. */
   int addMechanism(mechanism *mech);
 
+  /// removes a mechanism from the system.
   int removeMechanism(mechanism *mech);
 
   /** Adds an influence to the system.  
@@ -1432,49 +1716,89 @@ public:
    * the system is deleted. */
   int addInfluence(influence *inf);
 
+  /// removes the indicated influence from system.
   int removeInfluence(influence *inf);
 
   /** adds a limiter to the system.  
    * The limiter will be deleted by the system if it is not removed before
    * the system is deleted. */
   int addLimiter(dynoLimiter *lim);
+
+  /// removes the indicated limiter from system.
   int removeLimiter(dynoLimiter *lim);
 
   /** adds a timer to the system.  
    * The timer will be deleted by the system if it is not removed before
    * the system is deleted. */
   int addTimer(dynoTimer *timer);
+
+  /// removes the indicated timer from system.
   int removeTimer(dynoTimer *timer);
 
   /** adds a dynoComponent to the system.  
    * The dynoComponent will be deleted by the system if it is not removed 
    * before the system is deleted. */
   int addComponent(dynoComponent *comp);
+
+  /// removes the indicated componentr from system.
   int removeComponent(dynoComponent *comp);
 
+  /// copies the position and velocity of all mechanisms into 'state'
   int getState(double *state);
+
+  /// sets the position and velocity of all mechanisms from 'state'
   int setState(double *state);
 
+  /// returns the current simulation time
   double currentTime(void) { return _currentTime; }
+
+  /** integrates the motion of all mechanisms for the indicated time period.
+   * returns the actual amount of time stepped forward, which is usually
+   * equal to the requested time.  if error is non-NULL, it will be set 
+   * to a non-zero value if any errors are detected. */
   double stepForward(double dt, int *error = NULL);
+
+  /// retuns the dynoSolver used for state integration
   dynoSolver *getSolver(void) const { return solver; }
 
   //##############################
   // convenience functions
   //##############################
+
+  /// returns the number of mechanisms
   int numMechs(void) const { return mechs.n; }
+
+  /// returns the number of parent mechanisms
   int numParents(void) const { return parentMechs.n; }
+
+  /// returns the number of influences
   int numInfluences(void) const { return influences.n; }
+
+  /// returns the number of timers
   int numTimers(void) const { return timers.n; }
+
+  /// returns the number of limiters
   int numLimiters(void) const { return limiters.n; }
+
+  /// returns the number of dynoComponents
   int numComponents(void) const { return components.n; }
 
+  /// returns the i'th mechanism
   mechanism *getMech(int i) { return (mechanism *)(mechs(i)); }
+
+  /// returns the i'th parent mechanism
   mechanism *getParent(int i) { return (mechanism *)(parentMechs(i)); }
+
+  /// returns the i'th influence
   influence *getInfluence(int i) { return (influence *)(influences(i)); }
+
+  /// returns the i'th timer
   dynoTimer *getTimer(int i) { return (dynoTimer *)(timers(i)); }
+
+  /// returns the i'th limiter
   dynoLimiter *getLimiter(int i) { return (dynoLimiter *)(limiters(i)); }
 
+  /// returns the i'th component
   dynoComponent *getComponent(int i) {
     return (dynoComponent *)(components(i));
   }
@@ -1548,21 +1872,43 @@ protected:
 //######################################################################
 //
 // dynoComponent - 
-///  object that gets updated every time step
+//  object that gets updated every time step
 //
 //######################################################################
+/** base class for objects that must get updated at every simulation time step.
+ * If a dynamicSystem is supplied to the constructor, then the dynoComponent 
+ * is automatically added to the dynamic system and will be deleted when
+ * the dynamicSystem is deleted. */
 class dynoComponent : public synObject {
 public:
+  /// the dynamic
   dynamicSystem *ds;
 
+  /** constructor.  if DS is non-NULL, then the component will be added
+   * to DS. <b>NOTE</b>: if you declare a static, automatic, or global 
+   * dynoComponent rather than using the new operator to create one, you 
+   * <em>must</em> remove the dynoComponent from the dynamicSystem before
+   * deleting the dynamicSystem */
   dynoComponent(dynamicSystem *DS) {
     ds = DS;
     if (ds) ds->addComponent(this);
   }
+
+  /// destructor
   ~dynoComponent(void) {
     if (ds) ds->removeComponent(this);
   }
 
+  /** a virtual method called after every simulation time step.  Derived
+   * classes should override this method and observe the following API:
+   * <ul> 
+   * <li> If a violation occurs and the simulation should be backed up
+   * to an earlier state, violated should be set to -1.  violated should
+   * be set to 0 if there are no violated states defined for the component,
+   * or if the component is on the edge of a violated state.  Otherwise,
+   * violated should be set to 1 to indicate that violated states exist
+   * for the component, but that the system is not currenly on the edge
+   * of a violation. */
   virtual int update(int &violated, int shortCircuit) = 0;
 };
 
@@ -1570,36 +1916,74 @@ public:
 //######################################################################
 //
 // dynoTimer - 
-///   an object that gets called periodically during simulation
 //
 //######################################################################
+/** an object that gets called periodically during simulation.  The dynoTimer
+ * allows periodic events to be triggered, such as updating a controller's
+ * torque commands.  */
 class dynoTimer : public synObject {
 public:
-  typedef enum { CONTINUE, PAUSE, DELETE } timerAction;
+  /** actions to be taken after the current timer update
+   * <ul>
+   * <li> CONTINUE - schedule the next update in 'dt' seconds
+   * <li> PAUSE - deactive the timer, but don't remove it from the system
+   * <li> DELETE - remove the timer from the system and delete it
+   * </ul>
+   */
+  enum timerAction { CONTINUE, PAUSE, DELETE };
+
+  /// a type for the optional user callback supplied to the constructor.
   typedef int (*dynoTimerCallback)(void *userData, dynoTimer *tm,
 				   double t, timerAction &action);
 
+  /// the dynamicSystem to which the timer belongs
   dynamicSystem *ds;
+
+  /// a user-specified callback
   dynoTimerCallback cb;
+
+  /// user-specified callback data
   void *userData;
+
+  /// indicates whether the timer is active (1) or not (0)
   int active;
+
+  /** the desired time between steps.  subclasses or callbacks can
+   * change the value of dt, and doAction will compute the next 
+   * time at which the timer will be called. */
   double dt;
+
+  /// the next time the timer's doAction method will be called.
   double nextTime;
 
 
   MAKE_COVER_FUNCTIONS_NO_CONS(dynoTimer);
   DECLARE_PARENT_CLASS(synObject);
 
+  /** constructor.  if DS is non-NULL, then the component will be added
+   * to DS. <b>NOTE</b>: Use the new operator to create dynoTimers. */
   dynoTimer(dynamicSystem *Ds, dynoTimerCallback CB, double Dt,
 	    void *UserData) {
     ds = Ds;  cb = CB;  dt = Dt;  userData = UserData;  active = 1;
     if (ds) ds->addTimer(this);
   }
+
+  /** destructor.  This method removes the timer from the dynamic system
+   * if necessary */
   virtual ~dynoTimer(void) {
     if (ds) ds->removeTimer(this);
   }
 
-  virtual int doAction(double currentTime, timerAction &action);
+  /** this method is called by the dynamicSystem at the time specified
+   * by nextTime, to within the dynamicSystem's timer resolution 
+   * (determined by dynamicSystem::ticksPerSecond).
+   * The current simulation time is passed in currentTime.  If the
+   * timer wishes to be paused or deleted, it can set 'action' to
+   * dynoTimer::PAUSE or dynoTimer::DETELE.  Otherwise, doAction
+   * will compute nextTime as currentTime+dt.  When 'action' is
+   * set to dynoTimer::DELETE, the timer will be deleted by the
+   * dynamicSystem */
+   virtual int doAction(double currentTime, timerAction &action);
 };
 
 
@@ -1623,7 +2007,7 @@ inline int joint::checkSignChanges(void) const {
   }
   return 0;
 }
-
+ 
 inline double &joint::torque(int jdim) { return mech->Ts->elem(offset); }
 inline double joint::torque(int jdim) const { return mech->Ts->elem(offset); }
 inline double &joint::acc(int jdim) { 
@@ -1634,8 +2018,12 @@ inline double joint::acc(int jdim) const {
 }
 
 inline int mechanism::updateMassInverse(void) {
-  if (inverseIsCurrent) return 0;
-  inverse(Minv, M);
+  if (inverseIsCurrent) return 1;
+  if (!inverse(Minv, M, locked)) {
+    logError("mechanism::updateMassInverse");
+    logPrintf("  inverse failed.\n");
+    return 0;
+  }
   inverseIsCurrent = 1;
   return 1;
 }

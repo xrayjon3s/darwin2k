@@ -91,10 +91,8 @@ mechanism::~mechanism(void) {
 
   freeEquations();
 
-  for (i = 0; i < joints->n; i++) {
-    delete getJoint(i);
-  }
-
+  // note: joints are connectors, and are thus deleted by the parts
+  // they're connected to
   for (i = 0; i < links->n; i++) {
     delete getLink(i);
   }
@@ -118,15 +116,6 @@ mechanism::~mechanism(void) {
   if (as) delete as;
 
   freeMatrices();
-}
-
-/////////////////////////////////////////////////////////////////////////////
-//
-// int mechanism::init(void)
-//
-/////////////////////////////////////////////////////////////////////////////
-int mechanism::init(void) {
-  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -2809,7 +2798,4 @@ int mechanism::computeBaseJacobian(const triple &worldPt, matrix &J,
   
   return 0;
 }
-
-
-
 

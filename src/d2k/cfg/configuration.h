@@ -59,36 +59,27 @@ class component;
 class payload;
 
 //######################################################################
-/// @name constEnum
-/* values for const flags.
- * <ul>
- * <li> CONST - 
- * <li> COMMP - Commonality Preserving.  Used temporarily in 
- *         commonality-preserving
- *         crossover to indicate that a common subgraph should appear in
- *         both offspring
- * <li> SUBP - 
- *
- */
+// constEnum - values for const flags
 //######################################################################
-typedef enum { 
-  /// parameter/attachment may be modified
+
+/** values for parameter and attachment const flags
+ * <ul>
+ * <li> VAR - parameter/attachment may be modified by the synthesizer
+ * <li> CONST - parameter/attachment may not be modified by the synthesizer
+ * <li> COMMP - Commonality-preserving.  Used temporarily in 
+ * commonality-preserving crossover operator to indicate that a common
+ * subgraph should appear in each offspring. 
+ * <li> SUBP - Subgraph Preserving.  Like COMMP, but permanent, so that
+ * a subgraph effectively becomes an Automatically Defined Module
+ * and is present in all descendants of a cfg.
+ * </ul>
+ */
+enum constEnum { 
   VAR = 0, 
-
-  /// param/att should not be modified in any way
   CONST, 
-
-  /** Commonality-preserving.  Used temporarily in commonality-preserving
-   * crossover operator to indicate that a common subgraph should appear
-   * in each offspring. */
   COMMP, 
-
-  /** Subgraph Preserving.  Like COMMP, but permanent, so that
-   * a subgraph effectively becomes an Automatically Defined Module
-   * and is present in all descendants of a cfg. */
-  SUBP 
-} constEnum;
-
+  SUBP, 
+};
 
 //######################################################################
 //
@@ -153,9 +144,9 @@ static int initializeDependencyTable(void)
 //
 //######################################################################
 
-/**
+/** An object representing part of a robot.  
  * <u>Overview</u>
- * An object representing part of a robot.  A module might represent
+ * A module represents part of a robot.  A module might represent
  * a robot link, tool, base, or joint of varying complexity: one module	
  * class may represent a simple, hollow tube serving as part of a 
  * manipulator link, while another may be an entire mobile robot
@@ -198,7 +189,33 @@ class module : public synObject {
   module(void);
 
 public:
+  /** Indicates the general type of module:
+   *<ul>
+   *<li> BASE - the module is specialized to represent a fixed or mobile
+   * robot base.
+   *<li> TOOL - the module represents a robot's tool or end-effector
+   *<li> LINK - the module is an internal link for a robot, and has
+   * no degrees of freedom
+   *<li> JOINT - the module represents one or more robot joints, and adds
+   * degrees of freedom to the robot.
+   *<ul>
+   */
   enum subType {BASE, TOOL, LINK, JOINT};
+
+  /**
+   * Indicates the handedness of a module.  Handedness is defined in a
+   * class-specific manner: some modules may not use handedness at all,
+   * while others will reflect module geometry about an axis depending
+   * on the handedness.  
+   *<ul>
+   * <li> LEFT - the module's geometry should be instantiated in a left-handed
+   * way.
+   * <li> RIGHT - the module's geometry should be instantiated in a left-handed
+   * way.
+   * <li> INHERIT - the handedness of the module's geometry should be inherited
+   * from the module's parent. 
+   * </ul>
+   */
   enum handedness {LEFT, RIGHT, INHERIT};
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(module);
@@ -467,6 +484,16 @@ protected:
   virtual int computeCommands(void);
 
 public:
+  
+  /** Indicates the type of motion for the base's root link.  These
+   * meanings are identical to those of the mechanism::baseMotionType enum.
+   * <ul>
+   * <li> FIXED_BASE - the base is fixed and has no degrees of freedom
+   * <li> PLANAR_BASE - the base can move freely in the plane and thus 
+   * has 3 DOFs
+   * <li> FREE_BASE - the base can move freely in space, and thus has 6 DOFs
+   * </ul>
+   */
   typedef enum { 
     FIXED_BASE, PLANAR_BASE, FREE_BASE 
   } baseMotionType;
@@ -966,6 +993,15 @@ class configuration {
   friend module;
 
 public:
+  /** Sets the current motion mode for the robot.
+   * <ul>
+   * <li> BASE_ONLY - only the base link's DOFs may be moved.
+   * <li> CHAINS_ONLY - only the serial chain DOFs (i.e. not the
+   * base link's DOFs) may be moved.
+   * <li> ALL - all of the configuration's degrees of freedom may
+   * be moved.
+   * </ul>
+   */
   enum motionMode { BASE_ONLY, CHAINS_ONLY, ALL }; 
 private:
   motionMode mode;
@@ -1356,7 +1392,7 @@ inline int operator!=(const module &m1, const module &m2) {
 //
 //######################################################################
 
-///limits joint forces based on module-specified limits
+/// a dynoLimiter that limits joint forces based on module-specified limits
 class cfgLimiter : public dynoLimiter {
  public:
   /// the configuration assocated with the limiter
@@ -1365,6 +1401,7 @@ class cfgLimiter : public dynoLimiter {
   MAKE_COVER_FUNCTIONS_NO_CONS(cfgLimiter);
   DECLARE_PARENT_CLASS(dynoLimiter);
 
+  /// constructor
   cfgLimiter(configuration *Cfg) {
     cfg = Cfg;
   }
@@ -1380,8 +1417,14 @@ class cfgLimiter : public dynoLimiter {
 //
 //######################################################################
 
+/** prints a configuration's state with the indicated number of digits
+ * after the decimal point */
 void printState(configuration *cfg, int digits = 3);
+
+/// prints various joint limit information (angles, torques, etc.)
 void printLimits(configuration *cfg);
+
+/// prints the components used by the configuration
 void printComponents(configuration *cfg);
 
 // this macro is handy for use in module::createGeometry().  it
