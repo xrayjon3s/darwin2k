@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: componentJoints.cxx,v 1.23 2003/01/16 18:55:46 xrayjones Exp $
+//   $Id: componentJoints.cxx,v 1.24 2003/07/08 05:54:02 xrayjones Exp $
 //
 // Change history:
 //   $Log: componentJoints.cxx,v $
+//   Revision 1.24  2003/07/08 05:54:02  xrayjones
+//   foo
+//
 //   Revision 1.23  2003/01/16 18:55:46  xrayjones
 //   Added joint modules w/ 2-stage gearheads
 //
@@ -2898,20 +2901,48 @@ int genericJoint::createGeometry(handedness which) {
 
   GET_COMPONENT(geo[0], fileGeometry, 0);
   GET_COMPONENT(geo[1], fileGeometry, 1);
-  GET_COMPONENT(act, rotaryActuator, 2);
-  GET_COMPONENT(gbx, gearBox, 3);
-  GET_COMPONENT(mat, material, 5);
-  useAuxGbx = getParam(6)->ival ? 1 : 0;
+
+  // figure out what to do about the actuator
+  switch (getParam(6)->ival) {
+  case 0:
+    /* passive joint */
+    useAuxGbx = 0;
+    passive = 1;
+    break;
+  case 1:
+    /* one-stage gearbox */
+    useAuxGbx = 0;
+    passive = 0;
+    break;
+  case 2:
+    /* two-stage gearbox */
+    useAuxGbx = 1;
+    passive = 0;
+    break;
+  default:
+    logError("genericJoint::createGeometry");
+    logPrintf("  joint mode (7th) parameter must be one of the following:\n");
+    logPrintf("    0 - passive joint\n");
+    logPrintf("    1 - one-stage geared joint\n");
+    logPrintf("    2 - two-stage geared joint\n");
+    errors = 1;
+  }
+
   amin = getParam(9)->val;
   amax = getParam(10)->val;
 
-  if (useAuxGbx) {
-    GET_COMPONENT(auxGbx, gearBox, 4);
-    lim.computeLimits(&act, &auxGbx);
-    lim.addStage(&gbx);
-  } else {
-    auxGbx = gbx;
-    lim.computeLimits(&act, &gbx);
+  if (!passive) {
+    GET_COMPONENT(act, rotaryActuator, 2);
+    GET_COMPONENT(gbx, gearBox, 3);
+    GET_COMPONENT(mat, material, 5);
+    if (useAuxGbx) {
+      GET_COMPONENT(auxGbx, gearBox, 4);
+      lim.computeLimits(&act, &auxGbx);
+      lim.addStage(&gbx);
+    } else {
+      auxGbx = gbx;
+      lim.computeLimits(&act, &gbx);
+    }
   }
 
   if (errors) {
@@ -2987,9 +3018,15 @@ int genericJoint::createGeometry(handedness which) {
   } else {
     jt->limits[0] = 0;
   }
-  jt->dryFriction(0) = lim.dryFriction;
-  jt->viscousFriction(0) = lim.damping;
-  jt->inertia(0) = lim.actI;
+  if (passive) {
+    jt->dryFriction(0) = 0;
+    jt->viscousFriction(0) = 0;
+    jt->inertia(0) = 0;
+  } else {
+    jt->dryFriction(0) = lim.dryFriction;
+    jt->viscousFriction(0) = lim.damping;
+    jt->inertia(0) = lim.actI;
+  }
 
   as->root = p[0];
 
@@ -3037,7 +3074,7 @@ paramSpec *genericJoint::getParamSpec(void) const {
       0.0, NULL, NULL, "gearBox" },
     { "sel-material",  "material selection (int)",
       0.0, NULL, NULL, "material" },
-    { "use-aux-gbx",  "use aux gearbox? (1/0)", 0.0, NULL, NULL, NULL },
+    { "actuation mode",  "0=passive, 1=1-stage, 2=2-stage", 0.0, NULL, NULL, NULL },
     { "frame-idx-1",  "index for part 1 joint frame (int)", 0.0, 
       NULL, NULL, NULL },
     { "frame-idx-2",  "index for part 2 joint frame (int)", 0.0, 
@@ -3058,7 +3095,7 @@ int genericJoint::initializeDependencyTable(void) {
   if (depTab.n > 0) return 0;
 
   ptrList *l = new ptrList(1);
-  l->addInt(2);          // gearbox depends on motor (param 0)
+  l->addInt(2);          // gearbox depends on motor (param 2)
 
   depTab.addPtr(NULL);   // geometry 1
   depTab.addPtr(NULL);   // geometry 2
@@ -3066,7 +3103,7 @@ int genericJoint::initializeDependencyTable(void) {
   depTab.addPtr(l);      // gearbox
   depTab.addPtr(NULL);   // aux gearbox
   depTab.addPtr(NULL);   // material
-  depTab.addPtr(NULL);   // use aux gearbox?
+  depTab.addPtr(NULL);   // use aux gearbox? passive?
   depTab.addPtr(NULL);   // frame 1
   depTab.addPtr(NULL);   // frame 2
   depTab.addPtr(NULL);   // joint angle min

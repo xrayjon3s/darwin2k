@@ -22,10 +22,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: componentJoints.h,v 1.19 2003/02/12 19:11:08 xrayjones Exp $
+//   $Id: componentJoints.h,v 1.20 2003/07/08 05:54:02 xrayjones Exp $
 //
 // Change history:
 //   $Log: componentJoints.h,v $
+//   Revision 1.20  2003/07/08 05:54:02  xrayjones
+//   foo
+//
 //   Revision 1.19  2003/02/12 19:11:08  xrayjones
 //   Fixed include dependencies (I think...)
 //
@@ -559,7 +562,7 @@ public:
  * <li>3 - selection component for gearhead 1
  * <li>4 - selection component for gearhead 2
  * <li>5 - selection component for material
- * <li>6 - indicates whether 2nd gearhead should be used
+ * <li>6 - joint mode: 0 = passive, 1-stage, 2 = 2-stage
  * <li>7 - frame from part 1 to use for joint connection
  * <li>8 - frame from part 2 to use for joint connection
  * <li>9 - joint limit min  (use min > max to disable limits)
@@ -575,6 +578,7 @@ public:
   int useAuxGbx;
   double amin, amax;
   connectorSpec *specs;
+  int passive;
 
   MAKE_COVER_FUNCTIONS(genericJoint);
   DECLARE_PARENT_CLASS(componentJoint);
@@ -589,6 +593,9 @@ public:
   virtual connectorSpec * getConnectorSpec(void) const;
   virtual int numConnectors(void) const { 
     return _numConnectors;
+  }
+  virtual int isPassive(joint *jt, int jdim) const {
+    return passive;
   }
 };
 

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: links.cxx,v 1.21 2002/01/28 17:40:15 xrayjones Exp $
+//   $Id: links.cxx,v 1.22 2003/07/08 05:54:02 xrayjones Exp $
 //
 // Change history:
 //   $Log: links.cxx,v $
+//   Revision 1.22  2003/07/08 05:54:02  xrayjones
+//   foo
+//
 //   Revision 1.21  2002/01/28 17:40:15  xrayjones
 //   Minor fixes
 //
@@ -188,7 +191,7 @@ int squarePrism::createGeometry(handedness which) {
 
 int counterWeight::createGeometry(handedness which) {
   part *p = createBlockPart(triple(getParam(0)->val, getParam(1)->val, 
-				   getParam(2)->val), 8700, G_GREY1);
+				   getParam(2)->val), getParam(3)->val/getParam(0)->val*getParam(1)->val*getParam(2)->val, G_GREY1);
   transformPartCoords(p, triple(-getParam(0)->val/2, 
 				-getParam(1)->val/2, 
 				-getParam(2)->val/2),

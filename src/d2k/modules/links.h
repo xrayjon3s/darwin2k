@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: links.h,v 1.16 2003/02/12 19:11:09 xrayjones Exp $
+//   $Id: links.h,v 1.17 2003/07/08 05:54:02 xrayjones Exp $
 //
 // Change history:
 //   $Log: links.h,v $
+//   Revision 1.17  2003/07/08 05:54:02  xrayjones
+//   foo
+//
 //   Revision 1.16  2003/02/12 19:11:09  xrayjones
 //   Fixed include dependencies (I think...)
 //
@@ -166,14 +169,17 @@ public:
   virtual int requiresContext(void) const { return 0; }
 };
 
-/// Not yet finished
+/// parameters: 0 - x size (m)
+///             1 - y size (m)
+///             2 - z size (m)
+///             3 - mass (kg)
 class counterWeight : public linkModule {
 public:
   MAKE_COVER_FUNCTIONS(counterWeight);
   DECLARE_PARENT_CLASS(linkModule);
 
   virtual int createGeometry(handedness which);
-  virtual int numParams(void) const { return 3; }
+  virtual int numParams(void) const { return 4; }
   virtual int numConnectors(void) const { return 2; }
   virtual int requiresContext(void) const { return 0; }
 };
