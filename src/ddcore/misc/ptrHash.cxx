@@ -153,7 +153,7 @@ objHashRec *objHash::getRec(synObject *keyObj) {
   return 0;
 }
 
-int objHash::addObject(synObject *keyObj, void *data = 0) {
+int objHash::addObject(synObject *keyObj, void *data) {
   objHashRec *rec;
 
   rec = getRec(keyObj);
