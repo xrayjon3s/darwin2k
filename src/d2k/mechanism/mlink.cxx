@@ -405,7 +405,7 @@ int computePolyGridSize(ptrList *mpolys,
   return 1;
 }
 
-int intersectionCmpFunc(const void **pt1, const void **pt2) {
+int intersectionCmpFunc(const void *pt1, const void *pt2) {
   const intersection **p1 = (const intersection **)pt1;
   const intersection **p2 = (const intersection **)pt2;
 
