@@ -1,5 +1,5 @@
 /*
- * $Id: gl.c,v 1.1 2000/09/07 21:21:46 xrayjones Exp $
+ * $Id: gl.c,v 1.1.1.1 2000/09/07 21:21:46 xrayjones Exp $
  *.
  *  This file is part of XForms package
  *  Copyright (c) 1996-1998  T.C. Zhao and Mark Overmars
@@ -19,7 +19,7 @@
  */
 
 #if defined(F_ID) || defined(DEBUG)
-char *fl_id_gl = "$Id: gl.c,v 1.1 2000/09/07 21:21:46 xrayjones Exp $";
+char *fl_id_gl = "$Id: gl.c,v 1.1.1.1 2000/09/07 21:21:46 xrayjones Exp $";
 #endif
 
 #include "GL/glx.h"
