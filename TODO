@@ -13,6 +13,7 @@ Small things:
 
 - Fix "fl_initialize" startup message
 - Use entire state vector for computing adaptive stepsize error
+- Comping PM and Eval libraries; link PM against all libs
 
 Medium-sized things:
 - Finish GL display classes 
@@ -22,6 +23,7 @@ Medium-sized things:
 - Add code for finding stepsize that does not violate constraints
 - Change sriController/ffController to reduce velocity/acceleration to 
   remain within torque limits
+
 
 Big things:
 - Switch from Imakefiles to autoconf/automake
