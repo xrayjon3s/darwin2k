@@ -615,6 +615,7 @@ protected:
   ptrList *children;     // child mechanisms
   ptrList *bconstraints;
   ptrList *uconstraints;
+  ptrList *myConstraints;
 
 public:
   typedef enum { FIXED_BASE, PLANAR_BASE, FREE_BASE } baseMotionType;
@@ -712,6 +713,9 @@ public:
   uconstraint *getUConstraint(int i) { 
     return (uconstraint *)(uconstraints->list[i]); 
   }
+  constraint *getMyConstrinat(int i) {
+    return (constraint *)(myConstraints->list[i]);
+  }
   
 protected:
   //////////////////////////////
@@ -732,8 +736,20 @@ protected:
   int updateAfterImpulse(vector *TmV);
   int updateFlags(void);
 
-  int addConstraint(constraint *c);
-  int removeConstraint(constraint *c);
+  // these three should be called by dynamicSystem
+  int addConstraintToSystem(constraint *c);
+  int removeConstraintFromSystem(constraint *c);
+  int deleteAllConstraints(void);
+
+  // these two should be called by the constraint (c)
+  inline int addConstraint(constraint *c) {
+    myConstraints->addPtr(c); dynamicsDirty = -1; return 1;
+  }
+  inline int removeConstraint(constraint *c) {
+    if (myConstraints->removePtr(c) == -1) return 0;
+    dynamicsDirty = -1;
+    return 1;
+  }
 
   static int setPoseDFS(link *root, triple *rootOffset = NULL);
 };
@@ -783,9 +799,6 @@ public:
   int addMechanism(mechanism *mech);
   int removeMechanism(mechanism *mech);
 
-  int addConstraint(constraint *c);
-  int removeConstraint(constraint *c);
-
   void getState(double *state, int includeVel = 1);
   int setState(double *state, int includeVel = 1); 
 
@@ -811,6 +824,11 @@ protected:
   int evaluateEquations(int onlyConst = 0); // FINISH
   int countDOFs(void);         // FINISH
 
+  //////////////////////////////	
+  // constraints & bookkeeping
+  //////////////////////////////	
+  int addConstraint(constraint *c);
+  int removeConstraint(constraint *c);
   
   //////////////////////////////
   // dynamics

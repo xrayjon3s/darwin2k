@@ -89,6 +89,8 @@ protected:
   //////////////////////////////////////////////////////////////////////
   virtual int setIndex(int newIndex)  { findex = newIndex; return 1; }
   inline void resizeJacobian(void);
+  
+  int addToSystem(void);
 
   int findex;           // starting index in constraint force vector
 

@@ -1,6 +1,7 @@
 d2klib_LIBRARIES = libdyno.a
 libdyno_a_SOURCES = \
 	mechanism.cxx\
+	dynamicSystem.cxx\
 	solver.cxx\
         mpoly.cxx\
 	part.cxx\
@@ -11,7 +12,6 @@ libdyno_a_SOURCES = \
 	assembly.cxx\
 	constraint.cxx\
 	csolve.cxx\
-	dynamicSystem.cxx\
 	dynoGlobals.cxx
 
 d2kinclude_HEADERS = \

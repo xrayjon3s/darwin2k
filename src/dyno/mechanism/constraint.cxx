@@ -69,7 +69,28 @@ int constraint::computeJacobian(void) {
   return 1;
 }
 
+int constraint::addToSystem(void) {
+  if (!mech) {
+    logError("constraint::addToSystem");
+    logPrintf("  %s constraint's mech is NULL\n", className());
+    return 0;
+  }
 
+  if (mech->ds) {
+    if (!mech->ds->addConstraint(this)) {
+      logError("constraint::addToSystem");
+      logPrintf("  dynamicSystem::addConstraint failed for %s\n", className());
+      return 0;
+    }
+  } else {
+    logError("constraint::addToSystem");
+    logPrintf("  mechanism doesn't have an associated dynamicSystem\n");
+    logPrintf("  dynamicSystem::addMechanism() must be called\n");
+    logPrintf("  before creating a constraint on a mechanism\n");
+    return 0;
+  }
+  return 1;
+}
 
 
 //////////////////////////////////////////////////////////////////////

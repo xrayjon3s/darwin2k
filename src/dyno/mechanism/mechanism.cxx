@@ -55,6 +55,7 @@ mechanism::mechanism(void) {
   children = new ptrList(5);
   bconstraints = new ptrList(5);
   uconstraints = new ptrList(5);
+  myConstraints = new ptrList(5);
 
   locked = NULL;
 
@@ -1071,14 +1072,15 @@ int mechanism::setOffset(int newOffset) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// int mechanism::addConstraint(constraint *c)
+// int mechanism::addConstraintToSystem(constraint *c) 
 //
 //////////////////////////////////////////////////////////////////////
-int mechanism::addConstraint(constraint *c) {
+int mechanism::addConstraintToSystem(constraint *c) {
+  int mine = 0;
+
   if (parent) {
     logError("mechanism::addConstraint");
-    logPrintf("  this method should only be called for parent mechs.\n");
-    logPrintf("  parent = %p\n", parent);
+    logPrintf("  this method should only be called for parent mechs\n");
     return 0;
   }
 
@@ -1088,37 +1090,37 @@ int mechanism::addConstraint(constraint *c) {
 	      "returned 0.\n", c, c->className());
     return 0;
   }
-
+  
   if (IS_OF_TYPE(c, bconstraint, 1)) {
     bconstraints->addPtr(c);
     constraintDOFs += c->dim();
   } else {
     uconstraints->addPtr(c);
   }
-  dynamicsDirty = -1;
 
   return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
 //
-// int mechanism::removeConstraint(constraint *c)
+// int mechanism::removeConstraintFrom(constraint *c)
 //
 //////////////////////////////////////////////////////////////////////
-int mechanism::removeConstraint(constraint *c) {
+int mechanism::removeConstraintFromSystem(constraint *c) {
+  dynamicsDirty = -1;
+
   if (parent) {
     logError("mechanism::removeConstraint");
-    logPrintf("  this method should only be called for parent mechs.\n");
-    logPrintf("  parent = %p\n", parent);
+    logPrintf("  this method should only be called for parent mechs\n");
     return 0;
   }
-  
+
   if (IS_OF_TYPE(c, bconstraint, 1)) {
     if (bconstraints->removePtr(c) == -1) {
       if (verboseLevel >= SO_WARNINGS) {
 	logWarning("mechanism::removeConstraint");
 	logPrintf("  bconstraint %p (%s) not found.\n", c, c->className());
-      }
+	}
       return 0;
     }
   } else {
@@ -1138,8 +1140,38 @@ int mechanism::removeConstraint(constraint *c) {
     return 0;
   }
 
-  dynamicsDirty = -1;
   return 1;
+}
+
+int mechanism::deleteAllConstraints(void) {
+  int i;
+  int retval = 1;
+
+  for (i = 0; i < numUConstraints(); i++) {
+    uconstraint *c = getUConstraint(i);
+    if (removeConstraint(c)) {
+      delete c;
+    } else {
+      logError("mechanism::deleteAllConstraints");
+      logPrintf("  removeConstraint failed for uconstraint %s\n", 
+		c->className());
+      retval = 0;
+    }
+  }
+
+  for (i = 0; i < numBConstraints(); i++) {
+    bconstraint *c = getBConstraint(i);
+    if (removeConstraint(c)) {
+      delete c;
+    } else {
+      logError("mechanism::deleteAllConstraints");
+      logPrintf("  removeConstraint failed for bconstraint %s\n", 
+		c->className());
+      retval = 0;
+    }
+  }
+
+  return retval;
 }
 
 //////////////////////////////////////////////////////////////////////

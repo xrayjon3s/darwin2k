@@ -15,10 +15,16 @@ mechanism
 - check:
   - matrix allocation
   - equation allocation
+- when do children mechs need to recompute their dynamics? should
+  always be triggered by parent calling resize/update/etc.
+  (check re: constraints being added, and dirty flags getting set)
+
 ----------------------------------------------------------------------
 dynamicSystem
 - compose torque vector
 - compose acc vector
+- adding & removing constraints - reparent automatically
+- hooks for controllers & influences - should controllers be influences?
 
 ----------------------------------------------------------------------
 - for links, joints, mechs, check that the following methods get every sval:
