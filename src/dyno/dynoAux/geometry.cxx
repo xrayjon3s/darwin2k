@@ -1039,7 +1039,7 @@ assembly *makeTelescopingTube(synObject *owner,
   return a;
 }
 
-mpoly *readMPoly(FILE *fp) {
+mpoly *readMPoly(FILE *fp, int process) {
   int i, j;
   double density;
   float color[3];
@@ -1159,7 +1159,7 @@ mpoly *readMPoly(FILE *fp) {
 
   if (!failed) {
     p->setColor(color);
-    p->process();
+    if (process) p->process();
   }
 
   return p;

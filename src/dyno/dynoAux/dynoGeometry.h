@@ -270,7 +270,7 @@ const int numGColors = 17;
   </pre>
   * 
   */
-mpoly *readMPoly(FILE *fp);
+mpoly *readMPoly(FILE *fp, int process = 1);
 
 
 #endif /* INCdynoGeometry_h */

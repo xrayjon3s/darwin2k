@@ -256,6 +256,7 @@ mpoly *daReadElevationMap(FILE *fp,
 
   if (color) p->setColor(color);
   else p->setColor(defaultTerrainColor);
+  p->process();
 
   return p;
 }

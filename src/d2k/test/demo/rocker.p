@@ -101,4 +101,4 @@ double kp = -2000;
 double muS = 0.8;
 double muD = 0.7;
 double tol = 0.01;
-char terrainFilename[80] = "randTerrain";
+char terrainFilename[80] = "randElMap";
