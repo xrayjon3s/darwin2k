@@ -304,23 +304,25 @@ evaluator *initComm(char *moduleName) {
   char *serverName = getenv("RTCHOST");
   if (!serverName) serverName = "localhost";
 
+  for (i = 0; i < 100; i++) {
 #if (RTC_MINOR_VERSION <= 5)
-  if (RTC_IS_NOT_OK(rtcOpenCommunications(serverName, moduleName, 1, 0))) {
-    logError("initComm");
-    logPrintf("Couldn't connect to the RTC server.\n");
-    exit(-1);
-  }
+    if (RTC_IS_NOT_OK(rtcOpenCommunications(serverName, moduleName, 1, 0))) {
+      logError("initComm");
+      logPrintf("Couldn't connect to the RTC server.\n");
+    } else break;
+    rtcIdle(60);
 #else
-  if (RTC_IS_NOT_OK(rtcOpenCommunications(serverName, moduleName, 1, 0, 60))) {
-    logError("initComm");
-    logPrintf("Couldn't connect to the RTC server.\n");
-    exit(-1);
+    if (RTC_IS_NOT_OK(rtcOpenCommunications(serverName, moduleName, 1, 0, 
+					    60))) {
+      logError("initComm");
+      logPrintf("Couldn't connect to the RTC server.\n");
+    } else break;
   }
 #endif
   rtcRegisterMessages(7, msgs);
 
-  for (i = 0; i < 10 && RTC_IS_NOT_OK(rtcConnect(PM_NAME, 5.0)); i++) {
-    rtcIdle(0.1);
+  for (i = 0; i < 100 && RTC_IS_NOT_OK(rtcConnect(PM_NAME, 5.0)); i++) {
+    rtcIdle(5);
   }
 
   if (RTC_IS_NOT_OK(rtcConnectionAlive(PM_NAME))) {
