@@ -23,18 +23,15 @@
 #ifndef INCdynoGLDisp_h
 #define INCdynoGLDisp_h
 
-#include <forms.h>
 #ifdef D2K_INTERNAL
 # include <dyno.h>
 # include <dynoCollision.h>
 # include <dynoInfluence.h>
 # include <ptrList.h>
 # include <dynoDisp.h>
-# include <dynoGLForm.h>
 #else
 # include <darwin2k/ptrList.h>
 # include <darwin2k/dynoDisp.h>
-# include <darwin2k/dynoGLForm.h>
 #endif
 
 class tmatrix;
@@ -80,10 +77,8 @@ public:
 //////////////////////////////////////////////////////////////////////
 class dynoGLDisplay : public dynoDisplay {
 public:  
-  FD_dynoGLForm *glform;
   dynoGLParams params;
   ptrList *linkDisplays;
-  Window glwin;
   int viewport[4];
   int manipulateScene, draggingActive;
   triple viewTranslation;
@@ -101,7 +96,7 @@ public:
 
   virtual void print(const char *fname);
   virtual void drawScene(void);
-  virtual void updateDisplay(void);
+  virtual void updateDisplay(void) = 0;
   virtual int paused(void);
   virtual void showConnectors(enum axesDisplayType showAxes);
   virtual int loadProjectionMatrix(void);
@@ -116,8 +111,10 @@ public:
   virtual void parseDisplayVariables(paramParser *p);
   virtual void viewAll(void);
   virtual void drawAxes(void);
+  virtual void setUpScene(void);
+  virtual void setWinSize(void) = 0;
+  virtual void swapBuffers(void) = 0;
 
-  void setUpScene(void);
   void destroyDisplay(linkGLDisplay *bd);
   static void parseGLDisplayVariables(paramParser *p, dynoGLParams *params);
 
@@ -128,18 +125,6 @@ public:
   void removeLinkDisplay(linkGLDisplay *ld) {
     linkDisplays->removePtr(ld);
   }
-
-  // callbacks
-  static int canvasExposeCB(FL_OBJECT *obj, Window win, int w, int h, 
-			    XEvent *xev, void *ud);
-  static int canvasButtonCB(FL_OBJECT *obj, Window win, int w, int h, 
-			    XEvent *xev, void *ud);
-  static int canvasMotionCB(FL_OBJECT * obj, Window win, int w, int h, 
-			    XEvent *xev, void *ud);
-  static int canvasResizeCB(FL_OBJECT * obj, Window win, int w, int h, 
-			    XEvent *xev, void *ud);
-  static int canvasKeyCB(FL_OBJECT *ob, Window win, int w, int h, 
-			 XEvent *xev, void *ud);
 };
 
 

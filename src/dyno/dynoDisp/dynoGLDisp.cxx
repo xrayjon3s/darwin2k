@@ -44,25 +44,13 @@
 #include "BallAux.h"
 #include "BallMath.h"
 
-#include <dynoGLDisp.h>
+#include "dynoGLDisp.h"
 
 //////////////////////////////////////////////////////////////////////
 //
 // constants and global variables
 //
 //////////////////////////////////////////////////////////////////////
-
-// Internal constants
-#if 0
-static int dbuf[]= {GLX_RGBA,
-		    GLX_DEPTH_SIZE, 1,
-                    GLX_RED_SIZE, 1,
-		    GLX_GREEN_SIZE, 1,
-		    GLX_BLUE_SIZE, 1,
-		    GLX_DOUBLEBUFFER, 
-                    None};
-#endif
-static int readBuf[256];
 
 // arcball data
 #define ARCBALL_RADIUS 1.0
@@ -77,9 +65,6 @@ double         maxModelDimension = 2.0;
 #define DOLLY  2
 #define ZOOM   3
 
-// Mouse button stuff
-double start_x, start_y;
-
 void screenToGl(int x, int y, int w, int h, 
 		double *glx, double *gly, double *glz,
 		int *viewport,
@@ -90,8 +75,6 @@ DEFINE_CLASS_ID(linkGLDisplay);
 DEFINE_CLASS_ID(objGLDisplay);
 DEFINE_CLASS_ID(mpolyGLDisplay);
 DEFINE_CLASS_ID(dynoCollisionGLDisplay);
-
-int formsInitialized = 0;
 
 
 //////////////////////////////////////////////////////////////////////
@@ -108,40 +91,6 @@ dynoGLDisplay::dynoGLDisplay(int Xsize, int Ysize,
   frameCount = 0;
   _paused = 0;
 
-  int n = 1;
-  char *dummy = "dummy";
-
-  /* create display */
-  if (!formsInitialized) {
-    fl_initialize(&n, &dummy, "Evaluator", NULL, 0);
-    formsInitialized = 1;
-  }
-  glform = create_form_dynoGLForm();
-
-  // install event handlers for our OpenGL canvas
-  fl_add_canvas_handler(glform->glScene, KeyPress, canvasKeyCB, this);
-  fl_add_canvas_handler(glform->glScene, Expose, canvasExposeCB, this);
-  fl_add_canvas_handler(glform->glScene, ConfigureNotify, 
-			canvasResizeCB, this);
-  fl_add_canvas_handler(glform->glScene, MotionNotify, canvasMotionCB, this);
-  fl_add_canvas_handler(glform->glScene, ButtonPress, canvasButtonCB, this);
-  fl_add_canvas_handler(glform->glScene, ButtonRelease, canvasButtonCB, 
-			this);
-
-  fl_show_form(glform->dynoGLForm, FL_FREE_SIZE,FL_FULLBORDER,
-	       "name");
-  fl_get_glcanvas_attributes(glform->glScene, readBuf);
-
-  if (verboseLevel >= SO_DEBUG) {
-    for (int i = 0; readBuf[i] != None; i++) {
-      printf("readBuf[%d] = %d\n", i, readBuf[i]);
-    }
-  }
-
-  // get the canvas id, and do one complete run-through of all
-  //  visual and state-update routines
-  glwin = fl_get_canvas_id(glform->glScene);
-  
   manipulateScene = 1;
   draggingActive = NODRAG;
 
@@ -155,10 +104,6 @@ dynoGLDisplay::~dynoGLDisplay(void) {
   for (int i = 0; i < linkDisplays->n; i++) {
     delete getLinkDisplay(i);
   }
-  if (glform->dynoGLForm) {
-    fl_hide_form(glform->dynoGLForm);
-    fl_free_form(glform->dynoGLForm);
-  }
   delete linkDisplays;
 }
 
@@ -166,19 +111,12 @@ dynoGLDisplay::~dynoGLDisplay(void) {
 // dynoGLDisplay::setUpScene() - Set up graphics
 //
 void dynoGLDisplay::setUpScene(void) {
-  FL_Coord w ,h ;
- 
-
-  fl_set_form_size(glform->dynoGLForm, params.xsize, params.ysize);
-
   // Set some OpenGL parameters
-  fl_get_winsize(glwin, &w, &h); 
-  xsize = w;
-  ysize = h;
+  setWinSize();
+  glViewport(0,0, xsize, ysize); 
   // we do this to make sure there are no display lists w/ id 0
   glGenLists(1);
 
-  glViewport(0,0, w, h); 
   glEnable(GL_CULL_FACE); 
   //glEnable( GL_LINE_SMOOTH ); 
   glEnable(GL_DEPTH_TEST);
@@ -226,7 +164,7 @@ void dynoGLDisplay::setUpScene(void) {
   }
   
   // Initialize arcball
-  Ball_Init(&ball, w/(double)h);
+  Ball_Init(&ball, (double)xsize/(double)ysize);
   Ball_Place(&ball, center, ARCBALL_RADIUS);
   Ball_Mouse(&ball, vNow);
   Ball_Update(&ball, -1);
@@ -461,7 +399,7 @@ void dynoGLDisplay::drawScene(void) {
   }
   //glXWaitGL();
   glFinish();
-  glXSwapBuffers(fl_display, glwin);
+  swapBuffers();
 }
 
 int dynoGLDisplay::loadProjectionMatrix(void) {
@@ -544,103 +482,12 @@ void dynoGLDisplay::destroyDisplay(linkGLDisplay *bd) {
   delete bd;  // this will call removeLinkDisplay
 }
 
-void dynoGLDisplay::updateDisplay(void) {
-  drawScene();
-  do {
-    fl_check_forms();
-  } while (_paused);
-}
-
 void dynoGLDisplay::showConnectors(enum axesDisplayType showAxes) {
 }
 
 int dynoGLDisplay::paused(void) { 
   return 0; 
 }
-
-int dynoGLDisplay::canvasExposeCB(FL_OBJECT *obj, Window win, int w, int h, 
-				 XEvent *xev, void *ud) {
-  dynoGLDisplay *disp = (dynoGLDisplay *)ud;
-  disp->drawScene();
-  return 1;
-}
-
-int dynoGLDisplay::canvasResizeCB(FL_OBJECT *obj, Window win, int w, int h, 
-				 XEvent *xev, void *ud) {
-  dynoGLDisplay *disp = (dynoGLDisplay *)ud;
-  disp->setSize(w, h);
-  disp->drawScene();
-  return 1;
-}
-
-//
-// Handle an X ButtonPress or ButtonRelease event.
-//
-int dynoGLDisplay::canvasButtonCB(FL_OBJECT *obj, Window win, int w, int h, 
-				 XEvent *xev, void *ud) {
-  dynoGLDisplay *disp = (dynoGLDisplay *)ud;
-  double x, y;
-  XButtonEvent  *ev = (XButtonEvent *) xev;
-
-  x = (2.0*ev->x)/w - 1.0;                 
-  y = (2.0*(h - ev->y - 1.0))/h - 1.0;     
-
-  // If we are using the Arcball control
-  //
-  if (disp->manipulateScene) {
-    // Left mouse-button
-    if (ev->button==Button1) {
-      // Press
-      if(ev->type == ButtonPress) {
-        disp->draggingActive = SPIN;
-        Ball_BeginDrag(&ball);
-      } else {
-        Ball_EndDrag(&ball);
-        disp->draggingActive = NODRAG;
-        
-        // Adjust the modelmatrix
-        HMatrix mNow;
-        Ball_Value( &ball, mNow );
-        /*
-        for (i=0; i<4; i++) 
-	  for (j=0; j<4; j++) 
-	    modelviewMatrix[i][j] = mNow[i][j];
-	*/
-      }
-    } else if (ev->button==Button2) {
-      // Middle mouse-button controls dollying
-      if(ev->type == ButtonPress) {
-	disp->draggingActive = DOLLY;
-	start_x = x;
-	start_y = y;
-      }
-      // release
-      else
-        disp->draggingActive = NODRAG;
-    }
-    // Right mouse-button controls zooming
-    else if (ev->button==Button3) {
-      // press
-      if(ev->type == ButtonPress) {
-	disp->draggingActive = ZOOM;
-	start_y = y;
-      }
-      // release
-      else
-	disp->draggingActive = NODRAG;
-    }
-
-      
-    Ball_Mouse(&ball, vNow);
-    Ball_Update(&ball, -1);
-
-    if (ev->type != ButtonPress) {
-      disp->drawScene();
-    }		
-  }
-  return 1;
-}
-
 
 void updateParams(triple &lookAt, triple &eyePos,
 		  const triple &viewTranslation) {
@@ -658,91 +505,6 @@ void updateParams(triple &lookAt, triple &eyePos,
   lookAt -= vpTrans;
   eyePos -= vpTrans;
 }
-
-
-//
-// Handle X  MotionNotify events (mouse motion)
-//
-int dynoGLDisplay::canvasMotionCB(FL_OBJECT * obj, Window win, int w, int h, 
-				 XEvent *xev, void *ud) {
-  dynoGLDisplay *disp = (dynoGLDisplay *)ud;
-  double x, y;
-  XMotionEvent *ev = (XMotionEvent *) xev;
-
-  //screenToGl(ev->x, ev->y, w, h, &x, &y, &z, disp->viewport);
-
-  vNow.x = (2.0*ev->x)/w - 1.0;                 
-  vNow.y = (2.0*(h - ev->y - 1.0))/h - 1.0;     
-
-  x = vNow.x;
-  y = vNow.y;
-
-  Ball_Mouse(&ball, vNow);
-  Ball_Update(&ball, -1);
-
-  if (disp->draggingActive == DOLLY) {
-    double scaling = 2.0;
-    disp->viewTranslation += triple(scaling*(x - start_x), 
-				    scaling*(y - start_y), 
-				    0.0);
-    updateParams(disp->params.lookAt, disp->params.eyePos,
-		 disp->viewTranslation);
-    disp->viewTranslation(0) = 0;
-    disp->viewTranslation(1) = 0;
-    disp->loadProjectionMatrix();
-    start_x = x;
-    start_y = y;
-  } else if (disp->draggingActive == ZOOM) {
-    double scaling = 2.0;
-    disp->viewTranslation += triple(0, 0, scaling*(start_y - y));
-    disp->loadProjectionMatrix();
-    start_y = y;
-  }
-
-  if (disp->draggingActive) {
-    disp->drawScene();
-  }
-  return 0;
-}
-
-void glSceneCB(FL_OBJECT *obj, long dummy) {}
-
-int dynoGLDisplay::canvasKeyCB(FL_OBJECT *ob, Window win, int w, int h, 
-			    XEvent *xev, void *ud) {
-  XKeyEvent *ev = (XKeyEvent *) xev;
-  dynoGLDisplay *disp = (dynoGLDisplay *)ud;
-
-  printf("event.\n");
-  fflush(stdout);
-
-  if (ev->type == KeyPress) {
-    printf("key: %d\n", ev->keycode);
-    switch (ev->keycode) {
-    case KEY_W:
-      // write scene
-      break;
-
-    case KEY_S:
-      // save frame
-      disp->saveFrame(NULL);
-      break;
-
-    case KEY_A:
-      // nuthin
-      break;
-
-    case KEY_P:
-      disp->_paused = 1-disp->_paused;
-      break;
-
-    default:
-      break;
-    }
-  }
-  return 0;
-}
-
-
 
 
 //////////////////////////////////////////////////////////////////////
@@ -905,35 +667,3 @@ int dynoCollisionGLDisplay::makeDisplay(void) {
 
   return 1;
 }
- 
- 
-//////////////////////////////////////////////////////////////////////
-//
-// initDisplay
-//
-//////////////////////////////////////////////////////////////////////
-dynoDisplay *initDisplay(dynamicSystem *ds, paramParser *parser) {
-  int i;
-
-  dynoGLDisplay *dynoDisp = new dynoGLDisplay;
-
-  if (parser) dynoDisp->parseDisplayVariables(parser);
-  dynoDisp->setUpScene();
-  
-  for (i = 0; i < ds->numMechs(); i++) {
-    dynoDisp->addMechanism(ds->getMech(i), dynoDisplay::NONE);
-  }
-
-  for (i = 0; i < ds->numComponents(); i++) {
-    dynoComponent *comp = ds->getComponent(i);
-
-    if (IS_OF_TYPE(comp, dynoContactor, 1)) {
-      new dynoCollisionGLDisplay(((dynoContactor *)comp)->cd, dynoDisp);
-    }
-  }
-
-  dynoDisp->updateDisplay();
-
-  return dynoDisp;
-}
-
