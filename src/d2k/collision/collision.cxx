@@ -29,7 +29,7 @@
 #include <dynoAux.h>
 #include <configuration.h>
 #include <collision.h>
-#include <evaluator.h>
+#include <d2kSimulator.h>
 #include <synDB.h>
 #include <paramParser.h>
 
@@ -62,7 +62,7 @@ int collisionDetector::init(configuration *Cfg) {
 
   cfg = Cfg;  
 
-  dc = daAddContactor(ev->ds);
+  dc = daAddContactor(sim->ds);
 
   if (addCfgLinks) {
     int flags = DYNO_CHECK_OBSTACLE_COLLISIONS;
@@ -76,12 +76,12 @@ int collisionDetector::init(configuration *Cfg) {
     }
   }
 
-  return evComponent::init(Cfg);
+  return d2kComponent::init(Cfg);
 }
 
 int collisionDetector::cleanup(void) {
   if (!cfg) return 1;
-  return evComponent::cleanup();
+  return d2kComponent::cleanup();
 }
 
 int collisionDetector::readParams(paramParser *p) {
@@ -107,7 +107,7 @@ int collisionDetector::readParams(paramParser *p) {
   if (dc) delete dc;
   
   if (readObstacles) {
-    dc = daInitializeObstacles(ev->ds, obstacleFilename);
+    dc = daInitializeObstacles(sim->ds, obstacleFilename);
     if (dc->verboseLevel < verboseLevel) dc->verboseLevel = verboseLevel;
     if (!dc) {
       if (verboseLevel >= SO_ERRORS) {

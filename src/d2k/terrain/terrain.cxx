@@ -26,7 +26,7 @@
 #include <dynoAux.h>
 #include <configuration.h>
 #include <mathClasses.h>
-#include <evaluator.h>
+#include <d2kSimulator.h>
 #include <paramParser.h>
 #include <terrain.h>
 #include <locomotion.h>
@@ -44,12 +44,12 @@ DEFINE_CLASS_ID(terrainModel);
 
 //######################################################################
 //
-// int terrainModel::evInit(evaluator *Ev)
+// int terrainModel::simInit(d2kSimulator *Ev)
 //
 //######################################################################
 
-int terrainModel::evInit(evaluator *Ev) {
-  int retval = evComponent::evInit(Ev);
+int terrainModel::simInit(d2kSimulator *Ev) {
+  int retval = d2kComponent::simInit(Ev);
 
   return retval;
 }
@@ -64,19 +64,19 @@ int terrainModel::init(configuration *Cfg) {
   int i;
   int retval = 1;
 
-  if (!evComponent::init(Cfg)) {
+  if (!d2kComponent::init(Cfg)) {
     if (verboseLevel >= SO_ERRORS) {
       logError("terrainModel::init()");
-      logPrintf("  evComponent::init() returned 0\n");
+      logPrintf("  d2kComponent::init() returned 0\n");
     }
     return 0;
   }
 
   if (terrainFilename[0]) {
-    dc = daInitializeObstacles(ev->ds, terrainFilename);
+    dc = daInitializeObstacles(sim->ds, terrainFilename);
   } else {
     dc = new dynoContactor;
-    ev->ds->addObject(dc);
+    sim->ds->addObject(dc);
   }
 
   if (!dc) {
@@ -137,7 +137,7 @@ int terrainModel::cleanup(void) {
     if (dc->ds) dc->ds->deleteObject(dc);
   }
   dc = NULL;
-  return evComponent::cleanup();
+  return d2kComponent::cleanup();
 }
 
 //######################################################################
@@ -155,7 +155,7 @@ int terrainModel::readParams(paramParser *parser) {
     strncpy(terrainFilename, temp, 200);
   } else terrainFilename[0] = 0;
   
-  return evComponent::readParams(parser);
+  return d2kComponent::readParams(parser);
 }
 
 //######################################################################

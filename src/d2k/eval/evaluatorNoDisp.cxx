@@ -21,6 +21,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include <evlocal.h>
+#include <evaluator.h>
 #pragma hdrstop
 
 void evaluator::initDisplay(void) {}

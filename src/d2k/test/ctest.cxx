@@ -31,7 +31,7 @@
 #include <parseCfg.h>
 #include <synDB.h>
 #include <synDisp.h>
-#include <evComponent.h>
+#include <d2kComponent.h>
 #include <evaluator.h>
 #include <ffController.h>
 #include <hexController.h>
@@ -97,7 +97,7 @@ void main(int argc, char *argv[]) {
   }
 
   //
-  // allocate evComponents
+  // allocate d2kComponents
   //
   printf("parsing p-file %s\n", pfilename);
   evaluator *ev = evaluator::createEvaluatorFromFile(pfilename);
@@ -115,17 +115,17 @@ void main(int argc, char *argv[]) {
   }
 
 
-  EVparser.popContext();
+  theSimParser.popContext();
 
-  EVparser.GET_INT(recordFrames);
+  theSimParser.GET_INT(recordFrames);
   if (recordFrames) {
-    EVparser.GET_STRING(animBaseName);
+    theSimParser.GET_STRING(animBaseName);
   }
-  EVparser.QGET_INT(addRigidConstraint);
-  EVparser.QGET_TRIPLE(initPos);
-  EVparser.QGET_QUATERNION(initQ);
-  EVparser.QGET_DOUBLE(endTime);
-  EVparser.QGET_INT(useDisplay);
+  theSimParser.QGET_INT(addRigidConstraint);
+  theSimParser.QGET_TRIPLE(initPos);
+  theSimParser.QGET_QUATERNION(initQ);
+  theSimParser.QGET_DOUBLE(endTime);
+  theSimParser.QGET_INT(useDisplay);
 
   if (!ev->init(cfg)) {
     exit(-1);

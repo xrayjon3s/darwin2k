@@ -53,24 +53,24 @@ int roverEvaluator::readParams(const char *fname) {
   int i;
   int retval = evaluator::readParams(fname);
 
-  EVparser.pushContext("roverEvaluator");
+  theSimParser.pushContext("roverEvaluator");
   // read required parameters
-  retval &= EVparser.GET_DOUBLE(maxTimePerMap);
-  retval &= EVparser.GET_DOUBLE(goalY);
+  retval &= theSimParser.GET_DOUBLE(maxTimePerMap);
+  retval &= theSimParser.GET_DOUBLE(goalY);
 
   // read optional parameters
-  EVparser.QGET_TRIPLE(initPos);
-  EVparser.QGET_QUATERNION(initQ);
-  EVparser.QGET_DOUBLE(gravity);
+  theSimParser.QGET_TRIPLE(initPos);
+  theSimParser.QGET_QUATERNION(initQ);
+  theSimParser.QGET_DOUBLE(gravity);
 
   // read terrain parameters
   int numTerrainTypes = 1;
-  retval &= EVparser.GET_INT(numTerrainTypes);
+  retval &= theSimParser.GET_INT(numTerrainTypes);
   for (i = 0; i < numTerrainTypes; i++) {
     char varname[200];
     sprintf(varname, "terrainParams%d", i);
 
-    if (!EVparser.pushContext(varname)) {
+    if (!theSimParser.pushContext(varname)) {
       if (verboseLevel >= SO_ERRORS) {
 	logError("roverEvaluator::readParams");
 	logPrintf("  no context %s in file %s\n", varname, fname);
@@ -83,14 +83,14 @@ int roverEvaluator::readParams(const char *fname) {
     double blendDist = 1.5, flatHeight = 0.0;
     double zorigin = 0;
 
-    retval &= EVparser.GET_ENUM(type);
-    retval &= EVparser.GET_INT(nx);
-    retval &= EVparser.GET_INT(ny);
-    retval &= EVparser.GET_DOUBLE(w);
-    retval &= EVparser.GET_DOUBLE(l);
-    retval &= EVparser.GET_DOUBLE(blendDist);
-    retval &= EVparser.GET_DOUBLE(flatHeight);
-    retval &= EVparser.GET_DOUBLE(zorigin);
+    retval &= theSimParser.GET_ENUM(type);
+    retval &= theSimParser.GET_INT(nx);
+    retval &= theSimParser.GET_INT(ny);
+    retval &= theSimParser.GET_DOUBLE(w);
+    retval &= theSimParser.GET_DOUBLE(l);
+    retval &= theSimParser.GET_DOUBLE(blendDist);
+    retval &= theSimParser.GET_DOUBLE(flatHeight);
+    retval &= theSimParser.GET_DOUBLE(zorigin);
     terrainParams *tp = new terrainParams;
     tp->type = type;
     tp->w = w;
@@ -103,21 +103,21 @@ int roverEvaluator::readParams(const char *fname) {
 
     switch(type) {
     case terrainGenerator::FLAT:
-      retval &= EVparser.getDouble("h", tp->h);
+      retval &= theSimParser.getDouble("h", tp->h);
       break;
     case terrainGenerator::SINUSOID:
-      retval &= EVparser.getDouble("xWavelen", tp->s.xWavelen);
-      retval &= EVparser.getDouble("yWavelen", tp->s.yWavelen);
-      retval &= EVparser.getDouble("xAmp", tp->s.xAmp);
-      retval &= EVparser.getDouble("yAmp", tp->s.yAmp);
-      retval &= EVparser.getDouble("xPhase", tp->s.xPhase);
-      retval &= EVparser.getDouble("yPhase", tp->s.yPhase);
-      retval &= EVparser.getInt("funcMode", tp->s.funcMode);
+      retval &= theSimParser.getDouble("xWavelen", tp->s.xWavelen);
+      retval &= theSimParser.getDouble("yWavelen", tp->s.yWavelen);
+      retval &= theSimParser.getDouble("xAmp", tp->s.xAmp);
+      retval &= theSimParser.getDouble("yAmp", tp->s.yAmp);
+      retval &= theSimParser.getDouble("xPhase", tp->s.xPhase);
+      retval &= theSimParser.getDouble("yPhase", tp->s.yPhase);
+      retval &= theSimParser.getInt("funcMode", tp->s.funcMode);
       break;
     case terrainGenerator::RANDOM:
-      retval &= EVparser.getInt("nsamp", tp->r.nsamp);
-      retval &= EVparser.getDouble("exponent", tp->r.exponent);
-      retval &= EVparser.getDouble("max", tp->r.max);
+      retval &= theSimParser.getInt("nsamp", tp->r.nsamp);
+      retval &= theSimParser.getDouble("exponent", tp->r.exponent);
+      retval &= theSimParser.getDouble("max", tp->r.max);
       break;
     default:
       if (verboseLevel >= SO_ERRORS) {
@@ -129,16 +129,16 @@ int roverEvaluator::readParams(const char *fname) {
 
     tparams.addPtr(tp);
   }
-  EVparser.popContext();
+  theSimParser.popContext();
   return retval;
 }
 
-int roverEvaluator::postComponentInit(void) {
-  tmodel = (terrainModel *)getEvComponentByType(terrainModel, 1);
-  tgen = (terrainGenerator *)getEvComponentByType(terrainGenerator, 1);
-  tcd = (collisionDetector *)getEvComponentByLabel("terrainIntersector");
-  cd = (collisionDetector *)getEvComponentByLabel("collisionDetector");
-  solver = (dynoSolver *)getEvComponentByType(dynoSolver, 1);
+int roverEvaluator::postComponentCreationHook(void) {
+  tmodel = (terrainModel *)getComponentByType(terrainModel, 1);
+  tgen = (terrainGenerator *)getComponentByType(terrainGenerator, 1);
+  tcd = (collisionDetector *)getComponentByLabel("terrainIntersector");
+  cd = (collisionDetector *)getComponentByLabel("collisionDetector");
+  solver = (dynoSolver *)getComponentByType(dynoSolver, 1);
   return 1;
 }
 

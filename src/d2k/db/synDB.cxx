@@ -25,9 +25,9 @@
 
 #include <ptrList.h>
 #include <synDB.h>
-#include <evComponent.h>
+#include <d2kComponent.h>
 
-DEFINE_CLASS_ID(evComponent);
+DEFINE_CLASS_ID(d2kComponent);
 synDB theSynDB;
 
 dbClassList::dbClassList(const char *typeName) {

@@ -34,9 +34,9 @@
 dbClassList *moduleDBList = NULL;
 dbClassList *componentDBList = NULL;
 dbClassList *metricDBList = NULL;
-dbClassList *evaluatorDBList = NULL;
+dbClassList *d2kSimulatorDBList = NULL;
 dbClassList *cfgFilterDBList = NULL;
-dbClassList *evComponentDBList = NULL;
+dbClassList *d2kComponentDBList = NULL;
 dbClassList *pmComponentDBList = NULL;
 
 //////////////////////////////////////////////////////////////////////
@@ -146,15 +146,15 @@ int initializeMetricClasses(void) {
 }
 
 //////////////////////////////////////////////////////////////////////
-//  void initializeEvaluatorClasses(void)
+//  void initializeSimulatorClasses(void)
 //////////////////////////////////////////////////////////////////////
-int initializeEvaluatorClasses(void) {
-  if (!createEvaluatorDBList()) return 0;
+int initializeD2kSimulatorClasses(void) {
+  if (!createD2kSimulatorDBList()) return 0;
   
 
-  // unlike metrics, modules, and components, no evaluators are 
+  // unlike metrics, modules, and components, no simulators are 
   // added by default since we don't want everything to have to link
-  // the evaluator libraries
+  // the simulator libraries
 
   return 1;
 }
@@ -171,12 +171,12 @@ int initializeCfgFilterClasses(void) {
 }
 
 //////////////////////////////////////////////////////////////////////
-//  void initializeEvComponentClasses(void)
+//  void initializeD2kComponentClasses(void)
 //
 //  nothing added by default
 //////////////////////////////////////////////////////////////////////
-int initializeEvComponentClasses(void) {
-  if (!createEvComponentDBList()) return 0;
+int initializeD2kComponentClasses(void) {
+  if (!createD2kComponentDBList()) return 0;
 
   return 1;
 }
@@ -206,8 +206,8 @@ int initializeDB(dbInitFunc userInitFunc) {
   retval &= initializeModuleClasses();
   retval &= initializeMetricClasses();
   retval &= initializeCfgFilterClasses();
-  retval &= initializeEvaluatorClasses();
-  retval &= initializeEvComponentClasses(); 
+  retval &= initializeD2kSimulatorClasses();
+  retval &= initializeD2kComponentClasses(); 
   retval &= initializePmComponentClasses(); 
 
   if (userInitFunc) {

@@ -53,7 +53,7 @@ public:
   MAKE_COVER_FUNCTIONS(roverController);
   DECLARE_PARENT_CLASS(controller);
 
-  // inherited from evComponent
+  // inherited from d2kComponent
   virtual int readParams(paramParser *p);
   virtual int setVariables(const ptrList *taskParams);
 

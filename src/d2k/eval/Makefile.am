@@ -18,20 +18,23 @@ bin_PROGRAMS   = evStandalone $(D2K_DISP_GLEVAL) \
  $(RTCEVALUATOR) $(RTCEVALUATORGL)
 
 d2kinclude_HEADERS = \
+ d2kSimulator.h \
  evaluator.h \
- evUpdateHook.h \
+ simUpdateHook.h \
  evaluatorGUI.h \
  evaluatorDisp.h \
  pathEvaluator.h
 
 
 libeval_a_SOURCES = \
+ d2kSimulator.cxx \
  evaluator.cxx \
  evaluatorNoDisp.cxx \
  evconfig.cxx \
  pathEvaluator.cxx
 
 libevalDispGL_a_SOURCES = \
+  d2kSimulator.cxx \
   evaluator.cxx \
   evaluatorDisp.cxx \
   evaluatorGUI.cxx \

@@ -70,7 +70,7 @@ double gravityX = 0.0;
 double gravityY = 0.0;
 double gravityZ = -3.68;
 
-#evComponent0
+#component0
 char class[80] = "roverController";
 char label[80] = "controller";
 int enabled = 1;
@@ -79,20 +79,20 @@ double maxDt = 0.03;
 int alwaysUpdate = 1;
 double g = 9.8;
 double mu = 0.5;
-double ka = 1.0;
-double kv = 30.0;
+double ka = 50.0;
+double kv = 20.0;
 double ks = 0.0;
-double kvi = 0;
-double kvt = 1.0;
+double kvi = 20;
+double kvt = 0.0;
 enum commandMode { STOP, DRIVE, TURN, ROTATE, SEEK_GOAL } = DRIVE;
-double accMax = 0.2;
-double speed = 1.0;
+double accMax = 3.0;
+double speed = 1.5;
 double radius = 0.0;
 double goalX = 0;
 double goalY = 10.5;
 double kHeading = 20.0;
 
-#evComponent1
+#component1
 char class[80] = "terrainModel";
 char label[80] = "terrain";
 int verboseLevel = 0;
@@ -102,4 +102,4 @@ double kp = -2000;
 double muS = 0.6;
 double muD = 0.5;
 double tol = 0.008;
-char terrainFilename[80] = "randElMap";
+char terrainFilename[80] = "rampPoly";

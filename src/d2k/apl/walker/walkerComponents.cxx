@@ -135,7 +135,7 @@ int panelSection::readParams(paramParser *p) {
   return retval;
 }
 
-int panelSection::evInit(evaluator *ev) {
+int panelSection::simInit(d2kSimulator *sim) {
   int i, j;
   triple pts[3];
   triple offset(0, 0, h);
@@ -236,7 +236,7 @@ int panelSection::evInit(evaluator *ev) {
   connectors->addPtr(c);
   setConnectorPosition(LOWER, 0, 0, 2*tubeDiameter);
 
-  return payload::evInit(ev);
+  return payload::simInit(sim);
 }
 
 int panelSection::setConnectorPosition(int type, int side, int idx, double d,

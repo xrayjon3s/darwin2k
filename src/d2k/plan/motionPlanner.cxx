@@ -106,7 +106,7 @@ int motionPlanner::cleanup(void) {
 }
 
 int motionPlanner::init(configuration *cfg) {
-  evComponent::init(cfg);
+  d2kComponent::init(cfg);
 
   base = cfg->getBase();
   if (!base) {

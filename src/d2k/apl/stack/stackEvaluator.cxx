@@ -45,6 +45,6 @@ int initializeUserEvalDB(void) {
   ADD_DB_TYPE(module, stackerGripper, NULL);
 
   // add stackerPath
-  ADD_DB_TYPE(evComponent, stackerPath, NULL);
+  ADD_DB_TYPE(d2kComponent, stackerPath, NULL);
   return 1;
 } 

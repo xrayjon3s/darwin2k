@@ -24,27 +24,27 @@
 #include <mathClasses.h>
 #include <configuration.h>
 #include <evaluator.h>
-#include <evComponent.h>
+#include <d2kComponent.h>
 #include <templateEvaluator.h>
 
 // this macro is needed to support runtime typing
 DEFINE_CLASS_ID(templateEvComponent);
 
-int templateEvComponent::evInit(evaluator *ev) {
-  int retval = evComponent::evInit(ev);
+int templateEvComponent::simInit(evaluator *ev) {
+  int retval = d2kComponent::simInit(ev);
   //
-  // insert code here that should be called once after all evComponents
+  // insert code here that should be called once after all d2kComponents
   // have been created, and after parameters have been read.  for 
-  // example, if this evComponent has to know about some other evComponent,
+  // example, if this d2kComponent has to know about some other evComponent,
   // that code would go here and would look something like this:
   //
-  // evComponent *otherComponent = ev->getEvComponentByLabel("label");
+  // d2kComponent *otherComponent = sim->getComponentByLabel("label");
   //   or
-  // evComponent *otherComponent = 
-  //   ev->getEvComponentByType(otherClassName, derivedClassIsOk);
+  // d2kComponent *otherComponent = 
+  //   sim->getComponentByType(otherClassName, derivedClassIsOk);
   //   or
   //  ptrList otherComponents;
-  //  ev->getEvComponentsByType(otherComponents, otherClassName, 
+  //  sim->getComponentsByType(otherComponents, otherClassName, 
   //                                 derivedClassIsOk);
   //   
   //
@@ -52,7 +52,7 @@ int templateEvComponent::evInit(evaluator *ev) {
 }
 
 int templateEvComponent::init(configuration *Cfg) {
-  int retval = evComponent::init(Cfg);
+  int retval = d2kComponent::init(Cfg);
   //
   // insert code here that allocates memory or performs other initialization
   // before simulating each configuration. set retval to 1 on success, 0 on 
@@ -66,11 +66,11 @@ int templateEvComponent::cleanup(void) {
   // insert code here for freeing memory or performing other cleanup
   // for things done in init();
   //
-  return evComponent::cleanup();
+  return d2kComponent::cleanup();
 }
 
 int templateEvComponent::readParams(paramParser *p) { 
-  int retval = evComponent::readParams(p);
+  int retval = d2kComponent::readParams(p);
 
   //
   // insert code for reading parameters here from p-files. set retval 
@@ -78,15 +78,15 @@ int templateEvComponent::readParams(paramParser *p) {
   // required parameter). examples:
   //
   // double dvar;
-  // retval &= EVparser.GET_DOUBLE(dvar);
+  // retval &= theSimParser.GET_DOUBLE(dvar);
   //   or
-  // retval &= EVparser.getDouble("dvar", dvar);
+  // retval &= theSimParser.getDouble("dvar", dvar);
   //
   //
   // int ivar;
-  // retval &= EVparser.GET_INT(ivar);
+  // retval &= theSimParser.GET_INT(ivar);
   //   or
-  // retval &= EVparser.getInt("ivar", ivar);
+  // retval &= theSimParser.getInt("ivar", ivar);
   //
   // note that if the variable in the p-file has the same name
   // as the variable whose value is being read, you can use the
@@ -96,11 +96,11 @@ int templateEvComponent::readParams(paramParser *p) {
   // you can do something like this:
   //
   // int ivar = 1;
-  // EVparser.QGET_INT(ivar);
+  // theSimParser.QGET_INT(ivar);
   //   or
-  // EVparser.getInt("iver", ivar, 1);
+  // theSimParser.getInt("iver", ivar, 1);
   //
-  // this will cause EVparser to be quiet (i.e. not report errors)
+  // this will cause theSimParser to be quiet (i.e. not report errors)
   // when reading ivar.  
   //
 

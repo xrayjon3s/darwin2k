@@ -21,7 +21,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include <globals.h>
-#include <evComponent.h>
+#include <d2kComponent.h>
 #include <paramParser.h>
 #include <configuration.h>
 #include <metric.h>
@@ -43,8 +43,8 @@ void walkerEvaluator::initDisplay(void) {
   int i;
   IvBodySystem *ibs = (IvBodySystem *)bs;
   /*
-  for (i = 0; i < evComponents.n; i++) {
-    evComponent *c = getEvComponent(i);
+  for (i = 0; i < d2kComponents.n; i++) {
+    d2kComponent *c = getComponent(i);
     if (IS_OF_TYPE(c, panelSection, 1)) {
       new payloadDisplay((payload *)c, ibs);
     }

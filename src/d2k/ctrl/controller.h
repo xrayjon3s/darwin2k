@@ -27,10 +27,10 @@
 
 #ifdef D2K_INTERNAL
 # include <mathClasses.h>
-# include <evComponent.h>
+# include <d2kComponent.h>
 #else
 # include <darwin2k/mathClasses.h>
-# include <darwin2k/evComponent.h>
+# include <darwin2k/d2kComponent.h>
 #endif
 
 class configuration;
@@ -55,7 +55,7 @@ class dynoTimer;
  * (say, < 0.005 seconds) may slow the simulation since the numeric 
  * integrator will be forced to take steps < maxDt() in length.  
  */
-class controller : public evComponent {
+class controller : public d2kComponent {
 protected:
   /// protected constructor
   controller(void);
@@ -88,7 +88,7 @@ public:
   int alwaysUpdate;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(controller);
-  DECLARE_PARENT_CLASS(evComponent);
+  DECLARE_PARENT_CLASS(d2kComponent);
 
   /// destructor
   ~controller(void);
@@ -96,7 +96,7 @@ public:
   /// returns the maximum allowable time between commands
   virtual double maxDt(void) { return _maxDt; }
 
-  /// inherited from evComponent  
+  /// inherited from d2kComponent  
   //@{
 
   virtual int init(configuration *Cfg);
@@ -122,7 +122,7 @@ public:
 
   /** 
    * returns 1 if the mechanism was able to "make progress" towards
-   * whatever its goal was.  used by the evaluator to determine whether
+   * whatever its goal was.  used by the d2kSimulator to determine whether
    * the simulation should be terminated
    */
   virtual int madeProgress(double currentTime) = 0;

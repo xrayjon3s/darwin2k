@@ -26,8 +26,8 @@
 #include <dynoGeometry.h>
 #include <configuration.h>
 #include <mathClasses.h>
-#include <evaluator.h>
-#include <evComponent.h>
+#include <d2kSimulator.h>
+#include <d2kComponent.h>
 #include <paramParser.h>
 #include <terrain.h>
 #include <collision.h>
@@ -40,7 +40,7 @@ DEFINE_CLASS_ID(terrainGenerator);
 //
 //######################################################################
 int terrainGenerator::readParams(paramParser *parser) {
-  int retval = evComponent::readParams(parser);
+  int retval = d2kComponent::readParams(parser);
 
   retval &= parser->GET_ENUM(mode);
 
@@ -81,8 +81,8 @@ int terrainGenerator::readParams(paramParser *parser) {
 //
 //
 //######################################################################
-int terrainGenerator::evInit(evaluator *Ev) {
-  int retval = evComponent::evInit(Ev);
+int terrainGenerator::simInit(d2kSimulator *Ev) {
+  int retval = d2kComponent::simInit(Ev);
 
   return retval;
 }

@@ -26,13 +26,14 @@
 #define INCpayload_h
 
 #ifdef D2K_INTERNAL
-# include <evComponent.h>
+# include <d2kComponent.h>
 #else
-# include <darwin2k/evComponent.h>
+# include <darwin2k/d2kComponent.h>
 #endif
 
 class cdBody;
 class dynoContactor;
+class d2kSimulator;
 
 /** A class for single-rigid-body payloads. 
  * The payload class represents payloads that can be attached to
@@ -45,7 +46,7 @@ class dynoContactor;
  * payload's connectors is aligned with the provided tool control point.
  * The payload can then be rigidly attached to the robot's end effector
  * by using configuration::setPayload(). */
-class payload : public evComponent {
+class payload : public d2kComponent {
 public:
   /// the link representing the payload
   link *l;
@@ -70,7 +71,7 @@ public:
   int collisionFlags;
   
   MAKE_COVER_FUNCTIONS(payload);
-  DECLARE_PARENT_CLASS(evComponent);
+  DECLARE_PARENT_CLASS(d2kComponent);
 
   /// constructor
   payload(void);
@@ -88,7 +89,7 @@ public:
    * </ul>
    */
   virtual int readParams(paramParser *parser);
-  virtual int evInit(evaluator *ev);
+  virtual int simInit(d2kSimulator *sim);
   virtual int init(configuration *cfg);
 
   /** sets variables from any task parameters associated with the

@@ -24,15 +24,14 @@
 #define INCsensor_h
 
 #ifdef D2K_INTERNAL
-# include <evComponent.h>
+# include <d2kComponent.h>
 #else
-# include <darwin2k/evComponent.h>
+# include <darwin2k/d2kComponent.h>
 #endif
 
 class ptrList;
 class paramParser;
 class configuration;
-class evaluator;
 class tetherConstraint;
 
 //////////////////////////////////////////////////////////////////////

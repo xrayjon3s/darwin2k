@@ -128,13 +128,13 @@ static double computeError(configuration *cfg, vector errorVec1,
 // dynoSolver methods
 //
 //////////////////////////////////////////////////////////////////////
-int dynoSolver::evInit(evaluator *ev) {
+int dynoSolver::simInit(d2kSimulator *ev) {
   if (controllerLabel) {
-    ctrl = (controller *)(ev->getEvComponentByLabel(controllerLabel));
+    ctrl = (controller *)(sim->getComponentByLabel(controllerLabel));
     if (!ctrl) {
       if (verboseLevel >= SO_ERRORS) {
-	logError("dynoSolver::evInit");
-	logPrintf("  couldn't find evComponent named %s\n", controllerLabel);
+	logError("dynoSolver::simInit");
+	logPrintf("  couldn't find d2kComponent named %s\n", controllerLabel);
       }
       return 0;
     }
@@ -276,9 +276,9 @@ int dynoSolver::setState(vector &NewState, int &violated) {
   cfg->setState(NewState.elem());
 
   if (ev) {
-    if (!ev->updateComponents(violated)) {
+    if (!sim->updateComponents(violated)) {
       logError("dynoSolver::updateState");
-      logPrintf("  evaluator::updateComponents failed.\n");
+      logPrintf("  d2kSimulator::updateComponents failed.\n");
       return 0;
     } 
     if (violated < 0 && !ignoreViolations) return 1;

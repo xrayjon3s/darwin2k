@@ -68,7 +68,7 @@ class skyEvaluator : public pathEvaluator {
   virtual int evaluateConfiguration(void);
   
   // called at the end of initializeComponents()
-  virtual int postComponentInit(void);
+  virtual int postComponentCreationHook(void);
 
   // creates display for trussSection
   /*virtual void initDisplay(void);*/

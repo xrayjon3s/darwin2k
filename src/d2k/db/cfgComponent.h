@@ -34,10 +34,10 @@
 class ptrList;
 class paramParser;
 class configuration;
-class evaluator;
+class d2kSimulator;
 class param;
 
-/** cfgComponent - runtime objects that are created by evComponents or
+/** cfgComponent - runtime objects that are created by d2kComponents or
  * modules.  For example, a sensor that is part of a module can be
  * implemented as a cfgComponent, and the sensor will be updated at
  * each simulation timestep. */
@@ -56,8 +56,8 @@ public:
   /// the configuration of which the cfgComponent is a part
   configuration *cfg;
 
-  /// the evaluator simulating the configuration
-  evaluator *ev;
+  /// the d2kSimulator simulating the configuration
+  d2kSimulator *ev;
 
   /// an optional name for the component
   const char *label;
@@ -75,8 +75,8 @@ public:
 
   /**   performs class-specific initialization. 
    * This method is called after modules and all cfgComponents
-   * have been instantiated, and after evComponent::init() is called.
-   * This allows evComponents to create cfgComponents too.
+   * have been instantiated, and after d2kComponent::init() is called.
+   * This allows d2kComponents to create cfgComponents too.
    *
    *  @return Returns 1 on success, 0 on failure
    */

@@ -20,7 +20,7 @@ int main(int argc, char *argv[]) {
   ev.bs = ev.createBodySystem();
   IvBodySystem *ibs = (IvBodySystem *)(ev.bs);
   panelSection *section = 
-    (panelSection *)ev.getEvComponentByType(panelSection);
+    (panelSection *)ev.getComponentByType(panelSection);
 
   ev.initDisplay();
   new payloadDisplay(section, ibs);

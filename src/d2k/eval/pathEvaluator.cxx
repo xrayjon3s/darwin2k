@@ -169,58 +169,58 @@ int pathEvaluator::readParams(const char *filename) {
     return 0;
   }
 
-  EVparser.pushContext("pathEvaluator");
+  theSimParser.pushContext("pathEvaluator");
 
-  retval &= EVparser.GET_INT(numEndPoints);
-  retval &= EVparser.GET_INT(numBasePoses);
+  retval &= theSimParser.GET_INT(numEndPoints);
+  retval &= theSimParser.GET_INT(numBasePoses);
 
-  EVparser.getInt("doBaseMoves", doBaseMoves);
-  EVparser.getInt("baseFixed", baseFixed);
-  EVparser.getDouble("baseCost", baseCost);
-  EVparser.getDouble("simChainCost", simChainCost);
-  EVparser.getDouble("chainCost", chainCost);
+  theSimParser.getInt("doBaseMoves", doBaseMoves);
+  theSimParser.getInt("baseFixed", baseFixed);
+  theSimParser.getDouble("baseCost", baseCost);
+  theSimParser.getDouble("simChainCost", simChainCost);
+  theSimParser.getDouble("chainCost", chainCost);
 
   if (!baseFixed) {
     for (int i = 0; i < 3; i++) {
       sprintf(str, "posThresh%d", i);
-      EVparser.getDouble(str, posThresh[i]);
+      theSimParser.getDouble(str, posThresh[i]);
       
       sprintf(str, "orientationThresh%d", i);
-      EVparser.getDouble(str, orientationThresh[i]);
+      theSimParser.getDouble(str, orientationThresh[i]);
     }
   }
 
-  EVparser.getDouble("originPosX", origin(0));
-  EVparser.getDouble("originPosY", origin(1));
-  EVparser.getDouble("originPosZ", origin(2));
+  theSimParser.getDouble("originPosX", origin(0));
+  theSimParser.getDouble("originPosY", origin(1));
+  theSimParser.getDouble("originPosZ", origin(2));
 
-  EVparser.getDouble("originOrientationR", originOrientation.r);
-  EVparser.getDouble("originOrientationI", originOrientation.i);
-  EVparser.getDouble("originOrientationJ", originOrientation.j);
-  EVparser.getDouble("originOrientationK", originOrientation.k);
+  theSimParser.getDouble("originOrientationR", originOrientation.r);
+  theSimParser.getDouble("originOrientationI", originOrientation.i);
+  theSimParser.getDouble("originOrientationJ", originOrientation.j);
+  theSimParser.getDouble("originOrientationK", originOrientation.k);
   
-  EVparser.popContext();
+  theSimParser.popContext();
 
   return retval;
 }
 
-int pathEvaluator::postComponentInit(void) {
+int pathEvaluator::postComponentCreationHook(void) {
   int i;
   
-  cd = (collisionDetector *)getEvComponentByLabel("collisionDetector");
+  cd = (collisionDetector *)getComponentByLabel("collisionDetector");
   if (!cd) {
-    cd = getEvComponentByType(this, collisionDetector, 1);
+    cd = getComponentByType(collisionDetector, 1);
   }
-  ctrl = getEvComponentByType(this, sriController, 1);
+  ctrl = getComponentByType(sriController, 1);
   
   if (!ctrl) {
-    logError("pathEvaluator::postComponentInit");
+    logError("pathEvaluator::postComponentCreationHook");
     logPrintf("  sriController required.\n");
     return 0;
   }
 
   ptrList tempPaths;
-  getEvComponentsByType(path, &tempPaths, 1);
+  getComponentsByType(path, &tempPaths, 1);
 
   for (i = 0; i < numBasePoses; i++) {
     ptrList *l = new ptrList(numEndPoints);
@@ -235,7 +235,7 @@ int pathEvaluator::postComponentInit(void) {
       ptrList *l = (ptrList *)(paths.list[p->pathNum]);
       l->list[p->endPtNum] = p;
     } else {
-      logError("pathEvaluator::postComponentInit");
+      logError("pathEvaluator::postComponentCreationHook");
       logPrintf("  path %s->pathNum = %d, which is greater than numBasePoses [%d].\n",
 	     p->label, p->pathNum, numBasePoses);
       return 0;

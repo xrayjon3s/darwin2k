@@ -33,10 +33,10 @@ public:
   MAKE_COVER_FUNCTIONS(stackerPath);
 
   ////////////////////////////////////////
-  // functions from evComponent
+  // functions from d2kComponent
   ////////////////////////////////////////
   virtual int init(configuration *Cfg);
-  virtual int evInit(evaluator *ev);
+  virtual int simInit(d2kSimulator *ev);
   virtual int readParams(paramParser *parser);
   virtual int setVariables(const ptrList *taskParams);
 

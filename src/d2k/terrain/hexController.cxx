@@ -23,12 +23,12 @@
 #define D2K_INTERNAL
 #include <globals.h>
 #include <dyno.h>
-#include <evComponent.h>
+#include <d2kComponent.h>
 #include <paramParser.h>
 #include <mathClasses.h>
 #include <path.h>
 #include <configuration.h>
-#include <evaluator.h>
+#include <d2kSimulator.h>
 #include <locomotion.h>
 #include <hexController.h>
 
@@ -45,13 +45,13 @@ hexController::hexController(void) {
   KImultiplier = -1;
 }
 
-int hexController::evInit(evaluator *Ev) {
-  int retval = evComponent::evInit(Ev);
+int hexController::simInit(d2kSimulator *Ev) {
+  int retval = d2kComponent::simInit(Ev);
   
   for (int i = 0; i < 6; i++) {
     relativePath *p = new relativePath;
     paths[i] = p;
-    ev->evComponents.addPtr(p);
+    sim->d2kComponents.addPtr(p);
 
     p->setNumPoints(4, 1);
     p->tol[0] = tol;
@@ -77,7 +77,7 @@ int hexController::evInit(evaluator *Ev) {
 }
 
 int hexController::init(configuration *Cfg) {
-  int retval = evComponent::init(Cfg);
+  int retval = d2kComponent::init(Cfg);
 
   if (!IS_OF_TYPE(cfg->base, hexapodBase, 1)) {
     if (verboseLevel >= SO_ERRORS) {
@@ -166,7 +166,7 @@ int hexController::readParams(paramParser *parser) {
   parser->QGET_DOUBLE(omegaDot);
   parser->QGET_DOUBLE(KImultiplier);
 
-  retval &= evComponent::readParams(parser);
+  retval &= d2kComponent::readParams(parser);
   if (!retval) {
     if (verboseLevel >= SO_ERRORS) {
       logError("hexController::readParams");
@@ -177,7 +177,7 @@ int hexController::readParams(paramParser *parser) {
 }
 
 int hexController::setVariables(const ptrList *taskParams) {
-  int retval = evComponent::setVariables(taskParams);
+  int retval = d2kComponent::setVariables(taskParams);
   return retval;
 }
 

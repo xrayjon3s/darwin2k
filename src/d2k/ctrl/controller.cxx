@@ -120,7 +120,7 @@ int controller::cleanup(void) {
   if (timer) mech->ds->deleteObject(timer);
   inf = NULL;
   timer = NULL;
-  return evComponent::cleanup();
+  return d2kComponent::cleanup();
 }
 
 int controller::readParams(paramParser *parser) {

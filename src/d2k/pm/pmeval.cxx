@@ -271,7 +271,23 @@ int main(int argc, char *argv[]) {
     exit(-1);
   }
 
-  ev = evaluator::createEvaluatorFromFile(argv[2]);
+  evaluator *ev = NULL;
+  d2kSimulator *sim = 
+    d2kSimulator::createD2kSimulatorFromFile(argv[2]);
+  if (!sim) {
+    logError("getInitMsg");
+    logPrintf("  couldn't create evaluator!\n");
+    return NULL;
+  }
+  if (IS_OF_TYPE(sim, evaluator, 1)) {
+    ev = (evaluator *)sim;
+  } else {
+    logError("getInitMsg");
+    logPrintf("  an evaluator (not just a d2kSimulator) must be\n");
+    logPrintf("  specified in the p-file\n");
+    exit(-1);
+  }
+
   ev->metricSpec = obj->metrics;
   ev->createMetricsFromSpecs();
 

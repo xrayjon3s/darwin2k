@@ -28,7 +28,7 @@
 #include <dynoCollision.h>
 #include <dynoGeometry.h>
 #include <collision.h>
-#include <evaluator.h>
+#include <d2kSimulator.h>
 
 DEFINE_CLASS_ID(payload); 
 
@@ -311,8 +311,8 @@ int payload::initFromFile(const char *filename) {
   return 1;
 }
 
-int payload::evInit(evaluator *Ev) {
-  return evComponent::evInit(Ev);
+int payload::simInit(d2kSimulator *sim) {
+  return d2kComponent::simInit(sim);
 }
 
 int payload::init(configuration *cfg) {
@@ -326,8 +326,8 @@ int payload::init(configuration *cfg) {
 
   dc = NULL;
 
-  for (i = 0; i < ev->ds->numObjects(); i++) {
-    dynoObject *obj = ev->ds->getObject(i);
+  for (i = 0; i < sim->ds->numObjects(); i++) {
+    dynoObject *obj = sim->ds->getObject(i);
     if (IS_OF_TYPE(obj, dynoContactor, 1)) {
       dc = (dynoContactor *)obj;
     }
@@ -337,7 +337,7 @@ int payload::init(configuration *cfg) {
     dc->addLink(l, dynoContactor::POINT, 0, 0, collisionFlags);
   } 
 
-  evComponent::init(cfg);
+  d2kComponent::init(cfg);
   return 1;
 }
 

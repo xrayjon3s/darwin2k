@@ -31,7 +31,7 @@
 #include <parseCfg.h>
 #include <synDB.h>
 #include <synDisp.h>
-#include <evComponent.h>
+#include <d2kComponent.h>
 #include <evaluator.h>
 #include <dynoSolver.h>
 #include <hexController.h>
@@ -119,7 +119,7 @@ void main(int argc, char *argv[]) {
   }
 
   //
-  // allocate evComponents
+  // allocate d2kComponents
   //
   printf("parsing p-file %s\n", pfilename);
   evaluator *ev = evaluator::createEvaluatorFromFile(pfilename);
@@ -136,33 +136,33 @@ void main(int argc, char *argv[]) {
     exit(-1);
   }
 
-  EVparser.popContext();
+  theSimParser.popContext();
   triple initPos;
   quaternion initQ;
   double endTime = 10.0;
 
   extern int nullspaceVerboseLevel;
-  EVparser.QGET_INT(useDisplay);
-  EVparser.QGET_INT(lockRevoluteJoints);
-  EVparser.getDouble("initX", initPos(0), 1);
-  EVparser.getDouble("initY", initPos(1), 1);
-  EVparser.getDouble("initZ", initPos(2), 1);
-  EVparser.getDouble("initR", initQ.r, 1);
-  EVparser.getDouble("initI", initQ.i, 1);
-  EVparser.getDouble("initJ", initQ.j, 1);
-  EVparser.getDouble("initK", initQ.k, 1);
-  EVparser.QGET_DOUBLE(displayDt);
-  EVparser.QGET_DOUBLE(endTime);
-  EVparser.GET_INT(recordFrames);
+  theSimParser.QGET_INT(useDisplay);
+  theSimParser.QGET_INT(lockRevoluteJoints);
+  theSimParser.getDouble("initX", initPos(0), 1);
+  theSimParser.getDouble("initY", initPos(1), 1);
+  theSimParser.getDouble("initZ", initPos(2), 1);
+  theSimParser.getDouble("initR", initQ.r, 1);
+  theSimParser.getDouble("initI", initQ.i, 1);
+  theSimParser.getDouble("initJ", initQ.j, 1);
+  theSimParser.getDouble("initK", initQ.k, 1);
+  theSimParser.QGET_DOUBLE(displayDt);
+  theSimParser.QGET_DOUBLE(endTime);
+  theSimParser.GET_INT(recordFrames);
 
   initQ.normalize();
 
   if (recordFrames) {
-    EVparser.GET_STRING(animBaseName);
+    theSimParser.GET_STRING(animBaseName);
   }
-  EVparser.QGET_DOUBLE(kp);
-  EVparser.QGET_DOUBLE(kv);
-  EVparser.QGET_DOUBLE(ki);
+  theSimParser.QGET_DOUBLE(kp);
+  theSimParser.QGET_DOUBLE(kv);
+  theSimParser.QGET_DOUBLE(ki);
   
   if (!ev->init(cfg)) {
     exit(-1);
@@ -190,11 +190,11 @@ void main(int argc, char *argv[]) {
   PRINT_TRIPLE(cfg->mech->root->x);
 
   hexController *hex = 
-    getEvComponentByType(ev, hexController, 1);
+    getD2kComponentByType(ev, hexController, 1);
   pidController *pid = 
-    getEvComponentByType(ev, pidController, 1);
+    getD2kComponentByType(ev, pidController, 1);
   terrainModel *ter = 
-    (terrainModel *)ev->getEvComponentByLabel("terrain");
+    (terrainModel *)ev->getComponentByLabel("terrain");
   
   if (hex) {
     logPrintf("using hexController\n");

@@ -24,9 +24,9 @@
 #define INCplan_h
 
 #ifdef D2K_INTERNAL
-# include <evComponent.h>
+# include <d2kComponent.h>
 #else
-# include <darwin2k/evComponent.h>
+# include <darwin2k/d2kComponent.h>
 #endif
 
 class BodySystem;
@@ -117,7 +117,7 @@ public:
   wspNode *next;
 };
 
-class motionPlanner : public evComponent {
+class motionPlanner : public d2kComponent {
 public:
   baseModule *base;         // base module of cfg (used for convenience)
   int dim;                  // dimensionality of map
@@ -139,7 +139,7 @@ public:
   int numWsp;               // # of entries in wspArr
 
   MAKE_COVER_FUNCTIONS(motionPlanner);
-  DECLARE_PARENT_CLASS(evComponent);
+  DECLARE_PARENT_CLASS(d2kComponent);
 
   motionPlanner(void);
   ~motionPlanner(void);
@@ -148,7 +148,7 @@ public:
   void freeMaps(void);
   
   ////////////////////////////////////////
-  // inherited from evComponent
+  // inherited from d2kComponent
   ////////////////////////////////////////
   virtual int init(configuration *Cfg);
   virtual int cleanup(void);

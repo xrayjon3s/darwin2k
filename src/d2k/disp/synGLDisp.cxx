@@ -41,8 +41,8 @@
 #include <payload.h>
 #include <path.h>
 #include <paramParser.h>
-#include <evaluator.h>
-#include <evComponent.h>
+#include <d2kSimulator.h>
+#include <d2kComponent.h>
 #include <dynoConstraint.h>
 #include <GL/gl.h>
 #include <GL/glx.h>
@@ -125,7 +125,7 @@ void loadLinkTransformation(link *b) {
 // synGLDisplay class methods
 //
 //////////////////////////////////////////////////////////////////////
-synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize, 
+synGLDisplay::synGLDisplay(d2kSimulator *Ev, int Xsize, int Ysize, 
 			   const char *Name) : synDisplay(Ev, Xsize, Ysize) {
   int i;
   name = Name;
@@ -145,7 +145,7 @@ synGLDisplay::synGLDisplay(evaluator *Ev, int Xsize, int Ysize,
   if (!formsInitialized) {
     logPrintf("synGLDisplay: Initializing forms\n");
     fflush(logFP);
-    fl_initialize(&n, &dummy, "Evaluator", NULL, 0);
+    fl_initialize(&n, &dummy, "D2kSimulator", NULL, 0);
     formsInitialized = 1;
   }
   glform = create_form_synGLForm();
@@ -303,13 +303,13 @@ void synGLDisplay::resetViewpoint(void) {
   glMatrixMode( GL_MODELVIEW ); 
   glLoadIdentity();
   if (params.relativeToBase) {
-    triple baseOrigin = ev->cfg->mech->as->root->convertToWorldCoords(0);
+    triple baseOrigin = sim->cfg->mech->as->root->convertToWorldCoords(0);
     triple eyeTemp = params.eyePos;
     triple lookAtTemp = params.lookAt;
     gluLookAt(eyeTemp(0), eyeTemp(1), eyeTemp(2),
 	      lookAtTemp(0), lookAtTemp(1), lookAtTemp(2),
 	      params.vup(0), params.vup(1), params.vup(2)); 
-    loadLinkTransformation(ev->cfg->mech->root);
+    loadLinkTransformation(sim->cfg->mech->root);
   } else {
     gluLookAt(params.eyePos(0), params.eyePos(1), params.eyePos(2),  
 	      params.lookAt(0), params.lookAt(1), params.lookAt(2), 
@@ -514,7 +514,7 @@ void synGLDisplay::drawScene(void) {
     gluLookAt(eyeTemp(0), eyeTemp(1), eyeTemp(2),
 	      lookAtTemp(0), lookAtTemp(1), lookAtTemp(2),
 	      params.vup(0), params.vup(1), params.vup(2)); 
-    loadLinkTransformation(ev->cfg->mech->root);
+    loadLinkTransformation(sim->cfg->mech->root);
   } else {
     // Adjust the modelmatrix according to the arcball orientation
     HMatrix mNow;
@@ -1191,11 +1191,11 @@ void screenToGl(int x, int y, int w, int h,
 // initDisplay
 //
 //////////////////////////////////////////////////////////////////////
-synDisplay *initDisplay(evaluator *ev, configuration *cfg,
+synDisplay *initDisplay(d2kSimulator *sim, configuration *cfg,
 			paramParser *parser) {
   int i;
 
-  synGLDisplay *synDisp = new synGLDisplay(ev, 640, 480);
+  synGLDisplay *synDisp = new synGLDisplay(sim, 640, 480);
   
   if (parser && parser->pushContext("synGLDisplay")) {
     synDisp->parseDisplayVariables(parser);
@@ -1221,15 +1221,15 @@ synDisplay *initDisplay(evaluator *ev, configuration *cfg,
   }
 #endif
 
-  if (ev) {
-    for (i = 0; i < ev->evComponents.n; i++) {
-      evComponent *c = ev->getEvComponent(i);
+  if (sim) {
+    for (i = 0; i < sim->d2kComponents.n; i++) {
+      d2kComponent *c = sim->getComponent(i);
       createObjDisplay(c, synDisp);
     }
 
-    if (ev->ds) {
-      for (i = 0; i < ev->ds->numObjects(); i++) {
-	dynoObject *obj = ev->ds->getObject(i);
+    if (sim->ds) {
+      for (i = 0; i < sim->ds->numObjects(); i++) {
+	dynoObject *obj = sim->ds->getObject(i);
 	if (IS_OF_TYPE(obj, dynoContactor, 1)) {
 	  dynoContactor *dc = (dynoContactor *)obj;
 	  if (dc) {

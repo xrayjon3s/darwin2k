@@ -1,3 +1,9 @@
+evaluator -> d2kSimulator conversion:
+- after switching to more general paramEnv stuff, do task params that way
+  (and handle through d2kComponent::readParams)
+- add multi-cfg stuff
+- fix collisionDetector class
+----------------------------------------------------------------------
 Docs: - add header-file descriptions
       - reorganize
       - Overviews of dyno, ddcore, and darwin2k

@@ -26,6 +26,7 @@ libsynEvalStubD_la_LDFLAGS = -export-dynamic -rpath=$(d2kmoduledir)
 
 d2kinclude_HEADERS = componentDB.h \
  evComponent.h \
+ d2kComponent.h \
  parseCfg.h \
  pmComponent.h \
  synDB.h \

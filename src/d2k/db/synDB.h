@@ -114,12 +114,12 @@ extern int initializeUserPMDB(void);     // this should be defined by the user
 
 // note: the macro DECLARE_DB_TYPE is defined in synMacros.h
 
-DECLARE_DB_TYPE(evaluator, Evaluator, EVALUATOR);
+DECLARE_DB_TYPE(d2kSimulator, D2kSimulator, D2K_SIMULATOR);
 DECLARE_DB_TYPE(component, Component, COMPONENT);
 DECLARE_DB_TYPE(metric, Metric, METRIC);
 DECLARE_DB_TYPE(module, Module, MODULE);
 DECLARE_DB_TYPE(cfgFilter, CfgFilter, CFG_FILTER);
-DECLARE_DB_TYPE(evComponent, EvComponent, EV_COMPONENT);
+DECLARE_DB_TYPE(d2kComponent, D2kComponent, D2K_COMPONENT);
 DECLARE_DB_TYPE(pmComponent, PmComponent, PM_COMPONENT);
 
 #ifdef D2K_INTERNAL

@@ -63,7 +63,7 @@ public:
 //
 // roverEvaluator
 //
-// expects to find the following evComponents in the .p file:
+// expects to find the following d2kComponents in the .p file:
 //   - collisionDetector w/ label "terrainIntersector"
 //   - collisionDetector w/ label "collisionDetector"
 //   - a dynoSolver
@@ -87,7 +87,7 @@ public:
   double goalY;
   double maxTimePerMap;
 
-  // evComponents
+  // d2kComponents
   terrainModel *tmodel;
   terrainGenerator *tgen;  
   collisionDetector *tcd;  // for terrain contact
@@ -108,7 +108,7 @@ public:
   // inherited methods
   //////////////////////////////
   virtual int readParams(const char *fname);
-  virtual int postComponentInit(void);
+  virtual int postComponentCreationHook(void);
   virtual int init(configuration *cfg);
   virtual int setVariables(const ptrList *taskParams);
   virtual int cleanup(void);

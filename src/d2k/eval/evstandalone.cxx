@@ -21,6 +21,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include <evlocal.h>    
+#include <evaluator.h>
 #pragma hdrstop
 
 #include <paramParser.h>
@@ -109,13 +110,13 @@ int readMetrics(evaluator *ev, const char *pmFilename) {
   return 1;
 }
 
-evaluator *readFiles(const char *pmFilename, const char *evFilename) {
+d2kSimulator *readFiles(const char *pmFilename, const char *simFilename) {
   const char *temp = NULL;
   const char *componentDBFilename = NULL;
-  evaluator *ev = NULL;
+  d2kSimulator *sim = NULL;
   
-  ev = evaluator::createEvaluatorFromFile(evFilename);
-  parser.parseFile(evFilename);
+  sim = d2kSimulator::createD2kSimulatorFromFile(simFilename);
+  parser.parseFile(simFilename);
 
   if (parser.getString("componentDBFilename", temp)) {
     componentDBFilename = copyString(temp);
@@ -126,7 +127,7 @@ evaluator *readFiles(const char *pmFilename, const char *evFilename) {
 
   parser.QGET_INT(numTrials);
 
-  if (!ev) {
+  if (!sim) {
     logError("readFiles");
     logPrintf("  couldn't create evaluator.\n");
     exit(-1);
@@ -148,19 +149,26 @@ evaluator *readFiles(const char *pmFilename, const char *evFilename) {
 
   if (pmFilename) {
     printf("pm filename: %s\n", pmFilename);
-    if (!readMetrics(ev, pmFilename)) {
-      logError("readFiles");
-      logPrintf("  failed to read metrics\n");
-      return NULL;
+    if (IS_OF_TYPE(sim, evaluator, 1)) {
+      evaluator *ev = (evaluator *)sim;
+      if (!readMetrics(ev, pmFilename)) {
+	logError("readFiles");
+	logPrintf("  failed to read metrics\n");
+	return NULL;
+      }
+      if (!ev->createMetricsFromSpecs()) {
+	logError("evaluator::readFiles");
+	logPrintf("  createMetricsFromSpecs() failed\n");
+	return 0;
+      }
     }
-    if (!ev->createMetricsFromSpecs()) {
-      logError("evaluator::readFiles");
-      logPrintf("  createMetricsFromSpecs() failed\n");
-      return 0;
-    }
+  } else {
+    logWarning("readFiles");
+    logPrintf("  pmFilename specified, by simulator is not an evaluator.\n");
+    logPrintf("  ignoring metrics.\n");
   }
 
-  return ev;
+  return sim;
 }
 
 configuration *readCfg(const char *filename, int numTaskParams) {
@@ -246,36 +254,47 @@ ptrList *readCfgs(const char *filename, evaluator *ev) {
   return cfgs;
 }
 
-int doEvaluation(evaluator *ev, configuration *cfg) {
-  if (!ev->init(cfg)) {
+int doSimulation(d2kSimulator *sim, configuration *cfg) {
+  evaluator *ev = NULL;
+
+  if (!sim->init(cfg)) {
     logError("doEvaluation");
     logPrintf("  %s::init() failed.\n", ev->className());
     return 0;
   }
 
   double start = getSecs();
-  ev->evaluateConfiguration();
-  double end = getSecs();
 
-  
-  
-  if (ev->verboseLevel >= SO_INFO) {
-    logPrintf("finished evaluation: %.3f seconds\n", end-start);
+  if (IS_OF_TYPE(sim, evaluator, 1)) {
+    ev = (evaluator *)sim;
+    ev->evaluateConfiguration();
+  } else {
+    logWarning("doSimulation");
+    logPrintf("  simulator is not an evaluator; doing nothing\n");
   }
 
-  if (ev->metricSpec.numMetrics > 0) {
-    for (int i = 0; i < ev->metrics.n; i++) {
-      ev->getMetric(i)->print(stdout);
+  double end = getSecs();
+  
+  
+  if (sim->verboseLevel >= SO_INFO) {
+    logPrintf("finished simulation: %.3f seconds\n", end-start);
+  }
+
+  if (ev) {
+    if (ev->metricSpec.numMetrics > 0) {
+      for (int i = 0; i < ev->metrics.n; i++) {
+	ev->getMetric(i)->print(stdout);
+      }
     }
   }
   
-  ev->cleanup();
+  sim->cleanup();
   delete cfg;
-  ev->cfg = NULL;
+  sim->cfg = NULL;
 
-  if (!ev->dynoCleanup()) {
-    logError("doEvaluation");
-    logPrintf("%s::dynoCleanup() failed\n", ev->className());
+  if (!sim->dynoCleanup()) {
+    logError("doSimulation");
+    logPrintf("%s::dynoCleanup() failed\n", sim->className());
     return 0;
   }
 
@@ -297,24 +316,24 @@ configuration *findCfgById(ptrList *cfgs, int id) {
 int main(int argc, char *argv[]) {
   configuration *cfg;
   const char *pmFilename = NULL;
-  const char *evFilename = NULL;
+  const char *simFilename = NULL;
   const char *cfgFilename = NULL;
   const char *popFilename = NULL;
   int id = 0;
 
   switch(argc) {
   case 3:
-    evFilename = argv[1];
+    simFilename = argv[1];
     cfgFilename = argv[2];
     break;
   case 4:
     pmFilename = argv[1];
-    evFilename = argv[2];
+    simFilename = argv[2];
     cfgFilename = argv[3];
     break;
   case 5:
     pmFilename = argv[1];
-    evFilename = argv[2];
+    simFilename = argv[2];
     popFilename = argv[3];
     id = atoi(argv[4]);
     break;
@@ -328,36 +347,51 @@ int main(int argc, char *argv[]) {
   }
     
   initializeDB(initializeEvalDB);
-  evaluator *ev = readFiles(pmFilename, evFilename);
+  d2kSimulator *sim = readFiles(pmFilename, simFilename);
 
-  if (!ev) {
+  if (!sim) {
     logPrintf("Exiting due to previous errors\n");
     exit(-1);
   }
 
+  int numTaskParams = 0;
+  
+  evaluator *ev = NULL;
+
+  if (IS_OF_TYPE(sim, evaluator, 1)) {
+    ev = (evaluator *)sim;
+    numTaskParams = ev->numTaskParams();
+  }
+
   if (argc != 5) {
     for (int i = 0; i < numTrials; i++) {
-      cfg = readCfg(cfgFilename, ev->numTaskParams());
-      if (!doEvaluation(ev, cfg)) exit(-1);
+      cfg = readCfg(cfgFilename, numTaskParams);
+      if (!doSimulation(sim, cfg)) exit(-1);
     }
   } else {
+    if (!ev) {
+      logError("main");
+      logPrintf("  an evaluator (not just a d2kSimulator) is required\n");
+      logPrintf("  when reading a population of configurations.\n");
+      exit(-1);
+    }
     ptrList *cfgs = readCfgs(popFilename, ev);
 
     do {
       cfg = findCfgById(cfgs, id);
       if (cfg) {
 	logPrintf("Evaluating cfg %d\n", id);
-	doEvaluation(ev, cfg);
+	doSimulation(sim, cfg);
       } else logPrintf("couldn't find cfg %d\n", id);
 
       logPrintf("Next cfg id? (-1 to quit) ");
       scanf("%d", &id);
     } while (id != -1);
   }
-  if (ev->verboseLevel >= SO_INFO) {
+  if (sim->verboseLevel >= SO_INFO) {
     logPrintf("deleting evaluator\n");
   }
-  delete ev;
+  delete sim;
   return 0;
 }
 

@@ -904,7 +904,7 @@ void collisionMetric::evaluate(evaluator *ev) {
   if (!cdInitialized) {
     ptrList cds;
     collisionDetector *detector = NULL;
-    if (ev->getEvComponentsByType(collisionDetector, &cds, 1)) {
+    if (ev->getComponentsByType(collisionDetector, &cds, 1)) {
       for (int i = 0; i < cds.n; i++) {
 	detector = (collisionDetector *)(cds.list[i]);
 	if (!detector->label || cds.n == 1) break;

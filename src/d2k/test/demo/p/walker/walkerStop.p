@@ -97,7 +97,7 @@ double pathTimeout = 20.0;
 int stopAfterWalking = 1;
 
 /***********************************************************************/ 
-#evComponent0
+#component0
 char class[80] = "sriController";
 
 char label[80] = "controller";
@@ -108,7 +108,7 @@ double minRate = 0.0001;
 int verboseLevel = 1;
 
 /***********************************************************************/ 
-#evComponent1
+#component1
 char class[80] = "collisionDetector";
 
 enum checkSelfCollisions {CD_ALL,CD_IGNORE_JOINTS,CD_NONE} = CD_ALL;
@@ -116,7 +116,7 @@ int checkExternalCollisions = 1;
 int readObstacles = 0;
 
 /***********************************************************************/ 
-#evComponent2
+#component2
 char class[80] = "ffController";
 
 int enabled = 1;
@@ -130,7 +130,7 @@ double gradientStepSize = 0.02;
 int verboseLevel = 1;
 
 /***********************************************************************/ 
-#evComponent3
+#component3
 char class[80] = "rungeKutta4";
 
 char label[80] = "dynamicSolver";
@@ -140,7 +140,7 @@ int maxSteps = 20;
 int verboseLevel = 1;
 
 /***********************************************************************/ 
-#evComponent4
+#component4
 char class[80] = "panelSection";
 
 char label[80] = "truss";
@@ -153,7 +153,7 @@ int numSegments = 5;
 int verboseLevel = 1;
 
 /***********************************************************************/ 
-#evComponent5
+#component5
 char class[80] = "relativePath";
 
 char label[80] = "gaitPath";
@@ -178,7 +178,7 @@ int verboseLevel = 1;
 int useSameTol = 0;
 
 /***********************************************************************/ 
-#evComponent6
+#component6
 char class[80] = "rungeKutta4";
  
 char label[80] = "kinematicSolver";

@@ -54,7 +54,7 @@ float backgroundG = 0.6;
 float backgroundB = 0.8;
 
 #evaluator  
-int verboseLevel = 1;
+int verboseLevel = 3;
 int numComponents = 2;
 int PElowDetailDisplay = 0;
 int PEdisplayPoints = 0;
@@ -73,7 +73,7 @@ double gravityX = 0.0;
 double gravityY = 0.0;
 double gravityZ = -3.8;
 
-#evComponent0
+#component0
 char class[80] = "roverController";
 char label[80] = "controller";
 int enabled = 1;
@@ -95,7 +95,7 @@ double goalX = 0;
 double goalY = 10.5;
 double kHeading = 20.0;
 
-#evComponent1
+#component1
 char class[80] = "terrainModel";
 char label[80] = "terrain";
 int verboseLevel = 1;

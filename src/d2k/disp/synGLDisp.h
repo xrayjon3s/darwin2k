@@ -40,7 +40,7 @@ class payload;
 class obstacle;
 class tetherConstraint;
 class polyhedronObstacle;
-class evaluator;
+class d2kSimulator;
 class configuration;
 class paramParser;
 class linkGLDisplay;
@@ -92,7 +92,7 @@ public:
   MAKE_COVER_FUNCTIONS_NO_CONS(synGLDisplay);
   DECLARE_PARENT_CLASS(synDisplay);
 
-  synGLDisplay(evaluator *Ev = NULL, int Xsize = -1, int Ysize = -1,
+  synGLDisplay(d2kSimulator *Sim = NULL, int Xsize = -1, int Ysize = -1,
 	       const char *Name = NULL);
   ~synGLDisplay(void);
 

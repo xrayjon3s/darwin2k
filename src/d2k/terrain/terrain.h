@@ -41,7 +41,7 @@ class dynoContactor;
 //######################################################################
 /// Class for managing terrain and locomotor module objects.
 //######################################################################
-class terrainModel : public evComponent {
+class terrainModel : public d2kComponent {
 public:
   /// The dynoContactor being used for computing contacts
   dynoContactor *dc;
@@ -56,9 +56,9 @@ public:
   ptrList terrainRecs;
 
   MAKE_COVER_FUNCTIONS(terrainModel);
-  DECLARE_PARENT_CLASS(evComponent);
+  DECLARE_PARENT_CLASS(d2kComponent);
 
-  virtual int evInit(evaluator *ev);
+  virtual int simInit(d2kSimulator *ev);
   virtual int init(configuration *Cfg);
   virtual int cleanup(void);
   virtual int readParams(paramParser *parser);
@@ -93,10 +93,10 @@ public:
 /// creates mpolys for various types of terrain
 //
 //######################################################################
-class terrainGenerator : public evComponent {
+class terrainGenerator : public d2kComponent {
 public:
   MAKE_COVER_FUNCTIONS(terrainGenerator);
-  DECLARE_PARENT_CLASS(evComponent);
+  DECLARE_PARENT_CLASS(d2kComponent);
 
   enum terrainMode { FROM_EVALUATOR = 0, FLAT, SINUSOID, RANDOM };
   enum rockDistribution { COVERAGE_10, COVERAGE_20, COVERAGE_30,
@@ -144,7 +144,7 @@ public:
   virtual int readParams(paramParser *parser);
 
   virtual int setVariables(const ptrList *taskParamRecs) { return 1; }
-  virtual int evInit(evaluator *Ev);
+  virtual int simInit(d2kSimulator *Ev);
 };
 
 #endif /* INCterrain_h */

@@ -70,7 +70,7 @@ double dt = 0.03;
 int newEvComponentSpec = 1;
 int numTaskParams = 0;
 
-#evComponent0
+#component0
 int verboseLevel = 1;
 int enabled = 1;
 char class[80] = "rungeKutta4";

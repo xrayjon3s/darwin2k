@@ -99,7 +99,7 @@ double gravityY = 0.0;
 double gravityZ = -2.0;
 
 
-#evComponent0
+#component0
 int enabled = 1;
 char class[80] = "pidController";
 double kp = 10;
@@ -108,7 +108,7 @@ int alwaysUpdate = 1;
 int verboseLevel = 1; 
 double maxDt = 0.005;
 
-#evComponent1
+#component1
 char class[80] = "terrainModel";
 char label[80] = "terrain";
 int verboseLevel = 1;

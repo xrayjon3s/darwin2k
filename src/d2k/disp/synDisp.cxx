@@ -26,14 +26,14 @@
 #include <log.h>
 #include <synDB.h>
 #include <synDisp.h>
-#include <evComponent.h>
+#include <d2kComponent.h>
 #include <paramParser.h>
 
 DEFINE_CLASS_ID(synDisplay);
 DEFINE_CLASS_ID(objDisplay);
 
-synDisplay::synDisplay(evaluator *Ev, int Xsize, int Ysize) {
-  ev = Ev; xsize = Xsize; ysize = Ysize;
+synDisplay::synDisplay(d2kSimulator *Sim, int Xsize, int Ysize) {
+  sim = Sim; xsize = Xsize; ysize = Ysize;
   objDisplays = new ptrList(10);
   objDisplaysDirty = 0;
   verboseLevel = SO_WARNINGS;
@@ -70,7 +70,7 @@ void synDisplay::removeObjDisplay(objDisplay *obj) {
   objDisplays->removePtr(obj);
 }
 
-// use this function to force an evComponent's display to be updated
+// use this function to force an d2kComponent's display to be updated
 // (e.g. scene graph or display list to be remade)
 int synDisplay::updateObjDisplay(synObject *o) {
   objDisplay *od = getObjDisplay(od);
@@ -80,8 +80,8 @@ int synDisplay::updateObjDisplay(synObject *o) {
   } else {
     if (verboseLevel >= SO_WARNINGS) {
       logWarning("synDisplay::updateObjDisplay");
-      if (IS_OF_TYPE(o, evComponent, 1)) {
-	evComponent *evc = (evComponent *)o;
+      if (IS_OF_TYPE(o, d2kComponent, 1)) {
+	d2kComponent *evc = (d2kComponent *)o;
 	logPrintf("  no objDisplay found for %s %p (label = %s)\n",
 		  o->className(), o, evc->label);
       } else {

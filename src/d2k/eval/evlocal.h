@@ -31,11 +31,11 @@
 #include <configuration.h>
 #include <metric.h>
 
-#include <evComponent.h>
+#include <d2kComponent.h>
 #include <path.h>
 #include <controller.h>
 
-#include <evaluator.h>
+#include <d2kSimulator.h>
 
 #endif /* INCevlocal_h */
 

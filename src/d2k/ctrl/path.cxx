@@ -93,14 +93,14 @@ void genericPath::reset(void) {
   lastOmega = lastVel = 0;
 }
 
-int genericPath::evInit(evaluator *ev) {
-  int retval = evComponent::evInit(ev);
+int genericPath::simInit(d2kSimulator *ev) {
+  int retval = d2kComponent::simInit(ev);
 
   if (usePayload) {
-    pl = (payload *)ev->getEvComponentByLabel(payloadLabel);
+    pl = (payload *)sim->getComponentByLabel(payloadLabel);
     if (!pl) {
       if (verboseLevel >= SO_ERRORS) {
-	logError("genericPath::evInit");
+	logError("genericPath::simInit");
 	logPrintf("  Couldn't find payload %s\n", payloadLabel);
       }
       return 0;
@@ -755,7 +755,7 @@ int relativePath::readParams(paramParser *p) {
     relativePayloadLabel = copyString(relativePayloadLabel); 
   } else if (verboseLevel >= SO_WARNINGS) {
     logWarning("relativePath::readParams");
-    logPrintf("  no payload label specified; assuming evaluator will set l\n");
+    logPrintf("  no payload label specified; assuming d2kSimulator will set l\n");
     relPayload = NULL;
   } 
   p->QGET_INT(computeLinkPath);
@@ -814,15 +814,15 @@ void relativePath::modifyVelocityCommand(triple &v, triple &omega) {
   }
 }
 
-int relativePath::evInit(evaluator *ev) {
-  int retval = path::evInit(ev);
+int relativePath::simInit(d2kSimulator *ev) {
+  int retval = path::simInit(ev);
 
   if (relativePayloadLabel) {
-    relPayload = (payload *)ev->getEvComponentByLabel(relativePayloadLabel);
+    relPayload = (payload *)sim->getComponentByLabel(relativePayloadLabel);
   
     if (!relPayload) {
       if (verboseLevel >= SO_ERRORS) {
-	logError("relativePath::evInit");
+	logError("relativePath::simInit");
 	logPrintf("  Couldn't find relative payload %s\n", relativePayloadLabel);
       }
       return 0;

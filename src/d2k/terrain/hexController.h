@@ -27,10 +27,10 @@ class ffController;
 class relativePath;
 class hexapodBase;
 
-class hexController : public evComponent {
+class hexController : public d2kComponent {
 public:
   MAKE_COVER_FUNCTIONS(hexController);
-  DECLARE_PARENT_CLASS(evComponent);
+  DECLARE_PARENT_CLASS(d2kComponent);
   
   hexapodBase *base;
   ffController *ffc;
@@ -50,10 +50,10 @@ public:
 
   hexController(void);
   
-  // inherited from evComponent
+  // inherited from d2kComponent
   virtual int init(configuration *cfg);
   virtual int readParams(paramParser *parser);
-  virtual int evInit(evaluator *Ev);
+  virtual int simInit(d2kSimulator *Ev);
   virtual int setVariables(const ptrList *taskParams);
 
   virtual int update(int &violated);

@@ -46,12 +46,12 @@ int reactionForceCalculator::readParams(paramParser *parser) {
   return retval;
 }
 
-int reactionForceCalculator::evInit(evaluator *ev) {
+int reactionForceCalculator::simInit(d2kSimulator *ev) {
   if (pathLabel) {
-    p = (genericPath *) ev->getEvComponentByLabel(pathLabel);
+    p = (genericPath *) sim->getComponentByLabel(pathLabel);
     if (!p) {
       if (verboseLevel >= SO_ERRORS) {
-	logError("reactionForceCalculator::evInit");
+	logError("reactionForceCalculator::simInit");
 	logPrintf("  can't find path %s\n", pathLabel);
 	logPrintf("  (reactionForceCalculator name = %s\n", label);
 	return 0;
@@ -63,7 +63,7 @@ int reactionForceCalculator::evInit(evaluator *ev) {
 }
 
 int reactionForceCalculator::init(configuration *Cfg) {
-  int retval = evComponent::init(Cfg);
+  int retval = d2kComponent::init(Cfg);
   if (endPtNum1 >= 0 && endPtNum1 < cfg->numEndPoints()) {
     apply = cfg->getEndPoint(endPtNum1);
   } else {

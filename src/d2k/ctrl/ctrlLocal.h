@@ -28,9 +28,9 @@
 #include <dyno.h>
 #include <dynoInfluence.h>
 #include <configuration.h>
-#include <evComponent.h>
+#include <d2kComponent.h>
 #include <controller.h>
 #include <paramParser.h>
-#include <evaluator.h>
+#include <d2kSimulator.h>
 
 #endif /* INCctrlLocal_h */

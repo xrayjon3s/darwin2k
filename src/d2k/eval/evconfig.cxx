@@ -75,30 +75,30 @@ int initializeEvalDB(void) {
   // new evaluators
   /////////////////////////////////////////////////////////////////////
 
-  ADD_DB_TYPE(evaluator, evaluator, NULL);
-  ADD_DB_TYPE(evaluator, pathEvaluator, NULL);
+  ADD_DB_TYPE(d2kSimulator, evaluator, NULL);
+  ADD_DB_TYPE(d2kSimulator, pathEvaluator, NULL);
 
   /////////////////////////////////////////////////////////////////////
   // new metrics
   /////////////////////////////////////////////////////////////////////
 
   //////////////////////////////////////////////////////////////////////
-  // new evComponents
+  // new d2kComponents
   //////////////////////////////////////////////////////////////////////
 
-  ADD_DB_TYPE(evComponent, roverController, NULL);
-  ADD_DB_TYPE(evComponent, sriController, NULL);
-  ADD_DB_TYPE(evComponent, ffController, NULL);
-  ADD_DB_TYPE(evComponent, collisionDetector, NULL);
-  ADD_DB_TYPE(evComponent, reactionForceCalculator, NULL);
-  ADD_DB_TYPE(evComponent, path, NULL); 
-  ADD_DB_TYPE(evComponent, relativePath, NULL);
-  ADD_DB_TYPE(evComponent, payload, NULL);
-  ADD_DB_TYPE(evComponent, hexController, NULL);
-  ADD_DB_TYPE(evComponent, terrainGenerator, NULL);
-  ADD_DB_TYPE(evComponent, terrainModel, NULL);
-  ADD_DB_TYPE(evComponent, jointController, NULL);
-  ADD_DB_TYPE(evComponent, pidController, NULL);
+  ADD_DB_TYPE(d2kComponent, roverController, NULL);
+  ADD_DB_TYPE(d2kComponent, sriController, NULL);
+  ADD_DB_TYPE(d2kComponent, ffController, NULL);
+  ADD_DB_TYPE(d2kComponent, collisionDetector, NULL);
+  ADD_DB_TYPE(d2kComponent, reactionForceCalculator, NULL);
+  ADD_DB_TYPE(d2kComponent, path, NULL); 
+  ADD_DB_TYPE(d2kComponent, relativePath, NULL);
+  ADD_DB_TYPE(d2kComponent, payload, NULL);
+  ADD_DB_TYPE(d2kComponent, hexController, NULL);
+  ADD_DB_TYPE(d2kComponent, terrainGenerator, NULL);
+  ADD_DB_TYPE(d2kComponent, terrainModel, NULL);
+  ADD_DB_TYPE(d2kComponent, jointController, NULL);
+  ADD_DB_TYPE(d2kComponent, pidController, NULL);
 
   //////////////////////////////////////////////////////////////////////
   // user objects

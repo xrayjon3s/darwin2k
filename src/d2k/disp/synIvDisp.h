@@ -114,7 +114,7 @@ public:
   MAKE_COVER_FUNCTIONS_NO_CONS(synIvDisplay);
   DECLARE_PARENT_CLASS(synDisplay);
 
-  synIvDisplay(evaluator *ev = NULL, int xsize = -1, int ysize = -1,
+  synIvDisplay(d2kSimulator *ev = NULL, int xsize = -1, int ysize = -1,
 	       const char *name = "Evaluator Display");
   ~synIvDisplay(void);
   

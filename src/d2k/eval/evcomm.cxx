@@ -21,6 +21,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include <evlocal.h>
+#include <evaluator.h>
 #pragma hdrstop
 
 extern "C" {
@@ -228,22 +229,26 @@ evaluator *getInitMsg(void) {
   rtcRecvMessage(PM_NAME, EVAL_INIT_MSG_ID, &evalInitData, RTC_BLOCK);
 
   logPrintf("Received initialization message.\n");
-#if 1
-  evaluator *ev = 
-    evaluator::createEvaluatorFromFile(evalInitData.evalParamFile);
-#else
-  evaluator *ev = createEvaluatorByName(evalInitData.evalType);
 
-  if (!ev->initializeAll(evalInitData.evalParamFile)) {
+  evaluator *ev = NULL;
+  d2kSimulator *sim = 
+    d2kSimulator::createD2kSimulatorFromFile(evalInitData.evalParamFile);
+  if (!sim) {
     logError("getInitMsg");
-    logPrintf("  Error reading parameter file %s.\nExiting.\n",
-	   evalInitData.evalParamFile);
-    delete ev;
-    ev = NULL;
+    logPrintf("  couldn't create evaluator!\n");
+    return NULL;
   }
-#endif
-  EVparser.QGET_INT(checkLoad);
-  EVparser.QGET_INT(handleSignals);
+  if (IS_OF_TYPE(sim, evaluator, 1)) {
+    ev = (evaluator *)sim;
+  } else {
+    logError("getInitMsg");
+    logPrintf("  an evaluator (not just a d2kSimulator) must be\n");
+    logPrintf("  specified in the p-file\n");
+    return 0;
+  }
+
+  theSimParser.QGET_INT(checkLoad);
+  theSimParser.QGET_INT(handleSignals);
 
   if (strlen(evalInitData.evalComponentDB) > 0) {
     compDB = parseComponentFile(evalInitData.evalComponentDB); 

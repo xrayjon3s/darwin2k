@@ -58,7 +58,7 @@ public:
   ffController(void);
   ~ffController(void);
 
-  // inherited from evComponent
+  // inherited from d2kComponent
   virtual int init(configuration *cfg);
   virtual int cleanup(void);
   virtual int readParams(paramParser *parser);

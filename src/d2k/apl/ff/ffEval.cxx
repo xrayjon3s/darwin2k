@@ -57,31 +57,31 @@ int ffEvaluator::readParams(const char *filename) {
   gravity = 0;
 
   initTime = simTimeout;
-  EVparser.pushContext("ffEvaluator");
+  theSimParser.pushContext("ffEvaluator");
 
-  EVparser.QGET_INT(useLock);
-  EVparser.QGET_DOUBLE(initTime);
+  theSimParser.QGET_INT(useLock);
+  theSimParser.QGET_DOUBLE(initTime);
   
-  retval &= EVparser.GET_INT(numKinematicPaths);
-  EVparser.popContext();
+  retval &= theSimParser.GET_INT(numKinematicPaths);
+  theSimParser.popContext();
 
   return retval;
 }
 
-int ffEvaluator::postComponentInit(void) {
-  int retval = pathEvaluator::postComponentInit();
+int ffEvaluator::postComponentCreationHook(void) {
+  int retval = pathEvaluator::postComponentCreationHook();
 
-  ffc = getEvComponentByType(this, ffController, 1);
+  ffc = getComponentByType(ffController, 1);
   
-  payload *oru = (payload *)getEvComponentByLabel("ORU");
-  payload *sat = (payload *)getEvComponentByLabel("ffSatellite");
+  payload *oru = (payload *)getComponentByLabel("ORU");
+  payload *sat = (payload *)getComponentByLabel("ffSatellite");
 
   if (cd && oru && sat) {
     if (oru->l->cdb && sat->l->cdb) {
       oru->l->cdb->addIgnoredObject(sat->l->cdb);
       sat->l->cdb->addIgnoredObject(oru->l->cdb);
     } else {
-      printf("warning in ffEvaluator::postComponentInit():\n");
+      printf("warning in ffEvaluator::postComponentCreationHook():\n");
       printf("  missing cdBodies for payloads.\n");
     }
   }
@@ -92,8 +92,8 @@ int ffEvaluator::postComponentInit(void) {
 int ffEvaluator::init(configuration *Cfg) {
   pathEvaluator::init(Cfg);
 
-  for (int i = 0; i < evComponents.n; i++) {
-    evComponent *c = getEvComponent(i);
+  for (int i = 0; i < d2kComponents.n; i++) {
+    d2kComponent *c = getComponent(i);
     if (IS_OF_TYPE(c, relativePath, 1)) {
       relativePath *p = (relativePath *)c;
       if (!p->relPayload) {
@@ -120,7 +120,7 @@ int ffEvaluator::evaluateConfiguration(void) {
   int failed = 0;
   clock_t start, end, pstart;
   int dynamicsActive = 0;
-  payload *sat = (payload *)getEvComponentByLabel("ffSatellite");
+  payload *sat = (payload *)getComponentByLabel("ffSatellite");
   triple satStartPos;
   double timeout, mass; 
   triple origCG, cg;
@@ -338,7 +338,7 @@ int initializeUserEvalDB(void) {
   fflush(stdout);
   ADD_DB_TYPE(module, ffBase, NULL);
   ADD_DB_TYPE(module, MEETool, NULL);
-  ADD_DB_TYPE(evaluator, ffEvaluator, NULL);
+  ADD_DB_TYPE(d2kSimulator, ffEvaluator, NULL);
   return 1;
 } 
 

@@ -123,7 +123,7 @@ int evaluator::parseDisplayVariables(paramParser *p) {
 }
 
 synDisplay *createSynDisplay(evaluator *ev) {
-  theSynDisplay = initDisplay(ev, ev->cfg, &EVparser);
+  theSynDisplay = initDisplay(ev, ev->cfg, &theSimParser);
   return theSynDisplay;
 }
 

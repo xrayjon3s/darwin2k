@@ -30,7 +30,7 @@
 #include <parseCfg.h>
 #include <synDB.h>
 #include <synDisp.h>
-#include <evComponent.h>
+#include <d2kComponent.h>
 #include <evaluator.h>
 #include <ffController.h>
 #include <hexController.h>
@@ -105,7 +105,7 @@ void main(int argc, char *argv[]) {
   }
 
   //
-  // allocate evComponents
+  // allocate d2kComponents
   //
   printf("parsing p-file %s\n", pfilename);
   evaluator *ev = evaluator::createEvaluatorFromFile(pfilename);
@@ -124,30 +124,30 @@ void main(int argc, char *argv[]) {
   }
 
 
-  EVparser.popContext();
+  theSimParser.popContext();
 
-  EVparser.QGET_INT(recordFrames);
+  theSimParser.QGET_INT(recordFrames);
   if (recordFrames) {
-    EVparser.QGET_STRING(animBaseName);
+    theSimParser.QGET_STRING(animBaseName);
   }
-  if (!EVparser.GET_TRIPLE(anchorPt)) exit(-1);
+  if (!theSimParser.GET_TRIPLE(anchorPt)) exit(-1);
 
-  if (EVparser.QGET_INT(addTetherConstraint)) {
-    if (!EVparser.GET_TRIPLE(bodyPt)) exit(-1);
-    if (!EVparser.GET_INT(linkIndex)) exit(-1);
-    EVparser.QGET_INT(chainIndex);
+  if (theSimParser.QGET_INT(addTetherConstraint)) {
+    if (!theSimParser.GET_TRIPLE(bodyPt)) exit(-1);
+    if (!theSimParser.GET_INT(linkIndex)) exit(-1);
+    theSimParser.QGET_INT(chainIndex);
   }
 
-  EVparser.QGET_INT(lockRevoluteJoints);
-  EVparser.QGET_INT(useTetherImpulses);
-  EVparser.QGET_DOUBLE(timeLimit);
-  EVparser.getDouble("initX", initPos(0), 1);
-  EVparser.getDouble("initY", initPos(1), 1);
-  EVparser.getDouble("initZ", initPos(2), 1);
-  EVparser.getDouble("initR", initQ.r, 1);
-  EVparser.getDouble("initI", initQ.i, 1);
-  EVparser.getDouble("initJ", initQ.j, 1);
-  EVparser.getDouble("initK", initQ.k, 1);
+  theSimParser.QGET_INT(lockRevoluteJoints);
+  theSimParser.QGET_INT(useTetherImpulses);
+  theSimParser.QGET_DOUBLE(timeLimit);
+  theSimParser.getDouble("initX", initPos(0), 1);
+  theSimParser.getDouble("initY", initPos(1), 1);
+  theSimParser.getDouble("initZ", initPos(2), 1);
+  theSimParser.getDouble("initR", initQ.r, 1);
+  theSimParser.getDouble("initI", initQ.i, 1);
+  theSimParser.getDouble("initJ", initQ.j, 1);
+  theSimParser.getDouble("initK", initQ.k, 1);
   
   if (!ev->init(cfg)) {
     exit(-1);

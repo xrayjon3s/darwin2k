@@ -94,7 +94,7 @@ trussPayload::~trussPayload(void) {
 }
 
 
-int trussPayload::evInit(evaluator *ev) {
+int trussPayload::simInit(d2kSimulator *ev) {
   int i, j;
   triple pts[3];
 
@@ -128,7 +128,7 @@ int trussPayload::evInit(evaluator *ev) {
   connectors->addPtr(c);
   setConnectorPosition(0, 0);
 
-  return payload::evInit(ev);
+  return payload::simInit(ev);
 }
 
 
@@ -187,7 +187,7 @@ int trussSection::readParams(paramParser *p) {
   return retval;
 }
 
-int trussSection::evInit(evaluator *ev) {
+int trussSection::simInit(d2kSimulator *ev) {
   int i, j;
   triple pts[3];
 
@@ -256,7 +256,7 @@ int trussSection::evInit(evaluator *ev) {
   connectors->addPtr(c);
   setConnectorPosition(0, 0, 0, /*2*tubeDiameter*/0);
   
-  return payload::evInit(ev);
+  return payload::simInit(ev);
 }
 
 

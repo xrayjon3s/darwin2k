@@ -39,15 +39,15 @@ class paramParser;
 class dynoContactor;
 
 #ifdef D2K_INTERNAL
-# include <evComponent.h>
+# include <d2kComponent.h>
 #else
-# include <darwin2k/evComponent.h>
+# include <darwin2k/d2kComponent.h>
 #endif
 
 /**
  * a base class for cartesian-space trajectories 
  */
-class genericPath : public evComponent {
+class genericPath : public d2kComponent {
 protected:
   genericPath(void);
 
@@ -102,13 +102,13 @@ public:
   int alignPayload;   
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(genericPath);
-  DECLARE_PARENT_CLASS(evComponent);
+  DECLARE_PARENT_CLASS(d2kComponent);
 
   /// destructor 
   ~genericPath(void);
 
   //######################################
-  // functions from evComponent
+  // functions from d2kComponent
   //######################################
 
   /** reads variables from a p-file parser.
@@ -127,8 +127,8 @@ public:
    * </ul>
    */
   virtual int readParams(paramParser *p);
-  virtual int evInit(evaluator *ev);
-  virtual int cleanup(void) { endPt = NULL; return evComponent::cleanup(); }
+  virtual int simInit(d2kSimulator *ev);
+  virtual int cleanup(void) { endPt = NULL; return d2kComponent::cleanup(); }
 
   //######################################
   // new virtual functions for genericPath
@@ -272,7 +272,7 @@ public:
   ~path(void);
 
   //######################################
-  // functions from evComponent
+  // functions from d2kComponent
   //######################################
 
   /** reads path parameters from a p-file parser.
@@ -396,21 +396,21 @@ public:
   ~relativePath(void);
   
   //######################################
-  // functions from evComponent
+  // functions from d2kComponent
   //######################################
 
   /** reads class-specific variables from a p-file parser.  The
    * variables read by this method are: <ul>
    * <li> char relativePayloadLabel[] - (optional) Specifies the label
    * of the payload which the path is relative to.  If this is not
-   * supplied, then it is assumed that the evaluator or another evComponent
+   * supplied, then it is assumed that the d2kSimulator or another d2kComponent
    * will properly set l. 
    * <li> int computeLinkPath (optional)
    * </ul>
    * See the member documentation for more information on these variables.
    */
   virtual int readParams(paramParser *p);
-  virtual int evInit(evaluator *ev);
+  virtual int simInit(d2kSimulator *ev);
 
   //######################################
   // functions from path

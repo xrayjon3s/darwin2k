@@ -27,7 +27,7 @@
 #include <payload.h>
 #include <path.h>
 #include <paramParser.h>
-#include <evaluator.h>
+#include <d2kSimulator.h>
 #include <collision.h>
 
 #ifdef SO_INFO
@@ -74,7 +74,7 @@ DEFINE_CLASS_ID(polyObstacleDisplay);
 #include <Inventor/events/SoKeyboardEvent.h>
 #include <Inventor/nodes/SoEventCallback.h>
 
-synIvDisplay::synIvDisplay(evaluator *Ev, int Xsize, int Ysize, 
+synIvDisplay::synIvDisplay(d2kSimulator *Ev, int Xsize, int Ysize, 
 			   const char *Name) : synDisplay(Ev, Xsize, Ysize) {
   name = Name;
   widgetSize = SbVec2s(xsize, ysize);
@@ -1188,7 +1188,7 @@ workspaceBoundaryDisplay::workspaceBoundaryDisplay(synIvDisplay *SynDisp,
 // initDisplay
 //
 //////////////////////////////////////////////////////////////////////
-synDisplay *initDisplay(evaluator *ev, configuration *cfg,
+synDisplay *initDisplay(d2kSimulator *ev, configuration *cfg,
 			paramParser *parser) {
   int i;
 
@@ -1205,8 +1205,8 @@ synDisplay *initDisplay(evaluator *ev, configuration *cfg,
     }
   }
 
-  for (i = 0; i < ev->evComponents.n; i++) {
-    evComponent *c = ev->getEvComponent(i);
+  for (i = 0; i < sim->d2kComponents.n; i++) {
+    d2kComponent *c = sim->getEvComponent(i);
     createObjDisplay(c, synDisp);
   }
 

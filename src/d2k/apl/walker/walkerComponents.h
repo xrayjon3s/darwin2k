@@ -25,11 +25,11 @@
 
 #ifdef D2K_INTERNAL
 # include <mathClasses.h>
-# include <evComponent.h>
+# include <d2kComponent.h>
 # include <payload.h>
 #else
 # include <darwin2k/mathClasses.h>
-# include <darwin2k/evComponent.h>
+# include <darwin2k/d2kComponent.h>
 # include <darwin2k/payload.h>
 #endif
 
@@ -70,7 +70,7 @@ public:
   ~panelSection(void);
   
   virtual int readParams(paramParser *parser);
-  virtual int evInit(evaluator *ev);
+  virtual int simInit(d2kSimulator *sim);
   virtual int readFromFile(void) { return 0; }
 
   //////////////////////////////////////////

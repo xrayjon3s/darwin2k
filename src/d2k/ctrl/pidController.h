@@ -34,7 +34,7 @@
 /** a controller for doing joint-space PID control.  Users may also want
  * to check out the jointController, which is much more flexible than
  * the pidController.  The pidController doesn't usefully read gains
- * from files, so an evaluator or evComponent (or other user-supplied
+ * from files, so an d2kSimulator or d2kComponent (or other user-supplied
  * code) must set the gains to get any useful behavior out of the
  * controller.  The controller has different sets of gains for
  * computing torque and acceleratio commands.
@@ -74,7 +74,7 @@ public:
   MAKE_COVER_FUNCTIONS(pidController);
   DECLARE_PARENT_CLASS(controller);
 
-  // inherited from evComponent
+  // inherited from d2kComponent
   virtual int readParams(paramParser *p);
 
   // inherited from controller

@@ -24,7 +24,7 @@
 #include <mathClasses.h>
 #include <configuration.h>
 #include <evaluator.h>
-#include <evComponent.h>
+#include <d2kComponent.h>
 #include <templateEvaluator.h>
 
 // this macro is needed to support runtime typing
@@ -42,7 +42,7 @@ int templateEvaluator::readParams(const char *fname) {
     logError("%s::readParams\n");
     logPrintf("  evaluator::readParams(%s) failed.\n", filename);
   }
-  EVparser.pushContext("templateEvaluator");
+  theSimParser.pushContext("templateEvaluator");
 
   //
   // insert code for reading parameters here. set retval to 0 if
@@ -50,15 +50,15 @@ int templateEvaluator::readParams(const char *fname) {
   // required parameter). examples:
   //
   // double dvar;
-  // retval &= EVparser.GET_DOUBLE(dvar);
+  // retval &= theSimParser.GET_DOUBLE(dvar);
   //   or
-  // retval &= EVparser.getDouble("dvar", dvar);
+  // retval &= theSimParser.getDouble("dvar", dvar);
   //
   //
   // int ivar;
-  // retval &= EVparser.GET_INT(ivar);
+  // retval &= theSimParser.GET_INT(ivar);
   //   or
-  // retval &= EVparser.getInt("ivar", ivar);
+  // retval &= theSimParser.getInt("ivar", ivar);
   //
   // note that if the variable in the p-file has the same name
   // as the variable whose value is being read, you can use the
@@ -68,22 +68,22 @@ int templateEvaluator::readParams(const char *fname) {
   // you can do something like this:
   //
   // int ivar = 1;
-  // EVparser.QGET_INT(ivar);
+  // theSimParser.QGET_INT(ivar);
   //   or
-  // EVparser.getInt("iver", ivar, 1);
+  // theSimParser.getInt("iver", ivar, 1);
   //
-  // this will cause EVparser to be quiet (i.e. not report errors)
+  // this will cause theSimParser to be quiet (i.e. not report errors)
   // when reading ivar.  
   //
 
-  EVparser.popContext();
+  theSimParser.popContext();
   return retval;
 }
 
-int templateEvaluator::postComponentInit(void) {
+int templateEvaluator::postComponentCreationHook(void) {
   //
-  // code that should be executed after evInit() has been called 
-  // for all evComponents goes here.  
+  // code that should be executed after simInit() has been called 
+  // for all d2kComponents goes here.  
   //
   return 1;
 }
@@ -133,9 +133,9 @@ int templateEvaluator::evaluateConfiguration(void) {
 }
 
 int initializeUserEvalDB(void) {
-  // add evaluators, evComponents, modules, and other types to database
+  // add evaluators, d2kComponents, modules, and other types to database
   ADD_DB_TYPE(evaluator, templateEvaluator, NULL);
-  ADD_DB_TYPE(evComponent, templateEvComponent, NULL);
+  ADD_DB_TYPE(d2kComponent, templateEvComponent, NULL);
   ADD_DB_TYPE(module, templateBase, NULL);
   return 1;
 }

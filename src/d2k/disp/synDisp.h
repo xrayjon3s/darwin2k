@@ -33,7 +33,7 @@
 #endif
 
 class objDisplay;
-class evaluator;
+class d2kSimulator;
 class configuration;
 class paramParser;
 
@@ -41,7 +41,7 @@ class synDisplay : public synObject {
 public:  
   enum axesDisplayType { NONE = 0, FREE = 1, PARTS = 2, USED = 4};
   
-  evaluator *ev;
+  d2kSimulator *sim;
   int xsize, ysize;
   int _paused;
   int recording, frameCount;
@@ -59,7 +59,7 @@ public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(synDisplay);
   DECLARE_PARENT_CLASS(synObject);
 
-  synDisplay(evaluator *Ev = NULL, int Xsize = -1, int Ysize = -1);
+  synDisplay(d2kSimulator *Sim = NULL, int Xsize = -1, int Ysize = -1);
   virtual ~synDisplay(void);
   
   virtual void addCfg(configuration *cfg,
@@ -131,7 +131,7 @@ inline objDisplay *synDisplay::getObjDisplay(void *object) {
   return NULL;
 }
 
-synDisplay *initDisplay(evaluator *ev, configuration *cfg,
+synDisplay *initDisplay(d2kSimulator *ev, configuration *cfg,
 			paramParser *parser);
 
 int createObjDisplay(synObject *c, synDisplay *d);

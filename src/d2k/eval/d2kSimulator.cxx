@@ -37,8 +37,6 @@
 
 paramParser theSimParser;
 
-synDisplay *theSynDisplay = NULL;
-
 DEFINE_CLASS_ID(d2kSimulator);
 DEFINE_CLASS_ID(simUpdateHook);
 DEFINE_CLASS_ID(postAccelHook);
@@ -65,10 +63,6 @@ d2kSimulator::~d2kSimulator(void) {
     if (c->label) delete [] c->label;
     delete c;
   } 
-
-  for (i = 0; i < metrics.n; i++) {
-    delete getMetric(i);
-  }
 
   if (ds) delete ds;
 }
@@ -97,9 +91,15 @@ int d2kSimulator::readParams(const char *filename) {
 
   int bombFlag = 0;
   int randomSeed;
-  int foundSimContext;
 
-  foundSimContext = theSimParser.pushContext("d2kSimulator");
+  if (!theSimParser.pushContext("d2kSimulator")) {
+    if (!theSimParser.pushContext("evaluator")) {
+      logError("d2kSimulator::readParams");
+      logPrintf("  couldn't find d2kSimulator or evaluator context\n");
+      logPrintf("  in p-file %s\n", filename);
+      return 0;
+    }
+  }
 
   if (!theSimParser.GET_INT(useDynamicSimulation)) {
     logError("d2kSimulator::readParams");
@@ -134,7 +134,7 @@ int d2kSimulator::readParams(const char *filename) {
   theSimParser.getInt("bombOnWarning", bombFlag, 1);
   setBombOnWarning(bombFlag);
 
-  if (foundSimContext) theSimParser.popContext();
+  theSimParser.popContext();
 
   return retval;
 }
@@ -143,7 +143,6 @@ int d2kSimulator::init(configuration *Cfg) {
   int i;
   int retval = 1;
   cfg = Cfg;
-  setPauseState(startPaused);
 
   if (!ds) ds = new dynamicSystem;
 
@@ -163,7 +162,7 @@ int d2kSimulator::init(configuration *Cfg) {
   }
 
   // ds keeps track of & frees the evUpdateHook
-  ds->addObject(new evUpdateHook(this));
+  ds->addObject(new simUpdateHook(this));
   
   if (useGravity) {
     gravityInfluence = new uniformField(gravity);
@@ -189,14 +188,14 @@ int d2kSimulator::init(configuration *Cfg) {
   for (i = 0; i < d2kComponents.n; i++) {
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("calling d2kComponent::init for %s %s\n", 
-	     getEvComponent(i)->className(),
-	     getEvComponent(i)->label);
+		getComponent(i)->className(),
+		getComponent(i)->label);
     }
-    if (!getEvComponent(i)->init(cfg)) {
+    if (!getComponent(i)->init(cfg)) {
       logError("d2kSimulator::init");
       logPrintf("  init failed for d2kComponent %d (class %s, label %s)\n",
-		i, getEvComponent(i)->className(), 
-		getEvComponent(i)->label);
+		i, getComponent(i)->className(), 
+		getComponent(i)->label);
       return 0;
     }
   }
@@ -264,15 +263,26 @@ int d2kSimulator::createComponents(paramParser &p) {
   const char *componentLabel;
   int retval = 1;
 
-  p.pushContext("d2kSimulator");
-  p.GET_INT(numComponents);
+  if (!p.pushContext("d2kSimulator")) {
+    if (!p.pushContext("evaluator")) {
+      logError("d2kSimulator::createComponents");
+      logPrintf("  couldn't find d2kSimulator or evaluator contexts\n");
+      logPrintf("  in p-file\n");
+      return 0;
+    }
+  }
+  if (!p.GET_INT(numComponents)) {
+    logError("d2kSimulator::createComponents");
+    logPrintf("  numComponents not specified in p-file\n");
+    return 0;
+  }
 
   int newComponentSpec = 1;
   p.QGET_INT(newComponentSpec);
   for (i = 0; i < numComponents; i++) {
     d2kComponent *c;
     if (newComponentSpec) {
-      sprintf(str, "d2kComponent%d", i);
+      sprintf(str, "component%d", i);
       if (!p.pushContext(str)) {
 	logError("d2kSimulator::createComponents");
 	logPrintf("  no context %s\n", str);
@@ -323,7 +333,7 @@ int d2kSimulator::createComponents(paramParser &p) {
       p.getString("label", componentLabel, 1);
       
       // create the component by classname
-      c = createEvComponentByName(componentClass);
+      c = createD2kComponentByName(componentClass);
       if (!c) {
 	if (verboseLevel >= SO_ERRORS) {
 	  logError("d2kSimulator::createComponents");
@@ -331,7 +341,7 @@ int d2kSimulator::createComponents(paramParser &p) {
 	}
 	return 0;
       }
-      c->ev = this;
+      c->sim = this;
       if (verboseLevel >= SO_INFO) {
 	logPrintf("created d2kComponent %s\n", componentClass);
       }
@@ -409,7 +419,7 @@ int d2kSimulator::update(int &violated, int shortCircuit) {
 }
 
 d2kSimulator *d2kSimulator::createD2kSimulatorFromFile(const char *pfilename) {
-  const char *evalType;
+  const char *simType;
 
   if (!d2kParseFile(&theSimParser, pfilename)) {
     logError("d2kSimulator::createD2kSimulatorFromFile");
@@ -425,31 +435,32 @@ d2kSimulator *d2kSimulator::createD2kSimulatorFromFile(const char *pfilename) {
     logPrintf("  by this.)\n");
   }
 
-  if (theSimParser.GET_STRING(evalType)) {
-    d2kSimulator *ev = createD2kSimulatorByName(evalType);
-    if (!ev) {
+  if (theSimParser.getString("evalType", simType, 1) ||
+      theSimParser.GET_STRING(simType)) {
+    d2kSimulator *sim = createD2kSimulatorByName(simType);
+    if (!sim) {
       logPrintf("\n\n***************************************************\n");
       logError("d2kSimulator::createD2kSimulatorFromFile");
-      logPrintf("couldn't create d2kSimulator of type '%s'\n", evalType);
+      logPrintf("couldn't create d2kSimulator of type '%s'\n", simType);
       logPrintf("- Check for errors messages above from loadDynamicLibs()\n");
       logPrintf("- Make sure the correct dynamic library is specifed\n");
       logPrintf("  in the 'library' section of %s\n", pfilename);
       logPrintf("- This could also be caused by a typo in the value of\n");
-      logPrintf("  the variable 'evalType' in %s\n", pfilename);
+      logPrintf("  the variable 'simType' in %s\n", pfilename);
       logPrintf("*******************************************************\n\n");
       return NULL;
     }
-    if (!ev->readParams(pfilename)) {
+    if (!sim->readParams(pfilename)) {
       logError("d2kSimulator::createD2kSimulatorFromFile");
-      logPrintf("%s::readParams failed\n", ev->className());
-      delete ev;
+      logPrintf("%s::readParams failed\n", sim->className());
+      delete sim;
       return NULL;
     }
-    if (!ev->createComponents(theSimParser)) {
-      delete ev;
+    if (!sim->createComponents(theSimParser)) {
+      delete sim;
       return NULL;
     }
-    return ev;
+    return sim;
   }
   return NULL;
 }

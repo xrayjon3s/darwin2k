@@ -73,12 +73,12 @@ int stackerPath::readParams(paramParser *p) {
   return 1;
 }
 
-int stackerPath::evInit(evaluator *ev) {
-  int retval = evComponent::evInit(ev);
+int stackerPath::simInit(evaluator *ev) {
+  int retval = d2kComponent::simInit(ev);
 
-  pl = (payload *)ev->getEvComponentByLabel(payloadLabel);
+  pl = (payload *)sim->getComponentByLabel(payloadLabel);
   if (!pl) {
-    printf("Error in path::evInit():\n");
+    printf("Error in path::simInit():\n");
     printf("  Couldn't find payload %s\n", payloadLabel);
     return 0;
   }

@@ -23,8 +23,8 @@
 
 /*MAKEDOC++ -- causes doc++ to process this file */
 
-#ifndef INCevComponent_h
-#define INCevComponent_h
+#ifndef INCd2kComponent_h
+#define INCd2kComponent_h
 
 #ifdef D2K_INTERNAL
 # include <synObject.h>
@@ -40,33 +40,33 @@ class param;
 class taskParamRecord;
 
 /** base class for modular simulation components. */
-class evComponent : public synObject {
+class d2kComponent : public synObject {
 protected:
-  evComponent(void) { cfg = NULL; label = NULL; ev = NULL; active = 1; }
+  d2kComponent(void) { cfg = NULL; label = NULL; ev = NULL; active = 1; }
 
 public:
-  /** the evaluator to which the evComponent belongs.  This is not set
-   * until evInit() is called. */
+  /** the evaluator to which the d2kComponent belongs.  This is not set
+   * until simInit() is called. */
   evaluator *ev;
 
   /** the configuration being evaluated.  This is not set until init()
    * is called. */
   configuration *cfg;
 
-  /// the evComponent's (optional) label
+  /// the d2kComponent's (optional) label
   const char *label;
 
-  /// indicates whether the evComponent is active.
+  /// indicates whether the d2kComponent is active.
   int active;
 
-  MAKE_ABSTRACT_COVER_FUNCTIONS(evComponent);
+  MAKE_ABSTRACT_COVER_FUNCTIONS(d2kComponent);
   DECLARE_PARENT_CLASS(synObject);
 
   /** reads parameters from a paramParser's current context.  Normally,
    * this method is called by the evaluator and the parameters for
-   * a given evComponent go in a section starting with:
+   * a given d2kComponent go in a section starting with:
    * <pre>
-    #evComponent{int}
+    #d2kComponent{int}
     char class[80] = "{classname}";
     char label[80] = "{your_label}";
     int enabled = 1;
@@ -77,8 +77,8 @@ public:
    * above.  Derived classes can override this method, but should 
    * call their parent class's method in their own implementation. 
    *
-   * The order in which setVariables() is called for all evComponents is 
-   * the same as the order in which the evComponents occur in the p-file.
+   * The order in which setVariables() is called for all d2kComponents is 
+   * the same as the order in which the d2kComponents occur in the p-file.
    *
    * @return 1 on success, 0 on failure
    */
@@ -88,8 +88,8 @@ public:
    * Derived classes should call their parent class's setVariables method
    * within their own setVariables(). 
    *
-   * The order in which setVariables() is called for all evComponents is 
-   * the same as the order in which the evComponents occur in the p-file.
+   * The order in which setVariables() is called for all d2kComponents is 
+   * the same as the order in which the d2kComponents occur in the p-file.
    *
    * @return 1 on success, 0 on failure 
    */
@@ -98,25 +98,25 @@ public:
   
   /** 
    * performs initialization dependent on the evaluator and other
-   *  evComponents.  This method is called by the evaluator after
-   *  instantiating all evComponents and calling their readParams() 
-   *  methods.  Derived should call base class's evInit() methods from
+   *  d2kComponents.  This method is called by the evaluator after
+   *  instantiating all d2kComponents and calling their readParams() 
+   *  methods.  Derived should call base class's simInit() methods from
    *  within their own.
    *
-   * The order in which evInit() is called for all evComponents is 
-   * the same as the order in which the evComponents occur in the p-file.
+   * The order in which simInit() is called for all d2kComponents is 
+   * the same as the order in which the d2kComponents occur in the p-file.
    *
    * @return returns 1 on success, 0 on failure
    */
-  virtual int evInit(evaluator *Ev) { ev = Ev; return 1; }
+  virtual int simInit(evaluator *Ev) { ev = Ev; return 1; }
 
   /**
    * Performs initialization dependent on the configuration.
    * This method is called by the evaluator before beginning each
    * simulation.  Derived classes should call their parent class's
    * init() method from within their own.  The order in which
-   * init() is called for all evComponents is the same as the order
-   * in which the evComponents occur in the p-file.
+   * init() is called for all d2kComponents is the same as the order
+   * in which the d2kComponents occur in the p-file.
    * @return  returns 1 on success, 0 on failure
    */
   virtual int init(configuration *Cfg) { cfg = Cfg; return 1; }
@@ -146,23 +146,23 @@ public:
 
 
 /** a record for storing task parameters.  task parameters are associated
- * with each configuration, yet are used by evaluators and evComponents.
+ * with each configuration, yet are used by evaluators and d2kComponents.
  * This allows the synthesizer to vary properties that are not part of
  * a configuration, such as controller gains. */
 class taskParamRecord {
 public:
-  /** the name of the evComponent that uses the task parameter, or NULL
+  /** the name of the d2kComponent that uses the task parameter, or NULL
    * if the task parameter is for the evaluator. */
   const char *evCompName;
 
   /** the name of the variable represented by the task parameter.  The
-   * evComponent or evaluator using the task parameter is responsible
+   * d2kComponent or evaluator using the task parameter is responsible
    * for determining the use of the task parameter on the basis of varName. */
   const char *varName;
 
-  /** the evComponent that uses the task parameter, or NULL if the 
+  /** the d2kComponent that uses the task parameter, or NULL if the 
    * task parameter is for the evaluator */
-  evComponent *c;
+  d2kComponent *c;
 
   /// the param giving the task parameter's value
   param *p;
@@ -181,4 +181,4 @@ public:
   }
 };
 
-#endif /* INCevComponent_h */
+#endif /* INCd2kComponent_h */

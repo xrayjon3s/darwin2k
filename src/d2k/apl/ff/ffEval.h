@@ -48,7 +48,7 @@ public:
   // methods inheritied from pathEvaluator()
   ////////////////////////////////////////
   virtual int readParams(const char *fname);
-  virtual int postComponentInit(void);
+  virtual int postComponentCreationHook(void);
   virtual int init(configuration *Cfg);
   virtual int evaluateConfiguration(void);
 };

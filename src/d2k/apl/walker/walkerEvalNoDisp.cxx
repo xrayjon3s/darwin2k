@@ -21,7 +21,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include <globals.h>
-#include <evComponent.h>
+#include <d2kComponent.h>
 #include <paramParser.h>
 #include <configuration.h>
 #include <metric.h>

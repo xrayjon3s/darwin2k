@@ -24,11 +24,11 @@
 #define INCreactionForce_h
 
 #ifdef D2K_INTERNAL
-# include <evComponent.h>
+# include <d2kComponent.h>
 # include <configuration.h>
 # include <path.h>
 #else
-# include <darwin2k/evComponent.h>
+# include <darwin2k/d2kComponent.h>
 # include <darwin2k/configuration.h>
 # include <darwin2k/path.h>
 #endif
@@ -39,7 +39,7 @@
 //   tool, applied to another
 //
 //////////////////////////////////////////////////////////////////////
-class reactionForceCalculator : public evComponent {
+class reactionForceCalculator : public d2kComponent {
 public:
   int endPtNum1, endPtNum2;
   endPointRec *apply, *react;
@@ -47,7 +47,7 @@ public:
   const char *pathLabel;
 
   MAKE_COVER_FUNCTIONS(reactionForceCalculator);
-  DECLARE_PARENT_CLASS(evComponent);
+  DECLARE_PARENT_CLASS(d2kComponent);
 
   reactionForceCalculator(void) { 
     endPtNum1 = endPtNum2 = -1;
@@ -60,9 +60,9 @@ public:
     if (pathLabel) delete [] pathLabel;
   }
 
-  // inherited from evComponent
+  // inherited from d2kComponent
   virtual int readParams(paramParser *parser);
-  virtual int evInit(evaluator *ev);
+  virtual int simInit(d2kSimulator *ev);
   virtual int init(configuration *cfg);
   virtual int update(int &violated);
 };

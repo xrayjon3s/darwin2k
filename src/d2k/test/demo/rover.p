@@ -54,7 +54,7 @@ int lowDetailTubeNumSides = 12;
 int constraintVerboseLevel = 1;
 int numTaskParams = 0;
 
-#evComponent0
+#component0
 int enabled = 1;
 char class[80] = "rungeKutta4";
 char label[80] = "dynamicSolver";
@@ -64,7 +64,7 @@ int maxSteps = 500;
 int useDynamics = 1;
 char controllerLabel[80] = "controller";
 
-#evComponent1
+#component1
 char class[80] = "roverController";
 char label[80] = "controller";
 int enabled = 1;
@@ -78,7 +78,7 @@ enum commandMode { STOP, DRIVE, TURN, ROTATE } = DRIVE;
 double speed = 1.0;
 double radius = 0.0;
 
-#evComponent2
+#component2
 char class[80] = "rigidTerrain";
 char label[80] = "terrain";
 int verboseLevel = 1;
@@ -88,7 +88,7 @@ double kp = -2000;
 double muS = 0.8;
 double muD = 0.7;
 
-#evComponent3
+#component3
 char class[80] = "collisionDetector";
 char label[80] = "terrainIntersector";
 int verboseLevel = 1;

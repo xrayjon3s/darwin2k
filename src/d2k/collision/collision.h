@@ -25,11 +25,11 @@
 
 #ifdef D2K_INTERNAL
 # include <ptrList.h>
-# include <evComponent.h>
+# include <d2kComponent.h>
 # include <dynoCollision.h>
 #else
 # include <darwin2k/ptrList.h>
-# include <darwin2k/evComponent.h>
+# include <darwin2k/d2kComponent.h>
 # include <darwin2k/dynoCollision.h>
 #endif
 
@@ -42,7 +42,7 @@ class configuration;
 //
 //////////////////////////////////////////////////////////////////////
 
-class collisionDetector : public evComponent {
+class collisionDetector : public d2kComponent {
 public:
   dynoContactor *dc;
   int numCollisions;
@@ -54,13 +54,13 @@ public:
   ptrList obstacles;
 
   MAKE_COVER_FUNCTIONS(collisionDetector);
-  DECLARE_PARENT_CLASS(evComponent);
+  DECLARE_PARENT_CLASS(d2kComponent);
 
   collisionDetector(void);
   ~collisionDetector(void);
 
   ////////////////////////////////////////
-  // from evComponent
+  // from d2kComponent
   ////////////////////////////////////////
   int readParams(paramParser *p);
   int init(configuration *cfg);

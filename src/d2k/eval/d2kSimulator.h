@@ -100,7 +100,7 @@ public:
   /// list of configurations
   ptrList cfgs;
 
-  /** a list of d2kComponents.  evComponents are added to the list in the
+  /** a list of d2kComponents.  d2kComponents are added to the list in the
    * order they appear in the p-file, and the init() and simInit() methods
    * will be called for the d2kComponents in the same order. */
   ptrList d2kComponents;
@@ -230,13 +230,13 @@ public:
 
   /** updates d2kComponents and the configuration during simulation.  
    * This calls configuration::updateConstraintDynamicValues and
-   * d2kComponent::update for each evComponent.  If shortCircuit is non-zero,
+   * d2kComponent::update for each d2kComponent.  If shortCircuit is non-zero,
    * then any d2kComponent whose update() method sets violated() to -1
    * will cause an immediate return. */
 
   virtual int update(int &violated, int shortCircuit);
 
-  /** convenience function for adding an d2kComponent.  Adds the evComponent
+  /** convenience function for adding an d2kComponent.  Adds the d2kComponent
    * to the end of the list of d2kComponents. */
 
   virtual int addComponent(d2kComponent *c);
@@ -244,7 +244,7 @@ public:
   /// returns the i'th d2kComponent
 
   d2kComponent *getComponent(int i) {
-    return (d2kComponent *)(evComponents.list[i]);
+    return (d2kComponent *)(d2kComponents.list[i]);
   }
 
   /** Creates an d2kSimulator and d2kComponents as specified in a p-file.
@@ -276,8 +276,12 @@ public:
   /** A cover for getComponentByClassID that uses the classID for the
    * supplied class name and typecasts the returned result. */
 
-#define getD2KComponentByType(sim, classname, derivedOk)\
-  (classname* )sim->getEvComponentByClassID(classname::staticClassID,\
+#define getD2kComponentByType(sim, classname, derivedOk)\
+  (classname* )sim->getComponentByClassID(classname::staticClassID,\
+	 derivedOk)
+
+#define getComponentByType(classname, derivedOk)\
+  (classname* )getComponentByClassID(classname::staticClassID,\
 	 derivedOk)
 
   /** A cover for getComponentsByClassID that uses the classID for the

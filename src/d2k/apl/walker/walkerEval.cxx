@@ -23,7 +23,7 @@
 #define D2K_INTERNAL
 #include <globals.h>
 #include <dyno.h>
-#include <evComponent.h>
+#include <d2kComponent.h>
 #include <paramParser.h>
 #include <configuration.h>
 #include <metric.h>
@@ -65,26 +65,26 @@ int walkerEvaluator::readParams(const char *filename) {
   gravity = 0;
   useGravity = 0;
 
-  retval &= EVparser.pushContext("walkerEvaluator");
+  retval &= theSimParser.pushContext("walkerEvaluator");
 
   stopAfterWalking = 0;
-  EVparser.QGET_INT(stopAfterWalking);
-  EVparser.QGET_INT(computeLinkPath);
-  retval &= EVparser.GET_DOUBLE(walkingWeight);
-  retval &= EVparser.GET_DOUBLE(transitionWeight);
-  retval &= EVparser.GET_DOUBLE(approachDist);
-  retval &= EVparser.GET_DOUBLE(transitionDist);
-  retval &= EVparser.GET_DOUBLE(inspectionStandoff);
-  retval &= EVparser.GET_DOUBLE(stride);
-  retval &= EVparser.GET_DOUBLE(viaTol);
-  retval &= EVparser.GET_DOUBLE(angleTol);
-  retval &= EVparser.GET_DOUBLE(tol);
-  retval &= EVparser.GET_DOUBLE(vTol);
-  retval &= EVparser.GET_DOUBLE(hOffset);
-  retval &= EVparser.GET_DOUBLE(vOffset);
-  retval &= EVparser.GET_DOUBLE(approachAngle);
-  retval &= EVparser.GET_DOUBLE(pathTimeout);
-  retval &= EVparser.GET_INT(firstGraspPoint);
+  theSimParser.QGET_INT(stopAfterWalking);
+  theSimParser.QGET_INT(computeLinkPath);
+  retval &= theSimParser.GET_DOUBLE(walkingWeight);
+  retval &= theSimParser.GET_DOUBLE(transitionWeight);
+  retval &= theSimParser.GET_DOUBLE(approachDist);
+  retval &= theSimParser.GET_DOUBLE(transitionDist);
+  retval &= theSimParser.GET_DOUBLE(inspectionStandoff);
+  retval &= theSimParser.GET_DOUBLE(stride);
+  retval &= theSimParser.GET_DOUBLE(viaTol);
+  retval &= theSimParser.GET_DOUBLE(angleTol);
+  retval &= theSimParser.GET_DOUBLE(tol);
+  retval &= theSimParser.GET_DOUBLE(vTol);
+  retval &= theSimParser.GET_DOUBLE(hOffset);
+  retval &= theSimParser.GET_DOUBLE(vOffset);
+  retval &= theSimParser.GET_DOUBLE(approachAngle);
+  retval &= theSimParser.GET_DOUBLE(pathTimeout);
+  retval &= theSimParser.GET_INT(firstGraspPoint);
 
   if (firstGraspPoint < 0 || firstGraspPoint > 1) {
     if (verboseLevel >= SO_ERRORS) {
@@ -94,34 +94,34 @@ int walkerEvaluator::readParams(const char *filename) {
     }
   }
   
-  EVparser.popContext();
+  theSimParser.popContext();
 
   return retval;
 }
 
 // called at the end of initializeComponents()
-int walkerEvaluator::postComponentInit(void) {
-  truss = getEvComponentByType(this, panelSection, 1);
-  ffc = getEvComponentByType(this, ffController, 1);
-  p = (relativePath *)getEvComponentByLabel("gaitPath");
+int walkerEvaluator::postComponentCreationHook(void) {
+  truss = getComponentByType(panelSection, 1);
+  ffc = getComponentByType(ffController, 1);
+  p = (relativePath *)getComponentByLabel("gaitPath");
 
   if (!p) {
     if (verboseLevel > SO_NONE) {
-      printf("error in walkerEvaluator::postComponentInit():\n");
+      printf("error in walkerEvaluator::postComponentCreationHook():\n");
       printf("  couldn't get relativePath 'gaitPath'.\n");
     }
     return 0;
   }
   if (!ffc) {
     if (verboseLevel > SO_NONE) {
-      printf("error in walkerEvaluator::postComponentInit():\n");
+      printf("error in walkerEvaluator::postComponentCreationHook():\n");
       printf("  couldn't get ffController.\n");
     }
     return 0;
   }
   if (!truss) {
     if (verboseLevel > SO_NONE) {
-      printf("error in walkerEvaluator::postComponentInit():\n");
+      printf("error in walkerEvaluator::postComponentCreationHook():\n");
       printf("  couldn't get panelSection 'truss'.\n");
     }
     return 0;
@@ -138,7 +138,7 @@ int walkerEvaluator::postComponentInit(void) {
   trussInitialX = truss->l->x;
   trussInitialQ = truss->l->Q;
 
-  return pathEvaluator::postComponentInit();
+  return pathEvaluator::postComponentCreationHook();
 }
 
 int walkerEvaluator::init(configuration *Cfg) {
@@ -837,8 +837,8 @@ int initializeUserEvalDB(void) {
   printf("Adding walker eval types.\n");
   fflush(stdout);
   ADD_DB_TYPE(module, walkerGripper, NULL);
-  ADD_DB_TYPE(evComponent, panelSection, NULL);
-  ADD_DB_TYPE(evaluator, walkerEvaluator, NULL);
+  ADD_DB_TYPE(d2kComponent, panelSection, NULL);
+  ADD_DB_TYPE(d2kSimulator, walkerEvaluator, NULL);
   return 1;
 } 
 

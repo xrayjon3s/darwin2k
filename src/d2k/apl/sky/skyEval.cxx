@@ -1,6 +1,6 @@
 #define D2K_INTERNAL
 #include <globals.h>
-#include <evComponent.h>
+#include <d2kComponent.h>
 #include <paramParser.h>
 #include <configuration.h>
 #include <metric.h>
@@ -41,82 +41,82 @@ int skyEvaluator::readParams(const char *filename) {
     return 0;
   }
 
-  retval &= EVparser.pushContext("skyEvaluator");
+  retval &= theSimParser.pushContext("skyEvaluator");
 
   //  stopAfterWalking = 0;
-  //  EVparser.QGET_INT(stopAfterWalking);
-  EVparser.QGET_INT(computeLinkPath);
-  retval &= EVparser.GET_DOUBLE(walkingWeight);
-  retval &= EVparser.GET_DOUBLE(transitionWeight);
-  retval &= EVparser.GET_DOUBLE(graspWeight);
-  retval &= EVparser.GET_DOUBLE(pullWeight);
-  retval &= EVparser.GET_DOUBLE(approachDist);
-  retval &= EVparser.GET_DOUBLE(transitionDist);
-  retval &= EVparser.GET_DOUBLE(stride);
-  retval &= EVparser.GET_DOUBLE(viaTol);
-  retval &= EVparser.GET_DOUBLE(angleTol);
-  retval &= EVparser.GET_DOUBLE(tol);
-  retval &= EVparser.GET_DOUBLE(vTol);
-  retval &= EVparser.GET_DOUBLE(hOffset);
-  retval &= EVparser.GET_DOUBLE(vOffset);
-  retval &= EVparser.GET_DOUBLE(approachAngle);
-  retval &= EVparser.GET_DOUBLE(pathTimeout);
-  retval &= EVparser.GET_DOUBLE(dragDist);
-  retval &= EVparser.GET_DOUBLE(dragAngle0);
-  retval &= EVparser.GET_DOUBLE(dragAngle1);
-  retval &= EVparser.GET_DOUBLE(dragAngle2);
-  retval &= EVparser.GET_DOUBLE(grabDist);
-  retval &= EVparser.GET_DOUBLE(grabApproach);
-  retval &= EVparser.GET_DOUBLE(grabAngle);
+  //  theSimParser.QGET_INT(stopAfterWalking);
+  theSimParser.QGET_INT(computeLinkPath);
+  retval &= theSimParser.GET_DOUBLE(walkingWeight);
+  retval &= theSimParser.GET_DOUBLE(transitionWeight);
+  retval &= theSimParser.GET_DOUBLE(graspWeight);
+  retval &= theSimParser.GET_DOUBLE(pullWeight);
+  retval &= theSimParser.GET_DOUBLE(approachDist);
+  retval &= theSimParser.GET_DOUBLE(transitionDist);
+  retval &= theSimParser.GET_DOUBLE(stride);
+  retval &= theSimParser.GET_DOUBLE(viaTol);
+  retval &= theSimParser.GET_DOUBLE(angleTol);
+  retval &= theSimParser.GET_DOUBLE(tol);
+  retval &= theSimParser.GET_DOUBLE(vTol);
+  retval &= theSimParser.GET_DOUBLE(hOffset);
+  retval &= theSimParser.GET_DOUBLE(vOffset);
+  retval &= theSimParser.GET_DOUBLE(approachAngle);
+  retval &= theSimParser.GET_DOUBLE(pathTimeout);
+  retval &= theSimParser.GET_DOUBLE(dragDist);
+  retval &= theSimParser.GET_DOUBLE(dragAngle0);
+  retval &= theSimParser.GET_DOUBLE(dragAngle1);
+  retval &= theSimParser.GET_DOUBLE(dragAngle2);
+  retval &= theSimParser.GET_DOUBLE(grabDist);
+  retval &= theSimParser.GET_DOUBLE(grabApproach);
+  retval &= theSimParser.GET_DOUBLE(grabAngle);
 
 
   firstGraspPoint = 0;
   
-  EVparser.popContext();
+  theSimParser.popContext();
 
   return retval;
 }
 
 // called at the end of initializeComponents()
-int skyEvaluator::postComponentInit(void) {
+int skyEvaluator::postComponentCreationHook(void) {
 
-  truss = getEvComponentByType(this, trussSection, 1);
-  payload = getEvComponentByType(this, trussPayload, 1);
-  ffc = getEvComponentByType(this, ffController, 1);
-  p = (relativePath *)getEvComponentByLabel("gaitPath");
-  p_payload = (relativePath *)getEvComponentByLabel("payloadPath");
+  truss = getComponentByType(this, trussSection, 1);
+  payload = getComponentByType(this, trussPayload, 1);
+  ffc = getComponentByType(this, ffController, 1);
+  p = (relativePath *)getComponentByLabel("gaitPath");
+  p_payload = (relativePath *)getComponentByLabel("payloadPath");
 
   if (!p) {
     if (verboseLevel > SO_NONE) {
-      printf("error in skyEvaluator::postComponentInit():\n");
+      printf("error in skyEvaluator::postComponentCreationHook():\n");
       printf("  couldn't get relativePath 'gaitPath'.\n");
     }
     return 0;
   }
   if (!p_payload) {
     if (verboseLevel > SO_NONE) {
-      printf("error in skyEvaluator::postComponentInit():\n");
+      printf("error in skyEvaluator::postComponentCreationHook():\n");
       printf("  couldn't get relativePath 'payloadPath'.\n");
     }
     return 0;
   }
   if (!ffc) {
     if (verboseLevel > SO_NONE) {
-      printf("error in skyEvaluator::postComponentInit():\n");
+      printf("error in skyEvaluator::postComponentCreationHook():\n");
       printf("  couldn't get ffController.\n");
     }
     return 0;
   }
   if (!truss) {
     if (verboseLevel > SO_NONE) {
-      printf("error in skyEvaluator::postComponentInit():\n");
+      printf("error in skyEvaluator::postComponentCreationHook():\n");
       printf("  couldn't get trussSection 'truss'.\n");
     }
     return 0;
   }
   if (!payload) {
     if (verboseLevel > SO_NONE) {
-      printf("error in skyEvaluator::postComponentInit():\n");
+      printf("error in skyEvaluator::postComponentCreationHook():\n");
       printf("  couldn't get trussPayload 'payload'.\n");
     }
     return 0;
@@ -146,7 +146,7 @@ int skyEvaluator::postComponentInit(void) {
   payloadInitialX = payload->l->x;
   payloadInitialQ = payload->l->Q;
 
-  return pathEvaluator::postComponentInit();
+  return pathEvaluator::postComponentCreationHook();
 }
 
 int skyEvaluator::init(configuration *Cfg) {
@@ -993,8 +993,8 @@ int initializeUserEvalDB(void) {
   ADD_DB_TYPE(module, skyLink4, NULL);
   ADD_DB_TYPE(module, skyGripper, NULL);
   ADD_DB_TYPE(module, skyGrip2, NULL);
-  ADD_DB_TYPE(evComponent, trussSection, NULL);
-  ADD_DB_TYPE(evComponent, trussPayload, NULL);
+  ADD_DB_TYPE(d2kComponent, trussSection, NULL);
+  ADD_DB_TYPE(d2kComponent, trussPayload, NULL);
   ADD_DB_TYPE(evaluator, skyEvaluator, NULL);
   ADD_DB_TYPE(module, skyHub, NULL);
   return 1;

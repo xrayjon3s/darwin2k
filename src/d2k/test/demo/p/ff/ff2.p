@@ -76,7 +76,7 @@ double initTime = 25.0;
 int numKinematicPaths = 2;
 
 /***********************************************************************/ 
-#evComponent0
+#component0
 char class[80] = "sriController";
 
 char label[80] = "controller";
@@ -89,7 +89,7 @@ double gradientStepSize = 0.0;
 double ignoreLimitThresh = 1.0;
 
 /***********************************************************************/ 
-#evComponent1
+#component1
 char class[80] = "collisionDetector";
 
 enum checkSelfCollisions {CD_ALL,CD_IGNORE_JOINTS,CD_NONE} = CD_ALL;
@@ -98,7 +98,7 @@ int readObstacles = 0;
 int verbose = 1;
 
 /***********************************************************************/ 
-#evComponent2
+#component2
 char class[80] = "ffController";
 
 int enabled = 1;
@@ -113,7 +113,7 @@ double gradientStepSize = 0.0;
 double ignoreLimitThresh = 1.0;
 
 /***********************************************************************/ 
-#evComponent3
+#component3
 char class[80] = "rungeKutta4";
 
 char label[80] = "dynamicSolver";
@@ -122,7 +122,7 @@ double tol = 1e-5;
 int maxSteps = 20;
 
 /**********************************************************************/
-#evComponent4
+#component4
 char class[80] = "payload";
 
 char label[80] = "ffSatellite";
@@ -139,7 +139,7 @@ double initialQK = 0.0;
 
 
 /***********************************************************************/ 
-#evComponent5
+#component5
 char class[80] = "relativePath";
 
 char label[80] = "initPath1";
@@ -163,7 +163,7 @@ char pathFilename[80] = "p/ff/ffInitPath1";
 int useAppliedForce = 0;
 
 /***********************************************************************/ 
-#evComponent6
+#component6
 char class[80] = "relativePath";
 
 char label[80] = "initPath2";
@@ -188,7 +188,7 @@ int useAppliedForce = 0;
 
 
 /***********************************************************************/ 
-#evComponent7
+#component7
 char class[80] = "relativePath";
 
 char label[80] = "kinPath";
@@ -214,7 +214,7 @@ int useAppliedForce = 0;
 
 
 /***********************************************************************/ 
-#evComponent8
+#component8
 char class[80] = "relativePath";
 
 char label[80] = "satApproachPath";
@@ -241,7 +241,7 @@ int alignPayload = 0;
 int useAppliedForce = 0;
 /*double KImultiplier = 0.5;*/
 /***********************************************************************/ 
-#evComponent9
+#component9
 char class[80] = "relativePath";
 
 char label[80] = "satGraspPath";
@@ -267,7 +267,7 @@ int alignPayload = 0;
 int useAppliedForce = 0;   
 
 /***********************************************************************/ 
-#evComponent10
+#component10
 char class[80] = "relativePath";
 
 char label[80] = "basePath";
@@ -294,7 +294,7 @@ int alignPayload = 0;
 int useAppliedForce = 1;   /* for reaction forces later */
 
 /***********************************************************************/ 
-#evComponent11
+#component11
 char class[80] = "relativePath";
 
 char label[80] = "satToolApproach";
@@ -321,7 +321,7 @@ int alignPayload = 0;
 int useAppliedForce = 0;
 
 /***********************************************************************/ 
-#evComponent12
+#component12
 char class[80] = "relativePath";
 
 char label[80] = "satToolPath";
@@ -349,7 +349,7 @@ int useAppliedForce = 1;
 double toolTorqueY = -13.6;  /* 13.6Nm = 10 ft-lbs */
 
 /***********************************************************************/ 
-#evComponent13
+#component13
 char class[80] = "relativePath";
 
 char label[80] = "ORUPath";
@@ -378,7 +378,7 @@ int useAppliedForce = 1;
 double toolForceY = 44.5; /* 44.5N = 10 lbs removal force */
 
 /**********************************************************************/
-#evComponent14
+#component14
 char class[80] = "payload";
 
 char label[80] = "ORU";
@@ -393,7 +393,7 @@ double initialQJ = 0.0;
 double initialQK = 0.0;
 
 /**********************************************************************/
-#evComponent15
+#component15
 char class[80] = "reactionForceCalculator";
 
 char label[80] = "reactionTorque";
@@ -404,7 +404,7 @@ int endPtNum1 = 1;
 int endPtNum2 = 0;
 
 /**********************************************************************/
-#evComponent16
+#component16
 char class[80] = "reactionForceCalculator";
 
 char label[80] = "reactionForce";
@@ -415,7 +415,7 @@ int endPtNum1 = 1;
 int endPtNum2 = 0;
 
 /***********************************************************************/ 
-#evComponent17
+#component17
 char class[80] = "relativePath";
 
 char label[80] = "ORUPath2";
@@ -443,7 +443,7 @@ char payloadLabel[80] = "ORU";
 int useAppliedForce = 0;
 
 /***********************************************************************/ 
-#evComponent18
+#component18
 char class[80] = "relativePath";
 
 char label[80] = "basePath2";
@@ -470,7 +470,7 @@ int alignPayload = 0;
 int useAppliedForce = 1;   /* for reaction forces later */
 
 /***********************************************************************/ 
-#evComponent19
+#component19
 char class[80] = "relativePath";
 
 char label[80] = "ORUApproach2";
@@ -498,7 +498,7 @@ char payloadLabel[80] = "ORU";
 int useAppliedForce = 0;
 
 /***********************************************************************/ 
-#evComponent20
+#component20
 char class[80] = "relativePath";
 
 char label[80] = "ORUPath3";
@@ -528,7 +528,7 @@ double toolForceX = 31.46;  /* 44.5N = 10 lbs removal force */
 double toolForceY = -31.46;  
 
 /**********************************************************************/
-#evComponent21
+#component21
 char class[80] = "reactionForceCalculator";
 
 char label[80] = "reactionForce2";
@@ -539,7 +539,7 @@ int endPtNum1 = 1;
 int endPtNum2 = 0;
 
 /***********************************************************************/ 
-#evComponent22
+#component22
 char class[80] = "relativePath";
 
 char label[80] = "ORUPath4";
@@ -568,7 +568,7 @@ double toolTorqueX = 9.62;  /* 13.6Nm = 10 ft-lbs */
 double toolTorqueY = 9.62;
 
 /**********************************************************************/
-#evComponent23
+#component23
 char class[80] = "reactionForceCalculator";
 
 char label[80] = "reactionForce2";

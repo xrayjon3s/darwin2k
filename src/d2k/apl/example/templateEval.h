@@ -42,7 +42,7 @@ public:
   virtual int readParams(const char *fname);
 
   // called at the end of initializeComponents() (after readParams)
-  virtual int postComponentInit(void);
+  virtual int postComponentCreationHook(void);
 
   // allocates memory, sets initial configuration state
   virtual int init(configuration *cfg);
@@ -70,10 +70,10 @@ public:
   virtual void closeGUI(void);
 };
 
-class templateEvComponent : public evComponent {
+class templateEvComponent : public d2kComponent {
 public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(templateEvComponent);
-  DECLARE_PARENT_CLASS(evComponent);
+  DECLARE_PARENT_CLASS(d2kComponent);
 
   //////////////////////////////////////////////////////////////////////
   // virtual int readParams(paramParser *parser) 
@@ -92,15 +92,15 @@ public:
   virtual int setVariables(const ptrList *taskParamRecs);
 
   //////////////////////////////////////////////////////////////////////
-  // virtual int evInit(evaluator *ev)
+  // virtual int simInit(evaluator *ev)
   //   performs initialization dependent on ev - should call base class's
-  //   evInit() function.  this function is called once after all 
-  //   evComponents have been created, and allows evComponents to
-  //   interface to each other (since ev contains a list of evComponents)
+  //   simInit() function.  this function is called once after all 
+  //   d2kComponents have been created, and allows evComponents to
+  //   interface to each other (since ev contains a list of d2kComponents)
   //
   //   returns 1 on success, 0 on failure
   //////////////////////////////////////////////////////////////////////
-  virtual int evInit(evaluator *Ev);
+  virtual int simInit(evaluator *Ev);
 
   //////////////////////////////////////////////////////////////////////
   // virtual int init(configuration *Cfg) 
@@ -126,7 +126,7 @@ public:
   //////////////////////////////////////////////////////////////////////
   // virtual int update(int &violated) { return 1; }
   //   this function is called each time step of simulation to 
-  //   allow the evComponent to update state-dependent variables
+  //   allow the d2kComponent to update state-dependent variables
   //////////////////////////////////////////////////////////////////////
   virtual int update(void);
 };

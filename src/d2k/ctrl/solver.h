@@ -26,7 +26,7 @@
 class controller;
 class paramParser;
 
-class dynoSolver : public evComponent {
+class dynoSolver : public d2kComponent {
 protected: 
   dynoSolver(void) {
     currentTime = 0;
@@ -77,7 +77,7 @@ public:
   double currentTime;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(dynoSolver);
-  DECLARE_PARENT_CLASS(evComponent);
+  DECLARE_PARENT_CLASS(d2kComponent);
 
   virtual ~dynoSolver(void) {
     if (stateSize) {
@@ -90,10 +90,10 @@ public:
   }
 
   ////////////////////////////////////////
-  // functions from evComponent
+  // functions from d2kComponent
   ////////////////////////////////////////
   virtual int init(configuration *Cfg);
-  virtual int evInit(evaluator *Ev);
+  virtual int simInit(d2kSimulator *Ev);
   virtual int cleanup(void);
   virtual int readParams(paramParser *parser);
 
@@ -155,7 +155,7 @@ public:
   DECLARE_PARENT_CLASS(dynoSolver);
 
   ////////////////////////////////////////	
-  // functions from evComponent
+  // functions from d2kComponent
   ////////////////////////////////////////	
   virtual int init(configuration *Cfg);
 
