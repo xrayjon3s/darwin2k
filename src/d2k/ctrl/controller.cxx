@@ -104,11 +104,13 @@ int controller::init(configuration *Cfg) {
     return 0;
   }
   timer->alwaysUpdate = alwaysUpdate;
+#if 0
   if (ddStatusFlag == SO_ERRORS) {
     logError("controller::init");
     logPrintf("  detected error after creating dynoTimer.\n");
     return 0;
   }
+#endif
 
   return 1;
 }

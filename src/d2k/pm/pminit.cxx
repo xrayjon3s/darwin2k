@@ -431,7 +431,7 @@ int readEvalInitData(pmObject *obj) {
   const char *temp;
   int retval = 1;
 
-  retval &= parser.getString("evalType", temp);
+  parser.getString("evalType", temp);
   strcpy(data->evalType, temp);
 
   retval &= parser.getString("evalParamFile", temp);

@@ -219,13 +219,21 @@ evaluator *getInitMsg(void) {
   rtcRecvMessage(PM_NAME, EVAL_INIT_MSG_ID, &evalInitData, RTC_BLOCK);
 
   logPrintf("Received initialization message.\n");
+#if 1
+  evaluator *ev = 
+    evaluator::createEvaluatorFromFile(evalInitData.evalParamFile);
+#else
   evaluator *ev = createEvaluatorByName(evalInitData.evalType);
 
-  logPrintf("Waiting for metricSpecifier message.\n");
-  rtcRecvMessage(PM_NAME, METRIC_SPEC_MSG_ID, &ev->metricSpec, RTC_BLOCK);
-  logPrintf("Received metricSpecifier message.\n");
-
-  ev->createMetricsFromSpecs();
+  if (!ev->initializeAll(evalInitData.evalParamFile)) {
+    logError("getInitMsg");
+    logPrintf("  Error reading parameter file %s.\nExiting.\n",
+	   evalInitData.evalParamFile);
+    delete ev;
+    ev = NULL;
+  }
+#endif
+  EVparser.QGET_INT(checkLoad);
 
   if (strlen(evalInitData.evalComponentDB) > 0) {
     compDB = parseComponentFile(evalInitData.evalComponentDB); 
@@ -237,16 +245,13 @@ evaluator *getInitMsg(void) {
     }
   }
 
-  if (!ev->initializeAll(evalInitData.evalParamFile)) {
-    logError("getInitMsg");
-    logPrintf("  Error reading parameter file %s.\nExiting.\n",
-	   evalInitData.evalParamFile);
-    delete ev;
-    ev = NULL;
-  }
-  EVparser.QGET_INT(checkLoad);
-
   numTaskParamsG = ev->numTaskParams();
+
+  logPrintf("Waiting for metricSpecifier message.\n");
+  rtcRecvMessage(PM_NAME, METRIC_SPEC_MSG_ID, &ev->metricSpec, RTC_BLOCK);
+  logPrintf("Received metricSpecifier message.\n");
+
+  ev->createMetricsFromSpecs();
 
   return ev;
 }

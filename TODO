@@ -1,5 +1,7 @@
+
 Docs: - add header-file descriptions
 
+- fix mdb reading: blank lines should be ignored
 - metrics should have readParams() method
 - fix saturation metrics
 - change dynoCollisionDetector & link classes to remove link::cdb and
