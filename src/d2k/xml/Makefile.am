@@ -1,5 +1,5 @@
 if D2KXML
-d2klib_LTLIBRARIES = libd2kxml.la
+d2klib_LIBRARIES = libd2kxml.a
 bin_PROGRAMS = d2k-xml-test
 else 
 d2klib_LTLIBRARIES =
@@ -7,9 +7,9 @@ bin_PROGRAMS =
 endif
 d2kinclude_HEADERS = xmlmodule.h
 
-libd2kxml_la_SOURCES = xmlmodule.cxx
-libd2kxml_la_LDFLAGS = -export-dynamic -rpath=$(d2kmoduledir)
-libd2kxml_la_LIBADD = $(D2K_XML_LIBS)
+libd2kxml_a_SOURCES = xmlmodule.cxx
+# libd2kxml_a_LDFLAGS = -export-dynamic -rpath=$(d2kmoduledir)
+# libd2kxml_a_LIBADD = $(D2K_XML_LIBS)
 
 BASELIBS = -lsyndb -lcfg -lcoll -lmetric \
  -lmodules -lterrain -lctrl -ldynoAux -ldyno -ltmatrix -lsvd
@@ -19,7 +19,7 @@ STANDALONE_GLLIBS = $(D2K_FORMS_LIBS) $(GLLIB) $(GLULIB) $(STANDALONELIBS)
 
 d2k_xml_test_SOURCES = d2k-xml-test.cxx
 d2k_xml_test_LDFLAGS = -export-dynamic
-d2k_xml_test_LDADD   = libd2kxml.la \
+d2k_xml_test_LDADD   = libd2kxml.a $(D2K_XML_LIBS) \
  -levalDispGL -lsynGLDisp $(BASELIBS) $(STANDALONE_GLLIBS) @LIBDL@
 
 INCLUDES = $(D2K_FORMS_CPPFLAGS) $(D2K_XML_CPPFLAGS) \
