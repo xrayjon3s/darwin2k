@@ -26,13 +26,14 @@ _$*
 *.ln
 core
 # CVS default ignores end
-ltconfig
-config.guess
-config.sub
-ltmain.sh
-diff.sh
-aclocal.m4
-config.h.in
-stamp-h.in
 Makefile.in
+aclocal.m4
+config.guess
+config.h.in
+config.sub
 configure
+d2kconfig.h.in
+diff.sh
+ltconfig
+ltmain.sh
+stamp-h.in
