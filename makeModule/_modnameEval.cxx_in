@@ -128,7 +128,7 @@ int @modname@Evaluator::evaluateConfiguration(void) {
 
 // this adds our special classes to the database so that they can be
 // instantiated by classname (e.g. through the p-file)
-int initializeUser@modname@EvalDB(void) {
+int initializeUserEvalDB(void) {
   printf("Adding @modname@ types.\n");
   fflush(stdout);
   
@@ -138,12 +138,12 @@ int initializeUser@modname@EvalDB(void) {
   // if we have any specialized modules, add them too
   // ADD_DB_TYPE(module, @modname@Module, NULL);
 
-  // if we have any specialized evComponents, add them
-  // ADD_DB_TYPE(evComponent, @modname@Component, NULL);
+  // if we have any specialized d2kComponents, add them
+  // ADD_DB_TYPE(d2kComponent, @modname@Component, NULL);
   return 1;
 } 
 
 // dlsym reads symbols from a dynamic library, but we have to look up
 // the symbols as if they were C (not C++).  So, we use this macro to
-// make a cover function for initializeUser@modname@EvalDB().
-MAKE_C_DB_COVER(@modname@Eval);
+// make a cover function for initializeUserEvalDB().
+MAKE_C_DB_COVER(Eval);

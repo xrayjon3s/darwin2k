@@ -1,10 +1,10 @@
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 //
 // @MODNAME@ - An evaluation module for Darwin2K
 // Copyright (C) @Year@ @USERNAME@
 // 
 // PUT LICENSE HERE
-//////////////////////////////////////////////////////////////////////
+//######################################################################
 
 #ifndef INC@modname@Eval_h
 #define INC@modname@Eval_h
@@ -25,9 +25,9 @@ public:
   // parent class if this class is not directly derived from evaluator.
   DECLARE_PARENT_CLASS(evaluator);
 
-  ////////////////////////////////////////
+  //########################################
   // methods inheritied from evaluator()
-  ////////////////////////////////////////
+  //########################################
   virtual int readParams(const char *fname);
   virtual int postComponentCreationHook(void);
   virtual int init(ptrList *Cfgs);
