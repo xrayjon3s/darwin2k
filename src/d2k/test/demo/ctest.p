@@ -26,9 +26,9 @@ int ticksPerSecond = 100;
 char solverContext[100] = "rungeKutta4";
 
 #rungeKutta4
-double maxDt = 0.01;
+double maxDt = 0.03;
 double minDt = 1e-5;
-double tol = 1e-4;
+double tol = 1e-5;
 int maxSteps = 20;
 int verboseLevel = 1;
 

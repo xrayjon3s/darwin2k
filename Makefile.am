@@ -44,5 +44,6 @@ dist-hook: doc++
 	cp -r $(srcdir)/scripts $(distdir)
 	cp -r $(D2K_HTMLBUILDDIR) $(distdir)
 	cp $(TEXT_FILES) $(D2K_HTMLBUILDDIR)
+	cp -r $(srcdir)/cfg-scripts $(distdir)
 
 CLEANFILES = darwin2k-config

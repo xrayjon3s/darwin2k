@@ -39,7 +39,6 @@ paramParser theSimParser;
 
 DEFINE_CLASS_ID(d2kSimulator);
 DEFINE_CLASS_ID(simUpdateHook);
-DEFINE_CLASS_ID(postAccelHook);
 
 d2kSimulator::d2kSimulator(void) {
   cfg = NULL;

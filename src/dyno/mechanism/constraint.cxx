@@ -265,17 +265,20 @@ rigidClosure::rigidClosure(link *L1, link *L2,
   kv = 80;
   C.resize(6);
   Cdot.resize(6);
-  
+  distTol = 5e-3;
+
   init();
 
   bodyPt1 = l2->x;
   bodyPt1 = l1->Tinv(bodyPt1);
 
+#if 0
   logPrintf("-----rigidClosure-----\n");
   PRINT_TRIPLE(l1->x);
   PRINT_TRIPLE(l2->x);
   PRINT_TRIPLE(bodyPt1);
   PRINT_TRIPLE(l1->T(bodyPt1));
+#endif
 
   C = 0;
   Cdot = 0;
@@ -294,6 +297,7 @@ rigidClosure::rigidClosure(link *L1, part *P) {
   kp = 100;
   kv = 80;
   init();
+  distTol = 5e-3;
 
   C.resize(6);
   Cdot.resize(6);
@@ -608,9 +612,9 @@ const double *rigidClosure::getCoefficients(int whichDof) const {
 //////////////////////////////////////////////////////////////////////
 int rigidClosure::violated(void) {
   if (l2) {
-    if (abs(l1->T(bodyPt1) - l2->x) > 5e-3) return -1;
+    if (abs(l1->T(bodyPt1) - l2->x) > distTol) return -1;
   } else {
-    if (abs(l1->x - bodyPt1) > 5e-3) return -1;
+    if (abs(l1->x - bodyPt1) > distTol) return -1;
   }
 
   return 0;

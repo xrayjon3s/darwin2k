@@ -134,8 +134,8 @@ options do.
   4. If you want or don't want to use RTC, GtkGL, or XML, change the
      lines as appropriate.
   5. Run the script, e.g. "sh ./linux-configure"
-  5. Type "make install"
-  6. If all goes well, run <INSTALLDIR>/bin/d2k-demos
+  6. Type "make install"
+  7. If all goes well, run <INSTALLDIR>/bin/d2k-demos
 
 3b. The Fast Version (for the daring)
 

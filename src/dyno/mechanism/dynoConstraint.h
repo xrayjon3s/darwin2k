@@ -605,6 +605,10 @@ public:
 
  </pre>
  *
+ * Users can change the value of 'distTol' if they see significant constraint
+ * violations.  Selecting a smaller timestep and/or error threshold (tol)
+ * in the dynoSolver can also help with this.
+ *
  */
 class rigidClosure : public bconstraint {
   friend mechanism;
@@ -613,14 +617,23 @@ class rigidClosure : public bconstraint {
   ~rigidClosure(void);
 
 public:
-  link *l1, *l2;
-  part *p1, *p2;
+  /// one of the links being constrained
+  link *l1;
+
+  /// the other link being constrained
+  link *l2;
+  part *p1;
+  part *p2;
   svTripleResult *vDotDiff;         // sval eqn for linear acc difference
   svTripleResult *omegaDotDiff;     // sval eqn for angular acc difference
   triple bodyPt1;
   quaternion q1;
   triple vDotTerms, v1;
-  
+
+  /** the tolerance on relative motion before the constraint is considered
+   * to be violated.  Smaller values will lead to less violation, but
+   * may slow down the simulation. */
+  double distTol;
 
   MAKE_COVER_FUNCTIONS(rigidClosure);
   DECLARE_PARENT_CLASS(bconstraint);

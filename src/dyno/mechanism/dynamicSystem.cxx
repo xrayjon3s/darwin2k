@@ -9,6 +9,7 @@
 
 DEFINE_CLASS_ID(dynoObject);
 DEFINE_CLASS_ID(dynoComponent);
+DEFINE_CLASS_ID(postAccelHook);
 
 dynamicSystem::dynamicSystem(void) {
   mode = DYNAMIC;
