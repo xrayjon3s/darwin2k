@@ -592,6 +592,7 @@ int dynoContactor::findExistingContact(dynoContact *dc) {
 	  oldc->cdr1 == dc->cdr1 && oldc->cdr2 == dc->cdr2) {
 	matches.addPtr(oldc);
       }
+      oldc = oldc->next;
     }
   }
 
@@ -603,7 +604,7 @@ int dynoContactor::findExistingContact(dynoContact *dc) {
 
   if (matches.n == 1) {
     // only one contact; we know which one to use
-    oldc = (dynoContact *)(matches(i));
+    oldc = (dynoContact *)(matches(0));
 
   } else {
     // look through all matches for closest one
@@ -619,17 +620,34 @@ int dynoContactor::findExistingContact(dynoContact *dc) {
 	closestIdx = i;
       }
     }
-    oldc = (dynoContact *)(matches(i));
+    oldc = (dynoContact *)(matches(closestIdx));
   }
+  
+  //##############################
+  // oldc is now the contact 
+  // we're going to use
+  //##############################
 
-  // oldc is now the contact we're going to use
+  // copy some data from oldc to dc to save it
   dc->next = oldc->next;
+  dc->otherData = oldc->otherData;
+
+  // delete the old patch
   if (oldc->patch) delete oldc->patch;
+
+  // copy new info to oldc
   *oldc = *dc;
+
+  // update stuff
   oldc->active = 1;
   oldc->lastTimeActive = ds->currentTime();
   
-  if (IS_OF_TYPE(oldc->otherData, dynoInfluence, 1)) {
+  // activate the influence or constraint
+  if (!oldc->otherData) {
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("  --no influence or constraint for old contact\n");
+    }
+  } else if (IS_OF_TYPE(oldc->otherData, dynoInfluence, 1)) {
     ((dynoInfluence *)(oldc->otherData))->active = 1;
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("  set influence->active to 1.\n");
@@ -753,6 +771,10 @@ int dynoContactor::updateContacts(void) {
 	  retval = 0;
 	}
 	delete dc;
+	contacts.removePtr(i);
+
+	// visit this one again 
+	i--;
       }
     }
   }
