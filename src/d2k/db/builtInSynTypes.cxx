@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: builtInSynTypes.cxx,v 1.21 2002/01/26 19:37:23 xrayjones Exp $
+//   $Id: builtInSynTypes.cxx,v 1.22 2002/01/29 06:04:08 xrayjones Exp $
 //
 // Change history:
 //   $Log: builtInSynTypes.cxx,v $
+//   Revision 1.22  2002/01/29 06:04:08  xrayjones
+//   Reorganizing
+//
 //   Revision 1.21  2002/01/26 19:37:23  xrayjones
 //   Changes for multiple modules, and updated plugin stuff
 //
@@ -35,12 +38,12 @@
 #define D2K_INTERNAL
 #include <globals.h>   
 #include <dyno.h>
-#include <synDB.h>
+#include <darwin2k.h>
 #include <configuration.h>
 #include <modules.h>
 #include <components.h>
+#include <pmComponent.h>
 #include <metrics.h>
-#include <payload.h>
 #include <tether.h>
 
 dbClassList *moduleDBList = NULL;

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-// $Id: darwin2k.h,v 1.2 2002/01/29 05:52:33 xrayjones Exp $
+// $Id: darwin2k.h,v 1.3 2002/01/29 06:04:26 xrayjones Exp $
 //
 // Change history:
 //   $Log: darwin2k.h,v $
+//   Revision 1.3  2002/01/29 06:04:26  xrayjones
+//   Reorganizing
+//
 //   Revision 1.2  2002/01/29 05:52:33  xrayjones
 //   Reorganizing
 //
@@ -57,6 +60,7 @@
 #include <parseCfg.h>
 #include <payload.h>
 #include <pmComponent.h>
+#include <synDB.h>
 
 #else
 
