@@ -120,6 +120,8 @@ objHash::~objHash(void) {
 
   for (i = 0; i < hash->nbins; i++) {
     ptrList *bin = hash->bins[i];
+    
+    if (!bin) continue;
 
     for (j = 0; j < bin->n; j++) {
       objHashRec *rec = (objHashRec *)(bin->list[j]);
