@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: jointController.cxx,v 1.25 2002/03/15 01:27:59 xrayjones Exp $
+//   $Id: jointController.cxx,v 1.26 2003/07/12 01:14:06 xrayjones Exp $
 //
 // Change history:
 //   $Log: jointController.cxx,v $
+//   Revision 1.26  2003/07/12 01:14:06  xrayjones
+//   Misc fixes
+//
 //   Revision 1.25  2002/03/15 01:27:59  xrayjones
 //   Updated rover stuff
 //
@@ -658,8 +661,12 @@ int jointController::computeTorqueCommand(double CurrentTime,
 
   for (i = 0; i < controllers.n; i++) {
     singleJointController *sjc = ctrl(i);
-    Tcmd(sjc->idx) = sjc->computeTorqueCommand(currentTime, actualDt);
-    if (sjc->status < status) status = sjc->status;
+    if (cfg->isPassive(sjc->jt, sjc->jdim)) {
+      Tcmd(sjc->idx) = 0;
+    } else {
+      Tcmd(sjc->idx) = sjc->computeTorqueCommand(currentTime, actualDt);
+      if (sjc->status < status) status = sjc->status;
+    }
   }
 
   return 1;

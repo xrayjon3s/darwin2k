@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: synGLDisp.cxx,v 1.67 2003/07/11 06:51:44 xrayjones Exp $
+//   $Id: synGLDisp.cxx,v 1.68 2003/07/12 01:14:06 xrayjones Exp $
 //
 // Change history:
 //   $Log: synGLDisp.cxx,v $
+//   Revision 1.68  2003/07/12 01:14:06  xrayjones
+//   Misc fixes
+//
 //   Revision 1.67  2003/07/11 06:51:44  xrayjones
 //   Added pointGLDisplay
 //
@@ -632,6 +635,7 @@ void synGLDisplay::drawAxes(void) {
   
   glLineWidth(2.0);
   glShadeModel(GL_FLAT);
+  glDisable(GL_LIGHTING);
 
   glBegin(GL_LINES);
   glColor3d(0.0, 0.0, 1.0);
@@ -1201,7 +1205,42 @@ pointGLDisplay::pointGLDisplay(triple *Pts, triple *Color, int N,
 			       synGLDisplay *synDisp) : 
   objGLDisplay(NULL, synDisp) {
     pts = Pts; colors = Color; n = N; mode = Mode;
+}
+
+int pointGLDisplay::updateAndDraw(void) {
+  int i;
+
+  glPushAttrib(GL_LINE_BIT);
+  glPushAttrib(GL_LIGHTING_BIT);
+  glPushAttrib(GL_ENABLE_BIT);
+  glShadeModel(GL_FLAT);
+  glDisable(GL_LIGHTING);
+  glPointSize(2.0);
+
+  glBegin(GL_POINTS);
+  if (mode == SINGLE) {
+    glColor3dv(colors[0].v);
   }
+
+  if (mode == SINGLE || mode == NONE) {
+    for (i = 0; i < n; i++) {
+      glVertex3dv(pts[i].v);
+    }
+  } else {
+    for (i = 0; i < n; i++) {
+      glColor3dv(colors[i].v);
+      glVertex3dv(pts[i].v);
+    }
+  }
+  glEnd();
+  
+
+  glPopAttrib();
+  glPopAttrib();
+  glPopAttrib();
+
+  return 1;
+}
 
 
 static double modelviewMatrix[4][4], projectionMatrix[4][4];
