@@ -65,7 +65,8 @@ void computeCylindricalInertias(double od, double thickness,
 double computeTubeSafetyFactor(const triple &axis, double od,
 			       const triple &f, const triple &n,
 			       double maxAllowableStress,
-			       double I, double J, double A);
+			       double I, double J, double A,
+			       int verboseLevel = SO_ERRORS);
 			       
 
 

@@ -927,13 +927,15 @@ void configuration::computeTorques(const triple &gravity) {
 }
 
 double configuration::checkInternalForces(void) {
-  double sum = 0;
+  int i;
+  double minSafety = 100;
 
-  for (int i = 0; i < chains->n; i++) {
-    sum += getChain(i)->checkInternalForces();
+  for (i = 0; i < numModules(); i++) {
+    double safety = getModule(i)->checkInternalForces();
+    if (safety < minSafety) minSafety = safety;
   }
 
-  return sum;
+  return minSafety;
 }
 
 int configuration::computeDeflections(double &linearDeflection,

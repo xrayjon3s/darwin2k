@@ -393,7 +393,8 @@ int balloonContactInfluence::apply(void) {
   triple t = l->T(bodyPt);
   double disp = fabs((t - worldPt)*n);
   double f;
-  triple vc = l->Tdot(bodyPt);
+  //triple vc = l->Tdot(bodyPt);
+  triple vc = l->v + (l->omega ^ (worldPt - l->x));
   double v = vc * n;
   triple vp = vc - v*n;
   triple fp = 0;
@@ -445,9 +446,9 @@ int balloonContactInfluence::apply(void) {
   //////////////////////////////
   if (vpMag > vtol && f > 0) {
     // add frictional force
-    fp = (-muD*f)*vp/abs(vp);
+    fp = (-muD*f/abs(vp))*vp;
   } else if (f > 0 && abs(vp) > 1e-5) {
-    fp = -muS*(vpMag/vtol)*f*vp/abs(vp);
+    fp = (-muS*f/vtol)*vp;
   }
 
   l->addForce(f*n, wheel->tcpPart->convertToWorldCoords(0), wheel->tcpPart);
@@ -471,6 +472,7 @@ int balloonContactInfluence::apply(void) {
       turningFriction = -4.0*rpatch*effectiveMu*f/3.0;
     }
   }
+
   l->addMoment(turningFriction*n, wheel->tcpPart);
 
   if (verboseLevel >= SO_DEBUG) {
@@ -485,6 +487,7 @@ int balloonContactInfluence::apply(void) {
     PRINT_TRIPLE(n);
     PRINT_TRIPLE(l->x);
     PRINT_TRIPLE(l->v);
+    PRINT_TRIPLE(l->omega);
     PRINT_TRIPLE(vc);
     PRINT_TRIPLE(v*n);
     PRINT_TRIPLE(vp);

@@ -52,7 +52,8 @@ void computeCylindricalInertias(double od, double thickness,
 double computeTubeSafetyFactor(const triple &axis, double od,
 			       const triple &f, const triple &n,
 			       double maxAllowableStress,
-			       double I, double J, double A) {
+			       double I, double J, double A,
+			       int verboseLevel = SO_ERRORS) {
   double fz = f*axis;
   triple fxy = f-fz*axis;
   double nz = n*axis;
@@ -77,6 +78,18 @@ double computeTubeSafetyFactor(const triple &axis, double od,
   double Sxz = Sx-Sz;
 
   double stress = sqrt(Sx*Sx + Sz*Sz + Sxz*Sxz + 6*Txy*Txy)/M_SQRT2;
+
+  if (verboseLevel >= SO_DEBUG) {
+    PRINT_TRIPLE(f);
+    PRINT_TRIPLE(n);
+    logPrintf("fz: %.3f\n", fz);
+    PRINT_TRIPLE(fxy);
+    logPrintf("nz: %.3f\n", nz);
+    PRINT_TRIPLE(nxy);
+    logPrintf("Sx = %.3f  Txy = %.3f  Sz = %.3f  stress = %.3f\n",
+	      Sx, Txy, Sz, stress);
+    logPrintf("safety factor: %.3f\n", maxAllowableStress/stress);
+  }
 
   return maxAllowableStress/stress;
 }

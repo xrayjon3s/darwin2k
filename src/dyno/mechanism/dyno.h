@@ -2496,8 +2496,7 @@ inline void connection::swapConnectors(void) {
 
 inline triple connector::computeAxis(int which) {
   triple dir(frame[0][which], frame[1][which], frame[2][which]);
-  quaternion toWorld(p->l->Q*quaternion(p->toLink));
-  return toWorld*dir*(~toWorld);
+  return p->l->Tdir(p->toLink.transformDirection(dir));
 }
 
 inline triple connector::computePosition(void) {
@@ -2509,8 +2508,6 @@ inline triple connector::computePosition(void) {
 inline triple connector::computeLinkAxis(int which) {
   triple dir(frame[0][which], frame[1][which], frame[2][which]);
   return p->toLink.transformDirection(dir);
-  //quaternion toLink(p->toLink);
-  //return toLink*dir*(~toLink);
 }
 
 inline triple connector::computeLinkPosition(void) {
