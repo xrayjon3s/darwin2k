@@ -6,6 +6,8 @@
 # 
 ##############################################################################
 
+#include <host.def>
+
 ##############################################################################
 # INSTALL_DIR (Ensure this is set)
 #    This specifies the directory which contains the bin, lib, and include 
@@ -33,7 +35,7 @@ MODULE =
 ##############################################################################
 sun4_CFLAGS = 
 solaris_CFLAGS = -g
-lin_CFLAGS = -g -march=i686 -fno-strength-reduce
+lin_CFLAGS = -g 
 irix53_CFLAGS = -O2 -mips2
 irix62_CFLAGS = -g -mips4 -n32
 irix64_CFLAGS = -g -mips4 -n32

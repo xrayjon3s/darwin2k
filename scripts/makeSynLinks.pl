@@ -1,23 +1,22 @@
 #!/usr/bin/perl
 
-# useful values for @archList are: 
-#  "lin"     - linux
-#  "irix62"  - irix 6.2
-#  "irix64"  - irix 6.4
-#  "solaris" - solaris 
-# include all architectures you want to build for.  For example, if you're
-# building for linux and irix 6.2, you want:
-#  @archList = ("lin", "irix62")
-@archList = ("lin");
-$d2kdir = "/home/cleger/darwin2k";
+$d2kdir = `echo \$D2K_HOME`;
+chomp($d2kdir);
 
+if (!$d2kdir) {
+  die "D2K_HOME environment variable is not set"
+}
+print "d2k home: $d2kdir\n";
 
 $libdir = "$d2kdir/lib";
 $basename = $ARGV[0];
 
 print "basename: $basename\n";
 
+@archList = `ls $libdir`;
+print "Architectures: @archList";
 for $arch (@archList) {
+  chomp($arch);
   doThatThang("$libdir/$arch/libsynEval#.so", $basename);
   doThatThang("$libdir/$arch/libsynEval#D.so", $basename);
   doThatThang("$libdir/$arch/libsynPM#.so", $basename);

@@ -3,8 +3,10 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.12 2000/10/26 18:10:59 xrayjones Exp $
+# $Id: Imakefile,v 1.13 2000/11/02 01:25:35 xrayjones Exp $
 ##############################################################################
+
+#include <host.def>
 
 ##############################################################################
 # INSTALL_DIR (Ensure this is set)
@@ -33,7 +35,7 @@ MODULE =
 ##############################################################################
 sun4_CFLAGS = 
 solaris_CFLAGS = 
-lin_CFLAGS = -g -march=i686 -fno-strength-reduce
+lin_CFLAGS = -g 
 irix53_CFLAGS =  -O2 -mips2
 irix62_CFLAGS = -g -mips4 -n32 -woff 3322
 irix64_CFLAGS = -g -mips4 -n32
@@ -47,10 +49,10 @@ vxMips_CFLAGS =
 ##############################################################################
 sun4_INC_PATH = 
 solaris_INC_PATH = 
-lin_INC_PATH = -I../../../rtc/include -I/usr/X11R6/include 
-irix53_INC_PATH = -I../../../rtc/include -I/usr/X11R6/include 
-irix62_INC_PATH = -I../../../rtc/include -I/usr/X11R6/include 
-irix64_INC_PATH = -I../../../rtc/include -I/usr/X11R6/include 
+lin_INC_PATH = -I../../../rtc/include -I$(FORMS_INC_DIR)
+irix53_INC_PATH = -I../../../rtc/include -I$(FORMS_INC_DIR)
+irix62_INC_PATH = -I../../../rtc/include -I$(FORMS_INC_DIR)
+irix64_INC_PATH = -I../../../rtc/include -I$(FORMS_INC_DIR)
 vx68k_INC_PATH = 
 vxMips_INC_PATH = 
 
@@ -75,10 +77,10 @@ vxMips_LFLAGS =
 ##############################################################################
 sun4_LIB_PATH = 
 solaris_LIB_PATH = 
-lin_LIB_PATH = -L../../../rtc/lib/linux22 -L/usr/X11R6/lib
-irix53_LIB_PATH = -L../../../rtc/lib/irix53 -L/usr/X11R6/lib
-irix62_LIB_PATH = -L../../../rtc/lib/irix62 -L/usr/X11R6/lib
-irix64_LIB_PATH = -L../../../rtc/lib/irix62 -L/usr/X11R6/lib
+lin_LIB_PATH = -L../../../rtc/lib/linux22 -L$(FORMS_LIB_DIR) 
+irix53_LIB_PATH = -L../../../rtc/lib/irix53 -L$(FORMS_LIB_DIR) 
+irix62_LIB_PATH = -L../../../rtc/lib/irix62 -L$(FORMS_LIB_DIR) 
+irix64_LIB_PATH = -L../../../rtc/lib/irix62 -L$(FORMS_LIB_DIR) 
 vx68k_LIB_PATH = 
 vxMips_LIB_PATH = 
 

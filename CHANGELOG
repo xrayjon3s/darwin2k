@@ -1,3 +1,6 @@
+- Added tetherConstraint and tetherModule
+- Added ability to read window size from .p file
+
 0.82.5 - October 26, 2000
 =========================
 - Demo scripts auto-detect host type

@@ -1,3 +1,5 @@
+#include <host.def>
+
 INSTALL_DIR = ../../.. 
 SUBDIRS = 
 
@@ -8,7 +10,7 @@ SUBDIRS =
 ##############################################################################
 sun4_CFLAGS = 
 solaris_CFLAGS = 
-lin_CFLAGS = -g -march=i686 -fno-strength-reduce
+lin_CFLAGS = -g 
 irix53_CFLAGS = -O2 -mips2
 irix62_CFLAGS = -O3 -mips4 -n32 
 irix64_CFLAGS = -O3 -mips4 -n32 

@@ -223,7 +223,7 @@ int ffEvaluator::evaluateConfiguration(void) {
 	cfg->setToolPath(p->endPtNum, p);
 	p->reset();
 	p->active = 1;
-	if (useLock) cfg->setLockFromEndpoint(p->endPtNum, 0);
+	if (useLock) cfg->setLockFromEndpoint(p->endPtNum, 0, 1);
       }
     }
     for (i = 0; i < cfg->numEndPoints(); i++) {
@@ -234,7 +234,7 @@ int ffEvaluator::evaluateConfiguration(void) {
 	pt->tipForce = pt->tipTorque = 0;
 
 	cfg->setToolPath(i, NULL);
-	if (useLock) cfg->setLockFromEndpoint(i, 1);
+	if (useLock) cfg->setLockFromEndpoint(i, 1, 1);
       }
     }
 

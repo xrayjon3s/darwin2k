@@ -7,6 +7,10 @@ Small things:
   - Figure out why Mesa crashes when drawing large objects (e.g. when
     running test/demo/walkerDemo)
 - Test OpenInventor display under Linux, now that OpenInventor is open source
+- Update link::omega and link::v when updating state (perhaps optionally, or
+  with a dirty flag)
+  - Fix tetherConstraint to use link::v
+- separate polygonal models for hi & low detail, and for collision detection
 
 Medium-sized things:
 - Finish GL display classes 

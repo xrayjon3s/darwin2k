@@ -6,6 +6,8 @@
 # 
 ##############################################################################
 
+#include <host.def>
+
 ##############################################################################
 # INSTALL_DIR (Ensure this is set)
 #    This specifies the directory which contains the bin, lib, and include 

@@ -1,18 +1,11 @@
 #
 # misc stuff
 #
-alias a 'cd ~/software/src/syn/apl/walker'
-alias c 'cd ~/software/src/syn/cfg'
-alias e 'cd ~/software/src/syn/eval'
-alias se 'alias ev \!*'
-alias ded 'dbx /user/blah/software/bin/irix62/evStandaloneD'
-alias de 'dbx /user/blah/software/bin/irix62/evStandalone'
-
 alias ra 'source ~/.aliases; rehash'
-alias clean "find . \( -name core -o -name '#*#' -o -name '*~' -o -name '*.bak' \) -exec rm -i {} \;"
+#alias clean "find . \( -name core -o -name '#*#' -o -name '*~' -o -name '*.bak' \) -exec rm -i {} \;"
 alias corenuke "find . -name core -print -exec rm {} \;"
 alias pchnuke "find . -name '*.pch' -print -exec rm -i {} \;"
-alias scfg '$FRCHOME/software/src/config/configure'
+alias scfg '~/darwin2k/conf
 alias dbw 'dbx `which \!*`'
 alias gst '~/scripts/genstart.pl ~/scripts/pubHosts'
 alias gba '~/scripts/genbatch.pl ~/scripts/batch ~/scripts/batchHosts'
@@ -21,10 +14,10 @@ alias best 'grep best\!* ~/optimalStats | tail -10'
 alias cbest 'grep best\!* ./optimalStats | tail -10' 
 alias zbest 'zgrep best\!* ./optimalStats.Z | tail -10' 
 
-alias syn 'cd $FRCHOME/software/src/syn/\!*; echo $cwd'
-alias psyn 'pushd $FRCHOME/software/src/syn/\!*'
-alias data 'cd $FRCHOME/software/data/\!*; echo $cwd'
-alias pdata 'pushd $FRCHOME/software/data/\!*'
+alias syn 'cd ~/darwin2k/src/d2k/\!*; echo $cwd'
+alias psyn 'pushd ~/darwin2k/src/d2k/\!*'
+alias data 'cd ~/darwin2k/data/\!*; echo $cwd'
+alias pdata 'pushd ~/darwin2k/data/\!*'
 
 #
 # searching/finding stuff
@@ -80,6 +73,5 @@ alias cmod "cvs -q status | egrep '(Needs|Modified|Locally|Conflict)'"
 alias cvsroot 'printenv CVSROOT'
 alias cvscat 'setenv CVSROOT /user/cat/software/Master'
 
-alias cfgo perl -i.bak -pe 's/\(^irix62.\*\)-g/\$1-O3/' \`find . -name Imakefile\ -print\`
-alias cfgg perl -i.bak -pe 's/\(^irix62.\*\)-O3/\$1-g/' \`find . -name Imakefile -print\`
-
+alias cfgo perl -i.bak -pe 's/\(^lin.\*\)-g/\$1-O3/' \`find . -name Imakefile\ -print\`
+alias cfgg perl -i.bak -pe 's/\(^lin.\*\)-O3/\$1-g/' \`find . -name Imakefile -print\`

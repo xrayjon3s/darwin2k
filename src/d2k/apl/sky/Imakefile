@@ -3,8 +3,10 @@
 # AUTHOR   : Jorgen Pedersen
 # FOR HELP : jorgen@ri.cmu.edu
 #
-# $Id: Imakefile,v 1.2 2000/10/16 18:41:22 xrayjones Exp $
+# $Id: Imakefile,v 1.3 2000/11/02 01:25:35 xrayjones Exp $
 ##############################################################################
+
+#include <host.def>
 
 ##############################################################################
 # INSTALL_DIR (Ensure this is set)
