@@ -2,6 +2,7 @@ char evalType[80] = "pathEvaluator";
 char componentDBFilename[80] = "p/ss/componentDB";
 
 int bombOnError = 1;
+int svdVerboseLevel = 3;
 
 #synGLDisplay
 int verboseLevel = 1;
@@ -95,7 +96,7 @@ double maxDt = 0.03;
 double mu = 0.1;
 double lambda0 = 0.01;
 double minRate = 0.0001;
-
+int verboseLevel = 3;
 
 /***********************************************************************/ 
 #evComponent1

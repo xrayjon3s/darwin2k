@@ -1,5 +1,5 @@
 char evalType[80] = "walkerEvaluator";  
-char componentDBFilename[80] = "p/walker/walkerDB";
+char newDBFilename[80] = "p/walker/walkerDB";
 
 int preventInitialPose = 1;
 int lowDetailTubeNumSides = 16;
