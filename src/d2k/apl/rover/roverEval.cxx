@@ -254,7 +254,7 @@ int roverEvaluator::computeInitialPose(void) {
 
     double pitch = atan2(maxZ-minZ, maxY-minY);
     initialPitch = -pitch;
-    logPrintf("pitch: %.3f\n", pitch);
+    logPrintf("initial pitch: %.3f\n", initialPitch*180.0/M_PI);
     pitchQ.r = cos(-pitch/2);
     pitchQ.i = sin(-pitch/2);
     pitchQ.j = 0;
