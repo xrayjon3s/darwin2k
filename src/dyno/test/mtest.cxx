@@ -3,7 +3,9 @@
 #include <dynoGlobals.h>
 #include <dynoUser.h>
 #include <dynoAux.h>
+#if USE_DISPLAY
 #include <dynoDisp.h>
+#endif
 #include <paramParser.h>
 
 paramParser parser;
@@ -349,7 +351,9 @@ int timerCB(void *data, dynoTimer *tm, double currentTime,
 }
 
 int main(int argc, char *argv[]) {
+#ifdef USE_DISPLAY
   dynoDisplay *disp;
+#endif
   matrix M;
   vector V;
   int whichTest = numfuncs-1;
@@ -501,6 +505,7 @@ int main(int argc, char *argv[]) {
     ds->addObject(timer);
   }
 
+#if USE_DISPLAY
   if (useDisplay) {
     disp = initDisplay(ds, &parser);
     disp->_paused = 1;
@@ -525,6 +530,11 @@ int main(int argc, char *argv[]) {
       ds->stepForward(dt);
     }
   }
+#else
+  while (ds->currentTime() < endTime) {
+    ds->stepForward(dt);
+  }
+#endif
 
   delete ds;
   return 1;

@@ -1,6 +1,6 @@
 CXXFLAGS = -g
-EXTRA_PROGRAMS = mtestGL
-bin_PROGRAMS = @DYNTESTPROGS@
+EXTRA_PROGRAMS = mtestGL 
+bin_PROGRAMS = @DYNTESTPROGS@ mtest
 bin_SCRIPTS = dyno-demos
 
 BASELIBS = \
@@ -14,9 +14,13 @@ BASELIBS = \
 STDGLLIBS = -ldynoGLDisp \
  $(D2K_FORMS_LIBS) $(GLLIB) $(GLULIB) -lm
 
-mtestGL_SOURCES = mtest.cxx 
+mtestGL_SOURCES = mtest2.cxx 
 mtestGL_LDFLAGS = -export-dynamic
 mtestGL_LDADD   = -ldynoGLDisp $(BASELIBS) $(STDGLLIBS) @LIBDL@
+
+mtest_SOURCES = mtest.cxx
+mtest_LDFLAGS = -export-dynamic
+mtest_LDADD = $(BASELIBS) -lm
 
 INCLUDES = $(D2K_FORMS_CPPFLAGS) \
  -I$(top_srcdir)/src/ddcore/misc/ \
@@ -33,7 +37,7 @@ LDFLAGS = $(D2K_LDFLAGS) -L$(top_builddir)/src/ddcore/misc \
  -L$(top_builddir)/src/dyno/dynoDisp \
  -L$(top_builddir)/src/rapid
 
-EXTRA_DIST = test.p test0.p test1.p test2.p
+EXTRA_DIST = test.p test0.p test1.p test2.p test4.p
 
 CLEANFILES = dyno-demos
 
