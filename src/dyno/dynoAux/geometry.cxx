@@ -1053,6 +1053,7 @@ mpoly *readMPoly(FILE *fp) {
   if (fscanf(fp, "%f %f %f", color, color+1, color+2) != 3) {
     logError("readMPoly");
     logPrintf("  couldn't read color\n");
+    logPrintf("  last value read: density = %f\n", density);
     delete p;
     return 0;
   }
@@ -1061,11 +1062,15 @@ mpoly *readMPoly(FILE *fp) {
   if (fscanf(fp, "%d", &p->npts) != 1) {
     logError("readMPoly");
     logPrintf("  couldn't read number of vertices\n");
+    logPrintf("  last value read: color = %f %f %f\n", color[0],
+	      color[1], color[2]);
     delete p;
     return 0;
   } else if (p->npts < 3) {
     logError("readMPoly");
     logPrintf("  too few vertices (%d) for polyhedron\n", p->npts);
+    logPrintf("  last value read: color = %f %f %f\n", color[0],
+	      color[1], color[2]);
     delete p;
     return 0;
   }

@@ -49,6 +49,7 @@ mechanism::mechanism(void) {
   systemDOFs = 0;
   constraintDOFs = 0;
   verboseLevel = SO_WARNINGS;
+  dynamicVerboseLevel = ::dynamicVerboseLevel;
   baseType = FIXED_BASE;
   systemVarsAllocated = 0;
   _numLocked = 0;
@@ -2502,7 +2503,7 @@ int mechanism::copyStateDot(double *state, double *stateDot,
   int i;
   int start = 0;
   int velStart = 0;
-  triple L, Ldot;
+  triple L, Ldot, rootOmegaDot;
   mechanism *p = parent ? parent : this;
 
 #if DYNO_USE_CHECKS
@@ -2516,7 +2517,9 @@ int mechanism::copyStateDot(double *state, double *stateDot,
 
   switch(baseType) {
   case PLANAR_BASE:
-    Ldot = root->NS->collapse(*systemAcc);
+    rootOmegaDot = root->omegaDotS->collapse(*systemAcc);
+    Ldot = root->I*rootOmegaDot + root->inertialGunk;
+
     L = root->I * root->omega;
     if (appliedImpulse) {
       // need to copy velocity into state
@@ -2536,7 +2539,8 @@ int mechanism::copyStateDot(double *state, double *stateDot,
     break;
 
   case FREE_BASE:
-    Ldot = root->NS->collapse((*systemAcc));
+    rootOmegaDot = root->omegaDotS->collapse(*systemAcc);
+    Ldot = root->I*rootOmegaDot + root->inertialGunk;
     L = root->I * root->omega;
     if (appliedImpulse) {
       // need to copy velocity into state, since the solver will

@@ -95,8 +95,6 @@ mpoly *extrudePolygon(int n, triple *pts, const triple &v,
 		      int computeNormals);
 mpoly *makeRoundedRectangle(double r, double d, double t,
 			    double density, const float *color);
-mpoly *readMPoly(FILE *fp);
-
 int connectAssemblies(assembly *a1, int cnId1,
 		      assembly *a2, int cnId2,
 		      double twistDegrees = 0);
@@ -119,5 +117,63 @@ const float G_ORANGE2[3] = {1, 0.63, 0.2};
 extern const float *gcolorTab[];
 
 const int numGColors = 14;
+
+/** reads an mpoly from the indicated file pointer.
+ * The format for the file is:
+ * <ul>
+ * <li>1 float for density; units assumed kg/m^3 
+ * <li>3 floats for R, G, B, each from 0 to 1
+ * <li>1 int for number of vertices
+ * <li>list of vertices, with x, y, and z for each vertex
+ * <li>1 int for the number of faces <em>nfaces</em>
+ * <li>a list of <em>nfaces</em> polyhedron faces. For each face:
+ *   <ul>
+ *   <li>1 int for the number of points in the face <em>npts</em>
+ *   <li>a list of <em>npts</em> ints specifying the indices of the points
+ *       in the list of vertices.  The points should be in
+ *       counter-clockwise order, when viewed from outside the polyhedron.
+ *   </ul>
+ * </ul>
+ * <p>
+ * A file describing a red cube with density 1000 kg/m^2, with 1m edges
+ * and centered at (0.5, 0.5, 0.5) would look like this:
+ * <pre>
+  1000
+  1.0 0.0 0.0
+ 
+  8
+ 
+  0 0 0
+  1 0 0
+  1 1 0
+  0 1 0
+  0 0 1
+  1 0 1
+  1 1 1
+  0 1 1
+ 
+  6
+  
+  4
+  3 2 1 0
+
+  4
+  4 5 6 7
+
+  4
+  0 1 5 4
+
+  4
+  2 3 7 6
+
+  4
+  1 2 6 5 
+
+  4
+  0 4 7 3
+  </pre>
+  * 
+  */
+mpoly *readMPoly(FILE *fp);
 
 #endif /* INCdynoGeometry_h */

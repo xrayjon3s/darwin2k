@@ -554,13 +554,12 @@ public:
   svTripleResult *vDotDiff;         // sval eqn for linear acc difference
   svTripleResult *omegaDotDiff;     // sval eqn for angular acc difference
   svTripleResult *vDot1, *vDot2;        // references to bodies' acc svals
-  svTripleResult *omegaDot1, *omegaDot2;  // same, for angular acc
 
   MAKE_COVER_FUNCTIONS(rigidClosure);
   DECLARE_PARENT_CLASS(bconstraint);
   
   rigidClosure(void) {
-    vDot1 = vDot2 = omegaDot1 = omegaDot2 = NULL;
+    vDot1 = vDot2 = NULL;
     vDotDiff = omegaDotDiff = NULL;
     mech = NULL;
   }

@@ -205,7 +205,7 @@ rigidClosure::~rigidClosure(void) {
 int rigidClosure::init(void) {
   mech = l1->mech;
 
-  if (l2->mech != l1->mech) {
+  if (l2 && l2->mech != l1->mech) {
     otherMechs = new ptrList;
     otherMechs->addPtr(l2->mech);
   }
@@ -260,12 +260,12 @@ int rigidClosure::createConstraintEquations(void) {
     *vDotDiff = *vDot1;
   }
   
-  if (omegaDot2) {
+  if (l2) {
     // similar to above
     *omegaDotDiff = *l1->omegaDotS - *l2->omegaDotS;
   } else {
     // likewise
-    *omegaDotDiff = *omegaDot1;
+    *omegaDotDiff = *l1->omegaDotS;
   }
   
   return 1;
@@ -348,11 +348,11 @@ int rigidClosure::updateFlags(void) {
 }
 
 int rigidClosure::setDynamicValues(void) {
-  worldPt1 = l1->T(pt1);
+  worldPt1 = l1->T(pt1) - l1->x;
   vDotTerms1 = l1->omega ^ (l1->omega ^ worldPt1);
 
   if (l2) {
-    worldPt2 = l2->T(pt2);
+    worldPt2 = l2->T(pt2) - l2->x;
     vDotTerms2 = l2->omega ^ (l2->omega ^ worldPt2);
   }
   return 1;
@@ -378,6 +378,8 @@ int rigidClosure::eval(int onlyConst) {
   omegaDotDiff->eval(onlyConst);
   if (!onlyConst) computeJacobian();
   Cdot = Jc*(*mech->systemVel);
+
+  if (verboseLevel >= SO_DEBUG) print(1);
   
   return 1;
 }
