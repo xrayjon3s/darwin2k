@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: intersect.h,v 1.3 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: intersect.h,v 1.4 2001/12/13 21:45:26 xrayjones Exp $
 //
 // Change history:
 //   $Log: intersect.h,v $
+//   Revision 1.4  2001/12/13 21:45:26  xrayjones
+//   Fixing bugs found by Insure
+//
 //   Revision 1.3  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -87,7 +90,7 @@ public:
   }
 
   inline void set(const triple &pt1, const triple &pt2, iTri *T, int ID) {
-    pt[0] = pt1; pt[2] = pt2; t = T;
+    pt[0] = pt1; pt[1] = pt2; t = T;
     dir = pt2-pt1;
     id = ID;
     i1 = i2 = 0;

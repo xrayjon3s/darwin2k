@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: tether.cxx,v 1.13 2001/12/12 22:49:27 xrayjones Exp $
+//   $Id: tether.cxx,v 1.14 2001/12/13 21:45:26 xrayjones Exp $
 //
 // Change history:
 //   $Log: tether.cxx,v $
+//   Revision 1.14  2001/12/13 21:45:26  xrayjones
+//   Fixing bugs found by Insure
+//
 //   Revision 1.13  2001/12/12 22:49:27  xrayjones
 //   Adding log/id info to headers
 //
@@ -73,6 +76,7 @@ int tetherModule::createGeometry(handedness whichSide) {
   double t = getParam(5)->val;
 
   theTether = this;
+  len = 0;
 
   if (!context) {
     if (verboseLevel >= SO_ERRORS) {

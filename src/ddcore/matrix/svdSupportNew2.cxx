@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: svdSupportNew2.cxx,v 1.5 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: svdSupportNew2.cxx,v 1.6 2001/12/13 21:45:26 xrayjones Exp $
 //
 // Change history:
 //   $Log: svdSupportNew2.cxx,v $
+//   Revision 1.6  2001/12/13 21:45:26  xrayjones
+//   Fixing bugs found by Insure
+//
 //   Revision 1.5  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -149,8 +152,8 @@ static void freeSVDMatrices(svdState *st) {
 //////////////////////////////////////////////////////////////////////
 
 static void solveSVD(const vector &b, const matrix &U, const vector &W, 
-	      const matrix &V, vector &wt, 
-	      int &rank, double &omega, vector &x) {
+		     const matrix &V, vector &wt, 
+		     int &rank, double &omega, vector &x) {
   int i, n;
   n = V.nrows();
 

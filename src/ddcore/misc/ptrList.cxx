@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: ptrList.cxx,v 1.4 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: ptrList.cxx,v 1.5 2001/12/13 21:45:26 xrayjones Exp $
 //
 // Change history:
 //   $Log: ptrList.cxx,v $
+//   Revision 1.5  2001/12/13 21:45:26  xrayjones
+//   Fixing bugs found by Insure
+//
 //   Revision 1.4  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -153,11 +156,13 @@ void ptrList::merge(const ptrList *other) {
 }
 
 void ptrList::sort(int (*cmp)(const void *p1, const void *p2)) {
+  if (n <= 0) return;
   qsort(list, n, sizeof(void *), cmp);
 }
 
 void ptrList::sort(int start, int num,
 		   int (*cmp)(const void *p1, const void *p2)) {
+  if (n <= 0 || num <= 0 || start < 0 || start >= n) return;
   qsort(list+start, num, sizeof(void *), cmp);
 }
 

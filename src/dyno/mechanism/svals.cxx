@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: svals.cxx,v 1.16 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: svals.cxx,v 1.17 2001/12/13 21:45:26 xrayjones Exp $
 //
 // Change history:
 //   $Log: svals.cxx,v $
+//   Revision 1.17  2001/12/13 21:45:26  xrayjones
+//   Fixing bugs found by Insure
+//
 //   Revision 1.16  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -168,7 +171,7 @@ double svScalar::collapse(vector &acc, int addConst) {
   }
   
   double sum = (flags[0] && addConst) ? v[0] : 0;
-  for (i = 1; i <= n; i++) {
+  for (i = 1; i < n; i++) {
     if (flags[i]) sum += acc(i-1)*v[i];
   }
 
