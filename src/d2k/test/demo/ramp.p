@@ -20,6 +20,7 @@ int constraintVerboseLevel = 0;
 
 double displayDt = 0.02; /* was 0.03 */
 int recordFrames = 0;
+char animBaseName[200] = "/home/cleger/movie/ramp/ramp";
 int addJointConstraints = 0;
 int lowDetailDisplay = 0;
 double kp = 10000.0;
@@ -31,7 +32,7 @@ int ticksPerSecond = 100;
 char solverContext[100] = "rungeKutta4";
 
 #rungeKutta4
-double maxDt = 0.02;
+double maxDt = 0.01;
 double minDt = 1e-5;
 double tol = 1e-5;
 int maxSteps = 20;
@@ -54,6 +55,8 @@ double fov = 65.0;
 float backgroundR = 1.0;
 float backgroundG = 1.0;
 float backgroundB = 1.0;
+int xsize = 300;
+int ysize = 300;
 
 #evaluator  
 int verboseLevel = 1;
