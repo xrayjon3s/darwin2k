@@ -1242,12 +1242,11 @@ int configuration::updateStateFromMech(void) {
     }
   }
 
-  return jointLimited;
+  return 1;
 }
 
 
 int configuration::updateMechFromState(void) {
-  int jointLimited = 0;
   int i, j;
   
   switch(mech->baseType) {
