@@ -57,7 +57,7 @@ int startPaused = 1;
 double dt = 0.1;
 int recordFrames = 0;
 char animBaseName[80] = "/user/blah/redneck/temp/ff10-8Anim";
-int verboseLevel = 3;
+int verboseLevel = 1;
 int newEvComponentSpec = 1;
 int useDynamicSimulation = 1; 
 int useGravity = 0;
@@ -130,7 +130,7 @@ double minRate = 0.0001;
 int doGradientDescent = 0;
 double gradientStepSize = 0.0;
 double ignoreLimitThresh = 1.0;
-int verboseLevel = 3;
+int verboseLevel = 1;
 
 /***********************************************************************/ 
 #component1
@@ -151,7 +151,7 @@ double maxDt = 0.03;
 double mu = 0.1;
 double lambda0 = 0.01;
 double minRate = 0.0001;
-int verboseLevel = 4;
+int verboseLevel = 1;
 int doGradientDescent = 0;
 double gradientStepSize = 0.0;
 double ignoreLimitThresh = 1.0;
