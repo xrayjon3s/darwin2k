@@ -26,7 +26,7 @@ extern int patchVerboseLevel;
 extern int patchDebugCount;
 extern int patchBreakpoint;
 extern int patchWriteFiles;
-
+extern int patchAverageNormals;
 // constraints
 extern int constraintUseCorrections; 
 extern int constraintApplyImpulses;  

@@ -364,7 +364,7 @@ int joint::swapLinks(void) {
   if (foundError) {
     logError("joint::swapLinks");
     logPrintf("  found inconsistency\n");
-    logPrintf("  sense = %d, c0->p->l = %p  l0 = %p\n", c0->p->l, l0);
+    logPrintf("  sense = %d, c0->p->l = %p  l0 = %p\n", sense, c0->p->l, l0);
     logPrintf("              c1->p->l = %p  l1 = %p\n", c1->p->l, l1);
     logPrintf("  l0->parent = %p  l1->parent = %p\n", l0->parent, 
 	      l1->parent);

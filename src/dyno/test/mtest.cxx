@@ -168,6 +168,67 @@ int test5(void) {
   return 0;
 }
 
+int test6(void) {
+  int error;
+  part *center = createBlockPart(triple(0.1, 0.1, 0.5), 100, G_BLUE1);
+  part *leftWheel = createDiscPart(0.2, 0.1, 100,
+				   16, G_YELLOW1,
+				   1);
+  part *rightWheel = createDiscPart(0.2, 0.1, 100,
+				    16, G_YELLOW1,
+				    1);
+
+  assembly *as = new assembly;
+
+  as->addPart(center);
+  as->addPart(leftWheel);
+  as->addPart(rightWheel);
+  as->root = center;
+  
+  leftWheel->getConnector(0)->rotate(tmatrix::x, M_PI);
+  joint *jt1 = new joint(center->getConnector(0), 
+			 leftWheel->getConnector(0), 0, joint::REVOLUTE,
+			 error, NULL);
+
+  rightWheel->getConnector(0)->rotate(tmatrix::x, M_PI);
+  joint *jt2 = new joint(center->getConnector(1),
+			 rightWheel->getConnector(0), 1, joint::REVOLUTE,
+			 error, NULL);
+
+  mechanism *m = as->connectParts(mechanism::FREE_BASE, SO_INFO);
+  if (!m) {
+    return 0;
+  }
+  m->setPoseFromJoints(initQ, initPos);
+  m->dynamicVerboseLevel = dynamicVerboseLevel;
+  m->verboseLevel = mechVerboseLevel;
+  setInertia(m);
+  if (ds) {
+    if (!ds->addMechanism(m)) {
+      return 0;
+    }
+    if (0 && dc) {
+      dynoWheelInfo *winfo = 
+	new dynoWheelInfo(leftWheel->l, tmatrix::identity,
+			  0.1, 0.2);
+      if (!dc->addLink(leftWheel->l, dynoContactor::POINT, 
+			      0.7, 0.5)) return 0;
+      //if (!dc->addRollingLink(leftWheel->l, dynoContactor::CYLINDER, 
+      //0.7, 0.5, winfo)) return 0;
+
+      winfo = 
+	new dynoWheelInfo(rightWheel->l, tmatrix::identity,
+			  0.1, 0.2);
+      if (!dc->addLink(rightWheel->l, dynoContactor::POINT,
+			      0.7, 0.5)) return 0;
+      //if (!dc->addRollingLink(rightWheel->l, dynoContactor::CYLINDER, 
+      //0.7, 0.5, winfo)) return 0;
+    }
+  }
+
+  return 1;
+}
+
 typedef int (*testfunc)(void);
 
 testfunc testfuncs[] = {
@@ -176,10 +237,11 @@ testfunc testfuncs[] = {
   test2,
   test3,
   test4,
-  test5
+  test5,
+  test6
 };
 
-int numfuncs = 6;
+int numfuncs = 7;
 
 int timerCB(void *data, dynoTimer *tm, double currentTime,
 	    dynoTimer::timerAction &action) {
@@ -279,7 +341,7 @@ int main(int argc, char *argv) {
     setLock(m); 
     if (dcAddLinks) {
       logPrintf("adding mech %d to contactor\n");
-      if (!dc->addMechanism(ds->getMech(i), dynoContactor::POINT,
+      if (!dc->addMechanism(ds->getMech(i), dynoContactor::FRICTIONLESS,
 			    0.5, 0.5)) {
 	logError("main");
 	logPrintf("dynoContactor::addMechanism failed for mech %d\n", i);

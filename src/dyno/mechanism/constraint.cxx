@@ -933,7 +933,7 @@ int contactConstraint::setDynamicValues(void) {
   if (verboseLevel >= SO_DEBUG) PRINT_TRIPLE(xworld);
   pc = xworld - l->x;
   centripetalAcc = 
-    (l->omega ^ (l->omega ^ pc))*n;
+    (l->omega ^ (l->omega ^ pc));
   jdirty = 1;
   return 1;
 }

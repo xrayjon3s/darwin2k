@@ -390,12 +390,9 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
     mech->findRoot();
     mech->setRoot(root->l);
   } else {
-    logWarning("assembly::connectParts");
+    logError("assembly::connectParts");
     logPrintf("  assembly's root not set.\n");
-    for (i = 0; i < parts->n; i++) {
-      p = getPart(i);
-      if (p->root == p) root = p;
-    }
+    return NULL;
   }
   
   mech->setOffset(0);

@@ -24,6 +24,7 @@
 #pragma hdrstop
 #include <intersect.h>
 #include <patch.h>
+#include <dynoCollision.h>
 
 #define USE_CHECKS 1
 #define DEBUG_OUTPUT
@@ -447,7 +448,6 @@ int patchCompare(const void *ptr1, const void *ptr2) {
   return 0;
 }
 
-#if 0
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -455,18 +455,18 @@ int patchCompare(const void *ptr1, const void *ptr2) {
 //   list of object intersections. 
 //
 //////////////////////////////////////////////////////////////////////
-ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
+ptrList *computeWheelContacts(dynoWheelInfo *winfo, 
+			      cdObjectIntersection *cdoi) {
   int j, k;
   ptrList *patches = new ptrList;
   int fullContact = 0;
   matrix rot(3, 3);
   triple trans;
 
-  wm->worldToWheel.decompose(rot, trans);
+  winfo->worldToWheel.decompose(rot, trans);
 
   if (patchVerboseLevel >= SO_DEBUG) {
     logPrintf("\n\n---------computeWheelContacts----------\n");
-    logPrintf("  wheel: %d\n", wm->ref);
     logPrintf("triangle intersections: %d\n", cdoi->triIntersections.n);
   }
   if (patchWriteFiles > 0) writeIntersections(NULL, NULL, NULL, 1, 
@@ -685,7 +685,7 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
 	    break;
 	  }
 	  if (patchWriteFiles > 1) writePatches(outputFileIdx++, 
-						patches, &wm->wheelToWorld);
+						patches, &winfo->wheelToWorld);
 	}
       } // next k
 
@@ -791,7 +791,7 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
 	cwstack.n--;
 	if (patchVerboseLevel >= SO_DEBUG) logPrintf("stack: %d\n", cwstack.n);
 	if (patchWriteFiles > 1) writePatches(outputFileIdx++, 
-					      patches, &wm->wheelToWorld);
+					      patches, &winfo->wheelToWorld);
       } else {
 	if (patchVerboseLevel >= SO_DEBUG) {
 	  logPrintf("# --stack empty--\n");
@@ -820,7 +820,7 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
     logPrintf("----merging overlapping patches----\n");
   }
   if (patchWriteFiles > 1) writePatches(outputFileIdx++, 
-					patches, &wm->wheelToWorld);
+					patches, &winfo->wheelToWorld);
 
   ////////////////////////////////////////
   // finally, merge overlapping patches 
@@ -847,7 +847,7 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
       delete candidate;
       patches->list[j] = 0;
       if (patchWriteFiles > 1) writePatches(outputFileIdx++, 
-					    patches, &wm->wheelToWorld);
+					    patches, &winfo->wheelToWorld);
     } else {
       current = candidate;
       lastKept = j;
@@ -871,7 +871,7 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
 	delete current;
 	patches->list[lastKept] = 0;
 	if (patchWriteFiles > 1) writePatches(outputFileIdx++, 
-					      patches, &wm->wheelToWorld);
+					      patches, &winfo->wheelToWorld);
       }
     }
   }
@@ -886,7 +886,7 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
     logPrintf("--# patches after merging: %d\n", patches->n);
   }
 
-  wm->wheelToWorld.decompose(rot, trans);
+  winfo->wheelToWorld.decompose(rot, trans);
 
   // project points onto wheel surface
   for (j = 0; j < patches->n; j++) {
@@ -906,11 +906,11 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
     // decide if the contact is across the entire wheel surface or
     // only one edge
     if (minz < pointDistThresh) p->contactsInside = 1;
-    if (maxz > wm->width-pointDistThresh) p->contactsOutside = 1;
+    if (maxz > winfo->width-pointDistThresh) p->contactsOutside = 1;
     double angle = fabs(p->a2 - p->a1);
     /*if (angle < 0) angle += 2*M_PI;
       if (angle > M_PI) angle = M_PI;*/
-    p->area = (2.0*sin(angle/2)*wm->radius)*(maxz-minz);
+    p->area = (2.0*sin(angle/2)*winfo->radius)*(maxz-minz);
 #if USE_CHECKS
     if (p->area < 0) {
       logError("computePolyhedralContact");
@@ -919,11 +919,11 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
 #endif
 
     // compute normal and depth
-    double px = cos(p->a1)*wm->radius;
-    double py = sin(p->a1)*wm->radius;
+    double px = cos(p->a1)*winfo->radius;
+    double py = sin(p->a1)*winfo->radius;
     // construct the vector (vx, vy) from a1 to a2
-    double vx = cos(p->a2)*wm->radius - px;
-    double vy = sin(p->a2)*wm->radius - py;
+    double vx = cos(p->a2)*winfo->radius - px;
+    double vy = sin(p->a2)*winfo->radius - py;
     p->n(0) = -vy;
     p->n(1) = vx;
     p->n(2) = 0;
@@ -933,7 +933,7 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
       p->n(1) = -py;
     }
     p->n.normalize();
-    p->depth = wm->radius + p->n(0)*px + p->n(1)*py;
+    p->depth = winfo->radius + p->n(0)*px + p->n(1)*py;
 
     if (patchVerboseLevel >= SO_DEBUG) {
       logPrintf("# patch %d\n", p->idx);
@@ -959,7 +959,7 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
       j--;
       continue;
     }
-    p->pt = -p->n*wm->radius;
+    p->pt = -p->n*winfo->radius;
     p->pt(2) = (minz + maxz)/2;
 
     // if only contacting one edge, use closest point to intersection
@@ -1077,7 +1077,7 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
     }
 
     // convert patch info to world coordinates
-    p->pt = wm->wheelToWorld*p->pt;
+    p->pt = winfo->wheelToWorld*p->pt;
 
     if (patchVerboseLevel >= SO_DEBUG) {
       logPrintf("  minz, maxz: %.3f %.3f\n", minz, maxz);
@@ -1091,10 +1091,9 @@ ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi) {
   }
   
   if (patchWriteFiles > 0) writePatches(outputFileIdx++, 
-					patches, &wm->wheelToWorld);
+					patches, &winfo->wheelToWorld);
   return patches;
 }
-#endif
 
 int patchExtentCompareX(const void *ptr1, const void *ptr2) {
   const contactPatch *p1 = *(contactPatch **)(ptr1);

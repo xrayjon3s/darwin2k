@@ -32,8 +32,7 @@ class cdObjectIntersection;
 class cdRecord;
 class dynoContact;
 class contactPatch;
-
-extern int intersectVerboseLevel;  // in intersect.cxx
+class dynoWheelInfo;
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -107,11 +106,15 @@ public:
   cdPair(cdObject *O1 = NULL, cdObject *O2 = NULL) { o1 = O1; o2 = O2; }
 };
 
+typedef enum { DYNO_CD_ALL = 0, 
+	       DYNO_CD_IGNORE_JOINTS = 1, 
+	       DYNO_CD_NONE = 2 } dynoSelfCollisionLevel;
+
 class dynoCollisionDetector : public synObject {
 public:
   int currentTriId;
   int numCollisions;
-  int checkSelfCollisions;
+  dynoSelfCollisionLevel checkSelfCollisions;
   int checkMultiLink;
   int createITris;
   ptrList *links;      // objects that are part of a cfg
@@ -192,6 +195,8 @@ public:
 		   userContactCB *cb = NULL, void *userData = NULL);
   int addLink(link *l, contactType type, double muS, double muD,
 	      userContactCB *cb = NULL, void *userData = NULL);
+  int addRollingLink(link *l, contactType type, double muS, double muD,
+		     dynoWheelInfo *winfo);
   int addFixedObject(mpoly *p, double muS, double muD);
   int removeLink(link *l);
   int removeObject(mpoly *p);
@@ -233,15 +238,30 @@ public:
 
 
 //////////////////////////////////////////////////////////////////////
-//
-// public functions
-//
+//  dynoWheelInfo
+//   - wheel coordinates are defined with the origin at the
+//     center of the wheel's disc, along the 'inner' edge of
+//     the wheel, with z axis aligned w/ rotation axis and pointing
+//     towards the outer edge 
+//   - worldToWheel and wheelToWorld convert between world and
+//     wheel coordinates.  they are computed by computeWheelTransforms()
 //////////////////////////////////////////////////////////////////////
+class dynoWheelInfo {
+public:
+  link *l;
+  tmatrix wheelCoords;  // wheel-to-link transformation
+  double width, radius; // wheel dimensions; not used for spherical wheels
 
-#define CD_ALL 0 
-#define CD_IGNORE_JOINTS 1 
-#define CD_NONE 2
+  triple center, omega;   // in world coords; computed by update()
+  tmatrix worldToWheel, wheelToWorld;   // computed by update()
+
+  dynoWheelInfo(link *L, const tmatrix &WheelCoords,
+		double Width, double Radius) {
+    l = L; wheelCoords = WheelCoords; width = Width; radius = Radius;
+  }
 
 
+  void update(void);
+};
 
 #endif /* INCcollision_h */

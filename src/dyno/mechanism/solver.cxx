@@ -248,7 +248,10 @@ double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
   int restart;
 
   tempDt = (smallDt + bigDt)/2;
-  stateDot = (*newState - *origState)/bigDt;
+  stateDot = *newState;
+  stateDot -= *origState;
+  stateDot /= bigDt;
+
   do {
     tempDt = (smallDt+bigDt)/2;
     if (verboseLevel >= SO_DEBUG) {
@@ -272,7 +275,10 @@ double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
     }
 
     if (useOldDeriv) {
-      *newState = *origState + stateDot*tempDt;
+      //*newState = *origState + stateDot*tempDt;
+      *newState = stateDot;
+      *newState *= tempDt;
+      *newState += *origState;
       setState(*newState, violated);
     } else {
       stepForward(tempDt, restart, violated);
@@ -322,7 +328,10 @@ double dynoSolver::findLegalTimeStep(double bigDt, int &violated) {
     tempDt = lastGood;
 
     if (useOldDeriv) {
-      *newState = *origState + stateDot*tempDt;
+      //*newState = *origState + stateDot*tempDt;
+      *newState = stateDot;
+      *newState *= tempDt;
+      *newState += *origState;
       setState(*newState, violated);
     } else {
       // we saved the state corresponding to lastGood in stateDot,

@@ -39,6 +39,7 @@ int solverVerboseLevel = SO_WARNINGS;
 
 int intersectVerboseLevel = SO_ERRORS;
 int patchVerboseLevel = SO_WARNINGS;
+int patchAverageNormals = 2;  
 int patchDebugCount = 0;
 int patchBreakpoint = -1;
 int patchWriteFiles = 0;
@@ -77,6 +78,7 @@ int parseGlobals(paramParser *p) {
   p->QGET_INT(patchVerboseLevel);
   p->QGET_INT(patchBreakpoint);
   p->QGET_INT(patchWriteFiles);
+  p->QGET_INT(patchAverageNormals);
   p->QGET_INT(svalVerboseLevel);
   p->QGET_INT(dynamicVerboseLevel);
   p->QGET_INT(constraintVerboseLevel);

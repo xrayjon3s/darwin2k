@@ -1,4 +1,4 @@
-int whichTest = 5;
+int whichTest = 6;
 
 double dt = 0.03;
 int testSize = 4;
@@ -22,8 +22,8 @@ double initQJ = 0;
 double initQK = 0;
 
 double initPosX = -0.2;
-double initPosY = 0;
-double initPosZ = 1;
+double initPosY = 0.3;
+double initPosZ = 0.1;
 
 double viscousFriction = 2;
 double dryFriction = 2;
@@ -35,7 +35,7 @@ int printState = 0;
 /* obstacle stuff */
 int readObstacles = 1;
 int dcAddLinks = 1;
-char obstacleFilename[80] = "obs.dat";
+char obstacleFilename[80] = "plane.dat";
 
 int lockJoint = -1;
 int addJointLimits = 1;

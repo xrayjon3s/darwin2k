@@ -1,14 +1,12 @@
 -- look at constraint code for accuracy issues when a/f ~= 0
-** check adding & removing obstacles on the fly
+-- check adding & removing obstacles on the fly
 -- optimize cholesky funcs
 -- finish cholesky inverse
 
 ----------------------------------------------------------------------
 ** collision detection & contact creation
-   ** frictionless contact
    ** rolling contact
    -- link <--> link
-   - wheel info
 
 locked:
 - test multi-mech locked stuff

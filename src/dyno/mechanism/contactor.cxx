@@ -95,8 +95,15 @@ int dynoContactor::update(int &violated) {
 //////////////////////////////////////////////////////////////////////
 int dynoContactor::addLink(link *l, contactType type, double muS, double muD,
 			   userContactCB *cb = NULL, void *userData = NULL) {
+  if (type == CYLINDER || type == SPHERE) {
+    logError("dynoContactor::addLink");
+    logPrintf("  use addRollingLink for CYLINDER and SPHERE contacts.\n");
+    return 0;
+  }
+
   cdRecord *rec = new cdRecord(l, type, muS, muD, cb, userData);
   recs.addPtr(rec);
+
   if (!cd->addLinkModel(l, rec)) {
     logError("dynoContactor::addLink");
     logPrintf("  dynoCollisionDetector::addLinkModel failed\n");
@@ -105,6 +112,28 @@ int dynoContactor::addLink(link *l, contactType type, double muS, double muD,
   cd->createLinkObstaclePairs();
 
   return 1;
+}
+
+int dynoContactor::addRollingLink(link *l, contactType type, double muS, 
+				  double muD, dynoWheelInfo *winfo) {
+  if (type != CYLINDER && type != SPHERE) {
+    logError("dynoContactor::addRollingLink");
+    logPrintf("  use addLink for non-CYLINDER/SPHERE contacts\n");
+    return 0;
+  }
+
+  cdRecord *rec = new cdRecord(l, type, muS, muD, NULL, winfo);
+  recs.addPtr(rec);
+
+  if (!cd->addLinkModel(l, rec)) {
+    logError("dynoContactor::addLink");
+    logPrintf("  dynoCollisionDetector::addLinkModel failed\n");
+    return 0;
+  }
+  cd->createLinkObstaclePairs();
+
+  return 1;
+
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -292,8 +321,9 @@ int dynoContactor::computeContacts(void) {
 	case CYLINDER:
 
 	  if (cdr->type == CYLINDER) {
-	    /*wm->computeWheelTransforms();*/
-	    /*patches = computeCylinderPatches(cdoi);*/
+	    dynoWheelInfo *winfo = (dynoWheelInfo *)(cdr->userData);
+	    winfo->update();
+	    patches = computeWheelContacts(winfo, cdoi);
 	  } else {
 	    patches = computeContactPatches(cdoi);
 	  }
@@ -497,3 +527,23 @@ int dynoContactor::updateConstraints(void) {
   return 1;
 }
 
+void dynoWheelInfo::update(void) {
+  // get pose of L using worldToWheel as a temp variable
+  l->getOriginPose(worldToWheel);
+
+  wheelToWorld = worldToWheel*wheelCoords;
+  wheelToWorld.getInverse(worldToWheel);
+
+  // get z axis into omega
+  omega(0) = wheelToWorld.m[2];
+  omega(1) = wheelToWorld.m[6];
+  omega(2) = wheelToWorld.m[10];
+
+  // project link omega onto axis
+  omega *= (l->omega*omega);
+  
+  // get center
+  center(0) = wheelToWorld.m[3];
+  center(1) = wheelToWorld.m[7];
+  center(2) = wheelToWorld.m[11];
+}

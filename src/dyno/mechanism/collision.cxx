@@ -304,7 +304,7 @@ dynoCollisionDetector::dynoCollisionDetector(void) {
   objects = new ptrList;
   obstacles = new ptrList;
   links = NULL;
-  checkSelfCollisions = CD_IGNORE_JOINTS;
+  checkSelfCollisions = DYNO_CD_IGNORE_JOINTS;
   createITris = 1;
   checkMultiLink = 0;
   
@@ -737,11 +737,11 @@ ptrList *createCDBodies(mechanism *mech, int mode, int createITris,
   }
 
   switch(mode) {
-  case CD_ALL:
+  case DYNO_CD_ALL:
     // add additional pairs to ignore
     break;
 
-  case CD_IGNORE_JOINTS:
+  case DYNO_CD_IGNORE_JOINTS:
     // just disable checking for links attached to the same joint
     for (i = 0; i < mech->numJoints(); i++) {
       joint *jt = mech->getJoint(i);
@@ -754,7 +754,7 @@ ptrList *createCDBodies(mechanism *mech, int mode, int createITris,
 
     break;
 
-  case CD_NONE:
+  case DYNO_CD_NONE:
     // 
     // disable checking for all pairs of links
     //

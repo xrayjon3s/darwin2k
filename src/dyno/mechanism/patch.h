@@ -66,7 +66,9 @@ public:
 // public functions
 //////////////////////////////////////////////////////////////////////
 
-//ptrList *computeWheelContacts(wheelModule *wm, cdObjectIntersection *cdoi);
+class dynoWheelInfo;
+ptrList *computeWheelContacts(dynoWheelInfo *winfo, 
+			      cdObjectIntersection *cdoi);
 ptrList *computeContactPatches(cdObjectIntersection *cdoi);
 
 
