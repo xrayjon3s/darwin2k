@@ -9,7 +9,8 @@ error for adaptive stepsizing based on link and endpoint positions, rather
 than on endpoint positions alone.  The constraint satisfaction code can also
 properly handle locked joints now, too.  Finally, the GL display code has
 several minor improvements, including the ability to resize the rendering
-window and elimination of an annoying dialog.
+window and elimination of an annoying dialog.  There's also a new demo,
+cdemo (and cdemo.irix62/irix64), in the src/d2k/test/demo directory.
 
 Darwin2k 0.82.3
 October 16, 2000

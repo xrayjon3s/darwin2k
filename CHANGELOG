@@ -9,6 +9,7 @@
 - Added ability to ignore dimensions in matrix::inverse()
 - Added jointStictionConstraint, but haven't tested it yet
 - Display now handles resize events
+- Added cdemo and related files in test/demo. Not tested under Irix.
 
 0.82.4 - October 18, 2000
 =========================

@@ -54,6 +54,7 @@ The discussion that follows assumes that Darwin2K's top-level directory is
   cd ~/darwin2k/src/d2k/test/demo
   ./armDemo (a simple manipulator)
   ./ffDemo (a free-flying robot with 2 manipulators; uses dynamic simulation)
+  ./cdemo (dynamic simulation w/ bilateral & unilateral constraints )
   ./hexDemo (a 6-legged robot bouncing around in low gravity w/ PID control)
   ./rampDemo (a rocker-bogie rover going off a ramp)
   ./rockerDemo (a rocker-suspension rover traversing terrain)
@@ -92,6 +93,8 @@ system.
   ./rampDemo.irix64 (a rocker-bogie rover going off a ramp)
   ./rockerDemo.irix64 (a rocker-suspension rover traversing terrain)
   ./rbDemo.irix64 (same thing, with a rocker-bogie)
+  ./cdemo.irix64 (dynamic simulation w/ bilateral & unilateral constraints -
+                  not tested yet under irix, so beware)
   ../../../../bin/irix64/displayCfg ff.l
 
 
