@@ -17,7 +17,7 @@ int lowDetailTubeNumSides = 12;
 int collisionVerboseLevel = 0;
 int gldispVerboseLevel = 2;
 
-double displayDt = 0.06;
+double displayDt = 0.045;
 int lowDetailDisplay = 0;
 double kp = 10000.0;
 double kv = 1000.0;  
