@@ -88,6 +88,7 @@ int initializeModuleClasses(void) {
   ADD_DB_TYPE(module, squarePrism, NULL);
   ADD_DB_TYPE(module, counterWeight, NULL);
   ADD_DB_TYPE(module, hollowTube, NULL);
+  ADD_DB_TYPE(module, angledHollowTube, NULL);
   ADD_DB_TYPE(module, elbowLink, NULL);
   ADD_DB_TYPE(module, elbowLink2, NULL); 
   ADD_DB_TYPE(module, rockerTube, NULL);

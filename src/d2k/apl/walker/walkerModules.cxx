@@ -104,7 +104,7 @@ int walkerGripper::createGeometry(handedness which) {
 
   as->addPart(wrist);
 
-  as->connectors->addPtr(wrist->getConnector(0));
+  as->addConnector(wrist->getConnector(0));
   assignConnectorIDs();
 
   tcpPart = wrist;

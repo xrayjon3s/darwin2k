@@ -153,7 +153,7 @@ int antennaChassis::createGeometry(handedness which) {
 			       spars[i]->getConnector(1));
   }
 
-  as->connectors->addPtr(c);
+  as->addConnector(c);
   as->root = p1;
 
   // point between front wheels

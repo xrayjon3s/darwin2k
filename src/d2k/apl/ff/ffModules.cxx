@@ -69,8 +69,8 @@ int ffBase::createGeometry(handedness which) {
 		     0, 0.15, -0.15+zoffset);
   c->rotate(tmatrix::z, M_PI);
 
-  as->connectors->addPtr(p->getConnector(0));
-  as->connectors->addPtr(p->getConnector(1));
+  as->addConnector(p->getConnector(0));
+  as->addConnector(p->getConnector(1));
   assignConnectorIDs();
   as->root = p;
 
@@ -103,7 +103,7 @@ int MEETool::createGeometry(handedness which) {
   as = new assembly;
   as->addPart(p);
   as->root = p;
-  as->connectors->addPtr(c);
+  as->addConnector(c);
   assignConnectorIDs();
 
   tcpPart = p;

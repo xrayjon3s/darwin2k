@@ -179,7 +179,7 @@ int simpleWheel::createGeometry(module::handedness which) {
   as->addPart(p);
   as->root = p;
   tcpPart = p;
-  as->connectors->addPtr(p->getConnector(0));
+  as->addConnector(p->getConnector(0));
   assignConnectorIDs();
 
   return 1;
@@ -259,7 +259,9 @@ int sphericalWheel::createGeometry(module::handedness which) {
   as->addPart(p);
   as->root = p;
   tcpPart = p;
-  as->connectors->addPtr(p->getConnector(0));
+  x = 0;
+  q = 0;
+  as->addConnector(p->getConnector(0));
   assignConnectorIDs();
 
   return 1;
@@ -627,7 +629,7 @@ int simpleFoot::createGeometry(module::handedness which) {
 
   connector *c = new connector(p);
   c->translate(0, 0, l);
-  as->connectors->addPtr(c);
+  as->addConnector(c);
   assignConnectorIDs();
 
   tcpPart = p;
@@ -692,8 +694,8 @@ int hexapodBase::createGeometry(handedness which) {
   transformPartCoords(p, triple(0, 0, h/2),
 		      quaternion(cos(-M_PI/4), sin(-M_PI/4)*triple(1, 0, 0)));
   p->getConnector(0)->rotate(tmatrix::x, M_PI);
-  as->connectors->addPtr(p->getConnector(0));
-  as->connectors->addPtr(p->getConnector(1));
+  as->addConnector(p->getConnector(0));
+  as->addConnector(p->getConnector(1));
   // now, x is right
   // y points from rear to front
   // z is up
@@ -708,12 +710,12 @@ int hexapodBase::createGeometry(handedness which) {
     connector *c = new connector(p, i*2+2);
     c->frame = tmatrix(0, -M_PI/2, 0, -x, y, z);
     // create the left-hand connector
-    as->connectors->addPtr(c);
+    as->addConnector(c);
     legConnectors[i*2] = c;
 
     c = new connector(p, i*2+3);
     c->frame = tmatrix(0, M_PI/2, 0, x, y, z);
-    as->connectors->addPtr(c);
+    as->addConnector(c);
     legConnectors[i*2+1] = c;
   }
 

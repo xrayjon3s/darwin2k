@@ -30,6 +30,7 @@ DEFINE_CLASS_ID(squarePrism);
 DEFINE_CLASS_ID(elbowLink);
 DEFINE_CLASS_ID(counterWeight);
 DEFINE_CLASS_ID(hollowTube);
+DEFINE_CLASS_ID(angledHollowTube);
 DEFINE_CLASS_ID(elbowLink2);
 DEFINE_CLASS_ID(rockerTube);
 
@@ -46,11 +47,11 @@ int virtualLink::createGeometry(handedness which) {
   p->name = "virtualLink";
 
   c = new connector(p, 0);
-  as->connectors->addPtr(c);
+  as->addConnector(c);
 
   c = new connector(p, 1);
   c->frame = module::connectionRotation;
-  as->connectors->addPtr(c);
+  as->addConnector(c);
   assignConnectorIDs();
   as->root = p;
 
@@ -73,8 +74,8 @@ int elbowLink::createGeometry(handedness which) {
   as->root = p;
   p->name = "elbowLink";
   
-  as->connectors->addPtr(p->getConnector(0));
-  as->connectors->addPtr(p->getConnector(1));
+  as->addConnector(p->getConnector(0));
+  as->addConnector(p->getConnector(1));
   assignConnectorIDs();
 
   return 1;
@@ -93,8 +94,8 @@ int squarePrism::createGeometry(handedness which) {
   as->addPart(p);
   as->root = p;
   
-  as->connectors->addPtr(p->getConnector(0));
-  as->connectors->addPtr(p->getConnector(1));
+  as->addConnector(p->getConnector(0));
+  as->addConnector(p->getConnector(1));
   assignConnectorIDs();
 
   return 1;
@@ -114,8 +115,8 @@ int counterWeight::createGeometry(handedness which) {
   as->root = p;
   p->name = "counterWeight";
   
-  as->connectors->addPtr(p->getConnector(0));
-  as->connectors->addPtr(p->getConnector(1));
+  as->addConnector(p->getConnector(0));
+  as->addConnector(p->getConnector(1));
   assignConnectorIDs();
 
   return 1;
@@ -176,18 +177,17 @@ int hollowTube::createGeometry(handedness which) {
 
   connector *c1 = new connector(p, 0);
   c1->frame = tmatrix(0, M_PI, 0, 0, 0, 0);
-  as->connectors->addPtr(c1);
+  as->addConnector(c1);
 
   connector *c2 = new connector(p, 1);
   c2->frame = tmatrix(0, 0, 0, 0, 0, l);
-  as->connectors->addPtr(c2);
+  as->addConnector(c2);
 
   // these assume a circular cross-section, not polygonal
   computeCylindricalInertias(getParam(2)->val, t, I, J, A);
 
   assignConnectorIDs();
 
-  logPrintf("hollowTube %p: p = %p\n", this, p);
   return 1;
 }
 
@@ -229,6 +229,64 @@ double hollowTube::checkInternalForces(void) {
   return minSafety;
 }
 
+
+paramSpec * angledHollowTube::getParamSpec(void) const {
+  static paramSpec specs[] = {
+    { "sel-material",  "material selection (int)",
+	0.0, NULL, NULL, "material" },
+    { "length",        "length (m)",         0.0, NULL, NULL, NULL },
+    { "diameter",      "outer diameter (m)", 0.4, NULL, NULL, NULL },
+    { "thickness",     "wall thickness (m)", 0.1, NULL, NULL, NULL },
+    { "tilt1",     "base connector tilt angle (deg)", 0.0, NULL, NULL, NULL },
+    { "tilt2",     "tip connector tilt angle (deg)", 0.0, NULL, NULL, NULL },
+    { "twist",     "twist angle between connectors (deg)", 0.0, NULL, NULL, 
+	NULL },
+    { "tilt2isRelative",     
+	"indicates whether tip tilt angle is relative to base angle (0 or 1)", 
+	0.0, NULL, NULL, NULL },
+    { NULL, NULL, 0.0, NULL, NULL, NULL }
+  };
+  return specs;
+}
+
+int angledHollowTube::createGeometry(handedness which) {
+  double l = getParam(1)->val;
+  double t = getParam(3)->val;
+
+  baseTiltAngle = getParam(4)->val*M_PI/180;
+  tipTiltAngle = getParam(5)->val*M_PI/180;
+  twistAngle = getParam(6)->val*M_PI/180;
+  tilt2IsRelative = getParam(7)->ival ? 1 : 0;
+
+  if (which == RIGHT) twistAngle = -twistAngle;
+
+  logPrintf("tilt2 relative: %d\n", tilt2IsRelative);
+  logPrintf("baseTiltAngle: %.3f\n", baseTiltAngle);
+  logPrintf("tipTiltAngle: %.3f\n", tipTiltAngle);
+  logPrintf("twistAngle: %.3f\n", twistAngle);
+
+  if (tilt2IsRelative) tipTiltAngle = -baseTiltAngle + tipTiltAngle;
+  logPrintf("tipTiltAngle: %.3f\n", tipTiltAngle);
+
+  if (!hollowTube::createGeometry(which)) {
+    logError("angledHollowTube::createGeometry");
+    logPrintf("  hollowTube::createGeometry() failed (see above)\n");
+    return 0;
+  }
+
+  connector *c1 = as->getConnector(0);
+  c1->rotate(tmatrix::z, twistAngle);
+  c1->rotate(tmatrix::x, baseTiltAngle);
+
+  connector *c2 = as->getConnector(1);
+  c2->frame = tmatrix(tipTiltAngle, 0, 0, 0, 0, l);
+
+  assignConnectorIDs();
+
+  return 1;
+}
+
+
 paramSpec * elbowLink2::getParamSpec(void) const {
   static paramSpec specs[] = {
     { "sel-material",  "material selection (int)",
@@ -310,11 +368,11 @@ int elbowLink2::createGeometry(handedness which) {
 
   connector *c1 = new connector(p1);
   c1->frame = tmatrix(M_PI/2, 0, 0, 0, -orad-t, orad);
-  as->connectors->addPtr(c1);                 // connectorID = 0
+  as->addConnector(c1);                 // connectorID = 0
 
   connector *c2 = new connector(p1);
   c2->frame = tmatrix(0, 0, 0, 0, 0, l);
-  as->connectors->addPtr(c2);                 // connectorID = 1
+  as->addConnector(c2);                 // connectorID = 1
 
   // these assume a circular cross-section, not polygonal
   I = M_PI*0.25*(orad*orad*orad*orad - ir*ir*ir*ir);
@@ -415,17 +473,17 @@ int rockerTube::createGeometry(handedness which) {
   connector *c2 = new connector(p1, 1);
   c2->frame = tmatrix(0, M_PI/2, 0, 0, 0, l);
   if (which == LEFT) {
-    as->connectors->addPtr(c1);
-    as->connectors->addPtr(c2);
+    as->addConnector(c1);
+    as->addConnector(c2);
   } else {
     // swap order
-    as->connectors->addPtr(c2);
-    as->connectors->addPtr(c1);
+    as->addConnector(c2);
+    as->addConnector(c1);
   }
 
   connector *c3 = new connector(p1, 2);
   c3->frame = tmatrix(0, -M_PI/2, 0, 0, 0, cdist);
-  as->connectors->addPtr(c3);
+  as->addConnector(c3);
 
   // these assume a circular cross-section, not polygonal
   I = M_PI*0.25*(orad*orad*orad*orad - ir*ir*ir*ir);

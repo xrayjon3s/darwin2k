@@ -74,7 +74,7 @@ int fixedBase::createGeometry(handedness which) {
   as = new assembly;
 
   as->addPart(p1);
-  as->connectors->addPtr(p1->getConnector(0));
+  as->addConnector(p1->getConnector(0));
   as->root = p1;
   assignConnectorIDs();
   baseType = FIXED_BASE;
@@ -112,8 +112,8 @@ int testBase::createGeometry(handedness which) {
   p1->name = "testBase";
   as->addPart(p1);
 
-  as->connectors->addPtr(p1->getConnector(0));
-  as->connectors->addPtr(p1->getConnector(1));
+  as->addConnector(p1->getConnector(0));
+  as->addConnector(p1->getConnector(1));
   assignConnectorIDs();
   as->root = p1;
 
@@ -228,11 +228,11 @@ int virtualBase::createGeometry(handedness which) {
   as->addPart(p);
 
   c = new connector(p, 0);
-  as->connectors->addPtr(c);
+  as->addConnector(c);
 
   c = new connector(p, 1);
   c->frame = module::connectionRotation;
-  as->connectors->addPtr(c);
+  as->addConnector(c);
 
   assignConnectorIDs();
   as->root = p;
@@ -407,7 +407,7 @@ int offroadChassis::createGeometry(handedness which) {
 		   0, error);
   }
 
-  as->connectors->addPtr(c);
+  as->addConnector(c);
   assignConnectorIDs();
   as->root = p1;
 
@@ -776,8 +776,8 @@ int rockerBase::createGeometry(handedness which) {
   transformPartCoords(p, triple(0, 0, h/2),
 		      quaternion(cos(-M_PI/4), sin(-M_PI/4)*triple(1, 0, 0)));
   p->getConnector(0)->rotate(tmatrix::x, M_PI);
-  as->connectors->addPtr(p->getConnector(0));
-  as->connectors->addPtr(p->getConnector(1));
+  as->addConnector(p->getConnector(0));
+  as->addConnector(p->getConnector(1));
   // now, x is right
   // y points from rear to front
   // z is up
@@ -817,7 +817,7 @@ int rockerBase::createGeometry(handedness which) {
     // connector 1 gets added to assembly
     connector *c2 = new connector(tubePart[i]);
     c2->frame = tmatrix(0, 0, 0, 0, 0, tubeLength);
-    as->connectors->addPtr(c2);
+    as->addConnector(c2);
   }
   leftTubePart = tubePart[0];
   rightTubePart = tubePart[1];

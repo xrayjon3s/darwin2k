@@ -255,7 +255,7 @@ int payload::initFromFile(const char *filename) {
       }
     }
     connectors->addPtr(c);
-    as->connectors->addPtr(c);
+    as->addConnector(c);
   }
 
   

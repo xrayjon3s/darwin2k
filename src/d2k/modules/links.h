@@ -130,6 +130,39 @@ public:
   virtual double checkInternalForces(void);
 };
 
+/** A hollow link with cylindrical cross-section, and with variable connector
+ * orientations. This class can compute deflections and structural 
+ * safety factors during simulation.
+ * <br>
+ * Parameters:
+ * <ul>
+ * <li>0 - material (component selection)
+ * <li>1 - length
+ * <li>2 - outer diameter
+ * <li>3 - wall thickness
+ * <li>4 - tilt angle of connector at base
+ * <li>5 - tilt angle of connector at tip 
+ * <li>6 - twist angle between connectors
+ * <li>7 - indicates whether tip tilt angle is absolute (0) or relative to base
+ * tilt angle (1)
+ * </ul>
+ */
+
+class angledHollowTube : public hollowTube {
+public:
+  MAKE_COVER_FUNCTIONS(angledHollowTube);
+  DECLARE_PARENT_CLASS(hollowTube);
+
+  double baseTiltAngle;
+  double tipTiltAngle;
+  double twistAngle;
+  int tilt2IsRelative;
+
+  virtual int createGeometry(handedness which);
+  virtual int numParams(void) const { return 8; }
+  virtual paramSpec * getParamSpec(void) const;
+};
+
 /** A module representing a link with a 90 degree bend.
  * <p>
  * Parameters:

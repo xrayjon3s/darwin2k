@@ -52,7 +52,7 @@ int simpleTool::createGeometry(handedness which) {
 
   as->addPart(block);
 
-  as->connectors->addPtr(block->getConnector(1));
+  as->addConnector(block->getConnector(1));
   assignConnectorIDs();
 
   tcpPart = block;
@@ -101,7 +101,7 @@ int palletFork::createGeometry(handedness which) {
 
   plate->getConnector(0)->frame = tmatrix(0, M_PI, 0,
 					  0.8, 0.15, 0);
-  as->connectors->addPtr(plate->getConnector(0));
+  as->addConnector(plate->getConnector(0));
   assignConnectorIDs();
 
   tcpPart = plate;

@@ -89,7 +89,7 @@ int skyGripper::createGeometry(handedness which) {
 
   as->addPart(wrist);
 
-  as->connectors->addPtr(wrist->getConnector(0));
+  as->addConnector(wrist->getConnector(0));
   assignConnectorIDs();
 
   tcpPart = wrist;
@@ -144,15 +144,15 @@ int tLink::createGeometry(handedness which) {
 
   connector *c1 = new connector(p1, 0);
   c1->frame = tmatrix(0, M_PI, 0, 0, 0, 0);
-  as->connectors->addPtr(c1);
+  as->addConnector(c1);
 
   connector *c2 = new connector(p1, 1);
   c2->frame = tmatrix(0, 0, 0, 0, 0, l);
-  as->connectors->addPtr(c2);
+  as->addConnector(c2);
 
   connector *c3 = new connector(p1, 2);
   c3->frame = tmatrix(0, -M_PI/2, 0, 0, 0, cdist);
-  as->connectors->addPtr(c3);
+  as->addConnector(c3);
 
   // these assume a circular cross-section, not polygonal
   I = M_PI*0.25*(or*or*or*or - ir*ir*ir*ir);
@@ -243,7 +243,7 @@ int skyGrip2::createGeometry(handedness which) {
 
   as->addPart(wrist);
 
-  as->connectors->addPtr(wrist->getConnector(0));
+  as->addConnector(wrist->getConnector(0));
   assignConnectorIDs();
 
   tcpPart = wrist;
@@ -286,11 +286,11 @@ int skyLink1::createGeometry(handedness which) {
 
   connector *c1 = new connector(p, 0);
   c1->frame = tmatrix(0, M_PI, 0, 0, 0, 0);
-  as->connectors->addPtr(c1);
+  as->addConnector(c1);
 
   connector *c2 = new connector(p, 1);
   c2->frame = tmatrix(0, 0, 0, 0, 0, l);
-  as->connectors->addPtr(c2);
+  as->addConnector(c2);
 
   assignConnectorIDs();
 
@@ -328,15 +328,15 @@ int skyLink2::createGeometry(handedness which) {
 
   connector *c1 = new connector(p, 0);
   c1->frame = tmatrix(0, M_PI, 0, 0, 0, 0);
-  as->connectors->addPtr(c1);
+  as->addConnector(c1);
 
   connector *c2 = new connector(p, 1);
   c2->frame = tmatrix(-M_PI/2, 0, 0, 0, oh/2, l-off);
-  as->connectors->addPtr(c2);
+  as->addConnector(c2);
 
   connector *c3 = new connector(p, 1);
   c3->frame = tmatrix(M_PI/2, 0, 0, 0, -oh/2, l-off);
-  as->connectors->addPtr(c3);
+  as->addConnector(c3);
 
   assignConnectorIDs();
 
@@ -373,11 +373,11 @@ int skyLink3::createGeometry(handedness which) {
 
   connector *c1 = new connector(p, 1);
   c1->frame = tmatrix(-M_PI/2, 0, 0, 0, oh/2, off);
-  as->connectors->addPtr(c1);
+  as->addConnector(c1);
 
   connector *c2 = new connector(p, 1);
   c2->frame = tmatrix(M_PI/2, 0, 0, 0, -oh/2, l-off);
-  as->connectors->addPtr(c2);
+  as->addConnector(c2);
 
   assignConnectorIDs();
 
@@ -414,11 +414,11 @@ int skyLink4::createGeometry(handedness which) {
 
   connector *c1 = new connector(p, 0);
   c1->frame = tmatrix(0, M_PI, 0, 0, 0, 0);
-  as->connectors->addPtr(c1);
+  as->addConnector(c1);
 
   connector *c2 = new connector(p, 1);
   c2->frame = tmatrix(-M_PI/2, 0, 0, 0, oh/2, l-off);
-  as->connectors->addPtr(c2);
+  as->addConnector(c2);
 
   assignConnectorIDs();
 
@@ -464,7 +464,7 @@ int skyHub::createGeometry(handedness which) {
     double deg = 2*M_PI/numlinks*i;
     connectorlist[i] = new connector(p1, i);
     connectorlist[i]->frame = tmatrix(0,M_PI/2,deg,cos(deg)*or,sin(deg)*or,l/4);
-    as->connectors->addPtr(connectorlist[i]);
+    as->addConnector(connectorlist[i]);
   }
 
   free(connectorlist);

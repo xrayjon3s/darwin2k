@@ -174,15 +174,15 @@ int elbowJoint2::createGeometry(handedness whichSide) {
 
   c1 = new connector(p1);
   c1->frame = tmatrix(0, -M_PI/2, 0, -orad, 0, l/2);
-  as->connectors->addPtr(c1);
+  as->addConnector(c1);
 
   c2 = new connector(p2);
   c2->frame = tmatrix(0, M_PI/2, 0, orad, 0, l/2);
-  as->connectors->addPtr(c2);
+  as->addConnector(c2);
   
   c1 = new connector(p1);
   c1->frame = tmatrix(0, M_PI, 0, 0, 0, -t);
-  as->connectors->addPtr(c1);
+  as->addConnector(c1);
 
   assignConnectorIDs();
 
@@ -315,11 +315,11 @@ int offsetElbow::createGeometry(handedness whichSide) {
 
   c1 = new connector(p1);
   c1->frame = tmatrix(-M_PI/2, 0, 0, 0, orad, l/2);
-  as->connectors->addPtr(c1);
+  as->addConnector(c1);
 
   c2 = new connector(p2);
   c2->frame = tmatrix(M_PI/2, 0, 0, 0, -d, l/2);
-  as->connectors->addPtr(c2);
+  as->addConnector(c2);
   
   assignConnectorIDs();
 
@@ -472,12 +472,12 @@ int inlineRevolute2::createGeometry(handedness whichSide) {
 
   c1 = new connector(p1);
   c1->frame = tmatrix(0, M_PI, 0, 0, 0, -t);
-  as->connectors->addPtr(c1);                 // connectorID = 0
+  as->addConnector(c1);                 // connectorID = 0
 
   c2 = new connector(p2);
   if (l2 < 0) l2 = 0;
   c2->frame = tmatrix(0, 0, 0, 0, 0, l2+t);
-  as->connectors->addPtr(c2);                 // connectorID = 1
+  as->addConnector(c2);                 // connectorID = 1
 
   // these assume a circular cross-section, not polygonal
   I = M_PI*0.25*(orad*orad*orad*orad - ir*ir*ir*ir);
@@ -689,12 +689,12 @@ int rightAngleJoint::createGeometry(handedness whichSide) {
 
   c1 = new connector(p1);
   c1->frame = tmatrix(M_PI/2, 0, 0, 0, -orad-t, l/2);
-  as->connectors->addPtr(c1);                 // connectorID = 0
+  as->addConnector(c1);                 // connectorID = 0
 
   if (l2 < 0) l2 = 0;
   c2 = new connector(p2);
   c2->frame = tmatrix(0, 0, 0, 0, 0, l2+t);
-  as->connectors->addPtr(c2);                 // connectorID = 1
+  as->addConnector(c2);                 // connectorID = 1
 
   // these assume a circular cross-section, not polygonal
   I = M_PI*0.25*(orad*orad*orad*orad - ir*ir*ir*ir);
@@ -1689,12 +1689,12 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
       // connector at base of joint
       c1 = new connector(p1);
       c1->frame = tmatrix(0, M_PI, 0, 0, 0, 0);
-      as->connectors->addPtr(c1);
+      as->addConnector(c1);
 
       // connector on plane of joint
       c1 = new connector(p1);
       c1->frame = tmatrix(0, -M_PI/2, 0, -orad, 0, l2[i]);
-      as->connectors->addPtr(c1);
+      as->addConnector(c1);
 
       // connector on plane of joint, for attachment to tube[0]
       c2 = new connector(p2);
@@ -1730,11 +1730,11 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
 
       c2 = new connector(p2);
       c2->frame = tmatrix(0, M_PI/2, 0, orad, 0, l2[i]);
-      as->connectors->addPtr(c2);
+      as->addConnector(c2);
 
       c1 = new connector(p2); // was p1
       c1->frame = tmatrix(0, 0, 0, 0, 0, l[i]);
-      as->connectors->addPtr(c1);
+      as->addConnector(c1);
       break;
     }
   }

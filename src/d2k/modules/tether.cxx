@@ -134,7 +134,7 @@ int tetherModule::createGeometry(handedness whichSide) {
 
   c2 = new connector(p2);
   c2->frame = tmatrix(M_PI/2, 0, 0, 0, -d, l/2);
-  as->connectors->addPtr(c2);
+  as->addConnector(c2);
 
   partPt = triple(0, orad,l/2);
   assignConnectorIDs();

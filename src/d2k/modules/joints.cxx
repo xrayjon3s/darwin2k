@@ -105,8 +105,8 @@ int inlineRevolute::createGeometry(handedness which) {
 
   as->addPart(p1);
   as->addPart(p2);
-  as->connectors->addPtr(p1->getConnector(0));
-  as->connectors->addPtr(p2->getConnector(1));
+  as->addConnector(p1->getConnector(0));
+  as->addConnector(p2->getConnector(1));
   as->root = p1;
   assignConnectorIDs();
 
@@ -147,9 +147,9 @@ int dualArmBase::createGeometry(handedness which) {
     return 0;
   }
 
-  as->connectors->addPtr(p1->getConnector(0));
-  as->connectors->addPtr(p2->getConnector(0));
-  as->connectors->addPtr(p2->getConnector(1));
+  as->addConnector(p1->getConnector(0));
+  as->addConnector(p2->getConnector(0));
+  as->addConnector(p2->getConnector(1));
 
   if (which == module::LEFT) {
     p1->getConnector(0)->rotate(tmatrix::z, M_PI);
@@ -238,9 +238,9 @@ int bushJoint::createGeometry(handedness which) {
 
   connector *baseConnector = as->getConnector(0);
   as->connectors->clear();
-  as->connectors->addPtr(baseConnector);
-  as->connectors->addPtr(beam->getConnector(1));
-  as->connectors->addPtr(beam->getConnector(2));
+  as->addConnector(baseConnector);
+  as->addConnector(beam->getConnector(1));
+  as->addConnector(beam->getConnector(2));
   assignConnectorIDs();
 
   return 1;

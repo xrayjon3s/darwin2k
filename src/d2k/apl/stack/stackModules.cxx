@@ -98,8 +98,8 @@ int stackerBase::createGeometry(handedness which) {
   as = new assembly;
   as->addPart(p);
   as->root = p;
-  as->connectors->addPtr(c1);
-  as->connectors->addPtr(c2);
+  as->addConnector(c1);
+  as->addConnector(c2);
 
   return 1;
 }
@@ -358,8 +358,8 @@ int stackerGantry::createGeometry(handedness which) {
 			     actPart[1]->getConnector(0),
 			     1, this);
 
-  as->connectors->addPtr(support1->getConnector(0));
-  as->connectors->addPtr(shuttle3->getConnector(1));
+  as->addConnector(support1->getConnector(0));
+  as->addConnector(shuttle3->getConnector(1));
   
   for (i = 0; i < 2; i++) {
     lim[i].computeLimits(&act[i], &gbx[i]);
@@ -467,10 +467,10 @@ int stackerTranslator::createGeometry(handedness which) {
   actPart->addMPoly(gearboxPoly, gbx.density);
   c = new connector(actPart, 0);
 
-  as->connectors->addPtr(support1->getConnector(0));
-  as->connectors->addPtr(shuttle->getConnector(1));
-  as->connectors->addPtr(shuttle->getConnector(2));
-  as->connectors->addPtr(shuttle->getConnector(3));
+  as->addConnector(support1->getConnector(0));
+  as->addConnector(shuttle->getConnector(1));
+  as->addConnector(shuttle->getConnector(2));
+  as->addConnector(shuttle->getConnector(3));
   
   connection *cn = connection::makeConnection(connection::TRANSLATING,
 					      beam->getConnector(2),
@@ -565,8 +565,8 @@ int stackerVTranslator::createGeometry(handedness which) {
   actPart->addMPoly(gearboxPoly, gbx.density);
   c = new connector(actPart, 0);
 
-  as->connectors->addPtr(beam->getConnector(0));
-  as->connectors->addPtr(shuttle->getConnector(1));
+  as->addConnector(beam->getConnector(0));
+  as->addConnector(shuttle->getConnector(1));
   
   connection *cn = connection::makeConnection(connection::TRANSLATING,
 					      beam->getConnector(2),
@@ -618,12 +618,12 @@ int stackerGripper::createGeometry(handedness which) {
 		     0.02, 0, 0);
   as->addPart(p);
   as->root = p;
-  as->connectors->addPtr(c);
+  as->addConnector(c);
 
   c = new connector(p, 1);
   c->frame = tmatrix(-M_PI/2, 0, 0,
 		     0.02, 0, 0);
-  as->connectors->addPtr(c);
+  as->addConnector(c);
 
   tcpPart = p;
   q = quaternion(cos(M_PI/4), sin(M_PI/4)*triple(0, 1, 0))*
