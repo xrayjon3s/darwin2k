@@ -262,6 +262,9 @@ const double *rigidClosure::getCoefficients(int whichDof) const {
   }
 }
 
+int rigidClosure::violated(void) {
+}
+
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -280,6 +283,14 @@ limitConstraint::limitConstraint(configuration *Cfg,
   C.resize(1);
   Cdot.resize(1);
   resizeJacobian();
+
+  tol = 0;
+  if (jt->type == joint::PRISMATIC) {
+    tol = (jt->max - jt->min)*1e-4;
+    if (tol < 1e-4) tol = 1e-4;
+  } else {
+    tol = M_PI*1e-4;
+  }
 }
 
 void limitConstraint::print(int printVal) {
@@ -325,6 +336,18 @@ int limitConstraint::eval(int onlyConst) {
   return 1;
 }
 
+int limitConstraint::violated(void) {
+  if (jt->val > jt->max + tol ||
+      jt->val < jt->min - tol) {
+    return -1;
+  }
+  if (jt->val > jt->min + tol &&
+      jt->val < jt->max - tol) {
+    return 1;
+  }
+  return 0;
+}
+
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -346,6 +369,16 @@ simpleJointConstraint::simpleJointConstraint(configuration *Cfg,
 
   gindex1 = c1->offset + jidx1;
   gindex2 = c2->offset + jidx2;
+
+  tol = 0;
+  if (j1->type == joint::PRISMATIC) {
+    if (j1->useLimits) {
+      tol = 1e-4*(j1->max - j1->min);
+    } 
+    if (tol < 1e-4) tol = 1e-4;
+  } else {
+    tol = M_PI*1e-4;
+  }
 
   if (Sense > 0) {
     // sense = -1, and we want to constraint j2 and j1 to have identical
@@ -393,6 +426,19 @@ int simpleJointConstraint::eval(int onlyConst) {
   return 1;
 }
 
+int simpleJointConstraint::violated(void) {
+  double val;
+  if (sense > 0) {
+    val = j2->val - j1->val - a0;
+  } else {
+    val = j2->val + j1->val - a0;
+  }
+
+  if (val > tol) return 1;
+  else if (val < -tol) return -1;
+  return 0;
+}
+
 
 
 //////////////////////////////////////////////////////////////////////
@@ -423,6 +469,8 @@ contactConstraint::contactConstraint(configuration *Cfg, serialChain *Ch,
   accn = new svScalarResult(cfg->numDOFs + 1);
   accn->ref();
   resizeJacobian();
+
+  tol = 5e-4;
 }
 
 contactConstraint::~contactConstraint(void) {
@@ -518,6 +566,14 @@ int contactConstraint::resize(int newSize) {
 int contactConstraint::correctDrift(int i) const {
   // only correct drift if there's no force limit
   return !hasPosLimit(i);
+}
+
+int contactConstraint::violated(void) {
+  double val = (xworld-cworld)*n;
+
+  if (val > 5e-4) return 1;
+  else if (val < -5e-4) return -1;
+  return 0;
 }
 
 

@@ -13,7 +13,7 @@ static int limitCnt = 0, totalCnt = 0;
 
 //////////////////////////////////////////////////////////////////////
 //
-//
+// int configuration::initializeDynamics(void)
 //
 //////////////////////////////////////////////////////////////////////
 int configuration::initializeDynamics(void) {
@@ -100,6 +100,11 @@ void configuration::freeDynamicEqns(void) {
   }
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////
 void configuration::printDynamics(int printValue) {
   if (baseIsMobile()) {
     getBase()->sv->print(printValue);
@@ -109,6 +114,11 @@ void configuration::printDynamics(int printValue) {
   }
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////
 int configuration::addConstraint(constraint *dc) {
   if (!dc->createConstraintEquations()) {
     if (dynamicVerboseLevel >= SO_ERRORS) {
@@ -130,6 +140,11 @@ int configuration::addConstraint(constraint *dc) {
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////
 int configuration::removeConstraint(constraint *dc) {
   if (IS_OF_TYPE(dc, bconstraint, 1)) {
     if (bconstraints->removePtr(dc) == -1) {
@@ -162,6 +177,11 @@ int configuration::removeConstraint(constraint *dc) {
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////
 void configuration::updateAfterImpulse(vector *TmV) {
   int i, j;
   serialChain *c;
@@ -818,6 +838,35 @@ int configuration::limitTorques(vector &Tcmd) {
     fflush(stdout);
   }
   return limited;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int configuration::initializeDynamics(void)
+//   returns -1 if any constraints are violated
+//   returns 1 if no constraints are violated or on the edge
+//   returns 0 otherwise (i.e. if one or more constraints are on 
+//     the edge, but none are violated)
+//
+//////////////////////////////////////////////////////////////////////
+int configuration::checkViolations(vector &prevState) {
+  int i;
+  int retval = 1;
+  int temp;
+  
+  for (i = 0; i < numBConstraints(); i++) {
+    temp = getBConstraint(i)->violated();
+    if (temp < retval) retval = temp;
+    if (retval < 0) return -1;
+  }
+
+  for (i = 0; i < numUConstraints(); i++) {
+    temp = getUConstraint(i)->violated();
+    if (temp < retval) retval = temp;
+    if (retval < 0) return -1;
+  }
+  
+  return retval;
 }
 
 

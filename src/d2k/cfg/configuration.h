@@ -707,6 +707,7 @@ public:
   int initializeDynamics(void);
   void freeDynamicEqns(void);
   void computeDynamics(void);
+  int checkViolations(vector &prevState);
   void updateAfterImpulse(vector *TmV);
   void printDynamics(int printValue);
   int limitTorques(vector &Tcmd);

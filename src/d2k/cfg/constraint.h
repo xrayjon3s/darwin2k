@@ -249,6 +249,13 @@ public:
   //     forces to joint torques.  
   //////////////////////////////////////////////////////////////////////
   int computeJacobian(void);
+
+  //////////////////////////////////////////////////////////////////////
+  // int violated(void) - returns 1 if a constraint's positional 
+  //   requirements are violated (e.g. significant interpenetration
+  //   for a contact constraint, or an exceeded joint limit).
+  //////////////////////////////////////////////////////////////////////
+  virtual int violated(void) = 0;
 };
 
 
@@ -414,6 +421,8 @@ private:
   int init(configuration *cfg,
 	   svTriple *VcDot1, svTriple *VcDot2,
 	   svTriple *OmegaDot1, svTriple *Omegadot2);
+
+  int violated(void);
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -432,10 +441,13 @@ public:
   serialChain *c1, *c2;
   double *coef;
   double a0;
+  double tol;
 
   MAKE_COVER_FUNCTIONS(simpleJointConstraint);
   
-  simpleJointConstraint(void) { cfg = 0; j1 = j2 = 0; c1 = c2 = 0; }
+  simpleJointConstraint(void) { 
+    cfg = 0; j1 = j2 = 0; c1 = c2 = 0; tol = 1e-6;
+  }
   simpleJointConstraint(configuration *Cfg, int Cidx1, int Cidx2,
 			int Jidx1, int Jidx2, int sense);
 
@@ -453,6 +465,7 @@ public:
   int updateFlags(void) { return 1; }
   int resize(int newSize) { return 1; }
   int correctDrift(int i) const { return 1; }
+  int violated(void);
 };
 
 
@@ -470,6 +483,7 @@ public:
   int gindex; // global index of joint within cfg
   joint *jt;  // pointer to the actual joint
   int sense;  // 1 = f acts in direction of joint angle, -1 = against
+  double tol;
 
   MAKE_COVER_FUNCTIONS(limitConstraint);
   DECLARE_PARENT_CLASS(uconstraint);
@@ -492,6 +506,7 @@ public:
   int updateFlags(void) { return 1; }
   int resize(int newSize) { return 1; }
   int correctDrift(int i) const { return active; }
+  int violated(void);
 };
 
 
@@ -509,11 +524,12 @@ public:
   triple pc;                // vector from com to contact point
   double crossProdN;        // not used--for now
   svScalarResult *accn;     // s-val eqn for normal acceleration at contact
+  double tol;
 
   MAKE_COVER_FUNCTIONS(contactConstraint);
   DECLARE_PARENT_CLASS(uconstraint);
   
-  contactConstraint(void) { cfg = NULL; c = NULL; linkIndex = -1; }
+  contactConstraint(void) { cfg = NULL; c = NULL; linkIndex = -1; tol = 5e-4; }
   contactConstraint(configuration *Cfg, serialChain *C, int linkIndex,
 		    const triple &xlink, const triple &cworld,
 		    const triple &n);
@@ -532,6 +548,7 @@ public:
   int updateFlags(void);
   int resize(int newSize);
   int correctDrift(int i) const;
+  int violated(void);
 };
 
 
