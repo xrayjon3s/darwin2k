@@ -1,5 +1,4 @@
-int preventInitialPose = 1;
-int linkNumCells = 20000;
+int preventInitialPose = 0;
 
 #libraries
 int numLibs = 2;
