@@ -132,6 +132,11 @@ main(int argc, char *argv[])
       return 1;
     }
 
+    if ( !mod_template && !list_modules && (! dbfile || ! cfgfile) ) {
+      poptPrintUsage(pctx, stderr, 0);
+      exit (0);
+    }
+
     poptFreeContext(pctx);
   }
 
@@ -163,7 +168,7 @@ main(int argc, char *argv[])
     delete cfg;
     exit (0);
   }
-
+  
   compDB = parseComponentFile (dbfile);
   if (! compDB ) {
     logError("main");
