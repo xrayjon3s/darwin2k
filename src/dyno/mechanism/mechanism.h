@@ -396,6 +396,8 @@ public:
 
   joint(jointType t, int dim, link &l1, link &l2, tmatrix &m1, tmatrix &m2,
 	synObject *owner, svalCreationCallback cb);
+  joint(jointType t, int dim, part &l1, part &l2, tmatrix &m1, tmatrix &m2,
+	synObject *owner, svalCreationCallback cb);
   ~joint(void);
 
   virtual void swapLinks(void);
