@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: roverController2.cxx,v 1.5 2002/03/15 00:32:23 xrayjones Exp $
+//   $Id: roverController2.cxx,v 1.6 2002/03/15 01:27:59 xrayjones Exp $
 //
 // Change history:
 //   $Log: roverController2.cxx,v $
+//   Revision 1.6  2002/03/15 01:27:59  xrayjones
+//   Updated rover stuff
+//
 //   Revision 1.5  2002/03/15 00:32:23  xrayjones
 //   Rover controller is now working
 //
@@ -1129,7 +1132,7 @@ static int getArgs(const char *seqOrig, double *args, int maxArgs = MAX_ARGS) {
   int argNum = 0;
   char *s;
   char seq[200];
-  const char *seps = " \t";
+  const char *seps = " \t\n";
 
   strncpy(seq, seqOrig, 200);
 

@@ -48,15 +48,15 @@ int useLowDetail = 1;
 int smoothShading = 1; 
 int verboseLevel = 1;
 double eyePosX = 3.0;
-double eyePosY = 8.0;
-double eyePosZ = 4.0;
-double lookAtX = 2.0;
-double lookAtY = 6.0;
-double lookAtZ = 2.0;
+double eyePosY = 9.5;
+double eyePosZ = 2.5;
+double lookAtX = 1.0;
+double lookAtY = 5.0;
+double lookAtZ = 1.6;
 double vupX = 0.0;
 double vupY = 0.0;
 double vupZ = 1.0;
-double fov = 90.0;
+double fov = 70.0;
 float backgroundR = 1.0;
 float backgroundG = 1.0;
 float backgroundB = 1.0;
@@ -81,7 +81,7 @@ double gravityZ = -3.68;
 #component0
 char class[80] = "roverController2";
 char label[80] = "controller";
-int verboseLevel = 3;
+int verboseLevel = 1;
 int enabled = 1;
 int alwaysUpdate = 1;
 double maxDt = 0.01;
@@ -125,7 +125,7 @@ int startPaused = 1;
 #component3
 char class[80] = "roverSequencer";
 char sequenceFilename[80] = "roverCmds.dat";
-int verboseLevel = 3;
+int verboseLevel = 1;
 
 #sandyMaterial
 enum materialType {ROCK, SOIL, SNOW} = SOIL;

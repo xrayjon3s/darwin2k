@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: jointController.cxx,v 1.24 2002/03/14 23:08:51 xrayjones Exp $
+//   $Id: jointController.cxx,v 1.25 2002/03/15 01:27:59 xrayjones Exp $
 //
 // Change history:
 //   $Log: jointController.cxx,v $
+//   Revision 1.25  2002/03/15 01:27:59  xrayjones
+//   Updated rover stuff
+//
 //   Revision 1.24  2002/03/14 23:08:51  xrayjones
 //   Working on controller
 //
@@ -240,8 +243,6 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
     
   case TRAJECTORY:
     // first, check ending conditions
-    logPrintf("relT: %.3f  timeout: %.3f  tt: %.3f\n",
-	      relT, timeout, tt);
     if (relT > timeout) {
       // timed out; set status to CTRL_ERROR and hold current position, but
       // don't switch modes
@@ -292,12 +293,12 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
       torque = kvt*v + kv*(v - vfilt) + kp*(p - jt->pos(jdim)) + ki*errorI;
 
     } else {
-      logPrintf("sjc %d: after decBeginT\n", idx);
-      logPrintf("relT: %.3f  tt: %.3f\n", relT, tt);
       if (relT > tt) {
-	logPrintf("giving up; switching to position mode\n");
-	logPrintf("error: %.3f deg\n", (p - jt->pos(jdim))*RAD2DEG);
-	logPrintf("errorI: %.3f  vfilt: %.3f\n", errorI, vfilt);
+	if (verboseLevel >= SO_DEBUG) {
+	  logPrintf("giving up; switching to position mode\n");
+	  logPrintf("error: %.3f deg\n", (p - jt->pos(jdim))*RAD2DEG);
+	  logPrintf("errorI: %.3f  vfilt: %.3f\n", errorI, vfilt);
+	}
 	relT = errorI;
 	setPositionCommand(goalP, timeout);
 	torque = (p - jt->pos(jdim))*kp - vfilt*kv + errorI*ki;
