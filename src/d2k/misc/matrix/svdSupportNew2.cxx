@@ -460,10 +460,9 @@ int doSVD(const matrix &A, vector &x, const vector &b, int *rank,
     }
     freeSVDMatrices(st);
     return 1;
-  } else {
-    freeSVDMatrices(st);
-    return 0;
   }
+  freeSVDMatrices(st);
+  return 0;
 }
 
 int doSVD2(const matrix &A11, const matrix &A12, const matrix &A2,
