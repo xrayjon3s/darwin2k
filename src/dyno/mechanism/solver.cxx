@@ -357,6 +357,8 @@ double dynoSolver::adaptiveStep(double dt) {
     restart = 0;
 
     tr = dt - elapsed;
+    if (fabs(tr) < 1e-5 && totalSteps > 0) return elapsed;
+    checkTimers = 0;
     
     ////////////////////////////////////////
     // compute the time step
@@ -372,14 +374,14 @@ double dynoSolver::adaptiveStep(double dt) {
 
     // check timer stuff
     tcr = nextTimerUpdate - currentTime;
-    if (tcr <= 2*smallDt) {
+    if (tcr <= 2*smallDt + minDt) {
       if (tcr < smallDt) {
 	// we'll have to call ds->checkTimers() after first step
 	checkTimers = 1;
 	measureError = 0;
 	smallDt = tcr;
       } else {
-	// call ds->checkTimers() after secont step
+	// call ds->checkTimers() after second step
 	checkTimers = 2;
 	smallDt = tcr/2;
 	lastDt = smallDt*2;
@@ -389,6 +391,12 @@ double dynoSolver::adaptiveStep(double dt) {
 
     useOldDeriv = 0;
     ds->getState(&(*origState)(0));
+
+    if (verboseLevel >= SO_DEBUG) {
+      logPrintf("adaptiveStep: t = %.6f  smallDt = %.6f  checkTimers = %d\n",
+		currentTime, smallDt, checkTimers);
+      PRINT_VECTOR(*origState);
+    }
 
     if (checkTimers != 1) {
       /////////////////////////////////////////////////
@@ -418,6 +426,9 @@ double dynoSolver::adaptiveStep(double dt) {
       } else {
 	getBodyVector(ds, errorVec1);
       }
+
+      setState(*origState, violated);
+      origViolated = violated;
     }
 
     ///////////////////////////////////////////////
@@ -426,8 +437,6 @@ double dynoSolver::adaptiveStep(double dt) {
     //
     ///////////////////////////////////////////////
 
-    setState(*origState, violated);
-    origViolated = violated;
     stepForward(smallDt, restart, violated);
 
     if (violated < 0) {
@@ -511,16 +520,20 @@ double dynoSolver::adaptiveStep(double dt) {
     numTotalSteps++;
 
     if (checkTimers) {
-      if (currentTime >= nextTimerUpdate - minDt) {
-	if (!ds->checkTimers(currentTime, nextTimerUpdate)) {
-	  logError("dynoSolver::adaptiveStep");
-	  logPrintf("  dynamicSystem::checkTimers failed\n");
-	  break;
-	}
+      if (!ds->checkTimers(currentTime, nextTimerUpdate)) {
+	logError("dynoSolver::adaptiveStep");
+	logPrintf("  dynamicSystem::checkTimers failed\n");
+	break;
       }
       lastDt = saveDt;
+      if (verboseLevel >= SO_DEBUG) {
+	logPrintf("checkTimers: t = %.6f  nextTimer = %.6f  elapsed = %.6f\n",
+		  currentTime, nextTimerUpdate, elapsed);
+      }
     }
   }
+
+  ds->_currentTime = currentTime;
 
   return elapsed;
 }
@@ -626,6 +639,9 @@ int rungeKutta4::stepForward(double &dt, int &restart, int &violated) {
   // compute derivative at start state
   ////////////////////////////////////////
   *newState = *origState;
+
+  if (verboseLevel >= SO_ULTRASPEW) logPrintf("stepForward: dt = %.5f\n",
+					      dt);
 
   if (useOldDeriv) {
     k1 = k1save;

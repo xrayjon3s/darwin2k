@@ -35,6 +35,7 @@ int dynamicVerboseLevel = SO_WARNINGS;
 int constraintVerboseLevel = SO_WARNINGS;
 int dsolveVerboseLevel = SO_WARNINGS;
 int svalVerboseLevel = SO_WARNINGS;
+int solverVerboseLevel = SO_WARNINGS;
 
 double dynoJointVelTol = 1e-3;
 
@@ -70,6 +71,7 @@ int parseGlobals(paramParser *p) {
   p->QGET_INT(dynamicVerboseLevel);
   p->QGET_INT(constraintVerboseLevel);
   p->QGET_INT(dsolveVerboseLevel);
+  p->QGET_INT(solverVerboseLevel);
 
   p->QGET_INT(constraintUseCorrections);
   p->QGET_INT(constraintApplyImpulses); 

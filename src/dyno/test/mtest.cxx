@@ -93,8 +93,10 @@ int test2(void) {
   assembly *as;
   mechanism *m;
 
-  as = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700,
-			   G_BLUE2, G_YELLOW2, G_BLUE2);
+  as = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
+			   G_BLUE2, G_YELLOW2);
+  //as = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700,
+  //G_BLUE2, G_YELLOW2, G_BLUE2);
   if ((m = as->connectParts(baseType, SO_DEBUG))) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
@@ -208,6 +210,7 @@ int main(int argc, char *argv) {
   int addJointLimits = 0;
   int i, j, k;
   int addTimer = 0;
+  int printState = 0;
 
   ds = new dynamicSystem;
 
@@ -229,6 +232,7 @@ int main(int argc, char *argv) {
   parser.QGET_DOUBLE(inertia);
   parser.QGET_INT(lockJoint);
   parser.QGET_INT(addTimer);
+  parser.QGET_INT(printState);
 
   if (parser.QGET_QUATERNION(initQ)) {
     PRINT_QUATERNION(initQ);
@@ -298,6 +302,17 @@ int main(int argc, char *argv) {
     while (1) {
       disp->updateDisplay();
       ds->stepForward(dt);
+      if (printState) {
+	mechanism *m = ds->getMech(0);
+	for (i = 0; i < m->numJoints(); i++) {
+	  logPrintf("pos%d %.6f %.6f\n", i, ds->currentTime(), 
+		    m->getJoint(i)->pos(0));
+	  logPrintf("vel%d %.6f %.6f\n", i, ds->currentTime(), 
+		    m->getJoint(i)->vel(0));
+	  logPrintf("acc%d %.6f %.6f\n", i, ds->currentTime(),
+		    m->systemAcc->elem(0));
+	}
+      }
     }
   } else {
     ds->stepForward(dt);

@@ -6,12 +6,8 @@ locked:
 
 ----------------------------------------------------------------------
 solver stuff
-** ds->update() gets called every sim update
-**  save dt and then restore when taking a time step to reach
-    ds's deadline
--- change ds controller stuff to "timed update" paradigm (i.e. not nec.
-   control)
-   -- can return a flag indicating if some important thing changed
+**  figure out if error vec should be computed when taking 2 steps,
+    either to get to end of desired dt or to get to timer update
 
 
 ----------------------------------------------------------------------
@@ -30,8 +26,6 @@ mechanism
 
 ----------------------------------------------------------------------
 dynamicSystem
-** hooks for controller
-- switch over to scheduled updates for components
 
 ----------------------------------------------------------------------
 testing:

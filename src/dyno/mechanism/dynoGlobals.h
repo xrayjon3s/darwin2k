@@ -7,6 +7,7 @@ extern int dynamicVerboseLevel;    // dynamic equations
 extern int constraintVerboseLevel; // constraints
 extern int dsolveVerboseLevel; 
 extern int svalVerboseLevel;
+extern int solverVerboseLevel;
 
 extern double dynoJointVelTol;
 

@@ -857,7 +857,9 @@ int dynamicSystem::checkTimers(double CurrentTime, double &nextTime) {
     }
   }
   nextTime = nextTick/(double)ticksPerSecond;
-  if (nextTime <= _currentTime) nextTime = _currentTime + tickLength;
+  if (nextTime <= _currentTime+tickLength) {
+    nextTime = _currentTime + tickLength;
+  }
   
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("dynamicSystem::checkTimers");
@@ -963,6 +965,7 @@ double dynamicSystem::stepForward(double dt) {
     solver = new rungeKutta4;
     solver->init(this);
     solver->maxDt = _maxDt;
+    solver->verboseLevel = solverVerboseLevel;
   }
 
   return solver->adaptiveStep(dt);

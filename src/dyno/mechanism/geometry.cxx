@@ -165,7 +165,6 @@ mpoly *createBlock(const triple &dim, const triple &offset,
   int i, j;
 
   poly->density = density;
-  poly->setColor(DEFAULT(color));
 
   vert[0] = triple(0, 0, 0);
   vert[1] = triple(dim(0), 0, 0);
@@ -193,6 +192,7 @@ mpoly *createBlock(const triple &dim, const triple &offset,
   poly->nfaces = 6;
   poly->pts = vert;
   poly->faces = f;
+  poly->setColor(DEFAULT(color));
   return poly;
 }
 
