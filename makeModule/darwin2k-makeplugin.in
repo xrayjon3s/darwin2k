@@ -5,8 +5,8 @@ use Getopt::Long;
 my $prefix = "@prefix@";
 my $Sourcedir = "@d2kmmdatadir@";
 my $Destdir = ".";
-my $Modulename;
-my $MODULENAME;
+my $Modname;
+my $MODNAME;
 my $ID;
 my $Year = `date '+%Y'`;
 chop $Year;
@@ -15,10 +15,10 @@ MAIN();
 
 sub usage {
     print STDERR "\
-usage: darwin2k-makemod [options] <modulename>
+usage: darwin2k-makeplugin [options] <plugin name>
 
-Generate the skeleton of an evaluation module for Darwin2K *in the current
-directory*.  Thus, you probably want to  make a new directory and cd into 
+Generate the skeleton of a plugin for Darwin2K *in the current
+directory*.  Thus, you probably want to  make a new directory and cd into
 it before running this script.
 
 Options
@@ -74,7 +74,11 @@ sub MAIN {
     my %options = ();
     &GetOptions(\%options,"help","id=s","sourcedir=s","destdir=s");
     if ( exists($options{'help'}) || (@ARGV > 1) ) { usage(); }
-    $Modulename = $ARGV[0] || askvalue("Name of module");
+    $Modulename = $ARGV[0] || 
+      askvalue("Name of plugin (must be a legal C++ variable/function name)");
+    if (!($Modulename =~ /^[a-zA-Z_][\w]*$/)) {
+      die "$Modulename does not appear to be a legal C++ identifier.\n";
+    }
     $MODULENAME = $Modulename;
     $MODULENAME =~ tr/a-z/A-Z/;
     $ID = $options{'id'} || askvalue("Your username and email address:");

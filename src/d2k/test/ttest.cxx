@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: ttest.cxx,v 1.12 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: ttest.cxx,v 1.13 2002/01/26 19:37:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: ttest.cxx,v $
+//   Revision 1.13  2002/01/26 19:37:23  xrayjones
+//   Changes for multiple modules, and updated plugin stuff
+//
 //   Revision 1.12  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -103,6 +106,7 @@ void main(int argc, char *argv[]) {
   link *l;
   tetherConstraint *tc = NULL;
   tetherModule *tm = NULL;
+  ptrList cfgs;
 
   if (argc < 2 || argc > 4) { 
     printf("usage: %s <cfg file> [<componentDB file>] [<p-file>]\n", argv[0]);
@@ -161,7 +165,9 @@ void main(int argc, char *argv[]) {
   theSimParser.getDouble("initJ", initQ.j, 1);
   theSimParser.getDouble("initK", initQ.k, 1);
   
-  if (!ev->init(cfgs)) {
+  cfgs.addPtr(cfg);
+
+  if (!ev->init(&cfgs)) {
     exit(-1);
   }
 

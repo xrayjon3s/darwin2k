@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: evaluator.h,v 1.22 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: evaluator.h,v 1.23 2002/01/26 19:37:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: evaluator.h,v $
+//   Revision 1.23  2002/01/26 19:37:23  xrayjones
+//   Changes for multiple modules, and updated plugin stuff
+//
 //   Revision 1.22  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -49,7 +52,6 @@
 #endif
 
 class taskParamRecord;
-class synDisplay;
 
 extern paramParser theSimParser;
 
@@ -108,10 +110,6 @@ public:
   /// a list of task parameter records
   ptrList taskParamRecs;
 
-  /** indicates whether a display should be used, if compiled with display
-   * capabilities */
-  int useDisplay;
-
   MAKE_COVER_FUNCTIONS(evaluator);
   DECLARE_PARENT_CLASS(d2kSimulator);
 
@@ -163,45 +161,6 @@ public:
 
 
   //##############################
-  // display functions
-  //##############################
-
-  /// @name display-related methods
-  //@ {
-
-  /// returns 1 if a graphical display is being used
-  virtual int usingDisplay(void);
-
-  /// parses variables related to the display
-  virtual int parseDisplayVariables(paramParser *p);
-
-  /// pauses or unpauses the simulation
-  virtual void setPauseState(int paused);
-
-  /// creates and initializes the display
-  virtual void initDisplay(void);
-
-  /** updates the display to reflect the current simulation state.
-   * returns 1 to indicate that the user has terminated the
-   * simulation through the GUI. */
-  virtual int updateDisplay(void);
-
-  /// deletes the display
-  virtual void cleanupDisplay(void);
-
-
-  /// initializes the GUI
-  virtual void initGUI(void);
-
-  /// updates the GUI
-  virtual int updateGUI(void);
-
-  /// closes the GUI
-  virtual void closeGUI(void);
-
-  //@}
-
-  //##############################
   // non-virtual functions
   //##############################
 
@@ -233,8 +192,6 @@ public:
 };
 
 int initializeEvalDB(void);
-extern synDisplay *theSynDisplay;
-extern synDisplay *createSynDisplay(evaluator *ev);
 
 #endif /* INCevaluator_h */
 

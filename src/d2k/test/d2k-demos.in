@@ -16,8 +16,8 @@ my %demos = (
     'hex'     => 'wtestGL hex3.l terrain.p',
     'ramp'    => 'wtestGL ramp-Rover.l ramp.p',
 #    'tether'  => 'ttestGL tether.l ttest.p',
-    'rb'      => 'wtestGL rockerBogie2.l rocker.p',
-    'rocker'  => 'wtestGL rocker.l rocker.p p/newDB',
+    'rb'      => 'd2kSimGL rocker.p rockerBogie2.l',
+    'rocker'  => 'd2kSimGL rocker.p rocker.l',
 #    'walker'  => 'evStandaloneGL walker.p walker2.l',
 );
 

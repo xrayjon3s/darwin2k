@@ -2,14 +2,27 @@ To configure and build your new module:
 ---------------------------------------
 
 1. Make sure 'darwin2k-config' is in your path
-2. 'cd' to the directory in which you ran 'darwin2k-makemod'
-3.  Run './build.sh', or:
+2. You'll need reasonably up-to-date versions of libtool, autoconf, and
+   automake.  As of 1/25/02, the versions used by Darwin2K are:
+   - GNU autoconf 2.52
+   - GNU automake 1.5
+   - GNU libtool 1.4
+3. 'cd' to the directory in which you ran 'darwin2k-makemod'
+4.  Run 'sh ./build.sh', or:
     Run 'srcdir=`pwd` ./autogen.sh --prefix=`darwin2k-config --prefix`'
     (or 'env srcdir=`pwd` ./autogen.sh --prefix=`darwin2k-config --prefix`'
     if you use csh/tcsh)
-4.  Type 'make install' to build your targets.  They will be installed
+    Note that you'll need write access to the darwin2k installation 
+    directory.
+5.  Type 'make install' to build your targets.  They will be installed
     in the directory specified by the '--prefix' option above (i.e. with
     the rest of the darwin2k files)
+6.  If you want to make a tarball to distribute to people who don't have
+    automake, autoconf, and libtool, type 'make dist'.  If you have extra
+    files that should be included in the distribution, add them to the
+    EXTRA_DIST variable in the Makefile.am.
+
+
 
 
 

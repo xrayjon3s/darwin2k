@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dyno.h,v 1.75 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: dyno.h,v 1.76 2002/01/26 19:37:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: dyno.h,v $
+//   Revision 1.76  2002/01/26 19:37:23  xrayjones
+//   Changes for multiple modules, and updated plugin stuff
+//
 //   Revision 1.75  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -2559,6 +2562,7 @@ void computeWorldspaceInertia(const matrix &r, matrix &I,
 int computeInertialsVolInt(mpoly *p, double &mass,
 			   triple &com, matrix &Ibody,
 			   int translateToCom = 1);
+
 
 //######################################################################
 //

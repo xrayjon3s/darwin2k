@@ -11,6 +11,12 @@
   yet tested (at all!)
 - Added CVS ID and log info to source files
 - fixed some memory problems
+- Added multi-configuration support to Darwin2K classes
+- Added documentation for general stuff, darwin2k-makeplugin (formerly
+  darwin2k-makemod), and FAQ
+- Moved darwin2k-makemod to darwin2k-plugin, updated the template files,
+  and added some test files that demonstrate use of the plugin.
+
 
 0.89 - November 15, 2001
 ========================

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: displayCfgGL.cxx,v 1.33 2001/12/13 18:26:37 xrayjones Exp $
+//   $Id: displayCfgGL.cxx,v 1.34 2002/01/26 19:37:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: displayCfgGL.cxx,v $
+//   Revision 1.34  2002/01/26 19:37:23  xrayjones
+//   Changes for multiple modules, and updated plugin stuff
+//
 //   Revision 1.33  2001/12/13 18:26:37  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -346,7 +349,7 @@ int main(int argc, char *argv[]) {
   compDB = parseComponentFile(dbfilename);
   if (!compDB) { 
     printf("Error(s) reading componentDB file %s\n", argv[i]);
-    exit(-1);
+    printf("(if none of your modules use components, don't worry about it.\n");
   }
 
   readCfgs(argv[1], &cfgs, compDB);

@@ -1,8 +1,8 @@
 AUTOMAKE_OPTIONS = foreign
 
-bin_SCRIPTS = darwin2k-makemod
+bin_SCRIPTS = darwin2k-makeplugin
 
-CLEANFILES = darwin2k-makemod
+CLEANFILES = darwin2k-makeplugin
 
 d2kmmdata_DATA = \
  _README_in\
@@ -15,7 +15,9 @@ d2kmmdata_DATA = \
  _modnameEval.h_in \
  _modnameLocal.h_in \
  _modnameModules.cxx_in \
- _modnameModules.h_in
+ _modnameModules.h_in \
+ _disp.p_in \
+ _testCfg.l_in
 
 dist-hook:
 	cp $(srcdir)/_*_in $(distdir)

@@ -24,6 +24,7 @@ BASELIBS = $(XMLLIB) \
  -lmodules\
  -lterrain\
  -lctrl\
+ -lsyndb\
  -ltmatrix\
  -lsvd
 

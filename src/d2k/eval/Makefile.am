@@ -3,8 +3,8 @@ RTCEVALUATOR = evaluator
 endif
 
 if D2KXFORMS
-D2K_DISP_GLLIB  = libevalDispGL.a
-D2K_DISP_GLEVAL = evStandaloneGL
+D2K_DISP_GLLIB  = libd2kSimDispGL.a
+D2K_DISP_GLEVAL = evStandaloneGL d2kSimGL
 if D2KRTC
 RTCEVALUATORGL = evaluatorGL
 endif
@@ -22,21 +22,21 @@ d2kinclude_HEADERS = \
  evaluator.h \
  simUpdateHook.h \
  evaluatorGUI.h \
- evaluatorDisp.h \
+ d2kSimulatorDisp.h \
  pathEvaluator.h
 
 
 libeval_a_SOURCES = \
  d2kSimulator.cxx \
  evaluator.cxx \
- evaluatorNoDisp.cxx \
+ d2kSimulatorNoDisp.cxx \
  evconfig.cxx \
  pathEvaluator.cxx
 
-libevalDispGL_a_SOURCES = \
+libd2kSimDispGL_a_SOURCES = \
   d2kSimulator.cxx \
   evaluator.cxx \
-  evaluatorDisp.cxx \
+  d2kSimulatorDisp.cxx \
   evaluatorGUI.cxx \
   evconfig.cxx \
   pathEvaluator.cxx
@@ -78,11 +78,11 @@ LDFLAGS = -L. $(D2K_LDFLAGS)\
  -L$(top_builddir)/src/d2k/disp 
 
 EXTRA_DIST = evlocal.h evaluator.h pathEvaluator.h \
- evaluatorDisp.h evaluatorGUI.h evcomm.h evlocal.h scara.l testCfg.l \
+ d2kSimulatorDisp.h evaluatorGUI.h evcomm.h evlocal.h scara.l testCfg.l \
  evaluatorGUI.fd
 
 BASELIBS = -lsyndb -lcfg -lcoll -lmetric \
- -lmodules -lterrain -lctrl -ldynoAux -ldyno -ltmatrix -lsvd
+ -lmodules -lterrain -lctrl -lsyndb -ldynoAux -ldyno -ltmatrix -lsvd
 
 STANDALONELIBS = -lddmisc -ld2kmisc -lrapid @LIBDL@ -lm
 STDLIBS        = $(D2K_RTC_LIBS) $(STANDALONELIBS)
@@ -101,10 +101,15 @@ evaluator_LDFLAGS = -export-dynamic
 
 evaluatorGL_SOURCES = evmain.cxx evcomm.cxx
 evaluatorGL_LDADD   = \
-  libeval.a -levalDispGL -lsynGLDisp  $(BASELIBS) $(STDLIBS) @LIBDL@
+  libeval.a -ld2kSimDispGL -lsynGLDisp  $(BASELIBS) $(STDLIBS) @LIBDL@
 evaluatorGL_LDFLAGS = -export-dynamic
 
 evStandaloneGL_SOURCES = evstandalone.cxx
 evStandaloneGL_LDADD   = \
- -levalDispGL -lsynGLDisp $(BASELIBS) $(STANDALONE_GLLIBS) 
+ -ld2kSimDispGL -lsynGLDisp $(BASELIBS) $(STANDALONE_GLLIBS) 
 evStandaloneGL_LDFLAGS = -export-dynamic
+
+d2kSimGL_SOURCES = d2kSimMain.cxx
+d2kSimGL_LDADD = \
+ -ld2kSimDispGL -lsynGLDisp $(BASELIBS) $(STANDALONE_GLLIBS) 
+d2kSimGL_LDFLAGS = -export-dynamic

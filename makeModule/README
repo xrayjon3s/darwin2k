@@ -1,16 +1,16 @@
 This application builds skeleton evaluation modules for use with Darwin2K.
 
-To build a skeleton module for a module named <modname>:
+To build a skeleton module for a plugin named <plugin-name>:
 --------------------------------------------------------
 
 1. 'cd' to the directory in which you want the sources to be generated.
-2. run 'darwin2k-makemod --id="Your name <email@address>" <modname>'
+2. run 'darwin2k-makemod --id="Your name <email@address>" <plugin-name>'
 
-To configure and build your new module:
+To configure and build your new plugin:
 ---------------------------------------
 
 1. 'cd' to the directory in which you ran 'darwin2k-makemod'
-2.  Run './install.sh'
+2.  Run './build.sh'
     Run 'srcdir=`pwd` ./autogen.sh --prefix=`darwin2k-config --prefix`'
     (or 'env srcdir=`pwd` ./autogen.sh --prefix=`darwin2k-config --prefix`'
     if you use csh/tcsh)

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: evaluatorDisp.cxx,v 1.13 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: evaluatorDisp.cxx,v 1.14 2002/01/26 19:37:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: evaluatorDisp.cxx,v $
+//   Revision 1.14  2002/01/26 19:37:23  xrayjones
+//   Changes for multiple modules, and updated plugin stuff
+//
 //   Revision 1.13  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -33,8 +36,8 @@
 #pragma hdrstop
 
 #include <metrics.h>
-#include <evaluator.h>
-#include <evaluatorDisp.h>
+#include <d2kSimulator.h>
+#include <d2kSimulatorDisp.h>
 #include <paramParser.h>
 #include <synDisp.h>
 
@@ -43,7 +46,7 @@ static int recordFrames = 0;
 static int startingFrame = 0;
 static const char *animBaseName = "evalAnim";
 
-void evaluator::initDisplay(void) {
+void d2kSimulator::initDisplay(void) {
   if (!useDisplay) return;
   theSynDisplay = createSynDisplay(this);
 
@@ -56,7 +59,7 @@ void evaluator::initDisplay(void) {
   initGUI();
 }
 
-void evaluator::initGUI(void) {
+void d2kSimulator::initGUI(void) {
   if (!useDisplay) return;
   // set up GUI
   if (!gui) gui = new evalDisplayGUI(this);
@@ -65,28 +68,28 @@ void evaluator::initGUI(void) {
   gui->setPauseState(startPaused);
 }
 
-int evaluator::usingDisplay(void) { 
+int d2kSimulator::usingDisplay(void) { 
   return useDisplay;
 }
 
-int evaluator::updateGUI(void) {
+int d2kSimulator::updateGUI(void) {
   if (!useDisplay) return 0;
   if (gui) return gui->update(ds ? ds->currentTime() : 0);
   return 0;
 }
 
-void evaluator::closeGUI(void) {
+void d2kSimulator::closeGUI(void) {
   if (!useDisplay) return;
   if (gui) delete gui;
   gui = NULL;
 }
 
-void evaluator::setPauseState(int paused) {
+void d2kSimulator::setPauseState(int paused) {
   if (!useDisplay) return;
   if (gui) gui->setPauseState(paused);
 }
 
-int evaluator::updateDisplay(void) {
+int d2kSimulator::updateDisplay(void) {
   if (!useDisplay) return 0;
   if (updateGUI()) return 1;
   do {
@@ -104,7 +107,7 @@ int evaluator::updateDisplay(void) {
   return 0;
 }
 
-void evaluator::cleanupDisplay(void) {
+void d2kSimulator::cleanupDisplay(void) {
   if (!useDisplay) return;
   if (!theSynDisplay) return;
 
@@ -118,7 +121,7 @@ void evaluator::cleanupDisplay(void) {
   delete theSynDisplay;
 }
 
-int evaluator::parseDisplayVariables(paramParser *p) {
+int d2kSimulator::parseDisplayVariables(paramParser *p) {
   useDisplay = 1;
   p->QGET_INT(useDisplay);
   p->QGET_INT(recordFrames);
@@ -141,7 +144,7 @@ int evaluator::parseDisplayVariables(paramParser *p) {
   return 1;
 }
 
-synDisplay *createSynDisplay(evaluator *ev) {
+synDisplay *createSynDisplay(d2kSimulator *ev) {
   theSynDisplay = initDisplay(ev, ev->cfg, &theSimParser);
   return theSynDisplay;
 }
@@ -178,12 +181,12 @@ void evalDisplayGUI::init(ptrList *metrics) {
 
   if (!gui) {
     if (!formsInitialized) {
-      fl_initialize(&n, &dummy, "Evaluator", NULL, 0);
+      fl_initialize(&n, &dummy, "D2kSimulator", NULL, 0);
       formsInitialized = 1;
     }
     gui = create_form_evalGUI();
     fl_show_form(gui->evalGUI, FL_PLACE_CENTER|FL_FREE_SIZE,FL_FULLBORDER,
-		 "Evaluator");
+		 "D2kSimulator");
     fl_set_chart_bounds(gui->metricChart, 0.0, 1.0);
     fl_set_object_callback(gui->pauseButton, pauseButtonCB, (long)this);
     fl_set_object_callback(gui->puntButton, puntButtonCB, (long)this);

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: wtest.cxx,v 1.25 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: wtest.cxx,v 1.26 2002/01/26 19:37:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: wtest.cxx,v $
+//   Revision 1.26  2002/01/26 19:37:23  xrayjones
+//   Changes for multiple modules, and updated plugin stuff
+//
 //   Revision 1.25  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -50,7 +53,6 @@
 #include <pidController.h>
 #include <terrain.h>
 #include <collision.h>
-#include <intersect.h>
 #include <paramParser.h>
 
 #define USE_DISPLAY 1
@@ -177,7 +179,7 @@ void main(int argc, char *argv[]) {
   theSimParser.QGET_DOUBLE(ki);
   
   ptrList cfgs;
-  cfgs.add(cfg);
+  cfgs.addPtr(cfg);
 
   if (!ev->init(&cfgs)) {
     exit(-1);
@@ -292,6 +294,4 @@ void main(int argc, char *argv[]) {
   delete ev;
   delete compDB;
 
-  iTri::deleteFreeList();
-  intersection::deleteFreeList();
 }

@@ -1,17 +1,10 @@
-char evalType[80] = "evaluator";
+char evalType[80] = "d2kSimulator";
+char componentDBFilename[80] = "componentDB";
 double dynoJointVelTol = 0.05;
 
 int addJointLimitConstraints = 0;
 int useDisplay = 1;
 double endTime = 20.0;
-
-double initX = 0;
-double initY = 1.5;
-double initZ = 0.5;    
-double initR = 1;
-double initI = 0;
-double initJ = 0;
-double initK = 0;
 
 int lowDetailTubeNumSides = 12;
 int constraintVerboseLevel = 0;
@@ -20,6 +13,15 @@ int constraintVerboseLevel = 0;
 double displayDt = 0.03;
 double kp = 10000.0;
 double kv = 1000.0;  
+
+#cfg0
+double initPosX = 0;
+double initPosY = 1.5;
+double initPosZ = 0.6;    
+double initQR = 1;
+double initQI = 0;
+double initQJ = 0;
+double initQK = 0;
 
 #dynamicSystem
 int ticksPerSecond = 100;
@@ -50,13 +52,9 @@ float backgroundR = 1.0;
 float backgroundG = 1.0;
 float backgroundB = 1.0;
 
-#evaluator  
+#d2kSimulator
 int verboseLevel = 1;
 int numComponents = 2;
-int PElowDetailDisplay = 0;
-int PEdisplayPoints = 0;
-int PEdisplayPaths = 0;
-int PEshowWorldAxes = 0;
 double maxRealtime = 120.0;
 double simTimeout = 90.0;  
 int startPaused = 1;

@@ -14,7 +14,7 @@
 evaluator -> d2kSimulator conversion:
 - after switching to more general paramEnv stuff, do task params that way
   (and handle through d2kComponent::readParams)
-- add multi-cfg stuff
+- test multi-cfg stuff
 - resolve possible inconsistencies between ordering of DOFs in 
   jacobians and mass matrices
 ----------------------------------------------------------------------
@@ -22,12 +22,7 @@ Docs: - add header-file descriptions
       - doc++ stuff for constraint classes
       - collision.h
       - Overviews of dyno, ddcore, and darwin2k; include relevant headers
-      - installation instructions
-      - FAQ / troubleshooting / mailing lists / support / history
-      - basic usage
-        - list common operations (using p-files, running programs,
-                                  creating modules, evaluators, evComponents,
-				  dynoComponents, etc) and then detail
+      - mailing lists / support / history
       - create explicit TOC file
       - update documentation on installation + RTC stuff
 

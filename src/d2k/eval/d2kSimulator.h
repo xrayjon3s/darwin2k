@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kSimulator.h,v 1.4 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: d2kSimulator.h,v 1.5 2002/01/26 19:37:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kSimulator.h,v $
+//   Revision 1.5  2002/01/26 19:37:23  xrayjones
+//   Changes for multiple modules, and updated plugin stuff
+//
 //   Revision 1.4  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -122,6 +125,10 @@ public:
 
   /// the maximum wall-clock time to allow for a simulation
   double maxRealtime;
+
+  /** indicates whether a display should be used, if compiled with display
+   * capabilities */
+  int useDisplay;
 
   /** if 1, indicates that the simulation should initially be paused
    * when a graphical display is being used */
@@ -251,6 +258,12 @@ public:
 
   virtual int initializeAll(const char *pfilename);
 
+  /** main simulation loop.  This may be overridden by derived classes.
+   * evaluators are expected to override evaluator::evaluateConfiguration()
+   * instead of this method. 
+   */
+  virtual int doSimulation(void);
+
   /** updates d2kComponents and the configuration during simulation.  
    * This calls configuration::updateConstraintDynamicValues and
    * d2kComponent::update for each d2kComponent.  If shortCircuit is non-zero,
@@ -263,6 +276,45 @@ public:
    * to the end of the list of d2kComponents. */
 
   virtual int addComponent(d2kComponent *c);
+
+  //##############################
+  // display functions
+  //##############################
+
+  /// @name display-related methods
+  //@ {
+
+  /// returns 1 if a graphical display is being used
+  virtual int usingDisplay(void);
+
+  /// parses variables related to the display
+  virtual int parseDisplayVariables(paramParser *p);
+
+  /// pauses or unpauses the simulation
+  virtual void setPauseState(int paused);
+
+  /// creates and initializes the display
+  virtual void initDisplay(void);
+
+  /** updates the display to reflect the current simulation state.
+   * returns 1 to indicate that the user has terminated the
+   * simulation through the GUI. */
+  virtual int updateDisplay(void);
+
+  /// deletes the display
+  virtual void cleanupDisplay(void);
+
+
+  /// initializes the GUI
+  virtual void initGUI(void);
+
+  /// updates the GUI
+  virtual int updateGUI(void);
+
+  /// closes the GUI
+  virtual void closeGUI(void);
+
+  //@}
 
   /// returns the i'th d2kComponent
 
@@ -323,6 +375,8 @@ public:
 };
 
 int initializeSimDB(void);
+extern synDisplay *theSynDisplay;
+extern synDisplay *createSynDisplay(d2kSimulator *sim);
 
 #endif /* INCd2kSimulator_h */
 

@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: d2kSimulator.cxx,v 1.6 2002/01/25 23:27:11 xrayjones Exp $
+//   $Id: d2kSimulator.cxx,v 1.7 2002/01/26 19:37:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: d2kSimulator.cxx,v $
+//   Revision 1.7  2002/01/26 19:37:23  xrayjones
+//   Changes for multiple modules, and updated plugin stuff
+//
 //   Revision 1.6  2002/01/25 23:27:11  xrayjones
 //   Massive changes - multi-cfg
 //
@@ -46,6 +49,8 @@
 #include <dynoInfluence.h>
 #include <dynoAux.h>
 #include <simUpdateHook.h>
+#include <synDisp.h>
+#include <d2kSimulatorDisp.h>
 
 paramParser theSimParser;
 
@@ -63,6 +68,9 @@ d2kSimulator::d2kSimulator(void) {
   useGravity = 1;
   useDynamicSimulation = 0;
   gravityInfluence = NULL;
+  dt = 0.03;
+  simTimeout = 120.0;
+  useDisplay = 1;
 }
 
 d2kSimulator::~d2kSimulator(void) {
@@ -125,6 +133,7 @@ int d2kSimulator::readParams(const char *filename) {
   theSimParser.QGET_INT(verboseLevel);
   theSimParser.QGET_INT(lowDetailTubeNumSides);
   theSimParser.QGET_INT(useGravity);
+  theSimParser.QGET_INT(useDisplay);
   if (useGravity) {
     if (!theSimParser.QGET_TRIPLE(gravity)) {
       logError("d2kSimulator::readParams");
@@ -211,13 +220,46 @@ int d2kSimulator::init(ptrList *Cfgs) {
   } 
 
   for (i = 0; i < cfgs.n; i++) {
+    int readPose = 0;
+    triple initPos(0);
+    quaternion initQ(0);
+    char str[200];
+    const char *cfgLabel;
+
     c = getCfg(i);
+
+    sprintf(str, "cfg%d", i);
+    theSimParser.pushContext(str);
+    if (theSimParser.QGET_TRIPLE(initPos)) readPose = 1;
+    if (theSimParser.QGET_QUATERNION(initQ)) readPose = 1;
+
+    if (!c->label) {
+      if (theSimParser.getString("label", cfgLabel, 1)) {
+	c->label = copyString(cfgLabel);
+      }
+    }
+    if (!c->label) {
+      c->label = copyString(str);
+    }
+
     if (!c->init(ds)) {
       if (verboseLevel >= SO_ERRORS) {
 	logError("d2kSimulator::init()");
 	logPrintf("  configuration::init() failed for cfg %d.\n", i);
       }
       return 0;
+    }
+
+    if (readPose) {
+      if (verboseLevel >= SO_INFO) {
+	logPrintf("Setting configuration %d (%s) initial pose:\n",
+		  i, c->label);
+	PRINT_TRIPLE(initPos);
+	PRINT_TRIPLE(initQ);
+      }
+
+      normalize(initQ);
+      cfg->updatePose(initQ, initPos);
     }
 
     if (verboseLevel >= SO_INFO) {
@@ -553,3 +595,13 @@ int d2kSimulator::getComponentsByClassID(int classID, ptrList *l,
   return l->n;
 }
 
+int d2kSimulator::doSimulation(void) {
+  if (useDisplay) initDisplay();
+  while (ds->currentTime() < simTimeout) {
+    ds->stepForward(dt);
+    if (useDisplay && updateDisplay()) {
+      return 1;
+    }
+  }
+  return 1;
+}

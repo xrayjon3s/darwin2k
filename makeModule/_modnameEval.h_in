@@ -29,8 +29,8 @@ public:
   // methods inheritied from evaluator()
   ////////////////////////////////////////
   virtual int readParams(const char *fname);
-  virtual int postComponentInit(void);
-  virtual int init(configuration *Cfg);
+  virtual int postComponentCreationHook(void);
+  virtual int init(ptrList *Cfgs);
   virtual int cleanup(void);
   virtual int evaluateConfiguration(void);
 };

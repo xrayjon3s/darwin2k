@@ -31,8 +31,10 @@ Building Darwin2K should be a simple process once all the required
 packages are installed.  Most configuration problems seem to be caused by
 version differences between installed packages.  
 
-Please see the 'TROUBLESHOOTING' document for answers to specific questions,
-and instructions on what to do if your problem isn't addressed.
+*** Please see the 'Installation Troubleshooting' section of the Darwin2K ***
+*** FAQ (in the darwin2k-docs directory) for answers to specific          ***
+*** questions, and instructions on what to do if your problem isn't       ***
+*** addressed.                                                            ***
 
 ----------------------------------------------------------------------
 1. REQUIRED PACKAGES

@@ -1,0 +1,8 @@
+char evalType[80] = "@modname@Evaluator"; 
+
+#libraries
+int numLibs = 1;
+char libraryName0[80] = "libsynEval@MODNAME@.so";
+char initFunc0[80] = "initializeUser@modname@EvalDB_C";
+
+

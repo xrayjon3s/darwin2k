@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: evconfig.cxx,v 1.12 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: evconfig.cxx,v 1.13 2002/01/26 19:37:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: evconfig.cxx,v $
+//   Revision 1.13  2002/01/26 19:37:23  xrayjones
+//   Changes for multiple modules, and updated plugin stuff
+//
 //   Revision 1.12  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -85,6 +88,7 @@ int initializeEvalDB(void) {
   // new evaluators
   /////////////////////////////////////////////////////////////////////
 
+  ADD_DB_TYPE(d2kSimulator, d2kSimulator, NULL);
   ADD_DB_TYPE(d2kSimulator, evaluator, NULL);
   ADD_DB_TYPE(d2kSimulator, pathEvaluator, NULL);
 

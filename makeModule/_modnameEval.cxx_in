@@ -1,6 +1,6 @@
 //////////////////////////////////////////////////////////////////////
 //
-// @MODNAME@ - An evaluation module for Darwin2K
+// @MODNAME@ - An evaluation plugin for Darwin2K
 // Copyright (C) @Year@ @USERNAME@
 // 
 // PUT LICENSE HERE
@@ -10,10 +10,9 @@
 #include <darwin2k/synDB.h>
 #include <darwin2k/configuration.h>
 #include <darwin2k/paramParser.h>
-#include <darwin2k/controller.h>
-#include <darwin2k/jointController.h>
+#include <darwin2k/evaluator.h>
+#include <darwin2k/payload.h>
 #include "@modname@Eval.h"
-// #include "@modname@Controller.h"
 #include "@modname@Modules.h"
 
 DEFINE_CLASS_ID(@modname@Evaluator);
@@ -36,12 +35,12 @@ int @modname@Evaluator::readParams(const char *filename) {
   int optional;
   
   // read the required parameters
-  retval &= EVparser.GET_INT(foo);
-  retval &= EVparser.GET_DOUBLE(bar);
+  retval &= theSimParser.GET_INT(foo);
+  retval &= theSimParser.GET_DOUBLE(bar);
 
   // read the optional parameters.  The QGET_* macros won't complain
   // if their parameter isn't defined in the p-file
-  EVparser.QGET_INT(optional);
+  theSimParser.QGET_INT(optional);
 
   if (!retval) {
     logError("@modname@Evaluator::readParams");
@@ -51,16 +50,16 @@ int @modname@Evaluator::readParams(const char *filename) {
   return retval;
 }
 
-int @modname@Evaluator::postComponentInit(void) {
-  // if this class is not directly derived from evaluator, replace
+int @modname@Evaluator::postComponentCreationHook(void) {
+  // if this class is not directly derived from d2kSimulator, replace
   // evaluator:: with <parentClass>::
-  int retval = evaluator::postComponentInit();
+  int retval = d2kSimulator::postComponentCreationHook();
 
   // do class-specific stuff here.  set retval to 0 if something fails.
 
-  // if we want to find a jointController in the list of evComponents,
+  // if we want to find a payload in the list of d2kComponents,
   // we'd do this:
-  jointController *jc = getEvComponentByClassName(this, jointController, 1);
+  payload *p = getComponentByType(payload, 1);
 
   if (!retval) {
     logError("@modname@Evaluator::postComponentInit");
@@ -71,10 +70,10 @@ int @modname@Evaluator::postComponentInit(void) {
 }
 
 
-int @modname@Evaluator::init(configuration *Cfg) {
+int @modname@Evaluator::init(ptrList *Cfgs) {
   // if this class is not directly derived from evaluator, replace
   // evaluator:: with <parentClass>::
-  int retval = evaluator::init(Cfg);
+  int retval = evaluator::init(Cfgs);
 
   // allocate stuff and perform configuration-dependent initialization.
   // note that evaluator::init() will set cfg to Cfg.
@@ -129,12 +128,12 @@ int @modname@Evaluator::evaluateConfiguration(void) {
 
 // this adds our special classes to the database so that they can be
 // instantiated by classname (e.g. through the p-file)
-int initializeUserEvalDB(void) {
+int initializeUser@modname@EvalDB(void) {
   printf("Adding @modname@ types.\n");
   fflush(stdout);
-
+  
   // add the evaluator
-  ADD_DB_TYPE(evaluator, @modname@Evaluator, NULL);
+  ADD_DB_TYPE(d2kSimulator, @modname@Evaluator, NULL);
 
   // if we have any specialized modules, add them too
   // ADD_DB_TYPE(module, @modname@Module, NULL);
@@ -146,5 +145,5 @@ int initializeUserEvalDB(void) {
 
 // dlsym reads symbols from a dynamic library, but we have to look up
 // the symbols as if they were C (not C++).  So, we use this macro to
-// make a cover function for initializeUserEvalDB().
-MAKE_C_DB_COVER(Eval);
+// make a cover function for initializeUser@modname@EvalDB().
+MAKE_C_DB_COVER(@modname@Eval);

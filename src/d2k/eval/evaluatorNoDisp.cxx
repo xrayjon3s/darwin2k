@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: evaluatorNoDisp.cxx,v 1.4 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: evaluatorNoDisp.cxx,v 1.5 2002/01/26 19:37:23 xrayjones Exp $
 //
 // Change history:
 //   $Log: evaluatorNoDisp.cxx,v $
+//   Revision 1.5  2002/01/26 19:37:23  xrayjones
+//   Changes for multiple modules, and updated plugin stuff
+//
 //   Revision 1.4  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -33,14 +36,14 @@
 #include <evaluator.h>
 #pragma hdrstop
 
-void evaluator::initDisplay(void) {}
-void evaluator::initGUI(void) { }
-void evaluator::closeGUI(void) { }
-int evaluator::updateGUI(void) { return 0; }
-void evaluator::setPauseState(int paused) {}
-int evaluator::updateDisplay(void) { return 0; } 
-int evaluator::parseDisplayVariables(paramParser *p) { return 1; }
-int evaluator::usingDisplay(void) { return 0; }
-void evaluator::cleanupDisplay(void) { }
+void d2kSimulator::initDisplay(void) {}
+void d2kSimulator::initGUI(void) { }
+void d2kSimulator::closeGUI(void) { }
+int d2kSimulator::updateGUI(void) { return 0; }
+void d2kSimulator::setPauseState(int paused) {}
+int d2kSimulator::updateDisplay(void) { return 0; } 
+int d2kSimulator::parseDisplayVariables(paramParser *p) { return 1; }
+int d2kSimulator::usingDisplay(void) { return 0; }
+void d2kSimulator::cleanupDisplay(void) { }
 
-synDisplay *createSynDisplay(evaluator *) { return 0; }
+synDisplay *createSynDisplay(d2kSimulator *) { return 0; }

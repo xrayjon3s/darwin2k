@@ -6,6 +6,7 @@
 #include <dynoConstraint.h>
 #include <dynoInfluence.h>
 #include <paramParser.h>
+#include <intersect.h>
 
 DEFINE_CLASS_ID(dynoObject);
 DEFINE_CLASS_ID(dynoComponent);
@@ -52,6 +53,9 @@ dynamicSystem::~dynamicSystem(void) {
   }
 
   if (solver) delete solver;
+
+  iTri::deleteFreeList();
+  intersection::deleteFreeList();
 }
 
 //////////////////////////////////////////////////////////////////////

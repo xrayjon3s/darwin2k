@@ -33,6 +33,7 @@ pm_LDADD = \
  -lcoll \
  -leval \
  -lgen \
+ -lsyndb \
  -ld2kmisc \
  $(D2K_RTC_LIBS) \
  $(D2K_FORMS_LIBS) \
@@ -56,6 +57,7 @@ handOfGod_LDADD = \
  -lcoll \
  -leval \
  -lgen \
+ -lsyndb \
  -ld2kmisc \
  $(D2K_RTC_LIBS) \
  $(D2K_FORMS_LIBS) \
@@ -79,6 +81,7 @@ pmCmd_LDADD = \
  -lcoll \
  -leval \
  -lgen \
+ -lsyndb \
  -ld2kmisc \
  $(D2K_RTC_LIBS) \
  $(D2K_FORMS_LIBS) \
@@ -104,6 +107,7 @@ pmStandalone_LDADD = \
  -lterrain \
  -lgen \
  -lctrl \
+ -lsyndb \
  -ld2kmisc \
  $(D2K_FORMS_LIBS) \
  -ldynoAux \
