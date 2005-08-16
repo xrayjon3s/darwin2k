@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: payload.cxx,v 1.3 2003/02/12 21:17:00 xrayjones Exp $
+//   $Id: payload.cxx,v 1.4 2005/08/16 17:50:55 xrayjones Exp $
 //
 // Change history:
 //   $Log: payload.cxx,v $
+//   Revision 1.4  2005/08/16 17:50:55  xrayjones
+//   Fixing payload stuff
+//
 //   Revision 1.3  2003/02/12 21:17:00  xrayjones
 //   Fixing header dependencies.
 //
@@ -229,6 +232,8 @@ int payload::alignConnectorToPose(triple &xtool, quaternion &qtool,
   computeWorldspaceInertia(l->r, l->I, l->Ibody);
 
   computeToolCoords(xtool, qtool);
+
+  m->setPoseFromJoints(l->Q, l->x);
 
   return 1;
 }

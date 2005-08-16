@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: synGLForm.h,v 1.3 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: synGLForm.h,v 1.4 2005/08/16 17:50:55 xrayjones Exp $
 //
 // Change history:
 //   $Log: synGLForm.h,v $
+//   Revision 1.4  2005/08/16 17:50:55  xrayjones
+//   Fixing payload stuff
+//
 //   Revision 1.3  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -33,6 +36,10 @@
 
 #ifndef FD_synGLForm_h_
 #define FD_synGLForm_h_
+
+#include "GL/gl.h"
+#include "GL/glx.h"
+#include "gl_canvas.h"
 
 /** Callbacks, globals and object handlers **/
 extern void glSceneCB(FL_OBJECT *, long);

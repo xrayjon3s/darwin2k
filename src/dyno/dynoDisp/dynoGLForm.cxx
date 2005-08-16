@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoGLForm.cxx,v 1.2 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: dynoGLForm.cxx,v 1.3 2005/08/16 17:51:05 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoGLForm.cxx,v $
+//   Revision 1.3  2005/08/16 17:51:05  xrayjones
+//   Fixing payload stuff
+//
 //   Revision 1.2  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -35,6 +38,7 @@
 #include "forms.h"
 #include <stdlib.h>
 #include "dynoGLForm.h"
+#include "gl_canvas.h"
 
 FD_dynoGLForm *create_form_dynoGLForm(void)
 {

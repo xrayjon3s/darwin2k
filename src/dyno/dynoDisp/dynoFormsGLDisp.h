@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: dynoFormsGLDisp.h,v 1.3 2001/12/13 18:26:38 xrayjones Exp $
+//   $Id: dynoFormsGLDisp.h,v 1.4 2005/08/16 17:51:05 xrayjones Exp $
 //
 // Change history:
 //   $Log: dynoFormsGLDisp.h,v $
+//   Revision 1.4  2005/08/16 17:51:05  xrayjones
+//   Fixing payload stuff
+//
 //   Revision 1.3  2001/12/13 18:26:38  xrayjones
 //   Adding CVS info to comment blocks
 //
@@ -40,6 +43,7 @@
 # include <darwin2k/ptrList.h>
 # include <darwin2k/dynoDisp.h>
 #endif
+#include "gl_canvas.h"
 #include "dynoGLDisp.h"
 #include "dynoGLForm.h"
 

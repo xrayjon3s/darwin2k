@@ -20,14 +20,14 @@ libdynoGLDispRaw_a_SOURCES = \
  BallMath.cxx
 
 libdynoGLDisp_a_SOURCES = \
+ $(XFORMS_GL_SOURCE) \
  dynoDisp.cxx \
  dynoGLDisp.cxx \
  dynoFormsGLDisp.cxx \
  dynoGLForm.cxx \
  Ball.cxx \
  BallAux.cxx \
- BallMath.cxx \
- $(XFORMS_GL_SOURCE)
+ BallMath.cxx 
 
 libdynoNoDisp_a_SOURCES = \
  dynoDisp.cxx

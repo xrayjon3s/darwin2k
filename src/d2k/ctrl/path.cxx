@@ -19,10 +19,13 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: path.cxx,v 1.10 2002/01/29 06:16:32 xrayjones Exp $
+//   $Id: path.cxx,v 1.11 2005/08/16 17:50:55 xrayjones Exp $
 //
 // Change history:
 //   $Log: path.cxx,v $
+//   Revision 1.11  2005/08/16 17:50:55  xrayjones
+//   Fixing payload stuff
+//
 //   Revision 1.10  2002/01/29 06:16:32  xrayjones
 //   Reorganizing
 //
@@ -889,7 +892,18 @@ int setToolPath(configuration *cfg, endPointRec *pt, genericPath *p) {
     if (p->alignPayload) {
       triple t;
       quaternion q;
-      p->getStartPoint(t, q);
+      if (p->pl->addToDS) {
+	// align payload to tool
+	t = pt->xworld;
+	q = pt->qworld;
+	PRINT_TRIPLE(t);
+	PRINT_QUATERNION(q);
+      } else {
+	// align payload to starting point of path
+	p->getStartPoint(t, q);
+      }
+      PRINT_TRIPLE(t);
+      PRINT_QUATERNION(q);
       if (!p->pl->alignConnectorToPose(t, q, p->payloadConnectorID)) {  
 	logError("configuration::setToolPath");
 	logPrintf("  payload::alignConnectorToPose() failed in ");
