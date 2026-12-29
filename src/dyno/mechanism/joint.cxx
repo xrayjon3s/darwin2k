@@ -1201,6 +1201,8 @@ int joint::computeCoriolisForceAndSA(vector &c) {
   triple omegaCrossR = l0->omega ^ (l0->omega ^ (l1->x - l0->x));
 
   if (type == FIXED || isLocked(0)) {
+    s = 0;
+    st = 0;
     c.setSV(0, omegaCrossR);
     return 1;
   } else {

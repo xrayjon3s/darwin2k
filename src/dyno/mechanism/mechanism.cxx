@@ -571,8 +571,10 @@ int mechanism::setLock(int sysOffset, int val) {
       _numSystemLocked++;
     } else if (!val && lockedS[sysOffset]) {
       lockedS[sysOffset] = 0;
-      _numSystemLocked++;
+      _numSystemLocked--;
     }
+    // the count was updated above if the arrays are the same
+    if (lockedS == locked) _numSystemLocked = _numLocked;
   }
 
   return 1;
@@ -3552,7 +3554,14 @@ int mechanism::computeIandZ(link *l) {
     // child->sIs = child->sI * jt->s;
     vvMult6(child->sIs, child->sI, jt->s);
 
-    if (jt->inertia(0) > 0) child->sIs += jt->inertia(0);
+    // a joint that can't move has s = 0, so the terms below that are divided
+    // by s'*I*s must vanish
+    const int movable = jt->type != joint::FIXED && !jt->isLocked(0);
+    if (!movable) {
+      child->sIs = 1;
+    } else if (jt->inertia(0) > 0) {
+      child->sIs += jt->inertia(0);
+    }
 
     // child->Ic = child->Isa * child->csa;
     mvMult6(child->Ic, child->Isa, child->csa);
@@ -3599,7 +3608,8 @@ int mechanism::computeIandZ(link *l) {
     vvMult6(dtemp, jt->st, child->ZIc);
 
     // tempV = I*s*(Q - s' * (Z + Ic))
-    vMult6(tempV, Is, T(jt->offset - offset) - jt->friction(0) - dtemp);
+    vMult6(tempV, Is,
+           movable ? T(jt->offset - offset) - jt->friction(0) - dtemp : 0);
 
     // tempV = (I*s*(Q - s' * (Z + Ic))) / (s'*I*s)
     // we could roll division by sIs into vMult6 above, but accuracy would
@@ -3721,9 +3731,10 @@ int mechanism::computeAccelerationsF(link *l) {
     ix = jt->offset - offset;
 
     if (jt->type == joint::FIXED || jt->isLocked(0)) {
-      (*systemAcc)(offset + ix) = 0;
+      if (jt->dim() > 0) (*systemAcc)(offset + ix) = 0;
       makeTransform(child->fromParent, child->x - l->x);
       child->sa = child->fromParent * l->sa;
+      vAccum6(child->sa, child->csa);
     } else {
       makeTransform(child->fromParent, child->x - l->x);
 
@@ -3923,7 +3934,7 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
     // dq = -(s'*I*fromParent*parentDa + s'*F*f)/l->sIs
     dq = -(dq + dtemp) / l->sIs;
 
-    (*systemAcc)(jt->offset) += dq;
+    if (jt->dim() > 0) (*systemAcc)(jt->offset) += dq;
 
     // da = fromParent*parentDa + s*dq
     vMultAccum6(da, jt->s, dq);
@@ -4019,7 +4030,7 @@ int mechanism::applyImpulseF(const vector &imp, link *l,
     // dq = -(s'*I*fromParent*parentDv + s'*F*f) / (s'*I*s)
     dq = -(dq + dtemp) / l->sIs;
 
-    (*systemVel)(jt->offset) += dq;
+    if (jt->dim() > 0) (*systemVel)(jt->offset) += dq;
 
     // dv = fromParent*parentDa + s*dq
     vMultAccum6(dv, jt->s, dq);

@@ -123,6 +123,44 @@ TEST_P(DynamicsTest, JointSpringOscillates) {
   EXPECT_NEAR(p.jt->pos(0), 0.2, 1e-4);
 }
 
+TEST_P(DynamicsTest, LockedJointDoesNotMove) {
+  mechanism *m = AddAssembly(MakeArm(2), mechanism::FIXED_BASE,
+                             AxisAngle(triple(1, 1, 0), M_PI / 3));
+  AddGravity();
+  EXPECT_TRUE(m->getJoint(1)->setLock(0, 1));
+  EXPECT_TRUE(m->getJoint(1)->isLocked(0));
+  Simulate(0.2);
+  EXPECT_NEAR(m->getJoint(1)->pos(0), 0, 1e-12);
+  EXPECT_GT(fabs(m->getJoint(0)->pos(0)), 0.01);
+}
+
+// Links beyond a locked joint must move as if the joint were rigid.
+TEST_P(DynamicsTest, ArmWithLockedJointConservesEnergy) {
+  mechanism *m = AddAssembly(MakeArm(3), mechanism::FIXED_BASE,
+                             AxisAngle(triple(1, 2, 3), 0.8));
+  SetTolerance(1e-8);
+  AddGravity();
+  const double energy = PotentialEnergy(m);
+  EXPECT_TRUE(m->getJoint(1)->setLock(0, 1));
+  Simulate(0.3);
+  const double kinetic = KineticEnergy(m);
+  EXPECT_GT(kinetic, 1);
+  EXPECT_NEAR(kinetic + PotentialEnergy(m), energy, 1e-5 * kinetic);
+  EXPECT_NEAR(m->getJoint(1)->pos(0), 0, 1e-12);
+}
+
+TEST_P(DynamicsTest, LockedJointsAreCounted) {
+  mechanism *m = AddAssembly(MakeArm(2), mechanism::FIXED_BASE);
+  joint *jt = m->getJoint(1);
+  EXPECT_TRUE(jt->setLock(0, 1));
+  EXPECT_EQ(m->numLocked(), 1);
+  EXPECT_EQ(m->numSystemLocked(), 1);
+  EXPECT_TRUE(jt->setLock(0, 0));
+  EXPECT_FALSE(jt->isLocked(0));
+  EXPECT_EQ(m->numLocked(), 0);
+  EXPECT_EQ(m->numSystemLocked(), 0);
+}
+
 // A block that slides along another block, which rotates freely.
 TEST_P(DynamicsTest, SlidingJointConservesMomentumAndEnergy) {
   assembly *as = new assembly;
