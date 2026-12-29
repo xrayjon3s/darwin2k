@@ -2584,6 +2584,7 @@ class dynoTimer : public dynoObject {
     dt = Dt;
     userData = UserData;
     nextTime = 0;
+    alwaysUpdate = 0;
     objType = dynamicSystem::TIMER;
   }
 
