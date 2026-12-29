@@ -52,8 +52,8 @@ class Pendulum {
     distance = abs(r - (r * axis) * axis);
     // parallel axis theorem
     const triple body_axis = bob->TdirInv(axis);
-    inertia = body_axis * (bob->Ibody * body_axis) +
-              bob->mass * distance * distance;
+    inertia =
+        body_axis * (bob->Ibody * body_axis) + bob->mass * distance * distance;
   }
   double SmallAnglePeriod() const {
     return 2 * M_PI * sqrt(inertia / (bob->mass * kGravity * distance));
@@ -121,6 +121,33 @@ TEST_P(DynamicsTest, JointSpringOscillates) {
   ds->addObject(spring);
   Simulate(M_PI * sqrt(p.inertia / 2));
   EXPECT_NEAR(p.jt->pos(0), 0.2, 1e-4);
+}
+
+// A block that slides along another block, which rotates freely.
+TEST_P(DynamicsTest, SlidingJointConservesMomentumAndEnergy) {
+  assembly *as = new assembly;
+  part *p1 = createBlockPart(triple(0.1, 0.2, 0.5), 1000, G_BLUE1);
+  part *p2 = createBlockPart(triple(0.1, 0.1, 0.3), 1000, G_BLUE2);
+  int error = 0;
+  new joint(p1->getConnector(0), p2->getConnector(1), 0, joint::PRISMATIC,
+            error, NULL);
+  ASSERT_FALSE(error);
+  as->addPart(p1);
+  as->addPart(p2);
+  as->root = p1;
+  mechanism *m = AddAssembly(as, mechanism::FREE_BASE);
+  SetTolerance(1e-8);
+  m->root->omega = triple(1, 2, 0.5);
+  m->getJoint(0)->vel(0) = 0.5;
+  m->updateSystemVelFromMech();
+  Simulate(1e-6);
+  const triple linear = LinearMomentum(m), angular = AngularMomentum(m);
+  const double energy = KineticEnergy(m);
+  Simulate(0.5);
+  EXPECT_GT(fabs(m->getJoint(0)->pos(0)), 0.1);
+  ExpectNear(LinearMomentum(m), linear, 1e-5 * abs(angular));
+  ExpectNear(AngularMomentum(m), angular, 1e-5 * abs(angular));
+  EXPECT_NEAR(KineticEnergy(m), energy, 1e-5 * energy);
 }
 
 }  // namespace

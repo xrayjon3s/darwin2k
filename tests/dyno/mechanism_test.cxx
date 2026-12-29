@@ -32,8 +32,8 @@ TEST_F(MechanismTest, JointPositionMovesChildLink) {
 TEST_F(MechanismTest, StateRoundTrip) {
   for (auto base : {mechanism::FIXED_BASE, mechanism::FREE_BASE}) {
     SCOPED_TRACE(base);
-    mechanism *m = AddAssembly(MakeArm(3), base,
-                               AxisAngle(triple(0, 0, 1), 0.5), triple(1, 2, 0));
+    mechanism *m = AddAssembly(
+        MakeArm(3), base, AxisAngle(triple(0, 0, 1), 0.5), triple(1, 2, 0));
     SetPositions(m);
     m->setPoseFromJoints();
     vector state(m->stateSize), other(m->stateSize);
