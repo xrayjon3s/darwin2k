@@ -1,5 +1,4 @@
 Priority:
-- Debug LAPACK SVD interface
 - fix payload stuff
 - more dynamic lib docs
 - Complete featherstone stuff:

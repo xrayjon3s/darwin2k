@@ -1,13 +1,7 @@
 #include <matrix_matchers.h>
-#include <matsvd.h>
 #include <svd.h>
 
 namespace {
-
-class SvdTest : public ::testing::Test {
- protected:
-  void TearDown() override { freeSVDList(); }
-};
 
 const matrix kFullRank = MakeMatrix(3, 3, {4, 1, 2, 1, 5, 3, 2, 0, 6});
 const matrix kRankTwo = MakeMatrix(3, 3, {1, 2, 3, 2, 4, 6, 1, 0, 1});
@@ -17,23 +11,7 @@ void ExpectOrthonormalNullspace(const matrix &nullspace, int columns) {
   ExpectNear(transpose(nullspace) * nullspace, matrix::identity(columns));
 }
 
-TEST_F(SvdTest, DecompositionReproducesMatrix) {
-  // 4x3, with both implementations
-  const matrix a = MakeMatrix(4, 3, {1, 2, 3, 4, 5, 6, 7, 8, 10, -1, 0, 2});
-  for (auto decompose : {svdnew, SVDecomp}) {
-    matrix u = a, v(3, 3);
-    vector w(3), work(3);
-    ASSERT_TRUE(decompose(u, w, v, work));
-    ExpectNear(transpose(u) * u, matrix::identity(3));
-    ExpectNear(transpose(v) * v, matrix::identity(3));
-    matrix uw = u;
-    diagMatrixMult(uw, w);
-    ExpectNear(uw * transpose(v), a);
-    for (int i = 0; i < 3; i++) EXPECT_GE(w(i), 0);
-  }
-}
-
-TEST_F(SvdTest, SolvesSquareSystem) {
+TEST(SvdTest, SolvesSquareSystem) {
   const vector x = MakeVector({1, -2, 3});
   vector result(3);
   int rank = 0;
@@ -42,7 +20,7 @@ TEST_F(SvdTest, SolvesSquareSystem) {
   ExpectNear(result, x);
 }
 
-TEST_F(SvdTest, OmegaIsProductOfSingularValues) {
+TEST(SvdTest, OmegaIsProductOfSingularValues) {
   vector result(3);
   int rank;
   double omega;
@@ -51,7 +29,7 @@ TEST_F(SvdTest, OmegaIsProductOfSingularValues) {
   EXPECT_NEAR(omega, 30, 1e-12);
 }
 
-TEST_F(SvdTest, FindsLeastSquaresSolution) {
+TEST(SvdTest, FindsLeastSquaresSolution) {
   // a line through (0, 1), (1, 3), (2, 5), and (3, 7.4)
   const matrix a = MakeMatrix(4, 2, {0, 1, 1, 1, 2, 1, 3, 1});
   vector result(2);
@@ -59,7 +37,7 @@ TEST_F(SvdTest, FindsLeastSquaresSolution) {
   ExpectNear(result, MakeVector({2.12, 0.92}));
 }
 
-TEST_F(SvdTest, FindsMinimumNormSolutionAndNullspace) {
+TEST(SvdTest, FindsMinimumNormSolutionAndNullspace) {
   vector result(3);
   int rank;
   matrix nullspace;
@@ -73,7 +51,7 @@ TEST_F(SvdTest, FindsMinimumNormSolutionAndNullspace) {
   ExpectNear(result * nullspace, MakeVector({0}), 1e-11);
 }
 
-TEST_F(SvdTest, HandlesFewerRowsThanColumns) {
+TEST(SvdTest, HandlesFewerRowsThanColumns) {
   const matrix a = MakeMatrix(1, 3, {1, 2, 2});
   vector result(3);
   matrix nullspace;
@@ -82,7 +60,7 @@ TEST_F(SvdTest, HandlesFewerRowsThanColumns) {
   ExpectOrthonormalNullspace(nullspace, 2);
 }
 
-TEST_F(SvdTest, SkipsUnusedRowsAndColumns) {
+TEST(SvdTest, SkipsUnusedRowsAndColumns) {
   const matrix a = MakeMatrix(3, 3, {2, 9, 0, 9, 9, 9, 0, 9, 4});
   const int unused[] = {0, 1, 0};
   vector result(3);
@@ -92,7 +70,7 @@ TEST_F(SvdTest, SkipsUnusedRowsAndColumns) {
   ExpectNear(result, MakeVector({1, 0, 2}));
 }
 
-TEST_F(SvdTest, NullspaceHasZerosForUnusedColumns) {
+TEST(SvdTest, NullspaceHasZerosForUnusedColumns) {
   // x0 + x2 = 0, with x1 fixed
   const matrix a = MakeMatrix(1, 3, {1, 5, 1});
   int unused[] = {0, 1, 0};
@@ -111,19 +89,19 @@ TEST_F(SvdTest, NullspaceHasZerosForUnusedColumns) {
   EXPECT_EQ(from_svd(1, 0), 0);
 }
 
-TEST_F(SvdTest, UnusedRowsEnlargeNullspace) {
+TEST(SvdTest, UnusedRowsEnlargeNullspace) {
   int unused[] = {0, 1, 1};
   matrix nullspace;
   EXPECT_EQ(findNullspace(kFullRank, nullspace, unused), 1);
   ExpectOrthonormalNullspace(nullspace, 2);
 }
 
-TEST_F(SvdTest, FullRankMatrixHasNoNullspace) {
+TEST(SvdTest, FullRankMatrixHasNoNullspace) {
   matrix nullspace;
   EXPECT_EQ(findNullspace(kFullRank, nullspace), 0);
 }
 
-TEST_F(SvdTest, PseudoInverse) {
+TEST(SvdTest, PseudoInverse) {
   for (const matrix &a :
        {kFullRank, kRankTwo, MakeMatrix(2, 3, {1, 2, 3, 4, 5, 6}),
         MakeMatrix(3, 2, {1, 2, 3, 4, 5, 6})}) {
@@ -138,14 +116,14 @@ TEST_F(SvdTest, PseudoInverse) {
   }
 }
 
-TEST_F(SvdTest, LudSolvesSystem) {
+TEST(SvdTest, LudSolvesSystem) {
   const vector x = MakeVector({1, -2, 3});
   vector result(3);
   EXPECT_TRUE(doLUD(kFullRank, result, kFullRank * x));
   ExpectNear(result, x);
 }
 
-TEST_F(SvdTest, LudSkipsUnusedDimensions) {
+TEST(SvdTest, LudSkipsUnusedDimensions) {
   const matrix a = MakeMatrix(3, 3, {2, 9, 0, 9, 9, 9, 0, 9, 4});
   const int unused[] = {0, 1, 0};
   vector result(3);
@@ -153,7 +131,7 @@ TEST_F(SvdTest, LudSkipsUnusedDimensions) {
   ExpectNear(result, MakeVector({1, 0, 2}));
 }
 
-TEST_F(SvdTest, LudFallsBackToSvdForSingularMatrix) {
+TEST(SvdTest, LudFallsBackToSvdForSingularMatrix) {
   const matrix a = MakeMatrix(2, 2, {1, 1, 0, 0});
   vector result(2);
   EXPECT_FALSE(doLUD(a, result, MakeVector({4, 0}), NULL, 0));
@@ -161,7 +139,7 @@ TEST_F(SvdTest, LudFallsBackToSvdForSingularMatrix) {
   ExpectNear(result, MakeVector({2, 2}));
 }
 
-TEST_F(SvdTest, LudRecognizesSingularMatrixInSpiteOfRounding) {
+TEST(SvdTest, LudRecognizesSingularMatrixInSpiteOfRounding) {
   const matrix a = MakeMatrix(3, 3, {.1, .2, .3, .4, .5, .6, .7, .8, .9});
   vector result(3);
   EXPECT_FALSE(doLUD(a, result, MakeVector({1, 1, 1}), NULL, 0));
@@ -176,23 +154,94 @@ TEST_F(SvdTest, LudRecognizesSingularMatrixInSpiteOfRounding) {
   ExpectNear(result, MakeVector({0, 0}));
 }
 
-TEST_F(SvdTest, LudAcceptsSmallPivots) {
+TEST(SvdTest, LudAcceptsSmallPivots) {
   const matrix a = MakeMatrix(2, 2, {1e6, 0, 0, 1e-6});
   vector result(2);
   EXPECT_TRUE(doLUD(a, result, MakeVector({1, 1}), NULL, 0));
   ExpectNear(result, MakeVector({1e-6, 1e6}));
 }
 
-TEST_F(SvdTest, LudAcceptsOnlyUnusedDimensions) {
+TEST(SvdTest, LudAcceptsOnlyUnusedDimensions) {
   const int unused[] = {1, 1};
   vector result(2);
   EXPECT_TRUE(doLUD(matrix(2, 2), result, vector(2), unused));
   ExpectNear(result, MakeVector({0, 0}));
 }
 
-TEST_F(SvdTest, LudAcceptsEmptySystem) {
+TEST(SvdTest, SolutionMayReplaceRightHandSide) {
+  const vector x = MakeVector({1, -2, 3});
+  const int none_unused[] = {0, 0, 0};
+  for (const int *unused : {(const int *)NULL, none_unused}) {
+    vector v = kFullRank * x;
+    EXPECT_TRUE(doLUD(kFullRank, v, v, unused));
+    ExpectNear(v, x);
+    v = kFullRank * x;
+    EXPECT_EQ(doSVD(kFullRank, v, v, NULL, NULL, NULL, unused, unused), 0);
+    ExpectNear(v, x);
+    const matrix spd = kFullRank * transpose(kFullRank);
+    v = spd * x;
+    EXPECT_TRUE(choleskySolve(spd, v, v, unused));
+    ExpectNear(v, x);
+  }
+}
+
+TEST(SvdTest, CutoffOfSingularValuesIsAbsolute) {
+  const matrix a = MakeMatrix(2, 2, {1000, 0, 0, 1e-3});
+  vector result(2);
+  int rank;
+  setMinSV(1e-2);
+  EXPECT_EQ(doSVD(a, result, MakeVector({1000, 1}), &rank), 1);
+  EXPECT_EQ(rank, 1);
+  ExpectNear(result, MakeVector({1, 0}));
+  setMinSV(1e-4);
+  EXPECT_EQ(doSVD(a, result, MakeVector({1000, 1}), &rank), 0);
+  ExpectNear(result, MakeVector({1, 1000}));
+  setMinSV(1e-12);
+}
+
+TEST(SvdTest, EmptyMatrixHasFullNullspace) {
+  const int unused_rows[] = {1, 1}, unused_cols[] = {0, 1};
+  vector result(2);
+  matrix nullspace;
+  EXPECT_EQ(doSVD(matrix(2, 2), result, MakeVector({1, 2}), NULL, NULL,
+                  &nullspace, unused_rows, unused_cols),
+            1);
+  ExpectNear(result, MakeVector({0, 0}));
+  ExpectNear(nullspace, MakeMatrix(2, 1, {1, 0}));
+}
+
+TEST(SvdTest, DecompositionFailsForNan) {
+  const matrix a = MakeMatrix(2, 2, {1, NAN, 0, 1});
+  vector result(2);
+  EXPECT_EQ(doSVD(a, result, MakeVector({1, 2})), -1);
+}
+
+TEST(SvdTest, LudAcceptsEmptySystem) {
   vector result;
   EXPECT_TRUE(doLUD(matrix(0, 0), result, vector()));
+}
+
+TEST(CholeskyTest, SolvesPositiveDefiniteSystem) {
+  const matrix m = MakeMatrix(3, 3, {4, 1, 0, 1, 3, 1, 0, 1, 2});
+  const vector x = MakeVector({1, -2, 3});
+  vector result(3);
+  EXPECT_TRUE(choleskySolve(m, result, m * x));
+  ExpectNear(result, x);
+}
+
+TEST(CholeskyTest, SkipsIgnoredDimensions) {
+  const matrix m = MakeMatrix(3, 3, {4, 9, 1, 9, -5, 9, 1, 9, 2});
+  const int ignored[] = {0, 1, 0};
+  vector result(3);
+  result = 0;
+  EXPECT_TRUE(choleskySolve(m, result, MakeVector({5, 7, 3}), ignored));
+  ExpectNear(result, MakeVector({1, 0, 1}));
+}
+
+TEST(CholeskyTest, FailsForIndefiniteMatrix) {
+  vector result(2);
+  EXPECT_FALSE(choleskySolve(MakeMatrix(2, 2, {1, 2, 2, 1}), result,
+                             MakeVector({1, 1})));
 }
 
 }  // namespace

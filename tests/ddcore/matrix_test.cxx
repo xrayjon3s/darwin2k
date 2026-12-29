@@ -282,33 +282,6 @@ TEST(MatrixTest, PrintsToFile) {
             "  1.000   2.000   3.000 \n  4.000   5.000   6.000 \n");
 }
 
-TEST(CholeskyTest, SolvesPositiveDefiniteSystem) {
-  const matrix m = MakeMatrix(3, 3, {4, 1, 0, 1, 3, 1, 0, 1, 2});
-  const vector x = MakeVector({1, -2, 3});
-  vector result(3);
-  matrix workspace(3, 3);
-  EXPECT_TRUE(choleskySolve(m, result, m * x, workspace, NULL));
-  ExpectNear(result, x);
-}
-
-TEST(CholeskyTest, SkipsIgnoredDimensions) {
-  const matrix m = MakeMatrix(3, 3, {4, 9, 1, 9, -5, 9, 1, 9, 2});
-  const int ignored[] = {0, 1, 0};
-  vector result(3);
-  result = 0;
-  matrix workspace(3, 3);
-  EXPECT_TRUE(
-      choleskySolve(m, result, MakeVector({5, 7, 3}), workspace, ignored));
-  ExpectNear(result, MakeVector({1, 0, 1}));
-}
-
-TEST(CholeskyTest, FailsForIndefiniteMatrix) {
-  vector result(2);
-  matrix workspace(2, 2);
-  EXPECT_FALSE(choleskySolve(MakeMatrix(2, 2, {1, 2, 2, 1}), result,
-                             MakeVector({1, 1}), workspace, NULL));
-}
-
 TEST(JacobianTest, PutsAndGetsColumnsAndBlocks) {
   matrix j(6, 2);
   putColumnIntoJacobian(j, 0, 1, triple(1, 2, 3), triple(4, 5, 6));

@@ -22,10 +22,7 @@ class ConfigurationTest : public D2kTest,
     ds = new dynamicSystem;
     ASSERT_TRUE(cfg->init(ds));
   }
-  ~ConfigurationTest() override {
-    delete ds;
-    freeSVDList();
-  }
+  ~ConfigurationTest() override { delete ds; }
   configuration *cfg = NULL;
   dynamicSystem *ds = NULL;
 };

@@ -14,7 +14,6 @@ BASELIBS = \
  -ldynoAux \
  -ltmatrix \
  -lddmisc \
- -lsvd \
  $(LAPACK_LIBS) \
  $(BLAS_LIBS) \
  $(PHOOEY_LIBS) \
@@ -44,7 +43,6 @@ INCLUDES = $(D2K_FORMS_CPPFLAGS) \
 
 LDFLAGS = $(D2K_LDFLAGS) -L$(top_builddir)/src/ddcore/misc \
  -L$(top_builddir)/src/ddcore/matrix \
- -L$(top_builddir)/src/ddcore/svd \
  -L$(top_builddir)/src/dyno/mechanism \
  -L$(top_builddir)/src/dyno/dynoAux \
  -L$(top_builddir)/src/dyno/dynoDisp \

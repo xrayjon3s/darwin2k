@@ -49,21 +49,6 @@
  */
 //@{
 
-/** Solves A*x = b for x, where A is a symmetric positive definite (SPD)
- * matrix and x and b are vectors.  'workspace' is a workspace matrix
- * of the same dimensions as A, and the rows and columns indicated by
- * 'ignore' are skipped.
- * @return Returns 1 if A was SPD, 0 if not
- */
-int choleskySolve(const matrix &A, vector &x, const vector &b,
-                  matrix &workspace, const int *ignore);
-
-/** computes the inverse of A and stores it in Ainv, if A is symmetric
- * positive definite (SPD). Skips rows and columns indicated by 'ignore'.
- * @return Returns 1 if A was SPD, 0 if not
- */
-int choleskyInverse(const matrix &A, matrix &Ainv, const int *ignore);
-
 /// returns the first 3 elements of the i'th column of m
 triple getVectorFromTmatrix(tmatrix m, int i);
 

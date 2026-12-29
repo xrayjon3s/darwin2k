@@ -81,7 +81,6 @@ int ffController::init(std::vector<configuration *> *Cfgs) {
   resizeMatrix(Mcb, chainSize, baseSize);
   resizeMatrix(Mbc, baseSize, chainSize);
   resizeMatrix(Mbb, baseSize, baseSize);
-  resizeMatrix(MbbInv, baseSize, baseSize);
 
   resizeVector(tb, baseSize);
   resizeVector(kb, baseSize);
@@ -214,11 +213,7 @@ int ffController::computeTorqueCommand(double currentTime, int &computedAcc) {
   extractMassMatrixBlocks();
 
   // compute acceleration of base, assuming 0 base torque
-  // pseudoInverse(Mbb, MbbInv);
-  // MbbInv = Mbb.inverse();
-
-  // ab = -(MbbInv*(Mbc*ac) + kb);
-  if (!choleskySolve(Mbb, ab, -(Mbc * ac + kb), MbbInv, mech->getLock())) {
+  if (!choleskySolve(Mbb, ab, -(Mbc * ac + kb), mech->getLock())) {
     doLUD(Mbb, ab, -(Mbc * ac + kb), mech->getLock());
   }
 

@@ -24,7 +24,7 @@ BASELIBS = $(XMLLIB) \
  -lctrl \
  -ld2k
 
-STDGLLIBS = -ldynoAux -ldyno -lddmisc -ltmatrix -lsvd -lrapid \
+STDGLLIBS = -ldynoAux -ldyno -lddmisc -ltmatrix -lrapid \
 	$(D2K_FORMS_LIBS) $(GLLIB) $(GLULIB) \
 	$(LAPACK_LIBS) $(BLAS_LIBS) $(PHOOEY_LIBS) -lm
 
@@ -61,7 +61,6 @@ INCLUDES = $(XMLCPPFLAG) $(D2K_FORMS_CPPFLAGS) \
 
 LDFLAGS = $(D2K_LDFLAGS) -L$(top_builddir)/src/ddcore/misc \
  -L$(top_builddir)/src/ddcore/matrix \
- -L$(top_builddir)/src/ddcore/svd \
  -L$(top_builddir)/src/dyno/mechanism/ \
  -L$(top_builddir)/src/dyno/dynoAux/ \
  -L$(top_builddir)/src/d2k/misc/ \

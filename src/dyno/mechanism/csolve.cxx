@@ -93,6 +93,7 @@
 #include <dynoLocal.h>
 #pragma hdrstop
 
+#include <ddglobals.h>
 #include <svd.h>
 #include <dynoConstraint.h>
 

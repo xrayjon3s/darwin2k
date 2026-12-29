@@ -100,9 +100,6 @@ d2kSimulator::d2kSimulator(void) {
 }
 
 d2kSimulator::~d2kSimulator(void) {
-  extern void freeSVDList(void);
-  freeSVDList();
-
   int i;
   for (i = 0; i < isize(d2kComponents); i++) {
     d2kComponent *c = getComponent(i);

@@ -21,10 +21,7 @@ class ControlTest : public ::testing::Test {
     ds->addMechanism(mech);
     jt = mech->getJoint(0);
   }
-  ~ControlTest() override {
-    delete ds;
-    freeSVDList();
-  }
+  ~ControlTest() override { delete ds; }
   dynamicSystem *ds;
   mechanism *mech;
   joint *jt;
@@ -140,7 +137,6 @@ TEST(SriTest, SolvesForJointVelocities) {
   ExpectNear(j * dq, dx, 1e-6);
   // the shortest solution
   ExpectNear(dq, MakeVector({0.5, 1, 0.5}), 1e-6);
-  freeSVDList();
 }
 
 }  // namespace

@@ -45,33 +45,42 @@
 #endif
 
 /** @name svd.h
- * @memo Header file for SVD, LUD, and support functions
+ * @memo Solution of linear systems with several decompositions
+ *
+ * Rows and columns are skipped if their entry in the arrays 'unused',
+ * 'unusedRows' and 'unusedCols' is not zero.  The elements of the solution for
+ * unused columns are zero.
  */
 //@{
-
-extern int ludVerboseLevel;
-extern int nullspaceVerboseLevel;
 
 /// Sets the minimum singular value that should considered OK
 void setMinSV(double s);
 
-/// Solves the system Ax = b using SVD.
+/** Solves the system Ax = b using SVD.  If there are several solutions, x is
+ * the one with the smallest norm, and if there is none, the one with the least
+ * squared error.
+ * @param rank number of singular values that are not zero
+ * @param omega product of these singular values
+ * @param nullSpace see findNullspace; not changed if A has none
+ * @return 0 if the columns of A are linearly independent, 1 if not, or -1 if
+ * the decomposition failed
+ */
 int doSVD(const matrix &A, vector &x, const vector &b, int *rank = NULL,
           double *omega = NULL, matrix *nullSpace = NULL,
           const int *unusedRows = NULL, const int *unusedCols = NULL);
-
-// no longer used
 
 /** Stores the pseudoinverse of 'A' in 'inv'.  Returns 1 on success, 0 on
  * failure
  */
 int pseudoInverse(const matrix &A, matrix &inv);
 
-/** Stores the basis vectors of the Nullspace of A into NS, resizing NS
- * as necessary.
+/** Stores the basis vectors of the nullspace of A into the columns of NS,
+ * resizing NS as necessary.  The vectors are orthonormal, so the projection
+ * onto the nullspace is NS*transpose(NS).
+ * @return 1, or 0 if there is no nullspace (NS is not changed then)
  */
-int findNullspace(const matrix &A, matrix &NS, int *unusedRows = NULL,
-                  int *unusedCols = NULL);
+int findNullspace(const matrix &A, matrix &NS, const int *unusedRows = NULL,
+                  const int *unusedCols = NULL);
 
 /** Solves the system Ax = b using an LU decomposition. If A is singular up to
  * rounding, uses doSVD() instead, or returns 0 if 'trySVD' is 0.
@@ -79,15 +88,11 @@ int findNullspace(const matrix &A, matrix &NS, int *unusedRows = NULL,
 int doLUD(const matrix &A, vector &x, const vector &b, const int *unused = NULL,
           int trySVD = 1);
 
-/** Frees matrices used during multiple calls to doSVD, which tries to
- * recycle matrices to reduce memory fragmentation
+/** Solves A*x = b, where A is a symmetric positive definite (SPD) matrix.
+ * @return Returns 1 if A was SPD, 0 if not
  */
-void freeSVDList(void);
-
-/** Frees matrices used during multiple calls to doLUD, which tries to
- * recycle matrices to reduce memory fragmentation
- */
-void freeLUDList(void);
+int choleskySolve(const matrix &A, vector &x, const vector &b,
+                  const int *unused = NULL);
 
 //@}
 
