@@ -1,0 +1,132 @@
+#include "d2k_fixture.h"
+
+#include <df.h>
+#include <pdb.h>
+#include <req.h>
+
+// for the relations in metricSpecifier::op
+#include <df_grammar.h>
+
+#include <memory>
+#include <vector>
+
+namespace {
+
+class PopulationTest : public D2kTest {
+ protected:
+  void SetUp() override {
+    srand48(1);
+    dfStatement::theFDF = NULL;
+    prototype.reset(ReadConfiguration(DataFile("manip.l")));
+    ASSERT_TRUE(prototype);
+    db.reset(new populationDB(100, 2));
+    db->selectionMode = populationDB::weightedSum;
+    db->metricWt[0] = db->metricWt[1] = 0.5;
+    db->metricSense[0] = db->metricSense[1] = 1;
+    db->preventDuplicates = 0;
+  }
+
+  cfgRecord *NewRecord(double fitness0, double fitness1) {
+    configuration *cfg = new configuration(*prototype);
+    cfg->id = next_id++;
+    cfgRecord *rec = new cfgRecord(cfg, 2);
+    const double fitness[] = {fitness0, fitness1};
+    for (int i = 0; i < 2; i++) {
+      rec->fitness[i].raw = rec->fitness[i].std = rec->fitness[i].adj =
+          fitness[i];
+    }
+    return rec;
+  }
+
+  cfgRecord *Add(double fitness0, double fitness1) {
+    cfgRecord *rec = NewRecord(fitness0, fitness1);
+    EXPECT_EQ(db->addCfg(rec), 0);
+    return rec;
+  }
+
+  std::unique_ptr<configuration> prototype;
+  std::unique_ptr<populationDB> db;
+  int next_id = 0;
+};
+
+TEST_F(PopulationTest, OptimalSetIsParetoFront) {
+  cfgRecord *worse = Add(0.2, 0.2);
+  EXPECT_TRUE(worse->inOptimalSet);
+  cfgRecord *first = Add(0.9, 0.3);
+  cfgRecord *second = Add(0.3, 0.9);
+  cfgRecord *inferior = Add(0.8, 0.2);
+  EXPECT_FALSE(worse->inOptimalSet);
+  EXPECT_TRUE(first->inOptimalSet);
+  EXPECT_TRUE(second->inOptimalSet);
+  EXPECT_FALSE(inferior->inOptimalSet);
+  EXPECT_EQ(db->optimalCfgs->n, 2);
+}
+
+TEST_F(PopulationTest, RemovalKeepsIndicesAndSums) {
+  std::vector<cfgRecord *> recs;
+  for (int i = 1; i <= 5; i++) recs.push_back(Add(0.1 * i, 0.5));
+  EXPECT_NEAR(db->sumAdj[0], 1.5, 1e-12);
+  EXPECT_TRUE(db->removeCfg(recs[1]));
+  EXPECT_NEAR(db->sumAdj[0], 1.3, 1e-12);
+  EXPECT_EQ(db->numCfgs(), 4);
+  // the last one takes its place
+  EXPECT_EQ(db->getCfgRec(1), recs[4]);
+  for (int i = 0; i < db->numCfgs(); i++) {
+    EXPECT_EQ(db->getCfgRec(i)->index, i);
+  }
+  delete recs[1];
+}
+
+TEST_F(PopulationTest, DecimationKeepsOptimalSet) {
+  for (int i = 0; i < 50; i++) Add(0.01 + 0.01 * i, 0.5);
+  cfgRecord *best = Add(0.9, 0.9);
+  db->decimate(10);
+  EXPECT_LE(db->numCfgs(), 10);
+  bool found = false;
+  for (int i = 0; i < db->numCfgs(); i++) found |= db->getCfgRec(i) == best;
+  EXPECT_TRUE(found);
+}
+
+TEST_F(PopulationTest, RequirementsAreAdvancedByPriority) {
+  metricSpecifierList specs = {};
+  specs.numMetrics = 2;
+  specs.specs[0].priority = 0;
+  specs.specs[0].op = GTE;
+  specs.specs[0].acceptanceThresh = 0.5;
+  specs.specs[1].priority = 1;
+  specs.specs[1].op = GTE;
+  specs.specs[1].acceptanceThresh = 0.7;
+  metricSelector selector(&specs);
+  ASSERT_EQ(selector.groups->n, 2);
+  std::unique_ptr<cfgRecord> one(NewRecord(0.6, 0.1)), both(NewRecord(0.6, 0.8));
+  EXPECT_FALSE(selector.satisfied());
+  EXPECT_EQ(selector.chooseMetric(), 0);
+  EXPECT_TRUE(selector.acceptable(one.get()));
+  EXPECT_TRUE(selector.satisfied());
+  EXPECT_TRUE(selector.moveToNext());
+  EXPECT_TRUE(selector.onFinalGroup());
+  EXPECT_FALSE(selector.acceptable(one.get()));
+  EXPECT_TRUE(selector.acceptable(both.get()));
+  EXPECT_FALSE(selector.moveToNext());
+}
+
+TEST_F(PopulationTest, DecisionFunctionsAreEvaluated) {
+  const std::string name = ::testing::TempDir() + "test.fdf";
+  FILE *fp = fopen(name.c_str(), "w");
+  ASSERT_TRUE(fp);
+  fprintf(fp,
+          "if (metric[0] > 0.5 && metric[1] + 0.1 <= 0.5) return 1;\n"
+          "return 0;\n");
+  fclose(fp);
+  dfStatement::setContext(db.get(), 2, NULL, NULL);
+  dfStatement *f = parseFdfFile(name.c_str());
+  remove(name.c_str());
+  ASSERT_NE(f, nullptr);
+  std::unique_ptr<cfgRecord> yes(NewRecord(0.6, 0.3)), no(NewRecord(0.6, 0.6));
+  dfStatement::setContext(db.get(), 2, yes.get(), NULL);
+  EXPECT_EQ(f->eval(), 1);
+  dfStatement::setContext(db.get(), 2, no.get(), NULL);
+  EXPECT_EQ(f->eval(), 0);
+}
+
+}  // namespace
