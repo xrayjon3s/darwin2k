@@ -35,6 +35,8 @@
 #ifndef INCpm_h
 #define INCpm_h
 
+#include <deque>
+
 #ifdef D2K_INTERNAL
 #include <globals.h>
 #include <containers.h>
@@ -110,7 +112,6 @@ class pmParameters {
 class freeEvaluator {
  public:
   char moduleName[100];
-  freeEvaluator *next;
 };
 
 #define PM_PTAB_SIZE 50
@@ -120,9 +121,6 @@ class pmObject {
   int pass;
   int currentIndividual;
   int numEndPoints;
-  int freeQlen;
-  int pendingQlen;
-  int evalQlen;
   int lastImprovement;
   pmParameters params;
   evaluatorInitData evData;
@@ -130,9 +128,12 @@ class pmObject {
   populationDB *pdb;
   std::vector<pmComponent *> *filters;
   std::vector<configuration *> *initialPopulation;
-  cfgRecord *evalQ, *evalQTail;
-  cfgRecord *pendingQ, *pendingQTail;
-  freeEvaluator *freeQ, *freeQTail;
+  /// configurations waiting for an evaluator
+  std::deque<cfgRecord *> evalQ;
+  /// configurations that are being evaluated
+  std::deque<cfgRecord *> pendingQ;
+  /// evaluators waiting for a configuration
+  std::deque<freeEvaluator *> freeQ;
   crossoverOp *xover;
   paramCrossoverOp *paramXover;
   CPCrossoverOp *cpXover;
@@ -164,16 +165,16 @@ class pmObject {
   void addToEvalQueue(cfgRecord *rec);
   void addToEvalQueueHead(cfgRecord *rec);
   cfgRecord *removeEvalHead(void);
-  int evalQueueEmpty(void) { return evalQ == NULL; }
+  int evalQueueEmpty(void) { return evalQ.empty(); }
 
   void addToPendingQueue(cfgRecord *rec);
   cfgRecord *removePendingHead(void);
   cfgRecord *removeFromPendingQueue(int id);
-  int pendingQueueEmpty(void) { return pendingQ == NULL; }
+  int pendingQueueEmpty(void) { return pendingQ.empty(); }
 
   void addToFreeQueue(freeEvaluator *rec);
   freeEvaluator *removeFreeHead(void);
-  int freeQueueEmpty(void) { return freeQ == NULL; }
+  int freeQueueEmpty(void) { return freeQ.empty(); }
 
   geneticOp *getOp(int i) { return (*mutOps)[i]; }
 

@@ -61,10 +61,6 @@ pmObject::pmObject(void) {
   filters = new std::vector<pmComponent *>;
   embryos = new std::vector<configuration *>;
   mutOps = new std::vector<geneticOp *>;
-  evalQ = evalQTail = NULL;
-  pendingQ = pendingQTail = NULL;
-  freeQ = freeQTail = NULL;
-  freeQlen = pendingQlen = evalQlen = 0;
   compDB = NULL;
   initialPopulation = NULL;
   outputDir[0] = 0;
@@ -229,67 +225,37 @@ void pmObject::updateMutationWeights(void) {
   }
 }
 
+namespace {
+
+/// removes and returns the first entry of a queue, or NULL if it is empty
+template <typename T>
+T *popFront(std::deque<T *> &queue) {
+  if (queue.empty()) return NULL;
+  T *entry = queue.front();
+  queue.pop_front();
+  return entry;
+}
+
+}  // namespace
+
 void pmObject::freeQueues(void) {
-  cfgRecord *temp;
-  while ((temp = removeEvalHead())) {
-    delete temp;
-  }
-
-  while ((temp = removePendingHead())) {
-    delete temp;
-  }
-
-  freeEvaluator *temp2;
-  while ((temp2 = removeFreeHead())) {
-    delete temp2;
-  }
+  for (cfgRecord *rec : evalQ) delete rec;
+  evalQ.clear();
+  for (cfgRecord *rec : pendingQ) delete rec;
+  pendingQ.clear();
+  for (freeEvaluator *rec : freeQ) delete rec;
+  freeQ.clear();
 }
 
-void pmObject::addToEvalQueue(cfgRecord *rec) {
-  if (!evalQ) evalQ = rec;
-  if (evalQTail) evalQTail->next = rec;
-  evalQTail = rec;
-  rec->next = NULL;
-  evalQlen++;
-}
+void pmObject::addToEvalQueue(cfgRecord *rec) { evalQ.push_back(rec); }
 
-void pmObject::addToEvalQueueHead(cfgRecord *rec) {
-  if (!evalQ) {
-    evalQTail = rec;
-  }
-  rec->next = evalQ;
-  evalQ = rec;
-  evalQlen++;
-}
+void pmObject::addToEvalQueueHead(cfgRecord *rec) { evalQ.push_front(rec); }
 
-cfgRecord *pmObject::removeEvalHead(void) {
-  if (!evalQ) return NULL;
+cfgRecord *pmObject::removeEvalHead(void) { return popFront(evalQ); }
 
-  cfgRecord *rec = evalQ;
-  evalQ = evalQ->next;
-  if (evalQ == NULL) evalQTail = NULL;
-  evalQlen--;
-  return rec;
-}
+void pmObject::addToPendingQueue(cfgRecord *rec) { pendingQ.push_back(rec); }
 
-void pmObject::addToPendingQueue(cfgRecord *rec) {
-  if (!pendingQ) pendingQ = rec;
-  if (pendingQTail) pendingQTail->next = rec;
-  pendingQTail = rec;
-  rec->next = NULL;
-  pendingQlen++;
-  // logPrintf("addToPendingQueue: id = %d\n", rec->cfg->id);
-}
-
-cfgRecord *pmObject::removePendingHead(void) {
-  if (!pendingQ) return NULL;
-
-  cfgRecord *rec = pendingQ;
-  pendingQ = pendingQ->next;
-  if (pendingQ == NULL) pendingQTail = NULL;
-  pendingQlen--;
-  return rec;
-}
+cfgRecord *pmObject::removePendingHead(void) { return popFront(pendingQ); }
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -300,66 +266,28 @@ cfgRecord *pmObject::removePendingHead(void) {
 //////////////////////////////////////////////////////////////////////
 
 cfgRecord *pmObject::removeFromPendingQueue(int id) {
-  if (!pendingQ) return NULL;
-  if (pendingQ->cfg->id == id) return removePendingHead();
-
-  cfgRecord *prev = pendingQ;
-  cfgRecord *current = prev->next;
-
-  while (current && current->cfg->id != id) {
-    prev = current;
-    current = current->next;
+  const auto it =
+      std::find_if(pendingQ.begin(), pendingQ.end(),
+                   [id](const cfgRecord *rec) { return rec->cfg->id == id; });
+  if (it != pendingQ.end()) {
+    cfgRecord *rec = *it;
+    pendingQ.erase(it);
+    return rec;
   }
 
-  if (current) {
-    prev->next = current->next;
-    if (pendingQTail == current) pendingQTail = prev;
-    current->next = NULL;
-    pendingQlen--;
-  } else {
+  if (!pendingQ.empty()) {
     logPrintf("Couldn't find cfg %d in pendingQ.\n", id);
-    current = pendingQ;
-    while (current) {
-      logPrintf("(id: %d) ", current->cfg->id);
-      current = current->next;
-    }
+    for (const cfgRecord *rec : pendingQ) logPrintf("(id: %d) ", rec->cfg->id);
     logPrintf("\n");
   }
-
-  return current;
+  return NULL;
 }
 
-//////////////////////////////////////////////////////////////////////
-//
-// void pmObject::addToFreeQueue(freeEvaluator *rec) - adds rec to
-//   the tail of the free evaluator queue.
-//
-//////////////////////////////////////////////////////////////////////
-void pmObject::addToFreeQueue(freeEvaluator *rec) {
-  if (!freeQ) freeQ = rec;
-  if (freeQTail) freeQTail->next = rec;
-  freeQTail = rec;
-  rec->next = NULL;
-  freeQlen++;
-}
+/// adds rec to the tail of the free evaluator queue
+void pmObject::addToFreeQueue(freeEvaluator *rec) { freeQ.push_back(rec); }
 
-//////////////////////////////////////////////////////////////////////
-//
-// freeEvaluator *pmObject::removeFreeHead(void) - removes and returns
-//   the head of the free evaluator queue.
-//
-//////////////////////////////////////////////////////////////////////
-freeEvaluator *pmObject::removeFreeHead(void) {
-  if (!freeQ) return NULL;
-
-  freeEvaluator *rec = freeQ;
-  freeQ = freeQ->next;
-  if (freeQ == NULL) freeQTail = NULL;
-
-  freeQlen--;
-
-  return rec;
-}
+/// removes and returns the head of the free evaluator queue
+freeEvaluator *pmObject::removeFreeHead(void) { return popFront(freeQ); }
 
 void pmObject::generateOffspring(void) {
   int i, j;

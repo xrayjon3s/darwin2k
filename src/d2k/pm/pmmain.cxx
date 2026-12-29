@@ -309,7 +309,7 @@ void evaluateIndividual(pmObject *obj) {
     handleNewConnections(obj);
     handleReadyMessages(obj);
 
-    if (rec && obj->freeQlen > 0) {
+    if (rec && !obj->freeQueueEmpty()) {
       obj->addToEvalQueue(rec);
     }
 

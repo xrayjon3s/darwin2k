@@ -181,7 +181,6 @@ int handleResultMessages(pmObject *obj) {
       delete[] rec->evalName;
       rec->evalName = NULL;
     }
-    rec->next = NULL;
 
     /*
     for (int i = 0; i < obj->params.numMetrics; i++) {
@@ -244,66 +243,25 @@ void writeBombCfg(cfgRecord *rec) {
 }
 
 void checkConnections(pmObject *obj) {
-  cfgRecord *rec, *prev;
+  // move the configurations whose evaluator died back to the evaluation queue
+  for (auto it = obj->pendingQ.begin(); it != obj->pendingQ.end();) {
+    cfgRecord *rec = *it;
+    if (rec->evalName && !RTC_IS_NOT_OK(rtcConnectionAlive(rec->evalName))) {
+      ++it;
+      continue;
+    }
 
-  rec = obj->pendingQ;
-  if (!rec) return;
-
-  // first, check the head of the list (and keep checking if the first
-  // one's evaluator died)
-  while ((rec = obj->pendingQ) &&
-         (!rec->evalName || RTC_IS_NOT_OK(rtcConnectionAlive(rec->evalName)))) {
     if (!rec->evalName) {
       logWarning("checkConnections");
-      logPrintf("  rec->evalName is NULL [1]!\n");
+      logPrintf("  rec->evalName is NULL!\n");
       logPrintf("  id = %d\n", rec->cfg->id);
-    } else {
-      if (updateEvalHash(rec->evalName)) {
-        logPrintf("Connection died [1]: %s\n", rec->evalName);
-        writeBombCfg(rec);
-      }
+    } else if (updateEvalHash(rec->evalName)) {
+      logPrintf("Connection died: %s\n", rec->evalName);
+      writeBombCfg(rec);
     }
 
-    obj->removePendingHead();
-    obj->pendingQlen--;
-    // logPrintf("number of evaluators left: %d\n", --numEvaluators);
-    obj->addToEvalQueue(rec);  // was delete rec;
-  }
-
-  if (rec) {
-    prev = rec;
-    rec = rec->next;
-  }
-
-  while (rec) {
-    if (!rec->evalName || RTC_IS_NOT_OK(rtcConnectionAlive(rec->evalName))) {
-      if (!rec->evalName) {
-        logWarning("checkConnections");
-        logPrintf("  warning: rec->evalName is NULL [2]!\n");
-        logPrintf("  id = %d\n", rec->cfg->id);
-      } else {
-        if (updateEvalHash(rec->evalName)) {
-          logPrintf("Connection died [2]: %s\n", rec->evalName);
-          logPrintf("  removing cfg %d from pendingQ\n", rec->cfg->id);
-          logPrintf("  prev: %d  next: %d\n", prev->cfg->id,
-                    rec->next ? rec->next->cfg->id : -1);
-          writeBombCfg(rec);
-        }
-      }
-      cfgRecord *next = rec->next;
-      obj->addToEvalQueue(rec);  // was delete rec;
-      rec = next;
-      prev->next = rec;
-      if (!rec) {
-        logPrintf("end of queue: %d\n", prev->cfg->id);
-        obj->pendingQTail = prev;
-      }
-      obj->pendingQlen--;
-      logPrintf("number of evaluators left: %d\n", numEvaluators);
-    } else {
-      prev = rec;
-      rec = rec->next;
-    }
+    it = obj->pendingQ.erase(it);
+    obj->addToEvalQueue(rec);
   }
 
   obj->checkQueues();

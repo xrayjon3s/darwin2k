@@ -229,7 +229,6 @@ int handleResultMessages(pmObject *obj) {
     delete[] rec->evalName;
     rec->evalName = NULL;
   }
-  rec->next = NULL;
 
   if (!deleted) {
     for (i = 0; i < rec->nm; i++) {

@@ -62,14 +62,12 @@ class cfgRecord {
   unsigned long moduleKey, paramKey;
   fitnessObj *fitness;
   configuration *cfg;
-  cfgRecord *next;  // used by population manager
-  char *evalName;   // ditto
+  char *evalName;  // ditto
 
   cfgRecord(configuration *c, int numMetrics) {
     cfg = c;
     nm = numMetrics;
     fitness = new fitnessObj[nm];
-    next = NULL;
     evalName = NULL;
     feasible = 0;
     instances = 1;
