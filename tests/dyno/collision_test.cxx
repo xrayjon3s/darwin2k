@@ -86,6 +86,52 @@ int CountCalls(void *data, cdObjectIntersection *) {
   return 1;
 }
 
+TEST_F(ContactTest, ReportsAllDetectedCollisions) {
+  int calls[3] = {0, 0, 0};
+  contactor->addFixedObject(ground, 1, 1);
+  for (int i = 0; i < 3; i++) {
+    mechanism *m = AddCube(i, i == 1 ? 1 : -0.05);
+    contactor->addLink(
+        m->root, i == 0 ? dynoContactor::DETECT_ONLY : dynoContactor::USER, 0,
+        0, DYNO_COMPUTE_OBSTACLE_CONTACTS, NULL, CountCalls, &calls[i]);
+  }
+  int violated = 0;
+  EXPECT_TRUE(contactor->update(violated, 0));
+  EXPECT_EQ(calls[0], 1);
+  EXPECT_EQ(calls[1], 0);
+  EXPECT_EQ(calls[2], 1);
+}
+
+// A contact that is too deep makes the solver retry with a smaller step.
+TEST_F(ContactTest, UpdateAfterViolation) {
+  mechanism *shallow = AddCube(-1, -1e-3), *deep = AddCube(1, 0);
+  contactor->addFixedObject(ground, 1, 1);
+  contactor->addLink(shallow->root, dynoContactor::POINT, 1, 1);
+  contactor->addLink(deep->root, dynoContactor::POINT, 1, 1);
+  contactor->checkViolations = 1;
+  deep->root->x(2) = 0.05;
+  int violated = 0;
+  EXPECT_TRUE(contactor->update(violated, 1));
+  EXPECT_EQ(violated, -1);
+  deep->root->x(2) = 0.5;
+  EXPECT_TRUE(contactor->update(violated, 1));
+  EXPECT_EQ(violated, 0);
+  EXPECT_GT(contactor->numContacts(), 0);
+}
+
+TEST_F(ContactTest, RemovedLinkHasNoContacts) {
+  mechanism *m = AddCube(0, -1e-3);
+  contactor->addFixedObject(ground, 1, 1);
+  contactor->addLink(m->root, dynoContactor::COMPLIANT, 1, 1);
+  int violated = 0;
+  EXPECT_TRUE(contactor->update(violated, 0));
+  EXPECT_GT(contactor->numContacts(), 0);
+  EXPECT_GT(ds->objects.n, 1);
+  EXPECT_TRUE(contactor->removeLink(m->root));
+  EXPECT_EQ(contactor->numContacts(), 0);
+  EXPECT_EQ(ds->objects.n, 1);
+}
+
 TEST_F(ContactTest, DetectorChecksPairsOfLinks) {
   mechanism *a = AddCube(0, 0), *b = AddCube(0.1, 0.1), *c = AddCube(3, 0);
   dynoCollisionDetector detector;
