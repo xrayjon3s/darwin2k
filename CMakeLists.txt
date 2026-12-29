@@ -56,6 +56,10 @@ check_include_file(unistd.h HAVE_UNISTD_H)
 configure_file(cmake/d2kconfig.h.in d2kconfig.h)
 
 add_subdirectory(src)
+if(BUILD_TESTING)
+  include(GoogleTestDependency)
+  add_subdirectory(tests)
+endif()
 
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/d2kconfig.h
   DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/darwin2k)
