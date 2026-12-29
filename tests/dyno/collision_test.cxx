@@ -1,0 +1,106 @@
+#include "dyno_fixture.h"
+
+namespace {
+
+// Contacts are only complete for the algorithm based on the mass matrix.
+class ContactTest : public DynoTest {
+ protected:
+  ContactTest()
+      : contactor(new dynoContactor),
+        ground(createBlock(triple(20, 20, 1), triple(-10, -10, -1), 1,
+                           G_BLUE1)),
+        algorithm_(false, false) {
+    EXPECT_TRUE(ground->process());
+    ds->addObject(contactor);
+  }
+  ~ContactTest() override {
+    delete ds;
+    ds = NULL;
+    delete ground;
+  }
+
+  // Adds a cube of edge length 0.2 whose lowest point is at 'height'.
+  mechanism *AddCube(double x, double height) {
+    mechanism *m = AddBlock(triple(0.2, 0.2, 0.2), triple(x, 0, 0),
+                            mechanism::FREE_BASE, quaternion(), 100);
+    triple position = m->root->x;
+    position(2) = height + 0.1;
+    m->root->x = position;
+    m->setPoseFromJoints();
+    return m;
+  }
+
+  void AddTiltedGravity(double angle) {
+    ds->addObject(new uniformField(
+        kGravity * triple(sin(angle), 0, -cos(angle))));
+  }
+
+  dynoContactor *contactor;
+  mpoly *ground;
+
+ private:
+  ScopedAlgorithm algorithm_;
+};
+
+TEST_F(ContactTest, CubeRestsOnGround) {
+  mechanism *m = AddCube(0, 0);
+  contactor->addFixedObject(ground, 1, 1);
+  contactor->addLink(m->root, dynoContactor::POINT, 0.5, 0.5);
+  AddGravity();
+  const triple x = m->root->x;
+  Simulate(0.3);
+  ExpectNear(m->root->x, x, 6e-3);
+  EXPECT_LT(abs(m->root->v), 2e-2);
+  EXPECT_GT(contactor->numContacts(), 0);
+}
+
+TEST_F(ContactTest, CubeFallsUntilItHitsGround) {
+  mechanism *m = AddCube(0, 0.5);
+  contactor->addFixedObject(ground, 1, 1);
+  contactor->addLink(m->root, dynoContactor::POINT, 0.5, 0.5);
+  AddGravity();
+  Simulate(0.3);
+  EXPECT_NEAR(m->root->v(2), -kGravity * 0.3, 1e-6);
+  EXPECT_EQ(contactor->numContacts(), 0);
+  Simulate(0.3);
+  EXPECT_NEAR(m->root->x(2), 0.1, 6e-3);
+}
+
+TEST_F(ContactTest, FrictionLimitsSliding) {
+  const double angle = 0.4;
+  mechanism *slow = AddCube(-1, 0), *fast = AddCube(1, 0);
+  contactor->addFixedObject(ground, 1, 1);
+  contactor->addLink(slow->root, dynoContactor::POINT, 0.2, 0.2);
+  contactor->addLink(fast->root, dynoContactor::FRICTIONLESS, 0, 0);
+  AddTiltedGravity(angle);
+  Simulate(0.2);
+  EXPECT_NEAR(fast->root->v(0), 0.2 * kGravity * sin(angle), 1e-2);
+  // The cube leaves the ground for short times as penetration is corrected, so
+  // that friction is a bit smaller than expected.
+  EXPECT_NEAR(slow->root->v(0),
+              0.2 * kGravity * (sin(angle) - 0.2 * cos(angle)), 8e-2);
+}
+
+int CountCalls(void *data, cdObjectIntersection *) {
+  ++*(int *)data;
+  return 1;
+}
+
+TEST_F(ContactTest, DetectorChecksPairsOfLinks) {
+  mechanism *a = AddCube(0, 0), *b = AddCube(0.1, 0.1), *c = AddCube(3, 0);
+  dynoCollisionDetector detector;
+  detector.checkMultiLink = 1;
+  for (mechanism *m : {a, b, c}) {
+    ASSERT_TRUE(detector.addLinkModel(m->root, DYNO_CHECK_LINK_COLLISIONS));
+  }
+  EXPECT_GT(detector.checkCollisions(), 0);
+  b->root->x(0) = 1;
+  EXPECT_EQ(detector.checkCollisions(), 0);
+  for (mechanism *m : {a, b, c}) {
+    detector.removeObject(m->root->cdb);
+    delete m->root->cdb;
+    m->root->cdb = NULL;
+  }
+}
+
+}  // namespace

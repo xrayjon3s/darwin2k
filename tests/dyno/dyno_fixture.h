@@ -13,6 +13,7 @@
 #include <svd.h>
 
 #include <algorithm>
+#include <vector>
 
 const double kGravity = 9.8;
 
