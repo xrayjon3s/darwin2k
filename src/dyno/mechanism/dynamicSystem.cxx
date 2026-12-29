@@ -649,7 +649,7 @@ int dynamicSystem::getState(vector &state) {
   if (state.size() != stateSize) {
     state.resize(stateSize);
   }
-  return getState(&state(0));
+  return getState(state.elem());
 }
 
 int dynamicSystem::setState(const vector &state) {
@@ -659,7 +659,7 @@ int dynamicSystem::setState(const vector &state) {
               state.size(), stateSize);
     return 0;
   }
-  return setState(&state(0));
+  return setState(state.elem());
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -770,7 +770,7 @@ int dynamicSystem::computeAccelerationFromTorque(double *state,
   }
 
   // clear stateDot for objects
-  bzero(stateDot + offset, (stateSize - offset) * sizeof(double));
+  std::fill(stateDot + offset, stateDot + stateSize, 0.0);
 
   for (i = 0; i < numObjects(); i++) {
     dynoObject *obj = getObject(i);

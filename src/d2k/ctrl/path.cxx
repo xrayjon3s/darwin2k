@@ -271,8 +271,9 @@ int path::readParams(paramParser *p) {
           }
           retval = 0;
         }
-        if (fscanf(fp, "%lf %lf %lf %lf", &orientation[j].r, &orientation[j].i,
-                   &orientation[j].j, &orientation[j].k) != 4) {
+        if (fscanf(fp, "%lf %lf %lf %lf", &orientation[j].w(),
+                   &orientation[j].x(), &orientation[j].y(),
+                   &orientation[j].z()) != 4) {
           if (verboseLevel >= SO_ERRORS) {
             logError("path::readParams");
             logPrintf("unable to read orientation[%d] for %s %s\n", j,

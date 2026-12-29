@@ -135,19 +135,19 @@ void loadLinkTransformation(link *b) {
   tmatrix xform, centerOffset;
 
   centerOffset = tmatrix::identity;
-  centerOffset.m[3] = -b->com(0);
-  centerOffset.m[7] = -b->com(1);
-  centerOffset.m[11] = -b->com(2);
+  centerOffset(0, 3) = -b->com(0);
+  centerOffset(1, 3) = -b->com(1);
+  centerOffset(2, 3) = -b->com(2);
 
   xform = tmatrix::identity;
   xform = b->Q;
-  xform.m[3] = b->x(0);
-  xform.m[7] = b->x(1);
-  xform.m[11] = b->x(2);
+  xform(0, 3) = b->x(0);
+  xform(1, 3) = b->x(1);
+  xform(2, 3) = b->x(2);
   xform = xform * centerOffset;
   xform.invert();
   xform = transpose(xform);
-  glMultMatrixd(&xform.m[0]);
+  glMultMatrixd(xform.data());
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -346,14 +346,14 @@ void synGLDisplay::resetViewpoint(void) {
   glGetDoublev(GL_MODELVIEW_MATRIX, tempMat);
   matrix mview(4, 4, tempMat);
 
-  mview.transpose();
+  mview.transposeInPlace();
 
   quaternion q(mview);
 
-  ball.qNow.x = q.i;
-  ball.qNow.y = q.j;
-  ball.qNow.z = q.k;
-  ball.qNow.w = q.r;
+  ball.qNow.x = q.x();
+  ball.qNow.y = q.y();
+  ball.qNow.z = q.z();
+  ball.qNow.w = q.w();
   ball.qDown = ball.qNow;
   Ball_Update(&ball, -1);
 }
@@ -670,14 +670,14 @@ void synGLDisplay::drawConnectionForces(void) {
           // draw force in red
           glColor3d(1.0, 0.2, 0.2);
           triple pt2 = pos + cn->fc * params.forceScale;
-          glVertex3dv(pos.v);
-          glVertex3dv(pt2.v);
+          glVertex3dv(pos.data());
+          glVertex3dv(pt2.data());
 
           // draw moment in green
           glColor3d(0.2, 1.0, 0.2);
           pt2 = pos + cn->nc * params.momentScale;
-          glVertex3dv(pos.v);
-          glVertex3dv(pt2.v);
+          glVertex3dv(pos.data());
+          glVertex3dv(pt2.data());
         }
       }
     }
@@ -937,15 +937,15 @@ static void makeMPolyDisplay(mpoly *mp) {
     glBegin(GL_POLYGON);
     if (!f->narr) {
       // use face normal for all points
-      glNormal3dv(f->n.v);
+      glNormal3dv(f->n.data());
     }
     for (k = 0; k < f->npts; k++) {
       triple &pt = mp->pts[f->indices[k]];
       if (f->narr) {
         // supply normals for each vertex
-        glNormal3dv(f->narr[k].v);
+        glNormal3dv(f->narr[k].data());
       }
-      glVertex3dv(pt.v);
+      glVertex3dv(pt.data());
     }
     glEnd();
   }
@@ -988,9 +988,9 @@ int linkGLDisplay::makeDisplay(enum synGLDisplay::axesDisplayType showAxes,
   glEndList();
 
   centerOffset = tmatrix::identity;
-  centerOffset.m[12] = -b->com(0);
-  centerOffset.m[13] = -b->com(1);
-  centerOffset.m[14] = -b->com(2);
+  centerOffset(3, 0) = -b->com(0);
+  centerOffset(3, 1) = -b->com(1);
+  centerOffset(3, 2) = -b->com(2);
 
   return 1;
 }
@@ -1010,12 +1010,12 @@ int linkGLDisplay::updateAndDraw(void) {
   glPushMatrix();
   xform = tmatrix::identity;
   xform = b->Q;
-  xform.m[3] = b->x(0);
-  xform.m[7] = b->x(1);
-  xform.m[11] = b->x(2);
+  xform(0, 3) = b->x(0);
+  xform(1, 3) = b->x(1);
+  xform(2, 3) = b->x(2);
   xform = transpose(xform);
-  glMultMatrixd(&xform.m[0]);
-  glMultMatrixd(&centerOffset.m[0]);
+  glMultMatrixd(xform.data());
+  glMultMatrixd(centerOffset.data());
   glCallList(listID);
   glPopMatrix();
 
@@ -1080,9 +1080,9 @@ int payloadGLDisplay::makeDisplay(void) {
   glEndList();
 
   centerOffset = tmatrix::identity;
-  centerOffset.m[12] = -p->l->com(0);
-  centerOffset.m[13] = -p->l->com(1);
-  centerOffset.m[14] = -p->l->com(2);
+  centerOffset(3, 0) = -p->l->com(0);
+  centerOffset(3, 1) = -p->l->com(1);
+  centerOffset(3, 2) = -p->l->com(2);
 
   return 1;
 }
@@ -1102,12 +1102,12 @@ int payloadGLDisplay::updateAndDraw(void) {
   glPushMatrix();
   xform = tmatrix::identity;
   xform = p->l->Q;
-  xform.m[3] = p->l->x(0);
-  xform.m[7] = p->l->x(1);
-  xform.m[11] = p->l->x(2);
+  xform(0, 3) = p->l->x(0);
+  xform(1, 3) = p->l->x(1);
+  xform(2, 3) = p->l->x(2);
   xform = transpose(xform);
-  glMultMatrixd(&xform.m[0]);
-  glMultMatrixd(&centerOffset.m[0]);
+  glMultMatrixd(xform.data());
+  glMultMatrixd(centerOffset.data());
   glCallList(listID);
   glPopMatrix();
 
@@ -1141,7 +1141,7 @@ int pathGLDisplay::updateAndDraw(void) {
   glBegin(GL_LINE_STRIP);
   for (i = 0; i < p->np; i++) {
     p->getPoint(i, t, q);
-    glVertex3dv(t.v);
+    glVertex3dv(t.data());
   }
   glEnd();
 
@@ -1151,8 +1151,8 @@ int pathGLDisplay::updateAndDraw(void) {
   for (i = 0; i < p->np; i++) {
     p->getPoint(i, t, q);
     triple t2 = t + (q * triple(0, 0, 0.1) * ~q);
-    glVertex3dv(t.v);
-    glVertex3dv(t2.v);
+    glVertex3dv(t.data());
+    glVertex3dv(t2.data());
   }
   glEnd();
 
@@ -1184,17 +1184,17 @@ int pointGLDisplay::updateAndDraw(void) {
 
   glBegin(GL_POINTS);
   if (mode == SINGLE) {
-    glColor3dv(colors[0].v);
+    glColor3dv(colors[0].data());
   }
 
   if (mode == SINGLE || mode == NONE) {
     for (i = 0; i < n; i++) {
-      glVertex3dv(pts[i].v);
+      glVertex3dv(pts[i].data());
     }
   } else {
     for (i = 0; i < n; i++) {
-      glColor3dv(colors[i].v);
-      glVertex3dv(pts[i].v);
+      glColor3dv(colors[i].data());
+      glVertex3dv(pts[i].data());
     }
   }
   glEnd();

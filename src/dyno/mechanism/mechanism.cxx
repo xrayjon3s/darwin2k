@@ -846,7 +846,7 @@ int mechanism::setPoseFromJoints(void) {
 int mechanism::setPoseFromJoints(const quaternion &q, const triple &t) {
   root->Q = q;
   if (baseType == PLANAR_BASE) {
-    root->Q.i = root->Q.j = 0;
+    root->Q.x() = root->Q.y() = 0;
     root->Q.normalize();
   }
   int i;
@@ -2606,9 +2606,9 @@ int mechanism::getState(double *state, double *stateDot) {
       state[1] = root->x(1);
       root->x(2) = 0;
 
-      root->Q.i = root->Q.j = 0;
+      root->Q.x() = root->Q.y() = 0;
       root->Q.normalize();
-      state[2] = 2 * atan2(root->Q.k, root->Q.r);
+      state[2] = 2 * atan2(root->Q.z(), root->Q.w());
 
       if (stateDot) {
         stateDot[0] = root->v(0);
@@ -2626,10 +2626,10 @@ int mechanism::getState(double *state, double *stateDot) {
       state[0] = root->x(0);
       state[1] = root->x(1);
       state[2] = root->x(2);
-      state[3] = root->Q.r;
-      state[4] = root->Q.i;
-      state[5] = root->Q.j;
-      state[6] = root->Q.k;
+      state[3] = root->Q.w();
+      state[4] = root->Q.x();
+      state[5] = root->Q.y();
+      state[6] = root->Q.z();
 
       if (stateDot) {
         stateDot[0] = root->v(0);
@@ -2693,10 +2693,10 @@ int mechanism::setState(const double *state, const double *stateDot) {
       root->x(0) = state[0];
       root->x(1) = state[1];
       root->x(2) = state[2];
-      root->Q.r = state[3];
-      root->Q.i = state[4];
-      root->Q.j = state[5];
-      root->Q.k = state[6];
+      root->Q.w() = state[3];
+      root->Q.x() = state[4];
+      root->Q.y() = state[5];
+      root->Q.z() = state[6];
       root->Q.normalize();
 
       if (stateDot) {
@@ -2748,7 +2748,7 @@ int mechanism::setState(const double *state, const double *stateDot) {
 //////////////////////////////////////////////////////////////////////
 int mechanism::getState(vector &state) {
   if (state.size() != stateSize * 2) state.resize(stateSize * 2);
-  return getState(&state(0), &state(stateSize));
+  return getState(state.elem(), state.addr(stateSize));
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -2763,7 +2763,7 @@ int mechanism::setState(const vector &state) {
     logPrintf("  (size = %d; should be %d\n", state.size(), stateSize * 2);
     return 0;
   }
-  return setState(&state(0), &state(stateSize));
+  return setState(state.elem(), state.addr(stateSize));
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -2810,8 +2810,7 @@ int mechanism::updateMechFromSystemVel(void) {
 
   for (i = 0; i < numJoints(); i++) {
     joint *jt = getJoint(i);
-    bcopy(&systemVel->elem(offset + start), jt->vel.elem(),
-          jt->dim() * sizeof(double));
+    std::copy_n(systemVel->addr(offset + start), jt->dim(), jt->vel.elem());
     start += jt->dim();
   }
 
@@ -2864,7 +2863,7 @@ int mechanism::updateSystemVelFromMech(void) {
 
   for (i = 0; i < numJoints(); i++) {
     joint *jt = getJoint(i);
-    bcopy(jt->vel.elem(), &systemVel->elem(offset + start),
+    bcopy(jt->vel.elem(), systemVel->addr(offset + start),
           jt->dim() * sizeof(double));
     start += jt->dim();
   }
@@ -2956,10 +2955,10 @@ int mechanism::copyStateDot(double *state, double *stateDot,
       stateDot[stateSize + 6] = 0;
 
       // copy qdot
-      stateDot[3] = qdot.r;
-      stateDot[4] = qdot.i;
-      stateDot[5] = qdot.j;
-      stateDot[6] = qdot.k;
+      stateDot[3] = qdot.w();
+      stateDot[4] = qdot.x();
+      stateDot[5] = qdot.y();
+      stateDot[6] = qdot.z();
 
       start = 7;
       velStart = 6;  // only 6 numbers for velocity; 7 for position
@@ -2967,16 +2966,16 @@ int mechanism::copyStateDot(double *state, double *stateDot,
 
   // copy velocity and acceleration from system
   if (parent) {
-    bcopy(&systemAcc->elem(offset + velStart), stateDot + stateSize + start,
-          (numDOFs - velStart) * sizeof(double));
-    bcopy(&parent->systemVel->elem(offset + velStart), stateDot + start,
-          (numDOFs - velStart) * sizeof(double));
+    std::copy_n(systemAcc->addr(offset + velStart), numDOFs - velStart,
+                stateDot + stateSize + start);
+    std::copy_n(parent->systemVel->addr(offset + velStart), numDOFs - velStart,
+                stateDot + start);
   } else {
     // FIXME - is this needed?
-    bcopy(&systemAcc->elem(offset + velStart), stateDot + stateSize + start,
-          (numDOFs - velStart) * sizeof(double));
-    bcopy(&systemVel->elem(offset + velStart), stateDot + start,
-          (numDOFs - velStart) * sizeof(double));
+    std::copy_n(systemAcc->addr(offset + velStart), numDOFs - velStart,
+                stateDot + stateSize + start);
+    std::copy_n(systemVel->addr(offset + velStart), numDOFs - velStart,
+                stateDot + start);
   }
 
   if (appliedImpulse) {

@@ -480,7 +480,7 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
     lastDt = smallDt * 2;
 
     useOldDeriv = 0;
-    ds->getState(&(*origState)(0));
+    ds->getState(origState->elem());
 
     if (verboseLevel >= SO_INFO) {
       logPrintf("adaptiveStep: t = %.6f  smallDt = %.6f  checkTimers = %d\n",

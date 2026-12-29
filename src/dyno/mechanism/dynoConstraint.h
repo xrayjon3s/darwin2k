@@ -263,7 +263,7 @@ class constraint : public dynoObject {
   inline virtual int saveState(const vector &f) {
     prevF.resize(dim());
     if (findex >= 0) {
-      prevF.set(&f.elem(findex));
+      prevF.set(f.addr(findex));
     }
     return 1;
   }

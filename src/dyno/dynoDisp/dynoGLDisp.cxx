@@ -186,14 +186,14 @@ void dynoGLDisplay::setUpScene(void) {
   glGetDoublev(GL_MODELVIEW_MATRIX, tempMat);
   matrix mview(4, 4, tempMat);
 
-  mview.transpose();
+  mview.transposeInPlace();
 
   quaternion q(mview);
 
-  ball.qNow.x = q.i;
-  ball.qNow.y = q.j;
-  ball.qNow.z = q.k;
-  ball.qNow.w = q.r;
+  ball.qNow.x = q.x();
+  ball.qNow.y = q.y();
+  ball.qNow.z = q.z();
+  ball.qNow.w = q.w();
   ball.qDown = ball.qNow;
   Ball_Update(&ball, -1);
 }
@@ -523,15 +523,15 @@ static void makeMPolyDisplay(mpoly *mp, int verboseLevel = SO_WARNINGS) {
     glBegin(GL_POLYGON);
     if (!f->narr) {
       // use face normal for all points
-      glNormal3dv(f->n.v);
+      glNormal3dv(f->n.data());
     }
     for (k = 0; k < f->npts; k++) {
       triple &pt = mp->pts[f->indices[k]];
       if (f->narr) {
         // supply normals for each vertex
-        glNormal3dv(f->narr[k].v);
+        glNormal3dv(f->narr[k].data());
       }
-      glVertex3dv(pt.v);
+      glVertex3dv(pt.data());
       if (verboseLevel >= SO_DEBUG) PRINT_TRIPLE(pt);
     }
     glEnd();
@@ -568,9 +568,9 @@ int linkGLDisplay::makeDisplay(enum dynoGLDisplay::axesDisplayType showAxes,
   glEndList();
 
   centerOffset = tmatrix::identity;
-  centerOffset.m[12] = -b->com(0);
-  centerOffset.m[13] = -b->com(1);
-  centerOffset.m[14] = -b->com(2);
+  centerOffset(3, 0) = -b->com(0);
+  centerOffset(3, 1) = -b->com(1);
+  centerOffset(3, 2) = -b->com(2);
 
   return 1;
 }
@@ -594,12 +594,12 @@ int linkGLDisplay::updateAndDraw(void) {
   glPushMatrix();
   xform = tmatrix::identity;
   xform = b->Q;
-  xform.m[3] = b->x(0);
-  xform.m[7] = b->x(1);
-  xform.m[11] = b->x(2);
+  xform(0, 3) = b->x(0);
+  xform(1, 3) = b->x(1);
+  xform(2, 3) = b->x(2);
   xform = transpose(xform);
-  glMultMatrixd(&xform.m[0]);
-  glMultMatrixd(&centerOffset.m[0]);
+  glMultMatrixd(xform.data());
+  glMultMatrixd(centerOffset.data());
   glCallList(listID);
   glPopMatrix();
 

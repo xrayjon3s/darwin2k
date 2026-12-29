@@ -649,6 +649,6 @@ void linkForceContext::computeDeflection(double d1, double d2, double Iy,
 
 #ifdef DEBUG
   logPrintf("trans: %g %g %g\n", trans(0), trans(1), trans(2));
-  logPrintf(" rot: %g %g %g %g\n", rot.r, rot.i, rot.j, rot.k);
+  logPrintf(" rot: %g %g %g %g\n", rot.w(), rot.x(), rot.y(), rot.z());
 #endif
 }

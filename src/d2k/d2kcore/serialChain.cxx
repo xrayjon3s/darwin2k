@@ -609,7 +609,7 @@ int serialChain::computeEndpointDeflections(double &dist, double &ang) {
   }
 
   dist = abs(trans);
-  ang = 2 * acos(rot.r);
+  ang = 2 * acos(rot.w());
 
   if (!retval) {
     logError("serialChain::computeEndpointDeflections");

@@ -130,13 +130,13 @@ void growRapidModelFromPoly(RAPID_model *m, polyhedronFace *poly,
 #endif
 
     if (iTris) {
-      m->AddTri(t1->v, t2->v, t3->v, isize(*iTris));
+      m->AddTri(t1->data(), t2->data(), t3->data(), isize(*iTris));
       iTri *it = new iTri(*t1, *t2, *t3);
       it->id = isize(*iTris);
       it->cdo = o;
       iTris->push_back(it);
     } else {
-      m->AddTri(t1->v, t2->v, t3->v, currentTriId++);
+      m->AddTri(t1->data(), t2->data(), t3->data(), currentTriId++);
     }
 
     i1 = i2;
@@ -154,12 +154,12 @@ void growRapidModelFromPoly(RAPID_model *m, polyhedronFace *poly,
 #endif
 
     if (iTris) {
-      m->AddTri(t1->v, t2->v, t3->v, isize(*iTris));
+      m->AddTri(t1->data(), t2->data(), t3->data(), isize(*iTris));
       iTri *it = new iTri(*t1, *t2, *t3);
       it->id = isize(*iTris);
       iTris->push_back(it);
     } else {
-      m->AddTri(t1->v, t2->v, t3->v, currentTriId++);
+      m->AddTri(t1->data(), t2->data(), t3->data(), currentTriId++);
     }
 
     i1 = i3;

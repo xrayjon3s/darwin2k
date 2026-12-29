@@ -51,6 +51,10 @@
 #define INCmatrix_h
 
 #include <stdio.h>
+
+#include <Eigen/Dense>
+#include <type_traits>
+
 #ifdef D2K_INTERNAL
 #include <log.h>
 #include <systemIncs.h>
@@ -59,314 +63,246 @@
 #include <darwin2k/systemIncs.h>
 #endif
 
-// FINISH - doc++ bug somewhere
-
 //######################################################################
 /** @name matrix.h
- * @memo Matrix, vector, triple, and quaternion routines.
- * @doc This header file contains class declarations and inline functions
- * for matrix, vector, triple, and quaternion classes.
- * <br>
- * matrix::inverse
- * code was taken from Andrew Wilmott's (ajw@cs.cmu.edu)
- * SVL library.  See the
- * <a href="http://www.cs.cmu.edu/afs/cs/user/ajw/www/software/index.html">
- * SVL homepage</a> for more information.
+ * @memo Matrix, vector, triple, and quaternion classes.
+ * @doc The classes in this file are Eigen matrices and quaternions with some
+ * additional constructors, functions, and operators, so that everything in
+ * Eigen's documentation (https://eigen.tuxfamily.org) applies to them, with
+ * these differences:
+ * <ul>
+ * <li> a*b is the dot product of two vectors or triples, and a^b is their
+ * cross product.  Note that ^ has a lower precedence than + and -.
+ * <li> matrices are stored in row-major form.
+ * <li> triples are initialized to zero, quaternions and tmatrices to the
+ * identity.  The elements of the other types are not initialized unless they
+ * have a fixed size.
+ * <li> size(), nrows(), and ncols() return an int.
+ * </ul>
+ * The operators defined here return objects, not Eigen's expressions; for long
+ * expressions of large matrices, use Eigen's functions with noalias().
  */
 //######################################################################
 
 //@{
 class tmatrix;
 class quaternion;
-class vector;
 class triple;
-class matrix;
+template <int N>
+class basicVector;
+template <int Rows, int Cols>
+class basicMatrix;
 
-#define VECTOR_SPACE 6
+/// vector of arbitrary length
+using vector = basicVector<Eigen::Dynamic>;
+/// spatial vector
+using vector6 = basicVector<6>;
+
+/// matrix of arbitrary size
+using matrix = basicMatrix<Eigen::Dynamic, Eigen::Dynamic>;
+/// matrix for rotations and moments of inertia
+using matrix3 = basicMatrix<3, 3>;
+/// matrix for spatial vectors
+using matrix6 = basicMatrix<6, 6>;
+
 #define MATRIX_TOL 1e-9
-#define MATRIX_SPACE 16
-#define USE_MATRIX_CHECKS 0
+
+/// allows a function template only for numbers
+#define D2K_FOR_SCALAR(S) \
+  typename S, std::enable_if_t<std::is_arithmetic<S>::value, int> = 0
 
 /** class for representing cartesian 3-space positions and directions.
  */
-class triple {
+class triple : public Eigen::Vector3d {
  public:
-  /// x, y, and z components
-  double v[3];
+  typedef Eigen::Vector3d Base;
 
-  /// constructor
-  triple(void);
-
-  /// constructor for zero triples (e.g. [0, 0, 0]).  The argument must be 0.
-  triple(int zero);
+  /// constructor for zero triples
+  triple(void) : Base(Base::Zero()) {}
 
   /// constructor for zero triples (e.g. [0, 0, 0]).  The argument must be 0.
-  triple(double zero);
+  triple(int zero) : triple(double(zero)) {}
+
+  /// constructor for zero triples (e.g. [0, 0, 0]).  The argument must be 0.
+  triple(double zero) : Base(Base::Zero()) { checkZero(zero); }
 
   /// constructor
-  triple(double x, double y, double z);
+  triple(double x, double y, double z) : Base(x, y, z) {}
 
-  /// constructor.  v must have 3 elements.
-  triple(const vector &v);
+  /// constructor for vectors, which must have 3 elements or be empty
+  template <int N>
+  triple(const basicVector<N> &v) : Base(Base::Zero()) {
+    if (v.size()) Base::operator=(v);
+  }
 
-  /// constructor.  q.r is ignored
+  /// constructor for Eigen's expressions
+  template <typename Derived>
+  triple(const Eigen::MatrixBase<Derived> &other) : Base(other) {}
+
+  /// constructor.  The scalar component of q is ignored
   triple(const quaternion &q);
 
-  /// normalizes the triple
-  void normalize(void);
+  /// assignment operator.  d must be 0.
+  triple &operator=(double d) {
+    checkZero(d);
+    setZero();
+    return *this;
+  }
+
+  template <typename Derived>
+  triple &operator=(const Eigen::MatrixBase<Derived> &other) {
+    Base::operator=(other);
+    return *this;
+  }
 
   /// negates the triple
-  void negate(void);
+  void negate(void) { *this = -Base(*this); }
 
   /// prints to a file
-  void print(FILE *fp) const;
+  void print(FILE *fp) const {
+    fprintf(fp, "(%f %f %f)", (*this)(0), (*this)(1), (*this)(2));
+  }
 
-  /// @name member overloaded operators
-  //@{
-
-  /// returns the i'th element
-  inline double &operator()(int i) { return v[i]; }
-
-  /// returns the i'th element
-  inline const double &operator()(int i) const { return v[i]; }
-
-  /// assignment operator
-  triple &operator=(const triple &v);
-
-  /// assignment operator.  d must be 0.
-  triple &operator=(double d);
-
-  /// addition operator
-  triple &operator+=(const triple &v);
-
-  /// subtraction operator
-  triple &operator-=(const triple &v);
-
-  /// scalar multiplication
-  triple &operator*=(double d);
-
-  /// scalar division
-  triple &operator/=(double d);
-
-  //@}
-
-  friend double abs(const triple &v);
-  friend double sqr(const triple &v);
-  friend triple normalize(const triple &v);
-  friend double crossz(const triple &t1, const triple &t2);
-  friend triple operator-(const triple &v);
-  friend triple operator+(const triple &v1, const triple &v2);
-  friend triple operator-(const triple &v1, const triple &v2);
-  friend triple operator^(const triple &v1, const triple &v2);
-  friend double operator*(const triple &v1, const triple &v2);
-  friend triple operator*(const triple &v, double d);
-  friend triple operator*(double d, const triple &v);
-  friend triple operator/(const triple &v, double d);
-  friend triple operator*(const matrix &m, const triple &t);
-  friend triple operator*(const triple &t, const matrix &m);
-  friend triple operator*(const tmatrix &m, const triple &t);
-  friend triple &vadd(triple &r, const triple &v1, const triple &v2);
-  friend triple &vsub(triple &r, const triple &v1, const triple &v2);
-  friend triple &vcross(triple &r, const triple &v1, const triple &v2);
-  friend int outerProduct(matrix &result, const triple &v1, const triple &v2);
-  friend triple &vmult(triple &r, const triple &v1, const triple &v2);
-  friend triple &vdiv(triple &r, const triple &v1, const triple &v2);
+ private:
+  static void checkZero(double d) {
+    if (d != 0) {
+      logError("triple::triple(double zero)");
+      logPrintf("  non-zero constant.\n");
+    }
+  }
 };
 
-/** Class for arbitrary-length vectors.  Vectors have a small amount
- * of storage space (determined by the constant VECTOR_SPACE) so that
- * small vectors do not require dynamic memory.
+/** Class for vectors of N elements, or of any number if N is Eigen::Dynamic.
  */
-class vector {
-  friend class matrix;
-  friend class triple;
-
-  double arr[VECTOR_SPACE];
-  int n;
-  int useArr;
-  double *ptr;
-
+template <int N>
+class basicVector : public Eigen::Matrix<double, N, 1> {
  public:
-  /// constructor for zero-length (uninitialized) vectors
-  vector(void);
+  typedef Eigen::Matrix<double, N, 1> Base;
+  static constexpr bool isDynamic = N == Eigen::Dynamic;
 
-  /// constructor for a vector of length n
-  vector(int n);
+  /// constructor for zero-length vectors, or zero vectors of a fixed size
+  basicVector(void) {
+    if (!isDynamic) this->setZero();
+  }
 
-  /// consructor for a vector of length n, with elements given by data
-  vector(int n, const double *data);
+  /// constructor for a vector of length n; its elements are not initialized
+  explicit basicVector(int n) : Base(n) {
+    static_assert(isDynamic, "the size of the vector is fixed");
+  }
 
-  /// constructor for a 3-vector with the given elements
-  vector(const double f[3]);
+  /** consructor for a vector of length n, with elements given by data, or zero
+   * if data is NULL */
+  basicVector(int n, const double *data) : Base(n) {
+    if (data)
+      set(data);
+    else
+      this->setZero();
+  }
 
   /// constructor for a 3-vector equal to t
-  vector(const triple &t);
+  basicVector(const triple &t) : Base(t) {}
 
   /// constructor for a 6-vector representing a spatial vector
-  vector(const triple &r, const triple &l);
+  basicVector(const triple &r, const triple &l) {
+    this->resize(6);
+    setSV(r, l);
+  }
 
-  /// copy constructor
-  vector(const vector &v);
-
-  /// destructor
-  ~vector(void);
+  /// constructor for Eigen's expressions
+  template <typename Derived>
+  basicVector(const Eigen::MatrixBase<Derived> &other) : Base(other) {}
 
   /// returns the size of the vector
-  inline int size(void) const { return n; }
-
-  /// resizes the vector, destroying existing contents
-  void resize(int newsize);
-
-  /// normalizes the vector so that it is unit-length
-  void normalize(void);
+  int size(void) const { return int(Base::size()); }
 
   /// negates the vector
-  void negate(void);
+  void negate(void) { *this = -Base(*this); }
 
   /// sets the vector to the given spatial vector
-  void setSV(const triple &r, const triple &l);
+  void setSV(const triple &r, const triple &l) {
+    this->template head<3>() = r;
+    this->template tail<3>() = l;
+  }
 
   /// gets the spatial vector transpose
-  void getSVTranspose(vector &v);
+  template <int M>
+  void getSVTranspose(basicVector<M> &v) const {
+    v.template head<3>() = this->template tail<3>();
+    v.template tail<3>() = this->template head<3>();
+  }
 
   /// prints the vector to a file
-  void print(FILE *fp) const;
+  void print(FILE *fp) const {
+    fprintf(fp, "(");
+    for (int i = 0; i < size(); i++) fprintf(fp, "%f ", (*this)(i));
+    fprintf(fp, ")");
+  }
 
   /// sets the vector's elements to the values pointed to by d
-  inline void set(const double *d);
+  void set(const double *d) { setSlice(d, 0, size()); }
 
   /// sets v.n elements of the vector to v, starting at element n0
-  inline void setSlice(const vector &v, int n0);
+  template <int M>
+  void setSlice(const basicVector<M> &v, int n0) {
+    this->segment(n0, v.size()) = v;
+  }
 
   /// sets len elements of the vector to v, starting at element n0
-  inline void setSlice(const double *d, int n0, int len);
+  void setSlice(const double *d, int n0, int len) {
+    this->segment(n0, len) = Eigen::Map<const Eigen::VectorXd>(d, len);
+  }
 
   /// copies v.n elements (starting at n0) into v
-  inline void getSlice(int n0, vector &v);
+  template <int M>
+  void getSlice(int n0, basicVector<M> &v) const {
+    v = this->segment(n0, v.size()).eval();
+  }
 
   /// copies len elements (starting at n0) into d
-  inline void getSlice(int n0, int len, double *d);
+  void getSlice(int n0, int len, double *d) const {
+    Eigen::Map<Eigen::VectorXd>(d, len) = this->segment(n0, len);
+  }
 
   /// returns a pointer to the vector's elements
-  inline double *elem(void) { return ptr; }
-
-  /// returns a pointer to the vector's elements
-  inline const double *elem(void) const { return ptr; }
+  double *elem(void) { return this->data(); }
+  const double *elem(void) const { return this->data(); }
 
   /// returns a pointer to the vector's i'th element
-  inline double *addr(int i) { return ptr + i; }
-
-  /// returns a pointer to the vector's elements
-  inline const double *addr(int i) const { return ptr + i; }
+  double *addr(int i) { return this->data() + i; }
+  const double *addr(int i) const { return this->data() + i; }
 
   /// returns a reference to the i'th element
-  inline double &elem(int i) { return ptr[i]; }
-
-  /// returns a reference to the i'th element
-  inline const double &elem(int i) const { return ptr[i]; }
-
-  /// @name member overloaded operators
-  //@{
-
-  /// returns a reference to the i'th element
-  inline double &operator()(int i) { return ptr[i]; }
-
-  /// returns a reference to the i'th element
-  inline const double &operator()(int i) const { return ptr[i]; }
-
-  /// assignment operator
-  vector &operator=(const vector &v);
+  double &elem(int i) { return (*this)(i); }
+  const double &elem(int i) const { return (*this)(i); }
 
   /** assignment operator.  d must be 0, and all entries of the vector
    * are zeroed */
-  vector &operator=(double d);
+  basicVector &operator=(double d) {
+    if (d != 0) {
+      logError("vector::operator=(double d)");
+      logPrintf("  non-zero constant.\n");
+    }
+    this->setZero();
+    return *this;
+  }
 
-  /// addition operator
-  vector &operator+=(const vector &v);
-
-  /// subtraction operator
-  vector &operator-=(const vector &v);
-
-  /// multiplication operator
-  vector &operator*=(double d);
-
-  /// division operator
-  vector &operator/=(double d);
-  //@}
-
-  /// @name Friend functions and overloaded operators
-  //@{
-
-  /// returns the magnitude of the vector
-  friend double abs(const vector &v);
-
-  /// returns the square of the vector's magnitude
-  friend double sqr(const vector &v);
-
-  /// returns v/abs(v)
-  friend vector normalize(const vector &v);
-
-  /// negation operator
-  friend vector operator-(const vector &v);
-
-  /// addition operator
-  friend vector operator+(const vector &v1, const vector &v2);
-
-  /// scalar division operator
-  inline friend vector operator/(const vector &v, double d);
-
-  /// subtraction operator
-  friend vector operator-(const vector &v1, const vector &v2);
-
-  /// vector cross product, assuming v1 and v2 are 3-vectors
-  friend triple operator^(const vector &v1, const vector &v2);
-
-  /// scalar multiplication
-  friend vector operator*(const vector &v, double d);
-
-  /// scalar multiplication
-  friend vector operator*(double d, const vector &v);
-
-  /// dot product
-  friend double operator*(const vector &v1, const vector &v2);
-
-  /** matrix-vector multiplication (i.e. m*v).  m must have number of columns
-   * equal to the number of elements in v. */
-  friend vector operator*(const matrix &m, const vector &v);
-
-  /** vector-matrix multiplication (i.e. transpose(v)*m).  m must have
-   * number of columns equal to the number of elements in v. */
-  friend vector operator*(const vector &v, const matrix &m);
-
-  /// vector addition
-  friend vector &vadd(vector &r, const vector &v1, const vector &v2);
-
-  /// vector subtraction
-  friend vector &vsub(vector &r, const vector &v1, const vector &v2);
-
-  /// cross-product, assuming v1 and v2 are of size 3
-  friend triple &vcross(triple &r, const vector &v1, const vector &v2);
-
-  /// element multiplication (i.e. r(i) = v1(i)*v2(i)
-  friend vector &vmult(vector &r, const vector &v1, const vector &v2);
-
-  /// element division (i.e. r(i) = v1(i)*v2(i)
-  friend vector &vdiv(vector &r, const vector &v1, const vector &v2);
-
-  /// vector outer product (i.e. result = v1*transpose(v2))
-  friend int outerProduct(matrix &result, const vector &v1, const vector &v2);
-  //@}
+  template <typename Derived>
+  basicVector &operator=(const Eigen::MatrixBase<Derived> &other) {
+    Base::operator=(other);
+    return *this;
+  }
 };
 
 /** Quaternion class.  If you're not familiar with quaternions, their
  * key properties are: <ul>
  * <li> They're basically the 4-dimensional equivalent of complex
  * numbers
- * <li> They consist of a scalar component 'r' and three vector components
- * 'i', 'j', and 'k'.
+ * <li> They consist of a scalar component w() and three vector components
+ * x(), y(), and z().  The constructor and the functions here take them in
+ * this order, but note that coeffs() has w() at the end.
  * <li> They're very handy for representing orientations (or, equivalently,
  * rotations)
- * <li> Quaternions should be normalized (i.e. r*r + i*i + j*j + k*k = 1)
+ * <li> Quaternions should be normalized (i.e. abs(q) = 1)
  * if you want them to represent rotations <em>correctly</em>.
  * </ul>
  * Quaternions can be manually initialized or they can be typecast from
@@ -389,253 +325,241 @@ class vector {
  * Note that it's a good idea to include the parentheses to ensure that
  * the complement is computed correctly.
  */
-class quaternion {
+class quaternion : public Eigen::Quaterniond {
  public:
-  /// scalar component
-  double r;
-
-  /// 1st vector component
-  double i;
-
-  /// 2nd vector component
-  double j;
-
-  /// 3rd vector component
-  double k;
+  typedef Eigen::Quaterniond Base;
 
   /** constructs a quaternion equal to (1, 0, 0, 0), which represents
    * a zero rotation */
-  inline quaternion(void) {
-    r = 1;
-    i = j = k = 0;
-  }
+  quaternion(void) : Base(1, 0, 0, 0) {}
 
   /** constructs a quaternion equal to (1, 0, 0, 0), which represents
    * a zero rotation */
-  quaternion(int zero);
+  quaternion(int zero) : quaternion() { checkZero(zero); }
+
+  quaternion(const Base &q) : Base(q) {}
 
   /** constructs a quaternion corresponding to a rotation matrix.
    * NOTE: m must be 3x3 or 4x4 (in which case only the upper-left 3x3
    * block is used), and must represent a valid rotation.
    */
-  quaternion(const matrix &m);
+  template <int R, int C>
+  quaternion(const basicMatrix<R, C> &m);
+
   /// constructs a quaternion corresponding to t's rotation component.
   quaternion(const tmatrix &m);
 
   /// constructs a quaternion
-  inline quaternion(double d, const triple &t) {
-    r = d;
-    i = t(0);
-    j = t(1);
-    k = t(2);
-  }
+  quaternion(double w, const triple &t) : Base(w, t(0), t(1), t(2)) {}
 
   /// constructs a quaternion with the supplied components
-  inline quaternion(double R, double I, double J, double K) {
-    r = R;
-    i = I;
-    j = J;
-    k = K;
+  quaternion(double w, double x, double y, double z) : Base(w, x, y, z) {}
+
+  /// sets the quaternion to the zero rotation
+  quaternion &operator=(int zero) {
+    checkZero(zero);
+    setIdentity();
+    return *this;
   }
 
-  /// normalizes the quaternion
-  void normalize(void);
-
-  /// @name member overloaded operators
-  //@{
-  /// sets the quaternion to the zero rotation
-  quaternion &operator=(int zero);
-
-  /** sets q to the rotation represented by m.  m must be 3x3 or 4x4
-   * (in which case only the upper 3x3 block is used) and must represent
-   * a valid rotation. */
-  quaternion &operator=(const matrix &m);
-
-  /// sets q to the rotation component of m
-  quaternion &operator=(const tmatrix &m);
-
-  /// assignment operator
-  quaternion &operator=(const quaternion &q);
-
   /// scalar multiplication
-  quaternion &operator*=(double d);
+  quaternion &operator*=(double d) {
+    coeffs() *= d;
+    return *this;
+  }
 
   /// scalar division
-  quaternion &operator/=(double d);
+  quaternion &operator/=(double d) {
+    coeffs() /= d;
+    return *this;
+  }
 
-  /// returns the negatino of the quaternion
-  quaternion operator-(void) const;
+  /// returns the negation of the quaternion
+  quaternion operator-(void) const { return Base(-coeffs()); }
 
-  /// returns the complement of the quaternion
-  quaternion operator~(void) const;
-  //@}
+  /// returns the complement of the normalized quaternion
+  quaternion operator~(void) const { return normalized().conjugate(); }
 
-  friend quaternion normalize(const quaternion &q);
-  friend quaternion operator+(const quaternion &q1, const quaternion &q2);
-  friend quaternion operator-(const quaternion &q1, const quaternion &q2);
-  friend quaternion operator*(const quaternion &q1, const quaternion &q2);
-  friend quaternion operator*(const quaternion &q, const triple &t);
-  friend quaternion operator*(const triple &t, const quaternion &q);
-  friend quaternion operator*(const quaternion &q, double d);
-  friend quaternion operator*(double d, const quaternion &q);
-  friend quaternion operator/(const quaternion &q, double d);
-  friend double abs(const quaternion &q);
-  friend double sqr(const quaternion &q);
+ private:
+  static void checkZero(int zero) {
+    if (zero != 0) {
+      logError("quaternion::quaternion(int zero)");
+      logPrintf("  constant must be zero (is %d)\n", zero);
+    }
+  }
+
+  void setRotation(const Eigen::Matrix3d &m);
 };
 
-/** generic matrix class.  Matrix elements are stored in row-major form
+/** Class for matrices with a fixed or variable (Eigen::Dynamic) number of
+ * rows and columns.  Matrix elements are stored in row-major form
  * (i.e. the first element in a matrix's array is for (row=0, col=0), the
- * second element in the array is for (row=0, col=1), and so on.  Each
- * matrix has a small amount of storage (determined by the constant
- * MATRIX_SPACE) so that small matrices do not require calls to new and
- * delete.  Larger matrices allocate and deallocate dynamic memory.
+ * second element in the array is for (row=0, col=1), and so on.
  */
-class matrix {
-  friend class tmatrix;
-  friend class triple;
-  friend class vector;
-  friend class quaternion;
-
-  double arr[MATRIX_SPACE];
-  int nr, nc;
-  int useArr;
-  double *ptr;
-
+template <int Rows, int Cols>
+class basicMatrix : public Eigen::Matrix<double, Rows, Cols, Eigen::RowMajor> {
  public:
-  /// constructs an uninitialized matrix
-  matrix(void);
+  typedef Eigen::Matrix<double, Rows, Cols, Eigen::RowMajor> Base;
+  static constexpr bool isDynamic =
+      Rows == Eigen::Dynamic || Cols == Eigen::Dynamic;
 
-  /// constructs an NxN matrix but does not initialize its elements
-  matrix(int N);
+  /// constructs an empty matrix, or a zero matrix of a fixed size
+  basicMatrix(void) {
+    if (!isDynamic) this->setZero();
+  }
 
   /// constructs an Nr x Nc matrix and sets the elements to 0 if clear is 1
-  matrix(int Nr, int Nc, int clear = 1);
+  basicMatrix(int Nr, int Nc, int clear = 1) : Base(Nr, Nc) {
+    if (clear) this->setZero();
+  }
 
   /** constructs an Nr x Nc matrix and sets its elements to the values
    * pointed to by data.  Data must hold Nr x Nc elements in row-major
    * form.
    */
-  matrix(int Nr, int Nc, const double *data);
-  /// copy constructor
-  matrix(const matrix &other);
+  basicMatrix(int Nr, int Nc, const double *data)
+      : Base(Eigen::Map<const Base>(data, Nr, Nc)) {}
 
-  /// copy constructor
-  matrix(const tmatrix &tm);
+  /// constructor for Eigen's expressions
+  template <typename Derived>
+  basicMatrix(const Eigen::MatrixBase<Derived> &other) : Base(other) {}
 
   /** constructor for a 3x3 matrix corresponding to the rotation represented
    * by q.
    */
-  matrix(const quaternion &q);
-
-  /// destructor
-  ~matrix(void);
+  basicMatrix(const quaternion &q) : Base(q.normalized().toRotationMatrix()) {}
 
   /// returns an N x N identity matrix
-  static matrix identity(int N);
+  static basicMatrix identity(int N) { return Base::Identity(N, N); }
 
   /// returns the number of rows in the matrix
-  inline int nrows(void) const { return nr; }
+  int nrows(void) const { return int(this->rows()); }
 
   /// returns the number of columns in the matrix
-  inline int ncols(void) const { return nc; }
+  int ncols(void) const { return int(this->cols()); }
 
   /// returns a reference to element (r, c)
-  inline double &operator()(int r, int c) { return ptr[r * nc + c]; }
-
-  /// returns a reference to element (r, c)
-  inline double &elem(int r, int c) { return ptr[r * nc + c]; }
+  double &elem(int r, int c) { return (*this)(r, c); }
+  double elem(int r, int c) const { return (*this)(r, c); }
 
   /// returns a reference to i'th element
-  inline double &elem(int i) { return ptr[i]; }
+  double &elem(int i) { return this->data()[i]; }
+  double elem(int i) const { return this->data()[i]; }
 
-  /** returns a pointer to the matrix's storage space.  Note that this
-   * space may either be part of the matrix's internal space, or may
-   * be dynamically allocated. */
-  inline double *elem(void) { return ptr; }
+  /// returns a pointer to the matrix's elements
+  double *elem(void) { return this->data(); }
+  const double *elem(void) const { return this->data(); }
 
   /// returns a pointer to the element at (r, c)
-  inline double *addr(int r, int c) { return ptr + r * nc + c; }
+  double *addr(int r, int c) { return this->data() + r * ncols() + c; }
+  const double *addr(int r, int c) const {
+    return this->data() + r * ncols() + c;
+  }
 
   /// returns a pointer to the first element in the indicated row
-  inline double *rowAddr(int row) { return ptr + nc * row; }
-
-  inline const double &operator()(int r, int c) const {
-    return ptr[r * nc + c];
-  }
-  inline double elem(int r, int c) const { return ptr[r * nc + c]; }
-  inline double elem(int i) const { return ptr[i]; }
-  inline const double *elem(void) const { return ptr; }
-  inline const double *addr(int r, int c) const { return ptr + r * nc + c; }
-  inline const double *rowAddr(int row) const { return ptr + nc * row; }
+  double *rowAddr(int row) { return addr(row, 0); }
+  const double *rowAddr(int row) const { return addr(row, 0); }
 
   /// returns non-zero if the matrix is square, 0 if not
-  inline int isSquare(void) const { return nr == nc; }
-
-  /** resizes a matrix.  if the current size is not equal to the new
-   * size, then the contents of the matrix will likely be lost.
-   */
-  void resize(int newRows, int newCols);
+  int isSquare(void) const { return this->rows() == this->cols(); }
 
   /** sets the matrix to the identity matrix, maintaining current dimensions
    * and <em>assuming the matrix is square</em>
    */
-  matrix &makeIdentity(void);
+  basicMatrix &makeIdentity(void) {
+    this->setIdentity();
+    return *this;
+  }
 
   /// prints the matrix to a file
-  void print(FILE *fp) const;
+  void print(FILE *fp) const {
+    for (int row = 0; row < nrows(); row++) {
+      for (int col = 0; col < ncols(); col++) {
+        fprintf(fp, "%7.3f ", (*this)(row, col));
+      }
+      fprintf(fp, "\n");
+    }
+  }
 
   /// @name Row, column, and block operations
   //@{
 
   /// copies the r'th row into data
-  inline void getRow(int r, double *data) const;
+  void getRow(int r, double *data) const {
+    Eigen::Map<Eigen::RowVectorXd>(data, ncols()) = this->row(r);
+  }
 
-  /// copies the r'th row into v; assumes v has sufficient space
-  inline void getRow(int r, vector &v) const;
+  /// copies the r'th row into v
+  template <int N>
+  void getRow(int r, basicVector<N> &v) const {
+    v = this->row(r).transpose();
+  }
 
   /// copies the c'th col into data
-  inline void getCol(int c, double *data) const;
+  void getCol(int c, double *data) const {
+    Eigen::Map<Eigen::VectorXd>(data, nrows()) = this->col(c);
+  }
 
-  /// copies the c'th col into v; assumes v has sufficient space
-  inline void getCol(int c, vector &v) const;
+  /// copies the c'th col into v
+  template <int N>
+  void getCol(int c, basicVector<N> &v) const {
+    v = this->col(c);
+  }
 
   /// sets the r'th row to the elements pointed to by data
-  inline void setRow(int r, const double *data);
+  void setRow(int r, const double *data) { setSubRow(r, 0, ncols(), data); }
 
   /// sets the r'th row to zero
-  inline void clearRow(int r);
+  void clearRow(int r) { this->row(r).setZero(); }
 
   /// sets the c'th column to zero
-  inline void clearColumn(int c);
+  void clearColumn(int c) { this->col(c).setZero(); }
 
   /** Sets part of a row to the supplied values.  'size' entries starting
    * at column 'c0' in row 'r' are set to the values pointed to by 'data'.
    */
-  inline void setSubRow(int r, int c0, int size, const double *data);
+  void setSubRow(int r, int c0, int size, const double *data) {
+    this->row(r).segment(c0, size) =
+        Eigen::Map<const Eigen::RowVectorXd>(data, size);
+  }
 
   /// sets the c'th column to the elements pointed to by data
-  inline void setColumn(int c, const double *data);
+  void setColumn(int c, const double *data) {
+    setSubColumn(c, 0, nrows(), data);
+  }
 
   /** Sets part of a column to the supplied values.  'size' entries starting
    * at row 'r0' in column 'c' are set to the values pointed to by 'data'.
    */
-  inline void setSubColumn(int c, int r0, int size, const double *data);
+  void setSubColumn(int c, int r0, int size, const double *data) {
+    this->col(c).segment(r0, size) =
+        Eigen::Map<const Eigen::VectorXd>(data, size);
+  }
 
   /// sets the sub-block starting at (r, c) to subM
-  void setBlock(const matrix &subM, int r, int c);
+  template <typename Derived>
+  void setBlock(const Eigen::MatrixBase<Derived> &subM, int r, int c) {
+    this->block(r, c, subM.rows(), subM.cols()) = subM;
+  }
 
   /** copies the block ([mr0..mr1], [mc0..mc1]) of M into this matrix,
    * starting at (destr, destc).
    */
-  void copyBlock(const matrix &M, int destr, int destc, int mr0, int mc0,
-                 int mr1, int mc1);
+  template <typename Derived>
+  void copyBlock(const Eigen::MatrixBase<Derived> &M, int destr, int destc,
+                 int mr0, int mc0, int mr1, int mc1) {
+    const int nr = mr1 - mr0 + 1, nc = mc1 - mc0 + 1;
+    this->block(destr, destc, nr, nc) = M.block(mr0, mc0, nr, nc);
+  }
 
   /// sets an nr by nc block (starting at (r, c)) to zero
-  void clearBlock(int r, int c, int nr, int nc);
+  void clearBlock(int r, int c, int nr, int nc) {
+    this->block(r, c, nr, nc).setZero();
+  }
   //@}
 
   /** composes a 3x3 rotation matrix.  The matrix is equivalent to
-   * the product of three rotation matrices: rotZ(rz)*rotX(rx)*rotY(ry)
+   * the product of three rotation matrices: rotZ(rz)*rotY(ry)*rotX(rx)
    * where rotZ(rz) indicates a rotation about z by rz.
    */
   int compose(double rx, double ry, double rz);
@@ -643,1236 +567,633 @@ class matrix {
   /** decomposes a 3x3 rotation matrix into the rotation angles
    * as specified by matrix::compose.  The matrix must be 3x3.
    */
-  int decompose(double &rx, double &ry, double &rz);
-
-  /** transposes the matrix.  Note that if the matrix is not square,
-   * some dynamic is temporarily allocated to use as a workspace.
-   * If you are concerned about performance, use the two-argument
-   * friend function transpose().
-   */
-  void transpose(void);
+  int decompose(double &rx, double &ry, double &rz) const;
 
   /// negates all elements in the matrix
-  void negate(void);
+  void negate(void) { *this = -Base(*this); }
 
   /** sets a matrix to either the zero matrix or the identity matrix.
    *  If zeroOrOne is 0, then the matrix will be zeroed; otherwise, it
    * will be set to the identity matrix <em>assuming the matrix is
    * square</em>.
    */
-  matrix &operator=(int zeroOrOne);
+  basicMatrix &operator=(int zeroOrOne) {
+    if (zeroOrOne)
+      this->setIdentity();
+    else
+      this->setZero();
+    return *this;
+  }
 
-  /// assignment operator
-  matrix &operator=(const matrix &src);
+  template <typename Derived>
+  basicMatrix &operator=(const Eigen::MatrixBase<Derived> &other) {
+    Base::operator=(other);
+    return *this;
+  }
 
-  /** assignment operator.  Creates a 4x4 matrix with elements equal to those
-   * of src
-   */
-  matrix &operator=(const tmatrix &src);
+  /** assignment operator.  Copies the rotation of src if the matrix is 3x3,
+   * and otherwise all of it. */
+  basicMatrix &operator=(const tmatrix &src);
+
   /** assignment operator.  Creates a 3x3 matrix corresponding to the
    * rotation represented by q.
    */
-  matrix &operator=(const quaternion &q);
+  basicMatrix &operator=(const quaternion &q) {
+    Base::operator=(q.normalized().toRotationMatrix());
+    return *this;
+  }
 
-  /// scalar multiplication operator
-  matrix &operator*=(double d);
-
-  /// scalar division operator
-  matrix &operator/=(double d);
+  using Base::operator*=;
 
   /// matrix multiplication operator; computes (*this)*src
-  matrix &operator*=(const matrix &src);
-
-  /// addition operator
-  matrix &operator+=(const matrix &src);
-
-  /// subtraction operator
-  matrix &operator-=(const matrix &src);
-
-  /// @name Friend functions and operators
-  //@{
-  /// puts the transpose of src into dest, and returns a reference to dest
-  friend matrix &transpose(matrix &dest, const matrix &src);
-
-  /** returns the transpose of src.  Note that this may cause a lot of
-   * dynamic and/or stack space to be allocated and deallocated; if you
-   * are worried about performance, use the two-argument transpose()
-   * function.
-   */
-  friend matrix transpose(const matrix &src);
-
-  friend int eliminateUnusedDims(matrix &dest, const matrix &src,
-                                 const int *unused, int &numUnused);
-
-  friend int restoreUnusedDims(matrix &dest, const matrix &src,
-                               const int *unused);
-
-  /// addition operator
-  friend matrix operator+(matrix &m1, matrix &m2);
-
-  /// subtraction operator
-  friend matrix operator-(matrix &m1, matrix &m2);
-
-  /// scalar multiplication operator
-  friend matrix operator*(const matrix &m, double d);
-
-  /// scalar multiplication operator
-  friend matrix operator*(double d, const matrix &m);
-
-  /** matrix-vector multiplication (i.e. m*v).  m must have number of columns
-   * equal to the number of elements in v. */
-  friend vector operator*(const matrix &m, const vector &v);
-
-  /** vector-matrix multiplication (i.e. transpose(v)*m).  m must have
-   * number of columns equal to the number of elements in v. */
-  friend vector operator*(const vector &v, const matrix &m);
-
-  /// matrix-triple multiplication (i.e. m*t).  m must be 3x3.
-  friend triple operator*(const matrix &m, const triple &t);
-
-  /// triple-matrix multiplication (i.e. transpose(t)*m).  m must be 3x3.
-  friend triple operator*(const triple &t, const matrix &m);
-
-  /** equality operator.  Returns 1 if corresponding elements in a and b
-   * differ by no more than MATRIX_TOL. */
-  friend int operator==(const matrix &a, const matrix &b);
-
-  /** inequality operator.  Returns 1 if corresponding elements in a and b
-   * differ by more than MATRIX_TOL. */
-  friend int operator!=(const matrix &a, const matrix &b) { return !(a == b); }
-
-  /** matrix multiplication operator.  Note that this returns a temporary
-   * matrix, so if you're worried about performance then you should use
-   * mmult() instead. */
-  friend matrix operator*(const matrix &m1, const matrix &m2);
-
-  /// computes result = a*b
-  friend int mmult(matrix &result, const matrix &a, const matrix &b);
-
-  /** computes result = a*b, treating the rows of a and columns of b
-   * indicated by ignoredRows and ignoredColumns, respectively, as 0.
-   */
-  friend int mmult(matrix &result, const matrix &a, const matrix &b,
-                   int *ignoredR, int *ignoredC);
-
-  /// computes result = A*transpose(B)
-  friend int mmultTranspose(matrix &result, const matrix &A, const matrix &B);
-
-  /// multiplies M by the diagonal matrix represented by D
-  friend int diagMatrixMult(matrix &M, const vector &D);
-
-  /// computes the outer product of v1 and v2 (i.e. v1*transpose(v2))
-  friend int outerProduct(matrix &result, const vector &v1, const vector &v2);
-
-  /// computes the outer product of v1 and v2 (i.e. v1*transpose(v2))
-  friend int outerProduct(matrix &result, const triple &v1, const triple &v2);
-
-  /** Computes the inverse of a matrix.
-   * inverse() code adapted from Andrew Wilmott's (ajw@cs.cmu.edu)
-   * SVL library
-   * http://www.cs.cmu.edu/afs/cs/user/ajw/www/software/index.html#VL
-   */
-  friend int inverse(matrix &result, const matrix &m, const int *unused,
-                     double *det, double singTol);
-  //@}
+  template <int R, int C>
+  basicMatrix &operator*=(const basicMatrix<R, C> &src) {
+    *this = (static_cast<const Base &>(*this) *
+             static_cast<const typename basicMatrix<R, C>::Base &>(src))
+                .eval();
+    return *this;
+  }
 };
 
-matrix &transpose(matrix &dest, const matrix &src);
-matrix transpose(const matrix &src);
-int inverse(matrix &result, const matrix &m, const int *unused = NULL,
-            double *det = NULL, double singTol = MATRIX_TOL);
-
-/**
- * The tmatrix is a representation of a subset of 4x4 homogeneous
- * transformation matrices.  Currently, only rotation and translation
- * transformations are supported.  Scaling and skewing are not allowed
- * because of difficulties they pose to the operations of inversion and
- * decomposition.  It is also anticipated that they will not be of
- * tremendous utility in this application.  It is possible to construct
- * scaling and skewing matrices using the array constructors, but the
- * invert() and decompose() functions will not work properly.  This is
- * discouraged.
+/** Class for homogenous transformations.  tmatrix is a 4x4 matrix with
+ * some convenience functions for constructing transformation matrices.
  */
-
-class tmatrix {
+class tmatrix : public Eigen::Matrix<double, 4, 4, Eigen::RowMajor> {
  public:
-  /// the tmatrix's elements, stored in row-major format
-  double m[16];
+  typedef Eigen::Matrix<double, 4, 4, Eigen::RowMajor> Base;
 
-  /// enumerated type used for indicating an axis
+  /// an enum to describe cartesian axes
   enum axis { x, y, z };
 
-  /// enumerated type used for indicating a transformation type
+  /// an enum to describe transformations
   enum transformation { translate, rpy };
 
-  /// the identity tmatrix
+  /// the identity transform
   static tmatrix identity;
 
-  /// constructor for an identity tmatrix
-  tmatrix(void);
+  /// constructs the identity transform
+  tmatrix(void) : Base(Base::Identity()) {}
 
-  /// constructor for a tmatrix with the supplied elements
-  tmatrix(const double d[16]);
+  /// constructs a tmatrix from an array of 16 elements in row-major order
+  explicit tmatrix(const double d[16]) : Base(Eigen::Map<const Base>(d)) {}
 
-  /// constructor for a tmatrix with the supplied elements
-  tmatrix(const float f[16]);
+  /// constructs a tmatrix from an array of 16 elements in row-major order
+  explicit tmatrix(const float f[16]) { set(f); }
 
-  /** constructor for a tmatrix representing a rotation of 'd' radians about
-   * the indicated axis. */
+  /// constructor for Eigen's expressions
+  template <typename Derived>
+  tmatrix(const Eigen::MatrixBase<Derived> &other) : Base(other) {}
+
+  /// constructs a tmatrix representing a rotation by d about axis a
   tmatrix(axis a, double d);
 
-  /** constructor for a tmatrix corresponding to the rotation represented by
-   * q
-   */
-  tmatrix(const quaternion &q);
+  /// constructs a tmatrix representing the rotation of q
+  tmatrix(const quaternion &q) { *this = q; }
 
-  /** constructor for a tmatrix corresponding to the rotation represented by
-   * 'q', followed by a translation of 't'
-   */
-  tmatrix(const quaternion &q, const triple &t);
+  /// constructs a tmatrix representing the rotation of q and translation by t
+  tmatrix(const quaternion &q, const triple &t) {
+    *this = q;
+    topRightCorner<3, 1>() = t;
+  }
 
-  /** constructor for a tmatrix corresponding to either a rotation or
-   * translation.  if 't' is tmatrix::rpy, a transformation tmatrix is
-   * constructed equivalent to rot(z, d1)*rot(x, d2)*rot(y, d3) where
-   * rot(u, v) specifies a rotation of v radians about the
-   * axis u.  if mode is tmatrix::translate, then a translation tmatrix
-   * with tx = d1, ty = d2, and tz = d3 is constructed.
+  /** constructs a tmatrix representing a translation by (x, y, z), or
+   * rotations by z about the y axis, y about x, and x about z (sic), as in
+   * rotZ(x)*rotY(z)*rotX(y).
    */
   tmatrix(transformation t, double x, double y, double z);
 
-  /** constructor for a tmatrix equivalent to
-   * tmatrix(tmatrix::rpy, roll, pitch, yaw) multiplied by
-   * tmatrix(tmatrix::translate, xtrans, ytrans, ztrans). */
+  /** constructs a tmatrix that rotates by rx about x, then by ry about y, then
+   * by rz about z, and then translates by (xtrans, ytrans, ztrans)
+   */
   tmatrix(double rx, double ry, double rz, double xtrans, double ytrans,
           double ztrans);
 
-  /// sets the tmatrix's elements to the supplied values
-  void set(double d[16]);
-
-  /// sets the tmatrix's elements to the supplied values
-  void set(float f[16]);
-
-  /// returns a reference to the element at (r, c)
-  inline double &operator()(int r, int c) { return m[(r << 2) + c]; }
+  /// sets the elements from an array in row-major order
+  template <typename T>
+  void set(const T d[16]) {
+    typedef Eigen::Matrix<T, 4, 4, Eigen::RowMajor> Source;
+    Base::operator=(Eigen::Map<const Source>(d).template cast<double>());
+  }
 
   /// returns a pointer to the i'th row
-  inline double *operator[](const int i) { return &m[i << 2]; }
+  double *operator[](int i) { return data() + 4 * i; }
+  const double *operator[](int i) const { return data() + 4 * i; }
 
-  /// returns a pointer to the tmatrix's array
-  inline operator double *(void) { return m; }
+  /// returns a pointer to the elements
+  operator double *(void) { return data(); }
+  operator const double *(void) const { return data(); }
 
-  inline const double *operator[](const int i) const { return &m[i << 2]; }
-  inline operator const double *(void) const { return (const double *)m; }
-  inline double operator()(int r, int c) const { return m[(r << 2) + c]; }
+  /// sets m to the inverse; see inverse()
+  void getInverse(tmatrix &m) const { m = inverse(*this); }
 
-  /** computes the inverse of the tmatrix and stores it in m, <em>assuming
-   * the tmatrix is composed purely of rotations and translations</em>
-   */
-  void getInverse(tmatrix &m);
+  /// inverts the transform; see inverse()
+  void invert(void) { *this = inverse(*this); }
 
-  /** inverts the tmatrix, <em>assuming the tmatrix is composed purely of
-   * rotations and translations</em>
-   */
-  void invert(void);
-
-  /** decomposes a 3x3 rotation matrix into the rotation angles
-   * as specified by matrix::compose.  The matrix must be 3x3.
-   */
+  /// computes the angles and translations as specified for the constructor
   void decompose(double &rx, double &ry, double &rz, double &xtrans,
                  double &ytrans, double &ztrans) const;
 
-  /// decomposes the tmatrix into its rotation and translation components
-  void decompose(matrix &r, triple &t);
+  /// decomposes the tmatrix into a rotation matrix and a translation
+  template <int R, int C>
+  void decompose(basicMatrix<R, C> &r, triple &t) const {
+    r = topLeftCorner<3, 3>();
+    t = topRightCorner<3, 1>();
+  }
 
-  /// copies the matrix to the supplied storage
-  void dump(double d[16]) const;
+  /// copies the elements to an array in row-major order
+  template <typename T>
+  void dump(T d[16]) const {
+    typedef Eigen::Matrix<T, 4, 4, Eigen::RowMajor> Target;
+    Eigen::Map<Target> target(d);
+    target = this->template cast<T>();
+  }
 
-  /// copies the matrix elements to the supplied storage
-  void dump(float f[16]) const;
+  /// copies the elements to an array in column-major order, as used by OpenGL
+  template <typename T>
+  void getTranspose(T d[16]) const {
+    typedef Eigen::Matrix<T, 4, 4, Eigen::ColMajor> Target;
+    Eigen::Map<Target> target(d);
+    target = this->template cast<T>();
+  }
 
-  /// prints the matrix to a file in a human-readable format
+  /// prints the matrix to a file
   void print(FILE *fp) const;
 
-  /** prints the matrix to a file in a format readable by read().  <em>NOTE:
-   * some loss of precision may occur!</em> */
+  /// writes the matrix to a file, for read()
   void write(FILE *outfile) const;
 
-  /** reads a matrix from a file in a format produced by write(). <em>NOTE:
-   * some loss of precision may occur!</em> */
+  /// reads the matrix from a file.  Returns 1 on success, 0 on failure
   int read(FILE *infile);
 
-  /// returns the transpose of the tmatrix in d.
-  void getTranspose(double d[16]);
-
-  /// returns the transpose of the tmatrix in d
-  void getTranspose(float f[16]);
-
-  /// returns the inverse of m
+  /** returns the inverse of m, assuming that m only consists of a rotation and
+   * a translation */
   static tmatrix inverse(const tmatrix &m);
 
-  /// returns the determinant of m
-  static double determinant(const tmatrix &m);
+  /// returns the determinant, assuming that the last row is (0, 0, 0, 1)
+  static double determinant(const tmatrix &m) {
+    return m.topLeftCorner<3, 3>().determinant();
+  }
 
-  /// post-multiplies the current tmatrix by m2 (e.g. *this = (*this)*m2;)
-  tmatrix &operator*=(const tmatrix &m2);
+  /// postmultiplies the transform by m2
+  tmatrix &operator*=(const tmatrix &m2) {
+    Base::operator*=(static_cast<const Base &>(m2));
+    return *this;
+  }
 
-  /// assignment operator
-  tmatrix &operator=(const tmatrix &tm);
+  template <typename Derived>
+  tmatrix &operator=(const Eigen::MatrixBase<Derived> &other) {
+    Base::operator=(other);
+    return *this;
+  }
 
-  /** assignment operator.  if m is 3x3, then only the rotation portion
-   * of the tmatrix is copied from m and the translation portion is set
-   * to zero.  m is not checked to ensure that it represents
-   * a valid rigid-body transformation.
-   */
-  tmatrix &operator=(const matrix &m);
+  /// assignment operator; m must be 3x3 (for a rotation) or 4x4
+  template <int R, int C>
+  tmatrix &operator=(const basicMatrix<R, C> &m) {
+    setIdentity();
+    topLeftCorner(m.rows(), m.cols()) = m;
+    return *this;
+  }
 
-  /** assignment operator.  sets the tmatrix's rotation component to the
-   * rotation represented by q, and sets the translation component to 0.
-   */
-  tmatrix &operator=(const quaternion &q);
+  /// sets the transform to the rotation of q, which must be normalized
+  tmatrix &operator=(const quaternion &q) {
+    setIdentity();
+    topLeftCorner<3, 3>() = q.toRotationMatrix();
+    return *this;
+  }
 
-  friend tmatrix operator*(const tmatrix &m1, const tmatrix &m2);
+  /// rotates dir (without the translation)
+  triple transformDirection(const triple &dir) const {
+    return topLeftCorner<3, 3>() * static_cast<const triple::Base &>(dir);
+  }
 
-  inline triple transformDirection(const triple &dir) const;
-  inline void transformDirection(const triple &dir, triple &result) const;
+  /// rotates dir (without the translation)
+  void transformDirection(const triple &dir, triple &result) const {
+    result = transformDirection(dir);
+  }
 };
 
 //######################################################################
 //
-// triple inline functions
+// functions and operators for triples
 //
 //######################################################################
 
-// triple constructors
-// input: none
-// output: returns a triple instance with all coordinates equal to
-//         zero.
-inline triple::triple(void) {
-  v[0] = 0.0;
-  v[1] = 0.0;
-  v[2] = 0.0;
+namespace d2kMath {
+
+/// gives Eigen's type for one of ours, to reach Eigen's operators
+template <typename T>
+const typename T::Base &base(const T &m) {
+  return m;
 }
 
-inline triple::triple(int zero) {
-  if (zero != 0) {
-    logError("triple::triple(int zero)\n");
-    logPrintf("non-zero constant.\n");
-  }
-  v[0] = 0.0;
-  v[1] = 0.0;
-  v[2] = 0.0;
+}  // namespace d2kMath
+
+/// returns the magnitude of a vector or triple
+template <typename Derived>
+double abs(const Eigen::MatrixBase<Derived> &v) {
+  return v.norm();
 }
 
-inline triple::triple(double zero) {
-  if (zero != 0) {
-    logError("triple::triple(double zero)\n");
-    logPrintf("non-zero constant.\n");
-  }
-  v[0] = 0.0;
-  v[1] = 0.0;
-  v[2] = 0.0;
+/// returns the square of the magnitude of a vector or triple
+template <typename Derived>
+double sqr(const Eigen::MatrixBase<Derived> &v) {
+  return v.squaredNorm();
 }
 
-// input: three doubles
-// output: returns a triple with coordinates (xc, yc, zc)
-inline triple::triple(double xc, double yc, double zc) {
-  v[0] = xc;
-  v[1] = yc;
-  v[2] = zc;
-}
-
-inline triple::triple(const vector &V) {
-#if USE_MATRIX_CHECKS
-  if (V.n != 3 && V.n != 0) {
-    logError("triple::triple(const vector &)");
-    logPrintf("bad vector size %d (should be 3 or 0).\n", V.n);
-  }
-#endif
-  if (V.n == 0)
-    bzero(v, 3 * sizeof(double));
-  else
-    bcopy(V.ptr, v, 3 * sizeof(double));
-}
-
-inline triple::triple(const quaternion &q) {
-  v[0] = q.i;
-  v[1] = q.j;
-  v[2] = q.k;
-}
-
-inline void triple::normalize(void) {
-  double l = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-  v[0] /= l;
-  v[1] /= l;
-  v[2] /= l;
-}
-
-// input: a triple
-// output: a triple of the same direction but opposite magnitude
-inline void triple::negate(void) {
-  v[0] = -v[0];
-  v[1] = -v[1];
-  v[2] = -v[2];
-}
-
-// triple Member function overloaded operators
-// input: a triple
-// side effects: the input triple is added to *this, and this value
-//               replaces *this
-// output: returns *this
-inline triple &triple::operator=(const triple &v2) {
-  bcopy(v2.v, v, 3 * sizeof(double));
-  return *this;
-}
-
-inline triple &triple::operator=(double d) {
-  if (d != 0) {
-    logError("triple::operator=(double d)");
-    logPrintf("  non-zero constant.\n");
-  }
-  bzero(v, 3 * sizeof(double));
-  return *this;
-}
-
-// triple Member function overloaded operators
-// input: a triple
-// side effects: the input triple is added to *this, and this value
-//               replaces *this
-// output: returns *this
-inline triple &triple::operator+=(const triple &v2) {
-  v[0] += v2(0);
-  v[1] += v2(1);
-  v[2] += v2(2);
-  return *this;
-}
-
-// input: a triple
-// side effects: the input triple is subtracted from *this, and this value
-//               replaces *this
-// output: returns *this
-inline triple &triple::operator-=(const triple &v2) {
-  v[0] -= v2(0);
-  v[1] -= v2(1);
-  v[2] -= v2(2);
-  return *this;
-}
-
-// input: a double
-// side effects: *this is multplied by the scalar value of d
-// output: returns *this
-inline triple &triple::operator*=(double d) {
-  v[0] *= d;
-  v[1] *= d;
-  v[2] *= d;
-  return *this;
-}
-
-// input: a scalar d
-// side effects: the components of *this are divided by the input value
-// output: returns *this
-// assumptions: d must be nonzero
-// on error: returns a zero triple
-inline triple &triple::operator/=(double d) {
-  v[0] /= d;
-  v[1] /= d;
-  v[2] /= d;
-  return *this;
-}
-
-inline void triple::print(FILE *outfile) const {
-  fprintf(outfile, "(%f %f %f)", v[0], v[1], v[2]);
-}
-
-/// @name triple friend functions
-//@{
-
-/// returns the length of a triple
-inline double abs(const triple &v) {
-  return sqrt(v(0) * v(0) + v(1) * v(1) + v(2) * v(2));
-}
-
-/// returns the square of the length of a triple
-inline double sqr(const triple &v) {
-  return v(0) * v(0) + v(1) * v(1) + v(2) * v(2);
-}
-
-/// vector addition
 inline triple operator+(const triple &v1, const triple &v2) {
-  return triple(v1(0) + v2(0), v1(1) + v2(1), v1(2) + v2(2));
+  return d2kMath::base(v1) + d2kMath::base(v2);
 }
 
-/// vector subtraction
 inline triple operator-(const triple &v1, const triple &v2) {
-  return triple(v1(0) - v2(0), v1(1) - v2(1), v1(2) - v2(2));
+  return d2kMath::base(v1) - d2kMath::base(v2);
 }
 
-/// negation operator for triples
-inline triple operator-(const triple &v) { return triple(-v(0), -v(1), -v(2)); }
+inline triple operator-(const triple &v) { return -d2kMath::base(v); }
 
 /// dot product
 inline double operator*(const triple &v1, const triple &v2) {
-  return v1(0) * v2(0) + v1(1) * v2(1) + v1(2) * v2(2);
+  return v1.dot(v2);
 }
 
 /// cross product
 inline triple operator^(const triple &v1, const triple &v2) {
-  return triple(v1(1) * v2(2) - v2(1) * v1(2), v1(2) * v2(0) - v2(2) * v1(0),
-                v1(0) * v2(1) - v2(0) * v1(1));
+  return v1.cross(v2);
 }
 
-/// returns the z component of cross(t1, t2)
+template <D2K_FOR_SCALAR(S)>
+triple operator*(const triple &v, S d) {
+  return d2kMath::base(v) * double(d);
+}
+
+template <D2K_FOR_SCALAR(S)>
+triple operator*(S d, const triple &v) {
+  return d2kMath::base(v) * double(d);
+}
+
+template <D2K_FOR_SCALAR(S)>
+triple operator/(const triple &v, S d) {
+  return d2kMath::base(v) / double(d);
+}
+
+/// returns v/abs(v)
+inline triple normalize(const triple &v) { return v / abs(v); }
+
+/// returns the z component of the cross product
 inline double crossz(const triple &v1, const triple &v2) {
   return v1(0) * v2(1) - v2(0) * v1(1);
 }
 
-/// vector addition
+/// res = v1 + v2
 inline triple &vadd(triple &res, const triple &v1, const triple &v2) {
-  res(0) = v1(0) + v2(0);
-  res(1) = v1(1) + v2(1);
-  res(2) = v1(2) + v2(2);
-  return res;
+  return res = v1 + v2;
 }
 
-/// vector subtraction
+/// res = v1 - v2
 inline triple &vsub(triple &res, const triple &v1, const triple &v2) {
-  res(0) = v1(0) - v2(0);
-  res(1) = v1(1) - v2(1);
-  res(2) = v1(2) - v2(2);
-  return res;
+  return res = v1 - v2;
 }
 
-/// cross-product
+/// res = v1 ^ v2
 inline triple &vcross(triple &res, const triple &v1, const triple &v2) {
-  res(0) = v1(1) * v2(2) - v2(1) * v1(2);
-  res(1) = v1(2) * v2(0) - v2(2) * v1(0);
-  res(2) = v1(0) * v2(1) - v2(0) * v1(1);
-  return res;
+  return res = v1 ^ v2;
 }
 
-/// element multiplication
+/// element multiplication (i.e. r(i) = v1(i)*v2(i))
 inline triple &vmult(triple &r, const triple &v1, const triple &v2) {
-  r(0) = v1(0) * v2(0);
-  r(1) = v1(1) * v2(1);
-  r(2) = v1(2) * v2(2);
-
-  return r;
+  return r = v1.cwiseProduct(v2);
 }
 
-/// element division
+/// element division (i.e. r(i) = v1(i)/v2(i))
 inline triple &vdiv(triple &r, const triple &v1, const triple &v2) {
-  r(0) = v1(0) / v2(0);
-  r(1) = v1(1) / v2(1);
-  r(2) = v1(2) / v2(2);
-
-  return r;
+  return r = v1.cwiseQuotient(v2);
 }
-
-/// scalar multiplication
-inline triple operator*(const triple &v, double d) {
-  return triple(v(0) * d, v(1) * d, v(2) * d);
-}
-
-/// scalar multiplication
-inline triple operator*(double d, const triple &v) {
-  return triple(v(0) * d, v(1) * d, v(2) * d);
-}
-
-/// scalar division
-inline triple operator/(const triple &v, double d) {
-  return triple(v(0) / d, v(1) / d, v(2) / d);
-}
-
-/// returns a v/abs(v)
-inline triple normalize(const triple &v) {
-  double l = abs(v);
-  return v / l;
-}
-
-/// matrix multiplication, returning m*t.  m must be 3x3
-triple operator*(const matrix &m, const triple &t);
-
-/// matrix multiplication, returning transpose(t)*m.  m must be 3x3
-triple operator*(const triple &t, const matrix &m);
-
-/// outer product
-int outerProduct(matrix &result, const triple &v1, const triple &v2);
-
-//@}
 
 //######################################################################
 //
-// vector inline functions
+// functions and operators for vectors
 //
 //######################################################################
 
-// vector constructors
-// input: none
-// output: returns a vector instance with all coordinates equal to
-//         zero.
-inline vector::vector(void) {
-  n = 0;
-  ptr = arr;
-  useArr = 1;
+template <int N, int M>
+basicVector<N> operator+(const basicVector<N> &v1, const basicVector<M> &v2) {
+  return d2kMath::base(v1) + d2kMath::base(v2);
 }
 
-// input: triple
-// output: returns a vector instance with all coordinates equal to
-//         zero.
-inline vector::vector(const triple &t) {
-  n = 3;
-  useArr = 1;
-  ptr = arr;
-  arr[0] = t.v[0];
-  arr[1] = t.v[1];
-  arr[2] = t.v[2];
+template <int N, int M>
+basicVector<N> operator-(const basicVector<N> &v1, const basicVector<M> &v2) {
+  return d2kMath::base(v1) - d2kMath::base(v2);
 }
 
-inline vector::vector(const triple &r, const triple &l) {
-  n = 6;
-  useArr = 1;
-  ptr = arr;
-  arr[0] = r(0);
-  arr[1] = r(1);
-  arr[2] = r(2);
-  arr[3] = l(0);
-  arr[4] = l(1);
-  arr[5] = l(2);
-}
-
-inline vector::vector(const vector &v) {
-  n = v.n;
-  if (n <= VECTOR_SPACE) {
-    ptr = arr;
-    useArr = 1;
-  } else {
-    ptr = new double[n];
-    useArr = 0;
-  }
-  if (n) bcopy(v.ptr, ptr, n * sizeof(double));
-}
-
-// input: n - dimension of vector; data - entries (or NULL if 0)
-// output: returns a vector with coordinates (xc, yc, zc)
-inline vector::vector(int N, const double *data) {
-  n = N;
-  if (n <= VECTOR_SPACE) {
-    ptr = arr;
-    useArr = 1;
-    if (data)
-      bcopy(data, arr, n * sizeof(double));
-    else
-      bzero(arr, n * sizeof(double));
-  } else {
-    ptr = new double[n];
-    useArr = 0;
-    if (data)
-      bcopy(data, ptr, n * sizeof(double));
-    else
-      bzero(ptr, n * sizeof(double));
-  }
-}
-
-// input: int n
-// output: a new vector of length n
-inline vector::vector(int N) {
-  n = N;
-  if (n <= VECTOR_SPACE) {
-    ptr = arr;
-    useArr = 1;
-  } else {
-    ptr = new double[n];
-    useArr = 0;
-  }
-}
-
-// input: an array (f) of three doubles
-// output: returns a vector with coordinates (f[0], f[1], f[2])
-inline vector::vector(const double f[3]) {
-  n = 3;
-  useArr = 1;
-  ptr = arr;
-  bcopy(f, arr, 3 * sizeof(double));
-}
-
-inline vector::~vector(void) {
-  if (!useArr && ptr) delete[] ptr;
-}
-
-inline void vector::set(const double *d) { bcopy(d, ptr, n * sizeof(double)); }
-
-inline void vector::getSVTranspose(vector &result) {
-  result.arr[0] = arr[3];
-  result.arr[1] = arr[4];
-  result.arr[2] = arr[5];
-  result.arr[3] = arr[0];
-  result.arr[4] = arr[1];
-  result.arr[5] = arr[2];
-}
-
-inline void vector::setSV(const triple &r, const triple &l) {
-  arr[0] = r(0);
-  arr[1] = r(1);
-  arr[2] = r(2);
-  arr[3] = l(0);
-  arr[4] = l(1);
-  arr[5] = l(2);
-}
-
-inline void vector::setSlice(const double *d, int n0, int len) {
-  bcopy(d, ptr + n0, len * sizeof(double));
-}
-
-inline void vector::setSlice(const vector &v, int n0) {
-  bcopy(v.ptr, ptr + n0, v.n * sizeof(double));
-}
-
-inline void vector::getSlice(int n0, int len, double *d) {
-  bcopy(ptr + n0, d, len * sizeof(double));
-}
-
-inline void vector::getSlice(int n0, vector &v) {
-  bcopy(ptr + n0, v.ptr, v.n * sizeof(double));
-}
-
-// NOTE: this just zeros the vector, to allow vector v = 0;
-inline vector &vector::operator=(double d) {
-  if (d != 0) {
-    logError("vector::operator=(double d)");
-    logPrintf("  non-zero constant.\n");
-  }
-  bzero(ptr, n * sizeof(double));
-  return *this;
-}
-
-inline void vector::normalize(void) {
-  double l = abs(*this);
-  for (int i = 0; i < n; i++) ptr[i] /= l;
-}
-
-inline void vector::negate(void) {
-  for (int i = 0; i < n; i++) ptr[i] = -ptr[i];
-}
-
-// vector Member function overloaded operators */
-// input: a vector
-// side effects: the input vector is added to *this, and this value
-//               replaces *this
-// output: returns *this */
-inline vector &vector::operator=(const vector &v2) {
-  if (!n) resize(v2.n);
-#if USE_MATRIX_CHECKS
-  else if (v2.n != n) {
-    logError("vector::operator=(vector &)");
-    logPrintf("  mismatched sizes: %d vs %d\n", n, v2.n);
-    return *this;
-  }
-#endif
-  bcopy(v2.ptr, ptr, n * sizeof(double));
-  return *this;
-}
-
-// input: a vector
-// side effects: the input vector is added to *this, and this value
-//               replaces *this
-// output: returns *this
-inline vector &vector::operator+=(const vector &v2) {
-  if (!n) resize(v2.n);
-#if USE_MATRIX_CHECKS
-  if (v2.n != n) {
-    logError("vector::operator+=(vector &)");
-    logPrintf("  mismatched sizes: %d vs %d\n", n, v2.n);
-    return *this;
-  }
-#endif
-  for (int i = 0; i < n; i++) ptr[i] += v2.ptr[i];
-  return *this;
-}
-
-// input: a vector
-// side effects: the input vector is subtracted from *this, and this value
-//               replaces *this
-// output: returns *this
-inline vector &vector::operator-=(const vector &v2) {
-#if USE_MATRIX_CHECKS
-  if (v2.n != n) {
-    logError("vector::operator-=(vector &)");
-    logPrintf("  mismatched sizes: %d vs %d\n", n, v2.n);
-    return *this;
-  }
-#endif
-  for (int i = 0; i < n; i++) ptr[i] -= v2.ptr[i];
-  return *this;
-}
-
-// input: a double
-// side effects: *this is multplied by the scalar value of d
-// output: returns *this
-inline vector &vector::operator*=(double d) {
-  for (int i = 0; i < n; i++) ptr[i] *= d;
-  return *this;
-}
-
-// input: a scalar d
-// side effects: the components of *this are divided by the input value
-// output: returns *this
-// assumptions: d must be nonzero
-// on error: returns a zero vector
-inline vector &vector::operator/=(double d) {
-  for (int i = 0; i < n; i++) ptr[i] /= d;
-  return *this;
-}
-
-inline void vector::print(FILE *outfile) const {
-  fprintf(outfile, "(");
-  for (int i = 0; i < n; i++) {
-    fprintf(outfile, "%f ", ptr[i]);
-  }
-  fprintf(outfile, ")");
-}
-
-/// @name Vector friend functions
-//@{
-
-/// returns the magnitude of the vector
-inline double abs(const vector &v) {
-  double sum = 0;
-
-  for (int i = 0; i < v.n; i++) sum += v.ptr[i] * v.ptr[i];
-  return sqrt(sum);
-}
-
-/// returns the squared magnitude of the vector
-inline double sqr(const vector &v) {
-  double sum = 0;
-
-  for (int i = 0; i < v.n; i++) sum += v.ptr[i] * v.ptr[i];
-  return sum;
-}
-
-/// returns v/abs(v)
-inline vector normalize(const vector &v) {
-  double l = abs(v);
-  return v / l;
-}
-
-/// vector addition
-inline vector &vadd(vector &r, const vector &v1, const vector &v2) {
-#if USE_MATRIX_CHECKS
-  if (v1.n != v2.n || v1.n != r.n) {
-    logError("vadd(vector, vector, vector)");
-    logPrintf("  mismatched sizes %d = %d + %d\n", r.n, v1.n, v2.n);
-  }
-#endif
-
-  for (int i = 0; i < r.n; i++) {
-    r.ptr[i] = v1.ptr[i] + v2.ptr[i];
-  }
-  return r;
-}
-
-/// vector subtraction
-inline vector &vsub(vector &r, const vector &v1, const vector &v2) {
-#if USE_MATRIX_CHECKS
-  if (v1.n != v2.n || v1.n != r.n) {
-    logError("vsub(vector, vector, vector)");
-    logPrintf("  mismatched sizes %d = %d + %d\n", r.n, v1.n, v2.n);
-  }
-#endif
-
-  for (int i = 0; i < r.n; i++) {
-    r.ptr[i] = v1.ptr[i] - v2.ptr[i];
-  }
-  return r;
-}
-
-/// element multiplication
-inline vector &vmult(vector &r, const vector &v1, const vector &v2) {
-  for (int i = 0; i < r.n; i++) {
-    r(i) = v1(i) * v2(i);
-  }
-
-  return r;
-}
-
-/// element division
-inline vector &vdiv(vector &r, const vector &v1, const vector &v2) {
-  for (int i = 0; i < r.n; i++) {
-    r(i) = v1(i) / v2(i);
-  }
-
-  return r;
-}
-
-/// vector addition
-inline vector operator+(const vector &v1, const vector &v2) {
-#if USE_MATRIX_CHECKS
-  if (v1.n != v2.n) {
-    logError("operator+(vector, vector)");
-    logPrintf("  mismatched sizes (%d vs %d)\n", v1.n, v2.n);
-  }
-#endif
-  vector result(v1.n);
-
-  for (int i = 0; i < result.n; i++) {
-    result.ptr[i] = v1.ptr[i] + v2.ptr[i];
-  }
-  return result;
-}
-
-/// vector subtraction
-inline vector operator-(const vector &v1, const vector &v2) {
-#if USE_MATRIX_CHECKS
-  if (v1.n != v2.n) {
-    logPrintf("operator-(vector, vector)");
-    logPrintf("  mismatched sizes (%d vs %d)\n", v1.n, v2.n);
-  }
-#endif
-  vector result(v1.n);
-
-  for (int i = 0; i < result.n; i++) {
-    result.ptr[i] = v1.ptr[i] - v2.ptr[i];
-  }
-  return result;
-}
-
-/// vector negation (reverses direction)
-inline vector operator-(const vector &v) {
-  vector v2(v.n);
-  for (int i = 0; i < v.n; i++) {
-    v2.ptr[i] = -v.ptr[i];
-  }
-  return v2;
+template <int N>
+basicVector<N> operator-(const basicVector<N> &v) {
+  return -d2kMath::base(v);
 }
 
 /// dot product
-inline double operator*(const vector &v1, const vector &v2) {
-#if USE_MATRIX_CHECKS
-  if (v1.n != v2.n) {
-    logPrintf("operator ^(vector, vector)");
-    logPrintf("vectors are not equal size (%d vs %d\n", v1.n, v2.n);
-  }
-#endif
-  double sum = 0.0;
-  for (int i = 0; i < v1.n; i++) sum += v1.ptr[i] * v2.ptr[i];
-  return sum;
+template <int N, int M>
+double operator*(const basicVector<N> &v1, const basicVector<M> &v2) {
+  return v1.dot(v2);
 }
 
-/// cross-product
-inline triple operator^(const vector &v1, const vector &v2) {
-#if USE_MATRIX_CHECKS
-  if (v1.n != 3 || v2.n != 3) {
-    logPrintf("operator ^(vector, vector)");
-    logPrintf("vectors are not length 3.\n");
-    return triple(0);
-  }
-#endif
-  return triple(v1(1) * v2(2) - v2(1) * v1(2), v1(2) * v2(0) - v2(2) * v1(0),
-                v1(0) * v2(1) - v2(0) * v1(1));
+/// cross product, assuming v1 and v2 are 3-vectors
+template <int N, int M>
+triple operator^(const basicVector<N> &v1, const basicVector<M> &v2) {
+  return triple(v1) ^ triple(v2);
 }
 
-/// cross product
-inline triple &vcross(triple &res, const vector &v1, const vector &v2) {
-#if USE_MATRIX_CHECKS
-  if (v1.n != 3 || v2.n != 3) {
-    logPrintf("vcross(vector, vector, vector)");
-    logPrintf("vectors are not 3-vectors.\n");
-    return (res = 0);
-  }
-#endif
-  res(0) = v1(1) * v2(2) - v2(1) * v1(2);
-  res(1) = v1(2) * v2(0) - v2(2) * v1(0);
-  res(2) = v1(0) * v2(1) - v2(0) * v1(1);
-
-  return res;
+template <int N, D2K_FOR_SCALAR(S)>
+basicVector<N> operator*(const basicVector<N> &v, S d) {
+  return d2kMath::base(v) * double(d);
 }
 
-/// scalar multiplication
-inline vector operator*(const vector &v, double d) {
-  vector v2(v.n);
-  for (int i = 0; i < v.n; i++) v2.ptr[i] = v.ptr[i] * d;
-  return v2;
+template <int N, D2K_FOR_SCALAR(S)>
+basicVector<N> operator*(S d, const basicVector<N> &v) {
+  return d2kMath::base(v) * double(d);
 }
 
-/// scalar multiplication
-inline vector operator*(double d, const vector &v) {
-  vector v2(v.n);
-  for (int i = 0; i < v.n; i++) v2.ptr[i] = v.ptr[i] * d;
-  return v2;
+template <int N, D2K_FOR_SCALAR(S)>
+basicVector<N> operator/(const basicVector<N> &v, S d) {
+  return d2kMath::base(v) / double(d);
 }
 
-/// scalar division
-inline vector operator/(const vector &v, double d) {
-  vector v2(v.n);
-
-  for (int i = 0; i < v.n; i++) v2.ptr[i] = v.ptr[i] / d;
-  return v2;
+/// returns v/abs(v)
+template <int N>
+basicVector<N> normalize(const basicVector<N> &v) {
+  return v / abs(v);
 }
-//@}
+
+/// r = v1 + v2
+template <int N, int M, int K>
+basicVector<N> &vadd(basicVector<N> &r, const basicVector<M> &v1,
+                     const basicVector<K> &v2) {
+  r = d2kMath::base(v1) + d2kMath::base(v2);
+  return r;
+}
+
+/// r = v1 - v2
+template <int N, int M, int K>
+basicVector<N> &vsub(basicVector<N> &r, const basicVector<M> &v1,
+                     const basicVector<K> &v2) {
+  r = d2kMath::base(v1) - d2kMath::base(v2);
+  return r;
+}
+
+/// element multiplication (i.e. r(i) = v1(i)*v2(i))
+template <int N, int M, int K>
+basicVector<N> &vmult(basicVector<N> &r, const basicVector<M> &v1,
+                      const basicVector<K> &v2) {
+  r = v1.cwiseProduct(v2);
+  return r;
+}
+
+/// element division (i.e. r(i) = v1(i)/v2(i))
+template <int N, int M, int K>
+basicVector<N> &vdiv(basicVector<N> &r, const basicVector<M> &v1,
+                     const basicVector<K> &v2) {
+  r = v1.cwiseQuotient(v2);
+  return r;
+}
 
 //######################################################################
-// quaternion foo
+//
+// functions and operators for quaternions
+//
 //######################################################################
 
-inline quaternion::quaternion(int zero) {
-  if (zero != 0) {
-    logError("quaternion::quaternion(int zero)");
-    logPrintf("constant must be zero (is %d)\n", zero);
-  }
-  r = 1;
-  i = j = k = 0;
-}
+inline triple::triple(const quaternion &q) : Base(q.vec()) {}
 
-inline quaternion &quaternion::operator=(int zero) {
-  if (zero != 0) {
-    logError("quaternion::operator=(int zero)");
-    logPrintf("constant must be zero (is %d)\n", zero);
-  }
-  r = 1.0;
-  i = 0.0;
-  j = 0.0;
-  k = 0.0;
-  return *this;
-}
+inline double abs(const quaternion &q) { return q.norm(); }
 
-inline quaternion &quaternion::operator=(const quaternion &q) {
-  r = q.r;
-  i = q.i;
-  j = q.j;
-  k = q.k;
-  return *this;
-}
+inline double sqr(const quaternion &q) { return q.squaredNorm(); }
 
-inline quaternion quaternion::operator-(void) const {
-  return quaternion(-r, -i, -j, -k);
-}
-
-inline quaternion quaternion::operator~(void) const {
-  double d = sqrt(r * r + i * i + j * j + k * k);
-  return quaternion(r / d, -i / d, -j / d, -k / d);
-}
-
-inline void quaternion::normalize(void) {
-  double d = sqrt(r * r + i * i + j * j + k * k);
-  r /= d;
-  i /= d;
-  j /= d;
-  k /= d;
-}
-
-inline quaternion &quaternion::operator*=(double d) {
-  r *= d;
-  i *= d;
-  j *= d;
-  k *= d;
-  return *this;
-}
-
-inline quaternion &quaternion::operator/=(double d) {
-  r /= d;
-  i /= d;
-  j /= d;
-  k /= d;
-  return *this;
-}
-
-/// @name Quaternion friend functions
-
-//@{
-
-/// returns the magnitude of the quatenrion
-inline double abs(const quaternion &q) {
-  return sqrt(q.r * q.r + q.i * q.i + q.j * q.j + q.k * q.k);
-}
-
-/// returns the square of the magnitude of the quaternion
-inline double sqr(const quaternion &q) {
-  return q.r * q.r + q.i * q.i + q.j * q.j + q.k * q.k;
-}
-
-/// scalar division operator
-inline quaternion operator/(const quaternion &q, double d) {
-  return quaternion(q.r / d, q.i / d, q.j / d, q.k / d);
-}
-
-/// returns a normalized copy of q
-inline quaternion normalize(const quaternion &q) {
-  return quaternion(q / abs(q));
-}
-
-/// addition operator
 inline quaternion operator+(const quaternion &q1, const quaternion &q2) {
-  return quaternion(q1.r + q2.r, q1.i + q2.i, q1.j + q2.j, q1.k + q2.k);
+  return Eigen::Quaterniond(q1.coeffs() + q2.coeffs());
 }
 
-/// subtraction operator
 inline quaternion operator-(const quaternion &q1, const quaternion &q2) {
-  return quaternion(q1.r - q2.r, q1.i - q2.i, q1.j - q2.j, q1.k - q2.k);
+  return Eigen::Quaterniond(q1.coeffs() - q2.coeffs());
 }
 
-/** multplies two quaternions in that funky quaternion way.  See the
- * source code if you're interested in the actual operations. */
 inline quaternion operator*(const quaternion &q1, const quaternion &q2) {
-  return quaternion(q1.r * q2.r - q1.i * q2.i - q1.j * q2.j - q1.k * q2.k,
-                    q1.r * q2.i + q1.i * q2.r + q1.j * q2.k - q1.k * q2.j,
-                    q1.r * q2.j + q1.j * q2.r + q1.k * q2.i - q1.i * q2.k,
-                    q1.r * q2.k + q1.k * q2.r + q1.i * q2.j - q1.j * q2.i);
+  return d2kMath::base(q1) * d2kMath::base(q2);
 }
 
-/// adds the quaternion (0, t) to q
+/// product with the quaternion (0, t)
 inline quaternion operator*(const quaternion &q, const triple &t) {
-  return quaternion(-q.i * t(0) - q.j * t(1) - q.k * t(2),
-                    q.r * t(0) + +q.j * t(2) - q.k * t(1),
-                    q.r * t(1) + +q.k * t(0) - q.i * t(2),
-                    q.r * t(2) + +q.i * t(1) - q.j * t(0));
+  return q * quaternion(0, t);
 }
 
-/// multiplies the quaternion (0, t) by q
+/// product with the quaternion (0, t)
 inline quaternion operator*(const triple &t, const quaternion &q) {
-  return quaternion(-t(0) * q.i - t(1) * q.j - t(2) * q.k,
-                    t(0) * q.r + t(1) * q.k - t(2) * q.j,
-                    t(1) * q.r + t(2) * q.i - t(0) * q.k,
-                    t(2) * q.r + t(0) * q.j - t(1) * q.i);
+  return quaternion(0, t) * q;
 }
 
-/// scalar multiplication operator
 inline quaternion operator*(const quaternion &q, double d) {
-  return quaternion(q.r * d, q.i * d, q.j * d, q.k * d);
+  return Eigen::Quaterniond(q.coeffs() * d);
 }
 
-/// scalar multiplication operator
-inline quaternion operator*(double d, const quaternion &q) {
-  return quaternion(q.r * d, q.i * d, q.j * d, q.k * d);
+inline quaternion operator*(double d, const quaternion &q) { return q * d; }
+
+inline quaternion operator/(const quaternion &q, double d) {
+  return Eigen::Quaterniond(q.coeffs() / d);
 }
-//@}
+
+inline quaternion normalize(const quaternion &q) { return q / abs(q); }
+
+template <int R, int C>
+quaternion::quaternion(const basicMatrix<R, C> &m) {
+  if (m.nrows() != m.ncols() || (m.nrows() != 3 && m.nrows() != 4)) {
+    logError("quaternion::quaternion(const matrix &m)");
+    logPrintf("matrix must be 3x3 or 4x4\n");
+    logPrintf("(size = %dx%d)\n", m.nrows(), m.ncols());
+  }
+  setRotation(m.template topLeftCorner<3, 3>());
+}
+
+inline quaternion::quaternion(const tmatrix &m) {
+  setRotation(m.topLeftCorner<3, 3>());
+}
 
 //######################################################################
-// matrix foo
+//
+// functions and operators for matrices
+//
 //######################################################################
 
-inline matrix &matrix::operator*=(double d) {
-  for (int i = nr * nc - 1; i >= 0; i--) {
-    ptr[i] *= d;
-  }
+template <int R, int C>
+int basicMatrix<R, C>::compose(double rx, double ry, double rz) {
+  Base::operator=(tmatrix(rx, ry, rz, 0, 0, 0).topLeftCorner<3, 3>());
+  return 1;
+}
 
+template <int R, int C>
+int basicMatrix<R, C>::decompose(double &rx, double &ry, double &rz) const {
+  if (nrows() != 3 || ncols() != 3) {
+    logError("matrix::decompose");
+    logPrintf("  matrix is %d x %d, but must be 3x3 for this function\n",
+              nrows(), ncols());
+    return 0;
+  }
+  triple t;
+  tmatrix m;
+  m = *this;
+  m.decompose(rx, ry, rz, t(0), t(1), t(2));
+  return 1;
+}
+
+template <int R, int C>
+basicMatrix<R, C> &basicMatrix<R, C>::operator=(const tmatrix &src) {
+  if (nrows() == 3 && ncols() == 3)
+    Base::operator=(src.topLeftCorner(3, 3));
+  else
+    Base::operator=(d2kMath::base(src));
   return *this;
 }
 
-inline matrix &matrix::operator/=(double d) {
-  for (int i = nr * nc - 1; i >= 0; i--) {
-    ptr[i] /= d;
-  }
-
-  return *this;
+/// puts the transpose of src into dest, and returns a reference to dest
+template <int R, int C, int R2, int C2>
+basicMatrix<R, C> &transpose(basicMatrix<R, C> &dest,
+                             const basicMatrix<R2, C2> &src) {
+  dest = d2kMath::base(src).transpose();
+  return dest;
 }
 
-inline matrix &matrix::operator+=(const matrix &src) {
-  for (int i = nr * nc - 1; i >= 0; i--) {
-    ptr[i] += src.ptr[i];
-  }
-
-  return *this;
+/// returns the transpose of src
+template <int R, int C>
+basicMatrix<C, R> transpose(const basicMatrix<R, C> &src) {
+  return d2kMath::base(src).transpose();
+}
+inline tmatrix transpose(const tmatrix &src) {
+  return static_cast<const tmatrix::Base &>(src).transpose();
 }
 
-inline matrix &matrix::operator-=(const matrix &src) {
-  for (int i = nr * nc - 1; i >= 0; i--) {
-    ptr[i] -= src.ptr[i];
-  }
-
-  return *this;
+template <int R, int C, int R2, int C2>
+basicMatrix<R, C> operator+(const basicMatrix<R, C> &m1,
+                            const basicMatrix<R2, C2> &m2) {
+  return d2kMath::base(m1) + d2kMath::base(m2);
 }
 
-inline void matrix::negate(void) {
-  for (int i = nr * nc - 1; i >= 0; i--) {
-    ptr[i] = -ptr[i];
-  }
+template <int R, int C, int R2, int C2>
+basicMatrix<R, C> operator-(const basicMatrix<R, C> &m1,
+                            const basicMatrix<R2, C2> &m2) {
+  return d2kMath::base(m1) - d2kMath::base(m2);
 }
 
-inline void matrix::getRow(int r, double *d) const {
-  bcopy(ptr + r * nc, d, nc * sizeof(double));
+template <int R, int C, D2K_FOR_SCALAR(S)>
+basicMatrix<R, C> operator*(const basicMatrix<R, C> &m, S d) {
+  return d2kMath::base(m) * double(d);
 }
 
-inline void matrix::getRow(int r, vector &d) const {
-#if USE_MATRIX_CHECKS
-  if (d.size() != nc) {
-    logError("matrix::getRow");
-    logPrintf("vector is wrong size: %d (should be %d)\n", d.size(), nc);
-  }
-#endif
-  bcopy(ptr + r * nc, d.elem(), nc * sizeof(double));
+template <int R, int C, D2K_FOR_SCALAR(S)>
+basicMatrix<R, C> operator*(S d, const basicMatrix<R, C> &m) {
+  return d2kMath::base(m) * double(d);
 }
 
-inline void matrix::getCol(int c, double *d) const {
-  for (int i = nr - 1; i >= 0; i--) {
-    d[i] = (*this)(i, c);
-  }
+template <int R, int C, int R2, int C2>
+basicMatrix<R, C2> operator*(const basicMatrix<R, C> &m1,
+                             const basicMatrix<R2, C2> &m2) {
+  return d2kMath::base(m1) * d2kMath::base(m2);
 }
 
-inline void matrix::getCol(int c, vector &d) const {
-#if USE_MATRIX_CHECKS
-  if (d.size() != nr) {
-    logError("matrix::getCol");
-    logPrintf("vector is wrong size: %d (should be %d)\n", d.size(), nr);
-  }
-#endif
-
-  for (int i = nr - 1; i >= 0; i--) {
-    d(i) = (*this)(i, c);
-  }
+template <int R, int C, int N>
+basicVector<R> operator*(const basicMatrix<R, C> &m, const basicVector<N> &v) {
+  return d2kMath::base(m) * d2kMath::base(v);
 }
 
-inline void matrix::setRow(int r, const double *d) {
-  bcopy(d, ptr + r * nc, nc * sizeof(double));
+/// vector-matrix multiplication (i.e. transpose(v)*m)
+template <int R, int C, int N>
+basicVector<C> operator*(const basicVector<N> &v, const basicMatrix<R, C> &m) {
+  return d2kMath::base(m).transpose() * d2kMath::base(v);
 }
 
-inline void matrix::clearRow(int r) {
-  bzero(ptr + r * nc, nc * sizeof(double));
+/// matrix-vector multiplication, assuming that m is 3x3
+template <int R, int C>
+triple operator*(const basicMatrix<R, C> &m, const triple &t) {
+  return m.template topLeftCorner<3, 3>() * d2kMath::base(t);
 }
 
-inline void matrix::clearColumn(int c) {
-  for (int r = 0; r < nr; r++) (*this)(r, c) = 0;
+/// vector-matrix multiplication, assuming that m is 3x3
+template <int R, int C>
+triple operator*(const triple &t, const basicMatrix<R, C> &m) {
+  return m.template topLeftCorner<3, 3>().transpose() * d2kMath::base(t);
 }
 
-inline void matrix::setSubRow(int r, int c0, int size, const double *d) {
-  bcopy(d, ptr + r * nc + c0, size * sizeof(double));
+/// compares the elements, with a tolerance of MATRIX_TOL
+template <int R, int C, int R2, int C2>
+bool operator==(const basicMatrix<R, C> &a, const basicMatrix<R2, C2> &b) {
+  return a.rows() == b.rows() && a.cols() == b.cols() &&
+         ((a.array() - b.array()).abs() <= MATRIX_TOL).all();
 }
 
-inline void matrix::setColumn(int c, const double *d) {
-  double *p = ptr + c;
-  for (int i = 0; i < nr; i++, p += nc, d++) {
-    *p = *d;
-  }
+template <int R, int C, int R2, int C2>
+bool operator!=(const basicMatrix<R, C> &a, const basicMatrix<R2, C2> &b) {
+  return !(a == b);
 }
 
-inline void matrix::setSubColumn(int c, int r0, int size, const double *d) {
-  double *p = ptr + r0 * nc + c;
-  for (int i = 0; i < size; i++, p += nc, d++) {
-    *p = *d;
-  }
+/// computes result = a*b.  result must not be a or b.
+template <int R, int C, typename A, typename B>
+int mmult(basicMatrix<R, C> &result, const Eigen::MatrixBase<A> &a,
+          const Eigen::MatrixBase<B> &b) {
+  result.noalias() = a * b;
+  return 1;
 }
 
-inline tmatrix &tmatrix::operator=(const tmatrix &other) {
-  bcopy(other.m, m, 16 * sizeof(double));
-  return *this;
+/** computes result = a*b, except for the rows and columns of the result where
+ * ignoredR or ignoredC is set.  result must not be a or b.
+ */
+int mmult(matrix &result, const matrix &a, const matrix &b, const int *ignoredR,
+          const int *ignoredC);
+
+/// computes result = A*transpose(B).  result must not be A or B.
+template <int R, int C, typename Derived1, typename Derived2>
+int mmultTranspose(basicMatrix<R, C> &result,
+                   const Eigen::MatrixBase<Derived1> &A,
+                   const Eigen::MatrixBase<Derived2> &B) {
+  result.noalias() = A * B.transpose();
+  return 1;
 }
+
+/// multiplies M by the diagonal matrix with the elements of D
+template <int R, int C, int N>
+int diagMatrixMult(basicMatrix<R, C> &M, const basicVector<N> &D) {
+  M.array().rowwise() *= D.transpose().array();
+  return 1;
+}
+
+/// vector outer product (i.e. result = v1*transpose(v2))
+template <int R, int C, typename Derived1, typename Derived2>
+int outerProduct(basicMatrix<R, C> &result,
+                 const Eigen::MatrixBase<Derived1> &v1,
+                 const Eigen::MatrixBase<Derived2> &v2) {
+  result.noalias() = v1 * v2.transpose();
+  return 1;
+}
+
+/** Copies src to dest without the rows and columns where unused is non-zero.
+ * If numUnused is less than 0, then dest is resized and numUnused is set to
+ * the number of these rows. */
+int eliminateUnusedDims(matrix &dest, const matrix &src, const int *unused,
+                        int &numUnused);
+
+/** Copies src to the rows and columns of dest where unused is zero, and sets
+ * the others to zero. */
+int restoreUnusedDims(matrix &dest, const matrix &src, const int *unused);
+
+/** Computes the inverse of m, without the rows and columns where unused is
+ * non-zero; these are zero in the result.
+ * @return 1, or 0 if a pivot is not greater than singTol
+ */
+int inverse(matrix &result, const matrix &m, const int *unused = NULL,
+            double *det = NULL, double singTol = MATRIX_TOL);
 
 /** homogeneous matrix multiplication.  t's w coordinate is assumed
  * to be 1. */
 inline triple operator*(const tmatrix &m, const triple &t) {
-  return triple(t.v[0] * m.m[0] + t.v[1] * m.m[1] + t.v[2] * m.m[2] + m.m[3],
-                t.v[0] * m.m[4] + t.v[1] * m.m[5] + t.v[2] * m.m[6] + m.m[7],
-                t.v[0] * m.m[8] + t.v[1] * m.m[9] + t.v[2] * m.m[10] + m.m[11]);
+  return m.topLeftCorner<3, 3>() * d2kMath::base(t) + m.topRightCorner<3, 1>();
 }
 
-inline void tmatrix::transformDirection(const triple &t, triple &result) const {
-  result.v[0] = t.v[0] * m[0] + t.v[1] * m[1] + t.v[2] * m[2];
-  result.v[1] = t.v[0] * m[4] + t.v[1] * m[5] + t.v[2] * m[6];
-  result.v[2] = t.v[0] * m[8] + t.v[1] * m[9] + t.v[2] * m[10];
-}
-
-inline triple tmatrix::transformDirection(const triple &dir) const {
-  triple result;
-  transformDirection(dir, result);
-  return result;
+inline tmatrix operator*(const tmatrix &m1, const tmatrix &m2) {
+  return d2kMath::base(m1) * d2kMath::base(m2);
 }
 
 //@}

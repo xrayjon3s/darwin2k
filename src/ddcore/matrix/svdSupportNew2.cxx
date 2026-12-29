@@ -375,7 +375,7 @@ int doSVD(const matrix &A, vector &x, const vector &b, int *rank, double *omega,
       logPrintf("svd_sgesvd failed\n");
     }
   }
-  st->u->transpose();
+  st->u->transposeInPlace();
 #else
   if (svdTryOrder == 0) {
     if (!svdnew(*st->A, *st->w, *st->v, *st->rv)) {

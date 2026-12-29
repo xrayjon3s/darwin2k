@@ -49,12 +49,6 @@
  */
 //@{
 
-class matrix;
-class triple;
-class vector;
-class quaternion;
-class tmatrix;
-
 /** Solves A*x = b for x, where A is a symmetric positive definite (SPD)
  * matrix and x and b are vectors.  'workspace' is a workspace matrix
  * of the same dimensions as A, and the rows and columns indicated by

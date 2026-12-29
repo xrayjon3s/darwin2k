@@ -70,8 +70,8 @@ TEST(MatrixTest, TransposeSwapsRowsAndColumns) {
 
 TEST(MatrixTest, TransposesInPlace) {
   matrix square = kInvertible, wide = A;
-  square.transpose();
-  wide.transpose();
+  square.transposeInPlace();
+  wide.transposeInPlace();
   ExpectNear(square, transpose(kInvertible), 0);
   ExpectNear(wide, transpose(A), 0);
 }

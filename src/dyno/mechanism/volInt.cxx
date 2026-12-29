@@ -157,7 +157,7 @@ void compFaceIntegrals(polyhedronFace *f) {
   compProjectionIntegrals(f);
 
   w = -f->d;
-  n = f->n.v;
+  n = f->n.data();
   k1 = 1 / n[C]; k2 = k1 * k1; k3 = k2 * k1; k4 = k3 * k1;
 
   Fa = k1 * Pa;

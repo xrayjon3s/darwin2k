@@ -2591,7 +2591,7 @@ int computeInertialsVolInt(mpoly *p, double &mass, triple &com, matrix &Ibody,
 //######################################################################
 inline int mechanism::updateAccVector(void) {
   if (systemAcc != &acc) {
-    bcopy(&systemAcc->elem(offset), &acc(0), numDOFs * sizeof(double));
+    systemAcc->getSlice(offset, acc);
     return 1;
   }
 

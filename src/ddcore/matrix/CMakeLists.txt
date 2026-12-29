@@ -13,4 +13,5 @@ d2k_add_library(tmatrix
     svd.h
   DEPENDS
     ddmisc
+    Eigen3::Eigen
     svd)

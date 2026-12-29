@@ -928,15 +928,15 @@ void dynoWheelInfo::update(void) {
   wheelToWorld.getInverse(worldToWheel);
 
   // get z axis into omega
-  omega(0) = wheelToWorld.m[2];
-  omega(1) = wheelToWorld.m[6];
-  omega(2) = wheelToWorld.m[10];
+  omega(0) = wheelToWorld.data()[2];
+  omega(1) = wheelToWorld.data()[6];
+  omega(2) = wheelToWorld.data()[10];
 
   // project link omega onto axis
   omega *= (l->omega * omega);
 
   // get center
-  center(0) = wheelToWorld.m[3];
-  center(1) = wheelToWorld.m[7];
-  center(2) = wheelToWorld.m[11];
+  center(0) = wheelToWorld.data()[3];
+  center(1) = wheelToWorld.data()[7];
+  center(2) = wheelToWorld.data()[11];
 }
