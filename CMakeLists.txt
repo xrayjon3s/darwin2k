@@ -27,6 +27,7 @@ endif()
 add_compile_options(-Wno-writable-strings -Wno-trigraphs)
 
 option(D2K_WITH_XFORMS "Build the XForms/OpenGL displays and GUI programs" OFF)
+option(D2K_WITH_VIEWER "Build the displays that use GLFW and Dear ImGui" OFF)
 option(D2K_WITH_RTC
   "Build the distributed evaluator and population manager (needs RTC)" OFF)
 
@@ -41,6 +42,9 @@ if(D2K_WITH_XFORMS)
   find_package(OpenGL REQUIRED COMPONENTS OpenGL GLX)
   find_package(X11 REQUIRED)
   find_package(XForms REQUIRED)
+endif()
+if(D2K_WITH_VIEWER)
+  include(ViewerDependencies)
 endif()
 if(D2K_WITH_RTC)
   find_package(RTC REQUIRED)
