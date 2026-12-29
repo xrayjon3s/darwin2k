@@ -45,6 +45,14 @@ TEST_F(SystemTest, InactiveInfluenceDoesNotAct) {
   ExpectNear(m->root->v, triple(0, 0, -0.1), 1e-9);
 }
 
+TEST_F(SystemTest, ObjectsKnowTheirClasses) {
+  synObject *field = new uniformField(triple(0, 0, 0));
+  EXPECT_TRUE(IS_OF_TYPE(field, dynoInfluence, 1));
+  EXPECT_TRUE(IS_OF_TYPE(field, dynoObject, 1));
+  EXPECT_FALSE(IS_OF_TYPE(field, constraint, 1));
+  ds->addObject((dynoObject *)field);
+}
+
 TEST_F(SystemTest, SystemStateRoundTrip) {
   mechanism *a = AddBlock(triple(1, 1, 1), triple(0, 0, 0));
   AddAssembly(MakeArm(2), mechanism::FIXED_BASE);

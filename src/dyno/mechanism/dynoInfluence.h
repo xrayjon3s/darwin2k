@@ -99,7 +99,7 @@ class dynoInfluence : public dynoObject {
 
  public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(dynoInfluence);
-  DECLARE_PARENT_CLASS(synObject);
+  DECLARE_PARENT_CLASS(dynoObject);
 
   /// applies forces/torques to mechanism(s); should be supplied by subclasses
   virtual int apply(void) = 0;
