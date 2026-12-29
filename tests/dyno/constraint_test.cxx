@@ -83,6 +83,22 @@ TEST_F(ConstraintTest, CoupledJointsMoveTogether) {
   EXPECT_NEAR(m->getJoint(0)->pos(0), m->getJoint(1)->pos(0), 1e-4);
 }
 
+// FIXME: The solver ignores the limit of the force if there are only bilateral
+// constraints, so the joint never slips.
+TEST_F(ConstraintTest, StictionHoldsJoint) {
+  mechanism *m = AddAssembly(MakeArm(1), mechanism::FIXED_BASE);
+  joint *jt = m->getJoint(0);
+  jt->vtol(0) = 1e-3;
+  jointStictionConstraint *stiction = new jointStictionConstraint(jt, 0.5);
+  EXPECT_EQ(stiction->maxForce[0], 0.5);
+  EXPECT_EQ(stiction->minForce[0], -0.5);
+  ASSERT_TRUE(ds->addObject(stiction));
+  vector torque = MakeVector({0.4});
+  ds->addObject(new dofInfluence(m, &torque));
+  Simulate(0.2);
+  EXPECT_NEAR(jt->pos(0), 0, 1e-6);
+}
+
 TEST_F(ConstraintTest, RemovedConstraintNoLongerActs) {
   mechanism *m = AddBlock(triple(0.2, 0.2, 0.2), triple(0, 0, 0));
   AddGravity();
