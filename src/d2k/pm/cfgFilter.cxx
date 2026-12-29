@@ -259,9 +259,10 @@ int moduleRedundancyFilter::acceptable(configuration *cfg) const {
 ////////////////////////////////////////
 // misc stuff
 ////////////////////////////////////////
-int applyFilters(configuration *cfg, std::vector<pmComponent *> *filters) {
+int applyFilters(configuration *cfg,
+                 std::vector<std::unique_ptr<pmComponent>> *filters) {
   for (int i = 0; i < isize(*filters); i++) {
-    if (((cfgFilter *)((*filters)[i]))->acceptable(cfg) == 0) return 0;
+    if (((cfgFilter *)(*filters)[i].get())->acceptable(cfg) == 0) return 0;
   }
   return 1;
 }

@@ -51,16 +51,11 @@ dbClassList::dbClassList(const char *typeName) {
   currentObjectID = 0;
 }
 
-dbClassList::~dbClassList(void) {
-  for (int i = 0; i < isize(objList); i++) {
-    delete objList[i];
-  }
-  delete[] objTypeName;
-}
+dbClassList::~dbClassList(void) { delete[] objTypeName; }
 
 int dbClassList::objClassID(const char *className) const {
   for (int i = 0; i < isize(objList); i++) {
-    const dbClassEntry *entry = objList[i];
+    const dbClassEntry *entry = objList[i].get();
     if (!strcmp(className, (*(entry->nameFunc))())) {
       return entry->classID;
     }
@@ -76,7 +71,7 @@ synObject *dbClassList::createByName(const char *name, void *data) {
   dbClassEntry *entry;
 
   for (i = 0; i < isize(objList); i++) {
-    entry = objList[i];
+    entry = objList[i].get();
     const char *temp = (*(entry->nameFunc))();
 
     // end is computed this way 'cause some type names
@@ -105,7 +100,7 @@ int dbClassList::initTypes(void) {
   int numFailed = 0;
 
   for (int i = 0; i < isize(objList); i++) {
-    dbClassEntry *entry = objList[i];
+    dbClassEntry *entry = objList[i].get();
     if (entry->initFunc && !entry->typeInitialized) {
       if (!(*entry->initFunc)()) {
         logError("dbClassList::initTypes");
@@ -134,13 +129,7 @@ int dbClassList::initTypes(void) {
 
 synDB::synDB(void) { numClasses = 0; }
 
-synDB::~synDB(void) {
-  int i;
-
-  for (i = 0; i < isize(dbClasses); i++) {
-    delete getClassDB(i);
-  }
-}
+synDB::~synDB(void) { int i; }
 
 dbClassList *synDB::getClassDB(const char *className) const {
   int i;
@@ -171,7 +160,7 @@ int synDB::initTypes(void) {
   int numFailed = 0;
 
   for (int i = 0; i < isize(dbClasses); i++) {
-    dbClassList *list = dbClasses[i];
+    dbClassList *list = dbClasses[i].get();
 
     numFailed += list->initTypes();
   }

@@ -248,8 +248,8 @@ class componentDB {
   friend class componentContext;
   friend class componentList;
 
-  std::vector<component *> components;
-  std::vector<componentContext *> contexts;
+  std::vector<std::unique_ptr<component>> components;
+  std::vector<std::unique_ptr<componentContext>> contexts;
   std::vector<componentList *> floatingCompLists;
 
  public:
@@ -263,10 +263,10 @@ class componentDB {
 
   void addContext(componentContext *ctx) {
     ctx->index = isize(contexts);
-    contexts.push_back(ctx);
+    contexts.emplace_back(ctx);
   }
 
-  void addComponent(component *c) { components.push_back(c); }
+  void addComponent(component *c) { components.emplace_back(c); }
 
   void addComponentList(componentList *l) {
     floatingCompLists.push_back(l);
@@ -274,10 +274,10 @@ class componentDB {
   }
 
   /// returns the i'th component
-  const component *getComponent(int i) const { return components[i]; }
+  const component *getComponent(int i) const { return components[i].get(); }
 
   /// returns the i'th component context
-  const componentContext *getContext(int i) const { return contexts[i]; }
+  const componentContext *getContext(int i) const { return contexts[i].get(); }
 
   /** returns the component context with the specified name, or NULL
    * if the specified context was not found */

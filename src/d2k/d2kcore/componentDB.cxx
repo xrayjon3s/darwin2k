@@ -402,13 +402,9 @@ componentDB::componentDB(void) {}
 componentDB::~componentDB(void) {
   int i;
 
-  for (i = 0; i < isize(components); i++) {
-    delete getComponent(i);
-  }
+  components.clear();
 
-  for (i = 0; i < isize(contexts); i++) {
-    delete getContext(i);
-  }
+  contexts.clear();
 
   for (i = 0; i < isize(floatingCompLists); i++) {
     floatingCompLists[i]->unref();
@@ -438,13 +434,13 @@ int componentDB::buildTables(void) {
 
   // first, create hash table mapping component names to ptrs
   for (i = 0; i < isize(components); i++) {
-    component *c = components[i];
+    component *c = components[i].get();
     addToTable(nameToPtr, c);
   }
 
   // next, convert dependency references to dependencies
   for (i = 0; i < isize(components); i++) {
-    component *c = components[i];
+    component *c = components[i].get();
 
     symbolTableEntry *next;
     for (; c->dependencyRefs; c->dependencyRefs = next) {
@@ -471,7 +467,7 @@ int componentDB::buildTables(void) {
   // now update componentContexts' dependencies
 
   for (i = 0; i < isize(contexts); i++) {
-    componentContext *c = contexts[i];
+    componentContext *c = contexts[i].get();
 
     if (!(c->buildDependencyTable(nameToPtr))) {
       succeeded = 0;

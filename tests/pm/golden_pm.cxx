@@ -52,7 +52,6 @@ int main(int argc, char **argv) {
     cfgs.push_back(cfg);
     for (int j = 0; j < cfg->numPrototypes(); j++) {
       module *m = (module *)cfg->getPrototype(j)->copy();
-      for (int k = 0; k < m->numAttachments(); k++) delete m->getAttachment(k);
       m->attachments.clear();
       theModuleDB.addModule(m);
     }

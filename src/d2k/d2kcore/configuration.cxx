@@ -99,13 +99,13 @@ configuration::configuration(const configuration &cfg) {
   for (i = 0; i < cfg.numPrototypes(); i++) {
     module *proto = (module *)(cfg.getPrototype(i)->copy());
     proto->cfg = this;
-    prototypes.push_back(proto);
+    prototypes.emplace_back(proto);
   }
 
   if (cfg.taskParams) {
-    taskParams = std::make_unique<std::vector<param *>>();
+    taskParams = std::make_unique<std::vector<std::unique_ptr<param>>>();
     for (i = 0; i < isize(*cfg.taskParams); i++) {
-      taskParams->push_back(new param(*cfg.getTaskParam(i)));
+      taskParams->emplace_back(new param(*cfg.getTaskParam(i)));
     }
   }
 }
@@ -120,25 +120,15 @@ configuration::~configuration(void) {
   }
   mech = NULL;
 
-  for (i = 0; i < numBlocks(); i++) {
-    delete getBlock(i);
-  }
+  blocks.clear();
 
-  for (i = 0; i < numEndPoints(); i++) {
-    delete getEndPoint(i);
-  }
+  endPoints.clear();
 
-  for (i = 0; i < numChains(); i++) {
-    delete getChain(i);
-  }
+  chains.clear();
 
-  for (i = 0; i < numModules(); i++) {
-    delete getModule(i);
-  }
+  modules.clear();
 
-  for (i = 0; i < numPrototypes(); i++) {
-    delete getPrototype(i);
-  }
+  prototypes.clear();
 
   for (i = 0; i < numComponents(); i++) {
     cfgComponent *c = getComponent(i);
@@ -150,12 +140,6 @@ configuration::~configuration(void) {
   }
 
   if (J) delete J;
-
-  if (taskParams) {
-    for (int i = 0; i < isize(*taskParams); i++) {
-      delete getTaskParam(i);
-    }
-  }
 }
 
 static bool jointSortFunc(const joint *jt1, const joint *jt2) {
@@ -307,7 +291,7 @@ void configuration::identifySerialChains(link *child, joint *jt,
     if (isize(child->children) >= 2 || !chain) {
       // need to create new serial chain and recurse
       serialChain *chain2 = new serialChain(this);
-      chains.push_back(chain2);
+      chains.emplace_back(chain2);
       chain2->parent = chain;
       chain2->links.push_back(child);  // start it off
       if (chain) {
@@ -325,7 +309,7 @@ void configuration::identifySerialChains(link *child, joint *jt,
     chain = new serialChain(this);
     chain->parent = NULL;
     chain->links.push_back(mech->root);
-    chains.push_back(chain);
+    chains.emplace_back(chain);
   }
 }
 
@@ -344,7 +328,7 @@ void configuration::addEndpoint(toolModule *tool) {
   newPt->rowOffset = isize(endPoints) * 6;
   newPt->plConstraint = NULL;
 
-  endPoints.push_back(newPt);
+  endPoints.emplace_back(newPt);
 }
 
 int configuration::identifyTools(void) {
@@ -537,9 +521,6 @@ void configuration::countDOFs(void) {
 
   if (endpointsCurrent) return;
 
-  for (i = 0; i < isize(blocks); i++) {
-    delete getBlock(i);
-  }
   blocks.clear();
 
   endpointDOFs = 6;
@@ -557,7 +538,7 @@ void configuration::countDOFs(void) {
     baseBlock->width = getBase()->numDOF();
     baseBlock->startCol = 0;
 
-    blocks.push_back(baseBlock);
+    blocks.emplace_back(baseBlock);
     startCol += baseBlock->width;
 
     /*
@@ -579,7 +560,7 @@ void configuration::countDOFs(void) {
     block->c = c;
     block->startCol = startCol;
     block->width = c->numDOFs;
-    blocks.push_back(block);
+    blocks.emplace_back(block);
 
     blockIndex++;
     startCol += block->width;

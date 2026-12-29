@@ -395,7 +395,7 @@ module *parseModuleString(char **string, const componentDB *compDB) {
         logPrintf("  couldn't read parameter %d.\n", isize(m->params));
         return NULL;
       }
-      m->params.push_back(p);
+      m->params.emplace_back(p);
       if (readingFromFile && !*string) {
         if (fgets(buf, 1000, theFP)) {
           lineNum++;
@@ -454,7 +454,7 @@ module *parseModuleString(char **string, const componentDB *compDB) {
         logPrintf("  couldn't read attachment %d\n", isize(m->attachments));
         return NULL;
       }
-      m->attachments.push_back(att);
+      m->attachments.emplace_back(att);
       if (readingFromFile && !*string) {
         if (fgets(buf, 1000, theFP)) {
           lineNum++;
@@ -507,7 +507,7 @@ configuration *parseConfigurationStrings(char **strings,
       return 0;
     }
     proto->cfg = cfg;
-    cfg->prototypes.push_back(proto);
+    cfg->prototypes.emplace_back(proto);
     proto->ref = isize(cfg->prototypes) - 1;
 
     // fix up module's attachments' refs
@@ -542,7 +542,7 @@ configuration *parseConfigurationString(char *buf, const componentDB *compDB,
       return 0;
     }
     proto->cfg = cfg;
-    cfg->prototypes.push_back(proto);
+    cfg->prototypes.emplace_back(proto);
     proto->ref = isize(cfg->prototypes) - 1;
 
     // fix up module's attachments' refs
@@ -557,7 +557,7 @@ configuration *parseConfigurationString(char *buf, const componentDB *compDB,
     return NULL;
   }
   if (numTaskParams > 0) {
-    cfg->taskParams = std::make_unique<std::vector<param *>>();
+    cfg->taskParams = std::make_unique<std::vector<std::unique_ptr<param>>>();
   }
 
   string += 2;  // eat closing paren, newline
@@ -565,7 +565,7 @@ configuration *parseConfigurationString(char *buf, const componentDB *compDB,
   for (i = 0; i < numTaskParams; i++) {
     param *p = parseParameterString(&string);
     if (p) {
-      cfg->taskParams->push_back(p);
+      cfg->taskParams->emplace_back(p);
     } else {
       logError("parseConfigurationStrings");
       logPrintf("  failed to read task parameter %d\n", i);
@@ -577,10 +577,11 @@ configuration *parseConfigurationString(char *buf, const componentDB *compDB,
   return cfg;
 }
 
-std::unique_ptr<std::vector<param *>> readParameterList(FILE *fp, int np) {
+std::unique_ptr<std::vector<std::unique_ptr<param>>> readParameterList(FILE *fp,
+                                                                       int np) {
   int i, j;
   char *s;
-  std::unique_ptr<std::vector<param *>> l;
+  std::unique_ptr<std::vector<std::unique_ptr<param>>> l;
 
   readingFromFile = 1;
   theFP = fp;
@@ -591,8 +592,8 @@ std::unique_ptr<std::vector<param *>> readParameterList(FILE *fp, int np) {
 
     param *p = parseParameterString(&s);
     if (p) {
-      if (!l) l = std::make_unique<std::vector<param *>>();
-      l->push_back(p);
+      if (!l) l = std::make_unique<std::vector<std::unique_ptr<param>>>();
+      l->emplace_back(p);
     } else {
       logError("readParameterList(FILE, int)");
       logPrintf("  failed to read parameter at line %d\n", lineNum);
@@ -604,21 +605,16 @@ std::unique_ptr<std::vector<param *>> readParameterList(FILE *fp, int np) {
     logError("readParameterList(FILE, int)");
     logPrintf("  could only read %d params (need %d) at line %d\n", i, np,
               lineNum);
-    if (l) {
-      for (j = 0; j < isize(*l); j++) {
-        delete (*l)[j];
-      }
-    }
     return NULL;
   }
 
   return l;
 }
 
-std::unique_ptr<std::vector<param *>> readParameterList(char **strings,
-                                                        int np) {
+std::unique_ptr<std::vector<std::unique_ptr<param>>> readParameterList(
+    char **strings, int np) {
   int i, j;
-  std::unique_ptr<std::vector<param *>> l;
+  std::unique_ptr<std::vector<std::unique_ptr<param>>> l;
 
   readingFromFile = 0;
 
@@ -628,8 +624,8 @@ std::unique_ptr<std::vector<param *>> readParameterList(char **strings,
     param *p = parseParameterString(&(strings[i]));
     lineNum++;
     if (p) {
-      if (!l) l = std::make_unique<std::vector<param *>>();
-      l->push_back(p);
+      if (!l) l = std::make_unique<std::vector<std::unique_ptr<param>>>();
+      l->emplace_back(p);
     } else {
       logError("readParameterList(char **, int)");
       logPrintf("  failed to read parameter at line %d\n", lineNum);
@@ -641,11 +637,6 @@ std::unique_ptr<std::vector<param *>> readParameterList(char **strings,
     logError("readParameterList(char **, int)");
     logPrintf("  could only read %d params (need %d) at line %d\n", i, np,
               lineNum);
-    if (l) {
-      for (j = 0; j < isize(*l); j++) {
-        delete (*l)[j];
-      }
-    }
     return NULL;
   }
 
@@ -718,7 +709,7 @@ std::unique_ptr<configuration> readConfigurationFile(
     }
 
     proto->cfg = cfg.get();
-    cfg->prototypes.push_back(proto);
+    cfg->prototypes.emplace_back(proto);
     proto->ref = isize(cfg->prototypes) - 1;
 
     // fix up module's attachments' refs

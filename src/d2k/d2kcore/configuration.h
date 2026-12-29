@@ -329,10 +329,10 @@ class module : public synObject {
   assembly *as;
 
   /// list of parameters
-  std::vector<param *> params;
+  std::vector<std::unique_ptr<param>> params;
 
   /// list of attachments
-  std::vector<attachment *> attachments;
+  std::vector<std::unique_ptr<attachment>> attachments;
 
   /// list of components
   std::unique_ptr<std::vector<const component *>> components;
@@ -458,10 +458,10 @@ class module : public synObject {
   inline connector *getConnector(int i);
 
   /// returns the i'th parameter
-  inline param *getParam(int i) { return params[i]; }
+  inline param *getParam(int i) { return params[i].get(); }
 
   /// returns the i'th attachment
-  inline attachment *getAttachment(int i) { return attachments[i]; }
+  inline attachment *getAttachment(int i) { return attachments[i].get(); }
 
   /// returns the number of children (== number of attachments)
   inline int numChildren(void) const { return isize(attachments); }
@@ -471,8 +471,10 @@ class module : public synObject {
   //@}
 
   inline const connector *getConnector(int i) const;
-  inline const param *getParam(int i) const { return params[i]; }
-  inline const attachment *getAttachment(int i) const { return attachments[i]; }
+  inline const param *getParam(int i) const { return params[i].get(); }
+  inline const attachment *getAttachment(int i) const {
+    return attachments[i].get();
+  }
 
   /**
    * returns a list of dependencies (if any) for the indicated parameter.
@@ -1195,22 +1197,22 @@ class configuration {
   //##############################
 
   /// a list of the modules comprising the robot
-  std::vector<module *> modules;
+  std::vector<std::unique_ptr<module>> modules;
 
   /// a list of the task parameters for the configuration
-  std::unique_ptr<std::vector<param *>> taskParams;
+  std::unique_ptr<std::vector<std::unique_ptr<param>>> taskParams;
 
   /// a list of serial chains
-  std::vector<serialChain *> chains;
+  std::vector<std::unique_ptr<serialChain>> chains;
 
   /// a list of the configuration's prototype modules
-  std::vector<module *> prototypes;
+  std::vector<std::unique_ptr<module>> prototypes;
 
   /// a list of endPointRecs, one per tool module
-  std::vector<endPointRec *> endPoints;
+  std::vector<std::unique_ptr<endPointRec>> endPoints;
 
   /// a list of blockRecs, used for composing the jacobian
-  std::vector<blockRec *> blocks;
+  std::vector<std::unique_ptr<blockRec>> blocks;
 
   /// a list of modules that have dynamic constraints
   std::unique_ptr<std::vector<module *>> constrainingModules;
@@ -1456,10 +1458,10 @@ class configuration {
   inline baseModule *getBase(void) { return (baseModule *)base; }
 
   /// returns the i'th prototype module
-  inline module *getPrototype(int i) { return prototypes[i]; }
+  inline module *getPrototype(int i) { return prototypes[i].get(); }
 
   /// returns the i'th module
-  inline module *getModule(int i) { return modules[i]; }
+  inline module *getModule(int i) { return modules[i].get(); }
 
   /// returns the i'th link
   inline link *getLink(int i) { return links[i]; }
@@ -1468,29 +1470,33 @@ class configuration {
   inline joint *getJoint(int i) { return joints[i]; }
 
   /// returns the i'th serial chain
-  inline serialChain *getChain(int i) { return chains[i]; }
+  inline serialChain *getChain(int i) { return chains[i].get(); }
 
   /// returns the i'th endpoint record
-  inline endPointRec *getEndPoint(int i) { return endPoints[i]; }
+  inline endPointRec *getEndPoint(int i) { return endPoints[i].get(); }
 
   /// returns the i'th block
-  inline blockRec *getBlock(int i) { return blocks[i]; }
+  inline blockRec *getBlock(int i) { return blocks[i].get(); }
 
   /// returns the i'th task parameter
-  inline param *getTaskParam(int i) { return (*taskParams)[i]; }
+  inline param *getTaskParam(int i) { return (*taskParams)[i].get(); }
 
   /// returns the i'th cfgComponent
   inline cfgComponent *getComponent(int i) { return cfgComponents[i]; }
 
   inline const baseModule *getBase(void) const { return (baseModule *)base; }
-  inline const module *getModule(int i) const { return modules[i]; }
-  inline const blockRec *getBlock(int i) const { return blocks[i]; }
+  inline const module *getModule(int i) const { return modules[i].get(); }
+  inline const blockRec *getBlock(int i) const { return blocks[i].get(); }
   inline const link *getLink(int i) const { return links[i]; }
   inline const joint *getJoint(int i) const { return joints[i]; }
-  inline const module *getPrototype(int i) const { return prototypes[i]; }
-  inline const serialChain *getChain(int i) const { return chains[i]; }
-  inline const endPointRec *getEndPoint(int i) const { return endPoints[i]; }
-  inline const param *getTaskParam(int i) const { return (*taskParams)[i]; }
+  inline const module *getPrototype(int i) const { return prototypes[i].get(); }
+  inline const serialChain *getChain(int i) const { return chains[i].get(); }
+  inline const endPointRec *getEndPoint(int i) const {
+    return endPoints[i].get();
+  }
+  inline const param *getTaskParam(int i) const {
+    return (*taskParams)[i].get();
+  }
   inline const cfgComponent *getComponent(int i) const {
     return cfgComponents[i];
   }

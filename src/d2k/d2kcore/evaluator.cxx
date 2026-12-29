@@ -67,10 +67,6 @@ evaluator::~evaluator(void) {
   for (i = 0; i < isize(metrics); i++) {
     delete getMetric(i);
   }
-
-  for (i = 0; i < isize(taskParamRecs); i++) {
-    delete getTaskParam(i);
-  }
 }
 
 int evaluator::readParams(const char *filename) {
@@ -107,7 +103,7 @@ int evaluator::readParams(const char *filename) {
         }
 
         rec->varName = copyString(temp);
-        taskParamRecs.push_back(rec);
+        taskParamRecs.emplace_back(rec);
       }
     }
     theSimParser.popContext();

@@ -124,9 +124,9 @@ class pmObject {
   int lastImprovement;
   pmParameters params;
   evaluatorInitData evData;
-  std::vector<configuration *> embryos;
+  std::vector<std::unique_ptr<configuration>> embryos;
   populationDB *pdb;
-  std::unique_ptr<std::vector<pmComponent *>> filters;
+  std::unique_ptr<std::vector<std::unique_ptr<pmComponent>>> filters;
   std::unique_ptr<std::vector<configuration *>> initialPopulation;
   /// configurations waiting for an evaluator
   std::deque<cfgRecord *> evalQ;
@@ -137,7 +137,7 @@ class pmObject {
   crossoverOp *xover;
   paramCrossoverOp *paramXover;
   CPCrossoverOp *cpXover;
-  std::unique_ptr<std::vector<geneticOp *>> mutOps;
+  std::unique_ptr<std::vector<std::unique_ptr<geneticOp>>> mutOps;
   metricSpecifierList metrics;
   std::unique_ptr<componentDB> compDB;
   double ptab[PM_PTAB_SIZE];
@@ -176,17 +176,19 @@ class pmObject {
   freeEvaluator *removeFreeHead(void);
   int freeQueueEmpty(void) { return freeQ.empty(); }
 
-  geneticOp *getOp(int i) { return (*mutOps)[i]; }
+  geneticOp *getOp(int i) { return (*mutOps)[i].get(); }
 
   int composeFilename(char fullName[], const char *relativeName,
                       int maxLen = -1);
 };
 
-configuration *applyMutations(configuration *cfg, std::vector<geneticOp *> *ops,
+configuration *applyMutations(configuration *cfg,
+                              std::vector<std::unique_ptr<geneticOp>> *ops,
                               int uniformProbability = 0);
-int generatePopulation(std::vector<configuration *> *embryos, int size,
-                       std::vector<configuration *> *newCfgs,
-                       std::vector<pmComponent *> *filters, int timeout);
+int generatePopulation(std::vector<std::unique_ptr<configuration>> *embryos,
+                       int size, std::vector<configuration *> *newCfgs,
+                       std::vector<std::unique_ptr<pmComponent>> *filters,
+                       int timeout);
 pmObject *readFiles(char *pfilename, char *overrideOutputDir,
                     d2kDynamicLibType initTypes = INITIALIZE_PM_TYPES);
 int getNextCfgId(void);

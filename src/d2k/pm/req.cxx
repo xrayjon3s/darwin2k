@@ -215,7 +215,7 @@ metricSelector::metricSelector(metricSpecifierList *spec) {
     if (!group || group->priority < ms->priority) {
       prevGroup = group;
       group = new requirementGroup(ms->priority);
-      groups.push_back(group);
+      groups.emplace_back(group);
 
       // add requirements from prev. group
       if (prevGroup) {
@@ -229,7 +229,7 @@ metricSelector::metricSelector(metricSpecifierList *spec) {
     if (req->whichMetric > group->maxMetric) {
       group->maxMetric = req->whichMetric;
     }
-    requirements.push_back(req);
+    requirements.emplace_back(req);
   }
 
   currentGroup = getGroup(0);
@@ -237,16 +237,7 @@ metricSelector::metricSelector(metricSpecifierList *spec) {
   print();
 }
 
-metricSelector::~metricSelector(void) {
-  int i;
-
-  for (i = 0; i < isize(groups); i++) {
-    delete getGroup(i);
-  }
-  for (i = 0; i < isize(requirements); i++) {
-    delete getReq(i);
-  }
-}
+metricSelector::~metricSelector(void) {}
 
 void metricSelector::reset(void) {
   currentGroup = 0;

@@ -20,8 +20,6 @@ class GeneticTest : public D2kTest {
     for (configuration *cfg : {a.get(), b.get()}) {
       for (int i = 0; i < cfg->numPrototypes(); i++) {
         module *m = (module *)cfg->getPrototype(i)->copy();
-        for (int j = 0; j < m->numAttachments(); j++)
-          delete m->getAttachment(j);
         m->attachments.clear();
         theModuleDB.addModule(m);
       }
@@ -91,15 +89,15 @@ TEST_F(GeneticTest, ParameterCrossover) { Apply(paramCrossoverOp(1)); }
 TEST_F(GeneticTest, CommonSubgraphCrossover) { Apply(CPCrossoverOp(1)); }
 
 TEST_F(GeneticTest, FiltersCheckRanges) {
-  dofFilter dofs;
-  dofs.min = 0;
-  dofs.max = 1000;
-  EXPECT_TRUE(dofs.acceptable(a.get()));
-  dofs.min = 1000;
-  EXPECT_FALSE(dofs.acceptable(a.get()));
-  std::vector<pmComponent *> filters;
+  auto dofs = std::make_unique<dofFilter>();
+  dofs->min = 0;
+  dofs->max = 1000;
+  EXPECT_TRUE(dofs->acceptable(a.get()));
+  dofs->min = 1000;
+  EXPECT_FALSE(dofs->acceptable(a.get()));
+  std::vector<std::unique_ptr<pmComponent>> filters;
   EXPECT_TRUE(applyFilters(a.get(), &filters));
-  filters.push_back(&dofs);
+  filters.push_back(std::move(dofs));
   EXPECT_FALSE(applyFilters(a.get(), &filters));
 }
 

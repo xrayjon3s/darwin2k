@@ -103,12 +103,12 @@ module::module(const module &other) {
   cfg = other.cfg;
 
   for (i = 0; i < isize(other.params); i++) {
-    params.push_back(new param);
+    params.emplace_back(new param);
     *(getParam(i)) = *(other.getParam(i));
   }
 
   for (i = 0; i < isize(other.attachments); i++) {
-    attachments.push_back(new attachment);
+    attachments.emplace_back(new attachment);
     *(getAttachment(i)) = *(other.getAttachment(i));
   }
 
@@ -119,14 +119,6 @@ module::module(const module &other) {
 
 module::~module(void) {
   int i;
-
-  for (i = 0; i < isize(params); i++) {
-    delete getParam(i);
-  }
-
-  for (i = 0; i < numAttachments(); i++) {
-    delete getAttachment(i);
-  }
 
   if (name) {
     free(name);
@@ -171,7 +163,7 @@ module *module::instantiate(module *prototype, handedness which) {
     return NULL;
   }
 
-  m->cfg->modules.push_back(m);
+  m->cfg->modules.emplace_back(m);
 
   // instantiate all child subgraphs of the prototype
   for (int i = 0; i < isize(prototype->attachments); i++) {

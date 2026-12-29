@@ -246,7 +246,7 @@ void writeFitness(pmObject *obj) {
     logPrintf("  %d mutation weights %.3f:  ", obj->currentIndividual,
               obj->computeMutationProbability(1.0));
     for (i = 0; i < isize(*obj->mutOps); i++) {
-      geneticOp *op = (*obj->mutOps)[i];
+      geneticOp *op = (*obj->mutOps)[i].get();
       logPrintf("%.3f ", op->prob);
     }
     logPrintf("\n");

@@ -284,8 +284,7 @@ void sortAttachments(module *m) {
       }
     }
     if (minIndex != -1) {
-      m->attachments[i] = m->attachments[minIndex];
-      m->attachments[minIndex] = att1;
+      std::swap(m->attachments[i], m->attachments[minIndex]);
     }
   }
 }
@@ -485,12 +484,11 @@ void moduleReplacementOp::apply(std::vector<configuration *> *args,
     attachment *att = new attachment(*oldAtt);
     if (drand48() < 0.5) att->twist.randomize();
 
-    protoModule->attachments.push_back(att);
+    protoModule->attachments.emplace_back(att);
   }
-  delete deadModule;
   delete[] connectionTable;
   tabcount--;
-  cfg->prototypes[protoModule->ref] = protoModule;
+  cfg->prototypes[protoModule->ref].reset(protoModule);  // deletes deadModule
   sortAttachments(protoModule);
 
   offspring->push_back(cfg);
@@ -662,8 +660,7 @@ void permutationOp::apply(std::vector<configuration *> *args,
   // switch the positions of the modules in the prototype list,
   // and fix their refs
   //
-  cfg->prototypes[ref1] = m2;
-  cfg->prototypes[ref2] = m1;
+  std::swap(cfg->prototypes[ref1], cfg->prototypes[ref2]);
   m1->ref = ref2;
   m2->ref = ref1;
 
@@ -799,14 +796,14 @@ void insertionOp::apply(std::vector<configuration *> *args,
 
   // make room in list of prototypes for new module
   oldChildRef = insertionPt->otherModuleRef;
-  cfg->prototypes.push_back(NULL);
+  cfg->prototypes.emplace_back();
   for (i = cfg->numPrototypes() - 1; i > oldChildRef; i--) {
-    cfg->prototypes[i] = cfg->prototypes[i - 1];
+    cfg->prototypes[i] = std::move(cfg->prototypes[i - 1]);
     cfg->getPrototype(i)->ref = i;
   }
   // insert new module into list of prototypes
   // printf("inserting new module at point %d\n", i);
-  cfg->prototypes[i] = newModule;
+  cfg->prototypes[i].reset(newModule);
   newModule->ref = i;
 
   // fix up references to modules that got moved
@@ -841,7 +838,7 @@ void insertionOp::apply(std::vector<configuration *> *args,
   childAtt->twist = insertionPt->twist;  // to initialize range,  # bits
   childAtt->twist.randomize();
 
-  newModule->attachments.push_back(childAtt);
+  newModule->attachments.emplace_back(childAtt);
 
   for (i = 0; i < newModule->numParams(); i++) {
     param *p = newModule->getParam(i);
@@ -950,8 +947,8 @@ void deletionOp::apply(std::vector<configuration *> *args,
     }
 
     for (i = deadRef; i < cfg->numPrototypes() - 1; i++) {
-      // move each module after the dead one
-      cfg->prototypes[i] = cfg->prototypes[i + 1];
+      // move each module after the dead one, which gets deleted
+      cfg->prototypes[i] = std::move(cfg->prototypes[i + 1]);
       protoModule = cfg->getPrototype(i);
       protoModule->ref--;
 
@@ -965,7 +962,6 @@ void deletionOp::apply(std::vector<configuration *> *args,
       }
     }
     cfg->prototypes.pop_back();
-    delete deadModule;
   }
 
   offspring->clear();
@@ -990,7 +986,7 @@ configuration *crossoverOp::doCrossover(configuration *cfg, configuration *cfg2,
     module *newProto = (module *)(cfg2->getPrototype(i)->copy());
     newProto->ref = cfg1->numPrototypes();
     newProto->cfg = cfg1;
-    cfg1->prototypes.push_back(newProto);
+    cfg1->prototypes.emplace_back(newProto);
 
     // fix references in newly added prototypes
     for (j = 0; j < newProto->numAttachments(); j++) {
@@ -1051,8 +1047,7 @@ configuration *crossoverOp::doCrossover(configuration *cfg, configuration *cfg2,
       // no references to this prototype, so delete it.
       // printf("removing prototype %d\n", child->ref);
       // fflush(stdout);
-      delete child;
-      cfg1->prototypes[i] = NULL;
+      cfg1->prototypes[i].reset();
     }
   }
 
@@ -1073,8 +1068,7 @@ configuration *crossoverOp::doCrossover(configuration *cfg, configuration *cfg2,
         // there were some dead prototypes before this one, so move this
         // one up.
         last++;
-        cfg1->prototypes[last] = m;
-        cfg1->prototypes[i] = NULL;
+        cfg1->prototypes[last] = std::move(cfg1->prototypes[i]);
         m->ref = last;
         /*
         printf("moving module %d to %d\n", i, last);
@@ -1629,42 +1623,24 @@ void CPCrossoverOp::apply(std::vector<configuration *> *parents,
 
 genModuleDB::genModuleDB(void) {}
 
-genModuleDB::~genModuleDB(void) {
-  int i;
-
-  for (i = 0; i < isize(links); i++) {
-    delete getLink(i);
-  }
-
-  for (i = 0; i < isize(joints); i++) {
-    delete getJoint(i);
-  }
-
-  for (i = 0; i < isize(bases); i++) {
-    delete getBase(i);
-  }
-
-  for (i = 0; i < isize(tools); i++) {
-    delete getTool(i);
-  }
-}
+genModuleDB::~genModuleDB(void) {}
 
 void genModuleDB::addModule(module *m) {
   switch (m->type()) {
     case module::LINK:
-      links.push_back(m);
+      links.emplace_back(m);
       logPrintf("adding link:  ");
       break;
     case module::JOINT:
-      joints.push_back(m);
+      joints.emplace_back(m);
       logPrintf("adding joint:  ");
       break;
     case module::TOOL:
-      tools.push_back(m);
+      tools.emplace_back(m);
       logPrintf("adding tool:  ");
       break;
     case module::BASE:
-      bases.push_back(m);
+      bases.emplace_back(m);
       logPrintf("adding base:  ");
       break;
   }
@@ -1678,7 +1654,7 @@ void genModuleDB::addModule(module *m) {
 }
 
 void genModuleDB::setModuleStatus(module *m, int allowed) {
-  std::vector<module *> *l, *d;
+  std::vector<std::unique_ptr<module>> *l, *d;
 
   switch (m->type()) {
     case module::LINK:
@@ -1699,14 +1675,16 @@ void genModuleDB::setModuleStatus(module *m, int allowed) {
       break;
   }
 
-  removeValue(*d, m);
-  removeValue(*l, m);
-
-  if (allowed) {
-    l->push_back(m);
-  } else {
-    d->push_back(m);
+  // move the module from the list it is in to the right one
+  std::unique_ptr<module> owned;
+  for (auto *list : {d, l}) {
+    const int i = indexOf(*list, m);
+    if (i < 0) continue;
+    owned = std::move((*list)[i]);
+    removeAt(*list, i);
   }
+  if (!owned) owned.reset(m);
+  (allowed ? l : d)->push_back(std::move(owned));
 }
 
 int genModuleDB::numModules(module::subType t) {
@@ -1726,13 +1704,13 @@ int genModuleDB::numModules(module::subType t) {
 module *genModuleDB::getModule(module::subType t, int i) {
   switch (t) {
     case module::LINK:
-      return links[i];
+      return links[i].get();
     case module::JOINT:
-      return joints[i];
+      return joints[i].get();
     case module::BASE:
-      return bases[i];
+      return bases[i].get();
     case module::TOOL:
-      return tools[i];
+      return tools[i].get();
   }
   return 0;
 }
