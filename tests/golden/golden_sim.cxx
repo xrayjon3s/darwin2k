@@ -22,21 +22,11 @@
 
 int initializeEvalDB(void);
 
-// The rovers drive off the edge of the terrain at some point, so there is
-// little to see after this time.
-static const double maxTime = 8;
 static const int numSnapshots = 8;
 
 int main(int argc, char *argv[]) {
-  double timeLimit = maxTime;
-  if (argc > 2 && !strcmp(argv[1], "-t")) {
-    timeLimit = atof(argv[2]);
-    argv += 2;
-    argc -= 2;
-  }
-  if (argc < 4) {
-    fprintf(stderr,
-            "usage: golden_sim [-t <time>] <p-file> <output> <cfg>...\n");
+  if (argc < 5) {
+    fprintf(stderr, "usage: golden_sim <p-file> <output> <time> <cfg>...\n");
     return 2;
   }
 
@@ -51,7 +41,7 @@ int main(int argc, char *argv[]) {
   }
 
   std::vector<configuration *> cfgs;
-  for (int i = 3; i < argc; i++) {
+  for (int i = 4; i < argc; i++) {
     FILE *fp = fopen(argv[i], "r");
     configuration *cfg = fp ? readConfigurationFile(fp, db) : NULL;
     if (fp) fclose(fp);
@@ -63,7 +53,7 @@ int main(int argc, char *argv[]) {
   FILE *out = fopen(argv[2], "w");
   if (!out) return 1;
   daWriteState(sim->ds, out);
-  const double endTime = std::min(sim->simTimeout, timeLimit);
+  const double endTime = std::min(sim->simTimeout, atof(argv[3]));
   for (int i = 1; i <= numSnapshots; i++) {
     const double until = i * endTime / numSnapshots;
     // the tolerance keeps rounding from adding a step

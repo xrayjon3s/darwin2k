@@ -25,36 +25,25 @@ function(d2k_add_golden_test name)
 endfunction()
 
 set(demo_dir ${PROJECT_BINARY_DIR}/src/d2k/test/demo)
-function(d2k_add_golden_demo name tolerance params)
-  d2k_add_golden_test(demo-${name} TOLERANCE ${tolerance}
-    DIRECTORY ${demo_dir}
-    COMMAND $<TARGET_FILE:golden_sim> headless-${params} @OUTPUT@ ${ARGN})
-endfunction()
-d2k_add_golden_demo(dual 1e-6 rocker-dual.p rocker.l rockerBogie2.l)
-d2k_add_golden_demo(hex 1e-6 terrain.p hex4.l)
-d2k_add_golden_demo(moonPatrol 1e-6 moonPatrol.p moonPatrol.l)
-d2k_add_golden_demo(moonPatrol8 1e-6 moonPatrol.p moonPatrol8.l)
-d2k_add_golden_demo(ramp 1e-6 ramp.p ramp-Rover.l)
-d2k_add_golden_demo(rockerBogie 1e-6 rocker.p rockerBogie2.l)
-d2k_add_golden_demo(rover 1e-6 rover.p rocker2.l)
-
+# Simulates the demo for 'time' seconds.
+#
 # The motion of rovers on terrain is chaotic: differences in rounding, which any
-# change of the math or the compiler flags can cause, grow above the tolerance
-# after about a second. The states before then show whether results are the same
-# otherwise. If only the cases above fail, update them.
-function(d2k_add_golden_demo_start name time params)
-  d2k_add_golden_test(demo-${name}-start TOLERANCE 1e-6
+# change of the math or of the processor's vector size can cause, grow above
+# any useful tolerance after a while. These cases end before that. Without
+# contact with the ground, the results are comparable for much longer.
+function(d2k_add_golden_demo name time params)
+  d2k_add_golden_test(demo-${name} TOLERANCE 1e-6
     DIRECTORY ${demo_dir}
-    COMMAND $<TARGET_FILE:golden_sim> -t ${time} headless-${params} @OUTPUT@
+    COMMAND $<TARGET_FILE:golden_sim> headless-${params} @OUTPUT@ ${time}
       ${ARGN})
 endfunction()
-d2k_add_golden_demo_start(dual 0.15 rocker-dual.p rocker.l rockerBogie2.l)
-d2k_add_golden_demo_start(hex 0.8 terrain.p hex4.l)
-d2k_add_golden_demo_start(moonPatrol 0.8 moonPatrol.p moonPatrol.l)
-d2k_add_golden_demo_start(moonPatrol8 0.8 moonPatrol.p moonPatrol8.l)
-d2k_add_golden_demo_start(ramp 0.4 ramp.p ramp-Rover.l)
-d2k_add_golden_demo_start(rockerBogie 0.2 rocker.p rockerBogie2.l)
-d2k_add_golden_demo_start(rover 0.8 rover.p rocker2.l)
+d2k_add_golden_demo(dual 1.5 rocker-dual.p rocker.l rockerBogie2.l)
+d2k_add_golden_demo(hex 1 terrain.p hex4.l)
+d2k_add_golden_demo(moonPatrol 8 moonPatrol.p moonPatrol.l)
+d2k_add_golden_demo(moonPatrol8 8 moonPatrol.p moonPatrol8.l)
+d2k_add_golden_demo(ramp 0.4 ramp.p ramp-Rover.l)
+d2k_add_golden_demo(rockerBogie 0.3 rocker.p rockerBogie2.l)
+d2k_add_golden_demo(rover 0.8 rover.p rocker2.l)
 
 # The cases are parameter files for mtest.
 file(GLOB cases CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/mtest/*.p)

@@ -1,6 +1,6 @@
 int useDisplay = 0;
 int whichTest = 6;
-double endTime = 2.0;
+double endTime = 1.0;
 double dt = 0.03;
 int useFeatherstone = 0;
 int useFeatherstoneConstraints = 0;
