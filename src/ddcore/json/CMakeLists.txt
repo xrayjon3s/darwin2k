@@ -1,6 +1,7 @@
 d2k_add_library(d2kjson
   SOURCES
     jsonError.cxx
+    jsonInclude.cxx
     jsonInternal.cxx
     jsonInternal.h
     jsonParser.cxx
@@ -11,6 +12,7 @@ d2k_add_library(d2kjson
     jsonWriter.cxx
   HEADERS
     jsonError.h
+    jsonInclude.h
     jsonParser.h
     jsonReader.h
     jsonValue.h

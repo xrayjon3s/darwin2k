@@ -2,6 +2,7 @@ d2k_add_unit_test(json_test
   SOURCES
     json_examples_test.cxx
     json_hjson_test.cxx
+    json_include_test.cxx
     json_parser_test.cxx
     json_random_test.cxx
     json_reader_test.cxx
