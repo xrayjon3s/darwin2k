@@ -18,6 +18,18 @@ int RecordTime(void *data, dynoTimer *timer, double t,
   return timer->reschedule();
 }
 
+TEST_F(SystemTest, TimersFirePeriodically) {
+  AddBlock(triple(1, 1, 1), triple(0, 0, 0));
+  Calls calls, few_calls;
+  few_calls.limit = 3;
+  ds->addObject(new dynoTimer(RecordTime, 0.1, &calls));
+  ds->addObject(new dynoTimer(RecordTime, 0.05, &few_calls));
+  Simulate(0.95);
+  ASSERT_EQ(calls.times.size(), 10u);
+  for (int i = 0; i < 10; i++) EXPECT_NEAR(calls.times[i], 0.1 * i, 2.1e-3);
+  EXPECT_EQ(few_calls.times.size(), 3u);
+}
+
 TEST_F(SystemTest, InactiveInfluenceDoesNotAct) {
   mechanism *m = AddBlock(triple(1, 1, 1), triple(0, 0, 0));
   uniformField *field = new uniformField(triple(0, 0, -1));

@@ -546,7 +546,9 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
       currentTime += smallDt;
       elapsed += smallDt;
     }
-    if (takeOneStep && (dt - elapsed) < minDt) return elapsed;
+    if (takeOneStep && checkTimers != 1 && (dt - elapsed) < minDt) {
+      return elapsed;
+    }
 
     useOldDeriv = 0;
     origViolated = violated;
