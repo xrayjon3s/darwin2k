@@ -2569,7 +2569,7 @@ int frictionContact::createConstraintEquations(void) {
 int frictionContact::deleteConstraintEquations(void) {
   if (accx) accx->unref();
   if (accy) accy->unref();
-  if (accn) acc->unref();
+  if (accn) accn->unref();
   if (acc) acc->unref();
 
   accx = NULL;
