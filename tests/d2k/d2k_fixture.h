@@ -28,8 +28,7 @@ class D2kTest : public ::testing::Test {
     static const int initialized = initializeDB(initializeEvalDB);
     ASSERT_TRUE(initialized);
     if (!components) {
-      components =
-          parseComponentFile("componentDB");
+      components = parseComponentFile("componentDB");
     }
     ASSERT_NE(components, nullptr);
   }

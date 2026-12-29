@@ -31,12 +31,16 @@ class ConfigurationTest : public D2kTest,
 };
 
 INSTANTIATE_TEST_SUITE_P(, ConfigurationTest,
-                         ::testing::Values("dyn4","file","file2","hex2","hex3","hex4","hopper","manip","moonPatrol","ramp-Rover","rocker","rocker2","rockerBogie","rockerBogie2"),
+                         ::testing::Values("dyn4", "file", "file2", "hex2",
+                                           "hex3", "hex4", "hopper", "manip",
+                                           "moonPatrol", "ramp-Rover", "rocker",
+                                           "rocker2", "rockerBogie",
+                                           "rockerBogie2"),
                          [](const auto &info) {
-  std::string name = info.param;
-  std::replace(name.begin(), name.end(), '-', '_');
-  return name;
-});
+                           std::string name = info.param;
+                           std::replace(name.begin(), name.end(), '-', '_');
+                           return name;
+                         });
 
 TEST_P(ConfigurationTest, WrittenConfigurationIsEqual) {
   const std::string name =

@@ -60,6 +60,39 @@ class TrajectoryTest : public ControlTest {
   }
 };
 
+TEST_F(TrajectoryTest, ReachesGoalFromAnyPosition) {
+  for (double start : {0., 0.4, -0.3}) {
+    for (double goal : {0., 1., -1., 0.05}) {
+      if (start == goal) continue;
+      SCOPED_TRACE(testing::Message() << start << " to " << goal);
+      jt->pos(0) = start;
+      singleJointController c;
+      ASSERT_TRUE(c.init(jt));
+      c.maxAcc = 4;
+      ASSERT_TRUE(c.followTrajectory(goal, 1, 100));
+      EXPECT_LE(Follow(&c, goal, c.tt), 1.01);
+    }
+  }
+}
+
+TEST_F(TrajectoryTest, ReachesGoalInGivenTime) {
+  for (double start : {0., 0.4}) {
+    for (double goal : {1., -1.}) {
+      for (double max_acc : {1., 10.}) {
+        SCOPED_TRACE(testing::Message()
+                     << start << " to " << goal << ", " << max_acc);
+        jt->pos(0) = start;
+        singleJointController c;
+        ASSERT_TRUE(c.init(jt));
+        c.maxAcc = max_acc;
+        ASSERT_TRUE(c.followTimedTrajectory(goal, 2, 100));
+        EXPECT_LE(c.accEndT, 1 + 1e-9);
+        Follow(&c, goal, 2);
+      }
+    }
+  }
+}
+
 TEST_F(ControlTest, PathIsFollowedToItsEnd) {
   path p;
   p.setNumPoints(3, 1);
