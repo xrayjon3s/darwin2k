@@ -1,0 +1,71 @@
+// Runs a simulator demo without a display and writes the state of the system
+// at regular intervals, for comparison with recorded results.
+//
+// usage: golden_sim <parameter file> <output file> <configuration file>...
+
+#include <stdio.h>
+#include <stdlib.h>
+
+#include <algorithm>
+
+#include <systemIncs.h>
+#include <ptrList.h>
+#include <dyno.h>
+#include <synDB.h>
+#include <componentDB.h>
+#include <configuration.h>
+#include <d2kSimulator.h>
+#include <dynoAux.h>
+#include <evaluator.h>
+#include <paramParser.h>
+#include <parseCfg.h>
+
+int initializeEvalDB(void);
+
+// The rovers drive off the edge of the terrain at some point, so there is
+// little to see after this time.
+static const double maxTime = 8;
+static const int numSnapshots = 8;
+
+int main(int argc, char *argv[]) {
+  if (argc < 4) {
+    fprintf(stderr, "usage: %s <p-file> <output> <cfg>...\n", argv[0]);
+    return 2;
+  }
+
+  initializeDB(initializeEvalDB);
+  d2kSimulator *sim = d2kSimulator::createD2kSimulatorFromFile(argv[1]);
+  if (!sim) return 1;
+
+  const char *dbName;
+  componentDB *db = NULL;
+  if (theSimParser.getString("componentDBFilename", dbName)) {
+    db = parseComponentFile(dbName);
+  }
+
+  ptrList cfgs;
+  for (int i = 3; i < argc; i++) {
+    FILE *fp = fopen(argv[i], "r");
+    configuration *cfg = fp ? readConfigurationFile(fp, db) : NULL;
+    if (fp) fclose(fp);
+    if (!cfg) return 1;
+    cfgs.addPtr(cfg);
+  }
+  if (!sim->init(&cfgs)) return 1;
+
+  FILE *out = fopen(argv[2], "w");
+  if (!out) return 1;
+  daWriteState(sim->ds, out);
+  const double endTime = std::min(sim->simTimeout, maxTime);
+  for (int i = 1; i <= numSnapshots; i++) {
+    const double until = i * endTime / numSnapshots;
+    while (sim->ds->currentTime() < until) sim->ds->stepForward(sim->dt);
+    daWriteState(sim->ds, out);
+  }
+  fclose(out);
+
+  sim->cleanup();
+  sim->dynoCleanup();
+  delete sim;
+  return 0;
+}

@@ -287,3 +287,39 @@ mpoly *daReadElevationMap(FILE *fp, int nx, int ny, double xs, double ys,
 
   return p;
 }
+
+static void writeTriple(FILE *fp, const char *label, const triple &t) {
+  fprintf(fp, " %s %.10g %.10g %.10g", label, t(0), t(1), t(2));
+}
+
+void daWriteState(const dynamicSystem *ds, FILE *fp) {
+  fprintf(fp, "time %.10g mechs %d\n", ds->currentTime(), ds->numMechs());
+  for (int i = 0; i < ds->numMechs(); i++) {
+    const mechanism *m = ds->getMech(i);
+    fprintf(fp, "mech %d dofs %d links %d joints %d\n", i, m->numDOFs,
+            m->numLinks(), m->numJoints());
+    for (int j = 0; j < m->numLinks(); j++) {
+      const link *l = m->getLink(j);
+      fprintf(fp, "link %d mass %.10g", j, l->mass);
+      writeTriple(fp, "x", l->x);
+      // A rotation has two quaternions, so write what they do to the axes.
+      writeTriple(fp, "X", l->Q * triple(1, 0, 0) * ~l->Q);
+      writeTriple(fp, "Y", l->Q * triple(0, 1, 0) * ~l->Q);
+      writeTriple(fp, "v", l->v);
+      writeTriple(fp, "omega", l->omega);
+      fprintf(fp, "\n");
+    }
+    for (int j = 0; j < m->numJoints(); j++) {
+      const joint *jt = m->getJoint(j);
+      fprintf(fp, "joint %d", j);
+      for (int k = 0; k < jt->dim(); k++) {
+        fprintf(fp, " pos %.10g vel %.10g", jt->pos(k), jt->vel(k));
+      }
+      if (m->recordLinkForces) {
+        writeTriple(fp, "fc", jt->fc);
+        writeTriple(fp, "nc", jt->nc);
+      }
+      fprintf(fp, "\n");
+    }
+  }
+}

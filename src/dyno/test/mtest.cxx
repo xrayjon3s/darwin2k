@@ -531,6 +531,26 @@ int timerCB(void *data, dynoTimer *tm, double currentTime,
   return 1;
 }
 
+/// Steps without a display, writing the state to 'fp' (if not NULL) at the
+/// start and at each quarter of the way to 'endTime'.
+static void runHeadless(double dt, double endTime, FILE *fp) {
+  int nextQuarter = 1;
+  if (fp) daWriteState(ds, fp);
+  while (ds->currentTime() < endTime) {
+    ds->stepForward(dt);
+    if (computeConnectionForces) {
+      for (int i = 0; i < ds->numMechs(); i++) {
+        ds->getMech(i)->computeConnectionForces(1, 1);
+      }
+    }
+    if (fp && ds->currentTime() >= nextQuarter * endTime / 4) {
+      daWriteState(ds, fp);
+      nextQuarter++;
+    }
+  }
+}
+
+// usage: mtest [<parameter file> [<state output file>]]
 int main(int argc, char *argv[]) {
 #ifdef USE_DISPLAY
   dynoDisplay *disp;
@@ -557,7 +577,13 @@ int main(int argc, char *argv[]) {
 
   ds = new dynamicSystem;
 
-  if (argc == 2) pfile = argv[1];
+  if (argc >= 2) pfile = argv[1];
+  FILE *stateFile = NULL;
+  if (argc >= 3 && !(stateFile = fopen(argv[2], "w"))) {
+    logError("main");
+    logPrintf("  couldn't open %s\n", argv[2]);
+    exit(-1);
+  }
   if (!parser.parseFile(pfile)) {
     logError("main");
     logPrintf("  couldn't parse %p.\n", pfile);
@@ -757,18 +783,15 @@ int main(int argc, char *argv[]) {
       }
     }
   } else {
-    while (ds->currentTime() < endTime) {
-      ds->stepForward(dt);
-    }
+    runHeadless(dt, endTime, stateFile);
   }
 #else
-  while (ds->currentTime() < endTime) {
-    ds->stepForward(dt);
-  }
+  runHeadless(dt, endTime, stateFile);
 #endif
 
   double end = getSecs();
   logPrintf("elapsed: %.3f\n", end - start);
+  if (stateFile) fclose(stateFile);
 
   delete ds;
   return 0;

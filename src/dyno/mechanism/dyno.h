@@ -2202,7 +2202,7 @@ class dynamicSystem {
   int setState(const vector &state);
 
   /// returns the current simulation time
-  inline double currentTime(void) { return _currentTime; }
+  inline double currentTime(void) const { return _currentTime; }
 
   /** integrates the motion of all mechanisms for the indicated time period.
    * returns the actual amount of time stepped forward, which is usually
