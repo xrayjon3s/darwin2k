@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -29,24 +29,25 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-  double r = act.diameter > gbx.diameter ? act.diameter/2 : gbx.diameter/2;
-  double l = act.length + gbx.length;
-  double t = getParam(4)->val;
-  double or = computeOuterRadius(8, r, t);
-  double ir;
+double r = act.diameter > gbx.diameter ? act.diameter / 2 : gbx.diameter / 2;
+double l = act.length + gbx.length;
+double t = getParam(4)->val;
+double or = computeOuterRadius(8, r, t);
+double ir;
 
-  double ol = getParam(5)->val;  // overall length
+double ol = getParam(5)->val;  // overall length
   if (ol
     l = getParam(5)->val - t;
   }
 
-  if (getParam(3)->val > 2*or) {
-    or = getParam(3)->val/2;
-    ir = or-t;
-  } else ir = r;
-  
-  mpoly *motorPoly = makeRegularPrism(8, act.length, act.diameter/2);
-  mpoly *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter/2);
+  if (getParam(3)->val > 2 * or) {
+    or = getParam(3)->val / 2;
+    ir = or -t;
+  } else
+    ir = r;
+
+  mpoly *motorPoly = makeRegularPrism(8, act.length, act.diameter / 2);
+  mpoly *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter / 2);
   ptrList *tubePolys1 = makeRegularHollowPrism(8, l, or, t);
   ptrList *tubePolys2 = makeRegularHollowPrism(8, ol, or, t);
   mpoly *cap = makeRegularPrism(8, t, or);
@@ -82,4 +83,3 @@
 
   connector *c2 = new connector(p2, 0);
   c2->frame = tmatrix(0, 0, 0, 0, 0, 0);
-

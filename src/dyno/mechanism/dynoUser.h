@@ -5,7 +5,7 @@
 
 /** @name dynoUser.h
  * @memo Header file for dyno core libraries.
- * @doc This head file includes all of the core dyno header files: 
+ * @doc This head file includes all of the core dyno header files:
  * <ul>
  * <li> dyno.h
  * <li> dynoGlobals.h
@@ -31,6 +31,5 @@
 #include <darwin2k/dynoSolver.h>
 #include <darwin2k/dynoCollision.h>
 #endif
-
 
 #endif /* INCdynoUser_h */

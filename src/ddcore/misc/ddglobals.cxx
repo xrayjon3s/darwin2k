@@ -5,13 +5,13 @@
 #include <time.h>
 
 // from synObject stuff
-DEFINE_CLASS_ID(synObject);  
+DEFINE_CLASS_ID(synObject);
 int nextClassID;
 
 static int timeInitialized = 0;
 time_t time0;
 
-// matrix stuff 
+// matrix stuff
 int ludVerboseLevel = SO_ERRORS;
 int svdVerboseLevel = SO_ERRORS;
 int nullspaceVerboseLevel = SO_ERRORS;

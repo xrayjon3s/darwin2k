@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -45,7 +45,9 @@ DEFINE_CLASS_ID(synDisplay);
 DEFINE_CLASS_ID(objDisplay);
 
 synDisplay::synDisplay(d2kSimulator *Sim, int Xsize, int Ysize) {
-  sim = Sim; xsize = Xsize; ysize = Ysize;
+  sim = Sim;
+  xsize = Xsize;
+  ysize = Ysize;
   objDisplays = new ptrList(10);
   objDisplaysDirty = 0;
   verboseLevel = SO_WARNINGS;
@@ -60,11 +62,11 @@ synDisplay::synDisplay(d2kSimulator *Sim, int Xsize, int Ysize) {
 }
 
 synDisplay::~synDisplay(void) {
-  for (int i = 0; i < objDisplays->n; ) {
+  for (int i = 0; i < objDisplays->n;) {
     objDisplay *od = getObjDisplay(0);
 
     // this removes od from objDisplays, thus decrementing objDisplays->n
-    delete od;  
+    delete od;
   }
   delete objDisplays;
 }
@@ -94,12 +96,12 @@ int synDisplay::updateObjDisplay(synObject *o) {
     if (verboseLevel >= SO_WARNINGS) {
       logWarning("synDisplay::updateObjDisplay");
       if (IS_OF_TYPE(o, d2kComponent, 1)) {
-	d2kComponent *evc = (d2kComponent *)o;
-	logPrintf("  no objDisplay found for %s %p (label = %s)\n",
-		  o->className(), o, evc->label);
+        d2kComponent *evc = (d2kComponent *)o;
+        logPrintf("  no objDisplay found for %s %p (label = %s)\n",
+                  o->className(), o, evc->label);
       } else {
-	logPrintf("  no objDisplay found for %s %p (label = %s)\n",
-		  o->className(), o);
+        logPrintf("  no objDisplay found for %s %p (label = %s)\n",
+                  o->className(), o);
       }
     }
     return 0;
@@ -116,4 +118,3 @@ void synDisplay::checkObjDisplays(void) {
     objDisplaysDirty = 0;
   }
 }
-

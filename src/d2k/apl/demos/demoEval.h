@@ -2,7 +2,7 @@
 //
 // DEMO - An evaluation module for Darwin2K
 // Copyright (C) 2002 xrayjones@users.sourceforge.net
-// 
+//
 // PUT LICENSE HERE
 //////////////////////////////////////////////////////////////////////
 
@@ -33,7 +33,7 @@ class hexDemoStuff : public d2kComponent {
 };
 
 class jointLocker : public d2kComponent {
-public:
+ public:
   int lockRevoluteJoints;
   int lockPrismaticJoints;
 

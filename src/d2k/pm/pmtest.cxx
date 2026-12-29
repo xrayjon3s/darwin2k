@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -43,83 +43,79 @@
 
 #define SIZE 100
 char *dummyCfgStr[] = {
-  "(testBase ((var 0.1 0.8 3 4)"
-             "(var 0.1 0.8 3 4)"
-	     "(var 0.1 0.8 3 4))"
-	     "nil)",
-  NULL
-};
+    "(testBase ((var 0.1 0.8 3 4)"
+    "(var 0.1 0.8 3 4)"
+    "(var 0.1 0.8 3 4))"
+    "nil)",
+    NULL};
 
 char *cfgStr[] = {
-  "(testBase ((var 0.1 0.8 3 4)"
-             "(var 0.1 0.8 3 4)"
-	     "(var 0.1 0.8 3 4))"
-	     "((const 0 (1 0 left (var 0.0 270.0 2 0)))))",
-  "(dualArmBase ((var 0.1 0.8 3 1)"
-                "(var 0.1 0.8 3 5))"
-               "((var 1 (2 0 left (var 0.0 270.0 2 0)))"
-               "(var 2 (2 0 right (var 0.0 270.0 2 0)))))",
-  "(elbowJoint ((var 0.1 0.8 3 1)"
-               "(var 0.1 0.8 3 1)"
-	       "(var 0.1 0.75 4 1))"
-               "((var 1 (3 0 right (const 0.0 270.0 2 1)))))",
-  "(elbowJoint ((var 0.1 0.8 3 1)"
-               "(var 0.1 0.8 3 1)"
-	       "(var 0.1 0.75 4 1))"
-               "())",
-  NULL
-};
+    "(testBase ((var 0.1 0.8 3 4)"
+    "(var 0.1 0.8 3 4)"
+    "(var 0.1 0.8 3 4))"
+    "((const 0 (1 0 left (var 0.0 270.0 2 0)))))",
+    "(dualArmBase ((var 0.1 0.8 3 1)"
+    "(var 0.1 0.8 3 5))"
+    "((var 1 (2 0 left (var 0.0 270.0 2 0)))"
+    "(var 2 (2 0 right (var 0.0 270.0 2 0)))))",
+    "(elbowJoint ((var 0.1 0.8 3 1)"
+    "(var 0.1 0.8 3 1)"
+    "(var 0.1 0.75 4 1))"
+    "((var 1 (3 0 right (const 0.0 270.0 2 1)))))",
+    "(elbowJoint ((var 0.1 0.8 3 1)"
+    "(var 0.1 0.8 3 1)"
+    "(var 0.1 0.75 4 1))"
+    "())",
+    NULL};
 
 char *cfgStr2[] = {
-  "(testBase ((var 0.1 0.8 3 3)"
-             "(var 0.1 0.8 3 3)"
-	     "(var 0.1 0.8 3 3))"
-	     "((var 0 (1 0 right (var 0.0 270.0 2 0)))))",
-  "(dualArmBase ((var 0.1 0.8 3 1)"
-                "(var 0.1 0.8 3 5))"
-               "((var 1 (2 0 left (var 0.0 270.0 2 0)))"
-               "(var 2 (2 0 right (var 0.0 270.0 2 0)))))",
-  "(elbowJoint ((var 0.1 0.8 3 1)"
-               "(var 0.1 0.8 3 1)"
-	       "(var 0.1 0.75 4 1))"
-               "((var 1 (3 0 right (const 0.0 270.0 2 1)))))",
-  "(elbowJoint ((var 0.1 0.8 3 1)"
-               "(var 0.1 0.8 3 1)"
-	       "(var 0.1 0.75 4 15))"
-               "((var 1 (4 0 right (const 0.0 270.0 2 1)))))",
-  "(elbowJoint ((var 0.1 0.8 3 1)"
-               "(var 0.1 0.8 3 1)"
-	       "(var 0.1 0.75 4 1))"
-               "())",
-  NULL
-  };
+    "(testBase ((var 0.1 0.8 3 3)"
+    "(var 0.1 0.8 3 3)"
+    "(var 0.1 0.8 3 3))"
+    "((var 0 (1 0 right (var 0.0 270.0 2 0)))))",
+    "(dualArmBase ((var 0.1 0.8 3 1)"
+    "(var 0.1 0.8 3 5))"
+    "((var 1 (2 0 left (var 0.0 270.0 2 0)))"
+    "(var 2 (2 0 right (var 0.0 270.0 2 0)))))",
+    "(elbowJoint ((var 0.1 0.8 3 1)"
+    "(var 0.1 0.8 3 1)"
+    "(var 0.1 0.75 4 1))"
+    "((var 1 (3 0 right (const 0.0 270.0 2 1)))))",
+    "(elbowJoint ((var 0.1 0.8 3 1)"
+    "(var 0.1 0.8 3 1)"
+    "(var 0.1 0.75 4 15))"
+    "((var 1 (4 0 right (const 0.0 270.0 2 1)))))",
+    "(elbowJoint ((var 0.1 0.8 3 1)"
+    "(var 0.1 0.8 3 1)"
+    "(var 0.1 0.75 4 1))"
+    "())",
+    NULL};
 
 char *cfgStr3[] = {
-  "(testBase ((var 0.1 0.8 3 3)"
-             "(var 0.1 0.8 3 4)"
-	     "(var 0.1 0.8 3 5))"
-	     "((var 0 (1 0 right (var 0.0 270.0 2 0)))))",
-  "(elbowJoint ((var 0.1 0.8 3 1)"
-               "(var 0.1 0.8 3 1)"
-	       "(var 0.1 0.75 4 1))"
-               "((var 1 (2 0 right (const 0.0 270.0 2 1)))))",
-  "(dualArmBase ((var 0.1 0.8 3 1)"
-                "(var 0.1 0.8 3 5))"
-               "((var 1 (3 0 left (var 0.0 270.0 2 0)))"
-               "(var 2 (3 0 right (var 0.0 270.0 2 0)))))",
-  "(elbowJoint ((var 0.1 0.8 3 1)"
-               "(var 0.1 0.8 3 1)"
-	       "(var 0.1 0.75 4 1))"
-               "((var 1 (4 0 right (const 0.0 270.0 2 1)))))",
-  "(inlineRevolute ((var 0.1 0.8 3 1)" 
-                   "(var 0.1 0.8 3 1)"
-                   "(var 0.1 0.75 4 5))"
-                   "((var 1 (5 0 right (var 0.0 270.0 2 0)))))",
-  "(prismaticBeam3 ((var 1 1 4 11)"
-                   "(var 0.1 0.5 3 3))"
-                   "())",
-  NULL
-};
+    "(testBase ((var 0.1 0.8 3 3)"
+    "(var 0.1 0.8 3 4)"
+    "(var 0.1 0.8 3 5))"
+    "((var 0 (1 0 right (var 0.0 270.0 2 0)))))",
+    "(elbowJoint ((var 0.1 0.8 3 1)"
+    "(var 0.1 0.8 3 1)"
+    "(var 0.1 0.75 4 1))"
+    "((var 1 (2 0 right (const 0.0 270.0 2 1)))))",
+    "(dualArmBase ((var 0.1 0.8 3 1)"
+    "(var 0.1 0.8 3 5))"
+    "((var 1 (3 0 left (var 0.0 270.0 2 0)))"
+    "(var 2 (3 0 right (var 0.0 270.0 2 0)))))",
+    "(elbowJoint ((var 0.1 0.8 3 1)"
+    "(var 0.1 0.8 3 1)"
+    "(var 0.1 0.75 4 1))"
+    "((var 1 (4 0 right (const 0.0 270.0 2 1)))))",
+    "(inlineRevolute ((var 0.1 0.8 3 1)"
+    "(var 0.1 0.8 3 1)"
+    "(var 0.1 0.75 4 5))"
+    "((var 1 (5 0 right (var 0.0 270.0 2 0)))))",
+    "(prismaticBeam3 ((var 1 1 4 11)"
+    "(var 0.1 0.5 3 3))"
+    "())",
+    NULL};
 
 #if 0
 int main(void) {
@@ -146,7 +142,7 @@ void main(void) {
   ptrList *filters;
 
   extern int allocCount, tabcount, ptscount;
-  allocCount = tabcount = ptscount = 0; 
+  allocCount = tabcount = ptscount = 0;
 
   embryos = new ptrList;
   pop = new ptrList;
@@ -157,7 +153,7 @@ void main(void) {
   embryos->addPtr(parseConfigurationStrings(cfgStr3));
 
   filters->addPtr(new dofFilter(2, 30));
-  //filters->addPtr(new endPointFilter(2));
+  // filters->addPtr(new endPointFilter(2));
   filters->addPtr(new massFilter(0, 20000));
 
   generatePopulation(embryos, SIZE, pop, filters);
@@ -167,7 +163,7 @@ void main(void) {
   }
   delete pop;
   delete embryos;
-  
+
   for (i = 0; i < filters->n; i++) {
     delete (cfgFilter *)(filters->list[i]);
   }
@@ -179,6 +175,5 @@ void main(void) {
 
   return 1;
 }
-
 
 #endif

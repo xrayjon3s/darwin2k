@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -41,16 +41,18 @@
 #include "df_grammar.h"
 #include <req.h>
 
-requirement::requirement(int WhichMetric, int Priority, int RelOp, 
-			 double Thresh) {
+requirement::requirement(int WhichMetric, int Priority, int RelOp,
+                         double Thresh) {
   whichMetric = WhichMetric;
   priority = Priority;
   relOp = RelOp;
   thresh = Thresh;
   satisfied = 0;
-  
-  if (relOp != NOP) fpc = new mdfFPC(whichMetric, relOp, thresh);
-  else fpc = NULL;
+
+  if (relOp != NOP)
+    fpc = new mdfFPC(whichMetric, relOp, thresh);
+  else
+    fpc = NULL;
 }
 
 requirement::~requirement(void) {
@@ -66,60 +68,60 @@ double requirement::weight(void) {
 int requirement::acceptable(cfgRecord *cfg) {
   int ok = 0;
 
-  switch(relOp) {
-  case LTE:
-    if (cfg->fitness[whichMetric].raw <= thresh) ok = 1;
-    break;
-  case LT:
-    if (cfg->fitness[whichMetric].raw < thresh) ok = 1;
-    break;
-  case GTE:
-    if (cfg->fitness[whichMetric].raw >= thresh) ok = 1;
-    break;
-  case GT:
-    if (cfg->fitness[whichMetric].raw > thresh) ok = 1;
-    break;
-  case EQ:
-    if (cfg->fitness[whichMetric].raw == thresh) ok = 1;
-    break;
-  case NE:
-    if (cfg->fitness[whichMetric].raw != thresh) ok = 1;
-    break;
-  case NOP:
-    ok = 1;
-    break;
+  switch (relOp) {
+    case LTE:
+      if (cfg->fitness[whichMetric].raw <= thresh) ok = 1;
+      break;
+    case LT:
+      if (cfg->fitness[whichMetric].raw < thresh) ok = 1;
+      break;
+    case GTE:
+      if (cfg->fitness[whichMetric].raw >= thresh) ok = 1;
+      break;
+    case GT:
+      if (cfg->fitness[whichMetric].raw > thresh) ok = 1;
+      break;
+    case EQ:
+      if (cfg->fitness[whichMetric].raw == thresh) ok = 1;
+      break;
+    case NE:
+      if (cfg->fitness[whichMetric].raw != thresh) ok = 1;
+      break;
+    case NOP:
+      ok = 1;
+      break;
   }
 
   if (ok) satisfied = 1;
-  
+
   return ok;
 }
 
 void requirement::print(void) {
-  logPrintf("  metric %d    pri = %d   satisfied = %d\n", whichMetric, 
-	    priority, satisfied);
-  switch(relOp) {
-  case NOP:
-    logPrintf("      no acceptance threshold.\n");
-    break;
-  case LTE:
-    logPrintf("      <= %g\n", thresh);
-    break;
-  case LT:
-    logPrintf("      < %g\n", thresh);
-    break;
-  case GTE:
-    logPrintf("      >= %g\n", thresh);
-    break;
-  case GT:
-    logPrintf("      > %g\n", thresh);
-    break;
-  case EQ:
-    logPrintf("      == %g\n", thresh);
-    break;
-  case NE:
-    logPrintf("      != %g\n", thresh);
-    break;
+  logPrintf("  metric %d    pri = %d   satisfied = %d\n", whichMetric, priority,
+            satisfied);
+  switch (relOp) {
+    case NOP:
+      logPrintf("      no acceptance threshold.\n");
+      break;
+    case LTE:
+      logPrintf("      <= %g\n", thresh);
+      break;
+    case LT:
+      logPrintf("      < %g\n", thresh);
+      break;
+    case GTE:
+      logPrintf("      >= %g\n", thresh);
+      break;
+    case GT:
+      logPrintf("      > %g\n", thresh);
+      break;
+    case EQ:
+      logPrintf("      == %g\n", thresh);
+      break;
+    case NE:
+      logPrintf("      != %g\n", thresh);
+      break;
   }
 }
 
@@ -164,15 +166,15 @@ int requirementGroup::chooseMetric(void) {
 
   for (i = 0; i < requirements->n; i++) {
     sum += getReq(i)->weight();
-  } 
+  }
 
   sum *= drand48();
   for (i = 0; i < requirements->n; i++) {
     sum -= getReq(i)->weight();
     if (sum < 0) return getReq(i)->whichMetric;
-  } 
+  }
 
-  return getReq(requirements->n-1)->whichMetric;
+  return getReq(requirements->n - 1)->whichMetric;
 }
 
 void requirementGroup::reset(void) {
@@ -195,22 +197,22 @@ void requirementGroup::print(void) {
 metricSelector::metricSelector(metricSpecifierList *spec) {
   int i, j;
   requirementGroup *group, *prevGroup;
-  //int leastPriority = spec->specs[spec->numMetrics-1].priority;
+  // int leastPriority = spec->specs[spec->numMetrics-1].priority;
 
   currentIndex = 0;
   groups = new ptrList;
   requirements = new ptrList(spec->numMetrics);
-  
+
   prevGroup = group = NULL;
 
   for (i = 0; i < spec->numMetrics; i++) {
     metricSpecifier *ms = &spec->specs[i];
-    requirement *req = new requirement(i, ms->priority,
-				       ms->op, ms->acceptanceThresh);
+    requirement *req =
+        new requirement(i, ms->priority, ms->op, ms->acceptanceThresh);
     /*
     if (ms->op == NOP && ms->priority < leastPriority) {
       logPrintf("Only least-priority metrics may not specify an acceptance"
-		"threshold.\n");
+                "threshold.\n");
       exit(-1);
     }
     */
@@ -221,9 +223,9 @@ metricSelector::metricSelector(metricSpecifierList *spec) {
 
       // add requirements from prev. group
       if (prevGroup) {
-	for (j = 0; j < prevGroup->requirements->n; j++) {
-	  group->requirements->addPtr(prevGroup->getReq(j));
-	}
+        for (j = 0; j < prevGroup->requirements->n; j++) {
+          group->requirements->addPtr(prevGroup->getReq(j));
+        }
       }
     }
 
@@ -232,7 +234,6 @@ metricSelector::metricSelector(metricSpecifierList *spec) {
       group->maxMetric = req->whichMetric;
     }
     requirements->addPtr(req);
-
   }
 
   currentGroup = getGroup(0);
@@ -253,7 +254,7 @@ metricSelector::~metricSelector(void) {
 
 void metricSelector::reset(void) {
   currentGroup = 0;
-  
+
   for (int i = 0; i < groups->n; i++) {
     getGroup(i)->reset();
   }
@@ -268,7 +269,7 @@ int metricSelector::acceptable(cfgRecord *cfg) {
 }
 
 int metricSelector::moveToNext(void) {
-  if (currentIndex < groups->n-1) {
+  if (currentIndex < groups->n - 1) {
     currentGroup = getGroup(++currentIndex);
     for (int i = 0; i < groups->n; i++) {
       getGroup(i)->reset();
@@ -282,7 +283,7 @@ int metricSelector::moveToNext(void) {
 void metricSelector::readActiveMetrics(char active[MAX_METRICS]) {
   int i;
 
-  bzero(active, MAX_METRICS*sizeof(char));
+  bzero(active, MAX_METRICS * sizeof(char));
 
   logPrintf("active metrics:\n");
   for (i = 0; i < currentGroup->requirements->n; i++) {
@@ -295,14 +296,12 @@ void metricSelector::readActiveMetrics(char active[MAX_METRICS]) {
 
 void metricSelector::print(void) {
   logPrintf("metricSelector: numRequirements = %d, numGroups = %d\n",
-	    requirements->n, groups->n);
+            requirements->n, groups->n);
   logPrintf("    currentGroup: %d (pri = %d)\n", currentGroup,
-	    currentGroup->priority);
+            currentGroup->priority);
   logPrintf("    satisfied: %d\n", satisfied());
 
   for (int i = 0; i < groups->n; i++) {
     getGroup(i)->print();
   }
 }
-
- 

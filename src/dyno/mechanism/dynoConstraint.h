@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -74,11 +74,11 @@
 #define INCconstraint_h
 
 #ifdef D2K_INTERNAL
-# include <dynoSvals.h>
-# include <dyno.h>
+#include <dynoSvals.h>
+#include <dyno.h>
 #else
-# include <darwin2k/dynoSvals.h>
-# include <darwin2k/dyno.h>
+#include <darwin2k/dynoSvals.h>
+#include <darwin2k/dyno.h>
 #endif
 
 //######################################################################
@@ -87,7 +87,6 @@
 // All Rights Reserved
 //
 //######################################################################
-
 
 //######################################################################
 /** @name dynoConstraint.h
@@ -103,13 +102,13 @@
 // magic numbers. these are mostly used in unit-independent ways,
 // though just for the record I'm assuming mks units and if you're
 // using something drastically different you may have to fudge these.
-const double FRICTION_TOL = 1e-3;        
+const double FRICTION_TOL = 1e-3;
 const double FRICTION_SLIDE_TOL = 1e-3;
 const double CONSTRAINT_TOL = 1e-3;
 const double BCONSTRAINT_TOL = 1e-6;
 const double CDOT_TOL = 1e-4;
 const double BCDOT_TOL = 1e-6;
-const double M_CONSTRAINT_TOL = 1+CONSTRAINT_TOL;
+const double M_CONSTRAINT_TOL = 1 + CONSTRAINT_TOL;
 
 class svTriple;
 class svTripleResult;
@@ -122,15 +121,15 @@ class svScalar;
 //
 //######################################################################
 
-//FINISH
+// FINISH
 /** base class for dynamic constraints.
  * The constraint class is used to create dynamic constraints on mechanisms.
  * Constraints restrict the motion of a mechanism by ensuring that the
  * first and second derivatives of a constraint equation are zero.  There
- * are two general classes of constraints: bilateral constraints 
+ * are two general classes of constraints: bilateral constraints
  * and unilateral constraints (represented by the classes bconstraint
  * and uconstraint, respectively).  The constraint equations for bilateral
- * constraints are of the form 
+ * constraints are of the form
  <pre>
  C(t) = 0
  </pre>
@@ -139,7 +138,7 @@ class svScalar;
  C(t) >= 0
  </pre>
  * An example of a bilateral constraint is a mechanism with a closed
- * kinematic chain, while a joint limit is a unilateral constraint.  
+ * kinematic chain, while a joint limit is a unilateral constraint.
  * Unilateral constraints are much trickier (and more computationally
  * expensive) to deal with than bilateral constraints.
  * <p>
@@ -147,11 +146,11 @@ class svScalar;
  * then call dynamicSystem::addConstraint().  Note that the mechanism(s) which
  * are acted on by the constraint must already belong to a dynamicSystem
  * before you call addConstraint()--otherwise, the constraint
- * won't know what system to add itself to.  If you wish to delete a 
+ * won't know what system to add itself to.  If you wish to delete a
  * constraint, use dynamicSystem::deleteConstraint.  If you only wish
  * to temporarily deactivate a constraint, set its 'active' member to 0.
- * Constraints are associated with mechanisms, and if you do not explicitly 
- * remove and delete a constraint, the mechanism will do it automatically 
+ * Constraints are associated with mechanisms, and if you do not explicitly
+ * remove and delete a constraint, the mechanism will do it automatically
  * when you delete the mechanism.  Note that you can only create constraints
  * with the new operator; you can't declare static, global, or automatic
  * constraints. (This is enforced by having a protected destructor.)
@@ -166,7 +165,7 @@ class svScalar;
  * or joint offsets, indices, systemDOFs, or s-vals) in the constructor
  * since, at the time the constructor is called, mechanisms have not been
  * reparented to reflect the new constraint.  Instead, do these things in
- * createConstraintEquations().  
+ * createConstraintEquations().
  * </ul>
  */
 class constraint : public dynoObject {
@@ -174,8 +173,8 @@ class constraint : public dynoObject {
   friend class mechanism;
   friend class link;
   friend class dynamicSystem;
-protected:
- 
+
+ protected:
   constraint(void);
   virtual ~constraint(void);
 
@@ -183,55 +182,58 @@ protected:
   // setIndex(int newIndex) - sets the position of the constraint
   //   equations in the system of dynamic equations
   //######################################################################
-  inline virtual int setIndex(int newIndex)  { findex = newIndex; return 1; }
+  inline virtual int setIndex(int newIndex) {
+    findex = newIndex;
+    return 1;
+  }
   inline void resizeJacobian(void);
   int addToSystem(void);
   int removeFromSystem(void);
-  
-  int findex;           // starting index in constraint force vector
 
-public:
+  int findex;  // starting index in constraint force vector
+
+ public:
   /// mechanism owning the contraint
-  mechanism *mech;      
+  mechanism *mech;
 
   /// other mechanisms, if any (NULL if not)
-  ptrList *otherMechs;  
+  ptrList *otherMechs;
 
   /// list of links on which the constraint acts
   ptrList links;
 
   /// linked list of applied forces. Allocated and set by getForces
-  linkForceRecord *frec; 
+  linkForceRecord *frec;
 
   /// Jacobian; converts joint-space to constraint-space
-  matrix Jc;            
+  matrix Jc;
 
   /// tolerance on constraint time derivative
-  double cDotTol;       
+  double cDotTol;
 
   /// constraint value
-  vector C;             
+  vector C;
 
   /// constraint time derivative
-  vector Cdot;          
+  vector Cdot;
 
   /// 0 = jacobian up-to-date, 1 = not
-  int jdirty;           
+  int jdirty;
 
   /// does dimension d have a +ve force limit?
-  int *_hasPosLimit;    
+  int *_hasPosLimit;
 
   /// maximum +ve force for dimension d
-  double *maxForce;     
+  double *maxForce;
 
   /// NOTE: this should only be non-null for bconstraints
-  double *minForce;     
+  double *minForce;
 
   /// previous constraint force
-  vector prevF;         
+  vector prevF;
 
   /// indicates whether the constraint is in a system
-  int inSystem;         
+  int inSystem;
 
   /// position coefficient for computing corrective accelerations
   double kp;
@@ -245,14 +247,13 @@ public:
   /// returns the starting index of the constraint in the constraintSolver.
   inline int index(void) const { return findex; }
 
-
   //######################################################################
   // int dim(void) - returns the dimensionality of the constraint
   //    (number of force components)
   //    (e.g. a rigid constraint has 6 dimensions (3R, 3T))
   //######################################################################
   virtual int dim(void) const = 0;
-  
+
   inline virtual int saveState(const vector &f) {
     prevF.resize(dim());
     if (findex >= 0) {
@@ -261,17 +262,17 @@ public:
     return 1;
   }
 
-  /** Indicates whether a corrective force should be computed and applied 
-   * for dimension i.  Derived classes must override this method. 
+  /** Indicates whether a corrective force should be computed and applied
+   * for dimension i.  Derived classes must override this method.
    */
   virtual int correctDrift(int i) const = 0;
 
-  /** Computes a corrective acceleration for dimension i.  A 
+  /** Computes a corrective acceleration for dimension i.  A
    * velocity-dependent term is included if includeVel is non-zero.
    */
   inline virtual double computeCorrection(int i, int includeVel) {
-    if (includeVel) return -kp*C(i) - kv*Cdot(i);
-    return -kp*C(i);
+    if (includeVel) return -kp * C(i) - kv * Cdot(i);
+    return -kp * C(i);
   }
 
   /** Returns 1 if the specified dimension has a positive force limit
@@ -280,7 +281,7 @@ public:
     return (_hasPosLimit != 0) && _hasPosLimit[i];
   }
 
-  /** returns 1 if the specified dimension has a negative force limit.  
+  /** returns 1 if the specified dimension has a negative force limit.
    * This should never be true for unilateral constraints. */
   inline virtual int hasNegLimit(int i) const { return 0; }
 
@@ -290,42 +291,40 @@ public:
    *   but does not use _hasPosLimit, then this function should be
    *   supplied by the derived class!
    */
-  inline virtual int hasForceLimits(void) const { 
-    return _hasPosLimit != NULL; 
-  }
+  inline virtual int hasForceLimits(void) const { return _hasPosLimit != NULL; }
 
   /** Allocates variables for constraints with positive force limits.
    *  If the constraint will have
-   *   any positive force limits, this function should be called to 	
+   *   any positive force limits, this function should be called to
    *   allocate the appropriate arrays.  NOTE: only call this function
    *   if the constraint will actually be using the force limits
    */
   inline virtual void allocatePosLimits(void) {
     if (!_hasPosLimit) _hasPosLimit = new int[dim()];
     if (!maxForce) maxForce = new double[dim()];
-    bzero(_hasPosLimit, dim()*sizeof(int));
-    bzero(maxForce, dim()*sizeof(double));
+    bzero(_hasPosLimit, dim() * sizeof(int));
+    bzero(maxForce, dim() * sizeof(double));
   }
 
-  /** Prints the sval, in symbolic form (if printVal == 0) or numeric form 
-   * (if printVal = 1).  Derived classes must override this method. 
+  /** Prints the sval, in symbolic form (if printVal == 0) or numeric form
+   * (if printVal = 1).  Derived classes must override this method.
    */
   virtual void print(int printVal = 0) = 0;
 
   /** Creates the s-val constraint equations for the constraint.
-   *  Derived classes must override this method. 
+   *  Derived classes must override this method.
    */
   virtual int createConstraintEquations(void) = 0;
 
-  /** Removes constraint equations from the system of dynamic equations.  
+  /** Removes constraint equations from the system of dynamic equations.
    * Does not necessarily delete the svals for the equations.
-   *  Derived classes must override this method. 
+   *  Derived classes must override this method.
    */
   virtual int deleteConstraintEquations(void) = 0;
 
   /** Sets the constant terms for the constraint's s-val equations, and
    * compute values for C and Cdot.  This
-   * method should also set or clear 'active', if the state is being changed. 
+   * method should also set or clear 'active', if the state is being changed.
    * Alternatively, another object can modify 'active' sometime before
    * setDynamicValues is called.
    * Derived classes must override this method.
@@ -360,36 +359,36 @@ public:
    * dimension is a frictional condition */
   inline virtual int isFrictional(int i) const { return 0; }
 
-  /** evaluates the s-val constraint equations.  Derived classes must 
+  /** evaluates the s-val constraint equations.  Derived classes must
    * override this method. */
   virtual int eval(int onlyConst = 0) = 0;
 
   /** computes the stepsize that will satisfy force conditions.  Most
    * derived classes do not need to override this method. */
-  inline virtual double computeFStep(vector &a, vector &da, 
-				     vector &f, vector &df, int i) {
-    return -f(i)/df(i);
+  inline virtual double computeFStep(vector &a, vector &da, vector &f,
+                                     vector &df, int i) {
+    return -f(i) / df(i);
   }
 
   /** computes the stepsize that will satisfy acceleration conditions.  Most
    * derived classes do not need to override this method. */
-  inline virtual double computeAStep(vector &a, vector &da, 
-				     vector &f, vector &df, int i) {
-    return -a(i)/da(i);
+  inline virtual double computeAStep(vector &a, vector &da, vector &f,
+                                     vector &df, int i) {
+    return -a(i) / da(i);
   }
 
   /** indicates whether the constraint's j'th acceleration condition
    * is satisfied */
-  virtual int satisfied(const vector &a, const vector &f, int j) = 0; 
+  virtual int satisfied(const vector &a, const vector &f, int j) = 0;
 
   /** indicates whether the i'th constraint dimension needs an impulse
    * to satisfy its constraint.  This method assumes the constraint is
    * currently active. */
-  inline virtual int needsImpulse(int i) { 
-    return (Cdot(i) < -cDotTol) && !hasPosLimit(i); 
+  inline virtual int needsImpulse(int i) {
+    return (Cdot(i) < -cDotTol) && !hasPosLimit(i);
   }
 
-  /// computes the mapping from constraint forces to joint torques.  
+  /// computes the mapping from constraint forces to joint torques.
   int computeJacobian(void);
 
   /** returns 1 if a constraint's positional conditions are violated (e.g
@@ -400,7 +399,7 @@ public:
    * mechanism::applyForce().  This is useful for re-computing joint
    * loads after constraints have been satisfied, thus enabling structural
    * analysis. This method uses constraint::getForces) to determine the
-   * forces that should be applied; derived classes need not override it. 
+   * forces that should be applied; derived classes need not override it.
    */
   virtual int applyToMech(mechanism *m, int subtract = 0);
 
@@ -430,7 +429,7 @@ public:
 
   virtual int computeLinkJacobian(link *l, matrix &J) = 0;
 
-  /// resizes a link jacobian matrix to the correct dimensions 
+  /// resizes a link jacobian matrix to the correct dimensions
   virtual int resizeLinkJacobian(matrix &J) {
     J.resize(dim(), 6);
     return 1;
@@ -442,15 +441,12 @@ public:
    * method is not needed by most constraints.  Note that this method should
    * add to the elements of b, not replace them.
    */
-  virtual int addConstantAccelerations(double *b) {
-    return 1;
-  }
+  virtual int addConstantAccelerations(double *b) { return 1; }
 
   link *getLink(int i) { return (link *)links(i); }
   int numLinks(void) { return links.n; }
 };
 
-
 //######################################################################
 //
 // class uConstraint - unilateral constraint
@@ -459,31 +455,31 @@ public:
 
 /// base class for unilateral constraints
 class uconstraint : public constraint {
-protected:
+ protected:
   uconstraint(void) {}
 
-public:
+ public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(uconstraint);
   DECLARE_PARENT_CLASS(constraint);
 
   //######################################################################
   // virtual int satisfied(int j) - indicates whether the constraint's
-  // indicates whether the constraint's jth accleration conditions 
+  // indicates whether the constraint's jth accleration conditions
   // are satisfied.  Derived classes can override this but will mostly
-  // be able to use this implementation, which defaults to the normal 
+  // be able to use this implementation, which defaults to the normal
   // force conditions w/ optional force limits */
   //######################################################################
-  inline virtual int satisfied(const vector &a, const vector &f, int j) { 
-    if (a(j+findex) > CONSTRAINT_TOL) {
+  inline virtual int satisfied(const vector &a, const vector &f, int j) {
+    if (a(j + findex) > CONSTRAINT_TOL) {
       // acc is >= 0, force == 0 --> satisfied
-      return fabs(f(j+findex)) <= CONSTRAINT_TOL;
-    } else if (a(j+findex) < -CONSTRAINT_TOL) {
+      return fabs(f(j + findex)) <= CONSTRAINT_TOL;
+    } else if (a(j + findex) < -CONSTRAINT_TOL) {
       // acc is < 0, force == limit --> satisfied
-      return hasPosLimit(j) && 
-	fabs(1 - f(j+findex)/maxForce[j]) <= CONSTRAINT_TOL;
+      return hasPosLimit(j) &&
+             fabs(1 - f(j + findex) / maxForce[j]) <= CONSTRAINT_TOL;
     } else {
       // acceleration is 0; force must be >=0
-      return f(j+findex) >= -CONSTRAINT_TOL;
+      return f(j + findex) >= -CONSTRAINT_TOL;
     }
   }
 };
@@ -497,53 +493,51 @@ public:
 class bconstraint : public constraint {
  protected:
   inline ~bconstraint(void) {
-    if (_hasNegLimit) delete [] _hasNegLimit;
-    if (minForce) delete [] minForce;
+    if (_hasNegLimit) delete[] _hasNegLimit;
+    if (minForce) delete[] minForce;
   }
 
-public:
+ public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(bconstraint);
   DECLARE_PARENT_CLASS(constraint);
 
-  int *_hasNegLimit;   // does the constraint have a negative force limit?
+  int *_hasNegLimit;  // does the constraint have a negative force limit?
 
-  inline bconstraint(void) { 
-    cDotTol = BCDOT_TOL; 
+  inline bconstraint(void) {
+    cDotTol = BCDOT_TOL;
     _hasNegLimit = NULL;
   }
   //######################################################################
   // virtual double computeStep(void) - computes step size that
   //   will satisfy force conditions
   //######################################################################
-  inline double computeFStep(vector &a, vector &da, 
-			     vector &f, vector &df, int i) { 
-    return HUGE_VAL; 
+  inline double computeFStep(vector &a, vector &da, vector &f, vector &df,
+                             int i) {
+    return HUGE_VAL;
   }
 
   //######################################################################
   // virtual int satisfied(int j) - indicates whether the constraint's
   //   jth accleration conditions are satisfied
   //######################################################################
-  virtual int satisfied(const vector &a, const vector &f, int j) { 
-    double aj = a(j+findex);
-    double fj = f(j+findex);
+  virtual int satisfied(const vector &a, const vector &f, int j) {
+    double aj = a(j + findex);
+    double fj = f(j + findex);
     if (fabs(aj) <= BCONSTRAINT_TOL) {
       // a(j) == 0
       if (fj >= 0) {
-	// no force limit, or less than max force -> satisfied
-	return !hasPosLimit(j) || fj <= maxForce[j];
-      }	else {
-	// no force limit, or greater than min force -> satisfied
-	return !hasNegLimit(j) || fj >= minForce[j];
+        // no force limit, or less than max force -> satisfied
+        return !hasPosLimit(j) || fj <= maxForce[j];
+      } else {
+        // no force limit, or greater than min force -> satisfied
+        return !hasNegLimit(j) || fj >= minForce[j];
       }
     } else if (aj > BCONSTRAINT_TOL) {
       // a(j) > 0; force better be at -ve limit
-      return hasNegLimit(j) &&
-	fabs(1 - fj/minForce[j]) <= CONSTRAINT_TOL;
+      return hasNegLimit(j) && fabs(1 - fj / minForce[j]) <= CONSTRAINT_TOL;
     } else {
       // a(j) < 0; force better be at +ve limit
-      return hasPosLimit(j) &&
-	fabs(1 - fj/maxForce[j]) <= CONSTRAINT_TOL;
+      return hasPosLimit(j) && fabs(1 - fj / maxForce[j]) <= CONSTRAINT_TOL;
     }
   }
 
@@ -552,15 +546,15 @@ public:
   //   impulse to satisfy the constraint.  assumes the constraint
   //   is active
   //######################################################################
-  inline virtual int needsImpulse(int i) { 
+  inline virtual int needsImpulse(int i) {
     return (Cdot(i) > cDotTol && !hasNegLimit(i)) ||
-      (Cdot(i) < -cDotTol && !hasPosLimit(i));
+           (Cdot(i) < -cDotTol && !hasPosLimit(i));
   }
 
   virtual int isBilateral(void) const { return 1; }
 
-  inline virtual int hasForceLimits(void) const { 
-    return _hasPosLimit != NULL || _hasNegLimit != NULL; 
+  inline virtual int hasForceLimits(void) const {
+    return _hasPosLimit != NULL || _hasNegLimit != NULL;
   }
 
   inline virtual int hasNegLimit(int i) const {
@@ -569,28 +563,26 @@ public:
 
   //######################################################################
   // virtual void allocateNegLimits(void) - if the constraint will have
-  //   any positive force limits, this function should be called to 	
+  //   any positive force limits, this function should be called to
   //   allocate the appropriate arrays
   //######################################################################
   inline virtual void allocateNegLimits(void) {
     if (!minForce) minForce = new double[dim()];
     if (!_hasNegLimit) _hasNegLimit = new int[dim()];
-    bzero(_hasNegLimit, dim()*sizeof(int));
-    bzero(minForce, dim()*sizeof(double));
+    bzero(_hasNegLimit, dim() * sizeof(int));
+    bzero(minForce, dim() * sizeof(double));
   }
-
 };
 
-
 //######################################################################
 //
 // rigidClosure
 //
 //######################################################################
-/** A bilateral constraint that prevents one link from moving relative to 
+/** A bilateral constraint that prevents one link from moving relative to
  * the world coordinate system, or prevents two links from moving relative
- * to each other.  After activation, a rigidClosure allows no further 
- * relative motion between the two links.  
+ * to each other.  After activation, a rigidClosure allows no further
+ * relative motion between the two links.
  * The constraint equations for a two-link rigidClosure are:
  <pre>
 
@@ -614,10 +606,11 @@ public:
 class rigidClosure : public bconstraint {
   friend class mechanism;
   friend class dynamicSystem;
+
  protected:
   ~rigidClosure(void);
 
-public:
+ public:
   /// one of the links being constrained
   link *l1;
 
@@ -625,8 +618,8 @@ public:
   link *l2;
   part *p1;
   part *p2;
-  svTripleResult *vDotDiff;         // sval eqn for linear acc difference
-  svTripleResult *omegaDotDiff;     // sval eqn for angular acc difference
+  svTripleResult *vDotDiff;      // sval eqn for linear acc difference
+  svTripleResult *omegaDotDiff;  // sval eqn for angular acc difference
   triple bodyPt1;
   quaternion q1;
   triple vDotTerms, v1;
@@ -638,7 +631,7 @@ public:
 
   MAKE_COVER_FUNCTIONS(rigidClosure);
   DECLARE_PARENT_CLASS(bconstraint);
-  
+
   /// constructor
   rigidClosure(void) {
     vDotDiff = omegaDotDiff = NULL;
@@ -646,8 +639,7 @@ public:
   }
 
   /// constructor
-  rigidClosure(link *L1, link *L2, 
-	       part *p1 = NULL, part *p2 = NULL);
+  rigidClosure(link *L1, link *L2, part *p1 = NULL, part *p2 = NULL);
 
   /// constructor
   rigidClosure(link *L1, part *p = NULL);
@@ -673,11 +665,10 @@ public:
   const linkForceRecord *getForces(void);
 
   // non-virtual methods
-private:  
+ private:
   int init(void);
 };
 
-
 //######################################################################
 //
 // ballJointConstraint
@@ -691,10 +682,11 @@ private:
 class ballJointConstraint : public bconstraint {
   friend class mechanism;
   friend class dynamicSystem;
+
  protected:
   ~ballJointConstraint(void);
 
-public:
+ public:
   link *l1, *l2;
   part *p1, *p2;
   triple bodyPt1, bodyPt2;
@@ -703,7 +695,7 @@ public:
 
   MAKE_COVER_FUNCTIONS(ballJointConstraint);
   DECLARE_PARENT_CLASS(bconstraint);
-  
+
   /** creates an initialized ballJointConstraint */
   ballJointConstraint(void) {
     mech = NULL;
@@ -715,16 +707,14 @@ public:
   /** creates a ball joint constraint between two specified body points
    * on two links.  parts may be specified, if desired, for later computation
    * of connector forces via link::computeConnectionForces */
-  ballJointConstraint(link *L1, const triple &bodyPt1,
-		      link *L2, const triple &bodyPt2,
-		      part *p1 = NULL, part *p2 = NULL);
+  ballJointConstraint(link *L1, const triple &bodyPt1, link *L2,
+                      const triple &bodyPt2, part *p1 = NULL, part *p2 = NULL);
 
   /** creates a ball joint constraint between a body point and a fixed world
    * point.  A part may be specified, if desired, for later computation
    * of connector forces via link::computeConnectionForces */
-  ballJointConstraint(link *L1, const triple &bodyPt1,
-		      const triple &worldPt,
-		      part *P = NULL);
+  ballJointConstraint(link *L1, const triple &bodyPt1, const triple &worldPt,
+                      part *P = NULL);
 
   // inherited methods
   inline int dim(void) const { return 3; }
@@ -746,11 +736,10 @@ public:
   const linkForceRecord *getForces(void);
 
   // non-virtual methods
-private:  
+ private:
   int init(void);
 };
 
-
 //######################################################################
 //
 // planarPinConstraint
@@ -763,10 +752,11 @@ private:
 class planarPinConstraint : public bconstraint {
   friend class mechanism;
   friend class dynamicSystem;
+
  protected:
   ~planarPinConstraint(void);
 
-public:
+ public:
   link *l1, *l2;
   part *p1, *p2;
   triple bodyPt1, bodyPt2;
@@ -782,7 +772,7 @@ public:
 
   MAKE_COVER_FUNCTIONS(planarPinConstraint);
   DECLARE_PARENT_CLASS(bconstraint);
-  
+
   /// creates an uninitalized pin constraint
   planarPinConstraint(void) {
     mech = NULL;
@@ -791,14 +781,11 @@ public:
     p1 = p2 = NULL;
   }
 
-  planarPinConstraint(link *L1, const triple &bodyPt1,
-		      link *L2, const triple &bodyPt2,
-		      const triple &nBody1,
-		      part *p1 = NULL, part *p2 = NULL);
-  planarPinConstraint(link *L1, const triple &bodyPt1,
-		      const triple &worldPt,
-		      const triple &nBody1,
-		      part *P = NULL);
+  planarPinConstraint(link *L1, const triple &bodyPt1, link *L2,
+                      const triple &bodyPt2, const triple &nBody1,
+                      part *p1 = NULL, part *p2 = NULL);
+  planarPinConstraint(link *L1, const triple &bodyPt1, const triple &worldPt,
+                      const triple &nBody1, part *P = NULL);
 
   // inherited methods
   inline int dim(void) const { return 2; }
@@ -822,27 +809,27 @@ public:
   const linkForceRecord *getForces(void);
 
   // non-virtual methods
-private:  
+ private:
   int init(void);
 };
 
 //######################################################################
 //
-// simpleJointConstraint  
+// simpleJointConstraint
 //
 //######################################################################
 
-/** A bilateral constraint that constrains two joints to have equal or 
+/** A bilateral constraint that constrains two joints to have equal or
  * opposite acceleration.  One use of this constraint is to simulate
  * the differential used in rocker-bogie suspensions. */
 class simpleJointConstraint : public bconstraint {
   friend class mechanism;
 
-public:
-  svTripleResult *adiff;    // sval eqn for acc difference
-  int sense;                // 1 = constraint to have same acc; -1 = opposite
+ public:
+  svTripleResult *adiff;  // sval eqn for acc difference
+  int sense;              // 1 = constraint to have same acc; -1 = opposite
   joint *j1, *j2;
-  int jdim1, jdim2; 
+  int jdim1, jdim2;
   int gindex1, gindex2;
   vector coef;
   double a0;
@@ -852,18 +839,18 @@ public:
 
   MAKE_COVER_FUNCTIONS(simpleJointConstraint);
   DECLARE_PARENT_CLASS(bconstraint);
-  
-  simpleJointConstraint(void) { 
-    mech = 0; j1 = j2 = 0; tol = 1e-6;
+
+  simpleJointConstraint(void) {
+    mech = 0;
+    j1 = j2 = 0;
+    tol = 1e-6;
     kp = 36;
     kv = 12;
   }
   /** constructor.  Jdim1 of joint J1 is constrained to have
    * the same (if sense = 1) or opposite (if sense = -1) acceleration
    * as Jdim2 of joint J2. */
-  simpleJointConstraint(joint *J1, joint *J2,
-			int Jdim1, int Jdim2,
-			int sense);
+  simpleJointConstraint(joint *J1, joint *J2, int Jdim1, int Jdim2, int sense);
 
   // inherited methods
   inline int dim(void) const { return 1; }
@@ -872,7 +859,7 @@ public:
   int computeLinkJacobian(link *l, matrix &J);
   int computeLinkJacobianT(link *l, matrix &Jt);
   inline const double *getCoefficients(int whichDof) const {
-    return coef.elem(); 
+    return coef.elem();
   }
   int eval(int onlyConst = 0);
   int createConstraintEquations(void);
@@ -880,7 +867,10 @@ public:
   // no svals for this constraint, so these methods are trivial
   inline int deleteConstraintEquations(void) { return 1; }
   int setDynamicValues(void);
-  inline int setDirtyFlags(void) { jdirty = 1; return 1; }
+  inline int setDirtyFlags(void) {
+    jdirty = 1;
+    return 1;
+  }
   inline int updateFlags(void) { return 1; }
   int resize(int newSize);
   inline int correctDrift(int i) const { return 1; }
@@ -888,16 +878,15 @@ public:
   const linkForceRecord *getForces(void);
 };
 
-
 //######################################################################
-// jointStictionConstraint - bilateral, limited constraint that 
+// jointStictionConstraint - bilateral, limited constraint that
 //   models stiction
 //######################################################################
 class jointStictionConstraint : public bconstraint {
   friend class mechanism;
 
-public:
-  svTripleResult *adiff;    // sval eqn for acc difference
+ public:
+  svTripleResult *adiff;  // sval eqn for acc difference
   joint *jt;
   double fmax;
   int gindex;
@@ -909,9 +898,12 @@ public:
 
   MAKE_COVER_FUNCTIONS(jointStictionConstraint);
   DECLARE_PARENT_CLASS(bconstraint);
-  
-  jointStictionConstraint(int Jdim = 0) { 
-    mech = 0; jt = NULL; vtol = 1e-3; jdim = Jdim;
+
+  jointStictionConstraint(int Jdim = 0) {
+    mech = 0;
+    jt = NULL;
+    vtol = 1e-3;
+    jdim = Jdim;
   }
   jointStictionConstraint(joint *jt, int fmax, int Jdim = 0);
 
@@ -921,11 +913,11 @@ public:
   void print(int printVal = 0);
   int computeLinkJacobian(link *l, matrix &J);
   int computeLinkJacobianT(link *l, matrix &Jt);
-  inline const double *getCoefficients(int whichDof) const { 
-    return coef.elem(); 
+  inline const double *getCoefficients(int whichDof) const {
+    return coef.elem();
   }
   inline int eval(int onlyConst = 0) {
-    coef(gindex+1) = 1;
+    coef(gindex + 1) = 1;
     return 1;
   }
 
@@ -938,18 +930,18 @@ public:
   // no svals for this constraint, so these methods are trivial
   inline int deleteConstraintEquations(void) { return 1; }
   inline int setDynamicValues(void);
-  inline int setDirtyFlags(void) { jdirty = 1; return 1; }
+  inline int setDirtyFlags(void) {
+    jdirty = 1;
+    return 1;
+  }
   inline int updateFlags(void) { return 1; }
   int resize(int newSize);
   inline int correctDrift(int i) const { return 0; }
-  inline int violated(void) { 
-    return 0;
-  }
+  inline int violated(void) { return 0; }
 
   const linkForceRecord *getForces(void);
 };
 
-
 //######################################################################
 //
 // limitConstraint - unilateral constraint for joint limits
@@ -958,21 +950,21 @@ public:
 
 /** A unilateral constraint for joint limits.  */
 class limitConstraint : public uconstraint {
-protected:
+ protected:
   vector coef;
-  
-public:
+
+ public:
   joint *jt;  // pointer to the actual joint
   int sense;  // 1 = f acts in direction of joint angle, -1 = against
   double tol;
   int jdim;
-  int gindex; 
+  int gindex;
   part *p1, *p2;
 
   MAKE_COVER_FUNCTIONS(limitConstraint);
   DECLARE_PARENT_CLASS(uconstraint);
-  
-  limitConstraint(void) { 
+
+  limitConstraint(void) {
     jt = NULL;
     kp = 36;
     kv = 12;
@@ -988,8 +980,8 @@ public:
   void print(int printVal = 0);
   int computeLinkJacobian(link *l, matrix &J);
   int computeLinkJacobianT(link *l, matrix &Jt);
-  inline const double *getCoefficients(int whichDof) const { 
-    return coef.elem(); 
+  inline const double *getCoefficients(int whichDof) const {
+    return coef.elem();
   }
   int eval(int onlyConst = 0);
   int createConstraintEquations(void);
@@ -998,16 +990,17 @@ public:
   // this constraint doesn't allocate any svals, so these methods
   // are all trivial.
   inline int setDynamicValues(void);
-  inline int setDirtyFlags(void) { jdirty = 1; return 1; }
+  inline int setDirtyFlags(void) {
+    jdirty = 1;
+    return 1;
+  }
   inline int updateFlags(void) { return 1; }
   int resize(int newSize);
   inline int correctDrift(int i) const { return active; }
   int violated(void);
   const linkForceRecord *getForces(void);
-  
 };
 
-
 //######################################################################
 //
 // contactConstraint - unilateral constraint for contact
@@ -1016,44 +1009,48 @@ public:
 /** A unilateral constraint for frictionless contact between a link and
  * a fixed surface.  The constraint equations for a frictionless contact
  * are: <pre>
-  1.  an >= 0       (normal acceleration must be non-negative) 
+  1.  an >= 0       (normal acceleration must be non-negative)
   2.  fn >= 0       (normal force must be non-negative)
-  3.  fn*an >= 0    (normal force and/or normal acceleration must 
+  3.  fn*an >= 0    (normal force and/or normal acceleration must
  </pre>
  */
 class contactConstraint : public uconstraint {
  protected:
   ~contactConstraint(void);
-public:
-  link *l;                  
+
+ public:
+  link *l;
   link *l2;
   part *p;
   part *p2;
   triple xlink;
-  triple xworld;            // link and world coords of contact point
-  triple xworld2;           // link and world coords of contact point, link 2
+  triple xworld;   // link and world coords of contact point
+  triple xworld2;  // link and world coords of contact point, link 2
 
   // contact point of external object.  also used as xlink2
-  triple cworld;            
-  triple n, tx, ty;         // coord basis at contact point
-  triple pc;                // vector from com to contact point
-  triple pc2;               // vector from com to contact point, link 2
-  triple centripetalAcc;    // not used--for now
-  triple centripetalAcc2;   // not used--for now
-  svTripleResult *acc;      // 3D acceleration
-  svScalarResult *accn;     // s-val eqn for normal acceleration at contact
+  triple cworld;
+  triple n, tx, ty;        // coord basis at contact point
+  triple pc;               // vector from com to contact point
+  triple pc2;              // vector from com to contact point, link 2
+  triple centripetalAcc;   // not used--for now
+  triple centripetalAcc2;  // not used--for now
+  svTripleResult *acc;     // 3D acceleration
+  svScalarResult *accn;    // s-val eqn for normal acceleration at contact
   double tol;
 
   MAKE_COVER_FUNCTIONS(contactConstraint);
   DECLARE_PARENT_CLASS(uconstraint);
-  
+
   /// constructor
-  contactConstraint(void) { 
-    mech = NULL; l = l2 = NULL; tol = 1e-3; 
+  contactConstraint(void) {
+    mech = NULL;
+    l = l2 = NULL;
+    tol = 1e-3;
     p = p2 = NULL;
     acc = NULL;
     accn = NULL;
-    kp = 8; kv = 5;
+    kp = 8;
+    kv = 5;
   }
 
   /** constructor.  l is the link acted on by the contact.  xlink is
@@ -1062,29 +1059,24 @@ public:
    * surface.  n is the surface normal at cworld and points outward
    * from the fixed surface.  tol is the tolerance on interpenetration
    * for the contact.  Ideally xlink and cworld are the same; however, since
-   * there is a depth tolerance involved, some interpenetration always 
-   * occurs.  cworld is thus used to compute the amount of constraint 
+   * there is a depth tolerance involved, some interpenetration always
+   * occurs.  cworld is thus used to compute the amount of constraint
    * violation and corrective acceleration. */
-  contactConstraint(link *L,
-		    const triple &xlink, const triple &cworld,
-		    const triple &n,
-		    double tol,
-		    part *P = NULL);
+  contactConstraint(link *L, const triple &xlink, const triple &cworld,
+                    const triple &n, double tol, part *P = NULL);
 
   /** constructor.  l is the first link acted on by the contact, l2 is
-   * the second.  xlink is the world-space location of contact point on 
-   * link l and xlink2 is the world-space location of the contact point on 
+   * the second.  xlink is the world-space location of contact point on
+   * link l and xlink2 is the world-space location of the contact point on
    * link l2.  n is the surface normal at cworld and points outward from
    * l2 towards l1.  tol is the tolerance on interpenetration
    * for the contact.  Ideally xlink and xlink2 are the same; however, since
-   * there is a depth tolerance involved, some interpenetration always 
-   * occurs.  The difference is used to compute the amount of constraint 
+   * there is a depth tolerance involved, some interpenetration always
+   * occurs.  The difference is used to compute the amount of constraint
    * violation and corrective acceleration. */
-  contactConstraint(link *L, link *L2,
-		    const triple &xlink1, const triple &xlink2,
-		    const triple &n,
-		    double tol,
-		    part *P = NULL, part *P2 = NULL);
+  contactConstraint(link *L, link *L2, const triple &xlink1,
+                    const triple &xlink2, const triple &n, double tol,
+                    part *P = NULL, part *P2 = NULL);
 
   /** updates constants used in the constraint equations.  This should
    * be called when using persistent contacts to update the constraint
@@ -1092,7 +1084,7 @@ public:
    * should be the world-space location of the contact point on the
    * second link. */
   virtual int updateConstants(const triple &xlink, const triple &cworld,
-			      const triple &n, double tol);
+                              const triple &n, double tol);
 
   const linkForceRecord *getForces(void);
 
@@ -1113,10 +1105,8 @@ public:
   int resize(int newSize);
   int correctDrift(int i) const;
   int violated(void);
-
 };
 
-
 //######################################################################
 //
 // frictionContact - unilateral constraint for contact with friction
@@ -1130,19 +1120,19 @@ public:
  * <pre>
  1.  an >= 0                        (normal acceleration must be non-negative)
  2.  fn >= 0                        (normal force must be non-negative)
- 3.  fn*an >= 0                     (normal force and/or normal acceleration 
+ 3.  fn*an >= 0                     (normal force and/or normal acceleration
                                      must be zero)
- 4.  sqrt(fx*fx + fy*fy) <= muS*fn  (magnitude of the frictional force 
-                                     must be less than muS*magnitude 
+ 4.  sqrt(fx*fx + fy*fy) <= muS*fn  (magnitude of the frictional force
+                                     must be less than muS*magnitude
                                      of normal force)
  5.  ax*fx + ay*fy <= 0             (frictional force must be at least
-                                     partially opposed to the tangential 
+                                     partially opposed to the tangential
                                      acceleration)
  </pre>
  * For dynamic friction, the last two conditions above are replaced by:
  * <pre>
- 4.  fx = -fn*muD*vx/sqrt(vx+vy) 
-` 5.  fy = -fn*muD*vy/sqrt(vx+vy) 
+ 4.  fx = -fn*muD*vx/sqrt(vx+vy)
+` 5.  fy = -fn*muD*vy/sqrt(vx+vy)
  </pre>
  * These two conditions ensure that the frictional force has magnitude
  * muD*fn and is directly opposed to the tangential velocity.
@@ -1154,19 +1144,19 @@ public:
 class frictionContact : public contactConstraint {
  protected:
   ~frictionContact(void);
-public:
-  double muS, muD;             // static, dynamic coef. of friction
-  double dx, dy;               // direction vector for frictional force
-  int dirInitialized;          // 1 if dx, dy have been computed
-  int atForceLimit;            // 1 if frictional force is at limit
-  int sliding;                 // 1 if tangential velocity > thresh
-  svScalarResult *accx;        // acceleration in tx direction
-  svScalarResult *accy;        // acceleration in ty direction
-  
+
+ public:
+  double muS, muD;       // static, dynamic coef. of friction
+  double dx, dy;         // direction vector for frictional force
+  int dirInitialized;    // 1 if dx, dy have been computed
+  int atForceLimit;      // 1 if frictional force is at limit
+  int sliding;           // 1 if tangential velocity > thresh
+  svScalarResult *accx;  // acceleration in tx direction
+  svScalarResult *accy;  // acceleration in ty direction
 
   MAKE_COVER_FUNCTIONS(frictionContact);
   DECLARE_PARENT_CLASS(contactConstraint);
-  
+
   /// constructor
   frictionContact(void);
 
@@ -1176,13 +1166,11 @@ public:
    * surface.  n is the surface normal at cworld and points outward
    * from the fixed surface.  tol is the tolerance on interpenetration
    * for the contact.  Ideally xlink and cworld are the same; however, since
-   * there is a depth tolerance involved, some interpenetration always 
-   * occurs.  cworld is thus used to compute the amount of constraint 
+   * there is a depth tolerance involved, some interpenetration always
+   * occurs.  cworld is thus used to compute the amount of constraint
    * violation and corrective acceleration. */
-  frictionContact(link *l,
-		  const triple &xlink, const triple &cworld,
-		  const triple &n, double tol,
-		  part *p = NULL);
+  frictionContact(link *l, const triple &xlink, const triple &cworld,
+                  const triple &n, double tol, part *p = NULL);
 
   // FINISH
   /** constructor.  l is the link acted on by the contact.  xlink is
@@ -1191,14 +1179,11 @@ public:
    * surface.  n is the surface normal at cworld and points outward
    * from the fixed surface.  tol is the tolerance on interpenetration
    * for the contact.  Ideally xlink and cworld are the same; however, since
-   * there is a depth tolerance involved, some interpenetration always 
-   * occurs.  cworld is thus used to compute the amount of constraint 
+   * there is a depth tolerance involved, some interpenetration always
+   * occurs.  cworld is thus used to compute the amount of constraint
    * violation and corrective acceleration. */
-  frictionContact(link *l, link *l2,
-		  const triple &xlink, const triple &xlink2,
-		  const triple &n, double tol,
-		  part *p = NULL, part *p2 = NULL);
-
+  frictionContact(link *l, link *l2, const triple &xlink, const triple &xlink2,
+                  const triple &n, double tol, part *p = NULL, part *p2 = NULL);
 
   inline virtual int normalForceidx(int i) const { return findex; }
 
@@ -1222,71 +1207,66 @@ public:
   int resize(int newSize);
   int correctDrift(int i) const;
   int satisfied(const vector &a, const vector &f, int j);
-  inline int needsImpulse(int i) { return (i == 0 && Cdot(i) < -cDotTol &&
-					   !hasPosLimit(i)); }
-  double computeAStep(vector &a, vector &da, vector &f, vector &df, int i); 
-  double computeFStep(vector &a, vector &da, vector &f, vector &df, int i); 
+  inline int needsImpulse(int i) {
+    return (i == 0 && Cdot(i) < -cDotTol && !hasPosLimit(i));
+  }
+  double computeAStep(vector &a, vector &da, vector &f, vector &df, int i);
+  double computeFStep(vector &a, vector &da, vector &f, vector &df, int i);
 
   // new methods for this class
   void computeDirection(vector &f);
-  double computeMaxStep(vector &f, vector &df, int i); 
+  double computeMaxStep(vector &f, vector &df, int i);
 };
 
-
 //######################################################################
 //
-// rollingContact 
+// rollingContact
 //
 //######################################################################
 
 /** unilateral constraint for rolling contact with friction.
- * This contact is like a frictionContact except that it subtracts off 
+ * This contact is like a frictionContact except that it subtracts off
  * the contact point's acceleration due to the wheel's rotation about
  * the wheel axis. This simulates a rolling contact for spherical or
- * cylindrical surfaces. 
+ * cylindrical surfaces.
  */
 class rollingContact : public frictionContact {
-public:
+ public:
   /// the axis of rotation for the wheel
-  triple rotCenter;   
+  triple rotCenter;
   /// angular velocity of the wheel <em>due to rotation about the axle</em>
   triple rotOmega;
 
   MAKE_COVER_FUNCTIONS(rollingContact);
   DECLARE_PARENT_CLASS(frictionContact);
-  
+
   /// constructor
   rollingContact(void) : frictionContact() { cDotTol = 1e-3; };
 
   /** constructor.  arguments are the same as those for the frictionContact
    * constructor with the addition of rotCenter and rotOmega, the
    * world-space rotation center and wheel angular velocity vector */
-  rollingContact(link *l, 
-		 const triple &xlink, const triple &cworld,
-		 const triple &n, 
-		 const triple &rotCenter, const triple &rotOmega,
-		 double tol,
-		 part *P = NULL);
+  rollingContact(link *l, const triple &xlink, const triple &cworld,
+                 const triple &n, const triple &rotCenter,
+                 const triple &rotOmega, double tol, part *P = NULL);
 
   /** constructor.  arguments are the same as those for the frictionContact
    * constructor with the addition of rotCenter and rotOmega, the
    * world-space rotation center and wheel angular velocity vector */
-  rollingContact(link *l, link *l2,
-		 const triple &xlink, const triple &xlink2,
-		 const triple &n, 
-		 const triple &rotCenter, const triple &rotOmega,
-		 double tol,
-		 part *P = NULL, part *P2 = NULL);
+  rollingContact(link *l, link *l2, const triple &xlink, const triple &xlink2,
+                 const triple &n, const triple &rotCenter,
+                 const triple &rotOmega, double tol, part *P = NULL,
+                 part *P2 = NULL);
 
   /** updates constants used in the constraint equations.  This should
    * be called when using persistent contacts to update the constraint
    * for changing conditions.  Note that this method is different from
    * contactConstraint::updateConstants, as it has extra arguments
-   * specific for rolling contacts.  It does call 
+   * specific for rolling contacts.  It does call
    * contactConstraint::updateContacts, though. */
   virtual int updateConstants(const triple &xlink, const triple &cworld,
-			      const triple &n, const triple &rotCenter,
-			      const triple &rotOmega, double tol);
+                              const triple &n, const triple &rotCenter,
+                              const triple &rotOmega, double tol);
   int setDynamicValues(void);
   int eval(int onlyConst);
 };
@@ -1307,7 +1287,7 @@ public:
  *
  * <u>Building constraint equations, matrices, and vectors</u>
 
- * While it is possible to build up your own constraint matrix A 
+ * While it is possible to build up your own constraint matrix A
  * and vector b that relate contact forces to accelerations,
  * <pre>
     a = A*f + b,
@@ -1316,7 +1296,7 @@ public:
  * and the robot's dynamic equations <pre>
     T = M*acc + V
  </pre>
- * which are computing using s-vals (see svals.{cxx,h} and 
+ * which are computing using s-vals (see svals.{cxx,h} and
  * dynamics.cxx for the gory details).  If you don't need this stuff,
  * then you can probably ignore/rewrite composeMatrices and applyImpulse()
  *
@@ -1335,22 +1315,22 @@ public:
  *
  * The constraint matrix A and vector b can thus be computed as follows:
  * <pre>  T = M*acc + V - JcT*f</pre><p>
- * (where JcT is the transpose of the jacobian composed of 
+ * (where JcT is the transpose of the jacobian composed of
  * <em>all</em> constraint
  * jacobians stacked on top of each other and f is the constraint forces
  * to be applied)
  * <pre>
       Minv*(T-V) = acc - Minv*JcT*f    (multiplying by Minv and rearranging)
   ->  acc = Minv*JcT*f + Minv*(T-V)    (solving for acc)
-      
-      a = Jc*acc                       (from above) 
+
+      a = Jc*acc                       (from above)
   ->  a = Jc*Minv*JcT*f + Jc*Minv*(T-V)   (substituting acc)
           -----------     -------------
       a =      A     *f +       b
- 
+
   </pre>
  * Thus, once we solve for an f (using our fancy, incredibly complicated
- * yet theoretically unproven algorithm) we just do 
+ * yet theoretically unproven algorithm) we just do
  * <pre>
      acc += Minv*JcT*f
    </pre>
@@ -1358,13 +1338,13 @@ public:
  *
  * <u>Computing impulses</u>
  *
- * Before we can compute contact forces, we must ensure that the 
+ * Before we can compute contact forces, we must ensure that the
  * relative approach velocity at each contact is zero.  This requires
  * computing an appropriate impluse, applying to the system, and updating
  * the vectors V (which depends on velocity), TmV, and b (which both
  * depend on V).  I fully admit that I pulled this method out of my...out
- * of thin air, and it may not do things "important" things like conserving 
- * momentum, but it seems to work--that is, the relative approach velocity 
+ * of thin air, and it may not do things "important" things like conserving
+ * momentum, but it seems to work--that is, the relative approach velocity
  * is non-negative at each contact point.  Note that the coefficient of
  * restitution is assumed to be zero, though I think it should be trivial
  * to change (see computeImpulse() below).
@@ -1374,10 +1354,10 @@ public:
  * <pre>
     v = Jc*vel
   </pre>
- * 
+ *
  * We want v to be nonnegative.  For now, assume that every entry of v
- * is negative; thus, we want v to be zero.  We must solve for a 
- * contact-space impulse q such that v = 0 after applying the impulse, 
+ * is negative; thus, we want v to be zero.  We must solve for a
+ * contact-space impulse q such that v = 0 after applying the impulse,
  * i.e. an impulse q such that
  * <pre>
     v = Jc*vel + Jc*Minv*JcT*q = 0
@@ -1395,8 +1375,8 @@ public:
  * and we update velocity simply as <pre>
     vel += dvel
  </pre>
- * 
- * We assumed above that all entries of v were negative and that 
+ *
+ * We assumed above that all entries of v were negative and that
  * we wanted to zero all of them (including, say, the tangential
  * components of a frictional contact's velocity).  When this isn't
  * true, we simply remove the rows and columns of the system <pre>
@@ -1404,24 +1384,24 @@ public:
  </pre>
  * when solving it.  If our solution impulse ends up making some other
  * approach velocities negative, we add them to the system (i.e. stop
- * ignoring them) and solve again.  This is almost definitely not the 
- * most efficient method, but it seems to work.  
+ * ignoring them) and solve again.  This is almost definitely not the
+ * most efficient method, but it seems to work.
  *
  * <u>Computing contact forces</u>
- * 
+ *
  * This algorithm is way too complicated for me to describe here, so
  * just browse the code and read comments within.  The general idea
  * for computing contact forces in the presence of static and dynamic
- * friction is outlined in [2], though I discovered that some important 
+ * friction is outlined in [2], though I discovered that some important
  * details are left out.  My implementation of [2] failed to provide
  * "correct" (i.e. physically observed) behavior for some simple cases
- * with static friction, such as a block resting on a plane near the edge 
+ * with static friction, such as a block resting on a plane near the edge
  * of stability.  Basically, the direction of the frictional force
- * at each contact is constrained only by a*f <= 0, so you can end up 
- * with situations where the block *should* be at rest, but some 
+ * at each contact is constrained only by a*f <= 0, so you can end up
+ * with situations where the block *should* be at rest, but some
  * friction forces are opposing each other (not just the pull of gravity)
  * and thus don't have sufficient components opposing gravity to keep
- * the block from accelerating.  My solution to this was to solving for 
+ * the block from accelerating.  My solution to this was to solving for
  * multiple constraint forces simultaneously, rather than iteratively.
  * It seems to work fine, but in case there's some horrible fundamental
  * problem with it, the original iterative algorithm is also included
@@ -1432,23 +1412,23 @@ public:
  * Another missing piece is computing impulses to resolve inconsisent
  * mechanisms when an "unbounded ray" is encountered by the algorithm.
  * These mechanisms can occur when there is dynamic friction in the
- * system; see [1] for details.  In [1], when Lemke's algorithm finds an 
- * unbounded ray 'z' it is claimed that this ray represents an impulse 
+ * system; see [1] for details.  In [1], when Lemke's algorithm finds an
+ * unbounded ray 'z' it is claimed that this ray represents an impulse
  * such that
  *  (1) adding a positive multiple of z will convert at least one
  *      contact from sliding to non-sliding (e.g. tangential velocity
- *      will be zero after the impulse); and 
- *  (2) the relative approach velocity after applying z will be 
+ *      will be zero after the impulse); and
+ *  (2) the relative approach velocity after applying z will be
  *      non-positive at at least one contact point.
  *
  * While this is true for 2-D systems, it is certainly not always true
  * in 3-D systems.  Consider the case in which we have a single sliding
- * contact with tangential velocity of (-1, -1) and coefficient of 
+ * contact with tangential velocity of (-1, -1) and coefficient of
  * friction mu = 0.7.  The frictional force must be directly opposed to
  * the velocity and must have magnitude equal to mu*fn (where fn is
  * the normal force).  If we are increasing fn by 1, we must thus
  * increase (fx, fy) by (0.5, 0.5).  If we find an unbounded ray z,
- * it will be 
+ * it will be
  <pre>
     z = (1 0.5 0.5)
  </pre>
@@ -1456,58 +1436,58 @@ public:
  <pre>
     dv = A*z,
  </pre>
- * the tangential componets of dv will not necessarily be directly opposed 
+ * the tangential componets of dv will not necessarily be directly opposed
  * to the tangential velocity because A is not diagonal.  In this case,
  * there is *no* multiple of z that will cause dv to cancel out the
  * tangential velocity and thus convert the contact from sliding to
  * non-sliding.  This fact is not mentioned at all in either [1] or [2].
  * Fortunately, it's not a show stopper--we can construct an impulse z
- * that satisfies conditions (1) and (2) above; see 
+ * that satisfies conditions (1) and (2) above; see
  * computeConsistencyImpulse() below.
  *
  * <u>Refernces:</u><p>
- * [1] D. Baraff, Fast Contact Force Computation for Nonpenetrating 
+ * [1] D. Baraff, Fast Contact Force Computation for Nonpenetrating
  *     Rigid Bodies. SIGGRAPH 94, pp. 23-34<p>
- * [2] D. Baraff, Issues in Computing Contact Forces for 
+ * [2] D. Baraff, Issues in Computing Contact Forces for
  *     Non-Penetrating Rigid Bodies.  Algorithmica (1993) 10: 292-352
  *
  *
  */
 class constraintSolver : public synObject {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(constraintSolver);
   DECLARE_PARENT_CLASS(synObject);
 
   mechanism *mech;
   // these are the index sets
-  ptrList C,             // clamped contacts (acc = 0)
-    Cf,                  // clamped friction contacts 
-    NC,                  // unclamped contacts (acc > 0)
-    NCf,                 // unclamped friction contacts (acc != 0, ff = max)
-    S,                   // sliding contacts
-    Lp,                  // contacts at positive force limit
-    Ln;                  // contacts at negative force limit
+  ptrList C,  // clamped contacts (acc = 0)
+      Cf,     // clamped friction contacts
+      NC,     // unclamped contacts (acc > 0)
+      NCf,    // unclamped friction contacts (acc != 0, ff = max)
+      S,      // sliding contacts
+      Lp,     // contacts at positive force limit
+      Ln;     // contacts at negative force limit
 
-  ptrList constraints;   // list of pointers to all constraints
-  vector f,              // constraint force
-    df,                  // change in constraint force
-    a,                   // constraint acceleration
-    da,                  // change in acceleration
-    b,                   // constant vector in a = A*f + b
-    bc,                  // temp variable
-    v1,                  // likewise
-    x,                   // ditto
-    dvel,                // velocity change due to impulse
-    tol;                 // contains the tolerance for each dimension
+  ptrList constraints;  // list of pointers to all constraints
+  vector f,             // constraint force
+      df,               // change in constraint force
+      a,                // constraint acceleration
+      da,               // change in acceleration
+      b,                // constant vector in a = A*f + b
+      bc,               // temp variable
+      v1,               // likewise
+      x,                // ditto
+      dvel,             // velocity change due to impulse
+      tol;              // contains the tolerance for each dimension
 
   matrix A,              // contact matrix; converts forces to accelerations
-    JcT,                 // transpose of jacobian
-    Jc,                  // Jacobian
-    JcMinv,              // Jacobian times inverse of mech's mass matrix
-    NS,                  // Nullspace of A
-    PNS,                 // Projection onto nullspace
-    Rf,                  // used by computeAf()
-    Af;                  // used by computeAf()
+      JcT,               // transpose of jacobian
+      Jc,                // Jacobian
+      JcMinv,            // Jacobian times inverse of mech's mass matrix
+      NS,                // Nullspace of A
+      PNS,               // Projection onto nullspace
+      Rf,                // used by computeAf()
+      Af;                // used by computeAf()
   int n;                 // total number of constraint dimensions
   int *ignored;          // rows/columns to ignore
   int *driveForce;       // driveForce[i] = 1 -> driving f(i) to zero
@@ -1518,17 +1498,19 @@ public:
   int useLUD;            // indicates whether LUD or SVD is used
   constraint **constraintFromIndex;  // maps index to constraint
 
-  constraintSolver(void) { 
+  constraintSolver(void) {
     useLUD = 1;
-    mech = NULL; n = -1; 
-    ignored = driveForce = sign = NULL; 
+    mech = NULL;
+    n = -1;
+    ignored = driveForce = sign = NULL;
     constraintFromIndex = NULL;
     failedCount = 0;
   }
   constraintSolver(mechanism *Mech) {
     useLUD = 1;
-    mech = Mech; n = -1; 
-    ignored = driveForce = sign = NULL; 
+    mech = Mech;
+    n = -1;
+    ignored = driveForce = sign = NULL;
     constraintFromIndex = NULL;
     failedCount = 0;
   }
@@ -1536,7 +1518,7 @@ public:
 
   virtual int composeMatricesCommon(void);
   virtual int composeB(void);
-  virtual int composeMatrices(const vector &TmV);  
+  virtual int composeMatrices(const vector &TmV);
   virtual int composeMatricesFeatherstone(void);
   virtual void updateS(void);
   virtual int computeBilateralForces(void);
@@ -1545,15 +1527,13 @@ public:
   virtual int computeConsistencyImpulse(void);
   virtual double computeNullspaceFStep(ptrList &U);
   virtual int applyImpulse(void);
-  virtual int computeForces(ptrList *bconstraints,
-			    ptrList *uconstraints,
-			    const vector &TmV,
-			    int &appliedImpulse);
+  virtual int computeForces(ptrList *bconstraints, ptrList *uconstraints,
+                            const vector &TmV, int &appliedImpulse);
   /*
   virtual int computeForcesIter(ptrList *bconstraints,
-			ptrList *uconstraints,
-			const vector &TmV,
-			int &appliedImpulse);
+                        ptrList *uconstraints,
+                        const vector &TmV,
+                        int &appliedImpulse);
   */
   virtual int verifyForces(void);
   virtual int driveToZero(ptrList &U, int &gaveUp);
@@ -1565,8 +1545,8 @@ public:
     return (constraint *)(constraints.list[i]);
   }
   inline int numConstraints(void) { return constraints.n; }
-  int solveSystem(const matrix &A, vector &x, const vector &b, 
-		  const int *ignored);
+  int solveSystem(const matrix &A, vector &x, const vector &b,
+                  const int *ignored);
 };
 
 /** adds limitConstraints to m for the joint DOFs that have limits.
@@ -1575,10 +1555,7 @@ public:
  */
 int addJointConstraints(mechanism *m, ptrList *jointConstraints = NULL);
 
-
-
-
-inline void constraint::resizeJacobian(void) { 
+inline void constraint::resizeJacobian(void) {
   Jc.resize(dim(), mech->numDOFs);
 }
 
@@ -1610,7 +1587,7 @@ inline int jointStictionConstraint::setDynamicValues(void) {
   }
   return 1;
 }
-  
+
 //@}
 
 #endif /* INCconstraint_h */

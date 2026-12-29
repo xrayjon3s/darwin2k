@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -54,11 +54,11 @@ int rotaryActuator::readValues(symbolTableEntry *valueList) {
 
   retval &= readValue(mass, "m", valueList);
   retval &= readValue(length, "l", valueList);
-  retval &= readValue(diameter,"d", valueList);
+  retval &= readValue(diameter, "d", valueList);
   retval &= readValue(stallTorque, "mt", valueList);
   retval &= readValue(contTorque, "ct", valueList);
   retval &= readValue(rpm, "v", valueList);
-  //readValue(efficiency, "e", valueList);
+  // readValue(efficiency, "e", valueList);
   retval &= readValue(I, "I", valueList);
   retval &= readValue(i0, "i0", valueList);
   retval &= readValue(R, "R", valueList);
@@ -66,9 +66,9 @@ int rotaryActuator::readValues(symbolTableEntry *valueList) {
   retval &= readValue(ks, "ks", valueList);
   retval &= readValue(g, "g", valueList);
 
-  ks *= M_PI/30;             // rpm to rad/s
-  maxVel = rpm*M_PI/30.0;    // rpm to rad/s
-  density = mass/(length*M_PI*diameter*diameter/4);
+  ks *= M_PI / 30;             // rpm to rad/s
+  maxVel = rpm * M_PI / 30.0;  // rpm to rad/s
+  density = mass / (length * M_PI * diameter * diameter / 4);
   checkAndFreeSymbols(valueList);
 
   return retval;
@@ -84,18 +84,18 @@ int linearActuator::readValues(symbolTableEntry *valueList) {
 
   retval &= readValue(mass, "m", valueList);
   retval &= readValue(length, "l", valueList);
-  retval &= readValue(diameter,"d", valueList);
+  retval &= readValue(diameter, "d", valueList);
   retval &= readValue(stallForce, "mf", valueList);
   retval &= readValue(contForce, "cf", valueList);
   retval &= readValue(maxVel, "v", valueList);
-  //readValue(efficiency,"e", valueList);
+  // readValue(efficiency,"e", valueList);
   retval &= readValue(i0, "i0", valueList);
   retval &= readValue(R, "R", valueList);
   retval &= readValue(kt, "kt", valueList);
   retval &= readValue(ks, "ks", valueList);
   retval &= readValue(g, "g", valueList);
 
-  density = mass/(length*M_PI*diameter*diameter/4);
+  density = mass / (length * M_PI * diameter * diameter / 4);
   checkAndFreeSymbols(valueList);
 
   return retval;
@@ -118,7 +118,7 @@ int gearBox::readValues(symbolTableEntry *valueList) {
 
   retval &= readValue(mass, "m", valueList);
   retval &= readValue(length, "l", valueList);
-  retval &= readValue(diameter,"d", valueList);
+  retval &= readValue(diameter, "d", valueList);
   retval &= readValue(maxTorque, "mt", valueList);
   retval &= readValue(contTorque, "ct", valueList);
   if (!readValue(momTorque, "momt", valueList, 1)) {
@@ -130,13 +130,12 @@ int gearBox::readValues(symbolTableEntry *valueList) {
 
   readValue(inertia, "I", valueList, 1);
 
-  maxVel = rpm*2*M_PI/60.0;
+  maxVel = rpm * 2 * M_PI / 60.0;
 
   if (componentVerboseLevel >= SO_INFO) {
     logPrintf("gearBox %s:\n", name);
   }
   if (readValue(nt, "nt", valueList, 1)) {
-    
     // use nominal torque nt to try to compute frictional properties
 
     if (componentVerboseLevel >= SO_INFO) {
@@ -144,47 +143,45 @@ int gearBox::readValues(symbolTableEntry *valueList) {
     }
 
     if (readValue(omega1, "rpm1", valueList, 1) &&
-	readValue(omega2, "rpm2", valueList, 1) &&
-	readValue(e2, "e2", valueList, 1)) {
-
+        readValue(omega2, "rpm2", valueList, 1) &&
+        readValue(e2, "e2", valueList, 1)) {
       // we can figure out viscous & dry friction from the supplied
       // efficiencies and rpms
 
       // compute total friction at nominal torque & rpm
-      dryFriction = nt*(1/efficiency - 1.0);
+      dryFriction = nt * (1 / efficiency - 1.0);
 
       if (componentVerboseLevel >= SO_INFO) {
-	logPrintf("  *** using efficiencies to compute friction\n");
-	logPrintf("      e1: %0.3f  omega1: %.0f\n", efficiency, omega1);
-	logPrintf("      e2: %0.3f  omega2: %.0f\n", e2, omega2);
-	logPrintf("  *** totalFriction = %.3f\n", dryFriction);
+        logPrintf("  *** using efficiencies to compute friction\n");
+        logPrintf("      e1: %0.3f  omega1: %.0f\n", efficiency, omega1);
+        logPrintf("      e2: %0.3f  omega2: %.0f\n", e2, omega2);
+        logPrintf("  *** totalFriction = %.3f\n", dryFriction);
       }
 
       // convert rpms to output side, and rad/s
-      omega1 = (omega1*2*M_PI/ratio)/60;
-      omega2 = (omega2*2*M_PI/ratio)/60;
+      omega1 = (omega1 * 2 * M_PI / ratio) / 60;
+      omega2 = (omega2 * 2 * M_PI / ratio) / 60;
 
-      // compute viscous friction 
-      viscousFriction = (nt*(1/e2 - 1.0) - dryFriction)/(omega2-omega1);
+      // compute viscous friction
+      viscousFriction = (nt * (1 / e2 - 1.0) - dryFriction) / (omega2 - omega1);
 
       // compute dry friction by subtracting off viscous component
       dryFriction -= viscousFriction * omega1;
 
       if (componentVerboseLevel >= SO_INFO) {
-	logPrintf("  viscousFriction = %.3f\n", viscousFriction);      
-	logPrintf("  dryFriction = %.3f\n", dryFriction);
+        logPrintf("  viscousFriction = %.3f\n", viscousFriction);
+        logPrintf("  dryFriction = %.3f\n", dryFriction);
       }
 
     } else {
-
       // just use the efficiency at nominal torque to compute dry friction
-      dryFriction = nt*(1.0/efficiency - 1);
+      dryFriction = nt * (1.0 / efficiency - 1);
       if (componentVerboseLevel >= SO_INFO) {
-	logPrintf("  dryFriction = %.3f\n", dryFriction);
+        logPrintf("  dryFriction = %.3f\n", dryFriction);
       }
     }
   } else {
-    dryFriction = contTorque*(1.0/efficiency - 1);
+    dryFriction = contTorque * (1.0 / efficiency - 1);
 
 #if 0
     // dryFriction, for now, is the total friction at maxVel*0.2
@@ -195,12 +192,12 @@ int gearBox::readValues(symbolTableEntry *valueList) {
 
     // decrease dryFriction to account for the viscous friction
     dryFriction *= 0.8;
-#endif	
+#endif
     if (componentVerboseLevel >= SO_INFO) {
       logPrintf("  dryFriction = %.3f\n", dryFriction);
       logPrintf("  viscousFriction = %.3f\n", viscousFriction);
     }
-  }      
+  }
   stiction = dryFriction;
 
   // finally, try to read the values directly if they've been specified
@@ -211,12 +208,12 @@ int gearBox::readValues(symbolTableEntry *valueList) {
 
   if (readFriction && componentVerboseLevel >= SO_INFO) {
     logPrintf("read friction properties\n");
-    logPrintf("  viscousFriction = %.3f\n", viscousFriction);      
+    logPrintf("  viscousFriction = %.3f\n", viscousFriction);
     logPrintf("  dryFriction = %.3f\n", dryFriction);
     logPrintf("  stiction = %.3f\n", stiction);
   }
 
-  density = mass/(length*M_PI*diameter*diameter/4);
+  density = mass / (length * M_PI * diameter * diameter / 4);
   checkAndFreeSymbols(valueList);
 
   return retval;
@@ -231,18 +228,18 @@ int leadScrew::readValues(symbolTableEntry *valueList) {
   double lead;
 
   if (readValue(lead, "lead", valueList, 1)) {
-    distPerAngle = lead/(2*M_PI);
+    distPerAngle = lead / (2 * M_PI);
     retval = 1;
   } else {
     retval &= readValue(distPerAngle, "k", valueList);
   }
   retval &= readValue(massPerLength, "mpl", valueList);
   retval &= readValue(maxForce, "mf", valueList);
-  retval &= readValue(diameter,"d", valueList);
-  retval &= readValue(efficiency,"e", valueList);
+  retval &= readValue(diameter, "d", valueList);
+  retval &= readValue(efficiency, "e", valueList);
   if (!readValue(bucklingConstant, "bucklingConstant", valueList, 1)) {
     // default: assume full fill-factor and stainless steel
-    bucklingConstant = pow(M_PI, 3)*0.25*pow(diameter/2, 4)*190e9;
+    bucklingConstant = pow(M_PI, 3) * 0.25 * pow(diameter / 2, 4) * 190e9;
   }
 
   checkAndFreeSymbols(valueList);
@@ -345,7 +342,7 @@ int fileGeometry::readValues(symbolTableEntry *valueList) {
   if (fscanf(fp, "%d", &numFrames) != 1) {
     logError("fileGeometry::readValues");
     logPrintf("  couldn't read number of frames from mpolyFile %s\n",
-	      mpolyFile);
+              mpolyFile);
     return 0;
   }
 
@@ -355,10 +352,10 @@ int fileGeometry::readValues(symbolTableEntry *valueList) {
     for (i = 0; i < numFrames; i++) {
       tmatrix *frame = new tmatrix;
       if (!frame->read(fp)) {
-	logError("fileGeometry::readValues");
-	logPrintf("  failed read connector frame %d from file %s\n", i,
-		  mpolyFile);
-	return 0;
+        logError("fileGeometry::readValues");
+        logPrintf("  failed read connector frame %d from file %s\n", i,
+                  mpolyFile);
+        return 0;
       }
       frames->addPtr(frame);
     }
@@ -383,22 +380,22 @@ int fileGeometry::readValues(symbolTableEntry *valueList) {
   return 1;
 }
 
-
-
 void componentLimits::computeLimits(rotaryActuator *act, gearBox *gbx) {
-  if (act->maxVel > gbx->maxVel) maxVel = gbx->maxVel;
-  else maxVel = act->maxVel;
-  maxVel = maxVel/gbx->ratio;
+  if (act->maxVel > gbx->maxVel)
+    maxVel = gbx->maxVel;
+  else
+    maxVel = act->maxVel;
+  maxVel = maxVel / gbx->ratio;
 
-  dryFriction = act->i0*act->kt*gbx->ratio + gbx->dryFriction;
-  stiction = act->i0*act->kt*gbx->ratio + gbx->stiction;
+  dryFriction = act->i0 * act->kt * gbx->ratio + gbx->dryFriction;
+  stiction = act->i0 * act->kt * gbx->ratio + gbx->stiction;
   damping = gbx->viscousFriction;
   ratio = gbx->ratio;
 
   if (componentVerboseLevel >= SO_DEBUG) {
     logPrintf("computeLimits: %s %s\n", act->name, gbx->name);
-    logPrintf("  dryFriction = %g  stiction = %g  damping = %g\n",
-	      dryFriction, stiction, damping);
+    logPrintf("  dryFriction = %g  stiction = %g  damping = %g\n", dryFriction,
+              stiction, damping);
   }
   // maxTorque(omega) = torqueA - omega*torqueB
   //   (omega, torque) for output of gearbox, not motor
@@ -406,52 +403,52 @@ void componentLimits::computeLimits(rotaryActuator *act, gearBox *gbx) {
   if (useKinematicFriction) {
     // account for friction in torqueA
     useKinematicFriction = 0;
-    torqueA = act->stallTorque*gbx->ratio - dryFriction;
+    torqueA = act->stallTorque * gbx->ratio - dryFriction;
 
     if (act->g > 1e-9) {
-      torqueB = sq(gbx->ratio)/(act->g);
+      torqueB = sq(gbx->ratio) / (act->g);
     } else {
       torqueB = 0;
     }
 
-    // power(omega, torque) = (torque+friction)*omega*powerA + 
-    //   (torque+friction)^2 * powerB   
-    if (fabs(act->ks*act->kt*gbx->efficiency) > 1e-9) {
-      powerA = 1.0/(act->ks*act->kt*gbx->efficiency);
+    // power(omega, torque) = (torque+friction)*omega*powerA +
+    //   (torque+friction)^2 * powerB
+    if (fabs(act->ks * act->kt * gbx->efficiency) > 1e-9) {
+      powerA = 1.0 / (act->ks * act->kt * gbx->efficiency);
     } else {
       powerA = 0;
     }
 
-    if (fabs(gbx->efficiency*sq(gbx->ratio*act->kt)) > 1e-9) {
-      powerB = act->R/(gbx->efficiency*sq(gbx->ratio*act->kt));
+    if (fabs(gbx->efficiency * sq(gbx->ratio * act->kt)) > 1e-9) {
+      powerB = act->R / (gbx->efficiency * sq(gbx->ratio * act->kt));
     } else {
       powerB = 0;
     }
   } else {
     // we'll account for friction in the call to maxTorque() and power(),
     // as friction depends on vel
-    torqueA = act->stallTorque*gbx->ratio;
-    torqueB = sq(gbx->ratio)/(act->g);
+    torqueA = act->stallTorque * gbx->ratio;
+    torqueB = sq(gbx->ratio) / (act->g);
 
     // gearhead friction is now being included in the the torque, so we
     // don't use gearhead efficiency here
-    powerA = 1.0/(act->ks*act->kt);
-    powerB = act->R/(sq(gbx->ratio*act->kt));
-    
-    if (fabs(act->ks*act->kt) < 1e-9) powerA = 0;
-    if (act->R < 1e-9 || (sq(gbx->ratio*act->kt) < 1e-9)) powerB = 0;
+    powerA = 1.0 / (act->ks * act->kt);
+    powerB = act->R / (sq(gbx->ratio * act->kt));
+
+    if (fabs(act->ks * act->kt) < 1e-9) powerA = 0;
+    if (act->R < 1e-9 || (sq(gbx->ratio * act->kt) < 1e-9)) powerB = 0;
   }
 
   // compute max torque
-  _maxTorque = act->stallTorque*gbx->ratio;
+  _maxTorque = act->stallTorque * gbx->ratio;
   if (_maxTorque > gbx->maxTorque) _maxTorque = gbx->maxTorque;
 
   // compute continuous torque
-  contTorque = act->contTorque*gbx->ratio;
+  contTorque = act->contTorque * gbx->ratio;
   if (contTorque > gbx->contTorque) contTorque = gbx->contTorque;
 
   // compute actuatorInertia
-  actI = (act->I+gbx->inertia)*gbx->ratio*gbx->ratio;
+  actI = (act->I + gbx->inertia) * gbx->ratio * gbx->ratio;
 
   vtol = jointGlobalVtol;
 
@@ -459,10 +456,9 @@ void componentLimits::computeLimits(rotaryActuator *act, gearBox *gbx) {
     logPrintf("  _maxTorque = %.3f\n", _maxTorque);
     logPrintf("  contTorque = %.3f\n", contTorque);
     logPrintf("  actI = %g\n", actI);
-    logPrintf("  maxTorque = %.3f - omega*%.3f\n",
-	      torqueA, torqueB);
-    logPrintf("  power = %.3f*torque*omega + torque*torque*%.3f\n",
-	      powerA, powerB);
+    logPrintf("  maxTorque = %.3f - omega*%.3f\n", torqueA, torqueB);
+    logPrintf("  power = %.3f*torque*omega + torque*torque*%.3f\n", powerA,
+              powerB);
   }
 }
 
@@ -481,10 +477,10 @@ void componentLimits::adjustTorqueForRatio(double r, double max, double cont) {
   if (contTorque > cont) contTorque = cont;
 
   torqueA *= r;
-  torqueB *= r*r;
-  powerB /= r*r;
+  torqueB *= r * r;
+  powerB /= r * r;
 
-  actI *= r*r;
+  actI *= r * r;
 }
 
 void componentLimits::addStage(gearBox *gbx) {
@@ -514,30 +510,27 @@ void componentLimits::addStage(gearBox *gbx) {
     // don't use gearhead efficiency here
     powerB /= sq(gbx->ratio);
   }
-  
-  dryFriction = dryFriction*gbx->ratio + gbx->dryFriction;
-  stiction = stiction*gbx->ratio + gbx->stiction;
-  damping = damping*gbx->ratio + gbx->viscousFriction;
+
+  dryFriction = dryFriction * gbx->ratio + gbx->dryFriction;
+  stiction = stiction * gbx->ratio + gbx->stiction;
+  damping = damping * gbx->ratio + gbx->viscousFriction;
 
   if (maxVel > gbx->maxVel) maxVel = gbx->maxVel;
   maxVel /= gbx->ratio;
 }
 
-
 mpoly *createMotorPoly(rotaryActuator *act, int nfacets, float *color) {
-  return makeRegularPrism(nfacets, act->length, act->diameter/2, 
-			  act->density*adjustDensity(nfacets), 
-			  color);
+  return makeRegularPrism(nfacets, act->length, act->diameter / 2,
+                          act->density * adjustDensity(nfacets), color);
 }
 
 mpoly *createGearheadPoly(gearBox *gbx, int nfacets, float *color) {
-  return makeRegularPrism(nfacets, gbx->length, gbx->diameter/2, 
-			  gbx->density*adjustDensity(nfacets), 
-			  color);
+  return makeRegularPrism(nfacets, gbx->length, gbx->diameter / 2,
+                          gbx->density * adjustDensity(nfacets), color);
 }
 
-ptrList *createMotorAndGearheadPolys(rotaryActuator *act,
-				     gearBox *gbx, int nfacets, float *color) {
+ptrList *createMotorAndGearheadPolys(rotaryActuator *act, gearBox *gbx,
+                                     int nfacets, float *color) {
   mpoly *motorPoly = createMotorPoly(act, nfacets, color);
   mpoly *gbxPoly = createGearheadPoly(gbx, nfacets, color);
   transformPolyCoords(gbxPoly, triple(0, 0, act->length), 0);
@@ -548,4 +541,3 @@ ptrList *createMotorAndGearheadPolys(rotaryActuator *act,
 
   return p;
 }
-

@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -61,10 +61,10 @@
 
 //////////////////////////////////////////////////////////////////////
 //
-// synGLDisp.cxx - openGL display code 
+// synGLDisp.cxx - openGL display code
 //
 //   much of the GL guts for setting up the window, display, and
-//   arcBall code was provided by Jeff Smith.  
+//   arcBall code was provided by Jeff Smith.
 //
 //////////////////////////////////////////////////////////////////////
 #define D2K_INTERNAL
@@ -106,24 +106,22 @@ static int readBuf[256];
 
 // arcball data
 #define ARCBALL_RADIUS 1.0
-BallData       ball;
-HVect          center = {0, 0, 0, 1};
-HVect          vNow;
-double         maxModelDimension = 2.0;
+BallData ball;
+HVect center = {0, 0, 0, 1};
+HVect vNow;
+double maxModelDimension = 2.0;
 
 // arcball controls
 #define NODRAG 0
-#define SPIN   1
-#define DOLLY  2
-#define ZOOM   3
+#define SPIN 1
+#define DOLLY 2
+#define ZOOM 3
 
 // Mouse button stuff
 double start_x, start_y;
 
-void screenToGl(int x, int y, int w, int h, 
-		double *glx, double *gly, double *glz,
-		int *viewport,
-		int flags = 0);
+void screenToGl(int x, int y, int w, int h, double *glx, double *gly,
+                double *glz, int *viewport, int flags = 0);
 
 DEFINE_CLASS_ID(synGLDisplay);
 DEFINE_CLASS_ID(linkGLDisplay);
@@ -142,24 +140,24 @@ void loadLinkTransformation(link *b) {
   centerOffset.m[11] = -b->com(2);
 
   xform = tmatrix::identity;
-  xform = b->Q;  
+  xform = b->Q;
   xform.m[3] = b->x(0);
   xform.m[7] = b->x(1);
   xform.m[11] = b->x(2);
-  xform = xform*centerOffset;
+  xform = xform * centerOffset;
   xform.invert();
   xform = transpose(xform);
   glMultMatrixd(&xform.m[0]);
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // synGLDisplay class methods
 //
 //////////////////////////////////////////////////////////////////////
-synGLDisplay::synGLDisplay(d2kSimulator *Ev, int Xsize, int Ysize, 
-			   const char *Name) : synDisplay(Ev, Xsize, Ysize) {
+synGLDisplay::synGLDisplay(d2kSimulator *Ev, int Xsize, int Ysize,
+                           const char *Name)
+    : synDisplay(Ev, Xsize, Ysize) {
   int i;
   name = Name;
   if (!name) name = "Darwin2K visualization";
@@ -189,22 +187,20 @@ synGLDisplay::synGLDisplay(d2kSimulator *Ev, int Xsize, int Ysize,
     // install event handlers for our OpenGL canvas
     fl_add_canvas_handler(glform->glScene, KeyPress, canvasKeyCB, this);
     fl_add_canvas_handler(glform->glScene, Expose, canvasExposeCB, this);
-    fl_add_canvas_handler(glform->glScene, ConfigureNotify, 
-			  canvasResizeCB, this);
-    fl_add_canvas_handler(glform->glScene, ConfigureRequest, 
-			  canvasResizeCB, this);
+    fl_add_canvas_handler(glform->glScene, ConfigureNotify, canvasResizeCB,
+                          this);
+    fl_add_canvas_handler(glform->glScene, ConfigureRequest, canvasResizeCB,
+                          this);
     fl_add_canvas_handler(glform->glScene, MotionNotify, canvasMotionCB, this);
     fl_add_canvas_handler(glform->glScene, ButtonPress, canvasButtonCB, this);
-    fl_add_canvas_handler(glform->glScene, ButtonRelease, canvasButtonCB, 
-			  this);
-    
-    fl_show_form(glform->synGLForm, FL_FREE_SIZE,FL_FULLBORDER,
-		 name);
+    fl_add_canvas_handler(glform->glScene, ButtonRelease, canvasButtonCB, this);
+
+    fl_show_form(glform->synGLForm, FL_FREE_SIZE, FL_FULLBORDER, name);
     fl_get_glcanvas_attributes(glform->glScene, readBuf);
-    
+
     if (gldispVerboseLevel >= SO_DEBUG) {
       for (i = 0; readBuf[i] != None; i++) {
-	printf("readBuf[%d] = %d\n", i, readBuf[i]);
+        printf("readBuf[%d] = %d\n", i, readBuf[i]);
       }
     }
 
@@ -229,7 +225,7 @@ synGLDisplay::~synGLDisplay(void) {
   int i;
   if (verboseLevel >= SO_INFO) logPrintf("deleting synGLDisplay\n");
 
-  for (i = 0; i < linkDisplays->n; ) {
+  for (i = 0; i < linkDisplays->n;) {
     // this will remove the link display from linkDisplays and thus
     // decrement linkDisplays->n
     delete getLinkDisplay(i);
@@ -241,7 +237,7 @@ synGLDisplay::~synGLDisplay(void) {
     objDisplay *od = getObjDisplay(0);
 
     // this removes od from objDisplays, thus decrementing objDisplays->n
-    delete od;  
+    delete od;
   }
 
   if (glform->synGLForm) {
@@ -254,11 +250,11 @@ synGLDisplay::~synGLDisplay(void) {
 // synGLDisplay::setUpScene() - Set up graphics
 //
 void synGLDisplay::setUpScene(void) {
-  FL_Coord w ,h ;
- 
+  FL_Coord w, h;
+
   if (verboseLevel >= SO_INFO) {
     logPrintf("synGLDisplay: in setUpScene (%d, %d)\n", params.xsize,
-	      params.ysize);
+              params.ysize);
     fflush(logFP);
   }
   xsize = params.xsize;
@@ -266,21 +262,21 @@ void synGLDisplay::setUpScene(void) {
   fl_set_form_size(glform->synGLForm, params.xsize, params.ysize);
 
   // Set some OpenGL parameters
-  //fl_get_winsize(glwin, &w, &h); 
+  // fl_get_winsize(glwin, &w, &h);
   w = xsize;
   h = ysize;
-  glViewport(0,0, w, h); 
-  glEnable(GL_FRONT_FACE); 
-  //glEnable( GL_LINE_SMOOTH ); 
+  glViewport(0, 0, w, h);
+  glEnable(GL_FRONT_FACE);
+  // glEnable( GL_LINE_SMOOTH );
   glEnable(GL_DEPTH_TEST);
   glDepthFunc(GL_LESS);
-  glPolygonMode(GL_FRONT, GL_FILL);    // polygons are drawn filled
-  //glLineWidth(3.0);
+  glPolygonMode(GL_FRONT, GL_FILL);  // polygons are drawn filled
+  // glLineWidth(3.0);
 
   loadProjectionMatrix();
 
   // Set up the model positions (modelview matrix stack)
-  glMatrixMode( GL_MODELVIEW ); 
+  glMatrixMode(GL_MODELVIEW);
   if (gldispVerboseLevel >= SO_INFO) {
     PRINT_TRIPLE(params.eyePos);
     PRINT_TRIPLE(params.lookAt);
@@ -290,23 +286,23 @@ void synGLDisplay::setUpScene(void) {
   // we do this to make sure there are no display lists w/ id 0
   glGenLists(1);
 
-  glEnable( GL_COLOR_MATERIAL );
-  glColorMaterial( GL_FRONT_AND_BACK , GL_AMBIENT_AND_DIFFUSE );
-  
-  glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT,    material_ambient);
-  glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE,    material_diffuse);
-  glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR,   material_specular);
+  glEnable(GL_COLOR_MATERIAL);
+  glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE);
+
+  glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, material_ambient);
+  glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, material_diffuse);
+  glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, material_specular);
   glMaterialfv(GL_FRONT_AND_BACK, GL_SHININESS, &material_shiny);
 
   // Set up lighting model
-  //glLightModeli(GL_LIGHT_MODEL_LOCAL_VIEWER, 1);
-  glLightfv(GL_LIGHT0, GL_POSITION,  light0_position);
-  glLightfv(GL_LIGHT0, GL_AMBIENT,   light0_ambient);
-  glLightfv(GL_LIGHT0, GL_DIFFUSE,   light0_diffuse);
-  glLightfv(GL_LIGHT0, GL_SPECULAR,  light0_specular);
-  glEnable(GL_LIGHT0); 
+  // glLightModeli(GL_LIGHT_MODEL_LOCAL_VIEWER, 1);
+  glLightfv(GL_LIGHT0, GL_POSITION, light0_position);
+  glLightfv(GL_LIGHT0, GL_AMBIENT, light0_ambient);
+  glLightfv(GL_LIGHT0, GL_DIFFUSE, light0_diffuse);
+  glLightfv(GL_LIGHT0, GL_SPECULAR, light0_specular);
+  glEnable(GL_LIGHT0);
 
-  glEnable(GL_LIGHTING); 
+  glEnable(GL_LIGHTING);
 
   if (params.smoothShading) {
     if (gldispVerboseLevel >= SO_INFO) {
@@ -325,27 +321,26 @@ void synGLDisplay::setUpScene(void) {
 
 void synGLDisplay::resetViewpoint(void) {
   // Initialize arcball
-  Ball_Init(&ball, xsize/(double)ysize);
+  Ball_Init(&ball, xsize / (double)ysize);
   Ball_Place(&ball, center, ARCBALL_RADIUS);
   Ball_Mouse(&ball, vNow);
   Ball_Update(&ball, -1);
 
   // now, set the initial viewpoint and get the modelview matrix
   double tempMat[16];
-  glMatrixMode( GL_MODELVIEW ); 
+  glMatrixMode(GL_MODELVIEW);
   glLoadIdentity();
   if (params.relativeToBase && sim->cfgs.n > 0) {
     triple baseOrigin = sim->getCfg(0)->mech->as->root->convertToWorldCoords(0);
     triple eyeTemp = params.eyePos;
     triple lookAtTemp = params.lookAt;
-    gluLookAt(eyeTemp(0), eyeTemp(1), eyeTemp(2),
-	      lookAtTemp(0), lookAtTemp(1), lookAtTemp(2),
-	      params.vup(0), params.vup(1), params.vup(2)); 
+    gluLookAt(eyeTemp(0), eyeTemp(1), eyeTemp(2), lookAtTemp(0), lookAtTemp(1),
+              lookAtTemp(2), params.vup(0), params.vup(1), params.vup(2));
     loadLinkTransformation(sim->getCfg(0)->mech->root);
   } else {
-    gluLookAt(params.eyePos(0), params.eyePos(1), params.eyePos(2),  
-	      params.lookAt(0), params.lookAt(1), params.lookAt(2), 
-	      params.vup(0), params.vup(1), params.vup(2)); 
+    gluLookAt(params.eyePos(0), params.eyePos(1), params.eyePos(2),
+              params.lookAt(0), params.lookAt(1), params.lookAt(2),
+              params.vup(0), params.vup(1), params.vup(2));
   }
 
   glGetDoublev(GL_MODELVIEW_MATRIX, tempMat);
@@ -362,13 +357,10 @@ void synGLDisplay::resetViewpoint(void) {
   ball.qDown = ball.qNow;
   Ball_Update(&ball, -1);
 }
-  
-void synGLDisplay::saveViewpoint(void) {
-}
 
-int synGLDisplay::restoreViewpoint(void) {
-  return 1;
-}
+void synGLDisplay::saveViewpoint(void) {}
+
+int synGLDisplay::restoreViewpoint(void) { return 1; }
 
 void synGLDisplay::printViewpoint(FILE *fp) {
   logPrintf("float backgroundR = %g\n", params.background[0]);
@@ -378,8 +370,7 @@ void synGLDisplay::printViewpoint(FILE *fp) {
   logPrintf("int ysize = %d\n", ysize);
 }
 
-void synGLDisplay::viewAll(void) {
-}
+void synGLDisplay::viewAll(void) {}
 
 void synGLDisplay::parseDisplayVariables(paramParser *p) {
   synDisplay::parseDisplayVariables(p);
@@ -389,8 +380,7 @@ void synGLDisplay::parseDisplayVariables(paramParser *p) {
 }
 
 void synGLDisplay::parseGLDisplayVariables(paramParser *p,
-					   synGLParams *params) {
-
+                                           synGLParams *params) {
   int readParams = 1;
   p->QGET_INT(readParams);
   if (readParams) {
@@ -417,16 +407,14 @@ void synGLDisplay::parseGLDisplayVariables(paramParser *p,
   }
 }
 
-void synGLDisplay::renderFramesToFiles(const char *BaseName, 
-				       int startingFrame) {
+void synGLDisplay::renderFramesToFiles(const char *BaseName,
+                                       int startingFrame) {
   baseFileName = BaseName;
   recording = 1;
   frameCount = startingFrame;
 }
 
-void synGLDisplay::stopFileRendering(void) {
-  recording = 0;
-}
+void synGLDisplay::stopFileRendering(void) { recording = 0; }
 
 int synGLDisplay::saveFrame(const char *filename, int saveRange) {
   static char *pixbuf = NULL;
@@ -441,7 +429,7 @@ int synGLDisplay::saveFrame(const char *filename, int saveRange) {
     sprintf(fnum, "%5d", frameCount);
     for (i = 0; i < 5; i++) {
       if (fnum[i] == ' ') {
-	fnum[i] = '0';
+        fnum[i] = '0';
       }
     }
     if (baseFileName == NULL) {
@@ -457,31 +445,32 @@ int synGLDisplay::saveFrame(const char *filename, int saveRange) {
   }
 
   glReadBuffer(GL_BACK);
-  
+
   if (xsize > bufX) {
-    if (linebuf) delete [] linebuf;
+    if (linebuf) delete[] linebuf;
     linebuf = NULL;
   }
 
-  if (xsize*ysize > bufX*bufY) {
+  if (xsize * ysize > bufX * bufY) {
     // need to resize buffer
-    if (pixbuf) delete [] pixbuf;
+    if (pixbuf) delete[] pixbuf;
     bufX = xsize;
     bufY = ysize;
-    pixbuf = new char[xsize*ysize*3];
+    pixbuf = new char[xsize * ysize * 3];
   }
 
-  if (!linebuf) linebuf = new char[xsize*3];
+  if (!linebuf) linebuf = new char[xsize * 3];
 
   glReadPixels(0, 0, xsize, ysize, GL_RGB, GL_UNSIGNED_BYTE, pixbuf);
 
   int r1, r2;
-  for (r1 = 0, r2 = ysize-1; r1 < r2; r1++, r2--) {
-    bcopy(pixbuf + r1*xsize*3, linebuf, xsize*3*sizeof(char));
-    bcopy(pixbuf + r2*xsize*3, pixbuf+r1*xsize*3, xsize*3*sizeof(char));
-    bcopy(linebuf, pixbuf + r2*xsize*3, xsize*3*sizeof(char));
+  for (r1 = 0, r2 = ysize - 1; r1 < r2; r1++, r2--) {
+    bcopy(pixbuf + r1 * xsize * 3, linebuf, xsize * 3 * sizeof(char));
+    bcopy(pixbuf + r2 * xsize * 3, pixbuf + r1 * xsize * 3,
+          xsize * 3 * sizeof(char));
+    bcopy(linebuf, pixbuf + r2 * xsize * 3, xsize * 3 * sizeof(char));
   }
-  
+
   if (!writePPM(xsize, ysize, pixbuf, filename)) {
     if (gldispVerboseLevel >= SO_ERRORS) {
       logError("synGLDisplay::saveFrame");
@@ -494,24 +483,24 @@ int synGLDisplay::saveFrame(const char *filename, int saveRange) {
     logPrintf("wrote color image %s\n", filename);
   }
   if (saveRange) {
-    glReadPixels(0, 0, xsize, ysize, GL_DEPTH_COMPONENT, GL_UNSIGNED_BYTE, 
-		 pixbuf);
+    glReadPixels(0, 0, xsize, ysize, GL_DEPTH_COMPONENT, GL_UNSIGNED_BYTE,
+                 pixbuf);
 
-    for (r1 = 0, r2 = ysize-1; r1 < r2; r1++, r2--) {
-      bcopy(pixbuf + r1*xsize, linebuf, xsize*sizeof(char));
-      bcopy(pixbuf + r2*xsize, pixbuf+r1*xsize, xsize*sizeof(char));
-      bcopy(linebuf, pixbuf + r2*xsize, xsize*sizeof(char));
+    for (r1 = 0, r2 = ysize - 1; r1 < r2; r1++, r2--) {
+      bcopy(pixbuf + r1 * xsize, linebuf, xsize * sizeof(char));
+      bcopy(pixbuf + r2 * xsize, pixbuf + r1 * xsize, xsize * sizeof(char));
+      bcopy(linebuf, pixbuf + r2 * xsize, xsize * sizeof(char));
     }
 
     if (filename != fname) {
       strcpy(fname, filename);
     }
-    fname[strlen(fname)-2] = 'g';
-  
+    fname[strlen(fname) - 2] = 'g';
+
     if (!writePGM(xsize, ysize, pixbuf, fname)) {
       if (gldispVerboseLevel >= SO_ERRORS) {
-	logError("synGLDisplay::saveFrame");
-	logPrintf("  couldn't open file %s for output.\n", fname);
+        logError("synGLDisplay::saveFrame");
+        logPrintf("  couldn't open file %s for output.\n", fname);
       }
       return 0;
     }
@@ -524,58 +513,54 @@ int synGLDisplay::saveFrame(const char *filename, int saveRange) {
 }
 
 void synGLDisplay::drawScene(void) {
-  int  i, j;
+  int i, j;
 
   checkObjDisplays();
 
   // Clear the window (only if double-buffering)
-  glClearColor(params.background[0], 
-	       params.background[1],
-	       params.background[2],
-	       0);
-  glClear( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
+  glClearColor(params.background[0], params.background[1], params.background[2],
+               0);
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
   // Draw the arcball
   if (manipulateScene) {
-    //Ball_Draw( &ball, 1, 1, 1 );
+    // Ball_Draw( &ball, 1, 1, 1 );
   }
-  
+
   float tempMat[16];
 
   if (params.relativeToBase && sim->cfgs.n > 0) {
-    glMatrixMode( GL_MODELVIEW ); 
+    glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
-    glLightfv(GL_LIGHT0, GL_POSITION,  light0_position);
+    glLightfv(GL_LIGHT0, GL_POSITION, light0_position);
     triple eyeTemp = params.eyePos;
     triple lookAtTemp = params.lookAt;
-    gluLookAt(eyeTemp(0), eyeTemp(1), eyeTemp(2),
-	      lookAtTemp(0), lookAtTemp(1), lookAtTemp(2),
-	      params.vup(0), params.vup(1), params.vup(2)); 
+    gluLookAt(eyeTemp(0), eyeTemp(1), eyeTemp(2), lookAtTemp(0), lookAtTemp(1),
+              lookAtTemp(2), params.vup(0), params.vup(1), params.vup(2));
     loadLinkTransformation(sim->getCfg(0)->mech->root);
   } else {
     // Adjust the modelmatrix according to the arcball orientation
     HMatrix mNow;
-    Ball_Value( &ball, mNow );
-  
-    for (i=0; i<4; i++) {
-      for (j=0; j<4; j++) {
-	tempMat[i*4 + j] = mNow[i][j];
+    Ball_Value(&ball, mNow);
+
+    for (i = 0; i < 4; i++) {
+      for (j = 0; j < 4; j++) {
+        tempMat[i * 4 + j] = mNow[i][j];
       }
     }
 
-    glMatrixMode( GL_MODELVIEW ); 
+    glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
-    glLightfv(GL_LIGHT0, GL_POSITION,  light0_position);
+    glLightfv(GL_LIGHT0, GL_POSITION, light0_position);
 
     // if we want the whole world to rotate:
     glLoadIdentity();
     double dist = abs(params.eyePos - params.lookAt);
 
     glTranslated(0, 0, -dist);
-    glMultMatrixf( tempMat );
+    glMultMatrixf(tempMat);
     glTranslated(-params.lookAt(0), -params.lookAt(1), -params.lookAt(2));
   }
-    
 
   if (params.drawWorldAxes) drawAxes();
   if (params.displayConnectionForces) drawConnectionForces();
@@ -589,23 +574,23 @@ void synGLDisplay::drawScene(void) {
     if (od->visible) od->updateAndDraw();
   }
   glXWaitGL();
-  //glFinish();
+  // glFinish();
   glXSwapBuffers(fl_display, glwin);
 
   if (recording && !_paused) saveFrame(NULL, 0);
 }
 
 int synGLDisplay::loadProjectionMatrix(void) {
-  GLint last_mode; 
+  GLint last_mode;
 
-  glViewport(0,0, xsize, ysize); 
+  glViewport(0, 0, xsize, ysize);
 
   glGetIntegerv(GL_MATRIX_MODE, &last_mode);
   glMatrixMode(GL_PROJECTION);
   glLoadIdentity();
-  gluPerspective(params.fov, xsize/(float)ysize, 
-		 params.nearClip, params.farClip);
-  //glTranslated(viewTranslation(0), viewTranslation(1), viewTranslation(2));
+  gluPerspective(params.fov, xsize / (float)ysize, params.nearClip,
+                 params.farClip);
+  // glTranslated(viewTranslation(0), viewTranslation(1), viewTranslation(2));
   glTranslated(0, 0, viewTranslation(2));
   glGetIntegerv(GL_VIEWPORT, viewport);
   glMatrixMode((GLenum)last_mode);
@@ -614,8 +599,8 @@ int synGLDisplay::loadProjectionMatrix(void) {
 }
 
 int synGLDisplay::setSize(int x, int y) {
-  //xsize = x;
-  //ysize = y;
+  // xsize = x;
+  // ysize = y;
   if (gldispVerboseLevel >= SO_INFO) {
     logPrintf("synGLDisplay: resizing to %dx%d\n", x, y);
   }
@@ -624,15 +609,13 @@ int synGLDisplay::setSize(int x, int y) {
   return 1;
 }
 
-void synGLDisplay::mainLoop(void) {
-  fl_do_forms();
-}
+void synGLDisplay::mainLoop(void) { fl_do_forms(); }
 
 void synGLDisplay::drawAxes(void) {
   glPushAttrib(GL_LINE_BIT);
   glPushAttrib(GL_LIGHTING_BIT);
   glPushAttrib(GL_DEPTH_BUFFER_BIT);
-  
+
   glLineWidth(2.0);
   glShadeModel(GL_FLAT);
   glDisable(GL_LIGHTING);
@@ -655,9 +638,9 @@ void synGLDisplay::drawAxes(void) {
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // void synGLDisplay::drawConnectionForces(void)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 void synGLDisplay::drawConnectionForces(void) {
   int i, j, k, l;
@@ -675,27 +658,27 @@ void synGLDisplay::drawConnectionForces(void) {
     for (i = 0; i < cfg->mech->numLinks(); i++) {
       link *l = cfg->mech->getLink(i);
       for (j = 0; j < l->numParts(); j++) {
-	part *p = l->getPart(j);
-	for (k = 0; k < p->numConnectors(); k++) {
-	  connector *c = p->getConnector(k);
-	  
-	  if (c == p->parentConnector) continue;
-	  connection *cn = c->getConnection();
-	  if (!cn) continue;
-	  triple pos = c->computePosition();
+        part *p = l->getPart(j);
+        for (k = 0; k < p->numConnectors(); k++) {
+          connector *c = p->getConnector(k);
 
-	  // draw force in red
-	  glColor3d(1.0, 0.2, 0.2);
-	  triple pt2 = pos + cn->fc*params.forceScale;
-	  glVertex3dv(pos.v);
-	  glVertex3dv(pt2.v);
-	  
-	  // draw moment in green
-	  glColor3d(0.2, 1.0, 0.2);
-	  pt2 = pos + cn->nc*params.momentScale;
-	  glVertex3dv(pos.v);
-	  glVertex3dv(pt2.v);
-	}
+          if (c == p->parentConnector) continue;
+          connection *cn = c->getConnection();
+          if (!cn) continue;
+          triple pos = c->computePosition();
+
+          // draw force in red
+          glColor3d(1.0, 0.2, 0.2);
+          triple pt2 = pos + cn->fc * params.forceScale;
+          glVertex3dv(pos.v);
+          glVertex3dv(pt2.v);
+
+          // draw moment in green
+          glColor3d(0.2, 1.0, 0.2);
+          pt2 = pos + cn->nc * params.momentScale;
+          glVertex3dv(pos.v);
+          glVertex3dv(pt2.v);
+        }
       }
     }
   }
@@ -707,11 +690,9 @@ void synGLDisplay::drawConnectionForces(void) {
   glPopAttrib();
 }
 
-void synGLDisplay::print(const char *fname) {
-}
+void synGLDisplay::print(const char *fname) {}
 
-void synGLDisplay::addCfg(configuration *cfg,
-			  enum axesDisplayType ShowAxes) {
+void synGLDisplay::addCfg(configuration *cfg, enum axesDisplayType ShowAxes) {
   int i;
 
   cfgs.addPtr(cfg);
@@ -750,22 +731,19 @@ void synGLDisplay::updateDisplay(void) {
   } while (_paused);
 }
 
-void synGLDisplay::showConnectors(enum axesDisplayType showAxes) {
-}
+void synGLDisplay::showConnectors(enum axesDisplayType showAxes) {}
 
-int synGLDisplay::paused(void) { 
-  return 0; 
-}
+int synGLDisplay::paused(void) { return 0; }
 
-int synGLDisplay::canvasExposeCB(FL_OBJECT *obj, Window win, int w, int h, 
-				 XEvent *xev, void *ud) {
+int synGLDisplay::canvasExposeCB(FL_OBJECT *obj, Window win, int w, int h,
+                                 XEvent *xev, void *ud) {
   synGLDisplay *disp = (synGLDisplay *)ud;
   disp->drawScene();
   return 1;
 }
 
-int synGLDisplay::canvasResizeCB(FL_OBJECT *obj, Window win, int w, int h, 
-				 XEvent *xev, void *ud) {
+int synGLDisplay::canvasResizeCB(FL_OBJECT *obj, Window win, int w, int h,
+                                 XEvent *xev, void *ud) {
   synGLDisplay *disp = (synGLDisplay *)ud;
   disp->setSize(w, h);
   disp->xsize = w;
@@ -777,103 +755,100 @@ int synGLDisplay::canvasResizeCB(FL_OBJECT *obj, Window win, int w, int h,
 //
 // Handle an X ButtonPress or ButtonRelease event.
 //
-int synGLDisplay::canvasButtonCB(FL_OBJECT *obj, Window win, int w, int h, 
-				 XEvent *xev, void *ud) {
+int synGLDisplay::canvasButtonCB(FL_OBJECT *obj, Window win, int w, int h,
+                                 XEvent *xev, void *ud) {
   synGLDisplay *disp = (synGLDisplay *)ud;
   double x, y;
-  XButtonEvent  *ev = (XButtonEvent *) xev;
+  XButtonEvent *ev = (XButtonEvent *)xev;
 
-  x = (2.0*ev->x)/w - 1.0;                 
-  y = (2.0*(h - ev->y - 1.0))/h - 1.0;     
+  x = (2.0 * ev->x) / w - 1.0;
+  y = (2.0 * (h - ev->y - 1.0)) / h - 1.0;
 
   // If we are using the Arcball control
   //
   if (disp->manipulateScene) {
     // Left mouse-button
-    if (ev->button==Button1) {
+    if (ev->button == Button1) {
       // Press
-      if(ev->type == ButtonPress) {
+      if (ev->type == ButtonPress) {
         disp->draggingActive = SPIN;
         Ball_BeginDrag(&ball);
       } else {
         Ball_EndDrag(&ball);
         disp->draggingActive = NODRAG;
-        
+
         // Adjust the modelmatrix
         HMatrix mNow;
-        Ball_Value( &ball, mNow );
+        Ball_Value(&ball, mNow);
         /*
-        for (i=0; i<4; i++) 
-	  for (j=0; j<4; j++) 
-	    modelviewMatrix[i][j] = mNow[i][j];
-	*/
+        for (i=0; i<4; i++)
+          for (j=0; j<4; j++)
+            modelviewMatrix[i][j] = mNow[i][j];
+        */
       }
-    } else if (ev->button==Button2) {
+    } else if (ev->button == Button2) {
       // Middle mouse-button controls dollying
-      if(ev->type == ButtonPress) {
-	disp->draggingActive = DOLLY;
-	start_x = x;
-	start_y = y;
+      if (ev->type == ButtonPress) {
+        disp->draggingActive = DOLLY;
+        start_x = x;
+        start_y = y;
       }
       // release
       else
         disp->draggingActive = NODRAG;
     }
     // Right mouse-button controls zooming
-    else if (ev->button==Button3) {
+    else if (ev->button == Button3) {
       // press
-      if(ev->type == ButtonPress) {
-	disp->draggingActive = ZOOM;
-	start_y = y;
+      if (ev->type == ButtonPress) {
+        disp->draggingActive = ZOOM;
+        start_y = y;
       }
       // release
       else
-	disp->draggingActive = NODRAG;
+        disp->draggingActive = NODRAG;
     }
 
-      
     Ball_Mouse(&ball, vNow);
     Ball_Update(&ball, -1);
 
     if (ev->type != ButtonPress) {
       disp->drawScene();
-    }		
+    }
   }
   return 1;
 }
 
-
 void updateParams(triple &lookAt, triple &eyePos,
-		  const triple &viewTranslation) {
+                  const triple &viewTranslation) {
   int i, j;
   HMatrix mNow;
-  Ball_Value( &ball, mNow );
-  
+  Ball_Value(&ball, mNow);
+
   tmatrix m;
-  for (i=0; i<3; i++) {
-    for (j=0; j<3; j++) {
+  for (i = 0; i < 3; i++) {
+    for (j = 0; j < 3; j++) {
       m(i, j) = mNow[i][j];
     }
   }
-  triple vpTrans = m*triple(viewTranslation(0), viewTranslation(1), 0);
+  triple vpTrans = m * triple(viewTranslation(0), viewTranslation(1), 0);
   lookAt -= vpTrans;
   eyePos -= vpTrans;
 }
 
-
 //
 // Handle X  MotionNotify events (mouse motion)
 //
-int synGLDisplay::canvasMotionCB(FL_OBJECT * obj, Window win, int w, int h, 
-				 XEvent *xev, void *ud) {
+int synGLDisplay::canvasMotionCB(FL_OBJECT *obj, Window win, int w, int h,
+                                 XEvent *xev, void *ud) {
   synGLDisplay *disp = (synGLDisplay *)ud;
   double x, y;
-  XMotionEvent *ev = (XMotionEvent *) xev;
+  XMotionEvent *ev = (XMotionEvent *)xev;
 
-  //screenToGl(ev->x, ev->y, w, h, &x, &y, &z, disp->viewport);
+  // screenToGl(ev->x, ev->y, w, h, &x, &y, &z, disp->viewport);
 
-  vNow.x = (2.0*ev->x)/w - 1.0;                 
-  vNow.y = (2.0*(h - ev->y - 1.0))/h - 1.0;     
+  vNow.x = (2.0 * ev->x) / w - 1.0;
+  vNow.y = (2.0 * (h - ev->y - 1.0)) / h - 1.0;
 
   x = vNow.x;
   y = vNow.y;
@@ -883,11 +858,10 @@ int synGLDisplay::canvasMotionCB(FL_OBJECT * obj, Window win, int w, int h,
 
   if (disp->draggingActive == DOLLY) {
     double scaling = 2.0;
-    disp->viewTranslation += triple(scaling*(x - start_x), 
-				    scaling*(y - start_y), 
-				    0.0);
+    disp->viewTranslation +=
+        triple(scaling * (x - start_x), scaling * (y - start_y), 0.0);
     updateParams(disp->params.lookAt, disp->params.eyePos,
-		 disp->viewTranslation);
+                 disp->viewTranslation);
     disp->viewTranslation(0) = 0;
     disp->viewTranslation(1) = 0;
     disp->loadProjectionMatrix();
@@ -895,7 +869,7 @@ int synGLDisplay::canvasMotionCB(FL_OBJECT * obj, Window win, int w, int h,
     start_y = y;
   } else if (disp->draggingActive == ZOOM) {
     double scaling = 2.0;
-    disp->viewTranslation += triple(0, 0, scaling*(start_y - y));
+    disp->viewTranslation += triple(0, 0, scaling * (start_y - y));
     disp->loadProjectionMatrix();
     start_y = y;
   }
@@ -908,10 +882,10 @@ int synGLDisplay::canvasMotionCB(FL_OBJECT * obj, Window win, int w, int h,
 
 void glSceneCB(FL_OBJECT *obj, long dummy) {}
 
-int synGLDisplay::canvasKeyCB(FL_OBJECT *ob, Window win, int w, int h, 
-			    XEvent *xev, void *ud) {
+int synGLDisplay::canvasKeyCB(FL_OBJECT *ob, Window win, int w, int h,
+                              XEvent *xev, void *ud) {
   extern int patchDebugCount, constraintDebugCount;
-  XKeyEvent *ev = (XKeyEvent *) xev;
+  XKeyEvent *ev = (XKeyEvent *)xev;
   synGLDisplay *disp = (synGLDisplay *)ud;
 
   printf("event.\n");
@@ -920,34 +894,31 @@ int synGLDisplay::canvasKeyCB(FL_OBJECT *ob, Window win, int w, int h,
   if (ev->type == KeyPress) {
     printf("key: %d\n", ev->keycode);
     switch (ev->keycode) {
-    case KEY_W:
-      // write scene
-      break;
+      case KEY_W:
+        // write scene
+        break;
 
-    case KEY_S:
-      // save frame
-      disp->saveFrame(NULL);
-      break;
+      case KEY_S:
+        // save frame
+        disp->saveFrame(NULL);
+        break;
 
-    case KEY_A:
-      logPrintf("patchDebugCount: %d\n", patchDebugCount);
-      logPrintf("constraintDebugCount: %d\n", constraintDebugCount);
-      break;
+      case KEY_A:
+        logPrintf("patchDebugCount: %d\n", patchDebugCount);
+        logPrintf("constraintDebugCount: %d\n", constraintDebugCount);
+        break;
 
-    case KEY_P:
-      disp->_paused = 1-disp->_paused;
-      break;
+      case KEY_P:
+        disp->_paused = 1 - disp->_paused;
+        break;
 
-    default:
-      break;
+      default:
+        break;
     }
   }
   return 0;
 }
 
-
-
-
 //////////////////////////////////////////////////////////////////////
 // helper functions for link/component displays
 //////////////////////////////////////////////////////////////////////
@@ -962,7 +933,7 @@ static void makeMPolyDisplay(mpoly *mp) {
     glColor3fv(f->color);
 
     if (f->noDisplay) continue;
-    
+
     glBegin(GL_POLYGON);
     if (!f->narr) {
       // use face normal for all points
@@ -971,8 +942,8 @@ static void makeMPolyDisplay(mpoly *mp) {
     for (k = 0; k < f->npts; k++) {
       triple &pt = mp->pts[f->indices[k]];
       if (f->narr) {
-	// supply normals for each vertex
-	glNormal3dv(f->narr[k].v);
+        // supply normals for each vertex
+        glNormal3dv(f->narr[k].v);
       }
       glVertex3dv(pt.v);
     }
@@ -980,14 +951,13 @@ static void makeMPolyDisplay(mpoly *mp) {
   }
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // linkGLDisplay class methods
 //
 //////////////////////////////////////////////////////////////////////
-linkGLDisplay::linkGLDisplay(configuration *cfg, link *rb, 
-			     synGLDisplay *SynDisp) {
+linkGLDisplay::linkGLDisplay(configuration *cfg, link *rb,
+                             synGLDisplay *SynDisp) {
   listID = 0;
   synDisp = SynDisp;
   b = rb;
@@ -1001,13 +971,15 @@ linkGLDisplay::~linkGLDisplay(void) {
 }
 
 int linkGLDisplay::makeDisplay(enum synGLDisplay::axesDisplayType showAxes,
-			       int useLowDetail, int displayBPolys) {
+                               int useLowDetail, int displayBPolys) {
   if (listID) return 0;
   listID = glGenLists(1);
   glNewList(listID, GL_COMPILE);
   if (displayBPolys) {
-    if (b->bpolyList) makeMPolyDisplay(b->bpolyList);
-    else makeMPolyDisplay(b->mpolyList);
+    if (b->bpolyList)
+      makeMPolyDisplay(b->bpolyList);
+    else
+      makeMPolyDisplay(b->mpolyList);
   } else if (useLowDetail && b->dpolyList) {
     makeMPolyDisplay(b->dpolyList);
   } else {
@@ -1037,7 +1009,7 @@ int linkGLDisplay::updateAndDraw(void) {
   glMatrixMode(GL_MODELVIEW);
   glPushMatrix();
   xform = tmatrix::identity;
-  xform = b->Q;  
+  xform = b->Q;
   xform.m[3] = b->x(0);
   xform.m[7] = b->x(1);
   xform.m[11] = b->x(2);
@@ -1050,26 +1022,22 @@ int linkGLDisplay::updateAndDraw(void) {
   return 1;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 // mpolyGLDisplay
 //////////////////////////////////////////////////////////////////////
-mpolyGLDisplay::mpolyGLDisplay(mpoly *P,
-			       synGLDisplay *SynDisp) : 
-  objGLDisplay(P, SynDisp) {
+mpolyGLDisplay::mpolyGLDisplay(mpoly *P, synGLDisplay *SynDisp)
+    : objGLDisplay(P, SynDisp) {
   p = P;
 }
 
-mpolyGLDisplay::~mpolyGLDisplay(void) {
-  glDeleteLists(listID, 1);
-}
+mpolyGLDisplay::~mpolyGLDisplay(void) { glDeleteLists(listID, 1); }
 
 int mpolyGLDisplay::makeDisplay(void) {
   if (!dirty) return 0;
   listID = glGenLists(1);
   glNewList(listID, GL_COMPILE);
   glPushAttrib(GL_LIGHTING_BIT | GL_POLYGON_BIT);
-  glDisable(GL_CULL_FACE); 
+  glDisable(GL_CULL_FACE);
   glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, material_high_ambient);
   glMaterialfv(GL_FRONT_AND_BACK, GL_SHININESS, &material_dull);
   glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, material_diffuse);
@@ -1091,22 +1059,19 @@ int mpolyGLDisplay::updateAndDraw(void) {
 //////////////////////////////////////////////////////////////////////
 // payloadGLDisplay
 //////////////////////////////////////////////////////////////////////
-payloadGLDisplay::payloadGLDisplay(payload *P, synGLDisplay *SynDisp) :
-  objGLDisplay(P, SynDisp) { 
-    
+payloadGLDisplay::payloadGLDisplay(payload *P, synGLDisplay *SynDisp)
+    : objGLDisplay(P, SynDisp) {
   p = P;
   useLowDetail = 1;
 }
 
-payloadGLDisplay::~payloadGLDisplay(void) {
-  glDeleteLists(listID, 1);
-}
+payloadGLDisplay::~payloadGLDisplay(void) { glDeleteLists(listID, 1); }
 
 int payloadGLDisplay::makeDisplay(void) {
   if (!dirty) return 0;
   listID = glGenLists(1);
   glNewList(listID, GL_COMPILE);
-  
+
   if (useLowDetail && p->l->dpolyList) {
     makeMPolyDisplay(p->l->dpolyList);
   } else {
@@ -1136,7 +1101,7 @@ int payloadGLDisplay::updateAndDraw(void) {
   glMatrixMode(GL_MODELVIEW);
   glPushMatrix();
   xform = tmatrix::identity;
-  xform = p->l->Q;  
+  xform = p->l->Q;
   xform.m[3] = p->l->x(0);
   xform.m[7] = p->l->x(1);
   xform.m[11] = p->l->x(2);
@@ -1152,14 +1117,12 @@ int payloadGLDisplay::updateAndDraw(void) {
 //////////////////////////////////////////////////////////////////////
 // pathGLDisplay
 //////////////////////////////////////////////////////////////////////
-pathGLDisplay::pathGLDisplay(path *P, synGLDisplay *SynDisp) :
-  objGLDisplay(P, SynDisp) { 
-    
+pathGLDisplay::pathGLDisplay(path *P, synGLDisplay *SynDisp)
+    : objGLDisplay(P, SynDisp) {
   p = P;
 }
 
-pathGLDisplay::~pathGLDisplay(void) {
-}
+pathGLDisplay::~pathGLDisplay(void) {}
 
 int pathGLDisplay::updateAndDraw(void) {
   int i;
@@ -1169,15 +1132,15 @@ int pathGLDisplay::updateAndDraw(void) {
   glPushAttrib(GL_LINE_BIT);
   glPushAttrib(GL_LIGHTING_BIT);
   glPushAttrib(GL_ENABLE_BIT);
-  //glShadeModel(GL_FLAT);
-  //glDisable(GL_LIGHTING);
+  // glShadeModel(GL_FLAT);
+  // glDisable(GL_LIGHTING);
   glLineWidth(2.0);
 
   if (!p->active) return 1;
   glColor3f(0.2, 1.0, 0.2);
   glBegin(GL_LINE_STRIP);
   for (i = 0; i < p->np; i++) {
-    p->getPoint(i, t, q); 
+    p->getPoint(i, t, q);
     glVertex3dv(t.v);
   }
   glEnd();
@@ -1186,8 +1149,8 @@ int pathGLDisplay::updateAndDraw(void) {
 
   glBegin(GL_LINES);
   for (i = 0; i < p->np; i++) {
-    p->getPoint(i, t, q); 
-    triple t2 = t + (q*triple(0, 0, 0.1)*~q);
+    p->getPoint(i, t, q);
+    triple t2 = t + (q * triple(0, 0, 0.1) * ~q);
     glVertex3dv(t.v);
     glVertex3dv(t2.v);
   }
@@ -1200,11 +1163,13 @@ int pathGLDisplay::updateAndDraw(void) {
   return 1;
 }
 
-pointGLDisplay::pointGLDisplay(triple *Pts, triple *Color, int N, 
-			       colorMode Mode, 
-			       synGLDisplay *synDisp) : 
-  objGLDisplay(NULL, synDisp) {
-    pts = Pts; colors = Color; n = N; mode = Mode;
+pointGLDisplay::pointGLDisplay(triple *Pts, triple *Color, int N,
+                               colorMode Mode, synGLDisplay *synDisp)
+    : objGLDisplay(NULL, synDisp) {
+  pts = Pts;
+  colors = Color;
+  n = N;
+  mode = Mode;
 }
 
 int pointGLDisplay::updateAndDraw(void) {
@@ -1233,7 +1198,6 @@ int pointGLDisplay::updateAndDraw(void) {
     }
   }
   glEnd();
-  
 
   glPopAttrib();
   glPopAttrib();
@@ -1242,53 +1206,47 @@ int pointGLDisplay::updateAndDraw(void) {
   return 1;
 }
 
-
 static double modelviewMatrix[4][4], projectionMatrix[4][4];
 //
 // Transform screen x,y into our gl coords.
 // w,h is window width and height.
 //
-void screenToGl(int x, int y, int w, int h, 
-		double *glx, double *gly, double *glz,
-		int *viewport, 
-		int flags) {
-  y = h-y;
+void screenToGl(int x, int y, int w, int h, double *glx, double *gly,
+                double *glz, int *viewport, int flags) {
+  y = h - y;
   glGetDoublev(GL_PROJECTION_MATRIX, (double *)projectionMatrix);
-  glGetDoublev(GL_MODELVIEW_MATRIX, (double *) modelviewMatrix);
+  glGetDoublev(GL_MODELVIEW_MATRIX, (double *)modelviewMatrix);
 
-  if (gluUnProject(x, y, 1,
-		   (double *) modelviewMatrix, 
-		   (double *) projectionMatrix, viewport,
-		   glx, gly, glz) == GL_FALSE) {
+  if (gluUnProject(x, y, 1, (double *)modelviewMatrix,
+                   (double *)projectionMatrix, viewport, glx, gly,
+                   glz) == GL_FALSE) {
     fprintf(stderr, "screenToGl: could not convert coordinates\n");
   }
 }
- 
- 
+
 //////////////////////////////////////////////////////////////////////
 //
 // initDisplay
 //
 //////////////////////////////////////////////////////////////////////
-synDisplay *initDisplay(d2kSimulator *sim, ptrList *cfgs,
-			paramParser *parser,
-			const char *name) {
+synDisplay *initDisplay(d2kSimulator *sim, ptrList *cfgs, paramParser *parser,
+                        const char *name) {
   int i, j;
   int pushedContext = 0;
 
   synGLDisplay *synDisp = new synGLDisplay(sim, 640, 480, name);
-  
+
   if (parser && parser->pushContext("synGLDisplay")) {
     synDisp->parseDisplayVariables(parser);
     pushedContext = 1;
   }
   synDisp->setUpScene();
 
-  for (i = 0 ; i < cfgs->n; i++) {
+  for (i = 0; i < cfgs->n; i++) {
     configuration *cfg = (configuration *)(cfgs->list[i]);
     synDisp->addCfg(cfg);
   }
-  
+
 #if 0
   if (synDisp->displayPoints) {
     for (i = 0; i < cfg->numEndPoints(); i++) {
@@ -1305,27 +1263,27 @@ synDisplay *initDisplay(d2kSimulator *sim, ptrList *cfgs,
 
     if (sim->ds) {
       for (i = 0; i < sim->ds->numObjects(); i++) {
-	dynoObject *obj = sim->ds->getObject(i);
-	if (IS_OF_TYPE(obj, dynoContactor, 1)) {
-	  dynoContactor *dc = (dynoContactor *)obj;
-	  if (dc) {
-	    if (synDisp->verboseLevel >= SO_INFO) {
-	      logPrintf("found terrain model; dc = %p\n", dc);
-	    }
-	    if (synDisp->verboseLevel >= SO_INFO) {
-	      logPrintf("createObjDisplay: Found dynoCollisionDetector\n",
-			dc->cd ? dc->cd->objects->n : 0);
-	    }
-	    for (int j = 0; j < dc->cd->obstacles->n; j++) {
-	      cdPolyhedronObstacle *o = dc->cd->getObstacle(j);
-	      if (synDisp->verboseLevel >= SO_INFO) {
-		logPrintf("  creating mpoly display\n");
-	      }
-	      new mpolyGLDisplay(o->p, synDisp);
-	    }
-	    break;
-	  }
-	} 
+        dynoObject *obj = sim->ds->getObject(i);
+        if (IS_OF_TYPE(obj, dynoContactor, 1)) {
+          dynoContactor *dc = (dynoContactor *)obj;
+          if (dc) {
+            if (synDisp->verboseLevel >= SO_INFO) {
+              logPrintf("found terrain model; dc = %p\n", dc);
+            }
+            if (synDisp->verboseLevel >= SO_INFO) {
+              logPrintf("createObjDisplay: Found dynoCollisionDetector\n",
+                        dc->cd ? dc->cd->objects->n : 0);
+            }
+            for (int j = 0; j < dc->cd->obstacles->n; j++) {
+              cdPolyhedronObstacle *o = dc->cd->getObstacle(j);
+              if (synDisp->verboseLevel >= SO_INFO) {
+                logPrintf("  creating mpoly display\n");
+              }
+              new mpolyGLDisplay(o->p, synDisp);
+            }
+            break;
+          }
+        }
       }
     }
   }
@@ -1355,7 +1313,6 @@ int createObjDisplay(synObject *c, synDisplay *d) {
   } else if (d->displayPaths && IS_OF_TYPE(c, path, 1)) {
     new pathGLDisplay((path *)c, synDisp);
     handled = 1;
-  } 
+  }
   return handled;
 }
-

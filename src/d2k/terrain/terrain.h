@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -48,13 +48,13 @@ class wheelModule;
 class dynoContactor;
 
 #ifdef D2K_INTERNAL
-# include <d2kComponent.h>
+#include <d2kComponent.h>
 #include <dynoCollision.h>
 #include <terrainMaterial.h>
 #else
 #include <darwin2k/dynoCollision.h>
 #include <darwin2k/terrainMaterial.h>
-# include <darwin2k/d2kComponent.h>
+#include <darwin2k/d2kComponent.h>
 #endif
 
 /*MAKEDOC++ */
@@ -68,12 +68,12 @@ class dynoContactor;
 //@Include: terrainMaterial.h
 
 //######################################################################
-// 
+//
 // terrainModel
-// 
+//
 //######################################################################
 /** Class for managing terrain and locomotor module objects.  The terrain
- * model adds both terrain objects and locomotor module objects to a 
+ * model adds both terrain objects and locomotor module objects to a
  * dynoContactor.  locomotor modules have special callback functions for
  * creating and updating contact influences and constraints, some of which
  * depend on terrain properties.  Thus, the terrain model also serves as
@@ -90,7 +90,7 @@ class dynoContactor;
 class terrainModel : public d2kComponent {
   collisionDetector *cd;
 
-public:
+ public:
   /// The dynoContactor being used for computing contacts
   dynoContactor *dc;
 
@@ -131,11 +131,11 @@ public:
    * <a href="daReadObstacles.2.html">daReadObstacles()</a>
    */
   int addTerrainFromFile(const char *fname, terrainMaterial *m = NULL);
-  
+
   /// Adds an mpoly to the terrain.
   int addTerrainShape(mpoly *mp, double muS, double muD,
-		      terrainMaterial *m = NULL);
-  
+                      terrainMaterial *m = NULL);
+
   /// Removes an mpoly from the terrain.
   int removeTerrainShape(mpoly *mp);
 
@@ -148,25 +148,22 @@ public:
   }
 
   /// Returns the cdRecord for the i'th terrain object
-  inline cdRecord *getTerrainRec(int i) {
-    return (cdRecord *)terrainRecs(i);
-  }
+  inline cdRecord *getTerrainRec(int i) { return (cdRecord *)terrainRecs(i); }
 };
 
-
 //######################################################################
 /** creates mpolys for various types of terrain.  The most useful
  * methods are generateRock() and createRocksFromDistribution().
  */
 //######################################################################
 class terrainGenerator : public d2kComponent {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(terrainGenerator);
   DECLARE_PARENT_CLASS(d2kComponent);
 
   /** List of modes for terrain generation.
    * <ul>
-   * <li> FROM_EVALUTOR - Evaluator will make explicit calls to 
+   * <li> FROM_EVALUTOR - Evaluator will make explicit calls to
    * terrainGenerator methods to create terrain
    * <li> FLAT - generate a flat terrain when init() is called
    * <li> SINUSOID - generate a sinusoidal terrain when init() is called
@@ -183,8 +180,7 @@ public:
    * <li> COVERAGE_40: 40% coverage of ground by discrete rocks
    * </ul>
    */
-  enum rockDistribution { COVERAGE_10, COVERAGE_20, COVERAGE_30,
-			  COVERAGE_40 };
+  enum rockDistribution { COVERAGE_10, COVERAGE_20, COVERAGE_30, COVERAGE_40 };
 
   /// mode for creating terrain; see terrainMode enumerated type
   int mode;
@@ -196,60 +192,55 @@ public:
   int ny;
 
   /// map origin
-  triple origin;   
+  triple origin;
 
   /// x cellsize
   double xs;
 
   /// y cellsize
-  double ys;    
+  double ys;
 
   /// orientation (rotation about z)
-  double rz;        
+  double rz;
 
   quaternion q;
-  double flatLength;   
+  double flatLength;
   double flatHeight;
   double blendDist;
-  
-  //////////////////////////////	
+
+  //////////////////////////////
   // new methods
   //////////////////////////////
-  
+
   /// generates a flat terrain with the given height
   mpoly *generateFlatTerrain(double h);
 
   /// generates sinusoidal terrain from the given parameters
   mpoly *generateSinusoidalTerrain(double xWavelen, double xAmp, double xPhase,
-				double yWavelen, double yAmp, double yPhase,
-				int funcMode);
+                                   double yWavelen, double yAmp, double yPhase,
+                                   int funcMode);
   /// generates (bad) random terrain
   mpoly *generateRandomTerrain(int nsamp, double exponent, double max);
 
   /// generates an mpoly representing a rock
   mpoly *generateRock(int isEllipsoidal, const triple &dim,
-		      const triple &center,
-		      int detailLevel = 2,
-		      int randomOrientation = 0);
+                      const triple &center, int detailLevel = 2,
+                      int randomOrientation = 0);
 
   /// creates rocks of varying size based on a stochastic model
-  ptrList *createRocksFromDistribution(double coverage,
-				       double a2, double d2,
-				       double dmin = 0.1, double dmax = 1.5,
-				       long seed = -1);
+  ptrList *createRocksFromDistribution(double coverage, double a2, double d2,
+                                       double dmin = 0.1, double dmax = 1.5,
+                                       long seed = -1);
 
   /** creates rocks of varying size from one of several predefined
-   * distributions 	
+   * distributions
    */
-  ptrList *createRocksFromDistribution(rockDistribution dist,
-				       double dmin = 0.1, double dmax = 1.5,
-				       long seed = -1);
+  ptrList *createRocksFromDistribution(rockDistribution dist, double dmin = 0.1,
+                                       double dmax = 1.5, long seed = -1);
 
   /// converts from map to world coordinates
-  inline triple toWorld(const triple &xmap) {
-    return q*xmap*(~q) + origin;
-  }
-  
+  inline triple toWorld(const triple &xmap) { return q * xmap * (~q) + origin; }
+
   //////////////////////////////
   // inherited methods
   //////////////////////////////
@@ -262,4 +253,3 @@ public:
 //@}
 
 #endif /* INCterrain_h */
-

@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -48,9 +48,9 @@
 DEFINE_CLASS_ID(hexController);
 
 hexController::hexController(void) {
-  bzero(paths, 6*sizeof(void *));
-  angleTol = M_PI/6;
-  omega = M_PI/4;
+  bzero(paths, 6 * sizeof(void *));
+  angleTol = M_PI / 6;
+  omega = M_PI / 4;
   omegaDot = M_PI;
   cycleComplete = 0;
   moveToNext = 0;
@@ -60,7 +60,7 @@ hexController::hexController(void) {
 
 int hexController::simInit(d2kSimulator *Ev) {
   int retval = d2kComponent::simInit(Ev);
-  
+
   for (int i = 0; i < 6; i++) {
     relativePath *p = new relativePath;
     paths[i] = p;
@@ -69,7 +69,7 @@ int hexController::simInit(d2kSimulator *Ev) {
     p->setNumPoints(4, 1);
     p->tol[0] = tol;
     p->vTol[0] = vtol;
-    p->angleTol[0] = M_PI/6;
+    p->angleTol[0] = M_PI / 6;
     p->vel = vel;
     p->maxAcc = acc;
     p->omega = omega;
@@ -80,8 +80,8 @@ int hexController::simInit(d2kSimulator *Ev) {
     p->ignoreRotation[2] = triple(0, 0, 1);
     p->useAppliedForce = 0;
     p->active = 1;
-    p->targetPt = p->np-1;
-    p->currentPt = p->np-1;
+    p->targetPt = p->np - 1;
+    p->currentPt = p->np - 1;
     p->reachedStart = 1;
     p->KImultiplier = KImultiplier;
   }
@@ -96,25 +96,25 @@ int hexController::init(ptrList *Cfgs) {
     if (verboseLevel >= SO_ERRORS) {
       logError("hexController::init");
       logPrintf("  base is type %s; must be derived from hexapodBase.\n",
-		cfg->base->className());
+                cfg->base->className());
     }
     return 0;
   }
   base = (hexapodBase *)(cfg->base);
   baseLength = base->getParam(0)->val;
-  baseWidth = base->getParam(2)->val/2;
+  baseWidth = base->getParam(2)->val / 2;
 
-  paths[0]->waypt[0] = triple(0,  stride/2, -bodyHeight);
-  paths[0]->waypt[1] = triple(0, -stride/2, -bodyHeight);
-  paths[0]->waypt[2] = triple(0, -stride/2, -bodyHeight + stepHeight);
-  paths[0]->waypt[3] = triple(0,  stride/2, -bodyHeight + stepHeight);
+  paths[0]->waypt[0] = triple(0, stride / 2, -bodyHeight);
+  paths[0]->waypt[1] = triple(0, -stride / 2, -bodyHeight);
+  paths[0]->waypt[2] = triple(0, -stride / 2, -bodyHeight + stepHeight);
+  paths[0]->waypt[3] = triple(0, stride / 2, -bodyHeight + stepHeight);
 
   paths[1]->waypt[0] = paths[0]->waypt[2];
   paths[1]->waypt[1] = paths[0]->waypt[3];
   paths[1]->waypt[2] = paths[0]->waypt[0];
   paths[1]->waypt[3] = paths[0]->waypt[1];
 
-  // next, copy paths 
+  // next, copy paths
   for (int j = 0; j < 4; j++) {
     paths[2]->waypt[j] = paths[1]->waypt[j];
     paths[3]->waypt[j] = paths[0]->waypt[j];
@@ -125,37 +125,37 @@ int hexController::init(ptrList *Cfgs) {
   // add left/right offset
   int i;
   for (i = 0; i < 4; i++) {
-    paths[0]->waypt[i] -= triple(baseWidth+stepWidth, 0, 0);
-    paths[1]->waypt[i] += triple(baseWidth+stepWidth, 0, 0);
-    paths[2]->waypt[i] -= triple(baseWidth+stepWidth, 0, 0);
-    paths[3]->waypt[i] += triple(baseWidth+stepWidth, 0, 0);
-    paths[4]->waypt[i] -= triple(baseWidth+stepWidth, 0, 0);
-    paths[5]->waypt[i] += triple(baseWidth+stepWidth, 0, 0);
+    paths[0]->waypt[i] -= triple(baseWidth + stepWidth, 0, 0);
+    paths[1]->waypt[i] += triple(baseWidth + stepWidth, 0, 0);
+    paths[2]->waypt[i] -= triple(baseWidth + stepWidth, 0, 0);
+    paths[3]->waypt[i] += triple(baseWidth + stepWidth, 0, 0);
+    paths[4]->waypt[i] -= triple(baseWidth + stepWidth, 0, 0);
+    paths[5]->waypt[i] += triple(baseWidth + stepWidth, 0, 0);
   }
 
   // add front-to-back offsets
   for (i = 0; i < 6; i += 2) {
     int j;
     for (j = 0; j < 4; j++) {
-      paths[i]->waypt[j] += triple(0, baseLength*(1.0-i*0.25), 0);
-      paths[i+1]->waypt[j] += triple(0, baseLength*(1.0-i*0.25), 0);
+      paths[i]->waypt[j] += triple(0, baseLength * (1.0 - i * 0.25), 0);
+      paths[i + 1]->waypt[j] += triple(0, baseLength * (1.0 - i * 0.25), 0);
     }
     if (verboseLevel >= SO_INFO) {
       logPrintf("---%d---\n", i);
       for (j = 0; j < 4; j++) {
-	printTriple(paths[i]->waypt[j]);
-	logPrintf("\n");
+        printTriple(paths[i]->waypt[j]);
+        logPrintf("\n");
       }
-      logPrintf("---%d---\n", i+1);
+      logPrintf("---%d---\n", i + 1);
       for (j = 0; j < 4; j++) {
-	printTriple(paths[i+1]->waypt[j]);
-	logPrintf("\n");
+        printTriple(paths[i + 1]->waypt[j]);
+        logPrintf("\n");
       }
     }
   }
 
   for (i = 0; i < 6; i++) {
-    paths[i]->l = cfg->mech->root; 
+    paths[i]->l = cfg->mech->root;
     setToolPath(cfg, base->endPoints[i], paths[i]);
     base->endPoints[i]->useAppliedForce = 1;
   }
@@ -203,7 +203,7 @@ int hexController::update(int &violated) {
     cycleComplete &= paths[i]->reachedEnd;
     if (verboseLevel >= SO_DEBUG) {
       if (paths[i]->reachedEnd) {
-	logPrintf("foot path %d complete\n", i);
+        logPrintf("foot path %d complete\n", i);
       }
     }
   }
@@ -219,4 +219,3 @@ int hexController::update(int &violated) {
 
   return 1;
 }
-

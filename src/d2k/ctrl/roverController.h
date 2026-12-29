@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -36,19 +36,18 @@
 #define INCroverController_h
 
 #ifdef D2K_INTERNAL
-# include <jointController.h>
+#include <jointController.h>
 #else
-# include <darwin2k/jointController.h>
+#include <darwin2k/jointController.h>
 #endif
-
 
 /*MAKEDOC++ */
 
 class wheelModule;
 
 /** A controller for wheeled rovers.  The roverController class implements a
- * simple algorithm for skid-steered control of the drive actuators for 
- * wheeled rovers.  Several different control modes are available: 
+ * simple algorithm for skid-steered control of the drive actuators for
+ * wheeled rovers.  Several different control modes are available:
  * straight-line, open loop driving; drive-to-location, turn-in-place, and
  * driving along arcs.  The roverController uses the capabilities of the
  * jointController, from which it is derived, to compute joint torque
@@ -56,7 +55,7 @@ class wheelModule;
  * commands are zero.  The gains for the singleJointControllers are set
  * to ka, kv, ks, kvt, and kvi, respectively, multiplied by the radius
  * of the wheel being controlled.  This allows control gains for the
- * roverController to be specified in terms of linear velocity and 
+ * roverController to be specified in terms of linear velocity and
  * acceleration, regardless of wheel radius.
  * <p>
  * <u>File variables</u>
@@ -78,7 +77,7 @@ class wheelModule;
  * parameters.
  */
 class roverController : public jointController {
-public:
+ public:
   /** enumerated type for roverController drive modes.
    * <ul>
    * <li> STOP - decelerate and then hold all wheels at current position.
@@ -103,14 +102,14 @@ public:
   /// controller gain for computing corrections to reduce heading error
   double kHeading;
 
-  /// linear acceleration gain.  
+  /// linear acceleration gain.
   double ka;
-  
+
   /// gain for velocity error term
   double kv;
 
   /// gain for velocity (i.e. additional torque proportional to goal velocity)
-  double kvt; 
+  double kvt;
 
   /// integral gain for accumulated velocity error
   double kvi;
@@ -126,10 +125,10 @@ public:
   int commandMode;
 
   /// the commanded driving speed;  positive = forward, negative = back
-  double speed;   
+  double speed;
 
   /// turning radius, when in TURN mode;  positive = left, negative = right
-  double radius; 
+  double radius;
 
   /// goal location for SEEK_GOAL mode
   triple goal;
@@ -142,8 +141,7 @@ public:
   virtual int setVariables(const ptrList *taskParams);
 
   virtual int init(ptrList *cfgs);
-  virtual int computeTorqueCommand(double currentTime,
-				   int &computedAcc);
+  virtual int computeTorqueCommand(double currentTime, int &computedAcc);
   virtual int computeAccelerationCommand(double currentTime);
   virtual int madeProgress(double currentTime);
   virtual int reset(void);
@@ -154,6 +152,5 @@ public:
   /// returns the i'th wheel
   wheelModule *getWheel(int i) { return (wheelModule *)(wheels.list[i]); }
 };
-
 
 #endif /* INCroverController_h */

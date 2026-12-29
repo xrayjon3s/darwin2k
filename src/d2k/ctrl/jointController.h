@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -70,15 +70,24 @@ class singleJointController : public synObject {
    * <li> VELOCITY_SYNC - synchronizing velocity to another joint [not tested]
    * </ul>
    */
-  enum motionMode { DISABLED, POSITION, VELOCITY, FORCE, ACCEL,
-		    TRAJECTORY, COORDINATED, VELOCITY_SYNC };
+  enum motionMode {
+    DISABLED,
+    POSITION,
+    VELOCITY,
+    FORCE,
+    ACCEL,
+    TRAJECTORY,
+    COORDINATED,
+    VELOCITY_SYNC
+  };
+
  protected:
-  motionMode mode;  
+  motionMode mode;
 
  public:
   /// the joint being controlled
   joint *jt;
-  
+
   /// which dimension of the joint is being controlled
   int jdim;
 
@@ -87,7 +96,7 @@ class singleJointController : public synObject {
 
   /// the last time computeTorqueCommand was called
   double lastTime;
-  
+
   //##############################
   // position & velocity control
   //##############################
@@ -101,28 +110,28 @@ class singleJointController : public synObject {
   double kv;
 
   /// integral gain
-  double ki;   
+  double ki;
 
   /// desired position
   double p;
 
   /// desired velocity
-  double v;         
+  double v;
 
   /// integral gain for velocity commands
-  double kvi;          
+  double kvi;
 
   /// integral of error
-  double errorI;       
+  double errorI;
 
   /// position or velocity error threshold
-  double thresh;       
+  double thresh;
 
   /// last position; used for smoothing velocity
-  double lastPos;      
+  double lastPos;
 
   /// filtered velocity
-  double vfilt;        
+  double vfilt;
 
   //@}
 
@@ -137,45 +146,45 @@ class singleJointController : public synObject {
   double kat;
 
   /// velocity gain for trajectory following
-  double kvt;     
+  double kvt;
 
   /// desired accel for trajectory    (magnitude)
-  double maxAcc;       
+  double maxAcc;
 
   /// commanded acc (signed)
-  double acc;          
+  double acc;
 
   /// fraction completed
-  double completed;    
+  double completed;
 
   /// predicted time to complete trajectory
-  double tt;           
+  double tt;
 
   /// goal position
-  double goalP;        
+  double goalP;
 
   /// starting position
-  double startP;       
+  double startP;
 
   /// starting velocity
-  double startV;       
+  double startV;
 
   /// starting time
-  double startT;       
+  double startT;
 
   /// max time for motion
-  double timeout;      
+  double timeout;
 
   /// switch from accel to decel
-  double accEndT;      
+  double accEndT;
 
   /// switch from accel to decel
-  double decBeginT;    
+  double decBeginT;
 
   //@}
 
   /// 1 = done, 0 = still going, -1 = timed out
-  d2kCtrlStatus status;   
+  d2kCtrlStatus status;
 
   /// the master joint for coordinated motion
   singleJointController *master;
@@ -199,7 +208,7 @@ class singleJointController : public synObject {
   /// returns the current mode
   motionMode getMode(void) const { return mode; }
 
-  /** computes a torque command. t is the current time, and dt is 
+  /** computes a torque command. t is the current time, and dt is
    * the time since last update */
   double computeTorqueCommand(double t, double dt);
 
@@ -228,20 +237,16 @@ class singleJointController : public synObject {
 
   /** follows a linear trajectory w/ parabolic blends, moving at
    * the indicated maximum speed */
-  int followTrajectory(double goalPosition, double maxVelocity,
-		       double timeout);
-
+  int followTrajectory(double goalPosition, double maxVelocity, double timeout);
 
   /** follows a linear trajectory w/ parabolic blends, aiming to
    * complete the motion at the indicated time */
-  int followTimedTrajectory(double goalPosition, double time,
-			    double timeout);
+  int followTimedTrajectory(double goalPosition, double time, double timeout);
 
-  /** [not tested] moves to the indicated position, trying to keep 
+  /** [not tested] moves to the indicated position, trying to keep
    * percent of path complete the same as that of the master controller. */
-  int coordinatedMove(double goalPosition, 
-		      singleJointController *master,
-		      double timeout);
+  int coordinatedMove(double goalPosition, singleJointController *master,
+                      double timeout);
 
   /// reads gains from a file descriptor
   int readGains(FILE *fp);
@@ -250,7 +255,7 @@ class singleJointController : public synObject {
   int writeGains(FILE *fp);
 };
 
-/** A controller allowing different control modes for each joint.  
+/** A controller allowing different control modes for each joint.
  * <p>
  * <u>File variables</u>
  * <ul>
@@ -261,14 +266,14 @@ class singleJointController : public synObject {
  * The file format for the gain file consists of a number of identical entries,
  * one for each of the robot's joints.  The order of the entries is the
  * same as the order of the corresponding joints in the configuration's
- * mechanism.  Each entry must contain the following floating-point values 
+ * mechanism.  Each entry must contain the following floating-point values
  * specified in the order below:<br>
  * kp, kv, ki, kvi, thresh, kat, kvt, maxAcc
  * <br>
  * See the <a href="singleJointController.html">singleJointController</a>
- * class for descriptions of these variables.  
+ * class for descriptions of these variables.
  * <p>
- * Also see <a href="controller.html">controller</a> class for other 
+ * Also see <a href="controller.html">controller</a> class for other
  * file variables.
  */
 class jointController : public controller {
@@ -299,8 +304,7 @@ class jointController : public controller {
   virtual int init(ptrList *cfgs);
   virtual int cleanup(void);
 
-  virtual int computeTorqueCommand(double currentTime,
-				   int &computedAcc);
+  virtual int computeTorqueCommand(double currentTime, int &computedAcc);
   virtual int computeAccelerationCommand(double currentTime);
   virtual int madeProgress(double currentTime);
   virtual int reset(void);
@@ -312,7 +316,7 @@ class jointController : public controller {
   int writeGains(FILE *fp);
 
   /// returns the i'th singleJointController
-  singleJointController *ctrl(int i) { 
+  singleJointController *ctrl(int i) {
     return (singleJointController *)(controllers.list[i]);
   }
 

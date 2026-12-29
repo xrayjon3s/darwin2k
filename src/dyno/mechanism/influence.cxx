@@ -22,17 +22,17 @@ int dofInfluence::apply(void) {
   if (ds->getMode() == dynamicSystem::DYNAMIC) {
     if (Tcmd->size() != mech->T.size()) {
       logError("dofInfluence::apply");
-      logPrintf("  mismatched sizes:  Tcmd = %d  mech->T = %d\n",
-		Tcmd->size(), mech->T.size());
+      logPrintf("  mismatched sizes:  Tcmd = %d  mech->T = %d\n", Tcmd->size(),
+                mech->T.size());
       return 0;
     }
-    
+
     mech->T += *Tcmd;
   } else {
     if (Tcmd->size() != mech->acc.size()) {
       logError("dofInfluence::apply");
-      logPrintf("  mismatched sizes:  Tcmd = %d  mech->T = %d\n",
-		Tcmd->size(), mech->T.size());
+      logPrintf("  mismatched sizes:  Tcmd = %d  mech->T = %d\n", Tcmd->size(),
+                mech->T.size());
       return 0;
     }
     mech->acc += *Tcmd;
@@ -48,8 +48,8 @@ int dofInfluence::apply(void) {
 int dofDampedSpring::apply(void) {
   double p = setPoint - jt->pos(jdim);
   double v = -jt->vel(jdim);
-  double f = ks*p + kd*v;
-  jt->mech->T(jt->offset+jdim) += f;
+  double f = ks * p + kd * v;
+  jt->mech->T(jt->offset + jdim) += f;
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("dofDampedSpring: p = %.3f  v = %.3f  f = %.3f\n", p, v, f);
     PRINT_VECTOR(jt->mech->T);
@@ -66,19 +66,17 @@ int uniformField::apply(void) {
   }
   for (i = 0; i < ds->numMechs(); i++) {
     mechanism *m = ds->getMech(i);
-    
+
     for (j = 0; j < m->numLinks(); j++) {
-      m->getLink(j)->addForce(acc*m->getLink(j)->mass);
+      m->getLink(j)->addForce(acc * m->getLink(j)->mass);
     }
   }
 
   return 1;
 }
 
-dampedSpring::dampedSpring(link *L1, const triple &bodyPoint, 
-			   const triple &worldPt,
-			   double RestLength,
-			   part *P) {
+dampedSpring::dampedSpring(link *L1, const triple &bodyPoint,
+                           const triple &worldPt, double RestLength, part *P) {
   active = 1;
   l1 = L1;
   l2 = NULL;
@@ -98,10 +96,9 @@ dampedSpring::dampedSpring(link *L1, const triple &bodyPoint,
   lastForce = 0;
 }
 
-dampedSpring::dampedSpring(link *L1, const triple &bodyPoint1, 
-			   link *L2, const triple &bodyPoint2,
-			   double RestLength,
-			   part *P1, part *P2) {
+dampedSpring::dampedSpring(link *L1, const triple &bodyPoint1, link *L2,
+                           const triple &bodyPoint2, double RestLength,
+                           part *P1, part *P2) {
   active = 1;
   l1 = L1;
   l2 = L2;
@@ -150,7 +147,7 @@ int dampedSpring::apply(void) {
     dist = 0;
   }
 
-  lastForce = (kp*(dist-restLength) + kv*(rvel*vec))*vec;
+  lastForce = (kp * (dist - restLength) + kv * (rvel * vec)) * vec;
 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("dampedSpring::apply");
@@ -179,27 +176,26 @@ int dampedSpring::apply(void) {
 int compliantContactForce::apply(void) {
   triple pt2 = worldPt;
   triple t = l->T(bodyPt);
-  
+
   if (l2) pt2 = l2->T(worldPt);
 
-  double disp = (t - pt2)*n;
-  double f = (-kp)*disp;
-  //triple vc = l->Tdot(worldPt);
+  double disp = (t - pt2) * n;
+  double f = (-kp) * disp;
+  // triple vc = l->Tdot(worldPt);
   triple vc = l->Tdot(bodyPt);
   if (l2) {
     vc -= l2->Tdot(worldPt);
   }
   double v = vc * n;
-  triple vp = vc - v*n;
-  double kvLim = v < 0 ? fabs(f) : 0.1*fabs(f);
+  triple vp = vc - v * n;
+  double kvLim = v < 0 ? fabs(f) : 0.1 * fabs(f);
   triple fp = 0;
 
   if (kvLim > kv) kvLim = kv;
-  
+
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("\ncompliantContactForce::apply() link %d:\n", l->idx);
-    logPrintf("disp: %.3f  v: %.3f  f: %.3f kvLim: %.3f\n", disp, v, f,
-	      kvLim);
+    logPrintf("disp: %.3f  v: %.3f  f: %.3f kvLim: %.3f\n", disp, v, f, kvLim);
   }
 
   if (v > 0.002) {
@@ -212,29 +208,29 @@ int compliantContactForce::apply(void) {
 
   if (vpMag > vtol && f > 0) {
     // add frictional force
-    fp = (-muD*fabs(f))*vp/abs(vp);
+    fp = (-muD * fabs(f)) * vp / abs(vp);
   } else if (f > 0 && abs(vp) > 1e-5) {
-    fp = -muS*(vpMag/vtol)*fabs(f)*vp/abs(vp);
+    fp = -muS * (vpMag / vtol) * fabs(f) * vp / abs(vp);
   }
 
-  l->addForce(f*n, p);
+  l->addForce(f * n, p);
   l->addForce(fp, pt2, p);
 
   if (l2) {
-    l2->addForce(-f*n, p);
+    l2->addForce(-f * n, p);
     l2->addForce(-fp, pt2, p);
   }
 
   if (verboseLevel >= SO_DEBUG) {
     PRINT_TRIPLE(t);
     PRINT_TRIPLE(pt2);
-    logPrintf("disp: %.3f  v: %.3f  f: %.3f kvLim: %.3f kp: %.3f kv: %.3f\n", 
-	      disp, v, f, kvLim, kp, kv);
+    logPrintf("disp: %.3f  v: %.3f  f: %.3f kvLim: %.3f kp: %.3f kv: %.3f\n",
+              disp, v, f, kvLim, kp, kv);
     PRINT_TRIPLE(n);
     PRINT_TRIPLE(l->x);
     PRINT_TRIPLE(l->v);
     PRINT_TRIPLE(vc);
-    PRINT_TRIPLE(v*n);
+    PRINT_TRIPLE(v * n);
     PRINT_TRIPLE(vp);
     PRINT_TRIPLE(fp);
     PRINT_TRIPLE(l->getFext());
@@ -247,22 +243,22 @@ int dynoConstantLimiter::limitForces(void) {
   int i;
 
   for (i = 0; i < mech->T.size(); i++) {
-    if (mech->T(i) > maxPosForce(i)) mech->T(i) = maxPosForce(i);
-    else if (mech->T(i) < maxNegForce(i)) mech->T(i) = maxNegForce(i);
+    if (mech->T(i) > maxPosForce(i))
+      mech->T(i) = maxPosForce(i);
+    else if (mech->T(i) < maxNegForce(i))
+      mech->T(i) = maxNegForce(i);
   }
   return 1;
 }
 
 int jointInfluence::apply(void) {
   double f;
-  
+
   f = (*func)(this, userData);
 
-  jt->mech->T(jt->offset+jdim) += f;
+  jt->mech->T(jt->offset + jdim) += f;
 
   return 1;
 }
 
-int genericInfluence::apply(void) {
-  return (*func)(this, userData);
-}
+int genericInfluence::apply(void) { return (*func)(this, userData); }

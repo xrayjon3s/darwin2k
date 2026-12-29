@@ -2,21 +2,20 @@
 #define INCterrainMaterial_h
 
 #ifdef D2K_INTERNAL
-# include <synObject.h>
+#include <synObject.h>
 #else
-# include <darwin2k/synObject.h>
+#include <darwin2k/synObject.h>
 #endif
 
 class paramParser;
 
-
 //######################################################################
-/** Class for describing terrain (soil/rock/snow) mechanical properties 
+/** Class for describing terrain (soil/rock/snow) mechanical properties
  * for improved contact simulation
  */
 //######################################################################
 class terrainMaterial : public synObject {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(terrainMaterial);
   DECLARE_PARENT_CLASS(synObject);
 
@@ -33,7 +32,7 @@ public:
   /// @name General properties
   //########################################
 
-  //@{ 
+  //@{
 
   /// Type of material
   int materialType;
@@ -53,8 +52,7 @@ public:
    * </ul>
    */
   virtual double computeSinkage(double &force, double width, double area,
-				double zwMax,
-				int assumeCohesionless = -1) {
+                                double zwMax, int assumeCohesionless = -1) {
     return 0;
   }
 
@@ -72,8 +70,8 @@ public:
    * </ul>
    */
   virtual double computeSinkage(double &force, double width, double area,
-				double dwDz, double zwMax,
-				int assumeCohesionless = -1) {
+                                double dwDz, double zwMax,
+                                int assumeCohesionless = -1) {
     return 0;
   }
 
@@ -81,25 +79,19 @@ public:
    * contact patch.  The value for 'sinkage' can be obtained from
    * terrainMaterial::computeSinkage().
    */
-  inline virtual double computeRollingResistance(double force, double width, 
-						 double area, double sinkage) {
+  inline virtual double computeRollingResistance(double force, double width,
+                                                 double area, double sinkage) {
     if (force <= 0) return 0;
-    return force*0.05;
+    return force * 0.05;
   }
 
   /** Computes the maximum traction that can be supported by the given
    * contact area and force.
    */
-  double computeMaximumTraction(double area, double force) {
-    return force;
-  }
+  double computeMaximumTraction(double area, double force) { return force; }
 
   /* reads parameters; called by terrainModel::init */
-  virtual int readParams(paramParser *p) {
-    return 1;
-  }
+  virtual int readParams(paramParser *p) { return 1; }
 };
-
-
 
 #endif /* INCterrainMaterial_h */

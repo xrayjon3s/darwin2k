@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -43,13 +43,13 @@
 
 #include <forms.h>
 #ifdef D2K_INTERNAL
-# include <ptrList.h>
-# include <synDisp.h>
-# include <synGLForm.h>
+#include <ptrList.h>
+#include <synDisp.h>
+#include <synGLForm.h>
 #else
-# include <darwin2k/ptrList.h>
-# include <darwin2k/synDisp.h>
-# include <darwin2k/synGLForm.h>
+#include <darwin2k/ptrList.h>
+#include <darwin2k/synDisp.h>
+#include <darwin2k/synGLForm.h>
 #endif
 
 class tmatrix;
@@ -66,7 +66,7 @@ class objGLDisplay;
 class path;
 
 class synGLParams {
-public:
+ public:
   float background[3];
   triple eyePos;
   triple lookAt;
@@ -95,7 +95,8 @@ public:
     background[0] = background[1] = background[2] = 0;
     fov = 70.0;
     drawWorldAxes = 0;
-    xsize = 640; ysize = 480;
+    xsize = 640;
+    ysize = 480;
     relativeToBase = 0;
     displayConnectionForces = 0;
     forceScale = 0.1;
@@ -103,12 +104,11 @@ public:
   }
 };
 
-
 //////////////////////////////////////////////////////////////////////
 // synGLDisplay - display code for openGL display
 //////////////////////////////////////////////////////////////////////
 class synGLDisplay : public synDisplay {
-public:  
+ public:
   FD_synGLForm *glform;
   synGLParams params;
   ptrList *linkDisplays;
@@ -116,16 +116,16 @@ public:
   int viewport[4];
   int manipulateScene, draggingActive;
   triple viewTranslation;
-  
+
   MAKE_COVER_FUNCTIONS_NO_CONS(synGLDisplay);
   DECLARE_PARENT_CLASS(synDisplay);
 
   synGLDisplay(d2kSimulator *Sim = NULL, int Xsize = -1, int Ysize = -1,
-	       const char *Name = NULL);
+               const char *Name = NULL);
   ~synGLDisplay(void);
 
   virtual void addCfg(configuration *cfg,
-		      enum axesDisplayType showAxes = synDisplay::NONE);
+                      enum axesDisplayType showAxes = synDisplay::NONE);
   virtual void removeCfg(configuration *cfg);
 
   virtual void print(const char *fname);
@@ -137,9 +137,8 @@ public:
   virtual int loadProjectionMatrix(void);
   virtual int setSize(int xsize, int ysize);
   virtual void resetViewpoint(void);
-  
-  virtual void renderFramesToFiles(const char *BaseName, 
-				   int startingFrame = 0);
+
+  virtual void renderFramesToFiles(const char *BaseName, int startingFrame = 0);
   virtual void stopFileRendering(void);
   virtual int saveFrame(const char *filename, int saveRange = 0);
   virtual void saveViewpoint(void);
@@ -163,24 +162,23 @@ public:
   }
 
   // callbacks
-  static int canvasExposeCB(FL_OBJECT *obj, Window win, int w, int h, 
-			    XEvent *xev, void *ud);
-  static int canvasButtonCB(FL_OBJECT *obj, Window win, int w, int h, 
-			    XEvent *xev, void *ud);
-  static int canvasMotionCB(FL_OBJECT * obj, Window win, int w, int h, 
-			    XEvent *xev, void *ud);
-  static int canvasResizeCB(FL_OBJECT * obj, Window win, int w, int h, 
-			    XEvent *xev, void *ud);
-  static int canvasKeyCB(FL_OBJECT *ob, Window win, int w, int h, 
-			 XEvent *xev, void *ud);
+  static int canvasExposeCB(FL_OBJECT *obj, Window win, int w, int h,
+                            XEvent *xev, void *ud);
+  static int canvasButtonCB(FL_OBJECT *obj, Window win, int w, int h,
+                            XEvent *xev, void *ud);
+  static int canvasMotionCB(FL_OBJECT *obj, Window win, int w, int h,
+                            XEvent *xev, void *ud);
+  static int canvasResizeCB(FL_OBJECT *obj, Window win, int w, int h,
+                            XEvent *xev, void *ud);
+  static int canvasKeyCB(FL_OBJECT *ob, Window win, int w, int h, XEvent *xev,
+                         void *ud);
 };
 
-
 //////////////////////////////////////////////////////////////////////
 // link display
 //////////////////////////////////////////////////////////////////////
 class linkGLDisplay : public synObject {
-public:  
+ public:
   synGLDisplay *synDisp;
   link *b;
   configuration *cfg;
@@ -190,49 +188,47 @@ public:
 
   MAKE_COVER_FUNCTIONS_NO_CONS(linkGLDisplay);
   DECLARE_PARENT_CLASS(synObject);
-  
+
   linkGLDisplay(configuration *cfg, link *b, synGLDisplay *synDisp);
   ~linkGLDisplay(void);
 
-  int makeDisplay(enum synGLDisplay::axesDisplayType showAxes = 
-		     synGLDisplay::NONE,
-		     int useLowDetail = 0, int displayBPolys = 0);
+  int makeDisplay(
+      enum synGLDisplay::axesDisplayType showAxes = synGLDisplay::NONE,
+      int useLowDetail = 0, int displayBPolys = 0);
   void makeMPolyDisplay(ptrList *mpolyList);
 
   int updateAndDraw(void);
   void adjustPoseForCenter(void);
 };
 
-
 //////////////////////////////////////////////////////////////////////
 // synObject displays
 //////////////////////////////////////////////////////////////////////
 class objGLDisplay : public objDisplay {
-protected:
-  objGLDisplay(void *O, synGLDisplay *SynDisp) : 
-    objDisplay(O, SynDisp) {
-      listID = 0;
+ protected:
+  objGLDisplay(void *O, synGLDisplay *SynDisp) : objDisplay(O, SynDisp) {
+    listID = 0;
   }
-  
-public:
+
+ public:
   unsigned long listID;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(objGLDisplay);
   DECLARE_PARENT_CLASS(objDisplay);
-  
+
   virtual int makeDisplay(void) { return 1; }
   synGLDisplay *disp(void) { return (synGLDisplay *)synDisp; }
 };
 
 class payloadGLDisplay : public objGLDisplay {
-public:
+ public:
   payload *p;
   int useLowDetail;
   tmatrix centerOffset, xform;
 
   MAKE_COVER_FUNCTIONS_NO_CONS(payloadGLDisplay);
   DECLARE_PARENT_CLASS(objGLDisplay);
-  
+
   payloadGLDisplay(payload *p, synGLDisplay *synDisp);
   ~payloadGLDisplay(void);
 
@@ -243,12 +239,12 @@ public:
 };
 
 class mpolyGLDisplay : public objGLDisplay {
-public:
+ public:
   mpoly *p;
 
   MAKE_COVER_FUNCTIONS_NO_CONS(polyObstacleGLDisplay);
   DECLARE_PARENT_CLASS(objGLDisplay);
-  
+
   mpolyGLDisplay(mpoly *P, synGLDisplay *synDisp);
   ~mpolyGLDisplay(void);
 
@@ -257,12 +253,12 @@ public:
 };
 
 class tetherGLDisplay : public objGLDisplay {
-public:
+ public:
   tetherConstraint *t;
 
   MAKE_COVER_FUNCTIONS_NO_CONS(tetherGLDisplay);
   DECLARE_PARENT_CLASS(objGLDisplay);
-  
+
   tetherGLDisplay(tetherConstraint *t, synGLDisplay *synDisp);
 
   virtual int updateAndDraw(void);
@@ -281,7 +277,6 @@ class pathGLDisplay : public objGLDisplay {
   virtual int updateAndDraw(void);
 };
 
-
 class pointGLDisplay : public objGLDisplay {
  public:
   triple *pts;
@@ -292,19 +287,22 @@ class pointGLDisplay : public objGLDisplay {
 
   MAKE_COVER_FUNCTIONS_NO_CONS(pointGLDisplay);
   DECLARE_PARENT_CLASS(objGLDisplay);
-  
+
   pointGLDisplay(triple *Pts, triple *Color, int N, colorMode Mode,
-		 synGLDisplay *synDisp);
+                 synGLDisplay *synDisp);
 
   ~pointGLDisplay(void) {
-    pts = NULL; 
-    colors = NULL; 
-    n = 0; 
+    pts = NULL;
+    colors = NULL;
+    n = 0;
     mode = pointGLDisplay::NONE;
   }
 
   void setPoints(triple *Pts, triple *Color, int N, colorMode Mode) {
-    pts = Pts; colors = Color; n = N; mode = Mode;
+    pts = Pts;
+    colors = Color;
+    n = N;
+    mode = Mode;
   }
 
   virtual int updateAndDraw(void);

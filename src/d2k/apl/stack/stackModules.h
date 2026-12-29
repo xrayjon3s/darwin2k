@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -48,7 +48,7 @@ const double gantryCogRadius = 0.02;
 //   param 4 - x location of entry
 //   param 5 - y location of entry     ([0->1], multiplied by ny+2)
 class stackerBase : public baseModule {
-public:
+ public:
   int ny, nz, totalBins;
   double xc, yc;
   double xgoal, ygoal;
@@ -69,15 +69,15 @@ public:
 };
 
 // parameters:
-//   0 - y motor 
+//   0 - y motor
 //   1 - y gbx (depends on 0)
-//   2 - z motor 
+//   2 - z motor
 //   3 - z gbx (depends on 1);
 //   4 - extra width
 //   5 - extra height
 //   6 - approach point horizontal offset
 class stackerGantry : public jointModule {
-public:
+ public:
   double len, height, hoffset;
   stackerBase *base;
   rotaryActuator act[2];
@@ -100,7 +100,7 @@ public:
 // 1 - gearbox (depends on 0)
 // 2 - extra width
 class stackerTranslator : public jointModule {
-public:
+ public:
   double len;
   stackerBase *base;
   rotaryActuator act;
@@ -122,7 +122,7 @@ public:
 // 1 - gearbox (depends on 0)
 // 3 - extra height
 class stackerVTranslator : public jointModule {
-public:
+ public:
   double height;
   stackerBase *base;
   rotaryActuator act;
@@ -140,9 +140,9 @@ public:
 };
 
 // parameters:
-// 0 - additional length to connector 
+// 0 - additional length to connector
 class stackerGripper : public toolModule {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(stackerGripper);
 
   virtual int createGeometry(handedness which);

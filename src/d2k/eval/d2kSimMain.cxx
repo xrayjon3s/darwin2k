@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -35,7 +35,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <evlocal.h>    
+#include <evlocal.h>
 #include <d2kSimulator.h>
 #include <evaluator.h>
 
@@ -54,7 +54,7 @@ d2kSimulator *readFiles(const char *simFilename) {
   const char *temp = NULL;
   const char *componentDBFilename = NULL;
   d2kSimulator *sim = NULL;
-  
+
   sim = d2kSimulator::createD2kSimulatorFromFile(simFilename);
   parser.parseFile(simFilename);
 
@@ -84,7 +84,7 @@ d2kSimulator *readFiles(const char *simFilename) {
       exit(-1);
     }
 
-    delete [] componentDBFilename;
+    delete[] componentDBFilename;
   }
 
   return sim;
@@ -128,10 +128,9 @@ int doSimulation(d2kSimulator *sim, ptrList *cfgs) {
   }
 
   double end = getSecs();
-  
-  
+
   if (sim->verboseLevel >= SO_INFO) {
-    logPrintf("finished simulation: %.3f seconds\n", end-start);
+    logPrintf("finished simulation: %.3f seconds\n", end - start);
   }
 
   sim->cleanup();
@@ -144,7 +143,7 @@ int doSimulation(d2kSimulator *sim, ptrList *cfgs) {
 
   return 1;
 }
- 
+
 int main(int argc, char *argv[]) {
   ptrList cfgs;
   configuration *cfg;
@@ -152,8 +151,8 @@ int main(int argc, char *argv[]) {
   int id = 0;
 
   if (argc < 3) {
-    logPrintf("usage: %s <param-file> <cfg-file1> [<cfg-file2> ...]\n", 
-	      argv[0]);
+    logPrintf("usage: %s <param-file> <cfg-file1> [<cfg-file2> ...]\n",
+              argv[0]);
     exit(-1);
   }
 
@@ -186,10 +185,3 @@ int main(int argc, char *argv[]) {
 
   return 0;
 }
-
-
-
-
-
-
-

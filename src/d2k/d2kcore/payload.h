@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -47,22 +47,22 @@
 #define INCpayload_h
 
 #ifdef D2K_INTERNAL
-# include <d2kComponent.h>
-# include <configuration.h>
+#include <d2kComponent.h>
+#include <configuration.h>
 #else
-# include <darwin2k/d2kComponent.h>
-# include <darwin2k/configuration.h>
+#include <darwin2k/d2kComponent.h>
+#include <darwin2k/configuration.h>
 #endif
 
 class cdBody;
 class dynoContactor;
 class d2kSimulator;
 
-/** A class for single-rigid-body payloads. 
+/** A class for single-rigid-body payloads.
  * The payload class represents payloads that can be attached to
  * a robot's end effector.  Each payload is a single rigid body
  * (though possibly composed of multiple polyhedra) with one or more
- * coordinate frames defining grasp or connector locations.  The 
+ * coordinate frames defining grasp or connector locations.  The
  * initFromFile() method can be used to read payload geometry (mpolys
  * and connector frames), while the alignConnectorToPose() method
  * sets the payloads current world-space position so that one of the
@@ -70,30 +70,30 @@ class d2kSimulator;
  * The payload can then be rigidly attached to the robot's end effector
  * by using configuration::setPayload(). */
 class payload : public d2kComponent {
-public:
+ public:
   /// the link representing the payload
   link *l;
 
   /// the mechanism representing the payload
   mechanism *m;
 
-  /// the dynoContactor 
+  /// the dynoContactor
   dynoContactor *dc;
 
   /// a list of connectors for the payload
   ptrList *connectors;
 
   /// payload position relative to TCP
-  triple xrel;           
+  triple xrel;
 
   /// payload orientation relative to TCP
-  quaternion qrel;       
+  quaternion qrel;
 
   /// initial position of origin
-  triple originPos;      
+  triple originPos;
 
-  /// initial orientation 
-  quaternion initialQ;   
+  /// initial orientation
+  quaternion initialQ;
 
   /** indicates whether the payload should be added to the dynamicSystem.
    * This isn't necessary unless accurate physical simulation of the payload
@@ -102,7 +102,7 @@ public:
   int addToDS;
 
   int collisionFlags;
-  
+
   MAKE_COVER_FUNCTIONS(payload);
   DECLARE_PARENT_CLASS(d2kComponent);
 
@@ -111,7 +111,7 @@ public:
 
   /// destructor
   ~payload(void);
-  
+
   /** reads payload variables from a p-file.
    * The variables read are:
    * <ul>
@@ -140,8 +140,8 @@ public:
 
   /** indicates whether the class should read payload geometry
    * from a file.  This returns 1 for the payload base class;
-   * derived classes can override this to return 0 if geometry should 
-   * not be read from a file in the readParams() method. */ 
+   * derived classes can override this to return 0 if geometry should
+   * not be read from a file in the readParams() method. */
   virtual int readFromFile(void) { return 1; }
 
   /** reads a payload's geometry from a file.
@@ -172,13 +172,12 @@ public:
   inline int numConnectors(void) { return connectors->n; }
 
   /// returns the i'th connector
-  inline connector *getConnector(int n) { 
-    return (connector *)(connectors->list[n]); 
+  inline connector *getConnector(int n) {
+    return (connector *)(connectors->list[n]);
   }
 
   /// returns the connector with the specified id (if any match)
   connector *getConnectorById(int id);
 };
-
 
 #endif /* INCpayload_h */

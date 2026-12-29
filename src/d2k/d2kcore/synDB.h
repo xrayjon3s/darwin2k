@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -39,15 +39,15 @@
 #define INCsynDB_h
 
 #ifdef D2K_INTERNAL
-# include <synObject.h>
-# include <ptrList.h>
+#include <synObject.h>
+#include <ptrList.h>
 #else
-# include <darwin2k/synObject.h>
-# include <darwin2k/ptrList.h>
+#include <darwin2k/synObject.h>
+#include <darwin2k/ptrList.h>
 #endif
 
 class dbClassEntry {
-public:
+ public:
   classNameFP nameFunc;
   classConstructorFP constructorCover;
   classInitFP initFunc;
@@ -56,21 +56,24 @@ public:
   int typeInitialized;
 
   dbClassEntry(classNameFP name, classConstructorFP constructor,
-	       classInitFP init) {
-    nameFunc = name; constructorCover = constructor; initFunc = init;
+               classInitFP init) {
+    nameFunc = name;
+    constructorCover = constructor;
+    initFunc = init;
     index = -1;
     typeInitialized = 0;
   }
 };
 
 class dbClassList {
-protected:
+ protected:
   friend class synDB;
 
   ptrList *objList;
   int currentObjectID;
   int index;
-public:
+
+ public:
   const char *objTypeName;
 
   dbClassList(const char *typeName);
@@ -80,7 +83,7 @@ public:
 
   virtual synObject *createByName(const char *className, void *data = NULL);
   inline void addType(classNameFP name, classConstructorFP constructor,
-		      classSetIDFP setID, classInitFP init);
+                      classSetIDFP setID, classInitFP init);
 
   int numEntries(void) { return objList->n; }
   dbClassEntry *getEntry(int i) { return (dbClassEntry *)(objList->list[i]); }
@@ -90,11 +93,12 @@ public:
 class synDB {
   friend class dbClassEntry;
   friend class dbClassList;
-protected:
+
+ protected:
   ptrList *dbClasses;
   int numClasses;
-public:
 
+ public:
   synDB(void);
   ~synDB(void);
 
@@ -111,7 +115,8 @@ public:
     return list->index;
   }
 
-  int objClassID(const char *generalClassName, const char *specificClassName) const;
+  int objClassID(const char *generalClassName,
+                 const char *specificClassName) const;
 };
 
 extern synDB theSynDB;
@@ -124,8 +129,8 @@ int initializeDB(dbInitFunc initFunc = NULL);
 
 // initializeUserEvalDB is called by initializeEvalDB() [evconfig.cxx]
 // initializeUserPMDB is called by main() [pmmain.cxx]
-extern int initializeUserEvalDB(void);   // this should be defined by the user
-extern int initializeUserPMDB(void);     // this should be defined by the user
+extern int initializeUserEvalDB(void);  // this should be defined by the user
+extern int initializeUserPMDB(void);    // this should be defined by the user
 
 // note: the macro DECLARE_DB_TYPE is defined in synMacros.h
 
@@ -138,23 +143,18 @@ DECLARE_DB_TYPE(d2kComponent, D2kComponent, D2K_COMPONENT);
 DECLARE_DB_TYPE(pmComponent, PmComponent, PM_COMPONENT);
 
 #ifdef D2K_INTERNAL
-# include <componentDB.h>
+#include <componentDB.h>
 #else
-# include <darwin2k/componentDB.h>
+#include <darwin2k/componentDB.h>
 #endif
 
-inline void dbClassList::addType(classNameFP name, 
-				 classConstructorFP constructor,
-                                 classSetIDFP setID,
-				 classInitFP init) {
+inline void dbClassList::addType(classNameFP name,
+                                 classConstructorFP constructor,
+                                 classSetIDFP setID, classInitFP init) {
   dbClassEntry *entry = new dbClassEntry(name, constructor, init);
   entry->index = objList->n;
   objList->addPtr(entry);
   entry->classID = (*setID)();
 }
 
-
-
 #endif /* INCsynDB_h */
-
-

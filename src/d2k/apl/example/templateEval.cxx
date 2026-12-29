@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -42,11 +42,9 @@
 // this macro is needed to support runtime typing
 DEFINE_CLASS_ID(templateEvaluator);
 
-templateEvaluator::templateEvaluator(void) {
-}
+templateEvaluator::templateEvaluator(void) {}
 
-templateEvaluator::~templateEvaluator(void) {
-}
+templateEvaluator::~templateEvaluator(void) {}
 
 int templateEvaluator::readParams(const char *fname) {
   int retval = evaluator::readParams(fname);
@@ -58,7 +56,7 @@ int templateEvaluator::readParams(const char *fname) {
 
   //
   // insert code for reading parameters here. set retval to 0 if
-  // any fatal errors occur (i.e. not being able to read a 
+  // any fatal errors occur (i.e. not being able to read a
   // required parameter). examples:
   //
   // double dvar;
@@ -85,7 +83,7 @@ int templateEvaluator::readParams(const char *fname) {
   // theSimParser.getInt("iver", ivar, 1);
   //
   // this will cause theSimParser to be quiet (i.e. not report errors)
-  // when reading ivar.  
+  // when reading ivar.
   //
 
   theSimParser.popContext();
@@ -94,8 +92,8 @@ int templateEvaluator::readParams(const char *fname) {
 
 int templateEvaluator::postComponentCreationHook(void) {
   //
-  // code that should be executed after simInit() has been called 
-  // for all d2kComponents goes here.  
+  // code that should be executed after simInit() has been called
+  // for all d2kComponents goes here.
   //
   return 1;
 }
@@ -111,16 +109,16 @@ int templateEvaluator::init(ptrList *Cfgs) {
 
 int templateEvaluator::setVariables(const ptrList *taskParams) {
   for (int i = 0; i < taskParams->n; i++) {
-    const taskParamRecord *taskParam = 
-      (const taskParamRecord *)(taskParams->list[i]);
+    const taskParamRecord *taskParam =
+        (const taskParamRecord *)(taskParams->list[i]);
     const param *p = taskParam->p;
     const char *varname = taskParam->varName;
     //
     // insert code here for reading the value of p and
     // assigning it to a variable based on varname.
-    // 
+    //
     // example:
-    // 
+    //
     // if (!strcmp(varname, "originPosX")) {
     //   origin(0) = p->val;
     // } else if (!strcmp(varname, "originPosY")) {
@@ -132,7 +130,7 @@ int templateEvaluator::setVariables(const ptrList *taskParams) {
 
 int templateEvaluator::cleanup(void) {
   //
-  // delete any memory allocated by init()	
+  // delete any memory allocated by init()
   //
   return evaluator::cleanup();
 }

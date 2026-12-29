@@ -10,7 +10,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 void inclinometer::setVectors(const triple &axis1, const triple &axis2,
-			      const triple &Down) {
+                              const triple &Down) {
   v1 = normalize(axis1 ^ Down);
   v2 = normalize(axis2 ^ Down);
   down = normalize(Down);
@@ -31,12 +31,9 @@ int inclinometer::update(int &violated) {
   v1world = l->Tdir(v1);
   v2world = l->Tdir(v2);
   downWorld = l->Tdir(down);
-  
-  theta1 = -atan2(gravity*v1, gravity*down);
-  theta2 = -atan2(gravity*v2, gravity*down);
+
+  theta1 = -atan2(gravity * v1, gravity * down);
+  theta2 = -atan2(gravity * v2, gravity * down);
 
   return 1;
 }
-
-
-

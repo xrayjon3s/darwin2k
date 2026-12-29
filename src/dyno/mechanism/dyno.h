@@ -2,20 +2,20 @@
 //
 // dyno - dynamic simulation for rigid bodies
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -86,15 +86,15 @@
 #define INCmechanism_h
 
 #ifdef D2K_INTERNAL
-# include <synObject.h>
-# include <ptrList.h>
-# include <mathClasses.h>
-# include <slices.h>
+#include <synObject.h>
+#include <ptrList.h>
+#include <mathClasses.h>
+#include <slices.h>
 #else
-# include <darwin2k/synObject.h>
-# include <darwin2k/ptrList.h>
-# include <darwin2k/mathClasses.h>
-# include <darwin2k/slices.h>
+#include <darwin2k/synObject.h>
+#include <darwin2k/ptrList.h>
+#include <darwin2k/mathClasses.h>
+#include <darwin2k/slices.h>
 #endif
 
 #define DYNO_DEBUG 1
@@ -134,7 +134,6 @@ class mpoly;
 class polyhedronFace;
 class linkForceRecord;
 
-
 //######################################################################
 //
 // connection class
@@ -142,15 +141,15 @@ class linkForceRecord;
 //######################################################################
 
 /**
- * connection class - a connection between 2 connectors.  
+ * connection class - a connection between 2 connectors.
  * Connections can be fixed or moving, with moving connections belonging
- * to the derived class joint.  
+ * to the derived class joint.
  * When two parts are connected by a fixed connection,
  * the parts get merged into the same link; when the parts are
- * connected by a joint, the parts belong to separate links, connected 
- * by the joint.  Note that joints can also be fixed, which later allows 
- * the joint to be broken (links cannot be broken up, but two links 
- * connected by a fixed joint can be). 
+ * connected by a joint, the parts belong to separate links, connected
+ * by the joint.  Note that joints can also be fixed, which later allows
+ * the joint to be broken (links cannot be broken up, but two links
+ * connected by a fixed joint can be).
  * The frames on the two connectors are initially aligned when the
  * mechanism is created.
  * NOTE: when creating connections, you should *always* use the new
@@ -164,12 +163,12 @@ class connection {
   friend class mechanism;
   friend class connector;
 
-protected:
+ protected:
   int processed;
 
   inline void swapConnectors(void);
-public:
 
+ public:
   /// the creator of the connection
   synObject *owner;
 
@@ -187,20 +186,19 @@ public:
 
   /** constructor; returns 1 in error if there was a problem.
    * note that since the connectors keep track of the newly-created
-   * connection, it is not necessary to independently create a 	
+   * connection, it is not necessary to independently create a
    * variable to keep track of the connection.
    */
   connection(connector *c1, connector *c2, int id, int &error,
-	     synObject *owner = NULL);
+             synObject *owner = NULL);
 
   /// destructor
   virtual ~connection(void) {}
-  
+
   /// convenience function for determining class type
   inline virtual int isJoint(void) { return 0; }
 };
 
-
 //######################################################################
 //
 // connector class
@@ -224,9 +222,9 @@ class connector {
 
   int setConnection(connection *C);
 
-public:
+ public:
   /// an identifier for the connector
-  int id; 
+  int id;
 
   /// the part to which the connector is attached
   part *p;
@@ -236,7 +234,9 @@ public:
 
   /// constructor
   inline connector(void) {
-    id = 0; c = NULL; p = NULL; 
+    id = 0;
+    c = NULL;
+    p = NULL;
   }
 
   /// constructor.  adds the connector to p's list of connectors
@@ -252,13 +252,11 @@ public:
 
   /// rotates the frame about the indicated axis, by the given angle
   inline void rotate(tmatrix::axis a, double angle) {
-    frame = frame*tmatrix(a, angle);
+    frame = frame * tmatrix(a, angle);
   }
 
   /// sets the connector's frame to m
-  inline void setFrame(tmatrix &m) {
-    frame = m;
-  }
+  inline void setFrame(tmatrix &m) { frame = m; }
 
   /// indicates whether the connector is connected to another connector
   inline int used(void) { return (c ? 1 : 0); }
@@ -275,17 +273,23 @@ public:
   /// returns the connector on the other side of the connection, if any
   inline connector *getOtherConnector(void) {
     if (c) {
-      if (c->c0 != this) return c->c0;
-      else return c->c1;
-    } else return NULL;
+      if (c->c0 != this)
+        return c->c0;
+      else
+        return c->c1;
+    } else
+      return NULL;
   }
 
   /// returns the part on the other side of the connection, if any
   inline part *getOtherPart(void) {
     if (c) {
-      if (c->c0 != this) return c->c0->p;
-      else return c->c1->p;
-    } else return NULL;
+      if (c->c0 != this)
+        return c->c0->p;
+      else
+        return c->c1->p;
+    } else
+      return NULL;
   }
 
   /// returns the current location of the connector in world coordinates
@@ -301,9 +305,8 @@ public:
   inline triple computeLinkAxis(int which);
 };
 
-
 //######################################################################
-// 
+//
 // polyhedronFace - polygon + appearance properties; used by mpoly
 //
 //######################################################################
@@ -316,13 +319,13 @@ public:
  * when looking at the face from outside the mpoly.  The vertices
  * should be coplanar; don't count on anything if they're not.
  *
- * For convenience, each face has several members associated with 
+ * For convenience, each face has several members associated with
  * the face's appearance: <ul>
  * <li> color: an array of 3 floats for RGB color information
  * <li> appearance: a generic (void) pointer for other
- *   appearance: data (e.g. material properties)  
+ *   appearance: data (e.g. material properties)
  * <li> narr: a pointer to an array of surface normals; this may be NULL,
- *   indicating that the computed normal should be used, or it 
+ *   indicating that the computed normal should be used, or it
  *   can point to an array of npts surface normals, one per vertex.
  * </ul>
  */
@@ -331,7 +334,7 @@ class polyhedronFace {
   friend class link;
   int computeIntersection(const double x, const double y, double *z);
 
-public:
+ public:
   /// the face's normal; computed by process
   triple n;
 
@@ -359,15 +362,20 @@ public:
   /// 1 if the face should not be displayed
   unsigned char noDisplay;
 
-  /// RGB color of the face, 
+  /// RGB color of the face,
   float color[3];
 
   /// other appearance data
   void *appearance;
 
   /// constructor
-  inline polyhedronFace(void) { 
-    mp = NULL; indices = NULL; narr = NULL; noDisplay = 0; d = 0; zinv = 0;
+  inline polyhedronFace(void) {
+    mp = NULL;
+    indices = NULL;
+    narr = NULL;
+    noDisplay = 0;
+    d = 0;
+    zinv = 0;
     appearance = NULL;
   }
 
@@ -375,9 +383,9 @@ public:
   polyhedronFace &operator=(const polyhedronFace &other);
 
   /// destructor
-  inline ~polyhedronFace(void) { 
-    if (indices) delete [] indices; 
-    if (narr) delete [] narr;
+  inline ~polyhedronFace(void) {
+    if (indices) delete[] indices;
+    if (narr) delete[] narr;
   }
 
   /// computes the plane equation (n, d, and zinv)
@@ -385,18 +393,17 @@ public:
 
   /// copies the color information from Color to color
   inline void setColor(const float *Color) {
-    bcopy(Color, color, 3*sizeof(float));
+    bcopy(Color, color, 3 * sizeof(float));
   }
 };
 
-
 //######################################################################
-// 
+//
 // mpoly - polyhedron + material properties
 //
 //######################################################################
 
-/** 
+/**
  * The mpoly class represenents a polyhedra and its material properties.
  * mpolys are used for several purposes:
  * - for computing inertial properties of a link
@@ -409,11 +416,11 @@ public:
  * order when viewed from outside the mpoly.
  */
 class mpoly {
-public:
+ public:
   /// the number of vertices
   int npts;
 
-  /// the number of faces 
+  /// the number of faces
   int nfaces;
 
   /// an array of vertices
@@ -430,7 +437,7 @@ public:
 
   /// a flag indicating whether process() has been called yet
   unsigned char processed;
-  
+
   /// constructor
   inline mpoly(void) {
     npts = nfaces = 0;
@@ -452,7 +459,7 @@ public:
   /// transforms the mpoly's coordinates (both vertices and face normals)
   void transform(const tmatrix &m);
 
-  /// sets polyhedronFace::appearance for each face 
+  /// sets polyhedronFace::appearance for each face
   void setAppearance(void *app);
 
   /// set polyedronFace::color for each face, copying Color's contents.
@@ -469,7 +476,6 @@ public:
  */
 enum mpolyType { DEFAULT, BOUNDING, DISPLAY };
 
-
 //######################################################################
 //
 // part class declaration
@@ -477,7 +483,7 @@ enum mpolyType { DEFAULT, BOUNDING, DISPLAY };
 //######################################################################
 /**
  * Parts are the basic building blocks from which links are made.
- * each part has a number of connectors through which it can be connected 
+ * each part has a number of connectors through which it can be connected
  * to other parts.  All of the parts in a link are connected in a tree,
  * with connections between parts formed by objects of the connection
  * class.  All parts within a link are rigidly attached to each other.
@@ -487,18 +493,18 @@ enum mpolyType { DEFAULT, BOUNDING, DISPLAY };
  * and an optional list of mpolys for display geometry (dpolyList).
  */
 class part {
-public:
+ public:
   /// root of part tree for parts belonging to the same link.
-  part *root;                      
+  part *root;
 
   /**
-   * the parent part.  if this part is the parent for the tree, 
+   * the parent part.  if this part is the parent for the tree,
    * then parent should be NULL.
    */
-  part *parent;     
+  part *parent;
 
   /// list of child parts
-  ptrList *children;    
+  ptrList *children;
 
   /// connector to the parent part; NULL if this part is the parent
   connector *parentConnector;
@@ -507,22 +513,22 @@ public:
   ptrList *connectors;
 
   /// list of polyhedra used for computing inertial properties
-  ptrList *mpolyList;                 
+  ptrList *mpolyList;
 
   /// list of polyhedra that bound the part; used for checking collisions
-  ptrList *bpolyList;          
+  ptrList *bpolyList;
 
   /// list of polyhedra used for display purposes
-  ptrList *dpolyList;           
+  ptrList *dpolyList;
 
   /// assembly to which the part belongs
-  assembly *as;                    
+  assembly *as;
 
   /// the link to which the part belongs
-  link *l;                         
-  
+  link *l;
+
   /// a matrix transforming part to link coordinates
-  tmatrix toLink;  
+  tmatrix toLink;
 
   /// center of mass of the part, in link coords
   triple com;
@@ -536,31 +542,30 @@ public:
   /// linked list of force records associated with the part; managed by link
   linkForceRecord *frecs;
 
-  /** the name of the part; can be NULL, and will *not* be deleted by 
+  /** the name of the part; can be NULL, and will *not* be deleted by
    * part::~part */
-  const char *name;          
+  const char *name;
 
   /// the owner of the part
   synObject *owner;
 
   /// an index that can be used by the owner
   int ownerIdx;
-                                    
+
   /// constructor
   part(void);
 
   /// destructor
   ~part(void);
-  
 
   //##############################
-  /// @name normal mpoly methods 
+  /// @name normal mpoly methods
   //##############################
   //@{
 
   /// adds an mpoly
-  inline void addMPoly(mpoly *mp) { 
-    mpolyList->addPtr(mp); 
+  inline void addMPoly(mpoly *mp) {
+    mpolyList->addPtr(mp);
     mp->p = this;
   }
 
@@ -569,9 +574,8 @@ public:
 
   //@}
 
-
   //##############################
-  ///@name display mpoly methods 
+  ///@name display mpoly methods
   //##############################
   //@{
 
@@ -592,9 +596,8 @@ public:
 
   //@}
 
-
   //##############################
-  /// @name bounding mpoly methods 
+  /// @name bounding mpoly methods
   //##############################
   //@{
 
@@ -624,15 +627,15 @@ public:
   inline int numConnectors(void) const { return connectors->n; }
 
   /// returns the indicated connector
-  inline connector *getConnector(int n) { 
-    return (connector *)(connectors->list[n]); 
+  inline connector *getConnector(int n) {
+    return (connector *)(connectors->list[n]);
   }
 
   /// returns the connector with the given id, or NULL if not found
   inline connector *getConnectorById(int id) {
     for (int i = 0; i < connectors->n; i++) {
       if (((connector *)(connectors->list[i]))->id == id) {
-	return (connector *)(connectors->list[i]);
+        return (connector *)(connectors->list[i]);
       }
     }
     return NULL;
@@ -648,14 +651,10 @@ public:
   inline mpoly *getMPoly(int i) { return (mpoly *)(mpolyList->list[i]); }
 
   /// gets the ith bpoly.  note: bpolyList may be NULL; check first
-  inline mpoly *getBPoly(int i) { 
-    return (mpoly *)(bpolyList->list[i]); 
-  }
-  
+  inline mpoly *getBPoly(int i) { return (mpoly *)(bpolyList->list[i]); }
+
   /// gets the ith dpoly.   note: dpolys may be NULL; check first
-  inline mpoly *getDPoly(int i) { 
-    return (mpoly *)(dpolyList->list[i]); 
-  }
+  inline mpoly *getDPoly(int i) { return (mpoly *)(dpolyList->list[i]); }
 
   //@}
 
@@ -666,12 +665,12 @@ public:
 
   /// converts the given point from part to link coordinates
   inline triple convertToLinkCoords(const triple &partCoord) {
-    return toLink*partCoord;
+    return toLink * partCoord;
   }
 
   /// converts the given point from part to world coordinates
   inline triple convertToWorldCoords(const triple &partCoord);
-  
+
   /// converts the given direction vector from part to link coordinates
   inline triple convertDirectionToWorldCoords(const triple &partDir);
 
@@ -685,12 +684,9 @@ public:
 
   // called by link::computeConnectionForces()
   int computeConnectionForces(const triple &linkVcDot,
-			     const triple &linkOmegaDot,
-			     triple &pcn);
+                              const triple &linkOmegaDot, triple &pcn);
 };
 
-
-
 typedef int (*svalCreationCallback)(synObject *owner, joint *jt);
 
 //######################################################################
@@ -722,7 +718,7 @@ typedef int (*svalCreationCallback)(synObject *owner, joint *jt);
  * fixed, prismatic, revolute, planar, and other.  (Naturally, 'other'
  * joints don't do a whole lot right now.)  Prismatic joints cause
  * a translation along the joint's z axis, while revolute joints
- * cause a rotation about z.  planar joints rotate about z and 
+ * cause a rotation about z.  planar joints rotate about z and
  * translate along x and y, while fixed joints do nothing at all.
  * joints may have limits along each degree of freedom, as indicated
  * by the limits[], min, and max members.
@@ -740,11 +736,12 @@ class joint : public connection {
   friend class mechanism;
   friend class dynamicSystem;
   friend class assembly;
-protected:
+
+ protected:
   int _dim;
   char *locked;
 
-public:
+ public:
   /**
    * indicates joint type:
    * <ul>
@@ -757,7 +754,7 @@ public:
    */
   enum jointType { FIXED, PRISMATIC, REVOLUTE, PLANAR, OTHER };
 
-  /** 
+  /**
    * the two links connected by the joint. l0 is the parent of l1;
    * l1 is connected to l0 by l1->parentJoint, which is this.
    */
@@ -772,7 +769,7 @@ public:
   /// the mechanism to which the joint belongs
   mechanism *mech;
 
-  /// the coordinate frame on l0 
+  /// the coordinate frame on l0
   tmatrix bframe0;
 
   /// the coordinate frame on l1
@@ -796,19 +793,19 @@ public:
   /** joint limits; min(i) and max(i) determine the range of the
    * i'th DOF when limits[i] = 1, and are ignored otherwise.
    */
-  vector min, max;        
+  vector min, max;
 
   /// the current position of each DOF
-  vector pos;             
+  vector pos;
 
   /// the current velocity of each DOF
-  vector vel;            
-  
+  vector vel;
+
   /// a velocity tolerance for each DOF; velocity < vtol considered to be 0
-  vector vtol;             
+  vector vtol;
 
   /// the previous velocity of each DOF; reserved
-  vector prevVel;         
+  vector prevVel;
 
   /** determines whether velocity zero crossings should be detected.  This
    * is useful for improving stability when velocity-proportional joint
@@ -817,13 +814,13 @@ public:
 
   //##############################
   /** @name dynamic properties.
-   * These variables are incorporated into a joint's dynamic equations,	
+   * These variables are incorporated into a joint's dynamic equations,
    * and thus must be set before createEquations() is called.  For
    * reference, createEquations() is called by mechanism::createEquations(),
    * which in turn is called (eventually) by dynamicSystem::stepForward.
    * So, make sure these variables are set before taking the first
    * simulation time step.
-   */ 
+   */
   //##############################
   //@{
 
@@ -831,22 +828,22 @@ public:
    * the actuator inertia for each DOF; < 0 -> disabled.
    * affects joint torque by adding inertia(i)*acceleration(i).
    */
-  vector inertia;         
+  vector inertia;
 
   /**
    * dry (sliding) friction; < 0 -> disabled.  the dry frictional force
    * for the i'th DOF is dryFriction(i)*sgn(vel(i)).
    */
-  vector dryFriction;     
+  vector dryFriction;
 
   /**
    * viscous friction; < 0 -> disabled.  the viscous frictional force
    * for the i'th DOF is viscousFriction(i)*vel(i).
    */
-  vector viscousFriction; 
+  vector viscousFriction;
 
   /// summed dry + viscous friction; used internally
-  vector friction;        
+  vector friction;
 
   //@}
 
@@ -855,23 +852,22 @@ public:
   //##############################
   //@{
 
-  /// starting offset in dyn. eqns  
-  int offset;                  
+  /// starting offset in dyn. eqns
+  int offset;
 
-  /// position in mechanism's list of joints 
-  int idx;                     
+  /// position in mechanism's list of joints
+  int idx;
 
   /// index for owner's use
-  int ownerIdx;                
+  int ownerIdx;
 
   /// indicates whether the joint's matrix is updated
   char matrixCurrent;
 
   //@}
 
-
   //##############################
-  // dynamic equations 
+  // dynamic equations
   //##############################
   /** @name dynamic equations
    * don't mess with these unless you really
@@ -887,7 +883,7 @@ public:
   svScalarResult **torqueS;
 
   /** an array of svals for joint acceleration variables.
-   * accS[i] represents the (i+offset) entry in the mechanism's 
+   * accS[i] represents the (i+offset) entry in the mechanism's
    * acceleration vector.
    */
   svScalar **accS;
@@ -902,7 +898,7 @@ public:
   triple p;
 
   /// vector from the joint origin to l1's c.o.m.
-  triple pc;          
+  triple pc;
 
   /// various inertial terms for vDot
   triple vDotTerms;
@@ -913,20 +909,20 @@ public:
   /// various inertial terms for vcDot
   triple vcDotTerms;
 
-  /// spatial vector 
+  /// spatial vector
   vector s;
 
   /// s.v. transpose of s
   vector st;
 
   //@}
-  
+
   //##############################
   // methods
   //##############################
 
-  joint(connector *c1, connector *c2, int ID, jointType t,
-	int &error, synObject *Owner, svalCreationCallback cb = NULL);
+  joint(connector *c1, connector *c2, int ID, jointType t, int &error,
+        synObject *Owner, svalCreationCallback cb = NULL);
   ~joint(void);
 
   /// returns the dynamic equation coefficients for the i'th DOF
@@ -942,17 +938,13 @@ public:
   virtual int setLock(int jdim, int newStatus);
 
   /// returns 1 if the indicated DOF is locked, or 0 if not
-  inline virtual int isLocked(int jdim) const { 
-    return locked && locked[jdim];
-  }
+  inline virtual int isLocked(int jdim) const { return locked && locked[jdim]; }
 
   /// returns a string containing name the joint's type
   virtual const char *typeName(void) const;
 
   /// returns 1 if the indicated DOF has limits
-  inline int useLimits(int i) {
-    return limits ? limits[i] : 0;
-  }
+  inline int useLimits(int i) { return limits ? limits[i] : 0; }
 
   /** kinematically enforces joint limits.
    * This method should only be used with kinematic simulation.
@@ -961,19 +953,18 @@ public:
   int enforceLimits(int &modified);
 
   /// computes the joint's effect on the given world point.
-  virtual int computeJacobian(const triple &worldPt, matrix &J,
-			      int rowOffset, int columnOffset);
+  virtual int computeJacobian(const triple &worldPt, matrix &J, int rowOffset,
+                              int columnOffset);
 
   /** Computes the force, torque, and point of application for
    * a joint-space force.  jdim is the dimension of the joint along
    * which jointForce is applied, while whichLink indicates which
    * link of the joint the user is interested in.  The force applied
    * by the joint is returned in f, the moment in n, and the point
-   * of application in pt. 
+   * of application in pt.
    */
-  virtual int computeAppliedForce(int jdim, double jointForce,
-				  int whichLink,
-				  triple &f, triple &n, triple &pt);
+  virtual int computeAppliedForce(int jdim, double jointForce, int whichLink,
+                                  triple &f, triple &n, triple &pt);
 
   /// returns 1 if any DOFs have changed velocity
   inline int hasSignChanges(void) const;
@@ -1001,7 +992,7 @@ public:
   /// copies vel to prevVel, enabling checking for zero crossings
   inline void saveSignState(void) { prevVel = vel; }
 
-protected:
+ protected:
   int init(mechanism *Mech);
   virtual int swapLinks(void);
   virtual int updateMatrix(void);
@@ -1023,11 +1014,11 @@ protected:
 
 /**
  * The ownerSegment keeps track of a contiguous block of parts that
- * all have the same owner 'm'.  The connectors delineating the block	
+ * all have the same owner 'm'.  The connectors delineating the block
  * are stored in the ptrList 'connectors'.
  */
 class ownerSegment {
-public:
+ public:
   /// the owner of the parts in the segment
   synObject *m;
 
@@ -1038,8 +1029,8 @@ public:
   ownerSegment(synObject *_m) { m = _m; }
 
   /// convenience method for getting connectors
-  inline connector *getConnector(int i) { 
-    return (connector *)(connectors.list[i]); 
+  inline connector *getConnector(int i) {
+    return (connector *)(connectors.list[i]);
   }
 };
 
@@ -1049,13 +1040,12 @@ public:
  */
 class linkForceRecord {
  public:
-   
   /// the link to which the force was applied
   link *l;
 
   /// the external force applied to the link
   triple f;
-  
+
   /// the external moment applied to the link
   triple n;
 
@@ -1073,11 +1063,13 @@ class linkForceRecord {
   DEFINE_ALLOCATION_OPERATORS(linkForceRecord);
 
   linkForceRecord(void) {
-    l = NULL; p = NULL; next = NULL; source = NULL;
+    l = NULL;
+    p = NULL;
+    next = NULL;
+    source = NULL;
   }
 };
 
-
 //######################################################################
 //
 // link class
@@ -1086,8 +1078,8 @@ class linkForceRecord {
 /**
  * The link class represents rigid bodies, either freely-moving or
  * part of a mechanism.  In a mechanism, links are connected by
- * joints into a tree structure.  Closed-chain mechanisms may be 
- * created by adding further constraints between links.  
+ * joints into a tree structure.  Closed-chain mechanisms may be
+ * created by adding further constraints between links.
  * Links are composed of parts, and can compute their inertial properties
  * from the list of polyhedra (and their densities) in their parts.
  * The parts in a link are also connected in a tree, and the root part
@@ -1116,14 +1108,13 @@ class link : public synObject {
 
   triple Fext;
 
-  triple Next;     
+  triple Next;
 
   ptrList constraints;
 
-  linkForceRecord *addForceRecord(const triple &f, const triple &pt, 
-				  const triple &N,
-				  part *p = NULL, 
-				  int isDistributedForce = 0);
+  linkForceRecord *addForceRecord(const triple &f, const triple &pt,
+                                  const triple &N, part *p = NULL,
+                                  int isDistributedForce = 0);
 
   void clearForceAccumulators(void);
 
@@ -1131,8 +1122,7 @@ class link : public synObject {
   int setRootPart(part *newRoot);
   int fixConnections(part *p);
 
-public:
-
+ public:
   MAKE_COVER_FUNCTIONS(link);
   DECLARE_PARENT_CLASS(synObject);
 
@@ -1216,16 +1206,16 @@ public:
   ptrList *joints;
 
   /// mpolys representing the physical form of the link
-  ptrList *mpolyList;    
+  ptrList *mpolyList;
 
   /// mpolys used for collision detection
-  ptrList *bpolyList;    
+  ptrList *bpolyList;
 
   /// mpolys used for display
-  ptrList *dpolyList;    
+  ptrList *dpolyList;
 
   /// a list of ownerSegments for the link
-  ptrList *msegs;     
+  ptrList *msegs;
 
   /// linkForceRecords
   ptrList *frecs;
@@ -1233,7 +1223,7 @@ public:
 
   //########################################
   /** @name Dynamics-related members
-   * Note that some of these may not be 
+   * Note that some of these may not be
    * updated continuously, depending on
    * which dynamics algorithm (svals or
    * Featherstone) is being used.
@@ -1311,9 +1301,8 @@ public:
   int processPolyGeometry(void);
   //@}
 
-
   //########################################
-  /** @name Dynamics and force/moment 
+  /** @name Dynamics and force/moment
    * methods */
   //########################################
   //@{
@@ -1325,8 +1314,8 @@ public:
    * it. This is mainly useful when computeConnectionForces() will
    * be used, and can be completely ignored otherwise.
    */
-  inline linkForceRecord *addForce(const triple &f, 
-				   const triple &pt, part *p = NULL);
+  inline linkForceRecord *addForce(const triple &f, const triple &pt,
+                                   part *p = NULL);
 
   /** adds a pure force to the link (applied at the COM)
    * If mech->recordLinkForces is non-zero, then the linkForceRecord
@@ -1336,10 +1325,10 @@ public:
    * Note that if p is NULL, then multiple linkForceRecords will be
    * created to distribute the forces among all link parts, proportional
    * to part mass.  (This is an arbitrary distribution; if a more specific
-   * distribution is desired, then use addForce(triple &force, triple &point, 
+   * distribution is desired, then use addForce(triple &force, triple &point,
    * part *p) instead.)
    */
-  inline linkForceRecord * addForce(const triple &f, part *p = NULL);
+  inline linkForceRecord *addForce(const triple &f, part *p = NULL);
 
   /** adds a force applied at the point pt (in world coordinates) to
    * Fext, and the sum of n and the corresponding moment to Next.
@@ -1348,8 +1337,8 @@ public:
    * it. This is mainly useful when computeConnectionForces() will
    * be used, and can be completely ignored otherwise.
    */
-  inline linkForceRecord *addForce(const triple &f, const triple &n, 
-				   const triple &pt, part *p = NULL);
+  inline linkForceRecord *addForce(const triple &f, const triple &n,
+                                   const triple &pt, part *p = NULL);
 
   /** adds the supplied moment to Next
    * If mech->recordLinkForces is non-zero, then the linkForceRecord
@@ -1385,33 +1374,25 @@ public:
   void getOriginPose(tmatrix &m);
 
   /// transforms pt from link to world coordinates
-  inline triple T(const triple &pt) {
-    return (Q*(pt-com)*~Q) + x;
-  }
+  inline triple T(const triple &pt) { return (Q * (pt - com) * ~Q) + x; }
 
   /// transforms pt from world to link coordinates
-  inline triple Tinv(const triple &pt) {
-    return (~Q*(pt-x)*Q) + com;
-  }
+  inline triple Tinv(const triple &pt) { return (~Q * (pt - x) * Q) + com; }
 
   /// returns the world-space velocity of the point (which is in link coords)
   inline triple Tdot(const triple &pt) {
-    return v + (omega ^ (Q*(pt-com)*~Q));
+    return v + (omega ^ (Q * (pt - com) * ~Q));
   }
 
   /// transforms a direction vector from link to world coordinates
-  inline triple Tdir(const triple &dir) {
-    return Q*dir*~Q;
-  }
+  inline triple Tdir(const triple &dir) { return Q * dir * ~Q; }
 
   /// transforms a direction vector from world to link coordinates
-  inline triple TdirInv(const triple &dir) {
-    return (~Q)*dir*Q;
-  }
+  inline triple TdirInv(const triple &dir) { return (~Q) * dir * Q; }
   //@}
 
   //########################################
-  /// @name convenience functions	
+  /// @name convenience functions
   //########################################
   //@{
 
@@ -1423,10 +1404,10 @@ public:
 
   /// returns the number of joints
   inline int numJoints(void) const { return joints->n; }
-  
+
   /// returns the number of segments
   inline int numSegments(void) const { return msegs->n; }
-  
+
   /// returns the number of mpolys
   inline int numPolys(void) const { return mpolyList->n; }
 
@@ -1439,32 +1420,26 @@ public:
   /// returns the i'th child link
   inline link *getChild(int i) { return (link *)(children->list[i]); }
 
-  inline const part *getPart(int i) const { return (part *)(parts->list[i]); } 
-  inline const joint *getJoint(int i) const { 
-    return (joint *)(joints->list[i]); 
+  inline const part *getPart(int i) const { return (part *)(parts->list[i]); }
+  inline const joint *getJoint(int i) const {
+    return (joint *)(joints->list[i]);
   }
-  inline const link *getChild(int i) const { 
-    return (link *)(children->list[i]); 
+  inline const link *getChild(int i) const {
+    return (link *)(children->list[i]);
   }
 
   /// returns the i'th mpoly
-  inline mpoly *getMPoly(int i) { 
-    return (mpoly *)(mpolyList->list[i]); 
-  }
+  inline mpoly *getMPoly(int i) { return (mpoly *)(mpolyList->list[i]); }
 
   /// returns the i'th bounding poly
-  inline mpoly *getBPoly(int i) { 
-    return (mpoly *)(bpolyList->list[i]); 
-  }
+  inline mpoly *getBPoly(int i) { return (mpoly *)(bpolyList->list[i]); }
 
   /// returns the i'th display poly
-  inline mpoly *getDPoly(int i) { 
-    return (mpoly *)(dpolyList->list[i]); 
-  }
+  inline mpoly *getDPoly(int i) { return (mpoly *)(dpolyList->list[i]); }
 
   /// returns the i'th owner segment
-  inline ownerSegment *getOwnerSegment(int i) { 
-    return (ownerSegment *)(msegs->list[i]); 
+  inline ownerSegment *getOwnerSegment(int i) {
+    return (ownerSegment *)(msegs->list[i]);
   }
 
   inline linkForceRecord *getForceRecord(int i) {
@@ -1475,14 +1450,11 @@ public:
     return (constraint *)constraints(i);
   }
 
-  inline int numConstraints(void) {
-    return constraints.n;
-  }
+  inline int numConstraints(void) { return constraints.n; }
 
   //@}
 
-
-protected:
+ protected:
   void createGeometryFromParts();
   void groupOwnerSegments(void);
   int computeInertialsVolInt(void);
@@ -1497,9 +1469,6 @@ protected:
   int computeDynamicsF(void);
 };
 
-
-
-
 //######################################################################
 //
 // mechanism class
@@ -1507,14 +1476,14 @@ protected:
 //######################################################################
 
 /**
- * Represents a mechanism composed of links (rigid bodies) connected by 
- * joints.  A mechanism can compute the forward dynamics, forward kinematics, 
- * and differential kinematics (Jacobian) for a connected set of links and 
+ * Represents a mechanism composed of links (rigid bodies) connected by
+ * joints.  A mechanism can compute the forward dynamics, forward kinematics,
+ * and differential kinematics (Jacobian) for a connected set of links and
  * joints.  The most simple mechanism is a single rigid body; a slightly
- * more complex mechanism would have a series of rigid bodies connected by 
- * joints.  It is also possible to have branching mechanisms whose graph of 
- * links and joints is a tree, and loops can be created from the tree by 
- * the addition of constraints.  
+ * more complex mechanism would have a series of rigid bodies connected by
+ * joints.  It is also possible to have branching mechanisms whose graph of
+ * links and joints is a tree, and loops can be created from the tree by
+ * the addition of constraints.
  * <p>
  * <u>Creating mechanisms</u>
  * While one could create a mechanism by manually creating links and
@@ -1547,10 +1516,10 @@ class mechanism {
   friend class link;
   friend class joint;
 
-protected:
+ protected:
   ptrList *links;
   ptrList *joints;
-  ptrList *children;    
+  ptrList *children;
   ptrList *bconstraints;
   ptrList *uconstraints;
 
@@ -1569,21 +1538,16 @@ protected:
   int tryFeatherstone;
   int cdim;
 
-public:
-
-  /** Indicates the type of motion for the mechanism's root link. 
+ public:
+  /** Indicates the type of motion for the mechanism's root link.
    * <ul>
    * <li> FIXED_BASE - the base is fixed and has no degrees of freedom
-   * <li> PLANAR_BASE - the base can move freely in the plane and thus 
+   * <li> PLANAR_BASE - the base can move freely in the plane and thus
    * has 3 DOFs
    * <li> FREE_BASE - the base can move freely in space, and thus has 6 DOFs
    * </ul>
    */
-  enum baseMotionType { 
-    FIXED_BASE, 
-    PLANAR_BASE, 
-    FREE_BASE 
-  };
+  enum baseMotionType { FIXED_BASE, PLANAR_BASE, FREE_BASE };
 
   //##############################
   /// @name Bookkeeping and options
@@ -1594,29 +1558,29 @@ public:
   baseMotionType baseType;
 
   /// the number of DOFs of the root link
-  int rootDOFs;          
+  int rootDOFs;
 
   // the total number of DOFs in this mechanism
-  int numDOFs;           
+  int numDOFs;
 
   /// the total number of DOFs in this mech and its children
-  int systemDOFs;        
+  int systemDOFs;
 
   /** the dimension of the state vector.  This may be different from
    * the number of degrees of freedom: for example, the orientation
    * of a free base is stored as a quaternion, so the state for
    * orientation has 4 entires while orientation has only 3 DOFs.
    */
-  int stateSize;         
+  int stateSize;
 
   /// the size of the system state vector
-  int systemStateSize;   
+  int systemStateSize;
 
   /// desired level of output for general mechanism methods
   int verboseLevel;
 
   /// desired level of output for methods relating to dynamic simulation
-  int dynamicVerboseLevel; 
+  int dynamicVerboseLevel;
 
   /// indicates whether Minv is up-to-date
   int inverseIsCurrent;
@@ -1634,8 +1598,8 @@ public:
   //########################################
   //@{
 
-  /// the offset of the mechanism in the dynamic eqns	
-  int offset;            
+  /// the offset of the mechanism in the dynamic eqns
+  int offset;
 
   /** a pointer to the system velocity vector.  This vector is allocated
    * only by parent mechanisms; in child mechanisms, systemVel points
@@ -1645,7 +1609,7 @@ public:
   /** a pointer to the system acceleration vector.  This vector is allocated
    * only by parent mechanisms; in child mechanisms, systemAcc points
    * to the system acceleration vector of the parent.  Additionally,
-   * if a parent mechanism has no children, systemAcc points to acc. 
+   * if a parent mechanism has no children, systemAcc points to acc.
    * It is easier for users to use 'acc' to access acceleration than to
    * use systemAcc, though note that updateAccVector() may need to be called
    * in some cases.
@@ -1658,7 +1622,7 @@ public:
   svTriple *xDotDot;
 
   /// the s-val for the base's angular acceleration, if the base link is mobile
-  svTriple *omegaDot; 
+  svTriple *omegaDot;
 
   /// the mechanism's mass marix
   matrix M;
@@ -1683,12 +1647,12 @@ public:
    * or 3 for FREE_BASE
    * <li> angular acceleration (0 entries for FIXED_BASE, 1 for PLANAR_BASE,
    * or 3 for FREE_BASE
-   * <li> joint accelerations (one per joint DOF; total number is (numDOFs - 
+   * <li> joint accelerations (one per joint DOF; total number is (numDOFs -
    * (0 for FIXED_BASE, 3 for PLANAR_BASE, 6 for FREE_BASE))
    * </ul>
-   * 
+   *
    */
-  vector acc; 
+  vector acc;
 
   /* the mechanism's velocity vector.  */
   vector vel;
@@ -1699,14 +1663,14 @@ public:
   /// The system mass matrix.  Only parent mechanisms have this allocated.
   matrix *Ms;
 
-  /** The inverse of the system mass matrix.  Only parent mechanisms have 
+  /** The inverse of the system mass matrix.  Only parent mechanisms have
    * this allocated. */
   matrix *Minvs;
 
   /** The system inertial and external force vector.  Only parent mechanisms
    * have this allocated. */
   vector *Vs;
-  
+
   //@}
 
   //########################################
@@ -1714,14 +1678,14 @@ public:
   //########################################
   //@{
   /// the parent mechanism (or NULL if this mechanism is a parent)
-  mechanism *parent;     
+  mechanism *parent;
 
   /// the root link of the mechanism
   link *root;
 
   /** the assembly from which the mechanism was built, if any.  If 'as' is
    * non-null, it will be deleted when the mechanism is deleted. */
-  assembly *as;          
+  assembly *as;
 
   /// The dynamicSystem to which the mechanism belongs.
   dynamicSystem *ds;
@@ -1754,8 +1718,8 @@ public:
   /** computes the jacobian matrix for 'worldPt' with respect to the
    * base's degrees of freedom, and store it in J at the position
    * indicated by (rowOffset, columnOffset) */
-  int computeBaseJacobian(const triple &worldPt, matrix &J,
-			  int rowOffset, int columnOffset);
+  int computeBaseJacobian(const triple &worldPt, matrix &J, int rowOffset,
+                          int columnOffset);
   //@}
 
   //########################################
@@ -1812,46 +1776,45 @@ public:
    * the system.
    */
   int addConstraintForces(int evaluate, int subtract = 0);
-  
+
   /** Computes the internal forces at every connection between parts
    * in the mechanism, allowing structural analysis to be performed.
-   * If 'addConstraintForces' is non-zero, then 
-   * mechanism::addConstraintForces() will be called with 
-   * 'evaluateDynamics' as the first argument. 
+   * If 'addConstraintForces' is non-zero, then
+   * mechanism::addConstraintForces() will be called with
+   * 'evaluateDynamics' as the first argument.
    */
-  int computeConnectionForces(int addConstraintForces = 1, 
-			     int evaluateDynamics = 1);
+  int computeConnectionForces(int addConstraintForces = 1,
+                              int evaluateDynamics = 1);
 
-  /** prints the mechanism's dynamics.  Prints numeric values if printValue 
-   * is 1, or symbolic values otherwise 
+  /** prints the mechanism's dynamics.  Prints numeric values if printValue
+   * is 1, or symbolic values otherwise
    */
   void printDynamics(int printValue) const;
 
-  // prints the mechanism's dynamics flags for debugging purposes 
+  // prints the mechanism's dynamics flags for debugging purposes
   void printDynamicsFlags(void);
 
-  // prints the mechanism's dynamics dirty flags for debugging purposes 
+  // prints the mechanism's dynamics dirty flags for debugging purposes
   void printDynamicsDirty(void);
 
   /// updates Minv.  Does nothing if 'inverseIsCurrent' is non-zero
   int updateMassInverse(void);
 
-  /** updates 'acc' from systemAcc, if necessary.  returns 1 if acc was 
+  /** updates 'acc' from systemAcc, if necessary.  returns 1 if acc was
    * changes, 0 if not.  This method is only needed if you have constraints
    * between mechanisms; otherwise, systemAcc just points to acc.
    */
   inline int updateAccVector(void);
 
-  /** Nomputes the acceleration of the system's mechanisms given the 
+  /** Nomputes the acceleration of the system's mechanisms given the
    * applied forces.  This method handles constraint satisfaction
-   * in addition to the normal dynamic equations.  
-   * computeAccelerationFromTorque is normally called by the dynamic 
+   * in addition to the normal dynamic equations.
+   * computeAccelerationFromTorque is normally called by the dynamic
    * system, and should only be called for parent mechanisms. */
-  int computeAccelerationFromTorque(double *state,
-				    double *stateDot,
-				    int &appliedImpulse);
+  int computeAccelerationFromTorque(double *state, double *stateDot,
+                                    int &appliedImpulse);
 
-  /** Sets the system's acceleration to the given value. This method is 
+  /** Sets the system's acceleration to the given value. This method is
    * normally called by the dynamic system, and should only be called
    * for parent mechansims. */
   int setAccelerationFromCommand(double *stateDot);
@@ -1882,7 +1845,7 @@ public:
 
   /** updates link velocities and other velocity-dependent variables.
    * Call this after explicitly setting any joint or base velocities
-   * to ensure that link velocities get updated. 
+   * to ensure that link velocities get updated.
    */
   int setDynamicValues(void);
   //@}
@@ -1898,9 +1861,7 @@ public:
   inline joint *getJoint(int i) { return (joint *)(joints->list[i]); }
 
   /// returns the i'th child mechanism
-  inline mechanism *getChild(int i) { 
-    return (mechanism *)(children->list[i]); 
-  }
+  inline mechanism *getChild(int i) { return (mechanism *)(children->list[i]); }
 
   /// returns the number of locked DOFs
   inline int numLocked(void) const { return _numLocked; }
@@ -1909,11 +1870,11 @@ public:
   inline int numSystemLocked(void) const { return _numSystemLocked; }
 
   inline const link *getLink(int i) const { return (link *)(links->list[i]); }
-  inline const joint *getJoint(int i) const { 
-    return (joint *)(joints->list[i]); 
+  inline const joint *getJoint(int i) const {
+    return (joint *)(joints->list[i]);
   }
-  inline const mechanism *getChild(int i) const { 
-    return (mechanism *)(children->list[i]); 
+  inline const mechanism *getChild(int i) const {
+    return (mechanism *)(children->list[i]);
   }
 
   /// returns the number of links in the mechanism
@@ -1934,18 +1895,18 @@ public:
   /// returns the number of this mechanism's constraints
   inline int numMyConstraints(void) const { return myConstraints->n; }
 
-  inline bconstraint *getBConstraint(int i) { 
-    return (bconstraint *)(bconstraints->list[i]); 
+  inline bconstraint *getBConstraint(int i) {
+    return (bconstraint *)(bconstraints->list[i]);
   }
-  inline uconstraint *getUConstraint(int i) { 
-    return (uconstraint *)(uconstraints->list[i]); 
+  inline uconstraint *getUConstraint(int i) {
+    return (uconstraint *)(uconstraints->list[i]);
   }
   inline constraint *getMyConstraint(int i) {
     return (constraint *)(myConstraints->list[i]);
   }
   //@}
-  
-protected:
+
+ protected:
   //##############################
   // dynamics stuff - used
   // by dynamicSystem
@@ -1974,9 +1935,9 @@ protected:
   int computeAccelerationsF(link *l);
   int computeIandZ(link *l);
   int updateFeatherstone(const vector &f, link *l = NULL,
-			 const vector *parentDa = NULL);
+                         const vector *parentDa = NULL);
   int applyImpulseF(const vector &dv, link *l = NULL,
-		    const vector *parentDv = NULL);
+                    const vector *parentDv = NULL);
 
   // these are used by dynamicSystem
   int addConstraintToSystem(constraint *c, int checkForResize);
@@ -1989,7 +1950,9 @@ protected:
 
   // these are used by the constraint (c)
   inline int addConstraint(constraint *c) {
-    myConstraints->addPtr(c); dynamicsDirty = -1; return 1;
+    myConstraints->addPtr(c);
+    dynamicsDirty = -1;
+    return 1;
   }
   inline int removeConstraint(constraint *c) {
     myConstraints->removePtr(c);
@@ -2006,25 +1969,24 @@ protected:
   static int rotateTree2(link *m);
 };
 
-
 //######################################################################
 //
 // assembly methods
 //
 //######################################################################
 
-/** assemblies are groups of parts linked together by connections.  
+/** assemblies are groups of parts linked together by connections.
  * assemblies are used for representing both small pieces (such as joints
- * and links) and complete mechanisms.  The assembly class is primarily 
+ * and links) and complete mechanisms.  The assembly class is primarily
  * used as a temporary class for creating mechanisms.  When it is deleted,
- * it does not delete any objects it references (such as parts, links, 
+ * it does not delete any objects it references (such as parts, links,
  * or joints)
  */
 class assembly {
   friend class part;
 
   ptrList *parts;  // force the use of addPart()
-public:
+ public:
   /// the root part for the assembly
   part *root;
 
@@ -2040,16 +2002,19 @@ public:
   ~assembly(void);
 
   /// adds a part to the assembly
-  inline void addPart(part *p) { parts->addPtr(p); p->as = this; }
+  inline void addPart(part *p) {
+    parts->addPtr(p);
+    p->as = this;
+  }
 
   /// adds a connector to the assembly
-  inline int addConnector(connector *c) { 
+  inline int addConnector(connector *c) {
     if (c->c) {
       logError("assembly::addConnector");
       logPrintf("  connector %c (part = %s) is already used\n", c,
-		c->p && c->p->name ? c->p->name : "(null)");
-    } 
-    connectors->addPtr(c); 
+                c->p && c->p->name ? c->p->name : "(null)");
+    }
+    connectors->addPtr(c);
     return 1;
   }
 
@@ -2060,8 +2025,8 @@ public:
   part *getPart(const char *name);
 
   /// returns the i'th free connector
-  inline connector *getConnector(int i) { 
-    return (connector *)(connectors->list[i]); 
+  inline connector *getConnector(int i) {
+    return (connector *)(connectors->list[i]);
   }
 
   /** merges the assembly's rigidly-connected parts into links and
@@ -2069,22 +2034,21 @@ public:
    * for the mechanism's root, while mechVerboseLevel sets the mechanism's
    * verboseLevel member */
   mechanism *connectParts(mechanism::baseMotionType baseType,
-			  int mechVerboseLevel = SO_WARNINGS);
+                          int mechVerboseLevel = SO_WARNINGS);
 
-  /** merges other's parts and free connectors into this assembly.  
+  /** merges other's parts and free connectors into this assembly.
    * other can then be safely deleted. */
   void merge(assembly *other);
 
   /// returns the number of parts in the assembly
   inline int numParts(void) const { return parts->n; }
 
-private:
+ private:
   static int rotateTree(link *m);
   static void connectChildren(part *p);
   static void setBodyPoses(part *p);
 };
 
-
 //######################################################################
 //
 // dynamicSystem
@@ -2094,11 +2058,11 @@ private:
  * simulation objects.
  * <p>
  * Use addMechanism and removeMechanism to add and remove mechanisms
- * from the system.  
+ * from the system.
  * <p>
- * dynoConstraints, dynoInfluences, dynoComponents, dynoTimers, and 
- * dynoLimiters can be added to the system with addInfluence(), etc.  
- * To temporarily deactivate them, set their 'active' member to 0, 
+ * dynoConstraints, dynoInfluences, dynoComponents, dynoTimers, and
+ * dynoLimiters can be added to the system with addInfluence(), etc.
+ * To temporarily deactivate them, set their 'active' member to 0,
  * rather than using deleteInfluence() et al, which deallocates the objects.
  * <p>
  * At some point, these interfaces may be made more consistent, but for
@@ -2116,9 +2080,9 @@ class dynamicSystem {
   friend class constraintSolver;
 
   enum objectType { TIMER, COMPONENT, LIMITER, INFLUENCE, CONSTRAINT, OBJECT };
- 
-public:
-  /** 
+
+ public:
+  /**
    * indicates whether kinematic or dynamic simulation is used.
    * <ul>
    * <li> KINEMATIC - kinematic simulation should be used
@@ -2127,7 +2091,7 @@ public:
    */
   enum systemMode { KINEMATIC, DYNAMIC };
 
-protected:
+ protected:
   double _maxDt;
   systemMode mode;
   int needAccComputed;
@@ -2138,11 +2102,10 @@ protected:
   ptrList limiters;
   ptrList components;
 
-public:
-
+ public:
   /// the state size for all mechanisms in the system
   int stateSize;
-  
+
   /// the number of degrees of freedom for all mechanisms in the system
   int numDOFs;
 
@@ -2151,15 +2114,15 @@ public:
 
   /** the number of clock ticks per second for dynoTimers.  This is the
    * resolution used for scheduling timer updates. */
-  int ticksPerSecond;  
+  int ticksPerSecond;
 
   /// a list of all mechanisms in the system
   ptrList mechs;
 
-  /// a list of parent mechanisms in the system 
+  /// a list of parent mechanisms in the system
   ptrList parentMechs;
 
-  /// a list of all objects in the system	
+  /// a list of all objects in the system
   ptrList objects;
 
   //##############################
@@ -2172,7 +2135,7 @@ public:
   /// destructor
   virtual ~dynamicSystem(void);
 
-  /** reads parameters from the current context of a paramParser.  The 
+  /** reads parameters from the current context of a paramParser.  The
    * variables read by the dynamicSystem are: <ul>
    * <li> char solverContext[] - the name, if any, of the parser context
    * containing variables for the dynoSolver.
@@ -2195,7 +2158,10 @@ public:
    * simulation, each mechanism's acceleration vector can be set arbitrarily,
    * while in DYNAMIC simulation the mechanism's acceleration is computed
    * from the forces applied to the mechanism. */
-  inline int setMode(systemMode newMode) { mode = newMode; return 1; }
+  inline int setMode(systemMode newMode) {
+    mode = newMode;
+    return 1;
+  }
 
   /// returns the current simulation mode.
   inline int getMode(void) { return mode; }
@@ -2203,7 +2169,7 @@ public:
   /// returns 1 if dynamic simluation is being used, and 0 otherwise
   inline int useDynamics(void) { return mode == DYNAMIC; }
 
-  /** adds a mechanism to the system.  
+  /** adds a mechanism to the system.
    * The mechanism will be deleted by the system if it is not removed before
    * the system is deleted. */
   int addMechanism(mechanism *mech);
@@ -2217,7 +2183,7 @@ public:
    * set the object's active member to zero.
    */
   int addObject(dynoObject *obj);
-  
+
   /// removes the object from the system and deletes it.
   int deleteObject(dynoObject *obj);
 
@@ -2230,7 +2196,7 @@ public:
   /** saves the state (position and velocity) of all mechanisms into 'state',
    * resizing it if necessary to stateSize */
   int getState(vector &state);
-  
+
   /** sets the state of all mechanisms from the supplied state vector,
    * returning 0 if 'state' was the wrong size or if an error occurred */
   int setState(const vector &state);
@@ -2240,7 +2206,7 @@ public:
 
   /** integrates the motion of all mechanisms for the indicated time period.
    * returns the actual amount of time stepped forward, which is usually
-   * equal to the requested time.  if error is non-NULL, it will be set 
+   * equal to the requested time.  if error is non-NULL, it will be set
    * to a non-zero value if any errors are detected. */
   double stepForward(double dt, int *error = NULL);
 
@@ -2267,11 +2233,9 @@ public:
   inline mechanism *getParent(int i) { return (mechanism *)(parentMechs(i)); }
 
   /// returns the i'th object
-  inline dynoObject *getObject(int i) {
-    return (dynoObject *)(objects(i));
-  }
+  inline dynoObject *getObject(int i) { return (dynoObject *)(objects(i)); }
 
-  /** returns the first dynoObject having the given classID, or 
+  /** returns the first dynoObject having the given classID, or
    * if derivedOk = 1 having the classID of a subclass. */
   dynoObject *getObjectByClassID(int classID, int derivedOk = 1);
 
@@ -2282,30 +2246,27 @@ public:
 
   /** A cover for getDynoObjectByClassID that uses the classID for the
    * supplied class name and typecasts the returned result. */
-#define getDynoObjectByType(ds, classname, derivedOk)\
-  (classname* )ds->getObjectByClassID(classname::staticClassID, derivedOk)
+#define getDynoObjectByType(ds, classname, derivedOk) \
+  (classname *)ds->getObjectByClassID(classname::staticClassID, derivedOk)
 
   /** A cover for getDynoObjectsByClassID that uses the classID for the
    * supplied class name. */
-#define getDynoObjectsByType(classname, l, derivedOk)\
+#define getDynoObjectsByType(classname, l, derivedOk) \
   getObjectsByClassID(classname::staticClassID, l, derivedOk)
 
   inline const dynoObject *getObject(int i) const {
     return (dynoObject *)(objects(i));
   }
 
-  inline const mechanism *getMech(int i) const { 
-    return (mechanism *)(mechs(i)); 
-  }
-  
-  inline const mechanism *getParent(int i) const { 
-    return (mechanism *)(parentMechs(i)); 
+  inline const mechanism *getMech(int i) const {
+    return (mechanism *)(mechs(i));
   }
 
-  
-  
+  inline const mechanism *getParent(int i) const {
+    return (mechanism *)(parentMechs(i));
+  }
 
-protected:
+ protected:
   //##############################
   // convenience functions
   //##############################
@@ -2322,37 +2283,35 @@ protected:
   /// returns the number of dynoComponents
   inline int numComponents(void) const { return components.n; }
 
-  inline const dynoInfluence *getInfluence(int i) const { 
-    return (dynoInfluence *)(influences(i)); 
+  inline const dynoInfluence *getInfluence(int i) const {
+    return (dynoInfluence *)(influences(i));
   }
-  
-  inline const dynoTimer *getTimer(int i) const { 
-    return (dynoTimer *)(timers(i)); 
+
+  inline const dynoTimer *getTimer(int i) const {
+    return (dynoTimer *)(timers(i));
   }
-  
-  inline const dynoLimiter *getLimiter(int i) const { 
-    return (dynoLimiter *)(limiters(i)); 
+
+  inline const dynoLimiter *getLimiter(int i) const {
+    return (dynoLimiter *)(limiters(i));
   }
-  
-  inline const dynoComponent *getComponent(int i) const { 
-    return (dynoComponent *)(components(i)); 
+
+  inline const dynoComponent *getComponent(int i) const {
+    return (dynoComponent *)(components(i));
   }
 
   /// returns the i'th influence
-  inline dynoInfluence *getInfluence(int i) { 
-    return (dynoInfluence *)(influences(i)); 
+  inline dynoInfluence *getInfluence(int i) {
+    return (dynoInfluence *)(influences(i));
   }
 
   /// returns the i'th timer
   inline dynoTimer *getTimer(int i) { return (dynoTimer *)(timers(i)); }
 
   /// returns the i'th limiter
-  inline dynoLimiter *getLimiter(int i) { 
-    return (dynoLimiter *)(limiters(i)); 
-  }
+  inline dynoLimiter *getLimiter(int i) { return (dynoLimiter *)(limiters(i)); }
 
   /// returns the i'th component
-   dynoComponent *getComponent(int i) {
+  dynoComponent *getComponent(int i) {
     return (dynoComponent *)(components(i));
   }
 
@@ -2362,11 +2321,11 @@ protected:
   /** adds a constraint to the system. The constraint will be deleted
    * by the system if it is not removed before the system is deleted. */
   int addConstraint(constraint *c);
-  
+
   /// removes a constraint from the system and deletes it.
   int deleteConstraint(constraint *c);
 
-  /** Adds an influence to the system.  
+  /** Adds an influence to the system.
    * The influence will be deleted by the system if it is not removed before
    * the system is deleted. */
   int addInfluence(dynoInfluence *inf);
@@ -2374,7 +2333,7 @@ protected:
   /// removes the indicated influence from system and deletes it.
   int deleteInfluence(dynoInfluence *inf);
 
-  /** adds a limiter to the system.  
+  /** adds a limiter to the system.
    * The limiter will be deleted by the system if it is not removed before
    * the system is deleted. */
   int addLimiter(dynoLimiter *lim);
@@ -2382,7 +2341,7 @@ protected:
   /// removes the indicated limiter from system and deletes it.
   int deleteLimiter(dynoLimiter *lim);
 
-  /** adds a timer to the system.  
+  /** adds a timer to the system.
    * The timer will be deleted by the system if it is not removed before
    * the system is deleted. */
   int addTimer(dynoTimer *timer);
@@ -2390,8 +2349,8 @@ protected:
   /// removes the indicated timer from system and deletes it.
   int deleteTimer(dynoTimer *timer);
 
-  /** adds a dynoComponent to the system.  
-   * The dynoComponent will be deleted by the system if it is not removed 
+  /** adds a dynoComponent to the system.
+   * The dynoComponent will be deleted by the system if it is not removed
    * before the system is deleted. */
   int addComponent(dynoComponent *comp);
 
@@ -2401,24 +2360,22 @@ protected:
   //##############################
   // state & equations
   //##############################
-  int createEquations(void);            
-  int evaluateEquations(int onlyConst = 0); 
-  int countDOFs(void);         
+  int createEquations(void);
+  int evaluateEquations(int onlyConst = 0);
+  int countDOFs(void);
   void saveSignState(void);
-
 
   //##############################
   // constraints & bookkeeping
   //##############################
   int addConstraintInternal(constraint *c);
   int removeConstraintInternal(constraint *c);
-  
+
   //##############################
   // dynamics
   //##############################
-  int computeAccelerationFromTorque(double *state,
-				    double *stateDot,
-				    int &appliedImpulse);
+  int computeAccelerationFromTorque(double *state, double *stateDot,
+                                    int &appliedImpulse);
   int setAccelerationFromCommand(double *stateDot);
 
   //##############################
@@ -2429,17 +2386,16 @@ protected:
   int commandUsesDt(void);
 
   int checkTimers(double currentTime, double &nextTime);
-  int updateComponents(double currentTime, int &violated, int shortCircuit); 
-  virtual int saveConstraintForces(void);  
+  int updateComponents(double currentTime, int &violated, int shortCircuit);
+  virtual int saveConstraintForces(void);
   virtual int checkViolations(void);
 
-  static int setMechParent(mechanism *m, mechanism *newParent, 
-			   constraint *ignore);
-  
+  static int setMechParent(mechanism *m, mechanism *newParent,
+                           constraint *ignore);
+
   void printDynamics(int printValue) const;
 };
 
-
 //######################################################################
 //
 // dynoObject - base class for a variety of objects that interact
@@ -2451,18 +2407,19 @@ protected:
  * A dynamicSystem must be supplied to the constructor, and the dynoObject
  * will be automatically deleted by the dynamicSystem when the dynamicSystem
  * is deleted.  To enforce this, the destructor is a protected method, so
- * dynoObjects cannot be created except by the new operator. 
+ * dynoObjects cannot be created except by the new operator.
  */
 class dynoObject : public synObject {
   friend class dynamicSystem;
-protected:
+
+ protected:
   ~dynoObject(void) {
     if (ds) ds->deleteObject(this);
   }
 
   dynamicSystem::objectType objType;
 
-public:
+ public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(dynoObject);
   DECLARE_PARENT_CLASS(synObject);
 
@@ -2474,7 +2431,7 @@ public:
 
   /** the number of doubles required for any state variables that must
    * be saved or restored.  Normally, this is 0.  dynoObjects should
-   * not change their stateSize after being added to the dynamicSystem. 
+   * not change their stateSize after being added to the dynamicSystem.
    */
   int stateSize;
 
@@ -2498,7 +2455,7 @@ public:
 
 //######################################################################
 //
-// dynoComponent - 
+// dynoComponent -
 //  object that gets updated every time step
 //
 //######################################################################
@@ -2536,14 +2493,13 @@ class dynoComponent : public dynoObject {
   }
 };
 
-
 /** A callback used by the postAccelHook class.
  * @see postAccelHook
  */
 typedef int (*postAccelHookCB)(synObject *obj);
 
 //######################################################################
-// 
+//
 // postAccelHook
 //
 //######################################################################
@@ -2559,35 +2515,34 @@ class postAccelHook : public dynoComponent {
   synObject *obj;
   postAccelHookCB hookCB;
 
-  postAccelHook(synObject *Obj, 
-		postAccelHookCB HookCB) {
+  postAccelHook(synObject *Obj, postAccelHookCB HookCB) {
     obj = Obj;
     hookCB = HookCB;
     applyAfterAccel = 1;
   }
 
-  inline int update(int &violated, int shortCircuit) { 
+  inline int update(int &violated, int shortCircuit) {
     violated = 0;
     return (*hookCB)(obj);
   }
 };
 
-
 //######################################################################
 //
-// dynoTimer - 
+// dynoTimer -
 //
 //######################################################################
 /** an object that gets called periodically during simulation.  The dynoTimer
  * allows periodic events to be triggered, such as updating a controller's
- * torque commands.  
+ * torque commands.
  * A dynamicSystem must be supplied to the constructor, and the dynoTimer
  * will be automatically deleted by the dynamicSystem when the dynamicSystem
  * is deleted.  To enforce this, the destructor is a protected method, so
  * dynoTimers cannot be created except by the new operator. */
 class dynoTimer : public dynoObject {
   friend class dynamicSystem;
-public:
+
+ public:
   /** actions to be taken after the current timer update
    * <ul>
    * <li> CONTINUE - schedule the next update in 'dt' seconds
@@ -2598,8 +2553,8 @@ public:
   enum timerAction { CONTINUE, PAUSE, DELETE };
 
   /// a type for the optional user callback supplied to the constructor.
-  typedef int (*dynoTimerCallback)(void *userData, dynoTimer *tm,
-				   double t, timerAction &action);
+  typedef int (*dynoTimerCallback)(void *userData, dynoTimer *tm, double t,
+                                   timerAction &action);
 
   /// a user-specified callback
   dynoTimerCallback cb;
@@ -2613,7 +2568,7 @@ public:
   int alwaysUpdate;
 
   /** the desired time between steps.  subclasses or callbacks can
-   * change the value of dt, and doAction will compute the next 
+   * change the value of dt, and doAction will compute the next
    * time at which the timer will be called. */
   double dt;
 
@@ -2625,13 +2580,15 @@ public:
 
   /// constructor.
   dynoTimer(dynoTimerCallback CB, double Dt, void *UserData) {
-    cb = CB;  dt = Dt;  userData = UserData;  
+    cb = CB;
+    dt = Dt;
+    userData = UserData;
     nextTime = 0;
     objType = dynamicSystem::TIMER;
   }
 
   /** this method is called by the dynamicSystem at the time specified
-   * by nextTime, to within the dynamicSystem's timer resolution 
+   * by nextTime, to within the dynamicSystem's timer resolution
    * (determined by dynamicSystem::ticksPerSecond).
    * The current simulation time is passed in currentTime.  If the
    * timer wishes to be paused or deleted, it can set 'action' to
@@ -2639,35 +2596,27 @@ public:
    * will compute nextTime as currentTime+dt.  When 'action' is
    * set to dynoTimer::DELETE, the timer will be deleted by the
    * dynamicSystem */
-   virtual int doAction(double currentTime, timerAction &action);
+  virtual int doAction(double currentTime, timerAction &action);
 
-   /** reschedules the timer to go at ds->currentTime()+dt.  If
-    * newDt is greater than zero, than dt is first set to newDt.
-    */
-   virtual int reschedule(double newDt = -1);
+  /** reschedules the timer to go at ds->currentTime()+dt.  If
+   * newDt is greater than zero, than dt is first set to newDt.
+   */
+  virtual int reschedule(double newDt = -1);
 };
 
-
-
-
-
-
 //######################################################################
-// 
+//
 // global functions
-// 
+//
 //######################################################################
-void computeWorldspaceInertia(const matrix &r, matrix &I, 
-			      const matrix &Ibody);
+void computeWorldspaceInertia(const matrix &r, matrix &I, const matrix &Ibody);
 
 // in volInt.cxx
-int computeInertialsVolInt(mpoly *p, double &mass,
-			   triple &com, matrix &Ibody,
-			   int translateToCom = 1);
+int computeInertialsVolInt(mpoly *p, double &mass, triple &com, matrix &Ibody,
+                           int translateToCom = 1);
 
 /// Frees internal memory allocated by dyno.
 void dynoCleanup(void);
-
 
 //######################################################################
 //
@@ -2676,8 +2625,7 @@ void dynoCleanup(void);
 //######################################################################
 inline int mechanism::updateAccVector(void) {
   if (systemAcc != &acc) {
-    bcopy(&systemAcc->elem(offset), &acc(0),
-	  numDOFs*sizeof(double));
+    bcopy(&systemAcc->elem(offset), &acc(0), numDOFs * sizeof(double));
     return 1;
   }
 
@@ -2685,9 +2633,9 @@ inline int mechanism::updateAccVector(void) {
 }
 
 //######################################################################
-// 
+//
 // part inline methods
-// 
+//
 //######################################################################
 inline triple part::convertToWorldCoords(const triple &partCoord) {
   return l->T(convertToLinkCoords(partCoord));
@@ -2702,12 +2650,14 @@ inline triple part::convertDirectionToLinkCoords(const triple &partDir) {
 }
 
 //######################################################################
-// 
+//
 // connector inline methods
-// 
+//
 //######################################################################
 inline void connection::swapConnectors(void) {
-  connector *ctemp = c0; c0 = c1; c1 = ctemp;
+  connector *ctemp = c0;
+  c0 = c1;
+  c1 = ctemp;
 }
 
 inline triple connector::computeAxis(int which) {
@@ -2716,9 +2666,7 @@ inline triple connector::computeAxis(int which) {
 }
 
 inline triple connector::computePosition(void) {
-  return p->convertToWorldCoords(triple(frame[0][3], 
-					frame[1][3], 
-					frame[2][3]));
+  return p->convertToWorldCoords(triple(frame[0][3], frame[1][3], frame[2][3]));
 }
 
 inline triple connector::computeLinkAxis(int which) {
@@ -2727,71 +2675,65 @@ inline triple connector::computeLinkAxis(int which) {
 }
 
 inline triple connector::computeLinkPosition(void) {
-  return p->convertToLinkCoords(triple(frame[0][3], 
-				       frame[1][3], 
-				       frame[2][3]));
+  return p->convertToLinkCoords(triple(frame[0][3], frame[1][3], frame[2][3]));
 }
 
 //######################################################################
-// 
+//
 // joint inline methods
-// 
+//
 //######################################################################
 inline int joint::hasSignChanges(void) const {
   if (!checkSignChanges) return 0;
   for (int i = 0; i < dim(); i++) {
     if (fabs(vel(i)) < vtol(i) || fabs(prevVel(i)) < vtol(i)) continue;
-    if (vel(i)*prevVel(i) < 0 && (fabs(vel(i)) > 0.5*fabs(prevVel(i)))) {
+    if (vel(i) * prevVel(i) < 0 && (fabs(vel(i)) > 0.5 * fabs(prevVel(i)))) {
       return 1;
     }
   }
   return 0;
 }
- 
+
 inline double &joint::torque(int jdim) { return mech->Ts->elem(offset); }
 inline double joint::torque(int jdim) const { return mech->Ts->elem(offset); }
-inline double &joint::acc(int jdim) { 
-  return mech->systemAcc->elem(offset); 
-}
-inline double joint::acc(int jdim) const { 
+inline double &joint::acc(int jdim) { return mech->systemAcc->elem(offset); }
+inline double joint::acc(int jdim) const {
   return mech->systemAcc->elem(offset);
 }
 
 //######################################################################
-// 
+//
 // link inline methods
-// 
+//
 //######################################################################
-inline linkForceRecord * link::addForce(const triple &f, const triple &pt, 
-					part *p) {
+inline linkForceRecord *link::addForce(const triple &f, const triple &pt,
+                                       part *p) {
   Fext += f;
   Next += (pt - x) ^ f;
   if (mech->recordLinkForces) return addForceRecord(f, pt, 0, p);
   return NULL;
 }
 
-inline linkForceRecord * link::addForce(const triple &f, part *p) {
+inline linkForceRecord *link::addForce(const triple &f, part *p) {
   Fext += f;
   if (mech->recordLinkForces) return addForceRecord(f, x, 0, p, 1);
   return NULL;
 }
 
-inline linkForceRecord * link::addForce(const triple &f, const triple &n, 
-					const triple &pt, part *p) {
+inline linkForceRecord *link::addForce(const triple &f, const triple &n,
+                                       const triple &pt, part *p) {
   Fext += f;
   Next += n + ((pt - x) ^ f);
   if (mech->recordLinkForces) return addForceRecord(f, pt, n, p);
   return NULL;
 }
 
-inline linkForceRecord * link::addMoment(const triple &n, part *p) {
+inline linkForceRecord *link::addMoment(const triple &n, part *p) {
   Next += n;
   if (mech->recordLinkForces) return addForceRecord(0, 0, n, p, 1);
   return NULL;
 }
 
-//@}  
-
+//@}
 
 #endif /* INCmechanism_h */
-

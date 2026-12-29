@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -51,13 +51,12 @@
  */
 
 #ifdef D2K_INTERNAL
-# include <d2kComponent.h>
-# include <matrix.h>
+#include <d2kComponent.h>
+#include <matrix.h>
 #else
-# include <darwin2k/d2kComponent.h>
-# include <darwin2k/matrix.h>
+#include <darwin2k/d2kComponent.h>
+#include <darwin2k/matrix.h>
 #endif
-
 
 //@{
 
@@ -74,9 +73,9 @@ class paramParser;
 class dynoContactor;
 
 #ifdef D2K_INTERNAL
-# include <d2kComponent.h>
+#include <d2kComponent.h>
 #else
-# include <darwin2k/d2kComponent.h>
+#include <darwin2k/d2kComponent.h>
 #endif
 
 /**
@@ -98,14 +97,13 @@ class dynoContactor;
  * </ul>
  */
 class genericPath : public d2kComponent {
-protected:
+ protected:
   genericPath(void);
 
-public:
-  
+ public:
   /** the group of paths to which the path belongs.  This is used
    * by the pathEvaluator to group paths together if they should
-   * be simultaneously followed by multiple end effectors 
+   * be simultaneously followed by multiple end effectors
    */
   int pathNum;
 
@@ -137,7 +135,7 @@ public:
   triple toolTorque;
 
   /// a pointer to the end effector (if any) currently following the path
-  endPointRec *endPt;      
+  endPointRec *endPt;
   triple lastOmega, lastVel;
 
   /// the label for the payload (if any) to be moved along the path
@@ -147,14 +145,14 @@ public:
    * to the tool's TCP */
   int payloadConnectorID;
 
-  /** indicates whether the payload's connector should be aligned to the 
+  /** indicates whether the payload's connector should be aligned to the
    * tool's TCP before attaching it.  */
-  int alignPayload;   
+  int alignPayload;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(genericPath);
   DECLARE_PARENT_CLASS(d2kComponent);
 
-  /// destructor 
+  /// destructor
   ~genericPath(void);
 
   //######################################
@@ -163,7 +161,10 @@ public:
 
   virtual int readParams(paramParser *p);
   virtual int simInit(d2kSimulator *ev);
-  virtual int cleanup(void) { endPt = NULL; return d2kComponent::cleanup(); }
+  virtual int cleanup(void) {
+    endPt = NULL;
+    return d2kComponent::cleanup();
+  }
 
   //######################################
   // new virtual functions for genericPath
@@ -179,14 +180,10 @@ public:
   virtual void reset(void);
 
   /// returns 1 if the end effector has reached the first point on the path
-  virtual int atStart(void) {
-    return reachedStart;
-  }
+  virtual int atStart(void) { return reachedStart; }
 
   /// returns 1 if the end effector has reached the last point on the path
-  virtual int done(void) {
-    return reachedEnd;
-  }
+  virtual int done(void) { return reachedEnd; }
 
   /** returns a number between 0 and 1 indicating the fraction of the
    * the path that has been completed */
@@ -202,11 +199,11 @@ public:
 /** cartesian-space velocities that are fixed in space.  The path
  * is represented as a series of waypoints, each of which consists
  * of a world-space position and orientation.  The path will generate
- * cartesian-space velocity commands that sequentially move the end effector 
+ * cartesian-space velocity commands that sequentially move the end effector
  * towards each waypoint.  Once the effector is with a certain distance
  * of a waypoint (determined by the tol member), the next waypoint is
  * pursued.  Waypoints can either be stopped at or moved through, depending
- * on whether stopAtPoint[i] is 0 or 1. 
+ * on whether stopAtPoint[i] is 0 or 1.
  * <p>
  * Cartesian-space
  * PID control is used to compute angular and linear acceleration
@@ -246,8 +243,7 @@ public:
  * other variables.
  */
 class path : public genericPath {
-public:
-
+ public:
   MAKE_COVER_FUNCTIONS(path);
   DECLARE_PARENT_CLASS(genericPath);
 
@@ -264,23 +260,23 @@ public:
   int numRotationsIgnored;
   double KImultiplier;
 
-  /// distance to target point	
-  double targetDist;         
+  /// distance to target point
+  double targetDist;
 
-  double kv, kp, ki;         
-  double pdThresh;           // distance at which to start PID control
-  double qkv, qkp, qki;      // pid stiffness for orientation
-  double qpdThresh;          // angle at which to start PID control
-  triple ep;                 // position error vector
-  
+  double kv, kp, ki;
+  double pdThresh;       // distance at which to start PID control
+  double qkv, qkp, qki;  // pid stiffness for orientation
+  double qpdThresh;      // angle at which to start PID control
+  triple ep;             // position error vector
+
   /// use same tolerances for each point?
-  int useSameTol;             
+  int useSameTol;
 
   /** the position tolerance for each waypoint.  If useSameTol is 1,
    * then tol points to a single double, which is used as the tolerance
    * for all waypoints.  If useSameTol is 0, then tol points to an
    * array of np doubles specifying tolerances for each waypoint. */
-  double *tol;                
+  double *tol;
 
   /** the velocity tolerance for each waypoint.  If a point should
    * be stopped at, then vtol determines how slowly the end effector
@@ -288,26 +284,25 @@ public:
    * then vTol points to a single double, which is used as the tolerance
    * for all waypoints.  If useSameTol is 0, then vTol points to an
    * array of np doubles specifying tolerances for each waypoint. */
-  double *vTol;               
+  double *vTol;
 
   /** the angular tolerance for each waypoint.  If useSameTol is 1,
    * then tol points to a single double, which is used as the tolerance
    * for all waypoints.  If useSameTol is 0, then tol points to an
    * array of np doubles specifying tolerances for each waypoint. */
-  double *angleTol;        
+  double *angleTol;
 
   /// desired linear velocity
-  double vel;                
+  double vel;
 
   /// desired angular velocity
-  double omega;              
+  double omega;
 
-  
-  /// maximum linear acceleration 
-  double maxAcc;  
+  /// maximum linear acceleration
+  double maxAcc;
 
-  /// maximum angular acceleration 
-  double maxOmegaDot;  
+  /// maximum angular acceleration
+  double maxOmegaDot;
 
   triple ignoreTranslation[3];
   triple ignoreRotation[3];
@@ -321,16 +316,16 @@ public:
   /** an array indicating whether the end effector should stop at
    * each waypoint (i.e. decelerate to zero velocity) or move through
    * without decelerating.  vTol determines how slowly the effector must
-   * be moving to be considered stopped. 
+   * be moving to be considered stopped.
    */
   int *stopAtPoint;
 
-  matrix *P;                 // projection matrix for removing unwanted
-                             // motions (composed from Pt and Pr)
-  matrix *Pt;                // projection matrix for removing unwanted
-                             // translations
-  matrix *Pr;                // projection matrix for removing unwanted
-                             // rotations
+  matrix *P;   // projection matrix for removing unwanted
+               // motions (composed from Pt and Pr)
+  matrix *Pt;  // projection matrix for removing unwanted
+               // translations
+  matrix *Pr;  // projection matrix for removing unwanted
+               // rotations
   path(void);
   ~path(void);
 
@@ -347,9 +342,9 @@ public:
    * <li>maxAcc
    * </ul>  See the member documentation for more information on these
    * variables.  It is highly recommended that you included these
-   * variables as task parameters when doing synthesis, since they 
+   * variables as task parameters when doing synthesis, since they
    * have a significant impact on the robot's ability to accurately
-   * follow the path 
+   * follow the path
    */
   virtual int setVariables(const ptrList *taskParams);
   virtual int init(ptrList *cfgs);
@@ -362,31 +357,30 @@ public:
   virtual void reset(void);
 
   /** returns the target position and orientation given an end effector
-   * pose 
+   * pose
    */
   virtual int getTargetPoint(const triple &pos, const quaternion &q,
-			     triple &targetPos, quaternion &targetQ);
+                             triple &targetPos, quaternion &targetQ);
   virtual triple computeCrossTrackError(triple &pos);
   virtual triple computeOrientationError(quaternion &q);
-  virtual void getStartPoint(triple &t, quaternion &q) {
-    getPoint(0, t, q);
-  }
-  
+  virtual void getStartPoint(triple &t, quaternion &q) { getPoint(0, t, q); }
+
   //######################################
   // new methods for path
   //######################################
 
   /// returns the world-space pose of the i'th waypoint
   virtual void getPoint(int i, triple &pos, quaternion &q) {
-    pos = waypt[i]; q = orientation[i];
+    pos = waypt[i];
+    q = orientation[i];
   }
 
-  /** a hook to allow derived classes to modify the pose 
+  /** a hook to allow derived classes to modify the pose
    * of the point returned by getPoint */
   virtual void modifyEndpointPoseAndPath(triple &pos, quaternion &q,
-					 triple &tpos, quaternion &tq) {}
+                                         triple &tpos, quaternion &tq) {}
 
-  /** a hook to allow derived classes to modify the velocity command 
+  /** a hook to allow derived classes to modify the velocity command
    * computed by computeVel() */
   virtual void modifyVelocityCommand(triple &v, triple &omega) {}
   virtual void computeProjectionMatrix(void);
@@ -398,10 +392,9 @@ public:
   virtual void setNumPoints(int n, int useSameTol);
 };
 
-
 /** a class for paths that are defined relative to a link rather than
  * in world coordinates.  The link can either be part of a robot
- * or a payload. 
+ * or a payload.
  * <p>
  * <u>File variables</u>
  * <br>
@@ -409,19 +402,19 @@ public:
  * <li> char relativePayloadLabel[] - (optional) Specifies the label
  * of the payload which the path is relative to.  If this is not
  * supplied, then it is assumed that the d2kSimulator or another d2kComponent
- * will properly set l. 
+ * will properly set l.
  * <li> int computeLinkPath = 0(optional)
  * </ul>
  * Also see <a href="genericPath.html">genericPath</a> documentation for
  * other variables.
-   * See the member documentation for more information on these variables.
-   */
+ * See the member documentation for more information on these variables.
+ */
 class relativePath : public path {
-public:
+ public:
   /// the link whose coordinates the path is defined in
   link *l;
 
-  /** the payload (if any) whose coordiates the path is defined in.  l is 
+  /** the payload (if any) whose coordiates the path is defined in.  l is
    * set to relPayload->l when relPayload is non-NULL. */
   payload *relPayload;
 
@@ -435,7 +428,7 @@ public:
   triple btoolTorque;
 
   /** if 1, indicates that the velocity commands generated by computeVel
-   * should be modified so that l's COM follows a straight-line 
+   * should be modified so that l's COM follows a straight-line
    * trajectory.  Defaults to 0. */
   int computeLinkPath;
   triple momentArm;
@@ -445,10 +438,10 @@ public:
 
   /// constructor
   relativePath(void);
-  
+
   /// destructor
   ~relativePath(void);
-  
+
   //######################################
   // functions from d2kComponent
   //######################################
@@ -461,7 +454,7 @@ public:
   //######################################
   virtual void getPoint(int i, triple &pos, quaternion &q);
   virtual void modifyEndpointPoseAndPath(triple &pos, quaternion &q,
-					 triple &tpos, quaternion &tq);
+                                         triple &tpos, quaternion &tq);
   virtual void modifyVelocityCommand(triple &v, triple &omega);
   virtual int update(int &violated);
 };
@@ -475,4 +468,3 @@ int setToolPath(configuration *cfg, endPointRec *pt, genericPath *p);
 //@}
 
 #endif /* INCpath_h */
-

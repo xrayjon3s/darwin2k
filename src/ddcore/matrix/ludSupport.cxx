@@ -1,12 +1,11 @@
 #define D2K_INTERNAL
 #include <systemIncs.h>
 
-
 #include <mathClasses.h>
 #include <svd.h>
 #include <synObject.h>
 
-#include "../svd/svd-core.h" 
+#include "../svd/svd-core.h"
 #include "svdconfig.h"
 
 #define USE_CHECKS 1
@@ -45,7 +44,7 @@ static void printNrcMatrix(double **M, int nr, int nc) {
 
 static void printNrcVector(double *v, int nc) {
   int col;
-  
+
   for (col = 1; col <= nc; col++) {
     printf("%.6f ", v[col]);
   }
@@ -53,11 +52,10 @@ static void printNrcVector(double *v, int nc) {
 }
 
 static void nrcVectorToMvector(const double *v, vector &mv) {
-  bcopy(v+1, &mv(0), mv.size()*sizeof(double));
+  bcopy(v + 1, &mv(0), mv.size() * sizeof(double));
 }
 
-static void nrcVectorToMvector(const double *v, vector &mv, 
-			       const int *unused) {
+static void nrcVectorToMvector(const double *v, vector &mv, const int *unused) {
   int i, i2;
 
   i2 = 1;
@@ -73,12 +71,11 @@ static void nrcVectorToMvector(const double *v, vector &mv,
 }
 
 static void matrixToNrcMatrix(const matrix &m1, double **m2) {
-  bcopy(m1.elem(), &(m2[1][1]), m1.nrows()*m1.ncols()*sizeof(double));
+  bcopy(m1.elem(), &(m2[1][1]), m1.nrows() * m1.ncols() * sizeof(double));
 }
 
-static void matrixToNrcMatrix(const matrix &m1, double **m2, 
-		       const int *unusedRows,
-		       const int *unusedCols) {
+static void matrixToNrcMatrix(const matrix &m1, double **m2,
+                              const int *unusedRows, const int *unusedCols) {
   int row, col;
   int r2, c2;
 
@@ -96,9 +93,8 @@ static void matrixToNrcMatrix(const matrix &m1, double **m2,
   }
 }
 
-
 static void vectorToNrcVector(const vector &mv, double *v) {
-  bcopy(&(mv(0)), v+1, mv.size()*sizeof(double)); 
+  bcopy(&(mv(0)), v + 1, mv.size() * sizeof(double));
 }
 
 static void vectorToNrcVector(const vector &mv, double *v, const int *unused) {
@@ -123,8 +119,10 @@ static ludState *makeLUDMatrices(int n) {
   }
 
   if (st) {
-    if (st == ludFreeList) ludFreeList = st->next;
-    else prev->next = st->next;
+    if (st == ludFreeList)
+      ludFreeList = st->next;
+    else
+      prev->next = st->next;
 
   } else {
     st = new ludState;
@@ -134,10 +132,10 @@ static ludState *makeLUDMatrices(int n) {
     st->A = dmatrix(1, n, 1, n);
     st->x = dvector(1, n);
     st->b = dvector(1, n);
-    st->idx = new int[n+1];
+    st->idx = new int[n + 1];
     st->vv = dvector(1, n);
     ludAllocCount++;
-  } 
+  }
 
   st->next = NULL;
   return st;
@@ -162,7 +160,7 @@ void freeLUDList(void) {
     free_dvector(st->b, 1, st->n);
     free_dvector(st->vv, 1, st->n);
 
-    delete [] st->idx;
+    delete[] st->idx;
 
     ludState *temp = st;
     st = st->next;
@@ -172,7 +170,7 @@ void freeLUDList(void) {
 }
 
 int doLUD(const matrix &A, vector &x, const vector &b, const int *unused,
-	  int trySVD) {
+          int trySVD) {
   int n = A.nrows();
   ludState *st;
 
@@ -210,11 +208,11 @@ int doLUD(const matrix &A, vector &x, const vector &b, const int *unused,
     }
     if (doSVD(A, x, b, NULL, NULL, NULL, unused, unused) == -1) {
       if (ludVerboseLevel >= SO_ERRORS) {
-	logError("doLUD");
-	logPrintf("  LUD and SVD both failed.\n");
+        logError("doLUD");
+        logPrintf("  LUD and SVD both failed.\n");
       }
       return 0;
-    } 
+    }
     return 1;
   }
   lubksb(st->A, st->n, st->idx, st->b);
@@ -235,7 +233,6 @@ int doLUD(const matrix &A, vector &x, const vector &b, const int *unused,
 
 #endif
 
-
 #if USE_NEW_LUD
 //////////////////////////////////////////////////////////////////////
 // new LUD routines
@@ -268,32 +265,34 @@ static ludState *makeLUDMatrices(int n) {
   }
 
   if (st) {
-    if (st == ludFreeList) ludFreeList = st->next;
-    else prev->next = st->next;
+    if (st == ludFreeList)
+      ludFreeList = st->next;
+    else
+      prev->next = st->next;
 
   } else {
     st = new ludState;
 
     st->n = n;
 
-    st->A = dmatrix(0, n-1, 0, n-1);
-    st->x = dvector(0, n-1);
-    st->b = dvector(0, n-1);
-    st->idx = new int[n+1];
-    st->vv = dvector(0, n-1);
+    st->A = dmatrix(0, n - 1, 0, n - 1);
+    st->x = dvector(0, n - 1);
+    st->b = dvector(0, n - 1);
+    st->idx = new int[n + 1];
+    st->vv = dvector(0, n - 1);
     ludAllocCount++;
-  } 
+  }
 
   st->next = NULL;
   return st;
 }
 
 static void matrixToNrcMatrix(const matrix &m1, double **m2) {
-  bcopy(m1.elem(), &(m2[0][0]), m1.nrows()*m1.ncols()*sizeof(double));
+  bcopy(m1.elem(), &(m2[0][0]), m1.nrows() * m1.ncols() * sizeof(double));
 }
 
 static void vectorToNrcVector(const vector &mv, double *v) {
-  bcopy(&(mv(0)), v, mv.size()*sizeof(double)); 
+  bcopy(&(mv(0)), v, mv.size() * sizeof(double));
 }
 
 static void vectorToNrcVector(const vector &mv, double *v, const int *unused) {
@@ -365,12 +364,12 @@ void freeLUDList(void) {
   }
 
   while (st) {
-    free_dmatrix(st->A, 0, st->n-1, 0, st->n-1);
-    free_dvector(st->x, 0, st->n-1);
-    free_dvector(st->b, 0, st->n-1);
-    free_dvector(st->vv, 0, st->n-1);
+    free_dmatrix(st->A, 0, st->n - 1, 0, st->n - 1);
+    free_dvector(st->x, 0, st->n - 1);
+    free_dvector(st->b, 0, st->n - 1);
+    free_dvector(st->vv, 0, st->n - 1);
 
-    delete [] st->idx;
+    delete[] st->idx;
 
     ludState *temp = st;
     st = st->next;

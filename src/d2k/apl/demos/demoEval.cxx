@@ -2,7 +2,7 @@
 //
 // DEMO - An evaluation plugin for Darwin2K
 // Copyright (C) 2002 xrayjones@users.sourceforge.net
-// 
+//
 // PUT LICENSE HERE
 //////////////////////////////////////////////////////////////////////
 
@@ -60,7 +60,7 @@ int hexDemoStuff::init(ptrList *Cfgs) {
       logError("hexDemoStuff::init");
       logPrintf("  pid->cfg is NULL; can't figure out what to do.\n");
       return 0;
-    } 
+    }
     pid->pos = pid->cfg->pos;
   }
   return 1;
@@ -73,7 +73,7 @@ int jointLocker::readParams(paramParser *parser) {
 
   parser->QGET_INT(lockRevoluteJoints);
   parser->QGET_INT(lockPrismaticJoints);
-  
+
   return 1;
 }
 
@@ -91,10 +91,10 @@ int jointLocker::init(ptrList *Cfgs) {
       serialChain *ch = cfg->getChain(i);
 
       for (j = 0; j < ch->numJoints(); j++) {
-	joint *jt = ch->getJoint(j);
-	if (lockRevoluteJoints && jt->type == joint::REVOLUTE) {
-	  ch->setJointLock(j, 1);
-	}
+        joint *jt = ch->getJoint(j);
+        if (lockRevoluteJoints && jt->type == joint::REVOLUTE) {
+          ch->setJointLock(j, 1);
+        }
       }
     }
   }
@@ -107,11 +107,11 @@ int jointLocker::init(ptrList *Cfgs) {
 int initializeUserdemoEvalDB(void) {
   printf("Adding demo types.\n");
   fflush(stdout);
-  
+
   ADD_DB_TYPE(d2kComponent, jointLocker, NULL);
   ADD_DB_TYPE(d2kComponent, hexDemoStuff, NULL);
   return 1;
-} 
+}
 
 // dlsym reads symbols from a dynamic library, but we have to look up
 // the symbols as if they were C (not C++).  So, we use this macro to

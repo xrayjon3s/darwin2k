@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -41,7 +41,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <ctrlLocal.h> 
+#include <ctrlLocal.h>
 #pragma hdrstop
 #include <path.h>
 #include <svd.h>
@@ -74,7 +74,7 @@ sriController::sriController(void) {
   lastVelCmd = NULL;
   lastPos = NULL;
   lastQ = NULL;
-  
+
   cfg = NULL;
 
   jtCtrl = NULL;
@@ -84,10 +84,10 @@ sriController::sriController(void) {
 sriController::~sriController(void) {
   if (dirP) delete dirP;
 
-  if (lastCompletion) delete [] lastCompletion;
-  if (lastVelCmd) delete [] lastVelCmd;
-  if (lastPos) delete [] lastPos;
-  if (lastQ) delete [] lastQ;
+  if (lastCompletion) delete[] lastCompletion;
+  if (lastVelCmd) delete[] lastVelCmd;
+  if (lastPos) delete[] lastPos;
+  if (lastQ) delete[] lastQ;
 }
 
 int sriController::init(ptrList *Cfgs) {
@@ -101,23 +101,23 @@ int sriController::init(ptrList *Cfgs) {
   resizeVector(velCmd, cfg->vel.size());
   resizeVector(cost, cfg->vel.size());
   resizeVector(maxVel, cfg->vel.size());
-  
+
   if (lastNumEndPts != cfg->numEndPoints()) {
     if (lastNumEndPts > 0) {
       // need to delete existing arrays
-      delete [] lastCompletion; 
-      delete [] lastVelCmd;
-      delete [] lastPos;
-      delete [] lastQ;
+      delete[] lastCompletion;
+      delete[] lastVelCmd;
+      delete[] lastPos;
+      delete[] lastQ;
     }
     lastNumEndPts = cfg->numEndPoints();
-    lastCompletion = new double[lastNumEndPts]; 
+    lastCompletion = new double[lastNumEndPts];
     lastVelCmd = new vector[lastNumEndPts];
     lastPos = new triple[lastNumEndPts];
     lastQ = new quaternion[lastNumEndPts];
 
     for (i = 0; i < lastNumEndPts; i++) {
-      lastCompletion[i] = 0; 
+      lastCompletion[i] = 0;
       lastPos[i] = 0;
       lastQ[i] = 0;
     }
@@ -131,7 +131,7 @@ int sriController::init(ptrList *Cfgs) {
 
   return retval;
 }
-  
+
 int sriController::readParams(paramParser *parser) {
   parser->QGET_DOUBLE(mu);
   parser->QGET_DOUBLE(lambda0);
@@ -150,8 +150,8 @@ int sriController::madeProgress(double currentTime) {
   int i, j;
   endPointRec *endPt;
   vector gv(6);
-  int _madeProgress = 0; 
- 
+  int _madeProgress = 0;
+
   reachedFirst = 1;
 
   if (lastTime >= 0) {
@@ -159,40 +159,40 @@ int sriController::madeProgress(double currentTime) {
     // see if any tools have reached the next target point in their paths
     //
     for (i = 0; i < cfg->numEndPoints(); i++) {
-      // get relevant data	 
+      // get relevant data
       endPt = cfg->getEndPoint(i);
       genericPath *p = (genericPath *)(endPt->userData);
       if (!p) continue;
 
       if (p->completion() != lastCompletion[i]) {
-	_madeProgress = 1;
-	break;
-      } 
+        _madeProgress = 1;
+        break;
+      }
 
       //
       // compute velocity towards target point for each tool
-      //	
+      //
       double cmdVel = abs(lastVelCmd[i]);
       triple vel = (endPt->xworld - lastPos[i]) / (currentTime - lastTime);
-      triple omega = computeOmega(lastQ[i], endPt->qworld, 
-				  currentTime - lastTime);
+      triple omega =
+          computeOmega(lastQ[i], endPt->qworld, currentTime - lastTime);
       lastPos[i] = endPt->xworld;
       lastQ[i] = endPt->qworld;
       for (j = 0; j < 3; j++) {
-	gv(j) = vel(j);
-	gv(j+3) = omega(j);
+        gv(j) = vel(j);
+        gv(j + 3) = omega(j);
       }
-      
+
       double dot = 0;
-       
+
       if (abs(gv) > minRate) {
-	dot = fabs(gv * lastVelCmd[i])/(abs(gv)*cmdVel);
+        dot = fabs(gv * lastVelCmd[i]) / (abs(gv) * cmdVel);
       }
 
       if (dot > 0.1 || cmdVel < 1e-2) {
-	_madeProgress = 1;
-	break;
-      } 
+        _madeProgress = 1;
+        break;
+      }
 #if 0
       else {
 	logPrintf("sriController::madeProgress(): dot: %g  cmdVel: %g\n",  
@@ -200,24 +200,24 @@ int sriController::madeProgress(double currentTime) {
       }
 #endif
     }
-  } 
+  }
 
   if (mode == FIND_MECH_POSE) {
     for (i = 0; i < cfg->numEndPoints(); i++) {
-      // get relevant data	 
+      // get relevant data
       endPt = cfg->getEndPoint(i);
       genericPath *p = (genericPath *)(endPt->userData);
 
       if (!p->reachedStart) {
-	reachedFirst = 0;
+        reachedFirst = 0;
       }
     }
   }
 
   for (i = 0; i < cfg->numEndPoints(); i++) {
     endPt = cfg->getEndPoint(i);
-    if (endPt->userData) lastCompletion[i] = 
-			   ((genericPath *)(endPt->userData))->completion();
+    if (endPt->userData)
+      lastCompletion[i] = ((genericPath *)(endPt->userData))->completion();
   }
 
   lastTime = currentTime;
@@ -238,8 +238,7 @@ int sriController::simInit(d2kSimulator *Sim) {
     jtCtrl = (jointController *)sim->getComponentByLabel(jointControllerName);
     if (!jtCtrl) {
       logError("sriController::simInit");
-      logPrintf("  couldn't find simComponent named %s\n",
-		jointControllerName);
+      logPrintf("  couldn't find simComponent named %s\n", jointControllerName);
       return 0;
     }
   }
@@ -249,10 +248,10 @@ int sriController::simInit(d2kSimulator *Sim) {
 
 int sriController::setVariables(const ptrList *taskParams) {
   int retval = controller::setVariables(taskParams);
-  
+
   for (int i = 0; i < taskParams->n; i++) {
-    const taskParamRecord *taskParam = 
-      (const taskParamRecord *)(taskParams->list[i]);
+    const taskParamRecord *taskParam =
+        (const taskParamRecord *)(taskParams->list[i]);
     const param *p = taskParam->p;
     const char *varname = taskParam->varName;
 
@@ -275,27 +274,25 @@ int sriController::setVariables(const ptrList *taskParams) {
 void sriController::setMode(sriControllerMode m) {
   mode = m;
 
-  switch(mode) {
-  case FIND_BASE_POSE:
-    cfg->setMotionMode(configuration::BASE_ONLY);
-    if (cfg->base->isBase()) ((baseModule *)(cfg->base))->setFullMotion(1);
-    break;
-  case FIND_MECH_POSE:
-    cfg->setMotionMode(configuration::ALL);
-    if (cfg->base->isBase()) ((baseModule *)(cfg->base))->setFullMotion(1);
-    break;
-  case NORMAL:
-    cfg->setMotionMode(configuration::ALL);
-    if (cfg->base->isBase()) ((baseModule *)(cfg->base))->setFullMotion(0);
-    break;
+  switch (mode) {
+    case FIND_BASE_POSE:
+      cfg->setMotionMode(configuration::BASE_ONLY);
+      if (cfg->base->isBase()) ((baseModule *)(cfg->base))->setFullMotion(1);
+      break;
+    case FIND_MECH_POSE:
+      cfg->setMotionMode(configuration::ALL);
+      if (cfg->base->isBase()) ((baseModule *)(cfg->base))->setFullMotion(1);
+      break;
+    case NORMAL:
+      cfg->setMotionMode(configuration::ALL);
+      if (cfg->base->isBase()) ((baseModule *)(cfg->base))->setFullMotion(0);
+      break;
   }
   lastOmega = 1.0;
 }
 
-int sriController::computeTorqueCommand(double currentTime,
-					int &accComputed) {
+int sriController::computeTorqueCommand(double currentTime, int &accComputed) {
   int i;
-
 
   computeAccelerationCommand(currentTime);
   if (jtCtrl) {
@@ -307,14 +304,14 @@ int sriController::computeTorqueCommand(double currentTime,
       if (!jt) continue;
       singleJointController *sjc = jtCtrl->ctrl(jt);
       if (sjc->getMode() != singleJointController::VELOCITY) {
-	sjc->setVelocityCommand(velCmd(i));
+        sjc->setVelocityCommand(velCmd(i));
       } else {
-	jtCtrl->ctrl(jt)->v = velCmd(i);
+        jtCtrl->ctrl(jt)->v = velCmd(i);
       }
     }
   } else {
     mech->getDynamicEquations(NULL, NULL);
-    Tcmd = mech->M*accCmd + mech->V;
+    Tcmd = mech->M * accCmd + mech->V;
     accComputed = 1;
   }
 
@@ -337,7 +334,7 @@ int sriController::computeAccelerationCommand(double currentTime) {
 
   // compute jacobian, and joint commands from SRI/SVD
   cfg->computeJacobian();
-  dx = (*cfg->J)*cfg->vel;
+  dx = (*cfg->J) * cfg->vel;
 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("\n\nsriController::computeAccelerationCommand\n");
@@ -346,9 +343,9 @@ int sriController::computeAccelerationCommand(double currentTime) {
 
   // compute desired endpoint velocities
   for (j = 0; j < cfg->numEndPoints(); j++) {
-    // get relevant data 
+    // get relevant data
     endPt = cfg->getEndPoint(j);
- 
+
     if (endPt->userData) {
       FIXME();
       genericPath *mypath = (genericPath *)(endPt->userData);
@@ -358,21 +355,21 @@ int sriController::computeAccelerationCommand(double currentTime) {
 
       // compute endpoint motion for next pt on path
       for (k = 0; k < 3; k++) {
-	mypath->lastVel(k) = dx(offset+k);
-	mypath->lastOmega(k) = dx(offset+k+3);
+        mypath->lastVel(k) = dx(offset + k);
+        mypath->lastOmega(k) = dx(offset + k + 3);
       }
 
-      dxblock = mypath->computeVel(maxDt()); 
+      dxblock = mypath->computeVel(maxDt());
       lastVelCmd[j] = dxblock;
       // insert it into vector for whole mechanism
       for (k = 0; k < dxblock.size(); k++) {
-	dx(offset) = dxblock(k);
-	offset++;
+        dx(offset) = dxblock(k);
+        offset++;
       }
-      
+
       if (IS_OF_TYPE(mypath, path, 1)) {
-	if (((path *)mypath)->P) ignoringDirections = 1;
-      } 
+        if (((path *)mypath)->P) ignoringDirections = 1;
+      }
       numUsedEndpoints++;
     }
   }
@@ -385,19 +382,19 @@ int sriController::computeAccelerationCommand(double currentTime) {
   if (ignoringDirections) {
     if (!dirP) composeProjectionMatrix();
 
-    *cfg->J = (*dirP)*(*cfg->J);
-    dx = (*dirP)*dx;
+    *cfg->J = (*dirP) * (*cfg->J);
+    dx = (*dirP) * dx;
   }
-    
+
   velCmd = computeSRIJointDiffs(cfg->J, dx, lastOmega, mu, lambda0, singular,
-				hasNullspace, &nullSpace);
+                                hasNullspace, &nullSpace);
   if (verboseLevel >= SO_DEBUG) {
     PRINT_VECTOR(cfg->vel);
     PRINT_VECTOR(velCmd);
-    PRINT_VECTOR(*cfg->J*velCmd);
+    PRINT_VECTOR(*cfg->J * velCmd);
     PRINT_VECTOR(dx);
     logPrintf("lastOmega: %.4f mu:%.4f lambda0: %.4f singular: %d hasNS: %d\n",
-	      lastOmega, mu, lambda0, singular, hasNullspace);
+              lastOmega, mu, lambda0, singular, hasNullspace);
   }
 
   if (singular != 0) {
@@ -413,21 +410,21 @@ int sriController::computeAccelerationCommand(double currentTime) {
     if (limitGradient.size() != velCmd.size()) {
       limitGradient.resize(velCmd.size());
     }
-    
+
     cfg->computeLimitGradient(limitGradient);
-    
+
     // if mech is not near joint limits, don't bother w/ trying to avoid them
     if (abs(limitGradient) >= ignoreLimitThresh) {
       if (nullSpace.ncols() > 0) {
-	if (P.nrows() != nullSpace.nrows()) {
-	  P.resize(nullSpace.nrows(), nullSpace.nrows());
-	}
-	// was ns*inv(nsTns)*nsT
-	P = nullSpace*transpose(nullSpace);  
+        if (P.nrows() != nullSpace.nrows()) {
+          P.resize(nullSpace.nrows(), nullSpace.nrows());
+        }
+        // was ns*inv(nsTns)*nsT
+        P = nullSpace * transpose(nullSpace);
 
-	// take step in gradient direction, projected onto NS
-	velCmd -= gradientStepSize*P*limitGradient;
-      } 
+        // take step in gradient direction, projected onto NS
+        velCmd -= gradientStepSize * P * limitGradient;
+      }
     }
   }
 
@@ -439,16 +436,15 @@ int sriController::computeAccelerationCommand(double currentTime) {
   cfg->getCostVector(cost);
   cfg->getMaxVelocityVector(maxVel);
 
-
   // make sure max joint velocity is reasonable
   for (j = 0; j < velCmd.size(); j++) {
-    double jtVel = fabs(velCmd(j))/cost(j);
-    double mv = (mode == NORMAL ? maxVel(j) : 6.0); 
+    double jtVel = fabs(velCmd(j)) / cost(j);
+    double mv = (mode == NORMAL ? maxVel(j) : 6.0);
     if (jtVel > mv) {
-      double tempScale = maxVel(j)/jtVel;
+      double tempScale = maxVel(j) / jtVel;
       if (tempScale < scale) scale = tempScale;
     }
-  }  
+  }
 
   velCmd *= scale;
 
@@ -462,48 +458,46 @@ int sriController::computeAccelerationCommand(double currentTime) {
   return 1;
 }
 
-double breakTime = 1e6; 
+double breakTime = 1e6;
 
 void sriController::composeProjectionMatrix() {
   int i, j, k;
   int offset;
   endPointRec *endPt;
-  int size = 6*cfg->numEndPoints();
+  int size = 6 * cfg->numEndPoints();
 
   if (!dirP) {
     dirP = new matrix(size, size);
   }
 
-  bzero(dirP->elem(), size*size*sizeof(double));
+  bzero(dirP->elem(), size * size * sizeof(double));
 
   offset = 0;
 
   for (i = 0; i < cfg->numEndPoints(); i++) {
     endPt = cfg->getEndPoint(i);
-    path *p = (path *)(endPt->userData); 
+    path *p = (path *)(endPt->userData);
 
     FIXME();
 
     if (p && IS_OF_TYPE(p, path, 1) && p->P) {
-
       // copy matrix from path
 
       for (j = 0; j < 6; j++) {
-	for (k = 0; k < 6; k++) {
-	  (*dirP)(offset+j, offset+k) = (*p->P)(j, k);
-	}
+        for (k = 0; k < 6; k++) {
+          (*dirP)(offset + j, offset + k) = (*p->P)(j, k);
+        }
       }
     } else {
-
       // no projection matrix, or no path, so just use identity matrix
 
       for (j = 0; j < 6; j++) {
-	for (k = 0; k < 6; k++) {
-	  (*dirP)(offset+j, offset+k) = (j == k) ? 1 : 0;
-	}
+        for (k = 0; k < 6; k++) {
+          (*dirP)(offset + j, offset + k) = (j == k) ? 1 : 0;
+        }
       }
     }
-    
+
     offset += 6;
   }
 

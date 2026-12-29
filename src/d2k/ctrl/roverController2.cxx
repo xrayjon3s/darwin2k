@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -59,8 +59,8 @@ DEFINE_CLASS_ID(roverController2);
 DEFINE_CLASS_ID(roverSequencer);
 
 roverController2::roverController2(void) {
-  angleToDist = 0.2015/2;     // wheel radius
-  distToAngle = 1.0/angleToDist; 
+  angleToDist = 0.2015 / 2;  // wheel radius
+  distToAngle = 1.0 / angleToDist;
 
   steeringJts = NULL;
   driveJts = NULL;
@@ -87,10 +87,10 @@ roverController2::roverController2(void) {
   steeringKvt = 2.828;
   steeringKvi = 2;
 
-  steeringThresh = 2.0*M_PI/180.0;
+  steeringThresh = 2.0 * M_PI / 180.0;
   steeringMaxAcc = M_PI;
 
-  steeringVel = M_PI/3;
+  steeringVel = M_PI / 3;
 
   driveKp = 4;
   driveKv = 4;
@@ -100,19 +100,19 @@ roverController2::roverController2(void) {
   driveKvt = 2.828;
   driveKvi = 0.2;
 
-  driveThresh = 5.0*M_PI/180.0;
-  driveMaxAcc = 2*M_PI;
+  driveThresh = 5.0 * M_PI / 180.0;
+  driveMaxAcc = 2 * M_PI;
   _maxDt = 0.003;
 }
 
 int roverController2::findJoints(void) {
   int i, whichWheel;
 
-  triple basex = cfg->mech->root->r*triple(1, 0, 0);
-  triple basey = cfg->mech->root->r*triple(0, 1, 0);
+  triple basex = cfg->mech->root->r * triple(1, 0, 0);
+  triple basey = cfg->mech->root->r * triple(0, 1, 0);
 
   wheels.clear();
-  
+
   for (i = 0; i < cfg->numModules(); i++) {
     module *m = cfg->getModule(i);
     if (IS_OF_TYPE(m, wheelModule, 1)) {
@@ -124,29 +124,29 @@ int roverController2::findJoints(void) {
   driveJts = new joint *[wheels.n];
   steeringCtrl = new singleJointController *[wheels.n];
   driveCtrl = new singleJointController *[wheels.n];
-  steerAngle = new double [wheels.n];
-  steerVel = new double [wheels.n];
-  driveVel = new double [wheels.n];
-  driveDist = new double [wheels.n];
-  driveSign = new double [wheels.n];
-  steeringSign = new double [wheels.n];
-  inPlaceAngle = new double [wheels.n];
-  inPlaceSign = new double [wheels.n];
-  jdisp = new triple [wheels.n];
+  steerAngle = new double[wheels.n];
+  steerVel = new double[wheels.n];
+  driveVel = new double[wheels.n];
+  driveDist = new double[wheels.n];
+  driveSign = new double[wheels.n];
+  steeringSign = new double[wheels.n];
+  inPlaceAngle = new double[wheels.n];
+  inPlaceSign = new double[wheels.n];
+  jdisp = new triple[wheels.n];
 
-  bzero(steeringJts, wheels.n*sizeof(joint *));
-  bzero(driveJts, wheels.n*sizeof(joint *));
-  bzero(steeringCtrl, wheels.n*sizeof(singleJointController *));
-  bzero(driveCtrl, wheels.n*sizeof(singleJointController *));
-  bzero(steerAngle, wheels.n*sizeof(double));
-  bzero(steerVel, wheels.n*sizeof(double));
-  bzero(driveVel, wheels.n*sizeof(double));
-  bzero(driveDist, wheels.n*sizeof(double));
-  bzero(driveSign, wheels.n*sizeof(double));
-  bzero(steeringSign, wheels.n*sizeof(double));
-  bzero(inPlaceAngle, wheels.n*sizeof(double));
-  bzero(inPlaceSign, wheels.n*sizeof(double));
-  bzero(jdisp, wheels.n*sizeof(triple));
+  bzero(steeringJts, wheels.n * sizeof(joint *));
+  bzero(driveJts, wheels.n * sizeof(joint *));
+  bzero(steeringCtrl, wheels.n * sizeof(singleJointController *));
+  bzero(driveCtrl, wheels.n * sizeof(singleJointController *));
+  bzero(steerAngle, wheels.n * sizeof(double));
+  bzero(steerVel, wheels.n * sizeof(double));
+  bzero(driveVel, wheels.n * sizeof(double));
+  bzero(driveDist, wheels.n * sizeof(double));
+  bzero(driveSign, wheels.n * sizeof(double));
+  bzero(steeringSign, wheels.n * sizeof(double));
+  bzero(inPlaceAngle, wheels.n * sizeof(double));
+  bzero(inPlaceSign, wheels.n * sizeof(double));
+  bzero(jdisp, wheels.n * sizeof(triple));
 
   for (i = 0; i < wheels.n; i++) {
     wheelModule *wheel = getWheel(i);
@@ -154,11 +154,11 @@ int roverController2::findJoints(void) {
     if (driveJts[i]) {
       steeringJts[i] = driveJts[i]->l0->parentJoint;
       if (fabs(steeringJts[i]->axis[0](2)) < 0.7071) {
-	steeringJts[i] = NULL;
+        steeringJts[i] = NULL;
       }
     }
   }
-  
+
   return 1;
 }
 
@@ -173,7 +173,7 @@ int roverController2::init(ptrList *Cfgs) {
     }
     return 0;
   }
-  
+
   if (!findJoints()) {
     if (verboseLevel >= SO_ERRORS) {
       logError("roverController2::init");
@@ -189,7 +189,7 @@ int roverController2::init(ptrList *Cfgs) {
   for (i = 0; i < wheels.n; i++) {
     if (i == 0) {
       angleToDist = getWheel(i)->radius;
-      distToAngle = 1.0/angleToDist;
+      distToAngle = 1.0 / angleToDist;
     }
     if (steeringJts[i]) steeringCtrl[i] = ctrl(steeringJts[i]);
     if (driveJts[i]) driveCtrl[i] = ctrl(driveJts[i]);
@@ -205,7 +205,7 @@ int roverController2::init(ptrList *Cfgs) {
 
       steeringCtrl[i]->thresh = steeringThresh;
       steeringCtrl[i]->maxAcc = steeringMaxAcc;
-    } 
+    }
 
     if (driveCtrl[i]) {
       driveCtrl[i]->kp = driveKp;
@@ -218,13 +218,12 @@ int roverController2::init(ptrList *Cfgs) {
 
       driveCtrl[i]->thresh = driveThresh;
       driveCtrl[i]->maxAcc = driveMaxAcc;
-
-    } 
+    }
   }
 
   // figure out some kinematic stuff
-  triple basex = cfg->mech->root->r*triple(1, 0, 0);
-  triple basey = cfg->mech->root->r*triple(0, 1, 0);
+  triple basex = cfg->mech->root->r * triple(1, 0, 0);
+  triple basey = cfg->mech->root->r * triple(0, 1, 0);
   triple z(0, 0, 1);
 
   if (verboseLevel >= SO_DEBUG) {
@@ -242,42 +241,46 @@ int roverController2::init(ptrList *Cfgs) {
 
     if (steeringJts[i]) {
       disp = steeringJts[i]->origin - cfg->mech->root->T(origin);
-      jdisp[i](0) = disp*basex;
-      jdisp[i](1) = disp*basey;
+      jdisp[i](0) = disp * basex;
+      jdisp[i](1) = disp * basey;
       jdisp[i](2) = 0;
 
-      steeringSign[i] = steeringJts[i]->axis[0]*z > 0 ? 1 : -1;
+      steeringSign[i] = steeringJts[i]->axis[0] * z > 0 ? 1 : -1;
 
       angle = atan2(jdisp[i](1), jdisp[i](0));
-      if (angle > M_PI/2) angle -= M_PI;
-      else if (angle < -M_PI/2) angle += M_PI;
+      if (angle > M_PI / 2)
+        angle -= M_PI;
+      else if (angle < -M_PI / 2)
+        angle += M_PI;
 
-      inPlaceAngle[i] = angle*steeringSign[i];
+      inPlaceAngle[i] = angle * steeringSign[i];
     } else {
       inPlaceAngle[i] = 0;
     }
 
     // recompute jdisp[i] for drive joint
     disp = getWheel(i)->center() - cfg->mech->root->T(origin);
-    jdisp[i](0) = disp*basex;
-    jdisp[i](1) = disp*basey;
+    jdisp[i](0) = disp * basex;
+    jdisp[i](1) = disp * basey;
     jdisp[i](2) = 0;
 
     // compute driveSign
     triple wheelDriveDir = getWheel(i)->axis();
-    if (wheelDriveDir * basex < 0) driveSign[i] = 1;
-    else driveSign[i] = -1;
+    if (wheelDriveDir * basex < 0)
+      driveSign[i] = 1;
+    else
+      driveSign[i] = -1;
 
     // compute signs for in-place drive commands
     triple inPlaceAxis;
-    inPlaceAxis(0) = getWheel(i)->axis()*basex;
-    inPlaceAxis(1) = getWheel(i)->axis()*basey;
+    inPlaceAxis(0) = getWheel(i)->axis() * basex;
+    inPlaceAxis(1) = getWheel(i)->axis() * basey;
     inPlaceAxis(2) = 0;
 
-    quaternion Q(cos(angle/2), triple(0, 0, sin(angle/2)));
+    quaternion Q(cos(angle / 2), triple(0, 0, sin(angle / 2)));
     PRINT_TRIPLE(inPlaceAxis);
-    
-    inPlaceAxis = Q*inPlaceAxis*~Q;
+
+    inPlaceAxis = Q * inPlaceAxis * ~Q;
 
     if (jdisp[i] * inPlaceAxis > 0) {
       inPlaceSign[i] = 1;
@@ -286,51 +289,48 @@ int roverController2::init(ptrList *Cfgs) {
     }
 
     if (steeringJts[i]) {
-      triple v = getWheel(i)->center() - 
-	steeringJts[i]->origin;
+      triple v = getWheel(i)->center() - steeringJts[i]->origin;
       v(2) = 0;
       turningAngleToDist = abs(v);
       v = steeringJts[i]->origin - cfg->mech->root->T(origin);
       v(2) = 0;
       turningAngleToDist += abs(v);
     } else {
-      turningAngleToDist = abs(getWheel(i)->center() - 
-			       cfg->mech->root->T(origin));
+      turningAngleToDist =
+          abs(getWheel(i)->center() - cfg->mech->root->T(origin));
     }
 
     if (verboseLevel >= SO_INFO) {
       PRINT_TRIPLE(steeringJts[i]->axis[0]);
       PRINT_TRIPLE(wheelDriveDir);
       PRINT_TRIPLE(jdisp[i]);
-      printf("  angle: %.1f\n", inPlaceAngle[i]*180/M_PI);
+      printf("  angle: %.1f\n", inPlaceAngle[i] * 180 / M_PI);
       printf("  turningAngleToDist: %.3f\n", turningAngleToDist);
       PRINT_TRIPLE(inPlaceAxis);
       logPrintf("driveSign[%d] = %.0f\n", i, driveSign[i]);
-    
     }
-
   }
 
   return retval;
 }
 
 int roverController2::cleanup(void) {
-  if (steeringJts) delete [] steeringJts;
-  if (driveJts) delete [] driveJts;
+  if (steeringJts) delete[] steeringJts;
+  if (driveJts) delete[] driveJts;
 
-  if (steeringCtrl) delete [] steeringCtrl;
-  if (driveCtrl) delete [] driveCtrl;
+  if (steeringCtrl) delete[] steeringCtrl;
+  if (driveCtrl) delete[] driveCtrl;
 
   // kinematic info
-  if (steerAngle) delete [] steerAngle;
-  if (steerVel) delete [] steerVel;
-  if (driveVel) delete [] driveVel;
-  if (driveDist) delete [] driveDist;
+  if (steerAngle) delete[] steerAngle;
+  if (steerVel) delete[] steerVel;
+  if (driveVel) delete[] driveVel;
+  if (driveDist) delete[] driveDist;
 
-  if (driveSign) delete [] driveSign;
-  if (inPlaceAngle) delete [] inPlaceAngle;
-  if (inPlaceSign) delete [] inPlaceSign;
-  if (jdisp) delete [] jdisp;
+  if (driveSign) delete[] driveSign;
+  if (inPlaceAngle) delete[] inPlaceAngle;
+  if (inPlaceSign) delete[] inPlaceSign;
+  if (jdisp) delete[] jdisp;
 
   steeringJts = NULL;
   driveJts = NULL;
@@ -369,9 +369,8 @@ int roverController2::readParams(paramParser *p) {
   p->QGET_DOUBLE(steeringKvt);
   p->QGET_DOUBLE(steeringKvi);
 
-  if (p->QGET_DOUBLE(steeringThresh)) steeringThresh *= M_PI/180;
-  if (p->QGET_DOUBLE(steeringMaxAcc)) steeringMaxAcc *= M_PI/180;
-
+  if (p->QGET_DOUBLE(steeringThresh)) steeringThresh *= M_PI / 180;
+  if (p->QGET_DOUBLE(steeringMaxAcc)) steeringMaxAcc *= M_PI / 180;
 
   p->QGET_DOUBLE(driveKp);
   p->QGET_DOUBLE(driveKv);
@@ -389,10 +388,10 @@ int roverController2::readParams(paramParser *p) {
 
 int roverController2::setVariables(const ptrList *taskParams) {
   int retval = jointController::setVariables(taskParams);
-  
+
   for (int i = 0; i < taskParams->n; i++) {
-    const taskParamRecord *taskParam = 
-      (const taskParamRecord *)(taskParams->list[i]);
+    const taskParamRecord *taskParam =
+        (const taskParamRecord *)(taskParams->list[i]);
     const param *p = taskParam->p;
     const char *varname = taskParam->varName;
 
@@ -449,7 +448,6 @@ int roverController2::setVariables(const ptrList *taskParams) {
   return retval;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // int roverController2::abort(void)
@@ -468,7 +466,6 @@ int roverController2::abort(void) {
   }
   return 1;
 }
-
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -490,8 +487,8 @@ int roverController2::drive(double distance, double vel) {
   }
 
   for (i = 0; i < wheels.n; i++) {
-    driveVel[i] = copysign(fabs(vel)*distToAngle, distance)*driveSign[i];
-    driveDist[i] = distance*distToAngle*driveSign[i];
+    driveVel[i] = copysign(fabs(vel) * distToAngle, distance) * driveSign[i];
+    driveDist[i] = distance * distToAngle * driveSign[i];
     if (steeringCtrl[i]) {
       steeringCtrl[i]->followTrajectory(0, steeringVel, 2.0);
     }
@@ -515,7 +512,7 @@ int roverController2::crab(double angle, double distance, double vel) {
 
   cmdDriveDist = distance;
   cmdDriveVel = vel;
-  cmdDriveAngle = angle*M_PI/180.0;
+  cmdDriveAngle = angle * M_PI / 180.0;
   cmd = CRAB;
   cmdStatus = CTRL_ACTIVE;
   cmdState = 0;
@@ -525,15 +522,15 @@ int roverController2::crab(double angle, double distance, double vel) {
   }
 
   for (i = 0; i < wheels.n; i++) {
-    driveVel[i] = vel*distToAngle*driveSign[i];
-    driveDist[i] = distance*distToAngle*driveSign[i];
+    driveVel[i] = vel * distToAngle * driveSign[i];
+    driveDist[i] = distance * distToAngle * driveSign[i];
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("  wheel %d:  driveDist = %.3f  driveVel = %.3f\n",
-		driveDist[i], driveVel[i]);
+                driveDist[i], driveVel[i]);
     }
     if (steeringCtrl[i]) {
-      steeringCtrl[i]->followTrajectory(cmdDriveAngle*steeringSign[i], 
-					steeringVel, 2.0);
+      steeringCtrl[i]->followTrajectory(cmdDriveAngle * steeringSign[i],
+                                        steeringVel, 2.0);
     }
     if (driveCtrl[i]) {
       driveCtrl[i]->holdPosition();
@@ -569,24 +566,24 @@ int roverController2::ackermann(double radius, double distance, double vel) {
     disp(0) += radius;
     double angle = atan2(disp(1), disp(0));
 
-    if (angle > M_PI/2) {
+    if (angle > M_PI / 2) {
       angle -= M_PI;
       swapped = -1;
-    } else if (angle < -M_PI/2) {
+    } else if (angle < -M_PI / 2) {
       angle += M_PI;
       swapped = -1;
     }
 
     if (steeringCtrl[i]) {
-      steeringCtrl[i]->followTrajectory(angle*steeringSign[i], 
-					steeringVel, 2.0);
+      steeringCtrl[i]->followTrajectory(angle * steeringSign[i], steeringVel,
+                                        2.0);
     }
 
-    double groundVel = vel*abs(disp)/fabs(radius);
+    double groundVel = vel * abs(disp) / fabs(radius);
 
-    driveVel[i] = copysign(groundVel*distToAngle, driveSign[i]);
-    driveDist[i] = copysign(distance*distToAngle*abs(disp)/fabs(radius),
-			    driveSign[i]*swapped);
+    driveVel[i] = copysign(groundVel * distToAngle, driveSign[i]);
+    driveDist[i] = copysign(distance * distToAngle * abs(disp) / fabs(radius),
+                            driveSign[i] * swapped);
     if (driveCtrl[i]) {
       driveCtrl[i]->holdPosition();
     }
@@ -614,7 +611,7 @@ int roverController2::turnInPlace(double heading, double vel) {
     logPrintf("turnInPlace(%.3f, %.3f)\n", heading, vel);
   }
 
-  heading *= M_PI/180.0;
+  heading *= M_PI / 180.0;
 
   cmdDriveVel = vel;
   cmdDriveAngle = heading;
@@ -626,8 +623,8 @@ int roverController2::turnInPlace(double heading, double vel) {
     if (steeringCtrl[i]) {
       steeringCtrl[i]->followTrajectory(inPlaceAngle[i], steeringVel, 2.0);
     }
-    driveVel[i] = copysign(vel*distToAngle, heading)*inPlaceSign[i];
-    driveDist[i] = heading*turningAngleToDist*distToAngle*inPlaceSign[i];
+    driveVel[i] = copysign(vel * distToAngle, heading) * inPlaceSign[i];
+    driveDist[i] = heading * turningAngleToDist * distToAngle * inPlaceSign[i];
     if (driveCtrl[i]) {
       driveCtrl[i]->holdPosition();
     }
@@ -657,51 +654,49 @@ int roverController2::rotateAboutPoint(double cx, double cy, double vel) {
   return 1;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // int roverController2::computeTorqueCommand()
 //
 //////////////////////////////////////////////////////////////////////
 int roverController2::computeTorqueCommand(double CurrentTime,
-					int &computedAcc) {
+                                           int &computedAcc) {
   int retval = 1;
   double temp = currentTime;
   currentTime = CurrentTime;
 
   if (verboseLevel >= SO_DEBUG) {
-    logPrintf("roverController2: cmd = %d  cmdStatus = %d\n",
-	      cmd, cmdStatus);
+    logPrintf("roverController2: cmd = %d  cmdStatus = %d\n", cmd, cmdStatus);
   }
 
-  switch(cmd) {
-  case HOLD:
-    cmdStatus = CTRL_DONE;
-    break;
+  switch (cmd) {
+    case HOLD:
+      cmdStatus = CTRL_DONE;
+      break;
 
-  case TURN_IN_PLACE:
-    cmdStatus = doDrive();
-    break;
+    case TURN_IN_PLACE:
+      cmdStatus = doDrive();
+      break;
 
-  case DRIVE:
-    cmdStatus = doDrive();
-    break;
+    case DRIVE:
+      cmdStatus = doDrive();
+      break;
 
-  case CRAB:
-    cmdStatus = doDrive();
-    break;
+    case CRAB:
+      cmdStatus = doDrive();
+      break;
 
-  case ACKERMANN:
-    cmdStatus = doDrive();
-    break;
+    case ACKERMANN:
+      cmdStatus = doDrive();
+      break;
 
-  case ROTATE_ABOUT_POINT:
-    cmdStatus = doRotateAboutPoint();
-    break;
+    case ROTATE_ABOUT_POINT:
+      cmdStatus = doRotateAboutPoint();
+      break;
   }
 
   if (cmdStatus == CTRL_DONE && cmd != HOLD) {
-    // finished command	
+    // finished command
     if (verboseLevel >= SO_INFO) {
       logPrintf("roverController2: finished command\n");
     }
@@ -725,47 +720,45 @@ void roverController2::getBodyVelocity(triple &vel, triple &omega) {
   triple baseY = cfg->mech->root->Tdir(triple(0, 1, 0));
   triple baseZ = cfg->mech->root->Tdir(triple(0, 0, 1));
 
-  vel = omega = 0;   // zero by default
+  vel = omega = 0;  // zero by default
 
-  switch(cmd) {
-  case HOLD:
-    return;
+  switch (cmd) {
+    case HOLD:
+      return;
 
-  case DRIVE:
-    if (cmdState < 2) return;
-    vel = baseX*cmdDriveVel;
-    omega = 0;
-    return;
-    
-  case TURN_IN_PLACE:
-    if (cmdState < 2) return;
-    vel = 0;
-    omega = baseZ*copysign(cmdDriveVel*turningAngleToDist, -cmdDriveAngle);
-    return;
+    case DRIVE:
+      if (cmdState < 2) return;
+      vel = baseX * cmdDriveVel;
+      omega = 0;
+      return;
 
-  case CRAB:
-    if (cmdState < 2) return;
-    vel = cmdDriveVel*(baseX*cos(-cmdDriveAngle) + baseY*sin(-cmdDriveAngle));
-    omega = 0;
-    return;
+    case TURN_IN_PLACE:
+      if (cmdState < 2) return;
+      vel = 0;
+      omega =
+          baseZ * copysign(cmdDriveVel * turningAngleToDist, -cmdDriveAngle);
+      return;
 
-  case ACKERMANN:
-    // FINISH
-    return;
+    case CRAB:
+      if (cmdState < 2) return;
+      vel = cmdDriveVel *
+            (baseX * cos(-cmdDriveAngle) + baseY * sin(-cmdDriveAngle));
+      omega = 0;
+      return;
 
+    case ACKERMANN:
+      // FINISH
+      return;
   }
 }
 
-
-
 //////////////////////////////////////////////////////////////////////
 // private methods
 //////////////////////////////////////////////////////////////////////
 
-
 //////////////////////////////////////////////////////////////////////
 //
-// d2kCtrlStatus roverController2::waitForSteering(void) 
+// d2kCtrlStatus roverController2::waitForSteering(void)
 //
 //////////////////////////////////////////////////////////////////////
 d2kCtrlStatus roverController2::waitForSteering(void) {
@@ -775,24 +768,23 @@ d2kCtrlStatus roverController2::waitForSteering(void) {
   for (i = 0; i < wheels.n; i++) {
     if (steeringCtrl[i]) {
       if (steeringCtrl[i]->status < myStatus) {
-	myStatus = steeringCtrl[i]->status;
+        myStatus = steeringCtrl[i]->status;
       }
-      
     }
   }
 
   /*
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("waiting for steering: %d %d %d %d\n",
-	      steeringCtrl[0]->status,
-	      steeringCtrl[1]->status,
-	      steeringCtrl[2]->status,
-	      steeringCtrl[3]->status);
+              steeringCtrl[0]->status,
+              steeringCtrl[1]->status,
+              steeringCtrl[2]->status,
+              steeringCtrl[3]->status);
     logPrintf("  %.3f %.3f %.3f %.3f\n",
-	      steeringJts[0]->pos(0), 
-	      steeringJts[1]->pos(0), 
-	      steeringJts[2]->pos(0), 
-	      steeringJts[3]->pos(0)); 
+              steeringJts[0]->pos(0),
+              steeringJts[1]->pos(0),
+              steeringJts[2]->pos(0),
+              steeringJts[3]->pos(0));
   }
   */
 
@@ -801,7 +793,7 @@ d2kCtrlStatus roverController2::waitForSteering(void) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// d2kCtrlStatus roverController2::waitForAccel(void) 
+// d2kCtrlStatus roverController2::waitForAccel(void)
 //
 //////////////////////////////////////////////////////////////////////
 d2kCtrlStatus roverController2::waitForAccel(void) {
@@ -822,7 +814,7 @@ d2kCtrlStatus roverController2::waitForAccel(void) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// d2kCtrlStatus roverController2::waitForBraking(void) 
+// d2kCtrlStatus roverController2::waitForBraking(void)
 //
 //////////////////////////////////////////////////////////////////////
 d2kCtrlStatus roverController2::waitForBraking(void) {
@@ -833,9 +825,10 @@ d2kCtrlStatus roverController2::waitForBraking(void) {
     if (!driveCtrl[i]) continue;
     if (driveCtrl[i]->getMode() == singleJointController::ACCEL) {
       if (fabs(driveCtrl[i]->vfilt) <= driveThresh) {
-	// hold current position
-	driveCtrl[i]->holdPosition();
-      } else myStatus = CTRL_ACTIVE;
+        // hold current position
+        driveCtrl[i]->holdPosition();
+      } else
+        myStatus = CTRL_ACTIVE;
     }
   }
 
@@ -846,7 +839,7 @@ d2kCtrlStatus roverController2::waitForBraking(void) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// d2kCtrlStatus roverController2::waitForDrive(void) 
+// d2kCtrlStatus roverController2::waitForDrive(void)
 //
 //////////////////////////////////////////////////////////////////////
 d2kCtrlStatus roverController2::waitForDrive(void) {
@@ -861,14 +854,13 @@ d2kCtrlStatus roverController2::waitForDrive(void) {
     double distTravelled = driveJts[i]->pos(0) - driveCtrl[i]->startP;
 
     if (driveDist[i] > 0) {
-      thresh = sq(driveCtrl[i]->vfilt)/(2*driveCtrl[i]->acc);
+      thresh = sq(driveCtrl[i]->vfilt) / (2 * driveCtrl[i]->acc);
       if (driveCtrl[i]->vfilt < 0) thresh = 0;
 
       if (distTravelled < driveDist[i] - thresh) myStatus = CTRL_ACTIVE;
 
     } else {
-
-      thresh = fabs(sq(driveCtrl[i]->vfilt)/fabs(2*driveCtrl[i]->acc));
+      thresh = fabs(sq(driveCtrl[i]->vfilt) / fabs(2 * driveCtrl[i]->acc));
       if (driveCtrl[i]->vfilt > 0) thresh = 0;
 
       if (distTravelled > driveDist[i] + thresh) myStatus = CTRL_ACTIVE;
@@ -880,14 +872,12 @@ d2kCtrlStatus roverController2::waitForDrive(void) {
       printf("  driveDist[%d] = %.3f\n", i, driveDist[i]);
       printf("  thresh: %.3f\n", thresh);
     }
-
   }
-  
+
   if (myStatus != CTRL_DONE && currentTime > timeout) return CTRL_ERROR;
 
   return myStatus;
 }
-
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -897,168 +887,169 @@ d2kCtrlStatus roverController2::waitForDrive(void) {
 d2kCtrlStatus roverController2::doDrive(void) {
   int i;
 
-  switch(cmdState) {
+  switch (cmdState) {
+    case 0:
 
-  case 0:    
+      //////////////////////////////////////
+      // wait for steering command to finish
+      //////////////////////////////////////
 
-    //////////////////////////////////////
-    // wait for steering command to finish
-    //////////////////////////////////////
-
-    if (verboseLevel >= SO_DEBUG) {
-      logPrintf("*** roverController2: waiting for steering\n");
-    }
-
-    switch(waitForSteering()) {
-    case CTRL_ERROR:
-      cmdState = 3;
-      if (verboseLevel > SO_INFO) {
-	logPrintf("*** roverController2::doDrive(): timeout while steering\n");
+      if (verboseLevel >= SO_DEBUG) {
+        logPrintf("*** roverController2: waiting for steering\n");
       }
-      return CTRL_ERROR;
 
-    case CTRL_ACTIVE:
-      return CTRL_ACTIVE;
+      switch (waitForSteering()) {
+        case CTRL_ERROR:
+          cmdState = 3;
+          if (verboseLevel > SO_INFO) {
+            logPrintf(
+                "*** roverController2::doDrive(): timeout while steering\n");
+          }
+          return CTRL_ERROR;
 
-    case CTRL_DONE:
-      if (verboseLevel >= SO_INFO) {
-	logPrintf("*** roverController2::doDrive() - finished steering\n");
+        case CTRL_ACTIVE:
+          return CTRL_ACTIVE;
+
+        case CTRL_DONE:
+          if (verboseLevel >= SO_INFO) {
+            logPrintf("*** roverController2::doDrive() - finished steering\n");
+          }
+          cmdState = 1;
+          // fall through to case 1
       }
-      cmdState = 1;
       // fall through to case 1
-    }
-    // fall through to case 1
 
+    case 1:
 
-  case 1:
+      //////////////////////////////////////
+      // issue drive command
+      //////////////////////////////////////
 
-    //////////////////////////////////////
-    // issue drive command
-    //////////////////////////////////////
-
-    if (verboseLevel >= SO_DEBUG) {
-      logPrintf("*** roverController2: sending drive command\n");
-    }
-
-    timeout = 0;
-    for (i = 0; i < wheels.n; i++) {
-      if (steeringCtrl[i]) {
-	steeringCtrl[i]->holdPosition();
+      if (verboseLevel >= SO_DEBUG) {
+        logPrintf("*** roverController2: sending drive command\n");
       }
-      if (driveCtrl[i]) {
-	driveCtrl[i]->accelerateToVelocity(driveVel[i]);
-      }
-      double tempTimeout = fabs(driveDist[i]/driveVel[i]);
-      if (tempTimeout > timeout) timeout = tempTimeout;
-    }
-    timeout = currentTime + 2*timeout;
-    cmdState = 2;
-    // fall through to case 2
 
-  case 2:
-
-    //////////////////////////////////////
-    // wait for drive command to finish
-    //////////////////////////////////////
-
-    if (verboseLevel >= SO_DEBUG) {
-      logPrintf("*** roverController2: waiting for drive command\n");
-    }
-
-    switch(waitForDrive()) {
-    case CTRL_ERROR:
-      // timed out; just hold position
+      timeout = 0;
       for (i = 0; i < wheels.n; i++) {
-	if (driveCtrl[i]) driveCtrl[i]->holdPosition();
-	if (steeringCtrl[i]) steeringCtrl[i]->holdPosition();
+        if (steeringCtrl[i]) {
+          steeringCtrl[i]->holdPosition();
+        }
+        if (driveCtrl[i]) {
+          driveCtrl[i]->accelerateToVelocity(driveVel[i]);
+        }
+        double tempTimeout = fabs(driveDist[i] / driveVel[i]);
+        if (tempTimeout > timeout) timeout = tempTimeout;
       }
-      if (verboseLevel > SO_INFO) {
-	logPrintf("*** roverController2::doDrive(): timeout while driving\n");
+      timeout = currentTime + 2 * timeout;
+      cmdState = 2;
+      // fall through to case 2
+
+    case 2:
+
+      //////////////////////////////////////
+      // wait for drive command to finish
+      //////////////////////////////////////
+
+      if (verboseLevel >= SO_DEBUG) {
+        logPrintf("*** roverController2: waiting for drive command\n");
       }
-      cmdState = -1;
-      return CTRL_ERROR;
+
+      switch (waitForDrive()) {
+        case CTRL_ERROR:
+          // timed out; just hold position
+          for (i = 0; i < wheels.n; i++) {
+            if (driveCtrl[i]) driveCtrl[i]->holdPosition();
+            if (steeringCtrl[i]) steeringCtrl[i]->holdPosition();
+          }
+          if (verboseLevel > SO_INFO) {
+            logPrintf(
+                "*** roverController2::doDrive(): timeout while driving\n");
+          }
+          cmdState = -1;
+          return CTRL_ERROR;
+          break;
+
+        case CTRL_DONE:
+          if (verboseLevel >= SO_INFO) {
+            logPrintf("*** roverController2::doDrive() - decelerating\n");
+          }
+          cmdState = 3;
+
+          for (i = 0; i < wheels.n; i++) {
+            if (!driveCtrl[i]) continue;
+            driveCtrl[i]->accelerateToVelocity(0);
+            double tempTimeout =
+                fabs(driveCtrl[i]->vfilt) / driveCtrl[i]->maxAcc;
+            if (tempTimeout > timeout) timeout = tempTimeout;
+          }
+
+          timeout = currentTime + 2 * timeout;
+          return CTRL_ACTIVE;
+      }
       break;
 
-    case CTRL_DONE:
-      if (verboseLevel >= SO_INFO) {
-	logPrintf("*** roverController2::doDrive() - decelerating\n");
-      }
-      cmdState = 3;
+    case 3:
+      ////////////////////////////////////////
+      // wait for deceleration to finish
+      ////////////////////////////////////////
 
-      for (i = 0; i < wheels.n; i++) {
-	if (!driveCtrl[i]) continue;
-	driveCtrl[i]->accelerateToVelocity(0);
-	double tempTimeout = 
-	  fabs(driveCtrl[i]->vfilt)/driveCtrl[i]->maxAcc;
-	if (tempTimeout > timeout) timeout = tempTimeout;
+      if (verboseLevel >= SO_DEBUG) {
+        logPrintf("*** roverController2: waiting for braking\n");
       }
 
-      timeout = currentTime + 2*timeout;
-      return CTRL_ACTIVE;
-    }
-    break;
+      switch (waitForBraking()) {
+        case CTRL_ERROR:
+          cmdState = -1;
+          for (i = 0; i < wheels.n; i++) {
+            if (driveCtrl[i]) driveCtrl[i]->holdPosition();
+          }
+          if (verboseLevel > SO_INFO) {
+            logPrintf(
+                "*** roverController2::doDrive(): timeout while braking\n");
+          }
+          return CTRL_ERROR;
+          break;
 
-  case 3:
-    ////////////////////////////////////////
-    // wait for deceleration to finish
-    ////////////////////////////////////////
-
-    if (verboseLevel >= SO_DEBUG) {
-      logPrintf("*** roverController2: waiting for braking\n");
-    }
-
-    switch(waitForBraking()) {
-    case CTRL_ERROR:
-      cmdState = -1;
-      for (i = 0; i < wheels.n; i++) {
-	if (driveCtrl[i]) driveCtrl[i]->holdPosition();
+        case CTRL_DONE:
+          cmdState = 4;
+          for (i = 0; i < wheels.n; i++) {
+            if (driveCtrl[i]) driveCtrl[i]->holdPosition();
+          }
+          if (verboseLevel > SO_INFO) {
+            logPrintf("*** roverController2::doDrive(): finished driving\n");
+          }
+          return CTRL_DONE;
       }
-      if (verboseLevel > SO_INFO) {
-	logPrintf("*** roverController2::doDrive(): timeout while braking\n");
-      }
-      return CTRL_ERROR;
       break;
 
-    case CTRL_DONE:
-      cmdState = 4;
-      for (i = 0; i < wheels.n; i++) {
-	if (driveCtrl[i]) driveCtrl[i]->holdPosition();
+    case 4:
+      ////////////////////////////////////////
+      // done
+      ////////////////////////////////////////
+      if (verboseLevel >= SO_DEBUG) {
+        logPrintf("*** roverController2: doDrive() done with command\n");
       }
-      if (verboseLevel > SO_INFO) {
-	logPrintf("*** roverController2::doDrive(): finished driving\n");
-      }
+
       return CTRL_DONE;
-    }
-    break;
 
-  case 4:
-    ////////////////////////////////////////
-    // done
-    ////////////////////////////////////////
-    if (verboseLevel >= SO_DEBUG) {
-      logPrintf("*** roverController2: doDrive() done with command\n");
-    }
+    case -1:
+      ////////////////////////////////////////
+      // timeout;
+      ////////////////////////////////////////
+      if (verboseLevel >= SO_DEBUG) {
+        logPrintf("*** roverController2: doDrive() timed out\n");
+      }
 
-    return CTRL_DONE;
+      return CTRL_ERROR;
 
-  case -1:
-    ////////////////////////////////////////
-    // timeout;
-    ////////////////////////////////////////
-    if (verboseLevel >= SO_DEBUG) {
-      logPrintf("*** roverController2: doDrive() timed out\n");
-    }
+    default:
+      ////////////////////////////////////////
+      // shouldn't be here
+      ////////////////////////////////////////
+      logError("roverController2::doDrive");
+      logPrintf("  bad cmdState %d\n", cmdState);
 
-    return CTRL_ERROR;
-
-  default:
-    ////////////////////////////////////////
-    // shouldn't be here
-    ////////////////////////////////////////
-    logError("roverController2::doDrive");
-    logPrintf("  bad cmdState %d\n", cmdState);
-
-    return CTRL_ERROR;
+      return CTRL_ERROR;
   }
 
   return CTRL_ACTIVE;
@@ -1069,29 +1060,22 @@ d2kCtrlStatus roverController2::doDrive(void) {
 // commandStatus roverController2::doAckermann(void)
 //
 //////////////////////////////////////////////////////////////////////
-d2kCtrlStatus roverController2::doAckermann(void) {
-  return CTRL_ERROR;
-}
+d2kCtrlStatus roverController2::doAckermann(void) { return CTRL_ERROR; }
 
 //////////////////////////////////////////////////////////////////////
 //
 // commandStatus roverController2::doTurnInPlace(void)
 //
 //////////////////////////////////////////////////////////////////////
-d2kCtrlStatus roverController2::doTurnInPlace(void) {
-  return CTRL_ERROR;
-}
+d2kCtrlStatus roverController2::doTurnInPlace(void) { return CTRL_ERROR; }
 
 //////////////////////////////////////////////////////////////////////
 //
 // commandStatus roverController2::doRotateAboutPoint(void)
 //
 //////////////////////////////////////////////////////////////////////
-d2kCtrlStatus roverController2::doRotateAboutPoint(void) {
-  return CTRL_ERROR;
-}
+d2kCtrlStatus roverController2::doRotateAboutPoint(void) { return CTRL_ERROR; }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // roverSequencer
@@ -1107,7 +1091,7 @@ roverSequencer::~roverSequencer(void) {
   int i;
 
   for (i = 0; i < numCmds(); i++) {
-    delete [] getCmd(i);
+    delete[] getCmd(i);
   }
 }
 
@@ -1132,8 +1116,8 @@ int roverSequencer::readParams(paramParser *p) {
 
     if (fp) {
       while (fgets(sequence, 200, fp)) {
-	char *str = copyString(sequence);
-	cmds.addPtr(str);
+        char *str = copyString(sequence);
+        cmds.addPtr(str);
       }
       fclose(fp);
     } else {
@@ -1141,7 +1125,8 @@ int roverSequencer::readParams(paramParser *p) {
       logPrintf("couldn't open sequence file %s\n", sequenceFilename);
       return 0;
     }
-  } else return 0;
+  } else
+    return 0;
 
   return 1;
 }
@@ -1172,8 +1157,10 @@ d2kCtrlStatus roverSequencer::doCommand(int which) {
   int n;
   int error = 0;
   double args[MAX_ARGS];
-  if (which < 0) return CTRL_ERROR;
-  else if (which >= cmds.n) return CTRL_DONE;
+  if (which < 0)
+    return CTRL_ERROR;
+  else if (which >= cmds.n)
+    return CTRL_DONE;
 
   const char *seq = getCmd(which);
 
@@ -1182,36 +1169,39 @@ d2kCtrlStatus roverSequencer::doCommand(int which) {
   }
 
   if (!strncmp(seq, "crab", 4)) {
-
-    n = getArgs(seq, args); 
-    if (n == 3) ctrl->crab(args[0], args[1], args[2]);
-    else if (n == 2) ctrl->crab(args[0], args[1]);
+    n = getArgs(seq, args);
+    if (n == 3)
+      ctrl->crab(args[0], args[1], args[2]);
+    else if (n == 2)
+      ctrl->crab(args[0], args[1]);
 
   } else if (!strncmp(seq, "ackermann", 9)) {
+    n = getArgs(seq, args);
+    if (n == 3)
+      ctrl->ackermann(args[0], args[1], args[2]);
+    else if (n == 2)
+      ctrl->ackermann(args[0], args[1]);
+    else
+      error = 1;
 
-    n = getArgs(seq, args); 
-    if (n == 3) ctrl->ackermann(args[0], args[1], args[2]);
-    else if (n == 2) ctrl->ackermann(args[0], args[1]);
-    else error = 1;
-      
   } else if (!strncmp(seq, "turnInPlace", 11)) {
-
-    n = getArgs(seq, args); 
-    if (n == 2) ctrl->turnInPlace(args[0], args[1]);
-    else if (n == 1) ctrl->turnInPlace(args[0]);
+    n = getArgs(seq, args);
+    if (n == 2)
+      ctrl->turnInPlace(args[0], args[1]);
+    else if (n == 1)
+      ctrl->turnInPlace(args[0]);
 
   } else if (!strncmp(seq, "drive", 5)) {
-
-    n = getArgs(seq, args); 
-    if (n == 2) ctrl->drive(args[0], args[1]);
-    else if (n == 1) ctrl->drive(args[0]);
+    n = getArgs(seq, args);
+    if (n == 2)
+      ctrl->drive(args[0], args[1]);
+    else if (n == 1)
+      ctrl->drive(args[0]);
 
   } else if (!strncmp(seq, "hold", 4)) {
-
     ctrl->abort();
 
   } else {
-
     if (verboseLevel >= SO_WARNINGS) {
       logWarning("roverSequencer::doCommand");
       logPrintf("unknown sequence %s\n", seq);
@@ -1255,9 +1245,7 @@ int roverSequencer::init(ptrList *cfgs) {
   return 1;
 }
 
-int roverSequencer::cleanup(void) {
-  return d2kComponent::cleanup();
-}
+int roverSequencer::cleanup(void) { return d2kComponent::cleanup(); }
 
 int roverSequencer::simInit(d2kSimulator *sim) {
   if (controllerLabel) {
@@ -1269,7 +1257,7 @@ int roverSequencer::simInit(d2kSimulator *sim) {
     } else if (!IS_OF_TYPE(ctrl, roverController2, 1)) {
       logError("roverSequencer::simInit");
       logPrintf("  component %s is type %s, but should be roverController2\n",
-		controllerLabel, ctrl->className());
+                controllerLabel, ctrl->className());
       ctrl = NULL;
       return 0;
     }
@@ -1284,5 +1272,3 @@ int roverSequencer::simInit(d2kSimulator *sim) {
 
   return 1;
 }
-
-

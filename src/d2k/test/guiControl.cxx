@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -56,7 +56,7 @@ static void setNumChains(int n) {
   for (int i = 0; i < n; i++) {
     sprintf(str, "chain %d", i);
     strcat(printBuf, str);
-    if (i < n-1) strcat(printBuf, "|");
+    if (i < n - 1) strcat(printBuf, "|");
   }
   fl_clear_choice(theCfgGui->chainSelector);
   fl_addto_choice(theCfgGui->chainSelector, printBuf);
@@ -69,7 +69,7 @@ static void setNumJoints(int n) {
   for (int i = 0; i < n; i++) {
     sprintf(str, "joint %d", i);
     strcat(printBuf, str);
-    if (i < n-1) strcat(printBuf, "|");
+    if (i < n - 1) strcat(printBuf, "|");
   }
   fl_clear_choice(theCfgGui->jointSelector);
   fl_addto_choice(theCfgGui->jointSelector, printBuf);
@@ -101,8 +101,8 @@ static void updateJointInputText(void) {
 
 static void updateJointSlider(void) {
   if (!jt) return;
-  if (jt->limits[0]) fl_set_slider_bounds(theCfgGui->jointSlider,
-					  jt->min(0), jt->max(0));
+  if (jt->limits[0])
+    fl_set_slider_bounds(theCfgGui->jointSlider, jt->min(0), jt->max(0));
   else if (jt->type == joint::REVOLUTE) {
     fl_set_slider_bounds(theCfgGui->jointSlider, -M_PI, M_PI);
   }
@@ -110,7 +110,7 @@ static void updateJointSlider(void) {
 }
 
 void chainSelectorCB(FL_OBJECT *obj, long) {
-  int i = fl_get_choice(obj)-1;
+  int i = fl_get_choice(obj) - 1;
   if (i < cfg->chains->n) {
     chain = cfg->getChain(i);
     jt = chain->getJoint(0);
@@ -121,7 +121,7 @@ void chainSelectorCB(FL_OBJECT *obj, long) {
 }
 
 void jointSelectorCB(FL_OBJECT *obj, long) {
-  int i = fl_get_choice(obj)-1;
+  int i = fl_get_choice(obj) - 1;
   if (i < chain->joints->n) {
     jt = chain->getJoint(i);
     updateJointSlider();
@@ -132,11 +132,13 @@ void jointValueInputCB(FL_OBJECT *obj, long) {
   if (!jt) return;
   jt->pos(0) = atof(fl_get_input(obj));
   if (jt->limits[0]) {
-    if (jt->pos(0) < jt->min(0)) jt->pos(0) = jt->min(0);
-    else if (jt->pos(0) > jt->max(0)) jt->pos(0) = jt->max(0);
+    if (jt->pos(0) < jt->min(0))
+      jt->pos(0) = jt->min(0);
+    else if (jt->pos(0) > jt->max(0))
+      jt->pos(0) = jt->max(0);
   }
   updateJointSlider();
-  
+
   cfg->enforceConstraints();
   cfg->updatePose();
   theDisp->drawScene();
@@ -146,8 +148,10 @@ void jointSliderCB(FL_OBJECT *obj, long) {
   if (!jt) return;
   jt->pos(0) = fl_get_slider_value(obj);
   if (jt->limits[0]) {
-    if (jt->pos(0) < jt->min(0)) jt->pos(0) = jt->min(0);
-    else if (jt->pos(0) > jt->max(0)) jt->pos(0) = jt->max(0);
+    if (jt->pos(0) < jt->min(0))
+      jt->pos(0) = jt->min(0);
+    else if (jt->pos(0) > jt->max(0))
+      jt->pos(0) = jt->max(0);
   }
   updateJointInputText();
   cfg->enforceConstraints();
@@ -159,16 +163,12 @@ void basenameInputCB(FL_OBJECT *obj, long) {
   strcpy(baseName, fl_get_input(obj));
 }
 
-void frameInputCB(FL_OBJECT *obj, long) {
-  saveCount = atoi(fl_get_input(obj));
-}
+void frameInputCB(FL_OBJECT *obj, long) { saveCount = atoi(fl_get_input(obj)); }
 
-void quitButtonCB(FL_OBJECT *obj, long dummy2) {
-  exit(-1);
-}
+void quitButtonCB(FL_OBJECT *obj, long dummy2) { exit(-1); }
 
 void saveButtonCB(FL_OBJECT *obj, long dummy2) {
-  extern void printStateVars(configuration *cfg);
+  extern void printStateVars(configuration * cfg);
   sprintf(printBuf, "%s%d", baseName, saveCount);
   theDisp->saveFrame(printBuf);
   sprintf(printBuf, "%s%d.iv", baseName, saveCount);
@@ -183,9 +183,8 @@ void viewpointButtonCB(FL_OBJECT *obj, long) {
   theDisp->printViewpoint(stdout);
 }
 
-void initCfgGUI(int &argc, char *argv[], 
-		configuration *Cfg, const char *filename,
-		const char *baseName, synDisplay *disp) {
+void initCfgGUI(int &argc, char *argv[], configuration *Cfg,
+                const char *filename, const char *baseName, synDisplay *disp) {
   if (!baseName) baseName = "syn";
   cfg = Cfg;
   theDisp = disp;
@@ -197,8 +196,7 @@ void initCfgGUI(int &argc, char *argv[],
   initializedDisplay = 1;
 
   theCfgGui = create_form_cfgGui();
-  fl_show_form(theCfgGui->cfgGui,
-	       FL_PLACE_CENTER|FL_FREE_SIZE,FL_FULLBORDER,
+  fl_show_form(theCfgGui->cfgGui, FL_PLACE_CENTER | FL_FREE_SIZE, FL_FULLBORDER,
                "displayCfg controls");
 
   setCfgFilename(filename);
@@ -221,4 +219,3 @@ void initCfgGUI(int &argc, char *argv[],
 void checkGUI(void) {
   if (initializedDisplay) fl_check_forms();
 }
-

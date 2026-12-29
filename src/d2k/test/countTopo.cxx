@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -40,9 +40,8 @@
 #include <parseCfg.h>
 #include <path.h>
 
-
 class topoNode {
-public:
+ public:
   unsigned long key;
   ptrList *cfgs;
   topoNode *next;
@@ -61,8 +60,8 @@ ptrHash *cfgHash;
 int idcount = 0;
 ptrList cfgs;
 
-int topoEqual(configuration *cfg1, configuration *cfg2,
-	      module *m1 = NULL, module *m2 = NULL) {
+int topoEqual(configuration *cfg1, configuration *cfg2, module *m1 = NULL,
+              module *m2 = NULL) {
   if (!m1) m1 = cfg1->getPrototype(0);
   if (!m2) m2 = cfg2->getPrototype(0);
   if (m1->classID != m2->classID) return 0;
@@ -105,14 +104,14 @@ void addToHash(configuration *cfg) {
     for (int i = 0; i < l->n; i++) {
       topoNode *n = (topoNode *)(l->list[i]);
       if (n->key != key) continue;
-      
+
       // see if cfg has equivalent topo to n
       if (topoEqual(cfg, n->getCfg(0))) {
-	// yep; add it
-	n->cfgs->addPtr(cfg);
-	printf("added\n");
-	return;
-      } // else keep looking
+        // yep; add it
+        n->cfgs->addPtr(cfg);
+        printf("added\n");
+        return;
+      }  // else keep looking
     }
 
     // none of the nodes had cfgs w/ same topo; create new node
@@ -132,7 +131,7 @@ void addToHash(configuration *cfg) {
 }
 
 void makeHash(ptrList *cfgs) {
-  cfgHash = new ptrHash(cfgs->n*2);
+  cfgHash = new ptrHash(cfgs->n * 2);
   nodes = new ptrList(cfgs->n);
   for (int i = 0; i < cfgs->n; i++) {
     addToHash((configuration *)(cfgs->list[i]));
@@ -140,19 +139,20 @@ void makeHash(ptrList *cfgs) {
 }
 
 void readCfgs(char *fname, ptrList *cfgs, componentDB *compDB,
-	      int numTaskParams) {
+              int numTaskParams) {
   FILE *fp = fopen(fname, "r");
   configuration *cfg;
-  
+
   if (!fp) {
     printf("Couldn't open configuration file %s\n", fname);
     exit(-1);
   }
-  
+
   while ((cfg = readConfigurationFile(fp, compDB))) {
     cfgs->addPtr(cfg);
     readParameterList(fp, numTaskParams);
-    printf("."); fflush(stdout);
+    printf(".");
+    fflush(stdout);
   }
   printf("read %d configurations.\n", cfgs->n);
 }
@@ -168,8 +168,8 @@ int countDOFs(const module *m) {
   int cnt = 0;
 
   for (int i = 0; i < m->attachments->n; i++) {
-    const module *child = 
-      m->cfg->getPrototype(m->getAttachment(i)->otherModuleRef);
+    const module *child =
+        m->cfg->getPrototype(m->getAttachment(i)->otherModuleRef);
     cnt += countDOFs(child);
   }
 
@@ -179,11 +179,11 @@ int countDOFs(const module *m) {
   return cnt;
 }
 
-void writeCfgTopo(FILE *fp, configuration *cfg, 
-		  module *m = NULL, int level = 0) {
+void writeCfgTopo(FILE *fp, configuration *cfg, module *m = NULL,
+                  int level = 0) {
   if (!m) m = cfg->getPrototype(0);
 
-  for (int i = 0; i < level+1; i++) {
+  for (int i = 0; i < level + 1; i++) {
     fprintf(fp, "  ");
   }
 
@@ -192,8 +192,7 @@ void writeCfgTopo(FILE *fp, configuration *cfg,
   for (i = 0; i < m->attachments->n; i++) {
     attachment *att = m->getAttachment(i);
     module *child = cfg->getPrototype(att->otherModuleRef);
-    writeCfgTopo(fp, cfg, child, m->attachments->n > 1 ?
-		 level+1 : level);
+    writeCfgTopo(fp, cfg, child, m->attachments->n > 1 ? level + 1 : level);
   }
 }
 
@@ -209,9 +208,8 @@ void writeStats(const char *fname) {
   for (int i = 0; i < nodes->n; i++) {
     topoNode *n = (topoNode *)(nodes->list[i]);
     configuration *cfg = n->getCfg(0);
-    fprintf(fp, "* %d %d :  %d %d\n", i, n->numCfgs(),
-	    cfg->numPrototypes(),
-	    countDOFs(cfg->getPrototype(0)));
+    fprintf(fp, "* %d %d :  %d %d\n", i, n->numCfgs(), cfg->numPrototypes(),
+            countDOFs(cfg->getPrototype(0)));
     writeCfgTopo(fp, cfg);
   }
 
@@ -241,7 +239,8 @@ int main(int argc, char *argv[]) {
 
   if (argc == 4) {
     numTaskParams = atoi(argv[3]);
-  } else numTaskParams = 0;
+  } else
+    numTaskParams = 0;
 
   componentDB *compDB = parseComponentFile(argv[2]);
 

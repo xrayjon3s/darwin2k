@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -54,8 +54,6 @@ DEFINE_CLASS_ID(genericLink);
 
 extern int lowDetailTubeNumSides;
 
-
-
 int virtualLink::createGeometry(handedness which) {
   connector *c;
 
@@ -79,8 +77,8 @@ int virtualLink::createGeometry(handedness which) {
 int virtualTee::createGeometry(handedness which) {
   connector *c;
 
-  bendAngle = getParam(0)->val*DEG2RAD;
-  bendAngle = M_PI-bendAngle;
+  bendAngle = getParam(0)->val * DEG2RAD;
+  bendAngle = M_PI - bendAngle;
 
   as = new assembly;
   part *p = new part;
@@ -92,26 +90,26 @@ int virtualTee::createGeometry(handedness which) {
 
   if (which == LEFT) {
     c = new connector(p, 1);
-    c->rotate(tmatrix::x, -M_PI/2);
-    c->rotate(tmatrix::y, bendAngle/2);
+    c->rotate(tmatrix::x, -M_PI / 2);
+    c->rotate(tmatrix::y, bendAngle / 2);
     as->addConnector(c);
 
     c = new connector(p, 2);
-    c->rotate(tmatrix::x, M_PI/2);
-    c->rotate(tmatrix::y, bendAngle/2);
+    c->rotate(tmatrix::x, M_PI / 2);
+    c->rotate(tmatrix::y, bendAngle / 2);
     as->addConnector(c);
   } else {
     c->rotate(tmatrix::z, M_PI);
 
     c = new connector(p, 1);
-    c->rotate(tmatrix::x, M_PI/2);
-    c->rotate(tmatrix::y, bendAngle/2);
+    c->rotate(tmatrix::x, M_PI / 2);
+    c->rotate(tmatrix::y, bendAngle / 2);
     c->rotate(tmatrix::z, M_PI);
     as->addConnector(c);
 
     c = new connector(p, 2);
-    c->rotate(tmatrix::x, -M_PI/2);
-    c->rotate(tmatrix::y, bendAngle/2);
+    c->rotate(tmatrix::x, -M_PI / 2);
+    c->rotate(tmatrix::y, bendAngle / 2);
     c->rotate(tmatrix::z, M_PI);
     as->addConnector(c);
   }
@@ -125,7 +123,7 @@ int virtualTee::createGeometry(handedness which) {
 int virtualElbow::createGeometry(handedness which) {
   connector *c;
 
-  bendAngle = getParam(0)->val*DEG2RAD;
+  bendAngle = getParam(0)->val * DEG2RAD;
 
   as = new assembly;
   part *p = new part;
@@ -149,19 +147,17 @@ int virtualElbow::createGeometry(handedness which) {
 int elbowLink::createGeometry(handedness which) {
   double dim = getParam(0)->val;
 
-  part *p = makeBoxBeam(dim, 
-			dim*0.9, dim,
-			dim*0.9, dim, 1400, 1, G_GREY1);
+  part *p = makeBoxBeam(dim, dim * 0.9, dim, dim * 0.9, dim, 1400, 1, G_GREY1);
 
-  p->getConnector(0)->rotate(tmatrix::y, M_PI/2.0);
-  p->getConnector(0)->translate(dim/2.0, 0, dim/2.0);
-  
+  p->getConnector(0)->rotate(tmatrix::y, M_PI / 2.0);
+  p->getConnector(0)->translate(dim / 2.0, 0, dim / 2.0);
+
   as = new assembly;
 
   as->addPart(p);
   as->root = p;
   p->name = "elbowLink";
-  
+
   as->addConnector(p->getConnector(0));
   as->addConnector(p->getConnector(1));
   assignConnectorIDs();
@@ -170,10 +166,9 @@ int elbowLink::createGeometry(handedness which) {
 }
 
 int squarePrism::createGeometry(handedness which) {
-  part *p = makeBoxBeam(getParam(1)->val, 
-			getParam(0)->val*0.9, getParam(0)->val, 
-			getParam(0)->val*0.9, getParam(0)->val, 1400, 1,
-			G_GREY1);
+  part *p =
+      makeBoxBeam(getParam(1)->val, getParam(0)->val * 0.9, getParam(0)->val,
+                  getParam(0)->val * 0.9, getParam(0)->val, 1400, 1, G_GREY1);
   p->getConnector(0)->rotate(tmatrix::y, M_PI);
   p->name = "squarePrism";
 
@@ -181,7 +176,7 @@ int squarePrism::createGeometry(handedness which) {
 
   as->addPart(p);
   as->root = p;
-  
+
   as->addConnector(p->getConnector(0));
   as->addConnector(p->getConnector(1));
   assignConnectorIDs();
@@ -190,63 +185,63 @@ int squarePrism::createGeometry(handedness which) {
 }
 
 int counterWeight::createGeometry(handedness which) {
-  part *p = createBlockPart(triple(getParam(0)->val, getParam(1)->val, 
-				   getParam(2)->val), getParam(3)->val/getParam(0)->val*getParam(1)->val*getParam(2)->val, G_GREY1);
-  transformPartCoords(p, triple(-getParam(0)->val/2, 
-				-getParam(1)->val/2, 
-				-getParam(2)->val/2),
-		      quaternion(0));
+  part *p = createBlockPart(
+      triple(getParam(0)->val, getParam(1)->val, getParam(2)->val),
+      getParam(3)->val / getParam(0)->val * getParam(1)->val * getParam(2)->val,
+      G_GREY1);
+  transformPartCoords(p,
+                      triple(-getParam(0)->val / 2, -getParam(1)->val / 2,
+                             -getParam(2)->val / 2),
+                      quaternion(0));
 
   as = new assembly;
 
   as->addPart(p);
   as->root = p;
   p->name = "counterWeight";
-  
+
   as->addConnector(p->getConnector(0));
   as->addConnector(p->getConnector(1));
   assignConnectorIDs();
 
   return 1;
-} 
+}
 
-paramSpec * hollowTube::getParamSpec(void) const {
+paramSpec *hollowTube::getParamSpec(void) const {
   static paramSpec specs[] = {
-    { "sel-material",  "material selection (int)",
-      0.0, NULL, NULL, "material" },
-    { "length",        "length (m)",         0.0, NULL, NULL, NULL },
-    { "diameter",      "outer diameter (m)", 0.4, NULL, NULL, NULL },
-    { "thickness",     "wall thickness (m)", 0.1, NULL, NULL, NULL },
-    { NULL, NULL, 0.0, NULL, NULL, NULL }
-  };
+      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
+      {"length", "length (m)", 0.0, NULL, NULL, NULL},
+      {"diameter", "outer diameter (m)", 0.4, NULL, NULL, NULL},
+      {"thickness", "wall thickness (m)", 0.1, NULL, NULL, NULL},
+      {NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
-connectorSpec * hollowTube::getConnectorSpec(void) const {
+connectorSpec *hollowTube::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
-    { "connector-1", "connector to base of link (??)" },
-    { "connector-2", "connector to end of link (??)" },
-    { NULL, NULL }
-  };
+      {"connector-1", "connector to base of link (??)"},
+      {"connector-2", "connector to end of link (??)"},
+      {NULL, NULL}};
   return specs;
 }
 
 int hollowTube::createGeometry(handedness which) {
   const component *temp = getComponent(0);
-  if (temp) mat = *(material *)temp;
+  if (temp)
+    mat = *(material *)temp;
   else {
     logError("hollowTube::createGeometry");
     logPrintf("  no material specified.");
     return 0;
   }
   double l = getParam(1)->val;
-  double orad = getParam(2)->val/2;
+  double orad = getParam(2)->val / 2;
   double t = getParam(3)->val;
-  
+
   double ir = computeInnerRadius(8, orad, t);
-  
-  ptrList *tubePolys = makeRegularHollowPrism(8, l, orad, t, 
-					      mat.density, G_BLUE2, 1);
+
+  ptrList *tubePolys =
+      makeRegularHollowPrism(8, l, orad, t, mat.density, G_BLUE2, 1);
 
   p = new part;
   p->name = "hollowTube";
@@ -254,12 +249,12 @@ int hollowTube::createGeometry(handedness which) {
   as = new assembly;
   as->addPart(p);
   as->root = p;
- 
+
   p->addMPolyList(tubePolys);
   delete tubePolys;
 
-  mpoly *poly = makeRegularPrism(lowDetailTubeNumSides, l, orad, 
-				 mat.density, G_BLUE2, 1);
+  mpoly *poly =
+      makeRegularPrism(lowDetailTubeNumSides, l, orad, mat.density, G_BLUE2, 1);
   p->addBPoly(poly);
   p->addDPoly(new mpoly(*poly));
 
@@ -280,7 +275,7 @@ int hollowTube::createGeometry(handedness which) {
 }
 
 int hollowTube::computeDeflections(ownerSegment *ms, linkForceContext *lf,
-				   triple &trans, quaternion &rot) {
+                                   triple &trans, quaternion &rot) {
   connector *c1 = ms->getConnector(0);
   connector *c2 = ms->getConnector(1);
 
@@ -289,52 +284,47 @@ int hollowTube::computeDeflections(ownerSegment *ms, linkForceContext *lf,
 
   double d1 = lf->computeD(pt1);
   double d2 = lf->computeD(pt2);
- 
-  lf->computeDeflection(d1, d2, I, I, J, A, mat.e, mat.g,  
-			trans, rot);
+
+  lf->computeDeflection(d1, d2, I, I, J, A, mat.e, mat.g, trans, rot);
 
   return 1;
 }
 
 double hollowTube::checkInternalForces(void) {
   connection *c = p->getConnector(0)->getConnection();
-  triple axis = p->getConnector(1)->computePosition() - 
-    p->getConnector(0)->computePosition();
+  triple axis = p->getConnector(1)->computePosition() -
+                p->getConnector(0)->computePosition();
   double minSafety = 100;
   double safety;
 
   if (c) {
-    minSafety = computeTubeSafetyFactor(axis, getParam(2)->val, 
-				      c->fc, c->nc, mat.sy, I, J, A);
+    minSafety = computeTubeSafetyFactor(axis, getParam(2)->val, c->fc, c->nc,
+                                        mat.sy, I, J, A);
   }
 
   c = p->getConnector(1)->getConnection();
   if (c) {
-    safety = computeTubeSafetyFactor(axis, getParam(2)->val, 
-				   c->fc, c->nc, mat.sy, I, J, A);
+    safety = computeTubeSafetyFactor(axis, getParam(2)->val, c->fc, c->nc,
+                                     mat.sy, I, J, A);
     if (safety < minSafety) minSafety = safety;
   }
 
   return minSafety;
 }
 
-
-paramSpec * angledHollowTube::getParamSpec(void) const {
+paramSpec *angledHollowTube::getParamSpec(void) const {
   static paramSpec specs[] = {
-    { "sel-material",  "material selection (int)",
-	0.0, NULL, NULL, "material" },
-    { "length",        "length (m)",         0.0, NULL, NULL, NULL },
-    { "diameter",      "outer diameter (m)", 0.4, NULL, NULL, NULL },
-    { "thickness",     "wall thickness (m)", 0.1, NULL, NULL, NULL },
-    { "tilt1",     "base connector tilt angle (deg)", 0.0, NULL, NULL, NULL },
-    { "tilt2",     "tip connector tilt angle (deg)", 0.0, NULL, NULL, NULL },
-    { "twist",     "twist angle between connectors (deg)", 0.0, NULL, NULL, 
-	NULL },
-    { "tilt2isRelative",     
-	"indicates whether tip tilt angle is relative to base angle (0 or 1)", 
-	0.0, NULL, NULL, NULL },
-    { NULL, NULL, 0.0, NULL, NULL, NULL }
-  };
+      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
+      {"length", "length (m)", 0.0, NULL, NULL, NULL},
+      {"diameter", "outer diameter (m)", 0.4, NULL, NULL, NULL},
+      {"thickness", "wall thickness (m)", 0.1, NULL, NULL, NULL},
+      {"tilt1", "base connector tilt angle (deg)", 0.0, NULL, NULL, NULL},
+      {"tilt2", "tip connector tilt angle (deg)", 0.0, NULL, NULL, NULL},
+      {"twist", "twist angle between connectors (deg)", 0.0, NULL, NULL, NULL},
+      {"tilt2isRelative",
+       "indicates whether tip tilt angle is relative to base angle (0 or 1)",
+       0.0, NULL, NULL, NULL},
+      {NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -342,9 +332,9 @@ int angledHollowTube::createGeometry(handedness which) {
   double l = getParam(1)->val;
   double t = getParam(3)->val;
 
-  baseTiltAngle = getParam(4)->val*M_PI/180;
-  tipTiltAngle = getParam(5)->val*M_PI/180;
-  twistAngle = getParam(6)->val*M_PI/180;
+  baseTiltAngle = getParam(4)->val * M_PI / 180;
+  tipTiltAngle = getParam(5)->val * M_PI / 180;
+  twistAngle = getParam(6)->val * M_PI / 180;
   tilt2IsRelative = getParam(7)->ival ? 1 : 0;
 
   if (which == RIGHT) twistAngle = -twistAngle;
@@ -369,25 +359,21 @@ int angledHollowTube::createGeometry(handedness which) {
   return 1;
 }
 
-
-paramSpec * elbowLink2::getParamSpec(void) const {
+paramSpec *elbowLink2::getParamSpec(void) const {
   static paramSpec specs[] = {
-    { "sel-material",  "material selection (int)",
-      0.0, NULL, NULL, "material" },
-    { "length",        "length (m)",         0.0, NULL, NULL, NULL },
-    { "diameter",      "outer diameter (m)", 0.4, NULL, NULL, NULL },
-    { "thickness",     "wall thickness (m)", 0.1, NULL, NULL, NULL },
-    { NULL, NULL, 0.0, NULL, NULL, NULL }
-  };
+      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
+      {"length", "length (m)", 0.0, NULL, NULL, NULL},
+      {"diameter", "outer diameter (m)", 0.4, NULL, NULL, NULL},
+      {"thickness", "wall thickness (m)", 0.1, NULL, NULL, NULL},
+      {NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
-connectorSpec * elbowLink2::getConnectorSpec(void) const {
+connectorSpec *elbowLink2::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
-    { "connector-1", "connector to base of link (??)" },
-    { "connector-2", "connector to end of link (??)" },
-    { NULL, NULL }
-  };
+      {"connector-1", "connector to base of link (??)"},
+      {"connector-2", "connector to end of link (??)"},
+      {NULL, NULL}};
   return specs;
 }
 
@@ -395,7 +381,6 @@ int elbowLink2::createGeometry(handedness which) {
   const component *temp;
   int errors = 0;
 
-  
   if (!context) {
     logError("elbowLink2::createGeometry");
     logPrintf("  component context required.\n");
@@ -407,12 +392,12 @@ int elbowLink2::createGeometry(handedness which) {
   if (errors) return 0;
 
   double l = getParam(1)->val;
-  double orad = getParam(2)->val/2;
+  double orad = getParam(2)->val / 2;
   double t = getParam(3)->val;
-  double d = orad*2;
-  double ir = orad-t;
+  double d = orad * 2;
+  double ir = orad - t;
 
-  if (l < d) l = d; 
+  if (l < d) l = d;
 
   as = new assembly;
 
@@ -420,8 +405,8 @@ int elbowLink2::createGeometry(handedness which) {
   // make 1st part
   //
   part *p1 = new part;
-  ptrList *tubeList1 = makeRegularHollowPrism(8, l, orad, t, 
-					      mat.density, G_PURPLE1, 1);
+  ptrList *tubeList1 =
+      makeRegularHollowPrism(8, l, orad, t, mat.density, G_PURPLE1, 1);
 
   as->addPart(p1);
   as->root = p1;
@@ -429,47 +414,44 @@ int elbowLink2::createGeometry(handedness which) {
 
   p1->addMPolyList(tubeList1);
   delete tubeList1;
-  
-  mpoly *lowDetailTube1 = makeRoundedRectangle(orad, orad+t, l, 
-					       mat.density, G_PURPLE1);
-  //transformPolyCoords(lowDetailTube1, triple(0, 0, -t), quaternion(0));
 
-  p1->addBPoly(lowDetailTube1); 
+  mpoly *lowDetailTube1 =
+      makeRoundedRectangle(orad, orad + t, l, mat.density, G_PURPLE1);
+  // transformPolyCoords(lowDetailTube1, triple(0, 0, -t), quaternion(0));
 
-  mpoly *lBracket = createBlock(triple(t, orad, d),
-				triple(-orad, -orad, 0), 
-				mat.density, G_PURPLE1);
-  mpoly *rBracket = createBlock(triple(t, orad, d),
-				triple(orad-t, -orad, 0), 
-				mat.density, G_PURPLE1);
-  mpoly *bBracket = createBlock(triple(2*orad, t, d),
-				triple(-orad, -orad-t, 0), 
-				mat.density, G_PURPLE1);
+  p1->addBPoly(lowDetailTube1);
+
+  mpoly *lBracket = createBlock(triple(t, orad, d), triple(-orad, -orad, 0),
+                                mat.density, G_PURPLE1);
+  mpoly *rBracket = createBlock(triple(t, orad, d), triple(orad - t, -orad, 0),
+                                mat.density, G_PURPLE1);
+  mpoly *bBracket =
+      createBlock(triple(2 * orad, t, d), triple(-orad, -orad - t, 0),
+                  mat.density, G_PURPLE1);
   p1->addMPoly(lBracket);
   p1->addMPoly(rBracket);
   p1->addMPoly(bBracket);
 
   connector *c1 = new connector(p1);
-  c1->frame = tmatrix(M_PI/2, 0, 0, 0, -orad-t, orad);
-  as->addConnector(c1);                 // connectorID = 0
+  c1->frame = tmatrix(M_PI / 2, 0, 0, 0, -orad - t, orad);
+  as->addConnector(c1);  // connectorID = 0
 
   connector *c2 = new connector(p1);
   c2->frame = tmatrix(0, 0, 0, 0, 0, l);
-  as->addConnector(c2);                 // connectorID = 1
+  as->addConnector(c2);  // connectorID = 1
 
   // these assume a circular cross-section, not polygonal
-  I = M_PI*0.25*(orad*orad*orad*orad - ir*ir*ir*ir);
-  J = I*2;
-  A = M_PI*(orad*orad - ir*ir);
-  
+  I = M_PI * 0.25 * (orad * orad * orad * orad - ir * ir * ir * ir);
+  J = I * 2;
+  A = M_PI * (orad * orad - ir * ir);
+
   assignConnectorIDs();
 
   return 1;
 }
 
-int elbowLink2::computeDeflections(ownerSegment *ms, 
-				   linkForceContext *lf,
-				   triple &trans, quaternion &rot) {
+int elbowLink2::computeDeflections(ownerSegment *ms, linkForceContext *lf,
+                                   triple &trans, quaternion &rot) {
   connector *c1 = ms->getConnector(0);
   connector *c2 = ms->getConnector(1);
 
@@ -479,39 +461,36 @@ int elbowLink2::computeDeflections(ownerSegment *ms,
   double d1 = lf->computeD(pt1);
   double d2 = lf->computeD(pt2);
 
-  lf->computeDeflection(d1, d2, I, I, J, A, mat.e, mat.g,  
-			trans, rot);
-  
+  lf->computeDeflection(d1, d2, I, I, J, A, mat.e, mat.g, trans, rot);
+
   return 1;
 }
 
-paramSpec * rockerTube::getParamSpec(void) const {
+paramSpec *rockerTube::getParamSpec(void) const {
   static paramSpec specs[] = {
-    { "sel-material",  "material selection (int)",
-      0.0, NULL, NULL, "material" },
-    { "length",        "length (m)",         0.0, NULL, NULL, NULL },
-    { "diameter",      "outer diameter (m)", 0.4, NULL, NULL, NULL },
-    { "thickness",     "wall thickness (m)", 0.1, NULL, NULL, NULL },
-    { "connector-loc", "fraction of length where connector is located",
-      0.5, NULL, NULL, NULL },
-    { NULL, NULL, 0.0, NULL, NULL, NULL }
-  };
+      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
+      {"length", "length (m)", 0.0, NULL, NULL, NULL},
+      {"diameter", "outer diameter (m)", 0.4, NULL, NULL, NULL},
+      {"thickness", "wall thickness (m)", 0.1, NULL, NULL, NULL},
+      {"connector-loc", "fraction of length where connector is located", 0.5,
+       NULL, NULL, NULL},
+      {NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
-connectorSpec * rockerTube::getConnectorSpec(void) const {
+connectorSpec *rockerTube::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
-    { "ctx-front",  "connector to front of rockerTube" },
-    { "ctx-back",   "connector to back of rockerTube" },
-    { "ctx-center", "connector to center of rockerTube" },
-    { NULL, NULL }
-  };
+      {"ctx-front", "connector to front of rockerTube"},
+      {"ctx-back", "connector to back of rockerTube"},
+      {"ctx-center", "connector to center of rockerTube"},
+      {NULL, NULL}};
   return specs;
 }
 
 int rockerTube::createGeometry(handedness which) {
   const component *temp = getComponent(0);
-  if (temp) mat = *(material *)temp;
+  if (temp)
+    mat = *(material *)temp;
   else {
     logError("rockerTube::createGeometry");
     logPrintf("  no material specified.");
@@ -520,20 +499,22 @@ int rockerTube::createGeometry(handedness which) {
 
   double cdist = getParam(4)->val;
 
-  if (cdist < 0) cdist = 0;
-  else if (cdist > 1) cdist = 1;
-  if (which == RIGHT) cdist = 1.0-cdist;
+  if (cdist < 0)
+    cdist = 0;
+  else if (cdist > 1)
+    cdist = 1;
+  if (which == RIGHT) cdist = 1.0 - cdist;
 
-  cdist = cdist*getParam(1)->val;
+  cdist = cdist * getParam(1)->val;
 
   double l = getParam(1)->val;
-  double orad = getParam(2)->val/2;
+  double orad = getParam(2)->val / 2;
   double t = getParam(3)->val;
-  
+
   double ir = computeInnerRadius(8, orad, t);
-  
-  ptrList *tubePolys = makeRegularHollowPrism(8, l, orad, t, 
-					      mat.density, G_BLUE2, 1);
+
+  ptrList *tubePolys =
+      makeRegularHollowPrism(8, l, orad, t, mat.density, G_BLUE2, 1);
 
   part *p1 = new part;
   p1->name = "hollowTube";
@@ -541,20 +522,20 @@ int rockerTube::createGeometry(handedness which) {
   as = new assembly;
   as->addPart(p1);
   as->root = p1;
- 
+
   p1->addMPolyList(tubePolys);
   delete tubePolys;
 
-  mpoly *poly = makeRegularPrism(lowDetailTubeNumSides, l, orad, 
-				 mat.density, G_BLUE2, 1);
+  mpoly *poly =
+      makeRegularPrism(lowDetailTubeNumSides, l, orad, mat.density, G_BLUE2, 1);
   p1->addBPoly(poly);
   p1->addDPoly(new mpoly(*poly));
 
   connector *c1 = new connector(p1, 0);
-  c1->frame = tmatrix(0, M_PI/2, 0, 0, 0, 0);
+  c1->frame = tmatrix(0, M_PI / 2, 0, 0, 0, 0);
 
   connector *c2 = new connector(p1, 1);
-  c2->frame = tmatrix(0, M_PI/2, 0, 0, 0, l);
+  c2->frame = tmatrix(0, M_PI / 2, 0, 0, 0, l);
   if (which == LEFT) {
     as->addConnector(c1);
     as->addConnector(c2);
@@ -565,21 +546,21 @@ int rockerTube::createGeometry(handedness which) {
   }
 
   connector *c3 = new connector(p1, 2);
-  c3->frame = tmatrix(0, -M_PI/2, 0, 0, 0, cdist);
+  c3->frame = tmatrix(0, -M_PI / 2, 0, 0, 0, cdist);
   as->addConnector(c3);
 
   // these assume a circular cross-section, not polygonal
-  I = M_PI*0.25*(orad*orad*orad*orad - ir*ir*ir*ir);
-  J = I*2;
-  A = M_PI*(orad*orad - ir*ir);
-  
+  I = M_PI * 0.25 * (orad * orad * orad * orad - ir * ir * ir * ir);
+  J = I * 2;
+  A = M_PI * (orad * orad - ir * ir);
+
   assignConnectorIDs();
 
   return 1;
 }
 
 int rockerTube::computeDeflections(ownerSegment *ms, linkForceContext *lf,
-				   triple &trans, quaternion &rot) {
+                                   triple &trans, quaternion &rot) {
   connector *c1 = ms->getConnector(0);
   connector *c2 = ms->getConnector(1);
 
@@ -588,18 +569,14 @@ int rockerTube::computeDeflections(ownerSegment *ms, linkForceContext *lf,
 
   double d1 = lf->computeD(pt1);
   double d2 = lf->computeD(pt2);
- 
-  lf->computeDeflection(d1, d2, I, I, J, A, mat.e, mat.g,  
-			trans, rot);
+
+  lf->computeDeflection(d1, d2, I, I, J, A, mat.e, mat.g, trans, rot);
 
   return 1;
 }
 
-double rockerTube::checkInternalForces(void) {
-  return 100;
-}
+double rockerTube::checkInternalForces(void) { return 100; }
 
-
 genericLink::genericLink(void) {
   specs = NULL;
   _numConnectors = 0;
@@ -609,11 +586,11 @@ genericLink::~genericLink(void) {
   int i;
 
   if (specs) {
-    for (i = 0; i < _numConnectors+1; i++) {
-      if (specs[i].name) delete [] specs[i].name;
-      if (specs[i].description) delete [] specs[i].description;
+    for (i = 0; i < _numConnectors + 1; i++) {
+      if (specs[i].name) delete[] specs[i].name;
+      if (specs[i].description) delete[] specs[i].description;
     }
-    delete [] specs;
+    delete[] specs;
     specs = NULL;
   }
 }
@@ -648,13 +625,13 @@ int genericLink::createGeometry(handedness which) {
     for (i = 0; i < geo.bpolys->n; i++) {
       p->addBPoly(new mpoly(*(mpoly *)geo.bpolys->el(i)));
     }
-  } 
+  }
 
   if (geo.dpolys) {
     for (i = 0; i < geo.dpolys->n; i++) {
       p->addDPoly(new mpoly(*(mpoly *)geo.dpolys->el(i)));
     }
-  } 
+  }
 
   as = new assembly;
   as->root = p;
@@ -671,7 +648,7 @@ int genericLink::createGeometry(handedness which) {
   assignConnectorIDs();
   _numConnectors = as->connectors->n;
 
-  specs = new connectorSpec[_numConnectors+1];
+  specs = new connectorSpec[_numConnectors + 1];
   for (i = 0; i < _numConnectors; i++) {
     specs[i].name = new char[32];
     sprintf(specs[i].name, "connector %d", i);
@@ -679,23 +656,20 @@ int genericLink::createGeometry(handedness which) {
   }
   specs[i].name = NULL;
   specs[i].description = NULL;
-    
+
   return 1;
 }
 
 paramSpec *genericLink::getParamSpec(void) const {
   static paramSpec specs[] = {
-    { "sel-geometryFile1",     "fileGeometry selection (int)",
-	0.0, NULL, NULL, "fileGeometry" },
-    { "sel-material",  "material selection (int)",
-        0.0, NULL, NULL, "material" },
-    { NULL, NULL, 0.0, NULL, NULL, NULL }
-  };
+      {"sel-geometryFile1", "fileGeometry selection (int)", 0.0, NULL, NULL,
+       "fileGeometry"},
+      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
+      {NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
-connectorSpec * genericLink::getConnectorSpec(void) const {
+connectorSpec *genericLink::getConnectorSpec(void) const {
   if (specs) return specs;
   return NULL;
 }
-

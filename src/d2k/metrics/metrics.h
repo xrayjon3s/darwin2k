@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -36,13 +36,13 @@
 #define INCmetrics_h
 
 #ifdef D2K_INTERNAL
-# include <ptrList.h>
-# include <synObject.h>
-# include <metric.h>
+#include <ptrList.h>
+#include <synObject.h>
+#include <metric.h>
 #else
-# include <darwin2k/ptrList.h>
-# include <darwin2k/synObject.h>
-# include <darwin2k/metric.h>
+#include <darwin2k/ptrList.h>
+#include <darwin2k/synObject.h>
+#include <darwin2k/metric.h>
 #endif
 
 class configuration;
@@ -50,13 +50,17 @@ class evaluator;
 class dynoContactor;
 
 class timeMetric : public metric {
-public:
+ public:
   double elapsed;
 
   MAKE_COVER_FUNCTIONS(timeMetric);
   DECLARE_PARENT_CLASS(metric);
 
-  timeMetric(void) { elapsed = 0.0; lowLimit = 0; highLimit = 1e12; }
+  timeMetric(void) {
+    elapsed = 0.0;
+    lowLimit = 0;
+    highLimit = 1e12;
+  }
   virtual void evaluate(evaluator *ev);
   virtual double getVal(void) { return elapsed; }
   virtual int biggerIsBetter(void) { return 0; }
@@ -65,13 +69,17 @@ public:
 };
 
 class massMetric : public metric {
-public:
+ public:
   double mass;
 
   MAKE_COVER_FUNCTIONS(massMetric);
   DECLARE_PARENT_CLASS(metric);
 
-  massMetric(void) { mass = 0.0; lowLimit = 0; highLimit = 1e12; }
+  massMetric(void) {
+    mass = 0.0;
+    lowLimit = 0;
+    highLimit = 1e12;
+  }
   virtual void evaluate(evaluator *ev);
   virtual double getVal(void) { return mass; }
   virtual int biggerIsBetter(void) { return 0; }
@@ -80,13 +88,17 @@ public:
 };
 
 class taskCompletionMetric : public metric {
-public:
-  double completed; // evaluators may set this to fraction of task completed
+ public:
+  double completed;  // evaluators may set this to fraction of task completed
 
   MAKE_COVER_FUNCTIONS(taskCompletionMetric);
   DECLARE_PARENT_CLASS(metric);
 
-  taskCompletionMetric(void) { completed = 0; lowLimit = 0; highLimit = 1.0; }
+  taskCompletionMetric(void) {
+    completed = 0;
+    lowLimit = 0;
+    highLimit = 1.0;
+  }
   virtual double getVal(void) { return completed; }
   virtual int biggerIsBetter(void) { return 1; }
   virtual void reset(void) { completed = 0; }
@@ -95,7 +107,7 @@ public:
 };
 
 class pathCompletionMetric : public metric {
-public:
+ public:
   double completion;
   ptrList *paths;
 
@@ -103,22 +115,26 @@ public:
   DECLARE_PARENT_CLASS(metric);
 
   pathCompletionMetric(void) {
-    paths = new ptrList; completion = 0; highLimit = 1; lowLimit = 0;
+    paths = new ptrList;
+    completion = 0;
+    highLimit = 1;
+    lowLimit = 0;
     scale = 100.0;
   }
-  ~pathCompletionMetric(void) {
-    delete paths;
-  }
+  ~pathCompletionMetric(void) { delete paths; }
   virtual void evaluate(evaluator *ev);
   virtual double getVal(void);
   virtual double getStdVal(void);
   virtual int biggerIsBetter(void) { return 1; }
-  virtual void reset(void) { completion = 0; paths->clear(); }
+  virtual void reset(void) {
+    completion = 0;
+    paths->clear();
+  }
   virtual void setToWorst(void) { completion = 0; }
 };
 
 class dynamicPathCompletionMetric : public pathCompletionMetric {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(dynamicPathCompletionMetric);
   DECLARE_PARENT_CLASS(metric);
 
@@ -127,7 +143,7 @@ public:
 };
 
 class actuatorSaturationMetric : public stateDependentMetric {
-public:
+ public:
   int numActuators;
   double *avgTorque;
   double *peakTorque;
@@ -148,7 +164,7 @@ public:
 };
 
 class continuousSaturationMetric : public stateDependentMetric {
-public:
+ public:
   int numActuators;
   double *avgTorque;
   configuration *cfg;
@@ -182,12 +198,14 @@ class motorRevolutionMetric : public metric {
 };
 
 class linkDeflectionMetric : public stateDependentMetric {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(linkDeflectionMetric);
   DECLARE_PARENT_CLASS(stateDependentMetric);
 
   linkDeflectionMetric(void) {
-    highLimit = 0.5; lowLimit = 0; scale = 10;
+    highLimit = 0.5;
+    lowLimit = 0;
+    scale = 10;
   }
   virtual int biggerIsBetter(void) { return 0; }
   virtual void evaluate(evaluator *ev);
@@ -195,94 +213,109 @@ public:
 };
 
 class peakTorqueMetric : public stateDependentMetric {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(peakTorqueMetric);
   DECLARE_PARENT_CLASS(stateDependentMetric);
 
-  peakTorqueMetric(void) { 
-    highLimit = 50000.0; lowLimit = 1000.0; scale = 0.001;
+  peakTorqueMetric(void) {
+    highLimit = 50000.0;
+    lowLimit = 1000.0;
+    scale = 0.001;
   }
   virtual void evaluate(evaluator *ev);
   virtual int biggerIsBetter(void) { return 0; }
 };
 
 class peakVelocityMetric : public stateDependentMetric {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(peakVelocityMetric);
   DECLARE_PARENT_CLASS(stateDependentMetric);
 
-  peakVelocityMetric(void) { 
-    highLimit = 50000.0; lowLimit = 1000.0; scale = 0.001;
+  peakVelocityMetric(void) {
+    highLimit = 50000.0;
+    lowLimit = 1000.0;
+    scale = 0.001;
   }
   virtual void evaluate(evaluator *ev);
   virtual int biggerIsBetter(void) { return 0; }
 };
 
 class positionErrorMetric : public stateDependentMetric {
-public:
+ public:
   ptrList *paths;
 
   MAKE_COVER_FUNCTIONS(positionErrorMetric);
   DECLARE_PARENT_CLASS(stateDependentMetric);
 
-  positionErrorMetric(void) { 
+  positionErrorMetric(void) {
     paths = new ptrList;
-    highLimit = 1.0; lowLimit = 0.0; scale = 16.0;
+    highLimit = 1.0;
+    lowLimit = 0.0;
+    scale = 16.0;
   }
-  ~positionErrorMetric(void) {
-    delete paths;
-  }
+  ~positionErrorMetric(void) { delete paths; }
   virtual void evaluate(evaluator *ev);
   virtual int biggerIsBetter(void) { return 0; }
-  virtual void reset(void) { 
-    paths->clear(); len = 0; statsCurrent = 0; 
+  virtual void reset(void) {
+    paths->clear();
+    len = 0;
+    statsCurrent = 0;
     useWorst = 0;
   }
 };
 
 class rotationErrorMetric : public stateDependentMetric {
-public:
+ public:
   ptrList *paths;
 
   MAKE_COVER_FUNCTIONS(rotationErrorMetric);
   DECLARE_PARENT_CLASS(stateDependentMetric);
 
-  rotationErrorMetric(void) { 
+  rotationErrorMetric(void) {
     paths = new ptrList;
-    highLimit = 2.0*M_PI; lowLimit = 0.0; scale = 16.0;
+    highLimit = 2.0 * M_PI;
+    lowLimit = 0.0;
+    scale = 16.0;
   }
-  ~rotationErrorMetric(void) { 
-    delete paths;
-  }
+  ~rotationErrorMetric(void) { delete paths; }
   virtual void evaluate(evaluator *ev);
   virtual int biggerIsBetter(void) { return 0; }
-  virtual void reset(void) { 
-    paths->clear(); len = 0; statsCurrent = 0; 
+  virtual void reset(void) {
+    paths->clear();
+    len = 0;
+    statsCurrent = 0;
     useWorst = 0;
   }
 };
 
 class powerMetric : public stateDependentMetric {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(powerMetric);
   DECLARE_PARENT_CLASS(stateDependentMetric);
 
-  powerMetric(void) { highLimit = 10000.0; lowLimit = 0.0; scale = 0.01; }
+  powerMetric(void) {
+    highLimit = 10000.0;
+    lowLimit = 0.0;
+    scale = 0.01;
+  }
   virtual void evaluate(evaluator *ev);
   virtual int biggerIsBetter(void) { return 0; }
 };
 
 class specificPowerMetric : public stateDependentMetric {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(specificPowerMetric);
   DECLARE_PARENT_CLASS(stateDependentMetric);
 
   configuration *cfg;
   double mass;
 
-  specificPowerMetric(void) { 
-    highLimit = 10000.0; lowLimit = 0.0; scale = 0.01; 
-    cfg = NULL; mass = 1;
+  specificPowerMetric(void) {
+    highLimit = 10000.0;
+    lowLimit = 0.0;
+    scale = 0.01;
+    cfg = NULL;
+    mass = 1;
   }
   virtual void evaluate(evaluator *ev);
   virtual int biggerIsBetter(void) { return 0; }
@@ -290,43 +323,46 @@ public:
 };
 
 class stabilityMetric : public stateDependentMetric {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(stabilityMetric);
   DECLARE_PARENT_CLASS(stateDependentMetric);
 
-  stabilityMetric(void) { 
-    highLimit = 5000.0; lowLimit = -5000.0; scale = 0.01;
+  stabilityMetric(void) {
+    highLimit = 5000.0;
+    lowLimit = -5000.0;
+    scale = 0.01;
   }
   virtual void evaluate(evaluator *ev);
-  virtual int biggerIsBetter(void) { 
-    return (mode == RMS) ? 0 : 1;
-  }
+  virtual int biggerIsBetter(void) { return (mode == RMS) ? 0 : 1; }
   virtual int alwaysMeasure(void) { return 0; }
 };
 
 class collisionMetric : public stateDependentMetric {
-public:
+ public:
   int cdInitialized;
   dynoContactor *dc;
 
   MAKE_COVER_FUNCTIONS(collisionMetric);
   DECLARE_PARENT_CLASS(stateDependentMetric);
 
-
-  collisionMetric(void) { 
-    highLimit = 100; lowLimit = 0; scale = 0.1;
-    cdInitialized = 0; dc = NULL;
+  collisionMetric(void) {
+    highLimit = 100;
+    lowLimit = 0;
+    scale = 0.1;
+    cdInitialized = 0;
+    dc = NULL;
   }
   virtual void evaluate(evaluator *ev);
   virtual int biggerIsBetter(void) { return 0; }
-  virtual void reset(void) { 
-    cdInitialized = 0; dc = NULL;
+  virtual void reset(void) {
+    cdInitialized = 0;
+    dc = NULL;
     stateDependentMetric::reset();
   }
 };
 
 class wheelSlippageMetric : public stateDependentMetric {
-public:
+ public:
   configuration *cfg;
   double mass;
   ptrList infList;
@@ -345,13 +381,15 @@ public:
 };
 
 class structuralSafetyMetric : public metric {
-public:
+ public:
   double minSafety;
   MAKE_COVER_FUNCTIONS(structuralSafetyMetric);
   DECLARE_PARENT_CLASS(metric);
 
   structuralSafetyMetric(void) {
-    highLimit = 100; lowLimit = 0; minSafety = 0;
+    highLimit = 100;
+    lowLimit = 0;
+    minSafety = 0;
   }
 
   virtual double getVal(void) { return minSafety; }
@@ -362,19 +400,9 @@ public:
   virtual void reset(void) { minSafety = highLimit; }
 };
 
-
-
 const char *metricModeName(stateDependentMetric::statMode m);
-void applyMetrics(ptrList *metrics, evaluator *ev,
-		  int applyStaticMetrics, int applySDMetrics);
+void applyMetrics(ptrList *metrics, evaluator *ev, int applyStaticMetrics,
+                  int applySDMetrics);
 void resetMetrics(ptrList *metrics);
 
 #endif /* INCmetrics_h */
-
-
-
-
-
-
-
-

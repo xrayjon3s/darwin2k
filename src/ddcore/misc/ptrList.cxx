@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -63,17 +63,19 @@ ptrList::ptrList(const ptrList &other) {
 }
 
 ptrList::~ptrList(void) {
-  if (list) delete [] list;
+  if (list) delete[] list;
 }
 
-ptrList &ptrList::operator =(const ptrList &other) {
+ptrList &ptrList::operator=(const ptrList &other) {
   int i;
 
-  if (other.n > max || 2*other.n < max) {
-    delete [] list;
+  if (other.n > max || 2 * other.n < max) {
+    delete[] list;
     max = other.n;
-    if (max) list = new void *[max];
-    else list = 0;
+    if (max)
+      list = new void *[max];
+    else
+      list = 0;
   }
   n = other.n;
 
@@ -86,21 +88,23 @@ ptrList &ptrList::operator =(const ptrList &other) {
 
 int ptrList::addPtr(void *p) {
   if (n >= max) {
-    if (max) max *= 2;
-    else max = 1;
+    if (max)
+      max *= 2;
+    else
+      max = 1;
 
     void **temp = new void *[max];
 
     for (int i = 0; i < n; i++) {
       temp[i] = list[i];
     }
-    if (list) delete [] list;
+    if (list) delete[] list;
     list = temp;
   }
 
   list[n] = p;
   n++;
-  return n-1;
+  return n - 1;
 }
 
 int ptrList::removePtr(const void *p) {
@@ -108,7 +112,7 @@ int ptrList::removePtr(const void *p) {
 
   for (i = 0; i < n; i++) {
     if (list[i] == p) {
-      list[i] = list[n-1];
+      list[i] = list[n - 1];
       n--;
       return i;
     }
@@ -118,10 +122,10 @@ int ptrList::removePtr(const void *p) {
 
 int ptrList::removePtr(int index) {
   if (index >= 0 && index < n) {
-    list[index] = list[n-1];
+    list[index] = list[n - 1];
     n--;
     return index;
-  } 
+  }
   return -1;
 }
 
@@ -161,9 +165,9 @@ void ptrList::sort(int (*cmp)(const void *p1, const void *p2)) {
 }
 
 void ptrList::sort(int start, int num,
-		   int (*cmp)(const void *p1, const void *p2)) {
+                   int (*cmp)(const void *p1, const void *p2)) {
   if (n <= 0 || num <= 0 || start < 0 || start >= n) return;
-  qsort(list+start, num, sizeof(void *), cmp);
+  qsort(list + start, num, sizeof(void *), cmp);
 }
 
 int ptrList::removeNullPointers(void) {
@@ -172,12 +176,13 @@ int ptrList::removeNullPointers(void) {
   for (i = 0; i < n; i++) {
     if (list[i]) {
       if (free >= 0) {
-	// we've already found an empty spot; move this element there
-	list[free] = list[i]; 
-	list[i] = NULL;          // clear this element
-	free++;                  // advance to next spot (which will be free)
-      } 
-    } else if (free == -1) free = i;
+        // we've already found an empty spot; move this element there
+        list[free] = list[i];
+        list[i] = NULL;  // clear this element
+        free++;          // advance to next spot (which will be free)
+      }
+    } else if (free == -1)
+      free = i;
   }
 
   if (free == -1) return 0;
@@ -212,17 +217,19 @@ cptrList::cptrList(const cptrList &other) {
 }
 
 cptrList::~cptrList(void) {
-  if (list) delete [] list;
+  if (list) delete[] list;
 }
 
-cptrList &cptrList::operator =(const cptrList &other) {
+cptrList &cptrList::operator=(const cptrList &other) {
   int i;
 
-  if (other.n > max || 2*other.n < max) {
-    delete [] list;
+  if (other.n > max || 2 * other.n < max) {
+    delete[] list;
     max = other.n;
-    if (max) list = new const void *[max];
-    else list = 0;
+    if (max)
+      list = new const void *[max];
+    else
+      list = 0;
   }
   n = other.n;
 
@@ -235,21 +242,23 @@ cptrList &cptrList::operator =(const cptrList &other) {
 
 int cptrList::addPtr(const void *p) {
   if (n >= max) {
-    if (max) max *= 2;
-    else max = 1;
+    if (max)
+      max *= 2;
+    else
+      max = 1;
 
     const void *(*temp) = new const void *[max];
 
     for (int i = 0; i < n; i++) {
       temp[i] = list[i];
     }
-    if (list) delete [] list;
+    if (list) delete[] list;
     list = temp;
   }
 
   list[n] = p;
   n++;
-  return n-1;
+  return n - 1;
 }
 
 int cptrList::removePtr(const void *p) {
@@ -257,7 +266,7 @@ int cptrList::removePtr(const void *p) {
 
   for (i = 0; i < n; i++) {
     if (list[i] == p) {
-      list[i] = list[n-1];
+      list[i] = list[n - 1];
       n--;
       return i;
     }
@@ -267,10 +276,10 @@ int cptrList::removePtr(const void *p) {
 
 int cptrList::removePtr(int index) {
   if (index >= 0 && index < n) {
-    list[index] = list[n-1];
+    list[index] = list[n - 1];
     n--;
     return index;
-  } 
+  }
   return -1;
 }
 
@@ -305,16 +314,16 @@ int cptrList::removeNullPointers(void) {
   for (i = 0; i < n; i++) {
     if (list[i]) {
       if (free >= 0) {
-	// we've already found an empty spot; move this element there
-	list[free] = list[i]; 
-	list[i] = NULL;          // clear this element
-	free++;                  // advance to next spot (which will be free)
-      } 
-    } else if (free == -1) free = i;
+        // we've already found an empty spot; move this element there
+        list[free] = list[i];
+        list[i] = NULL;  // clear this element
+        free++;          // advance to next spot (which will be free)
+      }
+    } else if (free == -1)
+      free = i;
   }
 
   if (free == -1) return 0;
   n = free;
   return 1;
 }
-

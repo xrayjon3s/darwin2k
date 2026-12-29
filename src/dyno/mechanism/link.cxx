@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -74,13 +74,12 @@ DEFINE_ALLOCATION_LIST(linkForceRecord);
 
 const int linkMinCells = 5;
 
-
 //////////////////////////////////////////////////////////////////////
-// 
-// void fastSymMultiplyT(double *result, const double *a, const double *b) 
+//
+// void fastSymMultiplyT(double *result, const double *a, const double *b)
 //  result = a*transpose(b)
 //  assumes matrices are 3x3
-// 
+//
 //////////////////////////////////////////////////////////////////////
 static void fastSymMultiplyT(double *result, const double *a, const double *b) {
 #if 0
@@ -92,26 +91,26 @@ static void fastSymMultiplyT(double *result, const double *a, const double *b) {
     result += 3;
   }
 #else
-  result[0] = a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
-  result[1] = a[0]*b[3] + a[1]*b[4] + a[2]*b[5];
-  result[2] = a[0]*b[6] + a[1]*b[7] + a[2]*b[8];
-  result[3] = a[3]*b[0] + a[4]*b[1] + a[5]*b[2];
-  result[4] = a[3]*b[3] + a[4]*b[4] + a[5]*b[5];
-  result[5] = a[3]*b[6] + a[4]*b[7] + a[5]*b[8];
-  result[6] = a[6]*b[0] + a[7]*b[1] + a[8]*b[2];
-  result[7] = a[6]*b[3] + a[7]*b[4] + a[8]*b[5];
-  result[8] = a[6]*b[6] + a[7]*b[7] + a[8]*b[8];
-#endif	
+  result[0] = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  result[1] = a[0] * b[3] + a[1] * b[4] + a[2] * b[5];
+  result[2] = a[0] * b[6] + a[1] * b[7] + a[2] * b[8];
+  result[3] = a[3] * b[0] + a[4] * b[1] + a[5] * b[2];
+  result[4] = a[3] * b[3] + a[4] * b[4] + a[5] * b[5];
+  result[5] = a[3] * b[6] + a[4] * b[7] + a[5] * b[8];
+  result[6] = a[6] * b[0] + a[7] * b[1] + a[8] * b[2];
+  result[7] = a[6] * b[3] + a[7] * b[4] + a[8] * b[5];
+  result[8] = a[6] * b[6] + a[7] * b[7] + a[8] * b[8];
+#endif
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // void fastSymMultiply(double *result, const double *a, const double *b)
 //   result = a*b
 //   assumes matrices are 3x3
 //   NOTE: assumes result is symmetric (which is true since we're
 //   just using this for inertia matrices)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 static void fastSymMultiply(double *result, const double *a, const double *b) {
 #if 0
@@ -123,38 +122,35 @@ static void fastSymMultiply(double *result, const double *a, const double *b) {
     result += 3;
   }
 #else
-    result[0] = a[0]*b[0] + a[1]*b[3] + a[2]*b[6];
-    result[1] = a[0]*b[1] + a[1]*b[4] + a[2]*b[7];
-    result[2] = a[0]*b[2] + a[1]*b[5] + a[2]*b[8];
-    //result[3] = a[3]*b[0] + a[4]*b[3] + a[5]*b[6];
-    result[3] = result[1];
-    result[4] = a[3]*b[1] + a[4]*b[4] + a[5]*b[7];
-    result[5] = a[3]*b[2] + a[4]*b[5] + a[5]*b[8];
-    //result[6] = a[6]*b[0] + a[7]*b[3] + a[8]*b[6];
-    //result[7] = a[6]*b[1] + a[7]*b[4] + a[8]*b[7];
-    result[6] = result[2];
-    result[7] = result[5];
-    result[8] = a[6]*b[2] + a[7]*b[5] + a[8]*b[8];
+  result[0] = a[0] * b[0] + a[1] * b[3] + a[2] * b[6];
+  result[1] = a[0] * b[1] + a[1] * b[4] + a[2] * b[7];
+  result[2] = a[0] * b[2] + a[1] * b[5] + a[2] * b[8];
+  // result[3] = a[3]*b[0] + a[4]*b[3] + a[5]*b[6];
+  result[3] = result[1];
+  result[4] = a[3] * b[1] + a[4] * b[4] + a[5] * b[7];
+  result[5] = a[3] * b[2] + a[4] * b[5] + a[5] * b[8];
+  // result[6] = a[6]*b[0] + a[7]*b[3] + a[8]*b[6];
+  // result[7] = a[6]*b[1] + a[7]*b[4] + a[8]*b[7];
+  result[6] = result[2];
+  result[7] = result[5];
+  result[8] = a[6] * b[2] + a[7] * b[5] + a[8] * b[8];
 #endif
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
-// void computeWorldspaceInertia(const matrix &r, matrix &I, 
+//
+// void computeWorldspaceInertia(const matrix &r, matrix &I,
 //                               const matrix &Ibody)
 //  assumes matrices are 3x3
-// 
+//
 //////////////////////////////////////////////////////////////////////
-void computeWorldspaceInertia(const matrix &r, matrix &I, 
-			      const matrix &Ibody) {
+void computeWorldspaceInertia(const matrix &r, matrix &I, const matrix &Ibody) {
   static double temp[9];
 
   fastSymMultiplyT(temp, Ibody.elem(), r.elem());
   fastSymMultiply(I.elem(), r.elem(), temp);
 }
 
-
-
 //////////////////////////////////////////////////////////////////////
 //
 // link class functions
@@ -173,7 +169,7 @@ link::link(void) {
   joints = new ptrList(2);
   children = new ptrList(2);
   msegs = new ptrList(2);
-  mpolyList = new ptrList(3); 
+  mpolyList = new ptrList(3);
   frecs = new ptrList(10);
   dpolyList = NULL;
   bpolyList = NULL;
@@ -193,7 +189,7 @@ link::link(void) {
   Ibody = 0;
   cdb = NULL;
 
-  Zsa.resize(6); 
+  Zsa.resize(6);
   Isa.resize(6, 6);
   sa.resize(6);
   csa.resize(6);
@@ -201,7 +197,7 @@ link::link(void) {
   Ic.resize(6);
   ZIc.resize(6);
   fromParent.resize(6, 6);
-  
+
   fromParent = 1;
   Isa = 0;
   Zsa = 0;
@@ -238,8 +234,8 @@ link::~link(void) {
   for (i = 0; i < constraints.n; i++) {
     for (j = 0; j < getConstraint(i)->links.n; j++) {
       if (getConstraint(i)->links(j) == this) {
-	getConstraint(i)->links.removePtr(j);
-	j--;
+        getConstraint(i)->links.removePtr(j);
+        j--;
       }
     }
   }
@@ -259,9 +255,9 @@ link::~link(void) {
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // void link::clearForceAccumulators(void);
-// 
+//
 //////////////////////////////////////////////////////////////////////
 void link::clearForceAccumulators(void) {
   int i;
@@ -279,26 +275,25 @@ void link::clearForceAccumulators(void) {
   Next = 0;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // link::addMPoly(mpoly *poly, int whichType)
 //
 //////////////////////////////////////////////////////////////////////
 int link::addMPoly(mpoly *mp, mpolyType whichType) {
-  switch(whichType) {
-  case DEFAULT:
-    mpolyList->addPtr(mp);
-    break;
+  switch (whichType) {
+    case DEFAULT:
+      mpolyList->addPtr(mp);
+      break;
 
-  case BOUNDING:
-    if (!bpolyList) bpolyList = new ptrList(10);
-    bpolyList->addPtr(mp);
-    break;
+    case BOUNDING:
+      if (!bpolyList) bpolyList = new ptrList(10);
+      bpolyList->addPtr(mp);
+      break;
 
-  case DISPLAY:
-    if (!dpolyList) dpolyList = new ptrList(10);
-    dpolyList->addPtr(mp);
+    case DISPLAY:
+      if (!dpolyList) dpolyList = new ptrList(10);
+      dpolyList->addPtr(mp);
   }
 
   return 1;
@@ -327,15 +322,14 @@ void link::createGeometryFromParts(void) {
   int i, j;
   int makeBoundingPolys = 0;
   int makeDisplayPolys = 0;
-  
 
   for (i = 0; i < parts->n; i++) {
     part *p = getPart(i);
 
     if (p->mpolyList) {
       for (j = 0; j < p->mpolyList->n; j++) {
-	mpoly *mp = p->getMPoly(j);
-	p->l->addMPoly(mp, p->toLink);
+        mpoly *mp = p->getMPoly(j);
+        p->l->addMPoly(mp, p->toLink);
       }
     }
 
@@ -350,25 +344,24 @@ void link::createGeometryFromParts(void) {
       part *p = getPart(i);
 
       if (p->bpolyList) {
-	  
-	// if bpolyList is non-NULL, use the polyhedrons in it.  
-	// otherwise, the part doesn't appear in the low-detail model
-	// NOTE: the last argument of '1' means it's a low-detail poly
-	for (j = 0; j < p->bpolyList->n; j++) {
-	  p->l->addMPoly(p->getBPoly(j), p->toLink, BOUNDING);
-	}
+        // if bpolyList is non-NULL, use the polyhedrons in it.
+        // otherwise, the part doesn't appear in the low-detail model
+        // NOTE: the last argument of '1' means it's a low-detail poly
+        for (j = 0; j < p->bpolyList->n; j++) {
+          p->l->addMPoly(p->getBPoly(j), p->toLink, BOUNDING);
+        }
       } else {
-	// no low-detail model, so use normal one.
-	// note that each mpoly has already been transformed
-	// to be in link coordinates (in the first loop in this
-	// function)
-	
-	if (p->mpolyList) {
-	  for (j = 0; j < p->mpolyList->n; j++) {
-	    mpoly *mp = p->getMPoly(j);
-	    p->l->addMPoly(mp, BOUNDING);
-	  }
-	}
+        // no low-detail model, so use normal one.
+        // note that each mpoly has already been transformed
+        // to be in link coordinates (in the first loop in this
+        // function)
+
+        if (p->mpolyList) {
+          for (j = 0; j < p->mpolyList->n; j++) {
+            mpoly *mp = p->getMPoly(j);
+            p->l->addMPoly(mp, BOUNDING);
+          }
+        }
       }
     }
   }
@@ -378,34 +371,33 @@ void link::createGeometryFromParts(void) {
       part *p = getPart(i);
 
       if (p->dpolyList) {
-	  
-	// if dpolyList is non-NULL, use the polyhedrons in it.  
-	// otherwise, the part doesn't appear in the low-detail model
-	// NOTE: the last argument of '1' means it's a low-detail poly
-	for (j = 0; j < p->dpolyList->n; j++) {
-	  p->l->addMPoly(p->getDPoly(j), p->toLink, DISPLAY);
-	}
+        // if dpolyList is non-NULL, use the polyhedrons in it.
+        // otherwise, the part doesn't appear in the low-detail model
+        // NOTE: the last argument of '1' means it's a low-detail poly
+        for (j = 0; j < p->dpolyList->n; j++) {
+          p->l->addMPoly(p->getDPoly(j), p->toLink, DISPLAY);
+        }
       } else {
-	// no low-detail model, so use normal one.
-	// note that each mpoly has already been transformed
-	// to be in link coordinates (in the first loop in this
-	// function)
-	
-	if (p->mpolyList) {
-	  for (j = 0; j < p->mpolyList->n; j++) {
-	    mpoly *mp = p->getMPoly(j);
-	    p->l->addMPoly(mp, DISPLAY);
-	  }
-	}
+        // no low-detail model, so use normal one.
+        // note that each mpoly has already been transformed
+        // to be in link coordinates (in the first loop in this
+        // function)
+
+        if (p->mpolyList) {
+          for (j = 0; j < p->mpolyList->n; j++) {
+            mpoly *mp = p->getMPoly(j);
+            p->l->addMPoly(mp, DISPLAY);
+          }
+        }
       }
     }
   }
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // void finalizeInertials(double mass, triple &com, matrix &Ibody)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 static void finalizeInertials(double mass, triple &com, matrix &Ibody) {
   // compute the new com
@@ -413,25 +405,24 @@ static void finalizeInertials(double mass, triple &com, matrix &Ibody) {
 
   // whip out that Parallel Axis Theorem to fix things up now
   // that we know the com
-  Ibody(0, 0) -= mass*(com(1)*com(1) + com(2)*com(2));
-  Ibody(1, 1) -= mass*(com(0)*com(0) + com(2)*com(2));
-  Ibody(2, 2) -= mass*(com(0)*com(0) + com(1)*com(1));
+  Ibody(0, 0) -= mass * (com(1) * com(1) + com(2) * com(2));
+  Ibody(1, 1) -= mass * (com(0) * com(0) + com(2) * com(2));
+  Ibody(2, 2) -= mass * (com(0) * com(0) + com(1) * com(1));
 
-  Ibody(0, 1) += mass*com(0)*com(1);
-  Ibody(0, 2) += mass*com(0)*com(2);
-  Ibody(1, 2) += mass*com(1)*com(2);
+  Ibody(0, 1) += mass * com(0) * com(1);
+  Ibody(0, 2) += mass * com(0) * com(2);
+  Ibody(1, 2) += mass * com(1) * com(2);
 
   Ibody(1, 0) = Ibody(0, 1);
   Ibody(2, 0) = Ibody(0, 2);
   Ibody(2, 1) = Ibody(1, 2);
-
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // int link::computeInertialsVolInt(void)
 //   computes mass & inertia matrices
-// 
+//
 //////////////////////////////////////////////////////////////////////
 int link::computeInertialsVolInt(void) {
   int i;
@@ -455,12 +446,12 @@ int link::computeInertialsVolInt(void) {
     mpoly *mp = (mpoly *)(mpolyList->list[i]);
     ::computeInertialsVolInt(mp, polyMass, polyCom, polyI, 0);
     mass += polyMass;
-    com += polyCom*polyMass;
+    com += polyCom * polyMass;
     Ibody += polyI;
 
     if (mp->p) {
       mp->p->mass += polyMass;
-      mp->p->com += polyCom*polyMass;
+      mp->p->com += polyCom * polyMass;
       mp->p->Ibody += polyI;
     }
   }
@@ -486,9 +477,9 @@ int link::computeInertialsVolInt(void) {
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // int link::processPolyGeometry(void)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 int link::processPolyGeometry(void) {
   int i;
@@ -528,30 +519,30 @@ int link::processPolyGeometry(void) {
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
-// linkForceRecord *link::addForceRecord(const triple &f, const triple &pt, 
+//
+// linkForceRecord *link::addForceRecord(const triple &f, const triple &pt,
 //                  	        const triple &N, part *p = NULL,
 //                      	    int isDistributedForce)
-// 
+//
 //////////////////////////////////////////////////////////////////////
-linkForceRecord *link::addForceRecord(const triple &f, const triple &pt, 
-				      const triple &N, part *p,
-				      int isDistributedForce) {
+linkForceRecord *link::addForceRecord(const triple &f, const triple &pt,
+                                      const triple &N, part *p,
+                                      int isDistributedForce) {
   linkForceRecord *rec;
 
   if (isDistributedForce) {
     // evenly distributed force among parts, weighted by mass
-    
+
     int i;
 
     for (i = 0; i < numParts(); i++) {
       rec = new linkForceRecord;
       p = getPart(i);
-      double ratio = p->mass/mass;
+      double ratio = p->mass / mass;
 
-      rec->f = f*ratio;
+      rec->f = f * ratio;
       rec->pt = T(p->com);
-      rec->n = N*ratio;
+      rec->n = N * ratio;
       rec->p = p;
 
       frecs->addPtr(rec);
@@ -579,11 +570,10 @@ linkForceRecord *link::addForceRecord(const triple &f, const triple &pt,
   return rec;
 }
 
-
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // int link::computeConnectionForces(void)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 int link::computeConnectionForces(void) {
   int i;
@@ -600,12 +590,12 @@ int link::computeConnectionForces(void) {
     return 0;
   }
 
-  // compute link acceleration 
+  // compute link acceleration
   triple vcDot(0), omegaDot(0);
   if (vcDotS->isSet()) vcDot = vcDotS->collapse(*mech->systemAcc);
   if (omegaDotS->isSet()) omegaDot = omegaDotS->collapse(*mech->systemAcc);
   triple dummy;
-  
+
   // compute connector forces recursively
   retval = rootPart->computeConnectionForces(vcDot, omegaDot, dummy);
 
@@ -626,37 +616,36 @@ void link::updateParentTransform(void) {
   int i;
   joint *j;
 
-  if (!parent) { 
+  if (!parent) {
   } else {
     if (!parentJoint) {
       logWarning("link::updateParentTransform");
       logPrintf("  parentJoint not set.\n");
       fflush(stdout);
       for (i = 0; i < joints->n; i++) {
-	j = getJoint(i);
-	if (j->l0 == parent) {
-	  parentJoint = j;
-	  break;
-	} else if (j->l1 == parent) {
-	  logError("link::updateParentTransform");
-	  logPrintf("  joint %d (%p) has links reversed (%d ->%d)\n",
-		    j->offset, j, idx, parent->idx);
-	  logPrintf("  (%p -> %p)\n", this, parent);
-	  fflush(stdout);
-	  exit(-1);
-	}
+        j = getJoint(i);
+        if (j->l0 == parent) {
+          parentJoint = j;
+          break;
+        } else if (j->l1 == parent) {
+          logError("link::updateParentTransform");
+          logPrintf("  joint %d (%p) has links reversed (%d ->%d)\n", j->offset,
+                    j, idx, parent->idx);
+          logPrintf("  (%p -> %p)\n", this, parent);
+          fflush(stdout);
+          exit(-1);
+        }
       }
       if (!parentJoint) {
-	logError("link::updateParentTransform");
-	logPrintf("  couldn't find parentJoint for link %d (%p).\n", 
-	       idx, this);
-	logPrintf("  parent = %d (%p)\n", parent->idx, parent);
-	fflush(stdout);
-	exit(-1);
+        logError("link::updateParentTransform");
+        logPrintf("  couldn't find parentJoint for link %d (%p).\n", idx, this);
+        logPrintf("  parent = %d (%p)\n", parent->idx, parent);
+        fflush(stdout);
+        exit(-1);
       }
     }
-    toParent = parentJoint->bframe0*parentJoint->xform*
-      tmatrix::inverse(parentJoint->bframe1); 
+    toParent = parentJoint->bframe0 * parentJoint->xform *
+               tmatrix::inverse(parentJoint->bframe1);
   }
 }
 
@@ -668,7 +657,7 @@ void link::updateParentTransform(void) {
 void link::setOriginPose(tmatrix &t) {
   Q = t;
   r = t;
-  x = r*com;
+  x = r * com;
   x(0) += t(0, 3);
   x(1) += t(1, 3);
   x(2) += t(2, 3);
@@ -689,7 +678,7 @@ void link::setOriginPose(tmatrix &t) {
 //
 /////////////////////////////////////////////////////////////////////////////
 void link::getOriginPose(tmatrix &t) {
-  triple offset = x - r*com;
+  triple offset = x - r * com;
   composeTmatrix(t, r, offset);
 }
 
@@ -697,7 +686,7 @@ static inline unsigned long keyFromPart(part *p) {
   return ((unsigned long)p) >> 2;
 }
 
-void link::recursePartGraph(part *p, ownerSegment *ms, ptrHash *visited) { 
+void link::recursePartGraph(part *p, ownerSegment *ms, ptrHash *visited) {
   if (!ms) {
     ms = new ownerSegment(p->owner);
     msegs->addPtr(ms);
@@ -705,7 +694,6 @@ void link::recursePartGraph(part *p, ownerSegment *ms, ptrHash *visited) {
 
   for (int i = 0; i < p->connectors->n; i++) {
     connector *c = p->getConnector(i);
-
 
     connector *c2 = c->getOtherConnector();
     if (!c2) continue;
@@ -716,10 +704,10 @@ void link::recursePartGraph(part *p, ownerSegment *ms, ptrHash *visited) {
       // connected to another owner, so record this connection
 
       ms->connectors.addPtr(c);
-      if (p2->l == this && !visited->addPtr(p2, keyFromPart(p2))) { 
-	// only recurse to other part if it's part of this link and
-	// we haven't visited it.
-	recursePartGraph(p2, NULL, visited);
+      if (p2->l == this && !visited->addPtr(p2, keyFromPart(p2))) {
+        // only recurse to other part if it's part of this link and
+        // we haven't visited it.
+        recursePartGraph(p2, NULL, visited);
       }
     } else if (p2->l != this) {
       ms->connectors.addPtr(c);
@@ -731,9 +719,9 @@ void link::recursePartGraph(part *p, ownerSegment *ms, ptrHash *visited) {
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // void link::groupOwnerSegments(void)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 void link::groupOwnerSegments(void) {
   ptrHash visited(7);
@@ -747,30 +735,30 @@ void link::groupOwnerSegments(void) {
     /*
     for (int j = 0; j < ms->connectors.n; j++) {
       connector *c = ms->getConnector(j);
-    }	
+    }
     */
   }
   fflush(stdout);
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // int link::rotatePartTree(part *newParent)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 int link::rotatePartTree(part *newParent) {
   part *oldParent;
   int i;
 
-#if (DYNO_GRAPH_DEBUG >= 2) 
-  logPrintf("rotating tree: new parent = %p (%s)\n", newParent, 
-	    newParent->name);
+#if (DYNO_GRAPH_DEBUG >= 2)
+  logPrintf("rotating tree: new parent = %p (%s)\n", newParent,
+            newParent->name);
 #endif
 
   if (newParent->l != this) {
     logError("link::rotatePartTree");
     logPrintf("  part %p(%s)'s link is incorrectly set to %p (should be %p)\n",
-	      newParent, newParent->name, newParent->l, this);
+              newParent, newParent->name, newParent->l, this);
     return 0;
   }
 
@@ -792,19 +780,17 @@ int link::rotatePartTree(part *newParent) {
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // int link::fixConnections(part *p)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 int link::fixConnections(part *p) {
   int i;
 
-
 #if (DYNO_GRAPH_DEBUG >= 2)
-  logPrintf("link %d: fixing connections for part %p (%s)\n", idx,
-	    p, p->name);
-  logPrintf("  parent = %p (%s)\n", p->parent, 
-	    p->parent ? p->parent->name : "nil");
+  logPrintf("link %d: fixing connections for part %p (%s)\n", idx, p, p->name);
+  logPrintf("  parent = %p (%s)\n", p->parent,
+            p->parent ? p->parent->name : "nil");
   if (p->parent == p) {
     logError("link::fixConnections");
     logPrintf("  part %p (%s)'s parent is itself\n", p, p->name);
@@ -822,30 +808,28 @@ int link::fixConnections(part *p) {
 
     if (c->p != p) {
       logError("link::fixConnections");
-      logPrintf("  connector %d->p = %p (%s) (should be %p(%s))\n",
-		c, c->p, c->p->name, p, p->name);
+      logPrintf("  connector %d->p = %p (%s) (should be %p(%s))\n", c, c->p,
+                c->p->name, p, p->name);
     }
 
     if (otherPart == p) {
       logError("link::fixConnections");
-      logPrintf("  part %p (%s) connector %d is screwed up\n", 
-		p, p->name, i);
+      logPrintf("  part %p (%s) connector %d is screwed up\n", p, p->name, i);
       return 0;
     }
 
 #if (DYNO_GRAPH_DEBUG >= 2)
-    logPrintf("otherPart->l = %p (%d)  this = %p (%d)\n",
-	      otherPart->l, otherPart->l->idx, this, idx);
+    logPrintf("otherPart->l = %p (%d)  this = %p (%d)\n", otherPart->l,
+              otherPart->l->idx, this, idx);
 
-    logPrintf("connector %d: otherPart = %p (%s)\n",
-	      i, otherPart, otherPart->name);
-    logPrintf("  otherPart->parent = %p (%s)\n",
-	      otherPart->parent, 
-	      otherPart->parent ? otherPart->parent->name : "(nil)"); 
+    logPrintf("connector %d: otherPart = %p (%s)\n", i, otherPart,
+              otherPart->name);
+    logPrintf("  otherPart->parent = %p (%s)\n", otherPart->parent,
+              otherPart->parent ? otherPart->parent->name : "(nil)");
     if (otherPart->l != this) {
       logError("link::fixConnections");
-      logPrintf("  connection %p is not a joint, but part %p (%s)\n",
-		cn, otherPart, otherPart->name);
+      logPrintf("  connection %p is not a joint, but part %p (%s)\n", cn,
+                otherPart, otherPart->name);
       logPrintf("  belongs to link %p (should be %p)\n", otherPart->l, this);
       return 0;
     }
@@ -859,76 +843,74 @@ int link::fixConnections(part *p) {
 
     if (otherPart->parent == p) {
       if (p->parent == otherPart) {
-	logError("link::fixConnections");
-	logPrintf(" parts %p (%s) and %p (%s) have mutual parent pointers\n",
-		  p, p->name, otherPart, otherPart->name);
-	return 0;
+        logError("link::fixConnections");
+        logPrintf(" parts %p (%s) and %p (%s) have mutual parent pointers\n", p,
+                  p->name, otherPart, otherPart->name);
+        return 0;
       }
 
       // otherPart is a child of p; make sure that cn->c0 is c
-      
-      if (cn->c0 != c) {
-	cn->swapConnectors();
 
-	if (cn->isJoint()) {
-	  joint *jt = (joint *)cn;
-	  jt->l0 = cn->c0->p->l;
-	  jt->l1 = cn->c1->p->l;
-	}
+      if (cn->c0 != c) {
+        cn->swapConnectors();
+
+        if (cn->isJoint()) {
+          joint *jt = (joint *)cn;
+          jt->l0 = cn->c0->p->l;
+          jt->l1 = cn->c1->p->l;
+        }
       }
 
       connector *otherConnector = c->getOtherConnector();
 #if (DYNO_GRAPH_DEBUG >= 1)
 
-      if (otherPart->parentConnector && 
-	  otherPart->parentConnector != otherConnector) {
-	logError("link::fixConnections");
-	logPrintf("  link %d, part %d (%s) already has a parentConnector %p\n",
-		  idx, otherPart, otherPart->name,
-		  otherPart->parentConnector);
-	logPrintf("  should be to %p (%s) or nil\n", p, p->name);
-	return 0;
+      if (otherPart->parentConnector &&
+          otherPart->parentConnector != otherConnector) {
+        logError("link::fixConnections");
+        logPrintf("  link %d, part %d (%s) already has a parentConnector %p\n",
+                  idx, otherPart, otherPart->name, otherPart->parentConnector);
+        logPrintf("  should be to %p (%s) or nil\n", p, p->name);
+        return 0;
       }
 #endif
       otherPart->parentConnector = otherConnector;
       logPrintf("setting %p (%s) parentConnector to %p (-> %p (%s))\n",
-		otherPart, otherPart->name,
-		otherConnector,
-		otherConnector->getOtherPart(),
-		otherConnector->getOtherPart()->name);
+                otherPart, otherPart->name, otherConnector,
+                otherConnector->getOtherPart(),
+                otherConnector->getOtherPart()->name);
       if (!fixConnections(otherPart)) {
-	return 0;
+        return 0;
       }
-    } 
+    }
 #if DEBUG
     else if (p->parent == otherPart) {
       // this should be fixed already; just check
       if (cn->c1 != c) {
-	logError("link::fixConnections");
-	logPrintf("  parent = %p (%s), but connection is reversed\n",
-		  parent->name);
+        logError("link::fixConnections");
+        logPrintf("  parent = %p (%s), but connection is reversed\n",
+                  parent->name);
       }
     }
-#endif	
+#endif
   }
   return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // int link::setRootPart(part *newRoot)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 int link::setRootPart(part *newRoot) {
   int i, j;
 
-  logPrintf("link %d: setting new root to %p (%s)\n",
-	    idx, newRoot, newRoot->name);
+  logPrintf("link %d: setting new root to %p (%s)\n", idx, newRoot,
+            newRoot->name);
 
   if (!rotatePartTree(newRoot)) {
     logError("link::setRootPart");
     logPrintf("  rotateTree() failed for part %p (%s)\n", newRoot,
-	      newRoot->name);
+              newRoot->name);
     return 0;
   }
   newRoot->parent = NULL;
@@ -943,11 +925,10 @@ int link::setRootPart(part *newRoot) {
     logPrintf("  fixConnections() failed\n");
     return 0;
   }
-  
+
   return 1;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 // dynamics methos
 //////////////////////////////////////////////////////////////////////
@@ -1030,22 +1011,21 @@ int link::createEquations(void) {
     joint *jt = getJoint(i);
     if (jt->l0 == this) {
       if (mech->verboseLevel >= SO_ULTRASPEW) {
-	logPrintf("  link %d calling jt%d->createEquations\n", 
-		  idx, getJoint(i)->idx);
+        logPrintf("  link %d calling jt%d->createEquations\n", idx,
+                  getJoint(i)->idx);
       }
       if (!jt->createEquations()) {
-	retval = 0; 
-	break;
+        retval = 0;
+        break;
       }
       if (!parentJoint) {
-	// this is a mobile root link; we need to add reaction
-	// forces from joints
-	if (FS->isSet()) *FS += *jt->f;
-	if (NS->isSet()) *NS += *jt->n + (jt->p ^ *jt->f);
+        // this is a mobile root link; we need to add reaction
+        // forces from joints
+        if (FS->isSet()) *FS += *jt->f;
+        if (NS->isSet()) *NS += *jt->n + (jt->p ^ *jt->f);
       }
     }
   }
-
 
   if (!retval) {
     logError("link::createEquations");
@@ -1067,11 +1047,11 @@ int link::resizeEquations(int newSize) {
     return 0;
   }
 
-  if (FS->n != newSize+1) FS->resize(newSize+1);
-  if (NS->n != newSize+1) NS->resize(newSize+1);
-  if (vcDotS->n != newSize+1) vcDotS->resize(newSize+1);
-  if (vDotS->n != newSize+1) vDotS->resize(newSize+1);
-  if (omegaDotS->n != newSize+1) omegaDotS->resize(newSize+1);
+  if (FS->n != newSize + 1) FS->resize(newSize + 1);
+  if (NS->n != newSize + 1) NS->resize(newSize + 1);
+  if (vcDotS->n != newSize + 1) vcDotS->resize(newSize + 1);
+  if (vDotS->n != newSize + 1) vDotS->resize(newSize + 1);
+  if (omegaDotS->n != newSize + 1) omegaDotS->resize(newSize + 1);
 
   return 1;
 }
@@ -1080,7 +1060,7 @@ int link::setDynamicValues(int omegaOnly) {
   int i;
   int retval = 1;
 
-  omegaIomega = omega ^ (I*omega);
+  omegaIomega = omega ^ (I * omega);
 
   for (i = 0; i < joints->n; i++) {
     if (getJoint(i)->l0 == this) {
@@ -1167,12 +1147,9 @@ int link::computeDynamicsF(void) {
   Isa(1, 4) = mass;
   Isa(2, 5) = mass;
 
-
   for (i = 0; i < children->n; i++) {
     retval &= getChild(i)->computeDynamicsF();
   }
 
   return retval;
 }
-
-

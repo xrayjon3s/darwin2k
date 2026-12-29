@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -30,12 +30,10 @@
 //////////////////////////////////////////////////////////////////////
 
 #define D2K_INTERNAL
-#include <systemIncs.h>  
-#include <mathClasses.h> 
+#include <systemIncs.h>
+#include <mathClasses.h>
 
-int isNan(const triple &x) {
-  return isNan(x(0)) || isNan(x(1)) || isNan(x(2));
-}
+int isNan(const triple &x) { return isNan(x(0)) || isNan(x(1)) || isNan(x(2)); }
 
 int isNan(volatile double x) {
   volatile double y = x;
@@ -175,28 +173,26 @@ quaternion tmatrixToQuaternion(const tmatrix &m) {
 }
 #endif
 
-void composeTmatrix(tmatrix &m, 
-		    const triple &X, const triple &Y, const triple &Z, 
-		    const triple &offset) {
+void composeTmatrix(tmatrix &m, const triple &X, const triple &Y,
+                    const triple &Z, const triple &offset) {
   int i, j;
-  
+
   for (i = 0, j = 0; i < 3; i++) {
     m.m[j++] = X(i);
     m.m[j++] = Y(i);
     m.m[j++] = Z(i);
     m.m[j++] = offset(i);
   }
-  bzero(m.m+12, 3*sizeof(double));
+  bzero(m.m + 12, 3 * sizeof(double));
   m.m[15] = 1.0;
 }
-
 
 void composeTmatrix(tmatrix &m, const quaternion &q, const triple &t) {
   m = q;
   m[0][3] = t(0);
   m[1][3] = t(1);
   m[2][3] = t(2);
-  bzero(m[3], 3*sizeof(double));
+  bzero(m[3], 3 * sizeof(double));
   m[3][3] = 1.0;
 }
 
@@ -212,9 +208,9 @@ void composeTmatrix(tmatrix &m, const matrix &ma, const triple &t) {
 
   m = ma;
   for (i = 0; i < 3; i++) {
-    m(i,3) = t(i);
+    m(i, 3) = t(i);
   }
-  bzero(m[3], 3*sizeof(double));
+  bzero(m[3], 3 * sizeof(double));
   m(3, 3) = 1.0;
 }
 
@@ -227,7 +223,7 @@ void getColumnFromJacobian(matrix &J, int col, triple &v, triple &omega) {
   v(0) = J(0, col);
   v(1) = J(1, col);
   v(2) = J(2, col);
-  
+
   omega(0) = J(3, col);
   omega(1) = J(4, col);
   omega(2) = J(5, col);
@@ -238,16 +234,15 @@ void getColumnFromJacobian(matrix &J, int col, triple &v, triple &omega) {
 // puts v and omega into the specified column of the Jacobian J
 //
 /////////////////////////////////////////////////////////////////////////////
-void putColumnIntoJacobian(matrix &J, int startRow, 
-			   int col, const triple &v, 
-			   const triple &omega) {
-  J(startRow,   col) = v(0);
-  J(startRow+1, col) = v(1);
-  J(startRow+2, col) = v(2);
-  
-  J(startRow+3, col) = omega(0);
-  J(startRow+4, col) = omega(1);
-  J(startRow+5, col) = omega(2);
+void putColumnIntoJacobian(matrix &J, int startRow, int col, const triple &v,
+                           const triple &omega) {
+  J(startRow, col) = v(0);
+  J(startRow + 1, col) = v(1);
+  J(startRow + 2, col) = v(2);
+
+  J(startRow + 3, col) = omega(0);
+  J(startRow + 4, col) = omega(1);
+  J(startRow + 5, col) = omega(2);
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -255,11 +250,10 @@ void putColumnIntoJacobian(matrix &J, int startRow,
 // puts v into the specified column of the Jacobian J
 //
 /////////////////////////////////////////////////////////////////////////////
-void putColumnIntoJacobian(matrix &J, int startRow, 
-			   int col, const triple &v) { 
-  J(startRow,   col) = v(0);
-  J(startRow+1, col) = v(1);
-  J(startRow+2, col) = v(2);
+void putColumnIntoJacobian(matrix &J, int startRow, int col, const triple &v) {
+  J(startRow, col) = v(0);
+  J(startRow + 1, col) = v(1);
+  J(startRow + 2, col) = v(2);
 }
 
 void putBlockIntoJacobian(matrix &J, matrix &subJ, int row, int col) {
@@ -267,7 +261,7 @@ void putBlockIntoJacobian(matrix &J, matrix &subJ, int row, int col) {
 
   for (i = 0; i < subJ.nrows(); i++) {
     for (j = 0; j < subJ.ncols(); j++) {
-      J(row+i, col+j) = subJ(i, j);
+      J(row + i, col + j) = subJ(i, j);
     }
   }
 }
@@ -275,10 +269,10 @@ void putBlockIntoJacobian(matrix &J, matrix &subJ, int row, int col) {
 void clearBlockInJacobian(matrix &J, int row, int col, int nr, int nc) {
   int i;
   int offset = J.ncols();
-  double *d = J.elem() + row*offset + col;
+  double *d = J.elem() + row * offset + col;
 
-  for (i = 0; i < nr; i++, d+=offset) {
-    bzero(d, nc*sizeof(double));
+  for (i = 0; i < nr; i++, d += offset) {
+    bzero(d, nc * sizeof(double));
   }
 }
 
@@ -314,14 +308,13 @@ void matrixToTmatrix(tmatrix &dest, const matrix &m) {
 }
 #endif
 
-
 void makeProjectionMatrixFromTriple(const triple &v, matrix &m) {
-  m(0, 0) = 1-v(0)*v(0);
-  m(1, 1) = 1-v(1)*v(1);
-  m(2, 2) = 1-v(2)*v(2);
-  m(0, 1) = m(1, 0) = -v(0)*v(1);
-  m(0, 2) = m(2, 0) = -v(0)*v(2);
-  m(1, 2) = m(2, 1) = -v(1)*v(2);
+  m(0, 0) = 1 - v(0) * v(0);
+  m(1, 1) = 1 - v(1) * v(1);
+  m(2, 2) = 1 - v(2) * v(2);
+  m(0, 1) = m(1, 0) = -v(0) * v(1);
+  m(0, 2) = m(2, 0) = -v(0) * v(2);
+  m(1, 2) = m(2, 1) = -v(1) * v(2);
 }
 
 matrix outerProduct(const vector &v1, const vector &v2) {
@@ -344,25 +337,27 @@ matrix outerProduct(const vector &v1, const vector &v2) {
  */
 
 triple computeOmega(quaternion q0, quaternion q1, double dt) {
-  q0 = q0 / abs(q0);	    // just in case
+  q0 = q0 / abs(q0);  // just in case
   q1 = q1 / abs(q1);
 
-  quaternion	q0_inv = ~q0;    
-  quaternion	nq1 = q0_inv * q1;	// what q1 would be if q0 was (1,0,0,0)
-  triple	spin_axis = triple(nq1.i, nq1.j, nq1.k);
-  
-  if(abs(spin_axis) < 1.e-10)		// q1 == q0
-    return 0;
-  
-  double	speed = (acos(nq1.r) * 2);
-  if (isNan(speed)) return 0; 
+  quaternion q0_inv = ~q0;
+  quaternion nq1 = q0_inv * q1;  // what q1 would be if q0 was (1,0,0,0)
+  triple spin_axis = triple(nq1.i, nq1.j, nq1.k);
 
-  if (speed > M_PI) speed -= 2*M_PI;
-  else if (speed < -M_PI) speed += 2*M_PI;
+  if (abs(spin_axis) < 1.e-10)  // q1 == q0
+    return 0;
+
+  double speed = (acos(nq1.r) * 2);
+  if (isNan(speed)) return 0;
+
+  if (speed > M_PI)
+    speed -= 2 * M_PI;
+  else if (speed < -M_PI)
+    speed += 2 * M_PI;
 
   speed /= dt;
 
-  triple	omega = speed * normalize(spin_axis);
+  triple omega = speed * normalize(spin_axis);
 
   return q0 * omega * q0_inv;
 }
@@ -440,8 +435,7 @@ void printQuaternion(const quaternion &q, int numDigits) {
   }
 }
 
-
-#define TOOSMALL ((double) 1.0e-9)
+#define TOOSMALL ((double)1.0e-9)
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -464,7 +458,7 @@ void printQuaternion(const quaternion &q, int numDigits) {
 //                is a total nonissue, especially in C.
 //
 //
-//  Inputs: 
+//  Inputs:
 //        N, integer
 //        A, N x N matrix _indexed_from_1_
 //  Returns:
@@ -482,7 +476,7 @@ int cholesky(const matrix &A, matrix &U) {
     sum = A(row, row);
 
     for (j = 0; j < row; j++) {
-      sum -= U(j, row)*U(j, row);
+      sum -= U(j, row) * U(j, row);
     }
 
     if (sum < 0) {
@@ -493,14 +487,13 @@ int cholesky(const matrix &A, matrix &U) {
 
     U(row, row) = sqrt(sum);
     /* Now find elements U(row, k), k > row. */
-    
-    for (k = (row+1); k < A.nrows(); k++) {
-      
+
+    for (k = (row + 1); k < A.nrows(); k++) {
       sum = A(row, k);
       for (j = 0; j < row; j++) {
-	sum -= U(j, row)*U(j, k);
+        sum -= U(j, row) * U(j, k);
       }
-      U(row, k) = sum/U(row, row);
+      U(row, k) = sum / U(row, row);
     }
   }
 
@@ -515,18 +508,19 @@ static int choleskyInPlace(matrix &A, vector &diag) {
 
   for (i = 0; i < A.nrows(); i++) {
     for (j = i; j < A.nrows(); j++) {
-      for (sum = A(i, j), k = i-1; k >= 0; k--) {
-	sum -= A(i, k)*A(j, k);
+      for (sum = A(i, j), k = i - 1; k >= 0; k--) {
+        sum -= A(i, k) * A(j, k);
       }
       if (i == j) {
-	if (sum < 0.0) {
-	  logError("choleskyInPlace");
-	  logPrintf("  matrix is not symmetric positive definite\n");
-	  return 0;
-	}
-	diag(i) = sqrt(sum);
-      } else A(j, i) = sum/diag(i);
-    } 
+        if (sum < 0.0) {
+          logError("choleskyInPlace");
+          logPrintf("  matrix is not symmetric positive definite\n");
+          return 0;
+        }
+        diag(i) = sqrt(sum);
+      } else
+        A(j, i) = sum / diag(i);
+    }
   }
 
   return 1;
@@ -537,14 +531,14 @@ static int choleskyInvert(matrix &A, vector &diag) {
   float sum;
 
   for (i = 0; i < A.nrows(); i++) {
-    A(i, i) = 1/diag(i);
+    A(i, i) = 1 / diag(i);
 
-    for (j = i+1; j < A.nrows(); j++) {
+    for (j = i + 1; j < A.nrows(); j++) {
       sum = 0.0;
       for (k = i; k < j; k++) {
-	sum -= A(j, k)*A(k, i);
+        sum -= A(j, k) * A(k, i);
       }
-      A(j, i) = sum/diag(j);
+      A(j, i) = sum / diag(j);
     }
   }
 
@@ -562,19 +556,20 @@ static int choleskyInPlace(matrix &A, vector &diag, const int *ignore) {
     if (ignore[i]) continue;
     for (j = i; j < A.nrows(); j++) {
       if (ignore[j]) continue;
-      for (sum = A(i, j), k = i-1; k >= 0; k--) {
-	if (ignore[k]) continue;
-	sum -= A(i, k)*A(j, k);
+      for (sum = A(i, j), k = i - 1; k >= 0; k--) {
+        if (ignore[k]) continue;
+        sum -= A(i, k) * A(j, k);
       }
       if (i == j) {
-	if (sum < 0.0) {
-	  logError("choleskyInPlace");
-	  logPrintf("  matrix is not symmetric positive definite\n");
-	  return 0;
-	}
-	diag(i) = sqrt(sum);
-      } else A(j, i) = sum/diag(i);
-    } 
+        if (sum < 0.0) {
+          logError("choleskyInPlace");
+          logPrintf("  matrix is not symmetric positive definite\n");
+          return 0;
+        }
+        diag(i) = sqrt(sum);
+      } else
+        A(j, i) = sum / diag(i);
+    }
   }
 
   return 1;
@@ -586,16 +581,16 @@ static int choleskyInvert(matrix &A, vector &diag, const int *ignore) {
 
   for (i = 0; i < A.nrows(); i++) {
     if (ignore[i]) continue;
-    A(i, i) = 1/diag(i);
+    A(i, i) = 1 / diag(i);
 
-    for (j = i+1; j < A.nrows(); j++) {
+    for (j = i + 1; j < A.nrows(); j++) {
       if (ignore[j]) continue;
       sum = 0.0;
       for (k = i; k < j; k++) {
-	if (ignore[k]) continue;
-	sum -= A(j, k)*A(k, i);
+        if (ignore[k]) continue;
+        sum -= A(j, k) * A(k, i);
       }
-      A(j, i) = sum/diag(j);
+      A(j, i) = sum / diag(j);
     }
   }
 
@@ -608,13 +603,13 @@ static int checkCholesky(matrix &A, vector &diag, const matrix &Aorig) {
 
   for (i = 0; i < L.nrows(); i++) {
     L(i, i) = diag(i);
-    for (j = i+1; j < L.nrows(); j++) {
+    for (j = i + 1; j < L.nrows(); j++) {
       L(i, j) = 0;
     }
   }
 
   PRINT_MATRIX(L);
-  L = L*transpose(L);
+  L = L * transpose(L);
   PRINT_MATRIX(L);
   PRINT_MATRIX(Aorig);
 
@@ -623,7 +618,7 @@ static int checkCholesky(matrix &A, vector &diag, const matrix &Aorig) {
 
 // A is used as workspace when solving Aorig*x = b
 int choleskySolve(const matrix &Aorig, vector &x, const vector &b, matrix &A,
-		  const int *ignore) {
+                  const int *ignore) {
   int i, j;
   double sum;
   vector diag(A.nrows());
@@ -636,38 +631,38 @@ int choleskySolve(const matrix &Aorig, vector &x, const vector &b, matrix &A,
     }
 
     for (i = 0; i < A.nrows(); i++) {
-      for (sum = b(i), j = i-1; j >= 0; j--) {
-	sum -= A(i, j)*x(j);
+      for (sum = b(i), j = i - 1; j >= 0; j--) {
+        sum -= A(i, j) * x(j);
       }
-      x(i) = sum/diag(i);
+      x(i) = sum / diag(i);
     }
-    for (i = A.nrows()-1; i >= 0; i--) {
-      for (sum = x(i), j = i+1; j < A.nrows(); j++) {
-	sum -= A(j, i)*x(j);
+    for (i = A.nrows() - 1; i >= 0; i--) {
+      for (sum = x(i), j = i + 1; j < A.nrows(); j++) {
+        sum -= A(j, i) * x(j);
       }
-      x(i) = sum/diag(i);
+      x(i) = sum / diag(i);
     }
 
   } else {
     if (!choleskyInPlace(A, diag, ignore)) {
       return 0;
     }
-    
+
     for (i = 0; i < A.nrows(); i++) {
       if (ignore[i]) continue;
-      for (sum = b(i), j = i-1; j >= 0; j--) {
-	if (ignore[j]) continue;
-	sum -= A(i, j)*x(j);
+      for (sum = b(i), j = i - 1; j >= 0; j--) {
+        if (ignore[j]) continue;
+        sum -= A(i, j) * x(j);
       }
-      x(i) = sum/diag(i);
+      x(i) = sum / diag(i);
     }
-    for (i = A.nrows()-1; i >= 0; i--) {
+    for (i = A.nrows() - 1; i >= 0; i--) {
       if (ignore[i]) continue;
-      for (sum = x(i), j = i+1; j < A.nrows(); j++) {
-	if (ignore[j]) continue;
-	sum -= A(j, i)*x(j);
+      for (sum = x(i), j = i + 1; j < A.nrows(); j++) {
+        if (ignore[j]) continue;
+        sum -= A(j, i) * x(j);
       }
-      x(i) = sum/diag(i);
+      x(i) = sum / diag(i);
     }
   }
 
@@ -684,4 +679,3 @@ int choleskyInverse(const matrix &A, matrix &Ainv) {
 #endif
   return 0;
 }
-

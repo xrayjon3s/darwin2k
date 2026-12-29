@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -50,11 +50,11 @@
 #define INClocomotion_h
 
 #ifdef D2K_INTERNAL
-# include <dynoCollision.h>
-# include <configuration.h>
+#include <dynoCollision.h>
+#include <configuration.h>
 #else
-# include <darwin2k/dynoCollision.h>
-# include <darwin2k/configuration.h>
+#include <darwin2k/dynoCollision.h>
+#include <darwin2k/configuration.h>
 #endif
 
 class joint;
@@ -65,7 +65,7 @@ class wheelContactInfluence;
  * types, such as the wheelContactInfluences
  */
 class locomotorModule : public toolModule {
-public:
+ public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(locomotorModule);
   DECLARE_PARENT_CLASS(toolModule);
 };
@@ -77,19 +77,22 @@ public:
  *   <li> wheel coordinates are defined with the origin at the
  *     center of the wheel's disc, along the 'inner' edge of
  *     the wheel, with z axis aligned w/ rotation axis and pointing
- *     towards the outer edge 
+ *     towards the outer edge
  *   <li> worldToWheel and wheelToWorld convert between world and
  *     wheel coordinates.  they are computed by computeWheelTransforms()
  * </ul>
  */
 class wheelModule : public locomotorModule {
-protected:
+ protected:
   joint *jt;
-  wheelModule(void) { 
-    jt = NULL; radius = width = -1; winfo = NULL;
+  wheelModule(void) {
+    jt = NULL;
+    radius = width = -1;
+    winfo = NULL;
     internalResistance = 0.05;
   }
-public:
+
+ public:
   double radius, width;
   double internalResistance;
   dynoWheelInfo *winfo;
@@ -101,9 +104,9 @@ public:
 
   virtual int postInstantiationInit(void);
 
-  /// adds contact information to dc.  
-  virtual int addContactInfo(dynoContactor *dc, 
-			     int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS);
+  /// adds contact information to dc.
+  virtual int addContactInfo(dynoContactor *dc,
+                             int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS);
 
   /// returns the joint to which the wheel is attached (the drive joint)
   virtual joint *getJoint(void) { return jt; }
@@ -127,7 +130,7 @@ public:
 
 /// a base type for robot feet.
 class footModule : public locomotorModule {
-public:
+ public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(footModule);
   DECLARE_PARENT_CLASS(locomotorModule);
 };
@@ -140,14 +143,14 @@ public:
  * </ul>
  */
 class simpleWheel : public wheelModule {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(simpleWheel);
   DECLARE_PARENT_CLASS(wheelModule);
 
   virtual int numParams(void) const { return 2; }
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 1; }
-  virtual connectorSpec * getConnectorSpec(void) const;
+  virtual connectorSpec *getConnectorSpec(void) const;
   virtual int requiresContext(void) const { return 0; }
   virtual int createGeometry(module::handedness which);
 };
@@ -157,7 +160,7 @@ public:
  * <ul>
  * <li> 0 - radius
  * <li> 1 - width
- * <li> 2 - kp (stiffness coefficient) 
+ * <li> 2 - kp (stiffness coefficient)
  * <li> 3 - kd (damping coefficient)
  * </ul>
  */
@@ -166,38 +169,41 @@ class rubberWheel : public simpleWheel {
   MAKE_COVER_FUNCTIONS(rubberWheel);
   DECLARE_PARENT_CLASS(simpleWheel);
 
-  rubberWheel(void) { kp = 1000; kv = 300; }
+  rubberWheel(void) {
+    kp = 1000;
+    kv = 300;
+  }
 
   virtual int isCompliant(void) { return 1; }
   virtual int numParams(void) const { return 4; }
   virtual int createGeometry(module::handedness which);
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
 
   int addContactInfo(dynoContactor *dc,
-		     int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS);
+                     int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS);
   static int contactObjCB(void *userData, dynoContact *dc,
-			  dynoContactor::contactAction action);
+                          dynoContactor::contactAction action);
 };
 
-/** a spherical wheel.  
+/** a spherical wheel.
  * parameters:
  * <ul>
  * <li> 0 - wheel radius
- * <li> 1 - kp (stiffness coefficient) 
+ * <li> 1 - kp (stiffness coefficient)
  * <li> 2 - kd (damping coefficient)
  * </ul>
  */
 class sphericalWheel : public wheelModule {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(sphericalWheel);
   DECLARE_PARENT_CLASS(wheelModule);
 
   double actualWidth;
 
   virtual int numParams(void) const { return 3; }
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 1; }
-  virtual connectorSpec * getConnectorSpec(void) const;
+  virtual connectorSpec *getConnectorSpec(void) const;
   virtual int requiresContext(void) const { return 0; }
   virtual int createGeometry(module::handedness which);
   virtual int isCompliant(void) { return 1; }
@@ -206,12 +212,12 @@ public:
   double computeActualWidth(void) const;
 
   int addContactInfo(dynoContactor *dc,
-		     int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS);
+                     int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS);
   static int contactObjCB(void *userData, dynoContact *dc,
-			  dynoContactor::contactAction action);
+                          dynoContactor::contactAction action);
 };
 
-/** a simple cylindrical foot. 
+/** a simple cylindrical foot.
  * parameters:
  * <ul>
  * <li> 0 - length
@@ -220,19 +226,19 @@ public:
  * </ul>
  */
 class simpleFoot : public footModule {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(simpleFoot);
   DECLARE_PARENT_CLASS(footModule);
 
   virtual int numParams(void) const { return 3; }
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 1; }
-  virtual connectorSpec * getConnectorSpec(void) const;
+  virtual connectorSpec *getConnectorSpec(void) const;
   virtual int requiresContext(void) const { return 0; }
   virtual int createGeometry(module::handedness which);
 };
 
-/** a simple cylindrical foot. 
+/** a simple cylindrical foot.
  * parameters:
  * <ul>
  * <li> 0 - length
@@ -243,27 +249,27 @@ public:
  * </ul>
  */
 class rubberFoot : public simpleFoot {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(rubberFoot);
   DECLARE_PARENT_CLASS(simpleFoot);
 
   virtual int isCompliant(void) { return 1; }
   virtual int numParams(void) const { return 5; }
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
   virtual int createGeometry(module::handedness which);
 };
 
 /** a bilaterally-symmetric base for hexapod walkers.
  * <p>
- * parameters: 
+ * parameters:
  * <ul>
- * <li> 0 - overall length 
+ * <li> 0 - overall length
  * <li> 1 - height
  * <li> 2 - width
  * <li> 3 - thickness
  */
 class hexapodBase : public baseModule {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(hexapodBase);
   DECLARE_PARENT_CLASS(baseModule);
 
@@ -271,13 +277,13 @@ public:
   endPointRec *endPoints[6];
   serialChain *chains[6];
 
-  // methods from module 
-  virtual int numParams(void) const { return 4; } 
-  virtual paramSpec * getParamSpec(void) const;
+  // methods from module
+  virtual int numParams(void) const { return 4; }
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numDOF(void) const { return 6; };
   virtual int requiresContext(void) const { return 0; }
   virtual int numConnectors(void) const { return 9; }
-  virtual connectorSpec * getConnectorSpec(void) const;
+  virtual connectorSpec *getConnectorSpec(void) const;
   virtual int createGeometry(handedness which);
   virtual int postInstantiationInit(void);
 
@@ -315,6 +321,5 @@ class wheelContactInfluence : public dynoInfluence {
 };
 
 //@}
-
 
 #endif /* INClocomotion_h */

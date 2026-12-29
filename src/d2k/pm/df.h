@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -33,9 +33,9 @@
 #define INCdf_h
 
 #ifdef D2K_INTERNAL
-# include <pm.h>
+#include <pm.h>
 #else
-# include <darwin2k/pm.h>
+#include <darwin2k/pm.h>
 #endif
 
 enum { BAD_MODE = -1, MDF_MODE = 0, CDF_MODE = 1, FDF_MODE = 2, REQ_MODE };
@@ -46,21 +46,24 @@ enum { BAD_MODE = -1, MDF_MODE = 0, CDF_MODE = 1, FDF_MODE = 2, REQ_MODE };
 //
 //////////////////////////////////////////////////////////////////////
 class dfExpr {
-protected:
-  dfExpr(void) {};
-public:
+ protected:
+  dfExpr(void){};
+
+ public:
   virtual int isAtom(void) = 0;
   virtual void print(void) = 0;
   virtual double getVal(void) = 0;
 };
 
 class dfBinaryOp : public dfExpr {
-public:
+ public:
   int op;
   dfExpr *arg1, *arg2;
 
-  dfBinaryOp(int Op, dfExpr *Arg1, dfExpr *Arg2) { 
-    op = Op; arg1 = Arg1; arg2 = Arg2;
+  dfBinaryOp(int Op, dfExpr *Arg1, dfExpr *Arg2) {
+    op = Op;
+    arg1 = Arg1;
+    arg2 = Arg2;
   }
 
   virtual int isAtom(void) { return 0; }
@@ -68,12 +71,15 @@ public:
   virtual void print(void);
 };
 
-class dfUnaryOp : public dfExpr { 
-public:
+class dfUnaryOp : public dfExpr {
+ public:
   int op;
   dfExpr *arg;
 
-  dfUnaryOp(int Op, dfExpr *Arg) { op = Op; arg = Arg; }
+  dfUnaryOp(int Op, dfExpr *Arg) {
+    op = Op;
+    arg = Arg;
+  }
 
   virtual int isAtom(void) { return 0; }
   virtual double getVal(void);
@@ -81,7 +87,7 @@ public:
 };
 
 class dfDouble : public dfExpr {
-public:
+ public:
   double dval;
 
   dfDouble(double d) { dval = d; }
@@ -98,9 +104,14 @@ public:
 //////////////////////////////////////////////////////////////////////
 
 class dfStatement {
-protected:
-  dfStatement(void) { next = NULL; parent = NULL; tok = 0; }
-public:
+ protected:
+  dfStatement(void) {
+    next = NULL;
+    parent = NULL;
+    tok = 0;
+  }
+
+ public:
   int tok;
   dfStatement *parent;
   dfStatement *next;
@@ -108,11 +119,11 @@ public:
   static int nmetrics;
   static const cfgRecord *cfg1, *cfg2;
 
-  static void setContext(populationDB *PDB, int nm, 
-			 const cfgRecord *c1, const cfgRecord *c2);
-  static dfStatement *theCDF;  
-  static dfStatement *theMDF;  
-  static dfStatement *theFDF;  
+  static void setContext(populationDB *PDB, int nm, const cfgRecord *c1,
+                         const cfgRecord *c2);
+  static dfStatement *theCDF;
+  static dfStatement *theMDF;
+  static dfStatement *theFDF;
 
   virtual int eval(void) = 0;
   virtual void print(int level = 0) = 0;
@@ -120,16 +131,19 @@ public:
 };
 
 class dfIf : public dfStatement {
-public:
+ public:
   dfExpr *cond;
   dfStatement *ifNode;
   dfStatement *elseNode;
 
   dfIf(dfExpr *c, dfStatement *i, dfStatement *e);
   virtual int eval(void) {
-    if (cond->getVal()) return ifNode->eval();
-    else if (elseNode) return elseNode->eval();
-    else return next->eval();
+    if (cond->getVal())
+      return ifNode->eval();
+    else if (elseNode)
+      return elseNode->eval();
+    else
+      return next->eval();
   }
   virtual void print(int level = 0);
   virtual int fixNextPtrs(dfStatement *parentNext);
@@ -142,12 +156,13 @@ public:
 //////////////////////////////////////////////////////////////////////
 
 class cdfMetric : public dfExpr {
-public:
+ public:
   int whichCfg;
   int whichMetric;
 
   cdfMetric(int c, int m) {
-    whichCfg = c; whichMetric = m; 
+    whichCfg = c;
+    whichMetric = m;
   }
 
   virtual int isAtom(void) { return 1; }
@@ -156,14 +171,13 @@ public:
 };
 
 class cdfReturn : public dfStatement {
-public:
+ public:
   int index;
 
   cdfReturn(int which);
   virtual int eval(void) { return index; }
   virtual void print(int level = 0);
 };
-
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -172,7 +186,7 @@ public:
 //////////////////////////////////////////////////////////////////////
 
 class mdfReturn : public dfStatement {
-public:
+ public:
   int index;
 
   mdfReturn(int which);
@@ -181,39 +195,35 @@ public:
 };
 
 class mdfRandom : public dfStatement {
-public:
+ public:
   ptrList *p;
-  
+
   mdfRandom(ptrList *P = NULL);
 
-  ~mdfRandom(void) {
-    delete p;
-  }
-  
+  ~mdfRandom(void) { delete p; }
+
   virtual int eval(void);
   virtual void print(int level = 0);
 
-  double &prob(int i) {
-    return *(double *)(p->list[i]);
-  }
+  double &prob(int i) { return *(double *)(p->list[i]); }
 };
 
 class mdfVariableRandom : public dfStatement {
-public:
-
+ public:
   virtual int eval(void);
   virtual void print(int level = 0);
 };
 
 class mdfWeightAssignment : public dfStatement {
-public:
+ public:
   static int weightsInitialized;
   static double *weights;
   int index;
   dfExpr *val;
 
   mdfWeightAssignment(int Index, dfExpr *Val) {
-    index = Index; val = Val;
+    index = Index;
+    val = Val;
   }
   virtual int eval(void);
   virtual void print(int level = 0);
@@ -225,15 +235,16 @@ public:
 // note: updateForAdd() and updateForRemove() should be called once for
 //       time an instance of a cfg is added to the population.  So,
 //       if a cfgRecord has n instances, call updateForAdd() (or Remove())
-//       n times. 
+//       n times.
 //
 //////////////////////////////////////////////////////////////////////
-class mdfExpr : public dfExpr{
-protected:
+class mdfExpr : public dfExpr {
+ protected:
   mdfExpr(void) {
     if (!mdfEList) mdfEList = new ptrList;
   };
-public:
+
+ public:
   static ptrList *mdfEList;
   virtual int isAtom(void) = 0;
   virtual void print(void) = 0;
@@ -243,9 +254,9 @@ public:
 };
 
 class mdfStat : public mdfExpr {
-public:
-  int numCfgs;        // used for average
-  int opsSinceUpdate; // used for min & max
+ public:
+  int numCfgs;         // used for average
+  int opsSinceUpdate;  // used for min & max
   int index;
   int op;
   double val;
@@ -263,7 +274,7 @@ public:
 };
 
 class mdfFPC : public mdfExpr {
-public:
+ public:
   int numPositive, num;
   int index;
   int op;
@@ -279,9 +290,7 @@ public:
     val = 0;
   }
 
-  ~mdfFPC(void) {
-    mdfEList->removePtr(this);
-  }
+  ~mdfFPC(void) { mdfEList->removePtr(this); }
 
   virtual int isAtom(void) { return 1; }
   virtual double getVal(void) { return val; }
@@ -292,12 +301,12 @@ public:
 
 //////////////////////////////////////////////////////////////////////
 //
-// FDF-specific stuff 
+// FDF-specific stuff
 //
 //////////////////////////////////////////////////////////////////////
 
 class fdfReturn : public dfStatement {
-public:
+ public:
   int val;
 
   fdfReturn(int retval);
@@ -306,12 +315,10 @@ public:
 };
 
 class fdfMetric : public dfExpr {
-public:
+ public:
   int whichMetric;
 
-  fdfMetric(int m) {
-    whichMetric = m; 
-  }
+  fdfMetric(int m) { whichMetric = m; }
 
   virtual int isAtom(void) { return 1; }
   virtual double getVal(void);
@@ -329,8 +336,3 @@ dfStatement *parseMdfFile(const char *filename);
 dfStatement *parseFdfFile(const char *filename);
 
 #endif /* INCdf_h */
-
-
-
-
-

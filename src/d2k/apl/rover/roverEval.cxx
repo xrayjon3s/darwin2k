@@ -2,7 +2,7 @@
 //
 // IRT - An evaluation module for Darwin2K
 // Copyright (C) 2001 Chris Leger (chris.leger@jpl.nasa.gov)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 
 #include "roverLocal.h"
@@ -20,20 +20,18 @@ static float rockColor[3] = {0.6, 0.4, 0.1};
 static float soilColor[3] = {0.8, 0.7, 0.3};
 
 mpoly *createStepObstacle(double x0, double width, double y0, double y1,
-			  double z0, double z1, double chamferHeight) {
-
+                          double z0, double z1, double chamferHeight) {
   triple pts[6];
   const float color[3] = {0.5, 0.4, 0.1};
 
   pts[0] = triple(x0, y0, z0);
   pts[1] = triple(x0, y1, z0);
-  pts[2] = triple(x0, y1, z1-chamferHeight);
-  pts[3] = triple(x0, y1-chamferHeight, z1);
-  pts[4] = triple(x0, y0+chamferHeight, z1);
-  pts[5] = triple(x0, y0, z1-chamferHeight);
+  pts[2] = triple(x0, y1, z1 - chamferHeight);
+  pts[3] = triple(x0, y1 - chamferHeight, z1);
+  pts[4] = triple(x0, y0 + chamferHeight, z1);
+  pts[5] = triple(x0, y0, z1 - chamferHeight);
 
-  mpoly *p = extrudePolygon(6, pts, triple(width, 0, 0),
-			    1, rockColor, 1);
+  mpoly *p = extrudePolygon(6, pts, triple(width, 0, 0), 1, rockColor, 1);
   return p;
 }
 
@@ -43,8 +41,8 @@ mpoly *createCurbObstacle(double x0, double width, double y0, double radius) {
   int i;
 
   for (i = 0; i <= 8; i++) {
-    double theta = (M_PI*i)/8;
-    pts[i] = triple(x0, y0+radius+radius*cos(theta), radius*sin(theta));
+    double theta = (M_PI * i) / 8;
+    pts[i] = triple(x0, y0 + radius + radius * cos(theta), radius * sin(theta));
   }
 
   mpoly *p = extrudePolygon(9, pts, triple(width, 0, 0), 1, rockColor, 1);
@@ -57,7 +55,7 @@ mpoly *createCurbObstacle(double x0, double width, double y0, double radius) {
 // roverEvaluator::roverEvaluator(void)
 //
 //////////////////////////////////////////////////////////////////////
-roverEvaluator::roverEvaluator(void) { 
+roverEvaluator::roverEvaluator(void) {
   tmod = NULL;
   tgen = NULL;
   ctrl = NULL;
@@ -102,8 +100,7 @@ roverEvaluator::roverEvaluator(void) {
 // roverEvaluator::~roverEvaluator(void)
 //
 //////////////////////////////////////////////////////////////////////
-roverEvaluator::~roverEvaluator(void) {
-}
+roverEvaluator::~roverEvaluator(void) {}
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -163,7 +160,7 @@ int roverEvaluator::postComponentCreationHook(void) {
     logError("roverEvaluator::postComponentCreationHook");
     logPrintf("  A terrainModel must be specified in the p-file\n");
     retval = 0;
-  }		
+  }
 
   if (!ctrl) {
     logWarning("roverEvaluator::ctrl");
@@ -212,7 +209,7 @@ int roverEvaluator::init(ptrList *Cfgs) {
     logPrintf("  daAddContactor returned NULL\n");
     return 0;
   }
-  
+
   dc->cd->checkSelfCollisions = DYNO_CD_ALL;
   dc->cd->checkMultiLink = 1;
 
@@ -226,37 +223,36 @@ int roverEvaluator::init(ptrList *Cfgs) {
 
   //////////////////////////////
   // add links to dynoContactor
-  // for collision detection; 
+  // for collision detection;
   // skip the wheels
   //////////////////////////////
-  
+
   for (i = 0; i < cfg->mech->numLinks(); i++) {
     link *l = cfg->mech->getLink(i);
     if (!toolLinks.isPresent(l)) {
-      if (!dc->addLink(l, dynoContactor::DETECT_ONLY, 0, 0, 
-		       DYNO_CHECK_OBSTACLE_COLLISIONS |
-		       DYNO_CHECK_LINK_COLLISIONS)) {
-	logError("roverEvaluator::init");
-	logPrintf("dynoContactor::addLink() failed for link %d\n", i);
-	return 0;
+      if (!dc->addLink(
+              l, dynoContactor::DETECT_ONLY, 0, 0,
+              DYNO_CHECK_OBSTACLE_COLLISIONS | DYNO_CHECK_LINK_COLLISIONS)) {
+        logError("roverEvaluator::init");
+        logPrintf("dynoContactor::addLink() failed for link %d\n", i);
+        return 0;
       }
     }
   }
-
 
   return retval;
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // int roverEvaluator::computeInitialPose(void)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 int roverEvaluator::computeInitialPose(void) {
   int i;
 
   //////////////////////////////
-  // compute initial Z offset 
+  // compute initial Z offset
   // for base
   //////////////////////////////
 
@@ -268,11 +264,11 @@ int roverEvaluator::computeInitialPose(void) {
       toolModule *m = cfg->getEndPoint(i)->tool;
       toolLinks.addPtr(m->tcpPart->l);
       if (IS_OF_TYPE(m, wheelModule, 1)) {
-	wheelModule *wm = (wheelModule *)m;
-	if (wm->getJoint()) {
-	  pts[numWheelsFound] = wm->getJoint()->origin;
-	  numWheelsFound++;
-	}
+        wheelModule *wm = (wheelModule *)m;
+        if (wm->getJoint()) {
+          pts[numWheelsFound] = wm->getJoint()->origin;
+          numWheelsFound++;
+        }
       }
     }
 
@@ -280,24 +276,24 @@ int roverEvaluator::computeInitialPose(void) {
     double maxY = -1000, maxZ = -1000;
     for (i = 0; i < numWheelsFound; i++) {
       if (pts[i](1) < minY) {
-	minY = pts[i](1);
-	minZ = pts[i](2);
+        minY = pts[i](1);
+        minZ = pts[i](2);
       }
       if (pts[i](1) > maxY) {
-	maxY = pts[i](1);
-	maxZ = pts[i](2);
+        maxY = pts[i](1);
+        maxZ = pts[i](2);
       }
     }
 
-    double pitch = atan2(maxZ-minZ, maxY-minY);
+    double pitch = atan2(maxZ - minZ, maxY - minY);
     initialPitch = -pitch;
-    logPrintf("initial pitch: %.3f\n", initialPitch*180.0/M_PI);
-    pitchQ.r = cos(-pitch/2);
-    pitchQ.i = sin(-pitch/2);
+    logPrintf("initial pitch: %.3f\n", initialPitch * 180.0 / M_PI);
+    pitchQ.r = cos(-pitch / 2);
+    pitchQ.i = sin(-pitch / 2);
     pitchQ.j = 0;
     pitchQ.k = 0;
-   
-    delete [] pts;
+
+    delete[] pts;
 
     cfg->mech->setPoseFromJoints(pitchQ, 0);
   }
@@ -313,8 +309,8 @@ int roverEvaluator::computeInitialPose(void) {
       double y = pt(1);
       z -= wm->radius;
       if (z < baseZOffset) baseZOffset = z;
-      if (y+wm->radius > baseYOffset) baseYOffset = y+wm->radius;
-      if (y-wm->radius < baseRearOffset) baseRearOffset = y-wm->radius;
+      if (y + wm->radius > baseYOffset) baseYOffset = y + wm->radius;
+      if (y - wm->radius < baseRearOffset) baseRearOffset = y - wm->radius;
     }
   }
 
@@ -326,9 +322,9 @@ int roverEvaluator::computeInitialPose(void) {
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // int roverEvaluator::cleanup(void)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 int roverEvaluator::cleanup(void) {
   ds->deleteObject(deflectionHook);
@@ -336,7 +332,6 @@ int roverEvaluator::cleanup(void) {
   return evaluator::cleanup();
 }
 
-
 //////////////////////////////////////////////////////////////////////
 // common initialization functions
 //////////////////////////////////////////////////////////////////////
@@ -381,12 +376,12 @@ int roverEvaluator::readStandardParams(int currentTest) {
     char *cptr = temp2;
     char *tok;
     do {
-#ifdef strsep 
-      tok = strsep(&cptr, " "); 
-#else 
-      tok = strtok(cptr, " "); 
+#ifdef strsep
+      tok = strsep(&cptr, " ");
+#else
+      tok = strtok(cptr, " ");
       cptr = NULL;
-#endif 
+#endif
       if (tok) activeMetrics.addInt(atoi(tok));
     } while (tok);
   }
@@ -406,15 +401,14 @@ int roverEvaluator::readStandardParams(int currentTest) {
     soilMaterial = new terrainMaterial;
     if (!soilMaterial->readParams(&caseParser)) {
       logError("terrainModel::readParams");
-      logPrintf("  error reading parameters for terrain material %s\n",
-		temp2);
+      logPrintf("  error reading parameters for terrain material %s\n", temp2);
       return 0;
     }
     caseParser.popContext();
   }
 
   temp = NULL;
-    
+
   if (caseParser.getString("rockMaterial", temp, 1)) {
     strncpy(temp2, temp, 400);
     if (!caseParser.pushContext(temp2)) {
@@ -425,14 +419,12 @@ int roverEvaluator::readStandardParams(int currentTest) {
     rockMaterial = new terrainMaterial;
     if (!rockMaterial->readParams(&caseParser)) {
       logError("terrainModel::readParams");
-      logPrintf("  error reading parameters for terrain material %s\n",
-		temp2);
+      logPrintf("  error reading parameters for terrain material %s\n", temp2);
       return 0;
     }
     caseParser.popContext();
   }
-    
-  
+
   if (!retval) {
     logError("roverEvaluator::readStandardParams");
     logPrintf("  Failed to read one or more required parameters\n");
@@ -448,7 +440,7 @@ int roverEvaluator::readStandardParams(int currentTest) {
 int roverEvaluator::initStandardParams(void) {
   int retval = 1;
   int i;
-  
+
   if (gravityInfluence) {
     // slopeTest() screws with gravity, so reset it here
     gravityInfluence->acc = gravity;
@@ -464,22 +456,22 @@ int roverEvaluator::initStandardParams(void) {
       metric *sm = getMetric(i);
 
       if (activeMetrics.isPresent(i)) {
-	if (sm->paused) {
-	  sm->resume(ds->currentTime());
-	} else {
-	}
+        if (sm->paused) {
+          sm->resume(ds->currentTime());
+        } else {
+        }
       } else {
-	if (!sm->paused) {
-	  sm->pause();
-	} else {
-	}
+        if (!sm->paused) {
+          sm->pause();
+        } else {
+        }
       }
     }
   } else {
     for (i = 0; i < metrics.n; i++) {
       metric *sm = getMetric(i);
       if (sm->paused) {
-	sm->resume(ds->currentTime());
+        sm->resume(ds->currentTime());
       } else {
       }
     }
@@ -530,8 +522,8 @@ int roverEvaluator::doNextTest(void) {
 
   cfg->mech->setState(origState);
   computeInitialPose();
-  cfg->mech->setPoseFromJoints(initQ*pitchQ, initPos + 
-			       triple(0, baseYOffset, baseZOffset));
+  cfg->mech->setPoseFromJoints(initQ * pitchQ,
+                               initPos + triple(0, baseYOffset, baseZOffset));
   retval &= cfg->mech->updateSystemVelFromMech();
   retval &= cfg->mech->setDynamicValues();
   cfg->updateStateFromMech();
@@ -555,7 +547,6 @@ int roverEvaluator::doNextTest(void) {
   return retval;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 // test initialization functions
 //////////////////////////////////////////////////////////////////////
@@ -588,8 +579,8 @@ int roverEvaluator::stepTest(void) {
   if (addSlope) {
     caseParser.QGET_DOUBLE(slope);
     caseParser.QGET_DOUBLE(slopeHeading);
-    slope *= M_PI/180;
-    slopeHeading *= M_PI/180;
+    slope *= M_PI / 180;
+    slopeHeading *= M_PI / 180;
   }
 
   if (!status) {
@@ -599,7 +590,7 @@ int roverEvaluator::stepTest(void) {
   }
 
   tmod->clearTerrain();
-  
+
   if (!tgen) {
     logError("roverEvaluator::stepTest");
     logPrintf("  a terrainGenerator is required for this test\n");
@@ -610,8 +601,8 @@ int roverEvaluator::stepTest(void) {
   tgen->xs = terrainSizeX;
   tgen->ys = terrainSizeY;
   tgen->origin = terrainOrigin;
-  tgen->rz = terrainRotation*M_PI/180;
-  double xc = useFullWidth ? terrainSizeX : terrainSizeX/2;
+  tgen->rz = terrainRotation * M_PI / 180;
+  double xc = useFullWidth ? terrainSizeX : terrainSizeX / 2;
 
   if (stepHeight > 0) {
     // step-up
@@ -619,44 +610,38 @@ int roverEvaluator::stepTest(void) {
     mpoly *step;
     if (obsType == 0) {
       if (stepLength > 0) {
-	step = createStepObstacle(-terrainSizeX/2, xc,
-				  stepStart, stepStart+stepLength, 
-				  0, stepHeight, 0.025);
+        step = createStepObstacle(-terrainSizeX / 2, xc, stepStart,
+                                  stepStart + stepLength, 0, stepHeight, 0.025);
       } else {
-	if (soilMaterial != rockMaterial) {
-	  // step, not impulse; set step length to go to end of terrain
-	  stepLength = terrainSizeY - stepStart - stepHeight;
-	  step = createStepObstacle(-terrainSizeX/2, xc,
-				    stepStart, stepStart+stepHeight, 
-				    0, stepHeight, 0.025);
-	  
-	  mpoly *step2 = createStepObstacle(-terrainSizeX/2, xc,
-					    stepStart+stepHeight, 
-					    stepStart+stepHeight+stepLength, 
-					    0, stepHeight, 0.025);
-	  step2->setColor(soilColor);
-	  tmod->addTerrainShape(step2, groundMuS, groundMuS,
-				soilMaterial);
-	} else {
-	  stepLength = terrainSizeY - stepStart;
-	  step = createStepObstacle(-terrainSizeX/2, xc,
-				    stepStart, stepStart+stepLength,
-				    0, stepHeight, 0.025);
-	}
+        if (soilMaterial != rockMaterial) {
+          // step, not impulse; set step length to go to end of terrain
+          stepLength = terrainSizeY - stepStart - stepHeight;
+          step =
+              createStepObstacle(-terrainSizeX / 2, xc, stepStart,
+                                 stepStart + stepHeight, 0, stepHeight, 0.025);
+
+          mpoly *step2 = createStepObstacle(
+              -terrainSizeX / 2, xc, stepStart + stepHeight,
+              stepStart + stepHeight + stepLength, 0, stepHeight, 0.025);
+          step2->setColor(soilColor);
+          tmod->addTerrainShape(step2, groundMuS, groundMuS, soilMaterial);
+        } else {
+          stepLength = terrainSizeY - stepStart;
+          step =
+              createStepObstacle(-terrainSizeX / 2, xc, stepStart,
+                                 stepStart + stepLength, 0, stepHeight, 0.025);
+        }
       }
 
     } else {
-      step = createCurbObstacle(-terrainSizeX/2, xc,
-				stepStart, stepHeight);
+      step = createCurbObstacle(-terrainSizeX / 2, xc, stepStart, stepHeight);
       if (stepLength < 0) {
-	stepLength = terrainSizeY - stepStart - stepHeight;
-	mpoly *step2 = createStepObstacle(-terrainSizeX/2, xc,
-					  stepStart+stepHeight, 
-					  stepStart+stepHeight+stepLength,
-					  0, stepHeight, 0.025);
-	step2->setColor(soilColor);
-	tmod->addTerrainShape(step2, groundMuS, groundMuS,
-			      soilMaterial);
+        stepLength = terrainSizeY - stepStart - stepHeight;
+        mpoly *step2 = createStepObstacle(
+            -terrainSizeX / 2, xc, stepStart + stepHeight,
+            stepStart + stepHeight + stepLength, 0, stepHeight, 0.025);
+        step2->setColor(soilColor);
+        tmod->addTerrainShape(step2, groundMuS, groundMuS, soilMaterial);
       }
     }
     mpoly *flat = tgen->generateFlatTerrain(0);
@@ -665,7 +650,6 @@ int roverEvaluator::stepTest(void) {
     tmod->addTerrainShape(flat, groundMuS, groundMuD, soilMaterial);
     tmod->addTerrainShape(step, rockMuS, rockMuD, rockMaterial);
 
-    
   } else {
     // step-down
     stepHeight = fabs(stepHeight);
@@ -673,13 +657,12 @@ int roverEvaluator::stepTest(void) {
     if (stepLength < 0) {
       // impulse, not step
       stepLength = stepStart;
-  
-      mpoly *step = 
-	tgen->generateRock(obsType, 
-			   triple(xc, stepLength, 
-				  obsType ? stepHeight*2 : stepHeight),
-			   triple(xc/2, stepLength/2,
-				  obsType ? -stepHeight : -stepHeight/2));
+
+      mpoly *step = tgen->generateRock(
+          obsType,
+          triple(xc, stepLength, obsType ? stepHeight * 2 : stepHeight),
+          triple(xc / 2, stepLength / 2,
+                 obsType ? -stepHeight : -stepHeight / 2));
       mpoly *flat = tgen->generateFlatTerrain(-stepHeight);
 
       tmod->addTerrainShape(flat, groundMuS, groundMuD, soilMaterial);
@@ -687,21 +670,15 @@ int roverEvaluator::stepTest(void) {
     } else {
       // impulse, not step
 
-      mpoly *step1 = tgen->generateRock(obsType, 
-					triple(xc, stepStart, 
-					       obsType ? stepHeight*2 :
-					       stepHeight),
-					triple(xc/2,
-					       stepStart/2,
-					       obsType ? -stepHeight :
-					       -stepHeight/2));
+      mpoly *step1 = tgen->generateRock(
+          obsType, triple(xc, stepStart, obsType ? stepHeight * 2 : stepHeight),
+          triple(xc / 2, stepStart / 2,
+                 obsType ? -stepHeight : -stepHeight / 2));
       double ysize = terrainSizeY - stepLength - stepStart;
-      mpoly *step2 = 
-	tgen->generateRock(obsType, 
-			   triple(xc, ysize, 
-				  obsType ? stepHeight*2 : stepHeight),
-			   triple(xc/2, terrainSizeY - ysize/2,
-				  obsType ? -stepHeight : -stepHeight/2));
+      mpoly *step2 = tgen->generateRock(
+          obsType, triple(xc, ysize, obsType ? stepHeight * 2 : stepHeight),
+          triple(xc / 2, terrainSizeY - ysize / 2,
+                 obsType ? -stepHeight : -stepHeight / 2));
       mpoly *flat = tgen->generateFlatTerrain(-stepHeight);
 
       tmod->addTerrainShape(flat, groundMuS, groundMuD, soilMaterial);
@@ -709,22 +686,21 @@ int roverEvaluator::stepTest(void) {
       tmod->addTerrainShape(step2, rockMuS, rockMuD, rockMaterial);
     }
     if (!useFullWidth) {
-      mpoly *flat2 = 
-	tgen->generateRock(obsType,
-			   triple(xc, terrainSizeY, stepHeight),
-			   triple(xc*1.5, terrainSizeY/2,
-				  obsType ? -stepHeight : -stepHeight/2));
+      mpoly *flat2 =
+          tgen->generateRock(obsType, triple(xc, terrainSizeY, stepHeight),
+                             triple(xc * 1.5, terrainSizeY / 2,
+                                    obsType ? -stepHeight : -stepHeight / 2));
       tmod->addTerrainShape(flat2, groundMuS, groundMuD, soilMaterial);
     }
   }
 
   if (addSlope) {
-    quaternion Qslope(cos(-slope/2), sin(-slope/2), 0, 0);
-    quaternion Qheading(cos(slopeHeading/2), 0, 0, sin(slopeHeading/2));
-    quaternion Qboth = Qheading*Qslope;
+    quaternion Qslope(cos(-slope / 2), sin(-slope / 2), 0, 0);
+    quaternion Qheading(cos(slopeHeading / 2), 0, 0, sin(slopeHeading / 2));
+    quaternion Qboth = Qheading * Qslope;
 
     if (gravityInfluence) {
-      triple newG = Qboth*gravity*~Qboth;
+      triple newG = Qboth * gravity * ~Qboth;
       gravityInfluence->acc = newG;
     }
   }
@@ -747,8 +723,8 @@ int roverEvaluator::slopeTest(void) {
 
   status &= caseParser.GET_DOUBLE(slope);
   caseParser.QGET_DOUBLE(slopeHeading);
-  slope *= M_PI/180;
-  slopeHeading *= M_PI/180;
+  slope *= M_PI / 180;
+  slopeHeading *= M_PI / 180;
 
   if (!status) {
     logError("roverEvaluator::stepTest");
@@ -757,7 +733,7 @@ int roverEvaluator::slopeTest(void) {
   }
 
   tmod->clearTerrain();
-  
+
   if (!tgen) {
     logError("roverEvaluator::stepTest");
     logPrintf("  a terrainGenerator is required for this test\n");
@@ -768,15 +744,15 @@ int roverEvaluator::slopeTest(void) {
   tgen->xs = terrainSizeX;
   tgen->ys = terrainSizeY;
   tgen->origin = terrainOrigin;
-  tgen->rz = terrainRotation*M_PI/180;
+  tgen->rz = terrainRotation * M_PI / 180;
   mpoly *flat = tgen->generateFlatTerrain(0);
 
-  quaternion Qslope(cos(-slope/2), sin(-slope/2), 0, 0);
-  quaternion Qheading(cos(slopeHeading/2), 0, 0, sin(slopeHeading/2));
-  quaternion Qboth = Qheading*Qslope;
+  quaternion Qslope(cos(-slope / 2), sin(-slope / 2), 0, 0);
+  quaternion Qheading(cos(slopeHeading / 2), 0, 0, sin(slopeHeading / 2));
+  quaternion Qboth = Qheading * Qslope;
 
   if (gravityInfluence) {
-    triple newG = Qboth*gravity*~Qboth;
+    triple newG = Qboth * gravity * ~Qboth;
     gravityInfluence->acc = newG;
   }
 
@@ -808,8 +784,8 @@ int roverEvaluator::terrainTest(void) {
   if (addSlope) {
     retval &= caseParser.QGET_DOUBLE(slope);
     caseParser.QGET_DOUBLE(slopeHeading);
-    slope *= M_PI/180;
-    slopeHeading *= M_PI/180;
+    slope *= M_PI / 180;
+    slopeHeading *= M_PI / 180;
   }
 
   if (!retval) {
@@ -819,7 +795,7 @@ int roverEvaluator::terrainTest(void) {
   }
 
   tmod->clearTerrain();
-  
+
   if (!tgen) {
     logError("roverEvaluator::stepTest");
     logPrintf("  a terrainGenerator is required for this test\n");
@@ -827,12 +803,12 @@ int roverEvaluator::terrainTest(void) {
   }
 
   if (addSlope) {
-    quaternion Qslope(cos(-slope/2), sin(-slope/2), 0, 0);
-    quaternion Qheading(cos(slopeHeading/2), 0, 0, sin(slopeHeading/2));
-    quaternion Qboth = Qheading*Qslope;
-    
+    quaternion Qslope(cos(-slope / 2), sin(-slope / 2), 0, 0);
+    quaternion Qheading(cos(slopeHeading / 2), 0, 0, sin(slopeHeading / 2));
+    quaternion Qboth = Qheading * Qslope;
+
     if (gravityInfluence) {
-      triple newG = Qboth*gravity*~Qboth;
+      triple newG = Qboth * gravity * ~Qboth;
       gravityInfluence->acc = newG;
     }
   }
@@ -882,12 +858,12 @@ int roverEvaluator::distributionTest(void) {
   if (addSlope) {
     caseParser.QGET_DOUBLE(slope);
     caseParser.QGET_DOUBLE(slopeHeading);
-    slope *= M_PI/180;
-    slopeHeading *= M_PI/180;
+    slope *= M_PI / 180;
+    slopeHeading *= M_PI / 180;
   }
 
   tmod->clearTerrain();
-  
+
   if (!tgen) {
     logError("roverEvaluator::stepTest");
     logPrintf("  a terrainGenerator is required for this test\n");
@@ -898,29 +874,27 @@ int roverEvaluator::distributionTest(void) {
   tgen->xs = terrainSizeX;
   tgen->ys = terrainSizeY;
   tgen->origin = terrainOrigin;
-  tgen->rz = terrainRotation*M_PI/180;
+  tgen->rz = terrainRotation * M_PI / 180;
   mpoly *flat = tgen->generateFlatTerrain(0);
 
   if (addSlope) {
-    quaternion Qslope(cos(-slope/2), sin(-slope/2), 0, 0);
-    quaternion Qheading(cos(slopeHeading/2), 0, 0, sin(slopeHeading/2));
-    quaternion Qboth = Qheading*Qslope;
+    quaternion Qslope(cos(-slope / 2), sin(-slope / 2), 0, 0);
+    quaternion Qheading(cos(slopeHeading / 2), 0, 0, sin(slopeHeading / 2));
+    quaternion Qboth = Qheading * Qslope;
   }
 
   tmod->addTerrainShape(flat, groundMuS, groundMuD, soilMaterial);
 
-  ptrList *rocks = tgen->createRocksFromDistribution(distribution,
-						     minRockDiameter,
-						     maxRockDiameter,
-						     seed);
+  ptrList *rocks = tgen->createRocksFromDistribution(
+      distribution, minRockDiameter, maxRockDiameter, seed);
 
   if (rocks) {
     for (i = 0; i < rocks->n; i++) {
       mpoly *rock = (mpoly *)(rocks->list[i]);
       if (!rock) {
-	logError("roverEvaluator::distributionTest");
-	logPrintf("  NULL mpoly returned in list of rocks\n");
-	return 0;
+        logError("roverEvaluator::distributionTest");
+        logPrintf("  NULL mpoly returned in list of rocks\n");
+        return 0;
       }
       tmod->addTerrainShape(rock, rockMuS, rockMuD, rockMaterial);
     }
@@ -934,7 +908,6 @@ int roverEvaluator::distributionTest(void) {
   return doSimulation();
 }
 
-
 //////////////////////////////////////////////////////////////////////
 // common simulation functions
 //////////////////////////////////////////////////////////////////////
@@ -954,14 +927,14 @@ int roverEvaluator::deflectionCB(synObject *obj) {
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // double roverEvaluator::checkStresses(void)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 double roverEvaluator::checkStresses(void) {
   structuralSafetyMetric *sm = getMetricByName(structuralSafetyMetric);
-  if (ds->currentTime() < lastStressCheckTime + stressCheckInterval ||
-      !sm || sm->paused) {
+  if (ds->currentTime() < lastStressCheckTime + stressCheckInterval || !sm ||
+      sm->paused) {
     return 1;
   }
   lastStressCheckTime = ds->currentTime();
@@ -985,7 +958,6 @@ double roverEvaluator::checkStresses(void) {
 //
 //////////////////////////////////////////////////////////////////////
 int roverEvaluator::checkTermination(void) {
-
   collisionMetric *cdm = getMetricByName(collisionMetric);
 
   //////////////////////////////
@@ -993,11 +965,10 @@ int roverEvaluator::checkTermination(void) {
   //////////////////////////////
 
   if (ds->currentTime() > caseStartTime + maxCaseTime ||
-      ds->currentTime() > caseStartTime + timeRemaining ||
-      timeRemaining < 0) {
+      ds->currentTime() > caseStartTime + timeRemaining || timeRemaining < 0) {
     if (verboseLevel >= SO_INFO) {
       logPrintf("*** reached case timeout (%d secs)\n",
-		(int)(ds->currentTime() - caseStartTime));
+                (int)(ds->currentTime() - caseStartTime));
     }
     return -1;
   }
@@ -1006,16 +977,17 @@ int roverEvaluator::checkTermination(void) {
   // check for base collisions
   //////////////////////////////
 
-  if (dc && ds->currentTime() > lastCollisionCheckTime + 
-      collisionCheckInterval && cdm && !cdm->paused) {
+  if (dc &&
+      ds->currentTime() > lastCollisionCheckTime + collisionCheckInterval &&
+      cdm && !cdm->paused) {
     lastCollisionCheckTime = ds->currentTime();
     if (dc->checkCollisions()) {
       if (verboseLevel >= SO_INFO) {
-	logPrintf("*** chassis collision\n");
+        logPrintf("*** chassis collision\n");
       }
       if (failOnCollision) {
-	cdm->evaluate(this);
-	return -1;
+        cdm->evaluate(this);
+        return -1;
       }
     }
   }
@@ -1030,8 +1002,8 @@ int roverEvaluator::checkTermination(void) {
   triple gdir = gravityInfluence->acc;
   gdir.normalize();
 
-  double sinAngle = fabs(baseY*gdir);
-  double angle = asin(sinAngle)*180/M_PI - initialPitch;
+  double sinAngle = fabs(baseY * gdir);
+  double angle = asin(sinAngle) * 180 / M_PI - initialPitch;
 
   if (angle > maxPitch) {
     if (verboseLevel >= SO_INFO) {
@@ -1039,9 +1011,9 @@ int roverEvaluator::checkTermination(void) {
     }
     return -1;
   }
-  
-  sinAngle = fabs(baseX*gdir);
-  angle = asin(sinAngle)*180/M_PI;
+
+  sinAngle = fabs(baseX * gdir);
+  angle = asin(sinAngle) * 180 / M_PI;
 
   if (angle > maxRoll) {
     if (verboseLevel >= SO_INFO) {
@@ -1059,31 +1031,30 @@ int roverEvaluator::checkTermination(void) {
     return -1;
   }
   //////////////////////////////
-  // no failure conditions; 
+  // no failure conditions;
   // check for success
   //////////////////////////////
 
-
   if (useRearForCompletion) {
-    if (baseLocation(1)-baseRearOffset >= goalY) {
+    if (baseLocation(1) - baseRearOffset >= goalY) {
       if (verboseLevel >= SO_INFO) {
-	logPrintf("*** reached goalY: %.3f (base = %.1f rear offset = %.1f)\n",
-		goalY, baseLocation(1), baseRearOffset);
+        logPrintf("*** reached goalY: %.3f (base = %.1f rear offset = %.1f)\n",
+                  goalY, baseLocation(1), baseRearOffset);
       }
       return 1;
     }
   } else {
-    if (baseLocation(1)-baseYOffset >= goalY) {
+    if (baseLocation(1) - baseYOffset >= goalY) {
       if (verboseLevel >= SO_INFO) {
-	logPrintf("*** reached goalY: %.3f  (base = %.1f offset = %.1f)\n",
-		  goalY, baseLocation(1), baseRearOffset);
+        logPrintf("*** reached goalY: %.3f  (base = %.1f offset = %.1f)\n",
+                  goalY, baseLocation(1), baseRearOffset);
       }
       return 1;
     }
   }
   return 0;
 }
-			    
+
 //////////////////////////////////////////////////////////////////////
 //
 // int roverEvaluator::doSimulation(void)
@@ -1115,14 +1086,13 @@ int roverEvaluator::doSimulation(void) {
     if (foundError) return 0;
     applyMetrics(&metrics, this, 0, 1);
     if (verboseLevel >= SO_DEBUG) {
-      logPrintf("baseY: %.3f %.3f\n", ds->currentTime(), 
-		cfg->mech->root->x(1));
+      logPrintf("baseY: %.3f %.3f\n", ds->currentTime(), cfg->mech->root->x(1));
     }
   }
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("baseY&\n");
   }
-  
+
   if (display) display->cleanup();
   timeRemaining -= (ds->currentTime() - caseStartTime);
 
@@ -1130,9 +1100,9 @@ int roverEvaluator::doSimulation(void) {
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // int roverEvaluator::evaluateInherentMetrics(void)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 int roverEvaluator::evaluateInherentMetrics(void) {
   int retval = 1;
@@ -1140,7 +1110,7 @@ int roverEvaluator::evaluateInherentMetrics(void) {
   motorRevolutionMetric *mrm;
 
   mrm = getMetricByName(motorRevolutionMetric);
-  
+
   for (i = 0; i < cfg->numEndPoints(); i++) {
     toolModule *m = cfg->getEndPoint(i)->tool;
     if (IS_OF_TYPE(m, wheelModule, 1)) {
@@ -1149,20 +1119,20 @@ int roverEvaluator::evaluateInherentMetrics(void) {
       if (!driveJoint) continue;
       if (!IS_OF_TYPE(driveJoint->owner, componentJoint, 1)) continue;
       componentJoint *jtMod = (componentJoint *)driveJoint->owner;
-      
-      double distToRevs = jtMod->lim.ratio/(M_PI*2*wm->radius);
-      
-      double maxRevs = totalTraverseKm*1000*distToRevs;
-      
+
+      double distToRevs = jtMod->lim.ratio / (M_PI * 2 * wm->radius);
+
+      double maxRevs = totalTraverseKm * 1000 * distToRevs;
+
       if (verboseLevel >= SO_INFO) {
-	logPrintf("  wheel %d: %.0f revs required for %.1fkm traverse\n",
-		  i, maxRevs, totalTraverseKm);
+        logPrintf("  wheel %d: %.0f revs required for %.1fkm traverse\n", i,
+                  maxRevs, totalTraverseKm);
       }
-      
+
       if (mrm) {
-	if (maxRevs > mrm->motorRevsRequired) {
-	  mrm->motorRevsRequired = maxRevs;
-	}
+        if (maxRevs > mrm->motorRevsRequired) {
+          mrm->motorRevsRequired = maxRevs;
+        }
       }
     }
   }
@@ -1218,9 +1188,11 @@ int roverEvaluator::evaluateConfiguration(void) {
       numActiveTests--;
       continue;
     }
-    
-    if (status > 0) numPassed++;
-    else if (shortCircuit && status == -1) break;
+
+    if (status > 0)
+      numPassed++;
+    else if (shortCircuit && status == -1)
+      break;
   }
 
   for (i = 0; i < metrics.n; i++) {
@@ -1229,8 +1201,10 @@ int roverEvaluator::evaluateConfiguration(void) {
   applyMetrics(&metrics, this, 1, 0);
 
   if (tcm) {
-    if (numPassed == 0 || numActiveTests == 0) tcm->completed = 0;
-    else tcm->completed = numPassed/(double)numActiveTests;
+    if (numPassed == 0 || numActiveTests == 0)
+      tcm->completed = 0;
+    else
+      tcm->completed = numPassed / (double)numActiveTests;
   }
 
   if (numPassed == 0 || numActiveTests == 0) {
@@ -1258,7 +1232,7 @@ int roverEvaluator::evaluateConfiguration(void) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// int initializeUserEvalDB(void) 
+// int initializeUserEvalDB(void)
 //
 //////////////////////////////////////////////////////////////////////
 int initializeUserroverEvalDB(void) {
@@ -1266,6 +1240,6 @@ int initializeUserroverEvalDB(void) {
   fflush(stdout);
   ADD_DB_TYPE(d2kSimulator, roverEvaluator, NULL);
   return 1;
-} 
+}
 
 MAKE_C_DB_COVER(roverEval);

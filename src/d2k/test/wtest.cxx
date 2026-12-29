@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -39,7 +39,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #define D2K_INTERNAL
-#include <globals.h>  
+#include <globals.h>
 
 #include <time.h>
 #include <dyno.h>
@@ -65,7 +65,7 @@ int recordFrames = 0;
 const char *animBaseName = "csim";
 
 synDisplay *synDisp;
- 
+
 #if USE_DISPLAY
 void initDisplay(evaluator *ev, configuration *cfg) {
   if (!useDisplay) return;
@@ -74,7 +74,7 @@ void initDisplay(evaluator *ev, configuration *cfg) {
   synDisp = theSynDisplay;
 
   synDisp->drawScene();
-  synDisp->_paused = 0; 
+  synDisp->_paused = 0;
   if (recordFrames) {
     synDisp->renderFramesToFiles(animBaseName);
   }
@@ -117,13 +117,13 @@ int main(int argc, char *argv[]) {
   int i, j;
   serialChain *c;
   initializeDB(initializeEvalDB);
-  double displayDt = 0.03; 
+  double displayDt = 0.03;
   double kp = 100000, kv = -1, ki = -1;
   const char *dbfilename = "componentDB";
   const char *pfilename = "disp.p";
   int lockRevoluteJoints = 0;
 
-  if (argc < 2 || argc > 4) { 
+  if (argc < 2 || argc > 4) {
     printf("usage: %s <cfg file> [<componentDB file>] [<p-file>]\n", argv[0]);
     exit(-1);
   }
@@ -180,7 +180,7 @@ int main(int argc, char *argv[]) {
   theSimParser.QGET_DOUBLE(kp);
   theSimParser.QGET_DOUBLE(kv);
   theSimParser.QGET_DOUBLE(ki);
-  
+
   ptrList cfgs;
   cfgs.addPtr(cfg);
 
@@ -209,13 +209,10 @@ int main(int argc, char *argv[]) {
   cfg->updateStateFromMech();
   PRINT_TRIPLE(cfg->mech->root->x);
 
-  hexController *hex = 
-    getD2kComponentByType(ev, hexController, 1);
-  pidController *pid = 
-    getD2kComponentByType(ev, pidController, 1);
-  terrainModel *ter = 
-    (terrainModel *)ev->getComponentByLabel("terrain");
-  
+  hexController *hex = getD2kComponentByType(ev, hexController, 1);
+  pidController *pid = getD2kComponentByType(ev, pidController, 1);
+  terrainModel *ter = (terrainModel *)ev->getComponentByLabel("terrain");
+
   if (hex) {
     logPrintf("using hexController\n");
     hex->active = 1;
@@ -227,7 +224,6 @@ int main(int argc, char *argv[]) {
     pid->setTorqueGains(kp, kv, ki);
     pid->pos = cfg->pos;
   }
-
 
   for (i = 0; i < cfg->numEndPoints(); i++) {
     logPrintf("endpoint %d: ", i);
@@ -243,10 +239,10 @@ int main(int argc, char *argv[]) {
     for (i = 0; i < cfg->numChains(); i++) {
       c = cfg->getChain(i);
       for (j = 0; j < c->numJoints(); j++) {
-	joint *jt = c->getJoint(j);
-	if (jt->type == joint::REVOLUTE) {
-	  c->setJointLock(j, 1);
-	}
+        joint *jt = c->getJoint(j);
+        if (jt->type == joint::REVOLUTE) {
+          c->setJointLock(j, 1);
+        }
       }
     }
   }
@@ -257,7 +253,7 @@ int main(int argc, char *argv[]) {
 
   initDisplay(ev, cfg);
   if (useDisplay) synDisp->recording = 0;
-  if (useDisplay && ev->updateDisplay()) exit(-1); // punt button was hit
+  if (useDisplay && ev->updateDisplay()) exit(-1);  // punt button was hit
 
   double t = 0;
 
@@ -265,7 +261,7 @@ int main(int argc, char *argv[]) {
 
   printf("starting.\n");
   fflush(stdout);
-  
+
   if (useDisplay) synDisp->recording = recordFrames;
   while (t < endTime) {
     t += ds->stepForward(displayDt);
@@ -284,7 +280,7 @@ int main(int argc, char *argv[]) {
 
   double end = getSecs();
 
-  printf("elapsed: %g\n", end-start);
+  printf("elapsed: %g\n", end - start);
   if (useDisplay) ev->cleanupDisplay();
   ev->cleanup();
   delete cfg;
@@ -296,7 +292,6 @@ int main(int argc, char *argv[]) {
 
   delete ev;
   delete compDB;
-
 
   return 1;
 }

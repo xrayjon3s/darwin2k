@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -44,7 +44,6 @@
 #include <antennaEvaluator.h>
 #include <antennaPath.h>
 
-
 antennaEvaluator::antennaEvaluator(void) {
   terrainAmplitudeL = terrainAmplitudeR = 0.3;
   terrainWavelengthL = 9.0;
@@ -54,9 +53,7 @@ antennaEvaluator::antennaEvaluator(void) {
   numTargets = 0;
 }
 
-antennaEvaluator::~antennaEvaluator(void) {
-  doCleanup(1);
-}
+antennaEvaluator::~antennaEvaluator(void) { doCleanup(1); }
 
 int antennaEvaluator::readParams(const char *filename) {
   paramParser p;
@@ -74,12 +71,12 @@ int antennaEvaluator::readParams(const char *filename) {
   p.getDouble("terrainWavelengthR", terrainWavelengthR);
 
   p.getInt("numTargets", numTargets);
-  
+
   az = new double[numTargets];
   el = new double[numTargets];
-  
-  bzero(az, numTargets*sizeof(double));
-  bzero(el, numTargets*sizeof(double));
+
+  bzero(az, numTargets * sizeof(double));
+  bzero(el, numTargets * sizeof(double));
 
   for (int i = 0; i < numTargets; i++) {
     sprintf(str, "az%d", i);
@@ -106,10 +103,10 @@ void antennaEvaluator::setupPaths(void) {
 
     p->tol = 0.005;
     p->vel = 2.0;
-    p->omega = 4*M_PI;
+    p->omega = 4 * M_PI;
     p->maxAcc = 10;
-    p->maxOmegaDot = 4*M_PI;
-    p->angleTol = 0.5*(M_PI/180.0);
+    p->maxOmegaDot = 4 * M_PI;
+    p->angleTol = 0.5 * (M_PI / 180.0);
 
     p->endPtNum = 0;
     p->waypt[0] = triple(0, 0, 0);
@@ -124,19 +121,19 @@ void antennaEvaluator::setupPaths(void) {
     // by default.  But az and el are based on the x axis, so we first need
     // to rotate the z axis to line up with x
 
-    quaternion rot(cos(M_PI/4), sin(M_PI/4)*triple(0, 1, 0));
-    quaternion elRot(cos(-el[i]/2), sin(-el[i]/2)*triple(0, 1, 0));
-    quaternion azRot(cos(az[i]/2), sin(az[i]/2)*triple(0, 0, 1));
+    quaternion rot(cos(M_PI / 4), sin(M_PI / 4) * triple(0, 1, 0));
+    quaternion elRot(cos(-el[i] / 2), sin(-el[i] / 2) * triple(0, 1, 0));
+    quaternion azRot(cos(az[i] / 2), sin(az[i] / 2) * triple(0, 0, 1));
 
-    p->orientation[0] = azRot*elRot*rot;
+    p->orientation[0] = azRot * elRot * rot;
 
     // ignore rotations about axis pointing towards antenna target.
     // this direction can be computed by taking the z axis and rotating
     // it to point in the desired antenna direction.
 
     p->numRotationsIgnored = 1;
-    p->ignoreRotation[0] = 
-      p->orientation[0] * triple(0, 0, 1) * ~p->orientation[0];
+    p->ignoreRotation[0] =
+        p->orientation[0] * triple(0, 0, 1) * ~p->orientation[0];
   }
 }
 
@@ -151,27 +148,25 @@ int antennaEvaluator::init(ptrList *Cfgs) {
   if (strcmp(base->className(), antennaChassis::staticClassName())) {
     printf("error in antennaEvaluator::init(): configuration's base\n");
     printf("  is of wrong type: %s (should be antennaChassis).\n",
-	   base->className());
+           base->className());
     return 0;
   }
-  
-  switch(base->whichType) {
-  case 0:
-    printf("conventional chassis.\n");
-    break;
-  case 1:
-    printf("nomad-type chassis.\n");
-    break;
-  case 2:
-    printf("rocker-bogie chassis.\n");
-    break;
+
+  switch (base->whichType) {
+    case 0:
+      printf("conventional chassis.\n");
+      break;
+    case 1:
+      printf("nomad-type chassis.\n");
+      break;
+    case 2:
+      printf("rocker-bogie chassis.\n");
+      break;
   }
 
-  setTerrainParameters(base->whichType,
-		       terrainAmplitudeL, terrainWavelengthL, 
-		       terrainAmplitudeR, terrainWavelengthR,
-		       base->wheelbase, base->wheelRadius,
-		       base->wheelSep);
+  setTerrainParameters(base->whichType, terrainAmplitudeL, terrainWavelengthL,
+                       terrainAmplitudeR, terrainWavelengthR, base->wheelbase,
+                       base->wheelRadius, base->wheelSep);
 
   ctrl->setMode(simController::NORMAL);
   cfg->setMotionMode(configuration::CHAINS_ONLY);
@@ -190,16 +185,14 @@ void antennaEvaluator::doCleanup(int deletingThis) {
   if (!deletingThis) evaluator::doCleanup(0);
 }
 
-void setVehiclePose(path *p, configuration *cfg, 
-		    double roll, double pitch, double yaw,
-		    double rollDot, double pitchDot, double yawDot,
-		    triple &omega,
-		    double dt) {
-  quaternion qroll(cos(roll/2), sin(roll/2)*triple(0, 1, 0)); 
-  quaternion qpitch(cos(pitch/2), sin(pitch/2)*triple(1, 0, 0));
-  quaternion qyaw(cos(yaw/2), sin(yaw/2)*triple(0, 0, 1));
+void setVehiclePose(path *p, configuration *cfg, double roll, double pitch,
+                    double yaw, double rollDot, double pitchDot, double yawDot,
+                    triple &omega, double dt) {
+  quaternion qroll(cos(roll / 2), sin(roll / 2) * triple(0, 1, 0));
+  quaternion qpitch(cos(pitch / 2), sin(pitch / 2) * triple(1, 0, 0));
+  quaternion qyaw(cos(yaw / 2), sin(yaw / 2) * triple(0, 0, 1));
 
-  cfg->updatePose(qyaw*qpitch*qroll, triple(0, 0, 0));
+  cfg->updatePose(qyaw * qpitch * qroll, triple(0, 0, 0));
 
 #if 0
   omega = triple(qyaw*qpitch*triple(0, rollDot, 0)*(~(qyaw*qpitch)) +
@@ -224,12 +217,12 @@ void antennaEvaluator::evaluateConfiguration(void) {
   triple omega;
   int i, j, target;
   double timeLimit;
-  
+
   extern void setMinSV(double);
 
   velocity = 0.5;
-  
-  yawDot = M_PI/15;
+
+  yawDot = M_PI / 15;
 
   resetTimer();
   initDisplay();
@@ -249,31 +242,28 @@ void antennaEvaluator::evaluateConfiguration(void) {
     p->reset();
     p->computeProjectionMatrix();
 
-
     //
     // so the pointing device doesn't start in a singular configuration,
     // set the initial joint angles to be a little off center
-    //	
+    //
     for (i = 0; i < cfg->numChains(); i++) {
       serialChain *c = cfg->getChain(i);
 
       for (j = 0; j < c->numJoints(); j++) {
-	joint *jt = c->getJoint(j);
-	jt->val = jt->min*0.45 + jt->max*0.55;
+        joint *jt = c->getJoint(j);
+        jt->val = jt->min * 0.45 + jt->max * 0.55;
       }
     }
 
     //
     // compute initial vehicle pose
     //
-    computeVehiclePose(xl, xr, roll, pitch, yaw,
-		       rollDot, pitchDot, yawDot,
-		       velocity, dt);
-    setVehiclePose(p, 
-		   cfg, roll, pitch, yaw, 
-		   rollDot, pitchDot, yawDot, omega, dt);
+    computeVehiclePose(xl, xr, roll, pitch, yaw, rollDot, pitchDot, yawDot,
+                       velocity, dt);
+    setVehiclePose(p, cfg, roll, pitch, yaw, rollDot, pitchDot, yawDot, omega,
+                   dt);
 
-    // 
+    //
     // move antenna to initial location
     //
     timeLimit = bs->current_time + 6.0;
@@ -282,26 +272,26 @@ void antennaEvaluator::evaluateConfiguration(void) {
       dt = ctrl->lastStepsize;
       reachedStart = 1;
       if (!p->reachedFirstPt) {
-	reachedStart = 0;
+        reachedStart = 0;
       }
       if (updateDisplay()) break;
       bs->current_time += dt;
-    } while (bs->current_time < timeLimit && !checkTimeout() && 
-	     !reachedStart && ctrl->singularCount < 30);
+    } while (bs->current_time < timeLimit && !checkTimeout() && !reachedStart &&
+             ctrl->singularCount < 30);
     cfg->computeTorques();
     applyMetrics(&so->metrics, this, 1, 0);
 
     if (!reachedStart) {
       printf("couldn't reach start\n");
       printf("current_time: %.1f  reachedStart: %d  singularCount: %d\n",
-	     bs->current_time, reachedStart, ctrl->singularCount);
+             bs->current_time, reachedStart, ctrl->singularCount);
       printf("checkTimeout(): %d\n", checkTimeout());
       fflush(stdout);
 
       for (i = 0; i < so->metrics.n; i++) {
-	metric *m = so->getMetric(i);
+        metric *m = so->getMetric(i);
 
-	if (!IS_OF_TYPE(m, pathCompletionMetric, 1)) m->setToWorst();
+        if (!IS_OF_TYPE(m, pathCompletionMetric, 1)) m->setToWorst();
       }
       return;
     }
@@ -309,23 +299,21 @@ void antennaEvaluator::evaluateConfiguration(void) {
     bs->current_time = 0;
 
     for (t = 0; t <= 30; t = t + dt) {
-      computeVehiclePose(xl, xr, roll, pitch, yaw,
-			 rollDot, pitchDot, yawDot,
-			 velocity, dt);
-      setVehiclePose(p, 
-		     cfg, roll, pitch, yaw, rollDot, pitchDot, yawDot, omega, 
-		     dt);
-    
+      computeVehiclePose(xl, xr, roll, pitch, yaw, rollDot, pitchDot, yawDot,
+                         velocity, dt);
+      setVehiclePose(p, cfg, roll, pitch, yaw, rollDot, pitchDot, yawDot, omega,
+                     dt);
+
       bs->current_time += ctrl->stepForward(so->dt);
       simTime = bs->current_time;
- 
+
       cfg->computeTorques();
       applyMetrics(&so->metrics, this, 0, 1);
       if (updateDisplay()) break;
 
       if (ctrl->singularCount >= 30) {
-	// halt
-	break;
+        // halt
+        break;
       }
     }
     cfg->computeTorques();
@@ -341,8 +329,6 @@ int initializeUserEvalDB(void) {
 
   ADD_DB_TYPE(module, antennaChassis, NULL);
   ADD_DB_TYPE(evaluator, antennaEvaluator, NULL);
-  
+
   return 1;
 }
-
-

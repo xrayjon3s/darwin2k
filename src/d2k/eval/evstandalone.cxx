@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -38,7 +38,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <evlocal.h>    
+#include <evlocal.h>
 #include <d2kSimulator.h>
 #include <evaluator.h>
 
@@ -72,31 +72,32 @@ int readMetrics(evaluator *ev, const char *pmFilename) {
     if (newMetricSpec) {
       sprintf(paramName, "metric%d", i);
       parser.pushContext(paramName);
-      
+
       parser.getString("name", funcName);
       strcpy(ev->metricSpec.specs[i].name, funcName);
-      
+
       parser.GET_ENUM(mode);
-      if (mode < stateDependentMetric::MIN) mode = stateDependentMetric::MIN;
+      if (mode < stateDependentMetric::MIN)
+        mode = stateDependentMetric::MIN;
       else if (mode > stateDependentMetric::INTEGRAL) {
-	mode = stateDependentMetric::INTEGRAL;
+        mode = stateDependentMetric::INTEGRAL;
       }
-      
+
       parser.getDouble("min", ev->metricSpec.specs[i].min);
       parser.getDouble("max", ev->metricSpec.specs[i].max);
-      
-      // 
+
+      //
       // try to read afdi
       //
       double afdi;
       if (parser.QGET_DOUBLE(afdi)) {
-	// scale = ln(2)/afdi;
-	ev->metricSpec.specs[i].scale = 0.69315/afdi;
+        // scale = ln(2)/afdi;
+        ev->metricSpec.specs[i].scale = 0.69315 / afdi;
       } else if (!parser.getDouble("scale", ev->metricSpec.specs[i].scale)) {
-	logError("readMetrics");
-	logPrintf("  error parsing pm file %s:\n", pmFilename);
-  	logPrintf("  couldn't read scale or afdi for metric %d\n", i);
-	exit(-1);
+        logError("readMetrics");
+        logPrintf("  error parsing pm file %s:\n", pmFilename);
+        logPrintf("  couldn't read scale or afdi for metric %d\n", i);
+        exit(-1);
       }
       logPrintf("read metric %d\n", i);
       parser.popContext();
@@ -104,19 +105,20 @@ int readMetrics(evaluator *ev, const char *pmFilename) {
       sprintf(paramName, "metricName%d", i);
       parser.getString(paramName, funcName);
       strcpy(ev->metricSpec.specs[i].name, funcName);
-      
+
       sprintf(paramName, "metricMode%d", i);
       parser.getEnum(paramName, mode);
-      if (mode < stateDependentMetric::MIN) mode = stateDependentMetric::MIN;
+      if (mode < stateDependentMetric::MIN)
+        mode = stateDependentMetric::MIN;
       else if (mode > stateDependentMetric::INTEGRAL) {
-	mode = stateDependentMetric::INTEGRAL;
+        mode = stateDependentMetric::INTEGRAL;
       }
       sprintf(paramName, "metricMin%d", i);
       parser.getDouble(paramName, ev->metricSpec.specs[i].min);
-      
+
       sprintf(paramName, "metricMax%d", i);
       parser.getDouble(paramName, ev->metricSpec.specs[i].max);
-      
+
       sprintf(paramName, "metricScale%d", i);
       parser.getDouble(paramName, ev->metricSpec.specs[i].scale);
     }
@@ -131,7 +133,7 @@ d2kSimulator *readFiles(const char *pmFilename, const char *simFilename) {
   const char *temp = NULL;
   const char *componentDBFilename = NULL;
   d2kSimulator *sim = NULL;
-  
+
   sim = d2kSimulator::createD2kSimulatorFromFile(simFilename);
   parser.parseFile(simFilename);
 
@@ -161,7 +163,7 @@ d2kSimulator *readFiles(const char *pmFilename, const char *simFilename) {
       exit(-1);
     }
 
-    delete [] componentDBFilename;
+    delete[] componentDBFilename;
   }
 
   if (pmFilename) {
@@ -169,21 +171,21 @@ d2kSimulator *readFiles(const char *pmFilename, const char *simFilename) {
     if (IS_OF_TYPE(sim, evaluator, 1)) {
       evaluator *ev = (evaluator *)sim;
       if (!readMetrics(ev, pmFilename)) {
-	logError("readFiles");
-	logPrintf("  failed to read metrics\n");
-	return NULL;
+        logError("readFiles");
+        logPrintf("  failed to read metrics\n");
+        return NULL;
       }
       if (!ev->createMetricsFromSpecs()) {
-	logError("evaluator::readFiles");
-	logPrintf("  createMetricsFromSpecs() failed\n");
-	return 0;
+        logError("evaluator::readFiles");
+        logPrintf("  createMetricsFromSpecs() failed\n");
+        return 0;
       }
     } else {
       logWarning("readFiles");
       logPrintf("  PM file specified, but simulator is not an evaluator.\n");
       logPrintf("  ignoring metrics.\n");
     }
-  } 
+  }
 
   return sim;
 }
@@ -207,7 +209,7 @@ configuration *readCfg(const char *filename, int numTaskParams) {
     if (!(cfg->taskParams = readParameterList(fp, numTaskParams))) {
       logError("readCfg");
       logPrintf("  Couldn't read %d task parameters from file %s\n",
-	     numTaskParams, filename);
+                numTaskParams, filename);
       exit(-1);
     }
   }
@@ -241,12 +243,12 @@ ptrList *readCfgs(const char *filename, evaluator *ev) {
     }
 
     for (int i = 0; i < ev->metricSpec.numMetrics; i++) {
-      if (fscanf(fp, "%lf %lf %lf %lf %lf", 
-		 &dummy, &dummy, &dummy, &dummy, &dummy) != 5) {
-	logError("readCfgs");
-	logPrintf("  Couldn't read metric %d for cfg %d\n", i, id);
-	exit(-1);
-      } 
+      if (fscanf(fp, "%lf %lf %lf %lf %lf", &dummy, &dummy, &dummy, &dummy,
+                 &dummy) != 5) {
+        logError("readCfgs");
+        logPrintf("  Couldn't read metric %d for cfg %d\n", i, id);
+        exit(-1);
+      }
     }
 
     if (!(cfg = readConfigurationFile(fp, compDB))) {
@@ -259,10 +261,10 @@ ptrList *readCfgs(const char *filename, evaluator *ev) {
 
     if (ev->numTaskParams() > 0) {
       if (!(cfg->taskParams = readParameterList(fp, ev->numTaskParams()))) {
-	logError("readCfgs");
-	logPrintf("  Couldn't read %d task parameters from file %s, cfg %d\n",
-	       ev->numTaskParams(), filename, cfg->id);
-	exit(-1);
+        logError("readCfgs");
+        logPrintf("  Couldn't read %d task parameters from file %s, cfg %d\n",
+                  ev->numTaskParams(), filename, cfg->id);
+        exit(-1);
       }
     }
 
@@ -295,20 +297,19 @@ int doSimulation(d2kSimulator *sim, configuration *cfg) {
   }
 
   double end = getSecs();
-  
-  
+
   if (sim->verboseLevel >= SO_INFO) {
-    logPrintf("finished simulation: %.3f seconds\n", end-start);
+    logPrintf("finished simulation: %.3f seconds\n", end - start);
   }
 
   if (ev) {
     if (ev->metricSpec.numMetrics > 0) {
       for (int i = 0; i < ev->metrics.n; i++) {
-	ev->getMetric(i)->print(stdout);
+        ev->getMetric(i)->print(stdout);
       }
     }
   }
-  
+
   sim->cleanup();
 
   delete cfg;
@@ -322,7 +323,7 @@ int doSimulation(d2kSimulator *sim, configuration *cfg) {
 
   return 1;
 }
- 
+
 configuration *findCfgById(ptrList *cfgs, int id) {
   if (cfgs->n == 1) {
     return new configuration(*(configuration *)(cfgs->list[0]));
@@ -343,31 +344,32 @@ int main(int argc, char *argv[]) {
   const char *popFilename = NULL;
   int id = 0;
 
-  switch(argc) {
-  case 3:
-    simFilename = argv[1];
-    cfgFilename = argv[2];
-    break;
-  case 4:
-    pmFilename = argv[1];
-    simFilename = argv[2];
-    cfgFilename = argv[3];
-    break;
-  case 5:
-    pmFilename = argv[1];
-    simFilename = argv[2];
-    popFilename = argv[3];
-    id = atoi(argv[4]);
-    break;
-  default:
-    logPrintf("usage: %s <ev-param-file> <cfg-file>\n", argv[0]);
-    logPrintf("       %s <pm-param-file> <ev-param-file> <cfg-file>\n", 
-	      argv[0]);
-    logPrintf("       %s <pm-param-file> <ev-param-file> <pop-file> <cfg-id>\n", 
-	   argv[0]);
-    exit(-1);
+  switch (argc) {
+    case 3:
+      simFilename = argv[1];
+      cfgFilename = argv[2];
+      break;
+    case 4:
+      pmFilename = argv[1];
+      simFilename = argv[2];
+      cfgFilename = argv[3];
+      break;
+    case 5:
+      pmFilename = argv[1];
+      simFilename = argv[2];
+      popFilename = argv[3];
+      id = atoi(argv[4]);
+      break;
+    default:
+      logPrintf("usage: %s <ev-param-file> <cfg-file>\n", argv[0]);
+      logPrintf("       %s <pm-param-file> <ev-param-file> <cfg-file>\n",
+                argv[0]);
+      logPrintf(
+          "       %s <pm-param-file> <ev-param-file> <pop-file> <cfg-id>\n",
+          argv[0]);
+      exit(-1);
   }
-    
+
   initializeDB(initializeEvalDB);
   d2kSimulator *sim = readFiles(pmFilename, simFilename);
 
@@ -377,7 +379,7 @@ int main(int argc, char *argv[]) {
   }
 
   int numTaskParams = 0;
-  
+
   evaluator *ev = NULL;
 
   if (IS_OF_TYPE(sim, evaluator, 1)) {
@@ -402,9 +404,10 @@ int main(int argc, char *argv[]) {
     do {
       cfg = findCfgById(cfgs, id);
       if (cfg) {
-	logPrintf("Evaluating cfg %d\n", id);
-	doSimulation(sim, cfg);
-      } else logPrintf("couldn't find cfg %d\n", id);
+        logPrintf("Evaluating cfg %d\n", id);
+        doSimulation(sim, cfg);
+      } else
+        logPrintf("couldn't find cfg %d\n", id);
 
       logPrintf("Next cfg id? (-1 to quit) ");
       scanf("%d", &id);
@@ -416,10 +419,3 @@ int main(int argc, char *argv[]) {
   delete sim;
   return 0;
 }
-
-
-
-
-
-
-

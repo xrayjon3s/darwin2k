@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -38,9 +38,9 @@
 #define INCptrList_h
 
 #ifdef D2K_INTERNAL
-# include <synObject.h>
+#include <synObject.h>
 #else
-# include <darwin2k/synObject.h>
+#include <darwin2k/synObject.h>
 #endif
 
 /** generic extensible list class.  This list is resized automatically by
@@ -48,7 +48,7 @@
  * end of the list.  Users are responsible for freeing any dynamically
  * allocated items that they add to the list. */
 class ptrList {
-public:
+ public:
   /// number of elements currently in the list
   int n;
 
@@ -68,12 +68,12 @@ public:
   ~ptrList(void);
 
   /// assignment operator
-  ptrList &operator =(const ptrList &other);
+  ptrList &operator=(const ptrList &other);
 
   /** returns the i'th list entry.  WARNING: does not check to make
    * sure that 'i' is in range */
   inline void *operator()(int i) const { return list[i]; }
-  
+
   /** returns a reference to the i'th list entry.  WARNING: does not
    * check to make sure that 'i' is in range. */
   inline void *&operator()(int i) { return list[i]; }
@@ -85,12 +85,12 @@ public:
   /** returns a reference to the i'th list entry.  WARNING: does not
    * check to make sure that 'i' is in range. */
   inline void *&el(int i) { return list[i]; }
-  
+
   /** clears the list by setting the number of elements to zero.  Does
    * not deallocate the actual array, though. */
   inline void clear(void) { n = 0; }
 
-  /// adds a pointer to the end of the list, resizing if necessary 
+  /// adds a pointer to the end of the list, resizing if necessary
   int addPtr(void *p);
 
   /// adds an int to the end of the list, resizing if necessary
@@ -114,9 +114,9 @@ public:
    * does not check to make sure 'i' is in range. */
   inline int getInt(int i) const { return (int)(intptr_t)(list[i]); }
 
-  /** returns the last element in the list.  WARNING: this doesn't check to 
+  /** returns the last element in the list.  WARNING: this doesn't check to
    * make sure the list isn't empty. */
-  inline void *last(void) { return list[n-1]; }
+  inline void *last(void) { return list[n - 1]; }
 
   /** If p is present in the list, the last entry in the list is moved into
    * the first spot in the list where p occurs.  Returns the index of p,
@@ -135,7 +135,7 @@ public:
   /// sorts the entire list using qsort with the given comparison function
   void sort(int (*cmp)(const void *p1, const void *p2));
 
-  /** sorts 'n' list entries beginning at 'startIdx' using qsort with the 
+  /** sorts 'n' list entries beginning at 'startIdx' using qsort with the
    * given comparison function */
   void sort(int startIdx, int n, int (*cmp)(const void *p1, const void *p2));
 
@@ -144,10 +144,9 @@ public:
   int removeNullPointers(void);
 };
 
-
 /// cptrList - similar to ptrList, but for const void *'s
 class cptrList {
-public:
+ public:
   int n, max;
   const void *(*list);
 
@@ -156,9 +155,9 @@ public:
   cptrList(const ptrList &other);
   ~cptrList(void);
 
-  cptrList &operator =(const cptrList &other);
-  cptrList &operator =(const ptrList &other);
-  
+  cptrList &operator=(const cptrList &other);
+  cptrList &operator=(const ptrList &other);
+
   inline const void *operator()(int i) { return list[i]; }
   int addPtr(const void *p);
   inline void clear(void) { n = 0; }
@@ -171,13 +170,11 @@ public:
 };
 
 #define DECLARE_PTR_LIST(name, type) \
-  inline type *get##name(ptrList *p, int n) {\
-    return (type *)(p->list[n]);\
-  }
+  inline type *get##name(ptrList *p, int n) { return (type *)(p->list[n]); }
 
 /// a generic hash table class.
 class ptrHash {
-public:
+ public:
   /// number of bins.
   unsigned int nbins;
 
@@ -203,25 +200,23 @@ public:
   int addPtr(void *ptr, unsigned long key);
 
   /// returns the bin for the given key.
-  inline ptrList *getBin(unsigned long key) const {
-    return bins[key&mask];
-  }
+  inline ptrList *getBin(unsigned long key) const { return bins[key & mask]; }
 
   /// adds a bin for the given key.
   ptrList *addBin(unsigned long key, unsigned int size = 10);
 
-  /** returns a hash table for the given key.  WARNING: this assumes you're 
-   * doing a multidimensional hash table, in which case each bin has a 
+  /** returns a hash table for the given key.  WARNING: this assumes you're
+   * doing a multidimensional hash table, in which case each bin has a
    * single element in the list (a ptrHash). */
   inline ptrHash *getHash(unsigned long key) {
-    ptrList *p = bins[key&mask];
+    ptrList *p = bins[key & mask];
     if (!p) return 0L;
     return (ptrHash *)(p->list[0]);
   }
 
   /** adds a ptrHash with desired size of 'size' for the given key.
    * WARNING: this assumes you're doing a multidimensional hash table,
-   * so each bin has a single element in the list, which is 
+   * so each bin has a single element in the list, which is
    * a ptrHash. */
   ptrHash *addHash(unsigned long key, int size);
 };
@@ -234,13 +229,17 @@ class objHashRec {
 
   /// the data associated with keyObj
   void *data;
-  
+
   /// constructor
-  inline objHashRec(void) { keyObj = 0; data = 0; }
+  inline objHashRec(void) {
+    keyObj = 0;
+    data = 0;
+  }
 
   /// constructor
   inline objHashRec(synObject *Key, void *Data) {
-    keyObj = Key; data = Data;
+    keyObj = Key;
+    data = Data;
   }
 };
 
@@ -255,7 +254,7 @@ class objHash {
 
   /// destructor
   ~objHash(void);
-  
+
   /// computes a key for obj
   unsigned long computeKey(synObject *obj);
 
@@ -263,9 +262,7 @@ class objHash {
   objHashRec *getRec(synObject *keyObj);
 
   /// returns 1 if keyObj is in the hash, 0 if not
-  inline int isPresent(synObject *keyObj) {
-    return getRec(keyObj) ? 1 : 0;
-  }
+  inline int isPresent(synObject *keyObj) { return getRec(keyObj) ? 1 : 0; }
 
   /** adds 'keyObj' if not present, and sets the data field
    * to 'data' (even if keyObj was already present).  Returns 1
@@ -284,10 +281,9 @@ class objHash {
   }
 
   /** if keyObj is in the hash, removes it, puts the associated data
-   * into *objData (if objData is non-NULL), and returns 1. 
+   * into *objData (if objData is non-NULL), and returns 1.
    * returns 0 otherwise. */
   int removeObject(synObject *keyObj, void **objData = 0);
 };
-
 
 #endif /* INCptrList_h */

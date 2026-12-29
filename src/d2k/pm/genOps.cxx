@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -69,9 +69,8 @@ DEFINE_CLASS_ID(CPCrossoverOp);
 //    only attachements with non-const twist angles are inclued.
 //
 //////////////////////////////////////////////////////////////////////
-int countSubgraphAttachments(configuration *cfg, 
-			     int includeConstAtt,
-			     int includeConstAng) {
+int countSubgraphAttachments(configuration *cfg, int includeConstAtt,
+                             int includeConstAng) {
   module *m;
   int i, j, cnt = 0;
 
@@ -79,11 +78,12 @@ int countSubgraphAttachments(configuration *cfg,
     m = cfg->getPrototype(i);
     for (j = 0; j < m->numAttachments(); j++) {
       attachment *att = m->getAttachment(j);
-    
+
       // only increment cnt if attachment is non-const or if we're counting
       // const attachments
       if ((includeConstAtt || (att->constFlag == VAR)) &&
-	  (includeConstAng || (att->twist.constFlag == VAR))) cnt++;
+          (includeConstAng || (att->twist.constFlag == VAR)))
+        cnt++;
     }
   }
 
@@ -91,9 +91,8 @@ int countSubgraphAttachments(configuration *cfg,
 }
 
 void printAttachment(attachment *att) {
-  logPrintf("m %d, c %d -> m %d, c %d\n",
-	    att->moduleRef, att->connectorID,
-	    att->otherModuleRef, att->otherConnectorID);
+  logPrintf("m %d, c %d -> m %d, c %d\n", att->moduleRef, att->connectorID,
+            att->otherModuleRef, att->otherConnectorID);
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -101,12 +100,11 @@ void printAttachment(attachment *att) {
 // getAttachmentByNumber - traverses the module graph until the attachment
 //   indicated by attPt is reached.  if includeConstAtt is 0, then only
 //   variable attachments are counted; similarly, if includeConstAng is 0,
-//   then only attachments with variable twist angles are counted.  
+//   then only attachments with variable twist angles are counted.
 //
 //////////////////////////////////////////////////////////////////////
-attachment *getAttachmentByNumber(configuration *cfg, 
-				  int includeConstAtt, 
-				  int includeConstAng, int attPt) {
+attachment *getAttachmentByNumber(configuration *cfg, int includeConstAtt,
+                                  int includeConstAng, int attPt) {
   int i, j, cnt;
 
   cnt = 0;
@@ -121,9 +119,9 @@ attachment *getAttachmentByNumber(configuration *cfg,
       // only increment cnt if attachment is non-const or if we're counting
       //	 const attachments
       if ((includeConstAtt || att->constFlag == VAR) &&
-	  (includeConstAng || att->twist.constFlag == VAR)) {
-	if (cnt == attPt) return att;
-	cnt++;
+          (includeConstAng || att->twist.constFlag == VAR)) {
+        if (cnt == attPt) return att;
+        cnt++;
       }
     }
   }
@@ -133,22 +131,20 @@ attachment *getAttachmentByNumber(configuration *cfg,
 
 //////////////////////////////////////////////////////////////////////
 //
-// getRandomAttachment - returns a random attachment that is a 
+// getRandomAttachment - returns a random attachment that is a
 //   child of the prototype module indicated by proto.  if
 //   includeConstAtt is 0, then any attachment returned must
 //   be variable; similarly, if includeConstAng is 0, then any
 //   attachment returned must have a variable twist angle.
 //
 //////////////////////////////////////////////////////////////////////
-attachment *getRandomAttachment(configuration *cfg, int includeConstAtt, 
-				int includeConstAng) {
-  int attPt = countSubgraphAttachments(cfg, includeConstAtt,
-				       includeConstAng);
+attachment *getRandomAttachment(configuration *cfg, int includeConstAtt,
+                                int includeConstAng) {
+  int attPt = countSubgraphAttachments(cfg, includeConstAtt, includeConstAng);
   if (attPt <= 0) return NULL;
 
-  int cnt = lrand48()%attPt;
-  return getAttachmentByNumber(cfg, includeConstAtt, 
-			       includeConstAng, cnt);
+  int cnt = lrand48() % attPt;
+  return getAttachmentByNumber(cfg, includeConstAtt, includeConstAng, cnt);
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -173,7 +169,7 @@ void paramMutationOp::apply(ptrList *args, ptrList *offspring) {
     m = cfg->getPrototype(i);
     for (j = 0; j < m->numParams(); j++) {
       if (m->getParam(j)->constFlag == VAR) {
-	numModifiable++;
+        numModifiable++;
       }
     }
   }
@@ -184,8 +180,8 @@ void paramMutationOp::apply(ptrList *args, ptrList *offspring) {
   }
 
   if (numModifiable > 0) {
-    int paramNum = lrand48()%numModifiable;
-    
+    int paramNum = lrand48() % numModifiable;
+
     cfg = new configuration(*cfg);
     if (!cfg) {
       logError("paramMutationOp::apply");
@@ -196,34 +192,37 @@ void paramMutationOp::apply(ptrList *args, ptrList *offspring) {
     for (i = 0; i < cfg->numPrototypes() && paramNum >= 0; i++) {
       m = cfg->getPrototype(i);
       for (j = 0; j < m->numParams(); j++) {
-	p = m->getParam(j);
-	if (p->constFlag == VAR) {
-	  if (--paramNum < 0) break;
-	}
+        p = m->getParam(j);
+        if (p->constFlag == VAR) {
+          if (--paramNum < 0) break;
+        }
       }
     }
     if (paramNum >= 0 && cfg->numTaskParams() > 0) {
       for (i = 0; i < cfg->numTaskParams() && paramNum >= 0; i++) {
-	p = cfg->getTaskParam(i);
-	if (p->constFlag == VAR) {
-	  if (--paramNum < 0) break;
-	}
+        p = cfg->getTaskParam(i);
+        if (p->constFlag == VAR) {
+          if (--paramNum < 0) break;
+        }
       }
     }
-    
-    int modification = (lrand48()&3) - 2;
+
+    int modification = (lrand48() & 3) - 2;
     if (modification >= 0) modification++;
 
     int max = (1 << p->bits) - 1;
-    if (p->ival + modification > max) p->ival = max;
-    else if ((long)(p->ival) + modification < 0) p->ival = 0;
-    else p->ival += modification;
+    if (p->ival + modification > max)
+      p->ival = max;
+    else if ((long)(p->ival) + modification < 0)
+      p->ival = 0;
+    else
+      p->ival += modification;
 
     p->ival &= ~(~0UL << p->bits);
     p->computeVal();
     offspring->addPtr(cfg);
   } else {
-    //printf("no modifiable parameters.\n");
+    // printf("no modifiable parameters.\n");
   }
 }
 //////////////////////////////////////////////////////////////////////
@@ -241,20 +240,22 @@ void attachmentMutationOp::apply(ptrList *args, ptrList *offspring) {
     return;
   }
 
-
   // get a random attachment having a variable twist angle
   attachment *att = getRandomAttachment(cfg, 1, 0);
 
   offspring->clear();
   if (att) {
     param *p = &(att->twist);
-    int modification = (lrand48()&3) - 2;
+    int modification = (lrand48() & 3) - 2;
     if (modification >= 0) modification++;
 
     int max = (1 << p->bits) - 1;
-    if (p->ival + modification > max) p->ival = max;
-    else if ((long)(p->ival) + modification < 0) p->ival = 0;
-    else p->ival += modification;
+    if (p->ival + modification > max)
+      p->ival = max;
+    else if ((long)(p->ival) + modification < 0)
+      p->ival = 0;
+    else
+      p->ival += modification;
 
     p->ival &= ~(~0UL << p->bits);
     p->computeVal();
@@ -269,15 +270,15 @@ int tabcount = 0;
 void sortAttachments(module *m) {
   int i, j;
 
-  for (i = 0; i < m->numAttachments()-1; i++) {
+  for (i = 0; i < m->numAttachments() - 1; i++) {
     attachment *att1 = m->getAttachment(i);
     int minIndex = -1;
     int minID = att1->connectorID;
 
-    for (j = i+1; j < m->numAttachments(); j++) {
+    for (j = i + 1; j < m->numAttachments(); j++) {
       if (m->getAttachment(j)->connectorID < minID) {
-	minIndex = j;
-	minID = m->getAttachment(j)->connectorID;
+        minIndex = j;
+        minID = m->getAttachment(j)->connectorID;
       }
     }
     if (minIndex != -1) {
@@ -314,69 +315,71 @@ void moduleReplacementOp::apply(ptrList *args, ptrList *offspring) {
   // find a suitable module to delete
   ptrList replacements;
   for (i = 0; i < MAX_TRIES; i++) {
-    cnt = lrand48() % (numAtt+1);
+    cnt = lrand48() % (numAtt + 1);
     replacements.clear();
 
     if (cnt < numAtt) {
       insertionPt = getAttachmentByNumber(cfg, 0, 1, cnt);
       deadModule = cfg->getPrototype(insertionPt->otherModuleRef);
       for (j = 0; j < deadModule->numAttachments(); j++) {
-	// outgoing const attachment; can't replace this module
-	att = deadModule->getAttachment(j);
-	if (att->constFlag != VAR) break;
+        // outgoing const attachment; can't replace this module
+        att = deadModule->getAttachment(j);
+        if (att->constFlag != VAR) break;
       }
 
       if (j < deadModule->numAttachments()) {
-	// outgoing const attachment, so choose another replacement point
-	continue;
+        // outgoing const attachment, so choose another replacement point
+        continue;
       }
     } else {
       deadModule = cfg->getPrototype(0);
     }
 
-    // count number of used connectors on the dead module	
+    // count number of used connectors on the dead module
     int badModule;
     connectionTable = new int[deadModule->numConnectors()];
     tabcount++;
-    bzero(connectionTable, deadModule->numConnectors()*sizeof(int));
+    bzero(connectionTable, deadModule->numConnectors() * sizeof(int));
 
     // loop over all prototypes, looking for attachments to/from the module
     for (j = 0; j < cfg->numPrototypes(); j++) {
       protoModule = cfg->getPrototype(j);
       badModule = 0;
       for (k = 0; k < protoModule->numAttachments(); k++) {
-	att = protoModule->getAttachment(k);
-	if (att->moduleRef == deadModule->ref) {
-	  connectionTable[att->connectorID] = 1;
-	} else if (att->otherModuleRef == deadModule->ref) {
-	  if (att->constFlag != VAR) {
-	    // can't replace this module
-	    badModule = 1;
-	    break;
-	  }
-	  connectionTable[att->otherConnectorID] = 1;
-	}
+        att = protoModule->getAttachment(k);
+        if (att->moduleRef == deadModule->ref) {
+          connectionTable[att->connectorID] = 1;
+        } else if (att->otherModuleRef == deadModule->ref) {
+          if (att->constFlag != VAR) {
+            // can't replace this module
+            badModule = 1;
+            break;
+          }
+          connectionTable[att->otherConnectorID] = 1;
+        }
       }
       if (badModule) break;
     }
     if (badModule) {
       tabcount--;
-      delete [] connectionTable;
+      delete[] connectionTable;
       continue;
     }
     // see how many non-zero entries are in attachmentTable; this it the
     // number of used connectors
     numAttachments = 0;
     for (j = 0; j < deadModule->numConnectors(); j++) {
-      if (connectionTable[j]) numAttachments++;
-      else connectionTable[j] = -1;
+      if (connectionTable[j])
+        numAttachments++;
+      else
+        connectionTable[j] = -1;
     }
 
     n = theModuleDB.numModules(deadModule->type());
     for (j = 0; j < n; j++) {
       protoModule = theModuleDB.getModule(deadModule->type(), j);
       if (protoModule->numConnectors() >= numAttachments) {
-	replacements.addPtr(protoModule);
+        replacements.addPtr(protoModule);
       }
     }
     if (replacements.n > 0) {
@@ -384,25 +387,25 @@ void moduleReplacementOp::apply(ptrList *args, ptrList *offspring) {
       protoModule = (module *)replacements.list[cnt];
       break;
     } else {
-      delete [] connectionTable;
+      delete[] connectionTable;
       tabcount--;
     }
-  } 
+  }
 
   if (i == MAX_TRIES) {
-    //printf("No modules can be replaced.\n");
+    // printf("No modules can be replaced.\n");
     delete cfg;
     return;
   }
 
   /*
-  printf("replacing module %d (%s) with %s\n", deadModule->ref, 
-	 deadModule->className(), protoModule->className());
-	 */
+  printf("replacing module %d (%s) with %s\n", deadModule->ref,
+         deadModule->className(), protoModule->className());
+         */
 
   // set up a correspondence between attachments on the module being
   // replaced and connectors on the new module
-  //printf("connectionTable:\n");
+  // printf("connectionTable:\n");
   for (i = 0; i < deadModule->numConnectors(); i++) {
     if (connectionTable[i] == -1) {
       // this connector wasn't used, so don't set up a correspondence for it
@@ -414,17 +417,17 @@ void moduleReplacementOp::apply(ptrList *args, ptrList *offspring) {
     do {
       alreadyPresent = 0;
       for (j = 0; j < i; j++) {
-	// see if cnt is already in the table
-	if (connectionTable[j] == cnt) {
-	  // if so, change cnt and try again
-	  alreadyPresent = 1;
-	  cnt = (cnt+1) % protoModule->numConnectors();
-	  break;
-	}
+        // see if cnt is already in the table
+        if (connectionTable[j] == cnt) {
+          // if so, change cnt and try again
+          alreadyPresent = 1;
+          cnt = (cnt + 1) % protoModule->numConnectors();
+          break;
+        }
       }
     } while (alreadyPresent);
     connectionTable[i] = cnt;
-    //printf("[%d] -> %d\n", i, connectionTable[i]);
+    // printf("[%d] -> %d\n", i, connectionTable[i]);
   }
 
   // change all the connector IDs of attachments to the old module
@@ -435,10 +438,10 @@ void moduleReplacementOp::apply(ptrList *args, ptrList *offspring) {
       attachment *att = m->getAttachment(j);
 
       if (att->moduleRef == deadModule->ref) {
-	att->connectorID = connectionTable[att->connectorID];
+        att->connectorID = connectionTable[att->connectorID];
       } else if (att->otherModuleRef == deadModule->ref) {
-	att->otherConnectorID = connectionTable[att->otherConnectorID];
-	if (drand48() < 0.5) att->twist.randomize();
+        att->otherConnectorID = connectionTable[att->otherConnectorID];
+        if (drand48() < 0.5) att->twist.randomize();
       }
     }
   }
@@ -455,18 +458,22 @@ void moduleReplacementOp::apply(ptrList *args, ptrList *offspring) {
     if (protoModule->classID() == deadModule->classID()) {
       *p = *(deadModule->getParam(i));
       if (p->constFlag == VAR) {
-	int modification = (lrand48()&3) - 2;
-	if (modification >= 0) modification++;
+        int modification = (lrand48() & 3) - 2;
+        if (modification >= 0) modification++;
 
-	int max = (1 << p->bits) - 1;
-	if (p->ival + modification > max) p->ival = max;
-	else if ((long)(p->ival) + modification < 0) p->ival = 0;
-	else p->ival += modification;
+        int max = (1 << p->bits) - 1;
+        if (p->ival + modification > max)
+          p->ival = max;
+        else if ((long)(p->ival) + modification < 0)
+          p->ival = 0;
+        else
+          p->ival += modification;
 
-	p->ival &= ~(~0UL << p->bits);
-	p->computeVal();
+        p->ival &= ~(~0UL << p->bits);
+        p->computeVal();
       }
-    } else p->randomize();
+    } else
+      p->randomize();
   }
 
   // set the attachments for the new module
@@ -478,7 +485,7 @@ void moduleReplacementOp::apply(ptrList *args, ptrList *offspring) {
     protoModule->attachments->addPtr(att);
   }
   delete deadModule;
-  delete [] connectionTable;
+  delete[] connectionTable;
   tabcount--;
   cfg->prototypes->list[protoModule->ref] = protoModule;
   sortAttachments(protoModule);
@@ -486,10 +493,10 @@ void moduleReplacementOp::apply(ptrList *args, ptrList *offspring) {
   offspring->addPtr(cfg);
 }
 
-static attachment *findVariableInternalAttachment(configuration *cfg, 
-						  attachment *badAtt, 
-						  int numAttachments,
-						  int numConnectors) {
+static attachment *findVariableInternalAttachment(configuration *cfg,
+                                                  attachment *badAtt,
+                                                  int numAttachments,
+                                                  int numConnectors) {
   int i, j, k;
   int ref;
   module *m, *other;
@@ -503,29 +510,27 @@ static attachment *findVariableInternalAttachment(configuration *cfg,
 
     ref = att->otherModuleRef;
     m = cfg->getPrototype(ref);
-    
+
     for (j = 0; j < m->numAttachments(); j++) {
       if (m->getAttachment(j)->constFlag != VAR) break;
     }
     // found a non-VAR attachment from the module, so can't move it.
     if (j < m->numAttachments()) continue;
 
-    if (ref < cfg->numPrototypes() &&
-	att != badAtt &&
-	(numAttachments < 0 || m->numAttachments() == numAttachments) &&
-	(numConnectors < 0 || m->numConnectors() == numConnectors)) {
-      
+    if (ref < cfg->numPrototypes() && att != badAtt &&
+        (numAttachments < 0 || m->numAttachments() == numAttachments) &&
+        (numConnectors < 0 || m->numConnectors() == numConnectors)) {
       //
       // check to make sure there are no const refs to the module
       for (j = 0; att && j < ref; j++) {
-	other = cfg->getPrototype(j);
-	
-	for (k = 0; att && k < other->numAttachments(); k++) {
-	  attachment *otherAtt = other->getAttachment(k);
-	  if (otherAtt->otherModuleRef == ref && otherAtt->constFlag != VAR) {
-	    att = NULL;
-	  }
-	}
+        other = cfg->getPrototype(j);
+
+        for (k = 0; att && k < other->numAttachments(); k++) {
+          attachment *otherAtt = other->getAttachment(k);
+          if (otherAtt->otherModuleRef == ref && otherAtt->constFlag != VAR) {
+            att = NULL;
+          }
+        }
       }
       if (att) return att;
     }
@@ -542,23 +547,22 @@ int removeEmptyEntries(int tab[], int len) {
   for (i = 0; i < len; i++) {
     if (tab[i]) {
       if (i != j) {
-	tab[j] = tab[i];
-	tab[i] = 0;
+        tab[j] = tab[i];
+        tab[i] = 0;
       }
       j++;
     }
   }
-  /*	  
+  /*
   printf("tab: ");
   for (i = 0; i < j; i++) {
     printf("%d ", tab[i]);
   }
   printf("\n");
   */
-  
+
   return j;
 }
-
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -576,7 +580,7 @@ void permutationOp::apply(ptrList *args, ptrList *offspring) {
 
   //
   // first, find 2 modules that are internal to the configuration, have
-  // only variable references to them, and have the same number of 
+  // only variable references to them, and have the same number of
   // attachments
   //
   for (i = 0; i < 5; i++) {
@@ -590,15 +594,15 @@ void permutationOp::apply(ptrList *args, ptrList *offspring) {
     m1 = cfg->getPrototype(ref1);
     for (j = 0; j < m1->numAttachments(); j++) {
       if (m1->getAttachment(j)->constFlag != VAR) {
-	// must have only VAR attachments; set att1 to null and break
-	att1 = NULL;
-	break;
+        // must have only VAR attachments; set att1 to null and break
+        att1 = NULL;
+        break;
       }
     }
     if (!att1) continue;
 
     att2 = findVariableInternalAttachment(cfg, att1, m1->numAttachments(),
-					  m1->numConnectors());
+                                          m1->numConnectors());
     if (!att2) continue;
 
     ref2 = att2->otherModuleRef;
@@ -609,12 +613,12 @@ void permutationOp::apply(ptrList *args, ptrList *offspring) {
     }
     for (j = 0; j < m2->numAttachments(); j++) {
       if (m2->getAttachment(j)->constFlag != VAR) {
-	// must have only VAR attachments; set att1 to null and break
-	att2 = NULL;
-	break;
+        // must have only VAR attachments; set att1 to null and break
+        att2 = NULL;
+        break;
       }
     }
-    
+
     if (att1 && att2) break;
   }
 
@@ -629,7 +633,7 @@ void permutationOp::apply(ptrList *args, ptrList *offspring) {
   for (i = 0; i < m1->numAttachments(); i++) {
     att1 = m1->getAttachment(i);
     att2 = m2->getAttachment(i);
-    
+
     // swap moduleRef
     att1->moduleRef = ref2;
     att2->moduleRef = ref1;
@@ -637,7 +641,7 @@ void permutationOp::apply(ptrList *args, ptrList *offspring) {
     // swap otherModuleRef
     int temp = att1->otherModuleRef;
     att1->otherModuleRef = att2->otherModuleRef;
-    att2->otherModuleRef = temp; 
+    att2->otherModuleRef = temp;
 
     // swap otherConnectorID
     temp = att1->otherConnectorID;
@@ -659,38 +663,38 @@ void permutationOp::apply(ptrList *args, ptrList *offspring) {
   m1->ref = ref2;
   m2->ref = ref1;
 
-  // 
+  //
   // now, fix connectorIDs for references to the modules that are being
   // swapped
   //
   int *tab1 = new int[m1->numConnectors()];
   int *tab2 = new int[m2->numConnectors()];
-  
-  bzero(tab1, m1->numConnectors()*sizeof(int));
-  bzero(tab2, m2->numConnectors()*sizeof(int));
+
+  bzero(tab1, m1->numConnectors() * sizeof(int));
+  bzero(tab2, m2->numConnectors() * sizeof(int));
 
   int limit = (ref1 > ref2) ? ref1 : ref2;
-  
+
   //
   // figure out how many parent connectors there are for each module
   //
   for (i = 0; i <= limit; i++) {
     module *m = cfg->getPrototype(i);
-    //printf("module %d, ref = %d\n", i, m->ref);
-    
+    // printf("module %d, ref = %d\n", i, m->ref);
+
     for (j = 0; j < m->numAttachments(); j++) {
       attachment *att = m->getAttachment(j);
-      //printf("attachment %d: ", j);
-      //writeAttachment(att, stdout);
-      //printf("\n");
+      // printf("attachment %d: ", j);
+      // writeAttachment(att, stdout);
+      // printf("\n");
       if (att->otherModuleRef == ref1) {
-	tab1[att->otherConnectorID] = att->otherConnectorID+1;
-	//printf("tab1[%d] = %d\n", att->otherConnectorID,
-	//tab1[att->otherConnectorID]);
+        tab1[att->otherConnectorID] = att->otherConnectorID + 1;
+        // printf("tab1[%d] = %d\n", att->otherConnectorID,
+        // tab1[att->otherConnectorID]);
       } else if (att->otherModuleRef == ref2) {
-	tab2[att->otherConnectorID] = att->otherConnectorID+1;
-	//printf("tab2[%d] = %d\n", att->otherConnectorID, 
-	//tab2[att->otherConnectorID]);
+        tab2[att->otherConnectorID] = att->otherConnectorID + 1;
+        // printf("tab2[%d] = %d\n", att->otherConnectorID,
+        // tab2[att->otherConnectorID]);
       }
     }
   }
@@ -703,23 +707,22 @@ void permutationOp::apply(ptrList *args, ptrList *offspring) {
   //
   for (i = 0; i <= limit; i++) {
     module *m = cfg->getPrototype(i);
-    
+
     for (j = 0; j < m->numAttachments(); j++) {
       attachment *att = m->getAttachment(j);
-      
+
       if (att->otherModuleRef == ref1) {
-	att->otherConnectorID = tab2[lrand48()%numParentConnectors2]-1;
+        att->otherConnectorID = tab2[lrand48() % numParentConnectors2] - 1;
       } else if (att->otherModuleRef == ref2) {
-	att->otherConnectorID = tab1[lrand48()%numParentConnectors1]-1;
+        att->otherConnectorID = tab1[lrand48() % numParentConnectors1] - 1;
       }
     }
   }
 
-
   offspring->addPtr(cfg);
 
-  delete [] tab1;
-  delete [] tab2;
+  delete[] tab1;
+  delete[] tab2;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -743,13 +746,13 @@ void insertionOp::apply(ptrList *args, ptrList *offspring) {
 
   offspring->clear();
   if (theModuleDB.numLinks() <= 0 && theModuleDB.numJoints() <= 0) {
-    //printf("no available module prototypes for insertionOp::apply().\n");
+    // printf("no available module prototypes for insertionOp::apply().\n");
     delete cfg;
     return;
   }
 
   if (!insertionPt) {
-    //printf("No insertion points.\n");
+    // printf("No insertion points.\n");
     delete cfg;
     return;
   }
@@ -761,15 +764,17 @@ void insertionOp::apply(ptrList *args, ptrList *offspring) {
     if (protoNum < theModuleDB.numLinks()) {
       protoModule = theModuleDB.getLink(protoNum);
     } else {
-      protoModule = theModuleDB.getJoint(protoNum-theModuleDB.numLinks());
+      protoModule = theModuleDB.getJoint(protoNum - theModuleDB.numLinks());
     }
-    
-    if (protoModule->numConnectors() >= 2) break;
-    else protoModule = NULL;
+
+    if (protoModule->numConnectors() >= 2)
+      break;
+    else
+      protoModule = NULL;
   }
 
   if (!protoModule) {
-    //printf("couldn't find suitable prototype in insertionOp::apply().\n");
+    // printf("couldn't find suitable prototype in insertionOp::apply().\n");
     delete cfg;
     return;
   }
@@ -777,25 +782,25 @@ void insertionOp::apply(ptrList *args, ptrList *offspring) {
   newModule = (module *)(protoModule->copy());
   newModule->cfg = cfg;
 
-  //printf("inserting module: %s\n", newModule->className());
+  // printf("inserting module: %s\n", newModule->className());
 
   // choose attachments on the new module
   parentConnId = lrand48() % newModule->numConnectors();
-  //printf("parentConnId: %d\n", parentConnId);
+  // printf("parentConnId: %d\n", parentConnId);
   do {
     childConnId = lrand48() % newModule->numConnectors();
   } while (childConnId == parentConnId);
-  //printf("childConnId: %d\n", childConnId);
+  // printf("childConnId: %d\n", childConnId);
 
   // make room in list of prototypes for new module
   oldChildRef = insertionPt->otherModuleRef;
   cfg->prototypes->addPtr(NULL);
-  for (i = cfg->numPrototypes()-1; i > oldChildRef; i--) {
-    cfg->prototypes->list[i] = cfg->prototypes->list[i-1];
+  for (i = cfg->numPrototypes() - 1; i > oldChildRef; i--) {
+    cfg->prototypes->list[i] = cfg->prototypes->list[i - 1];
     cfg->getPrototype(i)->ref = i;
   }
   // insert new module into list of prototypes
-  //printf("inserting new module at point %d\n", i);
+  // printf("inserting new module at point %d\n", i);
   cfg->prototypes->list[i] = newModule;
   newModule->ref = i;
 
@@ -805,16 +810,17 @@ void insertionOp::apply(ptrList *args, ptrList *offspring) {
     for (j = 0; j < protoModule->numAttachments(); j++) {
       attachment *att = protoModule->getAttachment(j);
       if (att->moduleRef >= oldChildRef) att->moduleRef++;
-      if (att->otherModuleRef > oldChildRef) att->otherModuleRef++;
+      if (att->otherModuleRef > oldChildRef)
+        att->otherModuleRef++;
       else if (att->otherModuleRef == oldChildRef) {
-	if (att->constFlag != VAR) {
-	  // keep connection to old child
-	  att->otherModuleRef++;
-	} else {
-	  // connection goes to inserted module, so set the
-	  // otherConnectorID for the new module
-	  att->otherConnectorID = parentConnId;
-	}
+        if (att->constFlag != VAR) {
+          // keep connection to old child
+          att->otherModuleRef++;
+        } else {
+          // connection goes to inserted module, so set the
+          // otherConnectorID for the new module
+          att->otherConnectorID = parentConnId;
+        }
       }
     }
   }
@@ -823,11 +829,11 @@ void insertionOp::apply(ptrList *args, ptrList *offspring) {
   childAtt = new attachment;
   childAtt->moduleRef = oldChildRef;
   childAtt->connectorID = childConnId;
-  childAtt->otherModuleRef = oldChildRef+1;
+  childAtt->otherModuleRef = oldChildRef + 1;
   childAtt->otherConnectorID = oldChildConnId;
   childAtt->constFlag = VAR;
   childAtt->whichSide = insertionPt->whichSide;
-  childAtt->twist = insertionPt->twist; // to initialize range,  # bits
+  childAtt->twist = insertionPt->twist;  // to initialize range,  # bits
   childAtt->twist.randomize();
 
   newModule->attachments->addPtr(childAtt);
@@ -836,7 +842,7 @@ void insertionOp::apply(ptrList *args, ptrList *offspring) {
     param *p = newModule->getParam(i);
     if (p->constFlag == VAR) p->randomize();
   }
-  
+
   // fix up attachments to new module
   insertionPt->otherModuleRef = oldChildRef;
   insertionPt->otherConnectorID = parentConnId;
@@ -861,7 +867,7 @@ void deletionOp::apply(ptrList *args, ptrList *offspring) {
 
   offspring->clear();
   if ((numAtt = countSubgraphAttachments(cfg, 0, 1)) <= 0) {
-    //printf("No modules to delete.\n");
+    // printf("No modules to delete.\n");
     delete cfg;
     return;
   }
@@ -873,26 +879,27 @@ void deletionOp::apply(ptrList *args, ptrList *offspring) {
     insertionPt = getAttachmentByNumber(cfg, 0, 1, cnt);
     deadModule = cfg->getPrototype(insertionPt->otherModuleRef);
     if (deadModule->numAttachments() == 1 &&
-	deadModule->getAttachment(0)->constFlag == VAR) break;
-  } 
+        deadModule->getAttachment(0)->constFlag == VAR)
+      break;
+  }
 
   if (i == MAX_TRIES) {
-    //printf("No modules to delete.\n");
+    // printf("No modules to delete.\n");
     delete cfg;
     return;
   }
 
   deadRef = insertionPt->otherModuleRef;
-  //printf("deleting module %d (%s)\n", deadRef, deadModule->className());
+  // printf("deleting module %d (%s)\n", deadRef, deadModule->className());
 
   // find an attachment to a child of the module to be deleted
-  i = lrand48()%deadModule->numAttachments();
+  i = lrand48() % deadModule->numAttachments();
   childAtt = deadModule->getAttachment(i);
   childRef = childAtt->otherModuleRef;
   childConnectorID = childAtt->otherConnectorID;
   childConstFlag = childAtt->constFlag;
-  /*printf("using child attachment: m %d, c %d: ", deadRef, 
-	 childAtt->connectorID);
+  /*printf("using child attachment: m %d, c %d: ", deadRef,
+         childAtt->connectorID);
   writeAttachment(childAtt, stdout);*/
 
   // go through the configuration and see if there are any const references
@@ -906,50 +913,49 @@ void deletionOp::apply(ptrList *args, ptrList *offspring) {
     for (j = 0; j < protoModule->numAttachments(); j++) {
       attachment *att = protoModule->getAttachment(j);
       if (att->otherModuleRef == deadRef) {
-	if (att->constFlag != VAR) foundRef = 1;
-	else {
-	  // fix up reference now
-	  /*printf("fixing ref: m %d, c %d -> m %d, c %d\n",
-		 att->otherModuleRef, att->otherConnectorID,
-		 childRef, childConnectorID);*/
-		 
-	  att->otherModuleRef = childRef;
-	  att->otherConnectorID = childConnectorID;
-	  att->constFlag = childConstFlag; /* changed */
-	  att->twist.randomize();
-	}
+        if (att->constFlag != VAR)
+          foundRef = 1;
+        else {
+          // fix up reference now
+          /*printf("fixing ref: m %d, c %d -> m %d, c %d\n",
+                 att->otherModuleRef, att->otherConnectorID,
+                 childRef, childConnectorID);*/
+
+          att->otherModuleRef = childRef;
+          att->otherConnectorID = childConnectorID;
+          att->constFlag = childConstFlag; /* changed */
+          att->twist.randomize();
+        }
       }
     }
   }
 
   if (!foundRef) {
-    //printf("No refs to dead module; deleting it...\n");
+    // printf("No refs to dead module; deleting it...\n");
     // no const refs to dead module; delete it
     for (i = 0; i < deadRef; i++) {
       protoModule = cfg->getPrototype(i);
 
       // decrement all refs >= deadRef
       for (j = 0; j < protoModule->numAttachments(); j++) {
-	attachment *att = protoModule->getAttachment(j);
-	if (att->otherModuleRef >= deadRef) att->otherModuleRef--;
+        attachment *att = protoModule->getAttachment(j);
+        if (att->otherModuleRef >= deadRef) att->otherModuleRef--;
       }
-      
     }
 
-
-    for (i = deadRef; i < cfg->numPrototypes()-1; i++) {
-      // move each module after the dead one 
-      cfg->prototypes->list[i] = cfg->prototypes->list[i+1];
+    for (i = deadRef; i < cfg->numPrototypes() - 1; i++) {
+      // move each module after the dead one
+      cfg->prototypes->list[i] = cfg->prototypes->list[i + 1];
       protoModule = cfg->getPrototype(i);
       protoModule->ref--;
 
       // decrement all refs >= deadRef
       for (j = 0; j < protoModule->numAttachments(); j++) {
-	attachment *att = protoModule->getAttachment(j);
-	att->moduleRef--;
-	// since the cfg graph is acyclic, otherModuleRef > moduleRef
-	// so we can automatically decrement it
-	att->otherModuleRef--;
+        attachment *att = protoModule->getAttachment(j);
+        att->moduleRef--;
+        // since the cfg graph is acyclic, otherModuleRef > moduleRef
+        // so we can automatically decrement it
+        att->otherModuleRef--;
       }
     }
     cfg->prototypes->n--;
@@ -960,10 +966,9 @@ void deletionOp::apply(ptrList *args, ptrList *offspring) {
   offspring->addPtr(cfg);
 }
 
-configuration *crossoverOp::doCrossover(configuration *cfg,
-					configuration *cfg2,
-					attachment *crossover1,
-					attachment *crossover2) {
+configuration *crossoverOp::doCrossover(configuration *cfg, configuration *cfg2,
+                                        attachment *crossover1,
+                                        attachment *crossover2) {
   module *m;
   attachment *att;
   int i, j, k;
@@ -995,16 +1000,15 @@ configuration *crossoverOp::doCrossover(configuration *cfg,
   fflush(stdout);
   */
 
-  // fix references to the crossover point in cfg1 
+  // fix references to the crossover point in cfg1
   for (i = 0; i < cfg1->numPrototypes(); i++) {
     m = cfg1->getPrototype(i);
 
     for (j = 0; j < m->numAttachments(); j++) {
       att = m->getAttachment(j);
-      if (att->otherModuleRef == crossover1OMR &&
-	  att->constFlag == VAR) {
-	att->otherModuleRef = oldCnt;
-	att->otherConnectorID = crossover2->otherConnectorID;
+      if (att->otherModuleRef == crossover1OMR && att->constFlag == VAR) {
+        att->otherModuleRef = oldCnt;
+        att->otherConnectorID = crossover2->otherConnectorID;
       }
     }
   }
@@ -1028,25 +1032,25 @@ configuration *crossoverOp::doCrossover(configuration *cfg,
       if (!parent) continue;
 
       for (k = 0; k < parent->numAttachments(); k++) {
-	if (parent->getAttachment(k)->otherModuleRef == i) {
-	  //printf("found ref to module %d from module %d\n", i, j);
-	  //fflush(stdout);
-	  foundRef = 1;
-	  break;
-	}
+        if (parent->getAttachment(k)->otherModuleRef == i) {
+          // printf("found ref to module %d from module %d\n", i, j);
+          // fflush(stdout);
+          foundRef = 1;
+          break;
+        }
       }
       if (foundRef) break;
     }
     if (!foundRef) {
       // no references to this prototype, so delete it.
-      //printf("removing prototype %d\n", child->ref);
-      //fflush(stdout);
+      // printf("removing prototype %d\n", child->ref);
+      // fflush(stdout);
       delete child;
       cfg1->prototypes->list[i] = NULL;
     }
   }
 
-  /*	  
+  /*
   printf("------------------------------------------------------------\n\n");
   printf("after nuking dead prototypes:\n");
   writeCfg(cfg1, stdout);
@@ -1059,34 +1063,35 @@ configuration *crossoverOp::doCrossover(configuration *cfg,
     m = cfg1->getPrototype(i);
     if (m) {
       // found a valid prototype
-      if (last < i-1) {
-	// there were some dead prototypes before this one, so move this
-	// one up.
-	last++;
-	cfg1->prototypes->list[last] = m;
-	cfg1->prototypes->list[i] = NULL;
-	m->ref = last;
-	/*
-	printf("moving module %d to %d\n", i, last);
-	fflush(stdout);
-	*/
+      if (last < i - 1) {
+        // there were some dead prototypes before this one, so move this
+        // one up.
+        last++;
+        cfg1->prototypes->list[last] = m;
+        cfg1->prototypes->list[i] = NULL;
+        m->ref = last;
+        /*
+        printf("moving module %d to %d\n", i, last);
+        fflush(stdout);
+        */
 
-	// fix references to the module we just moved
-	for (j = 0; j < last; j++) {
-	  module *temp = cfg1->getPrototype(j);
-	  for (k = 0; k < temp->numAttachments(); k++) {
-	    att = temp->getAttachment(k);
-	    if (att->otherModuleRef == i) att->otherModuleRef = m->ref;
-	  }
-	}
-	// fix up references in m's attachment list
-	for (j = 0; j < m->numAttachments(); j++) {
-	  m->getAttachment(j)->moduleRef = m->ref;
-	}
-      } else last = i;
+        // fix references to the module we just moved
+        for (j = 0; j < last; j++) {
+          module *temp = cfg1->getPrototype(j);
+          for (k = 0; k < temp->numAttachments(); k++) {
+            att = temp->getAttachment(k);
+            if (att->otherModuleRef == i) att->otherModuleRef = m->ref;
+          }
+        }
+        // fix up references in m's attachment list
+        for (j = 0; j < m->numAttachments(); j++) {
+          m->getAttachment(j)->moduleRef = m->ref;
+        }
+      } else
+        last = i;
     }
   }
-  cfg1->prototypes->n = last+1;
+  cfg1->prototypes->n = last + 1;
 
   /*
   printf("last: %d\n", last);
@@ -1117,7 +1122,7 @@ void crossoverOp::apply(ptrList *args, ptrList *offspring) {
     doTaskParamXover(o1, o2);
     offspring->addPtr(o1);
     offspring->addPtr(o2);
-  } 
+  }
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1131,9 +1136,8 @@ void doParameterCrossover(module *m1, module *m2) {
   if (m1->numParams() != m2->numParams()) {
     logError("doParameterCrossover");
     logPrintf("  Mismatched param numbers:\n");
-    logPrintf("  %s has %d params, %s had %d params.\n",
-	   m1->className(), m1->numParams(),
-	   m2->className(), m2->numParams());
+    logPrintf("  %s has %d params, %s had %d params.\n", m1->className(),
+              m1->numParams(), m2->className(), m2->numParams());
     return;
   }
 
@@ -1142,13 +1146,13 @@ void doParameterCrossover(module *m1, module *m2) {
   for (i = 0; i < m1->numParams(); i++) {
     param *p1 = m1->getParam(i);
     param *p2 = m2->getParam(i);
-    
+
     if (p1->constFlag != VAR || p2->constFlag != VAR) continue;
 
-    if ((!m1->context || i >= m1->context->numLists() || 
-	 !m1->context->getList(i)) ||
-	(!m2->context || i >= m2->context->numLists() ||
-	 !m2->context->getList(i))) {
+    if ((!m1->context || i >= m1->context->numLists() ||
+         !m1->context->getList(i)) ||
+        (!m2->context || i >= m2->context->numLists() ||
+         !m2->context->getList(i))) {
       // need to fudge the # bits and range, since the parameter isn't
       // for component selection
       matchParameterRanges(p1, p2);
@@ -1160,7 +1164,7 @@ void doParameterCrossover(module *m1, module *m2) {
 
     int temp1 = (mask & p1->ival) | (~mask & p2->ival);
     int temp2 = (~mask & p1->ival) | (mask & p2->ival);
-      
+
     p1->ival = temp1;
     p2->ival = temp2;
   }
@@ -1178,49 +1182,54 @@ void doAttachmentCrossover(module *m1, module *m2) {
     for (j = 0; j < m2->attachments->n; j++) {
       attachment *att2 = m1->getAttachment(j);
       param *p2 = &att2->twist;
-    
+
       if (p2->constFlag != VAR) continue;
       if (att1->connectorID != att2->connectorID) continue;
 
       if (p1->bits != p2->bits || p1->min != p2->min || p2->max != p2->max) {
-	double min, max, res1, res2;
-	// need to fudge the # bits and range
+        double min, max, res1, res2;
+        // need to fudge the # bits and range
 
-	if (p1->min < p2->min) min = p1->min;
-	else min = p2->min;
+        if (p1->min < p2->min)
+          min = p1->min;
+        else
+          min = p2->min;
 
-	if (p1->max > p2->max) max = p1->max;
-	else max = p2->max;
+        if (p1->max > p2->max)
+          max = p1->max;
+        else
+          max = p2->max;
 
-	res1 = (p1->max-p1->min)/(2<<p1->bits);
-	res2 = (p1->max-p1->min)/(2<<p1->bits);
-	
-	if (res2 < res1) res1 = res2;
+        res1 = (p1->max - p1->min) / (2 << p1->bits);
+        res2 = (p1->max - p1->min) / (2 << p1->bits);
 
-	// compute desired resolution	
-	int desiredSize = (int)((max-min)/res1);
-	int size, nbits;
-    
-	// compute number of bits needed to achieve the desired resolution
-	for (size = 2, nbits = 0; size < desiredSize; size <<= 1, nbits++);
+        if (res2 < res1) res1 = res2;
 
-	// reset range, # bits for both parameters
-	p1->min = min;
-	p1->max = max;
-	p1->bits = nbits;
-	p1->computeIval();
-	
-	p2->min = min;
-	p2->max = max;
-	p2->bits = nbits;
-	p2->computeIval();
+        // compute desired resolution
+        int desiredSize = (int)((max - min) / res1);
+        int size, nbits;
+
+        // compute number of bits needed to achieve the desired resolution
+        for (size = 2, nbits = 0; size < desiredSize; size <<= 1, nbits++)
+          ;
+
+        // reset range, # bits for both parameters
+        p1->min = min;
+        p1->max = max;
+        p1->bits = nbits;
+        p1->computeIval();
+
+        p2->min = min;
+        p2->max = max;
+        p2->bits = nbits;
+        p2->computeIval();
       }
 
       int mask = lrand48();
 
       int temp1 = (mask & p1->ival) | (~mask & p2->ival);
       int temp2 = (~mask & p1->ival) | (mask & p2->ival);
-      
+
       p1->ival = temp1;
       p2->ival = temp2;
     }
@@ -1235,14 +1244,14 @@ void doAttachmentCrossover(module *m1, module *m2) {
 void paramCrossoverOp::apply(ptrList *parents, ptrList *offspring) {
   configuration *cfg1 = (configuration *)(parents->list[0]);
   configuration *cfg2 = (configuration *)(parents->list[1]);
-  
+
   int i, start1, start2;
 
   cfg1 = new configuration(*cfg1);
   cfg2 = new configuration(*cfg2);
 
-  start1 = 0; 
-  start2 = 0; 
+  start1 = 0;
+  start2 = 0;
 
   while (start1 < cfg1->numPrototypes() && start2 < cfg2->numPrototypes()) {
     module *m1 = cfg1->getPrototype(start1);
@@ -1250,8 +1259,7 @@ void paramCrossoverOp::apply(ptrList *parents, ptrList *offspring) {
 
     for (i = start2; i < cfg2->numPrototypes(); i++) {
       m2 = cfg2->getPrototype(i);  // was start2 instead of i--whoops!
-      if (m1->classID() == m2->classID() &&
-	  m1->context == m2->context) break;
+      if (m1->classID() == m2->classID() && m1->context == m2->context) break;
     }
     if (i < cfg2->numPrototypes()) {
       // found a compatible pair
@@ -1269,10 +1277,8 @@ void paramCrossoverOp::apply(ptrList *parents, ptrList *offspring) {
   offspring->addPtr(cfg2);
 }
 
-int growSubgraph(configuration *cfg1, configuration *cfg2,
-		 int root1, int root2,
-		 int map1[], int map2[],
-		 constEnum constFlag) {
+int growSubgraph(configuration *cfg1, configuration *cfg2, int root1, int root2,
+                 int map1[], int map2[], constEnum constFlag) {
   int subgraphSize = 1;
 
   module *m1 = cfg1->getPrototype(root1);
@@ -1288,45 +1294,42 @@ int growSubgraph(configuration *cfg1, configuration *cfg2,
   attachment *att1 = m1->getAttachment(attIdx1);
   attachment *att2 = m2->getAttachment(attIdx2);
 
-  while (attIdx1 < m1->numAttachments() && 
-	 attIdx2 < m2->numAttachments()) {
+  while (attIdx1 < m1->numAttachments() && attIdx2 < m2->numAttachments()) {
     while (att1->connectorID < att2->connectorID &&
-	   attIdx1 < m1->numAttachments()-1) {
+           attIdx1 < m1->numAttachments() - 1) {
       att1 = m1->getAttachment(++attIdx1);
     }
     while (att2->connectorID < att1->connectorID &&
-	   attIdx2 < m2->numAttachments()-1) {
+           attIdx2 < m2->numAttachments() - 1) {
       att2 = m2->getAttachment(++attIdx2);
     }
 
     if (att1->connectorID == att2->connectorID &&
-	att1->otherConnectorID == att2->otherConnectorID &&
-	att1->twist == att2->twist) {
+        att1->otherConnectorID == att2->otherConnectorID &&
+        att1->twist == att2->twist) {
       module *c1 = cfg1->getPrototype(att1->otherModuleRef);
       module *c2 = cfg2->getPrototype(att2->otherModuleRef);
 
       if (c1->classID() == c2->classID()) {
-	//printf("  module %d == %d\n", c1->ref, c2->ref);
-	if (map1[c1->ref] < 0) {
-	  map1[c1->ref] = c2->ref;
-	}
-	if (map2[c2->ref] < 0) {
-	  map2[c2->ref] = c1->ref;
-	}
-	if (map1[c1->ref] == c2->ref && map2[c2->ref] == c1->ref) {
-	  if (constFlag != VAR) {
-	    if (att1->constFlag == VAR) att1->constFlag = constFlag;
-	    if (att2->constFlag == VAR) att2->constFlag = constFlag;
-	    if (att1->twist.constFlag == VAR) 
-	      att1->twist.constFlag = constFlag;
-	    if (att2->twist.constFlag == VAR) 
-	      att2->twist.constFlag = constFlag;
-	  }
-	  subgraphSize += growSubgraph(cfg1, cfg2, c1->ref, c2->ref,
-				       map1, map2, constFlag);
-	}
+        // printf("  module %d == %d\n", c1->ref, c2->ref);
+        if (map1[c1->ref] < 0) {
+          map1[c1->ref] = c2->ref;
+        }
+        if (map2[c2->ref] < 0) {
+          map2[c2->ref] = c1->ref;
+        }
+        if (map1[c1->ref] == c2->ref && map2[c2->ref] == c1->ref) {
+          if (constFlag != VAR) {
+            if (att1->constFlag == VAR) att1->constFlag = constFlag;
+            if (att2->constFlag == VAR) att2->constFlag = constFlag;
+            if (att1->twist.constFlag == VAR) att1->twist.constFlag = constFlag;
+            if (att2->twist.constFlag == VAR) att2->twist.constFlag = constFlag;
+          }
+          subgraphSize +=
+              growSubgraph(cfg1, cfg2, c1->ref, c2->ref, map1, map2, constFlag);
+        }
       }
-    } 
+    }
     attIdx2++;
     if (attIdx2 < m2->numAttachments()) {
       att2 = m2->getAttachment(attIdx2);
@@ -1337,8 +1340,8 @@ int growSubgraph(configuration *cfg1, configuration *cfg2,
 }
 
 int findLargestCommonSubgraph(configuration *cfg1, configuration *cfg2,
-			       int &root1, int &root2) {
-  // map1 is a mappings from module refs in cfg1 to cfg2; 
+                              int &root1, int &root2) {
+  // map1 is a mappings from module refs in cfg1 to cfg2;
   // map2 is similar, but for cfg2->cfg1
   int *map1 = new int[cfg1->numPrototypes()];
   int *map2 = new int[cfg2->numPrototypes()];
@@ -1352,25 +1355,25 @@ int findLargestCommonSubgraph(configuration *cfg1, configuration *cfg2,
   for (root1 = 0; root1 < cfg1->numPrototypes(); root1++) {
     for (root2 = 0; root2 < cfg2->numPrototypes(); root2++) {
       if (cfg1->getPrototype(root1)->classID() ==
-	  cfg2->getPrototype(root2)->classID()) {
-	// fill both maps w/ -1 indicating that no relations are established
-	memset(map1, 0xFF, cfg1->prototypes->n*sizeof(int));
-	memset(map2, 0xFF, cfg2->prototypes->n*sizeof(int));
+          cfg2->getPrototype(root2)->classID()) {
+        // fill both maps w/ -1 indicating that no relations are established
+        memset(map1, 0xFF, cfg1->prototypes->n * sizeof(int));
+        memset(map2, 0xFF, cfg2->prototypes->n * sizeof(int));
 
-	// grow the subgraph, recording the size
-	int size = growSubgraph(cfg1, cfg2, root1, root2, map1, map2);
+        // grow the subgraph, recording the size
+        int size = growSubgraph(cfg1, cfg2, root1, root2, map1, map2);
 
-	if (size > largestSize) {
-	  largestSize = size;
-	  best1 = root1;
-	  best2 = root2;
-	}
+        if (size > largestSize) {
+          largestSize = size;
+          best1 = root1;
+          best2 = root2;
+        }
       }
     }
   }
 
-  delete [] map1;
-  delete [] map2;
+  delete[] map1;
+  delete[] map2;
 
   root1 = best1;
   root2 = best2;
@@ -1384,7 +1387,7 @@ void resetAttachmentFlags(configuration *cfg, constEnum oldVal) {
 
     for (int j = 0; j < m->numAttachments(); j++) {
       attachment *att = m->getAttachment(j);
-      
+
       if (att->constFlag == oldVal) att->constFlag = VAR;
       if (att->twist.constFlag == oldVal) att->twist.constFlag = VAR;
     }
@@ -1399,28 +1402,27 @@ int checkAttachmentFlags(configuration *cfg) {
 
     for (int j = 0; j < m->numAttachments(); j++) {
       attachment *att = m->getAttachment(j);
-      
+
       if (att->constFlag != CONST && att->constFlag != VAR) {
-	logPrintf("FLAG: att->constFlag = %d\n", att->constFlag);
-	retval = 1;
+        logPrintf("FLAG: att->constFlag = %d\n", att->constFlag);
+        retval = 1;
       }
       if (att->twist.constFlag != CONST && att->twist.constFlag != VAR) {
-	logPrintf("FLAG: att->twist.constFlag = %d\n", att->twist.constFlag);
-	retval = 1;
+        logPrintf("FLAG: att->twist.constFlag = %d\n", att->twist.constFlag);
+        retval = 1;
       }
     }
   }
   return retval;
 }
 
-
-void CPCrossoverOp::apply(ptrList *parents, ptrList *offspring){
+void CPCrossoverOp::apply(ptrList *parents, ptrList *offspring) {
   configuration *cfg1 = (configuration *)(parents->list[0]);
   configuration *cfg2 = (configuration *)(parents->list[1]);
   int root1, root2, size;
-  
+
   if (fixSubgraphs != 0) {
-    size = 1;    
+    size = 1;
   }
 
   // first, find the largest common subgraph between cfg1 and cfg2
@@ -1438,16 +1440,15 @@ void CPCrossoverOp::apply(ptrList *parents, ptrList *offspring){
   // allocate & set maps to -1
   int *map1 = new int[cfg1->numPrototypes()];
   int *map2 = new int[cfg2->numPrototypes()];
-  memset(map1, 0xFF, cfg1->prototypes->n*sizeof(int));
-  memset(map2, 0xFF, cfg2->prototypes->n*sizeof(int));
+  memset(map1, 0xFF, cfg1->prototypes->n * sizeof(int));
+  memset(map2, 0xFF, cfg2->prototypes->n * sizeof(int));
 
   // grow the subgraph in each cfg, setting constFlags of attachments
   // to SUBP if the subgraphs should be fixed, and COMMP if we just
   // want to temporarily mark attachments in the subgraph (for
   // choosing crossover points outside the subgraph later on)
-  size = growSubgraph(cfg1, cfg2, root1, root2, map1, map2, 
-		      fixSubgraphs ? SUBP : COMMP);
-
+  size = growSubgraph(cfg1, cfg2, root1, root2, map1, map2,
+                      fixSubgraphs ? SUBP : COMMP);
 
   // first, do parameter crossover within the LCS
   for (int i = 0; i < cfg1->numPrototypes(); i++) {
@@ -1455,8 +1456,8 @@ void CPCrossoverOp::apply(ptrList *parents, ptrList *offspring){
       module *m1 = cfg1->getPrototype(i);
       module *m2 = cfg2->getPrototype(map1[i]);
       if (m1->classID() != m2->classID()) {
-	logError("CPCrossoverOp::apply");
-	logPrintf("bad types: %s vs %s\n", m1->className(), m2->className());
+        logError("CPCrossoverOp::apply");
+        logPrintf("bad types: %s vs %s\n", m1->className(), m2->className());
       }
       doParameterCrossover(m1, m2);
     }
@@ -1470,8 +1471,8 @@ void CPCrossoverOp::apply(ptrList *parents, ptrList *offspring){
   offspring->clear();
 
   if (crossover1 && crossover2) {
-    // found crossover points outside common subgraph, so do	
-    // crossover.  
+    // found crossover points outside common subgraph, so do
+    // crossover.
 
     configuration *new1 = doCrossover(cfg1, cfg2, crossover1, crossover2);
     configuration *new2 = doCrossover(cfg2, cfg1, crossover2, crossover1);
@@ -1489,13 +1490,13 @@ void CPCrossoverOp::apply(ptrList *parents, ptrList *offspring){
     delete cfg1;
     delete cfg2;
 
-    delete [] map1;
-    delete [] map2;
+    delete[] map1;
+    delete[] map2;
     return;
   } else {
     // look for a crossover point before the first branch of the subgraph
     int maxCrossoverDepth = 0;
-    
+
     module *m1 = cfg1->getPrototype(root1);
     module *m2 = cfg2->getPrototype(root2);
     module *next1, *next2;
@@ -1505,67 +1506,68 @@ void CPCrossoverOp::apply(ptrList *parents, ptrList *offspring){
       int numSharedConnections;
       int attIdx1;
       int attIdx2;
-      
+
       do {
-	attIdx1 = 0;
-	attIdx2 = 0;
-	numSharedConnections = 0;
+        attIdx1 = 0;
+        attIdx2 = 0;
+        numSharedConnections = 0;
 
-	while (attIdx1 < m1->numAttachments() && 
-	       attIdx2 < m2->numAttachments()) {
+        while (attIdx1 < m1->numAttachments() &&
+               attIdx2 < m2->numAttachments()) {
+          attachment *att1 = m1->getAttachment(attIdx1);
+          attachment *att2 = m2->getAttachment(attIdx2);
 
-	  attachment *att1 = m1->getAttachment(attIdx1);
-	  attachment *att2 = m2->getAttachment(attIdx2);
+          while (att1->connectorID < att2->connectorID &&
+                 attIdx1 < m1->numAttachments() - 1) {
+            att1 = m1->getAttachment(++attIdx1);
+          }
+          while (att2->connectorID < att1->connectorID &&
+                 attIdx2 < m2->numAttachments() - 1) {
+            att2 = m2->getAttachment(++attIdx2);
+          }
 
-	  while (att1->connectorID < att2->connectorID &&
-		 attIdx1 < m1->numAttachments()-1) {
-	    att1 = m1->getAttachment(++attIdx1);
-	  }
-	  while (att2->connectorID < att1->connectorID &&
-		 attIdx2 < m2->numAttachments()-1) {
-	    att2 = m2->getAttachment(++attIdx2);
-	  }
+          if (att1->connectorID == att2->connectorID &&
+              att1->otherConnectorID == att2->otherConnectorID &&
+              att1->twist == att2->twist &&
+              (att1->constFlag == COMMP ||
+               (att1->constFlag == SUBP && fixSubgraphs)) &&
+              (att2->constFlag == COMMP ||
+               (att2->constFlag == SUBP && fixSubgraphs))) {
+            module *c1 = cfg1->getPrototype(att1->otherModuleRef);
+            module *c2 = cfg2->getPrototype(att2->otherModuleRef);
 
-	  if (att1->connectorID == att2->connectorID &&
-	      att1->otherConnectorID == att2->otherConnectorID &&
-	      att1->twist == att2->twist &&
-	      (att1->constFlag == COMMP ||
-	       (att1->constFlag == SUBP && fixSubgraphs)) &&
-	      (att2->constFlag == COMMP ||
-	       (att2->constFlag == SUBP && fixSubgraphs))) {
-	    module *c1 = cfg1->getPrototype(att1->otherModuleRef);
-	    module *c2 = cfg2->getPrototype(att2->otherModuleRef);
+            if (map1[c1->ref] == c2->ref && map2[c2->ref] == c1->ref) {
+              if (++numSharedConnections > 1) break;
+              next1 = c1;
+              next2 = c2;
+              crossover1 = att1;
+              crossover2 = att2;
+            }
+          }
 
-	    if (map1[c1->ref] == c2->ref && map2[c2->ref] == c1->ref) {
-	      if (++numSharedConnections > 1) break;
-	      next1 = c1;
-	      next2 = c2;
-	      crossover1 = att1;
-	      crossover2 = att2;
-	    }
-	  }
+          attIdx2++;
+        }
 
-	  attIdx2++;
-	} 
+        // finished looping over attachments; check to see if there
+        // were any branches
+        if (numSharedConnections == 1) {
+          if (pass == 0)
+            maxCrossoverDepth++;
+          else if (--maxCrossoverDepth <= 0)
+            break;
+        }
 
-	// finished looping over attachments; check to see if there
-	// were any branches
-	if (numSharedConnections == 1) {
-	  if (pass == 0) maxCrossoverDepth++;
-	  else if (--maxCrossoverDepth <= 0) break;
-	}
-
-	m1 = next1;
-	m2 = next2;
+        m1 = next1;
+        m2 = next2;
       } while (numSharedConnections == 1);
 
       if (pass == 0) {
-	if (maxCrossoverDepth > 0) 
-	  maxCrossoverDepth = lrand48()%maxCrossoverDepth;
-	else {
-	  crossover1 = crossover2 = NULL;
-	  break;
-	}
+        if (maxCrossoverDepth > 0)
+          maxCrossoverDepth = lrand48() % maxCrossoverDepth;
+        else {
+          crossover1 = crossover2 = NULL;
+          break;
+        }
       }
     } /* for */
 
@@ -1573,10 +1575,10 @@ void CPCrossoverOp::apply(ptrList *parents, ptrList *offspring){
       /*
       printf("found crossover point within LCS:\n");
       printf("crossover1: module = %d, otherModule = %d\n",
-	     crossover1->moduleRef, crossover1->otherModuleRef);
+             crossover1->moduleRef, crossover1->otherModuleRef);
       printf("crossover2: module = %d, otherModule = %d\n",
-	     crossover2->moduleRef, crossover2->otherModuleRef);
-	     */
+             crossover2->moduleRef, crossover2->otherModuleRef);
+             */
       configuration *new1 = doCrossover(cfg1, cfg2, crossover1, crossover2);
       configuration *new2 = doCrossover(cfg2, cfg1, crossover2, crossover1);
 
@@ -1585,20 +1587,20 @@ void CPCrossoverOp::apply(ptrList *parents, ptrList *offspring){
       doTaskParamXover(new1, new2);
 
       if (!fixSubgraphs) {
-	resetAttachmentFlags(new1, COMMP);
-	resetAttachmentFlags(new2, COMMP);
+        resetAttachmentFlags(new1, COMMP);
+        resetAttachmentFlags(new2, COMMP);
       }
 
       delete cfg1;
       delete cfg2;
 
-      delete [] map1;
-      delete [] map2;
+      delete[] map1;
+      delete[] map2;
       return;
     }
   } /* else */
 
-  // couldn't find any crossover points outside the LCS, or find a 
+  // couldn't find any crossover points outside the LCS, or find a
   // valid crossover point within the LCS, so just add cfgs that have
   // already had parameter crossover performed within the LCS
 
@@ -1611,8 +1613,8 @@ void CPCrossoverOp::apply(ptrList *parents, ptrList *offspring){
     resetAttachmentFlags(cfg2, COMMP);
   }
 
-  delete [] map1;
-  delete [] map2;
+  delete[] map1;
+  delete[] map2;
 }
 
 genModuleDB::genModuleDB(void) {
@@ -1656,23 +1658,23 @@ genModuleDB::~genModuleDB(void) {
 }
 
 void genModuleDB::addModule(module *m) {
-  switch(m->type()) {
-  case module::LINK:
-    links->addPtr(m);
-    logPrintf("adding link:  ");
-    break;
-  case module::JOINT:
-    joints->addPtr(m);
-    logPrintf("adding joint:  ");
-    break;
-  case module::TOOL:
-    tools->addPtr(m);
-    logPrintf("adding tool:  ");
-    break;
-  case module::BASE:
-    bases->addPtr(m);
-    logPrintf("adding base:  ");
-    break;
+  switch (m->type()) {
+    case module::LINK:
+      links->addPtr(m);
+      logPrintf("adding link:  ");
+      break;
+    case module::JOINT:
+      joints->addPtr(m);
+      logPrintf("adding joint:  ");
+      break;
+    case module::TOOL:
+      tools->addPtr(m);
+      logPrintf("adding tool:  ");
+      break;
+    case module::BASE:
+      bases->addPtr(m);
+      logPrintf("adding base:  ");
+      break;
   }
   logPrintf("%s  classID: %d   ", m->className(), m->classID());
 
@@ -1686,23 +1688,23 @@ void genModuleDB::addModule(module *m) {
 void genModuleDB::setModuleStatus(module *m, int allowed) {
   ptrList *l, *d;
 
-  switch(m->type()) {
-  case module::LINK:
-    l = links;
-    d = disallowedLinks;
-    break;
-  case module::JOINT:
-    l = joints;
-    d = disallowedJoints;
-    break;
-  case module::TOOL:
-    l = tools;
-    d = disallowedTools;
-    break;
-  case module::BASE:
-    l = bases;
-    d = disallowedBases;
-    break;
+  switch (m->type()) {
+    case module::LINK:
+      l = links;
+      d = disallowedLinks;
+      break;
+    case module::JOINT:
+      l = joints;
+      d = disallowedJoints;
+      break;
+    case module::TOOL:
+      l = tools;
+      d = disallowedTools;
+      break;
+    case module::BASE:
+      l = bases;
+      d = disallowedBases;
+      break;
   }
 
   d->removePtr(m);
@@ -1716,33 +1718,32 @@ void genModuleDB::setModuleStatus(module *m, int allowed) {
 }
 
 int genModuleDB::numModules(module::subType t) {
-  switch(t) {
-  case module::LINK:
-    return links->n;
-  case module::JOINT:
-    return joints->n;
-  case module::BASE:
-    return bases->n;
-  case module::TOOL:
-    return tools->n;
+  switch (t) {
+    case module::LINK:
+      return links->n;
+    case module::JOINT:
+      return joints->n;
+    case module::BASE:
+      return bases->n;
+    case module::TOOL:
+      return tools->n;
   }
   return 0;
 }
 
 module *genModuleDB::getModule(module::subType t, int i) {
-  switch(t) {
-  case module::LINK:
-    return (module*)links->list[i];
-  case module::JOINT:
-    return (module*)joints->list[i];
-  case module::BASE:
-    return (module*)bases->list[i];
-  case module::TOOL:
-    return (module*)tools->list[i];
+  switch (t) {
+    case module::LINK:
+      return (module *)links->list[i];
+    case module::JOINT:
+      return (module *)joints->list[i];
+    case module::BASE:
+      return (module *)bases->list[i];
+    case module::TOOL:
+      return (module *)tools->list[i];
   }
   return 0;
 }
-
 
 int genModuleDB::readModuleFile(FILE *fp, const componentDB *compDB) {
   int success = 1;
@@ -1760,10 +1761,10 @@ int genModuleDB::readModuleFile(FILE *fp, const componentDB *compDB) {
     if (m) {
       addModule(m);
       if (!m->computeComponentParameterSizes()) {
-	logError("genModuleDB::readModuleFile");
-	logPrintf("  %s::computeComponentParameterSizes() failed.\n",
-	       m->className());
-	success = 0;
+        logError("genModuleDB::readModuleFile");
+        logPrintf("  %s::computeComponentParameterSizes() failed.\n",
+                  m->className());
+        success = 0;
       }
     } else {
       success = 0;
@@ -1777,7 +1778,7 @@ void doTaskParamXover(configuration *cfg1, configuration *cfg2) {
   for (int i = 0; i < cfg1->numTaskParams(); i++) {
     param *p1 = cfg1->getTaskParam(i);
     param *p2 = cfg2->getTaskParam(i);
-    
+
     if (p1->constFlag != VAR || p2->constFlag != VAR) continue;
     // need to fudge the # bits and range, since the parameter isn't
     // for component selection
@@ -1789,45 +1790,49 @@ void doTaskParamXover(configuration *cfg1, configuration *cfg2) {
 
     int temp1 = (mask & p1->ival) | (~mask & p2->ival);
     int temp2 = (~mask & p1->ival) | (mask & p2->ival);
-      
+
     p1->ival = temp1;
     p2->ival = temp2;
   }
 }
 
-void matchParameterRanges(param *p1, param *p2) {      
+void matchParameterRanges(param *p1, param *p2) {
   if (p1->bits != p2->bits || p1->min != p2->min || p2->max != p2->max) {
     // range, resolution are not identical
     double min, max, res1, res2;
 
-    if (p1->min < p2->min) min = p1->min;
-    else min = p2->min;
-    
-    if (p1->max > p2->max) max = p1->max;
-    else max = p2->max;
-    
-    res1 = (p1->max-p1->min)/(2<<p1->bits);
-    res2 = (p1->max-p1->min)/(2<<p1->bits);
-    
+    if (p1->min < p2->min)
+      min = p1->min;
+    else
+      min = p2->min;
+
+    if (p1->max > p2->max)
+      max = p1->max;
+    else
+      max = p2->max;
+
+    res1 = (p1->max - p1->min) / (2 << p1->bits);
+    res2 = (p1->max - p1->min) / (2 << p1->bits);
+
     if (res2 < res1) res1 = res2;
-    
+
     // compute desired resolution
-    int desiredSize = (int)((max-min)/res1);
+    int desiredSize = (int)((max - min) / res1);
     int size, nbits;
-    
+
     // compute number of bits needed to achieve the desired resolution
-    for (size = 2, nbits = 0; size < desiredSize; size <<= 1, nbits++);
-    
+    for (size = 2, nbits = 0; size < desiredSize; size <<= 1, nbits++)
+      ;
+
     // reset range, # bits for both parameters
     p1->min = min;
     p1->max = max;
     p1->bits = nbits;
     p1->computeIval();
-    
+
     p2->min = min;
     p2->max = max;
     p2->bits = nbits;
     p2->computeIval();
   }
 }
-

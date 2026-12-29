@@ -2,13 +2,13 @@
 #define INCskyComponents_h
 
 #ifdef D2K_INTERNAL
-# include <mathClasses.h>
-# include <d2kComponent.h>
-# include <payload.h>
+#include <mathClasses.h>
+#include <d2kComponent.h>
+#include <payload.h>
 #else
-# include <darwin2k/mathClasses.h>
-# include <darwin2k/d2kComponent.h>
-# include <darwin2k/payload.h>
+#include <darwin2k/mathClasses.h>
+#include <darwin2k/d2kComponent.h>
+#include <darwin2k/payload.h>
 #endif
 
 class mpoly;
@@ -21,18 +21,18 @@ class trussSegment {
   triple x, y, z;
   quaternion q;
 
-  trussSegment(const triple &P1, const triple &P2, const triple &Z,
-	       double d, int nfaces);
+  trussSegment(const triple &P1, const triple &P2, const triple &Z, double d,
+               int nfaces);
   ~trussSegment(void);
 };
 
 class trussPayload : public payload {
  public:
   double len;
-  int    tubeFaces;
+  int tubeFaces;
   double trussThickness;
   double tubeDiameter;
-  mpoly  *trussPoly;
+  mpoly *trussPoly;
   trussSegment **segment;
 
   MAKE_COVER_FUNCTIONS(trussPayload);
@@ -45,14 +45,10 @@ class trussPayload : public payload {
   virtual int simInit(d2kSimulator *ev);
   virtual int readFromFile(void) { return 0; }
 
-  int computeFramePosition(tmatrix &frame,
-			    double twist, double roll = 0);
+  int computeFramePosition(tmatrix &frame, double twist, double roll = 0);
   int setConnectorPosition(double twist = 0, double roll = 0);
 
-  trussSegment *getSegment(void) {
-    return segment[0];
-  }
-
+  trussSegment *getSegment(void) { return segment[0]; }
 };
 
 class trussSection : public payload {
@@ -72,7 +68,7 @@ class trussSection : public payload {
 
   trussSection(void) { segs = NULL; }
   ~trussSection(void);
-  
+
   virtual int readParams(paramParser *parser);
   virtual int simInit(d2kSimulator *ev);
   virtual int readFromFile(void) { return 0; }
@@ -80,11 +76,10 @@ class trussSection : public payload {
   //////////////////////////////////////////
   // new functions for trussSection
   //////////////////////////////////////////
-  int setConnectorPosition(int idx, double d,
-			   double twist = 0, double roll = 0);
-  int computeFramePosition(tmatrix &frame,
-			    int idx, double d,
-			    double twist, double roll = 0);
+  int setConnectorPosition(int idx, double d, double twist = 0,
+                           double roll = 0);
+  int computeFramePosition(tmatrix &frame, int idx, double d, double twist,
+                           double roll = 0);
 
   //
   // convenience functions
@@ -104,27 +99,24 @@ class trussPath {
   double approachDist;
 
   quaternion goalQ[2];
-  enum {MOVING_BASE = 0, MOVING_END = 1};
+  enum { MOVING_BASE = 0, MOVING_END = 1 };
   int verboseLevel;
 
   triple start;
   triple goal;
   triple dir;
   double len;
-  
+
   quaternion q;
 
   trussPath(const triple &Start, const triple &Goal, const quaternion &Q,
-	    double hOffset, double vOffset, double approachDist,
-	    double approachAngle, double transitionDist);
+            double hOffset, double vOffset, double approachDist,
+            double approachAngle, double transitionDist);
 
-  int computeNextTarget(const endPointRec *fixedPt,
-			const endPointRec *movingPt,
-			trussSection *truss,
-			relativePath *p,
-			double stride, int phase,
-			double tol, double angleTol, 
-			double vTol, double viaTol);
+  int computeNextTarget(const endPointRec *fixedPt, const endPointRec *movingPt,
+                        trussSection *truss, relativePath *p, double stride,
+                        int phase, double tol, double angleTol, double vTol,
+                        double viaTol);
 };
 
 #endif /* INCskyComponents_h */

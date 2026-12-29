@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -58,7 +58,6 @@ static char d2kScriptDir[400] = "\0";
 static int handleSignals = 0;
 static ptrList cfgs;
 
-
 extern int isNan(volatile double x);
 
 void bombHandler(int sig) {
@@ -89,7 +88,7 @@ int checkIdle(void) {
 
   if (debug) return 0;
 
-  // 
+  //
   // if we recently checked the cpu status, don't bother re-checking
   //
 
@@ -110,8 +109,10 @@ int checkIdle(void) {
     busy = system("busy.pl");
     if (!busy) return 0;
     logPrintf("system is busy; sleeping...\n");
-    if (busy == 1) rtcIdle(60.0);  // high load
-    else rtcIdle(300.0);           // active terminals; sleep longer
+    if (busy == 1)
+      rtcIdle(60.0);  // high load
+    else
+      rtcIdle(300.0);  // active terminals; sleep longer
   } while (busy && !receiveKillMessage());
 
   return killFlag;
@@ -121,7 +122,7 @@ void sendResultMessage(evaluator *ev) {
   int completionIndex;
   double scale = 1.0;
   int i;
-  
+
   evalResultMsg.id = ev->cfg->id;
   evalResultMsg.numMetrics = ev->metricSpec.numMetrics;
 
@@ -130,36 +131,36 @@ void sendResultMessage(evaluator *ev) {
     ev->getMetric(i)->print(stdout);
   }
 #endif
-  
+
   for (i = 0; i < ev->metricSpec.numMetrics; i++) {
     metric *m = ev->getMetric(ev->metricSpec.specs[i].idx);
     if (m) {
       if (m->isStateDependent()) {
-	((stateDependentMetric *)m)->mode = ev->metricSpec.specs[i].mode;
-      } 
+        ((stateDependentMetric *)m)->mode = ev->metricSpec.specs[i].mode;
+      }
       evalResultMsg.raw[i] = m->getVal();
       evalResultMsg.std[i] = m->getStdVal();
 
       if (isNan(evalResultMsg.raw[i])) {
-	// state-dependent metrics already trap this, so this
-	// is just for non-state-dependent metrics
+        // state-dependent metrics already trap this, so this
+        // is just for non-state-dependent metrics
 
-	logWarning("sendResultMessage");
-	logPrintf("NaN detected in metric %s\n", m->className());
-	if (m->biggerIsBetter()) evalResultMsg.raw[i] = m->lowLimit;
-	else evalResultMsg.raw[i] = m->highLimit;
+        logWarning("sendResultMessage");
+        logPrintf("NaN detected in metric %s\n", m->className());
+        if (m->biggerIsBetter())
+          evalResultMsg.raw[i] = m->lowLimit;
+        else
+          evalResultMsg.raw[i] = m->highLimit;
       }
       evalResultMsg.adj[i] = exp(-m->getStdVal());
     } else {
-      logPrintf("Null metric %d in sendResultMessage\n",
-	     i);
+      logPrintf("Null metric %d in sendResultMessage\n", i);
       evalResultMsg.raw[i] = 0;
       evalResultMsg.std[i] = 1e6;
       evalResultMsg.adj[i] = 1e-6;
     }
     logPrintf("[%d] %s: raw = %f  std = %f  adj = %f\n", i, m->className(),
-	      evalResultMsg.raw[i], evalResultMsg.std[i],
-	      evalResultMsg.adj[i]);
+              evalResultMsg.raw[i], evalResultMsg.std[i], evalResultMsg.adj[i]);
   }
   logPrintf("id: %d\n", evalResultMsg.id);
   fflush(stdout);
@@ -179,12 +180,12 @@ int sendReadyMessage(evaluator *ev) {
 
   if (checkLoad && checkIdle()) return 0;
 
-  if (RTC_IS_NOT_OK(rtcRecvMessage(PM_NAME, CFG_MSG_ID, 
-				   &cfgMsg, RTC_NO_WAIT))) {
+  if (RTC_IS_NOT_OK(
+          rtcRecvMessage(PM_NAME, CFG_MSG_ID, &cfgMsg, RTC_NO_WAIT))) {
     rtcSendMessage(PM_NAME, EVAL_READY_MSG_ID, &evalReadyMsg);
-  
-    while (!receiveKillMessage() && 
-	   RTC_IS_NOT_OK(rtcRecvMessage(PM_NAME, CFG_MSG_ID, &cfgMsg, 10.0))) {
+
+    while (!receiveKillMessage() &&
+           RTC_IS_NOT_OK(rtcRecvMessage(PM_NAME, CFG_MSG_ID, &cfgMsg, 10.0))) {
       logPrintf("Waiting for configuration message...\n");
     }
 
@@ -192,15 +193,14 @@ int sendReadyMessage(evaluator *ev) {
   } else {
     logPrintf("[2] Received configuration %d.\n", cfgMsg.id);
   }
- 
+
   if (debug) {
     logPrintf("configuration string:\n");
     logPrintf("%s\n", cfgMsg.str);
   }
 
-  configuration *cfg = parseConfigurationString(cfgMsg.str, compDB,
-						cfgMsg.numModules,
-						ev->numTaskParams());
+  configuration *cfg = parseConfigurationString(
+      cfgMsg.str, compDB, cfgMsg.numModules, ev->numTaskParams());
   if (!cfg) {
     logError("sendReadyMessage");
     logPrintf("Error parsing configuration strings.  exiting.\n");
@@ -221,7 +221,7 @@ int sendReadyMessage(evaluator *ev) {
 
   for (i = 0; i < ev->metricSpec.numMetrics; i++) {
     if (cfgMsg.useMetric[i]) {
-      if (ev->verboseLevel >= SO_DEBUG) logPrintf("%d ", i);  
+      if (ev->verboseLevel >= SO_DEBUG) logPrintf("%d ", i);
       ev->getMetric(ev->metricSpec.specs[i].idx)->active = 1;
     }
   }
@@ -246,8 +246,8 @@ evaluator *getInitMsg(void) {
   logPrintf("Received initialization message.\n");
 
   evaluator *ev = NULL;
-  d2kSimulator *sim = 
-    d2kSimulator::createD2kSimulatorFromFile(evalInitData.evalParamFile);
+  d2kSimulator *sim =
+      d2kSimulator::createD2kSimulatorFromFile(evalInitData.evalParamFile);
   if (!sim) {
     logError("getInitMsg");
     logPrintf("  couldn't create evaluator!\n");
@@ -266,11 +266,11 @@ evaluator *getInitMsg(void) {
   theSimParser.QGET_INT(handleSignals);
 
   if (strlen(evalInitData.evalComponentDB) > 0) {
-    compDB = parseComponentFile(evalInitData.evalComponentDB); 
+    compDB = parseComponentFile(evalInitData.evalComponentDB);
     if (!compDB) {
       logError("getInitMsg");
-      logPrintf("  Failed to parse componentDB file %s\n", 
-	     evalInitData.evalComponentDB);
+      logPrintf("  Failed to parse componentDB file %s\n",
+                evalInitData.evalComponentDB);
       exit(-1);
     }
   }
@@ -288,7 +288,7 @@ evaluator *getInitMsg(void) {
 
 int receiveKillMessage(void) {
   rtcIdle(RTC_NO_WAIT);
-  if (killFlag || 
+  if (killFlag ||
       RTC_IS_OK(rtcRecvMessage(NULL, EVAL_KILL_MSG_ID, NULL, RTC_NO_WAIT)) ||
       RTC_IS_NOT_OK(rtcConnectionAlive(PM_NAME))) {
     killFlag = 1;
@@ -300,22 +300,19 @@ int receiveKillMessage(void) {
 evaluator *initComm(char *moduleName) {
   int i;
 
-  RTC_MESSAGE_TYPE msgs[] = {{EVAL_READY_MSG_NAME, EVAL_READY_MSG_FMT,
-			      EVAL_READY_MSG_ID, RTC_NO_QUEUE},
-			     {CFG_MSG_NAME, CFG_MSG_FMT, CFG_MSG_ID,
-			      RTC_QUEUE},
-			     {EVAL_RESULT_MSG_NAME, EVAL_RESULT_MSG_FMT,
-			      EVAL_RESULT_MSG_ID, RTC_NO_QUEUE},
-			     {EVAL_INIT_MSG_NAME, EVAL_INIT_MSG_FMT,
-			      EVAL_INIT_MSG_ID, RTC_QUEUE},
-			     {EVAL_STARTUP_MSG_NAME, EVAL_STARTUP_MSG_FMT,
-			      EVAL_STARTUP_MSG_ID, RTC_NO_QUEUE},
-			     {METRIC_SPEC_MSG_NAME, METRIC_SPEC_MSG_FMT,
-			      METRIC_SPEC_MSG_ID, RTC_QUEUE},
-			     {EVAL_KILL_MSG_NAME, EVAL_KILL_MSG_FMT,
-			      EVAL_KILL_MSG_ID, RTC_QUEUE}
-  };
-		
+  RTC_MESSAGE_TYPE msgs[] = {
+      {EVAL_READY_MSG_NAME, EVAL_READY_MSG_FMT, EVAL_READY_MSG_ID,
+       RTC_NO_QUEUE},
+      {CFG_MSG_NAME, CFG_MSG_FMT, CFG_MSG_ID, RTC_QUEUE},
+      {EVAL_RESULT_MSG_NAME, EVAL_RESULT_MSG_FMT, EVAL_RESULT_MSG_ID,
+       RTC_NO_QUEUE},
+      {EVAL_INIT_MSG_NAME, EVAL_INIT_MSG_FMT, EVAL_INIT_MSG_ID, RTC_QUEUE},
+      {EVAL_STARTUP_MSG_NAME, EVAL_STARTUP_MSG_FMT, EVAL_STARTUP_MSG_ID,
+       RTC_NO_QUEUE},
+      {METRIC_SPEC_MSG_NAME, METRIC_SPEC_MSG_FMT, METRIC_SPEC_MSG_ID,
+       RTC_QUEUE},
+      {EVAL_KILL_MSG_NAME, EVAL_KILL_MSG_FMT, EVAL_KILL_MSG_ID, RTC_QUEUE}};
+
   sprintf(evalReadyMsg.moduleName, moduleName);
 
   logPrintf("Opening communications.\n");
@@ -328,57 +325,57 @@ evaluator *initComm(char *moduleName) {
     if (RTC_IS_NOT_OK(rtcOpenCommunications(serverName, moduleName, 1, 0))) {
       logError("initComm");
       logPrintf("Couldn't connect to the RTC server.\n");
-    } else break;
+    } else
+      break;
     rtcIdle(60);
 #else
-    if (RTC_IS_NOT_OK(rtcOpenCommunications(serverName, moduleName, 1, 0, 
-					    60))) {
+    if (RTC_IS_NOT_OK(
+            rtcOpenCommunications(serverName, moduleName, 1, 0, 60))) {
       logError("initComm");
       logPrintf("Couldn't connect to the RTC server.\n");
-    } else break;
+    } else
+      break;
   }
 #endif
-  rtcRegisterMessages(7, msgs);
+    rtcRegisterMessages(7, msgs);
 
-  for (i = 0; i < 100 && RTC_IS_NOT_OK(rtcConnect(PM_NAME, 5.0)); i++) {
-    rtcIdle(5);
-  }
-
-  if (RTC_IS_NOT_OK(rtcConnectionAlive(PM_NAME))) {
-    logError("initComm");
-    logPrintf("Couldn't connect to PM.\n");
-    exit(-1);
-  }
-
-  debug = getenv("EVAL_DEBUG") ? 1 : 0;  
-  logPrintf("Debug: %d\n", debug);
-
-  if (debug == 1 || getenv("EVAL_BOMB_HANDLERS")) {
-    if (signal(SIGSEGV, (void (*)(int)) bombHandler) == SIG_ERR) {
-      logError("initComm");
-      logPrintf("Couldn't register SIGSEGV handler.\n");
+    for (i = 0; i < 100 && RTC_IS_NOT_OK(rtcConnect(PM_NAME, 5.0)); i++) {
+      rtcIdle(5);
     }
-    if (signal(SIGBUS, (void (*)(int)) bombHandler) == SIG_ERR) {
-      logError("initComm");
-      logPrintf("Couldn't register SIGBUS handler.\n");
-    }
-  }
 
-#if (RTC_MINOR_VERSION < 8) 
-  rtcSubscribe(PM_NAME, EVAL_KILL_MSG_ID);
-#else 
+    if (RTC_IS_NOT_OK(rtcConnectionAlive(PM_NAME))) {
+      logError("initComm");
+      logPrintf("Couldn't connect to PM.\n");
+      exit(-1);
+    }
+
+    debug = getenv("EVAL_DEBUG") ? 1 : 0;
+    logPrintf("Debug: %d\n", debug);
+
+    if (debug == 1 || getenv("EVAL_BOMB_HANDLERS")) {
+      if (signal(SIGSEGV, (void (*)(int))bombHandler) == SIG_ERR) {
+        logError("initComm");
+        logPrintf("Couldn't register SIGSEGV handler.\n");
+      }
+      if (signal(SIGBUS, (void (*)(int))bombHandler) == SIG_ERR) {
+        logError("initComm");
+        logPrintf("Couldn't register SIGBUS handler.\n");
+      }
+    }
+
+#if (RTC_MINOR_VERSION < 8)
+    rtcSubscribe(PM_NAME, EVAL_KILL_MSG_ID);
+#else
   rtcSubscribe(PM_NAME, EVAL_KILL_MSG_ID, 0);
 #endif
 
-  logPrintf("Sending startup message.\n");
-  rtcSendMessage(PM_NAME, EVAL_STARTUP_MSG_ID, &evalReadyMsg);
+    logPrintf("Sending startup message.\n");
+    rtcSendMessage(PM_NAME, EVAL_STARTUP_MSG_ID, &evalReadyMsg);
 
-  evaluator *ev = getInitMsg();
+    evaluator *ev = getInitMsg();
 
-  return ev;
-}
-
-
+    return ev;
+  }
 
 #if 0
 

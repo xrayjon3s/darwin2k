@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -54,7 +54,7 @@
 #include <dynoGeometry.h>
 #include <d2kSimulator.h>
 
-DEFINE_CLASS_ID(payload); 
+DEFINE_CLASS_ID(payload);
 
 payload::payload(void) {
   connectors = new ptrList(2);
@@ -71,8 +71,8 @@ payload::~payload(void) {
   int i;
 
   delete connectors;
-  
-  // normally, a link's parts contain the link's mpolys, and deallocate 
+
+  // normally, a link's parts contain the link's mpolys, and deallocate
   // their memory.  however, here l has no parts and we have added the
   // mpolys directly to l, so we must delete them here before deleting l.
 
@@ -107,10 +107,10 @@ int payload::readParams(paramParser *ps) {
 // int payload::setVariables(const ptrList *taskParams)
 //
 //////////////////////////////////////////////////////////////////////
-int payload::setVariables(const ptrList *taskParams) { 
+int payload::setVariables(const ptrList *taskParams) {
   for (int i = 0; i < taskParams->n; i++) {
-    const taskParamRecord *taskParam = 
-      (const taskParamRecord *)(taskParams->list[i]);
+    const taskParamRecord *taskParam =
+        (const taskParamRecord *)(taskParams->list[i]);
     const param *p = taskParam->p;
     const char *varname = taskParam->varName;
 
@@ -137,24 +137,24 @@ int payload::setVariables(const ptrList *taskParams) {
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 //  void payload::updatePose(triple &xtool, quaternion &qtool)
 //
-//  update x and q given (xtool, qtool) and (xrel, qrel) using the 
+//  update x and q given (xtool, qtool) and (xrel, qrel) using the
 //  the following formulae:
 //
 //   x = xtool + Rtool*Rrel*xrel
 //   R = Rtool*Rrel    (q = qtool*qrel)
 //
-//  also computes I given q and Ibody 
+//  also computes I given q and Ibody
 //
 //////////////////////////////////////////////////////////////////////
 void payload::updatePose(triple &xtool, quaternion &qtool) {
-  if (m) m->setPoseFromJoints(qtool*qrel, xtool + l->r*xrel);
+  if (m) m->setPoseFromJoints(qtool * qrel, xtool + l->r * xrel);
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 //  void payload::computeToolCoords(triple &xtool, quaternion &qtool) {
 //
 //   given current x and q, and xtool and qtool, compute xrel and qrel
@@ -163,15 +163,15 @@ void payload::updatePose(triple &xtool, quaternion &qtool) {
 //   x = xtool + Rtool*Rrel*xrel
 //   R = Rtool*Rrel    (Q = qtool*qrel)
 //
-//   --> qrel = (qtool^-1) * Q  
+//   --> qrel = (qtool^-1) * Q
 //   --> xrel = (Rtool*Rrel)^-1 * (x-xtool)
 //            = R^-1 * (x-xtool)
 //            = (Q^-1)*(x-xtool)*Q
 //
 //////////////////////////////////////////////////////////////////////
 void payload::computeToolCoords(triple &xtool, quaternion &qtool) {
-  qrel = (~qtool)*l->Q;
-  xrel = (~l->Q)*(l->x-xtool)*l->Q;
+  qrel = (~qtool) * l->Q;
+  xrel = (~l->Q) * (l->x - xtool) * l->Q;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -185,9 +185,8 @@ void payload::computeToolCoords(triple &xtool, quaternion &qtool) {
 //   the payload's pose (i.e. x and q) as the tool moves
 //
 //////////////////////////////////////////////////////////////////////
-int payload::alignConnectorToPose(triple &xtool, quaternion &qtool,
-				  int cnId) {
-  connector *c = getConnectorById(cnId); 
+int payload::alignConnectorToPose(triple &xtool, quaternion &qtool, int cnId) {
+  connector *c = getConnectorById(cnId);
 
   if (!c) {
     if (verboseLevel >= SO_ERRORS) {
@@ -196,14 +195,14 @@ int payload::alignConnectorToPose(triple &xtool, quaternion &qtool,
     }
     return 0;
   }
-  
+
   // Tc = c's frame relative to link's x
   tmatrix Tc = c->frame;
   // Tc is now relative to the origin; adjust it to be relative to x
   Tc[0][3] -= l->com(0);
   Tc[1][3] -= l->com(1);
   Tc[2][3] -= l->com(2);
-  
+
   if (verboseLevel >= SO_INFO) {
     logPrintf("Tc: \n");
     Tc.print(stdout);
@@ -222,7 +221,7 @@ int payload::alignConnectorToPose(triple &xtool, quaternion &qtool,
 
   // we want (x, R(q)) = Ttool*(Tc^-1);
   Tc.invert();
-  Ttool = Ttool*Tc;
+  Ttool = Ttool * Tc;
 
   l->r = Ttool;
   decomposeTmatrix(l->Q, l->x, Ttool);
@@ -270,31 +269,31 @@ int payload::initFromFile(const char *filename) {
     if (verboseLevel >= SO_ERRORS) {
       logError("payload::initFromFile");
       logPrintf("  couldn't read number of connectors from payload file %s.\n",
-		filename);
+                filename);
     }
     return 0;
   }
-  
+
   for (i = 0; i < numConnectors; i++) {
     connector *c = new connector(p, i);
     if (!c->frame.read(fp)) {
       if (verboseLevel >= SO_ERRORS) {
-	logError("payload::initFromFile");
-	logPrintf("  couldn't read connector %d's frame from payload file %s.\n",
-		  i, filename);
+        logError("payload::initFromFile");
+        logPrintf(
+            "  couldn't read connector %d's frame from payload file %s.\n", i,
+            filename);
       }
     }
     connectors->addPtr(c);
     as->addConnector(c);
   }
 
-  
   // create & read polyhedra
   if (fscanf(fp, "%d", &numPolys) != 1) {
     if (verboseLevel >= SO_ERRORS) {
       logError("payload::initFromFile");
       logPrintf("  couldn't read number of polyhedra from payload file %s.\n",
-	       filename);
+                filename);
     }
     return 0;
   }
@@ -312,16 +311,14 @@ int payload::initFromFile(const char *filename) {
 
   m = as->connectParts(mechanism::FREE_BASE);
   l = m->root;
-  
+
   if (verboseLevel >= SO_INFO) {
     logPrintf("payload %s mass = %g\n", label, l->mass);
   }
   return 1;
 }
 
-int payload::simInit(d2kSimulator *sim) {
-  return d2kComponent::simInit(sim);
-}
+int payload::simInit(d2kSimulator *sim) { return d2kComponent::simInit(sim); }
 
 int payload::init(ptrList *Cfgs) {
   int i;
@@ -351,7 +348,7 @@ int payload::init(ptrList *Cfgs) {
 
   if (collisionFlags && dc) {
     dc->addLink(l, dynoContactor::POINT, 0, 0, collisionFlags);
-  } 
+  }
 
   return 1;
 }

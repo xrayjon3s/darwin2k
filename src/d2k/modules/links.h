@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -39,13 +39,13 @@
 #define INClinks_h
 
 #ifdef D2K_INTERNAL
-# include <dyno.h>
-# include <components.h>
-# include <configuration.h>
+#include <dyno.h>
+#include <components.h>
+#include <configuration.h>
 #else
-# include <darwin2k/dyno.h>
-# include <darwin2k/components.h>
-# include <darwin2k/configuration.h>
+#include <darwin2k/dyno.h>
+#include <darwin2k/components.h>
+#include <darwin2k/configuration.h>
 #endif
 
 /** @name links.h
@@ -66,7 +66,7 @@
  * only performing simulations, not synthesis.
  */
 class virtualLink : public linkModule {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(virtualLink);
   DECLARE_PARENT_CLASS(linkModule);
 
@@ -83,7 +83,7 @@ public:
  * </ul>
  */
 class virtualTee : public linkModule {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(virtualTee);
   DECLARE_PARENT_CLASS(linkModule);
 
@@ -102,7 +102,7 @@ public:
  * </ul>
  */
 class virtualElbow : public linkModule {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(virtualElbow);
   DECLARE_PARENT_CLASS(linkModule);
 
@@ -123,7 +123,7 @@ public:
  * </ul>
  */
 class genericLink : public linkModule {
-public:
+ public:
   fileGeometry geo;
   material mat;
   connectorSpec *specs;
@@ -137,17 +137,15 @@ public:
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 2; }
-  virtual int numConnectors(void) const { 
-    return _numConnectors;
-  }
+  virtual int numConnectors(void) const { return _numConnectors; }
   virtual int requiresContext(void) const { return 1; }
-  virtual paramSpec * getParamSpec(void) const;
-  virtual connectorSpec * getConnectorSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
+  virtual connectorSpec *getConnectorSpec(void) const;
 };
 
 /// Not yet finished
 class squarePrism : public linkModule {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(squarePrism);
   DECLARE_PARENT_CLASS(linkModule);
 
@@ -159,7 +157,7 @@ public:
 
 /// Not yet finished
 class elbowLink : public linkModule {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(elbowLink);
   DECLARE_PARENT_CLASS(linkModule);
 
@@ -174,7 +172,7 @@ public:
 ///             2 - z size (m)
 ///             3 - mass (kg)
 class counterWeight : public linkModule {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(counterWeight);
   DECLARE_PARENT_CLASS(linkModule);
 
@@ -202,27 +200,27 @@ public:
  */
 
 class hollowTube : public linkModule {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(hollowTube);
   DECLARE_PARENT_CLASS(linkModule);
   material mat;
-  double I, J, A;    // moments used for computing deflections
+  double I, J, A;  // moments used for computing deflections
   part *p;
   double od;
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 4; }
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
-  virtual connectorSpec * getConnectorSpec(void) const;
+  virtual connectorSpec *getConnectorSpec(void) const;
   virtual int requiresContext(void) const { return 1; }
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
-				 triple &trans, quaternion &rot);
+                                 triple &trans, quaternion &rot);
   virtual double checkInternalForces(void);
 };
 
 /** A hollow link with cylindrical cross-section, and with variable connector
- * orientations. This class can compute deflections and structural 
+ * orientations. This class can compute deflections and structural
  * safety factors during simulation.
  * <br>
  * Parameters:
@@ -232,7 +230,7 @@ public:
  * <li>2 - outer diameter
  * <li>3 - wall thickness
  * <li>4 - tilt angle of connector at base
- * <li>5 - tilt angle of connector at tip 
+ * <li>5 - tilt angle of connector at tip
  * <li>6 - twist angle between connectors
  * <li>7 - indicates whether tip tilt angle is absolute (0) or relative to base
  * tilt angle (1)
@@ -240,7 +238,7 @@ public:
  */
 
 class angledHollowTube : public hollowTube {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(angledHollowTube);
   DECLARE_PARENT_CLASS(hollowTube);
 
@@ -251,7 +249,7 @@ public:
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 8; }
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
 };
 
 /** A module representing a link with a 90 degree bend.
@@ -265,21 +263,21 @@ public:
  * </ul>
  */
 class elbowLink2 : public linkModule {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(elbowLink2);
   DECLARE_PARENT_CLASS(linkModule);
 
   material mat;
-  double I, J, A;    // moments used for computing deflections
+  double I, J, A;  // moments used for computing deflections
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 4; }
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
-  virtual connectorSpec * getConnectorSpec(void) const;
+  virtual connectorSpec *getConnectorSpec(void) const;
   virtual int requiresContext(void) const { return 1; }
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
-				 triple &trans, quaternion &rot);
+                                 triple &trans, quaternion &rot);
 };
 
 /** A tube with three connectors, useful for rover suspensions.
@@ -294,24 +292,22 @@ public:
  * <ul>
  */
 class rockerTube : public hollowTube {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(rockerTube);
   DECLARE_PARENT_CLASS(hollowTube);
-  
+
   connection *internalConnection;
   part *p2;
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 5; }
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 3; }
-  virtual connectorSpec * getConnectorSpec(void) const;
+  virtual connectorSpec *getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
-				 triple &trans, quaternion &rot);
+                                 triple &trans, quaternion &rot);
   virtual double checkInternalForces(void);
 };
-
-
 
 //@}
 #endif /* INClinks_h */

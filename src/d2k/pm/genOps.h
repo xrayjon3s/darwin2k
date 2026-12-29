@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -36,23 +36,23 @@
 #define INCgenOps_h
 
 #ifdef D2K_INTERNAL
-# include <configuration.h>
+#include <configuration.h>
 #else
-# include <darwin2k/configuration.h>
+#include <darwin2k/configuration.h>
 #endif
 
 class componentDB;
 
 class genModuleDB {
-public:
+ public:
   ptrList *tools, *disallowedTools;
   ptrList *links, *disallowedLinks;
   ptrList *joints, *disallowedJoints;
   ptrList *bases, *disallowedBases;
 
-public:  
+ public:
   genModuleDB(void);
-  ~genModuleDB(void); 
+  ~genModuleDB(void);
 
   void addAllModules(void);
   void addModule(module *m);
@@ -80,26 +80,22 @@ extern genModuleDB theModuleDB;
 //    a new configuration from the supplied configuration(s) (in args).
 //
 //////////////////////////////////////////////////////////////////////
-class geneticOp : public synObject{
-public:
+class geneticOp : public synObject {
+ public:
   double prob, baseProb;
 
-protected:
+ protected:
   geneticOp(void) {}
-  geneticOp(double p) {
-    prob = baseProb = p;
-  }
+  geneticOp(double p) { prob = baseProb = p; }
 
-public:
+ public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(geneticOp);
   DECLARE_PARENT_CLASS(synObject);
 
   virtual int numArgs(void) { return 1; }
   virtual int numOffspring(void) { return 1; }
   virtual void apply(ptrList *parents, ptrList *offspring) {}
-  virtual void setProbability(double p) {
-    prob = baseProb = p;
-  }
+  virtual void setProbability(double p) { prob = baseProb = p; }
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -109,12 +105,12 @@ public:
 //
 //////////////////////////////////////////////////////////////////////
 class paramMutationOp : public geneticOp {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(paramMutationOp);
   DECLARE_PARENT_CLASS(geneticOp);
 
   paramMutationOp(void) : geneticOp() {}
-  paramMutationOp(double p) : geneticOp(p) { }
+  paramMutationOp(double p) : geneticOp(p) {}
 
   virtual void apply(ptrList *parents, ptrList *offspring);
 };
@@ -126,12 +122,12 @@ public:
 //
 //////////////////////////////////////////////////////////////////////
 class attachmentMutationOp : public geneticOp {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(attachmentMutationOp);
   DECLARE_PARENT_CLASS(geneticOp);
 
-  attachmentMutationOp(void) : geneticOp() { }
-  attachmentMutationOp(double p) : geneticOp(p) { }
+  attachmentMutationOp(void) : geneticOp() {}
+  attachmentMutationOp(double p) : geneticOp(p) {}
 
   virtual void apply(ptrList *parents, ptrList *offspring);
 };
@@ -142,12 +138,12 @@ public:
 //
 //////////////////////////////////////////////////////////////////////
 class moduleReplacementOp : public geneticOp {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(moduleReplacementOp);
   DECLARE_PARENT_CLASS(geneticOp);
 
-  moduleReplacementOp(void) : geneticOp() { }
-  moduleReplacementOp(double p) : geneticOp(p) { }
+  moduleReplacementOp(void) : geneticOp() {}
+  moduleReplacementOp(double p) : geneticOp(p) {}
 
   virtual void apply(ptrList *parents, ptrList *offspring);
 };
@@ -158,12 +154,12 @@ public:
 //
 //////////////////////////////////////////////////////////////////////
 class permutationOp : public geneticOp {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(permutationOp);
   DECLARE_PARENT_CLASS(geneticOp);
 
-  permutationOp(void) : geneticOp() { }
-  permutationOp(double p) : geneticOp(p) { }
+  permutationOp(void) : geneticOp() {}
+  permutationOp(double p) : geneticOp(p) {}
 
   virtual void apply(ptrList *parents, ptrList *offspring);
 };
@@ -175,12 +171,12 @@ public:
 //
 //////////////////////////////////////////////////////////////////////
 class insertionOp : public geneticOp {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(insertionOp);
   DECLARE_PARENT_CLASS(geneticOp);
 
-  insertionOp(void) : geneticOp() { }
-  insertionOp(double p) : geneticOp(p) { }
+  insertionOp(void) : geneticOp() {}
+  insertionOp(double p) : geneticOp(p) {}
 
   virtual void apply(ptrList *parents, ptrList *offspring);
 };
@@ -191,12 +187,12 @@ public:
 //
 //////////////////////////////////////////////////////////////////////
 class deletionOp : public geneticOp {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(deletionOp);
   DECLARE_PARENT_CLASS(geneticOp);
 
-  deletionOp(void) : geneticOp() { }
-  deletionOp(double p) : geneticOp(p) { }
+  deletionOp(void) : geneticOp() {}
+  deletionOp(double p) : geneticOp(p) {}
 
   virtual void apply(ptrList *parents, ptrList *offspring);
 };
@@ -208,18 +204,18 @@ public:
 //
 //////////////////////////////////////////////////////////////////////
 class crossoverOp : public geneticOp {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(crossoverOp);
   DECLARE_PARENT_CLASS(geneticOp);
 
-  crossoverOp(void) : geneticOp() { }
-  crossoverOp(double p) : geneticOp(p) { }
+  crossoverOp(void) : geneticOp() {}
+  crossoverOp(double p) : geneticOp(p) {}
 
   virtual int numArgs(void) { return 2; }
   virtual int numOffspring(void) { return 2; }
   virtual void apply(ptrList *parents, ptrList *offspring);
   configuration *doCrossover(configuration *cfg, configuration *cfg2,
-			     attachment *crossover1, attachment *crossover2);
+                             attachment *crossover1, attachment *crossover2);
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -229,12 +225,12 @@ public:
 //
 //////////////////////////////////////////////////////////////////////
 class paramCrossoverOp : public geneticOp {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(paramCrossoverOp);
   DECLARE_PARENT_CLASS(geneticOp);
 
-  paramCrossoverOp(void) : geneticOp() { }
-  paramCrossoverOp(double p) : geneticOp(p) { }
+  paramCrossoverOp(void) : geneticOp() {}
+  paramCrossoverOp(double p) : geneticOp(p) {}
 
   virtual int numArgs(void) { return 2; }
   virtual int numOffspring(void) { return 2; }
@@ -242,16 +238,14 @@ public:
 };
 
 class CPCrossoverOp : public crossoverOp {
-public:
+ public:
   int fixSubgraphs;
 
   MAKE_COVER_FUNCTIONS(CPCrossoverOp);
   DECLARE_PARENT_CLASS(crossoverOp);
 
   CPCrossoverOp(void) : crossoverOp() { fixSubgraphs = 0; }
-  CPCrossoverOp(double p) : crossoverOp(p) {
-    fixSubgraphs = 0;
-  }
+  CPCrossoverOp(double p) : crossoverOp(p) { fixSubgraphs = 0; }
 
   virtual void apply(ptrList *parents, ptrList *offspring);
 };
@@ -259,21 +253,17 @@ public:
 //
 // miscellaneous functions used by various operators
 //
-int countSubgraphAttachments(configuration *cfg, 
-			     int includeConstAtt,
-			     int includeConstAng);
-attachment *getAttachmentByNumber(configuration *cfg, 
-				  int includeConstAtt, 
-				  int includeConstAng, int attPt);
-attachment *getRandomAttachment(configuration *cfg, 
-				int includeConstAtt, int includeConstAng);
+int countSubgraphAttachments(configuration *cfg, int includeConstAtt,
+                             int includeConstAng);
+attachment *getAttachmentByNumber(configuration *cfg, int includeConstAtt,
+                                  int includeConstAng, int attPt);
+attachment *getRandomAttachment(configuration *cfg, int includeConstAtt,
+                                int includeConstAng);
 void printAttachment(attachment *att);
-int growSubgraph(configuration *cfg1, configuration *cfg2,
-		 int root1, int root2,
-		 int map1[], int map2[],
-		 constEnum constFlag = VAR);
+int growSubgraph(configuration *cfg1, configuration *cfg2, int root1, int root2,
+                 int map1[], int map2[], constEnum constFlag = VAR);
 int findLargestCommonSubgraph(configuration *cfg1, configuration *cfg2,
-			      int &root1, int &root2);
+                              int &root1, int &root2);
 void resetAttachmentFlags(configuration *cfg, constEnum oldVal);
 int checkAttachmentFlags(configuration *cfg);
 

@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -42,7 +42,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #define D2K_INTERNAL
-#include <globals.h> 
+#include <globals.h>
 #include <dynoUser.h>
 #include <dynoAux.h>
 #include <darwin2k.h>
@@ -59,9 +59,9 @@ DEFINE_CLASS_ID(terrainMaterial);
 //######################################################################
 
 //######################################################################
-// 
+//
 // terrainModel::terrainModel(void)
-// 
+//
 //######################################################################
 terrainModel::terrainModel(void) {
   defaultRock = NULL;
@@ -73,9 +73,9 @@ terrainModel::terrainModel(void) {
 }
 
 //######################################################################
-// 
+//
 // terrainModel::~terrainModel(void)
-// 
+//
 //######################################################################
 terrainModel::~terrainModel(void) {
   if (defaultRock) delete defaultRock;
@@ -129,8 +129,7 @@ int terrainModel::init(ptrList *Cfgs) {
     dc = daAddContactor(sim->ds);
     if (!addTerrainFromFile(terrainFilename, defaultSoil)) {
       logError("terrainModel::init");
-      logPrintf("  error while adding terrain from file %s\n", 
-		terrainFilename);
+      logPrintf("  error while adding terrain from file %s\n", terrainFilename);
       return 0;
     }
   } else {
@@ -151,14 +150,14 @@ int terrainModel::init(ptrList *Cfgs) {
     cdObject *obj = (cdObject *)(dc->cd->obstacles->list[i]);
     if (IS_OF_TYPE(obj, cdPolyhedronObstacle, 1)) {
       for (int j = 0; j < dc->numRecords(); j++) {
-	cdRecord *cdr = dc->getRecord(i);
-	if (cdr->o == obj) {
-	  terrainRecs.addPtr(cdr);
-	}
+        cdRecord *cdr = dc->getRecord(i);
+        if (cdr->o == obj) {
+          terrainRecs.addPtr(cdr);
+        }
       }
     }
   }
-  
+
   if (!cd || !cd->active) {
     // no collision detector; need to manually add objects to dynoContactor
 
@@ -166,20 +165,20 @@ int terrainModel::init(ptrList *Cfgs) {
     if (checkLinkCollisions) {
       flags |= DYNO_CHECK_LINK_COLLISIONS;
     }
-    
+
     for (j = 0; j < cfgs.n; j++) {
       configuration *c = getCfg(j);
 
       for (i = 0; i < c->numEndPoints(); i++) {
-	if (IS_OF_TYPE(c->getEndPoint(i)->tool, locomotorModule, 1)) {
-	  locomotorModule *lm = (locomotorModule *)(c->getEndPoint(i)->tool);
-	  if (!lm->addContactInfo(dc, flags)) {
-	    logError("terrainModel::init");
-	    logPrintf("  failed to add contact info for module %d (%s)\n",
-		      lm->ref, lm->className());
-	    retval = 0;
-	  }
-	}
+        if (IS_OF_TYPE(c->getEndPoint(i)->tool, locomotorModule, 1)) {
+          locomotorModule *lm = (locomotorModule *)(c->getEndPoint(i)->tool);
+          if (!lm->addContactInfo(dc, flags)) {
+            logError("terrainModel::init");
+            logPrintf("  failed to add contact info for module %d (%s)\n",
+                      lm->ref, lm->className());
+            retval = 0;
+          }
+        }
       }
     }
   }
@@ -198,13 +197,13 @@ int terrainModel::cleanup(void) {
   if (dc) {
     for (i = 0; i < dc->cd->obstacles->n; i++) {
       if (IS_OF_TYPE(dc->cd->getObstacle(i), cdPolyhedronObstacle, 1)) {
-	cdPolyhedronObstacle *o = 
-	  (cdPolyhedronObstacle *)dc->cd->getObstacle(i);
-	if (o->p) delete o->p;
-	o->p = NULL;
+        cdPolyhedronObstacle *o =
+            (cdPolyhedronObstacle *)dc->cd->getObstacle(i);
+        if (o->p) delete o->p;
+        o->p = NULL;
       }
     }
-      
+
     if (dc->ds) dc->ds->deleteObject(dc);
   }
   dc = NULL;
@@ -226,7 +225,8 @@ int terrainModel::readParams(paramParser *parser) {
 
   if (parser->getString("terrainFilename", temp)) {
     strncpy(terrainFilename, temp, 200);
-  } else terrainFilename[0] = 0;
+  } else
+    terrainFilename[0] = 0;
 
   if (parser->getString("defaultSoil", temp, 1)) {
     strncpy(temp2, temp, 200);
@@ -238,15 +238,14 @@ int terrainModel::readParams(paramParser *parser) {
     defaultSoil = new terrainMaterial;
     if (!defaultSoil->readParams(parser)) {
       logError("terrainModel::readParams");
-      logPrintf("  error reading parameters for terrain material %s\n",
-		temp2);
+      logPrintf("  error reading parameters for terrain material %s\n", temp2);
       return 0;
     }
     parser->popContext();
   }
 
   temp = NULL;
-  
+
   if (parser->getString("defaultRock", temp, 1)) {
     strncpy(temp2, temp, 200);
     if (!parser->pushContext(temp2)) {
@@ -257,13 +256,12 @@ int terrainModel::readParams(paramParser *parser) {
     defaultRock = new terrainMaterial;
     if (!defaultRock->readParams(parser)) {
       logError("terrainModel::readParams");
-      logPrintf("  error reading parameters for terrain material %s\n",
-		temp2);
+      logPrintf("  error reading parameters for terrain material %s\n", temp2);
       return 0;
     }
     parser->popContext();
   }
-  
+
   return d2kComponent::readParams(parser);
 }
 
@@ -277,16 +275,15 @@ int terrainModel::clearTerrain(void) {
   int i;
 
   if (dc) {
-    for (i = terrainRecs.n-1; i >= 0; i--) {
+    for (i = terrainRecs.n - 1; i >= 0; i--) {
       cdRecord *rec = getTerrainRec(i);
       if (rec->o && rec->o->p) {
-	delete rec->o->p;
+        delete rec->o->p;
       }
       if (!dc->removeObject(getTerrainRec(i))) {
-	logError("terrainModel::clearTerrain");
-	logPrintf("  dynoContactor::removeObject() failed for record %d\n",
-		  i);
-	retval = 0;
+        logError("terrainModel::clearTerrain");
+        logPrintf("  dynoContactor::removeObject() failed for record %d\n", i);
+        retval = 0;
       }
     }
   }
@@ -300,8 +297,7 @@ int terrainModel::clearTerrain(void) {
 // int terrainModel::addTerrainFromFile(const char *fname)
 //
 //######################################################################
-int terrainModel::addTerrainFromFile(const char *fname,
-				     terrainMaterial *mat) {
+int terrainModel::addTerrainFromFile(const char *fname, terrainMaterial *mat) {
   cdRecord *cdr;
   int i, error = 0;
 
@@ -337,7 +333,7 @@ int terrainModel::addTerrainFromFile(const char *fname,
 //
 //######################################################################
 int terrainModel::addTerrainShape(mpoly *mp, double muS, double muD,
-				  terrainMaterial *m) {
+                                  terrainMaterial *m) {
   cdRecord *cdr;
 
   mp->process();
@@ -367,10 +363,9 @@ int terrainModel::removeTerrainShape(mpoly *mp) {
     cdRecord *rec = getTerrainRec(i);
     if (rec->o && rec->o->p == mp) {
       if (!dc->removeObject(rec)) {
-	logError("terrainModel::removeTerrainShape");
-	logPrintf("  dynoContactor::removeObject() failed for mpoly %p\n",
-		  mp);
-	return 0;
+        logError("terrainModel::removeTerrainShape");
+        logPrintf("  dynoContactor::removeObject() failed for mpoly %p\n", mp);
+        return 0;
       }
       terrainRecs.removePtr(rec);
     }
@@ -378,4 +373,3 @@ int terrainModel::removeTerrainShape(mpoly *mp) {
 
   return 1;
 }
-

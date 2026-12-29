@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -36,9 +36,9 @@
 #define INCreq_h
 
 #ifdef D2K_INTERNAL
-# include <ptrList.h>
+#include <ptrList.h>
 #else
-# include <darwin2k/ptrList.h>
+#include <darwin2k/ptrList.h>
 #endif
 
 class cfgRecord;
@@ -47,7 +47,7 @@ class ptrList;
 class mdfFPC;
 
 class requirement {
-public:
+ public:
   double thresh;
   int priority;
   int whichMetric;
@@ -64,7 +64,7 @@ public:
 };
 
 class requirementGroup {
-public:
+ public:
   int priority;
   ptrList *requirements;
   int satisfied;
@@ -77,12 +77,12 @@ public:
   int chooseMetric(void);
   void reset(void);
   void print(void);
-  
+
   requirement *getReq(int i) { return (requirement *)(requirements->list[i]); }
 };
 
 class metricSelector {
-public:
+ public:
   int currentIndex;
   ptrList *groups;
   ptrList *requirements;
@@ -99,10 +99,10 @@ public:
   int satisfied(void) { return currentGroup->satisfied; }
 
   requirement *getReq(int i) { return (requirement *)(requirements->list[i]); }
-  requirementGroup *getGroup(int i) { 
-    return (requirementGroup *)(groups->list[i]); 
+  requirementGroup *getGroup(int i) {
+    return (requirementGroup *)(groups->list[i]);
   }
-  int onFinalGroup(void) { return (currentIndex == groups->n-1); }
+  int onFinalGroup(void) { return (currentIndex == groups->n - 1); }
 
   void readActiveMetrics(char active[]);  // active is MAX_METRICS long
 };

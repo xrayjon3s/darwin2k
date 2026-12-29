@@ -5,20 +5,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -45,18 +45,18 @@
 //######################################################################
 
 #ifdef D2K_INTERNAL
-# include <dyno.h>
-# include <configuration.h>
-# include <components.h>
+#include <dyno.h>
+#include <configuration.h>
+#include <components.h>
 #else
-# include <darwin2k/dyno.h>
-# include <darwin2k/configuration.h>
-# include <darwin2k/components.h>
+#include <darwin2k/dyno.h>
+#include <darwin2k/configuration.h>
+#include <darwin2k/components.h>
 #endif
 
 /** @name componentJoints.h
  * @memo Darwin2k modules that use components
- * @see components.h 
+ * @see components.h
  * @see joints.h
  */
 
@@ -68,7 +68,7 @@
  * Derived classes should include the DECLARE_COMPONENT_MEMBERS macro,
  * declared in components.h. */
 class componentJoint : public jointModule {
-public:
+ public:
   /// material for the joint
   material mat;
 
@@ -83,7 +83,7 @@ public:
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(componentJoint);
   DECLARE_PARENT_CLASS(jointModule);
-  DECLARE_LIMIT_MEMBERS(lim);  
+  DECLARE_LIMIT_MEMBERS(lim);
 
   virtual int numDOF(void) const { return 1; }
   virtual int isPassive(joint *jt, int jdim) const { return 0; }
@@ -103,18 +103,17 @@ public:
  * </ul>
  */
 class elbowJoint2 : public componentJoint {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(elbowJoint2);
   DECLARE_PARENT_CLASS(componentJoint);
   DECLARE_COMPONENT_MEMBERS(1);
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 4; }
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 3; }
-  virtual connectorSpec * getConnectorSpec(void) const;
+  virtual connectorSpec *getConnectorSpec(void) const;
 };
-
 
 //######################################################################
 //
@@ -132,21 +131,20 @@ public:
  * </ul>
  */
 class offsetElbow : public componentJoint {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(offsetElbow);
   DECLARE_PARENT_CLASS(componentJoint);
   DECLARE_COMPONENT_MEMBERS(1);
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 6; }
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
-  virtual connectorSpec * getConnectorSpec(void) const;
+  virtual connectorSpec *getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
-				 triple &trans, quaternion &rot);
+                                 triple &trans, quaternion &rot);
   virtual int postInstantiationInit(void);
 };
-
 
 //######################################################################
 //
@@ -166,7 +164,7 @@ public:
  * </ul>
  */
 class offsetElbow2 : public offsetElbow {
-public:
+ public:
   gearBox auxGbx;
 
   MAKE_COVER_FUNCTIONS(offsetElbow2);
@@ -175,10 +173,9 @@ public:
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 8; }
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
   virtual int postInstantiationInit(void);
 };
-
 
 //######################################################################
 //
@@ -194,11 +191,11 @@ public:
  * <li> 4 - wall thickness
  * <li> 5 - overall length
  * </ul>
- */             
+ */
 class rightAngleJoint : public componentJoint {
-public:
-  double I, J, A;    // moments used for computing deflections
-  double I2, J2, A2;    // moments used for computing deflections
+ public:
+  double I, J, A;     // moments used for computing deflections
+  double I2, J2, A2;  // moments used for computing deflections
 
   MAKE_COVER_FUNCTIONS(rightAngleJoint);
   DECLARE_PARENT_CLASS(componentJoint);
@@ -206,13 +203,12 @@ public:
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 6; }
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
-  virtual connectorSpec * getConnectorSpec(void) const;
+  virtual connectorSpec *getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
-				 triple &trans, quaternion &rot);
+                                 triple &trans, quaternion &rot);
 };
-
 
 //######################################################################
 //
@@ -231,9 +227,9 @@ public:
  * <li> 6 - overall length
  * <li> 7 - use additional aux gearbox? (integer)
  * </ul>
- */             
+ */
 class rightAngleJoint2 : public rightAngleJoint {
-public:
+ public:
   gearBox auxGbx;
 
   MAKE_COVER_FUNCTIONS(rightAngleJoint2);
@@ -242,10 +238,8 @@ public:
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 8; }
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
 };
-
-
 
 //######################################################################
 //
@@ -267,9 +261,9 @@ public:
  *       dimensions
  */
 class inlineRevolute2 : public componentJoint {
-public:
-  double I, J, A;    // moments used for computing deflections
-  double I2, J2, A2;    // moments used for computing deflections
+ public:
+  double I, J, A;     // moments used for computing deflections
+  double I2, J2, A2;  // moments used for computing deflections
 
   MAKE_COVER_FUNCTIONS(inlineRevolute2);
   DECLARE_PARENT_CLASS(componentJoint);
@@ -277,14 +271,12 @@ public:
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 6; }
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
-  virtual connectorSpec * getConnectorSpec(void) const;
+  virtual connectorSpec *getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
-				 triple &trans, quaternion &rot);
+                                 triple &trans, quaternion &rot);
 };
-
-
 
 //######################################################################
 //
@@ -309,7 +301,7 @@ public:
  *       dimensions
  */
 class inlineRevolute3 : public inlineRevolute2 {
-public:
+ public:
   gearBox auxGbx;
 
   MAKE_COVER_FUNCTIONS(inlineRevolute3);
@@ -318,10 +310,8 @@ public:
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 8; }
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
 };
-
-
 
 //######################################################################
 //
@@ -341,7 +331,7 @@ public:
  * </ul>
  */
 class prismaticBeam2M : public componentJoint {
-public:
+ public:
   leadScrew screw;
   double I1, J1, A1;
   double I2, J2, A2;
@@ -357,13 +347,12 @@ public:
   virtual int isBase(void) const { return 0; }
   virtual int isFixed(void) const { return 0; }
   virtual int numParams(void) const { return 7; }
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
-  virtual connectorSpec * getConnectorSpec(void) const;
+  virtual connectorSpec *getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
-				 triple &trans, quaternion &rot);
+                                 triple &trans, quaternion &rot);
 };
-
 
 //######################################################################
 //
@@ -383,7 +372,7 @@ public:
  * </ul>
  */
 class prismaticBeam3M : public componentJoint {
-public:
+ public:
   leadScrew screw;
   double I1, J1, A1;
   double I2, J2, A2;
@@ -398,11 +387,11 @@ public:
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 7; }
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
-  virtual connectorSpec * getConnectorSpec(void) const;
+  virtual connectorSpec *getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
-				 triple &trans, quaternion &rot);
+                                 triple &trans, quaternion &rot);
   virtual int addAdditionalIgnoredCDPairs(void);
 };
 
@@ -423,7 +412,7 @@ public:
  * </ul>
  */
 class prismaticTube : public componentJoint {
-public:
+ public:
   leadScrew screw;
   double I1, J1, A1;
   double I2, J2, A2;
@@ -438,11 +427,11 @@ public:
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 7; }
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
-  virtual connectorSpec * getConnectorSpec(void) const;
+  virtual connectorSpec *getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
-				 triple &trans, quaternion &rot);
+                                 triple &trans, quaternion &rot);
   virtual int addAdditionalIgnoredCDPairs(void);
 };
 
@@ -470,7 +459,7 @@ public:
  * </ul>
  */
 class scaraElbow : public jointModule {
-public:
+ public:
   material mat;
   rotaryActuator act[3];
   gearBox gbx[3];
@@ -483,22 +472,22 @@ public:
   DECLARE_PARENT_CLASS(jointModule);
   DECLARE_COMPONENT_MEMBERS(1);
 
-  DECLARE_LIMIT_MEMBERS(lim[jt->ownerIdx+dof]);
+  DECLARE_LIMIT_MEMBERS(lim[jt->ownerIdx + dof]);
 
   virtual int numDOF(void) const { return 3; }
   virtual int numParams(void) const { return 13; }
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 4; }
-  virtual connectorSpec * getConnectorSpec(void) const;
+  virtual connectorSpec *getConnectorSpec(void) const;
 
   virtual int isPassive(joint *jt, int jdim) const { return 0; }
 
-  virtual int postInstantiationInit(void); 
+  virtual int postInstantiationInit(void);
   virtual int createGeometry(handedness which);
-  int createScaraGeometry(double angleOffset1, double angleOffset2, 
-			  double angleOffset3);
+  int createScaraGeometry(double angleOffset1, double angleOffset2,
+                          double angleOffset3);
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
-				 triple &trans, quaternion &rot);
+                                 triple &trans, quaternion &rot);
 };
 
 //######################################################################
@@ -526,16 +515,16 @@ public:
  * <li> 14 - joint angle offset (joint 1)
  * <li> 15 - joint angle offset (joint 2)
  * </ul>
- */             
+ */
 class scaraElbow2 : public scaraElbow {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(scaraElbow2);
   DECLARE_PARENT_CLASS(scaraElbow);
   // inherit component-related stuff from scaraElbow
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 16; }
-  virtual paramSpec * getParamSpec(void) const;
+  virtual paramSpec *getParamSpec(void) const;
 };
 
 //######################################################################
@@ -546,7 +535,7 @@ public:
 
 /// same as inlineRevolute2, but without joint limits.
 class driveMotor : public inlineRevolute2 {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(driveMotor);
   DECLARE_PARENT_CLASS(inlineRevolute2);
   virtual int createGeometry(handedness which);
@@ -571,7 +560,8 @@ public:
  */
 class genericJoint : public componentJoint {
   int _numConnectors;
-public:
+
+ public:
   fileGeometry geo[2];
   material mat2;
   gearBox auxGbx;
@@ -589,14 +579,10 @@ public:
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 11; }
-  virtual paramSpec * getParamSpec(void) const;
-  virtual connectorSpec * getConnectorSpec(void) const;
-  virtual int numConnectors(void) const { 
-    return _numConnectors;
-  }
-  virtual int isPassive(joint *jt, int jdim) const {
-    return passive;
-  }
+  virtual paramSpec *getParamSpec(void) const;
+  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual int numConnectors(void) const { return _numConnectors; }
+  virtual int isPassive(joint *jt, int jdim) const { return passive; }
 };
 
 //@}

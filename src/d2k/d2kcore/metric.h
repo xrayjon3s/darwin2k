@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -36,21 +36,25 @@
 #define INCmetric_h
 
 #ifdef D2K_INTERNAL
-# include <ptrList.h>
-# include <synObject.h>
+#include <ptrList.h>
+#include <synObject.h>
 #else
-# include <darwin2k/ptrList.h>
-# include <darwin2k/synObject.h>
+#include <darwin2k/ptrList.h>
+#include <darwin2k/synObject.h>
 #endif
 
 class configuration;
 class evaluator;
 
 class metric : public synObject {
-protected:
-  metric(void) { scale = 1.0; active = 1; paused = 0;}
+ protected:
+  metric(void) {
+    scale = 1.0;
+    active = 1;
+    paused = 0;
+  }
 
-public:
+ public:
   double scale;
   int active;
   int paused;
@@ -77,10 +81,10 @@ public:
 };
 
 class stateDependentMetric : public metric {
-protected:
+ protected:
   stateDependentMetric(void);
 
-public:
+ public:
   enum statMode { MIN, MAX, AVG, RMS, INTEGRAL };
 
   statMode mode;
@@ -98,15 +102,17 @@ public:
   virtual ~stateDependentMetric(void);
   void addVal(double v, double t);
   virtual void computeStats(void);
-  
+
   virtual void evaluate(evaluator *ev) = 0;
   virtual double getVal(void);
   virtual double getStdVal(void);
   virtual int isStateDependent(void) { return 1; }
   virtual int biggerIsBetter(void) = 0;
   virtual void print(FILE *fp);
-  virtual void reset(void) { 
-    len = 0; statsCurrent = 0; useWorst = 0; 
+  virtual void reset(void) {
+    len = 0;
+    statsCurrent = 0;
+    useWorst = 0;
     elapsed = min = max = rms = integral = 0;
     paused = 0;
   }
@@ -118,9 +124,9 @@ public:
 };
 
 class metricSpecifier {
-public:
+ public:
   stateDependentMetric::statMode mode;
-  int idx;       // used on receiving end
+  int idx;  // used on receiving end
   int op;
   int priority;
   double min, max, scale;
@@ -129,25 +135,14 @@ public:
 };
 
 class metricSpecifierList {
-public:
+ public:
   int numMetrics;
   metricSpecifier specs[30];
 };
 
-
-
-
 const char *metricModeName(stateDependentMetric::statMode m);
-void applyMetrics(ptrList *metrics, evaluator *ev,
-		  int applyStaticMetrics, int applySDMetrics);
+void applyMetrics(ptrList *metrics, evaluator *ev, int applyStaticMetrics,
+                  int applySDMetrics);
 void resetMetrics(ptrList *metrics);
 
 #endif /* INCmetric_h */
-
-
-
-
-
-
-
-

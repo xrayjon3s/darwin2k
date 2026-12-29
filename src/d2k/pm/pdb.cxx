@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -30,7 +30,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #define D2K_INTERNAL
-#include <globals.h> 
+#include <globals.h>
 
 #include <configuration.h>
 #include <genOps.h>
@@ -42,7 +42,7 @@
 #include <messages.h>
 
 #define MODULE_HASH_SIZE 512
-#define PARAMETER_HASH_SIZE 64   // note: minimum size
+#define PARAMETER_HASH_SIZE 64  // note: minimum size
 
 extern int debugID;
 extern int getNextCfgId(void);
@@ -50,19 +50,19 @@ extern int getNextCfgId(void);
 populationDB::populationDB(int Size, int NumMetrics) {
   maxSize = Size;
   nmetrics = NumMetrics;
-  
+
   cfgs = new ptrList(maxSize);
   optimalCfgs = new ptrList;
-  cfgHash = new ptrHash(maxSize*2);
+  cfgHash = new ptrHash(maxSize * 2);
   sumAdj = new double[nmetrics];
   sumInv = new double[nmetrics];
   optSumInv = new double[nmetrics];
   metricWt = new double[nmetrics];
   metricSense = new int[nmetrics];
 
-  bzero(sumAdj, nmetrics*sizeof(double));
-  bzero(sumInv, nmetrics*sizeof(double));
-  bzero(optSumInv, nmetrics*sizeof(double));
+  bzero(sumAdj, nmetrics * sizeof(double));
+  bzero(sumInv, nmetrics * sizeof(double));
+  bzero(optSumInv, nmetrics * sizeof(double));
 
   weightByInstance = 0;
   strictlyOptimal = 0;
@@ -79,11 +79,11 @@ populationDB::~populationDB(void) {
   delete cfgs;
   delete optimalCfgs;
   delete cfgHash;
-  delete [] sumAdj;
-  delete [] sumInv;
-  delete [] optSumInv;
-  delete [] metricWt;
-  delete [] metricSense;
+  delete[] sumAdj;
+  delete[] sumInv;
+  delete[] optSumInv;
+  delete[] metricWt;
+  delete[] metricSense;
   if (selector) delete selector;
 }
 
@@ -127,12 +127,12 @@ cfgRecord *populationDB::getCfgRecByID(int id) {
 //////////////////////////////////////////////////////////////////////
 //
 //  int populationDB::addCfg(cfgRecord *cr)
-//     
-//     checks to see if cr is already in the population.  if so, 
+//
+//     checks to see if cr is already in the population.  if so,
 //     the # instances is increased by cr->instances.  if not, cr is added.
 //     stats are updated.
 //
-//  returns: -1 on error 
+//  returns: -1 on error
 //            1 if cfg was already in hash table
 //            0 if cfg wasn't in hash table
 //
@@ -146,7 +146,7 @@ int populationDB::addCfg(cfgRecord *cr) {
   if (!tableRec && cfgs->n >= maxSize) {
     logWarning("populationDB::addCfg");
     logPrintf("  No room left in population.\n");
-    increaseSize((int)(cfgs->n*1.1+0.5)); 
+    increaseSize((int)(cfgs->n * 1.1 + 0.5));
   }
 
   if (cr->cfg->id < advancementID) {
@@ -161,31 +161,35 @@ int populationDB::addCfg(cfgRecord *cr) {
 #endif
 
   if (tableRec) {
-    if (weightByInstance) tableRec->instances += cr->instances;
-    else return 1;
-  } else tableRec = cr;
+    if (weightByInstance)
+      tableRec->instances += cr->instances;
+    else
+      return 1;
+  } else
+    tableRec = cr;
 
-  if (weightByInstance) totalCfgs += cr->instances;
-  else totalCfgs++;
+  if (weightByInstance)
+    totalCfgs += cr->instances;
+  else
+    totalCfgs++;
 
   if (updateOptimalSet(tableRec)) {
     int setLimit = cfgs->n;
     if (maxSize < cfgs->n) setLimit = maxSize;
 
-    if (optimalCfgs->n > setLimit*0.3 && !strictlyOptimal) {
-      if (selector && 
-	  (selector->currentIndex == selector->groups->n-1 ||
-	   !selector->currentGroup->satisfied)) {
-	logPrintf("Switching to strictly-optimal for optimal set.\n");
-	strictlyOptimal = 1;
-	ptrList oldOpt(*optimalCfgs);
+    if (optimalCfgs->n > setLimit * 0.3 && !strictlyOptimal) {
+      if (selector && (selector->currentIndex == selector->groups->n - 1 ||
+                       !selector->currentGroup->satisfied)) {
+        logPrintf("Switching to strictly-optimal for optimal set.\n");
+        strictlyOptimal = 1;
+        ptrList oldOpt(*optimalCfgs);
 
-	clearOptimalSet();
-	for (int i = 0; i < oldOpt.n; i++) {
-	  updateOptimalSet((cfgRecord *)(oldOpt.list[i]));
-	}
+        clearOptimalSet();
+        for (int i = 0; i < oldOpt.n; i++) {
+          updateOptimalSet((cfgRecord *)(oldOpt.list[i]));
+        }
       }
-    } else if (strictlyOptimal && optimalCfgs->n < setLimit*0.1) {
+    } else if (strictlyOptimal && optimalCfgs->n < setLimit * 0.1) {
       strictlyOptimal = 0;
       logPrintf("Switching to non-inferior for optimal set.\n");
     }
@@ -197,7 +201,7 @@ int populationDB::addCfg(cfgRecord *cr) {
   // NOTE: sumInv[i] is NOT weighted by the # of instances
   for (i = 0; i < nmetrics; i++) {
     if (weightByInstance) {
-      sumAdj[i] += tableRec->fitness[i].adj*cr->instances;
+      sumAdj[i] += tableRec->fitness[i].adj * cr->instances;
     } else {
       sumAdj[i] += tableRec->fitness[i].adj;
     }
@@ -206,10 +210,10 @@ int populationDB::addCfg(cfgRecord *cr) {
       logWarning("populationDB::addCfg");
       logPrintf("  found Nan: sumAdj[%d]\n", i);
       logPrintf("  adding cfg %d.  fitness[i]->adj = %g, instances = %d\n",
-		cr->cfg->id, cr->fitness[i].adj, cr->instances);
+                cr->cfg->id, cr->fitness[i].adj, cr->instances);
     }
 
-    sumInv[i] += 1.0/tableRec->fitness[i].adj;
+    sumInv[i] += 1.0 / tableRec->fitness[i].adj;
   }
 
   if (selectionMode == mdf || selectionMode == req) {
@@ -217,29 +221,28 @@ int populationDB::addCfg(cfgRecord *cr) {
       mdfExpr *e = (mdfExpr *)(mdfExpr::mdfEList->list[i]);
 
       if (weightByInstance) {
-	// mdfExpr::updateForAdd() assumes 1 instance, so call it
-	// for each instance
-	for (int j = 0; j < cr->instances; j++) {
-	  e->updateForAdd(tableRec);
-	}
+        // mdfExpr::updateForAdd() assumes 1 instance, so call it
+        // for each instance
+        for (int j = 0; j < cr->instances; j++) {
+          e->updateForAdd(tableRec);
+        }
       } else {
-	e->updateForAdd(tableRec);
+        e->updateForAdd(tableRec);
       }
     }
   }
 
   // add cfg to list, and set index
   cfgs->addPtr(cr);
-  cr->index = cfgs->n-1;
+  cr->index = cfgs->n - 1;
 
   return 0;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 //  int populationDB::removeCfg(cfgRecord *cr)
-//     removes cr from the population.  
+//     removes cr from the population.
 //
 //     NOTE: this actually removes ALL instances of cr; it doesn't
 //           just decrement cr->instances and remove cr if there
@@ -270,7 +273,7 @@ int populationDB::removeCfg(cfgRecord *cr) {
   // NOTE:  sumInv[i] is NOT weighted by # instances
   for (i = 0; i < nmetrics; i++) {
     if (weightByInstance) {
-      sumAdj[i] -= cr->fitness[i].adj*cr->instances;
+      sumAdj[i] -= cr->fitness[i].adj * cr->instances;
     } else {
       sumAdj[i] -= cr->fitness[i].adj;
     }
@@ -278,19 +281,21 @@ int populationDB::removeCfg(cfgRecord *cr) {
     if (isNan(sumAdj[i])) {
       logPrintf("found Nan: sumAdj[%d]\n", i);
       logPrintf("  removing cfg %d.  fitness[i]->adj = %g, instances = %d\n",
-		cr->cfg->id, cr->fitness[i].adj, cr->instances);
+                cr->cfg->id, cr->fitness[i].adj, cr->instances);
     }
 
-    sumInv[i] -= 1.0/cr->fitness[i].adj;
+    sumInv[i] -= 1.0 / cr->fitness[i].adj;
   }
 
   removeFromHash(cr);
 
-  if (weightByInstance) totalCfgs -= cr->instances;
-  else totalCfgs--;
+  if (weightByInstance)
+    totalCfgs -= cr->instances;
+  else
+    totalCfgs--;
 
   // move last cfg into cr's spot and set its index correctly
-  cfgRecord *temp = getCfgRec(cfgs->n-1);
+  cfgRecord *temp = getCfgRec(cfgs->n - 1);
   temp->index = cr->index;
   cfgs->list[cr->index] = temp;
   cfgs->n--;
@@ -301,13 +306,13 @@ int populationDB::removeCfg(cfgRecord *cr) {
       mdfExpr *e = (mdfExpr *)(mdfExpr::mdfEList->list[i]);
 
       if (weightByInstance) {
-	// mdfExpr::updateForRemove() assumes 1 instance, so call it
-	// for each instance
-	for (int j = 0; j < cr->instances; j++) {
-	  e->updateForRemove(cr);
-	}
+        // mdfExpr::updateForRemove() assumes 1 instance, so call it
+        // for each instance
+        for (int j = 0; j < cr->instances; j++) {
+          e->updateForRemove(cr);
+        }
       } else {
-	e->updateForRemove(cr);
+        e->updateForRemove(cr);
       }
     }
   }
@@ -323,7 +328,7 @@ cfgRecord *populationDB::chooseRandomCfg(void) {
 }
 
 cfgRecord *populationDB::chooseGoodCfg(void) {
-  double d;  
+  double d;
   double sum;
   int i, whichMetric;
   cfgRecord *rec;
@@ -331,55 +336,57 @@ cfgRecord *populationDB::chooseGoodCfg(void) {
   if (selectionMode == weightedSum) {
     d = 0;
     for (i = 0; i < nmetrics; i++) {
-      d += sumAdj[i]*metricWt[i];
+      d += sumAdj[i] * metricWt[i];
     }
-    d = drand48()*d;
+    d = drand48() * d;
 
     sum = 0;
     if (weightByInstance) {
       for (i = 0; i < cfgs->n; i++) {
-	rec = getCfgRec(i);
-	for (int j = 0; j < nmetrics; j++) {
-	  sum += rec->fitness[j].adj*metricWt[j]*rec->instances;
-	}
-	if (d < sum) return rec;
+        rec = getCfgRec(i);
+        for (int j = 0; j < nmetrics; j++) {
+          sum += rec->fitness[j].adj * metricWt[j] * rec->instances;
+        }
+        if (d < sum) return rec;
       }
     } else {
       for (i = 0; i < cfgs->n; i++) {
-	rec = getCfgRec(i);
-	for (int j = 0; j < nmetrics; j++) {
-	  sum += rec->fitness[j].adj*metricWt[j];
-	}
-	if (d < sum) return rec;
+        rec = getCfgRec(i);
+        for (int j = 0; j < nmetrics; j++) {
+          sum += rec->fitness[j].adj * metricWt[j];
+        }
+        if (d < sum) return rec;
       }
     }
-  } else if (selectionMode == mdf  || selectionMode == req) {
+  } else if (selectionMode == mdf || selectionMode == req) {
     if (selectionMode == mdf) {
       whichMetric = dfStatement::theMDF->eval();
     } else {
-      if (drand48() < 0.1) whichMetric = lrand48()%nmetrics;
-      else whichMetric = selector->chooseMetric();
+      if (drand48() < 0.1)
+        whichMetric = lrand48() % nmetrics;
+      else
+        whichMetric = selector->chooseMetric();
     }
 
-    d = drand48()*sumAdj[whichMetric];
+    d = drand48() * sumAdj[whichMetric];
 
     sum = 0;
     if (weightByInstance) {
       for (i = 0; i < cfgs->n; i++) {
-	rec = getCfgRec(i);
-	sum += rec->fitness[whichMetric].adj*rec->instances;
-	if (d < sum) return getCfgRec(i);
+        rec = getCfgRec(i);
+        sum += rec->fitness[whichMetric].adj * rec->instances;
+        if (d < sum) return getCfgRec(i);
       }
     } else {
       for (i = 0; i < cfgs->n; i++) {
-	rec = getCfgRec(i);
-	sum += rec->fitness[whichMetric].adj;
-	if (d < sum) return getCfgRec(i);
+        rec = getCfgRec(i);
+        sum += rec->fitness[whichMetric].adj;
+        if (d < sum) return getCfgRec(i);
       }
     }
   } else if (selectionMode == cdf) {
-    cfgRecord *cfg1 = getCfgRec(lrand48()%cfgs->n);
-    cfgRecord *cfg2 = getCfgRec(lrand48()%cfgs->n);
+    cfgRecord *cfg1 = getCfgRec(lrand48() % cfgs->n);
+    cfgRecord *cfg2 = getCfgRec(lrand48() % cfgs->n);
     dfStatement::setContext(this, nmetrics, cfg1, cfg2);
     if (dfStatement::theCDF->eval() == 1) return cfg1;
     return cfg2;
@@ -388,30 +395,30 @@ cfgRecord *populationDB::chooseGoodCfg(void) {
     fflush(stdout);
     abort();
   }
-  return getCfgRec(cfgs->n-1);
+  return getCfgRec(cfgs->n - 1);
 }
 
 cfgRecord *populationDB::chooseBadCfg(void) {
   double d;
   double sum;
   int i, whichMetric;
-  
+
   if (selectionMode == weightedSum) {
     d = 0;
     for (i = 0; i < nmetrics; i++) {
-      d += (sumInv[i]-optSumInv[i])*metricWt[i];
+      d += (sumInv[i] - optSumInv[i]) * metricWt[i];
     }
-    d = drand48()*d;
-    
+    d = drand48() * d;
+
     sum = 0;
     for (i = 0; i < cfgs->n; i++) {
       cfgRecord *rec = getCfgRec(i);
-      
+
       if (!rec->inOptimalSet) {
-	for (int j = 0; j < nmetrics; j++) {
-	  sum += metricWt[i]/rec->fitness[j].adj;
-	}
-	if (d < sum) return rec;
+        for (int j = 0; j < nmetrics; j++) {
+          sum += metricWt[i] / rec->fitness[j].adj;
+        }
+        if (d < sum) return rec;
       }
     }
   } else if (selectionMode == mdf || selectionMode == req) {
@@ -421,21 +428,21 @@ cfgRecord *populationDB::chooseBadCfg(void) {
       whichMetric = selector->chooseMetric();
     }
 
-    d = drand48()*(sumInv[whichMetric] - optSumInv[whichMetric]);
+    d = drand48() * (sumInv[whichMetric] - optSumInv[whichMetric]);
 
-    //if (sumInv[whichMetric] < 1e-20) return chooseRandomCfg();
+    // if (sumInv[whichMetric] < 1e-20) return chooseRandomCfg();
 
     sum = 0;
     for (i = 0; i < cfgs->n; i++) {
       cfgRecord *rec = getCfgRec(i);
       if (!rec->inOptimalSet) {
-	sum += 1.0/rec->fitness[whichMetric].adj;
-	if (d < sum) return rec;
+        sum += 1.0 / rec->fitness[whichMetric].adj;
+        if (d < sum) return rec;
       }
     }
   } else if (selectionMode == cdf) {
-    cfgRecord *cfg1 = getCfgRec(lrand48()%cfgs->n);
-    cfgRecord *cfg2 = getCfgRec(lrand48()%cfgs->n);
+    cfgRecord *cfg1 = getCfgRec(lrand48() % cfgs->n);
+    cfgRecord *cfg2 = getCfgRec(lrand48() % cfgs->n);
     dfStatement::setContext(this, nmetrics, cfg1, cfg2);
     if (dfStatement::theCDF->eval() == 1) return cfg2;
     return cfg1;
@@ -445,7 +452,7 @@ cfgRecord *populationDB::chooseBadCfg(void) {
     abort();
   }
 
-  return getCfgRec(cfgs->n-1);
+  return getCfgRec(cfgs->n - 1);
 }
 
 int populationDB::nextRequirementGroup(int clearSubgraphFlags) {
@@ -456,19 +463,18 @@ int populationDB::nextRequirementGroup(int clearSubgraphFlags) {
     logPrintf("  bad selection mode %d\n", selectionMode);
     return 0;
   }
-  if (selector->currentIndex >= selector->groups->n-1) return 0;
+  if (selector->currentIndex >= selector->groups->n - 1) return 0;
   clearOptimalSet();
   numFeasible = 0;
 
   if (!selector->satisfied()) {
     logWarning("populationDB::nextRequirementGroup");
     logPrintf("  Warning: selector not satisfied before culling\n");
-    logPrintf("  (currentGroup = %d)\n",
-	      selector->currentIndex);
+    logPrintf("  (currentGroup = %d)\n", selector->currentIndex);
     return 0;
   }
   logPrintf("Moving to next requirement group.  Current = %d\n",
-	    selector->currentIndex);
+            selector->currentIndex);
 
   selector->currentGroup->reset();
   logPrintf("feasible cfgs: ");
@@ -494,8 +500,8 @@ int populationDB::nextRequirementGroup(int clearSubgraphFlags) {
     } else {
       rec->feasible = 0;  // clear it for the next stage
       if (clearSubgraphFlags) {
-	resetAttachmentFlags(rec->cfg, SUBP);
-	logPrintf("%d ", rec->cfg->id);
+        resetAttachmentFlags(rec->cfg, SUBP);
+        logPrintf("%d ", rec->cfg->id);
       }
     }
   }
@@ -529,11 +535,13 @@ int cfgCompSum(const void *ptr1, const void *ptr2) {
   double sum1 = 0, sum2 = 0;
 
   for (int i = 0; i < cfg1->nm; i++) {
-    sum1 += cfg1->fitness[i].adj*sortObj->metricWt[i];
-    sum2 += cfg2->fitness[i].adj*sortObj->metricWt[i];
+    sum1 += cfg1->fitness[i].adj * sortObj->metricWt[i];
+    sum2 += cfg2->fitness[i].adj * sortObj->metricWt[i];
   }
-  if (sum1 > sum2) return -1;
-  else if (sum1 < sum2) return 1;
+  if (sum1 > sum2)
+    return -1;
+  else if (sum1 < sum2)
+    return 1;
   return 0;
 }
 
@@ -558,33 +566,34 @@ void populationDB::clearOptimalSet(void) {
 
 int populationDB::updateOptimalSet(cfgRecord *cr) {
   int newBetter, oldBetter;
-  int i, j, maxMetric = numMetrics(), minMetric = 0; 
+  int i, j, maxMetric = numMetrics(), minMetric = 0;
   int wasEqual = 0;
 
   lastAddedCfgWasBetter = 0;
   if (selector) {
-    maxMetric = selector->currentGroup->maxMetric+1;
+    maxMetric = selector->currentGroup->maxMetric + 1;
     cr->feasible = selector->acceptable(cr);
 
     if (selector->currentIndex > 0) {
-      requirementGroup *prevGroup = 
-	selector->getGroup(selector->currentIndex-1);
+      requirementGroup *prevGroup =
+          selector->getGroup(selector->currentIndex - 1);
       if (!prevGroup->satisfied) {
-	prevGroup->acceptable(cr);
-	if (prevGroup->satisfied) {
-	  // this cfg was the first to satisfy previous requirement
-	  // group; now cull based on satisfying that group
-	  clearOptimalSet();
-	}
+        prevGroup->acceptable(cr);
+        if (prevGroup->satisfied) {
+          // this cfg was the first to satisfy previous requirement
+          // group; now cull based on satisfying that group
+          clearOptimalSet();
+        }
       }
       if (prevGroup->satisfied) {
-	minMetric = prevGroup->maxMetric+1;
-	if (!cr->feasible && !prevGroup->acceptable(cr)) {
-	  // previous group was satisfied, but cfg wasn't acceptable 
-	  // by it
-	  return 0;
-	}
-      } else minMetric = 0;  // previous group no longer satisfied
+        minMetric = prevGroup->maxMetric + 1;
+        if (!cr->feasible && !prevGroup->acceptable(cr)) {
+          // previous group was satisfied, but cfg wasn't acceptable
+          // by it
+          return 0;
+        }
+      } else
+        minMetric = 0;  // previous group no longer satisfied
     }
   } else if (dfStatement::theFDF) {
     dfStatement::setContext(this, this->numMetrics(), cr, NULL);
@@ -602,24 +611,31 @@ int populationDB::updateOptimalSet(cfgRecord *cr) {
     if (cr->feasible == c->feasible) {
       for (int j = minMetric; j < maxMetric; j++) {
 #if 1
-	if (cr->fitness[j].adj > c->fitness[j].adj) newBetter++;
-	else if (cr->fitness[j].adj < c->fitness[j].adj) oldBetter++;
+        if (cr->fitness[j].adj > c->fitness[j].adj)
+          newBetter++;
+        else if (cr->fitness[j].adj < c->fitness[j].adj)
+          oldBetter++;
 #else
-	if (metricSense[j] == 1) {
-	  // bigger is better
-	  if (cr->fitness[j].raw > c->fitness[j].raw) newBetter++;
-	  else if (cr->fitness[j].raw < c->fitness[j].raw) oldBetter++;
-	} else {
-	  if (cr->fitness[j].raw < c->fitness[j].raw) newBetter++;
-	  else if (cr->fitness[j].raw > c->fitness[j].raw) oldBetter++;
-	}
+        if (metricSense[j] == 1) {
+          // bigger is better
+          if (cr->fitness[j].raw > c->fitness[j].raw)
+            newBetter++;
+          else if (cr->fitness[j].raw < c->fitness[j].raw)
+            oldBetter++;
+        } else {
+          if (cr->fitness[j].raw < c->fitness[j].raw)
+            newBetter++;
+          else if (cr->fitness[j].raw > c->fitness[j].raw)
+            oldBetter++;
+        }
 #endif
       }
 
       if (newBetter == 0) {
-	if (oldBetter > 0 || strictlyOptimal) {         
-	  return 0;
-	} else wasEqual = 1;
+        if (oldBetter > 0 || strictlyOptimal) {
+          return 0;
+        } else
+          wasEqual = 1;
       }
     }
 
@@ -629,15 +645,15 @@ int populationDB::updateOptimalSet(cfgRecord *cr) {
       c->inOptimalSet = 0;
       optimalCfgs->list[i] = optimalCfgs->list[--optimalCfgs->n];
       for (j = 0; j < numMetrics(); j++) {
-	optSumInv[j] -= 1.0/c->fitness[j].adj;
+        optSumInv[j] -= 1.0 / c->fitness[j].adj;
       }
       i--;
       lastAddedCfgWasBetter = 1;
-    } 
+    }
   }
 
   if (lastAddedCfgWasBetter == 0 && wasEqual == 1 &&
-      optimalCfgs->n > 0.3*cfgs->n) {
+      optimalCfgs->n > 0.3 * cfgs->n) {
     // was only equal to another optimal cfg; don't bother adding it
     // since the optimal set is big already
     return 0;
@@ -650,7 +666,7 @@ int populationDB::updateOptimalSet(cfgRecord *cr) {
   cr->inOptimalSet = 1;
 
   for (j = 0; j < numMetrics(); j++) {
-    optSumInv[j] += 1.0/cr->fitness[j].adj;
+    optSumInv[j] += 1.0 / cr->fitness[j].adj;
   }
 
   return 1;
@@ -658,7 +674,7 @@ int populationDB::updateOptimalSet(cfgRecord *cr) {
 
 void populationDB::decimate(int newSize) {
   int i = 0;
-  int limit = cfgs->n*3;
+  int limit = cfgs->n * 3;
 
   // first, get rid of worst cfgs while not touching feasible or optimal
   // cfgs
@@ -677,19 +693,19 @@ void populationDB::decimate(int newSize) {
     for (i = 0; i < limit && cfgs->n > newSize; i++) {
       cfgRecord *rec = chooseRandomCfg();
       if (rec->inOptimalSet || rec->feasible) {
-	continue;
+        continue;
       }
       removeCfg(rec);
       delete rec;
     }
   }
 
-  // choose cfgs randomly, deleting feasible (but non-optimal) cfgs 
+  // choose cfgs randomly, deleting feasible (but non-optimal) cfgs
   if (cfgs->n > newSize) {
     for (i = 0; i < limit && cfgs->n > newSize; i++) {
       cfgRecord *rec = chooseRandomCfg();
       if (rec->inOptimalSet) {
-	continue;
+        continue;
       }
       removeCfg(rec);
       delete rec;
@@ -718,7 +734,7 @@ void populationDB::decimate(int newSize) {
 void populationDB::increaseSize(int newSize) {
   if (newSize < maxSize) {
     logPrintf("populationDB::increaseSize() called with smaller size: %d\n",
-	      newSize);
+              newSize);
     return;
   }
 
@@ -731,7 +747,7 @@ void populationDB::writeOptimalSet(const char *filename) {
   sortObj = this;
 
   FILE *fp = fopen(filename, "w");
-  
+
   if (!fp) {
     logPrintf("Couldn't open file %s for output.\n");
     return;
@@ -742,20 +758,18 @@ void populationDB::writeOptimalSet(const char *filename) {
   } else {
     qsort(optimalCfgs->list, optimalCfgs->n, sizeof(void *), cfgCompSum);
   }
-#endif	
+#endif
   for (int i = 0; i < optimalCfgs->n; i++) {
     cfgRecord *rec = (cfgRecord *)(optimalCfgs->list[i]);
 
-    fprintf(fp, "%d\n", rec->cfg->id); 
+    fprintf(fp, "%d\n", rec->cfg->id);
     fprintf(fp, "%d %lu %lu\n", rec->instances, rec->moduleKey, rec->paramKey);
 
     for (int j = 0; j < nmetrics; j++) {
       int instances = weightByInstance ? rec->instances : 1;
-      fprintf(fp, "%g %g %g %g %g\n",
-	      rec->fitness[j].raw, rec->fitness[j].std, 
-	      rec->fitness[j].adj, 
-	      instances*rec->fitness[j].adj/sumAdj[j],
-	      1/(rec->fitness[j].adj*sumInv[j]));
+      fprintf(fp, "%g %g %g %g %g\n", rec->fitness[j].raw, rec->fitness[j].std,
+              rec->fitness[j].adj, instances * rec->fitness[j].adj / sumAdj[j],
+              1 / (rec->fitness[j].adj * sumInv[j]));
     }
     writeCfg(rec->cfg, fp);
     fprintf(fp, "\n\n");
@@ -768,7 +782,7 @@ void populationDB::writeFeasibleSet(const char *filename) {
   sortObj = this;
 
   FILE *fp = fopen(filename, "w");
-  
+
   if (!fp) {
     logPrintf("Couldn't open file %s for output.\n");
     return;
@@ -778,16 +792,14 @@ void populationDB::writeFeasibleSet(const char *filename) {
     cfgRecord *rec = (cfgRecord *)(cfgs->list[i]);
     if (!rec->feasible) continue;
 
-    fprintf(fp, "%d\n", rec->cfg->id); 
+    fprintf(fp, "%d\n", rec->cfg->id);
     fprintf(fp, "%d %lu %lu\n", rec->instances, rec->moduleKey, rec->paramKey);
 
     for (int j = 0; j < nmetrics; j++) {
       int instances = weightByInstance ? rec->instances : 1;
-      fprintf(fp, "%g %g %g %g %g\n",
-	      rec->fitness[j].raw, rec->fitness[j].std, 
-	      rec->fitness[j].adj, 
-	      instances*rec->fitness[j].adj/sumAdj[j],
-	      1/(rec->fitness[j].adj*sumInv[j]));
+      fprintf(fp, "%g %g %g %g %g\n", rec->fitness[j].raw, rec->fitness[j].std,
+              rec->fitness[j].adj, instances * rec->fitness[j].adj / sumAdj[j],
+              1 / (rec->fitness[j].adj * sumInv[j]));
     }
     writeCfg(rec->cfg, fp);
     fprintf(fp, "\n\n");
@@ -798,7 +810,7 @@ void populationDB::writeFeasibleSet(const char *filename) {
 
 void populationDB::writePopulation(const char *filename) {
   FILE *fp = fopen(filename, "w");
-  
+
   if (!fp) {
     logPrintf("Couldn't open file %s for output.\n");
     return;
@@ -821,11 +833,9 @@ void populationDB::writePopulation(const char *filename) {
 
     for (int j = 0; j < nmetrics; j++) {
       int instances = weightByInstance ? rec->instances : 1;
-      fprintf(fp, "%g %g %g %g %g\n",
-	      rec->fitness[j].raw, rec->fitness[j].std, 
-	      rec->fitness[j].adj, 
-	      instances*rec->fitness[j].adj/sumAdj[j],
-	      1/(rec->fitness[j].adj*sumInv[j]));
+      fprintf(fp, "%g %g %g %g %g\n", rec->fitness[j].raw, rec->fitness[j].std,
+              rec->fitness[j].adj, instances * rec->fitness[j].adj / sumAdj[j],
+              1 / (rec->fitness[j].adj * sumInv[j]));
     }
     writeCfg(rec->cfg, fp);
     fprintf(fp, "\n\n");
@@ -835,7 +845,7 @@ void populationDB::writePopulation(const char *filename) {
 }
 
 void computeKeys(configuration *cfg, unsigned long &moduleHash,
-		 unsigned long &paramHash) {
+                 unsigned long &paramHash) {
   unsigned long paramSum = 0;
   moduleHash = paramHash = 0;
   int j;
@@ -845,7 +855,7 @@ void computeKeys(configuration *cfg, unsigned long &moduleHash,
 
     moduleHash *= numModuleTypes();
     moduleHash += m->classID();
-    
+
     for (j = 0; j < m->numParams(); j++) {
       param *p = m->getParam(j);
       if (p->constFlag) continue;
@@ -870,7 +880,7 @@ void computeKeys(configuration *cfg, unsigned long &moduleHash,
       paramSum += p->ival;
     }
   }
-  
+
   moduleHash += paramSum;
 }
 
@@ -883,7 +893,8 @@ cfgRecord *populationDB::addToHash(cfgRecord *rec) {
   }
 
   if (!(numHashSearches % 100) && numHashSearches > 0) {
-    logPrintf("hash ratio: %.3f\n", numHashIterations/(double)numHashSearches);
+    logPrintf("hash ratio: %.3f\n",
+              numHashIterations / (double)numHashSearches);
   }
 
   numHashSearches++;
@@ -898,25 +909,25 @@ cfgRecord *populationDB::addToHash(cfgRecord *rec) {
       // at all cfgs in the bin
 
       for (int i = 0; i < cfgList->n; i++) {
-	numHashIterations++;
-	cfgRecord *tableRec = (cfgRecord *)(cfgList->list[i]); 
-	if (*rec->cfg == *tableRec->cfg) {
-	  if (weightByInstance) tableRec->instances += rec->instances;
-	  return tableRec;
-	}
+        numHashIterations++;
+        cfgRecord *tableRec = (cfgRecord *)(cfgList->list[i]);
+        if (*rec->cfg == *tableRec->cfg) {
+          if (weightByInstance) tableRec->instances += rec->instances;
+          return tableRec;
+        }
       }
-    } 
+    }
     // fell through, so the cfgRecord wasn't found in the param hash
     // table; add it
 
     paramHash->addPtr(rec, rec->paramKey);
   } else {
-    // no hash table for the given module key exists, so create 
+    // no hash table for the given module key exists, so create
     // one and add it.
-    ptrHash *paramHash = cfgHash->addHash(rec->moduleKey, 
-					  cfgs->n > PARAMETER_HASH_SIZE ?
-					  cfgs->n : PARAMETER_HASH_SIZE);
-    
+    ptrHash *paramHash = cfgHash->addHash(
+        rec->moduleKey,
+        cfgs->n > PARAMETER_HASH_SIZE ? cfgs->n : PARAMETER_HASH_SIZE);
+
     paramHash->addPtr(rec, rec->paramKey);
   }
 
@@ -938,11 +949,11 @@ cfgRecord *populationDB::removeFromHash(cfgRecord *rec) {
       // there was an entry for the parameter key, so look
       // at all cfgs in the bin
       for (int i = 0; i < cfgList->n; i++) {
-	cfgRecord *tableRec = (cfgRecord *)(cfgList->list[i]);
-	if (rec == tableRec) {
-	  cfgList->removePtr(i);
-	  return tableRec;
-	}
+        cfgRecord *tableRec = (cfgRecord *)(cfgList->list[i]);
+        if (rec == tableRec) {
+          cfgList->removePtr(i);
+          return tableRec;
+        }
       }
     }
   } else {
@@ -950,12 +961,11 @@ cfgRecord *populationDB::removeFromHash(cfgRecord *rec) {
     logPrintf("  moduleList not found for cfg %d\n", rec->cfg->id);
   }
 
-  // fell through, so the cfgRecord wasn't found in the hash table 
+  // fell through, so the cfgRecord wasn't found in the hash table
   logWarning("populationDB::removeFromHash");
   logPrintf("  Couldn't find cfg %d in table.\n", rec->cfg->id);
   return NULL;
 }
-
 
 cfgRecord *populationDB::inHash(cfgRecord *rec) {
   computeKeys(rec->cfg, rec->moduleKey, rec->paramKey);
@@ -970,14 +980,13 @@ cfgRecord *populationDB::inHash(cfgRecord *rec) {
       // at all cfgs in the bin
 
       for (int i = 0; i < cfgList->n; i++) {
-	cfgRecord *tableRec = (cfgRecord *)(cfgList->list[i]);
-	if (*rec->cfg == *tableRec->cfg) {
-	  return tableRec;
-	}
+        cfgRecord *tableRec = (cfgRecord *)(cfgList->list[i]);
+        if (*rec->cfg == *tableRec->cfg) {
+          return tableRec;
+        }
       }
-    } 
+    }
   }
 
   return NULL;
 }
-

@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -47,13 +47,13 @@
 #define INCdynoCollision_h
 
 #ifdef D2K_INTERNAL
-# include <dyno.h>
-# include <intersect.h>
-# include <patch.h>
+#include <dyno.h>
+#include <intersect.h>
+#include <patch.h>
 #else
-# include <darwin2k/dyno.h>
-# include <darwin2k/intersect.h>
-# include <darwin2k/patch.h>
+#include <darwin2k/dyno.h>
+#include <darwin2k/intersect.h>
+#include <darwin2k/patch.h>
 #endif
 
 class dynoWheelInfo;
@@ -63,7 +63,7 @@ class RAPID_model;
 
 /** @name dynoCollision.h
  * @memo Header file for classes relating to contact and collision detection
- * @doc This file contains definitions for classes relating to 
+ * @doc This file contains definitions for classes relating to
  * collision detection and contact. */
 
 //@{
@@ -74,16 +74,15 @@ class RAPID_model;
 //
 //######################################################################
 
-
 /// a base type for objects used in collision detection
 class cdObject : public synObject {
-protected:
+ protected:
   friend class dynoCollisionDetector;
 
   int processed;
   RAPID_model *m;
 
-public:
+ public:
   /// the index of the object in the dynoCollisionDetector's list of objects
   int index;
 
@@ -93,23 +92,23 @@ public:
   /// the list of objects that will be ignored during collision detection
   ptrList *ignoreList;
 
-  /// a list of iTris used for computing polyhedron intersections 
+  /// a list of iTris used for computing polyhedron intersections
   ptrList *iTris;
 
-  /** indicates whether the object should be checked for collisions.	
+  /** indicates whether the object should be checked for collisions.
    * This can be changed on-the-fly by user application code. */
   int active;
 
-  /// the name of the object.  
+  /// the name of the object.
   const char *name;
 
   /// user-defined data for the object
   void *userData;
 
-protected:
+ protected:
   cdObject(const char *Name = NULL);
 
-public:
+ public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(cdObject);
   DECLARE_PARENT_CLASS(synObject);
 
@@ -136,16 +135,15 @@ public:
   }
 
   /** processes l's geometry.  If whichParts is non-NULL, then any
-   * of l's parts that are not in whichParts will be skipped. 
+   * of l's parts that are not in whichParts will be skipped.
    * createITris should be set to 1 if intersection calculations will
    * be needed for the object */
   void processLinkGeometry(link *l, ptrList *whichParts, int createITris);
 };
 
-
 /// a fixed polyhedral obstacle
 class cdPolyhedronObstacle : public cdObject {
-public:
+ public:
   /** the mpoly representing the object's geometry.  since p is not used
    * for inertial computations, it does not have to be a closed polyhedron;
    * it can be an arbitrary collection of polyhedronFaces. */
@@ -166,11 +164,9 @@ public:
   void setObstacle(mpoly *mp, int createTris);
 };
 
-
 /// Represents link geometry for collision detection
 class cdBody : public cdObject {
-public:
-
+ public:
   /// the link being checked for collisions
   link *l;
 
@@ -183,9 +179,9 @@ public:
   /// constructor.  cdBody::name will be set to Name (not copied from it)
   cdBody(const char *Name = NULL);
 
-  /** sets l as the link to be checked for collisions. If whichParts is 
-   * non-NULL, then any of l's parts that are not in whichParts will 
-   * be skipped.  createITris should be set to 1 if intersection 
+  /** sets l as the link to be checked for collisions. If whichParts is
+   * non-NULL, then any of l's parts that are not in whichParts will
+   * be skipped.  createITris should be set to 1 if intersection
    * calculations will be needed for the object */
   void setLink(link *L, ptrList *whichParts, int createITris);
 
@@ -193,11 +189,10 @@ public:
   virtual void getPose(matrix &r, triple &t);
 };
 
-
 /** Indicates what collision checking and/or contact computation should
  * be done for a link added to a dynoContactor or dynoCollisionDetector.
  * The values can be bitwise-or'd to indicate multiple operations, and are
- * passed as the 'flags' argument to dynoContactor::addLink() and	
+ * passed as the 'flags' argument to dynoContactor::addLink() and
  * dynoContactor::addRollingLink().
  * <ul>
  * <li> DYNO_CHECK_OBSTACLE_COLLISIONS (1) - check the link for collisions
@@ -215,17 +210,17 @@ public:
  * cause any collision checking to be done: the user must explicitly call
  * dynoContactor::checkCollisions() to check if any objects are colliding.
  */
-enum dynoCollisionOperation { NONE = 0, 
-			      DYNO_CHECK_OBSTACLE_COLLISIONS = 1,
-			      DYNO_CHECK_LINK_COLLISIONS = 2,
-			      DYNO_COMPUTE_OBSTACLE_CONTACTS = 4,
-			      DYNO_COMPUTE_LINK_CONTACTS = 8
+enum dynoCollisionOperation {
+  NONE = 0,
+  DYNO_CHECK_OBSTACLE_COLLISIONS = 1,
+  DYNO_CHECK_LINK_COLLISIONS = 2,
+  DYNO_COMPUTE_OBSTACLE_CONTACTS = 4,
+  DYNO_COMPUTE_LINK_CONTACTS = 8
 };
 
-
 /// a pair of objects that should be checked for collisions
 class cdPair {
-public:
+ public:
   /// the first object in the pair
   cdObject *o1;
 
@@ -236,8 +231,11 @@ public:
   int flags;
 
   /// constructor
-  cdPair(cdObject *O1, cdObject *O2,
-	 int Flags) { o1 = O1; o2 = O2; flags = Flags; }
+  cdPair(cdObject *O1, cdObject *O2, int Flags) {
+    o1 = O1;
+    o2 = O2;
+    flags = Flags;
+  }
 };
 
 /** Indicates the level of mechanism self-collisions that should be checked
@@ -245,32 +243,34 @@ public:
  * <ul>
  * <li> DYNO_CD_ALL - check each of the mechanism's links against
  * all other links in the mechanism.
- * <li> DYNO_CD_IGNORE_JOINTS - (recommended value) do not check for 
- * collisions between links that are directly connected to each other 
+ * <li> DYNO_CD_IGNORE_JOINTS - (recommended value) do not check for
+ * collisions between links that are directly connected to each other
  * by a joint.
- * <li> DYNO_CD_NONE - do not check any of a mechanisms links for 
+ * <li> DYNO_CD_NONE - do not check any of a mechanisms links for
  * collisions with other links in the mechanism.
  * </ul>
  */
-enum dynoSelfCollisionLevel { DYNO_CD_ALL = 0, 
-			      DYNO_CD_IGNORE_JOINTS = 1, 
-			      DYNO_CD_NONE = 2 };
+enum dynoSelfCollisionLevel {
+  DYNO_CD_ALL = 0,
+  DYNO_CD_IGNORE_JOINTS = 1,
+  DYNO_CD_NONE = 2
+};
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // class dynoCollisionDetector
 //
 //////////////////////////////////////////////////////////////////////
 /** This class performs collision detection and, optionally, intersection
- * calculation for cdBodies and their derived classes.  The main use of 
+ * calculation for cdBodies and their derived classes.  The main use of
  * of this class within Dyno is to detect contacts between objects so
  * that contact forces can be computed by a dynoContactor.  Users can
  * also use it for more general collision detection needs.
  */
 class dynoCollisionDetector : public synObject {
   int pairsDirty;
-public:
+
+ public:
   /// the ID that will be assigned to the next triangle added to the system
   int currentTriId;
 
@@ -295,13 +295,13 @@ public:
   int createITris;
 
   /// objects that are part of mechanisms
-  ptrList *links;      
+  ptrList *links;
 
   /// all other objects
-  ptrList *obstacles;   
-  
+  ptrList *obstacles;
+
   /// combined list of objects (union of links and obstacles)
-  ptrList *objects; 
+  ptrList *objects;
 
   /** the list of pairs of objects for which contacts should be computed
    * by computeIntersections() */
@@ -327,7 +327,7 @@ public:
   // new methods for dynoCollisionDetector
   ////////////////////////////////////////
 
-  /** computes the number of colliding polyhedra.  Returns it  and stores 
+  /** computes the number of colliding polyhedra.  Returns it  and stores
    * it in numCollisions. Returns -1 on error. */
   int checkCollisions(int onlyFirst = 0);
 
@@ -346,9 +346,8 @@ public:
    * dynoCollisionOperation for definitions of the values that can be
    * bitwise or'd for 'flags'.
    */
-  cdBody *addLinkModel(link *l, int flags, 
-		       ptrList *whichParts = NULL, 
-		       void *userData = NULL);
+  cdBody *addLinkModel(link *l, int flags, ptrList *whichParts = NULL,
+                       void *userData = NULL);
 
   /// adds 'o' to the list of obstacles
   inline int addObstacle(cdPolyhedronObstacle *o) {
@@ -359,48 +358,46 @@ public:
   /// removes 'o' from the list of objects
   int removeObject(cdObject *o);
 
-  /** creates the cdPairs for checking links against obstacles.  
+  /** creates the cdPairs for checking links against obstacles.
    * This method does not normally need to be called by users. */
-  int createLinkObstaclePairs(void); 
+  int createLinkObstaclePairs(void);
 
   /** creates the cdPairs for checking links against obstacles and other
    * links.  This method does not normally need to be called by users. */
   int createPairs(void);
 
   /// returns the i'th obstacle
-  inline cdPolyhedronObstacle *getObstacle(int i) { 
+  inline cdPolyhedronObstacle *getObstacle(int i) {
     return (cdPolyhedronObstacle *)(obstacles->list[i]);
   }
 
   /// returns the i'th object
   inline cdObject *getObject(int i) { return (cdObject *)(objects->list[i]); }
 
-  /** convenience function for freeing the oiList returned by 
+  /** convenience function for freeing the oiList returned by
    * computeIntersections. */
   void freeIntersectionList(ptrList *oiList);
 
-protected:
+ protected:
   int clearPairs(void);
 
   int addObject(cdObject *o);
   int addObjects(ptrList *p);
 
-  inline cdPair *getContactPair(int i) { 
-    return (cdPair *)(contactPairs->list[i]); 
+  inline cdPair *getContactPair(int i) {
+    return (cdPair *)(contactPairs->list[i]);
   }
-  inline cdPair *getCheckPair(int i) { 
-    return (cdPair *)(checkPairs->list[i]); 
-  }
+  inline cdPair *getCheckPair(int i) { return (cdPair *)(checkPairs->list[i]); }
 };
 
-typedef int (userContactCB)(void *userData, cdObjectIntersection *cdoi);
+typedef int(userContactCB)(void *userData, cdObjectIntersection *cdoi);
 
 /** Detects collisions between objects and adds contact constraints and/or
- * influences to the dynamicSystem so that contact can be simulated. 
+ * influences to the dynamicSystem so that contact can be simulated.
  * Several types of contacts are available; see the enumerated type
  * contactType for definitions.  Currently, the static and dynamic
  * friction coefficients for a contact are computed as the product
- * of the coefficients for the two objects in contact.  This may 
+ * of the coefficients for the two objects in contact.  This may
  * change in the future to use enumerated material types and a lookup
  * table for friction coefficients versus pairs of materials. */
 class dynoContactor : public dynoComponent {
@@ -408,13 +405,9 @@ class dynoContactor : public dynoComponent {
   ptrList recs;
   ptrList objects;
   ptrList newContacts;
- public:
 
-  enum contactAction { CREATE = 0, 
-		       UPDATE = 1, 
-		       DEACTIVATE = 2,
-		       DELETE = 3
-  };
+ public:
+  enum contactAction { CREATE = 0, UPDATE = 1, DEACTIVATE = 2, DELETE = 3 };
 
   MAKE_COVER_FUNCTIONS_NO_CONS(dynoContactor);
   DECLARE_PARENT_CLASS(dynoComponent);
@@ -440,7 +433,7 @@ class dynoContactor : public dynoComponent {
 
   /** the inter-penetration tolerance used for contacts.  Values in the
    * 1mm-1cm range are best, and the default is 0.005 (5mm).  Smaller
-   * values may slow simulation, while larger values allow more 
+   * values may slow simulation, while larger values allow more
    * penetration between objects. */
   double tol;
 
@@ -452,35 +445,36 @@ class dynoContactor : public dynoComponent {
    * <li>FRICTIONLESS - the object is a link and contacts should be
    * modeled as frictionless point contacts.
    * <li>POINT - the object is a link and contacts should be modeled
-   * as point contacts with static and dynamic friction 
+   * as point contacts with static and dynamic friction
    * <li>CYLINDER - the object is a link and contacts should be
    * modeled as rolling contacts.  Wheel-specific contact patch
-   * calculations are used for CYLINDER contacts. 
+   * calculations are used for CYLINDER contacts.
    * <li>SPHERE - the object is a sphere and contacts should be
    * modeled as rolling contacts.
    * <li>COMPLIANT - (not currently supported)
    * <li>DETECT_ONLY - Prints a message when collisions are detected and
    * the verbose level is SO_INFO or higher, and calls a user-defined
-   * callback if one was supplied. 
+   * callback if one was supplied.
    * </ul>
    */
-  enum contactType { OBSTACLE = 0,
-		 USER = 1, 
-		 FRICTIONLESS = 2, 
-		 POINT = 4,
-		 CYLINDER = 8,
-		 SPHERE = 16,
-		 COMPLIANT = 32,
-		 DETECT_ONLY = 64
+  enum contactType {
+    OBSTACLE = 0,
+    USER = 1,
+    FRICTIONLESS = 2,
+    POINT = 4,
+    CYLINDER = 8,
+    SPHERE = 16,
+    COMPLIANT = 32,
+    DETECT_ONLY = 64
   };
 
   int update(int &violated, int shortCircuit);
 
   /** adds l to the contactor.  contactType indicates the type
-   * of contact to be created for the object.  muS and muD are the 
+   * of contact to be created for the object.  muS and muD are the
    * object's static and dynamic coefficients of friction.  If whichParts
    * is non-NULL, then any mpolys that do not belong to a part
-   * in whichParts will be ignored. 
+   * in whichParts will be ignored.
    *
    * 'flags' indicates what collision/contact operations are desired; see
    * dynoCollisionOperation for definitions of the values that can be
@@ -489,18 +483,17 @@ class dynoContactor : public dynoComponent {
    * Returns the cdRecord created for
    * the link, in case the caller wishes to change any of its values, or
    * NULL if there's an error. */
-  cdRecord *addLink(link *l, contactType type, 
-		    double muS, double muD,
-		    int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS,
-		    ptrList *whichParts = NULL,
-		    userContactCB *cb = NULL, void *userData = NULL);
+  cdRecord *addLink(link *l, contactType type, double muS, double muD,
+                    int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS,
+                    ptrList *whichParts = NULL, userContactCB *cb = NULL,
+                    void *userData = NULL);
 
   /** adds l to the contactor.  contactType must be either SPHERE
    * or CYLINDER.  muS and muD are the object's static
    * and dynamic coefficients of friction, and wheel-specific geometry
    * information is supplied in 'winfo'. If whichParts
    * is non-NULL, then any mpolys that do not belong to a part
-   * in whichParts will be ignored. 
+   * in whichParts will be ignored.
    *
    * 'flags' indicates what collision/contact operations are desired; see
    * dynoCollisionOperation for definitions of the values that can be
@@ -508,12 +501,11 @@ class dynoContactor : public dynoComponent {
    *
    * Returns the cdRecord created for
    * the link, in case the caller wishes to change any of its values, or
-   * NULL if there's an error. */ 
-  cdRecord *addRollingLink(link *l, contactType type, 
-			   double muS, double muD,
-			   dynoWheelInfo *winfo,
-			   int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS,
-			   ptrList *whichParts = NULL);
+   * NULL if there's an error. */
+  cdRecord *addRollingLink(link *l, contactType type, double muS, double muD,
+                           dynoWheelInfo *winfo,
+                           int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS,
+                           ptrList *whichParts = NULL);
 
   /** adds a fixed object with the specified friction coefficients to the
    * contactor. Returns the cdRecord created for the object, or NULL if
@@ -533,8 +525,8 @@ class dynoContactor : public dynoComponent {
    * If cb is non-NULL, then it will be called
    * when any contacts are detected */
   int addMechanism(mechanism *m, contactType type, double muS, double muD,
-		   int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS, 
-		   userContactCB *cb = NULL, void *userData = NULL);
+                   int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS,
+                   userContactCB *cb = NULL, void *userData = NULL);
 
   /// removes l from the contactor and frees any associated memory
   int removeLink(link *l);
@@ -543,8 +535,8 @@ class dynoContactor : public dynoComponent {
    * allocated by the dynoContactor.  Does not delete p */
   int removeObject(mpoly *p);
 
-  /** removes the indicated object from the contactor and frees any 
-   * associated memory, including rec. Note: this should only be used 
+  /** removes the indicated object from the contactor and frees any
+   * associated memory, including rec. Note: this should only be used
    * for objects, not links.  Does not delete the mpoly representing
    * the object's shape. */
   int removeObject(cdRecord *rec);
@@ -560,19 +552,19 @@ class dynoContactor : public dynoComponent {
 
   /// returns the ith cdRecord
   inline cdRecord *getRecord(int i) { return (cdRecord *)recs(i); }
-  
+
   /// checks objects for collisions, but doesn't compute contacts
   int checkCollisions(int onlyFirst = 1);
 
   /// Resets state; deletes contacts
   int reset(void);
 
-protected:
+ protected:
   int findExistingContact(dynoContact *dc);
   int computeContacts(int shortCircuit);
   int updateContacts(void);
   dynoContact *newContact(cdRecord *cdrLink, cdRecord *cdrOther,
-				  contactPatch *p);
+                          contactPatch *p);
   int makeContact(dynoContact *c);
   int breakContact(dynoContact *c, int deleteContact = 0);
 };
@@ -587,54 +579,56 @@ protected:
  *   <li> wheel coordinates are defined with the origin at the
  *     center of the wheel's disc, along the 'inner' edge of
  *     the wheel, with z axis aligned w/ rotation axis and pointing
- *     towards the outer edge 
+ *     towards the outer edge
  *   <li> worldToWheel and wheelToWorld convert between world and
  *     wheel coordinates.  they are computed by computeWheelTransforms()
  * </ul>
  */
 class dynoWheelInfo {
  public:
-  /// the link 
+  /// the link
   link *l;
   /// wheel-to-link coordinate transformation
-  tmatrix wheelCoords;  
+  tmatrix wheelCoords;
 
   /// width of the wheel, for cylindrical wheels
   double width;
 
   /// radius of the wheel
-  double radius; 
+  double radius;
 
   /// the world coordiantes of the origin of the wheel
   triple center;
 
-  /** angular velocity due to the wheel's rotation about its axis. 
+  /** angular velocity due to the wheel's rotation about its axis.
    * omega is in world coordinates and is computed by update() */
-  triple omega;   
+  triple omega;
 
   /// converts world coordinates to wheel coordinates.  Computed by update()
   tmatrix worldToWheel;
 
   /// converts wheel coordinates to world coordinates.  Computed by update()
-  tmatrix wheelToWorld;  
+  tmatrix wheelToWorld;
 
   /// constructor
-  dynoWheelInfo(void) { }
+  dynoWheelInfo(void) {}
 
   /// constructor
-  dynoWheelInfo(link *L, const tmatrix &WheelCoords,
-		double Width, double Radius) {
-    l = L; wheelCoords = WheelCoords; width = Width; radius = Radius;
+  dynoWheelInfo(link *L, const tmatrix &WheelCoords, double Width,
+                double Radius) {
+    l = L;
+    wheelCoords = WheelCoords;
+    width = Width;
+    radius = Radius;
   }
 
   /// updates worldToWheel, wheelToWorld, center, and omega.
   void update(void);
 };
 
-typedef int (collisionObjectCB)(void *userData, dynoContact *c,
-				dynoContactor::contactAction action);
+typedef int(collisionObjectCB)(void *userData, dynoContact *c,
+                               dynoContactor::contactAction action);
 
-
 //######################################################################
 //
 // cdRecord
@@ -643,7 +637,7 @@ typedef int (collisionObjectCB)(void *userData, dynoContact *c,
 
 /// bookkeepping class used by dynoContactor.
 class cdRecord {
-public:
+ public:
   /// the link (if any) for the object
   link *l;
 
@@ -683,13 +677,17 @@ public:
   double kv;
 
   /// constructor
-  cdRecord(link *L, dynoContactor::contactType Type,
-	   double MuS, double MuD,
-	   userContactCB *CB = NULL, void *UserData = NULL,
-	   collisionObjectCB *coCB = NULL, void *collisionCBdata = NULL) {
-    l = L; type = Type; muS = MuS; muD = MuD; contactCB = CB; 
+  cdRecord(link *L, dynoContactor::contactType Type, double MuS, double MuD,
+           userContactCB *CB = NULL, void *UserData = NULL,
+           collisionObjectCB *coCB = NULL, void *collisionCBdata = NULL) {
+    l = L;
+    type = Type;
+    muS = MuS;
+    muD = MuD;
+    contactCB = CB;
     contactCBdata = UserData;
-    objectCB = coCB; objectCBdata = collisionCBdata;
+    objectCB = coCB;
+    objectCBdata = collisionCBdata;
     kp = kv = -1;
     o = NULL;
     owner = NULL;
@@ -697,16 +695,20 @@ public:
 
   /// constructor
   cdRecord(cdPolyhedronObstacle *O, double MuS, double MuD) {
-    o = O; muS = MuS; muD = MuD;
-    l = NULL; type = dynoContactor::OBSTACLE; contactCB = NULL; 
+    o = O;
+    muS = MuS;
+    muD = MuD;
+    l = NULL;
+    type = dynoContactor::OBSTACLE;
+    contactCB = NULL;
     contactCBdata = NULL;
-    objectCB = NULL; objectCBdata = NULL;
+    objectCB = NULL;
+    objectCBdata = NULL;
     kp = kv = -1;
     owner = NULL;
   }
 };
 
-
 //######################################################################
 //
 // class dynoContact
@@ -714,7 +716,7 @@ public:
 //######################################################################
 /// contact constraint/influence/patch container class.
 class dynoContact {
-public:
+ public:
   /// the link acted on by the contact
   link *l;
 
@@ -755,7 +757,7 @@ public:
 
   /// the contact patch for the contact
   contactPatch *patch;
-  
+
   /// influence or constraint for contact
   dynoObject *contactObj;
 
@@ -775,9 +777,12 @@ public:
   int active;
 
   /// constructor
-  inline dynoContact(void) { 
-    sliding = 0; l = l2 = NULL; patch = NULL; 
-    contactObj = NULL; cdr1 = cdr2 = NULL;
+  inline dynoContact(void) {
+    sliding = 0;
+    l = l2 = NULL;
+    patch = NULL;
+    contactObj = NULL;
+    cdr1 = cdr2 = NULL;
     next = NULL;
     lastTimeActive = 0;
     active = 0;
@@ -786,7 +791,7 @@ public:
   }
 
   /// destructor
-  ~dynoContact(void); 
+  ~dynoContact(void);
 };
 
 //@}

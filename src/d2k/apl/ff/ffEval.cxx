@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -56,15 +56,14 @@
 
 DEFINE_CLASS_ID(ffEvaluator);
 
-ffEvaluator::ffEvaluator(void) { 
-  ffc = NULL; 
+ffEvaluator::ffEvaluator(void) {
+  ffc = NULL;
   initTime = 10.0;
   numKinematicPaths = 1;
   useLock = 1;
 }
 
-ffEvaluator::~ffEvaluator(void) {
-}
+ffEvaluator::~ffEvaluator(void) {}
 
 int ffEvaluator::readParams(const char *filename) {
   int retval = 1;
@@ -82,7 +81,7 @@ int ffEvaluator::readParams(const char *filename) {
 
   theSimParser.QGET_INT(useLock);
   theSimParser.QGET_DOUBLE(initTime);
-  
+
   retval &= theSimParser.GET_INT(numKinematicPaths);
   theSimParser.popContext();
 
@@ -93,7 +92,7 @@ int ffEvaluator::postComponentCreationHook(void) {
   int retval = pathEvaluator::postComponentCreationHook();
 
   ffc = getComponentByType(ffController, 1);
-  
+
   payload *oru = (payload *)getComponentByLabel("ORU");
   payload *sat = (payload *)getComponentByLabel("ffSatellite");
 
@@ -109,7 +108,6 @@ int ffEvaluator::postComponentCreationHook(void) {
   return retval;
 }
 
-
 int ffEvaluator::init(ptrList *Cfgs) {
   if (!pathEvaluator::init(Cfgs)) return 0;
 
@@ -118,7 +116,7 @@ int ffEvaluator::init(ptrList *Cfgs) {
     if (IS_OF_TYPE(c, relativePath, 1)) {
       relativePath *p = (relativePath *)c;
       if (!p->relPayload) {
-	p->l = cfg->mech->root;
+        p->l = cfg->mech->root;
       }
       p->active = 0;
     } else if (IS_OF_TYPE(c, path, 1)) {
@@ -143,20 +141,19 @@ int ffEvaluator::evaluateConfiguration(void) {
   int dynamicsActive = 0;
   payload *sat = (payload *)getComponentByLabel("ffSatellite");
   triple satStartPos;
-  double timeout, mass; 
+  double timeout, mass;
   triple origCG, cg;
   int checkCollisions;
   int madeProgress;
 
-
   double lastProgressTime;
-  
+
   extern void setMinSV(double);
   displayDt = dt;
   setMinSV(1e-4);
 
   resetTimer();
-  updateDisplay(); 
+  updateDisplay();
 
   resetMetrics(&metrics);
 
@@ -177,13 +174,13 @@ int ffEvaluator::evaluateConfiguration(void) {
   }
   if (metrics.n == 0) dynamicsActive = 1;
 
-  //ffc->active = 0;
+  // ffc->active = 0;
   ffc->singularCount = 0;
   ffc->lastTime = -1;
-    
+
   cfg->setChainCost(simChainCost);
   cfg->setBaseCost(baseCost);
-    
+
   if (cd && (cm || metrics.n == 0) && cd->active) {
     checkCollisions = 1;
     printf("using collision detection.\n");
@@ -194,8 +191,10 @@ int ffEvaluator::evaluateConfiguration(void) {
 
   for (i = 0; i < metrics.n; i++) {
     metric *m = getMetric(i);
-    if (m->isActive()) m->reset();
-    else m->setToWorst();
+    if (m->isActive())
+      m->reset();
+    else
+      m->setToWorst();
   }
 
   if (numKinematicPaths > 0) cfg->setMotionMode(configuration::CHAINS_ONLY);
@@ -207,7 +206,7 @@ int ffEvaluator::evaluateConfiguration(void) {
   }
 
   // make sure state is consistent
-  //cfg->updateStateFromMech();
+  // cfg->updateStateFromMech();
 
   start = clock();
   timeout = initTime;
@@ -223,9 +222,9 @@ int ffEvaluator::evaluateConfiguration(void) {
     if (pathnum == numKinematicPaths) {
       // finished moving arms to initial pose
       if (dynamicsActive) {
-	ds->setMode(dynamicSystem::DYNAMIC);
+        ds->setMode(dynamicSystem::DYNAMIC);
       } else {
-	ds->setMode(dynamicSystem::KINEMATIC);
+        ds->setMode(dynamicSystem::KINEMATIC);
       }
       cfg->setMotionMode(configuration::ALL);
       cfg->updatePose(originOrientation, origin);
@@ -241,10 +240,10 @@ int ffEvaluator::evaluateConfiguration(void) {
     for (i = 0; i < numPaths(pathnum); i++) {
       genericPath *p = getPath(pathnum, i);
       if (p) {
-	setToolPath(cfg, p->endPtNum, p);
-	p->reset();
-	p->active = 1;
-	if (useLock) cfg->setLockFromEndpoint(p->endPtNum, 0, 1);
+        setToolPath(cfg, p->endPtNum, p);
+        p->reset();
+        p->active = 1;
+        if (useLock) cfg->setLockFromEndpoint(p->endPtNum, 0, 1);
       }
     }
     for (i = 0; i < cfg->numEndPoints(); i++) {
@@ -252,60 +251,60 @@ int ffEvaluator::evaluateConfiguration(void) {
       genericPath *gp = (genericPath *)(pt->userData);
       FIXME();
       if ((!gp && pathnum == 0) || (gp && gp->pathNum < pathnum)) {
-	//pt->p->active = 0;
-	//pt->useAppliedForce = 0;
-	pt->tipForce = pt->tipTorque = 0;
+        // pt->p->active = 0;
+        // pt->useAppliedForce = 0;
+        pt->tipForce = pt->tipTorque = 0;
 
-	setToolPath(cfg, i, NULL);
-	if (useLock) cfg->setLockFromEndpoint(i, 1, 1);
+        setToolPath(cfg, i, NULL);
+        if (useLock) cfg->setLockFromEndpoint(i, 1, 1);
       }
     }
 
     reachedEnd = 0;
-  
+
     int firstTime = 1;
 
     if (!failed) do {
-      ds->stepForward(displayDt);
+        ds->stepForward(displayDt);
 
-      if (pathnum >= numKinematicPaths ) {
-	// only apply metrics after kinematic paths
-	if (checkCollisions) cd->checkCollisions();
+        if (pathnum >= numKinematicPaths) {
+          // only apply metrics after kinematic paths
+          if (checkCollisions) cd->checkCollisions();
 
-	applyMetrics(&metrics, this, 0, 1);
-	if (verboseLevel >= SO_DEBUG) {
-	  if (firstTime) {
-	    cfg->computeCG(mass, origCG);
-	    firstTime = 0;
-	  } else {
-	    cfg->computeCG(mass, cg);
-	    printf("%g\n", abs(cg-origCG));
-	  }
-	}
-	ctrl->active = 0;
-	if (ffc) ffc->active = 1;
-      } else if (pathnum > 0 && cm) {
-	// still check collisions & update collisionMetric on all but
-	// the first path
-	if (checkCollisions) cd->checkCollisions();
-	cm->evaluate(this);
-      }
-      reachedEnd = 1;
+          applyMetrics(&metrics, this, 0, 1);
+          if (verboseLevel >= SO_DEBUG) {
+            if (firstTime) {
+              cfg->computeCG(mass, origCG);
+              firstTime = 0;
+            } else {
+              cfg->computeCG(mass, cg);
+              printf("%g\n", abs(cg - origCG));
+            }
+          }
+          ctrl->active = 0;
+          if (ffc) ffc->active = 1;
+        } else if (pathnum > 0 && cm) {
+          // still check collisions & update collisionMetric on all but
+          // the first path
+          if (checkCollisions) cd->checkCollisions();
+          cm->evaluate(this);
+        }
+        reachedEnd = 1;
 
-      for (i = 0; i < numPaths(pathnum); i++) {
-	genericPath *p = getPath(pathnum, i);
-	if (p && !p->reachedEnd) {
-	  reachedEnd = 0;
-	  break;
-	}
-      }
-      if (updateDisplay()) break;
+        for (i = 0; i < numPaths(pathnum); i++) {
+          genericPath *p = getPath(pathnum, i);
+          if (p && !p->reachedEnd) {
+            reachedEnd = 0;
+            break;
+          }
+        }
+        if (updateDisplay()) break;
 
-      madeProgress = 0;
-      if (ctrl->madeProgress(ds->currentTime())) {
-	lastProgressTime = ds->currentTime();
-	madeProgress = 1;
-      }
+        madeProgress = 0;
+        if (ctrl->madeProgress(ds->currentTime())) {
+          lastProgressTime = ds->currentTime();
+          madeProgress = 1;
+        }
 #if 0
       // FIXME
       if (dynamicsActive && abs(sat->l->x - satStartPos) > 0.5) {
@@ -317,37 +316,38 @@ int ffEvaluator::evaluateConfiguration(void) {
 	break;
       }
 #endif
-    } while (!reachedEnd && /*ds->madeProgress &&*/ 
-	     (ds->currentTime() - lastProgressTime < 1.0) &&
-	     ds->currentTime() < timeout && !checkTimeout() && 
-	     ctrl->singularCount < 30);
- 
+      } while (!reachedEnd && /*ds->madeProgress &&*/
+               (ds->currentTime() - lastProgressTime < 1.0) &&
+               ds->currentTime() < timeout && !checkTimeout() &&
+               ctrl->singularCount < 30);
+
     if (!reachedEnd) {
       failed = 1;
       if (verboseLevel >= SO_INFO) {
-	printf("Couldn't complete path.\n");
-	printf("  madeProgress: %d\n", madeProgress);
-	printf("  currentTime: %g  timeout: %g\n", 
-	       ds->currentTime(), simTimeout);
-	printf(" 	 singularCount: %d\n", ctrl->singularCount);
-	printf("  checkTimeout(): %d\n", checkTimeout());
+        printf("Couldn't complete path.\n");
+        printf("  madeProgress: %d\n", madeProgress);
+        printf("  currentTime: %g  timeout: %g\n", ds->currentTime(),
+               simTimeout);
+        printf(" 	 singularCount: %d\n", ctrl->singularCount);
+        printf("  checkTimeout(): %d\n", checkTimeout());
       }
     }
-    
+
     // apply non-state-dependent metrics at end of path
     applyMetrics(&metrics, this, 1, 0);
     end = clock();
     if (verboseLevel >= SO_INFO) {
-      printf("path time: %.3f seconds\n", (end-pstart)/(float)CLOCKS_PER_SEC);
+      printf("path time: %.3f seconds\n",
+             (end - pstart) / (float)CLOCKS_PER_SEC);
     }
   }
 
   end = clock();
-  double evalTime = (end-start)/(double)CLOCKS_PER_SEC;
+  double evalTime = (end - start) / (double)CLOCKS_PER_SEC;
   if (verboseLevel >= SO_INFO) {
     printf("eval time: %.3f seconds\n", evalTime);
     printf("sim time:  %.3f seconds\n", ds->currentTime());
-    printf("ratio: %.3f (sim/real)\n", ds->currentTime()/evalTime); 
+    printf("ratio: %.3f (sim/real)\n", ds->currentTime() / evalTime);
   }
   if (failed) {
     if (verboseLevel >= SO_INFO) {
@@ -369,8 +369,6 @@ int initializeUserffEvalDB(void) {
   ADD_DB_TYPE(module, MEETool, NULL);
   ADD_DB_TYPE(d2kSimulator, ffEvaluator, NULL);
   return 1;
-} 
+}
 
 MAKE_C_DB_COVER(ffEval);
-
-

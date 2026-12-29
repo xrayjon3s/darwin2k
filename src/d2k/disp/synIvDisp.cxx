@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -70,7 +70,7 @@ DEFINE_CLASS_ID(polyObstacleDisplay);
 #include <Inventor/nodes/SoTranslation.h>
 #include <Inventor/nodes/SoLineSet.h>
 #include <Inventor/nodes/SoPointSet.h>
-#include <Inventor/nodes/SoPerspectiveCamera.h> 
+#include <Inventor/nodes/SoPerspectiveCamera.h>
 #include <Inventor/nodes/SoShapeHints.h>
 #include <Inventor/nodes/SoDrawStyle.h>
 #include <Inventor/nodes/SoTransform.h>
@@ -83,8 +83,9 @@ DEFINE_CLASS_ID(polyObstacleDisplay);
 #include <Inventor/events/SoKeyboardEvent.h>
 #include <Inventor/nodes/SoEventCallback.h>
 
-synIvDisplay::synIvDisplay(d2kSimulator *Ev, int Xsize, int Ysize, 
-			   const char *Name) : synDisplay(Ev, Xsize, Ysize) {
+synIvDisplay::synIvDisplay(d2kSimulator *Ev, int Xsize, int Ysize,
+                           const char *Name)
+    : synDisplay(Ev, Xsize, Ysize) {
   name = Name;
   widgetSize = SbVec2s(xsize, ysize);
 
@@ -92,7 +93,7 @@ synIvDisplay::synIvDisplay(d2kSimulator *Ev, int Xsize, int Ysize,
   SoDB::init();
   scene = new SoSeparator();
   scene->ref();
-  
+
   camera = new SoPerspectiveCamera;
   scene->addChild(camera);
 
@@ -128,8 +129,8 @@ synIvDisplay::synIvDisplay(d2kSimulator *Ev, int Xsize, int Ysize,
 
   background[0] = background[1] = background[2] = 0;
   defaultMaterial->diffuseColor.setValue(0.7, 0.7, 1.0);
-  //defaultMaterial->ambientColor.setValue(0.5, 0.5, 0.5);
-  //defaultMaterial->specularColor.setValue(1.0, 1.0, 1.0);
+  // defaultMaterial->ambientColor.setValue(0.5, 0.5, 0.5);
+  // defaultMaterial->specularColor.setValue(1.0, 1.0, 1.0);
 
   defaultMaterialBinding->value = SoMaterialBinding::OVERALL;
 
@@ -144,8 +145,8 @@ synIvDisplay::synIvDisplay(d2kSimulator *Ev, int Xsize, int Ysize,
   // add keyboard handler for pause events
   //
   SoEventCallback *myEventCB = new SoEventCallback;
-  myEventCB->addEventCallback(SoKeyboardEvent::getClassTypeId(), 
-			      keypressCB, this);
+  myEventCB->addEventCallback(SoKeyboardEvent::getClassTypeId(), keypressCB,
+                              this);
   scene->addChild(myEventCB);
   _paused = 0;
 
@@ -190,7 +191,7 @@ int synIvDisplay::restoreViewpoint(void) {
     return 0;
   }
 
-  widgetSize = viewpoint.widgetSize;  
+  widgetSize = viewpoint.widgetSize;
   if (x_window) viewer->setSize(widgetSize);
 
   camera->viewportMapping = viewpoint.viewportMapping;
@@ -201,7 +202,7 @@ int synIvDisplay::restoreViewpoint(void) {
   camera->farDistance = viewpoint.farDistance;
   camera->focalDistance = viewpoint.focalDistance;
   camera->heightAngle = viewpoint.heightAngle;
-  
+
   drawScene();
 
   return 1;
@@ -244,10 +245,9 @@ void synIvDisplay::parseDisplayVariables(paramParser *p) {
   p->QGET_INT(VPreadParams);
   p->QGET_INT(showWorldAxes);
   p->QGET_INT(lowDetailDisplay);
-  
-  float backgroundR = background[0], 
-    backgroundG = background[1], 
-    backgroundB = background[2];
+
+  float backgroundR = background[0], backgroundG = background[1],
+        backgroundB = background[2];
 
   p->QGET_FLOAT(backgroundR);
   p->QGET_FLOAT(backgroundG);
@@ -261,9 +261,12 @@ void synIvDisplay::parseDisplayVariables(paramParser *p) {
     float x, y, z;
     int successful = 1;
     successful &= p->getInt("VPviewportMapping", viewpoint.viewportMapping);
-    successful &= p->getFloat("VPpositionX", x); viewpoint.position[0] = x;
-    successful &= p->getFloat("VPpositionY", y); viewpoint.position[1] = y;
-    successful &= p->getFloat("VPpositionZ", z); viewpoint.position[2] = z;
+    successful &= p->getFloat("VPpositionX", x);
+    viewpoint.position[0] = x;
+    successful &= p->getFloat("VPpositionY", y);
+    viewpoint.position[1] = y;
+    successful &= p->getFloat("VPpositionZ", z);
+    viewpoint.position[2] = z;
 
     successful &= p->getFloat("VPaspectRatio", viewpoint.aspectRatio);
     successful &= p->getFloat("VPnearDistance", viewpoint.nearDistance);
@@ -292,13 +295,15 @@ void synIvDisplay::parseDisplayVariables(paramParser *p) {
       viewpoint.widgetSize.setValue(xi, yi);
       viewpoint.saved = 1;
       printViewpoint(stdout);
-    } else viewpoint.saved = 0;
-  } else viewpoint.saved = 0;
+    } else
+      viewpoint.saved = 0;
+  } else
+    viewpoint.saved = 0;
   p->popContext();
 }
 
 void synIvDisplay::renderFramesToFiles(const char *BaseName,
-				       int startingFrame) {
+                                       int startingFrame) {
   baseFileName = BaseName;
   recording = 1;
   frameCount = startingFrame;
@@ -329,7 +334,7 @@ int synIvDisplay::saveFrame(const char *filename, int saveRange) {
     sprintf(fnum, "%5d", frameCount);
     for (int i = 0; i < 5; i++) {
       if (fnum[i] == ' ') {
-	fnum[i] = '0';
+        fnum[i] = '0';
       }
     }
     if (baseFileName == NULL) {
@@ -420,7 +425,8 @@ void synIvDisplay::drawScene(void) {
     if (viewpoint.saved) restoreViewpoint();
   }
   updatePositions();
-  viewer->render(); viewer->show();
+  viewer->render();
+  viewer->show();
   if (recording) saveFrame(NULL);
 }
 
@@ -436,8 +442,10 @@ int synIvDisplay::setSize(int x, int y) {
 }
 
 void synIvDisplay::resetViewpoint(void) {
-  if (viewpoint.saved) restoreViewpoint();
-  else viewer->viewAll();
+  if (viewpoint.saved)
+    restoreViewpoint();
+  else
+    viewer->viewAll();
 }
 
 void synIvDisplay::print(const char *fname) {
@@ -453,12 +461,10 @@ void synIvDisplay::addWorldAxes(void) {
   tmatrix ident;
   double purple[] = {1.0, 0.1, 0.8};
 
-  addAxes2(scene, purple, ident, 0.5); 
+  addAxes2(scene, purple, ident, 0.5);
 }
 
-void synIvDisplay::addCfg(configuration *cfg,
-			  enum axesDisplayType ShowAxes) {
-
+void synIvDisplay::addCfg(configuration *cfg, enum axesDisplayType ShowAxes) {
   for (int i = 0; i < cfg->mech->links->n; i++) {
     link *l = cfg->mech->getLink(i);
     linkDisplay *ld = new linkDisplay(cfg, l, this);
@@ -479,7 +485,7 @@ void synIvDisplay::destroyDisplay(linkDisplay *bd) {
   scene->removeChild(bd->separator);
   linkDisplays->removePtr(bd);
   bd->synDisp = NULL;
-  
+
   delete bd;
 }
 
@@ -504,9 +510,9 @@ void synIvDisplay::updateDisplay(void) {
 void synIvDisplay::keypressCB(void *userData, SoEventCallback *eventCB) {
   synIvDisplay *synDisp = (synIvDisplay *)userData;
   const SoEvent *event = eventCB->getEvent();
-   
+
   if (SO_KEY_PRESS_EVENT(event, P)) {
-    synDisp->_paused = 1-synDisp->_paused;
+    synDisp->_paused = 1 - synDisp->_paused;
     logPrintf("paused: %d\n", synDisp->_paused);
   }
   if (SO_KEY_PRESS_EVENT(event, S)) {
@@ -518,14 +524,12 @@ void synIvDisplay::keypressCB(void *userData, SoEventCallback *eventCB) {
   }
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // linkDisplay
 //
 //////////////////////////////////////////////////////////////////////
-linkDisplay::linkDisplay(configuration *cfg, link *rb, 
-			 synIvDisplay *SynDisp) {
+linkDisplay::linkDisplay(configuration *cfg, link *rb, synIvDisplay *SynDisp) {
   separator = NULL;
   transform = NULL;
   material = NULL;
@@ -542,15 +546,13 @@ linkDisplay::~linkDisplay(void) {
   if (synDisp) {
     synDisp->destroyDisplay(this);
   }
-  //if (separator) separator->unref();
+  // if (separator) separator->unref();
 }
 
-
-
-// traverses the body's shape graph and adds Inventor representations to 
-// the body's scene graph.  
+// traverses the body's shape graph and adds Inventor representations to
+// the body's scene graph.
 int linkDisplay::makeDisplay(enum synIvDisplay::axesDisplayType showAxes,
-				int useLowDetail) {
+                             int useLowDetail) {
   double red[3] = {1, 0.1, 0.1};
   double green[3] = {0.1, 1, 0.1};
   double blue[3] = {0.1, 0.1, 1};
@@ -560,8 +562,7 @@ int linkDisplay::makeDisplay(enum synIvDisplay::axesDisplayType showAxes,
   if (separator) {
     if (synIvDispVerboseLevel >= SO_ERRORS) {
       logWarning("linkDisplay::makeDisplay");
-      logPrintf("  linkDisplay for body %p has already been initialized.\n", 
-		b);
+      logPrintf("  linkDisplay for body %p has already been initialized.\n", b);
     }
     return 0;
   }
@@ -607,7 +608,7 @@ int linkDisplay::makeDisplay(enum synIvDisplay::axesDisplayType showAxes,
   coords = new SoCoordinate3;
   coords->point.setNum(0);
   separator->addChild(coords);
-  
+
   faceSet = new SoIndexedFaceSet;
   separator->addChild(faceSet);
   faceSet->materialIndex.setNum(0);
@@ -619,47 +620,43 @@ int linkDisplay::makeDisplay(enum synIvDisplay::axesDisplayType showAxes,
     makeMPolyDisplay(b->mpolyList);
   }
   centerOffset->translation.setValue(-b->com(0), -b->com(1), -b->com(2));
-  
+
   synDisp->scene->addChild(separator);
 
   if (showAxes != synIvDisplay::NONE) {
     SoSeparator *axes;
 
-    // create part connectors' axes	
-    // create used connectors' axes	
+    // create part connectors' axes
+    // create used connectors' axes
     link *l = (link *)b;
     for (int i = 0; i < l->parts->n; i++) {
       part *p = l->getPart(i);
-      for (int j = 0 ; j < p->connectors->n; j++) {
-	connector *c = p->getConnector(j);
-	if (showAxes & synIvDisplay::PARTS) {
-	  axes = addAxes2(separator, blue,
-			  p->toLink*c->frame, 0.2); 
-	  synDisp->partAxes.addPtr(axes);
-	}
-	
-	if (c->getConnection() && (showAxes & synIvDisplay::USED)) {
-	  switch(c->getConnection()->type) {
-	  case connection::RIGID:
-	    axes = addAxes2(separator, yellow,
-			    p->toLink*c->frame, 0.3);
-	    break;
-	  case connection::TRANSLATING:
-	    axes = addAxes2(separator, purple,
-			    p->toLink*c->frame, 0.3);
-	    break;
-	  case connection::ROTATING:
-	    axes = addAxes2(separator, red,
-			    p->toLink*c->frame, 0.3);
-	    break;
-	  }
-	  synDisp->usedAxes.addPtr(axes);
-	} 
-	if (!c->getConnection() && (showAxes & synIvDisplay::FREE)) {
-	  SoSeparator *axes = addAxes2(separator, green,
-				       p->toLink*c->frame, 0.3); 
-	  synDisp->freeAxes.addPtr(axes);
-	}
+      for (int j = 0; j < p->connectors->n; j++) {
+        connector *c = p->getConnector(j);
+        if (showAxes & synIvDisplay::PARTS) {
+          axes = addAxes2(separator, blue, p->toLink * c->frame, 0.2);
+          synDisp->partAxes.addPtr(axes);
+        }
+
+        if (c->getConnection() && (showAxes & synIvDisplay::USED)) {
+          switch (c->getConnection()->type) {
+            case connection::RIGID:
+              axes = addAxes2(separator, yellow, p->toLink * c->frame, 0.3);
+              break;
+            case connection::TRANSLATING:
+              axes = addAxes2(separator, purple, p->toLink * c->frame, 0.3);
+              break;
+            case connection::ROTATING:
+              axes = addAxes2(separator, red, p->toLink * c->frame, 0.3);
+              break;
+          }
+          synDisp->usedAxes.addPtr(axes);
+        }
+        if (!c->getConnection() && (showAxes & synIvDisplay::FREE)) {
+          SoSeparator *axes =
+              addAxes2(separator, green, p->toLink * c->frame, 0.3);
+          synDisp->freeAxes.addPtr(axes);
+        }
       }
     }
   }
@@ -667,10 +664,8 @@ int linkDisplay::makeDisplay(enum synIvDisplay::axesDisplayType showAxes,
   return 1;
 }
 
-void makeMPolyDisplay(SoIndexedFaceSet *faceSet,
-		      SoCoordinate3 *coords,
-		      SoMaterial *material,
-		      mpoly *mp) {
+void makeMPolyDisplay(SoIndexedFaceSet *faceSet, SoCoordinate3 *coords,
+                      SoMaterial *material, mpoly *mp) {
   int j, k;
 
   // polyStartIdx is the index of the starting point for this mpoly
@@ -680,30 +675,29 @@ void makeMPolyDisplay(SoIndexedFaceSet *faceSet,
 
   if (material) {
     material->diffuseColor.set1Value(matlStartIdx, mp->color);
-    //material->ambientColor.set1Value(matlStartIdx, mp->color);
+    // material->ambientColor.set1Value(matlStartIdx, mp->color);
   }
 
   // add the points for the poly
   for (j = 0; j < mp->npts; j++) {
     triple &pt = mp->pts[j];
-    coords->point.set1Value(coords->point.getNum(), 
-			    pt(0), pt(1), pt(2));
+    coords->point.set1Value(coords->point.getNum(), pt(0), pt(1), pt(2));
   }
-  
+
   // add face indices
   for (j = 0; j < mp->nfaces; j++) {
     polyhedronFace *f = &mp->faces[j];
 
     for (k = 0; k < f->npts; k++) {
       faceSet->coordIndex.set1Value(faceSet->coordIndex.getNum(),
-				    f->indices[k]+polyStartIdx);
+                                    f->indices[k] + polyStartIdx);
     }
     faceSet->coordIndex.set1Value(faceSet->coordIndex.getNum(), -1);
-				  
+
     if (material) {
       // each face uses the same material
       faceSet->materialIndex.set1Value(faceSet->materialIndex.getNum(),
-				       matlStartIdx);
+                                       matlStartIdx);
     }
   }
 }
@@ -726,18 +720,17 @@ void linkDisplay::updatePosition(void) {
   transform->rotation.setValue(b->Q.i, b->Q.j, b->Q.k, b->Q.r);
 }
 
-
-SoSeparator *addAxes2(SoSeparator *parent, const double col[3], 
-		      const tmatrix &m, double len) { 
+SoSeparator *addAxes2(SoSeparator *parent, const double col[3],
+                      const tmatrix &m, double len) {
   SoSeparator *newAxes;
-  SoCoordinate3 *axesCoords;	/* Axes coordinates */
-  SoLineSet *axes;		/* Axes */
+  SoCoordinate3 *axesCoords; /* Axes coordinates */
+  SoLineSet *axes;           /* Axes */
   float d[16];
   SoTransform *xform = new SoTransform;
-  
-/*
- * Create a group for the axes
- */
+
+  /*
+   * Create a group for the axes
+   */
   newAxes = new SoSeparator;
 
   SoMaterialBinding *axesBinding = new SoMaterialBinding;
@@ -745,20 +738,18 @@ SoSeparator *addAxes2(SoSeparator *parent, const double col[3],
   SoMaterial *axesMaterial = new SoMaterial;
   axesMaterial->diffuseColor.setNum(1);
   axesMaterial->diffuseColor.setValue(col[0], col[1], col[2]);
-  //axesMaterial->ambientColor.setValue(col[0], col[1], col[2]);
+  // axesMaterial->ambientColor.setValue(col[0], col[1], col[2]);
   SoDrawStyle *axesStyle = new SoDrawStyle;
   axesStyle->lineWidth.setValue(4.0);
 
-
   m.dump(d);
-  xform->setMatrix(SbMatrix(d[0], d[4], d[8], d[12], 
-			    d[1], d[5], d[9], d[13],
-			    d[2], d[6], d[10], d[14],
-			    d[3], d[7], d[11], d[15]));
-  
-/*
- * Create coordinates for axes
- */
+  xform->setMatrix(SbMatrix(d[0], d[4], d[8], d[12], d[1], d[5], d[9], d[13],
+                            d[2], d[6], d[10], d[14], d[3], d[7], d[11],
+                            d[15]));
+
+  /*
+   * Create coordinates for axes
+   */
   axesCoords = new SoCoordinate3;
   axesCoords->point.setNum(0);
   axes = new SoLineSet;
@@ -773,7 +764,7 @@ SoSeparator *addAxes2(SoSeparator *parent, const double col[3],
 
   axesCoords->point.set1Value(5, len, 0, 0);
   axesCoords->point.set1Value(6, 0, 0, 0);
-  
+
   axes->numVertices.set1Value(0, 7);
 
   newAxes->addChild(xform);
@@ -799,7 +790,7 @@ SoSeparator *addAxes2(SoSeparator *parent, const double col[3],
   newAxes->addChild(xSep);
   SoTranslation *xTran = new SoTranslation;
   SoText2 *xText = new SoText2;
-  xTran->translation.setValue(1.1*len, 0, 0);
+  xTran->translation.setValue(1.1 * len, 0, 0);
   sprintf(xlabel, "X");
   xText->string = xlabel;
   xSep->addChild(xTran);
@@ -810,7 +801,7 @@ SoSeparator *addAxes2(SoSeparator *parent, const double col[3],
   newAxes->addChild(ySep);
   SoTranslation *yTran = new SoTranslation;
   SoText2 *yText = new SoText2;
-  yTran->translation.setValue(0, 1.1*len, 0);
+  yTran->translation.setValue(0, 1.1 * len, 0);
   sprintf(ylabel, "Y");
   yText->string = ylabel;
   ySep->addChild(yTran);
@@ -821,7 +812,7 @@ SoSeparator *addAxes2(SoSeparator *parent, const double col[3],
   newAxes->addChild(zSep);
   SoTranslation *zTran = new SoTranslation;
   SoText2 *zText = new SoText2;
-  zTran->translation.setValue(0, 0, 1.1*len);
+  zTran->translation.setValue(0, 0, 1.1 * len);
   sprintf(zlabel, "Z");
   zText->string = zlabel;
   zSep->addChild(zTran);
@@ -830,8 +821,6 @@ SoSeparator *addAxes2(SoSeparator *parent, const double col[3],
   return newAxes;
 }
 
-
-
 objIvDisplay::~objIvDisplay(void) {
   if (sep) disp()->scene->removeChild(sep);
 }
@@ -839,18 +828,16 @@ objIvDisplay::~objIvDisplay(void) {
 //////////////////////////////////////////////////////////////////////
 // obstacleDisplay
 //////////////////////////////////////////////////////////////////////
-obstacleDisplay::obstacleDisplay(planarObstacle *o, 
-				 synIvDisplay *SynDisp) : 
-  objIvDisplay(o, SynDisp) 
-{ 
+obstacleDisplay::obstacleDisplay(planarObstacle *o, synIvDisplay *SynDisp)
+    : objIvDisplay(o, SynDisp) {
   int i;
-  
+
   sep = new SoSeparator;
   faceSet = new SoIndexedFaceSet;
   coords = new SoCoordinate3;
 
-  coords->point.setNum(2*o->np);
-  faceSet->coordIndex.setNum(7*o->np+2);
+  coords->point.setNum(2 * o->np);
+  faceSet->coordIndex.setNum(7 * o->np + 2);
   faceSet->materialIndex.setNum(0);
 
   SoMaterial *material = new SoMaterial;
@@ -864,43 +851,42 @@ obstacleDisplay::obstacleDisplay(planarObstacle *o,
   sep->addChild(material);
 
   for (i = 0; i < o->np; i++) {
-    coords->point.set1Value(2*i, o->pts[i](0), o->pts[i](1), 0); 
-    coords->point.set1Value(2*i+1, o->pts[i](0), o->pts[i](1), o->h);
-    faceSet->coordIndex.set1Value(5*i, 2*i);
-    if (i != o->np-1) {
-      faceSet->coordIndex.set1Value(5*i+1, 2*i+2);
-      faceSet->coordIndex.set1Value(5*i+2, 2*i+3);
+    coords->point.set1Value(2 * i, o->pts[i](0), o->pts[i](1), 0);
+    coords->point.set1Value(2 * i + 1, o->pts[i](0), o->pts[i](1), o->h);
+    faceSet->coordIndex.set1Value(5 * i, 2 * i);
+    if (i != o->np - 1) {
+      faceSet->coordIndex.set1Value(5 * i + 1, 2 * i + 2);
+      faceSet->coordIndex.set1Value(5 * i + 2, 2 * i + 3);
     } else {
-      faceSet->coordIndex.set1Value(5*i+1, 0);
-      faceSet->coordIndex.set1Value(5*i+2, 1);
+      faceSet->coordIndex.set1Value(5 * i + 1, 0);
+      faceSet->coordIndex.set1Value(5 * i + 2, 1);
     }
-    faceSet->coordIndex.set1Value(5*i+3, 2*i+1);
-    faceSet->coordIndex.set1Value(5*i+4, SO_END_FACE_INDEX);
+    faceSet->coordIndex.set1Value(5 * i + 3, 2 * i + 1);
+    faceSet->coordIndex.set1Value(5 * i + 4, SO_END_FACE_INDEX);
   }
-  
+
   if (synIvDispVerboseLevel >= SO_DEBUG) {
     for (i = 0; i < coords->point.getNum(); i++) {
-      logPrintf("%d (%f %f %f)\n", i,
-		coords->point[i][0],
-		coords->point[i][1],
-		coords->point[i][2]);
+      logPrintf("%d (%f %f %f)\n", i, coords->point[i][0], coords->point[i][1],
+                coords->point[i][2]);
     }
   }
 
   for (i = 0; i < o->np; i++) {
-    faceSet->coordIndex.set1Value(5*o->np+i, 2*i+1);
+    faceSet->coordIndex.set1Value(5 * o->np + i, 2 * i + 1);
   }
-  faceSet->coordIndex.set1Value(6*o->np, SO_END_FACE_INDEX);
-  for (i = o->np-1; i >= 0; i--) {
-    faceSet->coordIndex.set1Value(6*o->np+i+1, 2*i);
+  faceSet->coordIndex.set1Value(6 * o->np, SO_END_FACE_INDEX);
+  for (i = o->np - 1; i >= 0; i--) {
+    faceSet->coordIndex.set1Value(6 * o->np + i + 1, 2 * i);
   }
-  faceSet->coordIndex.set1Value(7*o->np+1, SO_END_FACE_INDEX);
+  faceSet->coordIndex.set1Value(7 * o->np + 1, SO_END_FACE_INDEX);
 
   if (synIvDispVerboseLevel >= SO_DEBUG) {
     for (i = 0; i < faceSet->coordIndex.getNum(); i++) {
       if (faceSet->coordIndex[i] == SO_END_FACE_INDEX) {
-	logPrintf("\n");
-      } else logPrintf("%d ", faceSet->coordIndex[i]);
+        logPrintf("\n");
+      } else
+        logPrintf("%d ", faceSet->coordIndex[i]);
     }
   }
   sep->addChild(coords);
@@ -912,8 +898,8 @@ obstacleDisplay::obstacleDisplay(planarObstacle *o,
 // polyObstacleDisplay
 //////////////////////////////////////////////////////////////////////
 polyObstacleDisplay::polyObstacleDisplay(polyhedronObstacle *P,
-					 synIvDisplay *SynDisp) : 
-  objIvDisplay(P, SynDisp) {
+                                         synIvDisplay *SynDisp)
+    : objIvDisplay(P, SynDisp) {
   p = P;
 
   sep = NULL;
@@ -932,7 +918,7 @@ int polyObstacleDisplay::makeDisplay(void) {
   shapeHints->faceType = SoShapeHints::CONVEX;
   shapeHints->vertexOrdering = SoShapeHints::UNKNOWN_ORDERING;
   shapeHints->shapeType = SoShapeHints::UNKNOWN_SHAPE_TYPE;
-  
+
   sep->addChild(shapeHints);
 
   SoMaterial *material = new SoMaterial;
@@ -948,14 +934,14 @@ int polyObstacleDisplay::makeDisplay(void) {
   coords = new SoCoordinate3;
   coords->point.setNum(0);
   sep->addChild(coords);
-  
+
   faceSet = new SoIndexedFaceSet;
   faceSet->coordIndex.setNum(0);
   faceSet->materialIndex.setNum(0);
   sep->addChild(faceSet);
-  
+
   makeMPolyDisplay(faceSet, coords, NULL, p->p);
-  
+
   disp()->scene->addChild(sep);
 
   return 1;
@@ -964,9 +950,8 @@ int polyObstacleDisplay::makeDisplay(void) {
 //////////////////////////////////////////////////////////////////////
 // payloadDisplay
 //////////////////////////////////////////////////////////////////////
-payloadDisplay::payloadDisplay(payload *P, synIvDisplay *SynDisp) :
-  objIvDisplay(P, SynDisp) 
-{ 
+payloadDisplay::payloadDisplay(payload *P, synIvDisplay *SynDisp)
+    : objIvDisplay(P, SynDisp) {
   p = P;
 }
 
@@ -990,7 +975,7 @@ int payloadDisplay::makeDisplay(void) {
   sep = new SoSeparator;
 
   SoShapeHints *shapeHints = new SoShapeHints;
-  
+
   shapeHints->faceType = SoShapeHints::CONVEX;
   shapeHints->vertexOrdering = SoShapeHints::COUNTERCLOCKWISE;
   shapeHints->shapeType = SoShapeHints::UNKNOWN_SHAPE_TYPE;
@@ -1019,7 +1004,7 @@ int payloadDisplay::makeDisplay(void) {
   coords = new SoCoordinate3;
   coords->point.setNum(0);
   sep->addChild(coords);
-  
+
   faceSet = new SoIndexedFaceSet;
   sep->addChild(faceSet);
   faceSet->materialIndex.setNum(0);
@@ -1030,9 +1015,8 @@ int payloadDisplay::makeDisplay(void) {
   } else {
     makeMPolyDisplay(p->l->mpolyList);
   }
-  centerOffset->translation.setValue(-p->l->com(0), 
-    -p->l->com(1), 
-    -p->l->com(2));
+  centerOffset->translation.setValue(-p->l->com(0), -p->l->com(1),
+                                     -p->l->com(2));
 
   disp()->scene->addChild(sep);
 
@@ -1047,14 +1031,12 @@ int payloadDisplay::updateAndDraw(void) {
   return 1;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 // pointDisplay
 //////////////////////////////////////////////////////////////////////
-pointDisplay::pointDisplay(toolModule *m, endPointRec *EndPt, 
-			   synIvDisplay *SynDisp) :
-  objIvDisplay(m, SynDisp)
-{
+pointDisplay::pointDisplay(toolModule *m, endPointRec *EndPt,
+                           synIvDisplay *SynDisp)
+    : objIvDisplay(m, SynDisp) {
   tool = m;
   endPt = EndPt;
 
@@ -1081,14 +1063,14 @@ pointDisplay::pointDisplay(toolModule *m, endPointRec *EndPt,
 
 int pointDisplay::updateAndDraw(void) {
   triple &newPt = endPt->xworld;
-  if (abs(newPt-lastPoint) > distThresh) {
+  if (abs(newPt - lastPoint) > distThresh) {
     int n = pointSet->numPoints.getValue();
     if (pointSet->numPoints.getValue() >= n) {
-      coords->point.setNum(2*pointSet->numPoints.getValue());
+      coords->point.setNum(2 * pointSet->numPoints.getValue());
     }
-    coords->point.set1Value(n, endPt->xworld(0), endPt->xworld(1), 
-			    endPt->xworld(2));
-    pointSet->numPoints = n+1;
+    coords->point.set1Value(n, endPt->xworld(0), endPt->xworld(1),
+                            endPt->xworld(2));
+    pointSet->numPoints = n + 1;
     lastPoint = newPt;
   }
   return 1;
@@ -1097,9 +1079,8 @@ int pointDisplay::updateAndDraw(void) {
 //////////////////////////////////////////////////////////////////////
 // pathDisplay
 //////////////////////////////////////////////////////////////////////
-pathDisplay::pathDisplay(path *P, synIvDisplay *SynDisp) :
-  objIvDisplay(P, SynDisp)
-{
+pathDisplay::pathDisplay(path *P, synIvDisplay *SynDisp)
+    : objIvDisplay(P, SynDisp) {
   sep = new SoSeparator;
   coords = new SoCoordinate3;
   lineSet = new SoLineSet;
@@ -1113,7 +1094,6 @@ pathDisplay::pathDisplay(path *P, synIvDisplay *SynDisp) :
   sep->addChild(lineSet);
   sep->addChild(style);
   sep->addChild(pointSet);
-
 
   material->diffuseColor.setValue(1.0, 0.8, 0.0);
   material->ambientColor.setValue(1.0, 0.8, 0.0);
@@ -1150,10 +1130,10 @@ int pathDisplay::updateAndDraw(void) {
       lineSet->numVertices = p->np;
       pointSet->numPoints = p->np;
     }
-    
+
     for (int i = 0; i < p->np; i++) {
-      p->getPoint(i, t, q); 
-      coords->point.set1Value(i, t(0), t(1), t(2));  
+      p->getPoint(i, t, q);
+      coords->point.set1Value(i, t(0), t(1), t(2));
     }
   } else {
     coords->point.setNum(0);
@@ -1192,26 +1172,24 @@ workspaceBoundaryDisplay::workspaceBoundaryDisplay(synIvDisplay *SynDisp,
 }
 #endif
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // initDisplay
 //
 //////////////////////////////////////////////////////////////////////
 synDisplay *initDisplay(d2kSimulator *ev, configuration *cfg,
-			paramParser *parser) {
+                        paramParser *parser) {
   int i;
 
   synIvDisplay *synDisp = new synIvDisplay(ev);
-  
+
   if (parser) synDisp->parseDisplayVariables(parser);
-  
+
   synDisp->addCfg(cfg, synDisplay::NONE);
-  
+
   if (synDisp->displayPoints) {
     for (i = 0; i < cfg->numEndPoints(); i++) {
-      new pointDisplay(cfg->getEndPoint(i)->tool, cfg->getEndPoint(i), 
-		       synDisp);
+      new pointDisplay(cfg->getEndPoint(i)->tool, cfg->getEndPoint(i), synDisp);
     }
   }
 

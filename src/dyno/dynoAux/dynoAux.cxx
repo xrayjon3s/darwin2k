@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -29,7 +29,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <dynoLocal.h> 
+#include <dynoLocal.h>
 #pragma hdrstop
 #include <dynoAux.h>
 #include <dynoCollision.h>
@@ -42,7 +42,7 @@ dynoContactor *daAddContactor(dynamicSystem *ds) {
     logPrintf("  NULL dynamicSystem\n");
     return NULL;
   }
-  
+
   for (i = 0; i < ds->numObjects(); i++) {
     dynoObject *obj = ds->getObject(i);
     if (IS_OF_TYPE(obj, dynoContactor, 1)) {
@@ -89,48 +89,48 @@ ptrList *daReadObstacles(FILE *fp, int &error) {
 
     if (!strcmp(obstacleType, "polyhedron")) {
       if (fscanf(fp, "%lf %lf", &muS, &muD) != 2) {
-	logError("daReadObstacles");
-	logPrintf("  couldn't read static & dynamic friction coefficients\n");
-	logPrintf("  for obstacle %d\n", i);
-	error = 1;
-	break;
+        logError("daReadObstacles");
+        logPrintf("  couldn't read static & dynamic friction coefficients\n");
+        logPrintf("  for obstacle %d\n", i);
+        error = 1;
+        break;
       }
       mp = readMPoly(fp);
 
     } else if (!strcmp(obstacleType, "elevationMap")) {
       if (fscanf(fp, "%lf %lf", &muS, &muD) != 2) {
-	logError("daReadObstacles");
-	logPrintf("  couldn't read static & dynamic friction coefficients\n");
-	logPrintf("  for obstacle %d\n", i);
-	error = 1;
-	break;
+        logError("daReadObstacles");
+        logPrintf("  couldn't read static & dynamic friction coefficients\n");
+        logPrintf("  for obstacle %d\n", i);
+        error = 1;
+        break;
       }
       if (fscanf(fp, "%d %d", &nx, &ny) != 2) {
-	logError("daReadObstacles");
-	logPrintf("  couldn't read nx and ny for elevationMap (obstacle %d)\n",
-		  i);
-	error = 1;
-	break;
+        logError("daReadObstacles");
+        logPrintf("  couldn't read nx and ny for elevationMap (obstacle %d)\n",
+                  i);
+        error = 1;
+        break;
       }
       if (fscanf(fp, "%lf %lf", &xs, &ys) != 2) {
-	logError("daReadObstacles");
-	logPrintf("  couldn't read xs and ys for elevationMap (obstacle %d)\n",
-		  i);
-	error = 1;
-	break;
+        logError("daReadObstacles");
+        logPrintf("  couldn't read xs and ys for elevationMap (obstacle %d)\n",
+                  i);
+        error = 1;
+        break;
       }
       if (fscanf(fp, "%lf %lf", &xo, &yo) != 2) {
-	logError("daReadObstacles");
-	logPrintf("  couldn't read xo and yo for elevationMap (obstacle %d)\n",
-		  i);
-	error = 1;
-	break;
+        logError("daReadObstacles");
+        logPrintf("  couldn't read xo and yo for elevationMap (obstacle %d)\n",
+                  i);
+        error = 1;
+        break;
       }
       if (!(mp = daReadElevationMap(fp, nx, ny, xs, ys, xo, yo))) {
-	logError("daReadObstacles");
-	logPrintf("  daReadElevationMap failed for obstacle %d\n", i);
-	error = 1;
-	break;
+        logError("daReadObstacles");
+        logPrintf("  daReadElevationMap failed for obstacle %d\n", i);
+        error = 1;
+        break;
       }
     } else {
       logError("daReadObstacles");
@@ -144,7 +144,7 @@ ptrList *daReadObstacles(FILE *fp, int &error) {
       p->addPtr(obs);
     } else {
       logError("daReadObstacles");
-      logPrintf("  failed to read obstacle %d of %d\n", i+1, numMPolys);
+      logPrintf("  failed to read obstacle %d of %d\n", i + 1, numMPolys);
       error = 1;
       break;
     }
@@ -167,7 +167,7 @@ ptrList *daReadObstacles(const char *filename, int &error) {
     logPrintf("  couldn't open file %s\n", filename);
     return NULL;
   }
-  
+
   ptrList *p = daReadObstacles(fp, error);
   fclose(fp);
 
@@ -198,10 +198,10 @@ dynoContactor *daInitializeObstacles(dynamicSystem *ds, const char *filename) {
       daObsStruct *o = (daObsStruct *)(obstacles->list[i]);
 
       if (!dc->addFixedObject(o->mp, o->muS, o->muD)) {
-	logError("daInitializeObstacles");
-	logPrintf("  failed to add object %d to dynoContactor\n", i);
-	error = 1;
-	break;
+        logError("daInitializeObstacles");
+        logPrintf("  failed to add object %d to dynoContactor\n", i);
+        error = 1;
+        break;
       }
       delete o;
     }
@@ -223,21 +223,18 @@ dynoContactor *daInitializeObstacles(dynamicSystem *ds, const char *filename) {
   return dc;
 }
 
-mpoly *daReadElevationMap(FILE *fp,
-			  int nx, int ny, 
-			  double xs, double ys,
-			  double xo, double yo,
-			  float *color,
-			  int averageNormals) {
+mpoly *daReadElevationMap(FILE *fp, int nx, int ny, double xs, double ys,
+                          double xo, double yo, float *color,
+                          int averageNormals) {
   int xi, yi, i;
   mpoly *p = new mpoly;
   int error = 0;
   float defaultTerrainColor[3] = {0.7, 0.5, 0.2};
 
   p->density = 1;
-  p->npts = nx*ny;
-  p->nfaces = (nx-1)*(ny-1)*2;
-  
+  p->npts = nx * ny;
+  p->nfaces = (nx - 1) * (ny - 1) * 2;
+
   p->pts = new triple[p->npts];
   p->faces = new polyhedronFace[p->nfaces];
 
@@ -246,44 +243,46 @@ mpoly *daReadElevationMap(FILE *fp,
   for (yi = 0; yi < ny && !error; yi++) {
     for (xi = 0; xi < nx && !error; xi++, i++) {
       if (fscanf(fp, "%lf", &p->pts[i](2)) != 1) {
-	logError("readElevationMap");
-	logPrintf("couldn't read point %d, %d\n", xi, yi);
-	error = 1;
+        logError("readElevationMap");
+        logPrintf("couldn't read point %d, %d\n", xi, yi);
+        error = 1;
       }
-      p->pts[i](0) = xi*xs + xo;
-      p->pts[i](1) = yi*ys + yo;
+      p->pts[i](0) = xi * xs + xo;
+      p->pts[i](1) = yi * ys + yo;
     }
   }
 
   if (error) {
-    delete [] p->pts;
-    delete [] p->faces;
+    delete[] p->pts;
+    delete[] p->faces;
     delete p;
     return NULL;
   }
 
   // create the faces
   i = 0;
-  for (yi = 0; yi < ny-1; yi++) {
-    for (xi = 0; xi < nx-1; xi++, i+=2) {
+  for (yi = 0; yi < ny - 1; yi++) {
+    for (xi = 0; xi < nx - 1; xi++, i += 2) {
       polyhedronFace *face = &(p->faces[i]);
       face->npts = 3;
       face->indices = new int[3];
-      face->indices[0] = yi*nx + xi;
-      face->indices[1] = yi*nx + xi + 1;
-      face->indices[2] = (yi+1)*nx + xi;
+      face->indices[0] = yi * nx + xi;
+      face->indices[1] = yi * nx + xi + 1;
+      face->indices[2] = (yi + 1) * nx + xi;
 
-      face = &(p->faces[i+1]);
+      face = &(p->faces[i + 1]);
       face->npts = 3;
       face->indices = new int[3];
-      face->indices[0] = (yi+1)*nx + xi;
-      face->indices[1] = yi*nx + xi + 1;
-      face->indices[2] = (yi+1)*nx + xi+1;
+      face->indices[0] = (yi + 1) * nx + xi;
+      face->indices[1] = yi * nx + xi + 1;
+      face->indices[2] = (yi + 1) * nx + xi + 1;
     }
   }
 
-  if (color) p->setColor(color);
-  else p->setColor(defaultTerrainColor);
+  if (color)
+    p->setColor(color);
+  else
+    p->setColor(defaultTerrainColor);
   p->process();
 
   return p;

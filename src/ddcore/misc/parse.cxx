@@ -1,14 +1,13 @@
 //////////////////////////////////////////////////////////////////////
 //
 // paramParse.cxx - parses C-like variable definitions. Converted to
-//   C++ and extensively modified from original code written by Pat Rowe 
+//   C++ and extensively modified from original code written by Pat Rowe
 //   (patrick@rec.ri.cmu.edu)
 //
 //////////////////////////////////////////////////////////////////////
 #define D2K_INTERNAL
 #include <systemIncs.h>
 #include <log.h>
-
 
 #include <ctype.h>
 #include <ddglobals.h>
@@ -20,18 +19,18 @@ static char scratch[200];
 
 void paramParser::printParsePosition(void) {
   if (symList) {
-    logPrintf("error parsing file, at or after variable %s in group %s\n",
-	   symList->token.token,
-	   contextHead->token.token[0] ? contextHead->token.token :
-	   "<global>");
+    logPrintf(
+        "error parsing file, at or after variable %s in group %s\n",
+        symList->token.token,
+        contextHead->token.token[0] ? contextHead->token.token : "<global>");
   } else {
-    logPrintf("error parsing file, near beginning of context %s\n",
-	   contextHead->token.token[0] ? contextHead->token.token :
-	   "<global>");
+    logPrintf(
+        "error parsing file, near beginning of context %s\n",
+        contextHead->token.token[0] ? contextHead->token.token : "<global>");
   }
 }
 
-int paramParser::getToken(FILE* f, parserToken * t) {
+int paramParser::getToken(FILE *f, parserToken *t) {
   int i;
   int c;
   int loop;
@@ -43,34 +42,34 @@ int paramParser::getToken(FILE* f, parserToken * t) {
   while (isspace((c = fgetc(f))) || c == '/') {
     // skip all white space
     if (isspace(c)) {
-      while(isspace(c = fgetc(f)));
+      while (isspace(c = fgetc(f)))
+        ;
 
-      // put back the last character we read 
+      // put back the last character we read
       ungetc(c, f);
     } else if (c == '/') {
-
       // else skip everything in between the comment markers
       // check if it's a division symbol
       if ((c = fgetc(f)) != '*') {
-	ungetc(c, f);
-	      
-	t->type = Divide;
-	return 1;
+        ungetc(c, f);
+
+        t->type = Divide;
+        return 1;
       }
-	  
+
       loop = 1;
-	  
+
       while (loop) {
-	// if a star
-	if ((c = fgetc(f)) == '*') {
-	  // check if it's the end
-	  if ((c = fgetc(f)) == '/' ) {
-	    loop = 0;
-	  } else {
-	    // put it back
-	    ungetc(c, f);
-	  }
-	}
+        // if a star
+        if ((c = fgetc(f)) == '*') {
+          // check if it's the end
+          if ((c = fgetc(f)) == '/') {
+            loop = 0;
+          } else {
+            // put it back
+            ungetc(c, f);
+          }
+        }
       }
     }
   }
@@ -85,52 +84,51 @@ int paramParser::getToken(FILE* f, parserToken * t) {
 
   t->token[i++] = c;
 
-  if (c == '{') { 
+  if (c == '{') {
     // Open Curly
     t->type = Ocurly;
-  } else if (c == '}') { 
+  } else if (c == '}') {
     // Closed Curly
     t->type = Ccurly;
   } else if (c == '[') {
     // Open Square
     t->type = Osquare;
-  } else if (c == ']') { 
+  } else if (c == ']') {
     // Closed Square
     t->type = Csquare;
   } else if (c == '(') {
     // Open Round
     t->type = Oround;
-  } else if (c == ')') { 
+  } else if (c == ')') {
     // Closed Round
     t->type = Cround;
   } else if (c == '+') {
     // Plus
     t->type = Plus;
   } else if (c == '-') {
-
     // Minus or negative sign
     c = fgetc(f);
 
     if (isdigit(c)) {
       t->token[i++] = c;
       t->type = Integer;
-      
+
       // check for a decimal point
-      while ((c = fgetc(f)) == '.' || isdigit(c)) { 
-	if (c == '.') {
-	  t->type = Floating;
-	}
-	t->token[i++] = c; 
+      while ((c = fgetc(f)) == '.' || isdigit(c)) {
+        if (c == '.') {
+          t->type = Floating;
+        }
+        t->token[i++] = c;
       }
 
       // check for an exponent
       if (c == 'e' || c == 'E') {
-	t->type = Floating; 
-	t->token[i++] = c; 
-	
-	while((c = fgetc(f)) == '+' || c == '-' || isdigit(c)) {
-	  t->token[i++] = c; 
-	}
+        t->type = Floating;
+        t->token[i++] = c;
+
+        while ((c = fgetc(f)) == '+' || c == '-' || isdigit(c)) {
+          t->token[i++] = c;
+        }
       }
 
       // put back the last character read
@@ -140,7 +138,7 @@ int paramParser::getToken(FILE* f, parserToken * t) {
     } else {
       ungetc(c, f);
 
-      t->type = Minus;	
+      t->type = Minus;
     }
   } else if (c == '*') {
     // Times
@@ -150,36 +148,34 @@ int paramParser::getToken(FILE* f, parserToken * t) {
   else if (c == ',') {
     // Comma
     t->type = Comma;
-  } else if (c == '=') { 
-    // Equal 
+  } else if (c == '=') {
+    // Equal
     t->type = Equal;
-  } else if (c == ';') { 
+  } else if (c == ';') {
     // Semicolon
     t->type = Semi;
-  } else if (c == '#') { 
-
-
+  } else if (c == '#') {
     // Hash signifying module's private section
     t->type = Hash;
   } else if (isdigit(c)) {
     // Integer or Float
     t->type = Integer;
-      
+
     // check for a decimal point
-    while ((c = fgetc(f)) == '.' || isdigit(c)) { 
+    while ((c = fgetc(f)) == '.' || isdigit(c)) {
       if (c == '.') {
-	t->type = Floating;
+        t->type = Floating;
       }
-      t->token[i++] = c; 
+      t->token[i++] = c;
     }
 
     // check for an exponent
-    if (c == 'e' || c == 'E')	{
-      t->type = Floating; 
-      t->token[i++] = c; 
+    if (c == 'e' || c == 'E') {
+      t->type = Floating;
+      t->token[i++] = c;
 
-      while((c = fgetc(f)) == '+' || c == '-' || isdigit(c)) {
-	t->token[i++] = c; 
+      while ((c = fgetc(f)) == '+' || c == '-' || isdigit(c)) {
+        t->token[i++] = c;
       }
     }
 
@@ -190,9 +186,9 @@ int paramParser::getToken(FILE* f, parserToken * t) {
   } else if (isalpha(c) || c == '_') {
     // Symbol
     // NOTE: This parses only up to a set limit
-    while(((c = fgetc(f)) == '_' || isalpha(c) || isdigit(c)) 
-	  && i < PARSER_STR_LEN) { 
-      t->token[i++] = c; 
+    while (((c = fgetc(f)) == '_' || isalpha(c) || isdigit(c)) &&
+           i < PARSER_STR_LEN) {
+      t->token[i++] = c;
     }
 
     // put back the last character read
@@ -203,10 +199,10 @@ int paramParser::getToken(FILE* f, parserToken * t) {
   } else if (c == '"') {
     // String
     // remove double quote
-    i--; 
+    i--;
 
-    while ((c = fgetc(f)) != '"' && i < PARSER_STR_LEN) { 
-      t->token[i++] = c; 
+    while ((c = fgetc(f)) != '"' && i < PARSER_STR_LEN) {
+      t->token[i++] = c;
     }
 
     t->token[i] = '\0';
@@ -223,7 +219,8 @@ int paramParser::getToken(FILE* f, parserToken * t) {
 parserSymbol *paramParser::lookupVal(const char *name) {
   parserSymbol *sym;
 
-  for (sym = symList; sym && strcmp(name, sym->token.token); sym = sym->next);
+  for (sym = symList; sym && strcmp(name, sym->token.token); sym = sym->next)
+    ;
 
   if (!sym) {
     logPrintf("lookupVal(): Unkown symbol %s\n", name);
@@ -232,8 +229,8 @@ parserSymbol *paramParser::lookupVal(const char *name) {
 
   return sym;
 }
-  
-int paramParser::parseVarName(FILE* f) {
+
+int paramParser::parseVarName(FILE *f) {
   parserToken t;
 
   if (!getToken(f, &t)) return 0;
@@ -255,7 +252,7 @@ int paramParser::parseVarName(FILE* f) {
   return 1;
 }
 
-int paramParser::parseEquals(FILE* f) {
+int paramParser::parseEquals(FILE *f) {
   parserToken t;
 
   if (!getToken(f, &t)) return 0;
@@ -270,7 +267,7 @@ int paramParser::parseEquals(FILE* f) {
   return 1;
 }
 
-int paramParser::parseEnumList(FILE* f) {
+int paramParser::parseEnumList(FILE *f) {
   int i;
   int retval = 1;
   parserToken t;
@@ -294,13 +291,13 @@ int paramParser::parseEnumList(FILE* f) {
       printParsePosition();
       return 0;
     }
-      
+
     // put it in the symbol table
-    
+
     i = symList->numVals;
     symList->enums[i] = t;
     symList->numVals++;
-     
+
     // parse the following symbol
     retval &= getToken(f, &t);
 
@@ -317,7 +314,7 @@ int paramParser::parseEnumList(FILE* f) {
   return 1;
 }
 
-int paramParser::parseSemi(FILE* f) {
+int paramParser::parseSemi(FILE *f) {
   parserToken t;
 
   if (!getToken(f, &t)) return 0;
@@ -331,8 +328,8 @@ int paramParser::parseSemi(FILE* f) {
 
   return 1;
 }
- 
-int paramParser::parseArrayLen(FILE* f) { 
+
+int paramParser::parseArrayLen(FILE *f) {
   int retval = 1;
   parserToken t;
 
@@ -358,7 +355,7 @@ int paramParser::parseArrayLen(FILE* f) {
   return retval;
 }
 
-int paramParser::getValue(parserToken *t, int* ival, double* dval) {
+int paramParser::getValue(parserToken *t, int *ival, double *dval) {
   // if it's a number, store it away
   if (t->type == Integer) {
     *ival = atoi(t->token);
@@ -371,10 +368,10 @@ int paramParser::getValue(parserToken *t, int* ival, double* dval) {
 
     if (sym) {
       // determine if it's an int or floating point number
-      if (sym->token.type == Integer)	{
-	*ival = sym->val.i;
+      if (sym->token.type == Integer) {
+        *ival = sym->val.i;
       } else {
-	*dval = sym->val.d;
+        *dval = sym->val.d;
       }
     } else {
       return 0;
@@ -387,12 +384,12 @@ int paramParser::getValue(parserToken *t, int* ival, double* dval) {
   return 1;
 }
 
-int paramParser::parseArithExp(FILE* f) {
+int paramParser::parseArithExp(FILE *f) {
   parserToken t, op;
   int iFirstVal, iSecVal;
   double dFirstVal, dSecVal;
   int retval = 1;
-  
+
   // get the first value
   retval &= getToken(f, &t);
 
@@ -424,12 +421,12 @@ int paramParser::parseArithExp(FILE* f) {
       symList->val.i = iFirstVal * iSecVal;
     } else {
       if (iSecVal == 0) {
-	logError("paramParser::parseArithExp");
-	logPrintf("  division by 0\n");
-	printParsePosition();
-	return 0;
+        logError("paramParser::parseArithExp");
+        logPrintf("  division by 0\n");
+        printParsePosition();
+        return 0;
       } else {
-	symList->val.i = iFirstVal / iSecVal;
+        symList->val.i = iFirstVal / iSecVal;
       }
     }
   } else {
@@ -441,12 +438,12 @@ int paramParser::parseArithExp(FILE* f) {
       symList->val.d = dFirstVal * dSecVal;
     } else {
       if (dSecVal == 0.0) {
-	logError("paramParser::parseArithExp");
-	logPrintf("  division by 0\n");
-	printParsePosition();
-	return 0;
+        logError("paramParser::parseArithExp");
+        logPrintf("  division by 0\n");
+        printParsePosition();
+        return 0;
       } else {
-	symList->val.d = dFirstVal / dSecVal;
+        symList->val.d = dFirstVal / dSecVal;
       }
     }
   }
@@ -467,7 +464,7 @@ int paramParser::parseArithExp(FILE* f) {
   return retval;
 }
 
-int paramParser::parseInt(FILE* f) {
+int paramParser::parseInt(FILE *f) {
   int retval = 1;
   parserToken tok;
 
@@ -492,7 +489,7 @@ int paramParser::parseInt(FILE* f) {
     symList->val.i = atoi(tok.token);
 
     // read the last semi colon
-    retval &= parseSemi(f);      
+    retval &= parseSemi(f);
   } else {
     logError("paramParser::parseInt");
     logPrintf("  Expected a int or (, got %s\n", tok.token);
@@ -503,7 +500,7 @@ int paramParser::parseInt(FILE* f) {
   return retval;
 }
 
-int paramParser::parseFloat(FILE* f) {
+int paramParser::parseFloat(FILE *f) {
   int retval = 1;
   parserToken tok;
 
@@ -525,18 +522,16 @@ int paramParser::parseFloat(FILE* f) {
     // else it is the floating point value
 
   } else if (tok.type == Floating) {
-
     // assign the value in the symbol table
     symList->val.d = atof(tok.token);
     // read the last semi colon
-    retval &= parseSemi(f);      
+    retval &= parseSemi(f);
 
   } else if (tok.type == Integer) {
-
     // assign the value in the symbol table
     symList->val.d = (float)atoi(tok.token);
     // read the last semi colon
-    retval &= parseSemi(f);      
+    retval &= parseSemi(f);
 
   } else {
     logError("paramParser::parseFloat");
@@ -548,7 +543,7 @@ int paramParser::parseFloat(FILE* f) {
   return 1;
 }
 
-int paramParser::parseDouble(FILE* f) {
+int paramParser::parseDouble(FILE *f) {
   int retval = 1;
   parserToken tok;
 
@@ -572,14 +567,14 @@ int paramParser::parseDouble(FILE* f) {
     symList->val.d = atof(tok.token);
 
     // read the last semi colon
-    retval &= parseSemi(f);      
+    retval &= parseSemi(f);
 
   } else if (tok.type == Integer) {
     // assign the value in the symbol table
     symList->val.d = (double)atoi(tok.token);
 
     // read the last semi colon
-    retval &= parseSemi(f);      
+    retval &= parseSemi(f);
 
   } else {
     logError("paramParser::parseDouble");
@@ -591,7 +586,7 @@ int paramParser::parseDouble(FILE* f) {
   return retval;
 }
 
-int paramParser::parseEnum(FILE* f) {
+int paramParser::parseEnum(FILE *f) {
   int i;
   int retval = 1;
   parserToken tok;
@@ -602,7 +597,7 @@ int paramParser::parseEnum(FILE* f) {
   // reassign the token type to be an enum
   symList->token.type = Enum;
   symList->numVals = 0;
-  
+
   // parse the enumeration list
   retval &= parseEnumList(f);
 
@@ -642,7 +637,7 @@ int paramParser::parseEnum(FILE* f) {
   return retval;
 }
 
-int paramParser::parseChar(FILE* f) {  
+int paramParser::parseChar(FILE *f) {
   int retval = 1;
   parserToken tok;
 
@@ -676,7 +671,7 @@ int paramParser::parseChar(FILE* f) {
     // else it is an open bracket signifying an array
     // reassign the token type to be a string
     symList->token.type = String;
-      
+
     // parse the array length (don't do anything, though)
     retval &= parseArrayLen(f);
 
@@ -709,19 +704,19 @@ int paramParser::parseChar(FILE* f) {
   return retval;
 }
 
-int paramParser::parseStatements(FILE* in, parserToken *t) {
+int paramParser::parseStatements(FILE *in, parserToken *t) {
   int retval = 1;
 
   if (t->type == Symbol) {
     if (!strcmp(t->token, "enum")) {
       retval = parseEnum(in);
-    } else if (!strcmp(t->token, "int")) {	
+    } else if (!strcmp(t->token, "int")) {
       retval = parseInt(in);
-    } else if (!strcmp(t->token, "float")) {	
+    } else if (!strcmp(t->token, "float")) {
       retval = parseFloat(in);
-    } else if (!strcmp(t->token, "double")) {	
+    } else if (!strcmp(t->token, "double")) {
       retval = parseDouble(in);
-    } else if (!strcmp(t->token, "char")) {	
+    } else if (!strcmp(t->token, "char")) {
       retval = parseChar(in);
     } else {
       logPrintf("parseFile(): unknown token %s\n", t->token);
@@ -730,8 +725,8 @@ int paramParser::parseStatements(FILE* in, parserToken *t) {
   } else {
     logPrintf("parseFile(): expected token type Symbol, got %s\n", t->token);
     return 0;
-  }	
-  
+  }
+
   return retval;
 }
 
@@ -764,14 +759,14 @@ void paramParser::freeSymbols(void) {
     delete ctx;
   }
 
-  contextName = NULL;  
+  contextName = NULL;
   contextHead = NULL;
   symList = NULL;
   tableList->n = 0;
 }
 
 int paramParser::parseFile(const char *fileName) {
-  FILE* in;
+  FILE *in;
   parserToken tok;
   int retval = 1;
 
@@ -796,7 +791,7 @@ int paramParser::parseFile(const char *fileName) {
   while (1) {
     // parse the common information at the top of the file
     retval &= getToken(in, &tok);
-      
+
     // check if end of file
     if (tok.type == End) {
       fclose(in);
@@ -812,9 +807,9 @@ int paramParser::parseFile(const char *fileName) {
 
       // read the context name
       if (!getToken(in, &tok)) {
-	logPrintf("couldn't read context name\n");
-	retval = 0;
-	break;
+        logPrintf("couldn't read context name\n");
+        retval = 0;
+        break;
       }
 
       // create a new contextHead and copy the context name into it
@@ -828,9 +823,9 @@ int paramParser::parseFile(const char *fileName) {
 
     // parse the statements based on the variable type
     if (!parseStatements(in, &tok)) {
-      logPrintf("error parsing variables in context '%s'\n",
-	     contextHead->token.token[0] ?
-	     contextHead->token.token : "<global>");
+      logPrintf(
+          "error parsing variables in context '%s'\n",
+          contextHead->token.token[0] ? contextHead->token.token : "<global>");
       retval = 0;
     }
   }
@@ -840,11 +835,11 @@ int paramParser::parseFile(const char *fileName) {
     contextHead->next = symList;
   } else {
     // errors reading file; set context, symList to NULL
-    contextName = NULL;  
+    contextName = NULL;
     contextHead = NULL;
     symList = NULL;
   }
-  
+
   if (retval) {
     if (!parseDDGlobals(this)) {
       logError("paramParser::parseFile");
@@ -859,20 +854,22 @@ int paramParser::parseFile(const char *fileName) {
 parserSymbol *paramParser::getSymbol(const char *name, int type) {
   parserSymbol *sym;
 
-  for (sym = symList; 
-       sym && (strcmp(name, sym->token.token) || sym->token.type != type); 
-       sym = sym->next);
+  for (sym = symList;
+       sym && (strcmp(name, sym->token.token) || sym->token.type != type);
+       sym = sym->next)
+    ;
 
   if (!sym && contextHead != globalContext) {
     // also check the global context if we couldn't find the symbol
     // in the current context
-    for (sym = globalContext->next; 
-	 sym && (strcmp(name, sym->token.token) || sym->token.type != type); 
-	 sym = sym->next);
+    for (sym = globalContext->next;
+         sym && (strcmp(name, sym->token.token) || sym->token.type != type);
+         sym = sym->next)
+      ;
   }
   return sym;
 }
-      
+
 int paramParser::getInt(const char *name, int &val, int quiet) {
   parserSymbol *sym = getSymbol(name, Integer);
 
@@ -976,7 +973,7 @@ int paramParser::getTriple(const char *name, triple &val, int quiet) {
 
   return retval;
 }
- 
+
 int paramParser::getQuaternion(const char *name, quaternion &val, int quiet) {
   int retval = 1;
 
@@ -1005,12 +1002,12 @@ int paramParser::setContext(const char *ctxName) {
   for (int i = 0; i < tableList->n; i++) {
     parserSymbol *ctxHead = (parserSymbol *)(tableList->list[i]);
 
-    if ((!ctxName && ctxHead->token.token[0] == 0) || // global context
-	!strncmp(ctxHead->token.token, ctxName, 80)) {
+    if ((!ctxName && ctxHead->token.token[0] == 0) ||  // global context
+        !strncmp(ctxHead->token.token, ctxName, 80)) {
       symList = ctxHead->next;
       if (!symList && ctxName) {
-	logPrintf("warning in paramParser::setContext():\n");
-	logPrintf("  no symbols for context %s\n", ctxName);
+        logPrintf("warning in paramParser::setContext():\n");
+        logPrintf("  no symbols for context %s\n", ctxName);
       }
       return 1;
     }
@@ -1026,12 +1023,12 @@ int paramParser::pushContext(const char *ctxName, int quiet) {
     }
     return 0;
   }
-  
+
   parserContext *newCtx = new parserContext;
   strncpy(newCtx->name, ctxName, 80);
   newCtx->next = contextName;
   contextName = newCtx;
-  
+
   return 1;
 }
 
@@ -1046,17 +1043,17 @@ int paramParser::popContext(void) {
   oldCtx = contextName->next;
   delete contextName;
   contextName = oldCtx;
-  
+
   if (contextName) {
     if (!setContext(contextName->name)) {
-      logPrintf("paramParser::popContext(): bad context '%s'\n", 
-		contextName->name);
+      logPrintf("paramParser::popContext(): bad context '%s'\n",
+                contextName->name);
       logPrintf("  (probably a result of an earlier error; check output)\n");
       return 0;
     }
   } else {
     setContext(NULL);
   }
-  
+
   return 1;
 }

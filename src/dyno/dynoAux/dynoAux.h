@@ -28,15 +28,16 @@
 //######################################################################
 
 class daObsStruct {
-public:
+ public:
   double muS, muD;
   mpoly *mp;
 
   daObsStruct(mpoly *MP, double ms, double md) {
-    mp = MP; muS = ms; muD = md;
+    mp = MP;
+    muS = ms;
+    muD = md;
   }
-}; 
-
+};
 
 //######################################################################
 //
@@ -44,7 +45,7 @@ public:
 //
 //######################################################################
 
-/** Adds obstacles and a dynoContactor to a dynamicSystem.  
+/** Adds obstacles and a dynoContactor to a dynamicSystem.
  * This function reads obstacles from the file given by 'filename',
  * creates a dynoContactor, adds the obstacles to the dynoContactor,
  * and adds the dynoContactor to the specified dynamicSystem.  See
@@ -96,12 +97,9 @@ ptrList *daReadObstacles(const char *filename, int &error);
  * is the elevation (z coordinate) of a point.
  * <p>
  */
-mpoly *daReadElevationMap(FILE *fp,
-			  int nx, int ny, 
-			  double xs, double ys,
-			  double xo = 0, double yo = 0,
-			  float *color = NULL,
-			  int averageNormals = 1);
+mpoly *daReadElevationMap(FILE *fp, int nx, int ny, double xs, double ys,
+                          double xo = 0, double yo = 0, float *color = NULL,
+                          int averageNormals = 1);
 
 /**
  * Looks for a dynoContactor in ds's list of dynoObjects.  If one is found,
