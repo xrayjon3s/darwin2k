@@ -38,8 +38,10 @@
 #define INCptrList_h
 
 #ifdef D2K_INTERNAL
+#include <containers.h>
 #include <synObject.h>
 #else
+#include <darwin2k/containers.h>
 #include <darwin2k/synObject.h>
 #endif
 
@@ -171,119 +173,5 @@ class cptrList {
 
 #define DECLARE_PTR_LIST(name, type) \
   inline type *get##name(ptrList *p, int n) { return (type *)(p->list[n]); }
-
-/// a generic hash table class.
-class ptrHash {
- public:
-  /// number of bins.
-  unsigned int nbins;
-
-  /// bitmask for nbins
-  unsigned int mask;
-
-  /// array of ptrLists for each bin
-  ptrList **bins;
-
-  /// constructor.  Actual size may be greater than desiredSize.
-  ptrHash(unsigned int desiredSize);
-
-  /// destructor.  Deletes any non-null bins, but not their contents.
-  ~ptrHash(void);
-
-  /// computes the actual hash size based on the desired size.
-  void computeHashSize(unsigned int desiredSize);
-
-  /// returns 1 if pointer is present, using the given key
-  int isPresent(const void *ptr, unsigned long key);
-
-  // returns 1 if pointer is already in table, 0 if added, using the given key.
-  int addPtr(void *ptr, unsigned long key);
-
-  /// returns the bin for the given key.
-  inline ptrList *getBin(unsigned long key) const { return bins[key & mask]; }
-
-  /// adds a bin for the given key.
-  ptrList *addBin(unsigned long key, unsigned int size = 10);
-
-  /** returns a hash table for the given key.  WARNING: this assumes you're
-   * doing a multidimensional hash table, in which case each bin has a
-   * single element in the list (a ptrHash). */
-  inline ptrHash *getHash(unsigned long key) {
-    ptrList *p = bins[key & mask];
-    if (!p) return 0L;
-    return (ptrHash *)(p->list[0]);
-  }
-
-  /** adds a ptrHash with desired size of 'size' for the given key.
-   * WARNING: this assumes you're doing a multidimensional hash table,
-   * so each bin has a single element in the list, which is
-   * a ptrHash. */
-  ptrHash *addHash(unsigned long key, int size);
-};
-
-/// container class for use by objHash
-class objHashRec {
- public:
-  /// the synObject acting as a hash key
-  synObject *keyObj;
-
-  /// the data associated with keyObj
-  void *data;
-
-  /// constructor
-  inline objHashRec(void) {
-    keyObj = 0;
-    data = 0;
-  }
-
-  /// constructor
-  inline objHashRec(synObject *Key, void *Data) {
-    keyObj = Key;
-    data = Data;
-  }
-};
-
-/// hash table for associating data with synObjects
-class objHash {
- public:
-  /// hash used for storing objects
-  ptrHash *hash;
-
-  /// constructor
-  objHash(int desiredSize = 100);
-
-  /// destructor
-  ~objHash(void);
-
-  /// computes a key for obj
-  unsigned long computeKey(synObject *obj);
-
-  /// returns the objHashRec (if any) associated with keyObj
-  objHashRec *getRec(synObject *keyObj);
-
-  /// returns 1 if keyObj is in the hash, 0 if not
-  inline int isPresent(synObject *keyObj) { return getRec(keyObj) ? 1 : 0; }
-
-  /** adds 'keyObj' if not present, and sets the data field
-   * to 'data' (even if keyObj was already present).  Returns 1
-   * if keyObj was present, 0 if not */
-  int addObject(synObject *keyObj, void *data = 0);
-
-  /** if keyObj is in the hash, *data is set with the associated data
-   * pointer.  Returns 1 if keyObj was found, 0 if not */
-  inline int getData(synObject *keyObj, void **data) {
-    objHashRec *rec = getRec(keyObj);
-    if (rec) {
-      *data = rec->data;
-      return 1;
-    }
-    return 0;
-  }
-
-  /** if keyObj is in the hash, removes it, puts the associated data
-   * into *objData (if objData is non-NULL), and returns 1.
-   * returns 0 otherwise. */
-  int removeObject(synObject *keyObj, void **objData = 0);
-};
 
 #endif /* INCptrList_h */

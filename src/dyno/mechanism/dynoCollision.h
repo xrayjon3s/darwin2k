@@ -46,6 +46,8 @@
 #ifndef INCdynoCollision_h
 #define INCdynoCollision_h
 
+#include <unordered_map>
+
 #ifdef D2K_INTERNAL
 #include <dyno.h>
 #include <intersect.h>
@@ -422,7 +424,8 @@ class dynoContactor : public dynoComponent {
   ptrList contacts;
 
   /// link-to-contact-list mapping
-  objHash *linkToContact;
+  /// the first contact of each link; the others follow by dynoContact::next
+  std::unordered_map<link *, dynoContact *> linkToContact;
 
   /// the dynoCollisionDetector used for initially detecting contact
   dynoCollisionDetector *cd;

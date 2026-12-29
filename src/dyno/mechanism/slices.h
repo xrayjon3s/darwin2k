@@ -64,6 +64,8 @@
 #include <darwin2k/ptrList.h>
 #endif
 
+#include <vector>
+
 class matrixSlice {
  protected:
   matrixSlice(matrix *M, int C0 = 0) {
@@ -90,7 +92,9 @@ class matrixSlice {
 
   void operator delete(void *obj);
 
-  static ptrHash freeHash;
+  /// unused slices for reuse, by their number of columns, or at 0 for those
+  /// without own memory
+  static std::vector<std::vector<matrixSlice *>> freeSlices;
   static matrixSlice *newMatrixSlice(int n, int c0 = 0);
   static matrixSlice *newMatrixSlice(matrix *m, int c0 = 0);
   static void deleteFreeList(void);

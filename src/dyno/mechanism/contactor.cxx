@@ -20,7 +20,6 @@ dynoContactor::dynoContactor(void) {
   cd->verboseLevel = collisionVerboseLevel;
   checkViolations = 0;
   tol = 5e-3;
-  linkToContact = new objHash(200);
 }
 
 //######################################################################
@@ -38,9 +37,6 @@ dynoContactor::~dynoContactor(void) {
       logPrintf("  breakContact failed for contact %d\n", i);
     }
   }
-
-  delete linkToContact;
-  linkToContact = NULL;
 
   for (i = recs.n - 1; i >= 0; i--) {
     cdRecord *rec = (cdRecord *)(recs(i));
@@ -596,15 +592,11 @@ int dynoContactor::makeContact(dynoContact *dc) {
   contacts.addPtr(dc);
 
   // add this contact to the hash
-  objHashRec *obj = linkToContact->getRec(dc->l);
-
-  if (obj) {
+  const auto inserted = linkToContact.emplace(dc->l, dc);
+  if (!inserted.second) {
     // already other contacts for this link; add it to the linked list
-    dc->next = (dynoContact *)(obj->data);
-    obj->data = dc;
-  } else {
-    // add a new record
-    linkToContact->addObject(dc->l, dc);
+    dc->next = inserted.first->second;
+    inserted.first->second = dc;
   }
 
   return 1;
@@ -636,12 +628,12 @@ int dynoContactor::breakContact(dynoContact *c, int deleteContact) {
   }
 
   // need to remove this contact from the hash
-  objHashRec *obj = linkToContact->getRec(c->l);
+  const auto first = linkToContact.find(c->l);
 
-  if (obj) {
-    // already other contacts for this link; add it to the linked list
-    dynoContact *elem = (dynoContact *)(obj->data);
-    dynoContact **elemPtr = (dynoContact **)(&obj->data);
+  if (first != linkToContact.end()) {
+    // there may be other contacts for this link
+    dynoContact *elem = first->second;
+    dynoContact **elemPtr = &first->second;
 
     if (elem->next) {
       // need to look through the list to find the right one
@@ -653,22 +645,22 @@ int dynoContactor::breakContact(dynoContact *c, int deleteContact) {
         *elemPtr = elem->next;
       } else {
         logError("dynoContactor::breakContact");
-        logPrintf("  [1] couldn't find dynoContact %p in objHash!\n", c);
+        logPrintf("  [1] couldn't find dynoContact %p in linkToContact!\n", c);
         retval = 0;
       }
     } else {
       // elem should be c, and we have to delete the object
       if (elem == c) {
-        linkToContact->removeObject(c->l);
+        linkToContact.erase(first);
       } else {
         logError("dynoContactor::breakContact");
-        logPrintf("  [2] couldn't find dynoContact %p in objHash!\n", c);
+        logPrintf("  [2] couldn't find dynoContact %p in linkToContact!\n", c);
         retval = 0;
       }
     }
   } else {
     logError("dynoContactor::breakContact");
-    logPrintf("  [3] couldn't find dynoContact %p in objHash!\n", c);
+    logPrintf("  [3] couldn't find dynoContact %p in linkToContact!\n", c);
     retval = 0;
   }
 
@@ -691,9 +683,9 @@ int dynoContactor::findExistingContact(dynoContact *dc) {
 
   matches.clear();
 
-  objHashRec *rec = linkToContact->getRec(dc->l);
-  if (!rec) return 2;
-  for (oldc = (dynoContact *)(rec->data); oldc; oldc = oldc->next) {
+  const auto first = linkToContact.find(dc->l);
+  if (first == linkToContact.end()) return 2;
+  for (oldc = first->second; oldc; oldc = oldc->next) {
     if (oldc->active == 0 && oldc->cdr1 == dc->cdr1 && oldc->cdr2 == dc->cdr2) {
       matches.addPtr(oldc);
     }

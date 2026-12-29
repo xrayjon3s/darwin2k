@@ -32,6 +32,10 @@
 #ifndef INCpdb_h
 #define INCpdb_h
 
+#include <map>
+#include <utility>
+#include <vector>
+
 #ifdef D2K_INTERNAL
 #include <ptrList.h>
 #include <configuration.h>
@@ -88,7 +92,9 @@ class populationDB {
   int nmetrics;
 
  public:
-  ptrHash *cfgHash;
+  /// the records for each pair of module key and parameter key
+  std::map<std::pair<unsigned long, unsigned long>, std::vector<cfgRecord *>>
+      cfgHash;
   ptrList *cfgs;
   ptrList *optimalCfgs;
   double *sumAdj;     // weighted by # instances

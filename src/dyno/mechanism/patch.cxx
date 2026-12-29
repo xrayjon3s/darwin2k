@@ -374,8 +374,8 @@ int contactPatch::centroidMerge(contactPatch *other) {
 int contactPatch::finalizeMerges(void) {
   int i, j;
   double minN, maxN, proj;
-  ptrHash linkTris(ilist.n);
-  ptrHash terrainTris(ilist.n);
+  std::unordered_set<iTri *> linkTris;
+  std::unordered_set<iTri *> terrainTris;
 
   n.normalize();
 
@@ -389,7 +389,7 @@ int contactPatch::finalizeMerges(void) {
 
   for (i = 0; i < ilist.n; i++) {
     intersection *is = getIntersection(i);
-    if (!linkTris.addPtr(is->t1, is->t1->id)) {
+    if (linkTris.insert(is->t1).second) {
       // haven't processed this link triangle yet
       if (patchVerboseLevel >= SO_DEBUG) {
         logPrintf("processing link triangle %d\n", is->t1->id);
@@ -416,7 +416,7 @@ int contactPatch::finalizeMerges(void) {
         }
       }
     }
-    if (!terrainTris.addPtr(is->t2, is->t2->id)) {
+    if (terrainTris.insert(is->t2).second) {
       // haven't processed this terrain triangle yet
 #if DEBUG_OUTPUT
       if (patchVerboseLevel >= SO_DEBUG) {
@@ -1062,7 +1062,7 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
     if (patchAverageNormals == 1) {
       double theta = 0;
       int nn = 0;
-      ptrHash triHash(p->ilist.n);
+      std::unordered_set<iTri *> triHash;
 
       // we will average the side-to-side angle of all terrain triangle
       // normals
@@ -1070,7 +1070,7 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
         intersection *is = (intersection *)(p->ilist.list[i]);
         // nt is triangle for terrain (t2), in wheel coords
         iTri *tri = is->t2;
-        if (!triHash.addPtr(tri, tri->id)) {
+        if (triHash.insert(tri).second) {
           // haven't visted this triangle before
           triple nt = is->n2;
           theta += asin(nt(2));
@@ -1087,7 +1087,7 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
       // convert to world coords
       p->n = rot * p->n;
     } else if (patchAverageNormals == 2) {
-      ptrHash triHash(p->ilist.n);
+      std::unordered_set<iTri *> triHash;
       p->n = 0;
 
       // we will average the side-to-side angle of all terrain triangle
@@ -1096,7 +1096,7 @@ ptrList *computeWheelContacts(dynoWheelInfo *winfo,
         intersection *is = (intersection *)(p->ilist.list[i]);
         // nt is triangle for terrain (t2), in wheel coords
         iTri *tri = is->t2;
-        if (!triHash.addPtr(tri, tri->id)) {
+        if (triHash.insert(tri).second) {
           // haven't visted this triangle before
           p->n += is->n2;
         }

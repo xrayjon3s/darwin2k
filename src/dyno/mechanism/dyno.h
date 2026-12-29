@@ -85,6 +85,9 @@
 #ifndef INCmechanism_h
 #define INCmechanism_h
 
+#include <unordered_set>
+#include <vector>
+
 #ifdef D2K_INTERNAL
 #include <synObject.h>
 #include <ptrList.h>
@@ -120,7 +123,6 @@ class part;
 class assembly;
 class link;
 class joint;
-class ptrHash;
 class ownerSegment;
 class mechanism;
 class dynoObject;
@@ -1094,7 +1096,8 @@ class link : public synObject {
   friend class constraintSolver;
   friend class constraint;
 
-  void recursePartGraph(part *p, ownerSegment *ms, ptrHash *v);
+  void recursePartGraph(part *p, ownerSegment *ms,
+                        std::unordered_set<part *> *visited);
   void updateParentTransform(void);
   void setOriginPose(tmatrix &m);
 

@@ -1,4 +1,7 @@
 #include <gtest/gtest.h>
+
+#include <memory>
+#include <containers.h>
 #include <ptrList.h>
 
 #include <vector>
@@ -108,14 +111,45 @@ TEST(CptrListTest, SharesBehaviorOfPtrList) {
   EXPECT_EQ(copy.n, 3);
 }
 
-TEST(PtrHashTest, AddsOncePerKey) {
-  ptrHash hash(10);
-  EXPECT_EQ(hash.nbins, 16u);
-  EXPECT_FALSE(hash.isPresent(values, 3));
-  EXPECT_EQ(hash.addPtr(values, 3), 0);
-  EXPECT_EQ(hash.addPtr(values, 3), 1);
-  EXPECT_TRUE(hash.isPresent(values, 3));
-  EXPECT_FALSE(hash.isPresent(values, 4));
+TEST(ContainersTest, RemovalMovesLastElementIntoHole) {
+  std::vector<int> v = {1, 2, 3, 2, 4};
+  EXPECT_EQ(removeValue(v, 2), 1);
+  EXPECT_EQ(v, (std::vector<int>{1, 4, 3, 2}));
+  EXPECT_EQ(removeValue(v, 5), -1);
+  EXPECT_EQ(removeAt(v, 3), 3);
+  EXPECT_EQ(removeAt(v, 3), -1);
+  EXPECT_EQ(removeAt(v, -1), -1);
+  EXPECT_EQ(v, (std::vector<int>{1, 4, 3}));
+}
+
+TEST(ContainersTest, RemovesMoveOnlyElements) {
+  std::vector<std::unique_ptr<int>> v;
+  for (int i = 0; i < 3; i++) v.push_back(std::make_unique<int>(i));
+  EXPECT_EQ(removeAt(v, 0), 0);
+  EXPECT_EQ(*v[0], 2);
+  EXPECT_EQ(removeAt(v, 1), 1);
+  EXPECT_EQ(isize(v), 1);
+}
+
+TEST(ContainersTest, FindsElements) {
+  const std::vector<int> v = {5, 6, 6};
+  EXPECT_EQ(indexOf(v, 6), 1);
+  EXPECT_EQ(indexOf(v, 7), -1);
+  EXPECT_TRUE(contains(v, 5));
+  EXPECT_FALSE(contains(v, 7));
+}
+
+TEST(ContainersTest, MergeComparesWithPreviousElements) {
+  std::vector<int> v = {1, 2};
+  mergeUnique(v, std::vector<int>{2, 3, 3, 1});
+  EXPECT_EQ(v, (std::vector<int>{1, 2, 3, 3}));
+}
+
+TEST(ContainersTest, RemovesNullPointersInOrder) {
+  int a = 0, b = 0;
+  std::vector<int *> v = {NULL, &a, NULL, NULL, &b};
+  removeNull(v);
+  EXPECT_EQ(v, (std::vector<int *>{&a, &b}));
 }
 
 class Key : public synObject {
@@ -124,25 +158,6 @@ class Key : public synObject {
   DECLARE_PARENT_CLASS(synObject);
 };
 DEFINE_CLASS_ID(Key);
-
-TEST(ObjHashTest, AssociatesDataWithObjects) {
-  Key keys[50];
-  objHash hash(4);
-  for (Key &key : keys) EXPECT_FALSE(hash.addObject(&key, values));
-  EXPECT_TRUE(hash.addObject(&keys[1], values + 1));
-
-  void *data = NULL;
-  EXPECT_TRUE(hash.getData(&keys[1], &data));
-  EXPECT_EQ(data, values + 1);
-  EXPECT_TRUE(hash.getData(&keys[2], &data));
-  EXPECT_EQ(data, values);
-
-  EXPECT_TRUE(hash.removeObject(&keys[1], &data));
-  EXPECT_EQ(data, values + 1);
-  EXPECT_FALSE(hash.isPresent(&keys[1]));
-  EXPECT_FALSE(hash.removeObject(&keys[1]));
-  EXPECT_TRUE(hash.isPresent(&keys[3]));
-}
 
 class DerivedKey : public Key {
  public:

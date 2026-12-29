@@ -43,7 +43,7 @@ static cfgMsgData cfgMsg2;
 static evaluatorReadyMsgData evalReadyMsg;
 static evaluationResult resultMsg;
 
-ptrHash *evalHash = NULL;
+static std::multiset<std::string> evaluatorNames;
 
 int cfgsSent = 0;
 int resultsRecvd = 0;
@@ -53,49 +53,17 @@ int numEvaluators = 0;
 
 static FILE *bombFP = NULL;
 
-unsigned long evalHashFunc(const char *evalName) {
-  const char *c;
-  if (!evalName) return 0;
-  unsigned long key = 0;
-
-  for (c = evalName + 5; *c; c++) {
-    if (*c == '-') continue;
-    unsigned char ch = tolower(*c);
-    unsigned long chKey = 0;
-
-    if (ch >= '0' && ch <= '9') {
-      chKey = ch - '0';
-    } else if (ch >= 'a' && ch <= 'z') {
-      chKey = (ch - 'a') % 10;
-    }
-    key = (key * 10 + chKey);
-  }
-
-  return key;
-}
-
 int updateEvalHash(const char *evalName) {
-  unsigned long key = evalHashFunc(evalName);
-  int i;
-
-  ptrList *p = evalHash->getBin(key);
-  if (!p) {
+  const auto name = evaluatorNames.find(evalName);
+  if (name == evaluatorNames.end()) {
     logWarning("updateEvalHash");
-    logPrintf("  no bin in hash table for evaluator %s\n", evalName);
+    logPrintf("  unknown evaluator %s\n", evalName);
     return 0;
   }
 
-  for (i = 0; i < p->n; i++) {
-    const char *recName = (const char *)(p->list[i]);
-    if (!strcmp(recName, evalName)) {
-      numEvaluators--;
-      delete recName;
-      p->removePtr(i);
-      return 1;
-    }
-  }
-
-  return 0;
+  numEvaluators--;
+  evaluatorNames.erase(name);
+  return 1;
 }
 
 void resetTimer(void) { startSecs = (ulong)getSecs(); }
@@ -126,10 +94,7 @@ void sendCfg(configuration *cfg, char *moduleName) {
 void handleNewConnections(pmObject *obj) {
   while (RTC_IS_OK(
       rtcRecvMessage(NULL, EVAL_STARTUP_MSG_ID, &evalReadyMsg, RTC_NO_WAIT))) {
-    char *evalName = copyString(evalReadyMsg.moduleName);
-    unsigned long key = evalHashFunc(evalName);
-
-    evalHash->addPtr(evalName, key);
+    evaluatorNames.insert(evalReadyMsg.moduleName);
 
     numEvaluators++;
     logPrintf("evaluator %s connected [total %d].\n", evalReadyMsg.moduleName,
@@ -392,8 +357,6 @@ void initComm(void) {
        RTC_NO_QUEUE},
       {EVAL_KILL_MSG_NAME, EVAL_KILL_MSG_FMT, EVAL_KILL_MSG_ID, RTC_NO_QUEUE},
       {PM_CMD_MSG_NAME, PM_CMD_MSG_FMT, PM_CMD_MSG_ID, RTC_QUEUE}};
-
-  evalHash = new ptrHash(200);
 
   logPrintf("Opening communications.\n");
 

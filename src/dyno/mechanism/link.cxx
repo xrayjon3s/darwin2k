@@ -682,11 +682,8 @@ void link::getOriginPose(tmatrix &t) {
   composeTmatrix(t, r, offset);
 }
 
-static inline unsigned long keyFromPart(part *p) {
-  return ((unsigned long)p) >> 2;
-}
-
-void link::recursePartGraph(part *p, ownerSegment *ms, ptrHash *visited) {
+void link::recursePartGraph(part *p, ownerSegment *ms,
+                            std::unordered_set<part *> *visited) {
   if (!ms) {
     ms = new ownerSegment(p->owner);
     msegs->addPtr(ms);
@@ -704,14 +701,14 @@ void link::recursePartGraph(part *p, ownerSegment *ms, ptrHash *visited) {
       // connected to another owner, so record this connection
 
       ms->connectors.addPtr(c);
-      if (p2->l == this && !visited->addPtr(p2, keyFromPart(p2))) {
+      if (p2->l == this && visited->insert(p2).second) {
         // only recurse to other part if it's part of this link and
         // we haven't visited it.
         recursePartGraph(p2, NULL, visited);
       }
     } else if (p2->l != this) {
       ms->connectors.addPtr(c);
-    } else if (!visited->addPtr(p2, keyFromPart(p2))) {
+    } else if (visited->insert(p2).second) {
       // connected to another part w/ same owner & same link, so just recurse
       recursePartGraph(p2, ms, visited);
     }
@@ -724,9 +721,7 @@ void link::recursePartGraph(part *p, ownerSegment *ms, ptrHash *visited) {
 //
 //////////////////////////////////////////////////////////////////////
 void link::groupOwnerSegments(void) {
-  ptrHash visited(7);
-
-  visited.addPtr(getPart(0), keyFromPart(getPart(0)));
+  std::unordered_set<part *> visited = {getPart(0)};
   recursePartGraph(getPart(0), NULL, &visited);
 
   for (int i = 0; i < msegs->n; i++) {

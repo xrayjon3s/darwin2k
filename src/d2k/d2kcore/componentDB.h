@@ -38,6 +38,13 @@
 #ifndef INCcomponentDB_h
 #define INCcomponentDB_h
 
+#include <map>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <utility>
+#include <vector>
+
 #ifdef D2K_INTERNAL
 #include <ptrList.h>
 #else
@@ -52,18 +59,15 @@
 
 //@{
 
-class ptrHash;
 class symbolTableEntry;
 class component;
 class componentList;
 class componentContext;
 class componentDB;
 
-class contextHashEntry {
- public:
-  component *c;
-  ptrHash *hash;
-};
+/// components by class name and component name
+typedef std::map<std::pair<std::string, std::string>, component *>
+    componentTable;
 
 #define COMPONENT_NAME_LEN 32
 #define COMPONENT_STR_LEN 128
@@ -152,7 +156,8 @@ class componentList {
   int refCnt;
   ptrList *components;
   symbolTableEntry *componentRefs;
-  int resolveReferences(const ptrHash *nameToPtr, const componentContext *ctx);
+  int resolveReferences(const componentTable &nameToPtr,
+                        const componentContext *ctx);
   ~componentList(void);
 
  public:
@@ -201,8 +206,10 @@ class componentContext {
   friend class componentList;
 
   ptrList *compLists;
-  ptrHash *dependencies;
-  ptrHash *components;
+  /// the dependencies of each component that are in this context
+  std::unordered_map<const component *, std::unordered_set<const component *>>
+      dependencies;
+  componentTable components;
 
  public:
   /// index into the list of contexts in a componentDB
@@ -217,9 +224,7 @@ class componentContext {
   int copyComponentList(int paramIndex, ptrList *copy) const;
 
   int setComponentLists(const ptrList *lists);
-  int buildDependencyTable(const ptrHash *nameToPtr);
-  int isCompatible(const component *depComponent,
-                   const component *otherComponent) const;
+  int buildDependencyTable(const componentTable &nameToPtr);
   int filterIncompatibilities(ptrList *depComponents,
                               const component *fixedComponent) const;
   const component *getComponent(const char *className, const char *name) const;

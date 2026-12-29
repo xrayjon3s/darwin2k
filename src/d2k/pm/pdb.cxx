@@ -42,7 +42,6 @@
 #include <messages.h>
 
 #define MODULE_HASH_SIZE 512
-#define PARAMETER_HASH_SIZE 64  // note: minimum size
 
 extern int debugID;
 extern int getNextCfgId(void);
@@ -53,7 +52,6 @@ populationDB::populationDB(int Size, int NumMetrics) {
 
   cfgs = new ptrList(maxSize);
   optimalCfgs = new ptrList;
-  cfgHash = new ptrHash(maxSize * 2);
   sumAdj = new double[nmetrics];
   sumInv = new double[nmetrics];
   optSumInv = new double[nmetrics];
@@ -78,7 +76,6 @@ populationDB::~populationDB(void) {
   deleteCfgs();
   delete cfgs;
   delete optimalCfgs;
-  delete cfgHash;
   delete[] sumAdj;
   delete[] sumInv;
   delete[] optSumInv;
@@ -97,22 +94,7 @@ void populationDB::deleteCfgs(void) {
   }
   cfgs->n = 0;
 
-  // clear out hash table, too
-
-  for (i = 0; i < cfgHash->nbins; i++) {
-    ptrHash *paramHash = cfgHash->getHash(i);
-
-    if (paramHash) delete paramHash;
-    /*
-    if (!paramHash) continue;
-
-    for (int j = 0; j < paramHash->nbins; j++) {
-      ptrList *paramList = paramHash->bins[j];
-      if (paramList) delete paramList;
-    }
-    delete paramHash;
-    */
-  }
+  cfgHash.clear();
 }
 
 cfgRecord *populationDB::getCfgRecByID(int id) {
@@ -899,37 +881,16 @@ cfgRecord *populationDB::addToHash(cfgRecord *rec) {
 
   numHashSearches++;
 
-  // first, get the hash table for the module key
-  ptrHash *paramHash = cfgHash->getHash(rec->moduleKey);
-
-  if (paramHash) {
-    ptrList *cfgList = paramHash->getBin(rec->paramKey);
-    if (cfgList) {
-      // there was an entry for the parameter key, so look
-      // at all cfgs in the bin
-
-      for (int i = 0; i < cfgList->n; i++) {
-        numHashIterations++;
-        cfgRecord *tableRec = (cfgRecord *)(cfgList->list[i]);
-        if (*rec->cfg == *tableRec->cfg) {
-          if (weightByInstance) tableRec->instances += rec->instances;
-          return tableRec;
-        }
-      }
+  std::vector<cfgRecord *> &records =
+      cfgHash[std::make_pair(rec->moduleKey, rec->paramKey)];
+  for (cfgRecord *tableRec : records) {
+    numHashIterations++;
+    if (*rec->cfg == *tableRec->cfg) {
+      if (weightByInstance) tableRec->instances += rec->instances;
+      return tableRec;
     }
-    // fell through, so the cfgRecord wasn't found in the param hash
-    // table; add it
-
-    paramHash->addPtr(rec, rec->paramKey);
-  } else {
-    // no hash table for the given module key exists, so create
-    // one and add it.
-    ptrHash *paramHash = cfgHash->addHash(
-        rec->moduleKey,
-        cfgs->n > PARAMETER_HASH_SIZE ? cfgs->n : PARAMETER_HASH_SIZE);
-
-    paramHash->addPtr(rec, rec->paramKey);
   }
+  records.push_back(rec);
 
   return NULL;
 }
@@ -939,26 +900,11 @@ cfgRecord *populationDB::removeFromHash(cfgRecord *rec) {
     computeKeys(rec->cfg, rec->moduleKey, rec->paramKey);
   }
 
-  // first, get the hash table for the module key
-  ptrHash *paramHash = cfgHash->getHash(rec->moduleKey);
-
-  if (paramHash) {
-    ptrList *cfgList = paramHash->getBin(rec->paramKey);
-
-    if (cfgList) {
-      // there was an entry for the parameter key, so look
-      // at all cfgs in the bin
-      for (int i = 0; i < cfgList->n; i++) {
-        cfgRecord *tableRec = (cfgRecord *)(cfgList->list[i]);
-        if (rec == tableRec) {
-          cfgList->removePtr(i);
-          return tableRec;
-        }
-      }
-    }
-  } else {
-    logWarning("populationDB::removeFromHash");
-    logPrintf("  moduleList not found for cfg %d\n", rec->cfg->id);
+  const auto records =
+      cfgHash.find(std::make_pair(rec->moduleKey, rec->paramKey));
+  if (records != cfgHash.end() && removeValue(records->second, rec) >= 0) {
+    if (records->second.empty()) cfgHash.erase(records);
+    return rec;
   }
 
   // fell through, so the cfgRecord wasn't found in the hash table
@@ -970,21 +916,11 @@ cfgRecord *populationDB::removeFromHash(cfgRecord *rec) {
 cfgRecord *populationDB::inHash(cfgRecord *rec) {
   computeKeys(rec->cfg, rec->moduleKey, rec->paramKey);
 
-  // first, get the hash table for the module key
-  ptrHash *paramHash = cfgHash->getHash(rec->moduleKey);
-
-  if (paramHash) {
-    ptrList *cfgList = paramHash->getBin(rec->paramKey);
-    if (cfgList) {
-      // there was an entry for the parameter key, so look
-      // at all cfgs in the bin
-
-      for (int i = 0; i < cfgList->n; i++) {
-        cfgRecord *tableRec = (cfgRecord *)(cfgList->list[i]);
-        if (*rec->cfg == *tableRec->cfg) {
-          return tableRec;
-        }
-      }
+  const auto records =
+      cfgHash.find(std::make_pair(rec->moduleKey, rec->paramKey));
+  if (records != cfgHash.end()) {
+    for (cfgRecord *tableRec : records->second) {
+      if (*rec->cfg == *tableRec->cfg) return tableRec;
     }
   }
 

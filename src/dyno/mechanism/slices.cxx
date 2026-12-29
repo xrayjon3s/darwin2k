@@ -53,24 +53,24 @@
 
 #define SPARSE_DEBUG 0
 
-ptrHash matrixSlice::freeHash(255);
+std::vector<std::vector<matrixSlice *>> matrixSlice::freeSlices;
+
+namespace {
+
+matrixSlice *takeSlice(std::vector<std::vector<matrixSlice *>> &slices, int n) {
+  if (n >= isize(slices) || slices[n].empty()) return NULL;
+  matrixSlice *slice = slices[n].back();
+  slices[n].pop_back();
+  return slice;
+}
+
+}  // namespace
+
 int matrixSlice::maxSlices = 0;
 
 matrixSlice *matrixSlice::newMatrixSlice(int n, int c0) {
-  ptrList *bin = freeHash.getBin(n);
-  matrixSlice *slice = NULL;
+  matrixSlice *slice = takeSlice(freeSlices, n);
 
-  if (bin) {
-    int i;
-    for (i = 0; i < bin->n; i++) {
-      matrixSlice *tempSlice = (matrixSlice *)(bin->list[i]);
-      if (tempSlice->m->ncols() == n) {
-        bin->removePtr(i);
-        slice = tempSlice;
-        break;
-      }
-    }
-  }
   if (slice) {
     slice->next = slice->prev = NULL;
     slice->c0 = c0;
@@ -84,21 +84,7 @@ matrixSlice *matrixSlice::newMatrixSlice(int n, int c0) {
 }
 
 matrixSlice *matrixSlice::newMatrixSlice(matrix *m, int c0) {
-  ptrList *bin = freeHash.getBin(0);
-  matrixSlice *slice = NULL;
-
-  if (bin) {
-    int i;
-    for (i = 0; i < bin->n; i++) {
-      matrixSlice *tempSlice = (matrixSlice *)(bin->list[i]);
-      if (!tempSlice->myMem) {
-        // found a slice w/o its own memory; use it
-        bin->removePtr(i);
-        slice = tempSlice;
-        break;
-      }
-    }
-  }
+  matrixSlice *slice = takeSlice(freeSlices, 0);
 
   if (slice) {
     slice->next = slice->prev = NULL;
@@ -116,44 +102,21 @@ matrixSlice *matrixSlice::newMatrixSlice(matrix *m, int c0) {
 void matrixSlice::operator delete(void *obj) {
   matrixSlice *slice = (matrixSlice *)obj;
 
-  if (slice->myMem) {
-    // add to appropriate bin
-    freeHash.addPtr(slice, slice->m->ncols());
-  } else {
-    // clear matrix pointer and add to bin 0
-    slice->m = NULL;
-    freeHash.addPtr(slice, 0);
-  }
+  // slices without own memory go to bin 0
+  const int bin = slice->myMem ? slice->m->ncols() : 0;
+  if (!slice->myMem) slice->m = NULL;
+  if (bin >= isize(freeSlices)) freeSlices.resize(bin + 1);
+  freeSlices[bin].push_back(slice);
 }
 
 void matrixSlice::deleteFreeList(void) {
-  int i, j;
-
-  for (i = 0; i < freeHash.nbins; i++) {
-    ptrList *freeList = freeHash.getBin(i);
-
-    if (!freeList) continue;
-
-    for (j = 0; j < freeList->n; j++) {
-      matrixSlice *slice = (matrixSlice *)(freeList->list[j]);
-      if (!slice) {
-        logError("matrixSlice::deleteFreeList");
-        logPrintf("  null slice found; memory corruption is likely\n");
-        continue;
-      }
-      if (slice->myMem) {
-        if (slice->m) {
-          delete slice->m;
-          slice->m = 0;
-        } else {
-          logError("matrixSlice::deleteFreeList");
-          logPrintf("  bad slice found; memory corruption is likely\n");
-        }
-      }
+  for (std::vector<matrixSlice *> &slices : freeSlices) {
+    for (matrixSlice *slice : slices) {
+      if (slice->myMem) delete slice->m;
       ::operator delete(slice);
     }
-    freeList->clear();
   }
+  freeSlices.clear();
 
   if (dsVerboseLevel >= SO_INFO) {
     logPrintf("max # of matrixSlices: %d\n", maxSlices);

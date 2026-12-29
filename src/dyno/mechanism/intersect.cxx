@@ -595,21 +595,21 @@ int writeIntersections(FILE *outfile, ptrList *ilist, ptrList *triangles,
     }
   }
   if (triIlist) {
-    ptrHash triHash(100);
+    std::unordered_set<iTri *> triHash;
     for (int j = 0; j < triIlist->n; j++) {
       ptrList *ilist = (ptrList *)(triIlist->list[j]);
       for (int k = 0; k < ilist->n; k++) {
         intersection *is = (intersection *)(ilist->list[k]);
 
-        if (!triHash.addPtr(is->e1->t, is->e1->t->id)) {
+        if (triHash.insert(is->e1->t).second) {
           writeInventorTriangle(outfile, is->e1->t);
         }
         if (is->e2) {
-          if (!triHash.addPtr(is->e2->t, is->e2->t->id)) {
+          if (triHash.insert(is->e2->t).second) {
             writeInventorTriangle(outfile, is->e2->t);
           }
         } else if (is->t) {
-          if (!triHash.addPtr(is->t, is->t->id)) {
+          if (triHash.insert(is->t).second) {
             writeInventorTriangle(outfile, is->t);
           }
         }

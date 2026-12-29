@@ -123,18 +123,8 @@ int endPointFilter::acceptable(configuration *cfg) const {
 // moduleRedundancyFilter stuff
 ////////////////////////////////////////
 
-class modulePair {
- public:
-  int moduleID1, moduleID2;
-  int connectorID1, connectorID2;
-  modulePair *next;
-};
-
-moduleRedundancyFilter::moduleRedundancyFilter(void) { illegalPairs = NULL; }
-
 int moduleRedundancyFilter::readParams(paramParser *ps) {
   int numIllegalPairs = 0;
-  int j;
   char str[80];
   const char *moduleName;
 
@@ -147,11 +137,8 @@ int moduleRedundancyFilter::readParams(paramParser *ps) {
     return 1;
   }
 
-  illegalPairs = new ptrHash(2 * numIllegalPairs);
-
   for (int i = 0; i < numIllegalPairs; i++) {
-    modulePair *p = new modulePair;
-    p->next = NULL;
+    int moduleID1, moduleID2;
 
     //
     // read the first module name
@@ -162,8 +149,8 @@ int moduleRedundancyFilter::readParams(paramParser *ps) {
       logPrintf("  couldn't read moduleName1 for pair %d\n", i);
       return 0;
     }
-    p->moduleID1 = theSynDB.objClassID("module", moduleName);
-    if (p->moduleID1 < 0) {
+    moduleID1 = theSynDB.objClassID("module", moduleName);
+    if (moduleID1 < 0) {
       logError("moduleRedundancyFilter::readParams()");
       logPrintf("  unknown module type %s\n", moduleName);
       return 0;
@@ -178,8 +165,8 @@ int moduleRedundancyFilter::readParams(paramParser *ps) {
       logPrintf("  couldn't read moduleName1 for pair %d\n", i);
       return 0;
     }
-    p->moduleID2 = theSynDB.objClassID("module", moduleName);
-    if (p->moduleID2 < 0) {
+    moduleID2 = theSynDB.objClassID("module", moduleName);
+    if (moduleID2 < 0) {
       logError("moduleRedundancyFilter::readParams()");
       logPrintf("  unknown module type %s\n", moduleName);
       return 0;
@@ -188,62 +175,22 @@ int moduleRedundancyFilter::readParams(paramParser *ps) {
     //
     // read the connector IDs, if any
     //
-    p->connectorID1 = p->connectorID2 = -1;
+    int connectorID1 = -1, connectorID2 = -1;
     sprintf(str, "connectorID1_%d", i);
-    ps->getInt(str, p->connectorID1, 1);
+    ps->getInt(str, connectorID1, 1);
 
     sprintf(str, "connectorID2_%d", i);
-    ps->getInt(str, p->connectorID2, 1);
+    ps->getInt(str, connectorID2, 1);
 
-    if (p->moduleID2 < p->moduleID1) {
+    if (moduleID2 < moduleID1) {
       // need to swap info so that moduleID1 < moduleID2
       // to eliminate duplicate entries
-      int temp = p->moduleID1;
-      p->moduleID1 = p->moduleID2;
-      p->moduleID2 = temp;
-
-      temp = p->connectorID1;
-      p->connectorID1 = p->connectorID2;
-      p->connectorID2 = temp;
+      std::swap(moduleID1, moduleID2);
+      std::swap(connectorID1, connectorID2);
     }
 
-    //
-    // stick the modulePair into the hash
-    //
-    ptrHash *h = illegalPairs->getHash(p->moduleID1);
-    if (!h) {
-      // need to create a hash for moduleID1
-      h = illegalPairs->addHash(p->moduleID1, numIllegalPairs * 2);
-      if (!h) {
-        logError("moduleRedundancyFilter::readParams()");
-        logPrintf("  couldn't add pair to hash table.");
-        return 0;
-      }
-    }
-
-    ptrList *l = h->getBin(p->moduleID2);
-    if (!l) l = h->addBin(p->moduleID2);
-
-    modulePair *p2 = NULL;
-
-    for (j = 0; j < l->n; j++) {
-      // look through the list to see if there's
-      // already an entry for moduleID1 and moduleID2
-      p2 = (modulePair *)(l->list[j]);
-      if (p2->moduleID1 == p->moduleID1 && p2->moduleID2 == p->moduleID2) {
-        // found existing entry; break
-        break;
-      }
-      p2 = NULL;
-    }
-    if (p2) {
-      // found entry
-      p->next = p2;
-      l->list[j] = p;
-    } else {
-      // no entry for moduleID1 and moduleID2, so just add p to l
-      l->addPtr(p);
-    }
+    illegalPairs[std::make_pair(moduleID1, moduleID2)].emplace_back(
+        connectorID1, connectorID2);
   }
   return retval;
 }
@@ -251,37 +198,16 @@ int moduleRedundancyFilter::readParams(paramParser *ps) {
 // NOTE: assumes moduleID1 < moduleID2
 int moduleRedundancyFilter::pairAcceptable(int moduleID1, int connID1,
                                            int moduleID2, int connID2) const {
-  if (!illegalPairs) return 1;
+  const auto pairs = illegalPairs.find(std::make_pair(moduleID1, moduleID2));
+  if (pairs == illegalPairs.end()) return 1;
 
-  // get the hash for moduleID1; if NULL, no illegal pairs for module
-  const ptrHash *h = illegalPairs->getHash(moduleID1);
-  if (!h) return 1;
-
-  ptrList *l = h->getBin(moduleID2);
-  if (!l) return 1;
-
-  // found the list; need to look for it for the linked list with
-  // matching moduleIDs
-  for (int i = 0; i < l->n; i++) {
-    modulePair *p = (modulePair *)(l->list[i]);
-
-    if (p->moduleID1 == moduleID1 && p->moduleID2 == moduleID2) {
-      // found the head of the list for moduleID1 and moduleID2.
-      // don't need to look through l any more after this
-      do {
-        if (p->connectorID1 == -1 &&
-            (p->connectorID2 == -1 || p->connectorID2 == connID2))
-          return 0;
-        if (p->connectorID1 == connID1 &&
-            (p->connectorID2 == -1 || p->connectorID2 == connID2))
-          return 0;
-        p = p->next;
-      } while (p);
-      return 1;
+  // -1 stands for any connector
+  for (const std::pair<int, int> &connectors : pairs->second) {
+    if ((connectors.first == -1 || connectors.first == connID1) &&
+        (connectors.second == -1 || connectors.second == connID2)) {
+      return 0;
     }
   }
-
-  // no list for module1 & module2; ok
 
   return 1;
 }
