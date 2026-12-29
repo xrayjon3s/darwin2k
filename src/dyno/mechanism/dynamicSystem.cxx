@@ -1178,8 +1178,9 @@ int dynamicSystem::checkTimers(double CurrentTime, double &nextTime) {
         retval &= timer->doAction(_currentTime, action);
         if (action == dynoTimer::DELETE) {
           timer->ds = NULL;
-          delete timer;
+          objects.removePtr(timer);
           timers.removePtr(i);
+          delete timer;
           i--;
           continue;
         } else if (action == dynoTimer::PAUSE) {
