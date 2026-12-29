@@ -284,8 +284,8 @@ void sortAttachments(module *m) {
       }
     }
     if (minIndex != -1) {
-      (*m->attachments)[i] = (*m->attachments)[minIndex];
-      (*m->attachments)[minIndex] = att1;
+      m->attachments[i] = m->attachments[minIndex];
+      m->attachments[minIndex] = att1;
     }
   }
 }
@@ -455,7 +455,7 @@ void moduleReplacementOp::apply(std::vector<configuration *> *args,
   protoModule->ref = deadModule->ref;
 
   // randomize new module's parameters
-  for (i = 0; i < isize(*protoModule->params); i++) {
+  for (i = 0; i < isize(protoModule->params); i++) {
     param *p = protoModule->getParam(i);
     if (p->constFlag != VAR) continue;
     if (protoModule->classID() == deadModule->classID()) {
@@ -485,12 +485,12 @@ void moduleReplacementOp::apply(std::vector<configuration *> *args,
     attachment *att = new attachment(*oldAtt);
     if (drand48() < 0.5) att->twist.randomize();
 
-    protoModule->attachments->push_back(att);
+    protoModule->attachments.push_back(att);
   }
   delete deadModule;
   delete[] connectionTable;
   tabcount--;
-  (*cfg->prototypes)[protoModule->ref] = protoModule;
+  cfg->prototypes[protoModule->ref] = protoModule;
   sortAttachments(protoModule);
 
   offspring->push_back(cfg);
@@ -662,8 +662,8 @@ void permutationOp::apply(std::vector<configuration *> *args,
   // switch the positions of the modules in the prototype list,
   // and fix their refs
   //
-  (*cfg->prototypes)[ref1] = m2;
-  (*cfg->prototypes)[ref2] = m1;
+  cfg->prototypes[ref1] = m2;
+  cfg->prototypes[ref2] = m1;
   m1->ref = ref2;
   m2->ref = ref1;
 
@@ -799,14 +799,14 @@ void insertionOp::apply(std::vector<configuration *> *args,
 
   // make room in list of prototypes for new module
   oldChildRef = insertionPt->otherModuleRef;
-  cfg->prototypes->push_back(NULL);
+  cfg->prototypes.push_back(NULL);
   for (i = cfg->numPrototypes() - 1; i > oldChildRef; i--) {
-    (*cfg->prototypes)[i] = (*cfg->prototypes)[i - 1];
+    cfg->prototypes[i] = cfg->prototypes[i - 1];
     cfg->getPrototype(i)->ref = i;
   }
   // insert new module into list of prototypes
   // printf("inserting new module at point %d\n", i);
-  (*cfg->prototypes)[i] = newModule;
+  cfg->prototypes[i] = newModule;
   newModule->ref = i;
 
   // fix up references to modules that got moved
@@ -841,7 +841,7 @@ void insertionOp::apply(std::vector<configuration *> *args,
   childAtt->twist = insertionPt->twist;  // to initialize range,  # bits
   childAtt->twist.randomize();
 
-  newModule->attachments->push_back(childAtt);
+  newModule->attachments.push_back(childAtt);
 
   for (i = 0; i < newModule->numParams(); i++) {
     param *p = newModule->getParam(i);
@@ -951,7 +951,7 @@ void deletionOp::apply(std::vector<configuration *> *args,
 
     for (i = deadRef; i < cfg->numPrototypes() - 1; i++) {
       // move each module after the dead one
-      (*cfg->prototypes)[i] = (*cfg->prototypes)[i + 1];
+      cfg->prototypes[i] = cfg->prototypes[i + 1];
       protoModule = cfg->getPrototype(i);
       protoModule->ref--;
 
@@ -964,7 +964,7 @@ void deletionOp::apply(std::vector<configuration *> *args,
         att->otherModuleRef--;
       }
     }
-    cfg->prototypes->pop_back();
+    cfg->prototypes.pop_back();
     delete deadModule;
   }
 
@@ -990,7 +990,7 @@ configuration *crossoverOp::doCrossover(configuration *cfg, configuration *cfg2,
     module *newProto = (module *)(cfg2->getPrototype(i)->copy());
     newProto->ref = cfg1->numPrototypes();
     newProto->cfg = cfg1;
-    cfg1->prototypes->push_back(newProto);
+    cfg1->prototypes.push_back(newProto);
 
     // fix references in newly added prototypes
     for (j = 0; j < newProto->numAttachments(); j++) {
@@ -1052,7 +1052,7 @@ configuration *crossoverOp::doCrossover(configuration *cfg, configuration *cfg2,
       // printf("removing prototype %d\n", child->ref);
       // fflush(stdout);
       delete child;
-      (*cfg1->prototypes)[i] = NULL;
+      cfg1->prototypes[i] = NULL;
     }
   }
 
@@ -1073,8 +1073,8 @@ configuration *crossoverOp::doCrossover(configuration *cfg, configuration *cfg2,
         // there were some dead prototypes before this one, so move this
         // one up.
         last++;
-        (*cfg1->prototypes)[last] = m;
-        (*cfg1->prototypes)[i] = NULL;
+        cfg1->prototypes[last] = m;
+        cfg1->prototypes[i] = NULL;
         m->ref = last;
         /*
         printf("moving module %d to %d\n", i, last);
@@ -1097,7 +1097,7 @@ configuration *crossoverOp::doCrossover(configuration *cfg, configuration *cfg2,
         last = i;
     }
   }
-  cfg1->prototypes->resize(last + 1);
+  cfg1->prototypes.resize(last + 1);
 
   /*
   printf("last: %d\n", last);
@@ -1180,13 +1180,13 @@ void doParameterCrossover(module *m1, module *m2) {
 void doAttachmentCrossover(module *m1, module *m2) {
   int i, j;
 
-  for (i = 0; i < isize(*m1->attachments); i++) {
+  for (i = 0; i < isize(m1->attachments); i++) {
     attachment *att1 = m1->getAttachment(i);
     param *p1 = &att1->twist;
 
     if (p1->constFlag != VAR) continue;
 
-    for (j = 0; j < isize(*m2->attachments); j++) {
+    for (j = 0; j < isize(m2->attachments); j++) {
       attachment *att2 = m1->getAttachment(j);
       param *p2 = &att2->twist;
 
@@ -1366,8 +1366,8 @@ int findLargestCommonSubgraph(configuration *cfg1, configuration *cfg2,
       if (cfg1->getPrototype(root1)->classID() ==
           cfg2->getPrototype(root2)->classID()) {
         // fill both maps w/ -1 indicating that no relations are established
-        memset(map1, 0xFF, isize(*cfg1->prototypes) * sizeof(int));
-        memset(map2, 0xFF, isize(*cfg2->prototypes) * sizeof(int));
+        memset(map1, 0xFF, isize(cfg1->prototypes) * sizeof(int));
+        memset(map2, 0xFF, isize(cfg2->prototypes) * sizeof(int));
 
         // grow the subgraph, recording the size
         int size = growSubgraph(cfg1, cfg2, root1, root2, map1, map2);
@@ -1450,8 +1450,8 @@ void CPCrossoverOp::apply(std::vector<configuration *> *parents,
   // allocate & set maps to -1
   int *map1 = new int[cfg1->numPrototypes()];
   int *map2 = new int[cfg2->numPrototypes()];
-  memset(map1, 0xFF, isize(*cfg1->prototypes) * sizeof(int));
-  memset(map2, 0xFF, isize(*cfg2->prototypes) * sizeof(int));
+  memset(map1, 0xFF, isize(cfg1->prototypes) * sizeof(int));
+  memset(map2, 0xFF, isize(cfg2->prototypes) * sizeof(int));
 
   // grow the subgraph in each cfg, setting constFlags of attachments
   // to SUBP if the subgraphs should be fixed, and COMMP if we just
@@ -1627,62 +1627,44 @@ void CPCrossoverOp::apply(std::vector<configuration *> *parents,
   delete[] map2;
 }
 
-genModuleDB::genModuleDB(void) {
-  links = new std::vector<module *>;
-  joints = new std::vector<module *>;
-  tools = new std::vector<module *>;
-  bases = new std::vector<module *>;
-  disallowedLinks = new std::vector<module *>;
-  disallowedJoints = new std::vector<module *>;
-  disallowedTools = new std::vector<module *>;
-  disallowedBases = new std::vector<module *>;
-}
+genModuleDB::genModuleDB(void) {}
 
 genModuleDB::~genModuleDB(void) {
   int i;
 
-  for (i = 0; i < isize(*links); i++) {
+  for (i = 0; i < isize(links); i++) {
     delete getLink(i);
   }
-  delete links;
 
-  for (i = 0; i < isize(*joints); i++) {
+  for (i = 0; i < isize(joints); i++) {
     delete getJoint(i);
   }
-  delete joints;
 
-  for (i = 0; i < isize(*bases); i++) {
+  for (i = 0; i < isize(bases); i++) {
     delete getBase(i);
   }
-  delete bases;
 
-  for (i = 0; i < isize(*tools); i++) {
+  for (i = 0; i < isize(tools); i++) {
     delete getTool(i);
   }
-  delete tools;
-
-  delete disallowedLinks;
-  delete disallowedJoints;
-  delete disallowedTools;
-  delete disallowedBases;
 }
 
 void genModuleDB::addModule(module *m) {
   switch (m->type()) {
     case module::LINK:
-      links->push_back(m);
+      links.push_back(m);
       logPrintf("adding link:  ");
       break;
     case module::JOINT:
-      joints->push_back(m);
+      joints.push_back(m);
       logPrintf("adding joint:  ");
       break;
     case module::TOOL:
-      tools->push_back(m);
+      tools.push_back(m);
       logPrintf("adding tool:  ");
       break;
     case module::BASE:
-      bases->push_back(m);
+      bases.push_back(m);
       logPrintf("adding base:  ");
       break;
   }
@@ -1700,20 +1682,20 @@ void genModuleDB::setModuleStatus(module *m, int allowed) {
 
   switch (m->type()) {
     case module::LINK:
-      l = links;
-      d = disallowedLinks;
+      l = &links;
+      d = &disallowedLinks;
       break;
     case module::JOINT:
-      l = joints;
-      d = disallowedJoints;
+      l = &joints;
+      d = &disallowedJoints;
       break;
     case module::TOOL:
-      l = tools;
-      d = disallowedTools;
+      l = &tools;
+      d = &disallowedTools;
       break;
     case module::BASE:
-      l = bases;
-      d = disallowedBases;
+      l = &bases;
+      d = &disallowedBases;
       break;
   }
 
@@ -1730,13 +1712,13 @@ void genModuleDB::setModuleStatus(module *m, int allowed) {
 int genModuleDB::numModules(module::subType t) {
   switch (t) {
     case module::LINK:
-      return isize(*links);
+      return isize(links);
     case module::JOINT:
-      return isize(*joints);
+      return isize(joints);
     case module::BASE:
-      return isize(*bases);
+      return isize(bases);
     case module::TOOL:
-      return isize(*tools);
+      return isize(tools);
   }
   return 0;
 }
@@ -1744,13 +1726,13 @@ int genModuleDB::numModules(module::subType t) {
 module *genModuleDB::getModule(module::subType t, int i) {
   switch (t) {
     case module::LINK:
-      return (*links)[i];
+      return links[i];
     case module::JOINT:
-      return (*joints)[i];
+      return joints[i];
     case module::BASE:
-      return (*bases)[i];
+      return bases[i];
     case module::TOOL:
-      return (*tools)[i];
+      return tools[i];
   }
   return 0;
 }

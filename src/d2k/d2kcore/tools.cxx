@@ -56,13 +56,13 @@ toolModule::toolModule(const toolModule &other) {
   cfg = other.cfg;
   contactParts = NULL;
 
-  for (i = 0; i < isize(*other.params); i++) {
-    params->push_back(new param);
+  for (i = 0; i < isize(other.params); i++) {
+    params.push_back(new param);
     *(getParam(i)) = *(other.getParam(i));
   }
 
-  for (i = 0; i < isize(*other.attachments); i++) {
-    attachments->push_back(new attachment);
+  for (i = 0; i < isize(other.attachments); i++) {
+    attachments.push_back(new attachment);
     *(getAttachment(i)) = *(other.getAttachment(i));
   }
 }

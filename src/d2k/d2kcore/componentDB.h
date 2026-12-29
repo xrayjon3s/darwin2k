@@ -111,7 +111,7 @@ class component : public synObject {
   char name[COMPONENT_NAME_LEN];
 
   /// dependencies on other components
-  std::vector<component *> *dependencies;
+  std::unique_ptr<std::vector<component *>> dependencies;
 
   /// references to the names of components on which this component depends
   symbolTableEntry *dependencyRefs;
@@ -156,7 +156,7 @@ class componentList {
   friend class componentDB;
 
   int refCnt;
-  std::vector<component *> *components;
+  std::unique_ptr<std::vector<component *>> components;
   symbolTableEntry *componentRefs;
   int resolveReferences(const componentTable &nameToPtr,
                         const componentContext *ctx);
@@ -207,7 +207,7 @@ class componentContext {
   friend class componentDB;
   friend class componentList;
 
-  std::vector<componentList *> *compLists;
+  std::unique_ptr<std::vector<componentList *>> compLists;
   /// the dependencies of each component that are in this context
   std::unordered_map<const component *, std::unordered_set<const component *>>
       dependencies;
@@ -236,7 +236,7 @@ class componentContext {
     return (*compLists)[paramIndex];
   }
   const component *getComponent(int paramIndex, int listIndex) const {
-    std::vector<component *> *p = getList(paramIndex)->components;
+    const std::vector<component *> *p = getList(paramIndex)->components.get();
     if (listIndex >= isize(*p)) listIndex = isize(*p) - 1;
     return (*p)[listIndex];
   }
@@ -248,9 +248,9 @@ class componentDB {
   friend class componentContext;
   friend class componentList;
 
-  std::vector<component *> *components;
-  std::vector<componentContext *> *contexts;
-  std::vector<componentList *> *floatingCompLists;
+  std::vector<component *> components;
+  std::vector<componentContext *> contexts;
+  std::vector<componentList *> floatingCompLists;
 
  public:
   /// constructor
@@ -262,22 +262,22 @@ class componentDB {
   int buildTables(void);
 
   void addContext(componentContext *ctx) {
-    ctx->index = isize(*contexts);
-    contexts->push_back(ctx);
+    ctx->index = isize(contexts);
+    contexts.push_back(ctx);
   }
 
-  void addComponent(component *c) { components->push_back(c); }
+  void addComponent(component *c) { components.push_back(c); }
 
   void addComponentList(componentList *l) {
-    floatingCompLists->push_back(l);
+    floatingCompLists.push_back(l);
     l->ref();
   }
 
   /// returns the i'th component
-  const component *getComponent(int i) const { return (*components)[i]; }
+  const component *getComponent(int i) const { return components[i]; }
 
   /// returns the i'th component context
-  const componentContext *getContext(int i) const { return (*contexts)[i]; }
+  const componentContext *getContext(int i) const { return contexts[i]; }
 
   /** returns the component context with the specified name, or NULL
    * if the specified context was not found */
@@ -287,10 +287,10 @@ class componentDB {
   componentList *getComponentListByName(const char *name) const;
 
   /// returns the number of component contexts
-  int numContexts(void) const { return isize(*contexts); }
+  int numContexts(void) const { return isize(contexts); }
 
   /// returns the number of components
-  int numComponents(void) const { return isize(*components); }
+  int numComponents(void) const { return isize(components); }
 };
 
 /** allocates a component of the indicated class (supplied in 'name')

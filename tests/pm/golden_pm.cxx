@@ -50,7 +50,7 @@ int main(int argc, char **argv) {
     for (int j = 0; j < cfg->numPrototypes(); j++) {
       module *m = (module *)cfg->getPrototype(j)->copy();
       for (int k = 0; k < m->numAttachments(); k++) delete m->getAttachment(k);
-      m->attachments->clear();
+      m->attachments.clear();
       theModuleDB.addModule(m);
     }
   }
@@ -111,7 +111,7 @@ int main(int argc, char **argv) {
     if (population.numCfgs() > 50) population.decimate(40);
     if (i % 50 == 49) {
       fprintf(out, "step %d size %d optimal %d\n", i, population.numCfgs(),
-              isize(*population.optimalCfgs));
+              isize(population.optimalCfgs));
       for (int j = 0; j < population.numCfgs(); j++) {
         cfgRecord *rec = population.getCfgRec(j);
         fprintf(out, "cfg %d optimal %d fitness %.10g %.10g key %lu\n",

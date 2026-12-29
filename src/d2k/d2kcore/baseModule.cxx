@@ -46,7 +46,6 @@ baseModule::baseModule(void) {
   cost = 1;
   baseType = FIXED_BASE;
   _useFullMotion = 0;
-  cmdList = new std::vector<double *>;
 
   numSupportPts = 0;
   supportPts = NULL;
@@ -70,18 +69,16 @@ baseModule::baseModule(const baseModule &other) {
   _useFullMotion = other._useFullMotion;
 
   // params has already been allocated by module::module()
-  for (i = 0; i < isize(*other.params); i++) {
-    params->push_back(new param);
+  for (i = 0; i < isize(other.params); i++) {
+    params.push_back(new param);
     *(getParam(i)) = *(other.getParam(i));
   }
 
   // attachments has already been allocated by module::module()
-  for (i = 0; i < isize(*other.attachments); i++) {
-    attachments->push_back(new attachment);
+  for (i = 0; i < isize(other.attachments); i++) {
+    attachments.push_back(new attachment);
     *(getAttachment(i)) = *(other.getAttachment(i));
   }
-
-  cmdList = new std::vector<double *>;
 
   J = 0;
   cost = other.cost;
@@ -99,10 +96,9 @@ baseModule::baseModule(const baseModule &other) {
 baseModule::~baseModule(void) {
   if (J) delete J;
 
-  for (int i = 0; i < isize(*cmdList); i++) {
-    delete[](*cmdList)[i];
+  for (int i = 0; i < isize(cmdList); i++) {
+    delete[] cmdList[i];
   }
-  delete cmdList;
 
   if (supportPts) delete[] supportPts;
   if (controlPts) delete[] controlPts;
@@ -135,7 +131,7 @@ int baseModule::computeCommands(void) {
 }
 
 void baseModule::getCommand(int i, double *cmd) {
-  bcopy((*cmdList)[i], cmd, numDOF() * sizeof(double));
+  bcopy(cmdList[i], cmd, numDOF() * sizeof(double));
 }
 
 // returns current number of degrees of freedom.  This varies depending on
@@ -340,7 +336,7 @@ int baseModule::executeCommand(int i) {
   double newState[6];
 
   retval = getKinematicState(oldState);
-  if (retval) retval &= integrateCommand((*cmdList)[i], oldState, newState);
+  if (retval) retval &= integrateCommand(cmdList[i], oldState, newState);
   if (retval) retval &= setKinematicState(newState);
 
   return retval;

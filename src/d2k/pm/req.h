@@ -65,7 +65,7 @@ class requirement {
 class requirementGroup {
  public:
   int priority;
-  std::vector<requirement *> *requirements;
+  std::vector<requirement *> requirements;
   int satisfied;
   int maxMetric;
 
@@ -77,14 +77,14 @@ class requirementGroup {
   void reset(void);
   void print(void);
 
-  requirement *getReq(int i) { return (*requirements)[i]; }
+  requirement *getReq(int i) { return requirements[i]; }
 };
 
 class metricSelector {
  public:
   int currentIndex;
-  std::vector<requirementGroup *> *groups;
-  std::vector<requirement *> *requirements;
+  std::vector<requirementGroup *> groups;
+  std::vector<requirement *> requirements;
   requirementGroup *currentGroup;
 
   metricSelector(metricSpecifierList *spec);
@@ -97,9 +97,9 @@ class metricSelector {
   int moveToNext(void);
   int satisfied(void) { return currentGroup->satisfied; }
 
-  requirement *getReq(int i) { return (*requirements)[i]; }
-  requirementGroup *getGroup(int i) { return (*groups)[i]; }
-  int onFinalGroup(void) { return (currentIndex == isize(*groups) - 1); }
+  requirement *getReq(int i) { return requirements[i]; }
+  requirementGroup *getGroup(int i) { return groups[i]; }
+  int onFinalGroup(void) { return (currentIndex == isize(groups) - 1); }
 
   void readActiveMetrics(char active[]);  // active is MAX_METRICS long
 };

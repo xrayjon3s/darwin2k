@@ -67,9 +67,7 @@ cdObject::cdObject(const char *Name) {
   index = -1;
   processed = 0;
   m = new RAPID_model;
-  ignoreList = NULL;
   name = Name;
-  iTris = NULL;
   userData = NULL;
 }
 
@@ -84,8 +82,7 @@ void cdObject::cleanup(void) {
   delete m;
   m = NULL;
   if (ignoreList) {
-    delete ignoreList;
-    ignoreList = NULL;
+    ignoreList.reset();
   }
   deleteITris();
 }
@@ -95,8 +92,7 @@ void cdObject::deleteITris(void) {
   for (int i = 0; i < isize(*iTris); i++) {
     delete (*iTris)[i];
   }
-  delete iTris;
-  iTris = 0;
+  iTris.reset();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -212,16 +208,16 @@ void cdObject::processLinkGeometry(link *l, std::vector<part *> *whichParts,
 
   if (l->bpolyList) {
     // link has low-detail polys
-    p = l->bpolyList;
+    p = l->bpolyList.get();
     useLowDetail = 1;
   } else {
-    p = l->mpolyList;
+    p = &l->mpolyList;
     useLowDetail = 0;
   }
 
   if (iTris) deleteITris();
   if (createITris) {
-    if (!iTris) iTris = new std::vector<iTri *>;
+    if (!iTris) iTris = std::make_unique<std::vector<iTri *>>();
   }
 
   if (whichParts) {
@@ -232,20 +228,20 @@ void cdObject::processLinkGeometry(link *l, std::vector<part *> *whichParts,
       p = NULL;
 
       if (useLowDetail)
-        p = pt->bpolyList;
+        p = pt->bpolyList.get();
       else
-        p = pt->mpolyList;
+        p = pt->mpolyList.get();
       if (!p) continue;
 
       for (j = 0; j < isize(*p); j++) {
         mpoly *mp = (*p)[j];
-        processMPolyGeometry(m, mp, iTris, this);
+        processMPolyGeometry(m, mp, iTris.get(), this);
       }
     }
   } else {
     for (i = 0; i < isize(*p); i++) {
       mpoly *mp = (*p)[i];
-      processMPolyGeometry(m, mp, iTris, this);
+      processMPolyGeometry(m, mp, iTris.get(), this);
     }
   }
 }
@@ -268,11 +264,11 @@ void cdPolyhedronObstacle::setObstacle(mpoly *mp, int createITris) {
   p = mp;
   if (iTris) deleteITris();
   if (createITris) {
-    if (!iTris) iTris = new std::vector<iTri *>;
+    if (!iTris) iTris = std::make_unique<std::vector<iTri *>>();
   }
 
   m->BeginModel();
-  processMPolyGeometry(m, p, iTris, this);
+  processMPolyGeometry(m, p, iTris.get(), this);
   m->EndModel();
 }
 
@@ -330,17 +326,14 @@ void cdBody::getPose(matrix3 &m, triple &t) {
 //////////////////////////////////////////////////////////////////////
 
 dynoCollisionDetector::dynoCollisionDetector(void) {
-  objects = new std::vector<cdObject *>;
-  obstacles = new std::vector<cdObject *>;
-  links = NULL;
+  objects = std::make_unique<std::vector<cdObject *>>();
+  obstacles = std::make_unique<std::vector<cdObject *>>();
   checkSelfCollisions = DYNO_CD_IGNORE_JOINTS;
   createITris = 1;
   checkMultiLink = 0;
   pairsDirty = 0;
   countContactCollisions = 0;
 
-  checkPairs = NULL;
-  contactPairs = NULL;
   numCollisions = 0;
 }
 
@@ -350,8 +343,6 @@ dynoCollisionDetector::~dynoCollisionDetector(void) {
   for (int i = 0; i < isize(*obstacles); i++) {
     delete (*obstacles)[i];
   }
-  delete obstacles;
-  delete objects;
 }
 
 void dynoCollisionDetector::freeIntersectionList(
@@ -366,7 +357,7 @@ void dynoCollisionDetector::freeIntersectionList(
 cdBody *dynoCollisionDetector::addLinkModel(link *l, int flags,
                                             std::vector<part *> *whichParts,
                                             void *userData) {
-  if (!links) links = new std::vector<cdObject *>;
+  if (!links) links = std::make_unique<std::vector<cdObject *>>();
 
   cdBody *b;
 
@@ -395,9 +386,9 @@ int dynoCollisionDetector::cleanup(void) {
       if (verboseLevel && b->name) delete[] b->name;
       delete b;
     }
-    delete links;
+    links.reset();
   }
-  links = NULL;
+  links.reset();
 
   // just clear the object list; we've deleted the cdBodies and we still
   // have the list of obstacles for next time.
@@ -532,8 +523,8 @@ int dynoCollisionDetector::createPairs(void) {
   if (checkPairs || contactPairs) {
     updating = 1;
   } else {
-    if (!checkPairs) checkPairs = new std::vector<cdPair *>;
-    if (!contactPairs) contactPairs = new std::vector<cdPair *>;
+    if (!checkPairs) checkPairs = std::make_unique<std::vector<cdPair *>>();
+    if (!contactPairs) contactPairs = std::make_unique<std::vector<cdPair *>>();
   }
 
   for (i = 0; i < isize(*objects); i++) {
@@ -591,8 +582,8 @@ int dynoCollisionDetector::createLinkObstaclePairs(void) {
   if (checkPairs || contactPairs) {
     updating = 1;
   } else {
-    contactPairs = new std::vector<cdPair *>;
-    checkPairs = new std::vector<cdPair *>;
+    contactPairs = std::make_unique<std::vector<cdPair *>>();
+    checkPairs = std::make_unique<std::vector<cdPair *>>();
   }
 
   for (int i = 0; i < isize(*links); i++) {
@@ -653,10 +644,10 @@ int dynoCollisionDetector::clearPairs(void) {
     }
   }
 
-  delete contactPairs;
-  delete checkPairs;
-  contactPairs = NULL;
-  checkPairs = NULL;
+  contactPairs.reset();
+  checkPairs.reset();
+  contactPairs.reset();
+  checkPairs.reset();
 
   return 1;
 }

@@ -59,7 +59,7 @@ class synDisplay : public synObject {
   const char *baseFileName;
   enum axesDisplayType showAxes;
   const char *name;
-  std::vector<objDisplay *> *objDisplays;
+  std::vector<objDisplay *> objDisplays;
   int objDisplaysDirty;
   int verboseLevel;
   int displayPoints;
@@ -100,7 +100,7 @@ class synDisplay : public synObject {
   virtual void viewAll(void) = 0;
 
   // convenience functions
-  inline objDisplay *getObjDisplay(int i) { return (*objDisplays)[i]; }
+  inline objDisplay *getObjDisplay(int i) { return objDisplays[i]; }
   inline objDisplay *getObjDisplay(void *object);
 
   inline configuration *getCfg(int i) { return cfgs[i]; }
@@ -137,7 +137,7 @@ class objDisplay : public synObject {
 };
 
 inline objDisplay *synDisplay::getObjDisplay(void *object) {
-  for (int i = 0; i < isize(*objDisplays); i++) {
+  for (int i = 0; i < isize(objDisplays); i++) {
     if (getObjDisplay(i)->o == object) return getObjDisplay(i);
   }
   return NULL;

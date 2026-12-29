@@ -56,7 +56,7 @@ int cfgFilter::readParams(paramParser *p) {
 int countDOFs(const module *m) {
   int cnt = 0;
 
-  for (int i = 0; i < isize(*m->attachments); i++) {
+  for (int i = 0; i < isize(m->attachments); i++) {
     const module *child =
         m->cfg->getPrototype(m->getAttachment(i)->otherModuleRef);
     cnt += countDOFs(child);
@@ -97,7 +97,7 @@ int dofFilter::readParams(paramParser *p) {
 int countEndpoints(const module *m) {
   int cnt = 0;
 
-  for (int i = 0; i < isize(*m->attachments); i++) {
+  for (int i = 0; i < isize(m->attachments); i++) {
     const module *child =
         m->cfg->getPrototype(m->getAttachment(i)->otherModuleRef);
     cnt += countEndpoints(child);

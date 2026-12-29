@@ -203,7 +203,7 @@ class constraint : public dynoObject {
   }
 
   /// other mechanisms, if any (NULL if not)
-  std::vector<mechanism *> *otherMechs;
+  std::unique_ptr<std::vector<mechanism *>> otherMechs;
 
   /// list of links on which the constraint acts
   std::vector<link *> links;

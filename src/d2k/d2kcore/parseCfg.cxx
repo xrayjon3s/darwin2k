@@ -392,10 +392,10 @@ module *parseModuleString(char **string, const componentDB *compDB) {
       param *p = parseParameterString(string);
       if (!p) {
         logError("parseModuleString");
-        logPrintf("  couldn't read parameter %d.\n", isize(*m->params));
+        logPrintf("  couldn't read parameter %d.\n", isize(m->params));
         return NULL;
       }
-      m->params->push_back(p);
+      m->params.push_back(p);
       if (readingFromFile && !*string) {
         if (fgets(buf, 1000, theFP)) {
           lineNum++;
@@ -410,12 +410,12 @@ module *parseModuleString(char **string, const componentDB *compDB) {
       }
     }
     // there should be exactly the right number of params
-    if (isize(*m->params) != m->numParams()) {
+    if (isize(m->params) != m->numParams()) {
       logError("parseModuleString");
       logPrintf(
           "  Wrong number of params for module %s (%d should be %d)\n"
           "  at line %d\n",
-          m->className(), isize(*m->params), m->numParams(), lineNum);
+          m->className(), isize(m->params), m->numParams(), lineNum);
       errorFlag++;
       return NULL;
     }
@@ -451,10 +451,10 @@ module *parseModuleString(char **string, const componentDB *compDB) {
       attachment *att = parseAttachmentString(string);
       if (!att) {
         logError("parseModuleString");
-        logPrintf("  couldn't read attachment %d\n", isize(*m->attachments));
+        logPrintf("  couldn't read attachment %d\n", isize(m->attachments));
         return NULL;
       }
-      m->attachments->push_back(att);
+      m->attachments.push_back(att);
       if (readingFromFile && !*string) {
         if (fgets(buf, 1000, theFP)) {
           lineNum++;
@@ -502,13 +502,13 @@ configuration *parseConfigurationStrings(char **strings,
     if (!proto) {
       logError("parseConfigurationString");
       logPrintf("  parseModuleString() failed reading module %d.\n",
-                isize(*cfg->prototypes));
+                isize(cfg->prototypes));
       delete cfg;
       return 0;
     }
     proto->cfg = cfg;
-    cfg->prototypes->push_back(proto);
-    proto->ref = isize(*cfg->prototypes) - 1;
+    cfg->prototypes.push_back(proto);
+    proto->ref = isize(cfg->prototypes) - 1;
 
     // fix up module's attachments' refs
     for (int j = 0; j < proto->numAttachments(); j++) {
@@ -542,8 +542,8 @@ configuration *parseConfigurationString(char *buf, const componentDB *compDB,
       return 0;
     }
     proto->cfg = cfg;
-    cfg->prototypes->push_back(proto);
-    proto->ref = isize(*cfg->prototypes) - 1;
+    cfg->prototypes.push_back(proto);
+    proto->ref = isize(cfg->prototypes) - 1;
 
     // fix up module's attachments' refs
     for (int j = 0; j < proto->numAttachments(); j++) {
@@ -557,7 +557,7 @@ configuration *parseConfigurationString(char *buf, const componentDB *compDB,
     return NULL;
   }
   if (numTaskParams > 0) {
-    cfg->taskParams = new std::vector<param *>;
+    cfg->taskParams = std::make_unique<std::vector<param *>>();
   }
 
   string += 2;  // eat closing paren, newline
@@ -577,10 +577,10 @@ configuration *parseConfigurationString(char *buf, const componentDB *compDB,
   return cfg;
 }
 
-std::vector<param *> *readParameterList(FILE *fp, int np) {
+std::unique_ptr<std::vector<param *>> readParameterList(FILE *fp, int np) {
   int i, j;
   char *s;
-  std::vector<param *> *l = NULL;
+  std::unique_ptr<std::vector<param *>> l;
 
   readingFromFile = 1;
   theFP = fp;
@@ -591,7 +591,7 @@ std::vector<param *> *readParameterList(FILE *fp, int np) {
 
     param *p = parseParameterString(&s);
     if (p) {
-      if (!l) l = new std::vector<param *>;
+      if (!l) l = std::make_unique<std::vector<param *>>();
       l->push_back(p);
     } else {
       logError("readParameterList(FILE, int)");
@@ -608,7 +608,6 @@ std::vector<param *> *readParameterList(FILE *fp, int np) {
       for (j = 0; j < isize(*l); j++) {
         delete (*l)[j];
       }
-      delete l;
     }
     return NULL;
   }
@@ -616,9 +615,10 @@ std::vector<param *> *readParameterList(FILE *fp, int np) {
   return l;
 }
 
-std::vector<param *> *readParameterList(char **strings, int np) {
+std::unique_ptr<std::vector<param *>> readParameterList(char **strings,
+                                                        int np) {
   int i, j;
-  std::vector<param *> *l = NULL;
+  std::unique_ptr<std::vector<param *>> l;
 
   readingFromFile = 0;
 
@@ -628,7 +628,7 @@ std::vector<param *> *readParameterList(char **strings, int np) {
     param *p = parseParameterString(&(strings[i]));
     lineNum++;
     if (p) {
-      if (!l) l = new std::vector<param *>;
+      if (!l) l = std::make_unique<std::vector<param *>>();
       l->push_back(p);
     } else {
       logError("readParameterList(char **, int)");
@@ -645,7 +645,6 @@ std::vector<param *> *readParameterList(char **strings, int np) {
       for (j = 0; j < isize(*l); j++) {
         delete (*l)[j];
       }
-      delete l;
     }
     return NULL;
   }
@@ -713,13 +712,13 @@ configuration *readConfigurationFile(FILE *fp, const componentDB *compDB) {
     if (!proto) {
       logError("readConfigurationFile");
       logPrintf("  parseModuleString() failed for module %d.\n",
-                isize(*cfg->prototypes));
+                isize(cfg->prototypes));
       return NULL;
     }
 
     proto->cfg = cfg;
-    cfg->prototypes->push_back(proto);
-    proto->ref = isize(*cfg->prototypes) - 1;
+    cfg->prototypes.push_back(proto);
+    proto->ref = isize(cfg->prototypes) - 1;
 
     // fix up module's attachments' refs
     for (int j = 0; j < proto->numAttachments(); j++) {
@@ -771,15 +770,15 @@ void writeModule(module *m, FILE *fp) {
     fprintf(fp, "(%s (", m->className());
   }
 
-  for (i = 0; i < isize(*m->params); i++) {
+  for (i = 0; i < isize(m->params); i++) {
     writeParameter(m->getParam(i), fp);
-    if (i < isize(*m->params) - 1) fprintf(fp, "\n");
+    if (i < isize(m->params) - 1) fprintf(fp, "\n");
   }
 
   fprintf(fp, ")\n (");
-  for (i = 0; i < isize(*m->attachments); i++) {
+  for (i = 0; i < isize(m->attachments); i++) {
     writeAttachment(m->getAttachment(i), fp);
-    if (i < isize(*m->attachments) - 1) fprintf(fp, "\n");
+    if (i < isize(m->attachments) - 1) fprintf(fp, "\n");
   }
   fprintf(fp, "))");
 }
@@ -865,9 +864,9 @@ void storeModule(module *m, char **str) {
     *str += strlen(*str);
   }
 
-  for (i = 0; i < isize(*m->params); i++) {
+  for (i = 0; i < isize(m->params); i++) {
     storeParameter(m->getParam(i), str);
-    if (i < isize(*m->params) - 1) {
+    if (i < isize(m->params) - 1) {
       sprintf(*str, " ");
       *str += strlen(*str);
     }
@@ -875,9 +874,9 @@ void storeModule(module *m, char **str) {
 
   sprintf(*str, ") (");
   *str += strlen(*str);
-  for (i = 0; i < isize(*m->attachments); i++) {
+  for (i = 0; i < isize(m->attachments); i++) {
     storeAttachment(m->getAttachment(i), str);
-    if (i < isize(*m->attachments) - 1) {
+    if (i < isize(m->attachments) - 1) {
       sprintf(*str, " ");
       *str += strlen(*str);
     }

@@ -634,9 +634,9 @@ int readPopulation(pmObject *obj) {
     logPrintf("read %d cfgs from file %s\n", isize(*obj->initialPopulation),
               popFilename);
   } else {
-    logPrintf("read %d cfgs from file %s\n", isize(*obj->pdb->cfgs),
+    logPrintf("read %d cfgs from file %s\n", isize(obj->pdb->cfgs),
               popFilename);
-    if (isize(*obj->pdb->cfgs) > obj->params.popSize) {
+    if (isize(obj->pdb->cfgs) > obj->params.popSize) {
       logPrintf("decimating to %d cfgs.\n", obj->params.popSize);
       obj->pdb->decimate(obj->params.popSize);
       if (obj->params.saveAfterDecimation) {
@@ -729,7 +729,7 @@ pmObject *readFiles(char *pfilename, char *overrideOutputDir,
   obj->pdb = new populationDB(obj->params.initPopSize, obj->params.numMetrics);
   parser.getInt("preventDuplicates", obj->pdb->preventDuplicates, 1);
 
-  obj->initialPopulation = new std::vector<configuration *>;
+  obj->initialPopulation = std::make_unique<std::vector<configuration *>>();
 
   // read componentDB - note: must be done before any cfgs or modules are read
   temp = 0;
@@ -758,7 +758,7 @@ pmObject *readFiles(char *pfilename, char *overrideOutputDir,
 
   if (!obj->params.readPopulation) {
     // need to read embryos;
-    if (!readEmbryos(temp, obj->embryos, obj->compDB,
+    if (!readEmbryos(temp, &obj->embryos, obj->compDB,
                      obj->params.numTaskParams))
       return NULL;
   } else

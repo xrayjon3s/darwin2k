@@ -22,7 +22,7 @@ class GeneticTest : public D2kTest {
         module *m = (module *)cfg->getPrototype(i)->copy();
         for (int j = 0; j < m->numAttachments(); j++)
           delete m->getAttachment(j);
-        m->attachments->clear();
+        m->attachments.clear();
         theModuleDB.addModule(m);
       }
     }

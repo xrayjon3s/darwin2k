@@ -126,18 +126,18 @@ void readCfgs(char *fname, std::vector<configuration *> *cfgs,
 serialChain *getChainSelection(configuration *cfg) {
   int i;
 
-  printf("Which chain (0-%d)? ", isize(*cfg->chains) - 1);
+  printf("Which chain (0-%d)? ", isize(cfg->chains) - 1);
   scanf("%d", &i);
-  if (i < 0 || i >= isize(*cfg->chains)) return NULL;
+  if (i < 0 || i >= isize(cfg->chains)) return NULL;
   return cfg->getChain(i);
 }
 
 joint *getJointSelection(serialChain *c) {
   int i;
 
-  printf("Which joint (0-%d)? ", isize(*c->joints) - 1);
+  printf("Which joint (0-%d)? ", isize(c->joints) - 1);
   scanf("%d", &i);
-  if (i < 0 || i >= isize(*c->joints)) return NULL;
+  if (i < 0 || i >= isize(c->joints)) return NULL;
   return c->getJoint(i);
 }
 

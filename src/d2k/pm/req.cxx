@@ -128,7 +128,6 @@ void requirement::print(void) {
 requirementGroup::requirementGroup(int Priority) {
   priority = Priority;
 
-  requirements = new std::vector<requirement *>;
   satisfied = 0;
   maxMetric = -1;
 }
@@ -136,13 +135,12 @@ requirementGroup::requirementGroup(int Priority) {
 requirementGroup::~requirementGroup(void) {
   // NOTE: does not delete individual requirements, since they
   // may be shared between groups
-  delete requirements;
 }
 
 int requirementGroup::acceptable(cfgRecord *cfg) {
   int retval = 1;
 
-  for (int i = 0; i < isize(*requirements); i++) {
+  for (int i = 0; i < isize(requirements); i++) {
     if (!getReq(i)->acceptable(cfg)) retval = 0;
   }
 
@@ -164,21 +162,21 @@ int requirementGroup::chooseMetric(void) {
   double sum = 0;
   int i;
 
-  for (i = 0; i < isize(*requirements); i++) {
+  for (i = 0; i < isize(requirements); i++) {
     sum += getReq(i)->weight();
   }
 
   sum *= drand48();
-  for (i = 0; i < isize(*requirements); i++) {
+  for (i = 0; i < isize(requirements); i++) {
     sum -= getReq(i)->weight();
     if (sum < 0) return getReq(i)->whichMetric;
   }
 
-  return getReq(isize(*requirements) - 1)->whichMetric;
+  return getReq(isize(requirements) - 1)->whichMetric;
 }
 
 void requirementGroup::reset(void) {
-  for (int i = 0; i < isize(*requirements); i++) {
+  for (int i = 0; i < isize(requirements); i++) {
     getReq(i)->reset();
   }
   satisfied = 0;
@@ -187,7 +185,7 @@ void requirementGroup::reset(void) {
 void requirementGroup::print(void) {
   logPrintf("Requirement: priority = %d\n", priority);
   logPrintf("             satisfied = %d\n", satisfied);
-  for (int i = 0; i < isize(*requirements); i++) {
+  for (int i = 0; i < isize(requirements); i++) {
     getReq(i)->print();
   }
   logPrintf("\n");
@@ -200,8 +198,6 @@ metricSelector::metricSelector(metricSpecifierList *spec) {
   // int leastPriority = spec->specs[spec->numMetrics-1].priority;
 
   currentIndex = 0;
-  groups = new std::vector<requirementGroup *>;
-  requirements = new std::vector<requirement *>;
 
   prevGroup = group = NULL;
 
@@ -219,21 +215,21 @@ metricSelector::metricSelector(metricSpecifierList *spec) {
     if (!group || group->priority < ms->priority) {
       prevGroup = group;
       group = new requirementGroup(ms->priority);
-      groups->push_back(group);
+      groups.push_back(group);
 
       // add requirements from prev. group
       if (prevGroup) {
-        for (j = 0; j < isize(*prevGroup->requirements); j++) {
-          group->requirements->push_back(prevGroup->getReq(j));
+        for (j = 0; j < isize(prevGroup->requirements); j++) {
+          group->requirements.push_back(prevGroup->getReq(j));
         }
       }
     }
 
-    group->requirements->push_back(req);
+    group->requirements.push_back(req);
     if (req->whichMetric > group->maxMetric) {
       group->maxMetric = req->whichMetric;
     }
-    requirements->push_back(req);
+    requirements.push_back(req);
   }
 
   currentGroup = getGroup(0);
@@ -244,10 +240,10 @@ metricSelector::metricSelector(metricSpecifierList *spec) {
 metricSelector::~metricSelector(void) {
   int i;
 
-  for (i = 0; i < isize(*groups); i++) {
+  for (i = 0; i < isize(groups); i++) {
     delete getGroup(i);
   }
-  for (i = 0; i < isize(*requirements); i++) {
+  for (i = 0; i < isize(requirements); i++) {
     delete getReq(i);
   }
 }
@@ -255,7 +251,7 @@ metricSelector::~metricSelector(void) {
 void metricSelector::reset(void) {
   currentGroup = 0;
 
-  for (int i = 0; i < isize(*groups); i++) {
+  for (int i = 0; i < isize(groups); i++) {
     getGroup(i)->reset();
   }
 }
@@ -269,9 +265,9 @@ int metricSelector::acceptable(cfgRecord *cfg) {
 }
 
 int metricSelector::moveToNext(void) {
-  if (currentIndex < isize(*groups) - 1) {
+  if (currentIndex < isize(groups) - 1) {
     currentGroup = getGroup(++currentIndex);
-    for (int i = 0; i < isize(*groups); i++) {
+    for (int i = 0; i < isize(groups); i++) {
       getGroup(i)->reset();
     }
     return 1;
@@ -286,7 +282,7 @@ void metricSelector::readActiveMetrics(char active[MAX_METRICS]) {
   bzero(active, MAX_METRICS * sizeof(char));
 
   logPrintf("active metrics:\n");
-  for (i = 0; i < isize(*currentGroup->requirements); i++) {
+  for (i = 0; i < isize(currentGroup->requirements); i++) {
     int which = getReq(i)->whichMetric;
     active[which] = 1;
     logPrintf("%d ", which);
@@ -296,12 +292,12 @@ void metricSelector::readActiveMetrics(char active[MAX_METRICS]) {
 
 void metricSelector::print(void) {
   logPrintf("metricSelector: numRequirements = %d, numGroups = %d\n",
-            isize(*requirements), isize(*groups));
+            isize(requirements), isize(groups));
   logPrintf("    currentGroup: %d (pri = %d)\n", currentGroup,
             currentGroup->priority);
   logPrintf("    satisfied: %d\n", satisfied());
 
-  for (int i = 0; i < isize(*groups); i++) {
+  for (int i = 0; i < isize(groups); i++) {
     getGroup(i)->print();
   }
 }

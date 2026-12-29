@@ -217,23 +217,20 @@ synGLDisplay::synGLDisplay(d2kSimulator *Ev, int Xsize, int Ysize,
   }
   manipulateScene = 1;
   draggingActive = NODRAG;
-
-  linkDisplays = new std::vector<linkGLDisplay *>;
 }
 
 synGLDisplay::~synGLDisplay(void) {
   int i;
   if (verboseLevel >= SO_INFO) logPrintf("deleting synGLDisplay\n");
 
-  for (i = 0; i < isize(*linkDisplays);) {
+  for (i = 0; i < isize(linkDisplays);) {
     // this will remove the link display from linkDisplays and thus
     // decrement linkDisplays->n
     delete getLinkDisplay(i);
   }
-  delete linkDisplays;
 
   // we'll let synDisplay delete objDisplays
-  for (i = 0; i < isize(*objDisplays); i) {
+  for (i = 0; i < isize(objDisplays); i) {
     objDisplay *od = getObjDisplay(0);
 
     // this removes od from objDisplays, thus decrementing objDisplays->n
@@ -565,11 +562,11 @@ void synGLDisplay::drawScene(void) {
   if (params.drawWorldAxes) drawAxes();
   if (params.displayConnectionForces) drawConnectionForces();
 
-  for (i = 0; i < isize(*linkDisplays); i++) {
+  for (i = 0; i < isize(linkDisplays); i++) {
     linkGLDisplay *ld = getLinkDisplay(i);
     if (ld->visible) ld->updateAndDraw();
   }
-  for (i = 0; i < isize(*objDisplays); i++) {
+  for (i = 0; i < isize(objDisplays); i++) {
     objDisplay *od = getObjDisplay(i);
     if (od->visible) od->updateAndDraw();
   }
@@ -700,7 +697,7 @@ void synGLDisplay::addCfg(configuration *cfg, enum axesDisplayType ShowAxes) {
   for (i = 0; i < cfg->mech->numLinks(); i++) {
     link *l = cfg->mech->getLink(i);
     linkGLDisplay *ld = new linkGLDisplay(cfg, l, this);
-    linkDisplays->push_back(ld);
+    linkDisplays.push_back(ld);
     ld->makeDisplay(ShowAxes, params.useLowDetail, params.displayBPolys);
   }
 }
@@ -710,7 +707,7 @@ void synGLDisplay::removeCfg(configuration *cfg) {
 
   removeValue(cfgs, cfg);
 
-  for (i = 0; i < isize(*linkDisplays); i++) {
+  for (i = 0; i < isize(linkDisplays); i++) {
     linkGLDisplay *ld = getLinkDisplay(i);
     if (ld->cfg == cfg) destroyDisplay(ld);
     i--;
@@ -977,13 +974,13 @@ int linkGLDisplay::makeDisplay(enum synGLDisplay::axesDisplayType showAxes,
   glNewList(listID, GL_COMPILE);
   if (displayBPolys) {
     if (b->bpolyList)
-      makeMPolyDisplay(b->bpolyList);
+      makeMPolyDisplay(b->bpolyList.get());
     else
-      makeMPolyDisplay(b->mpolyList);
+      makeMPolyDisplay(&b->mpolyList);
   } else if (useLowDetail && b->dpolyList) {
-    makeMPolyDisplay(b->dpolyList);
+    makeMPolyDisplay(b->dpolyList.get());
   } else {
-    makeMPolyDisplay(b->mpolyList);
+    makeMPolyDisplay(&b->mpolyList);
   }
   glEndList();
 
@@ -1073,9 +1070,9 @@ int payloadGLDisplay::makeDisplay(void) {
   glNewList(listID, GL_COMPILE);
 
   if (useLowDetail && p->l->dpolyList) {
-    makeMPolyDisplay(p->l->dpolyList);
+    makeMPolyDisplay(p->l->dpolyList.get());
   } else {
-    makeMPolyDisplay(p->l->mpolyList);
+    makeMPolyDisplay(&p->l->mpolyList);
   }
   glEndList();
 

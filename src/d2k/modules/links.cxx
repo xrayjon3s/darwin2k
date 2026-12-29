@@ -640,13 +640,13 @@ int genericLink::createGeometry(handedness which) {
   if (geo.frames) {
     for (i = 0; i < isize(*geo.frames); i++) {
       connector *c = new connector(p, i);
-      c->frame = *(*geo.frames)[i];
+      c->frame = (*geo.frames)[i];
       as->addConnector(c);
     }
   }
 
   assignConnectorIDs();
-  _numConnectors = isize(*as->connectors);
+  _numConnectors = isize(as->connectors);
 
   specs = new connectorSpec[_numConnectors + 1];
   for (i = 0; i < _numConnectors; i++) {

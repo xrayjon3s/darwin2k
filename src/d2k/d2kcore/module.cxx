@@ -90,9 +90,6 @@ module::module(void) {
   objectID = currentID++;
 
   context = NULL;
-  components = NULL;
-  params = new std::vector<param *>;
-  attachments = new std::vector<attachment *>;
   verboseLevel = moduleVerboseLevel;
 }
 
@@ -105,20 +102,17 @@ module::module(const module &other) {
   as = NULL;
   cfg = other.cfg;
 
-  params = new std::vector<param *>;
-  for (i = 0; i < isize(*other.params); i++) {
-    params->push_back(new param);
+  for (i = 0; i < isize(other.params); i++) {
+    params.push_back(new param);
     *(getParam(i)) = *(other.getParam(i));
   }
 
-  attachments = new std::vector<attachment *>;
-  for (i = 0; i < isize(*other.attachments); i++) {
-    attachments->push_back(new attachment);
+  for (i = 0; i < isize(other.attachments); i++) {
+    attachments.push_back(new attachment);
     *(getAttachment(i)) = *(other.getAttachment(i));
   }
 
   context = other.context;
-  components = NULL;
   verboseLevel = other.verboseLevel;
   whichSide = other.whichSide;
 }
@@ -126,17 +120,14 @@ module::module(const module &other) {
 module::~module(void) {
   int i;
 
-  for (i = 0; i < isize(*params); i++) {
+  for (i = 0; i < isize(params); i++) {
     delete getParam(i);
   }
-  delete params;
 
   for (i = 0; i < numAttachments(); i++) {
     delete getAttachment(i);
   }
 
-  delete attachments;
-  if (components) delete components;
   if (name) {
     free(name);
   }
@@ -180,10 +171,10 @@ module *module::instantiate(module *prototype, handedness which) {
     return NULL;
   }
 
-  m->cfg->modules->push_back(m);
+  m->cfg->modules.push_back(m);
 
   // instantiate all child subgraphs of the prototype
-  for (int i = 0; i < isize(*prototype->attachments); i++) {
+  for (int i = 0; i < isize(prototype->attachments); i++) {
     // get the attachment
     attachment *att = prototype->getAttachment(i);
     if (att->otherModuleRef > prototype->ref &&
@@ -281,7 +272,7 @@ int module::makeConnection(attachment *att, module *otherModule) {
 void module::assignConnectorIDs(void) {
   int i, curId;
 
-  for (i = 0; i < isize(*as->connectors); i++) {
+  for (i = 0; i < isize(as->connectors); i++) {
     getConnector(i)->id = i;
   }
 
@@ -289,7 +280,7 @@ void module::assignConnectorIDs(void) {
   for (i = 0; i < as->numParts(); i++) {
     part *p = as->getPart(i);
 
-    for (int j = 0; j < isize(*p->connectors); j++) {
+    for (int j = 0; j < isize(p->connectors); j++) {
       connector *c = p->getConnector(j);
       if (c->getConnection() && c->getConnection()->isJoint()) {
         c->id = curId++;
@@ -300,7 +291,7 @@ void module::assignConnectorIDs(void) {
   for (i = 0; i < as->numParts(); i++) {
     part *p = as->getPart(i);
 
-    for (int j = 0; j < isize(*p->connectors); j++) {
+    for (int j = 0; j < isize(p->connectors); j++) {
       connector *c = p->getConnector(j);
       if (c->getConnection() && !c->getConnection()->isJoint()) {
         c->id = curId++;
@@ -509,7 +500,7 @@ const component *module::getComponent(int whichParam) {
 
     depTab = compDepTable();
 
-    components = new std::vector<const component *>(numParams());
+    components = std::make_unique<std::vector<const component *>>(numParams());
 
     if (depTab) {
       std::vector<const component *> depComps;
@@ -658,7 +649,7 @@ int module::computeComponentParameterSizes(void) {
 
   // check each parameter to see if there are components for it in the DB
   for (i = 0; i < context->numLists(); i++) {
-    param *p = isize(*params) > 0 ? getParam(i) : NULL;
+    param *p = isize(params) > 0 ? getParam(i) : NULL;
     if (context->getList(i) && (!p || p->constFlag == VAR)) {
       if (verboseLevel >= SO_INFO) {
         logPrintf("  parameter %d:   ", i);
@@ -758,7 +749,7 @@ void printComponents(configuration *cfg) {
     module *m = cfg->getModule(i);
     logPrintf("%s\n", m->className());
 
-    for (j = 0; j < isize(*m->params); j++) {
+    for (j = 0; j < isize(m->params); j++) {
       param *p = m->getParam(j);
       logPrintf("  param %d: %d %g\n", j, p->ival, p->val);
     }
@@ -807,7 +798,7 @@ void printLimits(configuration *cfg) {
     serialChain *c = cfg->getChain(i);
     logPrintf("chain %d\n", i);
 
-    for (int j = 0; j < isize(*c->joints); j++) {
+    for (int j = 0; j < isize(c->joints); j++) {
       joint *jt = c->getJoint(j);
       double mv = cfg->maxVel(jt, 0);
       double mt = cfg->maxTorque(jt, 0, 0);

@@ -257,7 +257,7 @@ int bushJoint::createGeometry(handedness which) {
   delete as2;
 
   connector *baseConnector = as->getConnector(0);
-  as->connectors->clear();
+  as->connectors.clear();
   as->addConnector(baseConnector);
   as->addConnector(beam->getConnector(1));
   as->addConnector(beam->getConnector(2));

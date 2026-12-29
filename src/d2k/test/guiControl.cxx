@@ -111,10 +111,10 @@ static void updateJointSlider(void) {
 
 void chainSelectorCB(FL_OBJECT *obj, long) {
   int i = fl_get_choice(obj) - 1;
-  if (i < isize(*cfg->chains)) {
+  if (i < isize(cfg->chains)) {
     chain = cfg->getChain(i);
     jt = chain->getJoint(0);
-    setNumJoints(isize(*chain->joints));
+    setNumJoints(isize(chain->joints));
     updateJointSlider();
     updateJointInputText();
   }
@@ -122,7 +122,7 @@ void chainSelectorCB(FL_OBJECT *obj, long) {
 
 void jointSelectorCB(FL_OBJECT *obj, long) {
   int i = fl_get_choice(obj) - 1;
-  if (i < isize(*chain->joints)) {
+  if (i < isize(chain->joints)) {
     jt = chain->getJoint(i);
     updateJointSlider();
   }
@@ -203,11 +203,11 @@ void initCfgGUI(int &argc, char *argv[], configuration *Cfg,
   setBasename(baseName);
   updateSaveCount();
   updateJointInputText();
-  if (isize(*cfg->chains) > 0) {
-    setNumChains(isize(*cfg->chains));
+  if (isize(cfg->chains) > 0) {
+    setNumChains(isize(cfg->chains));
     chain = cfg->getChain(0);
     jt = chain->getJoint(0);
-    setNumJoints(isize(*chain->joints));
+    setNumJoints(isize(chain->joints));
     updateJointSlider();
   } else {
     setNumChains(0);

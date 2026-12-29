@@ -114,7 +114,7 @@ int test1(void) {
   assembly *as2 = new assembly;
   as2->addPart(p);
   as2->root = p;
-  as2->connectors->push_back(p->getConnector(0));
+  as2->connectors.push_back(p->getConnector(0));
 
   connectAssemblies(as, 1, as2, 0);
 

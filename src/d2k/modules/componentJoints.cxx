@@ -2866,7 +2866,7 @@ int genericJoint::createGeometry(handedness which) {
     if (geo[j].frames) {
       for (i = 0; i < isize(*geo[j].frames); i++) {
         connector *c = new connector(p[j], i);
-        c->frame = *(*geo[j].frames)[i];
+        c->frame = (*geo[j].frames)[i];
       }
     } else {
       logError("genericJoint::createGeometry");
@@ -2922,7 +2922,7 @@ int genericJoint::createGeometry(handedness which) {
   }
 
   assignConnectorIDs();
-  _numConnectors = isize(*as->connectors);
+  _numConnectors = isize(as->connectors);
 
   specs = new connectorSpec[_numConnectors + 1];
   for (i = 0; i < _numConnectors; i++) {

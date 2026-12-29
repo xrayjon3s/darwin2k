@@ -53,7 +53,7 @@ TEST_P(ConfigurationTest, CopyIsEqualUntilChanged) {
   configuration copy(*cfg);
   EXPECT_TRUE(copy == *cfg);
   module *m = copy.getPrototype(0);
-  ASSERT_GT(isize(*m->params), 0);
+  ASSERT_GT(isize(m->params), 0);
   m->getParam(0)->ival++;
   EXPECT_TRUE(copy != *cfg);
 }

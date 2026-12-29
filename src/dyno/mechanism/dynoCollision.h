@@ -92,10 +92,10 @@ class cdObject : public synObject {
   int fixed;
 
   /// the list of objects that will be ignored during collision detection
-  std::vector<cdObject *> *ignoreList;
+  std::unique_ptr<std::vector<cdObject *>> ignoreList;
 
   /// a list of iTris used for computing polyhedron intersections
-  std::vector<iTri *> *iTris;
+  std::unique_ptr<std::vector<iTri *>> iTris;
 
   /** indicates whether the object should be checked for collisions.
    * This can be changed on-the-fly by user application code. */
@@ -132,7 +132,7 @@ class cdObject : public synObject {
   /** adds 'o' to the list of objects that will be ignored by this
    * object when checking for collisions */
   inline void addIgnoredObject(cdObject *o) {
-    if (!ignoreList) ignoreList = new std::vector<cdObject *>;
+    if (!ignoreList) ignoreList = std::make_unique<std::vector<cdObject *>>();
     ignoreList->push_back(o);
   }
 
@@ -298,21 +298,21 @@ class dynoCollisionDetector : public synObject {
   int createITris;
 
   /// objects that are part of mechanisms
-  std::vector<cdObject *> *links;
+  std::unique_ptr<std::vector<cdObject *>> links;
 
   /// all other objects
-  std::vector<cdObject *> *obstacles;
+  std::unique_ptr<std::vector<cdObject *>> obstacles;
 
   /// combined list of objects (union of links and obstacles)
-  std::vector<cdObject *> *objects;
+  std::unique_ptr<std::vector<cdObject *>> objects;
 
   /** the list of pairs of objects for which contacts should be computed
    * by computeIntersections() */
-  std::vector<cdPair *> *contactPairs;
+  std::unique_ptr<std::vector<cdPair *>> contactPairs;
 
   /** the list of pairs of objects that should be checked for collisions
    * by checkCollisions() */
-  std::vector<cdPair *> *checkPairs;
+  std::unique_ptr<std::vector<cdPair *>> checkPairs;
 
   MAKE_COVER_FUNCTIONS(dynoCollisionDetector);
   DECLARE_PARENT_CLASS(synObject);

@@ -99,18 +99,14 @@ dynoGLDisplay::dynoGLDisplay(int Xsize, int Ysize, const char *Name)
 
   manipulateScene = 1;
   draggingActive = NODRAG;
-
-  linkDisplays = new std::vector<linkGLDisplay *>;
-  objDisplays = new std::vector<objDisplay *>;
 }
 
 dynoGLDisplay::~dynoGLDisplay(void) {
   if (verboseLevel >= SO_INFO) logPrintf("deleting dynoGLDisplay\n");
 
-  for (int i = 0; i < isize(*linkDisplays); i++) {
+  for (int i = 0; i < isize(linkDisplays); i++) {
     delete getLinkDisplay(i);
   }
-  delete linkDisplays;
 }
 
 //
@@ -389,10 +385,10 @@ void dynoGLDisplay::drawScene(void) {
 
   if (params.drawWorldAxes) drawAxes();
 
-  for (i = 0; i < isize(*linkDisplays); i++) {
+  for (i = 0; i < isize(linkDisplays); i++) {
     getLinkDisplay(i)->updateAndDraw();
   }
-  for (i = 0; i < isize(*objDisplays); i++) {
+  for (i = 0; i < isize(objDisplays); i++) {
     getObjDisplay(i)->updateAndDraw();
   }
   // glXWaitGL();
@@ -461,14 +457,14 @@ void dynoGLDisplay::addMechanism(mechanism *mech,
   for (i = 0; i < mech->numLinks(); i++) {
     link *l = mech->getLink(i);
     linkGLDisplay *ld = new linkGLDisplay(mech, l, this);
-    linkDisplays->push_back(ld);
+    linkDisplays.push_back(ld);
     ld->verboseLevel = verboseLevel;
     ld->makeDisplay(ShowAxes, params.useLowDetail);
   }
 }
 
 void dynoGLDisplay::removeMech(mechanism *mech) {
-  for (int i = 0; i < isize(*linkDisplays); i++) {
+  for (int i = 0; i < isize(linkDisplays); i++) {
     linkGLDisplay *ld = getLinkDisplay(i);
     if (ld->mech == mech) destroyDisplay(ld);
     i--;
@@ -561,9 +557,9 @@ int linkGLDisplay::makeDisplay(enum dynoGLDisplay::axesDisplayType showAxes,
   listID = glGenLists(1);
   glNewList(listID, GL_COMPILE);
   if (b->dpolyList) {
-    makeMPolyDisplay(b->dpolyList);
+    makeMPolyDisplay(b->dpolyList.get());
   } else {
-    makeMPolyDisplay(b->mpolyList);
+    makeMPolyDisplay(&b->mpolyList);
   }
   glEndList();
 

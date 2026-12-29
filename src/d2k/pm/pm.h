@@ -124,10 +124,10 @@ class pmObject {
   int lastImprovement;
   pmParameters params;
   evaluatorInitData evData;
-  std::vector<configuration *> *embryos;
+  std::vector<configuration *> embryos;
   populationDB *pdb;
-  std::vector<pmComponent *> *filters;
-  std::vector<configuration *> *initialPopulation;
+  std::unique_ptr<std::vector<pmComponent *>> filters;
+  std::unique_ptr<std::vector<configuration *>> initialPopulation;
   /// configurations waiting for an evaluator
   std::deque<cfgRecord *> evalQ;
   /// configurations that are being evaluated
@@ -137,7 +137,7 @@ class pmObject {
   crossoverOp *xover;
   paramCrossoverOp *paramXover;
   CPCrossoverOp *cpXover;
-  std::vector<geneticOp *> *mutOps;
+  std::unique_ptr<std::vector<geneticOp *>> mutOps;
   metricSpecifierList metrics;
   componentDB *compDB;
   double ptab[PM_PTAB_SIZE];

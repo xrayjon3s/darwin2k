@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <utility>
+#include <memory>
 #include <vector>
 
 /// the size of a container as an int, for comparisons and arithmetic

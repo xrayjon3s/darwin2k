@@ -454,8 +454,7 @@ int svTripleResult::set(svTriple *other) {
       svAtom *stemp = (*p)[i];
       stemp->unref();
     }
-    delete p;
-    p = NULL;
+    p.reset();
   }
 
   if (myMem) {
@@ -700,8 +699,8 @@ svTripleResult &svTripleResult::operator+=(svTriple &other) {
     if (!p) {
       // need to allocate list for multiple children
 
-      p = new std::vector<svAtom *>;
-      signs = new std::vector<int>;
+      p = std::make_unique<std::vector<svAtom *>>();
+      signs = std::make_unique<std::vector<int>>();
 
       if (!myMem) {
         // v[] just pointed to s.v, so we need to allocate a local copy
@@ -746,8 +745,8 @@ svTripleResult &svTripleResult::operator-=(svTriple &other) {
   if (!p) {
     // need to allocate list for multiple children
 
-    p = new std::vector<svAtom *>;
-    signs = new std::vector<int>;
+    p = std::make_unique<std::vector<svAtom *>>();
+    signs = std::make_unique<std::vector<int>>();
 
     if (!myMem) {
       // v[] just pointed to s.v, so we need to allocate a local copy
@@ -957,10 +956,6 @@ svTripleResult::~svTripleResult(void) {
       fflush(logFP);
 #endif
       stemp->unref();
-    }
-    delete p;
-    if (signs) {
-      delete signs;
     }
   }
   // if s != nil, it will get unref'd by ~svTripleOp

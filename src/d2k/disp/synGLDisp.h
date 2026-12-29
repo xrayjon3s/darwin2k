@@ -111,7 +111,7 @@ class synGLDisplay : public synDisplay {
  public:
   FD_synGLForm *glform;
   synGLParams params;
-  std::vector<linkGLDisplay *> *linkDisplays;
+  std::vector<linkGLDisplay *> linkDisplays;
   Window glwin;
   int viewport[4];
   int manipulateScene, draggingActive;
@@ -154,9 +154,9 @@ class synGLDisplay : public synDisplay {
   static void parseGLDisplayVariables(paramParser *p, synGLParams *params);
 
   // convenience functions
-  inline linkGLDisplay *getLinkDisplay(int i) { return (*linkDisplays)[i]; }
+  inline linkGLDisplay *getLinkDisplay(int i) { return linkDisplays[i]; }
   inline void removeLinkDisplay(linkGLDisplay *ld) {
-    removeValue(*linkDisplays, ld);
+    removeValue(linkDisplays, ld);
   }
 
   // callbacks

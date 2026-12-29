@@ -87,7 +87,7 @@ class dynoGLParams {
 class dynoGLDisplay : public dynoDisplay {
  public:
   dynoGLParams params;
-  std::vector<linkGLDisplay *> *linkDisplays;
+  std::vector<linkGLDisplay *> linkDisplays;
   int viewport[4];
   int manipulateScene, draggingActive;
   triple viewTranslation;
@@ -127,8 +127,8 @@ class dynoGLDisplay : public dynoDisplay {
   static void parseGLDisplayVariables(paramParser *p, dynoGLParams *params);
 
   // convenience functions
-  linkGLDisplay *getLinkDisplay(int i) { return (*linkDisplays)[i]; }
-  void removeLinkDisplay(linkGLDisplay *ld) { removeValue(*linkDisplays, ld); }
+  linkGLDisplay *getLinkDisplay(int i) { return linkDisplays[i]; }
+  void removeLinkDisplay(linkGLDisplay *ld) { removeValue(linkDisplays, ld); }
 };
 
 //////////////////////////////////////////////////////////////////////

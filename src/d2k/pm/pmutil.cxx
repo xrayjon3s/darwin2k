@@ -58,11 +58,9 @@ pmObject::pmObject(void) {
   currentIndividual = 0;
   lastImprovement = 0;
   pdb = NULL;
-  filters = new std::vector<pmComponent *>;
-  embryos = new std::vector<configuration *>;
-  mutOps = new std::vector<geneticOp *>;
+  filters = std::make_unique<std::vector<pmComponent *>>();
+  mutOps = std::make_unique<std::vector<geneticOp *>>();
   compDB = NULL;
-  initialPopulation = NULL;
   outputDir[0] = 0;
 }
 
@@ -82,18 +80,15 @@ pmObject::~pmObject(void) {
     for (i = 0; i < isize(*mutOps); i++) {
       delete (*mutOps)[i];
     }
-    delete mutOps;
   }
 
   if (xover) delete xover;
   if (paramXover) delete paramXover;
   if (cpXover) delete cpXover;
-  if (initialPopulation) delete initialPopulation;
 
-  for (i = 0; i < isize(*embryos); i++) {
-    delete (*embryos)[i];
+  for (i = 0; i < isize(embryos); i++) {
+    delete embryos[i];
   }
-  delete embryos;
 }
 
 int pmObject::composeFilename(char fullName[], const char *relativeName,
@@ -352,7 +347,7 @@ void pmObject::generateOffspring(void) {
       parentID1 = parent1->cfg->id;
       parentID2 = -1;
 
-      cfg2 = applyMutations(cfg1, mutOps, 1);
+      cfg2 = applyMutations(cfg1, mutOps.get(), 1);
       if (cfg2) {
         offspring.push_back(cfg2);
       }
@@ -362,14 +357,14 @@ void pmObject::generateOffspring(void) {
     // apply mutation to offspring
     for (j = 0; j < isize(offspring); j++) {
       cfg1 = offspring[j];
-      cfg2 = applyMutations(cfg1, mutOps);
+      cfg2 = applyMutations(cfg1, mutOps.get());
 
       // if mutations were successful, delete old cfg; otherwise, use it
       if (cfg2) {
         delete cfg1;
       } else
         cfg2 = cfg1;
-      if (!applyFilters(cfg2, filters)) {
+      if (!applyFilters(cfg2, filters.get())) {
         delete cfg2;
         continue;
       }
@@ -405,9 +400,9 @@ void pmObject::generateOffspring(void) {
 
         if (pdb->preventDuplicates) {
           for (cnt = 0; cnt < 10 && pdb->inHash(rec); cnt++) {
-            cfg2 = applyMutations(rec->cfg, mutOps, 1);
+            cfg2 = applyMutations(rec->cfg, mutOps.get(), 1);
             if (cfg2) {
-              if (applyFilters(cfg2, filters)) {
+              if (applyFilters(cfg2, filters.get())) {
                 // cfg2 passed filters; delete rec->cfg and use cfg2 instead
                 delete rec->cfg;
                 rec->cfg = cfg2;
@@ -443,17 +438,17 @@ void pmObject::generateOffspring(void) {
 void pmObject::addToPopulation(cfgRecord *rec) {
   int i;
 
-  if (pdb->size() == isize(*pdb->cfgs) &&
-      isize(*pdb->optimalCfgs) > pdb->size() * 0.9) {
+  if (pdb->size() == isize(pdb->cfgs) &&
+      isize(pdb->optimalCfgs) > pdb->size() * 0.9) {
     // optimal set size is as big as the population, so go ahead and
     // make more room.
     logPrintf("optimal set approaching size of population: %d vs %d\n",
-              isize(*pdb->optimalCfgs), pdb->size());
-    pdb->increaseSize((int)(isize(*pdb->cfgs) * 1.1 + 0.5));
+              isize(pdb->optimalCfgs), pdb->size());
+    pdb->increaseSize((int)(isize(pdb->cfgs) * 1.1 + 0.5));
   }
 
   // first, make new room in the population if it's full
-  for (i = 0; i < isize(*pdb->cfgs) && isize(*pdb->cfgs) >= pdb->size(); i++) {
+  for (i = 0; i < isize(pdb->cfgs) && isize(pdb->cfgs) >= pdb->size(); i++) {
     cfgRecord *bad = pdb->chooseBadCfg();
     if (bad->inOptimalSet) {
       // logPrintf("chooseBadCfg() returned cfg in optimal set.\n");
@@ -463,11 +458,10 @@ void pmObject::addToPopulation(cfgRecord *rec) {
     delete bad;
   }
 
-  if (i == isize(*pdb->cfgs) && isize(*pdb->cfgs) >= pdb->size()) {
+  if (i == isize(pdb->cfgs) && isize(pdb->cfgs) >= pdb->size()) {
     // couldn't find a bad cfg that wasn't in the optimal set, so
     // step through population until a non-optimal cfg is found
-    for (i = 0; i < isize(*pdb->cfgs) && isize(*pdb->cfgs) >= pdb->size();
-         i++) {
+    for (i = 0; i < isize(pdb->cfgs) && isize(pdb->cfgs) >= pdb->size(); i++) {
       cfgRecord *bad = pdb->getCfgRec(i);
       if (bad->inOptimalSet) continue;
       pdb->removeCfg(bad);
@@ -730,11 +724,11 @@ int generatePopulation(std::vector<configuration *> *embryos, int size,
           cfg2 = cfg1;
 
         for (j = 0; j < cfg2->numPrototypes(); j++) {
-          randomizeParameters(cfg2->getPrototype(j)->params, 1);
+          randomizeParameters(&cfg2->getPrototype(j)->params, 1);
         }
 
         if (cfg2->taskParams) {
-          randomizeParameters(cfg2->taskParams, 1);
+          randomizeParameters(cfg2->taskParams.get(), 1);
         }
 
         if (whichPass == 1) {
@@ -824,14 +818,14 @@ void pmObject::fillFromCurrentPopulation(void) {
   ops.push_back(new permutationOp(0.5));
 
   if (pdb->size() > params.popSize &&
-      isize(*pdb->optimalCfgs) < params.popSize) {
+      isize(pdb->optimalCfgs) < params.popSize) {
     // population was enlarged; we can shrink it back to the desired
     // size.
 
     pdb->decimate(params.popSize);
   }
 
-  for (i = 0; i < isize(*pdb->cfgs); i++) {
+  for (i = 0; i < isize(pdb->cfgs); i++) {
     resetAttachmentFlags(pdb->getCfg(i), SUBP);
   }
 
@@ -839,7 +833,7 @@ void pmObject::fillFromCurrentPopulation(void) {
   // there are new metrics that weren't measured before.  infeasible cfgs
   // will get deleted from the population by
   // populationDB::nextRequirementGroup
-  for (i = 0; i < isize(*pdb->cfgs); i++) {
+  for (i = 0; i < isize(pdb->cfgs); i++) {
     cfgRecord *rec = pdb->getCfgRec(i);
     if (rec->feasible == 0) continue;
     cfg1 = rec->cfg;
@@ -854,7 +848,7 @@ void pmObject::fillFromCurrentPopulation(void) {
     if (cfg1->taskParams) {
       // make another copy, with varied task params
       cfg2 = new configuration(*cfg1);
-      randomizeParameters(cfg2->taskParams);
+      randomizeParameters(cfg2->taskParams.get());
       cfg2->id = getNextCfgId();
       cfgRecord *rec = new cfgRecord(cfg2, params.numMetrics);
       rec->feasible = 0;
@@ -874,8 +868,8 @@ void pmObject::fillFromCurrentPopulation(void) {
       parentID1 = cfg1->id;
 
       if (params.reuseEmbryos && (lrand48() & 1 == 1)) {
-        int whichEmbryo = lrand48() % isize(*embryos);
-        cfg2 = (*embryos)[whichEmbryo];
+        int whichEmbryo = lrand48() % isize(embryos);
+        cfg2 = embryos[whichEmbryo];
       } else {
         parent2 = pdb->chooseRandomCfg();
         cfg2 = parent2->cfg;
@@ -901,14 +895,14 @@ void pmObject::fillFromCurrentPopulation(void) {
           cfg2 = cfg1;
 
         for (int k = 0; k < cfg2->numPrototypes(); k++) {
-          randomizeParameters(cfg2->getPrototype(j)->params);
+          randomizeParameters(&cfg2->getPrototype(j)->params);
         }
 
         if (cfg2->taskParams) {
-          randomizeParameters(cfg2->taskParams);
+          randomizeParameters(cfg2->taskParams.get());
         }
 
-        if (applyFilters(cfg2, filters)) {
+        if (applyFilters(cfg2, filters.get())) {
           // create a record for cfg2
           cfgRecord *rec = new cfgRecord(cfg2, params.numMetrics);
           rec->parentID1 = parentID1;
@@ -933,7 +927,7 @@ void pmObject::fillFromCurrentPopulation(void) {
             for (cnt = 0; cnt < 10 && pdb->inHash(rec); cnt++) {
               cfg2 = applyMutations(rec->cfg, &ops, 1);
               if (cfg2) {
-                if (applyFilters(cfg2, filters)) {
+                if (applyFilters(cfg2, filters.get())) {
                   // cfg2 passed filters; delete rec->cfg and use cfg2 instead
                   delete rec->cfg;
                   rec->cfg = cfg2;
