@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -79,7 +79,7 @@
 
 #include <svd.h>
 #include "svdconfig.h"
-#include "../svd/svd-core.h" 
+#include "../svd/svd-core.h"
 #include "../svd/svd-lapack.h"
 
 //////////////////////////////////////////////////////////////////////
@@ -107,14 +107,12 @@ typedef struct _ludState {
   struct _ludState *next;
 } ludState;
 
-
 static double small = 1e-12;
 static svdState *svdFreeList = NULL;
 static int svdAllocCount = 0;
 static ludState *ludFreeList = NULL;
 static int ludAllocCount = 0;
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // static functions
@@ -124,9 +122,10 @@ static svdState *makeSVDMatrices(int m, int n, int makeTempVectors = 0) {
   int m2;
 
   if (m < n) {
-    //printf("Adding %d extra zero row(s) to A.\n", n-m);
+    // printf("Adding %d extra zero row(s) to A.\n", n-m);
     m2 = n;
-  } else m2 = m;
+  } else
+    m2 = m;
 
   svdState *st = svdFreeList;
   svdState *prev = svdFreeList;
@@ -147,8 +146,10 @@ static svdState *makeSVDMatrices(int m, int n, int makeTempVectors = 0) {
     if (st->wt) *st->wt = 0;
     if (st->rv) *st->rv = 0;
 
-    if (st == svdFreeList) svdFreeList = st->next;
-    else prev->next = st->next;
+    if (st == svdFreeList)
+      svdFreeList = st->next;
+    else
+      prev->next = st->next;
 
   } else {
     st = new svdState;
@@ -166,7 +167,7 @@ static svdState *makeSVDMatrices(int m, int n, int makeTempVectors = 0) {
     st->x = st->b = NULL;
 
     svdAllocCount++;
-  } 
+  }
 
   if (makeTempVectors) {
     if (!st->b) st->b = new vector(m);
@@ -188,30 +189,30 @@ static void freeSVDMatrices(svdState *st) {
 //
 //////////////////////////////////////////////////////////////////////
 
-static void solveSVD(const vector &b, const matrix &U, const vector &W, 
-		     const matrix &V, vector &wt, 
-		     int &rank, double &omega, vector &x) {
+static void solveSVD(const vector &b, const matrix &U, const vector &W,
+                     const matrix &V, vector &wt, int &rank, double &omega,
+                     vector &x) {
   int i, n;
   n = V.nrows();
 
   rank = 0;
   omega = 1.0;
   for (i = 0; i < n; i++) {
-    if (W(i) > small) { 
+    if (W(i) > small) {
       omega *= W(i);
-      wt(i) = 1.0/W(i);
+      wt(i) = 1.0 / W(i);
       rank++;
-    }
-    else wt(i) = 0.0;
+    } else
+      wt(i) = 0.0;
   }
 
-  x = b*U;
-  
+  x = b * U;
+
   for (i = 0; i < n; i++) {
-    x(i) = wt(i)*x(i);
+    x(i) = wt(i) * x(i);
   }
 
-  x = V*x;
+  x = V * x;
 
   if (rank != n && svdVerboseLevel >= SO_DEBUG) {
     logPrintf("solveSVD: singular matrix.\n");
@@ -223,7 +224,7 @@ static void solveSVD(const vector &b, const matrix &U, const vector &W,
 }
 
 static void decomposeMatrix(const matrix &m1, matrix &m2) {
-  bcopy(m1.elem(), m2.elem(), m2.nrows()*m2.ncols()*sizeof(double));
+  bcopy(m1.elem(), m2.elem(), m2.nrows() * m2.ncols() * sizeof(double));
 }
 
 static int vectorToDiagMatrix(vector &M, matrix &m) {
@@ -231,15 +232,18 @@ static int vectorToDiagMatrix(vector &M, matrix &m) {
 
 #if USE_CHECKS
   if (m.nrows() != m.ncols()) {
-    fprintf(stderr, "vToDM: matrix not diagonal (%d x %d)\n", m.nrows(), m.ncols());
+    fprintf(stderr, "vToDM: matrix not diagonal (%d x %d)\n", m.nrows(),
+            m.ncols());
     return 0;
   }
 #endif
 
   for (row = 0; row < m.nrows(); row++) {
     for (col = 0; col < m.ncols(); col++) {
-      if (row != col) m(row, col) = 0;
-      else m(row, col) = M(row);
+      if (row != col)
+        m(row, col) = 0;
+      else
+        m(row, col) = M(row);
     }
   }
 
@@ -274,34 +278,32 @@ static void decomposeVector(const vector &mv, vector &v, const int *unused) {
 }
 
 static void composeMatrix(const matrix &m1, matrix &m2) {
-  bcopy(m1.elem(), m2.elem(), m1.nrows()*m1.ncols()*sizeof(double));
+  bcopy(m1.elem(), m2.elem(), m1.nrows() * m1.ncols() * sizeof(double));
 }
 
 static void composeMatrix(const matrix &M11, const matrix &M12,
-			  const matrix &M2, matrix &m2) {
+                          const matrix &M2, matrix &m2) {
   int row;
   const double *arr, *arr2;
 
   arr = M11.elem();
   arr2 = M12.elem();
   for (row = 0; row < M11.nrows(); row++) {
-    bcopy(arr, &m2(row, 0), M11.ncols()*sizeof(double));
-    bcopy(arr2, &m2(row, M11.ncols()), 
-	  M12.ncols()*sizeof(double));
+    bcopy(arr, &m2(row, 0), M11.ncols() * sizeof(double));
+    bcopy(arr2, &m2(row, M11.ncols()), M12.ncols() * sizeof(double));
     arr += M11.ncols();
     arr2 += M12.ncols();
   }
 
   arr = M2.elem();
   for (row = 0; row < M2.nrows(); row++) {
-    bcopy(arr, &m2(row+M11.nrows(),0), M2.ncols()*sizeof(double));
+    bcopy(arr, &m2(row + M11.nrows(), 0), M2.ncols() * sizeof(double));
     arr += M2.ncols();
   }
 }
 
 static void composeMatrix(const matrix &M11, const matrix &M12,
-			  const matrix &M2, matrix &m2,
-			  const int *unused) {
+                          const matrix &M2, matrix &m2, const int *unused) {
   int row, col;
   int r2, c2;
 
@@ -318,14 +320,14 @@ static void composeMatrix(const matrix &M11, const matrix &M12,
 
     for (col = 0; col < M12.ncols(); col++) {
       if (unused && unused[col]) continue;
-      m2(r2, c2) = M12(row, col+M11.ncols());
+      m2(r2, c2) = M12(row, col + M11.ncols());
       c2++;
     }
     r2++;
   }
 
   for (row = 0; row < M2.nrows(); row++) {
-    if (unused && unused[row+M11.nrows()]) continue;
+    if (unused && unused[row + M11.nrows()]) continue;
 
     c2 = 0;
     for (col = 0; col < M2.ncols(); col++) {
@@ -337,10 +339,8 @@ static void composeMatrix(const matrix &M11, const matrix &M12,
   }
 }
 
-
-static void composeMatrix(const matrix &m1, matrix &m2, 
-			  const int *unusedRows,
-			  const int *unusedCols) {
+static void composeMatrix(const matrix &m1, matrix &m2, const int *unusedRows,
+                          const int *unusedCols) {
   int row, col;
   int r2, c2;
 
@@ -358,15 +358,12 @@ static void composeMatrix(const matrix &m1, matrix &m2,
   }
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // useful public SVD functions
 //
 //////////////////////////////////////////////////////////////////////
-void setMinSV(double s) {
-  small = s;
-}
+void setMinSV(double s) { small = s; }
 
 void freeSVDList(void) {
   svdState *st = svdFreeList;
@@ -379,7 +376,7 @@ void freeSVDList(void) {
   while (st) {
     delete st->A;
     delete st->rv;
-    
+
     delete st->u;
     delete st->w;
     delete st->v;
@@ -395,15 +392,14 @@ void freeSVDList(void) {
   freeLUDList();
 }
 
-int doSVD(const matrix &A, vector &x, const vector &b, int *rank, 
-	  double *omega, matrix *nullSpace,
-	  const int *unusedRows, const int *unusedCols) {
+int doSVD(const matrix &A, vector &x, const vector &b, int *rank, double *omega,
+          matrix *nullSpace, const int *unusedRows, const int *unusedCols) {
   svdState *st;
   int i, j;
   int nr = A.nrows(), nc = A.ncols();
   int Rank;
   double Omega;
-  
+
   if (!rank) rank = &Rank;
   if (!omega) omega = &Omega;
 
@@ -428,8 +424,8 @@ int doSVD(const matrix &A, vector &x, const vector &b, int *rank,
   }
 
 #if HAVE_LAPACK
-# undef HAVE_LAPACK
-# define HAVE_LAPACK 0
+#undef HAVE_LAPACK
+#define HAVE_LAPACK 0
 #endif
 #if HAVE_LAPACK
   if (!svd_sgesvd(*st->v, *st->w, *st->u, *st->A)) {
@@ -442,49 +438,49 @@ int doSVD(const matrix &A, vector &x, const vector &b, int *rank,
   if (svdTryOrder == 0) {
     if (!svdnew(*st->A, *st->w, *st->v, *st->rv)) {
       if (svdVerboseLevel >= SO_WARNINGS) {
-	logWarning("doSVD");
-	logPrintf("  svdnew failed\n");
+        logWarning("doSVD");
+        logPrintf("  svdnew failed\n");
       }
       // rebuild A and try a different routine.
       if (unusedRows || unusedCols) {
-	composeMatrix(A, *st->A, unusedRows, unusedCols);
+        composeMatrix(A, *st->A, unusedRows, unusedCols);
       } else {
-	composeMatrix(A, *st->A);
+        composeMatrix(A, *st->A);
       }
       if (svdVerboseLevel >= SO_ULTRASPEW) {
-	PRINT_MATRIX(*st->A);
+        PRINT_MATRIX(*st->A);
       }
       if (!SVDecomp(*st->A, *st->w, *st->v, *st->rv)) {
-	if (svdVerboseLevel >= SO_ERRORS) {
-	  logError("doSVD");
-	  logPrintf("  SVDecomp and svdnew both failed\n");
-	}
-	freeSVDMatrices(st);
-	return -1;
+        if (svdVerboseLevel >= SO_ERRORS) {
+          logError("doSVD");
+          logPrintf("  SVDecomp and svdnew both failed\n");
+        }
+        freeSVDMatrices(st);
+        return -1;
       }
     }
   } else {
     if (!SVDecomp(*st->A, *st->w, *st->v, *st->rv)) {
       if (svdVerboseLevel >= SO_WARNINGS) {
-	logWarning("doSVD");
-	logPrintf("  SVDecomp failed\n");
+        logWarning("doSVD");
+        logPrintf("  SVDecomp failed\n");
       }
       // rebuild A and try a different routine.
       if (unusedRows || unusedCols) {
-	composeMatrix(A, *st->A, unusedRows, unusedCols);
+        composeMatrix(A, *st->A, unusedRows, unusedCols);
       } else {
-	composeMatrix(A, *st->A);
+        composeMatrix(A, *st->A);
       }
       if (svdVerboseLevel >= SO_ULTRASPEW) {
-	PRINT_MATRIX(*st->A);
+        PRINT_MATRIX(*st->A);
       }
       if (!svdnew(*st->A, *st->w, *st->v, *st->rv)) {
-	if (svdVerboseLevel >= SO_ERRORS) {
-	  logError("doSVD");
-	  logPrintf("  svdNew and SVDecomp both failed\n");
-	}
-	freeSVDMatrices(st);
-	return -1;
+        if (svdVerboseLevel >= SO_ERRORS) {
+          logError("doSVD");
+          logPrintf("  svdNew and SVDecomp both failed\n");
+        }
+        freeSVDMatrices(st);
+        return -1;
       }
     }
   }
@@ -506,8 +502,8 @@ int doSVD(const matrix &A, vector &x, const vector &b, int *rank,
     if (unusedRows) {
       j = 0;
       for (i = 0; i < b.size(); i++) {
-	if (unusedRows[i]) continue;
-	(*st->b)(j++) = b(i);
+        if (unusedRows[i]) continue;
+        (*st->b)(j++) = b(i);
       }
       bptr = st->b;
     }
@@ -519,11 +515,11 @@ int doSVD(const matrix &A, vector &x, const vector &b, int *rank,
       // copy xtemp into x if necessary
       j = 0;
       for (i = 0; i < x.size(); i++) {
-	if (unusedCols[i]) {
-	  x(i) = 0;
-	} else {
-	  x(i) = (*st->x)(j++);
-	}
+        if (unusedCols[i]) {
+          x(i) = 0;
+        } else {
+          x(i) = (*st->x)(j++);
+        }
       }
     }
   } else {
@@ -534,35 +530,35 @@ int doSVD(const matrix &A, vector &x, const vector &b, int *rank,
 
   if (*rank != st->w->size()) {
     if (nullSpace) {
-      nullSpace->resize(A.ncols(), st->w->size()-*rank);
+      nullSpace->resize(A.ncols(), st->w->size() - *rank);
       if (unusedCols) {
-	for (i = 0; i < st->v->ncols(); i++) {
-	  int row = 0;
-	  if (st->w->elem(i) > small) continue;
-	  // the corresponding column of v is a nullspace basis vector
-	  for (j = 0; j < st->v->nrows(); j++) {
-	    if (unusedCols[j]) {
-	      (*nullSpace)(j, k) = 0;
-	    } else {
-	      (*nullSpace)(j, k) = (*st->v)(row++, i);
-	    }
-	  }
-	  k++;
-	}
+        for (i = 0; i < st->v->ncols(); i++) {
+          int row = 0;
+          if (st->w->elem(i) > small) continue;
+          // the corresponding column of v is a nullspace basis vector
+          for (j = 0; j < st->v->nrows(); j++) {
+            if (unusedCols[j]) {
+              (*nullSpace)(j, k) = 0;
+            } else {
+              (*nullSpace)(j, k) = (*st->v)(row++, i);
+            }
+          }
+          k++;
+        }
       } else {
-	for (i = 0; i < st->v->ncols(); i++) {
-	  if (st->w->elem(i) > small) continue;
-	  // the corresponding column of v is a nullspace basis vector
-	  for (j = 0; j < st->v->nrows(); j++) {
-	    (*nullSpace)(j, k) = (*st->v)(j, i);
-	  }
-	  k++;
-	}
+        for (i = 0; i < st->v->ncols(); i++) {
+          if (st->w->elem(i) > small) continue;
+          // the corresponding column of v is a nullspace basis vector
+          for (j = 0; j < st->v->nrows(); j++) {
+            (*nullSpace)(j, k) = (*st->v)(j, i);
+          }
+          k++;
+        }
       }
-      if (k != st->w->size()-*rank) {
-	logError("doSVD");
-	logPrintf("k (%d) not equal to n-rank (%d)\n", 
-		  k, st->w->size()-*rank);
+      if (k != st->w->size() - *rank) {
+        logError("doSVD");
+        logPrintf("k (%d) not equal to n-rank (%d)\n", k,
+                  st->w->size() - *rank);
       }
     }
     freeSVDMatrices(st);
@@ -572,29 +568,24 @@ int doSVD(const matrix &A, vector &x, const vector &b, int *rank,
   return 0;
 }
 
-int doSVD2(const matrix &A11, const matrix &A12, const matrix &A2,
-	   vector &x, const vector &b1, const vector &b2,
-	   const int *unused) {
+int doSVD2(const matrix &A11, const matrix &A12, const matrix &A2, vector &x,
+           const vector &b1, const vector &b2, const int *unused) {
   svdState *st;
   int i;
   int n = A2.ncols();
   int rank;
   double omega;
-  
 
 #if USE_CHECKS
-  if (A11.ncols() + A12.ncols() !=
-      A11.nrows() + A2.nrows() ||
-      A11.nrows() != A12.nrows() ||
-      A11.ncols() + A12.ncols() != A2.ncols()) {
+  if (A11.ncols() + A12.ncols() != A11.nrows() + A2.nrows() ||
+      A11.nrows() != A12.nrows() || A11.ncols() + A12.ncols() != A2.ncols()) {
     logError("doSVD2");
     logPrintf("bad matrix sizes: A11 = %dx%d, A12 = %dx%d, A2 = %dx%d\n",
-	      A11.nrows(), A11.ncols(),
-	      A12.nrows(), A12.ncols(),
-	      A2.nrows(), A2.ncols());
+              A11.nrows(), A11.ncols(), A12.nrows(), A12.ncols(), A2.nrows(),
+              A2.ncols());
     return 0;
   }
-      
+
 #endif
 
   if (unused) {
@@ -630,8 +621,8 @@ int doSVD2(const matrix &A11, const matrix &A12, const matrix &A2,
     }
     if (!SVDecomp(*st->A, *st->w, *st->v, *st->rv)) {
       if (svdVerboseLevel >= SO_ERRORS) {
-	logError("doSVD2");
-	logPrintf("  SVDecomp failed.\n");
+        logError("doSVD2");
+        logPrintf("  SVDecomp failed.\n");
       }
       freeSVDMatrices(st);
       return -1;
@@ -657,7 +648,7 @@ int doSVD2(const matrix &A11, const matrix &A12, const matrix &A2,
       (*st->b)(j++) = b1(i);
     }
     for (i = 0; i < b2.size(); i++) {
-      if (unused[i+b1.size()]) continue;
+      if (unused[i + b1.size()]) continue;
       (*st->b)(j++) = b2(i);
     }
 
@@ -667,20 +658,20 @@ int doSVD2(const matrix &A11, const matrix &A12, const matrix &A2,
     j = 0;
     for (i = 0; i < x.size(); i++) {
       if (unused[i]) {
-	x(i) = 0;
+        x(i) = 0;
       } else {
-	x(i) = (*st->x)(j++);
+        x(i) = (*st->x)(j++);
       }
     }
   } else {
     // copy b1, b2 into b
-    bcopy(&b1(0), &((*st->b)(0)), b1.size()*sizeof(double));
-    bcopy(&b2(0), &((*st->b)(b1.size())), b2.size()*sizeof(double));
+    bcopy(&b1(0), &((*st->b)(0)), b1.size() * sizeof(double));
+    bcopy(&b2(0), &((*st->b)(b1.size())), b2.size() * sizeof(double));
 
     solveSVD(*st->b, *st->u, *st->w, *st->v, *st->wt, rank, omega, *st->x);
 
     // copy result into x1, x2
-    bcopy(&((*st->x)(0)), &x(0), x.size()*sizeof(double));
+    bcopy(&((*st->x)(0)), &x(0), x.size() * sizeof(double));
   }
 
   if (svdVerboseLevel >= SO_ULTRASPEW) {
@@ -702,7 +693,7 @@ int doSVD2(const matrix &A11, const matrix &A12, const matrix &A2,
   }
 
   freeSVDMatrices(st);
-  
+
   return 1;
 }
 
@@ -716,18 +707,18 @@ int doSVD2(const matrix &A11, const matrix &A12, const matrix &A2,
 // vectors in the range of A (e.g. a(i) in a = A*x) are "don't cares"--
 // we don't care about how they are affected, and so there will be
 // extra nullspace basis vectors accordingly.
-// 
+//
 // if unusedCols != 0 and unusedCols[i] == 1, then the ith element
 // of vectors in the domain of A (e.g. x(i) in a = A*x) are assumed to
 // always be zero.  To enforce this, the nullspace basis vectors have
 // their ith elements set to zero.
 //
 // The vectors returned are orthonormal, so computing a projection
-// onto the nullspace can be done with the outer product 
+// onto the nullspace can be done with the outer product
 // P = NS*transpose(NS).
 //////////////////////////////////////////////////////////////////////
 int findNullspace(const matrix &A, matrix &NS, int *unusedRows,
-		  int *unusedCols) { 
+                  int *unusedCols) {
   int i, j, retval;
   int m = A.nrows(), n = A.ncols();
 
@@ -750,7 +741,7 @@ int findNullspace(const matrix &A, matrix &NS, int *unusedRows,
   }
   svdState *st = makeSVDMatrices(m, n, (unusedRows || unusedCols) ? 1 : 0);
 
-  if (unusedRows || unusedCols) { 
+  if (unusedRows || unusedCols) {
     composeMatrix(A, *st->A, unusedRows, unusedCols);
   } else {
     composeMatrix(A, *st->A);
@@ -766,7 +757,7 @@ int findNullspace(const matrix &A, matrix &NS, int *unusedRows,
       logWarning("findNullspace");
       logPrintf("svdnew failed.\n");
     }
-    if (unusedRows || unusedCols) { 
+    if (unusedRows || unusedCols) {
       composeMatrix(A, *st->A, unusedRows, unusedCols);
     } else {
       composeMatrix(A, *st->A);
@@ -775,13 +766,13 @@ int findNullspace(const matrix &A, matrix &NS, int *unusedRows,
     if (!SVDecomp(*st->A, *st->w, *st->v, *st->rv)) {
       freeSVDMatrices(st);
       if (nullspaceVerboseLevel >= SO_ERRORS) {
-	logError("findNullspace");
-	logPrintf("SVDecomp failed.\n");
+        logError("findNullspace");
+        logPrintf("SVDecomp failed.\n");
       }
       return 0;
     }
   }
-    
+
   decomposeMatrix(*st->A, *st->u);
 
   int rank = 0;
@@ -793,41 +784,41 @@ int findNullspace(const matrix &A, matrix &NS, int *unusedRows,
 
   int k = 0;
   if (rank != st->w->size()) {
-    NS.resize(A.ncols(), st->w->size()-rank);
+    NS.resize(A.ncols(), st->w->size() - rank);
     if (unusedCols) {
       for (i = 0; i < st->v->ncols(); i++) {
-	if (st->w->elem(i) > small) continue;
-	// ith column of v is a nullspace basis vector
-	int row = 0;
-	for (j = 0; j < st->v->nrows(); j++) {
-	  if (unusedCols[j]) {
-	    NS(j, k) = 0;
-	  } else {
-	    NS(j, k) = (*st->v)(row++, i);
-	  }
-	}
-	k++;
+        if (st->w->elem(i) > small) continue;
+        // ith column of v is a nullspace basis vector
+        int row = 0;
+        for (j = 0; j < st->v->nrows(); j++) {
+          if (unusedCols[j]) {
+            NS(j, k) = 0;
+          } else {
+            NS(j, k) = (*st->v)(row++, i);
+          }
+        }
+        k++;
       }
     } else {
       for (i = 0; i < st->v->ncols(); i++) {
-	if (st->w->elem(i) > small) continue;
-	// ith column of v is a nullspace basis vector
-	for (j = 0; j < st->v->nrows(); j++) {
-	  NS(j, k) = (*st->v)(j, i);
-	}
-	k++;
+        if (st->w->elem(i) > small) continue;
+        // ith column of v is a nullspace basis vector
+        for (j = 0; j < st->v->nrows(); j++) {
+          NS(j, k) = (*st->v)(j, i);
+        }
+        k++;
       }
     }
     retval = 1;
-    if (k != st->w->size()-rank) {
+    if (k != st->w->size() - rank) {
       logError("findNullspace");
-      logPrintf("k (%d) not equal to n-rank (%d)\n", k, st->w->size()-rank);
+      logPrintf("k (%d) not equal to n-rank (%d)\n", k, st->w->size() - rank);
     }
   } else {
     retval = 0;
   }
   freeSVDMatrices(st);
-  
+
   return retval;
 }
 
@@ -838,7 +829,7 @@ int pseudoInverse(const matrix &A, matrix &inv) {
   // need to do this here to force makeSVDMatrices() to allocate
   // u with proper # rows
   if (m < n) m = n;
-  
+
   st = makeSVDMatrices(m, n);
   composeMatrix(A, *st->A);
 
@@ -850,8 +841,8 @@ int pseudoInverse(const matrix &A, matrix &inv) {
     }
     if (!SVDecomp(*st->A, *st->w, *st->v, *st->rv)) {
       if (svdVerboseLevel >= SO_ERRORS) {
-	logError("pseudoInverse");
-	logPrintf("  SVDecomp failed\n");
+        logError("pseudoInverse");
+        logPrintf("  SVDecomp failed\n");
       }
       freeSVDMatrices(st);
       return 0;
@@ -862,17 +853,17 @@ int pseudoInverse(const matrix &A, matrix &inv) {
 
   for (int i = 0; i < st->n; i++) {
     if ((*st->w)(i) > small) {
-      (*st->w)(i) = 1.0/(*st->w)(i);
-    }
-    else (*st->w)(i) = 0.0;
+      (*st->w)(i) = 1.0 / (*st->w)(i);
+    } else
+      (*st->w)(i) = 0.0;
   }
 
   if (inv.nrows() != st->v->nrows() || inv.ncols() != st->u->nrows()) {
     inv.resize(st->v->nrows(), st->u->nrows());
   }
 
-  //matrix utranspose = ~(*st->u);
-  //inv = (*st->v)*(*st->w)*utranspose;
+  // matrix utranspose = ~(*st->u);
+  // inv = (*st->v)*(*st->w)*utranspose;
 
   diagMatrixMult(*st->v, *st->w);
   mmultTranspose(inv, *st->v, *st->u);
@@ -881,6 +872,3 @@ int pseudoInverse(const matrix &A, matrix &inv) {
 
   return 1;
 }
-
-
-

@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -36,26 +36,22 @@
 DEFINE_CLASS_ID(simpleTool);
 DEFINE_CLASS_ID(palletFork);
 
-paramSpec * simpleTool::getParamSpec(void) const {
-  static paramSpec specs[] = {
-    { "dim", "size (m)",    1.0, NULL, NULL, NULL },
-    { NULL, NULL, 0.0, NULL, NULL, NULL }
-  };
+paramSpec *simpleTool::getParamSpec(void) const {
+  static paramSpec specs[] = {{"dim", "size (m)", 1.0, NULL, NULL, NULL},
+                              {NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
-connectorSpec * simpleTool::getConnectorSpec(void) const {
-  static connectorSpec specs[] = {
-    { "connector",  "connector to tether" },
-    { NULL, NULL }
-  };
+connectorSpec *simpleTool::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {{"connector", "connector to tether"},
+                                  {NULL, NULL}};
   return specs;
 }
 
 int simpleTool::createGeometry(handedness which) {
   double dim = getParam(0)->val;
 
-  part *block = createBlockPart(triple(dim/2, dim/2, dim), 400, G_BLUE2);
+  part *block = createBlockPart(triple(dim / 2, dim / 2, dim), 400, G_BLUE2);
   block->name = "simpleTool";
   as = new assembly;
 
@@ -66,17 +62,15 @@ int simpleTool::createGeometry(handedness which) {
 
   tcpPart = block;
   q = quaternion(1, 0, 0, 0);
-  x = triple(dim/4, dim/4, dim);
+  x = triple(dim / 4, dim / 4, dim);
   as->root = block;
 
   return 1;
 }
 
-connectorSpec * palletFork::getConnectorSpec(void) const {
-  static connectorSpec specs[] = {
-    { "connector",  "connector to palletFork" },
-    { NULL, NULL }
-  };
+connectorSpec *palletFork::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {{"connector", "connector to palletFork"},
+                                  {NULL, NULL}};
   return specs;
 }
 
@@ -95,21 +89,17 @@ int palletFork::createGeometry(handedness which) {
   as->addPart(rightFork);
   as->addPart(plate);
   as->root = plate;
-  
+
   connector *leftForkConnector = new connector(plate);
   connector *rightForkConnector = new connector(plate);
 
-  leftForkConnector->frame = tmatrix(0, M_PI, 0, 
-				     0.3, 0.025, 0.02);
-  rightForkConnector->frame = tmatrix(0, M_PI, 0, 
-				      1.3, 0.025, 0.02);
+  leftForkConnector->frame = tmatrix(0, M_PI, 0, 0.3, 0.025, 0.02);
+  rightForkConnector->frame = tmatrix(0, M_PI, 0, 1.3, 0.025, 0.02);
 
   new connection(leftForkConnector, leftFork->getConnector(0), 0, errors);
   new connection(rightForkConnector, rightFork->getConnector(0), 1, errors);
-  
 
-  plate->getConnector(0)->frame = tmatrix(0, M_PI, 0,
-					  0.8, 0.15, 0);
+  plate->getConnector(0)->frame = tmatrix(0, M_PI, 0, 0.8, 0.15, 0);
   as->addConnector(plate->getConnector(0));
   assignConnectorIDs();
 
@@ -124,12 +114,9 @@ int palletFork::createGeometry(handedness which) {
   rot(2, 0) = 1.0;
   rot(0, 1) = 1.0;
   rot(1, 2) = 1.0;
-  
+
   q = rot;
   x = triple(0.8, 0.05, 1.5);
 
   return (errors == 0);
 }
-
-
-

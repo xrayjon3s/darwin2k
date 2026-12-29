@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -46,7 +46,7 @@
 #include <path.h>
 #include <walkerEval.h>
 #include <walkerComponents.h>
-#include <walkerModules.h> 
+#include <walkerModules.h>
 #include <synDB.h>
 #include <path.h>
 #include <collision.h>
@@ -57,7 +57,6 @@
 
 DEFINE_CLASS_ID(walkerEvaluator);
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // walkerEvaluator stuff
@@ -68,12 +67,11 @@ walkerEvaluator::walkerEvaluator(void) {
   computeLinkPath = 0;
 }
 
-walkerEvaluator::~walkerEvaluator(void) {
-}
+walkerEvaluator::~walkerEvaluator(void) {}
 
 int walkerEvaluator::readParams(const char *filename) {
   int retval = 1;
-  
+
   if (!pathEvaluator::readParams(filename)) {
     printf("pathEvaluator::readParams(%s) failed.\n", filename);
     return 0;
@@ -109,7 +107,7 @@ int walkerEvaluator::readParams(const char *filename) {
       retval = 0;
     }
   }
-  
+
   theSimParser.popContext();
 
   return retval;
@@ -179,8 +177,7 @@ int walkerEvaluator::init(ptrList *Cfgs) {
 void walkerEvaluator::initializeCfgAndTrussPoses(void) {
   cfg->setPayload(firstGraspPoint, truss);
   truss->alignConnectorToPose(cfg->getEndPoint(firstGraspPoint)->xworld,
-			      cfg->getEndPoint(firstGraspPoint)->qworld,
-			      0);
+                              cfg->getEndPoint(firstGraspPoint)->qworld, 0);
   tmatrix origPose;
   tmatrix rootToWorld;
   tmatrix bodyToWorld;
@@ -193,7 +190,7 @@ void walkerEvaluator::initializeCfgAndTrussPoses(void) {
 
   worldToBody = bodyToWorld;
   worldToBody.invert();
-  rootToWorld2 = origPose*worldToBody*rootToWorld;
+  rootToWorld2 = origPose * worldToBody * rootToWorld;
 
   quaternion newQ;
   triple newX;
@@ -203,17 +200,15 @@ void walkerEvaluator::initializeCfgAndTrussPoses(void) {
 }
 
 // called after evaluateConfiguration to free memory allocated in init()
-int walkerEvaluator::cleanup(void) {
-  return pathEvaluator::cleanup();
-}
+int walkerEvaluator::cleanup(void) { return pathEvaluator::cleanup(); }
 
 // setVariables is called after init(cfgs)
 int walkerEvaluator::setVariables(const ptrList *taskParams) {
   int retval = pathEvaluator::setVariables(taskParams);
-  
+
   for (int i = 0; i < taskParams->n; i++) {
-    const taskParamRecord *taskParam = 
-      (const taskParamRecord *)(taskParams->list[i]);
+    const taskParamRecord *taskParam =
+        (const taskParamRecord *)(taskParams->list[i]);
     const param *p = taskParam->p;
     const char *varname = taskParam->varName;
 
@@ -243,7 +238,7 @@ int walkerEvaluator::setVariables(const ptrList *taskParams) {
   return retval;
 }
 
-void walkerEvaluator::convertToRootCoords(triple &p, quaternion &q) { 
+void walkerEvaluator::convertToRootCoords(triple &p, quaternion &q) {
   tmatrix tool1ToBase;
   tmatrix tool2ToBase;
   tmatrix bodyToTool1;
@@ -260,18 +255,18 @@ void walkerEvaluator::convertToRootCoords(triple &p, quaternion &q) {
   // compose linkToBody
   composeTmatrix(linkToBody, quaternion(0), -truss->l->com);
   // compose bodyToTool
-  composeTmatrix(bodyToTool1, truss->qrel, 
-		 truss->qrel*truss->xrel*(~truss->qrel));
+  composeTmatrix(bodyToTool1, truss->qrel,
+                 truss->qrel * truss->xrel * (~truss->qrel));
 
   // compose targetToTool
-  targetToTool1 = bodyToTool1*linkToBody*targetToLink;
+  targetToTool1 = bodyToTool1 * linkToBody * targetToLink;
   tool1ToTarget = tmatrix::inverse(targetToTool1);
 
   // we want targetToBase = tool2ToBase
   // tool1ToBase * bodyToTool1 * linkToBody * targetToLink = tool2ToBase
   // tool1ToBase = tool2ToBase*(bodyToTool1 * linkToBody * ~targetToLink)
   //             = tool2ToBase*tool1ToTarget
-  tool1ToBase = tool2ToBase*tool1ToTarget;
+  tool1ToBase = tool2ToBase * tool1ToTarget;
 
   decomposeTmatrix(q, p, tool1ToBase);
 
@@ -333,33 +328,30 @@ void walkerEvaluator::updatePhase(int newPhase) {
     fixedPt = toolEndPt;
     movingPt = baseEndPt;
   }
-}				    
+}
 
-int walkerEvaluator::initializeTrussPath(relativePath *p,
-					 trussPath *tp,
-					 int newPhase) {
-  int more = tp->computeNextTarget(fixedPt, movingPt, truss, p, stride, 
-				   newPhase, tol, angleTol, vTol, viaTol);
+int walkerEvaluator::initializeTrussPath(relativePath *p, trussPath *tp,
+                                         int newPhase) {
+  int more = tp->computeNextTarget(fixedPt, movingPt, truss, p, stride,
+                                   newPhase, tol, angleTol, vTol, viaTol);
 
   initializePath(p, newPhase);
 
   return more;
 }
 
-int walkerEvaluator::initializeTransitionPath(relativePath *p,
-					      int newPhase,	
-					      int type, int side, int idx,
-					      double l,
-					      double twist, double roll) {
+int walkerEvaluator::initializeTransitionPath(relativePath *p, int newPhase,
+                                              int type, int side, int idx,
+                                              double l, double twist,
+                                              double roll) {
   tmatrix frame;
   p->np = 3;
 
   // first point - lift up from current grasp
-  p->orientation[0] = (~truss->l->Q)*movingPt->qworld;
-  p->waypt[0] = 
-    truss->l->Tinv(movingPt->xworld + 
-		   movingPt->qworld*
-		   triple(0, 0, approachDist)*(~movingPt->qworld));
+  p->orientation[0] = (~truss->l->Q) * movingPt->qworld;
+  p->waypt[0] = truss->l->Tinv(movingPt->xworld +
+                               movingPt->qworld * triple(0, 0, approachDist) *
+                                   (~movingPt->qworld));
 
   // last point - at goal position
   truss->computeFramePosition(frame, type, side, idx, l, twist, roll);
@@ -367,8 +359,8 @@ int walkerEvaluator::initializeTransitionPath(relativePath *p,
 
   // middle point - above goal position
   p->orientation[1] = p->orientation[2];
-  p->waypt[1] = p->waypt[2] + 
-    p->orientation[2]*triple(0, 0, approachDist)*(~p->orientation[2]);
+  p->waypt[1] = p->waypt[2] + p->orientation[2] * triple(0, 0, approachDist) *
+                                  (~p->orientation[2]);
 
   for (int i = 0; i < 3; i++) {
     p->stopAtPoint[i] = 1;
@@ -390,24 +382,22 @@ int walkerEvaluator::initializeRotationPath(relativePath *p) {
   p->np = 3;
 
   // first point - lift up from current grasp
-  p->orientation[0] = (~truss->l->Q)*movingPt->qworld;
-  p->waypt[0] = 
-    truss->l->Tinv(movingPt->xworld + 
-		   movingPt->qworld*
-		   triple(0, 0, approachDist)*(~movingPt->qworld));
+  p->orientation[0] = (~truss->l->Q) * movingPt->qworld;
+  p->waypt[0] = truss->l->Tinv(movingPt->xworld +
+                               movingPt->qworld * triple(0, 0, approachDist) *
+                                   (~movingPt->qworld));
 
   // second point - rotate 90 deg about truss axis
-  p->orientation[1] = (~truss->l->Q)*movingPt->qworld*
-    quaternion(cos(M_PI/4), sin(M_PI/4)*triple(0, 1, 0));
-  p->waypt[1] = 
-    truss->l->Tinv(movingPt->xworld + 
-		   p->orientation[1]*
-		   triple(0, 0, approachDist)*
-		   (~p->orientation[1]));
+  p->orientation[1] =
+      (~truss->l->Q) * movingPt->qworld *
+      quaternion(cos(M_PI / 4), sin(M_PI / 4) * triple(0, 1, 0));
+  p->waypt[1] = truss->l->Tinv(movingPt->xworld +
+                               p->orientation[1] * triple(0, 0, approachDist) *
+                                   (~p->orientation[1]));
 
   // 3th point - grip
-  truss->computeFramePosition(frame, panelSection::LOWER, 0, 1, 
-			      0.8+inspectionStandoff, 0, M_PI/2);
+  truss->computeFramePosition(frame, panelSection::LOWER, 0, 1,
+                              0.8 + inspectionStandoff, 0, M_PI / 2);
   decomposeTmatrix(p->orientation[2], p->waypt[2], frame);
   /*
   p->orientation[2] = p->orientation[1];
@@ -435,27 +425,24 @@ int walkerEvaluator::initializeInspectionPath(relativePath *p) {
   p->np = 3;
 
   // first point - lift up from current grasp
-  p->orientation[0] = (~truss->l->Q)*movingPt->qworld;
-  p->waypt[0] = 
-    truss->l->Tinv(movingPt->xworld + 
-		   movingPt->qworld*
-		   triple(0, 0, approachDist)*(~movingPt->qworld));
+  p->orientation[0] = (~truss->l->Q) * movingPt->qworld;
+  p->waypt[0] = truss->l->Tinv(movingPt->xworld +
+                               movingPt->qworld * triple(0, 0, approachDist) *
+                                   (~movingPt->qworld));
 
   // second point - rotate 90 deg about truss axis
-  p->orientation[1] = (~truss->l->Q)*movingPt->qworld*
-    quaternion(cos(M_PI/4), sin(M_PI/4)*triple(0, 1, 0));
-  p->waypt[1] = 
-    truss->l->Tinv(movingPt->xworld + 
-		   p->orientation[1]*
-		   triple(0, 0, approachDist)*
-		   (~p->orientation[1]));
+  p->orientation[1] =
+      (~truss->l->Q) * movingPt->qworld *
+      quaternion(cos(M_PI / 4), sin(M_PI / 4) * triple(0, 1, 0));
+  p->waypt[1] = truss->l->Tinv(movingPt->xworld +
+                               p->orientation[1] * triple(0, 0, approachDist) *
+                                   (~p->orientation[1]));
 
-  // 3th point - move to standoff above truss junction 
-  truss->computeFramePosition(frame, panelSection::LOWER,
-			      0, 1, 0, 0, M_PI);
+  // 3th point - move to standoff above truss junction
+  truss->computeFramePosition(frame, panelSection::LOWER, 0, 1, 0, 0, M_PI);
   decomposeTmatrix(p->orientation[2], p->waypt[2], frame);
-  p->waypt[2] += p->orientation[2]*triple(0, 0, approachDist)*
-    (~p->orientation[2]);
+  p->waypt[2] +=
+      p->orientation[2] * triple(0, 0, approachDist) * (~p->orientation[2]);
 
   for (int i = 0; i < 3; i++) {
     p->stopAtPoint[i] = 1;
@@ -478,33 +465,28 @@ int walkerEvaluator::initializeInspectionPath2(relativePath *p) {
   p->np = 4;
 
   // first point
-  truss->computeFramePosition(frame, panelSection::LOWER,
-			      0, 0, -0.3, 
-			      0, 3*M_PI/4);
+  truss->computeFramePosition(frame, panelSection::LOWER, 0, 0, -0.3, 0,
+                              3 * M_PI / 4);
   decomposeTmatrix(p->orientation[0], p->waypt[0], frame);
 
   // second point
-  truss->computeFramePosition(frame, panelSection::LOWER,
-			      0, 0, -0.3, 
-			      0, 5*M_PI/4);
+  truss->computeFramePosition(frame, panelSection::LOWER, 0, 0, -0.3, 0,
+                              5 * M_PI / 4);
   decomposeTmatrix(p->orientation[1], p->waypt[1], frame);
 
   // third point
-  truss->computeFramePosition(frame, panelSection::LOWER,
-			      0, 1, 0.3, 
-			      0, 5*M_PI/4);
+  truss->computeFramePosition(frame, panelSection::LOWER, 0, 1, 0.3, 0,
+                              5 * M_PI / 4);
   decomposeTmatrix(p->orientation[2], p->waypt[2], frame);
 
   // fourth point
-  truss->computeFramePosition(frame, panelSection::LOWER,
-			      0, 1, 0.3, 
-			      0, 3*M_PI/4);
+  truss->computeFramePosition(frame, panelSection::LOWER, 0, 1, 0.3, 0,
+                              3 * M_PI / 4);
   decomposeTmatrix(p->orientation[3], p->waypt[3], frame);
 
   // set tolerances
   for (int i = 0; i < 4; i++) {
-    p->waypt[i] += p->orientation[i]*triple(0, 0, 0.3)*
-      (~p->orientation[i]);
+    p->waypt[i] += p->orientation[i] * triple(0, 0, 0.3) * (~p->orientation[i]);
     p->stopAtPoint[i] = 1;
     p->tol[i] = tol;
     p->vTol[i] = vTol;
@@ -520,8 +502,8 @@ int walkerEvaluator::initializeInspectionPath2(relativePath *p) {
   return 1;
 }
 
-int walkerEvaluator::followPath(relativePath *p, int dynamicsActive, 
-				int useMetrics) {
+int walkerEvaluator::followPath(relativePath *p, int dynamicsActive,
+                                int useMetrics) {
   int failed = 0;
   triple trussStartPos = truss->l->x;
   clock_t start = clock();
@@ -539,7 +521,7 @@ int walkerEvaluator::followPath(relativePath *p, int dynamicsActive,
   if (dynamicsActive && ds->getMode() != dynamicSystem::DYNAMIC) {
     ds->setMode(dynamicSystem::DYNAMIC);
   }
-  
+
   dm = getMetricByName(linkDeflectionMetric);
   cm = getMetricByName(collisionMetric);
   if (cm && cm->active) checkCollisions = 1;
@@ -558,43 +540,42 @@ int walkerEvaluator::followPath(relativePath *p, int dynamicsActive,
     if (useMetrics) applyMetrics(&metrics, this, 0, 1);
     if (verboseLevel >= SO_DEBUG) {
       if (firstTime) {
-	cfg->computeCG(mass, origCG);
-	firstTime = 0;
+        cfg->computeCG(mass, origCG);
+        firstTime = 0;
       } else {
-	cfg->computeCG(mass, cg);
-	printf("%g\n", abs(cg-origCG));
+        cfg->computeCG(mass, cg);
+        printf("%g\n", abs(cg - origCG));
       }
     }
 
     if (updateDisplay()) break;
 
     madeProgress = 0;
-    if (ctrl->madeProgress(ds->currentTime())) { 
+    if (ctrl->madeProgress(ds->currentTime())) {
       lastProgressTime = ds->currentTime();
       madeProgress = 1;
     }
     if (dynamicsActive && abs(truss->l->x - trussStartPos) > 0.5) {
       failed = 1;
       if (verboseLevel >= SO_WARNINGS) {
-	printf("too much truss motion from instability.\n");
+        printf("too much truss motion from instability.\n");
       }
       break;
     }
   } while (!failed && !p->reachedEnd &&
-	   (ds->currentTime() - lastProgressTime < 1.0) &&
-	   ds->currentTime() < simTimeout && !checkTimeout() && 
-	   ds->currentTime()-startTime < pathTimeout &&
-	   ctrl->singularCount < 30);
- 
+           (ds->currentTime() - lastProgressTime < 1.0) &&
+           ds->currentTime() < simTimeout && !checkTimeout() &&
+           ds->currentTime() - startTime < pathTimeout &&
+           ctrl->singularCount < 30);
+
   if (!p->reachedEnd) {
     if (verboseLevel >= SO_INFO) {
       printf("Couldn't complete path.\n");
       printf("  failed: %d\n", failed);
       printf("  madeProgress: %d\n", madeProgress);
-      printf("  currentTime: %g  timeout: %g\n", 
-	     ds->currentTime(), simTimeout);
-      printf("  pathTime: %g  pathTimeout: %g\n", 
-	     ds->currentTime()-startTime, pathTimeout);
+      printf("  currentTime: %g  timeout: %g\n", ds->currentTime(), simTimeout);
+      printf("  pathTime: %g  pathTimeout: %g\n", ds->currentTime() - startTime,
+             pathTimeout);
       printf("  singularCount: %d\n", ctrl->singularCount);
       printf("  checkTimeout(): %d\n", checkTimeout());
     }
@@ -603,7 +584,7 @@ int walkerEvaluator::followPath(relativePath *p, int dynamicsActive,
 
   if (verboseLevel >= SO_INFO) {
     clock_t end = clock();
-    printf("path time: %.3f seconds\n", (end-start)/(float)CLOCKS_PER_SEC);
+    printf("path time: %.3f seconds\n", (end - start) / (float)CLOCKS_PER_SEC);
   }
 
   applyMetrics(&metrics, this, 1, 0);
@@ -619,7 +600,7 @@ int walkerEvaluator::walkAlongTruss(trussPath *tp, int doInitialMove) {
   double tempStride = stride;
   double completion;
 
-  fixedPt = NULL; 
+  fixedPt = NULL;
   movingPt = NULL;
   //
   // first, see which endpoint is attached to the truss
@@ -666,8 +647,7 @@ int walkerEvaluator::walkAlongTruss(trussPath *tp, int doInitialMove) {
   do {
     if (verboseLevel >= SO_INFO) {
       printf("\n-------------------------\n");
-      printf("phase: %s [%d]\n", phase ? "moving tool" : "moving base", 
-	     phase);
+      printf("phase: %s [%d]\n", phase ? "moving tool" : "moving base", phase);
     }
     more = initializeTrussPath(p, tp, phase);
 
@@ -679,12 +659,12 @@ int walkerEvaluator::walkAlongTruss(trussPath *tp, int doInitialMove) {
       p->currentPt = p->targetPt = 2;
       p->reachedStart = 1;
       if (doInitialMove) {
-	stride = tempStride;
+        stride = tempStride;
       }
     }
-    success = followPath(p, !(firstTime && doInitialMove), 
-			 !(firstTime && doInitialMove));
-    if (success) updatePhase(1-phase);
+    success = followPath(p, !(firstTime && doInitialMove),
+                         !(firstTime && doInitialMove));
+    if (success) updatePhase(1 - phase);
     if (firstTime && doInitialMove) {
       // need to reset simulation time
       ds->reset();
@@ -698,14 +678,14 @@ int walkerEvaluator::walkAlongTruss(trussPath *tp, int doInitialMove) {
   } else {
     triple dir = truss->l->T(tp->goal) - truss->l->T(tp->start);
     dir /= abs(dir);
-    completion = ((fixedPt->xworld - truss->l->T(tp->start))*dir)/tp->len;
+    completion = ((fixedPt->xworld - truss->l->T(tp->start)) * dir) / tp->len;
     if (completion > 1.0) {
       if (verboseLevel >= SO_INFO) {
-	printf("Bogus completion: %g\n", completion);
-	PRINT_TRIPLE(fixedPt->xworld);
-	PRINT_TRIPLE(dir);
-	PRINT_TRIPLE(truss->l->T(tp->goal));
-	PRINT_TRIPLE(truss->l->T(tp->start));
+        printf("Bogus completion: %g\n", completion);
+        PRINT_TRIPLE(fixedPt->xworld);
+        PRINT_TRIPLE(dir);
+        PRINT_TRIPLE(truss->l->T(tp->goal));
+        PRINT_TRIPLE(truss->l->T(tp->start));
       }
       completion = 0;
     }
@@ -715,8 +695,8 @@ int walkerEvaluator::walkAlongTruss(trussPath *tp, int doInitialMove) {
   if (tpm) tpm->completed = completion * walkingWeight;
 
   if (verboseLevel >= SO_INFO) {
-    printf("walkAlongTruss: completion = %.3f  (success = %d)\n",
-	   completion, success);
+    printf("walkAlongTruss: completion = %.3f  (success = %d)\n", completion,
+           success);
     fflush(stdout);
   }
   return success;
@@ -736,11 +716,11 @@ int walkerEvaluator::evaluateConfiguration(void) {
   resetTimer();
   resetMetrics(&metrics);
   initDisplay();
-  updateDisplay(); 
+  updateDisplay();
 
   ffc->singularCount = 0;
   ffc->lastTime = -1;
-    
+
   cfg->setChainCost(1.0);
   cfg->setBaseCost(1.0);
 
@@ -749,11 +729,9 @@ int walkerEvaluator::evaluateConfiguration(void) {
   ///////////////////////////////////
 
   trussSegment *seg = truss->getSegment(panelSection::LOWER, 0, 0);
-  trussPath *tp = new trussPath(seg->p1, seg->p2, seg->q,
-				hOffset, vOffset, approachDist,
-				approachAngle, transitionDist);
+  trussPath *tp = new trussPath(seg->p1, seg->p2, seg->q, hOffset, vOffset,
+                                approachDist, approachAngle, transitionDist);
   tp->verboseLevel = verboseLevel;
-
 
   taskCompletionMetric *tpm = getMetricByName(taskCompletionMetric);
   if (tpm) tpm->completed = 0;
@@ -771,11 +749,11 @@ int walkerEvaluator::evaluateConfiguration(void) {
     // move to  cross beam
     //////////////////////////////////////////////////////////////////
     if (success) {
-      initializeTransitionPath(p, phase, panelSection::VERTICAL, 0, 1,
-			       1.0, 0, 0);
+      initializeTransitionPath(p, phase, panelSection::VERTICAL, 0, 1, 1.0, 0,
+                               0);
       success = followPath(p);
       if (success && tpm) tpm->completed += transitionWeight;
-      updatePhase(1-phase);
+      updatePhase(1 - phase);
     }
     completion += transitionWeight;
 
@@ -783,23 +761,10 @@ int walkerEvaluator::evaluateConfiguration(void) {
     // move to second lower beam
     //////////////////////////////////////////////////////////////////
     if (success) {
-      initializeTransitionPath(p, phase, panelSection::LOWER, 0, 1,
-			       0.8, 0, 0);
+      initializeTransitionPath(p, phase, panelSection::LOWER, 0, 1, 0.8, 0, 0);
       success = followPath(p);
       if (success && tpm) tpm->completed += transitionWeight;
-      updatePhase(1-phase);
-    }
-    completion += transitionWeight;
-  
-    //////////////////////////////////////////////////////////////////
-    // rotate around
-    //////////////////////////////////////////////////////////////////
-    if (success) {
-      initializeTransitionPath(p, phase, panelSection::LOWER, 0, 1,
-			       0.8+inspectionStandoff, 0, 0);
-      success = followPath(p);
-      if (success && tpm) tpm->completed += transitionWeight;
-      updatePhase(1-phase);
+      updatePhase(1 - phase);
     }
     completion += transitionWeight;
 
@@ -808,10 +773,22 @@ int walkerEvaluator::evaluateConfiguration(void) {
     //////////////////////////////////////////////////////////////////
     if (success) {
       initializeTransitionPath(p, phase, panelSection::LOWER, 0, 1,
-			       0.8, 0, M_PI/2);
+                               0.8 + inspectionStandoff, 0, 0);
       success = followPath(p);
       if (success && tpm) tpm->completed += transitionWeight;
-      updatePhase(1-phase);
+      updatePhase(1 - phase);
+    }
+    completion += transitionWeight;
+
+    //////////////////////////////////////////////////////////////////
+    // rotate around
+    //////////////////////////////////////////////////////////////////
+    if (success) {
+      initializeTransitionPath(p, phase, panelSection::LOWER, 0, 1, 0.8, 0,
+                               M_PI / 2);
+      success = followPath(p);
+      if (success && tpm) tpm->completed += transitionWeight;
+      updatePhase(1 - phase);
     }
     completion += transitionWeight;
 
@@ -820,10 +797,10 @@ int walkerEvaluator::evaluateConfiguration(void) {
     //////////////////////////////////////////////////////////////////
     if (success) {
       initializeRotationPath(p);
-    
+
       success = followPath(p);
       if (success && tpm) tpm->completed += transitionWeight;
-      updatePhase(1-phase);
+      updatePhase(1 - phase);
     }
     completion += transitionWeight;
 
@@ -832,7 +809,7 @@ int walkerEvaluator::evaluateConfiguration(void) {
     //////////////////////////////////////////////////////////////////
     if (success) {
       initializeInspectionPath(p);
-    
+
       success = followPath(p);
       if (success && tpm) tpm->completed += transitionWeight;
       // NOTE: no phase change
@@ -850,7 +827,7 @@ int walkerEvaluator::evaluateConfiguration(void) {
 
   return success;
 }
-  
+
 int initializeUserEvalDB(void) {
   printf("Adding walker eval types.\n");
   fflush(stdout);
@@ -858,6 +835,6 @@ int initializeUserEvalDB(void) {
   ADD_DB_TYPE(d2kComponent, panelSection, NULL);
   ADD_DB_TYPE(d2kSimulator, walkerEvaluator, NULL);
   return 1;
-} 
+}
 
 MAKE_C_DB_COVER(Eval);

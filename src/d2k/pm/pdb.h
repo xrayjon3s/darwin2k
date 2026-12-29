@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -33,23 +33,23 @@
 #define INCpdb_h
 
 #ifdef D2K_INTERNAL
-# include <ptrList.h>
-# include <configuration.h>
+#include <ptrList.h>
+#include <configuration.h>
 #else
-# include <darwin2k/ptrList.h>
-# include <darwin2k/configuration.h>
+#include <darwin2k/ptrList.h>
+#include <darwin2k/configuration.h>
 #endif
 
 class metricSelector;
 class metricSpecifierList;
 
 class fitnessObj {
-public:
+ public:
   double raw, std, adj;
 };
 
 class cfgRecord {
-public:
+ public:
   int index, nm;
   int inOptimalSet;
   int feasible;
@@ -58,8 +58,8 @@ public:
   unsigned long moduleKey, paramKey;
   fitnessObj *fitness;
   configuration *cfg;
-  cfgRecord *next;       // used by population manager
-  char *evalName;        // ditto
+  cfgRecord *next;  // used by population manager
+  char *evalName;   // ditto
 
   cfgRecord(configuration *c, int numMetrics) {
     cfg = c;
@@ -75,9 +75,9 @@ public:
     parentID1 = parentID2 = -1;
   }
   ~cfgRecord(void) {
-    if (fitness) delete [] fitness;
+    if (fitness) delete[] fitness;
     if (cfg) delete cfg;
-    if (evalName) delete [] evalName;
+    if (evalName) delete[] evalName;
   }
 };
 
@@ -86,20 +86,21 @@ class dfExpr;
 class populationDB {
   int maxSize;
   int nmetrics;
-public:
+
+ public:
   ptrHash *cfgHash;
   ptrList *cfgs;
   ptrList *optimalCfgs;
-  double *sumAdj;    // weighted by # instances
-  double *sumInv;    // not weighted by # instances
+  double *sumAdj;     // weighted by # instances
+  double *sumInv;     // not weighted by # instances
   double *optSumInv;  // sumInv for optimal set
   double *metricWt;
-  int *metricSense;   // 1 = bigger raw value is better, 0 = smaller->better
+  int *metricSense;  // 1 = bigger raw value is better, 0 = smaller->better
   dfExpr *df;
   metricSelector *selector;
   enum { weightedSum, cdf, mdf, req };
   int selectionMode;
-  int totalCfgs;     // accounts for multiple instances
+  int totalCfgs;  // accounts for multiple instances
   int numFeasible;
   int weightByInstance;
   int lastAddedCfgWasBetter;
@@ -131,10 +132,10 @@ public:
   int numMetrics(void) { return nmetrics; }
   cfgRecord *getCfgRecByID(int id);
   cfgRecord *getCfgRec(int i) { return (cfgRecord *)(cfgs->list[i]); }
-  cfgRecord *getOptimalRec(int i) { 
-    return (cfgRecord *)(optimalCfgs->list[i]); 
+  cfgRecord *getOptimalRec(int i) {
+    return (cfgRecord *)(optimalCfgs->list[i]);
   }
-  configuration *getOptimalCfg(int i) { 
+  configuration *getOptimalCfg(int i) {
     return ((cfgRecord *)(optimalCfgs->list[i]))->cfg;
   }
   configuration *getCfg(int i) { return ((cfgRecord *)(cfgs->list[i]))->cfg; }
@@ -144,6 +145,5 @@ public:
   cfgRecord *addToHash(cfgRecord *rec);
   cfgRecord *removeFromHash(cfgRecord *rec);
 };
-
 
 #endif /* INCpdb_h */

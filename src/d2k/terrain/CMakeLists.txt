@@ -1,0 +1,14 @@
+d2k_add_library(terrain
+  SOURCES
+    hexController.cxx
+    terrain.cxx
+    terrainGenerator.cxx
+  HEADERS
+    hexController.h
+    terrain.h
+    terrainMaterial.h
+  DEPENDS
+    coll
+    ctrl
+    d2k
+    modules)

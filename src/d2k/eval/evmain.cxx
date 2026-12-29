@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -41,7 +41,6 @@
 #include <synDB.h>
 #include <evcomm.h>
 
-
 extern int initializeEvalDB(void);
 
 char moduleName[100];
@@ -57,7 +56,7 @@ int main(int argc, char *argv[]) {
 
   nice(40);
   if (gethostname(hostName, 100) == 0) {
-    char *end = strchr(hostName, '.');  
+    char *end = strchr(hostName, '.');
     if (end) *end = 0;
     sprintf(moduleName, "eval-%s-%d", hostName, getpid());
   } else {
@@ -65,7 +64,7 @@ int main(int argc, char *argv[]) {
   }
 
   evaluator *ev = initComm(moduleName);
-  
+
   if (!ev) {
     logPrintf("Failed to initialize evaluator.  Exiting.\n");
     exit(-1);
@@ -79,15 +78,15 @@ int main(int argc, char *argv[]) {
       ev->evaluateConfiguration();
       end = getSecs();
       numEvals++;
-      logPrintf("[%d] evaluation time: %.3fs\n", numEvals, end-start);
-      elapsed += end-start;
-      logPrintf("average time per eval: %.3fs\n", elapsed/numEvals);
-      logPrintf("duty cycle: %.1fs / %.1fs = %.3f%\n",
-		elapsed, end-evalStart, elapsed / (end-evalStart));
-		
+      logPrintf("[%d] evaluation time: %.3fs\n", numEvals, end - start);
+      elapsed += end - start;
+      logPrintf("average time per eval: %.3fs\n", elapsed / numEvals);
+      logPrintf("duty cycle: %.1fs / %.1fs = %.3f%\n", elapsed, end - evalStart,
+                elapsed / (end - evalStart));
+
       sendResultMessage(ev);
     }
-  } 
+  }
 
   delete ev;
   rtcIdle(0.1);
@@ -95,10 +94,3 @@ int main(int argc, char *argv[]) {
 
   return 0;
 }
-
-
-
-
-
-
-

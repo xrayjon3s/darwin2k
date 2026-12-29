@@ -20,8 +20,8 @@ int glDisplayHook::readParams(paramParser *p) {
   p->QGET_STRING(animBaseName);
   p->QGET_INT(startingFrame);
   if (recordFrames && verboseLevel >= SO_INFO) {
-    logPrintf("Recording frames: basename = %s starting frame = %d\n", 
-	      animBaseName);
+    logPrintf("Recording frames: basename = %s starting frame = %d\n",
+              animBaseName);
     fflush(stdout);
   }
 
@@ -69,8 +69,10 @@ int glDisplayHook::update(int &violated) {
     if (gui->paused) {
       if (recordFrames) theSynDisplay->recording = 0;
     } else {
-      if (recordFrames) theSynDisplay->recording = 1;
-      else theSynDisplay->recording = 0;
+      if (recordFrames)
+        theSynDisplay->recording = 1;
+      else
+        theSynDisplay->recording = 0;
     }
     theSynDisplay->updateDisplay();
     fl_check_forms();
@@ -89,7 +91,7 @@ int glDisplayHook::cleanup(void) {
   if (verboseLevel >= SO_INFO) {
     logPrintf("deleting displays.\n");
   }
-  
+
   delete theSynDisplay;
   return 1;
 }
@@ -114,11 +116,8 @@ int glDisplayHook::updateGUI(void) {
   return 0;
 }
 
-int glDisplayHook::closeGUI(void) {
-  return 1;
-}
+int glDisplayHook::closeGUI(void) { return 1; }
 
-
 static void puntButtonCB(FL_OBJECT *obj, long argument) {
   simDisplayGUI *gui = (simDisplayGUI *)argument;
   gui->punt = 1;
@@ -156,21 +155,20 @@ void simDisplayGUI::init(ptrList *metrics) {
       formsInitialized = 1;
     }
     gui = create_form_evalGUI();
-    fl_show_form(gui->evalGUI, FL_PLACE_CENTER|FL_FREE_SIZE,FL_FULLBORDER,
-		 "D2kSimulator");
+    fl_show_form(gui->evalGUI, FL_PLACE_CENTER | FL_FREE_SIZE, FL_FULLBORDER,
+                 "D2kSimulator");
     fl_set_chart_bounds(gui->metricChart, 0.0, 1.0);
     fl_set_object_callback(gui->pauseButton, pauseButtonCB, (long)this);
     fl_set_object_callback(gui->puntButton, puntButtonCB, (long)this);
-  } 
+  }
 
   fl_set_chart_maxnumb(gui->metricChart, 0);
   fl_clear_chart(gui->metricChart);
   fl_set_chart_maxnumb(gui->metricChart, sdMetrics.n);
 
-
   for (i = 0; i < sdMetrics.n; i++) {
     sprintf(str, "%.3s: 0.0", getMetric(i)->className());
-    fl_add_chart_value(gui->metricChart, 0.0, str, i+1);
+    fl_add_chart_value(gui->metricChart, 0.0, str, i + 1);
   }
 
   setPauseState(0);
@@ -188,9 +186,9 @@ int simDisplayGUI::update(double time) {
   char str[200];
   double val, lastVal, dt;
   int changed = 0;
-  
+
   dt = time - lastUpdateTime;
-  //fl_freeze_form(gui->evalGUI);
+  // fl_freeze_form(gui->evalGUI);
   if (time >= 0.0 && dt > 0.1 || dt < 0) {
     sprintf(str, "%.2f", time);
     fl_set_object_label(gui->timeText, str);
@@ -199,25 +197,26 @@ int simDisplayGUI::update(double time) {
   for (int i = 0; i < sdMetrics.n; i++) {
     stateDependentMetric *m = getMetric(i);
     if (m->len > 0) {
-      val = m->val[m->len-1];
-      val = (val - m->lowLimit)/(m->highLimit - m->lowLimit);
+      val = m->val[m->len - 1];
+      val = (val - m->lowLimit) / (m->highLimit - m->lowLimit);
       if (m->len > 1) {
-	lastVal = m->val[m->len-2];
-	lastVal = (lastVal - m->lowLimit)/(m->highLimit - m->lowLimit);
-	if (fabs(lastVal-val) > 0.001) changed = 1;
-      } else changed = 1;
+        lastVal = m->val[m->len - 2];
+        lastVal = (lastVal - m->lowLimit) / (m->highLimit - m->lowLimit);
+        if (fabs(lastVal - val) > 0.001) changed = 1;
+      } else
+        changed = 1;
     } else {
       val = 0.0;
     }
-    
+
     if (changed) {
-      sprintf(str, "%.3s: %10g", m->className(), 
-	      m->len > 0 ? m->val[m->len-1] : 0);
-      fl_replace_chart_value(gui->metricChart, i+1, val, str, i+1);
+      sprintf(str, "%.3s: %10g", m->className(),
+              m->len > 0 ? m->val[m->len - 1] : 0);
+      fl_replace_chart_value(gui->metricChart, i + 1, val, str, i + 1);
     }
   }
 
-  //fl_unfreeze_form(gui->evalGUI);
+  // fl_unfreeze_form(gui->evalGUI);
   if (changed) fl_check_forms();
 
   return punt;
@@ -228,16 +227,13 @@ void simDisplayGUI::setPauseState(int Paused) {
   fl_set_button(gui->pauseButton, paused);
 }
 
-void simDisplayGUI::close(void) {
-}
+void simDisplayGUI::close(void) {}
 
 int glDisplayInitInternal(void) {
-  ADD_DB_TYPE(d2kComponent, glDisplayHook, NULL); 
+  ADD_DB_TYPE(d2kComponent, glDisplayHook, NULL);
   return 1;
 }
 
 extern "C" {
-  int glDisplayInit(void) {
-    return glDisplayInitInternal();
-  }
+int glDisplayInit(void) { return glDisplayInitInternal(); }
 }

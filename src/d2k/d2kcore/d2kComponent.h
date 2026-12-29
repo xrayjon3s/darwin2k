@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -44,18 +44,17 @@
 //
 //######################################################################
 
-
 /*MAKEDOC++ -- causes doc++ to process this file */
 
 #ifndef INCd2kComponent_h
 #define INCd2kComponent_h
 
 #ifdef D2K_INTERNAL
-# include <synObject.h>
-# include <ptrList.h>
+#include <synObject.h>
+#include <ptrList.h>
 #else
-# include <darwin2k/synObject.h>
-# include <darwin2k/ptrList.h>
+#include <darwin2k/synObject.h>
+#include <darwin2k/ptrList.h>
 #endif
 
 class ptrList;
@@ -66,11 +65,11 @@ class param;
 class taskParamRecord;
 class cfgLabelRecord;
 
-/** base class for modular simulation components. 
+/** base class for modular simulation components.
  *
- * Simuation components perform a variety of functions: for example, 
+ * Simuation components perform a variety of functions: for example,
  * a d2kComponent might be a controller, a payload, a terrain models, or
- * a timer that triggers a callback function, among other things.  
+ * a timer that triggers a callback function, among other things.
  * <p>
  * d2kComponents can be explicitly created by user-defined code, or can
  * be created dynamically via a parameter file.  When a d2kSimulator parses
@@ -88,7 +87,7 @@ class cfgLabelRecord;
  * int enabled = 0;
  * ...
  *
- * </pre> 
+ * </pre>
  * and so on.  Each of these sections specifies a different d2kComponent,
  * with the given classname and label.  The 'enabled' variable indicates
  * whether the d2kComponent for the section should be created at all.
@@ -97,7 +96,7 @@ class cfgLabelRecord;
  * a controller, may be associated only with a single configuration, while
  * others (e.g. a terrain model) may be associated with all configurations.
  * Part of the process of parsing a p-file is to correctly associate
- * configurations with d2kComponents.  There are several different ways to do 
+ * configurations with d2kComponents.  There are several different ways to do
  * this:
  *
  * <ul>
@@ -119,7 +118,7 @@ class cfgLabelRecord;
  * #cfg0
  * char label[80] = "rover";
  * ...
- * 
+ *
  * #cfg1
  * char label[80] = "arm";
  * ...
@@ -143,7 +142,7 @@ class cfgLabelRecord;
  * class don't define specific configuration names.  For example, if a
  * certain multi-robot controller has a leader configuration and a follower
  * configuration, then it'd be easier to have the configuration variable
- * names "leader" and "follower" rather than trying to remember whether 
+ * names "leader" and "follower" rather than trying to remember whether
  * "cfg0" is the leader and "cfg1" is the follower, or vice-versa.  In this
  * case, the  p-file section for the controller might look like this:
  * <pre>
@@ -156,13 +155,13 @@ class cfgLabelRecord;
  *
  * </pre>
  *
- * Or, if you're sure that the first and second configurations should be 
+ * Or, if you're sure that the first and second configurations should be
  * associated with the first and second configuration variables of the
  * multicontroller (or if the multicontroller didn't care which configuration
  * was which), then you could just eliminate the 'leader' and 'follower'
  * p-file variables.  But different d2kComponents expect different numbers
  * of configurations, and sometimes in different orders, so this may not
- * always work.  
+ * always work.
  * <p>
  * d2kComponents that can work with any number of configurations must
  * either have no configurations explicitly identified, or must have
@@ -171,7 +170,7 @@ class cfgLabelRecord;
  * read from the p-file.  (Otherwise, there's no way of knowing how many
  * variables to try to read.)  It is up to each d2kComponent class to define
  * the behavior of one or more of the variables are not specified; it may
- * be okay for some, but not for others.  
+ * be okay for some, but not for others.
  *
  * Finally, while it's a good idea to know the specific behavior of the
  * d2kComponents you're using, there are two general rules to keep in mind:
@@ -184,16 +183,23 @@ class cfgLabelRecord;
  **/
 class d2kComponent : public synObject {
   friend class d2kSimulator;
-protected:
-  d2kComponent(void) { cfg = NULL; label = NULL; sim = NULL; active = 1; }
+
+ protected:
+  d2kComponent(void) {
+    cfg = NULL;
+    label = NULL;
+    sim = NULL;
+    active = 1;
+  }
   ~d2kComponent(void);
-public:
+
+ public:
   /** the d2kSimulator to which the d2kComponent belongs.  This is not set
    * until simInit() is called. */
   d2kSimulator *sim;
 
   /** the configuration associated with the component, if only 1 cfg is
-   * being used, or NULL if there are multiple cfgs.  
+   * being used, or NULL if there are multiple cfgs.
    * This is not set until init() is called. */
   configuration *cfg;
 
@@ -221,17 +227,17 @@ public:
    */
   virtual int minCfgs(void) const { return 1; }
 
-  /** Returns the maximum number of configurations required for the 
+  /** Returns the maximum number of configurations required for the
    * component, or -1 if there is no maximum.  Defaults to -1, but
    * derived classes can override.
    */
-  virtual int maxCfgs(void) const { return -1;}
+  virtual int maxCfgs(void) const { return -1; }
 
   /** Returns a pointer to a string containing the name of the i'th
    * configuration.  The default is cfg[i], minus the brackets.
    * A string parameter with name getCfgName(i) will be read from
    * the paramParser; the value of the variable should be the label of the
-   * configuration to associate with cfgs[i].  For example, if 
+   * configuration to associate with cfgs[i].  For example, if
    * getCfgName(0) returns "roverCfg", then part of the p-file should
    * look like this:
    * <pre>
@@ -268,12 +274,12 @@ public:
     int enabled = 1;
     ...
     </pre>
-   * Setting enabled to '0' will cause the entire section to be 
-   * ignored.  Any class-specific parameters follow the header given 
-   * above.  Derived classes can override this method, but should 
-   * call their parent class's method in their own implementation. 
+   * Setting enabled to '0' will cause the entire section to be
+   * ignored.  Any class-specific parameters follow the header given
+   * above.  Derived classes can override this method, but should
+   * call their parent class's method in their own implementation.
    *
-   * The order in which setVariables() is called for all d2kComponents is 
+   * The order in which setVariables() is called for all d2kComponents is
    * the same as the order in which the d2kComponents occur in the p-file.
    *
    * @return 1 on success, 0 on failure
@@ -282,29 +288,31 @@ public:
 
   /** reads task parameters and sets corresponding variables.
    * Derived classes should call their parent class's setVariables method
-   * within their own setVariables(). 
+   * within their own setVariables().
    *
-   * The order in which setVariables() is called for all d2kComponents is 
+   * The order in which setVariables() is called for all d2kComponents is
    * the same as the order in which the d2kComponents occur in the p-file.
    *
-   * @return 1 on success, 0 on failure 
+   * @return 1 on success, 0 on failure
    */
   virtual int setVariables(const ptrList *taskParamRecs) { return 1; }
 
-  
-  /** 
+  /**
    * performs initialization dependent on the d2kSimulator and other
    *  d2kComponents.  This method is called by the d2kSimulator after
-   *  instantiating all d2kComponents and calling their readParams() 
+   *  instantiating all d2kComponents and calling their readParams()
    *  methods.  Derived should call base class's simInit() methods from
    *  within their own.
    *
-   * The order in which simInit() is called for all d2kComponents is 
+   * The order in which simInit() is called for all d2kComponents is
    * the same as the order in which the d2kComponents occur in the p-file.
    *
    * @return returns 1 on success, 0 on failure
    */
-  virtual int simInit(d2kSimulator *Sim) { sim = Sim; return 1; }
+  virtual int simInit(d2kSimulator *Sim) {
+    sim = Sim;
+    return 1;
+  }
 
   /**
    * Performs initialization dependent on configurations.
@@ -320,33 +328,33 @@ public:
    * but also allow full specification if the user so desires.  Keeping this
    * in mind is probably more useful than understanding all the details.
    * <p>
-   * After a derived class calls d2kComponent::init, cfgLabels 
+   * After a derived class calls d2kComponent::init, cfgLabels
    * will be initialized to contain cfgLabelRecords for those configurations
    * that were explicitly associated with the d2kComponent. The 'cfg' entry of
    * each cfgLabelRecord will be set to point to the configuration with label
    * matching the value of 'label', and the record's argNum will be set to
    * indicate which configuration variable was set.  However, if there was an
    * error of any sort (as evidenced by a return value of zero), then
-   * cfgLabels may not have been properly initialized. 
+   * cfgLabels may not have been properly initialized.
    * <p>
    * Additionally, if any configurations were explicitly associated with
    * the d2kComponent, then 'cfgs' will contain pointers to only those
    * configurations.  Otherwise, cfgLabels.n will be zero and 'cfgs' will
    * contain all of the configurations known to the d2kSimulator.  If there
    * is a single, non-ambiguous configuration, then it will be assigned to
-   * 'cfg'. 
+   * 'cfg'.
    * <p>
    * if the derived class's forceCfgResoultion method returns 1, then all
-   * configuration associations must be resolved in d2kComponent::init(); 
+   * configuration associations must be resolved in d2kComponent::init();
    * if d2kComponent::init() can't figure out which configurations are
    * associated with the component, then an error will occur and the method
    * will return 0.
-   * 
+   *
    * <p>
    * If there is a known error condition, such as fewer than minCfgs()
    * configurations passed by the d2kSimulator or a bad valued for a cfgLabel
    * was specifiedc, then an error message will be printed and 0 will be
-   * returned. 
+   * returned.
    * <p>
    * In the case that two configuration variables have the same value
    * (e.g. the same configuration has been associated with multiple
@@ -358,7 +366,7 @@ public:
 
   /**
    * indicates whether configuration associations should be forced to be
-   * resolved during readParams() and init().  
+   * resolved during readParams() and init().
    * @see d2kComponent::init
    */
   virtual int forceCfgResolution(void) { return 1; }
@@ -384,17 +392,18 @@ public:
    * or if the component is on the edge of a violated state.  Otherwise,
    * violated should be set to 1 to indicate that violated states exist
    * for the component, but that the system is not currenly on the edge
-   * of a violation. 
+   * of a violation.
    *
    * @return returns 1 on success, 0 on failure
    */
-  virtual int update(int &violated) { violated = 0; return 1; }
-
-  virtual configuration *getCfg(int i) { 
-    return (configuration *)cfgs(i);
+  virtual int update(int &violated) {
+    violated = 0;
+    return 1;
   }
 
-  virtual const configuration *getCfg(int i) const { 
+  virtual configuration *getCfg(int i) { return (configuration *)cfgs(i); }
+
+  virtual const configuration *getCfg(int i) const {
     return (const configuration *)cfgs(i);
   }
 
@@ -433,7 +442,7 @@ class cfgLabelRecord {
   }
 
   ~cfgLabelRecord(void) {
-    if (label) delete [] label;
+    if (label) delete[] label;
   }
 };
 
@@ -442,7 +451,7 @@ class cfgLabelRecord {
  * This allows the synthesizer to vary properties that are not part of
  * a configuration, such as controller gains. */
 class taskParamRecord {
-public:
+ public:
   /** the name of the d2kComponent that uses the task parameter, or NULL
    * if the task parameter is for the d2kSimulator. */
   const char *simCompName;
@@ -452,7 +461,7 @@ public:
    * for determining the use of the task parameter on the basis of varName. */
   const char *varName;
 
-  /** the d2kComponent that uses the task parameter, or NULL if the 
+  /** the d2kComponent that uses the task parameter, or NULL if the
    * task parameter is for the d2kSimulator */
   d2kComponent *c;
 
@@ -468,8 +477,8 @@ public:
 
   /// destructor.
   ~taskParamRecord(void) {
-    if (simCompName) delete [] simCompName;
-    if (varName) delete [] varName;
+    if (simCompName) delete[] simCompName;
+    if (varName) delete[] varName;
   }
 };
 

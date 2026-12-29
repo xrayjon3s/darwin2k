@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -41,7 +41,8 @@ DEFINE_CLASS_ID(dynoDisplay);
 DEFINE_CLASS_ID(objDisplay);
 
 dynoDisplay::dynoDisplay(int Xsize, int Ysize) {
-  xsize = Xsize; ysize = Ysize;
+  xsize = Xsize;
+  ysize = Ysize;
   objDisplays = new ptrList(10);
   objDisplaysDirty = 0;
   verboseLevel = SO_WARNINGS;
@@ -55,7 +56,7 @@ dynoDisplay::dynoDisplay(int Xsize, int Ysize) {
 }
 
 dynoDisplay::~dynoDisplay(void) {
-  for (int i = objDisplays->n-1; i >= 0; i--) {
+  for (int i = objDisplays->n - 1; i >= 0; i--) {
     objDisplay *od = getObjDisplay(i);
     removeObjDisplay(od);
     delete od;
@@ -86,7 +87,7 @@ int dynoDisplay::updateObjDisplay(synObject *o) {
     if (verboseLevel >= SO_WARNINGS) {
       logWarning("dynoDisplay::updateObjDisplay");
       logPrintf("  no objDisplay found for %s %p (label = %s)\n",
-		o->className(), o);
+                o->className(), o);
     }
     return 0;
   }
@@ -102,4 +103,3 @@ void dynoDisplay::checkObjDisplays(void) {
     objDisplaysDirty = 0;
   }
 }
-

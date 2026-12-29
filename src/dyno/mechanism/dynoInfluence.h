@@ -2,20 +2,20 @@
 //
 // Dyno - dynamic simulation for rigid bodies
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -47,21 +47,20 @@
 //
 //######################################################################
 
-
 #ifndef INCdynoInfluence_h
 #define INCdynoInfluence_h
 
 #ifdef D2K_INTERNAL
-# include <dyno.h>
+#include <dyno.h>
 #else
-# include <darwin2k/dyno.h>
+#include <darwin2k/dyno.h>
 #endif
 
 /*MAKEDOC++ -- this comment causes doc++ to be run on this file */
 
 /** @name dynoInfluence.h
  * @memo Header file for influence and dynoLimiter classes.
- * @doc This header contains definitions for the following classes: 
+ * @doc This header contains definitions for the following classes:
  * <ul>
  * <li> dynoInfluence
  * <li> dofInfluence
@@ -80,34 +79,32 @@
 // dynoInfluence
 //######################################################################
 
-/** 
+/**
  * An abstract base class for objects that apply forces/torques
  * to mechanisms at each simulation time step, e.g. a spring or gravity
  * field.  Influences can apply their forces through link::applyForce(),
  * by adding or subtracting to mech->T, or by directly modifying
  * link::Fext and link::Next.  dynoInfluence::update is a virtual function
- * that should be supplied by derived classes, and is called by 
+ * that should be supplied by derived classes, and is called by
  * dynamicSystem::computeAccelerationFromTorque each time step, after
  * the force accumulators (i.e. mech->T and link::Fext/Next) have been
  * zeroed. <p>
  * A dynamicSystem must be supplied to the constructor, and the influence
  * will be automatically deleted by the dynamicSystem when the dynamicSystem
  * is deleted.  To enforce this, the destructor is a protected method, so
- * influences cannot be created except by the new operator. 
+ * influences cannot be created except by the new operator.
  */
 class dynoInfluence : public dynoObject {
   friend class dynamicSystem;
 
-public:
+ public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(dynoInfluence);
   DECLARE_PARENT_CLASS(synObject);
-  
+
   /// applies forces/torques to mechanism(s); should be supplied by subclasses
   virtual int apply(void) = 0;
-  
-  dynoInfluence(void) {
-    objType = dynamicSystem::INFLUENCE;
-  }
+
+  dynoInfluence(void) { objType = dynamicSystem::INFLUENCE; }
 };
 
 //######################################################################
@@ -117,7 +114,7 @@ public:
 //######################################################################
 /**
  * Adds forces/torques to a mechanism's T vector
- * The dofInfluence acts on a mechanism in joint space, rather than	
+ * The dofInfluence acts on a mechanism in joint space, rather than
  * cartesian space.  a pointer to a vector Tcmd tells the dofInfluence
  * where to get the forces to apply.  This vector must have the same
  * size as the mechanism's T vector, i.e. the # DOFs of the mechanism.
@@ -129,20 +126,24 @@ class dofInfluence : public dynoInfluence {
   MAKE_COVER_FUNCTIONS(dofInfluence);
   DECLARE_PARENT_CLASS(dynoInfluence);
 
-  /// the mechanism 
+  /// the mechanism
   mechanism *mech;
 
   /// a pointer to the vector containing the current torque command
   vector *Tcmd;
 
   /// constructor.  mech and Tcmd must be set later
-  dofInfluence(void) { 
-    mech = NULL; Tcmd = NULL; 
+  dofInfluence(void) {
+    mech = NULL;
+    Tcmd = NULL;
   }
 
   /// constructor
-  dofInfluence(mechanism *M, vector *tcmd) { mech = M; Tcmd = tcmd; }
-  
+  dofInfluence(mechanism *M, vector *tcmd) {
+    mech = M;
+    Tcmd = tcmd;
+  }
+
   /// adds *Tcmd to mech->T
   int apply(void);
 };
@@ -157,7 +158,6 @@ class jointInfluence;
 /// callback function for jointInfluence
 typedef double (*jointInfluenceFunc)(jointInfluence *inf, void *userData);
 
-
 class jointInfluence : public dynoInfluence {
  public:
   MAKE_COVER_FUNCTIONS_NO_CONS(jointInfluence);
@@ -165,8 +165,11 @@ class jointInfluence : public dynoInfluence {
 
   /// constructor
   jointInfluence(joint *Jt, jointInfluenceFunc Func, void *UserData,
-		 int Jdim = 0) {
-    jt = Jt; func = Func; userData = UserData; jdim = Jdim;
+                 int Jdim = 0) {
+    jt = Jt;
+    func = Func;
+    userData = UserData;
+    jdim = Jdim;
   }
 
   /// the joint acted on by the influence
@@ -184,7 +187,6 @@ class jointInfluence : public dynoInfluence {
   int apply(void);
 };
 
-
 //######################################################################
 //
 // genericInfluence
@@ -201,7 +203,8 @@ class genericInfluence : public dynoInfluence {
 
   /// constructor
   genericInfluence(genericInfluenceFunc Func, void *UserData) {
-    func = Func; userData = UserData;
+    func = Func;
+    userData = UserData;
   }
 
   /// function that computes the force to apply at each time step
@@ -221,15 +224,15 @@ class genericInfluence : public dynoInfluence {
 //######################################################################
 /**
  * Applies a force proportional to mass to every link.
- * The uniformField class provides an easy way to add gravity (or 
+ * The uniformField class provides an easy way to add gravity (or
  * gravity-like forces) to all links in a dynamicSystem.  The force
  * for each link is computed as acc*link::mass, where acc is a triple
  * indicating direction and magnitude.  For example, acc = (0, 0, -9.8)
- * would correspond to a gravitational acceleration of 9.8m/s^2 acting 
+ * would correspond to a gravitational acceleration of 9.8m/s^2 acting
  * in the -z direction.
  */
 class uniformField : public dynoInfluence {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(uniformField);
   DECLARE_PARENT_CLASS(dynoInfluence);
 
@@ -257,7 +260,7 @@ public:
  * force = kp*(dist-restLength) - kv*vel
  */
 class dampedSpring : public dynoInfluence {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(dampedSpring);
   DECLARE_PARENT_CLASS(dynoInfluence);
 
@@ -299,14 +302,12 @@ public:
 
   /// constructor for a spring between a link and fixed world point
   dampedSpring(link *L1, const triple &bodyPoint, const triple &worldPt,
-	       double restLength = -1,
-	       part *P = NULL);
+               double restLength = -1, part *P = NULL);
 
   /// constructor for a spring between points on two links
-  dampedSpring(link *L1, const triple &bodyPoint1, 
-	       link *L2, const triple &bodyPoint2,
-	       double restLength = -1, 
-	       part *P1 = NULL, part *P2 = NULL);
+  dampedSpring(link *L1, const triple &bodyPoint1, link *L2,
+               const triple &bodyPoint2, double restLength = -1,
+               part *P1 = NULL, part *P2 = NULL);
 
   /// applies the spring force
   int apply(void);
@@ -318,7 +319,7 @@ public:
 //
 //######################################################################
 
-/** 
+/**
  * An influence that acts on a DOF as a damped spring.
  */
 class dofDampedSpring : public dynoInfluence {
@@ -342,7 +343,10 @@ class dofDampedSpring : public dynoInfluence {
   double setPoint;
 
   dofDampedSpring(joint *Jt, double Ks, double Kd, int Jdim = 0) {
-    jt = Jt; jdim = Jdim; ks = Ks; kd = Kd;
+    jt = Jt;
+    jdim = Jdim;
+    ks = Ks;
+    kd = Kd;
   }
 
   /// applies the spring force
@@ -370,7 +374,7 @@ class compliantContactForce : public dynoInfluence {
 
   /// the part on the link to which the force is applied
   part *p;
-  
+
   /// stiffness
   double kp;
 
@@ -395,23 +399,30 @@ class compliantContactForce : public dynoInfluence {
   /// surface normal of the fixed object at the point of contact
   triple n;
 
-
   /// constructor
-  compliantContactForce(link *L, link *L2, const triple &bodyPoint, 
-			const triple &WorldPt, const triple &Nworld,
-			double Kp, double Kv,
-			part *P = NULL) {
-    l = L; l2 = L2; bodyPt = bodyPoint; worldPt = WorldPt, n = Nworld;
-    kp = Kp; kv = Kv;
-    muS = muD = 1.0; vtol = 1e-4;
+  compliantContactForce(link *L, link *L2, const triple &bodyPoint,
+                        const triple &WorldPt, const triple &Nworld, double Kp,
+                        double Kv, part *P = NULL) {
+    l = L;
+    l2 = L2;
+    bodyPt = bodyPoint;
+    worldPt = WorldPt, n = Nworld;
+    kp = Kp;
+    kv = Kv;
+    muS = muD = 1.0;
+    vtol = 1e-4;
     p = P;
   }
 
-  int updateContact(link *L, link *L2, const triple &bodyPoint, 
-		    const triple &WorldPt, const triple &Nworld,
-		    double Kp, double Kv) {
-    l = L; l2 = L2; bodyPt = bodyPoint; worldPt = WorldPt, n = Nworld;
-    kp = Kp; kv = Kv;
+  int updateContact(link *L, link *L2, const triple &bodyPoint,
+                    const triple &WorldPt, const triple &Nworld, double Kp,
+                    double Kv) {
+    l = L;
+    l2 = L2;
+    bodyPt = bodyPoint;
+    worldPt = WorldPt, n = Nworld;
+    kp = Kp;
+    kv = Kv;
     return 1;
   }
 
@@ -432,9 +443,10 @@ class compliantContactForce : public dynoInfluence {
 class dynoLimiter : public dynoObject {
  protected:
   dynoLimiter(void) {
-    ds = NULL; active = 1;
+    ds = NULL;
+    active = 1;
     objType = dynamicSystem::LIMITER;
-  } 
+  }
 
  public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(dynoLimiter);
@@ -456,7 +468,7 @@ class dynoLimiter : public dynoObject {
 //
 //######################################################################
 
-/** Limits joint forces/torques based on a vector of fixed limits. 
+/** Limits joint forces/torques based on a vector of fixed limits.
  */
 class dynoConstantLimiter : public dynoLimiter {
  public:

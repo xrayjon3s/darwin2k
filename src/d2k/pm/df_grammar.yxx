@@ -77,7 +77,7 @@ df_description : statement_list {
                    else if (funcMode == FDF_MODE) dfStatement::theFDF = $1;
                    else {
                      printf("funcMode not set when parsing file\n");
-                     *(int *)0 = 0;
+                     abort();
                    }
                  } 
                  ;
@@ -335,7 +335,6 @@ dfStatement *findLastStatement(dfStatement *st) {
 
 dfStatement *parseCdfFile(const char *filename) {
   extern FILE *dfin;
-  int dfparse();
 
   dfin = fopen(filename, "r");
 

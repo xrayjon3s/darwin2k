@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -39,11 +39,10 @@
 #include <log.h>
 #include <paramParser.h>
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // Global variables
-// 
+//
 //////////////////////////////////////////////////////////////////////
 int gldispVerboseLevel = SO_WARNINGS;
 int synIvDispVerboseLevel = SO_WARNINGS;
@@ -58,13 +57,12 @@ double jointGlobalVtol = 1e-3;  // 1 mrad/s or 1mm/s
 int addDynamicJointFriction = 0;
 int addStaticJointFriction = 0;
 int addJointLimitConstraints = 0;
-int useKinematicFriction = 0;  
+int useKinematicFriction = 0;
 int useSVDforSRI = 0;
 
 // display
 int formsInitialized = 0;
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // function for parsing global stuff
@@ -85,8 +83,8 @@ int d2kParseFile(paramParser *p, const char *filename) {
   p->QGET_INT(synIvDispVerboseLevel);
   p->QGET_INT(cfgVerboseLevel);
   p->QGET_INT(moduleVerboseLevel);
-  p->QGET_INT(componentVerboseLevel); 
-  p->QGET_INT(metricVerboseLevel); 
+  p->QGET_INT(componentVerboseLevel);
+  p->QGET_INT(metricVerboseLevel);
 
   if (p->QGET_INT(addDynamicJointFriction)) {
     logPrintf("addDynamicJointFriction = %d\n", addDynamicJointFriction);

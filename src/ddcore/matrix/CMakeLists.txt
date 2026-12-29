@@ -1,0 +1,16 @@
+d2k_add_library(tmatrix
+  SOURCES
+    ludSupport.cxx
+    ludcmp.cxx
+    ludnew.cxx
+    matrix.cxx
+    matrixAux.cxx
+    svdSupportNew2.cxx
+  HEADERS
+    mathClasses.h
+    matrix.h
+    matrixAux.h
+    svd.h
+  DEPENDS
+    ddmisc
+    svd)

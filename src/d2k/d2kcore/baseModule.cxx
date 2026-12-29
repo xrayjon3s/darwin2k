@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -75,7 +75,6 @@ baseModule::baseModule(const baseModule &other) {
     *(getParam(i)) = *(other.getParam(i));
   }
 
-
   // attachments has already been allocated by module::module()
   for (i = 0; i < other.attachments->n; i++) {
     attachments->addPtr(new attachment);
@@ -101,18 +100,16 @@ baseModule::~baseModule(void) {
   if (J) delete J;
 
   for (int i = 0; i < cmdList->n; i++) {
-    delete [] (double *)(cmdList->list[i]);
+    delete[](double *)(cmdList->list[i]);
   }
   delete cmdList;
 
-  if (supportPts) delete [] supportPts;
-  if (controlPts) delete [] controlPts;
-  if (boundingPts) delete [] boundingPts;
+  if (supportPts) delete[] supportPts;
+  if (controlPts) delete[] controlPts;
+  if (boundingPts) delete[] boundingPts;
 }
 
-link *baseModule::getDesiredRootLink(void) { 
-  return as->root->l; 
-}
+link *baseModule::getDesiredRootLink(void) { return as->root->l; }
 
 void baseModule::setFullMotion(int flag) {
   _useFullMotion = flag;
@@ -132,37 +129,35 @@ int baseModule::computeCommands(void) {
   // this is a Bad Error (tm)
   if (verboseLevel >= SO_ERRORS) {
     logError("baseModule::computeCommands");
-    logPrintf("  class %s did not define computeCommands()\n",
-	      className());
+    logPrintf("  class %s did not define computeCommands()\n", className());
   }
   return 0;
 }
 
 void baseModule::getCommand(int i, double *cmd) {
-  bcopy((double *)(cmdList->list[i]), cmd, numDOF()*sizeof(double));
+  bcopy((double *)(cmdList->list[i]), cmd, numDOF() * sizeof(double));
 }
 
-// returns current number of degrees of freedom.  This varies depending on 
+// returns current number of degrees of freedom.  This varies depending on
 // whether the base is allowed to move freely (used for determining initial
 // base position) or is under normal control.
-int baseModule::numDOF(void) const { 
+int baseModule::numDOF(void) const {
   if (baseType == FIXED_BASE) return 0;
   if (baseType == PLANAR_BASE) return 3;
   return 6;
 }
 
 void baseModule::allocateJacobian(void) {
-  if (J && (J->nrows() != 6 || 
-	    J->ncols() != numDOF())) {
+  if (J && (J->nrows() != 6 || J->ncols() != numDOF())) {
     delete J;
     J = NULL;
   }
 
   if (!J) J = new matrix(6, numDOF());
-} 
+}
 
 int baseModule::computeJacobian(matrix &Jp, link *endLink, const triple &pt,
-				int includeRotations) {
+                                int includeRotations) {
   int i, j;
 
   if (!includeRotations) {
@@ -191,8 +186,10 @@ void baseModule::computeConstantCommand(vector &cmd, double *state) {
   if (baseType != FREE_BASE) {
     if (verboseLevel >= SO_WARNINGS) {
       logWarning("baseModule::computeConstantCommand");
-      logPrintf("  base %s isn't free-flying, but computeConstantCommand()"
-		" was called.\n", className());
+      logPrintf(
+          "  base %s isn't free-flying, but computeConstantCommand()"
+          " was called.\n",
+          className());
     }
   }
   if (baseType == PLANAR_BASE) {
@@ -205,7 +202,7 @@ void baseModule::computeConstantCommand(vector &cmd, double *state) {
     cmd.resize(6);
     for (i = 0; i < 3; i++) {
       cmd(i) = state[i] - root->x(i);
-      v(i) = state[i+3];
+      v(i) = state[i + 3];
     }
   }
 
@@ -213,9 +210,9 @@ void baseModule::computeConstantCommand(vector &cmd, double *state) {
 
   if (angle > 1e-6) {
     v /= angle;
-    q = quaternion(cos(angle/2), sin(angle/2)*v);
+    q = quaternion(cos(angle / 2), sin(angle / 2) * v);
     q /= abs(q);
-  } 
+  }
 
   v = computeOmega(root->Q, q, 1);
 
@@ -230,9 +227,9 @@ void baseModule::computeConstantCommand(vector &cmd, double *state) {
 
 int baseModule::computeLimitGradient(vector &v, int offset) {
   int i;
-  
+
   for (i = 0; i < v.size(); i++) {
-    v(i+offset) = 0;
+    v(i + offset) = 0;
   }
 
   return 1;
@@ -286,7 +283,7 @@ int baseModule::getKinematicState(double *state) const {
   } else {
     for (int i = 0; i < 3; i++) {
       state[i] = root->x(i);
-      state[i+3] = root->v(i);
+      state[i + 3] = root->v(i);
     }
   }
 
@@ -306,7 +303,7 @@ int baseModule::setKinematicState(const double *state) {
   } else {
     for (int i = 0; i < 3; i++) {
       root->x(i) = state[i];
-      v(i) = state[i+3];
+      v(i) = state[i + 3];
     }
   }
 
@@ -314,21 +311,20 @@ int baseModule::setKinematicState(const double *state) {
 
   if (angle > 1e-6) {
     v /= angle;
-    quaternion rot(cos(angle/2), sin(angle/2)*v);
+    quaternion rot(cos(angle / 2), sin(angle / 2) * v);
     rot /= abs(rot);
-  
+
     root->Q = rot;
     root->r = matrix(root->Q);
   } else {
     root->Q = 0;
-    root->r.makeIdentity();   
+    root->r.makeIdentity();
   }
 
   return 1;
 }
 
-int baseModule::integrateCommand(double *cmd, double *state, 
-				 double *newState) {
+int baseModule::integrateCommand(double *cmd, double *state, double *newState) {
   // this is a Bad Error (tm), so die
   if (verboseLevel >= SO_ERRORS) {
     logError("baseModule::integrateCommand");
@@ -342,10 +338,11 @@ int baseModule::executeCommand(int i) {
   int dim = baseType == PLANAR_BASE ? 3 : 6;
   double oldState[6];
   double newState[6];
-  
+
   retval = getKinematicState(oldState);
-  if (retval) retval &= integrateCommand((double *)(cmdList->list[i]), 
-					 oldState, newState);
+  if (retval)
+    retval &=
+        integrateCommand((double *)(cmdList->list[i]), oldState, newState);
   if (retval) retval &= setKinematicState(newState);
 
   return retval;
@@ -356,11 +353,11 @@ int baseModule::executeCommand(double *cmd) {
   int dim = baseType == PLANAR_BASE ? 3 : 6;
   double oldState[6];
   double newState[6];
-  
+
   retval = getKinematicState(oldState);
   if (retval) retval &= integrateCommand(cmd, oldState, newState);
   if (retval) retval &= setKinematicState(newState);
-  
+
   return retval;
 }
 
@@ -533,5 +530,3 @@ triple baseModule::computeLdot(const triple &omega, const triple &omegaDot) {
   return cfg->mech->root->I*omegaDot + (omega ^ (cfg->mech->root->I * omega));
 }
 #endif
-
-

@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -36,9 +36,9 @@
 #define INCwalkerEval_h
 
 #ifdef D2K_INTERNAL
-# include <pathEvaluator.h>
+#include <pathEvaluator.h>
 #else
-# include <darwin2k/pathEvaluator.h>
+#include <darwin2k/pathEvaluator.h>
 #endif
 
 class panelSection;
@@ -48,7 +48,7 @@ class relativePath;
 class ffController;
 
 class walkerEvaluator : public pathEvaluator {
-public:
+ public:
   double pathTimeout;
   double walkingWeight, transitionWeight;
   double transitionDist;
@@ -64,7 +64,7 @@ public:
   triple trussInitialX;
   quaternion trussInitialQ;
   endPointRec *fixedPt, *movingPt, *baseEndPt, *toolEndPt;
-  
+
   walkerEvaluator(void);
   ~walkerEvaluator(void);
 
@@ -90,14 +90,14 @@ public:
 
   // evaluates the configuration set by init()
   virtual int evaluateConfiguration(void);
-  
+
   // called at the end of initializeComponents()
   virtual int postComponentCreationHook(void);
 
   // creates display for panelSection
   /*virtual void initDisplay(void);*/
 
-  //////////////////////////////	
+  //////////////////////////////
   // new methods
   //////////////////////////////
   void updatePhase(int newPhase);
@@ -105,16 +105,14 @@ public:
   int followPath(relativePath *p, int useDynamics = 1, int useMetrics = 1);
   void initializeCfgAndTrussPoses(void);
   void initializePath(relativePath *p, int newPhase);
-  int initializeTrussPath(relativePath *p,
-			  trussPath *tp,
-			  int newPhase);
-  int initializeTransitionPath(relativePath *p, int newPhase,	
-			       int type, int side, int idx,
-			       double l, double twist, double roll);
+  int initializeTrussPath(relativePath *p, trussPath *tp, int newPhase);
+  int initializeTransitionPath(relativePath *p, int newPhase, int type,
+                               int side, int idx, double l, double twist,
+                               double roll);
   int initializeRotationPath(relativePath *p);
   int initializeInspectionPath(relativePath *p);
   int initializeInspectionPath2(relativePath *p);
-  void convertToRootCoords(triple &p, quaternion &q); 
+  void convertToRootCoords(triple &p, quaternion &q);
 };
 
 #endif /* INCwalkerEval_h */

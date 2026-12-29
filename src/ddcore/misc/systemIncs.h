@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -47,26 +47,27 @@
 //@{
 
 #ifdef D2K_INTERNAL
-# include <d2kconfig.h>
+#include <d2kconfig.h>
 #else
-# define ___PACKAGE_TMP PACKAGE
-# define ___VERSION_TMP VERSION
-# undef PACKAGE
-# undef VERSION
-# include <d2kconfig.h>
-# define D2K_PACKAGE PACKAGE
-# define D2K_VERSION VERSION
-# undef PACKAGE
-# undef VERSION
-# define PACKAGE ___PACKAGE_TMP
-# define VERSION ___VERSION_TMP
-# undef  ___PACKAGE_TMP
-# undef ___VERSION_TMP
+#define ___PACKAGE_TMP PACKAGE
+#define ___VERSION_TMP VERSION
+#undef PACKAGE
+#undef VERSION
+#include <d2kconfig.h>
+#define D2K_PACKAGE PACKAGE
+#define D2K_VERSION VERSION
+#undef PACKAGE
+#undef VERSION
+#define PACKAGE ___PACKAGE_TMP
+#define VERSION ___VERSION_TMP
+#undef ___PACKAGE_TMP
+#undef ___VERSION_TMP
 #endif
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#include <stdint.h>
 
 #ifdef HAVE_STRINGS_H
 #include <strings.h>
@@ -89,9 +90,9 @@
 
 /* ddcore headers and #defines - all platforms */
 #ifdef D2K_INTERNAL
-# include <log.h>
+#include <log.h>
 #else
-# include <darwin2k/log.h>
+#include <darwin2k/log.h>
 #endif
 
 #ifndef M_PI
@@ -101,21 +102,21 @@
 
 #ifndef M_SQRT2
 /// Square root of 2, for systems that don't have it defined
-# define M_SQRT2 1.41421356237309504880	
+#define M_SQRT2 1.41421356237309504880
 #endif
 
 /// Multiplier for converting radians to degrees
-#define RAD2DEG (180.0/M_PI)
+#define RAD2DEG (180.0 / M_PI)
 
 /// Multiplier for converting degrees to randians
-#define DEG2RAD (M_PI/180.0)
+#define DEG2RAD (M_PI / 180.0)
 
 /// Macro for squaring a number
-#define sq(x) ((x)*(x))
+#define sq(x) ((x) * (x))
 
-#ifndef HUGE_VAL 
+#ifndef HUGE_VAL
 /// A huge value, for systems that for some reason don't have it defined
-#define HUGE_VAL (1.0/0.0)
+#define HUGE_VAL (1.0 / 0.0)
 #endif
 
 #ifndef ulong
@@ -125,12 +126,12 @@ typedef unsigned long ulong;
 /// Allocates and copies oldString and returns it
 inline char *copyString(const char *oldString) {
   if (!oldString) return NULL;
-  char *newString = new char[strlen(oldString)+1];
+  char *newString = new char[strlen(oldString) + 1];
   strcpy(newString, oldString);
   return newString;
 }
 
-/** returns the number of seconds of wall-clock time since the first call 
+/** returns the number of seconds of wall-clock time since the first call
  * getSecs(). */
 double getSecs(void);
 
@@ -149,17 +150,16 @@ double getSecs(void);
  *<li> SO_SUPER_ULTRA_MEGA_TURBO_SPEW = 5;  - just don't even go there
  *</ul>
  */
-enum soVerboseLevels { 
-  SO_NONE = -1,       // print nothing
-  SO_ERRORS = 0,      // only print errors
-  SO_WARNINGS = 1,    // errors, warnings
-  SO_INFO = 2,        // errors, warnings, occasional useful data
-  SO_DEBUG = 3,       // full output; lots of data spewed (every sim step)
-  SO_ULTRASPEW = 4,    // hope you have lots of free disk space
+enum soVerboseLevels {
+  SO_NONE = -1,      // print nothing
+  SO_ERRORS = 0,     // only print errors
+  SO_WARNINGS = 1,   // errors, warnings
+  SO_INFO = 2,       // errors, warnings, occasional useful data
+  SO_DEBUG = 3,      // full output; lots of data spewed (every sim step)
+  SO_ULTRASPEW = 4,  // hope you have lots of free disk space
   SO_SUPER_ULTRA_MEGA_TURBO_SPEW = 5  // just don't even go there
 };
 
 //@}
 
 #endif /* INCsystemIncs_h */
-

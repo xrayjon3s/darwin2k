@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -57,13 +57,13 @@ int main(int argc, char *argv[]) {
     nm = 5;
     cfg1 = new cfgRecord(NULL, nm);
     cfg2 = new cfgRecord(NULL, nm);
-    
+
     cfg1->fitness[0].raw = 1.0;
     cfg1->fitness[1].raw = 10.0;
     cfg1->fitness[2].raw = 1.0;
     cfg1->fitness[3].raw = 1.0;
     cfg1->fitness[4].raw = 1.0;
-    
+
     cfg2->fitness[0].raw = 0.8;
     cfg2->fitness[1].raw = 4.0;
     cfg2->fitness[2].raw = 3.0;
@@ -79,18 +79,18 @@ int main(int argc, char *argv[]) {
 
   dfStatement *df = NULL;
 
-  switch(which) {
-  case CDF_MODE:
-    df = parseCdfFile(argv[1]);
-    break;
-  case MDF_MODE:
-    df = parseMdfFile(argv[1]);
-    break;
-  case FDF_MODE:
-    df = parseFdfFile(argv[1]);
-    break;
+  switch (which) {
+    case CDF_MODE:
+      df = parseCdfFile(argv[1]);
+      break;
+    case MDF_MODE:
+      df = parseMdfFile(argv[1]);
+      break;
+    case FDF_MODE:
+      df = parseFdfFile(argv[1]);
+      break;
   }
-  
+
   if (df) {
     df->print();
     printf("eval: %d\n", df->eval());
@@ -100,4 +100,3 @@ int main(int argc, char *argv[]) {
 
   return 1;
 }
-

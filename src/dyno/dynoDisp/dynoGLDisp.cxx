@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -31,10 +31,10 @@
 
 //////////////////////////////////////////////////////////////////////
 //
-// dynoGLDisp.cxx - openGL display code 
+// dynoGLDisp.cxx - openGL display code
 //
 //   much of the GL guts for setting up the window, display, and
-//   arcBall code was provided by Jeff Smith.  
+//   arcBall code was provided by Jeff Smith.
 //
 //////////////////////////////////////////////////////////////////////
 #define D2K_INTERNAL
@@ -63,21 +63,19 @@
 
 // arcball data
 #define ARCBALL_RADIUS 1.0
-BallData       ball;
-HVect          center = {0, 0, 0, 1};
-HVect          vNow;
-double         maxModelDimension = 2.0;
+BallData ball;
+HVect center = {0, 0, 0, 1};
+HVect vNow;
+double maxModelDimension = 2.0;
 
 // arcball controls
 #define NODRAG 0
-#define SPIN   1
-#define DOLLY  2
-#define ZOOM   3
+#define SPIN 1
+#define DOLLY 2
+#define ZOOM 3
 
-void screenToGl(int x, int y, int w, int h, 
-		double *glx, double *gly, double *glz,
-		int *viewport,
-		int flags = 0);
+void screenToGl(int x, int y, int w, int h, double *glx, double *gly,
+                double *glz, int *viewport, int flags = 0);
 
 DEFINE_CLASS_ID(dynoGLDisplay);
 DEFINE_CLASS_ID(linkGLDisplay);
@@ -85,14 +83,13 @@ DEFINE_CLASS_ID(objGLDisplay);
 DEFINE_CLASS_ID(mpolyGLDisplay);
 DEFINE_CLASS_ID(dynoCollisionGLDisplay);
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // dynoGLDisplay class methods
 //
 //////////////////////////////////////////////////////////////////////
-dynoGLDisplay::dynoGLDisplay(int Xsize, int Ysize, 
-			     const char *Name) : dynoDisplay(Xsize, Ysize) {
+dynoGLDisplay::dynoGLDisplay(int Xsize, int Ysize, const char *Name)
+    : dynoDisplay(Xsize, Ysize) {
   name = Name;
   if (!name) name = "Darwin2K visualization";
   recording = 0;
@@ -122,43 +119,43 @@ dynoGLDisplay::~dynoGLDisplay(void) {
 void dynoGLDisplay::setUpScene(void) {
   // Set some OpenGL parameters
   setWinSize();
-  glViewport(0,0, xsize, ysize); 
+  glViewport(0, 0, xsize, ysize);
   // we do this to make sure there are no display lists w/ id 0
   glGenLists(1);
 
-  glEnable(GL_CULL_FACE); 
-  //glEnable( GL_LINE_SMOOTH ); 
+  glEnable(GL_CULL_FACE);
+  // glEnable( GL_LINE_SMOOTH );
   glEnable(GL_DEPTH_TEST);
   glDepthFunc(GL_LESS);
-  glPolygonMode(GL_FRONT, GL_FILL);    // polygons are drawn filled
-  //glLineWidth(3.0);
+  glPolygonMode(GL_FRONT, GL_FILL);  // polygons are drawn filled
+  // glLineWidth(3.0);
 
   loadProjectionMatrix();
 
   // Set up the model positions (modelview matrix stack)
-  glMatrixMode( GL_MODELVIEW ); 
+  glMatrixMode(GL_MODELVIEW);
   if (verboseLevel >= SO_INFO) {
     PRINT_TRIPLE(params.eyePos);
     PRINT_TRIPLE(params.lookAt);
   }
   // Set up base material
-  glEnable( GL_COLOR_MATERIAL );
-  glColorMaterial( GL_FRONT_AND_BACK , GL_AMBIENT_AND_DIFFUSE );
-  
-  glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT,    material_ambient);
-  glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE,    material_diffuse);
-  glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR,   material_specular);
+  glEnable(GL_COLOR_MATERIAL);
+  glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE);
+
+  glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, material_ambient);
+  glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, material_diffuse);
+  glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, material_specular);
   glMaterialfv(GL_FRONT_AND_BACK, GL_SHININESS, &material_shiny);
 
   // Set up lighting model
-  //glLightModeli(GL_LIGHT_MODEL_LOCAL_VIEWER, 1);
-  glLightfv(GL_LIGHT0, GL_POSITION,  light0_position);
-  glLightfv(GL_LIGHT0, GL_AMBIENT,   light0_ambient);
-  glLightfv(GL_LIGHT0, GL_DIFFUSE,   light0_diffuse);
-  glLightfv(GL_LIGHT0, GL_SPECULAR,  light0_specular);
-  glEnable(GL_LIGHT0); 
+  // glLightModeli(GL_LIGHT_MODEL_LOCAL_VIEWER, 1);
+  glLightfv(GL_LIGHT0, GL_POSITION, light0_position);
+  glLightfv(GL_LIGHT0, GL_AMBIENT, light0_ambient);
+  glLightfv(GL_LIGHT0, GL_DIFFUSE, light0_diffuse);
+  glLightfv(GL_LIGHT0, GL_SPECULAR, light0_specular);
+  glEnable(GL_LIGHT0);
 
-  glEnable(GL_LIGHTING); 
+  glEnable(GL_LIGHTING);
 
   if (params.smoothShading) {
     if (verboseLevel >= SO_INFO) {
@@ -171,20 +168,20 @@ void dynoGLDisplay::setUpScene(void) {
     }
     glShadeModel(GL_FLAT);
   }
-  
+
   // Initialize arcball
-  Ball_Init(&ball, (double)xsize/(double)ysize);
+  Ball_Init(&ball, (double)xsize / (double)ysize);
   Ball_Place(&ball, center, ARCBALL_RADIUS);
   Ball_Mouse(&ball, vNow);
   Ball_Update(&ball, -1);
 
   // now, set the initial viewpoint and get the modelview matrix
   double tempMat[16];
-  glMatrixMode( GL_MODELVIEW ); 
+  glMatrixMode(GL_MODELVIEW);
   glLoadIdentity();
-  gluLookAt(params.eyePos(0), params.eyePos(1), params.eyePos(2),  
-	    params.lookAt(0), params.lookAt(1), params.lookAt(2), 
-	    params.vup(0), params.vup(1), params.vup(2)); 
+  gluLookAt(params.eyePos(0), params.eyePos(1), params.eyePos(2),
+            params.lookAt(0), params.lookAt(1), params.lookAt(2), params.vup(0),
+            params.vup(1), params.vup(2));
 
   glGetDoublev(GL_MODELVIEW_MATRIX, tempMat);
   matrix mview(4, 4, tempMat);
@@ -200,13 +197,10 @@ void dynoGLDisplay::setUpScene(void) {
   ball.qDown = ball.qNow;
   Ball_Update(&ball, -1);
 }
-  
-void dynoGLDisplay::saveViewpoint(void) {
-}
 
-int dynoGLDisplay::restoreViewpoint(void) {
-  return 1;
-}
+void dynoGLDisplay::saveViewpoint(void) {}
+
+int dynoGLDisplay::restoreViewpoint(void) { return 1; }
 
 void dynoGLDisplay::printViewpoint(FILE *fp) {
   logPrintf("float backgroundR = %g\n", params.background[0]);
@@ -216,8 +210,7 @@ void dynoGLDisplay::printViewpoint(FILE *fp) {
   logPrintf("int ysize = %d\n", ysize);
 }
 
-void dynoGLDisplay::viewAll(void) {
-}
+void dynoGLDisplay::viewAll(void) {}
 
 void dynoGLDisplay::parseDisplayVariables(paramParser *p) {
   if (!p->pushContext("dynoGLDisplay")) return;
@@ -231,8 +224,7 @@ void dynoGLDisplay::parseDisplayVariables(paramParser *p) {
 }
 
 void dynoGLDisplay::parseGLDisplayVariables(paramParser *p,
-					    dynoGLParams *params) {
-
+                                            dynoGLParams *params) {
   int readParams = 0;
   p->QGET_INT(readParams);
   p->getFloat("backgroundR", params->background[0], 1);
@@ -259,9 +251,7 @@ void dynoGLDisplay::renderFramesToFiles(const char *BaseName) {
   frameCount = 0;
 }
 
-void dynoGLDisplay::stopFileRendering(void) {
-  recording = 0;
-}
+void dynoGLDisplay::stopFileRendering(void) { recording = 0; }
 
 int dynoGLDisplay::saveFrame(const char *filename, int saveRange) {
   static char *pixbuf = NULL;
@@ -275,7 +265,7 @@ int dynoGLDisplay::saveFrame(const char *filename, int saveRange) {
     sprintf(fnum, "%5d", frameCount);
     for (int i = 0; i < 5; i++) {
       if (fnum[i] == ' ') {
-	fnum[i] = '0';
+        fnum[i] = '0';
       }
     }
     if (baseFileName == NULL) {
@@ -292,30 +282,31 @@ int dynoGLDisplay::saveFrame(const char *filename, int saveRange) {
 
   drawScene();
   glReadBuffer(GL_BACK);
-  
+
   if (xsize > bufX) {
-    if (linebuf) delete [] linebuf;
+    if (linebuf) delete[] linebuf;
   }
 
-  if (xsize*ysize > bufX*bufY) {
+  if (xsize * ysize > bufX * bufY) {
     // need to resize buffer
-    if (pixbuf) delete [] pixbuf;
+    if (pixbuf) delete[] pixbuf;
     bufX = xsize;
     bufY = ysize;
-    pixbuf = new char[xsize*ysize*3];
+    pixbuf = new char[xsize * ysize * 3];
   }
 
-  if (!linebuf) linebuf = new char[xsize*3];
+  if (!linebuf) linebuf = new char[xsize * 3];
 
   glReadPixels(0, 0, xsize, ysize, GL_RGB, GL_UNSIGNED_BYTE, pixbuf);
 
   int r1, r2;
-  for (r1 = 0, r2 = ysize-1; r1 < r2; r1++, r2--) {
-    bcopy(pixbuf + r1*xsize*3, linebuf, xsize*3*sizeof(char));
-    bcopy(pixbuf + r2*xsize*3, pixbuf+r1*xsize*3, xsize*3*sizeof(char));
-    bcopy(linebuf, pixbuf + r2*xsize*3, xsize*3*sizeof(char));
+  for (r1 = 0, r2 = ysize - 1; r1 < r2; r1++, r2--) {
+    bcopy(pixbuf + r1 * xsize * 3, linebuf, xsize * 3 * sizeof(char));
+    bcopy(pixbuf + r2 * xsize * 3, pixbuf + r1 * xsize * 3,
+          xsize * 3 * sizeof(char));
+    bcopy(linebuf, pixbuf + r2 * xsize * 3, xsize * 3 * sizeof(char));
   }
-  
+
   if (!writePPM(xsize, ysize, pixbuf, filename)) {
     if (verboseLevel >= SO_ERRORS) {
       logError("dynoGLDisplay::saveFrame");
@@ -328,24 +319,24 @@ int dynoGLDisplay::saveFrame(const char *filename, int saveRange) {
     logPrintf("wrote color image %s\n", filename);
   }
   if (saveRange) {
-    glReadPixels(0, 0, xsize, ysize, GL_DEPTH_COMPONENT, GL_UNSIGNED_BYTE, 
-		 pixbuf);
+    glReadPixels(0, 0, xsize, ysize, GL_DEPTH_COMPONENT, GL_UNSIGNED_BYTE,
+                 pixbuf);
 
-    for (r1 = 0, r2 = ysize-1; r1 < r2; r1++, r2--) {
-      bcopy(pixbuf + r1*xsize, linebuf, xsize*sizeof(char));
-      bcopy(pixbuf + r2*xsize, pixbuf+r1*xsize, xsize*sizeof(char));
-      bcopy(linebuf, pixbuf + r2*xsize, xsize*sizeof(char));
+    for (r1 = 0, r2 = ysize - 1; r1 < r2; r1++, r2--) {
+      bcopy(pixbuf + r1 * xsize, linebuf, xsize * sizeof(char));
+      bcopy(pixbuf + r2 * xsize, pixbuf + r1 * xsize, xsize * sizeof(char));
+      bcopy(linebuf, pixbuf + r2 * xsize, xsize * sizeof(char));
     }
 
     if (filename != fname) {
       strcpy(fname, filename);
     }
-    fname[strlen(fname)-2] = 'g';
-  
+    fname[strlen(fname) - 2] = 'g';
+
     if (!writePGM(xsize, ysize, pixbuf, fname)) {
       if (verboseLevel >= SO_ERRORS) {
-	logError("dynoGLDisplay::saveFrame");
-	logPrintf("  couldn't open file %s for output.\n", fname);
+        logError("dynoGLDisplay::saveFrame");
+        logPrintf("  couldn't open file %s for output.\n", fname);
       }
       return 0;
     }
@@ -358,44 +349,42 @@ int dynoGLDisplay::saveFrame(const char *filename, int saveRange) {
 }
 
 void dynoGLDisplay::drawScene(void) {
-  int  i, j;
+  int i, j;
 
   checkObjDisplays();
 
   // Clear the window (only if double-buffering)
-  glClearColor(params.background[0], 
-	       params.background[1],
-	       params.background[2],
-	       0);
-  glClear( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
+  glClearColor(params.background[0], params.background[1], params.background[2],
+               0);
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
   // Draw the arcball
   if (manipulateScene) {
-    //Ball_Draw( &ball, 1, 1, 1 );
+    // Ball_Draw( &ball, 1, 1, 1 );
   }
-  
+
   // Adjust the modelmatrix according to the arcball orientation
   HMatrix mNow;
-  Ball_Value( &ball, mNow );
-  
+  Ball_Value(&ball, mNow);
+
   float tempMat[16];
-  for (i=0; i<4; i++) {
-    for (j=0; j<4; j++) {
-      tempMat[i*4 + j] = mNow[i][j];
+  for (i = 0; i < 4; i++) {
+    for (j = 0; j < 4; j++) {
+      tempMat[i * 4 + j] = mNow[i][j];
     }
   }
-    
-  glMatrixMode( GL_MODELVIEW ); 
+
+  glMatrixMode(GL_MODELVIEW);
   glLoadIdentity();
-  glLightfv(GL_LIGHT0, GL_POSITION,  light0_position);
-  glLightfv(GL_LIGHT1, GL_POSITION,  light1_position);
+  glLightfv(GL_LIGHT0, GL_POSITION, light0_position);
+  glLightfv(GL_LIGHT1, GL_POSITION, light1_position);
 
   // if we want the whole world to rotate:
   glLoadIdentity();
   double dist = abs(params.eyePos - params.lookAt);
 
   glTranslated(0, 0, -dist);
-  glMultMatrixf( tempMat );
+  glMultMatrixf(tempMat);
   glTranslated(-params.lookAt(0), -params.lookAt(1), -params.lookAt(2));
 
   if (params.drawWorldAxes) drawAxes();
@@ -406,22 +395,22 @@ void dynoGLDisplay::drawScene(void) {
   for (i = 0; i < objDisplays->n; i++) {
     getObjDisplay(i)->updateAndDraw();
   }
-  //glXWaitGL();
+  // glXWaitGL();
   glFinish();
   swapBuffers();
 }
 
 int dynoGLDisplay::loadProjectionMatrix(void) {
-  GLint last_mode; 
+  GLint last_mode;
 
-  glViewport(0,0, xsize, ysize); 
+  glViewport(0, 0, xsize, ysize);
 
   glGetIntegerv(GL_MATRIX_MODE, &last_mode);
   glMatrixMode(GL_PROJECTION);
   glLoadIdentity();
-  gluPerspective(params.fov, xsize/(float)ysize, 
-		 params.nearClip, params.farClip);
-  //glTranslated(viewTranslation(0), viewTranslation(1), viewTranslation(2));
+  gluPerspective(params.fov, xsize / (float)ysize, params.nearClip,
+                 params.farClip);
+  // glTranslated(viewTranslation(0), viewTranslation(1), viewTranslation(2));
   glTranslated(0, 0, viewTranslation(2));
   glGetIntegerv(GL_VIEWPORT, viewport);
   glMatrixMode((GLenum)last_mode);
@@ -442,7 +431,7 @@ int dynoGLDisplay::setSize(int x, int y) {
 
 void dynoGLDisplay::drawAxes(void) {
   glPushAttrib(GL_LINE_BIT);
-  
+
   glLineWidth(2.0);
   glColor3d(1.0, 1.0, 1.0);
 
@@ -458,16 +447,15 @@ void dynoGLDisplay::drawAxes(void) {
   glPopAttrib();
 }
 
-void dynoGLDisplay::print(const char *fname) {
-}
+void dynoGLDisplay::print(const char *fname) {}
 
 void dynoGLDisplay::addMechanism(mechanism *mech,
-				 enum axesDisplayType ShowAxes) {
+                                 enum axesDisplayType ShowAxes) {
   int i;
 
   if (verboseLevel >= SO_INFO) {
     logPrintf("dynoGLDisplay::adding mechanism %p, %d links\n", mech,
-	      mech->numLinks());
+              mech->numLinks());
   }
 
   for (i = 0; i < mech->numLinks(); i++) {
@@ -491,31 +479,27 @@ void dynoGLDisplay::destroyDisplay(linkGLDisplay *bd) {
   delete bd;  // this will call removeLinkDisplay
 }
 
-void dynoGLDisplay::showConnectors(enum axesDisplayType showAxes) {
-}
+void dynoGLDisplay::showConnectors(enum axesDisplayType showAxes) {}
 
-int dynoGLDisplay::paused(void) { 
-  return 0; 
-}
+int dynoGLDisplay::paused(void) { return 0; }
 
 void updateParams(triple &lookAt, triple &eyePos,
-		  const triple &viewTranslation) {
+                  const triple &viewTranslation) {
   int i, j;
   HMatrix mNow;
-  Ball_Value( &ball, mNow );
-  
+  Ball_Value(&ball, mNow);
+
   tmatrix m;
-  for (i=0; i<3; i++) {
-    for (j=0; j<3; j++) {
+  for (i = 0; i < 3; i++) {
+    for (j = 0; j < 3; j++) {
       m(i, j) = mNow[i][j];
     }
   }
-  triple vpTrans = m*triple(viewTranslation(0), viewTranslation(1), 0);
+  triple vpTrans = m * triple(viewTranslation(0), viewTranslation(1), 0);
   lookAt -= vpTrans;
   eyePos -= vpTrans;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 // helper functions for link/component displays
 //////////////////////////////////////////////////////////////////////
@@ -526,8 +510,8 @@ static void makeMPolyDisplay(mpoly *mp, int verboseLevel = SO_WARNINGS) {
   if (!mp->processed) mp->process();
 
   if (verboseLevel >= SO_INFO) {
-    logPrintf("makeMPolyDisplay: mp = %p  npts = %d nfaces = %d\n",
-	      mp, mp->npts, mp->nfaces);
+    logPrintf("makeMPolyDisplay: mp = %p  npts = %d nfaces = %d\n", mp,
+              mp->npts, mp->nfaces);
   }
   for (j = 0; j < mp->nfaces; j++) {
     polyhedronFace *f = &mp->faces[j];
@@ -535,7 +519,7 @@ static void makeMPolyDisplay(mpoly *mp, int verboseLevel = SO_WARNINGS) {
     // FINISH - set material from f->appearance
 
     if (f->noDisplay) continue;
-    
+
     glBegin(GL_POLYGON);
     if (!f->narr) {
       // use face normal for all points
@@ -544,8 +528,8 @@ static void makeMPolyDisplay(mpoly *mp, int verboseLevel = SO_WARNINGS) {
     for (k = 0; k < f->npts; k++) {
       triple &pt = mp->pts[f->indices[k]];
       if (f->narr) {
-	// supply normals for each vertex
-	glNormal3dv(f->narr[k].v);
+        // supply normals for each vertex
+        glNormal3dv(f->narr[k].v);
       }
       glVertex3dv(pt.v);
       if (verboseLevel >= SO_DEBUG) PRINT_TRIPLE(pt);
@@ -554,14 +538,13 @@ static void makeMPolyDisplay(mpoly *mp, int verboseLevel = SO_WARNINGS) {
   }
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // linkGLDisplay class methods
 //
 //////////////////////////////////////////////////////////////////////
-linkGLDisplay::linkGLDisplay(mechanism *mech, link *rb, 
-			     dynoGLDisplay *SynDisp) {
+linkGLDisplay::linkGLDisplay(mechanism *mech, link *rb,
+                             dynoGLDisplay *SynDisp) {
   listID = 0;
   dynoDisp = SynDisp;
   b = rb;
@@ -573,7 +556,7 @@ linkGLDisplay::~linkGLDisplay(void) {
 }
 
 int linkGLDisplay::makeDisplay(enum dynoGLDisplay::axesDisplayType showAxes,
-			       int useLowDetail) {
+                               int useLowDetail) {
   if (listID) return 0;
   listID = glGenLists(1);
   glNewList(listID, GL_COMPILE);
@@ -610,7 +593,7 @@ int linkGLDisplay::updateAndDraw(void) {
   glMatrixMode(GL_MODELVIEW);
   glPushMatrix();
   xform = tmatrix::identity;
-  xform = b->Q;  
+  xform = b->Q;
   xform.m[3] = b->x(0);
   xform.m[7] = b->x(1);
   xform.m[11] = b->x(2);
@@ -628,25 +611,22 @@ static double modelviewMatrix[4][4], projectionMatrix[4][4];
 // Transform screen x,y into our gl coords.
 // w,h is window width and height.
 //
-void screenToGl(int x, int y, int w, int h, 
-		double *glx, double *gly, double *glz,
-		int *viewport, 
-		int flags) {
-  y = h-y;
+void screenToGl(int x, int y, int w, int h, double *glx, double *gly,
+                double *glz, int *viewport, int flags) {
+  y = h - y;
   glGetDoublev(GL_PROJECTION_MATRIX, (double *)projectionMatrix);
-  glGetDoublev(GL_MODELVIEW_MATRIX, (double *) modelviewMatrix);
+  glGetDoublev(GL_MODELVIEW_MATRIX, (double *)modelviewMatrix);
 
-  if (gluUnProject(x, y, 1,
-		   (double *) modelviewMatrix, 
-		   (double *) projectionMatrix, viewport,
-		   glx, gly, glz) == GL_FALSE) {
+  if (gluUnProject(x, y, 1, (double *)modelviewMatrix,
+                   (double *)projectionMatrix, viewport, glx, gly,
+                   glz) == GL_FALSE) {
     fprintf(stderr, "screenToGl: could not convert coordinates\n");
   }
 }
 
-int objGLDisplay::updateAndDraw(void) { 
-  glCallList(listID); 
-  return 1; 
+int objGLDisplay::updateAndDraw(void) {
+  glCallList(listID);
+  return 1;
 }
 
 int mpolyGLDisplay::makeDisplay(void) {

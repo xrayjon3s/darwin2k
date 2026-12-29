@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -65,36 +65,27 @@ int numEvaluators = 0;
 
 static FILE *bombFP = NULL;
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // stub functions - not used in standalone mode
 //
 //////////////////////////////////////////////////////////////////////
-void handleNewConnections(pmObject *obj) {
-}
+void handleNewConnections(pmObject *obj) {}
 
-void checkConnections(pmObject *obj) {
-}
+void checkConnections(pmObject *obj) {}
 
-void sendKillMessage(void) {
-}
+void sendKillMessage(void) {}
 
-void initComm(void) {
-}
+void initComm(void) {}
 
-void pmMessageIdle(double val) {
-}
+void pmMessageIdle(double val) {}
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // useful functions
 //
 //////////////////////////////////////////////////////////////////////
-void resetTimer(void) {
-  startSecs = (unsigned long)getSecs();
-}
+void resetTimer(void) { startSecs = (unsigned long)getSecs(); }
 
 int checkTimeout(void) {
   if (getSecs() - startSecs > 60) return 1;
@@ -102,7 +93,7 @@ int checkTimeout(void) {
   return 0;
 }
 
-void setActiveMetrics(char *active, int nmetrics) {   
+void setActiveMetrics(char *active, int nmetrics) {
   logPrintf("in setActiveMetrics");
   for (int i = 0; i < nmetrics; i++) {
     cfgMsg.useMetric[i] = active[i];
@@ -132,7 +123,7 @@ int doEvaluation(configuration *origCfg) {
     logPrintf("active metrics: ");
     for (i = 0; i < ev->metricSpec.numMetrics; i++) {
       if (cfgMsg.useMetric[i]) {
-	logPrintf("%d ", i);  
+        logPrintf("%d ", i);
       }
     }
     logPrintf("\n");
@@ -164,19 +155,21 @@ int doEvaluation(configuration *origCfg) {
     metric *m = ev->getMetric(ev->metricSpec.specs[i].idx);
     if (m) {
       if (m->isStateDependent()) {
-	((stateDependentMetric *)m)->mode = ev->metricSpec.specs[i].mode;
-      } 
+        ((stateDependentMetric *)m)->mode = ev->metricSpec.specs[i].mode;
+      }
       resultMsg.raw[i] = m->getVal();
       resultMsg.std[i] = m->getStdVal();
 
       if (isNan(resultMsg.raw[i])) {
-	// state-dependent metrics already trap this, so this
-	// is just for non-state-dependent metrics
+        // state-dependent metrics already trap this, so this
+        // is just for non-state-dependent metrics
 
-	logWarning("sendResultMessage");
-	logPrintf("NaN detected in metric %s\n", m->className());
-	if (m->biggerIsBetter()) resultMsg.raw[i] = m->lowLimit;
-	else resultMsg.raw[i] = m->highLimit;
+        logWarning("sendResultMessage");
+        logPrintf("NaN detected in metric %s\n", m->className());
+        if (m->biggerIsBetter())
+          resultMsg.raw[i] = m->lowLimit;
+        else
+          resultMsg.raw[i] = m->highLimit;
       }
       resultMsg.adj[i] = exp(-m->getStdVal());
     } else {
@@ -187,8 +180,7 @@ int doEvaluation(configuration *origCfg) {
     }
     if (ev->verboseLevel >= SO_DEBUG) {
       logPrintf("[%d] %s: raw = %f  std = %f  adj = %f\n", i, m->className(),
-		resultMsg.raw[i], resultMsg.std[i],
-		resultMsg.adj[i]);
+                resultMsg.raw[i], resultMsg.std[i], resultMsg.adj[i]);
     }
   }
 
@@ -205,16 +197,14 @@ int doEvaluation(configuration *origCfg) {
   return 1;
 }
 
-void sendCfg(configuration *cfg, char *moduleName) { 
-  doEvaluation(cfg);
-}
+void sendCfg(configuration *cfg, char *moduleName) { doEvaluation(cfg); }
 
 void handleReadyMessages(pmObject *obj) {
   if (obj->evalQueueEmpty()) obj->generateOffspring();
 
   cfgRecord *rec = obj->removeEvalHead();
   if (rec) {
-    rec->evalName = new char[strlen(evalReadyMsg.moduleName)+1];
+    rec->evalName = new char[strlen(evalReadyMsg.moduleName) + 1];
     strcpy(rec->evalName, evalReadyMsg.moduleName);
     obj->addToPendingQueue(rec);
     sendCfg(rec->cfg, evalReadyMsg.moduleName);
@@ -236,7 +226,7 @@ int handleResultMessages(pmObject *obj) {
   }
 
   if (rec->evalName) {
-    delete [] rec->evalName;
+    delete[] rec->evalName;
     rec->evalName = NULL;
   }
   rec->next = NULL;
@@ -245,14 +235,14 @@ int handleResultMessages(pmObject *obj) {
     for (i = 0; i < rec->nm; i++) {
       rec->fitness[i].raw = resultMsg.raw[i];
       rec->fitness[i].std = resultMsg.std[i];
-      
+
       if (resultMsg.adj[i] > 1e-100) {
-	rec->fitness[i].adj = resultMsg.adj[i];
+        rec->fitness[i].adj = resultMsg.adj[i];
       } else {
-	rec->fitness[i].adj = 1e-100;
+        rec->fitness[i].adj = 1e-100;
       }
     }
-    
+
     if (rec->cfg->id < obj->pdb->advancementID) {
       // need to re-evaluate this cfg and clear any subgraph-preserving
       // flags
@@ -292,8 +282,7 @@ int main(int argc, char *argv[]) {
   openLogFile("pm.log");
 
   if (argc != 3) {
-    logPrintf("usage: %s p-file eval-p-file\n", 
-	   argv[0]);
+    logPrintf("usage: %s p-file eval-p-file\n", argv[0]);
     closeLogFile();
     exit(-1);
   }
@@ -311,8 +300,7 @@ int main(int argc, char *argv[]) {
   }
 
   ev = NULL;
-  d2kSimulator *sim = 
-    d2kSimulator::createD2kSimulatorFromFile(argv[2]);
+  d2kSimulator *sim = d2kSimulator::createD2kSimulatorFromFile(argv[2]);
   if (!sim) {
     logError("getInitMsg");
     logPrintf("  couldn't create evaluator!\n");
@@ -340,4 +328,3 @@ int main(int argc, char *argv[]) {
 
   return 0;
 }
-

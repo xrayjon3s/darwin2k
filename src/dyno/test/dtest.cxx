@@ -7,7 +7,7 @@
 
 #define BLOCK_SIZE 10
 #define MAXBLOCK 1000
-#define MAXCOL (BLOCK_SIZE*MAXBLOCK)
+#define MAXCOL (BLOCK_SIZE * MAXBLOCK)
 #define TEST_SIZE 2
 
 int bkpt = -1;
@@ -15,7 +15,7 @@ int bkpt = -1;
 // add a random matrix slice to both mResult and smResult and check equality
 int addTest(sparseColMatrix &smResult, matrix &mResult) {
   matrix m(6, BLOCK_SIZE);
-  int col = BLOCK_SIZE*(lrand48()%MAXBLOCK);
+  int col = BLOCK_SIZE * (lrand48() % MAXBLOCK);
   int i, j, k;
   int deleteSlice = 0;
 
@@ -27,7 +27,7 @@ int addTest(sparseColMatrix &smResult, matrix &mResult) {
     temp2 = 0;
     for (j = 0; j < 6; j++) {
       for (i = 0; i < BLOCK_SIZE; i++) {
-	m(j, i) = (lrand48()%21) - 10;
+        m(j, i) = (lrand48() % 21) - 10;
       }
     }
 
@@ -74,12 +74,12 @@ int addTest(sparseColMatrix &smResult, matrix &mResult) {
 // multiply both mResult and smResult by a random matrix and check equality
 int multTest(sparseColMatrix &sm, matrix &mm) {
   matrix m(6, 6);
-  int col = BLOCK_SIZE*(lrand48()%MAXBLOCK);
+  int col = BLOCK_SIZE * (lrand48() % MAXBLOCK);
   int i, j;
 
   for (j = 0; j < 6; j++) {
     for (i = 0; i < 6; i++) {
-      m(j, i) = ((lrand48()%5) - 2)/2.0;
+      m(j, i) = ((lrand48() % 5) - 2) / 2.0;
     }
   }
 
@@ -106,7 +106,7 @@ int multTest(sparseColMatrix &sm, matrix &mm) {
 
 int accumTest(sparseColMatrix &smResult, matrix &mResult) {
   matrix m(6, BLOCK_SIZE);
-  int col = BLOCK_SIZE*(lrand48()%MAXBLOCK);
+  int col = BLOCK_SIZE * (lrand48() % MAXBLOCK);
   int i, j, k;
   int deleteSlice = 0;
 
@@ -118,7 +118,7 @@ int accumTest(sparseColMatrix &smResult, matrix &mResult) {
     temp2 = 0;
     for (j = 0; j < 6; j++) {
       for (i = 0; i < BLOCK_SIZE; i++) {
-	m(j, i) = (lrand48()%21) - 10;
+        m(j, i) = (lrand48() % 21) - 10;
       }
     }
 
@@ -152,11 +152,11 @@ int accumTest(sparseColMatrix &smResult, matrix &mResult) {
 
   for (j = 0; j < 6; j++) {
     for (i = 0; i < 6; i++) {
-      m2(j, i) = ((lrand48()%5) - 2)/2.0;
+      m2(j, i) = ((lrand48() % 5) - 2) / 2.0;
     }
   }
 
-  mResult += m2*temp;
+  mResult += m2 * temp;
   mmultAccum(smResult, m2, smTemp);
 
   smResult.expand(equiv, MAXCOL);
@@ -206,5 +206,5 @@ int main(int argc, char *argv[]) {
 
   logPrintf("---finished %d tests successfully\n", i);
 
-  return 1;
+  return 0;
 }

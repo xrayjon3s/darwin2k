@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -45,7 +45,7 @@ int pidController::init(ptrList *Cfgs) {
     return 0;
   }
 
-  size = cfg->vel.size(); 
+  size = cfg->vel.size();
   akp.resize(size);
   akd.resize(size);
   aki.resize(size);
@@ -53,17 +53,17 @@ int pidController::init(ptrList *Cfgs) {
   kp.resize(size);
   kd.resize(size);
   ki.resize(size);
-  
+
   pos.resize(size);
   vel.resize(size);
   e.resize(size);
   edot.resize(size);
   esum.resize(size);
-  
+
   e = 0;
   edot = 0;
   esum = 0;
-  
+
   pos = 0;
   vel = 0;
 
@@ -71,7 +71,7 @@ int pidController::init(ptrList *Cfgs) {
   setTorqueGains(20.0);
   lastError = -1;
   alwaysUpdate = 1;
-  
+
   for (i = 0; i < cfg->numJoints(); i++) {
     cfg->getJoint(i)->checkSignChanges = 1;
   }
@@ -83,13 +83,12 @@ int pidController::init(ptrList *Cfgs) {
 // init().  setTorqueGains counts on init() having been called already.
 // fix: add params for kd, kp, ki or use temp vectors
 int pidController::readParams(paramParser *p) {
-  
   double tempKp = 0, tempKd = -1, tempKi = -1;
-  
+
   if (p->getDouble("kp", tempKp, 1)) {
     p->getDouble("kd", tempKd, 1);
     p->getDouble("ki", tempKi, 1);
-    //setTorqueGains(tempKp, tempKd, tempKi);
+    // setTorqueGains(tempKp, tempKd, tempKi);
   }
 
   return controller::readParams(p);
@@ -100,8 +99,7 @@ int pidController::readParams(paramParser *p) {
 //  int pidController::computeTorqueCommand(double currentTime);
 //
 //////////////////////////////////////////////////////////////////////
-int pidController::computeTorqueCommand(double currentTime,
-					int &computedAcc) {
+int pidController::computeTorqueCommand(double currentTime, int &computedAcc) {
   int i = 0;
 
   computedAcc = 0;
@@ -113,7 +111,7 @@ int pidController::computeTorqueCommand(double currentTime,
 
   for (i = 0; i < size; i++) {
     if (cfg->getJointByDOF(i)) {
-      Tcmd(i) = ki(i)*esum(i) + kp(i)*e(i) + kd(i)*edot(i);
+      Tcmd(i) = ki(i) * esum(i) + kp(i) * e(i) + kd(i) * edot(i);
     } else {
       // this is a base DOF; ignore it
       Tcmd(i) = 0;
@@ -122,7 +120,6 @@ int pidController::computeTorqueCommand(double currentTime,
 
   return 1;
 }
-
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -145,7 +142,7 @@ int pidController::computeAccelerationCommand(double currentTime) {
   }
 
   for (; i < size; i++) {
-    accCmd(i) = aki(i)*esum(i) + akp(i)*e(i) + akd(i)*edot(i);
+    accCmd(i) = aki(i) * esum(i) + akp(i) * e(i) + akd(i) * edot(i);
   }
 
   return 1;
@@ -164,7 +161,6 @@ int pidController::madeProgress(double currentTime) {
   return _madeProgress;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 //  int pidController::setAccelerationGains(double kp, double kd, double ki)
@@ -176,10 +172,9 @@ int pidController::setAccelerationGains(double Kp, double Kd, double Ki) {
     aki(i) = Ki;
     akd(i) = Kd;
   }
-  
+
   return 1;
 }
- 
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -187,8 +182,8 @@ int pidController::setAccelerationGains(double Kp, double Kd, double Ki) {
 //
 //////////////////////////////////////////////////////////////////////
 int pidController::setTorqueGains(double Kp, double Kd, double Ki) {
-  if (Ki < 0) Ki = Kp/100;
-  if (Kd < 0) Kd = 2*sqrt(Kp);
+  if (Ki < 0) Ki = Kp / 100;
+  if (Kd < 0) Kd = 2 * sqrt(Kp);
   for (int i = 0; i < size; i++) {
     kp(i) = Kp;
     ki(i) = Ki;
@@ -204,18 +199,18 @@ int pidController::setTorqueGains(double Kp, double Kd, double Ki) {
 //
 //////////////////////////////////////////////////////////////////////
 int pidController::setAccelerationGains(double Kp) {
-  double Kd = 2*sqrt(Kp);
-  return setAccelerationGains(Kp, Kd, Kp/100);
+  double Kd = 2 * sqrt(Kp);
+  return setAccelerationGains(Kp, Kd, Kp / 100);
 }
 
 //////////////////////////////////////////////////////////////////////
 //
-//  int pidController::setTorqueGains(double Kp) 
+//  int pidController::setTorqueGains(double Kp)
 //
 //////////////////////////////////////////////////////////////////////
 int pidController::setTorqueGains(double Kp) {
-  double Kd = 2*sqrt(Kp);
-  return setTorqueGains(Kp, Kd, Kp/100);
+  double Kd = 2 * sqrt(Kp);
+  return setTorqueGains(Kp, Kd, Kp / 100);
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -231,16 +226,16 @@ int pidController::setAccelerationGains(int i, double Kp) {
     }
     return 0;
   }
-  double Kd = 2*sqrt(Kp);
+  double Kd = 2 * sqrt(Kp);
   akp(i) = Kp;
   akd(i) = Kd;
-  aki(i) = Kp/100;
+  aki(i) = Kp / 100;
   return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
 //
-//  int pidController::setTorqueGains(double Kp) 
+//  int pidController::setTorqueGains(double Kp)
 //
 //////////////////////////////////////////////////////////////////////
 int pidController::setTorqueGains(int i, double Kp) {
@@ -251,14 +246,9 @@ int pidController::setTorqueGains(int i, double Kp) {
     }
     return 0;
   }
-  double Kd = 2*sqrt(Kp);
+  double Kd = 2 * sqrt(Kp);
   kp(i) = Kp;
   kd(i) = Kd;
-  ki(i) = Kp/100;
+  ki(i) = Kp / 100;
   return 1;
 }
-
-
-
-
-

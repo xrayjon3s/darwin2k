@@ -8,5 +8,4 @@
 #include <mathClasses.h>
 #include <synObject.h>
 
-
 #endif /* INCd2kLocal_h */

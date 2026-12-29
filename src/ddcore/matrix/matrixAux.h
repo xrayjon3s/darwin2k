@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -39,9 +39,9 @@
 #define INCmatrixAux_h
 
 #ifdef D2K_INTERNAL
-# include <matrix.h>
+#include <matrix.h>
 #else
-# include <darwin2k/matrix.h>
+#include <darwin2k/matrix.h>
 #endif
 
 /** @name matrixAux.h
@@ -58,12 +58,11 @@ class tmatrix;
 /** Solves A*x = b for x, where A is a symmetric positive definite (SPD)
  * matrix and x and b are vectors.  'workspace' is a workspace matrix
  * of the same dimensions as A, and the rows and columns indicated by
- * 'ignore' are skipped. 
+ * 'ignore' are skipped.
  * @return Returns 1 if A was SPD, 0 if not
  */
-int choleskySolve(const matrix &A, vector &x, const vector &b, 
-		  matrix &workspace,
-		  const int *ignore);
+int choleskySolve(const matrix &A, vector &x, const vector &b,
+                  matrix &workspace, const int *ignore);
 
 /** computes the inverse of A and stores it in Ainv, if A is symmetric
  * positive definite (SPD). Skips rows and columns indicated by 'ignore'.
@@ -75,9 +74,8 @@ int choleskyInverse(const matrix &A, matrix &Ainv, const int *ignore);
 triple getVectorFromTmatrix(tmatrix m, int i);
 
 /// composes a tmatrix m from three basis vectors and a translation
-void composeTmatrix(tmatrix &m, 
-		    const triple &X, const triple &Y, const triple &Z, 
-		    const triple &offset);
+void composeTmatrix(tmatrix &m, const triple &X, const triple &Y,
+                    const triple &Z, const triple &offset);
 
 /// composes a tmatrix m with the given rotation and translation
 void composeTmatrix(tmatrix &m, const quaternion &q, const triple &t);
@@ -96,13 +94,13 @@ void getColumnFromJacobian(matrix &J, int col, triple &v, triple &omega);
 /** puts the linear and angular differential vectors into the indicated
  * column of the jacobian matrix J
  */
-void putColumnIntoJacobian(matrix &J, int startRow, int col, const triple &v, 
-			   const triple &omega);
+void putColumnIntoJacobian(matrix &J, int startRow, int col, const triple &v,
+                           const triple &omega);
 
 /** puts the linear differential velocities into the indicated
  * column of the jacobian matrix J
  */
-void putColumnIntoJacobian(matrix &J, int startRow, int col, const triple &v); 
+void putColumnIntoJacobian(matrix &J, int startRow, int col, const triple &v);
 
 /// clears an nr x nc block in J starting at (row, col)
 void clearBlockInJacobian(matrix &J, int row, int col, int nr, int nc);
@@ -111,7 +109,7 @@ void clearBlockInJacobian(matrix &J, int row, int col, int nr, int nc);
 void putBlockIntoJacobian(matrix &J, matrix &subJ, int row, int col);
 
 /** computes the angular velocity that causes a rotation from q0 to q1
- * over a time dt 
+ * over a time dt
  */
 triple computeOmega(quaternion q0, quaternion q1, double dt);
 
@@ -152,43 +150,108 @@ void printTriple(const triple &t, int numdigits = 3);
 void printQuaternion(const quaternion &q, int numdigits = 3);
 
 /// prints a vector and its name
-#define PRINT_VECTOR(v) {logPrintf("%s: ", #v); printVector(v); logPrintf("\n");}
+#define PRINT_VECTOR(v)    \
+  {                        \
+    logPrintf("%s: ", #v); \
+    printVector(v);        \
+    logPrintf("\n");       \
+  }
 
 /// prints a matrix and its name
-#define PRINT_MATRIX(m) {logPrintf("%s: \n", #m); printMatrix(m); logPrintf("\n");}
+#define PRINT_MATRIX(m)      \
+  {                          \
+    logPrintf("%s: \n", #m); \
+    printMatrix(m);          \
+    logPrintf("\n");         \
+  }
 
 /// prints a triple and its name
-#define PRINT_TRIPLE(t) {logPrintf("%s: ", #t); printTriple(t); logPrintf("\n");}
+#define PRINT_TRIPLE(t)    \
+  {                        \
+    logPrintf("%s: ", #t); \
+    printTriple(t);        \
+    logPrintf("\n");       \
+  }
 
 /// prints a quaternion and its name
-#define PRINT_QUATERNION(q) {logPrintf("%s: ", #q); printQuaternion(q); logPrintf("\n");}
+#define PRINT_QUATERNION(q) \
+  {                         \
+    logPrintf("%s: ", #q);  \
+    printQuaternion(q);     \
+    logPrintf("\n");        \
+  }
 
 /// prints a vector and its name with the indicated number of digits
-#define VPRINT_VECTOR(v, d) {logPrintf("%s: ", #v); printVector(v, d); logPrintf("\n");}
+#define VPRINT_VECTOR(v, d) \
+  {                         \
+    logPrintf("%s: ", #v);  \
+    printVector(v, d);      \
+    logPrintf("\n");        \
+  }
 
 /// prints a matrix and its name with the indicated number of digits
-#define VPRINT_MATRIX(m, d) {logPrintf("%s: \n", #m); printMatrix(m, d); logPrintf("\n");}
+#define VPRINT_MATRIX(m, d)  \
+  {                          \
+    logPrintf("%s: \n", #m); \
+    printMatrix(m, d);       \
+    logPrintf("\n");         \
+  }
 
 /// prints a triple and its name with the indicated number of digits
-#define VPRINT_TRIPLE(t, d) {logPrintf("%s: ", #t); printTriple(t, d); logPrintf("\n");}
+#define VPRINT_TRIPLE(t, d) \
+  {                         \
+    logPrintf("%s: ", #t);  \
+    printTriple(t, d);      \
+    logPrintf("\n");        \
+  }
 
 /// prints a quaternion and its name with the indicated number of digits
-#define VPRINT_QUATERNION(t, d) {logPrintf("%s: ", #t); printQuaternion(t, d); logPrintf("\n");}
+#define VPRINT_QUATERNION(t, d) \
+  {                             \
+    logPrintf("%s: ", #t);      \
+    printQuaternion(t, d);      \
+    logPrintf("\n");            \
+  }
 
 /// prints a vector and its name with excessive significant digits
-#define LPRINT_VECTOR(v) {logPrintf("%s: ", #v); printVector(v, 9); logPrintf("\n");}
+#define LPRINT_VECTOR(v)   \
+  {                        \
+    logPrintf("%s: ", #v); \
+    printVector(v, 9);     \
+    logPrintf("\n");       \
+  }
 
 /// prints a matrix and its name with excessive significant digits
-#define LPRINT_MATRIX(m) {logPrintf("%s: \n", #m); printMatrix(m, 9); logPrintf("\n");}
+#define LPRINT_MATRIX(m)     \
+  {                          \
+    logPrintf("%s: \n", #m); \
+    printMatrix(m, 9);       \
+    logPrintf("\n");         \
+  }
 
 /// prints a triple and its name with excessive significant digits
-#define LPRINT_TRIPLE(t) {logPrintf("%s: ", #t); printTriple(t, 9); logPrintf("\n");}
+#define LPRINT_TRIPLE(t)   \
+  {                        \
+    logPrintf("%s: ", #t); \
+    printTriple(t, 9);     \
+    logPrintf("\n");       \
+  }
 
 /// prints a quaternion and its name with excessive significant digits
-#define LPRINT_QUATERNION(t) {logPrintf("%s: ", #t); printQuaternion(t, 9); logPrintf("\n");}
+#define LPRINT_QUATERNION(t) \
+  {                          \
+    logPrintf("%s: ", #t);   \
+    printQuaternion(t, 9);   \
+    logPrintf("\n");         \
+  }
 
 /// prints a tmatrix and its name
-#define PRINT_TMATRIX(m) {logPrintf("%s: \n", #m); m.print(stdout); printf("\n");}
+#define PRINT_TMATRIX(m)     \
+  {                          \
+    logPrintf("%s: \n", #m); \
+    m.print(stdout);         \
+    printf("\n");            \
+  }
 
 //@}
 

@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -42,7 +42,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #define D2K_INTERNAL
-#include <globals.h>  
+#include <globals.h>
 #include <dynoUser.h>
 #include <dynoAux.h>
 #include <darwin2k.h>
@@ -61,7 +61,7 @@ void initDisplay(evaluator *ev, configuration *cfg) {
   synDisp = theSynDisplay;
 
   synDisp->drawScene();
-  synDisp->_paused = 0; 
+  synDisp->_paused = 0;
   if (recordFrames) {
     synDisp->renderFramesToFiles(animBaseName);
   }
@@ -81,7 +81,7 @@ int main(int argc, char *argv[]) {
   int i, j;
   serialChain *c;
   initializeDB(initializeEvalDB);
-  double displayDt = 0.03; 
+  double displayDt = 0.03;
   double kp = 100000, kv = -1, ki = -1;
   int addRigidConstraint = 0;
   const char *dbfilename = "componentDB";
@@ -91,7 +91,7 @@ int main(int argc, char *argv[]) {
   quaternion initQ;
   double endTime = 10.0;
 
-  if (argc < 2 || argc > 4) { 
+  if (argc < 2 || argc > 4) {
     printf("usage: %s <cfg file> [<componentDB file>] [<p-file>]\n", argv[0]);
     exit(-1);
   }
@@ -121,7 +121,6 @@ int main(int argc, char *argv[]) {
     exit(-1);
   }
 
-
   theSimParser.popContext();
 
   theSimParser.GET_INT(recordFrames);
@@ -147,14 +146,14 @@ int main(int argc, char *argv[]) {
   cfg->updateStateFromMech();
 
   if (addRigidConstraint) {
-    int last = cfg->mech->numLinks()-1;
+    int last = cfg->mech->numLinks() - 1;
     rigidClosure *rigid = new rigidClosure(cfg->mech->getLink(last));
     rigid->verboseLevel = constraintVerboseLevel;
     ds->addObject(rigid);
 
     rigid->print(0);
     rigid->print(1);
-  } 
+  }
 
   cfg->updatePose();
   cfg->mech->getDynamicEquations(NULL, NULL);
@@ -162,7 +161,7 @@ int main(int argc, char *argv[]) {
   if (useDisplay) initDisplay(ev, cfg);
   if (useDisplay && ev->updateDisplay()) exit(-1);
 
-  // 
+  //
   // initialize constraint
   //
 
@@ -188,7 +187,7 @@ int main(int argc, char *argv[]) {
 
   clock_t end = clock();
 
-  printf("elapsed: %g\n", (end-start)/(double)CLOCKS_PER_SEC);
+  printf("elapsed: %g\n", (end - start) / (double)CLOCKS_PER_SEC);
   delete cfg;
   delete compDB;
 

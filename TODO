@@ -1,6 +1,4 @@
 Priority:
-- bug: when deleting cfg w/ contacts, constraint gets deleted but
-  later re-deleted in ~dynoContactor
 - Debug LAPACK SVD interface
 - fix payload stuff
 - more dynamic lib docs
@@ -22,6 +20,33 @@ Priority:
   - if that's not possible: have the user install it and tell CMake where it is
     (e.g. -DDONLP2_ROOT=/path/to/donlp2)
   - if needed: replace or rewrite it
+- make population manager display optional, so pmStandalone builds without
+  XForms
+- update the parameter files in p/ (old section names and obstacle format)
+----------------------------------------------------------------------
+Places where templates should replace macros and casts (phase 2):
+- ptrList/ptrHash/objHash: typed containers remove most of the ~450 pointer
+  casts on list elements, and the ~90 getFoo(int i) accessors that wrap them
+- ptrList::addInt()/getInt(): std::vector<int> (ints are stored as pointers)
+- DEFINE_ALLOCATION_LIST/OPERATORS (iTri, intersection, linkForceRecord) and
+  matrixSlice::freeHash: one free-list allocator template, or plain new after
+  measuring.  The static lists also have to go before multithreading.
+- MAKE_COVER_FUNCTIONS, DECLARE_PARENT_CLASS, IS_OF_TYPE: a CRTP base class,
+  or dynamic_cast.  DECLARE_PARENT_CLASSES (multiple inheritance) does not
+  compile if used: it compares an int with the classID function.
+- DECLARE_DB_TYPE/ADD_DB_TYPE: a Registry<Base> template with
+  add<Derived>() and create(name)
+- sort callbacks taking void *: std::sort with a lambda
+- paramParser getInt()/getDouble()/...: get<T>(name), along with JSON input
+----------------------------------------------------------------------
+Use Eigen for matrix/vector storage and operations (phase 2):
+- replace matrix, vector, triple, quaternion, and tmatrix, with fixed-size
+  types for 3- and 6-vectors and 6x6 matrices in the dynamics (faster, and
+  Eigen's fixed-size types can be used in CUDA code)
+- watch out for: our storage is row-major, Eigen's default is column-major;
+  code that uses elem()/addr() pointers directly; quaternion element order
+- may also replace the SVD and LU code (see "Debug LAPACK SVD interface")
+- write unit tests for the current classes first, to compare against
 ----------------------------------------------------------------------
 - test roverController2
 - write roverSequencer class, or add capability to roverConroller2

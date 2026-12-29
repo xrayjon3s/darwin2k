@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -41,9 +41,9 @@
 #define INCdynoGeometry_h
 
 #ifdef D2K_INTERNAL
-# include <dyno.h>
+#include <dyno.h>
 #else
-# include <darwin2k/dyno.h>
+#include <darwin2k/dyno.h>
 #endif
 
 #define ELBOW_BASE "elbowBase"
@@ -61,7 +61,7 @@ extern int lowDetailTubeNumSides;
 /** @name dynoGeometry.h
  * @memo Convenience functions for creating link geometry.
  * @doc dynoGeometry.h provides a number of functions for creating mpolys,
- * parts, and assemblies. 
+ * parts, and assemblies.
  */
 //@{
 
@@ -86,14 +86,14 @@ void transformPartCoords(part *p, const triple &trans, const quaternion &q);
 void transformPolyCoords(mpoly *p, const triple &trans, const quaternion &q);
 
 /// transforms the coordinates of the mpolys in p by trans and q
-void transformPolyListCoords(ptrList *p, const triple &trans, 
-			     const quaternion &q);
+void transformPolyListCoords(ptrList *p, const triple &trans,
+                             const quaternion &q);
 
-/** creates an mpoly for a solid block.  dim specifies the size of the 
+/** creates an mpoly for a solid block.  dim specifies the size of the
  * block in the x, y, and z directions.  One corner of the block
  * is at the location given by offset; the other is at (offset+dim). */
-mpoly *createBlock(const triple &dim, const triple &offset,
-		   double density, const float *color);
+mpoly *createBlock(const triple &dim, const triple &offset, double density,
+                   const float *color);
 
 mpoly *makePrismFromPoints(triple *pts, double density, const float *color);
 
@@ -104,21 +104,21 @@ mpoly *makePrismFromPoints(triple *pts, double density, const float *color);
  * things.  if computeNormals is 1 then per-vertex normals will be computed.
  */
 ptrList *makeRegularHollowPrism(int n, double l, double r, double t,
-				double density, const float *color,
-				int computeNormals = 0);
+                                double density, const float *color,
+                                int computeNormals = 0);
 /** creates an mpolys representing a regular prism.
  * n is the number of sides, l is the length, and r is the radius (measured
  * from the center to the vertices on the outside surface of the prism).
- * Density and color provide the obvious things.  if computeNormals is 
+ * Density and color provide the obvious things.  if computeNormals is
  * 1 then per-vertex normals will be computed.
  */
 mpoly *makeRegularPrism(int n, double l, double r, double density,
-			const float *color, int computeNormals = 0,
-			int includeEnds = 1);
+                        const float *color, int computeNormals = 0,
+                        int includeEnds = 1);
 
 /// deprecated; see src/dyno/dynoAux/geometry.cxx for details
-part *makeElbowHalf(double w, double h, double l, double density, 
-		    const float *color);
+part *makeElbowHalf(double w, double h, double l, double density,
+                    const float *color);
 /** creates a part consisting of a single block.  One corner of the block
  * is at (0, 0, 0) and the other is at (dim). */
 part *createBlockPart(const triple &dim, double density, const float *color);
@@ -126,8 +126,8 @@ part *createBlockPart(const triple &dim, double density, const float *color);
 /** makes a simple joint consisting of two identical pieces connected by
  * a revolute joint.  */
 assembly *makeElbowJoint(synObject *owner, double w, double h, double l,
-			 double density, const float *color1,
-			 const float *color2);
+                         double density, const float *color1,
+                         const float *color2);
 /** makes a part for a box beam.  <ul>
  * <li> len - lenght
  * <li> iw - inner width
@@ -140,51 +140,37 @@ assembly *makeElbowJoint(synObject *owner, double w, double h, double l,
  * </ul>
  */
 part *makeBoxBeam(double len, double iw, double ow, double ih, double oh,
-		  double density, int addBounding, 
-		  const float *color);
+                  double density, int addBounding, const float *color);
 
 /// makes a two-piece, box-section telescoping beam
-assembly *makeTelescopingBeam(synObject *owner, 
-			      double l1, double l2,
-			      double ow, double wt, 
-			      double oh, double ht,
-			      double density,
-			      const float *color1,
-			      const float *color2);
+assembly *makeTelescopingBeam(synObject *owner, double l1, double l2, double ow,
+                              double wt, double oh, double ht, double density,
+                              const float *color1, const float *color2);
 
 /// makes a three-piece, box-section telescoping beam
-assembly *makeTelescopingBeam3(synObject *owner, 
-			       double l1, double l2, double l3,
-			       double ow, double wt,
-			       double oh, double ht,
-			       double density,
-			       const float *color1,
-			       const float *color2,
-			       const float *color3);
+assembly *makeTelescopingBeam3(synObject *owner, double l1, double l2,
+                               double l3, double ow, double wt, double oh,
+                               double ht, double density, const float *color1,
+                               const float *color2, const float *color3);
 
 /// makes a U-bracket (yoke)
-ptrList *makeUbracket(double radius, double width, 
-		      double clearance, double thickness,
-		      double density, const float *color); 
+ptrList *makeUbracket(double radius, double width, double clearance,
+                      double thickness, double density, const float *color);
 
 /** makes a 3-segment telescoping tube. */
-assembly *makeTelescopingTube(synObject *owner, 
-			      double l1, double l2, double l3,
-			      double outerRad, double t, 
-			      int nsides,
-			      int lowDetailNSides,
-			      double density,
-			      const float *color1,
-			      const float *color2,
-			      const float *color3);
+assembly *makeTelescopingTube(synObject *owner, double l1, double l2, double l3,
+                              double outerRad, double t, int nsides,
+                              int lowDetailNSides, double density,
+                              const float *color1, const float *color2,
+                              const float *color3);
 /** creates a disc.  The flat faces of the disc are parallel to the x-y
  * plane.  The lower disc is centered at (0, 0, 0), and has a connector
- * there; the upper disc is centered at (0, 0, thickness).  if 
+ * there; the upper disc is centered at (0, 0, thickness).  if
  * includeBounding is non-zero, then a bounding mpoly consisting of
  * only the edges (not the two flat faces) is added. */
 part *createDiscPart(double radius, double thickness, double density,
-		     int numFacets, const float *color1, const float *color2,
-		     int includeBounding = 0);
+                     int numFacets, const float *color1, const float *color2,
+                     int includeBounding = 0);
 
 /** computes the actual Z extent of a polygonal approximation of a sphere,
  * as created by createSphere() */
@@ -194,48 +180,40 @@ double computeSphereActualZ(double radius, int numRings, int numFacets);
  * composed of a numRings rings of polygons about the Z axis, with
  * numFacets polygons in each ring.  The top and bottom of the sphere
  * are capped by polygons (that is, the facets of the top and bottom rings
- * do not meet at a point); thus, the actual z extent of the sphere is 
+ * do not meet at a point); thus, the actual z extent of the sphere is
  * slightly less than the radius; the z extent is returned in actualZ.
  * (The difference between actualZ and the radius is 0.5*radius/numRings-1).
  * color1 is used for for the top and bottom rings; for other rings, color1
  * and color2 alternate with each facet. */
-mpoly *createSphere(double radius, double density,
-		    int numRings, int numFacets, 
-		    const float *color1,
-		    const float *color2,
-		    double &actualZ);
+mpoly *createSphere(double radius, double density, int numRings, int numFacets,
+                    const float *color1, const float *color2, double &actualZ);
 /// creates a sphere.  The sphere has one connector at (0, 0, radius)
-part *createSpherePart(double radius, double density,
-		       int numRings, int numFacets, 
-		       double &actualZ,
-		       const float *color1,
-		       const float *color2);
+part *createSpherePart(double radius, double density, int numRings,
+                       int numFacets, double &actualZ, const float *color1,
+                       const float *color2);
 /** extrudes a polygon to form a solid.
  * Assumes that v points in the direction opposite the normal computed
- * with the right hand rule, and copies pts[] rather than using it 
+ * with the right hand rule, and copies pts[] rather than using it
  * directly (i.e. caller should free pts[] if necessary after calling
  * this function)
  */
-mpoly *extrudePolygon(int n, triple *pts, const triple &v,
-		      double density, const float *color,
-		      int computeNormals);
+mpoly *extrudePolygon(int n, triple *pts, const triple &v, double density,
+                      const float *color, int computeNormals);
 
 /** makes an mpoly composed of a block attached to a half-cylinder, so that
  * the half-cylinder's rounded surface is tangent to two opposite sides of
  * the block.
  */
-mpoly *makeRoundedRectangle(double r, double d, double t,
-			    double density, const float *color);
+mpoly *makeRoundedRectangle(double r, double d, double t, double density,
+                            const float *color);
 
-/** connects two assemblies.  This function connects a1 and a2 using 
+/** connects two assemblies.  This function connects a1 and a2 using
  * the connectors cnId1 and cnId2.  twistDegrees specifies a rotation
  * angle about the connection axis. */
-int connectAssemblies(assembly *a1, int cnId1,
-		      assembly *a2, int cnId2,
-		      double twistDegrees = 0,
-		      int useJoint = 0);
+int connectAssemblies(assembly *a1, int cnId1, assembly *a2, int cnId2,
+                      double twistDegrees = 0, int useJoint = 0);
 
-/** @name Global color definitions 
+/** @name Global color definitions
 <pre>
 const float G_WHITE[3] = {1, 1, 1};
 const float G_BLACK[3] = {0, 0, 0};
@@ -289,7 +267,7 @@ const int numGColors = 17;
 /** reads an mpoly from the indicated file pointer.
  * The format for the file is:
  * <ul>
- * <li>1 float for density; units assumed kg/m^3 
+ * <li>1 float for density; units assumed kg/m^3
  * <li>3 floats for R, G, B, each from 0 to 1
  * <li>1 int for number of vertices
  * <li>list of vertices, with x, y, and z for each vertex
@@ -308,9 +286,9 @@ const int numGColors = 17;
  * <pre>
   1000
   1.0 0.0 0.0
- 
+
   8
- 
+
   0 0 0
   1 0 0
   1 1 0
@@ -319,9 +297,9 @@ const int numGColors = 17;
   1 0 1
   1 1 1
   0 1 1
- 
+
   6
-  
+
   4
   3 2 1 0
 
@@ -335,18 +313,18 @@ const int numGColors = 17;
   2 3 7 6
 
   4
-  1 2 6 5 
+  1 2 6 5
 
   4
   0 4 7 3
   </pre>
-  * 
+  *
   */
 mpoly *readMPoly(FILE *fp, int process = 1);
 //@}
 
 /** reads a list of mpoly from the indicated file pointer.
- * The first string in the file should be the number of mpolys to be read; 
+ * The first string in the file should be the number of mpolys to be read;
  * the rest of the file should describe the specified number of mpolys,
  * in the format used by readMPoly().
  * A ptrList of mpolys is returned; the caller is responsible for freeing

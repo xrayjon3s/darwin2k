@@ -1,7 +1,7 @@
 //######################################################################
 //
 // Copyright (C) 2001 Chris Leger (chris.leger@jpl.nasa.gov)
-// 
+//
 //######################################################################
 
 /*MAKEDOC++ */
@@ -9,15 +9,15 @@
 #define INCroverEval_h
 
 #ifdef D2K_INTERNAL
-# include <dynoCollision.h>
-# include <evaluator.h>
-# include <simUpdateHook.h>
-# include <paramParser.h>
+#include <dynoCollision.h>
+#include <evaluator.h>
+#include <simUpdateHook.h>
+#include <paramParser.h>
 #else
-# include <darwin2k/dynoCollision.h>
-# include <darwin2k/evaluator.h>
-# include <darwin2k/simUpdateHook.h>
-# include <darwin2k/paramParser.h>
+#include <darwin2k/dynoCollision.h>
+#include <darwin2k/evaluator.h>
+#include <darwin2k/simUpdateHook.h>
+#include <darwin2k/paramParser.h>
 #endif
 
 class roverController;
@@ -32,10 +32,10 @@ class terrainMaterial;
  *
  * <ul>
  * <li> fromFile - terrain objects are read from a file
- * <li> stepTest - positive and negative step and impulse obstacles, 
+ * <li> stepTest - positive and negative step and impulse obstacles,
  * both half- and full-vehicle width
  * <li> slopeTest - sloped, smooth terrain
- * <li> distributionTest - terrain is generated from one of several 
+ * <li> distributionTest - terrain is generated from one of several
  * stochastic rock distributions
  * </ul>
  * The step and distribution tests can also have slopes imposed on them by
@@ -46,9 +46,9 @@ class terrainMaterial;
  *
  * <u>P-file parameters</u>
  * <ul>
- * <li>char testCaseFile[] - Filename of the p-file containing test-case 
+ * <li>char testCaseFile[] - Filename of the p-file containing test-case
  *    descriptions.  (<em>required</em>)
- * <li>double totalTraverseKm - Total desired traverse length; used for 
+ * <li>double totalTraverseKm - Total desired traverse length; used for
  *    computing number of motor revolutions
  * </ul>
  *
@@ -58,18 +58,18 @@ class terrainMaterial;
  * Parameters describing each test case are read
  * from the file specified by 'testCaseFile' in the evaluator p-file.
  * Parameters can be specified in the global context of the p-file, or
- * in the case-specific context (e.g. #testCase2 for test 2).  Values 
+ * in the case-specific context (e.g. #testCase2 for test 2).  Values
  * specified in the case-specific context override those in the global
  * context. <p>
  * The parameters are:
  * <ul>
  * <li>int numTestCases - The number of test cases. This must be specified
  *                        in the global context (<em>required</em>)
- * <li>triple initPos - initial position of the rover's base 
+ * <li>triple initPos - initial position of the rover's base
  *                      (<em>required</em>)
  * <li>quaternion initQ - initial orientation of the rover's base
  *                        (<em>required</em>)
- * <li>double maxCaseTime - maximum time allotted for the test 
+ * <li>double maxCaseTime - maximum time allotted for the test
  *                          (<em>required</em>)
  * <li>double terrainSizeX - X size of the terrain model, in meters
  * <li>double terrainSizeY - Y size of the terrain model, in meters
@@ -80,7 +80,7 @@ class terrainMaterial;
  * <li>double rockMuD - dynamic coefficient of friction for rock objects
  * <li>int failOnCollision - (0 or 1) indicates whether simulation should be
  * terminated when a chassis-terrain collision is detected
- * <li>double collisionCheckInterval - Maximum time (in seconds) between 
+ * <li>double collisionCheckInterval - Maximum time (in seconds) between
  * checks for chassis-terrain collisions
  * <li>double stressCheckInterval - Maximum time (in seconds) between checks
  * for structural safety factor
@@ -105,10 +105,10 @@ class terrainMaterial;
  * <p>
  * <u>fromFile</u>
  * <ul>
- * <li>char terrainFile[] - The name of the file containing the terrain 
+ * <li>char terrainFile[] - The name of the file containing the terrain
  * geometry, in the format used by <a href="daReadObstacles.2.html">
  * daReadObstacles</a>
- * <li>int addSlope - (0 or 1) Determines whether the gravity vector 
+ * <li>int addSlope - (0 or 1) Determines whether the gravity vector
  * should be altered to impose a slope.
  * <li>double slope - The steepness (in degrees, with 0 being horizontal) of
  * the slope; used only when addSlope is 1.
@@ -128,7 +128,7 @@ class terrainMaterial;
  * direction from the vehicle center.
  * <li>int obsType - Determines whether the obstacles are created as
  * boxes (0) or ellipsoids (1).
- * <li>int addSlope - (0 or 1) Determines whether the gravity vector 
+ * <li>int addSlope - (0 or 1) Determines whether the gravity vector
  * should be altered to impose a slope.
  * <li>double slope - The steepness (in degrees, with 0 being horizontal) of
  * the slope; used only when addSlope is 1.
@@ -158,7 +158,7 @@ class terrainMaterial;
  * <li>double minRockDiameter - the minimum diameter rock to add
  * <li>double maxRockDiameter - the maximum diameter rock to add
  * <li>int randomSeed - an optional seed for the random number generator
- * <li>int addSlope - (0 or 1) Determines whether the gravity vector 
+ * <li>int addSlope - (0 or 1) Determines whether the gravity vector
  * should be altered to impose a slope.
  * <li>double slope - The steepness (in degrees, with 0 being horizontal) of
  * the slope; used only when addSlope is 1.
@@ -168,7 +168,7 @@ class terrainMaterial;
  */
 
 class roverEvaluator : public evaluator {
-public:
+ public:
   /// constructor
   roverEvaluator(void);
 
@@ -178,7 +178,7 @@ public:
   /// @name Initialization data
   //@{
 
-  /// initial position of the rover's base 
+  /// initial position of the rover's base
   triple initPos;
 
   /// initial orientation of the rover's base
@@ -187,7 +187,7 @@ public:
   /// Parser for the test cases
   paramParser caseParser;
 
-  /// X size of the terrain model, in meters 
+  /// X size of the terrain model, in meters
   double terrainSizeX;
 
   /// Y size of the terrain model, in meters
@@ -214,7 +214,7 @@ public:
   /// The number of test cases
   int numTestCases;
 
-  /// maximum time allotted for the test 
+  /// maximum time allotted for the test
   double maxCaseTime;
 
   /// maximum time allotted for all tests
@@ -223,7 +223,7 @@ public:
   /// Filename of the p-file containing test-case  descriptions.
   char testCaseFile[200];
 
-  /** indicates whether simulation should be terminated when a 
+  /** indicates whether simulation should be terminated when a
    * chassis-terrain collision is detected
    */
   int failOnCollision;
@@ -239,7 +239,7 @@ public:
   /// Maximum time (in seconds) between checks for structural safety factor
   double stressCheckInterval;
 
-  /** Total desired traverse length; used for computing number of 
+  /** Total desired traverse length; used for computing number of
    * motor revolutions
    */
   double totalTraverseKm;
@@ -261,12 +261,12 @@ public:
   /// Desired driving speed
   double driveSpeed;
 
-  /// Desired acceleration/deceleration 
+  /// Desired acceleration/deceleration
   double driveAcc;
-  
-  /** Indicates whether the rover should be leveled by computing a pitch 
+
+  /** Indicates whether the rover should be leveled by computing a pitch
    * angle between the frontmost and rearmost wheels and compensating
-   * for the pitch 
+   * for the pitch
    */
   int levelBody;
 
@@ -287,7 +287,7 @@ public:
   /// total time left for the simulation
   double timeRemaining;
 
-  /// initial rover state 
+  /// initial rover state
   vector origState;
 
   /** initial Y offset of the base so that the front axle of the
@@ -295,12 +295,12 @@ public:
    */
   double baseYOffset;
 
-  /** distance from center of base to rear axle 
+  /** distance from center of base to rear axle
    */
   double baseRearOffset;
 
   /** initial offset of the base so that at least one wheel is touching
-   * the terrain	
+   * the terrain
    */
   double baseZOffset;
 
@@ -337,7 +337,7 @@ public:
   ptrList activeMetrics;
 
   //@}
-  
+
   /// @name d2kComponents and dynoComponents
 
   //@{
@@ -352,7 +352,7 @@ public:
    */
   terrainModel *tmod;
 
-  /** The terrain generator found in the list of d2kComponents (optional).  
+  /** The terrain generator found in the list of d2kComponents (optional).
    * If no terrainGenerator is specified, then the only type of testing
    * allowed is "terrainTest".
    */
@@ -368,7 +368,7 @@ public:
   //########################################
   // methods inheritied from evaluator()
   //########################################
-  
+
   virtual int readParams(const char *fname);
   virtual int postComponentCreationHook(void);
   virtual int init(ptrList *Cfgs);

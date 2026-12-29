@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -90,8 +90,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-
-#include <dynoLocal.h>       
+#include <dynoLocal.h>
 #pragma hdrstop
 
 #include <svd.h>
@@ -108,12 +107,10 @@ DEFINE_CLASS_ID(constraintSolver);
 //////////////////////////////////////////////////////////////////////
 
 // handy place to tell your debugger to stop
-void _cbpt(void) {
-  logPrintf("=== at breakpoint");
-}
+void _cbpt(void) { logPrintf("=== at breakpoint"); }
 
-int constraintSolver::solveSystem(const matrix &A, vector &x, const vector &b, 
-				  const int *ignored) {
+int constraintSolver::solveSystem(const matrix &A, vector &x, const vector &b,
+                                  const int *ignored) {
   if (!useLUD || !doLUD(A, x, b, ignored, 0)) {
     useLUD = 0;
     if (!doSVD(A, x, b, NULL, NULL, NULL, ignored, ignored)) {
@@ -150,10 +147,10 @@ static void printIgnored(constraintSolver *cs) {
 }
 
 constraintSolver::~constraintSolver(void) {
-  if (ignored) delete [] ignored;
-  if (driveForce) delete [] driveForce;
-  if (sign) delete [] sign;
-  if (constraintFromIndex) delete [] constraintFromIndex;
+  if (ignored) delete[] ignored;
+  if (driveForce) delete[] driveForce;
+  if (sign) delete[] sign;
+  if (constraintFromIndex) delete[] constraintFromIndex;
 }
 
 int constraintSolver::composeMatricesCommon(void) {
@@ -194,13 +191,13 @@ int constraintSolver::composeMatricesCommon(void) {
     x.resize(n);
 
     // clean up old arrays
-    if (ignored) delete [] ignored;
-    if (driveForce) delete [] driveForce;
-    if (sign) delete [] sign;
-    if (constraintFromIndex) delete [] constraintFromIndex;
+    if (ignored) delete[] ignored;
+    if (driveForce) delete[] driveForce;
+    if (sign) delete[] sign;
+    if (constraintFromIndex) delete[] constraintFromIndex;
 
     ignored = new int[n];
-    bzero(ignored, n*sizeof(int));
+    bzero(ignored, n * sizeof(int));
     driveForce = new int[n];
     sign = new int[n];
     constraintFromIndex = new constraint *[newN];
@@ -214,7 +211,7 @@ int constraintSolver::composeMatricesCommon(void) {
   for (i = j = 0; i < numConstraints(); i++) {
     constraint *c = getConstraint(i);
     for (j = 0; j < c->dim(); j++) {
-      constraintFromIndex[c->findex+j] = c;
+      constraintFromIndex[c->findex + j] = c;
     }
 
     S.clear();
@@ -227,35 +224,36 @@ int constraintSolver::composeMatricesCommon(void) {
 
     for (j = 0; j < c->dim(); j++) {
       if (!bilateralOnly) {
-	if (c->isBilateral()) {
-	  // add each of c's indices to C
-	  C.addInt(c->findex+j);
-	}
-      
-	// set tolerances appropriately
-	if (c->isFrictional(c->findex+j)) {
-	  tol(c->findex+j) = FRICTION_TOL;
-	} else tol(c->findex+j) = CONSTRAINT_TOL;
+        if (c->isBilateral()) {
+          // add each of c's indices to C
+          C.addInt(c->findex + j);
+        }
+
+        // set tolerances appropriately
+        if (c->isFrictional(c->findex + j)) {
+          tol(c->findex + j) = FRICTION_TOL;
+        } else
+          tol(c->findex + j) = CONSTRAINT_TOL;
       }
     }
 
     if (verboseLevel >= SO_DEBUG) {
-      logPrintf("constraint %d (%s)  findex = %d dim = %d\n",
-		i, c->className(), c->findex, c->dim());
+      logPrintf("constraint %d (%s)  findex = %d dim = %d\n", i, c->className(),
+                c->findex, c->dim());
     }
     if (verboseLevel >= SO_ULTRASPEW) {
       if (!useFeatherstoneConstraints) {
-	PRINT_MATRIX(c->Jc);
-	vector ba = c->Jc*((*mech->systemAcc));
-	PRINT_VECTOR(ba);
+        PRINT_MATRIX(c->Jc);
+        vector ba = c->Jc * ((*mech->systemAcc));
+        PRINT_VECTOR(ba);
       }
     }
   }
 
   if (!bilateralOnly) {
-    bzero(ignored, n*sizeof(int));
-    bzero(sign, n*sizeof(int));
-    bzero(driveForce, n*sizeof(int));
+    bzero(ignored, n * sizeof(int));
+    bzero(sign, n * sizeof(int));
+    bzero(driveForce, n * sizeof(int));
   }
 
   return 1;
@@ -265,11 +263,11 @@ int constraintSolver::composeMatricesCommon(void) {
 //
 // int constraintSolver::composeMatrices(const vector &TmV)
 //
-// Composes A, Jc, B, and other intermediate matrices/vectors given the 
-// mechanism's mass matrix M, the jacobian for each constraint, and 
+// Composes A, Jc, B, and other intermediate matrices/vectors given the
+// mechanism's mass matrix M, the jacobian for each constraint, and
 // the constant vector TmV (computed by mechanism::computeDynamics).
 // This vector comes from the dynamic equations
-//   T = M*A + V  ->  TmV = T-V = M*A  
+//   T = M*A + V  ->  TmV = T-V = M*A
 //////////////////////////////////////////////////////////////////////
 int constraintSolver::composeMatrices(const vector &TmV) {
   int i, j;
@@ -297,30 +295,30 @@ int constraintSolver::composeMatrices(const vector &TmV) {
     for (j = 0; j < c->dim(); j++) {
       // each row of Jc is simply the row of coefficients from
       // a constraint's acceleration constraint s-val equation
-      Jc.setRow(j+c->findex, c->getCoefficients(j)+1); 
+      Jc.setRow(j + c->findex, c->getCoefficients(j) + 1);
 
       // the constant term is just the 0th entry
-      bc(j+c->findex) = *(c->getCoefficients(j));
+      bc(j + c->findex) = *(c->getCoefficients(j));
     }
 
     if (verboseLevel >= SO_DEBUG) {
-      logPrintf("constraint %d (%s)  findex = %d dim = %d\n",
-		i, c->className(), c->findex, c->dim());
+      logPrintf("constraint %d (%s)  findex = %d dim = %d\n", i, c->className(),
+                c->findex, c->dim());
     }
     if (verboseLevel >= SO_ULTRASPEW) {
       PRINT_MATRIX(c->Jc);
-      vector ba = c->Jc*((*mech->systemAcc));
+      vector ba = c->Jc * ((*mech->systemAcc));
       PRINT_VECTOR(ba);
     }
   }
-  
+
   // the constraint matrix A is equal to Jc*inverse(M)*transpose(Jc).
   // well will be using Jc*inverse(M) later, so we'll save it to avoid
   // recomputing.
-  transpose(JcT, Jc); 
+  transpose(JcT, Jc);
   mmult(JcMinv, Jc, *mech->Minvs);
   mmult(A, JcMinv, JcT);
-  b = bc + JcMinv*TmV;
+  b = bc + JcMinv * TmV;
   a = b;
 
   if (verboseLevel >= SO_ULTRASPEW) {
@@ -352,15 +350,15 @@ static void addToA(matrix &A, matrix &Jcl, sparseColMatrix &H, int rowOffset) {
     Jptr = Jcl.elem();
 
     if (constraintVerboseLevel >= SO_ULTRASPEW) {
-      logPrintf("slice: c0 = %d  size = %d x %d\n",
-		slice->c0, slice->m->nrows(), slice->m->ncols());
+      logPrintf("slice: c0 = %d  size = %d x %d\n", slice->c0,
+                slice->m->nrows(), slice->m->ncols());
       logPrintf("Jcl: %d x %d\n", Jcl.nrows(), Jcl.ncols());
     }
 
     // multiply J*slice->m and store it at (rowOffset, slice->c0) in A
     for (r = 0; r < Jcl.nrows(); r++, Jptr += 6) {
-      Aptr = A.addr(rowOffset+r, slice->c0);
-      
+      Aptr = A.addr(rowOffset + r, slice->c0);
+
       o1 = slice->m->ncols();
       o2 = o1 + o1;
       o3 = o2 + o1;
@@ -371,19 +369,14 @@ static void addToA(matrix &A, matrix &Jcl, sparseColMatrix &H, int rowOffset) {
 
       // J has 6 columns and H has 6 rows, so unroll the innermost loop
       for (c = 0; c < slice->m->ncols(); c++, Hptr++, Aptr++) {
-	*Aptr += 
-	  Jptr[0]*Hptr[0] +
-	  Jptr[1]*Hptr[o1] +
-	  Jptr[2]*Hptr[o2] +
-	  Jptr[3]*Hptr[o3] +
-	  Jptr[4]*Hptr[o4] +
-	  Jptr[5]*Hptr[o5];
+        *Aptr += Jptr[0] * Hptr[0] + Jptr[1] * Hptr[o1] + Jptr[2] * Hptr[o2] +
+                 Jptr[3] * Hptr[o3] + Jptr[4] * Hptr[o4] + Jptr[5] * Hptr[o5];
       }
     }
   }
 }
 
-// Jcl is (n x 6), sa is length 6.  accumulate product in b starting at 
+// Jcl is (n x 6), sa is length 6.  accumulate product in b starting at
 // rowOffset
 static void addToB(vector &b, matrix &Jcl, vector &sa, int rowOffset) {
   int r;
@@ -393,13 +386,8 @@ static void addToB(vector &b, matrix &Jcl, vector &sa, int rowOffset) {
   bptr = b.addr(rowOffset);
   Jptr = Jcl.elem();
   for (r = 0; r < Jcl.nrows(); r++, bptr++, Jptr += 6) {
-    *bptr += 
-      Jptr[0]*sa(0) +
-      Jptr[1]*sa(1) +
-      Jptr[2]*sa(2) +
-      Jptr[3]*sa(3) +
-      Jptr[4]*sa(4) +
-      Jptr[5]*sa(5);
+    *bptr += Jptr[0] * sa(0) + Jptr[1] * sa(1) + Jptr[2] * sa(2) +
+             Jptr[3] * sa(3) + Jptr[4] * sa(4) + Jptr[5] * sa(5);
   }
 }
 
@@ -412,17 +400,17 @@ int constraintSolver::composeB(void) {
   for (i = 0; i < constraints.n; i++) {
     constraint *c = getConstraint(i);
     if (!c->active) continue;
-    
+
     for (j = 0; j < c->links.n; j++) {
       link *l = c->getLink(j);
       matrix Jcl(c->dim(), 6);
       c->computeLinkJacobian(l, Jcl);
       if (verboseLevel >= SO_DEBUG) {
-	logPrintf("constraint %d, link %d\n", i, l->idx);
-	PRINT_MATRIX(Jcl);
-	PRINT_SMATRIX(l->H);
-	PRINT_VECTOR(l->sa);
-      }	
+        logPrintf("constraint %d, link %d\n", i, l->idx);
+        PRINT_MATRIX(Jcl);
+        PRINT_SMATRIX(l->H);
+        PRINT_VECTOR(l->sa);
+      }
       addToB(b, Jcl, l->sa, c->findex);
     }
     c->addConstantAccelerations(b.addr(c->findex));
@@ -437,7 +425,6 @@ int constraintSolver::composeMatricesFeatherstone(void) {
     logPrintf("in composeMatricesFeatherstone\n");
   }
 
-
   if (!composeMatricesCommon()) {
     logError("constraintSolver::composeMatrices");
     logPrintf("  composeMatricesCommon() failed\n");
@@ -447,17 +434,17 @@ int constraintSolver::composeMatricesFeatherstone(void) {
   for (i = 0; i < constraints.n; i++) {
     constraint *c = getConstraint(i);
     if (!c->active) continue;
-    
+
     for (j = 0; j < c->links.n; j++) {
       link *l = c->getLink(j);
       matrix Jcl(c->dim(), 6);
       c->computeLinkJacobian(l, Jcl);
       if (verboseLevel >= SO_DEBUG) {
-	logPrintf("constraint %d (%p), link %d\n", c->findex, c, l->idx);
-	LPRINT_MATRIX(Jcl);
-	LPRINT_SMATRIX(l->H);
-	PRINT_VECTOR(l->sa);
-      }	
+        logPrintf("constraint %d (%p), link %d\n", c->findex, c, l->idx);
+        LPRINT_MATRIX(Jcl);
+        LPRINT_SMATRIX(l->H);
+        PRINT_VECTOR(l->sa);
+      }
       addToA(A, Jcl, l->H, c->findex);
       addToB(b, Jcl, l->sa, c->findex);
     }
@@ -467,11 +454,12 @@ int constraintSolver::composeMatricesFeatherstone(void) {
     LPRINT_MATRIX(A);
     LPRINT_VECTOR(b);
   }
+  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
 //
-// int constraintSolver::computeBilateralForces(void) 
+// int constraintSolver::computeBilateralForces(void)
 //   computes the forces required to initially satisify all
 //   bilateral constraints
 //
@@ -480,8 +468,8 @@ int constraintSolver::computeBilateralForces(void) {
   int i;
 
   if (!bilateralOnly) {
-    // first, zero ignored[] 
-    bzero(ignored, n*sizeof(int));
+    // first, zero ignored[]
+    bzero(ignored, n * sizeof(int));
 
     for (i = 0; i < numConstraints(); i++) {
       constraint *c = getConstraint(i);
@@ -491,7 +479,7 @@ int constraintSolver::computeBilateralForces(void) {
       // of ignored[] so that c will be ignored when solving
       // for the constraint force
       for (int j = 0; j < c->dim(); j++) {
-	ignored[j+c->findex] = 1;
+        ignored[j + c->findex] = 1;
       }
     }
   }
@@ -500,11 +488,11 @@ int constraintSolver::computeBilateralForces(void) {
     logPrintf("computeBilateralForces:");
     printIgnored(this);
   }
-  
+
   // solve for f
   f = 0;
-  if (!solveSystem(A, f, -b, bilateralOnly ? NULL : ignored) 
-      && verboseLevel >= SO_ERRORS) {
+  if (!solveSystem(A, f, -b, bilateralOnly ? NULL : ignored) &&
+      verboseLevel >= SO_ERRORS) {
     logError("constraintSolver::computeBilateralForces");
     logPrintf("  solveSystem failed to compute initial force.");
     logPrintf("debugCount: %d\n", constraintDebugCount);
@@ -515,7 +503,7 @@ int constraintSolver::computeBilateralForces(void) {
   }
 
   // compute a given our new value for f
-  a = A*f + b; 
+  a = A * f + b;
 
   if (verboseLevel >= SO_DEBUG) {
     PRINT_VECTOR(f);
@@ -534,18 +522,18 @@ void constraintSolver::computeImpulseVector(vector &bi) {
     for (i = 0; i < constraints.n; i++) {
       constraint *c = getConstraint(i);
       if (!c->active) continue;
-    
+
       for (j = 0; j < c->links.n; j++) {
-	link *l = c->getLink(j);
-	matrix Jcl(c->dim(), 6);
-	c->computeLinkJacobian(l, Jcl);
-	sv.setSV(l->omega, l->v);
-	addToB(bi, Jcl, sv, c->findex);
+        link *l = c->getLink(j);
+        matrix Jcl(c->dim(), 6);
+        c->computeLinkJacobian(l, Jcl);
+        sv.setSV(l->omega, l->v);
+        addToB(bi, Jcl, sv, c->findex);
       }
     }
     bi.negate();
   } else {
-    bi = -(Jc*(*mech->systemVel));
+    bi = -(Jc * (*mech->systemVel));
   }
 }
 
@@ -574,15 +562,16 @@ int constraintSolver::computeImpulse(void) {
     constraint *c = getConstraint(i);
     for (j = 0; j < c->dim(); j++) {
       if (c->needsImpulse(j)) {
-	ignored[c->findex+j] = 0;
-	applyImpulse = 1;
-	if (verboseLevel >= SO_DEBUG) {
-	  logPrintf("constraint %s (findex = %d), dim %d needs impulse\n",
-		    c->className(), c->findex, j);
-	  logPrintf("  ");
-	  PRINT_VECTOR(c->Cdot);
-	}
-      } else ignored[c->findex+j] = 1;
+        ignored[c->findex + j] = 0;
+        applyImpulse = 1;
+        if (verboseLevel >= SO_DEBUG) {
+          logPrintf("constraint %s (findex = %d), dim %d needs impulse\n",
+                    c->className(), c->findex, j);
+          logPrintf("  ");
+          PRINT_VECTOR(c->Cdot);
+        }
+      } else
+        ignored[c->findex + j] = 1;
     }
   }
 
@@ -608,8 +597,8 @@ int constraintSolver::computeImpulse(void) {
     constraint *c = constraintFromIndex[i];
     if (c->isBilateral()) ignored[i] = 0;
     /*
-    else if (c->isFrictional(i) && ((frictionContact *)c)->sliding == 1 && 
-	     !ignored[c->findex]) {
+    else if (c->isFrictional(i) && ((frictionContact *)c)->sliding == 1 &&
+             !ignored[c->findex]) {
       // this is the frictional component of a frictional contact, and we're
       // computing an impulse for the normal component.
       bi(i) = 0;
@@ -621,7 +610,7 @@ int constraintSolver::computeImpulse(void) {
   while (!satisfied) {
     iterations++;
     if (verboseLevel >= SO_DEBUG) {
-      //PRINT_MATRIX(MinvJcT);
+      // PRINT_MATRIX(MinvJcT);
       PRINT_MATRIX(A);
       PRINT_VECTOR(bi);
       printIgnored(this);
@@ -630,9 +619,9 @@ int constraintSolver::computeImpulse(void) {
     // solve for an impulse x
     if (!solveSystem(A, x, bi, ignored)) {
       if (verboseLevel >= SO_ERRORS) {
-	logError("constraintSolver::computeImpulse");
-	logPrintf("solveSystem failed\n");
-	logPrintf("debugCount: %d\n", constraintDebugCount);
+        logError("constraintSolver::computeImpulse");
+        logPrintf("solveSystem failed\n");
+        logPrintf("debugCount: %d\n", constraintDebugCount);
       }
       dvel = 0;
       return 0;
@@ -643,9 +632,9 @@ int constraintSolver::computeImpulse(void) {
     }
 
     if (!useFeatherstoneConstraints) {
-      dvel = x*JcMinv;
+      dvel = x * JcMinv;
     }
-    vector b2 = A*x - bi;
+    vector b2 = A * x - bi;
 
     // compute the new velocity at each contact
 
@@ -654,16 +643,15 @@ int constraintSolver::computeImpulse(void) {
     for (i = 0; i < n; i++) {
       constraint *c = constraintFromIndex[i];
       if (ignored[i] && b2(i) < -c->cDotTol && !c->isFrictional(i)) {
-	// our impulse caused the velocity at this point to be
-	// negative; add this constraint to the system and try again
-	ignored[i] = 0;
-	satisfied = 0;
-	if (verboseLevel >= SO_DEBUG) {
-	  logPrintf("adding constraint %d to impulseComputation\n", i);
-	}
+        // our impulse caused the velocity at this point to be
+        // negative; add this constraint to the system and try again
+        ignored[i] = 0;
+        satisfied = 0;
+        if (verboseLevel >= SO_DEBUG) {
+          logPrintf("adding constraint %d to impulseComputation\n", i);
+        }
       }
     }
-
   }
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("iterations: %d\n", iterations);
@@ -675,7 +663,7 @@ int constraintSolver::computeImpulse(void) {
 //
 // int constraintSolver::computeConsistencyImpulse(void)
 //   computes an impulse that converts one or more inconsistent
-//   frictional contacts from sliding to non-sliding, and also 
+//   frictional contacts from sliding to non-sliding, and also
 //   results in non-positive approach velocity (see [2] for reasoning
 //   behind this).
 //
@@ -690,7 +678,7 @@ int constraintSolver::computeConsistencyImpulse(void) {
   }
 
   dvel.resize(mech->systemDOFs);
-  
+
   for (i = 0; i < n; i++) {
     ignored[i] = 1;
   }
@@ -701,17 +689,17 @@ int constraintSolver::computeConsistencyImpulse(void) {
     if (IS_OF_TYPE(c, frictionContact, 1)) {
       frictionContact *fc = (frictionContact *)c;
       if (!fc->sliding) continue;
-      if (da(c->findex)*df(c->findex) <= 0) {
-	if (verboseLevel >= SO_DEBUG) {
-	  logPrintf("  inconsistent: %d\n", c->findex);
-	}
-	// we've found an inconsistent contact
-	ignored[c->findex] = 0;
-	ignored[c->findex+1] = 0;
-	ignored[c->findex+2] = 0;
-	applyImpulse = 1;
+      if (da(c->findex) * df(c->findex) <= 0) {
+        if (verboseLevel >= SO_DEBUG) {
+          logPrintf("  inconsistent: %d\n", c->findex);
+        }
+        // we've found an inconsistent contact
+        ignored[c->findex] = 0;
+        ignored[c->findex + 1] = 0;
+        ignored[c->findex + 2] = 0;
+        applyImpulse = 1;
       }
-    } 
+    }
   }
 
   if (!applyImpulse) {
@@ -722,7 +710,7 @@ int constraintSolver::computeConsistencyImpulse(void) {
     return 0;
   }
 
-  //matrix MinvJcT = *mech->Minvs*JcT;	
+  // matrix MinvJcT = *mech->Minvs*JcT;
   vector bi(n);
   computeImpulseVector(bi);
   dvel = 0;
@@ -736,7 +724,7 @@ int constraintSolver::computeConsistencyImpulse(void) {
   while (!satisfied) {
     iterations++;
     if (verboseLevel >= SO_DEBUG) {
-      //PRINT_MATRIX(MinvJcT);
+      // PRINT_MATRIX(MinvJcT);
       PRINT_MATRIX(A);
       PRINT_VECTOR(bi);
       printIgnored(this);
@@ -744,9 +732,9 @@ int constraintSolver::computeConsistencyImpulse(void) {
 
     if (!solveSystem(A, x, bi, ignored)) {
       if (verboseLevel >= SO_ERRORS) {
-	logError("constraintSolver::computeImpulse");
-	logPrintf("solveSystem failed\n");
-	logPrintf("debugCount: %d\n", constraintDebugCount);
+        logError("constraintSolver::computeImpulse");
+        logPrintf("solveSystem failed\n");
+        logPrintf("debugCount: %d\n", constraintDebugCount);
       }
       dvel = 0;
       return 0;
@@ -754,19 +742,18 @@ int constraintSolver::computeConsistencyImpulse(void) {
 
     satisfied = 1;
 
-    vector b2 = A*x - bi;
+    vector b2 = A * x - bi;
 
     for (i = 0; i < n; i++) {
       constraint *c = constraintFromIndex[i];
       if (ignored[i] && b2(i) < -c->cDotTol && !c->isFrictional(i)) {
-	ignored[i] = 0;
-	satisfied = 0;
-	if (verboseLevel >= SO_DEBUG) {
-	  logPrintf("adding constraint %d to impulseComputation\n", i);
-	}
+        ignored[i] = 0;
+        satisfied = 0;
+        if (verboseLevel >= SO_DEBUG) {
+          logPrintf("adding constraint %d to impulseComputation\n", i);
+        }
       }
     }
-
   }
 
   if (verboseLevel >= SO_DEBUG) {
@@ -780,7 +767,7 @@ int constraintSolver::computeConsistencyImpulse(void) {
 // int constraintSolver::applyImpulse(void)
 //   applies the impulse dvel (or x) computed by computeImpulse() or
 //   computeConsistencyImpulse().  Mostly just updates the
-//   mechanism's state variables and then calls 
+//   mechanism's state variables and then calls
 //   mechanism::updateAfterImpulse() to update s-val constant
 //   coefficients.
 //
@@ -800,7 +787,7 @@ int constraintSolver::applyImpulse(void) {
 
   if (useFeatherstoneConstraints) {
     mech->applyImpulseF(x);
-    composeB(); 
+    composeB();
   } else {
     // need to update mechanism state; re-evaluate s-vals to reflect changes
     vector TmV(mech->systemDOFs);
@@ -812,18 +799,18 @@ int constraintSolver::applyImpulse(void) {
     // also, check to see if any constraints have become deactivated by
     // the impulse (stiction, for example, if a joint velocity is now
     // nonzero).  Note that technically we should also see if any new
-    // constraints are active, but that could lead to infinite loops so 
-    // we'll skip it. 
+    // constraints are active, but that could lead to infinite loops so
+    // we'll skip it.
 
     for (i = 0; i < numConstraints(); i++) {
       constraint *c = getConstraint(i);
       for (j = 0; j < c->dim(); j++) {
-	bc(j+c->findex) = *(c->getCoefficients(j));
+        bc(j + c->findex) = *(c->getCoefficients(j));
       }
     }
 
     // update b as well
-    b = bc + JcMinv*TmV;
+    b = bc + JcMinv * TmV;
   }
   a = b;
 
@@ -849,31 +836,31 @@ void constraintSolver::computeAf(ptrList &D) {
   for (int i = 0; i < D.n; i++) {
     int k = D.getInt(i);  // index of 1st frictional component
     frictionContact *fc = (frictionContact *)(constraintFromIndex[k]);
-    if (k != fc->findex+1) continue;  // handle w/ 1st component
-    int j = fc->findex;      // index of normal component
+    if (k != fc->findex + 1) continue;  // handle w/ 1st component
+    int j = fc->findex;                 // index of normal component
     if (fc->sliding) {
       // use dynamic coefficient of friction
-      Rf(k, j) += fc->muD*fc->dx;
-      Rf(k+1, j) += fc->muD*fc->dy;
+      Rf(k, j) += fc->muD * fc->dx;
+      Rf(k + 1, j) += fc->muD * fc->dy;
     } else {
       // use static coefficient of friction
-      Rf(k, j) += fc->muS*fc->dx;
-      Rf(k+1, j) += fc->muS*fc->dy;
+      Rf(k, j) += fc->muS * fc->dx;
+      Rf(k + 1, j) += fc->muS * fc->dy;
     }
-    //Rf(k, k) = 0;
-    //Rf(k+1, k+1) = 0;
+    // Rf(k, k) = 0;
+    // Rf(k+1, k+1) = 0;
     if (verboseLevel >= SO_DEBUG) {
-      logPrintf("findex = %d, k = %d mu = %.2f   (%.3f, %.3f)\n",
-		j, k, fc->sliding ? fc->muD : fc->muS, fc->dx, fc->dy);
+      logPrintf("findex = %d, k = %d mu = %.2f   (%.3f, %.3f)\n", j, k,
+                fc->sliding ? fc->muD : fc->muS, fc->dx, fc->dy);
       logPrintf("  Rf(%d, %d) = %.3f\n", k, j, Rf(k, j));
-      logPrintf("  Rf(%d, %d) = %.3f\n", k+1, j, Rf(k+1, j));
+      logPrintf("  Rf(%d, %d) = %.3f\n", k + 1, j, Rf(k + 1, j));
     }
   }
 
   // is it ok to use ignored here? maybe not!  only want to ignore
   // forces/accelerations in U--still need to worry about those
   // in NCf/S
-  //mmult(Af, A, Rf), ignored, ignored);
+  // mmult(Af, A, Rf), ignored, ignored);
   mmult(Af, A, Rf);
 }
 
@@ -892,32 +879,39 @@ int constraintSolver::computeFDirection(ptrList &U) {
   v1 = 0;
   adir = 0;
 
-  bzero(sign, n*sizeof(int));
+  bzero(sign, n * sizeof(int));
 
   for (i = 0; i < U.n; i++) {
     d = U.getInt(i);
     constraint *c = constraintFromIndex[d];
     if (driveForce[d]) {
-      if (fabs(f(d)) < tol(d)) sign[d] = 0;
-      else if (f(d) > 0) sign[d] = -1;
-      else sign[d] = 1;
+      if (fabs(f(d)) < tol(d))
+        sign[d] = 0;
+      else if (f(d) > 0)
+        sign[d] = -1;
+      else
+        sign[d] = 1;
       adir(d) = -f(d);
     } else {
-      if(c->isFrictional(d) || c->isBilateral()) {
-	// force should oppose acceleration
-	if (fabs(a(d)) < tol(d)) sign[d] = 0;
-	else if (c->isFrictional(d) && a(d) > 0) sign[d] = -1;
-	else sign[d] = 1;
-      } else sign[d] = 1;  // unilateral or normal force; always +ve
+      if (c->isFrictional(d) || c->isBilateral()) {
+        // force should oppose acceleration
+        if (fabs(a(d)) < tol(d))
+          sign[d] = 0;
+        else if (c->isFrictional(d) && a(d) > 0)
+          sign[d] = -1;
+        else
+          sign[d] = 1;
+      } else
+        sign[d] = 1;  // unilateral or normal force; always +ve
       adir(d) = -a(d);
     }
     if (IS_OF_TYPE(c, frictionContact, 1)) {
       frictionContact *fc = (frictionContact *)c;
       if (fc->sliding && d == fc->findex) {
-	// we're driving this index, but also need to drive the
-	// friction directions
-	adir(c->findex+1) = fc->muD*fc->dx*adir(d);
-	adir(c->findex+2) = fc->muD*fc->dy*adir(d);
+        // we're driving this index, but also need to drive the
+        // friction directions
+        adir(c->findex + 1) = fc->muD * fc->dx * adir(d);
+        adir(c->findex + 2) = fc->muD * fc->dy * adir(d);
       }
     }
   }
@@ -940,7 +934,7 @@ int constraintSolver::computeFDirection(ptrList &U) {
     logPrintf("\n");
     printArr("driveForce", driveForce, n);
   }
-  
+
   if (C.n > 0) {
     for (i = 0; i < U.n; i++) {
       d = U.getInt(i);
@@ -948,20 +942,20 @@ int constraintSolver::computeFDirection(ptrList &U) {
 
       // compute the contribution from v1 from the dth column of A
       for (j = 0; j < n; j++) {
-	ignored[j] = 1;
-	v1(j) -= adir(d)*A(j, d);
+        ignored[j] = 1;
+        v1(j) -= adir(d) * A(j, d);
       }
 
       if (IS_OF_TYPE(c, frictionContact, 1)) {
-	frictionContact *fc = (frictionContact *)c;
-	if (fc->sliding && d == fc->findex) {
-	  // we'll also have to add in components from c's frictional
-	  // components
-	  for (j = 0; j < n; j++) {
-	    v1(j) -= (adir(c->findex+1)*A(j, c->findex+1) +
-		      adir(c->findex+2)*A(j, c->findex+2));
-	  }
-	}
+        frictionContact *fc = (frictionContact *)c;
+        if (fc->sliding && d == fc->findex) {
+          // we'll also have to add in components from c's frictional
+          // components
+          for (j = 0; j < n; j++) {
+            v1(j) -= (adir(c->findex + 1) * A(j, c->findex + 1) +
+                      adir(c->findex + 2) * A(j, c->findex + 2));
+          }
+        }
       }
     }
 
@@ -973,65 +967,65 @@ int constraintSolver::computeFDirection(ptrList &U) {
 
     // same for Cf
     for (i = 0; i < Cf.n; i++) {
-      frictionContact *fc = 
-	(frictionContact *)(constraintFromIndex[Cf.getInt(i)]);
+      frictionContact *fc =
+          (frictionContact *)(constraintFromIndex[Cf.getInt(i)]);
       // we could be working on the other component of a force
       // in Cf, so check for that
-      if (!U.isPresent(fc->findex+1)) ignored[fc->findex+1] = 0;
-      if (!U.isPresent(fc->findex+2)) ignored[fc->findex+2] = 0;
+      if (!U.isPresent(fc->findex + 1)) ignored[fc->findex + 1] = 0;
+      if (!U.isPresent(fc->findex + 2)) ignored[fc->findex + 2] = 0;
     }
 
     if (D.n == 0) {
       // don't have to worry about keeping friction forces satisfied
       if (!solveSystem(A, x, v1, ignored)) {
-	if (verboseLevel >= SO_ERRORS) {
-	  logError("constraintSolver::computeFDirection");
-	  logPrintf("  solveSystem() failed, constraint\n");
-	  logPrintf("C.n: %d\n", C.n);
-	  logPrintf("debugCount: %d\n", constraintDebugCount);
-	  PRINT_MATRIX(A);
-	}
-	return 0;
+        if (verboseLevel >= SO_ERRORS) {
+          logError("constraintSolver::computeFDirection");
+          logPrintf("  solveSystem() failed, constraint\n");
+          logPrintf("C.n: %d\n", C.n);
+          logPrintf("debugCount: %d\n", constraintDebugCount);
+          PRINT_MATRIX(A);
+        }
+        return 0;
       }
       if (verboseLevel >= SO_DEBUG) {
-	PRINT_VECTOR(v1);
-	PRINT_MATRIX(A);
+        PRINT_VECTOR(v1);
+        PRINT_MATRIX(A);
       }
     } else {
       // have to ensure that (dfx, dfy) = mu*dfn*(dx, dy) for each
       // constraint in D
       if (verboseLevel >= SO_ULTRASPEW) {
-	logPrintf("computeFDirection: using friction constraints\n");
-	ludVerboseLevel = SO_DEBUG;
+        logPrintf("computeFDirection: using friction constraints\n");
+        ludVerboseLevel = SO_DEBUG;
       }
       computeAf(D);
       if (verboseLevel >= SO_ULTRASPEW) {
-	PRINT_MATRIX(Af);
-	PRINT_VECTOR(v1);
+        PRINT_MATRIX(Af);
+        PRINT_VECTOR(v1);
       }
 
       if (!solveSystem(Af, x, v1, ignored)) {
-	if (verboseLevel >= SO_ERRORS) {
-	  logError("constraintSolver::computeFDirection");
-	  logPrintf("  solveSystem() failed\n");
-	  logPrintf("C.n: %d\n", C.n);
-	  logPrintf("debugCount: %d\n", constraintDebugCount);
-	  PRINT_MATRIX(A);
-	}
-	ludVerboseLevel = SO_ERRORS;
-	return 0;
-      }      
+        if (verboseLevel >= SO_ERRORS) {
+          logError("constraintSolver::computeFDirection");
+          logPrintf("  solveSystem() failed\n");
+          logPrintf("C.n: %d\n", C.n);
+          logPrintf("debugCount: %d\n", constraintDebugCount);
+          PRINT_MATRIX(A);
+        }
+        ludVerboseLevel = SO_ERRORS;
+        return 0;
+      }
       ludVerboseLevel = SO_ERRORS;
       if (verboseLevel >= SO_ULTRASPEW) {
-	PRINT_VECTOR(x);
+        PRINT_VECTOR(x);
       }
     }
 
     for (i = 0; i < n; i++) {
       if (!ignored[i]) {
-	// this entry was computed by solveSystem() above
-	df(i) = x(i);
-      } // else leave entry alone
+        // this entry was computed by solveSystem() above
+        df(i) = x(i);
+      }  // else leave entry alone
     }
   }
 
@@ -1041,21 +1035,21 @@ int constraintSolver::computeFDirection(ptrList &U) {
   for (i = 0; i < U.n; i++) {
     d = U.getInt(i);
     df(d) = adir(d);
-    //df(d) = sign[d];
+    // df(d) = sign[d];
   }
 
   // compute dfx, dfy for constraints in D
   for (i = 0; i < D.n; i++) {
     int k = D.getInt(i);  // index of 1st frictional component
     frictionContact *fc = (frictionContact *)(constraintFromIndex[k]);
-    if (k != fc->findex+1) continue; // handle w/ 1st component
+    if (k != fc->findex + 1) continue;  // handle w/ 1st component
     double dfn = df(fc->findex);
     if (fc->sliding) {
-      df(k) = fc->muD*fc->dx*dfn;
-      df(k+1) = fc->muD*fc->dy*dfn;
+      df(k) = fc->muD * fc->dx * dfn;
+      df(k + 1) = fc->muD * fc->dy * dfn;
     } else {
-      df(k) = fc->muS*fc->dx*dfn;
-      df(k+1) = fc->muS*fc->dy*dfn;
+      df(k) = fc->muS * fc->dx * dfn;
+      df(k + 1) = fc->muS * fc->dy * dfn;
     }
   }
 
@@ -1073,7 +1067,7 @@ double constraintSolver::computeNullspaceFStep(ptrList &U) {
   if (D.n > 0) {
     // first, compute Af.  don't ignore any rows/cols when computing it, so
     // we need to zero ignored[]
-    bzero(ignored, n*sizeof(int));
+    bzero(ignored, n * sizeof(int));
     computeAf(D);
   }
 
@@ -1090,10 +1084,10 @@ double constraintSolver::computeNullspaceFStep(ptrList &U) {
 
   // same for Cf
   for (i = 0; i < Cf.n; i++) {
-    frictionContact *fc = 
-      (frictionContact *)(constraintFromIndex[Cf.getInt(i)]);
-    ignored[fc->findex+1] = 0;
-    ignored[fc->findex+2] = 0;
+    frictionContact *fc =
+        (frictionContact *)(constraintFromIndex[Cf.getInt(i)]);
+    ignored[fc->findex + 1] = 0;
+    ignored[fc->findex + 2] = 0;
   }
 
 #if 0
@@ -1107,14 +1101,14 @@ double constraintSolver::computeNullspaceFStep(ptrList &U) {
     }
   }
 #endif
-  
+
   // want to keep same acceleration for i in NCf, so set ignored to 0 for
   // these entries
   for (i = 0; i < NCf.n; i++) {
-    frictionContact *fc = 
-      (frictionContact *)(constraintFromIndex[NCf.getInt(i)]);
-    ignored[fc->findex+1] = 0;
-    ignored[fc->findex+2] = 0;
+    frictionContact *fc =
+        (frictionContact *)(constraintFromIndex[NCf.getInt(i)]);
+    ignored[fc->findex + 1] = 0;
+    ignored[fc->findex + 2] = 0;
   }
 
   if (D.n == 0) {
@@ -1123,7 +1117,7 @@ double constraintSolver::computeNullspaceFStep(ptrList &U) {
     retval = findNullspace(Af, NS, ignored, ignoredCols);
   }
 
-  if (ignoredCols) delete [] ignoredCols;
+  if (ignoredCols) delete[] ignoredCols;
 
   if (!retval) {
     if (verboseLevel >= SO_DEBUG) {
@@ -1148,76 +1142,74 @@ double constraintSolver::computeNullspaceFStep(ptrList &U) {
   }
 
   if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(f);
-  df = PNS*f;
+  df = PNS * f;
   df.negate();
 
   for (i = 0; i < D.n; i++) {
     int k = D.getInt(i);  // index of 1st frictional component
     frictionContact *fc = (frictionContact *)(constraintFromIndex[k]);
-    if (k != fc->findex+1) continue;  // handle w/ 1st component
-    j = fc->findex;      // index of normal component
+    if (k != fc->findex + 1) continue;  // handle w/ 1st component
+    j = fc->findex;                     // index of normal component
     if (fc->sliding) {
-      df(k) = fc->muD*fc->dx*df(j);
-      df(k+1) = fc->muD*fc->dy*df(j);
+      df(k) = fc->muD * fc->dx * df(j);
+      df(k + 1) = fc->muD * fc->dy * df(j);
     } else {
-      df(k) = fc->muS*fc->dx*df(j);
-      df(k+1) = fc->muS*fc->dy*df(j);
+      df(k) = fc->muS * fc->dx * df(j);
+      df(k + 1) = fc->muS * fc->dy * df(j);
     }
   }
   if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(df);
 
   double fdfSum = 0, dfSqSum = 0;
   for (i = 0; i < n; i++) {
-    fdfSum += f(i)*df(i);
-    dfSqSum += df(i)*df(i);
+    fdfSum += f(i) * df(i);
+    dfSqSum += df(i) * df(i);
   }
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("fdfSum: %g  dfSqSum: %g\n", fdfSum, dfSqSum);
   }
 
   if (dfSqSum < CONSTRAINT_TOL || fabs(fdfSum) < CONSTRAINT_TOL) {
-    // df is zero; we are trying to move in a direction perpendicular to 
+    // df is zero; we are trying to move in a direction perpendicular to
     // the nullspace (or f is already 0), so return 0
     return -1;
   }
 
-  double smax = -fdfSum/dfSqSum;
+  double smax = -fdfSum / dfSqSum;
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("smax: %g\n", smax);
   }
   return smax;
 }
 
-static double computeForceLimitStep(vector &f, vector &df,
-				    constraint *c, int &limited,
-				    int i) {
+static double computeForceLimitStep(vector &f, vector &df, constraint *c,
+                                    int &limited, int i) {
   double s = HUGE_VAL, s2;
   int ci = i - c->index();
 
   if (df(i) > 0) {
     if (c->hasPosLimit(ci)) {
-      s = (c->maxForce[ci]-f(i)) / df(i);
-      limited = 1;   // limited in +ve dir; d should move to Lp
+      s = (c->maxForce[ci] - f(i)) / df(i);
+      limited = 1;  // limited in +ve dir; d should move to Lp
     }
   } else if (df(i) < 0 && c->hasNegLimit(ci)) {
-    s2 = (c->minForce[ci]-f(i)) / df(i);
+    s2 = (c->minForce[ci] - f(i)) / df(i);
     if (s2 < s) {
       s = s2;
-      limited = -1;    // limited in -ve dir; d should move to Ln
+      limited = -1;  // limited in -ve dir; d should move to Ln
     }
   }
 
   return s;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
-// double constraintSolver::maxStep(ptrList &U, int &j, int &limited) 
+// double constraintSolver::maxStep(ptrList &U, int &j, int &limited)
 //   computes the maximum step that can be taken in the df direction.
-// 
+//
 //////////////////////////////////////////////////////////////////////
-double constraintSolver::maxStep(ptrList &U, int &j, int &limited) { 
+double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
   double s = HUGE_VAL;
   double s2;
   int i, d, k;
@@ -1233,63 +1225,63 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
 
     // if we're driving d's force to zero, check the stepsize for that
     if (driveForce[d]) {
-      s2 = -f(d)/df(d);
+      s2 = -f(d) / df(d);
       if (s2 < 0) s2 = 0;
       if (s2 < s) {
-	j = d;
-	s = s2;
-	limited = 0;
-	if (verboseLevel >= SO_DEBUG) {
-	  logPrintf("maxStep[1f]: j = %d, s = %g\n", j, s);
-	}
+        j = d;
+        s = s2;
+        limited = 0;
+        if (verboseLevel >= SO_DEBUG) {
+          logPrintf("maxStep[1f]: j = %d, s = %g\n", j, s);
+        }
       }
     } else {
       // see if we'll drive acceleration to zero
-      if (fabs(a(d)) > tol(d) && da(d)*a(d) < 0) {
-	s2 = -a(d)/da(d);
-	if (s2 < 0) s2 = 0;
-	if (s2 < s) {
-	  j = d;
-	  s = s2;
-	  limited = 0;
-	  if (verboseLevel >= SO_DEBUG) {
-	    logPrintf("maxStep[1]: j = %d, s = %g\n", j, s);
-	  }
-	}
+      if (fabs(a(d)) > tol(d) && da(d) * a(d) < 0) {
+        s2 = -a(d) / da(d);
+        if (s2 < 0) s2 = 0;
+        if (s2 < s) {
+          j = d;
+          s = s2;
+          limited = 0;
+          if (verboseLevel >= SO_DEBUG) {
+            logPrintf("maxStep[1]: j = %d, s = %g\n", j, s);
+          }
+        }
 
-	if (c->isFrictional(d)) {
-	  frictionContact *fc = (frictionContact *)c;
-	  s2 = fc->computeMaxStep(f, df, d);
-	  if (s2 < 0) s2 = 0;
-	  if (s2 < s) {
-	    s = s2;
-	    j = d;
-	    limited = 0;
-	    if (verboseLevel >= SO_DEBUG) {
-	      logPrintf("maxStep[2]: j = %d, s = %g\n", j, s);
-	    }
-	    fc->atForceLimit = 1;
-	  }
-	}
+        if (c->isFrictional(d)) {
+          frictionContact *fc = (frictionContact *)c;
+          s2 = fc->computeMaxStep(f, df, d);
+          if (s2 < 0) s2 = 0;
+          if (s2 < s) {
+            s = s2;
+            j = d;
+            limited = 0;
+            if (verboseLevel >= SO_DEBUG) {
+              logPrintf("maxStep[2]: j = %d, s = %g\n", j, s);
+            }
+            fc->atForceLimit = 1;
+          }
+        }
       } else if (fabs(a(d)) < tol(d)) {
-	// a(d) is very small, or da(d)*a(d) >= 0, so we should take a step
-	// of zero.
-	zeroStep = d;
+        // a(d) is very small, or da(d)*a(d) >= 0, so we should take a step
+        // of zero.
+        zeroStep = d;
       }
 
       if (!c->isFrictional(d)) {
-	// see if we need to limit the stepsize based on max force
-	s2 = computeForceLimitStep(f, df, c, limitDir, d);
-	if (s2 < 0) s2 = 0;
-	if (s2 < s) {
-	  s = s2;
-	  j = d;
-	  limited = limitDir;
-	  if (verboseLevel >= SO_DEBUG) {
-	    logPrintf("maxStep[forceLimit1]: j = %d, s = %g limited = %d\n", 
-		      j, s, limited);
-	  }
-	}  
+        // see if we need to limit the stepsize based on max force
+        s2 = computeForceLimitStep(f, df, c, limitDir, d);
+        if (s2 < 0) s2 = 0;
+        if (s2 < s) {
+          s = s2;
+          j = d;
+          limited = limitDir;
+          if (verboseLevel >= SO_DEBUG) {
+            logPrintf("maxStep[forceLimit1]: j = %d, s = %g limited = %d\n", j,
+                      s, limited);
+          }
+        }
       }
     }
   }
@@ -1312,11 +1304,11 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
       s2 = Cc->computeFStep(a, da, f, df, i);
       if (s2 < 0) s2 = 0;
       if (s2 < s) {
-	limited = 0; 
-	s = s2;
-	j = i;
-	if (verboseLevel >= SO_DEBUG) logPrintf("maxStep[f]: j = %d, s = %g\n",
-						j, s);
+        limited = 0;
+        s = s2;
+        j = i;
+        if (verboseLevel >= SO_DEBUG)
+          logPrintf("maxStep[f]: j = %d, s = %g\n", j, s);
       }
     }
     s2 = computeForceLimitStep(f, df, Cc, limitDir, i);
@@ -1326,12 +1318,12 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
       j = i;
       limited = limitDir;
       if (verboseLevel >= SO_DEBUG) {
-	logPrintf("maxStep[forceLimit2]: j = %d, s = %g limited = %d\n", 
-		  j, s, limited);
+        logPrintf("maxStep[forceLimit2]: j = %d, s = %g limited = %d\n", j, s,
+                  limited);
       }
-    }  
+    }
   }
-  
+
   // for constraints in NC, compute step size that will make a(i) zero
   for (k = 0; k < NC.n; k++) {
     i = NC.getInt(k);
@@ -1340,11 +1332,11 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
       s2 = Cc->computeAStep(a, da, f, df, i);
       if (s2 < 0) s2 = 0;
       if (s2 < s) {
-	s = s2;
-	j = i;
-	limited = 0;
-	if (verboseLevel >= SO_DEBUG) logPrintf("maxStep[a]: j = %d, s = %g\n",
-						j, s);
+        s = s2;
+        j = i;
+        limited = 0;
+        if (verboseLevel >= SO_DEBUG)
+          logPrintf("maxStep[a]: j = %d, s = %g\n", j, s);
       }
     }
   }
@@ -1354,8 +1346,8 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
   for (k = 0; k < Cf.n; k++) {
     i = Cf.getInt(k);
     constraint *Cc = constraintFromIndex[i];
-    int otherD = Cc->findex+1;
-    if (otherD == i) otherD = Cc->findex+2;
+    int otherD = Cc->findex + 1;
+    if (otherD == i) otherD = Cc->findex + 2;
     if (U.isPresent(otherD)) {
       // we're working on the other component of c
       if (driveForce[otherD]) continue;
@@ -1367,7 +1359,7 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
       j = i;
       limited = 0;
       if (verboseLevel >= SO_DEBUG) {
-	logPrintf("maxStep[ff]: j = %d, s = %g\n", j, s);
+        logPrintf("maxStep[ff]: j = %d, s = %g\n", j, s);
       }
     }
   }
@@ -1384,7 +1376,7 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
       j = i;
       limited = 0;
       if (verboseLevel >= SO_DEBUG) {
-	logPrintf("maxStep[af]: j = %d, s = %g\n", j, s);
+        logPrintf("maxStep[af]: j = %d, s = %g\n", j, s);
       }
     }
   }
@@ -1393,7 +1385,7 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
     d = U.getInt(i);
     constraint *c = constraintFromIndex[d];
 
-    if (c->isFrictional(d) && j != c->findex+1 && j != c->findex+2) {
+    if (c->isFrictional(d) && j != c->findex + 1 && j != c->findex + 2) {
       // the constraint being driven is frictional but wasn't responsible
       // for the stepsize limit, so we need to clear c's atForceLimit
       // flag
@@ -1404,7 +1396,6 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
   return s;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // int constraintSolver::driveToZero(ptrList &U, int &gaveUp)
@@ -1414,7 +1405,7 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
 //
 //   In general I'm opposed to 500-line functions, but this one
 //   was unavoidable.
-//  
+//
 //   return values:
 //     0 - failed
 //     1 - success
@@ -1425,7 +1416,7 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
 //////////////////////////////////////////////////////////////////////
 int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
   int i, j = -1, k, lastJ = -1;
-  int timeout = n*n/4;
+  int timeout = n * n / 4;
   double s = 1, lastStep, smax;
   vector a2(n);
   ptrList *lastSet = NULL;
@@ -1445,12 +1436,12 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
     logPrintf("driveToZero()\n");
   }
 
-  bzero(driveForce, n*sizeof(int));
+  bzero(driveForce, n * sizeof(int));
   gaveUp = 0;
 
-  // see if we need to drive any friction forces to zero--these are 
-  // constraints that were given up on earlier. if we had just set their 
-  // corresponding forces to zero, some other constraints might have been 
+  // see if we need to drive any friction forces to zero--these are
+  // constraints that were given up on earlier. if we had just set their
+  // corresponding forces to zero, some other constraints might have been
   // broken.  Note that non-frictional forces that we've given up on don't
   // need to be driven to zero, since we give up on them only when
   // the cycle between NC and C (and thus have zero force already)
@@ -1459,19 +1450,21 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
     c = constraintFromIndex[d];
 
     if (c->isFrictional(d)) {
-      if (fabs(f(c->findex+1)) > tol(d)) driveForce[c->findex+1] = 1;
-      if (fabs(f(c->findex+2)) > tol(d)) driveForce[c->findex+2] = 1;
+      if (fabs(f(c->findex + 1)) > tol(d)) driveForce[c->findex + 1] = 1;
+      if (fabs(f(c->findex + 2)) > tol(d)) driveForce[c->findex + 2] = 1;
     }
   }
-  
-  for (int lim = 0; lim < timeout && noUchange < 10*n; lim++, noUchange++) {
-    constraintDebugCount++;    
-    if (verboseLevel >= SO_DEBUG) logPrintf("\n=== debug count: %d\n", 
-					    constraintDebugCount);
+
+  for (int lim = 0; lim < timeout && noUchange < 10 * n; lim++, noUchange++) {
+    constraintDebugCount++;
+    if (verboseLevel >= SO_DEBUG)
+      logPrintf("\n=== debug count: %d\n", constraintDebugCount);
     if (constraintDebugCount >= constraintBreakpoint &&
-	constraintBreakpoint >= 0) {
-      if (verboseLevel < 0) verboseLevel = -verboseLevel;
-      else if (verboseLevel < SO_DEBUG) verboseLevel = SO_DEBUG;
+        constraintBreakpoint >= 0) {
+      if (verboseLevel < 0)
+        verboseLevel = -verboseLevel;
+      else if (verboseLevel < SO_DEBUG)
+        verboseLevel = SO_DEBUG;
       _cbpt();
     }
 
@@ -1487,119 +1480,116 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
       printSet("G2", G2);
     }
 
-    // 
-    // see if any constraints in U have become satisfied 
+    //
+    // see if any constraints in U have become satisfied
     //
     for (i = 0; i < U.n; i++) {
-      int d = U.getInt(i); 
+      int d = U.getInt(i);
       constraint *c = constraintFromIndex[d];
 
-      if (c->satisfied(a, f, d-c->findex)) {
-	noUchange = 0;
-	driveForce[d] = 0;
-	if (verboseLevel >= SO_DEBUG) {
-	  logPrintf("=== constraint dim %d is also satisfied now.\n", d);
-	}
+      if (c->satisfied(a, f, d - c->findex)) {
+        noUchange = 0;
+        driveForce[d] = 0;
+        if (verboseLevel >= SO_DEBUG) {
+          logPrintf("=== constraint dim %d is also satisfied now.\n", d);
+        }
 
-	if (c->isFrictional(d)) {
-	  d = c->findex+1;
-	  if (!Cf.isPresent(d) && !NCf.isPresent(d)) {
-	    if (fabs(a(c->findex+1)) < tol(c->findex+1) &&
-		fabs(a(c->findex+2)) < tol(c->findex+2)) {
-	      if (verboseLevel >= SO_DEBUG) logPrintf("=== %d -> Cf\n", d);
-	      Cf.addInt(d);
-	    } else {
-	      if (verboseLevel >= SO_DEBUG) {
-		logPrintf("=== %d -> NCf\n", d);
-		logPrintf(" a = (%g, %g) f = (%g, %g)\n",
-			  a(c->findex+1), a(c->findex+2),
-			  f(c->findex+1), f(c->findex+2));
-	      }
-	      NCf.addInt(d);
-	    }
-	  } else if (verboseLevel >= SO_DEBUG) {
-	    logPrintf("%d was already present in Cf or NCf.\n", d);
-	  }
-	} else {
-	  if (fabs(a(d)) < tol(d)) {
-	    if (c->hasPosLimit(d-c->findex) &&
-		fabs(c->maxForce[d-c->findex]/f(d) - 1) < tol(d)) {
-	      if (verboseLevel >= SO_DEBUG) logPrintf("=== %d -> Lp\n", d);
-	      Lp.addInt(d);
-	    } else if (c->hasNegLimit(d-c->findex) &&
-		       fabs(c->minForce[d-c->findex]/f(d) - 1) < tol(d)) {
-	      if (verboseLevel >= SO_DEBUG) logPrintf("=== %d -> Ln\n", d);
-	      Ln.addInt(d);
-	    } else {
-	      if (verboseLevel >= SO_DEBUG) logPrintf("=== %d -> C\n", d);
-	      C.addInt(d);
-	    }
-	  } else { 
-	    if (verboseLevel >= SO_DEBUG) {
-	      logPrintf("=== %d -> NC\n", d);
-	      logPrintf("   a(%d) = %g\n", d, a(d));
-	    }
-	    NC.addInt(d);
-	  }
-	}
-	U.removePtr(i);
-	i--;
+        if (c->isFrictional(d)) {
+          d = c->findex + 1;
+          if (!Cf.isPresent(d) && !NCf.isPresent(d)) {
+            if (fabs(a(c->findex + 1)) < tol(c->findex + 1) &&
+                fabs(a(c->findex + 2)) < tol(c->findex + 2)) {
+              if (verboseLevel >= SO_DEBUG) logPrintf("=== %d -> Cf\n", d);
+              Cf.addInt(d);
+            } else {
+              if (verboseLevel >= SO_DEBUG) {
+                logPrintf("=== %d -> NCf\n", d);
+                logPrintf(" a = (%g, %g) f = (%g, %g)\n", a(c->findex + 1),
+                          a(c->findex + 2), f(c->findex + 1), f(c->findex + 2));
+              }
+              NCf.addInt(d);
+            }
+          } else if (verboseLevel >= SO_DEBUG) {
+            logPrintf("%d was already present in Cf or NCf.\n", d);
+          }
+        } else {
+          if (fabs(a(d)) < tol(d)) {
+            if (c->hasPosLimit(d - c->findex) &&
+                fabs(c->maxForce[d - c->findex] / f(d) - 1) < tol(d)) {
+              if (verboseLevel >= SO_DEBUG) logPrintf("=== %d -> Lp\n", d);
+              Lp.addInt(d);
+            } else if (c->hasNegLimit(d - c->findex) &&
+                       fabs(c->minForce[d - c->findex] / f(d) - 1) < tol(d)) {
+              if (verboseLevel >= SO_DEBUG) logPrintf("=== %d -> Ln\n", d);
+              Ln.addInt(d);
+            } else {
+              if (verboseLevel >= SO_DEBUG) logPrintf("=== %d -> C\n", d);
+              C.addInt(d);
+            }
+          } else {
+            if (verboseLevel >= SO_DEBUG) {
+              logPrintf("=== %d -> NC\n", d);
+              logPrintf("   a(%d) = %g\n", d, a(d));
+            }
+            NC.addInt(d);
+          }
+        }
+        U.removePtr(i);
+        i--;
       } else if (driveForce[d] && fabs(f(d)) < tol(d)) {
-	if (verboseLevel >= SO_DEBUG) {
-	  logPrintf("=== f[%d] = %g\n", d, f(d));
-	}
-	driveForce[d] = 0;
-	noUchange = 0;
-      }
-    } 
-
-    if (U.n == 0) {
-      if (verboseLevel >= SO_DEBUG) {
-	logPrintf("no more constraints in U.\n");
-      }
-      if (G.n > 0) {
-	int idx = lrand48()%G.n;
-	int d = G.getInt(idx);
-	G.removePtr(idx);
-	
-	if (verboseLevel >= SO_DEBUG) {
-	  logPrintf("adding constraint %d from G.  |G| = %d\n", d, G.n-Ghead);
-	}
-
-	constraint *c = constraintFromIndex[d];
-	if (c->isFrictional(d)) {
-	  // add both friction components
-	  U.addInt(d);
-	  U.addInt(d+1);
-	  if (fabs(f(d)) > tol(d)) driveForce[d] = 1;
-	  if (fabs(f(d+1)) > tol(d+1)) driveForce[d+1] = 1;
-	  if (verboseLevel >= SO_DEBUG) {
-	    logPrintf("  adding other component %d\n", d+1);
-	  }
-	} else {
-	  U.addInt(d);
-	}
-	// loop back here so we test to see if c is now satisfied; this
-	// can occur when (for example) we give up on a frictional 
-	// contact w/ 0 force, and then the normal force ends up in NC.
-	continue;
-      } else {
-	return 1;
+        if (verboseLevel >= SO_DEBUG) {
+          logPrintf("=== f[%d] = %g\n", d, f(d));
+        }
+        driveForce[d] = 0;
+        noUchange = 0;
       }
     }
 
-    
+    if (U.n == 0) {
+      if (verboseLevel >= SO_DEBUG) {
+        logPrintf("no more constraints in U.\n");
+      }
+      if (G.n > 0) {
+        int idx = lrand48() % G.n;
+        int d = G.getInt(idx);
+        G.removePtr(idx);
+
+        if (verboseLevel >= SO_DEBUG) {
+          logPrintf("adding constraint %d from G.  |G| = %d\n", d, G.n - Ghead);
+        }
+
+        constraint *c = constraintFromIndex[d];
+        if (c->isFrictional(d)) {
+          // add both friction components
+          U.addInt(d);
+          U.addInt(d + 1);
+          if (fabs(f(d)) > tol(d)) driveForce[d] = 1;
+          if (fabs(f(d + 1)) > tol(d + 1)) driveForce[d + 1] = 1;
+          if (verboseLevel >= SO_DEBUG) {
+            logPrintf("  adding other component %d\n", d + 1);
+          }
+        } else {
+          U.addInt(d);
+        }
+        // loop back here so we test to see if c is now satisfied; this
+        // can occur when (for example) we give up on a frictional
+        // contact w/ 0 force, and then the normal force ends up in NC.
+        continue;
+      } else {
+        return 1;
+      }
+    }
+
     if (!computeFDirection(U)) {
       if (verboseLevel >= SO_ERRORS) {
-	logError("constraintSolver::driveToZero");
-	logPrintf("  computeFDirection(%s, %d) failed.\n",
-		  c->className(), d);
-	logPrintf("debugCount: %d\n", constraintDebugCount);
+        logError("constraintSolver::driveToZero");
+        logPrintf("  computeFDirection(%s, %d) failed.\n", c->className(), d);
+        logPrintf("debugCount: %d\n", constraintDebugCount);
       }
       return 0;
     }
 
-    da = A*df;
+    da = A * df;
 
     if (verboseLevel >= SO_DEBUG) {
       PRINT_VECTOR(df);
@@ -1614,52 +1604,50 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
 
     if (j == -1) {
       if (computeConsistencyImpulse()) {
-	// successfully applied impulse; clear sets and return -1
-	// to indicate that things should be restarted
-	if (verboseLevel >= SO_DEBUG) {
-	  logPrintf("=== successfully applied impulse.\n");
-	  logPrintf("  clearing sets.\n");
-	  NC.clear();
-	  NCf.clear();
-	  C.clear();
-	  Cf.clear();
-	  S.clear();
-	  U.clear();
-	  Lp.clear();
-	  Ln.clear();
-	}
-	if (applyImpulse() == 2) return -2;  // constraints were deactivated
-	return -1;
+        // successfully applied impulse; clear sets and return -1
+        // to indicate that things should be restarted
+        if (verboseLevel >= SO_DEBUG) {
+          logPrintf("=== successfully applied impulse.\n");
+          logPrintf("  clearing sets.\n");
+          NC.clear();
+          NCf.clear();
+          C.clear();
+          Cf.clear();
+          S.clear();
+          U.clear();
+          Lp.clear();
+          Ln.clear();
+        }
+        if (applyImpulse() == 2) return -2;  // constraints were deactivated
+        return -1;
       } else {
-	if (verboseLevel >= SO_ERRORS) {
-	  logError("driveToZero");
-	  logPrintf("  unable to compute or apply impulse to resolve\n");
-	  logPrintf("  inconsistent mechanism.\n");
-	}
-	return 0;
+        if (verboseLevel >= SO_ERRORS) {
+          logError("driveToZero");
+          logPrintf("  unable to compute or apply impulse to resolve\n");
+          logPrintf("  inconsistent mechanism.\n");
+        }
+        return 0;
       }
-    } 
+    }
     if (lastJ == j && fabs(lastStep) < 1e-9) {
       removeJ = 1;
     }
-    f += s*df;
-    a += s*da;
+    f += s * df;
+    a += s * da;
 
 #if USE_EXTRA_CHECKS
     for (k = 0; k < NCf.n; k++) {
       int idx = NCf.getInt(k);
-      frictionContact *fc = 
-	(frictionContact *)(constraintFromIndex[idx]);
+      frictionContact *fc = (frictionContact *)(constraintFromIndex[idx]);
       double fn = f(fc->findex);
-      double fx = f(fc->findex+1);
-      double fy = f(fc->findex+2);
-      if (fx*fx + fy*fy - fc->muS*fc->muS*fn*fn > FRICTION_TOL) {
-	logPrintf("Bad friction force found for constraint %d in NCf.\n", 
-		  idx);
-	logPrintf("fn: %g  fx: %g  fy: %g\n", fn, fx, fy);
-	logPrintf("abs(ff): %g  mu*fn: %g\n", sqrt(fx*fx + fy*fy),
-		  fc->muS*fn);
-	logPrintf("debugCount: %d\n", constraintDebugCount);
+      double fx = f(fc->findex + 1);
+      double fy = f(fc->findex + 2);
+      if (fx * fx + fy * fy - fc->muS * fc->muS * fn * fn > FRICTION_TOL) {
+        logPrintf("Bad friction force found for constraint %d in NCf.\n", idx);
+        logPrintf("fn: %g  fx: %g  fy: %g\n", fn, fx, fy);
+        logPrintf("abs(ff): %g  mu*fn: %g\n", sqrt(fx * fx + fy * fy),
+                  fc->muS * fn);
+        logPrintf("debugCount: %d\n", constraintDebugCount);
       }
     }
 #endif
@@ -1671,187 +1659,190 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
 
     givingUpIdx = -1;
 
-    // see if j is in U; k == index of j in U 
+    // see if j is in U; k == index of j in U
     if ((k = U.getIndex(j)) >= 0) {
       d = j;
       constraint *c = constraintFromIndex[d];
 
       if (!c->isFrictional(d)) {
-	// not frictional; a(d) must be 0, or we've hit a force limit,
-	// so we're done with this one
-	if (limited == 0) {
-	  C.addInt(d);
-	} else if (limited == 1) {
-	  Lp.addInt(d);
-	} else {
-	  Ln.addInt(d);
-	}
-	U.removePtr(k);
-	if (verboseLevel >= SO_DEBUG) {
-	  logPrintf("=== %d ->%s\n", j, limited == 0 ? "C" :
-		    (limited == 1 ? "Lp" : "Ln"));
-	  logPrintf("driveToZero: %d iterations for constraint %s, d = %d\n",
-		    lim, c->className(), d);
-	}
+        // not frictional; a(d) must be 0, or we've hit a force limit,
+        // so we're done with this one
+        if (limited == 0) {
+          C.addInt(d);
+        } else if (limited == 1) {
+          Lp.addInt(d);
+        } else {
+          Ln.addInt(d);
+        }
+        U.removePtr(k);
+        if (verboseLevel >= SO_DEBUG) {
+          logPrintf("=== %d ->%s\n", j,
+                    limited == 0 ? "C" : (limited == 1 ? "Lp" : "Ln"));
+          logPrintf("driveToZero: %d iterations for constraint %s, d = %d\n",
+                    lim, c->className(), d);
+        }
       } else {
-	//
-	// c is frictional
-	//
-	frictionContact *fc = (frictionContact *)c;
-	int otherD = fc->findex+2;
-	if (otherD == d) otherD = fc->findex+1;
+        //
+        // c is frictional
+        //
+        frictionContact *fc = (frictionContact *)c;
+        int otherD = fc->findex + 2;
+        if (otherD == d) otherD = fc->findex + 1;
 
-	if (driveForce[fc->findex+1] || driveForce[fc->findex+2]) {
-	  // driving at least one force
-	  if (verboseLevel >= SO_DEBUG) {
-	    logPrintf("=== f[%d] = %g\n", d, f(d));
-	  }
+        if (driveForce[fc->findex + 1] || driveForce[fc->findex + 2]) {
+          // driving at least one force
+          if (verboseLevel >= SO_DEBUG) {
+            logPrintf("=== f[%d] = %g\n", d, f(d));
+          }
 
-	  driveForce[d] = 0;
-	} else { // not driving forces
-	  // driving acceleration
+          driveForce[d] = 0;
+        } else {  // not driving forces
+          // driving acceleration
 
-	  if (fabs(a(d)) < tol(d)) {
-	    // don't need to drive a(d) any more
-	    U.removePtr(k);
-	    if (verboseLevel >= SO_DEBUG) {
-	      logPrintf("=== direction %d satisfied\n", d);
-	    }
-	    if (!Cf.isPresent(c->findex+1)) {
-	      Cf.addInt(c->findex+1);
-	      if (verboseLevel >= SO_DEBUG) {
-		logPrintf("=== %d -> Cf\n", d);
-	      }
-	    } else if (verboseLevel >= SO_DEBUG) {
-	      logPrintf("=== leaving %d in Cf\n", d);
-	    }
-	  } else if (fc->atForceLimit) {
-	    // if the force limit has been reached then we need to add
-	    // c to NCf
-	    U.removePtr(k);
-	    k = U.getIndex(otherD);
-	    if (k >= 0) U.removePtr(k);
+          if (fabs(a(d)) < tol(d)) {
+            // don't need to drive a(d) any more
+            U.removePtr(k);
+            if (verboseLevel >= SO_DEBUG) {
+              logPrintf("=== direction %d satisfied\n", d);
+            }
+            if (!Cf.isPresent(c->findex + 1)) {
+              Cf.addInt(c->findex + 1);
+              if (verboseLevel >= SO_DEBUG) {
+                logPrintf("=== %d -> Cf\n", d);
+              }
+            } else if (verboseLevel >= SO_DEBUG) {
+              logPrintf("=== leaving %d in Cf\n", d);
+            }
+          } else if (fc->atForceLimit) {
+            // if the force limit has been reached then we need to add
+            // c to NCf
+            U.removePtr(k);
+            k = U.getIndex(otherD);
+            if (k >= 0) U.removePtr(k);
 
-	    // if c was in Cf, we have to remove it first
-	    k = Cf.getIndex(fc->findex+1);
-	    if (k >= 0) {
-	      Cf.removePtr(k);
-	      if (verboseLevel >= SO_DEBUG) {
-		logPrintf("=== %d removed from Cf\n", fc->findex+1);
-	      }
-	    }
-	    if (verboseLevel >= SO_DEBUG) logPrintf("=== %d ->NCf\n", 
-						    fc->findex+1);
-	    NCf.addInt(fc->findex+1);
-	    fc->computeDirection(f);
-	  } 
-	}
+            // if c was in Cf, we have to remove it first
+            k = Cf.getIndex(fc->findex + 1);
+            if (k >= 0) {
+              Cf.removePtr(k);
+              if (verboseLevel >= SO_DEBUG) {
+                logPrintf("=== %d removed from Cf\n", fc->findex + 1);
+              }
+            }
+            if (verboseLevel >= SO_DEBUG)
+              logPrintf("=== %d ->NCf\n", fc->findex + 1);
+            NCf.addInt(fc->findex + 1);
+            fc->computeDirection(f);
+          }
+        }
       }
     } else if ((k = C.getIndex(j)) >= 0) {
       C.removePtr(k);
       ptrList *newSet;
-      if (limited == 0) newSet = &NC;
-      else if (limited == 1) newSet = &Lp;
-      else newSet = &Ln;
-      
+      if (limited == 0)
+        newSet = &NC;
+      else if (limited == 1)
+        newSet = &Lp;
+      else
+        newSet = &Ln;
+
       if (lastSet == newSet && removeJ) {
-	givingUpIdx = j;
+        givingUpIdx = j;
       } else {
-	if (verboseLevel >= SO_DEBUG) {
-	  logPrintf("=== %d C->%s\n", j, limited == 0 ? "NC" :
-		    (limited == 1 ? "Lp" : "Ln"));
-	}
-	lastSet = &C;
-	newSet->addInt(j);
+        if (verboseLevel >= SO_DEBUG) {
+          logPrintf("=== %d C->%s\n", j,
+                    limited == 0 ? "NC" : (limited == 1 ? "Lp" : "Ln"));
+        }
+        lastSet = &C;
+        newSet->addInt(j);
       }
     } else if ((k = NC.getIndex(j)) >= 0) {
       NC.removePtr(k);
       if (lastSet == &C && removeJ) {
-	givingUpIdx = j;
+        givingUpIdx = j;
       } else {
-	if (verboseLevel >= SO_DEBUG) logPrintf("=== %d NC->C\n", j);
-	lastSet = &NC;
-	C.addInt(j);
+        if (verboseLevel >= SO_DEBUG) logPrintf("=== %d NC->C\n", j);
+        lastSet = &NC;
+        C.addInt(j);
       }
     } else if ((k = Cf.getIndex(j)) >= 0) {
       Cf.removePtr(k);
       if (lastSet == &NCf && removeJ) {
-	givingUpIdx = j;
+        givingUpIdx = j;
       } else {
-	if (verboseLevel >= SO_DEBUG) logPrintf("=== %d Cf->NCf\n", j);
-	lastSet = &Cf;
-	NCf.addInt(j);
-	frictionContact *fc = (frictionContact *)(constraintFromIndex[j]);
-	fc->computeDirection(f);
+        if (verboseLevel >= SO_DEBUG) logPrintf("=== %d Cf->NCf\n", j);
+        lastSet = &Cf;
+        NCf.addInt(j);
+        frictionContact *fc = (frictionContact *)(constraintFromIndex[j]);
+        fc->computeDirection(f);
       }
     } else if ((k = NCf.getIndex(j)) >= 0) {
       NCf.removePtr(k);
       if (lastSet == &Cf && removeJ) {
-	givingUpIdx = j;
+        givingUpIdx = j;
       } else {
-	double ff = sqrt(f(j)*f(j) + f(j+1)*f(j+1));
-	double aa = sqrt(a(j)*a(j) + a(j+1)*a(j+1));
-	if (((f(j)*a(j) + f(j+1)*a(j+1)) > -FRICTION_TOL*ff*aa) &&
-	    aa > FRICTION_TOL) {
-	  if (verboseLevel >= SO_DEBUG) {
-	    logPrintf("=== f*a broken for %d\n", j);
-	  }
-	  givingUpIdx = j;
-	} else {
-	  if (verboseLevel >= SO_DEBUG) logPrintf("=== %d NCf->Cf\n", j);
-	  lastSet = &NCf;
-	  Cf.addInt(j);
-	}
+        double ff = sqrt(f(j) * f(j) + f(j + 1) * f(j + 1));
+        double aa = sqrt(a(j) * a(j) + a(j + 1) * a(j + 1));
+        if (((f(j) * a(j) + f(j + 1) * a(j + 1)) > -FRICTION_TOL * ff * aa) &&
+            aa > FRICTION_TOL) {
+          if (verboseLevel >= SO_DEBUG) {
+            logPrintf("=== f*a broken for %d\n", j);
+          }
+          givingUpIdx = j;
+        } else {
+          if (verboseLevel >= SO_DEBUG) logPrintf("=== %d NCf->Cf\n", j);
+          lastSet = &NCf;
+          Cf.addInt(j);
+        }
       }
     }
 
     if (givingUpIdx >= 0) {
       if (G2.isPresent(givingUpIdx)) {
-	// we've already given up on this one before, and may be in a loop.
-	if (verboseLevel >= SO_DEBUG) {
-	  logPrintf("%d already present in G2.\n", givingUpIdx);
-	}
-	constraint *c = constraintFromIndex[givingUpIdx];
-	if (IS_OF_TYPE(c, frictionContact, 1)) {
-	  frictionContact *fc = (frictionContact *)c;
-	  if (givingUpIdx == c->findex) {
-	    if (fc->sliding == 2) {
-	      // we've alread given up on the frictional conditions for this
-	      // one.  recompute dx and dy to oppose velocity.
-	      fc->dx = -fc->Cdot(0)/FRICTION_SLIDE_TOL;
-	      fc->dy = -fc->Cdot(1)/FRICTION_SLIDE_TOL;
+        // we've already given up on this one before, and may be in a loop.
+        if (verboseLevel >= SO_DEBUG) {
+          logPrintf("%d already present in G2.\n", givingUpIdx);
+        }
+        constraint *c = constraintFromIndex[givingUpIdx];
+        if (IS_OF_TYPE(c, frictionContact, 1)) {
+          frictionContact *fc = (frictionContact *)c;
+          if (givingUpIdx == c->findex) {
+            if (fc->sliding == 2) {
+              // we've alread given up on the frictional conditions for this
+              // one.  recompute dx and dy to oppose velocity.
+              fc->dx = -fc->Cdot(0) / FRICTION_SLIDE_TOL;
+              fc->dy = -fc->Cdot(1) / FRICTION_SLIDE_TOL;
 
-	      // we want to use muS, but later we'll multiply by muD so
-	      // divide by muD now.
-	      fc->dx *= fc->muS/fc->muD;
-	      fc->dy *= fc->muS/fc->muD;
-	      fc->sliding = 3;
-	      if (verboseLevel >= SO_INFO) {
-		logPrintf("Recomputing pseudo-sliding direction: %d", 
-			  fc->findex+1);
-		logPrintf("  (dx, dy) = %g %g\n", fc->dx, fc->dy);
-	      }
-	      noUchange = 0;
-	    }
-	  } else {
-	    // we're giving up on the frictional conditions.  convert to
-	    // pseudo-sliding, and maintain current direction
-	    if (verboseLevel >= SO_INFO) {
-	      logPrintf("Converting to pseudo-sliding: %d", givingUpIdx);
-	    }
-	    fc->dx *= fc->muS/fc->muD;
-	    fc->dy *= fc->muS/fc->muD;
-	    fc->sliding = 2;
-	    S.addInt(fc->findex+1);
-	    S.addInt(fc->findex+2);
-	    noUchange = 0;
-	  } 
-	}
+              // we want to use muS, but later we'll multiply by muD so
+              // divide by muD now.
+              fc->dx *= fc->muS / fc->muD;
+              fc->dy *= fc->muS / fc->muD;
+              fc->sliding = 3;
+              if (verboseLevel >= SO_INFO) {
+                logPrintf("Recomputing pseudo-sliding direction: %d",
+                          fc->findex + 1);
+                logPrintf("  (dx, dy) = %g %g\n", fc->dx, fc->dy);
+              }
+              noUchange = 0;
+            }
+          } else {
+            // we're giving up on the frictional conditions.  convert to
+            // pseudo-sliding, and maintain current direction
+            if (verboseLevel >= SO_INFO) {
+              logPrintf("Converting to pseudo-sliding: %d", givingUpIdx);
+            }
+            fc->dx *= fc->muS / fc->muD;
+            fc->dy *= fc->muS / fc->muD;
+            fc->sliding = 2;
+            S.addInt(fc->findex + 1);
+            S.addInt(fc->findex + 2);
+            noUchange = 0;
+          }
+        }
       } else {
-	if (verboseLevel >= SO_DEBUG) logPrintf("=== giving up on %d\n", 
-						givingUpIdx);
-	G.addInt(givingUpIdx);
-	G2.addInt(givingUpIdx);
+        if (verboseLevel >= SO_DEBUG)
+          logPrintf("=== giving up on %d\n", givingUpIdx);
+        G.addInt(givingUpIdx);
+        G2.addInt(givingUpIdx);
       }
       gaveUp = 1;
     }
@@ -1885,24 +1876,23 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
     constraint *c = constraintFromIndex[d];
     if (c->isFrictional(d)) {
       // remove both friction directions
-      C.removePtr((void *)(c->findex+1));
-      Cf.removePtr((void *)(c->findex+1));
-      NC.removePtr((void *)(c->findex+1));
-      NCf.removePtr((void *)(c->findex+1));
-      C.removePtr((void *)(c->findex+2));
-      Cf.removePtr((void *)(c->findex+2));
-      NC.removePtr((void *)(c->findex+2));
-      NCf.removePtr((void *)(c->findex+2));
+      C.removePtr((void *)(intptr_t)(c->findex + 1));
+      Cf.removePtr((void *)(intptr_t)(c->findex + 1));
+      NC.removePtr((void *)(intptr_t)(c->findex + 1));
+      NCf.removePtr((void *)(intptr_t)(c->findex + 1));
+      C.removePtr((void *)(intptr_t)(c->findex + 2));
+      Cf.removePtr((void *)(intptr_t)(c->findex + 2));
+      NC.removePtr((void *)(intptr_t)(c->findex + 2));
+      NCf.removePtr((void *)(intptr_t)(c->findex + 2));
     } else {
-      C.removePtr((void *)d);
-      Cf.removePtr((void *)d);
-      NC.removePtr((void *)d);
-      NCf.removePtr((void *)d);
-      Lp.removePtr((void *)d);
-      Ln.removePtr((void *)d);
+      C.removePtr((void *)(intptr_t)d);
+      Cf.removePtr((void *)(intptr_t)d);
+      NC.removePtr((void *)(intptr_t)d);
+      NCf.removePtr((void *)(intptr_t)d);
+      Lp.removePtr((void *)(intptr_t)d);
+      Ln.removePtr((void *)(intptr_t)d);
     }
   }
-  
 
   return 0;
 }
@@ -1923,8 +1913,8 @@ void constraintSolver::updateS(void) {
     if (IS_OF_TYPE(c, frictionContact, 1)) {
       frictionContact *fc = (frictionContact *)c;
       if (fc->sliding) {
-	S.addInt(c->findex+1);
-	S.addInt(c->findex+2);
+        S.addInt(c->findex + 1);
+        S.addInt(c->findex + 2);
       }
     }
   }
@@ -1938,18 +1928,17 @@ int constraintSolver::verifyForces(void) {
     constraint *c = getConstraint(i);
     for (j = 0; j < c->dim(); j++) {
       if (!c->satisfied(a, f, j)) {
-	ok = 0;
-	if (verboseLevel >= SO_WARNINGS) {
-	  logWarning("constraintSolver::verifyForces");
-	  logPrintf("constraint %s, dim %d not satisifed.\n", 
-		    c->className(), j);
-	  logPrintf("  a(%d) = %g  f(%d) = %g\n", c->findex+j, a(c->findex+j), 
-		  c->findex+j, f(c->findex+j));
-	  PRINT_VECTOR(a);
-	  PRINT_VECTOR(f);
-	  logPrintf("constraintDebugCount: %d\n",
-		    constraintDebugCount);
-	}
+        ok = 0;
+        if (verboseLevel >= SO_WARNINGS) {
+          logWarning("constraintSolver::verifyForces");
+          logPrintf("constraint %s, dim %d not satisifed.\n", c->className(),
+                    j);
+          logPrintf("  a(%d) = %g  f(%d) = %g\n", c->findex + j,
+                    a(c->findex + j), c->findex + j, f(c->findex + j));
+          PRINT_VECTOR(a);
+          PRINT_VECTOR(f);
+          logPrintf("constraintDebugCount: %d\n", constraintDebugCount);
+        }
       }
     }
   }
@@ -1957,29 +1946,26 @@ int constraintSolver::verifyForces(void) {
   return ok;
 }
 
-
-
 //////////////////////////////////////////////////////////////////////
 //
-// int constraintSolver::computeForces(ptrList *bconstraints, 
+// int constraintSolver::computeForces(ptrList *bconstraints,
 // 				       ptrList *uconstraints,
 //				       const vector &TmV,
 // 				       int &appliedImpulse)
-//   computes contact and constraint forces satisifying all of the 
+//   computes contact and constraint forces satisifying all of the
 //   constraint conditions.  This is based on [1] (see comments
 //   at top of file), but solves for multiple forces simultaneously.
 //
 //////////////////////////////////////////////////////////////////////
-int constraintSolver::computeForces(ptrList *bconstraints, 
-				    ptrList *uconstraints,
-				    const vector &TmV,
-				    int &appliedImpulse) {
+int constraintSolver::computeForces(ptrList *bconstraints,
+                                    ptrList *uconstraints, const vector &TmV,
+                                    int &appliedImpulse) {
   int i, j;
   int doCorrections = 0;
   vector dT(mech->systemDOFs);  // change to torque vector
   ptrList U(n);
 
- reset:
+reset:
 
   bilateralOnly = 0;
 
@@ -1990,8 +1976,8 @@ int constraintSolver::computeForces(ptrList *bconstraints,
     for (i = 0; i < bconstraints->n; i++) {
       bconstraint *c = (bconstraint *)(bconstraints->list[i]);
       if (c->active) {
-	constraints.addPtr(bconstraints->list[i]);
-	bilateralOnly = 1;
+        constraints.addPtr(bconstraints->list[i]);
+        bilateralOnly = 1;
       }
     }
   }
@@ -2000,8 +1986,8 @@ int constraintSolver::computeForces(ptrList *bconstraints,
     for (i = 0; i < uconstraints->n; i++) {
       uconstraint *c = (uconstraint *)(uconstraints->list[i]);
       if (c->active) {
-	constraints.addPtr(uconstraints->list[i]);
-	bilateralOnly = 0;
+        constraints.addPtr(uconstraints->list[i]);
+        bilateralOnly = 0;
       }
     }
   }
@@ -2014,10 +2000,10 @@ int constraintSolver::computeForces(ptrList *bconstraints,
     Lp.clear();
     Ln.clear();
   }
- 
+
   if (verboseLevel >= SO_DEBUG) {
-    logPrintf("\n\n\n-----------computeForces: %d constraints---------\n", 
-	      constraints.n);
+    logPrintf("\n\n\n-----------computeForces: %d constraints---------\n",
+              constraints.n);
   }
 
   if (constraints.n == 0) return 1;
@@ -2027,18 +2013,18 @@ int constraintSolver::computeForces(ptrList *bconstraints,
   if (useFeatherstoneConstraints) {
     if (!composeMatricesFeatherstone()) {
       if (verboseLevel >= SO_ERRORS) {
-	logError("constraintSolver::computeConstraintForces()");
-	logPrintf("composeMatricesFeatherstone() failed.\n");
-	logPrintf("debugCount: %d\n", constraintDebugCount);
+        logError("constraintSolver::computeConstraintForces()");
+        logPrintf("composeMatricesFeatherstone() failed.\n");
+        logPrintf("debugCount: %d\n", constraintDebugCount);
       }
       return 0;
     }
   } else {
     if (!composeMatrices(TmV)) {
       if (verboseLevel >= SO_ERRORS) {
-	logError("constraintSolver::computeConstraintForces()");
-	logPrintf("composeMatrices() failed.\n");
-	logPrintf("debugCount: %d\n", constraintDebugCount);
+        logError("constraintSolver::computeConstraintForces()");
+        logPrintf("composeMatrices() failed.\n");
+        logPrintf("debugCount: %d\n", constraintDebugCount);
       }
       return 0;
     }
@@ -2053,18 +2039,19 @@ int constraintSolver::computeForces(ptrList *bconstraints,
     if (appliedImpulse) {
       int retval = applyImpulse();
       if (retval == 2) {
-	// impulse caused some constraints to deactivate (probably stiction
-	// constraints); recompute matrices and everything
-	appliedImpulse = 1;
-	goto reset;
-      } else if (retval == 1) appliedImpulse = 1;
+        // impulse caused some constraints to deactivate (probably stiction
+        // constraints); recompute matrices and everything
+        appliedImpulse = 1;
+        goto reset;
+      } else if (retval == 1)
+        appliedImpulse = 1;
     }
   }
 
   // look out, I actually use a GOTO below!
- restart:
+restart:
   ////////////////////////////////////////
-  // compute corrective acceleration 
+  // compute corrective acceleration
   ////////////////////////////////////////
   vector cc(n);
   cc = 0;
@@ -2072,18 +2059,18 @@ int constraintSolver::computeForces(ptrList *bconstraints,
     for (i = 0; i < constraints.n; i++) {
       constraint *c = getConstraint(i);
       for (j = 0; j < c->dim(); j++) {
-	if (c->correctDrift(j)) {
-	  doCorrections = 1;
-	  cc(c->findex+j) = c->computeCorrection(j, !ignored[c->findex+j]);
-	  if (verboseLevel >= SO_ULTRASPEW) {
-	    logPrintf("constraint %s, dim %d [%d]: kp = %f kv = %f\n",
-		      c->className(), j, c->findex+j, c->kp, c->kv);
-	    PRINT_VECTOR(c->C);
-	    PRINT_VECTOR(c->Cdot);
-	    PRINT_VECTOR(cc);
-	    logPrintf("  set cc(%d) = %f\n", c->findex+j, cc(c->findex+j));
-	  }
-	}
+        if (c->correctDrift(j)) {
+          doCorrections = 1;
+          cc(c->findex + j) = c->computeCorrection(j, !ignored[c->findex + j]);
+          if (verboseLevel >= SO_ULTRASPEW) {
+            logPrintf("constraint %s, dim %d [%d]: kp = %f kv = %f\n",
+                      c->className(), j, c->findex + j, c->kp, c->kv);
+            PRINT_VECTOR(c->C);
+            PRINT_VECTOR(c->Cdot);
+            PRINT_VECTOR(cc);
+            logPrintf("  set cc(%d) = %f\n", c->findex + j, cc(c->findex + j));
+          }
+        }
       }
     }
   }
@@ -2098,7 +2085,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
   // constraints
   ////////////////////////////////////////
   if (bconstraints->n > 0) computeBilateralForces();
-  
+
   if (!bilateralOnly && constraintComputeForces) {
     ////////////////////////////////////////
     // compute constraint forces
@@ -2111,7 +2098,7 @@ int constraintSolver::computeForces(ptrList *bconstraints,
     int firstTime = 1;
     int bailCount = 0;
 
-    bzero(ignored, n*sizeof(int));
+    bzero(ignored, n * sizeof(int));
     updateS();
 
     do {
@@ -2121,82 +2108,84 @@ int constraintSolver::computeForces(ptrList *bconstraints,
       gaveUp = 0;
 
       for (i = 0; i < constraints.n; i++) {
-	int addConstraint = 0;
-	constraint *c = (constraint *)(constraints.list[i]);
+        int addConstraint = 0;
+        constraint *c = (constraint *)(constraints.list[i]);
 
-	for (j = 0; j < c->dim(); j++) {
-	  if (c->isFrictional(j+c->findex)) {
-	    // if sliding, don't handle here 
-	    if (((frictionContact *)c)->sliding) continue;
-	    hasFriction = 1;
-	    // if we're not doing friction now, skip this component
-	    if (!doFriction) continue;
-	    // if this is the first time through, add this constraint
-	    // to initialize the index sets
-	    if (firstTime) addConstraint = 1;
-	  } 
-	  if (firstTime && !doFriction && !c->isBilateral()) addConstraint = 1;
-	  if (addConstraint || !c->satisfied(a, f, j)) {
-	    if (verboseLevel >= SO_DEBUG) {
-	      logPrintf("constraint %d, (%s) dim %d (d = %d) not satisfied\n",
-			i, c->className(), j, j+c->findex);
-	      logPrintf("a(%d) = %g\n", j+c->findex, a(j+c->findex));
-	    }
-	    if (c->isFrictional(j+c->findex)) {
-	      // add both of c's frictional coords
-	      U.addInt(c->findex+1);
-	      U.addInt(c->findex+2);
-	      break;
-	    } else U.addInt(j+c->findex);
-	  }
-	}
+        for (j = 0; j < c->dim(); j++) {
+          if (c->isFrictional(j + c->findex)) {
+            // if sliding, don't handle here
+            if (((frictionContact *)c)->sliding) continue;
+            hasFriction = 1;
+            // if we're not doing friction now, skip this component
+            if (!doFriction) continue;
+            // if this is the first time through, add this constraint
+            // to initialize the index sets
+            if (firstTime) addConstraint = 1;
+          }
+          if (firstTime && !doFriction && !c->isBilateral()) addConstraint = 1;
+          if (addConstraint || !c->satisfied(a, f, j)) {
+            if (verboseLevel >= SO_DEBUG) {
+              logPrintf("constraint %d, (%s) dim %d (d = %d) not satisfied\n",
+                        i, c->className(), j, j + c->findex);
+              logPrintf("a(%d) = %g\n", j + c->findex, a(j + c->findex));
+            }
+            if (c->isFrictional(j + c->findex)) {
+              // add both of c's frictional coords
+              U.addInt(c->findex + 1);
+              U.addInt(c->findex + 2);
+              break;
+            } else
+              U.addInt(j + c->findex);
+          }
+        }
       }
 
       firstTime = 0;
       if (U.n > 0) {
-	int retval = driveToZero(U, gaveUp);
-	if (!retval) {
-	  satisfied = 0;
-	  failedCount++;
-	}
-	else if (retval == -1) {
-	  if (verboseLevel >= SO_DEBUG) {
-	    appliedImpulse = 1;
-	    logPrintf("restarting after impulse.\n");
-	  }
-	  goto restart;
-	} else if (retval == -2) {
-	  appliedImpulse = 1;
-	  if (verboseLevel >= SO_INFO) {
-	    logPrintf("resetting after impulse.\n");
-	  }
-	  goto reset;
-	}
+        int retval = driveToZero(U, gaveUp);
+        if (!retval) {
+          satisfied = 0;
+          failedCount++;
+        } else if (retval == -1) {
+          if (verboseLevel >= SO_DEBUG) {
+            appliedImpulse = 1;
+            logPrintf("restarting after impulse.\n");
+          }
+          goto restart;
+        } else if (retval == -2) {
+          appliedImpulse = 1;
+          if (verboseLevel >= SO_INFO) {
+            logPrintf("resetting after impulse.\n");
+          }
+          goto reset;
+        }
       }
       if (gaveUp) bailCount++;
-      if (gaveUp || U.n > 0) satisfied = 0;
-      else normalSatisfied = 1;
-      
+      if (gaveUp || U.n > 0)
+        satisfied = 0;
+      else
+        normalSatisfied = 1;
+
       if (normalSatisfied && hasFriction && !doFriction) {
-	// satisfied normal conditions but haven't done friction yet;
-	// add friction conditions and loop again
-	satisfied = 0;
-	doFriction = 1;
-	firstTime = 1;
-	if (verboseLevel >= SO_DEBUG) {
-	  logPrintf("normal conditions satisfied; adding friction\n");
-	}
+        // satisfied normal conditions but haven't done friction yet;
+        // add friction conditions and loop again
+        satisfied = 0;
+        doFriction = 1;
+        firstTime = 1;
+        if (verboseLevel >= SO_DEBUG) {
+          logPrintf("normal conditions satisfied; adding friction\n");
+        }
       }
-    } while (!satisfied && bailCount < n*2 && failedCount < n); 
+    } while (!satisfied && bailCount < n * 2 && failedCount < n);
   }
 
-  //verifyForces();
+  // verifyForces();
 
   ////////////////////////////////////////
   // modify torque vector
   ////////////////////////////////////////
   if (!useFeatherstoneConstraints) {
-    dT = JcT*f;
+    dT = JcT * f;
   }
 
   if (verboseLevel >= SO_DEBUG) {
@@ -2228,22 +2217,21 @@ int constraintSolver::computeForces(ptrList *bconstraints,
     }
   }
 #endif
-  if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(*mech->Minvs*dT);
+  if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(*mech->Minvs * dT);
 
   if (useFeatherstoneConstraints) {
     mech->updateFeatherstone(f);
   } else {
-    *mech->systemAcc += *mech->Minvs*dT;
+    *mech->systemAcc += *mech->Minvs * dT;
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("after adding dT\n");
       PRINT_VECTOR(*mech->systemAcc);
-      a = Jc*(*mech->systemAcc) + bc;
-      logPrintf("a: "); PRINT_VECTOR(a);
+      a = Jc * (*mech->systemAcc) + bc;
+      logPrintf("a: ");
+      PRINT_VECTOR(a);
     }
   }
-  
+
   if (failedCount >= n) return 0;
   return 1;
 }
-
-

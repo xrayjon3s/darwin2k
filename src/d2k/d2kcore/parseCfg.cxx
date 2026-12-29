@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -59,16 +59,18 @@ static int readingFromFile = 0;
 static FILE *theFP;
 static int lineNum = 0;
 
-void resetCfgParser(void) {
-  lineNum = 0;
-}
+void resetCfgParser(void) { lineNum = 0; }
 
 const char *constFlagToStr(constEnum f) {
   switch (f) {
-  case VAR:  return VAR_STR;
-  case CONST:  return CONST_STR;
-  case COMMP:  return COMMP_STR;
-  case SUBP:  return SUBP_STR;
+    case VAR:
+      return VAR_STR;
+    case CONST:
+      return CONST_STR;
+    case COMMP:
+      return COMMP_STR;
+    case SUBP:
+      return SUBP_STR;
   }
 
   return "BAD_FLAG";
@@ -79,15 +81,13 @@ void exitAfterError(void) {
   exit(-1);
 }
 
-
 void resetTokenizer(char *string) {
   target = string;
   tokFlag = 1;
 }
 
 int compareToken(const char *string, const char *token) {
-  if (!string && token ||
-      string && !token) return 1;
+  if (!string && token || string && !token) return 1;
   return strncmp(string, token, strlen(token));
 }
 
@@ -96,7 +96,6 @@ char *eatToken(const char *token) {
   while (*target && strchr(separators, target[0])) target++;
   return target;
 }
-
 
 char *getNextToken() {
   if (tokFlag) {
@@ -116,13 +115,15 @@ char *getNextToken() {
   // eat whitespace before next token
   while (*target && strchr(separators, target[0])) target++;
 
-  if (*target) return target;
-  else return NULL;
+  if (*target)
+    return target;
+  else
+    return NULL;
 }
 
 char *findNextTokenAfterParen(void) {
   target++;
-  
+
   // if the next character was a separator, it will have been set
   // to null by strtok.  So, we should return the next token.
   if (strchr(separators, *target)) return getNextToken();
@@ -148,7 +149,7 @@ int readInt(char **str, int *i) {
     logPrintf("Expected integer: %s at line %d\n", *str, lineNum);
     errorFlag++;
     return 0;
-  } 
+  }
   *str = getNextToken();
   return 1;
 }
@@ -158,17 +159,17 @@ int readULong(char **str, unsigned long *i) {
     logPrintf("Expected unsigned long: %s at line %d\n", *str, lineNum);
     errorFlag++;
     return 0;
-  } 
+  }
   *str = getNextToken();
   return 1;
 }
-  
+
 int readDouble(char **str, double *d) {
   if (sscanf(*str, "%lf", d) != 1) {
     logPrintf("Expected double: %s at line %d\n", *str, lineNum);
     errorFlag++;
     return 0;
-  } 
+  }
   *str = getNextToken();
   return 1;
 }
@@ -183,8 +184,8 @@ int readConstFlag(char **string, constEnum *i) {
   } else if (!compareToken(*string, SUBP_STR)) {
     *i = SUBP;
   } else {
-    logPrintf("expected CONST | VAR | COMMP | SUBP: %s at line %d\n", 
-	      *string, lineNum);
+    logPrintf("expected CONST | VAR | COMMP | SUBP: %s at line %d\n", *string,
+              lineNum);
     errorFlag++;
     fflush(stderr);
     *i = VAR;
@@ -194,7 +195,6 @@ int readConstFlag(char **string, constEnum *i) {
   return 1;
 }
 
-  
 param *parseParameterString(char **string) {
   int retval;
   param *p = new param;
@@ -203,11 +203,11 @@ param *parseParameterString(char **string) {
 
   if (retval) *string = findNextTokenAfterParen();
 
-  if (retval) retval &= readConstFlag(string, &(p->constFlag));  
-  if (retval) retval &= readDouble(string, &(p->min));     
-  if (retval) retval &= readDouble(string, &(p->max));     
-  if (retval) retval &= readULong(string, &(p->bits));       
-  if (retval) retval &= readULong(string, &(p->ival));       
+  if (retval) retval &= readConstFlag(string, &(p->constFlag));
+  if (retval) retval &= readDouble(string, &(p->min));
+  if (retval) retval &= readDouble(string, &(p->max));
+  if (retval) retval &= readULong(string, &(p->bits));
+  if (retval) retval &= readULong(string, &(p->ival));
   p->computeVal();
   p->componentName = NULL;
 
@@ -236,8 +236,8 @@ attachment *parseAttachmentString(char **string) {
     retval = *string ? 1 : 0;
   }
 
-  if (retval) retval &= readConstFlag(string, &(att->constFlag));   
-  if (retval) retval &= readInt(string, &(att->connectorID)); 
+  if (retval) retval &= readConstFlag(string, &(att->constFlag));
+  if (retval) retval &= readInt(string, &(att->connectorID));
   if (!retval) {
     logError("parseAttachnmentString");
     logPrintf("  couldn't read attachment.\n");
@@ -253,8 +253,8 @@ attachment *parseAttachmentString(char **string) {
     if (retval) retval &= expectChar('(', *string);
     *string = findNextTokenAfterParen();
 
-    if (retval) retval &= readInt(string, &(att->otherModuleRef)); 
-    if (retval) retval &= readInt(string, &(att->otherConnectorID)); 
+    if (retval) retval &= readInt(string, &(att->otherModuleRef));
+    if (retval) retval &= readInt(string, &(att->otherConnectorID));
     if (!retval) {
       logPrintf("parseAttachmentString() failed.\n");
       return NULL;
@@ -269,8 +269,8 @@ attachment *parseAttachmentString(char **string) {
       *string = getNextToken();
     } else {
       logError("parseAttachnmentString");
-      logPrintf("  Expected LEFT, RIGHT, or INHERIT token: %s at line %d\n", 
-		*string, lineNum);
+      logPrintf("  Expected LEFT, RIGHT, or INHERIT token: %s at line %d\n",
+                *string, lineNum);
       return NULL;
     }
 
@@ -288,7 +288,8 @@ attachment *parseAttachmentString(char **string) {
     if (retval) *string = findNextTokenAfterParen();
   }
 
-  if (retval) retval &= expectChar(')', *string);
+  if (retval)
+    retval &= expectChar(')', *string);
   else {
     logError("parseAttachnmentString");
     logPrintf("  couldn't read attachment.\n");
@@ -306,7 +307,7 @@ module *parseModuleString(char **string, const componentDB *compDB) {
   resetTokenizer(*string);
   *string = getNextToken();
   if (!*string) return NULL;  // empty line
-  
+
   // first character should be an open paren
   if (!expectChar('(', *string)) {
     logError("parseModuleString");
@@ -347,17 +348,16 @@ module *parseModuleString(char **string, const componentDB *compDB) {
       if (temp) *temp = ' ';
 
       if (!m->context) {
-	logError("parseModuleString");
-	logPrintf("  couldn't find componentContext %s for %s\n", *string,
-		  m->className());
-	errorFlag++;
-	return NULL;
+        logError("parseModuleString");
+        logPrintf("  couldn't find componentContext %s for %s\n", *string,
+                  m->className());
+        errorFlag++;
+        return NULL;
       }
       *string = getNextToken();
     } else {
       logError("parseModuleString");
-      logPrintf("  component context required for module %s\n", 
-		m->className());
+      logPrintf("  component context required for module %s\n", m->className());
       errorFlag++;
       return NULL;
     }
@@ -369,8 +369,8 @@ module *parseModuleString(char **string, const componentDB *compDB) {
     // no parameters
     if (m->numParams() != 0) {
       logError("parseModuleString");
-      logPrintf("  expected %d parameters at line %d\n", 
-		m->numParams(), lineNum);
+      logPrintf("  expected %d parameters at line %d\n", m->numParams(),
+                lineNum);
       delete m;
       errorFlag++;
       return NULL;
@@ -378,44 +378,44 @@ module *parseModuleString(char **string, const componentDB *compDB) {
     *string = getNextToken();
   } else {
     // next should be an open paren, starting the list of parameters
-    
+
     if (!expectChar('(', *string)) {
       logError("parseModuleString");
       logPrintf("  couldn't read opening paren for parameter list.\n");
       return NULL;
     }
     *string = findNextTokenAfterParen();
-    
+
     // next should be a series of parameters, each of which is enclosed
     // in parens
     while (**string != ')') {
       param *p = parseParameterString(string);
       if (!p) {
-	logError("parseModuleString");
-	logPrintf("  couldn't read parameter %d.\n",
-		  m->params->n);
-	return NULL;
+        logError("parseModuleString");
+        logPrintf("  couldn't read parameter %d.\n", m->params->n);
+        return NULL;
       }
       m->params->addPtr(p);
       if (readingFromFile && !*string) {
-	if (fgets(buf, 1000, theFP)) {
-	  lineNum++;
-	  *string = buf;
-	  resetTokenizer(*string);
-	  *string = getNextToken();
-	} else {
-	  logError("parseModuleString");
-	  logPrintf("  unexpected EOF at line %d.\n", lineNum);
-	  return NULL;
-	}
+        if (fgets(buf, 1000, theFP)) {
+          lineNum++;
+          *string = buf;
+          resetTokenizer(*string);
+          *string = getNextToken();
+        } else {
+          logError("parseModuleString");
+          logPrintf("  unexpected EOF at line %d.\n", lineNum);
+          return NULL;
+        }
       }
     }
     // there should be exactly the right number of params
     if (m->params->n != m->numParams()) {
       logError("parseModuleString");
-      logPrintf("  Wrong number of params for module %s (%d should be %d)\n"
-		"  at line %d\n", 
-		m->className(), m->params->n, m->numParams(), lineNum);
+      logPrintf(
+          "  Wrong number of params for module %s (%d should be %d)\n"
+          "  at line %d\n",
+          m->className(), m->params->n, m->numParams(), lineNum);
       errorFlag++;
       return NULL;
     }
@@ -435,7 +435,6 @@ module *parseModuleString(char **string, const componentDB *compDB) {
     }
   }
 
-
   if (!compareToken(*string, NIL)) {
     // no attachments
     *string = getNextToken();
@@ -451,22 +450,22 @@ module *parseModuleString(char **string, const componentDB *compDB) {
     while (**string != ')') {
       attachment *att = parseAttachmentString(string);
       if (!att) {
-	logError("parseModuleString");
-	logPrintf("  couldn't read attachment %d\n", m->attachments->n);
-	return NULL;
+        logError("parseModuleString");
+        logPrintf("  couldn't read attachment %d\n", m->attachments->n);
+        return NULL;
       }
       m->attachments->addPtr(att);
       if (readingFromFile && !*string) {
-	if (fgets(buf, 1000, theFP)) {
-	  lineNum++;
-	  *string = buf;
-	  resetTokenizer(*string);
-	  *string = getNextToken();
-	} else {
-	  logError("parseModuleString");
-	  logPrintf("  unexpected EOF at line %d.\n", lineNum);
-	  return NULL;
-	}
+        if (fgets(buf, 1000, theFP)) {
+          lineNum++;
+          *string = buf;
+          resetTokenizer(*string);
+          *string = getNextToken();
+        } else {
+          logError("parseModuleString");
+          logPrintf("  unexpected EOF at line %d.\n", lineNum);
+          return NULL;
+        }
       }
     }
     // eat parent closing list of attachments
@@ -491,7 +490,7 @@ module *parseModuleString(char **string, const componentDB *compDB) {
 }
 
 configuration *parseConfigurationStrings(char **strings,
-					 const componentDB *compDB) {
+                                         const componentDB *compDB) {
   configuration *cfg = new configuration;
 
   readingFromFile = 0;
@@ -503,7 +502,7 @@ configuration *parseConfigurationStrings(char **strings,
     if (!proto) {
       logError("parseConfigurationString");
       logPrintf("  parseModuleString() failed reading module %d.\n",
-		cfg->prototypes->n);
+                cfg->prototypes->n);
       delete cfg;
       return 0;
     }
@@ -525,10 +524,8 @@ configuration *parseConfigurationStrings(char **strings,
   return cfg;
 }
 
-configuration *parseConfigurationString(char *buf,
-					const componentDB *compDB,
-					int numModules,
-					int numTaskParams) {
+configuration *parseConfigurationString(char *buf, const componentDB *compDB,
+                                        int numModules, int numTaskParams) {
   configuration *cfg = new configuration;
   char *string = buf + 1;  // eat initial paren
 
@@ -553,7 +550,7 @@ configuration *parseConfigurationString(char *buf,
       proto->getAttachment(j)->moduleRef = proto->ref;
     }
   }
-  
+
   if (errorFlag) {
     logError("parseConfigurationStrings");
     logPrintf("  found %d errors.\n", errorFlag);
@@ -563,7 +560,7 @@ configuration *parseConfigurationString(char *buf,
     cfg->taskParams = new ptrList(numTaskParams);
   }
 
-  string+=2;  // eat closing paren, newline
+  string += 2;  // eat closing paren, newline
 
   for (i = 0; i < numTaskParams; i++) {
     param *p = parseParameterString(&string);
@@ -605,11 +602,11 @@ ptrList *readParameterList(FILE *fp, int np) {
 
   if (i != np) {
     logError("readParameterList(FILE, int)");
-    logPrintf("  could only read %d params (need %d) at line %d\n", 
-	      i, np, lineNum);
+    logPrintf("  could only read %d params (need %d) at line %d\n", i, np,
+              lineNum);
     if (l) {
       for (j = 0; j < l->n; j++) {
-	delete (param *)(l->list[j]);
+        delete (param *)(l->list[j]);
       }
       delete l;
     }
@@ -641,12 +638,12 @@ ptrList *readParameterList(char **strings, int np) {
   }
 
   if (i != np) {
-      logError("readParameterList(char **, int)");
-    logPrintf("  could only read %d params (need %d) at line %d\n", 
-	      i, np, lineNum);
+    logError("readParameterList(char **, int)");
+    logPrintf("  could only read %d params (need %d) at line %d\n", i, np,
+              lineNum);
     if (l) {
       for (j = 0; j < l->n; j++) {
-	delete (param *)(l->list[j]);
+        delete (param *)(l->list[j]);
       }
       delete l;
     }
@@ -668,7 +665,8 @@ ptrList *readModuleList(FILE *fp, const componentDB *compDB) {
     s = buf;
 
     module *m = parseModuleString(&s, compDB);
-    if (m) p->addPtr(m);
+    if (m)
+      p->addPtr(m);
     else {
       logError("readModuleList");
       logPrintf("  error reading module %d\n", p->n);
@@ -705,16 +703,17 @@ configuration *readConfigurationFile(FILE *fp, const componentDB *compDB) {
     while (*s && strchr(separators, *s)) s++;
     if (*s == '(' && !cfg) {
       // need to read opening paren for cfg
-      s++;  
+      s++;
       cfg = new configuration;
-    } else if (!*s) continue;
+    } else if (!*s)
+      continue;
 
-    if (*s == ')') break; // read closing paren of cfg
+    if (*s == ')') break;  // read closing paren of cfg
     module *proto = parseModuleString(&s, compDB);
     if (!proto) {
       logError("readConfigurationFile");
-      logPrintf("  parseModuleString() failed for module %d.\n", 
-		cfg->prototypes->n);
+      logPrintf("  parseModuleString() failed for module %d.\n",
+                cfg->prototypes->n);
       return NULL;
     }
 
@@ -727,7 +726,7 @@ configuration *readConfigurationFile(FILE *fp, const componentDB *compDB) {
       proto->getAttachment(j)->moduleRef = proto->ref;
     }
 
-    if (s && *s == ')') break; // read closing paren of cfg
+    if (s && *s == ')') break;  // read closing paren of cfg
   }
   if (errorFlag) {
     logError("readConfigurationFile");
@@ -738,10 +737,9 @@ configuration *readConfigurationFile(FILE *fp, const componentDB *compDB) {
   return cfg;
 }
 
-
 void writeParameter(param *p, FILE *fp) {
-  fprintf(fp, "(%s %g %g %d %d)", constFlagToStr(p->constFlag),
-	  p->min, p->max, p->bits, p->ival);
+  fprintf(fp, "(%s %g %g %lu %lu)", constFlagToStr(p->constFlag), p->min,
+          p->max, p->bits, p->ival);
 }
 
 void writeAttachment(attachment *att, FILE *fp) {
@@ -750,12 +748,12 @@ void writeAttachment(attachment *att, FILE *fp) {
     fprintf(fp, "NIL)\n");
   } else {
     fprintf(fp, "(%d %d %s ", att->otherModuleRef, att->otherConnectorID,
-	    att->whichSide == module::LEFT ? LEFT : 
-	    (att->whichSide == module::RIGHT ? RIGHT : INHERIT));
+            att->whichSide == module::LEFT
+                ? LEFT
+                : (att->whichSide == module::RIGHT ? RIGHT : INHERIT));
     writeParameter(&att->twist, fp);
     fprintf(fp, "))");
-  } 
- 
+  }
 }
 
 void writeModule(module *m, FILE *fp) {
@@ -767,21 +765,21 @@ void writeModule(module *m, FILE *fp) {
   }
 
   if (m->requiresContext()) {
-    fprintf(fp, "(%s %s (", m->className(), 
-	    m->context ? m->context->ctxName : "nil");
+    fprintf(fp, "(%s %s (", m->className(),
+            m->context ? m->context->ctxName : "nil");
   } else {
     fprintf(fp, "(%s (", m->className());
   }
 
   for (i = 0; i < m->params->n; i++) {
     writeParameter(m->getParam(i), fp);
-    if (i < m->params->n-1) fprintf(fp, "\n");
+    if (i < m->params->n - 1) fprintf(fp, "\n");
   }
 
   fprintf(fp, ")\n (");
   for (i = 0; i < m->attachments->n; i++) {
     writeAttachment(m->getAttachment(i), fp);
-    if (i < m->attachments->n-1) fprintf(fp, "\n");
+    if (i < m->attachments->n - 1) fprintf(fp, "\n");
   }
   fprintf(fp, "))");
 }
@@ -792,7 +790,7 @@ void writeCfg(configuration *cfg, FILE *fp) {
   fprintf(fp, "(");
   for (i = 0; i < cfg->numPrototypes(); i++) {
     writeModule(cfg->getPrototype(i), fp);
-    if (i < cfg->numPrototypes()-1) fprintf(fp, "\n");
+    if (i < cfg->numPrototypes() - 1) fprintf(fp, "\n");
   }
   fprintf(fp, ")\n");
   for (i = 0; i < cfg->numTaskParams(); i++) {
@@ -806,14 +804,14 @@ int writeCfg(configuration *cfg, const char *filename) {
   FILE *fp = fopen(filename, "w");
   if (!fp) {
     logPrintf("error in writeCfg(): couldn't open file %s for output.\n",
-	      filename);
+              filename);
     return 0;
   }
 
   fprintf(fp, "(");
   for (i = 0; i < cfg->numPrototypes(); i++) {
     writeModule(cfg->getPrototype(i), fp);
-    if (i < cfg->numPrototypes()-1) fprintf(fp, "\n");
+    if (i < cfg->numPrototypes() - 1) fprintf(fp, "\n");
   }
   fprintf(fp, ")\n");
   for (i = 0; i < cfg->numTaskParams(); i++) {
@@ -825,32 +823,28 @@ int writeCfg(configuration *cfg, const char *filename) {
   return 1;
 }
 
-
-
-
 void storeParameter(param *p, char **str) {
-  sprintf(*str, "(%s %g %g %d %d)", constFlagToStr(p->constFlag),
-	  p->min, p->max, p->bits, p->ival);
+  sprintf(*str, "(%s %g %g %lu %lu)", constFlagToStr(p->constFlag), p->min,
+          p->max, p->bits, p->ival);
   *str += strlen(*str);
 }
 
 void storeAttachment(attachment *att, char **str) {
-  sprintf(*str, "(%s %d ", constFlagToStr(att->constFlag),
-	  att->connectorID);
+  sprintf(*str, "(%s %d ", constFlagToStr(att->constFlag), att->connectorID);
   *str += strlen(*str);
   if (att->otherModuleRef < 0) {
     sprintf(*str, "NIL)\n");
     *str += strlen(*str);
   } else {
     sprintf(*str, "(%d %d %s ", att->otherModuleRef, att->otherConnectorID,
-	    att->whichSide == module::LEFT ? LEFT : 
-	    (att->whichSide == module::RIGHT ? RIGHT : INHERIT));
+            att->whichSide == module::LEFT
+                ? LEFT
+                : (att->whichSide == module::RIGHT ? RIGHT : INHERIT));
     *str += strlen(*str);
     storeParameter(&att->twist, str);
     sprintf(*str, "))");
     *str += strlen(*str);
-  } 
- 
+  }
 }
 
 void storeModule(module *m, char **str) {
@@ -863,8 +857,8 @@ void storeModule(module *m, char **str) {
   }
 
   if (m->requiresContext()) {
-    sprintf(*str, "(%s %s (", m->className(), 
-	    m->context ? m->context->ctxName : "nil");
+    sprintf(*str, "(%s %s (", m->className(),
+            m->context ? m->context->ctxName : "nil");
     *str += strlen(*str);
   } else {
     sprintf(*str, "(%s (", m->className());
@@ -873,7 +867,7 @@ void storeModule(module *m, char **str) {
 
   for (i = 0; i < m->params->n; i++) {
     storeParameter(m->getParam(i), str);
-    if (i < m->params->n-1) {
+    if (i < m->params->n - 1) {
       sprintf(*str, " ");
       *str += strlen(*str);
     }
@@ -883,7 +877,7 @@ void storeModule(module *m, char **str) {
   *str += strlen(*str);
   for (i = 0; i < m->attachments->n; i++) {
     storeAttachment(m->getAttachment(i), str);
-    if (i < m->attachments->n-1) {
+    if (i < m->attachments->n - 1) {
       sprintf(*str, " ");
       *str += strlen(*str);
     }
@@ -904,15 +898,13 @@ void storeCfg(configuration *cfg, char *buf) {
     str[0] = '\n';  // replace terminator w/ newline
     str++;
   }
-  str[-1] = ')';    // replace newline w/ close paren
+  str[-1] = ')';  // replace newline w/ close paren
   str[0] = '\n';
   str++;
-  
+
   for (i = 0; i < cfg->numTaskParams(); i++) {
     storeParameter(cfg->getTaskParam(i), &str);
-    str[0] = '\n';   // replace terminator w/ newline
+    str[0] = '\n';  // replace terminator w/ newline
     str++;
   }
 }
-
-

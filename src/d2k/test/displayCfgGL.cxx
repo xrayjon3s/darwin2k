@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -47,7 +47,7 @@
 #include <paramParser.h>
 #include <guiControl.h>
 #ifdef HAVE_XML
-# include "xmlmodule.h"
+#include "xmlmodule.h"
 #endif
 
 int logCount = 0;
@@ -61,7 +61,7 @@ void printStateVars(configuration *cfg) {
   for (int i = 0; i < cfg->mech->stateSize; i++) {
     logPrintf("%g\n", state[i]);
   }
-  delete [] state;
+  delete[] state;
 }
 
 int readState(configuration *cfg, const char *stateFile) {
@@ -73,10 +73,10 @@ int readState(configuration *cfg, const char *stateFile) {
     return 0;
   }
   for (int i = 0; i < cfg->mech->stateSize; i++) {
-    if (fscanf(fp, "%lf", state+i) != 1) {
+    if (fscanf(fp, "%lf", state + i) != 1) {
       logError("readState");
-      logPrintf("couldn't read state variable %d of %d\n", i, 
-		cfg->mech->stateSize);
+      logPrintf("couldn't read state variable %d of %d\n", i,
+                cfg->mech->stateSize);
       return 0;
     }
   }
@@ -85,30 +85,28 @@ int readState(configuration *cfg, const char *stateFile) {
   return 1;
 }
 
-
-
 void readCfgs(char *fname, ptrList *cfgs, componentDB *compDB) {
-  int len = strlen (fname);
+  int len = strlen(fname);
 
-  if ( len > 4 && ! strcmp(fname+len-4, ".xml") ) {
+  if (len > 4 && !strcmp(fname + len - 4, ".xml")) {
 #ifdef HAVE_XML
     configuration *cfg;
-    cfg = d2kReadXMLConfigFile (fname, compDB);
+    cfg = d2kReadXMLConfigFile(fname, compDB);
     cfgs->addPtr(cfg);
     cfg->id = idcount++;
 #else
-    printf ("No support for loading XML files\n");
-    exit (1);
+    printf("No support for loading XML files\n");
+    exit(1);
 #endif
   } else {
     configuration *cfg;
     FILE *fp = fopen(fname, "r");
-  
+
     if (!fp) {
       printf("Couldn't open configuration file %s\n", fname);
       exit(-1);
     }
-  
+
     while ((cfg = readConfigurationFile(fp, compDB))) {
       printf("read configuration:\n");
       writeCfg(cfg, stdout);
@@ -127,8 +125,7 @@ void readCfgs(char *fname, ptrList *cfgs, componentDB *compDB) {
 serialChain *getChainSelection(configuration *cfg) {
   int i;
 
-  printf("Which chain (0-%d)? ",
-	 cfg->chains->n-1);
+  printf("Which chain (0-%d)? ", cfg->chains->n - 1);
   scanf("%d", &i);
   if (i < 0 || i >= cfg->chains->n) return NULL;
   return cfg->getChain(i);
@@ -137,8 +134,7 @@ serialChain *getChainSelection(configuration *cfg) {
 joint *getJointSelection(serialChain *c) {
   int i;
 
-  printf("Which joint (0-%d)? ",
-	 c->joints->n-1);
+  printf("Which joint (0-%d)? ", c->joints->n - 1);
   scanf("%d", &i);
   if (i < 0 || i >= c->joints->n) return NULL;
   return c->getJoint(i);
@@ -259,18 +255,14 @@ int main(int argc, char *argv[]) {
   int lowDetailDisplay = 0;
   int readStateFromFile = 0;
   int useDisplay = 1;
-  int displayWorldAxes = 0, 
-    displayFreeAxes = 0, 
-    displayPartAxes = 0, 
-    displayUsedAxes = 0,
-    displayCfgAxes = synDisplay::NONE;
+  int displayWorldAxes = 0, displayFreeAxes = 0, displayPartAxes = 0,
+      displayUsedAxes = 0, displayCfgAxes = synDisplay::NONE;
   extern int lowDetailTubeNumSides;
 
-  theSynDisplay = 0; // just to force linking of libeval.a
+  theSynDisplay = 0;  // just to force linking of libeval.a
   dynamicSystem *ds = new dynamicSystem;
 
-  
-  if (argc < 2 || argc > 4) { 
+  if (argc < 2 || argc > 4) {
     printf("usage: %s <cfg file> [<componentDB file>] [<p-file>]\n", argv[0]);
     exit(i);
   }
@@ -294,16 +286,13 @@ int main(int argc, char *argv[]) {
       exit(-1);
     }
     if (ps.GET_DOUBLE(MECHpartConnectionDist)) {
-      printf("using MECHpartConnectionDist = %g\n",
-	     MECHpartConnectionDist);
+      printf("using MECHpartConnectionDist = %g\n", MECHpartConnectionDist);
     }
     if (ps.GET_DOUBLE(MECHmoduleConnectionDist)) {
-      printf("using MECHmoduleConnectionDist = %g\n",
-	     MECHmoduleConnectionDist);
+      printf("using MECHmoduleConnectionDist = %g\n", MECHmoduleConnectionDist);
     }
     if (ps.GET_DOUBLE(MECHjointConnectionDist)) {
-      printf("using MECHjointConnectionDist = %g\n",
-	     MECHjointConnectionDist);
+      printf("using MECHjointConnectionDist = %g\n", MECHjointConnectionDist);
     }
     ps.GET_INT(displayWorldAxes);
     ps.GET_INT(displayFreeAxes);
@@ -319,9 +308,9 @@ int main(int argc, char *argv[]) {
     }
     if (displayFreeAxes != 0) displayCfgAxes |= synDisplay::FREE;
     if (displayPartAxes != 0) displayCfgAxes |= synDisplay::PARTS;
-    
+
     ps.getInt("readState", readStateFromFile);
-    
+
     if (readStateFromFile) {
       ps.GET_STRING(stateFile);
       const char *temp = copyString(stateFile);
@@ -334,7 +323,7 @@ int main(int argc, char *argv[]) {
 
   printf("parsing componentDB %s\n", dbfilename);
   compDB = parseComponentFile(dbfilename);
-  if (!compDB) { 
+  if (!compDB) {
     printf("Error(s) reading componentDB file %s\n", argv[i]);
     printf("(if none of your modules use components, don't worry about it.\n");
   }
@@ -356,20 +345,19 @@ int main(int argc, char *argv[]) {
     printComponents(cfg);
     printLimits(cfg);
     logPrintf("cfg mass: %.3f\n", cfg->computeMass());
-    cfg->updatePose(quaternion(0), triple(i*4, 0, 0));
+    cfg->updatePose(quaternion(0), triple(i * 4, 0, 0));
   }
   if (useDisplay) {
-    initCfgGUI(argc, argv, 
-	       (configuration *)(cfgs.list[0]), argv[1], argv[1], synDisp);
+    initCfgGUI(argc, argv, (configuration *)(cfgs.list[0]), argv[1], argv[1],
+               synDisp);
 
 #if 1
     synDisp->mainLoop();
 #else
     while (1) {
-      synDisp->updateDisplay(); 
+      synDisp->updateDisplay();
     }
 #endif
-      
   }
 
   for (i = 0; i < cfgs.n; i++) {

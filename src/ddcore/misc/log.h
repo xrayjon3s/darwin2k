@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -56,7 +56,7 @@ extern int ddStatusFlag;
  * <li> DD_OK = 1
  * </ul>
  */
-enum ddStatusValues { DD_ERROR = 0, DD_WARNING = -1, DD_OK = 1 } ;
+enum ddStatusValues { DD_ERROR = 0, DD_WARNING = -1, DD_OK = 1 };
 
 /// specifies whether a call to _logError should cause a core dump
 void setBombOnError(int onOff);
@@ -81,7 +81,7 @@ void logPrintf(const char *fmt, ...);
 void _logError(const char *fmt, ...);
 
 /** logging function used by the logWarning() macro.  This sets
- * ddStatusFlag to DD_WARNING (if it was not already DD_ERROR), and 
+ * ddStatusFlag to DD_WARNING (if it was not already DD_ERROR), and
  * if setBombOnWarning() was last called with
  * a non-zero argument, writes to a NULL pointer to generate a core dump.
  * Users should use the logWarning() macro rather than calling this
@@ -101,15 +101,15 @@ void _logWarning(const char *fmt, ...);
  * This will generate an error message that looks like this:
  <pre>
 
- 
+
  ERROR: myClass::myFunction,
    line 203 in file /home/monkeyboy/src/badMonkey.c:
    something failed!
 
  </pre>
  */
-#define logError(func) _logError("ERROR: %s,\n  line %d in file %s:\n",\
-                            func, __LINE__, __FILE__);
+#define logError(func) \
+  _logError("ERROR: %s,\n  line %d in file %s:\n", func, __LINE__, __FILE__);
 /** Prints a message with the name of the supplied function, the
  * line in the source file, and the name of the source file.  The
  * normal idiom is something like this:
@@ -123,16 +123,17 @@ void _logWarning(const char *fmt, ...);
  * This will generate an error message that looks like this:
  <pre>
 
- 
+
  WARNING: myClass::myFunction,
    line 203 in file /home/monkeyboy/src/badMonkey.c:
    something almost failed!
 
  </pre>
  */
-#define logWarning(func) _logWarning("WARNING: %s,\n  line %d in file %s:\n", \
-				   func, __LINE__, __FILE__);
+#define logWarning(func)                                               \
+  _logWarning("WARNING: %s,\n  line %d in file %s:\n", func, __LINE__, \
+              __FILE__);
 
-void d2kDefaultLoggingOff (void);
+void d2kDefaultLoggingOff(void);
 
 #endif /* INClog_h */

@@ -2,20 +2,20 @@
 //
 // Dyno - dynamic simulation
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -41,14 +41,14 @@
 #define INCsolver_hxx
 
 #ifdef D2K_INTERNAL
-# include <dyno.h>
+#include <dyno.h>
 #else
-# include <darwin2k/dyno.h>
+#include <darwin2k/dyno.h>
 #endif
 
 /** @name dynoSolver.h
  * @memo Class definition for the dynoSolver class.
- * @doc Header file for the dynoSolver class.  
+ * @doc Header file for the dynoSolver class.
  */
 
 //@{
@@ -60,7 +60,8 @@
  * when a dynamicSystem's readParams() method is called. */
 class dynoSolver : public synObject {
   friend class dynamicSystem;
-protected: 
+
+ protected:
   dynoSolver(void);
   vector state1, state2;
   vector *newState;
@@ -79,9 +80,9 @@ protected:
 
   virtual int init(dynamicSystem *ds);
   virtual int cleanup(void);
-  virtual int updateStateSize(void); 
+  virtual int updateStateSize(void);
 
-public:
+ public:
   /// the next time dynamicSystem::checkTimers will be called
   double nextTimerUpdate;
 
@@ -90,7 +91,7 @@ public:
 
   /// indicates whether violations are currently being ignored
   int ignoreViolations;
-  
+
   /// the upper bound on time stepsizes used by the solver
   double maxDt;
 
@@ -130,7 +131,7 @@ public:
   virtual int reset(void) {
     currentTime = 0;
     nextTimerUpdate = -1;
-    lastDt = maxDt/10;
+    lastDt = maxDt / 10;
     return 1;
   }
 
@@ -145,23 +146,21 @@ public:
     fprintf(fp, "%s statistics:\n", className());
     fprintf(fp, "totalSteps:         %d\n", numTotalSteps);
     fprintf(fp, "dynamicSteps:       %d (%3.1f %%)\n", numDynamicSteps,
-	    (100.0*numDynamicSteps)/numTotalSteps);
+            (100.0 * numDynamicSteps) / numTotalSteps);
   }
 
-protected:
+ protected:
   // note: expects current state in origState, puts new state in newState
   virtual int stepForward(double &dt, int &restart, int &violated) = 0;
 
-  virtual int setState(vector &NewState, int &violated,
-		       int saveSignState);
-  int computeDerivative(vector &state, vector &deriv, double dt, 
-			int &appliedImpulse);
+  virtual int setState(vector &NewState, int &violated, int saveSignState);
+  int computeDerivative(vector &state, vector &deriv, double dt,
+                        int &appliedImpulse);
   virtual double findLegalTimeStep(double tooBigDt, int &violated);
-
 };
 
 class midpoint : public dynoSolver {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(midpoint);
   DECLARE_PARENT_CLASS(dynoSolver);
 
@@ -170,7 +169,7 @@ public:
 };
 
 class euler : public dynoSolver {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(euler);
   DECLARE_PARENT_CLASS(dynoSolver);
 
@@ -180,7 +179,7 @@ public:
 
 /// a fourth-order dynoSolver using the Runge-Kutta 4 algorithm
 class rungeKutta4 : public dynoSolver {
-public:
+ public:
   vector k1, k2, k3, k4, k1save;
 
   MAKE_COVER_FUNCTIONS(rungeKutta4);
@@ -189,7 +188,7 @@ public:
   virtual int init(dynamicSystem *ds);
   virtual int stepForward(double &dt, int &restart, int &violated);
   virtual int order(void) const { return 4; }
-  virtual int updateStateSize(void); 
+  virtual int updateStateSize(void);
 };
 
 //@}

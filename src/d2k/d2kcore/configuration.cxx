@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -53,7 +53,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <d2kLocal.h>   
+#include <d2kLocal.h>
 #include <configuration.h>
 #include <payload.h>
 #include <cfgComponent.h>
@@ -123,13 +123,14 @@ configuration::configuration(const configuration &cfg) {
     for (i = 0; i < cfg.taskParams->n; i++) {
       taskParams->addPtr(new param(*cfg.getTaskParam(i)));
     }
-  } else taskParams = NULL;
+  } else
+    taskParams = NULL;
 }
 
 configuration::~configuration(void) {
   int i;
 
-  if (label) delete [] label;
+  if (label) delete[] label;
   if (mech) {
     if (mech->ds) mech->ds->removeMechanism(mech);
     delete mech;
@@ -160,8 +161,7 @@ configuration::~configuration(void) {
     cfgComponent *c = getComponent(i);
     logWarning("configuration::~configuration");
     logPrintf("cfgComponent %d (%s, label = %s)\n was not removed\n",
-	      c ? c->className() : "(nil)", 
-	      c && c->label ? c->label : "(nil)");
+              c ? c->className() : "(nil)", c && c->label ? c->label : "(nil)");
     logPrintf("  from configuration's list by its creator.\n");
     logPrintf("  This may be a memory leak.\n");
   }
@@ -188,9 +188,11 @@ configuration::~configuration(void) {
 static int jointSortFunc(const void *ptr1, const void *ptr2) {
   const joint *jt1 = *(joint **)ptr1;
   const joint *jt2 = *(joint **)ptr2;
-  
-  if (jt1->ownerIdx < jt2->ownerIdx) return -1;
-  else if (jt1->ownerIdx > jt2->ownerIdx) return 1;
+
+  if (jt1->ownerIdx < jt2->ownerIdx)
+    return -1;
+  else if (jt1->ownerIdx > jt2->ownerIdx)
+    return 1;
   return 0;
 }
 
@@ -206,8 +208,8 @@ int configuration::instantiate(void) {
   } else if (base) {
     if (verboseLevel >= SO_ERRORS) {
       logError("configuration::instantiate");
-      logPrintf("  Configuration already has a base module: %s\n", 
-		base->className());
+      logPrintf("  Configuration already has a base module: %s\n",
+                base->className());
     }
     return 0;
   }
@@ -224,12 +226,13 @@ int configuration::instantiate(void) {
 
   if (base->isBase()) {
     baseType = getBase()->baseType;
-  } else baseType = baseModule::FIXED_BASE;
-  
+  } else
+    baseType = baseModule::FIXED_BASE;
+
   for (j = 0; j < base->as->numParts(); j++) {
     base->as->getPart(j)->owner = base;
   }
-   
+
   // merge all module assemblies into one
   for (i = 1; i < modules->n; i++) {
     module *m = getModule(i);
@@ -244,7 +247,8 @@ int configuration::instantiate(void) {
 
   mechanism::baseMotionType mechBaseType = mechanism::FIXED_BASE;
 
-  if (baseType == baseModule::FREE_BASE) mechBaseType = mechanism::FREE_BASE;
+  if (baseType == baseModule::FREE_BASE)
+    mechBaseType = mechanism::FREE_BASE;
   else if (baseType == baseModule::PLANAR_BASE) {
     mechBaseType = mechanism::PLANAR_BASE;
   }
@@ -261,7 +265,8 @@ int configuration::instantiate(void) {
   link *newRoot;
   if (baseIsMobile()) {
     newRoot = getBase()->getDesiredRootLink();
-  } else newRoot = base->as->root->l;
+  } else
+    newRoot = base->as->root->l;
 
   mech->setRoot(newRoot);
 
@@ -277,23 +282,22 @@ int configuration::instantiate(void) {
 }
 
 // convention: tool on link l is identified with serial chain that
-// has the highest index for l 
-int configuration::findLinkIndices(link *l, int &chainIndex,
-				    int &linkIndex) {
+// has the highest index for l
+int configuration::findLinkIndices(link *l, int &chainIndex, int &linkIndex) {
   int highestLinkIndex = -1;
   int goodChainIndex = -1;
-  
-  for (chainIndex = 0; chainIndex < numChains(); chainIndex++) { 
+
+  for (chainIndex = 0; chainIndex < numChains(); chainIndex++) {
     serialChain *c = getChain(chainIndex);
-    
-    for (linkIndex = c->numLinks()-1; linkIndex >= 0; linkIndex--) {
+
+    for (linkIndex = c->numLinks() - 1; linkIndex >= 0; linkIndex--) {
       link *l2 = c->getLink(linkIndex);
       if (l2 == l) {
-	if (linkIndex > highestLinkIndex) {
-	  highestLinkIndex = linkIndex;
-	  goodChainIndex = chainIndex;
-	}
-	break;
+        if (linkIndex > highestLinkIndex) {
+          highestLinkIndex = linkIndex;
+          goodChainIndex = chainIndex;
+        }
+        break;
       }
     }
   }
@@ -303,8 +307,8 @@ int configuration::findLinkIndices(link *l, int &chainIndex,
   if (linkIndex == -1 || chainIndex == -1) {
     if (l != mech->root) {
       if (verboseLevel >= SO_ERRORS) {
-	logError("configuration::findLinkIndices");
-	logPrintf("  couldn't find link or chain indices for link %p\n", l);
+        logError("configuration::findLinkIndices");
+        logPrintf("  couldn't find link or chain indices for link %p\n", l);
       }
       return 0;
     }
@@ -313,9 +317,8 @@ int configuration::findLinkIndices(link *l, int &chainIndex,
   return 1;
 }
 
-void configuration::identifySerialChains(link *child, 
-					 joint *jt,
-					 serialChain *chain) {
+void configuration::identifySerialChains(link *child, joint *jt,
+                                         serialChain *chain) {
   int i;
 
   if (!child) {
@@ -329,7 +332,7 @@ void configuration::identifySerialChains(link *child,
     chain->numDOFs += jt->dim();
     chain->joints->addPtr(jt);
     chain->links->addPtr(child);
-  } // else this is the first link of the robot; no chain yet, so do nothing 
+  }  // else this is the first link of the robot; no chain yet, so do nothing
 
   for (i = 0; i < child->children->n; i++) {
     link *c = child->getChild(i);
@@ -342,7 +345,7 @@ void configuration::identifySerialChains(link *child,
       chain2->parent = chain;
       chain2->links->addPtr(child);  // start it off
       if (chain) {
-	chain->children->addPtr(chain2);
+        chain->children->addPtr(chain2);
       }
       identifySerialChains(c, j2, chain2);
     } else {
@@ -362,7 +365,7 @@ void configuration::identifySerialChains(link *child,
 
 void configuration::addEndpoint(toolModule *tool) {
   endPointRec *newPt = new endPointRec;
-  
+
   newPt->userData = NULL;
   newPt->tool = tool;
   newPt->chainIndex = newPt->linkIndex = -1;
@@ -372,7 +375,7 @@ void configuration::addEndpoint(toolModule *tool) {
   newPt->pl = NULL;
   newPt->usePayload = 0;
   newPt->useAppliedForce = 0;
-  newPt->rowOffset = endPoints->n*6;
+  newPt->rowOffset = endPoints->n * 6;
   newPt->plConstraint = NULL;
 
   endPoints->addPtr(newPt);
@@ -384,19 +387,19 @@ int configuration::identifyTools(void) {
   for (int toolIndex = 0; toolIndex < numEndPoints(); toolIndex++) {
     endPointRec *endPt = getEndPoint(toolIndex);
     toolModule *tool = endPt->tool;
-    
+
     if (!tool->computeLinkCoords()) {
       if (verboseLevel >= SO_ERRORS) {
-	logError("configuration::identifyTools");
-	logPrintf("  tool::computeLinkCoords() failed.\n");
+        logError("configuration::identifyTools");
+        logPrintf("  tool::computeLinkCoords() failed.\n");
       }
       retval = 0;
     }
-    if (!findLinkIndices(tool->tcpPart->l, endPt->chainIndex, 
-			 endPt->linkIndex)) {
+    if (!findLinkIndices(tool->tcpPart->l, endPt->chainIndex,
+                         endPt->linkIndex)) {
       if (verboseLevel >= SO_ERRORS) {
-	logError("configuration::identifyTools");
-	logPrintf("  configuration::findLinkIndices failed.\n");
+        logError("configuration::identifyTools");
+        logPrintf("  configuration::findLinkIndices failed.\n");
       }
       retval = 0;
     }
@@ -409,7 +412,7 @@ int configuration::identifyTools(void) {
       endPt->c = NULL;
       endPt->l = mech->root;
     }
-  } 
+  }
 
   return retval;
 }
@@ -426,7 +429,7 @@ int configuration::init(dynamicSystem *ds) {
     return 0;
   }
 
-  // build the DOF-to-joint mapping 
+  // build the DOF-to-joint mapping
   for (i = 0; i < mech->rootDOFs; i++) {
     dofToJoint.addPtr(NULL);
   }
@@ -440,7 +443,7 @@ int configuration::init(dynamicSystem *ds) {
     for (j = 0; j < jt->dim(); j++) {
       dofToJoint.addPtr(jt);
       if (jt->useLimits(j)) {
-	jt->pos(j) = (jt->min(j) + jt->max(j))/2;
+        jt->pos(j) = (jt->min(j) + jt->max(j)) / 2;
       }
     }
   }
@@ -454,7 +457,7 @@ int configuration::init(dynamicSystem *ds) {
   if (dofToJoint.n != mech->numDOFs) {
     logError("configuration::init");
     logPrintf("  inconsistent DOF-to-joint mapping: mech has %d DOFs,\n",
-	      mech->numDOFs);
+              mech->numDOFs);
     logPrintf("  but dofToJoint only has %d entries.\n", dofToJoint.n);
     return 0;
   }
@@ -492,13 +495,13 @@ int configuration::init(dynamicSystem *ds) {
     logPrintf("  failed to add mechanism to dynamicSystem.\n");
     return 0;
   }
-  
+
   for (i = 0; i < modules->n; i++) {
     if (!getModule(i)->postInstantiationInit()) {
       if (verboseLevel >= SO_WARNINGS) {
-	logWarning("configuration::init");
-	logPrintf("%s::postInstantiationInit() returned 0 (module ref = %d)\n",
-		  getModule(i)->className(), getModule(i)->ref);
+        logWarning("configuration::init");
+        logPrintf("%s::postInstantiationInit() returned 0 (module ref = %d)\n",
+                  getModule(i)->className(), getModule(i)->ref);
       }
       retval = 0;
     }
@@ -515,7 +518,6 @@ int configuration::init(dynamicSystem *ds) {
     for (i = 0; i < mech->numJoints(); i++) {
       mech->getJoint(i)->pos = 0;
     }
-
   }
   mech->setPoseFromJoints();
   updateStateFromMech();
@@ -524,24 +526,24 @@ int configuration::init(dynamicSystem *ds) {
     module *m = getModule(i);
     if (m->hasDynamicConstraints()) {
       if (!m->enforceConstraints()) {
-	logError("configuration::init");
-	logPrintf("  module %d (%s)->enforceConstraints() failed\n",
-		  i, m->className());
-	retval = 0;
+        logError("configuration::init");
+        logPrintf("  module %d (%s)->enforceConstraints() failed\n", i,
+                  m->className());
+        retval = 0;
       }
       if (!m->addDynamicConstraints()) {
-	logError("configuration::init");
-	logPrintf("  module %d (%s)->addDynamicConstraints() failed\n",
-		  i, m->className());
-	retval = 0;
+        logError("configuration::init");
+        logPrintf("  module %d (%s)->addDynamicConstraints() failed\n", i,
+                  m->className());
+        retval = 0;
       }
       if (!constrainingModules) {
-	constrainingModules = new ptrList(3);
+        constrainingModules = new ptrList(3);
       }
       constrainingModules->addPtr(m);
     }
   }
-  updatePose(); 
+  updatePose();
 
   cfgLimiter *limiter = new cfgLimiter(this);
   limiter->verboseLevel = SO_WARNINGS;
@@ -551,7 +553,7 @@ int configuration::init(dynamicSystem *ds) {
     logPrintf("  failed to create & add cfgLimiter\n");
     retval = 0;
   }
- 
+
   if (addJointLimitConstraints) {
     if (!addJointConstraints(mech)) {
       logError("configuration::init");
@@ -573,11 +575,10 @@ void configuration::countDOFs(void) {
     delete getBlock(i);
   }
   blocks->clear();
-  
+
   endpointDOFs = 6;
 
-  outputDOFs = numEndPoints()*endpointDOFs;
-
+  outputDOFs = numEndPoints() * endpointDOFs;
 
   int blockIndex = 0;
   int startCol = 0;
@@ -589,7 +590,7 @@ void configuration::countDOFs(void) {
     baseBlock->c = NULL;
     baseBlock->width = getBase()->numDOF();
     baseBlock->startCol = 0;
-    
+
     blocks->addPtr(baseBlock);
     startCol += baseBlock->width;
 
@@ -600,7 +601,6 @@ void configuration::countDOFs(void) {
     cout << "\n";
     */
     blockIndex++;
-
   }
 
   for (i = 0; i < numChains(); i++) {
@@ -608,7 +608,7 @@ void configuration::countDOFs(void) {
 
     c->index = blockIndex;
     c->offset = startCol;
-	  
+
     blockRec *block = new blockRec;
     block->c = c;
     block->startCol = startCol;
@@ -648,7 +648,7 @@ int configuration::computeJacobian(void) {
 
   if (!J || !endpointsCurrent) allocateJacobian();
 
-  // loop over all points, filling in rows for each 
+  // loop over all points, filling in rows for each
   row = 0;
 
   *J = 0;
@@ -659,34 +659,34 @@ int configuration::computeJacobian(void) {
     // go up chain from tip to root
     for (c = endPt->c; c; c = c->parent) {
       if (c->joints->n < 1) continue;
-      
+
       // compute Jacobian
       if (!c->computeJacobian(*J, endPt->l, endPt->xworld, row, 1)) {
-	logError("configuration::computeJacobian");
-	logPrintf("  serialChain::computeJacobian failed\n");
-	return 0;
+        logError("configuration::computeJacobian");
+        logPrintf("  serialChain::computeJacobian failed\n");
+        return 0;
       }
     }
 
     // if base is mobile, add block for base
     if (baseIsMobile()) {
       if (mode != CHAINS_ONLY) {
-	baseModule *b = (baseModule *)base;
-	if (!b->J) b->allocateJacobian();
+        baseModule *b = (baseModule *)base;
+        if (!b->J) b->allocateJacobian();
 
-	// compute Jacobian	
-	b->computeJacobian(*b->J, endPt->l, endPt->xworld, 1);
+        // compute Jacobian
+        b->computeJacobian(*b->J, endPt->l, endPt->xworld, 1);
 
-	//cout << "base jacobian: " << *b->J << "\n\n";
+        // cout << "base jacobian: " << *b->J << "\n\n";
 
-	// put base's Jacobian into master Jacobian
-	putBlockIntoJacobian(*J, *(b->J), row, getBlock(0)->startCol);
+        // put base's Jacobian into master Jacobian
+        putBlockIntoJacobian(*J, *(b->J), row, getBlock(0)->startCol);
       } else {
-	// moving chains only, so need to zero the base's block
-	clearBlockInJacobian(*J, row, getBlock(0)->startCol,
-			     6, getBlock(0)->width);
+        // moving chains only, so need to zero the base's block
+        clearBlockInJacobian(*J, row, getBlock(0)->startCol, 6,
+                             getBlock(0)->width);
       }
-    } 
+    }
 
     // move to next row for next endpoint
     row += endpointDOFs;
@@ -695,9 +695,8 @@ int configuration::computeJacobian(void) {
   return 1;
 }
 
-int configuration::computeJacobian(matrix &Jc, serialChain *c,
-				    link *l, const triple &xlink, 
-				    int includeRotations) {
+int configuration::computeJacobian(matrix &Jc, serialChain *c, link *l,
+                                   const triple &xlink, int includeRotations) {
   if (!includeRotations) {
     logError("configuration::computeJacobian");
     logPrintf("  includeRotations = 0 is currently disabled.\n");
@@ -711,7 +710,7 @@ int configuration::computeJacobian(matrix &Jc, serialChain *c,
   // go up chain from tip to root
   for (; c; c = c->parent) {
     if (c->joints->n < 1) continue;
-      
+
     // compute Jacobian
     if (!c->computeJacobian(Jc, l, xworld, 0, includeRotations)) {
       logError("configuration::computeJacobian");
@@ -725,16 +724,15 @@ int configuration::computeJacobian(matrix &Jc, serialChain *c,
     if (mode != CHAINS_ONLY) {
       baseModule *b = (baseModule *)base;
 
-      // compute Jacobian	
+      // compute Jacobian
       if (!b->computeJacobian(Jc, l, xworld, includeRotations)) {
-	logError("configuration::computeJacobian");
-	logPrintf("  baseModule::computeJacobian failed\n");
-	return 0;
+        logError("configuration::computeJacobian");
+        logPrintf("  baseModule::computeJacobian failed\n");
+        return 0;
       }
     } else {
       // moving chains only, so need to zero the base's block
-      Jc.clearBlock(0, 0, includeRotations ? 6 : 3, 
-		    getBlock(0)->width);
+      Jc.clearBlock(0, 0, includeRotations ? 6 : 3, getBlock(0)->width);
     }
   }
 
@@ -746,11 +744,12 @@ void configuration::computeLimitGradient(vector &v) const {
 
   for (i = 0; i < numBlocks(); i++) {
     const blockRec *b = getBlock(i);
-    if (b->c) b->c->computeLimitGradient(v, b->startCol);
-    else ((baseModule *)base)->computeLimitGradient(v, b->startCol); 
+    if (b->c)
+      b->c->computeLimitGradient(v, b->startCol);
+    else
+      ((baseModule *)base)->computeLimitGradient(v, b->startCol);
   }
 }
-
 
 void configuration::getCostVector(vector &v) const {
   if (v.size() != mech->numDOFs) v.resize(mech->numDOFs);
@@ -759,11 +758,11 @@ void configuration::getCostVector(vector &v) const {
     const blockRec *b = getBlock(i);
     if (b->c) {
       for (int j = 0; j < b->width; j++) {
-	v(j + b->startCol) = b->c->cost(j);
+        v(j + b->startCol) = b->c->cost(j);
       }
     } else {
       for (int j = 0; j < b->width; j++) {
-	v(j + b->startCol) = getBase()->cost;
+        v(j + b->startCol) = getBase()->cost;
       }
     }
   }
@@ -772,16 +771,18 @@ void configuration::getCostVector(vector &v) const {
 void configuration::getMaxVelocityVector(vector &v) {
   if (v.size() != numDOFs) v.resize(numDOFs);
 
-  for (int i = 0; i < numDOFs; ) {
+  for (int i = 0; i < numDOFs;) {
     joint *jt = getJointByDOF(i);
 
     if (jt) {
       for (int j = 0; j < jt->dim(); j++, i++) {
-	v(i) = maxVel(jt, j);
+        v(i) = maxVel(jt, j);
       }
     } else {
-      if (baseIsMobile()) v(i) = getBase()->maxVel(NULL, i);
-      else v(i) = 0;
+      if (baseIsMobile())
+        v(i) = getBase()->maxVel(NULL, i);
+      else
+        v(i) = 0;
       i++;
     }
   }
@@ -825,9 +826,9 @@ double configuration::computeMass(void) const {
 double configuration::computeEnergyStability(const triple &gravity) const {
   triple r;
   triple cg, ug, edge;
-  triple sv,             // vector from stable point to vertex of spt. poly
-    sc,                  // vector from stable point to cg
-    sr;                  // radial vector from stable point to edge of poly
+  triple sv,  // vector from stable point to vertex of spt. poly
+      sc,     // vector from stable point to cg
+      sr;     // radial vector from stable point to edge of poly
   triple scr;
   double m, e, min;
   baseModule *b;
@@ -835,7 +836,7 @@ double configuration::computeEnergyStability(const triple &gravity) const {
 
   if (!baseIsMobile()) return 0;
 
-  ug = gravity/abs(gravity);
+  ug = gravity / abs(gravity);
 
   computeCG(m, cg);
 
@@ -844,16 +845,16 @@ double configuration::computeEnergyStability(const triple &gravity) const {
 
   // find edge of support polygon closest to cg, and put radial vector
   // from edge to cg in r
-  //cout << "support pts: " << endl;
+  // cout << "support pts: " << endl;
   for (i = 0; i < b->numSupportPts; i++) {
-    //cout << "  " << i << "  "<< b->supportPts[i].xworld << endl;
-    if (i == b->numSupportPts-1) {
+    // cout << "  " << i << "  "<< b->supportPts[i].xworld << endl;
+    if (i == b->numSupportPts - 1) {
       edge = b->supportPts[0].xworld - b->supportPts[i].xworld;
     } else {
-      edge = b->supportPts[i+1].xworld - b->supportPts[i].xworld;
+      edge = b->supportPts[i + 1].xworld - b->supportPts[i].xworld;
     }
     triple v = cg - b->supportPts[i].xworld;
-    //cout << "      v: " << v << endl;
+    // cout << "      v: " << v << endl;
 
     // normalize the edge vector
     edge /= abs(edge);
@@ -861,38 +862,38 @@ double configuration::computeEnergyStability(const triple &gravity) const {
     // subtract off component of v in edge's direction; this gives a vector
     // from the cg to the edge, which is normal to the edge.  Do the same
     // for sv, the vector from a known stable point to supportPt[i]
-    r = v - (v * edge)*edge;
+    r = v - (v * edge) * edge;
 
     // find component of r in the direction opposite of gravity - this is
     // the cg's height above the support polygon
-    double h = -(r*ug);
-  
+    double h = -(r * ug);
+
     // h is the height of the cg above the support polygon;
     // abs(r) is the distance fron the cg to the edge of the polygon
     // and is therefore the radius of the arc the cg travels as
-    // the machine rotates about the edge.  at the boundary between 
+    // the machine rotates about the edge.  at the boundary between
     // stability and instability, the cg will be at height r directly
-    // above the edge; thus, the energy require to unstabilize the 
+    // above the edge; thus, the energy require to unstabilize the
     // machine is equal to the energy required to move the cg from height
     // h to height r, or m*abs(g)*(abs(r)-h)
 
-    e = m*abs(gravity)*(abs(r) - h);
+    e = m * abs(gravity) * (abs(r) - h);
 
     //
     // figure out if the point is inside the support polygon.
     //
 
     // first, compute vector from vertex of polygon to a known stable point
-    sv =  b->supportPts[i].xworld - b->stablePt.xworld;
-    sc =  cg - b->stablePt.xworld;
+    sv = b->supportPts[i].xworld - b->stablePt.xworld;
+    sc = cg - b->stablePt.xworld;
 
     // remove component of sv in edge's direction, yielding a radial vector
-    sr = sv - (sv * edge)*edge;
-    scr = sc - (sc * edge)*edge;
+    sr = sv - (sv * edge) * edge;
+    scr = sc - (sc * edge) * edge;
 
     // remove components parallel to gravity
-    sr = sr - (sr * ug)*ug;
-    scr = scr - (scr * ug)*ug;
+    sr = sr - (sr * ug) * ug;
+    scr = scr - (scr * ug) * ug;
 
     // normalize sr (recording the length) and see if projection of scr
     // onto sr is greater than the length.  if so, the cg is outside the
@@ -918,10 +919,10 @@ int configuration::enforceConstraints(void) {
     module *m = getModule(i);
     if (m->hasDynamicConstraints()) {
       if (!m->enforceConstraints()) {
-	logError("configuration::init");
-	logPrintf("  module %d (%s)->enforceConstraints() failed\n",
-		  i, m->className());
-	retval = 0;
+        logError("configuration::init");
+        logPrintf("  module %d (%s)->enforceConstraints() failed\n", i,
+                  m->className());
+        retval = 0;
       }
     }
   }
@@ -961,15 +962,15 @@ void configuration::computeTorques(const triple &gravity) {
   triple baseOmega = 0;
   triple baseOmegaDot = 0;
 
-  // 
-  // clear force accumulators in chains 
+  //
+  // clear force accumulators in chains
   //
   for (i = 0; i < chains->n; i++) {
     c = getChain(i);
     c->clearForceAccumulators();
   }
-  
-  // 
+
+  //
   // do recursive computed torque method on each chain connected to base
   //
   for (i = 0; i < chains->n; i++) {
@@ -993,7 +994,7 @@ double configuration::checkInternalForces(void) {
 }
 
 int configuration::computeDeflections(double &linearDeflection,
-				      double &angularDeflection) {
+                                      double &angularDeflection) {
   int retval = 1;
   double cdist, cang;
   linearDeflection = angularDeflection = 0;
@@ -1017,12 +1018,13 @@ int operator==(const configuration &cfg1, const configuration &cfg2) {
   int i, j;
 
   if (cfg1.numPrototypes() != cfg2.numPrototypes() ||
-      cfg1.numTaskParams() != cfg2.numTaskParams()) return 0;
+      cfg1.numTaskParams() != cfg2.numTaskParams())
+    return 0;
 
   for (i = 0; i < cfg1.numPrototypes(); i++) {
     const module *m1 = cfg1.getPrototype(i);
     const module *m2 = cfg2.getPrototype(i);
-    
+
     // module comparison only checks type & params, not attachments
     if (*m1 != *m2) return 0;
     if (m1->numAttachments() != m2->numAttachments()) return 0;
@@ -1110,8 +1112,8 @@ int configuration::clearLock(void) {
   return 1;
 }
 
-int configuration::setLockFromEndpoint(endPointRec *endPt, int val, 
-				       int recurse) {
+int configuration::setLockFromEndpoint(endPointRec *endPt, int val,
+                                       int recurse) {
   if (!endPt->c) return 0;
   endPt->c->setChainLock(val, recurse);
 
@@ -1139,11 +1141,11 @@ int configuration::setPayload(int toolIndex, payload *pl) {
 int configuration::setPayload(endPointRec *pt, payload *pl) {
   int addConstraint = 0;
 
-  //logPrintf("---set payload: %p, %s\n", pt, pl? pl->label : "<none>");
+  // logPrintf("---set payload: %p, %s\n", pt, pl? pl->label : "<none>");
 
   if (pt->pl && pt->plConstraint && pl != pt->pl) {
     logPrintf("---removing constraint %p for payload %s, endpt %p\n",
-	     pt->plConstraint, pt->pl->label, pt);
+              pt->plConstraint, pt->pl->label, pt);
     mech->ds->deleteObject(pt->plConstraint);
     pt->plConstraint = NULL;
     if (pl && mech->ds->useDynamics()) addConstraint = 1;
@@ -1151,30 +1153,30 @@ int configuration::setPayload(endPointRec *pt, payload *pl) {
   if (pl) {
     pt->usePayload = 1;
     if (pl != pt->pl && mech->ds->useDynamics()) {
-      logPrintf("planning to add constraint to payload %s, pt %p\n",
-	       pl->label, pt);
+      logPrintf("planning to add constraint to payload %s, pt %p\n", pl->label,
+                pt);
       addConstraint = 1;
     }
-  }
-  else pt->usePayload = 0;
+  } else
+    pt->usePayload = 0;
   pt->pl = pl;
 
   if (addConstraint && pl->m->ds) {
     // need to create a rigid attachment
     pt->plConstraint = new rigidClosure(pt->l, pl->l, pt->tool->tcpPart, NULL);
-    logPrintf("adding constraint %p to payload %s, pt %p\n",
-	     pt->plConstraint, pl->label, pt);
+    logPrintf("adding constraint %p to payload %s, pt %p\n", pt->plConstraint,
+              pl->label, pt);
     mech->ds->addObject(pt->plConstraint);
   }
   return 1;
 }
 
-////////////////////////////////////////////////////////////////////// 
+//////////////////////////////////////////////////////////////////////
 //
 // int configuration::updatePose(void)
 //
-////////////////////////////////////////////////////////////////////// 
-int configuration::updatePose(void) { 
+//////////////////////////////////////////////////////////////////////
+int configuration::updatePose(void) {
   int i;
   int retval = 1;
 
@@ -1182,10 +1184,9 @@ int configuration::updatePose(void) {
 
   for (i = 0; i < endPoints->n; i++) {
     endPointRec *endPt = getEndPoint(i);
-    endPt->xworld = endPt->l->T(endPt->tool->xlink); 
-    endPt->qworld = endPt->l->Q*endPt->tool->qlink;
-    if (endPt->usePayload && 
-	(!mech->ds->useDynamics() || !endPt->pl->m->ds)) {
+    endPt->xworld = endPt->l->T(endPt->tool->xlink);
+    endPt->qworld = endPt->l->Q * endPt->tool->qlink;
+    if (endPt->usePayload && (!mech->ds->useDynamics() || !endPt->pl->m->ds)) {
       endPt->pl->updatePose(endPt->xworld, endPt->qworld);
     }
   }
@@ -1193,11 +1194,11 @@ int configuration::updatePose(void) {
   return retval;
 }
 
-////////////////////////////////////////////////////////////////////// 
+//////////////////////////////////////////////////////////////////////
 //
 // int configuration::updatePose(const quaternion &q, const triple &t)
 //
-////////////////////////////////////////////////////////////////////// 
+//////////////////////////////////////////////////////////////////////
 int configuration::updatePose(const quaternion &q, const triple &t) {
   int i;
   int retval = 1;
@@ -1207,18 +1208,14 @@ int configuration::updatePose(const quaternion &q, const triple &t) {
   for (i = 0; i < endPoints->n; i++) {
     endPointRec *endPt = getEndPoint(i);
     endPt->xworld = endPt->l->T(endPt->tool->xlink);
-    endPt->qworld = endPt->l->Q*endPt->tool->qlink;
-    if (endPt->usePayload && 
-	(!mech->ds->useDynamics() || !endPt->pl->m->ds)) {
+    endPt->qworld = endPt->l->Q * endPt->tool->qlink;
+    if (endPt->usePayload && (!mech->ds->useDynamics() || !endPt->pl->m->ds)) {
       endPt->pl->updatePose(endPt->xworld, endPt->qworld);
     }
   }
 
   return retval;
 }
-
-
-
 
 void configuration::computeCG(double &m, triple &cg) const {
   triple chainCG;
@@ -1228,10 +1225,9 @@ void configuration::computeCG(double &m, triple &cg) const {
   cg = triple(0, 0, 0);
   m = 0;
 
-
   for (i = 0; i < mech->numLinks(); i++) {
     l = mech->getLink(i);
-    cg += l->x*l->mass;
+    cg += l->x * l->mass;
     m += l->mass;
   }
 
@@ -1239,7 +1235,7 @@ void configuration::computeCG(double &m, triple &cg) const {
     const endPointRec *endPt = getEndPoint(i);
     if (endPt->usePayload) {
       m += endPt->pl->l->mass;
-      cg += endPt->pl->l->mass*(endPt->pl->l->x);
+      cg += endPt->pl->l->mass * (endPt->pl->l->x);
     }
   }
 
@@ -1248,41 +1244,41 @@ void configuration::computeCG(double &m, triple &cg) const {
 
 int configuration::updateStateFromMech(void) {
   int i, j;
-  
-  switch(mech->baseType) {
-  case mechanism::FIXED_BASE:
-    i = 0;
-    break;
 
-  case mechanism::PLANAR_BASE:
-    i = 3;
-    pos(0) = mech->root->x(0);
-    pos(1) = mech->root->x(1);
-    pos(2) = 2*atan2(mech->root->Q.k, mech->root->Q.r);
+  switch (mech->baseType) {
+    case mechanism::FIXED_BASE:
+      i = 0;
+      break;
 
-    vel(0) = mech->root->v(0);
-    vel(1) = mech->root->v(1);
-    vel(2) = mech->root->omega(2);
-    break;
+    case mechanism::PLANAR_BASE:
+      i = 3;
+      pos(0) = mech->root->x(0);
+      pos(1) = mech->root->x(1);
+      pos(2) = 2 * atan2(mech->root->Q.k, mech->root->Q.r);
 
-  case mechanism::FREE_BASE:
-    i = 6;
-    pos(0) = mech->root->x(0);
-    pos(1) = mech->root->x(1);
-    pos(2) = mech->root->x(2);
+      vel(0) = mech->root->v(0);
+      vel(1) = mech->root->v(1);
+      vel(2) = mech->root->omega(2);
+      break;
 
-    mech->root->r.decompose(pos(3), pos(4), pos(5));
+    case mechanism::FREE_BASE:
+      i = 6;
+      pos(0) = mech->root->x(0);
+      pos(1) = mech->root->x(1);
+      pos(2) = mech->root->x(2);
 
-    vel(0) = mech->root->v(0);
-    vel(1) = mech->root->v(1);
-    vel(2) = mech->root->v(2);
-    vel(3) = mech->root->omega(0);
-    vel(4) = mech->root->omega(1);
-    vel(5) = mech->root->omega(2);
-    break;
+      mech->root->r.decompose(pos(3), pos(4), pos(5));
+
+      vel(0) = mech->root->v(0);
+      vel(1) = mech->root->v(1);
+      vel(2) = mech->root->v(2);
+      vel(3) = mech->root->omega(0);
+      vel(4) = mech->root->omega(1);
+      vel(5) = mech->root->omega(2);
+      break;
   }
 
-  for (; i < numDOFs; ) {
+  for (; i < numDOFs;) {
     joint *jt = getJointByDOF(i);
     for (j = 0; j < jt->dim(); j++, i++) {
       pos(i) = jt->pos(j);
@@ -1293,9 +1289,8 @@ int configuration::updateStateFromMech(void) {
   for (i = 0; i < endPoints->n; i++) {
     endPointRec *endPt = getEndPoint(i);
     endPt->xworld = endPt->l->T(endPt->tool->xlink);
-    endPt->qworld = endPt->l->Q*endPt->tool->qlink;
-    if (endPt->usePayload && 
-	(!mech->ds->useDynamics() || !endPt->pl->m->ds)) {
+    endPt->qworld = endPt->l->Q * endPt->tool->qlink;
+    if (endPt->usePayload && (!mech->ds->useDynamics() || !endPt->pl->m->ds)) {
       endPt->pl->updatePose(endPt->xworld, endPt->qworld);
     }
   }
@@ -1303,49 +1298,48 @@ int configuration::updateStateFromMech(void) {
   return 1;
 }
 
-
 int configuration::updateMechFromState(void) {
   int i, j;
-  
-  switch(mech->baseType) {
-  case mechanism::FIXED_BASE:
-    i = 0;
-    break;
 
-  case mechanism::PLANAR_BASE:
-    i = 3;
-    mech->root->x(0) = pos(0);
-    mech->root->x(1) = pos(1);
-    mech->root->Q = quaternion(cos(pos(2)/2), 
-			       triple(0, 0, sin(pos(2)/2)));
+  switch (mech->baseType) {
+    case mechanism::FIXED_BASE:
+      i = 0;
+      break;
 
-    mech->root->v(0) = vel(0);
-    mech->root->v(1) = vel(1);
-    mech->root->v(2) = 0;
-    mech->root->omega(0) = 0;
-    mech->root->omega(1) = 0;
-    mech->root->omega(2) = vel(2);
-    break;
+    case mechanism::PLANAR_BASE:
+      i = 3;
+      mech->root->x(0) = pos(0);
+      mech->root->x(1) = pos(1);
+      mech->root->Q =
+          quaternion(cos(pos(2) / 2), triple(0, 0, sin(pos(2) / 2)));
 
-  case mechanism::FREE_BASE:
-    i = 6;
-    mech->root->x(0) = pos(0);
-    mech->root->x(1) = pos(1);
-    mech->root->x(2) = pos(2);
+      mech->root->v(0) = vel(0);
+      mech->root->v(1) = vel(1);
+      mech->root->v(2) = 0;
+      mech->root->omega(0) = 0;
+      mech->root->omega(1) = 0;
+      mech->root->omega(2) = vel(2);
+      break;
 
-    mech->root->r.compose(pos(3), pos(4), pos(5));
-    mech->root->Q = mech->root->r;
+    case mechanism::FREE_BASE:
+      i = 6;
+      mech->root->x(0) = pos(0);
+      mech->root->x(1) = pos(1);
+      mech->root->x(2) = pos(2);
 
-    mech->root->v(0) = vel(0);
-    mech->root->v(1) = vel(1);
-    mech->root->v(2) = vel(2);
-    mech->root->omega(0) = vel(3);
-    mech->root->omega(1) = vel(4);
-    mech->root->omega(2) = vel(5);
-    break;
+      mech->root->r.compose(pos(3), pos(4), pos(5));
+      mech->root->Q = mech->root->r;
+
+      mech->root->v(0) = vel(0);
+      mech->root->v(1) = vel(1);
+      mech->root->v(2) = vel(2);
+      mech->root->omega(0) = vel(3);
+      mech->root->omega(1) = vel(4);
+      mech->root->omega(2) = vel(5);
+      break;
   }
 
-  for (; i < numDOFs; ) {
+  for (; i < numDOFs;) {
     joint *jt = getJointByDOF(i);
     for (j = 0; j < jt->dim(); j++, i++) {
       jt->pos(j) = pos(i);
@@ -1356,7 +1350,6 @@ int configuration::updateMechFromState(void) {
   return mech->setPoseFromJoints();
 }
 
-
 int configuration::initComponents(void) {
   int i;
   int retval = 1;
@@ -1365,7 +1358,7 @@ int configuration::initComponents(void) {
     if (!getComponent(i)->init()) {
       logError("configuration::initComponents");
       logPrintf("  %s::init failed for cfgComponent %d\n",
-		getComponent(i)->className(), i);
+                getComponent(i)->className(), i);
       retval = 0;
     }
   }
@@ -1379,19 +1372,20 @@ int configuration::updateComponents(int &violated) {
   int cviolated;
 
   violated = 0;
-  
+
   for (i = 0; i < cfgComponents->n; i++) {
     cfgComponent *c = getComponent(i);
     if (c->active) retval &= c->update(cviolated);
     if (cviolated < 0) {
       violated = -1;
-    } else if (cviolated > 0) violated = 1;
+    } else if (cviolated > 0)
+      violated = 1;
   }
 
   if (!retval) {
     logError("configuration::updateComponents");
     logPrintf("  %s::update failed for cfgComponent %d\n",
-	      getComponent(i)->className(), i);
+              getComponent(i)->className(), i);
     retval = 0;
   }
 
@@ -1406,19 +1400,19 @@ int configuration::updateConstraintDynamicValues(void) {
     for (i = 0; i < constrainingModules->n; i++) {
       module *m = (module *)(constrainingModules->list[i]);
       if (!m->updateConstraintDynamicValues()) {
-	if (dynamicVerboseLevel >= SO_ERRORS) {
-	  logError("configuration::computeDynamics");
-	  logPrintf("%s->updateConstraintDynamicValues returned 0.\n",
-		    m->className());
-	  retval = 0;
-	}
+        if (dynamicVerboseLevel >= SO_ERRORS) {
+          logError("configuration::computeDynamics");
+          logPrintf("%s->updateConstraintDynamicValues returned 0.\n",
+                    m->className());
+          retval = 0;
+        }
       }
     }
   }
 
   return retval;
 }
-							
+
 //######################################################################
 //
 // cfgLimiter
@@ -1428,58 +1422,57 @@ int cfgLimiter::limitForces(void) {
   int i, j;
   int limited = 0;
 
-  for (i = 0; i < cfg->numDOFs; ) {
+  for (i = 0; i < cfg->numDOFs;) {
     joint *jt = cfg->getJointByDOF(i);
 
     if (jt) {
       for (j = 0; j < jt->dim(); j++, i++) {
-	// don't limit passive joints--sometimes other dofInfluences act
-	// on them
-	if (cfg->isPassive(jt, j)) continue;
+        // don't limit passive joints--sometimes other dofInfluences act
+        // on them
+        if (cfg->isPassive(jt, j)) continue;
 
-	int idx = jt->offset + j - jt->mech->offset;
-	double t = cfg->mech->T(idx);
-	double vel = jt->vel(j);
-	limited = 0;
-	
-	if (vel >= 0) {  // positive velocity
-	  if (t > 0) {   // accelerating
-	    double max = cfg->maxTorque(jt, j, 0);
-	    if (t > max) { 
-	      t = max; 
-	      limited = 1; 
-	    }
-	  } else {       // braking
-	    double max = -cfg->maxTorque(jt, j, 1); 
-	    if (t < max) {
-	      t = max;
-	      limited = 1;
-	    }
-	  }
-	} else {         // negative velocity
-	  if (t < 0) {   // accelerating
-	    double max = -cfg->maxTorque(jt, j, 0);
-	    if (t < max) {  // note: t and max are negative here
-	      t = max;
-	      limited = 1;
-	    }
-	  } else {       // braking
-	    double max = cfg->maxTorque(jt, j, 1);
-	    if (t > max) {  
-	      t = max;
-	      limited = 1;
-	    }
-	  }
-	}
+        int idx = jt->offset + j - jt->mech->offset;
+        double t = cfg->mech->T(idx);
+        double vel = jt->vel(j);
+        limited = 0;
 
-	//verboseLevel = SO_DEBUG;
-	if (limited) {
-	  if (verboseLevel >= SO_DEBUG) {
-	    logPrintf("limited T(%d): %g -> %g\n", idx, cfg->mech->T(idx),
-		      t);
-	  }
-	  cfg->mech->T(idx) = t;
-	}
+        if (vel >= 0) {  // positive velocity
+          if (t > 0) {   // accelerating
+            double max = cfg->maxTorque(jt, j, 0);
+            if (t > max) {
+              t = max;
+              limited = 1;
+            }
+          } else {  // braking
+            double max = -cfg->maxTorque(jt, j, 1);
+            if (t < max) {
+              t = max;
+              limited = 1;
+            }
+          }
+        } else {        // negative velocity
+          if (t < 0) {  // accelerating
+            double max = -cfg->maxTorque(jt, j, 0);
+            if (t < max) {  // note: t and max are negative here
+              t = max;
+              limited = 1;
+            }
+          } else {  // braking
+            double max = cfg->maxTorque(jt, j, 1);
+            if (t > max) {
+              t = max;
+              limited = 1;
+            }
+          }
+        }
+
+        // verboseLevel = SO_DEBUG;
+        if (limited) {
+          if (verboseLevel >= SO_DEBUG) {
+            logPrintf("limited T(%d): %g -> %g\n", idx, cfg->mech->T(idx), t);
+          }
+          cfg->mech->T(idx) = t;
+        }
       }
 
     } else {
@@ -1490,4 +1483,3 @@ int cfgLimiter::limitForces(void) {
 
   return 1;
 }
-

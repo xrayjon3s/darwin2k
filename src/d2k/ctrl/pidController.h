@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -38,9 +38,9 @@
 #define INCpidController_h
 
 #ifdef D2K_INTERNAL
-# include <controller.h>
+#include <controller.h>
 #else
-# include <darwin2k/controller.h>
+#include <darwin2k/controller.h>
 #endif
 
 /** a controller for doing joint-space PID control.  Users may also want
@@ -61,8 +61,7 @@
  * parameters.
  */
 class pidController : public controller {
-public:
-
+ public:
   /// position gain for acceleration commands
   vector akp;
 
@@ -79,7 +78,7 @@ public:
   vector kd;
 
   /// integral gain for joint torque/force commands
-  vector ki;           
+  vector ki;
 
   /// vector of position setpoints
   vector pos;
@@ -100,8 +99,7 @@ public:
 
   // inherited from controller
   virtual int init(ptrList *Cfgs);
-  virtual int computeTorqueCommand(double currentTime,
-				   int &computedAcc);
+  virtual int computeTorqueCommand(double currentTime, int &computedAcc);
   virtual int computeAccelerationCommand(double currentTime);
   virtual int madeProgress(double currentTime);
 
@@ -123,7 +121,7 @@ public:
   /// sets the gains for acceleration commands for all DOFs
   virtual int setTorqueGains(double kp);
 
-  /** sets the gains for acceleration commands for a specific DOF.  
+  /** sets the gains for acceleration commands for a specific DOF.
    * the derivative and integral gains are set to 2*sqrt(kp)
    * and kp/100, respectively
    */
@@ -135,6 +133,5 @@ public:
    */
   virtual int setTorqueGains(int i, double kp);
 };
-
 
 #endif /* INCpidController_h */

@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -58,17 +58,15 @@ pointDisplay::pointDisplay(void) {
   coords->point.setNum(100);
 }
 
-pointDisplay::~pointDisplay(void) {
-  sep->unref();
-}
+pointDisplay::~pointDisplay(void) { sep->unref(); }
 
 void pointDisplay::addPoint(triple &p) {
   int n = pointSet->numPoints.getValue();
   if (pointSet->numPoints.getValue() >= n) {
-    coords->point.setNum(2*pointSet->numPoints.getValue());
+    coords->point.setNum(2 * pointSet->numPoints.getValue());
   }
   coords->point.set1Value(n, p(0), p(1), p(2));
-  pointSet->numPoints = n+1;
+  pointSet->numPoints = n + 1;
 }
 
 pathDisplay::pathDisplay(path *P) {
@@ -87,7 +85,6 @@ pathDisplay::pathDisplay(path *P) {
   sep->addChild(style);
   sep->addChild(pointSet);
 
-
   material->diffuseColor.setValue(1.0, 0.8, 0.0);
   material->ambientColor.setValue(1.0, 0.8, 0.0);
   lineSet->startIndex = 0;
@@ -99,13 +96,11 @@ pathDisplay::pathDisplay(path *P) {
   style->pointSize = 4;
   style->lineWidth = 2;
 
-  //lineSet->vertexProperty = coords;
+  // lineSet->vertexProperty = coords;
   if (p) setPath(p);
 }
 
-pathDisplay::~pathDisplay(void) {
-  sep->unref();
-}
+pathDisplay::~pathDisplay(void) { sep->unref(); }
 
 void pathDisplay::setPath(path *P) {
   p = P;
@@ -128,10 +123,10 @@ int pathDisplay::update(int &violated) {
       lineSet->numVertices = p->np;
       pointSet->numPoints = p->np;
     }
-    
+
     for (int i = 0; i < p->np; i++) {
-      p->getPoint(i, t, q); 
-      coords->point.set1Value(i, t(0), t(1), t(2));  
+      p->getPoint(i, t, q);
+      coords->point.set1Value(i, t(0), t(1), t(2));
     }
   } else {
     coords->point.setNum(0);

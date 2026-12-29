@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -42,13 +42,12 @@
 #define INCroverController2_h
 
 #ifdef D2K_INTERNAL
-# include <jointController.h>
-# include <locomotion.h>
+#include <jointController.h>
+#include <locomotion.h>
 #else
-# include <darwin2k/jointController.h>
-# include <darwin2k/locomotion.h>
+#include <darwin2k/jointController.h>
+#include <darwin2k/locomotion.h>
 #endif
-
 
 /** generic controller for rovers with steering joints or skid steering.
  *  Note: assumes the base's X is to the right, Y is forward, and Z is up.
@@ -57,9 +56,14 @@
  */
 class roverController2 : public jointController {
  public:
-
-  enum commandMode { HOLD, TURN_IN_PLACE, CRAB, ACKERMANN,
-		     ROTATE_ABOUT_POINT, DRIVE };
+  enum commandMode {
+    HOLD,
+    TURN_IN_PLACE,
+    CRAB,
+    ACKERMANN,
+    ROTATE_ABOUT_POINT,
+    DRIVE
+  };
 
   ptrList wheels;
 
@@ -92,7 +96,6 @@ class roverController2 : public jointController {
   int cmdState;
   d2kCtrlStatus cmdStatus;
 
-
   double timeout;
   double cmdDriveDist;
   double cmdDriveVel;
@@ -103,11 +106,11 @@ class roverController2 : public jointController {
   // gains
   double steeringKp, steeringKv, steeringKi;
   double steeringKat, steeringKvt, steeringKvi;
-  double steeringThresh, steeringMaxAcc; // note: steeringThresh is position
+  double steeringThresh, steeringMaxAcc;  // note: steeringThresh is position
 
   double driveKp, driveKv, driveKi;
   double driveKat, driveKvt, driveKvi;
-  double driveThresh, driveMaxAcc;      // note: driveThresh is vel, not pos
+  double driveThresh, driveMaxAcc;  // note: driveThresh is vel, not pos
 
   //##############################
   // methods
@@ -156,7 +159,7 @@ class roverController2 : public jointController {
 };
 
 class roverSequencer : public d2kComponent {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(roverSequencer);
   DECLARE_PARENT_CLASS(d2kComponent);
 
@@ -177,7 +180,7 @@ public:
   virtual int cleanup(void);
   virtual int simInit(d2kSimulator *sim);
   virtual int update(int &violated);
-  
+
   const char *getCmd(int i) { return (const char *)cmds(i); }
   int numCmds(void) { return cmds.n; }
   d2kCtrlStatus doCommand(int which);

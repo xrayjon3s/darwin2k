@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -36,17 +36,17 @@
 #define INCpm_h
 
 #ifdef D2K_INTERNAL
-# include <globals.h>
-# include <ptrList.h>
-# include <pdb.h>
-# include <messages.h>
-# include <dynamicLibs.h>
+#include <globals.h>
+#include <ptrList.h>
+#include <pdb.h>
+#include <messages.h>
+#include <dynamicLibs.h>
 #else
-# include <darwin2k/globals.h>
-# include <darwin2k/ptrList.h>
-# include <darwin2k/pdb.h>
-# include <darwin2k/messages.h>
-# include <darwin2k/dynamicLibs.h>
+#include <darwin2k/globals.h>
+#include <darwin2k/ptrList.h>
+#include <darwin2k/pdb.h>
+#include <darwin2k/messages.h>
+#include <darwin2k/dynamicLibs.h>
 #endif
 
 #define USE_NEW_REQ_ADV 0
@@ -61,7 +61,7 @@ class geneticOp;
 class pmCmdMsg;
 
 class pmParameters {
-public:
+ public:
   int popSize;
   int initPopSize;
   int maxIndividuals;
@@ -106,9 +106,8 @@ public:
   double maxMutationP;
 };
 
-
 class freeEvaluator {
-public:
+ public:
   char moduleName[100];
   freeEvaluator *next;
 };
@@ -116,7 +115,7 @@ public:
 #define PM_PTAB_SIZE 50
 
 class pmObject {
-public:
+ public:
   int pass;
   int currentIndividual;
   int numEndPoints;
@@ -147,7 +146,7 @@ public:
 
   pmObject(void);
   ~pmObject(void);
-  
+
   void cull(void);
   void generateOffspring(void);
   void fillFromCurrentPopulation(void);
@@ -180,16 +179,15 @@ public:
   geneticOp *getOp(int i) { return (geneticOp *)(mutOps->list[i]); }
 
   int composeFilename(char fullName[], const char *relativeName,
-		      int maxLen = -1);
+                      int maxLen = -1);
 };
 
 configuration *applyMutations(configuration *cfg, ptrList *ops,
-			      int uniformProbability = 0);
-int generatePopulation(ptrList *embryos, int size, 
-		       ptrList *newCfgs, ptrList *filters,
-		       int timeout);
+                              int uniformProbability = 0);
+int generatePopulation(ptrList *embryos, int size, ptrList *newCfgs,
+                       ptrList *filters, int timeout);
 pmObject *readFiles(char *pfilename, char *overrideOutputDir,
-		    d2kDynamicLibType initTypes = INITIALIZE_PM_TYPES);
+                    d2kDynamicLibType initTypes = INITIALIZE_PM_TYPES);
 int getNextCfgId(void);
 void setCfgId(int next);
 void writeScatterPlots(pmObject *obj);
@@ -213,8 +211,8 @@ void resetTimer(void);
 //
 // display stuff
 //
-void initDisplay(int argc, char *argv[], pmObject *obj, 
-		 const char *paramFilename); 
+void initDisplay(int argc, char *argv[], pmObject *obj,
+                 const char *paramFilename);
 void checkDisplay(void);
 void clearStatusBar(void);
 void printStatusMessage(const char *fmt, ...);

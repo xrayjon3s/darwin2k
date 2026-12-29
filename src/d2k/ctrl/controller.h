@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -41,29 +41,29 @@
 #define INCcontroller_h
 
 #ifdef D2K_INTERNAL
-# include <d2kComponent.h>
-# include <dynoUser.h>
+#include <d2kComponent.h>
+#include <dynoUser.h>
 #else
-# include <darwin2k/d2kComponent.h>
-# include <darwin2k/dynoUser.h>
+#include <darwin2k/d2kComponent.h>
+#include <darwin2k/dynoUser.h>
 #endif
 
 /**
  * controller - abstract base class for robot controllers.
  * Controllers can generate either acceleration or torque commands depending
  * on whether the dynamicSystem is using kinematic or dynamic simulation,
- * respectively.  Controllers use a dynoTimer to ensure that 
+ * respectively.  Controllers use a dynoTimer to ensure that
  * computeTorqueCommand (or computeAcclerationCommand) get called at
  * regular intervals by the dynamicSystem; the interval is determined by
  * maxDt.  When dynamic simulation is used, a dofInfluce adds the torque
  * command Tcmd to the mechanism's joint torque vector.  Note that
- * Tcmd will be added at *every* simulation time step, while 
+ * Tcmd will be added at *every* simulation time step, while
  * commands will be computed only every maxDt() seconds.  Controllers
- * can change their scheduling rate by returning different values from	
+ * can change their scheduling rate by returning different values from
  * maxDt(); the new value will be used after computeAccelerationCommand()
  * or computeTorqueCommand().  Note that very small values for maxDt()
- * (say, < 0.005 seconds) may slow the simulation since the numeric 
- * integrator will be forced to take steps < maxDt() in length.  
+ * (say, < 0.005 seconds) may slow the simulation since the numeric
+ * integrator will be forced to take steps < maxDt() in length.
  * <p>
  * <u>File variables and defaults</u>
  * <ul>
@@ -73,14 +73,14 @@
  * </ul>
  */
 class controller : public d2kComponent {
-protected:
+ protected:
   /// protected constructor
   controller(void);
 
   /// maximum time between command calculations
   double _maxDt;
 
-public:
+ public:
   /// the acceleration command vector for the robot's DOFs.
   vector accCmd;
 
@@ -91,7 +91,7 @@ public:
   mechanism *mech;
 
   /**
-   * a dynoTimer used to call computeAccelerationCommand or 
+   * a dynoTimer used to call computeAccelerationCommand or
    * computeTorqueCommand at regular intervals, determined by maxDt()
    */
   dynoTimer *timer;
@@ -101,7 +101,7 @@ public:
 
   /** if non-zero, indicates that the controller's dynoTimer should be
    * activated after each simulation time step.  maxDt() still provides
-   * an upper bound on the time between calls. */ 
+   * an upper bound on the time between calls. */
   int alwaysUpdate;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(controller);
@@ -113,7 +113,7 @@ public:
   /// returns the maximum allowable time between commands
   virtual double maxDt(void) { return _maxDt; }
 
-  /// inherited from d2kComponent  
+  /// inherited from d2kComponent
   //@{
 
   virtual int init(ptrList *Cfgs);
@@ -127,11 +127,10 @@ public:
   /**
    * computes a torque command. The current simulation time is supplied
    * in currentTime.  If the controller has also computed the acceleration
-   * caused by the torque command and has stored it in accCmd, 
+   * caused by the torque command and has stored it in accCmd,
    * computeAcc should be set to 1 by the method.
    */
-  virtual int computeTorqueCommand(double currentTime,
-				   int &computedAcc) = 0;
+  virtual int computeTorqueCommand(double currentTime, int &computedAcc) = 0;
 
   /**
    * computes an acceleration command; the current simulation time is supplied
@@ -139,7 +138,7 @@ public:
    */
   virtual int computeAccelerationCommand(double currentTime) = 0;
 
-  /** 
+  /**
    * returns 1 if the mechanism was able to "make progress" towards
    * whatever its goal was.  used by the d2kSimulator to determine whether
    * the simulation should be terminated
@@ -149,7 +148,7 @@ public:
   /**
    * resets any internal controller state for a new simulation of the
    * same configuration.  For example, reset() might set the error integral
-   * of a PID controller to 0.  Derived classes should typically call 
+   * of a PID controller to 0.  Derived classes should typically call
    * their parent class's reset() method: for instance, controller::reset
    * sets Tcmd and accCmd to 0, which is probably desirable for derived
    * classes as well.
@@ -167,8 +166,4 @@ public:
   //@}
 };
 
-
 #endif /* INCcontroller_h */
-
-
-

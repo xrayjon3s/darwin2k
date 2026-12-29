@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -57,14 +57,13 @@
 #define INCslices_h
 
 #ifdef D2K_INTERNAL
-# include <matrix.h>
-# include <ptrList.h>
+#include <matrix.h>
+#include <ptrList.h>
 #else
-# include <darwin2k/matrix.h>
-# include <darwin2k/ptrList.h>
+#include <darwin2k/matrix.h>
+#include <darwin2k/ptrList.h>
 #endif
 
-
 class matrixSlice {
  protected:
   matrixSlice(matrix *M, int C0 = 0) {
@@ -88,19 +87,15 @@ class matrixSlice {
   matrixSlice *next;
   matrixSlice *prev;
   static int maxSlices;
-  
-  inline void operator delete(void *obj);
+
+  void operator delete(void *obj);
 
   static ptrHash freeHash;
   static matrixSlice *newMatrixSlice(int n, int c0 = 0);
   static matrixSlice *newMatrixSlice(matrix *m, int c0 = 0);
   static void deleteFreeList(void);
-
-  inline friend matrixSlice* newMatrixSlice(int n, int c0 = 0);
-  inline friend matrixSlice* newMatrixSlice(matrix *m, int c0 = 0);
 };
 
-
 // invariants: list is sorted; blocks are non-overlapping
 //
 class sparseColMatrix {
@@ -131,19 +126,29 @@ class sparseColMatrix {
 
 void mmult(sparseColMatrix &result, matrix &m, sparseColMatrix &sm);
 void mmultAccum(sparseColMatrix &result, matrix &m, sparseColMatrix &other,
-		int skipMissing = 0);
+                int skipMissing = 0);
 void mvMult(vector &result, const sparseColMatrix &sm, const vector &v);
 inline void mAccumC6(matrix &result, matrix &m);
-inline void mmultAccumC6(matrix &result, matrix &m1, matrix &m2); 
+inline void mmultAccumC6(matrix &result, matrix &m1, matrix &m2);
 
-#define PRINT_SMATRIX(m) {logPrintf("%s: \n", #m); m.print(); logPrintf("\n");}
-#define LPRINT_SMATRIX(m) {logPrintf("%s: \n", #m); m.print(9); logPrintf("\n");}
+#define PRINT_SMATRIX(m)     \
+  {                          \
+    logPrintf("%s: \n", #m); \
+    m.print();               \
+    logPrintf("\n");         \
+  }
+#define LPRINT_SMATRIX(m)    \
+  {                          \
+    logPrintf("%s: \n", #m); \
+    m.print(9);              \
+    logPrintf("\n");         \
+  }
 
-inline matrixSlice* newMatrixSlice(int n, int c0) {
+inline matrixSlice *newMatrixSlice(int n, int c0 = 0) {
   return matrixSlice::newMatrixSlice(n, c0);
 }
 
-inline matrixSlice* newMatrixSlice(matrix *m, int c0) {
+inline matrixSlice *newMatrixSlice(matrix *m, int c0 = 0) {
   return matrixSlice::newMatrixSlice(m, c0);
 }
 

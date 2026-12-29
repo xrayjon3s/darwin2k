@@ -2,7 +2,7 @@
 /*
                 An implementation of top-down splaying
                     D. Sleator <sleator@cs.cmu.edu>
-    	                     March 1992
+                             March 1992
 
   "Splay trees", or "self-adjusting search trees" are a simple and
   efficient data structure for storing an ordered set.  The data
@@ -41,11 +41,9 @@
   [5] "Data Structures, Algorithms, and Performance", Derick Wood,
        Addison-Wesley, 1993, pp 367-375.
 */
-
 
 #define D2K_INTERNAL
 #include <globals.h>
-
 
 #include <splayTree.h>
 
@@ -53,7 +51,6 @@ splayTree::splayTree(void) {
   root = NULL;
   size = 0;
 }
-
 
 splayTree::splayTree(float val, searchNode *I) {
   root = new itemNode(val, I);
@@ -73,13 +70,12 @@ void splayTree::deleteSubtree(itemNode *root) {
   delete root;
 }
 
-// Simple top down splay, not requiring i to be in the tree t.  
-// What it does is described above.                             
-
+// Simple top down splay, not requiring i to be in the tree t.
+// What it does is described above.
 
 void splayTree::splay(float val) {
   itemNode N(val);
-  register itemNode *l, *r, *y, *t;
+  itemNode *l, *r, *y, *t;
 
   t = root;
 
@@ -94,32 +90,32 @@ void splayTree::splay(float val) {
     if (val < t->val) {
       if (t->left == NULL) break;
       if (val < t->left->val) {
-	y = t->left;                           /* rotate right */
-	t->left = y->right;
-	y->right = t;
-	t = y;
-	if (t->left == NULL) break;
+        y = t->left; /* rotate right */
+        t->left = y->right;
+        y->right = t;
+        t = y;
+        if (t->left == NULL) break;
       }
-      r->left = t;                               /* link right */
+      r->left = t; /* link right */
       r = t;
       t = t->left;
     } else if (val > t->val) {
       if (t->right == NULL) break;
       if (val > t->right->val) {
-	y = t->right;                          /* rotate left */
-	t->right = y->left;
-	y->left = t;
-	t = y;
-	if (t->right == NULL) break;
+        y = t->right; /* rotate left */
+        t->right = y->left;
+        y->left = t;
+        t = y;
+        if (t->right == NULL) break;
       }
-      l->right = t;                              /* link left */
+      l->right = t; /* link left */
       l = t;
       t = t->right;
     } else {
       break;
     }
   }
-  l->right = t->left;                                /* assemble */
+  l->right = t->left; /* assemble */
   r->left = t->right;
   t->left = N.right;
   t->right = N.left;
@@ -127,9 +123,8 @@ void splayTree::splay(float val) {
   root = t;
 }
 
-
 searchNode *splayTree::popMin(void) {
-  register itemNode *n = root;
+  itemNode *n = root;
   searchNode *retval = NULL;
 
   while (n && n->left) n = n->left;
@@ -146,7 +141,7 @@ searchNode *splayTree::popMin(void) {
 /* Return a pointer to the resulting splayTree.                 */
 
 void splayTree::insertItem(float val, searchNode *I) {
-  register itemNode *newNode;
+  itemNode *newNode;
 
   if (root == NULL) {
     root = new itemNode(val);
@@ -170,7 +165,7 @@ void splayTree::insertItem(float val, searchNode *I) {
     root->right = NULL;
     size++;
     root = newNode;
-  } else { 
+  } else {
     // Just fall through and return the pointer to the new item
   }
   root->insertItem(I);
@@ -181,35 +176,33 @@ void splayTree::insertItem(float val, searchNode *I) {
 /* Return a pointer to the resulting splayTree.              */
 
 void splayTree::deleteItem(float val, searchNode *I) {
-  register itemNode *x, *oldRoot;
+  itemNode *x, *oldRoot;
 
   if (root == NULL) return;
-  
+
   splay(val);
-  if (val == root->val) {       
+  if (val == root->val) {
     if (root->deleteItem(I) == 0) {
       // Need to remove node
       if (root->left == NULL) {
-	x = root;
-	root = root->right;
-	delete x;
+        x = root;
+        root = root->right;
+        delete x;
       } else {
-//	x = splay(i, root->left->val);
-//	x->right = root->right;
-	oldRoot = root;
-	x = root->right;
-	root = root->left;
-	splay(val);
-	root->right = x;
-	delete oldRoot;
+        //	x = splay(i, root->left->val);
+        //	x->right = root->right;
+        oldRoot = root;
+        x = root->right;
+        root = root->left;
+        splay(val);
+        root->right = x;
+        delete oldRoot;
       }
       size--;
     }
   }
   return;
 }
-
-
 
 itemNode::itemNode(float Val, searchNode *I) {
   maxItems = 2;
@@ -225,7 +218,6 @@ itemNode::itemNode(float Val, searchNode *I) {
   left = right = NULL;
 }
 
-
 itemNode::itemNode(float Val, int NumItems, searchNode *I) {
   if (NumItems > 0) {
     numItems = maxItems = NumItems;
@@ -237,24 +229,23 @@ itemNode::itemNode(float Val, int NumItems, searchNode *I) {
   val = Val;
   if (maxItems > 0) {
     i = new searchNode *[maxItems];
-    
+
     if (I) {
       for (int j = 0; j < numItems; j++) {
-	i[j] = I+j;
+        i[j] = I + j;
       }
     }
-  } else i = NULL;
+  } else
+    i = NULL;
   left = right = NULL;
 }
 
-
 itemNode::~itemNode(void) {
-  if (i) delete [] i;
+  if (i) delete[] i;
 }
 
-
 void itemNode::insertItem(searchNode *I) {
-  register int j;
+  int j;
 
   if (numItems >= maxItems) {
     maxItems *= 2;
@@ -262,20 +253,19 @@ void itemNode::insertItem(searchNode *I) {
     for (j = 0; j < numItems; j++) {
       newitemList[j] = i[j];
     }
-    if (i) delete [] i;
+    if (i) delete[] i;
     i = newitemList;
   }
   i[numItems] = I;
   numItems++;
 }
 
-
 int itemNode::deleteItem(searchNode *I) {
-  register int j;
+  int j;
 
   for (j = 0; j < numItems; j++) {
     if (I == i[j]) {
-      i[j] = i[numItems-1];
+      i[j] = i[numItems - 1];
       numItems--;
       break;
     }
@@ -283,13 +273,11 @@ int itemNode::deleteItem(searchNode *I) {
   return numItems;
 }
 
-
 int itemNode::isPresent(searchNode *I) {
-  register int j;
+  int j;
 
   for (j = 0; j < numItems; j++) {
     if (I == i[j]) return 1;
   }
   return 0;
 }
-

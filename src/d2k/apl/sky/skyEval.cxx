@@ -7,7 +7,7 @@
 #include <path.h>
 #include <skyEval.h>
 #include <skyComponents.h>
-#include <skyModules.h> 
+#include <skyModules.h>
 #include <synDB.h>
 #include <path.h>
 #include <dynoSolver.h>
@@ -19,7 +19,6 @@
 
 DEFINE_CLASS_ID(skyEvaluator);
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // skyEvaluator stuff
@@ -30,12 +29,11 @@ skyEvaluator::skyEvaluator(void) {
   computeLinkPath = 0;
 }
 
-skyEvaluator::~skyEvaluator(void) {
-}
+skyEvaluator::~skyEvaluator(void) {}
 
 int skyEvaluator::readParams(const char *filename) {
   int retval = 1;
-  
+
   if (!pathEvaluator::readParams(filename)) {
     printf("pathEvaluator::readParams(%s) failed.\n", filename);
     return 0;
@@ -69,9 +67,8 @@ int skyEvaluator::readParams(const char *filename) {
   retval &= theSimParser.GET_DOUBLE(grabApproach);
   retval &= theSimParser.GET_DOUBLE(grabAngle);
 
-
   firstGraspPoint = 0;
-  
+
   theSimParser.popContext();
 
   return retval;
@@ -79,7 +76,6 @@ int skyEvaluator::readParams(const char *filename) {
 
 // called at the end of initializeComponents()
 int skyEvaluator::postComponentCreationHook(void) {
-
   truss = getComponentByType(this, trussSection, 1);
   payload = getComponentByType(this, trussPayload, 1);
   ffc = getComponentByType(this, ffController, 1);
@@ -174,18 +170,16 @@ int skyEvaluator::init(ptrList *Cfgs) {
     return 0;
   }
 
-  truss->setConnectorPosition(0, 0, 0, 0/*.3*/);
+  truss->setConnectorPosition(0, 0, 0, 0 /*.3*/);
   payload->setConnectorPosition(0, 0);
 
   return retval;
 }
 
 void skyEvaluator::initializeCfgAndTrussPoses(void) {
-
   cfg->setPayload(firstGraspPoint, truss);
   truss->alignConnectorToPose(cfg->getEndPoint(firstGraspPoint)->xworld,
-			      cfg->getEndPoint(firstGraspPoint)->qworld,
-			      0);
+                              cfg->getEndPoint(firstGraspPoint)->qworld, 0);
   tmatrix origPose;
   tmatrix rootToWorld;
   tmatrix bodyToWorld;
@@ -198,13 +192,13 @@ void skyEvaluator::initializeCfgAndTrussPoses(void) {
 
   worldToBody = bodyToWorld;
   worldToBody.invert();
-  rootToWorld2 = origPose*worldToBody*rootToWorld;
+  rootToWorld2 = origPose * worldToBody * rootToWorld;
 
   quaternion newQ;
   triple newX;
   decomposeTmatrix(newQ, newX, rootToWorld2);
 
-  cfg->updatePose(newQ, newX - newQ*cfg->mech->root->com*(~newQ));
+  cfg->updatePose(newQ, newX - newQ * cfg->mech->root->com * (~newQ));
   PRINT_TRIPLE(trussInitialX);
   PRINT_TRIPLE(truss->l->x);
   PRINT_QUATERNION(trussInitialQ);
@@ -215,17 +209,15 @@ void skyEvaluator::initializeCfgAndTrussPoses(void) {
 }
 
 // called after evaluateConfiguration to free memory allocated in init()
-int skyEvaluator::cleanup(void) {
-  return pathEvaluator::cleanup();
-}
+int skyEvaluator::cleanup(void) { return pathEvaluator::cleanup(); }
 
 // setVariables is called after init(cfgs)
 int skyEvaluator::setVariables(const ptrList *taskParams) {
   int retval = pathEvaluator::setVariables(taskParams);
-  
+
   for (int i = 0; i < taskParams->n; i++) {
-    const taskParamRecord *taskParam = 
-      (const taskParamRecord *)(taskParams->list[i]);
+    const taskParamRecord *taskParam =
+        (const taskParamRecord *)(taskParams->list[i]);
     const param *p = taskParam->p;
     const char *varname = taskParam->varName;
 
@@ -263,7 +255,7 @@ int skyEvaluator::setVariables(const ptrList *taskParams) {
   return retval;
 }
 
-void skyEvaluator::convertToRootCoords(triple &p, quaternion &q) { 
+void skyEvaluator::convertToRootCoords(triple &p, quaternion &q) {
   tmatrix tool1ToBase;
   tmatrix tool2ToBase;
   tmatrix bodyToTool1;
@@ -280,18 +272,18 @@ void skyEvaluator::convertToRootCoords(triple &p, quaternion &q) {
   // compose linkToBody
   composeTmatrix(linkToBody, quaternion(0), -truss->l->com);
   // compose bodyToTool
-  composeTmatrix(bodyToTool1, truss->qrel, 
-		 truss->qrel*truss->xrel*(~truss->qrel));
+  composeTmatrix(bodyToTool1, truss->qrel,
+                 truss->qrel * truss->xrel * (~truss->qrel));
 
   // compose targetToTool
-  targetToTool1 = bodyToTool1*linkToBody*targetToLink;
+  targetToTool1 = bodyToTool1 * linkToBody * targetToLink;
   tool1ToTarget = tmatrix::inverse(targetToTool1);
 
   // we want targetToBase = tool2ToBase
   // tool1ToBase * bodyToTool1 * linkToBody * targetToLink = tool2ToBase
   // tool1ToBase = tool2ToBase*(bodyToTool1 * linkToBody * ~targetToLink)
   //             = tool2ToBase*tool1ToTarget
-  tool1ToBase = tool2ToBase*tool1ToTarget;
+  tool1ToBase = tool2ToBase * tool1ToTarget;
 
   decomposeTmatrix(q, p, tool1ToBase);
 
@@ -355,33 +347,29 @@ void skyEvaluator::updatePhase(int newPhase) {
     fixedPt = toolEndPt;
     movingPt = baseEndPt;
   }
-}				    
+}
 
-int skyEvaluator::initializeTrussPath(relativePath *p,
-					 trussPath *tp,
-					 int newPhase) {
-  int more = tp->computeNextTarget(fixedPt, movingPt, truss, p, stride, 
-				   newPhase, tol, angleTol, vTol, viaTol);
+int skyEvaluator::initializeTrussPath(relativePath *p, trussPath *tp,
+                                      int newPhase) {
+  int more = tp->computeNextTarget(fixedPt, movingPt, truss, p, stride,
+                                   newPhase, tol, angleTol, vTol, viaTol);
 
   initializePath(p, newPhase);
 
   return more;
 }
 
-int skyEvaluator::initializeTransitionPath(relativePath *p,
-					   int newPhase,	
-					   double idx,
-					   double l,
-					   double twist, double roll) {
+int skyEvaluator::initializeTransitionPath(relativePath *p, int newPhase,
+                                           double idx, double l, double twist,
+                                           double roll) {
   tmatrix frame;
   p->np = 3;
 
   // first point - lift up from current grasp
-  p->orientation[0] = (~truss->l->Q)*movingPt->qworld;
-  p->waypt[0] = 
-    truss->l->Tinv(movingPt->xworld + 
-		   movingPt->qworld*
-		   triple(0, 0, approachDist)*(~movingPt->qworld));
+  p->orientation[0] = (~truss->l->Q) * movingPt->qworld;
+  p->waypt[0] = truss->l->Tinv(movingPt->xworld +
+                               movingPt->qworld * triple(0, 0, approachDist) *
+                                   (~movingPt->qworld));
 
   // last point - at goal position
   truss->computeFramePosition(frame, idx, l, twist, roll);
@@ -389,8 +377,8 @@ int skyEvaluator::initializeTransitionPath(relativePath *p,
 
   // middle point - above goal position
   p->orientation[1] = p->orientation[2];
-  p->waypt[1] = p->waypt[2] + 
-    p->orientation[2]*triple(0, 0, approachDist)*(~p->orientation[2]);
+  p->waypt[1] = p->waypt[2] + p->orientation[2] * triple(0, 0, approachDist) *
+                                  (~p->orientation[2]);
 
   for (int i = 0; i < 3; i++) {
     p->stopAtPoint[i] = 1;
@@ -407,8 +395,8 @@ int skyEvaluator::initializeTransitionPath(relativePath *p,
   return 1;
 }
 
-int skyEvaluator::followPath(relativePath *p, int dynamicsActive, 
-				int useMetrics) {
+int skyEvaluator::followPath(relativePath *p, int dynamicsActive,
+                             int useMetrics) {
   int failed = 0;
   triple trussStartPos = truss->l->x;
   clock_t start = clock();
@@ -424,15 +412,17 @@ int skyEvaluator::followPath(relativePath *p, int dynamicsActive,
 
   if (kinSolver == dynSolver) dynamicsActive = 1;
 
-  if (dynamicsActive) solver = dynSolver;
-  else solver = kinSolver;
+  if (dynamicsActive)
+    solver = dynSolver;
+  else
+    solver = kinSolver;
 
   if (verboseLevel >= SO_DEBUG) {
     printf("dynamicsActive: %d useDynamics = %d\n", dynamicsActive,
-	   solver->useDynamics);
+           solver->useDynamics);
     fflush(stdout);
   }
-  
+
   dm = getMetricByName(linkDeflectionMetric);
   cm = getMetricByName(collisionMetric);
   if (cm && cm->active) checkCollisions = 1;
@@ -451,18 +441,18 @@ int skyEvaluator::followPath(relativePath *p, int dynamicsActive,
     if (cm && cm->active) cm->evaluate(this);
     if (dm && dm->active) {
       if (!cfg->computeDeflections()) {
-	logError("skyEvaluator::followPath");
-	logPrintf("  cfg->computeDeflections() failed.\n");
+        logError("skyEvaluator::followPath");
+        logPrintf("  cfg->computeDeflections() failed.\n");
       }
     }
     if (useMetrics) applyMetrics(&metrics, this, 0, 1);
     if (verboseLevel >= SO_DEBUG) {
       if (firstTime) {
-	cfg->computeCG(mass, origCG);
-	firstTime = 0;
+        cfg->computeCG(mass, origCG);
+        firstTime = 0;
       } else {
-	cfg->computeCG(mass, cg);
-	printf("%g\n", abs(cg-origCG));
+        cfg->computeCG(mass, cg);
+        printf("%g\n", abs(cg - origCG));
       }
     }
 
@@ -472,25 +462,25 @@ int skyEvaluator::followPath(relativePath *p, int dynamicsActive,
     if (dynamicsActive && abs(truss->l->x - trussStartPos) > 0.5) {
       failed = 1;
       if (verboseLevel >= SO_WARNINGS) {
-	printf("too much truss motion from instability.\n");
+        printf("too much truss motion from instability.\n");
       }
       break;
     }
   } while (!failed && !p->reachedEnd &&
-	   (solver->currentTime - lastProgressTime < 1.0) &&
-	   solver->currentTime < simTimeout && !checkTimeout() && 
-	   solver->currentTime-startTime < pathTimeout &&
-	   ctrl->singularCount < 30);
- 
+           (solver->currentTime - lastProgressTime < 1.0) &&
+           solver->currentTime < simTimeout && !checkTimeout() &&
+           solver->currentTime - startTime < pathTimeout &&
+           ctrl->singularCount < 30);
+
   if (!p->reachedEnd) {
     if (verboseLevel >= SO_INFO) {
       printf("Couldn't complete path.\n");
       printf("  failed: %d\n", failed);
       printf("  madeProgress: %d\n", solver->madeProgress);
-      printf("  currentTime: %g  timeout: %g\n", 
-	     solver->currentTime, simTimeout);
-      printf("  pathTime: %g  pathTimeout: %g\n", 
-	     solver->currentTime-startTime, pathTimeout);
+      printf("  currentTime: %g  timeout: %g\n", solver->currentTime,
+             simTimeout);
+      printf("  pathTime: %g  pathTimeout: %g\n",
+             solver->currentTime - startTime, pathTimeout);
       printf("  singularCount: %d\n", ctrl->singularCount);
       printf("  checkTimeout(): %d\n", checkTimeout());
     }
@@ -499,7 +489,7 @@ int skyEvaluator::followPath(relativePath *p, int dynamicsActive,
 
   if (verboseLevel >= SO_INFO) {
     clock_t end = clock();
-    printf("path time: %.3f seconds\n", (end-start)/(float)CLOCKS_PER_SEC);
+    printf("path time: %.3f seconds\n", (end - start) / (float)CLOCKS_PER_SEC);
   }
 
   applyMetrics(&metrics, this, 1, 0);
@@ -516,12 +506,12 @@ int skyEvaluator::walkAlongTruss(trussPath *tp, int doInitialMove) {
   double completion, oldcompletion;
   taskCompletionMetric *tpm = getMetricByName(taskCompletionMetric);
 
-  fixedPt = NULL; 
+  fixedPt = NULL;
   movingPt = NULL;
   //
   // first, see which endpoint is attached to the truss
   //
-  for (i = 0; i < (cfg->numEndPoints()-1); i++) {
+  for (i = 0; i < (cfg->numEndPoints() - 1); i++) {
     endPointRec *pt = cfg->getEndPoint(i);
     if (pt->usePayload == 1 && pt->pl == truss) {
       fixedPt = pt;
@@ -563,8 +553,7 @@ int skyEvaluator::walkAlongTruss(trussPath *tp, int doInitialMove) {
   do {
     if (verboseLevel >= SO_INFO) {
       printf("\n-------------------------\n");
-      printf("phase: %s [%d]\n", phase ? "moving tool" : "moving base", 
-	     phase);
+      printf("phase: %s [%d]\n", phase ? "moving tool" : "moving base", phase);
     }
     more = initializeTrussPath(p, tp, phase);
 
@@ -578,22 +567,22 @@ int skyEvaluator::walkAlongTruss(trussPath *tp, int doInitialMove) {
       p->currentPt = p->targetPt = 2;
       p->reachedStart = 1;
       if (doInitialMove) {
-	stride = tempStride;
+        stride = tempStride;
       }
     }
-    success = followPath(p, !(firstTime && doInitialMove), 
-			 !(firstTime && doInitialMove));
-    if (success) updatePhase(1-phase);
+    success = followPath(p, !(firstTime && doInitialMove),
+                         !(firstTime && doInitialMove));
+    if (success) updatePhase(1 - phase);
     if (0 && firstTime && doInitialMove) {  // don't want this
       // need to reset simulation time
       currentTime = 0;
       dynSolver->reset();
       if (kinSolver != dynSolver) {
-	if (verboseLevel >= SO_INFO) {
-	  printf("resetting truss pose.\n");
-	  fflush(stdout);
-	}
-	initializeCfgAndTrussPoses();
+        if (verboseLevel >= SO_INFO) {
+          printf("resetting truss pose.\n");
+          fflush(stdout);
+        }
+        initializeCfgAndTrussPoses();
       }
       firstTime = 0;
     }
@@ -605,9 +594,9 @@ int skyEvaluator::walkAlongTruss(trussPath *tp, int doInitialMove) {
       tpm->completed += (0.8 / num_strides) * walkingWeight;
     }
 
-    //    printf("a movingPt to xworld = %e\n",(abs(movingPt->xworld - p->waypt[3])));
-    //    printf("a fixedPt to xworld = %e\n",(abs(fixedPt->xworld - p->waypt[3])));
-
+    //    printf("a movingPt to xworld = %e\n",(abs(movingPt->xworld -
+    //    p->waypt[3]))); printf("a fixedPt to xworld =
+    //    %e\n",(abs(fixedPt->xworld - p->waypt[3])));
 
   } while (more && success);
 
@@ -616,68 +605,68 @@ int skyEvaluator::walkAlongTruss(trussPath *tp, int doInitialMove) {
   } else {
     triple dir = truss->l->T(tp->goal) - truss->l->T(tp->start);
     dir /= abs(dir);
-    completion = ((fixedPt->xworld - truss->l->T(tp->start))*dir)/tp->len;
+    completion = ((fixedPt->xworld - truss->l->T(tp->start)) * dir) / tp->len;
     if (completion > 1.0) {
       if (verboseLevel >= SO_INFO) {
-	printf("Bogus completion: %g\n", completion);
-	PRINT_TRIPLE(fixedPt->xworld);
-	PRINT_TRIPLE(dir);
-	PRINT_TRIPLE(truss->l->T(tp->goal));
-	PRINT_TRIPLE(truss->l->T(tp->start));
+        printf("Bogus completion: %g\n", completion);
+        PRINT_TRIPLE(fixedPt->xworld);
+        PRINT_TRIPLE(dir);
+        PRINT_TRIPLE(truss->l->T(tp->goal));
+        PRINT_TRIPLE(truss->l->T(tp->start));
       }
       completion = 0;
     }
   }
 
-
   // encouragement to move in general
   if (!success && tpm) {
     /*    triple dir = truss->l->T(tp->goal) - truss->l->T(tp->start);
-	  dir /= abs(dir);
-	  completion = ((movingPt->xworld - truss->l->T(tp->start))*dir)/tp->len;
-	  tpm->completed += completion * .2 * walkingWeight; */
-    //if (tpm) printf("completion 1 %e %e\n",completion, tpm->completed);
+          dir /= abs(dir);
+          completion = ((movingPt->xworld -
+       truss->l->T(tp->start))*dir)/tp->len;
+          tpm->completed += completion * .2 * walkingWeight; */
+    // if (tpm) printf("completion 1 %e %e\n",completion, tpm->completed);
 
     /*    if (phase == trussPath::MOVING_END) {
-	  completion = 1.0 - (abs(movingPt->xworld - p->waypt[3]) /
-	  abs(fixedPt->xworld - p->waypt[3]));			  
-	  printf("moving end, completion = %e\n",completion);
-	  }
-	  else {
-	  completion = 1.0 - (abs(movingPt->xworld - p->waypt[3]) /
-	  abs(fixedPt->xworld - p->waypt[3]));			  
-	  printf("moving base, completion = %e\n",completion);
-	  }*/
-    //    printf("movingPt to xworld = %e\n",(abs(movingPt->xworld - p->waypt[3])));
-    //    printf("fixedPt to xworld = %e\n",(abs(fixedPt->xworld - p->waypt[3])));
+          completion = 1.0 - (abs(movingPt->xworld - p->waypt[3]) /
+          abs(fixedPt->xworld - p->waypt[3]));
+          printf("moving end, completion = %e\n",completion);
+          }
+          else {
+          completion = 1.0 - (abs(movingPt->xworld - p->waypt[3]) /
+          abs(fixedPt->xworld - p->waypt[3]));
+          printf("moving base, completion = %e\n",completion);
+          }*/
+    //    printf("movingPt to xworld = %e\n",(abs(movingPt->xworld -
+    //    p->waypt[3]))); printf("fixedPt to xworld = %e\n",(abs(fixedPt->xworld
+    //    - p->waypt[3])));
 
     double num_strides = tp->len / stride;
 
     completion = p->completion();
 
-    printf("completion = %e\n",completion);
+    printf("completion = %e\n", completion);
     tpm->completed += completion * (0.7 / num_strides) * walkingWeight;
   }
 
   if (verboseLevel >= SO_INFO) {
-    printf("walkAlongTruss: completion = %.3f  (success = %d)\n",
-	   completion, success);
+    printf("walkAlongTruss: completion = %.3f  (success = %d)\n", completion,
+           success);
     fflush(stdout);
   }
   return (success && p_payload->reachedEnd);
 }
-
 
 // reach out to grab payload
 int skyEvaluator::grabPayload(void) {
   int success = 1;
   int i;
 
-  printf("grabangle = %e\n",grabAngle);
+  printf("grabangle = %e\n", grabAngle);
 
   int checkCollisions = 0;
 
-  fixedPt = cfg->getEndPoint(0); 
+  fixedPt = cfg->getEndPoint(0);
   movingPt = cfg->getEndPoint(1);
   payloadPt = cfg->getEndPoint(2);
 
@@ -694,7 +683,6 @@ int skyEvaluator::grabPayload(void) {
   tmatrix frame;
   p->np = 2;
 
-
   //  printf("distance %f, angle %f\n",grabApproach, grabAngle);
 
   // last point - at goal position
@@ -703,13 +691,13 @@ int skyEvaluator::grabPayload(void) {
 
   // middle point - above goal position
   p->orientation[0] = p->orientation[1];
-  p->waypt[0] = p->waypt[1] +
-    triple(-grabApproach * sin(grabAngle), 0, grabApproach * cos(grabAngle));
+  p->waypt[0] = p->waypt[1] + triple(-grabApproach * sin(grabAngle), 0,
+                                     grabApproach * cos(grabAngle));
 
-
-    //p->orientation[1]*
-    /*triple(-grabApproach * cos(grabAngle + M_PI/2), 0, grabApproach * sin(grabAngle + M_PI/2))**/
-    //    (~p->orientation[1]);
+  // p->orientation[1]*
+  /*triple(-grabApproach * cos(grabAngle + M_PI/2), 0, grabApproach *
+   * sin(grabAngle + M_PI/2))**/
+  //    (~p->orientation[1]);
 
   for (i = 0; i < 2; i++) {
     p->stopAtPoint[i] = 1;
@@ -722,7 +710,7 @@ int skyEvaluator::grabPayload(void) {
     }
   }
 
-  //p->reset();
+  // p->reset();
 
   p->l = payload->l;
   p->computeLinkPath = 0;
@@ -732,37 +720,35 @@ int skyEvaluator::grabPayload(void) {
   cfg->setToolPath(payloadPt, p);
   truss->computeToolCoords(fixedPt->xworld, fixedPt->qworld);
   cfg->setPayload(fixedPt, truss);
-  //cfg->setToolPath(payloadPt, NULL);
+  // cfg->setToolPath(payloadPt, NULL);
 
-  //success = followPath(p, 1, 1);
+  // success = followPath(p, 1, 1);
 
   payload->computeToolCoords(payloadPt->xworld, payloadPt->qworld);
   cfg->setPayload(payloadPt, payload);
 
   cfg->setToolPath(payloadPt, NULL);
 
-  //return success;
+  // return success;
   return 1;
 }
-
 
 // Initialize path to pull payload along truss
 void skyEvaluator::pullPayloadPath(int segnum) {
   int i;
   int dragAngle;
 
-  fixedPt = NULL; 
+  fixedPt = NULL;
   movingPt = NULL;
 
   if (segnum == 0) dragAngle = dragAngle0;
   if (segnum == 1) dragAngle = dragAngle1;
   if (segnum == 2) dragAngle = dragAngle2;
 
-
   //
   // first, see which endpoint is attached to the truss
   //
-  for (i = 0; i < (cfg->numEndPoints()-1); i++) {
+  for (i = 0; i < (cfg->numEndPoints() - 1); i++) {
     endPointRec *pt = cfg->getEndPoint(i);
     if (pt->usePayload == 1 && pt->pl == truss) {
       fixedPt = pt;
@@ -781,17 +767,15 @@ void skyEvaluator::pullPayloadPath(int segnum) {
   truss->computeFramePosition(frame, segnum, approachDist, 0, dragAngle);
   decomposeTmatrix(p_payload->orientation[0], p_payload->waypt[0], frame);
 
-  p_payload->waypt[0] += 
-    p_payload->orientation[0]*
-    triple(0, 0, dragDist)*
-    (~p_payload->orientation[0]);
+  p_payload->waypt[0] += p_payload->orientation[0] * triple(0, 0, dragDist) *
+                         (~p_payload->orientation[0]);
 
   // Second point, above opposite end of truss
   truss->computeFramePosition(frame, segnum, -1 * approachDist, 0, dragAngle);
   decomposeTmatrix(p_payload->orientation[1], p_payload->waypt[1], frame);
 
-  p_payload->waypt[1] += 
-    p_payload->orientation[1]*triple(0, 0, dragDist)*(~p_payload->orientation[1]);
+  p_payload->waypt[1] += p_payload->orientation[1] * triple(0, 0, dragDist) *
+                         (~p_payload->orientation[1]);
 
   for (i = 0; i < 2; i++) {
     p_payload->stopAtPoint[i] = 1;
@@ -810,13 +794,10 @@ void skyEvaluator::pullPayloadPath(int segnum) {
   p_payload->pl = payload;
 
   cfg->setToolPath(payloadPt, p_payload);
-  //cfg->setToolPath(payloadPt, NULL);
+  // cfg->setToolPath(payloadPt, NULL);
   truss->computeToolCoords(fixedPt->xworld, fixedPt->qworld);
   cfg->setPayload(fixedPt, truss);
-
 }
-
-
 
 // evaluates the configuration set by init()
 int skyEvaluator::evaluateConfiguration(void) {
@@ -831,18 +812,16 @@ int skyEvaluator::evaluateConfiguration(void) {
 
   printf("finished initializecfgandtrussposes\n");
 
-
   resetTimer();
 
   resetMetrics(&metrics);
 
   initDisplay();
-  updateDisplay(); 
-
+  updateDisplay();
 
   ffc->singularCount = 0;
   ffc->lastTime = -1;
-    
+
   cfg->setChainCost(1.0);
   cfg->setBaseCost(1.0);
   cfg->useLimits = 0;
@@ -862,112 +841,103 @@ int skyEvaluator::evaluateConfiguration(void) {
   // Reach out to grab the payload (test manipulation ability)
   printf("attempting to grab payload\n");
   success = grabPayload();
-  
+
   if (success) tpm->completed = graspWeight;
 
   // walk along truss segment 0
   curseg = 0;
   success = 1;
 
-
   if (success) {
     printf("walking along truss\n");
     // initialize payload path
     pullPayloadPath(curseg);
-    
+
     trussSegment *seg = truss->getSegment(curseg);
-    trussPath *tp = new trussPath(seg->p1, seg->p2, seg->q,
-				  hOffset, vOffset, approachDist,
-				  approachAngle, transitionDist);
+    trussPath *tp = new trussPath(seg->p1, seg->p2, seg->q, hOffset, vOffset,
+                                  approachDist, approachAngle, transitionDist);
     tp->verboseLevel = verboseLevel;
-    
 
     success = walkAlongTruss(tp, 0);
 
     delete tp;
 
     if (success) tpm->completed = graspWeight + walkingWeight + pullWeight;
-
   }
 
   // move to second truss
   curseg = 1;
-  
+
   if (success) {
-    
     printf("attempting move to second truss\n");
-    initializeTransitionPath(p, phase, curseg,
-			     1.0, 0, 0);
+    initializeTransitionPath(p, phase, curseg, 1.0, 0, 0);
     printf("figured out a path\n");
     success = followPath(p);
 
-    updatePhase(1-phase);
+    updatePhase(1 - phase);
 
-    if (success) tpm->completed = graspWeight + walkingWeight + 
-		   pullWeight + transitionWeight;
-
+    if (success)
+      tpm->completed =
+          graspWeight + walkingWeight + pullWeight + transitionWeight;
   }
-  
+
   // walk along second truss
   if (success) {
-    
     // initialize payload path
     pullPayloadPath(curseg);
 
     trussSegment *seg = truss->getSegment(curseg);
-    
-    trussPath *tp = new trussPath(p->waypt[2], seg->p2, seg->q,
-				  hOffset, vOffset, approachDist,
-				  approachAngle, transitionDist);
-    
+
+    trussPath *tp =
+        new trussPath(p->waypt[2], seg->p2, seg->q, hOffset, vOffset,
+                      approachDist, approachAngle, transitionDist);
+
     tp->verboseLevel = verboseLevel;
-    
+
     success = walkAlongTruss(tp, 0);
 
     delete tp;
 
-    if (success) tpm->completed = graspWeight + 2*walkingWeight + 
-		   2*pullWeight + transitionWeight;
-
+    if (success)
+      tpm->completed =
+          graspWeight + 2 * walkingWeight + 2 * pullWeight + transitionWeight;
   }
-  
+
   // move to third truss
   curseg = 2;
   if (success) {
-    
     printf("attempting move to third truss\n");
-    initializeTransitionPath(p, phase, curseg,
-			     1.0, 0, 0);
+    initializeTransitionPath(p, phase, curseg, 1.0, 0, 0);
     printf("figured out a path\n");
     success = followPath(p);
 
-    updatePhase(1-phase);
+    updatePhase(1 - phase);
 
-    if (success) tpm->completed = graspWeight + 2*walkingWeight + 
-		   2*pullWeight + 2*transitionWeight;
-
+    if (success)
+      tpm->completed = graspWeight + 2 * walkingWeight + 2 * pullWeight +
+                       2 * transitionWeight;
   }
 
   // walk along third truss
   if (success) {
-    
     // initialize payload path
     pullPayloadPath(curseg);
 
     trussSegment *seg = truss->getSegment(curseg);
-    
-    trussPath *tp = new trussPath(p->waypt[2], seg->p2, seg->q,
-				  hOffset, vOffset, approachDist,
-				  approachAngle, transitionDist);
-    
+
+    trussPath *tp =
+        new trussPath(p->waypt[2], seg->p2, seg->q, hOffset, vOffset,
+                      approachDist, approachAngle, transitionDist);
+
     tp->verboseLevel = verboseLevel;
-    
+
     success = walkAlongTruss(tp, 0);
 
     delete tp;
 
-    if (success) tpm->completed = graspWeight + 3*walkingWeight + 
-		   3*pullWeight + 2*transitionWeight;
+    if (success)
+      tpm->completed = graspWeight + 3 * walkingWeight + 3 * pullWeight +
+                       2 * transitionWeight;
   }
 
   if (!success) {
@@ -977,11 +947,11 @@ int skyEvaluator::evaluateConfiguration(void) {
 
   cleanupDisplay();
 
-  printf("completed: %e\n",tpm->completed);
+  printf("completed: %e\n", tpm->completed);
 
   return success;
 }
-  
+
 int initializeUserEvalDB(void) {
   printf("Adding sky eval types.\n");
   fflush(stdout);
@@ -998,4 +968,4 @@ int initializeUserEvalDB(void) {
   ADD_DB_TYPE(evaluator, skyEvaluator, NULL);
   ADD_DB_TYPE(module, skyHub, NULL);
   return 1;
-} 
+}

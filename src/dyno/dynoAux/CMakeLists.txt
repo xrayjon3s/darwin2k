@@ -1,0 +1,9 @@
+d2k_add_library(dynoAux
+  SOURCES
+    dynoAux.cxx
+    geometry.cxx
+  HEADERS
+    dynoAux.h
+    dynoGeometry.h
+  DEPENDS
+    dyno)

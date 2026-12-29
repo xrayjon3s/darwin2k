@@ -2,7 +2,7 @@
 //
 // DEMO - An evaluation module for Darwin2K
 // Copyright (C) 2002 xrayjones@users.sourceforge.net
-// 
+//
 // PUT LICENSE HERE
 //////////////////////////////////////////////////////////////////////
 
@@ -14,6 +14,5 @@
 #include <dynoUser.h>
 #include <dynoAux.h>
 #include <darwin2k.h>
-
 
 #endif /* INCdemolocal_h */

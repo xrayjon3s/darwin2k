@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -40,14 +40,7 @@
 
 extern int isNan(volatile double x);
 
-const char *modeNames[] = {
-  "min",
-  "max",
-  "average",
-  "RMS",
-  "integral"
-};
-
+const char *modeNames[] = {"min", "max", "average", "RMS", "integral"};
 
 const char *metricModeName(stateDependentMetric::statMode m) {
   return modeNames[m];
@@ -63,21 +56,21 @@ DEFINE_CLASS_ID(stateDependentMetric);
 //   for each metric in the ptrList, the metric is applied to cfg.
 //
 //////////////////////////////////////////////////////////////////////
-void applyMetrics(ptrList *metrics, evaluator *ev,
-		  int applyStatic, int applySD) {
+void applyMetrics(ptrList *metrics, evaluator *ev, int applyStatic,
+                  int applySD) {
   metric *m;
-  
+
   for (int i = 0; i < metrics->n; i++) {
     m = (metric *)(metrics->list[i]);
-    if (m->isActive() &&
-	((m->isStateDependent() && applySD) || 
-	 !m->isStateDependent() && applyStatic)) m->evaluate(ev);
+    if (m->isActive() && ((m->isStateDependent() && applySD) ||
+                          !m->isStateDependent() && applyStatic))
+      m->evaluate(ev);
   }
 }
 
 void resetMetrics(ptrList *metrics) {
   metric *m;
-  
+
   for (int i = 0; i < metrics->n; i++) {
     m = (metric *)(metrics->list[i]);
     m->reset();
@@ -95,19 +88,16 @@ void resetMetrics(ptrList *metrics) {
 //////////////////////////////////////////////////////////////////////
 void applySDMetrics(ptrList *metrics, evaluator *ev) {
   stateDependentMetric *m;
-  
+
   for (int i = 0; i < metrics->n; i++) {
     m = (stateDependentMetric *)(metrics->list[i]);
     if (m->active && !m->paused) m->evaluate(ev);
   }
 }
 
-
-
-
 //////////////////////////////////////////////////////////////////////
 //
-// void metric::print(FILE *fp) - prints metric name & value to a 
+// void metric::print(FILE *fp) - prints metric name & value to a
 //   file in human-readable format
 //
 //////////////////////////////////////////////////////////////////////
@@ -122,17 +112,23 @@ double metric::getStdVal(void) {
   if (isNan(v)) {
     logWarning("metric::getStdVal");
     logPrintf("  NaN detected in metric %s\n", className());
-    if (biggerIsBetter()) v = lowLimit;
-    else v = highLimit;
+    if (biggerIsBetter())
+      v = lowLimit;
+    else
+      v = highLimit;
   }
 
-  if (v >= highLimit) v = highLimit;
-  else if (v <= lowLimit) v = lowLimit;
+  if (v >= highLimit)
+    v = highLimit;
+  else if (v <= lowLimit)
+    v = lowLimit;
 
-  if (biggerIsBetter()) retval = highLimit - v;
-  else retval = v - lowLimit;
+  if (biggerIsBetter())
+    retval = highLimit - v;
+  else
+    retval = v - lowLimit;
 
-  return retval*scale;
+  return retval * scale;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -159,30 +155,34 @@ stateDependentMetric::stateDependentMetric(void) {
 //
 //////////////////////////////////////////////////////////////////////
 stateDependentMetric::~stateDependentMetric(void) {
-  delete [] val;
-  delete [] time;
+  delete[] val;
+  delete[] time;
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // void stateDependentMetric::pause(double pauseVal)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 void stateDependentMetric::pause(double pauseVal) {
   paused = 1;
-  if (len > 0) addVal(pauseVal, time[len-1]);
-  else addVal(pauseVal, 0);
+  if (len > 0)
+    addVal(pauseVal, time[len - 1]);
+  else
+    addVal(pauseVal, 0);
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // void stateDependentMetric::resume(double currentTime)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 void stateDependentMetric::resume(double currentTime) {
   paused = 0;
-  if (len > 0) addVal(currentTime, val[len-1]);
-  else addVal(currentTime, 0);
+  if (len > 0)
+    addVal(currentTime, val[len - 1]);
+  else
+    addVal(currentTime, 0);
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -197,10 +197,10 @@ void stateDependentMetric::addVal(double v, double t) {
     maxlen *= 2;
     double *newVal = new double[maxlen];
     double *newTime = new double[maxlen];
-    bcopy(val, newVal, len*sizeof(double));
-    bcopy(time, newTime, len*sizeof(double));
-    delete [] val;
-    delete [] time;
+    bcopy(val, newVal, len * sizeof(double));
+    bcopy(time, newTime, len * sizeof(double));
+    delete[] val;
+    delete[] time;
     val = newVal;
     time = newTime;
   }
@@ -208,8 +208,10 @@ void stateDependentMetric::addVal(double v, double t) {
   if (isNan(v)) {
     logWarning("stateDependentMetric::addVal");
     logPrintf("NaN detected in metric %s [val]\n", className());
-    if (biggerIsBetter()) v = lowLimit;
-    else v = highLimit;
+    if (biggerIsBetter())
+      v = lowLimit;
+    else
+      v = highLimit;
   }
 
   if (isNan(t)) {
@@ -221,7 +223,7 @@ void stateDependentMetric::addVal(double v, double t) {
   val[len] = v;
   time[len] = t;
 
-  elapsed = t-time[0];
+  elapsed = t - time[0];
   len++;
 }
 
@@ -252,10 +254,10 @@ void stateDependentMetric::computeStats(void) {
   elapsed = 0;
   integral = 0;
 
-  for (i = 0; i < len-1; i++) {
-    double dt = time[i+1] - time[i];
+  for (i = 0; i < len - 1; i++) {
+    double dt = time[i + 1] - time[i];
     if (dt > 0) {
-      integral += dt*(val[i+1]+val[i])/2.0;
+      integral += dt * (val[i + 1] + val[i]) / 2.0;
       elapsed += dt;
     }
     if (val[i] < min) min = val[i];
@@ -265,29 +267,29 @@ void stateDependentMetric::computeStats(void) {
   if (val[i] < min) min = val[i];
   if (val[i] > max) max = val[i];
 
-  
-  if (len <= 1 || elapsed < 1e-6) avg = val[0];
-  else avg = integral/elapsed;
+  if (len <= 1 || elapsed < 1e-6)
+    avg = val[0];
+  else
+    avg = integral / elapsed;
 
   rms = 0;
-  for (i = 0; i < len-1; i++) {
-    double temp = (val[i]+val[i+1])/2.0;
+  for (i = 0; i < len - 1; i++) {
+    double temp = (val[i] + val[i + 1]) / 2.0;
 
-    if (time[i+1] > time[i]) rms += temp*temp*(time[i+1]-time[i]);
+    if (time[i + 1] > time[i]) rms += temp * temp * (time[i + 1] - time[i]);
   }
 
   if (elapsed > 1e-3) {
-    rms = sqrt(rms/elapsed); 
+    rms = sqrt(rms / elapsed);
   } else {
     rms = 0;
   }
-
 }
 
 //////////////////////////////////////////////////////////////////////
 //
 // stateDependentMetric::getVal(void) - based on the current statistic
-//   mode, computes a statistic from val[] and time[].  
+//   mode, computes a statistic from val[] and time[].
 //
 //////////////////////////////////////////////////////////////////////
 double stateDependentMetric::getVal(void) {
@@ -299,42 +301,41 @@ double stateDependentMetric::getVal(void) {
   if (!statsCurrent) computeStats();
 
   if (useWorst) {
-    switch(mode) {
-    case MIN:
-    case MAX:
-    case AVG:
-      if (biggerIsBetter()) return lowLimit;
-      return highLimit;
+    switch (mode) {
+      case MIN:
+      case MAX:
+      case AVG:
+        if (biggerIsBetter()) return lowLimit;
+        return highLimit;
 
-    case INTEGRAL:
-      if (biggerIsBetter()) return lowLimit;
-      return highLimit;
+      case INTEGRAL:
+        if (biggerIsBetter()) return lowLimit;
+        return highLimit;
 
-    case RMS:
-      if (biggerIsBetter()) return lowLimit;
-      return highLimit;
+      case RMS:
+        if (biggerIsBetter()) return lowLimit;
+        return highLimit;
     }
   }
 
-  switch(mode) {
-  case MIN:
-    v = min;
-    break;
-  case MAX:
-    v = max;
-    break;
-  case AVG:
-    v = avg;
-    break;
-  case INTEGRAL:
-    v = integral;
-    break;
-  case RMS:
-    v = rms;
-    break;
+  switch (mode) {
+    case MIN:
+      v = min;
+      break;
+    case MAX:
+      v = max;
+      break;
+    case AVG:
+      v = avg;
+      break;
+    case INTEGRAL:
+      v = integral;
+      break;
+    case RMS:
+      v = rms;
+      break;
   }
   return v;
-
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -347,32 +348,40 @@ double stateDependentMetric::getStdVal(void) {
   double retval;
   double v = getVal();
 
-  switch(mode) {
-  case MIN:
-  case MAX:
-  case AVG:
-    if (v >= highLimit) v = highLimit;
-    else if (v <= lowLimit) v = lowLimit;
+  switch (mode) {
+    case MIN:
+    case MAX:
+    case AVG:
+      if (v >= highLimit)
+        v = highLimit;
+      else if (v <= lowLimit)
+        v = lowLimit;
 
-    if (biggerIsBetter()) retval = highLimit-v;
-    else retval = v - lowLimit;
-    break;
+      if (biggerIsBetter())
+        retval = highLimit - v;
+      else
+        retval = v - lowLimit;
+      break;
 
-  case INTEGRAL:
-    if (v >= highLimit) v = highLimit;
-    if (v <= lowLimit) v = lowLimit;
+    case INTEGRAL:
+      if (v >= highLimit) v = highLimit;
+      if (v <= lowLimit) v = lowLimit;
 
-    if (biggerIsBetter()) retval = highLimit - v;
-    else retval = v - lowLimit;
-    break;
+      if (biggerIsBetter())
+        retval = highLimit - v;
+      else
+        retval = v - lowLimit;
+      break;
 
-  case RMS:
-    // always lower-bounded by zero
-    if (biggerIsBetter()) retval = (highLimit-lowLimit)/2.0 - v;
-    else retval = v;
+    case RMS:
+      // always lower-bounded by zero
+      if (biggerIsBetter())
+        retval = (highLimit - lowLimit) / 2.0 - v;
+      else
+        retval = v;
   }
 
-  return retval*scale;
+  return retval * scale;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -382,13 +391,12 @@ double stateDependentMetric::getStdVal(void) {
 //
 //////////////////////////////////////////////////////////////////////
 void stateDependentMetric::print(FILE *fp) {
-  fprintf(fp, "%s\n", className()); 
+  fprintf(fp, "%s\n", className());
   if (!statsCurrent) computeStats();
-  
+
   fprintf(fp, "  min:      %f\n", min);
   fprintf(fp, "  max:      %f\n", max);
   fprintf(fp, "  avg:      %f\n", avg);
   fprintf(fp, "  rms:      %f\n", rms);
   fprintf(fp, "  integral: %f\n", integral);
 }
-

@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -45,7 +45,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #define D2K_INTERNAL
-#include <globals.h>  
+#include <globals.h>
 #include <dyno.h>
 #include <darwin2k.h>
 #include <metrics.h>
@@ -80,9 +80,7 @@ DEFINE_CLASS_ID(structuralSafetyMetric);
 //   just gets current time
 //
 //////////////////////////////////////////////////////////////////////
-void timeMetric::evaluate(evaluator *ev) {
-  elapsed = ev->ds->currentTime();
-}
+void timeMetric::evaluate(evaluator *ev) { elapsed = ev->ds->currentTime(); }
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -90,9 +88,7 @@ void timeMetric::evaluate(evaluator *ev) {
 //   just gets current time
 //
 //////////////////////////////////////////////////////////////////////
-void massMetric::evaluate(evaluator *ev) {
-  mass = ev->cfg->computeMass();
-}
+void massMetric::evaluate(evaluator *ev) { mass = ev->cfg->computeMass(); }
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -107,7 +103,7 @@ void pathCompletionMetric::evaluate(evaluator *ev) {
 
   for (i = 0; i < ev->cfg->numEndPoints(); i++) {
     if (!ev->cfg->getEndPoint(i)->userData ||
-	!IS_OF_TYPE(ev->cfg->getEndPoint(i)->userData, genericPath, 1)) {
+        !IS_OF_TYPE(ev->cfg->getEndPoint(i)->userData, genericPath, 1)) {
       continue;
     }
     genericPath *p = (genericPath *)(ev->cfg->getEndPoint(i)->userData);
@@ -117,15 +113,15 @@ void pathCompletionMetric::evaluate(evaluator *ev) {
 
       found = 0;
       for (j = 0; j < paths->n; j++) {
-	if (paths->list[j] == p) {
-	  found = 1;
-	  break;
-	}
+        if (paths->list[j] == p) {
+          found = 1;
+          break;
+        }
       }
       if (!found) paths->addPtr(p);
     }
   }
-  
+
   if (paths->n > 0) {
     for (i = 0; i < paths->n; i++) {
       genericPath *p = (genericPath *)(paths->list[i]);
@@ -135,9 +131,7 @@ void pathCompletionMetric::evaluate(evaluator *ev) {
   }
 }
 
-double pathCompletionMetric::getVal(void) {
-  return completion;
-}
+double pathCompletionMetric::getVal(void) { return completion; }
 
 double pathCompletionMetric::getStdVal(void) {
   double v = getVal();
@@ -149,12 +143,14 @@ double pathCompletionMetric::getStdVal(void) {
     v = lowLimit;
   }
 
-  if (v >= highLimit) v = highLimit;
-  else if (v <= lowLimit) v = lowLimit;
+  if (v >= highLimit)
+    v = highLimit;
+  else if (v <= lowLimit)
+    v = lowLimit;
 
   retval = highLimit - v;
 
-  return retval*retval*scale;
+  return retval * retval * scale;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -172,9 +168,9 @@ void peakTorqueMetric::evaluate(evaluator *ev) {
     joint *jt = ev->cfg->getJoint(i);
 
     for (j = 0; j < jt->dim(); j++) {
-      int braking = (jt->torque(j)*jt->vel(j) < 0 ? 1 : 0);
+      int braking = (jt->torque(j) * jt->vel(j) < 0 ? 1 : 0);
       if (fabs(jt->torque(j)) > ev->cfg->maxTorque(jt, j, braking)) {
-	maxTorque = fabs(jt->torque(j));
+        maxTorque = fabs(jt->torque(j));
       }
     }
   }
@@ -195,7 +191,7 @@ void peakVelocityMetric::evaluate(evaluator *ev) {
 
   for (i = 0; i < ev->cfg->mech->numJoints(); i++) {
     joint *jt = ev->cfg->mech->getJoint(i);
-    
+
     for (j = 0; j < jt->dim(); j++) {
       double vel = fabs(jt->vel(j));
       if (vel > maxVel) maxVel = vel;
@@ -207,7 +203,7 @@ void peakVelocityMetric::evaluate(evaluator *ev) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// powerMetric::evaluate() 
+// powerMetric::evaluate()
 //
 //////////////////////////////////////////////////////////////////////
 void powerMetric::evaluate(evaluator *ev) {
@@ -227,9 +223,9 @@ void powerMetric::evaluate(evaluator *ev) {
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // void specificPowerMetric::reset(void)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 void specificPowerMetric::reset(void) {
   cfg = NULL;
@@ -239,7 +235,7 @@ void specificPowerMetric::reset(void) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// specificPowerMetric::evaluate() 
+// specificPowerMetric::evaluate()
 //
 //////////////////////////////////////////////////////////////////////
 void specificPowerMetric::evaluate(evaluator *ev) {
@@ -258,30 +254,28 @@ void specificPowerMetric::evaluate(evaluator *ev) {
     for (j = 0; j < jt->dim(); j++) {
       /*
       logPrintf("joint %d, dim %d:  t = %.1f v = %.1f power = %.1f (%.1f)\n",
-		i, j, jt->torque(j), jt->vel(j),
-		jt->torque(j)*jt->vel(j), cfg->power(jt, j));
+                i, j, jt->torque(j), jt->vel(j),
+                jt->torque(j)*jt->vel(j), cfg->power(jt, j));
       */
       power += cfg->power(jt, j);
     }
   }
 
-  double powerPerMass = power/mass;
+  double powerPerMass = power / mass;
 
-  //logPrintf("--> %.1fW / %.1fkg = %.1f\n", power, mass, powerPerMass);
+  // logPrintf("--> %.1fW / %.1fkg = %.1f\n", power, mass, powerPerMass);
 
   addVal(powerPerMass, ev->ds->currentTime());
 }
 
 //////////////////////////////////////////////////////////////////////
 //
-// stabilityMetric::evaluate() 
+// stabilityMetric::evaluate()
 //
 //////////////////////////////////////////////////////////////////////
 void stabilityMetric::evaluate(evaluator *ev) {
-  addVal(ev->cfg->computeEnergyStability(ev->gravity), 
-	 ev->ds->currentTime());
+  addVal(ev->cfg->computeEnergyStability(ev->gravity), ev->ds->currentTime());
 }
-
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -296,8 +290,8 @@ void rotationErrorMetric::evaluate(evaluator *ev) {
   error = numPaths = 0;
   for (i = 0; i < ev->cfg->numEndPoints(); i++) {
     endPointRec *endPt = ev->cfg->getEndPoint(i);
-    if (!endPt->userData ||
-	!IS_OF_TYPE(endPt->userData, genericPath, 1)) continue;
+    if (!endPt->userData || !IS_OF_TYPE(endPt->userData, genericPath, 1))
+      continue;
     genericPath *p = (genericPath *)(endPt->userData);
 
     if (p) {
@@ -305,10 +299,10 @@ void rotationErrorMetric::evaluate(evaluator *ev) {
 
       found = 0;
       for (j = 0; j < paths->n; j++) {
-	if (paths->list[j] == p) {
-	  found = 1;
-	  break;
-	}
+        if (paths->list[j] == p) {
+          found = 1;
+          break;
+        }
       }
       if (!found) paths->addPtr(p);
       error += abs(p->computeOrientationError(endPt->qworld));
@@ -317,7 +311,7 @@ void rotationErrorMetric::evaluate(evaluator *ev) {
   }
   if (numPaths > 0) error /= numPaths;
   addVal(error, ev->ds->currentTime());
-  //cout << "error " << simTime << " " << error << endl;
+  // cout << "error " << simTime << " " << error << endl;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -333,8 +327,8 @@ void positionErrorMetric::evaluate(evaluator *ev) {
   error = numPaths = 0;
   for (i = 0; i < ev->cfg->numEndPoints(); i++) {
     endPointRec *endPt = ev->cfg->getEndPoint(i);
-    if (!endPt->userData ||
-	!IS_OF_TYPE(endPt->userData, genericPath, 1)) continue;
+    if (!endPt->userData || !IS_OF_TYPE(endPt->userData, genericPath, 1))
+      continue;
     genericPath *p = (genericPath *)(endPt->userData);
 
     if (p) {
@@ -342,24 +336,24 @@ void positionErrorMetric::evaluate(evaluator *ev) {
 
       found = 0;
       for (j = 0; j < paths->n; j++) {
-	if (paths->list[j] == p) {
-	  found = 1;
-	  break;
-	}
+        if (paths->list[j] == p) {
+          found = 1;
+          break;
+        }
       }
       if (!found) paths->addPtr(p);
 
       triple endPoint, rot;
       quaternion qtool;
 
-      //endPt->tool->getWorldCoords(endPoint, qtool);
+      // endPt->tool->getWorldCoords(endPoint, qtool);
       error += abs(p->computeCrossTrackError(endPt->xworld));
       numPaths++;
     }
   }
   if (numPaths > 0) error /= numPaths;
   addVal(error, ev->ds->currentTime());
-  //cout << "error " << simTime << " " << error << endl;
+  // cout << "error " << simTime << " " << error << endl;
 }
 
 actuatorSaturationMetric::actuatorSaturationMetric(void) {
@@ -375,15 +369,15 @@ actuatorSaturationMetric::actuatorSaturationMetric(void) {
 
 actuatorSaturationMetric::~actuatorSaturationMetric(void) {
   if (avgTorque) {
-    delete [] avgTorque;
-    delete [] peakTorque;
+    delete[] avgTorque;
+    delete[] peakTorque;
   }
 }
 
 void actuatorSaturationMetric::reset(void) {
   if (avgTorque) {
-    delete [] avgTorque;
-    delete [] peakTorque;
+    delete[] avgTorque;
+    delete[] peakTorque;
     avgTorque = NULL;
     peakTorque = NULL;
     numActuators = -1;
@@ -415,8 +409,8 @@ void actuatorSaturationMetric::evaluate(evaluator *ev) {
     avgTorque = new double[numActuators];
     peakTorque = new double[numActuators];
 
-    bzero(avgTorque, numActuators*sizeof(double));
-    bzero(peakTorque, numActuators*sizeof(double));
+    bzero(avgTorque, numActuators * sizeof(double));
+    bzero(peakTorque, numActuators * sizeof(double));
     timeSaturated = 0;
   }
 
@@ -427,34 +421,33 @@ void actuatorSaturationMetric::evaluate(evaluator *ev) {
     dt = ev->ds->currentTime();
     t = 0;
   } else {
-    dt = ev->ds->currentTime() - time[len-1];
-    t = time[len-1];
+    dt = ev->ds->currentTime() - time[len - 1];
+    t = time[len - 1];
   }
 
   for (i = 0; i < cfg->mech->numJoints(); i++) {
     joint *jt = cfg->mech->getJoint(i);
-    
+
     for (j = 0; j < jt->dim(); j++, k++) {
       double sat;
       if (jt->isLocked(j) || cfg->isPassive(jt, j)) {
-	sat = 0;
+        sat = 0;
       } else {
-	int braking = (jt->torque(j)*jt->vel(j) < 0 ? 1 : 0);
-	sat = fabs(jt->torque(j)/cfg->maxTorque(jt, j, braking)) - lowLimit;
-	if (sat > 0) {
-	  if (fabs(jt->torque(j)) > peakTorque[k]) {
-	    peakTorque[k] = fabs(jt->torque(j));
-	  }
-	  timeSaturated += dt;
-	  if (sat > maxSat) maxSat = sat;
-	} 
-	sat = fabs(jt->torque(j)/cfg->contTorque(jt, j));
+        int braking = (jt->torque(j) * jt->vel(j) < 0 ? 1 : 0);
+        sat = fabs(jt->torque(j) / cfg->maxTorque(jt, j, braking)) - lowLimit;
+        if (sat > 0) {
+          if (fabs(jt->torque(j)) > peakTorque[k]) {
+            peakTorque[k] = fabs(jt->torque(j));
+          }
+          timeSaturated += dt;
+          if (sat > maxSat) maxSat = sat;
+        }
+        sat = fabs(jt->torque(j) / cfg->contTorque(jt, j));
       }
 
       // compute a running average of torque for each joint
 
-      avgTorque[k] = 
-	(avgTorque[k]*t + sat*dt) / (t+dt);
+      avgTorque[k] = (avgTorque[k] * t + sat * dt) / (t + dt);
     }
   }
   if (maxSat > 1e-6) maxSat += lowLimit;
@@ -475,31 +468,31 @@ void actuatorSaturationMetric::computeStats(void) {
 
     for (j = 0; j < c->numJoints(); j++, k++) {
       double temp = avgTorque[k] - lowLimit;
-      
+
       if (temp > 0) {
-	sum += temp;
+        sum += temp;
       }
 
       if (verboseLevel >= SO_DEBUG) {
-	if (peakTorque[k] > 0 || temp > 0) {
-	  joint *jt = c->getJoint(j);
-	  logPrintf("  module %s (chain %d, joint %d): \n",
-		    jt->owner->className(),i, j);
-	}
-	if (avgTorque[k] >= lowLimit) {
-	  logPrintf("    cont. saturation = %g\n", avgTorque[k]);
-	}
-	if (peakTorque[k] > 0) {
-	  logPrintf("    peakTorque = %g\n", peakTorque[k]);
-	}
+        if (peakTorque[k] > 0 || temp > 0) {
+          joint *jt = c->getJoint(j);
+          logPrintf("  module %s (chain %d, joint %d): \n",
+                    jt->owner->className(), i, j);
+        }
+        if (avgTorque[k] >= lowLimit) {
+          logPrintf("    cont. saturation = %g\n", avgTorque[k]);
+        }
+        if (peakTorque[k] > 0) {
+          logPrintf("    peakTorque = %g\n", peakTorque[k]);
+        }
       }
     }
   }
 
-  if (timeSaturated < elapsed*minSaturationTime) {
+  if (timeSaturated < elapsed * minSaturationTime) {
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("timeSaturated = %g (< %g)\n", timeSaturated,
-		elapsed*minSaturationTime);
+                elapsed * minSaturationTime);
     }
     // set saturated entries to lowLimit
     for (i = 0; i < len; i++) {
@@ -507,7 +500,7 @@ void actuatorSaturationMetric::computeStats(void) {
     }
   } else if (verboseLevel >= SO_DEBUG) {
     logPrintf("timeSaturated = %g (> %g)\n", timeSaturated,
-	   elapsed*minSaturationTime);
+              elapsed * minSaturationTime);
   }
 
   if (sum < 1e-6) {
@@ -527,7 +520,7 @@ void actuatorSaturationMetric::computeStats(void) {
 
   stateDependentMetric::computeStats();
 }
- 
+
 continuousSaturationMetric::continuousSaturationMetric(void) {
   numActuators = -1;
   avgTorque = NULL;
@@ -539,13 +532,13 @@ continuousSaturationMetric::continuousSaturationMetric(void) {
 
 continuousSaturationMetric::~continuousSaturationMetric(void) {
   if (avgTorque) {
-    delete [] avgTorque;
+    delete[] avgTorque;
   }
 }
 
 void continuousSaturationMetric::reset(void) {
   if (avgTorque) {
-    delete [] avgTorque;
+    delete[] avgTorque;
     avgTorque = NULL;
     numActuators = -1;
   }
@@ -576,7 +569,7 @@ void continuousSaturationMetric::evaluate(evaluator *ev) {
 
     avgTorque = new double[numActuators];
 
-    bzero(avgTorque, numActuators*sizeof(double));
+    bzero(avgTorque, numActuators * sizeof(double));
   }
 
   k = 0;
@@ -601,16 +594,16 @@ void continuousSaturationMetric::evaluate(evaluator *ev) {
 
     for (j = 0; j < jt->dim(); j++, k++) {
       if (jt->isLocked(j) || cfg->isPassive(jt, j)) {
-	avgTorque[k] = (avgTorque[k]*t + 0*dt) / elapsed;
+        avgTorque[k] = (avgTorque[k] * t + 0 * dt) / elapsed;
       } else {
-	double sat = fabs(jt->torque(j)/cfg->contTorque(jt, j));
-	avgTorque[k] = (avgTorque[k]*t + sat*dt) / elapsed;
+        double sat = fabs(jt->torque(j) / cfg->contTorque(jt, j));
+        avgTorque[k] = (avgTorque[k] * t + sat * dt) / elapsed;
       }
     }
   }
 
   time[0] = ev->ds->currentTime();
-  len = 1; 
+  len = 1;
 }
 
 void continuousSaturationMetric::computeStats(void) {
@@ -638,7 +631,7 @@ void continuousSaturationMetric::computeStats(void) {
       integral += avgTorque[k];
     }
   }
-  avg = integral/numActuators;
+  avg = integral / numActuators;
   rms = 0;  // not really useful
   statsCurrent = 1;
 }
@@ -659,7 +652,7 @@ void linkDeflectionMetric::evaluate(evaluator *ev) {
 
 //////////////////////////////////////////////////////////////////////
 //
-//  collisionMetric::evaluate(evaluator *ev)  
+//  collisionMetric::evaluate(evaluator *ev)
 //
 //////////////////////////////////////////////////////////////////////
 
@@ -669,9 +662,11 @@ void collisionMetric::evaluate(evaluator *ev) {
     collisionDetector *detector = NULL;
     if (ev->getComponentsByType(collisionDetector, &cds, 1)) {
       for (int i = 0; i < cds.n; i++) {
-	detector = (collisionDetector *)(cds.list[i]);
-	if (!detector->label || cds.n == 1) break;
-	else detector = NULL;
+        detector = (collisionDetector *)(cds.list[i]);
+        if (!detector->label || cds.n == 1)
+          break;
+        else
+          detector = NULL;
       }
     }
     if (detector) {
@@ -715,18 +710,13 @@ void wheelSlippageMetric::evaluate(evaluator *ev) {
 
   double power = 0;
   for (i = 0; i < infList.n; i++) {
-    wheelContactInfluence *inf = 
-      (wheelContactInfluence *)(infList(i));
+    wheelContactInfluence *inf = (wheelContactInfluence *)(infList(i));
 
     if (!inf->active) continue;
-    
-    power += inf->lastFp*inf->lastVp + inf->lastNn*inf->lastOmegaN;
 
+    power += inf->lastFp * inf->lastVp + inf->lastNn * inf->lastOmegaN;
   }
-  addVal(power/mass, ev->ds->currentTime());
+  addVal(power / mass, ev->ds->currentTime());
 }
 
-void structuralSafetyMetric::evaluate(evaluator *ev) {
-  return;
-}
-
+void structuralSafetyMetric::evaluate(evaluator *ev) { return; }

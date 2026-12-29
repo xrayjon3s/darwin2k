@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -33,11 +33,11 @@
 #define INCtemplateModules_h
 
 class templateBase : public baseModule {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(templateBase);
   DECLARE_PARENT_CLASS(baseModule);
 
-  // methods from module 
+  // methods from module
   virtual double maxTorque(int dof) const;
   virtual double contTorque(int dof) const;
   virtual double efficiency(int dof) const;
@@ -62,7 +62,7 @@ public:
   ////////////////////////////////////////////////
   // motion planning
   ////////////////////////////////////////////////
-  
+
   // class-specific interface functions used for motion planning.
   // these are only needed if planar motion planning is used.
   virtual double maneuverRadius(void) const { return 0; }
@@ -80,13 +80,13 @@ public:
   int buildVelocityEqns(void);
   virtual int setDynamicValues(const triple &baseOmega);
   virtual void freeDynamicEqns(void);
-  
+
   // I, com are in world-space
   virtual void getInertialProperties(matrix &I, double &m, triple &com);
 };
 
 class templateJoint : public jointModule {
-public:
+ public:
   material mat;
   rotaryActuator act;
   gearBox gbx;
@@ -110,21 +110,21 @@ public:
 };
 
 class templateLink : public linkModule {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(templateLink);
   DECLARE_PARENT_CLASS(linkModule);
   material mat;
-  double I, J, A;    // moments used for computing deflections
+  double I, J, A;  // moments used for computing deflections
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const;
   virtual int numConnectors(void) const;
   virtual int requiresContext(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
-				 triple &trans, quaternion &rot);
+                                 triple &trans, quaternion &rot);
 };
 
-class templateTool: public toolModule {
+class templateTool : public toolModule {
   MAKE_COVER_FUNCTIONS(templateLink);
   DECLARE_PARENT_CLASS(toolModule);
 

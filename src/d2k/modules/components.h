@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -36,7 +36,7 @@
  * modules.  The 'component' abstract base class is declared in
  * <a href="componentDB.h.html">componentDB.h</a>.
  * @see componentDB.h
- * 
+ *
  */
 
 //@{
@@ -45,11 +45,11 @@
 #define INCcomponents_h
 
 #ifdef D2K_INTERNAL
-# include <ptrList.h>
-# include <componentDB.h>
+#include <ptrList.h>
+#include <componentDB.h>
 #else
-# include <darwin2k/ptrList.h>
-# include <darwin2k/componentDB.h>
+#include <darwin2k/ptrList.h>
+#include <darwin2k/componentDB.h>
 #endif
 
 class mpoly;
@@ -64,7 +64,7 @@ class mpoly;
  * is a cylinder whose axis is aligned with the axis of rotation.
  */
 class rotaryActuator : public component {
-public:
+ public:
   /// density of the motor; computed from mass, length, & diameter
   double density;
 
@@ -87,19 +87,19 @@ public:
   double ks;
 
   /// torque constant (N/A in the file format)
-  double kt;  
+  double kt;
 
   /// no-load current
   double i0;
 
   /// motor resistance
-  double R;   
+  double R;
 
-  /// rotor inertia	
-  double I;       
+  /// rotor inertia
+  double I;
 
   /// speed/torque gradient
-  double g;       
+  double g;
 
   MAKE_COVER_FUNCTIONS(rotaryActuator);
   DECLARE_PARENT_CLASS(component);
@@ -109,7 +109,7 @@ public:
 
 /// component class for linear actuators
 class linearActuator : public component {
-public:
+ public:
   double density;
   double length, diameter;
   double stallForce, contForce;
@@ -126,7 +126,7 @@ public:
 
 /// a class containing properties of gearheads
 class gearBox : public component {
-public:
+ public:
   /// density of the gearhead (computed from mass, length, and diameter)
   double density;
 
@@ -152,19 +152,19 @@ public:
   double efficiency;
 
   /// maximum input (not output!) velocity
-  double maxVel;             
+  double maxVel;
 
   /// stiction force at output
-  double stiction;           
+  double stiction;
 
   /// dry friction at output
-  double dryFriction;        
+  double dryFriction;
 
   /// viscous friction at output
-  double viscousFriction;    
+  double viscousFriction;
 
   /// inertia at input
-  double inertia;      
+  double inertia;
 
   MAKE_COVER_FUNCTIONS(gearBox);
   DECLARE_PARENT_CLASS(component);
@@ -173,7 +173,7 @@ public:
 };
 
 class leadScrew : public component {
-public:
+ public:
   /// mass per unit length
   double massPerLength;
 
@@ -199,7 +199,7 @@ public:
 };
 
 class material : public component {
-public:
+ public:
   /// density, kg/m^3
   double density;
 
@@ -219,16 +219,16 @@ public:
 };
 
 //######################################################################
-// 
+//
 // class fileGeometry
-// 
+//
 //######################################################################
-
+
 /**
  * component class for link geometry read from a file
  */
 class fileGeometry : public component {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(fileGeometry);
   DECLARE_PARENT_CLASS(component);
 
@@ -248,46 +248,48 @@ public:
 };
 
 class componentLimits {
-public:
+ public:
   double maxVel;
   double contTorque, _maxTorque;
   double actI;
   double torqueA, torqueB;
   double powerA, powerB;
-  double vtol;            // threshold on velocity
-  double stiction;        // stiction force   
-  double damping;         // viscous friction 
-  double dryFriction;     // dry friction
-  double ratio;           // total ratio
-  
+  double vtol;         // threshold on velocity
+  double stiction;     // stiction force
+  double damping;      // viscous friction
+  double dryFriction;  // dry friction
+  double ratio;        // total ratio
+
   void computeLimits(rotaryActuator *act, gearBox *gbx);
 
   double maxTorque(double omega, int braking, int addFriction = 1) const {
     omega = fabs(omega);
     if (braking) omega = -omega;
-    double t = torqueA - omega*torqueB;
+    double t = torqueA - omega * torqueB;
     if (addFriction) {
       if (fabs(omega) < vtol) {
-	// stationary; subtract static friction only
-	t -= stiction;
+        // stationary; subtract static friction only
+        t -= stiction;
       } else {
-	t -= dryFriction - damping*omega;
+        t -= dryFriction - damping * omega;
       }
     }
-    if (t > _maxTorque) t = _maxTorque;
-    else if (t < 0) t = 0;
+    if (t > _maxTorque)
+      t = _maxTorque;
+    else if (t < 0)
+      t = 0;
     return t;
   }
 
   // omega and torque are the velocity and torque measured
-  // at the output of the actuator. 
+  // at the output of the actuator.
   double power(double omega, double torque, int addFriction = 1) const {
     if (addFriction) {
       if (fabs(omega) > vtol) {
-	torque += damping*omega + copysign(dryFriction, omega);
+        torque += damping * omega + copysign(dryFriction, omega);
       }
     }
-    return fabs(torque*omega)*powerA + torque*torque*powerB;
+    return fabs(torque * omega) * powerA + torque * torque * powerB;
   }
 
   void adjustPowerForEfficiency(double eff);
@@ -298,14 +300,13 @@ public:
 /** Creates an mpoly with the appropriate size and mass for the supplied
  * motor.  The mpoly is a cylindrical approximation with one end at
  * the origin, and with the axis aligned with the Z axis. */
-mpoly *createMotorPoly(rotaryActuator *act, int nfacets = 8, 
-		       float *color = NULL);
+mpoly *createMotorPoly(rotaryActuator *act, int nfacets = 8,
+                       float *color = NULL);
 
 /** Creates an mpoly with the appropriate size and mass for the supplied
  * gearhead.  The mpoly is a cylindrical approximation with one end at
  * the origin, and with the axis aligned with the Z axis. */
 mpoly *createGearheadPoly(gearBox *gbx, int nfacets = 8, float *color = NULL);
-
 
 /** Creates two mpolys, one for a motor and one for a gearhead, and returns
  * pointers to them in the ptrList.  Each of the mpolys have the correct size
@@ -314,30 +315,24 @@ mpoly *createGearheadPoly(gearBox *gbx, int nfacets = 8, float *color = NULL);
  * along Z so that the gearhead is attached to the end of the motor.  The
  * caller should free the ptrList after adding the mpolys to a part or link.
  */
-ptrList *createMotorAndGearheadPolys(rotaryActuator *act,
-				     gearBox *gbx, int nfacets = 8, 
-				     float *color = NULL);
-
+ptrList *createMotorAndGearheadPolys(rotaryActuator *act, gearBox *gbx,
+                                     int nfacets = 8, float *color = NULL);
 
 extern int useKinematicFriction;
 
 // this is handy
-#define DECLARE_LIMIT_MEMBERS(lim) \
-  virtual double power(joint *jt, int dof) const { \
-    return lim.power(jt->vel(dof), jt->torque(dof), useKinematicFriction);\
-  }\
-  virtual double contTorque(joint *jt, int dof) const {\
-    return lim.contTorque; \
-  }\
-  virtual double maxTorque(joint *jt, int dof, int braking = 0) const {\
-    return lim.maxTorque(jt->vel(dof), braking, useKinematicFriction); \
-  }\
-  virtual double maxVel(joint *jt, int dof) const { \
-    return lim.maxVel;\
-  }
+#define DECLARE_LIMIT_MEMBERS(lim)                                         \
+  virtual double power(joint *jt, int dof) const {                         \
+    return lim.power(jt->vel(dof), jt->torque(dof), useKinematicFriction); \
+  }                                                                        \
+  virtual double contTorque(joint *jt, int dof) const {                    \
+    return lim.contTorque;                                                 \
+  }                                                                        \
+  virtual double maxTorque(joint *jt, int dof, int braking = 0) const {    \
+    return lim.maxTorque(jt->vel(dof), braking, useKinematicFriction);     \
+  }                                                                        \
+  virtual double maxVel(joint *jt, int dof) const { return lim.maxVel; }
 
 //@}
 
 #endif /* INCcomponents_h */
-
-

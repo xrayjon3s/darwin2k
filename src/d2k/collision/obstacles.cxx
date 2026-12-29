@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -57,12 +57,12 @@ polyhedronObstacle::~polyhedronObstacle(void) {
   if (freePoly && p) {
     delete p;
   }
-  if (hs) delete [] hs;
+  if (hs) delete[] hs;
 }
 
 int polyhedronObstacle::initFromFile(FILE *fp) {
   p = new mpoly;
-  
+
   // first, create & read pts
   if (fscanf(fp, "%d", &p->npts) != 1) {
     logError("polyhedronObstacle::initFromFile");
@@ -115,29 +115,27 @@ int polyhedronObstacle::initFromFile(FILE *fp) {
     f->indices = new int[f->npts];
 
     for (int j = 0; j < f->npts && !failed; j++) {
-
       failed = 0;
 
       if (fscanf(fp, "%d ", &f->indices[j]) != 1) {
-	logError("polyhedronObstacle::initFromFile");
-	logPrintf("couldn't read index %d for face %d\n",
-	       j, i);
-	failed = 1;
+        logError("polyhedronObstacle::initFromFile");
+        logPrintf("couldn't read index %d for face %d\n", j, i);
+        failed = 1;
       }
 
       if (f->indices[j] < 0 || f->indices[j] >= p->npts) {
-	logError("polyhedronObstacle::initFromFile");
-	logPrintf("bad index %d for face %d.\n", j, i);
-	logPrintf("     (%d, should be between 0 and %d, inclusive)\n", 
-	       f->indices[j], p->npts-1);
-	failed = 1;
+        logError("polyhedronObstacle::initFromFile");
+        logPrintf("bad index %d for face %d.\n", j, i);
+        logPrintf("     (%d, should be between 0 and %d, inclusive)\n",
+                  f->indices[j], p->npts - 1);
+        failed = 1;
       }
       if (failed) break;
     }
 
     if (failed) {
-      for (int k = 0; k <= i; k++) { 
-	delete p->faces[k].indices;
+      for (int k = 0; k <= i; k++) {
+        delete p->faces[k].indices;
       }
       delete p->faces;
       delete p->pts;
@@ -156,10 +154,9 @@ int polyhedronObstacle::initFromFile(FILE *fp) {
   return 1;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
-// void polyhedronObstacle::computeHalfspaces(void) - computes 
+// void polyhedronObstacle::computeHalfspaces(void) - computes
 //   a halfspace for each face of the polyhedron.  uses first 3
 //   pts to compute plane equation; other vertices are ignored
 //
@@ -212,6 +209,3 @@ int sphereObstacle::initFromFile(FILE *fp) {
 
   return 1;
 }
-
-
-

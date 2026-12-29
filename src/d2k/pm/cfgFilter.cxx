@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -46,10 +46,9 @@ DEFINE_CLASS_ID(moduleRedundancyFilter);
 int cfgFilter::readParams(paramParser *p) {
   verboseLevel = SO_WARNINGS;
   p->QGET_INT(verboseLevel);
-  
+
   return 1;
 }
-
 
 ////////////////////////////////////////
 // dofFilter stuff
@@ -58,7 +57,8 @@ int countDOFs(const module *m) {
   int cnt = 0;
 
   for (int i = 0; i < m->attachments->n; i++) {
-    const module *child = m->cfg->getPrototype(m->getAttachment(i)->otherModuleRef);
+    const module *child =
+        m->cfg->getPrototype(m->getAttachment(i)->otherModuleRef);
     cnt += countDOFs(child);
   }
 
@@ -87,11 +87,10 @@ int dofFilter::readParams(paramParser *p) {
   if (verboseLevel >= SO_INFO) {
     logPrintf("dofFilter: min = %d, max = %d\n", min, max);
   }
-  
+
   return retval;
 }
 
-
 ////////////////////////////////////////
 // endPointFilter stuff
 ////////////////////////////////////////
@@ -99,7 +98,8 @@ int countEndpoints(const module *m) {
   int cnt = 0;
 
   for (int i = 0; i < m->attachments->n; i++) {
-    const module *child = m->cfg->getPrototype(m->getAttachment(i)->otherModuleRef);
+    const module *child =
+        m->cfg->getPrototype(m->getAttachment(i)->otherModuleRef);
     cnt += countEndpoints(child);
   }
   if (m->type() == module::TOOL) cnt++;
@@ -110,7 +110,7 @@ int endPointFilter::readParams(paramParser *p) {
   int retval = cfgFilter::readParams(p);
   retval = p->GET_INT(min);
   retval &= p->GET_INT(max);
-  
+
   return retval;
 }
 
@@ -119,21 +119,18 @@ int endPointFilter::acceptable(configuration *cfg) const {
   return ((num >= min) && (num <= max));
 }
 
-
 ////////////////////////////////////////
 // moduleRedundancyFilter stuff
 ////////////////////////////////////////
 
 class modulePair {
-public:
+ public:
   int moduleID1, moduleID2;
   int connectorID1, connectorID2;
   modulePair *next;
-}; 
+};
 
-moduleRedundancyFilter::moduleRedundancyFilter(void) {
-  illegalPairs = NULL;
-}
+moduleRedundancyFilter::moduleRedundancyFilter(void) { illegalPairs = NULL; }
 
 int moduleRedundancyFilter::readParams(paramParser *ps) {
   int numIllegalPairs = 0;
@@ -150,15 +147,15 @@ int moduleRedundancyFilter::readParams(paramParser *ps) {
     return 1;
   }
 
-  illegalPairs = new ptrHash(2*numIllegalPairs);
-  
+  illegalPairs = new ptrHash(2 * numIllegalPairs);
+
   for (int i = 0; i < numIllegalPairs; i++) {
     modulePair *p = new modulePair;
     p->next = NULL;
 
     //
     // read the first module name
-    // 
+    //
     sprintf(str, "moduleName1_%d", i);
     if (!ps->getString(str, moduleName)) {
       logError("moduleRedundancyFilter::readParams()");
@@ -171,7 +168,7 @@ int moduleRedundancyFilter::readParams(paramParser *ps) {
       logPrintf("  unknown module type %s\n", moduleName);
       return 0;
     }
-    
+
     //
     // read the secont module name
     //
@@ -210,32 +207,32 @@ int moduleRedundancyFilter::readParams(paramParser *ps) {
       p->connectorID2 = temp;
     }
 
-    // 
+    //
     // stick the modulePair into the hash
     //
     ptrHash *h = illegalPairs->getHash(p->moduleID1);
     if (!h) {
-      // need to create a hash for moduleID1 
-      h = illegalPairs->addHash(p->moduleID1, numIllegalPairs*2);
+      // need to create a hash for moduleID1
+      h = illegalPairs->addHash(p->moduleID1, numIllegalPairs * 2);
       if (!h) {
-	logError("moduleRedundancyFilter::readParams()");
-	logPrintf("  couldn't add pair to hash table.");
-	return 0;
+        logError("moduleRedundancyFilter::readParams()");
+        logPrintf("  couldn't add pair to hash table.");
+        return 0;
       }
     }
 
     ptrList *l = h->getBin(p->moduleID2);
     if (!l) l = h->addBin(p->moduleID2);
 
-    modulePair *p2 = NULL;  
+    modulePair *p2 = NULL;
 
     for (j = 0; j < l->n; j++) {
       // look through the list to see if there's
       // already an entry for moduleID1 and moduleID2
       p2 = (modulePair *)(l->list[j]);
       if (p2->moduleID1 == p->moduleID1 && p2->moduleID2 == p->moduleID2) {
-	// found existing entry; break
-	break;
+        // found existing entry; break
+        break;
       }
       p2 = NULL;
     }
@@ -253,7 +250,7 @@ int moduleRedundancyFilter::readParams(paramParser *ps) {
 
 // NOTE: assumes moduleID1 < moduleID2
 int moduleRedundancyFilter::pairAcceptable(int moduleID1, int connID1,
-					   int moduleID2, int connID2) const {
+                                           int moduleID2, int connID2) const {
   if (!illegalPairs) return 1;
 
   // get the hash for moduleID1; if NULL, no illegal pairs for module
@@ -272,11 +269,13 @@ int moduleRedundancyFilter::pairAcceptable(int moduleID1, int connID1,
       // found the head of the list for moduleID1 and moduleID2.
       // don't need to look through l any more after this
       do {
-	if (p->connectorID1 == -1 && 
-	    (p->connectorID2 == -1 || p->connectorID2 == connID2)) return 0;
-	if (p->connectorID1 == connID1 &&
-	    (p->connectorID2 == -1 || p->connectorID2 == connID2)) return 0;
-	p = p->next;
+        if (p->connectorID1 == -1 &&
+            (p->connectorID2 == -1 || p->connectorID2 == connID2))
+          return 0;
+        if (p->connectorID1 == connID1 &&
+            (p->connectorID2 == -1 || p->connectorID2 == connID2))
+          return 0;
+        p = p->next;
       } while (p);
       return 1;
     }
@@ -305,35 +304,32 @@ int moduleRedundancyFilter::acceptable(configuration *cfg) const {
 
       // have to pass args to pairAcceptable in right order
       if (m1->classID() <= m2->classID()) {
-	if (!pairAcceptable(m1->classID(), att->connectorID,
-			    m2->classID(), att->otherConnectorID)) {
-	  if (verboseLevel >= SO_DEBUG) {
-	    printf("%s->connector %d  and %s->connector %d disallowed [1]",
-		   m1->className(), att->connectorID,
-		   m2->className(), att->connectorID);
-	  }
-	  return 0;
-	}
+        if (!pairAcceptable(m1->classID(), att->connectorID, m2->classID(),
+                            att->otherConnectorID)) {
+          if (verboseLevel >= SO_DEBUG) {
+            printf("%s->connector %d  and %s->connector %d disallowed [1]",
+                   m1->className(), att->connectorID, m2->className(),
+                   att->connectorID);
+          }
+          return 0;
+        }
       } else {
-	// need to reverse order
-	if (!pairAcceptable(m2->classID(), att->otherConnectorID,
-			    m1->classID(), att->connectorID)) {
-	  if (verboseLevel >= SO_DEBUG) {
-	    printf("%s->connector %d  and %s->connector %d disallowed [2]",
-		   m1->className(), att->connectorID,
-		   m2->className(), att->connectorID);
-	  }
-	  return 0;
-	}
+        // need to reverse order
+        if (!pairAcceptable(m2->classID(), att->otherConnectorID, m1->classID(),
+                            att->connectorID)) {
+          if (verboseLevel >= SO_DEBUG) {
+            printf("%s->connector %d  and %s->connector %d disallowed [2]",
+                   m1->className(), att->connectorID, m2->className(),
+                   att->connectorID);
+          }
+          return 0;
+        }
       }
     }
   }
   return 1;
 }
 
-
-
-
 ////////////////////////////////////////
 // misc stuff
 ////////////////////////////////////////
@@ -343,9 +339,3 @@ int applyFilters(configuration *cfg, ptrList *filters) {
   }
   return 1;
 }
-
-
-
-
-
-

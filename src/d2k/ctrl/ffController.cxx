@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -41,7 +41,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <ctrlLocal.h>  
+#include <ctrlLocal.h>
 #pragma hdrstop
 
 #include <path.h>
@@ -49,15 +49,13 @@
 #include <sri.h>
 #include <ffController.h>
 #include <jointController.h>
-#include <dynoSvals.h> //TEMP
+#include <dynoSvals.h>  //TEMP
 
 DEFINE_CLASS_ID(ffController);
 
-ffController::ffController(void) : sriController() {
-}
+ffController::ffController(void) : sriController() {}
 
-ffController::~ffController(void) {
-}
+ffController::~ffController(void) {}
 
 int ffController::init(ptrList *Cfgs) {
   int retval = 1;
@@ -97,7 +95,7 @@ int ffController::init(ptrList *Cfgs) {
   resizeVector(vc, chainSize);
   resizeMatrix(Jc, cfg->J->nrows(), chainSize);
   unusedRows = new int[cfg->outputDOFs];
-  bzero(unusedRows, cfg->outputDOFs*sizeof(int));
+  bzero(unusedRows, cfg->outputDOFs * sizeof(int));
   tb = 0;
 
   return retval;
@@ -105,8 +103,8 @@ int ffController::init(ptrList *Cfgs) {
 
 int ffController::cleanup(void) {
   if (!cfg) return 1;
-  delete [] unusedRows;
-  
+  delete[] unusedRows;
+
   return sriController::cleanup();
 }
 
@@ -118,8 +116,8 @@ int ffController::madeProgress(double currentTime) {
   int i, j;
   endPointRec *endPt;
   vector gv(6);
-  int _madeProgress = 0; 
- 
+  int _madeProgress = 0;
+
   reachedFirst = 1;
 
   if (lastTime >= 0) {
@@ -127,63 +125,64 @@ int ffController::madeProgress(double currentTime) {
     // see if any tools have reached the next target point in their paths
     //
     for (i = 0; i < cfg->numEndPoints(); i++) {
-      // get relevant data	 
+      // get relevant data
       endPt = cfg->getEndPoint(i);
       if (!endPt->userData || !IS_OF_TYPE(endPt->userData, genericPath, 1)) {
-	continue;
+        continue;
       }
-      genericPath *p = (genericPath *)(endPt->userData);   
+      genericPath *p = (genericPath *)(endPt->userData);
 
       if (p->completion() > lastCompletion[i]) {
-	_madeProgress = 1;
-	break;
-      } 
+        _madeProgress = 1;
+        break;
+      }
 
       //
       // compute velocity towards target point for each tool
-      //	
+      //
       quaternion &q = cfg->mech->root->Q;
       quaternion qinv = ~q;
 
       // transform endpoint pos, orientation to be relative to base
-      triple endPtPos = 
-	qinv*(endPt->xworld - cfg->mech->root->x)*q;
-      quaternion endPtQ = qinv*endPt->qworld;
+      triple endPtPos = qinv * (endPt->xworld - cfg->mech->root->x) * q;
+      quaternion endPtQ = qinv * endPt->qworld;
 
       double cmdVel = abs(lastVelCmd[i]);
       triple vel = (endPt->xworld - lastPos[i]) / (currentTime - lastTime);
-      triple omega = computeOmega(lastQ[i], endPt->qworld,
-				  currentTime - lastTime);
+      triple omega =
+          computeOmega(lastQ[i], endPt->qworld, currentTime - lastTime);
       lastPos[i] = endPt->xworld;
       lastQ[i] = endPt->qworld;
 
-      if (IS_OF_TYPE(endPt->userData, relativePath, 1) && 
-	  ((relativePath *)(((genericPath *)(endPt->userData))))->l == cfg->mech->root) {
-	vel -= cfg->mech->root->v;
-	omega -= cfg->mech->root->omega;
+      if (IS_OF_TYPE(endPt->userData, relativePath, 1) &&
+          ((relativePath *)(((genericPath *)(endPt->userData))))->l ==
+              cfg->mech->root) {
+        vel -= cfg->mech->root->v;
+        omega -= cfg->mech->root->omega;
       }
 
       for (j = 0; j < 3; j++) {
-	gv(j) = vel(j);
-	gv(j+3) = omega(j);
+        gv(j) = vel(j);
+        gv(j + 3) = omega(j);
       }
-      
+
       double dot = 0;
-       
+
       if (abs(gv) > minRate) {
-	dot = fabs(gv * lastVelCmd[i])/(abs(gv)*cmdVel);
+        dot = fabs(gv * lastVelCmd[i]) / (abs(gv) * cmdVel);
       }
 
       if (dot > 0.1 || cmdVel < 1e-2) {
-	_madeProgress = 1;
-	break;
-      } 
+        _madeProgress = 1;
+        break;
+      }
     }
-  } 
+  }
 
   for (i = 0; i < cfg->numEndPoints(); i++) {
     endPt = cfg->getEndPoint(i);
-    if (((genericPath *)(endPt->userData))) lastCompletion[i] = ((genericPath *)(endPt->userData))->completion();
+    if (((genericPath *)(endPt->userData)))
+      lastCompletion[i] = ((genericPath *)(endPt->userData))->completion();
   }
 
   lastTime = currentTime;
@@ -191,8 +190,7 @@ int ffController::madeProgress(double currentTime) {
   return _madeProgress;
 }
 
-int ffController::computeTorqueCommand(double currentTime, 
-				       int &computedAcc) {
+int ffController::computeTorqueCommand(double currentTime, int &computedAcc) {
   computeAccelerationCommand(currentTime);
 
   if (jtCtrl) {
@@ -205,9 +203,9 @@ int ffController::computeTorqueCommand(double currentTime,
       if (!jt) continue;
       singleJointController *sjc = jtCtrl->ctrl(jt);
       if (sjc->getMode() != singleJointController::VELOCITY) {
-	sjc->setVelocityCommand(velCmd(i));
+        sjc->setVelocityCommand(velCmd(i));
       } else {
-	jtCtrl->ctrl(jt)->v = velCmd(i);
+        jtCtrl->ctrl(jt)->v = velCmd(i);
       }
     }
     return 1;
@@ -216,23 +214,23 @@ int ffController::computeTorqueCommand(double currentTime,
   extractMassMatrixBlocks();
 
   // compute acceleration of base, assuming 0 base torque
-  //pseudoInverse(Mbb, MbbInv);
-  //MbbInv = Mbb.inverse();
+  // pseudoInverse(Mbb, MbbInv);
+  // MbbInv = Mbb.inverse();
 
-  //ab = -(MbbInv*(Mbc*ac) + kb);
-  if (!choleskySolve(Mbb, ab, -(Mbc*ac + kb), MbbInv, mech->getLock())) {
-    doLUD(Mbb, ab, -(Mbc*ac + kb), mech->getLock());
+  // ab = -(MbbInv*(Mbc*ac) + kb);
+  if (!choleskySolve(Mbb, ab, -(Mbc * ac + kb), MbbInv, mech->getLock())) {
+    doLUD(Mbb, ab, -(Mbc * ac + kb), mech->getLock());
   }
 
   // compute chain torques
-  tc = Mcc*ac + Mcb*ab + kc;
+  tc = Mcc * ac + Mcb * ab + kc;
 
   // copy acceleration into accCmd
-  bcopy(&ab(0), &accCmd(0), baseSize*sizeof(double));
+  bcopy(&ab(0), &accCmd(0), baseSize * sizeof(double));
 
   // copy torque command into Tcmd
-  bzero(&Tcmd(0), baseSize*sizeof(double)); // base torque is zero
-  bcopy(&tc(0), &Tcmd(baseSize), chainSize*sizeof(double));
+  bzero(&Tcmd(0), baseSize * sizeof(double));  // base torque is zero
+  bcopy(&tc(0), &Tcmd(baseSize), chainSize * sizeof(double));
   computedAcc = 1;
 
   if (verboseLevel >= SO_ULTRASPEW) {
@@ -244,10 +242,8 @@ int ffController::computeTorqueCommand(double currentTime,
   return 1;
 }
 
-static void computeBaseVelocityComponent(configuration *cfg,
-					 int endPtIndex,
-					 vector &baseVelComp,
-					 int offset) {
+static void computeBaseVelocityComponent(configuration *cfg, int endPtIndex,
+                                         vector &baseVelComp, int offset) {
   int r, c;
 
   endPointRec *pt = cfg->getEndPoint(endPtIndex);
@@ -255,7 +251,7 @@ static void computeBaseVelocityComponent(configuration *cfg,
   for (r = 0; r < 6; r++) {
     baseVelComp(r) = 0;
     for (c = 0; c < 6; c++) {
-      baseVelComp(r) += (*cfg->J)(r+offset, c)*cfg->vel(c);
+      baseVelComp(r) += (*cfg->J)(r + offset, c) * cfg->vel(c);
     }
   }
 }
@@ -279,14 +275,14 @@ int ffController::computeAccelerationCommand(double currentTime) {
 
   cfg->computeJacobian();
   computeChainJacobian();
-  //bzero(&cfg->vel(0), 6*sizeof(double));
+  // bzero(&cfg->vel(0), 6*sizeof(double));
   dx = (*cfg->J) * cfg->vel;
-  bzero(unusedRows, cfg->outputDOFs*sizeof(int));
+  bzero(unusedRows, cfg->outputDOFs * sizeof(int));
   velCmd = 0;
 
   // compute desired endpoint velocities
   for (j = 0; j < cfg->numEndPoints(); j++) {
-    // get relevant data 
+    // get relevant data
     endPt = cfg->getEndPoint(j);
 
     if (endPt->userData) {
@@ -298,62 +294,62 @@ int ffController::computeAccelerationCommand(double currentTime) {
       // if the path isn't relative to the base, we should
       // subtract the velocity due to the base's motion
       if (IS_OF_TYPE(endPt->userData, relativePath, 1)) {
-	relativePath *p = (relativePath *)(endPt->userData);
-	computeBaseVelocityComponent(cfg, j, baseVelComp, offset);
+        relativePath *p = (relativePath *)(endPt->userData);
+        computeBaseVelocityComponent(cfg, j, baseVelComp, offset);
 
-	if (p->l == cfg->mech->root) {
-	  // path is relative to the base;
-	  // need to subtract off base velocity from dx
-	  if (verboseLevel >= SO_DEBUG) {
-	    PRINT_VECTOR(baseVelComp);
-	  }
-	  for (k = 0; k < 6; k++) {
-	    dx(offset+k) -= baseVelComp(k);
-	  }
-	} else {
-	  // path is not relative to base, so the path should include
-	  // effect of base motion on endpoint when computing desired
-	  // acceleration of endpoint.  in this case, we need to
-	  // subtract the base's velocity from the commanded velocity
-	  // later, since the SRI will be used to compute chain velocity
-	  subtractBaseVel = 1;
-	}
+        if (p->l == cfg->mech->root) {
+          // path is relative to the base;
+          // need to subtract off base velocity from dx
+          if (verboseLevel >= SO_DEBUG) {
+            PRINT_VECTOR(baseVelComp);
+          }
+          for (k = 0; k < 6; k++) {
+            dx(offset + k) -= baseVelComp(k);
+          }
+        } else {
+          // path is not relative to base, so the path should include
+          // effect of base motion on endpoint when computing desired
+          // acceleration of endpoint.  in this case, we need to
+          // subtract the base's velocity from the commanded velocity
+          // later, since the SRI will be used to compute chain velocity
+          subtractBaseVel = 1;
+        }
       }
 
       // compute endpoint motion for next pt on path
       for (k = 0; k < 3; k++) {
-	((genericPath *)(endPt->userData))->lastVel(k) = dx(offset+k);
-	((genericPath *)(endPt->userData))->lastOmega(k) = dx(offset+k+3);
+        ((genericPath *)(endPt->userData))->lastVel(k) = dx(offset + k);
+        ((genericPath *)(endPt->userData))->lastOmega(k) = dx(offset + k + 3);
       }
 
-      //dxblock = endPt->userData->computeVel(maxDt(), &base->root->Q); 
+      // dxblock = endPt->userData->computeVel(maxDt(), &base->root->Q);
       dxblock = ((genericPath *)(endPt->userData))->computeVel(maxDt());
 
       if (IS_OF_TYPE(endPt->userData, path, 1)) {
-	if (((path *)(endPt->userData))->P) ignoringDirections = 1;
-      } 
+        if (((path *)(endPt->userData))->P) ignoringDirections = 1;
+      }
 
       lastVelCmd[j] = dxblock;
 
       if (subtractBaseVel) {
-	// path isn't relative to the base, so subtract velocity component
-	// due to base.
-	dxblock -= baseVelComp;
-	if (verboseLevel >= SO_DEBUG) {
-	  PRINT_VECTOR(baseVelComp);
-	}
+        // path isn't relative to the base, so subtract velocity component
+        // due to base.
+        dxblock -= baseVelComp;
+        if (verboseLevel >= SO_DEBUG) {
+          PRINT_VECTOR(baseVelComp);
+        }
       }
 
       // insert it into vector for whole mechanism
       for (k = 0; k < dxblock.size(); k++) {
-	dx(offset++) = dxblock(k);
+        dx(offset++) = dxblock(k);
       }
     } else {
       unused = unusedRows;
       // zero the velocity vector
       for (k = 0; k < 6; k++) {
-	unusedRows[offset] = 1;
-	dx(offset++) = 0;
+        unusedRows[offset] = 1;
+        dx(offset++) = 0;
       }
     }
   }
@@ -365,28 +361,27 @@ int ffController::computeAccelerationCommand(double currentTime) {
   if (ignoringDirections) {
     if (!dirP) composeProjectionMatrix();
 
-    Jc = (*dirP)*Jc;
-    dx = (*dirP)*dx;
+    Jc = (*dirP) * Jc;
+    dx = (*dirP) * dx;
   }
 
   if (verboseLevel >= SO_ULTRASPEW) {
     PRINT_MATRIX(Jc);
   }
-  
-  vc = computeSRIJointDiffs(&Jc, dx, lastOmega, mu, lambda0, singular,
- 			    hasNullspace, &nullSpace,
-			    mech->getLock() ? mech->getLock()+baseSize : NULL, 
-			    unused);
+
+  vc = computeSRIJointDiffs(
+      &Jc, dx, lastOmega, mu, lambda0, singular, hasNullspace, &nullSpace,
+      mech->getLock() ? mech->getLock() + baseSize : NULL, unused);
 
   if (verboseLevel >= SO_DEBUG) {
-    logPrintf("diff: %g\n", abs(Jc*vc - dx));
-    if (abs(Jc*vc - dx) > abs(dx)*1e-2) {
+    logPrintf("diff: %g\n", abs(Jc * vc - dx));
+    if (abs(Jc * vc - dx) > abs(dx) * 1e-2) {
       PRINT_VECTOR(vc);
-      PRINT_VECTOR(Jc*vc);
+      PRINT_VECTOR(Jc * vc);
       PRINT_VECTOR(dx);
     }
     logPrintf("hasNullspace: %d  singular: %d  mu: %g lambda0: %g\n",
-	      hasNullspace, singular, mu, lambda0);
+              hasNullspace, singular, mu, lambda0);
   }
 
   if (singular != 0) {
@@ -403,25 +398,24 @@ int ffController::computeAccelerationCommand(double currentTime) {
       limitGradient.resize(vc.size());
     }
     vector tempLimitGradient(velCmd.size());
-    
+
     cfg->computeLimitGradient(tempLimitGradient);
-    bcopy(&tempLimitGradient(baseSize), &limitGradient(0), 
-	  chainSize*sizeof(double));
-    
+    bcopy(&tempLimitGradient(baseSize), &limitGradient(0),
+          chainSize * sizeof(double));
+
     // if mech is not near joint limits, don't bother w/ trying to avoid them
     if (abs(limitGradient) >= ignoreLimitThresh) {
-      if (nullSpace.ncols() > 0) { 
-	P = nullSpace*transpose(nullSpace);
-	
-	// take step in gradient direction, projected onto NS
-	vector step = gradientStepSize*P*limitGradient;
-	if (abs(step) < abs(vc)*0.1) {
-	  vc -= step;
-	}
-      } 
+      if (nullSpace.ncols() > 0) {
+        P = nullSpace * transpose(nullSpace);
+
+        // take step in gradient direction, projected onto NS
+        vector step = gradientStepSize * P * limitGradient;
+        if (abs(step) < abs(vc) * 0.1) {
+          vc -= step;
+        }
+      }
     }
   }
-
 
   //////////////////////////////////////////////////////
   // limit the velocity vector based on max joint rates
@@ -440,7 +434,7 @@ int ffController::computeAccelerationCommand(double currentTime) {
       double tempScale = maxVel(j+baseSize)/jtVel;
       if (tempScale < scale) scale = tempScale;
     }
-  }  
+  }
 #endif
 
   vc *= scale;
@@ -449,7 +443,7 @@ int ffController::computeAccelerationCommand(double currentTime) {
   // compute the acceleration command
   //////////////////////////////////////////////////////
   for (i = 0; i < ac.size(); i++) {
-    ac(i) = (vc(i)-cfg->vel(i+baseSize)) / maxDt();
+    ac(i) = (vc(i) - cfg->vel(i + baseSize)) / maxDt();
   }
 
   // make sure locked joints aren't moved
@@ -457,24 +451,23 @@ int ffController::computeAccelerationCommand(double currentTime) {
     serialChain *c = cfg->getChain(i);
     for (j = 0; j < c->numJoints(); j++) {
       if (c->getJoint(j)->isLocked(0)) {
-	ac(c->offset-baseSize+j) = 0;
+        ac(c->offset - baseSize + j) = 0;
       }
     }
   }
 
-  bzero(&accCmd(0), baseSize*sizeof(double));  // can probably do w/o this
-  bcopy(&ac(0), &accCmd(baseSize), chainSize*sizeof(double)); 
+  bzero(&accCmd(0), baseSize * sizeof(double));  // can probably do w/o this
+  bcopy(&ac(0), &accCmd(baseSize), chainSize * sizeof(double));
 
-  bzero(&velCmd(0), baseSize*sizeof(double));  
-  bcopy(&vc(0), &velCmd(baseSize), chainSize*sizeof(double)); 
+  bzero(&velCmd(0), baseSize * sizeof(double));
+  bcopy(&vc(0), &velCmd(baseSize), chainSize * sizeof(double));
 
   return 1;
 }
 
 void ffController::computeChainJacobian(void) {
   for (int row = 0; row < cfg->J->nrows(); row++) {
-    bcopy(&(*cfg->J)(row, baseSize), &Jc(row, 0),
-	  Jc.ncols()*sizeof(double));
+    bcopy(&(*cfg->J)(row, baseSize), &Jc(row, 0), Jc.ncols() * sizeof(double));
   }
 }
 
@@ -487,31 +480,30 @@ void ffController::extractMassMatrixBlocks(void) {
 
   for (row = 0; row < baseSize; row++) {
     // copy first baseSize elements into Mbb
-    bcopy(&(mech->M)(row, 0), &Mbb(row, 0), baseSize*sizeof(double));
+    bcopy(&(mech->M)(row, 0), &Mbb(row, 0), baseSize * sizeof(double));
 
     // copy remaining chainSize elements into Mbc
-    bcopy(&(mech->M)(row, baseSize), &Mbc(row, 0), 
-	  chainSize*sizeof(double)); 
+    bcopy(&(mech->M)(row, baseSize), &Mbc(row, 0), chainSize * sizeof(double));
   }
-  
+
   //
   // extract Mcb, Mcc from mech->M
   //
   for (; row < mech->numDOFs; row++) {
     // copy first baseSize elements into Mcb
-    bcopy(&(mech->M)(row, 0), &Mcb(row-baseSize, 0), 
-	  baseSize*sizeof(double));
+    bcopy(&(mech->M)(row, 0), &Mcb(row - baseSize, 0),
+          baseSize * sizeof(double));
 
     // copy remaining chainSize elements into Mcc
-    bcopy(&(mech->M)(row, baseSize), &Mcc(row-baseSize, 0), 
-	  chainSize*sizeof(double));
+    bcopy(&(mech->M)(row, baseSize), &Mcc(row - baseSize, 0),
+          chainSize * sizeof(double));
   }
 
   //
   // extract kb, kc from V
   //
-  bcopy(&(mech->V)(0), &kb(0), baseSize*sizeof(double));
-  bcopy(&(mech->V)(baseSize), &kc(0), chainSize*sizeof(double)); 
+  bcopy(&(mech->V)(0), &kb(0), baseSize * sizeof(double));
+  bcopy(&(mech->V)(baseSize), &kc(0), chainSize * sizeof(double));
 
   const int *locked = mech->getLock();
 
@@ -528,7 +520,7 @@ void ffController::extractMassMatrixBlocks(void) {
     if (locked) {
       logPrintf("locked: \n");
       for (i = 0; i < mech->numDOFs; i++) {
-	logPrintf("%d", locked[i]);
+        logPrintf("%d", locked[i]);
       }
       logPrintf("\n");
     }
@@ -537,9 +529,9 @@ void ffController::extractMassMatrixBlocks(void) {
     for (i = 0; i < mech->numDOFs; i++) {
       joint *jt = cfg->getJointByDOF(i);
       if (jt) {
-	logPrintf("%d", jt->isLocked(0));
+        logPrintf("%d", jt->isLocked(0));
       } else {
-	logPrintf("b");
+        logPrintf("b");
       }
     }
     logPrintf("\n");
@@ -548,9 +540,9 @@ void ffController::extractMassMatrixBlocks(void) {
     for (i = 0; i < mech->numDOFs; i++) {
       joint *jt = cfg->getJointByDOF(i);
       if (jt) {
-	logPrintf("%d", jt->accS[0]->v[jt->offset+1]);
+        logPrintf("%d", jt->accS[0]->v[jt->offset + 1]);
       } else {
-	logPrintf("b");
+        logPrintf("b");
       }
     }
     logPrintf("\n");

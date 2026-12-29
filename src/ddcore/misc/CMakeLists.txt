@@ -1,0 +1,19 @@
+d2k_add_library(ddmisc
+  SOURCES
+    ddglobals.cxx
+    images.cxx
+    log.cxx
+    parse.cxx
+    ptrHash.cxx
+    ptrList.cxx
+  HEADERS
+    ddglobals.h
+    images.h
+    log.h
+    paramParser.h
+    ptrList.h
+    synMacros.h
+    synObject.h
+    systemIncs.h
+  DEPENDS
+    tmatrix)

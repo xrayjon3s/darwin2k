@@ -1,0 +1,10 @@
+---
+BasedOnStyle: Google
+Language: Cpp
+Standard: c++17
+# Several headers and sources depend on the order of their includes
+# (D2K_INTERNAL, precompiled-header style *Local.h files).
+SortIncludes: false
+# The code uses "type *name" throughout.
+DerivePointerAlignment: true
+...

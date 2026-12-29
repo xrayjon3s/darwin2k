@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -54,7 +54,7 @@ int commEstablished = 0;
 
 void sendCfg(configuration *cfg) {
   storeCfg(cfg, cfgMsg.str);
-  
+
   cfgMsg.id = cfg->id;
   cfgMsg.numModules = cfg->numPrototypes();
 
@@ -66,27 +66,22 @@ void sendCfg(configuration *cfg) {
   }
 }
 
-
 void initComm(void) {
   int i;
   logPrintf("opening communications\n");
-  
-  RTC_MESSAGE_TYPE msgs[] = {{EVAL_READY_MSG_NAME, EVAL_READY_MSG_FMT,
-			      EVAL_READY_MSG_ID, RTC_QUEUE},
-			     {CFG_MSG_NAME, CFG_MSG_FMT, CFG_MSG_ID,
-			      RTC_QUEUE},
-			     {EVAL_RESULT_MSG_NAME, EVAL_RESULT_MSG_FMT,
-			      EVAL_RESULT_MSG_ID, RTC_QUEUE},
-			     {EVAL_INIT_MSG_NAME, EVAL_INIT_MSG_FMT,
-			      EVAL_INIT_MSG_ID, RTC_NO_QUEUE},
-			     {EVAL_STARTUP_MSG_NAME, EVAL_STARTUP_MSG_FMT,
-			      EVAL_STARTUP_MSG_ID, RTC_QUEUE},
-			     {METRIC_SPEC_MSG_NAME, METRIC_SPEC_MSG_FMT,
-			      METRIC_SPEC_MSG_ID, RTC_NO_QUEUE},
-			     {EVAL_KILL_MSG_NAME, EVAL_KILL_MSG_FMT,
-			      EVAL_KILL_MSG_ID, RTC_NO_QUEUE}
-  };
-		
+
+  RTC_MESSAGE_TYPE msgs[] = {
+      {EVAL_READY_MSG_NAME, EVAL_READY_MSG_FMT, EVAL_READY_MSG_ID, RTC_QUEUE},
+      {CFG_MSG_NAME, CFG_MSG_FMT, CFG_MSG_ID, RTC_QUEUE},
+      {EVAL_RESULT_MSG_NAME, EVAL_RESULT_MSG_FMT, EVAL_RESULT_MSG_ID,
+       RTC_QUEUE},
+      {EVAL_INIT_MSG_NAME, EVAL_INIT_MSG_FMT, EVAL_INIT_MSG_ID, RTC_NO_QUEUE},
+      {EVAL_STARTUP_MSG_NAME, EVAL_STARTUP_MSG_FMT, EVAL_STARTUP_MSG_ID,
+       RTC_QUEUE},
+      {METRIC_SPEC_MSG_NAME, METRIC_SPEC_MSG_FMT, METRIC_SPEC_MSG_ID,
+       RTC_NO_QUEUE},
+      {EVAL_KILL_MSG_NAME, EVAL_KILL_MSG_FMT, EVAL_KILL_MSG_ID, RTC_NO_QUEUE}};
+
   logPrintf("Opening communications.\n");
 
   serverName = getenv("RTCHOST");
@@ -122,7 +117,6 @@ void initComm(void) {
   commEstablished = 1;
 }
 
-
 int main(int argc, char *argv[]) {
   int numTaskParams;
   const char *componentDBFilename;
@@ -143,8 +137,8 @@ int main(int argc, char *argv[]) {
     logError("commands not implemented");
     exit(-1);
     initComm();
-    //sendCommand(argv[1]);
-    //exit(0);
+    // sendCommand(argv[1]);
+    // exit(0);
   }
 
   const char *pmFile = argv[1];
@@ -179,7 +173,7 @@ int main(int argc, char *argv[]) {
       logError("main");
       logPrintf("  couldn't parse componentDB file %s\n", componentDBFilename);
       exit(-1);
-    } 
+    }
   }
 
   FILE *fp;
@@ -198,7 +192,7 @@ int main(int argc, char *argv[]) {
       exit(-1);
     }
     if (numTaskParams > 0 &&
-	!(cfg->taskParams = readParameterList(fp, numTaskParams))) {
+        !(cfg->taskParams = readParameterList(fp, numTaskParams))) {
       logError("main");
       logPrintf("  couldn't read task parameters for configuration\n");
       exit(-1);

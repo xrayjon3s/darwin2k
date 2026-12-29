@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -53,8 +53,8 @@ dfStatement *dfStatement::theMDF = NULL;
 dfStatement *dfStatement::theFDF = NULL;
 populationDB *dfStatement::pdb = NULL;
 
-void dfStatement::setContext(populationDB *PDB, int nm, 
-			     const cfgRecord *c1, const cfgRecord *c2) {
+void dfStatement::setContext(populationDB *PDB, int nm, const cfgRecord *c1,
+                             const cfgRecord *c2) {
   pdb = PDB;
   nmetrics = nm;
   cfg1 = c1;
@@ -63,62 +63,59 @@ void dfStatement::setContext(populationDB *PDB, int nm,
 
 double dfBinaryOp::getVal(void) {
   double temp;
-  switch(op) {
+  switch (op) {
+      //////////////////////////////
+      // numerical ops
+      //////////////////////////////
+    case '+':
+      return arg1->getVal() + arg2->getVal();
 
+    case '-':
+      return arg1->getVal() - arg2->getVal();
 
-    //////////////////////////////
-    // numerical ops
-    //////////////////////////////
-  case '+':
-    return arg1->getVal() + arg2->getVal();
+    case '*':
+      return arg1->getVal() * arg2->getVal();
 
-  case '-':
-    return arg1->getVal() - arg2->getVal();
+    case '/':
+      temp = arg2->getVal();
+      if (temp != 0) {
+        return arg1->getVal() / temp;
+      } else {
+        logError("dfBinaryOp::getVal");
+        logPrintf("  divide by zero\n");
+        print();
+        return 1e6;
+      }
 
-  case '*':
-    return arg1->getVal() * arg2->getVal();
+      //////////////////////////////
+      // logical ops
+      //////////////////////////////
+    case OR:
+      return arg1->getVal() || arg2->getVal();
 
-  case '/':
-    temp = arg2->getVal();
-    if (temp != 0) {
-      return arg1->getVal() / temp;
-    } else {
-      logError("dfBinaryOp::getVal");
-      logPrintf("  divide by zero\n");
-      print();
-      return 1e6;
-    }
+    case AND:
+      return arg1->getVal() && arg2->getVal();
 
-    //////////////////////////////
-    // logical ops
-    //////////////////////////////
-  case OR:
-    return arg1->getVal() || arg2->getVal();
+      //////////////////////////////
+      // relational ops
+      //////////////////////////////
+    case LT:
+      return arg1->getVal() < arg2->getVal();
 
-  case AND:
-    return arg1->getVal() && arg2->getVal();
+    case GT:
+      return arg1->getVal() > arg2->getVal();
 
+    case LTE:
+      return arg1->getVal() <= arg2->getVal();
 
-    //////////////////////////////
-    // relational ops
-    //////////////////////////////
-  case LT:
-    return arg1->getVal() < arg2->getVal();
+    case GTE:
+      return arg1->getVal() >= arg2->getVal();
 
-  case GT:
-    return arg1->getVal() > arg2->getVal();
+    case EQ:
+      return arg1->getVal() == arg2->getVal();
 
-  case LTE:
-    return arg1->getVal() <= arg2->getVal();
-
-  case GTE:
-    return arg1->getVal() >= arg2->getVal();
-
-  case EQ:
-    return arg1->getVal() == arg2->getVal();
-    
-  case NE:
-    return arg1->getVal() != arg2->getVal();
+    case NE:
+      return arg1->getVal() != arg2->getVal();
   }
 
   logError("dfBinaryOp::getVal()");
@@ -129,54 +126,56 @@ double dfBinaryOp::getVal(void) {
 void dfBinaryOp::print(void) {
   if (!arg1->isAtom()) logPrintf("(");
   arg1->print();
-  if (!arg1->isAtom()) logPrintf(") ");
-  else logPrintf(" ");
+  if (!arg1->isAtom())
+    logPrintf(") ");
+  else
+    logPrintf(" ");
 
-  switch(op) {
-  case '+':
-  case '-':
-  case '*':
-  case '/':
-    logPrintf("%c", op);
-    break;
+  switch (op) {
+    case '+':
+    case '-':
+    case '*':
+    case '/':
+      logPrintf("%c", op);
+      break;
 
-  case OR:
-    logPrintf("||");
-    break;
+    case OR:
+      logPrintf("||");
+      break;
 
-  case AND:
-    logPrintf("&&");
-    break;
+    case AND:
+      logPrintf("&&");
+      break;
 
-  case LT:
-    logPrintf("<");
-    break;
-  
-  case GT:
-    logPrintf(">");
-    break;
-  
-  case LTE:
-    logPrintf("<=");
-    break;
-  
-  case GTE:
-    logPrintf(">=");
-    break;
-  
-  case EQ:
-    logPrintf("==");
-    break;
-  
-  case NE:
-    logPrintf("!=");
-    break;
+    case LT:
+      logPrintf("<");
+      break;
 
-  default:
-    logPrintf("#op:%d#", op);
-    break;
+    case GT:
+      logPrintf(">");
+      break;
+
+    case LTE:
+      logPrintf("<=");
+      break;
+
+    case GTE:
+      logPrintf(">=");
+      break;
+
+    case EQ:
+      logPrintf("==");
+      break;
+
+    case NE:
+      logPrintf("!=");
+      break;
+
+    default:
+      logPrintf("#op:%d#", op);
+      break;
   }
-  
+
   logPrintf(" ");
   if (!arg2->isAtom()) logPrintf("(");
   arg2->print();
@@ -184,36 +183,36 @@ void dfBinaryOp::print(void) {
 }
 
 double dfUnaryOp::getVal(void) {
-  switch(op) {
-  case '-':
-    return -(arg->getVal());
-    
-  case '!':
-    return !(arg->getVal());
+  switch (op) {
+    case '-':
+      return -(arg->getVal());
 
-  case FABS:
-    return fabs(arg->getVal());
+    case '!':
+      return !(arg->getVal());
+
+    case FABS:
+      return fabs(arg->getVal());
   }
 
   logError("dfUnaryOp::getVal");
   logPrintf("  bad op = %d (%c)\n", op, op);
-  *(int *)0 = 0; // force core dump
+  abort();  // force core dump
   return 0;
 }
 
 void dfUnaryOp::print(void) {
-  switch(op) {
-  case '-':
-    logPrintf("-");
-    break;
-    
-  case '!':
-    logPrintf("!");
-    break;
+  switch (op) {
+    case '-':
+      logPrintf("-");
+      break;
 
-  case FABS:
-    logPrintf("fabs");
-    break;
+    case '!':
+      logPrintf("!");
+      break;
+
+    case FABS:
+      logPrintf("fabs");
+      break;
   }
 
   if (op == FABS || !arg->isAtom()) logPrintf("(");
@@ -221,9 +220,7 @@ void dfUnaryOp::print(void) {
   if (op == FABS || !arg->isAtom()) logPrintf(")");
 }
 
-void dfDouble::print(void) {
-  logPrintf("%g", dval);
-}
+void dfDouble::print(void) { logPrintf("%g", dval); }
 
 static void printIndent(int level) {
   for (; level > 0; level--) {
@@ -232,7 +229,10 @@ static void printIndent(int level) {
 }
 
 dfIf::dfIf(dfExpr *c, dfStatement *i, dfStatement *e) {
-  cond = c; ifNode = i; elseNode = e; tok = IF;
+  cond = c;
+  ifNode = i;
+  elseNode = e;
+  tok = IF;
 }
 
 int dfIf::fixNextPtrs(dfStatement *parentNext) {
@@ -261,7 +261,7 @@ void dfIf::print(int level) {
   logPrintf("if (", this);
   cond->print();
   logPrintf(") {\n");
-  ifNode->print(level+1);
+  ifNode->print(level + 1);
   if (elseNode) {
     if (elseNode->tok == IF) {
       printIndent(level);
@@ -270,7 +270,7 @@ void dfIf::print(int level) {
     } else {
       printIndent(level);
       logPrintf("} else {\n");
-      elseNode->print(level+1);
+      elseNode->print(level + 1);
       printIndent(level);
       logPrintf("}\n");
     }
@@ -279,7 +279,7 @@ void dfIf::print(int level) {
     logPrintf("}\n", next);
   }
 
-  if (next && (!parent || next != parent->next)) { 
+  if (next && (!parent || next != parent->next)) {
     next->print(level);
   }
 }
@@ -302,8 +302,9 @@ void cdfMetric::print(void) {
   logPrintf("cfg%d->metric[%d]", whichCfg, whichMetric);
 }
 
-cdfReturn::cdfReturn(int which) { 
-  index = which; tok = RETURN; 
+cdfReturn::cdfReturn(int which) {
+  index = which;
+  tok = RETURN;
 }
 
 void cdfReturn::print(int level) {
@@ -317,8 +318,9 @@ void cdfReturn::print(int level) {
 //
 //////////////////////////////////////////////////////////////////////
 
-mdfReturn::mdfReturn(int which) { 
-  index = which; tok = RETURN; 
+mdfReturn::mdfReturn(int which) {
+  index = which;
+  tok = RETURN;
 }
 
 void mdfReturn::print(int level) {
@@ -329,15 +331,15 @@ void mdfReturn::print(int level) {
 void mdfRandom::print(int level) {
   printIndent(level);
   logPrintf("return random(");
-  
+
   if (p) {
     for (int i = 0; i < p->n; i++) {
       logPrintf("%.3f", prob(i));
-      if (i < p->n-1) logPrintf(", ");
+      if (i < p->n - 1) logPrintf(", ");
     }
   } else {
     for (int i = 0; i < dfStatement::nmetrics; i++) {
-      logPrintf("%.3f", 1.0/dfStatement::nmetrics);
+      logPrintf("%.3f", 1.0 / dfStatement::nmetrics);
       if (i < dfStatement::nmetrics) logPrintf(", ");
     }
   }
@@ -350,13 +352,13 @@ mdfRandom::mdfRandom(ptrList *P) {
   if (p) {
     // need to normalize probabilities
     double sum = 0.0;
-    
+
     for (int i = 0; i < p->n; i++) {
       sum += prob(i);
     }
     if (sum) {
       for (int i = 0; i < p->n; i++) {
-	prob(i) /= sum;
+        prob(i) /= sum;
       }
     } else {
       delete p;
@@ -366,7 +368,7 @@ mdfRandom::mdfRandom(ptrList *P) {
 }
 
 int mdfRandom::eval(void) {
-  if (!p) return lrand48()%dfStatement::nmetrics;
+  if (!p) return lrand48() % dfStatement::nmetrics;
 
   double r = drand48();
   double sum = 0.0;
@@ -375,14 +377,14 @@ int mdfRandom::eval(void) {
     sum += prob(i);
     if (sum >= r) return i;
   }
-  return p->n-1;
+  return p->n - 1;
 }
 
 int mdfVariableRandom::eval(void) {
   if (!mdfWeightAssignment::weightsInitialized) {
     logError("mdfVariableRandome");
     logPrintf("  weights not set; returning random metric.\n");
-    return lrand48()%dfStatement::nmetrics;
+    return lrand48() % dfStatement::nmetrics;
   }
 
   double total = 0;
@@ -391,9 +393,9 @@ int mdfVariableRandom::eval(void) {
     total += mdfWeightAssignment::weights[i];
   }
 
-  double r = drand48()*total;
+  double r = drand48() * total;
   double sum = 0.0;
-  int retval = dfStatement::nmetrics-1;
+  int retval = dfStatement::nmetrics - 1;
 
   for (i = 0; i < dfStatement::nmetrics; i++) {
     sum += mdfWeightAssignment::weights[i];
@@ -421,7 +423,7 @@ int mdfWeightAssignment::fixNextPtrs(dfStatement *parentNext) {
     }
     next = parentNext;
     return 0;
-  } 
+  }
 
   return next->fixNextPtrs(parentNext);
 }
@@ -429,13 +431,14 @@ int mdfWeightAssignment::fixNextPtrs(dfStatement *parentNext) {
 int mdfWeightAssignment::eval(void) {
   if (!weightsInitialized) {
     if (!weights) weights = new double[dfStatement::nmetrics];
-    bzero(weights, dfStatement::nmetrics*sizeof(double));
+    bzero(weights, dfStatement::nmetrics * sizeof(double));
     weightsInitialized = 1;
   }
 
   weights[index] = val->getVal();
 
-  if (next) return next->eval();
+  if (next)
+    return next->eval();
   else {
     logError("mdfWeightAssignment::eval");
     logPrintf("  MDF does not return a value.\n");
@@ -450,17 +453,16 @@ void mdfWeightAssignment::print(int level) {
   val->print();
   logPrintf(";\n");
 
-  if (next && (!parent || next != parent->next)) { 
+  if (next && (!parent || next != parent->next)) {
     next->print(level);
   }
 }
-  
 
 mdfStat::mdfStat(int Op, int Which) {
   if (!mdfStatList) mdfStatList = new ptrList;
-  
-  op = Op; 
-  index = Which; 
+
+  op = Op;
+  index = Which;
   mdfEList->addPtr(this);
   if (op != AVG_M) mdfStatList->addPtr(this);
   numCfgs = 0;
@@ -498,7 +500,8 @@ void mdfStat::updateMdfStats(void) {
       double mval = cfg->fitness[stat->index].raw;
 
       if (stat->op == MIN_M && mval < stat->val ||
-	  stat->op == MAX_M && mval > stat->val) stat->val = mval;
+          stat->op == MAX_M && mval > stat->val)
+        stat->val = mval;
     }
   }
 
@@ -511,10 +514,12 @@ void mdfStat::updateMdfStats(void) {
 }
 
 double mdfStat::getVal(void) {
-  if (op == AVG_M) { 
-    if (numCfgs) return val/numCfgs;
-    else return 0;
-  } 
+  if (op == AVG_M) {
+    if (numCfgs)
+      return val / numCfgs;
+    else
+      return 0;
+  }
   if (opsSinceUpdate > 10) {
     updateMdfStats();
   }
@@ -526,22 +531,24 @@ void mdfStat::updateForAdd(const cfgRecord *cfg) {
 
   numCfgs++;
 
-  switch(op) {
-  case MIN_M:
-    if (mval <= val || numCfgs == 1) {
-      val = mval;
-      opsSinceUpdate = -1;
-    } else if (opsSinceUpdate > 0) opsSinceUpdate++;
-    break;
-  case MAX_M:
-    if (mval >= val || numCfgs == 1) {
-      val = mval;
-      opsSinceUpdate = -1;
-    } else if (opsSinceUpdate > 0) opsSinceUpdate++;
-    break;
-  case AVG_M:
-    val += mval;
-    break;
+  switch (op) {
+    case MIN_M:
+      if (mval <= val || numCfgs == 1) {
+        val = mval;
+        opsSinceUpdate = -1;
+      } else if (opsSinceUpdate > 0)
+        opsSinceUpdate++;
+      break;
+    case MAX_M:
+      if (mval >= val || numCfgs == 1) {
+        val = mval;
+        opsSinceUpdate = -1;
+      } else if (opsSinceUpdate > 0)
+        opsSinceUpdate++;
+      break;
+    case AVG_M:
+      val += mval;
+      break;
   }
 }
 
@@ -550,114 +557,116 @@ void mdfStat::updateForRemove(const cfgRecord *cfg) {
 
   numCfgs--;
 
-  switch(op) {
-  case MIN_M:
-  case MAX_M:
-    if (mval == val && numCfgs > 0) {
-      // removing the min/max cfg, so we'll want to search for the
-      // true min/max soon;
-      opsSinceUpdate = 1;
-    } 
-    break;
-  case AVG_M:
-    val -= mval;
-    break;
+  switch (op) {
+    case MIN_M:
+    case MAX_M:
+      if (mval == val && numCfgs > 0) {
+        // removing the min/max cfg, so we'll want to search for the
+        // true min/max soon;
+        opsSinceUpdate = 1;
+      }
+      break;
+    case AVG_M:
+      val -= mval;
+      break;
   }
 }
 
 void mdfStat::print(void) {
-  switch(op) {
-  case MIN_M:
-    logPrintf("min[%d]", index);
-    break;
-  case MAX_M:
-    logPrintf("max[%d]", index);
-    break;
-  case AVG_M:
-    logPrintf("avg[%d]", index);
-    break;
+  switch (op) {
+    case MIN_M:
+      logPrintf("min[%d]", index);
+      break;
+    case MAX_M:
+      logPrintf("max[%d]", index);
+      break;
+    case AVG_M:
+      logPrintf("avg[%d]", index);
+      break;
   }
 }
 
 void mdfFPC::updateForAdd(const cfgRecord *cfg) {
   double mval = cfg->fitness[index].raw;
 
-  switch(op) {
-  case EQ:
-    if (mval == thresh) numPositive++;
-    break;
-  case NE:
-    if (mval != thresh) numPositive++;
-    break;
-  case LT:
-    if (mval < thresh) numPositive++;
-    break;
-  case GT:
-    if (mval > thresh) numPositive++;
-    break;
-  case LTE:
-    if (mval <= thresh) numPositive++;
-    break;
-  case GTE:
-    if (mval >= thresh) numPositive++;
-    break;
+  switch (op) {
+    case EQ:
+      if (mval == thresh) numPositive++;
+      break;
+    case NE:
+      if (mval != thresh) numPositive++;
+      break;
+    case LT:
+      if (mval < thresh) numPositive++;
+      break;
+    case GT:
+      if (mval > thresh) numPositive++;
+      break;
+    case LTE:
+      if (mval <= thresh) numPositive++;
+      break;
+    case GTE:
+      if (mval >= thresh) numPositive++;
+      break;
   }
 
   num++;
-  val = numPositive/(double)num;
+  val = numPositive / (double)num;
 }
 
 void mdfFPC::updateForRemove(const cfgRecord *cfg) {
   double mval = cfg->fitness[index].raw;
 
-  switch(op) {
-  case EQ:
-    if (mval == thresh) numPositive--;
-    break;
-  case NE:
-    if (mval != thresh) numPositive--;
-    break;
-  case LT:
-    if (mval < thresh) numPositive--;
-    break;
-  case GT:
-    if (mval > thresh) numPositive--;
-    break;
-  case LTE:
-    if (mval <= thresh) numPositive--;
-    break;
-  case GTE:
-    if (mval >= thresh) numPositive--;
-    break;
+  switch (op) {
+    case EQ:
+      if (mval == thresh) numPositive--;
+      break;
+    case NE:
+      if (mval != thresh) numPositive--;
+      break;
+    case LT:
+      if (mval < thresh) numPositive--;
+      break;
+    case GT:
+      if (mval > thresh) numPositive--;
+      break;
+    case LTE:
+      if (mval <= thresh) numPositive--;
+      break;
+    case GTE:
+      if (mval >= thresh) numPositive--;
+      break;
   }
 
   num--;
 
-  if (num) val = numPositive/(double)num;
-  else val = 0;
+  if (num)
+    val = numPositive / (double)num;
+  else
+    val = 0;
 }
 
 void mdfFPC::print(void) {
   logPrintf("fpc(metric[%d] ", index);
-  switch(op) {
-  case EQ:
-    logPrintf("==");
-    break;
-  case NE:
-    logPrintf("!=");
-    break;
-  case LT:
-    logPrintf("<");
-    break;
-  case GT:
-    logPrintf(">");
-    break;
-  case LTE:
-    logPrintf("<=");
-    break;
-  case GTE:
-    logPrintf(">=");
-    break;
+  switch (op) {
+    case EQ:
+      logPrintf("==");
+      break;
+    case NE:
+      logPrintf("!=");
+      break;
+    case LT:
+      logPrintf("<");
+      break;
+    case GT:
+      logPrintf(">");
+      break;
+    case LTE:
+      logPrintf("<=");
+      break;
+    case GTE:
+      logPrintf(">=");
+      break;
   }
   logPrintf(" %g)", thresh);
 }
@@ -668,8 +677,9 @@ void mdfFPC::print(void) {
 //
 //////////////////////////////////////////////////////////////////////
 
-fdfReturn::fdfReturn(int retval) { 
-  val = retval; tok = RETURN; 
+fdfReturn::fdfReturn(int retval) {
+  val = retval;
+  tok = RETURN;
 }
 
 void fdfReturn::print(int level) {
@@ -681,7 +691,4 @@ double fdfMetric::getVal(void) {
   return dfStatement::cfg1->fitness[whichMetric].raw;
 }
 
-void fdfMetric::print(void) {
-  logPrintf("metric[%d]", whichMetric);
-}
-
+void fdfMetric::print(void) { logPrintf("metric[%d]", whichMetric); }

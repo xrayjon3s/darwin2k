@@ -16,7 +16,6 @@
 #include <bases.h>
 #include <cint.h>
 
-
 void skyEvaluator::initDisplay(void) {
   int i;
   IvBodySystem *ibs = (IvBodySystem *)bs;

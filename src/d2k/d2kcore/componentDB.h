@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -39,9 +39,9 @@
 #define INCcomponentDB_h
 
 #ifdef D2K_INTERNAL
-# include <ptrList.h>
+#include <ptrList.h>
 #else
-# include <darwin2k/ptrList.h>
+#include <darwin2k/ptrList.h>
 #endif
 
 /*MAKEDOC++ */
@@ -60,7 +60,7 @@ class componentContext;
 class componentDB;
 
 class contextHashEntry {
-public:
+ public:
   component *c;
   ptrHash *hash;
 };
@@ -70,7 +70,7 @@ public:
 
 /// symbol table entries for component member values in the componetDB file
 class symbolTableEntry {
-public:
+ public:
   /// the type of the value
   enum { SYM_INT, SYM_DOUBLE, SYM_STRING } type;
   /// the name of the value
@@ -92,15 +92,15 @@ public:
   symbolTableEntry *next;
 };
 
-
 /// abstract base class for discrete components.
 class component : public synObject {
-protected:
+ protected:
   component(void);
-public:
+
+ public:
   /// index in global list of components
-  int index;               
-  
+  int index;
+
   /// the name of the specific component
   char name[COMPONENT_NAME_LEN];
 
@@ -118,30 +118,27 @@ public:
 
   /// assignment operator
   component &operator=(const component &other);
-  
+
   /// destructor
   ~component(void);
 
   /// reads values from a symbol table
   virtual int readValues(symbolTableEntry *valueList) = 0;
-  
+
   /// indicates whether the component has dependencies on other components
-  int hasDependencies(void) const {
-    return (dependencies != (ptrList *)0L);
-  }
+  int hasDependencies(void) const { return (dependencies != (ptrList *)0L); }
 
   /// reads a floating point value from a list of symbols
   int readValue(double &val, const char *name, symbolTableEntry *&list,
-		int quiet = 0);
+                int quiet = 0);
 
   /// reads an integer value from a list of symbols
   int readValue(int &val, const char *name, symbolTableEntry *&list,
-		int quiet = 0);
+                int quiet = 0);
 
   /// reads a string value from a list of symbols
-  int readValue(char val[COMPONENT_STR_LEN], const char *name, 
-		symbolTableEntry *&list, 
-		int quiet = 0);
+  int readValue(char val[COMPONENT_STR_LEN], const char *name,
+                symbolTableEntry *&list, int quiet = 0);
 
   /// checks for unused symbols in a list of symbols and frees them
   void checkAndFreeSymbols(symbolTableEntry *entry);
@@ -158,16 +155,18 @@ class componentList {
   int resolveReferences(const ptrHash *nameToPtr, const componentContext *ctx);
   ~componentList(void);
 
-public:
+ public:
   char name[COMPONENT_NAME_LEN];
 
   componentList(symbolTableEntry *refs);
-  void unref(void) { if (--refCnt <= 0) delete this; }
+  void unref(void) {
+    if (--refCnt <= 0) delete this;
+  }
   void ref(void) { refCnt++; }
 };
 
 class componentListWrapper {
-public:
+ public:
   int paramIndex;
   componentList *l;
 
@@ -184,9 +183,9 @@ public:
  * When a configuration file is parsed, each module that uses components
  * can specify the name of a componentContext, which in turn determines
  * how the component-related parameter values in a module are mapped into
- * specific components.  For example, if a componentContext named 
+ * specific components.  For example, if a componentContext named
  * 'revoluteJoint' specifies that the componentList 'motors' is associated
- * with the 0th module parameter and the componentList 'gearHeads' is 
+ * with the 0th module parameter and the componentList 'gearHeads' is
  * associated with the 1st module parameter, then the module's 0th parameter
  * will select a motor from 'motors' and the 1st parameter will select
  * a gearhead from 'gearHeads'.  Multiple module classes can use the same
@@ -205,7 +204,7 @@ class componentContext {
   ptrHash *dependencies;
   ptrHash *components;
 
-public:
+ public:
   /// index into the list of contexts in a componentDB
   int index;
 
@@ -219,19 +218,19 @@ public:
 
   int setComponentLists(const ptrList *lists);
   int buildDependencyTable(const ptrHash *nameToPtr);
-  int isCompatible(const component *depComponent, 
-		   const component *otherComponent) const;
-  int filterIncompatibilities(ptrList *depComponents, 
-			      const component *fixedComponent) const;
+  int isCompatible(const component *depComponent,
+                   const component *otherComponent) const;
+  int filterIncompatibilities(ptrList *depComponents,
+                              const component *fixedComponent) const;
   const component *getComponent(const char *className, const char *name) const;
 
   int numLists(void) const { return compLists->n; }
-  const componentList *getList(int paramIndex) const { 
+  const componentList *getList(int paramIndex) const {
     return (componentList *)(compLists->list[paramIndex]);
   }
   const component *getComponent(int paramIndex, int listIndex) const {
     ptrList *p = getList(paramIndex)->components;
-    if (listIndex >= p->n) listIndex = p->n-1;
+    if (listIndex >= p->n) listIndex = p->n - 1;
     return (component *)(p->list[listIndex]);
   }
 };
@@ -245,8 +244,8 @@ class componentDB {
   ptrList *components;
   ptrList *contexts;
   ptrList *floatingCompLists;
-public:
 
+ public:
   /// constructor
   componentDB(void);
 
@@ -260,9 +259,7 @@ public:
     contexts->addPtr(ctx);
   }
 
-  void addComponent(component *c) {
-    components->addPtr(c);
-  }
+  void addComponent(component *c) { components->addPtr(c); }
 
   void addComponentList(componentList *l) {
     floatingCompLists->addPtr(l);
@@ -270,15 +267,15 @@ public:
   }
 
   /// returns the i'th component
-  const component *getComponent(int i) const { 
-    return (component *)(components->list[i]); 
+  const component *getComponent(int i) const {
+    return (component *)(components->list[i]);
   }
 
   /// returns the i'th component context
-  const componentContext *getContext(int i) const { 
-    return (componentContext *)(contexts->list[i]); 
+  const componentContext *getContext(int i) const {
+    return (componentContext *)(contexts->list[i]);
   }
-  
+
   /** returns the component context with the specified name, or NULL
    * if the specified context was not found */
   const componentContext *getContextByName(const char *name) const;
@@ -292,7 +289,6 @@ public:
   /// returns the number of components
   int numComponents(void) const { return components->n; }
 };
-
 
 /** allocates a component of the indicated class (supplied in 'name')
  * and having a specific type of 'type' */

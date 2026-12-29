@@ -10,7 +10,6 @@
 
 class glDisplayHook : d2kDisplayHook {
  public:
-
   MAKE_COVER_FUNCTIONS(glDisplayHook);
   DECLARE_PARENT_CLASS(d2kDisplayHook);
 
@@ -30,9 +29,8 @@ class glDisplayHook : d2kDisplayHook {
   virtual int closeGUI(void);
 };
 
-
 class simDisplayGUI {
-public:
+ public:
   ptrList sdMetrics;
   FD_evalGUI *gui;
   double lastUpdateTime;
@@ -40,19 +38,22 @@ public:
   int paused;
   int punt;
 
-  simDisplayGUI(d2kSimulator *e) { 
-    eval = e; gui = NULL; lastUpdateTime = -1e6; punt = 0;
+  simDisplayGUI(d2kSimulator *e) {
+    eval = e;
+    gui = NULL;
+    lastUpdateTime = -1e6;
+    punt = 0;
   }
   ~simDisplayGUI(void);
-  
+
   void setCfgID(int id);
   void init(ptrList *metrics);
   int update(double time = -1.0);
   void close(void);
   void setPauseState(int paused);
 
-  stateDependentMetric *getMetric(int i) { 
-    return (stateDependentMetric *)(sdMetrics.list[i]); 
+  stateDependentMetric *getMetric(int i) {
+    return (stateDependentMetric *)(sdMetrics.list[i]);
   }
 };
 

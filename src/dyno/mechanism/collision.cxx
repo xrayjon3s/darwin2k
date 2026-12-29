@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -42,7 +42,7 @@
 #pragma hdrstop
 
 #include <RAPID.h>
-#include <dynoCollision.h> 
+#include <dynoCollision.h>
 
 DEFINE_CLASS_ID(cdObject);
 DEFINE_CLASS_ID(cdPolyhedronObstacle);
@@ -50,44 +50,41 @@ DEFINE_CLASS_ID(cdBody);
 DEFINE_CLASS_ID(dynoCollisionDetector);
 
 static int currentTriId = 0;
-ptrList *createCDBodies(mechanism *mech,
-			int createITris,
-			int selfCollisionMode,
-			int verbose);
+ptrList *createCDBodies(mechanism *mech, int createITris, int selfCollisionMode,
+                        int verbose);
 
-int parseObstacleFile(const char *filename, ptrList *objects, 
-		      int createITris, int verbose);
+int parseObstacleFile(const char *filename, ptrList *objects, int createITris,
+                      int verbose);
 
 //////////////////////////////////////////////////////////////////////
 //
 // cdObject::cdObject(void);
 //
 //////////////////////////////////////////////////////////////////////
-cdObject::cdObject(const char *Name) { 
-  fixed = 1; 
+cdObject::cdObject(const char *Name) {
+  fixed = 1;
   active = 1;
-  index = -1; 
+  index = -1;
   processed = 0;
-  m = new RAPID_model; 
-  ignoreList = NULL; 
+  m = new RAPID_model;
+  ignoreList = NULL;
   name = Name;
   iTris = NULL;
   userData = NULL;
 }
-  
+
 //////////////////////////////////////////////////////////////////////
 //
 // cdObject::~cdObject(void);
 //
 //////////////////////////////////////////////////////////////////////
-cdObject::~cdObject(void) { 
-  cleanup();
-}
+cdObject::~cdObject(void) { cleanup(); }
 
 void cdObject::cleanup(void) {
-  delete m; m = NULL;
+  delete m;
+  m = NULL;
   if (ignoreList) {
-    delete ignoreList; 
+    delete ignoreList;
     ignoreList = NULL;
   }
   deleteITris();
@@ -102,27 +99,28 @@ void cdObject::deleteITris(void) {
   iTris = 0;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // void cdObject::growRapidModelFromPoly(RAPID_model *m, Poly3d *poly)
-//   
+//
 //   makes triangles from poly and adds them to m.  called
 //   by cdObject::processMpolyGeometry
 //
 //////////////////////////////////////////////////////////////////////
 void growRapidModelFromPoly(RAPID_model *m, polyhedronFace *poly,
-			    ptrList *iTris, cdObject *o) {
+                            ptrList *iTris, cdObject *o) {
   int i1, i2, i3;
 
   if (poly->npts < 3) return;
 
-  i1 = 0; i2 = 1; i3 = poly->npts-1;
+  i1 = 0;
+  i2 = 1;
+  i3 = poly->npts - 1;
 
   triple *t1 = &(poly->mp->pts[poly->indices[i1]]);
   triple *t2 = &(poly->mp->pts[poly->indices[i2]]);
   triple *t3 = &(poly->mp->pts[poly->indices[i3]]);
-  
+
   while (i3 > i2) {
 #if 0	
     logPrintf("  triangle %d: verts %d %d %d\n", currentTriId, i1, i2, i3);
@@ -145,7 +143,7 @@ void growRapidModelFromPoly(RAPID_model *m, polyhedronFace *poly,
     t1 = t2;
     i2++;
     t2 = &(poly->mp->pts[poly->indices[i2]]);
-    
+
     if (i3 <= i2) break;
 
 #if 0    
@@ -153,7 +151,7 @@ void growRapidModelFromPoly(RAPID_model *m, polyhedronFace *poly,
     logPrintf("       (%g %g %g)\n", (*t1)(0), (*t1)(1), (*t1)(2));
     logPrintf("       (%g %g %g)\n", (*t2)(0), (*t2)(1), (*t2)(2));
     logPrintf("       (%g %g %g)\n", (*t3)(0), (*t3)(1), (*t3)(2));
-#endif	
+#endif
 
     if (iTris) {
       m->AddTri(t1->v, t2->v, t3->v, iTris->n);
@@ -163,8 +161,6 @@ void growRapidModelFromPoly(RAPID_model *m, polyhedronFace *poly,
     } else {
       m->AddTri(t1->v, t2->v, t3->v, currentTriId++);
     }
-
-
 
     i1 = i3;
     t1 = t3;
@@ -179,7 +175,7 @@ void growRapidModelFromPoly(RAPID_model *m, polyhedronFace *poly,
 //
 //////////////////////////////////////////////////////////////////////
 void processMPolyGeometry(RAPID_model *m, mpoly *mp, ptrList *iTris,
-			  cdObject *o) {
+                          cdObject *o) {
   if (!mp->processed) mp->process();
   for (int j = 0; j < mp->nfaces; j++) {
     growRapidModelFromPoly(m, &mp->faces[j], iTris, o);
@@ -193,8 +189,8 @@ void processMPolyGeometry(RAPID_model *m, mpoly *mp, ptrList *iTris,
 //////////////////////////////////////////////////////////////////////
 
 void cdObject::getPose(double r[3][3], double t[3]) {
-  bzero(r, 9*sizeof(double));
-  bzero(t, 3*sizeof(double));
+  bzero(r, 9 * sizeof(double));
+  bzero(t, 3 * sizeof(double));
   r[0][0] = r[1][1] = r[2][2] = 1.0;
 }
 
@@ -203,14 +199,13 @@ void cdObject::getPose(matrix &r, triple &t) {
   r.makeIdentity();
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 //  cdObject::processLinkGeometry(link *l)
 //
 //////////////////////////////////////////////////////////////////////
 void cdObject::processLinkGeometry(link *l, ptrList *whichParts,
-				   int createITris) {
+                                   int createITris) {
   ptrList *p;
   int i, j;
   int useLowDetail;
@@ -236,13 +231,15 @@ void cdObject::processLinkGeometry(link *l, ptrList *whichParts,
       if (pt->l != l) continue;  // ignore parts from other links
       p = NULL;
 
-      if (useLowDetail) p = pt->bpolyList;
-      else p = pt->mpolyList;
+      if (useLowDetail)
+        p = pt->bpolyList;
+      else
+        p = pt->mpolyList;
       if (!p) continue;
 
       for (j = 0; j < p->n; j++) {
-	mpoly *mp = (mpoly *)(p->list[j]);
-	processMPolyGeometry(m, mp, iTris, this);
+        mpoly *mp = (mpoly *)(p->list[j]);
+        processMPolyGeometry(m, mp, iTris, this);
       }
     }
   } else {
@@ -279,10 +276,7 @@ void cdPolyhedronObstacle::setObstacle(mpoly *mp, int createITris) {
   m->EndModel();
 }
 
-cdPolyhedronObstacle::~cdPolyhedronObstacle(void) {
-}
-
-
+cdPolyhedronObstacle::~cdPolyhedronObstacle(void) {}
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -296,9 +290,7 @@ cdBody::cdBody(const char *Name) : cdObject(Name) {
   flags = 0;
 }
 
-
-void cdBody::setLink(link *L, ptrList *whichParts,
-		     int createITris) {
+void cdBody::setLink(link *L, ptrList *whichParts, int createITris) {
   l = L;
   l->cdb = this;
   fixed = 0;
@@ -310,7 +302,6 @@ void cdBody::setLink(link *L, ptrList *whichParts,
   m->EndModel();
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // cdBody::getPose - copies pose info from link to r and t
@@ -318,23 +309,19 @@ void cdBody::setLink(link *L, ptrList *whichParts,
 //////////////////////////////////////////////////////////////////////
 
 void cdBody::getPose(double r[3][3], double t[3]) {
-  triple offset = l->x - l->r*l->com;
+  triple offset = l->x - l->r * l->com;
 
-  bcopy(l->r.elem(), r, 9*sizeof(double));
+  bcopy(l->r.elem(), r, 9 * sizeof(double));
   t[0] = offset(0);
   t[1] = offset(1);
   t[2] = offset(2);
 }
 
 void cdBody::getPose(matrix &m, triple &t) {
-  t = l->x - l->r*l->com;
+  t = l->x - l->r * l->com;
   m = l->r;
 }
 
-
-
-
-
 //////////////////////////////////////////////////////////////////////
 //
 // dynoCollisionDetector::dynoCollisionDetector
@@ -350,7 +337,7 @@ dynoCollisionDetector::dynoCollisionDetector(void) {
   checkMultiLink = 0;
   pairsDirty = 0;
   countContactCollisions = 0;
-  
+
   checkPairs = NULL;
   contactPairs = NULL;
   numCollisions = 0;
@@ -374,10 +361,9 @@ void dynoCollisionDetector::freeIntersectionList(ptrList *oiList) {
   delete oiList;
 }
 
-cdBody *dynoCollisionDetector::addLinkModel(link *l, 
-					    int flags,
-					    ptrList *whichParts, 
-					    void *userData) {
+cdBody *dynoCollisionDetector::addLinkModel(link *l, int flags,
+                                            ptrList *whichParts,
+                                            void *userData) {
   if (!links) links = new ptrList();
 
   cdBody *b;
@@ -404,7 +390,7 @@ int dynoCollisionDetector::cleanup(void) {
   if (links) {
     for (int i = 0; i < links->n; i++) {
       cdBody *b = (cdBody *)(links->list[i]);
-      if (verboseLevel && b->name) delete [] b->name;
+      if (verboseLevel && b->name) delete[] b->name;
       delete b;
     }
     delete links;
@@ -459,7 +445,7 @@ int dynoCollisionDetector::addObject(cdObject *o) {
   int retval = 1;
 
   objects->addPtr(o);
-  o->index = objects->n-1;
+  o->index = objects->n - 1;
   o->processed = 0;
   pairsDirty = 1;
 
@@ -472,7 +458,7 @@ int dynoCollisionDetector::addObjects(ptrList *p) {
   for (int i = 0; i < p->n; i++) {
     cdObject *o = (cdObject *)(p->list[i]);
     objects->addPtr(o);
-    o->index = objects->n-1;
+    o->index = objects->n - 1;
     o->processed = 0;
   }
   pairsDirty = 1;
@@ -490,22 +476,22 @@ static int computePairFlags(cdObject *o1, cdObject *o2) {
       cdBody *b2 = (cdBody *)o2;
 
       if ((b->flags & DYNO_CHECK_LINK_COLLISIONS) ||
-	  (b2->flags & DYNO_CHECK_LINK_COLLISIONS)) {
-	pairFlags |= (int)DYNO_CHECK_LINK_COLLISIONS;
-      } 
+          (b2->flags & DYNO_CHECK_LINK_COLLISIONS)) {
+        pairFlags |= (int)DYNO_CHECK_LINK_COLLISIONS;
+      }
 
       if ((b->flags & DYNO_COMPUTE_LINK_CONTACTS) ||
-	  (b2->flags & DYNO_COMPUTE_LINK_CONTACTS)) {
-	pairFlags |= (int)DYNO_COMPUTE_LINK_CONTACTS;
-      } 
+          (b2->flags & DYNO_COMPUTE_LINK_CONTACTS)) {
+        pairFlags |= (int)DYNO_COMPUTE_LINK_CONTACTS;
+      }
 
     } else {
       // o2 is an obstacle
       if (b->flags & DYNO_CHECK_OBSTACLE_COLLISIONS) {
-	pairFlags |= DYNO_CHECK_OBSTACLE_COLLISIONS;
+        pairFlags |= DYNO_CHECK_OBSTACLE_COLLISIONS;
       }
       if (b->flags & DYNO_COMPUTE_OBSTACLE_CONTACTS) {
-	pairFlags |= DYNO_COMPUTE_OBSTACLE_CONTACTS;
+        pairFlags |= DYNO_COMPUTE_OBSTACLE_CONTACTS;
       }
     }
   } else {
@@ -515,12 +501,11 @@ static int computePairFlags(cdObject *o1, cdObject *o2) {
       cdBody *b2 = (cdBody *)o2;
 
       if (b2->flags & DYNO_CHECK_OBSTACLE_COLLISIONS) {
-	pairFlags |= DYNO_CHECK_OBSTACLE_COLLISIONS;
+        pairFlags |= DYNO_CHECK_OBSTACLE_COLLISIONS;
       }
       if (b2->flags & DYNO_COMPUTE_OBSTACLE_CONTACTS) {
-	pairFlags |= DYNO_COMPUTE_OBSTACLE_CONTACTS;
+        pairFlags |= DYNO_COMPUTE_OBSTACLE_CONTACTS;
       }
-      
     }
   }
 
@@ -530,7 +515,7 @@ static int computePairFlags(cdObject *o1, cdObject *o2) {
 //////////////////////////////////////////////////////////////////////
 //
 // dynoCollisionDetector::createPairs() - for all pairs of objects, checks
-//   to see if collision checking should be performed based on 
+//   to see if collision checking should be performed based on
 //   each object's ignoredList and fixed fields.
 //
 //////////////////////////////////////////////////////////////////////
@@ -545,14 +530,15 @@ int dynoCollisionDetector::createPairs(void) {
   if (checkPairs || contactPairs) {
     updating = 1;
   } else {
-    if (!checkPairs) checkPairs = new ptrList(links->n*objects->n/2+1);
-    if (!contactPairs) contactPairs = new ptrList(links->n*objects->n/2+1);
+    if (!checkPairs) checkPairs = new ptrList(links->n * objects->n / 2 + 1);
+    if (!contactPairs)
+      contactPairs = new ptrList(links->n * objects->n / 2 + 1);
   }
 
   for (i = 0; i < objects->n; i++) {
     o1 = getObject(i);
 
-    for (j = i+1; j < objects->n; j++) {
+    for (j = i + 1; j < objects->n; j++) {
       o2 = getObject(j);
       pairFlags = 0;
 
@@ -560,33 +546,31 @@ int dynoCollisionDetector::createPairs(void) {
       if (o1->fixed && o2->fixed) continue;
 
       if (o1->ignoreList) {
-	for (k = 0; k < o1->ignoreList->n; k++) {
-	  if (o1->ignoreList->list[k] == o2) {
-	    pairFlags = 0;
-	    break;
-	  }
-	}
-      } 
+        for (k = 0; k < o1->ignoreList->n; k++) {
+          if (o1->ignoreList->list[k] == o2) {
+            pairFlags = 0;
+            break;
+          }
+        }
+      }
       pairFlags = computePairFlags(o1, o2);
       if (pairFlags && (!o1->ignoreList || k == o1->ignoreList->n)) {
+        if ((pairFlags & DYNO_CHECK_OBSTACLE_COLLISIONS) ||
+            (pairFlags & DYNO_CHECK_LINK_COLLISIONS)) {
+          cdPair *pair = new cdPair(o1, o2, pairFlags);
+          checkPairs->addPtr(pair);
+        }
 
-	if ((pairFlags & DYNO_CHECK_OBSTACLE_COLLISIONS) ||
-	    (pairFlags & DYNO_CHECK_LINK_COLLISIONS)) {
-	  cdPair *pair = new cdPair(o1, o2, pairFlags);
-	  checkPairs->addPtr(pair);
-	}
-	    
-	if ((pairFlags & DYNO_COMPUTE_OBSTACLE_CONTACTS) ||
-	    (pairFlags & DYNO_COMPUTE_LINK_CONTACTS)) {
-	  cdPair *pair = new cdPair(o1, o2, pairFlags);
-	  contactPairs->addPtr(pair);
-	}
-	    
-	if (pairFlags && verboseLevel >= SO_DEBUG) {
-	  logPrintf("adding pair %s (%p) and %s (%p) (flags = %d)\n",
-		    o1->name, o1,
-		    o2->name, o2, pairFlags);
-	}
+        if ((pairFlags & DYNO_COMPUTE_OBSTACLE_CONTACTS) ||
+            (pairFlags & DYNO_COMPUTE_LINK_CONTACTS)) {
+          cdPair *pair = new cdPair(o1, o2, pairFlags);
+          contactPairs->addPtr(pair);
+        }
+
+        if (pairFlags && verboseLevel >= SO_DEBUG) {
+          logPrintf("adding pair %s (%p) and %s (%p) (flags = %d)\n", o1->name,
+                    o1, o2->name, o2, pairFlags);
+        }
       }
     }
     o1->processed = 1;
@@ -617,29 +601,28 @@ int dynoCollisionDetector::createLinkObstaclePairs(void) {
       if (updating && b->processed && o->processed) continue;
 
       int k;
-      if (!(b->flags & DYNO_CHECK_OBSTACLE_COLLISIONS) && 
-	  !(b->flags & DYNO_COMPUTE_OBSTACLE_CONTACTS)) {
-	continue;
+      if (!(b->flags & DYNO_CHECK_OBSTACLE_COLLISIONS) &&
+          !(b->flags & DYNO_COMPUTE_OBSTACLE_CONTACTS)) {
+        continue;
       }
       if (b->ignoreList) {
-	for (k = 0; k < b->ignoreList->n; k++) {
-	  if (b->ignoreList->list[k] == o) break;
-	}
-      } 
+        for (k = 0; k < b->ignoreList->n; k++) {
+          if (b->ignoreList->list[k] == o) break;
+        }
+      }
       if (!b->ignoreList || k == b->ignoreList->n) {
-	if (b->flags & DYNO_CHECK_OBSTACLE_COLLISIONS) {
-	  cdPair *pair = new cdPair(b, o, DYNO_CHECK_OBSTACLE_COLLISIONS);
-	  checkPairs->addPtr(pair);
-	}
-	if (b->flags & DYNO_COMPUTE_OBSTACLE_CONTACTS) {
-	  cdPair *pair = new cdPair(b, o, DYNO_COMPUTE_OBSTACLE_CONTACTS);
-	  contactPairs->addPtr(pair);
-	}
-	if (verboseLevel >= SO_DEBUG) {
-	  logPrintf("adding pair %s (%p) and %s (%p)\n",
-		    b->name, b,
-		    o->name, o);
-	}
+        if (b->flags & DYNO_CHECK_OBSTACLE_COLLISIONS) {
+          cdPair *pair = new cdPair(b, o, DYNO_CHECK_OBSTACLE_COLLISIONS);
+          checkPairs->addPtr(pair);
+        }
+        if (b->flags & DYNO_COMPUTE_OBSTACLE_CONTACTS) {
+          cdPair *pair = new cdPair(b, o, DYNO_COMPUTE_OBSTACLE_CONTACTS);
+          contactPairs->addPtr(pair);
+        }
+        if (verboseLevel >= SO_DEBUG) {
+          logPrintf("adding pair %s (%p) and %s (%p)\n", b->name, b, o->name,
+                    o);
+        }
       }
     }
     b->processed = 1;
@@ -683,8 +666,10 @@ int dynoCollisionDetector::checkCollisions(int onlyFirst) {
 
   if (pairsDirty) {
     int retval = 1;
-    if (checkMultiLink) retval &= createPairs();  
-    else retval &= createLinkObstaclePairs();
+    if (checkMultiLink)
+      retval &= createPairs();
+    else
+      retval &= createLinkObstaclePairs();
     if (!retval) {
       logError("dynoCollisionDetector::checkCollisions");
       logPrintf("  failed to create pairs\n");
@@ -699,7 +684,7 @@ int dynoCollisionDetector::checkCollisions(int onlyFirst) {
 
   for (i = 0; i < checkPairs->n; i++) {
     cdPair *p = getCheckPair(i);
-    
+
     if (!p->o1->active || !p->o2->active) continue;
 
     p->o1->getPose(r1, t1);
@@ -707,15 +692,14 @@ int dynoCollisionDetector::checkCollisions(int onlyFirst) {
 
     RAPID_Collide(r1, t1, p->o1->m, r2, t2, p->o2->m, RAPID_FIRST_CONTACT);
     if (RAPID_num_contacts && verboseLevel >= SO_DEBUG) {
-      logPrintf("collision:  %s and %s\n", 
-	     p->o1->name, p->o2->name);
+      logPrintf("collision:  %s and %s\n", p->o1->name, p->o2->name);
       if (IS_OF_TYPE(p->o1, cdBody, 1)) {
-	cdBody *b = (cdBody *)p->o1;
-	logPrintf("  link %d\n", b->l->idx);
+        cdBody *b = (cdBody *)p->o1;
+        logPrintf("  link %d\n", b->l->idx);
       }
       if (IS_OF_TYPE(p->o2, cdBody, 1)) {
-	cdBody *b = (cdBody *)p->o2;
-	logPrintf("  link %d\n", b->l->idx);
+        cdBody *b = (cdBody *)p->o2;
+        logPrintf("  link %d\n", b->l->idx);
       }
     }
     numCollisions += RAPID_num_contacts;
@@ -728,10 +712,10 @@ int dynoCollisionDetector::checkCollisions(int onlyFirst) {
 //////////////////////////////////////////////////////////////////////
 //
 // int dynoCollisionDetector::removeObject(cdObject *o)
-//   removes o from the list of objects and deletes all cdPairs 
+//   removes o from the list of objects and deletes all cdPairs
 //   referencing o.
-//   this should be called when removing an object (usually obstacle) 
-//   from the simulation.  
+//   this should be called when removing an object (usually obstacle)
+//   from the simulation.
 //////////////////////////////////////////////////////////////////////
 int dynoCollisionDetector::removeObject(cdObject *o) {
   int i;
@@ -741,9 +725,9 @@ int dynoCollisionDetector::removeObject(cdObject *o) {
     for (i = 0; i < checkPairs->n; i++) {
       cdPair *p = getCheckPair(i);
       if (p->o1 == o || p->o2 == o) {
-	delete p;
-	checkPairs->removePtr(i);
-	i--;
+        delete p;
+        checkPairs->removePtr(i);
+        i--;
       }
     }
   }
@@ -752,18 +736,17 @@ int dynoCollisionDetector::removeObject(cdObject *o) {
     for (i = 0; i < contactPairs->n; i++) {
       cdPair *p = getContactPair(i);
       if (p->o1 == o || p->o2 == o) {
-	delete p;
-	contactPairs->removePtr(i);
-	i--;
+        delete p;
+        contactPairs->removePtr(i);
+        i--;
       }
     }
   }
 
   if (objects) {
-
     // next, move the last object in the object list into o's slot
     // (which is recorded in o->index)
-    objects->list[o->index] = objects->list[objects->n-1];
+    objects->list[o->index] = objects->list[objects->n - 1];
     getObject(o->index)->index = o->index;
     objects->n--;
 
@@ -773,12 +756,12 @@ int dynoCollisionDetector::removeObject(cdObject *o) {
     for (i = 0; i < objects->n; i++) {
       cdObject *oo = getObject(i);
       if (oo->ignoreList) {
-	for (int j = 0; j < oo->ignoreList->n; j++) {
-	  if (oo->ignoreList->list[j] == o) {
-	    oo->ignoreList->removePtr(j);
-	    j--;
-	  }
-	}
+        for (int j = 0; j < oo->ignoreList->n; j++) {
+          if (oo->ignoreList->list[j] == o) {
+            oo->ignoreList->removePtr(j);
+            j--;
+          }
+        }
       }
     }
   } else {
@@ -815,8 +798,10 @@ ptrList *dynoCollisionDetector::computeIntersections(void) {
 
   if (pairsDirty) {
     int retval = 1;
-    if (checkMultiLink) retval &= createPairs();  
-    else retval &= createLinkObstaclePairs();
+    if (checkMultiLink)
+      retval &= createPairs();
+    else
+      retval &= createLinkObstaclePairs();
     if (!retval) {
       logError("dynoCollisionDetector::checkCollisions");
       logPrintf("  failed to create pairs\n");
@@ -840,62 +825,60 @@ ptrList *dynoCollisionDetector::computeIntersections(void) {
     RAPID_Collide(r1, t1, p->o1->m, r2, t2, p->o2->m, RAPID_ALL_CONTACTS);
     if (RAPID_num_contacts) {
       if (verboseLevel >= SO_DEBUG) {
-	logPrintf("collision: %s and %s\n", 
-		  p->o1->name, p->o2->name);
+        logPrintf("collision: %s and %s\n", p->o1->name, p->o2->name);
       }
 
       cdObjectIntersection *cdoi = NULL;
 
       for (int j = 0; j < RAPID_num_contacts; j++) {
-	iTri *tri1, *tri2;
-	if (!p->o1->iTris) {
-	  if (verboseLevel >= SO_ERRORS) {
-	    logError("dynoCollisionDetector::computeIntersections");
-	    logPrintf(" %s %p (name = %s) has no iTris!\n",
-		      p->o1->className(), p->o1, p->o1->name);
-	  }
-	  return NULL;
-	}
-	if (!p->o2->iTris) {
-	  if (verboseLevel >= SO_ERRORS) {
-	    logError("dynoCollisionDetector::computeIntersections");
-	    logPrintf(" %s %p (name = %s) has no iTris!\n",
-		      p->o2->className(), p->o2, p->o2->name);
-	  }
-	  return NULL;
-	}
-	tri1 = (iTri *)(p->o1->iTris->list[RAPID_contact[j].id1]);
-	tri2 = (iTri *)(p->o2->iTris->list[RAPID_contact[j].id2]);
+        iTri *tri1, *tri2;
+        if (!p->o1->iTris) {
+          if (verboseLevel >= SO_ERRORS) {
+            logError("dynoCollisionDetector::computeIntersections");
+            logPrintf(" %s %p (name = %s) has no iTris!\n", p->o1->className(),
+                      p->o1, p->o1->name);
+          }
+          return NULL;
+        }
+        if (!p->o2->iTris) {
+          if (verboseLevel >= SO_ERRORS) {
+            logError("dynoCollisionDetector::computeIntersections");
+            logPrintf(" %s %p (name = %s) has no iTris!\n", p->o2->className(),
+                      p->o2, p->o2->name);
+          }
+          return NULL;
+        }
+        tri1 = (iTri *)(p->o1->iTris->list[RAPID_contact[j].id1]);
+        tri2 = (iTri *)(p->o2->iTris->list[RAPID_contact[j].id2]);
 
-	// compute world coords for iTris
-	p->o1->getPose(r, t);
-	tri1->computeWorldCoords(r, t);
-	p->o2->getPose(r, t);
-	tri2->computeWorldCoords(r, t);
+        // compute world coords for iTris
+        p->o1->getPose(r, t);
+        tri1->computeWorldCoords(r, t);
+        p->o2->getPose(r, t);
+        tri2->computeWorldCoords(r, t);
 
-	// compute intersections between iTris
-	ptrList *ilist = computeTriangleIntersection(tri1, tri2);
-	if (ilist) {
-	  if (!cdoi) {
-	    cdoi = new cdObjectIntersection(p->o1, p->o2);
-	    if (verboseLevel >= SO_DEBUG) {
-	      logPrintf("creating cdoi %p for objects %s (%d) and %s (%d)\n",
-			cdoi,
-			p->o1->name, p->o1->index, 
-			p->o2->name, p->o2->index);
-	    }
-	  }
-	  if (verboseLevel >= SO_DEBUG) {
-	    logPrintf("%d intersections (tri %d, %d)\n",
-		      ilist->n, tri1->id, tri2->id);
-	  }
-	  cdoi->triIntersections.addPtr(ilist);
-	}
+        // compute intersections between iTris
+        ptrList *ilist = computeTriangleIntersection(tri1, tri2);
+        if (ilist) {
+          if (!cdoi) {
+            cdoi = new cdObjectIntersection(p->o1, p->o2);
+            if (verboseLevel >= SO_DEBUG) {
+              logPrintf("creating cdoi %p for objects %s (%d) and %s (%d)\n",
+                        cdoi, p->o1->name, p->o1->index, p->o2->name,
+                        p->o2->index);
+            }
+          }
+          if (verboseLevel >= SO_DEBUG) {
+            logPrintf("%d intersections (tri %d, %d)\n", ilist->n, tri1->id,
+                      tri2->id);
+          }
+          cdoi->triIntersections.addPtr(ilist);
+        }
       }
 
       if (cdoi) {
-	if (!allIntersections) allIntersections = new ptrList(10);
-	allIntersections->addPtr(cdoi);
+        if (!allIntersections) allIntersections = new ptrList(10);
+        allIntersections->addPtr(cdoi);
       }
     }
     if (countContactCollisions) numCollisions += RAPID_num_contacts;
@@ -911,7 +894,7 @@ ptrList *dynoCollisionDetector::computeIntersections(void) {
 }
 
 ptrList *createCDBodies(mechanism *mech, int flags, int mode, int createITris,
-			int verboseLevel) {
+                        int verboseLevel) {
   int i, j;
   ptrList *cdbList = new ptrList(mech->numLinks());
   char *name = NULL;
@@ -929,7 +912,6 @@ ptrList *createCDBodies(mechanism *mech, int flags, int mode, int createITris,
   b->setLink(l, NULL, createITris);
   cdbList->addPtr(b);
 
-
   //
   // create cdBodies for remaining links
   //
@@ -937,51 +919,52 @@ ptrList *createCDBodies(mechanism *mech, int flags, int mode, int createITris,
     if (verboseLevel == SO_DEBUG) {
       name = new char[40];
       sprintf(name, "mech%d_link%d", mech->offset, j);
-    } else name = NULL;
+    } else
+      name = NULL;
     l = mech->getLink(j);
     cdBody *b = new cdBody(name);
     b->setLink(l, NULL, createITris);
     cdbList->addPtr(b);
   }
 
-  switch(mode) {
-  case DYNO_CD_ALL:
-    // add additional pairs to ignore
-    break;
+  switch (mode) {
+    case DYNO_CD_ALL:
+      // add additional pairs to ignore
+      break;
 
-  case DYNO_CD_IGNORE_JOINTS:
-    // just disable checking for links attached to the same joint
-    for (i = 0; i < mech->numJoints(); i++) {
-      joint *jt = mech->getJoint(i);
-      link *l1 = jt->l0;
-      link *l2 = jt->l1;
-      
-      l1->cdb->addIgnoredObject(l2->cdb);
-      l2->cdb->addIgnoredObject(l1->cdb);
-    }
+    case DYNO_CD_IGNORE_JOINTS:
+      // just disable checking for links attached to the same joint
+      for (i = 0; i < mech->numJoints(); i++) {
+        joint *jt = mech->getJoint(i);
+        link *l1 = jt->l0;
+        link *l2 = jt->l1;
 
-    break;
-
-  case DYNO_CD_NONE:
-    // 
-    // disable checking for all pairs of links
-    //
-
-    for (i = 0; i < mech->numLinks()-1; i++) {
-      link *l1 = mech->getLink(i);
-
-      for (int j = i+1; j < mech->numLinks(); j++) {
-	link *l2 = mech->getLink(j);
-
-	l1->cdb->addIgnoredObject(l2->cdb);
-	l2->cdb->addIgnoredObject(l1->cdb);
+        l1->cdb->addIgnoredObject(l2->cdb);
+        l2->cdb->addIgnoredObject(l1->cdb);
       }
-    }
-    break;
+
+      break;
+
+    case DYNO_CD_NONE:
+      //
+      // disable checking for all pairs of links
+      //
+
+      for (i = 0; i < mech->numLinks() - 1; i++) {
+        link *l1 = mech->getLink(i);
+
+        for (int j = i + 1; j < mech->numLinks(); j++) {
+          link *l2 = mech->getLink(j);
+
+          l1->cdb->addIgnoredObject(l2->cdb);
+          l2->cdb->addIgnoredObject(l1->cdb);
+        }
+      }
+      break;
   }
 
   return cdbList;
-} 
+}
 
 #if 0
 int parseObstacleFile(const char *filename, ptrList *objects, 

@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -40,7 +40,6 @@
 #include <components.h>
 #include <matrixAux.h>
 
-
 DEFINE_CLASS_ID(ffBase);
 DEFINE_CLASS_ID(MEETool);
 
@@ -56,12 +55,12 @@ int ffBase::createGeometry(handedness which) {
   as = new assembly;
 
   // create first block
-  mpoly *poly1 = createBlock(triple(0.3, 0.3, 0.3), 
-			     triple(-0.15, -0.15, -0.3+zoffset),
-			     1200, G_WHITE);
-  mpoly *poly2 = createBlock(triple(0.3, 0.3, 0.9), 
-			     triple(-0.15, -0.15, -1.2+zoffset),
-			     1200, G_BLUE2);
+  mpoly *poly1 =
+      createBlock(triple(0.3, 0.3, 0.3), triple(-0.15, -0.15, -0.3 + zoffset),
+                  1200, G_WHITE);
+  mpoly *poly2 =
+      createBlock(triple(0.3, 0.3, 0.9), triple(-0.15, -0.15, -1.2 + zoffset),
+                  1200, G_BLUE2);
 
   poly2->pts[0] += triple(-0.15, -0.15, 0);
   poly2->pts[1] += triple(0.15, -0.15, 0);
@@ -73,12 +72,10 @@ int ffBase::createGeometry(handedness which) {
   as->addPart(p);
   p->name = "ffBase";
   connector *c = new connector(p, 0);
-  c->frame = tmatrix(M_PI/2, 0, 0,
-		     0, -0.15, -0.15+zoffset);
+  c->frame = tmatrix(M_PI / 2, 0, 0, 0, -0.15, -0.15 + zoffset);
 
   c = new connector(p, 1);
-  c->frame = tmatrix(-M_PI/2, 0, 0,
-		     0, 0.15, -0.15+zoffset);
+  c->frame = tmatrix(-M_PI / 2, 0, 0, 0, 0.15, -0.15 + zoffset);
   c->rotate(tmatrix::z, M_PI);
 
   as->addConnector(p->getConnector(0));
@@ -99,7 +96,7 @@ int ffBase::createGeometry(handedness which) {
 //
 //////////////////////////////////////////////////////////////////////
 void ffBase::getInertialProperties(matrix &I, double &m, triple &com) {
-  I = cfg->mech->root->I; 
+  I = cfg->mech->root->I;
   m = cfg->mech->root->mass;
   com = cfg->mech->root->x;
 }
@@ -134,5 +131,3 @@ int initializeUserffPMDB(void) {
 }
 
 MAKE_C_DB_COVER(ffPM);
-
-

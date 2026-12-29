@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -49,14 +49,14 @@
 class genericPath;
 
 #ifdef D2K_INTERNAL
-# include <evaluator.h>
+#include <evaluator.h>
 #else
-# include <darwin2k/evaluator.h>
+#include <darwin2k/evaluator.h>
 #endif
 
 class collisionDetector;
 class sriController;
-//FINISH
+// FINISH
 /** evaluator for tasks consisting of a series of cartesian-space
  * end-effector trajectories.
  * Each trajectory is represented by a path (or derived class) object,
@@ -67,10 +67,10 @@ class sriController;
  * ends.
  * <p>
  * The pathEvaluator expects to find an sriController (or derived object)
- * to generate joint-space commands from the cartesian space paths.  
+ * to generate joint-space commands from the cartesian space paths.
  */
 class pathEvaluator : public evaluator {
-public:
+ public:
   collisionDetector *cd;
   sriController *ctrl;
 
@@ -81,9 +81,9 @@ public:
   // fields for finding base poses
   int baseFixed;
   int findPosesForPaths;
-  double baseCost;                 // during normal motion
-  double simChainCost;             // during normal motion
-  double chainCost;                // while finding base pose
+  double baseCost;      // during normal motion
+  double simChainCost;  // during normal motion
+  double chainCost;     // while finding base pose
   double posThresh[3];
   double orientationThresh[3];
   triple origin;
@@ -117,8 +117,8 @@ public:
   ////////////////////////////////////////
   // convenience functions
   ////////////////////////////////////////
-  genericPath *getPath(int whichPose, int i) { 
-    return (genericPath *)(((ptrList *)(paths.list[whichPose]))->list[i]); 
+  genericPath *getPath(int whichPose, int i) {
+    return (genericPath *)(((ptrList *)(paths.list[whichPose]))->list[i]);
   }
   int numPaths(int whichPose) {
     return ((ptrList *)(paths.list[whichPose]))->n;
@@ -126,6 +126,3 @@ public:
 };
 
 #endif /* INCpathEvaluator_h */
-
-
-

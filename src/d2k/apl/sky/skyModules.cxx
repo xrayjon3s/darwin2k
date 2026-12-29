@@ -24,65 +24,62 @@ int skyGripper::createGeometry(handedness which) {
   triple pts[5];
   mpoly *poly;
 
-
-  part *wrist = createDiscPart(wristDiameter/2, wristLength, 1700, 8, 
-			       G_PURPLE1);
+  part *wrist =
+      createDiscPart(wristDiameter / 2, wristLength, 1700, 8, G_PURPLE1);
   connector *c = wrist->getConnector(0);
 
-  c->frame = tmatrix(0, M_PI, 0, 
-		     0, 0, 0);
+  c->frame = tmatrix(0, M_PI, 0, 0, 0, 0);
   c = new connector(wrist, 1);
-  c->frame = tmatrix(M_PI, 0, -M_PI/2, 
-		     0, 0, wristLength+gripDiameter);
+  c->frame = tmatrix(M_PI, 0, -M_PI / 2, 0, 0, wristLength + gripDiameter);
 
   // add first portion of left finger
-  pts[0] = triple(-gripperThickness/2, 0, wristLength);
-  pts[1] = triple(-gripperThickness/2, 0, wristLength+gripDiameter/4);
-  pts[2] = triple(-gripperThickness/2, -gripDiameter/2, 
-		  wristLength+gripDiameter/2);
-  pts[3] = triple(-gripperThickness/2, -gripDiameter/2-gripperWidth*2, 
-		  wristLength+gripDiameter/2);
-  pts[4] = triple(-gripperThickness/2, -wristDiameter/2, wristLength);
-  poly = extrudePolygon(5, pts, triple(gripperThickness, 0, 0),
-			1700, G_YELLOW2, 0);
+  pts[0] = triple(-gripperThickness / 2, 0, wristLength);
+  pts[1] = triple(-gripperThickness / 2, 0, wristLength + gripDiameter / 4);
+  pts[2] = triple(-gripperThickness / 2, -gripDiameter / 2,
+                  wristLength + gripDiameter / 2);
+  pts[3] = triple(-gripperThickness / 2, -gripDiameter / 2 - gripperWidth * 2,
+                  wristLength + gripDiameter / 2);
+  pts[4] = triple(-gripperThickness / 2, -wristDiameter / 2, wristLength);
+  poly = extrudePolygon(5, pts, triple(gripperThickness, 0, 0), 1700, G_YELLOW2,
+                        0);
   wrist->addMPoly(poly);
 
   // add first portion of right finger
-  pts[0] = triple(gripperThickness/2, 0, wristLength);
-  pts[1] = triple(gripperThickness/2, 0, wristLength+gripDiameter/4);
-  pts[2] = triple(gripperThickness/2, gripDiameter/2, 
-		  wristLength+gripDiameter/2);
-  pts[3] = triple(gripperThickness/2, gripDiameter/2+gripperWidth*2, 
-		  wristLength+gripDiameter/2);
-  pts[4] = triple(gripperThickness/2, wristDiameter/2, wristLength);
-  poly = extrudePolygon(5, pts, triple(-gripperThickness, 0, 0),
-			1700, G_YELLOW2, 0);
+  pts[0] = triple(gripperThickness / 2, 0, wristLength);
+  pts[1] = triple(gripperThickness / 2, 0, wristLength + gripDiameter / 4);
+  pts[2] = triple(gripperThickness / 2, gripDiameter / 2,
+                  wristLength + gripDiameter / 2);
+  pts[3] = triple(gripperThickness / 2, gripDiameter / 2 + gripperWidth * 2,
+                  wristLength + gripDiameter / 2);
+  pts[4] = triple(gripperThickness / 2, wristDiameter / 2, wristLength);
+  poly = extrudePolygon(5, pts, triple(-gripperThickness, 0, 0), 1700,
+                        G_YELLOW2, 0);
   wrist->addMPoly(poly);
 
   // add second portion of left finger
-  pts[0] = triple(-gripperThickness/2, -gripDiameter/2-gripperWidth*2, 
-		  wristLength+gripDiameter/2);
-  pts[1] = triple(-gripperThickness/2, -gripDiameter/2, 
-		  wristLength+gripDiameter/2);
-  pts[2] = triple(-gripperThickness/2, -gripDiameter/2, 
-		  wristLength+gripDiameter*1.5);
-  pts[3] = triple(-gripperThickness/2, -gripDiameter/2-gripperWidth, 
-		  wristLength+gripDiameter*1.5);
-  poly = extrudePolygon(4, pts, triple(gripperThickness, 0, 0), 
-			1700, G_YELLOW2, 0);
+  pts[0] = triple(-gripperThickness / 2, -gripDiameter / 2 - gripperWidth * 2,
+                  wristLength + gripDiameter / 2);
+  pts[1] = triple(-gripperThickness / 2, -gripDiameter / 2,
+                  wristLength + gripDiameter / 2);
+  pts[2] = triple(-gripperThickness / 2, -gripDiameter / 2,
+                  wristLength + gripDiameter * 1.5);
+  pts[3] = triple(-gripperThickness / 2, -gripDiameter / 2 - gripperWidth,
+                  wristLength + gripDiameter * 1.5);
+  poly = extrudePolygon(4, pts, triple(gripperThickness, 0, 0), 1700, G_YELLOW2,
+                        0);
   wrist->addMPoly(poly);
 
   // add second portion of right finger
-  pts[0] = triple(gripperThickness/2, gripDiameter/2+gripperWidth*2, 
-		  wristLength+gripDiameter/2);
-  pts[1] = triple(gripperThickness/2, gripDiameter/2, 
-		  wristLength+gripDiameter/2);
-  pts[2] = triple(gripperThickness/2, gripDiameter/2, 
-		  wristLength+gripDiameter*1.5);
-  pts[3] = triple(gripperThickness/2, gripDiameter/2+gripperWidth, 
-		  wristLength+gripDiameter*1.5);
-  poly = extrudePolygon(4, pts, triple(-gripperThickness, 0, 0), 
-			1700, G_YELLOW2, 0);
+  pts[0] = triple(gripperThickness / 2, gripDiameter / 2 + gripperWidth * 2,
+                  wristLength + gripDiameter / 2);
+  pts[1] = triple(gripperThickness / 2, gripDiameter / 2,
+                  wristLength + gripDiameter / 2);
+  pts[2] = triple(gripperThickness / 2, gripDiameter / 2,
+                  wristLength + gripDiameter * 1.5);
+  pts[3] = triple(gripperThickness / 2, gripDiameter / 2 + gripperWidth,
+                  wristLength + gripDiameter * 1.5);
+  poly = extrudePolygon(4, pts, triple(-gripperThickness, 0, 0), 1700,
+                        G_YELLOW2, 0);
   wrist->addMPoly(poly);
 
   as = new assembly;
@@ -103,10 +100,11 @@ int skyGripper::createGeometry(handedness which) {
 
   return 1;
 }
- 
+
 int tLink::createGeometry(handedness which) {
   const component *temp = getComponent(0);
-  if (temp) mat = *(material *)temp;
+  if (temp)
+    mat = *(material *)temp;
   else {
     logError("tLink::createGeometry");
     logPrintf("  no material specified.");
@@ -115,18 +113,20 @@ int tLink::createGeometry(handedness which) {
 
   double cdist = getParam(4)->val;
 
-  if (cdist < 0) cdist = 0;
-  else if (cdist > 1) cdist = 1;
-  cdist = cdist*getParam(1)->val;
+  if (cdist < 0)
+    cdist = 0;
+  else if (cdist > 1)
+    cdist = 1;
+  cdist = cdist * getParam(1)->val;
 
   double l = getParam(1)->val;
-  double or = getParam(2)->val/2;
+  double or = getParam(2)->val / 2;
   double t = getParam(3)->val;
-  
+
   double ir = computeInnerRadius(8, or, t);
-  
-  ptrList *tubePolys = makeRegularHollowPrism(8, l, or, t, 
-					      mat.density, G_BLUE2);
+
+  ptrList *tubePolys =
+      makeRegularHollowPrism(8, l, or, t, mat.density, G_BLUE2);
 
   part *p1 = new part;
   p1->name = "hollowTube";
@@ -134,12 +134,12 @@ int tLink::createGeometry(handedness which) {
   as = new assembly;
   as->addPart(p1);
   as->root = p1;
- 
+
   p1->addMPolyList(tubePolys);
   delete tubePolys;
 
-  mpoly *poly = makeRegularPrism(lowDetailTubeNumSides, l, or, 
-				 mat.density, G_BLUE2);
+  mpoly *poly =
+      makeRegularPrism(lowDetailTubeNumSides, l, or, mat.density, G_BLUE2);
   p1->addLowDetailMPoly(poly);
 
   connector *c1 = new connector(p1, 0);
@@ -151,34 +151,34 @@ int tLink::createGeometry(handedness which) {
   as->addConnector(c2);
 
   connector *c3 = new connector(p1, 2);
-  c3->frame = tmatrix(0, -M_PI/2, 0, 0, 0, cdist);
+  c3->frame = tmatrix(0, -M_PI / 2, 0, 0, 0, cdist);
   as->addConnector(c3);
 
   // these assume a circular cross-section, not polygonal
-  I = M_PI*0.25*(or*or*or*or - ir*ir*ir*ir);
-  J = I*2;
-  A = M_PI*(or*or - ir*ir);
-  
+  I = M_PI * 0.25 * (or * or * or * or -ir * ir * ir * ir);
+  J = I * 2;
+  A = M_PI * (or * or -ir * ir);
+
   assignConnectorIDs();
 
   return 1;
 }
 
 int tLink::computeDeflections(ownerSegment *ms, linkForceContext *lf,
-				   triple &trans, quaternion &rot) {
+                              triple &trans, quaternion &rot) {
   /*
   connector *c1 = ms->getConnector(0);
   connector *c2 = ms->getConnector(1);
-  
+
   triple pt1 = c1->computePosition();
   triple pt2 = c2->computePosition();
 
   double d1 = lf->computeD(pt1);
   double d2 = lf->computeD(pt2);
- 
-  lf->computeDeflection(d1, d2, I, I, J, A, mat.e, mat.g,  
-			trans, rot);
-			*/
+
+  lf->computeDeflection(d1, d2, I, I, J, A, mat.e, mat.g,
+                        trans, rot);
+                        */
   return 1;
 }
 
@@ -191,52 +191,49 @@ int skyGrip2::createGeometry(handedness which) {
   triple pts[5];
   mpoly *poly;
 
-
-  part *wrist = createDiscPart(wristDiameter/2, wristLength, 1700, 8, 
-			       G_PURPLE1);
+  part *wrist =
+      createDiscPart(wristDiameter / 2, wristLength, 1700, 8, G_PURPLE1);
   connector *c = wrist->getConnector(0);
 
-  c->frame = tmatrix(0, M_PI, 0, 
-		     0, 0, 0);
+  c->frame = tmatrix(0, M_PI, 0, 0, 0, 0);
   c = new connector(wrist, 1);
-  c->frame = tmatrix(M_PI, 0, -M_PI/2, 
-		     0, 0, wristLength+gripDiameter);
+  c->frame = tmatrix(M_PI, 0, -M_PI / 2, 0, 0, wristLength + gripDiameter);
 
   // add first portion of left finger
-  pts[0] = triple(-gripperThickness/2, 0, wristLength);
-  pts[1] = triple(-gripperThickness/2, 0, wristLength+gripDiameter/4);
-  pts[2] = triple(-gripperThickness/2, -gripDiameter/2, 
-		  wristLength+gripDiameter/4);
-  pts[3] = triple(-gripperThickness/2, -gripDiameter/2-gripperWidth*2, 
-		  wristLength+gripDiameter/4);
-  pts[4] = triple(-gripperThickness/2, -wristDiameter/2, wristLength);
-  poly = extrudePolygon(5, pts, triple(gripperThickness, 0, 0),
-			1700, G_YELLOW2, 0);
+  pts[0] = triple(-gripperThickness / 2, 0, wristLength);
+  pts[1] = triple(-gripperThickness / 2, 0, wristLength + gripDiameter / 4);
+  pts[2] = triple(-gripperThickness / 2, -gripDiameter / 2,
+                  wristLength + gripDiameter / 4);
+  pts[3] = triple(-gripperThickness / 2, -gripDiameter / 2 - gripperWidth * 2,
+                  wristLength + gripDiameter / 4);
+  pts[4] = triple(-gripperThickness / 2, -wristDiameter / 2, wristLength);
+  poly = extrudePolygon(5, pts, triple(gripperThickness, 0, 0), 1700, G_YELLOW2,
+                        0);
   wrist->addMPoly(poly);
 
   // add first portion of right finger
-  pts[0] = triple(gripperThickness/2, 0, wristLength);
-  pts[1] = triple(gripperThickness/2, 0, wristLength+gripDiameter/4);
-  pts[2] = triple(gripperThickness/2, gripDiameter/2, 
-		  wristLength+gripDiameter/2);
-  pts[3] = triple(gripperThickness/2, gripDiameter/2+gripperWidth*2, 
-		  wristLength+gripDiameter/2);
-  pts[4] = triple(gripperThickness/2, wristDiameter/2, wristLength);
-  poly = extrudePolygon(5, pts, triple(-gripperThickness, 0, 0),
-			1700, G_YELLOW2, 0);
+  pts[0] = triple(gripperThickness / 2, 0, wristLength);
+  pts[1] = triple(gripperThickness / 2, 0, wristLength + gripDiameter / 4);
+  pts[2] = triple(gripperThickness / 2, gripDiameter / 2,
+                  wristLength + gripDiameter / 2);
+  pts[3] = triple(gripperThickness / 2, gripDiameter / 2 + gripperWidth * 2,
+                  wristLength + gripDiameter / 2);
+  pts[4] = triple(gripperThickness / 2, wristDiameter / 2, wristLength);
+  poly = extrudePolygon(5, pts, triple(-gripperThickness, 0, 0), 1700,
+                        G_YELLOW2, 0);
   wrist->addMPoly(poly);
 
   // add second portion of right finger
-  pts[0] = triple(gripperThickness/2, gripDiameter/2+gripperWidth*2, 
-		  wristLength+gripDiameter/2);
-  pts[1] = triple(gripperThickness/2, gripDiameter/2, 
-		  wristLength+gripDiameter/2);
-  pts[2] = triple(gripperThickness/2, gripDiameter/2, 
-		  wristLength+gripDiameter*1.5);
-  pts[3] = triple(gripperThickness/2, gripDiameter/2+gripperWidth, 
-		  wristLength+gripDiameter*1.5);
-  poly = extrudePolygon(4, pts, triple(-gripperThickness, 0, 0), 
-			1700, G_YELLOW2, 0);
+  pts[0] = triple(gripperThickness / 2, gripDiameter / 2 + gripperWidth * 2,
+                  wristLength + gripDiameter / 2);
+  pts[1] = triple(gripperThickness / 2, gripDiameter / 2,
+                  wristLength + gripDiameter / 2);
+  pts[2] = triple(gripperThickness / 2, gripDiameter / 2,
+                  wristLength + gripDiameter * 1.5);
+  pts[3] = triple(gripperThickness / 2, gripDiameter / 2 + gripperWidth,
+                  wristLength + gripDiameter * 1.5);
+  poly = extrudePolygon(4, pts, triple(-gripperThickness, 0, 0), 1700,
+                        G_YELLOW2, 0);
   wrist->addMPoly(poly);
 
   as = new assembly;
@@ -257,11 +254,11 @@ int skyGrip2::createGeometry(handedness which) {
 
   return 1;
 }
- 
-int skyLink1::createGeometry(handedness which) {
 
+int skyLink1::createGeometry(handedness which) {
   const component *temp = getComponent(0);
-  if (temp) mat = *(material *)temp;
+  if (temp)
+    mat = *(material *)temp;
   else {
     logError("tLink::createGeometry");
     logPrintf("  no material specified.");
@@ -297,11 +294,10 @@ int skyLink1::createGeometry(handedness which) {
   return 1;
 }
 
-
 int skyLink2::createGeometry(handedness which) {
-
   const component *temp = getComponent(0);
-  if (temp) mat = *(material *)temp;
+  if (temp)
+    mat = *(material *)temp;
   else {
     logError("tLink::createGeometry");
     logPrintf("  no material specified.");
@@ -331,11 +327,11 @@ int skyLink2::createGeometry(handedness which) {
   as->addConnector(c1);
 
   connector *c2 = new connector(p, 1);
-  c2->frame = tmatrix(-M_PI/2, 0, 0, 0, oh/2, l-off);
+  c2->frame = tmatrix(-M_PI / 2, 0, 0, 0, oh / 2, l - off);
   as->addConnector(c2);
 
   connector *c3 = new connector(p, 1);
-  c3->frame = tmatrix(M_PI/2, 0, 0, 0, -oh/2, l-off);
+  c3->frame = tmatrix(M_PI / 2, 0, 0, 0, -oh / 2, l - off);
   as->addConnector(c3);
 
   assignConnectorIDs();
@@ -344,9 +340,9 @@ int skyLink2::createGeometry(handedness which) {
 }
 
 int skyLink3::createGeometry(handedness which) {
-
   const component *temp = getComponent(0);
-  if (temp) mat = *(material *)temp;
+  if (temp)
+    mat = *(material *)temp;
   else {
     logError("tLink::createGeometry");
     logPrintf("  no material specified.");
@@ -372,11 +368,11 @@ int skyLink3::createGeometry(handedness which) {
   as->root = p;
 
   connector *c1 = new connector(p, 1);
-  c1->frame = tmatrix(-M_PI/2, 0, 0, 0, oh/2, off);
+  c1->frame = tmatrix(-M_PI / 2, 0, 0, 0, oh / 2, off);
   as->addConnector(c1);
 
   connector *c2 = new connector(p, 1);
-  c2->frame = tmatrix(M_PI/2, 0, 0, 0, -oh/2, l-off);
+  c2->frame = tmatrix(M_PI / 2, 0, 0, 0, -oh / 2, l - off);
   as->addConnector(c2);
 
   assignConnectorIDs();
@@ -385,9 +381,9 @@ int skyLink3::createGeometry(handedness which) {
 }
 
 int skyLink4::createGeometry(handedness which) {
-
   const component *temp = getComponent(0);
-  if (temp) mat = *(material *)temp;
+  if (temp)
+    mat = *(material *)temp;
   else {
     logError("tLink::createGeometry");
     logPrintf("  no material specified.");
@@ -417,7 +413,7 @@ int skyLink4::createGeometry(handedness which) {
   as->addConnector(c1);
 
   connector *c2 = new connector(p, 1);
-  c2->frame = tmatrix(-M_PI/2, 0, 0, 0, oh/2, l-off);
+  c2->frame = tmatrix(-M_PI / 2, 0, 0, 0, oh / 2, l - off);
   as->addConnector(c2);
 
   assignConnectorIDs();
@@ -427,7 +423,8 @@ int skyLink4::createGeometry(handedness which) {
 
 int skyHub::createGeometry(handedness which) {
   const component *temp = getComponent(0);
-  if (temp) mat = *(material *)temp;
+  if (temp)
+    mat = *(material *)temp;
   else {
     logError("skyHub::createGeometry");
     logPrintf("  no material specified.");
@@ -436,13 +433,13 @@ int skyHub::createGeometry(handedness which) {
 
   double numlinks = getParam(1)->val;
   double l = getParam(2)->val;
-  double or = getParam(3)->val/2;
+  double or = getParam(3)->val / 2;
   double t = getParam(4)->val;
 
   double ir = computeInnerRadius(8, or, t);
-  
-  ptrList *tubePolys = makeRegularHollowPrism(8, l, or, t, 
-					      mat.density, G_BLUE2);
+
+  ptrList *tubePolys =
+      makeRegularHollowPrism(8, l, or, t, mat.density, G_BLUE2);
 
   part *p1 = new part;
   p1->name = "skyHub";
@@ -450,40 +447,41 @@ int skyHub::createGeometry(handedness which) {
   as = new assembly;
   as->addPart(p1);
   as->root = p1;
- 
+
   p1->addMPolyList(tubePolys);
   delete tubePolys;
 
-  mpoly *poly = makeRegularPrism(lowDetailTubeNumSides, l, or, 
-				 mat.density, G_BLUE2);
+  mpoly *poly =
+      makeRegularPrism(lowDetailTubeNumSides, l, or, mat.density, G_BLUE2);
   p1->addLowDetailMPoly(poly);
 
-  connector **connectorlist = (connector**)malloc(sizeof(connector*) * numlinks);
-  
-  for (int i = 0 ; i < numlinks ; i++) {
-    double deg = 2*M_PI/numlinks*i;
+  connector **connectorlist =
+      (connector **)malloc(sizeof(connector *) * numlinks);
+
+  for (int i = 0; i < numlinks; i++) {
+    double deg = 2 * M_PI / numlinks * i;
     connectorlist[i] = new connector(p1, i);
-    connectorlist[i]->frame = tmatrix(0,M_PI/2,deg,cos(deg)*or,sin(deg)*or,l/4);
+    connectorlist[i]->frame =
+        tmatrix(0, M_PI / 2, deg, cos(deg) * or, sin(deg) * or, l / 4);
     as->addConnector(connectorlist[i]);
   }
 
   free(connectorlist);
 
   // these assume a circular cross-section, not polygonal
-  I = M_PI*0.25*(or*or*or*or - ir*ir*ir*ir);
-  J = I*2;
-  A = M_PI*(or*or - ir*ir);
-  
+  I = M_PI * 0.25 * (or * or * or * or -ir * ir * ir * ir);
+  J = I * 2;
+  A = M_PI * (or * or -ir * ir);
+
   assignConnectorIDs();
 
   return 1;
 }
 
 int skyHub::computeDeflections(ownerSegment *ms, linkForceContext *lf,
-			       triple &trans, quaternion &rot) {
+                               triple &trans, quaternion &rot) {
   return 1;
 }
-
 
 int initializeUserPMDB(void) {
   printf("Adding sky types.\n");
@@ -498,5 +496,3 @@ int initializeUserPMDB(void) {
   ADD_DB_TYPE(module, skyHub, NULL);
   return 1;
 }
-
-

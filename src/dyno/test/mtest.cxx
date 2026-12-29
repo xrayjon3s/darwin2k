@@ -1,4 +1,4 @@
-#define D2K_INTERNAL  
+#define D2K_INTERNAL
 #include <systemIncs.h>
 #include <dynoGlobals.h>
 #include <dynoUser.h>
@@ -24,7 +24,8 @@ int dcAddLinks = 0;
 int readObstacles = 0;
 int useRolling = 0;
 int contactVerboseLevel = 0;
-int computeConnectionForces = 0;;
+int computeConnectionForces = 0;
+;
 int armLength = 5;
 triple linkSize(0.05, 0.05, 0.15);
 
@@ -37,7 +38,7 @@ void setInertia(mechanism *m) {
   sum = 0;
   for (j = 0; j < m->numJoints(); j++) {
     joint *jt = m->getJoint(j);
-    
+
     for (k = 0; k < jt->dim(); k++, sum++) {
       jt->viscousFriction(k) = viscousFriction;
       jt->dryFriction(k) = dryFriction;
@@ -57,10 +58,10 @@ void setLock(mechanism *m) {
   sum = 0;
   for (j = 0; j < m->numJoints(); j++) {
     joint *jt = m->getJoint(j);
-    
+
     for (k = 0; k < jt->dim(); k++, sum++) {
       if (sum == lockJoint) {
-	jt->setLock(k, 1);
+        jt->setLock(k, 1);
       }
     }
   }
@@ -72,16 +73,14 @@ void setJointAngles(mechanism *m) {
   sum = 0;
   for (j = 0; j < m->numJoints(); j++) {
     joint *jt = m->getJoint(j);
-    
-    
+
     for (k = 0; k < jt->dim(); k++, sum++) {
       if (jt->limits[k]) {
-	jt->pos(k) = (jt->min(k) + jt->max(k))/2;
+        jt->pos(k) = (jt->min(k) + jt->max(k)) / 2;
       }
     }
   }
 }
-
 
 int test0(void) {
   mechanism *m = NULL;
@@ -109,8 +108,8 @@ int test1(void) {
   mechanism *m;
   double foo;
 
-  as = makeElbowJoint(NULL, linkSize(0), linkSize(1), linkSize(2), 
-		      2700, G_BLUE1, G_BLUE2);
+  as = makeElbowJoint(NULL, linkSize(0), linkSize(1), linkSize(2), 2700,
+                      G_BLUE1, G_BLUE2);
   part *p = createSpherePart(0.5, 2700, 16, 16, foo, G_BLUE2, G_BLUE1);
   assembly *as2 = new assembly;
   as2->addPart(p);
@@ -135,11 +134,11 @@ int test2(void) {
   mechanism *m;
   int i;
 
-  as = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700,
-			   G_BLUE2, G_YELLOW2, G_BLUE1);
+  as = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700, G_BLUE2,
+                           G_YELLOW2, G_BLUE1);
   /*
   as = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
-			   G_YELLOW1, G_YELLOW2);
+                           G_YELLOW1, G_YELLOW2);
   */
   if ((m = as->connectParts(baseType, SO_DEBUG))) {
     setJointAngles(m);
@@ -162,13 +161,13 @@ int test3(void) {
   as2 = makeElbowJoint(NULL, 0.2, 0.2, 0.6, 2700, G_BLUE1, G_BLUE2);
   /*
   as2 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
-			    G_YELLOW1, G_YELLOW2);
+                            G_YELLOW1, G_YELLOW2);
   */
   connectAssemblies(as1, 1, as2, 0);
 
   if ((m = as1->connectParts(baseType, SO_DEBUG))) {
     /*
-    m->getJoint(1)->pos(0) = 
+    m->getJoint(1)->pos(0) =
       (m->getJoint(1)->min(0) + m->getJoint(1)->max(0))/2;
     */
     m->setPoseFromJoints(initQ, initPos);
@@ -190,22 +189,22 @@ int test5(void) {
   assembly *rootAs = NULL;
 
   for (i = 0; i < armLength; i++) {
-    as1 = makeElbowJoint(NULL, linkSize(0), linkSize(1), linkSize(2), 
-			 2700, G_BLUE1, G_BLUE2);
+    as1 = makeElbowJoint(NULL, linkSize(0), linkSize(1), linkSize(2), 2700,
+                         G_BLUE1, G_BLUE2);
     if (rootAs) {
-      int useJoint = (i%3)==0 ? 1:0;
-      double angle = useJoint ? drand48()*180 : (i&1)*90.0;
-      //angle = 0;
+      int useJoint = (i % 3) == 0 ? 1 : 0;
+      double angle = useJoint ? drand48() * 180 : (i & 1) * 90.0;
+      // angle = 0;
       if (!connectAssemblies(rootAs, 1, as1, 0, angle, useJoint)) {
-	logError("test5");
-	logPrintf("  connectAssemblies failed\n");
-	return 0;
+        logError("test5");
+        logPrintf("  connectAssemblies failed\n");
+        return 0;
       }
     } else {
       rootAs = as1;
     }
   }
-    
+
   if ((m = rootAs->connectParts(baseType, SO_DEBUG))) {
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
@@ -219,7 +218,7 @@ int test5(void) {
 int test4(void) {
   for (int x = 0; x < testSize; x++) {
     for (int y = 0; y < testSize; y++) {
-      initPos = triple(x/2.0, y/2.0, 0);
+      initPos = triple(x / 2.0, y / 2.0, 0);
       test5();
     }
   }
@@ -229,12 +228,8 @@ int test4(void) {
 int test6(void) {
   int error;
   part *center = createBlockPart(triple(0.1, 0.1, 0.5), 100, G_BLUE1);
-  part *leftWheel = createDiscPart(0.2, 0.1, 100,
-				   16, G_YELLOW1, G_GREY1,
-				   1);
-  part *rightWheel = createDiscPart(0.2, 0.1, 100,
-				    16, G_YELLOW1, G_GREY1,
-				    1);
+  part *leftWheel = createDiscPart(0.2, 0.1, 100, 16, G_YELLOW1, G_GREY1, 1);
+  part *rightWheel = createDiscPart(0.2, 0.1, 100, 16, G_YELLOW1, G_GREY1, 1);
 
   assembly *as = new assembly;
 
@@ -242,16 +237,14 @@ int test6(void) {
   as->addPart(leftWheel);
   as->addPart(rightWheel);
   as->root = center;
-  
+
   leftWheel->getConnector(0)->rotate(tmatrix::x, M_PI);
-  joint *jt1 = new joint(center->getConnector(0), 
-			 leftWheel->getConnector(0), 0, joint::REVOLUTE,
-			 error, NULL);
+  joint *jt1 = new joint(center->getConnector(0), leftWheel->getConnector(0), 0,
+                         joint::REVOLUTE, error, NULL);
 
   rightWheel->getConnector(0)->rotate(tmatrix::x, M_PI);
-  joint *jt2 = new joint(center->getConnector(1),
-			 rightWheel->getConnector(0), 1, joint::REVOLUTE,
-			 error, NULL);
+  joint *jt2 = new joint(center->getConnector(1), rightWheel->getConnector(0),
+                         1, joint::REVOLUTE, error, NULL);
 
   mechanism *m = as->connectParts(mechanism::FREE_BASE, SO_INFO);
   if (!m) {
@@ -261,39 +254,38 @@ int test6(void) {
   m->dynamicVerboseLevel = dynamicVerboseLevel;
   setInertia(m);
   if (ds) {
-    if (computeConnectionForces) m->recordLinkForces = 1; 
+    if (computeConnectionForces) m->recordLinkForces = 1;
     if (!ds->addMechanism(m)) {
       return 0;
     }
     if (dc) {
-      dynoWheelInfo *winfo = 
-	new dynoWheelInfo(leftWheel->l, 
-			  leftWheel->toLink*
-			  leftWheel->getConnector(0)->frame, 
-			  0.1, 0.2);
-      
-      if (!useRolling && !dc->addLink(leftWheel->l, dynoContactor::POINT,
-				      0.7, 0.5)) return 0;
-      if (useRolling && !dc->addRollingLink(leftWheel->l, 
-					    dynoContactor::CYLINDER, 
-					    0.7, 0.5, winfo)) return 0;
+      dynoWheelInfo *winfo = new dynoWheelInfo(
+          leftWheel->l, leftWheel->toLink * leftWheel->getConnector(0)->frame,
+          0.1, 0.2);
 
-      winfo = 
-	new dynoWheelInfo(rightWheel->l, 
-			  rightWheel->toLink*
-			  rightWheel->getConnector(0)->frame,
-			  0.1, 0.2);
-      if (!useRolling && !dc->addLink(rightWheel->l, dynoContactor::POINT,
-				      0.7, 0.5)) return 0;
-      if (useRolling && !dc->addRollingLink(rightWheel->l, 
-					 dynoContactor::CYLINDER, 
-					 0.7, 0.5, winfo)) return 0;
+      if (!useRolling &&
+          !dc->addLink(leftWheel->l, dynoContactor::POINT, 0.7, 0.5))
+        return 0;
+      if (useRolling &&
+          !dc->addRollingLink(leftWheel->l, dynoContactor::CYLINDER, 0.7, 0.5,
+                              winfo))
+        return 0;
+
+      winfo = new dynoWheelInfo(
+          rightWheel->l,
+          rightWheel->toLink * rightWheel->getConnector(0)->frame, 0.1, 0.2);
+      if (!useRolling &&
+          !dc->addLink(rightWheel->l, dynoContactor::POINT, 0.7, 0.5))
+        return 0;
+      if (useRolling &&
+          !dc->addRollingLink(rightWheel->l, dynoContactor::CYLINDER, 0.7, 0.5,
+                              winfo))
+        return 0;
     }
   }
 
   return 1;
 }
-
 
 int test7(void) {
   assembly *as;
@@ -311,21 +303,20 @@ int test7(void) {
     m->dynamicVerboseLevel = dynamicVerboseLevel;
     m->root->x -= m->getJoint(0)->origin;
     m->setPoseFromJoints();
-    
+
     link *l = m->getLink(1);
     l->Ibody.makeIdentity();
     l->IbodyInv.makeIdentity();
     l->mass = 1;
     l->getPart(0)->mass = 1;
     l->getPart(0)->Ibody.makeIdentity();
-    
+
     triple pt(0.05, 0.05, 0.2);
-    planarPinConstraint *cc = new planarPinConstraint(l, pt, l->T(pt),
-						       triple(0, 1, 0),
-						       l->getPart(0));
-    //ballJointConstraint *cc = new ballJointConstraint(l, pt, l->T(pt));
+    planarPinConstraint *cc = new planarPinConstraint(
+        l, pt, l->T(pt), triple(0, 1, 0), l->getPart(0));
+    // ballJointConstraint *cc = new ballJointConstraint(l, pt, l->T(pt));
     if (computeConnectionForces) m->recordLinkForces = 1;
-    return (ds->addMechanism(m) && ds->addObject(cc)); 
+    return (ds->addMechanism(m) && ds->addObject(cc));
   }
 
   return 0;
@@ -338,8 +329,8 @@ int test8(void) {
 #if USE_JOINT
   as1 = makeElbowJoint(NULL, 0.1, 0.1, 0.5, 2700, G_GREEN1, G_BLUE2);
 #else
-  //as1 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
-  //G_BLUE2, G_YELLOW2);
+  // as1 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
+  // G_BLUE2, G_YELLOW2);
   as1 = new assembly;
   part *p = createBlockPart(triple(0.5, 0.5, 0.5), 2700, G_BLUE2);
   as1->addPart(p);
@@ -362,14 +353,14 @@ int test8(void) {
     return 0;
   }
 #if USE_JOINT
-  m1->setPoseFromJoints(quaternion(cos(M_PI/4), triple(sin(M_PI/4), 0, 0)), 
-			triple(0, -0.05, -0.05));
+  m1->setPoseFromJoints(quaternion(cos(M_PI / 4), triple(sin(M_PI / 4), 0, 0)),
+                        triple(0, -0.05, -0.05));
 #else
   m2->setPoseFromJoints(0, triple(0.5, 0, 0));
-#endif	
-  link *l1 = m1->getLink(m1->numLinks()-1);
+#endif
+  link *l1 = m1->getLink(m1->numLinks() - 1);
   link *l2 = m2->getLink(0);
-    
+
   setInertia(m1);
   setInertia(m2);
   triple pt(1.1, 0, 0);
@@ -378,8 +369,7 @@ int test8(void) {
     m1->recordLinkForces = 1;
     m2->recordLinkForces = 1;
   }
-  return (ds->addMechanism(m1) && ds->addMechanism(m2) &&
-	  ds->addObject(rc)); 
+  return (ds->addMechanism(m1) && ds->addMechanism(m2) && ds->addObject(rc));
 }
 
 int test9(void) {
@@ -390,29 +380,28 @@ int test9(void) {
   for (i = 0; i < 2; i++) {
     assembly *as = makeElbowJoint(NULL, 0.2, 0.2, 0.8, 2700, G_BLUE1, G_BLUE2);
     if ((m[i] = as->connectParts(baseType, SO_DEBUG))) {
-      quaternion q(cos((i+1)*M_PI/8), sin((i+1)*M_PI/8)*triple(0, 1, 0));
-      m[i]->setPoseFromJoints(q*initQ, initPos + triple(0, i, 0));
+      quaternion q(cos((i + 1) * M_PI / 8),
+                   sin((i + 1) * M_PI / 8) * triple(0, 1, 0));
+      m[i]->setPoseFromJoints(q * initQ, initPos + triple(0, i, 0));
       m[i]->dynamicVerboseLevel = dynamicVerboseLevel;
       setInertia(m[i]);
       if (computeConnectionForces) m[i]->recordLinkForces = 1;
       if (!ds->addMechanism(m[i])) {
-	return 0;
+        return 0;
       }
     }
   }
-  
+
   g_jt1 = m[0]->getJoint(0);
   g_jt2 = m[1]->getJoint(0);
 
-  simpleJointConstraint *sjc = new simpleJointConstraint(m[0]->getJoint(0), 
-							 m[1]->getJoint(0),
-							 0, 0, 1); 
+  simpleJointConstraint *sjc =
+      new simpleJointConstraint(m[0]->getJoint(0), m[1]->getJoint(0), 0, 0, 1);
   if (!ds->addObject(sjc)) {
     logError("test9");
     logPrintf("  failed to add simpleJointContraint\n");
     return 0;
   }
-
 
   return 1;
 }
@@ -423,19 +412,17 @@ int test10(void) {
   test5();
 
   m = ds->getMech(0);
-  
-  g_jt1 = m->getJoint(0);
-  g_jt2 = m->getJoint(m->numJoints()-1);
 
-  simpleJointConstraint *sjc = new simpleJointConstraint(g_jt1,
-							 g_jt2,
-							 0, 0, -1); 
+  g_jt1 = m->getJoint(0);
+  g_jt2 = m->getJoint(m->numJoints() - 1);
+
+  simpleJointConstraint *sjc =
+      new simpleJointConstraint(g_jt1, g_jt2, 0, 0, -1);
   if (!ds->addObject(sjc)) {
     logError("test10");
     logPrintf("  failed to add simpleJointContraint\n");
     return 0;
   }
-
 
   return 1;
 }
@@ -447,20 +434,20 @@ int test11(void) {
   int error;
 
 #if 1
-  as1 = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700,
-			    G_BLUE2, G_YELLOW2, G_BLUE1);
-  //as2 = makeElbowJoint(NULL, 0.2, 0.2, 0.8, 2700, G_BLUE1, G_BLUE2);
-  //as2 = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700,
-  //G_BLUE2, G_YELLOW2, G_BLUE1);
-  //as1 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
-  //G_YELLOW1, G_YELLOW2);
-  as2 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
-			    G_YELLOW1, G_YELLOW2);
-  //as1->getConnector(1)->rotate(tmatrix::x, M_PI/2);
+  as1 = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700, G_BLUE2,
+                            G_YELLOW2, G_BLUE1);
+  // as2 = makeElbowJoint(NULL, 0.2, 0.2, 0.8, 2700, G_BLUE1, G_BLUE2);
+  // as2 = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700,
+  // G_BLUE2, G_YELLOW2, G_BLUE1);
+  // as1 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
+  // G_YELLOW1, G_YELLOW2);
+  as2 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700, G_YELLOW1,
+                            G_YELLOW2);
+  // as1->getConnector(1)->rotate(tmatrix::x, M_PI/2);
   connectAssemblies(as1, 1, as2, 0);
 #else
-  as1 = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700,
-			   G_BLUE2, G_YELLOW2, G_BLUE1);
+  as1 = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700, G_BLUE2,
+                            G_YELLOW2, G_BLUE1);
 #endif
 
   if ((m = as1->connectParts(baseType, SO_DEBUG))) {
@@ -472,14 +459,13 @@ int test11(void) {
 
     if (computeConnectionForces) m->recordLinkForces = 1;
     ds->addMechanism(m);
-  
-    //g_jt1 = m->getJoint(m->numJoints()-2);
-    g_jt1 = m->getJoint(0);
-    g_jt2 = m->getJoint(m->numJoints()-1);
 
-    simpleJointConstraint *sjc = new simpleJointConstraint(g_jt1,
-							   g_jt2,
-							   0, 0, 1); 
+    // g_jt1 = m->getJoint(m->numJoints()-2);
+    g_jt1 = m->getJoint(0);
+    g_jt2 = m->getJoint(m->numJoints() - 1);
+
+    simpleJointConstraint *sjc =
+        new simpleJointConstraint(g_jt1, g_jt2, 0, 0, 1);
     if (!ds->addObject(sjc)) {
       logError("test11");
       logPrintf("  failed to add simpleJointContraint\n");
@@ -493,8 +479,8 @@ int test12(void) {
   assembly *as1;
   mechanism *m1;
 
-  as1 = makeElbowJoint(NULL, linkSize(0), linkSize(1), linkSize(2), 
-		       2700, G_BLUE1, G_BLUE2);
+  as1 = makeElbowJoint(NULL, linkSize(0), linkSize(1), linkSize(2), 2700,
+                       G_BLUE1, G_BLUE2);
 
   if (!(m1 = as1->connectParts(baseType, SO_DEBUG))) {
     return 0;
@@ -508,7 +494,7 @@ int test12(void) {
 
   setInertia(m1);
   rigidClosure *rc = new rigidClosure(l1, l2);
-  return (ds->addMechanism(m1) && ds->addObject(rc)); 
+  return (ds->addMechanism(m1) && ds->addObject(rc));
 }
 
 int test13(void) {
@@ -529,31 +515,18 @@ int test13(void) {
 
   setInertia(m1);
   rigidClosure *rc = new rigidClosure(l1);
-  return (ds->addMechanism(m1) && ds->addObject(rc)); 
+  return (ds->addMechanism(m1) && ds->addObject(rc));
 }
 
 typedef int (*testfunc)(void);
 
-testfunc testfuncs[] = {
-  test0,
-  test1,
-  test2,
-  test3,
-  test4,
-  test5,
-  test6,
-  test7,
-  test8,
-  test9,
-  test10,
-  test11,
-  test12
-};
+testfunc testfuncs[] = {test0, test1, test2, test3,  test4,  test5, test6,
+                        test7, test8, test9, test10, test11, test12};
 
 int numfuncs = 13;
 
 int timerCB(void *data, dynoTimer *tm, double currentTime,
-	    dynoTimer::timerAction &action) {
+            dynoTimer::timerAction &action) {
   logPrintf("TIMER: currentTime = %.3f\n", currentTime);
   return 1;
 }
@@ -564,7 +537,7 @@ int main(int argc, char *argv[]) {
 #endif
   matrix M;
   vector V;
-  int whichTest = numfuncs-1;
+  int whichTest = numfuncs - 1;
   double dt = 0.03;
   triple gravity;
   uniformField *gravityInfluence = NULL;
@@ -599,9 +572,12 @@ int main(int argc, char *argv[]) {
 
   parser.GET_INT(whichTest);
   if (parser.GET_INT(freeBase)) {
-    if (freeBase == 0) baseType = mechanism::FIXED_BASE;
-    else if (freeBase == 1) baseType = mechanism::PLANAR_BASE;
-    else baseType = mechanism::FREE_BASE;
+    if (freeBase == 0)
+      baseType = mechanism::FIXED_BASE;
+    else if (freeBase == 1)
+      baseType = mechanism::PLANAR_BASE;
+    else
+      baseType = mechanism::FREE_BASE;
   }
   parser.QGET_TRIPLE(linkSize);
   parser.QGET_INT(armLength);
@@ -635,8 +611,8 @@ int main(int argc, char *argv[]) {
 
   if (whichTest < 0 || whichTest >= numfuncs) {
     logError("main");
-    logPrintf("  whichTest must be between 0 and %d, inclusive\n", 0, 
-	      numfuncs-1);
+    logPrintf("  whichTest must be between 0 and %d, inclusive\n", 0,
+              numfuncs - 1);
     exit(-1);
   }
 
@@ -645,9 +621,9 @@ int main(int argc, char *argv[]) {
       logPrintf("reading obstacles from %s\n", obstacleFilename);
       dc = daInitializeObstacles(ds, obstacleFilename);
       if (!dc) {
-	logError("main");
-	logPrintf("daInitializeObstacles failed\n");
-	exit(-1);
+        logError("main");
+        logPrintf("daInitializeObstacles failed\n");
+        exit(-1);
       }
       dc->verboseLevel = contactVerboseLevel;
       dc->tol = 0.001;
@@ -669,14 +645,13 @@ int main(int argc, char *argv[]) {
   for (i = 0; i < ds->numMechs(); i++) {
     mechanism *m = ds->getMech(i);
     numDOFs += m->numDOFs;
-    setLock(m); 
+    setLock(m);
     if (dcAddLinks) {
       logPrintf("adding mech %d to contactor\n");
-      if (!dc->addMechanism(ds->getMech(i), dynoContactor::POINT,
-			    0.5, 0.5)) {
-	logError("main");
-	logPrintf("dynoContactor::addMechanism failed for mech %d\n", i);
-	exit(-1);
+      if (!dc->addMechanism(ds->getMech(i), dynoContactor::POINT, 0.5, 0.5)) {
+        logError("main");
+        logPrintf("dynoContactor::addMechanism failed for mech %d\n", i);
+        exit(-1);
       }
     }
   }
@@ -692,15 +667,14 @@ int main(int argc, char *argv[]) {
     parser.QGET_TRIPLE(springAnchor);
     parser.QGET_DOUBLE(restLength);
     mechanism *m = ds->getMech(0);
-    spring = new dampedSpring(m->getLink(m->numLinks()-1), 
-			      triple(0, 0.2, 0),
-			      springAnchor, restLength);
+    spring = new dampedSpring(m->getLink(m->numLinks() - 1), triple(0, 0.2, 0),
+                              springAnchor, restLength);
     ds->addObject(spring);
     spring->verboseLevel = 3;
     spring->kp = kp;
     spring->kv = kv;
   }
-  
+
   ds->verboseLevel = dsVerboseLevel;
   if (gravityInfluence) ds->addObject(gravityInfluence);
 
@@ -708,9 +682,9 @@ int main(int argc, char *argv[]) {
   if (addJointLimits) {
     for (i = 0; i < ds->numMechs(); i++) {
       if (!addJointConstraints(ds->getMech(i))) {
-	logError("main");
-	logPrintf("  addJointConstraints() failed\n");
-	exit(-1);
+        logError("main");
+        logPrintf("  addJointConstraints() failed\n");
+        exit(-1);
       }
     }
   }
@@ -722,10 +696,10 @@ int main(int argc, char *argv[]) {
     for (i = 0; i < ds->numMechs(); i++) {
       mechanism *m = ds->getMech(i);
       for (j = 0; j < m->numLinks(); j++) {
-	m->getLink(j)->mass = 1.0;
-	m->getLink(j)->Ibody.makeIdentity();
-	m->getLink(j)->IbodyInv.makeIdentity();
-	m->getLink(j)->I.makeIdentity();
+        m->getLink(j)->mass = 1.0;
+        m->getLink(j)->Ibody.makeIdentity();
+        m->getLink(j)->IbodyInv.makeIdentity();
+        m->getLink(j)->I.makeIdentity();
       }
       m->setPoseFromJoints();
     }
@@ -738,15 +712,14 @@ int main(int argc, char *argv[]) {
     for (i = 0; i < ds->numMechs(); i++) {
       mechanism *m = ds->getMech(i);
       for (j = 0; j < m->numJoints(); j++) {
-	m->getJoint(j)->vel(0) = 10.0;
-	m->vel(j) = 10.0;
-	m->getJoint(j)->pos(0) = M_PI/4;
+        m->getJoint(j)->vel(0) = 10.0;
+        m->vel(j) = 10.0;
+        m->getJoint(j)->pos(0) = M_PI / 4;
       }
       m->setPoseFromJoints();
       m->setDynamicValues();
     }
   }
-
 
   if (addTimer) {
     timer = new dynoTimer(timerCB, 0.1, NULL);
@@ -767,20 +740,20 @@ int main(int argc, char *argv[]) {
       if (disp->updateDisplay()) break;
       ds->stepForward(dt);
       if (computeConnectionForces) {
-	for (i = 0; i < ds->numMechs(); i++) {
-	  ds->getMech(0)->computeConnectionForces(1, 1);
-	}
+        for (i = 0; i < ds->numMechs(); i++) {
+          ds->getMech(0)->computeConnectionForces(1, 1);
+        }
       }
       if (printState) {
-	mechanism *m = ds->getMech(0);
-	for (i = 0; i < m->numJoints(); i++) {
-	  logPrintf("pos%d %.6f %.6f\n", i, ds->currentTime(), 
-		    m->getJoint(i)->pos(0));
-	  logPrintf("vel%d %.6f %.6f\n", i, ds->currentTime(), 
-		    m->getJoint(i)->vel(0));
-	  logPrintf("acc%d %.6f %.6f\n", i, ds->currentTime(),
-		    m->systemAcc->elem(0));
-	}
+        mechanism *m = ds->getMech(0);
+        for (i = 0; i < m->numJoints(); i++) {
+          logPrintf("pos%d %.6f %.6f\n", i, ds->currentTime(),
+                    m->getJoint(i)->pos(0));
+          logPrintf("vel%d %.6f %.6f\n", i, ds->currentTime(),
+                    m->getJoint(i)->vel(0));
+          logPrintf("acc%d %.6f %.6f\n", i, ds->currentTime(),
+                    m->systemAcc->elem(0));
+        }
       }
     }
   } else {
@@ -798,5 +771,5 @@ int main(int argc, char *argv[]) {
   logPrintf("elapsed: %.3f\n", end - start);
 
   delete ds;
-  return 1;
+  return 0;
 }

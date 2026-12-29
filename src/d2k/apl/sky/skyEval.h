@@ -2,9 +2,9 @@
 #define INCskyEval_h
 
 #ifdef D2K_INTERNAL
-# include <pathEvaluator.h>
+#include <pathEvaluator.h>
 #else
-# include <darwin2k/pathEvaluator.h>
+#include <darwin2k/pathEvaluator.h>
 #endif
 
 class trussSection;
@@ -66,14 +66,14 @@ class skyEvaluator : public pathEvaluator {
 
   // evaluates the configuration set by init()
   virtual int evaluateConfiguration(void);
-  
+
   // called at the end of initializeComponents()
   virtual int postComponentCreationHook(void);
 
   // creates display for trussSection
   /*virtual void initDisplay(void);*/
 
-  //////////////////////////////	
+  //////////////////////////////
   // new methods
   //////////////////////////////
 
@@ -85,13 +85,10 @@ class skyEvaluator : public pathEvaluator {
   int followPath(relativePath *p, int useDynamics = 1, int useMetrics = 1);
   void initializeCfgAndTrussPoses(void);
   void initializePath(relativePath *p, int newPhase);
-  int initializeTrussPath(relativePath *p,
-			  trussPath *tp,
-			  int newPhase);
-  int initializeTransitionPath(relativePath *p, int newPhase,	
-			       double idx,
-			       double l, double twist, double roll);
-  void convertToRootCoords(triple &p, quaternion &q); 
+  int initializeTrussPath(relativePath *p, trussPath *tp, int newPhase);
+  int initializeTransitionPath(relativePath *p, int newPhase, double idx,
+                               double l, double twist, double roll);
+  void convertToRootCoords(triple &p, quaternion &q);
 };
 
 #endif /* INCskyEval_h */

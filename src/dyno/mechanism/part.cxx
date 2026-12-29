@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -32,10 +32,9 @@
 #include <dynoLocal.h>
 #pragma hdrstop
 
-//TEMP
+// TEMP
 #include <dynoSvals.h>
 
-
 //////////////////////////////////////////////////////////////////////////
 // part class functions
 //////////////////////////////////////////////////////////////////////////
@@ -79,9 +78,8 @@ part::~part(void) {
   for (i = 0; i < connectors->n; i++) {
     c = getConnector(i);
     delete c;
-    i--; // connector destructor removes the connector from the list
+    i--;  // connector destructor removes the connector from the list
   }
-
 
   for (i = 0; i < children->n; i++) {
     getChild(i)->parent = NULL;
@@ -113,20 +111,20 @@ part::~part(void) {
   if (as) as->parts->removePtr(this);
   if (l) l->parts->removePtr(this);
 
-  if (mpolyList) delete mpolyList; 
+  if (mpolyList) delete mpolyList;
   delete children;
   delete connectors;
 }
 
 quaternion part::convertToLinkCoords(quaternion &partQ) {
-  tmatrix rot(partQ); 
-  rot = toLink*rot;
+  tmatrix rot(partQ);
+  rot = toLink * rot;
 
   quaternion toLinkQ(toLink);
-  quaternion qlink2 = toLinkQ*partQ;
+  quaternion qlink2 = toLinkQ * partQ;
 
-  quaternion qlink(rot); 
-  if (abs(qlink2-qlink) > 1e-6) {
+  quaternion qlink(rot);
+  if (abs(qlink2 - qlink) > 1e-6) {
     logPrintf("ARGH - convertToLinkCoords\n");
     PRINT_QUATERNION(qlink);
     PRINT_QUATERNION(qlink2);
@@ -134,36 +132,35 @@ quaternion part::convertToLinkCoords(quaternion &partQ) {
   return qlink;
 }
 
-void part::addMPolyList(ptrList *p) { 
+void part::addMPolyList(ptrList *p) {
   for (int i = 0; i < p->n; i++) {
     addMPoly((mpoly *)(p->list[i]));
   }
 }
 
-void part::addDPolyList(ptrList *p) { 
+void part::addDPolyList(ptrList *p) {
   for (int i = 0; i < p->n; i++) {
     addDPoly((mpoly *)(p->list[i]));
   }
 }
 
-void part::addBPolyList(ptrList *p) { 
+void part::addBPolyList(ptrList *p) {
   for (int i = 0; i < p->n; i++) {
     addBPoly((mpoly *)(p->list[i]));
   }
 }
 
 int part::computeConnectionForces(const triple &linkVcDot,
-				 const triple &linkOmegaDot,
-				 triple &parentConnectorPos) {
+                                  const triple &linkOmegaDot,
+                                  triple &parentConnectorPos) {
   static matrix I(3, 3);
   triple pc = l->T(com);
   triple f, n;
   int i;
 
   if (parentConnector) {
-    parentConnectorPos = 
-      parentConnector->computePosition();
-    //parentConnector->getOtherConnector()->computePosition();
+    parentConnectorPos = parentConnector->computePosition();
+    // parentConnector->getOtherConnector()->computePosition();
   } else {
     parentConnectorPos = pc;
   }
@@ -184,7 +181,7 @@ int part::computeConnectionForces(const triple &linkVcDot,
     connection *c = p->parentConnector->getConnection();
 
     triple pchild;
-    
+
     // part belongs to this link; recurse now to compute connector
     // forces
 #if 0	
@@ -218,7 +215,7 @@ int part::computeConnectionForces(const triple &linkVcDot,
     PRINT_TRIPLE(parentConnectorPos);
     PRINT_TRIPLE(jt->fc);
     PRINT_TRIPLE(jt->nc);
-#endif	
+#endif
     f += jt->fc;
     n += jt->nc;
     n += (jt->origin - parentConnectorPos) ^ jt->fc;
@@ -231,7 +228,7 @@ int part::computeConnectionForces(const triple &linkVcDot,
 #endif
 
   linkForceRecord *rec = frecs;
-  
+
   while (rec) {
 #if 0
     logPrintf("  record %p\n", rec);
@@ -252,11 +249,11 @@ int part::computeConnectionForces(const triple &linkVcDot,
 #endif
 
   computeWorldspaceInertia(l->r, I, Ibody);
-  
+
   triple comArm = pc - l->x;
 
-  triple vcDot = linkVcDot + (linkOmegaDot ^ comArm) +
-    (l->omega ^ (l->omega ^ comArm));
+  triple vcDot =
+      linkVcDot + (linkOmegaDot ^ comArm) + (l->omega ^ (l->omega ^ comArm));
 
 #if 0
   PRINT_TRIPLE(pc - l->x);
@@ -269,10 +266,11 @@ int part::computeConnectionForces(const triple &linkVcDot,
 
   if (parentConnector) {
     if (!parentConnector->getConnection()->isJoint()) {
-      triple F = vcDot*mass;
+      triple F = vcDot * mass;
       parentConnector->getConnection()->fc = f + F;
-      parentConnector->getConnection()->nc = n + I*linkOmegaDot +
-	(l->omega ^ (I*l->omega)) + ((pc-parentConnectorPos) ^ F);
+      parentConnector->getConnection()->nc = n + I * linkOmegaDot +
+                                             (l->omega ^ (I * l->omega)) +
+                                             ((pc - parentConnectorPos) ^ F);
 #if 0
       logPrintf("finalized forces for part %s:\n", name);
       PRINT_TRIPLE(f);
@@ -280,29 +278,28 @@ int part::computeConnectionForces(const triple &linkVcDot,
       PRINT_TRIPLE(parentConnector->getConnection()->fc);
       PRINT_TRIPLE(parentConnector->getConnection()->nc);
 #endif
-    } 
-    else {
-      triple F = vcDot*mass;
+    } else {
+      triple F = vcDot * mass;
       triple FC = f + F;
-      triple NC = n + I*linkOmegaDot +
-	(l->omega ^ (I*l->omega)) + ((pc-parentConnectorPos) ^ F);
+      triple NC = n + I * linkOmegaDot + (l->omega ^ (I * l->omega)) +
+                  ((pc - parentConnectorPos) ^ F);
 
       triple Ferror = FC - parentConnector->getConnection()->fc;
       triple Nerror = NC - parentConnector->getConnection()->nc;
       if (abs(Ferror) > 1e-3 || abs(Nerror) > 1e-3) {
-	l->FS->printCollapsed(*l->mech->systemAcc);
-	PRINT_TRIPLE(linkVcDot*l->mass);
-	PRINT_TRIPLE(f);
-	PRINT_TRIPLE(F);
-	PRINT_TRIPLE(FC);
-	PRINT_TRIPLE(NC);
-	PRINT_TRIPLE(Ferror);
-	PRINT_TRIPLE(Nerror);
-	PRINT_TRIPLE(parentConnector->getConnection()->fc);
-	PRINT_TRIPLE(parentConnector->getConnection()->nc);
+        l->FS->printCollapsed(*l->mech->systemAcc);
+        PRINT_TRIPLE(linkVcDot * l->mass);
+        PRINT_TRIPLE(f);
+        PRINT_TRIPLE(F);
+        PRINT_TRIPLE(FC);
+        PRINT_TRIPLE(NC);
+        PRINT_TRIPLE(Ferror);
+        PRINT_TRIPLE(Nerror);
+        PRINT_TRIPLE(parentConnector->getConnection()->fc);
+        PRINT_TRIPLE(parentConnector->getConnection()->nc);
       }
     }
-  } 
+  }
 #if 0
   else {
     logPrintf("  --> no parent connector\n");
@@ -311,5 +308,3 @@ int part::computeConnectionForces(const triple &linkVcDot,
 
   return 1;
 }
-
-

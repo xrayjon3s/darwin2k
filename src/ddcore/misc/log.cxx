@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -42,13 +42,9 @@ static int logFileSet = 0;
 FILE *logFP = stdout;
 int ddStatusFlag = DD_OK;
 
-void setBombOnError(int flag) {
-  bombOnError = flag;
-}
+void setBombOnError(int flag) { bombOnError = flag; }
 
-void setBombOnWarning(int flag) {
-  bombOnWarning = flag;
-}
+void setBombOnWarning(int flag) { bombOnWarning = flag; }
 
 int openLogFile(const char *filename) {
   logFP = fopen(filename, "w");
@@ -70,15 +66,24 @@ void closeLogFile(void) {
   }
 }
 
+// Prints to stdout and, if one is open, to the log file.
+static void vlogPrintf(const char *fmt, va_list args) {
+  if (logFileSet && logFP) {
+    va_list fileArgs;
+    va_copy(fileArgs, args);
+    vfprintf(logFP, fmt, fileArgs);
+    va_end(fileArgs);
+    fflush(logFP);
+  }
+  vprintf(fmt, args);
+}
+
 void logPrintf(const char *fmt, ...) {
   va_list args;
 
   va_start(args, fmt);
-  vprintf(fmt, args);
-  if (logFileSet && logFP) {
-    vfprintf(logFP, fmt, args);
-    fflush(logFP);
-  }
+  vlogPrintf(fmt, args);
+  va_end(args);
 }
 
 void _logError(const char *fmt, ...) {
@@ -86,19 +91,14 @@ void _logError(const char *fmt, ...) {
 
   ddStatusFlag = DD_ERROR;
 
+  logPrintf("\n****************************************\n");
   va_start(args, fmt);
-  printf("\n****************************************\n");
-  vprintf(fmt, args);
-  printf("****************************************\n\n");
-  if (logFileSet && logFP) {
-    fprintf(logFP, "\n****************************************\n");
-    vfprintf(logFP, fmt, args);
-    fprintf(logFP, "****************************************\n\n");
-    fflush(logFP);
-  }
+  vlogPrintf(fmt, args);
+  va_end(args);
+  logPrintf("****************************************\n\n");
   if (bombOnError) {
     fflush(stdout);
-    *((long *)0) = 69;
+    abort();
   }
 }
 
@@ -107,18 +107,12 @@ void _logWarning(const char *fmt, ...) {
 
   if (ddStatusFlag == DD_OK) ddStatusFlag = DD_WARNING;
 
+  logPrintf("\n----------------------------------------\n");
   va_start(args, fmt);
-  printf("\n----------------------------------------\n");
-  vprintf(fmt, args);
-  if (logFileSet && logFP) {
-    fprintf(logFP, "\n----------------------------------------\n");
-    vfprintf(logFP, fmt, args);
-    fflush(logFP);
-  }
+  vlogPrintf(fmt, args);
+  va_end(args);
   if (bombOnWarning) {
     fflush(stdout);
-    *((long *)0) = 69;
+    abort();
   }
 }
-
-

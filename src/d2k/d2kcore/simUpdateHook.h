@@ -2,20 +2,20 @@
 //
 // dyno - dynamic simulation for rigid bodies
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -41,11 +41,11 @@
 /*MAKEDOC++ */
 
 #ifdef D2K_INTERNAL
-# include <dyno.h>
-# include <d2kSimulator.h>
+#include <dyno.h>
+#include <d2kSimulator.h>
 #else
-# include <darwin2k/dyno.h>
-# include <darwin2k/d2kSimulator.h>
+#include <darwin2k/dyno.h>
+#include <darwin2k/d2kSimulator.h>
 #endif
 
 class simUpdateHook : public dynoComponent {
@@ -55,11 +55,9 @@ class simUpdateHook : public dynoComponent {
 
   d2kSimulator *sim;
 
-  simUpdateHook(d2kSimulator *SIM) {
-    sim = SIM;
-  }
+  simUpdateHook(d2kSimulator *SIM) { sim = SIM; }
 
-  int update(int &violated, int shortCircuit) { 
+  int update(int &violated, int shortCircuit) {
     return sim->update(violated, shortCircuit);
   }
 };

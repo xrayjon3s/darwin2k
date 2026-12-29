@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -74,12 +74,10 @@
 // add include files for new components here
 //////////////////////////////////////////////////////////////////////
 
-
-
 //////////////////////////////////////////////////////////////////////
 //
 // evconfig gets called by evmain() to add new evaluator, module,
-// metric, and component classes to their respective lists.  
+// metric, and component classes to their respective lists.
 // this is used later when parsing the configuration
 // file to create the type of evaluator desired by the user.
 //
@@ -87,7 +85,7 @@
 
 int initializeEvalDB(void) {
   int retval = 1;
- 
+
   /////////////////////////////////////////////////////////////////////
   // new evaluators
   /////////////////////////////////////////////////////////////////////
@@ -110,7 +108,7 @@ int initializeEvalDB(void) {
   ADD_DB_TYPE(d2kComponent, ffController, NULL);
   ADD_DB_TYPE(d2kComponent, collisionDetector, NULL);
   ADD_DB_TYPE(d2kComponent, reactionForceCalculator, NULL);
-  ADD_DB_TYPE(d2kComponent, path, NULL); 
+  ADD_DB_TYPE(d2kComponent, path, NULL);
   ADD_DB_TYPE(d2kComponent, relativePath, NULL);
   ADD_DB_TYPE(d2kComponent, interactivePath, NULL);
   ADD_DB_TYPE(d2kComponent, payload, NULL);
@@ -123,6 +121,3 @@ int initializeEvalDB(void) {
 
   return retval;
 }
-
-
-

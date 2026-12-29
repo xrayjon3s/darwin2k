@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -78,16 +78,16 @@ pathEvaluator::pathEvaluator(void) {
   findPosesForPaths = 1;
   doBaseMoves = 0;
   baseFixed = 0;
-  baseCost = 1.0;                 // during normal motion
-  simChainCost = 1.0;             // during normal motion
-  chainCost = 1.0;                // while finding base pose
+  baseCost = 1.0;      // during normal motion
+  simChainCost = 1.0;  // during normal motion
+  chainCost = 1.0;     // while finding base pose
   posThresh[0] = 0.1;
   posThresh[1] = 0.001;
   posThresh[2] = 0.001;
 
-  orientationThresh[0] = 1.0*M_PI/180.0;
-  orientationThresh[1] = 0.1*M_PI/180.0;
-  orientationThresh[2] = 0.01*M_PI/180.0;
+  orientationThresh[0] = 1.0 * M_PI / 180.0;
+  orientationThresh[1] = 0.1 * M_PI / 180.0;
+  orientationThresh[2] = 0.01 * M_PI / 180.0;
 
   numEndPoints = 0;
 
@@ -126,7 +126,7 @@ int pathEvaluator::init(ptrList *Cfgs) {
 
   normalize(originOrientation);
   cfg->updatePose(originOrientation, origin);
-  
+
   cfg->getBase()->cost = baseCost;
 
   return retval;
@@ -141,8 +141,8 @@ int pathEvaluator::setVariables(const ptrList *taskParams) {
   int retval = evaluator::setVariables(taskParams);
 
   for (int i = 0; i < taskParams->n; i++) {
-    const taskParamRecord *taskParam = 
-      (const taskParamRecord *)(taskParams->list[i]);
+    const taskParamRecord *taskParam =
+        (const taskParamRecord *)(taskParams->list[i]);
     const param *p = taskParam->p;
     const char *varname = taskParam->varName;
 
@@ -161,8 +161,9 @@ int pathEvaluator::setVariables(const ptrList *taskParams) {
     } else if (!strcmp(varname, "originOrientationK")) {
       originOrientation.k = p->val;
     } else if (!strcmp(varname, "originHeading")) {
-      double ang = p->val*M_PI/180;
-      originOrientation = quaternion(cos(ang/2), sin(ang/2)*triple(0, 0, 1));
+      double ang = p->val * M_PI / 180;
+      originOrientation =
+          quaternion(cos(ang / 2), sin(ang / 2) * triple(0, 0, 1));
     }
   }
 
@@ -174,7 +175,7 @@ int pathEvaluator::setVariables(const ptrList *taskParams) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// pathEvaluator::cleanup(void) - deletes data structures 
+// pathEvaluator::cleanup(void) - deletes data structures
 //   allocated by init()
 //   at the beginning of each simulation.  doesn't delete stuff like
 //   paths, which aren't allocated each run.
@@ -185,11 +186,11 @@ int pathEvaluator::cleanup(void) {
     logPrintf("  in pathEvaluator::cleanup()\n");
   }
   for (int i = 0; i < numBasePoses; i++) {
-    if (basePose) delete [] basePose[i];
+    if (basePose) delete[] basePose[i];
     if (startState) delete startState[i];
   }
-  if (basePose) delete [] basePose;
-  if (startState) delete [] startState;
+  if (basePose) delete[] basePose;
+  if (startState) delete[] startState;
 
   startState = NULL;
   basePose = NULL;
@@ -200,7 +201,7 @@ int pathEvaluator::cleanup(void) {
 int pathEvaluator::readParams(const char *filename) {
   char str[40];
   int retval = 1;
-  
+
   if (!evaluator::readParams(filename)) {
     logError("pathEvaluator::readParams");
     logPrintf("  evaluator::readParams(%s) failed.\n", filename);
@@ -223,7 +224,7 @@ int pathEvaluator::readParams(const char *filename) {
     for (int i = 0; i < 3; i++) {
       sprintf(str, "posThresh%d", i);
       theSimParser.getDouble(str, posThresh[i]);
-      
+
       sprintf(str, "orientationThresh%d", i);
       theSimParser.getDouble(str, orientationThresh[i]);
     }
@@ -237,7 +238,7 @@ int pathEvaluator::readParams(const char *filename) {
   theSimParser.getDouble("originOrientationI", originOrientation.i);
   theSimParser.getDouble("originOrientationJ", originOrientation.j);
   theSimParser.getDouble("originOrientationK", originOrientation.k);
-  
+
   theSimParser.popContext();
 
   return retval;
@@ -245,13 +246,13 @@ int pathEvaluator::readParams(const char *filename) {
 
 int pathEvaluator::postComponentCreationHook(void) {
   int i;
-  
+
   cd = (collisionDetector *)getComponentByLabel("collisionDetector");
   if (!cd) {
     cd = getComponentByType(collisionDetector, 1);
   }
   ctrl = getComponentByType(sriController, 1);
-  
+
   if (!ctrl) {
     logError("pathEvaluator::postComponentCreationHook");
     logPrintf("  sriController required.\n");
@@ -265,7 +266,7 @@ int pathEvaluator::postComponentCreationHook(void) {
     ptrList *l = new ptrList(numEndPoints);
     paths.addPtr(l);
     l->n = numEndPoints;
-    bzero(l->list, l->n*sizeof(void *));
+    bzero(l->list, l->n * sizeof(void *));
   }
 
   for (i = 0; i < tempPaths.n; i++) {
@@ -275,8 +276,9 @@ int pathEvaluator::postComponentCreationHook(void) {
       l->list[p->endPtNum] = p;
     } else {
       logError("pathEvaluator::postComponentCreationHook");
-      logPrintf("  path %s->pathNum = %d, which is greater than numBasePoses [%d].\n",
-	     p->label, p->pathNum, numBasePoses);
+      logPrintf(
+          "  path %s->pathNum = %d, which is greater than numBasePoses [%d].\n",
+          p->label, p->pathNum, numBasePoses);
       return 0;
     }
   }
@@ -294,7 +296,7 @@ int pathEvaluator::findBasePoses(void) {
   if (!findPosesForPaths) {
     return numBasePoses;
   }
-  
+
   vector *initPose = new vector(cfg->mech->stateSize);
   cfg->mech->getState(initPose->elem(), NULL);
 
@@ -305,48 +307,45 @@ int pathEvaluator::findBasePoses(void) {
   for (i = 0; i < numBasePoses; i++) {
     cfg->mech->setState(initPose->elem(), NULL);
     // set tool paths
-    for (j = 0; j < numPaths(i); j++) { 
+    for (j = 0; j < numPaths(i); j++) {
       genericPath *p = getPath(i, j);
       p->reset();
       setToolPath(cfg, p->endPtNum, p);
     }
-    
+
     if (cfg->getBase()->baseType != baseModule::FIXED_BASE) {
       //
       // first, allow only base movement
       //
       ctrl->setMode(sriController::FIND_BASE_POSE);
-      //ctrl->minRate = posThresh[0];
+      // ctrl->minRate = posThresh[0];
       ctrl->lastTime = -1;
       cfg->setBaseCost(baseCost);
-    
+
       do {
-	lastDt = ds->stepForward(dt);
-	updateDisplay();
-	reachedStart = 1;
-	for (j = 0; j < numPaths(i); j++) {
-	  if (!getPath(i, j)->reachedStart) {
-	    reachedStart = 0;
-	    break; 
-	  }
-	}
-	madeProgress = 0;
-	if (ctrl->madeProgress(ds->currentTime())) {
-	  lastProgressTime = ds->currentTime();
-	  madeProgress = 1;
-	}
+        lastDt = ds->stepForward(dt);
+        updateDisplay();
+        reachedStart = 1;
+        for (j = 0; j < numPaths(i); j++) {
+          if (!getPath(i, j)->reachedStart) {
+            reachedStart = 0;
+            break;
+          }
+        }
+        madeProgress = 0;
+        if (ctrl->madeProgress(ds->currentTime())) {
+          lastProgressTime = ds->currentTime();
+          madeProgress = 1;
+        }
       } while ((ds->currentTime() - lastProgressTime < 1.0) &&
-	       ds->currentTime() < simTimeout &&
-	       !checkTimeout() &&
-	       !reachedStart && ctrl->singularCount < 10);
+               ds->currentTime() < simTimeout && !checkTimeout() &&
+               !reachedStart && ctrl->singularCount < 10);
     }
 
-
-
-    //	
+    //
     // now, allow base motion and serial chain motion
     //
-    
+
     cfg->setBaseCost(1.0);
     ctrl->setMode(sriController::FIND_MECH_POSE);
     if (cfg->getBase()->baseType == baseModule::FIXED_BASE) {
@@ -354,7 +353,7 @@ int pathEvaluator::findBasePoses(void) {
     } else {
       cfg->setChainCost(chainCost);
     }
-    //ctrl->minRate = posThresh[0];
+    // ctrl->minRate = posThresh[0];
     ctrl->lastTime = -1;
 
     do {
@@ -362,26 +361,25 @@ int pathEvaluator::findBasePoses(void) {
       updateDisplay();
       reachedStart = 1;
       for (j = 0; j < numPaths(i); j++) {
-	if (!getPath(i, j)->reachedStart) {
-	  reachedStart = 0;
-	  break;
-	}
+        if (!getPath(i, j)->reachedStart) {
+          reachedStart = 0;
+          break;
+        }
       }
       madeProgress = 0;
       if (ctrl->madeProgress(ds->currentTime())) {
-	lastProgressTime = ds->currentTime();
-	madeProgress = 1;
+        lastProgressTime = ds->currentTime();
+        madeProgress = 1;
       }
     } while ((ds->currentTime() - lastProgressTime < 1.0) &&
-	     ds->currentTime() < simTimeout &&
-	     !checkTimeout() && 
-	     !reachedStart && ctrl->singularCount < 10);
-    
+             ds->currentTime() < simTimeout && !checkTimeout() &&
+             !reachedStart && ctrl->singularCount < 10);
+
     if (!reachedStart) {
       if (verboseLevel >= SO_INFO) {
-	logPrintf("  madeProgress: %d\n", madeProgress);
-	logPrintf("  singularCount: %d\n", ctrl->singularCount);
-	logPrintf("  checkTimeout(): %d\n", checkTimeout());
+        logPrintf("  madeProgress: %d\n", madeProgress);
+        logPrintf("  singularCount: %d\n", ctrl->singularCount);
+        logPrintf("  checkTimeout(): %d\n", checkTimeout());
       }
       delete initPose;
       return i;
@@ -403,7 +401,6 @@ int pathEvaluator::findBasePoses(void) {
   return i;
 }
 
-
 int pathEvaluator::evaluateConfiguration(void) {
   double displayDt;
   int i, pathnum, reachedEnd;
@@ -421,7 +418,7 @@ int pathEvaluator::evaluateConfiguration(void) {
   vector currentState;
   double lastProgressTime;
   int madeProgress;
-  
+
   extern void setMinSV(double);
 
   displayDt = dt;
@@ -445,12 +442,12 @@ int pathEvaluator::evaluateConfiguration(void) {
       m->setToWorst();
     }
     return 1;
-  }  
+  }
   c1 = clock();
 
   for (i = 0; i < metrics.n; i++) {
     metric *m = getMetric(i);
-    if (m->isActive() && IS_OF_TYPE(m, stabilityMetric, 1)) { 
+    if (m->isActive() && IS_OF_TYPE(m, stabilityMetric, 1)) {
       sm = (stabilityMetric *)m;
     } else if (m->isActive() && IS_OF_TYPE(m, linkDeflectionMetric, 1)) {
       dm = (linkDeflectionMetric *)m;
@@ -464,15 +461,15 @@ int pathEvaluator::evaluateConfiguration(void) {
   }
 
   ctrl->singularCount = 0;
-  //ctrl->minRate = posThresh[2]/10;
+  // ctrl->minRate = posThresh[2]/10;
   ctrl->lastTime = -1;
-    
+
   cfg->setChainCost(simChainCost);
   cfg->setBaseCost(baseCost);
-    
+
   if (foundPoses < numBasePoses) {
     failed = 1;
-  } 
+  }
 
   if (cd) {
     if (verboseLevel >= SO_INFO) {
@@ -492,45 +489,47 @@ int pathEvaluator::evaluateConfiguration(void) {
     if (pass == 1) {
       ds->setMode(dynamicSystem::DYNAMIC);
     }
-    
+
     ds->reset();
 
     for (i = 0; i < metrics.n; i++) {
       metric *m = getMetric(i);
-      if (m->isActive()) m->reset();
-      else m->setToWorst();
+      if (m->isActive())
+        m->reset();
+      else
+        m->setToWorst();
     }
 
     lastProgressTime = ds->currentTime();
     for (pathnum = 0; pathnum < numBasePoses; pathnum++) {
       // clear paths
       for (i = 0; i < cfg->numEndPoints(); i++) {
-	setToolPath(cfg, i, NULL);
+        setToolPath(cfg, i, NULL);
       }
 
       if (pathnum < foundPoses) {
-	if (verboseLevel >= SO_INFO) {
-	  logPrintf("base pose %d\n", pathnum);
-	}
-	if (findPosesForPaths) {
-	  cfg->vel = 0;
-	  cfg->mech->acc = 0;
+        if (verboseLevel >= SO_INFO) {
+          logPrintf("base pose %d\n", pathnum);
+        }
+        if (findPosesForPaths) {
+          cfg->vel = 0;
+          cfg->mech->acc = 0;
 
-	  cfg->mech->setState(startState[pathnum]->elem(), 0); 
-	}
-	if (ctrl->mode != sriController::NORMAL) {
-	  ctrl->setMode(sriController::NORMAL);
-	}
-	poseForPath = 1;
+          cfg->mech->setState(startState[pathnum]->elem(), 0);
+        }
+        if (ctrl->mode != sriController::NORMAL) {
+          ctrl->setMode(sriController::NORMAL);
+        }
+        poseForPath = 1;
       } else {
-	poseForPath = 0;
-	failed = 1;
+        poseForPath = 0;
+        failed = 1;
       }
 
       for (i = 0; i < numPaths(pathnum); i++) {
-	genericPath *p = getPath(pathnum, i);
-	if (!p) continue;
-	setToolPath(cfg, p->endPtNum, p);
+        genericPath *p = getPath(pathnum, i);
+        if (!p) continue;
+        setToolPath(cfg, p->endPtNum, p);
 #if 0
 	if (p->usePayload && p->pl) {
 	  endPointRec *endPt = cfg->getEndPoint(p->endPtNum);
@@ -543,68 +542,70 @@ int pathEvaluator::evaluateConfiguration(void) {
 		   p->pl->label, p->endPtNum);
 	  } 
 	}
-#endif 
-	p->reset();
+#endif
+        p->reset();
       }
 
       // lock unused chains
       for (i = 0; i < cfg->numEndPoints(); i++) {
-	endPointRec *endPt = cfg->getEndPoint(i);
-	if (endPt->userData && IS_OF_TYPE(endPt->userData, genericPath, 1)) {
-	  cfg->setLockFromEndpoint(endPt, 0, 0);
-	} else {
-	  cfg->setLockFromEndpoint(endPt, 1, 0);
-	}
+        endPointRec *endPt = cfg->getEndPoint(i);
+        if (endPt->userData && IS_OF_TYPE(endPt->userData, genericPath, 1)) {
+          cfg->setLockFromEndpoint(endPt, 0, 0);
+        } else {
+          cfg->setLockFromEndpoint(endPt, 1, 0);
+        }
       }
 
       reachedEnd = 0;
       madeProgress = 0;
-  
+
       if (poseForPath) do {
-	actualDt = ds->stepForward(displayDt);
-	ds->currentTime();
+          actualDt = ds->stepForward(displayDt);
+          ds->currentTime();
 
-	if (cd) cd->checkCollisions();
-	if (pass == 0) cfg->computeTorques(gravity);
+          if (cd) cd->checkCollisions();
+          if (pass == 0) cfg->computeTorques(gravity);
 
-	applyMetrics(&metrics, this, 0, 1);
+          applyMetrics(&metrics, this, 0, 1);
 
-	if (cfg->getBase()->baseType != baseModule::FIXED_BASE) {
-	  if (sm) stability = sm->val[sm->len-1];
-	  else stability = cfg->computeEnergyStability(gravity);
-	} else stability = 1;
+          if (cfg->getBase()->baseType != baseModule::FIXED_BASE) {
+            if (sm)
+              stability = sm->val[sm->len - 1];
+            else
+              stability = cfg->computeEnergyStability(gravity);
+          } else
+            stability = 1;
 
-	reachedEnd = 1;
-	for (i = 0; i < numPaths(pathnum); i++) {
-	  genericPath *p = getPath(pathnum, i);
-	  if (!p) continue;
-	  
-	  if (!p->reachedEnd) { 
-	    reachedEnd = 0;
-	    break;
-	  }
-	}
-	if (updateDisplay()) break;
-	if (ctrl->madeProgress(ds->currentTime())) {
-	  lastProgressTime = ds->currentTime();
-	  madeProgress = 1;
-	}
-      } while (!reachedEnd && 
-	       (ds->currentTime() - lastProgressTime < 1.0) &&
-	       ds->currentTime() < simTimeout && !checkTimeout() && 
-	       ctrl->singularCount < 30 && stability > 0);
+          reachedEnd = 1;
+          for (i = 0; i < numPaths(pathnum); i++) {
+            genericPath *p = getPath(pathnum, i);
+            if (!p) continue;
+
+            if (!p->reachedEnd) {
+              reachedEnd = 0;
+              break;
+            }
+          }
+          if (updateDisplay()) break;
+          if (ctrl->madeProgress(ds->currentTime())) {
+            lastProgressTime = ds->currentTime();
+            madeProgress = 1;
+          }
+        } while (!reachedEnd && (ds->currentTime() - lastProgressTime < 1.0) &&
+                 ds->currentTime() < simTimeout && !checkTimeout() &&
+                 ctrl->singularCount < 30 && stability > 0);
 
       if (!reachedEnd) {
-	failed = 1;
-	if (verboseLevel >= SO_INFO) {
-	  logPrintf("Couldn't complete path.\n");
-	  logPrintf("  madeProgress: %d\n", madeProgress);
-	  logPrintf("  currentTime(): %g  timeout: %g\n", 
-		    ds->currentTime(), simTimeout);
-	  logPrintf("  singularCount: %d  stability: %g\n",
-		    ctrl->singularCount, stability);
-	  logPrintf("  checkTimeout(): %d\n", checkTimeout());
-	}
+        failed = 1;
+        if (verboseLevel >= SO_INFO) {
+          logPrintf("Couldn't complete path.\n");
+          logPrintf("  madeProgress: %d\n", madeProgress);
+          logPrintf("  currentTime(): %g  timeout: %g\n", ds->currentTime(),
+                    simTimeout);
+          logPrintf("  singularCount: %d  stability: %g\n", ctrl->singularCount,
+                    stability);
+          logPrintf("  checkTimeout(): %d\n", checkTimeout());
+        }
       }
 
 #if 0
@@ -675,8 +676,10 @@ int pathEvaluator::evaluateConfiguration(void) {
       if (pass == 0) cfg->computeTorques(gravity);
       applyMetrics(&metrics, this, 1, 0);
     }
-    if (pass == 0) c2 = clock();
-    else c3 = clock();
+    if (pass == 0)
+      c2 = clock();
+    else
+      c3 = clock();
   }
 
   if (failed) {
@@ -704,17 +707,11 @@ int pathEvaluator::evaluateConfiguration(void) {
   return 1;
 }
 
-
-
-
-
-
 int initializeUserpathEvalDB(void) {
   printf("Adding path evaluator types.\n");
   fflush(stdout);
   ADD_DB_TYPE(d2kSimulator, pathEvaluator, NULL);
   return 1;
-} 
+}
 
 MAKE_C_DB_COVER(pathEval);
-

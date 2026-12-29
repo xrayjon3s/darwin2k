@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -32,43 +32,42 @@
 //
 //######################################################################
 
-
 #ifndef INCpatch_h
 #define INCpatch_h
 
 #ifdef D2K_INTERNAL
-# include <intersect.h>
+#include <intersect.h>
 #else
-# include <darwin2k/intersect.h>
+#include <darwin2k/intersect.h>
 #endif
 
 /// Container class for contact patch geometry
 class contactPatch {
-public:
+ public:
   /// index in list of patches
-  int idx;                 
+  int idx;
   int mergeCW, mergeCCW;
-  double a1, a2;           // starting, ending angle
-  intersection *i1, *i2;   // corresponding intersection points
-  intersection *e1, *e2;   // endpoints during merging process
+  double a1, a2;          // starting, ending angle
+  intersection *i1, *i2;  // corresponding intersection points
+  intersection *e1, *e2;  // endpoints during merging process
 
   /// list of intersections
   ptrList ilist;
 
   /// contact normal
-  triple n;                
+  triple n;
 
   /// depth of contact (interpenetration)
-  double depth;            
+  double depth;
 
   /// nominal contact point
-  triple pt;               
+  triple pt;
 
   /// contact area
   double area;
 
-  int contactsOutside;   
-  int contactsInside;    
+  int contactsOutside;
+  int contactsInside;
   double min[3], max[3];
 
   inline contactPatch(int id) {
@@ -84,7 +83,7 @@ public:
   int mergeCWPatch(contactPatch *other);
   int computeCentroid(void);
   int centroidMerge(contactPatch *other);
-  inline intersection *getIntersection(int i) { 
+  inline intersection *getIntersection(int i) {
     return (intersection *)(ilist.list[i]);
   }
 
@@ -98,9 +97,7 @@ public:
 //////////////////////////////////////////////////////////////////////
 
 class dynoWheelInfo;
-ptrList *computeWheelContacts(dynoWheelInfo *winfo, 
-			      cdObjectIntersection *cdoi);
+ptrList *computeWheelContacts(dynoWheelInfo *winfo, cdObjectIntersection *cdoi);
 ptrList *computeContactPatches(cdObjectIntersection *cdoi);
-
 
 #endif /* INCpatch_h */

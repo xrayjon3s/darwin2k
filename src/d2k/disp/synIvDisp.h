@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -33,11 +33,10 @@
 #define INCsynIvDisp_h
 
 #ifdef D2K_INTERNAL
-# include <synDisp.h>
+#include <synDisp.h>
 #else
-# include <darwin2k/synDisp.h>
+#include <darwin2k/synDisp.h>
 #endif
-
 
 #define link __IVLINK
 #include <Inventor/Xt/SoXtComponent.h>
@@ -77,7 +76,7 @@ class polyhedronObstacle;
 class link;
 
 class synIvViewpoint {
-public:
+ public:
   int saved;
   int viewportMapping;
   SbVec3f position;
@@ -91,7 +90,7 @@ public:
 };
 
 class synIvDisplay : public synDisplay {
-public:
+ public:
   ptrList *linkDisplays;
 
   // Display stuff
@@ -104,10 +103,10 @@ public:
   SoMaterial *defaultMaterial;
   SoMaterialBinding *defaultMaterialBinding;
   SoXtExaminerViewer *viewer;
-  Display *x_display;		/* Xt display */
-  Screen *x_screen;		/* Xt screen */
-  Widget x_window;		/* Xt window */
-  XtAppContext x_app;		/* Xt application context */
+  Display *x_display; /* Xt display */
+  Screen *x_screen;   /* Xt screen */
+  Widget x_window;    /* Xt window */
+  XtAppContext x_app; /* Xt application context */
   const char *name;
   SoXtComponentCB *closeCBFunc;
   void *closeCBData;
@@ -124,15 +123,15 @@ public:
   DECLARE_PARENT_CLASS(synDisplay);
 
   synIvDisplay(d2kSimulator *ev = NULL, int xsize = -1, int ysize = -1,
-	       const char *name = "Evaluator Display");
+               const char *name = "Evaluator Display");
   ~synIvDisplay(void);
-  
+
   linkDisplay *getLinkDisplay(int i) {
     return (linkDisplay *)(linkDisplays->list[i]);
   }
 
   virtual void addCfg(configuration *cfg,
-		      enum axesDisplayType showAxes = synDisplay::NONE);
+                      enum axesDisplayType showAxes = synDisplay::NONE);
   virtual void removeCfg(configuration *cfg);
 
   void destroyDisplays(void);
@@ -162,7 +161,7 @@ public:
 };
 
 class linkDisplay {
-public:  
+ public:
   synIvDisplay *synDisp;
   link *b;
   SoIndexedFaceSet *faceSet;
@@ -174,33 +173,31 @@ public:
   SoTransform *transform;
   SoTranslation *centerOffset;
   configuration *cfg;
-  
+
   linkDisplay(configuration *cfg, link *b, synIvDisplay *synDisp);
   ~linkDisplay(void);
 
-  int makeDisplay(enum synIvDisplay::axesDisplayType showAxes = 
-		  synIvDisplay::NONE,
-		  int useLowDetail = 0);
+  int makeDisplay(
+      enum synIvDisplay::axesDisplayType showAxes = synIvDisplay::NONE,
+      int useLowDetail = 0);
   void makeMPolyDisplay(ptrList *mpolyList);
 
   void updatePosition(void);
   void adjustPoseForCenter(void);
 };
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // objIvDisplay
 //
 //////////////////////////////////////////////////////////////////////
 class objIvDisplay : public objDisplay {
-protected:
-  objIvDisplay(synObject *O, synIvDisplay *SynDisp) :
-    objDisplay(O, SynDisp) {
+ protected:
+  objIvDisplay(synObject *O, synIvDisplay *SynDisp) : objDisplay(O, SynDisp) {
     sep = NULL;
   }
 
-public:
+ public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(objIvDisplay);
   DECLARE_PARENT_CLASS(objDisplay);
 
@@ -215,7 +212,7 @@ public:
 };
 
 class payloadDisplay : public objIvDisplay {
-public:
+ public:
   payload *p;
   SoIndexedFaceSet *faceSet;
   SoSeparator *separator;
@@ -233,17 +230,17 @@ public:
 };
 
 class obstacleDisplay : public objIvDisplay {
-public:
+ public:
   SoIndexedFaceSet *faceSet;
 
   MAKE_COVER_FUNCTIONS_NO_CONS(obstacleDisplay);
   DECLARE_PARENT_CLASS(objIvDisplay);
-  
+
   obstacleDisplay(planarObstacle *o, synIvDisplay *synDisp);
 };
 
 class polyObstacleDisplay : public objIvDisplay {
-public:
+ public:
   SoIndexedFaceSet *faceSet;
   SoShapeHints *shapeHints;
   polyhedronObstacle *p;
@@ -257,7 +254,7 @@ public:
 };
 
 class pointDisplay : public objIvDisplay {
-public:
+ public:
   toolModule *tool;
   endPointRec *endPt;
 
@@ -276,7 +273,7 @@ public:
 };
 
 class pathDisplay : public objIvDisplay {
-public:
+ public:
   SoCoordinate3 *coords;
   SoLineSet *lineSet;
   SoPointSet *pointSet;
@@ -293,11 +290,7 @@ public:
   int updateAndDraw(void);
 };
 
-
-
-SoSeparator *addAxes2(SoSeparator *parent, const double col[3], 
-		      const tmatrix &m, 
-		      double len);
-
+SoSeparator *addAxes2(SoSeparator *parent, const double col[3],
+                      const tmatrix &m, double len);
 
 #endif /* INCsynIvDisp_h */

@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -34,7 +34,7 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
-#include <ptrList.h> 
+#include <ptrList.h>
 #include <configuration.h>
 #include <genOps.h>
 #include <pdb.h>
@@ -49,13 +49,9 @@ int mutationsApplied = 0;
 static int cfgIdCounter = 0;
 static char outputBuf[1000];
 
-int getNextCfgId(void) {
-  return cfgIdCounter++;
-}
+int getNextCfgId(void) { return cfgIdCounter++; }
 
-void setCfgId(int newId) {
-  cfgIdCounter = newId;
-}
+void setCfgId(int newId) { cfgIdCounter = newId; }
 
 pmObject::pmObject(void) {
   pass = 0;
@@ -105,10 +101,9 @@ pmObject::~pmObject(void) {
   delete embryos;
 }
 
-int pmObject::composeFilename(char fullName[], 
-				    const char *relativeName,
-				    int maxLen) {
-  if (maxLen >= 0 && (strlen(relativeName) + strlen(outputDir)+2) > maxLen) {
+int pmObject::composeFilename(char fullName[], const char *relativeName,
+                              int maxLen) {
+  if (maxLen >= 0 && (strlen(relativeName) + strlen(outputDir) + 2) > maxLen) {
     logError("pmObject::composeOutputFilename");
     logPrintf("  path + output name is too long:\n");
     logPrintf("  outputDir = %s\n", outputDir);
@@ -130,29 +125,33 @@ double pmObject::computeMutationProbability(double alpha) {
   double p = 1.0;
 
   for (int i = 0; i < mutOps->n; i++) {
-    p *= 1.0-alpha*getOp(i)->prob;
+    p *= 1.0 - alpha * getOp(i)->prob;
   }
 
-  p = 1.0-p;
-  if (p < 0.0) p = 0;
-  else if (p > 1.0) p = 1.0;
+  p = 1.0 - p;
+  if (p < 0.0)
+    p = 0;
+  else if (p > 1.0)
+    p = 1.0;
   return p;
 }
 
-void pmObject::fillProbabilityTable(double amin, double amax) { 
-  double scale = (PM_PTAB_SIZE-1)/(params.maxMutationP-minMutationP);
-  double amid = (amin+amax)/2.0;
+void pmObject::fillProbabilityTable(double amin, double amax) {
+  double scale = (PM_PTAB_SIZE - 1) / (params.maxMutationP - minMutationP);
+  double amid = (amin + amax) / 2.0;
 
   double p = computeMutationProbability(amid);
-  int idx = (int)((p-minMutationP)*scale);
-  
+  int idx = (int)((p - minMutationP) * scale);
+
   if (idx < PM_PTAB_SIZE) {
-    if (ptab[idx] >= 0) return;
-    else ptab[idx] = amid;
+    if (ptab[idx] >= 0)
+      return;
+    else
+      ptab[idx] = amid;
     fillProbabilityTable(amid, amax);
   }
   fillProbabilityTable(amin, amid);
-}  
+}
 
 void pmObject::initializeProbabilityTable(void) {
   int i;
@@ -170,20 +169,23 @@ void pmObject::initializeProbabilityTable(void) {
 
   logPrintf("minMutationP: %.3f\n", minMutationP);
 
-  double amax = params.maxMutationP/minMutationP;
-  for (; computeMutationProbability(amax) < params.maxMutationP; amax *= 2);
+  double amax = params.maxMutationP / minMutationP;
+  for (; computeMutationProbability(amax) < params.maxMutationP; amax *= 2)
+    ;
   ptab[0] = 1.0;
   fillProbabilityTable(1.0, amax);
 }
 
 double pmObject::computeAlpha(double desiredPMutation) {
   int idx;
-  
-  idx = (int)((PM_PTAB_SIZE-1)*(desiredPMutation-minMutationP)/
-	      (params.maxMutationP-minMutationP) + 0.5);
-  if (idx < 0) idx = 0;
+
+  idx = (int)((PM_PTAB_SIZE - 1) * (desiredPMutation - minMutationP) /
+                  (params.maxMutationP - minMutationP) +
+              0.5);
+  if (idx < 0)
+    idx = 0;
   else if (idx >= PM_PTAB_SIZE) {
-    idx = PM_PTAB_SIZE-1;
+    idx = PM_PTAB_SIZE - 1;
     return params.maxMutationP;
   }
 
@@ -219,12 +221,12 @@ void pmObject::updateMutationWeights(void) {
   double tc = params.popSize * params.adaptiveMutationTimeConstant;
   double t = currentIndividual - lastImprovement;
 
-  double desiredP = exp(t/tc) * minMutationP;
+  double desiredP = exp(t / tc) * minMutationP;
   double scale = computeAlpha(desiredP);
 
   for (int i = 0; i < mutOps->n; i++) {
     geneticOp *op = (geneticOp *)(mutOps->list[i]);
-    op->prob = op->baseProb*scale;
+    op->prob = op->baseProb * scale;
   }
 }
 
@@ -277,7 +279,7 @@ void pmObject::addToPendingQueue(cfgRecord *rec) {
   pendingQTail = rec;
   rec->next = NULL;
   pendingQlen++;
-  //logPrintf("addToPendingQueue: id = %d\n", rec->cfg->id);
+  // logPrintf("addToPendingQueue: id = %d\n", rec->cfg->id);
 }
 
 cfgRecord *pmObject::removePendingHead(void) {
@@ -324,7 +326,7 @@ cfgRecord *pmObject::removeFromPendingQueue(int id) {
     }
     logPrintf("\n");
   }
-    
+
   return current;
 }
 
@@ -386,16 +388,14 @@ void pmObject::generateOffspring(void) {
       parents.addPtr(cfg1);
       parents.addPtr(cfg2);
       if (cpXover->prob > 0 &&
-	  (parent1->inOptimalSet && parent2->inOptimalSet ||
-	  parent1->inOptimalSet && parent1->feasible ||
-	  parent2->inOptimalSet && parent2->feasible ||
-	  p < cpXover->prob)) {
-	if (params.doSubgraphFixing && 
-	    parent1->feasible && parent2->feasible) {
-	  cpXover->fixSubgraphs = lrand48()&1;
-	}
-	cpXover->apply(&parents, &offspring);
-	cpXover->fixSubgraphs = 0;
+          (parent1->inOptimalSet && parent2->inOptimalSet ||
+           parent1->inOptimalSet && parent1->feasible ||
+           parent2->inOptimalSet && parent2->feasible || p < cpXover->prob)) {
+        if (params.doSubgraphFixing && parent1->feasible && parent2->feasible) {
+          cpXover->fixSubgraphs = lrand48() & 1;
+        }
+        cpXover->apply(&parents, &offspring);
+        cpXover->fixSubgraphs = 0;
 #if 0
 	for (j = 0; j < offspring.n; j++) {
 	  configuration *child = (configuration *)(offspring.list[j]);
@@ -405,13 +405,13 @@ void pmObject::generateOffspring(void) {
 	}
 #endif
       } else if (p <= cpXover->prob + xover->prob) {
-	xover->apply(&parents, &offspring);
-	if (offspring.n == 0) {
-	  cpXover->fixSubgraphs = 0;
-	  cpXover->apply(&parents, &offspring);
-	}
+        xover->apply(&parents, &offspring);
+        if (offspring.n == 0) {
+          cpXover->fixSubgraphs = 0;
+          cpXover->apply(&parents, &offspring);
+        }
       } else {
-	paramXover->apply(&parents, &offspring);
+        paramXover->apply(&parents, &offspring);
       }
     } else {
       // just copy an individual, and apply a mutation
@@ -420,14 +420,14 @@ void pmObject::generateOffspring(void) {
 
       // reset attachment flags to allow some degree of topology
       // variation during final optimization stage
-      resetAttachmentFlags(cfg1, SUBP);  
+      resetAttachmentFlags(cfg1, SUBP);
       parent2 = NULL;
       parentID1 = parent1->cfg->id;
       parentID2 = -1;
-			  
+
       cfg2 = applyMutations(cfg1, mutOps, 1);
       if (cfg2) {
-	offspring.addPtr(cfg2);
+        offspring.addPtr(cfg2);
       }
       delete cfg1;
     }
@@ -438,12 +438,13 @@ void pmObject::generateOffspring(void) {
       cfg2 = applyMutations(cfg1, mutOps);
 
       // if mutations were successful, delete old cfg; otherwise, use it
-      if (cfg2) { 
-	delete cfg1; 
-      } else cfg2 = cfg1;
+      if (cfg2) {
+        delete cfg1;
+      } else
+        cfg2 = cfg1;
       if (!applyFilters(cfg2, filters)) {
-	delete cfg2;
-	continue;
+        delete cfg2;
+        continue;
       }
 
       // create a record for cfg2
@@ -455,53 +456,53 @@ void pmObject::generateOffspring(void) {
       // to the population now.
 
       if (pdb->weightByInstance) {
-	// if the cfg is already in the hash table, it's no problem since
-	// we're allowing multiple instances
+        // if the cfg is already in the hash table, it's no problem since
+        // we're allowing multiple instances
 
-	if (pdb->inHash(rec)) {
-	  // add to population and move to next offspring
-	  successful = 1;
-	  if (pdb->addCfg(rec)) {
-	    delete rec;
-	  } 
-	} else {
-	  // add to evaluation queue
-	  rec->cfg->id = getNextCfgId();
-	  successful = 1;
-	  addToEvalQueue(rec);
-	} 
+        if (pdb->inHash(rec)) {
+          // add to population and move to next offspring
+          successful = 1;
+          if (pdb->addCfg(rec)) {
+            delete rec;
+          }
+        } else {
+          // add to evaluation queue
+          rec->cfg->id = getNextCfgId();
+          successful = 1;
+          addToEvalQueue(rec);
+        }
       } else {
-	// we should try to generate a new cfg that's not already in the 
-	// population
-	int cnt = 0;
+        // we should try to generate a new cfg that's not already in the
+        // population
+        int cnt = 0;
 
-	if (pdb->preventDuplicates) {
-	  for (cnt = 0; cnt < 10 && pdb->inHash(rec); cnt++) {
-	    cfg2 = applyMutations(rec->cfg, mutOps, 1);
-	    if (cfg2) {
-	      if (applyFilters(cfg2, filters)) {
-		// cfg2 passed filters; delete rec->cfg and use cfg2 instead
-		delete rec->cfg;
-		rec->cfg = cfg2;
-	      } else {
-		// cfg2 failed filters, so delete it and try another mutation
-		delete cfg2;
-	      }
-	    }
-	  }
-	}
-	// finished the loop; if cnt < 10 then rec wasn't in the hash
-	// table, so add it to the eval queue
+        if (pdb->preventDuplicates) {
+          for (cnt = 0; cnt < 10 && pdb->inHash(rec); cnt++) {
+            cfg2 = applyMutations(rec->cfg, mutOps, 1);
+            if (cfg2) {
+              if (applyFilters(cfg2, filters)) {
+                // cfg2 passed filters; delete rec->cfg and use cfg2 instead
+                delete rec->cfg;
+                rec->cfg = cfg2;
+              } else {
+                // cfg2 failed filters, so delete it and try another mutation
+                delete cfg2;
+              }
+            }
+          }
+        }
+        // finished the loop; if cnt < 10 then rec wasn't in the hash
+        // table, so add it to the eval queue
 
-	if (!pdb->preventDuplicates || cnt < 10) {
-	  rec->cfg->id = getNextCfgId();
-	  successful = 1;
-	  addToEvalQueue(rec);
-	} else {
-	  // couldn't generate a cfg not already in the population.  delete
-	  // rec (and its cfg)
-	  delete rec;
-	}
+        if (!pdb->preventDuplicates || cnt < 10) {
+          rec->cfg->id = getNextCfgId();
+          successful = 1;
+          addToEvalQueue(rec);
+        } else {
+          // couldn't generate a cfg not already in the population.  delete
+          // rec (and its cfg)
+          delete rec;
+        }
       }
     }
   }
@@ -515,20 +516,19 @@ void pmObject::generateOffspring(void) {
 void pmObject::addToPopulation(cfgRecord *rec) {
   int i;
 
-  if (pdb->size() == pdb->cfgs->n && 
-      pdb->optimalCfgs->n > pdb->size() * 0.9) {
+  if (pdb->size() == pdb->cfgs->n && pdb->optimalCfgs->n > pdb->size() * 0.9) {
     // optimal set size is as big as the population, so go ahead and
-    // make more room.  
+    // make more room.
     logPrintf("optimal set approaching size of population: %d vs %d\n",
-	      pdb->optimalCfgs->n, pdb->size());
-    pdb->increaseSize((int)(pdb->cfgs->n*1.1+0.5));
+              pdb->optimalCfgs->n, pdb->size());
+    pdb->increaseSize((int)(pdb->cfgs->n * 1.1 + 0.5));
   }
 
   // first, make new room in the population if it's full
   for (i = 0; i < pdb->cfgs->n && pdb->cfgs->n >= pdb->size(); i++) {
     cfgRecord *bad = pdb->chooseBadCfg();
     if (bad->inOptimalSet) {
-      //logPrintf("chooseBadCfg() returned cfg in optimal set.\n");
+      // logPrintf("chooseBadCfg() returned cfg in optimal set.\n");
       continue;
     }
     pdb->removeCfg(bad);
@@ -554,7 +554,7 @@ void pmObject::addToPopulation(cfgRecord *rec) {
   currentIndividual++;
 
   if (pass == 0) {
-    // see if there are any initial designs left to evaluate.	
+    // see if there are any initial designs left to evaluate.
     // if not, move to next pass
     if (evalQueueEmpty() && pendingQueueEmpty()) {
       logPrintf("Starting pass 1.\n");
@@ -562,14 +562,14 @@ void pmObject::addToPopulation(cfgRecord *rec) {
       pass = 1;
       pdb->decimate(params.popSize);
       if (params.saveAfterDecimation) {
-	logPrintf("Wrote init.l\n");
-	if (composeFilename(outputBuf, "init.l")) {
-	  pdb->writePopulation(outputBuf);
-	} else {
-	  logWarning("pmObject::addToPopulation");
-	  logPrintf("  writing init.l to current directory\n");
-	  pdb->writePopulation("init.l");
-	}
+        logPrintf("Wrote init.l\n");
+        if (composeFilename(outputBuf, "init.l")) {
+          pdb->writePopulation(outputBuf);
+        } else {
+          logWarning("pmObject::addToPopulation");
+          logPrintf("  writing init.l to current directory\n");
+          pdb->writePopulation("init.l");
+        }
       }
       writeScatterPlots(this);
       lastImprovement = currentIndividual;
@@ -585,7 +585,7 @@ void pmObject::addToPopulation(cfgRecord *rec) {
       cfgRecord *rec = removeEvalHead();
       freeEvaluator *eval = removeFreeHead();
 
-      rec->evalName = new char[strlen(eval->moduleName)+1];
+      rec->evalName = new char[strlen(eval->moduleName) + 1];
       strcpy(rec->evalName, eval->moduleName);
       addToPendingQueue(rec);
       sendCfg(rec->cfg, eval->moduleName);
@@ -606,10 +606,10 @@ void pmObject::checkQueues(void) {
       // send cfgs off for evaluation
       cfgRecord *rec = removeEvalHead();
       if (rec) {
-	rec->evalName = new char[strlen(eval->moduleName)+1];
-	strcpy(rec->evalName, eval->moduleName);
-	sendCfg(rec->cfg, eval->moduleName);
-	addToPendingQueue(rec);
+        rec->evalName = new char[strlen(eval->moduleName) + 1];
+        strcpy(rec->evalName, eval->moduleName);
+        sendCfg(rec->cfg, eval->moduleName);
+        addToPendingQueue(rec);
       }
     }
     delete eval;
@@ -622,8 +622,8 @@ void pmObject::checkQueues(void) {
 //   operators to cfg
 //
 //////////////////////////////////////////////////////////////////////
-configuration *applyMutations(configuration *cfg, ptrList *ops, 
-			      int uniformProb) {
+configuration *applyMutations(configuration *cfg, ptrList *ops,
+                              int uniformProb) {
   configuration *cfg2;
   ptrList parents;
   ptrList offspring;
@@ -633,13 +633,13 @@ configuration *applyMutations(configuration *cfg, ptrList *ops,
   if (uniformProb) {
     for (i = 0; i < ops->n; i++) {
       parents.addPtr(cfg);
-      j = lrand48()%ops->n;
+      j = lrand48() % ops->n;
       op = (geneticOp *)(ops->list[j]);
       op->apply(&parents, &offspring);
       if (offspring.n > 0) {
-	cfg2 = (configuration *)(offspring.list[0]);
-	parents.clear();
-	return cfg2;
+        cfg2 = (configuration *)(offspring.list[0]);
+        parents.clear();
+        return cfg2;
       }
       parents.clear();
     }
@@ -679,18 +679,21 @@ void randomizeParameters(ptrList *params, int uniform = 0) {
 
     if (p->constFlag == VAR) {
       if (uniform) {
-	p->randomize();
+        p->randomize();
       } else {
-	int modification = (lrand48()&3) - 2;
-	if (modification >= 0) modification++;
-	
-	int max = (1 << p->bits) - 1;
-	if (p->ival + modification > max) p->ival = max;
-	else if ((long)(p->ival) + modification < 0) p->ival = 0;
-	else p->ival += modification;
-	
-	p->ival &= ~((-1) << p->bits);
-	p->computeVal();
+        int modification = (lrand48() & 3) - 2;
+        if (modification >= 0) modification++;
+
+        int max = (1 << p->bits) - 1;
+        if (p->ival + modification > max)
+          p->ival = max;
+        else if ((long)(p->ival) + modification < 0)
+          p->ival = 0;
+        else
+          p->ival += modification;
+
+        p->ival &= ~(~0UL << p->bits);
+        p->computeVal();
       }
     }
   }
@@ -698,12 +701,12 @@ void randomizeParameters(ptrList *params, int uniform = 0) {
 
 //////////////////////////////////////////////////////////////////////
 //
-//  int generatePopulation(ptrList *embryos, int size, ptrList *newCfgs, 
-//			   ptrList *filters) 
+//  int generatePopulation(ptrList *embryos, int size, ptrList *newCfgs,
+//			   ptrList *filters)
 //
 //////////////////////////////////////////////////////////////////////
-int generatePopulation(ptrList *embryos, int size, ptrList *newCfgs, 
-		       ptrList *filters, int timeout) {
+int generatePopulation(ptrList *embryos, int size, ptrList *newCfgs,
+                       ptrList *filters, int timeout) {
   int numPasses;
   int cnt = 0, num;
   int i, j, whichPass, idx = 0;
@@ -719,16 +722,16 @@ int generatePopulation(ptrList *embryos, int size, ptrList *newCfgs,
   ops.addPtr(new attachmentMutationOp(0.5));
   ops.addPtr(new permutationOp(0.5));
 
-  if (theModuleDB.numLinks() > 0 ||
-      theModuleDB.numJoints() > 0 ||
-      theModuleDB.numTools() > 0 ||
-      theModuleDB.numBases() > 0) {
+  if (theModuleDB.numLinks() > 0 || theModuleDB.numJoints() > 0 ||
+      theModuleDB.numTools() > 0 || theModuleDB.numBases() > 0) {
     ops.addPtr(new insertionOp(0.5));
     ops.addPtr(new moduleReplacementOp(0.5));
   }
 
-  if (filters) numPasses = 2;
-  else numPasses = 1;
+  if (filters)
+    numPasses = 2;
+  else
+    numPasses = 1;
 
   if (size <= 0) {
     logPrintf("bad population size: %d\n", size);
@@ -755,86 +758,88 @@ int generatePopulation(ptrList *embryos, int size, ptrList *newCfgs,
   // pass one, only valid configurations are in newCfgs
   //
 
-  
   for (whichPass = 0; whichPass < numPasses; whichPass++) {
-    num = (whichPass == 0) ? size/10 : size;
+    num = (whichPass == 0) ? size / 10 : size;
     if (whichPass == 1) cfgs = newCfgs;
     logPrintf("starting pass %d; %d configurations\n", whichPass, newCfgs->n);
 
     while (newCfgs->n < num || (cnt > timeout && newCfgs->n < 2)) {
       cnt++;
-      if (!(cnt%100)) {
-	logPrintf("[%d:%d] ", cnt, newCfgs->n);
-	fflush(stdout);
+      if (!(cnt % 100)) {
+        logPrintf("[%d:%d] ", cnt, newCfgs->n);
+        fflush(stdout);
       }
       offspring.clear();
       parents.clear();
-      
+
       // generate new configuration(s)
       if (lrand48() & 1) {
-	//  half the time, use crossover to create new configuration
-	cfg1 = (configuration *) (cfgs->list[lrand48()%cfgs->n]);
-	cfg2 = (configuration *) (cfgs->list[lrand48()%cfgs->n]);
-	parents.addPtr(cfg1);
-	parents.addPtr(cfg2);
-	xover.apply(&parents, &offspring);
+        //  half the time, use crossover to create new configuration
+        cfg1 = (configuration *)(cfgs->list[lrand48() % cfgs->n]);
+        cfg2 = (configuration *)(cfgs->list[lrand48() % cfgs->n]);
+        parents.addPtr(cfg1);
+        parents.addPtr(cfg2);
+        xover.apply(&parents, &offspring);
       } else {
-	cfg1 = new configuration(*(configuration *) 
-				 (cfgs->list[lrand48()%cfgs->n]));
-	offspring.addPtr(cfg1);
+        cfg1 = new configuration(
+            *(configuration *)(cfgs->list[lrand48() % cfgs->n]));
+        offspring.addPtr(cfg1);
       }
-      
+
       // apply mutation to offspring and try to add to newCfgs
       for (i = 0; i < offspring.n; i++) {
-	cfg1 = (configuration *)(offspring.list[i]);
+        cfg1 = (configuration *)(offspring.list[i]);
 
-	cfg2 = applyMutations((configuration *)(offspring.list[i]), &ops);
+        cfg2 = applyMutations((configuration *)(offspring.list[i]), &ops);
 
-	// if mutations were successful, delete old cfg; otherwise, use it
-	if (cfg2) delete cfg1;
-	else cfg2 = cfg1;
-	
-	for (j = 0; j < cfg2->numPrototypes(); j++) {
-	  randomizeParameters(cfg2->getPrototype(j)->params, 1);
-	}
-	
-	if (cfg2->taskParams) {
-	  randomizeParameters(cfg2->taskParams, 1);
-	}
+        // if mutations were successful, delete old cfg; otherwise, use it
+        if (cfg2)
+          delete cfg1;
+        else
+          cfg2 = cfg1;
 
-	if (whichPass == 1) {
-	  // perform filtering
-	  if (cfgs->n < size && applyFilters(cfg2, filters)) {
-	    cfg2->id = getNextCfgId();
-	    cfgs->addPtr(cfg2);
-	  } else delete cfg2;               // didn't pass filters
-	} else {
-	  if (applyFilters(cfg2, filters)) {
-	    // passed filtering, so add to newCfgs
-	    newCfgs->addPtr(cfg2);
-	    logPrintf("+");
-	  }
-	  cfg2->id = getNextCfgId();
+        for (j = 0; j < cfg2->numPrototypes(); j++) {
+          randomizeParameters(cfg2->getPrototype(j)->params, 1);
+        }
 
-	  if (cfgs->n < size) {
-	    // just add the cfg
-	    cfgs->addPtr(cfg2);    
-	  } else {
-	    // get rid of the oldest cfg that doesn't pass filtering--treat
-	    // cfgs->list as a circular queue.
-	    cfg1 = (configuration *)(cfgs->list[idx]);
+        if (cfg2->taskParams) {
+          randomizeParameters(cfg2->taskParams, 1);
+        }
 
-	    while (applyFilters(cfg1, filters)) {
-	      // look for a cfg that doesn't pass filtering
-	      idx = (idx+1)%cfgs->n;
-	      if (idx >= cfgs->n) idx -= cfgs->n;
-	      cfg1 = (configuration *)(cfgs->list[idx]);
-	    }
-	    delete cfg1;
-	    cfgs->list[idx] = cfg2;
-	    idx = (idx+1)%cfgs->n;
-	  }
-	}
+        if (whichPass == 1) {
+          // perform filtering
+          if (cfgs->n < size && applyFilters(cfg2, filters)) {
+            cfg2->id = getNextCfgId();
+            cfgs->addPtr(cfg2);
+          } else
+            delete cfg2;  // didn't pass filters
+        } else {
+          if (applyFilters(cfg2, filters)) {
+            // passed filtering, so add to newCfgs
+            newCfgs->addPtr(cfg2);
+            logPrintf("+");
+          }
+          cfg2->id = getNextCfgId();
+
+          if (cfgs->n < size) {
+            // just add the cfg
+            cfgs->addPtr(cfg2);
+          } else {
+            // get rid of the oldest cfg that doesn't pass filtering--treat
+            // cfgs->list as a circular queue.
+            cfg1 = (configuration *)(cfgs->list[idx]);
+
+            while (applyFilters(cfg1, filters)) {
+              // look for a cfg that doesn't pass filtering
+              idx = (idx + 1) % cfgs->n;
+              if (idx >= cfgs->n) idx -= cfgs->n;
+              cfg1 = (configuration *)(cfgs->list[idx]);
+            }
+            delete cfg1;
+            cfgs->list[idx] = cfg2;
+            idx = (idx + 1) % cfgs->n;
+          }
+        }
       }
     }
 
@@ -845,14 +850,13 @@ int generatePopulation(ptrList *embryos, int size, ptrList *newCfgs,
     logPrintf("\nbefore filtering: %d\n", cfgs->n);
     logPrintf("already passed filtering: %d\n", newCfgs->n);
     if (whichPass == 0 && filters) {
-
       for (i = 0; i < initialCfgs.n; i++) {
-	cfg1 = (configuration *) (initialCfgs.list[i]);
+        cfg1 = (configuration *)(initialCfgs.list[i]);
 
-	if (!applyFilters(cfg1, filters)) {
-	  // delete the configuration
-	  delete cfg1;
-	}
+        if (!applyFilters(cfg1, filters)) {
+          // delete the configuration
+          delete cfg1;
+        }
       }
     }
 
@@ -864,7 +868,7 @@ int generatePopulation(ptrList *embryos, int size, ptrList *newCfgs,
   }
 
   logPrintf("generated %d configurations, %d desired.\n", newCfgs->n, size);
-  
+
   mutationsApplied = 0;
 
   return 1;
@@ -886,7 +890,7 @@ void pmObject::fillFromCurrentPopulation(void) {
   ops.addPtr(new moduleReplacementOp(0.5));
   ops.addPtr(new deletionOp(0.5));
   ops.addPtr(new permutationOp(0.5));
-  
+
   if (pdb->size() > params.popSize && pdb->optimalCfgs->n < params.popSize) {
     // population was enlarged; we can shrink it back to the desired
     // size.
@@ -900,7 +904,7 @@ void pmObject::fillFromCurrentPopulation(void) {
 
   // first, we need to re-evaluate the feasible cfgs in the population, since
   // there are new metrics that weren't measured before.  infeasible cfgs
-  // will get deleted from the population by 
+  // will get deleted from the population by
   // populationDB::nextRequirementGroup
   for (i = 0; i < pdb->cfgs->n; i++) {
     cfgRecord *rec = pdb->getCfgRec(i);
@@ -931,84 +935,91 @@ void pmObject::fillFromCurrentPopulation(void) {
     for (; i < pdb->size(); i++) {
       parents.clear();
       offspring.clear();
-      
+
       parent1 = pdb->chooseGoodCfg();
       cfg1 = parent1->cfg;
       parentID1 = cfg1->id;
-      
-      if (params.reuseEmbryos && (lrand48()&1 == 1)) {
-	int whichEmbryo = lrand48()%embryos->n;
-	cfg2 = (configuration *)(embryos->list[whichEmbryo]);
+
+      if (params.reuseEmbryos && (lrand48() & 1 == 1)) {
+        int whichEmbryo = lrand48() % embryos->n;
+        cfg2 = (configuration *)(embryos->list[whichEmbryo]);
       } else {
-	parent2 = pdb->chooseRandomCfg();
-	cfg2 = parent2->cfg;
+        parent2 = pdb->chooseRandomCfg();
+        cfg2 = parent2->cfg;
       }
       parentID2 = cfg2->id;
-      
+
       parents.addPtr(cfg1);
       parents.addPtr(cfg2);
-      
+
       cpXover->fixSubgraphs = 0;
       cpXover->apply(&parents, &offspring);
-      
+
       // apply mutation to offspring and try to add to newCfgs
       for (int j = 0; j < offspring.n; j++) {
-	cfg1 = (configuration *)(offspring.list[j]);
-	
-	cfg2 = applyMutations((configuration *)(offspring.list[j]), &ops);
+        cfg1 = (configuration *)(offspring.list[j]);
 
-	// if mutations were successful, delete old cfg; otherwise, use it
-	if (cfg2) delete cfg1;
-	else cfg2 = cfg1;
-	
-	for (int k = 0; k < cfg2->numPrototypes(); k++) {
-	  randomizeParameters(cfg2->getPrototype(j)->params);
-	}
-	
-	if (cfg2->taskParams) {
-	  randomizeParameters(cfg2->taskParams);
-	}
-	
-	if (applyFilters(cfg2, filters)) {
-	  // create a record for cfg2
-	  cfgRecord *rec = new cfgRecord(cfg2, params.numMetrics);
-	  rec->parentID1 = parentID1;
-	  rec->parentID2 = parentID2;
+        cfg2 = applyMutations((configuration *)(offspring.list[j]), &ops);
 
-	  if (pdb->weightByInstance) {
-	    if (pdb->inHash(rec)) {
-	      if (pdb->addCfg(rec)) delete rec;
-	      else cfg2->id = getNextCfgId();
-	    } else {
-	      // add to evaluation queue
-	      cfg2->id = getNextCfgId();
-	      addToEvalQueue(rec);
-	    } 
-	  } else {
-	    // we should try to generate a new cfg that's not already in the 
-	    // population
-	    int cnt;
+        // if mutations were successful, delete old cfg; otherwise, use it
+        if (cfg2)
+          delete cfg1;
+        else
+          cfg2 = cfg1;
 
-	    for (cnt = 0; cnt < 10 && pdb->inHash(rec); cnt++) {
-	      cfg2 = applyMutations(rec->cfg, &ops, 1);
-	      if (cfg2) {
-		if (applyFilters(cfg2, filters)) {
-		  // cfg2 passed filters; delete rec->cfg and use cfg2 instead
-		  delete rec->cfg;
-		  rec->cfg = cfg2;
-		} else delete cfg2;
-	      }
-	    }
-	    
-	    if (cnt < 10) {
-	      rec->cfg->id = getNextCfgId();
-	      addToEvalQueue(rec);
-	    } else delete rec;
-	  }
-	} else delete cfg2;               // didn't pass filters
+        for (int k = 0; k < cfg2->numPrototypes(); k++) {
+          randomizeParameters(cfg2->getPrototype(j)->params);
+        }
+
+        if (cfg2->taskParams) {
+          randomizeParameters(cfg2->taskParams);
+        }
+
+        if (applyFilters(cfg2, filters)) {
+          // create a record for cfg2
+          cfgRecord *rec = new cfgRecord(cfg2, params.numMetrics);
+          rec->parentID1 = parentID1;
+          rec->parentID2 = parentID2;
+
+          if (pdb->weightByInstance) {
+            if (pdb->inHash(rec)) {
+              if (pdb->addCfg(rec))
+                delete rec;
+              else
+                cfg2->id = getNextCfgId();
+            } else {
+              // add to evaluation queue
+              cfg2->id = getNextCfgId();
+              addToEvalQueue(rec);
+            }
+          } else {
+            // we should try to generate a new cfg that's not already in the
+            // population
+            int cnt;
+
+            for (cnt = 0; cnt < 10 && pdb->inHash(rec); cnt++) {
+              cfg2 = applyMutations(rec->cfg, &ops, 1);
+              if (cfg2) {
+                if (applyFilters(cfg2, filters)) {
+                  // cfg2 passed filters; delete rec->cfg and use cfg2 instead
+                  delete rec->cfg;
+                  rec->cfg = cfg2;
+                } else
+                  delete cfg2;
+              }
+            }
+
+            if (cnt < 10) {
+              rec->cfg->id = getNextCfgId();
+              addToEvalQueue(rec);
+            } else
+              delete rec;
+          }
+        } else
+          delete cfg2;  // didn't pass filters
       }
     }
-    
+
     for (i = 0; i < 6; i++) {
       delete (geneticOp *)(ops.list[i]);
     }
@@ -1020,7 +1031,7 @@ int initializePMDB(void) {
 
   ADD_DB_TYPE(pmComponent, dofFilter, NULL);
   ADD_DB_TYPE(pmComponent, endPointFilter, NULL);
-  ADD_DB_TYPE(pmComponent, moduleRedundancyFilter, NULL); 
+  ADD_DB_TYPE(pmComponent, moduleRedundancyFilter, NULL);
 
   if (!retval) {
     logError("initializePMDB");
@@ -1029,4 +1040,3 @@ int initializePMDB(void) {
 
   return retval;
 }
-

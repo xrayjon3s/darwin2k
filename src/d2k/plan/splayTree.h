@@ -1,7 +1,7 @@
 //////////////////////////////////////////////////////////////////////
 //
 // splay tree code based on Dan Sleator's publicly-available code
-// 
+//
 //////////////////////////////////////////////////////////////////////
 #ifndef INCsplayTree_h
 #define INCsplayTree_h
@@ -9,29 +9,28 @@
 class plannerCell;
 
 class searchNode {
-public:
-  float state[6];          // current state
-  float dist;               // distance to goal
+ public:
+  float state[6];  // current state
+  float dist;      // distance to goal
   float cost;
-  searchNode *prev;         // previous node
+  searchNode *prev;  // previous node
   plannerCell *cell;
-  char whichCmd;            // index into array of possible commands
-  char nm;                  // number of maneuvers
+  char whichCmd;  // index into array of possible commands
+  char nm;        // number of maneuvers
   char sameCell;
-  
 
   searchNode(float Dist, char Nm, char Cmd, searchNode *Prev, plannerCell *c,
-	     char SameCell, float *State) {
+             char SameCell, float *State) {
     dist = Dist;
     nm = Nm;
     prev = Prev;
     whichCmd = Cmd;
     sameCell = SameCell;
     cell = c;
-    bcopy(State, state, 6*sizeof(float));
+    bcopy(State, state, 6 * sizeof(float));
   }
   searchNode(float Dist, char Nm, char Cmd, searchNode *Prev, plannerCell *c,
-	     char SameCell) {
+             char SameCell) {
     dist = Dist;
     nm = Nm;
     prev = Prev;
@@ -42,7 +41,7 @@ public:
 };
 
 class itemNode {
-public:
+ public:
   float val;
   int numItems;
   int maxItems;
@@ -64,7 +63,8 @@ public:
 class splayTree {
   int size;
   itemNode *root;
-public:
+
+ public:
   splayTree(void);
   splayTree(float val, searchNode *I);
   ~splayTree(void);

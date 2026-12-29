@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -43,16 +43,15 @@
 
 /*MAKEDOC++ - causes doc++ to parse the comments in this file */
 
-
 #ifndef INCevaluator_h
 #define INCevaluator_h
 
 #ifdef D2K_INTERNAL
-# include <d2kSimulator.h>
-# include <metric.h>
+#include <d2kSimulator.h>
+#include <metric.h>
 #else
-# include <darwin2k/d2kSimulator.h>
-# include <darwin2k/metric.h>
+#include <darwin2k/d2kSimulator.h>
+#include <darwin2k/metric.h>
 #endif
 
 /* @name evaluator.h - Class definitions for evaluator base class.
@@ -62,7 +61,7 @@
  */
 
 /** base class for robot simulation and evaluation.  Evaluators perform
- * simulation book-keeping (such as allocating dynamicSystems and 
+ * simulation book-keeping (such as allocating dynamicSystems and
  * instantiating configurations), coordinate multiple d2kComponents,
  * and keep track of the metrics being used to evaluate configurations.
  * <p>
@@ -97,10 +96,9 @@
  * @see roverEvaluator
  */
 
-
 class evaluator : public d2kSimulator {
-public:
-  /** a list of metric specifiers.  This list is either read from the 
+ public:
+  /** a list of metric specifiers.  This list is either read from the
    * synthesizer's p-file, or is received from the synthesizer in a message */
   metricSpecifierList metricSpec;
 
@@ -124,15 +122,15 @@ public:
   //###########################
 
   /** reads evaluator-specific parameters from fname.
-   * Derived classes should call their parent class's init() method within 
+   * Derived classes should call their parent class's init() method within
    * their own init().  */
   virtual int readParams(const char *fname);
 
   /** sets evaluator internal variables based on a configuration's
-   * task paramters.  
+   * task paramters.
    * setVariables is called after init(cfgs).
-   * Derived classes should call their parent class's setVariables() method 
-   * within their own setVariables(). 
+   * Derived classes should call their parent class's setVariables() method
+   * within their own setVariables().
    * @return Returns 1 on success, 0 on failure. */
   virtual int setVariables(const ptrList *taskParams) { return 1; }
 
@@ -146,7 +144,7 @@ public:
   //##############################
   // hooks
   //##############################
-  
+
   /** reads task parameter info from the p-file.  Derived classes should
    * call call their parent class's postComponentCreationHook() method
    * at the beginning of their own postComponentCreationHook. */
@@ -154,11 +152,10 @@ public:
 
   /** sets d2kComponent task parameters and other stuff not handled by
    * d2kSimulator.  Derived classes should call evaluator::postCfgInitHook()
-   * (or their parent class's postCfgInitHook) at the <em>beginning</em> 
+   * (or their parent class's postCfgInitHook) at the <em>beginning</em>
    * of their own postCfgInitHook() method */
 
   virtual int postCfgInitHook(void);
-
 
   //##############################
   // non-virtual functions
@@ -176,8 +173,8 @@ public:
   metric *getMetricByType(const char *className);
 
   /// returns the i'th task parameter
-  inline taskParamRecord *getTaskParam(int i) { 
-    return (taskParamRecord *)(taskParamRecs.list[i]); 
+  inline taskParamRecord *getTaskParam(int i) {
+    return (taskParamRecord *)(taskParamRecs.list[i]);
   }
 
   /// returns the number of task parameters
@@ -187,12 +184,10 @@ public:
    * configuration. */
   void printMetrics(FILE *fp);
 
-  /// Cover function for getMetricByType that does typecasting
-  #define getMetricByName(name) ((name *)getMetricByType(#name));
+/// Cover function for getMetricByType that does typecasting
+#define getMetricByName(name) ((name *)getMetricByType(#name));
 };
 
 int initializeEvalDB(void);
 
 #endif /* INCevaluator_h */
-
-

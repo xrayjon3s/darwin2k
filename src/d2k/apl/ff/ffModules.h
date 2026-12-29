@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -33,19 +33,19 @@
 #define INCffModules_h
 
 #ifdef D2K_INTERNAL
-# include <configuration.h>
-# include <components.h>
+#include <configuration.h>
+#include <components.h>
 #else
-# include <darwin2k/configuration.h>
-# include <darwin2k/components.h>
+#include <darwin2k/configuration.h>
+#include <darwin2k/components.h>
 #endif
 
 class ffBase : public baseModule {
-public:
+ public:
   MAKE_COVER_FUNCTIONS(ffBase);
   DECLARE_PARENT_CLASS(baseModule);
 
-  // methods from module 
+  // methods from module
   virtual int numParams(void) const { return 1; }
   virtual int numDOF(void) const { return 6; };
   virtual int requiresContext(void) const { return 0; }
@@ -59,8 +59,8 @@ public:
   void getInertialProperties(matrix &I, double &m, triple &com);
 };
 
-class MEETool: public toolModule {
-public:
+class MEETool : public toolModule {
+ public:
   MAKE_COVER_FUNCTIONS(MEETool);
   DECLARE_PARENT_CLASS(toolModule);
 
@@ -69,6 +69,5 @@ public:
   virtual int numConnectors(void) const { return 1; }
   virtual int requiresContext(void) const { return 0; }
 };
-
 
 #endif /* INCffModules_h */

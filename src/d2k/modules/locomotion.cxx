@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -73,11 +73,11 @@ DEFINE_CLASS_ID(rubberFoot);
 DEFINE_CLASS_ID(simpleWheel);
 DEFINE_CLASS_ID(rubberWheel);
 DEFINE_CLASS_ID(sphericalWheel);
-DEFINE_CLASS_ID(hexapodBase); 
+DEFINE_CLASS_ID(hexapodBase);
 DEFINE_CLASS_ID(wheelContactInfluence);
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // wheelModule functions
 //
 //////////////////////////////////////////////////////////////////////
@@ -93,22 +93,21 @@ int wheelModule::addContactInfo(dynoContactor *dc, int flags) {
   dynoContactor::contactType ctype;
 
   if (isCompliant()) {
-    rec = dc->addLink(tcpPart->l, dynoContactor::COMPLIANT,
-		      1.0, 1.0, flags,
-		      contactParts);
+    rec = dc->addLink(tcpPart->l, dynoContactor::COMPLIANT, 1.0, 1.0, flags,
+                      contactParts);
     if (rec) {
       retval = 1;
       rec->kp = kp;
       rec->kv = kv;
     }
   } else {
-    if (isCylindrical()) ctype = dynoContactor::CYLINDER;
-    else ctype = dynoContactor::SPHERE;
+    if (isCylindrical())
+      ctype = dynoContactor::CYLINDER;
+    else
+      ctype = dynoContactor::SPHERE;
 
-    if (dc->addRollingLink(tcpPart->l, ctype,  
-			   1.0, 1.0, winfo, 
-			   flags,
-			   contactParts)) {
+    if (dc->addRollingLink(tcpPart->l, ctype, 1.0, 1.0, winfo, flags,
+                           contactParts)) {
       retval = 1;
     }
   }
@@ -116,11 +115,10 @@ int wheelModule::addContactInfo(dynoContactor *dc, int flags) {
 }
 
 int wheelModule::postInstantiationInit(void) {
-  if (jt) return 1; // already found joint
+  if (jt) return 1;  // already found joint
   if (!jt && !tcpPart) {
     logWarning("wheelModule::postInstantiationInit(void)");
-    logPrintf("  jt has not been set by derived class %s,\n", 
-	      className());
+    logPrintf("  jt has not been set by derived class %s,\n", className());
     logPrintf("  and tcpPart is NULL.  Can't find parent joint.\n");
     return 1;
   }
@@ -145,25 +143,25 @@ int wheelModule::postInstantiationInit(void) {
   return 1;
 }
 
-triple wheelModule::axis(void) const { 
-  if (jt) return jt->axis[0]; 
+triple wheelModule::axis(void) const {
+  if (jt) return jt->axis[0];
   return tcpPart->convertToWorldCoords(triple(0, 0, 1));
 }
 
-double wheelModule::velocity(void) const { 
-  if (jt) return jt->vel(0); 
+double wheelModule::velocity(void) const {
+  if (jt) return jt->vel(0);
   return 0;
 }
 
-triple wheelModule::center(void) const { 
-  if (jt) return jt->origin; 
+triple wheelModule::center(void) const {
+  if (jt) return jt->origin;
   return getWorldPt();
 }
 
-triple wheelModule::omega(void) const { 
+triple wheelModule::omega(void) const {
   if (jt) {
-    return jt->axis[0]*jt->vel(0); 
-  } 
+    return jt->axis[0] * jt->vel(0);
+  }
   return tcpPart->l->omega;
 }
 
@@ -172,20 +170,17 @@ triple wheelModule::omega(void) const {
 // simpleWheel methods
 //
 //////////////////////////////////////////////////////////////////////
-paramSpec * simpleWheel::getParamSpec(void) const {
+paramSpec *simpleWheel::getParamSpec(void) const {
   static paramSpec specs[] = {
-    { "radius",   "wheel radius (m)", 0.5, NULL, NULL, NULL },
-    { "width",    "wheel width  (m)", 0.2, NULL, NULL, NULL },
-    { NULL, NULL, 0.0, NULL, NULL, NULL }
-  };
+      {"radius", "wheel radius (m)", 0.5, NULL, NULL, NULL},
+      {"width", "wheel width  (m)", 0.2, NULL, NULL, NULL},
+      {NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
-connectorSpec * simpleWheel::getConnectorSpec(void) const {
-  static connectorSpec specs[] = {
-    { "connector",  "connector to wheel" },
-    { NULL, NULL }
-  };
+connectorSpec *simpleWheel::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {{"connector", "connector to wheel"},
+                                  {NULL, NULL}};
   return specs;
 }
 
@@ -205,20 +200,18 @@ int simpleWheel::createGeometry(module::handedness which) {
   return 1;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // rubberWheel methods
 //
 //////////////////////////////////////////////////////////////////////
-paramSpec * rubberWheel::getParamSpec(void) const {
+paramSpec *rubberWheel::getParamSpec(void) const {
   static paramSpec specs[] = {
-    { "radius",   "wheel radius (m)", 0.5, NULL, NULL, NULL },
-    { "width",    "wheel width  (m)", 0.2, NULL, NULL, NULL },
-    { "kp",    "stiffness constant (N/m)", 1000, NULL, NULL, NULL },
-    { "kv",    "damping constant (N*s/m)", 300, NULL, NULL, NULL },
-    { NULL, NULL, 0.0, NULL, NULL, NULL }
-  };
+      {"radius", "wheel radius (m)", 0.5, NULL, NULL, NULL},
+      {"width", "wheel width  (m)", 0.2, NULL, NULL, NULL},
+      {"kp", "stiffness constant (N/m)", 1000, NULL, NULL, NULL},
+      {"kv", "damping constant (N*s/m)", 300, NULL, NULL, NULL},
+      {NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -235,14 +228,14 @@ int rubberWheel::createGeometry(module::handedness which) {
 }
 
 int rubberWheel::contactObjCB(void *userData, dynoContact *dc,
-			      dynoContactor::contactAction action) {
+                              dynoContactor::contactAction action) {
   rubberWheel *wheel = (rubberWheel *)userData;
   wheelContactInfluence *inf;
 
   inf = (wheelContactInfluence *)dc->contactObj;
 
   dynamicSystem *ds = wheel->cfg->mech->ds;
-  
+
   if (action == dynoContactor::UPDATE) {
     inf->updateFromContact(dc, wheel);
     inf->active = 1;
@@ -264,17 +257,14 @@ int rubberWheel::contactObjCB(void *userData, dynoContact *dc,
     if (inf) ds->deleteObject(inf);
     dc->contactObj = NULL;
   }
-  
+
   return 1;
 }
 
 int rubberWheel::addContactInfo(dynoContactor *dc, int flags) {
   int retval = 1;
-  cdRecord *rec = dc->addLink(tcpPart->l, 
-			      dynoContactor::POINT,
-			      1.0, 1.0, 
-			      flags,
-			      contactParts);
+  cdRecord *rec = dc->addLink(tcpPart->l, dynoContactor::POINT, 1.0, 1.0, flags,
+                              contactParts);
   if (!rec) {
     logError("rubberWheel::addContactInfo");
     logPrintf("  failed to add link model to dynoContactor\n");
@@ -286,27 +276,23 @@ int rubberWheel::addContactInfo(dynoContactor *dc, int flags) {
   return retval;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // sphericalWheel methods
 //
 //////////////////////////////////////////////////////////////////////
-paramSpec * sphericalWheel::getParamSpec(void) const {
+paramSpec *sphericalWheel::getParamSpec(void) const {
   static paramSpec specs[] = {
-    { "radius",   "wheel radius (m)", 0.5, NULL, NULL, NULL },
-    { "kp",    "stiffness constant (N/m)", 1000, NULL, NULL, NULL },
-    { "kv",    "damping constant (N*s/m)", 300, NULL, NULL, NULL },
-   { NULL, NULL, 0.0, NULL, NULL, NULL }
-  };
+      {"radius", "wheel radius (m)", 0.5, NULL, NULL, NULL},
+      {"kp", "stiffness constant (N/m)", 1000, NULL, NULL, NULL},
+      {"kv", "damping constant (N*s/m)", 300, NULL, NULL, NULL},
+      {NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
-connectorSpec * sphericalWheel::getConnectorSpec(void) const {
-  static connectorSpec specs[] = {
-    { "connector",  "connector to wheel" },
-    { NULL, NULL }
-  };
+connectorSpec *sphericalWheel::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {{"connector", "connector to wheel"},
+                                  {NULL, NULL}};
   return specs;
 }
 
@@ -314,15 +300,13 @@ double sphericalWheel::computeActualWidth(void) const {
   return computeSphereActualZ(getParam(0)->val, 9, 16);
 }
 
-
 int sphericalWheel::createGeometry(module::handedness which) {
   radius = getParam(0)->val;
   kp = getParam(1)->val;
   kv = getParam(2)->val;
-  width = radius*2;
+  width = radius * 2;
 
-  part *p = createSpherePart(radius, 2.0, 9, 16, actualWidth,
-			     G_WHITE, G_GREY1);
+  part *p = createSpherePart(radius, 2.0, 9, 16, actualWidth, G_WHITE, G_GREY1);
   p->name = "sphericalWheel";
   actualWidth *= 2;
   as = new assembly;
@@ -338,14 +322,14 @@ int sphericalWheel::createGeometry(module::handedness which) {
 }
 
 int sphericalWheel::contactObjCB(void *userData, dynoContact *dc,
-			      dynoContactor::contactAction action) {
+                                 dynoContactor::contactAction action) {
   sphericalWheel *wheel = (sphericalWheel *)userData;
   wheelContactInfluence *inf;
 
   inf = (wheelContactInfluence *)dc->contactObj;
 
   dynamicSystem *ds = wheel->cfg->mech->ds;
-  
+
   if (action == dynoContactor::UPDATE) {
     inf->updateFromContact(dc, wheel);
     inf->active = 1;
@@ -367,17 +351,14 @@ int sphericalWheel::contactObjCB(void *userData, dynoContact *dc,
     if (inf) ds->deleteObject(inf);
     dc->contactObj = NULL;
   }
-  
+
   return 1;
 }
 
 int sphericalWheel::addContactInfo(dynoContactor *dc, int flags) {
   int retval = 1;
-  cdRecord *rec = dc->addLink(tcpPart->l, 
-			      dynoContactor::POINT,
-			      1.0, 1.0, 
-			      flags,
-			      contactParts);
+  cdRecord *rec = dc->addLink(tcpPart->l, dynoContactor::POINT, 1.0, 1.0, flags,
+                              contactParts);
   if (!rec) {
     logError("sphericalWheel::addContactInfo");
     logPrintf("  failed to add link model to dynoContactor\n");
@@ -389,7 +370,6 @@ int sphericalWheel::addContactInfo(dynoContactor *dc, int flags) {
   return retval;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // wheelContactInfluence::wheelContactInfluence(dynoContact *dc)
@@ -397,7 +377,7 @@ int sphericalWheel::addContactInfo(dynoContactor *dc, int flags) {
 //////////////////////////////////////////////////////////////////////
 
 wheelContactInfluence::wheelContactInfluence(dynoContact *Dc,
-					     wheelModule *Wheel) {
+                                             wheelModule *Wheel) {
   dc = Dc;
   l = dc->l;
   f = 0;
@@ -414,7 +394,7 @@ wheelContactInfluence::wheelContactInfluence(dynoContact *Dc,
 //
 //////////////////////////////////////////////////////////////////////
 int wheelContactInfluence::updateFromContact(dynoContact *Dc,
-					     wheelModule *Wheel) {
+                                             wheelModule *Wheel) {
   n = dc->n;
   wheel = Wheel;
   dc = Dc;
@@ -424,71 +404,72 @@ int wheelContactInfluence::updateFromContact(dynoContact *Dc,
   muD = dc->cdr1->muD * dc->cdr2->muD;
   f = 0;
 
-  //PRINT_TRIPLE(dc->xcontact);
+  // PRINT_TRIPLE(dc->xcontact);
 
   //////////////////////////////
   // compute the correct depth
   //////////////////////////////
 
-  //PRINT_TRIPLE(l->x);
+  // PRINT_TRIPLE(l->x);
 
   if (wheel->isCylindrical()) {
     // vector along width of wheel
-    triple wv = wheel->axis()*wheel->width;
-    //PRINT_TRIPLE(wv);
+    triple wv = wheel->axis() * wheel->width;
+    // PRINT_TRIPLE(wv);
 
     // compute radial vector in plane of n
-    triple rv = -(n - (n*wheel->axis())*wheel->axis())*wheel->radius;
-    //PRINT_TRIPLE(rv);
+    triple rv = -(n - (n * wheel->axis()) * wheel->axis()) * wheel->radius;
+    // PRINT_TRIPLE(rv);
 
     // depth on inner side
     triple v1 = wheel->center() + rv - worldPt;
-    //PRINT_TRIPLE(v1);
-    double d1 = v1*n;
-    double d2 = d1 + wv*n;
+    // PRINT_TRIPLE(v1);
+    double d1 = v1 * n;
+    double d2 = d1 + wv * n;
 
-    if (d1 < d2) depth = -d1;
-    else depth = -d2;
+    if (d1 < d2)
+      depth = -d1;
+    else
+      depth = -d2;
 
-    if (depth < 0) depth = 0;
+    if (depth < 0)
+      depth = 0;
     else if (depth > wheel->radius) {
       FIXME();
       // TOTAL KLUDGE - lamest possible fix for
       // bug in wheel contact patch code
       depth = wheel->radius - depth;
-      //dc->n = -dc->n;
+      // dc->n = -dc->n;
     }
 
+    // logPrintf("d1: %f d2: %f depth: %f\n", d1, d2, depth);
 
-    //logPrintf("d1: %f d2: %f depth: %f\n", d1, d2, depth);
+    bodyPt = l->Tinv(worldPt + depth * dc->n);
 
-    bodyPt = l->Tinv(worldPt + depth*dc->n);
-
-    //PRINT_TRIPLE(bodyPt);
+    // PRINT_TRIPLE(bodyPt);
   } else {
     depth = wheel->radius - abs(dc->xcontact - wheel->getWorldPt());
     worldPt = dc->xcontact;
-    bodyPt = l->Tinv(worldPt + depth*dc->n);
+    bodyPt = l->Tinv(worldPt + depth * dc->n);
     n = dc->n;
   }
 
   return 1;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
-// int wheelContactInfluence::apply(void)  
+// int wheelContactInfluence::apply(void)
 //
 //////////////////////////////////////////////////////////////////////
-int wheelContactInfluence::apply(void) { 
+int wheelContactInfluence::apply(void) {
   triple t = l->T(bodyPt);
-  double disp = fabs((t - worldPt)*n);
+  double disp = fabs((t - worldPt) * n);
   double f;
-  //triple vc = l->Tdot(bodyPt);
+  // triple vc = l->Tdot(bodyPt);
   triple vc = l->v + (l->omega ^ (worldPt - l->x));
   double v = vc * n;
-  triple vp = vc - v*n;
+  triple vp = vc - v * n;
   triple fp = 0;
   static int cnt = 0;
 
@@ -496,7 +477,7 @@ int wheelContactInfluence::apply(void) {
 
   v = l->v * n;
 
-  //verboseLevel = SO_DEBUG;
+  // verboseLevel = SO_DEBUG;
 
   //////////////////////////////
   // compute patch area
@@ -505,9 +486,9 @@ int wheelContactInfluence::apply(void) {
   double rpatch = sq(wheel->radius) - sq(r2);
   /*logPrintf("rpatch: %f  r2: %f\n", rpatch, r2);*/
   rpatch = sqrt(rpatch);
-  area = sqrt(rpatch)*wheel->width;
+  area = sqrt(rpatch) * wheel->width;
 
-  f = disp*kp;
+  f = disp * kp;
 
   double zw = 0;
 
@@ -522,19 +503,20 @@ int wheelContactInfluence::apply(void) {
     PRINT_TRIPLE(bodyPt);
     PRINT_TRIPLE(worldPt);
     PRINT_TRIPLE(n);
-    PRINT_TRIPLE(t-worldPt);
+    PRINT_TRIPLE(t - worldPt);
     logPrintf("radius: %f\n", wheel->radius);
     logPrintf("rpatch: %f  r2: %f\n", rpatch, r2);
   }
 
   // note: f is always positive
-  double dampingForce = -v*wheel->kv;
+  double dampingForce = -v * wheel->kv;
   if (v < -0.002) {
     if (dampingForce > f) dampingForce = f;
   } else if (v > 0.002) {
-    if (dampingForce < -0.2*f) dampingForce = -0.2*f;
-  } else dampingForce = 0;
-  
+    if (dampingForce < -0.2 * f) dampingForce = -0.2 * f;
+  } else
+    dampingForce = 0;
+
   f += dampingForce;
 
   double vpMag = abs(vp);
@@ -544,26 +526,26 @@ int wheelContactInfluence::apply(void) {
   double maxTraction = 0;
   double fr = 0;
 
-  //PRINT_TRIPLE(bodyPt);
-  //PRINT_TRIPLE(t);
-  //PRINT_TRIPLE(worldPt);
-  //PRINT_TRIPLE(n);
-  //logPrintf("rpatch: %f\n", rpatch);
+  // PRINT_TRIPLE(bodyPt);
+  // PRINT_TRIPLE(t);
+  // PRINT_TRIPLE(worldPt);
+  // PRINT_TRIPLE(n);
+  // logPrintf("rpatch: %f\n", rpatch);
 
   // compute lateral velocity of wheel (not contact patch)
-  triple wheelV = l->v - ((l->v*n)*n);
+  triple wheelV = l->v - ((l->v * n) * n);
   double vpMag2 = abs(wheelV);
 
   if (f > 0) {
-    fr = wheel->internalResistance*f;
+    fr = wheel->internalResistance * f;
   }
 
   if (vpMag2 > vtol) {
     // moving; use full force, in direction opposing velocity
-    fresist = wheelV*(-fr/vpMag2);
+    fresist = wheelV * (-fr / vpMag2);
   } else if (abs(vp) > 1e-5) {
     // creep; use force proportional to abs(wheelV)/vtol, opposing velocity
-    fresist = wheelV*(-fr/vtol);
+    fresist = wheelV * (-fr / vtol);
   }
 
   //////////////////////////////
@@ -571,9 +553,9 @@ int wheelContactInfluence::apply(void) {
   //////////////////////////////
 
   if (vpMag > vtol && f > 0) {
-    fp = vp*(-muD*f/vpMag);
+    fp = vp * (-muD * f / vpMag);
   } else if (f > 0) {
-    fp = vp*(-muS*f/vtol);
+    fp = vp * (-muS * f / vtol);
   }
 
   lastOmegaN = fabs(omegaN);
@@ -587,39 +569,38 @@ int wheelContactInfluence::apply(void) {
   PRINT_TRIPLE(fp);
   logPrintf("lastVp: %f\n", lastVp);
   */
-  
 
   //////////////////////////////
   // compute turning friction
   //////////////////////////////
-    
+
   if (f > 0) {
-    double vrim = omegaN*rpatch;
+    double vrim = omegaN * rpatch;
     if (vrim > vtol) {
-      turningFriction = -4.0*rpatch*muD*f/3.0;
+      turningFriction = -4.0 * rpatch * muD * f / 3.0;
       /*
       logPrintf("[1] turningFriction = %f  rpatch = %f muD = %f f = %f\n",
-		turningFriction, rpatch, muD, f);
+                turningFriction, rpatch, muD, f);
       */
     } else if (vrim < -vtol) {
-      turningFriction = 4.0*rpatch*muD*f/3.0;
+      turningFriction = 4.0 * rpatch * muD * f / 3.0;
       /*
       logPrintf("[2] turningFriction = %f  rpatch = %f muD = %f f = %f\n",
-		turningFriction, rpatch, muD, f);
+                turningFriction, rpatch, muD, f);
       */
     } else {
-      double effectiveMu = muS*vrim/vtol;
-      turningFriction = -4.0*rpatch*effectiveMu*f/3.0;
+      double effectiveMu = muS * vrim / vtol;
+      turningFriction = -4.0 * rpatch * effectiveMu * f / 3.0;
       /*
       logPrintf("[3] turningFriction = %f  rpatch = %f mu = %f f = %f\n",
-		turningFriction, rpatch, effectiveMu, f);
+                turningFriction, rpatch, effectiveMu, f);
       logPrintf("muS: %f vrim: %f vtol: %f\n", muS, vrim, vtol);
       */
     }
   }
 
   /////////////////////////////////
-  // limit traction if necessary 
+  // limit traction if necessary
   /////////////////////////////////
 
 #if 0
@@ -631,35 +612,30 @@ int wheelContactInfluence::apply(void) {
   PRINT_TRIPLE(fp);
 #endif
 
-  l->addMoment(turningFriction*n, wheel->tcpPart);
-  l->addForce(f*n + fresist, 
-	      wheel->tcpPart->convertToWorldCoords(0), wheel->tcpPart);
+  l->addMoment(turningFriction * n, wheel->tcpPart);
+  l->addForce(f * n + fresist, wheel->tcpPart->convertToWorldCoords(0),
+              wheel->tcpPart);
   l->addForce(fp, worldPt, wheel->tcpPart);
   return 1;
 }
 
-
-
 //////////////////////////////////////////////////////////////////////
 //
 // simpleFoot methods
 //
 //////////////////////////////////////////////////////////////////////
-paramSpec * simpleFoot::getParamSpec(void) const {
+paramSpec *simpleFoot::getParamSpec(void) const {
   static paramSpec specs[] = {
-    { "length",    "foot length (m)",    0.5, NULL, NULL, NULL },
-    { "diameter",  "tube diameter (m)",  0.5, NULL, NULL, NULL },
-    { "thickness", "tube thickness (m)", 0.1, NULL, NULL, NULL },
-    { NULL, NULL, 0.0, NULL, NULL, NULL }
-  };
+      {"length", "foot length (m)", 0.5, NULL, NULL, NULL},
+      {"diameter", "tube diameter (m)", 0.5, NULL, NULL, NULL},
+      {"thickness", "tube thickness (m)", 0.1, NULL, NULL, NULL},
+      {NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
-connectorSpec * simpleFoot::getConnectorSpec(void) const {
-  static connectorSpec specs[] = {
-    { "connector",  "connector to foot" },
-    { NULL, NULL }
-  };
+connectorSpec *simpleFoot::getConnectorSpec(void) const {
+  static connectorSpec specs[] = {{"connector", "connector to foot"},
+                                  {NULL, NULL}};
   return specs;
 }
 
@@ -670,12 +646,11 @@ int simpleFoot::createGeometry(module::handedness which) {
 
   as = new assembly;
   part *p = new part;
-  mpoly *footPad = makeRegularPrism(4, t, d/2, 2700, G_BLACK);
-  ptrList *tubeList = makeRegularHollowPrism(4, l-t, d/2, t, 2700, 
-					     G_PURPLE1);
-  
-  mpoly *lowDetailTube = makeRegularPrism(4,
-					  l, d/2, 2700, G_PURPLE1);
+  mpoly *footPad = makeRegularPrism(4, t, d / 2, 2700, G_BLACK);
+  ptrList *tubeList =
+      makeRegularHollowPrism(4, l - t, d / 2, t, 2700, G_PURPLE1);
+
+  mpoly *lowDetailTube = makeRegularPrism(4, l, d / 2, 2700, G_PURPLE1);
   transformPolyListCoords(tubeList, triple(0, 0, t), quaternion(0));
   as->addPart(p);
   as->root = p;
@@ -697,22 +672,19 @@ int simpleFoot::createGeometry(module::handedness which) {
   return 1;
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // rubberFoot methods
 //
 //////////////////////////////////////////////////////////////////////
-paramSpec * rubberFoot::getParamSpec(void) const {
+paramSpec *rubberFoot::getParamSpec(void) const {
   static paramSpec specs[] = {
-    { "length",    "foot length (m)",    0.5, NULL, NULL, NULL },
-    { "diameter",  "tube diameter (m)",  0.5, NULL, NULL, NULL },
-    { "thickness", "tube thickness (m)", 0.1, NULL, NULL, NULL },
-    { "stiffness", "contact stiffness (N/m)", 1000, NULL, NULL, NULL },
-    { "damping", "contact damping coefficient (N*s/m)", 50, 
-      NULL, NULL, NULL },
-    { NULL, NULL, 0.0, NULL, NULL, NULL }
-  };
+      {"length", "foot length (m)", 0.5, NULL, NULL, NULL},
+      {"diameter", "tube diameter (m)", 0.5, NULL, NULL, NULL},
+      {"thickness", "tube thickness (m)", 0.1, NULL, NULL, NULL},
+      {"stiffness", "contact stiffness (N/m)", 1000, NULL, NULL, NULL},
+      {"damping", "contact damping coefficient (N*s/m)", 50, NULL, NULL, NULL},
+      {NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -722,35 +694,32 @@ int rubberFoot::createGeometry(module::handedness which) {
   return simpleFoot::createGeometry(which);
 }
 
-
 //////////////////////////////////////////////////////////////////////
 //
 // hexapodBase methods
 //
 //////////////////////////////////////////////////////////////////////
-paramSpec * hexapodBase::getParamSpec(void) const {
+paramSpec *hexapodBase::getParamSpec(void) const {
   static paramSpec specs[] = {
-    { "length",    "overall length (m)",  1.0, NULL, NULL, NULL },
-    { "height",    "base height (m)",     0.5, NULL, NULL, NULL },
-    { "width",     "base width (m)",      0.5, NULL, NULL, NULL },
-    { "thickness", "base thickness (m)",  0.1, NULL, NULL, NULL },
-    { NULL, NULL, 0.0, NULL, NULL, NULL }
-  };
+      {"length", "overall length (m)", 1.0, NULL, NULL, NULL},
+      {"height", "base height (m)", 0.5, NULL, NULL, NULL},
+      {"width", "base width (m)", 0.5, NULL, NULL, NULL},
+      {"thickness", "base thickness (m)", 0.1, NULL, NULL, NULL},
+      {NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
-connectorSpec * hexapodBase::getConnectorSpec(void) const {
+connectorSpec *hexapodBase::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
-    { "ctx-base-front", "connector to front of body (??)" },
-    { "ctx-base-back",  "connector to back of body (??)" },
-    { "ctx-fl-leg",     "connector to front left leg (??)" },
-    { "ctx-fr-leg",     "connector to front right leg (??)" },
-    { "ctx-ml-leg",     "connector to middle left leg (??)" },
-    { "ctx-mr-leg",     "connector to middle right leg (??)" },
-    { "ctx-bl-leg",     "connector to back left leg (??)" },
-    { "ctx-br-leg",     "connector to back right leg (??)" },
-    { NULL, NULL }
-  };
+      {"ctx-base-front", "connector to front of body (??)"},
+      {"ctx-base-back", "connector to back of body (??)"},
+      {"ctx-fl-leg", "connector to front left leg (??)"},
+      {"ctx-fr-leg", "connector to front right leg (??)"},
+      {"ctx-ml-leg", "connector to middle left leg (??)"},
+      {"ctx-mr-leg", "connector to middle right leg (??)"},
+      {"ctx-bl-leg", "connector to back left leg (??)"},
+      {"ctx-br-leg", "connector to back right leg (??)"},
+      {NULL, NULL}};
   return specs;
 }
 
@@ -766,48 +735,49 @@ int hexapodBase::createGeometry(handedness which) {
   // y axis points up
   // z axis points from rear to front (origin at rear)
   // two connectors, one at each end
-  part *p = makeBoxBeam(l, w-2*t, w, h-2*t, h, 2700, 1, G_GREY1);
+  part *p = makeBoxBeam(l, w - 2 * t, w, h - 2 * t, h, 2700, 1, G_GREY1);
   as->addPart(p);
   as->root = p;
   p->name = "hexapodBase";
 
   baseType = FREE_BASE;
 
-  transformPartCoords(p, triple(0, 0, h/2),
-		      quaternion(cos(-M_PI/4), sin(-M_PI/4)*triple(1, 0, 0)));
+  transformPartCoords(
+      p, triple(0, 0, h / 2),
+      quaternion(cos(-M_PI / 4), sin(-M_PI / 4) * triple(1, 0, 0)));
   p->getConnector(0)->rotate(tmatrix::x, M_PI);
   as->addConnector(p->getConnector(0));
   as->addConnector(p->getConnector(1));
   // now, x is right
   // y points from rear to front
   // z is up
-  
+
   // add 6 connectors, one per leg, numbered 2-7
   for (int i = 0; i < 3; i++) {
-    double x = w/2;
-    double y = (1.0-0.5*i)*l;
-    double z = h/2;
+    double x = w / 2;
+    double y = (1.0 - 0.5 * i) * l;
+    double z = h / 2;
 
     // create the left-hand connector
-    connector *c = new connector(p, i*2+2);
-    c->frame = tmatrix(0, -M_PI/2, 0, -x, y, z);
+    connector *c = new connector(p, i * 2 + 2);
+    c->frame = tmatrix(0, -M_PI / 2, 0, -x, y, z);
     // create the left-hand connector
     as->addConnector(c);
-    legConnectors[i*2] = c;
+    legConnectors[i * 2] = c;
 
-    c = new connector(p, i*2+3);
-    c->frame = tmatrix(0, M_PI/2, 0, x, y, z);
+    c = new connector(p, i * 2 + 3);
+    c->frame = tmatrix(0, M_PI / 2, 0, x, y, z);
     as->addConnector(c);
-    legConnectors[i*2+1] = c;
+    legConnectors[i * 2 + 1] = c;
   }
 
   // add final connector on top
   connector *c = new connector(p, 8);
-  c->frame = tmatrix(0, 0, 0, 0, l/2, h/2);
+  c->frame = tmatrix(0, 0, 0, 0, l / 2, h / 2);
   assignConnectorIDs();
 
-  bzero(chains, 6*sizeof(void *));
-  bzero(endPoints, 6*sizeof(void *));
+  bzero(chains, 6 * sizeof(void *));
+  bzero(endPoints, 6 * sizeof(void *));
 
   return 1;
 }
@@ -826,39 +796,39 @@ int hexapodBase::postInstantiationInit(void) {
       serialChain *c = cfg->getChain(j);
       joint *jt = c->getJoint(0);
       if (!jt) continue;
-      
+
       part *p2 = jt->c1->p;
       if (p2 != p) {
-	p2 = jt->c0->p;
+        p2 = jt->c0->p;
       }
       while (p2 && (p2 != p)) {
-	if (p2->parent) {
-	  p2 = p2->parent;
-	} else {
-	  if (p2->l->parentJoint) {
-	    part *p3 = p2->l->parentJoint->c0->p;
-	    if (p3 == p2) {
-	      p3 = p2->l->parentJoint->c1->p;
-	    }
-	    p2 = p3;
-	  } else p2 = NULL;
-	}
+        if (p2->parent) {
+          p2 = p2->parent;
+        } else {
+          if (p2->l->parentJoint) {
+            part *p3 = p2->l->parentJoint->c0->p;
+            if (p3 == p2) {
+              p3 = p2->l->parentJoint->c1->p;
+            }
+            p2 = p3;
+          } else
+            p2 = NULL;
+        }
       }
       if (p2 == p) {
-	chains[i] = c;
-	endPoints[i] = c->getEndPoint(0);
-	break;
+        chains[i] = c;
+        endPoints[i] = c->getEndPoint(0);
+        break;
       }
     }
-      
+
     if (!chains[i]) {
       if (verboseLevel >= SO_WARNINGS) {
-	logWarning("hexapodBase::postInstantiationInit");
-	logPrintf("  no leg for leg connector %d\n", i);
+        logWarning("hexapodBase::postInstantiationInit");
+        logPrintf("  no leg for leg connector %d\n", i);
       }
     }
   }
 
   return 1;
 }
-

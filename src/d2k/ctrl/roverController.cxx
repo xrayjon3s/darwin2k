@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -40,14 +40,13 @@
 
 DEFINE_CLASS_ID(roverController);
 
-static const char *controllerModeNames[] = {
-  "STOP", "DRIVE", "TURN", "ROTATE", "SEEK_GOAL"
-};
+static const char *controllerModeNames[] = {"STOP", "DRIVE", "TURN", "ROTATE",
+                                            "SEEK_GOAL"};
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // int roverController::init(ptrList *Cfgs)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 int roverController::init(ptrList *Cfgs) {
   int i;
@@ -57,7 +56,7 @@ int roverController::init(ptrList *Cfgs) {
     logPrintf("  jointController::init failed\n");
     return 0;
   }
-  
+
   mass = cfg->computeMass();
   wheels.clear();
 
@@ -68,8 +67,6 @@ int roverController::init(ptrList *Cfgs) {
       wheels.addPtr(tm);
     }
   }
-
-
 
   lastCmd.resize(wheels.n);
   lastVel.resize(wheels.n);
@@ -84,9 +81,9 @@ int roverController::init(ptrList *Cfgs) {
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // int roverController::reset(void)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 int roverController::reset(void) {
   int i;
@@ -102,23 +99,23 @@ int roverController::reset(void) {
     jt->checkSignChanges = 1;
 
     singleJointController *sjc = ctrl(jt);
-    
+
     double mass = cfg->computeMass();
 
     if (useMassProportionalGains) {
-      sjc->kat = ka*r*mass;
-      sjc->kp = 0.5*kv*kv*r*r*mass;
-      sjc->kv = kv*r*mass;
-      sjc->kvi = kvi*r*mass;
-      sjc->kvt = kvt*r*mass;
-      sjc->maxAcc = accMax/r;
+      sjc->kat = ka * r * mass;
+      sjc->kp = 0.5 * kv * kv * r * r * mass;
+      sjc->kv = kv * r * mass;
+      sjc->kvi = kvi * r * mass;
+      sjc->kvt = kvt * r * mass;
+      sjc->maxAcc = accMax / r;
     } else {
-      sjc->kat = ka*r*mass;
-      sjc->kp = 0.5*kv*kv*r*r*mass;
-      sjc->kv = kv*r*mass;
-      sjc->kvi = kvi*r*mass;
-      sjc->kvt = kvt*r*mass;
-      sjc->maxAcc = accMax/r;
+      sjc->kat = ka * r * mass;
+      sjc->kp = 0.5 * kv * kv * r * r * mass;
+      sjc->kv = kv * r * mass;
+      sjc->kvi = kvi * r * mass;
+      sjc->kvt = kvt * r * mass;
+      sjc->maxAcc = accMax / r;
     }
   }
 
@@ -129,8 +126,8 @@ int roverController::reset(void) {
     if (commandMode == STOP) {
       retval &= ctrl(jt)->holdPosition();
     } else {
-      retval &= ctrl(jt)->accelerateToVelocity(wheelCmdVel(i), 
-					       accMax/wm->radius);
+      retval &=
+          ctrl(jt)->accelerateToVelocity(wheelCmdVel(i), accMax / wm->radius);
     }
   }
 
@@ -138,9 +135,9 @@ int roverController::reset(void) {
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // int roverController::readParams(paramParser *p)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 int roverController::readParams(paramParser *p) {
   int retval = 1;
@@ -155,11 +152,10 @@ int roverController::readParams(paramParser *p) {
   retval &= p->GET_DOUBLE(ka);
   retval &= p->GET_DOUBLE(kv);
 
-  kvi = kv*0.1;
+  kvi = kv * 0.1;
   p->QGET_DOUBLE(kvi);
 
   retval &= p->GET_DOUBLE(kvt);
-  
 
   commandMode = STOP;
   speed = radius = 0;
@@ -185,16 +181,16 @@ int roverController::readParams(paramParser *p) {
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // int roverController::setVariables(const ptrList *taskParams)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 int roverController::setVariables(const ptrList *taskParams) {
   int retval = controller::setVariables(taskParams);
-  
+
   for (int i = 0; i < taskParams->n; i++) {
-    const taskParamRecord *taskParam = 
-      (const taskParamRecord *)(taskParams->list[i]);
+    const taskParamRecord *taskParam =
+        (const taskParamRecord *)(taskParams->list[i]);
     const param *p = taskParam->p;
     const char *varname = taskParam->varName;
 
@@ -231,7 +227,7 @@ int roverController::setVariables(const ptrList *taskParams) {
 //
 //////////////////////////////////////////////////////////////////////
 int roverController::computeTorqueCommand(double currentTime,
-					  int &computedAcc) {
+                                          int &computedAcc) {
   int i, retval;
   computeVelocityCommand();
 
@@ -257,16 +253,15 @@ int roverController::computeTorqueCommand(double currentTime,
     wheelModule *wm = getWheel(i);
     joint *jt = wm->getJoint();
     if (!jt) continue;
-    
+
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("  wheel %d: v = %f t = %f\n", i, wheelCmdVel(i),
-		Tcmd(ctrl(jt)->idx));
+                Tcmd(ctrl(jt)->idx));
     }
   }
 
   return retval;
 }
-
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -274,8 +269,7 @@ int roverController::computeTorqueCommand(double currentTime,
 //                                                double &dt)
 //
 //////////////////////////////////////////////////////////////////////
-int roverController::computeAccelerationCommand(double currentTime) { 
-						
+int roverController::computeAccelerationCommand(double currentTime) {
   computeVelocityCommand();
 
   for (int i = 0; i < wheels.n; i++) {
@@ -283,57 +277,55 @@ int roverController::computeAccelerationCommand(double currentTime) {
     wheelModule *wm = getWheel(i);
     joint *jt = wm->getJoint();
     if (!jt) continue;
-    double a = (v - jt->vel(0))/tc;
-    if (a > accMax) a = accMax;
-    else if (a < -accMax) a = -accMax;
-    accCmd(jt->offset - jt->mech->offset) = a/wm->radius;
+    double a = (v - jt->vel(0)) / tc;
+    if (a > accMax)
+      a = accMax;
+    else if (a < -accMax)
+      a = -accMax;
+    accCmd(jt->offset - jt->mech->offset) = a / wm->radius;
   }
   return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
-// 
+//
 // int roverController::computeVelocityCommand(void)
-// 
+//
 //////////////////////////////////////////////////////////////////////
 int roverController::computeVelocityCommand(void) {
   double phiDot;
 
   switch (commandMode) {
-  case STOP:
-    speed = 0;
-    phiDot = 0;
-    break;
-  case DRIVE:
-  case SEEK_GOAL:
-    phiDot = 0;
-    break;
-  case TURN:
-    phiDot = speed/radius;
-    break;
-  case ROTATE:
-    phiDot = speed;
-    radius = 0;
-    break;
+    case STOP:
+      speed = 0;
+      phiDot = 0;
+      break;
+    case DRIVE:
+    case SEEK_GOAL:
+      phiDot = 0;
+      break;
+    case TURN:
+      phiDot = speed / radius;
+      break;
+    case ROTATE:
+      phiDot = speed;
+      radius = 0;
+      break;
   }
 
   // create some handy vectors
   triple o = cfg->mech->root->T(triple(0));
-  triple xb(cfg->mech->root->r(0, 0),
-	    cfg->mech->root->r(1, 0),
-	    cfg->mech->root->r(2, 0));
-  triple yb(cfg->mech->root->r(0, 1),
-	    cfg->mech->root->r(1, 1),
-	    cfg->mech->root->r(2, 1));
-  triple zb(cfg->mech->root->r(0, 2),
-	    cfg->mech->root->r(1, 2),
-	    cfg->mech->root->r(2, 2));
+  triple xb(cfg->mech->root->r(0, 0), cfg->mech->root->r(1, 0),
+            cfg->mech->root->r(2, 0));
+  triple yb(cfg->mech->root->r(0, 1), cfg->mech->root->r(1, 1),
+            cfg->mech->root->r(2, 1));
+  triple zb(cfg->mech->root->r(0, 2), cfg->mech->root->r(1, 2),
+            cfg->mech->root->r(2, 2));
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("---roverController::computeVelocityCommand()---\n");
-    logPrintf("roverController: mode = %s\n", 
-	      controllerModeNames[commandMode]);
-    logPrintf("  speed: %.3f  radius: %.3f  phiDot: %.3f\n",
-	      speed, radius, phiDot);
+    logPrintf("roverController: mode = %s\n", controllerModeNames[commandMode]);
+    logPrintf("  speed: %.3f  radius: %.3f  phiDot: %.3f\n", speed, radius,
+              phiDot);
     PRINT_TRIPLE(o);
     PRINT_TRIPLE(xb);
     PRINT_TRIPLE(yb);
@@ -342,8 +334,8 @@ int roverController::computeVelocityCommand(void) {
 
   if (commandMode == TURN || commandMode == ROTATE) {
     triple o(mech->root->T(0));
-    triple c = o - radius*xb;
-    
+    triple c = o - radius * xb;
+
     if (verboseLevel >= SO_DEBUG) PRINT_TRIPLE(c);
 
     for (int i = 0; i < wheels.n; i++) {
@@ -352,44 +344,49 @@ int roverController::computeVelocityCommand(void) {
       wm->winfo->update();
       triple xwheel = wm->winfo->center;
       triple w(xwheel - c);
-      triple vw((w ^ zb)*phiDot);
-      triple d = vw - (vw*wm->axis())*wm->axis();
+      triple vw((w ^ zb) * phiDot);
+      triple d = vw - (vw * wm->axis()) * wm->axis();
       double v = abs(d);
-      d = d/v;
+      d = d / v;
 
-      if (wm->axis() * d > 0) wheelCmdVel(i) = -v/wm->radius;
-      else wheelCmdVel(i) = v/wm->radius;
+      if (wm->axis() * d > 0)
+        wheelCmdVel(i) = -v / wm->radius;
+      else
+        wheelCmdVel(i) = v / wm->radius;
 
       if (verboseLevel >= SO_DEBUG) {
-	PRINT_TRIPLE(w);
-	PRINT_TRIPLE(vw);
-	PRINT_TRIPLE(d);
-	logPrintf("v: %.3f\n", v);
+        PRINT_TRIPLE(w);
+        PRINT_TRIPLE(vw);
+        PRINT_TRIPLE(d);
+        logPrintf("v: %.3f\n", v);
       }
     }
   } else {
     double headingError = 0;
     if (commandMode == SEEK_GOAL) {
-      triple goalVector = goal-o;
+      triple goalVector = goal - o;
       if (abs(goalVector) < 0.5) {
-	commandMode = STOP;
-	speed = 0;
-	if (verboseLevel >= SO_INFO) {
-	  logPrintf("roverController: At goal.\n");
-	}
+        commandMode = STOP;
+        speed = 0;
+        if (verboseLevel >= SO_INFO) {
+          logPrintf("roverController: At goal.\n");
+        }
       }
       goalVector(2) = 0;
       goalVector.normalize();
       xb(2) = 0;
       xb.normalize();
-      headingError = goalVector*xb;
-      if (headingError > 0.999) headingError = M_PI/2;
-      else if (headingError < -0.999) headingError = -M_PI/2;
-      else headingError = asin(headingError);
+      headingError = goalVector * xb;
+      if (headingError > 0.999)
+        headingError = M_PI / 2;
+      else if (headingError < -0.999)
+        headingError = -M_PI / 2;
+      else
+        headingError = asin(headingError);
       if (fabs(headingError) < 0.005) headingError = 0;
 
       if (verboseLevel >= SO_INFO) {
-	logPrintf("headingError: %g\n", headingError);
+        logPrintf("headingError: %g\n", headingError);
       }
     }
     if (verboseLevel >= SO_DEBUG) {
@@ -400,36 +397,35 @@ int roverController::computeVelocityCommand(void) {
       if (!wm->getJoint() || !wm->winfo) continue;
       wm->winfo->update();
       triple xwheel = wm->winfo->center;
-      double dp = (wm->axis() ^ yb)*zb;
-      double wheelDist = (xwheel-o)*xb;
+      double dp = (wm->axis() ^ yb) * zb;
+      double wheelDist = (xwheel - o) * xb;
       double wheelSpeed;
 
-      if (fabs(wheelDist) > wm->radius/2 && headingError > 0.005 &&
-	  wheelDist*headingError < 0) {
-	// slow this wheel down
-	double ratio = 1-headingError*kHeading;
-	if (ratio < -0.5) ratio = -0.5;
-	wheelSpeed = (speed/wm->radius) *
-	  ratio * wheelDist/fabs(wheelDist);
-	if (wheelSpeed < 0) wheelSpeed = 0;
+      if (fabs(wheelDist) > wm->radius / 2 && headingError > 0.005 &&
+          wheelDist * headingError < 0) {
+        // slow this wheel down
+        double ratio = 1 - headingError * kHeading;
+        if (ratio < -0.5) ratio = -0.5;
+        wheelSpeed = (speed / wm->radius) * ratio * wheelDist / fabs(wheelDist);
+        if (wheelSpeed < 0) wheelSpeed = 0;
       } else {
-	wheelSpeed = speed/wm->radius;
+        wheelSpeed = speed / wm->radius;
       }
 
       if (verboseLevel >= SO_DEBUG) {
-	PRINT_TRIPLE(xwheel);
-	logPrintf("wheelDist: %g\n", wheelDist);
-	logPrintf("wheelSpeed: %g\n", wheelSpeed);
-      }      
+        PRINT_TRIPLE(xwheel);
+        logPrintf("wheelDist: %g\n", wheelDist);
+        logPrintf("wheelSpeed: %g\n", wheelSpeed);
+      }
 
       if (dp > 0) {
-	wheelCmdVel(i) = -wheelSpeed;
-	if (verboseLevel >= SO_DEBUG) logPrintf("-speed/radius: %.3f\n",
-						wheelCmdVel(i));
+        wheelCmdVel(i) = -wheelSpeed;
+        if (verboseLevel >= SO_DEBUG)
+          logPrintf("-speed/radius: %.3f\n", wheelCmdVel(i));
       } else {
-	wheelCmdVel(i) = wheelSpeed;
-	if (verboseLevel >= SO_DEBUG) logPrintf("+speed/radius: %.3f\n",
-						wheelCmdVel(i));
+        wheelCmdVel(i) = wheelSpeed;
+        if (verboseLevel >= SO_DEBUG)
+          logPrintf("+speed/radius: %.3f\n", wheelCmdVel(i));
       }
     }
   }
@@ -441,7 +437,4 @@ int roverController::computeVelocityCommand(void) {
 //  int roverController::madeProgress(double currentTime)
 //
 //////////////////////////////////////////////////////////////////////
-int roverController::madeProgress(double currentTime) {
-  return 1;
-}
-
+int roverController::madeProgress(double currentTime) { return 1; }

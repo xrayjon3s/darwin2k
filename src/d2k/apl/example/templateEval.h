@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -38,7 +38,7 @@
 #include <evaluator.h>
 
 class templateEvaluator : public evaluator {
-public:
+ public:
   templateEvaluator(void);
   ~templateEvaluator(void);
 
@@ -67,7 +67,7 @@ public:
 
   // evaluates the configuration set by init()
   virtual int evaluateConfiguration(void);
-  
+
   //////////////////////
   // display functions
   //////////////////////
@@ -83,12 +83,12 @@ public:
 };
 
 class templateEvComponent : public d2kComponent {
-public:
+ public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(templateEvComponent);
   DECLARE_PARENT_CLASS(d2kComponent);
 
   //////////////////////////////////////////////////////////////////////
-  // virtual int readParams(paramParser *parser) 
+  // virtual int readParams(paramParser *parser)
   //   reads parameters which don't depend on cfg.
   //
   //   returns 1 on success, 0 on failure
@@ -106,7 +106,7 @@ public:
   //////////////////////////////////////////////////////////////////////
   // virtual int simInit(evaluator *ev)
   //   performs initialization dependent on ev - should call base class's
-  //   simInit() function.  this function is called once after all 
+  //   simInit() function.  this function is called once after all
   //   d2kComponents have been created, and allows evComponents to
   //   interface to each other (since ev contains a list of d2kComponents)
   //
@@ -115,7 +115,7 @@ public:
   virtual int simInit(evaluator *Ev);
 
   //////////////////////////////////////////////////////////////////////
-  // virtual int init(ptrList *Cfgs) 
+  // virtual int init(ptrList *Cfgs)
   //   performs initialization dependent on cfg - should call base class's
   //   init() function.  this function is called each time a new cfg
   //   is evaluated.
@@ -129,7 +129,7 @@ public:
   //   performs cleanup dependent on cfg - should call base class's cleanup
   //   function, and should do nothing if cfg is NULL.  do not call this
   //   from a derived class's destructor; it should be called before
-  //   the destructor, after each cfg has been evaluated.  
+  //   the destructor, after each cfg has been evaluated.
   //
   //   returns 1 on success, 0 on failure
   //////////////////////////////////////////////////////////////////////
@@ -137,7 +137,7 @@ public:
 
   //////////////////////////////////////////////////////////////////////
   // virtual int update(int &violated) { return 1; }
-  //   this function is called each time step of simulation to 
+  //   this function is called each time step of simulation to
   //   allow the d2kComponent to update state-dependent variables
   //////////////////////////////////////////////////////////////////////
   virtual int update(void);

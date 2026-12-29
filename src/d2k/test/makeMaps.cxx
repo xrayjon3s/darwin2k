@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -49,24 +49,21 @@
 #include <Inventor/Xt/viewers/SoXtExaminerViewer.h>
 #endif
 
-
 //#define BASE_CONTROL
 
 double __dcis;
 
 char *cfgStr[] = {
-  "(offroadChassis4WS ((var 1.5 7 4 6)"
-                   "(var 1   4 4 6)"
-                   "(var 0.5 2 3 0)"
-                   "(var 0 1 4 1)"
-                   "(var 0.2 0.5 3 6))"
-		   "nil)",
-  NULL
-};
+    "(offroadChassis4WS ((var 1.5 7 4 6)"
+    "(var 1   4 4 6)"
+    "(var 0.5 2 3 0)"
+    "(var 0 1 4 1)"
+    "(var 0.2 0.5 3 6))"
+    "nil)",
+    NULL};
 
 vector *startCfg[2];
 double *basePose[2];
-
 
 void setupObstacles(motionPlanner *mp) {
   obstacle *ob = new obstacle;
@@ -92,7 +89,7 @@ void setupObstacles(motionPlanner *mp) {
   ob->h = 0.3;
   triple center(6, 0, 0);
   for (int i = 0; i < 10; i++) {
-    ob->pts[i] = center + triple(cos(i*M_PI/5.0), sin(i*M_PI/5.0), 0);
+    ob->pts[i] = center + triple(cos(i * M_PI / 5.0), sin(i * M_PI / 5.0), 0);
   }
   mp->obstacles->addPtr(ob);
 }
@@ -123,17 +120,16 @@ int main(int argc, char *argv[]) {
   cfg->mech->setPoseFromJoints();
 
   cfg->getBase()->computeBoundingPoints();
-  motionPlanner mp(cfg, triple(2, 4, 0), 12.0, 0.05, 30.0*M_PI/180.0);
-  
+  motionPlanner mp(cfg, triple(2, 4, 0), 12.0, 0.05, 30.0 * M_PI / 180.0);
 
   setupObstacles(&mp);
-  
+
   for (i = 0; i < cfg->getBase()->numControlPts; i++) {
     mp.goalControlPts[i] = cfg->getBase()->controlPts[i].xworld;
   }
 
   mp.computeWorkspacePotentials();
-  mp.drawObstacles(1, 1); 
+  mp.drawObstacles(1, 1);
   mp.writeMaps(1);
 
   return 1;

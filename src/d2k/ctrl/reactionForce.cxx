@@ -2,20 +2,20 @@
 //
 // Darwin2K - simulation and automated synthesis for robotics
 // Copyright (C) 2000 P. Chris Leger
-// 
+//
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
-// 
+//
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, 
+// Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
@@ -63,13 +63,13 @@ int reactionForceCalculator::readParams(paramParser *parser) {
 
 int reactionForceCalculator::simInit(d2kSimulator *ev) {
   if (pathLabel) {
-    p = (genericPath *) sim->getComponentByLabel(pathLabel);
+    p = (genericPath *)sim->getComponentByLabel(pathLabel);
     if (!p) {
       if (verboseLevel >= SO_ERRORS) {
-	logError("reactionForceCalculator::simInit");
-	logPrintf("  can't find path %s\n", pathLabel);
-	logPrintf("  (reactionForceCalculator name = %s\n", label);
-	return 0;
+        logError("reactionForceCalculator::simInit");
+        logPrintf("  can't find path %s\n", pathLabel);
+        logPrintf("  (reactionForceCalculator name = %s\n", label);
+        return 0;
       }
     }
   }
@@ -84,8 +84,8 @@ int reactionForceCalculator::init(ptrList *Cfgs) {
   } else {
     if (verboseLevel > SO_NONE) {
       logError("reactionForceCalculator::init");
-      logPrintf("  bad endPtNum1 %d (should be between 0 and %d)\n",
-	     endPtNum1, cfg->numEndPoints()-1);
+      logPrintf("  bad endPtNum1 %d (should be between 0 and %d)\n", endPtNum1,
+                cfg->numEndPoints() - 1);
     }
     retval = 0;
   }
@@ -94,25 +94,23 @@ int reactionForceCalculator::init(ptrList *Cfgs) {
   } else {
     if (verboseLevel > SO_NONE) {
       logError("reactionForceCalculator::init");
-      logPrintf("  bad endPtNum2 %d (should be between 0 and %d)\n",
-	     endPtNum2, cfg->numEndPoints()-1);
+      logPrintf("  bad endPtNum2 %d (should be between 0 and %d)\n", endPtNum2,
+                cfg->numEndPoints() - 1);
     }
     retval = 0;
   }
-  
+
   return retval;
 }
 
 int reactionForceCalculator::update(int &violated) {
   violated = 0;
 
-  if (!p || p->active && apply->userData == p) { 
-    react->tipForce = -apply->tipForce; 
-    react->tipTorque = -apply->tipTorque  
-      -((apply->xworld - react->xworld) ^ apply->tipForce);
+  if (!p || p->active && apply->userData == p) {
+    react->tipForce = -apply->tipForce;
+    react->tipTorque =
+        -apply->tipTorque - ((apply->xworld - react->xworld) ^ apply->tipForce);
   }
 
   return 1;
 }
-
-
