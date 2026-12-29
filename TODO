@@ -38,9 +38,15 @@ Places where templates should replace macros and casts (phase 2):
   add<Derived>() and create(name)
 - sort callbacks taking void *: std::sort with a lambda
 - paramParser getInt()/getDouble()/...: get<T>(name), along with JSON input
-- run-time sized 3- and 6-vectors and 6x6 matrices in
-  the dynamics: fixed-size Matrix<R, C> (helps the compiler vectorize, and
-  a CUDA version later)
+----------------------------------------------------------------------
+Use Eigen for matrix/vector storage and operations (phase 2):
+- replace matrix, vector, triple, quaternion, and tmatrix, with fixed-size
+  types for 3- and 6-vectors and 6x6 matrices in the dynamics (faster, and
+  Eigen's fixed-size types can be used in CUDA code)
+- watch out for: our storage is row-major, Eigen's default is column-major;
+  code that uses elem()/addr() pointers directly; quaternion element order
+- may also replace the SVD and LU code (see "Debug LAPACK SVD interface")
+- write unit tests for the current classes first, to compare against
 ----------------------------------------------------------------------
 - test roverController2
 - write roverSequencer class, or add capability to roverConroller2
