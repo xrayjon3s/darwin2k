@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.27)
 
 project(darwin2k
-  VERSION 0.91
+  VERSION 0.92
   DESCRIPTION "Simulation and evolutionary design for robotics"
   HOMEPAGE_URL "https://github.com/xrayjon3s/darwin2k"
   LANGUAGES C CXX)
