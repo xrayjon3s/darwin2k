@@ -86,9 +86,9 @@ TEST_F(SvdTest, SkipsUnusedRowsAndColumns) {
   const matrix a = MakeMatrix(3, 3, {2, 9, 0, 9, 9, 9, 0, 9, 4});
   const int unused[] = {0, 1, 0};
   vector result(3);
-  EXPECT_EQ(doSVD(a, result, MakeVector({2, 5, 8}), NULL, NULL, NULL, unused,
-                  unused),
-            0);
+  EXPECT_EQ(
+      doSVD(a, result, MakeVector({2, 5, 8}), NULL, NULL, NULL, unused, unused),
+      0);
   ExpectNear(result, MakeVector({1, 0, 2}));
 }
 

@@ -66,7 +66,7 @@ inline void ExpectSameRotation(const quaternion &actual,
 // Makes a matrix from its elements, given row by row.
 inline matrix MakeMatrix(int rows, int columns,
                          std::initializer_list<double> elements) {
-  EXPECT_EQ(int(elements.size()), rows * columns);
+  EXPECT_EQ(int(elements.size()), rows *columns);
   matrix m(rows, columns);
   int i = 0;
   for (double element : elements) {

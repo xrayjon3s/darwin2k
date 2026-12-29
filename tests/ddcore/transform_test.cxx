@@ -36,9 +36,8 @@ TEST(QuaternionTest, MatchesRotationMatrix) {
 
 TEST(QuaternionTest, ConvertsFromMatricesInAllCases) {
   // each of these makes a different component the largest
-  for (const triple &axis :
-       {triple(1, 1, 1), triple(1, 0, 0.1), triple(0, 1, 0.1),
-        triple(0.1, 0, 1)}) {
+  for (const triple &axis : {triple(1, 1, 1), triple(1, 0, 0.1),
+                             triple(0, 1, 0.1), triple(0.1, 0, 1)}) {
     for (double angle : {0.1, 3.0, -3.0}) {
       const quaternion q = AxisAngle(axis, angle);
       ExpectSameRotation(quaternion(matrix(q)), q);
@@ -94,8 +93,9 @@ TEST(TmatrixTest, RollPitchYawOrder) {
 
 TEST(TmatrixTest, DecomposeUndoesConstructor) {
   const tmatrix t(0.1, 0.2, 0.3, 4, 5, 6);
-  ExpectNear(t, tmatrix(tmatrix::translate, 4, 5, 6) * tmatrix(tmatrix::z, 0.3) *
-                    tmatrix(tmatrix::y, 0.2) * tmatrix(tmatrix::x, 0.1));
+  ExpectNear(t, tmatrix(tmatrix::translate, 4, 5, 6) *
+                    tmatrix(tmatrix::z, 0.3) * tmatrix(tmatrix::y, 0.2) *
+                    tmatrix(tmatrix::x, 0.1));
   double rx, ry, rz, x, y, z;
   t.decompose(rx, ry, rz, x, y, z);
   ExpectNear(triple(rx, ry, rz), triple(0.1, 0.2, 0.3));
