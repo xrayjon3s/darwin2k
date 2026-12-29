@@ -73,6 +73,11 @@ void closeLogFile(void);
 /// like printf, but prints to both logFP and stdout
 void logPrintf(const char *fmt, ...);
 
+/** sets a function that receives everything printed by logPrintf (and thus by
+ * logError and logWarning) as well, e.g. to show it in a window; NULL for none
+ */
+void setLogHook(void (*hook)(const char *text));
+
 /** logging function used by the logError() macro.  This sets
  * ddStatusFlag to DD_ERROR, and if setBombOnError() was last called with
  * a non-zero argument, writes to a NULL pointer to generate a core dump.

@@ -33,11 +33,13 @@
 #include <systemIncs.h>
 
 #include <stdarg.h>
+#include <vector>
 #include <log.h>
 
 static int bombOnError = 0;
 static int bombOnWarning = 0;
 static int logFileSet = 0;
+static void (*logHook)(const char *text) = NULL;
 
 FILE *logFP = stdout;
 int ddStatusFlag = DD_OK;
@@ -66,6 +68,8 @@ void closeLogFile(void) {
   }
 }
 
+void setLogHook(void (*hook)(const char *text)) { logHook = hook; }
+
 // Prints to stdout and, if one is open, to the log file.
 static void vlogPrintf(const char *fmt, va_list args) {
   if (logFileSet && logFP) {
@@ -74,6 +78,19 @@ static void vlogPrintf(const char *fmt, va_list args) {
     vfprintf(logFP, fmt, fileArgs);
     va_end(fileArgs);
     fflush(logFP);
+  }
+  if (logHook) {
+    va_list hookArgs;
+    va_copy(hookArgs, args);
+    int length = vsnprintf(NULL, 0, fmt, hookArgs);
+    va_end(hookArgs);
+    if (length >= 0) {
+      std::vector<char> text(length + 1);
+      va_copy(hookArgs, args);
+      vsnprintf(text.data(), text.size(), fmt, hookArgs);
+      va_end(hookArgs);
+      logHook(text.data());
+    }
   }
   vprintf(fmt, args);
 }
