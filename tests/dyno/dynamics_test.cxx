@@ -113,6 +113,25 @@ TEST_P(DynamicsTest, FloatingArmConservesMomentumAndEnergy) {
   EXPECT_NEAR(KineticEnergy(m), energy, 1e-5 * energy);
 }
 
+TEST_P(DynamicsTest, ArmOnPlanarBaseConservesMomentumAndEnergy) {
+  mechanism *m = AddAssembly(MakeArm(3), mechanism::PLANAR_BASE,
+                             AxisAngle(triple(0, 0, 1), 0.5));
+  SetTolerance(1e-8);
+  m->root->v = triple(1, 2, 0);
+  m->root->omega = triple(0, 0, 2);
+  for (int i = 0; i < 3; i++) m->getJoint(i)->vel(0) = i - 0.5;
+  m->updateSystemVelFromMech();
+  Simulate(1e-6);
+  const triple linear = LinearMomentum(m), angular = AngularMomentum(m);
+  const double energy = KineticEnergy(m);
+  Simulate(0.5);
+  // The plane exerts forces along z and moments about x and y.
+  EXPECT_NEAR(LinearMomentum(m)(0), linear(0), 1e-5 * abs(linear));
+  EXPECT_NEAR(LinearMomentum(m)(1), linear(1), 1e-5 * abs(linear));
+  EXPECT_NEAR(AngularMomentum(m)(2), angular(2), 1e-5 * abs(linear));
+  EXPECT_NEAR(KineticEnergy(m), energy, 1e-5 * energy);
+}
+
 TEST_P(DynamicsTest, JointSpringOscillates) {
   Pendulum p(AddAssembly(MakeArm(1), mechanism::FIXED_BASE));
   SetTolerance(1e-8);
@@ -186,6 +205,19 @@ TEST_P(DynamicsTest, SlidingJointConservesMomentumAndEnergy) {
   ExpectNear(LinearMomentum(m), linear, 1e-5 * abs(angular));
   ExpectNear(AngularMomentum(m), angular, 1e-5 * abs(angular));
   EXPECT_NEAR(KineticEnergy(m), energy, 1e-5 * energy);
+}
+
+TEST_P(DynamicsTest, PlanarBaseStaysInPlane) {
+  mechanism *m =
+      AddBlock(triple(1, 1, 1), triple(0, 0, 0), mechanism::PLANAR_BASE);
+  AddGravity();
+  const triple start(m->root->x(0), m->root->x(1), 0);
+  m->root->v = triple(1, 0, 0);
+  m->root->omega = triple(0, 0, 2);
+  m->updateSystemVelFromMech();
+  Simulate(0.5);
+  ExpectNear(m->root->x, start + triple(0.5, 0, 0), 1e-9);
+  ExpectSameRotation(m->root->Q, AxisAngle(triple(0, 0, 1), 1), 1e-6);
 }
 
 }  // namespace

@@ -2673,6 +2673,8 @@ int mechanism::setState(const double *state, const double *stateDot) {
 
       root->x(0) = state[0];
       root->x(1) = state[1];
+      root->x(2) = 0;
+      root->Q = quaternion(cos(state[2] / 2), 0, 0, sin(state[2] / 2));
 
       if (stateDot) {
         root->v(0) = stateDot[0];
@@ -2902,22 +2904,18 @@ int mechanism::copyStateDot(double *state, double *stateDot,
 
   switch (baseType) {
     case PLANAR_BASE:
-      rootOmegaDot = root->omegaDotS->collapse(*systemAcc);
-      Ldot = root->I * rootOmegaDot + root->omegaIomega;
-
-      L = root->I * root->omega;
       if (appliedImpulse) {
         // need to copy velocity into state
         state[stateSize] = root->v(0);
         state[stateSize + 1] = root->v(1);
-        state[stateSize + 2] = L(2);
+        state[stateSize + 2] = root->omega(2);
       }
       stateDot[0] = root->v(0);
       stateDot[1] = root->v(1);
-      stateDot[2] = L(2);
-      stateDot[0] = (*systemAcc)(offset + 0);
-      stateDot[1] = (*systemAcc)(offset + 1);
-      stateDot[2] = (*systemAcc)(offset + 2);
+      stateDot[2] = root->omega(2);
+      for (i = 0; i < 3; i++) {
+        stateDot[i + stateSize] = (*systemAcc)(offset + i);
+      }
 
       start = 3;
       velStart = 3;
