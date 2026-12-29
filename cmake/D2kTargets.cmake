@@ -53,3 +53,17 @@ function(d2k_add_plugin name)
     LIBRARY_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/plugins)
   install(TARGETS ${name} LIBRARY DESTINATION ${D2K_MODULE_INSTALL_DIR})
 endfunction()
+
+# d2k_add_unit_test(<name> SOURCES <file>... [DEPENDS <target>...])
+#
+# Builds a GoogleTest program and registers each of its tests with CTest as
+# unit.<suite>.<test>.
+function(d2k_add_unit_test name)
+  cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "SOURCES;DEPENDS")
+  add_executable(${name} ${ARG_SOURCES})
+  target_link_libraries(${name} PRIVATE
+    ${ARG_DEPENDS} GTest::gtest_main GTest::gmock)
+  set_target_properties(${name} PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/tests)
+  gtest_discover_tests(${name} TEST_PREFIX unit. DISCOVERY_MODE PRE_TEST)
+endfunction()
