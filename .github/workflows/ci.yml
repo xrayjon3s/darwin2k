@@ -33,7 +33,7 @@ jobs:
           - name: xforms
             preset: default
             options: -DD2K_WITH_XFORMS=ON
-            packages: libforms-dev libformsgl-dev
+            packages: libforms-dev libformsgl-dev libgl-dev libglu1-mesa-dev
     steps:
       - uses: actions/checkout@v7
       - name: Install packages
