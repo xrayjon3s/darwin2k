@@ -1053,12 +1053,10 @@ class linkForceRecord {
   /// the (optional) part to which the force/moment was applied
   part *p;
 
-  /// next pointer for use in linked lists & for memory mgmt
+  /// next pointer for use in linked lists
   linkForceRecord *next;
 
   synObject *source;
-
-  DEFINE_ALLOCATION_OPERATORS(linkForceRecord);
 
   linkForceRecord(void) {
     l = NULL;
@@ -2585,9 +2583,6 @@ void computeWorldspaceInertia(const matrix &r, matrix &I, const matrix &Ibody);
 // in volInt.cxx
 int computeInertialsVolInt(mpoly *p, double &mass, triple &com, matrix &Ibody,
                            int translateToCom = 1);
-
-/// Frees internal memory allocated by dyno.
-void dynoCleanup(void);
 
 //######################################################################
 //

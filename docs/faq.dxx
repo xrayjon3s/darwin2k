@@ -203,9 +203,10 @@ ERROR: loadDynamicLib,
   dlopen failed for library libsyn[your-library].so:
   undefined symbol: [your-class-name-mangled].depTab
 </pre>
-A: You've defined a new class that has a component dependency ptrList as
+A: You've defined a new class that has a component dependency table as
    a static member, but you haven't defined the list anywhere.  You need to
-   add "ptrList [your-class-name]::depTab" in one of your source files.
+   add
+   "std::vector&lt;std::vector&lt;int&gt; *&gt; [your-class-name]::depTab" in one of your source files.
 <p>
 
 

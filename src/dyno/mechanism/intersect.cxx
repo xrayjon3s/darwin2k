@@ -38,9 +38,6 @@
 #define USE_CHECKS 0
 #define DEBUG_OUTPUT 0
 
-DEFINE_ALLOCATION_LIST(iTri);
-DEFINE_ALLOCATION_LIST(intersection);
-
 const double coplanarThresh = 0.99985;  // = cos(1 degree)
 const double pointDistThresh = 1e-4;
 
@@ -433,15 +430,6 @@ std::vector<intersection *> *computeTriangleIntersection(iTri *t1, iTri *t2) {
             delete is;
         } else
           ilist->push_back(is);
-      }
-    }
-    if (isize(*ilist) > 0) {
-      intersection *is1 = (*ilist)[0];
-      intersection *is2 = NULL;
-      for (i = 1; i < isize(*ilist); i++, is1 = is2) {
-        is2 = (*ilist)[i];
-        is1->next = is2;
-        is2->prev = is1;
       }
     }
   }

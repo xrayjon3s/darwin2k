@@ -3701,7 +3701,7 @@ int mechanism::computeIandZ(link *l) {
                     l->idx, c, c->className(), c->index());
         }
       }
-      matrixSlice *Jc = newMatrixSlice(c->dim(), c->index());
+      matrixSlice *Jc = new matrixSlice(c->dim(), c->index());
       c->computeLinkJacobianT(l, *Jc->m);
       if (verboseLevel >= SO_DEBUG) {
         logPrintf("constraint %d: findex = %d, dim = %d\n", i, c->index(),

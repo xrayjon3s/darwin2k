@@ -118,7 +118,7 @@ TEST_F(SymbolicTest, DotProduct) {
 }
 
 matrixSlice *NewSlice(int first_column, int columns, double scale) {
-  matrixSlice *slice = newMatrixSlice(columns, first_column);
+  matrixSlice *slice = new matrixSlice(columns, first_column);
   for (int i = 0; i < 6; i++) {
     for (int j = 0; j < columns; j++) {
       (*slice->m)(i, j) = scale * (1 + i + 10 * (first_column + j));

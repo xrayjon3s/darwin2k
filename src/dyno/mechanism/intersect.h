@@ -139,11 +139,9 @@ class iTri {
   triple n;         // normal, computed from pts
   double d;         // distance from origin s.t. nTp - d = 0 for plane
   edge e[3];
-  iTri *next;  // for mem management
   cdObject *cdo;
   int axis;  // axis of projection
 
-  DEFINE_ALLOCATION_OPERATORS(iTri);
   inline ~iTri(void) {}
 
   // p1-p3 should be supplied in ccw order
@@ -154,7 +152,6 @@ class iTri {
     bcopy(bpt, pt, 3 * sizeof(triple));
     computeEquation();
     makeEdges();
-    next = 0;
   }
   void computeWorldCoords(const matrix &r, const triple &t);
   inline void computeEquation(void) {
@@ -186,12 +183,6 @@ class intersection {
   int order;        // 0 -> t is t1, e1 is from t2; n1 is from t2, n2 from t1
   //          // 1 -> t is t2, e1 is from t1; n1 is from t1, n2 from t2
 
-  // prev and next are only used for non-coplanar tris
-  intersection *prev;
-  intersection *next;  // also used for mem mgmt
-
-  DEFINE_ALLOCATION_OPERATORS(intersection);
-
   inline intersection(const triple &Pt, double *P, edge *E1, edge *E2, double D,
                       iTri *T1, iTri *T2) {
     pt = Pt;
@@ -203,7 +194,6 @@ class intersection {
     e2 = E2;
     d = D;
     t = NULL;
-    next = 0;
     region = -1;
     t1 = T1;
     t2 = T2;
@@ -219,7 +209,6 @@ class intersection {
     e2 = NULL;
     t = T;
     d = D;
-    next = 0;
     region = -1;
     t1 = T1;
     t2 = T2;

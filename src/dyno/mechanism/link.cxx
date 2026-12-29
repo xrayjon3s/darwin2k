@@ -70,7 +70,6 @@
 #include <slices.h>
 
 DEFINE_CLASS_ID(link);
-DEFINE_ALLOCATION_LIST(linkForceRecord);
 
 const int linkMinCells = 5;
 

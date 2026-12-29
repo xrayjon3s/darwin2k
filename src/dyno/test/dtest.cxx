@@ -32,7 +32,7 @@ int addTest(sparseColMatrix &smResult, matrix &mResult) {
     }
 
     // create matrix slice and corresponding sparse matrix
-    matrixSlice *ms = newMatrixSlice(BLOCK_SIZE, col);
+    matrixSlice *ms = new matrixSlice(BLOCK_SIZE, col);
     *ms->m = m;
     if (smTemp.addSlice(ms)) {
       delete ms;
@@ -123,7 +123,7 @@ int accumTest(sparseColMatrix &smResult, matrix &mResult) {
     }
 
     // create matrix slice and corresponding sparse matrix
-    matrixSlice *ms = newMatrixSlice(BLOCK_SIZE, col);
+    matrixSlice *ms = new matrixSlice(BLOCK_SIZE, col);
     *ms->m = m;
     if (smTemp.addSlice(ms)) {
       delete ms;

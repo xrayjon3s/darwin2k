@@ -281,64 +281,6 @@ extern int nextClassID;
                              classname::setStaticClassID, initFunc);
 //@}
 
-/** @name Macros for defining objects with "recycled memory"
- * Many types of small data structures are characterized by high
- * allocation and deallocation rates.  For these objects, using the
- * normal memory allocation mechanisms can result in a significant performance
- * hit while simultaneously increasing memory fragmentation. To overcome
- * these problems, two macros are provided which will save deallocated
- * objects in a linked list so that they can be re-used without having
- * to actually reallocate memory via malloc() and friends.  malloc() is
- * only called when the list of previously freed objects is empty.  When
- * defining a new class that uses recycled memory, there are 3 simple
- * steps:
- * <br>
- * <ul>
- * <li> use the DEFINE_ALLOCATION_LIST macro below in the class declaration
- * <li> make sure the class has a 'next' member
- * <li> use the DEFINE_ALLOCATION_OPERATORS macro in a source file for
- * the class
- * </ul>
- * <br>
- * To really deallocate the memory currently used in the list of freed
- * objects, call [classname]::deleteFreeList().
- *
- */
-//@{
-
-/// Macro for recycled memory; used in a class's constructor
-#define DEFINE_ALLOCATION_LIST(classname) \
-  classname *classname::freeList = 0;     \
-  void classname::deleteFreeList(void) {  \
-    while (freeList) {                    \
-      classname *temp = freeList->next;   \
-      free(freeList);                     \
-      freeList = temp;                    \
-    }                                     \
-  }
-
-/// Macro for recycled memory; used in a source file
-#define DEFINE_ALLOCATION_OPERATORS(classname)     \
-  static classname *freeList;                      \
-  static void deleteFreeList(void);                \
-  inline void *operator new(size_t size) {         \
-    if (freeList) {                                \
-      classname *temp = freeList;                  \
-      freeList = freeList->next;                   \
-      temp->next = 0L;                             \
-      return (void *)temp;                         \
-    } else {                                       \
-      classname *temp = (classname *)malloc(size); \
-      temp->next = 0L;                             \
-      return (void *)temp;                         \
-    }                                              \
-  }                                                \
-  inline void operator delete(void *obj) {         \
-    ((classname *)obj)->next = freeList;           \
-    freeList = (classname *)obj;                   \
-  }
-//@}
-
 /** This macro makes a C cover function for the initializeUserEvalDB
  * or initializeUserPMDB functions, which are used by Darwin2K as
  * entry points for runtime libraries. */
