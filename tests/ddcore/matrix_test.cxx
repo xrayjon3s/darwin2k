@@ -212,6 +212,17 @@ TEST(MatrixTest, EliminatesAndRestoresUnusedDimensions) {
   ExpectNear(restored, MakeMatrix(3, 3, {1, 0, 3, 0, 0, 0, 7, 0, 9}), 0);
 }
 
+TEST(MatrixTest, InverseOfFixedSizeMatrix) {
+  matrix3 m, result;
+  m = MakeMatrix(3, 3, {0, 2, 1, 3, 1, 0, 1, 0, 4});
+  EXPECT_TRUE(inverse(result, m));
+  matrix3 identity;
+  identity = 1;
+  ExpectNear(result * m, identity);
+  m = MakeMatrix(3, 3, {1, 2, 3, 2, 4, 6, 0, 1, 0});
+  EXPECT_FALSE(inverse(result, m));
+}
+
 TEST(MatrixTest, InverseTimesMatrixIsIdentity) {
   matrix result;
   double determinant = 0;
@@ -316,7 +327,7 @@ TEST(JacobianTest, PutsAndGetsColumnsAndBlocks) {
 }
 
 TEST(ProjectionTest, RemovesComponentAlongNormal) {
-  matrix m(3, 3);
+  matrix3 m;
   makeProjectionMatrixFromTriple(triple(0, 0, 1), m);
   ExpectNear(m * triple(1, 2, 3), triple(1, 2, 0));
 }

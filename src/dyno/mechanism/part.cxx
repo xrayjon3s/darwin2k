@@ -54,7 +54,6 @@ part::part(void) {
   frecs = NULL;
   parentConnector = NULL;
 
-  Ibody.resize(3, 3);
   com = 0;
   mass = 0;
 
@@ -153,7 +152,7 @@ void part::addBPolyList(std::vector<mpoly *> *p) {
 int part::computeConnectionForces(const triple &linkVcDot,
                                   const triple &linkOmegaDot,
                                   triple &parentConnectorPos) {
-  static matrix I(3, 3);
+  matrix3 I;
   triple pc = l->T(com);
   triple f, n;
   int i;

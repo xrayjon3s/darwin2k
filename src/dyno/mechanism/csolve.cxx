@@ -376,19 +376,10 @@ static void addToA(matrix &A, matrix &Jcl, sparseColMatrix &H, int rowOffset) {
   }
 }
 
-// Jcl is (n x 6), sa is length 6.  accumulate product in b starting at
-// rowOffset
-static void addToB(vector &b, matrix &Jcl, vector &sa, int rowOffset) {
-  int r;
-  double *bptr;
-  const double *Jptr;
-
-  bptr = b.addr(rowOffset);
-  Jptr = Jcl.elem();
-  for (r = 0; r < Jcl.nrows(); r++, bptr++, Jptr += 6) {
-    *bptr += Jptr[0] * sa(0) + Jptr[1] * sa(1) + Jptr[2] * sa(2) +
-             Jptr[3] * sa(3) + Jptr[4] * sa(4) + Jptr[5] * sa(5);
-  }
+// Jcl is (n x 6).  accumulate product in b starting at rowOffset
+static void addToB(vector &b, const matrix &Jcl, const vector6 &sa,
+                   int rowOffset) {
+  b.segment(rowOffset, Jcl.nrows()).noalias() += d2kMath::base(Jcl) * sa;
 }
 
 int constraintSolver::composeB(void) {

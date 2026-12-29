@@ -60,7 +60,7 @@ void decomposeTmatrix(quaternion &q, triple &t, const tmatrix &m) {
   t = m.topRightCorner<3, 1>();
 }
 
-void composeTmatrix(tmatrix &m, const matrix &ma, const triple &t) {
+void composeTmatrix(tmatrix &m, const matrix3 &ma, const triple &t) {
   m = ma;
   m.topRightCorner<3, 1>() = t;
   m.row(3) << 0, 0, 0, 1;
@@ -104,7 +104,7 @@ void clearBlockInJacobian(matrix &J, int row, int col, int nr, int nc) {
   J.clearBlock(row, col, nr, nc);
 }
 
-void makeProjectionMatrixFromTriple(const triple &v, matrix &m) {
+void makeProjectionMatrixFromTriple(const triple &v, matrix3 &m) {
   m = Eigen::Matrix3d::Identity() - d2kMath::base(v) * v.transpose();
 }
 

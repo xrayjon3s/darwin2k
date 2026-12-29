@@ -1483,7 +1483,7 @@ void svTripleBinOp2::eval(int onlyConst) {
 }
 
 void svTripleMatrixMult::eval(int onlyConst) {
-  double *d = m->elem();
+  const double *d = m->elem();
   double **sv = ((svTriple *)s)->v;
   int N = onlyConst ? 1 : n;
 #if DYNO_SVAL_CHECKS

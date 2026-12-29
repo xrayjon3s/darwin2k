@@ -241,7 +241,7 @@ void compVolumeIntegrals(mpoly *p) {
 
 
 int computeInertialsVolInt(mpoly *mp, double &mass, 
-			   triple &com, matrix &Ibody,
+			   triple &com, matrix3 &Ibody,
 			   int translateToCom) {
   compVolumeIntegrals(mp);
 

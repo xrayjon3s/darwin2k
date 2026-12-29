@@ -1043,10 +1043,11 @@ int basicMatrix<R, C>::decompose(double &rx, double &ry, double &rz) const {
 
 template <int R, int C>
 basicMatrix<R, C> &basicMatrix<R, C>::operator=(const tmatrix &src) {
-  if (nrows() == 3 && ncols() == 3)
-    Base::operator=(src.topLeftCorner(3, 3));
-  else
+  if (nrows() == 3 && ncols() == 3) {
+    Base::operator=(src.template topLeftCorner<3, 3>());
+  } else if constexpr (R == Eigen::Dynamic) {
     Base::operator=(d2kMath::base(src));
+  }
   return *this;
 }
 
@@ -1185,6 +1186,20 @@ int restoreUnusedDims(matrix &dest, const matrix &src, const int *unused);
  */
 int inverse(matrix &result, const matrix &m, const int *unused = NULL,
             double *det = NULL, double singTol = MATRIX_TOL);
+
+/// like above, for matrices of a fixed size
+template <int N>
+int inverse(basicMatrix<N, N> &result, const basicMatrix<N, N> &m,
+            double singTol = MATRIX_TOL) {
+  const Eigen::PartialPivLU<typename basicMatrix<N, N>::Base> lu(m);
+  if (!(lu.matrixLU().diagonal().cwiseAbs().minCoeff() > singTol)) {
+    logError("inverse");
+    logPrintf("  matrix is not invertible.\n");
+    return 0;
+  }
+  result = lu.inverse();
+  return 1;
+}
 
 /** homogeneous matrix multiplication.  t's w coordinate is assumed
  * to be 1. */

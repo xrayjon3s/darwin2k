@@ -36,6 +36,12 @@ inline void ExpectNear(const matrix &actual, const matrix &expected,
   }
 }
 
+template <int N>
+void ExpectNear(const basicMatrix<N, N> &actual,
+                const basicMatrix<N, N> &expected, double tolerance = 1e-12) {
+  ExpectNear(matrix(actual), matrix(expected), tolerance);
+}
+
 inline void ExpectNear(const tmatrix &actual, const tmatrix &expected,
                        double tolerance = 1e-12) {
   for (int r = 0; r < 4; r++) {

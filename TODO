@@ -35,14 +35,11 @@ Places where templates should replace macros and casts (phase 2):
   they are revived, or remove them
 - paramParser getInt()/getDouble()/...: get<T>(name), along with JSON input
 ----------------------------------------------------------------------
-Use Eigen for matrix/vector storage and operations (phase 2):
-- replace matrix, vector, triple, quaternion, and tmatrix, with fixed-size
-  types for 3- and 6-vectors and 6x6 matrices in the dynamics (faster, and
-  Eigen's fixed-size types can be used in CUDA code)
-- watch out for: our storage is row-major, Eigen's default is column-major;
-  code that uses elem()/addr() pointers directly; quaternion element order
-- may also replace the SVD and LU code (see "Debug LAPACK SVD interface")
-- write unit tests for the current classes first, to compare against
+Eigen (phase 2):
+- the Jacobians of the constraints (dim x 6) and the blocks of sparseColMatrix
+  (6 x n) are still matrices of any size, allocated on the heap
+- the files that are not part of any build use members that no longer exist
+  (triple::v, matrix::m, quaternion::r, ...)
 ----------------------------------------------------------------------
 - test roverController2
 - write roverSequencer class, or add capability to roverConroller2

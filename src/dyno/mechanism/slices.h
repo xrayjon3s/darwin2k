@@ -117,12 +117,10 @@ class sparseColMatrix {
   void expand(matrix &m, int maxCol = -1);
 };
 
-void mmult(sparseColMatrix &result, matrix &m, sparseColMatrix &sm);
-void mmultAccum(sparseColMatrix &result, matrix &m, sparseColMatrix &other,
-                int skipMissing = 0);
-void mvMult(vector &result, const sparseColMatrix &sm, const vector &v);
-inline void mAccumC6(matrix &result, matrix &m);
-inline void mmultAccumC6(matrix &result, matrix &m1, matrix &m2);
+void mmult(sparseColMatrix &result, const matrix6 &m, sparseColMatrix &sm);
+void mmultAccum(sparseColMatrix &result, const matrix6 &m,
+                sparseColMatrix &other, int skipMissing = 0);
+void mvMult(vector6 &result, const sparseColMatrix &sm, const vector &v);
 
 #define PRINT_SMATRIX(m)     \
   {                          \

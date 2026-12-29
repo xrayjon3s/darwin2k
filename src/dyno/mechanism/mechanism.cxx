@@ -2707,7 +2707,7 @@ int mechanism::setState(const double *state, const double *stateDot) {
         // need to convert L (momentum) into omega by multiplying
         // by the inverse of the world-space inertial tensor:
         // omega = inverse(I)*L
-        root->r = matrix(root->Q);
+        root->r = matrix3(root->Q);
         computeWorldspaceInertia(root->r, root->Iinv, root->IbodyInv);
         triple L(stateDot[3], stateDot[4], stateDot[5]);
 
@@ -3254,274 +3254,25 @@ int mechanism::computeConnectionForces(int AddConstraintForces,
 // Featherstone dynamics stuff
 //////////////////////////////////////////////////////////////////////
 
-static matrix tempResult(6, 6);
-static matrix tempIsa(6, 6);
-static vector Is(6);
-static vector tempV(6);
-static vector tempV2(6);
-static matrix Tparent(6, 6);
-static matrix D(6, 6);
-static matrix U(6, 6);
-static matrix K(6, 6);
-static matrix H(6, 6);
-
-#define CHECK_OPERATORS 1
+static matrix6 tempResult;
+static matrix6 tempIsa;
+static vector6 Is;
+static vector6 tempV;
+static vector6 tempV2;
+static matrix6 Tparent;
+static matrix6 D;
+static matrix6 U;
+static matrix6 K;
+static matrix6 H;
 
 // assumes X is 6x6 and is the identity, except for lower left 3x3 block
-static void makeTransform(matrix &X, const triple &r) {
+static void makeTransform(matrix6 &X, const triple &r) {
   X(3, 1) = r(2);
   X(3, 2) = -r(1);
   X(4, 0) = -r(2);
   X(4, 2) = r(0);
   X(5, 0) = r(1);
   X(5, 1) = -r(0);
-}
-
-void checkMatrix(const matrix &result, const char *funcName, const char *name) {
-  if (result.nrows() != 6 || result.ncols() != 6) {
-    logError(funcName);
-    logPrintf("  %s is size %d x %d\n", name, result.nrows(), result.ncols());
-  }
-}
-
-void checkVector(const vector &result, const char *funcName, const char *name) {
-  if (result.size() != 6) {
-    logError(funcName);
-    logPrintf("  %s is size %d\n", name, result.size());
-  }
-}
-
-// assumes matrices are 6x6 and vector is 6
-inline void vmMult6(vector &result, const vector &v, const matrix &m) {
-  int row;
-  const double *colPtr = m.elem();
-
-#if CHECK_OPERATORS
-  checkVector(result, "vmMult6", "result");
-  checkVector(v, "vmMult6", "v");
-#endif
-
-  for (row = 0; row < 6; row++, colPtr++) {
-    result(row) = v(0) * colPtr[0] + v(1) * colPtr[6] + v(2) * colPtr[12] +
-                  v(3) * colPtr[18] + v(4) * colPtr[24] + v(5) * colPtr[30];
-  }
-}
-
-inline void vvMult6(double &result, const vector &v1, const vector &v2) {
-#if CHECK_OPERATORS
-  checkVector(v1, "vvMult6", "v1");
-  checkVector(v2, "vvMult6", "v2");
-#endif
-
-  result = v1(0) * v2(0) + v1(1) * v2(1) + v1(2) * v2(2) + v1(3) * v2(3) +
-           v1(4) * v2(4) + v1(5) * v2(5);
-}
-
-inline void mvMult6(vector &result, const matrix &m, const vector &v) {
-  int i;
-  const double *rowPtr;
-
-#if CHECK_OPERATORS
-  checkMatrix(m, "mvMult6", "m");
-  checkVector(result, "mvMult6", "result");
-  checkVector(v, "mvMult6", "v");
-#endif
-
-  rowPtr = m.elem();
-
-  for (i = 0; i < 6; i++, rowPtr += 6) {
-    result(i) = rowPtr[0] * v(0) + rowPtr[1] * v(1) + rowPtr[2] * v(2) +
-                rowPtr[3] * v(3) + rowPtr[4] * v(4) + rowPtr[5] * v(5);
-  }
-}
-
-void mmMult6(matrix &result, const matrix &m1, const matrix &m2) {
-  int r, c;
-
-#if CHECK_OPERATORS
-  checkMatrix(result, "mmMult6", "result");
-  checkMatrix(m1, "mmMult6", "m1");
-  checkMatrix(m2, "mmMult6", "m2");
-#endif
-
-  double *ptr = result.elem();
-  const double *rowPtr = m1.elem();
-
-  for (r = 0; r < 6; r++, rowPtr += 6) {
-    const double *colPtr = m2.elem();
-    for (c = 0; c < 6; c++, ptr++, colPtr++) {
-      *ptr = rowPtr[0] * colPtr[0] + rowPtr[1] * colPtr[6] +
-             rowPtr[2] * colPtr[12] + rowPtr[3] * colPtr[18] +
-             rowPtr[4] * colPtr[24] + rowPtr[5] * colPtr[30];
-    }
-  }
-}
-
-inline void vAccum6(vector &result, const vector &v) {
-#if CHECK_OPERATORS
-  checkVector(result, "vAccum6", "result");
-  checkVector(v, "vAccum6", "v");
-#endif
-
-  result(0) += v(0);
-  result(1) += v(1);
-  result(2) += v(2);
-  result(3) += v(3);
-  result(4) += v(4);
-  result(5) += v(5);
-}
-
-inline void vAdd6(vector &result, const vector &v1, const vector &v2) {
-#if CHECK_OPERATORS
-  checkVector(result, "vAdd6", "result");
-  checkVector(v1, "vAdd6", "v1");
-  checkVector(v2, "vAdd6", "v2");
-#endif
-
-  result(0) = v1(0) + v2(0);
-  result(1) = v1(1) + v2(1);
-  result(2) = v1(2) + v2(2);
-  result(3) = v1(3) + v2(3);
-  result(4) = v1(4) + v2(4);
-  result(5) = v1(5) + v2(5);
-}
-
-inline void vMult6(vector &result, double d) {
-#if CHECK_OPERATORS
-  checkVector(result, "vMult6", "result");
-#endif
-
-  result(0) *= d;
-  result(1) *= d;
-  result(2) *= d;
-  result(3) *= d;
-  result(4) *= d;
-  result(5) *= d;
-}
-
-inline void vMult6(vector &result, vector &v, double d) {
-#if CHECK_OPERATORS
-  checkVector(result, "vMult6", "result");
-  checkVector(v, "vMult6", "v");
-#endif
-
-  result(0) = v(0) * d;
-  result(1) = v(1) * d;
-  result(2) = v(2) * d;
-  result(3) = v(3) * d;
-  result(4) = v(4) * d;
-  result(5) = v(5) * d;
-}
-
-inline void vMultAccum6(vector &result, vector &v, double d) {
-#if CHECK_OPERATORS
-  checkVector(result, "vMultAccum6", "result");
-  checkVector(v, "vMultAccum6", "v");
-#endif
-
-  result(0) += v(0) * d;
-  result(1) += v(1) * d;
-  result(2) += v(2) * d;
-  result(3) += v(3) * d;
-  result(4) += v(4) * d;
-  result(5) += v(5) * d;
-}
-
-inline void vDiv6(vector &result, double d) {
-#if CHECK_OPERATORS
-  checkVector(result, "vDiv6", "result");
-#endif
-
-  result(0) /= d;
-  result(1) /= d;
-  result(2) /= d;
-  result(3) /= d;
-  result(4) /= d;
-  result(5) /= d;
-}
-
-inline void mAccum6(matrix &result, const matrix &m) {
-  int r;
-  const double *ptr = m.elem();
-  double *rPtr = result.elem();
-
-#if CHECK_OPERATORS
-  checkMatrix(result, "mAccum6", "result");
-  checkMatrix(m, "mAccum6", "m");
-#endif
-
-  for (r = 0; r < 6; r++, ptr += 6, rPtr += 6) {
-    rPtr[0] += ptr[0];
-    rPtr[1] += ptr[1];
-    rPtr[2] += ptr[2];
-    rPtr[3] += ptr[3];
-    rPtr[4] += ptr[4];
-    rPtr[5] += ptr[5];
-  }
-}
-
-inline void mDiv6(matrix &result, double d) {
-  int r;
-  double *p = result.elem();
-
-#if CHECK_OPERATORS
-  checkMatrix(result, "mDiv6", "result");
-#endif
-
-  for (r = 0; r < 6; r++, p += 6) {
-    p[0] /= d;
-    p[1] /= d;
-    p[2] /= d;
-    p[3] /= d;
-    p[4] /= d;
-    p[5] /= d;
-  }
-}
-
-void outerProduct6(matrix &result, const vector &v1, const vector &v2) {
-  int r;
-  double *ptr = result.elem();
-
-#if CHECK_OPERATORS
-  checkMatrix(result, "outerProduct6", "result");
-  checkVector(v1, "vvMult6", "v1");
-  checkVector(v2, "vvMult6", "v2");
-#endif
-
-  for (r = 0; r < 6; r++, ptr += 6) {
-    ptr[0] = v1(r) * v2(0);
-    ptr[1] = v1(r) * v2(1);
-    ptr[2] = v1(r) * v2(2);
-    ptr[3] = v1(r) * v2(3);
-    ptr[4] = v1(r) * v2(4);
-    ptr[5] = v1(r) * v2(5);
-  }
-}
-
-inline void decrementDiagonal6(matrix &result) {
-#if CHECK_OPERATORS
-  checkMatrix(result, "decrementDiagonal6", "result");
-#endif
-
-  result.elem()[0]--;
-  result.elem()[7]--;
-  result.elem()[14]--;
-  result.elem()[21]--;
-  result.elem()[28]--;
-  result.elem()[35]--;
-}
-
-inline void incrementDiagonal6(matrix &result) {
-#if CHECK_OPERATORS
-  checkMatrix(result, "incrementDiagonal6", "result");
-#endif
-
-  result.elem()[0]++;
-  result.elem()[7]++;
-  result.elem()[14]++;
-  result.elem()[21]++;
-  result.elem()[28]++;
-  result.elem()[35]++;
 }
 
 int mechanism::computeIandZ(link *l) {
@@ -3548,13 +3299,13 @@ int mechanism::computeIandZ(link *l) {
 
     // compute partial results that will be used later
     // child->sI = jt->st * child->Isa;
-    vmMult6(child->sI, jt->st, child->Isa);
+    child->sI = jt->st * child->Isa;
 
     // Is = child->Isa *jt->s;
-    mvMult6(Is, child->Isa, jt->s);
+    Is = child->Isa * jt->s;
 
     // child->sIs = child->sI * jt->s;
-    vvMult6(child->sIs, child->sI, jt->s);
+    child->sIs = child->sI * jt->s;
 
     // a joint that can't move has s = 0, so the terms below that are divided
     // by s'*I*s must vanish
@@ -3566,7 +3317,7 @@ int mechanism::computeIandZ(link *l) {
     }
 
     // child->Ic = child->Isa * child->csa;
-    mvMult6(child->Ic, child->Isa, child->csa);
+    child->Ic = child->Isa * child->csa;
 
 #if 0
     PRINT_VECTOR(child->Zsa);
@@ -3582,50 +3333,50 @@ int mechanism::computeIandZ(link *l) {
     // compute child-related term of l->Isa in tempIsa
     if (!jt->isLocked(0)) {
       // tempIsa = I*s*s'*I
-      outerProduct6(tempIsa, Is, child->sI);
+      outerProduct(tempIsa, Is, child->sI);
 
       // tempIsa = -(I*s*s'*I)/(s'*I*s)
-      mDiv6(tempIsa, -child->sIs);
+      tempIsa /= -child->sIs;
 
       // tempIsa = I - (I*s*s'*I)/(s'*I*s)
-      mAccum6(tempIsa, child->Isa);
+      tempIsa += child->Isa;
 
-      mmMult6(tempResult, tempIsa, child->fromParent);
-      mmMult6(tempIsa, Tparent, tempResult);
+      tempResult = tempIsa * child->fromParent;
+      tempIsa = Tparent * tempResult;
     } else {
       // jt->s is zero, second term disappears
-      mmMult6(tempResult, child->Isa, child->fromParent);
-      mmMult6(tempIsa, Tparent, tempResult);
+      tempResult = child->Isa * child->fromParent;
+      tempIsa = Tparent * tempResult;
     }
 
     // l->Isa = TParent * (I - (I*s*s'*I)/(s'*I*s)) * child->fromParent
-    mAccum6(l->Isa, tempIsa);
+    l->Isa += tempIsa;
 
     double dtemp;
 
     // child->ZIc = Z + Ic
-    vAdd6(child->ZIc, child->Zsa, child->Ic);
+    child->ZIc = child->Zsa + child->Ic;
 
     // compute dtemp = s' * (Z + Ic)
-    vvMult6(dtemp, jt->st, child->ZIc);
+    dtemp = jt->st * child->ZIc;
 
     // tempV = I*s*(Q - s' * (Z + Ic))
-    vMult6(tempV, Is,
-           movable ? T(jt->offset - offset) - jt->friction(0) - dtemp : 0);
+    tempV =
+        (movable ? T(jt->offset - offset) - jt->friction(0) - dtemp : 0) * Is;
 
     // tempV = (I*s*(Q - s' * (Z + Ic))) / (s'*I*s)
     // we could roll division by sIs into vMult6 above, but accuracy would
     // be degraded.  we'll take the 5-division hit.
-    vDiv6(tempV, child->sIs);
+    tempV /= child->sIs;
 
     // tempV = Z + I*c + (I*s*(Q - s' * (Z + Ic))) / (s'*I*s)
-    vAccum6(tempV, child->ZIc);
+    tempV += child->ZIc;
 
     // tempV2 = Tparent * (Z + I*c + (I*s*(Q - s' * (Z + Ic))) / (s'*I*s))
-    mvMult6(tempV2, Tparent, tempV);
+    tempV2 = Tparent * tempV;
 
     // add to parent->Z
-    vAccum6(l->Zsa, tempV2);
+    l->Zsa += tempV2;
 
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("\n------------------\nchild->idx = %d\n", child->idx);
@@ -3648,7 +3399,7 @@ int mechanism::computeIandZ(link *l) {
       // need to propagate child constraint forces
 
       // tempResult = I*s*s'
-      outerProduct6(tempResult, Is, jt->st);
+      outerProduct(tempResult, Is, jt->st);
 
       if (verboseLevel >= SO_DEBUG) {
         PRINT_MATRIX(child->Isa);
@@ -3659,13 +3410,13 @@ int mechanism::computeIandZ(link *l) {
       }
 
       // tempResult = (I*s*s') / (s'*I*s)
-      mDiv6(tempResult, -child->sIs);  // changed sign
+      tempResult /= -child->sIs;  // changed sign
 
       // tempResult = 1 - (I*s*s') / (s'*I*s)
-      incrementDiagonal6(tempResult);  // was decrement
+      tempResult.diagonal().array() += 1;  // was decrement
 
       // D = toParent * [ 1 - (I*s*s') / (s'*I*s) ]
-      mmMult6(D, Tparent, tempResult);
+      D = Tparent * tempResult;
 
       // transform child->F and add to F
       mmultAccum(l->F, D, child->F);
@@ -3736,26 +3487,26 @@ int mechanism::computeAccelerationsF(link *l) {
       if (jt->dim() > 0) (*systemAcc)(offset + ix) = 0;
       makeTransform(child->fromParent, child->x - l->x);
       child->sa = child->fromParent * l->sa;
-      vAccum6(child->sa, child->csa);
+      child->sa += child->csa;
     } else {
       makeTransform(child->fromParent, child->x - l->x);
 
       // child->sa = child->fromParent*l->sa;
       // (we need this subexpr later, so we'll just store it where it's
       // needed)
-      mvMult6(child->sa, child->fromParent, l->sa);
+      child->sa = child->fromParent * l->sa;
 
-      vvMult6(dtemp, child->sI, child->sa);
+      dtemp = child->sI * child->sa;
 
       (*systemAcc)(offset + ix) =
           T(jt->offset - offset) - jt->friction(0) - dtemp;
-      vvMult6(dtemp, jt->st, child->ZIc);
+      dtemp = jt->st * child->ZIc;
       (*systemAcc)(offset + ix) -= dtemp;
       (*systemAcc)(offset + ix) /= child->sIs;
 
-      vAccum6(child->sa, child->csa);
-      vMult6(tempV, jt->s, (*systemAcc)(offset + ix));
-      vAccum6(child->sa, tempV);
+      child->sa += child->csa;
+      tempV = ((*systemAcc)(offset + ix)) * jt->s;
+      child->sa += tempV;
       if (verboseLevel >= SO_DEBUG) {
         logPrintf("child->idx = %d\n", child->idx);
         PRINT_MATRIX(child->fromParent);
@@ -3770,16 +3521,16 @@ int mechanism::computeAccelerationsF(link *l) {
       //////////////////////////////
 
       // tempResult = s*s'*I
-      outerProduct6(tempResult, jt->s, child->sI);
+      outerProduct(tempResult, jt->s, child->sI);
 
       // tempResult = -s*s'*I / (s'*I*s)
-      mDiv6(tempResult, -child->sIs);
+      tempResult /= -child->sIs;
 
       // tempResult = 1 - (s*s'*I) / (s'*I*s)
-      incrementDiagonal6(tempResult);
+      tempResult.diagonal().array() += 1;
 
       // U = (1 - s*s'*I / (s'*I*s))*fromParent
-      mmMult6(U, tempResult, child->fromParent);
+      U = tempResult * child->fromParent;
 
       //////////////////////////////
       // compute K
@@ -3787,10 +3538,10 @@ int mechanism::computeAccelerationsF(link *l) {
 
       if (child->F.ncols >= 0) {
         // K = s*s'
-        outerProduct6(K, jt->s, jt->st);
+        outerProduct(K, jt->s, jt->st);
 
         // K = -s*s' / (s'*I*s)
-        mDiv6(K, -child->sIs);
+        K /= -child->sIs;
 
         // child->H = K*child->F
         mmult(child->H, K, child->F);
@@ -3898,10 +3649,10 @@ int mechanism::computeDynamicsF(void) {
 }
 
 int mechanism::updateFeatherstone(const vector &f, link *l,
-                                  const vector *parentDa) {
+                                  const vector6 *parentDa) {
   double dq = 0;
   double dtemp = 0;
-  vector da(6);
+  vector6 da;
   int i;
 
   if (!l) {
@@ -3920,18 +3671,18 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
       mvMult(tempV, l->F, f);
 
       // dq = s'*l->F*f
-      vvMult6(dq, jt->st, tempV);
+      dq = jt->st * tempV;
     } else
       dq = 0;
 
     // da = fromParent*parentDa
-    mvMult6(da, l->fromParent, *parentDa);
+    da = l->fromParent * *parentDa;
 
     // tempV = I*fromParent*parentDa
-    mvMult6(tempV, l->Isa, da);
+    tempV = l->Isa * da;
 
     // dtemp = s'*I*fromParent*parentDa
-    vvMult6(dtemp, jt->st, tempV);
+    dtemp = jt->st * tempV;
 
     // dq = -(s'*I*fromParent*parentDa + s'*F*f)/l->sIs
     dq = -(dq + dtemp) / l->sIs;
@@ -3939,7 +3690,7 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
     if (jt->dim() > 0) (*systemAcc)(jt->offset) += dq;
 
     // da = fromParent*parentDa + s*dq
-    vMultAccum6(da, jt->s, dq);
+    da += dq * jt->s;
 
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("dq: %.3f\n", dq);
@@ -3980,10 +3731,10 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
 }
 
 int mechanism::applyImpulseF(const vector &imp, link *l,
-                             const vector *parentDv) {
+                             const vector6 *parentDv) {
   double dq = 0;
   double dtemp = 0;
-  vector dv(6);
+  vector6 dv;
   int i;
   int retval = 1;
 
@@ -4011,12 +3762,12 @@ int mechanism::applyImpulseF(const vector &imp, link *l,
       }
 
       // dq = s'*l->F*imp
-      vvMult6(dq, jt->st, tempV);
+      dq = jt->st * tempV;
     } else
       dq = 0;
 
     // dv = fromParent*parentDv
-    mvMult6(dv, l->fromParent, *parentDv);
+    dv = l->fromParent * *parentDv;
 
     if (verboseLevel >= SO_DEBUG) {
       PRINT_VECTOR(*parentDv);
@@ -4025,9 +3776,9 @@ int mechanism::applyImpulseF(const vector &imp, link *l,
     }
 
     // tempV = I*fromParent*parentDv
-    mvMult6(tempV, l->Isa, dv);
+    tempV = l->Isa * dv;
     // dtemp = s'*I*fromParent*parentDv
-    vvMult6(dtemp, jt->st, tempV);
+    dtemp = jt->st * tempV;
 
     // dq = -(s'*I*fromParent*parentDv + s'*F*f) / (s'*I*s)
     dq = -(dq + dtemp) / l->sIs;
@@ -4035,7 +3786,7 @@ int mechanism::applyImpulseF(const vector &imp, link *l,
     if (jt->dim() > 0) (*systemVel)(jt->offset) += dq;
 
     // dv = fromParent*parentDa + s*dq
-    vMultAccum6(dv, jt->s, dq);
+    dv += dq * jt->s;
 
     if (verboseLevel >= SO_DEBUG) {
       PRINT_VECTOR(tempV);

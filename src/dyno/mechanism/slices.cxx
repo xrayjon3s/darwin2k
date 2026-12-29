@@ -62,85 +62,18 @@
 sparseColMatrix::~sparseColMatrix(void) { clear(); }
 
 // adds m to result.
-inline void mAccumC6(matrix &result, matrix &m) {
-  int i;
-  double *p1 = result.elem();
-  const double *p2 = m.elem();
-
-  for (i = 0; i < result.ncols(); i++, p1 += 6, p2 += 6) {
-    p1[0] += p2[0];
-    p1[1] += p2[1];
-    p1[2] += p2[2];
-    p1[3] += p2[3];
-    p1[4] += p2[4];
-    p1[5] += p2[5];
-  }
+static void mAccumC6(matrix &result, const matrix &m) {
+  result.noalias() += d2kMath::base(m);
 }
 
 // multiplies a 6x6 matrix by a 6xn matrix.  assumes result has been resized
-inline void mmultC6(matrix &result, matrix &m1, matrix &m2) {
-  int i;
-  int r, c;
-  int o1, o2, o3, o4, o5;
-
-  double *ptr = result.elem();
-  const double *rowPtr = m1.elem();
-
-  o1 = m2.ncols();
-  o2 = o1 + o1;
-  o3 = o2 + o1;
-  o4 = o3 + o1;
-  o5 = o4 + o1;
-#if SPARSE_DEBUG
-  if (result.ncols() != m2.ncols) {
-    logError("mmultC6");
-    logPrintf("  bad result size: %d x %d (should be %d x %d)\n",
-              result.nrows(), result.ncols(), m2.nrows(), m2.ncols());
-    return;
-  }
-#endif
-
-  for (r = 0; r < 6; r++, rowPtr += 6) {
-    const double *colPtr = m2.elem();
-    for (c = 0; c < m2.ncols(); c++, ptr++, colPtr++) {
-      *ptr = rowPtr[0] * colPtr[0] + rowPtr[1] * colPtr[o1] +
-             rowPtr[2] * colPtr[o2] + rowPtr[3] * colPtr[o3] +
-             rowPtr[4] * colPtr[o4] + rowPtr[5] * colPtr[o5];
-    }
-  }
+static void mmultC6(matrix &result, const matrix6 &m1, const matrix &m2) {
+  result.noalias() = d2kMath::base(m1) * d2kMath::base(m2);
 }
 
-// multiplies a 6x6 matrix by a 6xn matrix.  assumes result has been resized
-inline void mmultAccumC6(matrix &result, matrix &m1, matrix &m2) {
-  int i;
-  int r, c;
-  int o1, o2, o3, o4, o5;
-
-  double *ptr = result.elem();
-  const double *rowPtr = m1.elem();
-
-  o1 = m2.ncols();
-  o2 = o1 + o1;
-  o3 = o2 + o1;
-  o4 = o3 + o1;
-  o5 = o4 + o1;
-#if SPARSE_DEBUG
-  if (result.ncols() != m2.ncols) {
-    logError("mmultC6");
-    logPrintf("  bad result size: %d x %d (should be %d x %d)\n",
-              result.nrows(), result.ncols(), m2.nrows(), m2.ncols());
-    return;
-  }
-#endif
-
-  for (r = 0; r < 6; r++, rowPtr += 6) {
-    const double *colPtr = m2.elem();
-    for (c = 0; c < m2.ncols(); c++, ptr++, colPtr++) {
-      *ptr += rowPtr[0] * colPtr[0] + rowPtr[1] * colPtr[o1] +
-              rowPtr[2] * colPtr[o2] + rowPtr[3] * colPtr[o3] +
-              rowPtr[4] * colPtr[o4] + rowPtr[5] * colPtr[o5];
-    }
-  }
+// adds the product to result.
+static void mmultAccumC6(matrix &result, const matrix6 &m1, const matrix &m2) {
+  result.noalias() += d2kMath::base(m1) * d2kMath::base(m2);
 }
 
 int sparseColMatrix::addSlice(matrixSlice *slice) {
@@ -281,7 +214,7 @@ sparseColMatrix &sparseColMatrix::operator+=(sparseColMatrix &other) {
   return *this;
 }
 
-void mmult(sparseColMatrix &result, matrix &m, sparseColMatrix &sm) {
+void mmult(sparseColMatrix &result, const matrix6 &m, sparseColMatrix &sm) {
   result.clear();
   matrixSlice *p1;
 
@@ -295,8 +228,8 @@ void mmult(sparseColMatrix &result, matrix &m, sparseColMatrix &sm) {
 // adds m*other to result.  If skipMissing is true, then blocks that are
 // present in other but not in result will be ignored. (i.e. no new blocks
 // will be added to result)
-void mmultAccum(sparseColMatrix &result, matrix &m, sparseColMatrix &other,
-                int skipMissing) {
+void mmultAccum(sparseColMatrix &result, const matrix6 &m,
+                sparseColMatrix &other, int skipMissing) {
   matrixSlice *p1;
   matrixSlice *o1;
 
@@ -384,7 +317,7 @@ void sparseColMatrix::expand(matrix &m, int maxCol) {
   }
 }
 
-void mvMult(vector &result, const sparseColMatrix &sm, const vector &v) {
+void mvMult(vector6 &result, const sparseColMatrix &sm, const vector &v) {
   int i;
   const matrixSlice *slice;
   const double *mptr0, *mptr1, *mptr2, *mptr3, *mptr4, *mptr5;

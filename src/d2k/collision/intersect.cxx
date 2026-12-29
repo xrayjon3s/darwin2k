@@ -49,7 +49,7 @@ const double pointDistThresh = 1e-4;
 // triangle member functions
 //////////////////////////////////////////////////////////////////////
 
-void iTri::computeWorldCoords(const matrix &r, const triple &t) {
+void iTri::computeWorldCoords(const matrix3 &r, const triple &t) {
   pt[0] = r * bpt[0] + t;
   pt[1] = r * bpt[1] + t;
   pt[2] = r * bpt[2] + t;
@@ -57,7 +57,7 @@ void iTri::computeWorldCoords(const matrix &r, const triple &t) {
   makeEdges();
 }
 
-void iTri::transformWorldCoords(const matrix &r, const triple &t) {
+void iTri::transformWorldCoords(const matrix3 &r, const triple &t) {
   pt[0] = r * pt[0] + t;
   pt[1] = r * pt[1] + t;
   pt[2] = r * pt[2] + t;

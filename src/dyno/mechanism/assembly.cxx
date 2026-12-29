@@ -134,7 +134,7 @@ void assembly::connectChildren(part *p) {
 //
 /////////////////////////////////////////////////////////////////////////////
 void assembly::setBodyPoses(part *p) {
-  matrix rot(3, 3);
+  matrix3 rot;
   connector *c, *c2;
   connection *cn;
   part *p2;

@@ -207,7 +207,7 @@ linkForceContext::linkForceContext(const triple &_p1, const triple &_p2,
                                    const triple &_n2, const triple &_vDot,
                                    const triple &_omega,
                                    const triple &_omegaDot, double _m,
-                                   const matrix &I) {
+                                   const matrix3 &I) {
   p1 = _p1;
   p2 = _p2;
   pc = _pc;
@@ -297,7 +297,7 @@ double linkForceContext::findMaxForce(double d1, double d2, const triple &dir,
   return findParabolaMax(d1, d2, f1, f2, df1, df2, max);
 }
 
-static matrix P(3, 3);
+static matrix3 P;
 
 double linkForceContext::findMaxShearForce(double d1, double d2, triple &max) {
   triple fv1, dfv1, fv2, dfv2;
