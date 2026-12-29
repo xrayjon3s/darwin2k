@@ -61,6 +61,9 @@ pmObject::pmObject(void) {
   filters = new ptrList;
   embryos = new ptrList;
   mutOps = new ptrList;
+  xover = NULL;
+  paramXover = NULL;
+  cpXover = NULL;
   obstacles = new ptrList;
   evalQ = evalQTail = NULL;
   pendingQ = pendingQTail = NULL;

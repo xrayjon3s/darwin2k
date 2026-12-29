@@ -13,7 +13,8 @@ CPPFLAGS environment variables used by the configure script.
 General
 -------
 Q1. My problem isn't covered in this document!  What do I do?
-A1. Tell us about it.  Send email to darwin2k-users@lists.sourceforge.net,
+A1. Tell us about it.  Open an issue at
+   https://github.com/xrayjon3s/darwin2k/issues,
    including as many of the following files as you're able to locate: (they'll
    be either in the top-level source directory or the top-level build
    directory) 
@@ -50,8 +51,8 @@ A2. You can set the LDFLAGS, CFLAGS, CXXFLAGS, and CPPFLAGS environment
 
 Q3a. I tried that, and it didn't work!
 
-A3. Oops.  We must've messed up the configure script.  Please mail the
-following to darwin2k-users@lists.sourceforge.net (see Q1 above)
+A3. Oops.  We must've messed up the configure script.  Please post the
+following at https://github.com/xrayjon3s/darwin2k/issues (see Q1 above)
 
 
 
@@ -78,7 +79,8 @@ variables; see the example scripts in the cfg-scripts/ for information on how
 to do this.
 
 If you've done all of the above and still have problems,
-please email the following to darwin2k-users@lists.sourceforge.net:
+please post the following at
+https://github.com/xrayjon3s/darwin2k/issues:
 
   - the output of the 'configure' command
   - your config.log file
