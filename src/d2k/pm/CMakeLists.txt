@@ -1,9 +1,3 @@
-# The population manager's display is part of the program, so for now all of
-# these need XForms.
-if(NOT D2K_WITH_XFORMS)
-  return()
-endif()
-
 bison_target(DfGrammar df_grammar.yxx
   ${CMAKE_CURRENT_BINARY_DIR}/df_grammar.cxx
   COMPILE_FLAGS "-pdf"
@@ -13,40 +7,54 @@ flex_target(DfLexer df_lexer.lxx
   COMPILE_FLAGS "-Pdf")
 add_flex_bison_dependency(DfLexer DfGrammar)
 
-set(pm_core
-  cfgFilter.cxx
-  df.cxx
-  genOps.cxx
-  pdb.cxx
-  pmViewer.cxx
-  pmdisplay.cxx
-  pminit.cxx
-  pmmain.cxx
-  pmutil.cxx
-  req.cxx
-  ${BISON_DfGrammar_OUTPUTS}
-  ${FLEX_DfLexer_OUTPUTS})
+d2k_add_library(pmCore
+  SOURCES
+    cfgFilter.cxx
+    df.cxx
+    genOps.cxx
+    pdb.cxx
+    pmControls.cxx
+    pmGui.cxx
+    pminit.cxx
+    pmmain.cxx
+    pmutil.cxx
+    req.cxx
+    ${BISON_DfGrammar_OUTPUTS}
+    ${FLEX_DfLexer_OUTPUTS}
+  HEADERS
+    cfgFilter.h
+    df.h
+    genOps.h
+    messages.h
+    pdb.h
+    pm.h
+    pmControls.h
+    pmGui.h
+    req.h
+  DEPENDS d2k_all)
+target_include_directories(pmCore PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ../eval)
 
-function(d2k_add_pm_program name)
+# d2k_add_pm_programs(<name> <source>... [DEPENDS <target>...])
+#
+# Builds <name>, which has no display, and <name>GL if there is XForms.
+function(d2k_add_pm_programs name)
+  cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "DEPENDS")
   d2k_add_program(${name}
-    SOURCES ${ARGN}
-    DEPENDS d2k_all XForms::XForms)
-  target_include_directories(${name} PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}
-    ${CMAKE_CURRENT_BINARY_DIR}
-    ../eval
-    ../disp)
+    SOURCES ${ARG_UNPARSED_ARGUMENTS} pmNoGui.cxx
+    DEPENDS pmCore ${ARG_DEPENDS})
+  if(D2K_WITH_XFORMS)
+    d2k_add_program(${name}GL
+      SOURCES ${ARG_UNPARSED_ARGUMENTS} pmdisplay.cxx pmViewer.cxx
+      DEPENDS pmCore XForms::XForms ${ARG_DEPENDS})
+  endif()
 endfunction()
 
-d2k_add_pm_program(pmStandalone ${pm_core} pmeval.cxx)
+d2k_add_pm_programs(pmStandalone pmeval.cxx)
 if(D2K_WITH_RTC)
-  d2k_add_pm_program(pm ${pm_core} pmcomm.cxx)
-  d2k_add_pm_program(pmCmd pmCmd.cxx)
-  d2k_add_pm_program(handOfGod handOfGod.cxx)
-  foreach(program IN ITEMS pm pmCmd handOfGod)
-    target_link_libraries(${program} PRIVATE RTC::RTC)
-  endforeach()
+  d2k_add_pm_programs(pm pmcomm.cxx DEPENDS RTC::RTC)
+  d2k_add_program(pmCmd SOURCES pmCmd.cxx DEPENDS pmCore RTC::RTC)
+  d2k_add_program(handOfGod SOURCES handOfGod.cxx DEPENDS pmCore RTC::RTC)
 endif()
-
-install(FILES cfgFilter.h df.h genOps.h messages.h pdb.h pm.h pmViewer.h req.h
-  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/darwin2k)
+if(D2K_WITH_XFORMS)
+  install(FILES pmViewer.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/darwin2k)
+endif()
