@@ -74,6 +74,32 @@ You might also consider downloading the Darwin2K documentation:
   http://www.darwin2k.sourceforge.net/thesis.pdf - my thesis, explaining
     Darwin2K's internals, capabilities, and limitations
 
+Building with CMake
+-------------------
+The build needs CMake 3.27 or later, clang, flex, and bison:
+
+  cmake --preset default
+  cmake --build --preset default -j
+  ctest --preset default
+
+Programs end up in build/default/bin.  The 'debug' preset is not optimized, and
+the 'asan' preset adds the address and undefined-behavior sanitizers.
+
+By default only programs without graphics are built.  For the OpenGL displays
+and the population manager, install XForms (libforms-dev and libformsgl-dev
+on Debian and Ubuntu) and add -DD2K_WITH_XFORMS=ON to the first command.
+-DD2K_WITH_RTC=ON builds the distributed programs, but needs RTC and has not
+been tested yet.
+
+To run from the build directory, tell the programs where the plugins are:
+
+  export D2K_MODULE_DIR=/path/to/darwin2k/build/default/plugins
+
+scripts/clang-format.sh formats the sources (Google style).
+
+The autoconf files are still here for reference; the rest of this section and
+the INSTALL file describe that older build.
+
 Software requirements
 ---------------------
 Darwin2K has been tested under Irix6.2 and 6.4, several flavors of

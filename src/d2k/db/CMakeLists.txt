@@ -1,0 +1,14 @@
+d2k_add_library(d2ktypes
+  SOURCES
+    builtInSynTypes.cxx
+    simconfig.cxx
+  HEADERS
+    d2kTypes.h
+  DEPENDS
+    coll
+    ctrl
+    d2k
+    metric
+    modules
+    sensors
+    terrain)

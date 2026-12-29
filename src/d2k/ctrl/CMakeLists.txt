@@ -1,0 +1,27 @@
+d2k_add_library(ctrl
+  SOURCES
+    controller.cxx
+    ffController.cxx
+    interactivePath.cxx
+    jointController.cxx
+    path.cxx
+    pidController.cxx
+    reactionForce.cxx
+    roverController.cxx
+    roverController2.cxx
+    sri.cxx
+    sriController.cxx
+  HEADERS
+    controller.h
+    ffController.h
+    interactivePath.h
+    jointController.h
+    path.h
+    pidController.h
+    reactionForce.h
+    roverController.h
+    roverController2.h
+    sriController.h
+  DEPENDS
+    d2k
+    modules)

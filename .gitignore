@@ -32,8 +32,10 @@ config.guess
 config.h.in
 config.sub
 configure
-d2kconfig.h.in
+/d2kconfig.h.in
 diff.sh
 ltconfig
 ltmain.sh
 stamp-h.in
+/build/
+CMakeUserPresets.json
