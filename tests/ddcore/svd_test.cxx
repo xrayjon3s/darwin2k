@@ -154,12 +154,40 @@ TEST_F(SvdTest, LudSkipsUnusedDimensions) {
 }
 
 TEST_F(SvdTest, LudFallsBackToSvdForSingularMatrix) {
-  // a row of zeros is what the decomposition recognizes as singular
   const matrix a = MakeMatrix(2, 2, {1, 1, 0, 0});
   vector result(2);
   EXPECT_FALSE(doLUD(a, result, MakeVector({4, 0}), NULL, 0));
   EXPECT_TRUE(doLUD(a, result, MakeVector({4, 0})));
   ExpectNear(result, MakeVector({2, 2}));
+}
+
+TEST_F(SvdTest, LudRecognizesSingularMatrixInSpiteOfRounding) {
+  const matrix a = MakeMatrix(3, 3, {.1, .2, .3, .4, .5, .6, .7, .8, .9});
+  vector result(3);
+  EXPECT_FALSE(doLUD(a, result, MakeVector({1, 1, 1}), NULL, 0));
+  EXPECT_TRUE(doLUD(a, result, MakeVector({1, 1, 1})));
+  ExpectNear(result, MakeVector({-5, 0, 5}), 1e-10);
+
+  // nothing but rounding errors
+  const matrix noise = MakeMatrix(2, 2, {2e-33, 1e-33, 1e-33, 2e-33});
+  result.resize(2);
+  EXPECT_FALSE(doLUD(noise, result, MakeVector({1, 1}), NULL, 0));
+  EXPECT_TRUE(doLUD(noise, result, MakeVector({1, 1})));
+  ExpectNear(result, MakeVector({0, 0}));
+}
+
+TEST_F(SvdTest, LudAcceptsSmallPivots) {
+  const matrix a = MakeMatrix(2, 2, {1e6, 0, 0, 1e-6});
+  vector result(2);
+  EXPECT_TRUE(doLUD(a, result, MakeVector({1, 1}), NULL, 0));
+  ExpectNear(result, MakeVector({1e-6, 1e6}));
+}
+
+TEST_F(SvdTest, LudAcceptsOnlyUnusedDimensions) {
+  const int unused[] = {1, 1};
+  vector result(2);
+  EXPECT_TRUE(doLUD(matrix(2, 2), result, vector(2), unused));
+  ExpectNear(result, MakeVector({0, 0}));
 }
 
 TEST_F(SvdTest, LudAcceptsEmptySystem) {

@@ -1,6 +1,10 @@
 #define D2K_INTERNAL
 #include <systemIncs.h>
 
+#include <float.h>
+
+#include <algorithm>
+
 #include <mathClasses.h>
 #include <svd.h>
 #include <synObject.h>
@@ -169,6 +173,19 @@ void freeLUDList(void) {
   ludFreeList = NULL;
 }
 
+// Whether the matrix is singular according to its LU decomposition. Its pivots
+// may then be the result of rounding only, instead of zero.
+static int isSingular(double **lu, int n) {
+  double smallest = fabs(lu[1][1]), largest = smallest;
+  for (int i = 2; i <= n; i++) {
+    smallest = std::min(smallest, fabs(lu[i][i]));
+    largest = std::max(largest, fabs(lu[i][i]));
+  }
+  // like the default cutoff of the singular values in doSVD
+  const double cutoff = 1e-12;
+  return !(smallest > cutoff && smallest > n * DBL_EPSILON * largest);
+}
+
 int doLUD(const matrix &A, vector &x, const vector &b, const int *unused,
           int trySVD) {
   int n = A.nrows();
@@ -179,6 +196,10 @@ int doLUD(const matrix &A, vector &x, const vector &b, const int *unused,
     int numUsed = n;
     for (int i = 0; i < n; i++) {
       if (unused[i]) numUsed--;
+    }
+    if (numUsed == 0) {
+      x = 0;
+      return 1;
     }
 
     st = makeLUDMatrices(numUsed);
@@ -197,7 +218,8 @@ int doLUD(const matrix &A, vector &x, const vector &b, const int *unused,
     printNrcVector(st->b, st->n);
   }
 
-  if (!ludcmp(st->A, st->n, st->idx, &st->d, st->vv)) {
+  if (!ludcmp(st->A, st->n, st->idx, &st->d, st->vv) ||
+      isSingular(st->A, st->n)) {
     if (ludVerboseLevel >= SO_WARNINGS) {
       logWarning("doLUD");
       logPrintf("matrix was not invertible.\n");

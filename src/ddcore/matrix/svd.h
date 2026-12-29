@@ -73,7 +73,8 @@ int pseudoInverse(const matrix &A, matrix &inv);
 int findNullspace(const matrix &A, matrix &NS, int *unusedRows = NULL,
                   int *unusedCols = NULL);
 
-/** Solves the system Ax = b using an LU decomposition
+/** Solves the system Ax = b using an LU decomposition. If A is singular up to
+ * rounding, uses doSVD() instead, or returns 0 if 'trySVD' is 0.
  */
 int doLUD(const matrix &A, vector &x, const vector &b, const int *unused = NULL,
           int trySVD = 1);
