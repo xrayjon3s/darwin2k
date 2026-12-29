@@ -70,4 +70,78 @@ TEST_F(SystemTest, SystemStateRoundTrip) {
   ExpectNear(other, end, 1e-9);
 }
 
+// Four bodies in a row, connected by ball joints.
+class ChainOfBodiesTest : public DynoTest {
+ protected:
+  void SetUp() override {
+    for (int i = 0; i < 4; i++) {
+      bodies[i] = AddBlock(triple(0.2, 0.2, 0.2), triple(i, 0, 0));
+    }
+    for (int i = 0; i < 3; i++) {
+      link *a = bodies[i]->root, *b = bodies[i + 1]->root;
+      const triple middle = 0.5 * (a->x + b->x);
+      joints[i] =
+          new ballJointConstraint(a, a->Tinv(middle), b, b->Tinv(middle));
+      ASSERT_TRUE(ds->addObject(joints[i]));
+    }
+  }
+
+  static mechanism *System(mechanism *m) { return m->parent ? m->parent : m; }
+
+  void ExpectConsistentSystems() {
+    int num_dofs = 0;
+    for (int i = 0; i < ds->parentMechs.n; i++) {
+      mechanism *parent = ds->getParent(i);
+      EXPECT_EQ(parent->parent, nullptr);
+      num_dofs += parent->numDOFs;
+      for (int j = 0; j < parent->numChildren(); j++) {
+        EXPECT_EQ(parent->getChild(j)->parent, parent);
+        num_dofs += parent->getChild(j)->numDOFs;
+      }
+    }
+    EXPECT_EQ(num_dofs, 6 * ds->mechs.n);
+  }
+
+  ScopedAlgorithm algorithm_{false, false};
+  mechanism *bodies[4];
+  ballJointConstraint *joints[3];
+};
+
+TEST_F(ChainOfBodiesTest, ConstraintsConnectSystems) {
+  for (mechanism *m : bodies) EXPECT_EQ(System(m), System(bodies[0]));
+  EXPECT_EQ(ds->parentMechs.n, 1);
+  ExpectConsistentSystems();
+}
+
+TEST_F(ChainOfBodiesTest, DeletedConstraintSplitsSystem) {
+  ASSERT_TRUE(ds->deleteObject(joints[1]));
+  EXPECT_EQ(ds->parentMechs.n, 2);
+  EXPECT_EQ(System(bodies[0]), System(bodies[1]));
+  EXPECT_EQ(System(bodies[2]), System(bodies[3]));
+  EXPECT_NE(System(bodies[0]), System(bodies[2]));
+  ExpectConsistentSystems();
+}
+
+TEST_F(ChainOfBodiesTest, RemovedMechanismLeavesOthersConnected) {
+  for (int removed : {3, 1}) {
+    mechanism *m = bodies[removed];
+    ASSERT_TRUE(ds->removeMechanism(m));
+    EXPECT_FALSE(ds->mechs.isPresent(m));
+    EXPECT_FALSE(ds->parentMechs.isPresent(m));
+    delete m;
+    ExpectConsistentSystems();
+  }
+  EXPECT_EQ(ds->mechs.n, 2);
+  EXPECT_EQ(ds->parentMechs.n, 2);
+}
+
+TEST_F(ChainOfBodiesTest, SystemsParentCanBeRemoved) {
+  mechanism *m = System(bodies[0]);
+  ASSERT_TRUE(ds->removeMechanism(m));
+  EXPECT_FALSE(ds->mechs.isPresent(m));
+  delete m;
+  EXPECT_EQ(ds->mechs.n, 3);
+  ExpectConsistentSystems();
+}
+
 }  // namespace

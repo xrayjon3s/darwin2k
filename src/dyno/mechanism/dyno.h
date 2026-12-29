@@ -2390,8 +2390,10 @@ class dynamicSystem {
   virtual int saveConstraintForces(void);
   virtual int checkViolations(void);
 
-  static int setMechParent(mechanism *m, mechanism *newParent,
-                           constraint *ignore);
+  /** sets the parent of all mechanisms that are connected to m by constraints
+   * other than 'ignore', directly or through others, and have no parent yet */
+  static void setSystemParent(mechanism *m, mechanism *parent,
+                              const constraint *ignore);
 
   void printDynamics(int printValue) const;
 };

@@ -44,6 +44,14 @@ dynamicSystem::~dynamicSystem(void) {
     delete getTimer(i);
   }
 
+  // Delete the constraints first, since they may refer to several mechs.
+  for (i = 0; i < mechs.n; i++) {
+    const ptrList constraints(*getMech(i)->myConstraints);
+    for (int j = 0; j < constraints.n; j++) {
+      deleteConstraint((constraint *)constraints.list[j]);
+    }
+  }
+
   // delete mechs last, since other things may still refer to them
   for (i = 0; i < mechs.n; i++) {
     delete getMech(i);
@@ -164,10 +172,6 @@ int dynamicSystem::addMechanism(mechanism *mech) {
 }
 
 int dynamicSystem::removeMechanism(mechanism *mech) {
-  int i, j;
-  int retval = 1;
-  ptrList newParents;
-
   numDOFs = stateSize = -1;
 
   if (mech->ds != this) {
@@ -177,201 +181,32 @@ int dynamicSystem::removeMechanism(mechanism *mech) {
     return 0;
   }
 
-#if DYNO_USE_CHECKS
-  if (mech->parent == mech) {
+  // Deleting a constraint also splits the system if nothing else connects its
+  // mechanisms, so that this one is alone afterwards.
+  const ptrList constraints(*mech->myConstraints);
+  for (int i = 0; i < constraints.n; i++) {
+    if (!deleteObject((constraint *)constraints.list[i])) return 0;
+  }
+  if (mech->parent || mech->numChildren() > 0) {
     logError("dynamicSystem::removeMechanism");
-    logPrintf("  mechanism's parent is itself\n");
+    logPrintf("  mechanism %p is still connected to others\n", mech);
     return 0;
   }
-#endif
 
-  if (!mech->parent) {
-    ////////////////////////////////////////
-    // no other parent mechanism to worry
-    // about
-    ////////////////////////////////////////
-
-    if (mech->numChildren() == 0) {
-      ////////////////////////////////////////
-      // easy case; don't have to worry about
-      // interactions with other mechanisms
-      ////////////////////////////////////////
-      if (!mech->deleteAllConstraints()) {
-        logError("dynamicSystem::removeMechanism");
-        logPrintf("  mechanism::deleteAllConstraints failed\n");
-        return 0;
-      }
-
-      if (parentMechs.removePtr(mech) == -1) {
-        logError("dynamicSystem::removeMechanism");
-        logPrintf("  mechanism %p was not found in list of parent mechs\n");
-        return 0;
-      }
-
-      if (mechs.removePtr(mech) == -1) {
-        logError("dynamicSystem::removeMechanism");
-        logPrintf("  mechanism %p was not found in list of mechs\n");
-        return 0;
-      }
-
-    } else {
-      ////////////////////////////////////////
-      // have to take care of re-parenting
-      // child mechanism
-      ////////////////////////////////////////
-
-      // first, delete relevant constraints from system
-      ptrList parentConstraints(*mech->myConstraints);
-
-      for (i = 0; i < parentConstraints.n; i++) {
-        constraint *c = (constraint *)(parentConstraints(i));
-        if (!mech->removeConstraintFromSystem(c)) {
-          logError("dynamicSystem::removeMechanism");
-          logPrintf("  mechanism::removeConstraintFromSystem() failed\n");
-          logPrintf("  for constraint %s (%p)\n", c->className(), c);
-          return 0;
-        }
-        // now we can delete the constraint, which will automatically
-        // remove it from each relevant mechanism's list of constraints
-
-        delete c;
-      }
-      parentConstraints.clear();
-
-      // get remaining active constraints
-      parentConstraints.merge(mech->uconstraints);
-      parentConstraints.merge(mech->bconstraints);
-
-      // clear parent for each of the children
-      for (i = 0; i < mech->numChildren(); i++) {
-        mech->getChild(i)->dynamicsDirty = -1;
-        mech->getChild(i)->parent = NULL;
-      }
-
-      int foundChange = 0;
-
-      do {
-        // figure out which mechanisms will be the new parents
-        for (i = 0; i < parentConstraints.n; i++) {
-          constraint *c = (constraint *)parentConstraints(i);
-
-          // look through all mechs affected by the constraint
-          // for the one with the lowest parent mech
-          mechanism *newParent = c->mech;
-          while (newParent->parent) newParent = newParent->parent;
-
-          if (c->otherMechs) {
-            for (j = 0; j < c->otherMechs->n; j++) {
-              mechanism *candidate = (mechanism *)(c->otherMechs->list[j]);
-              if (candidate->parent) {
-                if (candidate->parent < newParent) {
-                  newParent = candidate->parent;
-                  while (newParent->parent) newParent = newParent->parent;
-                }
-              } else {
-                if (candidate < newParent) {
-                  newParent = candidate;
-                }
-              }
-            }
-          }
-
-          newParent->dynamicsDirty = -1;
-
-          // now we've found the lowest mechanism currently linked
-          // by constraints to any involved with this constraint.
-          // next, set the parent for all of the current mechanism
-          // to the new parent we've found
-
-          if (c->mech != newParent) {
-            foundChange = 1;
-#if DYNO_USE_CHECKS
-            if (c->mech == newParent) {
-              logError("dynamicSystem::removeMechanism");
-              logPrintf("setting %p->parent to %p\n", c, newParent);
-              return 0;
-            }
-#endif
-            c->mech->parent = newParent;
-          }
-          for (j = 0; j < c->otherMechs->n; j++) {
-            mechanism *candidate = (mechanism *)(c->otherMechs->list[j]);
-            if (candidate != newParent) {
-              candidate->parent = newParent;
-              foundChange = 1;
-            }
-          }
-        }
-      } while (foundChange);
-
-      // at this point, all of the parent pointers are correctly set.
-      // any of the mechanisms w/ parent == NULL become parents themselves
-
-      for (i = 0; i < mech->numChildren(); i++) {
-        mechanism *m = mech->getChild(i);
-        if (m->parent == NULL) {
-          // this one is a new parent
-          parentMechs.addPtr(m);
-          m->dynamicsDirty = -1;
-        } else {
-          // this one is a child; add it to its parent's list
-          m->parent->addChild(m);
-        }
-      }
-      mech->clearChildren();
-
-      // finally, add all the constraints to the new systems
-      for (i = 0; i < parentConstraints.n; i++) {
-        constraint *c = (constraint *)parentConstraints(i);
-        if (c->mech->parent) {
-          if (!c->mech->parent->addConstraintToSystem(c, 1)) {
-            logError("dynamicSystem::removeMechanism");
-            logPrintf("  error re-adding constraint to system\n");
-            retval = 0;
-          }
-        } else {
-          // the constraint should be added to c->mech's system
-          if (!c->mech->addConstraintToSystem(c, 1)) {
-            logError("dynamicSystem::removeMechanism");
-            logPrintf("  error re-adding constraint to system\n");
-            retval = 0;
-          }
-        }
-      }
-    }
-
-    // we're done; we've removed the constraints from the parent mechanism,
-    // removed the children from the parent, reparented them, and re-added
-    // the constraints.
-
-  } else {
-    ////////////////////////////////////////
-    // the mechanism is a child mechanism;
-    // remove it from parent
-    ////////////////////////////////////////
-
-    ptrList deadConstraints(*mech->myConstraints);
-
-    for (i = 0; i < deadConstraints.n; i++) {
-      constraint *c = (constraint *)(deadConstraints.list[i]);
-
-      if (!mech->parent->removeConstraintFromSystem(c)) {
-        logError("dynamicSystem::removeMechanism");
-        logPrintf("  mechanism::removeConstraintFromSystem() failed\n");
-        logPrintf("  for constraint %s (%p)\n", c->className(), c);
-        retval = 0;
-      }
-      delete c;
-    }
-
-    mech->parent->removeChild(mech);
+  if (parentMechs.removePtr(mech) == -1) {
+    logError("dynamicSystem::removeMechanism");
+    logPrintf("  mechanism %p was not found in list of parent mechs\n", mech);
+    return 0;
+  }
+  if (mechs.removePtr(mech) == -1) {
+    logError("dynamicSystem::removeMechanism");
+    logPrintf("  mechanism %p was not found in list of mechs\n", mech);
+    return 0;
   }
 
   mech->ds = NULL;
 
-  retval &= countDOFs();
-
-  return retval;
+  return countDOFs();
 }
 
 int dynamicSystem::addConstraintInternal(constraint *c) {
@@ -533,67 +368,21 @@ int dynamicSystem::deleteConstraint(constraint *c) {
   return retval;
 }
 
-int dynamicSystem::setMechParent(mechanism *m, mechanism *newParent,
-                                 constraint *ignore) {
-  int i, j;
-
-#if DYNO_USE_CHECKS
-  if (m->parent && m->parent == newParent) {
-    logError("setMechParent");
-    logPrintf("re-visiting mechanism %p (parent = %p)\n", m, m->parent);
-    return 0;
-  }
-#endif
-
-  m->parent = newParent;
-  if (!newParent) newParent = m;
-
-  // recurse on all mechanisms connected to this one through a constraint,
-  // except for those connected by 'ignore'
-
-  for (i = 0; i < m->myConstraints->n; i++) {
+void dynamicSystem::setSystemParent(mechanism *m, mechanism *parent,
+                                    const constraint *ignore) {
+  auto visit = [&](mechanism *other) {
+    if (other == parent || other->parent) return;
+    other->parent = parent;
+    setSystemParent(other, parent, ignore);
+  };
+  for (int i = 0; i < m->myConstraints->n; i++) {
     constraint *c = (constraint *)(m->myConstraints->list[i]);
     if (c == ignore || !c->otherMechs) continue;
-
-    if (c->mech->parent == NULL && c->mech != m) {
-      if (!setMechParent(c->mech, newParent, ignore)) {
-        logError("setMechParent");
-        logPrintf("  failed [1]\n");
-        return 0;
-      }
-    }
-#if DYNO_USE_CHECKS
-    if (c->mech->parent != newParent) {
-      logError("setMechParent");
-      logPrintf("  found mechanism with parent = %p; should be NULL or %p\n",
-                c->mech->parent, newParent);
-      return 0;
-    }
-#endif
-
-    if (c->otherMechs) {
-      for (j = 0; j < c->otherMechs->n; j++) {
-        mechanism *other = (mechanism *)(c->otherMechs->list[i]);
-        if (other->parent == NULL && other != m) {
-          if (!setMechParent(other, newParent, ignore)) {
-            logError("setMechParent");
-            logPrintf("  failed [2]\n");
-            return 0;
-          }
-        }
-#if DYNO_USE_CHECKS
-        if (c->mech->parent && c->mech->parent != newParent) {
-          logError("setMechParent");
-          logPrintf("  found mech with parent = %p; should be NULL or %p\n",
-                    c->mech->parent, newParent);
-          return 0;
-        }
-#endif
-      }
+    visit(c->mech);
+    for (int j = 0; j < c->otherMechs->n; j++) {
+      visit((mechanism *)(c->otherMechs->list[j]));
     }
   }
-
-  return 1;
 }
 
 int dynamicSystem::removeConstraintInternal(constraint *c) {
@@ -620,11 +409,7 @@ int dynamicSystem::removeConstraintInternal(constraint *c) {
 
   // next, set the parents of all mechs currently constrained to the old
   // parent to 1, ignoring connections through c
-  if (!setMechParent(m, NULL, c)) {
-    logError("dynamicSystem::removeConstraint");
-    logPrintf("  setMechParent failed\n");
-    return 0;
-  }
+  setSystemParent(m, m, c);
 
   // now, all mechanisms have their parent set correctly
 
@@ -632,12 +417,8 @@ int dynamicSystem::removeConstraintInternal(constraint *c) {
     if (m->getChild(i)->parent == NULL) {
       // this one wasn't connected
       parentMechs.addPtr(m->getChild(i));
-
-      if (!setMechParent(m->getChild(i), NULL, c)) {
-        logError("dynamicSystem::removeConstraint");
-        logPrintf("  setMechParent failed for parent = %p\n", m->getChild(i));
-        return 0;
-      }
+      m->getChild(i)->dynamicsDirty = -1;
+      setSystemParent(m->getChild(i), m->getChild(i), c);
     }
   }
 
