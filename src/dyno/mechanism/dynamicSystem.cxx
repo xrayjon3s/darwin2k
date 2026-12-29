@@ -523,7 +523,7 @@ int dynamicSystem::countDOFs(void) {
   stateSize = 0;
 
   for (i = 0; i < isize(parentMechs); i++) {
-    mechanism *m = getMech(i);
+    mechanism *m = getParent(i);
 #if DYNO_USE_CHECKS
     if (m->parent) {
       logError("dynamicSystem::countDOFs");
