@@ -29,6 +29,8 @@ add_library(imgui STATIC
 target_include_directories(imgui SYSTEM PUBLIC
   ${imgui_SOURCE_DIR}
   ${imgui_SOURCE_DIR}/backends)
+# Keeps GLFW from including the OpenGL header of the system, which isn't used.
+target_compile_definitions(imgui PRIVATE GLFW_INCLUDE_NONE)
 target_link_libraries(imgui PUBLIC glfw ${CMAKE_DL_LIBS})
 
 # GLFW comes with the glad loader for OpenGL, as a single header.
