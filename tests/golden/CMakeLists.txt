@@ -38,6 +38,24 @@ d2k_add_golden_demo(ramp 1e-6 ramp.p ramp-Rover.l)
 d2k_add_golden_demo(rockerBogie 1e-6 rocker.p rockerBogie2.l)
 d2k_add_golden_demo(rover 1e-6 rover.p rocker2.l)
 
+# The motion of rovers on terrain is chaotic: differences in rounding, which any
+# change of the math or the compiler flags can cause, grow above the tolerance
+# after about a second. The states before then show whether results are the same
+# otherwise. If only the cases above fail, update them.
+function(d2k_add_golden_demo_start name time params)
+  d2k_add_golden_test(demo-${name}-start TOLERANCE 1e-6
+    DIRECTORY ${demo_dir}
+    COMMAND $<TARGET_FILE:golden_sim> -t ${time} headless-${params} @OUTPUT@
+      ${ARGN})
+endfunction()
+d2k_add_golden_demo_start(dual 0.15 rocker-dual.p rocker.l rockerBogie2.l)
+d2k_add_golden_demo_start(hex 0.8 terrain.p hex4.l)
+d2k_add_golden_demo_start(moonPatrol 0.8 moonPatrol.p moonPatrol.l)
+d2k_add_golden_demo_start(moonPatrol8 0.8 moonPatrol.p moonPatrol8.l)
+d2k_add_golden_demo_start(ramp 0.4 ramp.p ramp-Rover.l)
+d2k_add_golden_demo_start(rockerBogie 0.2 rocker.p rockerBogie2.l)
+d2k_add_golden_demo_start(rover 0.8 rover.p rocker2.l)
+
 # The cases are parameter files for mtest.
 file(GLOB cases CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/mtest/*.p)
 foreach(case IN LISTS cases)

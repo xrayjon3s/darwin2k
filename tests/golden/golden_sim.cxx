@@ -28,8 +28,15 @@ static const double maxTime = 8;
 static const int numSnapshots = 8;
 
 int main(int argc, char *argv[]) {
+  double timeLimit = maxTime;
+  if (argc > 2 && !strcmp(argv[1], "-t")) {
+    timeLimit = atof(argv[2]);
+    argv += 2;
+    argc -= 2;
+  }
   if (argc < 4) {
-    fprintf(stderr, "usage: %s <p-file> <output> <cfg>...\n", argv[0]);
+    fprintf(stderr,
+            "usage: golden_sim [-t <time>] <p-file> <output> <cfg>...\n");
     return 2;
   }
 
@@ -56,10 +63,11 @@ int main(int argc, char *argv[]) {
   FILE *out = fopen(argv[2], "w");
   if (!out) return 1;
   daWriteState(sim->ds, out);
-  const double endTime = std::min(sim->simTimeout, maxTime);
+  const double endTime = std::min(sim->simTimeout, timeLimit);
   for (int i = 1; i <= numSnapshots; i++) {
     const double until = i * endTime / numSnapshots;
-    while (sim->ds->currentTime() < until) sim->ds->stepForward(sim->dt);
+    // the tolerance keeps rounding from adding a step
+    while (sim->ds->currentTime() < until - 1e-6) sim->ds->stepForward(sim->dt);
     daWriteState(sim->ds, out);
   }
   fclose(out);
