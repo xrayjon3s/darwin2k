@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-// Checks the examples in doc/json-input.md.
+// Checks the examples in docs/json-input.md.
 
 namespace {
 
@@ -22,7 +22,7 @@ using ::testing::ElementsAre;
 
 /// The ```json block that starts with the comment "// <name>".
 Value example(const std::string &name) {
-  std::ifstream file(D2K_SOURCE_DIR "/doc/json-input.md");
+  std::ifstream file(D2K_SOURCE_DIR "/docs/json-input.md");
   std::stringstream buffer;
   buffer << file.rdbuf();
   const std::string doc = buffer.str();
