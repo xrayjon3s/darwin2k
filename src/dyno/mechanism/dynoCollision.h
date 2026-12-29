@@ -95,7 +95,7 @@ class cdObject : public synObject {
   std::unique_ptr<std::vector<cdObject *>> ignoreList;
 
   /// a list of iTris used for computing polyhedron intersections
-  std::unique_ptr<std::vector<iTri *>> iTris;
+  std::unique_ptr<std::vector<std::unique_ptr<iTri>>> iTris;
 
   /** indicates whether the object should be checked for collisions.
    * This can be changed on-the-fly by user application code. */
@@ -305,11 +305,11 @@ class dynoCollisionDetector : public synObject {
 
   /** the list of pairs of objects for which contacts should be computed
    * by computeIntersections() */
-  std::unique_ptr<std::vector<cdPair *>> contactPairs;
+  std::unique_ptr<std::vector<std::unique_ptr<cdPair>>> contactPairs;
 
   /** the list of pairs of objects that should be checked for collisions
    * by checkCollisions() */
-  std::unique_ptr<std::vector<cdPair *>> checkPairs;
+  std::unique_ptr<std::vector<std::unique_ptr<cdPair>>> checkPairs;
 
   MAKE_COVER_FUNCTIONS(dynoCollisionDetector);
   DECLARE_PARENT_CLASS(synObject);
@@ -385,8 +385,8 @@ class dynoCollisionDetector : public synObject {
   int addObject(cdObject *o);
   int addObjects(std::vector<cdObject *> *p);
 
-  inline cdPair *getContactPair(int i) { return (*contactPairs)[i]; }
-  inline cdPair *getCheckPair(int i) { return (*checkPairs)[i]; }
+  inline cdPair *getContactPair(int i) { return (*contactPairs)[i].get(); }
+  inline cdPair *getCheckPair(int i) { return (*checkPairs)[i].get(); }
 };
 
 typedef int(userContactCB)(void *userData, cdObjectIntersection *cdoi);

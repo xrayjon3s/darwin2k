@@ -271,7 +271,7 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
       p->l->Q = quaternion(0);
       p->l->r = p->l->Q;
       p->l->parts.push_back(p);
-      mech->links.push_back(p->l);
+      mech->links.emplace_back(p->l);
       p->l->idx = isize(mech->links) - 1;
       p->l->mech = mech;
     }

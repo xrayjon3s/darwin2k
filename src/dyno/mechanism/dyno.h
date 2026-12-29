@@ -516,13 +516,13 @@ class part {
   std::vector<connector *> connectors;
 
   /// list of polyhedra used for computing inertial properties
-  std::unique_ptr<std::vector<mpoly *>> mpolyList;
+  std::unique_ptr<std::vector<std::unique_ptr<mpoly>>> mpolyList;
 
   /// list of polyhedra that bound the part; used for checking collisions
-  std::unique_ptr<std::vector<mpoly *>> bpolyList;
+  std::unique_ptr<std::vector<std::unique_ptr<mpoly>>> bpolyList;
 
   /// list of polyhedra used for display purposes
-  std::unique_ptr<std::vector<mpoly *>> dpolyList;
+  std::unique_ptr<std::vector<std::unique_ptr<mpoly>>> dpolyList;
 
   /// assembly to which the part belongs
   assembly *as;
@@ -568,7 +568,7 @@ class part {
 
   /// adds an mpoly
   inline void addMPoly(mpoly *mp) {
-    mpolyList->push_back(mp);
+    mpolyList->emplace_back(mp);
     mp->p = this;
   }
 
@@ -584,14 +584,16 @@ class part {
 
   /// adds a single display mpoly
   inline void addDPoly(mpoly *mp) {
-    if (!dpolyList) dpolyList = std::make_unique<std::vector<mpoly *>>();
-    dpolyList->push_back(mp);
+    if (!dpolyList)
+      dpolyList = std::make_unique<std::vector<std::unique_ptr<mpoly>>>();
+    dpolyList->emplace_back(mp);
     mp->p = this;
   }
 
   /// explicitly allocates bpolyList
   inline void useDPolyList(void) {
-    if (!dpolyList) dpolyList = std::make_unique<std::vector<mpoly *>>();
+    if (!dpolyList)
+      dpolyList = std::make_unique<std::vector<std::unique_ptr<mpoly>>>();
   }
 
   /// adds display mpolys from a ptrlist
@@ -606,13 +608,15 @@ class part {
 
   /// explicitly allocates bpolyList
   inline void useBPolyList(void) {
-    if (!bpolyList) bpolyList = std::make_unique<std::vector<mpoly *>>();
+    if (!bpolyList)
+      bpolyList = std::make_unique<std::vector<std::unique_ptr<mpoly>>>();
   }
 
   /// adds a single bounding poly
   inline void addBPoly(mpoly *mp) {
-    if (!bpolyList) bpolyList = std::make_unique<std::vector<mpoly *>>();
-    bpolyList->push_back(mp);
+    if (!bpolyList)
+      bpolyList = std::make_unique<std::vector<std::unique_ptr<mpoly>>>();
+    bpolyList->emplace_back(mp);
     mp->p = this;
   }
 
@@ -649,13 +653,13 @@ class part {
   inline part *getChild(int i) { return children[i]; }
 
   /// gets the ith mpoly
-  inline mpoly *getMPoly(int i) { return (*mpolyList)[i]; }
+  inline mpoly *getMPoly(int i) { return (*mpolyList)[i].get(); }
 
   /// gets the ith bpoly.  note: bpolyList may be NULL; check first
-  inline mpoly *getBPoly(int i) { return (*bpolyList)[i]; }
+  inline mpoly *getBPoly(int i) { return (*bpolyList)[i].get(); }
 
   /// gets the ith dpoly.   note: dpolys may be NULL; check first
-  inline mpoly *getDPoly(int i) { return (*dpolyList)[i]; }
+  inline mpoly *getDPoly(int i) { return (*dpolyList)[i].get(); }
 
   //@}
 
@@ -1213,10 +1217,10 @@ class link : public synObject {
   std::unique_ptr<std::vector<mpoly *>> dpolyList;
 
   /// a list of ownerSegments for the link
-  std::vector<ownerSegment *> msegs;
+  std::vector<std::unique_ptr<ownerSegment>> msegs;
 
   /// linkForceRecords
-  std::vector<linkForceRecord *> frecs;
+  std::vector<std::unique_ptr<linkForceRecord>> frecs;
   //@}
 
   //########################################
@@ -1432,9 +1436,9 @@ class link : public synObject {
   inline mpoly *getDPoly(int i) { return (*dpolyList)[i]; }
 
   /// returns the i'th owner segment
-  inline ownerSegment *getOwnerSegment(int i) { return msegs[i]; }
+  inline ownerSegment *getOwnerSegment(int i) { return msegs[i].get(); }
 
-  inline linkForceRecord *getForceRecord(int i) { return frecs[i]; }
+  inline linkForceRecord *getForceRecord(int i) { return frecs[i].get(); }
 
   inline constraint *getConstraint(int i) { return constraints[i]; }
 
@@ -1505,7 +1509,7 @@ class mechanism {
   friend class joint;
 
  protected:
-  std::vector<link *> links;
+  std::vector<std::unique_ptr<link>> links;
   std::vector<joint *> joints;
   std::vector<mechanism *> children;
   std::vector<constraint *> bconstraints;
@@ -1843,7 +1847,7 @@ class mechanism {
   //##############################
   //@{
   /// returns the i'th link
-  inline link *getLink(int i) { return links[i]; }
+  inline link *getLink(int i) { return links[i].get(); }
 
   /// returns the i'th joint
   inline joint *getJoint(int i) { return joints[i]; }
@@ -1857,7 +1861,7 @@ class mechanism {
   /// returns the number of locked DOFs in the system
   inline int numSystemLocked(void) const { return _numSystemLocked; }
 
-  inline const link *getLink(int i) const { return links[i]; }
+  inline const link *getLink(int i) const { return links[i].get(); }
   inline const joint *getJoint(int i) const { return joints[i]; }
   inline const mechanism *getChild(int i) const { return children[i]; }
 

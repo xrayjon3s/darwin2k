@@ -199,9 +199,7 @@ mechanism::~mechanism(void) {
 
   // note: joints are connectors, and are thus deleted by the parts
   // they're connected to
-  for (i = 0; i < isize(links); i++) {
-    delete getLink(i);
-  }
+  links.clear();
 
   if (cs) delete cs;
   if (as) delete as;
@@ -655,7 +653,8 @@ int mechanism::setRoot(link *m) {
 // bool linkCmp(const link *l1, const link *l2)
 //
 /////////////////////////////////////////////////////////////////////////////
-static bool linkCmp(const link *l1, const link *l2) {
+static bool linkCmp(const std::unique_ptr<link> &l1,
+                    const std::unique_ptr<link> &l2) {
   return l1->idx < l2->idx;
 }
 

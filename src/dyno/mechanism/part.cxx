@@ -57,7 +57,7 @@ part::part(void) {
   com = 0;
   mass = 0;
 
-  mpolyList = std::make_unique<std::vector<mpoly *>>();
+  mpolyList = std::make_unique<std::vector<std::unique_ptr<mpoly>>>();
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -78,24 +78,6 @@ part::~part(void) {
 
   for (i = 0; i < isize(children); i++) {
     getChild(i)->parent = NULL;
-  }
-
-  if (mpolyList) {
-    for (i = 0; i < isize(*mpolyList); i++) {
-      delete getMPoly(i);
-    }
-  }
-
-  if (bpolyList) {
-    for (i = 0; i < isize(*bpolyList); i++) {
-      delete getBPoly(i);
-    }
-  }
-
-  if (dpolyList) {
-    for (i = 0; i < isize(*dpolyList); i++) {
-      delete getDPoly(i);
-    }
   }
 
   if (parent) removeValue(parent->children, this);

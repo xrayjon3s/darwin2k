@@ -87,13 +87,7 @@ void cdObject::cleanup(void) {
   deleteITris();
 }
 
-void cdObject::deleteITris(void) {
-  if (!iTris) return;
-  for (int i = 0; i < isize(*iTris); i++) {
-    delete (*iTris)[i];
-  }
-  iTris.reset();
-}
+void cdObject::deleteITris(void) { iTris.reset(); }
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -104,7 +98,8 @@ void cdObject::deleteITris(void) {
 //
 //////////////////////////////////////////////////////////////////////
 void growRapidModelFromPoly(RAPID_model *m, polyhedronFace *poly,
-                            std::vector<iTri *> *iTris, cdObject *o) {
+                            std::vector<std::unique_ptr<iTri>> *iTris,
+                            cdObject *o) {
   int i1, i2, i3;
 
   if (poly->npts < 3) return;
@@ -130,7 +125,7 @@ void growRapidModelFromPoly(RAPID_model *m, polyhedronFace *poly,
       iTri *it = new iTri(*t1, *t2, *t3);
       it->id = isize(*iTris);
       it->cdo = o;
-      iTris->push_back(it);
+      iTris->emplace_back(it);
     } else {
       m->AddTri(t1->data(), t2->data(), t3->data(), currentTriId++);
     }
@@ -153,7 +148,7 @@ void growRapidModelFromPoly(RAPID_model *m, polyhedronFace *poly,
       m->AddTri(t1->data(), t2->data(), t3->data(), isize(*iTris));
       iTri *it = new iTri(*t1, *t2, *t3);
       it->id = isize(*iTris);
-      iTris->push_back(it);
+      iTris->emplace_back(it);
     } else {
       m->AddTri(t1->data(), t2->data(), t3->data(), currentTriId++);
     }
@@ -170,7 +165,8 @@ void growRapidModelFromPoly(RAPID_model *m, polyhedronFace *poly,
 //  processMPolyGeometry()
 //
 //////////////////////////////////////////////////////////////////////
-void processMPolyGeometry(RAPID_model *m, mpoly *mp, std::vector<iTri *> *iTris,
+void processMPolyGeometry(RAPID_model *m, mpoly *mp,
+                          std::vector<std::unique_ptr<iTri>> *iTris,
                           cdObject *o) {
   if (!mp->processed) mp->process();
   for (int j = 0; j < mp->nfaces; j++) {
@@ -203,7 +199,7 @@ void cdObject::getPose(matrix3 &r, triple &t) {
 void cdObject::processLinkGeometry(link *l, std::vector<part *> *whichParts,
                                    int createITris) {
   std::vector<mpoly *> *p;
-  int i, j;
+  int i;
   int useLowDetail;
 
   if (l->bpolyList) {
@@ -217,7 +213,7 @@ void cdObject::processLinkGeometry(link *l, std::vector<part *> *whichParts,
 
   if (iTris) deleteITris();
   if (createITris) {
-    if (!iTris) iTris = std::make_unique<std::vector<iTri *>>();
+    if (!iTris) iTris = std::make_unique<std::vector<std::unique_ptr<iTri>>>();
   }
 
   if (whichParts) {
@@ -225,17 +221,12 @@ void cdObject::processLinkGeometry(link *l, std::vector<part *> *whichParts,
     for (i = 0; i < isize(*whichParts); i++) {
       part *pt = (*whichParts)[i];
       if (pt->l != l) continue;  // ignore parts from other links
-      p = NULL;
 
-      if (useLowDetail)
-        p = pt->bpolyList.get();
-      else
-        p = pt->mpolyList.get();
-      if (!p) continue;
+      const auto &polys = useLowDetail ? pt->bpolyList : pt->mpolyList;
+      if (!polys) continue;
 
-      for (j = 0; j < isize(*p); j++) {
-        mpoly *mp = (*p)[j];
-        processMPolyGeometry(m, mp, iTris.get(), this);
+      for (const auto &mp : *polys) {
+        processMPolyGeometry(m, mp.get(), iTris.get(), this);
       }
     }
   } else {
@@ -263,7 +254,7 @@ void cdPolyhedronObstacle::setObstacle(std::unique_ptr<mpoly> mp,
   p = std::move(mp);
   if (iTris) deleteITris();
   if (createITris) {
-    if (!iTris) iTris = std::make_unique<std::vector<iTri *>>();
+    if (!iTris) iTris = std::make_unique<std::vector<std::unique_ptr<iTri>>>();
   }
 
   m->BeginModel();
@@ -520,8 +511,10 @@ int dynoCollisionDetector::createPairs(void) {
   if (checkPairs || contactPairs) {
     updating = 1;
   } else {
-    if (!checkPairs) checkPairs = std::make_unique<std::vector<cdPair *>>();
-    if (!contactPairs) contactPairs = std::make_unique<std::vector<cdPair *>>();
+    if (!checkPairs)
+      checkPairs = std::make_unique<std::vector<std::unique_ptr<cdPair>>>();
+    if (!contactPairs)
+      contactPairs = std::make_unique<std::vector<std::unique_ptr<cdPair>>>();
   }
 
   for (i = 0; i < isize(*objects); i++) {
@@ -547,13 +540,13 @@ int dynoCollisionDetector::createPairs(void) {
         if ((pairFlags & DYNO_CHECK_OBSTACLE_COLLISIONS) ||
             (pairFlags & DYNO_CHECK_LINK_COLLISIONS)) {
           cdPair *pair = new cdPair(o1, o2, pairFlags);
-          checkPairs->push_back(pair);
+          checkPairs->emplace_back(pair);
         }
 
         if ((pairFlags & DYNO_COMPUTE_OBSTACLE_CONTACTS) ||
             (pairFlags & DYNO_COMPUTE_LINK_CONTACTS)) {
           cdPair *pair = new cdPair(o1, o2, pairFlags);
-          contactPairs->push_back(pair);
+          contactPairs->emplace_back(pair);
         }
 
         if (pairFlags && verboseLevel >= SO_DEBUG) {
@@ -579,8 +572,8 @@ int dynoCollisionDetector::createLinkObstaclePairs(void) {
   if (checkPairs || contactPairs) {
     updating = 1;
   } else {
-    contactPairs = std::make_unique<std::vector<cdPair *>>();
-    checkPairs = std::make_unique<std::vector<cdPair *>>();
+    contactPairs = std::make_unique<std::vector<std::unique_ptr<cdPair>>>();
+    checkPairs = std::make_unique<std::vector<std::unique_ptr<cdPair>>>();
   }
 
   for (int i = 0; i < isize(*links); i++) {
@@ -603,11 +596,11 @@ int dynoCollisionDetector::createLinkObstaclePairs(void) {
       if (!b->ignoreList || k == isize(*b->ignoreList)) {
         if (b->flags & DYNO_CHECK_OBSTACLE_COLLISIONS) {
           cdPair *pair = new cdPair(b, o, DYNO_CHECK_OBSTACLE_COLLISIONS);
-          checkPairs->push_back(pair);
+          checkPairs->emplace_back(pair);
         }
         if (b->flags & DYNO_COMPUTE_OBSTACLE_CONTACTS) {
           cdPair *pair = new cdPair(b, o, DYNO_COMPUTE_OBSTACLE_CONTACTS);
-          contactPairs->push_back(pair);
+          contactPairs->emplace_back(pair);
         }
         if (verboseLevel >= SO_DEBUG) {
           logPrintf("adding pair %s (%p) and %s (%p)\n", b->name, b, o->name,
@@ -627,22 +620,6 @@ int dynoCollisionDetector::createLinkObstaclePairs(void) {
 }
 
 int dynoCollisionDetector::clearPairs(void) {
-  if (!checkPairs && !contactPairs) return 1;
-
-  if (checkPairs) {
-    for (int i = 0; i < isize(*checkPairs); i++) {
-      delete getCheckPair(i);
-    }
-  }
-
-  if (contactPairs) {
-    for (int i = 0; i < isize(*contactPairs); i++) {
-      delete getContactPair(i);
-    }
-  }
-
-  contactPairs.reset();
-  checkPairs.reset();
   contactPairs.reset();
   checkPairs.reset();
 
@@ -715,7 +692,6 @@ int dynoCollisionDetector::removeObject(cdObject *o) {
     for (i = 0; i < isize(*checkPairs); i++) {
       cdPair *p = getCheckPair(i);
       if (p->o1 == o || p->o2 == o) {
-        delete p;
         removeAt(*checkPairs, i);
         i--;
       }
@@ -726,7 +702,6 @@ int dynoCollisionDetector::removeObject(cdObject *o) {
     for (i = 0; i < isize(*contactPairs); i++) {
       cdPair *p = getContactPair(i);
       if (p->o1 == o || p->o2 == o) {
-        delete p;
         removeAt(*contactPairs, i);
         i--;
       }
@@ -840,8 +815,8 @@ std::vector<cdObjectIntersection *>
           }
           return NULL;
         }
-        tri1 = (*p->o1->iTris)[RAPID_contact[j].id1];
-        tri2 = (*p->o2->iTris)[RAPID_contact[j].id2];
+        tri1 = (*p->o1->iTris)[RAPID_contact[j].id1].get();
+        tri2 = (*p->o2->iTris)[RAPID_contact[j].id2].get();
 
         // compute world coords for iTris
         p->o1->getPose(r, t);

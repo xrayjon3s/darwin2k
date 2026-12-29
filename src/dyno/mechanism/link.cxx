@@ -215,10 +215,6 @@ link::~link(void) {
       }
     }
   }
-
-  for (i = 0; i < isize(msegs); i++) {
-    delete getOwnerSegment(i);
-  }
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -229,9 +225,6 @@ link::~link(void) {
 void link::clearForceAccumulators(void) {
   int i;
 
-  for (i = 0; i < isize(frecs); i++) {
-    delete getForceRecord(i);
-  }
   frecs.clear();
 
   for (i = 0; i < numParts(); i++) {
@@ -512,7 +505,7 @@ linkForceRecord *link::addForceRecord(const triple &f, const triple &pt,
       rec->n = N * ratio;
       rec->p = p;
 
-      frecs.push_back(rec);
+      frecs.emplace_back(rec);
       rec->next = p->frecs;
       p->frecs = rec;
     }
@@ -531,7 +524,7 @@ linkForceRecord *link::addForceRecord(const triple &f, const triple &pt,
     rec->next = p->frecs;
     p->frecs = rec;
 
-    frecs.push_back(rec);
+    frecs.emplace_back(rec);
   }
 
   return rec;
@@ -653,7 +646,7 @@ void link::recursePartGraph(part *p, ownerSegment *ms,
                             std::unordered_set<part *> *visited) {
   if (!ms) {
     ms = new ownerSegment(p->owner);
-    msegs.push_back(ms);
+    msegs.emplace_back(ms);
   }
 
   for (int i = 0; i < isize(p->connectors); i++) {
