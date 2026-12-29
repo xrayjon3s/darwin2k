@@ -4,7 +4,7 @@
   order to use it.  See the INSTALL file for installation instructions.
   Currently, Darwin2K only runs under Unix (Linux, Solaris, and Irix have 
   been tested).  If you are interested in porting it to Windows, please
-  drop me a line at xrayjones@users.sourceforge.net.
+  open an issue on <a href="https://github.com/xrayjon3s/darwin2k/issues">GitHub</a>.
 <p>
 See the resources below for installation instructions:
 <ul>
