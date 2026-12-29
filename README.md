@@ -81,9 +81,17 @@ ctest --preset default
 Programs end up in build/default/bin.  The 'debug' preset is not optimized, and
 the 'asan' preset adds the address and undefined-behavior sanitizers.
 
-By default only programs without graphics are built.  For the OpenGL displays
-and the population manager, install XForms (libforms-dev and libformsgl-dev
-on Debian and Ubuntu) and add -DD2K_WITH_XFORMS=ON to the first command.
+By default only programs without graphics are built.  For the OpenGL displays,
+install XForms (libforms-dev and libformsgl-dev on Debian and Ubuntu) and add
+-DD2K_WITH_XFORMS=ON to the first command.  Programs with a display have names
+that end in GL, such as d2kSimGL and pmStandaloneGL.
+
+-DD2K_WITH_VIEWER=ON builds a newer display instead of or next to those, with
+names that end in View: d2kSimView, evStandaloneView, displayCfgView, mtestView,
+and pmStandaloneView.  It uses OpenGL 3.3, GLFW, and Dear ImGui.  CMake
+downloads the last two, but they need libxrandr-dev, libxinerama-dev,
+libxcursor-dev, and libxi-dev (Debian and Ubuntu).  Parameter files for the old
+display ("glDisplayHook") work without changes.
 -DD2K_WITH_RTC=ON builds the distributed programs, but needs RTC and has not
 been tested yet.
 
