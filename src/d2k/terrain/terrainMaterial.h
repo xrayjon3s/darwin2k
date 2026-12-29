@@ -95,7 +95,7 @@ public:
   }
 
   /* reads parameters; called by terrainModel::init */
-  virtual int terrainMaterial::readParams(paramParser *p) {
+  virtual int readParams(paramParser *p) {
     return 1;
   }
 };

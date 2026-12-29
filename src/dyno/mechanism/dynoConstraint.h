@@ -433,6 +433,7 @@ public:
   /// resizes a link jacobian matrix to the correct dimensions 
   virtual int resizeLinkJacobian(matrix &J) {
     J.resize(dim(), 6);
+    return 1;
   }
 
   /** adds constant acceleration terms (those that don't depend on the
@@ -925,6 +926,7 @@ public:
   }
   inline int eval(int onlyConst = 0) {
     coef(gindex+1) = 1;
+    return 1;
   }
 
   inline int satisfied(const vector &a, const vector &f, int j) {

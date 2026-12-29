@@ -776,7 +776,7 @@ public:
 
   /// constructor
   inline dynoContact(void) { 
-    sliding = 0; l = NULL; ; patch = NULL; 
+    sliding = 0; l = l2 = NULL; patch = NULL; 
     contactObj = NULL; cdr1 = cdr2 = NULL;
     next = NULL;
     lastTimeActive = 0;

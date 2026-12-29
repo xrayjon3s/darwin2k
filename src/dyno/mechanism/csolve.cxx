@@ -467,6 +467,7 @@ int constraintSolver::composeMatricesFeatherstone(void) {
     LPRINT_MATRIX(A);
     LPRINT_VECTOR(b);
   }
+  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1885,21 +1886,21 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
     constraint *c = constraintFromIndex[d];
     if (c->isFrictional(d)) {
       // remove both friction directions
-      C.removePtr((void *)(c->findex+1));
-      Cf.removePtr((void *)(c->findex+1));
-      NC.removePtr((void *)(c->findex+1));
-      NCf.removePtr((void *)(c->findex+1));
-      C.removePtr((void *)(c->findex+2));
-      Cf.removePtr((void *)(c->findex+2));
-      NC.removePtr((void *)(c->findex+2));
-      NCf.removePtr((void *)(c->findex+2));
+      C.removePtr((void *)(intptr_t)(c->findex+1));
+      Cf.removePtr((void *)(intptr_t)(c->findex+1));
+      NC.removePtr((void *)(intptr_t)(c->findex+1));
+      NCf.removePtr((void *)(intptr_t)(c->findex+1));
+      C.removePtr((void *)(intptr_t)(c->findex+2));
+      Cf.removePtr((void *)(intptr_t)(c->findex+2));
+      NC.removePtr((void *)(intptr_t)(c->findex+2));
+      NCf.removePtr((void *)(intptr_t)(c->findex+2));
     } else {
-      C.removePtr((void *)d);
-      Cf.removePtr((void *)d);
-      NC.removePtr((void *)d);
-      NCf.removePtr((void *)d);
-      Lp.removePtr((void *)d);
-      Ln.removePtr((void *)d);
+      C.removePtr((void *)(intptr_t)d);
+      Cf.removePtr((void *)(intptr_t)d);
+      NC.removePtr((void *)(intptr_t)d);
+      NCf.removePtr((void *)(intptr_t)d);
+      Lp.removePtr((void *)(intptr_t)d);
+      Ln.removePtr((void *)(intptr_t)d);
     }
   }
   

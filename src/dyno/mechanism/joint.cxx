@@ -141,7 +141,7 @@ joint::joint(connector *C0, connector *C1, int ID, joint::jointType t,
   if (t == REVOLUTE || t == PRISMATIC) _dim = 1;
   else if (t == FIXED) _dim = 0;
   else if (t == PLANAR) _dim = 3;
-  else _dim == -1;  // should get set by derived class
+  else _dim = -1;  // should get set by derived class
 
   mech = NULL;
   l0 = l1 = NULL;

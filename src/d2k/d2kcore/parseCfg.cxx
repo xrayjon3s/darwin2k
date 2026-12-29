@@ -740,7 +740,7 @@ configuration *readConfigurationFile(FILE *fp, const componentDB *compDB) {
 
 
 void writeParameter(param *p, FILE *fp) {
-  fprintf(fp, "(%s %g %g %d %d)", constFlagToStr(p->constFlag),
+  fprintf(fp, "(%s %g %g %lu %lu)", constFlagToStr(p->constFlag),
 	  p->min, p->max, p->bits, p->ival);
 }
 
@@ -829,7 +829,7 @@ int writeCfg(configuration *cfg, const char *filename) {
 
 
 void storeParameter(param *p, char **str) {
-  sprintf(*str, "(%s %g %g %d %d)", constFlagToStr(p->constFlag),
+  sprintf(*str, "(%s %g %g %lu %lu)", constFlagToStr(p->constFlag),
 	  p->min, p->max, p->bits, p->ival);
   *str += strlen(*str);
 }

@@ -79,7 +79,7 @@ void splayTree::deleteSubtree(itemNode *root) {
 
 void splayTree::splay(float val) {
   itemNode N(val);
-  register itemNode *l, *r, *y, *t;
+  itemNode *l, *r, *y, *t;
 
   t = root;
 
@@ -129,7 +129,7 @@ void splayTree::splay(float val) {
 
 
 searchNode *splayTree::popMin(void) {
-  register itemNode *n = root;
+  itemNode *n = root;
   searchNode *retval = NULL;
 
   while (n && n->left) n = n->left;
@@ -146,7 +146,7 @@ searchNode *splayTree::popMin(void) {
 /* Return a pointer to the resulting splayTree.                 */
 
 void splayTree::insertItem(float val, searchNode *I) {
-  register itemNode *newNode;
+  itemNode *newNode;
 
   if (root == NULL) {
     root = new itemNode(val);
@@ -181,7 +181,7 @@ void splayTree::insertItem(float val, searchNode *I) {
 /* Return a pointer to the resulting splayTree.              */
 
 void splayTree::deleteItem(float val, searchNode *I) {
-  register itemNode *x, *oldRoot;
+  itemNode *x, *oldRoot;
 
   if (root == NULL) return;
   
@@ -254,7 +254,7 @@ itemNode::~itemNode(void) {
 
 
 void itemNode::insertItem(searchNode *I) {
-  register int j;
+  int j;
 
   if (numItems >= maxItems) {
     maxItems *= 2;
@@ -271,7 +271,7 @@ void itemNode::insertItem(searchNode *I) {
 
 
 int itemNode::deleteItem(searchNode *I) {
-  register int j;
+  int j;
 
   for (j = 0; j < numItems; j++) {
     if (I == i[j]) {
@@ -285,7 +285,7 @@ int itemNode::deleteItem(searchNode *I) {
 
 
 int itemNode::isPresent(searchNode *I) {
-  register int j;
+  int j;
 
   for (j = 0; j < numItems; j++) {
     if (I == i[j]) return 1;

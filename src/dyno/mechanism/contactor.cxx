@@ -240,6 +240,21 @@ int dynoContactor::removeLink(link *l) {
 		  l, l->idx);
 	return 0;
       }
+
+      // Release the link's contacts now.  Their constraints get deleted
+      // along with the link's mechanism, which would leave the contacts
+      // with dangling pointers.
+      for (int j = contacts.n-1; j >= 0; j--) {
+	dynoContact *dc = getContact(j);
+	if (dc->l != l && dc->l2 != l) continue;
+	if (!breakContact(dc)) {
+	  logError("dynoContactor::removeLink");
+	  logPrintf("  breakContact failed for contact %d\n", j);
+	}
+	contacts.removePtr(j);
+	delete dc;
+      }
+
       cd->removeObject(l->cdb);
       recs.removePtr(i);
       delete l->cdb;

@@ -94,17 +94,17 @@ public:
   int addPtr(void *p);
 
   /// adds an int to the end of the list, resizing if necessary
-  inline int addInt(int i) { return addPtr((void *)i); }
+  inline int addInt(int i) { return addPtr((void *)(intptr_t)i); }
 
   /// returns 1 if the indicated pointer is present in the list.
   int isPresent(const void *p) const;
 
   /// returns 1 if the indicated int is in the list
-  inline int isPresent(int i) const { return isPresent((void *)i); }
+  inline int isPresent(int i) const { return isPresent((void *)(intptr_t)i); }
 
   /** returns the index of the first occurrence of 'i' in the list,
    * or -1 if not found */
-  inline int getIndex(int i) const { return getIndex((void *)i); }
+  inline int getIndex(int i) const { return getIndex((void *)(intptr_t)i); }
 
   /** returns the index of the first occurrence of 'p' in the list,
    * or -1 if not found */
@@ -112,7 +112,7 @@ public:
 
   /** typecasts the i'th list item to an int and returns it.  WARNING:
    * does not check to make sure 'i' is in range. */
-  inline int getInt(int i) const { return (int)(list[i]); }
+  inline int getInt(int i) const { return (int)(intptr_t)(list[i]); }
 
   /** returns the last element in the list.  WARNING: this doesn't check to 
    * make sure the list isn't empty. */

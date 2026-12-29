@@ -113,7 +113,7 @@ matrixSlice *matrixSlice::newMatrixSlice(matrix *m, int c0) {
   return slice;
 }
 
-inline void matrixSlice::operator delete(void *obj) {
+void matrixSlice::operator delete(void *obj) {
   matrixSlice *slice = (matrixSlice *)obj;
 
   if (slice->myMem) {
@@ -135,10 +135,11 @@ void matrixSlice::deleteFreeList(void) {
     if (!freeList) continue;
 
     for (j = 0; j < freeList->n; j++) {
-      matrixSlice *slice = (matrixSlice *)(freeList->list[i]);
+      matrixSlice *slice = (matrixSlice *)(freeList->list[j]);
       if (!slice) {
 	logError("matrixSlice::deleteFreeList");
 	logPrintf("  null slice found; memory corruption is likely\n");
+	continue;
       }
       if (slice->myMem) {
 	if (slice->m) {
@@ -149,8 +150,9 @@ void matrixSlice::deleteFreeList(void) {
 	  logPrintf("  bad slice found; memory corruption is likely\n");
 	}
       }
-      free(slice);
+      ::operator delete(slice);
     }
+    freeList->clear();
   }
 
   if (dsVerboseLevel >= SO_INFO) {

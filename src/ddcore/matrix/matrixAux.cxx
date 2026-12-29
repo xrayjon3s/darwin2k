@@ -178,7 +178,7 @@ quaternion tmatrixToQuaternion(const tmatrix &m) {
 void composeTmatrix(tmatrix &m, 
 		    const triple &X, const triple &Y, const triple &Z, 
 		    const triple &offset) {
-  register int i, j;
+  int i, j;
   
   for (i = 0, j = 0; i < 3; i++) {
     m.m[j++] = X(i);

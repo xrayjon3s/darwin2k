@@ -326,7 +326,7 @@ int constraint::applyToMech(mechanism *m, int subtract) {
   int retval = -1;
 
   for (rec = getForces(); rec; rec = rec->next) {
-    if (rec->l->mech = m) {
+    if (rec->l->mech == m) {
       retval = 1;
       if (subtract == -1) {
 	rec->l->addForce(-rec->f, -rec->n, rec->pt, rec->p);

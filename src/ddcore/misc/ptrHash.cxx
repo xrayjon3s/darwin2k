@@ -35,7 +35,7 @@
 #include <synObject.h>
 
 ptrHash::ptrHash(unsigned int desiredSize) {
-  register int i;
+  int i;
 
   computeHashSize(desiredSize);
 
@@ -47,7 +47,7 @@ ptrHash::ptrHash(unsigned int desiredSize) {
 }
 
 ptrHash::~ptrHash(void) {
-  register int i;
+  int i;
 
   for (i = 0; i < nbins; i++) {
     if (bins[i]) delete bins[i];

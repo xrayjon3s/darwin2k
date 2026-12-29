@@ -1154,12 +1154,13 @@ static int getArgs(const char *seqOrig, double *args, int maxArgs = MAX_ARGS) {
   char seq[200];
   const char *seps = " \t\n";
 
-  strncpy(seq, seqOrig, 200);
+  strncpy(seq, seqOrig, sizeof(seq) - 1);
+  seq[sizeof(seq) - 1] = 0;
 
   // initialize strtok; skip first argument, which is sequence name
   s = strtok(seq, seps);
 
-  while (s = strtok(NULL, seps)) {
+  while (argNum < maxArgs && (s = strtok(NULL, seps))) {
     args[argNum] = atof(s);
     argNum++;
   }

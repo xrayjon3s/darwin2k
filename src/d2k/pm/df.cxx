@@ -197,7 +197,7 @@ double dfUnaryOp::getVal(void) {
 
   logError("dfUnaryOp::getVal");
   logPrintf("  bad op = %d (%c)\n", op, op);
-  *(int *)0 = 0; // force core dump
+  abort(); // force core dump
   return 0;
 }
 

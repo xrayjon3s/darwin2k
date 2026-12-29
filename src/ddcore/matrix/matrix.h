@@ -778,12 +778,15 @@ public:
    * SVL library 
    * http://www.cs.cmu.edu/afs/cs/user/ajw/www/software/index.html#VL
    */
-  friend int inverse(matrix &result, const matrix &m, 
-		     const int *unused = NULL,
-		     double *det = NULL,
-		     double singTol = MATRIX_TOL);  
+  friend int inverse(matrix &result, const matrix &m,
+		     const int *unused, double *det, double singTol);
   //@}
 };
+
+matrix &transpose(matrix &dest, const matrix &src);
+matrix transpose(const matrix &src);
+int inverse(matrix &result, const matrix &m, const int *unused = NULL,
+	    double *det = NULL, double singTol = MATRIX_TOL);
 
 
 /**
@@ -1173,7 +1176,7 @@ inline triple operator/(const triple &v, double d) {
 
 /// returns a v/abs(v)
 inline triple normalize(const triple &v) {
-  register double l = abs(v);
+  double l = abs(v);
   return v/l;
 }
 
@@ -1421,7 +1424,7 @@ inline double sqr(const vector &v) {
 
 /// returns v/abs(v)
 inline vector normalize(const vector &v) {
-  register double l = abs(v);
+  double l = abs(v);
   return v/l;
 }
 

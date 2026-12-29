@@ -77,7 +77,7 @@ double param::computeVal(void) {
 }
 
 void param::randomize(void) {
-  ival = lrand48() & ~((-1) << bits);
+  ival = lrand48() & ~(~0UL << bits);
   computeVal();
 }
 

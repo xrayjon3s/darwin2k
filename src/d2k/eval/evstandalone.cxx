@@ -221,6 +221,7 @@ ptrList *readCfgs(const char *filename, evaluator *ev) {
   FILE *fp = fopen(filename, "r");
   double dummy;
   int idummy;
+  unsigned long key1, key2;
   int id;
   configuration *cfg;
 
@@ -233,7 +234,7 @@ ptrList *readCfgs(const char *filename, evaluator *ev) {
   ptrList *cfgs = new ptrList;
 
   while (fscanf(fp, "%d", &id) == 1) {
-    if (fscanf(fp, "%d %lu %lu", &idummy, &idummy, &idummy) != 3) {
+    if (fscanf(fp, "%d %lu %lu", &idummy, &key1, &key2) != 3) {
       logError("readCfgs");
       logPrintf("  Couldn't read # instances & keys for cfg %d\n", id);
       exit(-1);

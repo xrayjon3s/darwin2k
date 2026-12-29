@@ -798,5 +798,5 @@ int main(int argc, char *argv[]) {
   logPrintf("elapsed: %.3f\n", end - start);
 
   delete ds;
-  return 1;
+  return 0;
 }

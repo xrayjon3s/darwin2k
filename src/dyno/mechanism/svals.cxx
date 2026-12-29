@@ -620,7 +620,7 @@ void svTripleResult::eval(int onlyConst) {
 	}
       }
     } else {
-      if (n < max>>1) {
+      if (n < (max >> 1)) {
 	// do separate bzeros
 	bzero(v[0], n*sizeof(double)); 
 	bzero(v[1], n*sizeof(double)); 
@@ -716,7 +716,7 @@ svTripleResult &svTripleResult::operator+=(svTriple &other) {
 	copyFlags(s);
 	computeVars();
 	p->addPtr(s); 
-	signs->addPtr((void *)sign);
+	signs->addPtr((void *)(intptr_t)sign);
 	s = NULL;
       } else {
 	logPrintf("svTripleResult::operator +=: [%s]\n", name);
@@ -763,7 +763,7 @@ svTripleResult &svTripleResult::operator-=(svTriple &other) {
       if (s) {
 	copyFlags(s);
 	p->addPtr(s); 
-	signs->addPtr((void *)sign);
+	signs->addPtr((void *)(intptr_t)sign);
 	s = NULL;
       }
     } else {

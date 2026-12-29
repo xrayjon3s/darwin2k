@@ -101,7 +101,7 @@ double computeOuterRadius(int n, double innerRadius, double t) {
 
 void transformPolyCoords(mpoly *p, const triple &trans, 
 			 const quaternion &q) {
-  register int i;
+  int i;
   matrix r(q);
 
   for (i = 0; i < p->npts; i++) {

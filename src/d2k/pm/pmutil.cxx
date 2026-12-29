@@ -689,7 +689,7 @@ void randomizeParameters(ptrList *params, int uniform = 0) {
 	else if ((long)(p->ival) + modification < 0) p->ival = 0;
 	else p->ival += modification;
 	
-	p->ival &= ~((-1) << p->bits);
+	p->ival &= ~(~0UL << p->bits);
 	p->computeVal();
       }
     }

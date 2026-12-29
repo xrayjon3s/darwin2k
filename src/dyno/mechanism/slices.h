@@ -89,15 +89,13 @@ class matrixSlice {
   matrixSlice *prev;
   static int maxSlices;
   
-  inline void operator delete(void *obj);
+  void operator delete(void *obj);
 
   static ptrHash freeHash;
   static matrixSlice *newMatrixSlice(int n, int c0 = 0);
   static matrixSlice *newMatrixSlice(matrix *m, int c0 = 0);
   static void deleteFreeList(void);
 
-  inline friend matrixSlice* newMatrixSlice(int n, int c0 = 0);
-  inline friend matrixSlice* newMatrixSlice(matrix *m, int c0 = 0);
 };
 
 
@@ -139,11 +137,11 @@ inline void mmultAccumC6(matrix &result, matrix &m1, matrix &m2);
 #define PRINT_SMATRIX(m) {logPrintf("%s: \n", #m); m.print(); logPrintf("\n");}
 #define LPRINT_SMATRIX(m) {logPrintf("%s: \n", #m); m.print(9); logPrintf("\n");}
 
-inline matrixSlice* newMatrixSlice(int n, int c0) {
+inline matrixSlice* newMatrixSlice(int n, int c0 = 0) {
   return matrixSlice::newMatrixSlice(n, c0);
 }
 
-inline matrixSlice* newMatrixSlice(matrix *m, int c0) {
+inline matrixSlice* newMatrixSlice(matrix *m, int c0 = 0) {
   return matrixSlice::newMatrixSlice(m, c0);
 }
 

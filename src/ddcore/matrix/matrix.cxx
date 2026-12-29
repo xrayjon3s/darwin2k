@@ -1234,7 +1234,7 @@ int matrix::decompose(double &rx, double &ry, double &rz) {
 //////////////////////////////////////////////////////////////////////
 /* Constructs an identity tmatrix */
 tmatrix::tmatrix(void) {
-  register int i;
+  int i;
   
   for (i = 1; i < 15; i++) {
     m[i] = 0.0;
@@ -1250,7 +1250,7 @@ tmatrix::tmatrix(void) {
  * tmatrix
  * on error: the tmatrix will not represent a valid transformation */
 tmatrix::tmatrix(const double d[16]) {
-  register int i;
+  int i;
   
   for (i = 0; i < 16; i++) {
     m[i] = d[i];
@@ -1265,7 +1265,7 @@ tmatrix::tmatrix(const double d[16]) {
  * tmatrix
  * on error: the tmatrix will not represent a valid transformation */
 tmatrix::tmatrix(const float f[16]) {
-  register int i;
+  int i;
   
   for (i = 0; i < 16; i++) {
     m[i] = f[i];
@@ -1280,8 +1280,8 @@ tmatrix::tmatrix(const float f[16]) {
  * assumptions: all rotations assume a right-handed coordinate
  * system */
 tmatrix::tmatrix(axis a, double d) {
-  register int i;
-  register double sinTheta, cosTheta;
+  int i;
+  double sinTheta, cosTheta;
   
   for (i = 0; i < 16; i++) {
     m[i] = 0.0;
@@ -1325,8 +1325,8 @@ tmatrix::tmatrix(axis a, double d) {
  * with tx = d1, ty = d2, and tz = d3 is constructed. */
 tmatrix::tmatrix(transformation t,
 	       double d1, double d2, double d3) {
-  register int i;
-  register double cosRoll, sinRoll, cosPitch, sinPitch, cosYaw, sinYaw;
+  int i;
+  double cosRoll, sinRoll, cosPitch, sinPitch, cosYaw, sinYaw;
   
   for (i = 0; i < 16; i++) {
     m[i] = 0.0;
@@ -1367,7 +1367,7 @@ tmatrix::tmatrix(transformation t,
  * TTMATRIX(TRANSLATE, xtrans, ytrans, ztrans). */
 tmatrix::tmatrix(double rx, double ry, double rz,
 		 double xtrans, double ytrans, double ztrans) {
-  register double cosRoll, sinRoll, cosPitch, sinPitch, cosYaw, sinYaw;
+  double cosRoll, sinRoll, cosPitch, sinPitch, cosYaw, sinYaw;
   
   cosRoll = cos(rz); sinRoll = sin(rz);
   cosPitch = cos(rx); sinPitch = sin(rx);
@@ -1434,7 +1434,7 @@ tmatrix &tmatrix::operator=(const quaternion &q) {
 }
 
 void tmatrix::set(double d[16]) {
-  register int i;
+  int i;
 
   for (i = 0; i < 16; i+=4) {
     m[i] = d[i];
@@ -1445,7 +1445,7 @@ void tmatrix::set(double d[16]) {
 }
 
 void tmatrix::set(float f[16]) {
-  register int i;
+  int i;
 
   for (i = 0; i < 16; i+=4) {
     m[i] = f[i];
@@ -1467,7 +1467,7 @@ void tmatrix::decompose(double &rx, double &ry, double &rz,
 			double &xtrans, double &ytrans,
 			double &ztrans) const {
 
-  register double temp;
+  double temp;
   
   ry = atan2(-m[8], sqrt(sq(m[0]) + sq(m[4])));
   temp = cos(ry);
@@ -1501,7 +1501,7 @@ void tmatrix::decompose(matrix &r, triple &t) {
  * elements in the array are equal to the second row of the
  * tmatrix, etc. */
 void tmatrix::dump(double d[16]) const {
-  register int i;			
+  int i;			
   
   for (i = 0; i < 16; i++) {
     d[i] = m[i];
@@ -1515,7 +1515,7 @@ void tmatrix::dump(double d[16]) const {
  * elements in the array are equal to the second row of the
  * tmatrix, etc. */
 void tmatrix::dump(float f[16]) const {
-  register int i;
+  int i;
   
   for (i = 0; i < 16; i++) {
     f[i] = m[i];
@@ -1591,7 +1591,7 @@ void tmatrix::invert(void) {
  *     for a valid ttmatrix.
  * */
 double tmatrix::determinant(const tmatrix &m) {
-  register double d;
+  double d;
 
   d = m.m[0] * (m.m[5]*m.m[10] - m.m[6]*m.m[9]);
   d -= m.m[4] * (m.m[1]*m.m[10] - m.m[2]*m.m[9]);
@@ -1604,7 +1604,7 @@ double tmatrix::determinant(const tmatrix &m) {
 tmatrix operator*(const tmatrix &m1, const tmatrix &m2) {
   tmatrix temp;
 #if 0
-  register int i;
+  int i;
   
   for (i = 0; i < 16; i += 4) {
     temp[i]   = m1.m[i]*m2.m[0]   + m1.m[i+1]*m2.m[4] 
@@ -1678,7 +1678,7 @@ tmatrix operator*(const tmatrix &m1, const tmatrix &m2) {
  * output: returns the changed tmatrix pointed to by this */
 tmatrix &tmatrix::operator*=(const tmatrix &m2) {
   double temp[16];
-  register int i;
+  int i;
   
   for (i = 0; i < 16; i+=4) {
     temp[i]	  = m[i]*m2.m[0]   + m[i+1]*m2.m[4] 
@@ -1698,7 +1698,7 @@ tmatrix &tmatrix::operator*=(const tmatrix &m2) {
  * output: pretty-prints the elements of the tmatrix to the file specified
  * by the file pointer. */
 void tmatrix::print(FILE *fp) const {
-  register int i;
+  int i;
   
   for (i = 0; i < 16; i+=4) {
     fprintf(fp, "[%12.6lf %12.6lf %12.6lf %12.6lf]\n", 
@@ -1707,7 +1707,7 @@ void tmatrix::print(FILE *fp) const {
 }
 
 int tmatrix::read(FILE *infile) {
-  register int i;
+  int i;
 
   for (i = 0; i < 16; i += 4) {
     if (fscanf(infile, "%lf %lf %lf %lf",
@@ -1719,7 +1719,7 @@ int tmatrix::read(FILE *infile) {
 }
 
 void tmatrix::write(FILE *outfile) const {
-  register int i;
+  int i;
   
   for (i = 0; i < 16; i+=4) {
     fprintf(outfile, "%12.6f %12.6f %12.6f %12.6f\n", 

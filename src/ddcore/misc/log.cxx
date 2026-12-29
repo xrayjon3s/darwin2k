@@ -70,15 +70,24 @@ void closeLogFile(void) {
   }
 }
 
+// Prints to stdout and, if one is open, to the log file.
+static void vlogPrintf(const char *fmt, va_list args) {
+  if (logFileSet && logFP) {
+    va_list fileArgs;
+    va_copy(fileArgs, args);
+    vfprintf(logFP, fmt, fileArgs);
+    va_end(fileArgs);
+    fflush(logFP);
+  }
+  vprintf(fmt, args);
+}
+
 void logPrintf(const char *fmt, ...) {
   va_list args;
 
   va_start(args, fmt);
-  vprintf(fmt, args);
-  if (logFileSet && logFP) {
-    vfprintf(logFP, fmt, args);
-    fflush(logFP);
-  }
+  vlogPrintf(fmt, args);
+  va_end(args);
 }
 
 void _logError(const char *fmt, ...) {
@@ -86,19 +95,14 @@ void _logError(const char *fmt, ...) {
 
   ddStatusFlag = DD_ERROR;
 
+  logPrintf("\n****************************************\n");
   va_start(args, fmt);
-  printf("\n****************************************\n");
-  vprintf(fmt, args);
-  printf("****************************************\n\n");
-  if (logFileSet && logFP) {
-    fprintf(logFP, "\n****************************************\n");
-    vfprintf(logFP, fmt, args);
-    fprintf(logFP, "****************************************\n\n");
-    fflush(logFP);
-  }
+  vlogPrintf(fmt, args);
+  va_end(args);
+  logPrintf("****************************************\n\n");
   if (bombOnError) {
     fflush(stdout);
-    *((long *)0) = 69;
+    abort();
   }
 }
 
@@ -107,18 +111,12 @@ void _logWarning(const char *fmt, ...) {
 
   if (ddStatusFlag == DD_OK) ddStatusFlag = DD_WARNING;
 
+  logPrintf("\n----------------------------------------\n");
   va_start(args, fmt);
-  printf("\n----------------------------------------\n");
-  vprintf(fmt, args);
-  if (logFileSet && logFP) {
-    fprintf(logFP, "\n----------------------------------------\n");
-    vfprintf(logFP, fmt, args);
-    fflush(logFP);
-  }
+  vlogPrintf(fmt, args);
+  va_end(args);
   if (bombOnWarning) {
     fflush(stdout);
-    *((long *)0) = 69;
+    abort();
   }
 }
-
-

@@ -67,6 +67,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#include <stdint.h>
 
 #ifdef HAVE_STRINGS_H
 #include <strings.h>

@@ -45,7 +45,7 @@
 DEFINE_CLASS_ID(motionPlanner);
 
 inline int motionPlanner::stateToCoord(double *state, int *coord) {
-  for (register int i = 0; i < dim; i++) {
+  for (int i = 0; i < dim; i++) {
     coord[i] = (int)((state[i]-min[i])*scale[i]);
     if (coord[i] < 0 || coord[i] >= mapSize[i]) {
       if ((i < 2) || (dim == 6 && i == 2)) return 0;
@@ -56,8 +56,8 @@ inline int motionPlanner::stateToCoord(double *state, int *coord) {
 }
 
 inline plannerCell *motionPlanner::getCell(int *coord) {
-  register int addr = coord[0];
-  for (register int i = 1; i < dim; i++) {
+  int addr = coord[0];
+  for (int i = 1; i < dim; i++) {
     addr <<= mapBits[i];
     addr += coord[i];
   }
@@ -66,7 +66,7 @@ inline plannerCell *motionPlanner::getCell(int *coord) {
 
 inline int motionPlanner::stateToWsCoord(double *state, int *coord) {
   int temp = base->isPlanar() ? 2 : 3;
-  for (register int i = 0; i < temp; i++) {
+  for (int i = 0; i < temp; i++) {
     coord[i] = (int)((state[i]-min[i])*scale[i]);
     if (coord[i] < 0 || coord[i] >= mapSize[i]) return 0;
   }
@@ -75,8 +75,8 @@ inline int motionPlanner::stateToWsCoord(double *state, int *coord) {
 
 inline int *motionPlanner::getWsCell(int *coord, int whichPt) {
   int temp = base->isPlanar() ? 2 : 3;
-  register int addr = coord[0];
-  for (register int i = 1; i < temp; i++) {
+  int addr = coord[0];
+  for (int i = 1; i < temp; i++) {
     addr <<= mapBits[i];
     addr += coord[i];
   }

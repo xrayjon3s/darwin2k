@@ -158,8 +158,6 @@ path::path(void) {
   vTol = NULL;
   useSameTol = 1;
 
-  bzero(stopAtPoint, np*sizeof(int));
-
   KImultiplier = -1;
 }
 

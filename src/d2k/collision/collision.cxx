@@ -105,7 +105,7 @@ int collisionDetector::cleanup(void) {
 }
 
 int collisionDetector::readParams(paramParser *p) {
-  int readObstacles;
+  int readObstacles = 0;
   int readSelfCollisions = 0;
   int checkSelfCollisions = 0;
 
@@ -162,7 +162,6 @@ int collisionDetector::init(ptrList *Cfgs) {
   
   if (obstacleFilename) {
     dc = daInitializeObstacles(sim->ds, obstacleFilename);
-    if (dc->verboseLevel < verboseLevel) dc->verboseLevel = verboseLevel;
     if (!dc) {
       if (verboseLevel >= SO_ERRORS) {
 	logError("collisionDetector::readParams");
@@ -170,6 +169,7 @@ int collisionDetector::init(ptrList *Cfgs) {
       }
       return 0;
     }
+    if (dc->verboseLevel < verboseLevel) dc->verboseLevel = verboseLevel;
   } else {
     dc = daAddContactor(sim->ds);
   }
@@ -225,7 +225,7 @@ int collisionDetector::checkCollisions(void) {
 
   if (checkJointLimits) {
     for (k = 0; k < cfgs.n; k++) {
-      configuration *c = getCfg(i);
+      configuration *c = getCfg(k);
 
       for (i = 0; i < c->mech->numJoints(); i++) {
 	joint *jt = c->mech->getJoint(i);

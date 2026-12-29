@@ -48,7 +48,7 @@ ptrList::ptrList(int Max) {
 }
 
 ptrList::ptrList(const ptrList &other) {
-  register int i;
+  int i;
 
   n = other.n;
   max = n;
@@ -67,7 +67,7 @@ ptrList::~ptrList(void) {
 }
 
 ptrList &ptrList::operator =(const ptrList &other) {
-  register int i;
+  int i;
 
   if (other.n > max || 2*other.n < max) {
     delete [] list;
@@ -104,7 +104,7 @@ int ptrList::addPtr(void *p) {
 }
 
 int ptrList::removePtr(const void *p) {
-  register int i;
+  int i;
 
   for (i = 0; i < n; i++) {
     if (list[i] == p) {
@@ -126,7 +126,7 @@ int ptrList::removePtr(int index) {
 }
 
 int ptrList::getIndex(const void *p) const {
-  register int i;
+  int i;
 
   for (i = 0; i < n; i++) {
     if (list[i] == p) return i;
@@ -135,7 +135,7 @@ int ptrList::getIndex(const void *p) const {
 }
 
 int ptrList::isPresent(const void *p) const {
-  register int i;
+  int i;
 
   for (i = 0; i < n; i++) {
     if (list[i] == p) return 1;
@@ -144,7 +144,7 @@ int ptrList::isPresent(const void *p) const {
 }
 
 void ptrList::merge(const ptrList *other) {
-  register int i, j, oldmax;
+  int i, j, oldmax;
 
   oldmax = n;
   for (i = 0; i < other->n; i++) {
@@ -197,7 +197,7 @@ cptrList::cptrList(int Max) {
 }
 
 cptrList::cptrList(const cptrList &other) {
-  register int i;
+  int i;
 
   n = other.n;
   max = n;
@@ -216,7 +216,7 @@ cptrList::~cptrList(void) {
 }
 
 cptrList &cptrList::operator =(const cptrList &other) {
-  register int i;
+  int i;
 
   if (other.n > max || 2*other.n < max) {
     delete [] list;
@@ -253,7 +253,7 @@ int cptrList::addPtr(const void *p) {
 }
 
 int cptrList::removePtr(const void *p) {
-  register int i;
+  int i;
 
   for (i = 0; i < n; i++) {
     if (list[i] == p) {
@@ -275,7 +275,7 @@ int cptrList::removePtr(int index) {
 }
 
 int cptrList::isPresent(const void *p) const {
-  register int i;
+  int i;
 
   for (i = 0; i < n; i++) {
     if (list[i] == p) return 1;
@@ -284,7 +284,7 @@ int cptrList::isPresent(const void *p) const {
 }
 
 void cptrList::merge(const cptrList *other) {
-  register int i, j, oldmax;
+  int i, j, oldmax;
 
   oldmax = n;
   for (i = 0; i < other->n; i++) {

@@ -219,7 +219,7 @@ void paramMutationOp::apply(ptrList *args, ptrList *offspring) {
     else if ((long)(p->ival) + modification < 0) p->ival = 0;
     else p->ival += modification;
 
-    p->ival &= ~((-1) << p->bits);
+    p->ival &= ~(~0UL << p->bits);
     p->computeVal();
     offspring->addPtr(cfg);
   } else {
@@ -256,7 +256,7 @@ void attachmentMutationOp::apply(ptrList *args, ptrList *offspring) {
     else if ((long)(p->ival) + modification < 0) p->ival = 0;
     else p->ival += modification;
 
-    p->ival &= ~((-1) << p->bits);
+    p->ival &= ~(~0UL << p->bits);
     p->computeVal();
     offspring->addPtr(cfg);
   } else {
@@ -463,7 +463,7 @@ void moduleReplacementOp::apply(ptrList *args, ptrList *offspring) {
 	else if ((long)(p->ival) + modification < 0) p->ival = 0;
 	else p->ival += modification;
 
-	p->ival &= ~((-1) << p->bits);
+	p->ival &= ~(~0UL << p->bits);
 	p->computeVal();
       }
     } else p->randomize();

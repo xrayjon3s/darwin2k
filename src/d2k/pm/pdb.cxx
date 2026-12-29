@@ -386,7 +386,7 @@ cfgRecord *populationDB::chooseGoodCfg(void) {
   } else {
     logPrintf("pdb->selectionMode not set!\n");
     fflush(stdout);
-    *(int *)0 = 0;
+    abort();
   }
   return getCfgRec(cfgs->n-1);
 }
@@ -442,7 +442,7 @@ cfgRecord *populationDB::chooseBadCfg(void) {
   } else {
     logPrintf("pdb->selectionMode not set!\n");
     fflush(stdout);
-    *(int *)0 = 0;
+    abort();
   }
 
   return getCfgRec(cfgs->n-1);

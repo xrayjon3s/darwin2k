@@ -43,7 +43,7 @@ vector computeSRIJointDiffs(matrix *J, vector &dx, double &lastOmega,
 			    const int *unusedOutput) {
   int rank;
 
-  double omega, lambda;
+  double omega = 0, lambda;
   static vector dq;
   
   if (dq.size() != J->ncols()) dq.resize(J->ncols());
@@ -99,8 +99,9 @@ vector computeSRIJointDiffs(matrix *J, vector &dx, double &lastOmega,
 
     if (!singular) {
       // need to compute inverse now to get omega
-      inverse(JJtInv, JJt, unusedOutput, &omega);
-      if (lastOmega < 0) lastOmega = omega;  // first time
+      // (inverse() leaves omega alone if it fails)
+      if (!inverse(JJtInv, JJt, unusedOutput, &omega)) singular = 1;
+      else if (lastOmega < 0) lastOmega = omega;  // first time
       else if (omega/lastOmega < mu) singular = 1;
     }
 

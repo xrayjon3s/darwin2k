@@ -206,5 +206,5 @@ int main(int argc, char *argv[]) {
 
   logPrintf("---finished %d tests successfully\n", i);
 
-  return 1;
+  return 0;
 }

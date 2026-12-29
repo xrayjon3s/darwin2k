@@ -43,7 +43,7 @@ static int initializedDisplay = 0;
 static char printBuf[4000];
 static int ngButtonState = 0;
 
-int closeCB(struct forms_ *dummy, void *dummy2) {
+int closeCB(FL_FORM *dummy, void *dummy2) {
   return -1;
 }
 
