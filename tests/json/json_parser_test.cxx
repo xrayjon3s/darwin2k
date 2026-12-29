@@ -20,14 +20,16 @@ using json::ParseOptions;
 using json::Value;
 using ::testing::HasSubstr;
 
-Value parseOk(std::string_view text, const ParseOptions &options = {}) {
+Value parseOk(std::string_view text,
+              const ParseOptions &options = ParseOptions::json()) {
   Error error;
   const std::optional<Value> v = json::parse(text, options, &error);
   EXPECT_TRUE(v.has_value()) << text << "\n" << error.toString();
   return v.value_or(Value());
 }
 
-Error parseError(std::string_view text, const ParseOptions &options = {}) {
+Error parseError(std::string_view text,
+                 const ParseOptions &options = ParseOptions::json()) {
   Error error;
   EXPECT_FALSE(json::parse(text, options, &error).has_value()) << text;
   EXPECT_GE(error.line, 1) << text;
@@ -219,7 +221,7 @@ TEST(JsonParserTest, DuplicateKeys) {
   // The same key in different objects is fine.
   parseOk(R"({"a": {"a": 1}, "b": {"a": 1}})");
 
-  ParseOptions options;
+  ParseOptions options = ParseOptions::json();
   options.duplicateKeys = json::DuplicateKeys::kKeepLast;
   EXPECT_EQ(parseOk(text, options), Value(Object{{"kp", 3}, {"kv", 2}}));
 }
@@ -232,7 +234,7 @@ TEST(JsonParserTest, NestingIsLimited) {
   EXPECT_EQ(located(parseError(nested(101))),
             "1:101: nested more than 100 levels deep");
 
-  ParseOptions options;
+  ParseOptions options = ParseOptions::json();
   options.maxDepth = 2;
   parseOk(R"([{"a": 1}])", options);
   parseError(R"([{"a": {}}])", options);
@@ -246,40 +248,21 @@ TEST(JsonParserTest, NestingIsLimited) {
   parseError(std::string(1000000, '['), options);
 }
 
-TEST(JsonParserTest, CommentsNeedAnOption) {
-  const char *text =
-      "// first\n{ /* a \n * b */ \"x\": /**/ 1 // \"y\": 2\n} // end";
-  EXPECT_EQ(located(parseError(text)), "1:1: comments are not allowed here");
-  EXPECT_EQ(parseOk(text, ParseOptions::relaxed()), Value(Object{{"x", 1}}));
-
-  ParseOptions onlyComments;
-  onlyComments.allowComments = true;
-  parseOk("[1 /**/]", onlyComments);
-  parseError("[1,]", onlyComments);
-}
-
-TEST(JsonParserTest, MalformedComments) {
-  const ParseOptions relaxed = ParseOptions::relaxed();
-  EXPECT_EQ(located(parseError("[1,\n /* 2]", relaxed)),
-            "2:2: comment is not closed");
-  parseError("/*/ 1", relaxed);
-  parseError("/ 1", relaxed);
-  parseError("1 /", relaxed);
-  parseError("# comment\n1", relaxed);
-  parseError("// only a comment", relaxed);
-  // Not comments:
-  EXPECT_EQ(parseOk(R"("http://x /* y */")"), Value("http://x /* y */"));
-}
-
-TEST(JsonParserTest, TrailingCommasNeedAnOption) {
+TEST(JsonParserTest, StrictJsonHasNoHjsonFeatures) {
+  EXPECT_EQ(located(parseError("// first\n1")),
+            "1:1: strict JSON has no comments");
+  parseError("[1 /* one */]");
+  parseError("# comment\n1");
   EXPECT_EQ(located(parseError("[1,\n 2,\n]")),
-            "2:3: comma before ']' is not allowed here");
-  const ParseOptions relaxed = ParseOptions::relaxed();
-  EXPECT_EQ(parseOk("[1, 2, /* 3 */ ]", relaxed), Value(Array{1, 2}));
-  EXPECT_EQ(parseOk("{\"a\": 1,}", relaxed), Value(Object{{"a", 1}}));
-  for (const char *text : {"[,]", "{,}", "[1,,]", "{\"a\":1,,}", "1,"}) {
-    parseError(text, relaxed);
-  }
+            "2:3: strict JSON has no comma before ']'");
+  parseError("{\"a\": 1,}");
+  parseError("{\"a\": 1\n\"b\": 2}");
+  parseError("[1\n2]");
+  parseError("\"a\": 1");
+  parseError("{\"a\": text\n}");
+  parseError("'text'");
+  parseError("'''text'''");
+  parseError(R"("\'")");
 }
 
 TEST(JsonParserTest, ErrorPositions) {
@@ -313,7 +296,7 @@ TEST(JsonParserTest, ValuesKnowTheirPosition) {
 }
 
 TEST(JsonParserTest, ErrorPointerMayBeNull) {
-  EXPECT_FALSE(json::parse("[", {}, nullptr));
+  EXPECT_FALSE(json::parse("[", ParseOptions::json(), nullptr));
   EXPECT_FALSE(json::parseFile("/does/not/exist", {}, nullptr));
 }
 
@@ -330,7 +313,7 @@ TEST(JsonParserTest, ParseFile) {
   ASSERT_NE(file, nullptr);
   fputs("{\"a\":\n  tru}", file);
   fclose(file);
-  EXPECT_FALSE(json::parseFile(filename, {}, &error));
+  EXPECT_FALSE(json::parseFile(filename, ParseOptions::json(), &error));
   EXPECT_EQ(
       error.toString(),
       filename + ":2:3: unexpected word 'tru' (strings need double quotes)");

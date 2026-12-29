@@ -34,6 +34,28 @@ std::string joinedPath(const std::string &segments);
 /// Appends a string literal; the text has to be valid UTF-8.
 void appendQuoted(std::string_view text, std::string *out);
 
+/// The text in quotes for messages, shortened if it is long.
+std::string excerpt(std::string_view text);
+
+// Hjson
+
+/// Whether the text is true, false, null, or a number.
+bool isScalarWord(std::string_view text);
+
+/// Whether the text starts with #, //, or /*.
+bool startsComment(std::string_view text);
+
+/** Hjson reads a number or literal instead of an unquoted string if only
+ * a comment, comma, or closing bracket follows on the line. */
+bool readsAsScalar(std::string_view line);
+
+/** An unquoted string goes on to the end of the line. Returns a description of
+ * what it seems to include by mistake, or nullptr. */
+const char *swallowedByString(std::string_view text);
+
+/// Whether the text looks like the start of an object member, e.g. "kp: 3".
+bool looksLikeMember(std::string_view text);
+
 }  // namespace internal
 }  // namespace json
 

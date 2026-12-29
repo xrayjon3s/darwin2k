@@ -5,16 +5,19 @@
 #include <string>
 
 #include "jsonError.h"
+#include "jsonParser.h"
 #include "jsonValue.h"
 
 namespace json {
 
 struct WriteOptions {
-  /// Spaces per level; 0 writes everything on one line without spaces.
+  Syntax syntax = Syntax::kJson;
+  /// Spaces per level; 0 writes JSON on one line without spaces.
   int indent = 0;
-  /** With indent > 0, arrays and objects that contain no other array or object
+  /** With indentation, arrays and objects that contain no other array or object
    * are written on one line if they end before this column. 0 puts every
-   * element on its own line. */
+   * element on its own line. Strings in Hjson always get their own line, since
+   * they would need quotes otherwise. */
   int lineWidth = 80;
 
   static WriteOptions pretty() {
@@ -22,9 +25,17 @@ struct WriteOptions {
     options.indent = 2;
     return options;
   }
+
+  /** For files that people edit: no root braces, no commas between lines, and
+   * quotes only where they are needed or make a string less confusing. */
+  static WriteOptions hjson() {
+    WriteOptions options = pretty();
+    options.syntax = Syntax::kHjson;
+    return options;
+  }
 };
 
-/** Converts a value to JSON text. Parsing the text gives an equal value.
+/** Converts a value to text. Parsing the text gives an equal value.
  * Returns nothing and fills in *error (which may be null) if the value has no
  * JSON form: infinities, NaN, strings that are not UTF-8, or more than 1000
  * levels of nesting. */

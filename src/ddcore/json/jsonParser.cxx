@@ -23,6 +23,13 @@ bool isWordChar(char c) {
          c == '_';
 }
 
+bool isControl(char c) { return static_cast<unsigned char>(c) < 0x20; }
+
+/// Characters that cannot start a string or be in a key without quotes.
+bool isPunctuator(char c) {
+  return c == ',' || c == ':' || c == '[' || c == ']' || c == '{' || c == '}';
+}
+
 /// Line and column of an offset that only moves forward.
 class PositionTracker {
  public:
@@ -77,11 +84,15 @@ void appendUtf8(unsigned codePoint, std::string *out) {
  * and all of them leave pos_ after what they have read. */
 class Parser {
  public:
-  Parser(std::string_view text, const ParseOptions &options, Error *error)
+  Parser(std::string_view text, const ParseOptions &options, Error *error,
+         std::vector<Error> *warnings)
       : text_(text),
         options_(options),
+        hjson_(options.syntax == Syntax::kHjson),
         maxDepth_(std::min(options.maxDepth, internal::kNestingLimit)),
         error_(error),
+        warnings_(warnings),
+        source_(std::make_shared<const std::string>(options.source)),
         position_(text) {}
 
   bool parseDocument(Value *out) {
@@ -93,14 +104,27 @@ class Parser {
       text_.remove_prefix(3);
       position_ = PositionTracker(text_);
     }
-    if (!skipSpace() || !parseValue(out, 0) || !skipSpace()) return false;
+    if (!skipSpace()) return false;
+    const size_t start = pos_;
+    if (hjson_ && startsMember()) return parseRootMembers(out);
+    if (!parseValue(out, 0) || !skipSpace()) return false;
     if (!atEnd()) {
+      if (!unquoted_.empty() && unquoted_.front().start == start) {
+        return fail(start, "expected \"key: value\", found " +
+                               internal::excerpt(unquoted_.front().text) +
+                               " (keys with spaces need quotes)");
+      }
       return fail(pos_, "expected end of input, found " + describe(pos_));
     }
     return true;
   }
 
  private:
+  struct UnquotedString {
+    size_t start;
+    std::string_view text;
+  };
+
   bool atEnd() const { return pos_ >= text_.size(); }
   char peek(size_t ahead = 0) const {
     return pos_ + ahead < text_.size() ? text_[pos_ + ahead] : '\0';
@@ -116,11 +140,23 @@ class Parser {
       PositionTracker position(text_);
       position.advanceTo(offset);
       *error_ = Error();
+      error_->source = *source_;
       error_->line = position.line();
       error_->column = position.column();
       error_->message = message;
     }
     return false;
+  }
+
+  /// Adds a warning about the unquoted string that has just been read.
+  void warn(const std::string &message) {
+    if (!warnings_) return;
+    Error warning;
+    warning.source = *source_;
+    warning.line = position_.line();
+    warning.column = position_.column();
+    warning.message = message;
+    warnings_->push_back(std::move(warning));
   }
 
   int lineOf(size_t offset) const {
@@ -151,12 +187,11 @@ class Parser {
       const char c = peek();
       if (c == ' ' || c == '\t' || c == '\n' || c == '\r') {
         pos_++;
-      } else if (c == '/' && (peek(1) == '/' || peek(1) == '*')) {
-        if (!options_.allowComments) {
-          return fail(pos_, "comments are not allowed here");
-        }
-        if (peek(1) == '/') {
-          while (!atEnd() && peek() != '\n' && peek() != '\r') pos_++;
+      } else if ((c == '#' && hjson_) ||
+                 (c == '/' && (peek(1) == '/' || peek(1) == '*'))) {
+        if (!hjson_) return fail(pos_, "strict JSON has no comments");
+        if (c == '#' || peek(1) == '/') {
+          pos_ = endOfLine();
         } else {
           const size_t end = text_.find("*/", pos_ + 2);
           if (end == std::string_view::npos) {
@@ -171,12 +206,21 @@ class Parser {
     return true;
   }
 
+  size_t endOfLine() const {
+    return std::min(text_.find_first_of("\n\r", pos_), text_.size());
+  }
+
+  bool hasLineBreak(size_t start, size_t end) const {
+    return text_.substr(start, end - start).find_first_of("\n\r") !=
+           std::string_view::npos;
+  }
+
   bool parseValue(Value *out, int depth) {
     position_.advanceTo(pos_);
     const int line = position_.line();
     const int column = position_.column();
     if (!parseAnyType(out, depth)) return false;
-    out->setPosition(line, column);
+    out->setPosition(source_, line, column);
     return true;
   }
 
@@ -190,16 +234,48 @@ class Parser {
       return c == '{' ? parseObject(out, depth + 1)
                       : parseArray(out, depth + 1);
     }
-    if (c == '"') {
+    if (c == '"' || (c == '\'' && hjson_)) {
       std::string s;
-      if (!parseString(&s)) return false;
+      const bool isMultiline = text_.substr(pos_, 3) == "'''";
+      if (!(isMultiline ? parseMultilineString(&s) : parseString(&s))) {
+        return false;
+      }
       *out = Value(std::move(s));
       return true;
     }
+    if (hjson_) return parseUnquoted(out);
     if (c == '-' || isDigit(c)) return parseNumber(out);
     if (isWordChar(c)) return parseWord(out);
     if (c == '\'') return fail(pos_, "strings need double quotes");
     return fail(pos_, "expected a value, found " + describe(pos_));
+  }
+
+  /// A number, a literal, or a string without quotes.
+  bool parseUnquoted(Value *out) {
+    const char c = peek();
+    if (atEnd() || isPunctuator(c)) {
+      return fail(pos_, "expected a value, found " + describe(pos_));
+    }
+    const std::string_view line = text_.substr(pos_, endOfLine() - pos_);
+    if (internal::readsAsScalar(line)) {
+      return c == '-' || isDigit(c) ? parseNumber(out) : parseWord(out);
+    }
+    const std::string_view text =
+        line.substr(0, line.find_last_not_of(" \t") + 1);
+    for (size_t i = 0; i < text.size(); i++) {
+      if (isControl(text[i]) && text[i] != '\t') {
+        return fail(pos_ + i, "control character " + describe(pos_ + i) +
+                                  " has to be escaped in a quoted string");
+      }
+    }
+    unquoted_.push_back({pos_, text});
+    if (const char *what = internal::swallowedByString(text)) {
+      warn("the unquoted string " + internal::excerpt(text) + " includes " +
+           what + "; use quotes to show where it ends");
+    }
+    pos_ += line.size();
+    *out = Value(text);
+    return true;
   }
 
   bool parseWord(Value *out) {
@@ -261,8 +337,8 @@ class Parser {
           std::from_chars(number.data(), number.data() + number.size(), i);
       if (result.ec != std::errc()) {
         return fail(start,
-                    "integer does not fit in 64 bits (add .0 for a "
-                    "floating-point number)");
+                    "integer does not fit in 64 bits (write it with .0 as a "
+                    "floating-point number, or in quotes)");
       }
       *out = Value(i);
     } else {
@@ -281,18 +357,19 @@ class Parser {
 
   bool parseString(std::string *out) {
     const size_t start = pos_;
-    pos_++;  // opening quote
+    const char quote = peek();
+    pos_++;
     while (true) {
       const size_t plain = pos_;
-      while (!atEnd() && peek() != '"' && peek() != '\\' &&
-             static_cast<unsigned char>(peek()) >= 0x20) {
+      while (!atEnd() && peek() != quote && peek() != '\\' &&
+             !isControl(peek())) {
         pos_++;
       }
       out->append(text_.data() + plain, pos_ - plain);
       if (atEnd() || peek() == '\n' || peek() == '\r') {
         return fail(start, "string is not closed on the same line");
       }
-      if (accept('"')) return true;
+      if (accept(quote)) return true;
       if (peek() != '\\') {
         return fail(pos_, "control character " + describe(pos_) +
                               " has to be escaped in a string");
@@ -301,10 +378,44 @@ class Parser {
     }
   }
 
+  /** Text between triple single quotes. Its indentation, up to the column of
+   * the opening quotes, and the last line break do not belong to it. */
+  bool parseMultilineString(std::string *out) {
+    const size_t start = pos_;
+    const int indent = position_.column() - 1;
+    const size_t end = text_.find("'''", start + 3);
+    if (end == std::string_view::npos) {
+      return fail(start, "multi-line string is not closed with '''");
+    }
+    pos_ = text_.find_first_not_of(" \t\r", start + 3);
+    if (accept('\n')) skipIndent(indent);
+    while (pos_ < end) {
+      const char c = peek();
+      if (isControl(c) && c != '\t' && c != '\n' && c != '\r') {
+        return fail(pos_, "control character " + describe(pos_) +
+                              " has to be escaped in a quoted string");
+      }
+      if (c != '\r') out->push_back(c);
+      pos_++;
+      if (c == '\n') skipIndent(indent);
+    }
+    if (!out->empty() && out->back() == '\n') out->pop_back();
+    pos_ = end + 3;
+    return true;
+  }
+
+  void skipIndent(int indent) {
+    while (indent-- > 0 && (peek() == ' ' || peek() == '\t')) pos_++;
+  }
+
   bool parseEscape(std::string *out) {
     const size_t start = pos_;
     pos_++;  // backslash
     const char c = peek();
+    if (hjson_ && accept('\'')) {
+      out->push_back(c);
+      return true;
+    }
     switch (c) {
       case '"':
       case '\\':
@@ -379,33 +490,81 @@ class Parser {
     return true;
   }
 
-  /** Reads what follows an element: a comma, the closing bracket, or both if
-   * trailing commas are allowed. Sets *done after the closing bracket. */
+  /** Reads what follows an element: a comma (in Hjson also a line break), the
+   * closing bracket, or in Hjson both. Sets *done after the closing bracket. */
   bool parseSeparator(size_t open, char close, bool *done) {
+    const size_t start = pos_;
     if (!skipSpace()) return false;
     const size_t comma = pos_;
     const bool hasComma = accept(',');
     if (hasComma && !skipSpace()) return false;
-    if (atEnd()) return failUnclosed(open);
+    if (atEnd()) return failUnclosed(open, close);
     if (accept(close)) {
-      if (hasComma && !options_.allowTrailingCommas) {
-        return fail(comma, std::string("comma before '") + close +
-                               "' is not allowed here");
+      if (hasComma && !hjson_) {
+        return fail(comma, std::string("strict JSON has no comma before '") +
+                               close + "'");
       }
       *done = true;
       return true;
     }
-    if (!hasComma) {
-      return fail(pos_, std::string("expected ',' or '") + close + "', found " +
-                            describe(pos_));
-    }
-    return true;
+    if (hasComma || (hjson_ && hasLineBreak(start, pos_))) return true;
+    return fail(pos_, std::string(hjson_ ? "expected ',', a new line, or '"
+                                         : "expected ',' or '") +
+                          close + "', found " + describe(pos_));
   }
 
-  bool failUnclosed(size_t open) {
+  bool failUnclosed(size_t open, char close) {
     return fail(pos_, "unexpected end of input: " + describe(open) +
                           " on line " + std::to_string(lineOf(open)) +
-                          " is not closed");
+                          " is not closed" + swallowedHint(open, close));
+  }
+
+  /** The usual reason for a missing bracket in Hjson is an unquoted string
+   * that includes it. */
+  std::string swallowedHint(size_t open, char close) const {
+    for (const UnquotedString &s : unquoted_) {
+      if (s.start > open && s.text.find(close) != std::string_view::npos) {
+        return " (the unquoted string " + internal::excerpt(s.text) +
+               " on line " + std::to_string(lineOf(s.start)) + " includes a '" +
+               close + "'; use quotes to show where it ends)";
+      }
+    }
+    return "";
+  }
+
+  /// Whether a key and a colon follow, i.e. the root braces are left out.
+  bool startsMember() {
+    const size_t start = pos_;
+    Error *const error = error_;
+    error_ = nullptr;
+    std::string key;
+    const bool result = parseKey(&key) && skipSpace() && peek() == ':';
+    error_ = error;
+    pos_ = start;
+    return result;
+  }
+
+  bool parseKey(std::string *key) {
+    if (peek() == '"' || (peek() == '\'' && hjson_)) {
+      if (text_.substr(pos_, 3) == "'''") {
+        return fail(pos_, "a key cannot be a multi-line string");
+      }
+      return parseString(key);
+    }
+    if (!hjson_) {
+      return fail(pos_,
+                  "expected a key in double quotes, found " + describe(pos_));
+    }
+    const size_t start = pos_;
+    while (!atEnd() && !isPunctuator(peek()) && peek() != ' ' &&
+           !isControl(peek())) {
+      pos_++;
+    }
+    if (pos_ == start) {
+      return fail(pos_, "expected a key, found " + describe(pos_));
+    }
+    key->assign(text_.data() + start, pos_ - start);
+    return true;
   }
 
   bool parseArray(Value *out, int depth) {
@@ -415,7 +574,11 @@ class Parser {
     if (!skipSpace()) return false;
     bool done = accept(']');
     while (!done) {
-      if (atEnd()) return failUnclosed(open);
+      if (atEnd()) return failUnclosed(open, ']');
+      if (peek() == '}') {
+        return fail(pos_, "expected a value or ']', found '}'" +
+                              swallowedHint(open, ']'));
+      }
       Value element;
       if (!parseValue(&element, depth)) return false;
       array.push_back(std::move(element));
@@ -432,43 +595,95 @@ class Parser {
     if (!skipSpace()) return false;
     bool done = accept('}');
     while (!done) {
-      if (atEnd()) return failUnclosed(open);
-      if (peek() != '"') {
-        return fail(pos_,
-                    "expected a key in double quotes, found " + describe(pos_));
+      if (atEnd()) return failUnclosed(open, '}');
+      if (peek() == ']') {
+        return fail(pos_, "expected a key or '}', found ']'" +
+                              swallowedHint(open, '}'));
       }
-      const size_t keyStart = pos_;
-      std::string key;
-      if (!parseString(&key)) return false;
-      if (options_.duplicateKeys == DuplicateKeys::kReject) {
-        if (const Value *first = object.find(key)) {
-          std::string message = "duplicate key ";
-          internal::appendQuoted(key, &message);
-          return fail(keyStart, message + " (first value is on line " +
-                                    std::to_string(first->line()) + ")");
-        }
-      }
-      if (!skipSpace()) return false;
-      if (!accept(':')) {
-        return fail(pos_,
-                    "expected ':' after the key, found " + describe(pos_));
-      }
-      if (!skipSpace()) return false;
-      Value value;
-      if (!parseValue(&value, depth)) return false;
-      object.set(std::move(key), std::move(value));
+      if (!parseMember(&object, depth)) return false;
       if (!parseSeparator(open, '}', &done)) return false;
     }
     *out = Value(std::move(object));
     return true;
   }
 
+  /// The members of a root object without braces, up to the end of the input.
+  bool parseRootMembers(Value *out) {
+    if (maxDepth_ < 1) return fail(pos_, "nested more than 0 levels deep");
+    position_.advanceTo(pos_);
+    const int line = position_.line();
+    const int column = position_.column();
+    Object object;
+    while (!atEnd()) {
+      if (!parseMember(&object, 1)) return false;
+      const size_t end = pos_;
+      if (!skipSpace()) return false;
+      if (accept(',')) {
+        if (!skipSpace()) return false;
+      } else if (!atEnd() && !hasLineBreak(end, pos_)) {
+        return fail(pos_,
+                    "expected ',' or a new line, found " + describe(pos_));
+      }
+      if (peek() == '}' || peek() == ']') {
+        return fail(pos_, describe(pos_) + " without an opening bracket");
+      }
+    }
+    *out = Value(std::move(object));
+    out->setPosition(source_, line, column);
+    return true;
+  }
+
+  bool parseMember(Object *object, int depth) {
+    const size_t keyStart = pos_;
+    std::string key;
+    if (!parseKey(&key)) return false;
+    const size_t keyEnd = pos_;
+    if (options_.duplicateKeys == DuplicateKeys::kReject) {
+      if (const Value *first = object->find(key)) {
+        return fail(keyStart, "duplicate key " + internal::excerpt(key) +
+                                  " (first value is on line " +
+                                  std::to_string(first->line()) + ")");
+      }
+    }
+    if (!skipSpace()) return false;
+    if (!accept(':')) return failMissingColon(key, keyEnd);
+    if (!skipSpace()) return false;
+    const size_t valueStart = pos_;
+    Value value;
+    if (!parseValue(&value, depth)) return false;
+    if (!unquoted_.empty() && unquoted_.back().start == valueStart &&
+        hasLineBreak(keyEnd, valueStart) &&
+        internal::looksLikeMember(unquoted_.back().text)) {
+      warn("the key " + internal::excerpt(key) + " on line " +
+           std::to_string(lineOf(keyStart)) +
+           " has no value on its line, so this line became its value");
+    }
+    object->set(std::move(key), std::move(value));
+    return true;
+  }
+
+  bool failMissingColon(const std::string &key, size_t keyEnd) {
+    const std::string expected =
+        "expected ':' after the key " + internal::excerpt(key) + ", found ";
+    if (!atEnd() && hasLineBreak(keyEnd, pos_)) {
+      return fail(keyEnd, expected + "the end of the line");
+    }
+    const bool isSpaceInKey = hjson_ && !atEnd() && !isPunctuator(peek());
+    return fail(pos_,
+                expected + describe(pos_) +
+                    (isSpaceInKey ? " (keys with spaces need quotes)" : ""));
+  }
+
   std::string_view text_;
   const ParseOptions options_;
+  const bool hjson_;
   const int maxDepth_;
-  Error *const error_;
+  Error *error_;
+  std::vector<Error> *const warnings_;
+  const std::shared_ptr<const std::string> source_;
   size_t pos_ = 0;
   PositionTracker position_;
+  std::vector<UnquotedString> unquoted_;
 };
 
 bool readFile(const std::string &filename, std::string *text) {
@@ -484,24 +699,29 @@ bool readFile(const std::string &filename, std::string *text) {
 }  // namespace
 
 std::optional<Value> parse(std::string_view text, const ParseOptions &options,
-                           Error *error) {
+                           Error *error, std::vector<Error> *warnings) {
   Value value;
-  if (!Parser(text, options, error).parseDocument(&value)) return std::nullopt;
+  if (!Parser(text, options, error, warnings).parseDocument(&value)) {
+    return std::nullopt;
+  }
   return value;
 }
 
 std::optional<Value> parseFile(const std::string &filename,
-                               const ParseOptions &options, Error *error) {
+                               const ParseOptions &options, Error *error,
+                               std::vector<Error> *warnings) {
   std::string text;
-  std::optional<Value> value;
-  if (readFile(filename, &text)) {
-    value = parse(text, options, error);
-  } else if (error) {
-    *error = Error();
-    error->message = std::string("cannot read file: ") + strerror(errno);
+  if (!readFile(filename, &text)) {
+    if (error) {
+      *error = Error();
+      error->source = filename;
+      error->message = std::string("cannot read file: ") + strerror(errno);
+    }
+    return std::nullopt;
   }
-  if (!value && error) error->source = filename;
-  return value;
+  ParseOptions fileOptions = options;
+  fileOptions.source = filename;
+  return parse(text, fileOptions, error, warnings);
 }
 
 }  // namespace json

@@ -73,7 +73,7 @@ TEST(JsonValueTest, EqualityIncludesTypeAndOrderButNotPosition) {
   EXPECT_NE(Value(Object{{"a", 1}, {"b", 2}}),
             Value(Object{{"b", 2}, {"a", 1}}));
   Value moved(1);
-  moved.setPosition(3, 4);
+  moved.setPosition(nullptr, 3, 4);
   EXPECT_EQ(moved, Value(1));
 }
 

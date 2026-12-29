@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <limits>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -83,7 +84,8 @@ TEST(JsonWriterTest, ExtremeNumbersRoundTrip) {
         Value(Limits::denorm_min()), Value(Limits::epsilon()),
         Value(std::nextafter(1.0, 2.0)), Value(9007199254740993.0), Value(M_PI),
         Value(INT64_MAX), Value(INT64_MIN)}) {
-    const auto parsed = json::parse(writeOk(v), {}, nullptr);
+    const auto parsed =
+        json::parse(writeOk(v), json::ParseOptions::json(), nullptr);
     ASSERT_TRUE(parsed.has_value());
     EXPECT_EQ(*parsed, v);
   }
@@ -123,10 +125,116 @@ TEST(JsonWriterTest, ValuesWithoutJsonFormAreErrors) {
 TEST(JsonWriterTest, NestingIsLimited) {
   Value v(1);
   for (int i = 0; i < 1000; i++) v = Value(Array{v});
-  json::ParseOptions options;
+  json::ParseOptions options = json::ParseOptions::json();
   options.maxDepth = 1000;
   EXPECT_TRUE(json::parse(writeOk(v), options, nullptr).has_value());
   EXPECT_THAT(writeError(Array{v}), HasSubstr("nested too deeply"));
+}
+
+std::string writeHjson(const Value &v) {
+  const std::string text = writeOk(v, WriteOptions::hjson());
+  Error error;
+  std::vector<Error> warnings;
+  const auto parsed = json::parse(text, {}, &error, &warnings);
+  EXPECT_TRUE(parsed.has_value()) << error.toString() << "\n" << text;
+  if (parsed) EXPECT_EQ(*parsed, v) << text;
+  for (const Error &e : warnings) ADD_FAILURE() << e.toString();
+  return text;
+}
+
+TEST(JsonWriterTest, HjsonForPeople) {
+  const Value v(Object{
+      {"class", "roverController2"},
+      {"gravity", Array{0, 0, -3.68}},
+      {"solver", Object{{"tol", 1e-3}, {"adaptive", true}}},
+      {"names", Array{"7075 aluminum", "maxonRE25.118748"}},
+      {"parts", Array{Object{{"class", "a"}, {"id", 1}}, Array()}},
+      {"max vel", 3},
+  });
+  EXPECT_EQ(writeHjson(v), R"(class: roverController2
+gravity: [0, 0, -3.68]
+solver: {tol: 0.001, adaptive: true}
+names: [
+  7075 aluminum
+  maxonRE25.118748
+]
+parts: [
+  {
+    class: a
+    id: 1
+  }
+  []
+]
+"max vel": 3)");
+}
+
+TEST(JsonWriterTest, HjsonQuotesOnlyWhereNeeded) {
+  const auto written = [](const char *s) {
+    return writeHjson(Object{{"k", s}}).substr(3);
+  };
+  for (const char *plain : {"a",
+                            "two words",
+                            "a\"b",
+                            "it's",
+                            "a\\b",
+                            "C#",
+                            "http://x.org/a,b",
+                            "5 times",
+                            "1.2.3",
+                            "01",
+                            ".5",
+                            "-",
+                            "+1",
+                            "truely",
+                            "a [b] {c}",
+                            "x: y",
+                            "/usr/lib",
+                            "\u00e9",
+                            "~",
+                            "*"}) {
+    EXPECT_EQ(written(plain), plain);
+  }
+  for (const char *quoted :
+       {"",      " a",     "a ",      "1",     "-2.5e3", "true",    "false",
+        "null",  "1 # x",  "true, x", "null]", "5//",    "#a",      "//a",
+        "/*a",   "[a",     "]",       "{",     "}",      ":",       ",",
+        "a # b", "a // b", "a,",      "a]",    "a}",     "a, b: 1", "'a"}) {
+    EXPECT_EQ(written(quoted), "\"" + std::string(quoted) + "\"");
+  }
+  EXPECT_EQ(written("\"a"), R"("\"a")");
+  EXPECT_EQ(written("a\tb"), R"("a\tb")");
+}
+
+TEST(JsonWriterTest, HjsonKeys) {
+  EXPECT_EQ(writeHjson(Object{{"sel-motor", 1}, {"a.b", 1}, {"1", 1}}),
+            "sel-motor: 1\na.b: 1\n1: 1");
+  for (const char *key : {"", "a b", "a:b", "[", "}", ",", "#a", "a#b", "//",
+                          "a/*b", "'a", "'''", "a\tb", "a\nb", "\ufeffa"}) {
+    EXPECT_EQ(writeHjson(Object{{key, 1}})[0], '"') << key;
+  }
+}
+
+TEST(JsonWriterTest, HjsonMultilineStrings) {
+  EXPECT_EQ(writeHjson(Object{{"poem", "one\n\n  two\n"}, {"x", 1}}),
+            "poem: \n  '''\n  one\n\n    two\n\n  '''\nx: 1");
+  EXPECT_EQ(writeHjson(Object{{"a", Array{"one\ntwo"}}}),
+            "a: [\n  '''\n  one\n  two\n  '''\n]");
+  // Not possible, or not readable, with triple quotes.
+  for (const char *s : {"\n", " \n ", "a\r\nb", "a\n'''", "a\n\x01"}) {
+    EXPECT_EQ(writeHjson(Object{{"k", s}})[3], '"') << s;
+  }
+  writeHjson(Object{{"k", "ends with a quote\n'"}});
+  writeHjson(Object{{"k", "\n\nstarts with empty lines"}});
+  writeHjson(Object{{"k", "\ttab\n \n  # not a comment"}});
+}
+
+TEST(JsonWriterTest, HjsonRootValues) {
+  EXPECT_EQ(writeHjson(Object()), "{}");
+  EXPECT_EQ(writeHjson(Array{1, 2}), "[1, 2]");
+  EXPECT_EQ(writeHjson("a: 1"), R"("a: 1")");
+  EXPECT_EQ(writeHjson("a\nb"), R"("a\nb")");
+  EXPECT_EQ(writeHjson(1.5), "1.5");
+  EXPECT_EQ(writeHjson(nullptr), "null");
 }
 
 TEST(JsonWriterTest, WriteFile) {

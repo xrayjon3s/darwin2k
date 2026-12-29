@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <limits>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -108,6 +109,7 @@ class Value {
 
   void swap(Value &other) noexcept {
     data_.swap(other.data_);
+    source_.swap(other.source_);
     std::swap(line_, other.line_);
     std::swap(column_, other.column_);
   }
@@ -140,12 +142,19 @@ class Value {
     return isObject() ? asObject().find(key) : nullptr;
   }
 
-  /// Where the parser found the value, counted from 1; 0 for other values.
+  /** Where the parser found the value: the name of the file, or an empty
+   * string, and the position, counted from 1. 0 for other values. */
+  std::string source() const { return source_ ? *source_ : ""; }
   int line() const { return line_; }
   int column() const { return column_; }
-  void setPosition(int line, int column) {
+  void setPosition(std::shared_ptr<const std::string> source, int line,
+                   int column) {
+    source_ = std::move(source);
     line_ = line;
     column_ = column;
+  }
+  void copyPosition(const Value &other) {
+    setPosition(other.source_, other.line_, other.column_);
   }
 
   /** Compares types and contents, including the order of object members, but
@@ -158,6 +167,7 @@ class Value {
   std::variant<std::monostate, bool, int64_t, double, std::string, Array,
                Object>
       data_;
+  std::shared_ptr<const std::string> source_;  // shared by a whole file
   int line_ = 0;
   int column_ = 0;
 };

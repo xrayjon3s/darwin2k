@@ -7,6 +7,8 @@
 #include <xlocale.h>
 #endif
 
+#include <algorithm>
+
 namespace json {
 namespace internal {
 
@@ -39,6 +41,32 @@ bool isIdentifier(std::string_view s) {
     if (!ok) return false;
   }
   return true;
+}
+
+bool isBlank(char c) { return c == ' ' || c == '\t' || c == '\r'; }
+
+size_t skipDigits(std::string_view text, size_t i) {
+  while (i < text.size() && text[i] >= '0' && text[i] <= '9') i++;
+  return i;
+}
+
+bool isNumber(std::string_view text) {
+  const size_t start = !text.empty() && text[0] == '-' ? 1 : 0;
+  size_t i = skipDigits(text, start);
+  if (i == start || (text[start] == '0' && i > start + 1)) return false;
+  if (i < text.size() && text[i] == '.') {
+    const size_t fraction = i + 1;
+    i = skipDigits(text, fraction);
+    if (i == fraction) return false;
+  }
+  if (i < text.size() && (text[i] == 'e' || text[i] == 'E')) {
+    i++;
+    if (i < text.size() && (text[i] == '+' || text[i] == '-')) i++;
+    const size_t exponent = i;
+    i = skipDigits(text, exponent);
+    if (i == exponent) return false;
+  }
+  return i == text.size();
 }
 
 }  // namespace
@@ -150,6 +178,68 @@ void appendQuoted(std::string_view text, std::string *out) {
     }
   }
   out->push_back('"');
+}
+
+std::string excerpt(std::string_view text) {
+  constexpr size_t kMaxLength = 40;
+  std::string s;
+  if (text.size() <= kMaxLength) {
+    appendQuoted(text, &s);
+    return s;
+  }
+  size_t end = kMaxLength;
+  while (end > 0 && (static_cast<unsigned char>(text[end]) & 0xC0) == 0x80) {
+    end--;  // not inside a character
+  }
+  appendQuoted(std::string(text.substr(0, end)) + "...", &s);
+  return s;
+}
+
+bool isScalarWord(std::string_view text) {
+  return text == "true" || text == "false" || text == "null" || isNumber(text);
+}
+
+bool startsComment(std::string_view text) {
+  return text.substr(0, 1) == "#" || text.substr(0, 2) == "//" ||
+         text.substr(0, 2) == "/*";
+}
+
+bool readsAsScalar(std::string_view line) {
+  size_t end = 0;
+  while (end < line.size() && line[end] != ',' && line[end] != ']' &&
+         line[end] != '}' && !startsComment(line.substr(end))) {
+    end++;
+  }
+  while (end > 0 && isBlank(line[end - 1])) end--;
+  return isScalarWord(line.substr(0, end));
+}
+
+bool looksLikeMember(std::string_view text) {
+  const size_t keyEnd = std::min(text.find_first_of(" \t,:[]{}"), text.size());
+  const size_t colon = text.find_first_not_of(" \t", keyEnd);
+  // http://... is not a member.
+  return keyEnd > 0 && colon != std::string_view::npos && text[colon] == ':' &&
+         text.substr(colon + 1, 2) != "//";
+}
+
+const char *swallowedByString(std::string_view text) {
+  int depth = 0;
+  for (size_t i = 0; i < text.size(); i++) {
+    const char c = text[i];
+    if (i > 0 && isBlank(text[i - 1]) && startsComment(text.substr(i))) {
+      return "what looks like a comment";
+    }
+    if (c == '[' || c == '{') depth++;
+    if ((c == ']' || c == '}') && --depth < 0) return "a closing bracket";
+    if (c == ',') {
+      const size_t next = text.find_first_not_of(" \t", i + 1);
+      if (next == std::string_view::npos) return "a comma at the end";
+      if (looksLikeMember(text.substr(next))) {
+        return "what looks like another member";
+      }
+    }
+  }
+  return nullptr;
 }
 
 }  // namespace internal

@@ -18,7 +18,7 @@ struct Error {
   std::string message;
 
   /** Everything that is known on one line, e.g.
-   * rover.json:12:14: components[2].class: expected string, found number */
+   * rover.hjson:12:14: components[2].class: expected string, found number */
   std::string toString() const;
 };
 

@@ -37,7 +37,7 @@ Value example(const std::string &name) {
   const size_t end = doc.find("```", text);
   json::Error error;
   const auto v = json::parse(doc.substr(text, end - text),
-                             json::ParseOptions::relaxed(), &error);
+                             json::ParseOptions(), &error);
   EXPECT_TRUE(v.has_value()) << name << ": " << error.toString();
   return v.value_or(Value());
 }
