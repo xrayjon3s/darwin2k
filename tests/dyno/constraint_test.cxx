@@ -34,8 +34,7 @@ TEST_F(ConstraintTest, BallJointBetweenBodiesConservesMomentum) {
   SetTolerance(1e-7);
   const triple middle = 0.5 * (a->root->x + b->root->x);
   const triple pa = a->root->Tinv(middle), pb = b->root->Tinv(middle);
-  ASSERT_TRUE(
-      ds->addObject(new ballJointConstraint(a->root, pa, b->root, pb)));
+  ASSERT_TRUE(ds->addObject(new ballJointConstraint(a->root, pa, b->root, pb)));
   a->root->omega = triple(0, 0, 1);
   a->root->v = triple(0, 0, 1) ^ (a->root->x - middle);
   a->updateSystemVelFromMech();
@@ -45,6 +44,17 @@ TEST_F(ConstraintTest, BallJointBetweenBodiesConservesMomentum) {
   ExpectNear(a->root->T(pa), b->root->T(pb), 1e-4);
   ExpectNear(LinearMomentum(a) + LinearMomentum(b), linear, 1e-6);
   ExpectNear(AngularMomentum(a) + AngularMomentum(b), angular, 1e-5);
+}
+
+TEST_F(ConstraintTest, RigidClosureHoldsBody) {
+  mechanism *m = AddBlock(triple(0.2, 0.2, 0.2), triple(1, 2, 3));
+  AddGravity();
+  const triple x = m->root->x;
+  ASSERT_TRUE(ds->addObject(new rigidClosure(m->root)));
+  m->Minv = 99;  // all of its elements must be computed
+  Simulate(0.5);
+  ExpectNear(m->root->x, x, 1e-5);
+  ExpectSameRotation(m->root->Q, quaternion(), 1e-5);
 }
 
 TEST_F(ConstraintTest, LimitStopsJoint) {

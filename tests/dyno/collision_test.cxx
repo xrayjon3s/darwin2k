@@ -7,8 +7,8 @@ class ContactTest : public DynoTest {
  protected:
   ContactTest()
       : contactor(new dynoContactor),
-        ground(createBlock(triple(20, 20, 1), triple(-10, -10, -1), 1,
-                           G_BLUE1)),
+        ground(
+            createBlock(triple(20, 20, 1), triple(-10, -10, -1), 1, G_BLUE1)),
         algorithm_(false, false) {
     EXPECT_TRUE(ground->process());
     ds->addObject(contactor);
@@ -31,8 +31,8 @@ class ContactTest : public DynoTest {
   }
 
   void AddTiltedGravity(double angle) {
-    ds->addObject(new uniformField(
-        kGravity * triple(sin(angle), 0, -cos(angle))));
+    ds->addObject(
+        new uniformField(kGravity * triple(sin(angle), 0, -cos(angle))));
   }
 
   dynoContactor *contactor;

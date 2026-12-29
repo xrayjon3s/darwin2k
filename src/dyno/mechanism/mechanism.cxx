@@ -1910,6 +1910,7 @@ int mechanism::updateMassInverse(void) {
   if (inverseIsCurrent) return 1;
   if (numJoints() == 0 && baseType == FREE_BASE) {
     double minv = 1.0 / getLink(0)->mass;
+    Minv = 0;
     Minv(0, 0) = minv;
     Minv(1, 1) = minv;
     Minv(2, 2) = minv;
