@@ -2832,12 +2832,16 @@ int mechanism::updateSystemVelFromMech(void) {
   int retval = 1;
   int start = 0;
 
-  if (!systemVel) {
-    if (!allocateMatrices()) {
+  // The vectors are too small if a constraint has just connected mechanisms.
+  if (!systemVel || systemVel->size() < offset + numDOFs) {
+    mechanism *top = this;
+    while (top->parent) top = top->parent;
+    if (!top->allocateMatrices()) {  // also calls this method
       logError("updateSystemVelFromMech");
       logPrintf("  allocateMatrices() failed\n");
       return 0;
     }
+    return 1;
   }
 
   switch (baseType) {
