@@ -172,6 +172,7 @@ void freeLUDList(void) {
 int doLUD(const matrix &A, vector &x, const vector &b, const int *unused,
           int trySVD) {
   int n = A.nrows();
+  if (n == 0) return 1;
   ludState *st;
 
   if (unused) {
@@ -200,9 +201,9 @@ int doLUD(const matrix &A, vector &x, const vector &b, const int *unused,
     if (ludVerboseLevel >= SO_WARNINGS) {
       logWarning("doLUD");
       logPrintf("matrix was not invertible.\n");
-      freeLUDMatrices(st);
       logPrintf("using SVD instead\n");
     }
+    freeLUDMatrices(st);
     if (!trySVD) {
       return 0;
     }

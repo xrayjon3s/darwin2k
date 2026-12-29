@@ -1,0 +1,170 @@
+#include <matrix_matchers.h>
+#include <matsvd.h>
+#include <svd.h>
+
+namespace {
+
+class SvdTest : public ::testing::Test {
+ protected:
+  void TearDown() override { freeSVDList(); }
+};
+
+const matrix kFullRank = MakeMatrix(3, 3, {4, 1, 2, 1, 5, 3, 2, 0, 6});
+const matrix kRankTwo = MakeMatrix(3, 3, {1, 2, 3, 2, 4, 6, 1, 0, 1});
+
+void ExpectOrthonormalNullspace(const matrix &nullspace, int columns) {
+  ASSERT_EQ(nullspace.ncols(), columns);
+  ExpectNear(transpose(nullspace) * nullspace, matrix::identity(columns));
+}
+
+TEST_F(SvdTest, DecompositionReproducesMatrix) {
+  // 4x3, with both implementations
+  const matrix a = MakeMatrix(4, 3, {1, 2, 3, 4, 5, 6, 7, 8, 10, -1, 0, 2});
+  for (auto decompose : {svdnew, SVDecomp}) {
+    matrix u = a, v(3, 3);
+    vector w(3), work(3);
+    ASSERT_TRUE(decompose(u, w, v, work));
+    ExpectNear(transpose(u) * u, matrix::identity(3));
+    ExpectNear(transpose(v) * v, matrix::identity(3));
+    matrix uw = u;
+    diagMatrixMult(uw, w);
+    ExpectNear(uw * transpose(v), a);
+    for (int i = 0; i < 3; i++) EXPECT_GE(w(i), 0);
+  }
+}
+
+TEST_F(SvdTest, SolvesSquareSystem) {
+  const vector x = MakeVector({1, -2, 3});
+  vector result(3);
+  int rank = 0;
+  EXPECT_EQ(doSVD(kFullRank, result, kFullRank * x, &rank), 0);
+  EXPECT_EQ(rank, 3);
+  ExpectNear(result, x);
+}
+
+TEST_F(SvdTest, OmegaIsProductOfSingularValues) {
+  vector result(3);
+  int rank;
+  double omega;
+  doSVD(MakeMatrix(3, 3, {2, 0, 0, 0, -3, 0, 0, 0, 5}), result,
+        MakeVector({1, 1, 1}), &rank, &omega);
+  EXPECT_NEAR(omega, 30, 1e-12);
+}
+
+TEST_F(SvdTest, FindsLeastSquaresSolution) {
+  // a line through (0, 1), (1, 3), (2, 5), and (3, 7.4)
+  const matrix a = MakeMatrix(4, 2, {0, 1, 1, 1, 2, 1, 3, 1});
+  vector result(2);
+  EXPECT_EQ(doSVD(a, result, MakeVector({1, 3, 5, 7.4})), 0);
+  ExpectNear(result, MakeVector({2.12, 0.92}));
+}
+
+TEST_F(SvdTest, FindsMinimumNormSolutionAndNullspace) {
+  vector result(3);
+  int rank;
+  matrix nullspace;
+  const vector b = kRankTwo * MakeVector({1, 1, 1});
+  EXPECT_EQ(doSVD(kRankTwo, result, b, &rank, NULL, &nullspace), 1);
+  EXPECT_EQ(rank, 2);
+  ExpectNear(kRankTwo * result, b, 1e-11);
+  ExpectOrthonormalNullspace(nullspace, 1);
+  ExpectNear(kRankTwo * nullspace, matrix(3, 1), 1e-11);
+  // the minimum norm solution has no part in the nullspace
+  ExpectNear(result * nullspace, MakeVector({0}), 1e-11);
+}
+
+TEST_F(SvdTest, HandlesFewerRowsThanColumns) {
+  const matrix a = MakeMatrix(1, 3, {1, 2, 2});
+  vector result(3);
+  matrix nullspace;
+  EXPECT_EQ(doSVD(a, result, MakeVector({9}), NULL, NULL, &nullspace), 1);
+  ExpectNear(result, MakeVector({1, 2, 2}));
+  ExpectOrthonormalNullspace(nullspace, 2);
+}
+
+TEST_F(SvdTest, SkipsUnusedRowsAndColumns) {
+  const matrix a = MakeMatrix(3, 3, {2, 9, 0, 9, 9, 9, 0, 9, 4});
+  const int unused[] = {0, 1, 0};
+  vector result(3);
+  EXPECT_EQ(doSVD(a, result, MakeVector({2, 5, 8}), NULL, NULL, NULL, unused,
+                  unused),
+            0);
+  ExpectNear(result, MakeVector({1, 0, 2}));
+}
+
+TEST_F(SvdTest, NullspaceHasZerosForUnusedColumns) {
+  // x0 + x2 = 0, with x1 fixed
+  const matrix a = MakeMatrix(1, 3, {1, 5, 1});
+  int unused[] = {0, 1, 0};
+  matrix nullspace;
+  EXPECT_EQ(findNullspace(a, nullspace, NULL, unused), 1);
+  ASSERT_EQ(nullspace.nrows(), 3);
+  ExpectOrthonormalNullspace(nullspace, 1);
+  EXPECT_EQ(nullspace(1, 0), 0);
+  EXPECT_NEAR(nullspace(0, 0) + nullspace(2, 0), 0, 1e-12);
+
+  matrix from_svd;
+  vector result(3);
+  doSVD(a, result, MakeVector({0}), NULL, NULL, &from_svd, NULL, unused);
+  ASSERT_EQ(from_svd.nrows(), 3);
+  ExpectOrthonormalNullspace(from_svd, 1);
+  EXPECT_EQ(from_svd(1, 0), 0);
+}
+
+TEST_F(SvdTest, UnusedRowsEnlargeNullspace) {
+  int unused[] = {0, 1, 1};
+  matrix nullspace;
+  EXPECT_EQ(findNullspace(kFullRank, nullspace, unused), 1);
+  ExpectOrthonormalNullspace(nullspace, 2);
+}
+
+TEST_F(SvdTest, FullRankMatrixHasNoNullspace) {
+  matrix nullspace;
+  EXPECT_EQ(findNullspace(kFullRank, nullspace), 0);
+}
+
+TEST_F(SvdTest, PseudoInverse) {
+  for (const matrix &a :
+       {kFullRank, kRankTwo, MakeMatrix(2, 3, {1, 2, 3, 4, 5, 6}),
+        MakeMatrix(3, 2, {1, 2, 3, 4, 5, 6})}) {
+    matrix inverse;
+    ASSERT_TRUE(pseudoInverse(a, inverse));
+    ASSERT_EQ(inverse.nrows(), a.ncols());
+    ASSERT_EQ(inverse.ncols(), a.nrows());
+    ExpectNear(a * inverse * a, a, 1e-11);
+    ExpectNear(inverse * a * inverse, inverse, 1e-11);
+    ExpectNear(transpose(a * inverse), a * inverse, 1e-11);
+    ExpectNear(transpose(inverse * a), inverse * a, 1e-11);
+  }
+}
+
+TEST_F(SvdTest, LudSolvesSystem) {
+  const vector x = MakeVector({1, -2, 3});
+  vector result(3);
+  EXPECT_TRUE(doLUD(kFullRank, result, kFullRank * x));
+  ExpectNear(result, x);
+}
+
+TEST_F(SvdTest, LudSkipsUnusedDimensions) {
+  const matrix a = MakeMatrix(3, 3, {2, 9, 0, 9, 9, 9, 0, 9, 4});
+  const int unused[] = {0, 1, 0};
+  vector result(3);
+  EXPECT_TRUE(doLUD(a, result, MakeVector({2, 5, 8}), unused));
+  ExpectNear(result, MakeVector({1, 0, 2}));
+}
+
+TEST_F(SvdTest, LudFallsBackToSvdForSingularMatrix) {
+  // a row of zeros is what the decomposition recognizes as singular
+  const matrix a = MakeMatrix(2, 2, {1, 1, 0, 0});
+  vector result(2);
+  EXPECT_FALSE(doLUD(a, result, MakeVector({4, 0}), NULL, 0));
+  EXPECT_TRUE(doLUD(a, result, MakeVector({4, 0})));
+  ExpectNear(result, MakeVector({2, 2}));
+}
+
+TEST_F(SvdTest, LudAcceptsEmptySystem) {
+  vector result;
+  EXPECT_TRUE(doLUD(matrix(0, 0), result, vector()));
+}
+
+}  // namespace

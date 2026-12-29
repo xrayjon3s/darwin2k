@@ -61,8 +61,6 @@ int doSVD(const matrix &A, vector &x, const vector &b, int *rank = NULL,
           const int *unusedRows = NULL, const int *unusedCols = NULL);
 
 // no longer used
-int doSVD2(const matrix &A11, const matrix &A12, const matrix &A2, vector &x,
-           const vector &b1, const vector &b2, const int *unused);
 
 /** Stores the pseudoinverse of 'A' in 'inv'.  Returns 1 on success, 0 on
  * failure

@@ -86,6 +86,7 @@ vector computeSRIJointDiffs(matrix *J, vector &dx, double &lastOmega, double mu,
     }
   } else {
     hasNullspace = 0;
+    singular = 0;
   }
 
   if (!useSVDforSRI || singular) {
