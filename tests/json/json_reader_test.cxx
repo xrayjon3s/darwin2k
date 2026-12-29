@@ -4,8 +4,9 @@
 #include <jsonReader.h>
 
 #include <array>
+#include <cmath>
 #include <cstdint>
-#include <map>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -18,9 +19,11 @@ using json::Value;
 using ::testing::ElementsAre;
 using ::testing::IsEmpty;
 
-Value parseOk(std::string_view text) {
+Value parseOk(std::string_view text, const std::string &source = "") {
   Error error;
-  const auto v = json::parse(text, {}, &error);
+  json::ParseOptions options;
+  options.source = source;
+  const auto v = json::parse(text, options, &error);
   EXPECT_TRUE(v.has_value()) << text << "\n" << error.toString();
   return v.value_or(Value());
 }
@@ -80,8 +83,9 @@ TEST(JsonReaderTest, TypeErrorsNamePathAndPosition) {
   const Value v = parseOk(R"({"components": [
   {"class": "a"},
   {"class": "b"},
-  {"class": 7, "gravity": [0, "x", 1]}]})");
-  const Reader file(v, "rover.json");
+  {"class": 7, "gravity": [0, "x", 1]}]})",
+                          "rover.json");
+  const Reader file(v);
   std::string name = "unchanged";
   std::array<double, 3> gravity{{1, 2, 3}};
   for (const Reader &c : file.child("components").elements()) {
@@ -93,30 +97,31 @@ TEST(JsonReaderTest, TypeErrorsNamePathAndPosition) {
       ElementsAre("rover.json:4:13: components[2].class: expected string, "
                   "found number",
                   "rover.json:4:31: components[2].gravity[1]: expected number, "
-                  "found string"));
+                  "found string \"x\""));
   EXPECT_EQ(name, "b");
   EXPECT_THAT(gravity, ElementsAre(1, 2, 3));
 }
 
 TEST(JsonReaderTest, EveryTypeIsCheckedStrictly) {
   const Value v = parseOk(
-      R"({"one": 1, "real": 1.5, "whole": 2.0, "text": "1", "null": null})");
+      R"({"two": 2, "real": 1.5, "whole": 2.0, "text": "1", "null": null})");
   const Reader r(v);
   bool b;
   int i;
   double d;
   std::vector<int> list;
-  EXPECT_FALSE(r.get("one", &b));
+  EXPECT_FALSE(r.get("two", &b));
   EXPECT_FALSE(r.get("real", &i));
   EXPECT_FALSE(r.get("whole", &i));
   EXPECT_FALSE(r.get("text", &d));
   EXPECT_FALSE(r.get("null", &list));
-  EXPECT_THAT(texts(r.errors()),
-              ElementsAre("line 1:9: one: expected boolean, found number",
-                          "line 1:20: real: expected integer, found 1.5",
-                          "line 1:34: whole: expected integer, found 2.0",
-                          "line 1:47: text: expected number, found string",
-                          "line 1:60: null: expected array, found null"));
+  EXPECT_THAT(
+      texts(r.errors()),
+      ElementsAre("line 1:9: two: expected true, false, 1, or 0, found 2",
+                  "line 1:20: real: expected integer, found 1.5",
+                  "line 1:34: whole: expected integer, found 2.0",
+                  "line 1:47: text: expected number, found string \"1\"",
+                  "line 1:60: null: expected array, found null"));
 }
 
 TEST(JsonReaderTest, NumbersHaveToBeInRange) {
@@ -170,8 +175,8 @@ TEST(JsonReaderTest, OptionalValuesKeepTheirDefault) {
 }
 
 TEST(JsonReaderTest, MissingValuesAreReportedOnce) {
-  const Value v = parseOk(R"({"sim": {"dt": 1}})");
-  const Reader r(v, "a.json");
+  const Value v = parseOk(R"({"sim": {"dt": 1}})", "a.json");
+  const Reader r(v);
   double d;
   EXPECT_FALSE(r.child("sim").get("endTime", &d));
   const Reader missing = r.child("solver");
@@ -239,8 +244,9 @@ TEST(JsonReaderTest, UnusedFindsMisspelledNames) {
     "sections": {"a": {"kp": 1, "odd key": 2}, "b": {"x": 1}},
     "components": [{"class": "c", "driveKpp": 8}],
     "whole": {"any": [1, 2]}
-  })");
-  const Reader r(v, "a.json");
+  })",
+                          "a.json");
+  const Reader r(v);
   double d;
   std::string s;
   Value whole;
@@ -276,15 +282,232 @@ TEST(JsonReaderTest, MembersGiveKeysInOrder) {
   EXPECT_THAT(keys, ElementsAre("z", "a", "m m"));
   EXPECT_THAT(texts(r.errors()),
               ElementsAre("line 1:25: [\"m m\"]: expected integer, found "
-                          "string"));
+                          "string \"x\""));
 }
 
 TEST(JsonReaderTest, CallersCanAddErrors) {
-  const Value v = parseOk(R"({"components": [{"class": "roverControler"}]})");
-  const Reader r(v, "a.json");
+  const Value v =
+      parseOk(R"({"components": [{"class": "roverControler"}]})", "a.json");
+  const Reader r(v);
   r.child("components").elements()[0].child("class").addError("unknown class");
   EXPECT_THAT(texts(r.errors()),
               ElementsAre("a.json:1:27: components[0].class: unknown class"));
+}
+
+TEST(JsonReaderTest, FlagsMayBeZeroOrOne) {
+  const Value v = parseOk("a: 1, b: 0, c: true, d: 1.0, e: -1, f: yes\ng: 01");
+  const Reader r(v);
+  bool a = false, b = true, c = false, other = false;
+  EXPECT_TRUE(r.get("a", &a));
+  EXPECT_TRUE(r.get("b", &b));
+  EXPECT_TRUE(r.get("c", &c));
+  EXPECT_TRUE(a);
+  EXPECT_FALSE(b);
+  EXPECT_TRUE(c);
+  for (const char *key : {"d", "e", "f", "g"}) {
+    EXPECT_FALSE(r.get(key, &other)) << key;
+  }
+  EXPECT_THAT(
+      texts(r.errors()),
+      ElementsAre("line 1:25: d: expected true, false, 1, or 0, found 1.0",
+                  "line 1:33: e: expected true, false, 1, or 0, found -1",
+                  "line 1:40: f: expected boolean, found string \"yes\"",
+                  "line 2:4: g: expected boolean, found string \"01\""));
+}
+
+TEST(JsonReaderTest, TypeErrorsShowMistypedNumbers) {
+  const Value v =
+      parseOk("dt: 0.0.3\nlong: " + std::string(39, 'x') + "\u00e9 and more");
+  const Reader r(v);
+  double d;
+  r.get("dt", &d);
+  r.get("long", &d);
+  ASSERT_EQ(r.errors().size(), 2u);
+  EXPECT_EQ(r.errors()[0].message, "expected number, found string \"0.0.3\"");
+  EXPECT_EQ(r.errors()[1].message, "expected number, found string \"" +
+                                       std::string(39, 'x') + "...\"");
+}
+
+TEST(JsonReaderTest, SectionsFallBackToGlobals) {
+  const Value v = parseOk(R"(
+    kp: 1
+    verboseLevel: 2
+    unusedGlobal: 3
+    shadowed: 4
+    sim: { shadowed: 5 }
+    components: [ {class: "a"} ]
+  )");
+  const Reader r(v);
+  int i = 0;
+  const Reader sim = r.section("sim");
+  EXPECT_TRUE(sim.get("kp", &i));
+  EXPECT_EQ(i, 1);
+  EXPECT_TRUE(sim.get("shadowed", &i));
+  EXPECT_EQ(i, 5);
+  // Without withGlobals(), only the object itself counts.
+  EXPECT_FALSE(r.child("sim").getOptional("kp", &i));
+  const Reader component = r.child("components").elements()[0];
+  EXPECT_FALSE(component.getOptional("verboseLevel", &i));
+  EXPECT_TRUE(component.withGlobals().getOptional("verboseLevel", &i));
+  EXPECT_EQ(i, 2);
+  // Sections are not globals.
+  EXPECT_FALSE(component.withGlobals().optionalChild("sim").exists());
+  EXPECT_TRUE(r.ok());
+
+  EXPECT_THAT(unusedPaths(r),
+              ElementsAre("unusedGlobal", "shadowed", "components[0].class"));
+}
+
+TEST(JsonReaderTest, MissingSections) {
+  const Value v = parseOk("kp: 1");
+  const Reader r(v);
+  int i = 0;
+  const Reader optional = r.optionalSection("cfg0");
+  EXPECT_FALSE(optional.exists());
+  EXPECT_TRUE(optional.get("kp", &i));
+  EXPECT_FALSE(optional.get("kv", &i));
+  const Reader required = r.section("sim");
+  EXPECT_FALSE(required.get("kp", &i));
+  EXPECT_THAT(texts(r.errors()),
+              ElementsAre("cfg0.kv: required value is missing",
+                          "line 1:1: sim: required value is missing"));
+}
+
+TEST(JsonReaderTest, QuantitiesAreConverted) {
+  const Value v = parseOk(R"(
+    a_deg: 90, b_rad: 0.1, speed_rpm: 60, runTime_h: 0.5
+    gravity_m_per_s2: [0, 0, -3.68]
+    torque_Nm: 2
+  )");
+  const Reader r(v);
+  double x = 0;
+  EXPECT_TRUE(r.getQuantity("a", "rad", &x));
+  EXPECT_DOUBLE_EQ(x, M_PI / 2);
+  EXPECT_TRUE(r.getQuantity("a", "deg", &x));
+  EXPECT_EQ(x, 90);
+  EXPECT_TRUE(r.getQuantity("b", "rad", &x));
+  EXPECT_EQ(x, 0.1);
+  EXPECT_TRUE(r.getQuantity("speed", "rad_per_s", &x));
+  EXPECT_DOUBLE_EQ(x, 2 * M_PI);
+  EXPECT_TRUE(r.getQuantity("speed", "deg_per_s", &x));
+  EXPECT_DOUBLE_EQ(x, 360);
+  EXPECT_TRUE(r.getOptionalQuantity("runTime", "s", &x));
+  EXPECT_EQ(x, 1800);
+  std::array<double, 3> gravity{};
+  EXPECT_TRUE(r.getQuantity("gravity", "m_per_s2", &gravity));
+  EXPECT_THAT(gravity, ElementsAre(0, 0, -3.68));
+  float torque = 0;
+  EXPECT_TRUE(r.getQuantity("torque", "Nm", &torque));
+  EXPECT_EQ(torque, 2.0f);
+  EXPECT_FALSE(r.getOptionalQuantity("missing", "s", &x));
+  EXPECT_TRUE(r.ok());
+  EXPECT_THAT(unusedPaths(r), IsEmpty());
+  EXPECT_THROW(r.getQuantity("a", "furlong", &x), std::invalid_argument);
+}
+
+TEST(JsonReaderTest, QuantityInTwoUnitsIsAnError) {
+  const Value v = parseOk("angle_deg: 90\nangle_rad: 1.57\nsim: {}");
+  double x = 0;
+  const Reader r(v);
+  EXPECT_TRUE(r.getOptionalQuantity("angle", "rad", &x));
+  EXPECT_THAT(texts(r.errors()),
+              ElementsAre("line 2:12: angle_rad: same quantity as angle_deg on "
+                          "line 1"));
+}
+
+TEST(JsonReaderTest, QuantitiesFallBackToGlobalsInAnyUnit) {
+  const Value v = parseOk(R"(
+    limit_deg: 180
+    tol_deg: 1
+    sim: {limit_rad: 1}
+  )");
+  const Reader r(v);
+  double x = 0;
+  EXPECT_TRUE(r.section("sim").getQuantity("limit", "rad", &x));
+  EXPECT_EQ(x, 1);
+  EXPECT_TRUE(r.section("sim").getQuantity("tol", "deg", &x));
+  EXPECT_EQ(x, 1);
+  EXPECT_TRUE(r.ok());
+  EXPECT_THAT(unusedPaths(r), ElementsAre("limit_deg"));
+}
+
+TEST(JsonReaderTest, UnsuitableUnitsAreExplained) {
+  const Value v = parseOk(R"(
+    a_degrees: 90
+    b: 1
+    c_kg: 2
+    d_grad: 3
+    d_limit_deg: 4
+  )");
+  const Reader r(v);
+  double x = 0;
+  EXPECT_FALSE(r.getQuantity("a", "rad", &x));
+  EXPECT_FALSE(r.getQuantity("b", "s", &x));
+  EXPECT_FALSE(r.getQuantity("c", "m", &x));
+  EXPECT_FALSE(r.getOptionalQuantity("d", "rad", &x));
+  EXPECT_FALSE(r.getQuantity("e", "rad", &x));
+  EXPECT_FALSE(r.getQuantity("f", "m", &x));
+  EXPECT_THAT(
+      texts(r.errors()),
+      ElementsAre(
+          "line 2:16: a_degrees: \"degrees\" is not a suitable unit, expected "
+          "a_rad, a_deg",
+          "line 3:8: b: needs a unit, expected b_s, b_h",
+          "line 4:11: c_kg: \"kg\" is not a suitable unit, expected c_m",
+          "line 2:5: e_rad: required value is missing (expected one of: e_rad, "
+          "e_deg)",
+          "line 2:5: f_m: required value is missing"));
+  EXPECT_THAT(texts(r.unused()),
+              ElementsAre("line 5:13: d_grad: unknown or unused value "
+                          "(\"grad\" is not a suitable unit, expected d_rad, "
+                          "d_deg)",
+                          "line 6:18: d_limit_deg: unknown or unused value"));
+}
+
+TEST(JsonReaderTest, QuantityOfAnObject) {
+  const Value v = parseOk("twist_deg: {min: 0, max: 180}");
+  const Reader r(v);
+  double scale = 0;
+  double max = 0;
+  const Reader twist = r.quantity("twist", "rad", &scale);
+  EXPECT_TRUE(twist.get("max", &max));
+  EXPECT_DOUBLE_EQ(max * scale, M_PI);
+  EXPECT_THAT(unusedPaths(r), ElementsAre("twist_deg.min"));
+}
+
+TEST(JsonReaderTest, NameOrIndex) {
+  const Value v = parseOk("[1, \"c\", 3, -1, \"x\", 1.0, true]");
+  const Reader r(v);
+  const std::vector<std::string> names{"a", "b", "c"};
+  std::vector<size_t> found;
+  for (const Reader &e : r.elements()) {
+    size_t i;
+    if (e.readNameOrIndex(names, &i)) found.push_back(i);
+  }
+  EXPECT_THAT(found, ElementsAre(1, 2));
+  EXPECT_THAT(
+      texts(r.errors()),
+      ElementsAre(
+          "line 1:10: [2]: index 3 is out of range (there are 3, counted from "
+          "0)",
+          "line 1:13: [3]: index -1 is out of range (there are 3, counted from "
+          "0)",
+          "line 1:17: [4]: unknown name \"x\", expected one of: a, b, c",
+          "line 1:22: [5]: expected name or index, found number",
+          "line 1:27: [6]: expected name or index, found boolean"));
+}
+
+TEST(JsonReaderTest, UnusedValuesAreWarningsOrErrors) {
+  const Value v = parseOk("typo: 1");
+  std::vector<Error> warnings;
+  const Reader lenient(v);
+  EXPECT_TRUE(lenient.reportUnused(json::UnusedValues::kWarn, &warnings));
+  EXPECT_THAT(texts(warnings),
+              ElementsAre("line 1:7: typo: unknown or unused value"));
+  const Reader strict(v);
+  EXPECT_FALSE(strict.reportUnused(json::UnusedValues::kError, &warnings));
+  EXPECT_EQ(warnings.size(), 1u);
+  EXPECT_EQ(texts(strict.errors()), texts(warnings));
 }
 
 }  // namespace

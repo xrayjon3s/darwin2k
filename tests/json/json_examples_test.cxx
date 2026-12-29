@@ -59,7 +59,7 @@ TEST(JsonExamplesTest, AllExamplesRoundTrip) {
 
 TEST(JsonExamplesTest, Rover) {
   const Value v = example("rover.json");
-  const Reader file(v, "rover.json");
+  const Reader file(v);
 
   std::array<double, 3> gravity{};
   file.child("d2kSimulator").get("gravity", &gravity);
@@ -107,7 +107,7 @@ Param readParam(const Reader &r) {
 
 TEST(JsonExamplesTest, Rocker2) {
   const Value v = example("rocker2.json");
-  const Reader file(v, "rocker2.json");
+  const Reader file(v);
   const json::EnumNames<int> flags{
       {"var", 0}, {"const", 1}, {"commp", 2}, {"subp", 3}};
   const json::EnumNames<int> sides{{"left", 0}, {"right", 1}, {"inherit", 2}};
@@ -146,7 +146,7 @@ TEST(JsonExamplesTest, Rocker2) {
 
 TEST(JsonExamplesTest, ComponentDB) {
   const Value v = example("componentDB.json");
-  const Reader file(v, "componentDB.json");
+  const Reader file(v);
 
   using NamesByClass = std::map<std::string, std::set<std::string>>;
   NamesByClass components;

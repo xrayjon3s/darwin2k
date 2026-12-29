@@ -5,6 +5,8 @@ d2k_add_library(d2kjson
     jsonInternal.h
     jsonParser.cxx
     jsonReader.cxx
+    jsonUnits.cxx
+    jsonUnits.h
     jsonValue.cxx
     jsonWriter.cxx
   HEADERS
