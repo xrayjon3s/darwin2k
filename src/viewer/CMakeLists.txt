@@ -58,3 +58,11 @@ target_include_directories(displayCfgView PRIVATE ../d2k/test)
 d2k_add_program(mtestView
   SOURCES ../dyno/test/mtest2.cxx
   DEPENDS dyno dynoAux dynoViewer)
+d2k_add_program(pmStandaloneView
+  SOURCES ../d2k/pm/pmeval.cxx pmPanel.cxx
+  DEPENDS pmCore viewer)
+if(D2K_WITH_RTC)
+  d2k_add_program(pmView
+    SOURCES ../d2k/pm/pmcomm.cxx pmPanel.cxx
+    DEPENDS pmCore viewer RTC::RTC)
+endif()
