@@ -145,4 +145,12 @@ TEST(GeometryTest, ReadsElevationMap) {
   delete p;
 }
 
+TEST(GeometryTest, RejectsIncompleteElevationMap) {
+  FILE *fp = tmpfile();
+  fprintf(fp, "0 1 2");
+  rewind(fp);
+  EXPECT_EQ(daReadElevationMap(fp, 3, 2, 1, 1), nullptr);
+  fclose(fp);
+}
+
 }  // namespace

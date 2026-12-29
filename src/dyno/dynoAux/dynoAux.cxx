@@ -253,8 +253,6 @@ mpoly *daReadElevationMap(FILE *fp, int nx, int ny, double xs, double ys,
   }
 
   if (error) {
-    delete[] p->pts;
-    delete[] p->faces;
     delete p;
     return NULL;
   }
