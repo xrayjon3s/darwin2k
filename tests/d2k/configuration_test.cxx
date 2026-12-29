@@ -1,0 +1,151 @@
+#include "d2k_fixture.h"
+
+#include <collision.h>
+#include <dynoAux.h>
+#include <sensors.h>
+#include <svd.h>
+
+#include <algorithm>
+
+namespace {
+
+// Runs each test with several of the configurations used by the demos, which
+// cover most of the modules.
+class ConfigurationTest : public D2kTest,
+                          public ::testing::WithParamInterface<const char *> {
+ protected:
+  void SetUp() override {
+    cfg = ReadConfiguration(DataFile(std::string(GetParam()) + ".l"));
+    ASSERT_NE(cfg, nullptr);
+  }
+  void Init() {
+    ds = new dynamicSystem;
+    ASSERT_TRUE(cfg->init(ds));
+  }
+  ~ConfigurationTest() override {
+    delete ds;
+    freeSVDList();
+  }
+  configuration *cfg = NULL;
+  dynamicSystem *ds = NULL;
+};
+
+INSTANTIATE_TEST_SUITE_P(, ConfigurationTest,
+                         ::testing::Values("dyn4","file","file2","hex2","hex3","hex4","hopper","manip","moonPatrol","ramp-Rover","rocker","rocker2","rockerBogie","rockerBogie2"),
+                         [](const auto &info) {
+  std::string name = info.param;
+  std::replace(name.begin(), name.end(), '-', '_');
+  return name;
+});
+
+TEST_P(ConfigurationTest, WrittenConfigurationIsEqual) {
+  const std::string name =
+      ::testing::TempDir() + "d2k_cfg_" + GetParam() + ".l";
+  EXPECT_TRUE(writeCfg(cfg, name.c_str()));
+  configuration *read = ReadConfiguration(name);
+  remove(name.c_str());
+  ASSERT_NE(read, nullptr);
+  EXPECT_TRUE(*read == *cfg);
+}
+
+TEST_P(ConfigurationTest, CopyIsEqualUntilChanged) {
+  configuration copy(*cfg);
+  EXPECT_TRUE(copy == *cfg);
+  module *m = copy.getPrototype(0);
+  ASSERT_GT(m->params->n, 0);
+  m->getParam(0)->ival++;
+  EXPECT_TRUE(copy != *cfg);
+}
+
+TEST_P(ConfigurationTest, MechanismIsConsistent) {
+  Init();
+  EXPECT_TRUE(cfg->mech->checkGraphConsistency());
+  EXPECT_EQ(cfg->numDOFs, cfg->mech->numDOFs);
+  double mass = 0;
+  triple sum(0, 0, 0);
+  for (int i = 0; i < cfg->numLinks(); i++) {
+    const link *l = cfg->getLink(i);
+    EXPECT_GE(l->mass, 0);
+    mass += l->mass;
+    sum += l->mass * l->x;
+  }
+  EXPECT_NEAR(cfg->computeMass(), mass, 1e-9 * mass);
+  double m;
+  triple center;
+  cfg->computeCG(m, center);
+  EXPECT_NEAR(m, mass, 1e-9 * mass);
+  ExpectNear(center, sum / mass, 1e-9);
+}
+
+TEST_P(ConfigurationTest, ChainsContainEachJointOnce) {
+  Init();
+  ptrList joints;
+  for (int i = 0; i < cfg->numChains(); i++) {
+    serialChain *c = cfg->getChain(i);
+    for (int j = 0; j < c->numJoints(); j++) {
+      EXPECT_FALSE(joints.isPresent(c->getJoint(j)));
+      joints.addPtr(c->getJoint(j));
+    }
+    for (int j = 0; j < c->numChildren(); j++) {
+      EXPECT_EQ(c->getChild(j)->parent, c);
+    }
+  }
+  EXPECT_LE(joints.n, cfg->numJoints());
+}
+
+// The rows for the end points must predict how these move with the joints.
+TEST_P(ConfigurationTest, JacobianMatchesFiniteDifferences) {
+  const double h = 1e-6;
+  Init();
+  for (int e = 0; e < cfg->numEndPoints(); e++) {
+    endPointRec *end = cfg->getEndPoint(e);
+    serialChain *c = end->c;
+    for (int k = 0; k < c->numJoints(); k++) {
+      joint *jt = c->getJoint(k);
+      if (jt->type != joint::REVOLUTE && jt->type != joint::PRISMATIC) continue;
+      const double pos = jt->pos(0);
+      cfg->updatePose();
+      matrix j(6, jt->dim());
+      j = 0;
+      ASSERT_TRUE(jt->computeJacobian(end->xworld, j, 0, 0));
+      jt->pos(0) = pos + h;
+      cfg->updatePose();
+      const triple after = end->xworld;
+      jt->pos(0) = pos - h;
+      cfg->updatePose();
+      const triple v(j(0, 0), j(1, 0), j(2, 0));
+      ExpectNear((after - end->xworld) / (2 * h), v, 1e-7);
+      jt->pos(0) = pos;
+    }
+  }
+}
+
+TEST_P(ConfigurationTest, GravityTorquesHoldArm) {
+  Init();
+  const triple gravity(0, 0, -9.8);
+  if (cfg->mech->baseType != mechanism::FIXED_BASE || cfg->numChains() != 1) {
+    GTEST_SKIP() << "not a simple arm";
+  }
+  cfg->computeTorques(gravity);
+  // the potential energy changes by the work of the torques
+  const double h = 1e-5;
+  for (int k = 0; k < cfg->mech->numJoints(); k++) {
+    joint *jt = cfg->mech->getJoint(k);
+    const double pos = jt->pos(0);
+    double energy[2], m;
+    triple center;
+    const double torque = jt->torque(0);
+    for (int side = 0; side < 2; side++) {
+      jt->pos(0) = pos + (side ? h : -h);
+      cfg->updatePose();
+      cfg->computeCG(m, center);
+      energy[side] = -m * (gravity * center);
+    }
+    jt->pos(0) = pos;
+    cfg->updatePose();
+    EXPECT_NEAR(torque, (energy[1] - energy[0]) / (2 * h),
+                1e-4 * (1 + fabs(torque)));
+  }
+}
+
+}  // namespace
