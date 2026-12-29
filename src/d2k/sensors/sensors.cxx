@@ -4,6 +4,9 @@
 #include <darwin2k.h>
 #include <sensors.h>
 
+DEFINE_CLASS_ID(sensor);
+DEFINE_CLASS_ID(inclinometer);
+
 //////////////////////////////////////////////////////////////////////
 //
 // inclinometer class
@@ -32,8 +35,8 @@ int inclinometer::update(int &violated) {
   v2world = l->Tdir(v2);
   downWorld = l->Tdir(down);
 
-  theta1 = -atan2(gravity * v1, gravity * down);
-  theta2 = -atan2(gravity * v2, gravity * down);
+  theta1 = -atan2(gravity * v1world, gravity * downWorld);
+  theta2 = -atan2(gravity * v2world, gravity * downWorld);
 
   return 1;
 }

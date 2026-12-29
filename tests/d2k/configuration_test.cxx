@@ -152,4 +152,28 @@ TEST_P(ConfigurationTest, GravityTorquesHoldArm) {
   }
 }
 
+TEST_F(D2kTest, InclinometerMeasuresTilt) {
+  dynamicSystem ds;
+  assembly *as = new assembly;
+  part *p = createBlockPart(triple(1, 1, 1), 1, G_BLUE1);
+  as->addPart(p);
+  as->root = p;
+  mechanism *m = as->connectParts(mechanism::FREE_BASE, SO_ERRORS);
+  m->setPoseFromJoints();
+  ds.addMechanism(m);
+  configuration cfg;
+  inclinometer sensor(&cfg, NULL, m->root);
+  sensor.setVectors(triple(0, 1, 0), triple(1, 0, 0), triple(0, 0, -1));
+  int violated;
+  EXPECT_TRUE(sensor.update(violated));
+  EXPECT_NEAR(sensor.theta1, 0, 1e-12);
+  EXPECT_NEAR(sensor.theta2, 0, 1e-12);
+
+  const double angle = 0.3;
+  m->root->Q = quaternion(cos(angle / 2), sin(angle / 2) * triple(1, 0, 0));
+  m->setPoseFromJoints();
+  EXPECT_TRUE(sensor.update(violated));
+  EXPECT_NEAR(fabs(sensor.theta1) + fabs(sensor.theta2), angle, 1e-9);
+}
+
 }  // namespace
