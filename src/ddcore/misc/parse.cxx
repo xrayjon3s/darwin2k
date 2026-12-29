@@ -355,29 +355,43 @@ int paramParser::parseArrayLen(FILE *f) {
   return retval;
 }
 
+// Gets an operand of an expression.  Integers are converted to double too, for
+// expressions such as (90*TO_RAD).  Floating-point values are only allowed when
+// the variable that the expression is for isn't an integer.
 int paramParser::getValue(parserToken *t, int *ival, double *dval) {
-  // if it's a number, store it away
-  if (t->type == Integer) {
-    *ival = atoi(t->token);
-  } else if (t->type == Floating) {
-    *dval = atof(t->token);
-  } else if (t->type == Symbol) {
-    // look up the value in the symbol table
-    // return the symbol table index
-    parserSymbol *sym = lookupVal(t->token);
+  int type = t->type;
 
-    if (sym) {
-      // determine if it's an int or floating point number
-      if (sym->token.type == Integer) {
-        *ival = sym->val.i;
-      } else {
-        *dval = sym->val.d;
-      }
-    } else {
-      return 0;
+  if (type == Integer) {
+    *ival = atoi(t->token);
+    *dval = *ival;
+  } else if (type == Floating) {
+    *dval = atof(t->token);
+  } else if (type == Symbol) {
+    // look up the value in the symbol table
+    parserSymbol *sym = lookupVal(t->token);
+    if (!sym) return 0;
+
+    type = sym->token.type;
+    if (type == Integer) {
+      *ival = sym->val.i;
+      *dval = *ival;
+    } else if (type == Floating) {
+      *dval = sym->val.d;
     }
-  } else {
-    logPrintf("bad type in paramParser::getValue().\n");
+  }
+
+  if (type != Integer && type != Floating) {
+    logError("paramParser::getValue");
+    logPrintf("  Expected a number\n");
+    printParsePosition();
+    return 0;
+  }
+  if (type == Floating && symList->token.type == Integer) {
+    logError("paramParser::getValue");
+    logPrintf(
+        "  %s is an int, but its value contains a floating-point number\n",
+        symList->token.token);
+    printParsePosition();
     return 0;
   }
 
@@ -386,14 +400,14 @@ int paramParser::getValue(parserToken *t, int *ival, double *dval) {
 
 int paramParser::parseArithExp(FILE *f) {
   parserToken t, op;
-  int iFirstVal, iSecVal;
-  double dFirstVal, dSecVal;
+  int iFirstVal = 0, iSecVal = 0;
+  double dFirstVal = 0, dSecVal = 0;
   int retval = 1;
 
   // get the first value
   retval &= getToken(f, &t);
 
-  retval &= getValue(&t, &iFirstVal, &dFirstVal);
+  if (!getValue(&t, &iFirstVal, &dFirstVal)) return 0;
 
   // get the arithmetic operator
   retval &= getToken(f, &op);
@@ -409,7 +423,7 @@ int paramParser::parseArithExp(FILE *f) {
   // get the second value
   retval &= getToken(f, &t);
 
-  retval &= getValue(&t, &iSecVal, &dSecVal);
+  if (!getValue(&t, &iSecVal, &dSecVal)) return 0;
 
   // evaluate the expression
   if (symList->token.type == Integer) {
@@ -734,6 +748,7 @@ paramParser::paramParser(void) {
   tableList = new ptrList(50);
   contextName = NULL;
   contextHead = NULL;
+  globalContext = NULL;
   symList = NULL;
 }
 
@@ -761,6 +776,7 @@ void paramParser::freeSymbols(void) {
 
   contextName = NULL;
   contextHead = NULL;
+  globalContext = NULL;
   symList = NULL;
   tableList->n = 0;
 }
@@ -830,13 +846,14 @@ int paramParser::parseFile(const char *fileName) {
     }
   }
 
-  if (retval) {
-    // everything's ok, so set the current context's symbol list
-    contextHead->next = symList;
-  } else {
+  // set the current context's symbol list
+  contextHead->next = symList;
+
+  if (!retval) {
     // errors reading file; set context, symList to NULL
     contextName = NULL;
     contextHead = NULL;
+    globalContext = NULL;
     symList = NULL;
   }
 
