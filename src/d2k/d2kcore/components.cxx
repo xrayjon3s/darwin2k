@@ -433,7 +433,7 @@ void componentLimits::computeLimits(rotaryActuator *act, gearBox *gbx) {
     // we'll account for friction in the call to maxTorque() and power(),
     // as friction depends on vel
     torqueA = act->stallTorque * gbx->ratio;
-    torqueB = sq(gbx->ratio) / (act->g);
+    torqueB = act->g > 1e-9 ? sq(gbx->ratio) / act->g : 0;
 
     // gearhead friction is now being included in the the torque, so we
     // don't use gearhead efficiency here
