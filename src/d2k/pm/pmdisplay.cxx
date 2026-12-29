@@ -31,15 +31,14 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
-#include <stdarg.h>
 #include <pm.h>
+#include <pmGui.h>
 #include <forms.h>
 #include <pmViewer.h>
 
 static FD_pmViewer *thePmViewer;
 static pmObject *thePmObject;
 static char label[200];
-static int initializedDisplay = 0;
 static char printBuf[4000];
 static int ngButtonState = 0;
 
@@ -48,27 +47,6 @@ int closeCB(FL_FORM *dummy, void *dummy2) { return -1; }
 void setNumericalInputText(FL_OBJECT *obj, const char *fmt, double num) {
   sprintf(label, fmt, num);
   fl_set_input(obj, label);
-}
-
-void clearStatusBar(void) {
-  if (!initializedDisplay) return;
-  fl_set_object_label(thePmViewer->statusBar, "");
-  fl_check_forms();
-}
-
-void printStatusMessage(const char *fmt, ...) {
-  va_list args;
-
-  va_start(args, fmt);
-  vsprintf(printBuf, fmt, args);
-  logPrintf("%s\n", printBuf);
-  fflush(stdout);
-  fflush(logFP);
-
-  if (initializedDisplay) {
-    fl_set_object_label(thePmViewer->statusBar, printBuf);
-    fl_check_forms();
-  }
 }
 
 double getNumericalInputText(FL_OBJECT *obj) { return atof(fl_get_input(obj)); }
@@ -273,15 +251,26 @@ void viewFitnessCB(FL_OBJECT *, long) {
   printStatusMessage("wrote %s\n", str);
 }
 
-void initDisplay(int argc, char *argv[], pmObject *obj,
-                 const char *paramFilename) {
-  if (!obj->params.useDisplay) return;
+namespace {
 
+class xformsPmGui : public pmGui {
+ public:
+  void showStatus(const char *message) override {
+    snprintf(printBuf, sizeof(printBuf), "%s", message);
+    fl_set_object_label(thePmViewer->statusBar, printBuf);
+  }
+
+  void update(void) override { fl_check_forms(); }
+};
+
+}  // namespace
+
+std::unique_ptr<pmGui> createPmGui(int argc, char *argv[], pmObject *obj,
+                                   const char *paramFilename) {
   if (!formsInitialized) {
     fl_initialize(&argc, argv, "PM Viewer", NULL, 0);
     formsInitialized = 1;
   }
-  initializedDisplay = 1;
 
   thePmObject = obj;
   thePmViewer = create_form_pmViewer();
@@ -319,8 +308,6 @@ void initDisplay(int argc, char *argv[], pmObject *obj,
 
   fl_show_form(thePmViewer->pmViewer, FL_PLACE_CENTER | FL_FREE_SIZE,
                FL_FULLBORDER, "PM Viewer");
-}
 
-void checkDisplay(void) {
-  if (initializedDisplay) fl_check_forms();
+  return std::unique_ptr<pmGui>(new xformsPmGui);
 }
