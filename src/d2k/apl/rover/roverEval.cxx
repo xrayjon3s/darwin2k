@@ -624,7 +624,8 @@ int roverEvaluator::stepTest(void) {
               -terrainSizeX / 2, xc, stepStart + stepHeight,
               stepStart + stepHeight + stepLength, 0, stepHeight, 0.025);
           step2->setColor(soilColor);
-          tmod->addTerrainShape(step2, groundMuS, groundMuS, soilMaterial);
+          tmod->addTerrainShape(std::unique_ptr<mpoly>(step2), groundMuS,
+                                groundMuS, soilMaterial);
         } else {
           stepLength = terrainSizeY - stepStart;
           step =
@@ -641,14 +642,17 @@ int roverEvaluator::stepTest(void) {
             -terrainSizeX / 2, xc, stepStart + stepHeight,
             stepStart + stepHeight + stepLength, 0, stepHeight, 0.025);
         step2->setColor(soilColor);
-        tmod->addTerrainShape(step2, groundMuS, groundMuS, soilMaterial);
+        tmod->addTerrainShape(std::unique_ptr<mpoly>(step2), groundMuS,
+                              groundMuS, soilMaterial);
       }
     }
     mpoly *flat = tgen->generateFlatTerrain(0);
     flat->setColor(soilColor);
 
-    tmod->addTerrainShape(flat, groundMuS, groundMuD, soilMaterial);
-    tmod->addTerrainShape(step, rockMuS, rockMuD, rockMaterial);
+    tmod->addTerrainShape(std::unique_ptr<mpoly>(flat), groundMuS, groundMuD,
+                          soilMaterial);
+    tmod->addTerrainShape(std::unique_ptr<mpoly>(step), rockMuS, rockMuD,
+                          rockMaterial);
 
   } else {
     // step-down
@@ -665,8 +669,10 @@ int roverEvaluator::stepTest(void) {
                  obsType ? -stepHeight : -stepHeight / 2));
       mpoly *flat = tgen->generateFlatTerrain(-stepHeight);
 
-      tmod->addTerrainShape(flat, groundMuS, groundMuD, soilMaterial);
-      tmod->addTerrainShape(step, rockMuS, rockMuD, rockMaterial);
+      tmod->addTerrainShape(std::unique_ptr<mpoly>(flat), groundMuS, groundMuD,
+                            soilMaterial);
+      tmod->addTerrainShape(std::unique_ptr<mpoly>(step), rockMuS, rockMuD,
+                            rockMaterial);
     } else {
       // impulse, not step
 
@@ -681,16 +687,20 @@ int roverEvaluator::stepTest(void) {
                  obsType ? -stepHeight : -stepHeight / 2));
       mpoly *flat = tgen->generateFlatTerrain(-stepHeight);
 
-      tmod->addTerrainShape(flat, groundMuS, groundMuD, soilMaterial);
-      tmod->addTerrainShape(step1, rockMuS, rockMuD, rockMaterial);
-      tmod->addTerrainShape(step2, rockMuS, rockMuD, rockMaterial);
+      tmod->addTerrainShape(std::unique_ptr<mpoly>(flat), groundMuS, groundMuD,
+                            soilMaterial);
+      tmod->addTerrainShape(std::unique_ptr<mpoly>(step1), rockMuS, rockMuD,
+                            rockMaterial);
+      tmod->addTerrainShape(std::unique_ptr<mpoly>(step2), rockMuS, rockMuD,
+                            rockMaterial);
     }
     if (!useFullWidth) {
       mpoly *flat2 =
           tgen->generateRock(obsType, triple(xc, terrainSizeY, stepHeight),
                              triple(xc * 1.5, terrainSizeY / 2,
                                     obsType ? -stepHeight : -stepHeight / 2));
-      tmod->addTerrainShape(flat2, groundMuS, groundMuD, soilMaterial);
+      tmod->addTerrainShape(std::unique_ptr<mpoly>(flat2), groundMuS, groundMuD,
+                            soilMaterial);
     }
   }
 
@@ -756,7 +766,8 @@ int roverEvaluator::slopeTest(void) {
     gravityInfluence->acc = newG;
   }
 
-  tmod->addTerrainShape(flat, groundMuS, groundMuD, soilMaterial);
+  tmod->addTerrainShape(std::unique_ptr<mpoly>(flat), groundMuS, groundMuD,
+                        soilMaterial);
 
   return doSimulation();
 }
@@ -883,7 +894,8 @@ int roverEvaluator::distributionTest(void) {
     quaternion Qboth = Qheading * Qslope;
   }
 
-  tmod->addTerrainShape(flat, groundMuS, groundMuD, soilMaterial);
+  tmod->addTerrainShape(std::unique_ptr<mpoly>(flat), groundMuS, groundMuD,
+                        soilMaterial);
 
   std::vector<mpoly *> *rocks = tgen->createRocksFromDistribution(
       distribution, minRockDiameter, maxRockDiameter, seed);
@@ -896,7 +908,8 @@ int roverEvaluator::distributionTest(void) {
         logPrintf("  NULL mpoly returned in list of rocks\n");
         return 0;
       }
-      tmod->addTerrainShape(rock, rockMuS, rockMuD, rockMaterial);
+      tmod->addTerrainShape(std::unique_ptr<mpoly>(rock), rockMuS, rockMuD,
+                            rockMaterial);
     }
     delete rocks;
   } else {

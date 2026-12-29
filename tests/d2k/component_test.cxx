@@ -2,7 +2,7 @@
 
 #include <components.h>
 
-componentDB *D2kTest::components = NULL;
+std::unique_ptr<componentDB> D2kTest::components;
 
 namespace {
 

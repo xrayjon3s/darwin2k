@@ -203,9 +203,10 @@ int dynoContactor::addMechanism(mechanism *m, contactType type, double muS,
 // int dynoContactor::addFixedObject(mpoly *p, double muS, double muD)
 //
 //######################################################################
-cdRecord *dynoContactor::addFixedObject(mpoly *p, double muS, double muD) {
+cdRecord *dynoContactor::addFixedObject(std::unique_ptr<mpoly> p, double muS,
+                                        double muD) {
   cdPolyhedronObstacle *o = new cdPolyhedronObstacle;
-  o->setObstacle(p, 1);
+  o->setObstacle(std::move(p), 1);
   cd->addObstacle(o);
 
   cdRecord *rec = new cdRecord(o, muS, muD);
@@ -271,7 +272,7 @@ int dynoContactor::removeObject(mpoly *p) {
 
   for (i = 0; i < isize(recs); i++) {
     cdRecord *rec = recs[i];
-    if (rec->o && rec->o->p == p) {
+    if (rec->o && rec->o->p.get() == p) {
       cd->removeObject(rec->o);
       delete rec->o;
       removeAt(recs, i);

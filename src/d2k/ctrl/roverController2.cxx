@@ -62,20 +62,6 @@ roverController2::roverController2(void) {
   angleToDist = 0.2015 / 2;  // wheel radius
   distToAngle = 1.0 / angleToDist;
 
-  steeringJts = NULL;
-  driveJts = NULL;
-  steeringCtrl = NULL;
-  driveCtrl = NULL;
-  driveSign = NULL;
-  steeringSign = NULL;
-  inPlaceAngle = NULL;
-  inPlaceSign = NULL;
-  jdisp = NULL;
-  steerAngle = NULL;
-  steerVel = NULL;
-  driveVel = NULL;
-  driveDist = NULL;
-
   cmd = HOLD;
   origin = 0;
 
@@ -120,33 +106,19 @@ int roverController2::findJoints(void) {
     }
   }
 
-  steeringJts = new joint *[isize(wheels)];
-  driveJts = new joint *[isize(wheels)];
-  steeringCtrl = new singleJointController *[isize(wheels)];
-  driveCtrl = new singleJointController *[isize(wheels)];
-  steerAngle = new double[isize(wheels)];
-  steerVel = new double[isize(wheels)];
-  driveVel = new double[isize(wheels)];
-  driveDist = new double[isize(wheels)];
-  driveSign = new double[isize(wheels)];
-  steeringSign = new double[isize(wheels)];
-  inPlaceAngle = new double[isize(wheels)];
-  inPlaceSign = new double[isize(wheels)];
-  jdisp = new triple[isize(wheels)];
-
-  bzero(steeringJts, isize(wheels) * sizeof(joint *));
-  bzero(driveJts, isize(wheels) * sizeof(joint *));
-  bzero(steeringCtrl, isize(wheels) * sizeof(singleJointController *));
-  bzero(driveCtrl, isize(wheels) * sizeof(singleJointController *));
-  bzero(steerAngle, isize(wheels) * sizeof(double));
-  bzero(steerVel, isize(wheels) * sizeof(double));
-  bzero(driveVel, isize(wheels) * sizeof(double));
-  bzero(driveDist, isize(wheels) * sizeof(double));
-  bzero(driveSign, isize(wheels) * sizeof(double));
-  bzero(steeringSign, isize(wheels) * sizeof(double));
-  bzero(inPlaceAngle, isize(wheels) * sizeof(double));
-  bzero(inPlaceSign, isize(wheels) * sizeof(double));
-  bzero(jdisp, isize(wheels) * sizeof(triple));
+  steeringJts.assign(isize(wheels), NULL);
+  driveJts.assign(isize(wheels), NULL);
+  steeringCtrl.assign(isize(wheels), NULL);
+  driveCtrl.assign(isize(wheels), NULL);
+  steerAngle.assign(isize(wheels), 0);
+  steerVel.assign(isize(wheels), 0);
+  driveVel.assign(isize(wheels), 0);
+  driveDist.assign(isize(wheels), 0);
+  driveSign.assign(isize(wheels), 0);
+  steeringSign.assign(isize(wheels), 0);
+  inPlaceAngle.assign(isize(wheels), 0);
+  inPlaceSign.assign(isize(wheels), 0);
+  jdisp.assign(isize(wheels), triple(0, 0, 0));
 
   for (i = 0; i < isize(wheels); i++) {
     wheelModule *wheel = getWheel(i);
@@ -315,35 +287,23 @@ int roverController2::init(std::vector<configuration *> *Cfgs) {
 }
 
 int roverController2::cleanup(void) {
-  if (steeringJts) delete[] steeringJts;
-  if (driveJts) delete[] driveJts;
+  steeringJts.clear();
+  driveJts.clear();
 
-  if (steeringCtrl) delete[] steeringCtrl;
-  if (driveCtrl) delete[] driveCtrl;
+  steeringCtrl.clear();
+  driveCtrl.clear();
 
   // kinematic info
-  if (steerAngle) delete[] steerAngle;
-  if (steerVel) delete[] steerVel;
-  if (driveVel) delete[] driveVel;
-  if (driveDist) delete[] driveDist;
+  steerAngle.clear();
+  steerVel.clear();
+  driveVel.clear();
+  driveDist.clear();
 
-  if (driveSign) delete[] driveSign;
-  if (inPlaceAngle) delete[] inPlaceAngle;
-  if (inPlaceSign) delete[] inPlaceSign;
-  if (jdisp) delete[] jdisp;
-
-  steeringJts = NULL;
-  driveJts = NULL;
-  steeringCtrl = NULL;
-  driveCtrl = NULL;
-  driveSign = NULL;
-  inPlaceAngle = NULL;
-  inPlaceSign = NULL;
-  jdisp = NULL;
-  steerAngle = NULL;
-  steerVel = NULL;
-  driveVel = NULL;
-  driveDist = NULL;
+  driveSign.clear();
+  steeringSign.clear();
+  inPlaceAngle.clear();
+  inPlaceSign.clear();
+  jdisp.clear();
 
   wheels.clear();
 

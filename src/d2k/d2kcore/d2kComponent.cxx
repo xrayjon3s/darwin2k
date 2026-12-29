@@ -56,12 +56,7 @@ int d2kComponent::readParams(paramParser *parser) {
   const char *cfgLabel;
   int numConfigurations;
 
-  if (isize(cfgLabels) > 0) {
-    // nuke all existing labels
-    for (i = 0; i < isize(cfgLabels); i++) {
-      if (getLabelRec(i)) delete getLabelRec(i);
-    }
-  }
+  // nuke all existing labels
   cfgLabels.clear();
 
   parser->QGET_INT(verboseLevel);
@@ -85,10 +80,10 @@ int d2kComponent::readParams(paramParser *parser) {
       }
       for (i = 0; i < numConfigurations; i++) {
         if (parser->getString(getCfgName(i), cfgLabel, 1)) {
-          cfgLabels.push_back(new cfgLabelRecord(i, cfgLabel));
+          cfgLabels.push_back(std::make_unique<cfgLabelRecord>(i, cfgLabel));
         } else if (parser->getString(d2kComponent::getCfgName(i), cfgLabel,
                                      1)) {
-          cfgLabels.push_back(new cfgLabelRecord(i, cfgLabel));
+          cfgLabels.push_back(std::make_unique<cfgLabelRecord>(i, cfgLabel));
         }
       }
     }  // else don't read any configuration labels
@@ -101,7 +96,7 @@ int d2kComponent::readParams(paramParser *parser) {
 
     for (i = 0; i < maxCfgs(); i++) {
       if (parser->getString(getCfgName(i), cfgLabel, 1)) {
-        cfgLabels.push_back(new cfgLabelRecord(i, cfgLabel));
+        cfgLabels.push_back(std::make_unique<cfgLabelRecord>(i, cfgLabel));
       }
     }
   }
@@ -184,21 +179,8 @@ int d2kComponent::init(std::vector<configuration *> *Cfgs) {
 int d2kComponent::cleanup(void) {
   int i;
 
-  for (i = 0; i < isize(cfgLabels); i++) {
-    // clear any old configurations
-    getLabelRec(i)->cfg = NULL;
-  }
-
   cfgLabels.clear();
   cfgs.clear();
 
   return 1;
-}
-
-d2kComponent::~d2kComponent(void) {
-  int i;
-
-  for (i = 0; i < isize(cfgLabels); i++) {
-    if (getLabelRec(i)) delete getLabelRec(i);
-  }
 }

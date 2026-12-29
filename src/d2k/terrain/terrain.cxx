@@ -192,21 +192,10 @@ int terrainModel::init(std::vector<configuration *> *Cfgs) {
 //
 //######################################################################
 int terrainModel::cleanup(void) {
-  int i;
-
-  if (dc) {
-    for (i = 0; i < isize(*dc->cd->obstacles); i++) {
-      if (IS_OF_TYPE(dc->cd->getObstacle(i), cdPolyhedronObstacle, 1)) {
-        cdPolyhedronObstacle *o =
-            (cdPolyhedronObstacle *)dc->cd->getObstacle(i);
-        if (o->p) delete o->p;
-        o->p = NULL;
-      }
-    }
-
-    if (dc->ds) dc->ds->deleteObject(dc);
-  }
+  // this also deletes the terrain
+  if (dc && dc->ds) dc->ds->deleteObject(dc);
   dc = NULL;
+  terrainRecs.clear();
   return d2kComponent::cleanup();
 }
 
@@ -277,10 +266,7 @@ int terrainModel::clearTerrain(void) {
   if (dc) {
     for (i = isize(terrainRecs) - 1; i >= 0; i--) {
       cdRecord *rec = getTerrainRec(i);
-      if (rec->o && rec->o->p) {
-        delete rec->o->p;
-      }
-      if (!dc->removeObject(getTerrainRec(i))) {
+      if (!dc->removeObject(rec)) {
         logError("terrainModel::clearTerrain");
         logPrintf("  dynoContactor::removeObject() failed for record %d\n", i);
         retval = 0;
@@ -298,32 +284,22 @@ int terrainModel::clearTerrain(void) {
 //
 //######################################################################
 int terrainModel::addTerrainFromFile(const char *fname, terrainMaterial *mat) {
-  cdRecord *cdr;
-  int i, error = 0;
+  int error = 0;
 
-  std::vector<daObsStruct *> *newObjects = daReadObstacles(fname, error);
+  std::vector<daObsStruct> newObjects = daReadObstacles(fname, error);
 
-  if (!newObjects || error) {
+  if (error || newObjects.empty()) {
     logError("terrainModel::addTerrainFromFile");
     logPrintf("  failed to read obstacles from file %s\n", fname);
     return 0;
   }
 
-  for (i = 0; i < isize(*newObjects); i++) {
-    daObsStruct *o = (*newObjects)[i];
-
-    cdr = dc->addFixedObject(o->mp, o->muS, o->muD);
-    if (!cdr) {
-      logError("terrainModel::addTerrainFromFile");
-      logPrintf("  failed to add object %d to dynoContactor\n", i);
-      return 0;
-    }
+  for (daObsStruct &o : newObjects) {
+    cdRecord *cdr = dc->addFixedObject(std::move(o.mp), o.muS, o.muD);
     cdr->objectCBdata = mat;
     cdr->owner = this;
-    delete o;
   }
 
-  delete newObjects;
   return 1;
 }
 
@@ -332,13 +308,13 @@ int terrainModel::addTerrainFromFile(const char *fname, terrainMaterial *mat) {
 // int terrainModel::addTerrainShape(mpoly *mp, double muS, double muD)
 //
 //######################################################################
-int terrainModel::addTerrainShape(mpoly *mp, double muS, double muD,
-                                  terrainMaterial *m) {
+int terrainModel::addTerrainShape(std::unique_ptr<mpoly> mp, double muS,
+                                  double muD, terrainMaterial *m) {
   cdRecord *cdr;
 
   mp->process();
 
-  cdr = dc->addFixedObject(mp, muS, muD);
+  cdr = dc->addFixedObject(std::move(mp), muS, muD);
   if (!cdr) {
     logError("terrainModel::addTerrainShape");
     logPrintf("  dynoCollisionDetector::addFixedObject() failed\n");
@@ -361,7 +337,7 @@ int terrainModel::removeTerrainShape(mpoly *mp) {
 
   for (i = 0; i < isize(terrainRecs); i++) {
     cdRecord *rec = getTerrainRec(i);
-    if (rec->o && rec->o->p == mp) {
+    if (rec->o && rec->o->p.get() == mp) {
       if (!dc->removeObject(rec)) {
         logError("terrainModel::removeTerrainShape");
         logPrintf("  dynoContactor::removeObject() failed for mpoly %p\n", mp);

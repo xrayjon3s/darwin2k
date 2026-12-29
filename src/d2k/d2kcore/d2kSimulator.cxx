@@ -106,6 +106,10 @@ d2kSimulator::~d2kSimulator(void) {
     if (c->label) delete[] c->label;
     delete c;
   }
+  if (display) {
+    if (display->label) delete[] display->label;
+    delete display;
+  }
 
   if (ds) delete ds;
 }

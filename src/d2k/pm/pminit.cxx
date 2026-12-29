@@ -509,7 +509,7 @@ int readEmbryos(const char *fname, std::vector<configuration *> *embryos,
     exit(-1);
   }
 
-  while ((cfg = readConfigurationFile(fp, compDB))) {
+  while ((cfg = readConfigurationFile(fp, compDB).release())) {
     logPrintf("read configuration:\n");
     writeCfg(cfg, stdout);
     cfg->id = getNextCfgId();
@@ -598,7 +598,7 @@ int readPopulation(pmObject *obj) {
         }
       }
     }
-    if (!(cfg = readConfigurationFile(fp, obj->compDB))) {
+    if (!(cfg = readConfigurationFile(fp, obj->compDB.get()).release())) {
       logError("readPopulation");
       logPrintf("  couldn't read configuration %d\n", id);
       return 0;
@@ -738,7 +738,7 @@ pmObject *readFiles(char *pfilename, char *overrideOutputDir,
 
   // read moduleDB
   if (parser.getString("moduleDBFilename", temp)) {
-    if (!readModuleDB(temp, obj->compDB)) {
+    if (!readModuleDB(temp, obj->compDB.get())) {
       logError("readFiles");
       logPrintf("failed to read moduleDB file\n");
       return NULL;
@@ -758,7 +758,7 @@ pmObject *readFiles(char *pfilename, char *overrideOutputDir,
 
   if (!obj->params.readPopulation) {
     // need to read embryos;
-    if (!readEmbryos(temp, &obj->embryos, obj->compDB,
+    if (!readEmbryos(temp, &obj->embryos, obj->compDB.get(),
                      obj->params.numTaskParams))
       return NULL;
   } else

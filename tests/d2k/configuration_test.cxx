@@ -19,12 +19,11 @@ class ConfigurationTest : public D2kTest,
     ASSERT_NE(cfg, nullptr);
   }
   void Init() {
-    ds = new dynamicSystem;
-    ASSERT_TRUE(cfg->init(ds));
+    ds = std::make_unique<dynamicSystem>();
+    ASSERT_TRUE(cfg->init(ds.get()));
   }
-  ~ConfigurationTest() override { delete ds; }
-  configuration *cfg = NULL;
-  dynamicSystem *ds = NULL;
+  std::unique_ptr<dynamicSystem> ds;
+  std::unique_ptr<configuration> cfg;  // removes its mechanism from ds
 };
 
 INSTANTIATE_TEST_SUITE_P(, ConfigurationTest,
@@ -42,8 +41,8 @@ INSTANTIATE_TEST_SUITE_P(, ConfigurationTest,
 TEST_P(ConfigurationTest, WrittenConfigurationIsEqual) {
   const std::string name =
       ::testing::TempDir() + "d2k_cfg_" + GetParam() + ".l";
-  EXPECT_TRUE(writeCfg(cfg, name.c_str()));
-  configuration *read = ReadConfiguration(name);
+  EXPECT_TRUE(writeCfg(cfg.get(), name.c_str()));
+  auto read = ReadConfiguration(name);
   remove(name.c_str());
   ASSERT_NE(read, nullptr);
   EXPECT_TRUE(*read == *cfg);

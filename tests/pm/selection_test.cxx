@@ -17,7 +17,7 @@ class PopulationTest : public D2kTest {
   void SetUp() override {
     srand48(1);
     dfStatement::theFDF = NULL;
-    prototype.reset(ReadConfiguration(DataFile("manip.l")));
+    prototype = ReadConfiguration(DataFile("manip.l"));
     ASSERT_TRUE(prototype);
     db.reset(new populationDB(100, 2));
     db->selectionMode = populationDB::weightedSum;

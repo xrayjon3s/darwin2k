@@ -475,7 +475,7 @@ const component *module::getComponent(int param, const component *dep) const {
 //////////////////////////////////////////////////////////////////////
 
 const component *module::getComponent(int whichParam) {
-  const std::vector<std::vector<int> *> *depTab;
+  const std::vector<std::vector<int>> *depTab;
   int i, errors = 0;
 
 #ifdef USE_CHECKS
@@ -520,17 +520,17 @@ const component *module::getComponent(int whichParam) {
       }
       for (i = 0; i < numParams() && i < context->numLists(); i++) {
         if (context->getList(i)) {
-          std::vector<int> *dependencies = (*depTab)[i];
+          const std::vector<int> &dependencies = (*depTab)[i];
 
-          if (!dependencies) {
+          if (dependencies.empty()) {
             if (getParam(i)->componentName) {
               (*components)[i] = getComponentByName(i, NULL);
             } else {
               (*components)[i] = context->getComponent(i, getParam(i)->ival);
             }
           } else {
-            for (int j = 0; j < isize(*dependencies); j++) {
-              int idx = (*dependencies)[j];
+            for (int j = 0; j < isize(dependencies); j++) {
+              int idx = dependencies[j];
               if (idx < i) {
                 if (!(*components)[idx]) {
                   logError("module::getComponent");
@@ -641,7 +641,7 @@ int module::computeMaximumNumComponents(int param,
 
 int module::computeComponentParameterSizes(void) {
   int i, errors = 0;
-  const std::vector<std::vector<int> *> *depTab;
+  const std::vector<std::vector<int>> *depTab;
 
   if (!context) return 1;
 

@@ -644,7 +644,7 @@ int dynoCollisionGLDisplay::makeDisplay(void) {
   for (i = 0; i < isize(*dc->obstacles); i++) {
     cdObject *obj = dc->getObstacle(i);
     if (IS_OF_TYPE(obj, cdPolyhedronObstacle, 1)) {
-      mpoly *p = ((cdPolyhedronObstacle *)obj)->p;
+      mpoly *p = ((cdPolyhedronObstacle *)obj)->p.get();
       if (p) makeMPolyDisplay(p);
     }
   }

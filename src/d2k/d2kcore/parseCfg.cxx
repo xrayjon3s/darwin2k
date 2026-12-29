@@ -680,8 +680,9 @@ std::vector<module *> *readModuleList(FILE *fp, const componentDB *compDB) {
   return p;
 }
 
-configuration *readConfigurationFile(FILE *fp, const componentDB *compDB) {
-  configuration *cfg = NULL;
+std::unique_ptr<configuration> readConfigurationFile(
+    FILE *fp, const componentDB *compDB) {
+  std::unique_ptr<configuration> cfg;
   char *s;
 
   if (!fp) {
@@ -703,7 +704,7 @@ configuration *readConfigurationFile(FILE *fp, const componentDB *compDB) {
     if (*s == '(' && !cfg) {
       // need to read opening paren for cfg
       s++;
-      cfg = new configuration;
+      cfg = std::make_unique<configuration>();
     } else if (!*s)
       continue;
 
@@ -716,7 +717,7 @@ configuration *readConfigurationFile(FILE *fp, const componentDB *compDB) {
       return NULL;
     }
 
-    proto->cfg = cfg;
+    proto->cfg = cfg.get();
     cfg->prototypes.push_back(proto);
     proto->ref = isize(cfg->prototypes) - 1;
 

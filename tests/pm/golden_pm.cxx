@@ -37,12 +37,15 @@ double Metric(configuration *cfg, int which) {
 
 int main(int argc, char **argv) {
   if (argc < 3 || !initializeDB(initializeEvalDB)) return 1;
-  componentDB *components = parseComponentFile("componentDB");
+  auto components = parseComponentFile("componentDB");
   if (!components) return 1;
+  std::vector<std::unique_ptr<configuration>> ownedCfgs;
   std::vector<configuration *> cfgs;
   for (int i = 2; i < argc; i++) {
     FILE *fp = fopen(argv[i], "r");
-    configuration *cfg = fp ? readConfigurationFile(fp, components) : NULL;
+    ownedCfgs.push_back(fp ? readConfigurationFile(fp, components.get())
+                           : nullptr);
+    configuration *cfg = ownedCfgs.back().get();
     if (!cfg) return 1;
     fclose(fp);
     cfg->id = i - 2;

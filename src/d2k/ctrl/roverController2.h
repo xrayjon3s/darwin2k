@@ -67,24 +67,24 @@ class roverController2 : public jointController {
 
   std::vector<module *> wheels;
 
-  joint **steeringJts;
-  joint **driveJts;
+  std::vector<joint *> steeringJts;
+  std::vector<joint *> driveJts;
 
-  singleJointController **steeringCtrl;
-  singleJointController **driveCtrl;
+  std::vector<singleJointController *> steeringCtrl;
+  std::vector<singleJointController *> driveCtrl;
 
   // kinematic info
-  double *steerAngle;
-  double *steerVel;
-  double *driveVel;
-  double *driveDist;
+  std::vector<double> steerAngle;
+  std::vector<double> steerVel;
+  std::vector<double> driveVel;
+  std::vector<double> driveDist;
 
-  double *driveSign;
+  std::vector<double> driveSign;
   double *turningSign;
-  double *inPlaceAngle;
-  double *inPlaceSign;
-  double *steeringSign;
-  triple *jdisp;
+  std::vector<double> inPlaceAngle;
+  std::vector<double> inPlaceSign;
+  std::vector<double> steeringSign;
+  std::vector<triple> jdisp;
   double turningAngleToDist;
 
   double distToAngle;

@@ -37,18 +37,19 @@ class D2kTest : public ::testing::Test {
     return std::string(D2K_TEST_DATA_DIR "/") + name;
   }
 
-  static configuration *ReadConfiguration(const std::string &path) {
+  static std::unique_ptr<configuration> ReadConfiguration(
+      const std::string &path) {
     FILE *fp = fopen(path.c_str(), "r");
     if (!fp) {
       ADD_FAILURE() << "can't open " << path;
       return NULL;
     }
-    configuration *cfg = readConfigurationFile(fp, components);
+    auto cfg = readConfigurationFile(fp, components.get());
     fclose(fp);
     return cfg;
   }
 
-  static componentDB *components;
+  static std::unique_ptr<componentDB> components;
 };
 
 #endif  // TESTS_D2K_D2K_FIXTURE_H_

@@ -62,7 +62,33 @@ class configuration;
 class d2kSimulator;
 class param;
 class taskParamRecord;
-class cfgLabelRecord;
+
+/** A class used by d2kComponent to associate configurations with
+ * configuration arguments.
+ */
+class cfgLabelRecord {
+ public:
+  // the index of the configuration (corresponding to getCfgName(i))
+  int argNum;
+
+  // the label for the configuration
+  const char *label;
+
+  // the configuration whose label matches 'label'
+  configuration *cfg;
+
+  /** constructor.  Makes a copy of Label (or leaves label = NULL),
+   * but just copies the pointer to Cfg */
+  cfgLabelRecord(int ArgNum, const char *Label, configuration *Cfg = NULL) {
+    argNum = ArgNum;
+    label = copyString(Label);
+    cfg = Cfg;
+  }
+
+  ~cfgLabelRecord(void) {
+    if (label) delete[] label;
+  }
+};
 
 /** base class for modular simulation components.
  *
@@ -190,7 +216,9 @@ class d2kComponent : public synObject {
     sim = NULL;
     active = 1;
   }
-  ~d2kComponent(void);
+
+  d2kComponent(const d2kComponent &) = delete;
+  d2kComponent &operator=(const d2kComponent &) = delete;
 
  public:
   /** the d2kSimulator to which the d2kComponent belongs.  This is not set
@@ -210,7 +238,7 @@ class d2kComponent : public synObject {
    * associated configurations.  If cfgLabels.n is zero, then no labels
    * were specified in the p-file.
    */
-  std::vector<cfgLabelRecord *> cfgLabels;
+  std::vector<std::unique_ptr<cfgLabelRecord>> cfgLabels;
 
   /// the d2kComponent's (optional) label
   const char *label;
@@ -411,37 +439,10 @@ class d2kComponent : public synObject {
    * labels were explicity specifed are maintained in cfgLabels.
    */
   virtual const cfgLabelRecord *getLabelRec(int i) const {
-    return cfgLabels[i];
+    return cfgLabels[i].get();
   }
 
-  virtual cfgLabelRecord *getLabelRec(int i) { return cfgLabels[i]; }
-};
-
-/** A class used by d2kComponent to associate configurations with
- * configuration arguments.
- */
-class cfgLabelRecord {
- public:
-  // the index of the configuration (corresponding to getCfgName(i))
-  int argNum;
-
-  // the label for the configuration
-  const char *label;
-
-  // the configuration whose label matches 'label'
-  configuration *cfg;
-
-  /** constructor.  Makes a copy of Label (or leaves label = NULL),
-   * but just copies the pointer to Cfg */
-  cfgLabelRecord(int ArgNum, const char *Label, configuration *Cfg = NULL) {
-    argNum = ArgNum;
-    label = copyString(Label);
-    cfg = Cfg;
-  }
-
-  ~cfgLabelRecord(void) {
-    if (label) delete[] label;
-  }
+  virtual cfgLabelRecord *getLabelRec(int i) { return cfgLabels[i].get(); }
 };
 
 /** a record for storing task parameters.  task parameters are associated

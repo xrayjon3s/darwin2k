@@ -251,28 +251,25 @@ void cdObject::processLinkGeometry(link *l, std::vector<part *> *whichParts,
 //  cdPolyhedronObstacle::cdPolyhedronObstacle(polyhedronObstacle *o)
 //
 //////////////////////////////////////////////////////////////////////
-cdPolyhedronObstacle::cdPolyhedronObstacle(const char *Name) : cdObject(Name) {
-  p = NULL;
-}
+cdPolyhedronObstacle::cdPolyhedronObstacle(const char *Name) : cdObject(Name) {}
 
 //////////////////////////////////////////////////////////////////////
 //
 //  cdPolyhedronObstacle::cdPolyhedronObstacle(polyhedronObstacle *o)
 //
 //////////////////////////////////////////////////////////////////////
-void cdPolyhedronObstacle::setObstacle(mpoly *mp, int createITris) {
-  p = mp;
+void cdPolyhedronObstacle::setObstacle(std::unique_ptr<mpoly> mp,
+                                       int createITris) {
+  p = std::move(mp);
   if (iTris) deleteITris();
   if (createITris) {
     if (!iTris) iTris = std::make_unique<std::vector<iTri *>>();
   }
 
   m->BeginModel();
-  processMPolyGeometry(m, p, iTris.get(), this);
+  processMPolyGeometry(m, p.get(), iTris.get(), this);
   m->EndModel();
 }
-
-cdPolyhedronObstacle::~cdPolyhedronObstacle(void) {}
 
 //////////////////////////////////////////////////////////////////////
 //

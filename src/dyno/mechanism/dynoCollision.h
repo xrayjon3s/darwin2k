@@ -150,7 +150,7 @@ class cdPolyhedronObstacle : public cdObject {
   /** the mpoly representing the object's geometry.  since p is not used
    * for inertial computations, it does not have to be a closed polyhedron;
    * it can be an arbitrary collection of polyhedronFaces. */
-  mpoly *p;
+  std::unique_ptr<mpoly> p;
 
   MAKE_COVER_FUNCTIONS(cdPolyhedronObstacle);
   DECLARE_PARENT_CLASS(cdObject);
@@ -158,13 +158,10 @@ class cdPolyhedronObstacle : public cdObject {
   /// constructor.  cdBody::name will be set to Name (not copied from it)
   cdPolyhedronObstacle(const char *Name = NULL);
 
-  /// destructor
-  ~cdPolyhedronObstacle(void);
-
   /** Sets mp as the obstacle represented by the cdPolyhedronObstacle.
    * createTris should be non-zero if the polyhedrom intersections will
    * be needed for the object */
-  void setObstacle(mpoly *mp, int createTris);
+  void setObstacle(std::unique_ptr<mpoly> mp, int createTris);
 };
 
 /// Represents link geometry for collision detection
@@ -510,9 +507,9 @@ class dynoContactor : public dynoComponent {
                            std::vector<part *> *whichParts = NULL);
 
   /** adds a fixed object with the specified friction coefficients to the
-   * contactor. Returns the cdRecord created for the object, or NULL if
-   * there's an error. */
-  cdRecord *addFixedObject(mpoly *p, double muS, double muD);
+   * contactor, which will own it. Returns the cdRecord created for the
+   * object, or NULL if there's an error. */
+  cdRecord *addFixedObject(std::unique_ptr<mpoly> p, double muS, double muD);
 
   /** adds m's links to the contactor.  type, muS and muD will be used for
    * all links in the object.  If more specific control over friction

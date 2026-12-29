@@ -208,13 +208,13 @@ struct connectorSpec {
 };
 
 /// declares data members (depTab) and methods for modules w/ components
-#define DECLARE_COMPONENT_MEMBERS(needsContext)                            \
-  static std::vector<std::vector<int> *> depTab;                           \
-  inline virtual const std::vector<std::vector<int> *> *compDepTable(void) \
-      const {                                                              \
-    return &depTab;                                                        \
-  }                                                                        \
-  inline virtual int requiresContext(void) const { return needsContext; }  \
+#define DECLARE_COMPONENT_MEMBERS(needsContext)                           \
+  static std::vector<std::vector<int>> depTab;                            \
+  inline virtual const std::vector<std::vector<int>> *compDepTable(void)  \
+      const {                                                             \
+    return &depTab;                                                       \
+  }                                                                       \
+  inline virtual int requiresContext(void) const { return needsContext; } \
   static int initializeDependencyTable(void)
 
 //######################################################################
@@ -385,7 +385,7 @@ class module : public synObject {
   virtual int requiresContext(void) const = 0;
 
   /// returns a pointer to the component dependency table, if one exists
-  virtual const std::vector<std::vector<int> *> *compDepTable(void) const {
+  virtual const std::vector<std::vector<int>> *compDepTable(void) const {
     return NULL;
   }
 
@@ -480,8 +480,8 @@ class module : public synObject {
    * for more information on components.
    */
   inline const std::vector<int> *getDependencies(int whichParam) {
-    const std::vector<std::vector<int> *> *l = compDepTable();
-    if (l) return (*l)[whichParam];
+    const std::vector<std::vector<int>> *l = compDepTable();
+    if (l && !(*l)[whichParam].empty()) return &(*l)[whichParam];
     return NULL;
   }
 

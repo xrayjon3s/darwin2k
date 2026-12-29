@@ -225,6 +225,9 @@ int test4(void) {
   return 1;
 }
 
+// the contact detector uses these until the end of the program
+static std::vector<std::unique_ptr<dynoWheelInfo>> wheelInfos;
+
 int test6(void) {
   int error;
   part *center = createBlockPart(triple(0.1, 0.1, 0.5), 100, G_BLUE1);
@@ -259,9 +262,10 @@ int test6(void) {
       return 0;
     }
     if (dc) {
-      dynoWheelInfo *winfo = new dynoWheelInfo(
+      wheelInfos.push_back(std::make_unique<dynoWheelInfo>(
           leftWheel->l, leftWheel->toLink * leftWheel->getConnector(0)->frame,
-          0.1, 0.2);
+          0.1, 0.2));
+      dynoWheelInfo *winfo = wheelInfos.back().get();
 
       if (!useRolling &&
           !dc->addLink(leftWheel->l, dynoContactor::POINT, 0.7, 0.5))
@@ -271,9 +275,10 @@ int test6(void) {
                               winfo))
         return 0;
 
-      winfo = new dynoWheelInfo(
+      wheelInfos.push_back(std::make_unique<dynoWheelInfo>(
           rightWheel->l,
-          rightWheel->toLink * rightWheel->getConnector(0)->frame, 0.1, 0.2);
+          rightWheel->toLink * rightWheel->getConnector(0)->frame, 0.1, 0.2));
+      winfo = wheelInfos.back().get();
       if (!useRolling &&
           !dc->addLink(rightWheel->l, dynoContactor::POINT, 0.7, 0.5))
         return 0;

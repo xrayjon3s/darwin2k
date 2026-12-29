@@ -1276,7 +1276,7 @@ synDisplay *initDisplay(d2kSimulator *sim, std::vector<configuration *> *cfgs,
               if (synDisp->verboseLevel >= SO_INFO) {
                 logPrintf("  creating mpoly display\n");
               }
-              new mpolyGLDisplay(o->p, synDisp);
+              new mpolyGLDisplay(o->p.get(), synDisp);
             }
             break;
           }

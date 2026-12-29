@@ -143,8 +143,8 @@ int handleCfgMessages(pmObject *obj) {
     }
 
     configuration *cfg =
-        parseConfigurationString(cfgMsg2.str, obj->compDB, cfgMsg2.numModules,
-                                 obj->params.numTaskParams);
+        parseConfigurationString(cfgMsg2.str, obj->compDB.get(),
+                                 cfgMsg2.numModules, obj->params.numTaskParams);
     if (!cfg) {
       printStatusMessage("ERROR in handleCfgMessages");
       printStatusMessage("  couldn't parse configuration strings.\n");

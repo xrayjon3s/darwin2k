@@ -68,7 +68,8 @@ configuration *parseConfigurationStrings(char **strings,
                                          const componentDB *compDB);
 configuration *parseConfigurationString(char *string, const componentDB *compDB,
                                         int numModules, int numTaskParams);
-configuration *readConfigurationFile(FILE *fp, const componentDB *compDB);
+std::unique_ptr<configuration> readConfigurationFile(FILE *fp,
+                                                     const componentDB *compDB);
 std::vector<module *> *readModuleList(FILE *fp, const componentDB *compDB);
 std::unique_ptr<std::vector<param *>> readParameterList(char **strings, int np);
 std::unique_ptr<std::vector<param *>> readParameterList(FILE *fp, int np);

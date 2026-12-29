@@ -203,7 +203,7 @@ component_ref : LABEL STRING ';' { $$ = new symbolTableEntry;
 
 %%
 
-componentDB *parseComponentFile(const char *filename, int Verbose) {
+std::unique_ptr<componentDB> parseComponentFile(const char *filename, int Verbose) {
   extern FILE *compDBin;
   verbose = Verbose;
 
@@ -217,7 +217,8 @@ componentDB *parseComponentFile(const char *filename, int Verbose) {
 
   numErrors = numWarnings = 0;
 
-  theComponentDB = new componentDB;
+  auto db = std::make_unique<componentDB>();
+  theComponentDB = db.get();
   tempComponentLists.clear();
 
   if (compDBparse()) {
@@ -232,7 +233,7 @@ componentDB *parseComponentFile(const char *filename, int Verbose) {
 
   theComponentDB->buildTables();	
 
-  return theComponentDB;
+  return db;
 }
 
 void compDBerror(const char *msg) {

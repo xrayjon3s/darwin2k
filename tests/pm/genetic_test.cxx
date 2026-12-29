@@ -5,7 +5,7 @@
 
 #include <memory>
 
-componentDB *D2kTest::components = NULL;
+std::unique_ptr<componentDB> D2kTest::components;
 
 namespace {
 
@@ -13,8 +13,8 @@ class GeneticTest : public D2kTest {
  protected:
   void SetUp() override {
     srand48(1);
-    a.reset(ReadConfiguration(DataFile("hex4.l")));
-    b.reset(ReadConfiguration(DataFile("rocker2.l")));
+    a = ReadConfiguration(DataFile("hex4.l"));
+    b = ReadConfiguration(DataFile("rocker2.l"));
     ASSERT_TRUE(a && b);
     if (theModuleDB.numLinks() + theModuleDB.numJoints() > 0) return;
     for (configuration *cfg : {a.get(), b.get()}) {

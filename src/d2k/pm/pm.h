@@ -139,7 +139,7 @@ class pmObject {
   CPCrossoverOp *cpXover;
   std::unique_ptr<std::vector<geneticOp *>> mutOps;
   metricSpecifierList metrics;
-  componentDB *compDB;
+  std::unique_ptr<componentDB> compDB;
   double ptab[PM_PTAB_SIZE];
   char outputDir[400];
   double minMutationP;

@@ -298,7 +298,8 @@ class componentDB {
 component *createComponentByName(const char *name, const char *type);
 
 /// parses a componentDB file and returns a new componentDB
-componentDB *parseComponentFile(const char *fname, int verbose = 0);
+std::unique_ptr<componentDB> parseComponentFile(const char *fname,
+                                                int verbose = 0);
 
 //@}
 

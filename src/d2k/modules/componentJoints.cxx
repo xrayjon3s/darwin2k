@@ -60,18 +60,18 @@ DEFINE_CLASS_ID(scaraElbow2);
 DEFINE_CLASS_ID(driveMotor);
 DEFINE_CLASS_ID(genericJoint);
 
-std::vector<std::vector<int> *> elbowJoint2::depTab;
-std::vector<std::vector<int> *> offsetElbow::depTab;
-std::vector<std::vector<int> *> offsetElbow2::depTab;
-std::vector<std::vector<int> *> rightAngleJoint::depTab;
-std::vector<std::vector<int> *> rightAngleJoint2::depTab;
-std::vector<std::vector<int> *> inlineRevolute2::depTab;
-std::vector<std::vector<int> *> inlineRevolute3::depTab;
-std::vector<std::vector<int> *> scaraElbow::depTab;
-std::vector<std::vector<int> *> prismaticBeam2M::depTab;
-std::vector<std::vector<int> *> prismaticBeam3M::depTab;
-std::vector<std::vector<int> *> prismaticTube::depTab;
-std::vector<std::vector<int> *> genericJoint::depTab;
+std::vector<std::vector<int>> elbowJoint2::depTab;
+std::vector<std::vector<int>> offsetElbow::depTab;
+std::vector<std::vector<int>> offsetElbow2::depTab;
+std::vector<std::vector<int>> rightAngleJoint::depTab;
+std::vector<std::vector<int>> rightAngleJoint2::depTab;
+std::vector<std::vector<int>> inlineRevolute2::depTab;
+std::vector<std::vector<int>> inlineRevolute3::depTab;
+std::vector<std::vector<int>> scaraElbow::depTab;
+std::vector<std::vector<int>> prismaticBeam2M::depTab;
+std::vector<std::vector<int>> prismaticBeam3M::depTab;
+std::vector<std::vector<int>> prismaticTube::depTab;
+std::vector<std::vector<int>> genericJoint::depTab;
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -216,12 +216,9 @@ int elbowJoint2::createGeometry(handedness whichSide) {
 int elbowJoint2::initializeDependencyTable(void) {
   if (isize(depTab) > 0) return 0;
 
-  std::vector<int> *l = new std::vector<int>;
-  l->push_back(0);  // gearbox depends on motor (param 0)
-
-  depTab.push_back(NULL);  // motor
-  depTab.push_back(l);     // gearbox
-  depTab.push_back(NULL);  // material
+  depTab.push_back({});   // motor
+  depTab.push_back({0});  // gearbox depends on motor (param 0)
+  depTab.push_back({});   // material
 
   return 1;
 }
@@ -382,15 +379,12 @@ int offsetElbow::computeDeflections(ownerSegment *ms, linkForceContext *lf,
 int offsetElbow::initializeDependencyTable(void) {
   if (isize(depTab) > 0) return 0;
 
-  std::vector<int> *l = new std::vector<int>;
-  l->push_back(0);  // gearbox depends on motor (param 0)
-
-  depTab.push_back(NULL);  // motor
-  depTab.push_back(l);     // gearbox
-  depTab.push_back(NULL);  // material
-  depTab.push_back(NULL);  // o.d.
-  depTab.push_back(NULL);  // wall thickness
-  depTab.push_back(NULL);  // offset distance
+  depTab.push_back({});   // motor
+  depTab.push_back({0});  // gearbox depends on motor (param 0)
+  depTab.push_back({});   // material
+  depTab.push_back({});   // o.d.
+  depTab.push_back({});   // wall thickness
+  depTab.push_back({});   // offset distance
 
   return 1;
 }
@@ -555,14 +549,14 @@ int offsetElbow2::postInstantiationInit(void) {
 int offsetElbow2::initializeDependencyTable(void) {
   if (isize(depTab) > 0) return 0;
 
-  depTab.push_back(NULL);  // motor
-  depTab.push_back(NULL);  // gearbox
-  depTab.push_back(NULL);  // aux gearbox
-  depTab.push_back(NULL);  // material
-  depTab.push_back(NULL);  // o.d.
-  depTab.push_back(NULL);  // wall thickness
-  depTab.push_back(NULL);  // offset distance
-  depTab.push_back(NULL);  // use aux stage
+  depTab.push_back({});  // motor
+  depTab.push_back({});  // gearbox
+  depTab.push_back({});  // aux gearbox
+  depTab.push_back({});  // material
+  depTab.push_back({});  // o.d.
+  depTab.push_back({});  // wall thickness
+  depTab.push_back({});  // offset distance
+  depTab.push_back({});  // use aux stage
 
   return 1;
 }
@@ -764,15 +758,12 @@ connectorSpec *inlineRevolute2::getConnectorSpec(void) const {
 int inlineRevolute2::initializeDependencyTable(void) {
   if (isize(depTab) > 0) return 0;
 
-  std::vector<int> *l = new std::vector<int>;
-  l->push_back(0);  // gearbox depends on motor (param 0)
-
-  depTab.push_back(NULL);  // motor
-  depTab.push_back(l);     // gearbox
-  depTab.push_back(NULL);  // material
-  depTab.push_back(NULL);  // o.d.
-  depTab.push_back(NULL);  // wall thickness
-  depTab.push_back(NULL);  // length
+  depTab.push_back({});   // motor
+  depTab.push_back({0});  // gearbox depends on motor (param 0)
+  depTab.push_back({});   // material
+  depTab.push_back({});   // o.d.
+  depTab.push_back({});   // wall thickness
+  depTab.push_back({});   // length
 
   return 1;
 }
@@ -966,14 +957,14 @@ paramSpec *inlineRevolute3::getParamSpec(void) const {
 int inlineRevolute3::initializeDependencyTable(void) {
   if (isize(depTab) > 0) return 0;
 
-  depTab.push_back(NULL);  // motor
-  depTab.push_back(NULL);  // gearbox
-  depTab.push_back(NULL);  // aux gearbox (no dependency)
-  depTab.push_back(NULL);  // material
-  depTab.push_back(NULL);  // o.d.
-  depTab.push_back(NULL);  // wall thickness
-  depTab.push_back(NULL);  // length
-  depTab.push_back(NULL);  // use aux stage
+  depTab.push_back({});  // motor
+  depTab.push_back({});  // gearbox
+  depTab.push_back({});  // aux gearbox (no dependency)
+  depTab.push_back({});  // material
+  depTab.push_back({});  // o.d.
+  depTab.push_back({});  // wall thickness
+  depTab.push_back({});  // length
+  depTab.push_back({});  // use aux stage
 
   return 1;
 }
@@ -1189,15 +1180,12 @@ int rightAngleJoint::computeDeflections(ownerSegment *ms, linkForceContext *lf,
 int rightAngleJoint::initializeDependencyTable(void) {
   if (isize(depTab) > 0) return 0;
 
-  std::vector<int> *l = new std::vector<int>;
-  l->push_back(0);  // gearbox depends on motor (param 0)
-
-  depTab.push_back(NULL);  // motor
-  depTab.push_back(l);     // gearbox
-  depTab.push_back(NULL);  // material
-  depTab.push_back(NULL);  // o.d.
-  depTab.push_back(NULL);  // wall thickness
-  depTab.push_back(NULL);  // length
+  depTab.push_back({});   // motor
+  depTab.push_back({0});  // gearbox depends on motor (param 0)
+  depTab.push_back({});   // material
+  depTab.push_back({});   // o.d.
+  depTab.push_back({});   // wall thickness
+  depTab.push_back({});   // length
 
   return 1;
 }
@@ -1404,14 +1392,14 @@ int rightAngleJoint2::createGeometry(handedness whichSide) {
 int rightAngleJoint2::initializeDependencyTable(void) {
   if (isize(depTab) > 0) return 0;
 
-  depTab.push_back(NULL);  // motor
-  depTab.push_back(NULL);  // gearbox
-  depTab.push_back(NULL);  // aux gearbox
-  depTab.push_back(NULL);  // material
-  depTab.push_back(NULL);  // o.d.
-  depTab.push_back(NULL);  // wall thickness
-  depTab.push_back(NULL);  // length
-  depTab.push_back(NULL);  // use aux stage
+  depTab.push_back({});  // motor
+  depTab.push_back({});  // gearbox
+  depTab.push_back({});  // aux gearbox
+  depTab.push_back({});  // material
+  depTab.push_back({});  // o.d.
+  depTab.push_back({});  // wall thickness
+  depTab.push_back({});  // length
+  depTab.push_back({});  // use aux stage
 
   return 1;
 }
@@ -1541,16 +1529,13 @@ connectorSpec *prismaticBeam2M::getConnectorSpec(void) const {
 int prismaticBeam2M::initializeDependencyTable(void) {
   if (isize(depTab) > 0) return 0;
 
-  std::vector<int> *l = new std::vector<int>;
-  l->push_back(0);  // gearbox depends on motor (param 0)
-
-  depTab.push_back(NULL);  // motor
-  depTab.push_back(l);     // gearbox
-  depTab.push_back(NULL);  // lead screw
-  depTab.push_back(NULL);  // material
-  depTab.push_back(NULL);  // outer width
-  depTab.push_back(NULL);  // wall thickness
-  depTab.push_back(NULL);  // length
+  depTab.push_back({});   // motor
+  depTab.push_back({0});  // gearbox depends on motor (param 0)
+  depTab.push_back({});   // lead screw
+  depTab.push_back({});   // material
+  depTab.push_back({});   // outer width
+  depTab.push_back({});   // wall thickness
+  depTab.push_back({});   // length
 
   return 1;
 }
@@ -1703,16 +1688,13 @@ connectorSpec *prismaticBeam3M::getConnectorSpec(void) const {
 int prismaticBeam3M::initializeDependencyTable(void) {
   if (isize(depTab) > 0) return 0;
 
-  std::vector<int> *l = new std::vector<int>;
-  l->push_back(0);  // gearbox depends on motor (param 0)
-
-  depTab.push_back(NULL);  // motor
-  depTab.push_back(l);     // gearbox
-  depTab.push_back(NULL);  // lead screw
-  depTab.push_back(NULL);  // material
-  depTab.push_back(NULL);  // outer width
-  depTab.push_back(NULL);  // wall thickness
-  depTab.push_back(NULL);  // length
+  depTab.push_back({});   // motor
+  depTab.push_back({0});  // gearbox depends on motor (param 0)
+  depTab.push_back({});   // lead screw
+  depTab.push_back({});   // material
+  depTab.push_back({});   // outer width
+  depTab.push_back({});   // wall thickness
+  depTab.push_back({});   // length
 
   return 1;
 }
@@ -2251,16 +2233,13 @@ connectorSpec *prismaticTube::getConnectorSpec(void) const {
 int prismaticTube::initializeDependencyTable(void) {
   if (isize(depTab) > 0) return 0;
 
-  std::vector<int> *l = new std::vector<int>;
-  l->push_back(0);  // gearbox depends on motor (param 0)
-
-  depTab.push_back(NULL);  // motor
-  depTab.push_back(l);     // gearbox
-  depTab.push_back(NULL);  // lead screw
-  depTab.push_back(NULL);  // material
-  depTab.push_back(NULL);  // outer diameter
-  depTab.push_back(NULL);  // wall thickness
-  depTab.push_back(NULL);  // length
+  depTab.push_back({});   // motor
+  depTab.push_back({0});  // gearbox depends on motor (param 0)
+  depTab.push_back({});   // lead screw
+  depTab.push_back({});   // material
+  depTab.push_back({});   // outer diameter
+  depTab.push_back({});   // wall thickness
+  depTab.push_back({});   // length
 
   return 1;
 }
@@ -2645,28 +2624,19 @@ int scaraElbow::computeDeflections(ownerSegment *ms, linkForceContext *lf,
 int scaraElbow::initializeDependencyTable(void) {
   if (isize(depTab) > 0) return 0;
 
-  std::vector<int> *g0 = new std::vector<int>;
-  g0->push_back(0);  // gearbox 0 depends on motor 0 (param 0)
-
-  std::vector<int> *g1 = new std::vector<int>;
-  g1->push_back(2);  // gearbox 1 depends on motor 1 (param 2)
-
-  std::vector<int> *g2 = new std::vector<int>;
-  g2->push_back(4);  // gearbox 2 depends on motor 2 (param 4)
-
   // add entries to dep table
-  depTab.push_back(NULL);  // motor 0
-  depTab.push_back(g0);    // gearbox 0
-  depTab.push_back(NULL);  // motor 1
-  depTab.push_back(g1);    // gearbox 1
-  depTab.push_back(NULL);  // motor 2
-  depTab.push_back(g2);    // gearbox 2
-  depTab.push_back(NULL);  // material
-  depTab.push_back(NULL);  // joint-to-joint length
-  depTab.push_back(NULL);  // link 0 OD
-  depTab.push_back(NULL);  // link 0 wall thickness
-  depTab.push_back(NULL);  // link 1 OD
-  depTab.push_back(NULL);  // overall width
+  depTab.push_back({});   // motor 0
+  depTab.push_back({0});  // gearbox 0 depends on motor (param 0)
+  depTab.push_back({});   // motor 1
+  depTab.push_back({2});  // gearbox 1 depends on motor (param 2)
+  depTab.push_back({});   // motor 2
+  depTab.push_back({4});  // gearbox 2 depends on motor (param 4)
+  depTab.push_back({});   // material
+  depTab.push_back({});   // joint-to-joint length
+  depTab.push_back({});   // link 0 OD
+  depTab.push_back({});   // link 0 wall thickness
+  depTab.push_back({});   // link 1 OD
+  depTab.push_back({});   // overall width
 
   return 1;
 }
@@ -2970,20 +2940,17 @@ int genericJoint::initializeDependencyTable(void) {
   logPrintf("depTab.n: %d\n", isize(depTab));
   if (isize(depTab) > 0) return 0;
 
-  std::vector<int> *l = new std::vector<int>;
-  l->push_back(2);  // gearbox depends on motor (param 2)
-
-  depTab.push_back(NULL);  // geometry 1
-  depTab.push_back(NULL);  // geometry 2
-  depTab.push_back(NULL);  // motor
-  depTab.push_back(l);     // gearbox
-  depTab.push_back(NULL);  // aux gearbox
-  depTab.push_back(NULL);  // material
-  depTab.push_back(NULL);  // use aux gearbox? passive?
-  depTab.push_back(NULL);  // frame 1
-  depTab.push_back(NULL);  // frame 2
-  depTab.push_back(NULL);  // joint angle min
-  depTab.push_back(NULL);  // joint angle max
+  depTab.push_back({});   // geometry 1
+  depTab.push_back({});   // geometry 2
+  depTab.push_back({});   // motor
+  depTab.push_back({2});  // gearbox depends on motor (param 2)
+  depTab.push_back({});   // aux gearbox
+  depTab.push_back({});   // material
+  depTab.push_back({});   // use aux gearbox? passive?
+  depTab.push_back({});   // frame 1
+  depTab.push_back({});   // frame 2
+  depTab.push_back({});   // joint angle min
+  depTab.push_back({});   // joint angle max
 
   return 1;
 }
