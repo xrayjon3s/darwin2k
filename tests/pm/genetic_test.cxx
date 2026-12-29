@@ -20,7 +20,8 @@ class GeneticTest : public D2kTest {
     for (configuration *cfg : {a.get(), b.get()}) {
       for (int i = 0; i < cfg->numPrototypes(); i++) {
         module *m = (module *)cfg->getPrototype(i)->copy();
-        for (int j = 0; j < m->numAttachments(); j++) delete m->getAttachment(j);
+        for (int j = 0; j < m->numAttachments(); j++)
+          delete m->getAttachment(j);
         m->attachments->clear();
         theModuleDB.addModule(m);
       }
@@ -61,8 +62,7 @@ class GeneticTest : public D2kTest {
         std::unique_ptr<configuration> cfg((configuration *)offspring(i));
         CheckReferences(cfg.get());
         if (change_in_size != 1000) {
-          EXPECT_EQ(cfg->numPrototypes(),
-                    a->numPrototypes() + change_in_size);
+          EXPECT_EQ(cfg->numPrototypes(), a->numPrototypes() + change_in_size);
         }
         if (*cfg != *a && *cfg != *b) changed++;
       }

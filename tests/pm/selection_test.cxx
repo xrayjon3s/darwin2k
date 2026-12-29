@@ -77,6 +77,26 @@ TEST_F(PopulationTest, RemovalKeepsIndicesAndSums) {
   delete recs[1];
 }
 
+TEST_F(PopulationTest, SelectionPrefersFitConfigurations) {
+  cfgRecord *good = Add(0.8, 0.8);
+  cfgRecord *middle = Add(0.3, 0.3);
+  cfgRecord *bad = Add(0.1, 0.1);
+  cfgRecord *middle2 = Add(0.3, 0.3);
+  int num_good[4] = {}, num_bad[4] = {};
+  for (int i = 0; i < 1500; i++) {
+    num_good[db->chooseGoodCfg()->index]++;
+    num_bad[db->chooseBadCfg()->index]++;
+  }
+  EXPECT_NEAR(num_good[good->index], 800, 80);
+  EXPECT_NEAR(num_good[middle->index], 300, 60);
+  EXPECT_NEAR(num_good[bad->index], 100, 40);
+  // proportional to the inverse, and never one of the optimal set
+  EXPECT_NEAR(num_bad[bad->index], 900, 80);
+  EXPECT_NEAR(num_bad[middle->index], 300, 60);
+  EXPECT_NEAR(num_bad[middle2->index], 300, 60);
+  EXPECT_EQ(num_bad[good->index], 0);
+}
+
 TEST_F(PopulationTest, DecimationKeepsOptimalSet) {
   for (int i = 0; i < 50; i++) Add(0.01 + 0.01 * i, 0.5);
   cfgRecord *best = Add(0.9, 0.9);
@@ -98,7 +118,8 @@ TEST_F(PopulationTest, RequirementsAreAdvancedByPriority) {
   specs.specs[1].acceptanceThresh = 0.7;
   metricSelector selector(&specs);
   ASSERT_EQ(selector.groups->n, 2);
-  std::unique_ptr<cfgRecord> one(NewRecord(0.6, 0.1)), both(NewRecord(0.6, 0.8));
+  std::unique_ptr<cfgRecord> one(NewRecord(0.6, 0.1)),
+      both(NewRecord(0.6, 0.8));
   EXPECT_FALSE(selector.satisfied());
   EXPECT_EQ(selector.chooseMetric(), 0);
   EXPECT_TRUE(selector.acceptable(one.get()));

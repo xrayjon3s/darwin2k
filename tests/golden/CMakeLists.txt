@@ -46,3 +46,8 @@ foreach(case IN LISTS cases)
     DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/mtest
     COMMAND $<TARGET_FILE:mtest> ${case} @OUTPUT@)
 endforeach()
+
+d2k_add_golden_test(genetic TOLERANCE 1e-6
+  DIRECTORY ${demo_dir}
+  COMMAND $<TARGET_FILE:golden_pm> @OUTPUT@
+    hex4.l rocker2.l rockerBogie2.l moonPatrol.l manip.l)
