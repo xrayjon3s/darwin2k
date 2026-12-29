@@ -20,6 +20,21 @@ TEST(MetricTest, ComputesStatistics) {
   EXPECT_NEAR(Value(&m, stateDependentMetric::RMS), sqrt(3.), 1e-4);
 }
 
+TEST(MetricTest, PausedTimeDoesNotCount) {
+  powerMetric m;
+  m.reset();
+  m.addVal(2, 0);
+  m.addVal(2, 1);
+  m.pause();
+  EXPECT_FALSE(m.isActive());
+  m.resume(5);
+  EXPECT_TRUE(m.isActive());
+  m.addVal(2, 5);
+  m.addVal(2, 6);
+  EXPECT_NEAR(Value(&m, stateDependentMetric::INTEGRAL), 4, 1e-12);
+  EXPECT_NEAR(Value(&m, stateDependentMetric::MAX), 2, 1e-12);
+}
+
 TEST(MetricTest, WithoutValuesIsWorst) {
   powerMetric m;
   m.reset();

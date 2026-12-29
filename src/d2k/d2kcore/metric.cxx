@@ -180,9 +180,9 @@ void stateDependentMetric::pause(double pauseVal) {
 void stateDependentMetric::resume(double currentTime) {
   paused = 0;
   if (len > 0)
-    addVal(currentTime, val[len - 1]);
+    addVal(val[len - 1], currentTime);
   else
-    addVal(currentTime, 0);
+    addVal(0, currentTime);
 }
 
 //////////////////////////////////////////////////////////////////////
