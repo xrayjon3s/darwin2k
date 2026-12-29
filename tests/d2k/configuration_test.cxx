@@ -176,4 +176,29 @@ TEST_F(D2kTest, InclinometerMeasuresTilt) {
   EXPECT_NEAR(fabs(sensor.theta1) + fabs(sensor.theta2), angle, 1e-9);
 }
 
+TEST(ParamTest, IntegersCoverRange) {
+  param p;
+  p.constFlag = VAR;
+  p.componentName = NULL;
+  p.min = -1;
+  p.max = 2;
+  p.bits = 4;
+  for (unsigned long i = 0; i < 16; i++) {
+    p.ival = i;
+    EXPECT_NEAR(p.computeVal(), -1 + 0.2 * i, 1e-12);
+    EXPECT_EQ(p.computeIval(), static_cast<int>(i));
+  }
+  p.val = 5;
+  EXPECT_EQ(p.computeIval(), 15);
+  EXPECT_EQ(p.val, 2);
+  p.val = -5;
+  EXPECT_EQ(p.computeIval(), 0);
+  for (int i = 0; i < 100; i++) {
+    p.randomize();
+    EXPECT_LT(p.ival, 16u);
+    EXPECT_GE(p.val, p.min);
+    EXPECT_LE(p.val, p.max);
+  }
+}
+
 }  // namespace
