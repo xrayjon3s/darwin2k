@@ -87,7 +87,7 @@ int collisionDetector::cleanup(void) {
   }
 
   if (dc) {
-    for (j = 0; j < cfgs.n; j++) {
+    for (j = 0; j < isize(cfgs); j++) {
       configuration *c = getCfg(j);
 
       for (i = 0; i < c->mech->numLinks(); i++) {
@@ -148,9 +148,9 @@ int collisionDetector::readParams(paramParser *p) {
   return 1;
 }
 
-int collisionDetector::init(ptrList *Cfgs) {
+int collisionDetector::init(std::vector<configuration *> *Cfgs) {
   int i, j;
-  ptrList contactParts;
+  std::vector<part *> contactParts;
 
   if (!d2kComponent::init(Cfgs)) {
     logError("terrainModel::init");
@@ -171,7 +171,7 @@ int collisionDetector::init(ptrList *Cfgs) {
     dc = daAddContactor(sim->ds);
   }
 
-  for (j = 0; j < cfgs.n; j++) {
+  for (j = 0; j < isize(cfgs); j++) {
     configuration *c = getCfg(j);
 
     if (addCfgLinks) {
@@ -222,7 +222,7 @@ int collisionDetector::checkCollisions(void) {
   }
 
   if (checkJointLimits) {
-    for (k = 0; k < cfgs.n; k++) {
+    for (k = 0; k < isize(cfgs); k++) {
       configuration *c = getCfg(k);
 
       for (i = 0; i < c->mech->numJoints(); i++) {

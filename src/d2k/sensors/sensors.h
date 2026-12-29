@@ -44,7 +44,6 @@
 #include <darwin2k/cfgComponent.h>
 #endif
 
-class ptrList;
 class paramParser;
 class configuration;
 class tetherConstraint;

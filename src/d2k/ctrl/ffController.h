@@ -78,7 +78,7 @@ class ffController : public sriController {
   ~ffController(void);
 
   // inherited from d2kComponent
-  virtual int init(ptrList *Cfgs);
+  virtual int init(std::vector<configuration *> *Cfgs);
   virtual int cleanup(void);
   virtual int readParams(paramParser *parser);
 

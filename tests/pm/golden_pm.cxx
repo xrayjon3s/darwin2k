@@ -71,14 +71,14 @@ int main(int argc, char **argv) {
   srand48(1);
   for (auto &op : ops) {
     for (size_t i = 0; i < cfgs.size(); i++) {
-      ptrList parents, offspring;
-      parents.addPtr(cfgs[i]);
-      parents.addPtr(cfgs[(i + 1) % cfgs.size()]);
+      std::vector<configuration *> parents, offspring;
+      parents.push_back(cfgs[i]);
+      parents.push_back(cfgs[(i + 1) % cfgs.size()]);
       op->apply(&parents, &offspring);
-      fprintf(out, "%s %d\n", op->className(), offspring.n);
-      for (int j = 0; j < offspring.n; j++) {
-        Write((configuration *)offspring(j), out);
-        delete (configuration *)offspring(j);
+      fprintf(out, "%s %d\n", op->className(), isize(offspring));
+      for (int j = 0; j < isize(offspring); j++) {
+        Write(offspring[j], out);
+        delete offspring[j];
       }
     }
   }
@@ -103,15 +103,15 @@ int main(int argc, char **argv) {
   for (configuration *cfg : cfgs) add(new configuration(*cfg));
   for (int i = 0; i < 400; i++) {
     geneticOp *op = ops[lrand48() % ops.size()].get();
-    ptrList parents, offspring;
-    parents.addPtr(population.chooseGoodCfg()->cfg);
-    parents.addPtr(population.chooseGoodCfg()->cfg);
+    std::vector<configuration *> parents, offspring;
+    parents.push_back(population.chooseGoodCfg()->cfg);
+    parents.push_back(population.chooseGoodCfg()->cfg);
     op->apply(&parents, &offspring);
-    for (int j = 0; j < offspring.n; j++) add((configuration *)offspring(j));
+    for (int j = 0; j < isize(offspring); j++) add(offspring[j]);
     if (population.numCfgs() > 50) population.decimate(40);
     if (i % 50 == 49) {
       fprintf(out, "step %d size %d optimal %d\n", i, population.numCfgs(),
-              population.optimalCfgs->n);
+              isize(*population.optimalCfgs));
       for (int j = 0; j < population.numCfgs(); j++) {
         cfgRecord *rec = population.getCfgRec(j);
         fprintf(out, "cfg %d optimal %d fitness %.10g %.10g key %lu\n",

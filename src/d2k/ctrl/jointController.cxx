@@ -569,7 +569,7 @@ int jointController::readParams(paramParser *p) {
   return controller::readParams(p);
 }
 
-int jointController::init(ptrList *Cfgs) {
+int jointController::init(std::vector<configuration *> *Cfgs) {
   int retval = 1;
 
   if (!controller::init(Cfgs)) {
@@ -588,7 +588,7 @@ int jointController::init(ptrList *Cfgs) {
     if (!sjc->init(jt)) {
       retval = 0;
     }
-    controllers.addPtr(sjc);
+    controllers.push_back(sjc);
     jointToCtrl[sjc->idx] = sjc;
   }
 
@@ -623,7 +623,7 @@ int jointController::cleanup(void) {
   if (jointToCtrl) delete[] jointToCtrl;
   jointToCtrl = NULL;
 
-  for (int i = 0; i < controllers.n; i++) {
+  for (int i = 0; i < isize(controllers); i++) {
     if (ctrl(i)) delete ctrl(i);
   }
   controllers.clear();
@@ -636,7 +636,7 @@ int jointController::reset(void) {
 
   retval &= controller::reset();
 
-  for (i = 0; i < controllers.n; i++) {
+  for (i = 0; i < isize(controllers); i++) {
     retval &= ctrl(i)->reset();
   }
 
@@ -658,7 +658,7 @@ int jointController::computeTorqueCommand(double CurrentTime,
               currentTime);
   }
 
-  for (i = 0; i < controllers.n; i++) {
+  for (i = 0; i < isize(controllers); i++) {
     singleJointController *sjc = ctrl(i);
     if (cfg->isPassive(sjc->jt, sjc->jdim)) {
       Tcmd(sjc->idx) = 0;
@@ -678,7 +678,7 @@ int jointController::computeAccelerationCommand(double CurrentTime) {
   accCmd = 0;
   status = CTRL_DONE;
 
-  for (i = 0; i < controllers.n; i++) {
+  for (i = 0; i < isize(controllers); i++) {
     singleJointController *sjc = ctrl(i);
     accCmd(sjc->idx) = sjc->computeAccelerationCommand(currentTime, maxDt());
     if (sjc->status < status) status = sjc->status;
@@ -692,7 +692,7 @@ int jointController::madeProgress(double CurrentTime) { return 1; }
 int jointController::readGains(FILE *fp) {
   int i;
 
-  for (i = 0; i < controllers.n; i++) {
+  for (i = 0; i < isize(controllers); i++) {
     if (!ctrl(i)->readGains(fp)) {
       if (verboseLevel >= SO_ERRORS) {
         logError("jointController::readGains");
@@ -707,7 +707,7 @@ int jointController::readGains(FILE *fp) {
 int jointController::writeGains(FILE *fp) {
   int i;
 
-  for (i = 0; i < controllers.n; i++) {
+  for (i = 0; i < isize(controllers); i++) {
     if (!ctrl(i)->writeGains(fp)) {
       if (verboseLevel >= SO_ERRORS) {
         logError("jointController::writeGains");

@@ -36,10 +36,10 @@
 #define INCmetric_h
 
 #ifdef D2K_INTERNAL
-#include <ptrList.h>
+#include <containers.h>
 #include <synObject.h>
 #else
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #include <darwin2k/synObject.h>
 #endif
 
@@ -141,8 +141,8 @@ class metricSpecifierList {
 };
 
 const char *metricModeName(stateDependentMetric::statMode m);
-void applyMetrics(ptrList *metrics, evaluator *ev, int applyStaticMetrics,
-                  int applySDMetrics);
-void resetMetrics(ptrList *metrics);
+void applyMetrics(std::vector<metric *> *metrics, evaluator *ev,
+                  int applyStaticMetrics, int applySDMetrics);
+void resetMetrics(std::vector<metric *> *metrics);
 
 #endif /* INCmetric_h */

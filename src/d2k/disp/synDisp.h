@@ -36,10 +36,10 @@
 #define INCsynDisp_h
 
 #ifdef D2K_INTERNAL
-#include <ptrList.h>
+#include <containers.h>
 #include <synObject.h>
 #else
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #include <darwin2k/synObject.h>
 #endif
 
@@ -57,15 +57,14 @@ class synDisplay : public synObject {
   int _paused;
   int recording, frameCount;
   const char *baseFileName;
-  ptrList freeAxes, partAxes, usedAxes;
   enum axesDisplayType showAxes;
   const char *name;
-  ptrList *objDisplays;
+  std::vector<objDisplay *> *objDisplays;
   int objDisplaysDirty;
   int verboseLevel;
   int displayPoints;
   int displayPaths;
-  ptrList cfgs;
+  std::vector<configuration *> cfgs;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(synDisplay);
   DECLARE_PARENT_CLASS(synObject);
@@ -101,12 +100,10 @@ class synDisplay : public synObject {
   virtual void viewAll(void) = 0;
 
   // convenience functions
-  inline objDisplay *getObjDisplay(int i) {
-    return (objDisplay *)(objDisplays->list[i]);
-  }
+  inline objDisplay *getObjDisplay(int i) { return (*objDisplays)[i]; }
   inline objDisplay *getObjDisplay(void *object);
 
-  inline configuration *getCfg(int i) { return (configuration *)cfgs(i); }
+  inline configuration *getCfg(int i) { return cfgs[i]; }
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -140,14 +137,14 @@ class objDisplay : public synObject {
 };
 
 inline objDisplay *synDisplay::getObjDisplay(void *object) {
-  for (int i = 0; i < objDisplays->n; i++) {
+  for (int i = 0; i < isize(*objDisplays); i++) {
     if (getObjDisplay(i)->o == object) return getObjDisplay(i);
   }
   return NULL;
 }
 
-synDisplay *initDisplay(d2kSimulator *ev, ptrList *cfgs, paramParser *parser,
-                        const char *name = NULL);
+synDisplay *initDisplay(d2kSimulator *ev, std::vector<configuration *> *cfgs,
+                        paramParser *parser, const char *name = NULL);
 
 int createObjDisplay(synObject *c, synDisplay *d);
 

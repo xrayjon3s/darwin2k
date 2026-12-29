@@ -197,10 +197,10 @@ class constraint : public dynoObject {
   mechanism *mech;
 
   /// other mechanisms, if any (NULL if not)
-  ptrList *otherMechs;
+  std::vector<mechanism *> *otherMechs;
 
   /// list of links on which the constraint acts
-  ptrList links;
+  std::vector<link *> links;
 
   /// linked list of applied forces. Allocated and set by getForces
   linkForceRecord *frec;
@@ -443,8 +443,8 @@ class constraint : public dynoObject {
    */
   virtual int addConstantAccelerations(double *b) { return 1; }
 
-  link *getLink(int i) { return (link *)links(i); }
-  int numLinks(void) { return links.n; }
+  link *getLink(int i) { return links[i]; }
+  int numLinks(void) { return isize(links); }
 };
 
 //######################################################################
@@ -1460,25 +1460,25 @@ class constraintSolver : public synObject {
 
   mechanism *mech;
   // these are the index sets
-  ptrList C,  // clamped contacts (acc = 0)
-      Cf,     // clamped friction contacts
-      NC,     // unclamped contacts (acc > 0)
-      NCf,    // unclamped friction contacts (acc != 0, ff = max)
-      S,      // sliding contacts
-      Lp,     // contacts at positive force limit
-      Ln;     // contacts at negative force limit
+  std::vector<int> C,  // clamped contacts (acc = 0)
+      Cf,              // clamped friction contacts
+      NC,              // unclamped contacts (acc > 0)
+      NCf,             // unclamped friction contacts (acc != 0, ff = max)
+      S,               // sliding contacts
+      Lp,              // contacts at positive force limit
+      Ln;              // contacts at negative force limit
 
-  ptrList constraints;  // list of pointers to all constraints
-  vector f,             // constraint force
-      df,               // change in constraint force
-      a,                // constraint acceleration
-      da,               // change in acceleration
-      b,                // constant vector in a = A*f + b
-      bc,               // temp variable
-      v1,               // likewise
-      x,                // ditto
-      dvel,             // velocity change due to impulse
-      tol;              // contains the tolerance for each dimension
+  std::vector<constraint *> constraints;  // list of pointers to all constraints
+  vector f,                               // constraint force
+      df,                                 // change in constraint force
+      a,                                  // constraint acceleration
+      da,                                 // change in acceleration
+      b,                                  // constant vector in a = A*f + b
+      bc,                                 // temp variable
+      v1,                                 // likewise
+      x,                                  // ditto
+      dvel,                               // velocity change due to impulse
+      tol;  // contains the tolerance for each dimension
 
   matrix A,              // contact matrix; converts forces to accelerations
       JcT,               // transpose of jacobian
@@ -1525,26 +1525,25 @@ class constraintSolver : public synObject {
   virtual void computeImpulseVector(vector &bi);
   virtual int computeImpulse(void);
   virtual int computeConsistencyImpulse(void);
-  virtual double computeNullspaceFStep(ptrList &U);
+  virtual double computeNullspaceFStep(std::vector<int> &U);
   virtual int applyImpulse(void);
-  virtual int computeForces(ptrList *bconstraints, ptrList *uconstraints,
+  virtual int computeForces(std::vector<constraint *> *bconstraints,
+                            std::vector<constraint *> *uconstraints,
                             const vector &TmV, int &appliedImpulse);
   /*
-  virtual int computeForcesIter(ptrList *bconstraints,
-                        ptrList *uconstraints,
+  virtual int computeForcesIter(std::vector<constraint *> *bconstraints,
+                        std::vector<constraint *> *uconstraints,
                         const vector &TmV,
                         int &appliedImpulse);
   */
   virtual int verifyForces(void);
-  virtual int driveToZero(ptrList &U, int &gaveUp);
-  virtual void computeAf(ptrList &D);
-  virtual int computeFDirection(ptrList &U);
-  virtual double maxStep(ptrList &U, int &limitIndex, int &limited);
+  virtual int driveToZero(std::vector<int> &U, int &gaveUp);
+  virtual void computeAf(std::vector<int> &D);
+  virtual int computeFDirection(std::vector<int> &U);
+  virtual double maxStep(std::vector<int> &U, int &limitIndex, int &limited);
 
-  inline constraint *getConstraint(int i) {
-    return (constraint *)(constraints.list[i]);
-  }
-  inline int numConstraints(void) { return constraints.n; }
+  inline constraint *getConstraint(int i) { return constraints[i]; }
+  inline int numConstraints(void) { return isize(constraints); }
   int solveSystem(const matrix &A, vector &x, const vector &b,
                   const int *ignored);
 };
@@ -1553,7 +1552,8 @@ class constraintSolver : public synObject {
  * if jointConstraints is non-NULL, any limitConstraints created
  * by the system are added to jointConstraints.
  */
-int addJointConstraints(mechanism *m, ptrList *jointConstraints = NULL);
+int addJointConstraints(
+    mechanism *m, std::vector<limitConstraint *> *jointConstraints = NULL);
 
 inline void constraint::resizeJacobian(void) {
   Jc.resize(dim(), mech->numDOFs);

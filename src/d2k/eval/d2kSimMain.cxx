@@ -111,7 +111,7 @@ configuration *readCfg(const char *filename) {
   return cfg;
 }
 
-int doSimulation(d2kSimulator *sim, ptrList *cfgs) {
+int doSimulation(d2kSimulator *sim, std::vector<configuration *> *cfgs) {
   if (!sim->init(cfgs)) {
     logError("doEvaluation");
     logPrintf("  %s::init() failed.\n", sim->className());
@@ -145,7 +145,7 @@ int doSimulation(d2kSimulator *sim, ptrList *cfgs) {
 }
 
 int main(int argc, char *argv[]) {
-  ptrList cfgs;
+  std::vector<configuration *> cfgs;
   configuration *cfg;
   const char *pfile = NULL;
   int id = 0;
@@ -173,7 +173,7 @@ int main(int argc, char *argv[]) {
       logPrintf("  couldn't read configuration\n");
       exit(-1);
     }
-    cfgs.addPtr(cfg);
+    cfgs.push_back(cfg);
   }
 
   if (!doSimulation(sim, &cfgs)) exit(-1);

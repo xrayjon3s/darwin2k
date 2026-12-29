@@ -37,10 +37,10 @@
 
 #include <forms.h>
 #ifdef D2K_INTERNAL
-#include <ptrList.h>
+#include <containers.h>
 #include <dynoDisp.h>
 #else
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #include <darwin2k/dynoDisp.h>
 #endif
 #include "gl_canvas.h"

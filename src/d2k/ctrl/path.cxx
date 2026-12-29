@@ -334,10 +334,9 @@ int path::readParams(paramParser *p) {
   return retval;
 }
 
-int path::setVariables(const ptrList *taskParams) {
-  for (int i = 0; i < taskParams->n; i++) {
-    const taskParamRecord *taskParam =
-        (const taskParamRecord *)(taskParams->list[i]);
+int path::setVariables(const std::vector<taskParamRecord *> *taskParams) {
+  for (int i = 0; i < isize(*taskParams); i++) {
+    const taskParamRecord *taskParam = (*taskParams)[i];
     const param *p = taskParam->p;
     const char *varName = taskParam->varName;
 
@@ -361,7 +360,7 @@ int path::setVariables(const ptrList *taskParams) {
   return 1;
 }
 
-int path::init(ptrList *Cfgs) {
+int path::init(std::vector<configuration *> *Cfgs) {
   computeProjectionMatrix();
   return genericPath::init(Cfgs);
 }

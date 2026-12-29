@@ -52,7 +52,7 @@ class contactPatch {
   intersection *e1, *e2;  // endpoints during merging process
 
   /// list of intersections
-  ptrList ilist;
+  std::vector<intersection *> ilist;
 
   /// contact normal
   triple n;
@@ -76,16 +76,15 @@ class contactPatch {
     a1 = a2 = 0;
     contactsOutside = contactsInside = 0;
   }
-  contactPatch(int id, ptrList *IList, int computeWheelProps);
+  contactPatch(int id, std::vector<intersection *> *IList,
+               int computeWheelProps);
   ~contactPatch(void);
 
   // returns 0 if full-circle contact has been made
   int mergeCWPatch(contactPatch *other);
   int computeCentroid(void);
   int centroidMerge(contactPatch *other);
-  inline intersection *getIntersection(int i) {
-    return (intersection *)(ilist.list[i]);
-  }
+  inline intersection *getIntersection(int i) { return ilist[i]; }
 
   /// prints the contact's informatino
   void print(void);
@@ -97,7 +96,8 @@ class contactPatch {
 //////////////////////////////////////////////////////////////////////
 
 class dynoWheelInfo;
-ptrList *computeWheelContacts(dynoWheelInfo *winfo, cdObjectIntersection *cdoi);
-ptrList *computeContactPatches(cdObjectIntersection *cdoi);
+std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
+                                                  cdObjectIntersection *cdoi);
+std::vector<contactPatch *> *computeContactPatches(cdObjectIntersection *cdoi);
 
 #endif /* INCpatch_h */

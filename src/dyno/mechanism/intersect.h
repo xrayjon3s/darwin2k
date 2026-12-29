@@ -40,10 +40,10 @@
 
 #ifdef D2K_INTERNAL
 #include <matrix.h>
-#include <ptrList.h>
+#include <containers.h>
 #else
 #include <darwin2k/matrix.h>
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #endif
 
 // classes defined in this file
@@ -53,19 +53,21 @@ class iTri;
 class cdObject;
 
 // public functions
-ptrList *computeTriangleIntersection(iTri *t1, iTri *t2);
+std::vector<intersection *> *computeTriangleIntersection(iTri *t1, iTri *t2);
 intersection *computeEdgeIntersection(edge *e1, edge *e2, iTri *T1, iTri *T2);
 intersection *computeFaceIntersection(edge *e, iTri *t, iTri *T1, iTri *T2);
 // any argument can be NULL; writes to "tint.iv" if outfile is NULL
-int writeIntersections(FILE *outfile, ptrList *ilist, ptrList *triangles,
-                       int includeHeader, ptrList *triIlist);
+int writeIntersections(FILE *outfile, std::vector<intersection *> *ilist,
+                       std::vector<iTri *> *triangles, int includeHeader,
+                       std::vector<std::vector<intersection *> *> *triIlist);
 
 // cdObjectIntersection - records all triangle intersections between
 // two cdObjects
 class cdObjectIntersection {
  public:
   cdObject *o1, *o2;
-  ptrList triIntersections;  // list of intersections between triangles
+  std::vector<std::vector<intersection *> *>
+      triIntersections;  // list of intersections between triangles
 
   inline cdObjectIntersection(cdObject *O1 = NULL, cdObject *O2 = NULL) {
     o1 = O1;

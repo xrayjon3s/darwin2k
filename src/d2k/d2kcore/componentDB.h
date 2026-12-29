@@ -46,9 +46,11 @@
 #include <vector>
 
 #ifdef D2K_INTERNAL
-#include <ptrList.h>
+#include <containers.h>
+#include <synObject.h>
 #else
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
+#include <darwin2k/synObject.h>
 #endif
 
 /*MAKEDOC++ */
@@ -109,7 +111,7 @@ class component : public synObject {
   char name[COMPONENT_NAME_LEN];
 
   /// dependencies on other components
-  ptrList *dependencies;
+  std::vector<component *> *dependencies;
 
   /// references to the names of components on which this component depends
   symbolTableEntry *dependencyRefs;
@@ -130,7 +132,7 @@ class component : public synObject {
   virtual int readValues(symbolTableEntry *valueList) = 0;
 
   /// indicates whether the component has dependencies on other components
-  int hasDependencies(void) const { return (dependencies != (ptrList *)0L); }
+  int hasDependencies(void) const { return (dependencies != NULL); }
 
   /// reads a floating point value from a list of symbols
   int readValue(double &val, const char *name, symbolTableEntry *&list,
@@ -154,7 +156,7 @@ class componentList {
   friend class componentDB;
 
   int refCnt;
-  ptrList *components;
+  std::vector<component *> *components;
   symbolTableEntry *componentRefs;
   int resolveReferences(const componentTable &nameToPtr,
                         const componentContext *ctx);
@@ -205,7 +207,7 @@ class componentContext {
   friend class componentDB;
   friend class componentList;
 
-  ptrList *compLists;
+  std::vector<componentList *> *compLists;
   /// the dependencies of each component that are in this context
   std::unordered_map<const component *, std::unordered_set<const component *>>
       dependencies;
@@ -221,22 +223,22 @@ class componentContext {
   componentContext(void);
   ~componentContext(void);
 
-  int copyComponentList(int paramIndex, ptrList *copy) const;
+  int copyComponentList(int paramIndex, std::vector<component *> *copy) const;
 
-  int setComponentLists(const ptrList *lists);
+  int setComponentLists(const std::vector<componentListWrapper *> *lists);
   int buildDependencyTable(const componentTable &nameToPtr);
-  int filterIncompatibilities(ptrList *depComponents,
+  int filterIncompatibilities(std::vector<component *> *depComponents,
                               const component *fixedComponent) const;
   const component *getComponent(const char *className, const char *name) const;
 
-  int numLists(void) const { return compLists->n; }
+  int numLists(void) const { return isize(*compLists); }
   const componentList *getList(int paramIndex) const {
-    return (componentList *)(compLists->list[paramIndex]);
+    return (*compLists)[paramIndex];
   }
   const component *getComponent(int paramIndex, int listIndex) const {
-    ptrList *p = getList(paramIndex)->components;
-    if (listIndex >= p->n) listIndex = p->n - 1;
-    return (component *)(p->list[listIndex]);
+    std::vector<component *> *p = getList(paramIndex)->components;
+    if (listIndex >= isize(*p)) listIndex = isize(*p) - 1;
+    return (*p)[listIndex];
   }
 };
 
@@ -246,9 +248,9 @@ class componentDB {
   friend class componentContext;
   friend class componentList;
 
-  ptrList *components;
-  ptrList *contexts;
-  ptrList *floatingCompLists;
+  std::vector<component *> *components;
+  std::vector<componentContext *> *contexts;
+  std::vector<componentList *> *floatingCompLists;
 
  public:
   /// constructor
@@ -260,26 +262,22 @@ class componentDB {
   int buildTables(void);
 
   void addContext(componentContext *ctx) {
-    ctx->index = contexts->n;
-    contexts->addPtr(ctx);
+    ctx->index = isize(*contexts);
+    contexts->push_back(ctx);
   }
 
-  void addComponent(component *c) { components->addPtr(c); }
+  void addComponent(component *c) { components->push_back(c); }
 
   void addComponentList(componentList *l) {
-    floatingCompLists->addPtr(l);
+    floatingCompLists->push_back(l);
     l->ref();
   }
 
   /// returns the i'th component
-  const component *getComponent(int i) const {
-    return (component *)(components->list[i]);
-  }
+  const component *getComponent(int i) const { return (*components)[i]; }
 
   /// returns the i'th component context
-  const componentContext *getContext(int i) const {
-    return (componentContext *)(contexts->list[i]);
-  }
+  const componentContext *getContext(int i) const { return (*contexts)[i]; }
 
   /** returns the component context with the specified name, or NULL
    * if the specified context was not found */
@@ -289,10 +287,10 @@ class componentDB {
   componentList *getComponentListByName(const char *name) const;
 
   /// returns the number of component contexts
-  int numContexts(void) const { return contexts->n; }
+  int numContexts(void) const { return isize(*contexts); }
 
   /// returns the number of components
-  int numComponents(void) const { return components->n; }
+  int numComponents(void) const { return isize(*components); }
 };
 
 /** allocates a component of the indicated class (supplied in 'name')

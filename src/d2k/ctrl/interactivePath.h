@@ -55,7 +55,7 @@ class interactivePath : public path {
   // from d2kComponent
   //##############################
 
-  int init(ptrList *cfgs);
+  int init(std::vector<configuration *> *cfgs);
 
   //##############################
   // from path

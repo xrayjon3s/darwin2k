@@ -108,10 +108,10 @@ int ffEvaluator::postComponentCreationHook(void) {
   return retval;
 }
 
-int ffEvaluator::init(ptrList *Cfgs) {
+int ffEvaluator::init(std::vector<configuration *> *Cfgs) {
   if (!pathEvaluator::init(Cfgs)) return 0;
 
-  for (int i = 0; i < d2kComponents.n; i++) {
+  for (int i = 0; i < isize(d2kComponents); i++) {
     d2kComponent *c = getComponent(i);
     if (IS_OF_TYPE(c, relativePath, 1)) {
       relativePath *p = (relativePath *)c;
@@ -157,7 +157,7 @@ int ffEvaluator::evaluateConfiguration(void) {
 
   resetMetrics(&metrics);
 
-  for (i = 0; i < metrics.n; i++) {
+  for (i = 0; i < isize(metrics); i++) {
     metric *m = getMetric(i);
     if (m->isActive() && IS_OF_TYPE(m, linkDeflectionMetric, 1)) {
       dm = (linkDeflectionMetric *)m;
@@ -172,7 +172,7 @@ int ffEvaluator::evaluateConfiguration(void) {
       tm = (timeMetric *)m;
     }
   }
-  if (metrics.n == 0) dynamicsActive = 1;
+  if (isize(metrics) == 0) dynamicsActive = 1;
 
   // ffc->active = 0;
   ffc->singularCount = 0;
@@ -181,7 +181,7 @@ int ffEvaluator::evaluateConfiguration(void) {
   cfg->setChainCost(simChainCost);
   cfg->setBaseCost(baseCost);
 
-  if (cd && (cm || metrics.n == 0) && cd->active) {
+  if (cd && (cm || isize(metrics) == 0) && cd->active) {
     checkCollisions = 1;
     printf("using collision detection.\n");
   }
@@ -189,7 +189,7 @@ int ffEvaluator::evaluateConfiguration(void) {
   ds->setMode(dynamicSystem::KINEMATIC);
   ds->reset();
 
-  for (i = 0; i < metrics.n; i++) {
+  for (i = 0; i < isize(metrics); i++) {
     metric *m = getMetric(i);
     if (m->isActive())
       m->reset();

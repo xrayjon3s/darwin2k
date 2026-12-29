@@ -219,7 +219,7 @@ configuration *readCfg(const char *filename, int numTaskParams) {
   return cfg;
 }
 
-ptrList *readCfgs(const char *filename, evaluator *ev) {
+std::vector<configuration *> *readCfgs(const char *filename, evaluator *ev) {
   FILE *fp = fopen(filename, "r");
   double dummy;
   int idummy;
@@ -233,7 +233,7 @@ ptrList *readCfgs(const char *filename, evaluator *ev) {
     exit(-1);
   }
 
-  ptrList *cfgs = new ptrList;
+  std::vector<configuration *> *cfgs = new std::vector<configuration *>;
 
   while (fscanf(fp, "%d", &id) == 1) {
     if (fscanf(fp, "%d %lu %lu", &idummy, &key1, &key2) != 3) {
@@ -268,7 +268,7 @@ ptrList *readCfgs(const char *filename, evaluator *ev) {
       }
     }
 
-    cfgs->addPtr(cfg);
+    cfgs->push_back(cfg);
   }
 
   return cfgs;
@@ -276,9 +276,9 @@ ptrList *readCfgs(const char *filename, evaluator *ev) {
 
 int doSimulation(d2kSimulator *sim, configuration *cfg) {
   evaluator *ev = NULL;
-  ptrList cfgs;
+  std::vector<configuration *> cfgs;
 
-  cfgs.addPtr(cfg);
+  cfgs.push_back(cfg);
 
   if (!sim->init(&cfgs)) {
     logError("doEvaluation");
@@ -304,7 +304,7 @@ int doSimulation(d2kSimulator *sim, configuration *cfg) {
 
   if (ev) {
     if (ev->metricSpec.numMetrics > 0) {
-      for (int i = 0; i < ev->metrics.n; i++) {
+      for (int i = 0; i < isize(ev->metrics); i++) {
         ev->getMetric(i)->print(stdout);
       }
     }
@@ -324,12 +324,12 @@ int doSimulation(d2kSimulator *sim, configuration *cfg) {
   return 1;
 }
 
-configuration *findCfgById(ptrList *cfgs, int id) {
-  if (cfgs->n == 1) {
-    return new configuration(*(configuration *)(cfgs->list[0]));
+configuration *findCfgById(std::vector<configuration *> *cfgs, int id) {
+  if (isize(*cfgs) == 1) {
+    return new configuration(*(*cfgs)[0]);
   }
-  for (int i = 0; i < cfgs->n; i++) {
-    configuration *cfg = (configuration *)(cfgs->list[i]);
+  for (int i = 0; i < isize(*cfgs); i++) {
+    configuration *cfg = (*cfgs)[i];
     if (cfg->id == id) return new configuration(*cfg);
   }
 
@@ -399,7 +399,7 @@ int main(int argc, char *argv[]) {
       logPrintf("  when reading a population of configurations.\n");
       exit(-1);
     }
-    ptrList *cfgs = readCfgs(popFilename, ev);
+    std::vector<configuration *> *cfgs = readCfgs(popFilename, ev);
 
     do {
       cfg = findCfgById(cfgs, id);

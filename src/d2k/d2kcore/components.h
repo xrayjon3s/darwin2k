@@ -48,14 +48,15 @@
 #define INCcomponents_h
 
 #ifdef D2K_INTERNAL
-#include <ptrList.h>
+#include <containers.h>
 #include <componentDB.h>
 #else
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #include <darwin2k/componentDB.h>
 #endif
 
 class mpoly;
+class tmatrix;
 
 //######################################################################
 //
@@ -235,14 +236,14 @@ class fileGeometry : public component {
   MAKE_COVER_FUNCTIONS(fileGeometry);
   DECLARE_PARENT_CLASS(component);
 
-  ptrList *mpolys;
-  ptrList *bpolys;
-  ptrList *dpolys;
+  std::vector<mpoly *> *mpolys;
+  std::vector<mpoly *> *bpolys;
+  std::vector<mpoly *> *dpolys;
   char mpolyFile[COMPONENT_STR_LEN];
   char bpolyFile[COMPONENT_STR_LEN];
   char dpolyFile[COMPONENT_STR_LEN];
 
-  ptrList *frames;
+  std::vector<tmatrix *> *frames;
 
   virtual int readValues(symbolTableEntry *valueList);
 
@@ -312,14 +313,15 @@ mpoly *createMotorPoly(rotaryActuator *act, int nfacets = 8,
 mpoly *createGearheadPoly(gearBox *gbx, int nfacets = 8, float *color = NULL);
 
 /** Creates two mpolys, one for a motor and one for a gearhead, and returns
- * pointers to them in the ptrList.  Each of the mpolys have the correct size
+ * pointers to them in the vector.  Each of the mpolys have the correct size
  * and mass for the supplied components.  The long axes of each of the mpolys
  * are aligned with the Z axis, and the mpoly for the gearhead is displaced
  * along Z so that the gearhead is attached to the end of the motor.  The
- * caller should free the ptrList after adding the mpolys to a part or link.
+ * caller should free the vector after adding the mpolys to a part or link.
  */
-ptrList *createMotorAndGearheadPolys(rotaryActuator *act, gearBox *gbx,
-                                     int nfacets = 8, float *color = NULL);
+std::vector<mpoly *> *createMotorAndGearheadPolys(rotaryActuator *act,
+                                                  gearBox *gbx, int nfacets = 8,
+                                                  float *color = NULL);
 
 extern int useKinematicFriction;
 

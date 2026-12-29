@@ -45,10 +45,10 @@ class componentDB;
 
 class genModuleDB {
  public:
-  ptrList *tools, *disallowedTools;
-  ptrList *links, *disallowedLinks;
-  ptrList *joints, *disallowedJoints;
-  ptrList *bases, *disallowedBases;
+  std::vector<module *> *tools, *disallowedTools;
+  std::vector<module *> *links, *disallowedLinks;
+  std::vector<module *> *joints, *disallowedJoints;
+  std::vector<module *> *bases, *disallowedBases;
 
  public:
   genModuleDB(void);
@@ -59,17 +59,17 @@ class genModuleDB {
   void setModuleStatus(module *m, int allowed);
   int readModuleFile(FILE *fp, const componentDB *compDB);
 
-  int numLinks(void) { return links->n; }
-  int numJoints(void) { return joints->n; }
-  int numTools(void) { return tools->n; }
-  int numBases(void) { return bases->n; }
+  int numLinks(void) { return isize(*links); }
+  int numJoints(void) { return isize(*joints); }
+  int numTools(void) { return isize(*tools); }
+  int numBases(void) { return isize(*bases); }
   int numModules(module::subType);
 
   module *getModule(module::subType t, int i);
-  module *getLink(int i) { return (module *)(links->list[i]); }
-  module *getJoint(int i) { return (module *)(joints->list[i]); }
-  toolModule *getTool(int i) { return (toolModule *)(tools->list[i]); }
-  baseModule *getBase(int i) { return (baseModule *)(bases->list[i]); }
+  module *getLink(int i) { return (*links)[i]; }
+  module *getJoint(int i) { return (*joints)[i]; }
+  toolModule *getTool(int i) { return (toolModule *)((*tools)[i]); }
+  baseModule *getBase(int i) { return (baseModule *)((*bases)[i]); }
 };
 
 extern genModuleDB theModuleDB;
@@ -94,7 +94,8 @@ class geneticOp : public synObject {
 
   virtual int numArgs(void) { return 1; }
   virtual int numOffspring(void) { return 1; }
-  virtual void apply(ptrList *parents, ptrList *offspring) {}
+  virtual void apply(std::vector<configuration *> *parents,
+                     std::vector<configuration *> *offspring) {}
   virtual void setProbability(double p) { prob = baseProb = p; }
 };
 
@@ -112,7 +113,8 @@ class paramMutationOp : public geneticOp {
   paramMutationOp(void) : geneticOp() {}
   paramMutationOp(double p) : geneticOp(p) {}
 
-  virtual void apply(ptrList *parents, ptrList *offspring);
+  virtual void apply(std::vector<configuration *> *parents,
+                     std::vector<configuration *> *offspring);
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -129,7 +131,8 @@ class attachmentMutationOp : public geneticOp {
   attachmentMutationOp(void) : geneticOp() {}
   attachmentMutationOp(double p) : geneticOp(p) {}
 
-  virtual void apply(ptrList *parents, ptrList *offspring);
+  virtual void apply(std::vector<configuration *> *parents,
+                     std::vector<configuration *> *offspring);
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -145,7 +148,8 @@ class moduleReplacementOp : public geneticOp {
   moduleReplacementOp(void) : geneticOp() {}
   moduleReplacementOp(double p) : geneticOp(p) {}
 
-  virtual void apply(ptrList *parents, ptrList *offspring);
+  virtual void apply(std::vector<configuration *> *parents,
+                     std::vector<configuration *> *offspring);
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -161,7 +165,8 @@ class permutationOp : public geneticOp {
   permutationOp(void) : geneticOp() {}
   permutationOp(double p) : geneticOp(p) {}
 
-  virtual void apply(ptrList *parents, ptrList *offspring);
+  virtual void apply(std::vector<configuration *> *parents,
+                     std::vector<configuration *> *offspring);
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -178,7 +183,8 @@ class insertionOp : public geneticOp {
   insertionOp(void) : geneticOp() {}
   insertionOp(double p) : geneticOp(p) {}
 
-  virtual void apply(ptrList *parents, ptrList *offspring);
+  virtual void apply(std::vector<configuration *> *parents,
+                     std::vector<configuration *> *offspring);
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -194,7 +200,8 @@ class deletionOp : public geneticOp {
   deletionOp(void) : geneticOp() {}
   deletionOp(double p) : geneticOp(p) {}
 
-  virtual void apply(ptrList *parents, ptrList *offspring);
+  virtual void apply(std::vector<configuration *> *parents,
+                     std::vector<configuration *> *offspring);
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -213,7 +220,8 @@ class crossoverOp : public geneticOp {
 
   virtual int numArgs(void) { return 2; }
   virtual int numOffspring(void) { return 2; }
-  virtual void apply(ptrList *parents, ptrList *offspring);
+  virtual void apply(std::vector<configuration *> *parents,
+                     std::vector<configuration *> *offspring);
   configuration *doCrossover(configuration *cfg, configuration *cfg2,
                              attachment *crossover1, attachment *crossover2);
 };
@@ -234,7 +242,8 @@ class paramCrossoverOp : public geneticOp {
 
   virtual int numArgs(void) { return 2; }
   virtual int numOffspring(void) { return 2; }
-  virtual void apply(ptrList *parents, ptrList *offspring);
+  virtual void apply(std::vector<configuration *> *parents,
+                     std::vector<configuration *> *offspring);
 };
 
 class CPCrossoverOp : public crossoverOp {
@@ -247,7 +256,8 @@ class CPCrossoverOp : public crossoverOp {
   CPCrossoverOp(void) : crossoverOp() { fixSubgraphs = 0; }
   CPCrossoverOp(double p) : crossoverOp(p) { fixSubgraphs = 0; }
 
-  virtual void apply(ptrList *parents, ptrList *offspring);
+  virtual void apply(std::vector<configuration *> *parents,
+                     std::vector<configuration *> *offspring);
 };
 
 //

@@ -53,13 +53,13 @@
 #define INCd2kSimulator_h
 
 #ifdef D2K_INTERNAL
-#include <ptrList.h>
+#include <containers.h>
 #include <matrix.h>
 #include <synObject.h>
 #include <paramParser.h>
 #include <d2kComponent.h>
 #else
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #include <darwin2k/matrix.h>
 #include <darwin2k/synObject.h>
 #include <darwin2k/paramParser.h>
@@ -123,12 +123,12 @@ class d2kSimulator : public synObject {
   configuration *cfg;
 
   /// list of configurations
-  ptrList cfgs;
+  std::vector<configuration *> cfgs;
 
   /** a list of d2kComponents.  d2kComponents are added to the list in the
    * order they appear in the p-file, and the init() and simInit() methods
    * will be called for the d2kComponents in the same order. */
-  ptrList d2kComponents;
+  std::vector<d2kComponent *> d2kComponents;
 
   /// desired stepsize for calls to dynamicSystem::stepForward
   double dt;
@@ -181,7 +181,7 @@ class d2kSimulator : public synObject {
    * initial configuration state.  Derived classes should call
    * their parent class's init() method within their own init().  */
 
-  virtual int init(ptrList *cfgs);
+  virtual int init(std::vector<configuration *> *cfgs);
 
   /** called after evaluateConfiguration to free memory allocated in init().
    * Derived classes should call their parent class's cleanup() method
@@ -289,15 +289,11 @@ class d2kSimulator : public synObject {
 
   /// returns the i'th d2kComponent
 
-  d2kComponent *getComponent(int i) {
-    return (d2kComponent *)(d2kComponents(i));
-  }
+  d2kComponent *getComponent(int i) { return d2kComponents[i]; }
 
-  configuration *getCfg(int i) { return (configuration *)(cfgs(i)); }
+  configuration *getCfg(int i) { return cfgs[i]; }
 
-  const configuration *getCfg(int i) const {
-    return (const configuration *)(cfgs(i));
-  }
+  const configuration *getCfg(int i) const { return cfgs[i]; }
 
   /** Creates an d2kSimulator and d2kComponents as specified in a p-file.
    * This is the easiest way to parse a p-file, create an d2kSimulator,
@@ -323,7 +319,8 @@ class d2kSimulator : public synObject {
    * a derived class, if derivedOk is 1) to l.  Returns 1 if any
    * matching d2kComponents were found, or 0 otherwise. */
 
-  int getComponentsByClassID(int classID, ptrList *l, int derivedOk = 1);
+  int getComponentsByClassID(int classID, std::vector<d2kComponent *> *l,
+                             int derivedOk = 1);
 
   /** A cover for getComponentByClassID that uses the classID for the
    * supplied class name and typecasts the returned result. */

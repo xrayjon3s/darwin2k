@@ -165,12 +165,12 @@ void computeWorldspaceInertia(const matrix &r, matrix &I, const matrix &Ibody) {
 link::link(void) {
   parent = NULL;
   parentJoint = NULL;
-  parts = new ptrList(3);
-  joints = new ptrList(2);
-  children = new ptrList(2);
-  msegs = new ptrList(2);
-  mpolyList = new ptrList(3);
-  frecs = new ptrList(10);
+  parts = new std::vector<part *>;
+  joints = new std::vector<joint *>;
+  children = new std::vector<link *>;
+  msegs = new std::vector<ownerSegment *>;
+  mpolyList = new std::vector<mpoly *>;
+  frecs = new std::vector<linkForceRecord *>;
   dpolyList = NULL;
   bpolyList = NULL;
   idx = -1;
@@ -226,21 +226,21 @@ link::~link(void) {
   delete frecs;
 
   // delete parts
-  for (i = 0; i < parts->n; i++) {
+  for (i = 0; i < isize(*parts); i++) {
     getPart(i)->l = NULL;
     delete getPart(i);
   }
 
-  for (i = 0; i < constraints.n; i++) {
-    for (j = 0; j < getConstraint(i)->links.n; j++) {
-      if (getConstraint(i)->links(j) == this) {
-        getConstraint(i)->links.removePtr(j);
+  for (i = 0; i < isize(constraints); i++) {
+    for (j = 0; j < isize(getConstraint(i)->links); j++) {
+      if (getConstraint(i)->links[j] == this) {
+        removeAt(getConstraint(i)->links, j);
         j--;
       }
     }
   }
 
-  for (i = 0; i < msegs->n; i++) {
+  for (i = 0; i < isize(*msegs); i++) {
     delete getOwnerSegment(i);
   }
   delete msegs;
@@ -262,7 +262,7 @@ link::~link(void) {
 void link::clearForceAccumulators(void) {
   int i;
 
-  for (i = 0; i < frecs->n; i++) {
+  for (i = 0; i < isize(*frecs); i++) {
     delete getForceRecord(i);
   }
   frecs->clear();
@@ -283,17 +283,17 @@ void link::clearForceAccumulators(void) {
 int link::addMPoly(mpoly *mp, mpolyType whichType) {
   switch (whichType) {
     case DEFAULT:
-      mpolyList->addPtr(mp);
+      mpolyList->push_back(mp);
       break;
 
     case BOUNDING:
-      if (!bpolyList) bpolyList = new ptrList(10);
-      bpolyList->addPtr(mp);
+      if (!bpolyList) bpolyList = new std::vector<mpoly *>;
+      bpolyList->push_back(mp);
       break;
 
     case DISPLAY:
-      if (!dpolyList) dpolyList = new ptrList(10);
-      dpolyList->addPtr(mp);
+      if (!dpolyList) dpolyList = new std::vector<mpoly *>;
+      dpolyList->push_back(mp);
   }
 
   return 1;
@@ -323,11 +323,11 @@ void link::createGeometryFromParts(void) {
   int makeBoundingPolys = 0;
   int makeDisplayPolys = 0;
 
-  for (i = 0; i < parts->n; i++) {
+  for (i = 0; i < isize(*parts); i++) {
     part *p = getPart(i);
 
     if (p->mpolyList) {
-      for (j = 0; j < p->mpolyList->n; j++) {
+      for (j = 0; j < isize(*p->mpolyList); j++) {
         mpoly *mp = p->getMPoly(j);
         p->l->addMPoly(mp, p->toLink);
       }
@@ -340,14 +340,14 @@ void link::createGeometryFromParts(void) {
   }
 
   if (makeBoundingPolys) {
-    for (i = 0; i < parts->n; i++) {
+    for (i = 0; i < isize(*parts); i++) {
       part *p = getPart(i);
 
       if (p->bpolyList) {
         // if bpolyList is non-NULL, use the polyhedrons in it.
         // otherwise, the part doesn't appear in the low-detail model
         // NOTE: the last argument of '1' means it's a low-detail poly
-        for (j = 0; j < p->bpolyList->n; j++) {
+        for (j = 0; j < isize(*p->bpolyList); j++) {
           p->l->addMPoly(p->getBPoly(j), p->toLink, BOUNDING);
         }
       } else {
@@ -357,7 +357,7 @@ void link::createGeometryFromParts(void) {
         // function)
 
         if (p->mpolyList) {
-          for (j = 0; j < p->mpolyList->n; j++) {
+          for (j = 0; j < isize(*p->mpolyList); j++) {
             mpoly *mp = p->getMPoly(j);
             p->l->addMPoly(mp, BOUNDING);
           }
@@ -367,14 +367,14 @@ void link::createGeometryFromParts(void) {
   }
 
   if (makeDisplayPolys) {
-    for (i = 0; i < parts->n; i++) {
+    for (i = 0; i < isize(*parts); i++) {
       part *p = getPart(i);
 
       if (p->dpolyList) {
         // if dpolyList is non-NULL, use the polyhedrons in it.
         // otherwise, the part doesn't appear in the low-detail model
         // NOTE: the last argument of '1' means it's a low-detail poly
-        for (j = 0; j < p->dpolyList->n; j++) {
+        for (j = 0; j < isize(*p->dpolyList); j++) {
           p->l->addMPoly(p->getDPoly(j), p->toLink, DISPLAY);
         }
       } else {
@@ -384,7 +384,7 @@ void link::createGeometryFromParts(void) {
         // function)
 
         if (p->mpolyList) {
-          for (j = 0; j < p->mpolyList->n; j++) {
+          for (j = 0; j < isize(*p->mpolyList); j++) {
             mpoly *mp = p->getMPoly(j);
             p->l->addMPoly(mp, DISPLAY);
           }
@@ -434,7 +434,7 @@ int link::computeInertialsVolInt(void) {
   com = 0;
   mass = 0;
 
-  for (i = 0; i < parts->n; i++) {
+  for (i = 0; i < isize(*parts); i++) {
     part *p = getPart(i);
     p->mass = 0;
     p->com = 0;
@@ -442,8 +442,8 @@ int link::computeInertialsVolInt(void) {
   }
 
   // compute poly inertial props relative to (0, 0, 0) and sum them
-  for (i = 0; i < mpolyList->n; i++) {
-    mpoly *mp = (mpoly *)(mpolyList->list[i]);
+  for (i = 0; i < isize(*mpolyList); i++) {
+    mpoly *mp = (*mpolyList)[i];
     ::computeInertialsVolInt(mp, polyMass, polyCom, polyI, 0);
     mass += polyMass;
     com += polyCom * polyMass;
@@ -458,9 +458,9 @@ int link::computeInertialsVolInt(void) {
 
   finalizeInertials(mass, com, Ibody);
 
-  for (i = 0; i < parts->n; i++) {
+  for (i = 0; i < isize(*parts); i++) {
     part *p = getPart(i);
-    if (p->mpolyList && p->mpolyList->n > 0) {
+    if (p->mpolyList && isize(*p->mpolyList) > 0) {
       finalizeInertials(p->mass, p->com, p->Ibody);
     }
   }
@@ -504,13 +504,13 @@ int link::processPolyGeometry(void) {
   PRINT_MATRIX(IbodyInv);
 #endif
   if (bpolyList) {
-    for (int i = 0; i < bpolyList->n; i++) {
+    for (int i = 0; i < isize(*bpolyList); i++) {
       getBPoly(i)->process();
     }
   }
 
   if (dpolyList) {
-    for (int i = 0; i < dpolyList->n; i++) {
+    for (int i = 0; i < isize(*dpolyList); i++) {
       getDPoly(i)->process();
     }
   }
@@ -545,7 +545,7 @@ linkForceRecord *link::addForceRecord(const triple &f, const triple &pt,
       rec->n = N * ratio;
       rec->p = p;
 
-      frecs->addPtr(rec);
+      frecs->push_back(rec);
       rec->next = p->frecs;
       p->frecs = rec;
     }
@@ -564,7 +564,7 @@ linkForceRecord *link::addForceRecord(const triple &f, const triple &pt,
     rec->next = p->frecs;
     p->frecs = rec;
 
-    frecs->addPtr(rec);
+    frecs->push_back(rec);
   }
 
   return rec;
@@ -622,7 +622,7 @@ void link::updateParentTransform(void) {
       logWarning("link::updateParentTransform");
       logPrintf("  parentJoint not set.\n");
       fflush(stdout);
-      for (i = 0; i < joints->n; i++) {
+      for (i = 0; i < isize(*joints); i++) {
         j = getJoint(i);
         if (j->l0 == parent) {
           parentJoint = j;
@@ -686,10 +686,10 @@ void link::recursePartGraph(part *p, ownerSegment *ms,
                             std::unordered_set<part *> *visited) {
   if (!ms) {
     ms = new ownerSegment(p->owner);
-    msegs->addPtr(ms);
+    msegs->push_back(ms);
   }
 
-  for (int i = 0; i < p->connectors->n; i++) {
+  for (int i = 0; i < isize(*p->connectors); i++) {
     connector *c = p->getConnector(i);
 
     connector *c2 = c->getOtherConnector();
@@ -700,14 +700,14 @@ void link::recursePartGraph(part *p, ownerSegment *ms,
     if (p2->owner != p->owner) {
       // connected to another owner, so record this connection
 
-      ms->connectors.addPtr(c);
+      ms->connectors.push_back(c);
       if (p2->l == this && visited->insert(p2).second) {
         // only recurse to other part if it's part of this link and
         // we haven't visited it.
         recursePartGraph(p2, NULL, visited);
       }
     } else if (p2->l != this) {
-      ms->connectors.addPtr(c);
+      ms->connectors.push_back(c);
     } else if (visited->insert(p2).second) {
       // connected to another part w/ same owner & same link, so just recurse
       recursePartGraph(p2, ms, visited);
@@ -724,7 +724,7 @@ void link::groupOwnerSegments(void) {
   std::unordered_set<part *> visited = {getPart(0)};
   recursePartGraph(getPart(0), NULL, &visited);
 
-  for (int i = 0; i < msegs->n; i++) {
+  for (int i = 0; i < isize(*msegs); i++) {
     ownerSegment *ms = getOwnerSegment(i);
     // FINISH (?)
     /*
@@ -762,7 +762,7 @@ int link::rotatePartTree(part *newParent) {
     return 1;
   }
 
-  oldParent->children->removePtr(newParent);
+  removeValue(*oldParent->children, newParent);
 
   if (oldParent->parent) {
     if (!rotatePartTree(oldParent)) return 0;
@@ -770,7 +770,7 @@ int link::rotatePartTree(part *newParent) {
   oldParent->parentConnector = NULL;
 
   oldParent->parent = newParent;
-  newParent->children->addPtr(oldParent);
+  newParent->children->push_back(oldParent);
   return 1;
 }
 
@@ -1002,7 +1002,7 @@ int link::createEquations(void) {
   if (vcDotS->isSet()) *FS = (*vcDotS * mass) - Fext;
   if (omegaDotS->isSet()) *NS = (I * (*omegaDotS) + omegaIomega) - Next;
 
-  for (i = 0; i < joints->n; i++) {
+  for (i = 0; i < isize(*joints); i++) {
     joint *jt = getJoint(i);
     if (jt->l0 == this) {
       if (mech->verboseLevel >= SO_ULTRASPEW) {
@@ -1057,7 +1057,7 @@ int link::setDynamicValues(int omegaOnly) {
 
   omegaIomega = omega ^ (I * omega);
 
-  for (i = 0; i < joints->n; i++) {
+  for (i = 0; i < isize(*joints); i++) {
     if (getJoint(i)->l0 == this) {
       retval &= getJoint(i)->setDynamicValues(omegaOnly);
     }
@@ -1086,13 +1086,13 @@ int link::printDynamics(int printValue) const {
     logPrintf("mass: %g\n", mass);
   }
 
-  logPrintf("connected to %d joint(s): ", joints->n);
-  for (i = 0; i < joints->n; i++) {
+  logPrintf("connected to %d joint(s): ", isize(*joints));
+  for (i = 0; i < isize(*joints); i++) {
     logPrintf("%d ", getJoint(i)->idx);
   }
   logPrintf("\n");
 
-  for (i = 0; i < joints->n; i++) {
+  for (i = 0; i < isize(*joints); i++) {
     if (getJoint(i)->l0 == this) {
       getJoint(i)->printDynamics(printValue);
     }
@@ -1110,13 +1110,13 @@ void link::printDynamicsFlags(void) const {
   FS->printFlags();
   NS->printFlags();
 
-  logPrintf("connected to %d joint(s): ", joints->n);
-  for (i = 0; i < joints->n; i++) {
+  logPrintf("connected to %d joint(s): ", isize(*joints));
+  for (i = 0; i < isize(*joints); i++) {
     logPrintf("%d ", getJoint(i)->idx);
   }
   logPrintf("\n");
 
-  for (i = 0; i < joints->n; i++) {
+  for (i = 0; i < isize(*joints); i++) {
     if (getJoint(i)->l0 == this) {
       getJoint(i)->printDynamicsFlags();
     }
@@ -1142,7 +1142,7 @@ int link::computeDynamicsF(void) {
   Isa(1, 4) = mass;
   Isa(2, 5) = mass;
 
-  for (i = 0; i < children->n; i++) {
+  for (i = 0; i < isize(*children); i++) {
     retval &= getChild(i)->computeDynamicsF();
   }
 

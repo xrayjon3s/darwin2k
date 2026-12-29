@@ -180,46 +180,46 @@ extern int nextClassID;
 /** Macro for runtime inheritance queries.  This macro should be used
  * in the class definition of a derived class of synObject.  See
  * the MAKE_COVER_FUNCTIONS documentation for an example. */
-#define DECLARE_PARENT_CLASS(parentClassname)                    \
-  inline virtual int isOfType(int typeNum, int derivedOk) {      \
-    if (staticClassID == -1) setStaticClassID();                 \
-    if (typeNum == staticClassID) return 1;                      \
-    if (derivedOk) return parentClassname::isOfType(typeNum, 1); \
-    return 0;                                                    \
-  }                                                              \
-  inline static int setStaticClassID(void) {                     \
-    if (staticClassID < 0) {                                     \
-      parentClassname::setStaticClassID();                       \
-      staticClassID = nextClassID++;                             \
-    }                                                            \
-    return staticClassID;                                        \
+#define DECLARE_PARENT_CLASS(parentClassname)                     \
+  inline virtual int isOfType(int typeNum, int derivedOk) const { \
+    if (staticClassID == -1) setStaticClassID();                  \
+    if (typeNum == staticClassID) return 1;                       \
+    if (derivedOk) return parentClassname::isOfType(typeNum, 1);  \
+    return 0;                                                     \
+  }                                                               \
+  inline static int setStaticClassID(void) {                      \
+    if (staticClassID < 0) {                                      \
+      parentClassname::setStaticClassID();                        \
+      staticClassID = nextClassID++;                              \
+    }                                                             \
+    return staticClassID;                                         \
   }
 
 /** Like DECLARE_PARENT_CLASS, but for classes that use multiple inheritance
  * from 2 base classes. */
-#define DECLARE_PARENT_CLASSES(parentClass1, parentClass2)  \
-  inline virtual int isOfType(int typeNum, int derivedOk) { \
-    if (typeNum == classID) return 1;                       \
-    if (derivedOk) {                                        \
-      if (parentClass1::isOfType(typeNum, 1)) return 1;     \
-      return (parentClass1::isOfType(typeNum, 1) ||         \
-              parentClass2::isOfType(typeNum, 1));          \
-    }                                                       \
-    return 0;                                               \
-  }                                                         \
-  inline static int setStaticClassID(void) {                \
-    if (staticClassID < 0) {                                \
-      parentClass1::setStaticClassID();                     \
-      parentClass2::setStaticClassID();                     \
-      staticClassID = nextClassID++;                        \
-    }                                                       \
-    return staticClassID;                                   \
+#define DECLARE_PARENT_CLASSES(parentClass1, parentClass2)        \
+  inline virtual int isOfType(int typeNum, int derivedOk) const { \
+    if (typeNum == classID) return 1;                             \
+    if (derivedOk) {                                              \
+      if (parentClass1::isOfType(typeNum, 1)) return 1;           \
+      return (parentClass1::isOfType(typeNum, 1) ||               \
+              parentClass2::isOfType(typeNum, 1));                \
+    }                                                             \
+    return 0;                                                     \
+  }                                                               \
+  inline static int setStaticClassID(void) {                      \
+    if (staticClassID < 0) {                                      \
+      parentClass1::setStaticClassID();                           \
+      parentClass2::setStaticClassID();                           \
+      staticClassID = nextClassID++;                              \
+    }                                                             \
+    return staticClassID;                                         \
   }
 
 /** Like DECLARE_PARENT_CLASS, but for classes that use multiple inheritance
  * from 3 base classes. */
 #define DECLARE_PARENT_CLASSES3(parentClass1, parentClass2, parentClass3) \
-  inline virtual int isOfType(int typeNum, int derivedOk) {               \
+  inline virtual int isOfType(int typeNum, int derivedOk) const {         \
     if (typeNum == classID) return 1;                                     \
     if (derivedOk) {                                                      \
       return (parentClass1::isOfType(typeNum, 1) ||                       \

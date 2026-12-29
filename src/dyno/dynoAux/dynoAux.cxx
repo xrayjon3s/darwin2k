@@ -57,8 +57,8 @@ dynoContactor *daAddContactor(dynamicSystem *ds) {
   return dc;
 }
 
-ptrList *daReadObstacles(FILE *fp, int &error) {
-  ptrList *p = NULL;
+std::vector<daObsStruct *> *daReadObstacles(FILE *fp, int &error) {
+  std::vector<daObsStruct *> *p = NULL;
   int failed = 0;
   int numMPolys = 0;
   double muS, muD;
@@ -140,8 +140,8 @@ ptrList *daReadObstacles(FILE *fp, int &error) {
     }
     if (mp) {
       obs = new daObsStruct(mp, muS, muD);
-      if (!p) p = new ptrList(numMPolys);
-      p->addPtr(obs);
+      if (!p) p = new std::vector<daObsStruct *>;
+      p->push_back(obs);
     } else {
       logError("daReadObstacles");
       logPrintf("  failed to read obstacle %d of %d\n", i + 1, numMPolys);
@@ -153,7 +153,7 @@ ptrList *daReadObstacles(FILE *fp, int &error) {
   return p;
 }
 
-ptrList *daReadObstacles(const char *filename, int &error) {
+std::vector<daObsStruct *> *daReadObstacles(const char *filename, int &error) {
   error = 0;
 
   if (!filename) {
@@ -168,7 +168,7 @@ ptrList *daReadObstacles(const char *filename, int &error) {
     return NULL;
   }
 
-  ptrList *p = daReadObstacles(fp, error);
+  std::vector<daObsStruct *> *p = daReadObstacles(fp, error);
   fclose(fp);
 
   if (!p || error) {
@@ -183,7 +183,7 @@ dynoContactor *daInitializeObstacles(dynamicSystem *ds, const char *filename) {
   int error = 0;
   int i;
 
-  ptrList *obstacles = daReadObstacles(filename, error);
+  std::vector<daObsStruct *> *obstacles = daReadObstacles(filename, error);
 
   if (error) {
     logError("daInitializeObstacles");
@@ -193,9 +193,9 @@ dynoContactor *daInitializeObstacles(dynamicSystem *ds, const char *filename) {
 
   dynoContactor *dc = daAddContactor(ds);
 
-  if (obstacles && obstacles->n) {
-    for (i = 0; i < obstacles->n; i++) {
-      daObsStruct *o = (daObsStruct *)(obstacles->list[i]);
+  if (obstacles && isize(*obstacles)) {
+    for (i = 0; i < isize(*obstacles); i++) {
+      daObsStruct *o = (*obstacles)[i];
 
       if (!dc->addFixedObject(o->mp, o->muS, o->muD)) {
         logError("daInitializeObstacles");
@@ -211,8 +211,8 @@ dynoContactor *daInitializeObstacles(dynamicSystem *ds, const char *filename) {
     delete dc;
     dc = NULL;
 
-    for (i = 0; i < obstacles->n; i++) {
-      daObsStruct *o = (daObsStruct *)(obstacles->list[i]);
+    for (i = 0; i < isize(*obstacles); i++) {
+      daObsStruct *o = (*obstacles)[i];
       delete o->mp;
       delete o;
     }

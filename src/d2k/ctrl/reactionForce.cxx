@@ -77,7 +77,7 @@ int reactionForceCalculator::simInit(d2kSimulator *ev) {
   return 1;
 }
 
-int reactionForceCalculator::init(ptrList *Cfgs) {
+int reactionForceCalculator::init(std::vector<configuration *> *Cfgs) {
   int retval = d2kComponent::init(Cfgs);
   if (endPtNum1 >= 0 && endPtNum1 < cfg->numEndPoints()) {
     apply = cfg->getEndPoint(endPtNum1);

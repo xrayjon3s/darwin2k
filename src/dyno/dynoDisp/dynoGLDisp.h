@@ -36,10 +36,10 @@
 #include <dyno.h>
 #include <dynoCollision.h>
 #include <dynoInfluence.h>
-#include <ptrList.h>
+#include <containers.h>
 #include <dynoDisp.h>
 #else
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #include <darwin2k/dynoDisp.h>
 #endif
 
@@ -87,7 +87,7 @@ class dynoGLParams {
 class dynoGLDisplay : public dynoDisplay {
  public:
   dynoGLParams params;
-  ptrList *linkDisplays;
+  std::vector<linkGLDisplay *> *linkDisplays;
   int viewport[4];
   int manipulateScene, draggingActive;
   triple viewTranslation;
@@ -127,10 +127,8 @@ class dynoGLDisplay : public dynoDisplay {
   static void parseGLDisplayVariables(paramParser *p, dynoGLParams *params);
 
   // convenience functions
-  linkGLDisplay *getLinkDisplay(int i) {
-    return (linkGLDisplay *)(linkDisplays->list[i]);
-  }
-  void removeLinkDisplay(linkGLDisplay *ld) { linkDisplays->removePtr(ld); }
+  linkGLDisplay *getLinkDisplay(int i) { return (*linkDisplays)[i]; }
+  void removeLinkDisplay(linkGLDisplay *ld) { removeValue(*linkDisplays, ld); }
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -153,7 +151,7 @@ class linkGLDisplay : public synObject {
   int makeDisplay(
       enum dynoGLDisplay::axesDisplayType showAxes = dynoGLDisplay::NONE,
       int useLowDetail = 0);
-  void makeMPolyDisplay(ptrList *mpolyList);
+  void makeMPolyDisplay(std::vector<mpoly *> *mpolyList);
 
   int updateAndDraw(void);
   void adjustPoseForCenter(void);

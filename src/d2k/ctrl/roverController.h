@@ -89,7 +89,7 @@ class roverController : public jointController {
 
   enum driveMode { STOP = 0, DRIVE, TURN, ROTATE, SEEK_GOAL };
 
-  ptrList wheels;
+  std::vector<toolModule *> wheels;
   vector lastCmd;
   vector lastVel;
   vector error;
@@ -138,9 +138,9 @@ class roverController : public jointController {
 
   // inherited from d2kComponent
   virtual int readParams(paramParser *p);
-  virtual int setVariables(const ptrList *taskParams);
+  virtual int setVariables(const std::vector<taskParamRecord *> *taskParams);
 
-  virtual int init(ptrList *cfgs);
+  virtual int init(std::vector<configuration *> *cfgs);
   virtual int computeTorqueCommand(double currentTime, int &computedAcc);
   virtual int computeAccelerationCommand(double currentTime);
   virtual int madeProgress(double currentTime);
@@ -150,7 +150,7 @@ class roverController : public jointController {
   virtual int computeVelocityCommand(void);
 
   /// returns the i'th wheel
-  wheelModule *getWheel(int i) { return (wheelModule *)(wheels.list[i]); }
+  wheelModule *getWheel(int i) { return (wheelModule *)(wheels[i]); }
 };
 
 #endif /* INCroverController_h */

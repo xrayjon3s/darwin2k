@@ -37,13 +37,13 @@
 
 #ifdef D2K_INTERNAL
 #include <globals.h>
-#include <ptrList.h>
+#include <containers.h>
 #include <pdb.h>
 #include <messages.h>
 #include <dynamicLibs.h>
 #else
 #include <darwin2k/globals.h>
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #include <darwin2k/pdb.h>
 #include <darwin2k/messages.h>
 #include <darwin2k/dynamicLibs.h>
@@ -59,6 +59,7 @@ class CPCrossoverOp;
 class componentDB;
 class geneticOp;
 class pmCmdMsg;
+class pmComponent;
 
 class pmParameters {
  public:
@@ -125,19 +126,17 @@ class pmObject {
   int lastImprovement;
   pmParameters params;
   evaluatorInitData evData;
-  ptrList *embryos;
+  std::vector<configuration *> *embryos;
   populationDB *pdb;
-  ptrList *pmComponents;
-  ptrList *filters;
-  ptrList *initialPopulation;
-  ptrList *obstacles;
+  std::vector<pmComponent *> *filters;
+  std::vector<configuration *> *initialPopulation;
   cfgRecord *evalQ, *evalQTail;
   cfgRecord *pendingQ, *pendingQTail;
   freeEvaluator *freeQ, *freeQTail;
   crossoverOp *xover;
   paramCrossoverOp *paramXover;
   CPCrossoverOp *cpXover;
-  ptrList *mutOps;
+  std::vector<geneticOp *> *mutOps;
   metricSpecifierList metrics;
   componentDB *compDB;
   double ptab[PM_PTAB_SIZE];
@@ -176,16 +175,17 @@ class pmObject {
   freeEvaluator *removeFreeHead(void);
   int freeQueueEmpty(void) { return freeQ == NULL; }
 
-  geneticOp *getOp(int i) { return (geneticOp *)(mutOps->list[i]); }
+  geneticOp *getOp(int i) { return (*mutOps)[i]; }
 
   int composeFilename(char fullName[], const char *relativeName,
                       int maxLen = -1);
 };
 
-configuration *applyMutations(configuration *cfg, ptrList *ops,
+configuration *applyMutations(configuration *cfg, std::vector<geneticOp *> *ops,
                               int uniformProbability = 0);
-int generatePopulation(ptrList *embryos, int size, ptrList *newCfgs,
-                       ptrList *filters, int timeout);
+int generatePopulation(std::vector<configuration *> *embryos, int size,
+                       std::vector<configuration *> *newCfgs,
+                       std::vector<pmComponent *> *filters, int timeout);
 pmObject *readFiles(char *pfilename, char *overrideOutputDir,
                     d2kDynamicLibType initTypes = INITIALIZE_PM_TYPES);
 int getNextCfgId(void);

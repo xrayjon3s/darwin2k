@@ -53,13 +53,13 @@ class GeneticTest : public D2kTest {
     int changed = 0;
     const configuration copy_a(*a), copy_b(*b);
     for (int k = 0; k < 40; k++) {
-      ptrList parents, offspring;
-      parents.addPtr(a.get());
-      parents.addPtr(b.get());
+      std::vector<configuration *> parents, offspring;
+      parents.push_back(a.get());
+      parents.push_back(b.get());
       op.apply(&parents, &offspring);
-      EXPECT_LE(offspring.n, op.numOffspring());
-      for (int i = 0; i < offspring.n; i++) {
-        std::unique_ptr<configuration> cfg((configuration *)offspring(i));
+      EXPECT_LE(isize(offspring), op.numOffspring());
+      for (int i = 0; i < isize(offspring); i++) {
+        std::unique_ptr<configuration> cfg(offspring[i]);
         CheckReferences(cfg.get());
         if (change_in_size != 1000) {
           EXPECT_EQ(cfg->numPrototypes(), a->numPrototypes() + change_in_size);
@@ -97,9 +97,9 @@ TEST_F(GeneticTest, FiltersCheckRanges) {
   EXPECT_TRUE(dofs.acceptable(a.get()));
   dofs.min = 1000;
   EXPECT_FALSE(dofs.acceptable(a.get()));
-  ptrList filters;
+  std::vector<pmComponent *> filters;
   EXPECT_TRUE(applyFilters(a.get(), &filters));
-  filters.addPtr(&dofs);
+  filters.push_back(&dofs);
   EXPECT_FALSE(applyFilters(a.get(), &filters));
 }
 

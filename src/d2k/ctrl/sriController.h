@@ -181,7 +181,7 @@ class sriController : public controller {
   /// destructor
   ~sriController(void);
 
-  virtual int init(ptrList *Cfgs);
+  virtual int init(std::vector<configuration *> *Cfgs);
   /** reads sriController-specific parameters from a p-file parser.
    * The variables read from the p-file are: <ul>
    * <li> double mu;
@@ -206,7 +206,7 @@ class sriController : public controller {
    * </ul>
    * See the documentation for each of these members for their meanings.
    */
-  virtual int setVariables(const ptrList *taskParams);
+  virtual int setVariables(const std::vector<taskParamRecord *> *taskParams);
 
   /** locates the jointController named by the variable jointControllerName,
    * if any, and stores it in jtCtrl */

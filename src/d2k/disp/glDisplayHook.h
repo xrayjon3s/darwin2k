@@ -15,7 +15,7 @@ class glDisplayHook : d2kDisplayHook {
 
   // d2kComponent hooks
   virtual int readParams(paramParser *p);
-  virtual int init(ptrList *Cfgs);
+  virtual int init(std::vector<configuration *> *Cfgs);
   virtual int update(int &violated);
 
   // d2kDisplayHook methods
@@ -31,7 +31,7 @@ class glDisplayHook : d2kDisplayHook {
 
 class simDisplayGUI {
  public:
-  ptrList sdMetrics;
+  std::vector<metric *> sdMetrics;
   FD_evalGUI *gui;
   double lastUpdateTime;
   d2kSimulator *eval;
@@ -47,13 +47,13 @@ class simDisplayGUI {
   ~simDisplayGUI(void);
 
   void setCfgID(int id);
-  void init(ptrList *metrics);
+  void init(std::vector<metric *> *metrics);
   int update(double time = -1.0);
   void close(void);
   void setPauseState(int paused);
 
   stateDependentMetric *getMetric(int i) {
-    return (stateDependentMetric *)(sdMetrics.list[i]);
+    return (stateDependentMetric *)(sdMetrics[i]);
   }
 };
 

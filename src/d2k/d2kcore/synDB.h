@@ -40,10 +40,10 @@
 
 #ifdef D2K_INTERNAL
 #include <synObject.h>
-#include <ptrList.h>
+#include <containers.h>
 #else
 #include <darwin2k/synObject.h>
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #endif
 
 class dbClassEntry {
@@ -69,7 +69,7 @@ class dbClassList {
  protected:
   friend class synDB;
 
-  ptrList *objList;
+  std::vector<dbClassEntry *> *objList;
   int currentObjectID;
   int index;
 
@@ -85,8 +85,8 @@ class dbClassList {
   inline void addType(classNameFP name, classConstructorFP constructor,
                       classSetIDFP setID, classInitFP init);
 
-  int numEntries(void) { return objList->n; }
-  dbClassEntry *getEntry(int i) { return (dbClassEntry *)(objList->list[i]); }
+  int numEntries(void) { return isize(*objList); }
+  dbClassEntry *getEntry(int i) { return (*objList)[i]; }
   int objClassID(const char *className) const;
 };
 
@@ -95,7 +95,7 @@ class synDB {
   friend class dbClassList;
 
  protected:
-  ptrList *dbClasses;
+  std::vector<dbClassList *> *dbClasses;
   int numClasses;
 
  public:
@@ -105,13 +105,11 @@ class synDB {
   int initTypes(void);
 
   dbClassList *getClassDB(const char *className) const;
-  dbClassList *getClassDB(int i) const {
-    return (dbClassList *)(dbClasses->list[i]);
-  }
-  int numDBClasses(void) const { return dbClasses->n; }
+  dbClassList *getClassDB(int i) const { return (*dbClasses)[i]; }
+  int numDBClasses(void) const { return isize(*dbClasses); }
   int addDBClass(dbClassList *list) {
-    list->index = dbClasses->n;
-    dbClasses->addPtr(list);
+    list->index = isize(*dbClasses);
+    dbClasses->push_back(list);
     return list->index;
   }
 
@@ -152,8 +150,8 @@ inline void dbClassList::addType(classNameFP name,
                                  classConstructorFP constructor,
                                  classSetIDFP setID, classInitFP init) {
   dbClassEntry *entry = new dbClassEntry(name, constructor, init);
-  entry->index = objList->n;
-  objList->addPtr(entry);
+  entry->index = isize(*objList);
+  objList->push_back(entry);
   entry->classID = (*setID)();
 }
 

@@ -37,7 +37,7 @@
 
 #define D2K_INTERNAL
 #include <globals.h>
-#include <ptrList.h>
+#include <containers.h>
 #include <paramParser.h>
 #include <dyno.h>
 #include <synDB.h>
@@ -56,9 +56,9 @@ int d2kComponent::readParams(paramParser *parser) {
   const char *cfgLabel;
   int numConfigurations;
 
-  if (cfgLabels.n > 0) {
+  if (isize(cfgLabels) > 0) {
     // nuke all existing labels
-    for (i = 0; i < cfgLabels.n; i++) {
+    for (i = 0; i < isize(cfgLabels); i++) {
       if (getLabelRec(i)) delete getLabelRec(i);
     }
   }
@@ -85,10 +85,10 @@ int d2kComponent::readParams(paramParser *parser) {
       }
       for (i = 0; i < numConfigurations; i++) {
         if (parser->getString(getCfgName(i), cfgLabel, 1)) {
-          cfgLabels.addPtr(new cfgLabelRecord(i, cfgLabel));
+          cfgLabels.push_back(new cfgLabelRecord(i, cfgLabel));
         } else if (parser->getString(d2kComponent::getCfgName(i), cfgLabel,
                                      1)) {
-          cfgLabels.addPtr(new cfgLabelRecord(i, cfgLabel));
+          cfgLabels.push_back(new cfgLabelRecord(i, cfgLabel));
         }
       }
     }  // else don't read any configuration labels
@@ -101,13 +101,13 @@ int d2kComponent::readParams(paramParser *parser) {
 
     for (i = 0; i < maxCfgs(); i++) {
       if (parser->getString(getCfgName(i), cfgLabel, 1)) {
-        cfgLabels.addPtr(new cfgLabelRecord(i, cfgLabel));
+        cfgLabels.push_back(new cfgLabelRecord(i, cfgLabel));
       }
     }
   }
 
   if (verboseLevel >= SO_INFO) {
-    for (i = 0; i < cfgLabels.n; i++) {
+    for (i = 0; i < isize(cfgLabels); i++) {
       logPrintf("cfgLabel %d: argNum = %d, label = %s\n", i,
                 getLabelRec(i)->argNum, getLabelRec(i)->label);
     }
@@ -116,23 +116,23 @@ int d2kComponent::readParams(paramParser *parser) {
   return 1;
 }
 
-int d2kComponent::init(ptrList *Cfgs) {
+int d2kComponent::init(std::vector<configuration *> *Cfgs) {
   int i, j;
   cfgs.clear();
 
-  for (i = 0; i < cfgLabels.n; i++) {
+  for (i = 0; i < isize(cfgLabels); i++) {
     // clear any old configurations
     getLabelRec(i)->cfg = NULL;
   }
 
-  if (cfgLabels.n > 0) {
+  if (isize(cfgLabels) > 0) {
     // configurations were explicitly associated
-    for (i = 0; i < cfgLabels.n; i++) {
-      for (j = 0; j < Cfgs->n; j++) {
-        configuration *c = (configuration *)(Cfgs->list[j]);
+    for (i = 0; i < isize(cfgLabels); i++) {
+      for (j = 0; j < isize(*Cfgs); j++) {
+        configuration *c = (*Cfgs)[j];
         if (!strcmp(c->label, getLabelRec(i)->label)) {
           getLabelRec(i)->cfg = c;
-          if (!cfgs.isPresent(c)) cfgs.addPtr(c);
+          if (!contains(cfgs, c)) cfgs.push_back(c);
           break;
         }
       }
@@ -151,28 +151,29 @@ int d2kComponent::init(ptrList *Cfgs) {
     // minimal error checking
 
     cfgs = *Cfgs;
-    if (cfgs.n < 0) {
+    if (isize(cfgs) < 0) {
       logError("d2kComponent::init");
       logPrintf("  component %s, class %s\n", label, className());
       logPrintf("  bad configuration list\n");
       return 0;
-    } else if (cfgs.n < minCfgs()) {
+    } else if (isize(cfgs) < minCfgs()) {
       logError("d2kComponent::init");
       logPrintf("  component %s, class %s\n", label, className());
-      logPrintf("  too few configurations specified: %d, < %d\n", cfgs.n,
+      logPrintf("  too few configurations specified: %d, < %d\n", isize(cfgs),
                 minCfgs());
       return 0;
-    } else if (maxCfgs() > 0 && cfgs.n > maxCfgs() && forceCfgResolution()) {
+    } else if (maxCfgs() > 0 && isize(cfgs) > maxCfgs() &&
+               forceCfgResolution()) {
       logError("d2kComponent::init");
       logPrintf("  component %s, class %s\n", label, className());
       logPrintf("  too many cfgs supplied (%d, > %d); can't figure out\n",
-                cfgs.n, maxCfgs());
+                isize(cfgs), maxCfgs());
       logPrintf("  associations.\n");
       return 0;
     }
   }
 
-  if (cfgs.n == 1) {
+  if (isize(cfgs) == 1) {
     cfg = getCfg(0);
   } else
     cfg = NULL;
@@ -183,7 +184,7 @@ int d2kComponent::init(ptrList *Cfgs) {
 int d2kComponent::cleanup(void) {
   int i;
 
-  for (i = 0; i < cfgLabels.n; i++) {
+  for (i = 0; i < isize(cfgLabels); i++) {
     // clear any old configurations
     getLabelRec(i)->cfg = NULL;
   }
@@ -197,7 +198,7 @@ int d2kComponent::cleanup(void) {
 d2kComponent::~d2kComponent(void) {
   int i;
 
-  for (i = 0; i < cfgLabels.n; i++) {
+  for (i = 0; i < isize(cfgLabels); i++) {
     if (getLabelRec(i)) delete getLabelRec(i);
   }
 }

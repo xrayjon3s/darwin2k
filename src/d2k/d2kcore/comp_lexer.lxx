@@ -3,7 +3,7 @@
 #define D2K_INTERNAL
 #include <stdlib.h>
 #include <systemIncs.h> 
-#include <ptrList.h>
+#include <containers.h>
 #include <synDB.h>
 #include "comp_grammar.h"
 

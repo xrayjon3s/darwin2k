@@ -75,7 +75,7 @@ class reactionForceCalculator : public d2kComponent {
   // inherited from d2kComponent
   virtual int readParams(paramParser *parser);
   virtual int simInit(d2kSimulator *ev);
-  virtual int init(ptrList *cfgs);
+  virtual int init(std::vector<configuration *> *cfgs);
   virtual int update(int &violated);
 };
 

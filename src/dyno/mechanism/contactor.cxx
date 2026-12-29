@@ -30,7 +30,7 @@ dynoContactor::dynoContactor(void) {
 dynoContactor::~dynoContactor(void) {
   int i;
 
-  for (i = 0; i < contacts.n; i++) {
+  for (i = 0; i < isize(contacts); i++) {
     dynoContact *dc = getContact(i);
     if (!breakContact(dc, 1)) {
       logError("dynoContactor::~dynoContactor");
@@ -38,8 +38,8 @@ dynoContactor::~dynoContactor(void) {
     }
   }
 
-  for (i = recs.n - 1; i >= 0; i--) {
-    cdRecord *rec = (cdRecord *)(recs(i));
+  for (i = isize(recs) - 1; i >= 0; i--) {
+    cdRecord *rec = recs[i];
     if (rec->l) {
       if (rec->l->cdb) {
         cd->removeObject(rec->l->cdb);
@@ -50,7 +50,7 @@ dynoContactor::~dynoContactor(void) {
       cd->removeObject(rec->o);
       delete rec->o;
     }
-    recs.removePtr(i);
+    removeAt(recs, i);
     delete rec;
   }
 
@@ -62,7 +62,7 @@ int dynoContactor::reset(void) {
   int i, retval = 1;
   dynoContact *dc;
 
-  for (i = 0; i < contacts.n; i++) {
+  for (i = 0; i < isize(contacts); i++) {
     dc = getContact(i);
     dc->active = 0;
 
@@ -126,7 +126,8 @@ int dynoContactor::update(int &violated, int shortCircuit) {
 //
 //######################################################################
 cdRecord *dynoContactor::addLink(link *l, contactType type, double muS,
-                                 double muD, int flags, ptrList *whichParts,
+                                 double muD, int flags,
+                                 std::vector<part *> *whichParts,
                                  userContactCB *cb, void *userData) {
   if ((type & CYLINDER) || (type & SPHERE)) {
     logError("dynoContactor::addLink");
@@ -135,12 +136,12 @@ cdRecord *dynoContactor::addLink(link *l, contactType type, double muS,
   }
 
   cdRecord *rec = new cdRecord(l, type, muS, muD, cb, userData);
-  recs.addPtr(rec);
+  recs.push_back(rec);
 
   if (!cd->addLinkModel(l, flags, whichParts, rec)) {
     logError("dynoContactor::addLink");
     logPrintf("  dynoCollisionDetector::addLinkModel failed\n");
-    recs.removePtr(rec);
+    removeValue(recs, rec);
     delete rec;
     return NULL;
   }
@@ -151,7 +152,8 @@ cdRecord *dynoContactor::addLink(link *l, contactType type, double muS,
 
 cdRecord *dynoContactor::addRollingLink(link *l, contactType type, double muS,
                                         double muD, dynoWheelInfo *winfo,
-                                        int flags, ptrList *whichParts) {
+                                        int flags,
+                                        std::vector<part *> *whichParts) {
   if (!(type & CYLINDER) && !(type & SPHERE)) {
     logError("dynoContactor::addRollingLink");
     logPrintf("  use addLink for non-CYLINDER/SPHERE contacts\n");
@@ -159,12 +161,12 @@ cdRecord *dynoContactor::addRollingLink(link *l, contactType type, double muS,
   }
 
   cdRecord *rec = new cdRecord(l, type, muS, muD, NULL, winfo);
-  recs.addPtr(rec);
+  recs.push_back(rec);
 
   if (!cd->addLinkModel(l, flags, whichParts, rec)) {
     logError("dynoContactor::addLink");
     logPrintf("  dynoCollisionDetector::addLinkModel failed\n");
-    recs.removePtr(rec);
+    removeValue(recs, rec);
     delete rec;
     return NULL;
   }
@@ -208,7 +210,7 @@ cdRecord *dynoContactor::addFixedObject(mpoly *p, double muS, double muD) {
 
   cdRecord *rec = new cdRecord(o, muS, muD);
   o->userData = rec;
-  recs.addPtr(rec);
+  recs.push_back(rec);
   // cd->createLinkObstaclePairs();
 
   return rec;
@@ -222,8 +224,8 @@ cdRecord *dynoContactor::addFixedObject(mpoly *p, double muS, double muD) {
 int dynoContactor::removeLink(link *l) {
   int i;
 
-  for (i = 0; i < recs.n; i++) {
-    cdRecord *rec = (cdRecord *)(recs(i));
+  for (i = 0; i < isize(recs); i++) {
+    cdRecord *rec = recs[i];
     if (rec->l == l) {
       if (!l->cdb) {
         logError("dynoContactor::removeLink");
@@ -234,19 +236,19 @@ int dynoContactor::removeLink(link *l) {
       // Release the link's contacts now.  Their constraints get deleted
       // along with the link's mechanism, which would leave the contacts
       // with dangling pointers.
-      for (int j = contacts.n - 1; j >= 0; j--) {
+      for (int j = isize(contacts) - 1; j >= 0; j--) {
         dynoContact *dc = getContact(j);
         if (dc->l != l && dc->l2 != l) continue;
         if (!breakContact(dc)) {
           logError("dynoContactor::removeLink");
           logPrintf("  breakContact failed for contact %d\n", j);
         }
-        contacts.removePtr(j);
+        removeAt(contacts, j);
         delete dc;
       }
 
       cd->removeObject(l->cdb);
-      recs.removePtr(i);
+      removeAt(recs, i);
       delete l->cdb;
       l->cdb = NULL;
       delete rec;
@@ -267,12 +269,12 @@ int dynoContactor::removeLink(link *l) {
 int dynoContactor::removeObject(mpoly *p) {
   int i;
 
-  for (i = 0; i < recs.n; i++) {
-    cdRecord *rec = (cdRecord *)(recs(i));
+  for (i = 0; i < isize(recs); i++) {
+    cdRecord *rec = recs[i];
     if (rec->o && rec->o->p == p) {
       cd->removeObject(rec->o);
       delete rec->o;
-      recs.removePtr(i);
+      removeAt(recs, i);
       delete rec;
       return 1;
     }
@@ -289,7 +291,7 @@ int dynoContactor::removeObject(mpoly *p) {
 //
 //######################################################################
 int dynoContactor::removeObject(cdRecord *rec) {
-  if (recs.removePtr(rec) < 0) {
+  if (removeValue(recs, rec) < 0) {
     logError("dynoContactor::removeObject");
     logPrintf("  cdRecord %p was not found in list of cdRecords.\n", rec);
     return 0;
@@ -327,30 +329,31 @@ int dynoContactor::checkCollisions(int onlyFirst) {
 int dynoContactor::computeContacts(int shortCircuit) {
   int i, j, k;
   int retval = 1;
-  ptrList *patches = NULL;
+  std::vector<contactPatch *> *patches = NULL;
 
-  if (newContacts.n > 0) {
+  if (isize(newContacts) > 0) {
     logError("dynoContactor::computeContacts");
-    logPrintf("  %d leftover contact(s) in newContacts!\n", newContacts.n);
+    logPrintf("  %d leftover contact(s) in newContacts!\n", isize(newContacts));
     logPrintf("  (internal error)\n");
     newContacts.clear();
     return 0;
   }
 
   // compute intersections btw objects
-  ptrList *oiList = cd->computeIntersections();
+  std::vector<cdObjectIntersection *> *oiList = cd->computeIntersections();
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("dynoContactor::computeContacts\n");
-    logPrintf("  oiList: %p  # cdois: %d\n", oiList, oiList ? oiList->n : 0);
+    logPrintf("  oiList: %p  # cdois: %d\n", oiList,
+              oiList ? isize(*oiList) : 0);
   }
   if (oiList) {
     // loop over all pairs of intersecting objects
-    for (i = 0; i < oiList->n; i++) {
-      cdObjectIntersection *cdoi = (cdObjectIntersection *)(oiList->list[i]);
+    for (i = 0; i < isize(*oiList); i++) {
+      cdObjectIntersection *cdoi = (*oiList)[i];
 
       if (verboseLevel >= SO_DEBUG) {
         logPrintf("cdoi %d: %p   %d triIntersections\n", i, cdoi,
-                  cdoi->triIntersections.n);
+                  isize(cdoi->triIntersections));
       }
 
       cdRecord *cdr = (cdRecord *)(cdoi->o1->userData);
@@ -410,20 +413,20 @@ int dynoContactor::computeContacts(int shortCircuit) {
           patches = computeContactPatches(cdoi);
         }
 
-        for (j = 0; j < patches->n; j++) {
-          contactPatch *patch = (contactPatch *)(patches->list[j]);
+        for (j = 0; j < isize(*patches); j++) {
+          contactPatch *patch = (*patches)[j];
           if (shortCircuit && !(cdr->type & COMPLIANT) &&
               !(cdr2->type & COMPLIANT) && patch->depth > tol) {
             if (verboseLevel >= SO_DEBUG) {
               logPrintf("dynoContactor: depth > tol; returning early\n");
             }
-            for (k = 0; k < patches->n; k++) {
-              contactPatch *patch = (contactPatch *)(patches->list[k]);
+            for (k = 0; k < isize(*patches); k++) {
+              contactPatch *patch = (*patches)[k];
               delete patch;
             }
             delete patches;
-            for (k = 0; k < newContacts.n; k++) {
-              delete (dynoContact *)newContacts(k);
+            for (k = 0; k < isize(newContacts); k++) {
+              delete newContacts[k];
             }
             newContacts.clear();
             cd->freeIntersectionList(oiList);
@@ -431,18 +434,18 @@ int dynoContactor::computeContacts(int shortCircuit) {
           }
         }
 
-        for (j = 0; j < patches->n; j++) {
-          contactPatch *patch = (contactPatch *)(patches->list[j]);
+        for (j = 0; j < isize(*patches); j++) {
+          contactPatch *patch = (*patches)[j];
           dynoContact *dc = newContact(cdr, cdr2, patch);
 
-          if (dc) newContacts.addPtr(dc);
+          if (dc) newContacts.push_back(dc);
         }
         delete patches;
       }
     }
 
     if (verboseLevel >= SO_INFO) {
-      logPrintf("pcnt: %d #contacts: %d\n", patchDebugCount, contacts.n);
+      logPrintf("pcnt: %d #contacts: %d\n", patchDebugCount, isize(contacts));
     }
     cd->freeIntersectionList(oiList);
   }
@@ -589,7 +592,7 @@ int dynoContactor::makeContact(dynoContact *dc) {
     }
   }
 
-  contacts.addPtr(dc);
+  contacts.push_back(dc);
 
   // add this contact to the hash
   const auto inserted = linkToContact.emplace(dc->l, dc);
@@ -677,7 +680,7 @@ int dynoContactor::breakContact(dynoContact *c, int deleteContact) {
 //######################################################################
 
 int dynoContactor::findExistingContact(dynoContact *dc) {
-  static ptrList matches;
+  static std::vector<dynoContact *> matches;
   dynoContact *oldc;
   int i;
 
@@ -687,19 +690,19 @@ int dynoContactor::findExistingContact(dynoContact *dc) {
   if (first == linkToContact.end()) return 2;
   for (oldc = first->second; oldc; oldc = oldc->next) {
     if (oldc->active == 0 && oldc->cdr1 == dc->cdr1 && oldc->cdr2 == dc->cdr2) {
-      matches.addPtr(oldc);
+      matches.push_back(oldc);
     }
   }
 
-  if (matches.n <= 0) {
+  if (isize(matches) <= 0) {
     // didn't find any matches; return 1 indicating that there were
     // no matches found, but no errors occurred either.
     return 2;
   }
 
-  if (matches.n == 1) {
+  if (isize(matches) == 1) {
     // only one contact; we know which one to use
-    oldc = (dynoContact *)(matches(0));
+    oldc = matches[0];
 
   } else {
     // look through all matches for closest one
@@ -707,15 +710,15 @@ int dynoContactor::findExistingContact(dynoContact *dc) {
     int closestIdx = 0;
     double closestDist = 1e12;
 
-    for (i = 0; i < matches.n; i++) {
-      oldc = (dynoContact *)(matches(i));
+    for (i = 0; i < isize(matches); i++) {
+      oldc = matches[i];
       double dist = sqr(oldc->xlink - dc->xlink);
       if (dist < closestDist) {
         closestDist = dist;
         closestIdx = i;
       }
     }
-    oldc = (dynoContact *)(matches(closestIdx));
+    oldc = matches[closestIdx];
   }
 
   //##############################
@@ -807,10 +810,11 @@ int dynoContactor::updateContacts(void) {
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("dynoContactor::updateContacts:  currentTime = %f",
               ds->currentTime());
-    logPrintf(" %d old contacts, %d new contacts\n", contacts.n, newContacts.n);
+    logPrintf(" %d old contacts, %d new contacts\n", isize(contacts),
+              isize(newContacts));
   }
 
-  for (i = 0; i < contacts.n; i++) {
+  for (i = 0; i < isize(contacts); i++) {
     dc = getContact(i);
     dc->active = 0;
 
@@ -834,8 +838,8 @@ int dynoContactor::updateContacts(void) {
   // contact.
   //########################################
 
-  for (i = newContacts.n - 1; i >= 0; i--) {
-    dc = (dynoContact *)(newContacts(i));
+  for (i = isize(newContacts) - 1; i >= 0; i--) {
+    dc = newContacts[i];
 
     flag = findExistingContact(dc);
 
@@ -872,7 +876,7 @@ int dynoContactor::updateContacts(void) {
       }
       if (val == -1) retval = -1;
     }
-    newContacts.removePtr(i);
+    removeAt(newContacts, i);
   }
 
   //########################################
@@ -900,7 +904,7 @@ int dynoContactor::updateContacts(void) {
           retval = 0;
         }
         delete dc;
-        contacts.removePtr(i);
+        removeAt(contacts, i);
 
         // visit this one again
         i--;

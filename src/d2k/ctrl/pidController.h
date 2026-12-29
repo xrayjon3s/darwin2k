@@ -98,7 +98,7 @@ class pidController : public controller {
   virtual int readParams(paramParser *p);
 
   // inherited from controller
-  virtual int init(ptrList *Cfgs);
+  virtual int init(std::vector<configuration *> *Cfgs);
   virtual int computeTorqueCommand(double currentTime, int &computedAcc);
   virtual int computeAccelerationCommand(double currentTime);
   virtual int madeProgress(double currentTime);

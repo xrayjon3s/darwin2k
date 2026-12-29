@@ -65,12 +65,12 @@ int configuration::verboseLevel = SO_WARNINGS;
 
 configuration::configuration(void) {
   label = NULL;
-  modules = new ptrList(10);
-  chains = new ptrList(5);
-  prototypes = new ptrList(10);
-  endPoints = new ptrList(5);
-  blocks = new ptrList(5);
-  cfgComponents = new ptrList(5);
+  modules = new std::vector<module *>;
+  chains = new std::vector<serialChain *>;
+  prototypes = new std::vector<module *>;
+  endPoints = new std::vector<endPointRec *>;
+  blocks = new std::vector<blockRec *>;
+  cfgComponents = new std::vector<cfgComponent *>;
   constrainingModules = NULL;
 
   baseType = baseModule::FIXED_BASE;
@@ -88,12 +88,12 @@ configuration::configuration(void) {
 }
 
 configuration::configuration(const configuration &cfg) {
-  modules = new ptrList(cfg.modules->n);
-  chains = new ptrList(cfg.chains->n);
-  prototypes = new ptrList(cfg.prototypes->n);
-  endPoints = new ptrList(cfg.endPoints->n);
-  blocks = new ptrList(cfg.blocks->n);
-  cfgComponents = new ptrList(cfg.cfgComponents->n);
+  modules = new std::vector<module *>;
+  chains = new std::vector<serialChain *>;
+  prototypes = new std::vector<module *>;
+  endPoints = new std::vector<endPointRec *>;
+  blocks = new std::vector<blockRec *>;
+  cfgComponents = new std::vector<cfgComponent *>;
   constrainingModules = NULL;
 
   label = copyString(cfg.label);
@@ -115,13 +115,13 @@ configuration::configuration(const configuration &cfg) {
   for (i = 0; i < cfg.numPrototypes(); i++) {
     module *proto = (module *)(cfg.getPrototype(i)->copy());
     proto->cfg = this;
-    prototypes->addPtr(proto);
+    prototypes->push_back(proto);
   }
 
   if (cfg.taskParams) {
-    taskParams = new ptrList(cfg.taskParams->n);
-    for (i = 0; i < cfg.taskParams->n; i++) {
-      taskParams->addPtr(new param(*cfg.getTaskParam(i)));
+    taskParams = new std::vector<param *>;
+    for (i = 0; i < isize(*cfg.taskParams); i++) {
+      taskParams->push_back(new param(*cfg.getTaskParam(i)));
     }
   } else
     taskParams = NULL;
@@ -178,28 +178,21 @@ configuration::~configuration(void) {
   if (J) delete J;
 
   if (taskParams) {
-    for (int i = 0; i < taskParams->n; i++) {
+    for (int i = 0; i < isize(*taskParams); i++) {
       delete getTaskParam(i);
     }
     delete taskParams;
   }
 }
 
-static int jointSortFunc(const void *ptr1, const void *ptr2) {
-  const joint *jt1 = *(joint **)ptr1;
-  const joint *jt2 = *(joint **)ptr2;
-
-  if (jt1->ownerIdx < jt2->ownerIdx)
-    return -1;
-  else if (jt1->ownerIdx > jt2->ownerIdx)
-    return 1;
-  return 0;
+static bool jointSortFunc(const joint *jt1, const joint *jt2) {
+  return jt1->ownerIdx < jt2->ownerIdx;
 }
 
 int configuration::instantiate(void) {
   int i, j;
 
-  if (prototypes->n < 1) {
+  if (isize(*prototypes) < 1) {
     if (verboseLevel >= SO_ERRORS) {
       logError("configuration::instantiate");
       logPrintf("  No prototypes to instantiate.\n");
@@ -234,7 +227,7 @@ int configuration::instantiate(void) {
   }
 
   // merge all module assemblies into one
-  for (i = 1; i < modules->n; i++) {
+  for (i = 1; i < isize(*modules); i++) {
     module *m = getModule(i);
 
     for (j = 0; j < m->as->numParts(); j++) {
@@ -330,22 +323,22 @@ void configuration::identifySerialChains(link *child, joint *jt,
 
   if (jt) {
     chain->numDOFs += jt->dim();
-    chain->joints->addPtr(jt);
-    chain->links->addPtr(child);
+    chain->joints->push_back(jt);
+    chain->links->push_back(child);
   }  // else this is the first link of the robot; no chain yet, so do nothing
 
-  for (i = 0; i < child->children->n; i++) {
+  for (i = 0; i < isize(*child->children); i++) {
     link *c = child->getChild(i);
     joint *j2 = c->parentJoint;
 
-    if (child->children->n >= 2 || !chain) {
+    if (isize(*child->children) >= 2 || !chain) {
       // need to create new serial chain and recurse
       serialChain *chain2 = new serialChain(this);
-      chains->addPtr(chain2);
+      chains->push_back(chain2);
       chain2->parent = chain;
-      chain2->links->addPtr(child);  // start it off
+      chain2->links->push_back(child);  // start it off
       if (chain) {
-        chain->children->addPtr(chain2);
+        chain->children->push_back(chain2);
       }
       identifySerialChains(c, j2, chain2);
     } else {
@@ -354,12 +347,12 @@ void configuration::identifySerialChains(link *child, joint *jt,
     }
   }
 
-  if (chains->n == 0) {
+  if (isize(*chains) == 0) {
     // no serial chains found; just the base
     chain = new serialChain(this);
     chain->parent = NULL;
-    chain->links->addPtr(mech->root);
-    chains->addPtr(chain);
+    chain->links->push_back(mech->root);
+    chains->push_back(chain);
   }
 }
 
@@ -375,10 +368,10 @@ void configuration::addEndpoint(toolModule *tool) {
   newPt->pl = NULL;
   newPt->usePayload = 0;
   newPt->useAppliedForce = 0;
-  newPt->rowOffset = endPoints->n * 6;
+  newPt->rowOffset = isize(*endPoints) * 6;
   newPt->plConstraint = NULL;
 
-  endPoints->addPtr(newPt);
+  endPoints->push_back(newPt);
 }
 
 int configuration::identifyTools(void) {
@@ -407,7 +400,7 @@ int configuration::identifyTools(void) {
       serialChain *c = getChain(endPt->chainIndex);
       endPt->c = c;
       endPt->l = c->getLink(endPt->linkIndex);
-      c->endPoints->addPtr(endPt);
+      c->endPoints->push_back(endPt);
     } else {
       endPt->c = NULL;
       endPt->l = mech->root;
@@ -431,17 +424,17 @@ int configuration::init(dynamicSystem *ds) {
 
   // build the DOF-to-joint mapping
   for (i = 0; i < mech->rootDOFs; i++) {
-    dofToJoint.addPtr(NULL);
+    dofToJoint.push_back(NULL);
   }
   for (i = 0; i < mech->numJoints(); i++) {
     joint *jt = mech->getJoint(i);
     if (jt->owner && IS_OF_TYPE(jt->owner, dofModule, 1)) {
       dofModule *dmod = (dofModule *)(jt->owner);
-      dmod->joints.addPtr(jt);
+      dmod->joints.push_back(jt);
     }
 
     for (j = 0; j < jt->dim(); j++) {
-      dofToJoint.addPtr(jt);
+      dofToJoint.push_back(jt);
       if (jt->useLimits(j)) {
         jt->pos(j) = (jt->min(j) + jt->max(j)) / 2;
       }
@@ -451,14 +444,14 @@ int configuration::init(dynamicSystem *ds) {
   for (i = 0; i < numModules(); i++) {
     if (!IS_OF_TYPE(getModule(i), dofModule, 1)) continue;
     dofModule *dmod = (dofModule *)getModule(i);
-    dmod->joints.sort(jointSortFunc);
+    std::stable_sort(dmod->joints.begin(), dmod->joints.end(), jointSortFunc);
   }
 
-  if (dofToJoint.n != mech->numDOFs) {
+  if (isize(dofToJoint) != mech->numDOFs) {
     logError("configuration::init");
     logPrintf("  inconsistent DOF-to-joint mapping: mech has %d DOFs,\n",
               mech->numDOFs);
-    logPrintf("  but dofToJoint only has %d entries.\n", dofToJoint.n);
+    logPrintf("  but dofToJoint only has %d entries.\n", isize(dofToJoint));
     return 0;
   }
 
@@ -467,16 +460,16 @@ int configuration::init(dynamicSystem *ds) {
   // the mechanism may later join or split and we want to keep track
   // of things
   for (i = 0; i < mech->numJoints(); i++) {
-    joints.addPtr(mech->getJoint(i));
+    joints.push_back(mech->getJoint(i));
   }
   for (i = 0; i < mech->numLinks(); i++) {
-    links.addPtr(mech->getLink(i));
+    links.push_back(mech->getLink(i));
   }
 
   identifySerialChains();
   identifyTools();
 
-  for (i = 0; i < chains->n; i++) {
+  for (i = 0; i < isize(*chains); i++) {
     serialChain *c = getChain(i);
     c->allocateForceVariables();
   }
@@ -496,7 +489,7 @@ int configuration::init(dynamicSystem *ds) {
     return 0;
   }
 
-  for (i = 0; i < modules->n; i++) {
+  for (i = 0; i < isize(*modules); i++) {
     if (!getModule(i)->postInstantiationInit()) {
       if (verboseLevel >= SO_WARNINGS) {
         logWarning("configuration::init");
@@ -522,7 +515,7 @@ int configuration::init(dynamicSystem *ds) {
   mech->setPoseFromJoints();
   updateStateFromMech();
 
-  for (i = 0; i < modules->n; i++) {
+  for (i = 0; i < isize(*modules); i++) {
     module *m = getModule(i);
     if (m->hasDynamicConstraints()) {
       if (!m->enforceConstraints()) {
@@ -538,9 +531,9 @@ int configuration::init(dynamicSystem *ds) {
         retval = 0;
       }
       if (!constrainingModules) {
-        constrainingModules = new ptrList(3);
+        constrainingModules = new std::vector<module *>;
       }
-      constrainingModules->addPtr(m);
+      constrainingModules->push_back(m);
     }
   }
   updatePose();
@@ -571,7 +564,7 @@ void configuration::countDOFs(void) {
 
   if (endpointsCurrent) return;
 
-  for (i = 0; i < blocks->n; i++) {
+  for (i = 0; i < isize(*blocks); i++) {
     delete getBlock(i);
   }
   blocks->clear();
@@ -591,7 +584,7 @@ void configuration::countDOFs(void) {
     baseBlock->width = getBase()->numDOF();
     baseBlock->startCol = 0;
 
-    blocks->addPtr(baseBlock);
+    blocks->push_back(baseBlock);
     startCol += baseBlock->width;
 
     /*
@@ -613,7 +606,7 @@ void configuration::countDOFs(void) {
     block->c = c;
     block->startCol = startCol;
     block->width = c->numDOFs;
-    blocks->addPtr(block);
+    blocks->push_back(block);
 
     blockIndex++;
     startCol += block->width;
@@ -658,7 +651,7 @@ int configuration::computeJacobian(void) {
 
     // go up chain from tip to root
     for (c = endPt->c; c; c = c->parent) {
-      if (c->joints->n < 1) continue;
+      if (isize(*c->joints) < 1) continue;
 
       // compute Jacobian
       if (!c->computeJacobian(*J, endPt->l, endPt->xworld, row, 1)) {
@@ -709,7 +702,7 @@ int configuration::computeJacobian(matrix &Jc, serialChain *c, link *l,
 
   // go up chain from tip to root
   for (; c; c = c->parent) {
-    if (c->joints->n < 1) continue;
+    if (isize(*c->joints) < 1) continue;
 
     // compute Jacobian
     if (!c->computeJacobian(Jc, l, xworld, 0, includeRotations)) {
@@ -915,7 +908,7 @@ int configuration::enforceConstraints(void) {
   int retval = 1;
   int i;
 
-  for (i = 0; i < modules->n; i++) {
+  for (i = 0; i < isize(*modules); i++) {
     module *m = getModule(i);
     if (m->hasDynamicConstraints()) {
       if (!m->enforceConstraints()) {
@@ -965,7 +958,7 @@ void configuration::computeTorques(const triple &gravity) {
   //
   // clear force accumulators in chains
   //
-  for (i = 0; i < chains->n; i++) {
+  for (i = 0; i < isize(*chains); i++) {
     c = getChain(i);
     c->clearForceAccumulators();
   }
@@ -973,7 +966,7 @@ void configuration::computeTorques(const triple &gravity) {
   //
   // do recursive computed torque method on each chain connected to base
   //
-  for (i = 0; i < chains->n; i++) {
+  for (i = 0; i < isize(*chains); i++) {
     c = getChain(i);
     if (!c->parent) {
       c->computeTorque(baseAcceleration, baseOmega, baseOmegaDot);
@@ -999,7 +992,7 @@ int configuration::computeDeflections(double &linearDeflection,
   double cdist, cang;
   linearDeflection = angularDeflection = 0;
 
-  for (int i = 0; i < chains->n; i++) {
+  for (int i = 0; i < isize(*chains); i++) {
     serialChain *c = getChain(i);
     if (!c->parent) retval &= c->computeEndpointDeflections(cdist, cang);
     linearDeflection += fabs(cdist);
@@ -1121,7 +1114,7 @@ int configuration::setLockFromEndpoint(endPointRec *endPt, int val,
 }
 
 int configuration::setLockFromEndpoint(int endPtIdx, int val, int recurse) {
-  if (endPtIdx < 0 || endPtIdx >= endPoints->n) return 0;
+  if (endPtIdx < 0 || endPtIdx >= isize(*endPoints)) return 0;
   endPointRec *endPt = getEndPoint(endPtIdx);
 
   return setLockFromEndpoint(endPt, val, recurse);
@@ -1182,7 +1175,7 @@ int configuration::updatePose(void) {
 
   mech->setPoseFromJoints();
 
-  for (i = 0; i < endPoints->n; i++) {
+  for (i = 0; i < isize(*endPoints); i++) {
     endPointRec *endPt = getEndPoint(i);
     endPt->xworld = endPt->l->T(endPt->tool->xlink);
     endPt->qworld = endPt->l->Q * endPt->tool->qlink;
@@ -1205,7 +1198,7 @@ int configuration::updatePose(const quaternion &q, const triple &t) {
 
   mech->setPoseFromJoints(q, t);
 
-  for (i = 0; i < endPoints->n; i++) {
+  for (i = 0; i < isize(*endPoints); i++) {
     endPointRec *endPt = getEndPoint(i);
     endPt->xworld = endPt->l->T(endPt->tool->xlink);
     endPt->qworld = endPt->l->Q * endPt->tool->qlink;
@@ -1286,7 +1279,7 @@ int configuration::updateStateFromMech(void) {
     }
   }
 
-  for (i = 0; i < endPoints->n; i++) {
+  for (i = 0; i < isize(*endPoints); i++) {
     endPointRec *endPt = getEndPoint(i);
     endPt->xworld = endPt->l->T(endPt->tool->xlink);
     endPt->qworld = endPt->l->Q * endPt->tool->qlink;
@@ -1354,7 +1347,7 @@ int configuration::initComponents(void) {
   int i;
   int retval = 1;
 
-  for (i = 0; i < cfgComponents->n; i++) {
+  for (i = 0; i < isize(*cfgComponents); i++) {
     if (!getComponent(i)->init()) {
       logError("configuration::initComponents");
       logPrintf("  %s::init failed for cfgComponent %d\n",
@@ -1373,7 +1366,7 @@ int configuration::updateComponents(int &violated) {
 
   violated = 0;
 
-  for (i = 0; i < cfgComponents->n; i++) {
+  for (i = 0; i < isize(*cfgComponents); i++) {
     cfgComponent *c = getComponent(i);
     if (c->active) retval &= c->update(cviolated);
     if (cviolated < 0) {
@@ -1397,8 +1390,8 @@ int configuration::updateConstraintDynamicValues(void) {
   int retval = 1;
 
   if (constrainingModules) {
-    for (i = 0; i < constrainingModules->n; i++) {
-      module *m = (module *)(constrainingModules->list[i]);
+    for (i = 0; i < isize(*constrainingModules); i++) {
+      module *m = (*constrainingModules)[i];
       if (!m->updateConstraintDynamicValues()) {
         if (dynamicVerboseLevel >= SO_ERRORS) {
           logError("configuration::computeDynamics");

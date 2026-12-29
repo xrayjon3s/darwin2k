@@ -45,10 +45,10 @@ static const char *controllerModeNames[] = {"STOP", "DRIVE", "TURN", "ROTATE",
 
 //////////////////////////////////////////////////////////////////////
 //
-// int roverController::init(ptrList *Cfgs)
+// int roverController::init(std::vector<configuration *> *Cfgs)
 //
 //////////////////////////////////////////////////////////////////////
-int roverController::init(ptrList *Cfgs) {
+int roverController::init(std::vector<configuration *> *Cfgs) {
   int i;
 
   if (!jointController::init(Cfgs)) {
@@ -64,14 +64,14 @@ int roverController::init(ptrList *Cfgs) {
   for (i = 0; i < cfg->numEndPoints(); i++) {
     toolModule *tm = cfg->getEndPoint(i)->tool;
     if (IS_OF_TYPE(tm, wheelModule, 1)) {
-      wheels.addPtr(tm);
+      wheels.push_back(tm);
     }
   }
 
-  lastCmd.resize(wheels.n);
-  lastVel.resize(wheels.n);
-  error.resize(wheels.n);
-  wheelCmdVel.resize(wheels.n);
+  lastCmd.resize(isize(wheels));
+  lastVel.resize(isize(wheels));
+  error.resize(isize(wheels));
+  wheelCmdVel.resize(isize(wheels));
 
   _maxDt = 0.1;
 
@@ -92,7 +92,7 @@ int roverController::reset(void) {
   retval &= jointController::reset();
   retval &= computeVelocityCommand();
 
-  for (i = 0; i < wheels.n; i++) {
+  for (i = 0; i < isize(wheels); i++) {
     joint *jt = getWheel(i)->getJoint();
     if (!jt) continue;
     double r = getWheel(i)->radius;
@@ -119,7 +119,7 @@ int roverController::reset(void) {
     }
   }
 
-  for (i = 0; i < wheels.n; i++) {
+  for (i = 0; i < isize(wheels); i++) {
     wheelModule *wm = getWheel(i);
     joint *jt = wm->getJoint();
     if (!jt) continue;
@@ -182,15 +182,15 @@ int roverController::readParams(paramParser *p) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// int roverController::setVariables(const ptrList *taskParams)
+// int roverController::setVariables(const std::vector<param *> *taskParams)
 //
 //////////////////////////////////////////////////////////////////////
-int roverController::setVariables(const ptrList *taskParams) {
+int roverController::setVariables(
+    const std::vector<taskParamRecord *> *taskParams) {
   int retval = controller::setVariables(taskParams);
 
-  for (int i = 0; i < taskParams->n; i++) {
-    const taskParamRecord *taskParam =
-        (const taskParamRecord *)(taskParams->list[i]);
+  for (int i = 0; i < isize(*taskParams); i++) {
+    const taskParamRecord *taskParam = (*taskParams)[i];
     const param *p = taskParam->p;
     const char *varname = taskParam->varName;
 
@@ -236,7 +236,7 @@ int roverController::computeTorqueCommand(double currentTime,
     PRINT_VECTOR(wheelCmdVel);
   }
 
-  for (i = 0; i < wheels.n; i++) {
+  for (i = 0; i < isize(wheels); i++) {
     wheelModule *wm = getWheel(i);
     joint *jt = wm->getJoint();
     if (!jt) continue;
@@ -249,7 +249,7 @@ int roverController::computeTorqueCommand(double currentTime,
 
   retval = jointController::computeTorqueCommand(currentTime, computedAcc);
 
-  for (i = 0; i < wheels.n; i++) {
+  for (i = 0; i < isize(wheels); i++) {
     wheelModule *wm = getWheel(i);
     joint *jt = wm->getJoint();
     if (!jt) continue;
@@ -272,7 +272,7 @@ int roverController::computeTorqueCommand(double currentTime,
 int roverController::computeAccelerationCommand(double currentTime) {
   computeVelocityCommand();
 
-  for (int i = 0; i < wheels.n; i++) {
+  for (int i = 0; i < isize(wheels); i++) {
     double v = wheelCmdVel(i);
     wheelModule *wm = getWheel(i);
     joint *jt = wm->getJoint();
@@ -338,7 +338,7 @@ int roverController::computeVelocityCommand(void) {
 
     if (verboseLevel >= SO_DEBUG) PRINT_TRIPLE(c);
 
-    for (int i = 0; i < wheels.n; i++) {
+    for (int i = 0; i < isize(wheels); i++) {
       wheelModule *wm = getWheel(i);
       if (!wm->getJoint() || !wm->winfo) continue;
       wm->winfo->update();
@@ -392,7 +392,7 @@ int roverController::computeVelocityCommand(void) {
     if (verboseLevel >= SO_DEBUG) {
       PRINT_TRIPLE(yb);
     }
-    for (int i = 0; i < wheels.n; i++) {
+    for (int i = 0; i < isize(wheels); i++) {
       wheelModule *wm = getWheel(i);
       if (!wm->getJoint() || !wm->winfo) continue;
       wm->winfo->update();

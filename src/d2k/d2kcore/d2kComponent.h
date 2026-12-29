@@ -51,13 +51,12 @@
 
 #ifdef D2K_INTERNAL
 #include <synObject.h>
-#include <ptrList.h>
+#include <containers.h>
 #else
 #include <darwin2k/synObject.h>
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #endif
 
-class ptrList;
 class paramParser;
 class configuration;
 class d2kSimulator;
@@ -204,14 +203,14 @@ class d2kComponent : public synObject {
   configuration *cfg;
 
   /* the list of configurations being used, set during init() */
-  ptrList cfgs;
+  std::vector<configuration *> cfgs;
 
   /* the cfgLabelRecords containing the cfgLabels specified for the
    * d2kComponent in the p-file, and, after init() has been called, the
    * associated configurations.  If cfgLabels.n is zero, then no labels
    * were specified in the p-file.
    */
-  ptrList cfgLabels;
+  std::vector<cfgLabelRecord *> cfgLabels;
 
   /// the d2kComponent's (optional) label
   const char *label;
@@ -295,7 +294,10 @@ class d2kComponent : public synObject {
    *
    * @return 1 on success, 0 on failure
    */
-  virtual int setVariables(const ptrList *taskParamRecs) { return 1; }
+  virtual int setVariables(
+      const std::vector<taskParamRecord *> *taskParamRecs) {
+    return 1;
+  }
 
   /**
    * performs initialization dependent on the d2kSimulator and other
@@ -362,7 +364,7 @@ class d2kComponent : public synObject {
    *
    * @return  returns 1 on success, 0 on failure
    */
-  virtual int init(ptrList *Cfgs);
+  virtual int init(std::vector<configuration *> *Cfgs);
 
   /**
    * indicates whether configuration associations should be forced to be
@@ -401,22 +403,18 @@ class d2kComponent : public synObject {
     return 1;
   }
 
-  virtual configuration *getCfg(int i) { return (configuration *)cfgs(i); }
+  virtual configuration *getCfg(int i) { return cfgs[i]; }
 
-  virtual const configuration *getCfg(int i) const {
-    return (const configuration *)cfgs(i);
-  }
+  virtual const configuration *getCfg(int i) const { return cfgs[i]; }
 
   /** returns the i'th cfgLabelRecord.  Only those cfg variables for which
    * labels were explicity specifed are maintained in cfgLabels.
    */
   virtual const cfgLabelRecord *getLabelRec(int i) const {
-    return (cfgLabelRecord *)cfgLabels(i);
+    return cfgLabels[i];
   }
 
-  virtual cfgLabelRecord *getLabelRec(int i) {
-    return (cfgLabelRecord *)cfgLabels(i);
-  }
+  virtual cfgLabelRecord *getLabelRec(int i) { return cfgLabels[i]; }
 };
 
 /** A class used by d2kComponent to associate configurations with

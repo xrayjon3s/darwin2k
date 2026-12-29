@@ -52,7 +52,7 @@
 
 int logCount = 0;
 int idcount = 0;
-ptrList cfgs;
+std::vector<configuration *> cfgs;
 
 void printStateVars(configuration *cfg) {
   double *state = new double[cfg->mech->stateSize];
@@ -85,7 +85,8 @@ int readState(configuration *cfg, const char *stateFile) {
   return 1;
 }
 
-void readCfgs(char *fname, ptrList *cfgs, componentDB *compDB) {
+void readCfgs(char *fname, std::vector<configuration *> *cfgs,
+              componentDB *compDB) {
   int len = strlen(fname);
 
   if (len > 4 && !strcmp(fname + len - 4, ".xml")) {
@@ -110,11 +111,11 @@ void readCfgs(char *fname, ptrList *cfgs, componentDB *compDB) {
     while ((cfg = readConfigurationFile(fp, compDB))) {
       printf("read configuration:\n");
       writeCfg(cfg, stdout);
-      cfgs->addPtr(cfg);
+      cfgs->push_back(cfg);
       cfg->id = idcount++;
       break;
     }
-    if (cfgs->n == 0) {
+    if (isize(*cfgs) == 0) {
       logPrintf("couldn't read configurations.\n");
       exit(-1);
     }
@@ -125,18 +126,18 @@ void readCfgs(char *fname, ptrList *cfgs, componentDB *compDB) {
 serialChain *getChainSelection(configuration *cfg) {
   int i;
 
-  printf("Which chain (0-%d)? ", cfg->chains->n - 1);
+  printf("Which chain (0-%d)? ", isize(*cfg->chains) - 1);
   scanf("%d", &i);
-  if (i < 0 || i >= cfg->chains->n) return NULL;
+  if (i < 0 || i >= isize(*cfg->chains)) return NULL;
   return cfg->getChain(i);
 }
 
 joint *getJointSelection(serialChain *c) {
   int i;
 
-  printf("Which joint (0-%d)? ", c->joints->n - 1);
+  printf("Which joint (0-%d)? ", isize(*c->joints) - 1);
   scanf("%d", &i);
-  if (i < 0 || i >= c->joints->n) return NULL;
+  if (i < 0 || i >= isize(*c->joints)) return NULL;
   return c->getJoint(i);
 }
 
@@ -331,8 +332,8 @@ int main(int argc, char *argv[]) {
   readCfgs(argv[1], &cfgs, compDB);
   printf("-----------done initialization-------------\n");
 
-  for (i = 0; i < cfgs.n; i++) {
-    configuration *cfg = (configuration *)(cfgs.list[i]);
+  for (i = 0; i < isize(cfgs); i++) {
+    configuration *cfg = cfgs[i];
     if (!cfg->init(ds)) exit(-1);
     if (readStateFromFile) {
       readState(cfg, stateFile);
@@ -348,8 +349,7 @@ int main(int argc, char *argv[]) {
     cfg->updatePose(quaternion(0), triple(i * 4, 0, 0));
   }
   if (useDisplay) {
-    initCfgGUI(argc, argv, (configuration *)(cfgs.list[0]), argv[1], argv[1],
-               synDisp);
+    initCfgGUI(argc, argv, cfgs[0], argv[1], argv[1], synDisp);
 
 #if 1
     synDisp->mainLoop();
@@ -360,8 +360,8 @@ int main(int argc, char *argv[]) {
 #endif
   }
 
-  for (i = 0; i < cfgs.n; i++) {
-    configuration *cfg = (configuration *)(cfgs.list[i]);
+  for (i = 0; i < isize(cfgs); i++) {
+    configuration *cfg = cfgs[i];
     delete cfg;
   }
 

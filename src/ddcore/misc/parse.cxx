@@ -12,7 +12,7 @@
 #include <ctype.h>
 #include <ddglobals.h>
 #include <paramParser.h>
-#include <ptrList.h>
+#include <containers.h>
 #include <matrix.h>
 
 static char scratch[200];
@@ -731,7 +731,7 @@ int paramParser::parseStatements(FILE *in, parserToken *t) {
 }
 
 paramParser::paramParser(void) {
-  tableList = new ptrList(50);
+  tableList = new std::vector<parserSymbol *>;
   contextName = NULL;
   contextHead = NULL;
   symList = NULL;
@@ -743,8 +743,8 @@ paramParser::~paramParser(void) {
 }
 
 void paramParser::freeSymbols(void) {
-  for (int i = 0; i < tableList->n; i++) {
-    parserSymbol *ctxHead = (parserSymbol *)(tableList->list[i]);
+  for (int i = 0; i < isize(*tableList); i++) {
+    parserSymbol *ctxHead = (*tableList)[i];
     parserSymbol *temp;
 
     for (; ctxHead; ctxHead = temp) {
@@ -762,7 +762,7 @@ void paramParser::freeSymbols(void) {
   contextName = NULL;
   contextHead = NULL;
   symList = NULL;
-  tableList->n = 0;
+  tableList->clear();
 }
 
 int paramParser::parseFile(const char *fileName) {
@@ -785,7 +785,7 @@ int paramParser::parseFile(const char *fileName) {
   contextHead = new parserSymbol;
   globalContext = contextHead;
   contextHead->token.token[0] = 0;  // empty name for global context
-  tableList->addPtr(contextHead);
+  tableList->push_back(contextHead);
   symList = NULL;
 
   while (1) {
@@ -815,7 +815,7 @@ int paramParser::parseFile(const char *fileName) {
       // create a new contextHead and copy the context name into it
       contextHead = new parserSymbol;
       strncpy(contextHead->token.token, tok.token, 80);
-      tableList->addPtr(contextHead);
+      tableList->push_back(contextHead);
 
       // get next token
       getToken(in, &tok);
@@ -999,8 +999,8 @@ int paramParser::getQuaternion(const char *name, quaternion &val, int quiet) {
 }
 
 int paramParser::setContext(const char *ctxName) {
-  for (int i = 0; i < tableList->n; i++) {
-    parserSymbol *ctxHead = (parserSymbol *)(tableList->list[i]);
+  for (int i = 0; i < isize(*tableList); i++) {
+    parserSymbol *ctxHead = (*tableList)[i];
 
     if ((!ctxName && ctxHead->token.token[0] == 0) ||  // global context
         !strncmp(ctxHead->token.token, ctxName, 80)) {

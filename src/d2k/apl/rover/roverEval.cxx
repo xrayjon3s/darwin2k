@@ -172,10 +172,10 @@ int roverEvaluator::postComponentCreationHook(void) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// int roverEvaluator::init(ptrList *Cfgs)
+// int roverEvaluator::init(std::vector<configuration *> *Cfgs)
 //
 //////////////////////////////////////////////////////////////////////
-int roverEvaluator::init(ptrList *Cfgs) {
+int roverEvaluator::init(std::vector<configuration *> *Cfgs) {
   int retval = evaluator::init(Cfgs);
   int i;
 
@@ -218,7 +218,7 @@ int roverEvaluator::init(ptrList *Cfgs) {
   for (i = 0; i < cfg->numEndPoints(); i++) {
     toolModule *m = cfg->getEndPoint(i)->tool;
     link *wheelLink = m->tcpPart->l;
-    toolLinks.addPtr(wheelLink);
+    toolLinks.push_back(wheelLink);
   }
 
   //////////////////////////////
@@ -229,7 +229,7 @@ int roverEvaluator::init(ptrList *Cfgs) {
 
   for (i = 0; i < cfg->mech->numLinks(); i++) {
     link *l = cfg->mech->getLink(i);
-    if (!toolLinks.isPresent(l)) {
+    if (!contains(toolLinks, l)) {
       if (!dc->addLink(
               l, dynoContactor::DETECT_ONLY, 0, 0,
               DYNO_CHECK_OBSTACLE_COLLISIONS | DYNO_CHECK_LINK_COLLISIONS)) {
@@ -262,7 +262,7 @@ int roverEvaluator::computeInitialPose(void) {
 
     for (i = 0; i < cfg->numEndPoints(); i++) {
       toolModule *m = cfg->getEndPoint(i)->tool;
-      toolLinks.addPtr(m->tcpPart->l);
+      toolLinks.push_back(m->tcpPart->l);
       if (IS_OF_TYPE(m, wheelModule, 1)) {
         wheelModule *wm = (wheelModule *)m;
         if (wm->getJoint()) {
@@ -300,7 +300,7 @@ int roverEvaluator::computeInitialPose(void) {
 
   for (i = 0; i < cfg->numEndPoints(); i++) {
     toolModule *m = cfg->getEndPoint(i)->tool;
-    toolLinks.addPtr(m->tcpPart->l);
+    toolLinks.push_back(m->tcpPart->l);
     if (IS_OF_TYPE(m, wheelModule, 1)) {
       wheelModule *wm = (wheelModule *)m;
       triple pt = wm->getWorldPt();
@@ -382,7 +382,7 @@ int roverEvaluator::readStandardParams(int currentTest) {
       tok = strtok(cptr, " ");
       cptr = NULL;
 #endif
-      if (tok) activeMetrics.addInt(atoi(tok));
+      if (tok) activeMetrics.push_back(atoi(tok));
     } while (tok);
   }
 
@@ -451,11 +451,11 @@ int roverEvaluator::initStandardParams(void) {
     ctrl->accMax = driveAcc;
   }
 
-  if (activeMetrics.n) {
-    for (i = 0; i < metrics.n; i++) {
+  if (isize(activeMetrics)) {
+    for (i = 0; i < isize(metrics); i++) {
       metric *sm = getMetric(i);
 
-      if (activeMetrics.isPresent(i)) {
+      if (contains(activeMetrics, i)) {
         if (sm->paused) {
           sm->resume(ds->currentTime());
         } else {
@@ -468,7 +468,7 @@ int roverEvaluator::initStandardParams(void) {
       }
     }
   } else {
-    for (i = 0; i < metrics.n; i++) {
+    for (i = 0; i < isize(metrics); i++) {
       metric *sm = getMetric(i);
       if (sm->paused) {
         sm->resume(ds->currentTime());
@@ -885,12 +885,12 @@ int roverEvaluator::distributionTest(void) {
 
   tmod->addTerrainShape(flat, groundMuS, groundMuD, soilMaterial);
 
-  ptrList *rocks = tgen->createRocksFromDistribution(
+  std::vector<mpoly *> *rocks = tgen->createRocksFromDistribution(
       distribution, minRockDiameter, maxRockDiameter, seed);
 
   if (rocks) {
-    for (i = 0; i < rocks->n; i++) {
-      mpoly *rock = (mpoly *)(rocks->list[i]);
+    for (i = 0; i < isize(*rocks); i++) {
+      mpoly *rock = (*rocks)[i];
       if (!rock) {
         logError("roverEvaluator::distributionTest");
         logPrintf("  NULL mpoly returned in list of rocks\n");
@@ -1195,7 +1195,7 @@ int roverEvaluator::evaluateConfiguration(void) {
       break;
   }
 
-  for (i = 0; i < metrics.n; i++) {
+  for (i = 0; i < isize(metrics); i++) {
     getMetric(i)->paused = 0;
   }
   applyMetrics(&metrics, this, 1, 0);
@@ -1208,11 +1208,11 @@ int roverEvaluator::evaluateConfiguration(void) {
   }
 
   if (numPassed == 0 || numActiveTests == 0) {
-    for (i = 0; i < metrics.n; i++) {
+    for (i = 0; i < isize(metrics); i++) {
       getMetric(i)->setToWorst();
     }
   } else if (numPassed < numActiveTests) {
-    for (i = 0; i < metrics.n; i++) {
+    for (i = 0; i < isize(metrics); i++) {
       if (getMetric(i) != tcm) getMetric(i)->setToWorst();
     }
   }

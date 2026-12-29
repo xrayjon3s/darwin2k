@@ -89,7 +89,7 @@ class synObject {
    * to belong to a class derived from the indicated class.
    * See also the IS_OF_TYPE macro in synMacros.h.
    */
-  virtual int isOfType(int typeNum, int derivedOk) {
+  virtual int isOfType(int typeNum, int derivedOk) const {
     return (typeNum == staticClassID);
   }
 

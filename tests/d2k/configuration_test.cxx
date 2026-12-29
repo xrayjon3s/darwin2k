@@ -56,7 +56,7 @@ TEST_P(ConfigurationTest, CopyIsEqualUntilChanged) {
   configuration copy(*cfg);
   EXPECT_TRUE(copy == *cfg);
   module *m = copy.getPrototype(0);
-  ASSERT_GT(m->params->n, 0);
+  ASSERT_GT(isize(*m->params), 0);
   m->getParam(0)->ival++;
   EXPECT_TRUE(copy != *cfg);
 }
@@ -83,18 +83,18 @@ TEST_P(ConfigurationTest, MechanismIsConsistent) {
 
 TEST_P(ConfigurationTest, ChainsContainEachJointOnce) {
   Init();
-  ptrList joints;
+  std::vector<joint *> joints;
   for (int i = 0; i < cfg->numChains(); i++) {
     serialChain *c = cfg->getChain(i);
     for (int j = 0; j < c->numJoints(); j++) {
-      EXPECT_FALSE(joints.isPresent(c->getJoint(j)));
-      joints.addPtr(c->getJoint(j));
+      EXPECT_FALSE(contains(joints, c->getJoint(j)));
+      joints.push_back(c->getJoint(j));
     }
     for (int j = 0; j < c->numChildren(); j++) {
       EXPECT_EQ(c->getChild(j)->parent, c);
     }
   }
-  EXPECT_LE(joints.n, cfg->numJoints());
+  EXPECT_LE(isize(joints), cfg->numJoints());
 }
 
 // The rows for the end points must predict how these move with the joints.

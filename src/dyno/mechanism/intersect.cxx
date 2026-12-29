@@ -179,10 +179,10 @@ int iTri::isInside(const triple &p) {
 cdObjectIntersection::~cdObjectIntersection(void) {
   int i, j;
 
-  for (i = 0; i < triIntersections.n; i++) {
-    ptrList *ilist = (ptrList *)(triIntersections.list[i]);
-    for (j = 0; j < ilist->n; j++) {
-      intersection *is = (intersection *)(ilist->list[j]);
+  for (i = 0; i < isize(triIntersections); i++) {
+    std::vector<intersection *> *ilist = triIntersections[i];
+    for (j = 0; j < isize(*ilist); j++) {
+      intersection *is = (*ilist)[j];
       delete is;
     }
     delete ilist;
@@ -194,18 +194,18 @@ cdObjectIntersection::~cdObjectIntersection(void) {
 //////////////////////////////////////////////////////////////////////
 
 //////////////////////////////////////////////////////////////////////
-// ptrList *computeTriangleIntersection(iTri *t1, iTri *t2)
+// std::vector<intersection *> *computeTriangleIntersection(iTri *t1, iTri *t2)
 //   computes the intersection points (as triples) between t1 and t2 and
-//   returns then in a ptrList.
+//   returns then in a vector.
 //
 // when the triangles are coplanar, there will be between 3 and 6
 // intersections returned, each with e1 and e2 set.  when the triangles
 // are not coplanar, then a list of two intersections will be returned,
 // with the 'order' field indicating which triangle 't' is from.
 //////////////////////////////////////////////////////////////////////
-ptrList *computeTriangleIntersection(iTri *t1, iTri *t2) {
+std::vector<intersection *> *computeTriangleIntersection(iTri *t1, iTri *t2) {
   int i, j;
-  ptrList *ilist = new ptrList(6);
+  std::vector<intersection *> *ilist = new std::vector<intersection *>;
 
   if (fabs(t1->n * t2->n) >= coplanarThresh) {
     ////////////////////////////////////
@@ -224,8 +224,8 @@ ptrList *computeTriangleIntersection(iTri *t1, iTri *t2) {
 
     last = &t1->e[2];
 
-    ptrList edgeList(2);
-    for (i = 0; i < 3 && ilist->n < 6; i++, last = current) {
+    std::vector<intersection *> edgeList;
+    for (i = 0; i < 3 && isize(*ilist) < 6; i++, last = current) {
       // get the current edge
       current = &t1->e[i];
       edgeList.clear();
@@ -240,26 +240,26 @@ ptrList *computeTriangleIntersection(iTri *t1, iTri *t2) {
                     t1->pt[i](1), t1->pt[i](2));
         }
 #endif
-        ilist->addPtr(is);
+        ilist->push_back(is);
         last->i2 = is;
         current->i1 = is;
       }
 
       // compute any intersections between the current edge and t2's edges
-      for (j = 0; j < 3 && ilist->n < 6; j++) {
+      for (j = 0; j < 3 && isize(*ilist) < 6; j++) {
         edge *e2 = &t2->e[j];
         intersection *is = computeEdgeIntersection(current, e2, t1, t2);
 
         if (is) {
           inside = 1 - inside;
-          edgeList.addPtr(is);
-          if (edgeList.n == 2) break;
+          edgeList.push_back(is);
+          if (isize(edgeList) == 2) break;
         }
       }
 
-      if (edgeList.n == 1) {
+      if (isize(edgeList) == 1) {
         // only one intersection
-        intersection *is = (intersection *)(edgeList.list[0]);
+        intersection *is = edgeList[0];
         if (inside) {
           is->e1 = is->e2;
           is->e2 = current;
@@ -269,7 +269,7 @@ ptrList *computeTriangleIntersection(iTri *t1, iTri *t2) {
           current->i2 = is;
           is->e2->i1 = is;
         }
-        ilist->addPtr(is);
+        ilist->push_back(is);
 #if USE_CHECKS
         if (is->e1->i2 != is) {
           logPrintf("bad i2 [1]: is = %p e1 = %d,%d e1->i2 = %p\n", is,
@@ -282,9 +282,9 @@ ptrList *computeTriangleIntersection(iTri *t1, iTri *t2) {
           logPrintf("inside: %d  i: %d  j: %d\n", inside, i, j);
         }
 #endif
-      } else if (edgeList.n == 2) {
-        intersection *is1 = (intersection *)(edgeList.list[0]);
-        intersection *is2 = (intersection *)(edgeList.list[1]);
+      } else if (isize(edgeList) == 2) {
+        intersection *is1 = edgeList[0];
+        intersection *is2 = edgeList[1];
         if (is1->d > is2->d) {
           intersection *temp = is1;
           is1 = is2;
@@ -322,11 +322,11 @@ ptrList *computeTriangleIntersection(iTri *t1, iTri *t2) {
         }
 #endif
 
-        ilist->addPtr(is1);
-        ilist->addPtr(is2);
+        ilist->push_back(is1);
+        ilist->push_back(is2);
       }
     }
-    if (ilist->n < 6) {
+    if (isize(*ilist) < 6) {
       int insertedEdge = 0;
       // see which points of t2 are inside t1, and add appropriate edges
       for (i = 0; i < 3; i++) {
@@ -379,7 +379,7 @@ ptrList *computeTriangleIntersection(iTri *t1, iTri *t2) {
                       is->e2->t->id, is->e2->id, is->e2->i1);
           }
 #endif
-          ilist->addPtr(is);
+          ilist->push_back(is);
           insertedEdge = 1;
         }
       }
@@ -387,11 +387,11 @@ ptrList *computeTriangleIntersection(iTri *t1, iTri *t2) {
       if (insertedEdge) {
         // we've inserted some edges using the next pointers, and now we
         // must rebuild ilist in the proper order
-        intersection *is = (intersection *)(ilist->list[0]);
-        int n = ilist->n;
+        intersection *is = (*ilist)[0];
+        int n = isize(*ilist);
         ilist->clear();
         for (i = 0; i < n && is; i++) {
-          ilist->addPtr(is);
+          ilist->push_back(is);
           is = is->e2->i2;
         }
         if (!is) {
@@ -407,55 +407,55 @@ ptrList *computeTriangleIntersection(iTri *t1, iTri *t2) {
     ////////////////////////////////////
     t1->projectPoints();
     t2->projectPoints();
-    for (i = 0; i < 3 && ilist->n < 2; i++) {
+    for (i = 0; i < 3 && isize(*ilist) < 2; i++) {
       intersection *is = computeFaceIntersection(&t1->e[i], t2, t1, t2);
       if (is) {
         is->order = 1;  // is->t is t2, e1 is from t1
-        if (ilist->n == 1) {
-          intersection *is2 = (intersection *)(ilist->list[0]);
+        if (isize(*ilist) == 1) {
+          intersection *is2 = (*ilist)[0];
           if (abs(is2->pt - is->pt) >= pointDistThresh)
-            ilist->addPtr(is);
+            ilist->push_back(is);
           else
             delete is;
         } else
-          ilist->addPtr(is);
+          ilist->push_back(is);
       }
     }
-    for (i = 0; i < 3 && ilist->n < 2; i++) {
+    for (i = 0; i < 3 && isize(*ilist) < 2; i++) {
       intersection *is = computeFaceIntersection(&t2->e[i], t1, t1, t2);
       if (is) {
         is->order = 0;  // is->t is t1, e1 is from t2
-        if (ilist->n == 1) {
-          intersection *is2 = (intersection *)(ilist->list[0]);
+        if (isize(*ilist) == 1) {
+          intersection *is2 = (*ilist)[0];
           if (abs(is2->pt - is->pt) >= pointDistThresh)
-            ilist->addPtr(is);
+            ilist->push_back(is);
           else
             delete is;
         } else
-          ilist->addPtr(is);
+          ilist->push_back(is);
       }
     }
-    if (ilist->n > 0) {
-      intersection *is1 = (intersection *)(ilist->list[0]);
+    if (isize(*ilist) > 0) {
+      intersection *is1 = (*ilist)[0];
       intersection *is2 = NULL;
-      for (i = 1; i < ilist->n; i++, is1 = is2) {
-        is2 = (intersection *)(ilist->list[i]);
+      for (i = 1; i < isize(*ilist); i++, is1 = is2) {
+        is2 = (*ilist)[i];
         is1->next = is2;
         is2->prev = is1;
       }
     }
   }
 
-  if (ilist->n == 0) {
+  if (isize(*ilist) == 0) {
     if (intersectVerboseLevel >= SO_WARNINGS) {
       logWarning("computeTriangleIntersections");
       logPrintf("  no intersections found for triangles %d and %d\n", t1->id,
                 t2->id);
       delete ilist;
 
-      ptrList tempList(2);
-      tempList.addPtr(t1);
-      tempList.addPtr(t2);
+      std::vector<iTri *> tempList;
+      tempList.push_back(t1);
+      tempList.push_back(t2);
       if (patchWriteFiles > 1) {
         writeIntersections(NULL, NULL, &tempList, 1, NULL);
       }
@@ -557,8 +557,9 @@ static void writeInventorTriangle(FILE *outfile, iTri *t) {
 
 static void writeInventorTrailer(FILE *outfile) {}
 
-int writeIntersections(FILE *outfile, ptrList *ilist, ptrList *triangles,
-                       int includeHeader, ptrList *triIlist) {
+int writeIntersections(FILE *outfile, std::vector<intersection *> *ilist,
+                       std::vector<iTri *> *triangles, int includeHeader,
+                       std::vector<std::vector<intersection *> *> *triIlist) {
   int myFile = 0;
   char str[200];
   static int fileIdx = 0;
@@ -579,27 +580,27 @@ int writeIntersections(FILE *outfile, ptrList *ilist, ptrList *triangles,
     fprintf(outfile, "Separator {\n");
     fprintf(outfile, "  Coordinate3 {\n");
     fprintf(outfile, "    point [\n");
-    for (int i = 0; i < ilist->n; i++) {
-      intersection *is = (intersection *)(ilist->list[i]);
+    for (int i = 0; i < isize(*ilist); i++) {
+      intersection *is = (*ilist)[i];
       fprintf(outfile, "%f %f %f%c\n", is->pt(0), is->pt(1), is->pt(2),
-              i == ilist->n - 1 ? ']' : ',');
+              i == isize(*ilist) - 1 ? ']' : ',');
     }
     fprintf(outfile, "  }\n");
     fprintf(outfile, "  PointSet {}\n");
     fprintf(outfile, "}\n");
   }
   if (triangles) {
-    for (int i = 0; i < triangles->n; i++) {
-      iTri *it = (iTri *)(triangles->list[i]);
+    for (int i = 0; i < isize(*triangles); i++) {
+      iTri *it = (*triangles)[i];
       writeInventorTriangle(outfile, it);
     }
   }
   if (triIlist) {
     std::unordered_set<iTri *> triHash;
-    for (int j = 0; j < triIlist->n; j++) {
-      ptrList *ilist = (ptrList *)(triIlist->list[j]);
-      for (int k = 0; k < ilist->n; k++) {
-        intersection *is = (intersection *)(ilist->list[k]);
+    for (int j = 0; j < isize(*triIlist); j++) {
+      std::vector<intersection *> *ilist = (*triIlist)[j];
+      for (int k = 0; k < isize(*ilist); k++) {
+        intersection *is = (*ilist)[k];
 
         if (triHash.insert(is->e1->t).second) {
           writeInventorTriangle(outfile, is->e1->t);

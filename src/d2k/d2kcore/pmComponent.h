@@ -41,7 +41,6 @@
 #include <darwin2k/synObject.h>
 #endif
 
-class ptrList;
 class paramParser;
 class configuration;
 class param;

@@ -369,10 +369,9 @@ mpoly *terrainGenerator::generateRock(int isEllipsoidal, const triple &dim,
   return mp;
 }
 
-ptrList *terrainGenerator::createRocksFromDistribution(double coverage,
-                                                       double a2, double d2,
-                                                       double dmin, double dmax,
-                                                       long seed) {
+std::vector<mpoly *> *terrainGenerator::createRocksFromDistribution(
+    double coverage, double a2, double d2, double dmin, double dmax,
+    long seed) {
   double N0;
   double k1, k2;
   double A = coverage * (xs * ys);
@@ -392,7 +391,7 @@ ptrList *terrainGenerator::createRocksFromDistribution(double coverage,
   // compute N0, the expected areal density of rocks w/ diameter dmin
   N0 = k1 * k2 * exp(-k2 * dmin);
 
-  ptrList *rocks = new ptrList(20);
+  std::vector<mpoly *> *rocks = new std::vector<mpoly *>;
 
   while (areaCovered < A) {
     // compute a candidate diameter
@@ -423,16 +422,15 @@ ptrList *terrainGenerator::createRocksFromDistribution(double coverage,
                                triple(xc, yc, zc), detailLevel, 1);
 
       areaCovered += M_PI * d * d / 4;
-      rocks->addPtr(mp);
+      rocks->push_back(mp);
     }
   }
 
   return rocks;
 }
 
-ptrList *terrainGenerator::createRocksFromDistribution(rockDistribution dist,
-                                                       double dmin, double dmax,
-                                                       long seed) {
+std::vector<mpoly *> *terrainGenerator::createRocksFromDistribution(
+    rockDistribution dist, double dmin, double dmax, long seed) {
   switch (dist) {
     case COVERAGE_10:
       return createRocksFromDistribution(0.1, 0.01, 0.688, dmin, dmax, seed);

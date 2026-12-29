@@ -325,7 +325,7 @@ class roverEvaluator : public evaluator {
   double minSafety;
 
   /// list of links with tools attached, used for collision detection
-  ptrList toolLinks;
+  std::vector<link *> toolLinks;
 
   /// the material to use for rocks
   terrainMaterial *rockMaterial;
@@ -334,7 +334,7 @@ class roverEvaluator : public evaluator {
   terrainMaterial *soilMaterial;
 
   /// list of metrics being used for the current test case
-  ptrList activeMetrics;
+  std::vector<int> activeMetrics;
 
   //@}
 
@@ -371,7 +371,7 @@ class roverEvaluator : public evaluator {
 
   virtual int readParams(const char *fname);
   virtual int postComponentCreationHook(void);
-  virtual int init(ptrList *Cfgs);
+  virtual int init(std::vector<configuration *> *Cfgs);
   virtual int cleanup(void);
   virtual int evaluateConfiguration(void);
 

@@ -56,7 +56,7 @@ int cfgFilter::readParams(paramParser *p) {
 int countDOFs(const module *m) {
   int cnt = 0;
 
-  for (int i = 0; i < m->attachments->n; i++) {
+  for (int i = 0; i < isize(*m->attachments); i++) {
     const module *child =
         m->cfg->getPrototype(m->getAttachment(i)->otherModuleRef);
     cnt += countDOFs(child);
@@ -97,7 +97,7 @@ int dofFilter::readParams(paramParser *p) {
 int countEndpoints(const module *m) {
   int cnt = 0;
 
-  for (int i = 0; i < m->attachments->n; i++) {
+  for (int i = 0; i < isize(*m->attachments); i++) {
     const module *child =
         m->cfg->getPrototype(m->getAttachment(i)->otherModuleRef);
     cnt += countEndpoints(child);
@@ -259,9 +259,9 @@ int moduleRedundancyFilter::acceptable(configuration *cfg) const {
 ////////////////////////////////////////
 // misc stuff
 ////////////////////////////////////////
-int applyFilters(configuration *cfg, ptrList *filters) {
-  for (int i = 0; i < filters->n; i++) {
-    if (((cfgFilter *)(filters->list[i]))->acceptable(cfg) == 0) return 0;
+int applyFilters(configuration *cfg, std::vector<pmComponent *> *filters) {
+  for (int i = 0; i < isize(*filters); i++) {
+    if (((cfgFilter *)((*filters)[i]))->acceptable(cfg) == 0) return 0;
   }
   return 1;
 }

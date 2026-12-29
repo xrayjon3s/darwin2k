@@ -40,7 +40,7 @@
 
 DEFINE_CLASS_ID(interactivePath);
 
-int interactivePath::init(ptrList *cfgs) {
+int interactivePath::init(std::vector<configuration *> *cfgs) {
   if (!path::init(cfgs)) {
     logError("interactivePath::init");
     logPrintf("  path::init() failed\n");

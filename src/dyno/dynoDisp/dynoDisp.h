@@ -33,10 +33,10 @@
 #define INCdynoDisp_h
 
 #ifdef D2K_INTERNAL
-#include <ptrList.h>
+#include <containers.h>
 #include <synObject.h>
 #else
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #include <darwin2k/synObject.h>
 #endif
 
@@ -53,10 +53,9 @@ class dynoDisplay : public synObject {
   int _paused;
   int recording, frameCount;
   const char *baseFileName;
-  ptrList freeAxes, partAxes, usedAxes;
   enum axesDisplayType showAxes;
   const char *name;
-  ptrList *objDisplays;
+  std::vector<objDisplay *> *objDisplays;
   int objDisplaysDirty;
   int verboseLevel;
   int displayPoints;
@@ -93,9 +92,7 @@ class dynoDisplay : public synObject {
   virtual void viewAll(void) = 0;
 
   // convenience functions
-  objDisplay *getObjDisplay(int i) {
-    return (objDisplay *)(objDisplays->list[i]);
-  }
+  objDisplay *getObjDisplay(int i) { return (*objDisplays)[i]; }
   inline objDisplay *getObjDisplay(synObject *object);
 };
 
@@ -136,7 +133,7 @@ class objDisplay : public synObject {
 };
 
 inline objDisplay *dynoDisplay::getObjDisplay(synObject *object) {
-  for (int i = 0; i < objDisplays->n; i++) {
+  for (int i = 0; i < isize(*objDisplays); i++) {
     if (getObjDisplay(i)->o == object) return getObjDisplay(i);
   }
   return NULL;

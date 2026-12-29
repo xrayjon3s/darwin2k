@@ -57,7 +57,7 @@
 DEFINE_CLASS_ID(payload);
 
 payload::payload(void) {
-  connectors = new ptrList(2);
+  connectors = new std::vector<connector *>;
   l = NULL;
   m = NULL;
   initialQ = 0;
@@ -104,13 +104,12 @@ int payload::readParams(paramParser *ps) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// int payload::setVariables(const ptrList *taskParams)
+// int payload::setVariables(const std::vector<param *> *taskParams)
 //
 //////////////////////////////////////////////////////////////////////
-int payload::setVariables(const ptrList *taskParams) {
-  for (int i = 0; i < taskParams->n; i++) {
-    const taskParamRecord *taskParam =
-        (const taskParamRecord *)(taskParams->list[i]);
+int payload::setVariables(const std::vector<taskParamRecord *> *taskParams) {
+  for (int i = 0; i < isize(*taskParams); i++) {
+    const taskParamRecord *taskParam = (*taskParams)[i];
     const param *p = taskParam->p;
     const char *varname = taskParam->varName;
 
@@ -238,9 +237,9 @@ int payload::alignConnectorToPose(triple &xtool, quaternion &qtool, int cnId) {
 }
 
 connector *payload::getConnectorById(int id) {
-  for (int i = 0; i < connectors->n; i++) {
-    if (((connector *)(connectors->list[i]))->id == id) {
-      return (connector *)(connectors->list[i]);
+  for (int i = 0; i < isize(*connectors); i++) {
+    if ((*connectors)[i]->id == id) {
+      return (*connectors)[i];
     }
   }
   return NULL;
@@ -284,7 +283,7 @@ int payload::initFromFile(const char *filename) {
             filename);
       }
     }
-    connectors->addPtr(c);
+    connectors->push_back(c);
     as->addConnector(c);
   }
 
@@ -320,7 +319,7 @@ int payload::initFromFile(const char *filename) {
 
 int payload::simInit(d2kSimulator *sim) { return d2kComponent::simInit(sim); }
 
-int payload::init(ptrList *Cfgs) {
+int payload::init(std::vector<configuration *> *Cfgs) {
   int i;
 
   if (!d2kComponent::init(Cfgs)) {

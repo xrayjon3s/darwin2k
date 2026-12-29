@@ -23,7 +23,7 @@ dfStatement *tempSt;
   double dval;        
   dfExpr *expr;
   dfStatement *stmt;
-  ptrList *plist;
+  std::vector<double *> *plist;
 }
 
 %token NOP
@@ -251,7 +251,7 @@ mdf_random : RETURN RANDOM '(' prob_list ')' ';' {
                  printf("error: dfStatement::nmetrics() not set\n");
                  exit(-1);
                }
-               if ($4->n != 0 && $4->n != dfStatement::nmetrics) {
+               if (!$4->empty() && isize(*$4) != dfStatement::nmetrics) {
                  printf("error: random() requires 0 or %d arguments\n",
                         dfStatement::nmetrics);
                  exit(-1);
@@ -314,11 +314,11 @@ mdf_stat : STAT INDEX {
 
 prob_list : prob_list ',' number {
               $$ = $1;
-              $$->addPtr(new double($3));
+              $$->push_back(new double($3));
             }
           | number {
-              $$ = new ptrList();
-              $$->addPtr(new double($1));
+              $$ = new std::vector<double *>();
+              $$->push_back(new double($1));
             }
           ;
 

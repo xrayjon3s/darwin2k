@@ -91,7 +91,7 @@ class pathEvaluator : public evaluator {
 
   vector **startState;
   double **basePose;
-  ptrList paths;
+  std::vector<std::vector<genericPath *> *> paths;
 
   pathEvaluator(void);
   ~pathEvaluator(void);
@@ -103,11 +103,11 @@ class pathEvaluator : public evaluator {
   // methods inheritied from evaluator()
   ////////////////////////////////////////
   virtual int readParams(const char *fname);
-  virtual int init(ptrList *Cfgs);
+  virtual int init(std::vector<configuration *> *Cfgs);
   virtual int postComponentCreationHook(void);
   virtual int cleanup(void);
   virtual int evaluateConfiguration(void);
-  virtual int setVariables(const ptrList *taskParams);
+  virtual int setVariables(const std::vector<taskParamRecord *> *taskParams);
 
   ////////////////////////////////////////
   // class-specific functions
@@ -117,12 +117,8 @@ class pathEvaluator : public evaluator {
   ////////////////////////////////////////
   // convenience functions
   ////////////////////////////////////////
-  genericPath *getPath(int whichPose, int i) {
-    return (genericPath *)(((ptrList *)(paths.list[whichPose]))->list[i]);
-  }
-  int numPaths(int whichPose) {
-    return ((ptrList *)(paths.list[whichPose]))->n;
-  }
+  genericPath *getPath(int whichPose, int i) { return (*paths[whichPose])[i]; }
+  int numPaths(int whichPose) { return isize(*paths[whichPose]); }
 };
 
 #endif /* INCpathEvaluator_h */

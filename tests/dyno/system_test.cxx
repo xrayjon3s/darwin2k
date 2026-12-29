@@ -90,7 +90,7 @@ class ChainOfBodiesTest : public DynoTest {
 
   void ExpectConsistentSystems() {
     int num_dofs = 0;
-    for (int i = 0; i < ds->parentMechs.n; i++) {
+    for (int i = 0; i < isize(ds->parentMechs); i++) {
       mechanism *parent = ds->getParent(i);
       EXPECT_EQ(parent->parent, nullptr);
       num_dofs += parent->numDOFs;
@@ -99,7 +99,7 @@ class ChainOfBodiesTest : public DynoTest {
         num_dofs += parent->getChild(j)->numDOFs;
       }
     }
-    EXPECT_EQ(num_dofs, 6 * ds->mechs.n);
+    EXPECT_EQ(num_dofs, 6 * isize(ds->mechs));
   }
 
   ScopedAlgorithm algorithm_{false, false};
@@ -109,13 +109,13 @@ class ChainOfBodiesTest : public DynoTest {
 
 TEST_F(ChainOfBodiesTest, ConstraintsConnectSystems) {
   for (mechanism *m : bodies) EXPECT_EQ(System(m), System(bodies[0]));
-  EXPECT_EQ(ds->parentMechs.n, 1);
+  EXPECT_EQ(isize(ds->parentMechs), 1);
   ExpectConsistentSystems();
 }
 
 TEST_F(ChainOfBodiesTest, DeletedConstraintSplitsSystem) {
   ASSERT_TRUE(ds->deleteObject(joints[1]));
-  EXPECT_EQ(ds->parentMechs.n, 2);
+  EXPECT_EQ(isize(ds->parentMechs), 2);
   EXPECT_EQ(System(bodies[0]), System(bodies[1]));
   EXPECT_EQ(System(bodies[2]), System(bodies[3]));
   EXPECT_NE(System(bodies[0]), System(bodies[2]));
@@ -126,21 +126,21 @@ TEST_F(ChainOfBodiesTest, RemovedMechanismLeavesOthersConnected) {
   for (int removed : {3, 1}) {
     mechanism *m = bodies[removed];
     ASSERT_TRUE(ds->removeMechanism(m));
-    EXPECT_FALSE(ds->mechs.isPresent(m));
-    EXPECT_FALSE(ds->parentMechs.isPresent(m));
+    EXPECT_FALSE(contains(ds->mechs, m));
+    EXPECT_FALSE(contains(ds->parentMechs, m));
     delete m;
     ExpectConsistentSystems();
   }
-  EXPECT_EQ(ds->mechs.n, 2);
-  EXPECT_EQ(ds->parentMechs.n, 2);
+  EXPECT_EQ(isize(ds->mechs), 2);
+  EXPECT_EQ(isize(ds->parentMechs), 2);
 }
 
 TEST_F(ChainOfBodiesTest, SystemsParentCanBeRemoved) {
   mechanism *m = System(bodies[0]);
   ASSERT_TRUE(ds->removeMechanism(m));
-  EXPECT_FALSE(ds->mechs.isPresent(m));
+  EXPECT_FALSE(contains(ds->mechs, m));
   delete m;
-  EXPECT_EQ(ds->mechs.n, 3);
+  EXPECT_EQ(isize(ds->mechs), 3);
   ExpectConsistentSystems();
 }
 

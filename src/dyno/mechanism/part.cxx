@@ -60,9 +60,9 @@ part::part(void) {
 
   bpolyList = NULL;
   dpolyList = NULL;
-  mpolyList = new ptrList(2);
-  children = new ptrList(2);
-  connectors = new ptrList(2);
+  mpolyList = new std::vector<mpoly *>;
+  children = new std::vector<part *>;
+  connectors = new std::vector<connector *>;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -75,24 +75,24 @@ part::~part(void) {
   int i;
   connector *c;
 
-  for (i = 0; i < connectors->n; i++) {
+  for (i = 0; i < isize(*connectors); i++) {
     c = getConnector(i);
     delete c;
     i--;  // connector destructor removes the connector from the list
   }
 
-  for (i = 0; i < children->n; i++) {
+  for (i = 0; i < isize(*children); i++) {
     getChild(i)->parent = NULL;
   }
 
   if (mpolyList) {
-    for (i = 0; i < mpolyList->n; i++) {
+    for (i = 0; i < isize(*mpolyList); i++) {
       delete getMPoly(i);
     }
   }
 
   if (bpolyList) {
-    for (i = 0; i < bpolyList->n; i++) {
+    for (i = 0; i < isize(*bpolyList); i++) {
       delete getBPoly(i);
     }
 
@@ -100,16 +100,16 @@ part::~part(void) {
   }
 
   if (dpolyList) {
-    for (i = 0; i < dpolyList->n; i++) {
+    for (i = 0; i < isize(*dpolyList); i++) {
       delete getDPoly(i);
     }
 
     delete dpolyList;
   }
 
-  if (parent) parent->children->removePtr(this);
-  if (as) as->parts->removePtr(this);
-  if (l) l->parts->removePtr(this);
+  if (parent) removeValue(*parent->children, this);
+  if (as) removeValue(*as->parts, this);
+  if (l) removeValue(*l->parts, this);
 
   if (mpolyList) delete mpolyList;
   delete children;
@@ -132,21 +132,21 @@ quaternion part::convertToLinkCoords(quaternion &partQ) {
   return qlink;
 }
 
-void part::addMPolyList(ptrList *p) {
-  for (int i = 0; i < p->n; i++) {
-    addMPoly((mpoly *)(p->list[i]));
+void part::addMPolyList(std::vector<mpoly *> *p) {
+  for (int i = 0; i < isize(*p); i++) {
+    addMPoly((*p)[i]);
   }
 }
 
-void part::addDPolyList(ptrList *p) {
-  for (int i = 0; i < p->n; i++) {
-    addDPoly((mpoly *)(p->list[i]));
+void part::addDPolyList(std::vector<mpoly *> *p) {
+  for (int i = 0; i < isize(*p); i++) {
+    addDPoly((*p)[i]);
   }
 }
 
-void part::addBPolyList(ptrList *p) {
-  for (int i = 0; i < p->n; i++) {
-    addBPoly((mpoly *)(p->list[i]));
+void part::addBPolyList(std::vector<mpoly *> *p) {
+  for (int i = 0; i < isize(*p); i++) {
+    addBPoly((*p)[i]);
   }
 }
 

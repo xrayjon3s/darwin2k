@@ -36,14 +36,13 @@
 #define INCreq_h
 
 #ifdef D2K_INTERNAL
-#include <ptrList.h>
+#include <containers.h>
 #else
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #endif
 
 class cfgRecord;
 class metricSpecifierList;
-class ptrList;
 class mdfFPC;
 
 class requirement {
@@ -66,7 +65,7 @@ class requirement {
 class requirementGroup {
  public:
   int priority;
-  ptrList *requirements;
+  std::vector<requirement *> *requirements;
   int satisfied;
   int maxMetric;
 
@@ -78,14 +77,14 @@ class requirementGroup {
   void reset(void);
   void print(void);
 
-  requirement *getReq(int i) { return (requirement *)(requirements->list[i]); }
+  requirement *getReq(int i) { return (*requirements)[i]; }
 };
 
 class metricSelector {
  public:
   int currentIndex;
-  ptrList *groups;
-  ptrList *requirements;
+  std::vector<requirementGroup *> *groups;
+  std::vector<requirement *> *requirements;
   requirementGroup *currentGroup;
 
   metricSelector(metricSpecifierList *spec);
@@ -98,11 +97,9 @@ class metricSelector {
   int moveToNext(void);
   int satisfied(void) { return currentGroup->satisfied; }
 
-  requirement *getReq(int i) { return (requirement *)(requirements->list[i]); }
-  requirementGroup *getGroup(int i) {
-    return (requirementGroup *)(groups->list[i]);
-  }
-  int onFinalGroup(void) { return (currentIndex == groups->n - 1); }
+  requirement *getReq(int i) { return (*requirements)[i]; }
+  requirementGroup *getGroup(int i) { return (*groups)[i]; }
+  int onFinalGroup(void) { return (currentIndex == isize(*groups) - 1); }
 
   void readActiveMetrics(char active[]);  // active is MAX_METRICS long
 };

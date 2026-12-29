@@ -44,8 +44,8 @@
 
 int mdfWeightAssignment::weightsInitialized = 0;
 double *mdfWeightAssignment::weights = NULL;
-ptrList *mdfExpr::mdfEList = NULL;
-ptrList *mdfStat::mdfStatList = NULL;
+std::vector<mdfExpr *> *mdfExpr::mdfEList = NULL;
+std::vector<mdfStat *> *mdfStat::mdfStatList = NULL;
 int dfStatement::nmetrics = -1;
 const cfgRecord *dfStatement::cfg1 = NULL, *dfStatement::cfg2 = NULL;
 dfStatement *dfStatement::theCDF = NULL;
@@ -333,9 +333,9 @@ void mdfRandom::print(int level) {
   logPrintf("return random(");
 
   if (p) {
-    for (int i = 0; i < p->n; i++) {
+    for (int i = 0; i < isize(*p); i++) {
       logPrintf("%.3f", prob(i));
-      if (i < p->n - 1) logPrintf(", ");
+      if (i < isize(*p) - 1) logPrintf(", ");
     }
   } else {
     for (int i = 0; i < dfStatement::nmetrics; i++) {
@@ -346,18 +346,18 @@ void mdfRandom::print(int level) {
   logPrintf(");\n");
 }
 
-mdfRandom::mdfRandom(ptrList *P) {
+mdfRandom::mdfRandom(std::vector<double *> *P) {
   p = P;
 
   if (p) {
     // need to normalize probabilities
     double sum = 0.0;
 
-    for (int i = 0; i < p->n; i++) {
+    for (int i = 0; i < isize(*p); i++) {
       sum += prob(i);
     }
     if (sum) {
-      for (int i = 0; i < p->n; i++) {
+      for (int i = 0; i < isize(*p); i++) {
         prob(i) /= sum;
       }
     } else {
@@ -373,11 +373,11 @@ int mdfRandom::eval(void) {
   double r = drand48();
   double sum = 0.0;
 
-  for (int i = 0; i < p->n; i++) {
+  for (int i = 0; i < isize(*p); i++) {
     sum += prob(i);
     if (sum >= r) return i;
   }
-  return p->n - 1;
+  return isize(*p) - 1;
 }
 
 int mdfVariableRandom::eval(void) {
@@ -459,19 +459,19 @@ void mdfWeightAssignment::print(int level) {
 }
 
 mdfStat::mdfStat(int Op, int Which) {
-  if (!mdfStatList) mdfStatList = new ptrList;
+  if (!mdfStatList) mdfStatList = new std::vector<mdfStat *>;
 
   op = Op;
   index = Which;
-  mdfEList->addPtr(this);
-  if (op != AVG_M) mdfStatList->addPtr(this);
+  mdfEList->push_back(this);
+  if (op != AVG_M) mdfStatList->push_back(this);
   numCfgs = 0;
   opsSinceUpdate = -1;
 }
 
 mdfStat::~mdfStat(void) {
-  mdfEList->removePtr(this);
-  if (op != AVG_M) mdfStatList->removePtr(this);
+  removeValue(*mdfEList, this);
+  if (op != AVG_M) removeValue(*mdfStatList, this);
 }
 
 void mdfStat::updateMdfStats(void) {
@@ -479,10 +479,10 @@ void mdfStat::updateMdfStats(void) {
   const cfgRecord *cfg;
   mdfStat *stat;
 
-  logPrintf("Updating %d mdfStats: \n", mdfStatList->n);
+  logPrintf("Updating %d mdfStats: \n", isize(*mdfStatList));
   cfg = dfStatement::pdb->getCfgRec(0);
-  for (j = 0; j < mdfStatList->n; j++) {
-    stat = (mdfStat *)(mdfStatList->list[j]);
+  for (j = 0; j < isize(*mdfStatList); j++) {
+    stat = (*mdfStatList)[j];
     stat->opsSinceUpdate = -1;
     logPrintf("[%d]:%g  ", j, stat->val);
 
@@ -494,8 +494,8 @@ void mdfStat::updateMdfStats(void) {
   for (i = 1; i < dfStatement::pdb->numCfgs(); i++) {
     cfg = dfStatement::pdb->getCfgRec(i);
 
-    for (j = 0; j < mdfStatList->n; j++) {
-      stat = (mdfStat *)(mdfStatList->list[j]);
+    for (j = 0; j < isize(*mdfStatList); j++) {
+      stat = (*mdfStatList)[j];
 
       double mval = cfg->fitness[stat->index].raw;
 
@@ -505,8 +505,8 @@ void mdfStat::updateMdfStats(void) {
     }
   }
 
-  for (j = 0; j < mdfStatList->n; j++) {
-    stat = (mdfStat *)(mdfStatList->list[j]);
+  for (j = 0; j < isize(*mdfStatList); j++) {
+    stat = (*mdfStatList)[j];
     logPrintf("[%d]:%g  ", j, stat->val);
   }
   logPrintf("\n");

@@ -58,10 +58,10 @@
 
 #ifdef D2K_INTERNAL
 #include <matrix.h>
-#include <ptrList.h>
+#include <containers.h>
 #else
 #include <darwin2k/matrix.h>
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #endif
 
 #include <vector>

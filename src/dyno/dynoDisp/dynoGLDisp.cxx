@@ -100,14 +100,14 @@ dynoGLDisplay::dynoGLDisplay(int Xsize, int Ysize, const char *Name)
   manipulateScene = 1;
   draggingActive = NODRAG;
 
-  linkDisplays = new ptrList(20);
-  objDisplays = new ptrList(20);
+  linkDisplays = new std::vector<linkGLDisplay *>;
+  objDisplays = new std::vector<objDisplay *>;
 }
 
 dynoGLDisplay::~dynoGLDisplay(void) {
   if (verboseLevel >= SO_INFO) logPrintf("deleting dynoGLDisplay\n");
 
-  for (int i = 0; i < linkDisplays->n; i++) {
+  for (int i = 0; i < isize(*linkDisplays); i++) {
     delete getLinkDisplay(i);
   }
   delete linkDisplays;
@@ -389,10 +389,10 @@ void dynoGLDisplay::drawScene(void) {
 
   if (params.drawWorldAxes) drawAxes();
 
-  for (i = 0; i < linkDisplays->n; i++) {
+  for (i = 0; i < isize(*linkDisplays); i++) {
     getLinkDisplay(i)->updateAndDraw();
   }
-  for (i = 0; i < objDisplays->n; i++) {
+  for (i = 0; i < isize(*objDisplays); i++) {
     getObjDisplay(i)->updateAndDraw();
   }
   // glXWaitGL();
@@ -461,14 +461,14 @@ void dynoGLDisplay::addMechanism(mechanism *mech,
   for (i = 0; i < mech->numLinks(); i++) {
     link *l = mech->getLink(i);
     linkGLDisplay *ld = new linkGLDisplay(mech, l, this);
-    linkDisplays->addPtr(ld);
+    linkDisplays->push_back(ld);
     ld->verboseLevel = verboseLevel;
     ld->makeDisplay(ShowAxes, params.useLowDetail);
   }
 }
 
 void dynoGLDisplay::removeMech(mechanism *mech) {
-  for (int i = 0; i < linkDisplays->n; i++) {
+  for (int i = 0; i < isize(*linkDisplays); i++) {
     linkGLDisplay *ld = getLinkDisplay(i);
     if (ld->mech == mech) destroyDisplay(ld);
     i--;
@@ -575,16 +575,16 @@ int linkGLDisplay::makeDisplay(enum dynoGLDisplay::axesDisplayType showAxes,
   return 1;
 }
 
-void linkGLDisplay::makeMPolyDisplay(ptrList *mpolyList) {
+void linkGLDisplay::makeMPolyDisplay(std::vector<mpoly *> *mpolyList) {
   mpoly *mp;
   int i;
 
   if (verboseLevel >= SO_INFO) {
-    logPrintf("linkGLDisplay: mpolyList->n = %d\n", mpolyList->n);
+    logPrintf("linkGLDisplay: mpolyList->n = %d\n", isize(*mpolyList));
   }
 
-  for (i = 0; i < mpolyList->n; i++) {
-    mp = (mpoly *)(mpolyList->list[i]);
+  for (i = 0; i < isize(*mpolyList); i++) {
+    mp = (*mpolyList)[i];
     ::makeMPolyDisplay(mp, verboseLevel);
   }
 }
@@ -645,7 +645,7 @@ int dynoCollisionGLDisplay::makeDisplay(void) {
   listID = glGenLists(1);
   glNewList(listID, GL_COMPILE);
 
-  for (i = 0; i < dc->obstacles->n; i++) {
+  for (i = 0; i < isize(*dc->obstacles); i++) {
     cdObject *obj = dc->getObstacle(i);
     if (IS_OF_TYPE(obj, cdPolyhedronObstacle, 1)) {
       mpoly *p = ((cdPolyhedronObstacle *)obj)->p;

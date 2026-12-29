@@ -4,9 +4,9 @@
 /*MAKEDOC++ */
 
 #ifdef D2K_INTERNAL
-#include <ptrList.h>
+#include <containers.h>
 #else
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #endif
 
 class triple;
@@ -229,7 +229,7 @@ class paramParser : public paramEnv {
   parserSymbol *globalContext;
   parserContext *contextName;
   parserSymbol *contextHead;
-  ptrList *tableList;
+  std::vector<parserSymbol *> *tableList;
   parserSymbol *symList;
 
   int getToken(FILE *f, parserToken *t);

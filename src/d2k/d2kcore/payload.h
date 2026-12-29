@@ -81,7 +81,7 @@ class payload : public d2kComponent {
   dynoContactor *dc;
 
   /// a list of connectors for the payload
-  ptrList *connectors;
+  std::vector<connector *> *connectors;
 
   /// payload position relative to TCP
   triple xrel;
@@ -123,7 +123,7 @@ class payload : public d2kComponent {
    */
   virtual int readParams(paramParser *parser);
   virtual int simInit(d2kSimulator *sim);
-  virtual int init(ptrList *Cfgs);
+  virtual int init(std::vector<configuration *> *Cfgs);
   virtual int cleanup(void);
   virtual int minCfgs(void) const { return 0; }
 
@@ -136,7 +136,7 @@ class payload : public d2kComponent {
    * orientation.
    * </ul>
    */
-  virtual int setVariables(const ptrList *taskParams);
+  virtual int setVariables(const std::vector<taskParamRecord *> *taskParams);
 
   /** indicates whether the class should read payload geometry
    * from a file.  This returns 1 for the payload base class;
@@ -169,12 +169,10 @@ class payload : public d2kComponent {
   int alignConnectorToPose(triple &xtool, quaternion &qtool, int cnId);
 
   /// returns the number of connectors
-  inline int numConnectors(void) { return connectors->n; }
+  inline int numConnectors(void) { return isize(*connectors); }
 
   /// returns the i'th connector
-  inline connector *getConnector(int n) {
-    return (connector *)(connectors->list[n]);
-  }
+  inline connector *getConnector(int n) { return (*connectors)[n]; }
 
   /// returns the connector with the specified id (if any match)
   connector *getConnectorById(int id);

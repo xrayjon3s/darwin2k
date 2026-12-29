@@ -43,7 +43,7 @@ DEFINE_CLASS_ID(objDisplay);
 dynoDisplay::dynoDisplay(int Xsize, int Ysize) {
   xsize = Xsize;
   ysize = Ysize;
-  objDisplays = new ptrList(10);
+  objDisplays = new std::vector<objDisplay *>;
   objDisplaysDirty = 0;
   verboseLevel = SO_WARNINGS;
   displayPaths = displayPoints = 0;
@@ -56,7 +56,7 @@ dynoDisplay::dynoDisplay(int Xsize, int Ysize) {
 }
 
 dynoDisplay::~dynoDisplay(void) {
-  for (int i = objDisplays->n - 1; i >= 0; i--) {
+  for (int i = isize(*objDisplays) - 1; i >= 0; i--) {
     objDisplay *od = getObjDisplay(i);
     removeObjDisplay(od);
     delete od;
@@ -70,12 +70,12 @@ void dynoDisplay::parseDisplayVariables(paramParser *p) {
 }
 
 void dynoDisplay::addObjDisplay(objDisplay *obj) {
-  objDisplays->addPtr(obj);
+  objDisplays->push_back(obj);
   objDisplaysDirty = 1;
 }
 
 void dynoDisplay::removeObjDisplay(objDisplay *obj) {
-  objDisplays->removePtr(obj);
+  removeValue(*objDisplays, obj);
 }
 
 int dynoDisplay::updateObjDisplay(synObject *o) {
@@ -97,7 +97,7 @@ int dynoDisplay::updateObjDisplay(synObject *o) {
 
 void dynoDisplay::checkObjDisplays(void) {
   if (objDisplaysDirty) {
-    for (int i = 0; i < objDisplays->n; i++) {
+    for (int i = 0; i < isize(*objDisplays); i++) {
       if (getObjDisplay(i)->dirty) getObjDisplay(i)->makeDisplay();
     }
     objDisplaysDirty = 0;

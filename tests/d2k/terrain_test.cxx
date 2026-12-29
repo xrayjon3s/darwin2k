@@ -58,15 +58,15 @@ TEST_F(TerrainTest, RockHasGivenSize) {
 }
 
 TEST_F(TerrainTest, SeededRocksAreReproducible) {
-  ptrList *a = generator.createRocksFromDistribution(
+  std::vector<mpoly *> *a = generator.createRocksFromDistribution(
       terrainGenerator::COVERAGE_10, 0.3, 1.5, 7);
-  ptrList *b = generator.createRocksFromDistribution(
+  std::vector<mpoly *> *b = generator.createRocksFromDistribution(
       terrainGenerator::COVERAGE_10, 0.3, 1.5, 7);
   ASSERT_NE(a, nullptr);
-  ASSERT_GT(a->n, 0);
-  ASSERT_EQ(a->n, b->n);
-  for (int i = 0; i < a->n; i++) {
-    mpoly *pa = (mpoly *)(*a)(i), *pb = (mpoly *)(*b)(i);
+  ASSERT_GT(isize(*a), 0);
+  ASSERT_EQ(isize(*a), isize(*b));
+  for (int i = 0; i < isize(*a); i++) {
+    mpoly *pa = (*a)[i], *pb = (*b)[i];
     ASSERT_EQ(pa->npts, pb->npts);
     ExpectNear(pa->pts[0], pb->pts[0], 0);
     delete pa;
