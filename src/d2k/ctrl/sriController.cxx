@@ -390,9 +390,9 @@ int sriController::computeAccelerationCommand(double currentTime) {
     dx = (*dirP) * dx;
   }
 
-  velCmd = computeSRIJointDiffs(cfg->J, dx, lastOmega, mu, lambda0, singular,
-                                hasNullspace, &nullSpace, NULL, NULL,
-                                minSingularValue);
+  velCmd = computeSRIJointDiffs(
+      cfg->J, dx, lastOmega, mu, lambda0, singular, hasNullspace,
+      doGradientDescent ? &nullSpace : NULL, NULL, NULL, minSingularValue);
   if (verboseLevel >= SO_DEBUG) {
     PRINT_VECTOR(cfg->vel);
     PRINT_VECTOR(velCmd);

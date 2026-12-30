@@ -204,12 +204,9 @@ TEST_P(SriTest, FindsShortestSolutionIfUnderconstrained) {
   const vector dq = Solve(j, MakeVector({1, 2}));
   EXPECT_EQ(singular, 0);
   ExpectNear(dq, MakeVector({0.5, 1, 0.5}), 1e-9);
-  // Only the SVD finds the nullspace.
-  EXPECT_EQ(has_nullspace, GetParam());
-  if (has_nullspace) {
-    ASSERT_EQ(nullspace.ncols(), 1);
-    ExpectNear(j * nullspace, MakeMatrix(2, 1, {0, 0}), 1e-9);
-  }
+  EXPECT_EQ(has_nullspace, 1);
+  ASSERT_EQ(nullspace.ncols(), 1);
+  ExpectNear(j * nullspace, MakeMatrix(2, 1, {0, 0}), 1e-9);
 }
 
 TEST_P(SriTest, SolvesSquareSystem) {
@@ -334,6 +331,33 @@ TEST_P(SriControllerTest, RedundantArmFollowsCommand) {
   Command(DataFile("manip.l"), v);
   ASSERT_GT(cfg->J->ncols(), cfg->J->nrows());
   ExpectNear(*cfg->J * ctrl.velCmd, v, 1e-9);
+}
+
+// The redundant joint moves the arm away from its joint limits, and does not
+// change the motion of the end point.
+TEST_P(SriControllerTest, RedundantArmAvoidsJointLimits) {
+  const vector v = MakeVector({0.01, -0.02, 0.015, 0.01, 0.005, -0.01});
+  Command(DataFile("manip.l"), v);
+  for (int i = 0; i < cfg->numJoints(); i++) {
+    joint *jt = cfg->getJoint(i);
+    // They are close to their upper limits.
+    if (!jt->limits) jt->limits = new char[1];
+    jt->limits[0] = 1;
+    jt->min(0) = jt->pos(0) - 1.8;
+    jt->max(0) = jt->pos(0) + 0.2 * (i % 2 + 1);
+  }
+  vector velocities[2];
+  for (int descend : {0, 1}) {
+    ctrl.doGradientDescent = descend;
+    ASSERT_TRUE(ctrl.computeAccelerationCommand(0));
+    velocities[descend] = ctrl.velCmd;
+    ExpectNear(*cfg->J * ctrl.velCmd, v, 1e-9);
+  }
+  const vector change = velocities[1] - velocities[0];
+  EXPECT_GT(abs(change), 1e-6);
+  vector gradient(cfg->J->ncols());
+  cfg->computeLimitGradient(gradient);
+  EXPECT_LT(change * gradient, 0);
 }
 
 // The arm can't follow the command, but should get as close as possible.

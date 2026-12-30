@@ -365,7 +365,7 @@ int ffController::computeAccelerationCommand(double currentTime) {
   }
 
   vc = computeSRIJointDiffs(&Jc, dx, lastOmega, mu, lambda0, singular,
-                            hasNullspace, &nullSpace,
+                            hasNullspace, doGradientDescent ? &nullSpace : NULL,
                             mech->getLock() ? mech->getLock() + baseSize : NULL,
                             unused, minSingularValue);
 

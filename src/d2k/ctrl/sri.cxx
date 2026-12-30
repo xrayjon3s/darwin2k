@@ -118,7 +118,8 @@ vector computeSRIJointDiffs(matrix *J, vector &dx, double &lastOmega, double mu,
       singular = 1;
     }
   } else {
-    hasNullspace = 0;
+    hasNullspace =
+        nullSpace && findNullspace(*J, *nullSpace, unusedOutput, locked);
     singular = 0;
   }
 
