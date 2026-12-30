@@ -11,14 +11,6 @@ Priority:
   - merge setDynamicValues code
   - test multi-mechanism stuff
   - move C, Cdot into setDynamicValues, or otherwise compute.
-- donlp2 (removed from the repository and its history because its license
-  restricts free use to research; interface code was removed in Jan 2002, see
-  src/d2k/cfg/donlpInterface.cxx in the history):
-  - preferred: have CMake download it at configure/build time
-    (FetchContent or ExternalProject), as an optional dependency
-  - if that's not possible: have the user install it and tell CMake where it is
-    (e.g. -DDONLP2_ROOT=/path/to/donlp2)
-  - if needed: replace or rewrite it
 - update the parameter files in p/ (old section names and obstacle format)
 - switch the Perl scripts to Python: scripts/ (*.pl, and scripts without an
   extension such as changeParam, copyBinaries, evalkill, and makewheel),

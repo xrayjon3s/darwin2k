@@ -75,7 +75,6 @@ extern int dynamicVerboseLevel;     // dynamic equations
 extern int cfgVerboseLevel;         // general configuration stuff
 extern int moduleVerboseLevel;      // modules
 extern int constraintVerboseLevel;  // constraints
-extern int dsolveVerboseLevel;      // constraint solving using DONLP2
 extern int componentVerboseLevel;   // components (motors, gearheads, etc)
 extern int metricVerboseLevel;      // for metrics
 
@@ -139,13 +138,5 @@ extern int constraintUseCorrections;
 extern int constraintApplyImpulses;
 extern int constraintComputeForces;
 extern int constraintUseIter;
-extern int constraintUseDonlp2;
-
-extern int dsolveVerboseLevel;
-extern int dsolveUseCorrections;
-extern int dsolveApplyImpulses;
-extern int dsolveComputeForces;
-extern int dsolveBreakpoint;
-extern int dsolveDebugCount;
 
 #endif /* INCglobals_h */

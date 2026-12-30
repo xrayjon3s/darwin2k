@@ -14,8 +14,6 @@ int cfgVerboseLevel = SO_WARNINGS;     - verbose level for configuration
                                          methods
 int moduleVerboseLevel = SO_WARNINGS;  - verbose level for module methods
 int constraintVerboseLevel = SO_WARNINGS; - verbose level for constraints
-int dsolveVerboseLevel = SO_WARNINGS;     - verbose level for DONLP2-based
-                                            constraints
 int nullspaceVerboseLevel = SO_WARNINGS;  - verbose level for nullspace
 					    calculations
 int ludVerboseLevel = SO_WARNINGS;        - verbose level for LU-decomposition
@@ -45,15 +43,6 @@ int constraintComputeForces = 1;
 int constraintBreakpoint = -1;
 int constraintDebugCount = 0;
 int constraintUseIter = 0;
-int constraintUseDonlp2 = 0;
-
-2.2 DONLP2-based constraint method
-----------------------------------
-int dsolveUseCorrections = 1;
-int dsolveApplyImpulses = 1;
-int dsolveComputeForces = 1;
-int dsolveBreakpoint = -1;
-int dsolveDebugCount = 0;
 
 
 3. General simulation variables
