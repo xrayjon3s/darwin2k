@@ -1,6 +1,7 @@
 #include "d2k_fixture.h"
 
 #include <dynoAux.h>
+#include <globals.h>
 #include <jointController.h>
 #include <path.h>
 #include <pidController.h>
@@ -8,6 +9,8 @@
 #include <svd.h>
 
 #include <sri.h>
+
+#include <memory>
 
 namespace {
 
@@ -126,17 +129,161 @@ TEST_F(ControlTest, PathIgnoresDirections) {
   ExpectNear(p.makeRotationProjection(triple(1, 2, 3)), triple(0, 2, 3));
 }
 
-TEST(SriTest, SolvesForJointVelocities) {
-  matrix j = MakeMatrix(2, 3, {1, 0, 1, 0, 2, 0});
-  vector dx = MakeVector({1, 2});
-  double omega = 1;
-  int singular = 0, has_nullspace = 0;
-  matrix nullspace(3, 3);
-  const vector dq = computeSRIJointDiffs(&j, dx, omega, 0, 0, singular,
-                                         has_nullspace, &nullspace);
-  ExpectNear(j * dq, dx, 1e-6);
-  // the shortest solution
-  ExpectNear(dq, MakeVector({0.5, 1, 0.5}), 1e-6);
+// Tests both ways to compute the singularity robust inverse: with doSVD(), if
+// the parameter is 1, or with the inverse of J*J'.
+class SriTest : public ::testing::TestWithParam<int> {
+ protected:
+  void SetUp() override { useSVDforSRI = GetParam(); }
+  void TearDown() override { useSVDforSRI = 0; }
+
+  vector Solve(matrix j, vector dx) {
+    nullspace.resize(j.ncols(), j.ncols());
+    return computeSRIJointDiffs(&j, dx, omega, 0.1, 0.0003, singular,
+                                has_nullspace, &nullspace);
+  }
+  double omega = -1;
+  int singular = -1, has_nullspace = -1;
+  matrix nullspace;
+};
+
+INSTANTIATE_TEST_SUITE_P(, SriTest, ::testing::Values(0, 1),
+                         [](const auto &info) {
+                           return std::string(info.param ? "Svd" : "Inverse");
+                         });
+
+TEST_P(SriTest, FindsShortestSolutionIfUnderconstrained) {
+  const matrix j = MakeMatrix(2, 3, {1, 0, 1, 0, 2, 0});
+  const vector dq = Solve(j, MakeVector({1, 2}));
+  EXPECT_EQ(singular, 0);
+  ExpectNear(dq, MakeVector({0.5, 1, 0.5}), 1e-9);
+  // Only the SVD finds the nullspace.
+  EXPECT_EQ(has_nullspace, GetParam());
+  if (has_nullspace) {
+    ASSERT_EQ(nullspace.ncols(), 1);
+    ExpectNear(j * nullspace, MakeMatrix(2, 1, {0, 0}), 1e-9);
+  }
+}
+
+TEST_P(SriTest, SolvesSquareSystem) {
+  const matrix j = MakeMatrix(2, 2, {1, 2, 3, 4});
+  const vector dx = MakeVector({5, 6});
+  ExpectNear(j * Solve(j, dx), dx, 1e-9);
+  EXPECT_EQ(singular, 0);
+  EXPECT_EQ(has_nullspace, 0);
+}
+
+TEST_P(SriTest, FindsLeastSquaresSolutionIfOverconstrained) {
+  const matrix j = MakeMatrix(3, 2, {1, 0, 0, 1, 1, 1});
+  // J*J' is always singular then, so that the solution is damped a little.
+  const double tolerance = GetParam() ? 1e-9 : 1e-3;
+  for (int step = 0; step < 3; step++) {
+    // compatible velocities
+    ExpectNear(Solve(j, MakeVector({1, 2, 3})), MakeVector({1, 2}), tolerance);
+    EXPECT_EQ(singular, !GetParam());
+    // incompatible velocities
+    ExpectNear(Solve(j, MakeVector({1, 2, 0})), MakeVector({0, 1}), tolerance);
+  }
+}
+
+TEST_P(SriTest, SolutionIsBoundedAtSingularity) {
+  const matrix j = MakeMatrix(2, 3, {1, 1, 0, 2, 2, 0});
+  // compatible velocities
+  ExpectNear(Solve(j, MakeVector({1, 2})), MakeVector({0.5, 0.5, 0}), 1e-3);
+  // The first joints can't move the end point like this.
+  ExpectNear(Solve(j, MakeVector({2, -1})), MakeVector({0, 0, 0}), 1e-9);
+}
+
+// The end point approaches the limit of the workspace of an arm with two links
+// of length 1, while it should move outward.
+TEST_P(SriTest, DampsWhenManipulabilityDropsSuddenly) {
+  auto jacobian = [](double elbow) {
+    return MakeMatrix(2, 2,
+                      {-sin(elbow), -sin(elbow), 1 + cos(elbow), cos(elbow)});
+  };
+  const vector dx = MakeVector({1, 0});
+  Solve(jacobian(1), dx);
+  EXPECT_EQ(singular, 0);
+  const double elbow = 1e-3;
+  const vector dq = Solve(jacobian(elbow), dx);
+  EXPECT_EQ(singular, 1);
+  // Without damping, it would be more than 1 / elbow.
+  EXPECT_LT(abs(dq), 0.1 / elbow);
+}
+
+// A path with a constant velocity.
+class ConstantVelocityPath : public genericPath {
+ public:
+  explicit ConstantVelocityPath(const vector &v) : v(v) {}
+  synObject *copy() const override { return new ConstantVelocityPath(*this); }
+  void getStartPoint(triple &t, quaternion &q) override {}
+  vector computeVel(double dt, quaternion *output_frame) override { return v; }
+  triple computeCrossTrackError(triple &pos) override { return 0; }
+  triple computeOrientationError(quaternion &q) override { return 0; }
+
+  vector v;
+};
+
+class SriControllerTest : public D2kTest,
+                          public ::testing::WithParamInterface<int> {
+ protected:
+  void SetUp() override { useSVDforSRI = GetParam(); }
+  void TearDown() override { useSVDforSRI = 0; }
+
+  // Reads an arm, and computes the joint velocities for its end point.
+  void Command(const std::string &file, const vector &v) {
+    cfg = ReadConfiguration(file);
+    ASSERT_NE(cfg, nullptr);
+    ASSERT_TRUE(cfg->init(&ds));
+    ASSERT_EQ(cfg->numEndPoints(), 1);
+    ds.setMode(dynamicSystem::KINEMATIC);
+    path.reset(new ConstantVelocityPath(v));
+    cfg->getEndPoint(0)->userData = path.get();
+    std::vector<configuration *> cfgs = {cfg};
+    ASSERT_TRUE(ctrl.init(&cfgs));
+    ASSERT_TRUE(ctrl.computeAccelerationCommand(0));
+  }
+
+  dynamicSystem ds;
+  configuration *cfg = NULL;
+  std::unique_ptr<ConstantVelocityPath> path;
+  sriController ctrl;
+};
+
+INSTANTIATE_TEST_SUITE_P(, SriControllerTest, ::testing::Values(0, 1),
+                         [](const auto &info) {
+                           return std::string(info.param ? "Svd" : "Inverse");
+                         });
+
+TEST_P(SriControllerTest, RedundantArmFollowsCommand) {
+  const vector v = MakeVector({0.01, -0.02, 0.015, 0.01, 0.005, -0.01});
+  Command(DataFile("manip.l"), v);
+  ASSERT_GT(cfg->J->ncols(), cfg->J->nrows());
+  ExpectNear(*cfg->J * ctrl.velCmd, v, 1e-9);
+}
+
+// The arm can't follow the command, but should get as close as possible.
+TEST_P(SriControllerTest, ArmWithFewJointsMinimizesError) {
+  const vector v = MakeVector({0.01, -0.02, 0.015, 0.01, 0.005, -0.01});
+  Command(D2K_SHORT_ARM, v);
+  ASSERT_LT(cfg->J->ncols(), cfg->J->nrows());
+  const vector error = *cfg->J * ctrl.velCmd - v;
+  EXPECT_GT(abs(error), 1e-3);
+  // No joint can reduce it. The default mode always damps the solution a bit.
+  const vector gradient = transpose(*cfg->J) * error;
+  EXPECT_LT(abs(gradient), GetParam() ? 1e-9 : 1e-4);
+}
+
+TEST_P(SriControllerTest, ArmWithFewJointsFollowsPossibleCommand) {
+  Command(D2K_SHORT_ARM, MakeVector({0, 0, 0, 0, 0, 0}));
+  vector joint_velocities(cfg->J->ncols());
+  for (int i = 0; i < joint_velocities.size(); i++) {
+    joint_velocities(i) = 0.01 * (i + 1);
+  }
+  path->v = *cfg->J * joint_velocities;
+  ASSERT_TRUE(ctrl.computeAccelerationCommand(0));
+  // The joint velocities may differ, since two joints of the arm have the same
+  // axis in this pose.
+  ExpectNear(*cfg->J * ctrl.velCmd, path->v, GetParam() ? 1e-9 : 1e-4);
 }
 
 }  // namespace

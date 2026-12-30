@@ -8,4 +8,5 @@ d2k_add_unit_test(d2k_test
     terrain_test.cxx
   DEPENDS synNoDisp d2k_all)
 target_compile_definitions(d2k_test PRIVATE
-  D2K_TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/src/d2k/test/demo")
+  D2K_TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/src/d2k/test/demo"
+  D2K_SHORT_ARM="${CMAKE_CURRENT_SOURCE_DIR}/data/short_arm.l")
