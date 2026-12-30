@@ -253,13 +253,15 @@ int readMetrics(pmObject *obj, const char *pmFilename) {
     case populationDB::weightedSum:
       logPrintf("Using weighted sum.\n");
       // the following call is necessary for FDF stuff
-      dfStatement::setContext(obj->pdb.get(), obj->params.numMetrics, NULL, NULL);
+      dfStatement::setContext(obj->pdb.get(), obj->params.numMetrics, NULL,
+                              NULL);
       break;
     case populationDB::mdf:
       funcName = NULL;
       parser.getString("mdfFilename", funcName);
       if (funcName) {
-        dfStatement::setContext(obj->pdb.get(), obj->params.numMetrics, NULL, NULL);
+        dfStatement::setContext(obj->pdb.get(), obj->params.numMetrics, NULL,
+                                NULL);
         if (!parseMdfFile(funcName)) {
           logError("readMetrics");
           logPrintf("  error parsing mdf file.\n");
@@ -276,7 +278,8 @@ int readMetrics(pmObject *obj, const char *pmFilename) {
       funcName = NULL;
       parser.getString("cdfFilename", funcName);
       if (funcName) {
-        dfStatement::setContext(obj->pdb.get(), obj->params.numMetrics, NULL, NULL);
+        dfStatement::setContext(obj->pdb.get(), obj->params.numMetrics, NULL,
+                                NULL);
         if (!parseCdfFile(funcName)) {
           logError("readMetrics");
           logPrintf("  error parsing cdf file.\n");

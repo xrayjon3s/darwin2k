@@ -119,6 +119,24 @@ TEST_F(PopulationTest, DecimationKeepsOptimalSet) {
   EXPECT_TRUE(found);
 }
 
+// The sums decide how likely each configuration is to be replaced.
+TEST_F(PopulationTest, OptimalSumsFollowOptimalSet) {
+  const auto check = [&] {
+    double sum = 0;
+    for (const cfgRecord *rec : db->optimalCfgs) sum += 1 / rec->fitness[0].adj;
+    EXPECT_NEAR(db->optSumInv[0], sum, 1e-9);
+  };
+  for (int i = 0; i < 30; i++) Add(0.01 + 0.03 * i, 1 - 0.02 * (i % 10));
+  check();
+  db->decimate(20);
+  check();
+  ASSERT_FALSE(db->optimalCfgs.empty());
+  db->removeCfg(db->optimalCfgs[0]);
+  check();
+  db->clearOptimalSet();
+  check();
+}
+
 TEST_F(PopulationTest, RequirementsAreAdvancedByPriority) {
   metricSpecifierList specs = {};
   specs.numMetrics = 2;

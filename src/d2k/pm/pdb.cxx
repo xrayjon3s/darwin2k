@@ -30,6 +30,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #define D2K_INTERNAL
+#include <algorithm>
 #include <cmath>
 #include <globals.h>
 
@@ -248,6 +249,12 @@ std::unique_ptr<cfgRecord> populationDB::removeCfg(cfgRecord *cr) {
   }
 
   removeFromHash(cr);
+
+  if (cr->inOptimalSet) {
+    cr->inOptimalSet = 0;
+    removeValue(optimalCfgs, cr);
+    for (i = 0; i < nmetrics; i++) optSumInv[i] -= 1.0 / cr->fitness[i].adj;
+  }
 
   if (weightByInstance)
     totalCfgs -= cr->instances;
@@ -524,6 +531,7 @@ void populationDB::clearOptimalSet(void) {
   }
 
   optimalCfgs.clear();
+  std::fill(optSumInv.begin(), optSumInv.end(), 0.0);
 }
 
 int populationDB::updateOptimalSet(cfgRecord *cr) {
