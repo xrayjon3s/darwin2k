@@ -1,6 +1,7 @@
 #include "dyno_fixture.h"
 
 #include <intersect.h>
+#include <patch.h>
 
 namespace {
 
@@ -229,6 +230,51 @@ TEST_P(ContactTest, DepthInDip) {
     }
   }
   EXPECT_GT(numContacts, 100);
+}
+
+// Patches made of the corners of a 1 x 2 rectangle, on triangles of the terrain
+// that face in different directions.
+class PatchTest : public ::testing::Test {
+ protected:
+  contactPatch MakePatch(const triple &origin, const triple &normal) {
+    const triple a = normalize(normal ^ triple(0.3, 1, 0.2)), b = normal ^ a;
+    terrain_.push_back(std::make_unique<iTri>(triple(0), a, b));
+    std::vector<intersection *> points;
+    for (const triple &p :
+         {triple(0, 0, 0), triple(1, 0, 0), triple(1, 2, 0), triple(0, 2, 0)}) {
+      points_.push_back(std::make_unique<intersection>(
+          origin + p, nullptr, nullptr, 0, &link_, terrain_.back().get()));
+      points.push_back(points_.back().get());
+    }
+    contactPatch patch(0, &points, 0);
+    patch.computeCentroid();
+    return patch;
+  }
+
+  iTri link_{triple(0, 0, 0), triple(1, 0, 0), triple(0, 1, 0)};
+  std::vector<std::unique_ptr<iTri>> terrain_;
+  std::vector<std::unique_ptr<intersection>> points_;
+};
+
+TEST_F(PatchTest, CentroidIsAverageOfOutline) {
+  const contactPatch patch = MakePatch(triple(5, 6, 7), triple(0, 0, 1));
+  ExpectNear(patch.pt, triple(5.5, 7, 7), 1e-12);
+  ExpectNear(patch.n, triple(0, 0, 1), 1e-12);
+  EXPECT_NEAR(patch.area, 6, 1e-12);
+}
+
+TEST_F(PatchTest, MergedPatchesHaveEqualWeights) {
+  const triple normals[] = {normalize(triple(1, 0, 3)),
+                            normalize(triple(0, 1, 3)),
+                            normalize(triple(-1, -1, 3))};
+  contactPatch merged = MakePatch(triple(0, 0, 0), normals[0]);
+  contactPatch second = MakePatch(triple(3, 0, 0), normals[1]);
+  contactPatch third = MakePatch(triple(0, 6, 0), normals[2]);
+  merged.centroidMerge(&second);
+  merged.centroidMerge(&third);
+  ExpectNear(merged.pt, triple(1.5, 3, 0), 1e-12);
+  ExpectNear(normalize(merged.n),
+             normalize(normals[0] + normals[1] + normals[2]), 1e-12);
 }
 
 INSTANTIATE_TEST_SUITE_P(Algorithms, ContactTest, ::testing::Bool(),

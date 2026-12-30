@@ -1,16 +1,7 @@
 Priority:
 - fix payload stuff
 - more dynamic lib docs
-- Complete featherstone stuff:
-  - rigidClosure testing:
-    - 2-link mech, constraint links together
-    - 2 1-link mechs
-  - handle constant terms in accel equations
-  - handle locked joints
-  - write constraint jacobian functions
-  - merge setDynamicValues code
-  - test multi-mechanism stuff
-  - move C, Cdot into setDynamicValues, or otherwise compute.
+- a rigidClosure between two links of the same mechanism never returns
 - update the parameter files in p/ (old section names and obstacle format)
 - switch the Perl scripts to Python: scripts/ (*.pl, and scripts without an
   extension such as changeParam, copyBinaries, evalkill, and makewheel),
