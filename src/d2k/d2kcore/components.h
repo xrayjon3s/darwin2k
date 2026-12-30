@@ -305,13 +305,14 @@ class componentLimits {
 /** Creates an mpoly with the appropriate size and mass for the supplied
  * motor.  The mpoly is a cylindrical approximation with one end at
  * the origin, and with the axis aligned with the Z axis. */
-mpoly *createMotorPoly(rotaryActuator *act, int nfacets = 8,
-                       float *color = NULL);
+std::unique_ptr<mpoly> createMotorPoly(rotaryActuator *act, int nfacets = 8,
+                                       float *color = NULL);
 
 /** Creates an mpoly with the appropriate size and mass for the supplied
  * gearhead.  The mpoly is a cylindrical approximation with one end at
  * the origin, and with the axis aligned with the Z axis. */
-mpoly *createGearheadPoly(gearBox *gbx, int nfacets = 8, float *color = NULL);
+std::unique_ptr<mpoly> createGearheadPoly(gearBox *gbx, int nfacets = 8,
+                                          float *color = NULL);
 
 /** Creates two mpolys, one for a motor and one for a gearhead, and returns
  * pointers to them in the vector.  Each of the mpolys have the correct size
@@ -320,9 +321,8 @@ mpoly *createGearheadPoly(gearBox *gbx, int nfacets = 8, float *color = NULL);
  * along Z so that the gearhead is attached to the end of the motor.  The
  * caller should free the vector after adding the mpolys to a part or link.
  */
-std::vector<mpoly *> *createMotorAndGearheadPolys(rotaryActuator *act,
-                                                  gearBox *gbx, int nfacets = 8,
-                                                  float *color = NULL);
+std::vector<std::unique_ptr<mpoly>> createMotorAndGearheadPolys(
+    rotaryActuator *act, gearBox *gbx, int nfacets = 8, float *color = NULL);
 
 extern int useKinematicFriction;
 

@@ -155,9 +155,8 @@ class linkForceRecord;
  * connected by a fixed joint can be).
  * The frames on the two connectors are initially aligned when the
  * mechanism is created.
- * NOTE: when creating connections, you should *always* use the new
- * operator and you don't need to keep track of or delete the
- * connection, as it will be recorded and deleted by one of its connectors.
+ * Use create() to make connections.  The two connectors share the ownership
+ * of the connection, which is deleted with the first of them.
  */
 
 class connection {
@@ -168,6 +167,14 @@ class connection {
 
  protected:
   int processed;
+
+  connection(connector *c0, connector *c1, int id, synObject *owner);
+
+  /// returns 1 if both connectors exist and are free
+  static int canConnect(connector *c0, connector *c1);
+
+  /// gives the connection to its connectors
+  static void setConnection(std::shared_ptr<connection> c);
 
   inline void swapConnectors(void);
 
@@ -187,13 +194,10 @@ class connection {
   /// moment exerted on part1 (c1) by part0 (c0); computed automatically
   triple nc;
 
-  /** constructor; returns 1 in error if there was a problem.
-   * note that since the connectors keep track of the newly-created
-   * connection, it is not necessary to independently create a
-   * variable to keep track of the connection.
-   */
-  connection(connector *c1, connector *c2, int id, int &error,
-             synObject *owner = NULL);
+  /** connects two connectors, which own the new connection.  If one of them
+   * is already in use, sets error to 1 and returns NULL. */
+  static connection *create(connector *c0, connector *c1, int id, int &error,
+                            synObject *owner = NULL);
 
   /// destructor
   virtual ~connection(void) {}
@@ -221,9 +225,8 @@ class connector {
   friend class connection;
   friend class assembly;
   friend class mechanism;
-  connection *c;
-
-  int setConnection(connection *C);
+  // shared with the other connector
+  std::shared_ptr<connection> c;
 
  public:
   /// an identifier for the connector
@@ -235,15 +238,8 @@ class connector {
   /// the position and orientation of the connector relative to the part
   tmatrix frame;
 
-  /// constructor
-  inline connector(void) {
-    id = 0;
-    c = NULL;
-    p = NULL;
-  }
-
-  /// constructor.  adds the connector to p's list of connectors
-  connector(part *P, int ID = 0);
+  /// constructor.  Use part::addConnector() to add a connector to a part.
+  connector(part *P, int ID);
   ~connector(void);
 
   /// translates the frame by the specified vector
@@ -271,7 +267,7 @@ class connector {
   inline int wasProcessed(void) { return c->processed; }
 
   /// returns the connection; may be null
-  inline connection *getConnection(void) { return c; }
+  inline connection *getConnection(void) { return c.get(); }
 
   /// returns the connector on the other side of the connection, if any
   inline connector *getOtherConnector(void) {
@@ -490,7 +486,7 @@ class part {
   connector *parentConnector;
 
   /// a list of the part's connectors
-  std::vector<connector *> connectors;
+  std::vector<std::unique_ptr<connector>> connectors;
 
   /// list of polyhedra used for computing inertial properties
   std::unique_ptr<std::vector<std::unique_ptr<mpoly>>> mpolyList;
@@ -544,13 +540,13 @@ class part {
   //@{
 
   /// adds an mpoly
-  inline void addMPoly(mpoly *mp) {
-    mpolyList->emplace_back(mp);
+  inline void addMPoly(std::unique_ptr<mpoly> mp) {
     mp->p = this;
+    mpolyList->push_back(std::move(mp));
   }
 
-  /// adds a ptrlist of mpolys
-  void addMPolyList(std::vector<mpoly *> *p);
+  /// adds a list of mpolys
+  void addMPolyList(std::vector<std::unique_ptr<mpoly>> polys);
 
   //@}
 
@@ -560,11 +556,11 @@ class part {
   //@{
 
   /// adds a single display mpoly
-  inline void addDPoly(mpoly *mp) {
+  inline void addDPoly(std::unique_ptr<mpoly> mp) {
     if (!dpolyList)
       dpolyList = std::make_unique<std::vector<std::unique_ptr<mpoly>>>();
-    dpolyList->emplace_back(mp);
     mp->p = this;
+    dpolyList->push_back(std::move(mp));
   }
 
   /// explicitly allocates bpolyList
@@ -573,8 +569,8 @@ class part {
       dpolyList = std::make_unique<std::vector<std::unique_ptr<mpoly>>>();
   }
 
-  /// adds display mpolys from a ptrlist
-  void addDPolyList(std::vector<mpoly *> *p);
+  /// adds display mpolys from a list
+  void addDPolyList(std::vector<std::unique_ptr<mpoly>> polys);
 
   //@}
 
@@ -590,15 +586,15 @@ class part {
   }
 
   /// adds a single bounding poly
-  inline void addBPoly(mpoly *mp) {
+  inline void addBPoly(std::unique_ptr<mpoly> mp) {
     if (!bpolyList)
       bpolyList = std::make_unique<std::vector<std::unique_ptr<mpoly>>>();
-    bpolyList->emplace_back(mp);
     mp->p = this;
+    bpolyList->push_back(std::move(mp));
   }
 
-  /// adds bounding mpolys from a ptrlist
-  void addBPolyList(std::vector<mpoly *> *p);
+  /// adds bounding mpolys from a list
+  void addBPolyList(std::vector<std::unique_ptr<mpoly>> polys);
 
   //@}
 
@@ -607,17 +603,20 @@ class part {
   //##############################
   //@{
 
+  /// adds a connector with the given id, and returns it
+  connector *addConnector(int id = 0);
+
   /// returns the number of connectors the part has
   inline int numConnectors(void) const { return isize(connectors); }
 
   /// returns the indicated connector
-  inline connector *getConnector(int n) { return connectors[n]; }
+  inline connector *getConnector(int n) { return connectors[n].get(); }
 
   /// returns the connector with the given id, or NULL if not found
   inline connector *getConnectorById(int id) {
     for (int i = 0; i < isize(connectors); i++) {
       if (connectors[i]->id == id) {
-        return connectors[i];
+        return connectors[i].get();
       }
     }
     return NULL;
@@ -903,8 +902,15 @@ class joint : public connection {
   // methods
   //##############################
 
-  joint(connector *c1, connector *c2, int ID, jointType t, int &error,
-        synObject *Owner, svalCreationCallback cb = NULL);
+  /** connects two connectors with a joint, which the connectors own.  If one
+   * of them is already in use, sets error to 1 and returns NULL. */
+  static joint *create(connector *c0, connector *c1, int id, jointType t,
+                       int &error, synObject *owner,
+                       svalCreationCallback cb = NULL);
+
+  /// constructor; use create() instead
+  joint(connector *c0, connector *c1, int id, jointType t, synObject *owner,
+        svalCreationCallback cb = NULL);
   ~joint(void);
 
   /// returns the dynamic equation coefficients for the i'th DOF
@@ -1966,7 +1972,7 @@ class mechanism {
 class assembly {
   friend class part;
 
-  std::vector<part *> parts;  // force the use of addPart()
+  std::vector<std::unique_ptr<part>> parts;  // force the use of addPart()
  public:
   /// the root part for the assembly
   part *root;
@@ -1977,15 +1983,11 @@ class assembly {
   /// constructor
   assembly(void);
 
-  /** destructor.  When an assembly belongs to a mechanism, it will
-   * be deleted by the mechanism when the mechanism is deleted, so that
-   * the creator of the mechanism does not have to keep track of it. */
-  ~assembly(void);
-
-  /// adds a part to the assembly
-  inline void addPart(part *p) {
-    parts.push_back(p);
+  /// adds a part to the assembly, which owns it.  Returns the part.
+  inline part *addPart(std::unique_ptr<part> p) {
     p->as = this;
+    parts.push_back(std::move(p));
+    return parts.back().get();
   }
 
   /// adds a connector to the assembly
@@ -2000,7 +2002,7 @@ class assembly {
   }
 
   /// gets the i'th part
-  inline part *getPart(int i) { return parts[i]; }
+  inline part *getPart(int i) { return parts[i].get(); }
 
   /// returns the first part with the indicated name
   part *getPart(const char *name);
@@ -2009,20 +2011,23 @@ class assembly {
   inline connector *getConnector(int i) { return connectors[i]; }
 
   /** merges the assembly's rigidly-connected parts into links and
-   * creates a mechanism from them.  baseType indicates the type of motion
-   * for the mechanism's root, while mechVerboseLevel sets the mechanism's
-   * verboseLevel member */
-  std::unique_ptr<mechanism> connectParts(mechanism::baseMotionType baseType,
-                                          int mechVerboseLevel = SO_WARNINGS);
+   * creates a mechanism from them, which owns the assembly.  baseType
+   * indicates the type of motion for the mechanism's root, while
+   * mechVerboseLevel sets the mechanism's verboseLevel member.  Returns NULL
+   * if there was a problem. */
+  static std::unique_ptr<mechanism> connectParts(
+      std::unique_ptr<assembly> as, mechanism::baseMotionType baseType,
+      int mechVerboseLevel = SO_WARNINGS);
 
-  /** merges other's parts and free connectors into this assembly.
-   * other can then be safely deleted. */
+  /// moves other's parts and free connectors into this assembly
   void merge(assembly *other);
 
   /// returns the number of parts in the assembly
   inline int numParts(void) const { return isize(parts); }
 
  private:
+  std::unique_ptr<mechanism> connectParts(mechanism::baseMotionType baseType,
+                                          int mechVerboseLevel);
   static int rotateTree(link *m);
   static void connectChildren(part *p);
   static void setBodyPoses(part *p);

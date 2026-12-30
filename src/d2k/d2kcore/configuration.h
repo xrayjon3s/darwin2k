@@ -327,7 +327,7 @@ class module : public synObject {
   module *parent;
 
   /// assembly of module's parts
-  assembly *as;
+  std::unique_ptr<assembly> as;
 
   /// list of parameters
   std::vector<std::unique_ptr<param>> params;

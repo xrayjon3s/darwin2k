@@ -64,13 +64,6 @@ assembly::assembly(void) { root = NULL; }
 //  in the lists.
 //
 /////////////////////////////////////////////////////////////////////////////
-assembly::~assembly(void) {
-  int i;
-
-  for (i = 0; i < isize(parts); i++) {
-    getPart(i)->as = NULL;
-  }
-}
 
 /////////////////////////////////////////////////////////////////////////////
 //
@@ -207,6 +200,14 @@ int assembly::rotateTree(link *newParent) {
 // mechanism *assembly::connectParts(void)
 //
 /////////////////////////////////////////////////////////////////////////////
+std::unique_ptr<mechanism> assembly::connectParts(
+    std::unique_ptr<assembly> as, mechanism::baseMotionType baseType,
+    int verboseLevel) {
+  std::unique_ptr<mechanism> mech = as->connectParts(baseType, verboseLevel);
+  if (mech) mech->as = std::move(as);
+  return mech;
+}
+
 std::unique_ptr<mechanism> assembly::connectParts(
     mechanism::baseMotionType baseType, int verboseLevel) {
   part *p, *p2;
@@ -517,7 +518,6 @@ std::unique_ptr<mechanism> assembly::connectParts(
   }
 #endif
 
-  mech->as.reset(this);
   return owned;
 }
 
@@ -527,12 +527,7 @@ std::unique_ptr<mechanism> assembly::connectParts(
 //
 /////////////////////////////////////////////////////////////////////////////
 void assembly::merge(assembly *other) {
-  int i;
-
-  for (i = 0; i < isize(other->parts); i++) {
-    other->getPart(i)->as = this;
-  }
-  mergeUnique(parts, other->parts);
+  for (auto &p : other->parts) addPart(std::move(p));
   other->parts.clear();
 
   mergeUnique(connectors, other->connectors);

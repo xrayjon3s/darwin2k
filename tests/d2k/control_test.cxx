@@ -17,10 +17,9 @@ namespace {
 class ControlTest : public ::testing::Test {
  protected:
   ControlTest() : ds(new dynamicSystem) {
-    assembly *elbow =
-        makeElbowJoint(NULL, 0.1, 0.1, 0.3, 1000, G_BLUE1, G_BLUE2);
-    std::unique_ptr<mechanism> owned =
-        elbow->connectParts(mechanism::FIXED_BASE, SO_ERRORS);
+    auto elbow = makeElbowJoint(NULL, 0.1, 0.1, 0.3, 1000, G_BLUE1, G_BLUE2);
+    std::unique_ptr<mechanism> owned = assembly::connectParts(
+        std::move(elbow), mechanism::FIXED_BASE, SO_ERRORS);
     mech = owned.get();
     mech->setPoseFromJoints();
     ds->addMechanism(std::move(owned));

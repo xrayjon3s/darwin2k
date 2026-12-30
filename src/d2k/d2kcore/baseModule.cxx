@@ -52,7 +52,6 @@ baseModule::baseModule(const baseModule &other) {
 
   ref = other.ref;
   isPrototype = other.isPrototype;
-  as = NULL;
   cfg = other.cfg;
   context = other.context;
 
@@ -75,7 +74,7 @@ baseModule::baseModule(const baseModule &other) {
 
 baseModule::~baseModule(void) {}
 
-link *baseModule::getDesiredRootLink(void) { return as->root->l; }
+link *baseModule::getDesiredRootLink(void) { return cfg->mech->as->root->l; }
 
 void baseModule::setFullMotion(int flag) {
   _useFullMotion = flag;

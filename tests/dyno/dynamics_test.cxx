@@ -182,17 +182,15 @@ TEST_P(DynamicsTest, LockedJointsAreCounted) {
 
 // A block that slides along another block, which rotates freely.
 TEST_P(DynamicsTest, SlidingJointConservesMomentumAndEnergy) {
-  assembly *as = new assembly;
-  part *p1 = createBlockPart(triple(0.1, 0.2, 0.5), 1000, G_BLUE1);
-  part *p2 = createBlockPart(triple(0.1, 0.1, 0.3), 1000, G_BLUE2);
+  auto as = std::make_unique<assembly>();
+  part *p1 = as->addPart(createBlockPart(triple(0.1, 0.2, 0.5), 1000, G_BLUE1));
+  part *p2 = as->addPart(createBlockPart(triple(0.1, 0.1, 0.3), 1000, G_BLUE2));
   int error = 0;
-  new joint(p1->getConnector(0), p2->getConnector(1), 0, joint::PRISMATIC,
-            error, NULL);
+  joint::create(p1->getConnector(0), p2->getConnector(1), 0, joint::PRISMATIC,
+                error, NULL);
   ASSERT_FALSE(error);
-  as->addPart(p1);
-  as->addPart(p2);
   as->root = p1;
-  mechanism *m = AddAssembly(as, mechanism::FREE_BASE);
+  mechanism *m = AddAssembly(std::move(as), mechanism::FREE_BASE);
   SetTolerance(1e-8);
   m->root->omega = triple(1, 2, 0.5);
   m->getJoint(0)->vel(0) = 0.5;

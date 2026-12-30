@@ -81,18 +81,18 @@ double computeOuterRadius(int n, double innerRadius, double t) {
   return innerRadius + t / cos(M_PI / (2 * n));
 }
 
-void transformPolyCoords(mpoly *p, const triple &trans, const quaternion &q) {
+void transformPolyCoords(mpoly &p, const triple &trans, const quaternion &q) {
   matrix r(q);
 
-  for (triple &pt : p->pts) pt = r * pt + trans;
-  for (polyhedronFace &f : p->faces) {
+  for (triple &pt : p.pts) pt = r * pt + trans;
+  for (polyhedronFace &f : p.faces) {
     for (triple &normal : f.narr) normal = r * normal;
   }
 }
 
-void transformPolyListCoords(std::vector<mpoly *> *l, const triple &trans,
-                             const quaternion &q) {
-  for (mpoly *p : *l) transformPolyCoords(p, trans, q);
+void transformPolyListCoords(std::vector<std::unique_ptr<mpoly>> &l,
+                             const triple &trans, const quaternion &q) {
+  for (auto &p : l) transformPolyCoords(*p, trans, q);
 }
 
 void transformPartCoords(part *p, const triple &trans, const quaternion &q) {
@@ -133,9 +133,9 @@ void transformPartCoords(part *p, const triple &trans, const quaternion &q) {
   }
 }
 
-mpoly *createBlock(const triple &dim, const triple &offset, double density,
-                   const float *color) {
-  mpoly *poly = new mpoly;
+std::unique_ptr<mpoly> createBlock(const triple &dim, const triple &offset,
+                                   double density, const float *color) {
+  auto poly = std::make_unique<mpoly>();
   poly->faces.resize(6);
   polyhedronFace *f = poly->faces.data();
   poly->pts.resize(8);
@@ -169,30 +169,32 @@ mpoly *createBlock(const triple &dim, const triple &offset, double density,
   return poly;
 }
 
-part *createBlockPart(const triple &dim, double density, const float *color) {
-  part *p = new part;
+std::unique_ptr<part> createBlockPart(const triple &dim, double density,
+                                      const float *color) {
+  auto p = std::make_unique<part>();
   connector *c;
 
   p->addMPoly(createBlock(dim, triple(0, 0, 0), density, DEFAULT(color)));
 
   // connector 0 is at top of block, pointing out (z = dim(2))
-  c = new connector(p, 0);
+  c = p->addConnector(0);
   c->frame = tmatrix(0, 0, 0, dim(0) / 2.0, dim(1) / 2.0, dim(2));
 
   // connector 1 is at bottom of block, pointing out
-  c = new connector(p, 1);
+  c = p->addConnector(1);
   c->frame = tmatrix(0, M_PI, 0, dim(0) / 2.0, dim(1) / 2.0, 0);
 
   return p;
 }
 
-part *createDiscPart(double radius, double thickness, double density,
-                     int numFacets, const float *color1, const float *color2,
-                     int includeBounding) {
+std::unique_ptr<part> createDiscPart(double radius, double thickness,
+                                     double density, int numFacets,
+                                     const float *color1, const float *color2,
+                                     int includeBounding) {
   int i;
   double theta;
 
-  mpoly *poly = new mpoly;
+  auto poly = std::make_unique<mpoly>();
   poly->pts.resize(numFacets * 2);
   triple *vert = poly->pts.data();
   poly->faces.resize(numFacets + 2);
@@ -244,14 +246,14 @@ part *createDiscPart(double radius, double thickness, double density,
 
   poly->density = density;
 
-  part *wheel = new part;
-  wheel->addMPoly(poly);
+  auto wheel = std::make_unique<part>();
+  wheel->addMPoly(std::move(poly));
 
   ////////////////////////////////////////
   // do low detail stuff - no sides
   ////////////////////////////////////////
   if (includeBounding) {
-    poly = new mpoly;
+    poly = std::make_unique<mpoly>();
     poly->pts.resize(numFacets * 2);
     vert = poly->pts.data();
     poly->faces.resize(numFacets);
@@ -274,10 +276,10 @@ part *createDiscPart(double radius, double thickness, double density,
       f[i].indices[3] = (i % numFacets) + numFacets;
     }
     poly->density = density;
-    wheel->addBPoly(poly);
+    wheel->addBPoly(std::move(poly));
   }
 
-  connector *c = new connector(wheel);
+  connector *c = wheel->addConnector();
   c->frame = tmatrix(0, 0, 0, 0, 0, thickness);
 
   return wheel;
@@ -287,12 +289,13 @@ double computeSphereActualZ(double radius, int numRings, int numFacets) {
   return radius - radius * 0.5 / (numRings - 1);
 }
 
-mpoly *createSphere(double radius, double density, int numRings, int numFacets,
-                    const float *color1, const float *color2, double &actualZ) {
+std::unique_ptr<mpoly> createSphere(double radius, double density, int numRings,
+                                    int numFacets, const float *color1,
+                                    const float *color2, double &actualZ) {
   int i, j, k;
   double theta, phi, z, r2;
 
-  mpoly *poly = new mpoly;
+  auto poly = std::make_unique<mpoly>();
   poly->pts.resize(numFacets * numRings);
   triple *vert = poly->pts.data();
   poly->faces.resize(numFacets * (numRings - 1) + 2);
@@ -357,15 +360,16 @@ mpoly *createSphere(double radius, double density, int numRings, int numFacets,
   return poly;
 }
 
-part *createSpherePart(double radius, double density, int numRings,
-                       int numFacets, double &actualZ, const float *color1,
-                       const float *color2) {
-  part *wheel = new part;
-  mpoly *poly = createSphere(radius, density, numRings, numFacets, color1,
-                             color2, actualZ);
-  wheel->addMPoly(poly);
+std::unique_ptr<part> createSpherePart(double radius, double density,
+                                       int numRings, int numFacets,
+                                       double &actualZ, const float *color1,
+                                       const float *color2) {
+  auto wheel = std::make_unique<part>();
+  auto poly = createSphere(radius, density, numRings, numFacets, color1, color2,
+                           actualZ);
+  wheel->addMPoly(std::move(poly));
 
-  connector *c = new connector(wheel);
+  connector *c = wheel->addConnector();
   c->frame = tmatrix(0, 0, 0, 0, 0, actualZ);
 
   return wheel;
@@ -373,10 +377,10 @@ part *createSpherePart(double radius, double density, int numRings,
 
 // connector 0 is at end of elbow, pointing out
 // connector 1 is at center of round part
-part *makeElbowHalf(double w, double h, double l, double density,
-                    const float *color) {
-  part *p = new part;
-  mpoly *poly = new mpoly;
+std::unique_ptr<part> makeElbowHalf(double w, double h, double l,
+                                    double density, const float *color) {
+  auto p = std::make_unique<part>();
+  auto poly = std::make_unique<mpoly>();
   poly->faces.resize(numElbowFaces);
   polyhedronFace *f = poly->faces.data();
   poly->pts.resize(numElbowPoints);
@@ -420,14 +424,14 @@ part *makeElbowHalf(double w, double h, double l, double density,
   poly->setColor(DEFAULT(color));
 
   // connector 0 is at end of elbow, pointing out
-  c = new connector(p, 0);
+  c = p->addConnector(0);
   c->frame = tmatrix(0, -M_PI / 2.0, 0, 0, w / 2.0, -h / 2.0);
 
   // connector is 1 at center of rounded part
-  c = new connector(p, 1);
+  c = p->addConnector(1);
   c->frame = tmatrix(0, 0, 0, l + w / 2.0, w / 2.0, -h / 2.0);
 
-  p->addMPoly(poly);
+  p->addMPoly(std::move(poly));
   return p;
 }
 
@@ -436,19 +440,20 @@ part *makeElbowHalf(double w, double h, double l, double density,
 //
 // connector 0 is at the base of ELBOW_BASE
 // connector 1 is at the tip of ELBOW_TIP
-assembly *makeElbowJoint(synObject *owner, double w, double h, double l,
-                         double density, const float *color1,
-                         const float *color2) {
-  assembly *as = new assembly;
-  part *p1 = makeElbowHalf(w, h, l, density, color1);
-  part *p2 = makeElbowHalf(w, h, l, density, color2);
+std::unique_ptr<assembly> makeElbowJoint(synObject *owner, double w, double h,
+                                         double l, double density,
+                                         const float *color1,
+                                         const float *color2) {
+  auto as = std::make_unique<assembly>();
+  part *p1 = as->addPart(makeElbowHalf(w, h, l, density, color1));
+  part *p2 = as->addPart(makeElbowHalf(w, h, l, density, color2));
   connector *c1 = p1->getConnector(1);
   connector *c2 = p2->getConnector(1);
   joint *jt;
   int error = 0;
 
   c2->rotate(tmatrix::y, M_PI);
-  jt = new joint(c1, c2, 0, joint::REVOLUTE, error, owner);
+  jt = joint::create(c1, c2, 0, joint::REVOLUTE, error, owner);
   if (error) {
     logError("makeElbowJoint");
     logPrintf("  failed to make joint\n");
@@ -457,9 +462,6 @@ assembly *makeElbowJoint(synObject *owner, double w, double h, double l,
   jt->limits[0] = 1;
   jt->max(0) = M_PI / 2.0;
   jt->min(0) = -M_PI / 2.0;
-
-  as->addPart(p1);
-  as->addPart(p2);
 
   p1->name = ELBOW_BASE;
   p2->name = ELBOW_TIP;
@@ -481,12 +483,13 @@ assembly *makeElbowJoint(synObject *owner, double w, double h, double l,
 //
 //////////////////////////////////////////////////////////////////////
 
-std::vector<mpoly *> *makeRegularHollowPrism(int n, double l, double r,
-                                             double t, double density,
-                                             const float *color,
-                                             int computeNormals) {
+std::vector<std::unique_ptr<mpoly>> makeRegularHollowPrism(int n, double l,
+                                                           double r, double t,
+                                                           double density,
+                                                           const float *color,
+                                                           int computeNormals) {
   int i, j, k;
-  std::vector<mpoly *> *p = new std::vector<mpoly *>;
+  std::vector<std::unique_ptr<mpoly>> p;
   double theta;
   double xo1, yo1, xo2, yo2;
   double xi1, yi1, xi2, yi2;
@@ -495,7 +498,7 @@ std::vector<mpoly *> *makeRegularHollowPrism(int n, double l, double r,
   if (t >= r) {
     logWarning("makeRegularHollowPrism");
     logPrintf("  thickness > radius in makeRegularHollowPrism.\n");
-    p->push_back(makeRegularPrism(n, l, r, density, color));
+    p.push_back(makeRegularPrism(n, l, r, density, color));
     return p;
   }
   ir = computeInnerRadius(n, r, t);
@@ -511,9 +514,8 @@ std::vector<mpoly *> *makeRegularHollowPrism(int n, double l, double r,
     xi2 = ir * cos(theta);
     yi2 = ir * sin(theta);
 
-    mpoly *side = new mpoly;
+    auto side = std::make_unique<mpoly>();
     side->density = density;
-    p->push_back(side);
 
     side->faces.resize(6);
     side->pts.resize(8);
@@ -554,6 +556,8 @@ std::vector<mpoly *> *makeRegularHollowPrism(int n, double l, double r,
 
     f[4].noDisplay = f[5].noDisplay = 1;
 
+    p.push_back(std::move(side));
+
     xo1 = xo2;
     yo1 = yo2;
     xi1 = xi2;
@@ -571,11 +575,12 @@ std::vector<mpoly *> *makeRegularHollowPrism(int n, double l, double r,
 // NOTE: copies points in pts, rather than using them directly
 //
 //////////////////////////////////////////////////////////////////////
-mpoly *extrudePolygon(int n, triple *pts, const triple &v, double density,
-                      const float *color, int computeNormals) {
+std::unique_ptr<mpoly> extrudePolygon(int n, triple *pts, const triple &v,
+                                      double density, const float *color,
+                                      int computeNormals) {
   int i;
 
-  mpoly *poly = new mpoly;
+  auto poly = std::make_unique<mpoly>();
   poly->density = density;
 
   poly->pts.resize(2 * n);
@@ -607,8 +612,9 @@ mpoly *extrudePolygon(int n, triple *pts, const triple &v, double density,
   return poly;
 }
 
-mpoly *makeRoundedRectangle(double r, double d, double t, double density,
-                            const float *color) {
+std::unique_ptr<mpoly> makeRoundedRectangle(double r, double d, double t,
+                                            double density,
+                                            const float *color) {
   triple pts[7];
   int i;
 
@@ -619,7 +625,7 @@ mpoly *makeRoundedRectangle(double r, double d, double t, double density,
   pts[5] = triple(-r, -d, 0);
   pts[6] = triple(r, -d, 0);
 
-  mpoly *mp = extrudePolygon(7, pts, triple(0, 0, t), density, color, 0);
+  auto mp = extrudePolygon(7, pts, triple(0, 0, t), density, color, 0);
 
   for (i = 0; i < 5; i++) {
     polyhedronFace *f = &mp->faces[i];
@@ -635,9 +641,9 @@ mpoly *makeRoundedRectangle(double r, double d, double t, double density,
 
 // as makeRegularHollowPrism above, but solid.  (and only returns a
 // single polyhedron, not a list)
-mpoly *makeRegularPrism(int n, double l, double r, double density,
-                        const float *color, int computeNormals,
-                        int includeEnds) {
+std::unique_ptr<mpoly> makeRegularPrism(int n, double l, double r,
+                                        double density, const float *color,
+                                        int computeNormals, int includeEnds) {
   int i;
   double theta, x, y;
   int np;
@@ -645,7 +651,7 @@ mpoly *makeRegularPrism(int n, double l, double r, double density,
   np = n;
   if (includeEnds) np += 2;
 
-  mpoly *poly = new mpoly;
+  auto poly = std::make_unique<mpoly>();
   poly->density = density;
 
   poly->pts.resize(2 * n);
@@ -692,10 +698,10 @@ mpoly *makeRegularPrism(int n, double l, double r, double density,
 
 // connectors: 0 is at origin of part
 //             1 is at end of part
-part *makeBoxBeam(double len, double iw, double ow, double ih, double oh,
-                  double density, int addBounding, const float *color) {
-  mpoly *top, *bottom, *left, *right;
-  part *p;
+std::unique_ptr<part> makeBoxBeam(double len, double iw, double ow, double ih,
+                                  double oh, double density, int addBounding,
+                                  const float *color) {
+  std::unique_ptr<mpoly> top, bottom, left, right;
   connector *c;
 
   top = createBlock(triple(ow, (oh - ih) / 2, len), triple(-ow / 2, ih / 2, 0),
@@ -707,11 +713,11 @@ part *makeBoxBeam(double len, double iw, double ow, double ih, double oh,
   right = createBlock(triple((ow - iw) / 2, ih, len),
                       triple(iw / 2, -ih / 2, 0), density, DEFAULT(color));
 
-  p = new part;
-  p->addMPoly(top);
-  p->addMPoly(bottom);
-  p->addMPoly(left);
-  p->addMPoly(right);
+  auto p = std::make_unique<part>();
+  p->addMPoly(std::move(top));
+  p->addMPoly(std::move(bottom));
+  p->addMPoly(std::move(left));
+  p->addMPoly(std::move(right));
 
   if (addBounding) {
     p->addBPoly(createBlock(triple(ow, oh, len), triple(-ow / 2, -oh / 2, 0),
@@ -724,10 +730,10 @@ part *makeBoxBeam(double len, double iw, double ow, double ih, double oh,
   }
 
   // connector at origin of part, aligned with part
-  c = new connector(p, 0);
+  c = p->addConnector(0);
   c->frame = tmatrix::identity;
 
-  c = new connector(p, 1);
+  c = p->addConnector(1);
   c->frame = tmatrix(tmatrix::translate, 0, 0, len);
 
   return p;
@@ -737,34 +743,32 @@ part *makeBoxBeam(double len, double iw, double ow, double ih, double oh,
 // part2 is the inner part  (BEAM_TIP)
 // free connectors:     0 - BEAM_BASE 0
 //                      1 - BEAM_TIP 1
-assembly *makeTelescopingBeam(synObject *owner, double l1, double l2, double ow,
-                              double wt, double oh, double ht, double density,
-                              const float *color1, const float *color2) {
-  assembly *a;
+std::unique_ptr<assembly> makeTelescopingBeam(
+    synObject *owner, double l1, double l2, double ow, double wt, double oh,
+    double ht, double density, const float *color1, const float *color2) {
+  std::unique_ptr<assembly> a;
   part *p1, *p2;
   connector *c1, *c2;
   joint *jt;
   int error = 0;
 
   // make outer beam
-  p1 = makeBoxBeam(l1, ow - 2 * wt, ow, oh - 2 * ht, oh, density, 1, color1);
+  a = std::make_unique<assembly>();
+  p1 = a->addPart(
+      makeBoxBeam(l1, ow - 2 * wt, ow, oh - 2 * ht, oh, density, 1, color1));
 
   // make inner beam
-  p2 = makeBoxBeam(l2, ow - 4 * wt, ow - 2 * wt, oh - 4 * ht, oh - 2 * ht,
-                   density, 1, color2);
+  p2 = a->addPart(makeBoxBeam(l2, ow - 4 * wt, ow - 2 * wt, oh - 4 * ht,
+                              oh - 2 * ht, density, 1, color2));
 
   c1 = p1->getConnector(1);
   c2 = p2->getConnector(0);
-  jt = new joint(c1, c2, 0, joint::PRISMATIC, error, owner);
+  jt = joint::create(c1, c2, 0, joint::PRISMATIC, error, owner);
   jt->limits[0] = 1;
 
   jt->min(0) = (l2 < l1) ? -l2 * 0.999 : -l1;
   jt->max(0) = 0;
   // logPrintf("prismatic limit: %f, %f\n", cn->min(0), cn->max(0));
-
-  a = new assembly;
-  a->addPart(p1);
-  a->addPart(p2);
 
   p1->name = "BEAM_BASE";
   p2->name = "BEAM_TIP";
@@ -783,34 +787,36 @@ assembly *makeTelescopingBeam(synObject *owner, double l1, double l2, double ow,
 // part2 is the inner part  (BEAM_TIP)
 // free connectors:     0 - BEAM_BASE 0
 //                      1 - BEAM_TIP 1
-assembly *makeTelescopingBeam3(synObject *owner, double l1, double l2,
-                               double l3, double ow, double wt, double oh,
-                               double ht, double density, const float *color1,
-                               const float *color2, const float *color3) {
-  assembly *a;
+std::unique_ptr<assembly> makeTelescopingBeam3(
+    synObject *owner, double l1, double l2, double l3, double ow, double wt,
+    double oh, double ht, double density, const float *color1,
+    const float *color2, const float *color3) {
+  std::unique_ptr<assembly> a;
   part *p1, *p2, *p3;
   connector *c1, *c2, *c3;
   joint *jt12, *jt23;
   int error = 0;
 
   // make outer beam
-  p1 = makeBoxBeam(l1, ow - 2 * wt, ow, oh - 2 * ht, oh, density, 1, color1);
+  a = std::make_unique<assembly>();
+  p1 = a->addPart(
+      makeBoxBeam(l1, ow - 2 * wt, ow, oh - 2 * ht, oh, density, 1, color1));
 
   // make middle beam
-  p2 = makeBoxBeam(l2, ow - 4 * wt, ow - 2 * wt, oh - 4 * ht, oh - 2 * ht,
-                   density, 1, color2);
+  p2 = a->addPart(makeBoxBeam(l2, ow - 4 * wt, ow - 2 * wt, oh - 4 * ht,
+                              oh - 2 * ht, density, 1, color2));
 
   // make inner beam
-  p3 = makeBoxBeam(l3, ow - 6 * wt, ow - 4 * wt, oh - 6 * ht, oh - 4 * wt,
-                   density, 1, color3);
+  p3 = a->addPart(makeBoxBeam(l3, ow - 6 * wt, ow - 4 * wt, oh - 6 * ht,
+                              oh - 4 * wt, density, 1, color3));
 
   c1 = p1->getConnector(1);
   c2 = p2->getConnector(0);
-  jt12 = new joint(c1, c2, 0, joint::PRISMATIC, error, owner);
+  jt12 = joint::create(c1, c2, 0, joint::PRISMATIC, error, owner);
 
   c2 = p2->getConnector(1);
   c3 = p3->getConnector(0);
-  jt23 = new joint(c2, c3, 1, joint::PRISMATIC, error, owner);
+  jt23 = joint::create(c2, c3, 1, joint::PRISMATIC, error, owner);
 
   jt12->limits[0] = 1;
   jt12->min(0) = (l2 < l1) ? -l2 * 0.999 : -l1;
@@ -819,11 +825,6 @@ assembly *makeTelescopingBeam3(synObject *owner, double l1, double l2,
   jt23->limits[0] = 1;
   jt23->min(0) = (l3 < l2) ? -l3 * 0.999 : -l2;
   jt23->max(0) = 0;
-
-  a = new assembly;
-  a->addPart(p1);
-  a->addPart(p2);
-  a->addPart(p3);
 
   p1->name = "BEAM_BASE";
   p2->name = "BEAM_MIDDLE";
@@ -839,15 +840,14 @@ assembly *makeTelescopingBeam3(synObject *owner, double l1, double l2,
   return a;
 }
 
-assembly *makeTelescopingTube(synObject *owner, double l1, double l2, double l3,
-                              double outerRad, double t, int nsides,
-                              int lowDetailNSides, double density,
-                              const float *color1, const float *color2,
-                              const float *color3) {
-  assembly *a;
+std::unique_ptr<assembly> makeTelescopingTube(
+    synObject *owner, double l1, double l2, double l3, double outerRad,
+    double t, int nsides, int lowDetailNSides, double density,
+    const float *color1, const float *color2, const float *color3) {
+  std::unique_ptr<assembly> a;
   part *p1, *p2, *p3;
-  std::vector<mpoly *> *tubePolys;
-  mpoly *lowDetailTube;
+  std::vector<std::unique_ptr<mpoly>> tubePolys;
+  std::unique_ptr<mpoly> lowDetailTube;
   connector *c, *c1, *c2, *c3;
   joint *jt12, *jt23;
   int error = 0;
@@ -859,26 +859,26 @@ assembly *makeTelescopingTube(synObject *owner, double l1, double l2, double l3,
   tubePolys = makeRegularHollowPrism(nsides, l1, outerRad, t, density,
                                      DEFAULT(color1), 1);
 
-  p1 = new part;
-  p1->addMPolyList(tubePolys);
-  delete tubePolys;
+  a = std::make_unique<assembly>();
+  p1 = a->addPart(std::make_unique<part>());
+  p1->addMPolyList(std::move(tubePolys));
 
   // add bounding polys
   lowDetailTube = makeRegularPrism(lowDetailNSides, l1, outerRad, density,
                                    DEFAULT(color1), 1);
-  p1->addBPoly(lowDetailTube);
+  p1->addBPoly(std::move(lowDetailTube));
 
   if (addDisplayPolys) {
     // add display polys
     lowDetailTube = makeRegularPrism(lowDetailNSides, l1, outerRad, density,
                                      DEFAULT(color1), 1);
-    p1->addDPoly(lowDetailTube);
+    p1->addDPoly(std::move(lowDetailTube));
   }
 
-  c = new connector(p1, 0);
+  c = p1->addConnector(0);
   c->frame = tmatrix::identity;
 
-  c = new connector(p1, 1);
+  c = p1->addConnector(1);
   c->frame = tmatrix(tmatrix::translate, 0, 0, l1);
 
   ////////////////////////////////////////
@@ -887,24 +887,23 @@ assembly *makeTelescopingTube(synObject *owner, double l1, double l2, double l3,
 
   tubePolys = makeRegularHollowPrism(nsides, l2, outerRad - t, t, density,
                                      DEFAULT(color2), 1);
-  p2 = new part;
-  p2->addMPolyList(tubePolys);
-  delete tubePolys;
+  p2 = a->addPart(std::make_unique<part>());
+  p2->addMPolyList(std::move(tubePolys));
 
   lowDetailTube = makeRegularPrism(lowDetailNSides, l2, outerRad - t, density,
                                    DEFAULT(color2), 1);
-  p2->addBPoly(lowDetailTube);
+  p2->addBPoly(std::move(lowDetailTube));
 
   if (addDisplayPolys) {
     lowDetailTube = makeRegularPrism(lowDetailNSides, l2, outerRad - t, density,
                                      DEFAULT(color2), 1);
-    p2->addDPoly(lowDetailTube);
+    p2->addDPoly(std::move(lowDetailTube));
   }
 
-  c = new connector(p2, 0);
+  c = p2->addConnector(0);
   c->frame = tmatrix::identity;
 
-  c = new connector(p2, 1);
+  c = p2->addConnector(1);
   c->frame = tmatrix(tmatrix::translate, 0, 0, l2);
 
   ////////////////////////////////////////
@@ -914,26 +913,25 @@ assembly *makeTelescopingTube(synObject *owner, double l1, double l2, double l3,
   tubePolys = makeRegularHollowPrism(nsides, l3, outerRad - 2 * t, t, density,
                                      DEFAULT(color3), 1);
 
-  p3 = new part;
-  p3->addMPolyList(tubePolys);
-  delete tubePolys;
+  p3 = a->addPart(std::make_unique<part>());
+  p3->addMPolyList(std::move(tubePolys));
 
   // add bounding poly
   lowDetailTube = makeRegularPrism(lowDetailNSides, l3, outerRad - 2 * t,
                                    density, DEFAULT(color3), 1);
-  p3->addBPoly(lowDetailTube);
+  p3->addBPoly(std::move(lowDetailTube));
 
   if (addDisplayPolys) {
     // add display poly
     lowDetailTube = makeRegularPrism(lowDetailNSides, l3, outerRad - 2 * t,
                                      density, DEFAULT(color3), 1);
-    p3->addDPoly(lowDetailTube);
+    p3->addDPoly(std::move(lowDetailTube));
   }
 
-  c = new connector(p3, 0);
+  c = p3->addConnector(0);
   c->frame = tmatrix::identity;
 
-  c = new connector(p3, 1);
+  c = p3->addConnector(1);
   c->frame = tmatrix(tmatrix::translate, 0, 0, l3);
 
   ////////////////////////////////////////
@@ -942,11 +940,11 @@ assembly *makeTelescopingTube(synObject *owner, double l1, double l2, double l3,
 
   c1 = p1->getConnector(1);
   c2 = p2->getConnector(0);
-  jt12 = new joint(c1, c2, 0, joint::PRISMATIC, error, owner);
+  jt12 = joint::create(c1, c2, 0, joint::PRISMATIC, error, owner);
 
   c2 = p2->getConnector(1);
   c3 = p3->getConnector(0);
-  jt23 = new joint(c2, c3, 1, joint::PRISMATIC, error, owner);
+  jt23 = joint::create(c2, c3, 1, joint::PRISMATIC, error, owner);
 
   jt12->limits[0] = 1;
   jt12->min(0) = (l2 < l1) ? -l2 * 0.999 : -l1;
@@ -955,11 +953,6 @@ assembly *makeTelescopingTube(synObject *owner, double l1, double l2, double l3,
   jt23->limits[0] = 1;
   jt23->min(0) = (l3 < l2) ? -l3 * 0.999 : -l2;
   jt23->max(0) = 0;
-
-  a = new assembly;
-  a->addPart(p1);
-  a->addPart(p2);
-  a->addPart(p3);
 
   p1->name = "BEAM_BASE";
   p2->name = "BEAM_MIDDLE";
@@ -1107,8 +1100,8 @@ std::unique_ptr<std::vector<std::unique_ptr<mpoly>>> readMPolyList(
   return polys;
 }
 
-int connectAssemblies(assembly *as1, int cnId1, assembly *as2, int cnId2,
-                      double twistDegrees, int useJoint) {
+int connectAssemblies(assembly *as1, int cnId1, std::unique_ptr<assembly> as2,
+                      int cnId2, double twistDegrees, int useJoint) {
   int error = 0;
 
   if (cnId1 < 0 || cnId1 >= isize(as1->connectors)) {
@@ -1131,9 +1124,9 @@ int connectAssemblies(assembly *as1, int cnId1, assembly *as2, int cnId2,
   c1->rotate(tmatrix::z, twistDegrees * M_PI / 180);
 
   if (useJoint) {
-    new joint(c1, c2, 0, joint::REVOLUTE, error, NULL);
+    joint::create(c1, c2, 0, joint::REVOLUTE, error, NULL);
   } else {
-    new connection(c1, c2, 0, error);
+    connection::create(c1, c2, 0, error);
   }
 
   if (error) {
@@ -1142,31 +1135,32 @@ int connectAssemblies(assembly *as1, int cnId1, assembly *as2, int cnId2,
     return 0;
   }
 
-  as1->merge(as2);
-  delete as2;
+  as1->merge(as2.get());
   removeValue(as1->connectors, c2);
   removeValue(as1->connectors, c1);
 
   return 1;
 }
 
-std::vector<mpoly *> *makeUbracket(double radius, double width,
-                                   double clearance, double thickness,
-                                   double density, const float *color) {
-  mpoly *cap1 =
+std::vector<std::unique_ptr<mpoly>> makeUbracket(double radius, double width,
+                                                 double clearance,
+                                                 double thickness,
+                                                 double density,
+                                                 const float *color) {
+  auto cap1 =
       makeRoundedRectangle(radius, clearance, thickness, density, color);
-  mpoly *cap2 =
+  auto cap2 =
       makeRoundedRectangle(radius, clearance, thickness, density, color);
-  mpoly *bracket =
+  auto bracket =
       createBlock(triple(2 * radius, thickness, width),
                   triple(-radius, -clearance, -width / 2), density, color);
-  std::vector<mpoly *> *polys = new std::vector<mpoly *>;
-  polys->push_back(cap1);
-  polys->push_back(cap2);
-  polys->push_back(bracket);
-  transformPolyCoords(cap1, triple(0, 0, width / 2), quaternion(0));
-  transformPolyCoords(cap2, triple(0, 0, -thickness - width / 2),
+  std::vector<std::unique_ptr<mpoly>> polys;
+  transformPolyCoords(*cap1, triple(0, 0, width / 2), quaternion(0));
+  transformPolyCoords(*cap2, triple(0, 0, -thickness - width / 2),
                       quaternion(0));
+  polys.push_back(std::move(cap1));
+  polys.push_back(std::move(cap2));
+  polys.push_back(std::move(bracket));
 
   return polys;
 }

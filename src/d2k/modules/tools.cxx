@@ -51,11 +51,10 @@ const connectorSpec *simpleTool::getConnectorSpec(void) const {
 int simpleTool::createGeometry(handedness which) {
   double dim = getParam(0)->val;
 
-  part *block = createBlockPart(triple(dim / 2, dim / 2, dim), 400, G_BLUE2);
+  as = std::make_unique<assembly>();
+  part *block =
+      as->addPart(createBlockPart(triple(dim / 2, dim / 2, dim), 400, G_BLUE2));
   block->name = "simpleTool";
-  as = new assembly;
-
-  as->addPart(block);
 
   as->addConnector(block->getConnector(1));
   assignConnectorIDs();
@@ -76,28 +75,28 @@ const connectorSpec *palletFork::getConnectorSpec(void) const {
 
 int palletFork::createGeometry(handedness which) {
   int errors = 0;
-  part *plate = createBlockPart(triple(1.6, 1.2, 0.02), 500, G_ORANGE2);
-  part *leftFork = createBlockPart(triple(0.25, 0.05, 1.5), 1400, G_ORANGE2);
-  part *rightFork = createBlockPart(triple(0.25, 0.05, 1.5), 1400, G_ORANGE2);
-  as = new assembly;
+  as = std::make_unique<assembly>();
+  part *leftFork =
+      as->addPart(createBlockPart(triple(0.25, 0.05, 1.5), 1400, G_ORANGE2));
+  part *rightFork =
+      as->addPart(createBlockPart(triple(0.25, 0.05, 1.5), 1400, G_ORANGE2));
+  part *plate =
+      as->addPart(createBlockPart(triple(1.6, 1.2, 0.02), 500, G_ORANGE2));
 
   plate->name = "palletForkPlate";
   leftFork->name = "palletForkLeft";
   rightFork->name = "palletForkRight";
 
-  as->addPart(leftFork);
-  as->addPart(rightFork);
-  as->addPart(plate);
   as->root = plate;
 
-  connector *leftForkConnector = new connector(plate);
-  connector *rightForkConnector = new connector(plate);
+  connector *leftForkConnector = plate->addConnector();
+  connector *rightForkConnector = plate->addConnector();
 
   leftForkConnector->frame = tmatrix(0, M_PI, 0, 0.3, 0.025, 0.02);
   rightForkConnector->frame = tmatrix(0, M_PI, 0, 1.3, 0.025, 0.02);
 
-  new connection(leftForkConnector, leftFork->getConnector(0), 0, errors);
-  new connection(rightForkConnector, rightFork->getConnector(0), 1, errors);
+  connection::create(leftForkConnector, leftFork->getConnector(0), 0, errors);
+  connection::create(rightForkConnector, rightFork->getConnector(0), 1, errors);
 
   plate->getConnector(0)->frame = tmatrix(0, M_PI, 0, 0.8, 0.15, 0);
   as->addConnector(plate->getConnector(0));

@@ -118,19 +118,19 @@ const connectorSpec *inlineRevolute::getConnectorSpec(void) const {
 
 int inlineRevolute::createGeometry(handedness which) {
   int error = 0;
-  part *p1 = createBlockPart(
+  as = std::make_unique<assembly>();
+  part *p1 = as->addPart(createBlockPart(
       triple(getParam(0)->val, getParam(1)->val, getParam(2)->val / 2.0), 400,
-      G_GREY1);
-  part *p2 = createBlockPart(
+      G_GREY1));
+  part *p2 = as->addPart(createBlockPart(
       triple(getParam(0)->val, getParam(1)->val, getParam(2)->val / 2.0), 400,
-      G_GREY2);
-  as = new assembly;
+      G_GREY2));
 
   connector *c1 = p1->getConnector(1);
   connector *c2 = p2->getConnector(0);
   c2->rotate(tmatrix::y, -M_PI);
 
-  joint *jt = new joint(c1, c2, 0, joint::REVOLUTE, error, this);
+  joint *jt = joint::create(c1, c2, 0, joint::REVOLUTE, error, this);
   if (error) {
     logError("inlineRevolute::createGeometry");
     logPrintf("  error creating joint\n");
@@ -140,8 +140,6 @@ int inlineRevolute::createGeometry(handedness which) {
   jt->min(0) = -M_PI;
   jt->max(0) = M_PI;
 
-  as->addPart(p1);
-  as->addPart(p2);
   as->addConnector(p1->getConnector(0));
   as->addConnector(p2->getConnector(1));
   as->root = p1;
@@ -161,27 +159,24 @@ paramSpec *dualArmBase::getParamSpec(void) const {
 
 int dualArmBase::createGeometry(handedness which) {
   int error = 0;
-  as = new assembly;
+  as = std::make_unique<assembly>();
 
   // create first block
-  part *p1 = createBlockPart(
+  part *p1 = as->addPart(createBlockPart(
       triple(getParam(0)->val, getParam(0)->val, getParam(0)->val), 400,
-      G_GREY1);
+      G_GREY1));
 
   // create second block
-  part *p2 = createBlockPart(
+  part *p2 = as->addPart(createBlockPart(
       triple(getParam(0)->val, getParam(0)->val, getParam(1)->val), 400,
-      G_GREY2);
+      G_GREY2));
 
-  connector *c2 = new connector(p2, 2);
+  connector *c2 = p2->addConnector(2);
   c2->frame = tmatrix(0, -M_PI / 2.0, 0, getParam(0)->val,
                       getParam(0)->val / 2.0, getParam(1)->val / 2.0);
 
-  as->addPart(p1);
-  as->addPart(p2);
-
   joint *jt =
-      new joint(p1->getConnector(1), c2, 0, joint::REVOLUTE, error, this);
+      joint::create(p1->getConnector(1), c2, 0, joint::REVOLUTE, error, this);
 
   if (error) {
     logError("dualArmBase::createGeometry");
@@ -262,31 +257,34 @@ int bushJoint::createGeometry(handedness which) {
   double size = getParam(0)->val;
   as = makeElbowJoint(this, size / 8, size / 8, size / 32, 400, G_BLUE2,
                       G_GREEN1);
-  assembly *as2 = makeElbowJoint(this, size / 8, size / 8, size / 32, 400,
-                                 G_BLUE2, G_GREEN1);
-  part *beam = createBlockPart(triple(size / 8, size / 8, size), 400, G_BLUE1);
+  auto as2 = makeElbowJoint(this, size / 8, size / 8, size / 32, 400, G_BLUE2,
+                            G_GREEN1);
+  auto ownedBeam =
+      createBlockPart(triple(size / 8, size / 8, size), 400, G_BLUE1);
+  part *beam = ownedBeam.get();
 
   as->root = as->getPart(0);
 
-  connector *c = new connector(beam);
+  connector *c = beam->addConnector();
   c->frame = beam->getConnector(1)->frame;
   c->rotate(tmatrix::x, M_PI / 4.0);
   beam->getConnector(1)->rotate(tmatrix::x, -M_PI / 4.0);
 
   as2->getConnector(0)->rotate(tmatrix::x, M_PI);
   as2->getConnector(0)->rotate(tmatrix::z, M_PI / 2);
-  new connection(as->getConnector(1), as2->getConnector(0), 0, error1, this);
+  connection::create(as->getConnector(1), as2->getConnector(0), 0, error1,
+                     this);
   beam->getConnector(0)->rotate(tmatrix::x, M_PI);
-  new connection(as2->getConnector(1), beam->getConnector(0), 1, error2, this);
+  connection::create(as2->getConnector(1), beam->getConnector(0), 1, error2,
+                     this);
 
   if (error1 || error2) {
     logError("bushJoint::createGeometry");
     logPrintf("  error creating connections");
     return 0;
   }
-  as->merge(as2);
-  as->addPart(beam);
-  delete as2;
+  as->merge(as2.get());
+  as->addPart(std::move(ownedBeam));
 
   connector *baseConnector = as->getConnector(0);
   as->connectors.clear();

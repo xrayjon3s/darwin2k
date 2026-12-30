@@ -68,21 +68,18 @@ part::part(void) {
 /////////////////////////////////////////////////////////////////////////////
 part::~part(void) {
   int i;
-  connector *c;
-
-  for (i = 0; i < isize(connectors); i++) {
-    c = getConnector(i);
-    delete c;
-    i--;  // connector destructor removes the connector from the list
-  }
 
   for (i = 0; i < isize(children); i++) {
     getChild(i)->parent = NULL;
   }
 
   if (parent) removeValue(parent->children, this);
-  if (as) removeValue(as->parts, this);
   if (l) removeValue(l->parts, this);
+}
+
+connector *part::addConnector(int id) {
+  connectors.push_back(std::make_unique<connector>(this, id));
+  return connectors.back().get();
 }
 
 quaternion part::convertToLinkCoords(quaternion &partQ) {
@@ -101,22 +98,16 @@ quaternion part::convertToLinkCoords(quaternion &partQ) {
   return qlink;
 }
 
-void part::addMPolyList(std::vector<mpoly *> *p) {
-  for (int i = 0; i < isize(*p); i++) {
-    addMPoly((*p)[i]);
-  }
+void part::addMPolyList(std::vector<std::unique_ptr<mpoly>> polys) {
+  for (auto &p : polys) addMPoly(std::move(p));
 }
 
-void part::addDPolyList(std::vector<mpoly *> *p) {
-  for (int i = 0; i < isize(*p); i++) {
-    addDPoly((*p)[i]);
-  }
+void part::addDPolyList(std::vector<std::unique_ptr<mpoly>> polys) {
+  for (auto &p : polys) addDPoly(std::move(p));
 }
 
-void part::addBPolyList(std::vector<mpoly *> *p) {
-  for (int i = 0; i < isize(*p); i++) {
-    addBPoly((*p)[i]);
-  }
+void part::addBPolyList(std::vector<std::unique_ptr<mpoly>> polys) {
+  for (auto &p : polys) addBPoly(std::move(p));
 }
 
 int part::computeConnectionForces(const triple &linkVcDot,

@@ -49,17 +49,18 @@ class DynoTest : public ::testing::Test {
   mechanism *AddBlock(const triple &size, const triple &position,
                       mechanism::baseMotionType base = mechanism::FREE_BASE,
                       const quaternion &q = quaternion(), double density = 1) {
-    assembly *as = new assembly;
-    part *p = createBlockPart(size, density, G_BLUE1);
-    as->addPart(p);
+    auto as = std::make_unique<assembly>();
+    part *p = as->addPart(createBlockPart(size, density, G_BLUE1));
     as->root = p;
-    return AddAssembly(as, base, q, position);
+    return AddAssembly(std::move(as), base, q, position);
   }
 
-  mechanism *AddAssembly(assembly *as, mechanism::baseMotionType base,
+  mechanism *AddAssembly(std::unique_ptr<assembly> as,
+                         mechanism::baseMotionType base,
                          const quaternion &q = quaternion(),
                          const triple &position = triple(0, 0, 0)) {
-    std::unique_ptr<mechanism> owned = as->connectParts(base, SO_ERRORS);
+    std::unique_ptr<mechanism> owned =
+        assembly::connectParts(std::move(as), base, SO_ERRORS);
     EXPECT_NE(owned, nullptr);
     mechanism *m = owned.get();
     m->setPoseFromJoints(q, position);
@@ -68,15 +69,16 @@ class DynoTest : public ::testing::Test {
   }
 
   // An arm of elbow joints, which bends in several planes.
-  static assembly *MakeArm(int joints, double length = 0.3) {
-    assembly *arm = NULL;
+  static std::unique_ptr<assembly> MakeArm(int joints, double length = 0.3) {
+    std::unique_ptr<assembly> arm;
     for (int i = 0; i < joints; i++) {
-      assembly *elbow =
+      auto elbow =
           makeElbowJoint(NULL, 0.1, 0.1, length, 1000, G_BLUE1, G_BLUE2);
       if (!arm) {
-        arm = elbow;
+        arm = std::move(elbow);
       } else {
-        EXPECT_TRUE(connectAssemblies(arm, 1, elbow, 0, 90 * (i % 2), 0));
+        EXPECT_TRUE(connectAssemblies(arm.get(), 1, std::move(elbow), 0,
+                                      90 * (i % 2), 0));
       }
     }
     return arm;

@@ -180,11 +180,10 @@ mechanism::~mechanism(void) {
 
   freeEquations();
 
-  // note: joints are connectors, and are thus deleted by the parts
-  // they're connected to
   links.clear();
-
   cs.reset();
+
+  // the joints are deleted with the connectors of the assembly's parts
   as.reset();
 
   freeMatrices();
@@ -1005,7 +1004,8 @@ int mechanism::checkGraphConsistency(void) {
       }
 
       // make sure parent connector is in list
-      if (p->parentConnector && !contains(p->connectors, p->parentConnector)) {
+      if (p->parentConnector &&
+          !(indexOf(p->connectors, p->parentConnector) >= 0)) {
         logError("fn");
         logPrintf("  part %p (%s)'s parentConnector is not in list\n", p,
                   p->name);

@@ -51,7 +51,6 @@ toolModule::toolModule(const toolModule &other) {
   q = other.q;
   ref = other.ref;
   isPrototype = other.isPrototype;
-  as = NULL;
   tcpPart = NULL;
   cfg = other.cfg;
   contactParts = NULL;

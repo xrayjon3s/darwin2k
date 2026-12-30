@@ -150,12 +150,11 @@ TEST_P(ConfigurationTest, GravityTorquesHoldArm) {
 
 TEST_F(D2kTest, InclinometerMeasuresTilt) {
   dynamicSystem ds;
-  assembly *as = new assembly;
-  part *p = createBlockPart(triple(1, 1, 1), 1, G_BLUE1);
-  as->addPart(p);
+  auto as = std::make_unique<assembly>();
+  part *p = as->addPart(createBlockPart(triple(1, 1, 1), 1, G_BLUE1));
   as->root = p;
   std::unique_ptr<mechanism> owned =
-      as->connectParts(mechanism::FREE_BASE, SO_ERRORS);
+      assembly::connectParts(std::move(as), mechanism::FREE_BASE, SO_ERRORS);
   mechanism *m = owned.get();
   m->setPoseFromJoints();
   ds.addMechanism(std::move(owned));

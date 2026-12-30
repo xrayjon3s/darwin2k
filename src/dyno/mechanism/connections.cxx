@@ -38,62 +38,18 @@
 //
 ///////////////////////////////////////////////////////////////////////
 
-/////////////////////////////////////////////////////////////////////////////
-//
-// Constructor for a connector.  Adds the new connector to P's list
-// of connectors.
-//
-/////////////////////////////////////////////////////////////////////////////
 connector::connector(part *P, int ID) {
   id = ID;
-  c = NULL;
   p = P;
-  p->connectors.push_back(this);
 }
 
 /////////////////////////////////////////////////////////////////////////////
 //
-// Sets the connection for the connector, including pointer maintainance
-// for parts.
+// destructor.  If the connector has a connection, the other connector becomes
+// free.
 //
 /////////////////////////////////////////////////////////////////////////////
-int connector::setConnection(connection *C) {
-  if (c) {
-    logError("connector::setConnection");
-    logPrintf("  connector already has a connection.\n");
-    logPrintf("  This is usually caused by an outgoing connection\n");
-    logPrintf("  having the same connector ID as an incoming connection,\n");
-    logPrintf("  or two outgoing connections having the same connectorID.\n");
-    return 0;
-  }
-  if (!p) {
-    logError("connector::setConnection");
-    logPrintf("  no part.\n");
-    logPrintf("  This is usually caused by a programmer error of some\n");
-    logPrintf("  sort in a module's createGeometry() method.\n");
-    return 0;
-  }
-  c = C;
-
-  return 1;
-}
-
-/////////////////////////////////////////////////////////////////////////////
-//
-// destructor.  If the connector has a connection, it clear's the other
-// connector's connection member and deletes the connection.  It also
-// removes a part's pointer to itself.
-//
-/////////////////////////////////////////////////////////////////////////////
-connector::~connector(void) {
-  if (c) {
-    if (p) removeValue(p->connectors, this);
-    getOtherConnector()->c = NULL;
-    delete c;
-  } else {
-    if (p) removeValue(p->connectors, this);
-  }
-}
+connector::~connector(void) { clearConnection(); }
 
 /////////////////////////////////////////////////////////////////////////////
 //
@@ -102,7 +58,6 @@ connector::~connector(void) {
 /////////////////////////////////////////////////////////////////////////////
 void connector::clearConnection(void) {
   if (!c) return;
-  getOtherConnector()->c = NULL;
-  delete c;
-  c = NULL;
+  getOtherConnector()->c.reset();
+  c.reset();
 }

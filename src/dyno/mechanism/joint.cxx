@@ -67,9 +67,7 @@
 // accordingly.
 //
 /////////////////////////////////////////////////////////////////////////////
-connection::connection(connector *C0, connector *C1, int ID, int &error,
-                       synObject *Owner) {
-  error = 0;
+connection::connection(connector *C0, connector *C1, int ID, synObject *Owner) {
   processed = 0;
   c0 = C0;
   c1 = C1;
@@ -77,18 +75,19 @@ connection::connection(connector *C0, connector *C1, int ID, int &error,
   owner = Owner;
   fc = 0;
   nc = 0;
+}
 
+int connection::canConnect(connector *c0, connector *c1) {
   if (!c0 || !c1) {
     logError("connection::connection");
     logPrintf("  null connector in connection::connection.\n");
-    error = 1;
-    return;
+    return 0;
   } else if (c0->c || c1->c) {
     logError("connection::connection");
     logPrintf("  connector already has connection.\n");
     if (c0->c) {
       logPrintf("c0->id = %d  c0->p = %s c0->c = %p c0->otherPart = %s\n",
-                c0->id, c0->p ? c0->p->name : "(null)", c0->c,
+                c0->id, c0->p ? c0->p->name : "(null)", c0->getConnection(),
                 c0->getOtherPart() ? c0->getOtherPart()->name : "(null)");
     } else {
       logPrintf("c0->id = %d  c0->p = %s\n", c0->id,
@@ -97,17 +96,29 @@ connection::connection(connector *C0, connector *C1, int ID, int &error,
 
     if (c1->c) {
       logPrintf("c1->id = %d  c1->p = %s c1->c = %p  c1->otherPart = %s\n",
-                c1->id, c1->p ? c1->p->name : "(null)", c1->c,
+                c1->id, c1->p ? c1->p->name : "(null)", c1->getConnection(),
                 c1->getOtherPart()->name);
     } else {
       logPrintf("c1->id = %d  c1->p = %s\n", c1->id,
                 c1->p ? c1->p->name : "(null)");
     }
-    error = 1;
-    return;
+    return 0;
   }
-  c0->setConnection(this);
-  c1->setConnection(this);
+  return 1;
+}
+
+void connection::setConnection(std::shared_ptr<connection> c) {
+  c->c0->c = c;
+  c->c1->c = c;
+}
+
+connection *connection::create(connector *c0, connector *c1, int id, int &error,
+                               synObject *owner) {
+  error = !canConnect(c0, c1);
+  if (error) return NULL;
+  auto *c = new connection(c0, c1, id, owner);
+  setConnection(std::shared_ptr<connection>(c));
+  return c;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -121,15 +132,18 @@ connection::connection(connector *C0, connector *C1, int ID, int &error,
 // creates a new joint.  l1 should be the parent of l2.
 //
 /////////////////////////////////////////////////////////////////////////////
-joint::joint(connector *C0, connector *C1, int ID, joint::jointType t,
-             int &error, synObject *Owner, svalCreationCallback cb)
-    : connection(C0, C1, ID, error, Owner) {
-  if (error) {
-    logError("joint::joint");
-    logPrintf("  error in connection constructor\n");
-    return;
-  }
+joint *joint::create(connector *c0, connector *c1, int id, jointType t,
+                     int &error, synObject *owner, svalCreationCallback cb) {
+  error = !canConnect(c0, c1);
+  if (error) return NULL;
+  auto jt = std::make_shared<joint>(c0, c1, id, t, owner, cb);
+  setConnection(jt);
+  return jt.get();
+}
 
+joint::joint(connector *C0, connector *C1, int ID, joint::jointType t,
+             synObject *Owner, svalCreationCallback cb)
+    : connection(C0, C1, ID, Owner) {
   type = t;
   svCallback = cb;
   sense = 1;

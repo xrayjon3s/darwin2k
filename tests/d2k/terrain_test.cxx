@@ -21,15 +21,14 @@ class TerrainTest : public ::testing::Test {
 };
 
 TEST_F(TerrainTest, FlatTerrainCoversArea) {
-  mpoly *p = generator.generateFlatTerrain(0.5);
+  const auto p = generator.generateFlatTerrain(0.5);
   ASSERT_NE(p, nullptr);
   ExpectNear(p->pts[0], triple(1, 2, 3.5));
   ExpectNear(p->pts[2], triple(6, 7, 3.5));
-  delete p;
 }
 
 TEST_F(TerrainTest, SinusoidalTerrain) {
-  mpoly *p = generator.generateSinusoidalTerrain(1, 0.2, 0, 2, 0.1, 0.5, 0);
+  const auto p = generator.generateSinusoidalTerrain(1, 0.2, 0, 2, 0.1, 0.5, 0);
   ASSERT_NE(p, nullptr);
   EXPECT_EQ(isize(p->pts), 66);
   EXPECT_EQ(isize(p->faces), 100);
@@ -38,12 +37,11 @@ TEST_F(TerrainTest, SinusoidalTerrain) {
     const triple x = p->pts[i] - generator.origin;
     EXPECT_NEAR(x(2), 0.2 * sin(x(0)) + 0.1 * sin(x(1) / 2 + 0.5), 1e-9);
   }
-  delete p;
 }
 
 TEST_F(TerrainTest, RockHasGivenSize) {
   const triple size(1, 2, 3), center(4, 5, 6);
-  mpoly *p = generator.generateRock(0, size, center);
+  const auto p = generator.generateRock(0, size, center);
   ASSERT_NE(p, nullptr);
   triple low = p->pts[0], high = p->pts[0];
   for (int i = 0; i < isize(p->pts); i++) {
@@ -54,26 +52,19 @@ TEST_F(TerrainTest, RockHasGivenSize) {
   }
   ExpectNear(high - low, size, 1e-9);
   ExpectNear(0.5 * (high + low), center + generator.origin, 1e-9);
-  delete p;
 }
 
 TEST_F(TerrainTest, SeededRocksAreReproducible) {
-  std::vector<mpoly *> *a = generator.createRocksFromDistribution(
+  const auto a = generator.createRocksFromDistribution(
       terrainGenerator::COVERAGE_10, 0.3, 1.5, 7);
-  std::vector<mpoly *> *b = generator.createRocksFromDistribution(
+  const auto b = generator.createRocksFromDistribution(
       terrainGenerator::COVERAGE_10, 0.3, 1.5, 7);
-  ASSERT_NE(a, nullptr);
-  ASSERT_GT(isize(*a), 0);
-  ASSERT_EQ(isize(*a), isize(*b));
-  for (int i = 0; i < isize(*a); i++) {
-    mpoly *pa = (*a)[i], *pb = (*b)[i];
-    ASSERT_EQ(isize(pa->pts), isize(pb->pts));
-    ExpectNear(pa->pts[0], pb->pts[0], 0);
-    delete pa;
-    delete pb;
+  ASSERT_GT(isize(a), 0);
+  ASSERT_EQ(isize(a), isize(b));
+  for (int i = 0; i < isize(a); i++) {
+    ASSERT_EQ(isize(a[i]->pts), isize(b[i]->pts));
+    ExpectNear(a[i]->pts[0], b[i]->pts[0], 0);
   }
-  delete a;
-  delete b;
 }
 
 }  // namespace

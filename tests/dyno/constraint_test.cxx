@@ -176,19 +176,21 @@ class AgreementTest : public DynoTest {
   mechanism *AddMovingArm(
       const triple &position, bool slide = false,
       mechanism::baseMotionType base = mechanism::FREE_BASE) {
-    assembly *as = slide ? new assembly : MakeArm(3);
+    std::unique_ptr<assembly> as =
+        slide ? std::make_unique<assembly>() : MakeArm(3);
     if (slide) {
-      part *p1 = createBlockPart(triple(0.1, 0.2, 0.5), 1000, G_BLUE1);
-      part *p2 = createBlockPart(triple(0.1, 0.1, 0.3), 1000, G_BLUE2);
+      part *p1 =
+          as->addPart(createBlockPart(triple(0.1, 0.2, 0.5), 1000, G_BLUE1));
+      part *p2 =
+          as->addPart(createBlockPart(triple(0.1, 0.1, 0.3), 1000, G_BLUE2));
       int error = 0;
-      new joint(p1->getConnector(0), p2->getConnector(1), 0, joint::PRISMATIC,
-                error, NULL);
+      joint::create(p1->getConnector(0), p2->getConnector(1), 0,
+                    joint::PRISMATIC, error, NULL);
       EXPECT_FALSE(error);
-      as->addPart(p1);
-      as->addPart(p2);
       as->root = p1;
     }
-    std::unique_ptr<mechanism> owned = as->connectParts(base, SO_ERRORS);
+    std::unique_ptr<mechanism> owned =
+        assembly::connectParts(std::move(as), base, SO_ERRORS);
     mechanism *m = owned.get();
     for (int i = 0; i < m->numJoints(); i++) {
       // must be known when the equations are created

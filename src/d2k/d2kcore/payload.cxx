@@ -238,9 +238,8 @@ int payload::initFromFile(const char *filename) {
   int i, k, numConnectors, numPolys;
   double density;
 
-  part *p = new part;
-  assembly *as = new assembly;
-  as->addPart(p);
+  auto as = std::make_unique<assembly>();
+  part *p = as->addPart(std::make_unique<part>());
   as->root = p;
 
   FILE *fp = fopen(filename, "r");
@@ -263,7 +262,7 @@ int payload::initFromFile(const char *filename) {
   }
 
   for (i = 0; i < numConnectors; i++) {
-    connector *c = new connector(p, i);
+    connector *c = p->addConnector(i);
     if (!c->frame.read(fp)) {
       if (verboseLevel >= SO_ERRORS) {
         logError("payload::initFromFile");
@@ -294,10 +293,10 @@ int payload::initFromFile(const char *filename) {
       logPrintf("  couldn't mpoly %d from file %s.\n", k, filename);
       return 0;
     }
-    p->addMPoly(mp.release());
+    p->addMPoly(std::move(mp));
   }
 
-  ownedMech = as->connectParts(mechanism::FREE_BASE);
+  ownedMech = assembly::connectParts(std::move(as), mechanism::FREE_BASE);
   m = ownedMech.get();
   l = m->root;
 
