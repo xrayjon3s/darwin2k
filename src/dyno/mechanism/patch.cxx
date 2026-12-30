@@ -435,10 +435,12 @@ int contactPatch::finalizeMerges(void) {
         }
 #endif
         if ((ppt - is->pt) * is->n1 < 0) {
-          // this point is inside the link poly; form the vector
+          // this point may be inside the link poly; form the vector
           // from the patch COM to the point and project onto the normal
           proj = (ppt - pt) * n;
-          if (proj > maxN) maxN = proj;
+          // Being behind the plane of t1 is not enough: if the link touches
+          // several terrain triangles, their far corners can be behind it too.
+          if (proj > maxN && is->t1->cdo->contains(ppt)) maxN = proj;
 #if DEBUG_OUTPUT
           if (patchVerboseLevel >= SO_DEBUG) {
             logPrintf("  proj: %.5f\n", proj);
