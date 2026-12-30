@@ -431,18 +431,12 @@ class constraint : public dynoObject {
   /** Computes the matrix that maps the constraint's forces to the force (rows
    * 0-2) and torque (rows 3-5) on l. Jt is (6 x dim).
    */
-  virtual int computeLinkJacobianT(link *l, matrix &Jt);
+  virtual int computeLinkJacobianT(link *l, matrix6X &Jt);
 
   /** Computes the matrix that maps l's acceleration [omegaDot, vDot] to the
    * constraint's. J is (dim x 6). Used by Featherstone's algorithm.
    */
-  virtual int computeLinkJacobian(link *l, matrix &J) = 0;
-
-  /// resizes a link jacobian matrix to the correct dimensions
-  virtual int resizeLinkJacobian(matrix &J) {
-    J.resize(dim(), 6);
-    return 1;
-  }
+  virtual int computeLinkJacobian(link *l, matrixX6 &J) = 0;
 
   /** adds constant acceleration terms (those that don't depend on the
    * applied constraint force) to the elements of b, corresponding to
@@ -665,7 +659,7 @@ class rigidClosure : public bconstraint {
   int setDirtyFlags(void);
   int updateFlags(void);
   int eval(int onlyConst = 0);
-  int computeLinkJacobian(link *l, matrix &J);
+  int computeLinkJacobian(link *l, matrixX6 &J);
   int addConstantAccelerations(double *b);
 
   const double *getCoefficients(int whichDof) const;
@@ -737,7 +731,7 @@ class ballJointConstraint : public bconstraint {
   int updateFlags(void);
   int eval(int onlyConst = 0);
   const double *getCoefficients(int whichDof) const;
-  int computeLinkJacobian(link *l, matrix &J);
+  int computeLinkJacobian(link *l, matrixX6 &J);
   int addConstantAccelerations(double *b);
   int violated(void);
 
@@ -808,7 +802,7 @@ class planarPinConstraint : public bconstraint {
   int setDirtyFlags(void);
   int updateFlags(void);
   int eval(int onlyConst = 0);
-  int computeLinkJacobian(link *l, matrix &J);
+  int computeLinkJacobian(link *l, matrixX6 &J);
   int addConstantAccelerations(double *b);
   const double *getCoefficients(int whichDof) const;
   int violated(void);
@@ -863,7 +857,7 @@ class simpleJointConstraint : public bconstraint {
   inline int dim(void) const { return 1; }
 
   void print(int printVal = 0);
-  int computeLinkJacobian(link *l, matrix &J);
+  int computeLinkJacobian(link *l, matrixX6 &J);
   int addConstantAccelerations(double *b);
   inline const double *getCoefficients(int whichDof) const {
     return coef.elem();
@@ -917,7 +911,7 @@ class jointStictionConstraint : public bconstraint {
   inline int dim(void) const { return 1; }
 
   void print(int printVal = 0);
-  int computeLinkJacobian(link *l, matrix &J);
+  int computeLinkJacobian(link *l, matrixX6 &J);
   int addConstantAccelerations(double *b);
   inline const double *getCoefficients(int whichDof) const {
     return coef.elem();
@@ -984,7 +978,7 @@ class limitConstraint : public uconstraint {
   inline int dim(void) const { return 1; }
 
   void print(int printVal = 0);
-  int computeLinkJacobian(link *l, matrix &J);
+  int computeLinkJacobian(link *l, matrixX6 &J);
   int addConstantAccelerations(double *b);
   inline const double *getCoefficients(int whichDof) const {
     return coef.elem();
@@ -1098,7 +1092,7 @@ class contactConstraint : public uconstraint {
   inline int dim(void) const { return 1; }
 
   void print(int printVal = 0);
-  int computeLinkJacobian(link *l, matrix &J);
+  int computeLinkJacobian(link *l, matrixX6 &J);
   int addConstantAccelerations(double *b);
   /// position of the link's contact point relative to the other one
   triple relativePosition(void) const;
@@ -1201,7 +1195,7 @@ class frictionContact : public contactConstraint {
   inline int dim(void) const { return 3; }
 
   void print(int printVal = 0);
-  int computeLinkJacobian(link *l, matrix &J);
+  int computeLinkJacobian(link *l, matrixX6 &J);
   int addConstantAccelerations(double *b);
   void updateSliding(void);
   const double *getCoefficients(int whichDof) const;

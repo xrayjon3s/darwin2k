@@ -333,54 +333,19 @@ int constraintSolver::composeMatrices(const vector &TmV) {
   return 1;
 }
 
-// A is square
-// Jcl is (n x 6)
-// H is (6 x m)
-// row offset is the starting row for (Jcl*H) to be accumulated in A
-static void addToA(matrix &A, matrix &Jcl, sparseColMatrix &H, int rowOffset) {
-  matrixSlice *slice;
-  int n, r, c;
-  const double *Hptr, *Jptr;
-  double *Aptr;
-  int o1, o2, o3, o4, o5;
-
-  if (constraintVerboseLevel >= SO_ULTRASPEW) {
-    logPrintf("addToA: rowOffset = %d\n", rowOffset);
-  }
-  for (slice = H.head; slice; slice = slice->next) {
-    Jptr = Jcl.elem();
-
-    if (constraintVerboseLevel >= SO_ULTRASPEW) {
-      logPrintf("slice: c0 = %d  size = %d x %d\n", slice->c0,
-                slice->m->nrows(), slice->m->ncols());
-      logPrintf("Jcl: %d x %d\n", Jcl.nrows(), Jcl.ncols());
-    }
-
-    // multiply J*slice->m and store it at (rowOffset, slice->c0) in A
-    for (r = 0; r < Jcl.nrows(); r++, Jptr += 6) {
-      Aptr = A.addr(rowOffset + r, slice->c0);
-
-      o1 = slice->m->ncols();
-      o2 = o1 + o1;
-      o3 = o2 + o1;
-      o4 = o3 + o1;
-      o5 = o4 + o1;
-
-      Hptr = slice->m->elem();
-
-      // J has 6 columns and H has 6 rows, so unroll the innermost loop
-      for (c = 0; c < slice->m->ncols(); c++, Hptr++, Aptr++) {
-        *Aptr += Jptr[0] * Hptr[0] + Jptr[1] * Hptr[o1] + Jptr[2] * Hptr[o2] +
-                 Jptr[3] * Hptr[o3] + Jptr[4] * Hptr[o4] + Jptr[5] * Hptr[o5];
-      }
-    }
+// Adds J*H to the rows of A that start at rowOffset.
+static void addToA(matrix &A, const matrixX6 &J, const sparseColMatrix &H,
+                   int rowOffset) {
+  for (const sparseColMatrix::block &b : H.getBlocks()) {
+    A.block(rowOffset, b.c0, J.rows(), b.m.cols()).noalias() +=
+        J.lazyProduct(b.m);
   }
 }
 
-// Jcl is (n x 6).  accumulate product in b starting at rowOffset
-static void addToB(vector &b, const matrix &Jcl, const vector6 &sa,
+// Adds J*sa to the elements of b that start at rowOffset.
+static void addToB(vector &b, const matrixX6 &J, const vector6 &sa,
                    int rowOffset) {
-  b.segment(rowOffset, Jcl.nrows()).noalias() += d2kMath::base(Jcl) * sa;
+  b.segment(rowOffset, J.rows()).noalias() += J.lazyProduct(sa);
 }
 
 int constraintSolver::composeB(void) {
@@ -395,7 +360,7 @@ int constraintSolver::composeB(void) {
 
     for (j = 0; j < isize(c->links); j++) {
       link *l = c->getLink(j);
-      matrix Jcl(c->dim(), 6);
+      matrixX6 Jcl(c->dim(), 6);
       c->computeLinkJacobian(l, Jcl);
       if (verboseLevel >= SO_DEBUG) {
         logPrintf("constraint %d, link %d\n", i, l->idx);
@@ -429,7 +394,7 @@ int constraintSolver::composeMatricesFeatherstone(void) {
 
     for (j = 0; j < isize(c->links); j++) {
       link *l = c->getLink(j);
-      matrix Jcl(c->dim(), 6);
+      matrixX6 Jcl(c->dim(), 6);
       c->computeLinkJacobian(l, Jcl);
       if (verboseLevel >= SO_DEBUG) {
         logPrintf("constraint %d (%p), link %d\n", c->findex, c, l->idx);
@@ -509,7 +474,7 @@ int constraintSolver::computeBilateralForces(void) {
 void constraintSolver::computeImpulseVector(vector &bi) {
   int i, j;
   if (useFeatherstoneConstraints) {
-    vector sv(6);
+    vector6 sv;
     bi = 0;
 
     for (i = 0; i < isize(constraints); i++) {
@@ -518,7 +483,7 @@ void constraintSolver::computeImpulseVector(vector &bi) {
 
       for (j = 0; j < isize(c->links); j++) {
         link *l = c->getLink(j);
-        matrix Jcl(c->dim(), 6);
+        matrixX6 Jcl(c->dim(), 6);
         c->computeLinkJacobian(l, Jcl);
         sv.setSV(l->omega, l->v);
         addToB(bi, Jcl, sv, c->findex);

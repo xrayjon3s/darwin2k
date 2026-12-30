@@ -152,8 +152,8 @@ constraint::~constraint(void) {
 // Adds the acceleration (times 'sign') of a point in the direction 'axis' to a
 // row of J. J is multiplied by [omegaDot, vDot] of the link, and r is the
 // vector from the link's origin to the point.
-static void addPointRow(matrix &J, int row, const triple &r, const triple &axis,
-                        double sign = 1) {
+static void addPointRow(matrixX6 &J, int row, const triple &r,
+                        const triple &axis, double sign = 1) {
   const triple rxa = r ^ axis;
   for (int i = 0; i < 3; i++) {
     J(row, i) += sign * rxa(i);
@@ -163,7 +163,7 @@ static void addPointRow(matrix &J, int row, const triple &r, const triple &axis,
 
 // Adds the acceleration (times 'sign') of a joint to a row of J, if l is one of
 // the joint's links.
-static void addJointRow(matrix &J, int row, const joint *jt, const link *l,
+static void addJointRow(matrixX6 &J, int row, const joint *jt, const link *l,
                         double sign) {
   if (l != jt->l0 && l != jt->l1) return;
   if (l == jt->l0) sign = -sign;
@@ -186,15 +186,11 @@ static double jointConstantAcceleration(const joint *jt) {
 // A force does the same work on the constraint's motion as on the link's, so
 // this is the transpose of computeLinkJacobian(), except that forces come
 // before torques, but omegaDot before vDot.
-int constraint::computeLinkJacobianT(link *l, matrix &Jt) {
-  matrix J(dim(), 6);
+int constraint::computeLinkJacobianT(link *l, matrix6X &Jt) {
+  matrixX6 J(dim(), 6);
   if (!computeLinkJacobian(l, J)) return 0;
-  for (int i = 0; i < dim(); i++) {
-    for (int j = 0; j < 3; j++) {
-      Jt(j, i) = J(i, j + 3);
-      Jt(j + 3, i) = J(i, j);
-    }
-  }
+  Jt.topRows<3>() = J.rightCols<3>().transpose();
+  Jt.bottomRows<3>() = J.leftCols<3>().transpose();
   return 1;
 }
 
@@ -723,11 +719,11 @@ int rigidClosure::updateFlags(void) {
   return retval;
 }
 
-int rigidClosure::computeLinkJacobian(link *L, matrix &J) {
+int rigidClosure::computeLinkJacobian(link *L, matrixX6 &J) {
   if (l2) {
     if (L == l2) {
       // constraint is defined about COM
-      J = 0;
+      J.setZero();
       J(0, 3) = -1;
       J(1, 4) = -1;
       J(2, 5) = -1;
@@ -735,7 +731,7 @@ int rigidClosure::computeLinkJacobian(link *L, matrix &J) {
       J(4, 1) = -1;
       J(5, 2) = -1;
     } else {
-      J = 0;
+      J.setZero();
 
       // radial vector
       triple r(v1);
@@ -755,7 +751,7 @@ int rigidClosure::computeLinkJacobian(link *L, matrix &J) {
     }
   } else {
     // constraint is defined about COM
-    J = 0;
+    J.setZero();
     J(0, 3) = 1;
     J(1, 4) = 1;
     J(2, 5) = 1;
@@ -1108,9 +1104,9 @@ int ballJointConstraint::updateFlags(void) {
   return retval;
 }
 
-int ballJointConstraint::computeLinkJacobian(link *l, matrix &J) {
+int ballJointConstraint::computeLinkJacobian(link *l, matrixX6 &J) {
   const triple axes[3] = {triple(1, 0, 0), triple(0, 1, 0), triple(0, 0, 1)};
-  J = 0;
+  J.setZero();
   for (int i = 0; i < 3; i++) {
     if (l == l1) addPointRow(J, i, v1, axes[i]);
     if (l == l2) addPointRow(J, i, v2, axes[i], -1);
@@ -1519,9 +1515,9 @@ int planarPinConstraint::updateFlags(void) {
   return retval;
 }
 
-int planarPinConstraint::computeLinkJacobian(link *l, matrix &J) {
+int planarPinConstraint::computeLinkJacobian(link *l, matrixX6 &J) {
   const triple axes[2] = {pxWorld, pyWorld};
-  J = 0;
+  J.setZero();
   for (int i = 0; i < 2; i++) {
     if (l == l1) addPointRow(J, i, v1, axes[i]);
     if (l == l2) addPointRow(J, i, v2, axes[i], -1);
@@ -1675,8 +1671,8 @@ int limitConstraint::resize(int newSize) {
   return 1;
 }
 
-int limitConstraint::computeLinkJacobian(link *l, matrix &J) {
-  J = 0;
+int limitConstraint::computeLinkJacobian(link *l, matrixX6 &J) {
+  J.setZero();
   addJointRow(J, 0, jt, l, sense);
   return 1;
 }
@@ -1799,8 +1795,8 @@ int jointStictionConstraint::resize(int newSize) {
   return 1;
 }
 
-int jointStictionConstraint::computeLinkJacobian(link *l, matrix &J) {
-  J = 0;
+int jointStictionConstraint::computeLinkJacobian(link *l, matrixX6 &J) {
+  J.setZero();
   addJointRow(J, 0, jt, l, 1);
   return 1;
 }
@@ -1895,8 +1891,8 @@ int simpleJointConstraint::setDynamicValues(void) {
 }
 
 // a = (acceleration of j2) - sense * (acceleration of j1)
-int simpleJointConstraint::computeLinkJacobian(link *l, matrix &J) {
-  J = 0;
+int simpleJointConstraint::computeLinkJacobian(link *l, matrixX6 &J) {
+  J.setZero();
   addJointRow(J, 0, j1, l, -sense);
   addJointRow(J, 0, j2, l, 1);
   return 1;
@@ -2118,8 +2114,8 @@ void contactConstraint::print(int printVal) {
   PRINT_MATRIX(Jc);
 }
 
-int contactConstraint::computeLinkJacobian(link *L, matrix &J) {
-  J = 0;
+int contactConstraint::computeLinkJacobian(link *L, matrixX6 &J) {
+  J.setZero();
   if (L == l) addPointRow(J, 0, pc, n);
   if (L == l2) addPointRow(J, 0, pc2, n, -1);
   return 1;
@@ -2388,9 +2384,9 @@ int frictionContact::correctDrift(int i) const {
   return C(0) < 0;
 }
 
-int frictionContact::computeLinkJacobian(link *L, matrix &J) {
+int frictionContact::computeLinkJacobian(link *L, matrixX6 &J) {
   const triple axes[3] = {n, tx, ty};
-  J = 0;
+  J.setZero();
   for (int i = 0; i < 3; i++) {
     if (L == l) addPointRow(J, i, pc, axes[i]);
     if (L == l2) addPointRow(J, i, pc2, axes[i], -1);
