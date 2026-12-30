@@ -119,6 +119,8 @@
 //
 //////////////////////////////////////////////////////////////////////
 
+#include <deque>
+
 #include <dynoLocal.h>
 #pragma hdrstop
 #include <dynoConstraint.h>
@@ -487,9 +489,7 @@ void mechanism::nameLinks(void) {
   int i;
 
   for (i = 0; i < isize(links); i++) {
-    char *temp = new char[20];
-    sprintf(temp, "link%d", i);
-    getLink(i)->name = temp;
+    getLink(i)->name = "link" + std::to_string(i);
   }
 }
 
@@ -581,28 +581,18 @@ static bool jointCmp(const joint *j1, const joint *j2) {
   return j1->idx < j2->idx;
 }
 
-typedef struct linkNodeStruct {
-  struct linkNodeStruct *next;
-  link *l;
-} linkNode;
-
 /////////////////////////////////////////////////////////////////////////////
 //
 // void mechanism::renumberLinksAndJoints(void)
 //
 /////////////////////////////////////////////////////////////////////////////
 int mechanism::renumberLinksAndJoints(void) {
-  linkNode *head, *tail, *dead;
+  std::deque<link *> pending{root};
   link *l, *l2;
   int lcount;
   int jcount;
   int i, j;
   int retval = 1;
-
-  head = new linkNode;
-  head->next = NULL;
-  head->l = root;
-  tail = head;
 
   lcount = 0;
   jcount = 0;
@@ -623,8 +613,9 @@ int mechanism::renumberLinksAndJoints(void) {
   }
 
   // do a breadth-first traversal of the mechanism graph to order links
-  while (head) {
-    l = head->l;
+  while (!pending.empty()) {
+    l = pending.front();
+    pending.pop_front();
     if (verboseLevel >= SO_INFO) {
       logPrintf(" %d ", lcount);
       fflush(stdout);
@@ -643,15 +634,9 @@ int mechanism::renumberLinksAndJoints(void) {
         logPrintf("  Cycle detected: %p.\n", l2);
         retval = 0;
       } else {
-        tail->next = new linkNode;
-        tail = tail->next;
-        tail->next = NULL;
-        tail->l = l2;
+        pending.push_back(l2);
       }
     }
-    dead = head;
-    head = head->next;
-    delete dead;
   }
   if (verboseLevel >= SO_INFO) {
     logPrintf("\n\n");

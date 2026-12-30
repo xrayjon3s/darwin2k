@@ -187,7 +187,7 @@ int roverController::setVariables(
   for (int i = 0; i < isize(*taskParams); i++) {
     const taskParamRecord *taskParam = (*taskParams)[i];
     const param *p = taskParam->p;
-    const char *varname = taskParam->varName;
+    const char *varname = taskParam->varName.c_str();
 
     if (!strcmp(varname, "ka")) {
       ka = p->val;

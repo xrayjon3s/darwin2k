@@ -100,7 +100,7 @@ int payload::setVariables(const std::vector<taskParamRecord *> *taskParams) {
   for (int i = 0; i < isize(*taskParams); i++) {
     const taskParamRecord *taskParam = (*taskParams)[i];
     const param *p = taskParam->p;
-    const char *varname = taskParam->varName;
+    const char *varname = taskParam->varName.c_str();
 
     if (!strcmp(varname, "originX")) {
       originPos(0) = p->val;
@@ -301,7 +301,7 @@ int payload::initFromFile(const char *filename) {
   l = m->root;
 
   if (verboseLevel >= SO_INFO) {
-    logPrintf("payload %s mass = %g\n", label, l->mass);
+    logPrintf("payload %s mass = %g\n", label.c_str(), l->mass);
   }
   return 1;
 }

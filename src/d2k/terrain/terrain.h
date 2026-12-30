@@ -95,10 +95,10 @@ class terrainModel : public d2kComponent {
   dynoContactor *dc;
 
   /// default soil material
-  terrainMaterial *defaultSoil;
+  std::unique_ptr<terrainMaterial> defaultSoil;
 
   /// default rock material
-  terrainMaterial *defaultRock;
+  std::unique_ptr<terrainMaterial> defaultRock;
 
   /// Tolerance used by dc
   double tol;

@@ -93,8 +93,6 @@ roverEvaluator::roverEvaluator(void) {
   baseZOffset = 0;
   useRearForCompletion = 0;
   shortCircuit = 0;
-
-  soilMaterial = rockMaterial = NULL;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -372,10 +370,8 @@ int roverEvaluator::readStandardParams(int currentTest) {
   activeMetrics.clear();
   caseParser.getInts("activeMetrics", activeMetrics, 1);
 
-  if (rockMaterial) delete rockMaterial;
-  if (soilMaterial) delete soilMaterial;
-  rockMaterial = NULL;
-  soilMaterial = NULL;
+  rockMaterial.reset();
+  soilMaterial.reset();
 
   if (caseParser.getString("soilMaterial", temp, 1)) {
     strncpy(temp2, temp, 400);
@@ -384,7 +380,7 @@ int roverEvaluator::readStandardParams(int currentTest) {
       logPrintf("  couldn't find context for terrainMaterail %s\n", temp2);
       return 0;
     }
-    soilMaterial = new terrainMaterial;
+    soilMaterial = std::make_unique<terrainMaterial>();
     if (!soilMaterial->readParams(&caseParser)) {
       logError("terrainModel::readParams");
       logPrintf("  error reading parameters for terrain material %s\n", temp2);
@@ -402,7 +398,7 @@ int roverEvaluator::readStandardParams(int currentTest) {
       logPrintf("  couldn't find context for terrainMaterail %s\n", temp2);
       return 0;
     }
-    rockMaterial = new terrainMaterial;
+    rockMaterial = std::make_unique<terrainMaterial>();
     if (!rockMaterial->readParams(&caseParser)) {
       logError("terrainModel::readParams");
       logPrintf("  error reading parameters for terrain material %s\n", temp2);
@@ -609,7 +605,7 @@ int roverEvaluator::stepTest(void) {
               stepStart + stepHeight + stepLength, 0, stepHeight, 0.025);
           step2->setColor(soilColor);
           tmod->addTerrainShape(std::move(step2), groundMuS, groundMuS,
-                                soilMaterial);
+                                soilMaterial.get());
         } else {
           stepLength = terrainSizeY - stepStart;
           step =
@@ -627,14 +623,16 @@ int roverEvaluator::stepTest(void) {
             stepStart + stepHeight + stepLength, 0, stepHeight, 0.025);
         step2->setColor(soilColor);
         tmod->addTerrainShape(std::move(step2), groundMuS, groundMuS,
-                              soilMaterial);
+                              soilMaterial.get());
       }
     }
     auto flat = tgen->generateFlatTerrain(0);
     flat->setColor(soilColor);
 
-    tmod->addTerrainShape(std::move(flat), groundMuS, groundMuD, soilMaterial);
-    tmod->addTerrainShape(std::move(step), rockMuS, rockMuD, rockMaterial);
+    tmod->addTerrainShape(std::move(flat), groundMuS, groundMuD,
+                          soilMaterial.get());
+    tmod->addTerrainShape(std::move(step), rockMuS, rockMuD,
+                          rockMaterial.get());
 
   } else {
     // step-down
@@ -652,8 +650,9 @@ int roverEvaluator::stepTest(void) {
       auto flat = tgen->generateFlatTerrain(-stepHeight);
 
       tmod->addTerrainShape(std::move(flat), groundMuS, groundMuD,
-                            soilMaterial);
-      tmod->addTerrainShape(std::move(step), rockMuS, rockMuD, rockMaterial);
+                            soilMaterial.get());
+      tmod->addTerrainShape(std::move(step), rockMuS, rockMuD,
+                            rockMaterial.get());
     } else {
       // impulse, not step
 
@@ -669,9 +668,11 @@ int roverEvaluator::stepTest(void) {
       auto flat = tgen->generateFlatTerrain(-stepHeight);
 
       tmod->addTerrainShape(std::move(flat), groundMuS, groundMuD,
-                            soilMaterial);
-      tmod->addTerrainShape(std::move(step1), rockMuS, rockMuD, rockMaterial);
-      tmod->addTerrainShape(std::move(step2), rockMuS, rockMuD, rockMaterial);
+                            soilMaterial.get());
+      tmod->addTerrainShape(std::move(step1), rockMuS, rockMuD,
+                            rockMaterial.get());
+      tmod->addTerrainShape(std::move(step2), rockMuS, rockMuD,
+                            rockMaterial.get());
     }
     if (!useFullWidth) {
       auto flat2 =
@@ -679,7 +680,7 @@ int roverEvaluator::stepTest(void) {
                              triple(xc * 1.5, terrainSizeY / 2,
                                     obsType ? -stepHeight : -stepHeight / 2));
       tmod->addTerrainShape(std::move(flat2), groundMuS, groundMuD,
-                            soilMaterial);
+                            soilMaterial.get());
     }
   }
 
@@ -745,7 +746,8 @@ int roverEvaluator::slopeTest(void) {
     gravityInfluence->acc = newG;
   }
 
-  tmod->addTerrainShape(std::move(flat), groundMuS, groundMuD, soilMaterial);
+  tmod->addTerrainShape(std::move(flat), groundMuS, groundMuD,
+                        soilMaterial.get());
 
   return doSimulation();
 }
@@ -874,14 +876,16 @@ int roverEvaluator::distributionTest(void) {
     quaternion Qboth = Qheading * Qslope;
   }
 
-  tmod->addTerrainShape(std::move(flat), groundMuS, groundMuD, soilMaterial);
+  tmod->addTerrainShape(std::move(flat), groundMuS, groundMuD,
+                        soilMaterial.get());
 
   auto rocks = tgen->createRocksFromDistribution(distribution, minRockDiameter,
                                                  maxRockDiameter, seed);
 
   if (!rocks.empty()) {
     for (auto &rock : rocks) {
-      tmod->addTerrainShape(std::move(rock), rockMuS, rockMuD, rockMaterial);
+      tmod->addTerrainShape(std::move(rock), rockMuS, rockMuD,
+                            rockMaterial.get());
     }
   } else {
     logError("roverEvaluator::distributionTest");

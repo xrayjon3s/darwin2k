@@ -159,8 +159,6 @@ joint::joint(connector *C0, connector *C1, int ID, joint::jointType t,
 
   mech = NULL;
   l0 = l1 = NULL;
-  torqueS = NULL;
-  accS = NULL;
   f = NULL;
   n = NULL;
 
@@ -516,7 +514,7 @@ int joint::setDynamicValues(int omegaOnly) {
 }
 
 int joint::allocateEquations(int size) {
-  if (torqueS || accS) {
+  if (!torqueS.empty() || !accS.empty()) {
     logError("joint::allocateEquations");
     logPrintf("  equations have already been allocated\n");
     return 0;
@@ -528,33 +526,19 @@ int joint::allocateEquations(int size) {
 
     case PRISMATIC:
     case REVOLUTE:
-      torqueS = new svScalarResult *[1];
-      accS = new svScalar *[1];
-
-      torqueS[0] = new svScalarResult(size);
-      accS[0] = new svScalar(size);
-      torqueS[0]->ref();
-      accS[0]->ref();
-      accS[0]->name = "accS[0]";
-      torqueS[0]->name = "torqueS[0]";
-      break;
-
-    case PLANAR:
-      torqueS = new svScalarResult *[3];
-      accS = new svScalar *[3];
-
-      for (int i = 0; i < 3; i++) {
-        torqueS[i] = new svScalarResult(size);
-        accS[i] = new svScalar(size);
+    case PLANAR: {
+      static const char *const accNames[] = {"accS[0]", "accS[1]", "accS[2]"};
+      static const char *const torqueNames[] = {"torqueS[0]", "torqueS[1]",
+                                                "torqueS[2]"};
+      for (int i = 0; i < (type == PLANAR ? 3 : 1); i++) {
+        torqueS.push_back(new svScalarResult(size));
+        accS.push_back(new svScalar(size));
         torqueS[i]->ref();
         accS[i]->ref();
+        accS[i]->name = accNames[i];
+        torqueS[i]->name = torqueNames[i];
       }
-      accS[0]->name = "accS[0]";
-      accS[1]->name = "accS[1]";
-      accS[2]->name = "accS[2]";
-      torqueS[0]->name = "torqueS[0]";
-      torqueS[1]->name = "torqueS[1]";
-      torqueS[2]->name = "torqueS[2]";
+    }
   }
 
   f = new svTripleResult(size);
@@ -569,39 +553,10 @@ int joint::allocateEquations(int size) {
 }
 
 int joint::freeEquations(void) {
-  switch (type) {
-    case FIXED:
-      break;
-
-    case PRISMATIC:
-    case REVOLUTE:
-      if (torqueS) {
-        torqueS[0]->unref();
-        delete[] torqueS;
-      }
-      if (accS) {
-        accS[0]->unref();
-        delete[] accS;
-      }
-      break;
-
-    case PLANAR:
-      if (torqueS) {
-        torqueS[0]->unref();
-        torqueS[1]->unref();
-        torqueS[2]->unref();
-        delete[] torqueS;
-      }
-      if (accS) {
-        accS[0]->unref();
-        accS[1]->unref();
-        accS[2]->unref();
-        delete[] accS;
-      }
-  }
-
-  torqueS = NULL;
-  accS = NULL;
+  for (svScalarResult *s : torqueS) s->unref();
+  for (svScalar *s : accS) s->unref();
+  torqueS.clear();
+  accS.clear();
 
   if (f) f->unref();
   if (n) n->unref();
@@ -619,7 +574,7 @@ int joint::setOffset(int newOffset) {
 
     case REVOLUTE:
     case PRISMATIC:
-      if (accS && accS[0]) {
+      if (!accS.empty()) {
         accS[0]->clear();
         accS[0]->flags[offset + 1] = 1;
         accS[0]->v[offset + 1] = 1;
@@ -628,7 +583,7 @@ int joint::setOffset(int newOffset) {
       break;
 
     case PLANAR:
-      if (accS) {
+      if (!accS.empty()) {
         for (int i = 0; i < 3; i++) {
           if (accS[i]) {
             accS[i]->clear();
@@ -1130,7 +1085,7 @@ int joint::setLock(int jdim, int newStatus) {
   if (locked.empty()) locked.assign(dim(), 0);
   locked[jdim] = newStatus;
 
-  if (accS && accS[jdim]) {
+  if (!accS.empty()) {
     accS[jdim]->v[offset + jdim + 1] = 1 - newStatus;
   }
 

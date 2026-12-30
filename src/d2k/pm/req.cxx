@@ -49,15 +49,11 @@ requirement::requirement(int WhichMetric, int Priority, int RelOp,
   thresh = Thresh;
   satisfied = 0;
 
-  if (relOp != NOP)
-    fpc = new mdfFPC(whichMetric, relOp, thresh);
-  else
-    fpc = NULL;
+  if (relOp != NOP) fpc = std::make_unique<mdfFPC>(whichMetric, relOp, thresh);
 }
 
-requirement::~requirement(void) {
-  if (fpc) delete fpc;
-}
+// not inline, because the header does not define mdfFPC
+requirement::~requirement(void) {}
 
 double requirement::weight(void) {
   if (!satisfied || !fpc) return 2;

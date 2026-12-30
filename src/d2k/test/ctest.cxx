@@ -78,7 +78,7 @@ void setPause(int state) {
 int main(int argc, char *argv[]) {
   paramParser parser;
   std::unique_ptr<componentDB> compDB;
-  configuration *cfg;
+  std::unique_ptr<configuration> cfg;
   int i, j;
   serialChain *c;
   initializeDB(initializeEvalDB);
@@ -101,7 +101,7 @@ int main(int argc, char *argv[]) {
   // allocate d2kComponents
   //
   printf("reading parameter file %s\n", pfilename);
-  evaluator *ev = evaluator::createEvaluatorFromFile(pfilename);
+  std::unique_ptr<evaluator> ev = evaluator::createEvaluatorFromFile(pfilename);
   if (!ev) exit(-1);
 
   const json::Reader dbReader =
@@ -111,7 +111,7 @@ int main(int argc, char *argv[]) {
     if (!theSimParser.reportErrors()) exit(-1);
   }
 
-  cfg = readConfigurationFile(argv[1], compDB.get()).release();
+  cfg = readConfigurationFile(argv[1], compDB.get());
   if (!cfg) {
     printf("error parsing configuration file %s\n", argv[1]);
     exit(-1);
@@ -130,7 +130,7 @@ int main(int argc, char *argv[]) {
   theSimParser.QGET_INT(useDisplay);
 
   std::vector<configuration *> cfgs;
-  cfgs.push_back(cfg);
+  cfgs.push_back(cfg.get());
 
   if (!ev->init(&cfgs)) {
     exit(-1);
@@ -155,7 +155,7 @@ int main(int argc, char *argv[]) {
   cfg->updatePose();
   cfg->mech->getDynamicEquations(NULL, NULL);
 
-  if (useDisplay) initDisplay(ev, cfg);
+  if (useDisplay) initDisplay(ev.get(), cfg.get());
   if (useDisplay && ev->updateDisplay()) exit(-1);
 
   //
@@ -185,7 +185,7 @@ int main(int argc, char *argv[]) {
   clock_t end = clock();
 
   printf("elapsed: %g\n", (end - start) / (double)CLOCKS_PER_SEC);
-  delete cfg;
+  cfg.reset();
 
   return 1;
 }

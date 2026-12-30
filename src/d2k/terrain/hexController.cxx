@@ -62,9 +62,10 @@ int hexController::simInit(d2kSimulator *Ev) {
   int retval = d2kComponent::simInit(Ev);
 
   for (int i = 0; i < 6; i++) {
-    relativePath *p = new relativePath;
+    auto owned = std::make_unique<relativePath>();
+    relativePath *p = owned.get();
     paths[i] = p;
-    sim->d2kComponents.push_back(p);
+    sim->addComponent(std::move(owned));
 
     p->setNumPoints(4, 1);
     p->tol[0] = tol;

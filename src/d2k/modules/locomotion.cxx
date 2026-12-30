@@ -82,10 +82,6 @@ DEFINE_CLASS_ID(wheelContactInfluence);
 //
 //////////////////////////////////////////////////////////////////////
 
-wheelModule::~wheelModule(void) {
-  if (winfo) delete winfo;
-}
-
 int wheelModule::addContactInfo(dynoContactor *dc, int flags) {
   int retval = 0;
   cdRecord *rec;
@@ -106,7 +102,7 @@ int wheelModule::addContactInfo(dynoContactor *dc, int flags) {
     else
       ctype = dynoContactor::SPHERE;
 
-    if (dc->addRollingLink(tcpPart->l, ctype, 1.0, 1.0, winfo, flags,
+    if (dc->addRollingLink(tcpPart->l, ctype, 1.0, 1.0, winfo.get(), flags,
                            contactParts)) {
       retval = 1;
     }
@@ -125,14 +121,14 @@ int wheelModule::postInstantiationInit(void) {
   link *l = tcpPart->l;
   jt = l->parentJoint;
 
-  winfo = new dynoWheelInfo;
+  winfo = std::make_unique<dynoWheelInfo>();
   winfo->l = l;
   winfo->width = width;
   winfo->radius = radius;
 
   if (!jt) {
     logWarning("wheelModule::postInstantiationInit(void)");
-    logPrintf("  link %s has no parentJoint.\n", l->name);
+    logPrintf("  link %s has no parentJoint.\n", l->name.c_str());
     logPrintf("  module %s (ref = %d)\n", className(), ref);
     winfo->wheelCoords = tcpPart->toLink;
 

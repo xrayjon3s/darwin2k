@@ -50,10 +50,9 @@ static std::unique_ptr<componentDB> compDB;
 
 int initializeEvalDB(void);
 
-d2kSimulator *readFiles(const char *simFilename) {
-  d2kSimulator *sim = NULL;
-
-  sim = d2kSimulator::createD2kSimulatorFromFile(simFilename);
+std::unique_ptr<d2kSimulator> readFiles(const char *simFilename) {
+  std::unique_ptr<d2kSimulator> sim =
+      d2kSimulator::createD2kSimulatorFromFile(simFilename);
   if (!sim) {
     logError("readFiles");
     logPrintf("  couldn't create simulator.\n");
@@ -126,7 +125,7 @@ int main(int argc, char *argv[]) {
   pfile = argv[1];
 
   initializeDB(initializeEvalDB);
-  d2kSimulator *sim = readFiles(pfile);
+  std::unique_ptr<d2kSimulator> sim = readFiles(pfile);
 
   if (!sim) {
     logPrintf("Exiting due to previous errors\n");
@@ -143,12 +142,12 @@ int main(int argc, char *argv[]) {
     cfgs.push_back(std::move(cfg));
   }
 
-  if (!doSimulation(sim, std::move(cfgs))) exit(-1);
+  if (!doSimulation(sim.get(), std::move(cfgs))) exit(-1);
 
   if (sim->verboseLevel >= SO_INFO) {
     logPrintf("deleting evaluator\n");
   }
-  delete sim;
+  sim.reset();
 
   return 0;
 }

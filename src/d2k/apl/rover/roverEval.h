@@ -328,10 +328,10 @@ class roverEvaluator : public evaluator {
   std::vector<link *> toolLinks;
 
   /// the material to use for rocks
-  terrainMaterial *rockMaterial;
+  std::unique_ptr<terrainMaterial> rockMaterial;
 
   /// the material to use for soil
-  terrainMaterial *soilMaterial;
+  std::unique_ptr<terrainMaterial> soilMaterial;
 
   /// list of metrics being used for the current test case
   std::vector<int> activeMetrics;

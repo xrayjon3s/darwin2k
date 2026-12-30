@@ -112,7 +112,7 @@ int templateEvaluator::setVariables(const ptrList *taskParams) {
     const taskParamRecord *taskParam =
         (const taskParamRecord *)(taskParams->list[i]);
     const param *p = taskParam->p;
-    const char *varname = taskParam->varName;
+    const char *varname = taskParam->varName.c_str();
     //
     // insert code here for reading the value of p and
     // assigning it to a variable based on varname.

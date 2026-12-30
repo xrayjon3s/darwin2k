@@ -161,6 +161,13 @@ int paramParser::getString(const char *name, const char *&val, int quiet) {
   return found;
 }
 
+int paramParser::getString(const char *name, std::string &val, int quiet) {
+  const char *s;
+  if (!getString(name, s, quiet)) return 0;
+  val = s;
+  return 1;
+}
+
 int paramParser::getEnum(const char *name,
                          const std::vector<std::string> &names, int &val,
                          int quiet) {

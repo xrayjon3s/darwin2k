@@ -147,8 +147,8 @@ class metricSpecifierList {
 };
 
 const char *metricModeName(stateDependentMetric::statMode m);
-void applyMetrics(std::vector<metric *> *metrics, evaluator *ev,
+void applyMetrics(std::vector<std::unique_ptr<metric>> *metrics, evaluator *ev,
                   int applyStaticMetrics, int applySDMetrics);
-void resetMetrics(std::vector<metric *> *metrics);
+void resetMetrics(std::vector<std::unique_ptr<metric>> *metrics);
 
 #endif /* INCmetric_h */

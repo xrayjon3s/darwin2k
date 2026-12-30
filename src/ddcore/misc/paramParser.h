@@ -65,6 +65,9 @@ class paramParser {
    * parseFile(). */
   int getString(const char *name, const char *&val, int quiet = 0);
 
+  /// Gets a copy of a string
+  int getString(const char *name, std::string &val, int quiet = 0);
+
   /** Gets the position in 'names' of a string that has to be one of them. */
   int getEnum(const char *name, const std::vector<std::string> &names, int &val,
               int quiet = 0);

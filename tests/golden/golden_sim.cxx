@@ -33,7 +33,8 @@ int main(int argc, char *argv[]) {
   }
 
   initializeDB(initializeEvalDB);
-  d2kSimulator *sim = d2kSimulator::createD2kSimulatorFromFile(argv[1]);
+  std::unique_ptr<d2kSimulator> sim =
+      d2kSimulator::createD2kSimulatorFromFile(argv[1]);
   if (!sim) return 1;
 
   std::unique_ptr<componentDB> db;
@@ -69,6 +70,5 @@ int main(int argc, char *argv[]) {
   sim->cleanup();
   ownedCfgs.clear();
   sim->dynoCleanup();
-  delete sim;
   return 0;
 }

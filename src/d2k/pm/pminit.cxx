@@ -56,7 +56,7 @@
 #include <time.h>
 
 static paramParser parser;
-const char *popFilename;
+static std::string popFilename;
 
 void setDefaults(pmParameters *params) {
   // these are things that aren't specified in all parameter files
@@ -147,8 +147,7 @@ int readParameters(pmParameters *params) {
       logError("readParameters");
       logPrintf("  couldn't read popFilename from parameter file.\n");
       retval = 0;
-    } else
-      popFilename = copyString(popFilename);
+    }
   }
 
   parser.getInt("readFitness", params->readFitness);
@@ -425,14 +424,15 @@ int readPopulation(pmObject *obj) {
   const bool readFitness =
       obj->params.readFitness && !obj->params.reevaluatePopulation;
 
-  if (!popFilename) {
+  if (popFilename.empty()) {
     logPrintf("no popFilename in the parameter file.\n");
     return 0;
   }
 
   std::vector<std::unique_ptr<cfgRecord>> records;
   std::vector<std::unique_ptr<configuration>> cfgs = readConfigurations(
-      popFilename, obj->compDB.get(), [&](const json::Reader &reader, int) {
+      popFilename.c_str(), obj->compDB.get(),
+      [&](const json::Reader &reader, int) {
         reader.optionalChild("fitness").markUsed();
         reader.optionalChild("instances").markUsed();
         auto rec = std::make_unique<cfgRecord>(nullptr, numMetrics);
@@ -454,7 +454,7 @@ int readPopulation(pmObject *obj) {
       });
   if (cfgs.empty()) {
     logError("readPopulation");
-    logPrintf("  couldn't read population file %s\n", popFilename);
+    logPrintf("  couldn't read population file %s\n", popFilename.c_str());
     return 0;
   }
 
@@ -486,10 +486,10 @@ int readPopulation(pmObject *obj) {
 
   if (obj->params.reevaluatePopulation) {
     logPrintf("read %d cfgs from file %s\n", isize(obj->initialPopulation),
-              popFilename);
+              popFilename.c_str());
   } else {
     logPrintf("read %d cfgs from file %s\n", isize(obj->pdb->cfgs),
-              popFilename);
+              popFilename.c_str());
     if (isize(obj->pdb->cfgs) > obj->params.popSize) {
       logPrintf("decimating to %d cfgs.\n", obj->params.popSize);
       obj->pdb->decimate(obj->params.popSize);
