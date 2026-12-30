@@ -30,6 +30,10 @@ pathEvaluator: {
   originOrientation: [1.0, 0.0, 0.0, 0.0]
 }
 
+dynamicSystem: {solverContext: "rungeKutta4"}
+
+rungeKutta4: {maxDt_s: 0.06, tol: 1e-5, maxSteps: 20}
+
 components: [
   {
     class: sriController
@@ -42,26 +46,10 @@ components: [
   {
     class: collisionDetector
     checkSelfCollisions: false
-    checkExternalCollisions: true
     readObstacles: true
     obstacleFilename: p/stacker/stackerObs
   }
   {class: "motionPlanner", enabled: false, numBasePoses: 1}
-  {
-    class: rungeKutta4
-    enabled: false
-    label: kinematicSolver
-    maxDt_s: 0.06
-    tol: 1e-5
-    maxSteps: 20
-  }
-  {
-    class: rungeKutta4
-    label: dynamicSolver
-    maxDt_s: 0.06
-    tol: 1e-5
-    maxSteps: 20
-  }
   {
     class: stackerPath
     label: path_0_0

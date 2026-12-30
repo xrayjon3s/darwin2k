@@ -1,2 +1,2 @@
 #!/bin/sh
-evStandaloneView walker.hjson walker2.cfg.hjson
+evStandaloneView p/walker/walkerPM.hjson walker.hjson walker2.cfg.hjson

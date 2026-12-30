@@ -1,4 +1,24 @@
+include: ["walkerDB.hjson"]
+
+evalType: walkerEvaluator
+
+preventInitialPose: true
+lowDetailTubeNumSides: 16
+
+libraries: {plugins: ["path", "walker"], auxFuncs: ["glDisplayInit"]}
+
+synGLDisplay: {
+  useLowDetail: false
+  smoothShading: true
+  verboseLevel: 1
+  eyePos_m: [-15.0, -12.0, -7.0]
+  lookAt_m: [-14.0, -10.0, -6.0]
+  vup: [0.0, -1.0, 0.0]
+  fov_deg: 70.0
+}
+
 evaluator: {
+  useGravity: false
   maxRealtime_s: 120.0
   simTimeout_s: 90.0
   startPaused: true
@@ -6,55 +26,7 @@ evaluator: {
   recordFrames: false
   animBaseName: /user/blah/redneck/temp/ffAnim
   verboseLevel: 1
-  cfgDynamicVerboseLevel: 1
   lowDetailTubeNumSides: 12
-
-  # int VPreadParams = 1;
-  # int VPviewportMapping = 3;
-  # float VPpositionX = 5.351;
-  # float VPpositionY = -0.955;
-  # float VPpositionZ = 1.450;
-  # float VPaxisX = 0.389;
-  # float VPaxisY = -0.186;
-  # float VPaxisZ = 0.902;
-  # double VPangle = 3.013;
-  # double VPaspectRatio = 1.000;
-  # double VPnearDistance = 0.016;
-  # double VPfarDistance = 15.673;
-  # double VPfocalDistance = 3.428;
-  # int widgetSizeX = 788;
-  # int widgetSizeY = 633;
-  PElowDetailDisplay: true
-  PEdisplayPoints: false
-  PEdisplayPaths: true
-  PEshowWorldAxes: false
-  # int VPreadParams = 1;
-  # int VPviewportMapping = 3;
-  # float VPpositionX = 2.717;
-  # float VPpositionY = -3.060;
-  # float VPpositionZ = 0.343;
-  # float VPaxisX = 0.998;
-  # float VPaxisY = -0.036;
-  # float VPaxisZ = -0.043;
-  # double VPangle = 1.398;
-  # double VPaspectRatio = 1.000;
-  # double VPnearDistance = 1.070;
-  # double VPfarDistance = 31.198;
-  # double VPfocalDistance = 3.738;
-  # int widgetSizeX = 788;
-  # int widgetSizeY = 360;
-
-  VPreadParams: true
-  VPviewportMapping: 3
-  VPposition_m: [4.865, -0.999, -2.047]
-  VPaxis: [-0.923, 0.100, -0.372]
-  VPangle_rad: 3.202
-  VPaspectRatio: 1.000
-  VPnearDistance_m: 0.013
-  VPfarDistance_m: 12.986
-  VPfocalDistance_m: 2.588
-  widgetSizeX: 390
-  widgetSizeY: 437
 
   # int numTaskParams = 0;
   # first 7 task params are for walkerEvaluator
@@ -110,6 +82,10 @@ walkerEvaluator: {
   pathTimeout_s: 20.0
 }
 
+dynamicSystem: {solverContext: "rungeKutta4"}
+
+rungeKutta4: {maxDt_s: 0.03, tol: 1e-5, maxSteps: 20}
+
 components: [
   {
     class: sriController
@@ -125,7 +101,6 @@ components: [
     class: collisionDetector
 
     checkSelfCollisions: false
-    checkExternalCollisions: true
     readObstacles: false
   }
   {
@@ -142,16 +117,8 @@ components: [
     verboseLevel: 1
   }
   {
-    class: rungeKutta4
-
-    label: dynamicSolver
-    maxDt_s: 0.03
-    tol: 1e-5
-    maxSteps: 20
-    verboseLevel: 1
-  }
-  {
     class: panelSection
+    addToDS: true
 
     label: truss
     len_m: 30.5
@@ -183,13 +150,5 @@ components: [
     verboseLevel: 1
     useSameTol: false
   }
-  {
-    class: rungeKutta4
-
-    label: kinematicSolver
-    maxDt_s: 0.03
-    tol: 1e-5
-    maxSteps: 20
-    verboseLevel: 1
-  }
+  {class: "glDisplayHook", label: "masterDisplay", startPaused: true}
 ]

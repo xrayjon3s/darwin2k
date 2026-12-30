@@ -11,10 +11,6 @@ constraintApplyImpulses: true
 constraintComputeForces: true
 
 evaluator: {
-  PElowDetailDisplay: true
-  PEdisplayPoints: false
-  PEdisplayPaths: false
-  PEshowWorldAxes: false
   maxRealtime_s: 120.0
   simTimeout_s: 90.0
   startPaused: true
@@ -22,7 +18,6 @@ evaluator: {
   recordFrames: false
   animBaseName: /user/blah/hopperAnim
   verboseLevel: 2
-  cfgDynamicVerboseLevel: 1
   lowDetailTubeNumSides: 12
   preventInitialPose: false
   numTaskParams: 0

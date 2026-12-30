@@ -7,10 +7,15 @@ Priority:
   its demo 4 times slower).  jointStictionConstraint could hold the joint, once
   csolve respects the force limits of bilateral constraints
 - a rigidClosure between two links of the same mechanism never returns
-- update the parameter files in p/ (old section names and obstacle format)
+- walkerDemo stops after the first step: ffController computes the torques as if
+  the robot didn't hold anything, but the truss in its hand weighs tons.  It
+  has to include payloads that are in the dynamicSystem, or the forces of the
+  constraints that hold them
+- p/ap, p/mh, p/stacker, and src/d2k/test/demo/p/ocl still have the layout from
+  before components were introduced, and need code that isn't built
 - switch the Perl scripts to Python: scripts/ (*.pl, and scripts without an
   extension such as changeParam, copyBinaries, evalkill, and makewheel),
-  busy.pl, and src/d2k/test/demo/runDemo.  First remove those that are obsolete
+  and busy.pl.  First remove those that are obsolete
   (for IRIX, Imakefiles, or Inventor); then drop Perl from README.md
 ----------------------------------------------------------------------
 Places where templates should replace macros and casts (phase 2):
@@ -19,18 +24,21 @@ Places where templates should replace macros and casts (phase 2):
   compile if used: it compares an int with the classID function.
 - DECLARE_DB_TYPE/ADD_DB_TYPE: a Registry<Base> template with
   add<Derived>() and create(name)
-- files that are not part of any build still use ptrList (synIvDisp, plan/,
-  the apl examples other than path, ff, and rover, ...): convert them when
-  they are revived, or remove them
 ----------------------------------------------------------------------
-Eigen (phase 2):
-- the files that are not part of any build use members that no longer exist
-  (triple::v, matrix::m, quaternion::r, ...)
+Files that no build uses, and which need porting (ptrList, triple::v, matrix::m,
+raw pointers to parts, components instead of evaluator parameters, ...):
+- src/d2k/apl/ap, sky, and stack: plugins for antenna pointing, assembly of a
+  space structure, and a pallet stacker.  Port them as in apl/walker
+- src/d2k/plan: the path planner
+- src/d2k/modules/tether and src/d2k/test/ttest: the tether demo
+- src/d2k/test/countTopo: counts the topologies in a population
+- built only with RTC, and not compiled for long: evcomm, evmain, pmcomm, pmCmd,
+  handOfGod
 ----------------------------------------------------------------------
 Ownership (phase 2): these still use new and delete
 - svAtom, which counts its own references: could use shared_ptr, or arena
   allocation, but it is in the innermost loops
-- the expression trees that the parser of metric decay functions makes (df.tab.cxx)
+- the expression trees that the parser of metric decay functions makes (df_grammar.yxx)
 - synDB and the displays, which are created through factory functions that
   return pointers
 ----------------------------------------------------------------------
@@ -49,20 +57,17 @@ Reorganization:
     detecting collisions for remaining parts)
   - more general interface for collisionDetector class:
     - optionally skip tools 
-- revive tether demo
 ----------------------------------------------------------------------
 evaluator -> d2kSimulator conversion:
 - after switching to more general paramEnv stuff, do task params that way
   (and handle through d2kComponent::readParams)
 - test multi-cfg stuff
-- resolve possible inconsistencies between ordering of DOFs in 
-  jacobians and mass matrices
 ----------------------------------------------------------------------
 Docs: - add header-file descriptions
       - doc++ stuff for constraint classes
       - collision.h
       - Overviews of dyno, ddcore, and darwin2k; include relevant headers
-      - mailing lists / support / history
+      - history
       - create explicit TOC file
       - update documentation on installation + RTC stuff
 
@@ -76,8 +81,6 @@ Misc fixes:
 
 Small things:
 
-- GL display:
-  - Add a "view all" feature
 - Fix tetherConstraint to use link::v
 
 Medium-sized things:

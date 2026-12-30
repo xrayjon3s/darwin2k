@@ -168,6 +168,9 @@ class payload : public d2kComponent {
    */
   void updatePose(triple &xtool, quaternion &qtool);
 
+  /// moves the payload so that its center of mass is at x
+  void setComPose(const quaternion &q, const triple &x);
+
   /// set (x, q) to align connector c (id = cnId) with (xtool, qtool)
   int alignConnectorToPose(triple &xtool, quaternion &qtool, int cnId);
 

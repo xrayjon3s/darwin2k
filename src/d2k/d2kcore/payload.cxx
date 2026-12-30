@@ -138,7 +138,9 @@ int payload::setVariables(const std::vector<taskParamRecord *> *taskParams) {
 //
 //////////////////////////////////////////////////////////////////////
 void payload::updatePose(triple &xtool, quaternion &qtool) {
-  if (m) m->setPoseFromJoints(qtool * qrel, xtool + l->r * xrel);
+  // l->r is still the previous orientation, so it can't be used here
+  quaternion q = qtool * qrel;
+  setComPose(q, xtool + q * xrel * (~q));
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -220,9 +222,14 @@ int payload::alignConnectorToPose(triple &xtool, quaternion &qtool, int cnId) {
 
   computeToolCoords(xtool, qtool);
 
-  m->setPoseFromJoints(l->Q, l->x);
+  setComPose(l->Q, l->x);
 
   return 1;
+}
+
+// setPoseFromJoints() expects the position of the link's origin
+void payload::setComPose(const quaternion &q, const triple &x) {
+  if (m) m->setPoseFromJoints(q, x - q * l->com * (~q));
 }
 
 connector *payload::getConnectorById(int id) {

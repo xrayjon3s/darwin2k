@@ -17,7 +17,7 @@
 <li>Several robot control algorithms, including PID joint control, Jacobian (Singularity-Robust Inverse) control, and SRI with dynamics for free-flying manipulators </li>
 <li>Robots can be built at runtime from parameterized modules, and new module types can be added.</li>
 <li>Modules can use components from a database that includes motors and gearheads from Maxon, and harmonic drives from HD Systems</li>
-<li>OpenGL and OpenInventor display drivers</li>
+<li>OpenGL display</li>
 </ul>
 
 <h2>Automated synthesis</h2>

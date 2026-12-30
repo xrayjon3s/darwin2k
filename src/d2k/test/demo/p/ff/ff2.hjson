@@ -8,12 +8,7 @@ evaluator: {
   verboseLevel: 1
   # int preventInitialPose = 0;
   # int cfgVerboseLevel = 3;
-  # int cfgDynamicVerboseLevel = 3;
   lowDetailTubeNumSides: 16
-
-  PElowDetailDisplay: false
-  PEdisplayPoints: false
-  PEdisplayPaths: true
 
   taskParams: [
     {variable: "originPosY"}
@@ -65,7 +60,6 @@ components: [
     class: collisionDetector
 
     checkSelfCollisions: false
-    checkExternalCollisions: true
     readObstacles: false
     verbose: true
   }

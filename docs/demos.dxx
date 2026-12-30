@@ -15,6 +15,7 @@ rocker       d2kSimView rover.hjson rocker2.cfg.hjson
 moonPatrol   d2kSimView moonPatrol.hjson moonPatrol.cfg.hjson
 moonPatrol8  d2kSimView moonPatrol.hjson moonPatrol8.cfg.hjson
 dual         d2kSimView rocker-dual.hjson rocker.cfg.hjson rockerBogie2.cfg.hjson
+walker       evStandaloneView p/walker/walkerPM.hjson walker.hjson walker2.cfg.hjson
 hair         mtestView hair.hjson
 rope         mtestView rope.hjson
 </pre>
@@ -33,6 +34,8 @@ rope         mtestView rope.hjson
  than it appears: in this case, the robot's base is actually free-flying, but
  the end effector has been constrained to stay in the same place.  This demo
  also includes simulation of joint limits with constraints.
+ <li><u>walker</u> - A two-handed robot that should walk along a truss, but
+ doesn't get further than its first step yet.
  </ul>
 
 <p>
@@ -54,11 +57,8 @@ one of the two serial chains from the serial chain pulldown, and then
 select one of seven joints from the joint pulldown.  
 <p>
 The program name "displayCfgView" is short for "display configuration
-view".  The core Darwin2K capabilities are
-display-independent, though there are OpenGL and OpenInventor display layers
-are also included in the Darwin2K distribution.  If you have
-the OpenInventor development environment installed, you should also be
-able to use "displayCfgIv".  In either case, you can save a snapshot
+view".  The core Darwin2K capabilities don't
+depend on the display.  You can save a snapshot
 of the current rendering window by clicking the "Save Image" button.
 This will write a ppm file using the current basename and index, which
 you can modify in the two text windows at the bottom of the GUI.  Make

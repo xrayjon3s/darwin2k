@@ -33,6 +33,8 @@
 #define INCwalkerComponents_h
 
 #ifdef D2K_INTERNAL
+#include <memory>
+#include <vector>
 #include <mathClasses.h>
 #include <d2kComponent.h>
 #include <payload.h>
@@ -48,7 +50,8 @@ class endPointRec;
 
 class trussSegment {
  public:
-  mpoly *tube;
+  /// until panelSection::createGeometry() adds it to the panel
+  std::unique_ptr<mpoly> tube;
   triple p1, p2;
   triple x, y, z;
   quaternion q;
@@ -66,25 +69,24 @@ class panelSection : public payload {
   int numSegments;
   double panelThickness;
   double tubeDiameter;
-  mpoly *panelPoly;
 
   enum { LOWER = 0, UPPER = 1, VERTICAL = 2, DIAGONAL = 3 };
 
-  trussSegment **segs;
+  std::vector<std::unique_ptr<trussSegment>> segs;
 
   MAKE_COVER_FUNCTIONS(panelSection);
   DECLARE_PARENT_CLASS(payload);
 
-  panelSection(void) { segs = NULL; }
+  panelSection(void);
   ~panelSection(void);
 
   virtual int readParams(paramParser *parser);
-  virtual int simInit(d2kSimulator *sim);
   virtual int readFromFile(void) { return 0; }
 
   //////////////////////////////////////////
   // new functions for panelSection
   //////////////////////////////////////////
+  int createGeometry(void);
   int setConnectorPosition(int type, int side, int idx, double d,
                            double twist = 0, double roll = 0);
   int computeFramePosition(tmatrix &frame, int type, int side, int idx,
@@ -94,7 +96,7 @@ class panelSection : public payload {
   // convenience functions
   //
   trussSegment *getSegment(int type, int side, int idx) {
-    return segs[segmentIndex(type, side, idx)];
+    return segs[segmentIndex(type, side, idx)].get();
   }
 
   int segmentIndex(int type, int side, int idx) const {

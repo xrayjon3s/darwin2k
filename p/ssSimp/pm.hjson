@@ -1,6 +1,6 @@
 include: ["ssDB.hjson"]
 
-libraries: {libraries: [{name: "libsynEvalFF.so"}]}
+libraries: {plugins: ["path"]}
 
 populationManager: {
   kernelFilename: p/ssSimp/embryos.cfg.hjson

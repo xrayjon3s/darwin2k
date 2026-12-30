@@ -15,13 +15,9 @@ rungeKutta4: {
 evaluator: {
   maxRealtime_s: 20.0
   useDynamicSimulation: false
-  startPaused: true
   dt_s: 0.1
   simTimeout_s: 30.0
-  recordFrames: false
-  animBaseName: /usr/tmp/dynAnim
   verboseLevel: 1
-  PElowDetailDisplay: false
 
   gravity_m_per_s2: [0, 0, -9.8]
 
@@ -65,7 +61,6 @@ components: [
     class: collisionDetector
 
     checkSelfCollisions: false
-    checkExternalCollisions: true
     readObstacles: true
     obstacleFilename: p/ssSimp/ssObs
     verboseLevel: 1
@@ -92,6 +87,7 @@ components: [
     # int payloadConnectorID = 0;
     # int alignPayload = 1;
     class: payload
+    addToDS: false
     label: blockPayload
 
     geometryFilename: p/ssSimp/ssPayload

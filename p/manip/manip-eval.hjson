@@ -1,60 +1,85 @@
+include: ["../ss/componentDB.hjson"]
+
+evalType: pathEvaluator
+
+libraries: {plugins: ["path"], auxFuncs: ["glDisplayInit"]}
+
+synGLDisplay: {
+  verboseLevel: 1
+  useLowDetail: false
+  smoothShading: true
+  eyePos_m: [-3, -3, 1.5]
+  lookAt_m: [1.0, 2.0, 2.0]
+  vup: [0.0, 0.0, 1.0]
+  fov_deg: 70.0
+}
+
 evaluator: {
+  maxRealtime_s: 120.0
   startPaused: true
-
-  checkSelfCollisions: false
-  checkExternalCollisions: true
-  readObstacles: true
-  obstacleFilename: p/manipObs
-
-  # simController info
-  maxDt_s: 0.06
-  dt_s: 0.06
+  dt_s: 0.1
+  useDynamicSimulation: false
+  gravity_m_per_s2: [0, 0, -9.8]
   simTimeout_s: 40.0
-  maxRealtime_s: 10.0
-  travelVel_m_per_s: 3.0
-  maxTipVel_m_per_s: 0.5
-  maxTipOmega_deg_per_s: 90
-  maxJointVel_deg_per_s: 180
+  recordFrames: false
+  animBaseName: /usr/tmp/dynAnim
+}
 
-  # base info
+pathEvaluator: {
+  useDynamicSimulation: false
+  numEndPoints: 1
   numBasePoses: 1
+  doBaseMoves: false
   baseFixed: true
   baseCost: 1.0
-  originPos_m: [0.0, 0.0, 0.0]
-  originOrientation: [1.0, 0.0, 0.0, 0.0]
-
-  # path info
-  numPaths: 1
-  numEndPoints: 1
-
-  # motionPlanner info
-  doBaseMoves: false
-
-  # base pose finding info
-  # NOTE: for each path, ld should be > posThresh1 and angleTol should be
-  #       > orientationThresh1
   chainCost: 1.0
   simChainCost: 1.0
   posThresh_m: [0.1, 0.001, 0.001]
   orientationThresh_deg: [1, 0.1, 0.01]
+  originPos_m: [0.0, 0.0, 0.0]
+  originOrientation: [1.0, 0.0, 0.0, 0.0]
 }
 
-pathEvaluator: {readPlannerObstacles: false}
+dynamicSystem: {solverContext: "rungeKutta4"}
 
-Path_0_0: {
-  np: 20
-  useMaxV: true
-  payloadMass_kg: 5.0
-  ks: 400.0
-  kd: 40.0
-  qks: 30.0
-  qkd: 11.0
-  em: 0.0
-  ld: 0.001
-  angleTol_deg: 3
-  maxVelocity_m_per_s: 3.0
-  maxOmega_deg_per_s: 90
-  maxAcc_m_per_s2: 600.0
-  maxVThresh_m_per_s: 0.03
-  pathFilename: p/manipPath0-0
-}
+rungeKutta4: {maxDt_s: 0.06, tol: 1e-5}
+
+components: [
+  {
+    class: sriController
+    label: controller
+    maxDt_s: 0.03
+    mu: 0.1
+    lambda0: 0.01
+    minRate: 0.0001
+  }
+  {
+    class: collisionDetector
+    checkSelfCollisions: false
+    readObstacles: true
+    obstacleFilename: p/manip/manipObs2
+  }
+  {class: "motionPlanner", enabled: false, numBasePoses: 1}
+  {
+    class: path
+    label: path_0_0
+
+    np: 20
+    endPtNum: 0
+    pathNum: 0
+    usePayload: true
+    tol_m: 0.002
+    vTol_m_per_s: 0.02
+    angleTol_deg: 3
+    vel_m_per_s: 1.0
+    maxAcc_m_per_s2: 4.0
+    omega_deg_per_s: 180
+    maxOmegaDot_deg_per_s2: 720
+    payloadLabel: blockPayload
+    payloadConnectorID: 0
+    alignPayload: true
+    pathFilename: p/manip/manipPath0-0
+  }
+  {class: "payload", label: "blockPayload", geometryFilename: "p/ss/ssPayload", addToDS: false}
+  {class: "glDisplayHook", label: "masterDisplay", startPaused: true}
+]

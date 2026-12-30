@@ -2,7 +2,6 @@ evaluator: {
   startPaused: true
 
   checkSelfCollisions: false
-  checkExternalCollisions: true
   readObstacles: false
   obstacleFilename: p/manipObs
 

@@ -1,4 +1,8 @@
-polyhedronObstacle 1
+2
+polyhedron 
+0.1 0.1
+1
+0.7 0.7 1.0
 8
 
 -1.070 -1.070 4.005
@@ -22,7 +26,10 @@ polyhedronObstacle 1
 4
 3 2 6 7
 
-polyhedronObstacle 2
+polyhedron 
+0.1 0.1
+1
+0.7 0.7 1.0
 4
 
 -1.5 -1.5 -0.001

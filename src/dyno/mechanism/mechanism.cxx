@@ -119,6 +119,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
+#include <algorithm>
 #include <deque>
 
 #include <dynoLocal.h>
@@ -559,6 +560,15 @@ int mechanism::setRoot(link *m) {
   root = m;
   m->parent = NULL;
   m->parentJoint = NULL;
+  return 1;
+}
+
+int mechanism::setJointOrder(const std::vector<joint *> &order) {
+  if (ds || !std::is_permutation(order.begin(), order.end(), joints.begin(),
+                                 joints.end())) {
+    return 0;
+  }
+  joints = order;
   return 1;
 }
 

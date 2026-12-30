@@ -5,12 +5,12 @@ evalType: walkerEvaluator
 preventInitialPose: true
 lowDetailTubeNumSides: 16
 
-libraries: {plugins: ["walker"]}
+libraries: {plugins: ["path", "walker"], auxFuncs: ["glDisplayInit"]}
 
 synGLDisplay: {
   useLowDetail: false
   smoothShading: true
-  verboseLevel: 2
+  verboseLevel: 1
   eyePos_m: [-15.0, -12.0, -7.0]
   lookAt_m: [-14.0, -10.0, -6.0]
   vup: [0.0, -1.0, 0.0]
@@ -22,27 +22,12 @@ evaluator: {
   simTimeout_s: 1000.0
   startPaused: true
   dt_s: 0.06
+  useGravity: false
   recordFrames: false
   animBaseName: /user/blah/redneck/temp/ffAnim
   verboseLevel: 1
 
   background: [0.0, 0.0, 0.0]
-  PElowDetailDisplay: true
-  PEdisplayPoints: false
-  PEdisplayPaths: false
-  PEshowWorldAxes: false
-
-  VPreadParams: true
-  VPviewportMapping: 3
-  VPwidgetSizeX: 928
-  VPwidgetSizeY: 748
-  VPposition_m: [-22.6467, -12.9097, -11.9609]
-  VPorientation: [0.857345, 0.104615, -0.4739, 0.171563]
-  VPaspectRatio: 1
-  VPnearDistance_m: 9.17888
-  VPfarDistance_m: 47.6707
-  VPfocalDistance_m: 13.0637
-  VPheightAngle_rad: 0.791896
 
   # int numTaskParams = 0;
   # first 7 task params are for walkerEvaluator
@@ -99,6 +84,10 @@ walkerEvaluator: {
   computeLinkPath: false
 }
 
+dynamicSystem: {solverContext: "rungeKutta4"}
+
+rungeKutta4: {maxDt_s: 0.015, tol: 1e-5, maxSteps: 20}
+
 components: [
   {
     class: sriController
@@ -114,7 +103,6 @@ components: [
     class: collisionDetector
 
     checkSelfCollisions: false
-    checkExternalCollisions: true
     readObstacles: false
     verboseLevel: 1
   }
@@ -133,16 +121,8 @@ components: [
     verboseLevel: 1
   }
   {
-    class: rungeKutta4
-
-    label: dynamicSolver
-    maxDt_s: 0.015
-    tol: 1e-5
-    maxSteps: 20
-    verboseLevel: 1
-  }
-  {
     class: panelSection
+    addToDS: true
 
     label: truss
 
@@ -182,13 +162,5 @@ components: [
     verboseLevel: 1
     useSameTol: false
   }
-  {
-    class: rungeKutta4
-
-    label: kinematicSolver
-    maxDt_s: 0.03
-    tol: 1e-5
-    maxSteps: 20
-    verboseLevel: 1
-  }
+  {class: "glDisplayHook", label: "masterDisplay", startPaused: true}
 ]
