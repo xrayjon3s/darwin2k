@@ -102,7 +102,7 @@ class rotaryActuator : public component {
   /// rotor inertia
   double I;
 
-  /// speed/torque gradient
+  /// speed/torque gradient in rad/s/Nm (rpm/Nm in the file format)
   double g;
 
   MAKE_COVER_FUNCTIONS(rotaryActuator);

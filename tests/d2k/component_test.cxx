@@ -62,6 +62,23 @@ TEST_F(ComponentTest, GearsTradeSpeedForTorque) {
   EXPECT_GT(limits.power(1, 2), 0);
 }
 
+// The torque must drop to zero at the speed without load. The data of the other
+// motor, servoMotor, are made up.
+TEST_F(ComponentTest, MotorTorqueDropsToZeroAtNoLoadSpeed) {
+  int num_motors = 0;
+  for (int i = 0; i < components->numComponents(); i++) {
+    const component *c = components->getComponent(i);
+    if (strcmp(c->className(), "rotaryActuator")) continue;
+    const rotaryActuator *motor = (const rotaryActuator *)c;
+    if (strncmp(motor->name, "maxon", 5)) continue;
+    num_motors++;
+    EXPECT_NEAR(motor->stallTorque * motor->g, motor->maxVel,
+                0.15 * motor->maxVel)
+        << motor->name;
+  }
+  EXPECT_GT(num_motors, 0);
+}
+
 TEST_F(ComponentTest, DatabaseCreatesEveryClass) {
   for (int i = 0; i < theSynDB.numDBClasses(); i++) {
     dbClassList *list = theSynDB.getClassDB(i);

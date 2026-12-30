@@ -72,6 +72,7 @@ int rotaryActuator::readValues(symbolTableEntry *valueList) {
   retval &= readValue(g, "g", valueList);
 
   ks *= M_PI / 30;             // rpm to rad/s
+  g *= M_PI / 30;              // rpm to rad/s
   maxVel = rpm * M_PI / 30.0;  // rpm to rad/s
   density = mass / (length * M_PI * diameter * diameter / 4);
   checkAndFreeSymbols(valueList);
