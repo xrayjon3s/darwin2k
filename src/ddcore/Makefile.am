@@ -1,4 +1,3 @@
 SUBDIRS = \
  misc \
- matrix \
- svd
+ matrix

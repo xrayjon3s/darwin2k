@@ -67,7 +67,7 @@ TEST_F(SymbolicTest, CollapseEvaluatesLinearFunction) {
 TEST_F(SymbolicTest, OperatorsMatchNumericOperations) {
   const triple va = a->collapse(acc), vb = b->collapse(acc);
   const double vs = s->collapse(acc);
-  matrix m = MakeMatrix(3, 3, {1, 2, 3, 0, 1, 4, 5, 6, 0});
+  matrix3 m = MakeMatrix(3, 3, {1, 2, 3, 0, 1, 4, 5, 6, 0});
 
   *result = *a + t;
   ExpectNear(Evaluate(), va + t);
@@ -156,7 +156,7 @@ TEST(SparseColMatrixTest, MultiplicationMatchesDenseMatrices) {
   sparseColMatrix m, product;
   m.addSlice(NewSlice(1, 2, 1));
   m.addSlice(NewSlice(5, 3, -0.5));
-  matrix dense(6, 6);
+  matrix6 dense;
   for (int i = 0; i < 6; i++) {
     for (int j = 0; j < 6; j++) dense(i, j) = i == j ? 2 : 0.1 * i - 0.2 * j;
   }
@@ -167,9 +167,9 @@ TEST(SparseColMatrixTest, MultiplicationMatchesDenseMatrices) {
   ExpectNear(Expand(product), 2 * expected, 1e-10);
 
   const vector v = MakeVector({1, 2, 3, 4, 5, 6, 7, 8});
-  vector result(6);
+  vector6 result;
   mvMult(result, m, v);
-  ExpectNear(result, Expand(m) * v, 1e-10);
+  ExpectNear(vector(result), Expand(m) * v, 1e-10);
 }
 
 }  // namespace

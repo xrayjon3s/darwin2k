@@ -271,8 +271,9 @@ int path::readParams(paramParser *p) {
           }
           retval = 0;
         }
-        if (fscanf(fp, "%lf %lf %lf %lf", &orientation[j].r, &orientation[j].i,
-                   &orientation[j].j, &orientation[j].k) != 4) {
+        if (fscanf(fp, "%lf %lf %lf %lf", &orientation[j].w(),
+                   &orientation[j].x(), &orientation[j].y(),
+                   &orientation[j].z()) != 4) {
           if (verboseLevel >= SO_ERRORS) {
             logError("path::readParams");
             logPrintf("unable to read orientation[%d] for %s %s\n", j,
@@ -374,19 +375,19 @@ void path::reset(void) {
 
 void path::computeProjectionMatrix(void) {
   int i, j;
-  matrix temp(3, 3);
+  matrix3 temp;
 
-  if (!P) P = new matrix(6, 6);
+  if (!P) P = new matrix6;
   P->makeIdentity();
 
   if (numTranslationsIgnored > 0) {
-    if (!Pt) Pt = new matrix(3, 3);
+    if (!Pt) Pt = new matrix3;
     Pt->makeIdentity();
 
     // make projection matrices for each direction to be ignored,
     // and accumulate the projections in temp
     for (i = 0; i < numTranslationsIgnored; i++) {
-      vector v = normalize(ignoreTranslation[i]);
+      const triple v = normalize(ignoreTranslation[i]);
 
       temp.makeIdentity();
       temp -= outerProduct(v, v);
@@ -400,13 +401,13 @@ void path::computeProjectionMatrix(void) {
   }
 
   if (numRotationsIgnored > 0) {
-    if (!Pr) Pr = new matrix(3, 3);
+    if (!Pr) Pr = new matrix3;
     Pr->makeIdentity();
 
     // make projection matrices for each direction to be ignored,
     // and accumulate the projections in temp
     for (i = 0; i < numRotationsIgnored; i++) {
-      vector v = normalize(ignoreRotation[i]);
+      const triple v = normalize(ignoreRotation[i]);
 
       temp.makeIdentity();
       temp -= outerProduct(v, v);

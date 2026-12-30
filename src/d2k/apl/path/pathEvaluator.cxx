@@ -154,13 +154,13 @@ int pathEvaluator::setVariables(
     } else if (!strcmp(varname, "originPosZ")) {
       origin(2) = p->val;
     } else if (!strcmp(varname, "originOrientationR")) {
-      originOrientation.r = p->val;
+      originOrientation.w() = p->val;
     } else if (!strcmp(varname, "originOrientationI")) {
-      originOrientation.i = p->val;
+      originOrientation.x() = p->val;
     } else if (!strcmp(varname, "originOrientationJ")) {
-      originOrientation.j = p->val;
+      originOrientation.y() = p->val;
     } else if (!strcmp(varname, "originOrientationK")) {
-      originOrientation.k = p->val;
+      originOrientation.z() = p->val;
     } else if (!strcmp(varname, "originHeading")) {
       double ang = p->val * M_PI / 180;
       originOrientation =
@@ -235,10 +235,10 @@ int pathEvaluator::readParams(const char *filename) {
   theSimParser.getDouble("originPosY", origin(1));
   theSimParser.getDouble("originPosZ", origin(2));
 
-  theSimParser.getDouble("originOrientationR", originOrientation.r);
-  theSimParser.getDouble("originOrientationI", originOrientation.i);
-  theSimParser.getDouble("originOrientationJ", originOrientation.j);
-  theSimParser.getDouble("originOrientationK", originOrientation.k);
+  theSimParser.getDouble("originOrientationR", originOrientation.w());
+  theSimParser.getDouble("originOrientationI", originOrientation.x());
+  theSimParser.getDouble("originOrientationJ", originOrientation.y());
+  theSimParser.getDouble("originOrientationK", originOrientation.z());
 
   theSimParser.popContext();
 

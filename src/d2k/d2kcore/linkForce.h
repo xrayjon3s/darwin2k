@@ -151,7 +151,7 @@ class linkForceContext {
   linkForceContext(const triple &pt1, const triple &pt2, const triple &pc,
                    const triple &F2, const triple &N2, const triple &vDot,
                    const triple &omega, const triple &omegaDot, double m,
-                   const matrix &I);
+                   const matrix3 &I);
 
   triple pcs(double d) { return pc + d * linv * (p2 - pc); }
   double ms(double d) { return m * (1 - d * linv); }

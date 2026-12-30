@@ -120,13 +120,13 @@ int payload::setVariables(const std::vector<taskParamRecord *> *taskParams) {
     } else if (!strcmp(varname, "originZ")) {
       originPos(2) = p->val;
     } else if (!strcmp(varname, "initialR")) {
-      initialQ.r = p->val;
+      initialQ.w() = p->val;
     } else if (!strcmp(varname, "initialI")) {
-      initialQ.i = p->val;
+      initialQ.x() = p->val;
     } else if (!strcmp(varname, "initialJ")) {
-      initialQ.j = p->val;
+      initialQ.y() = p->val;
     } else if (!strcmp(varname, "initialK")) {
-      initialQ.k = p->val;
+      initialQ.z() = p->val;
     }
   }
 

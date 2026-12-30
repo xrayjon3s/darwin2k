@@ -127,7 +127,7 @@ class cdObject : public synObject {
   virtual void getPose(double r[3][3], double t[3]);
 
   /// gets the current pose of the object
-  virtual void getPose(matrix &r, triple &t);
+  virtual void getPose(matrix3 &r, triple &t);
 
   /** adds 'o' to the list of objects that will be ignored by this
    * object when checking for collisions */
@@ -189,7 +189,7 @@ class cdBody : public cdObject {
   void setLink(link *L, std::vector<part *> *whichParts, int createITris);
 
   virtual void getPose(double r[3][3], double t[3]);
-  virtual void getPose(matrix &r, triple &t);
+  virtual void getPose(matrix3 &r, triple &t);
 };
 
 /** Indicates what collision checking and/or contact computation should

@@ -10,7 +10,6 @@
 #include <dynoAux.h>
 #include <dynoUser.h>
 #include <matrix_matchers.h>
-#include <svd.h>
 
 #include <algorithm>
 #include <vector>
@@ -45,10 +44,7 @@ class ScopedAlgorithm {
 class DynoTest : public ::testing::Test {
  protected:
   DynoTest() : ds(new dynamicSystem) {}
-  ~DynoTest() override {
-    delete ds;
-    freeSVDList();
-  }
+  ~DynoTest() override { delete ds; }
 
   // Adds a block with its center of mass at 'position'.
   mechanism *AddBlock(const triple &size, const triple &position,

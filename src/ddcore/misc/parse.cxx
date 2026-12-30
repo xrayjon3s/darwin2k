@@ -995,16 +995,16 @@ int paramParser::getQuaternion(const char *name, quaternion &val, int quiet) {
   int retval = 1;
 
   sprintf(scratch, "%sR", name);
-  retval &= getDouble(scratch, val.r, quiet);
+  retval &= getDouble(scratch, val.w(), quiet);
 
   sprintf(scratch, "%sI", name);
-  retval &= getDouble(scratch, val.i, quiet);
+  retval &= getDouble(scratch, val.x(), quiet);
 
   sprintf(scratch, "%sJ", name);
-  retval &= getDouble(scratch, val.j, quiet);
+  retval &= getDouble(scratch, val.y(), quiet);
 
   sprintf(scratch, "%sK", name);
-  retval &= getDouble(scratch, val.k, quiet);
+  retval &= getDouble(scratch, val.z(), quiet);
 
   if (abs(val) > 1e-6) {
     val /= abs(val);

@@ -36,5 +36,4 @@ d2k_add_library(dyno
   DEPENDS
     ddmisc
     rapid
-    svd
     tmatrix)

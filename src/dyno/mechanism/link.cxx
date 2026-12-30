@@ -143,7 +143,8 @@ static void fastSymMultiply(double *result, const double *a, const double *b) {
 //  assumes matrices are 3x3
 //
 //////////////////////////////////////////////////////////////////////
-void computeWorldspaceInertia(const matrix &r, matrix &I, const matrix &Ibody) {
+void computeWorldspaceInertia(const matrix3 &r, matrix3 &I,
+                              const matrix3 &Ibody) {
   static double temp[9];
 
   fastSymMultiplyT(temp, Ibody.elem(), r.elem());
@@ -174,28 +175,13 @@ link::link(void) {
   bpolyList = NULL;
   idx = -1;
 
-  I.resize(3, 3);
-  r.resize(3, 3);
-  Ibody.resize(3, 3);
-  Iinv.resize(3, 3);
-  IbodyInv.resize(3, 3);
-
   mass = 0;
   com = 0;
   I = 0;
   Q = 0;
-  r = matrix(Q);
+  r = matrix3(Q);
   Ibody = 0;
   cdb = NULL;
-
-  Zsa.resize(6);
-  Isa.resize(6, 6);
-  sa.resize(6);
-  csa.resize(6);
-  sI.resize(6);
-  Ic.resize(6);
-  ZIc.resize(6);
-  fromParent.resize(6, 6);
 
   fromParent = 1;
   Isa = 0;
@@ -395,10 +381,10 @@ void link::createGeometryFromParts(void) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// void finalizeInertials(double mass, triple &com, matrix &Ibody)
+// void finalizeInertials(double mass, triple &com, matrix3 &Ibody)
 //
 //////////////////////////////////////////////////////////////////////
-static void finalizeInertials(double mass, triple &com, matrix &Ibody) {
+static void finalizeInertials(double mass, triple &com, matrix3 &Ibody) {
   // compute the new com
   com /= mass;
 
@@ -425,7 +411,7 @@ static void finalizeInertials(double mass, triple &com, matrix &Ibody) {
 //////////////////////////////////////////////////////////////////////
 int link::computeInertialsVolInt(void) {
   int i;
-  matrix polyI(3, 3);
+  matrix3 polyI;
   triple polyCom;
   double polyMass;
 
@@ -1121,8 +1107,6 @@ void link::printDynamicsFlags(void) const {
     }
   }
 }
-
-static matrix D(6, 6);
 
 int link::computeDynamicsF(void) {
   int retval = 1;

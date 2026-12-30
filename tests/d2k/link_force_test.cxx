@@ -75,11 +75,12 @@ TEST_F(BeamTest, DeflectionOfCantilever) {
   linkForceContext bent = Context(triple(0, 0, force), triple(0, 0, 0));
   bent.computeDeflection(0, kLength, 1, 1, 1, 10, ei, gj, dx, dq);
   EXPECT_NEAR(abs(dx), force * pow(kLength, 3) / (3 * ei), 1e-7);
-  EXPECT_NEAR(2 * acos(fabs(dq.r)), force * kLength * kLength / (2 * ei), 1e-6);
+  EXPECT_NEAR(2 * acos(fabs(dq.w())), force * kLength * kLength / (2 * ei),
+              1e-6);
 
   linkForceContext twisted = Context(triple(0, 0, 0), triple(moment, 0, 0));
   twisted.computeDeflection(0, kLength, 1, 1, 1, 10, ei, gj, dx, dq);
-  EXPECT_NEAR(2 * acos(fabs(dq.r)), moment * kLength / gj, 1e-6);
+  EXPECT_NEAR(2 * acos(fabs(dq.w())), moment * kLength / gj, 1e-6);
 
   linkForceContext stretched = Context(triple(force, 0, 0), triple(0, 0, 0));
   stretched.computeDeflection(0, kLength, 1, 1, 1, 10, ei, gj, dx, dq);

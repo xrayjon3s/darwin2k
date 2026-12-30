@@ -118,7 +118,7 @@ class edge {
     pp[1][0] = p2[1];
     i1 = i2 = 0;
   }
-  inline void transformWorldCoords(const matrix &r, const triple &T) {
+  inline void transformWorldCoords(const matrix3 &r, const triple &T) {
     dir = r * dir;
     pt[0] = r * pt[0] + T;
     pt[1] = r * pt[1] + T;
@@ -153,7 +153,7 @@ class iTri {
     computeEquation();
     makeEdges();
   }
-  void computeWorldCoords(const matrix &r, const triple &t);
+  void computeWorldCoords(const matrix3 &r, const triple &t);
   inline void computeEquation(void) {
     n = (pt[1] - pt[0]) ^ (pt[2] - pt[1]);
     n.normalize();
@@ -164,7 +164,7 @@ class iTri {
   int isInside(const triple &pt);
   void makeEdges(void);
   inline int isOnPlane(triple &p) { return fabs(p * n - d) < 1e-4; }
-  void transformWorldCoords(const matrix &r, const triple &t);
+  void transformWorldCoords(const matrix3 &r, const triple &t);
 };
 
 class intersection {
@@ -216,7 +216,7 @@ class intersection {
     n2 = nb2 = t2->n;
     order = -1;
   }
-  inline void transformWorldCoords(const matrix &r, const triple &T) {
+  inline void transformWorldCoords(const matrix3 &r, const triple &T) {
     pt = r * pt + T;
     n1 = r * nb1;
     n2 = r * nb2;

@@ -28,7 +28,6 @@ INCLUDES = \
 LDFLAGS = -L. $(D2K_LDFLAGS)\
  -L$(top_builddir)/src/ddcore/misc \
  -L$(top_builddir)/src/ddcore/matrix \
- -L$(top_builddir)/src/ddcore/svd \
  -L$(top_builddir)/src/rapid \
  -L$(top_builddir)/src/dyno/mechanism/ \
  -L$(top_builddir)/src/dyno/dynoAux/ \
@@ -45,7 +44,7 @@ LDFLAGS = -L. $(D2K_LDFLAGS)\
 EXTRA_DIST = evlocal.h evcomm.h 
 
 BASELIBS = -ld2ktypes -lcoll -lmetric \
- -lmodules -lterrain -lctrl -ld2k -ldynoAux -ldyno -ltmatrix -lsvd \
+ -lmodules -lterrain -lctrl -ld2k -ldynoAux -ldyno -ltmatrix \
  $(LAPACK_LIBS) $(BLAS_LIBS) $(PHOOEY_LIBS)
 
 STANDALONELIBS = -lddmisc -ld2kmisc -lrapid @LIBDL@ -lm

@@ -315,7 +315,7 @@ int baseModule::setKinematicState(const double *state) {
     rot /= abs(rot);
 
     root->Q = rot;
-    root->r = matrix(root->Q);
+    root->r = matrix3(root->Q);
   } else {
     root->Q = 0;
     root->r.makeIdentity();
@@ -473,7 +473,7 @@ int baseModule::setState(double *state, int doffset) {
     // need to convert L (momentum) into omega by multiplying
     // by the inverse of the world-space inertial tensor:
     // omega = inverse(I)*L
-    root->r = matrix(root->Q);
+    root->r = matrix3(root->Q);
     computeWorldspaceInertia(root->r, root->Iinv, root->IbodyInv);
     triple L(state[3], state[4], state[5]);
 

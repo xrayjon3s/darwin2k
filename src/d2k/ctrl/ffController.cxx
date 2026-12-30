@@ -81,7 +81,6 @@ int ffController::init(std::vector<configuration *> *Cfgs) {
   resizeMatrix(Mcb, chainSize, baseSize);
   resizeMatrix(Mbc, baseSize, chainSize);
   resizeMatrix(Mbb, baseSize, baseSize);
-  resizeMatrix(MbbInv, baseSize, baseSize);
 
   resizeVector(tb, baseSize);
   resizeVector(kb, baseSize);
@@ -214,11 +213,7 @@ int ffController::computeTorqueCommand(double currentTime, int &computedAcc) {
   extractMassMatrixBlocks();
 
   // compute acceleration of base, assuming 0 base torque
-  // pseudoInverse(Mbb, MbbInv);
-  // MbbInv = Mbb.inverse();
-
-  // ab = -(MbbInv*(Mbc*ac) + kb);
-  if (!choleskySolve(Mbb, ab, -(Mbc * ac + kb), MbbInv, mech->getLock())) {
+  if (!choleskySolve(Mbb, ab, -(Mbc * ac + kb), mech->getLock())) {
     doLUD(Mbb, ab, -(Mbc * ac + kb), mech->getLock());
   }
 
@@ -226,11 +221,11 @@ int ffController::computeTorqueCommand(double currentTime, int &computedAcc) {
   tc = Mcc * ac + Mcb * ab + kc;
 
   // copy acceleration into accCmd
-  bcopy(&ab(0), &accCmd(0), baseSize * sizeof(double));
+  bcopy(ab.elem(), accCmd.elem(), baseSize * sizeof(double));
 
   // copy torque command into Tcmd
-  bzero(&Tcmd(0), baseSize * sizeof(double));  // base torque is zero
-  bcopy(&tc(0), &Tcmd(baseSize), chainSize * sizeof(double));
+  bzero(Tcmd.elem(), baseSize * sizeof(double));  // base torque is zero
+  bcopy(tc.elem(), Tcmd.addr(baseSize), chainSize * sizeof(double));
   computedAcc = 1;
 
   if (verboseLevel >= SO_ULTRASPEW) {
@@ -400,7 +395,7 @@ int ffController::computeAccelerationCommand(double currentTime) {
     vector tempLimitGradient(velCmd.size());
 
     cfg->computeLimitGradient(tempLimitGradient);
-    bcopy(&tempLimitGradient(baseSize), &limitGradient(0),
+    bcopy(tempLimitGradient.addr(baseSize), limitGradient.elem(),
           chainSize * sizeof(double));
 
     // if mech is not near joint limits, don't bother w/ trying to avoid them
@@ -456,11 +451,11 @@ int ffController::computeAccelerationCommand(double currentTime) {
     }
   }
 
-  bzero(&accCmd(0), baseSize * sizeof(double));  // can probably do w/o this
-  bcopy(&ac(0), &accCmd(baseSize), chainSize * sizeof(double));
+  bzero(accCmd.elem(), baseSize * sizeof(double));  // can probably do w/o this
+  bcopy(ac.elem(), accCmd.addr(baseSize), chainSize * sizeof(double));
 
-  bzero(&velCmd(0), baseSize * sizeof(double));
-  bcopy(&vc(0), &velCmd(baseSize), chainSize * sizeof(double));
+  bzero(velCmd.elem(), baseSize * sizeof(double));
+  bcopy(vc.elem(), velCmd.addr(baseSize), chainSize * sizeof(double));
 
   return 1;
 }
@@ -502,8 +497,8 @@ void ffController::extractMassMatrixBlocks(void) {
   //
   // extract kb, kc from V
   //
-  bcopy(&(mech->V)(0), &kb(0), baseSize * sizeof(double));
-  bcopy(&(mech->V)(baseSize), &kc(0), chainSize * sizeof(double));
+  bcopy(mech->V.addr(0), kb.elem(), baseSize * sizeof(double));
+  bcopy(mech->V.addr(baseSize), kc.elem(), chainSize * sizeof(double));
 
   const int *locked = mech->getLock();
 

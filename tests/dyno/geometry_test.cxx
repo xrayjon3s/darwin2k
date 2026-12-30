@@ -6,13 +6,13 @@ namespace {
 
 // Mass, center, and inertia about the center of a solid, from its surface.
 struct Solid {
-  explicit Solid(mpoly *p) : inertia(3, 3) {
+  explicit Solid(mpoly *p) {
     p->process();
     EXPECT_TRUE(computeInertialsVolInt(p, mass, center, inertia));
   }
   double mass;
   triple center;
-  matrix inertia;
+  matrix3 inertia;
 };
 
 double Area(int sides, double radius) {

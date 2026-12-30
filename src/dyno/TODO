@@ -3,8 +3,6 @@
 -- make dynoComponent::~dynoComponent remove from ds
 ** add joint-level inverse dynamic helpers
 -- check adding & removing obstacles on the fly
--- optimize cholesky funcs
--- finish cholesky inverse
 -- fix bug caused by dependence in connection order (one of mtest cases)
 ----------------------------------------------------------------------
    -- link-link contacts

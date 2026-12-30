@@ -7,7 +7,6 @@ int preventInitialPose = 1;
 int addJointLimitConstraints = 0;
 
 int useSVDforSRI = 0;
-int svdTryOrder = 0;
 
 #cfg0
 double initPosX = 0.0;

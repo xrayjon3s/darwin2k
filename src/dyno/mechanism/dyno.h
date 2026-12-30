@@ -539,7 +539,7 @@ class part {
   double mass;
 
   /// inertia matrix in link coords
-  matrix Ibody;
+  matrix3 Ibody;
 
   /// linked list of force records associated with the part; managed by link
   linkForceRecord *frecs;
@@ -910,10 +910,10 @@ class joint : public connection {
   triple vcDotTerms;
 
   /// spatial vector
-  vector s;
+  vector6 s;
 
   /// s.v. transpose of s
-  vector st;
+  vector6 st;
 
   //@}
 
@@ -1007,7 +1007,7 @@ class joint : public connection {
   virtual int setDirtyFlags(void);
   virtual int setDynamicValues(int omegaOnly = 0);
   virtual int setOffset(int newOffset);
-  virtual int computeCoriolisForceAndSA(vector &c);
+  virtual int computeCoriolisForceAndSA(vector6 &c);
 
   int allocate(void);
 };
@@ -1097,11 +1097,11 @@ class link : public synObject {
 
   sparseColMatrix F;
   sparseColMatrix H;
-  vector sI;
+  vector6 sI;
   double sIs;
-  vector Ic;
-  matrix fromParent;
-  vector ZIc;
+  vector6 Ic;
+  matrix6 fromParent;
+  vector6 ZIc;
 
   triple Fext;
 
@@ -1135,7 +1135,7 @@ class link : public synObject {
   quaternion Q;
 
   /// the orientation of the link as a 3x3 rotation matrix; corresponds to Q
-  matrix r;
+  matrix3 r;
 
   /// the current velocity of the link's center of mass
   triple v;
@@ -1149,19 +1149,19 @@ class link : public synObject {
   //##############################
   //@{
   /// the body-space inertia matrix for the link
-  matrix Ibody;
+  matrix3 Ibody;
 
   /// the inverse of Ibody
-  matrix IbodyInv;
+  matrix3 IbodyInv;
 
   /// the link's center-of-mass, in link coordinates
   triple com;
 
   /// the link's world-space inertia matrix
-  matrix I;
+  matrix3 I;
 
   /// the inverse of the link's world-space inertia matrix
-  matrix Iinv;
+  matrix3 Iinv;
 
   /// the mass of the link
   double mass;
@@ -1247,16 +1247,16 @@ class link : public synObject {
   triple omegaIomega;
 
   /// spatial articulated zero-acceleration force, for Featherstone
-  vector Zsa;
+  vector6 Zsa;
 
   /// coriolis force, for Featherstone
-  vector csa;
+  vector6 csa;
 
   /// spatial articulated inertia
-  matrix Isa;
+  matrix6 Isa;
 
   /// spatial acceleration
-  vector sa;
+  vector6 sa;
 
   //@}
 
@@ -1916,9 +1916,9 @@ class mechanism {
   int computeAccelerationsF(link *l);
   int computeIandZ(link *l);
   int updateFeatherstone(const vector &f, link *l = NULL,
-                         const vector *parentDa = NULL);
+                         const vector6 *parentDa = NULL);
   int applyImpulseF(const vector &dv, link *l = NULL,
-                    const vector *parentDv = NULL);
+                    const vector6 *parentDv = NULL);
 
   // these are used by dynamicSystem
   int addConstraintToSystem(constraint *c, int checkForResize);
@@ -2578,10 +2578,11 @@ class dynoTimer : public dynoObject {
 // global functions
 //
 //######################################################################
-void computeWorldspaceInertia(const matrix &r, matrix &I, const matrix &Ibody);
+void computeWorldspaceInertia(const matrix3 &r, matrix3 &I,
+                              const matrix3 &Ibody);
 
 // in volInt.cxx
-int computeInertialsVolInt(mpoly *p, double &mass, triple &com, matrix &Ibody,
+int computeInertialsVolInt(mpoly *p, double &mass, triple &com, matrix3 &Ibody,
                            int translateToCom = 1);
 
 //######################################################################
@@ -2591,7 +2592,7 @@ int computeInertialsVolInt(mpoly *p, double &mass, triple &com, matrix &Ibody,
 //######################################################################
 inline int mechanism::updateAccVector(void) {
   if (systemAcc != &acc) {
-    bcopy(&systemAcc->elem(offset), &acc(0), numDOFs * sizeof(double));
+    systemAcc->getSlice(offset, acc);
     return 1;
   }
 

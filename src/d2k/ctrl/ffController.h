@@ -61,7 +61,6 @@
 class ffController : public sriController {
  public:
   matrix Mcc, Mbc, Mcb, Mbb;
-  matrix MbbInv;
   matrix Jc;
   vector tc, tb, ac, ab, kc, kb;
   vector vc;
