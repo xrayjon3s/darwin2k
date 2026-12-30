@@ -2083,6 +2083,7 @@ class dynamicSystem {
   systemMode mode;
   int needAccComputed;
   double _currentTime;
+  int numFailedSteps = 0;  // since the last one that advanced the time
   std::unique_ptr<dynoSolver> solver;
   // the members of objects, by type
   std::vector<dynoInfluence *> influences;
@@ -2196,10 +2197,21 @@ class dynamicSystem {
   /// returns the current simulation time
   inline double currentTime(void) const { return _currentTime; }
 
+  /// errors of stepForward()
+  enum stepError {
+    STEP_OK = 0,
+    /// a step failed, but the next one may work
+    STEP_FAILED = 1,
+    /** the time can't advance any more, because the motion doesn't stay
+     * finite, or since many steps have failed */
+    STEP_STUCK = 2
+  };
+
   /** integrates the motion of all mechanisms for the indicated time period.
    * returns the actual amount of time stepped forward, which is usually
    * equal to the requested time.  if error is non-NULL, it will be set
-   * to a non-zero value if any errors are detected. */
+   * to a stepError.  a loop that waits for a certain time must stop at
+   * STEP_STUCK, or it will never end. */
   double stepForward(double dt, int *error = NULL);
 
   /// retuns the dynoSolver used for state integration

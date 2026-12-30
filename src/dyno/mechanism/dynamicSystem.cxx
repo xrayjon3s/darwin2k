@@ -78,6 +78,7 @@ int dynamicSystem::reset(void) {
   int i;
 
   _currentTime = 0;
+  numFailedSteps = 0;
 
   for (i = 0; i < numTimers(); i++) {
     dynoTimer *timer = getTimer(i);
@@ -982,8 +983,14 @@ double dynamicSystem::stepForward(double dt, int *error) {
     solver->verboseLevel = solverVerboseLevel;
   }
 
-  double actualDt = solver->adaptiveStep(dt, error);
+  int stepError = STEP_OK;
+  double actualDt = solver->adaptiveStep(dt, &stepError);
   _currentTime = solver->currentTime;
+
+  static const int MAX_FAILED_STEPS = 100;
+  numFailedSteps = stepError && actualDt <= 0 ? numFailedSteps + 1 : 0;
+  if (numFailedSteps >= MAX_FAILED_STEPS) stepError = STEP_STUCK;
+  if (error) *error = stepError;
 
   return actualDt;
 }

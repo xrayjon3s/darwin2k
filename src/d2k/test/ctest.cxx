@@ -178,7 +178,9 @@ int main(int argc, char *argv[]) {
   if (useDisplay) synDisp->recording = recordFrames;
 
   while (ds->currentTime() < endTime) {
-    ds->stepForward(displayDt);
+    int error = 0;
+    ds->stepForward(displayDt, &error);
+    if (error == dynamicSystem::STEP_STUCK) break;
     if (useDisplay && ev->updateDisplay()) break;
   }
 

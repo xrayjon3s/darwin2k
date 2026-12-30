@@ -6,7 +6,9 @@ Priority:
   around vtol and the solver takes tiny steps (the hexapod's lead screws made
   its demo 4 times slower).  jointStictionConstraint could hold the joint, once
   csolve respects the force limits of bilateral constraints
-- a rigidClosure between two links of the same mechanism never returns
+- the constraint solver rejects some steps ("no impulses needed", "unable to
+  compute or apply impulse") if a joint rests on its limit and other constraints
+  hold it, too: tests/golden/mtest/planar-pin-*
 - walkerDemo stops after the first step: ffController computes the torques as if
   the robot didn't hold anything, but the truss in its hand weighs tons.  It
   has to include payloads that are in the dynamicSystem, or the forces of the

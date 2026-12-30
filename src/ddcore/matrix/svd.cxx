@@ -33,7 +33,8 @@ std::vector<int> usedIndices(int size, const int *unused) {
 // The singular value decomposition of the used rows and columns of a matrix.
 class Decomposition {
  public:
-  Decomposition(const matrix &A, const int *unusedRows, const int *unusedCols)
+  Decomposition(const matrix &A, const int *unusedRows, const int *unusedCols,
+                double relativeTol = 0)
       : numCols(A.ncols()),
         rows(usedIndices(A.nrows(), unusedRows)),
         cols(usedIndices(A.ncols(), unusedCols)) {
@@ -44,8 +45,10 @@ class Decomposition {
     ok = svd.info() == Eigen::Success;
     if (!ok) return;
     // They are in decreasing order.
+    const double smallest =
+        std::max(minSV, relativeTol * svd.singularValues()(0));
     while (rank < svd.singularValues().size() &&
-           svd.singularValues()(rank) > minSV) {
+           svd.singularValues()(rank) > smallest) {
       rank++;
     }
   }
@@ -103,8 +106,9 @@ class Decomposition {
 void setMinSV(double s) { minSV = s; }
 
 int doSVD(const matrix &A, vector &x, const vector &b, int *rank, double *omega,
-          matrix *nullSpace, const int *unusedRows, const int *unusedCols) {
-  const Decomposition svd(A, unusedRows, unusedCols);
+          matrix *nullSpace, const int *unusedRows, const int *unusedCols,
+          double relativeTol) {
+  const Decomposition svd(A, unusedRows, unusedCols, relativeTol);
   if (!svd.succeeded()) {
     if (svdVerboseLevel >= SO_ERRORS) {
       logError("doSVD");
@@ -153,7 +157,7 @@ int pseudoInverse(const matrix &A, matrix &inv) {
 }
 
 int doLUD(const matrix &A, vector &x, const vector &b, const int *unused,
-          int trySVD) {
+          int trySVD, double relativeTol) {
   if (ludVerboseLevel >= SO_DEBUG) {
     logPrintf("doLUD matrices:\n");
     PRINT_MATRIX(A);
@@ -175,13 +179,14 @@ int doLUD(const matrix &A, vector &x, const vector &b, const int *unused,
   const auto pivots = lu.matrixLU().diagonal().cwiseAbs();
   const double smallest = pivots.minCoeff();
   if (!(smallest > 1e-12 &&
-        smallest > used.size() * DBL_EPSILON * pivots.maxCoeff())) {
+        smallest > std::max(relativeTol, used.size() * DBL_EPSILON) *
+                       pivots.maxCoeff())) {
     if (!trySVD) return 0;
     if (ludVerboseLevel >= SO_WARNINGS) {
       logWarning("doLUD");
       logPrintf("matrix was not invertible.\nusing SVD instead\n");
     }
-    return doSVD(A, x, b, NULL, NULL, NULL, unused, unused) != -1;
+    return doSVD(A, x, b, NULL, NULL, NULL, unused, unused, relativeTol) != -1;
   }
 
   if (unused) {

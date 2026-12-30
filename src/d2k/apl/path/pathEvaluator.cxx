@@ -291,7 +291,9 @@ int pathEvaluator::findBasePoses(void) {
       cfg->setBaseCost(baseCost);
 
       do {
-        lastDt = ds->stepForward(dt);
+        int error = 0;
+        lastDt = ds->stepForward(dt, &error);
+        if (error == dynamicSystem::STEP_STUCK) return i;
         updateDisplay();
         reachedStart = 1;
         for (j = 0; j < numPaths(i); j++) {
@@ -325,7 +327,9 @@ int pathEvaluator::findBasePoses(void) {
     ctrl->lastTime = -1;
 
     do {
-      lastDt = ds->stepForward(dt);
+      int error = 0;
+      lastDt = ds->stepForward(dt, &error);
+      if (error == dynamicSystem::STEP_STUCK) return i;
       updateDisplay();
       reachedStart = 1;
       for (j = 0; j < numPaths(i); j++) {
@@ -524,7 +528,12 @@ int pathEvaluator::evaluateConfiguration(void) {
       madeProgress = 0;
 
       if (poseForPath) do {
-          actualDt = ds->stepForward(displayDt);
+          int error = 0;
+          actualDt = ds->stepForward(displayDt, &error);
+          if (error == dynamicSystem::STEP_STUCK) {
+            reachedEnd = 0;
+            break;
+          }
           ds->currentTime();
 
           if (cd) cd->checkCollisions();

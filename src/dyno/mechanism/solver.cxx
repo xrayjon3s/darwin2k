@@ -427,6 +427,21 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
 
   if (foundError) *foundError = 0;
 
+  // Returns whether the state is finite after a step. If not, returns to the
+  // state before it. Without this, the time steps would become so small that
+  // the simulation doesn't advance any more.
+  auto checkState = [&] {
+    if (newState->allFinite()) return true;
+    if (verboseLevel >= SO_ERRORS) {
+      logError("dynoSolver::adaptiveStep");
+      logPrintf("  the state isn't finite after a step from t = %g\n",
+                currentTime);
+    }
+    setState(*origState, violated, 1);
+    if (foundError) *foundError = dynamicSystem::STEP_STUCK;
+    return false;
+  };
+
   if (nextTimerUpdate < 0) {
     ds->checkTimers(currentTime, nextTimerUpdate);
   }
@@ -494,13 +509,15 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
       // take one large step
       //
       /////////////////////////////////////////////////
-      if (!stepForward(lastDt, restart, violated)) {
+      const int succeeded = stepForward(lastDt, restart, violated);
+      if (!checkState()) break;
+      if (!succeeded) {
         if (verboseLevel >= SO_ERRORS) {
-          logError("dynoSolver::adapativeStep");
+          logError("dynoSolver::adaptiveStep");
           logPrintf("%s::stepForward(%g) returned 0.\n", className(), lastDt);
-          if (foundError) *foundError = 1;
-          break;
         }
+        if (foundError) *foundError = dynamicSystem::STEP_FAILED;
+        break;
       }
 
       useOldDeriv = USE_OLD_DERIV;
@@ -530,6 +547,7 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
     ///////////////////////////////////////////////
 
     stepForward(smallDt, restart, violated);
+    if (!checkState()) break;
 
     if (violated < 0) {
       if (!ignoreViolations) {
@@ -577,6 +595,7 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
       newState = vtemp;
 
       stepForward(smallDt, restart, violated);
+      if (!checkState()) break;
 
       if (violated < 0) {
         if (!ignoreViolations) {
@@ -642,7 +661,7 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
       if (!ds->checkTimers(currentTime, nextTimerUpdate)) {
         logError("dynoSolver::adaptiveStep");
         logPrintf("  dynamicSystem::checkTimers failed\n");
-        if (foundError) *foundError = 1;
+        if (foundError) *foundError = dynamicSystem::STEP_FAILED;
         break;
       }
       lastDt = saveDt;
@@ -655,7 +674,9 @@ double dynoSolver::adaptiveStep(double dt, int *foundError) {
 
   ds->_currentTime = currentTime;
 
-  if (failed && foundError) *foundError = 1;
+  if (failed && foundError && !*foundError) {
+    *foundError = dynamicSystem::STEP_FAILED;
+  }
 
   return elapsed;
 }

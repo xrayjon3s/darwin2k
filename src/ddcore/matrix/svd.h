@@ -62,12 +62,15 @@ void setMinSV(double s);
  * @param rank number of singular values that are not zero
  * @param omega product of these singular values
  * @param nullSpace see findNullspace; not changed if A has none
+ * @param relativeTol singular values below this fraction of the largest one
+ * count as zero, too
  * @return 0 if the columns of A are linearly independent, 1 if not, or -1 if
  * the decomposition failed
  */
 int doSVD(const matrix &A, vector &x, const vector &b, int *rank = NULL,
           double *omega = NULL, matrix *nullSpace = NULL,
-          const int *unusedRows = NULL, const int *unusedCols = NULL);
+          const int *unusedRows = NULL, const int *unusedCols = NULL,
+          double relativeTol = 0);
 
 /** Stores the pseudoinverse of 'A' in 'inv'.  Returns 1 on success, 0 on
  * failure
@@ -83,10 +86,12 @@ int findNullspace(const matrix &A, matrix &NS, const int *unusedRows = NULL,
                   const int *unusedCols = NULL);
 
 /** Solves the system Ax = b using an LU decomposition. If A is singular up to
- * rounding, uses doSVD() instead, or returns 0 if 'trySVD' is 0.
+ * rounding, uses doSVD() instead, or returns 0 if 'trySVD' is 0.  It also
+ * counts as singular if a pivot is smaller than the fraction 'relativeTol' of
+ * the largest one.
  */
 int doLUD(const matrix &A, vector &x, const vector &b, const int *unused = NULL,
-          int trySVD = 1);
+          int trySVD = 1, double relativeTol = 0);
 
 /** Solves A*x = b, where A is a symmetric positive definite (SPD) matrix.
  * @return Returns 1 if A was SPD, 0 if not

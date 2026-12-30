@@ -110,12 +110,18 @@ DEFINE_CLASS_ID(constraintSolver);
 // handy place to tell your debugger to stop
 void _cbpt(void) { logPrintf("=== at breakpoint"); }
 
+// Constraints that are nearly dependent need huge forces to be fulfilled
+// exactly, for example if a closed loop of links is close to a singular pose.
+// Singular values of A smaller than this fraction of the largest one are taken
+// for zero.  With 1e-8, some loops that start in a singular pose still diverge.
+static const double DEPENDENT_TOL = 1e-6;
+
 int constraintSolver::solveSystem(const matrix &A, vector &x, const vector &b,
                                   const std::vector<int> &ignored) {
-  if (!useLUD || !doLUD(A, x, b, dataOrNull(ignored), 0)) {
+  if (!useLUD || !doLUD(A, x, b, dataOrNull(ignored), 0, DEPENDENT_TOL)) {
     useLUD = 0;
     if (doSVD(A, x, b, NULL, NULL, NULL, dataOrNull(ignored),
-              dataOrNull(ignored)) == -1) {
+              dataOrNull(ignored), DEPENDENT_TOL) == -1) {
       logError("solveSystem");
       logPrintf("  Singular matrix\n");
       return 0;
