@@ -82,6 +82,45 @@ TEST_F(ComponentTest, GearsTradeSpeedForTorque) {
   EXPECT_GT(limits.power(1, 2), 0);
 }
 
+// useKinematicFriction must hold for all actuators, not just for the first one.
+TEST_F(ComponentTest, KinematicFrictionAppliesToAllActuators) {
+  rotaryActuator motor;
+  gearBox gears;
+  motor.stallTorque = 1;
+  motor.contTorque = 0.5;
+  motor.maxVel = 100;
+  motor.ks = 100;
+  motor.kt = 0.1;
+  motor.i0 = 0;
+  motor.R = 1;
+  motor.I = 1e-3;
+  motor.g = 1000;
+  gears.ratio = 10;
+  gears.efficiency = 0.8;
+  gears.maxTorque = gears.contTorque = gears.momTorque = 1000;
+  gears.maxVel = 1e6;
+  gears.stiction = gears.dryFriction = 2;
+  gears.viscousFriction = 0.5;
+  gears.inertia = 0;
+
+  const int saved = useKinematicFriction;
+  useKinematicFriction = 0;
+  componentLimits expected;
+  expected.computeLimits(&motor, &gears);
+  useKinematicFriction = 1;
+  componentLimits limits[2];
+  for (componentLimits &l : limits) l.computeLimits(&motor, &gears);
+  EXPECT_EQ(useKinematicFriction, 1);
+  useKinematicFriction = saved;
+
+  for (const componentLimits &l : limits) {
+    // Friction counts exactly once.
+    EXPECT_DOUBLE_EQ(l.maxTorque(1, 0, 0), expected.maxTorque(1, 0, 0));
+    EXPECT_NEAR(l.maxTorque(1, 0, 0) - l.maxTorque(1, 0, 1), 2.5, 1e-9);
+    EXPECT_DOUBLE_EQ(l.power(1, 3, 1), expected.power(1, 5.5, 0));
+  }
+}
+
 // The torque must drop to zero at the speed without load. The data of the other
 // motor, servoMotor, are made up.
 TEST_F(ComponentTest, MotorTorqueDropsToZeroAtNoLoadSpeed) {

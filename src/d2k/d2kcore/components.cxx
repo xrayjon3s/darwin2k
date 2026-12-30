@@ -371,44 +371,17 @@ void componentLimits::computeLimits(rotaryActuator *act, gearBox *gbx) {
   // maxTorque(omega) = torqueA - omega*torqueB
   //   (omega, torque) for output of gearbox, not motor
 
-  if (useKinematicFriction) {
-    // account for friction in torqueA
-    useKinematicFriction = 0;
-    torqueA = act->stallTorque * gbx->ratio - dryFriction;
+  // The limits are those of the motor without friction or gearhead losses.
+  // maxTorque() and power() account for friction if useKinematicFriction is
+  // set, since it depends on the velocity.
+  torqueA = act->stallTorque * gbx->ratio;
+  torqueB = act->g > 1e-9 ? sq(gbx->ratio) / act->g : 0;
 
-    if (act->g > 1e-9) {
-      torqueB = sq(gbx->ratio) / (act->g);
-    } else {
-      torqueB = 0;
-    }
+  powerA = 1.0 / (act->ks * act->kt);
+  powerB = act->R / (sq(gbx->ratio * act->kt));
 
-    // power(omega, torque) = (torque+friction)*omega*powerA +
-    //   (torque+friction)^2 * powerB
-    if (fabs(act->ks * act->kt * gbx->efficiency) > 1e-9) {
-      powerA = 1.0 / (act->ks * act->kt * gbx->efficiency);
-    } else {
-      powerA = 0;
-    }
-
-    if (fabs(gbx->efficiency * sq(gbx->ratio * act->kt)) > 1e-9) {
-      powerB = act->R / (gbx->efficiency * sq(gbx->ratio * act->kt));
-    } else {
-      powerB = 0;
-    }
-  } else {
-    // we'll account for friction in the call to maxTorque() and power(),
-    // as friction depends on vel
-    torqueA = act->stallTorque * gbx->ratio;
-    torqueB = act->g > 1e-9 ? sq(gbx->ratio) / act->g : 0;
-
-    // gearhead friction is now being included in the the torque, so we
-    // don't use gearhead efficiency here
-    powerA = 1.0 / (act->ks * act->kt);
-    powerB = act->R / (sq(gbx->ratio * act->kt));
-
-    if (fabs(act->ks * act->kt) < 1e-9) powerA = 0;
-    if (act->R < 1e-9 || (sq(gbx->ratio * act->kt) < 1e-9)) powerB = 0;
-  }
+  if (fabs(act->ks * act->kt) < 1e-9) powerA = 0;
+  if (act->R < 1e-9 || (sq(gbx->ratio * act->kt) < 1e-9)) powerB = 0;
 
   // compute max torque
   _maxTorque = act->stallTorque * gbx->ratio;
@@ -463,24 +436,10 @@ void componentLimits::addStage(gearBox *gbx) {
   actI *= sq(gbx->ratio);
   ratio *= gbx->ratio;
 
-  if (useKinematicFriction) {
-    // account for friction in torqueA
-    torqueA *= gbx->ratio;
-    torqueA -= gbx->dryFriction;
-    torqueB *= sq(gbx->ratio);
-
-    powerA /= gbx->efficiency;
-    powerB /= sq(gbx->ratio);
-  } else {
-    // we'll account for friction in the call to maxTorque() and power(),
-    // as friction depends on vel
-    torqueA *= gbx->ratio;
-    torqueB *= sq(gbx->ratio);
-
-    // gearhead friction is now being included in the the torque, so we
-    // don't use gearhead efficiency here
-    powerB /= sq(gbx->ratio);
-  }
+  // see computeLimits() about friction
+  torqueA *= gbx->ratio;
+  torqueB *= sq(gbx->ratio);
+  powerB /= sq(gbx->ratio);
 
   dryFriction = dryFriction * gbx->ratio + gbx->dryFriction;
   stiction = stiction * gbx->ratio + gbx->stiction;
