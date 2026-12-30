@@ -26,6 +26,26 @@ endif()
 # appears in strings and comments.
 add_compile_options(-Wno-writable-strings -Wno-trigraphs)
 
+# RelWithDebInfo is the default build type.
+string(REPLACE "-O2" "-O3" CMAKE_C_FLAGS_RELWITHDEBINFO
+  "${CMAKE_C_FLAGS_RELWITHDEBINFO}")
+string(REPLACE "-O2" "-O3" CMAKE_CXX_FLAGS_RELWITHDEBINFO
+  "${CMAKE_CXX_FLAGS_RELWITHDEBINFO}")
+
+option(D2K_NATIVE_ARCH
+  "Use all instructions of this computer's processor (the programs may not \
+run on others)" ON)
+if(D2K_NATIVE_ARCH)
+  include(CheckCXXCompilerFlag)
+  check_cxx_compiler_flag(-march=native D2K_HAS_MARCH_NATIVE)
+  if(D2K_HAS_MARCH_NATIVE)
+    add_compile_options(-march=native)
+  endif()
+endif()
+# Without this, some compilers combine multiplications and additions if the
+# processor can, so results would depend on the computer.
+add_compile_options(-ffp-contract=off)
+
 option(D2K_WITH_XFORMS "Build the XForms/OpenGL displays and GUI programs" OFF)
 option(D2K_WITH_VIEWER "Build the displays that use GLFW and Dear ImGui" OFF)
 option(D2K_WITH_RTC

@@ -24,6 +24,7 @@ jobs:
         include:
           - name: default
             preset: default
+            options: -DD2K_NATIVE_ARCH=OFF
           - name: asan
             preset: asan
           - name: viewer

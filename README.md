@@ -81,6 +81,11 @@ ctest --preset default
 Programs end up in build/default/bin.  The 'debug' preset is not optimized, and
 the 'asan' preset adds the address and undefined-behavior sanitizers.
 
+The programs are optimized for the processor of the computer that builds them,
+including its SIMD instructions, and may not run on other ones.  To build
+programs for other computers, add -DD2K_NATIVE_ARCH=OFF to the first command.
+Plugins have to be built with the same setting.
+
 By default only programs without graphics are built.  For the OpenGL displays,
 install XForms (libforms-dev and libformsgl-dev on Debian and Ubuntu) and add
 -DD2K_WITH_XFORMS=ON to the first command.  Programs with a display have names
@@ -92,6 +97,7 @@ and pmStandaloneView.  It uses OpenGL 3.3, GLFW, and Dear ImGui.  CMake
 downloads the last two, but they need libxrandr-dev, libxinerama-dev,
 libxcursor-dev, and libxi-dev (Debian and Ubuntu).  Parameter files for the old
 display ("glDisplayHook") work without changes.
+
 -DD2K_WITH_RTC=ON builds the distributed programs, but needs RTC and has not
 been tested yet.
 
