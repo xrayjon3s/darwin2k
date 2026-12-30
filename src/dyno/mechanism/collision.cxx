@@ -101,11 +101,11 @@ void growRapidModelFromPoly(RAPID_model *m, polyhedronFace *poly,
                             cdObject *o) {
   int i1, i2, i3;
 
-  if (poly->npts < 3) return;
+  if (isize(poly->indices) < 3) return;
 
   i1 = 0;
   i2 = 1;
-  i3 = poly->npts - 1;
+  i3 = isize(poly->indices) - 1;
 
   triple *t1 = &(poly->mp->pts[poly->indices[i1]]);
   triple *t2 = &(poly->mp->pts[poly->indices[i2]]);
@@ -169,7 +169,7 @@ void processMPolyGeometry(RAPID_model *m, mpoly *mp,
                           std::vector<std::unique_ptr<iTri>> *iTris,
                           cdObject *o) {
   if (!mp->processed) mp->process();
-  for (int j = 0; j < mp->nfaces; j++) {
+  for (int j = 0; j < isize(mp->faces); j++) {
     growRapidModelFromPoly(m, &mp->faces[j], iTris, o);
   }
 }

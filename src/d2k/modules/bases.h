@@ -79,7 +79,7 @@ class fixedBase : public nonComponentBase {
   DECLARE_PARENT_CLASS(nonComponentBase);
 
   virtual int numConnectors(void) const { return 1; }
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
   virtual int numParams(void) const { return 9; }
   virtual paramSpec *getParamSpec(void) const;
   virtual int stateSize(void) const { return 0; }
@@ -101,7 +101,7 @@ class testBase : public nonComponentBase {
   DECLARE_PARENT_CLASS(nonComponentBase);
 
   virtual int numConnectors(void) const { return 2; }
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
   virtual int numParams(void) const { return 3; }
   virtual paramSpec *getParamSpec(void) const;
   virtual int computeCommands(void);
@@ -144,7 +144,7 @@ class virtualBase : public nonComponentBase {
   // methods from baseModule
   virtual int isHolonomic(void) const { return 1; }
   virtual int numConnectors(void) const { return 2; }
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
 };
 
 /** Generic four-wheeled base module for kinematic simulation.
@@ -170,7 +170,7 @@ class offroadChassis : public nonComponentBase {
   virtual paramSpec *getParamSpec(void) const;
   virtual int isHolonomic(void) const { return 0; }
   virtual int numConnectors(void) const { return 1; }
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
   virtual double maneuverRadius(void) const { return wheelbase; }
   virtual int computeCommands(void);
 
@@ -246,7 +246,7 @@ public:
   virtual int numDOF(void) const { return 6; };
   virtual int requiresContext(void) const { return 0; }
   virtual int numConnectors(void) const { return 4; }
-  virtual connectorSpec * getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
   virtual int createGeometry(handedness which);
   virtual int postInstantiationInit(void);
   virtual int hasDynamicConstraints(void) { return 1; }
@@ -300,7 +300,7 @@ class rockerBase : public baseModule {
   virtual int numDOF(void) const { return 6; };
   virtual int requiresContext(void) const { return 0; }
   virtual int numConnectors(void) const { return 4; }
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
   virtual int createGeometry(handedness which);
   virtual int postInstantiationInit(void);
   virtual int hasDynamicConstraints(void) { return 1; }

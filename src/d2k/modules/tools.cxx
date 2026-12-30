@@ -42,7 +42,7 @@ paramSpec *simpleTool::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *simpleTool::getConnectorSpec(void) const {
+const connectorSpec *simpleTool::getConnectorSpec(void) const {
   static connectorSpec specs[] = {{"connector", "connector to tether"},
                                   {NULL, NULL}};
   return specs;
@@ -68,7 +68,7 @@ int simpleTool::createGeometry(handedness which) {
   return 1;
 }
 
-connectorSpec *palletFork::getConnectorSpec(void) const {
+const connectorSpec *palletFork::getConnectorSpec(void) const {
   static connectorSpec specs[] = {{"connector", "connector to palletFork"},
                                   {NULL, NULL}};
   return specs;

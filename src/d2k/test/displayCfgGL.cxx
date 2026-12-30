@@ -53,17 +53,16 @@ int idcount = 0;
 std::vector<configuration *> cfgs;
 
 void printStateVars(configuration *cfg) {
-  double *state = new double[cfg->mech->stateSize];
-  cfg->mech->getState(state, 0);
+  std::vector<double> state(cfg->mech->stateSize);
+  cfg->mech->getState(state.data(), 0);
   logPrintf("cfg state:\n");
   for (int i = 0; i < cfg->mech->stateSize; i++) {
     logPrintf("%g\n", state[i]);
   }
-  delete[] state;
 }
 
 int readState(configuration *cfg, const char *stateFile) {
-  double *state = new double[cfg->mech->stateSize];
+  std::vector<double> state(cfg->mech->stateSize);
   FILE *fp = fopen(stateFile, "r");
   if (!fp) {
     logError("readState");
@@ -71,7 +70,7 @@ int readState(configuration *cfg, const char *stateFile) {
     return 0;
   }
   for (int i = 0; i < cfg->mech->stateSize; i++) {
-    if (fscanf(fp, "%lf", state + i) != 1) {
+    if (fscanf(fp, "%lf", &state[i]) != 1) {
       logError("readState");
       logPrintf("couldn't read state variable %d of %d\n", i,
                 cfg->mech->stateSize);
@@ -79,7 +78,7 @@ int readState(configuration *cfg, const char *stateFile) {
     }
   }
   fclose(fp);
-  cfg->mech->setState(state, 0);
+  cfg->mech->setState(state.data(), 0);
   return 1;
 }
 

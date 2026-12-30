@@ -178,7 +178,7 @@ paramSpec *simpleWheel::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *simpleWheel::getConnectorSpec(void) const {
+const connectorSpec *simpleWheel::getConnectorSpec(void) const {
   static connectorSpec specs[] = {{"connector", "connector to wheel"},
                                   {NULL, NULL}};
   return specs;
@@ -291,7 +291,7 @@ paramSpec *sphericalWheel::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *sphericalWheel::getConnectorSpec(void) const {
+const connectorSpec *sphericalWheel::getConnectorSpec(void) const {
   static connectorSpec specs[] = {{"connector", "connector to wheel"},
                                   {NULL, NULL}};
   return specs;
@@ -635,7 +635,7 @@ paramSpec *simpleFoot::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *simpleFoot::getConnectorSpec(void) const {
+const connectorSpec *simpleFoot::getConnectorSpec(void) const {
   static connectorSpec specs[] = {{"connector", "connector to foot"},
                                   {NULL, NULL}};
   return specs;
@@ -713,7 +713,7 @@ paramSpec *hexapodBase::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *hexapodBase::getConnectorSpec(void) const {
+const connectorSpec *hexapodBase::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
       {"ctx-base-front", "connector to front of body (??)"},
       {"ctx-base-back", "connector to back of body (??)"},

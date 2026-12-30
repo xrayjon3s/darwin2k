@@ -65,15 +65,15 @@ static Vertex makeVertex(const triple &p, const triple &n, const float *color) {
 
 void addToMesh(mpoly *mp, bool smooth, Mesh *mesh) {
   if (!mp->processed) mp->process();
-  for (int i = 0; i < mp->nfaces; i++) {
+  for (int i = 0; i < isize(mp->faces); i++) {
     const polyhedronFace &f = mp->faces[i];
     if (f.noDisplay) continue;
     auto vertex = [&](int k) {
       return makeVertex(mp->pts[f.indices[k]],
-                        smooth && f.narr ? f.narr[k] : f.n, f.color);
+                        smooth && !f.narr.empty() ? f.narr[k] : f.n, f.color);
     };
     // Faces are convex.
-    for (int k = 2; k < f.npts; k++) {
+    for (int k = 2; k < isize(f.indices); k++) {
       mesh->vertices.push_back(vertex(0));
       mesh->vertices.push_back(vertex(k - 1));
       mesh->vertices.push_back(vertex(k));

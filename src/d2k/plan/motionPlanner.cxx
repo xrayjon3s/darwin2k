@@ -270,10 +270,10 @@ void motionPlanner::allocateMaps(void) {
 
   cmds = new ptrList;
 
-  goalControlPts = new triple[base->numControlPts];
+  goalControlPts = new triple[isize(base->controlPts)];
 
-  numWsp = base->numControlPts < 2 ? 3 : base->numControlPts + 1;
-  wspArr = new int *[base->numControlPts + 1];
+  numWsp = isize(base->controlPts) < 2 ? 3 : isize(base->controlPts) + 1;
+  wspArr = new int *[isize(base->controlPts) + 1];
 
   for (i = 0; i < numWsp; i++) {
     if (base->isPlanar()) {
@@ -336,12 +336,12 @@ int motionPlanner::checkIntersections(void) {
 
   base->computeBoundingPoints();
 
-  if (numBasePts != base->numBoundingPts) {
+  if (numBasePts != isize(base->boundingPts)) {
     if (basePts) delete basePts;
-    basePts = new triple[base->numBoundingPts];
-    numBasePts = base->numBoundingPts;
+    basePts = new triple[isize(base->boundingPts)];
+    numBasePts = isize(base->boundingPts);
   }
-  for (i = 0; i < base->numBoundingPts; i++) {
+  for (i = 0; i < isize(base->boundingPts); i++) {
     basePts[i] = base->boundingPts[i].xworld;
   }
 
@@ -349,7 +349,7 @@ int motionPlanner::checkIntersections(void) {
     ob = (planarObstacle *)(obstacles->list[i]);
 
     // check to see if base pts are inside obstacle
-    for (j = 0; j < base->numBoundingPts; j++) {
+    for (j = 0; j < isize(base->boundingPts); j++) {
       if (isInside(basePts[j], ob->np, ob->pts)) {
         return 1;
       }
@@ -357,7 +357,7 @@ int motionPlanner::checkIntersections(void) {
 
     // check to see if obstacle pts are inside base
     for (j = 0; j < ob->np; j++) {
-      if (isInside(ob->pts[j], base->numBoundingPts, basePts)) {
+      if (isInside(ob->pts[j], isize(base->boundingPts), basePts)) {
         return 1;
       }
     }
@@ -792,7 +792,7 @@ int motionPlanner::computeWorkspacePotentials(void) {
     bcopy(wspArr[1], wspArr[i], mapSize[0] * mapSize[1] * sizeof(int));
   }
 
-  for (i = 1; i < base->numControlPts + 1; i++) {
+  for (i = 1; i < isize(base->controlPts) + 1; i++) {
     if (!connectGoalToSkeleton(i)) return 0;
     wspNode **expList = computeSkeletonPotential(i);
     expandSkeleton(i, expList);
@@ -814,7 +814,7 @@ double motionPlanner::computePotential(void) {
   min = 1e6;
   max = -1;
   if (obstacles->n > 0) {
-    for (int i = 0; i < base->numControlPts; i++) {
+    for (int i = 0; i < isize(base->controlPts); i++) {
       state[0] = base->controlPts[i].xworld(0);
       state[1] = base->controlPts[i].xworld(1);
       if (stateToWsCoord(state, coord) &&
@@ -825,11 +825,11 @@ double motionPlanner::computePotential(void) {
     }
     return (min + 0.1 * max) * res;
   } else {
-    for (int i = 0; i < base->numControlPts; i++) {
+    for (int i = 0; i < isize(base->controlPts); i++) {
       dx = goalControlPts[i] - base->controlPts[i].xworld;
       potential += dx * dx;
     }
-    potential /= base->numControlPts;
+    potential /= isize(base->controlPts);
     return sqrt(potential);
   }
 }
@@ -903,7 +903,7 @@ ptrList *motionPlanner::planPath(double *start, double *goal) {
     return NULL;
   }
 
-  for (i = 0; i < base->numControlPts; i++) {
+  for (i = 0; i < isize(base->controlPts); i++) {
     goalControlPts[i] = base->controlPts[i].xworld;
     printf("goalControlPts[i] = %.3f %.3f %.3f\n", goalControlPts[i](0),
            goalControlPts[i](1), goalControlPts[i](2));

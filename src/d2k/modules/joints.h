@@ -88,7 +88,7 @@ class elbowJoint : public nonComponentJoint {
   virtual int numDOF(void) const { return 1; }
 
   virtual paramSpec *getParamSpec(void) const;
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
 };
 
 /// Not yet finished
@@ -110,7 +110,7 @@ class inlineRevolute : public nonComponentJoint {
   DECLARE_PARENT_CLASS(nonComponentJoint);
 
   virtual paramSpec *getParamSpec(void) const;
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 3; }

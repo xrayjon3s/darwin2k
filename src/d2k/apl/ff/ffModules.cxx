@@ -91,10 +91,6 @@ int ffBase::createGeometry(handedness which) {
   assignConnectorIDs();
   as->root = p;
 
-  numSupportPts = 0;
-  numControlPts = 0;
-  numBoundingPts = 0;
-
   return 1;
 }
 

@@ -92,7 +92,7 @@ paramSpec *elbowJoint2::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *elbowJoint2::getConnectorSpec(void) const {
+const connectorSpec *elbowJoint2::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
       {"connector-1", "connector to base of first SCARA link (??)"},
       {"connector-2", "connector to end of first SCARA link  (??)"},
@@ -248,7 +248,7 @@ paramSpec *offsetElbow::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *offsetElbow::getConnectorSpec(void) const {
+const connectorSpec *offsetElbow::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
       {"connector-1", "connector to base of first joint link (??)"},
       {"connector-2", "connector to end of second joint link (??)"},
@@ -763,7 +763,7 @@ paramSpec *inlineRevolute2::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *inlineRevolute2::getConnectorSpec(void) const {
+const connectorSpec *inlineRevolute2::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
       {"connector-1", "connector to base of first joint link (??)"},
       {"connector-2", "connector to end of second joint link (??)"},
@@ -1009,7 +1009,7 @@ paramSpec *rightAngleJoint::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *rightAngleJoint::getConnectorSpec(void) const {
+const connectorSpec *rightAngleJoint::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
       {"connector-1", "connector to base of first joint link (??)"},
       {"connector-2", "connector to end of second joint link (??)"},
@@ -1549,7 +1549,7 @@ paramSpec *prismaticBeam2M::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *prismaticBeam2M::getConnectorSpec(void) const {
+const connectorSpec *prismaticBeam2M::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
       {"connector-1", "connector to base of first joint link (??)"},
       {"connector-2", "connector to end of second joint link (??)"},
@@ -1711,7 +1711,7 @@ paramSpec *prismaticBeam3M::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *prismaticBeam3M::getConnectorSpec(void) const {
+const connectorSpec *prismaticBeam3M::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
       {"connector-1", "connector to base of first joint link (??)"},
       {"connector-2", "connector to end of third joint link (??)"},
@@ -2259,7 +2259,7 @@ paramSpec *prismaticTube::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *prismaticTube::getConnectorSpec(void) const {
+const connectorSpec *prismaticTube::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
       {"connector-1", "connector to base of first joint link (??)"},
       {"connector-2", "connector to end of third joint link (??)"},
@@ -2320,7 +2320,7 @@ paramSpec *scaraElbow::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *scaraElbow::getConnectorSpec(void) const {
+const connectorSpec *scaraElbow::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
       {"ctx-j0-base", "connector at base of joint 0 (??)"},
       {"ctx-j0-plane", "connector on plane of joint 0 (??)"},
@@ -2771,23 +2771,9 @@ int driveMotor::createGeometry(module::handedness which) {
 // genericJoint
 //
 //////////////////////////////////////////////////////////////////////
-genericJoint::genericJoint(void) {
-  specs = NULL;
-  _numConnectors = 0;
-}
+genericJoint::genericJoint(void) { _numConnectors = 0; }
 
-genericJoint::~genericJoint(void) {
-  int i;
-
-  if (specs) {
-    for (i = 0; i < _numConnectors + 1; i++) {
-      if (specs[i].name) delete[] specs[i].name;
-      if (specs[i].description) delete[] specs[i].description;
-    }
-    delete[] specs;
-    specs = NULL;
-  }
-}
+genericJoint::~genericJoint(void) {}
 
 int genericJoint::createGeometry(handedness which) {
   int i, j;
@@ -2939,19 +2925,19 @@ int genericJoint::createGeometry(handedness which) {
   assignConnectorIDs();
   _numConnectors = isize(as->connectors);
 
-  specs = new connectorSpec[_numConnectors + 1];
+  // the last one has null pointers
+  specs.assign(_numConnectors + 1, {NULL, NULL});
+  specNames.resize(_numConnectors);
   for (i = 0; i < _numConnectors; i++) {
-    specs[i].name = new char[32];
-    sprintf(specs[i].name, "connector %d", i);
+    specNames[i] = "connector " + std::to_string(i);
+    specs[i].name = specNames[i].c_str();
 
     if (getConnector(i)->p == p[0]) {
-      specs[i].description = copyString("connector to part 1\n");
+      specs[i].description = "connector to part 1\n";
     } else {
-      specs[i].description = copyString("connector to part 2\n");
+      specs[i].description = "connector to part 2\n";
     }
   }
-  specs[i].name = NULL;
-  specs[i].description = NULL;
 
   return 1;
 }
@@ -2982,7 +2968,9 @@ paramSpec *genericJoint::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *genericJoint::getConnectorSpec(void) const { return specs; }
+const connectorSpec *genericJoint::getConnectorSpec(void) const {
+  return dataOrNull(specs);
+}
 
 int genericJoint::initializeDependencyTable(void) {
   if (isize(depTab) > 0) return 0;

@@ -67,28 +67,13 @@ sriController::sriController(void) {
   lastTime = -1;
   reachedFirst = 0;
 
-  dirP = NULL;
-
   // arrays for measuring progress
   lastNumEndPts = -1;
-  lastCompletion = 0;
-  lastVelCmd = NULL;
-  lastPos = NULL;
-  lastQ = NULL;
 
   cfg = NULL;
 
   jtCtrl = NULL;
   jointControllerName = NULL;
-}
-
-sriController::~sriController(void) {
-  if (dirP) delete dirP;
-
-  if (lastCompletion) delete[] lastCompletion;
-  if (lastVelCmd) delete[] lastVelCmd;
-  if (lastPos) delete[] lastPos;
-  if (lastQ) delete[] lastQ;
 }
 
 int sriController::init(std::vector<configuration *> *Cfgs) {
@@ -104,24 +89,11 @@ int sriController::init(std::vector<configuration *> *Cfgs) {
   resizeVector(maxVel, cfg->vel.size());
 
   if (lastNumEndPts != cfg->numEndPoints()) {
-    if (lastNumEndPts > 0) {
-      // need to delete existing arrays
-      delete[] lastCompletion;
-      delete[] lastVelCmd;
-      delete[] lastPos;
-      delete[] lastQ;
-    }
     lastNumEndPts = cfg->numEndPoints();
-    lastCompletion = new double[lastNumEndPts];
-    lastVelCmd = new vector[lastNumEndPts];
-    lastPos = new triple[lastNumEndPts];
-    lastQ = new quaternion[lastNumEndPts];
-
-    for (i = 0; i < lastNumEndPts; i++) {
-      lastCompletion[i] = 0;
-      lastPos[i] = 0;
-      lastQ[i] = 0;
-    }
+    lastCompletion.assign(lastNumEndPts, 0);
+    lastVelCmd.resize(lastNumEndPts);
+    lastPos.assign(lastNumEndPts, triple(0));
+    lastQ.assign(lastNumEndPts, quaternion(0));
   }
 
   singularCount = 0;
@@ -391,7 +363,7 @@ int sriController::computeAccelerationCommand(double currentTime) {
   }
 
   velCmd = computeSRIJointDiffs(
-      cfg->J, dx, lastOmega, mu, lambda0, singular, hasNullspace,
+      cfg->J.get(), dx, lastOmega, mu, lambda0, singular, hasNullspace,
       doGradientDescent ? &nullSpace : NULL, NULL, NULL, minSingularValue);
   if (verboseLevel >= SO_DEBUG) {
     PRINT_VECTOR(cfg->vel);
@@ -472,7 +444,7 @@ void sriController::composeProjectionMatrix() {
   int size = 6 * cfg->numEndPoints();
 
   if (!dirP) {
-    dirP = new matrix(size, size);
+    dirP = std::make_unique<matrix>(size, size);
   }
 
   bzero(dirP->elem(), size * size * sizeof(double));

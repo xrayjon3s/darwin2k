@@ -145,9 +145,6 @@ joint::joint(connector *C0, connector *C1, int ID, joint::jointType t,
 
   mech = NULL;
   l0 = l1 = NULL;
-  axis = NULL;
-  limits = NULL;
-  locked = NULL;
   torqueS = NULL;
   accS = NULL;
   f = NULL;
@@ -181,13 +178,9 @@ int joint::allocate(void) {
   int temp = dim();
 
   if (dim() > 0) {
-    if (limits) delete[] limits;
-    if (locked) delete[] locked;
-    if (axis) delete[] axis;
-
-    limits = new char[dim()];
-    locked = new char[dim()];
-    axis = new triple[temp];
+    limits.assign(temp, 0);
+    locked.assign(temp, 0);
+    axis.assign(temp, triple());
 
     min.resize(dim());
     max.resize(dim());
@@ -206,9 +199,6 @@ int joint::allocate(void) {
     vel = 0;
     prevVel = 0;
     vtol = 0;
-
-    bzero(limits, dim() * sizeof(char));
-    bzero(locked, dim() * sizeof(char));
 
     for (i = 0; i < dim(); i++) {
       inertia(i) = -1;
@@ -271,13 +261,7 @@ int joint::init(mechanism *Mech) {
 // joint::~joint(void)
 //
 /////////////////////////////////////////////////////////////////////////////
-joint::~joint(void) {
-  if (limits) delete[] limits;
-  if (locked) delete[] locked;
-  if (axis) delete[] axis;
-
-  freeEquations();
-}
+joint::~joint(void) { freeEquations(); }
 
 triple getVectorFromTmatrix(tmatrix m, int which) {
   triple t;
@@ -1129,10 +1113,7 @@ int joint::setLock(int jdim, int newStatus) {
     return 0;
   }
   if (newStatus) newStatus = 1;
-  if (newStatus && !locked) {
-    locked = new char[dim()];
-    bzero(locked, dim() * sizeof(char));
-  }
+  if (locked.empty()) locked.assign(dim(), 0);
   locked[jdim] = newStatus;
 
   if (accS && accS[jdim]) {
@@ -1153,7 +1134,7 @@ int joint::computeJacobian(const triple &worldPt, matrix &J, int rowOffset,
   triple dq, dx;
   int i;
 
-  if (locked) {
+  if (!locked.empty()) {
     for (i = 0; i < dim(); i++) {
       if (isLocked(i)) {
         putColumnIntoJacobian(J, rowOffset, columnOffset, 0, 0);

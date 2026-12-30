@@ -342,7 +342,6 @@ TEST_P(SriControllerTest, RedundantArmAvoidsJointLimits) {
   for (int i = 0; i < cfg->numJoints(); i++) {
     joint *jt = cfg->getJoint(i);
     // They are close to their upper limits.
-    if (!jt->limits) jt->limits = new char[1];
     jt->limits[0] = 1;
     jt->min(0) = jt->pos(0) - 1.8;
     jt->max(0) = jt->pos(0) + 0.2 * (i % 2 + 1);

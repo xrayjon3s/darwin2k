@@ -66,8 +66,6 @@ std::vector<daObsStruct> daReadObstacles(FILE *fp, int &error) {
 
   error = 0;
 
-  mpoly *mp = NULL;
-
   if (fscanf(fp, "%d", &numMPolys) != 1) {
     logError("daReadObstacles");
     logPrintf("  couldn't read number of obstacles");
@@ -83,6 +81,7 @@ std::vector<daObsStruct> daReadObstacles(FILE *fp, int &error) {
       break;
     }
 
+    std::unique_ptr<mpoly> mp;
     if (!strcmp(obstacleType, "polyhedron")) {
       if (fscanf(fp, "%lf %lf", &muS, &muD) != 2) {
         logError("daReadObstacles");
@@ -122,7 +121,8 @@ std::vector<daObsStruct> daReadObstacles(FILE *fp, int &error) {
         error = 1;
         break;
       }
-      if (!(mp = daReadElevationMap(fp, nx, ny, xs, ys, xo, yo))) {
+      mp = daReadElevationMap(fp, nx, ny, xs, ys, xo, yo);
+      if (!mp) {
         logError("daReadObstacles");
         logPrintf("  daReadElevationMap failed for obstacle %d\n", i);
         error = 1;
@@ -135,7 +135,7 @@ std::vector<daObsStruct> daReadObstacles(FILE *fp, int &error) {
       break;
     }
     if (mp) {
-      p.emplace_back(std::unique_ptr<mpoly>(mp), muS, muD);
+      p.emplace_back(std::move(mp), muS, muD);
     } else {
       logError("daReadObstacles");
       logPrintf("  failed to read obstacle %d of %d\n", i + 1, numMPolys);
@@ -193,20 +193,17 @@ dynoContactor *daInitializeObstacles(dynamicSystem *ds, const char *filename) {
   return dc;
 }
 
-mpoly *daReadElevationMap(FILE *fp, int nx, int ny, double xs, double ys,
-                          double xo, double yo, float *color,
-                          int averageNormals) {
+std::unique_ptr<mpoly> daReadElevationMap(FILE *fp, int nx, int ny, double xs,
+                                          double ys, double xo, double yo,
+                                          float *color, int averageNormals) {
   int xi, yi, i;
-  mpoly *p = new mpoly;
+  auto p = std::make_unique<mpoly>();
   int error = 0;
   float defaultTerrainColor[3] = {0.7, 0.5, 0.2};
 
   p->density = 1;
-  p->npts = nx * ny;
-  p->nfaces = (nx - 1) * (ny - 1) * 2;
-
-  p->pts = new triple[p->npts];
-  p->faces = new polyhedronFace[p->nfaces];
+  p->pts.resize(nx * ny);
+  p->faces.resize((nx - 1) * (ny - 1) * 2);
 
   // read the points
   i = 0;
@@ -223,8 +220,7 @@ mpoly *daReadElevationMap(FILE *fp, int nx, int ny, double xs, double ys,
   }
 
   if (error) {
-    delete p;
-    return NULL;
+    return nullptr;
   }
 
   // create the faces
@@ -232,18 +228,11 @@ mpoly *daReadElevationMap(FILE *fp, int nx, int ny, double xs, double ys,
   for (yi = 0; yi < ny - 1; yi++) {
     for (xi = 0; xi < nx - 1; xi++, i += 2) {
       polyhedronFace *face = &(p->faces[i]);
-      face->npts = 3;
-      face->indices = new int[3];
-      face->indices[0] = yi * nx + xi;
-      face->indices[1] = yi * nx + xi + 1;
-      face->indices[2] = (yi + 1) * nx + xi;
+      face->indices = {yi * nx + xi, yi * nx + xi + 1, (yi + 1) * nx + xi};
 
       face = &(p->faces[i + 1]);
-      face->npts = 3;
-      face->indices = new int[3];
-      face->indices[0] = (yi + 1) * nx + xi;
-      face->indices[1] = yi * nx + xi + 1;
-      face->indices[2] = (yi + 1) * nx + xi + 1;
+      face->indices = {(yi + 1) * nx + xi, yi * nx + xi + 1,
+                       (yi + 1) * nx + xi + 1};
     }
   }
 

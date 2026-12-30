@@ -347,17 +347,14 @@ class polyhedronFace {
   /// the mpoly owning the face
   mpoly *mp;
 
-  /// the number of vertices in the face
-  int npts;
-
   /** indices into mp->pts indicating which vertices are used by the
    * face.  vertices should be ordered counter-clockwise when viewed
    * from the outside of the polyhedron.
    */
-  int *indices;
+  std::vector<int> indices;
 
-  /// an array of normals, one per vertex; can be NULL, in which case n is used
-  triple *narr;
+  /// normals, one per vertex; can be empty, in which case n is used
+  std::vector<triple> narr;
 
   /// used by process
   double zinv;
@@ -374,21 +371,10 @@ class polyhedronFace {
   /// constructor
   inline polyhedronFace(void) {
     mp = NULL;
-    indices = NULL;
-    narr = NULL;
     noDisplay = 0;
     d = 0;
     zinv = 0;
     appearance = NULL;
-  }
-
-  polyhedronFace(const polyhedronFace &other);
-  polyhedronFace &operator=(const polyhedronFace &other);
-
-  /// destructor
-  inline ~polyhedronFace(void) {
-    if (indices) delete[] indices;
-    if (narr) delete[] narr;
   }
 
   /// computes the plane equation (n, d, and zinv)
@@ -420,17 +406,11 @@ class polyhedronFace {
  */
 class mpoly {
  public:
-  /// the number of vertices
-  int npts;
+  /// the vertices
+  std::vector<triple> pts;
 
-  /// the number of faces
-  int nfaces;
-
-  /// an array of vertices
-  triple *pts;
-
-  /// an array of polyhedron faces
-  polyhedronFace *faces;
+  /// the faces
+  std::vector<polyhedronFace> faces;
 
   /// the density of the mpoly; used for inertial calculations
   double density;
@@ -443,9 +423,7 @@ class mpoly {
 
   /// constructor
   inline mpoly(void) {
-    npts = nfaces = 0;
-    pts = NULL;
-    faces = NULL;
+    density = 0;
     processed = 0;
     p = NULL;
   }
@@ -453,8 +431,7 @@ class mpoly {
   /// copy constructor - makes a copy of all of other's arrays
   mpoly(const mpoly &other);
 
-  /// destructor
-  ~mpoly(void);
+  mpoly &operator=(const mpoly &other) = delete;
 
   /// computes normals and other information for each polyhedronFace
   int process(void);
@@ -744,7 +721,7 @@ class joint : public connection {
 
  protected:
   int _dim;
-  char *locked;
+  std::vector<char> locked;
 
  public:
   /**
@@ -787,13 +764,13 @@ class joint : public connection {
   triple origin;
 
   /// an array of triples, one per DOF, indicating the joint axes
-  triple *axis;
+  std::vector<triple> axis;
 
   /// the sense of the joint; 1 = normal, 0 = swapped frames.
   int sense;
 
   /// when allocated, limit[i] indicates whether the ith DOF has limits
-  char *limits;
+  std::vector<char> limits;
 
   /** joint limits; min(i) and max(i) determine the range of the
    * i'th DOF when limits[i] = 1, and are ignored otherwise.
@@ -943,13 +920,15 @@ class joint : public connection {
   virtual int setLock(int jdim, int newStatus);
 
   /// returns 1 if the indicated DOF is locked, or 0 if not
-  inline virtual int isLocked(int jdim) const { return locked && locked[jdim]; }
+  inline virtual int isLocked(int jdim) const {
+    return !locked.empty() && locked[jdim];
+  }
 
   /// returns a string containing name the joint's type
   virtual const char *typeName(void) const;
 
   /// returns 1 if the indicated DOF has limits
-  inline int useLimits(int i) { return limits ? limits[i] : 0; }
+  inline int useLimits(int i) { return limits.empty() ? 0 : limits[i]; }
 
   /** kinematically enforces joint limits.
    * This method should only be used with kinematic simulation.
@@ -1517,14 +1496,15 @@ class mechanism {
 
   std::vector<constraint *> myConstraints;
 
-  int *locked;
-  int *lockedS;
+  /// 1 for each locked DOF; empty if no DOF has been locked
+  std::vector<int> locked;
+  /// the same for all DOFs of the system, if the mechanism has children
+  std::vector<int> childrenLocked;
   int _numLocked;
   int _numSystemLocked;
 
   int dynamicsDirty;
   int dynamicsFlagsDirty;
-  int systemVarsAllocated;
 
   int constraintsActive;
   int tryFeatherstone;
@@ -1663,6 +1643,17 @@ class mechanism {
    * have this allocated. */
   vector *Vs;
 
+ protected:
+  // What Ms, Minvs, Ts, Vs, systemAcc, and systemVel point to in a parent
+  // mechanism that has children.
+  matrix ownMs, ownMinvs;
+  vector ownTs, ownVs, ownAcc, ownVel;
+
+  std::vector<int> &systemLocked(void) {
+    return numChildren() > 0 ? childrenLocked : locked;
+  }
+
+ public:
   //@}
 
   //########################################
@@ -1735,7 +1726,7 @@ class mechanism {
   int isLocked(int sysOffset) const;
 
   /// gets the array of DOF locking values
-  inline int *getLock(void) const { return locked; }
+  inline const int *getLock(void) const { return dataOrNull(locked); }
 
   /// prints the current pose of the mechanism
   void printPose(void);

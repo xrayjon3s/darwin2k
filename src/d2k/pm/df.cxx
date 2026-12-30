@@ -43,7 +43,7 @@
 //////////////////////////////////////////////////////////////////////
 
 int mdfWeightAssignment::weightsInitialized = 0;
-double *mdfWeightAssignment::weights = NULL;
+std::vector<double> mdfWeightAssignment::weights;
 std::vector<mdfExpr *> *mdfExpr::mdfEList = NULL;
 std::vector<mdfStat *> *mdfStat::mdfStatList = NULL;
 int dfStatement::nmetrics = -1;
@@ -430,8 +430,7 @@ int mdfWeightAssignment::fixNextPtrs(dfStatement *parentNext) {
 
 int mdfWeightAssignment::eval(void) {
   if (!weightsInitialized) {
-    if (!weights) weights = new double[dfStatement::nmetrics];
-    bzero(weights, dfStatement::nmetrics * sizeof(double));
+    weights.assign(dfStatement::nmetrics, 0);
     weightsInitialized = 1;
   }
 

@@ -42,19 +42,9 @@
 DEFINE_CLASS_ID(baseModule);
 
 baseModule::baseModule(void) {
-  J = 0;
   cost = 1;
   baseType = FIXED_BASE;
   _useFullMotion = 0;
-
-  numSupportPts = 0;
-  supportPts = NULL;
-
-  numControlPts = 0;
-  controlPts = NULL;
-
-  numBoundingPts = 0;
-  boundingPts = NULL;
 }
 
 baseModule::baseModule(const baseModule &other) {
@@ -80,38 +70,17 @@ baseModule::baseModule(const baseModule &other) {
     *(getAttachment(i)) = *(other.getAttachment(i));
   }
 
-  J = 0;
   cost = other.cost;
-
-  numSupportPts = 0;
-  supportPts = NULL;
-
-  numControlPts = 0;
-  controlPts = NULL;
-
-  numBoundingPts = 0;
-  boundingPts = NULL;
 }
 
-baseModule::~baseModule(void) {
-  if (J) delete J;
-
-  for (int i = 0; i < isize(cmdList); i++) {
-    delete[] cmdList[i];
-  }
-
-  if (supportPts) delete[] supportPts;
-  if (controlPts) delete[] controlPts;
-  if (boundingPts) delete[] boundingPts;
-}
+baseModule::~baseModule(void) {}
 
 link *baseModule::getDesiredRootLink(void) { return as->root->l; }
 
 void baseModule::setFullMotion(int flag) {
   _useFullMotion = flag;
   if (J && J->ncols() != numDOF()) {
-    delete J;
-    J = NULL;
+    J.reset();
   }
 }
 
@@ -131,7 +100,7 @@ int baseModule::computeCommands(void) {
 }
 
 void baseModule::getCommand(int i, double *cmd) {
-  bcopy(cmdList[i], cmd, numDOF() * sizeof(double));
+  bcopy(cmdList[i].data(), cmd, numDOF() * sizeof(double));
 }
 
 // returns current number of degrees of freedom.  This varies depending on
@@ -145,11 +114,10 @@ int baseModule::numDOF(void) const {
 
 void baseModule::allocateJacobian(void) {
   if (J && (J->nrows() != 6 || J->ncols() != numDOF())) {
-    delete J;
-    J = NULL;
+    J.reset();
   }
 
-  if (!J) J = new matrix(6, numDOF());
+  if (!J) J = std::make_unique<matrix>(6, numDOF());
 }
 
 int baseModule::computeJacobian(matrix &Jp, link *endLink, const triple &pt,
@@ -239,7 +207,7 @@ void baseModule::computeSupportPolygon(void) {
   pt->xlink = pt->p->convertToLinkCoords(pt->x);
   pt->xworld = pt->p->l->T(pt->xlink);
 
-  for (i = 0; i < numSupportPts; i++) {
+  for (i = 0; i < isize(supportPts); i++) {
     pt = &supportPts[i];
     pt->xlink = pt->p->convertToLinkCoords(pt->x);
     pt->xworld = pt->p->l->T(pt->xlink);
@@ -250,7 +218,7 @@ void baseModule::computeBoundingPoints(void) {
   bodyPoint *pt;
   int i;
 
-  for (i = 0; i < numBoundingPts; i++) {
+  for (i = 0; i < isize(boundingPts); i++) {
     pt = &boundingPts[i];
     pt->xlink = pt->p->convertToLinkCoords(pt->x);
     pt->xworld = pt->p->l->T(pt->xlink);
@@ -261,7 +229,7 @@ void baseModule::computeControlPoints(void) {
   bodyPoint *pt;
   int i;
 
-  for (i = 0; i < numControlPts; i++) {
+  for (i = 0; i < isize(controlPts); i++) {
     pt = &controlPts[i];
     pt->xlink = pt->p->convertToLinkCoords(pt->x);
     pt->xworld = pt->p->l->T(pt->xlink);
@@ -336,7 +304,7 @@ int baseModule::executeCommand(int i) {
   double newState[6];
 
   retval = getKinematicState(oldState);
-  if (retval) retval &= integrateCommand(cmdList[i], oldState, newState);
+  if (retval) retval &= integrateCommand(cmdList[i].data(), oldState, newState);
   if (retval) retval &= setKinematicState(newState);
 
   return retval;

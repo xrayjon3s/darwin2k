@@ -31,10 +31,10 @@ TEST_F(TerrainTest, FlatTerrainCoversArea) {
 TEST_F(TerrainTest, SinusoidalTerrain) {
   mpoly *p = generator.generateSinusoidalTerrain(1, 0.2, 0, 2, 0.1, 0.5, 0);
   ASSERT_NE(p, nullptr);
-  EXPECT_EQ(p->npts, 66);
-  EXPECT_EQ(p->nfaces, 100);
+  EXPECT_EQ(isize(p->pts), 66);
+  EXPECT_EQ(isize(p->faces), 100);
   // y = 0 is blended with the flat part
-  for (int i = 11; i < p->npts; i++) {
+  for (int i = 11; i < isize(p->pts); i++) {
     const triple x = p->pts[i] - generator.origin;
     EXPECT_NEAR(x(2), 0.2 * sin(x(0)) + 0.1 * sin(x(1) / 2 + 0.5), 1e-9);
   }
@@ -46,7 +46,7 @@ TEST_F(TerrainTest, RockHasGivenSize) {
   mpoly *p = generator.generateRock(0, size, center);
   ASSERT_NE(p, nullptr);
   triple low = p->pts[0], high = p->pts[0];
-  for (int i = 0; i < p->npts; i++) {
+  for (int i = 0; i < isize(p->pts); i++) {
     for (int k = 0; k < 3; k++) {
       low(k) = std::min(low(k), p->pts[i](k));
       high(k) = std::max(high(k), p->pts[i](k));
@@ -67,7 +67,7 @@ TEST_F(TerrainTest, SeededRocksAreReproducible) {
   ASSERT_EQ(isize(*a), isize(*b));
   for (int i = 0; i < isize(*a); i++) {
     mpoly *pa = (*a)[i], *pb = (*b)[i];
-    ASSERT_EQ(pa->npts, pb->npts);
+    ASSERT_EQ(isize(pa->pts), isize(pb->pts));
     ExpectNear(pa->pts[0], pb->pts[0], 0);
     delete pa;
     delete pb;

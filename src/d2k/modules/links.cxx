@@ -258,7 +258,7 @@ paramSpec *hollowTube::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *hollowTube::getConnectorSpec(void) const {
+const connectorSpec *hollowTube::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
       {"connector-1", "connector to base of link (??)"},
       {"connector-2", "connector to end of link (??)"},
@@ -414,7 +414,7 @@ paramSpec *elbowLink2::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *elbowLink2::getConnectorSpec(void) const {
+const connectorSpec *elbowLink2::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
       {"connector-1", "connector to base of link (??)"},
       {"connector-2", "connector to end of link (??)"},
@@ -524,7 +524,7 @@ paramSpec *rockerTube::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *rockerTube::getConnectorSpec(void) const {
+const connectorSpec *rockerTube::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
       {"ctx-front", "connector to front of rockerTube"},
       {"ctx-back", "connector to back of rockerTube"},
@@ -623,23 +623,9 @@ int rockerTube::computeDeflections(ownerSegment *ms, linkForceContext *lf,
 
 double rockerTube::checkInternalForces(void) { return 100; }
 
-genericLink::genericLink(void) {
-  specs = NULL;
-  _numConnectors = 0;
-}
+genericLink::genericLink(void) { _numConnectors = 0; }
 
-genericLink::~genericLink(void) {
-  int i;
-
-  if (specs) {
-    for (i = 0; i < _numConnectors + 1; i++) {
-      if (specs[i].name) delete[] specs[i].name;
-      if (specs[i].description) delete[] specs[i].description;
-    }
-    delete[] specs;
-    specs = NULL;
-  }
-}
+genericLink::~genericLink(void) {}
 
 int genericLink::createGeometry(handedness which) {
   int i;
@@ -694,14 +680,14 @@ int genericLink::createGeometry(handedness which) {
   assignConnectorIDs();
   _numConnectors = isize(as->connectors);
 
-  specs = new connectorSpec[_numConnectors + 1];
+  // the last one has null pointers
+  specs.assign(_numConnectors + 1, {NULL, NULL});
+  specNames.resize(_numConnectors);
   for (i = 0; i < _numConnectors; i++) {
-    specs[i].name = new char[32];
-    sprintf(specs[i].name, "connector %d", i);
-    specs[i].description = copyString("connector to link\n");
+    specNames[i] = "connector " + std::to_string(i);
+    specs[i].name = specNames[i].c_str();
+    specs[i].description = "connector to link\n";
   }
-  specs[i].name = NULL;
-  specs[i].description = NULL;
 
   return 1;
 }
@@ -716,7 +702,6 @@ paramSpec *genericLink::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *genericLink::getConnectorSpec(void) const {
-  if (specs) return specs;
-  return NULL;
+const connectorSpec *genericLink::getConnectorSpec(void) const {
+  return dataOrNull(specs);
 }

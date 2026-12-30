@@ -69,6 +69,12 @@ void removeNull(std::vector<T> &v) {
   v.erase(std::remove(v.begin(), v.end(), nullptr), v.end());
 }
 
+/// returns a pointer to the elements, or null if there are none
+template <typename T>
+const T *dataOrNull(const std::vector<T> &v) {
+  return v.empty() ? nullptr : v.data();
+}
+
 /// returns pointers to the objects that 'v' owns
 template <typename T>
 std::vector<T *> rawPointers(const std::vector<std::unique_ptr<T>> &v) {

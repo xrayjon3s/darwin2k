@@ -107,7 +107,7 @@ class sriController : public controller {
   matrix P;
 
   /// projection matrix--removes unwanted components from jacobian & commands
-  matrix *dirP;
+  std::unique_ptr<matrix> dirP;
 
   /// manipulability measure at previous timestep
   double lastOmega;
@@ -161,10 +161,10 @@ class sriController : public controller {
 
   /// the minimum rate considered to be progress towards a goal
   double minRate;
-  double *lastCompletion;
-  triple *lastPos;
-  quaternion *lastQ;
-  vector *lastVelCmd;
+  std::vector<double> lastCompletion;
+  std::vector<triple> lastPos;
+  std::vector<quaternion> lastQ;
+  std::vector<vector> lastVelCmd;
   double lastTime;
 
   /// indicates whether the first points of all paths have been reached
@@ -186,7 +186,6 @@ class sriController : public controller {
   sriController(void);
 
   /// destructor
-  ~sriController(void);
 
   virtual int init(std::vector<configuration *> *Cfgs);
   /** reads sriController-specific parameters from a p-file parser.

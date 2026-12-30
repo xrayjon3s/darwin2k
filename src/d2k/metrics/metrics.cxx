@@ -358,7 +358,6 @@ void positionErrorMetric::evaluate(evaluator *ev) {
 
 actuatorSaturationMetric::actuatorSaturationMetric(void) {
   numActuators = -1;
-  avgTorque = NULL;
 
   scale = 1.0;
   highLimit = 1000.0;
@@ -367,21 +366,8 @@ actuatorSaturationMetric::actuatorSaturationMetric(void) {
   timeSaturated = 0;
 }
 
-actuatorSaturationMetric::~actuatorSaturationMetric(void) {
-  if (avgTorque) {
-    delete[] avgTorque;
-    delete[] peakTorque;
-  }
-}
-
 void actuatorSaturationMetric::reset(void) {
-  if (avgTorque) {
-    delete[] avgTorque;
-    delete[] peakTorque;
-    avgTorque = NULL;
-    peakTorque = NULL;
-    numActuators = -1;
-  }
+  numActuators = -1;
 
   stateDependentMetric::reset();
 }
@@ -406,11 +392,8 @@ void actuatorSaturationMetric::evaluate(evaluator *ev) {
       numActuators += c->numJoints();
     }
 
-    avgTorque = new double[numActuators];
-    peakTorque = new double[numActuators];
-
-    bzero(avgTorque, numActuators * sizeof(double));
-    bzero(peakTorque, numActuators * sizeof(double));
+    avgTorque.assign(numActuators, 0);
+    peakTorque.assign(numActuators, 0);
     timeSaturated = 0;
   }
 
@@ -523,25 +506,14 @@ void actuatorSaturationMetric::computeStats(void) {
 
 continuousSaturationMetric::continuousSaturationMetric(void) {
   numActuators = -1;
-  avgTorque = NULL;
 
   scale = 1.0;
   highLimit = 1000.0;
   lowLimit = 0;
 }
 
-continuousSaturationMetric::~continuousSaturationMetric(void) {
-  if (avgTorque) {
-    delete[] avgTorque;
-  }
-}
-
 void continuousSaturationMetric::reset(void) {
-  if (avgTorque) {
-    delete[] avgTorque;
-    avgTorque = NULL;
-    numActuators = -1;
-  }
+  numActuators = -1;
 
   stateDependentMetric::reset();
 }
@@ -567,9 +539,7 @@ void continuousSaturationMetric::evaluate(evaluator *ev) {
       numActuators += jt->dim();
     }
 
-    avgTorque = new double[numActuators];
-
-    bzero(avgTorque, numActuators * sizeof(double));
+    avgTorque.assign(numActuators, 0);
   }
 
   k = 0;

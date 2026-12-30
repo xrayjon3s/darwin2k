@@ -89,8 +89,8 @@ class stateDependentMetric : public metric {
 
   statMode mode;
   int len, maxlen;
-  double *val;
-  double *time;
+  std::vector<double> val;
+  std::vector<double> time;
   double min, max, avg, rms, integral;
   double elapsed;
   int statsCurrent;

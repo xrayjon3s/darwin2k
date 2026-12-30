@@ -111,10 +111,11 @@ DEFINE_CLASS_ID(constraintSolver);
 void _cbpt(void) { logPrintf("=== at breakpoint"); }
 
 int constraintSolver::solveSystem(const matrix &A, vector &x, const vector &b,
-                                  const int *ignored) {
-  if (!useLUD || !doLUD(A, x, b, ignored, 0)) {
+                                  const std::vector<int> &ignored) {
+  if (!useLUD || !doLUD(A, x, b, dataOrNull(ignored), 0)) {
     useLUD = 0;
-    if (doSVD(A, x, b, NULL, NULL, NULL, ignored, ignored) == -1) {
+    if (doSVD(A, x, b, NULL, NULL, NULL, dataOrNull(ignored),
+              dataOrNull(ignored)) == -1) {
       logError("solveSystem");
       logPrintf("  Singular matrix\n");
       return 0;
@@ -131,27 +132,14 @@ static void printSet(const char *name, std::vector<int> &p) {
   }
 }
 
-static void printArr(const char *name, int *arr, int n) {
+static void printArr(const char *name, const std::vector<int> &arr) {
   logPrintf("%s: ", name);
-  if (arr) {
-    for (int i = 0; i < n; i++) {
-      logPrintf("%d", arr[i]);
-    }
-    logPrintf("\n");
-  } else {
-    logPrintf("<null>\n");
-  }
+  for (int val : arr) logPrintf("%d", val);
+  logPrintf("\n");
 }
 
 static void printIgnored(constraintSolver *cs) {
-  printArr("ignored", cs->ignored, cs->n);
-}
-
-constraintSolver::~constraintSolver(void) {
-  if (ignored) delete[] ignored;
-  if (driveForce) delete[] driveForce;
-  if (sign) delete[] sign;
-  if (constraintFromIndex) delete[] constraintFromIndex;
+  printArr("ignored", cs->ignored);
 }
 
 int constraintSolver::composeMatricesCommon(void) {
@@ -191,17 +179,10 @@ int constraintSolver::composeMatricesCommon(void) {
 
     x.resize(n);
 
-    // clean up old arrays
-    if (ignored) delete[] ignored;
-    if (driveForce) delete[] driveForce;
-    if (sign) delete[] sign;
-    if (constraintFromIndex) delete[] constraintFromIndex;
-
-    ignored = new int[n];
-    bzero(ignored, n * sizeof(int));
-    driveForce = new int[n];
-    sign = new int[n];
-    constraintFromIndex = new constraint *[newN];
+    ignored.assign(n, 0);
+    driveForce.assign(n, 0);
+    sign.assign(n, 0);
+    constraintFromIndex.resize(n);
   }
 
   f = 0;
@@ -252,9 +233,9 @@ int constraintSolver::composeMatricesCommon(void) {
   }
 
   if (!bilateralOnly) {
-    bzero(ignored, n * sizeof(int));
-    bzero(sign, n * sizeof(int));
-    bzero(driveForce, n * sizeof(int));
+    ignored.assign(n, 0);
+    sign.assign(n, 0);
+    driveForce.assign(n, 0);
   }
 
   return 1;
@@ -427,7 +408,7 @@ int constraintSolver::computeBilateralForces(void) {
 
   if (!bilateralOnly) {
     // first, zero ignored[]
-    bzero(ignored, n * sizeof(int));
+    ignored.assign(n, 0);
 
     for (i = 0; i < numConstraints(); i++) {
       constraint *c = getConstraint(i);
@@ -449,7 +430,7 @@ int constraintSolver::computeBilateralForces(void) {
 
   // solve for f
   f = 0;
-  if (!solveSystem(A, f, -b, bilateralOnly ? NULL : ignored) &&
+  if (!solveSystem(A, f, -b, bilateralOnly ? std::vector<int>() : ignored) &&
       verboseLevel >= SO_ERRORS) {
     logError("constraintSolver::computeBilateralForces");
     logPrintf("  solveSystem failed to compute initial force.");
@@ -837,7 +818,7 @@ int constraintSolver::computeFDirection(std::vector<int> &U) {
   v1 = 0;
   adir = 0;
 
-  bzero(sign, n * sizeof(int));
+  sign.assign(n, 0);
 
   for (i = 0; i < isize(U); i++) {
     d = U[i];
@@ -890,7 +871,7 @@ int constraintSolver::computeFDirection(std::vector<int> &U) {
       logPrintf("%c", sign[i] == 0 ? '0' : (sign[i] > 0 ? '+' : '-'));
     }
     logPrintf("\n");
-    printArr("driveForce", driveForce, n);
+    printArr("driveForce", driveForce);
   }
 
   if (isize(C) > 0) {
@@ -1016,7 +997,6 @@ int constraintSolver::computeFDirection(std::vector<int> &U) {
 double constraintSolver::computeNullspaceFStep(std::vector<int> &U) {
   int i, j, retval;
   std::vector<int> D;
-  int *ignoredCols = NULL;
 
   D = NCf;
   mergeUnique(D, S);
@@ -1024,7 +1004,7 @@ double constraintSolver::computeNullspaceFStep(std::vector<int> &U) {
   if (isize(D) > 0) {
     // first, compute Af.  don't ignore any rows/cols when computing it, so
     // we need to zero ignored[]
-    bzero(ignored, n * sizeof(int));
+    ignored.assign(n, 0);
     computeAf(D);
   }
 
@@ -1046,18 +1026,6 @@ double constraintSolver::computeNullspaceFStep(std::vector<int> &U) {
     ignored[fc->findex + 2] = 0;
   }
 
-#if 0
-  if (D.n) {
-    // ignore columns corresponding to S/NCf when computing nullspace of Af,
-    // since we will already be accounting for elements of S
-    ignoredCols = new int[n];
-    bzero(ignoredCols, n*sizeof(int));
-    for (i = 0; i < D.n; i++) {
-      ignoredCols[S.getInt(i)] = 1;
-    }
-  }
-#endif
-
   // want to keep same acceleration for i in NCf, so set ignored to 0 for
   // these entries
   for (i = 0; i < isize(NCf); i++) {
@@ -1069,10 +1037,8 @@ double constraintSolver::computeNullspaceFStep(std::vector<int> &U) {
   if (isize(D) == 0) {
     retval = findNullspace(A, NS);
   } else {
-    retval = findNullspace(Af, NS, ignored, ignoredCols);
+    retval = findNullspace(Af, NS, dataOrNull(ignored));
   }
-
-  if (ignoredCols) delete[] ignoredCols;
 
   if (!retval) {
     if (verboseLevel >= SO_DEBUG) {
@@ -1391,7 +1357,7 @@ int constraintSolver::driveToZero(std::vector<int> &U, int &gaveUp) {
     logPrintf("driveToZero()\n");
   }
 
-  bzero(driveForce, n * sizeof(int));
+  driveForce.assign(n, 0);
   gaveUp = 0;
 
   // see if we need to drive any friction forces to zero--these are
@@ -2061,7 +2027,7 @@ restart:
     int firstTime = 1;
     int bailCount = 0;
 
-    bzero(ignored, n * sizeof(int));
+    ignored.assign(n, 0);
     updateS();
 
     do {

@@ -93,8 +93,7 @@ int ffController::init(std::vector<configuration *> *Cfgs) {
   // can use dx as-is (was resized in sriController::init())
   resizeVector(vc, chainSize);
   resizeMatrix(Jc, cfg->J->nrows(), chainSize);
-  unusedRows = new int[cfg->outputDOFs];
-  bzero(unusedRows, cfg->outputDOFs * sizeof(int));
+  unusedRows.assign(cfg->outputDOFs, 0);
   tb = 0;
 
   return retval;
@@ -102,7 +101,6 @@ int ffController::init(std::vector<configuration *> *Cfgs) {
 
 int ffController::cleanup(void) {
   if (!cfg) return 1;
-  delete[] unusedRows;
 
   return sriController::cleanup();
 }
@@ -272,7 +270,7 @@ int ffController::computeAccelerationCommand(double currentTime) {
   computeChainJacobian();
   // bzero(&cfg->vel(0), 6*sizeof(double));
   dx = (*cfg->J) * cfg->vel;
-  bzero(unusedRows, cfg->outputDOFs * sizeof(int));
+  unusedRows.assign(cfg->outputDOFs, 0);
   velCmd = 0;
 
   // compute desired endpoint velocities
@@ -340,7 +338,7 @@ int ffController::computeAccelerationCommand(double currentTime) {
         dx(offset++) = dxblock(k);
       }
     } else {
-      unused = unusedRows;
+      unused = unusedRows.data();
       // zero the velocity vector
       for (k = 0; k < 6; k++) {
         unusedRows[offset] = 1;

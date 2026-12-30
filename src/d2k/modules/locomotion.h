@@ -150,7 +150,7 @@ class simpleWheel : public wheelModule {
   virtual int numParams(void) const { return 2; }
   virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 1; }
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
   virtual int requiresContext(void) const { return 0; }
   virtual int createGeometry(module::handedness which);
 };
@@ -203,7 +203,7 @@ class sphericalWheel : public wheelModule {
   virtual int numParams(void) const { return 3; }
   virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 1; }
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
   virtual int requiresContext(void) const { return 0; }
   virtual int createGeometry(module::handedness which);
   virtual int isCompliant(void) { return 1; }
@@ -233,7 +233,7 @@ class simpleFoot : public footModule {
   virtual int numParams(void) const { return 3; }
   virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 1; }
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
   virtual int requiresContext(void) const { return 0; }
   virtual int createGeometry(module::handedness which);
 };
@@ -283,7 +283,7 @@ class hexapodBase : public baseModule {
   virtual int numDOF(void) const { return 6; };
   virtual int requiresContext(void) const { return 0; }
   virtual int numConnectors(void) const { return 9; }
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
   virtual int createGeometry(handedness which);
   virtual int postInstantiationInit(void);
 

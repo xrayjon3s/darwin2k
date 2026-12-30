@@ -93,16 +93,6 @@ pathEvaluator::pathEvaluator(void) {
 
   origin = triple(0, 0, 0);
   originOrientation = quaternion(1, 0, 0, 0);
-
-  startState = NULL;
-  basePose = NULL;
-}
-
-pathEvaluator::~pathEvaluator(void) {
-  for (int i = 0; i < isize(paths); i++) {
-    std::vector<genericPath *> *l = paths[i];
-    delete l;
-  }
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -113,17 +103,12 @@ pathEvaluator::~pathEvaluator(void) {
 //
 //////////////////////////////////////////////////////////////////////
 int pathEvaluator::init(std::vector<configuration *> *Cfgs) {
-  int i, retval = 1;
+  int retval = 1;
 
   if (!evaluator::init(Cfgs)) return 0;
 
-  startState = new vector *[numBasePoses];
-  basePose = new double *[numBasePoses];
-
-  for (i = 0; i < numBasePoses; i++) {
-    basePose[i] = new double[6];
-    startState[i] = new vector(cfg->mech->stateSize);
-  }
+  startState.assign(numBasePoses, vector(cfg->mech->stateSize));
+  basePose.resize(numBasePoses);
 
   normalize(originOrientation);
   cfg->updatePose(originOrientation, origin);
@@ -186,15 +171,8 @@ int pathEvaluator::cleanup(void) {
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("  in pathEvaluator::cleanup()\n");
   }
-  for (int i = 0; i < numBasePoses; i++) {
-    if (basePose) delete[] basePose[i];
-    if (startState) delete startState[i];
-  }
-  if (basePose) delete[] basePose;
-  if (startState) delete[] startState;
-
-  startState = NULL;
-  basePose = NULL;
+  startState.clear();
+  basePose.clear();
 
   return evaluator::cleanup();
 }
@@ -257,14 +235,13 @@ int pathEvaluator::postComponentCreationHook(void) {
   getComponentsByType(path, &tempPaths, 1);
 
   for (i = 0; i < numBasePoses; i++) {
-    paths.push_back(new std::vector<genericPath *>(numEndPoints));
+    paths.emplace_back(numEndPoints);
   }
 
   for (i = 0; i < isize(tempPaths); i++) {
     path *p = (path *)(tempPaths[i]);
     if (p->pathNum < numBasePoses) {
-      std::vector<genericPath *> *l = paths[p->pathNum];
-      (*l)[p->endPtNum] = p;
+      paths[p->pathNum][p->endPtNum] = p;
     } else {
       logError("pathEvaluator::postComponentCreationHook");
       logPrintf(
@@ -288,15 +265,15 @@ int pathEvaluator::findBasePoses(void) {
     return numBasePoses;
   }
 
-  vector *initPose = new vector(cfg->mech->stateSize);
-  cfg->mech->getState(initPose->elem(), NULL);
+  vector initPose(cfg->mech->stateSize);
+  cfg->mech->getState(initPose.elem(), NULL);
 
   //
   // find base pose
   //
   lastProgressTime = 0;
   for (i = 0; i < numBasePoses; i++) {
-    cfg->mech->setState(initPose->elem(), NULL);
+    cfg->mech->setState(initPose.elem(), NULL);
     // set tool paths
     for (j = 0; j < numPaths(i); j++) {
       genericPath *p = getPath(i, j);
@@ -372,22 +349,18 @@ int pathEvaluator::findBasePoses(void) {
         logPrintf("  singularCount: %d\n", ctrl->singularCount);
         logPrintf("  checkTimeout(): %d\n", checkTimeout());
       }
-      delete initPose;
       return i;
     }
     if (isNan(cfg->mech->root->x)) {
       logWarning("pathEvaluator::findBasePose");
       logPrintf("Couldn't find base pose--NaN\n");
-      delete initPose;
       return i;
     }
 
-    cfg->mech->getState(startState[i]->elem(), 0);
+    cfg->mech->getState(startState[i].elem(), 0);
 
-    ((baseModule *)(cfg->base))->getKinematicState(basePose[i]);
+    ((baseModule *)(cfg->base))->getKinematicState(basePose[i].data());
   }
-
-  delete initPose;
 
   return i;
 }
@@ -506,7 +479,7 @@ int pathEvaluator::evaluateConfiguration(void) {
           cfg->vel = 0;
           cfg->mech->acc = 0;
 
-          cfg->mech->setState(startState[pathnum]->elem(), 0);
+          cfg->mech->setState(startState[pathnum].elem(), 0);
         }
         if (ctrl->mode != sriController::NORMAL) {
           ctrl->setMode(sriController::NORMAL);
