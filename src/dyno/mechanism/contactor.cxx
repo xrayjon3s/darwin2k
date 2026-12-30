@@ -620,10 +620,10 @@ int dynoContactor::breakContact(dynoContact *c, int deleteContact) {
       logPrintf("  user callback failed\n");
       return 0;
     }
-  } else if (c->contactObj && IS_OF_TYPE(c->contactObj, dynoObject, 1)) {
-    if (ds) ds->deleteObject((dynoObject *)(c->contactObj));
-    // else this is being called from the destructor, and
-    // ds will delete the contact
+  } else if (ds && c->contactObj && IS_OF_TYPE(c->contactObj, dynoObject, 1)) {
+    // Without ds, this is being called from the destructor, and ds deletes
+    // contactObj, or has done so already.
+    ds->deleteObject((dynoObject *)(c->contactObj));
   }
 
   if (deleteContact) {
