@@ -5,3 +5,4 @@ d2k_add_unit_test(svd_test SOURCES svd_test.cxx DEPENDS tmatrix)
 d2k_add_unit_test(ddmisc_test
   SOURCES containers_test.cxx log_test.cxx
   DEPENDS ddmisc)
+d2k_add_unit_test(param_parser_test SOURCES param_parser_test.cxx DEPENDS ddmisc)

@@ -61,6 +61,9 @@ pmObject::pmObject(void) {
   filters = new std::vector<pmComponent *>;
   embryos = new std::vector<configuration *>;
   mutOps = new std::vector<geneticOp *>;
+  xover = NULL;
+  paramXover = NULL;
+  cpXover = NULL;
   compDB = NULL;
   initialPopulation = NULL;
   outputDir[0] = 0;
