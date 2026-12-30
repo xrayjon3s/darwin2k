@@ -174,9 +174,8 @@ class AgreementTest : public DynoTest {
   mechanism *AddMovingArm(
       const triple &position, bool slide = false,
       mechanism::baseMotionType base = mechanism::FREE_BASE) {
-    assembly *as = MakeArm(3);
+    assembly *as = slide ? new assembly : MakeArm(3);
     if (slide) {
-      as = new assembly;
       part *p1 = createBlockPart(triple(0.1, 0.2, 0.5), 1000, G_BLUE1);
       part *p2 = createBlockPart(triple(0.1, 0.1, 0.3), 1000, G_BLUE2);
       int error = 0;
