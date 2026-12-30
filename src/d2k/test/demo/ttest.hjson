@@ -1,0 +1,57 @@
+evalType: d2kSimulator
+
+# ttest-specific stuff
+addTetherConstraint: true
+bodyPt_m: [0.0, 0.1, 0.0]
+anchorPt_m: [0.0, 0.0, 4.0]
+linkIndex: -1
+chainIndex: 0
+lockRevoluteJoints: false
+useTetherImpulses: false
+
+# misc globals
+lowDetailTubeNumSides: 16
+addJointLimitConstraints: true
+addStaticJointFriction: false
+addDynamicJointFriction: true
+constraintUseCorrections: true
+
+componentVerboseLevel: 1
+constraintVerboseLevel: 1
+dynamicVerboseLevel: 1
+svdVerboseLevel: 1
+
+displayDt_s: 0.03  # was 0.03
+
+# double initR = 0.7071;
+# double initI = 0.7071;
+# double initJ = 0.0;
+# double initK = 0.0;
+initX_m: 2.0
+initY_m: 2.0
+initZ_m: 0.0
+
+synGLDisplay: {
+  useLowDetail: true
+  drawWorldAxes: true
+  smoothShading: true
+  verboseLevel: 2
+  eyePos_m: [4.0, 1.0, 2.0]
+  lookAt_m: [0.0, 0.0, -1.0]
+  vup: [0.0, 0.0, 1.0]
+  fov_deg: 70.0
+  xsize: 600
+  ysize: 800
+}
+
+d2kSimulator: {
+  verboseLevel: 1
+  maxRealtime_s: 120.0
+  simTimeout_s: 90.0
+  startPaused: true
+  dt_s: 0.03
+}
+
+components: [
+  {class: "glDisplayHook", label: "masterDisplay", startPaused: true}
+]

@@ -1,0 +1,115 @@
+include: ["componentDB.hjson"]
+
+evalType: pathEvaluator
+
+libraries: {plugins: ["path"], auxFuncs: ["glDisplayInit"]}
+
+synGLDisplay: {
+  verboseLevel: 1
+  useLowDetail: false
+  smoothShading: true
+  eyePos_m: [-3, -3, 1.5]
+  lookAt_m: [1.0, 2.0, 2.0]
+  vup: [0.0, 0.0, 1.0]
+  fov_deg: 70.0
+}
+
+evaluator: {
+  useDynamicSimulation: false
+  maxRealtime_s: 120.0
+  startPaused: true
+  dt_s: 0.1
+  simTimeout_s: 60.0
+  recordFrames: false
+  animBaseName: /usr/tmp/dynAnim
+
+  gravity_m_per_s2: [0, 0, -9.8]
+
+  numTaskParams: 0
+  taskParams: [
+    {component: "path_0_0", variable: "vel"}
+    {component: "path_0_0", variable: "maxAcc"}
+    {component: "path_0_0", variable: "omega"}
+    {component: "path_0_0", variable: "maxOmegaDot"}
+  ]
+}
+
+pathEvaluator: {
+  numEndPoints: 1
+  numBasePoses: 1
+  doBaseMoves: false
+  baseFixed: true
+  baseCost: 1.0
+  chainCost: 1.0
+  simChainCost: 1.0
+  posThresh_m: [0.1, 0.001, 0.001]
+  orientationThresh_deg: [1, 0.1, 0.01]
+  originPos_m: [0.0, 0.0, 0.0]
+  originOrientation: [1.0, 0.0, 0.0, 0.0]
+}
+
+components: [
+  {
+    class: sriController
+    label: controller
+    maxDt_s: 0.01  # was 0.03
+    mu: 0.1
+    lambda0: 0.01
+    minRate: 0.0001
+    verboseLevel: 1
+  }
+  {
+    class: collisionDetector
+    enabled: true
+
+    checkSelfCollisions: false
+    readObstacles: true
+    obstacleFilename: p/ss/ssObs
+  }
+  {class: "motionPlanner", enabled: false, numBasePoses: 1}
+  {
+    class: rungeKutta4
+
+    enabled: false
+    label: kinematicSolver
+    maxDt_s: 0.06
+    tol: 1e-5
+    maxSteps: 20
+  }
+  {
+    class: rungeKutta4
+    label: dynamicSolver
+    enabled: false
+    maxDt_s: 0.06
+    tol: 1e-5
+    maxSteps: 20
+  }
+  {
+    class: path
+    label: path_0_0
+
+    np: 16
+    endPtNum: 0
+    pathNum: 0
+    usePayload: true
+    tol_m: 0.002
+    vTol_m_per_s: 0.01
+    angleTol_deg: 3
+    vel_m_per_s: 1.0
+    maxAcc_m_per_s2: 4.0
+    omega_deg_per_s: 180
+    maxOmegaDot_deg_per_s2: 720
+    payloadLabel: blockPayload
+    payloadConnectorID: 0
+    pathFilename: p/ss/ssPath0-0
+    alignPayload: true
+  }
+  {
+    class: payload
+    label: blockPayload
+
+    geometryFilename: p/ss/ssPayload
+    addToDS: false
+  }
+  {class: "glDisplayHook", label: "masterDisplay", startPaused: true}
+]

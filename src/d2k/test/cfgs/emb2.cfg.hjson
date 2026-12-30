@@ -1,0 +1,104 @@
+modules: [
+  {
+    class: hexapodBase
+    params: {
+      length_m: {min: 0.3, max: 2.0, bits: 4, ival: 5}
+      height_m: {min: 0.05, max: 0.4, bits: 4, ival: 4}
+      width_m: {min: 0.2, max: 1.2, bits: 4, ival: 7}
+      thickness_m: {min: 0.001, max: 0.05, bits: 3, ival: 3}
+    }
+    attachments: [
+      {
+        flag: const
+        connector: 0
+        to: {module: 3, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+      {
+        flag: const
+        connector: 1
+        to: {module: 4, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 2}
+      }
+      {
+        flag: const
+        connector: 2
+        to: {module: 1, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+      {
+        flag: const
+        connector: 3
+        to: {module: 1, connector: 0}
+        side: right
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+      {
+        flag: const
+        connector: 4
+        to: {module: 1, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+      {
+        flag: const
+        connector: 5
+        to: {module: 1, connector: 0}
+        side: right
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+      {
+        flag: const
+        connector: 6
+        to: {module: 1, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+      {
+        flag: const
+        connector: 7
+        to: {module: 1, connector: 0}
+        side: right
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: virtualLink
+    params: {}
+    attachments: [
+      {
+        connector: 1
+        to: {module: 2, connector: 0}
+        side: inherit
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 1}
+      }
+    ]
+  }
+  {
+    class: simpleFoot
+    params: {
+      length_m: {min: 0.01, max: 0.6, bits: 4, ival: 4}
+      diameter_m: {min: 0.005, max: 0.08, bits: 4, ival: 15}
+      thickness_m: {min: 0.0015, max: 0.005, bits: 3, ival: 7}
+    }
+    attachments: []
+  }
+  {
+    class: walkerGripper
+    params: {notused: {flag: "const", min: 0.01, max: 0.1, bits: 3, ival: 1}}
+    attachments: []
+  }
+  {
+    class: simpleFoot
+    params: {
+      length_m: {min: 0.01, max: 0.6, bits: 4, ival: 4}
+      diameter_m: {min: 0.005, max: 0.08, bits: 4, ival: 15}
+      thickness_m: {min: 0.0015, max: 0.005, bits: 3, ival: 7}
+    }
+    attachments: []
+  }
+]

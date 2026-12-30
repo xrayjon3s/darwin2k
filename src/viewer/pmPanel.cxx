@@ -162,7 +162,7 @@ class PmPanel : public pmGui {
 
   void writePopulation(void) {
     char name[60], path[600];
-    snprintf(name, sizeof(name), "pop%d.l", obj_->currentIndividual);
+    snprintf(name, sizeof(name), "pop%d.cfg.hjson", obj_->currentIndividual);
     if (!obj_->composeFilename(path, name, sizeof(path))) return;
     obj_->pdb->writePopulation(path);
     printStatusMessage("Wrote %s", path);

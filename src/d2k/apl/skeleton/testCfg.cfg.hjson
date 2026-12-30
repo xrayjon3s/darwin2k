@@ -1,0 +1,46 @@
+modules: [
+  {
+    class: virtualBase
+    params: {root-idx: {min: 0, max: 1, bits: 1, ival: 0}}
+    attachments: [
+      {
+        flag: const
+        connector: 0
+        to: {module: 1, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+      {
+        flag: const
+        connector: 1
+        to: {module: 2, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: inlineRevolute
+    params: {
+      width_m: {flag: "const", min: 0.01, max: 0.2, bits: 3, ival: 4}
+      height_m: {flag: "const", min: 0.01, max: 0.2, bits: 3, ival: 4}
+      length_m: {min: 0.01, max: 0.75, bits: 3, ival: 3}
+    }
+    attachments: [
+      {
+        connector: 1
+        to: {module: 2, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: simpleWheel
+    params: {
+      radius_m: {min: 0.08, max: 0.2, bits: 4, ival: 15}
+      width_m: {min: 0.08, max: 0.15, bits: 4, ival: 15}
+    }
+    attachments: []
+  }
+]

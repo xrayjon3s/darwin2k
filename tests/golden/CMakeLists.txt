@@ -37,16 +37,16 @@ function(d2k_add_golden_demo name time params)
     COMMAND $<TARGET_FILE:golden_sim> headless-${params} @OUTPUT@ ${time}
       ${ARGN})
 endfunction()
-d2k_add_golden_demo(dual 0.5 rocker-dual.p rocker.l rockerBogie2.l)
-d2k_add_golden_demo(hex 1 terrain.p hex4.l)
-d2k_add_golden_demo(moonPatrol 8 moonPatrol.p moonPatrol.l)
-d2k_add_golden_demo(moonPatrol8 8 moonPatrol.p moonPatrol8.l)
-d2k_add_golden_demo(ramp 0.4 ramp.p ramp-Rover.l)
-d2k_add_golden_demo(rockerBogie 0.3 rocker.p rockerBogie2.l)
-d2k_add_golden_demo(rover 0.8 rover.p rocker2.l)
+d2k_add_golden_demo(dual 0.5 rocker-dual.hjson rocker.cfg.hjson rockerBogie2.cfg.hjson)
+d2k_add_golden_demo(hex 1 terrain.hjson hex4.cfg.hjson)
+d2k_add_golden_demo(moonPatrol 8 moonPatrol.hjson moonPatrol.cfg.hjson)
+d2k_add_golden_demo(moonPatrol8 8 moonPatrol.hjson moonPatrol8.cfg.hjson)
+d2k_add_golden_demo(ramp 0.4 ramp.hjson ramp-Rover.cfg.hjson)
+d2k_add_golden_demo(rockerBogie 0.3 rocker.hjson rockerBogie2.cfg.hjson)
+d2k_add_golden_demo(rover 0.8 rover.hjson rocker2.cfg.hjson)
 
 # The cases are parameter files for mtest.
-file(GLOB cases CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/mtest/*.p)
+file(GLOB cases CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/mtest/*.hjson)
 foreach(case IN LISTS cases)
   get_filename_component(name ${case} NAME_WE)
   d2k_add_golden_test(mtest-${name} TOLERANCE 1e-6
@@ -57,4 +57,4 @@ endforeach()
 d2k_add_golden_test(genetic TOLERANCE 1e-6
   DIRECTORY ${demo_dir}
   COMMAND $<TARGET_FILE:golden_pm> @OUTPUT@
-    hex4.l rocker2.l rockerBogie2.l moonPatrol.l manip.l)
+    hex4.cfg.hjson rocker2.cfg.hjson rockerBogie2.cfg.hjson moonPatrol.cfg.hjson manip.cfg.hjson)

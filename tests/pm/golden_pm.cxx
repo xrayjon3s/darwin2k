@@ -22,9 +22,42 @@ struct Keys {
   unsigned long module, param;
 };
 
+const char *const kFlags[] = {"var", "const", "commp", "subp"};
+
+void Write(const param &p, FILE *out) {
+  fprintf(out, "(%s %g %g %lu %lu)", kFlags[p.constFlag], p.min, p.max, p.bits,
+          p.ival);
+}
+
+// The parameters without their names, which is shorter than writeCfg().
 void Write(configuration *cfg, FILE *out) {
+  static const char *const kSides[] = {"left", "right", "inherit"};
   const Keys keys(cfg);
-  writeCfg(cfg, out);
+  for (int i = 0; i < cfg->numPrototypes(); i++) {
+    module *m = cfg->getPrototype(i);
+    fprintf(out, "%s(%s ", i ? "" : "(", m->className());
+    if (m->context) fprintf(out, "%s ", m->context->ctxName.c_str());
+    fprintf(out, "(");
+    for (int j = 0; j < isize(m->params); j++) {
+      if (j) fprintf(out, "\n");
+      Write(*m->getParam(j), out);
+    }
+    fprintf(out, ")\n (");
+    for (int j = 0; j < isize(m->attachments); j++) {
+      const attachment &att = *m->getAttachment(j);
+      if (j) fprintf(out, "\n");
+      fprintf(out, "(%s %d ", kFlags[att.constFlag], att.connectorID);
+      if (att.otherModuleRef < 0) {
+        fprintf(out, "NIL)\n");
+        continue;
+      }
+      fprintf(out, "(%d %d %s ", att.otherModuleRef, att.otherConnectorID,
+              kSides[att.whichSide]);
+      Write(att.twist, out);
+      fprintf(out, "))");
+    }
+    fprintf(out, "))%s\n", i == cfg->numPrototypes() - 1 ? ")" : "");
+  }
   fprintf(out, "key %lu\n", keys.param);
 }
 
@@ -37,17 +70,14 @@ double Metric(configuration *cfg, int which) {
 
 int main(int argc, char **argv) {
   if (argc < 3 || !initializeDB(initializeEvalDB)) return 1;
-  auto components = parseComponentFile("componentDB");
+  auto components = parseComponentFile("componentDB.hjson");
   if (!components) return 1;
   std::vector<std::unique_ptr<configuration>> ownedCfgs;
   std::vector<configuration *> cfgs;
   for (int i = 2; i < argc; i++) {
-    FILE *fp = fopen(argv[i], "r");
-    ownedCfgs.push_back(fp ? readConfigurationFile(fp, components.get())
-                           : nullptr);
+    ownedCfgs.push_back(readConfigurationFile(argv[i], components.get()));
     configuration *cfg = ownedCfgs.back().get();
     if (!cfg) return 1;
-    fclose(fp);
     cfg->id = i - 2;
     cfgs.push_back(cfg);
     for (int j = 0; j < cfg->numPrototypes(); j++) {

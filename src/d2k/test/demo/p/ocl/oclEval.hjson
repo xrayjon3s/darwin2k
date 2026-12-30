@@ -1,0 +1,41 @@
+evaluator: {
+  startPaused: true
+
+  numEndPoints: 1
+  checkSelfCollisions: false
+  checkExternalCollisions: true
+  readObstacles: true
+  obstacleFilename: p/oclObs
+
+  # simController info
+  maxVel_m_per_s: 2.0
+  maxRealtime_s: 10.0
+
+  # base info
+  numBasePoses: 1
+  baseFixed: true
+  baseCost: 1.0
+  originPos_m: [0.0, 0.0, 0.0]
+  originOrientation: [1.0, 0.0, 0.0, 0.0]
+
+  doBaseMoves: false
+
+  # base pose finding info
+  # NOTE: for each path, ld should be > posThresh1 and angleTol should be
+  #       > orientationThresh1
+  chainCost: 1.0
+  simChainCost: 1.0
+  posThresh_m: [0.1, 0.001, 0.001]
+  orientationThresh_deg: [1, 0.1, 0.01]
+
+  # simController info
+  maxDt_s: 0.05
+  maxTipVel_m_per_s: 0.5
+  maxTipOmega_deg_per_s: 90
+  maxJointVel_deg_per_s: 180
+  travelVel_m_per_s: 3.0
+  dt_s: 0.1
+  simTimeout_s: 30.0
+}
+
+oclEvaluator: {payloadMass_kg: 23000.0}

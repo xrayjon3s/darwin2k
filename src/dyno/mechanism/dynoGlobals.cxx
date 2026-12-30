@@ -112,9 +112,9 @@ int parseGlobals(paramParser *p) {
   p->QGET_INT(constraintBreakpoint);
   p->QGET_INT(constraintUseIter);
 
-  p->QGET_DOUBLE(MECHpartConnectionDist);
-  p->QGET_DOUBLE(MECHmoduleConnectionDist);
-  p->QGET_DOUBLE(MECHjointConnectionDist);
+  p->QGET_QUANTITY(MECHpartConnectionDist, "m");
+  p->QGET_QUANTITY(MECHmoduleConnectionDist, "m");
+  p->QGET_QUANTITY(MECHjointConnectionDist, "m");
   p->QGET_INT(mechVerboseLevel);
 
   p->QGET_INT(useFeatherstone);

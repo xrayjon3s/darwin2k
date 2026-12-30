@@ -292,172 +292,48 @@ void module::assignConnectorIDs(void) {
   }
 }
 
-const component *module::getComponentByName(
-    int param, const std::vector<const component *> *deps) const {
-  int i;
-  static char *fn = "module::getComponentByName";
-
-  if (param < 0 || param >= numParams()) {
-    logError("module::getComponentByName");
-    logPrintf("  bad parameter %d (should be from 0 to %d)\n", numParams() - 1);
-    return NULL;
-  }
-  int pval = getParam(param)->ival;
-  if (!context) return NULL;
-
-  paramSpec *pspec = getParamSpec();
-  char *compName = getParam(param)->componentName;
-  char *compListName = (pspec ? pspec[param].componentClassName : NULL);
-
-  if (!compName) {
-    logError(fn);
-    logPrintf("  parameter %d has no component name\n", param);
-    return NULL;
-  }
-  if (!compListName) {
-    logError(fn);
-    logPrintf("  selecting component by name not supported for '%s'\n",
-              className());
-    return NULL;
-  }
-
-  const component *comp = context->getComponent(compListName, compName);
-
-  if (!comp) {
-    logError(fn);
-    logPrintf("  did not find component '%s' in component context '%s'\n",
-              compName, compListName);
-    return NULL;
-  }
-
-  if (!deps || isize(*deps) == 0) {
-    // no dependencies
-    return comp;
-  }
-
-  // have to check dependencies
-  std::vector<component *> p;
-
-  if (!context->copyComponentList(param, &p)) {
-    if (verboseLevel >= SO_ERRORS) {
-      logError(fn);
-      logPrintf("  copyComponentList() failed.\n");
-    }
-    return NULL;
-  }
-
-  for (i = 0; i < isize(*deps); i++) {
-    const component *dep = (*deps)[i];
-    if (!context->filterIncompatibilities(&p, dep)) {
-      if (verboseLevel >= SO_ERRORS) {
-        logError(fn);
-        logPrintf(
-            "  component '%s' (param %d) is not compatible with "
-            "the previous components (a).\n",
-            compName, param);
-      }
-      return NULL;
-    }
-  }
-
-  // make sure that comp is in list of compatible components
-  for (i = 0; i < isize(p); i++) {
-    const component *okComponent = p[i];
-    if (comp == okComponent) {
-      return comp;
-    }
-  }
-  if (verboseLevel >= SO_ERRORS) {
-    logError(fn);
-    logPrintf(
-        "  component '%s' (param %d) is not compatible with "
-        "the previous components (b).\n",
-        compName, param);
-  }
-  return NULL;
-}
-
 //////////////////////////////////////////////////////////////////////
-// param - which parameter
-// dependencies - list of components that the parameter's comp depends on
+//
+// int module::getCompatibleComponents(int param,
+//                                     std::vector<component *> *list) const
+//
 //////////////////////////////////////////////////////////////////////
-const component *module::getComponent(
-    int param, const std::vector<const component *> *dependencies) const {
-  if (param < 0 || param >= numParams()) {
-    logError("module::getComponent");
-    logPrintf("  bad parameter %d (should be from 0 to %d)\n", numParams() - 1);
-    return NULL;
+int module::getCompatibleComponents(int param,
+                                    std::vector<component *> *list) const {
+  list->clear();
+  if (!context || !context->copyComponentList(param, list)) return 0;
+
+  const std::vector<std::vector<int>> *depTab = compDepTable();
+  if (!depTab) return 1;
+  if (depTab->empty()) {
+    logError("module::getCompatibleComponents");
+    logPrintf("  class %s's component dependency table is empty.\n",
+              const_cast<module *>(this)->className());
+    logPrintf("  Pass its initializeDependencyTable() to ADD_DB_TYPE.\n");
+    list->clear();
+    return 0;
   }
-  int pval = getParam(param)->ival;
-  if (!context) return NULL;
+  if (param >= isize(*depTab)) return 1;
 
-  if (getParam(param)->componentName) {
-    // select component by name rather than by index number
-    return getComponentByName(param, dependencies);
-  }
-
-  if (!dependencies || isize(*dependencies) == 0) {
-    // no dependencies
-
-    return context->getComponent(param, pval);
-  }
-
-  // have to check dependencies
-  std::vector<component *> p;
-
-  if (context->copyComponentList(param, &p)) {
-    for (int i = 0; i < isize(*dependencies); i++) {
-      const component *dep = (*dependencies)[i];
-      if (!context->filterIncompatibilities(&p, dep)) {
-        // no compatible components
-        return NULL;
-      }
+  for (int dep : (*depTab)[param]) {
+    if (dep >= param) {
+      logError("module::getCompatibleComponents");
+      logPrintf("  class %s's parameter %d depends on parameter %d;\n",
+                const_cast<module *>(this)->className(), param, dep);
+      logPrintf("  parameters can only depend on lower-numbered ones\n");
+      list->clear();
+      return 0;
     }
-  } else {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("module::getComponent");
-      logPrintf("  copyComponentList() failed.\n");
+    std::vector<component *> choices;
+    if (!getCompatibleComponents(dep, &choices) || choices.empty()) {
+      list->clear();
+      return 0;
     }
-    return NULL;
+    const size_t choice =
+        std::min<size_t>(getParam(dep)->ival, choices.size() - 1);
+    context->filterIncompatibilities(list, choices[choice]);
   }
-
-  if (pval > isize(p) - 1) pval = isize(p) - 1;
-
-  return p[pval];
-}
-
-//////////////////////////////////////////////////////////////////////
-// param - which parameter
-// dep - component that the parameter's component depends on
-//////////////////////////////////////////////////////////////////////
-const component *module::getComponent(int param, const component *dep) const {
-  int pval = getParam(param)->ival;
-  if (!context) return NULL;
-
-  if (!dep) {
-    // no dependencies
-    return context->getComponent(param, pval);
-  }
-
-  // have to check dependencies
-  std::vector<component *> p;
-
-  if (context->copyComponentList(param, &p)) {
-    if (!context->filterIncompatibilities(&p, dep)) {
-      // no compatible components
-      return NULL;
-    }
-  } else {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("module::getComponent");
-      logPrintf("  copyComponentList() failed.\n");
-    }
-    return NULL;
-  }
-
-  if (pval > isize(p) - 1) pval = isize(p) - 1;
-
-  return p[pval];
+  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -467,121 +343,25 @@ const component *module::getComponent(int param, const component *dep) const {
 //////////////////////////////////////////////////////////////////////
 
 const component *module::getComponent(int whichParam) {
-  const std::vector<std::vector<int>> *depTab;
-  int i, errors = 0;
-
-#ifdef USE_CHECKS
-  if (!context) {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("module::getComponent");
-      logPrintf("  module has no component context.\n");
-    }
-    return NULL;
-  } else if (whichParam >= context->numLists() ||
-             !context->getList(whichParam)) {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("module::getComponent");
-      logPrintf("  parameter %d has no associated components.\n", whichParam);
-    }
-    return NULL;
-  }
-#endif
-
   if (!components) {
-    // need to initialize component list
-
-    depTab = compDepTable();
-
     components = std::make_unique<std::vector<const component *>>(numParams());
-
-    if (depTab) {
-      std::vector<const component *> depComps;
-      // logPrintf("%s components:\n", className());
-
-      if (depTab->empty()) {
-        logError("module::getComponent");
-        logPrintf("  class %s's component dependency table is empty.\n",
-                  className());
-        logPrintf("  Check to make sure the dependency table is being\n");
-        logPrintf("  initialized correctly (i.e. through \n");
-        logPrintf("  %s::initializeDependencyTable(), and by\n", className());
-        logPrintf("  supplying initializeDependencyTable() in the\n");
-        logPrintf("  ADD_DB_TYPE macro.)\n\n");
-        fflush(logFP);
-        return NULL;
-      }
-      for (i = 0; i < numParams() && i < context->numLists(); i++) {
-        if (context->getList(i)) {
-          const std::vector<int> &dependencies = (*depTab)[i];
-
-          if (dependencies.empty()) {
-            if (getParam(i)->componentName) {
-              (*components)[i] = getComponentByName(i, NULL);
-            } else {
-              (*components)[i] = context->getComponent(i, getParam(i)->ival);
-            }
-          } else {
-            for (int j = 0; j < isize(dependencies); j++) {
-              int idx = dependencies[j];
-              if (idx < i) {
-                if (!(*components)[idx]) {
-                  logError("module::getComponent");
-                  logPrintf("  component for parameter %d depends on \n", i);
-                  logPrintf("  parameter %d's component, which is NULL.\n",
-                            idx);
-                  logPrintf("  Make sure you have initialized the component\n");
-                  logPrintf("  dependency table correctly.\n");
-                  return NULL;
-                }
-                depComps.push_back((*components)[idx]);
-              } else {
-                if (verboseLevel >= SO_ERRORS) {
-                  logError("module::getComponent");
-                  logPrintf(
-                      "  class %s's parameter %d depends on parameter %d\n",
-                      className(), i, idx);
-                  logPrintf("  to prevent circular parameter dependencies, \n");
-                  logPrintf("  parameters can only depend on lower-numbered\n");
-                  logPrintf("  parameters.\n");
-                }
-                errors++;
-              }
-            }
-            if (!errors) {
-              (*components)[i] = getComponent(i, &depComps);
-            }
-          }
-          /*
-          logPrintf("  param %d: %s %s\n", i,
-                 ((const component *)(components->list[i]))->className(),
-                 ((const component *)(components->list[i]))->name);
-                 */
-        } else {
-          (*components)[i] = NULL;
-        }
-      }
-    } else {
-      // no dependencies
-      for (i = 0; i < numParams() && i < context->numLists(); i++) {
-        if (context->getList(i)) {
-          if (getParam(i)->componentName) {
-            (*components)[i] = getComponentByName(i, NULL);
-          } else {
-            (*components)[i] = context->getComponent(i, getParam(i)->ival);
-          }
-        } else {
-          (*components)[i] = NULL;
-        }
-      }
+    for (int i = 0; i < numParams(); i++) {
+      std::vector<component *> choices;
+      if (!getCompatibleComponents(i, &choices) || choices.empty()) continue;
+      // An index past the end stands for the last component.
+      (*components)[i] =
+          choices[std::min<size_t>(getParam(i)->ival, choices.size() - 1)];
     }
-
-    for (; i < numParams(); i++) {
-      (*components)[i] = NULL;
-    }
-
-    if (errors) return NULL;
   }
-
+  if (whichParam < 0 || whichParam >= isize(*components) ||
+      !(*components)[whichParam]) {
+    if (verboseLevel >= SO_ERRORS) {
+      logError("module::getComponent");
+      logPrintf("  parameter %d of %s does not select a component\n",
+                whichParam, className());
+    }
+    return NULL;
+  }
   return (*components)[whichParam];
 }
 
@@ -620,7 +400,7 @@ int module::computeMaximumNumComponents(int param,
 
       int temp = context->filterIncompatibilities(&copy, dep);
       if (verboseLevel >= SO_INFO) {
-        logPrintf("dependency: %s %s  ", dep->className(), dep->name);
+        logPrintf("dependency: %s %s  ", dep->className(), dep->name.c_str());
         logPrintf("  ->  %d\n", temp);
       }
 
@@ -753,7 +533,7 @@ void printComponents(configuration *cfg) {
     for (j = 0; j < isize(*m->components); j++) {
       const component *c = (*m->components)[j];
       if (c) {
-        logPrintf("  param %d: %s %s\n", j, c->className(), c->name);
+        logPrintf("  param %d: %s %s\n", j, c->className(), c->name.c_str());
         if (IS_OF_TYPE(c, rotaryActuator, 1)) {
           const rotaryActuator *act = (const rotaryActuator *)c;
           mass = act->density * act->length * M_PI * act->diameter *

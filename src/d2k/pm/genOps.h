@@ -57,7 +57,7 @@ class genModuleDB {
   void addAllModules(void);
   void addModule(module *m);
   void setModuleStatus(module *m, int allowed);
-  int readModuleFile(FILE *fp, const componentDB *compDB);
+  int readModuleFile(const char *filename, const componentDB *compDB);
 
   int numLinks(void) { return isize(links); }
   int numJoints(void) { return isize(joints); }

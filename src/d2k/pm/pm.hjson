@@ -1,0 +1,114 @@
+populationManager: {
+  embryoFilename: /user/blah/software/data/manip2/10/embryos.cfg.hjson
+  moduleDBFilename: /user/blah/software/data/manip2/10/test-mdb.cfg.hjson
+  popFilename: /user/blah/software/data/manip2/10/start.cfg.hjson
+
+  selectionMode: req
+  mdfFilename: /user/blah/software/data/manip2/10/mdf.c
+  fdfFilename: /user/blah/software/data/manip2/10/fdf.c
+
+  #  pmParameters
+  logAllOptimalSets: false
+  optimalLogInterval: 2000
+  logPopulation: true
+  readPopulation: false
+  reevaluatePopulation: false
+  evaluateIndividual: -1
+
+  initPopSize: 5000
+  popSize: 500
+  maxIndividuals: 40000
+  scaleMetrics: false
+  cullRate: 0.0
+  cullFraction: 0.000
+  runTime_h: 6.0
+
+  cpXoverRate: 0.1
+  xoverRate: 0.7
+  paramXoverRate: 0.2
+  paramMutationRate: 0.02
+  attMutationRate: 0.02
+  replacementRate: 0.02
+  insertionRate: 0.02
+  deletionRate: 0.02
+  permutationRate: 0.02
+
+  evalType: pathEvaluator
+  evalParamFile: p/manip-eval.hjson
+  # filter info
+  dofFilterMin: 5
+  dofFilterMax: 7
+  massFilterMin_kg: 0.0
+  massFilterMax_kg: 100000.0
+  endPointFilterNum: 1
+
+  # metric info
+  metrics: [
+    {
+      name: pathCompletionMetric
+      mode: MIN
+      wt: 1000.0
+      min: 0.0
+      max: 1.0
+      scale: 4.0
+      priority: 0
+      op: "=="
+      thresh: 1.0
+    }
+    {
+      name: collisionMetric
+      mode: INTEGRAL
+      wt: 100.0
+      min: 0.0
+      max: 10.0
+      scale: 1.0
+      priority: 0
+      op: "=="
+      thresh: 0.0
+    }
+    {
+      name: positionErrorMetric
+      mode: MAX
+      wt: 1.0
+      min: 0.0
+      max: 0.3
+      scale: 200.0
+      priority: 1
+      op: "<="
+      thresh: 0.002
+    }
+    {
+      name: timeMetric
+      mode: MAX
+      wt: 1.0
+      min: 18.0
+      max: 60.0
+      scale: 1.0
+      priority: 2
+      op: "<="
+      thresh: 22.0
+    }
+    {
+      name: linkDeflectionMetric
+      mode: MAX
+      wt: 1.0
+      min: 0.0
+      max: 0.5
+      scale: 10.0
+      priority: 1
+      op: "<="
+      thresh: 0.001
+    }
+    {
+      name: peakTorqueMetric
+      mode: MAX
+      wt: 10.0
+      min: 190.0
+      max: 15000.0
+      scale: 0.01
+      priority: 2
+      op: NOP
+      thresh: 0.0
+    }
+  ]
+}

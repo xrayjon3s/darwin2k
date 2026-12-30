@@ -1,0 +1,97 @@
+evalType: evaluator
+
+patchVerboseLevel: 1
+patchBreakpoint: -1
+patchWriteFiles: 0
+intersectVerboseLevel: 0
+
+constraintUseCorrections: true
+constraintApplyImpulses: true
+constraintComputeForces: true
+constraintBreakpoint: -7257
+
+useDisplay: true
+gX_m_per_s2: 0.0
+gY_m_per_s2: 0.0
+gZ_m_per_s2: -3.0
+initX_m: 1.0
+initY_m: 1.0
+initZ_m: 0.2
+
+initR: 0.7071
+initI: 0.7071
+initJ: 0.0
+initK: 0.0
+
+displayDt_s: 0.03
+recordFrames: false
+animBaseName: /user/blah/hopperAnim
+addJointConstraints: true
+lowDetailDisplay: false
+kp: 10000.0
+kv: 1000.0
+
+evaluator: {
+  PElowDetailDisplay: false
+  PEdisplayPoints: false
+  PEdisplayPaths: false
+  PEshowWorldAxes: false
+  maxRealtime_s: 120.0
+  simTimeout_s: 90.0
+  startPaused: true
+  dt_s: 0.03
+  recordFrames: true
+  animBaseName: /user/blah/hopperAnim
+  verboseLevel: 1
+  cfgDynamicVerboseLevel: 1
+  lowDetailTubeNumSides: 12
+  constraintVerboseLevel: 3
+  numTaskParams: 0
+}
+
+components: [
+  {
+    enabled: true
+    class: rungeKutta4
+    label: dynamicSolver
+    maxDt_s: 0.03
+    tol: 1e-5
+    maxSteps: 20
+    useDynamics: true
+  }
+  {
+    class: ffController
+    enabled: false
+    label: controller
+    verboseLevel: 1
+
+    maxDt_s: 0.03
+    mu: 0.1
+    lambda0: 0.01
+    minRate: 0.0001
+    ignoreLimitThresh: 0.2
+    gradientStepSize: 0.02
+  }
+  {
+    class: rigidTerrain
+    label: terrain
+    verboseLevel: 3
+    enabled: true
+    kr: 0
+    kp: -2000
+    muS: 0.5
+    muD: 0.3
+  }
+  {
+    class: collisionDetector
+    label: terrainIntersector
+    verboseLevel: 1
+    enabled: true
+    checkSelfCollisions: false
+    checkExternalCollisions: true
+    checkJointLimits: false
+    readObstacles: true
+    createITris: true
+    obstacleFilename: flatTerrain
+  }
+]

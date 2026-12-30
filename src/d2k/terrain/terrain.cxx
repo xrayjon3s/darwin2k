@@ -208,7 +208,7 @@ int terrainModel::readParams(paramParser *parser) {
   const char *temp = NULL;
   char temp2[200];
 
-  parser->QGET_DOUBLE(tol);
+  parser->QGET_QUANTITY(tol, "m");
   parser->QGET_INT(verboseLevel);
   parser->QGET_INT(checkLinkCollisions);
 

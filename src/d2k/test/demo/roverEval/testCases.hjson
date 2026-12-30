@@ -1,0 +1,99 @@
+failOnCollision: false
+maxCaseTime_s: 20
+maxRoll_deg: 50
+maxPitch_deg: 50
+maxXerror_m: 3.0
+
+initPos_m: [0, 7.7, 0]
+initQ: [1, 0, 0, 0]
+
+groundMuS: 0.7
+groundMuD: 0.6
+rockMuS: 2.0
+rockMuD: 2.0
+terrainSizeX_m: 10
+terrainSizeY_m: 20
+terrainOrigin_m: [-5, 0, 0]
+
+goalY_m: 14
+driveSpeed_m_per_s: 0.55  # 0.55 = 2km/hr
+driveAcc_m_per_s2: 2.0
+useRearForCompletion: false
+obsType: 0
+
+stressCheckInterval_s: 0.01
+
+stepStart_m: 8.0
+
+soilMaterial: soilMaterialSection
+rockMaterial: rockMaterialSection
+
+testCases: [
+  {
+    # test 0 - positive, infinite obstacle
+    enabled: true
+    testFunc: stepTest
+    stepHeight_m: 0.1
+    stepLength_m: -1
+    useFullWidth: true
+    obsType: 0
+    activeMetrics: [1, 5, 6, 7, 11]
+    goalY_m: 8.0
+    useRearForCompletion: true
+    maxCaseTime_s: 11
+    groundMuS: 0.9
+    groundMuD: 0.8
+  }
+  {
+    # test 1 - positive, discrete obstacle, full-width
+    enabled: true
+    testFunc: stepTest
+    stepHeight_m: 0.3
+    stepLength_m: 0.1
+    useFullWidth: false
+    obsType: 1
+    rockMuS: 1.0
+    rockMuD: 0.9
+    activeMetrics: [1, 5, 6, 7, 11]
+    goalY_m: 9.0
+    useRearForCompletion: true
+    maxCaseTime_s: 14.0
+  }
+  {
+    # 20 degree slope for sizing actuators.  Note that view doesn't
+    # align to gravity automatically
+    testFunc: slopeTest
+    slope_deg: 20
+    slopeHeading_deg: 0
+    goalY_m: 9.7
+    failOnCollision: false
+    groundMuD: 1.0
+    groundMuS: 1.0
+    driveAcc_m_per_s2: 2.0
+    activeMetrics: [4]
+    maxCaseTime_s: 5.0
+  }
+  {
+    testFunc: fromFile
+    terrainFile: randTerrain
+    initPos_m: [0, 1.5, 0.2]
+    initR: 1
+    initI: 0
+    initJ: 0
+    initK: 0
+  }
+]
+
+soilMaterialSection: {
+  materialType: SOIL
+  grainSize_m: 1e-3
+  bulkDensity_kg_per_m3: 1500
+  cohesion: 2.0
+  internalFriction_deg: 20.0
+  gravity_m_per_s2: 9.8
+  Nc: 13.0
+  Nq: 6.5
+  Ng: 3.0
+}
+
+rockMaterialSection: {materialType: "ROCK"}

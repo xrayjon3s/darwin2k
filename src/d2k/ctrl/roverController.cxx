@@ -148,7 +148,7 @@ int roverController::readParams(paramParser *p) {
   mass = -1;
   useMassProportionalGains = 0;
 
-  retval &= p->GET_DOUBLE(accMax);
+  retval &= p->GET_QUANTITY(accMax, "m_per_s2");
   retval &= p->GET_DOUBLE(ka);
   retval &= p->GET_DOUBLE(kv);
 
@@ -161,19 +161,14 @@ int roverController::readParams(paramParser *p) {
   speed = radius = 0;
   kHeading = 20.0;
 
-  if (p->QGET_ENUM(commandMode)) {
-    if (commandMode < STOP || commandMode > SEEK_GOAL) {
-      logError("roverController::readParams");
-      logPrintf("  bad commandMode %d\n", commandMode);
-      return 0;
-    }
-  }
-  p->QGET_DOUBLE(speed);
-  p->QGET_DOUBLE(radius);
+  p->getEnum("commandMode", {"STOP", "DRIVE", "TURN", "ROTATE", "SEEK_GOAL"},
+             commandMode, 1);
+  p->QGET_QUANTITY(speed, "m_per_s");
+  p->QGET_QUANTITY(radius, "m");
   p->QGET_DOUBLE(kHeading);
   double goalX = 0, goalY = 5.0;
-  p->QGET_DOUBLE(goalX);
-  p->QGET_DOUBLE(goalY);
+  p->QGET_QUANTITY(goalX, "m");
+  p->QGET_QUANTITY(goalY, "m");
   goal = triple(goalX, goalY, 0);
   p->QGET_INT(useMassProportionalGains);
 

@@ -51,8 +51,6 @@ static ulong startSecs;
 static int debug;
 int numEvaluators = 0;
 
-static FILE *bombFP = NULL;
-
 int updateEvalHash(const char *evalName) {
   const auto name = evaluatorNames.find(evalName);
   if (name == evaluatorNames.end()) {
@@ -82,10 +80,14 @@ void setActiveMetrics(char *active, int nmetrics) {
 }
 
 void sendCfg(configuration *cfg, char *moduleName) {
-  storeCfg(cfg, cfgMsg.str);
-
+  const std::string text = cfgToText(*cfg);
+  if (text.size() >= sizeof(cfgMsg.str)) {
+    logError("sendCfg");
+    logPrintf("  configuration %d is too long for a message\n", cfg->id);
+    return;
+  }
+  strcpy(cfgMsg.str, text.c_str());
   cfgMsg.id = cfg->id;
-  cfgMsg.numModules = cfg->numPrototypes();
 
   rtcSendMessage(moduleName, CFG_MSG_ID, &cfgMsg);
   cfgsSent++;
@@ -142,12 +144,11 @@ int handleCfgMessages(pmObject *obj) {
       logPrintf("%s\n", cfgMsg2.str);
     }
 
-    configuration *cfg =
-        parseConfigurationString(cfgMsg2.str, obj->compDB.get(),
-                                 cfgMsg2.numModules, obj->params.numTaskParams);
-    if (!cfg) {
+    configuration *cfg = cfgFromText(cfgMsg2.str, obj->compDB.get()).release();
+    if (!cfg || cfg->numTaskParams() != obj->params.numTaskParams) {
+      delete cfg;
       printStatusMessage("ERROR in handleCfgMessages");
-      printStatusMessage("  couldn't parse configuration strings.\n");
+      printStatusMessage("  couldn't read the configuration.\n");
       return 0;
     }
     cfg->id = getNextCfgId();
@@ -230,16 +231,8 @@ int handleResultMessages(pmObject *obj) {
 }
 
 void writeBombCfg(cfgRecord *rec) {
-  if (!bombFP) {
-    bombFP = fopen("bomb.l", "w");
-  }
-  if (bombFP) {
-    writeCfg(rec->cfg, bombFP);
-    fflush(bombFP);
-  } else {
-    logWarning("writeBombCfg");
-    logPrintf("  couldn't open bomb.l for output.\n");
-  }
+  const std::string name = "bomb" + std::to_string(rec->cfg->id) + ".cfg.hjson";
+  writeCfg(rec->cfg, name.c_str());
 }
 
 void checkConnections(pmObject *obj) {

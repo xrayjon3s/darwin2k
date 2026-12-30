@@ -200,7 +200,6 @@ int pathEvaluator::cleanup(void) {
 }
 
 int pathEvaluator::readParams(const char *filename) {
-  char str[40];
   int retval = 1;
 
   if (!evaluator::readParams(filename)) {
@@ -222,23 +221,17 @@ int pathEvaluator::readParams(const char *filename) {
   theSimParser.getDouble("chainCost", chainCost);
 
   if (!baseFixed) {
-    for (int i = 0; i < 3; i++) {
-      sprintf(str, "posThresh%d", i);
-      theSimParser.getDouble(str, posThresh[i]);
-
-      sprintf(str, "orientationThresh%d", i);
-      theSimParser.getDouble(str, orientationThresh[i]);
+    std::vector<double> pos, orientation;
+    theSimParser.getQuantity("posThresh", "m", pos);
+    theSimParser.getQuantity("orientationThresh", "rad", orientation);
+    for (int i = 0; i < 3 && i < isize(pos); i++) posThresh[i] = pos[i];
+    for (int i = 0; i < 3 && i < isize(orientation); i++) {
+      orientationThresh[i] = orientation[i];
     }
   }
 
-  theSimParser.getDouble("originPosX", origin(0));
-  theSimParser.getDouble("originPosY", origin(1));
-  theSimParser.getDouble("originPosZ", origin(2));
-
-  theSimParser.getDouble("originOrientationR", originOrientation.w());
-  theSimParser.getDouble("originOrientationI", originOrientation.x());
-  theSimParser.getDouble("originOrientationJ", originOrientation.y());
-  theSimParser.getDouble("originOrientationK", originOrientation.z());
+  theSimParser.getQuantity("originPos", "m", origin);
+  theSimParser.getQuaternion("originOrientation", originOrientation);
 
   theSimParser.popContext();
 

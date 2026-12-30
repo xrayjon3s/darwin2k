@@ -1,1 +1,2 @@
-evStandaloneView p/ss/pm.p p/ss/ssEval.p manip.l
+#!/bin/sh
+evStandaloneView p/ss/pm.hjson p/ss/ssEval.hjson p/ss/manip.cfg.hjson

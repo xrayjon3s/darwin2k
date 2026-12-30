@@ -39,9 +39,11 @@
 //////////////////////////////////////////////////////////////////////
 
 #define D2K_INTERNAL
-#include <globals.h>
-#include <synDB.h>
 #include <components.h>
+#include <globals.h>
+#include <jsonInclude.h>
+#include <jsonReader.h>
+#include <synDB.h>
 
 DEFINE_CLASS_ID(component);
 
@@ -51,124 +53,29 @@ DEFINE_CLASS_ID(component);
 //
 //////////////////////////////////////////////////////////////////////
 
-//////////////////////////////////////////////////////////////////////
-//  component *createComponentByName(char *name, char *type)
-//////////////////////////////////////////////////////////////////////
-
-component *createComponentByName(const char *name, const char *type) {
-  component *c = createComponentByName(name);
-  strncpy(c->name, type, COMPONENT_NAME_LEN);
-  return c;
-}
-
 static component *getComponentByName(const componentTable &nameToPtr,
-                                     const char *className,
-                                     const char *componentName) {
+                                     const std::string &className,
+                                     const std::string &componentName) {
   const auto c = nameToPtr.find(std::make_pair(className, componentName));
   return c == nameToPtr.end() ? NULL : c->second;
 }
 
-static void addToTable(componentTable &table, component *c) {
-  // keeps the first one if there are others with the same name
-  table.emplace(std::make_pair(c->className(), c->name), c);
-}
-
-void deleteSymbolList(symbolTableEntry *ref, int printEntries) {
-  symbolTableEntry *next;
-
-  for (; ref; ref = next) {
-    next = ref->next;
-    if (printEntries) {
-      logPrintf("  symbol: '%s '  ", ref->name);
-      switch (ref->type) {
-        case symbolTableEntry::SYM_INT:
-          logPrintf("<int> %d\n", ref->ival);
-          break;
-        case symbolTableEntry::SYM_DOUBLE:
-          logPrintf("<double> %g\n", ref->dval);
-          break;
-        case symbolTableEntry::SYM_STRING:
-          logPrintf("<string> %s\n", ref->val);
-          break;
-        default:
-          logPrintf("<bad type>\n");
-          break;
+/// Reads names that are grouped by class, such as {gearBox: ["a", "b"]}.
+static std::vector<component *> readReferences(const json::Reader &reader,
+                                               const componentTable &table) {
+  std::vector<component *> result;
+  for (const auto &group : reader.members()) {
+    for (const json::Reader &r : group.second.elements()) {
+      std::string name;
+      if (!r.read(&name)) continue;
+      if (component *c = getComponentByName(table, group.first, name)) {
+        result.push_back(c);
+      } else {
+        r.addError("there is no " + group.first + " \"" + name + "\"");
       }
     }
-    delete ref;
   }
-}
-
-//////////////////////////////////////////////////////////////////////
-//
-// componentList functions
-//
-//////////////////////////////////////////////////////////////////////
-
-//////////////////////////////////////////////////////////////////////
-//  componentList::componentList(int index, symbolTableEntry *refs)
-//////////////////////////////////////////////////////////////////////
-componentList::componentList(symbolTableEntry *refs) {
-  componentRefs = refs;
-  name[0] = 0;
-  refCnt = 0;
-}
-
-componentList::~componentList(void) {
-  if (componentRefs) {
-    if (components) {
-      logWarning("componentList::~componentList");
-      logPrintf("  unused components:\n");
-    }
-    deleteSymbolList(componentRefs, components ? 1 : 0);
-    componentRefs = NULL;
-  }
-}
-
-//////////////////////////////////////////////////////////////////////
-// int componentList::resolveReferences(const componentTable &nameToPtr,
-//                                      componentContext *ctx);
-//////////////////////////////////////////////////////////////////////
-int componentList::resolveReferences(const componentTable &nameToPtr,
-                                     const componentContext *ctx) {
-  int succeeded = 1;
-  symbolTableEntry *next, *head;
-
-  if (components) {
-    // already called; multiple references to this.
-    return 1;
-  } else {
-    components = std::make_unique<std::vector<component *>>();
-  }
-
-  // first, reverse the linked list (since the parser generates a list
-  // w/ reversed order)
-  head = NULL;
-  for (; componentRefs; componentRefs = next) {
-    next = componentRefs->next;
-    componentRefs->next = head;
-    head = componentRefs;
-  }
-  componentRefs = head;
-
-  for (; componentRefs; componentRefs = next) {
-    component *c =
-        getComponentByName(nameToPtr, componentRefs->name, componentRefs->val);
-    if (c) {
-      components->push_back(c);
-    } else {
-      logError("componentContext::resolveReferences");
-      logPrintf("  could not resolve component reference\n");
-      logPrintf("  %s %s  (context %s, list %s)\n", componentRefs->name,
-                componentRefs->val, ctx ? ctx->ctxName : "(n/a)", name);
-      succeeded = 0;
-    }
-
-    next = componentRefs->next;
-    delete componentRefs;
-  }
-
-  return succeeded;
+  return result;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -177,86 +84,23 @@ int componentList::resolveReferences(const componentTable &nameToPtr,
 //
 //////////////////////////////////////////////////////////////////////
 
-//////////////////////////////////////////////////////////////////////
-// componentContext::componentContext(void)
-//////////////////////////////////////////////////////////////////////
+componentContext::componentContext(
+    const std::string &name, const std::vector<const componentList *> &lists)
+    : compLists(lists), index(-1), ctxName(name) {
+  // this will be used in computing the dependencies
+  std::unordered_set<const component *> inContext;
+  for (const componentList *l : compLists) {
+    inContext.insert(l->components.begin(), l->components.end());
+  }
 
-componentContext::componentContext(void) { index = -1; }
-
-//////////////////////////////////////////////////////////////////////
-// componentContext::~componentContext(void)
-//////////////////////////////////////////////////////////////////////
-
-componentContext::~componentContext(void) {
-  int i;
-
-  if (compLists) {
-    for (i = 0; i < isize(*compLists); i++) {
-      if ((*compLists)[i]) (*compLists)[i]->unref();
+  for (const component *c : inContext) {
+    if (!c->hasDependencies()) continue;
+    // Remember the dependencies that are in this context.
+    // NOTE: if there are none, there is no entry for c.
+    for (const component *dep : *c->dependencies) {
+      if (inContext.count(dep)) dependencies[c].insert(dep);
     }
   }
-}
-
-//////////////////////////////////////////////////////////////////////
-// void componentContext::getComponent(const char *className,
-//                                     const char *name)
-//////////////////////////////////////////////////////////////////////
-const component *componentContext::getComponent(const char *className,
-                                                const char *name) const {
-  return getComponentByName(components, className, name);
-}
-
-//////////////////////////////////////////////////////////////////////
-// int componentContext::setComponentLists(const
-// std::vector<componentListWrapper *> *lists)
-//////////////////////////////////////////////////////////////////////
-int componentContext::setComponentLists(
-    const std::vector<componentListWrapper *> *lists) {
-  int i;
-  int numParams = 0;
-
-  // find index of highest parameter
-  for (i = 0; i < isize(*lists); i++) {
-    componentListWrapper *l = (*lists)[i];
-    if (l->paramIndex > numParams) numParams = l->paramIndex;
-  }
-
-  if (!compLists) {
-    // create a vector for the componentLists
-    compLists = std::make_unique<std::vector<componentList *>>(numParams + 1);
-  } else {
-    logError("componentContext::setComponentLists");
-    logPrintf("  componentContext %s's lists have already been set.\n",
-              ctxName);
-    logPrintf("<bug; alert the moron who wrote this code>\n");
-    return 0;
-  }
-
-  for (i = 0; i < isize(*lists); i++) {
-    componentListWrapper *w = (*lists)[i];
-    componentList *l = w->l;
-
-    if (!l) {
-      logError("componentContext::setComponentLists");
-      logPrintf("  no component list for componentContext '%s', param %d\n",
-                ctxName, w->paramIndex);
-      return 0;
-    }
-
-    if ((*compLists)[w->paramIndex]) {
-      logError("componentContext::setComponentLists");
-      logPrintf("  multiple component lists with same index [%d] found for",
-                w->paramIndex);
-      logPrintf(" componentContext '%s'.\n", ctxName);
-      return 0;
-    } else {
-      (*compLists)[w->paramIndex] = l;
-      l->ref();
-    }
-    delete w;
-  }
-
-  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -265,74 +109,9 @@ int componentContext::setComponentLists(
 //////////////////////////////////////////////////////////////////////
 int componentContext::copyComponentList(int paramIndex,
                                         std::vector<component *> *copy) const {
-  componentList *list = (*compLists)[paramIndex];
-  if (!list) return 0;
-
-  *copy = *(list->components);
-
+  if (paramIndex < 0 || paramIndex >= numLists()) return 0;
+  *copy = getList(paramIndex)->components;
   return 1;
-}
-
-//////////////////////////////////////////////////////////////////////
-// int componentContext::buildDependencyTable(const componentTable &nameToPtr)
-//////////////////////////////////////////////////////////////////////
-int componentContext::buildDependencyTable(const componentTable &nameToPtr) {
-  int succeeded = 1;
-  int i, j, k;
-  componentList *l;
-  component *c;
-
-  for (i = 0; i < isize(*compLists); i++) {
-    componentList *l = (*compLists)[i];
-    if (!l) continue;
-    if (!l->resolveReferences(nameToPtr, this)) {
-      succeeded = 0;
-    }
-
-    if (!l->components) {
-      logWarning("componentContext::buildDependencyTable");
-      logPrintf("  componentList %s, param %d has no components.\n", ctxName,
-                i);
-    }
-  }
-
-  // build a hash table of components in the context.  this will be used
-  // later in computing the dependency table for the context
-  for (i = 0; i < isize(*compLists); i++) {
-    l = (*compLists)[i];
-    if (!l) continue;
-    for (j = 0; j < isize(*l->components); j++) {
-      c = (*l->components)[j];
-      addToTable(components, c);
-    }
-  }
-
-  for (i = 0; i < isize(*compLists); i++) {
-    l = (*compLists)[i];
-    if (!l) continue;
-    for (j = 0; j < isize(*l->components); j++) {
-      c = (*l->components)[j];
-
-      // if c does not have any dependencies, continue to next component
-      if (!c->hasDependencies()) continue;
-
-      // look at each of c's dependencies.  if the dependent module is
-      // in this context, add it to a hash for c.
-      // NOTE: if there are no dependent components that are in the context,
-      // no hash will be created for c.
-
-      for (k = 0; k < isize(*c->dependencies); k++) {
-        component *dep = (*c->dependencies)[k];
-        // is dep in the context? if so, add it to c's hash table
-        if (getComponentByName(components, dep->className(), dep->name) ==
-            dep) {
-          dependencies[c].insert(dep);
-        }
-      }
-    }
-  }
-
-  return succeeded;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -391,103 +170,117 @@ int componentContext::filterIncompatibilities(
 //
 //////////////////////////////////////////////////////////////////////
 
-//////////////////////////////////////////////////////////////////////
-//  componentDB::componentDB(void)
-//////////////////////////////////////////////////////////////////////
-componentDB::componentDB(void) {}
+componentDB::componentDB(const json::Reader &reader) {
+  componentTable table;
+  readComponents(reader.child("components"), &table);
 
-//////////////////////////////////////////////////////////////////////
-//  componentDB::~componentDB(void)
-//////////////////////////////////////////////////////////////////////
-componentDB::~componentDB(void) {
-  int i;
-
-  components.clear();
-
-  contexts.clear();
-
-  for (i = 0; i < isize(floatingCompLists); i++) {
-    floatingCompLists[i]->unref();
+  for (const auto &member : reader.child("lists").members()) {
+    auto list = std::make_unique<componentList>();
+    list->name = member.first;
+    list->components = readReferences(member.second, table);
+    if (list->components.empty()) {
+      member.second.addError("the list has no components");
+    }
+    lists.push_back(std::move(list));
   }
+
+  readContexts(reader.child("contexts"));
 }
 
-componentList *componentDB::getComponentListByName(const char *name) const {
-  int i;
+void componentDB::readComponents(const json::Reader &reader,
+                                 componentTable *table) {
+  std::vector<std::pair<component *, json::Reader>> dependent;
 
-  for (i = 0; i < isize(floatingCompLists); i++) {
-    componentList *l = floatingCompLists[i];
-    if (!strncmp(l->name, name, COMPONENT_NAME_LEN)) {
-      return l;
+  for (const auto &group : reader.members()) {
+    const std::string &className = group.first;
+    if (theSynDB.objClassID("component", className.c_str()) < 0) {
+      group.second.addError("there is no component class \"" + className +
+                            "\"");
+      group.second.markUsed();
+      continue;
+    }
+    for (const auto &member : group.second.members()) {
+      component *c = createComponentByName(className.c_str());
+      components.emplace_back(c);
+      c->name = member.first;
+      c->index = isize(components) - 1;
+      c->readValues(member.second);
+      (*table)[std::make_pair(className, c->name)] = c;
+
+      const json::Reader dependencies =
+          member.second.optionalChild("dependencies");
+      if (dependencies.exists()) dependent.emplace_back(c, dependencies);
     }
   }
 
+  // They can refer to components that come later.
+  for (const auto &d : dependent) {
+    const std::vector<component *> found = readReferences(d.second, *table);
+    if (!found.empty()) {
+      d.first->dependencies = std::make_unique<std::vector<component *>>(found);
+    }
+  }
+}
+
+void componentDB::readContexts(const json::Reader &reader) {
+  for (const auto &member : reader.members()) {
+    std::vector<const componentList *> ctxLists;
+    for (const json::Reader &r : member.second.elements()) {
+      std::string name;
+      if (!r.read(&name)) continue;
+      if (const componentList *list = getComponentListByName(name)) {
+        ctxLists.push_back(list);
+      } else {
+        r.addError("there is no component list \"" + name + "\"");
+      }
+    }
+    contexts.push_back(
+        std::make_unique<componentContext>(member.first, ctxLists));
+    contexts.back()->index = isize(contexts) - 1;
+  }
+}
+
+const componentList *componentDB::getComponentListByName(
+    const std::string &name) const {
+  for (const auto &list : lists) {
+    if (list->name == name) return list.get();
+  }
   return NULL;
 }
 
-//////////////////////////////////////////////////////////////////////
-//  int componentDB::buildTables(void)
-//////////////////////////////////////////////////////////////////////
-int componentDB::buildTables(void) {
-  int succeeded = 1;
-  int i;
-  componentTable nameToPtr;
-
-  // first, create hash table mapping component names to ptrs
-  for (i = 0; i < isize(components); i++) {
-    component *c = components[i].get();
-    addToTable(nameToPtr, c);
+const componentContext *componentDB::getContextByName(
+    const std::string &name) const {
+  for (const auto &context : contexts) {
+    if (context->ctxName == name) return context.get();
   }
-
-  // next, convert dependency references to dependencies
-  for (i = 0; i < isize(components); i++) {
-    component *c = components[i].get();
-
-    symbolTableEntry *next;
-    for (; c->dependencyRefs; c->dependencyRefs = next) {
-      next = c->dependencyRefs->next;
-      component *dep = getComponentByName(nameToPtr, c->dependencyRefs->name,
-                                          c->dependencyRefs->val);
-      if (!dep) {
-        logPrintf("Error in componentDB::buildTables(): \n");
-        logPrintf("  component %s %s has a dependency on non-existent\n",
-                  c->className(), c->name);
-        logPrintf("  component %s %s\n", c->dependencyRefs->name,
-                  c->dependencyRefs->val);
-        logPrintf("  (check component DB file for typos.)\n");
-        succeeded = 0;
-      }
-      if (!c->dependencies) {
-        c->dependencies = std::make_unique<std::vector<component *>>();
-      }
-      c->dependencies->push_back(dep);
-      delete c->dependencyRefs;
-    }
-  }
-
-  // now update componentContexts' dependencies
-
-  for (i = 0; i < isize(contexts); i++) {
-    componentContext *c = contexts[i].get();
-
-    if (!(c->buildDependencyTable(nameToPtr))) {
-      succeeded = 0;
-    }
-  }
-
-  return succeeded;
+  return NULL;
 }
 
-const componentContext *componentDB::getContextByName(const char *name) const {
-  int i;
-
-  for (i = 0; i < isize(contexts); i++) {
-    const componentContext *c = getContext(i);
-    if (!strcmp(c->ctxName, name)) {
-      return c;
+std::unique_ptr<componentDB> parseComponentFile(const char *fname) {
+  json::Error error;
+  std::vector<json::Error> messages;
+  const auto file =
+      json::loadFile(fname, json::ParseOptions(), &error, &messages);
+  std::unique_ptr<componentDB> db;
+  if (file) {
+    const json::Reader reader(*file);
+    const json::Reader dbReader = reader.child("componentDB");
+    db = std::make_unique<componentDB>(dbReader);
+    dbReader.reportUnused(json::UnusedValues::kWarn, &messages);
+    if (!reader.ok()) db.reset();
+    for (const json::Error &e : reader.errors()) {
+      logError("parseComponentFile");
+      logPrintf("  %s\n", e.toString().c_str());
     }
+  } else {
+    logError("parseComponentFile");
+    logPrintf("  %s\n", error.toString().c_str());
   }
-
-  return NULL;
+  for (const json::Error &w : messages) {
+    logWarning("parseComponentFile");
+    logPrintf("  %s\n", w.toString().c_str());
+  }
+  return db;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -496,192 +289,21 @@ const componentContext *componentDB::getContextByName(const char *name) const {
 //
 //////////////////////////////////////////////////////////////////////
 
-component::component(void) {
-  dependencyRefs = NULL;
-  name[0] = 0;
-  index = 0;
-}
+component::component(void) : index(0) {}
 
-component::component(const component &other) {
-  if (other.dependencies) {
-    dependencies =
-        std::make_unique<std::vector<component *>>(*other.dependencies);
-  }
-  dependencyRefs = NULL;
-  strcpy(name, other.name);
+component::component(const component &other) : synObject(other) {
+  *this = other;
 }
 
 component &component::operator=(const component &other) {
+  if (this == &other) return *this;
   if (other.dependencies) {
     dependencies =
         std::make_unique<std::vector<component *>>(*other.dependencies);
-  } else
+  } else {
     dependencies.reset();
-  dependencyRefs = NULL;
-  strcpy(name, other.name);
+  }
+  index = other.index;
+  name = other.name;
   return *this;
-}
-
-component::~component(void) {
-  if (dependencyRefs) {
-    checkAndFreeSymbols(dependencyRefs);
-  }
-}
-
-//////////////////////////////////////////////////////////////////////
-//  int component::readValue(double &val, const char *varName,
-//	                      symbolTableEntry *&list, int quiet) {
-//////////////////////////////////////////////////////////////////////
-
-int component::readValue(double &val, const char *varName,
-                         symbolTableEntry *&list, int quiet) {
-  symbolTableEntry **prevPtr, *entry;
-
-  if (!list) {
-    if (!quiet) {
-      logWarning("component::readValue(double &, ...)");
-      logPrintf("unable to read double '%s' for component %s %s\n", varName,
-                className(), name);
-    }
-    return 0;
-  }
-
-  prevPtr = &list;
-
-  for (entry = list; entry; entry = entry->next) {
-    if (!strcmp(varName, entry->name)) {
-      if (entry->type == symbolTableEntry::SYM_DOUBLE ||
-          entry->type == symbolTableEntry::SYM_INT) {
-        // found the correct entry, so update val and delete the entry
-        if (entry->type == symbolTableEntry::SYM_DOUBLE) {
-          val = entry->dval;
-        } else {
-          val = entry->ival;
-        }
-        *prevPtr = entry->next;
-        delete entry;
-        return 1;
-      } else {
-        logError("component::readValue(double &, ...)");
-        logPrintf("  field '%s' for component %s %s should be numeric.\n",
-                  varName, className(), name);
-        return 0;
-      }
-    } else {
-      prevPtr = &entry->next;
-    }
-  }
-  if (!quiet) {
-    logWarning("component::readValue(double &, ...)");
-    logPrintf("  unable to read double '%s' for component %s %s\n", varName,
-              className(), name);
-  }
-  return 0;
-}
-
-//////////////////////////////////////////////////////////////////////
-//  void component::readValue(int &val, const char *varName,
-//                            symbolTableEntry *&list, int quiet)
-//////////////////////////////////////////////////////////////////////
-
-int component::readValue(int &val, const char *varName, symbolTableEntry *&list,
-                         int quiet) {
-  symbolTableEntry **prevPtr, *entry;
-
-  if (!list) {
-    if (!quiet) {
-      logError("component::readValue(int &, ...)");
-      logPrintf("  unable to read integer '%s' for component %s %s\n", varName,
-                className(), name);
-    }
-    return 0;
-  }
-
-  prevPtr = &list;
-
-  for (entry = list; entry; entry = entry->next) {
-    if (!strcmp(varName, entry->name)) {
-      if (entry->type == symbolTableEntry::SYM_INT) {
-        // found the correct entry, so update val and delete the entry
-        val = (int)(entry->dval);
-        *prevPtr = entry->next;
-        delete entry;
-
-        return 1;
-      } else {
-        logError("component::readValue(int &, ...)");
-        logPrintf("  field '%s' for component %s %s should be an integer.\n",
-                  varName, className(), name);
-        return 0;
-      }
-    } else {
-      prevPtr = &entry->next;
-    }
-  }
-  if (!quiet) {
-    logError("component::readValue(int &, ...)");
-    logPrintf("  unable to read integer '%s' for component %s %s\n", varName,
-              className(), name);
-  }
-  return 0;
-}
-
-//////////////////////////////////////////////////////////////////////
-//  void component::readValue(char val[COMPONENT_STR_LEN],
-//                            const char *varName,
-//                            symbolTableEntry *&list, int quiet)
-//////////////////////////////////////////////////////////////////////
-
-int component::readValue(char val[COMPONENT_STR_LEN], const char *varName,
-                         symbolTableEntry *&list, int quiet) {
-  symbolTableEntry **prevPtr, *entry;
-
-  if (!list) {
-    if (!quiet) {
-      logError("component::readValue(char [], ...)");
-      logPrintf("  unable to read string '%s' for component %s %s\n", varName,
-                className(), name);
-    }
-    return 0;
-  }
-
-  prevPtr = &list;
-
-  for (entry = list; entry; entry = entry->next) {
-    if (!strcmp(varName, entry->name)) {
-      if (entry->type == symbolTableEntry::SYM_INT ||
-          entry->type == symbolTableEntry::SYM_DOUBLE) {
-        logError("component::readValue(char [], ...)");
-        logPrintf("  field '%s' for component %s %s should be a string.\n",
-                  varName, className(), name);
-        return 0;
-      } else {
-        // found the correct entry, so update val and delete the entry
-        strncpy(val, entry->val, COMPONENT_STR_LEN);
-        *prevPtr = entry->next;
-        delete entry;
-        return 1;
-      }
-    } else {
-      prevPtr = &entry->next;
-    }
-  }
-  if (!quiet) {
-    logError("component::readValue(char [], ...)");
-    logPrintf("  unable to read string '%s' for component %s %s\n", varName,
-              className(), name);
-  }
-  return 0;
-}
-
-//////////////////////////////////////////////////////////////////////
-//  component::checkAndFreeSymbols(symbolTableEntry *entry)
-//////////////////////////////////////////////////////////////////////
-
-void component::checkAndFreeSymbols(symbolTableEntry *entry) {
-  if (entry) {
-    logWarning("component::checkAndFreeSymbols");
-    logPrintf("  unused symbol(s) for component %s %s:\n", className(), name);
-    deleteSymbolList(entry, 1);
-  }
 }

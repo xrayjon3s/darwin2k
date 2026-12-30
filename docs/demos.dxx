@@ -5,18 +5,18 @@ These demos are in src/d2k/test/demo; run them from that directory of the
  -DD2K_WITH_VIEWER=ON (see README.md), and end up in build/default/bin.  Set
  D2K_MODULE_DIR to the plugins directory of the build first.
 <pre>
-display      displayCfgView best8.l componentDB disp.p
-arm          evStandaloneView p/ss/pm.p p/ss/ssEval.p manip.l
-cdemo        ctestView dyn4.l ctest.p p/newDB
-hex          d2kSimView terrain.p hex4.l
-ramp         d2kSimView ramp.p ramp-Rover.l
-rb           d2kSimView rocker.p rockerBogie2.l
-rocker       d2kSimView rover.p rocker2.l
-moonPatrol   d2kSimView moonPatrol.p moonPatrol.l
-moonPatrol8  d2kSimView moonPatrol.p moonPatrol8.l
-dual         d2kSimView rocker-dual.p rocker.l rockerBogie2.l
-hair         mtestView hair.p
-rope         mtestView rope.p
+display      displayCfgView best8.cfg.hjson disp.hjson
+arm          evStandaloneView p/ss/pm.hjson p/ss/ssEval.hjson p/ss/manip.cfg.hjson
+cdemo        ctestView p/dyn4.cfg.hjson ctest.hjson
+hex          d2kSimView terrain.hjson hex4.cfg.hjson
+ramp         d2kSimView ramp.hjson ramp-Rover.cfg.hjson
+rb           d2kSimView rocker.hjson rockerBogie2.cfg.hjson
+rocker       d2kSimView rover.hjson rocker2.cfg.hjson
+moonPatrol   d2kSimView moonPatrol.hjson moonPatrol.cfg.hjson
+moonPatrol8  d2kSimView moonPatrol.hjson moonPatrol8.cfg.hjson
+dual         d2kSimView rocker-dual.hjson rocker.cfg.hjson rockerBogie2.cfg.hjson
+hair         mtestView hair.hjson
+rope         mtestView rope.hjson
 </pre>
  Some of them are:
 
@@ -64,28 +64,29 @@ This will write a ppm file using the current basename and index, which
 you can modify in the two text windows at the bottom of the GUI.  Make
 sure you press return after making changes to either window.  
 <p>
-The 'display' demo calls displayCfgView with three arguments:
+The 'display' demo calls displayCfgView with two arguments:
 <pre>
-  displayCfgView best8.l componentDB disp.p
+  displayCfgView best8.cfg.hjson disp.hjson
 </pre>
-The first file, called an l-file, describes the robot configuration
-being modeled.  The second file is a componentDB and contains
-specification for discrete components using in building robots, such
+The first file describes the robot configuration being modeled.  The
+second one is a parameter file, which contains run-time parameters for many
+Darwin2K components, including rendering, task representations, payload and
+obstacle models, and rendering.  It includes a third file, the component
+database (componentDB.hjson), which contains specification for discrete components using in building robots, such
 as motors, gearheads, harmonic drives, lead screws, and material
-types.  The l-file can reference specific components in the
-componentDB, allowing new component specifications to be added without
+types.  The configuration can reference specific components in the
+database, allowing new component specifications to be added without
 recompiling Darwin2K.  The actuator and gearhead performance models
 in Darwin2K include effects such dry and viscous friction, power
 losses from motor winding resistance, continuous and peak torque
 limits, and gearhead and motor armature inertias.  On the other hand,
 if you just want to do something simple, you can use a simple actuator
-that doesn't have any of the limitations of real life.  Finally, the
-third file is a p-file, which contains run-time parameters for many
-Darwin2K components, including rendering, task representations,
-payload and obstacle models, and rendering. 
+that doesn't have any of the limitations of real life.  All of these files are
+in Hjson, a variant of JSON that is easier to write by hand;
+docs/hjson-input.md describes them.
 <p>
-<u>l-files: Describing robots</u>
-l-files describe robots built from parameterized modules.  Each module
+<u>Describing robots</u>
+Configuration files describe robots built from parameterized modules.  Each module
 is a self-contained part, such as a base, link, joint, or tool, that
 can be connected to other modules at pre-defined connector locations.
 The reason for the use of modules, rather than lower-level
@@ -96,23 +97,12 @@ modules.  This also makes it fairly easy for humans to piece together
 robots out of existing modules, though later we'll see how to add new
 modules to Darwin2K.
 <p>
-If you look at the best8.l, it looks like LISP: lots of lists, enclosed  
-in parentheses.  This format is also an artifact of Darwin2K's
-original intent, being easily read by a simple parser.  Unfortunately,
-it's not quite as easy for humans to read and write, though it's not
-too hard with some practice.  (Incidentally, the 'best8.l' robot is one
-designed automatically by Darwin2K; see Example 1 in my thesis or the
-Darwin2K book for more details on how this was done.)
-<p>
-Let's look at a simpler l-file:
-<pre>
-displayCfgView simple.l disp.p
-</pre>
-
-
-** add simple .l and .l.sym files to play with, including original
-versions.
-** paste in tutorial stuff on configurations
-** using class browser doc to figure out parameters + num connectors
+If you look at best8.cfg.hjson, you'll see a list of modules.  Each has a
+class, parameters with a range and a value, and attachments that say how it is
+connected to other modules.  Look up the class in the class browser to find out
+what its parameters and connectors mean.  (Incidentally, the 'best8' robot is
+one designed automatically by Darwin2K; see Example 1 in my thesis or the
+Darwin2K book for more details on how this was done.)  dyn4.cfg.hjson is a
+simpler one to start with.
 
 */

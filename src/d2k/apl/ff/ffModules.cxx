@@ -43,6 +43,14 @@
 DEFINE_CLASS_ID(ffBase);
 DEFINE_CLASS_ID(MEETool);
 
+paramSpec *ffBase::getParamSpec(void) const {
+  static paramSpec specs[] = {
+      {"z-offset", "m", "offset of the connectors along the z axis (m)", 0.0,
+       NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
+  return specs;
+}
+
 //////////////////////////////////////////////////////////////////////
 //
 //  int ffBase::createGeometry(handedness which)

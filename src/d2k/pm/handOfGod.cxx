@@ -39,6 +39,7 @@
 #include <messages.h>
 #include <synDB.h>
 #include <rtc.h>
+#include <jsonReader.h>
 #include <parseCfg.h>
 #include <dynamicLibs.h>
 #include <paramParser.h>
@@ -53,10 +54,14 @@ int resultsRecvd = 0;
 int commEstablished = 0;
 
 void sendCfg(configuration *cfg) {
-  storeCfg(cfg, cfgMsg.str);
-
+  const std::string text = cfgToText(*cfg);
+  if (text.size() >= sizeof(cfgMsg.str)) {
+    logError("sendCfg");
+    logPrintf("  configuration %d is too long for a message\n", cfg->id);
+    return;
+  }
+  strcpy(cfgMsg.str, text.c_str());
   cfgMsg.id = cfg->id;
-  cfgMsg.numModules = cfg->numPrototypes();
 
   if (RTC_IS_OK(rtcSendMessage(PM_NAME, CFG_MSG_ID, &cfgMsg))) {
     logPrintf("sent cfg\n");
@@ -119,8 +124,7 @@ void initComm(void) {
 
 int main(int argc, char *argv[]) {
   int numTaskParams;
-  const char *componentDBFilename;
-  componentDB *compDB = NULL;
+  static std::unique_ptr<componentDB> compDB;
   paramParser parser;
 
   if (argc != 2 && argc != 3) {
@@ -168,39 +172,30 @@ int main(int argc, char *argv[]) {
     exit(-1);
   }
 
-  if (parser.GET_STRING(componentDBFilename)) {
-    if (!(compDB = parseComponentFile(componentDBFilename))) {
-      logError("main");
-      logPrintf("  couldn't parse componentDB file %s\n", componentDBFilename);
-      exit(-1);
-    }
+  const json::Reader dbReader = parser.root().optionalChild("componentDB");
+  if (dbReader.exists()) {
+    compDB = std::make_unique<componentDB>(dbReader);
+    if (!parser.reportErrors()) exit(-1);
   }
 
-  FILE *fp;
-  configuration *cfg;
-
-  if (!(fp = fopen(cfgFile, "r"))) {
+  const auto cfgs = readConfigurations(cfgFile, compDB.get());
+  if (cfgs.empty()) {
     logError("main");
-    logPrintf("  couldn't open cfg file %s\n", cfgFile);
+    logPrintf("  couldn't read cfg file %s\n", cfgFile);
     exit(-1);
   }
 
-  while (1) {
-    if (!(cfg = readConfigurationFile(fp, compDB))) {
+  for (const auto &cfg : cfgs) {
+    if (cfg->numTaskParams() != numTaskParams) {
       logError("main");
-      logPrintf("  couldn't parse cfg file %s\n", cfgFile);
-      exit(-1);
-    }
-    if (numTaskParams > 0 &&
-        !(cfg->taskParams = readParameterList(fp, numTaskParams))) {
-      logError("main");
-      logPrintf("  couldn't read task parameters for configuration\n");
+      logPrintf("  configuration %d has %d task parameters instead of %d\n",
+                cfg->id, cfg->numTaskParams(), numTaskParams);
       exit(-1);
     }
     logPrintf("read cfg:\n");
-    writeCfg(cfg, stdout);
+    writeCfg(cfg.get(), stdout);
     if (!commEstablished) initComm();
-    sendCfg(cfg);
+    sendCfg(cfg.get());
   }
 
   return 1;

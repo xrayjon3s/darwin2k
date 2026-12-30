@@ -1,367 +1,183 @@
+//######################################################################
+//
+// Darwin2K - simulation and automated synthesis for robotics
+// Copyright (C) 2000 P. Chris Leger
+//
+// This program is free software; you can redistribute it and/or
+// modify it under the terms of the GNU General Public License
+// as published by the Free Software Foundation; either version 2
+// of the License, or (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program; if not, write to the Free Software
+// Foundation, Inc., 59 Temple Place - Suite 330,
+// Boston, MA  02111-1307, USA.
+//
+//######################################################################
+
 #ifndef paramParserh
 #define paramParserh
 
 /*MAKEDOC++ */
 
-#include <stdio.h>
-
+#include <memory>
+#include <string>
 #include <vector>
-
-#ifdef D2K_INTERNAL
-#include <containers.h>
-#else
-#include <darwin2k/containers.h>
-#endif
 
 class triple;
 class quaternion;
 
-/** Environment containing parameter values.  The environment is
- *   separated into a list of "contexts" which may be selected by
- *   "push"ing and "pop"ing operations.
+namespace json {
+class Reader;
+}
+
+/** Reads parameter files in Hjson (see docs/hjson-input.md).
+ *
+ * The file consists of global values and sections.  pushContext() and
+ * pushElement() select a section; the get*() functions then look for a value
+ * there, and among the global ones if it is missing.
+ *
+ * The get*() functions return 1 if there is such a value.  If not, they leave
+ * the variable alone, print a message unless quiet is non-zero, and return 0.
+ * A value of the wrong type is an error; it is printed even if quiet is set,
+ * and ok() returns 0 from then on.
  */
-class paramEnv {
+class paramParser {
  public:
-  virtual ~paramEnv(void){};
+  paramParser(void);
+  ~paramParser(void);
 
-  /** Gets the value of an integer variable in the current context.
-   * Returns 1 if such a value is found.  If not then a message will
-   * be printed if quiet is non-zero, and the function returns 0.
+  /// Reads a file.  Returns 0, and has no values, if there are errors in it.
+  int parseFile(const char *filename);
+
+  /// Accepts integers, and true and false as 1 and 0.
+  int getInt(const char *name, int &val, int quiet = 0);
+
+  /// Gets a number without a unit.
+  int getDouble(const char *name, double &val, int quiet = 0);
+
+  /** Gets a string.  The pointer stays valid until the next call to
+   * parseFile(). */
+  int getString(const char *name, const char *&val, int quiet = 0);
+
+  /** Gets the position in 'names' of a string that has to be one of them. */
+  int getEnum(const char *name, const std::vector<std::string> &names, int &val,
+              int quiet = 0);
+
+  /// Gets an array [x, y, z] without a unit.
+  int getTriple(const char *name, triple &val, int quiet = 0);
+
+  /// Gets an array [r, i, j, k], and normalizes the quaternion.
+  int getQuaternion(const char *name, quaternion &val, int quiet = 0);
+
+  /// Gets an array of integers
+  int getInts(const char *name, std::vector<int> &val, int quiet = 0);
+
+  /// Gets an array of strings
+  int getStrings(const char *name, std::vector<std::string> &val,
+                 int quiet = 0);
+
+  /** @name Quantities
+   * The name in the file ends with a unit: getQuantity("dt", "s", dt) reads
+   * dt_s.  Another unit of the same quantity is converted, so if the program
+   * asks for "rad", the file can have angle_rad or angle_deg.
    */
-  virtual int getInt(const char *varName, int &val, int quiet = 0) = 0;
+  //@{
+  int getQuantity(const char *name, const char *unit, double &val,
+                  int quiet = 0);
+  int getQuantity(const char *name, const char *unit, triple &val,
+                  int quiet = 0);
+  int getQuantity(const char *name, const char *unit, std::vector<double> &val,
+                  int quiet = 0);
+  //@}
 
-  /** Gets the value of a float variable in the current context.
-   * Returns 1 if such a value is found.  If not then a message will
-   * be printed if quiet is non-zero, and the function returns 0.
-   */
-  virtual int getFloat(const char *varName, float &val, int quiet = 0) = 0;
+  /** Selects one of the file's sections.  Returns 0, and keeps the current one,
+   * if it does not exist. */
+  int pushContext(const char *name, int quiet = 0);
 
-  /** Gets the value of an double variable in the current context.
-   * Returns 1 if such a value is found.  If not then a message will
-   * be printed if quiet is non-zero, and the function returns 0.
-   */
-  virtual int getDouble(const char *varName, double &val, int quiet = 0) = 0;
+  /** Selects element 'index' of an array of sections, such as "components",
+   * which is in the current section or global.  Returns 0, and keeps the
+   * current section, if there is no such element. */
+  int pushElement(const char *array, int index, int quiet = 0);
 
-  /** Gets the value of an char variable in the current context.
-   * Returns 1 if such a value is found.  If not then a message will
-   * be printed if quiet is non-zero, and the function returns 0.
-   */
-  virtual int getChar(const char *varName, char &val, int quiet = 0) = 0;
+  /// Returns the number of elements of an array, or 0 if it does not exist
+  int numElements(const char *array);
 
-  /** Gets the value of a string variable in the current context.
-   * Returns 1 if such a value is found.  If not then a message will
-   * be printed if quiet is non-zero, and the function returns 0.
-   * NOTE: the user should either use the value the pointer before the
-   * next call to paramEnv::get*, or copy the string to other storage for
-   * later use.  If there was no string with the given name, then a message
-   * will be printed (if quiet is non-zero), and the function returns 0.
-   */
-  virtual int getString(const char *varName, const char *&val,
-                        int quiet = 0) = 0;
+  /** Like numElements(), but if there is an integer with the name 'count', only
+   * the first 'count' elements are used. */
+  int numElements(const char *array, const char *count);
 
-  /** Gets the value of an enum variable in the current context.
-   * Returns 1 if such a value is found.  If not then a message will
-   * be printed if quiet is non-zero, and the function returns 0.
-   */
-  virtual int getEnum(const char *varName, int &val, int quiet = 0) = 0;
+  /** Goes back to the section that was selected before the last successful call
+   * of pushContext() or pushElement(). */
+  int popContext(void);
 
-  /** Gets the value of a triple variable in the current context.
-   * Returns 1 if such a value is found.  If not then a message will
-   * be printed if quiet is non-zero, and the function returns 0.
-   */
-  virtual int getTriple(const char *varName, triple &val, int quiet = 0) = 0;
+  /** Returns the whole file, or an empty object if none has been read.  Call
+   * reportErrors() after using it. */
+  json::Reader root(void) const;
 
-  /** Gets the value of a quaternion variable in the current context.
-   * Returns 1 if such a value is found.  If not then a message will
-   * be printed if quiet is non-zero, and the function returns 0.
-   */
-  virtual int getQuaternion(const char *varName, quaternion &val,
-                            int quiet = 0) = 0;
+  /// Prints errors that have not been printed yet.  Returns ok().
+  int reportErrors(void);
 
-  /** pushes the current context and sets the context to the given
-   * value.  Subsequent calls to one of the get* methods will
-   * only look up symbols in the supplied context and the global
-   * context.
-   * @returns Returns 1 if the specified context was found, 0 if not.
-   */
-  virtual int pushContext(const char *context, int quiet = 0) = 0;
+  /// Returns 0 if there were errors in the file or its values.
+  int ok(void) const;
 
-  /** pops the top context off the context stack and sets the current
-   * context to it.  Returns 1 if there was a context on the stack,
-   * or 0 if not. */
-  virtual int popContext(void) = 0;
+  /// Keeps warnUnused() from listing the values of the current section
+  void markUsed(void);
 
-/**@name Wrappers for paramEnv::get*() methods
- * When a variable has the same name in the source file as in the
- * environment, these macros can simplify reading their values from
- * the parser.  The GET_*() macros will print error messages if their
- * variables are not specified in the environment, while QGET_*() is
- * quiet and prints no messages.  An example of using these macros:
+  /** Prints a warning for each value that no one has asked for so far, which
+   * most likely has a wrong name, except for values with a name in 'ignored'
+   * (without the unit).  Only the first call after parseFile() does
+   * something. */
+  void warnUnused(const std::vector<std::string> &ignored = {});
+
+ private:
+  struct data;
+  std::unique_ptr<data> d;
+
+  paramParser(const paramParser &) = delete;
+  paramParser &operator=(const paramParser &) = delete;
+
+  int missing(const char *function, const char *name, int quiet) const;
+};
+
+/**@name Wrappers for paramParser::get*()
+ * When a variable has the same name in the source file as in the parameter
+ * file, these macros can simplify reading its value.  The GET_*() macros print
+ * a message if it is missing, while QGET_*() are quiet.  For example:
  * <pre>
 
- int setMyVariables(paramEnv *paramvals) {
-   int myInt;
-   quaternion myQuaternion;
-   double myOptionalDouble;
+ int setMyVariables(paramParser *p) {
+   int count;
+   double length;                 // length_m in the file
+   double scale = 1;
    int retval = 1;
 
-   // read the required variables
-   retval &= paramvals->GET_INT(myInt);
-   retval &= paramvals->GET_INT(myQuaternion);
-
-   // read the optional variable; don't complain if we
-   // can't read it
-   paramvals->QGET_DOUBLE(myOptionalDouble);
-
-   if (!retval) {
-     logError("parseMyVariables");
-     logPrintf("  problems reading variables\n");
-   }
+   retval &= p->GET_INT(count);
+   retval &= p->GET_QUANTITY(length, "m");
+   p->QGET_DOUBLE(scale);         // optional
    return retval;
  }
  </pre>
  * */
 //@{
-
-/// wrapper for paramEnv::getInt
 #define GET_INT(var) getInt(#var, var)
-
-/// wrapper for paramEnv::getFloat
-#define GET_FLOAT(var) getFloat(#var, var)
-
-/// wrapper for paramEnv::getDouble
 #define GET_DOUBLE(var) getDouble(#var, var)
-
-/// wrapper for paramEnv::getChar
-#define GET_CHAR(var) getChar(#var, var)
-
-/// wrapper for paramEnv::getString
+#define GET_QUANTITY(var, unit) getQuantity(#var, unit, var)
 #define GET_STRING(var) getString(#var, var)
-
-/// wrapper for paramEnv::getEnum
-#define GET_ENUM(var) getEnum(#var, var)
-
-/// wrapper for paramEnv::getTriple
 #define GET_TRIPLE(var) getTriple(#var, var)
-
-/// wrapper for paramEnv::getQuaternion
 #define GET_QUATERNION(var) getQuaternion(#var, var)
 
-/// wrapper for paramEnv::getInt that doesn't print errors
 #define QGET_INT(var) getInt(#var, var, 1)
-
-/// wrapper for paramEnv::getFloat that doesn't print errors
-#define QGET_FLOAT(var) getFloat(#var, var, 1)
-
-/// wrapper for paramEnv::getDouble that doesn't print errors
 #define QGET_DOUBLE(var) getDouble(#var, var, 1)
-
-/// wrapper for paramEnv::getChar that doesn't print errors
-#define QGET_CHAR(var) getChar(#var, var, 1)
-
-/// wrapper for paramEnv::getString that doesn't print errors
+#define QGET_QUANTITY(var, unit) getQuantity(#var, unit, var, 1)
 #define QGET_STRING(var) getString(#var, var, 1)
-
-/// wrapper for paramEnv::getEnum that doesn't print errors
-#define QGET_ENUM(var) getEnum(#var, var, 1)
-
-/// wrapper for paramEnv::getTriple that doesn't print errors
 #define QGET_TRIPLE(var) getTriple(#var, var, 1)
-
-/// wrapper for paramEnv::getQuaternion that doesn't print errors
 #define QGET_QUATERNION(var) getQuaternion(#var, var, 1)
-  //@}
-};
+//@}
 
-#define PARSER_STR_LEN 80     /* max string length */
-#define PARSER_ENUM_VAL 20    /* max num of enumerated values */
-#define PARSER_MAX_PARAMS 200 /* max num of parsed variables */
-
-class parserContext {
- public:
-  char name[80];
-  parserContext *next;
-};
-
-class parserToken {
- public:
-  int type;
-  char token[PARSER_STR_LEN];
-};
-
-typedef union {
-  double d;
-  int i;
-  char c[PARSER_STR_LEN];
-} parserValue;
-
-class parserSymbol {
- public:
-  parserToken token;
-  int numVals;                        /* number of values of enumerated type */
-  parserToken enums[PARSER_ENUM_VAL]; /* the value names in the enum type */
-  parserValue val;                    /* the value of the parameter */
-  parserSymbol *next = NULL;
-};
-
-/** parser for C-like parameter files, or 'p-files'. */
-class paramParser : public paramEnv {
-  enum {
-    Floating,
-    Integer,
-    Enum,
-    Char,
-    String,
-    Symbol,
-    Ocurly,
-    Ccurly,
-    Osquare,
-    Csquare,
-    Oround,
-    Cround,
-    Plus,
-    Minus,
-    Times,
-    Divide,
-    Comma,
-    Equal,
-    Semi,
-    Hash,
-    End
-  };
-
-  parserSymbol *globalContext;
-  parserContext *contextName;
-  parserSymbol *contextHead;
-  std::vector<parserSymbol *> *tableList;
-  parserSymbol *symList;
-
-  int getToken(FILE *f, parserToken *t);
-  parserSymbol *lookupVal(const char *name);
-  int parseStatements(FILE *in, parserToken *t);
-  int parseEquals(FILE *f);
-  int parseVarName(FILE *f);
-  int parseEnumList(FILE *f);
-  int parseSemi(FILE *f);
-  int parseArrayLen(FILE *f);
-  int getValue(parserToken *t, int *ival, double *dval);
-  int parseArithExp(FILE *f);
-  int parseInt(FILE *f);
-  int parseFloat(FILE *f);
-  int parseDouble(FILE *f);
-  int parseEnum(FILE *f);
-  int parseChar(FILE *f);
-
-  int setContext(const char *ctxName);
-  parserSymbol *getSymbol(const char *name, int type);
-  void printParsePosition(void);
-  void freeSymbols(void);
-
- public:
-  paramParser(void);
-  ~paramParser(void);
-
-  /// parses the given file
-  int parseFile(const char *filename);
-
-  /** Gets the value of an integer variable from a parsed p-file.
-   * If an integer variable with the given name was in the p-file,
-   * the value of the variable is returned in val and the function
-   * returns 1. If not then a message will be printed if
-   * quiet is non-zero, and the function returns 0.
-   */
-  int getInt(const char *varName, int &val, int quiet = 0);
-
-  /** Gets the value of a float variable from a parsed p-file.
-   * If a float variable with the given name was in the p-file,
-   * the value of the variable is returned in val and the function
-   * returns 1. If not then a message will be printed if
-   * quiet is non-zero, and the function returns 0. */
-  int getFloat(const char *varName, float &val, int quiet = 0);
-
-  /** Gets the value of an double variable from a parsed p-file.
-   * If an double variable with the given name was in the p-file,
-   * the value of the variable is returned in val and the function
-   * returns 1. If not then a message will be printed if
-   * quiet is non-zero, and the function returns 0. */
-  int getDouble(const char *varName, double &val, int quiet = 0);
-
-  /** Gets the value of an char variable from a parsed p-file.
-   * If an char variable with the given name was in the p-file,
-   * the value of the variable is returned in val and the function
-   * returns 1. If not then a message will be printed if
-   * quiet is non-zero, and the function returns 0. */
-  int getChar(const char *varName, char &val, int quiet = 0);
-
-  /** Gets the value of a string variable from a parsed p-file.
-   * If an char[] variable with the given name was in the p-file,
-   * val is set to a pointer to an internal buffer containing the
-   * string, and the function returns 1.  NOTE: the user should
-   * either use the value the pointer before the next call to
-   * paramEnv::get*, or copy the string to other storage for
-   * later use.  If there was no string with the given name, then a message
-   * will be printed (if quiet is non-zero), and the function returns 0.
-   */
-  int getString(const char *varName, const char *&val, int quiet = 0);
-
-  /** Gets the value of an enum variable from a parsed p-file.
-   * If an enum variable with the given name was in the p-file,
-   * the value of the variable is returned in val and the function
-   * returns 1. If not then a message will be printed if
-   * quiet is non-zero, and the function returns 0. */
-  int getEnum(const char *varName, int &val, int quiet = 0);
-
-  /** Gets the value of a triple variable from a parsed p-file.
-   * If varName is 'myTriple', then in the p-file the value for
-   * myTriple should be specified as:
-   * <pre>
-
-   double myTripleX = 1.0;
-   double myTripleY = 2.0;
-   double myTripleZ = 3.0;
-   </pre>
-   * Any of the components specified in the file will be copied
-   * into val, but the function will return 1 only if all
-   * three components were specified.
-   * @return Returns 1 if all three components were read, 0 if not.
-   */
-  int getTriple(const char *varName, triple &val, int quiet = 0);
-
-  /** Gets the value of a quaternion variable from a parsed p-file.
-   * If varName is 'myQuaternion', then in the p-file the value for
-   * myQuaternion should be specified as:
-   * <pre>
-
-   double myQuaternionR = 0.7071;
-   double myQuaternionI = 0.7071;
-   double myQuaternionJ = 0;
-   double myQuaternionK = 0;
-   </pre>
-   * Any of the components specified in the file will be copied
-   * into val, but the function will return 1 only if all
-   * four components were specified.  The quaternion is normalized
-   * before returning.
-   * @return Returns 1 if all four components were read, 0 if not.
-   */
-  int getQuaternion(const char *varName, quaternion &val, int quiet = 0);
-
-  /** pushes the current context and sets the context to the given
-   * value.  Subsequent calls to one of the get* methods will
-   * only look up symbols in the supplied context and the global
-   * context.  To define a context in the p-file, the syntax is:
-   * <pre>#myContext</pre>  All variable definition until the next
-   * context definition will then belong to the indicated context
-   * (myContext in this example).  The global context consist of
-   * all variables declared between the beginning of the file and
-   * the first context definition.
-   * @returns Returns 1 if the specified context was found, 0 if not.
-   */
-  int pushContext(const char *context, int quiet = 0);
-
-  /** pops the top context off the context stack and sets the current
-   * context to it.  Returns 1 if there was a context on the stack,
-   * or 0 if not. */
-  int popContext(void);
-};
-
-#endif
+#endif /* paramParserh */

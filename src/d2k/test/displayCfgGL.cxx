@@ -46,9 +46,7 @@
 #include <synDisp.h>
 #include <paramParser.h>
 #include <guiControl.h>
-#ifdef HAVE_XML
-#include "xmlmodule.h"
-#endif
+#include <jsonReader.h>
 
 int logCount = 0;
 int idcount = 0;
@@ -87,39 +85,16 @@ int readState(configuration *cfg, const char *stateFile) {
 
 void readCfgs(char *fname, std::vector<configuration *> *cfgs,
               componentDB *compDB) {
-  int len = strlen(fname);
-
-  if (len > 4 && !strcmp(fname + len - 4, ".xml")) {
-#ifdef HAVE_XML
-    configuration *cfg;
-    cfg = d2kReadXMLConfigFile(fname, compDB);
-    cfgs->addPtr(cfg);
+  auto read = readConfigurations(fname, compDB);
+  if (read.empty()) {
+    logPrintf("couldn't read configurations.\n");
+    exit(-1);
+  }
+  for (auto &cfg : read) {
+    printf("read configuration:\n");
+    writeCfg(cfg.get(), stdout);
     cfg->id = idcount++;
-#else
-    printf("No support for loading XML files\n");
-    exit(1);
-#endif
-  } else {
-    configuration *cfg;
-    FILE *fp = fopen(fname, "r");
-
-    if (!fp) {
-      printf("Couldn't open configuration file %s\n", fname);
-      exit(-1);
-    }
-
-    while ((cfg = readConfigurationFile(fp, compDB).release())) {
-      printf("read configuration:\n");
-      writeCfg(cfg, stdout);
-      cfgs->push_back(cfg);
-      cfg->id = idcount++;
-      break;
-    }
-    if (isize(*cfgs) == 0) {
-      logPrintf("couldn't read configurations.\n");
-      exit(-1);
-    }
-    fclose(fp);
+    cfgs->push_back(cfg.release());
   }
 }
 
@@ -249,8 +224,7 @@ void keypressCB(void *dummy, SoEventCallback *eventCB) {
 int main(int argc, char *argv[]) {
   std::unique_ptr<componentDB> compDB;
   synDisplay *synDisp;
-  const char *dbfilename = "componentDB";
-  const char *pfilename = "disp.p";
+  const char *pfilename = "disp.hjson";
   const char *stateFile = "cfgState";
   int i;
   int lowDetailDisplay = 0;
@@ -263,36 +237,30 @@ int main(int argc, char *argv[]) {
   theSynDisplay = 0;  // just to force linking of libeval.a
   dynamicSystem *ds = new dynamicSystem;
 
-  if (argc < 2 || argc > 4) {
-    printf("usage: %s <cfg file> [<componentDB file>] [<p-file>]\n", argv[0]);
-    exit(i);
+  if (argc < 2 || argc > 3) {
+    printf("usage: %s <cfg file> [<parameter file>]\n", argv[0]);
+    printf("  The parameter file (default: %s) can include the component\n",
+           pfilename);
+    printf("  database, or can be the database itself.\n");
+    exit(-1);
   }
-
-  // add keybd callback here
-
-  for (i = 2; i < argc; i++) {
-    if (strstr(argv[i], ".p")) {
-      pfilename = argv[i];
-    } else {
-      dbfilename = argv[i];
-    }
-  }
+  if (argc > 2) pfilename = argv[2];
 
   initializeDB(NULL);
 
-  printf("parsing p-file %s\n", pfilename);
+  printf("reading parameter file %s\n", pfilename);
   paramParser ps;
   if (d2kParseFile(&ps, pfilename)) {
     if (!loadDynamicLibs(&ps, INITIALIZE_PM_TYPES)) {
       exit(-1);
     }
-    if (ps.GET_DOUBLE(MECHpartConnectionDist)) {
+    if (ps.GET_QUANTITY(MECHpartConnectionDist, "m")) {
       printf("using MECHpartConnectionDist = %g\n", MECHpartConnectionDist);
     }
-    if (ps.GET_DOUBLE(MECHmoduleConnectionDist)) {
+    if (ps.GET_QUANTITY(MECHmoduleConnectionDist, "m")) {
       printf("using MECHmoduleConnectionDist = %g\n", MECHmoduleConnectionDist);
     }
-    if (ps.GET_DOUBLE(MECHjointConnectionDist)) {
+    if (ps.GET_QUANTITY(MECHjointConnectionDist, "m")) {
       printf("using MECHjointConnectionDist = %g\n", MECHjointConnectionDist);
     }
     ps.GET_INT(displayWorldAxes);
@@ -303,10 +271,6 @@ int main(int argc, char *argv[]) {
     ps.GET_INT(lowDetailTubeNumSides);
     ps.GET_INT(useDisplay);
 
-    const char *tempStr = NULL;
-    if (ps.getString("componentDBFilename", tempStr, 1)) {
-      dbfilename = tempStr;
-    }
     if (displayFreeAxes != 0) displayCfgAxes |= synDisplay::FREE;
     if (displayPartAxes != 0) displayCfgAxes |= synDisplay::PARTS;
 
@@ -319,14 +283,13 @@ int main(int argc, char *argv[]) {
     }
     if (displayFreeAxes != 0) displayCfgAxes |= synDisplay::USED;
   } else {
-    logPrintf("warning: couldn't read pfile %s\n", pfilename);
+    logPrintf("warning: couldn't read parameter file %s\n", pfilename);
   }
 
-  printf("parsing componentDB %s\n", dbfilename);
-  compDB = parseComponentFile(dbfilename);
-  if (!compDB) {
-    printf("Error(s) reading componentDB file %s\n", argv[i]);
-    printf("(if none of your modules use components, don't worry about it.\n");
+  const json::Reader dbReader = ps.root().optionalChild("componentDB");
+  if (dbReader.exists()) {
+    compDB = std::make_unique<componentDB>(dbReader);
+    if (!ps.reportErrors()) exit(-1);
   }
 
   readCfgs(argv[1], &cfgs, compDB.get());

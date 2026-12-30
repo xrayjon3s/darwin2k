@@ -30,11 +30,13 @@
 //////////////////////////////////////////////////////////////////////
 
 #define D2K_INTERNAL
+#include <cmath>
 #include <globals.h>
 
 #include <configuration.h>
 #include <genOps.h>
 #include <synDB.h>
+#include <jsonValue.h>
 #include <parseCfg.h>
 #include <pdb.h>
 #include <df.h>
@@ -721,91 +723,54 @@ void populationDB::increaseSize(int newSize) {
   logPrintf("increased population size to %d\n", maxSize);
 }
 
+json::Value populationDB::recordToJson(const cfgRecord &rec) const {
+  json::Value value = cfgToJson(*rec.cfg);
+  json::Object &o = value.asObject();
+  o.set("instances", rec.instances);
+  json::Array fitness;
+  for (int j = 0; j < nmetrics; j++) {
+    const auto &f = rec.fitness[j];
+    const int instances = weightByInstance ? rec.instances : 1;
+    json::Object metric{{"raw", f.raw}, {"std", f.std}, {"adj", f.adj}};
+    // These two are for people to read; they don't exist in all modes.
+    const double norm = instances * f.adj / sumAdj[j];
+    const double inverse = 1 / (f.adj * sumInv[j]);
+    if (std::isfinite(norm)) metric.set("norm", norm);
+    if (std::isfinite(inverse)) metric.set("inverse", inverse);
+    fitness.push_back(std::move(metric));
+  }
+  o.set("fitness", std::move(fitness));
+  return value;
+}
+
 void populationDB::writeOptimalSet(const char *filename) {
   sortObj = this;
-
-  FILE *fp = fopen(filename, "w");
-
-  if (!fp) {
-    logPrintf("Couldn't open file %s for output.\n");
-    return;
+  json::Array records;
+  for (const cfgRecord *rec : optimalCfgs) {
+    records.push_back(recordToJson(*rec));
   }
-  for (int i = 0; i < isize(optimalCfgs); i++) {
-    cfgRecord *rec = optimalCfgs[i];
-
-    fprintf(fp, "%d\n", rec->cfg->id);
-    fprintf(fp, "%d %lu %lu\n", rec->instances, rec->moduleKey, rec->paramKey);
-
-    for (int j = 0; j < nmetrics; j++) {
-      int instances = weightByInstance ? rec->instances : 1;
-      fprintf(fp, "%g %g %g %g %g\n", rec->fitness[j].raw, rec->fitness[j].std,
-              rec->fitness[j].adj, instances * rec->fitness[j].adj / sumAdj[j],
-              1 / (rec->fitness[j].adj * sumInv[j]));
-    }
-    writeCfg(rec->cfg, fp);
-    fprintf(fp, "\n\n");
-  }
-  fflush(fp);
-  fclose(fp);
+  writeConfigurations(std::move(records), filename);
 }
 
 void populationDB::writeFeasibleSet(const char *filename) {
   sortObj = this;
-
-  FILE *fp = fopen(filename, "w");
-
-  if (!fp) {
-    logPrintf("Couldn't open file %s for output.\n");
-    return;
-  }
-
+  json::Array records;
   for (int i = 0; i < isize(cfgs); i++) {
-    cfgRecord *rec = (cfgRecord *)(cfgs[i]);
-    if (!rec->feasible) continue;
-
-    fprintf(fp, "%d\n", rec->cfg->id);
-    fprintf(fp, "%d %lu %lu\n", rec->instances, rec->moduleKey, rec->paramKey);
-
-    for (int j = 0; j < nmetrics; j++) {
-      int instances = weightByInstance ? rec->instances : 1;
-      fprintf(fp, "%g %g %g %g %g\n", rec->fitness[j].raw, rec->fitness[j].std,
-              rec->fitness[j].adj, instances * rec->fitness[j].adj / sumAdj[j],
-              1 / (rec->fitness[j].adj * sumInv[j]));
-    }
-    writeCfg(rec->cfg, fp);
-    fprintf(fp, "\n\n");
+    const cfgRecord *rec = getCfgRec(i);
+    if (rec->feasible) records.push_back(recordToJson(*rec));
   }
-  fflush(fp);
-  fclose(fp);
+  writeConfigurations(std::move(records), filename);
 }
 
 void populationDB::writePopulation(const char *filename) {
-  FILE *fp = fopen(filename, "w");
-
-  if (!fp) {
-    logPrintf("Couldn't open file %s for output.\n");
-    return;
-  }
-
   sortObj = this;
+  json::Array records;
   for (int i = 0; i < isize(cfgs); i++) {
     cfgRecord *rec = getCfgRec(i);
     rec->index = i;
-
-    fprintf(fp, "%d\n", rec->cfg->id);
-    fprintf(fp, "%d %lu %lu\n", rec->instances, rec->moduleKey, rec->paramKey);
-
-    for (int j = 0; j < nmetrics; j++) {
-      int instances = weightByInstance ? rec->instances : 1;
-      fprintf(fp, "%g %g %g %g %g\n", rec->fitness[j].raw, rec->fitness[j].std,
-              rec->fitness[j].adj, instances * rec->fitness[j].adj / sumAdj[j],
-              1 / (rec->fitness[j].adj * sumInv[j]));
-    }
-    writeCfg(rec->cfg, fp);
-    fprintf(fp, "\n\n");
+    records.push_back(recordToJson(*rec));
   }
-  fflush(fp);
-  fclose(fp);
+  writeConfigurations(std::move(records), filename);
 }
 
 void computeKeys(configuration *cfg, unsigned long &moduleHash,

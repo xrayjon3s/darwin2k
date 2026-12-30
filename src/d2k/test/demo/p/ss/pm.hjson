@@ -1,0 +1,87 @@
+populationManager: {
+  selectionMode: req
+
+  evalType: pathEvaluator
+  evalParamFile: p/ss/ssEval.hjson
+}
+
+metrics: [
+  {
+    # metric info
+    name: pathCompletionMetric
+    mode: MIN
+    wt: 1000.0
+    min: 0.0
+    max: 1.0
+    scale: 0.1
+    priority: 0
+    op: "=="
+    thresh: 1.0
+  }
+  {
+    name: collisionMetric
+    mode: INTEGRAL
+    wt: 100.0
+    min: 0.0
+    max: 400.0
+    scale: 1
+    priority: 0
+    op: "=="
+    thresh: 0.0
+  }
+  {
+    name: positionErrorMetric
+    mode: MAX
+    wt: 100.0
+    min: 0.0029
+    max: 0.1
+    afdi: 0.001
+    priority: 0
+    op: "<="
+    thresh: 0.003
+  }
+  {
+    name: linkDeflectionMetric
+    mode: MAX
+    wt: 1.0
+    min: 0.0009
+    max: 0.01
+    afdi: 0.001
+    priority: 1
+    op: "<="
+    thresh: 0.001
+  }
+  {
+    name: actuatorSaturationMetric
+    mode: MAX
+    wt: 1.0
+    min: 0.3
+    max: 100.0
+    afdi: 0.1
+    priority: 1
+    op: "<="
+    thresh: 0.8
+  }
+  {
+    name: massMetric
+    mode: MAX
+    wt: 1.0
+    min: 3.0
+    max: 300.0
+    afdi: 1  # 1kg
+    priority: 2
+    op: NOP
+    thresh: 0.0
+  }
+  {
+    name: timeMetric
+    mode: MAX
+    wt: 1.0
+    min: 0.0
+    max: 100.0
+    afdi: 1
+    priority: 2
+    op: NOP
+    thresh: 0.0
+  }
+]

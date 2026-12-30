@@ -1,0 +1,133 @@
+include: ["componentDB.hjson"]
+
+libraries: {}
+
+# char libraryName0[80] = "libsynPMrover.so";
+
+populationManager: {
+  outputDir: software/src/amll/data/1
+  kernelFilename: software/src/amll/p/kernel.cfg.hjson
+  moduleDBFilename: software/src/amll/p/mdb.cfg.hjson
+
+  randomSeed: -1
+  numTaskParams: 0
+
+  #  pmParameters
+  logPopulation: false
+  logInterval: 1000
+  readPopulation: false
+  popFilename: software/src/amll/data/1/start.cfg.hjson
+  reevaluatePopulation: false
+  evaluateIndividual: -1
+  saveAfterDecimation: true
+  minLimit: 300
+  advLimit: 500
+
+  useAdaptiveMutation: true
+  adaptiveMutationTimeConstant: 5.0
+
+  initPopSize: 300
+  popSize: 50
+  maxIndividuals: 30000
+  stageLimit: 5000
+  stopAtMax: true
+  runTime_h: 8.0
+
+  selectionMode: req
+
+  cpXoverRate: 0
+  paramXoverRate: 0.95
+  xoverRate: 0
+
+  paramMutationRate: 0.05
+  attMutationRate: 0
+  replacementRate: 0
+  insertionRate: 0
+  deletionRate: 0
+  permutationRate: 0
+
+  evalType: amllEvaluator
+  evalParamFile: software/src/amll/eval.hjson
+}
+
+metrics: [
+  {
+    # metric info
+    name: taskCompletionMetric
+    mode: MIN
+    wt: 1000.0
+    min: 0.0
+    max: 1.0
+    afdi: 0.1
+    priority: 0
+    op: "=="
+    thresh: 1.0
+  }
+  {
+    name: collisionMetric
+    mode: MAX
+    wt: 100.0
+    min: 0.5
+    max: 2.0
+    afdi: 0.2
+    priority: 0
+    op: "<="
+    thresh: 1.5
+  }
+  {
+    name: motorRevolutionMetric
+    mode: MAX
+    wt: 100.0
+    min: 1e6
+    max: 50e6
+    afdi: 1e6
+    priority: 1
+    op: "<="
+    thresh: 5e6
+  }
+  {
+    name: continuousSaturationMetric
+    mode: MAX
+    wt: 1.0
+    min: 0.5
+    max: 10.0
+    afdi: 0.2
+    priority: 1
+    op: "<="
+    thresh: 0.8
+  }
+  {
+    name: structuralSafetyMetric
+    mode: MIN
+    wt: 1.0
+    min: 0.6
+    max: 3.0
+    afdi: 0.5
+    priority: 1
+    op: "<="
+    thresh: 1.0
+  }
+  {
+    name: massMetric
+    mode: MAX
+    wt: 1.0
+    min: 10.0
+    max: 50.0
+    afdi: 5  # 5kg
+    priority: 2
+    op: NOP
+    thresh: 0.0
+  }
+  {
+    # acceleration*velocity
+    name: specificPowerMetric
+    mode: AVG
+    wt: 1.0
+    min: 0.0
+    max: 3.0  # m/s^2  * m/s
+    afdi: 0.5
+    priority: 2
+    op: NOP
+    thresh: 0.0
+  }
+]

@@ -22,7 +22,6 @@ Places where templates should replace macros and casts (phase 2):
 - files that are not part of any build still use ptrList (synIvDisp, plan/,
   the apl examples other than path, ff, and rover, ...): convert them when
   they are revived, or remove them
-- paramParser getInt()/getDouble()/...: get<T>(name), along with JSON input
 ----------------------------------------------------------------------
 Eigen (phase 2):
 - the files that are not part of any build use members that no longer exist
@@ -76,10 +75,8 @@ Configuration:
 - check linux kernel version to determine which RTC to use
 
 Misc fixes:
-- fix module db reading: blank lines should be ignored
 - metrics should have readParams() method; rip out all evalautor dependencies
   from PM
-- Fix reporting of line numbers when errors are found in .l files
 - can probably speed up computeConnectorForce() stuff by not using svals
 
 Small things:
@@ -103,7 +100,7 @@ cases
   modules (currently, can only have dependencies on parent modules)
 - Interactive display of collisions (turn links red, etc)
 - CAD import
-- Hooks for monitoring variables via p-file specs (e.g. save all link 
+- Hooks for monitoring variables via parameter files (e.g. save all link 
   accels or part connection forces)
 
 Darwin2K 1.0 goals:

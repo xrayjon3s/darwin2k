@@ -40,6 +40,10 @@ constexpr Unit kUnits[] = {
     {"rpm_per_V", "speed constant", kPi / 30},
     {"rad_per_s_per_Nm", "speed-torque gradient", 1},
     {"rpm_per_Nm", "speed-torque gradient", kPi / 30},
+    {"N_per_A", "force constant", 1},
+    {"m_per_s_per_V", "linear speed constant", 1},
+    {"m_per_s_per_N", "speed-force gradient", 1},
+    {"Nm2", "bending stiffness", 1},
 };
 
 }  // namespace

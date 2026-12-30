@@ -28,7 +28,7 @@ class D2kTest : public ::testing::Test {
     static const int initialized = initializeDB(initializeEvalDB);
     ASSERT_TRUE(initialized);
     if (!components) {
-      components = parseComponentFile("componentDB");
+      components = parseComponentFile("componentDB.hjson");
     }
     ASSERT_NE(components, nullptr);
   }
@@ -39,14 +39,7 @@ class D2kTest : public ::testing::Test {
 
   static std::unique_ptr<configuration> ReadConfiguration(
       const std::string &path) {
-    FILE *fp = fopen(path.c_str(), "r");
-    if (!fp) {
-      ADD_FAILURE() << "can't open " << path;
-      return NULL;
-    }
-    auto cfg = readConfigurationFile(fp, components.get());
-    fclose(fp);
-    return cfg;
+    return readConfigurationFile(path.c_str(), components.get());
   }
 
   static std::unique_ptr<componentDB> components;

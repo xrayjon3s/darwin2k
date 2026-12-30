@@ -190,12 +190,9 @@ class cfgLabelRecord {
  * <p>
  * d2kComponents that can work with any number of configurations must
  * either have no configurations explicitly identified, or must have
- * the "numConfigurations" variable specified, in which case the values for
- * the configuration variables from 0 to numConfigurations-1 will be
- * read from the p-file.  (Otherwise, there's no way of knowing how many
- * variables to try to read.)  It is up to each d2kComponent class to define
- * the behavior of one or more of the variables are not specified; it may
- * be okay for some, but not for others.
+ * the array "cfgLabels", with the labels of the configurations.  It is up to
+ *each d2kComponent class to define the behavior of one or more of the variables
+ *are not specified; it may be okay for some, but not for others.
  *
  * Finally, while it's a good idea to know the specific behavior of the
  * d2kComponents you're using, there are two general rules to keep in mind:
@@ -269,17 +266,15 @@ class d2kComponent : public synObject {
    * look like this:
    * <pre>
    *
-   * #cfg0
-   * char label[80] = "configurationA";
-   * ...
-   * #component0
-   * char classname[80] = "myComponent";
-   * char roverCfg[80] = "configurationA";
-   *
+   * cfgs: [{label: "configurationA"}]
+   * components: [
+   *   {class: "myComponent", roverCfg: "configurationA"}
+   * ]
    * </pre>
    * If getCfgName() is not overridden by a derived class, then the
-   * variable name would be cfg0 instead of roverCfg.  cfg0, cfg1, ... can
-   * always be used, regardless of whether getCfgName() is overridden.
+   * name would be cfg0 instead of roverCfg.  The array cfgLabels, such as
+   * ["configurationA"], can always be used, regardless of whether
+   * getCfgName() is overridden.
    * <p>
    * If no configurations are explicitly specified in the component section
    * of the p-file, then the list of configurations will be used as-is

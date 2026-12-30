@@ -172,9 +172,9 @@ triple wheelModule::omega(void) const {
 //////////////////////////////////////////////////////////////////////
 paramSpec *simpleWheel::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"radius", "wheel radius (m)", 0.5, NULL, NULL, NULL},
-      {"width", "wheel width  (m)", 0.2, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"radius", "m", "wheel radius (m)", 0.5, NULL, NULL, NULL},
+      {"width", "m", "wheel width  (m)", 0.2, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -207,11 +207,11 @@ int simpleWheel::createGeometry(module::handedness which) {
 //////////////////////////////////////////////////////////////////////
 paramSpec *rubberWheel::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"radius", "wheel radius (m)", 0.5, NULL, NULL, NULL},
-      {"width", "wheel width  (m)", 0.2, NULL, NULL, NULL},
-      {"kp", "stiffness constant (N/m)", 1000, NULL, NULL, NULL},
-      {"kv", "damping constant (N*s/m)", 300, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"radius", "m", "wheel radius (m)", 0.5, NULL, NULL, NULL},
+      {"width", "m", "wheel width  (m)", 0.2, NULL, NULL, NULL},
+      {"kp", "N_per_m", "stiffness constant (N/m)", 1000, NULL, NULL, NULL},
+      {"kv", "Ns_per_m", "damping constant (N*s/m)", 300, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -283,10 +283,10 @@ int rubberWheel::addContactInfo(dynoContactor *dc, int flags) {
 //////////////////////////////////////////////////////////////////////
 paramSpec *sphericalWheel::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"radius", "wheel radius (m)", 0.5, NULL, NULL, NULL},
-      {"kp", "stiffness constant (N/m)", 1000, NULL, NULL, NULL},
-      {"kv", "damping constant (N*s/m)", 300, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"radius", "m", "wheel radius (m)", 0.5, NULL, NULL, NULL},
+      {"kp", "N_per_m", "stiffness constant (N/m)", 1000, NULL, NULL, NULL},
+      {"kv", "Ns_per_m", "damping constant (N*s/m)", 300, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -626,10 +626,10 @@ int wheelContactInfluence::apply(void) {
 //////////////////////////////////////////////////////////////////////
 paramSpec *simpleFoot::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"length", "foot length (m)", 0.5, NULL, NULL, NULL},
-      {"diameter", "tube diameter (m)", 0.5, NULL, NULL, NULL},
-      {"thickness", "tube thickness (m)", 0.1, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"length", "m", "foot length (m)", 0.5, NULL, NULL, NULL},
+      {"diameter", "m", "tube diameter (m)", 0.5, NULL, NULL, NULL},
+      {"thickness", "m", "tube thickness (m)", 0.1, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -679,12 +679,14 @@ int simpleFoot::createGeometry(module::handedness which) {
 //////////////////////////////////////////////////////////////////////
 paramSpec *rubberFoot::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"length", "foot length (m)", 0.5, NULL, NULL, NULL},
-      {"diameter", "tube diameter (m)", 0.5, NULL, NULL, NULL},
-      {"thickness", "tube thickness (m)", 0.1, NULL, NULL, NULL},
-      {"stiffness", "contact stiffness (N/m)", 1000, NULL, NULL, NULL},
-      {"damping", "contact damping coefficient (N*s/m)", 50, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"length", "m", "foot length (m)", 0.5, NULL, NULL, NULL},
+      {"diameter", "m", "tube diameter (m)", 0.5, NULL, NULL, NULL},
+      {"thickness", "m", "tube thickness (m)", 0.1, NULL, NULL, NULL},
+      {"stiffness", "N_per_m", "contact stiffness (N/m)", 1000, NULL, NULL,
+       NULL},
+      {"damping", "Ns_per_m", "contact damping coefficient (N*s/m)", 50, NULL,
+       NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -701,11 +703,11 @@ int rubberFoot::createGeometry(module::handedness which) {
 //////////////////////////////////////////////////////////////////////
 paramSpec *hexapodBase::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"length", "overall length (m)", 1.0, NULL, NULL, NULL},
-      {"height", "base height (m)", 0.5, NULL, NULL, NULL},
-      {"width", "base width (m)", 0.5, NULL, NULL, NULL},
-      {"thickness", "base thickness (m)", 0.1, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"length", "m", "overall length (m)", 1.0, NULL, NULL, NULL},
+      {"height", "m", "base height (m)", 0.5, NULL, NULL, NULL},
+      {"width", "m", "base width (m)", 0.5, NULL, NULL, NULL},
+      {"thickness", "m", "base thickness (m)", 0.1, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 

@@ -51,7 +51,8 @@ DEFINE_CLASS_ID(terrainGenerator);
 int terrainGenerator::readParams(paramParser *parser) {
   int retval = d2kComponent::readParams(parser);
 
-  retval &= parser->GET_ENUM(mode);
+  retval &= parser->getEnum(
+      "mode", {"FROM_EVALUATOR", "FLAT", "SINUSOID", "RANDOM"}, mode);
 
   nx = ny = 0;
   xs = ys = 0;
@@ -62,25 +63,25 @@ int terrainGenerator::readParams(paramParser *parser) {
   if (mode != FROM_EVALUATOR) {
     retval &= parser->GET_INT(nx);
     retval &= parser->GET_INT(ny);
-    retval &= parser->GET_DOUBLE(xs);
-    retval &= parser->GET_DOUBLE(ys);
+    retval &= parser->GET_QUANTITY(xs, "m");
+    retval &= parser->GET_QUANTITY(ys, "m");
   } else {
     parser->QGET_INT(nx);
     parser->QGET_INT(ny);
-    parser->QGET_DOUBLE(xs);
-    parser->QGET_DOUBLE(ys);
+    parser->QGET_QUANTITY(xs, "m");
+    parser->QGET_QUANTITY(ys, "m");
   }
 
-  parser->QGET_DOUBLE(flatLength);
-  parser->QGET_DOUBLE(flatHeight);
-  parser->QGET_DOUBLE(blendDist);
+  parser->QGET_QUANTITY(flatLength, "m");
+  parser->QGET_QUANTITY(flatHeight, "m");
+  parser->QGET_QUANTITY(blendDist, "m");
 
   rz = 0;
-  parser->QGET_DOUBLE(rz);
+  parser->QGET_QUANTITY(rz, "rad");
   q = quaternion(cos(rz / 2), 0, 0, sin(rz / 2));
 
   origin = 0;
-  parser->QGET_TRIPLE(origin);
+  parser->QGET_QUANTITY(origin, "m");
 
   return retval;
 }

@@ -1,1 +1,2 @@
-wtestGL rocker.l rocker.p
+#!/bin/sh
+d2kSimView rover.hjson rocker2.cfg.hjson

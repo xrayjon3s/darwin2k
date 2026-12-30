@@ -87,7 +87,7 @@ int payload::readParams(paramParser *ps) {
 
     return 0;
   }
-  ps->QGET_TRIPLE(originPos);
+  ps->QGET_QUANTITY(originPos, "m");
   ps->QGET_QUATERNION(initialQ);
   ps->QGET_INT(collisionFlags);
   if (!ps->GET_INT(addToDS)) {

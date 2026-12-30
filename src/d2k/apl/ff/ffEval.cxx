@@ -80,7 +80,7 @@ int ffEvaluator::readParams(const char *filename) {
   theSimParser.pushContext("ffEvaluator");
 
   theSimParser.QGET_INT(useLock);
-  theSimParser.QGET_DOUBLE(initTime);
+  theSimParser.QGET_QUANTITY(initTime, "s");
 
   retval &= theSimParser.GET_INT(numKinematicPaths);
   theSimParser.popContext();

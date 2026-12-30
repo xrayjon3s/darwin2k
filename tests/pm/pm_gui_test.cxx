@@ -49,7 +49,7 @@ class PmGuiTest : public testing::Test {
   void open(bool useDisplay, bool guiAvailable) {
     provideGui = guiAvailable;
     obj.params.useDisplay = useDisplay;
-    initDisplay(0, nullptr, &obj, "test.p");
+    initDisplay(0, nullptr, &obj, "test.hjson");
   }
 
   void SetUp() override {
@@ -79,9 +79,10 @@ TEST_F(PmGuiTest, CreatesDisplayOnlyIfRequested) {
 
 TEST_F(PmGuiTest, ShowsFormattedMessagesWithoutNewline) {
   open(true, true);
-  printStatusMessage("wrote %s\n", "pop5.l");
+  printStatusMessage("wrote %s\n", "pop5.cfg.hjson");
   clearStatusBar();
-  EXPECT_EQ(calls.messages, (std::vector<std::string>{"wrote pop5.l", ""}));
+  EXPECT_EQ(calls.messages,
+            (std::vector<std::string>{"wrote pop5.cfg.hjson", ""}));
 }
 
 TEST_F(PmGuiTest, TruncatesLongMessages) {

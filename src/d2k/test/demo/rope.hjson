@@ -1,0 +1,39 @@
+whichTest: 4
+endTime_s: 20.0
+dt_s: 0.05
+testSize: 1
+useFeatherstone: true
+useFeatherstoneConstraints: true
+armLength: 40
+useDisplay: true
+addJointLimitConstraints: true
+
+freeBase: 0
+startPaused: false
+gravity_m_per_s2: [0, 0, -9.8]
+
+initQ: [0.8, 0.5, 0, -0.5]
+
+initPos_m: [-0.2, 0.3, 1.5]
+
+addJointLimits: false
+viscousFriction: 0.01
+dryFriction: 0.01
+inertia: 0.1
+
+dynoGLDisplay: {
+  drawWorldAxes: false
+  verboseLevel: 1
+  useLowDetail: true
+  smoothShading: true
+  eyePos_m: [8.0, 8.0, 2.0]
+  lookAt_m: [0.0, 0.0, -6.0]
+  vup: [0.0, 0.0, 1.0]
+  fov_deg: 70.0
+  background: [0.0, 0.0, 0.0]
+  farClip_m: 200
+}
+
+dynamicSystem: {solverContext: "rk4"}
+
+rk4: {tol: 1e-3}

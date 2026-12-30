@@ -44,6 +44,9 @@
 #include <darwin2k/configuration.h>
 #endif
 
+namespace json {
+class Value;
+}
 class metricSelector;
 class metricSpecifierList;
 
@@ -125,6 +128,8 @@ class populationDB {
   cfgRecord *chooseRandomCfg(void);
 
   void deleteCfgs(void);
+  /// The configuration with its fitness values, for files.
+  json::Value recordToJson(const cfgRecord &rec) const;
   void writeOptimalSet(const char *filename);
   void writeFeasibleSet(const char *filename);
   void writePopulation(const char *filename);

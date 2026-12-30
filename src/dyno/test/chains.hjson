@@ -1,0 +1,42 @@
+# 16 long arms that hang from fixed bases and swing under gravity.  Try it
+#   with: mtestView chains.p.  hair.p is the same with one arm.
+whichTest: 4
+endTime_s: 45.0
+dt_s: 0.03
+testSize: 4
+startPaused: false
+useFeatherstone: true
+useFeatherstoneConstraints: true
+armLength: 8
+
+dynamicVerboseLevel: 0
+mechVerboseLevel: 0
+constraintVerboseLevel: 0
+constraintApplyImpulses: true
+
+freeBase: 0
+gravity_m_per_s2: [0, 0, -9.8]
+
+initQ: [0.8, 0.5, 0, -0.5]
+
+initPos_m: [-0.2, 0.3, 1.5]
+
+addJointLimits: true
+viscousFriction: 0.02
+dryFriction: 0.02
+inertia: 0.1
+
+dynoGLDisplay: {
+  drawWorldAxes: true
+  verboseLevel: 1
+  useLowDetail: false
+  smoothShading: true
+  eyePos_m: [4.5, 5.0, 1.0]
+  lookAt_m: [0.75, 0.75, -0.7]
+  vup: [0.0, 0.0, 1.0]
+  fov_deg: 70.0
+  background: [0.0, 0.0, 0.0]
+  farClip_m: 200
+}
+
+rk: {verboseLevel: 0}

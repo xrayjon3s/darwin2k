@@ -1,2 +1,2 @@
 #!/bin/sh
-perl runDemo displayCfgView best8.l componentDB disp.p
+displayCfgView best8.cfg.hjson disp.hjson

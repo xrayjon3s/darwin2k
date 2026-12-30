@@ -123,6 +123,8 @@ class stateDependentMetric : public metric {
   virtual void resume(double currentTime);
 };
 
+class paramParser;
+
 class metricSpecifier {
  public:
   stateDependentMetric::statMode mode;
@@ -132,6 +134,10 @@ class metricSpecifier {
   double min, max, scale;
   double acceptanceThresh;
   char name[32];
+
+  /** Reads name, mode, min, max, and either scale or afdi from the parser's
+   * current section.  Returns 0 if one of them is missing. */
+  int readParams(paramParser *parser);
 };
 
 class metricSpecifierList {

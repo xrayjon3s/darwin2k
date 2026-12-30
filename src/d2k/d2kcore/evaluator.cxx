@@ -77,35 +77,23 @@ int evaluator::readParams(const char *filename) {
   int foundEvContext = 0;
   int i;
   int nparams = 0;
-  char str[200];
   const char *temp;
 
   retval &= d2kSimulator::readParams(filename);
 
   if (theSimParser.pushContext("evaluator")) {
-    if (theSimParser.getInt("numTaskParams", nparams, 0)) {
-      for (i = 0; i < nparams; i++) {
-        taskParamRecord *rec = new taskParamRecord;
-
-        temp = NULL;
-        sprintf(str, "taskParamComponentLabel%d", i);
-        theSimParser.getString(str, temp, 1);
-        if (temp && temp[0]) {
-          rec->simCompName = copyString(temp);
-        } else {
-          rec->simCompName = NULL;
-        }
-
-        sprintf(str, "taskParamVariableName%d", i);
-        if (!theSimParser.getString(str, temp, 0)) {
-          logError("evaluator::readParams");
-          logPrintf("  couldn't read %s\n", str);
-          retval = 0;
-        }
-
-        rec->varName = copyString(temp);
-        taskParamRecs.emplace_back(rec);
-      }
+    nparams = theSimParser.numElements("taskParams", "numTaskParams");
+    for (i = 0; i < nparams; i++) {
+      theSimParser.pushElement("taskParams", i);
+      taskParamRecord *rec = new taskParamRecord;
+      temp = NULL;
+      theSimParser.getString("component", temp, 1);
+      rec->simCompName = temp && temp[0] ? copyString(temp) : NULL;
+      temp = "";
+      if (!theSimParser.getString("variable", temp)) retval = 0;
+      rec->varName = copyString(temp);
+      taskParamRecs.emplace_back(rec);
+      theSimParser.popContext();
     }
     theSimParser.popContext();
   }

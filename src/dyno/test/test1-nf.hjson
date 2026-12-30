@@ -1,0 +1,52 @@
+whichTest: 4
+endTime_s: 2.0
+dt_s: 0.03
+testSize: 1
+useFeatherstone: false
+useFeatherstoneConstraints: false
+featherstoneBreakpoint: -83
+armLength: 2
+useDisplay: true
+fudgeInertials: false
+setVelocity: false
+
+dynamicVerboseLevel: 0
+mechVerboseLevel: 0
+constraintVerboseLevel: 4
+constraintApplyImpulses: true
+
+freeBase: 0
+gravity_m_per_s2: [0, 0, -9.8]
+# double initQR = 0.7071;
+# double initQI = 0.7071;
+# double initQJ = 0;
+# double initQK = 0;
+
+# double initQR = 0.8;
+# double initQI = 0.5;
+# double initQJ = 0;
+# double initQK = -0.5;
+
+initPos_m: [0, 0, 0]
+
+addJointLimits: true
+viscousFriction: -2
+dryFriction: -2
+inertia: -0.1
+
+dynoGLDisplay: {
+  drawWorldAxes: true
+  verboseLevel: 1
+  useLowDetail: false
+  smoothShading: true
+  eyePos_m: [2.0, 3.0, 2.0]
+  lookAt_m: [0.0, 0.0, 0.0]
+  vup: [0.0, 0.0, 1.0]
+  fov_deg: 70.0
+  background: [0.0, 0.0, 0.0]
+  farClip_m: 200
+}
+
+dynamicSystem: {verboseLevel: 0, solverContext: "rk"}
+
+rk: {verboseLevel: 4, tol: 1e-4}

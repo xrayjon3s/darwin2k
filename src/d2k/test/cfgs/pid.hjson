@@ -1,0 +1,24 @@
+ffController: {
+  label: ffController
+  maxDt_s: 0.005
+  mu: 0.1
+  lambda0: 0.01
+  minRate: 0.0001
+}
+
+relativePath: {
+  label: relativePath
+
+  np: 3
+  endPtNum: 0
+  pathNum: 0
+  usePayload: false
+  tol_m: 0.002
+  vTol_m_per_s: 0.01
+  angleTol_deg: 3
+  vel_m_per_s: 1.0
+  maxAcc_m_per_s2: 4.0
+  omega_deg_per_s: 180
+  maxOmegaDot_deg_per_s2: 720
+  pathFilename: ffPath
+}

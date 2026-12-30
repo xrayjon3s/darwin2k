@@ -108,23 +108,22 @@ static void readBool(paramParser *parser, const char *name, bool *value) {
 }
 
 static void readVec3(paramParser *parser, const char *name, Vec3 *value) {
-  triple t((*value)[0], (*value)[1], (*value)[2]);
-  // Sets the coordinates that are there, even if one is missing.
-  parser->getTriple(name, t, 1);
-  *value = toVec3(t);
+  triple t;
+  if (parser->getQuantity(name, "m", t, 1)) *value = toVec3(t);
 }
 
 void readSceneSettings(paramParser *parser, SceneSettings *settings) {
   SceneSettings &s = *settings;
-  parser->getFloat("backgroundR", s.background[0], 1);
-  parser->getFloat("backgroundG", s.background[1], 1);
-  parser->getFloat("backgroundB", s.background[2], 1);
+  triple t;
+  if (parser->getTriple("background", t, 1)) {
+    s.background = {float(t(0)), float(t(1)), float(t(2))};
+  }
   readVec3(parser, "eyePos", &s.eyePos);
   readVec3(parser, "lookAt", &s.lookAt);
-  readVec3(parser, "vup", &s.vup);
-  parser->getDouble("nearClip", s.nearClip, 1);
-  parser->getDouble("farClip", s.farClip, 1);
-  parser->getDouble("fov", s.fov, 1);
+  if (parser->getTriple("vup", t, 1)) s.vup = toVec3(t);
+  parser->getQuantity("nearClip", "m", s.nearClip, 1);
+  parser->getQuantity("farClip", "m", s.farClip, 1);
+  parser->getQuantity("fov", "deg", s.fov, 1);
   parser->getInt("xsize", s.xsize, 1);
   parser->getInt("ysize", s.ysize, 1);
   readBool(parser, "useLowDetail", &s.useLowDetail);
@@ -137,23 +136,20 @@ void readSceneSettings(paramParser *parser, SceneSettings *settings) {
   parser->getDouble("momentScale", s.momentScale, 1);
 }
 
+/// Prints it like in a parameter file.
 static void printVec3(const char *name, const Vec3 &v) {
-  for (int i = 0; i < 3; i++) {
-    logPrintf("double %s%c = %g;\n", name, "XYZ"[i], v[i]);
-  }
+  logPrintf("%s: [%g, %g, %g]\n", name, v[0], v[1], v[2]);
 }
 
 void printView(const SceneViewer &view) {
   const SceneSettings &s = view.settings;
-  for (int i = 0; i < 3; i++) {
-    logPrintf("float background%c = %g;\n", "RGB"[i], s.background[i]);
-  }
-  printVec3("eyePos", view.camera().eye());
-  printVec3("lookAt", view.camera().target());
+  printVec3("background", {s.background[0], s.background[1], s.background[2]});
+  printVec3("eyePos_m", view.camera().eye());
+  printVec3("lookAt_m", view.camera().target());
   printVec3("vup", view.camera().up());
-  logPrintf("double fov = %g;\n", view.camera().fov);
-  logPrintf("int xsize = %d;\n", s.xsize);
-  logPrintf("int ysize = %d;\n", s.ysize);
+  logPrintf("fov_deg: %g\n", view.camera().fov);
+  logPrintf("xsize: %d\n", s.xsize);
+  logPrintf("ysize: %d\n", s.ysize);
 }
 
 }  // namespace viewer

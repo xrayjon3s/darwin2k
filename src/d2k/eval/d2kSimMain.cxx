@@ -38,6 +38,7 @@
 #include <evlocal.h>
 #include <d2kSimulator.h>
 #include <evaluator.h>
+#include <jsonReader.h>
 
 #include <paramParser.h>
 #include <parseCfg.h>
@@ -45,70 +46,30 @@
 int useDisplay = 0;
 static int numTrials = 1;
 
-static paramParser parser;
 static std::unique_ptr<componentDB> compDB;
 
 int initializeEvalDB(void);
 
 d2kSimulator *readFiles(const char *simFilename) {
-  const char *temp = NULL;
-  const char *componentDBFilename = NULL;
   d2kSimulator *sim = NULL;
 
   sim = d2kSimulator::createD2kSimulatorFromFile(simFilename);
-  parser.parseFile(simFilename);
-
-  if (parser.getString("componentDBFilename", temp)) {
-    componentDBFilename = copyString(temp);
-  } else {
-    logWarning("readFiles");
-    logPrintf("Warning: couldn't read componentDB filename.\n");
-  }
-
-  parser.QGET_INT(numTrials);
-
   if (!sim) {
     logError("readFiles");
-    logPrintf("  couldn't create d2kSimulator.\n");
+    logPrintf("  couldn't create simulator.\n");
     exit(-1);
   }
+  theSimParser.QGET_INT(numTrials);
 
-  //
-  // read component DB
-  //
-  if (componentDBFilename) {
-    compDB = parseComponentFile(temp);
-    if (!compDB) {
-      logError("readFiles");
-      logPrintf("  Failed to parse componentDB file %s\n", temp);
-      exit(-1);
-    }
-
-    delete[] componentDBFilename;
+  // The component database is optional, since not all modules need it.
+  const json::Reader dbReader =
+      theSimParser.root().optionalChild("componentDB");
+  if (dbReader.exists()) {
+    compDB = std::make_unique<componentDB>(dbReader);
+    if (!theSimParser.reportErrors()) exit(-1);
   }
 
   return sim;
-}
-
-std::unique_ptr<configuration> readCfg(const char *filename) {
-  FILE *fp = fopen(filename, "r");
-  std::unique_ptr<configuration> cfg;
-
-  if (!fp) {
-    logError("readCfg");
-    logPrintf("  Couldn't open configuration file %s\n", filename);
-    exit(-1);
-  }
-
-  if (!(cfg = readConfigurationFile(fp, compDB.get()))) {
-    logError("readCfg");
-    logPrintf("  Couldn't read configuration from file %s\n", filename);
-    exit(-1);
-  }
-
-  fclose(fp);
-
-  return cfg;
 }
 
 int doSimulation(d2kSimulator *sim,
@@ -173,7 +134,7 @@ int main(int argc, char *argv[]) {
   }
 
   for (int i = 2; i < argc; i++) {
-    cfg = readCfg(argv[i]);
+    cfg = readConfigurationFile(argv[i], compDB.get());
     if (!cfg) {
       logError("main");
       logPrintf("  couldn't read configuration\n");

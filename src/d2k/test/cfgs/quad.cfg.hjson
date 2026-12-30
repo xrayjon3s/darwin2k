@@ -1,0 +1,127 @@
+modules: [
+  {
+    class: hexapodBase
+    params: {
+      length_m: {min: 0.3, max: 2.0, bits: 4, ival: 10}
+      height_m: {min: 0.05, max: 0.4, bits: 4, ival: 7}
+      width_m: {min: 0.2, max: 1.2, bits: 4, ival: 7}
+      thickness_m: {min: 0.001, max: 0.05, bits: 3, ival: 3}
+    }
+    attachments: [
+      {
+        flag: const
+        connector: 2
+        to: {module: 1, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+      {
+        flag: const
+        connector: 3
+        to: {module: 1, connector: 0}
+        side: right
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+      {
+        flag: const
+        connector: 6
+        to: {module: 1, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+      {
+        flag: const
+        connector: 7
+        to: {module: 1, connector: 0}
+        side: right
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: virtualLink
+    params: {}
+    attachments: [
+      {
+        connector: 1
+        to: {module: 2, connector: 0}
+        side: inherit
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 3}
+      }
+    ]
+  }
+  {
+    class: inlineRevolute2
+    context: revoluteJoint
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 2, component: "maxonRE75.118825"}
+      sel-gearbox: {min: 0, max: 1, bits: 2, component: "hds.csf-50-160"}
+      sel-material: {min: 0, max: 1, bits: 2, component: "aluminum"}
+      out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 7}
+      wall-thick_m: {min: 0.005, max: 0.015, bits: 3, ival: 3}
+      length_m: {min: 0.05, max: 1.0, bits: 3, ival: 0}
+    }
+    attachments: [
+      {
+        connector: 1
+        to: {module: 3, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: elbowLink2
+    context: hollowTube
+    params: {
+      sel-material: {min: 0, max: 1, bits: 2, component: "aluminum"}
+      length_m: {min: 0.005, max: 0.08, bits: 3, ival: 7}
+      diameter_m: {min: 0.005, max: 0.08, bits: 3, ival: 7}
+      thickness_m: {min: 0.0015, max: 0.005, bits: 3, ival: 7}
+    }
+    attachments: [
+      {
+        connector: 1
+        to: {module: 4, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 1}
+      }
+    ]
+  }
+  {
+    class: prismaticBeam2M
+    context: prismaticTube
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 3, component: "maxonRE75.118825"}
+      sel-gearbox: {min: 0, max: 1, bits: 5, component: "maxon81.110412"}
+      sel-leadscrew: {min: 0, max: 1, bits: 1, component: "screw2"}
+      sel-material: {
+        flag: const
+        min: 0
+        max: 1
+        bits: 2
+        component: aluminum
+      }
+      out-width_m: {min: 0.02, max: 0.15, bits: 3, ival: 3}
+      wall-thick_m: {min: 0.001, max: 0.005, bits: 3, ival: 0}
+      length_m: {min: 0.05, max: 1.0, bits: 3, ival: 7}
+    }
+    attachments: [
+      {
+        connector: 1
+        to: {module: 5, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 1}
+      }
+    ]
+  }
+  {
+    class: simpleFoot
+    params: {
+      length_m: {min: 0.01, max: 0.6, bits: 4, ival: 0}
+      diameter_m: {min: 0.005, max: 0.08, bits: 4, ival: 15}
+      thickness_m: {min: 0.0015, max: 0.005, bits: 3, ival: 7}
+    }
+    attachments: []
+  }
+]

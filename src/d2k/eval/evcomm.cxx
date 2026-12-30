@@ -40,6 +40,7 @@ extern "C" {
 #include <rtc.h>
 }
 #include <synDB.h>
+#include <jsonReader.h>
 #include <parseCfg.h>
 #include <evcomm.h>
 #include <signal.h>
@@ -51,7 +52,7 @@ static cfgMsgData cfgMsg;
 static int checkLoad = 0;
 static int killFlag = 0;
 static double lastCheckSecs = -1;
-static componentDB *compDB = NULL;
+static std::unique_ptr<componentDB> compDB;
 static int debug = 0;
 static int numTaskParamsG;
 static char d2kScriptDir[400] = "\0";
@@ -64,7 +65,7 @@ void bombHandler(int sig) {
   char str[200];
   logPrintf("Caught signal %d\n", sig);
   logPrintf("configuration: id = %d\n", cfgMsg.id);
-  sprintf(str, "bomb-%s.l", evalReadyMsg.moduleName);
+  sprintf(str, "bomb-%s.cfg.hjson", evalReadyMsg.moduleName);
   FILE *bombFP = fopen(str, "w");
 
   if (!bombFP) {
@@ -199,11 +200,10 @@ int sendReadyMessage(evaluator *ev) {
     logPrintf("%s\n", cfgMsg.str);
   }
 
-  configuration *cfg = parseConfigurationString(
-      cfgMsg.str, compDB, cfgMsg.numModules, ev->numTaskParams());
-  if (!cfg) {
+  configuration *cfg = cfgFromText(cfgMsg.str, compDB.get()).release();
+  if (!cfg || cfg->numTaskParams() != ev->numTaskParams()) {
     logError("sendReadyMessage");
-    logPrintf("Error parsing configuration strings.  exiting.\n");
+    logPrintf("Error reading the configuration.  exiting.\n");
     bombHandler(-1);
   }
   cfg->id = cfgMsg.id;
@@ -258,21 +258,18 @@ evaluator *getInitMsg(void) {
   } else {
     logError("getInitMsg");
     logPrintf("  an evaluator (not just a d2kSimulator) must be\n");
-    logPrintf("  specified in the p-file\n");
+    logPrintf("  specified in the parameter file\n");
     return 0;
   }
 
   theSimParser.QGET_INT(checkLoad);
   theSimParser.QGET_INT(handleSignals);
 
-  if (strlen(evalInitData.evalComponentDB) > 0) {
-    compDB = parseComponentFile(evalInitData.evalComponentDB);
-    if (!compDB) {
-      logError("getInitMsg");
-      logPrintf("  Failed to parse componentDB file %s\n",
-                evalInitData.evalComponentDB);
-      exit(-1);
-    }
+  const json::Reader dbReader =
+      theSimParser.root().optionalChild("componentDB");
+  if (dbReader.exists()) {
+    compDB = std::make_unique<componentDB>(dbReader);
+    if (!theSimParser.reportErrors()) exit(-1);
   }
 
   numTaskParamsG = ev->numTaskParams();

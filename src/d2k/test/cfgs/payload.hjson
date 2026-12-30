@@ -1,0 +1,37 @@
+include: ["../demo/p/ff/ffDB.hjson"]
+
+evalType: evaluator
+
+evaluator: {
+  maxRealtime_s: 1000.0
+  simTimeout_s: 600.0
+  startPaused: true
+  dt_s: 0.1
+  recordFrames: false
+  animBaseName: /user/blah/redneck/temp/ff10-8Anim
+  verboseLevel: 1
+  preventInitialPose: true
+  cfgVerboseLevel: 1
+  cfgDynamicVerboseLevel: 1
+  lowDetailTubeNumSides: 8
+
+  PElowDetailDisplay: true
+  PEdisplayPoints: false
+  PEdisplayPaths: false
+
+  numTaskParams: 0
+}
+
+components: [
+  {
+    class: payload
+
+    label: ffSatellite
+    verboseLevel: 1
+
+    geometryFilename: /user/blah/p/ff/ffORU
+    originPos_m: [0.0, 0.0, 0.0]
+    initialQ: [1.0, 0.0, 0.0, 0.0]
+    perPolyColors: false
+  }
+]

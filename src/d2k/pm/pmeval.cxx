@@ -63,8 +63,6 @@ static ulong startSecs;
 static int debug;
 int numEvaluators = 0;
 
-static FILE *bombFP = NULL;
-
 //////////////////////////////////////////////////////////////////////
 //
 // stub functions - not used in standalone mode
@@ -197,7 +195,26 @@ int doEvaluation(configuration *origCfg) {
   return 1;
 }
 
-void sendCfg(configuration *cfg, char *moduleName) { doEvaluation(cfg); }
+/// Gives a configuration that could not be evaluated the worst fitness.
+static void setFailedResult(int id) {
+  resultMsg.id = id;
+  resultMsg.numMetrics = ev->metricSpec.numMetrics;
+  for (int i = 0; i < ev->metricSpec.numMetrics; i++) {
+    resultMsg.raw[i] = 0;
+    resultMsg.std[i] = 1e6;
+    resultMsg.adj[i] = 1e-6;
+  }
+}
+
+void sendCfg(configuration *cfg, char *moduleName) {
+  if (doEvaluation(cfg)) return;
+  if (!theSimParser.ok()) {
+    logError("sendCfg");
+    logPrintf("  the evaluator's parameter file has errors. exiting.\n");
+    exit(-1);
+  }
+  setFailedResult(cfg->id);
+}
 
 void handleReadyMessages(pmObject *obj) {
   if (obj->evalQueueEmpty()) obj->generateOffspring();
@@ -257,16 +274,8 @@ int handleResultMessages(pmObject *obj) {
 }
 
 void writeBombCfg(cfgRecord *rec) {
-  if (!bombFP) {
-    bombFP = fopen("bomb.l", "w");
-  }
-  if (bombFP) {
-    writeCfg(rec->cfg, bombFP);
-    fflush(bombFP);
-  } else {
-    logWarning("writeBombCfg");
-    logPrintf("  couldn't open bomb.l for output.\n");
-  }
+  const std::string name = "bomb" + std::to_string(rec->cfg->id) + ".cfg.hjson";
+  writeCfg(rec->cfg, name.c_str());
 }
 
 int handleMessages(pmObject *obj) {

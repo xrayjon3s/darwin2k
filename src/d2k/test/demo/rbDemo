@@ -1,2 +1,2 @@
 #!/bin/sh
-perl runDemo wtestGL rockerBogie2.l rocker.p
+d2kSimView rocker.hjson rockerBogie2.cfg.hjson

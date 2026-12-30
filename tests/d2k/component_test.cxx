@@ -12,13 +12,20 @@ TEST_F(ComponentTest, ParsesFile) {
   ASSERT_GT(components->numComponents(), 2);
   const component *first = components->getComponent(0);
   EXPECT_STREQ(first->className(), "rotaryActuator");
-  EXPECT_STREQ(first->name, "servoMotor");
+  EXPECT_EQ(first->name, "servoMotor");
   const rotaryActuator *motor = (const rotaryActuator *)first;
   EXPECT_EQ(motor->length, 0.02);
   EXPECT_EQ(motor->R, 31.9);
 
-  const gearBox *gears = (const gearBox *)components->getComponent(1);
-  ASSERT_STREQ(gears->className(), "gearBox");
+  // The motor is the only component that these gears work with.
+  const gearBox *gears = NULL;
+  for (int i = 0; i < components->numComponents() && !gears; i++) {
+    const component *each = components->getComponent(i);
+    if (std::string(each->className()) == "gearBox") {
+      gears = (const gearBox *)each;
+    }
+  }
+  ASSERT_TRUE(gears);
   EXPECT_EQ(gears->ratio, 5.4);
   ASSERT_TRUE(gears->hasDependencies());
   EXPECT_EQ((*gears->dependencies)[0], first);
@@ -167,7 +174,7 @@ TEST_F(ComponentTest, MotorTorqueDropsToZeroAtNoLoadSpeed) {
     const component *c = components->getComponent(i);
     if (strcmp(c->className(), "rotaryActuator")) continue;
     const rotaryActuator *motor = (const rotaryActuator *)c;
-    if (strncmp(motor->name, "maxon", 5)) continue;
+    if (motor->name.rfind("maxon", 0) != 0) continue;
     num_motors++;
     EXPECT_NEAR(motor->stallTorque * motor->g, motor->maxVel,
                 0.15 * motor->maxVel)

@@ -1,2 +1,2 @@
 #!/bin/sh
-perl runDemo evStandaloneView p/ff/ffPM.p p/ff/ff.p best8.l
+evStandaloneView p/ff/ffPM.hjson p/ff/ff.hjson p/ff/best8.cfg.hjson

@@ -1,0 +1,79 @@
+include: ["p/newDB.hjson"]
+
+evalType: d2kSimulator
+dynoJointVelTol: 0.05
+
+lowDetailTubeNumSides: 12
+collisionVerboseLevel: 0
+gldispVerboseLevel: 2
+useFeatherstone: true
+
+lowDetailDisplay: false
+
+libraries: {auxFuncs: ["glDisplayInit"]}
+
+cfgs: [{initPos_m: [0, 2.5, 2.2], initQ: [1.0, 0.0, 0.0, 0.0]}]
+
+dynamicSystem: {ticksPerSecond: 100, solverContext: "rungeKutta4"}
+
+rungeKutta4: {
+  maxDt_s: 0.03
+  minDt_s: 1e-5
+  tol: 1e-2
+  maxSteps: 10
+  verboseLevel: 1
+}
+
+synGLDisplay: {
+  useLowDetail: true
+  smoothShading: true
+  verboseLevel: 2
+  eyePos_m: [-8.0, 18.0, 3.0]
+  lookAt_m: [0.0, 7.0, 2.0]
+  vup: [0.0, 0.0, 1.0]
+  fov_deg: 45.0
+  nearClip_m: 0.5
+  farClip_m: 40
+  background: [0.6, 0.6, 0.8]
+}
+
+d2kSimulator: {
+  useDisplay: true
+  verboseLevel: 2
+  maxRealtime_s: 120.0
+  simTimeout_s: 15.0
+  startPaused: true
+  dt_s: 0.06
+  gravity_m_per_s2: [0.0, 0.0, -3.8]
+}
+
+components: [
+  {
+    class: roverController
+    label: controller
+    enabled: true
+    verboseLevel: 1
+    maxDt_s: 0.03
+    alwaysUpdate: true
+    ka: 50.0
+    kv: 50.0
+    kvt: 50.0
+    kvi: 1.0
+    commandMode: DRIVE
+    accMax_m_per_s2: 2.0
+    speed_m_per_s: 2.0
+    radius_m: 0.0
+    goalX_m: 0
+    goalY_m: 10.5
+    kHeading: 20.0
+  }
+  {
+    class: terrainModel
+    label: terrain
+    verboseLevel: 1
+    enabled: true
+    tol_m: 0.01
+    terrainFilename: randTerrain2
+  }
+  {class: "glDisplayHook", label: "masterDisplay", enabled: true}
+]

@@ -1,0 +1,140 @@
+modules: [
+  {
+    class: hexapodBase
+    params: {
+      length_m: {min: 0.3, max: 2.0, bits: 4, ival: 12}
+      height_m: {min: 0.05, max: 0.4, bits: 4, ival: 7}
+      width_m: {min: 0.2, max: 1.2, bits: 4, ival: 7}
+      thickness_m: {min: 0.001, max: 0.05, bits: 3, ival: 0}
+    }
+    attachments: [
+      {
+        flag: const
+        connector: 2
+        to: {module: 1, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 2}
+      }
+      {
+        flag: const
+        connector: 3
+        to: {module: 1, connector: 0}
+        side: right
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+      {
+        flag: const
+        connector: 6
+        to: {module: 1, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 2}
+      }
+      {
+        flag: const
+        connector: 7
+        to: {module: 1, connector: 0}
+        side: right
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: virtualLink
+    params: {}
+    attachments: [
+      {
+        connector: 1
+        to: {module: 2, connector: 1}
+        side: inherit
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: offsetElbow
+    context: revoluteJoint
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 2, component: "maxon2260.889"}
+      sel-gearbox: {min: 0, max: 1, bits: 2, component: "hds.csf-40-80"}
+      sel-material: {min: 0, max: 1, bits: 2, component: "aluminum"}
+      joint-offset_deg: {min: -1.57, max: 1.57, bits: 4, ival: 7}
+      wall-thick_m: {min: 0.005, max: 0.015, bits: 3, ival: 0}
+      offset-dist_m: {min: 0, max: 0.2, bits: 2, ival: 0}
+    }
+    attachments: [
+      {
+        connector: 0
+        to: {module: 3, connector: 1}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 1}
+      }
+    ]
+  }
+  {
+    class: rightAngleJoint
+    context: revoluteJoint
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 2, component: "maxonRE75.118825"}
+      sel-gearbox: {min: 0, max: 1, bits: 2, component: "hds.csf-40-80"}
+      sel-material: {min: 0, max: 1, bits: 2, component: "aluminum"}
+      out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 7}
+      wall-thick_m: {min: 0.005, max: 0.015, bits: 3, ival: 0}
+      length_m: {min: 0.05, max: 1.0, bits: 4, ival: 0}
+    }
+    attachments: [
+      {
+        connector: 0
+        to: {module: 4, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: hollowTube
+    context: hollowTube
+    params: {
+      sel-material: {min: 0, max: 1, bits: 2, component: "aluminum"}
+      length_m: {min: 0.05, max: 1.0, bits: 3, ival: 2}
+      diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 7}
+      thickness_m: {min: 0.001, max: 0.005, bits: 3, ival: 0}
+    }
+    attachments: [
+      {
+        connector: 1
+        to: {module: 5, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: offsetElbow
+    context: revoluteJoint
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 2, component: "maxonRE75.118825"}
+      sel-gearbox: {min: 0, max: 1, bits: 2, component: "hds.csf-40-80"}
+      sel-material: {min: 0, max: 1, bits: 2, component: "aluminum"}
+      joint-offset_deg: {min: -1.57, max: 1.57, bits: 4, ival: 7}
+      wall-thick_m: {min: 0.005, max: 0.015, bits: 3, ival: 0}
+      offset-dist_m: {min: 0, max: 0.2, bits: 2, ival: 0}
+    }
+    attachments: [
+      {
+        connector: 1
+        to: {module: 6, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: simpleFoot
+    params: {
+      length_m: {min: 0.01, max: 0.6, bits: 4, ival: 12}
+      diameter_m: {min: 0.005, max: 0.08, bits: 4, ival: 15}
+      thickness_m: {min: 0.0015, max: 0.005, bits: 3, ival: 7}
+    }
+    attachments: []
+  }
+]

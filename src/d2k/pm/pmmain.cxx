@@ -32,6 +32,7 @@
 #define D2K_INTERNAL
 #include <pm.h>
 #include <synDB.h>
+#include <jsonValue.h>
 #include <parseCfg.h>
 #include <df.h>
 #include <req.h>
@@ -73,21 +74,12 @@ void evaluateInitialPopulation(pmObject *obj) {
 }
 
 int saveInitialPopulation(pmObject *obj) {
-  int i;
-
-  obj->composeFilename(str, "initPop.l");
-  FILE *fp = fopen(str, "w");
-  if (!fp) {
-    logError("saveInitialPopulation");
-    logPrintf("couldn't open %s for output.\n", str);
-    return 0;
+  obj->composeFilename(str, "initPop.cfg.hjson");
+  std::vector<json::Value> cfgs;
+  for (const configuration *cfg : *obj->initialPopulation) {
+    cfgs.push_back(cfgToJson(*cfg));
   }
-  for (i = 0; i < isize(*obj->initialPopulation); i++) {
-    writeCfg((*obj->initialPopulation)[i], fp);
-    fprintf(fp, "\n");
-  }
-  fclose(fp);
-  return 1;
+  return writeConfigurations(std::move(cfgs), str);
 }
 
 void advanceToNextGroup(pmObject *obj) {
@@ -104,12 +96,12 @@ void advanceToNextGroup(pmObject *obj) {
     return;
   }
 
-  sprintf(str2, "optimal%d.l", obj->pdb->selector->currentIndex);
+  sprintf(str2, "optimal%d.cfg.hjson", obj->pdb->selector->currentIndex);
   obj->composeFilename(str, str2);
   obj->pdb->writeOptimalSet(str);
   logPrintf("wrote optimal set %s\n", str);
   writeScatterPlots(obj);
-  sprintf(str, "init%d.l", obj->pdb->selector->currentIndex + 1);
+  sprintf(str, "init%d.cfg.hjson", obj->pdb->selector->currentIndex + 1);
   obj->composeFilename(str, str2);
   obj->pdb->writePopulation(str);
 
@@ -196,17 +188,9 @@ void writeFitness(pmObject *obj) {
       fprintf(optimalStatsFP, "avg%d %d %g\n", i, obj->currentIndividual, avg);
     }
     if (bestRec && i >= minMetric && i <= maxMetric) {
-      sprintf(str2, "best%d.l", i);
+      sprintf(str2, "best%d.cfg.hjson", i);
       obj->composeFilename(str, str2);
-      FILE *bestfp = fopen(str, "w");
-      if (bestfp) {
-        writeCfg(bestRec->cfg, bestfp);
-        fprintf(bestfp, "\n\n%d\n", bestRec->cfg->id);
-        fclose(bestfp);
-      } else {
-        logError("writeFitness");
-        logPrintf("couldn't open %s for output.\n", str);
-      }
+      writeCfg(bestRec->cfg, str);
     }
   }
   fflush(optimalStatsFP);
@@ -336,11 +320,11 @@ void doLogging(pmObject *obj) {
   if (obj->currentIndividual - lastOptimalSaveCnt > saveInterval) {
     lastOptimalSaveCnt = obj->currentIndividual;
     if (obj->params.logAllOptimalSets) {
-      sprintf(str2, "opt%d.l", obj->currentIndividual);
+      sprintf(str2, "opt%d.cfg.hjson", obj->currentIndividual);
       obj->composeFilename(str, str2);
       obj->pdb->writeOptimalSet(str);
     } else {
-      obj->composeFilename(str, "optimal.l");
+      obj->composeFilename(str, "optimal.cfg.hjson");
       obj->pdb->writeOptimalSet(str);
     }
     printStatusMessage("Logged optimal set.");
@@ -355,13 +339,13 @@ void doLogging(pmObject *obj) {
     if (obj->params.logPopulation) {
       if (obj->params.logInterval > 0) {
         // write current population to new filename
-        sprintf(str2, "pop%d.l", obj->currentIndividual);
+        sprintf(str2, "pop%d.cfg.hjson", obj->currentIndividual);
         obj->composeFilename(str, str2);
         obj->pdb->writePopulation(str);
       } else {
         // just write over old pop.l
-        obj->composeFilename(str, "pop.l");
-        obj->pdb->writePopulation("pop.l");
+        obj->composeFilename(str, "pop.cfg.hjson");
+        obj->pdb->writePopulation("pop.cfg.hjson");
       }
       printStatusMessage("Logged population.");
     }
@@ -463,15 +447,15 @@ int processCmd(pmObject *obj, pmCmdMsg *msg) {
     case pmCmdMsg::WRITE_SETS:
       logPrintf("Writing sets.\n");
 
-      sprintf(str, "pop%d.l", obj->currentIndividual);
+      sprintf(str, "pop%d.cfg.hjson", obj->currentIndividual);
       obj->composeFilename(str2, str);
       obj->pdb->writePopulation(str2);
 
-      sprintf(str, "optimal%d.l", obj->currentIndividual);
+      sprintf(str, "optimal%d.cfg.hjson", obj->currentIndividual);
       obj->composeFilename(str2, str);
       obj->pdb->writeOptimalSet(str2);
 
-      sprintf(str, "feasible%d.l", obj->currentIndividual);
+      sprintf(str, "feasible%d.cfg.hjson", obj->currentIndividual);
       obj->composeFilename(str2, str);
       obj->pdb->writeFeasibleSet(str2);
 
@@ -591,7 +575,7 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
       obj->lastImprovement = obj->currentIndividual;
       if (obj->params.saveAfterDecimation) {
         logPrintf("Wrote init.l\n");
-        obj->composeFilename(str, "init.l");
+        obj->composeFilename(str, "init.cfg.hjson");
         obj->pdb->writePopulation(str);
       }
       writeScatterPlots(obj);
@@ -603,10 +587,11 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
       if (obj->pdb->selectionMode == populationDB::req) {
         logPrintf("first feasible cfg for group %d: [%d]\n",
                   obj->pdb->selector->currentIndex, obj->currentIndividual);
-        sprintf(str2, "firstFeasible%d.l", obj->pdb->selector->currentIndex);
+        sprintf(str2, "firstFeasible%d.cfg.hjson",
+                obj->pdb->selector->currentIndex);
       } else {
         logPrintf("first feasible cfg: [%d]\n", obj->currentIndividual);
-        sprintf(str2, "firstFeasible.l");
+        sprintf(str2, "firstFeasible.cfg.hjson");
         if (isize(obj->pdb->cfgs) > obj->params.popSize) {
           obj->pdb->decimate(obj->params.popSize);
         }
@@ -682,10 +667,10 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
   writeFitness(obj);
   writeScatterPlots(obj);
   closeFiles(obj);
-  obj->composeFilename(str, "final.l");
+  obj->composeFilename(str, "final.cfg.hjson");
   obj->pdb->writePopulation(str);
 
-  obj->composeFilename(str, "finalOpt.l");
+  obj->composeFilename(str, "finalOpt.cfg.hjson");
   obj->pdb->writeOptimalSet(str);
   closeLogFile();
 

@@ -1,0 +1,43 @@
+modules: [
+  {
+    class: ffBase
+    params: {z-offset_m: {min: -0.5, max: 0.5, bits: 4, ival: 7}}
+    attachments: [
+      {
+        flag: const
+        connector: 0
+        to: {module: 1, connector: 0}
+        side: left
+        twist_deg: {flag: "const", min: 0, max: 270, bits: 2, ival: 0}
+      }
+      {
+        flag: const
+        connector: 1
+        to: {module: 1, connector: 0}
+        side: right
+        twist_deg: {flag: "const", min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: virtualLink
+    params: {}
+    attachments: [
+      {
+        connector: 1
+        to: {module: 2, connector: 0}
+        side: inherit
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 3}
+      }
+    ]
+  }
+  {class: "MEETool", params: {}, attachments: []}
+]
+taskParams: [
+  {min: 2.0, max: 2.5, bits: 4, ival: 0}
+  {min: 1.0, max: 2.0, bits: 4, ival: 0}
+  {min: 0.1, max: 1.0, bits: 4, ival: 8}
+  {min: 0.3, max: 2.0, bits: 5, ival: 16}
+  {min: 0.1, max: 1.0, bits: 4, ival: 8}
+  {min: 0.3, max: 2.0, bits: 5, ival: 16}
+]

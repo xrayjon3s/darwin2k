@@ -77,10 +77,10 @@ void jointModule::computeConnectorForces(const triple &jointPos,
 
 paramSpec *elbowJoint::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"width", "box width  (m)", 0.2, NULL, NULL, NULL},
-      {"height", "box height (m)", 0.2, NULL, NULL, NULL},
-      {"length", "box length (m)", 0.5, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"width", "m", "box width  (m)", 0.2, NULL, NULL, NULL},
+      {"height", "m", "box height (m)", 0.2, NULL, NULL, NULL},
+      {"length", "m", "box length (m)", 0.5, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -102,10 +102,10 @@ int elbowJoint::createGeometry(handedness which) {
 
 paramSpec *inlineRevolute::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"width", "box width  (m)", 0.2, NULL, NULL, NULL},
-      {"height", "box height (m)", 0.2, NULL, NULL, NULL},
-      {"length", "box length (m)", 0.5, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"width", "m", "box width  (m)", 0.2, NULL, NULL, NULL},
+      {"height", "m", "box height (m)", 0.2, NULL, NULL, NULL},
+      {"length", "m", "box length (m)", 0.5, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -148,6 +148,15 @@ int inlineRevolute::createGeometry(handedness which) {
   assignConnectorIDs();
 
   return 1;
+}
+
+paramSpec *dualArmBase::getParamSpec(void) const {
+  static paramSpec specs[] = {
+      {"size", "m", "size of the base (m)", 0.5, NULL, NULL, NULL},
+      {"tool-size", "m", "size of the third connector's part (m)", 0.1, NULL,
+       NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
+  return specs;
 }
 
 int dualArmBase::createGeometry(handedness which) {
@@ -195,6 +204,14 @@ int dualArmBase::createGeometry(handedness which) {
   return 1;
 }
 
+paramSpec *prismaticBeam2::getParamSpec(void) const {
+  static paramSpec specs[] = {
+      {"length", "m", "length (m)", 1.0, NULL, NULL, NULL},
+      {"width", "m", "outer width (m)", 0.1, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
+  return specs;
+}
+
 int prismaticBeam2::createGeometry(handedness which) {
   as = makeTelescopingBeam(this, getParam(0)->val, getParam(0)->val,
                            getParam(1)->val, getParam(1)->val * 0.05,
@@ -202,6 +219,14 @@ int prismaticBeam2::createGeometry(handedness which) {
                            G_BLUE1, G_BLUE2);
 
   return 1;
+}
+
+paramSpec *prismaticBeam3::getParamSpec(void) const {
+  static paramSpec specs[] = {
+      {"length", "m", "length of each part (m)", 1.0, NULL, NULL, NULL},
+      {"width", "m", "outer width (m)", 0.1, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
+  return specs;
 }
 
 int prismaticBeam3::createGeometry(handedness which) {
@@ -222,6 +247,13 @@ int prismaticBeam3::addAdditionalIgnoredCDPairs(void) {
   p3->l->cdb->addIgnoredObject(p1->l->cdb);
 
   return 1;
+}
+
+paramSpec *bushJoint::getParamSpec(void) const {
+  static paramSpec specs[] = {
+      {"size", "m", "length of the last part (m)", 0.5, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
+  return specs;
 }
 
 int bushJoint::createGeometry(handedness which) {

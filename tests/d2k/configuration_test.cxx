@@ -15,7 +15,7 @@ class ConfigurationTest : public D2kTest,
                           public ::testing::WithParamInterface<const char *> {
  protected:
   void SetUp() override {
-    cfg = ReadConfiguration(DataFile(std::string(GetParam()) + ".l"));
+    cfg = ReadConfiguration(DataFile(std::string(GetParam()) + ".cfg.hjson"));
     ASSERT_NE(cfg, nullptr);
   }
   void Init() {
@@ -40,7 +40,7 @@ INSTANTIATE_TEST_SUITE_P(, ConfigurationTest,
 
 TEST_P(ConfigurationTest, WrittenConfigurationIsEqual) {
   const std::string name =
-      ::testing::TempDir() + "d2k_cfg_" + GetParam() + ".l";
+      ::testing::TempDir() + "d2k_cfg_" + GetParam() + ".cfg.hjson";
   EXPECT_TRUE(writeCfg(cfg.get(), name.c_str()));
   auto read = ReadConfiguration(name);
   remove(name.c_str());
@@ -175,7 +175,6 @@ TEST_F(D2kTest, InclinometerMeasuresTilt) {
 TEST(ParamTest, IntegersCoverRange) {
   param p;
   p.constFlag = VAR;
-  p.componentName = NULL;
   p.min = -1;
   p.max = 2;
   p.bits = 4;

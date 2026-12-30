@@ -319,7 +319,7 @@ int roverController2::readParams(paramParser *p) {
     return 0;
   }
 
-  p->QGET_TRIPLE(origin);
+  p->QGET_QUANTITY(origin, "m");
 
   p->GET_DOUBLE(steeringKp);
   p->GET_DOUBLE(steeringKv);
@@ -329,8 +329,8 @@ int roverController2::readParams(paramParser *p) {
   p->QGET_DOUBLE(steeringKvt);
   p->QGET_DOUBLE(steeringKvi);
 
-  if (p->QGET_DOUBLE(steeringThresh)) steeringThresh *= M_PI / 180;
-  if (p->QGET_DOUBLE(steeringMaxAcc)) steeringMaxAcc *= M_PI / 180;
+  p->QGET_QUANTITY(steeringThresh, "rad");
+  p->QGET_QUANTITY(steeringMaxAcc, "rad_per_s2");
 
   p->QGET_DOUBLE(driveKp);
   p->QGET_DOUBLE(driveKv);
@@ -340,8 +340,8 @@ int roverController2::readParams(paramParser *p) {
   p->QGET_DOUBLE(driveKvt);
   p->QGET_DOUBLE(driveKvi);
 
-  p->QGET_DOUBLE(driveThresh);
-  p->QGET_DOUBLE(driveMaxAcc);
+  p->QGET_QUANTITY(driveThresh, "rad");
+  p->QGET_QUANTITY(driveMaxAcc, "rad_per_s2");
 
   return 1;
 }

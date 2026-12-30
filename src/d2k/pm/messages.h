@@ -74,15 +74,14 @@ class evaluatorReadyMsgData {
 #define CFG_STR_LEN 15000
 class cfgMsgData {
  public:
-  int id;  // unique id for configuration
-  int numModules;
-  char str[CFG_STR_LEN];
+  int id;                 // unique id for configuration
+  char str[CFG_STR_LEN];  // made by cfgToText()
   char useMetric[MAX_METRICS];
 };
 
 #define CFG_MSG_NAME "configurationString"
 #define CFG_MSG_ID 1
-#define CFG_MSG_FMT "{int, int, [30[500:char]], [256:char]}"
+#define CFG_MSG_FMT "{int, [30[500:char]], [256:char]}"
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -111,13 +110,12 @@ class evaluationResult {
 class evaluatorInitData {
  public:
   char evalType[80];
-  char evalParamFile[200];
-  char evalComponentDB[200];
+  char evalParamFile[200];  // includes the component database
 };
 
 #define EVAL_INIT_MSG_NAME "evaluatorInit"
 #define EVAL_INIT_MSG_ID 3
-#define EVAL_INIT_MSG_FMT "{[80:char], [200:char], [200:char]}"
+#define EVAL_INIT_MSG_FMT "{[80:char], [200:char]}"
 
 //////////////////////////////////////////////////////////////////////
 //

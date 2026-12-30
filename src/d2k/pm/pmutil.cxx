@@ -470,12 +470,12 @@ void pmObject::addToPopulation(cfgRecord *rec) {
       pdb->decimate(params.popSize);
       if (params.saveAfterDecimation) {
         logPrintf("Wrote init.l\n");
-        if (composeFilename(outputBuf, "init.l")) {
+        if (composeFilename(outputBuf, "init.cfg.hjson")) {
           pdb->writePopulation(outputBuf);
         } else {
           logWarning("pmObject::addToPopulation");
           logPrintf("  writing init.l to current directory\n");
-          pdb->writePopulation("init.l");
+          pdb->writePopulation("init.cfg.hjson");
         }
       }
       writeScatterPlots(this);

@@ -90,13 +90,8 @@ int genericPath::readParams(paramParser *p) {
 
   if (useAppliedForce) {
     int quietFlag = verboseLevel < SO_INFO ? 1 : 0;
-    p->getDouble("toolForceX", toolForce(0), quietFlag);
-    p->getDouble("toolForceY", toolForce(1), quietFlag);
-    p->getDouble("toolForceZ", toolForce(2), quietFlag);
-
-    p->getDouble("toolTorqueX", toolTorque(0), quietFlag);
-    p->getDouble("toolTorqueY", toolTorque(1), quietFlag);
-    p->getDouble("toolTorqueZ", toolTorque(2), quietFlag);
+    p->getQuantity("toolForce", "N", toolForce, quietFlag);
+    p->getQuantity("toolTorque", "Nm", toolTorque, quietFlag);
   }
 
   if (!retval && verboseLevel >= SO_ERRORS) {
@@ -211,10 +206,10 @@ int path::readParams(paramParser *p) {
 
   bzero(stopAtPoint, np * sizeof(int));
 
-  p->GET_DOUBLE(vel);
-  p->GET_DOUBLE(omega);
-  p->GET_DOUBLE(maxOmegaDot);
-  p->GET_DOUBLE(maxAcc);
+  p->GET_QUANTITY(vel, "m_per_s");
+  p->GET_QUANTITY(omega, "rad_per_s");
+  p->GET_QUANTITY(maxOmegaDot, "rad_per_s2");
+  p->GET_QUANTITY(maxAcc, "m_per_s2");
   p->QGET_DOUBLE(KImultiplier);
 
   p->QGET_INT(useSameTol);
@@ -227,9 +222,9 @@ int path::readParams(paramParser *p) {
     angleTol[0] = M_PI / 20.0;
     vTol[0] = 0.001;
 
-    p->getDouble("tol", tol[0]);
-    p->getDouble("vTol", vTol[0]);
-    p->getDouble("angleTol", angleTol[0]);
+    p->getQuantity("tol", "m", tol[0]);
+    p->getQuantity("vTol", "m_per_s", vTol[0]);
+    p->getQuantity("angleTol", "rad", angleTol[0]);
   } else {
     tol = new double[np];
     vTol = new double[np];

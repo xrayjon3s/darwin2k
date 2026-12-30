@@ -1,0 +1,498 @@
+include: ["ffDB.hjson"]
+
+evalType: ffEvaluator
+
+useKinematicFriction: true
+lowDetailTubeNumSides: 12
+preventInitialPose: true
+addJointLimitConstraints: false
+
+useSVDforSRI: false
+
+cfgs: [{initPos_m: [0.0, 2.5, 1.5], initQ: [0.7071, 0.7071, 0.0, 0.0]}]
+
+libraries: {plugins: ["path", "ff"], auxFuncs: ["glDisplayInit"]}
+
+synGLDisplay: {
+  useLowDetail: false
+  smoothShading: true
+  eyePos_m: [-6.82224, 5.92301, 2.96988]
+  lookAt_m: [0, 2, 1]
+  vup: [0, 0, 1]
+  fov_deg: 30
+}
+
+evaluator: {
+  maxRealtime_s: 1000.0
+  simTimeout_s: 100.0
+  startPaused: true
+  dt_s: 0.1
+  recordFrames: false
+  animBaseName: /user/blah/redneck/temp/ff10-8Anim
+  verboseLevel: 1
+  useDynamicSimulation: true
+  useGravity: false
+
+  taskParams: [
+    {variable: "originPosY"}
+    {variable: "originPosZ"}
+    {component: "basePath", variable: "vel"}
+    {component: "basePath", variable: "maxAcc"}
+    {component: "basePath2", variable: "vel"}
+    {component: "basePath2", variable: "maxAcc"}
+  ]
+}
+
+# char taskParamVariableName3[80] = "originOrientationR";
+# char taskParamVariableName4[80] = "originOrientationI";
+# char taskParamVariableName5[80] = "originOrientationJ";
+# char taskParamVariableName6[80] = "originOrientationK";
+
+pathEvaluator: {
+  numEndPoints: 2
+  numBasePoses: 13
+  doBaseMoves: false
+  baseFixed: true
+  baseCost: 1.0
+  chainCost: 1.0
+  simChainCost: 1.0
+  posThresh_m: [0.1, 0.001, 0.001]
+  orientationThresh_deg: [1, 0.1, 0.01]
+  originPos_m: [0.0, 2.5, 1.5]
+  originOrientation: [0.7071, 0.7071, 0.0, 0.0]
+}
+
+ffEvaluator: {useLock: true, initTime_s: 25.0, numKinematicPaths: 2}
+
+components: [
+  {
+    class: sriController
+    enabled: false
+
+    label: controller
+    maxDt_s: 0.03
+    mu: 0.1
+    lambda0: 0.01
+    minRate: 0.0001
+    doGradientDescent: false
+    gradientStepSize: 0.0
+    ignoreLimitThresh: 1.0
+    verboseLevel: 1
+  }
+  {
+    class: collisionDetector
+
+    checkSelfCollisions: false
+    readObstacles: false
+    verboseLevel: 1
+  }
+  {
+    class: ffController
+
+    enabled: true
+    label: ffController
+    maxDt_s: 0.01
+    mu: 0.1
+    lambda0: 0.01
+    minRate: 0.0001
+    verboseLevel: 1
+    doGradientDescent: false
+    gradientStepSize: 0.0
+    ignoreLimitThresh: 1.0
+  }
+  {
+    # char jointControllerName[80] = "jointController";
+    class: rungeKutta4
+    enabled: false
+    label: dynamicSolver
+    maxDt_s: 0.03
+    tol: 1e-5
+    maxSteps: 20
+  }
+  {
+    class: payload
+
+    label: ffSatellite
+    verboseLevel: 1
+
+    geometryFilename: p/ff/ffSatellite
+    originPos_m: [0.0, 0.0, 0.0]
+    initialQ: [1.0, 0.0, 0.0, 0.0]
+    addToDS: true
+  }
+  {
+    class: relativePath
+
+    label: initPath1
+    enabled: true
+
+    np: 1
+    endPtNum: 0
+    pathNum: 0
+    usePayload: false
+    tol_m: 0.03
+    vTol_m_per_s: 0.05
+    angleTol_deg: 5
+    vel_m_per_s: 1.0
+    maxAcc_m_per_s2: 4.0
+    omega_rad_per_s: 3.14
+    maxOmegaDot_deg_per_s2: 360
+    pathFilename: p/ff/ffInitPath1
+    useAppliedForce: false
+  }
+  {
+    class: relativePath
+
+    label: initPath2
+    enabled: true
+
+    np: 1
+    endPtNum: 1
+    pathNum: 0
+    usePayload: false
+    tol_m: 0.03
+    vTol_m_per_s: 0.05
+    angleTol_deg: 5
+    vel_m_per_s: 1.0
+    maxAcc_m_per_s2: 4.0
+    omega_rad_per_s: 3.14
+    maxOmegaDot_deg_per_s2: 360
+    pathFilename: p/ff/ffInitPath2
+    useAppliedForce: false
+  }
+  {
+    class: relativePath
+
+    label: kinPath
+    enabled: true
+
+    np: 5
+    endPtNum: 1
+    pathNum: 1
+    usePayload: false
+    tol_m: 0.03
+    vTol_m_per_s: 0.1
+    angleTol_deg: 5
+    vel_m_per_s: 1.0
+    maxAcc_m_per_s2: 4.0
+    omega_rad_per_s: 3.14
+    maxOmegaDot_deg_per_s2: 360
+    pathFilename: p/ff/ffKinPath
+    relativePayloadLabel: ffSatellite
+    useAppliedForce: false
+  }
+  {
+    class: relativePath
+
+    label: satApproachPath
+    enabled: true
+
+    verboseLevel: 1
+    np: 1
+    endPtNum: 0
+    pathNum: 2
+    usePayload: false
+    tol_m: 0.05
+    vTol_m_per_s: 0.5
+    angleTol_deg: 10
+    vel_m_per_s: 0.5
+    maxAcc_m_per_s2: 4.0
+    omega_deg_per_s: 90
+    maxOmegaDot_deg_per_s2: 900
+    relativePayloadLabel: ffSatellite
+    pathFilename: p/ff/ffPathToSat
+    useAppliedForce: false
+  }
+  {
+    # double KImultiplier = 0.5;
+    class: relativePath
+
+    label: satGraspPath
+    enabled: true
+
+    np: 1
+    endPtNum: 0
+    pathNum: 3
+    usePayload: false
+    tol_m: 0.02
+    vTol_m_per_s: 0.5
+    angleTol_deg: 10  # was 0.5
+    vel_m_per_s: 0.1  # was 0.1
+    maxAcc_m_per_s2: 1.0  # was 0.25
+    omega_deg_per_s: 90  # was 0.5
+    maxOmegaDot_deg_per_s2: 720  # was 2.0
+    relativePayloadLabel: ffSatellite
+    pathFilename: p/ff/ffGraspPath
+    useAppliedForce: false
+  }
+  {
+    class: relativePath
+
+    label: basePath
+    enabled: true
+
+    np: 1
+    endPtNum: 0
+    pathNum: 4
+    usePayload: true
+    tol_m: 0.05
+    vTol_m_per_s: 0.5
+    angleTol_deg: 5
+    vel_m_per_s: 0.5
+    maxAcc_m_per_s2: 2.0
+    omega_deg_per_s: 18
+    maxOmegaDot_deg_per_s2: 36
+    pathFilename: p/ff/ffBasePath
+    payloadLabel: ffSatellite
+    payloadConnectorID: 0
+    alignPayload: false
+    useAppliedForce: true  # for reaction forces later
+    verboseLevel: 1
+  }
+  {
+    class: relativePath
+
+    label: satToolApproach
+    enabled: true
+
+    np: 1
+    endPtNum: 1
+    pathNum: 5
+    usePayload: false
+    tol_m: 0.01
+    vTol_m_per_s: 0.1
+    angleTol_deg: 2
+    vel_m_per_s: 0.5
+    maxAcc_m_per_s2: 2.0
+    omega_deg_per_s: 90
+    maxOmegaDot_deg_per_s2: 720
+    relativePayloadLabel: ffSatellite
+    pathFilename: p/ff/ffSatToolApproach
+    useAppliedForce: false
+  }
+  {
+    class: relativePath
+
+    label: satToolPath
+    enabled: true
+
+    np: 2
+    endPtNum: 1
+    pathNum: 6
+    usePayload: false
+    tol_m: 0.01
+    vTol_m_per_s: 0.1
+    angleTol_deg: 2
+    vel_m_per_s: 0.1
+    maxAcc_m_per_s2: 1.0
+    omega_deg_per_s: 90
+    maxOmegaDot_deg_per_s2: 720
+    relativePayloadLabel: ffSatellite
+    pathFilename: p/ff/ffSatToolPath
+    useAppliedForce: true
+    toolTorque_Nm: [0, -13.6, 0]  # 13.6Nm = 10 ft-lbs
+  }
+  {
+    class: relativePath
+
+    label: ORUPath
+    enabled: true
+
+    verboseLevel: 1
+    np: 2
+    endPtNum: 1
+    pathNum: 7
+    usePayload: true
+    tol_m: 0.01
+    vTol_m_per_s: 0.1
+    angleTol_deg: 2
+    vel_m_per_s: 0.1
+    maxAcc_m_per_s2: 0.5
+    omega_deg_per_s: 18
+    maxOmegaDot_deg_per_s2: 720
+    relativePayloadLabel: ffSatellite
+    payloadConnectorID: 0
+    pathFilename: p/ff/ffORUPath1
+    alignPayload: true
+    payloadLabel: ORU
+    useAppliedForce: true
+    toolForce_N: [0, 44.5, 0]  # 44.5N = 10 lbs removal force
+  }
+  {
+    class: payload
+
+    label: ORU
+
+    geometryFilename: p/ff/ffORU
+    originPos_m: [0.0, 0.0, 0.0]
+    initialQ: [1.0, 0.0, 0.0, 0.0]
+    addToDS: false
+  }
+  {
+    class: reactionForceCalculator
+
+    label: reactionTorque
+    enabled: true
+
+    pathLabel: satToolPath
+    endPtNum1: 1
+    endPtNum2: 0
+  }
+  {
+    class: reactionForceCalculator
+
+    label: reactionForce
+    enabled: true
+
+    pathLabel: ORUPath
+    endPtNum1: 1
+    endPtNum2: 0
+  }
+  {
+    class: relativePath
+
+    label: ORUPath2
+    enabled: true
+
+    np: 1
+    endPtNum: 1
+    pathNum: 8
+    usePayload: true
+    tol_m: 0.01
+    vTol_m_per_s: 0.03
+    angleTol_deg: 2
+    vel_m_per_s: 0.25
+    maxAcc_m_per_s2: 2.0
+    omega_deg_per_s: 36
+    maxOmegaDot_deg_per_s2: 360
+    payloadConnectorID: 0
+    relativePayloadLabel: ffSatellite
+    pathFilename: p/ff/ffORUPath2
+    alignPayload: true
+    payloadLabel: ORU
+    useAppliedForce: false
+    verboseLevel: 1
+  }
+  {
+    class: relativePath
+
+    label: basePath2
+    enabled: true
+
+    np: 1
+    endPtNum: 0
+    pathNum: 9
+    usePayload: true
+    tol_m: 0.05
+    vTol_m_per_s: 0.1
+    angleTol_deg: 5
+    vel_m_per_s: 0.05
+    maxAcc_m_per_s2: 0.5
+    omega_deg_per_s: 90
+    maxOmegaDot_deg_per_s2: 180
+    pathFilename: p/ff/ffBasePath2
+    payloadLabel: ffSatellite
+    payloadConnectorID: 0
+    alignPayload: false
+    useAppliedForce: true  # for reaction forces later
+  }
+  {
+    class: relativePath
+
+    label: ORUApproach2
+    enabled: true
+
+    np: 1
+    endPtNum: 1
+    pathNum: 10
+    usePayload: true
+    tol_m: 0.01
+    vTol_m_per_s: 0.1
+    angleTol_deg: 5
+    vel_m_per_s: 0.5
+    maxAcc_m_per_s2: 2.0
+    omega_deg_per_s: 180
+    maxOmegaDot_deg_per_s2: 720
+    relativePayloadLabel: ffSatellite
+    payloadConnectorID: 0
+    pathFilename: p/ff/ffORUApproach2
+    alignPayload: true
+    payloadLabel: ORU
+    useAppliedForce: false
+  }
+  {
+    class: relativePath
+
+    label: ORUPath3
+    enabled: true
+
+    np: 2
+    endPtNum: 1
+    pathNum: 11
+    usePayload: true
+    tol_m: 0.01
+    vTol_m_per_s: 0.1
+    angleTol_deg: 5
+    vel_m_per_s: 0.1
+    maxAcc_m_per_s2: 0.5
+    omega_deg_per_s: 18
+    maxOmegaDot_deg_per_s2: 90
+    relativePayloadLabel: ffSatellite
+    payloadConnectorID: 0
+    pathFilename: p/ff/ffORUPath3
+    alignPayload: true
+    payloadLabel: ORU
+    useAppliedForce: true
+    toolForce_N: [31.46, -31.46, 0]  # 44.5N = 10 lbs removal force
+  }
+  {
+    class: reactionForceCalculator
+
+    label: reactionForce2
+    enabled: true
+
+    pathLabel: ORUPath3
+    endPtNum1: 1
+    endPtNum2: 0
+  }
+  {
+    class: relativePath
+
+    label: ORUPath4
+    enabled: true
+
+    np: 2
+    endPtNum: 1
+    pathNum: 12
+    usePayload: false
+    tol_m: 0.1
+    vTol_m_per_s: 0.1
+    angleTol_deg: 5
+    vel_m_per_s: 0.1
+    maxAcc_m_per_s2: 1.0
+    omega_deg_per_s: 36
+    maxOmegaDot_deg_per_s2: 90
+    relativePayloadLabel: ffSatellite
+    pathFilename: p/ff/ffORUPath4
+    useAppliedForce: true
+    toolTorque_Nm: [9.62, 9.62, 0]  # 13.6Nm = 10 ft-lbs
+  }
+  {
+    class: reactionForceCalculator
+
+    label: reactionForce2
+    enabled: true
+
+    pathLabel: ORUPath4
+    endPtNum1: 1
+    endPtNum2: 0
+  }
+  {class: "glDisplayHook", label: "masterDisplay", startPaused: true}
+  {
+    class: jointController
+    label: jointController
+    enabled: false
+    gainFilename: p/ff/gains.dat
+    verboseLevel: 1
+  }
+]

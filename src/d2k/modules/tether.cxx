@@ -48,13 +48,15 @@ tetherModule *theTether = NULL;
 
 paramSpec *tetherModule::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"sel-motor", "motor selection (int)", 1.0, NULL, NULL, "motor"},
-      {"sel-gearhead", "gearhead selection (int)", 1.0, NULL, NULL, "gearBoxe"},
-      {"sel-material", "material selection (int)", 1.0, NULL, NULL, "material"},
-      {"diameter", "reel diameter (m)", 0.5, NULL, NULL, NULL},
-      {"width", "reel width (m)", 0.3, NULL, NULL, NULL},
-      {"thickness", "plate thickness (m)", 0.1, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"sel-motor", "", "motor selection (int)", 1.0, NULL, NULL, "motor"},
+      {"sel-gearhead", "", "gearhead selection (int)", 1.0, NULL, NULL,
+       "gearBoxe"},
+      {"sel-material", "", "material selection (int)", 1.0, NULL, NULL,
+       "material"},
+      {"diameter", "m", "reel diameter (m)", 0.5, NULL, NULL, NULL},
+      {"width", "m", "reel width (m)", 0.3, NULL, NULL, NULL},
+      {"thickness", "m", "plate thickness (m)", 0.1, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 

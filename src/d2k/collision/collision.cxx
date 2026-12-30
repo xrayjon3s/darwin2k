@@ -104,27 +104,16 @@ int collisionDetector::cleanup(void) {
 
 int collisionDetector::readParams(paramParser *p) {
   int readObstacles = 0;
-  int readSelfCollisions = 0;
   int checkSelfCollisions = 0;
 
-  if (p->GET_INT(checkSelfCollisions)) {
-    readSelfCollisions = 1;
-    linkMode = DYNO_CHECK_LINK_COLLISIONS | DYNO_CHECK_OBSTACLE_COLLISIONS;
-  } else {
-    linkMode = DYNO_CHECK_OBSTACLE_COLLISIONS;
-  }
+  // linkMode and toolMode can select this for the links and tools separately
+  p->QGET_INT(checkSelfCollisions);
+  linkMode = DYNO_CHECK_OBSTACLE_COLLISIONS;
+  if (checkSelfCollisions) linkMode |= DYNO_CHECK_LINK_COLLISIONS;
   toolMode = linkMode;
+  p->QGET_INT(linkMode);
+  p->QGET_INT(toolMode);
 
-  if (p->QGET_INT(linkMode) && readSelfCollisions) {
-    logWarning("collisionDetector::readParams");
-    logPrintf("  overriding value of checkSelfCollisions with linkMode = %d\n",
-              linkMode);
-  }
-  if (p->QGET_INT(toolMode) && readSelfCollisions) {
-    logWarning("collisionDetector::readParams");
-    logPrintf("  overriding value of checkSelfCollisions with toolMode = %d\n",
-              toolMode);
-  }
   p->GET_INT(readObstacles);
   p->GET_INT(checkJointLimits);
   p->QGET_INT(verboseLevel);

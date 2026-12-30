@@ -1,0 +1,64 @@
+evaluator: {
+  startPaused: true
+
+  checkSelfCollisions: false
+  checkExternalCollisions: true
+  readObstacles: false
+  obstacleFilename: p/manipObs
+
+  # simController info
+  maxDt_s: 0.01
+  dt_s: 0.01
+  simTimeout_s: 40.0
+  maxRealtime_s: 10.0
+  travelVel_m_per_s: 3.0
+  maxTipVel_m_per_s: 0.5
+  maxTipOmega_deg_per_s: 45
+  maxJointVel_deg_per_s: 45
+
+  # base info
+  numBasePoses: 1
+  baseFixed: true
+  baseCost: 1.0
+  originPos_m: [0.0, 0.0, 0.0]
+  originOrientation: [1.0, 0.0, 0.0, 0.0]
+
+  # path info
+  numPaths: 1
+  numEndPoints: 1
+
+  # motionPlanner info
+  doBaseMoves: false
+
+  # base pose finding info
+  # NOTE: for each path, ld should be > posThresh1 and angleTol should be
+  #       > orientationThresh1
+  chainCost: 1.0
+  simChainCost: 1.0
+  posThresh_m: [0.1, 0.001, 0.001]
+  orientationThresh_deg: [1, 0.1, 0.01]
+}
+
+pathEvaluator: {
+  readPlannerObstacles: false
+  useDynamicSimulation: true
+  dynamicErrorTol: 0.001
+}
+
+Path_0_0: {
+  np: 20
+  useMaxV: true
+  payloadMass_kg: 5.0
+  ks: 100.0
+  kd: 10.0
+  qks: 30.0
+  qkd: 11.0
+  em: 0.0
+  ld: 0.001
+  angleTol_deg: 3
+  maxVelocity_m_per_s: 1.0
+  maxOmega_deg_per_s: 45
+  maxAcc_m_per_s2: 100.0
+  maxVThresh_m_per_s: 0.03
+  pathFilename: /user/blah/p/manipPath0-0
+}

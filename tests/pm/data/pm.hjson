@@ -1,0 +1,162 @@
+include: ["ssDB.hjson"]
+
+libraries: {plugins: ["path"]}
+
+populationManager: {
+  kernelFilename: p/ssSimp/embryos.cfg.hjson
+  moduleDBFilename: p/ssSimp/mdbPrismatic.cfg.hjson
+  selectionMode: req
+
+  randomSeed: 12345
+  useDisplay: true
+  numTaskParams: 6
+
+  #  pmParameters
+  logAllOptimalSets: true
+  optimalLogInterval: 5000
+  logPopulation: false
+  logInterval: 5000
+  readPopulation: false
+  popFilename: final.cfg.hjson
+  reevaluatePopulation: false
+  evaluateIndividual: -1
+  saveAfterDecimation: false
+  reuseEmbryos: false
+  minLimit: 500
+
+  useAdaptiveMutation: true
+  adaptiveMutationTimeConstant: 5.0
+
+  initPopSize: 10
+  popSize: 5
+  maxIndividuals: 15
+  stageLimit: 2
+  stopAtMax: true
+
+  runTime_h: 24.0
+
+  doSubgraphFixing: true
+
+  evalType: pathEvaluator
+  evalParamFile: p/ssSimp/ssEval.hjson
+}
+
+pmComponents: [
+  {
+    # filter info
+    componentType: dofFilter
+    min: 5
+    max: 7
+  }
+  {componentType: "endPointFilter", min: 1, max: 1}
+  {
+    componentType: moduleRedundancyFilter
+
+    verboseLevel: 1
+
+    illegalPairs: [
+      {
+        module1: inlineRevolute2
+        module2: inlineRevolute2
+        connector1: -1
+        connector2: -1
+      }
+      {
+        module1: rightAngleJoint
+        module2: inlineRevolute2
+        connector1: 1
+        connector2: -1
+      }
+      {
+        module1: rightAngleJoint
+        module2: rightAngleJoint
+        connector1: 1
+        connector2: 1
+      }
+      {
+        module1: hollowTube
+        module2: hollowTube
+        connector1: -1
+        connector2: -1
+      }
+      {
+        module1: prismaticTube
+        module2: prismaticTube
+        connector1: -1
+        connector2: -1
+      }
+    ]
+  }
+]
+
+metrics: [
+  {
+    # metric info
+    name: pathCompletionMetric
+    mode: MIN
+    min: 0.0
+    max: 1.0
+    scale: 0.1  # 0.1 more = 2x selection prob
+    priority: 0
+    op: "=="
+    thresh: 1.0
+  }
+  {
+    name: collisionMetric
+    mode: INTEGRAL
+    min: 0.0
+    max: 200.0
+    afdi: 1.0  # 1.0 less = 2x prob of selection
+    priority: 0
+    op: "=="
+    thresh: 0.0
+  }
+  {
+    name: positionErrorMetric
+    mode: MAX
+    min: 0.005
+    max: 0.5
+    afdi: 0.01  # 1cm less = 2x selection prob
+    priority: 0
+    op: "<="
+    thresh: 0.03
+  }
+  {
+    name: actuatorSaturationMetric
+    mode: MAX
+    min: 0.7
+    max: 200.0
+    scale: 1.0  # 1 less = 2x selection prob
+    priority: 1
+    op: "<="
+    thresh: 1.0
+  }
+  {
+    name: linkDeflectionMetric
+    mode: MAX
+    min: 0.001999
+    max: 0.01
+    afdi: 0.001  # 1mm less = 2x prob
+    priority: 1
+    op: "<="
+    thresh: 0.002
+  }
+  {
+    name: massMetric
+    mode: MAX
+    min: 0.0
+    max: 100.0
+    afdi: 2.0  # 2kg less = 2x selection prob
+    priority: 2
+    op: NOP
+  }
+  {
+    name: timeMetric
+    mode: MAX
+    min: 0.0
+    max: 60.0
+    afdi: 1.0  # 1 sec less = 2x selection prob
+    priority: 2
+    op: NOP
+  }
+]

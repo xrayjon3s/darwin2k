@@ -36,867 +36,482 @@
 //////////////////////////////////////////////////////////////////////
 
 #include <d2kLocal.h>
-#include <configuration.h>
 #include <components.h>
+#include <configuration.h>
+#include <jsonInclude.h>
+#include <jsonReader.h>
+#include <jsonWriter.h>
 #include <parseCfg.h>
 #include <synDB.h>
 
-static const char *CONST_STR = "const";
-static const char *COMMP_STR = "commp";
-static const char *SUBP_STR = "subp";
-static const char *VAR_STR = "var";
-static const char *NIL = "nil";
-static const char *LEFT = "left";
-static const char *RIGHT = "right";
-static const char *INHERIT = "inherit";
-static const char *separators = " \n\t";
-static const char *separatorsP = " \n\t()";
-static char *target = NULL;
-static int errorFlag = 0;
-static int tokFlag;
-static char buf[1000];
-static int readingFromFile = 0;
-static FILE *theFP;
-static int lineNum = 0;
+#include <map>
+#include <optional>
 
-void resetCfgParser(void) { lineNum = 0; }
+static const json::EnumNames<constEnum> flagNames = {
+    {"var", VAR}, {"const", CONST}, {"commp", COMMP}, {"subp", SUBP}};
+static const json::EnumNames<module::handedness> sideNames = {
+    {"left", module::LEFT},
+    {"right", module::RIGHT},
+    {"inherit", module::INHERIT}};
 
-const char *constFlagToStr(constEnum f) {
-  switch (f) {
-    case VAR:
-      return VAR_STR;
-    case CONST:
-      return CONST_STR;
-    case COMMP:
-      return COMMP_STR;
-    case SUBP:
-      return SUBP_STR;
+template <typename E>
+static std::string nameOf(const json::EnumNames<E> &names, E value) {
+  for (const auto &entry : names) {
+    if (entry.second == value) return std::string(entry.first);
   }
-
-  return "BAD_FLAG";
+  return "";
 }
 
-void exitAfterError(void) {
-  logPrintf("Found %d error(s)\n", errorFlag);
-  exit(-1);
-}
+//////////////////////////////////////////////////////////////////////
+//
+// parameters
+//
+//////////////////////////////////////////////////////////////////////
 
-void resetTokenizer(char *string) {
-  target = string;
-  tokFlag = 1;
-}
+/// Name, unit, and type of a module's parameter.
+struct paramInfo {
+  std::string name;
+  std::string unit;  // empty if it has none
+  bool isComponent;
 
-int compareToken(const char *string, const char *token) {
-  if (!string && token || string && !token) return 1;
-  return strncmp(string, token, strlen(token));
-}
-
-char *eatToken(const char *token) {
-  target += strlen(token);
-  while (*target && strchr(separators, target[0])) target++;
-  return target;
-}
-
-char *getNextToken() {
-  if (tokFlag) {
-    tokFlag = 0;
-
-    // eat initial whitespace
-    while (*target && strchr(separators, target[0])) target++;
-    // return first non-whitespace character
-    if (*target) return target;
-    return NULL;
+  std::string key(void) const {
+    return unit.empty() ? name : name + "_" + unit;
   }
+};
 
-  // eat current token up to space or paren
-  while (*target && !strchr(separatorsP, target[0])) target++;
-  if (!target) return 0;
-
-  // eat whitespace before next token
-  while (*target && strchr(separators, target[0])) target++;
-
-  if (*target)
-    return target;
-  else
-    return NULL;
+static paramInfo getParamInfo(const module &m, int i) {
+  const paramSpec *specs = m.getParamSpec();
+  if (!specs) return {"param" + std::to_string(i), "", false};
+  return {specs[i].name, specs[i].unit ? specs[i].unit : "",
+          specs[i].componentClassName != NULL};
 }
 
-char *findNextTokenAfterParen(void) {
-  target++;
-
-  // if the next character was a separator, it will have been set
-  // to null by strtok.  So, we should return the next token.
-  if (strchr(separators, *target)) return getNextToken();
-
-  // next character wasn't a separator, so return it.
-  tokFlag = 0;
-  return target;
+static json::Object paramToJson(const param &p) {
+  json::Object o;
+  if (p.constFlag != VAR) o.set("flag", nameOf(flagNames, p.constFlag));
+  o.set("min", p.min);
+  o.set("max", p.max);
+  o.set("bits", p.bits);
+  o.set("ival", p.ival);
+  return o;
 }
 
-int expectChar(char c, char *string) {
-  if (!string || *string != c) {
-    logPrintf("%s\n", string);
-    logPrintf("Error: expected '%c' at line %d\n", c, lineNum);
-    errorFlag++;
-    return 0;
+/** Reads everything but ival.  'scale' converts the numbers to the unit that
+ * the programs use. */
+static void readParamRange(const json::Reader &reader, double scale, param *p) {
+  p->constFlag = VAR;
+  reader.getOptionalEnum("flag", flagNames, &p->constFlag);
+  p->min = p->max = 0;
+  reader.get("min", &p->min);
+  reader.get("max", &p->max);
+  p->min *= scale;
+  p->max *= scale;
+  p->bits = 1;
+  if (reader.get("bits", &p->bits) && (p->bits < 1 || p->bits > 30)) {
+    reader.child("bits").addError("expected 1 to 30 bits");
+    p->bits = 1;
   }
-  tokFlag = 0;
-  return 1;
 }
 
-int readInt(char **str, int *i) {
-  if (sscanf(*str, "%d", i) != 1) {
-    logPrintf("Expected integer: %s at line %d\n", *str, lineNum);
-    errorFlag++;
-    return 0;
-  }
-  *str = getNextToken();
-  return 1;
-}
-
-int readULong(char **str, unsigned long *i) {
-  if (sscanf(*str, "%ld", i) != 1) {
-    logPrintf("Expected unsigned long: %s at line %d\n", *str, lineNum);
-    errorFlag++;
-    return 0;
-  }
-  *str = getNextToken();
-  return 1;
-}
-
-int readDouble(char **str, double *d) {
-  if (sscanf(*str, "%lf", d) != 1) {
-    logPrintf("Expected double: %s at line %d\n", *str, lineNum);
-    errorFlag++;
-    return 0;
-  }
-  *str = getNextToken();
-  return 1;
-}
-
-int readConstFlag(char **string, constEnum *i) {
-  if (!compareToken(*string, CONST_STR)) {
-    *i = CONST;
-  } else if (!compareToken(*string, VAR_STR)) {
-    *i = VAR;
-  } else if (!compareToken(*string, COMMP_STR)) {
-    *i = COMMP;
-  } else if (!compareToken(*string, SUBP_STR)) {
-    *i = SUBP;
-  } else {
-    logPrintf("expected CONST | VAR | COMMP | SUBP: %s at line %d\n", *string,
-              lineNum);
-    errorFlag++;
-    fflush(stderr);
-    *i = VAR;
-    return 0;
-  }
-  *string = getNextToken();
-  return 1;
-}
-
-param *parseParameterString(char **string) {
-  int retval;
-  param *p = new param;
-  resetTokenizer(*string);
-  retval = expectChar('(', *string);
-
-  if (retval) *string = findNextTokenAfterParen();
-
-  if (retval) retval &= readConstFlag(string, &(p->constFlag));
-  if (retval) retval &= readDouble(string, &(p->min));
-  if (retval) retval &= readDouble(string, &(p->max));
-  if (retval) retval &= readULong(string, &(p->bits));
-  if (retval) retval &= readULong(string, &(p->ival));
+static void readParam(const json::Reader &reader, double scale, param *p) {
+  readParamRange(reader, scale, p);
+  p->ival = 0;
+  reader.get("ival", &p->ival);
   p->computeVal();
-  p->componentName = NULL;
-
-  if (retval) retval &= expectChar(')', *string);
-  if (retval) *string = findNextTokenAfterParen();
-
-  if (!retval) {
-    logError("parseParameterString");
-    logPrintf("  couldn't read parameter string.\n");
-    return NULL;
-  }
-
-  return p;
 }
 
-attachment *parseAttachmentString(char **string) {
-  int retval;
-  attachment *att = new attachment;
-
-  resetTokenizer(*string);
-  *string = getNextToken();
-  retval = *string ? 1 : 0;
-  if (retval) retval &= expectChar('(', *string);
-  if (retval) {
-    *string = findNextTokenAfterParen();
-    retval = *string ? 1 : 0;
+static json::Object moduleParamsToJson(const module &m) {
+  json::Object params;
+  for (int i = 0; i < isize(m.params); i++) {
+    const paramInfo info = getParamInfo(m, i);
+    const param *p = m.getParam(i);
+    json::Object o = paramToJson(*p);
+    if (info.isComponent) {
+      o.erase("ival");
+      std::vector<component *> choices;
+      m.getCompatibleComponents(i, &choices);
+      if (p->ival < choices.size()) {
+        o.set("component", choices[p->ival]->name);
+      } else {
+        o.set("component", p->ival);
+      }
+    }
+    params.set(info.key(), std::move(o));
   }
+  return params;
+}
 
-  if (retval) retval &= readConstFlag(string, &(att->constFlag));
-  if (retval) retval &= readInt(string, &(att->connectorID));
-  if (!retval) {
-    logError("parseAttachnmentString");
-    logPrintf("  couldn't read attachment.\n");
-    return NULL;
-  }
-  if (!compareToken(*string, NIL)) {
-    // no connection, or connection to a parent
-    att->otherModuleRef = -1;
-    att->otherConnectorID = -1;
-    *string = getNextToken();
-  } else {
-    // read (part-ref  connector-id  LEFT|RIGHT|INHERIT twist-parameter)
-    if (retval) retval &= expectChar('(', *string);
-    *string = findNextTokenAfterParen();
-
-    if (retval) retval &= readInt(string, &(att->otherModuleRef));
-    if (retval) retval &= readInt(string, &(att->otherConnectorID));
-    if (!retval) {
-      logPrintf("parseAttachmentString() failed.\n");
-      return NULL;
-    } else if (!compareToken(*string, LEFT)) {
-      att->whichSide = module::LEFT;
-      *string = getNextToken();
-    } else if (!compareToken(*string, RIGHT)) {
-      att->whichSide = module::RIGHT;
-      *string = getNextToken();
-    } else if (!compareToken(*string, INHERIT)) {
-      att->whichSide = module::INHERIT;
-      *string = getNextToken();
-    } else {
-      logError("parseAttachnmentString");
-      logPrintf("  Expected LEFT, RIGHT, or INHERIT token: %s at line %d\n",
-                *string, lineNum);
-      return NULL;
+static void readModuleParams(const json::Reader &reader, module *m) {
+  for (int i = 0; i < m->numParams(); i++) {
+    m->params.emplace_back(new param);
+    param *p = m->getParam(i);
+    const paramInfo info = getParamInfo(*m, i);
+    double scale = 1;
+    const json::Reader r = info.unit.empty()
+                               ? reader.child(info.name)
+                               : reader.quantity(info.name, info.unit, &scale);
+    if (!info.isComponent) {
+      readParam(r, scale, p);
+      continue;
     }
 
-    param *p = parseParameterString(string);
-    if (p) {
-      att->twist = *p;
-      delete p;
-    } else {
-      logError("parseAttachnmentString");
-      logPrintf("  couldn't read twist param\n");
-      return NULL;
+    readParamRange(r, scale, p);
+    p->ival = 0;
+    const json::Reader choice = r.child("component");
+    json::Value v;
+    if (choice.read(&v)) {
+      if (v.isString()) {
+        std::vector<component *> choices;
+        m->getCompatibleComponents(i, &choices);
+        size_t c = 0;
+        while (c < choices.size() && choices[c]->name != v.asString()) c++;
+        if (c < choices.size()) {
+          p->ival = c;
+        } else {
+          std::string known;
+          for (const component *each : choices) {
+            known += (known.empty() ? "" : ", ") + each->name;
+          }
+          choice.addError("context " + (m->context ? m->context->ctxName : "") +
+                          " has no compatible component \"" + v.asString() +
+                          "\" for this parameter; known are: " + known);
+        }
+      } else {
+        // An index past the end stands for the last component.
+        choice.read(&p->ival);
+      }
     }
-
-    retval &= expectChar(')', *string);
-    if (retval) *string = findNextTokenAfterParen();
+    p->computeVal();
   }
+}
 
-  if (retval)
-    retval &= expectChar(')', *string);
-  else {
-    logError("parseAttachnmentString");
-    logPrintf("  couldn't read attachment.\n");
-    return NULL;
+//////////////////////////////////////////////////////////////////////
+//
+// modules and attachments
+//
+//////////////////////////////////////////////////////////////////////
+
+static json::Value attachmentToJson(const attachment &att) {
+  json::Object o;
+  if (att.constFlag != VAR) o.set("flag", nameOf(flagNames, att.constFlag));
+  o.set("connector", att.connectorID);
+  if (att.otherModuleRef >= 0) {
+    o.set("to", json::Object{{"module", att.otherModuleRef},
+                             {"connector", att.otherConnectorID}});
+    o.set("side", nameOf(sideNames, att.whichSide));
+    o.set("twist_deg", paramToJson(att.twist));
   }
-  *string = findNextTokenAfterParen();
+  return o;
+}
 
+static json::Value moduleToJson(const module &m) {
+  json::Object o;
+  o.set("class", const_cast<module &>(m).className());
+  if (m.requiresContext() && m.context) o.set("context", m.context->ctxName);
+  o.set("params", moduleParamsToJson(m));
+  json::Array attachments;
+  for (const auto &att : m.attachments) {
+    attachments.push_back(attachmentToJson(*att));
+  }
+  o.set("attachments", std::move(attachments));
+  return o;
+}
+
+/** Finds the module that an attachment refers to, by position or by its name.
+ */
+static bool readModuleRef(const json::Reader &reader,
+                          const std::map<std::string, int> &names,
+                          int numModules, int *ref) {
+  json::Value v;
+  if (!reader.read(&v)) return false;
+  if (v.isString()) {
+    const auto found = names.find(v.asString());
+    if (found == names.end()) {
+      reader.addError("there is no module named \"" + v.asString() + "\"");
+      return false;
+    }
+    *ref = found->second;
+    return true;
+  }
+  if (!reader.read(ref)) return false;
+  if (*ref < 0 || *ref >= numModules) {
+    reader.addError("expected a module from 0 to " +
+                    std::to_string(numModules - 1));
+    return false;
+  }
+  return true;
+}
+
+static std::unique_ptr<attachment> readAttachment(
+    const json::Reader &reader, const std::map<std::string, int> &names,
+    int numModules) {
+  auto att = std::make_unique<attachment>();
+  att->constFlag = VAR;
+  reader.getOptionalEnum("flag", flagNames, &att->constFlag);
+  att->connectorID = 0;
+  reader.get("connector", &att->connectorID);
+  att->otherModuleRef = -1;
+  att->otherConnectorID = -1;
+  const json::Reader to = reader.optionalChild("to");
+  if (to.exists()) {
+    readModuleRef(to.child("module"), names, numModules, &att->otherModuleRef);
+    to.get("connector", &att->otherConnectorID);
+    att->whichSide = module::LEFT;
+    reader.getEnum("side", sideNames, &att->whichSide);
+    double scale;
+    const json::Reader twist = reader.quantity("twist", "deg", &scale);
+    readParam(twist, scale, &att->twist);
+  }
   return att;
 }
 
-module *parseModuleString(char **string, const componentDB *compDB) {
-  module *m;
-  char *temp;
-
-  resetTokenizer(*string);
-  *string = getNextToken();
-  if (!*string) return NULL;  // empty line
-
-  // first character should be an open paren
-  if (!expectChar('(', *string)) {
-    logError("parseModuleString");
-    logPrintf("  couldn't read initial paren\n");
+/// Reads a module, but not its attachments.  Returns NULL if it can't.
+static std::unique_ptr<module> readModule(const json::Reader &reader,
+                                          const componentDB *compDB) {
+  std::string className;
+  if (!reader.get("class", &className)) {
+    reader.markUsed();
     return NULL;
   }
-
-  // next should be the module name
-  *string = findNextTokenAfterParen();
-
-  // need to terminate the string after the module name
-  temp = strchr(*string, ' ');
-  if (temp) *temp = 0;
-
-  m = createModuleByName(*string);
-
-  // restore the string to its previous state
-  if (temp) *temp = ' ';
-
+  std::unique_ptr<module> m(createModuleByName(className.c_str()));
   if (!m) {
-    logError("parseModuleString");
-    logPrintf("  unknown module class %s at line %d\n", *string, lineNum);
-    errorFlag++;
+    reader.child("class").addError("unknown module class \"" + className +
+                                   "\"");
+    reader.markUsed();
     return NULL;
   }
 
-  *string = getNextToken();
-
+  m->context = NULL;
   if (m->requiresContext()) {
-    if (compDB) {
-      // must read componentContext next
-
-      // need to terminate the string after the module name
-      temp = strchr(*string, ' ');
-      if (temp) *temp = 0;
-      m->context = compDB->getContextByName(*string);
-      // restore the string to its previous state
-      if (temp) *temp = ' ';
-
+    std::string name;
+    if (reader.get("context", &name)) {
+      if (compDB) m->context = compDB->getContextByName(name);
       if (!m->context) {
-        logError("parseModuleString");
-        logPrintf("  couldn't find componentContext %s for %s\n", *string,
-                  m->className());
-        errorFlag++;
-        return NULL;
+        reader.child("context").addError(
+            compDB ? "there is no component context \"" + name + "\""
+                   : "a component database is required");
       }
-      *string = getNextToken();
-    } else {
-      logError("parseModuleString");
-      logPrintf("  component context required for module %s\n", m->className());
-      errorFlag++;
+    }
+    if (!m->context) {
+      reader.markUsed();
       return NULL;
     }
+  }
+  if (m->numParams() > 0) {
+    readModuleParams(reader.child("params"), m.get());
   } else {
-    m->context = NULL;
+    reader.optionalChild("params").members();
   }
-
-  if (!compareToken(*string, NIL)) {
-    // no parameters
-    if (m->numParams() != 0) {
-      logError("parseModuleString");
-      logPrintf("  expected %d parameters at line %d\n", m->numParams(),
-                lineNum);
-      delete m;
-      errorFlag++;
-      return NULL;
-    }
-    *string = getNextToken();
-  } else {
-    // next should be an open paren, starting the list of parameters
-
-    if (!expectChar('(', *string)) {
-      logError("parseModuleString");
-      logPrintf("  couldn't read opening paren for parameter list.\n");
-      return NULL;
-    }
-    *string = findNextTokenAfterParen();
-
-    // next should be a series of parameters, each of which is enclosed
-    // in parens
-    while (**string != ')') {
-      param *p = parseParameterString(string);
-      if (!p) {
-        logError("parseModuleString");
-        logPrintf("  couldn't read parameter %d.\n", isize(m->params));
-        return NULL;
-      }
-      m->params.emplace_back(p);
-      if (readingFromFile && !*string) {
-        if (fgets(buf, 1000, theFP)) {
-          lineNum++;
-          *string = buf;
-          resetTokenizer(*string);
-          *string = getNextToken();
-        } else {
-          logError("parseModuleString");
-          logPrintf("  unexpected EOF at line %d.\n", lineNum);
-          return NULL;
-        }
-      }
-    }
-    // there should be exactly the right number of params
-    if (isize(m->params) != m->numParams()) {
-      logError("parseModuleString");
-      logPrintf(
-          "  Wrong number of params for module %s (%d should be %d)\n"
-          "  at line %d\n",
-          m->className(), isize(m->params), m->numParams(), lineNum);
-      errorFlag++;
-      return NULL;
-    }
-    *string = findNextTokenAfterParen();
-  }
-
-  if (readingFromFile && !*string) {
-    if (fgets(buf, 1000, theFP)) {
-      lineNum++;
-      *string = buf;
-      resetTokenizer(*string);
-      *string = getNextToken();
-    } else {
-      logError("parseModuleString");
-      logPrintf("  unexpected EOF at line %d.\n", lineNum);
-      exit(-1);
-    }
-  }
-
-  if (!compareToken(*string, NIL)) {
-    // no attachments
-    *string = getNextToken();
-  } else {
-    // next should be an open paren starting the list of attachments
-    if (!expectChar('(', *string)) {
-      logError("parseModuleString");
-      logPrintf("  couldn't read open paren for attachment list\n");
-      return NULL;
-    }
-
-    *string = findNextTokenAfterParen();
-    while (**string != ')') {
-      attachment *att = parseAttachmentString(string);
-      if (!att) {
-        logError("parseModuleString");
-        logPrintf("  couldn't read attachment %d\n", isize(m->attachments));
-        return NULL;
-      }
-      m->attachments.emplace_back(att);
-      if (readingFromFile && !*string) {
-        if (fgets(buf, 1000, theFP)) {
-          lineNum++;
-          *string = buf;
-          resetTokenizer(*string);
-          *string = getNextToken();
-        } else {
-          logError("parseModuleString");
-          logPrintf("  unexpected EOF at line %d.\n", lineNum);
-          return NULL;
-        }
-      }
-    }
-    // eat parent closing list of attachments
-    *string = findNextTokenAfterParen();
-  }
-
-  if (readingFromFile && !*string) {
-    if (fgets(buf, 1000, theFP)) {
-      lineNum++;
-      *string = buf;
-      resetTokenizer(*string);
-      *string = getNextToken();
-    } else {
-      logError("parseModuleString");
-      logPrintf("  unexpected EOF at line %d.\n", lineNum);
-      exit(-1);
-    }
-  }
-  *string = findNextTokenAfterParen();
-
   return m;
 }
 
-configuration *parseConfigurationStrings(char **strings,
-                                         const componentDB *compDB) {
-  configuration *cfg = new configuration;
+/// Reads an array of modules.  Returns NULL if there are errors.
+static std::unique_ptr<std::vector<std::unique_ptr<module>>> readModules(
+    const json::Reader &reader, const componentDB *compDB) {
+  const size_t numErrors = reader.errors().size();
+  const std::vector<json::Reader> elements = reader.elements();
 
-  readingFromFile = 0;
-
-  lineNum = 0;
-  for (int i = 0; strings[i] && strings[i][0]; i++) {
-    lineNum++;
-    module *proto = parseModuleString(&(strings[i]), compDB);
-    if (!proto) {
-      logError("parseConfigurationString");
-      logPrintf("  parseModuleString() failed reading module %d.\n",
-                isize(cfg->prototypes));
-      delete cfg;
-      return 0;
-    }
-    proto->cfg = cfg;
-    cfg->prototypes.emplace_back(proto);
-    proto->ref = isize(cfg->prototypes) - 1;
-
-    // fix up module's attachments' refs
-    for (int j = 0; j < proto->numAttachments(); j++) {
-      proto->getAttachment(j)->moduleRef = proto->ref;
+  std::map<std::string, int> names;
+  for (int i = 0; i < isize(elements); i++) {
+    std::string name;
+    if (elements[i].getOptional("name", &name) &&
+        !names.emplace(name, i).second) {
+      elements[i].child("name").addError("another module has the same name");
     }
   }
-  if (errorFlag) {
-    logError("parseConfigurationString");
-    logPrintf("  found %d errors.\n", errorFlag);
-    return NULL;
-  }
 
-  return cfg;
+  auto modules = std::make_unique<std::vector<std::unique_ptr<module>>>();
+  for (int i = 0; i < isize(elements); i++) {
+    std::unique_ptr<module> m = readModule(elements[i], compDB);
+    if (!m) continue;
+    m->ref = i;
+    for (const json::Reader &r :
+         elements[i].optionalChild("attachments").elements()) {
+      m->attachments.push_back(readAttachment(r, names, isize(elements)));
+      m->attachments.back()->moduleRef = i;
+    }
+    modules->push_back(std::move(m));
+  }
+  if (reader.errors().size() > numErrors) return NULL;
+  return modules;
 }
 
-configuration *parseConfigurationString(char *buf, const componentDB *compDB,
-                                        int numModules, int numTaskParams) {
-  configuration *cfg = new configuration;
-  char *string = buf + 1;  // eat initial paren
+//////////////////////////////////////////////////////////////////////
+//
+// configurations
+//
+//////////////////////////////////////////////////////////////////////
 
-  readingFromFile = 0;
-
-  lineNum = 0;
-  int i;
-  for (i = 0; i < numModules; i++) {
-    module *proto = parseModuleString(&string, compDB);
-    if (!proto) {
-      logError("parseConfigurationStrings");
-      logPrintf("  parseModuleString() failed for module %d.\n", i);
-      delete cfg;
-      return 0;
+json::Value cfgToJson(const configuration &cfg) {
+  json::Object o;
+  if (cfg.id >= 0) o.set("id", cfg.id);
+  json::Array modules;
+  for (int i = 0; i < cfg.numPrototypes(); i++) {
+    modules.push_back(moduleToJson(*cfg.getPrototype(i)));
+  }
+  o.set("modules", std::move(modules));
+  if (cfg.numTaskParams() > 0) {
+    json::Array params;
+    for (int i = 0; i < cfg.numTaskParams(); i++) {
+      params.push_back(paramToJson(*cfg.getTaskParam(i)));
     }
-    proto->cfg = cfg;
-    cfg->prototypes.emplace_back(proto);
-    proto->ref = isize(cfg->prototypes) - 1;
+    o.set("taskParams", std::move(params));
+  }
+  return o;
+}
 
-    // fix up module's attachments' refs
-    for (int j = 0; j < proto->numAttachments(); j++) {
-      proto->getAttachment(j)->moduleRef = proto->ref;
+std::unique_ptr<configuration> readCfg(const json::Reader &reader,
+                                       const componentDB *compDB) {
+  const size_t numErrors = reader.errors().size();
+  auto cfg = std::make_unique<configuration>();
+  auto modules = readModules(reader.child("modules"), compDB);
+  if (modules) {
+    if (modules->empty()) {
+      reader.child("modules").addError("expected at least one module");
+    }
+    for (auto &m : *modules) {
+      m->cfg = cfg.get();
+      cfg->prototypes.push_back(std::move(m));
     }
   }
+  reader.getOptional("id", &cfg->id);
 
-  if (errorFlag) {
-    logError("parseConfigurationStrings");
-    logPrintf("  found %d errors.\n", errorFlag);
-    return NULL;
-  }
-  if (numTaskParams > 0) {
+  const std::vector<json::Reader> params =
+      reader.optionalChild("taskParams").elements();
+  if (!params.empty()) {
     cfg->taskParams = std::make_unique<std::vector<std::unique_ptr<param>>>();
-  }
-
-  string += 2;  // eat closing paren, newline
-
-  for (i = 0; i < numTaskParams; i++) {
-    param *p = parseParameterString(&string);
-    if (p) {
-      cfg->taskParams->emplace_back(p);
-    } else {
-      logError("parseConfigurationStrings");
-      logPrintf("  failed to read task parameter %d\n", i);
-      delete cfg;
-      return NULL;
+    for (const json::Reader &r : params) {
+      cfg->taskParams->emplace_back(new param);
+      readParam(r, 1, cfg->taskParams->back().get());
     }
   }
-
+  if (reader.errors().size() > numErrors) return NULL;
   return cfg;
 }
 
-std::unique_ptr<std::vector<std::unique_ptr<param>>> readParameterList(FILE *fp,
-                                                                       int np) {
-  int i, j;
-  char *s;
-  std::unique_ptr<std::vector<std::unique_ptr<param>>> l;
-
-  readingFromFile = 1;
-  theFP = fp;
-
-  for (i = 0; i < np && fgets(buf, 1000, theFP); i++) {
-    s = buf;
-    lineNum++;
-
-    param *p = parseParameterString(&s);
-    if (p) {
-      if (!l) l = std::make_unique<std::vector<std::unique_ptr<param>>>();
-      l->emplace_back(p);
-    } else {
-      logError("readParameterList(FILE, int)");
-      logPrintf("  failed to read parameter at line %d\n", lineNum);
-      break;
-    }
-  }
-
-  if (i != np) {
-    logError("readParameterList(FILE, int)");
-    logPrintf("  could only read %d params (need %d) at line %d\n", i, np,
-              lineNum);
-    return NULL;
-  }
-
-  return l;
-}
-
-std::unique_ptr<std::vector<std::unique_ptr<param>>> readParameterList(
-    char **strings, int np) {
-  int i, j;
-  std::unique_ptr<std::vector<std::unique_ptr<param>>> l;
-
-  readingFromFile = 0;
-
-  lineNum = 0;
-
-  for (i = 0; i < np && strings[i] && strings[i][0]; i++) {
-    param *p = parseParameterString(&(strings[i]));
-    lineNum++;
-    if (p) {
-      if (!l) l = std::make_unique<std::vector<std::unique_ptr<param>>>();
-      l->emplace_back(p);
-    } else {
-      logError("readParameterList(char **, int)");
-      logPrintf("  failed to read parameter at line %d\n", lineNum);
-      break;
-    }
-  }
-
-  if (i != np) {
-    logError("readParameterList(char **, int)");
-    logPrintf("  could only read %d params (need %d) at line %d\n", i, np,
-              lineNum);
-    return NULL;
-  }
-
-  return l;
-}
-
-std::unique_ptr<std::vector<std::unique_ptr<module>>> readModuleList(
-    FILE *fp, const componentDB *compDB) {
-  char *s;
-  auto p = std::make_unique<std::vector<std::unique_ptr<module>>>();
-
-  readingFromFile = 1;
-  theFP = fp;
-
-  while (fgets(buf, 1000, theFP)) {
-    lineNum++;
-    s = buf;
-
-    module *m = parseModuleString(&s, compDB);
-    if (m)
-      p->emplace_back(m);
-    else {
-      logError("readModuleList");
-      logPrintf("  error reading module %d\n", isize(*p));
-    }
-  }
-  if (errorFlag) {
-    logError("readModuleList");
-    logPrintf("  found %d errors.\n", errorFlag);
-    return NULL;
-  }
-
-  return p;
-}
-
-std::unique_ptr<configuration> readConfigurationFile(
-    FILE *fp, const componentDB *compDB) {
-  std::unique_ptr<configuration> cfg;
-  char *s;
-
-  if (!fp) {
-    logError("readConfigurationFile");
-    logPrintf("  null file pointer; couldn't open file.\n");
-    return NULL;
-  }
-
-  readingFromFile = 1;
-
-  theFP = fp;
-
-  while (fgets(buf, 1000, theFP)) {
-    lineNum++;
-    s = buf;
-
-    // eat initial paren
-    while (*s && strchr(separators, *s)) s++;
-    if (*s == '(' && !cfg) {
-      // need to read opening paren for cfg
-      s++;
-      cfg = std::make_unique<configuration>();
-    } else if (!*s)
-      continue;
-
-    if (*s == ')') break;  // read closing paren of cfg
-    module *proto = parseModuleString(&s, compDB);
-    if (!proto) {
-      logError("readConfigurationFile");
-      logPrintf("  parseModuleString() failed for module %d.\n",
-                isize(cfg->prototypes));
-      return NULL;
-    }
-
-    proto->cfg = cfg.get();
-    cfg->prototypes.emplace_back(proto);
-    proto->ref = isize(cfg->prototypes) - 1;
-
-    // fix up module's attachments' refs
-    for (int j = 0; j < proto->numAttachments(); j++) {
-      proto->getAttachment(j)->moduleRef = proto->ref;
-    }
-
-    if (s && *s == ')') break;  // read closing paren of cfg
-  }
-  if (errorFlag) {
-    logError("readConfigurationFile");
-    logPrintf("Found %d errors.\n", errorFlag);
-    return NULL;
-  }
-
-  return cfg;
-}
-
-void writeParameter(param *p, FILE *fp) {
-  fprintf(fp, "(%s %g %g %lu %lu)", constFlagToStr(p->constFlag), p->min,
-          p->max, p->bits, p->ival);
-}
-
-void writeAttachment(attachment *att, FILE *fp) {
-  fprintf(fp, "(%s %d ", constFlagToStr(att->constFlag), att->connectorID);
-  if (att->otherModuleRef < 0) {
-    fprintf(fp, "NIL)\n");
-  } else {
-    fprintf(fp, "(%d %d %s ", att->otherModuleRef, att->otherConnectorID,
-            att->whichSide == module::LEFT
-                ? LEFT
-                : (att->whichSide == module::RIGHT ? RIGHT : INHERIT));
-    writeParameter(&att->twist, fp);
-    fprintf(fp, "))");
-  }
-}
-
-void writeModule(module *m, FILE *fp) {
-  int i;
-
-  if (!m) {
-    fprintf(fp, "nil");
+void writeCfg(const configuration *cfg, FILE *fp) {
+  json::Error error;
+  const auto text =
+      json::write(cfgToJson(*cfg), json::WriteOptions::hjson(), &error);
+  if (!text) {
+    logError("writeCfg");
+    logPrintf("  %s\n", error.toString().c_str());
     return;
   }
-
-  if (m->requiresContext()) {
-    fprintf(fp, "(%s %s (", m->className(),
-            m->context ? m->context->ctxName : "nil");
-  } else {
-    fprintf(fp, "(%s (", m->className());
-  }
-
-  for (i = 0; i < isize(m->params); i++) {
-    writeParameter(m->getParam(i), fp);
-    if (i < isize(m->params) - 1) fprintf(fp, "\n");
-  }
-
-  fprintf(fp, ")\n (");
-  for (i = 0; i < isize(m->attachments); i++) {
-    writeAttachment(m->getAttachment(i), fp);
-    if (i < isize(m->attachments) - 1) fprintf(fp, "\n");
-  }
-  fprintf(fp, "))");
+  fprintf(fp, "%s\n", text->c_str());
 }
 
-void writeCfg(configuration *cfg, FILE *fp) {
-  int i;
-
-  fprintf(fp, "(");
-  for (i = 0; i < cfg->numPrototypes(); i++) {
-    writeModule(cfg->getPrototype(i), fp);
-    if (i < cfg->numPrototypes() - 1) fprintf(fp, "\n");
-  }
-  fprintf(fp, ")\n");
-  for (i = 0; i < cfg->numTaskParams(); i++) {
-    writeParameter(cfg->getTaskParam(i), fp);
-    fprintf(fp, "\n");
-  }
-}
-
-int writeCfg(configuration *cfg, const char *filename) {
-  int i;
-  FILE *fp = fopen(filename, "w");
-  if (!fp) {
-    logPrintf("error in writeCfg(): couldn't open file %s for output.\n",
-              filename);
+static int writeFile(const char *filename, const json::Value &value) {
+  json::Error error;
+  if (!json::writeFile(filename, value, json::WriteOptions::hjson(), &error)) {
+    logError("writeCfg");
+    logPrintf("  %s\n", error.toString().c_str());
     return 0;
   }
-
-  fprintf(fp, "(");
-  for (i = 0; i < cfg->numPrototypes(); i++) {
-    writeModule(cfg->getPrototype(i), fp);
-    if (i < cfg->numPrototypes() - 1) fprintf(fp, "\n");
-  }
-  fprintf(fp, ")\n");
-  for (i = 0; i < cfg->numTaskParams(); i++) {
-    writeParameter(cfg->getTaskParam(i), fp);
-    fprintf(fp, "\n");
-  }
-  fclose(fp);
-
   return 1;
 }
 
-void storeParameter(param *p, char **str) {
-  sprintf(*str, "(%s %g %g %lu %lu)", constFlagToStr(p->constFlag), p->min,
-          p->max, p->bits, p->ival);
-  *str += strlen(*str);
+int writeCfg(const configuration *cfg, const char *filename) {
+  return writeFile(filename, cfgToJson(*cfg));
 }
 
-void storeAttachment(attachment *att, char **str) {
-  sprintf(*str, "(%s %d ", constFlagToStr(att->constFlag), att->connectorID);
-  *str += strlen(*str);
-  if (att->otherModuleRef < 0) {
-    sprintf(*str, "NIL)\n");
-    *str += strlen(*str);
-  } else {
-    sprintf(*str, "(%d %d %s ", att->otherModuleRef, att->otherConnectorID,
-            att->whichSide == module::LEFT
-                ? LEFT
-                : (att->whichSide == module::RIGHT ? RIGHT : INHERIT));
-    *str += strlen(*str);
-    storeParameter(&att->twist, str);
-    sprintf(*str, "))");
-    *str += strlen(*str);
-  }
+int writeConfigurations(std::vector<json::Value> cfgs, const char *filename) {
+  return writeFile(filename, json::Object{{"configurations", std::move(cfgs)}});
 }
 
-void storeModule(module *m, char **str) {
-  int i;
-
-  if (!m) {
-    sprintf(*str, "nil");
-    *str += strlen(*str);
-    return;
-  }
-
-  if (m->requiresContext()) {
-    sprintf(*str, "(%s %s (", m->className(),
-            m->context ? m->context->ctxName : "nil");
-    *str += strlen(*str);
-  } else {
-    sprintf(*str, "(%s (", m->className());
-    *str += strlen(*str);
-  }
-
-  for (i = 0; i < isize(m->params); i++) {
-    storeParameter(m->getParam(i), str);
-    if (i < isize(m->params) - 1) {
-      sprintf(*str, " ");
-      *str += strlen(*str);
-    }
-  }
-
-  sprintf(*str, ") (");
-  *str += strlen(*str);
-  for (i = 0; i < isize(m->attachments); i++) {
-    storeAttachment(m->getAttachment(i), str);
-    if (i < isize(m->attachments) - 1) {
-      sprintf(*str, " ");
-      *str += strlen(*str);
-    }
-  }
-  sprintf(*str, "))");
-  *str += strlen(*str);
+std::string cfgToText(const configuration &cfg) {
+  return json::write(cfgToJson(cfg), json::WriteOptions(), NULL).value_or("");
 }
 
-void storeCfg(configuration *cfg, char *buf) {
-  int i;
-  char *str;
+//////////////////////////////////////////////////////////////////////
+//
+// files
+//
+//////////////////////////////////////////////////////////////////////
 
-  str = buf;
-  str[0] = '(';
-  str++;
-  for (i = 0; i < cfg->numPrototypes(); i++) {
-    storeModule(cfg->getPrototype(i), &str);
-    str[0] = '\n';  // replace terminator w/ newline
-    str++;
+static int reportMessages(const char *function,
+                          const std::vector<json::Error> &errors,
+                          const std::vector<json::Error> &warnings) {
+  for (const json::Error &e : errors) {
+    logError(function);
+    logPrintf("  %s\n", e.toString().c_str());
   }
-  str[-1] = ')';  // replace newline w/ close paren
-  str[0] = '\n';
-  str++;
+  for (const json::Error &w : warnings) {
+    logWarning(function);
+    logPrintf("  %s\n", w.toString().c_str());
+  }
+  return errors.empty();
+}
 
-  for (i = 0; i < cfg->numTaskParams(); i++) {
-    storeParameter(cfg->getTaskParam(i), &str);
-    str[0] = '\n';  // replace terminator w/ newline
-    str++;
+static std::optional<json::Value> loadFile(const char *function,
+                                           const char *filename) {
+  json::Error error;
+  std::vector<json::Error> warnings;
+  auto file = json::loadFile(filename, json::ParseOptions(), &error, &warnings);
+  reportMessages(
+      function,
+      file ? std::vector<json::Error>() : std::vector<json::Error>{error},
+      warnings);
+  return file;
+}
+
+std::unique_ptr<configuration> cfgFromText(const std::string &text,
+                                           const componentDB *compDB) {
+  json::Error error;
+  const auto value = json::parse(text, json::ParseOptions::json(), &error);
+  if (!value) {
+    reportMessages("cfgFromText", {error}, {});
+    return NULL;
   }
+  const json::Reader reader(*value);
+  auto cfg = readCfg(reader, compDB);
+  reportMessages("cfgFromText", reader.errors(), {});
+  return cfg;
+}
+
+std::vector<std::unique_ptr<configuration>> readConfigurations(
+    const char *filename, const componentDB *compDB,
+    const std::function<void(const json::Reader &, int)> &read) {
+  std::vector<std::unique_ptr<configuration>> cfgs;
+  const auto file = loadFile("readConfigurations", filename);
+  if (!file) return cfgs;
+
+  const json::Reader reader(*file);
+  std::vector<json::Reader> elements = {reader};
+  if (file->find("configurations")) {
+    elements = reader.child("configurations").elements();
+  }
+  for (const json::Reader &r : elements) {
+    auto cfg = readCfg(r, compDB);
+    if (!cfg) continue;
+    if (read) read(r, isize(cfgs));
+    cfgs.push_back(std::move(cfg));
+  }
+  if (!reportMessages("readConfigurations", reader.errors(), reader.unused())) {
+    cfgs.clear();
+  }
+  return cfgs;
+}
+
+std::vector<std::unique_ptr<configuration>> readConfigurations(
+    const char *filename, const componentDB *compDB) {
+  return readConfigurations(filename, compDB, nullptr);
+}
+
+std::unique_ptr<configuration> readConfigurationFile(
+    const char *filename, const componentDB *compDB) {
+  auto cfgs = readConfigurations(filename, compDB);
+  return cfgs.empty() ? NULL : std::move(cfgs.front());
+}
+
+std::unique_ptr<std::vector<std::unique_ptr<module>>> readModuleList(
+    const char *filename, const componentDB *compDB) {
+  const auto file = loadFile("readModuleList", filename);
+  if (!file) return NULL;
+  const json::Reader reader(*file);
+  auto modules = readModules(reader.child("modules"), compDB);
+  if (!reportMessages("readModuleList", reader.errors(), reader.unused())) {
+    return NULL;
+  }
+  return modules;
 }

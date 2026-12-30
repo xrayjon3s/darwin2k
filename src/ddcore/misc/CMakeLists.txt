@@ -3,7 +3,7 @@ d2k_add_library(ddmisc
     ddglobals.cxx
     images.cxx
     log.cxx
-    parse.cxx
+    paramParser.cxx
   HEADERS
     containers.h
     ddglobals.h
@@ -14,4 +14,5 @@ d2k_add_library(ddmisc
     synObject.h
     systemIncs.h
   DEPENDS
+    d2kjson
     tmatrix)

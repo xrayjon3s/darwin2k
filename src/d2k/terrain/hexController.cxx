@@ -165,18 +165,18 @@ int hexController::init(std::vector<configuration *> *Cfgs) {
 int hexController::readParams(paramParser *parser) {
   int retval;
 
-  retval = parser->GET_DOUBLE(stride);
-  retval &= parser->GET_DOUBLE(bodyHeight);
-  retval &= parser->GET_DOUBLE(stepHeight);
-  retval &= parser->GET_DOUBLE(stepWidth);
-  retval &= parser->GET_DOUBLE(vel);
-  retval &= parser->GET_DOUBLE(acc);
-  retval &= parser->GET_DOUBLE(tol);
-  retval &= parser->GET_DOUBLE(vtol);
+  retval = parser->GET_QUANTITY(stride, "m");
+  retval &= parser->GET_QUANTITY(bodyHeight, "m");
+  retval &= parser->GET_QUANTITY(stepHeight, "m");
+  retval &= parser->GET_QUANTITY(stepWidth, "m");
+  retval &= parser->GET_QUANTITY(vel, "m_per_s");
+  retval &= parser->GET_QUANTITY(acc, "m_per_s2");
+  retval &= parser->GET_QUANTITY(tol, "m");
+  retval &= parser->GET_QUANTITY(vtol, "m_per_s");
   parser->QGET_INT(verboseLevel);
-  parser->QGET_DOUBLE(angleTol);
-  parser->QGET_DOUBLE(omega);
-  parser->QGET_DOUBLE(omegaDot);
+  parser->QGET_QUANTITY(angleTol, "rad");
+  parser->QGET_QUANTITY(omega, "rad_per_s");
+  parser->QGET_QUANTITY(omegaDot, "rad_per_s2");
   parser->QGET_DOUBLE(KImultiplier);
 
   retval &= d2kComponent::readParams(parser);
