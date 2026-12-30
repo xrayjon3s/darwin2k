@@ -483,8 +483,8 @@ int joint::setDynamicValues(int omegaOnly) {
       l1->omega = l0->omega;
       l1->v = l0->v + vel(0) * axis[0] + (l0->omega ^ (l1->x - l0->x));
       if (!omegaOnly) {
-        vDotTerms =
-            l0->omega ^ (l0->omega ^ p) + 2 * (l1->omega ^ (vel(0) * axis[0]));
+        vDotTerms = (l0->omega ^ (l0->omega ^ p)) +
+                    2 * (l1->omega ^ (vel(0) * axis[0]));
         vcDotTerms = l1->omega ^ pc;
         vcDotTerms = l1->omega ^ vcDotTerms;
       }
@@ -1201,6 +1201,8 @@ int joint::computeCoriolisForceAndSA(vector &c) {
   triple omegaCrossR = l0->omega ^ (l0->omega ^ (l1->x - l0->x));
 
   if (type == FIXED || isLocked(0)) {
+    s = 0;
+    st = 0;
     c.setSV(0, omegaCrossR);
     return 1;
   } else {

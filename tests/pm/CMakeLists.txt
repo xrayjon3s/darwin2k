@@ -1,3 +1,15 @@
+d2k_add_unit_test(population_test
+  SOURCES genetic_test.cxx selection_test.cxx
+  DEPENDS synNoDisp pmCore d2k_all)
+target_include_directories(population_test PRIVATE
+  ../d2k
+  $<TARGET_PROPERTY:pmCore,BINARY_DIR>)  # for df_grammar.h
+target_compile_definitions(population_test PRIVATE
+  D2K_TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/src/d2k/test/demo")
+
+add_executable(golden_pm golden_pm.cxx)
+target_link_libraries(golden_pm PRIVATE synNoDisp pmCore d2k_all)
+
 d2k_add_unit_test(pm_test
   SOURCES pm_controls_test.cxx pm_gui_test.cxx pm_stubs.cxx
   DEPENDS pmCore)

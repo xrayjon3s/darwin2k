@@ -108,5 +108,10 @@ mpoly *daReadElevationMap(FILE *fp, int nx, int ny, double xs, double ys,
  */
 dynoContactor *daAddContactor(dynamicSystem *ds);
 
+/** Writes the time, the pose and velocity of every link, and the position and
+ * velocity (and forces, if recorded) of every joint to 'fp' as text, one item
+ * per line.  The regression tests compare this output with recorded results. */
+void daWriteState(const dynamicSystem *ds, FILE *fp);
+
 //@}
 #endif /* INCdynoAux_h */

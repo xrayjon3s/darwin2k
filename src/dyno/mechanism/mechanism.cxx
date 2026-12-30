@@ -571,8 +571,10 @@ int mechanism::setLock(int sysOffset, int val) {
       _numSystemLocked++;
     } else if (!val && lockedS[sysOffset]) {
       lockedS[sysOffset] = 0;
-      _numSystemLocked++;
+      _numSystemLocked--;
     }
+    // the count was updated above if the arrays are the same
+    if (lockedS == locked) _numSystemLocked = _numLocked;
   }
 
   return 1;
@@ -1908,6 +1910,7 @@ int mechanism::updateMassInverse(void) {
   if (inverseIsCurrent) return 1;
   if (numJoints() == 0 && baseType == FREE_BASE) {
     double minv = 1.0 / getLink(0)->mass;
+    Minv = 0;
     Minv(0, 0) = minv;
     Minv(1, 1) = minv;
     Minv(2, 2) = minv;
@@ -2671,6 +2674,8 @@ int mechanism::setState(const double *state, const double *stateDot) {
 
       root->x(0) = state[0];
       root->x(1) = state[1];
+      root->x(2) = 0;
+      root->Q = quaternion(cos(state[2] / 2), 0, 0, sin(state[2] / 2));
 
       if (stateDot) {
         root->v(0) = stateDot[0];
@@ -2827,12 +2832,16 @@ int mechanism::updateSystemVelFromMech(void) {
   int retval = 1;
   int start = 0;
 
-  if (!systemVel) {
-    if (!allocateMatrices()) {
+  // The vectors are too small if a constraint has just connected mechanisms.
+  if (!systemVel || systemVel->size() < offset + numDOFs) {
+    mechanism *top = this;
+    while (top->parent) top = top->parent;
+    if (!top->allocateMatrices()) {  // also calls this method
       logError("updateSystemVelFromMech");
       logPrintf("  allocateMatrices() failed\n");
       return 0;
     }
+    return 1;
   }
 
   switch (baseType) {
@@ -2900,22 +2909,18 @@ int mechanism::copyStateDot(double *state, double *stateDot,
 
   switch (baseType) {
     case PLANAR_BASE:
-      rootOmegaDot = root->omegaDotS->collapse(*systemAcc);
-      Ldot = root->I * rootOmegaDot + root->omegaIomega;
-
-      L = root->I * root->omega;
       if (appliedImpulse) {
         // need to copy velocity into state
         state[stateSize] = root->v(0);
         state[stateSize + 1] = root->v(1);
-        state[stateSize + 2] = L(2);
+        state[stateSize + 2] = root->omega(2);
       }
       stateDot[0] = root->v(0);
       stateDot[1] = root->v(1);
-      stateDot[2] = L(2);
-      stateDot[0] = (*systemAcc)(offset + 0);
-      stateDot[1] = (*systemAcc)(offset + 1);
-      stateDot[2] = (*systemAcc)(offset + 2);
+      stateDot[2] = root->omega(2);
+      for (i = 0; i < 3; i++) {
+        stateDot[i + stateSize] = (*systemAcc)(offset + i);
+      }
 
       start = 3;
       velStart = 3;
@@ -3552,7 +3557,14 @@ int mechanism::computeIandZ(link *l) {
     // child->sIs = child->sI * jt->s;
     vvMult6(child->sIs, child->sI, jt->s);
 
-    if (jt->inertia(0) > 0) child->sIs += jt->inertia(0);
+    // a joint that can't move has s = 0, so the terms below that are divided
+    // by s'*I*s must vanish
+    const int movable = jt->type != joint::FIXED && !jt->isLocked(0);
+    if (!movable) {
+      child->sIs = 1;
+    } else if (jt->inertia(0) > 0) {
+      child->sIs += jt->inertia(0);
+    }
 
     // child->Ic = child->Isa * child->csa;
     mvMult6(child->Ic, child->Isa, child->csa);
@@ -3599,7 +3611,8 @@ int mechanism::computeIandZ(link *l) {
     vvMult6(dtemp, jt->st, child->ZIc);
 
     // tempV = I*s*(Q - s' * (Z + Ic))
-    vMult6(tempV, Is, T(jt->offset - offset) - jt->friction(0) - dtemp);
+    vMult6(tempV, Is,
+           movable ? T(jt->offset - offset) - jt->friction(0) - dtemp : 0);
 
     // tempV = (I*s*(Q - s' * (Z + Ic))) / (s'*I*s)
     // we could roll division by sIs into vMult6 above, but accuracy would
@@ -3721,9 +3734,10 @@ int mechanism::computeAccelerationsF(link *l) {
     ix = jt->offset - offset;
 
     if (jt->type == joint::FIXED || jt->isLocked(0)) {
-      (*systemAcc)(offset + ix) = 0;
+      if (jt->dim() > 0) (*systemAcc)(offset + ix) = 0;
       makeTransform(child->fromParent, child->x - l->x);
       child->sa = child->fromParent * l->sa;
+      vAccum6(child->sa, child->csa);
     } else {
       makeTransform(child->fromParent, child->x - l->x);
 
@@ -3923,7 +3937,7 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
     // dq = -(s'*I*fromParent*parentDa + s'*F*f)/l->sIs
     dq = -(dq + dtemp) / l->sIs;
 
-    (*systemAcc)(jt->offset) += dq;
+    if (jt->dim() > 0) (*systemAcc)(jt->offset) += dq;
 
     // da = fromParent*parentDa + s*dq
     vMultAccum6(da, jt->s, dq);
@@ -4019,7 +4033,7 @@ int mechanism::applyImpulseF(const vector &imp, link *l,
     // dq = -(s'*I*fromParent*parentDv + s'*F*f) / (s'*I*s)
     dq = -(dq + dtemp) / l->sIs;
 
-    (*systemVel)(jt->offset) += dq;
+    if (jt->dim() > 0) (*systemVel)(jt->offset) += dq;
 
     // dv = fromParent*parentDa + s*dq
     vMultAccum6(dv, jt->s, dq);

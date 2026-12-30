@@ -280,7 +280,7 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
 
       } else if (relT < accEndT) {
         v = relT * acc;
-        p = 0.5 * acc * sq(relT);
+        p = startP + 0.5 * acc * sq(relT);
         if (t > lastTime) errorI += (p - jt->pos(jdim)) * dt;
 
         torque = kat * acc + kvt * v + kv * (v - vfilt) +
@@ -288,7 +288,7 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
 
       } else if (relT < decBeginT) {
         v = accEndT * acc;
-        p = 0.5 * acc * sq(accEndT) + (relT - accEndT) * v;
+        p = startP + 0.5 * acc * sq(accEndT) + (relT - accEndT) * v;
         if (t > lastTime) errorI += (p - jt->pos(jdim)) * dt;
 
         torque =
@@ -435,17 +435,17 @@ int singleJointController::followTrajectory(double goalPosition,
               jt->pos(jdim), acc);
   }
 
-  if (goalP - jt->pos(jdim) > maxVelocity * maxVelocity / acc) {
+  if (fabs(goalP - jt->pos(jdim)) > maxVelocity * maxVelocity / maxAcc) {
     // should hit maximum velocity
     accEndT = maxVelocity / maxAcc;
 
     // compute distance traveled during acceleration phase
-    double accDist = 0.5 * acc * accEndT * accEndT;
+    double accDist = 0.5 * maxAcc * accEndT * accEndT;
 
     // compute distance traveled during constant-velocity
     // phase, and divide by velocity to compute time for
     // constant-velocity phase
-    double ctime = fabs((goalP - jt->pos(jdim)) - 2 * accDist) / maxVelocity;
+    double ctime = (fabs(goalP - jt->pos(jdim)) - 2 * accDist) / maxVelocity;
 
     decBeginT = accEndT + ctime;
     tt = decBeginT + accEndT;
@@ -482,13 +482,14 @@ int singleJointController::followTimedTrajectory(double goalPosition,
     // maxAcc is big enough that we'll have a constant-velocity
     // section in the middle.
 
-    accEndT = (maxAcc * time + sqrt(disc)) / (2 * maxAcc);
+    accEndT = (maxAcc * time - sqrt(disc)) / (2 * maxAcc);
+    acc = maxAcc;
   } else {
     // maxAcc is too small; can't accelerate fast enough, so pick
     // maxAcc that will give constant accel followed by constant decel
 
     accEndT = time / 2;
-    acc = sqrt(fabs(goalP - jt->pos(jdim))) / accEndT;
+    acc = fabs(goalP - jt->pos(jdim)) / sq(accEndT);
   }
   decBeginT = time - accEndT;
   if (goalP < jt->pos(jdim)) acc = -acc;

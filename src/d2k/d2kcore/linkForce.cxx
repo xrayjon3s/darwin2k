@@ -132,30 +132,26 @@ void computeCubicCoefficients(double d1, double d2, double n1, double n2,
 
 double findParabolaMax(double d1, double d2, double f1, double f2, double df1,
                        double df2, double &max) {
-  max = 0;
-  double dmax;
+  max = f1;
+  double dmax = d1;
+  if (fabs(f2) > fabs(max)) {
+    max = f2;
+    dmax = d2;
+  }
 
   if (df1 * df2 < 0 && df1 * f1 > 0) {
     // min/max in interior
 
     double ddf = (df2 - df1) / (d2 - d1);
-    dmax = d1 - df1 / ddf;
-
-    max =
-        f1 + df1 * (dmax - d1) + ddf * (0.5 * (sq(dmax) + sq(d1)) - dmax * d1);
+    const double d = d1 - df1 / ddf;
+    const double f =
+        f1 + df1 * (d - d1) + ddf * (0.5 * (sq(d) + sq(d1)) - d * d1);
+    if (fabs(f) > fabs(max)) {
+      max = f;
+      dmax = d;
+    }
   }
 
-  if (fabs(f1) > max) {
-    max = f1;
-    dmax = d1;
-  }
-
-  if (fabs(f2) > fabs(f1)) {
-    max = f2;
-    dmax = d2;
-  }
-
-  max = f2;
   return dmax;
 }
 
@@ -599,9 +595,9 @@ void linkForceContext::computeDeflection(double d1, double d2, double Iy,
 
   computeCubicCoefficients(d1, d2, n1, n2, dn1, dn2, c, scale, offset);
 
-  // note: the value of dx computed by computeDeflection is not
-  // useful, but the variable dx is used later.
-  ::computeDeflection(scale, c[0], c[1], c[2], c[3], dx, thetax, J * G);
+  // Twisting does not move the end of the link.
+  double unused;
+  ::computeDeflection(scale, c[0], c[1], c[2], c[3], unused, thetax, J * G);
 
   //////////////////////////////////////////////////////////////////////
   // compute deflections due to y bending moment

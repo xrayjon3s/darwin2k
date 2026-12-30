@@ -905,7 +905,7 @@ class jointStictionConstraint : public bconstraint {
     vtol = 1e-3;
     jdim = Jdim;
   }
-  jointStictionConstraint(joint *jt, int fmax, int Jdim = 0);
+  jointStictionConstraint(joint *jt, double fmax, int Jdim = 0);
 
   // inherited methods
   inline int dim(void) const { return 1; }

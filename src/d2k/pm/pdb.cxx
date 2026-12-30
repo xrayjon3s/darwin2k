@@ -416,7 +416,7 @@ cfgRecord *populationDB::chooseBadCfg(void) {
 
       if (!rec->inOptimalSet) {
         for (int j = 0; j < nmetrics; j++) {
-          sum += metricWt[i] / rec->fitness[j].adj;
+          sum += metricWt[j] / rec->fitness[j].adj;
         }
         if (d < sum) return rec;
       }

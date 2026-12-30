@@ -2202,7 +2202,7 @@ class dynamicSystem {
   int setState(const vector &state);
 
   /// returns the current simulation time
-  inline double currentTime(void) { return _currentTime; }
+  inline double currentTime(void) const { return _currentTime; }
 
   /** integrates the motion of all mechanisms for the indicated time period.
    * returns the actual amount of time stepped forward, which is usually
@@ -2390,8 +2390,10 @@ class dynamicSystem {
   virtual int saveConstraintForces(void);
   virtual int checkViolations(void);
 
-  static int setMechParent(mechanism *m, mechanism *newParent,
-                           constraint *ignore);
+  /** sets the parent of all mechanisms that are connected to m by constraints
+   * other than 'ignore', directly or through others, and have no parent yet */
+  static void setSystemParent(mechanism *m, mechanism *parent,
+                              const constraint *ignore);
 
   void printDynamics(int printValue) const;
 };
@@ -2584,6 +2586,7 @@ class dynoTimer : public dynoObject {
     dt = Dt;
     userData = UserData;
     nextTime = 0;
+    alwaysUpdate = 0;
     objType = dynamicSystem::TIMER;
   }
 

@@ -624,8 +624,8 @@ class matrix {
   /// sets the sub-block starting at (r, c) to subM
   void setBlock(const matrix &subM, int r, int c);
 
-  /** copies the block ([mr0..mr1], [mc0..mc1]) into M starting at
-   * (destr, destc).
+  /** copies the block ([mr0..mr1], [mc0..mc1]) of M into this matrix,
+   * starting at (destr, destc).
    */
   void copyBlock(const matrix &M, int destr, int destc, int mr0, int mc0,
                  int mr1, int mc1);
@@ -1488,7 +1488,7 @@ inline vector &vsub(vector &r, const vector &v1, const vector &v2) {
 /// element multiplication
 inline vector &vmult(vector &r, const vector &v1, const vector &v2) {
   for (int i = 0; i < r.n; i++) {
-    r(i) = v1(i) / v2(i);
+    r(i) = v1(i) * v2(i);
   }
 
   return r;
@@ -1829,12 +1829,11 @@ inline void matrix::clearRow(int r) {
 }
 
 inline void matrix::clearColumn(int c) {
-  double *p = ptr + c;
-  for (c = 0; c < nr; c++, p += nc) p[c] = 0;
+  for (int r = 0; r < nr; r++) (*this)(r, c) = 0;
 }
 
 inline void matrix::setSubRow(int r, int c0, int size, const double *d) {
-  bcopy(d, ptr + r * nc + size, size * sizeof(double));
+  bcopy(d, ptr + r * nc + c0, size * sizeof(double));
 }
 
 inline void matrix::setColumn(int c, const double *d) {
@@ -1846,7 +1845,7 @@ inline void matrix::setColumn(int c, const double *d) {
 
 inline void matrix::setSubColumn(int c, int r0, int size, const double *d) {
   double *p = ptr + r0 * nc + c;
-  for (int i = r0; i < size; i++, p += nc, d++) {
+  for (int i = 0; i < size; i++, p += nc, d++) {
     *p = *d;
   }
 }

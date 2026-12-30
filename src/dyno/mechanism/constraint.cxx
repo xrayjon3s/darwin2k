@@ -1781,7 +1781,7 @@ const linkForceRecord *limitConstraint::getForces(void) {
 //   constraint
 //
 //////////////////////////////////////////////////////////////////////
-jointStictionConstraint::jointStictionConstraint(joint *Jt, int Fmax,
+jointStictionConstraint::jointStictionConstraint(joint *Jt, double Fmax,
                                                  int Jdim) {
   jt = Jt;
   mech = jt->mech;

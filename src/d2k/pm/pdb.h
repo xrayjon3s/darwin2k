@@ -146,4 +146,8 @@ class populationDB {
   cfgRecord *removeFromHash(cfgRecord *rec);
 };
 
+/// computes the keys that identify equal configurations in cfgHash
+void computeKeys(configuration *cfg, unsigned long &moduleHash,
+                 unsigned long &paramHash);
+
 #endif /* INCpdb_h */

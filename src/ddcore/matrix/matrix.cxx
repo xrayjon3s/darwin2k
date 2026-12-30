@@ -322,13 +322,13 @@ void matrix::setBlock(const matrix &subM, int r, int c) {
 
 void matrix::copyBlock(const matrix &M, int destr, int destc, int mr0, int mc0,
                        int mr1, int mc1) {
-  const double *d1 = M.addr(destr, destc);
-  double *d2 = addr(mr0, mc0);
+  const double *d1 = M.addr(mr0, mc0);
+  double *d2 = addr(destr, destc);
   int nrs = mr1 - mr0 + 1;
   int ncs = mc1 - mc0 + 1;
 
   for (int i = 0; i < nrs; i++) {
-    memcpy((void *)d1, (void *)d2, ncs * sizeof(double));
+    memcpy(d2, d1, ncs * sizeof(double));
     d1 += M.nc;
     d2 += nc;
   }
@@ -534,7 +534,7 @@ void matrix::print(FILE *fp) const {
     for (col = 0; col < nc; col++, p++) {
       fprintf(fp, "%7.3f ", *p);
     }
-    printf("\n");
+    fprintf(fp, "\n");
   }
 }
 
@@ -922,25 +922,18 @@ int outerProduct(matrix &result, const triple &v1, const triple &v2) {
 }
 
 int outerProduct(matrix &result, const vector &v1, const vector &v2) {
-  int i, j;
-
+  if (result.nr == 0) result.resize(v1.n, v2.n);
 #if USE_MATRIX_CHECKS
-  if (v1.n != v2.n) {
+  if (result.nr != v1.n || result.nc != v2.n) {
     logError("outerProduct");
-    logPrintf("mismatched vectors %d vs %d\n", v1.n, v2.n);
-    return 0;
-  }
-  if (result.nr != 0 && (result.nr != v1.n || !result.isSquare())) {
-    logError("outerProduct");
-    logPrintf("bad matrix size %d (should be 0 or %d x %d)\n", result.nr,
-              result.nc, v1.n);
+    logPrintf("bad matrix size %dx%d (should be %dx%d)\n", result.nr, result.nc,
+              v1.n, v2.n);
     return 0;
   }
 #endif
-  if (result.nr == 0) result.resize(v1.n, v1.n);
 
-  for (i = 0; i < v1.n; i++) {
-    for (j = 0; j < v1.n; j++) {
+  for (int i = 0; i < v1.n; i++) {
+    for (int j = 0; j < v2.n; j++) {
       result(i, j) = v1(i) * v2(j);
     }
   }

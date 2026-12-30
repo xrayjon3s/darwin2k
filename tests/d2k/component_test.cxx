@@ -1,0 +1,81 @@
+#include "d2k_fixture.h"
+
+#include <components.h>
+
+componentDB *D2kTest::components = NULL;
+
+namespace {
+
+using ComponentTest = D2kTest;
+
+TEST_F(ComponentTest, ParsesFile) {
+  ASSERT_GT(components->numComponents(), 2);
+  const component *first = components->getComponent(0);
+  EXPECT_STREQ(first->className(), "rotaryActuator");
+  EXPECT_STREQ(first->name, "servoMotor");
+  const rotaryActuator *motor = (const rotaryActuator *)first;
+  EXPECT_EQ(motor->length, 0.02);
+  EXPECT_EQ(motor->R, 31.9);
+
+  const gearBox *gears = (const gearBox *)components->getComponent(1);
+  ASSERT_STREQ(gears->className(), "gearBox");
+  EXPECT_EQ(gears->ratio, 5.4);
+  ASSERT_TRUE(gears->hasDependencies());
+  EXPECT_EQ((*gears->dependencies)(0), first);
+}
+
+TEST_F(ComponentTest, FindsContexts) {
+  ASSERT_GT(components->numContexts(), 0);
+  for (int i = 0; i < components->numContexts(); i++) {
+    const componentContext *context = components->getContext(i);
+    EXPECT_EQ(components->getContextByName(context->ctxName), context);
+    for (int j = 0; j < context->numLists(); j++) {
+      ptrList list;
+      EXPECT_GT(context->copyComponentList(j, &list), 0);
+    }
+  }
+}
+
+TEST_F(ComponentTest, GearsTradeSpeedForTorque) {
+  rotaryActuator motor;
+  gearBox gears;
+  motor.stallTorque = 1;
+  motor.contTorque = 0.5;
+  motor.maxVel = 100;
+  motor.ks = 100;
+  motor.kt = 0.1;
+  motor.i0 = 0;
+  motor.R = 1;
+  motor.I = 1e-3;
+  motor.g = 1000;
+  gears.ratio = 10;
+  gears.efficiency = 1;
+  gears.maxTorque = gears.contTorque = gears.momTorque = 1000;
+  gears.maxVel = 1e6;
+  gears.stiction = gears.dryFriction = gears.viscousFriction = 0;
+  gears.inertia = 0;
+  componentLimits limits;
+  limits.computeLimits(&motor, &gears);
+  EXPECT_GE(limits.maxTorque(0, 0), limits.maxTorque(1, 0));
+  EXPECT_GE(limits.maxTorque(1, 1), limits.maxTorque(1, 0));
+  EXPECT_LE(limits.contTorque, 5 + 1e-9);
+  EXPECT_GT(limits.power(1, 2), 0);
+}
+
+TEST_F(ComponentTest, DatabaseCreatesEveryClass) {
+  for (int i = 0; i < theSynDB.numDBClasses(); i++) {
+    dbClassList *list = theSynDB.getClassDB(i);
+    for (int j = 0; j < list->numEntries(); j++) {
+      const char *name = list->getEntry(j)->nameFunc();
+      SCOPED_TRACE(name);
+      synObject *object = list->createByName(name);
+      ASSERT_NE(object, nullptr);
+      EXPECT_STREQ(object->className(), name);
+      EXPECT_EQ(object->classID(), list->objClassID(name));
+      delete object;
+    }
+  }
+  EXPECT_EQ(theSynDB.getClassDB("unknown"), nullptr);
+}
+
+}  // namespace

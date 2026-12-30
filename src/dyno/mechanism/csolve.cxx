@@ -113,7 +113,7 @@ int constraintSolver::solveSystem(const matrix &A, vector &x, const vector &b,
                                   const int *ignored) {
   if (!useLUD || !doLUD(A, x, b, ignored, 0)) {
     useLUD = 0;
-    if (!doSVD(A, x, b, NULL, NULL, NULL, ignored, ignored)) {
+    if (doSVD(A, x, b, NULL, NULL, NULL, ignored, ignored) == -1) {
       logError("solveSystem");
       logPrintf("  Singular matrix\n");
       return 0;

@@ -144,6 +144,7 @@ cdRecord *dynoContactor::addLink(link *l, contactType type, double muS,
   if (!cd->addLinkModel(l, flags, whichParts, rec)) {
     logError("dynoContactor::addLink");
     logPrintf("  dynoCollisionDetector::addLinkModel failed\n");
+    recs.removePtr(rec);
     delete rec;
     return NULL;
   }
@@ -167,6 +168,7 @@ cdRecord *dynoContactor::addRollingLink(link *l, contactType type, double muS,
   if (!cd->addLinkModel(l, flags, whichParts, rec)) {
     logError("dynoContactor::addLink");
     logPrintf("  dynoCollisionDetector::addLinkModel failed\n");
+    recs.removePtr(rec);
     delete rec;
     return NULL;
   }
@@ -385,7 +387,7 @@ int dynoContactor::computeContacts(int shortCircuit) {
         if (cdr2->contactCB) {
           retval &= (*cdr2->contactCB)(cdr2->contactCBdata, cdoi);
         }
-        break;
+        continue;
       } else if (cdr->type == USER || cdr2->type == USER) {
         if (cdr->contactCB) {
           retval &= (*cdr->contactCB)(cdr->contactCBdata, cdoi);
@@ -398,7 +400,7 @@ int dynoContactor::computeContacts(int shortCircuit) {
           logPrintf("  no callback function specified for USER contact\n");
           retval = 0;
         }
-        break;
+        continue;
       } else {
         if (cdr->type & CYLINDER) {
           dynoWheelInfo *winfo = (dynoWheelInfo *)(cdr->contactCBdata);
@@ -424,6 +426,11 @@ int dynoContactor::computeContacts(int shortCircuit) {
               delete patch;
             }
             delete patches;
+            for (k = 0; k < newContacts.n; k++) {
+              delete (dynoContact *)newContacts(k);
+            }
+            newContacts.clear();
+            cd->freeIntersectionList(oiList);
             return -1;
           }
         }
@@ -684,16 +691,11 @@ int dynoContactor::findExistingContact(dynoContact *dc) {
 
   matches.clear();
 
-  for (i = 0; i < contacts.n; i++) {
-    objHashRec *rec = linkToContact->getRec(dc->l);
-    if (!rec) return 2;
-    oldc = (dynoContact *)(rec->data);
-    while (oldc) {
-      if (oldc->active == 0 && oldc->cdr1 == dc->cdr1 &&
-          oldc->cdr2 == dc->cdr2) {
-        matches.addPtr(oldc);
-      }
-      oldc = oldc->next;
+  objHashRec *rec = linkToContact->getRec(dc->l);
+  if (!rec) return 2;
+  for (oldc = (dynoContact *)(rec->data); oldc; oldc = oldc->next) {
+    if (oldc->active == 0 && oldc->cdr1 == dc->cdr1 && oldc->cdr2 == dc->cdr2) {
+      matches.addPtr(oldc);
     }
   }
 
@@ -717,7 +719,7 @@ int dynoContactor::findExistingContact(dynoContact *dc) {
       oldc = (dynoContact *)(matches(i));
       double dist = sqr(oldc->xlink - dc->xlink);
       if (dist < closestDist) {
-        dist = closestDist;
+        closestDist = dist;
         closestIdx = i;
       }
     }
