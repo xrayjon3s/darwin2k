@@ -58,6 +58,7 @@ sriController::sriController(void) {
 
   lastOmega = -1;
   mu = 0.1;
+  minSingularValue = 0.05;
   minRate = 0.0001;
   lambda0 = 0.0003;
   singularCount = 0;
@@ -134,6 +135,7 @@ int sriController::init(std::vector<configuration *> *Cfgs) {
 
 int sriController::readParams(paramParser *parser) {
   parser->QGET_DOUBLE(mu);
+  parser->QGET_DOUBLE(minSingularValue);
   parser->QGET_DOUBLE(lambda0);
   parser->QGET_DOUBLE(ignoreLimitThresh);
   parser->QGET_DOUBLE(gradientStepSize);
@@ -257,6 +259,8 @@ int sriController::setVariables(
 
     if (!strcmp(varname, "mu")) {
       mu = p->val;
+    } else if (!strcmp(varname, "minSingularValue")) {
+      minSingularValue = p->val;
     } else if (!strcmp(varname, "lambda0")) {
       lambda0 = p->val;
     } else if (!strcmp(varname, "ignoreLimitThresh")) {
@@ -387,7 +391,8 @@ int sriController::computeAccelerationCommand(double currentTime) {
   }
 
   velCmd = computeSRIJointDiffs(cfg->J, dx, lastOmega, mu, lambda0, singular,
-                                hasNullspace, &nullSpace);
+                                hasNullspace, &nullSpace, NULL, NULL,
+                                minSingularValue);
   if (verboseLevel >= SO_DEBUG) {
     PRINT_VECTOR(cfg->vel);
     PRINT_VECTOR(velCmd);

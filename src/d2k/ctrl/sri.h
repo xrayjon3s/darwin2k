@@ -41,9 +41,28 @@
 #include <darwin2k/matrix.h>
 #endif
 
+/** Computes the joint velocities for the velocity dx of the end points, with
+ * the singularity robust inverse of J: (J'(J J' + lambda I)^-1) dx.
+ *
+ * lambda is zero unless the robot is close to a singularity.  That is so if
+ * the manipulability omega drops below mu * lastOmega, or if
+ * smallestSingularValue() is less than minSingularValue.  In both cases,
+ * lambda grows to lambda0 as these go to zero.
+ *
+ * If nullSpace is not NULL and J has a null space, stores an orthonormal
+ * basis for it there and sets hasNullspace to 1.  Otherwise, or if there is
+ * none, hasNullspace is 0. */
 vector computeSRIJointDiffs(matrix *J, vector &dx, double &lastOmega, double mu,
                             double lambda0, int &singular, int &hasNullspace,
                             matrix *nullSpace, const int *locked = 0,
-                            const int *unusedOutput = 0);
+                            const int *unusedOutput = 0,
+                            double minSingularValue = 0);
+
+/** Returns the smallest singular value of J, without its unused outputs and
+ * locked joints.  Its inverse is the largest joint speed needed for an end
+ * point speed of 1, over all directions.  Zero if there are fewer joints than
+ * outputs. */
+double smallestSingularValue(const matrix &J, const int *unusedOutput = 0,
+                             const int *locked = 0);
 
 #endif /* INCsri_h */

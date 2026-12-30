@@ -165,6 +165,16 @@ TEST_F(PidTest, IntegralDependsOnTimeOnly) {
   }
 }
 
+TEST(SmallestSingularValue, SkipsUnusedOutputsAndLockedJoints) {
+  const matrix j = MakeMatrix(2, 3, {3, 0, 0, 0, 0.5, 0});
+  EXPECT_NEAR(smallestSingularValue(j), 0.5, 1e-9);
+  const int unused[] = {0, 1};
+  EXPECT_NEAR(smallestSingularValue(j, unused), 3, 1e-9);
+  const int locked[] = {0, 1, 0};
+  EXPECT_NEAR(smallestSingularValue(j, NULL, locked), 0, 1e-9);
+  EXPECT_EQ(smallestSingularValue(transpose(j)), 0);
+}
+
 // Tests both ways to compute the singularity robust inverse: with doSVD(), if
 // the parameter is 1, or with the inverse of J*J'.
 class SriTest : public ::testing::TestWithParam<int> {
@@ -175,8 +185,10 @@ class SriTest : public ::testing::TestWithParam<int> {
   vector Solve(matrix j, vector dx) {
     nullspace.resize(j.ncols(), j.ncols());
     return computeSRIJointDiffs(&j, dx, omega, 0.1, 0.0003, singular,
-                                has_nullspace, &nullspace);
+                                has_nullspace, &nullspace, NULL, NULL,
+                                min_singular_value);
   }
+  double min_singular_value = 0;
   double omega = -1;
   int singular = -1, has_nullspace = -1;
   matrix nullspace;
@@ -231,11 +243,13 @@ TEST_P(SriTest, SolutionIsBoundedAtSingularity) {
 
 // The end point approaches the limit of the workspace of an arm with two links
 // of length 1, while it should move outward.
+matrix TwoLinkJacobian(double elbow) {
+  return MakeMatrix(2, 2,
+                    {-sin(elbow), -sin(elbow), 1 + cos(elbow), cos(elbow)});
+}
+
 TEST_P(SriTest, DampsWhenManipulabilityDropsSuddenly) {
-  auto jacobian = [](double elbow) {
-    return MakeMatrix(2, 2,
-                      {-sin(elbow), -sin(elbow), 1 + cos(elbow), cos(elbow)});
-  };
+  auto jacobian = TwoLinkJacobian;
   const vector dx = MakeVector({1, 0});
   Solve(jacobian(1), dx);
   EXPECT_EQ(singular, 0);
@@ -244,6 +258,31 @@ TEST_P(SriTest, DampsWhenManipulabilityDropsSuddenly) {
   EXPECT_EQ(singular, 1);
   // Without damping, it would be more than 1 / elbow.
   EXPECT_LT(abs(dq), 0.1 / elbow);
+}
+
+// The same, but the elbow straightens slowly.
+TEST_P(SriTest, DampsWhenApproachingSingularitySlowly) {
+  const vector dx = MakeVector({1, 0});
+  min_singular_value = 0.05;
+  double last_speed = 0;
+  for (double elbow = 1; elbow > 1e-5; elbow *= 0.95) {
+    const matrix j = TwoLinkJacobian(elbow);
+    const double speed = abs(Solve(j, dx));
+    EXPECT_EQ(singular, smallestSingularValue(j) < 0.05);
+    // The largest value of s / (s^2 + lambda), for a constant lambda, is 29.
+    EXPECT_LT(speed, 40) << "elbow angle " << elbow;
+    // The damping sets in without a jump.
+    if (last_speed > 0) {
+      EXPECT_NEAR(speed, last_speed, 0.15 * last_speed);
+    }
+    last_speed = speed;
+  }
+}
+
+TEST_P(SriTest, DampsWhenStartingCloseToSingularity) {
+  min_singular_value = 0.05;
+  EXPECT_LT(abs(Solve(TwoLinkJacobian(1e-2), MakeVector({1, 0}))), 40);
+  EXPECT_EQ(singular, 1);
 }
 
 // A path with a constant velocity.
