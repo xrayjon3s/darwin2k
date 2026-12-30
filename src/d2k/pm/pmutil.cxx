@@ -58,45 +58,21 @@ pmObject::pmObject(void) {
   currentIndividual = 0;
   lastImprovement = 0;
   pdb = NULL;
-  filters = new std::vector<pmComponent *>;
-  embryos = new std::vector<configuration *>;
-  mutOps = new std::vector<geneticOp *>;
+  filters = std::make_unique<std::vector<std::unique_ptr<pmComponent>>>();
+  mutOps = std::make_unique<std::vector<std::unique_ptr<geneticOp>>>();
   xover = NULL;
   paramXover = NULL;
   cpXover = NULL;
-  compDB = NULL;
-  initialPopulation = NULL;
   outputDir[0] = 0;
 }
 
 pmObject::~pmObject(void) {
-  int i;
-
   freeQueues();
   if (pdb) delete pdb;
-
-  if (filters) {
-    for (i = 0; i < isize(*filters); i++) {
-      delete (cfgFilter *)((*filters)[i]);
-    }
-  }
-
-  if (mutOps) {
-    for (i = 0; i < isize(*mutOps); i++) {
-      delete (*mutOps)[i];
-    }
-    delete mutOps;
-  }
 
   if (xover) delete xover;
   if (paramXover) delete paramXover;
   if (cpXover) delete cpXover;
-  if (initialPopulation) delete initialPopulation;
-
-  for (i = 0; i < isize(*embryos); i++) {
-    delete (*embryos)[i];
-  }
-  delete embryos;
 }
 
 int pmObject::composeFilename(char fullName[], const char *relativeName,
@@ -196,7 +172,7 @@ void pmObject::updateOperatorProbabilities(void) {
   cpXover->prob = params.cpXoverRate;
 
   for (int i = 0; i < isize(*mutOps); i++) {
-    geneticOp *op = (*mutOps)[i];
+    geneticOp *op = (*mutOps)[i].get();
 
     if (IS_OF_TYPE(op, deletionOp, 0)) {
       op->prob = op->baseProb = params.deletionRate;
@@ -223,7 +199,7 @@ void pmObject::updateMutationWeights(void) {
   double scale = computeAlpha(desiredP);
 
   for (int i = 0; i < isize(*mutOps); i++) {
-    geneticOp *op = (*mutOps)[i];
+    geneticOp *op = (*mutOps)[i].get();
     op->prob = op->baseProb * scale;
   }
 }
@@ -355,7 +331,7 @@ void pmObject::generateOffspring(void) {
       parentID1 = parent1->cfg->id;
       parentID2 = -1;
 
-      cfg2 = applyMutations(cfg1, mutOps, 1);
+      cfg2 = applyMutations(cfg1, mutOps.get(), 1);
       if (cfg2) {
         offspring.push_back(cfg2);
       }
@@ -365,14 +341,14 @@ void pmObject::generateOffspring(void) {
     // apply mutation to offspring
     for (j = 0; j < isize(offspring); j++) {
       cfg1 = offspring[j];
-      cfg2 = applyMutations(cfg1, mutOps);
+      cfg2 = applyMutations(cfg1, mutOps.get());
 
       // if mutations were successful, delete old cfg; otherwise, use it
       if (cfg2) {
         delete cfg1;
       } else
         cfg2 = cfg1;
-      if (!applyFilters(cfg2, filters)) {
+      if (!applyFilters(cfg2, filters.get())) {
         delete cfg2;
         continue;
       }
@@ -408,9 +384,9 @@ void pmObject::generateOffspring(void) {
 
         if (pdb->preventDuplicates) {
           for (cnt = 0; cnt < 10 && pdb->inHash(rec); cnt++) {
-            cfg2 = applyMutations(rec->cfg, mutOps, 1);
+            cfg2 = applyMutations(rec->cfg, mutOps.get(), 1);
             if (cfg2) {
-              if (applyFilters(cfg2, filters)) {
+              if (applyFilters(cfg2, filters.get())) {
                 // cfg2 passed filters; delete rec->cfg and use cfg2 instead
                 delete rec->cfg;
                 rec->cfg = cfg2;
@@ -446,17 +422,17 @@ void pmObject::generateOffspring(void) {
 void pmObject::addToPopulation(cfgRecord *rec) {
   int i;
 
-  if (pdb->size() == isize(*pdb->cfgs) &&
-      isize(*pdb->optimalCfgs) > pdb->size() * 0.9) {
+  if (pdb->size() == isize(pdb->cfgs) &&
+      isize(pdb->optimalCfgs) > pdb->size() * 0.9) {
     // optimal set size is as big as the population, so go ahead and
     // make more room.
     logPrintf("optimal set approaching size of population: %d vs %d\n",
-              isize(*pdb->optimalCfgs), pdb->size());
-    pdb->increaseSize((int)(isize(*pdb->cfgs) * 1.1 + 0.5));
+              isize(pdb->optimalCfgs), pdb->size());
+    pdb->increaseSize((int)(isize(pdb->cfgs) * 1.1 + 0.5));
   }
 
   // first, make new room in the population if it's full
-  for (i = 0; i < isize(*pdb->cfgs) && isize(*pdb->cfgs) >= pdb->size(); i++) {
+  for (i = 0; i < isize(pdb->cfgs) && isize(pdb->cfgs) >= pdb->size(); i++) {
     cfgRecord *bad = pdb->chooseBadCfg();
     if (bad->inOptimalSet) {
       // logPrintf("chooseBadCfg() returned cfg in optimal set.\n");
@@ -466,11 +442,10 @@ void pmObject::addToPopulation(cfgRecord *rec) {
     delete bad;
   }
 
-  if (i == isize(*pdb->cfgs) && isize(*pdb->cfgs) >= pdb->size()) {
+  if (i == isize(pdb->cfgs) && isize(pdb->cfgs) >= pdb->size()) {
     // couldn't find a bad cfg that wasn't in the optimal set, so
     // step through population until a non-optimal cfg is found
-    for (i = 0; i < isize(*pdb->cfgs) && isize(*pdb->cfgs) >= pdb->size();
-         i++) {
+    for (i = 0; i < isize(pdb->cfgs) && isize(pdb->cfgs) >= pdb->size(); i++) {
       cfgRecord *bad = pdb->getCfgRec(i);
       if (bad->inOptimalSet) continue;
       pdb->removeCfg(bad);
@@ -554,7 +529,8 @@ void pmObject::checkQueues(void) {
 //   operators to cfg
 //
 //////////////////////////////////////////////////////////////////////
-configuration *applyMutations(configuration *cfg, std::vector<geneticOp *> *ops,
+configuration *applyMutations(configuration *cfg,
+                              std::vector<std::unique_ptr<geneticOp>> *ops,
                               int uniformProb) {
   configuration *cfg2;
   std::vector<configuration *> parents;
@@ -566,7 +542,7 @@ configuration *applyMutations(configuration *cfg, std::vector<geneticOp *> *ops,
     for (i = 0; i < isize(*ops); i++) {
       parents.push_back(cfg);
       j = lrand48() % isize(*ops);
-      op = (*ops)[j];
+      op = (*ops)[j].get();
       op->apply(&parents, &offspring);
       if (isize(offspring) > 0) {
         cfg2 = offspring[0];
@@ -583,7 +559,7 @@ configuration *applyMutations(configuration *cfg, std::vector<geneticOp *> *ops,
 
   for (i = 0; i < isize(*ops); i++) {
     // apply op
-    op = (*ops)[i];
+    op = (*ops)[i].get();
     if (drand48() <= op->prob) op->apply(&parents, &offspring);
 
     if (isize(offspring) > 0) {
@@ -603,11 +579,12 @@ configuration *applyMutations(configuration *cfg, std::vector<geneticOp *> *ops,
   return cfg2;
 }
 
-void randomizeParameters(std::vector<param *> *params, int uniform = 0) {
+void randomizeParameters(std::vector<std::unique_ptr<param>> *params,
+                         int uniform = 0) {
   int i;
 
   for (i = 0; i < isize(*params); i++) {
-    param *p = (*params)[i];
+    param *p = (*params)[i].get();
 
     if (p->constFlag == VAR) {
       if (uniform) {
@@ -633,14 +610,15 @@ void randomizeParameters(std::vector<param *> *params, int uniform = 0) {
 
 //////////////////////////////////////////////////////////////////////
 //
-//  int generatePopulation(std::vector<configuration *> *embryos, int size,
-//  std::vector<configuration *> *newCfgs,
-//			   std::vector<pmComponent *> *filters)
+//  int generatePopulation(std::vector<std::unique_ptr<configuration>> *embryos,
+//  int size, std::vector<configuration *> *newCfgs,
+//			   std::vector<std::unique_ptr<pmComponent>> *filters)
 //
 //////////////////////////////////////////////////////////////////////
-int generatePopulation(std::vector<configuration *> *embryos, int size,
-                       std::vector<configuration *> *newCfgs,
-                       std::vector<pmComponent *> *filters, int timeout) {
+int generatePopulation(std::vector<std::unique_ptr<configuration>> *embryos,
+                       int size, std::vector<configuration *> *newCfgs,
+                       std::vector<std::unique_ptr<pmComponent>> *filters,
+                       int timeout) {
   int numPasses;
   int cnt = 0, num;
   int i, j, whichPass, idx = 0;
@@ -651,15 +629,15 @@ int generatePopulation(std::vector<configuration *> *embryos, int size,
   std::vector<configuration *> *cfgs = &initialCfgs;
 
   crossoverOp xover(0.5);
-  std::vector<geneticOp *> ops;
-  ops.push_back(new paramMutationOp(0.5));
-  ops.push_back(new attachmentMutationOp(0.5));
-  ops.push_back(new permutationOp(0.5));
+  std::vector<std::unique_ptr<geneticOp>> ops;
+  ops.emplace_back(new paramMutationOp(0.5));
+  ops.emplace_back(new attachmentMutationOp(0.5));
+  ops.emplace_back(new permutationOp(0.5));
 
   if (theModuleDB.numLinks() > 0 || theModuleDB.numJoints() > 0 ||
       theModuleDB.numTools() > 0 || theModuleDB.numBases() > 0) {
-    ops.push_back(new insertionOp(0.5));
-    ops.push_back(new moduleReplacementOp(0.5));
+    ops.emplace_back(new insertionOp(0.5));
+    ops.emplace_back(new moduleReplacementOp(0.5));
   }
 
   if (filters)
@@ -733,11 +711,11 @@ int generatePopulation(std::vector<configuration *> *embryos, int size,
           cfg2 = cfg1;
 
         for (j = 0; j < cfg2->numPrototypes(); j++) {
-          randomizeParameters(cfg2->getPrototype(j)->params, 1);
+          randomizeParameters(&cfg2->getPrototype(j)->params, 1);
         }
 
         if (cfg2->taskParams) {
-          randomizeParameters(cfg2->taskParams, 1);
+          randomizeParameters(cfg2->taskParams.get(), 1);
         }
 
         if (whichPass == 1) {
@@ -816,25 +794,25 @@ void pmObject::fillFromCurrentPopulation(void) {
   int parentID2;
   std::vector<configuration *> parents;
   std::vector<configuration *> offspring;
-  std::vector<geneticOp *> ops;
+  std::vector<std::unique_ptr<geneticOp>> ops;
   int i;
 
-  ops.push_back(new paramMutationOp(0.5));
-  ops.push_back(new attachmentMutationOp(0.5));
-  ops.push_back(new insertionOp(0.5));
-  ops.push_back(new moduleReplacementOp(0.5));
-  ops.push_back(new deletionOp(0.5));
-  ops.push_back(new permutationOp(0.5));
+  ops.emplace_back(new paramMutationOp(0.5));
+  ops.emplace_back(new attachmentMutationOp(0.5));
+  ops.emplace_back(new insertionOp(0.5));
+  ops.emplace_back(new moduleReplacementOp(0.5));
+  ops.emplace_back(new deletionOp(0.5));
+  ops.emplace_back(new permutationOp(0.5));
 
   if (pdb->size() > params.popSize &&
-      isize(*pdb->optimalCfgs) < params.popSize) {
+      isize(pdb->optimalCfgs) < params.popSize) {
     // population was enlarged; we can shrink it back to the desired
     // size.
 
     pdb->decimate(params.popSize);
   }
 
-  for (i = 0; i < isize(*pdb->cfgs); i++) {
+  for (i = 0; i < isize(pdb->cfgs); i++) {
     resetAttachmentFlags(pdb->getCfg(i), SUBP);
   }
 
@@ -842,7 +820,7 @@ void pmObject::fillFromCurrentPopulation(void) {
   // there are new metrics that weren't measured before.  infeasible cfgs
   // will get deleted from the population by
   // populationDB::nextRequirementGroup
-  for (i = 0; i < isize(*pdb->cfgs); i++) {
+  for (i = 0; i < isize(pdb->cfgs); i++) {
     cfgRecord *rec = pdb->getCfgRec(i);
     if (rec->feasible == 0) continue;
     cfg1 = rec->cfg;
@@ -857,7 +835,7 @@ void pmObject::fillFromCurrentPopulation(void) {
     if (cfg1->taskParams) {
       // make another copy, with varied task params
       cfg2 = new configuration(*cfg1);
-      randomizeParameters(cfg2->taskParams);
+      randomizeParameters(cfg2->taskParams.get());
       cfg2->id = getNextCfgId();
       cfgRecord *rec = new cfgRecord(cfg2, params.numMetrics);
       rec->feasible = 0;
@@ -877,8 +855,8 @@ void pmObject::fillFromCurrentPopulation(void) {
       parentID1 = cfg1->id;
 
       if (params.reuseEmbryos && (lrand48() & 1 == 1)) {
-        int whichEmbryo = lrand48() % isize(*embryos);
-        cfg2 = (*embryos)[whichEmbryo];
+        int whichEmbryo = lrand48() % isize(embryos);
+        cfg2 = embryos[whichEmbryo].get();
       } else {
         parent2 = pdb->chooseRandomCfg();
         cfg2 = parent2->cfg;
@@ -904,14 +882,14 @@ void pmObject::fillFromCurrentPopulation(void) {
           cfg2 = cfg1;
 
         for (int k = 0; k < cfg2->numPrototypes(); k++) {
-          randomizeParameters(cfg2->getPrototype(j)->params);
+          randomizeParameters(&cfg2->getPrototype(j)->params);
         }
 
         if (cfg2->taskParams) {
-          randomizeParameters(cfg2->taskParams);
+          randomizeParameters(cfg2->taskParams.get());
         }
 
-        if (applyFilters(cfg2, filters)) {
+        if (applyFilters(cfg2, filters.get())) {
           // create a record for cfg2
           cfgRecord *rec = new cfgRecord(cfg2, params.numMetrics);
           rec->parentID1 = parentID1;
@@ -936,7 +914,7 @@ void pmObject::fillFromCurrentPopulation(void) {
             for (cnt = 0; cnt < 10 && pdb->inHash(rec); cnt++) {
               cfg2 = applyMutations(rec->cfg, &ops, 1);
               if (cfg2) {
-                if (applyFilters(cfg2, filters)) {
+                if (applyFilters(cfg2, filters.get())) {
                   // cfg2 passed filters; delete rec->cfg and use cfg2 instead
                   delete rec->cfg;
                   rec->cfg = cfg2;
@@ -954,10 +932,6 @@ void pmObject::fillFromCurrentPopulation(void) {
         } else
           delete cfg2;  // didn't pass filters
       }
-    }
-
-    for (i = 0; i < 6; i++) {
-      delete ops[i];
     }
   }
 }

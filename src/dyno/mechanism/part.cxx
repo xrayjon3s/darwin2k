@@ -57,11 +57,7 @@ part::part(void) {
   com = 0;
   mass = 0;
 
-  bpolyList = NULL;
-  dpolyList = NULL;
-  mpolyList = new std::vector<mpoly *>;
-  children = new std::vector<part *>;
-  connectors = new std::vector<connector *>;
+  mpolyList = std::make_unique<std::vector<std::unique_ptr<mpoly>>>();
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -74,45 +70,19 @@ part::~part(void) {
   int i;
   connector *c;
 
-  for (i = 0; i < isize(*connectors); i++) {
+  for (i = 0; i < isize(connectors); i++) {
     c = getConnector(i);
     delete c;
     i--;  // connector destructor removes the connector from the list
   }
 
-  for (i = 0; i < isize(*children); i++) {
+  for (i = 0; i < isize(children); i++) {
     getChild(i)->parent = NULL;
   }
 
-  if (mpolyList) {
-    for (i = 0; i < isize(*mpolyList); i++) {
-      delete getMPoly(i);
-    }
-  }
-
-  if (bpolyList) {
-    for (i = 0; i < isize(*bpolyList); i++) {
-      delete getBPoly(i);
-    }
-
-    delete bpolyList;
-  }
-
-  if (dpolyList) {
-    for (i = 0; i < isize(*dpolyList); i++) {
-      delete getDPoly(i);
-    }
-
-    delete dpolyList;
-  }
-
-  if (parent) removeValue(*parent->children, this);
-  if (as) removeValue(*as->parts, this);
-  if (l) removeValue(*l->parts, this);
-
-  if (mpolyList) delete mpolyList;
-  delete children;
-  delete connectors;
+  if (parent) removeValue(parent->children, this);
+  if (as) removeValue(as->parts, this);
+  if (l) removeValue(l->parts, this);
 }
 
 quaternion part::convertToLinkCoords(quaternion &partQ) {

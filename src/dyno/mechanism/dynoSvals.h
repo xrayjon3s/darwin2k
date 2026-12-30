@@ -551,15 +551,13 @@ class svTripleResult : public svTripleOp {
   ~svTripleResult(void);
 
  public:
-  std::vector<svAtom *> *p;  // svTriples to be summed
-  std::vector<int> *signs;   // for p
-  int sign;                  // for s; 1 = +, 0 = -
+  std::unique_ptr<std::vector<svAtom *>> p;  // svTriples to be summed
+  std::unique_ptr<std::vector<int>> signs;   // for p
+  int sign;                                  // for s; 1 = +, 0 = -
 
   inline svTripleResult(int N = 0) : svTripleOp(0) {
     s = NULL;
-    p = NULL;
     max = n = N;
-    signs = NULL;
     myMem = 0;
   }
 

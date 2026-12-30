@@ -76,7 +76,7 @@ void setPause(int state) {
 
 int main(int argc, char *argv[]) {
   paramParser parser;
-  componentDB *compDB = NULL;
+  std::unique_ptr<componentDB> compDB;
   configuration *cfg;
   int i, j;
   serialChain *c;
@@ -115,7 +115,7 @@ int main(int argc, char *argv[]) {
     printf("Error: error(s) reading componentDB file %s\n", argv[2]);
   }
 
-  cfg = readConfigurationFile(fopen(argv[1], "r"), compDB);
+  cfg = readConfigurationFile(fopen(argv[1], "r"), compDB.get()).release();
   if (!cfg) {
     printf("error parsing configuration file %s\n", argv[1]);
     exit(-1);
@@ -189,7 +189,6 @@ int main(int argc, char *argv[]) {
 
   printf("elapsed: %g\n", (end - start) / (double)CLOCKS_PER_SEC);
   delete cfg;
-  delete compDB;
 
   return 1;
 }

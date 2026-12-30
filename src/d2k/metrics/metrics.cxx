@@ -112,22 +112,22 @@ void pathCompletionMetric::evaluate(evaluator *ev) {
       // see if p is in list of paths;
 
       found = 0;
-      for (j = 0; j < isize(*paths); j++) {
-        if ((*paths)[j] == p) {
+      for (j = 0; j < isize(paths); j++) {
+        if (paths[j] == p) {
           found = 1;
           break;
         }
       }
-      if (!found) paths->push_back(p);
+      if (!found) paths.push_back(p);
     }
   }
 
-  if (isize(*paths) > 0) {
-    for (i = 0; i < isize(*paths); i++) {
-      genericPath *p = (*paths)[i];
+  if (isize(paths) > 0) {
+    for (i = 0; i < isize(paths); i++) {
+      genericPath *p = paths[i];
       completion += p->completion();
     }
-    completion /= isize(*paths);
+    completion /= isize(paths);
   }
 }
 
@@ -298,13 +298,13 @@ void rotationErrorMetric::evaluate(evaluator *ev) {
       // see if p is in list of paths;
 
       found = 0;
-      for (j = 0; j < isize(*paths); j++) {
-        if ((*paths)[j] == p) {
+      for (j = 0; j < isize(paths); j++) {
+        if (paths[j] == p) {
           found = 1;
           break;
         }
       }
-      if (!found) paths->push_back(p);
+      if (!found) paths.push_back(p);
       error += abs(p->computeOrientationError(endPt->qworld));
       numPaths++;
     }
@@ -335,13 +335,13 @@ void positionErrorMetric::evaluate(evaluator *ev) {
       // see if p is in list of paths;
 
       found = 0;
-      for (j = 0; j < isize(*paths); j++) {
-        if ((*paths)[j] == p) {
+      for (j = 0; j < isize(paths); j++) {
+        if (paths[j] == p) {
           found = 1;
           break;
         }
       }
-      if (!found) paths->push_back(p);
+      if (!found) paths.push_back(p);
 
       triple endPoint, rot;
       quaternion qtool;
@@ -401,7 +401,7 @@ void actuatorSaturationMetric::evaluate(evaluator *ev) {
 
     numActuators = 0;
 
-    for (i = 0; i < isize(*cfg->chains); i++) {
+    for (i = 0; i < isize(cfg->chains); i++) {
       serialChain *c = cfg->getChain(i);
       numActuators += c->numJoints();
     }
@@ -463,7 +463,7 @@ void actuatorSaturationMetric::computeStats(void) {
 
   k = 0;
 
-  for (i = 0; i < isize(*cfg->chains); i++) {
+  for (i = 0; i < isize(cfg->chains); i++) {
     serialChain *c = cfg->getChain(i);
 
     for (j = 0; j < c->numJoints(); j++, k++) {

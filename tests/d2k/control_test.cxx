@@ -214,7 +214,7 @@ TEST_P(SriTest, DampsWhenManipulabilityDropsSuddenly) {
 class ConstantVelocityPath : public genericPath {
  public:
   explicit ConstantVelocityPath(const vector &v) : v(v) {}
-  synObject *copy() const override { return new ConstantVelocityPath(*this); }
+  synObject *copy() const override { return NULL; }
   void getStartPoint(triple &t, quaternion &q) override {}
   vector computeVel(double dt, quaternion *output_frame) override { return v; }
   triple computeCrossTrackError(triple &pos) override { return 0; }
@@ -238,13 +238,13 @@ class SriControllerTest : public D2kTest,
     ds.setMode(dynamicSystem::KINEMATIC);
     path.reset(new ConstantVelocityPath(v));
     cfg->getEndPoint(0)->userData = path.get();
-    std::vector<configuration *> cfgs = {cfg};
+    std::vector<configuration *> cfgs = {cfg.get()};
     ASSERT_TRUE(ctrl.init(&cfgs));
     ASSERT_TRUE(ctrl.computeAccelerationCommand(0));
   }
 
   dynamicSystem ds;
-  configuration *cfg = NULL;
+  std::unique_ptr<configuration> cfg;
   std::unique_ptr<ConstantVelocityPath> path;
   sriController ctrl;
 };

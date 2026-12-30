@@ -35,6 +35,18 @@ Eigen (phase 2):
 - the files that are not part of any build use members that no longer exist
   (triple::v, matrix::m, quaternion::r, ...)
 ----------------------------------------------------------------------
+Ownership (phase 2): these still use new and delete
+- configurations and cfgRecords in the population manager (pdb, genOps, the
+  queues of pmObject), whose operators pass ownership in vectors of pointers
+- the mechanisms and other objects of dynamicSystem, the obstacles of the
+  collision detector and the contacts of dynoContactor, which are handed back
+  to the caller when they are removed
+- parts, connectors and joints, which remove themselves from their owners
+- svAtom, which counts its own references: could use shared_ptr, or arena
+  allocation, but it is in the innermost loops
+- arrays (serialChain, sriController, path, csolve, mpoly) and strings made by
+  copyString()
+----------------------------------------------------------------------
 - test roverController2
 - write roverSequencer class, or add capability to roverConroller2
 ----------------------------------------------------------------------

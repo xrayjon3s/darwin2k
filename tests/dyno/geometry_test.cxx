@@ -95,7 +95,7 @@ TEST(GeometryTest, BoxBeam) {
   part *p = makeBoxBeam(2, 0.3, 0.4, 0.1, 0.2, 10, 0, G_BLUE1);
   double mass = 0;
   for (int i = 0; i < isize(*p->mpolyList); i++) {
-    mass += Solid((*p->mpolyList)[i]).mass;
+    mass += Solid((*p->mpolyList)[i].get()).mass;
   }
   EXPECT_NEAR(mass, 10 * 2 * (0.4 * 0.2 - 0.3 * 0.1), 1e-9);
   delete p;

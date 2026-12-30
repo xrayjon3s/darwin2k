@@ -57,7 +57,6 @@
 DEFINE_CLASS_ID(payload);
 
 payload::payload(void) {
-  connectors = new std::vector<connector *>;
   l = NULL;
   m = NULL;
   initialQ = 0;
@@ -69,8 +68,6 @@ payload::payload(void) {
 
 payload::~payload(void) {
   int i;
-
-  delete connectors;
 
   // normally, a link's parts contain the link's mpolys, and deallocate
   // their memory.  however, here l has no parts and we have added the
@@ -237,9 +234,9 @@ int payload::alignConnectorToPose(triple &xtool, quaternion &qtool, int cnId) {
 }
 
 connector *payload::getConnectorById(int id) {
-  for (int i = 0; i < isize(*connectors); i++) {
-    if ((*connectors)[i]->id == id) {
-      return (*connectors)[i];
+  for (int i = 0; i < isize(connectors); i++) {
+    if (connectors[i]->id == id) {
+      return connectors[i];
     }
   }
   return NULL;
@@ -283,7 +280,7 @@ int payload::initFromFile(const char *filename) {
             filename);
       }
     }
-    connectors->push_back(c);
+    connectors.push_back(c);
     as->addConnector(c);
   }
 

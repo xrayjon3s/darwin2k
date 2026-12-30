@@ -46,7 +46,7 @@ int useDisplay = 0;
 static int numTrials = 1;
 
 static paramParser parser;
-static componentDB *compDB = NULL;
+static std::unique_ptr<componentDB> compDB;
 
 int initializeEvalDB(void);
 
@@ -90,9 +90,9 @@ d2kSimulator *readFiles(const char *simFilename) {
   return sim;
 }
 
-configuration *readCfg(const char *filename) {
+std::unique_ptr<configuration> readCfg(const char *filename) {
   FILE *fp = fopen(filename, "r");
-  configuration *cfg;
+  std::unique_ptr<configuration> cfg;
 
   if (!fp) {
     logError("readCfg");
@@ -100,7 +100,7 @@ configuration *readCfg(const char *filename) {
     exit(-1);
   }
 
-  if (!(cfg = readConfigurationFile(fp, compDB))) {
+  if (!(cfg = readConfigurationFile(fp, compDB.get()))) {
     logError("readCfg");
     logPrintf("  Couldn't read configuration from file %s\n", filename);
     exit(-1);
@@ -111,8 +111,12 @@ configuration *readCfg(const char *filename) {
   return cfg;
 }
 
-int doSimulation(d2kSimulator *sim, std::vector<configuration *> *cfgs) {
-  if (!sim->init(cfgs)) {
+int doSimulation(d2kSimulator *sim,
+                 std::vector<std::unique_ptr<configuration>> ownedCfgs) {
+  std::vector<configuration *> cfgs;
+  for (const auto &cfg : ownedCfgs) cfgs.push_back(cfg.get());
+
+  if (!sim->init(&cfgs)) {
     logError("doEvaluation");
     logPrintf("  %s::init() failed.\n", sim->className());
     return 0;
@@ -134,6 +138,8 @@ int doSimulation(d2kSimulator *sim, std::vector<configuration *> *cfgs) {
   }
 
   sim->cleanup();
+  ownedCfgs.clear();
+  sim->cfg = NULL;
 
   if (!sim->dynoCleanup()) {
     logError("doSimulation");
@@ -145,8 +151,8 @@ int doSimulation(d2kSimulator *sim, std::vector<configuration *> *cfgs) {
 }
 
 int main(int argc, char *argv[]) {
-  std::vector<configuration *> cfgs;
-  configuration *cfg;
+  std::vector<std::unique_ptr<configuration>> cfgs;
+  std::unique_ptr<configuration> cfg;
   const char *pfile = NULL;
   int id = 0;
 
@@ -173,10 +179,10 @@ int main(int argc, char *argv[]) {
       logPrintf("  couldn't read configuration\n");
       exit(-1);
     }
-    cfgs.push_back(cfg);
+    cfgs.push_back(std::move(cfg));
   }
 
-  if (!doSimulation(sim, &cfgs)) exit(-1);
+  if (!doSimulation(sim, std::move(cfgs))) exit(-1);
 
   if (sim->verboseLevel >= SO_INFO) {
     logPrintf("deleting evaluator\n");

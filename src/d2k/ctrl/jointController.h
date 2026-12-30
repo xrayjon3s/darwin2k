@@ -283,7 +283,7 @@ class jointController : public controller {
 
   /** list of singleJointControllers, one for each of the robot's joint
    * DOFs */
-  std::vector<singleJointController *> controllers;
+  std::vector<std::unique_ptr<singleJointController>> controllers;
 
   /// name of file containing gain information, if any
   char gainFile[200];
@@ -316,7 +316,7 @@ class jointController : public controller {
   int writeGains(FILE *fp);
 
   /// returns the i'th singleJointController
-  singleJointController *ctrl(int i) { return controllers[i]; }
+  singleJointController *ctrl(int i) { return controllers[i].get(); }
 
   /// returns the singleJointController for the corresponding joint
   singleJointController *ctrl(joint *jt) {

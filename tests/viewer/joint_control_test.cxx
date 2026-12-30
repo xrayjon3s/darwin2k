@@ -25,10 +25,10 @@ class JointControlTest : public testing::Test {
     // The component database names other files in the same directory.
     ASSERT_EQ(chdir(DEMO_DIR), 0);
     initializeDB(NULL);
-    componentDB *db = parseComponentFile("componentDB");
+    db = parseComponentFile("componentDB");
     FILE *fp = fopen("dyn4.l", "r");
     ASSERT_TRUE(fp);
-    cfg.reset(readConfigurationFile(fp, db));
+    cfg = readConfigurationFile(fp, db.get());
     fclose(fp);
     ASSERT_TRUE(cfg);
     ASSERT_TRUE(cfg->init(&ds));
@@ -38,6 +38,7 @@ class JointControlTest : public testing::Test {
   }
 
   dynamicSystem ds;
+  std::unique_ptr<componentDB> db;
   std::unique_ptr<configuration> cfg;
   std::vector<std::vector<JointControl>> chains;
 };

@@ -208,13 +208,13 @@ struct connectorSpec {
 };
 
 /// declares data members (depTab) and methods for modules w/ components
-#define DECLARE_COMPONENT_MEMBERS(needsContext)                            \
-  static std::vector<std::vector<int> *> depTab;                           \
-  inline virtual const std::vector<std::vector<int> *> *compDepTable(void) \
-      const {                                                              \
-    return &depTab;                                                        \
-  }                                                                        \
-  inline virtual int requiresContext(void) const { return needsContext; }  \
+#define DECLARE_COMPONENT_MEMBERS(needsContext)                           \
+  static std::vector<std::vector<int>> depTab;                            \
+  inline virtual const std::vector<std::vector<int>> *compDepTable(void)  \
+      const {                                                             \
+    return &depTab;                                                       \
+  }                                                                       \
+  inline virtual int requiresContext(void) const { return needsContext; } \
   static int initializeDependencyTable(void)
 
 //######################################################################
@@ -329,13 +329,13 @@ class module : public synObject {
   assembly *as;
 
   /// list of parameters
-  std::vector<param *> *params;
+  std::vector<std::unique_ptr<param>> params;
 
   /// list of attachments
-  std::vector<attachment *> *attachments;
+  std::vector<std::unique_ptr<attachment>> attachments;
 
   /// list of components
-  std::vector<const component *> *components;
+  std::unique_ptr<std::vector<const component *>> components;
 
   /// components for parameters
   const componentContext *context;
@@ -385,7 +385,7 @@ class module : public synObject {
   virtual int requiresContext(void) const = 0;
 
   /// returns a pointer to the component dependency table, if one exists
-  virtual const std::vector<std::vector<int> *> *compDepTable(void) const {
+  virtual const std::vector<std::vector<int>> *compDepTable(void) const {
     return NULL;
   }
 
@@ -452,28 +452,28 @@ class module : public synObject {
 
   //@{
   /// returns the number of attachments to child modules
-  inline int numAttachments(void) const { return isize(*attachments); }
+  inline int numAttachments(void) const { return isize(attachments); }
 
   /// returns the i'th connector
   inline connector *getConnector(int i);
 
   /// returns the i'th parameter
-  inline param *getParam(int i) { return (*params)[i]; }
+  inline param *getParam(int i) { return params[i].get(); }
 
   /// returns the i'th attachment
-  inline attachment *getAttachment(int i) { return (*attachments)[i]; }
+  inline attachment *getAttachment(int i) { return attachments[i].get(); }
 
   /// returns the number of children (== number of attachments)
-  inline int numChildren(void) const { return isize(*attachments); }
+  inline int numChildren(void) const { return isize(attachments); }
 
   inline module *getChildPrototype(int i);
 
   //@}
 
   inline const connector *getConnector(int i) const;
-  inline const param *getParam(int i) const { return (*params)[i]; }
+  inline const param *getParam(int i) const { return params[i].get(); }
   inline const attachment *getAttachment(int i) const {
-    return (*attachments)[i];
+    return attachments[i].get();
   }
 
   /**
@@ -482,8 +482,8 @@ class module : public synObject {
    * for more information on components.
    */
   inline const std::vector<int> *getDependencies(int whichParam) {
-    const std::vector<std::vector<int> *> *l = compDepTable();
-    if (l) return (*l)[whichParam];
+    const std::vector<std::vector<int>> *l = compDepTable();
+    if (l && !(*l)[whichParam].empty()) return &(*l)[whichParam];
     return NULL;
   }
 
@@ -571,7 +571,7 @@ class baseModule : public dofModule {
   int _useFullMotion;  // use full degrees of freedom
   double cmdDist;
   double cmdAng;
-  std::vector<double *> *cmdList;
+  std::vector<double *> cmdList;
 
   baseModule(void);
   virtual int computeCommands(void);
@@ -677,7 +677,7 @@ class baseModule : public dofModule {
   void getCommand(int i, double *cmd);
   void setCommandDistance(double dist, double ang);
   inline double getCommandDistance(void) { return cmdDist; }
-  inline int numCommands(void) const { return isize(*cmdList); }
+  inline int numCommands(void) const { return isize(cmdList); }
   void computeConstantCommand(vector &cmd, double *goalState);
   //@}
 
@@ -949,16 +949,16 @@ class serialChain {
   configuration *cfg;
 
   /// a list of the serial chain's links
-  std::vector<link *> *links;
+  std::vector<link *> links;
 
   /// a list of the joints that connect the chain's links
-  std::vector<joint *> *joints;
+  std::vector<joint *> joints;
 
   /// a list of the child serial chains that branch from the end of this one
-  std::vector<serialChain *> *children;
+  std::vector<serialChain *> children;
 
   /// a list of the end effectors attached to the chain's links
-  std::vector<endPointRec *> *endPoints;
+  std::vector<endPointRec *> endPoints;
 
   /// the parent chain, if any
   serialChain *parent;
@@ -1029,30 +1029,30 @@ class serialChain {
   //@{
 
   /// returns the number of links in the serial chain
-  inline int numLinks(void) const { return isize(*links); }
+  inline int numLinks(void) const { return isize(links); }
 
   /// returns the number of joints in the serial chain
-  inline int numJoints(void) const { return isize(*joints); }
+  inline int numJoints(void) const { return isize(joints); }
 
   /// returns the number of child chains
-  inline int numChildren(void) const { return isize(*children); }
+  inline int numChildren(void) const { return isize(children); }
 
   /// returns the i'th link
-  inline link *getLink(int i) { return (*links)[i]; }
+  inline link *getLink(int i) { return links[i]; }
 
   /// returns the i'th joint
-  inline joint *getJoint(int i) { return (*joints)[i]; }
+  inline joint *getJoint(int i) { return joints[i]; }
 
   /// returns the i'th child
-  inline serialChain *getChild(int i) { return (*children)[i]; }
+  inline serialChain *getChild(int i) { return children[i]; }
 
   /// returns the i'th endpoint record
-  inline endPointRec *getEndPoint(int i) { return (*endPoints)[i]; }
+  inline endPointRec *getEndPoint(int i) { return endPoints[i]; }
 
-  inline const link *getLink(int i) const { return (*links)[i]; }
-  inline const joint *getJoint(int i) const { return (*joints)[i]; }
-  inline const serialChain *getChild(int i) const { return (*children)[i]; }
-  inline const endPointRec *getEndPoint(int i) const { return (*endPoints)[i]; }
+  inline const link *getLink(int i) const { return links[i]; }
+  inline const joint *getJoint(int i) const { return joints[i]; }
+  inline const serialChain *getChild(int i) const { return children[i]; }
+  inline const endPointRec *getEndPoint(int i) const { return endPoints[i]; }
 
   /// returns the index of the i'th DOF in the configuration state vectors
   inline int ix(int i) const { return offset + i; }
@@ -1197,28 +1197,28 @@ class configuration {
   //##############################
 
   /// a list of the modules comprising the robot
-  std::vector<module *> *modules;
+  std::vector<std::unique_ptr<module>> modules;
 
   /// a list of the task parameters for the configuration
-  std::vector<param *> *taskParams;
+  std::unique_ptr<std::vector<std::unique_ptr<param>>> taskParams;
 
   /// a list of serial chains
-  std::vector<serialChain *> *chains;
+  std::vector<std::unique_ptr<serialChain>> chains;
 
   /// a list of the configuration's prototype modules
-  std::vector<module *> *prototypes;
+  std::vector<std::unique_ptr<module>> prototypes;
 
   /// a list of endPointRecs, one per tool module
-  std::vector<endPointRec *> *endPoints;
+  std::vector<std::unique_ptr<endPointRec>> endPoints;
 
   /// a list of blockRecs, used for composing the jacobian
-  std::vector<blockRec *> *blocks;
+  std::vector<std::unique_ptr<blockRec>> blocks;
 
   /// a list of modules that have dynamic constraints
-  std::vector<module *> *constrainingModules;
+  std::unique_ptr<std::vector<module *>> constrainingModules;
 
   /// a list of cfgComponents
-  std::vector<cfgComponent *> *cfgComponents;
+  std::vector<cfgComponent *> cfgComponents;
 
   //##############################
   // methods
@@ -1396,13 +1396,11 @@ class configuration {
   int updateComponents(int &violated);
 
   /// adds a cfgComponent to a configuration
-  inline void addCfgComponent(cfgComponent *cc) {
-    cfgComponents->push_back(cc);
-  }
+  inline void addCfgComponent(cfgComponent *cc) { cfgComponents.push_back(cc); }
 
   /// removes a cfgComponent from a configuration
   inline int removeCfgComponent(cfgComponent *cc) {
-    return (removeValue(*cfgComponents, cc) == -1 ? 0 : 1);
+    return (removeValue(cfgComponents, cc) == -1 ? 0 : 1);
   }
 
   /// equality operator; checks module graph, but ignores mechanism
@@ -1431,19 +1429,19 @@ class configuration {
   inline int numLinks(void) const { return isize(links); }
 
   /// returns the number of modules
-  inline int numModules(void) const { return isize(*modules); }
+  inline int numModules(void) const { return isize(modules); }
 
   /// returns the number of serial chains
-  inline int numChains(void) const { return isize(*chains); }
+  inline int numChains(void) const { return isize(chains); }
 
   /// returns the number of prototype modules
-  inline int numPrototypes(void) const { return isize(*prototypes); }
+  inline int numPrototypes(void) const { return isize(prototypes); }
 
   /// returns the number of end effectors
-  inline int numEndPoints(void) const { return isize(*endPoints); }
+  inline int numEndPoints(void) const { return isize(endPoints); }
 
   /// returns the number of blocks
-  inline int numBlocks(void) const { return isize(*blocks); }
+  inline int numBlocks(void) const { return isize(blocks); }
 
   /// returns the number of task parameters
   inline int numTaskParams(void) const {
@@ -1451,7 +1449,7 @@ class configuration {
   }
 
   /// returns the number of cfgComponents
-  inline int numComponents(void) const { return isize(*cfgComponents); }
+  inline int numComponents(void) const { return isize(cfgComponents); }
 
   /** returns the root module typecast to a baseModule.
    * <b>NOTE:</b> this does not check to see that the root module
@@ -1460,10 +1458,10 @@ class configuration {
   inline baseModule *getBase(void) { return (baseModule *)base; }
 
   /// returns the i'th prototype module
-  inline module *getPrototype(int i) { return (*prototypes)[i]; }
+  inline module *getPrototype(int i) { return prototypes[i].get(); }
 
   /// returns the i'th module
-  inline module *getModule(int i) { return (*modules)[i]; }
+  inline module *getModule(int i) { return modules[i].get(); }
 
   /// returns the i'th link
   inline link *getLink(int i) { return links[i]; }
@@ -1472,31 +1470,35 @@ class configuration {
   inline joint *getJoint(int i) { return joints[i]; }
 
   /// returns the i'th serial chain
-  inline serialChain *getChain(int i) { return (*chains)[i]; }
+  inline serialChain *getChain(int i) { return chains[i].get(); }
 
   /// returns the i'th endpoint record
-  inline endPointRec *getEndPoint(int i) { return (*endPoints)[i]; }
+  inline endPointRec *getEndPoint(int i) { return endPoints[i].get(); }
 
   /// returns the i'th block
-  inline blockRec *getBlock(int i) { return (*blocks)[i]; }
+  inline blockRec *getBlock(int i) { return blocks[i].get(); }
 
   /// returns the i'th task parameter
-  inline param *getTaskParam(int i) { return (*taskParams)[i]; }
+  inline param *getTaskParam(int i) { return (*taskParams)[i].get(); }
 
   /// returns the i'th cfgComponent
-  inline cfgComponent *getComponent(int i) { return (*cfgComponents)[i]; }
+  inline cfgComponent *getComponent(int i) { return cfgComponents[i]; }
 
   inline const baseModule *getBase(void) const { return (baseModule *)base; }
-  inline const module *getModule(int i) const { return (*modules)[i]; }
-  inline const blockRec *getBlock(int i) const { return (*blocks)[i]; }
+  inline const module *getModule(int i) const { return modules[i].get(); }
+  inline const blockRec *getBlock(int i) const { return blocks[i].get(); }
   inline const link *getLink(int i) const { return links[i]; }
   inline const joint *getJoint(int i) const { return joints[i]; }
-  inline const module *getPrototype(int i) const { return (*prototypes)[i]; }
-  inline const serialChain *getChain(int i) const { return (*chains)[i]; }
-  inline const endPointRec *getEndPoint(int i) const { return (*endPoints)[i]; }
-  inline const param *getTaskParam(int i) const { return (*taskParams)[i]; }
+  inline const module *getPrototype(int i) const { return prototypes[i].get(); }
+  inline const serialChain *getChain(int i) const { return chains[i].get(); }
+  inline const endPointRec *getEndPoint(int i) const {
+    return endPoints[i].get();
+  }
+  inline const param *getTaskParam(int i) const {
+    return (*taskParams)[i].get();
+  }
   inline const cfgComponent *getComponent(int i) const {
-    return (*cfgComponents)[i];
+    return cfgComponents[i];
   }
   //@}
 

@@ -13,11 +13,6 @@ class ContactTest : public DynoTest {
     EXPECT_TRUE(ground->process());
     ds->addObject(contactor);
   }
-  ~ContactTest() override {
-    delete ds;
-    ds = NULL;
-    delete ground;
-  }
 
   // Adds a cube of edge length 0.2 whose lowest point is at 'height'.
   mechanism *AddCube(double x, double height) {
@@ -36,7 +31,7 @@ class ContactTest : public DynoTest {
   }
 
   dynoContactor *contactor;
-  mpoly *ground;
+  std::unique_ptr<mpoly> ground;
 
  private:
   ScopedAlgorithm algorithm_;
@@ -44,7 +39,7 @@ class ContactTest : public DynoTest {
 
 TEST_F(ContactTest, CubeRestsOnGround) {
   mechanism *m = AddCube(0, 0);
-  contactor->addFixedObject(ground, 1, 1);
+  contactor->addFixedObject(std::move(ground), 1, 1);
   contactor->addLink(m->root, dynoContactor::POINT, 0.5, 0.5);
   AddGravity();
   const triple x = m->root->x;
@@ -56,7 +51,7 @@ TEST_F(ContactTest, CubeRestsOnGround) {
 
 TEST_F(ContactTest, CubeFallsUntilItHitsGround) {
   mechanism *m = AddCube(0, 0.5);
-  contactor->addFixedObject(ground, 1, 1);
+  contactor->addFixedObject(std::move(ground), 1, 1);
   contactor->addLink(m->root, dynoContactor::POINT, 0.5, 0.5);
   AddGravity();
   Simulate(0.3);
@@ -69,7 +64,7 @@ TEST_F(ContactTest, CubeFallsUntilItHitsGround) {
 TEST_F(ContactTest, FrictionLimitsSliding) {
   const double angle = 0.4;
   mechanism *slow = AddCube(-1, 0), *fast = AddCube(1, 0);
-  contactor->addFixedObject(ground, 1, 1);
+  contactor->addFixedObject(std::move(ground), 1, 1);
   contactor->addLink(slow->root, dynoContactor::POINT, 0.2, 0.2);
   contactor->addLink(fast->root, dynoContactor::FRICTIONLESS, 0, 0);
   AddTiltedGravity(angle);
@@ -88,7 +83,7 @@ int CountCalls(void *data, cdObjectIntersection *) {
 
 TEST_F(ContactTest, ReportsAllDetectedCollisions) {
   int calls[3] = {0, 0, 0};
-  contactor->addFixedObject(ground, 1, 1);
+  contactor->addFixedObject(std::move(ground), 1, 1);
   for (int i = 0; i < 3; i++) {
     mechanism *m = AddCube(i, i == 1 ? 1 : -0.05);
     contactor->addLink(
@@ -105,7 +100,7 @@ TEST_F(ContactTest, ReportsAllDetectedCollisions) {
 // A contact that is too deep makes the solver retry with a smaller step.
 TEST_F(ContactTest, UpdateAfterViolation) {
   mechanism *shallow = AddCube(-1, -1e-3), *deep = AddCube(1, 0);
-  contactor->addFixedObject(ground, 1, 1);
+  contactor->addFixedObject(std::move(ground), 1, 1);
   contactor->addLink(shallow->root, dynoContactor::POINT, 1, 1);
   contactor->addLink(deep->root, dynoContactor::POINT, 1, 1);
   contactor->checkViolations = 1;
@@ -121,7 +116,7 @@ TEST_F(ContactTest, UpdateAfterViolation) {
 
 TEST_F(ContactTest, RemovedLinkHasNoContacts) {
   mechanism *m = AddCube(0, -1e-3);
-  contactor->addFixedObject(ground, 1, 1);
+  contactor->addFixedObject(std::move(ground), 1, 1);
   contactor->addLink(m->root, dynoContactor::COMPLIANT, 1, 1);
   int violated = 0;
   EXPECT_TRUE(contactor->update(violated, 0));

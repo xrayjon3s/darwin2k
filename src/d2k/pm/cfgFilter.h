@@ -111,6 +111,7 @@ class moduleRedundancyFilter : public cfgFilter {
   virtual int acceptable(configuration *cfg) const;
 };
 
-int applyFilters(configuration *cfg, std::vector<pmComponent *> *filters);
+int applyFilters(configuration *cfg,
+                 std::vector<std::unique_ptr<pmComponent>> *filters);
 
 #endif /* INCcfgFilter_h */

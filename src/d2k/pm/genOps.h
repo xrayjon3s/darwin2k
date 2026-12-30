@@ -45,10 +45,10 @@ class componentDB;
 
 class genModuleDB {
  public:
-  std::vector<module *> *tools, *disallowedTools;
-  std::vector<module *> *links, *disallowedLinks;
-  std::vector<module *> *joints, *disallowedJoints;
-  std::vector<module *> *bases, *disallowedBases;
+  std::vector<std::unique_ptr<module>> tools, disallowedTools;
+  std::vector<std::unique_ptr<module>> links, disallowedLinks;
+  std::vector<std::unique_ptr<module>> joints, disallowedJoints;
+  std::vector<std::unique_ptr<module>> bases, disallowedBases;
 
  public:
   genModuleDB(void);
@@ -59,17 +59,17 @@ class genModuleDB {
   void setModuleStatus(module *m, int allowed);
   int readModuleFile(FILE *fp, const componentDB *compDB);
 
-  int numLinks(void) { return isize(*links); }
-  int numJoints(void) { return isize(*joints); }
-  int numTools(void) { return isize(*tools); }
-  int numBases(void) { return isize(*bases); }
+  int numLinks(void) { return isize(links); }
+  int numJoints(void) { return isize(joints); }
+  int numTools(void) { return isize(tools); }
+  int numBases(void) { return isize(bases); }
   int numModules(module::subType);
 
   module *getModule(module::subType t, int i);
-  module *getLink(int i) { return (*links)[i]; }
-  module *getJoint(int i) { return (*joints)[i]; }
-  toolModule *getTool(int i) { return (toolModule *)((*tools)[i]); }
-  baseModule *getBase(int i) { return (baseModule *)((*bases)[i]); }
+  module *getLink(int i) { return links[i].get(); }
+  module *getJoint(int i) { return joints[i].get(); }
+  toolModule *getTool(int i) { return (toolModule *)(tools[i].get()); }
+  baseModule *getBase(int i) { return (baseModule *)(bases[i].get()); }
 };
 
 extern genModuleDB theModuleDB;

@@ -56,11 +56,7 @@ void concatenateBodyPose(tmatrix &part, link *rb) {
 //  Constructor.
 //
 /////////////////////////////////////////////////////////////////////////////
-assembly::assembly(void) {
-  root = NULL;
-  parts = new std::vector<part *>;
-  connectors = new std::vector<connector *>;
-}
+assembly::assembly(void) { root = NULL; }
 
 /////////////////////////////////////////////////////////////////////////////
 //
@@ -71,11 +67,9 @@ assembly::assembly(void) {
 assembly::~assembly(void) {
   int i;
 
-  for (i = 0; i < isize(*parts); i++) {
+  for (i = 0; i < isize(parts); i++) {
     getPart(i)->as = NULL;
   }
-  delete parts;
-  delete connectors;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -87,7 +81,7 @@ part *assembly::getPart(const char *name) {
   int i;
   part *p;
 
-  for (i = 0; i < isize(*parts); i++) {
+  for (i = 0; i < isize(parts); i++) {
     p = getPart(i);
     if (!strcmp(p->name, name)) return p;
   }
@@ -105,14 +99,14 @@ void assembly::connectChildren(part *p) {
   connector *c;
   part *p2;
 
-  for (j = 0; j < isize(*p->connectors); j++) {
+  for (j = 0; j < isize(p->connectors); j++) {
     c = p->getConnector(j);
     if (!c->used() || c->wasProcessed() || c->getConnection()->isJoint()) {
       continue;
     }
     c->getConnection()->processed = 1;
     p2 = c->getOtherPart();
-    p->children->push_back(p2);
+    p->children.push_back(p2);
     p2->root = p->root;
     p2->parent = p;
     if (c->c->c1->p == p && c->c->c0->p == p2) {
@@ -144,7 +138,7 @@ void assembly::setBodyPoses(part *p) {
 
   l1 = p->l;
   // logPrintf("setBodyPoses: %4p, %d children\n", l1, l1->children->n);
-  for (j = 0; j < isize(*p->connectors); j++) {
+  for (j = 0; j < isize(p->connectors); j++) {
     // logPrintf("* %4p\n", l1);
     c = p->getConnector(j);
     if (!c->used()) continue;
@@ -190,9 +184,9 @@ int assembly::rotateTree(link *newParent) {
   int i;
 
   oldParent = newParent->parent;
-  for (i = 0; i < isize(*oldParent->children); i++) {
-    if ((*oldParent->children)[i] == newParent) {
-      removeAt(*oldParent->children, i);
+  for (i = 0; i < isize(oldParent->children); i++) {
+    if (oldParent->children[i] == newParent) {
+      removeAt(oldParent->children, i);
       break;
     }
   }
@@ -203,7 +197,7 @@ int assembly::rotateTree(link *newParent) {
   if (newParent->parentJoint) {
     newParent->parentJoint->swapLinks();
   }
-  newParent->children->push_back(oldParent);
+  newParent->children.push_back(oldParent);
 
   return 1;
 }
@@ -251,7 +245,7 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
     return NULL;
   }
 
-  for (i = 0; i < isize(*parts); i++) {
+  for (i = 0; i < isize(parts); i++) {
     p = getPart(i);
     if (p->as != this) {
       logPrintf("error in assembly::connectParts():\n");
@@ -269,20 +263,20 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
   }
 
   // next, create links for all groups of rigidly-connected parts
-  for (i = 0; i < isize(*parts); i++) {
+  for (i = 0; i < isize(parts); i++) {
     p = getPart(i);
     if (p->root == p) {
       p->l = new link;
       p->l->x = 0;
       p->l->Q = quaternion(0);
       p->l->r = p->l->Q;
-      p->l->parts->push_back(p);
-      mech->links->push_back(p->l);
-      p->l->idx = isize(*mech->links) - 1;
+      p->l->parts.push_back(p);
+      mech->links.emplace_back(p->l);
+      p->l->idx = isize(mech->links) - 1;
       p->l->mech = mech;
     }
     // set pose of each part connected to the current part
-    for (j = 0; j < isize(*p->connectors); j++) {
+    for (j = 0; j < isize(p->connectors); j++) {
       c = p->getConnector(j);
       if (!c->used() || c->wasProcessed() == 2 ||
           c->getConnection()->isJoint()) {
@@ -302,7 +296,7 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
         }
 
         p2->l = p->l;
-        p->l->parts->push_back(p2);
+        p->l->parts.push_back(p2);
         if (p->owner == p2->owner && MECHpartConnectionDist > 0) {
           // put a space between parts in same module
           tmatrix offset = tmatrix::identity;
@@ -322,17 +316,17 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
   }
 
   // create geometry for each link
-  for (i = 0; i < isize(*mech->links); i++) {
+  for (i = 0; i < isize(mech->links); i++) {
     link *l = mech->getLink(i);
 
     l->createGeometryFromParts();
   }
 
   // next, create parent-children relationships (happy happy!)
-  for (i = 0; i < isize(*parts); i++) {
+  for (i = 0; i < isize(parts); i++) {
     p = getPart(i);
 
-    for (j = 0; j < isize(*p->connectors); j++) {
+    for (j = 0; j < isize(p->connectors); j++) {
       c = p->getConnector(j);
       if (!c->used()) continue;
       cn = c->getConnection();
@@ -356,7 +350,7 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
       if (!l2->parent) {
         order = 1;
         l2->parent = l1;
-        l1->children->push_back(l2);
+        l1->children.push_back(l2);
       } else {
         // both links have parents, so we'll have to rotate one of the trees
         order = 1;
@@ -366,7 +360,7 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
           return NULL;
         }
         l2->parent = l1;
-        l1->children->push_back(l2);
+        l1->children.push_back(l2);
       }
       l2->parentJoint = (joint *)cn;
 
@@ -381,9 +375,9 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
         c->frame = c->frame * offset;
       }
 
-      l1->joints->push_back(jt);
-      l2->joints->push_back(jt);
-      mech->joints->push_back(jt);
+      l1->joints.push_back(jt);
+      l2->joints.push_back(jt);
+      mech->joints.push_back(jt);
     }
   }
 
@@ -438,7 +432,7 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
   }
 
   // compute part-to-link transformations
-  for (i = 0; i < isize(*parts); i++) {
+  for (i = 0; i < isize(parts); i++) {
     p = getPart(i);
     for (j = 0; j < p->numConnectors(); j++) {
       connector *c = p->getConnector(j);
@@ -486,7 +480,7 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
   }
 
   // now set poses of rigid bodies to satisfy constraints
-  for (i = 0; i < isize(*parts); i++) {
+  for (i = 0; i < isize(parts); i++) {
     p = getPart(i);
 
     if (p->l->parent == NULL) {
@@ -495,7 +489,7 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
   }
 
   // update rigid body poses to account for new center of mass
-  for (i = 0; i < isize(*parts); i++) {
+  for (i = 0; i < isize(parts); i++) {
     p = getPart(i);
     if (p->root == p) {
       triple oldx = p->l->x;
@@ -534,12 +528,12 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
 void assembly::merge(assembly *other) {
   int i;
 
-  for (i = 0; i < isize(*other->parts); i++) {
+  for (i = 0; i < isize(other->parts); i++) {
     other->getPart(i)->as = this;
   }
-  mergeUnique(*parts, *other->parts);
-  other->parts->clear();
+  mergeUnique(parts, other->parts);
+  other->parts.clear();
 
-  mergeUnique(*connectors, *other->connectors);
-  other->connectors->clear();
+  mergeUnique(connectors, other->connectors);
+  other->connectors.clear();
 }

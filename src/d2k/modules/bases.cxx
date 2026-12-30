@@ -258,7 +258,7 @@ link *virtualBase::getDesiredRootLink(void) {
 
   for (i = 0; i < cfg->mech->numLinks(); i++) {
     link *l = cfg->mech->getLink(i);
-    if (!l->parent && isize(*l->children) == 1 || isize(*l->children) == 0) {
+    if (!l->parent && isize(l->children) == 1 || isize(l->children) == 0) {
       // found a leaf node
       desiredRoot = l;
       if (cnt++ >= whichEndPoint) {
@@ -456,45 +456,45 @@ int offroadChassis::computeCommands(void) {
   int i;
   double *d;
 
-  for (i = 0; i < isize(*cmdList); i++) {
-    delete (*cmdList)[i];
+  for (i = 0; i < isize(cmdList); i++) {
+    delete cmdList[i];
   }
-  cmdList->clear();
+  cmdList.clear();
 
   // straight forward
   d = new double[2];
   d[0] = cmdDist;
   d[1] = 0;
-  cmdList->push_back(d);
+  cmdList.push_back(d);
 
   // straight reverse
   d = new double[2];
   d[0] = -cmdDist;
   d[1] = 0;
-  cmdList->push_back(d);
+  cmdList.push_back(d);
 
   // forward + left
   d = new double[2];
   d[0] = cmdDist;
   d[1] = M_PI / 3.0;
-  cmdList->push_back(d);
+  cmdList.push_back(d);
 
   // forward + right
   d = new double[2];
   d[0] = cmdDist;
   d[1] = -M_PI / 3.0;
-  cmdList->push_back(d);
+  cmdList.push_back(d);
 
   // reverse + left
   d = new double[2];
   d[0] = -cmdDist;
   d[1] = M_PI / 3.0;
-  cmdList->push_back(d);
+  cmdList.push_back(d);
 
   d = new double[2];
   d[0] = -cmdDist;
   d[1] = -M_PI / 3.0;
-  cmdList->push_back(d);
+  cmdList.push_back(d);
 
   return 1;
 }
@@ -547,80 +547,80 @@ int offroadChassis4WS::computeCommands(void) {
   int i;
   double *d;
 
-  for (i = 0; i < isize(*cmdList); i++) {
-    delete (*cmdList)[i];
+  for (i = 0; i < isize(cmdList); i++) {
+    delete cmdList[i];
   }
-  cmdList->clear();
+  cmdList.clear();
 
   // straight forward
   d = new double[3];
   d[0] = cmdDist;
   d[1] = 0;
   d[2] = 0;
-  cmdList->push_back(d);
+  cmdList.push_back(d);
 
   // straight reverse
   d = new double[3];
   d[0] = -cmdDist;
   d[1] = 0;
   d[2] = 0;
-  cmdList->push_back(d);
+  cmdList.push_back(d);
 
   // forward + left
   d = new double[3];
   d[0] = cmdDist;
   d[1] = M_PI / 4.0;
   d[2] = -M_PI / 4.0;
-  cmdList->push_back(d);
+  cmdList.push_back(d);
 
   // forward + right
   d = new double[3];
   d[0] = cmdDist;
   d[1] = -M_PI / 4.0;
   d[2] = M_PI / 4.0;
-  cmdList->push_back(d);
+  cmdList.push_back(d);
 
   // reverse + left
   d = new double[3];
   d[0] = -cmdDist;
   d[1] = M_PI / 4.0;
   d[2] = -M_PI / 4.0;
-  cmdList->push_back(d);
+  cmdList.push_back(d);
 
   // reverse + right
   d = new double[3];
   d[0] = -cmdDist;
   d[1] = -M_PI / 4.0;
   d[2] = M_PI / 4.0;
-  cmdList->push_back(d);
+  cmdList.push_back(d);
 
   // crab forward + left
   d = new double[3];
   d[0] = cmdDist;
   d[1] = M_PI / 4.0;
   d[2] = M_PI / 4.0;
-  cmdList->push_back(d);
+  cmdList.push_back(d);
 
   // crab forward + right
   d = new double[3];
   d[0] = cmdDist;
   d[1] = -M_PI / 4.0;
   d[2] = -M_PI / 4.0;
-  cmdList->push_back(d);
+  cmdList.push_back(d);
 
   // crab reverse + left
   d = new double[3];
   d[0] = -cmdDist;
   d[1] = -M_PI / 4.0;
   d[2] = -M_PI / 4.0;
-  cmdList->push_back(d);
+  cmdList.push_back(d);
 
   // crab reverse + right
   d = new double[3];
   d[0] = -cmdDist;
   d[1] = M_PI / 4.0;
   d[2] = M_PI / 4.0;
-  cmdList->push_back(d);
+  cmdList.push_back(d);
 
   return 1;
 }
@@ -677,10 +677,10 @@ int mechanumBase::computeCommands(void) {
   double *d;
   int x, y, theta;
 
-  for (i = 0; i < isize(*cmdList); i++) {
-    delete[](*cmdList)[i];
+  for (i = 0; i < isize(cmdList); i++) {
+    delete[] cmdList[i];
   }
-  cmdList->clear();
+  cmdList.clear();
 
   for (x = -1; x <= 1; x++) {
     for (y = -1; y <= 1; y++) {
@@ -690,7 +690,7 @@ int mechanumBase::computeCommands(void) {
         d[0] = cmdDist * x;
         d[1] = cmdDist * y;
         d[2] = cmdAng * theta;
-        cmdList->push_back(d);
+        cmdList.push_back(d);
       }
     }
   }

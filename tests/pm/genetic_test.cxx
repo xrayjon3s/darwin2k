@@ -5,7 +5,7 @@
 
 #include <memory>
 
-componentDB *D2kTest::components = NULL;
+std::unique_ptr<componentDB> D2kTest::components;
 
 namespace {
 
@@ -13,16 +13,14 @@ class GeneticTest : public D2kTest {
  protected:
   void SetUp() override {
     srand48(1);
-    a.reset(ReadConfiguration(DataFile("hex4.l")));
-    b.reset(ReadConfiguration(DataFile("rocker2.l")));
+    a = ReadConfiguration(DataFile("hex4.l"));
+    b = ReadConfiguration(DataFile("rocker2.l"));
     ASSERT_TRUE(a && b);
     if (theModuleDB.numLinks() + theModuleDB.numJoints() > 0) return;
     for (configuration *cfg : {a.get(), b.get()}) {
       for (int i = 0; i < cfg->numPrototypes(); i++) {
         module *m = (module *)cfg->getPrototype(i)->copy();
-        for (int j = 0; j < m->numAttachments(); j++)
-          delete m->getAttachment(j);
-        m->attachments->clear();
+        m->attachments.clear();
         theModuleDB.addModule(m);
       }
     }
@@ -91,15 +89,15 @@ TEST_F(GeneticTest, ParameterCrossover) { Apply(paramCrossoverOp(1)); }
 TEST_F(GeneticTest, CommonSubgraphCrossover) { Apply(CPCrossoverOp(1)); }
 
 TEST_F(GeneticTest, FiltersCheckRanges) {
-  dofFilter dofs;
-  dofs.min = 0;
-  dofs.max = 1000;
-  EXPECT_TRUE(dofs.acceptable(a.get()));
-  dofs.min = 1000;
-  EXPECT_FALSE(dofs.acceptable(a.get()));
-  std::vector<pmComponent *> filters;
+  auto dofs = std::make_unique<dofFilter>();
+  dofs->min = 0;
+  dofs->max = 1000;
+  EXPECT_TRUE(dofs->acceptable(a.get()));
+  dofs->min = 1000;
+  EXPECT_FALSE(dofs->acceptable(a.get()));
+  std::vector<std::unique_ptr<pmComponent>> filters;
   EXPECT_TRUE(applyFilters(a.get(), &filters));
-  filters.push_back(&dofs);
+  filters.push_back(std::move(dofs));
   EXPECT_FALSE(applyFilters(a.get(), &filters));
 }
 

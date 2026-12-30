@@ -35,18 +35,20 @@ int main(int argc, char *argv[]) {
   if (!sim) return 1;
 
   const char *dbName;
-  componentDB *db = NULL;
+  std::unique_ptr<componentDB> db;
   if (theSimParser.getString("componentDBFilename", dbName)) {
     db = parseComponentFile(dbName);
   }
 
+  std::vector<std::unique_ptr<configuration>> ownedCfgs;
   std::vector<configuration *> cfgs;
   for (int i = 4; i < argc; i++) {
     FILE *fp = fopen(argv[i], "r");
-    configuration *cfg = fp ? readConfigurationFile(fp, db) : NULL;
+    auto cfg = fp ? readConfigurationFile(fp, db.get()) : nullptr;
     if (fp) fclose(fp);
     if (!cfg) return 1;
-    cfgs.push_back(cfg);
+    cfgs.push_back(cfg.get());
+    ownedCfgs.push_back(std::move(cfg));
   }
   if (!sim->init(&cfgs)) return 1;
 
@@ -63,6 +65,7 @@ int main(int argc, char *argv[]) {
   fclose(out);
 
   sim->cleanup();
+  ownedCfgs.clear();
   sim->dynoCleanup();
   delete sim;
   return 0;

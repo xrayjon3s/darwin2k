@@ -588,7 +588,7 @@ int jointController::init(std::vector<configuration *> *Cfgs) {
     if (!sjc->init(jt)) {
       retval = 0;
     }
-    controllers.push_back(sjc);
+    controllers.emplace_back(sjc);
     jointToCtrl[sjc->idx] = sjc;
   }
 
@@ -623,9 +623,6 @@ int jointController::cleanup(void) {
   if (jointToCtrl) delete[] jointToCtrl;
   jointToCtrl = NULL;
 
-  for (int i = 0; i < isize(controllers); i++) {
-    if (ctrl(i)) delete ctrl(i);
-  }
   controllers.clear();
   return controller::cleanup() & retval;
 }

@@ -82,12 +82,12 @@ pmStatus getPmStatus(const pmObject &obj) {
   s.evaluationQueue = isize(obj.evalQ);
   s.pendingQueue = isize(obj.pendingQ);
   if (obj.pdb) {
-    s.population = isize(*obj.pdb->cfgs);
+    s.population = isize(obj.pdb->cfgs);
     s.feasible = obj.pdb->numFeasible;
-    s.optimal = isize(*obj.pdb->optimalCfgs);
+    s.optimal = isize(obj.pdb->optimalCfgs);
     if (obj.pdb->selectionMode == populationDB::req && obj.pdb->selector) {
       s.group = obj.pdb->selector->currentIndex;
-      s.numGroups = isize(*obj.pdb->selector->groups);
+      s.numGroups = isize(obj.pdb->selector->groups);
     }
   }
   return s;

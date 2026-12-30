@@ -46,7 +46,7 @@ dynamicSystem::~dynamicSystem(void) {
 
   // Delete the constraints first, since they may refer to several mechs.
   for (i = 0; i < isize(mechs); i++) {
-    const std::vector<constraint *> constraints(*getMech(i)->myConstraints);
+    const std::vector<constraint *> constraints(getMech(i)->myConstraints);
     for (int j = 0; j < isize(constraints); j++) {
       deleteConstraint(constraints[j]);
     }
@@ -138,7 +138,7 @@ int dynamicSystem::addMechanism(mechanism *mech) {
     return 0;
   }
 
-  if (isize(*mech->myConstraints) || mech->numUConstraints() > 0 ||
+  if (isize(mech->myConstraints) || mech->numUConstraints() > 0 ||
       mech->numBConstraints() > 0) {
     logError("dynamicSystem::addMechanism");
     logPrintf("  mechanism %p already has constraints.\n");
@@ -183,7 +183,7 @@ int dynamicSystem::removeMechanism(mechanism *mech) {
 
   // Deleting a constraint also splits the system if nothing else connects its
   // mechanisms, so that this one is alone afterwards.
-  const std::vector<constraint *> constraints(*mech->myConstraints);
+  const std::vector<constraint *> constraints(mech->myConstraints);
   for (int i = 0; i < isize(constraints); i++) {
     if (!deleteObject(constraints[i])) return 0;
   }
@@ -375,8 +375,8 @@ void dynamicSystem::setSystemParent(mechanism *m, mechanism *parent,
     other->parent = parent;
     setSystemParent(other, parent, ignore);
   };
-  for (int i = 0; i < isize(*m->myConstraints); i++) {
-    constraint *c = (*m->myConstraints)[i];
+  for (int i = 0; i < isize(m->myConstraints); i++) {
+    constraint *c = m->myConstraints[i];
     if (c == ignore || !c->otherMechs) continue;
     visit(c->mech);
     for (int j = 0; j < isize(*c->otherMechs); j++) {
@@ -437,8 +437,8 @@ int dynamicSystem::removeConstraintInternal(constraint *c) {
   // next, the constraints associated with the new parents need to be
   // added
 
-  std::vector<constraint *> clist(*m->bconstraints);
-  mergeUnique(clist, *m->uconstraints);
+  std::vector<constraint *> clist(m->bconstraints);
+  mergeUnique(clist, m->uconstraints);
 
   for (i = 0; i < isize(clist); i++) {
     constraint *candidate = clist[i];

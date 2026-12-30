@@ -81,7 +81,7 @@ class payload : public d2kComponent {
   dynoContactor *dc;
 
   /// a list of connectors for the payload
-  std::vector<connector *> *connectors;
+  std::vector<connector *> connectors;
 
   /// payload position relative to TCP
   triple xrel;
@@ -169,10 +169,10 @@ class payload : public d2kComponent {
   int alignConnectorToPose(triple &xtool, quaternion &qtool, int cnId);
 
   /// returns the number of connectors
-  inline int numConnectors(void) { return isize(*connectors); }
+  inline int numConnectors(void) { return isize(connectors); }
 
   /// returns the i'th connector
-  inline connector *getConnector(int n) { return (*connectors)[n]; }
+  inline connector *getConnector(int n) { return connectors[n]; }
 
   /// returns the connector with the specified id (if any match)
   connector *getConnectorById(int id);

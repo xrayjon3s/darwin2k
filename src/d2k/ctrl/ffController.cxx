@@ -442,7 +442,7 @@ int ffController::computeAccelerationCommand(double currentTime) {
   }
 
   // make sure locked joints aren't moved
-  for (i = 0; i < isize(*cfg->chains); i++) {
+  for (i = 0; i < isize(cfg->chains); i++) {
     serialChain *c = cfg->getChain(i);
     for (j = 0; j < c->numJoints(); j++) {
       if (c->getJoint(j)->isLocked(0)) {

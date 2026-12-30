@@ -132,11 +132,11 @@ class terrainModel : public d2kComponent {
    */
   int addTerrainFromFile(const char *fname, terrainMaterial *m = NULL);
 
-  /// Adds an mpoly to the terrain.
-  int addTerrainShape(mpoly *mp, double muS, double muD,
+  /// Adds an mpoly to the terrain, which will own it.
+  int addTerrainShape(std::unique_ptr<mpoly> mp, double muS, double muD,
                       terrainMaterial *m = NULL);
 
-  /// Removes an mpoly from the terrain.
+  /// Removes an mpoly from the terrain and deletes it.
   int removeTerrainShape(mpoly *mp);
 
   /// Removes all terrain objects

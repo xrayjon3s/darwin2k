@@ -334,6 +334,7 @@ mpoly *readMPoly(FILE *fp, int process = 1);
  * @return a vector on success, NULL on error
  * @see readMPoly
  */
-std::vector<mpoly *> *readMPolyList(FILE *fp, int process = 1);
+std::unique_ptr<std::vector<std::unique_ptr<mpoly>>> readMPolyList(
+    FILE *fp, int process = 1);
 
 #endif /* INCdynoGeometry_h */

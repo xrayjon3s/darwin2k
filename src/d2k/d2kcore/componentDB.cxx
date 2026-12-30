@@ -110,7 +110,6 @@ void deleteSymbolList(symbolTableEntry *ref, int printEntries) {
 //////////////////////////////////////////////////////////////////////
 componentList::componentList(symbolTableEntry *refs) {
   componentRefs = refs;
-  components = NULL;
   name[0] = 0;
   refCnt = 0;
 }
@@ -123,11 +122,6 @@ componentList::~componentList(void) {
     }
     deleteSymbolList(componentRefs, components ? 1 : 0);
     componentRefs = NULL;
-  }
-
-  if (components) {
-    delete components;
-    components = NULL;
   }
 }
 
@@ -144,7 +138,7 @@ int componentList::resolveReferences(const componentTable &nameToPtr,
     // already called; multiple references to this.
     return 1;
   } else {
-    components = new std::vector<component *>;
+    components = std::make_unique<std::vector<component *>>();
   }
 
   // first, reverse the linked list (since the parser generates a list
@@ -187,10 +181,7 @@ int componentList::resolveReferences(const componentTable &nameToPtr,
 // componentContext::componentContext(void)
 //////////////////////////////////////////////////////////////////////
 
-componentContext::componentContext(void) {
-  compLists = NULL;
-  index = -1;
-}
+componentContext::componentContext(void) { index = -1; }
 
 //////////////////////////////////////////////////////////////////////
 // componentContext::~componentContext(void)
@@ -203,7 +194,6 @@ componentContext::~componentContext(void) {
     for (i = 0; i < isize(*compLists); i++) {
       if ((*compLists)[i]) (*compLists)[i]->unref();
     }
-    delete compLists;
   }
 }
 
@@ -233,7 +223,7 @@ int componentContext::setComponentLists(
 
   if (!compLists) {
     // create a vector for the componentLists
-    compLists = new std::vector<componentList *>(numParams + 1);
+    compLists = std::make_unique<std::vector<componentList *>>(numParams + 1);
   } else {
     logError("componentContext::setComponentLists");
     logPrintf("  componentContext %s's lists have already been set.\n",
@@ -404,11 +394,7 @@ int componentContext::filterIncompatibilities(
 //////////////////////////////////////////////////////////////////////
 //  componentDB::componentDB(void)
 //////////////////////////////////////////////////////////////////////
-componentDB::componentDB(void) {
-  components = new std::vector<component *>;
-  contexts = new std::vector<componentContext *>;
-  floatingCompLists = new std::vector<componentList *>;
-}
+componentDB::componentDB(void) {}
 
 //////////////////////////////////////////////////////////////////////
 //  componentDB::~componentDB(void)
@@ -416,27 +402,20 @@ componentDB::componentDB(void) {
 componentDB::~componentDB(void) {
   int i;
 
-  for (i = 0; i < isize(*components); i++) {
-    delete getComponent(i);
-  }
-  delete components;
+  components.clear();
 
-  for (i = 0; i < isize(*contexts); i++) {
-    delete getContext(i);
-  }
-  delete contexts;
+  contexts.clear();
 
-  for (i = 0; i < isize(*floatingCompLists); i++) {
-    (*floatingCompLists)[i]->unref();
+  for (i = 0; i < isize(floatingCompLists); i++) {
+    floatingCompLists[i]->unref();
   }
-  delete floatingCompLists;
 }
 
 componentList *componentDB::getComponentListByName(const char *name) const {
   int i;
 
-  for (i = 0; i < isize(*floatingCompLists); i++) {
-    componentList *l = (*floatingCompLists)[i];
+  for (i = 0; i < isize(floatingCompLists); i++) {
+    componentList *l = floatingCompLists[i];
     if (!strncmp(l->name, name, COMPONENT_NAME_LEN)) {
       return l;
     }
@@ -454,14 +433,14 @@ int componentDB::buildTables(void) {
   componentTable nameToPtr;
 
   // first, create hash table mapping component names to ptrs
-  for (i = 0; i < isize(*components); i++) {
-    component *c = (*components)[i];
+  for (i = 0; i < isize(components); i++) {
+    component *c = components[i].get();
     addToTable(nameToPtr, c);
   }
 
   // next, convert dependency references to dependencies
-  for (i = 0; i < isize(*components); i++) {
-    component *c = (*components)[i];
+  for (i = 0; i < isize(components); i++) {
+    component *c = components[i].get();
 
     symbolTableEntry *next;
     for (; c->dependencyRefs; c->dependencyRefs = next) {
@@ -478,7 +457,7 @@ int componentDB::buildTables(void) {
         succeeded = 0;
       }
       if (!c->dependencies) {
-        c->dependencies = new std::vector<component *>;
+        c->dependencies = std::make_unique<std::vector<component *>>();
       }
       c->dependencies->push_back(dep);
       delete c->dependencyRefs;
@@ -487,8 +466,8 @@ int componentDB::buildTables(void) {
 
   // now update componentContexts' dependencies
 
-  for (i = 0; i < isize(*contexts); i++) {
-    componentContext *c = (*contexts)[i];
+  for (i = 0; i < isize(contexts); i++) {
+    componentContext *c = contexts[i].get();
 
     if (!(c->buildDependencyTable(nameToPtr))) {
       succeeded = 0;
@@ -501,7 +480,7 @@ int componentDB::buildTables(void) {
 const componentContext *componentDB::getContextByName(const char *name) const {
   int i;
 
-  for (i = 0; i < isize(*contexts); i++) {
+  for (i = 0; i < isize(contexts); i++) {
     const componentContext *c = getContext(i);
     if (!strcmp(c->ctxName, name)) {
       return c;
@@ -518,7 +497,6 @@ const componentContext *componentDB::getContextByName(const char *name) const {
 //////////////////////////////////////////////////////////////////////
 
 component::component(void) {
-  dependencies = NULL;
   dependencyRefs = NULL;
   name[0] = 0;
   index = 0;
@@ -526,29 +504,25 @@ component::component(void) {
 
 component::component(const component &other) {
   if (other.dependencies) {
-    dependencies = new std::vector<component *>(*other.dependencies);
-  } else
-    dependencies = NULL;
+    dependencies =
+        std::make_unique<std::vector<component *>>(*other.dependencies);
+  }
   dependencyRefs = NULL;
   strcpy(name, other.name);
 }
 
 component &component::operator=(const component &other) {
   if (other.dependencies) {
-    if (dependencies) delete dependencies;
-    dependencies = new std::vector<component *>(*other.dependencies);
+    dependencies =
+        std::make_unique<std::vector<component *>>(*other.dependencies);
   } else
-    dependencies = NULL;
+    dependencies.reset();
   dependencyRefs = NULL;
   strcpy(name, other.name);
   return *this;
 }
 
 component::~component(void) {
-  if (dependencies) {
-    delete dependencies;
-  }
-
   if (dependencyRefs) {
     checkAndFreeSymbols(dependencyRefs);
   }

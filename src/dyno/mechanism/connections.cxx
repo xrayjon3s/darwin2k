@@ -48,7 +48,7 @@ connector::connector(part *P, int ID) {
   id = ID;
   c = NULL;
   p = P;
-  p->connectors->push_back(this);
+  p->connectors.push_back(this);
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -87,11 +87,11 @@ int connector::setConnection(connection *C) {
 /////////////////////////////////////////////////////////////////////////////
 connector::~connector(void) {
   if (c) {
-    if (p) removeValue(*p->connectors, this);
+    if (p) removeValue(p->connectors, this);
     getOtherConnector()->c = NULL;
     delete c;
   } else {
-    if (p) removeValue(*p->connectors, this);
+    if (p) removeValue(p->connectors, this);
   }
 }
 

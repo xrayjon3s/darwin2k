@@ -30,13 +30,10 @@
 class daObsStruct {
  public:
   double muS, muD;
-  mpoly *mp;
+  std::unique_ptr<mpoly> mp;
 
-  daObsStruct(mpoly *MP, double ms, double md) {
-    mp = MP;
-    muS = ms;
-    muD = md;
-  }
+  daObsStruct(std::unique_ptr<mpoly> MP, double ms, double md)
+      : muS(ms), muD(md), mp(std::move(MP)) {}
 };
 
 //######################################################################
@@ -70,10 +67,10 @@ dynoContactor *daInitializeObstacles(dynamicSystem *ds, const char *filename);
  * @see readMPoly
  * @see daReadElevationMap
 */
-std::vector<daObsStruct *> *daReadObstacles(FILE *fp, int &error);
+std::vector<daObsStruct> daReadObstacles(FILE *fp, int &error);
 
 /**
- * Reads a list of obstacles (pointers to daObsStruct objects) from a file.
+ * Reads a list of obstacles from a file.
  * The file format is:
  * <pre>
   [n, number of obstacles]
@@ -89,7 +86,7 @@ std::vector<daObsStruct *> *daReadObstacles(FILE *fp, int &error);
  * @see readMPoly
  * @see daReadElevationMap
 */
-std::vector<daObsStruct *> *daReadObstacles(const char *filename, int &error);
+std::vector<daObsStruct> daReadObstacles(const char *filename, int &error);
 
 /**
  * Reads an elevation map from a file.  The file should contain

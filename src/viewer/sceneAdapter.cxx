@@ -82,11 +82,11 @@ void addToMesh(mpoly *mp, bool smooth, Mesh *mesh) {
 }
 
 Mesh linkMesh(const class link &l, const SceneSettings &settings) {
-  const std::vector<mpoly *> *polys = l.mpolyList;
+  const std::vector<mpoly *> *polys = &l.mpolyList;
   if (settings.displayBPolys) {
-    if (l.bpolyList) polys = l.bpolyList;
+    if (l.bpolyList) polys = l.bpolyList.get();
   } else if (settings.useLowDetail && l.dpolyList) {
-    polys = l.dpolyList;
+    polys = l.dpolyList.get();
   }
   Mesh mesh;
   for (mpoly *mp : *polys) addToMesh(mp, settings.smoothShading, &mesh);
@@ -95,7 +95,7 @@ Mesh linkMesh(const class link &l, const SceneSettings &settings) {
 
 void addObstacle(cdObject *obstacle, SceneViewer *view) {
   if (!IS_OF_TYPE(obstacle, cdPolyhedronObstacle, 1)) return;
-  mpoly *mp = ((cdPolyhedronObstacle *)obstacle)->p;
+  mpoly *mp = ((cdPolyhedronObstacle *)obstacle)->p.get();
   if (!mp) return;
   Mesh mesh;
   addToMesh(mp, view->settings.smoothShading, &mesh);

@@ -221,7 +221,7 @@ int readComponents(pmObject *obj, const char *pmFilename) {
       printf("created filter %s\n", componentType);
       retval &= filter->readParams(&parser);
 
-      obj->filters->push_back(filter);
+      obj->filters->emplace_back(filter);
     }
     // set up name for next iteration
     sprintf(name, "pmComponent%d", i);
@@ -496,7 +496,8 @@ int readEvalInitData(pmObject *obj) {
   return retval;
 }
 
-int readEmbryos(const char *fname, std::vector<configuration *> *embryos,
+int readEmbryos(const char *fname,
+                std::vector<std::unique_ptr<configuration>> *embryos,
                 componentDB *compDB, int numTaskParams) {
   FILE *fp = fopen(fname, "r");
   configuration *cfg;
@@ -509,7 +510,7 @@ int readEmbryos(const char *fname, std::vector<configuration *> *embryos,
     exit(-1);
   }
 
-  while ((cfg = readConfigurationFile(fp, compDB))) {
+  while ((cfg = readConfigurationFile(fp, compDB).release())) {
     logPrintf("read configuration:\n");
     writeCfg(cfg, stdout);
     cfg->id = getNextCfgId();
@@ -528,7 +529,7 @@ int readEmbryos(const char *fname, std::vector<configuration *> *embryos,
         retval = 0;
       }
     }
-    embryos->push_back(cfg);
+    embryos->emplace_back(cfg);
 
     // we need to call computeComponentParameterSizes() for the embryos,
     // since the designer may not have set the # bits correctly.
@@ -598,7 +599,7 @@ int readPopulation(pmObject *obj) {
         }
       }
     }
-    if (!(cfg = readConfigurationFile(fp, obj->compDB))) {
+    if (!(cfg = readConfigurationFile(fp, obj->compDB.get()).release())) {
       logError("readPopulation");
       logPrintf("  couldn't read configuration %d\n", id);
       return 0;
@@ -634,9 +635,9 @@ int readPopulation(pmObject *obj) {
     logPrintf("read %d cfgs from file %s\n", isize(*obj->initialPopulation),
               popFilename);
   } else {
-    logPrintf("read %d cfgs from file %s\n", isize(*obj->pdb->cfgs),
+    logPrintf("read %d cfgs from file %s\n", isize(obj->pdb->cfgs),
               popFilename);
-    if (isize(*obj->pdb->cfgs) > obj->params.popSize) {
+    if (isize(obj->pdb->cfgs) > obj->params.popSize) {
       logPrintf("decimating to %d cfgs.\n", obj->params.popSize);
       obj->pdb->decimate(obj->params.popSize);
       if (obj->params.saveAfterDecimation) {
@@ -729,7 +730,7 @@ pmObject *readFiles(char *pfilename, char *overrideOutputDir,
   obj->pdb = new populationDB(obj->params.initPopSize, obj->params.numMetrics);
   parser.getInt("preventDuplicates", obj->pdb->preventDuplicates, 1);
 
-  obj->initialPopulation = new std::vector<configuration *>;
+  obj->initialPopulation = std::make_unique<std::vector<configuration *>>();
 
   // read componentDB - note: must be done before any cfgs or modules are read
   temp = 0;
@@ -738,7 +739,7 @@ pmObject *readFiles(char *pfilename, char *overrideOutputDir,
 
   // read moduleDB
   if (parser.getString("moduleDBFilename", temp)) {
-    if (!readModuleDB(temp, obj->compDB)) {
+    if (!readModuleDB(temp, obj->compDB.get())) {
       logError("readFiles");
       logPrintf("failed to read moduleDB file\n");
       return NULL;
@@ -758,7 +759,7 @@ pmObject *readFiles(char *pfilename, char *overrideOutputDir,
 
   if (!obj->params.readPopulation) {
     // need to read embryos;
-    if (!readEmbryos(temp, obj->embryos, obj->compDB,
+    if (!readEmbryos(temp, &obj->embryos, obj->compDB.get(),
                      obj->params.numTaskParams))
       return NULL;
   } else
@@ -785,18 +786,19 @@ pmObject *readFiles(char *pfilename, char *overrideOutputDir,
   // fill in some fields of the pmObject
   //
 
-  obj->mutOps->push_back(new deletionOp(obj->params.deletionRate));
-  obj->mutOps->push_back(new paramMutationOp(obj->params.paramMutationRate));
-  obj->mutOps->push_back(new attachmentMutationOp(obj->params.attMutationRate));
+  obj->mutOps->emplace_back(new deletionOp(obj->params.deletionRate));
+  obj->mutOps->emplace_back(new paramMutationOp(obj->params.paramMutationRate));
+  obj->mutOps->emplace_back(
+      new attachmentMutationOp(obj->params.attMutationRate));
 
   if (obj->params.replacementRate > 0) {
-    obj->mutOps->push_back(
+    obj->mutOps->emplace_back(
         new moduleReplacementOp(obj->params.replacementRate));
   }
   if (obj->params.insertionRate > 0) {
-    obj->mutOps->push_back(new insertionOp(obj->params.insertionRate));
+    obj->mutOps->emplace_back(new insertionOp(obj->params.insertionRate));
   }
-  obj->mutOps->push_back(new permutationOp(obj->params.permutationRate));
+  obj->mutOps->emplace_back(new permutationOp(obj->params.permutationRate));
   obj->xover = new crossoverOp(obj->params.xoverRate);
   obj->paramXover = new paramCrossoverOp(obj->params.paramXoverRate);
   obj->cpXover = new CPCrossoverOp(obj->params.cpXoverRate);

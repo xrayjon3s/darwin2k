@@ -69,7 +69,7 @@ class dbClassList {
  protected:
   friend class synDB;
 
-  std::vector<dbClassEntry *> *objList;
+  std::vector<std::unique_ptr<dbClassEntry>> objList;
   int currentObjectID;
   int index;
 
@@ -85,8 +85,8 @@ class dbClassList {
   inline void addType(classNameFP name, classConstructorFP constructor,
                       classSetIDFP setID, classInitFP init);
 
-  int numEntries(void) { return isize(*objList); }
-  dbClassEntry *getEntry(int i) { return (*objList)[i]; }
+  int numEntries(void) { return isize(objList); }
+  dbClassEntry *getEntry(int i) { return objList[i].get(); }
   int objClassID(const char *className) const;
 };
 
@@ -95,7 +95,7 @@ class synDB {
   friend class dbClassList;
 
  protected:
-  std::vector<dbClassList *> *dbClasses;
+  std::vector<std::unique_ptr<dbClassList>> dbClasses;
   int numClasses;
 
  public:
@@ -105,11 +105,11 @@ class synDB {
   int initTypes(void);
 
   dbClassList *getClassDB(const char *className) const;
-  dbClassList *getClassDB(int i) const { return (*dbClasses)[i]; }
-  int numDBClasses(void) const { return isize(*dbClasses); }
+  dbClassList *getClassDB(int i) const { return dbClasses[i].get(); }
+  int numDBClasses(void) const { return isize(dbClasses); }
   int addDBClass(dbClassList *list) {
-    list->index = isize(*dbClasses);
-    dbClasses->push_back(list);
+    list->index = isize(dbClasses);
+    dbClasses.emplace_back(list);
     return list->index;
   }
 
@@ -150,8 +150,8 @@ inline void dbClassList::addType(classNameFP name,
                                  classConstructorFP constructor,
                                  classSetIDFP setID, classInitFP init) {
   dbClassEntry *entry = new dbClassEntry(name, constructor, init);
-  entry->index = isize(*objList);
-  objList->push_back(entry);
+  entry->index = isize(objList);
+  objList.emplace_back(entry);
   entry->classID = (*setID)();
 }
 

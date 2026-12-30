@@ -49,7 +49,7 @@ int useDisplay = 0;
 static int numTrials = 1;
 
 static paramParser parser;
-static componentDB *compDB = NULL;
+static std::unique_ptr<componentDB> compDB;
 
 int initializeEvalDB(void);
 
@@ -190,9 +190,10 @@ d2kSimulator *readFiles(const char *pmFilename, const char *simFilename) {
   return sim;
 }
 
-configuration *readCfg(const char *filename, int numTaskParams) {
+std::unique_ptr<configuration> readCfg(const char *filename,
+                                       int numTaskParams) {
   FILE *fp = fopen(filename, "r");
-  configuration *cfg;
+  std::unique_ptr<configuration> cfg;
 
   if (!fp) {
     logError("readCfg");
@@ -200,7 +201,7 @@ configuration *readCfg(const char *filename, int numTaskParams) {
     exit(-1);
   }
 
-  if (!(cfg = readConfigurationFile(fp, compDB))) {
+  if (!(cfg = readConfigurationFile(fp, compDB.get()))) {
     logError("readCfg");
     logPrintf("  Couldn't read configuration from file %s\n", filename);
     exit(-1);
@@ -219,13 +220,14 @@ configuration *readCfg(const char *filename, int numTaskParams) {
   return cfg;
 }
 
-std::vector<configuration *> *readCfgs(const char *filename, evaluator *ev) {
+std::vector<std::unique_ptr<configuration>> readCfgs(const char *filename,
+                                                     evaluator *ev) {
   FILE *fp = fopen(filename, "r");
   double dummy;
   int idummy;
   unsigned long key1, key2;
   int id;
-  configuration *cfg;
+  std::unique_ptr<configuration> cfg;
 
   if (!fp) {
     logError("readCfgs");
@@ -233,7 +235,7 @@ std::vector<configuration *> *readCfgs(const char *filename, evaluator *ev) {
     exit(-1);
   }
 
-  std::vector<configuration *> *cfgs = new std::vector<configuration *>;
+  std::vector<std::unique_ptr<configuration>> cfgs;
 
   while (fscanf(fp, "%d", &id) == 1) {
     if (fscanf(fp, "%d %lu %lu", &idummy, &key1, &key2) != 3) {
@@ -251,7 +253,7 @@ std::vector<configuration *> *readCfgs(const char *filename, evaluator *ev) {
       }
     }
 
-    if (!(cfg = readConfigurationFile(fp, compDB))) {
+    if (!(cfg = readConfigurationFile(fp, compDB.get()))) {
       logError("readCfgs");
       logPrintf("  Couldn't read configuration %d\n", id);
       exit(-1);
@@ -268,17 +270,17 @@ std::vector<configuration *> *readCfgs(const char *filename, evaluator *ev) {
       }
     }
 
-    cfgs->push_back(cfg);
+    cfgs.push_back(std::move(cfg));
   }
 
   return cfgs;
 }
 
-int doSimulation(d2kSimulator *sim, configuration *cfg) {
+int doSimulation(d2kSimulator *sim, std::unique_ptr<configuration> cfg) {
   evaluator *ev = NULL;
   std::vector<configuration *> cfgs;
 
-  cfgs.push_back(cfg);
+  cfgs.push_back(cfg.get());
 
   if (!sim->init(&cfgs)) {
     logError("doEvaluation");
@@ -312,7 +314,7 @@ int doSimulation(d2kSimulator *sim, configuration *cfg) {
 
   sim->cleanup();
 
-  delete cfg;
+  cfg.reset();
   sim->cfg = NULL;
 
   if (!sim->dynoCleanup()) {
@@ -324,20 +326,20 @@ int doSimulation(d2kSimulator *sim, configuration *cfg) {
   return 1;
 }
 
-configuration *findCfgById(std::vector<configuration *> *cfgs, int id) {
-  if (isize(*cfgs) == 1) {
-    return new configuration(*(*cfgs)[0]);
+std::unique_ptr<configuration> findCfgById(
+    const std::vector<std::unique_ptr<configuration>> &cfgs, int id) {
+  if (isize(cfgs) == 1) {
+    return std::make_unique<configuration>(*cfgs[0]);
   }
-  for (int i = 0; i < isize(*cfgs); i++) {
-    configuration *cfg = (*cfgs)[i];
-    if (cfg->id == id) return new configuration(*cfg);
+  for (const auto &cfg : cfgs) {
+    if (cfg->id == id) return std::make_unique<configuration>(*cfg);
   }
 
   return NULL;
 }
 
 int main(int argc, char *argv[]) {
-  configuration *cfg;
+  std::unique_ptr<configuration> cfg;
   const char *pmFilename = NULL;
   const char *simFilename = NULL;
   const char *cfgFilename = NULL;
@@ -390,7 +392,7 @@ int main(int argc, char *argv[]) {
   if (argc != 5) {
     for (int i = 0; i < numTrials; i++) {
       cfg = readCfg(cfgFilename, numTaskParams);
-      if (!doSimulation(sim, cfg)) exit(-1);
+      if (!doSimulation(sim, std::move(cfg))) exit(-1);
     }
   } else {
     if (!ev) {
@@ -399,13 +401,13 @@ int main(int argc, char *argv[]) {
       logPrintf("  when reading a population of configurations.\n");
       exit(-1);
     }
-    std::vector<configuration *> *cfgs = readCfgs(popFilename, ev);
+    const auto cfgs = readCfgs(popFilename, ev);
 
     do {
       cfg = findCfgById(cfgs, id);
       if (cfg) {
         logPrintf("Evaluating cfg %d\n", id);
-        doSimulation(sim, cfg);
+        doSimulation(sim, std::move(cfg));
       } else
         logPrintf("couldn't find cfg %d\n", id);
 

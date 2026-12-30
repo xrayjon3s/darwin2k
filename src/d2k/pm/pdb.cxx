@@ -50,8 +50,6 @@ populationDB::populationDB(int Size, int NumMetrics) {
   maxSize = Size;
   nmetrics = NumMetrics;
 
-  cfgs = new std::vector<cfgRecord *>;
-  optimalCfgs = new std::vector<cfgRecord *>;
   sumAdj = new double[nmetrics];
   sumInv = new double[nmetrics];
   optSumInv = new double[nmetrics];
@@ -74,8 +72,6 @@ populationDB::populationDB(int Size, int NumMetrics) {
 
 populationDB::~populationDB(void) {
   deleteCfgs();
-  delete cfgs;
-  delete optimalCfgs;
   delete[] sumAdj;
   delete[] sumInv;
   delete[] optSumInv;
@@ -88,17 +84,17 @@ void populationDB::deleteCfgs(void) {
   cfgRecord *temp;
   int i;
 
-  for (i = 0; i < isize(*cfgs); i++) {
+  for (i = 0; i < isize(cfgs); i++) {
     temp = getCfgRec(i);
     delete temp;
   }
-  cfgs->clear();
+  cfgs.clear();
 
   cfgHash.clear();
 }
 
 cfgRecord *populationDB::getCfgRecByID(int id) {
-  for (int i = 0; i < isize(*cfgs); i++) {
+  for (int i = 0; i < isize(cfgs); i++) {
     if (getCfg(i)->id == id) {
       return getCfgRec(i);
     }
@@ -125,10 +121,10 @@ int populationDB::addCfg(cfgRecord *cr) {
 
   if (preventDuplicates) tableRec = addToHash(cr);
 
-  if (!tableRec && isize(*cfgs) >= maxSize) {
+  if (!tableRec && isize(cfgs) >= maxSize) {
     logWarning("populationDB::addCfg");
     logPrintf("  No room left in population.\n");
-    increaseSize((int)(isize(*cfgs) * 1.1 + 0.5));
+    increaseSize((int)(isize(cfgs) * 1.1 + 0.5));
   }
 
   if (cr->cfg->id < advancementID) {
@@ -156,22 +152,22 @@ int populationDB::addCfg(cfgRecord *cr) {
     totalCfgs++;
 
   if (updateOptimalSet(tableRec)) {
-    int setLimit = isize(*cfgs);
-    if (maxSize < isize(*cfgs)) setLimit = maxSize;
+    int setLimit = isize(cfgs);
+    if (maxSize < isize(cfgs)) setLimit = maxSize;
 
-    if (isize(*optimalCfgs) > setLimit * 0.3 && !strictlyOptimal) {
-      if (selector && (selector->currentIndex == isize(*selector->groups) - 1 ||
+    if (isize(optimalCfgs) > setLimit * 0.3 && !strictlyOptimal) {
+      if (selector && (selector->currentIndex == isize(selector->groups) - 1 ||
                        !selector->currentGroup->satisfied)) {
         logPrintf("Switching to strictly-optimal for optimal set.\n");
         strictlyOptimal = 1;
-        std::vector<cfgRecord *> oldOpt(*optimalCfgs);
+        std::vector<cfgRecord *> oldOpt(optimalCfgs);
 
         clearOptimalSet();
         for (int i = 0; i < isize(oldOpt); i++) {
           updateOptimalSet(oldOpt[i]);
         }
       }
-    } else if (strictlyOptimal && isize(*optimalCfgs) < setLimit * 0.1) {
+    } else if (strictlyOptimal && isize(optimalCfgs) < setLimit * 0.1) {
       strictlyOptimal = 0;
       logPrintf("Switching to non-inferior for optimal set.\n");
     }
@@ -215,8 +211,8 @@ int populationDB::addCfg(cfgRecord *cr) {
   }
 
   // add cfg to list, and set index
-  cfgs->push_back(cr);
-  cr->index = isize(*cfgs) - 1;
+  cfgs.push_back(cr);
+  cr->index = isize(cfgs) - 1;
 
   return 0;
 }
@@ -238,13 +234,13 @@ int populationDB::addCfg(cfgRecord *cr) {
 int populationDB::removeCfg(cfgRecord *cr) {
   int i;
 
-  if (isize(*cfgs) <= 0) {
+  if (isize(cfgs) <= 0) {
     logPrintf("no configurations in population.\n");
     return 0;
-  } else if (cr->index < 0 || cr->index >= isize(*cfgs)) {
+  } else if (cr->index < 0 || cr->index >= isize(cfgs)) {
     logPrintf("bad index: %d\n", cr->index);
     return 0;
-  } else if ((*cfgs)[cr->index] != cr) {
+  } else if (cfgs[cr->index] != cr) {
     logPrintf("cfgRec has wrong index: %d\n", cr->index);
     return 0;
   }
@@ -277,10 +273,10 @@ int populationDB::removeCfg(cfgRecord *cr) {
     totalCfgs--;
 
   // move last cfg into cr's spot and set its index correctly
-  cfgRecord *temp = getCfgRec(isize(*cfgs) - 1);
+  cfgRecord *temp = getCfgRec(isize(cfgs) - 1);
   temp->index = cr->index;
-  (*cfgs)[cr->index] = temp;
-  cfgs->pop_back();
+  cfgs[cr->index] = temp;
+  cfgs.pop_back();
   cr->index = -1;
 
   if (selectionMode == mdf || selectionMode == req) {
@@ -305,7 +301,7 @@ int populationDB::removeCfg(cfgRecord *cr) {
 cfgRecord *populationDB::chooseRandomCfg(void) {
   int i;
 
-  i = lrand48() % isize(*cfgs);
+  i = lrand48() % isize(cfgs);
   return getCfgRec(i);
 }
 
@@ -324,7 +320,7 @@ cfgRecord *populationDB::chooseGoodCfg(void) {
 
     sum = 0;
     if (weightByInstance) {
-      for (i = 0; i < isize(*cfgs); i++) {
+      for (i = 0; i < isize(cfgs); i++) {
         rec = getCfgRec(i);
         for (int j = 0; j < nmetrics; j++) {
           sum += rec->fitness[j].adj * metricWt[j] * rec->instances;
@@ -332,7 +328,7 @@ cfgRecord *populationDB::chooseGoodCfg(void) {
         if (d < sum) return rec;
       }
     } else {
-      for (i = 0; i < isize(*cfgs); i++) {
+      for (i = 0; i < isize(cfgs); i++) {
         rec = getCfgRec(i);
         for (int j = 0; j < nmetrics; j++) {
           sum += rec->fitness[j].adj * metricWt[j];
@@ -354,21 +350,21 @@ cfgRecord *populationDB::chooseGoodCfg(void) {
 
     sum = 0;
     if (weightByInstance) {
-      for (i = 0; i < isize(*cfgs); i++) {
+      for (i = 0; i < isize(cfgs); i++) {
         rec = getCfgRec(i);
         sum += rec->fitness[whichMetric].adj * rec->instances;
         if (d < sum) return getCfgRec(i);
       }
     } else {
-      for (i = 0; i < isize(*cfgs); i++) {
+      for (i = 0; i < isize(cfgs); i++) {
         rec = getCfgRec(i);
         sum += rec->fitness[whichMetric].adj;
         if (d < sum) return getCfgRec(i);
       }
     }
   } else if (selectionMode == cdf) {
-    cfgRecord *cfg1 = getCfgRec(lrand48() % isize(*cfgs));
-    cfgRecord *cfg2 = getCfgRec(lrand48() % isize(*cfgs));
+    cfgRecord *cfg1 = getCfgRec(lrand48() % isize(cfgs));
+    cfgRecord *cfg2 = getCfgRec(lrand48() % isize(cfgs));
     dfStatement::setContext(this, nmetrics, cfg1, cfg2);
     if (dfStatement::theCDF->eval() == 1) return cfg1;
     return cfg2;
@@ -377,7 +373,7 @@ cfgRecord *populationDB::chooseGoodCfg(void) {
     fflush(stdout);
     abort();
   }
-  return getCfgRec(isize(*cfgs) - 1);
+  return getCfgRec(isize(cfgs) - 1);
 }
 
 cfgRecord *populationDB::chooseBadCfg(void) {
@@ -393,7 +389,7 @@ cfgRecord *populationDB::chooseBadCfg(void) {
     d = drand48() * d;
 
     sum = 0;
-    for (i = 0; i < isize(*cfgs); i++) {
+    for (i = 0; i < isize(cfgs); i++) {
       cfgRecord *rec = getCfgRec(i);
 
       if (!rec->inOptimalSet) {
@@ -415,7 +411,7 @@ cfgRecord *populationDB::chooseBadCfg(void) {
     // if (sumInv[whichMetric] < 1e-20) return chooseRandomCfg();
 
     sum = 0;
-    for (i = 0; i < isize(*cfgs); i++) {
+    for (i = 0; i < isize(cfgs); i++) {
       cfgRecord *rec = getCfgRec(i);
       if (!rec->inOptimalSet) {
         sum += 1.0 / rec->fitness[whichMetric].adj;
@@ -423,8 +419,8 @@ cfgRecord *populationDB::chooseBadCfg(void) {
       }
     }
   } else if (selectionMode == cdf) {
-    cfgRecord *cfg1 = getCfgRec(lrand48() % isize(*cfgs));
-    cfgRecord *cfg2 = getCfgRec(lrand48() % isize(*cfgs));
+    cfgRecord *cfg1 = getCfgRec(lrand48() % isize(cfgs));
+    cfgRecord *cfg2 = getCfgRec(lrand48() % isize(cfgs));
     dfStatement::setContext(this, nmetrics, cfg1, cfg2);
     if (dfStatement::theCDF->eval() == 1) return cfg2;
     return cfg1;
@@ -434,7 +430,7 @@ cfgRecord *populationDB::chooseBadCfg(void) {
     abort();
   }
 
-  return getCfgRec(isize(*cfgs) - 1);
+  return getCfgRec(isize(cfgs) - 1);
 }
 
 int populationDB::nextRequirementGroup(int clearSubgraphFlags) {
@@ -445,7 +441,7 @@ int populationDB::nextRequirementGroup(int clearSubgraphFlags) {
     logPrintf("  bad selection mode %d\n", selectionMode);
     return 0;
   }
-  if (selector->currentIndex >= isize(*selector->groups) - 1) return 0;
+  if (selector->currentIndex >= isize(selector->groups) - 1) return 0;
   clearOptimalSet();
   numFeasible = 0;
 
@@ -474,7 +470,7 @@ int populationDB::nextRequirementGroup(int clearSubgraphFlags) {
   }
   logPrintf("\n");
 #else
-  for (i = 0; i < isize(*cfgs); i++) {
+  for (i = 0; i < isize(cfgs); i++) {
     cfgRecord *rec = getCfgRec(i);
     if (!selector->acceptable(rec)) {
       removeCfg(rec);
@@ -538,12 +534,12 @@ int cfgCompCDF(const void *ptr1, const void *ptr2) {
 }
 
 void populationDB::clearOptimalSet(void) {
-  for (int i = 0; i < isize(*optimalCfgs); i++) {
-    cfgRecord *c = (*optimalCfgs)[i];
+  for (int i = 0; i < isize(optimalCfgs); i++) {
+    cfgRecord *c = optimalCfgs[i];
     c->inOptimalSet = 0;
   }
 
-  optimalCfgs->clear();
+  optimalCfgs.clear();
 }
 
 int populationDB::updateOptimalSet(cfgRecord *cr) {
@@ -584,8 +580,8 @@ int populationDB::updateOptimalSet(cfgRecord *cr) {
     cr->feasible = 1;
   }
 
-  for (i = 0; i < isize(*optimalCfgs); i++) {
-    cfgRecord *c = (*optimalCfgs)[i];
+  for (i = 0; i < isize(optimalCfgs); i++) {
+    cfgRecord *c = optimalCfgs[i];
     newBetter = oldBetter = 0;
 
     if (!cr->feasible && c->feasible) return 0;
@@ -625,7 +621,7 @@ int populationDB::updateOptimalSet(cfgRecord *cr) {
       // new cfg was equal to or better in all metrics, so remove the old
       // one
       c->inOptimalSet = 0;
-      removeAt(*optimalCfgs, i);
+      removeAt(optimalCfgs, i);
       for (j = 0; j < numMetrics(); j++) {
         optSumInv[j] -= 1.0 / c->fitness[j].adj;
       }
@@ -635,7 +631,7 @@ int populationDB::updateOptimalSet(cfgRecord *cr) {
   }
 
   if (lastAddedCfgWasBetter == 0 && wasEqual == 1 &&
-      isize(*optimalCfgs) > 0.3 * isize(*cfgs)) {
+      isize(optimalCfgs) > 0.3 * isize(cfgs)) {
     // was only equal to another optimal cfg; don't bother adding it
     // since the optimal set is big already
     return 0;
@@ -644,7 +640,7 @@ int populationDB::updateOptimalSet(cfgRecord *cr) {
   if (cr->feasible) lastAddedCfgWasBetter = 1;
 
   // wasn't inferior to any cfg in the set, so add it
-  optimalCfgs->push_back(cr);
+  optimalCfgs.push_back(cr);
   cr->inOptimalSet = 1;
 
   for (j = 0; j < numMetrics(); j++) {
@@ -656,11 +652,11 @@ int populationDB::updateOptimalSet(cfgRecord *cr) {
 
 void populationDB::decimate(int newSize) {
   int i = 0;
-  int limit = isize(*cfgs) * 3;
+  int limit = isize(cfgs) * 3;
 
   // first, get rid of worst cfgs while not touching feasible or optimal
   // cfgs
-  for (i = 0; i < limit && isize(*cfgs) > newSize; i++) {
+  for (i = 0; i < limit && isize(cfgs) > newSize; i++) {
     cfgRecord *rec = chooseBadCfg();
     if (rec->inOptimalSet || rec->feasible) {
       continue;
@@ -670,9 +666,9 @@ void populationDB::decimate(int newSize) {
   }
 
   // now choose cfgs randomly, still not touching feasible or optimal
-  if (isize(*cfgs) > newSize) {
+  if (isize(cfgs) > newSize) {
     logPrintf("timed out in populationDB::decimate; nuking random cfgs now\n");
-    for (i = 0; i < limit && isize(*cfgs) > newSize; i++) {
+    for (i = 0; i < limit && isize(cfgs) > newSize; i++) {
       cfgRecord *rec = chooseRandomCfg();
       if (rec->inOptimalSet || rec->feasible) {
         continue;
@@ -683,8 +679,8 @@ void populationDB::decimate(int newSize) {
   }
 
   // choose cfgs randomly, deleting feasible (but non-optimal) cfgs
-  if (isize(*cfgs) > newSize) {
-    for (i = 0; i < limit && isize(*cfgs) > newSize; i++) {
+  if (isize(cfgs) > newSize) {
+    for (i = 0; i < limit && isize(cfgs) > newSize; i++) {
       cfgRecord *rec = chooseRandomCfg();
       if (rec->inOptimalSet) {
         continue;
@@ -699,10 +695,10 @@ void populationDB::decimate(int newSize) {
 
   strictlyOptimal = 1;
 
-  for (i = 0; i < isize(*cfgs); i++) {
+  for (i = 0; i < isize(cfgs); i++) {
     cfgRecord *rec = getCfgRec(i);
     updateOptimalSet(rec);
-    if (!rec->inOptimalSet && isize(*cfgs) > maxSize) {
+    if (!rec->inOptimalSet && isize(cfgs) > maxSize) {
       removeCfg(rec);
       delete rec;
       i--;
@@ -710,7 +706,7 @@ void populationDB::decimate(int newSize) {
   }
   strictlyOptimal = 0;
 
-  logPrintf("decimated: new size = %d\n", isize(*cfgs));
+  logPrintf("decimated: new size = %d\n", isize(cfgs));
 }
 
 void populationDB::increaseSize(int newSize) {
@@ -734,8 +730,8 @@ void populationDB::writeOptimalSet(const char *filename) {
     logPrintf("Couldn't open file %s for output.\n");
     return;
   }
-  for (int i = 0; i < isize(*optimalCfgs); i++) {
-    cfgRecord *rec = (*optimalCfgs)[i];
+  for (int i = 0; i < isize(optimalCfgs); i++) {
+    cfgRecord *rec = optimalCfgs[i];
 
     fprintf(fp, "%d\n", rec->cfg->id);
     fprintf(fp, "%d %lu %lu\n", rec->instances, rec->moduleKey, rec->paramKey);
@@ -763,8 +759,8 @@ void populationDB::writeFeasibleSet(const char *filename) {
     return;
   }
 
-  for (int i = 0; i < isize(*cfgs); i++) {
-    cfgRecord *rec = (cfgRecord *)((*cfgs)[i]);
+  for (int i = 0; i < isize(cfgs); i++) {
+    cfgRecord *rec = (cfgRecord *)(cfgs[i]);
     if (!rec->feasible) continue;
 
     fprintf(fp, "%d\n", rec->cfg->id);
@@ -792,7 +788,7 @@ void populationDB::writePopulation(const char *filename) {
   }
 
   sortObj = this;
-  for (int i = 0; i < isize(*cfgs); i++) {
+  for (int i = 0; i < isize(cfgs); i++) {
     cfgRecord *rec = getCfgRec(i);
     rec->index = i;
 
@@ -818,7 +814,7 @@ void computeKeys(configuration *cfg, unsigned long &moduleHash,
   moduleHash = paramHash = 0;
   int j;
 
-  for (int i = 0; i < isize(*cfg->prototypes); i++) {
+  for (int i = 0; i < isize(cfg->prototypes); i++) {
     module *m = cfg->getPrototype(i);
 
     moduleHash *= numModuleTypes();

@@ -92,10 +92,10 @@ class cdObject : public synObject {
   int fixed;
 
   /// the list of objects that will be ignored during collision detection
-  std::vector<cdObject *> *ignoreList;
+  std::unique_ptr<std::vector<cdObject *>> ignoreList;
 
   /// a list of iTris used for computing polyhedron intersections
-  std::vector<iTri *> *iTris;
+  std::unique_ptr<std::vector<std::unique_ptr<iTri>>> iTris;
 
   /** indicates whether the object should be checked for collisions.
    * This can be changed on-the-fly by user application code. */
@@ -132,7 +132,7 @@ class cdObject : public synObject {
   /** adds 'o' to the list of objects that will be ignored by this
    * object when checking for collisions */
   inline void addIgnoredObject(cdObject *o) {
-    if (!ignoreList) ignoreList = new std::vector<cdObject *>;
+    if (!ignoreList) ignoreList = std::make_unique<std::vector<cdObject *>>();
     ignoreList->push_back(o);
   }
 
@@ -150,7 +150,7 @@ class cdPolyhedronObstacle : public cdObject {
   /** the mpoly representing the object's geometry.  since p is not used
    * for inertial computations, it does not have to be a closed polyhedron;
    * it can be an arbitrary collection of polyhedronFaces. */
-  mpoly *p;
+  std::unique_ptr<mpoly> p;
 
   MAKE_COVER_FUNCTIONS(cdPolyhedronObstacle);
   DECLARE_PARENT_CLASS(cdObject);
@@ -158,13 +158,10 @@ class cdPolyhedronObstacle : public cdObject {
   /// constructor.  cdBody::name will be set to Name (not copied from it)
   cdPolyhedronObstacle(const char *Name = NULL);
 
-  /// destructor
-  ~cdPolyhedronObstacle(void);
-
   /** Sets mp as the obstacle represented by the cdPolyhedronObstacle.
    * createTris should be non-zero if the polyhedrom intersections will
    * be needed for the object */
-  void setObstacle(mpoly *mp, int createTris);
+  void setObstacle(std::unique_ptr<mpoly> mp, int createTris);
 };
 
 /// Represents link geometry for collision detection
@@ -298,21 +295,21 @@ class dynoCollisionDetector : public synObject {
   int createITris;
 
   /// objects that are part of mechanisms
-  std::vector<cdObject *> *links;
+  std::unique_ptr<std::vector<cdObject *>> links;
 
   /// all other objects
-  std::vector<cdObject *> *obstacles;
+  std::unique_ptr<std::vector<cdObject *>> obstacles;
 
   /// combined list of objects (union of links and obstacles)
-  std::vector<cdObject *> *objects;
+  std::unique_ptr<std::vector<cdObject *>> objects;
 
   /** the list of pairs of objects for which contacts should be computed
    * by computeIntersections() */
-  std::vector<cdPair *> *contactPairs;
+  std::unique_ptr<std::vector<std::unique_ptr<cdPair>>> contactPairs;
 
   /** the list of pairs of objects that should be checked for collisions
    * by checkCollisions() */
-  std::vector<cdPair *> *checkPairs;
+  std::unique_ptr<std::vector<std::unique_ptr<cdPair>>> checkPairs;
 
   MAKE_COVER_FUNCTIONS(dynoCollisionDetector);
   DECLARE_PARENT_CLASS(synObject);
@@ -388,8 +385,8 @@ class dynoCollisionDetector : public synObject {
   int addObject(cdObject *o);
   int addObjects(std::vector<cdObject *> *p);
 
-  inline cdPair *getContactPair(int i) { return (*contactPairs)[i]; }
-  inline cdPair *getCheckPair(int i) { return (*checkPairs)[i]; }
+  inline cdPair *getContactPair(int i) { return (*contactPairs)[i].get(); }
+  inline cdPair *getCheckPair(int i) { return (*checkPairs)[i].get(); }
 };
 
 typedef int(userContactCB)(void *userData, cdObjectIntersection *cdoi);
@@ -510,9 +507,9 @@ class dynoContactor : public dynoComponent {
                            std::vector<part *> *whichParts = NULL);
 
   /** adds a fixed object with the specified friction coefficients to the
-   * contactor. Returns the cdRecord created for the object, or NULL if
-   * there's an error. */
-  cdRecord *addFixedObject(mpoly *p, double muS, double muD);
+   * contactor, which will own it. Returns the cdRecord created for the
+   * object, or NULL if there's an error. */
+  cdRecord *addFixedObject(std::unique_ptr<mpoly> p, double muS, double muD);
 
   /** adds m's links to the contactor.  type, muS and muD will be used for
    * all links in the object.  If more specific control over friction

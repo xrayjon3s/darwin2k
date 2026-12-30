@@ -106,13 +106,16 @@ class evaluator : public d2kSimulator {
   std::vector<metric *> metrics;
 
   /// a list of task parameter records
-  std::vector<taskParamRecord *> taskParamRecs;
+  std::vector<std::unique_ptr<taskParamRecord>> taskParamRecs;
 
   MAKE_COVER_FUNCTIONS(evaluator);
   DECLARE_PARENT_CLASS(d2kSimulator);
 
   /// constructor
   evaluator(void);
+
+  evaluator(const evaluator &) = delete;
+  evaluator &operator=(const evaluator &) = delete;
 
   /// destructor
   virtual ~evaluator(void);
@@ -175,7 +178,7 @@ class evaluator : public d2kSimulator {
   metric *getMetricByType(const char *className);
 
   /// returns the i'th task parameter
-  inline taskParamRecord *getTaskParam(int i) { return taskParamRecs[i]; }
+  inline taskParamRecord *getTaskParam(int i) { return taskParamRecs[i].get(); }
 
   /// returns the number of task parameters
   inline int numTaskParams(void) { return isize(taskParamRecs); }

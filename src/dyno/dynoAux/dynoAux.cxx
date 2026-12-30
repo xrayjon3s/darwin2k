@@ -57,8 +57,8 @@ dynoContactor *daAddContactor(dynamicSystem *ds) {
   return dc;
 }
 
-std::vector<daObsStruct *> *daReadObstacles(FILE *fp, int &error) {
-  std::vector<daObsStruct *> *p = NULL;
+std::vector<daObsStruct> daReadObstacles(FILE *fp, int &error) {
+  std::vector<daObsStruct> p;
   int failed = 0;
   int numMPolys = 0;
   double muS, muD;
@@ -70,13 +70,12 @@ std::vector<daObsStruct *> *daReadObstacles(FILE *fp, int &error) {
   error = 0;
 
   mpoly *mp = NULL;
-  daObsStruct *obs = NULL;
 
   if (fscanf(fp, "%d", &numMPolys) != 1) {
     logError("daReadObstacles");
     logPrintf("  couldn't read number of obstacles");
     error = 1;
-    return NULL;
+    return p;
   }
 
   for (i = 0; i < numMPolys; i++) {
@@ -139,9 +138,7 @@ std::vector<daObsStruct *> *daReadObstacles(FILE *fp, int &error) {
       break;
     }
     if (mp) {
-      obs = new daObsStruct(mp, muS, muD);
-      if (!p) p = new std::vector<daObsStruct *>;
-      p->push_back(obs);
+      p.emplace_back(std::unique_ptr<mpoly>(mp), muS, muD);
     } else {
       logError("daReadObstacles");
       logPrintf("  failed to read obstacle %d of %d\n", i + 1, numMPolys);
@@ -153,25 +150,25 @@ std::vector<daObsStruct *> *daReadObstacles(FILE *fp, int &error) {
   return p;
 }
 
-std::vector<daObsStruct *> *daReadObstacles(const char *filename, int &error) {
+std::vector<daObsStruct> daReadObstacles(const char *filename, int &error) {
   error = 0;
 
   if (!filename) {
     logError("daReadObstacles");
     logPrintf("  NULL filename supplied!\n");
-    return NULL;
+    return {};
   }
   FILE *fp = fopen(filename, "r");
   if (!fp) {
     logError("daReadObstacles");
     logPrintf("  couldn't open file %s\n", filename);
-    return NULL;
+    return {};
   }
 
-  std::vector<daObsStruct *> *p = daReadObstacles(fp, error);
+  std::vector<daObsStruct> p = daReadObstacles(fp, error);
   fclose(fp);
 
-  if (!p || error) {
+  if (error) {
     logError("daReadObstacles");
     logPrintf("  error(s) reading obstacles from file %s\n", filename);
   }
@@ -181,9 +178,8 @@ std::vector<daObsStruct *> *daReadObstacles(const char *filename, int &error) {
 
 dynoContactor *daInitializeObstacles(dynamicSystem *ds, const char *filename) {
   int error = 0;
-  int i;
 
-  std::vector<daObsStruct *> *obstacles = daReadObstacles(filename, error);
+  std::vector<daObsStruct> obstacles = daReadObstacles(filename, error);
 
   if (error) {
     logError("daInitializeObstacles");
@@ -193,32 +189,9 @@ dynoContactor *daInitializeObstacles(dynamicSystem *ds, const char *filename) {
 
   dynoContactor *dc = daAddContactor(ds);
 
-  if (obstacles && isize(*obstacles)) {
-    for (i = 0; i < isize(*obstacles); i++) {
-      daObsStruct *o = (*obstacles)[i];
-
-      if (!dc->addFixedObject(o->mp, o->muS, o->muD)) {
-        logError("daInitializeObstacles");
-        logPrintf("  failed to add object %d to dynoContactor\n", i);
-        error = 1;
-        break;
-      }
-      delete o;
-    }
+  for (daObsStruct &o : obstacles) {
+    dc->addFixedObject(std::move(o.mp), o.muS, o.muD);
   }
-
-  if (error) {
-    delete dc;
-    dc = NULL;
-
-    for (i = 0; i < isize(*obstacles); i++) {
-      daObsStruct *o = (*obstacles)[i];
-      delete o->mp;
-      delete o;
-    }
-  }
-
-  if (obstacles) delete obstacles;
 
   return dc;
 }

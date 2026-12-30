@@ -111,26 +111,25 @@ class taskCompletionMetric : public metric {
 class pathCompletionMetric : public metric {
  public:
   double completion;
-  std::vector<genericPath *> *paths;
+  std::vector<genericPath *> paths;
 
   MAKE_COVER_FUNCTIONS(pathCompletionMetric);
   DECLARE_PARENT_CLASS(metric);
 
   pathCompletionMetric(void) {
-    paths = new std::vector<genericPath *>;
     completion = 0;
     highLimit = 1;
     lowLimit = 0;
     scale = 100.0;
   }
-  ~pathCompletionMetric(void) { delete paths; }
+  ~pathCompletionMetric(void) {}
   virtual void evaluate(evaluator *ev);
   virtual double getVal(void);
   virtual double getStdVal(void);
   virtual int biggerIsBetter(void) { return 1; }
   virtual void reset(void) {
     completion = 0;
-    paths->clear();
+    paths.clear();
   }
   virtual void setToWorst(void) { completion = 0; }
 };
@@ -244,22 +243,21 @@ class peakVelocityMetric : public stateDependentMetric {
 
 class positionErrorMetric : public stateDependentMetric {
  public:
-  std::vector<genericPath *> *paths;
+  std::vector<genericPath *> paths;
 
   MAKE_COVER_FUNCTIONS(positionErrorMetric);
   DECLARE_PARENT_CLASS(stateDependentMetric);
 
   positionErrorMetric(void) {
-    paths = new std::vector<genericPath *>;
     highLimit = 1.0;
     lowLimit = 0.0;
     scale = 16.0;
   }
-  ~positionErrorMetric(void) { delete paths; }
+  ~positionErrorMetric(void) {}
   virtual void evaluate(evaluator *ev);
   virtual int biggerIsBetter(void) { return 0; }
   virtual void reset(void) {
-    paths->clear();
+    paths.clear();
     len = 0;
     statsCurrent = 0;
     useWorst = 0;
@@ -268,22 +266,21 @@ class positionErrorMetric : public stateDependentMetric {
 
 class rotationErrorMetric : public stateDependentMetric {
  public:
-  std::vector<genericPath *> *paths;
+  std::vector<genericPath *> paths;
 
   MAKE_COVER_FUNCTIONS(rotationErrorMetric);
   DECLARE_PARENT_CLASS(stateDependentMetric);
 
   rotationErrorMetric(void) {
-    paths = new std::vector<genericPath *>;
     highLimit = 2.0 * M_PI;
     lowLimit = 0.0;
     scale = 16.0;
   }
-  ~rotationErrorMetric(void) { delete paths; }
+  ~rotationErrorMetric(void) {}
   virtual void evaluate(evaluator *ev);
   virtual int biggerIsBetter(void) { return 0; }
   virtual void reset(void) {
-    paths->clear();
+    paths.clear();
     len = 0;
     statsCurrent = 0;
     useWorst = 0;

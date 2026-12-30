@@ -37,9 +37,26 @@
 #ifndef INCsynMacros_h
 #define INCsynMacros_h
 
+#include <stdio.h>
+
+#include <type_traits>
+
 #define FIXME()
 
 extern int nextClassID;
+
+/** Returns a new copy of an object, or NULL if its class can't be copied
+ * (because it owns something that has only one owner). */
+template <class T>
+T *copySynObject(const T &object) {
+  if constexpr (std::is_copy_constructible<T>::value) {
+    return new T(object);
+  } else {
+    fprintf(stderr, "%s::copy should not be called!\n", T::staticClassName());
+    fflush(stderr);
+    return NULL;
+  }
+}
 
 /** @name synMacros.h
  * @memo Macros for runtime synObject typing.
@@ -99,10 +116,7 @@ extern int nextClassID;
     return staticClassName();                                            \
   }                                                                      \
   inline virtual int classID(void) const { return staticClassID; }       \
-  inline virtual synObject *copy(void) const {                           \
-    synObject *m = new classname(*this);                                 \
-    return m;                                                            \
-  }
+  inline virtual synObject *copy(void) const { return copySynObject(*this); }
 
 /** creates runtime typing methods for abstract base classes
  * derived from synObject.  Abstact base classes should use this

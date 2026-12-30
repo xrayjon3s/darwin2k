@@ -165,14 +165,6 @@ void computeWorldspaceInertia(const matrix3 &r, matrix3 &I,
 link::link(void) {
   parent = NULL;
   parentJoint = NULL;
-  parts = new std::vector<part *>;
-  joints = new std::vector<joint *>;
-  children = new std::vector<link *>;
-  msegs = new std::vector<ownerSegment *>;
-  mpolyList = new std::vector<mpoly *>;
-  frecs = new std::vector<linkForceRecord *>;
-  dpolyList = NULL;
-  bpolyList = NULL;
   idx = -1;
 
   mass = 0;
@@ -208,10 +200,9 @@ link::~link(void) {
 
   // this will delete force records
   clearForceAccumulators();
-  delete frecs;
 
   // delete parts
-  for (i = 0; i < isize(*parts); i++) {
+  for (i = 0; i < isize(parts); i++) {
     getPart(i)->l = NULL;
     delete getPart(i);
   }
@@ -224,19 +215,6 @@ link::~link(void) {
       }
     }
   }
-
-  for (i = 0; i < isize(*msegs); i++) {
-    delete getOwnerSegment(i);
-  }
-  delete msegs;
-
-  if (bpolyList) delete bpolyList;
-  if (dpolyList) delete dpolyList;
-
-  delete mpolyList;
-  delete parts;
-  delete joints;
-  delete children;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -247,10 +225,7 @@ link::~link(void) {
 void link::clearForceAccumulators(void) {
   int i;
 
-  for (i = 0; i < isize(*frecs); i++) {
-    delete getForceRecord(i);
-  }
-  frecs->clear();
+  frecs.clear();
 
   for (i = 0; i < numParts(); i++) {
     getPart(i)->frecs = NULL;
@@ -268,16 +243,16 @@ void link::clearForceAccumulators(void) {
 int link::addMPoly(mpoly *mp, mpolyType whichType) {
   switch (whichType) {
     case DEFAULT:
-      mpolyList->push_back(mp);
+      mpolyList.push_back(mp);
       break;
 
     case BOUNDING:
-      if (!bpolyList) bpolyList = new std::vector<mpoly *>;
+      if (!bpolyList) bpolyList = std::make_unique<std::vector<mpoly *>>();
       bpolyList->push_back(mp);
       break;
 
     case DISPLAY:
-      if (!dpolyList) dpolyList = new std::vector<mpoly *>;
+      if (!dpolyList) dpolyList = std::make_unique<std::vector<mpoly *>>();
       dpolyList->push_back(mp);
   }
 
@@ -308,7 +283,7 @@ void link::createGeometryFromParts(void) {
   int makeBoundingPolys = 0;
   int makeDisplayPolys = 0;
 
-  for (i = 0; i < isize(*parts); i++) {
+  for (i = 0; i < isize(parts); i++) {
     part *p = getPart(i);
 
     if (p->mpolyList) {
@@ -325,7 +300,7 @@ void link::createGeometryFromParts(void) {
   }
 
   if (makeBoundingPolys) {
-    for (i = 0; i < isize(*parts); i++) {
+    for (i = 0; i < isize(parts); i++) {
       part *p = getPart(i);
 
       if (p->bpolyList) {
@@ -352,7 +327,7 @@ void link::createGeometryFromParts(void) {
   }
 
   if (makeDisplayPolys) {
-    for (i = 0; i < isize(*parts); i++) {
+    for (i = 0; i < isize(parts); i++) {
       part *p = getPart(i);
 
       if (p->dpolyList) {
@@ -419,7 +394,7 @@ int link::computeInertialsVolInt(void) {
   com = 0;
   mass = 0;
 
-  for (i = 0; i < isize(*parts); i++) {
+  for (i = 0; i < isize(parts); i++) {
     part *p = getPart(i);
     p->mass = 0;
     p->com = 0;
@@ -427,8 +402,8 @@ int link::computeInertialsVolInt(void) {
   }
 
   // compute poly inertial props relative to (0, 0, 0) and sum them
-  for (i = 0; i < isize(*mpolyList); i++) {
-    mpoly *mp = (*mpolyList)[i];
+  for (i = 0; i < isize(mpolyList); i++) {
+    mpoly *mp = mpolyList[i];
     ::computeInertialsVolInt(mp, polyMass, polyCom, polyI, 0);
     mass += polyMass;
     com += polyCom * polyMass;
@@ -443,7 +418,7 @@ int link::computeInertialsVolInt(void) {
 
   finalizeInertials(mass, com, Ibody);
 
-  for (i = 0; i < isize(*parts); i++) {
+  for (i = 0; i < isize(parts); i++) {
     part *p = getPart(i);
     if (p->mpolyList && isize(*p->mpolyList) > 0) {
       finalizeInertials(p->mass, p->com, p->Ibody);
@@ -530,7 +505,7 @@ linkForceRecord *link::addForceRecord(const triple &f, const triple &pt,
       rec->n = N * ratio;
       rec->p = p;
 
-      frecs->push_back(rec);
+      frecs.emplace_back(rec);
       rec->next = p->frecs;
       p->frecs = rec;
     }
@@ -549,7 +524,7 @@ linkForceRecord *link::addForceRecord(const triple &f, const triple &pt,
     rec->next = p->frecs;
     p->frecs = rec;
 
-    frecs->push_back(rec);
+    frecs.emplace_back(rec);
   }
 
   return rec;
@@ -607,7 +582,7 @@ void link::updateParentTransform(void) {
       logWarning("link::updateParentTransform");
       logPrintf("  parentJoint not set.\n");
       fflush(stdout);
-      for (i = 0; i < isize(*joints); i++) {
+      for (i = 0; i < isize(joints); i++) {
         j = getJoint(i);
         if (j->l0 == parent) {
           parentJoint = j;
@@ -671,10 +646,10 @@ void link::recursePartGraph(part *p, ownerSegment *ms,
                             std::unordered_set<part *> *visited) {
   if (!ms) {
     ms = new ownerSegment(p->owner);
-    msegs->push_back(ms);
+    msegs.emplace_back(ms);
   }
 
-  for (int i = 0; i < isize(*p->connectors); i++) {
+  for (int i = 0; i < isize(p->connectors); i++) {
     connector *c = p->getConnector(i);
 
     connector *c2 = c->getOtherConnector();
@@ -709,7 +684,7 @@ void link::groupOwnerSegments(void) {
   std::unordered_set<part *> visited = {getPart(0)};
   recursePartGraph(getPart(0), NULL, &visited);
 
-  for (int i = 0; i < isize(*msegs); i++) {
+  for (int i = 0; i < isize(msegs); i++) {
     ownerSegment *ms = getOwnerSegment(i);
     // FINISH (?)
     /*
@@ -747,7 +722,7 @@ int link::rotatePartTree(part *newParent) {
     return 1;
   }
 
-  removeValue(*oldParent->children, newParent);
+  removeValue(oldParent->children, newParent);
 
   if (oldParent->parent) {
     if (!rotatePartTree(oldParent)) return 0;
@@ -755,7 +730,7 @@ int link::rotatePartTree(part *newParent) {
   oldParent->parentConnector = NULL;
 
   oldParent->parent = newParent;
-  newParent->children->push_back(oldParent);
+  newParent->children.push_back(oldParent);
   return 1;
 }
 
@@ -987,7 +962,7 @@ int link::createEquations(void) {
   if (vcDotS->isSet()) *FS = (*vcDotS * mass) - Fext;
   if (omegaDotS->isSet()) *NS = (I * (*omegaDotS) + omegaIomega) - Next;
 
-  for (i = 0; i < isize(*joints); i++) {
+  for (i = 0; i < isize(joints); i++) {
     joint *jt = getJoint(i);
     if (jt->l0 == this) {
       if (mech->verboseLevel >= SO_ULTRASPEW) {
@@ -1042,7 +1017,7 @@ int link::setDynamicValues(int omegaOnly) {
 
   omegaIomega = omega ^ (I * omega);
 
-  for (i = 0; i < isize(*joints); i++) {
+  for (i = 0; i < isize(joints); i++) {
     if (getJoint(i)->l0 == this) {
       retval &= getJoint(i)->setDynamicValues(omegaOnly);
     }
@@ -1071,13 +1046,13 @@ int link::printDynamics(int printValue) const {
     logPrintf("mass: %g\n", mass);
   }
 
-  logPrintf("connected to %d joint(s): ", isize(*joints));
-  for (i = 0; i < isize(*joints); i++) {
+  logPrintf("connected to %d joint(s): ", isize(joints));
+  for (i = 0; i < isize(joints); i++) {
     logPrintf("%d ", getJoint(i)->idx);
   }
   logPrintf("\n");
 
-  for (i = 0; i < isize(*joints); i++) {
+  for (i = 0; i < isize(joints); i++) {
     if (getJoint(i)->l0 == this) {
       getJoint(i)->printDynamics(printValue);
     }
@@ -1095,13 +1070,13 @@ void link::printDynamicsFlags(void) const {
   FS->printFlags();
   NS->printFlags();
 
-  logPrintf("connected to %d joint(s): ", isize(*joints));
-  for (i = 0; i < isize(*joints); i++) {
+  logPrintf("connected to %d joint(s): ", isize(joints));
+  for (i = 0; i < isize(joints); i++) {
     logPrintf("%d ", getJoint(i)->idx);
   }
   logPrintf("\n");
 
-  for (i = 0; i < isize(*joints); i++) {
+  for (i = 0; i < isize(joints); i++) {
     if (getJoint(i)->l0 == this) {
       getJoint(i)->printDynamicsFlags();
     }
@@ -1125,7 +1100,7 @@ int link::computeDynamicsF(void) {
   Isa(1, 4) = mass;
   Isa(2, 5) = mass;
 
-  for (i = 0; i < isize(*children); i++) {
+  for (i = 0; i < isize(children); i++) {
     retval &= getChild(i)->computeDynamicsF();
   }
 

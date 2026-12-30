@@ -268,60 +268,24 @@ int material::readValues(symbolTableEntry *valueList) {
 }
 
 fileGeometry::fileGeometry(void) {
-  mpolys = bpolys = dpolys = NULL;
   mpolyFile[0] = bpolyFile[0] = dpolyFile[0] = 0;
-  frames = NULL;
 }
 
-fileGeometry::~fileGeometry(void) {
-  int i;
-
-  if (mpolys) {
-    for (i = 0; i < isize(*mpolys); i++) {
-      delete (*mpolys)[i];
-    }
-
-    delete mpolys;
-  }
-
-  if (dpolys) {
-    for (i = 0; i < isize(*dpolys); i++) {
-      delete (*dpolys)[i];
-    }
-
-    delete dpolys;
-  }
-
-  if (bpolys) {
-    for (i = 0; i < isize(*bpolys); i++) {
-      delete (*bpolys)[i];
-    }
-
-    delete bpolys;
-  }
-
-  if (frames) {
-    for (i = 0; i < isize(*frames); i++) {
-      delete (*frames)[i];
-    }
-    delete frames;
-  }
-}
-
-std::vector<mpoly *> *fileGeometryHelper(const char *fname, FILE *&fp) {
+static std::unique_ptr<std::vector<std::unique_ptr<mpoly>>> fileGeometryHelper(
+    const char *fname, FILE *&fp) {
   fp = fopen(fname, "r");
 
   if (!fp) {
     logError("fileGeometry::readValues");
     logPrintf("  couldn't open geometry %s\n", fname);
-    return 0;
+    return nullptr;
   }
 
-  std::vector<mpoly *> *p = readMPolyList(fp, 0);
+  auto p = readMPolyList(fp, 0);
   if (!p) {
     logError("fileGeometry::readValues");
     logPrintf("  failed to read mpolys from file %s\n", fname);
-    return 0;
+    return nullptr;
   }
 
   return p;
@@ -352,18 +316,19 @@ int fileGeometry::readValues(symbolTableEntry *valueList) {
   }
 
   if (numFrames > 0) {
-    frames = new std::vector<tmatrix *>[numFrames];
+    auto newFrames = std::make_shared<std::vector<tmatrix>>();
 
     for (i = 0; i < numFrames; i++) {
-      tmatrix *frame = new tmatrix;
-      if (!frame->read(fp)) {
+      tmatrix frame;
+      if (!frame.read(fp)) {
         logError("fileGeometry::readValues");
         logPrintf("  failed read connector frame %d from file %s\n", i,
                   mpolyFile);
         return 0;
       }
-      frames->push_back(frame);
+      newFrames->push_back(frame);
     }
+    frames = newFrames;
   }
 
   fclose(fp);

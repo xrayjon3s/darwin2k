@@ -788,8 +788,8 @@ int hexapodBase::postInstantiationInit(void) {
   for (i = 0; i < 6; i++) {
     part *p = legConnectors[i]->getOtherPart();
     if (!p) continue;
-    for (j = 0; j < isize(*p->children); j++) {
-      part *child = (*p->children)[j];
+    for (j = 0; j < isize(p->children); j++) {
+      part *child = p->children[j];
     }
 
     for (j = 0; j < cfg->numChains(); j++) {

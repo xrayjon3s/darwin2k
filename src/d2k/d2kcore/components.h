@@ -236,19 +236,20 @@ class fileGeometry : public component {
   MAKE_COVER_FUNCTIONS(fileGeometry);
   DECLARE_PARENT_CLASS(component);
 
-  std::vector<mpoly *> *mpolys;
-  std::vector<mpoly *> *bpolys;
-  std::vector<mpoly *> *dpolys;
+  // Modules copy the components that they use, so the copies share the
+  // geometry.
+  std::shared_ptr<const std::vector<std::unique_ptr<mpoly>>> mpolys;
+  std::shared_ptr<const std::vector<std::unique_ptr<mpoly>>> bpolys;
+  std::shared_ptr<const std::vector<std::unique_ptr<mpoly>>> dpolys;
   char mpolyFile[COMPONENT_STR_LEN];
   char bpolyFile[COMPONENT_STR_LEN];
   char dpolyFile[COMPONENT_STR_LEN];
 
-  std::vector<tmatrix *> *frames;
+  std::shared_ptr<const std::vector<tmatrix>> frames;
 
   virtual int readValues(symbolTableEntry *valueList);
 
   fileGeometry(void);
-  ~fileGeometry(void);
 };
 
 class componentLimits {

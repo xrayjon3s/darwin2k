@@ -108,7 +108,7 @@ void readCfgs(char *fname, std::vector<configuration *> *cfgs,
       exit(-1);
     }
 
-    while ((cfg = readConfigurationFile(fp, compDB))) {
+    while ((cfg = readConfigurationFile(fp, compDB).release())) {
       printf("read configuration:\n");
       writeCfg(cfg, stdout);
       cfgs->push_back(cfg);
@@ -126,18 +126,18 @@ void readCfgs(char *fname, std::vector<configuration *> *cfgs,
 serialChain *getChainSelection(configuration *cfg) {
   int i;
 
-  printf("Which chain (0-%d)? ", isize(*cfg->chains) - 1);
+  printf("Which chain (0-%d)? ", isize(cfg->chains) - 1);
   scanf("%d", &i);
-  if (i < 0 || i >= isize(*cfg->chains)) return NULL;
+  if (i < 0 || i >= isize(cfg->chains)) return NULL;
   return cfg->getChain(i);
 }
 
 joint *getJointSelection(serialChain *c) {
   int i;
 
-  printf("Which joint (0-%d)? ", isize(*c->joints) - 1);
+  printf("Which joint (0-%d)? ", isize(c->joints) - 1);
   scanf("%d", &i);
-  if (i < 0 || i >= isize(*c->joints)) return NULL;
+  if (i < 0 || i >= isize(c->joints)) return NULL;
   return c->getJoint(i);
 }
 
@@ -247,7 +247,7 @@ void keypressCB(void *dummy, SoEventCallback *eventCB) {
 #endif
 
 int main(int argc, char *argv[]) {
-  componentDB *compDB = NULL;
+  std::unique_ptr<componentDB> compDB;
   synDisplay *synDisp;
   const char *dbfilename = "componentDB";
   const char *pfilename = "disp.p";
@@ -329,7 +329,7 @@ int main(int argc, char *argv[]) {
     printf("(if none of your modules use components, don't worry about it.\n");
   }
 
-  readCfgs(argv[1], &cfgs, compDB);
+  readCfgs(argv[1], &cfgs, compDB.get());
   printf("-----------done initialization-------------\n");
 
   for (i = 0; i < isize(cfgs); i++) {

@@ -133,14 +133,12 @@ constraint::constraint(void) {
   active = 1;
   kv = 0;
   kp = 10;
-  otherMechs = NULL;
   inSystem = 0;
   frec = NULL;
   objType = dynamicSystem::CONSTRAINT;
 }
 
 constraint::~constraint(void) {
-  if (otherMechs) delete otherMechs;
   if (_hasPosLimit) delete[] _hasPosLimit;
   if (maxForce) delete[] maxForce;
 
@@ -210,7 +208,7 @@ int constraint::addToSystem(void) {
   }
 
   if (mech->ds) {
-    mech->myConstraints->push_back(this);
+    mech->myConstraints.push_back(this);
     if (otherMechs) {
       for (i = 0; i < isize(*otherMechs); i++) {
         mechanism *om = (*otherMechs)[i];
@@ -222,7 +220,7 @@ int constraint::addToSystem(void) {
           logPrintf("  reference them.\n");
           return 0;
         }
-        om->myConstraints->push_back(this);
+        om->myConstraints.push_back(this);
       }
     }
     if (!mech->ds->addConstraintInternal(this)) {
@@ -281,7 +279,7 @@ int constraint::removeFromSystem(void) {
       logPrintf("  dynamicSystem::addConstraint failed for %s\n", className());
       return 0;
     }
-    if (removeValue(*mech->myConstraints, this) < 0) {
+    if (removeValue(mech->myConstraints, this) < 0) {
       logError("contraint::removeFromSystem");
       logPrintf("  [1] constraint %p was not in mech %p's myConstraints\n",
                 this, mech);
@@ -290,7 +288,7 @@ int constraint::removeFromSystem(void) {
     if (otherMechs) {
       for (i = 0; i < isize(*otherMechs); i++) {
         mechanism *otherMech = (*otherMechs)[i];
-        if (removeValue(*otherMech->myConstraints, this) < 0) {
+        if (removeValue(otherMech->myConstraints, this) < 0) {
           logError("contraint::removeFromSystem");
           logPrintf("  [2] constraint %p was not in mech %p's myConstraints\n",
                     this, otherMech);
@@ -414,7 +412,7 @@ int rigidClosure::init(void) {
   mech = l1->mech;
 
   if (l2 && l2->mech != l1->mech) {
-    otherMechs = new std::vector<mechanism *>;
+    otherMechs = std::make_unique<std::vector<mechanism *>>();
     otherMechs->push_back(l2->mech);
   }
   if (!l2) {
@@ -896,7 +894,7 @@ int ballJointConstraint::init(void) {
   if (l2) links.push_back(l2);
 
   if (l2 && l2->mech != l1->mech) {
-    otherMechs = new std::vector<mechanism *>;
+    otherMechs = std::make_unique<std::vector<mechanism *>>();
     otherMechs->push_back(l2->mech);
   }
 
@@ -1227,7 +1225,7 @@ int planarPinConstraint::init(void) {
   mech = l1->mech;
 
   if (l2 && l2->mech != l1->mech) {
-    otherMechs = new std::vector<mechanism *>;
+    otherMechs = std::make_unique<std::vector<mechanism *>>();
     otherMechs->push_back(l2->mech);
   }
 
@@ -1860,7 +1858,7 @@ simpleJointConstraint::simpleJointConstraint(joint *J1, joint *J2, int Jdim1,
 
   mech = j1->mech;
   if (j1->mech != j2->mech) {
-    otherMechs = new std::vector<mechanism *>;
+    otherMechs = std::make_unique<std::vector<mechanism *>>();
     otherMechs->push_back(j2->mech);
   }
 
@@ -2571,7 +2569,7 @@ int frictionContact::createConstraintEquations(void) {
 int frictionContact::deleteConstraintEquations(void) {
   if (accx) accx->unref();
   if (accy) accy->unref();
-  if (accn) acc->unref();
+  if (accn) accn->unref();
   if (acc) acc->unref();
 
   accx = NULL;

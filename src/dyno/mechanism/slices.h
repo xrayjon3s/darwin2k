@@ -66,6 +66,7 @@
 #include <darwin2k/containers.h>
 #endif
 
+#include <memory>
 #include <vector>
 
 class matrixSlice {

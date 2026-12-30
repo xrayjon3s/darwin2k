@@ -17,7 +17,7 @@ class PopulationTest : public D2kTest {
   void SetUp() override {
     srand48(1);
     dfStatement::theFDF = NULL;
-    prototype.reset(ReadConfiguration(DataFile("manip.l")));
+    prototype = ReadConfiguration(DataFile("manip.l"));
     ASSERT_TRUE(prototype);
     db.reset(new populationDB(100, 2));
     db->selectionMode = populationDB::weightedSum;
@@ -59,7 +59,7 @@ TEST_F(PopulationTest, OptimalSetIsParetoFront) {
   EXPECT_TRUE(first->inOptimalSet);
   EXPECT_TRUE(second->inOptimalSet);
   EXPECT_FALSE(inferior->inOptimalSet);
-  EXPECT_EQ(isize(*db->optimalCfgs), 2);
+  EXPECT_EQ(isize(db->optimalCfgs), 2);
 }
 
 TEST_F(PopulationTest, RemovalKeepsIndicesAndSums) {
@@ -117,7 +117,7 @@ TEST_F(PopulationTest, RequirementsAreAdvancedByPriority) {
   specs.specs[1].op = GTE;
   specs.specs[1].acceptanceThresh = 0.7;
   metricSelector selector(&specs);
-  ASSERT_EQ(isize(*selector.groups), 2);
+  ASSERT_EQ(isize(selector.groups), 2);
   std::unique_ptr<cfgRecord> one(NewRecord(0.6, 0.1)),
       both(NewRecord(0.6, 0.8));
   EXPECT_FALSE(selector.satisfied());

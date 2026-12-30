@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <utility>
+#include <memory>
 #include <vector>
 
 /// the size of a container as an int, for comparisons and arithmetic
@@ -19,6 +20,14 @@ int isize(const Container &c) {
 template <typename T, typename U>
 int indexOf(const std::vector<T> &v, const U &value) {
   const auto it = std::find(v.begin(), v.end(), value);
+  return it == v.end() ? -1 : static_cast<int>(it - v.begin());
+}
+
+/// returns the index of the unique_ptr that owns 'value', or -1
+template <typename T, typename U>
+int indexOf(const std::vector<std::unique_ptr<T>> &v, U *value) {
+  const auto it = std::find_if(v.begin(), v.end(),
+                               [&](const auto &p) { return p.get() == value; });
   return it == v.end() ? -1 : static_cast<int>(it - v.begin());
 }
 

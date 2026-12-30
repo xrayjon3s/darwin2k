@@ -93,8 +93,8 @@ class populationDB {
   /// the records for each pair of module key and parameter key
   std::map<std::pair<unsigned long, unsigned long>, std::vector<cfgRecord *>>
       cfgHash;
-  std::vector<cfgRecord *> *cfgs;
-  std::vector<cfgRecord *> *optimalCfgs;
+  std::vector<cfgRecord *> cfgs;
+  std::vector<cfgRecord *> optimalCfgs;
   double *sumAdj;     // weighted by # instances
   double *sumInv;     // not weighted by # instances
   double *optSumInv;  // sumInv for optimal set
@@ -135,11 +135,11 @@ class populationDB {
   int size(void) { return maxSize; }
   int numMetrics(void) { return nmetrics; }
   cfgRecord *getCfgRecByID(int id);
-  cfgRecord *getCfgRec(int i) { return (cfgRecord *)((*cfgs)[i]); }
-  cfgRecord *getOptimalRec(int i) { return (*optimalCfgs)[i]; }
-  configuration *getOptimalCfg(int i) { return (*optimalCfgs)[i]->cfg; }
-  configuration *getCfg(int i) { return ((cfgRecord *)((*cfgs)[i]))->cfg; }
-  int numCfgs(void) { return isize(*cfgs); }
+  cfgRecord *getCfgRec(int i) { return (cfgRecord *)(cfgs[i]); }
+  cfgRecord *getOptimalRec(int i) { return optimalCfgs[i]; }
+  configuration *getOptimalCfg(int i) { return optimalCfgs[i]->cfg; }
+  configuration *getCfg(int i) { return ((cfgRecord *)(cfgs[i]))->cfg; }
+  int numCfgs(void) { return isize(cfgs); }
 
   cfgRecord *inHash(cfgRecord *rec);
   cfgRecord *addToHash(cfgRecord *rec);

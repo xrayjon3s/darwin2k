@@ -152,7 +152,7 @@ void transformPartCoords(part *p, const triple &trans, const quaternion &q) {
     }
   }
 
-  for (i = 0; i < isize(*p->connectors); i++) {
+  for (i = 0; i < isize(p->connectors); i++) {
     connector *c = (connector *)p->getConnector(i);
     c->frame = t * c->frame;
   }
@@ -850,8 +850,8 @@ assembly *makeTelescopingBeam(synObject *owner, double l1, double l2, double ow,
 
   p1->getConnector(0)->rotate(tmatrix::y, M_PI);
 
-  a->connectors->push_back(p1->getConnector(0));
-  a->connectors->push_back(p2->getConnector(1));
+  a->connectors.push_back(p1->getConnector(0));
+  a->connectors.push_back(p2->getConnector(1));
 
   a->root = p1;
 
@@ -910,8 +910,8 @@ assembly *makeTelescopingBeam3(synObject *owner, double l1, double l2,
 
   p1->getConnector(0)->rotate(tmatrix::y, M_PI);
 
-  a->connectors->push_back(p1->getConnector(0));
-  a->connectors->push_back(p3->getConnector(1));
+  a->connectors.push_back(p1->getConnector(0));
+  a->connectors.push_back(p3->getConnector(1));
 
   a->root = p1;
 
@@ -1046,8 +1046,8 @@ assembly *makeTelescopingTube(synObject *owner, double l1, double l2, double l3,
 
   p1->getConnector(0)->rotate(tmatrix::y, M_PI);
 
-  a->connectors->push_back(p1->getConnector(0));
-  a->connectors->push_back(p3->getConnector(1));
+  a->connectors.push_back(p1->getConnector(0));
+  a->connectors.push_back(p3->getConnector(1));
 
   a->root = p1;
 
@@ -1179,51 +1179,41 @@ mpoly *readMPoly(FILE *fp, int process) {
   return p;
 }
 
-std::vector<mpoly *> *readMPolyList(FILE *fp, int process) {
-  int i;
+std::unique_ptr<std::vector<std::unique_ptr<mpoly>>> readMPolyList(
+    FILE *fp, int process) {
   int np;
-  std::vector<mpoly *> *p;
-
   if (fscanf(fp, "%d", &np) != 1) {
     logError("readMPolyList");
     logPrintf("  couldn't read number of mpolys\n");
-    return NULL;
+    return nullptr;
   }
 
-  if (np > 0) p = new std::vector<mpoly *>;
-  p = new std::vector<mpoly *>[1];
-
-  for (i = 0; i < np; i++) {
-    mpoly *mp = readMPoly(fp, process);
-    if (!mp) {
+  auto polys = std::make_unique<std::vector<std::unique_ptr<mpoly>>>();
+  for (int i = 0; i < np; i++) {
+    polys->emplace_back(readMPoly(fp, process));
+    if (!polys->back()) {
       logError("readMPolyList");
       logPrintf("  couldn't read mpoly %d from file\n", i);
-      for (i--; i >= 0; i--) {
-        delete (*p)[i];
-      }
-      delete p;
-      return NULL;
+      return nullptr;
     }
-    p->push_back(mp);
   }
-
-  return p;
+  return polys;
 }
 
 int connectAssemblies(assembly *as1, int cnId1, assembly *as2, int cnId2,
                       double twistDegrees, int useJoint) {
   int error = 0;
 
-  if (cnId1 < 0 || cnId1 >= isize(*as1->connectors)) {
+  if (cnId1 < 0 || cnId1 >= isize(as1->connectors)) {
     logError("connectAssemblies");
     logPrintf("  bad connector id1 %d (should be 0..%d)\n", cnId1,
-              isize(*as1->connectors) - 1);
+              isize(as1->connectors) - 1);
     return 0;
   }
-  if (cnId2 < 0 || cnId2 >= isize(*as2->connectors)) {
+  if (cnId2 < 0 || cnId2 >= isize(as2->connectors)) {
     logError("connectAssemblies");
     logPrintf("  bad connector id2 %d (should be 0..%d)\n", cnId2,
-              isize(*as2->connectors) - 1);
+              isize(as2->connectors) - 1);
     return 0;
   }
 
@@ -1247,8 +1237,8 @@ int connectAssemblies(assembly *as1, int cnId1, assembly *as2, int cnId2,
 
   as1->merge(as2);
   delete as2;
-  removeValue(*as1->connectors, c2);
-  removeValue(*as1->connectors, c1);
+  removeValue(as1->connectors, c2);
+  removeValue(as1->connectors, c1);
 
   return 1;
 }
