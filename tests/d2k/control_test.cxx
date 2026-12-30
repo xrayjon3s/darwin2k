@@ -129,6 +129,32 @@ TEST_F(ControlTest, PathIgnoresDirections) {
   ExpectNear(p.makeRotationProjection(triple(1, 2, 3)), triple(0, 2, 3));
 }
 
+class PidTest : public D2kTest {};
+
+// The integral must not depend on how often the controller runs, nor on the
+// solver repeating a part of the simulation.
+TEST_F(PidTest, IntegralDependsOnTimeOnly) {
+  dynamicSystem ds;
+  auto cfg = ReadConfiguration(D2K_SHORT_ARM);
+  ASSERT_NE(cfg, nullptr);
+  ASSERT_TRUE(cfg->init(&ds));
+  std::vector<configuration *> cfgs = {cfg.get()};
+  for (int steps : {10, 1000}) {
+    pidController pid;
+    ASSERT_TRUE(pid.init(&cfgs));
+    cfg->updateStateFromMech();
+    pid.pos = cfg->pos;
+    pid.pos(0) += 0.1;
+    int computed_acc;
+    for (int i = 0; i <= steps; i++) {
+      pid.computeTorqueCommand(2.0 * i / steps, computed_acc);
+    }
+    pid.computeTorqueCommand(1, computed_acc);
+    pid.computeTorqueCommand(2, computed_acc);
+    EXPECT_NEAR(pid.esum(0), 0.1 * 2, 1e-9) << steps << " steps";
+  }
+}
+
 // Tests both ways to compute the singularity robust inverse: with doSVD(), if
 // the parameter is 1, or with the inverse of J*J'.
 class SriTest : public ::testing::TestWithParam<int> {
