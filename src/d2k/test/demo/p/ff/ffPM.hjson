@@ -1,0 +1,201 @@
+include: ["ffDB.hjson"]
+
+populationManager: {
+  embryoFilename: p/ff/ffEmbryos.cfg.hjson
+  moduleDBFilename: p/ff/ffMdb.cfg.hjson
+  popFilename: /user/blah/software/data/ff/3/init/final.cfg.hjson
+
+  selectionMode: req
+
+  randomSeed: -1
+  numTaskParams: 6
+
+  #  pmParameters
+  logAllOptimalSets: false
+  optimalLogInterval: 2000
+  logPopulation: false
+  readPopulation: true
+  reevaluatePopulation: false
+  evaluateIndividual: -1
+  saveAfterDecimation: false
+  reuseEmbryos: false
+
+  useAdaptiveMutation: true
+  adaptiveMutationTimeConstant: 5.0
+
+  # int debugLimit = 20;
+  initPopSize: 200
+  creationTimeout_s: 20000
+  popSize: 200
+  maxIndividuals: 50000
+  stageLimit: 40000
+  scaleMetrics: false
+  stopAtMax: true
+  cullRate: 0.0
+  cullFraction: 0.000
+  runTime_h: 30.0
+
+  cpXoverRate: 0.3
+  xoverRate: 0.4
+  paramXoverRate: 0.2
+  paramMutationRate: 0.02
+  attMutationRate: 0.01
+  replacementRate: 0.01
+  insertionRate: 0.01
+  deletionRate: 0.01
+  permutationRate: 0.01
+
+  evalType: ffEvaluator
+  evalParamFile: p/ff/ff2.hjson
+}
+
+pmComponents: [
+  {
+    # filter info
+    componentType: dofFilter
+    min: 20
+    max: 22
+  }
+  {componentType: "endPointFilter", min: 2, max: 2}
+  {
+    componentType: moduleRedundancyFilter
+
+    verboseLevel: 1
+
+    illegalPairs: [
+      {
+        module1: inlineRevolute2
+        module2: inlineRevolute2
+        connector1: -1
+        connector2: -1
+      }
+      {
+        module1: rightAngleJoint
+        module2: inlineRevolute2
+        connector1: 1
+        connector2: -1
+      }
+      {
+        module1: rightAngleJoint
+        module2: rightAngleJoint
+        connector1: 1
+        connector2: 1
+      }
+      {
+        module1: MEETool
+        module2: offsetElbow
+        connector1: 0
+        connector2: -1
+      }
+      {
+        module1: MEETool
+        module2: rightAngleJoint
+        connector1: 0
+        connector2: 0
+      }
+    ]
+  }
+]
+
+metrics: [
+  {
+    # metric info
+    name: pathCompletionMetric
+    mode: MIN
+    wt: 1000.0
+    min: 0.0
+    max: 1.0
+    scale: 6.93  # 0.1 more = 2x selection prob
+    priority: 0
+    op: "=="
+    thresh: 1.0
+  }
+  {
+    name: collisionMetric
+    mode: INTEGRAL
+    wt: 100.0
+    min: 0.0
+    max: 400.0
+    scale: 0.693  # 1 less = 2x prob
+    priority: 0
+    op: "=="
+    thresh: 0.0
+  }
+  {
+    name: positionErrorMetric
+    mode: MAX
+    wt: 100.0
+    min: 0.0029
+    max: 0.1
+    scale: 138.6  # 5mm less = 2x prob
+    priority: 0
+    op: "<="
+    thresh: 0.003
+  }
+  {
+    name: dynamicPathCompletionMetric
+    mode: MAX
+    wt: 1000.0
+    min: 0.0
+    max: 1.0
+    scale: 6.93
+    priority: 1
+    op: "=="
+    thresh: 1.0
+  }
+  {
+    name: linkDeflectionMetric
+    mode: MAX
+    wt: 1.0
+    min: 0.0009
+    max: 0.01
+    scale: 693.0  # 1mm less = 2x prob
+    priority: 1
+    op: "<="
+    thresh: 0.001
+  }
+  {
+    name: continuousSaturationMetric
+    mode: MAX
+    wt: 1.0
+    min: 0.3
+    max: 100.0
+    scale: 6.9  # 0.1 less = 2x selection prob
+    priority: 1
+    op: "<="
+    thresh: 0.8
+  }
+  {
+    name: massMetric
+    mode: MAX
+    wt: 1.0
+    min: 267.0
+    max: 10000.0
+    scale: 0.035  # 20kg less = 2x selection prob
+    priority: 2
+    op: NOP
+    thresh: 0.0
+  }
+  {
+    name: powerMetric
+    mode: INTEGRAL
+    wt: 1.0
+    min: 0.0
+    max: 20000.0
+    scale: 0.002  # 300J less = 2x selection prob
+    priority: 2
+    op: NOP
+    thresh: 0.0
+  }
+  {
+    name: timeMetric
+    mode: MAX
+    wt: 1.0
+    min: 0.0
+    max: 100.0
+    scale: 0.34  # 2sec less = 2x selection prob
+    priority: 2
+    op: NOP
+    thresh: 0.0
+  }
+]

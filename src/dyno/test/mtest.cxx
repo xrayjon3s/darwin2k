@@ -577,7 +577,7 @@ int main(int argc, char *argv[]) {
   int addTimer = 0;
   int printState = 0;
   const char *obstacleFilename;
-  const char *pfile = "test.p";
+  const char *pfile = "test.hjson";
   double endTime = 1.0;
 
   ds = new dynamicSystem;
@@ -591,7 +591,7 @@ int main(int argc, char *argv[]) {
   }
   if (!parser.parseFile(pfile)) {
     logError("main");
-    logPrintf("  couldn't parse %p.\n", pfile);
+    logPrintf("  couldn't parse %s.\n", pfile);
     exit(-1);
   }
 
@@ -610,10 +610,10 @@ int main(int argc, char *argv[]) {
     else
       baseType = mechanism::FREE_BASE;
   }
-  parser.QGET_TRIPLE(linkSize);
+  parser.QGET_QUANTITY(linkSize, "m");
   parser.QGET_INT(armLength);
   parser.QGET_INT(computeConnectionForces);
-  parser.QGET_DOUBLE(dt);
+  parser.QGET_QUANTITY(dt, "s");
   parser.QGET_INT(contactVerboseLevel);
   parser.QGET_INT(dsVerboseLevel);
   parser.QGET_INT(useDisplay);
@@ -628,15 +628,15 @@ int main(int argc, char *argv[]) {
   parser.QGET_INT(readObstacles);
   parser.QGET_INT(dcAddLinks);
   parser.QGET_INT(useRolling);
-  parser.QGET_DOUBLE(endTime);
+  parser.QGET_QUANTITY(endTime, "s");
 
   if (parser.QGET_QUATERNION(initQ)) {
     PRINT_QUATERNION(initQ);
   }
-  if (parser.QGET_TRIPLE(initPos)) {
+  if (parser.QGET_QUANTITY(initPos, "m")) {
     PRINT_TRIPLE(initPos);
   }
-  if (parser.QGET_TRIPLE(gravity)) {
+  if (parser.QGET_QUANTITY(gravity, "m_per_s2")) {
     gravityInfluence = new uniformField(gravity);
   }
 
@@ -695,8 +695,8 @@ int main(int argc, char *argv[]) {
     double restLength = -1;
     parser.QGET_DOUBLE(kp);
     parser.QGET_DOUBLE(kv);
-    parser.QGET_TRIPLE(springAnchor);
-    parser.QGET_DOUBLE(restLength);
+    parser.QGET_QUANTITY(springAnchor, "m");
+    parser.QGET_QUANTITY(restLength, "m");
     mechanism *m = ds->getMech(0);
     spring = new dampedSpring(m->getLink(m->numLinks() - 1), triple(0, 0.2, 0),
                               springAnchor, restLength);

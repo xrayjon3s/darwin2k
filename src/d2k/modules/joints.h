@@ -126,6 +126,7 @@ class dualArmBase : public nonComponentJoint {
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 2; }
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 3; }
   virtual int numDOF(void) const { return 2; }
 };
@@ -138,6 +139,7 @@ class prismaticBeam2 : public nonComponentJoint {
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 2; }
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
   virtual int numDOF(void) const { return 1; }
 };
@@ -151,6 +153,7 @@ class prismaticBeam3 : public nonComponentJoint {
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 2; }
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
   virtual int numDOF(void) const { return 1; }
   virtual int addAdditionalIgnoredCDPairs(void);
@@ -164,6 +167,7 @@ class bushJoint : public nonComponentJoint {
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 1; }
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numDOF(void) const { return 2; }
   virtual int numConnectors(void) const { return 3; }
 };

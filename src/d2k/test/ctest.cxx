@@ -47,6 +47,7 @@
 #include <dynoAux.h>
 #include <darwin2k.h>
 #include <time.h>
+#include <jsonReader.h>
 #include <paramParser.h>
 #include <synDisp.h>
 
@@ -84,38 +85,33 @@ int main(int argc, char *argv[]) {
   double displayDt = 0.03;
   double kp = 100000, kv = -1, ki = -1;
   int addRigidConstraint = 0;
-  const char *dbfilename = "componentDB";
-  const char *pfilename = "disp.p";
+  const char *pfilename = "disp.hjson";
   int lockRevoluteJoints = 0;
   triple initPos;
   quaternion initQ;
   double endTime = 10.0;
 
-  if (argc < 2 || argc > 4) {
-    printf("usage: %s <cfg file> [<componentDB file>] [<p-file>]\n", argv[0]);
+  if (argc < 2 || argc > 3) {
+    printf("usage: %s <cfg file> [<parameter file>]\n", argv[0]);
     exit(-1);
   }
-  for (i = 2; i < argc; i++) {
-    if (strstr(argv[i], ".p")) {
-      pfilename = argv[i];
-    } else {
-      dbfilename = argv[i];
-    }
-  }
+  if (argc > 2) pfilename = argv[2];
 
   //
   // allocate d2kComponents
   //
-  printf("parsing p-file %s\n", pfilename);
+  printf("reading parameter file %s\n", pfilename);
   evaluator *ev = evaluator::createEvaluatorFromFile(pfilename);
   if (!ev) exit(-1);
 
-  compDB = parseComponentFile(dbfilename);
-  if (!compDB) {
-    printf("Error: error(s) reading componentDB file %s\n", argv[2]);
+  const json::Reader dbReader =
+      theSimParser.root().optionalChild("componentDB");
+  if (dbReader.exists()) {
+    compDB = std::make_unique<componentDB>(dbReader);
+    if (!theSimParser.reportErrors()) exit(-1);
   }
 
-  cfg = readConfigurationFile(fopen(argv[1], "r"), compDB.get()).release();
+  cfg = readConfigurationFile(argv[1], compDB.get()).release();
   if (!cfg) {
     printf("error parsing configuration file %s\n", argv[1]);
     exit(-1);
@@ -128,9 +124,9 @@ int main(int argc, char *argv[]) {
     theSimParser.GET_STRING(animBaseName);
   }
   theSimParser.QGET_INT(addRigidConstraint);
-  theSimParser.QGET_TRIPLE(initPos);
+  theSimParser.QGET_QUANTITY(initPos, "m");
   theSimParser.QGET_QUATERNION(initQ);
-  theSimParser.QGET_DOUBLE(endTime);
+  theSimParser.QGET_QUANTITY(endTime, "s");
   theSimParser.QGET_INT(useDisplay);
 
   std::vector<configuration *> cfgs;

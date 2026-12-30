@@ -123,64 +123,31 @@ int endPointFilter::acceptable(configuration *cfg) const {
 // moduleRedundancyFilter stuff
 ////////////////////////////////////////
 
-int moduleRedundancyFilter::readParams(paramParser *ps) {
-  int numIllegalPairs = 0;
-  char str[80];
+/// Reads the name of a module class, and returns its ID or -1.
+static int readModuleClass(paramParser *ps, const char *name) {
   const char *moduleName;
-
-  int retval = cfgFilter::readParams(ps);
-  retval &= ps->GET_INT(numIllegalPairs);
-  if (!retval) return 0;
-
-  if (numIllegalPairs <= 0) {
-    numIllegalPairs = 0;
-    return 1;
+  if (!ps->getString(name, moduleName)) return -1;
+  const int id = theSynDB.objClassID("module", moduleName);
+  if (id < 0) {
+    logError("moduleRedundancyFilter::readParams()");
+    logPrintf("  unknown module type %s\n", moduleName);
   }
+  return id;
+}
 
-  for (int i = 0; i < numIllegalPairs; i++) {
-    int moduleID1, moduleID2;
+int moduleRedundancyFilter::readParams(paramParser *ps) {
+  if (!cfgFilter::readParams(ps)) return 0;
 
-    //
-    // read the first module name
-    //
-    sprintf(str, "moduleName1_%d", i);
-    if (!ps->getString(str, moduleName)) {
-      logError("moduleRedundancyFilter::readParams()");
-      logPrintf("  couldn't read moduleName1 for pair %d\n", i);
-      return 0;
-    }
-    moduleID1 = theSynDB.objClassID("module", moduleName);
-    if (moduleID1 < 0) {
-      logError("moduleRedundancyFilter::readParams()");
-      logPrintf("  unknown module type %s\n", moduleName);
-      return 0;
-    }
-
-    //
-    // read the secont module name
-    //
-    sprintf(str, "moduleName2_%d", i);
-    if (!ps->getString(str, moduleName)) {
-      logError("moduleRedundancyFilter::readParams()");
-      logPrintf("  couldn't read moduleName1 for pair %d\n", i);
-      return 0;
-    }
-    moduleID2 = theSynDB.objClassID("module", moduleName);
-    if (moduleID2 < 0) {
-      logError("moduleRedundancyFilter::readParams()");
-      logPrintf("  unknown module type %s\n", moduleName);
-      return 0;
-    }
-
-    //
-    // read the connector IDs, if any
-    //
-    int connectorID1 = -1, connectorID2 = -1;
-    sprintf(str, "connectorID1_%d", i);
-    ps->getInt(str, connectorID1, 1);
-
-    sprintf(str, "connectorID2_%d", i);
-    ps->getInt(str, connectorID2, 1);
+  const int numPairs = ps->numElements("illegalPairs", "numIllegalPairs");
+  for (int i = 0; i < numPairs; i++) {
+    ps->pushElement("illegalPairs", i);
+    int moduleID1 = readModuleClass(ps, "module1");
+    int moduleID2 = readModuleClass(ps, "module2");
+    int connectorID1 = -1, connectorID2 = -1;  // any connector
+    ps->getInt("connector1", connectorID1, 1);
+    ps->getInt("connector2", connectorID2, 1);
+    ps->popContext();
+    if (moduleID1 < 0 || moduleID2 < 0) return 0;
 
     if (moduleID2 < moduleID1) {
       // need to swap info so that moduleID1 < moduleID2
@@ -192,7 +159,7 @@ int moduleRedundancyFilter::readParams(paramParser *ps) {
     illegalPairs[std::make_pair(moduleID1, moduleID2)].emplace_back(
         connectorID1, connectorID2);
   }
-  return retval;
+  return 1;
 }
 
 // NOTE: assumes moduleID1 < moduleID2

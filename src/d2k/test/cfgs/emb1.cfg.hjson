@@ -1,0 +1,25 @@
+modules: [
+  {
+    class: offroadChassis
+    params: {
+      length_m: {min: 0.5, max: 2, bits: 3, ival: 2}
+      width_m: {min: 0.3, max: 1.5, bits: 3, ival: 0}
+      height_m: {flag: "const", min: 0.1, max: 0.3, bits: 3, ival: 3}
+      connector-loc_m: {min: 0.1, max: 0.9, bits: 4, ival: 7}
+      radius_m: {flag: "const", min: 0.08, max: 0.4, bits: 3, ival: 3}
+    }
+    attachments: [
+      {
+        connector: 0
+        to: {module: 1, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 3}
+      }
+    ]
+  }
+  {
+    class: walkerGripper
+    params: {notused: {flag: "const", min: 0.01, max: 0.1, bits: 3, ival: 1}}
+    attachments: []
+  }
+]

@@ -42,6 +42,7 @@
 #include <globals.h>
 
 #include <dynamicLibs.h>
+#include <jsonReader.h>
 #include <synDB.h>
 #include <parseCfg.h>
 #include <paramParser.h>
@@ -58,9 +59,9 @@ static paramParser parser;
 const char *popFilename;
 
 void setDefaults(pmParameters *params) {
-  // these are things that aren't specified in all .p files
+  // these are things that aren't specified in all parameter files
   params->logInterval = -1;
-  params->readFitness = 1;  // not all .p files specify it
+  params->readFitness = 1;  // not all parameter files specify it
   params->debugLimit = -1;
   params->minLimit = -1;
   params->advLimit = -1;
@@ -75,7 +76,7 @@ void setDefaults(pmParameters *params) {
   params->stopAtMax = 0;
   params->maxMutationP = 0.2;
 
-  // these things are specified in existing .p files, but it'd be nice
+  // these things are specified in existing parameter files, but it'd be nice
   // not to have to specify them
   params->popSize = 100;
   params->initPopSize = 2000;
@@ -126,24 +127,25 @@ int readParameters(pmParameters *params) {
   parser.getInt("stageLimit", params->stageLimit);
   parser.getInt("advLimit", params->advLimit, 1);
 
-  if (!parser.getInt("numMetrics", params->numMetrics)) {
+  params->numMetrics = parser.numElements("metrics", "numMetrics");
+  if (params->numMetrics == 0) {
     logError("readParameters");
-    logPrintf("  int numMetrics must be specified in p-file\n");
+    logPrintf("  the parameter file has no metrics\n");
     retval = 0;
   }
   if (!parser.getInt("numTaskParams", params->numTaskParams)) {
     logError("readParameters");
-    logPrintf("  int numTaskParams must be specified in p-file\n");
+    logPrintf("  numTaskParams must be specified\n");
     retval = 0;
   }
 
   parser.getDouble("maxMutationP", params->maxMutationP, 1);
-  parser.getDouble("runTime", params->runTime);
+  parser.getQuantity("runTime", "h", params->runTime);
   parser.getInt("readPopulation", params->readPopulation);
   if (params->readPopulation) {
     if (!parser.GET_STRING(popFilename)) {
       logError("readParameters");
-      logPrintf("  couldn't read popFilename from .p file.\n");
+      logPrintf("  couldn't read popFilename from parameter file.\n");
       retval = 0;
     } else
       popFilename = copyString(popFilename);
@@ -155,7 +157,7 @@ int readParameters(pmParameters *params) {
   parser.getInt("saveAfterDecimation", params->saveAfterDecimation);
   parser.getInt("saveAndQuitAfterCreation", params->saveAndQuitAfterCreation);
   params->creationTimeout = params->initPopSize * 10;
-  parser.getInt("creationTimeout", params->creationTimeout);
+  parser.getQuantity("creationTimeout", "s", params->creationTimeout);
   parser.getInt("debugLimit", params->debugLimit);
   parser.getInt("minLimit", params->minLimit);
   parser.getInt("doSubgraphFixing", params->doSubgraphFixing);
@@ -169,7 +171,7 @@ int readParameters(pmParameters *params) {
   parser.getInt("useAdaptiveMutation", params->useAdaptiveMutation);
   parser.getInt("reuseEmbryos", params->reuseEmbryos);
   parser.getInt("stopAtMax", params->stopAtMax);
-  parser.getInt("commTimeout", params->commTimeout);
+  parser.getQuantity("commTimeout", "s", params->commTimeout);
 
   parser.getDouble("cpXoverRate", params->cpXoverRate);
   parser.getDouble("xoverRate", params->xoverRate);
@@ -196,16 +198,16 @@ int readParameters(pmParameters *params) {
 
 int readComponents(pmObject *obj, const char *pmFilename) {
   int retval = 1;
-  int i = 0;
-  const char *componentType;
-  char name[80];
 
-  sprintf(name, "pmComponent%d", i);
-  for (i = 1; parser.pushContext(name); i++) {
-    printf("parsed %s for component %s\n", pmFilename, name);
+  for (int i = 0; i < parser.numElements("pmComponents"); i++) {
+    const char *componentType;
     int enabled = 1;
+
+    parser.pushElement("pmComponents", i);
     parser.QGET_INT(enabled);
-    if (enabled) {
+    if (!enabled) {
+      parser.markUsed();
+    } else {
       if (!parser.GET_STRING(componentType)) {
         logError("readComponents");
         logPrintf("  couldn't read componentType for pmComponent %d\n", i);
@@ -223,9 +225,6 @@ int readComponents(pmObject *obj, const char *pmFilename) {
 
       obj->filters->emplace_back(filter);
     }
-    // set up name for next iteration
-    sprintf(name, "pmComponent%d", i);
-    fflush(stdout);
     parser.popContext();
   }
 
@@ -237,19 +236,17 @@ int readComponents(pmObject *obj, const char *pmFilename) {
 }
 
 int readMetrics(pmObject *obj, const char *pmFilename) {
-  int i, mode;
-  char paramName[80];
+  int i;
   const char *funcName;
-  int newMetricSpec = 1;
   int reqStartGroup = 0;
   int retval = 1;
 
   obj->metrics.numMetrics = obj->params.numMetrics;
 
   obj->pdb->selectionMode = populationDB::req;
-  parser.getEnum("selectionMode", obj->pdb->selectionMode);
+  parser.getEnum("selectionMode", {"weightedSum", "cdf", "mdf", "req"},
+                 obj->pdb->selectionMode);
 
-  parser.QGET_INT(newMetricSpec);
   parser.QGET_INT(reqStartGroup);
 
   switch (obj->pdb->selectionMode) {
@@ -259,6 +256,7 @@ int readMetrics(pmObject *obj, const char *pmFilename) {
       dfStatement::setContext(obj->pdb, obj->params.numMetrics, NULL, NULL);
       break;
     case populationDB::mdf:
+      funcName = NULL;
       parser.getString("mdfFilename", funcName);
       if (funcName) {
         dfStatement::setContext(obj->pdb, obj->params.numMetrics, NULL, NULL);
@@ -310,141 +308,31 @@ int readMetrics(pmObject *obj, const char *pmFilename) {
     }
   }
 
-  if (newMetricSpec) {
-    logPrintf("using new metric specification format.\n");
-  } else {
-    logPrintf("using old metric specification format.\n");
-  }
+  static const std::vector<std::string> opNames = {
+      ">", ">=", "<", "<=", "==", "!=", "NOP"};
+  static const int ops[] = {GT, GTE, LT, LTE, EQ, NE, NOP};
 
-  // now parse the metric info; this may require re-parsing the .p file
   for (i = 0; i < obj->params.numMetrics; i++) {
-    if (newMetricSpec) {
-      //
-      // use new format
-      //
-      sprintf(paramName, "metric%d", i);
-      retval &= parser.pushContext(paramName);
+    metricSpecifier &spec = obj->metrics.specs[i];
+    parser.pushElement("metrics", i);
+    retval &= spec.readParams(&parser);
 
-      retval &= parser.getString("name", funcName);
-      strcpy(obj->metrics.specs[i].name, funcName);
-
-      retval &= parser.GET_ENUM(mode);
-      if (mode < stateDependentMetric::MIN)
-        mode = stateDependentMetric::MIN;
-      else if (mode > stateDependentMetric::INTEGRAL) {
-        mode = stateDependentMetric::INTEGRAL;
-      }
-
-      retval &= parser.getDouble("min", obj->metrics.specs[i].min);
-      retval &= parser.getDouble("max", obj->metrics.specs[i].max);
-
-      //
-      // try to read afdi
-      //
-      double afdi;
-      if (parser.QGET_DOUBLE(afdi)) {
-        // scale = ln(2)/afdi;
-        obj->metrics.specs[i].scale = 0.69315 / afdi;
-      } else if (!parser.getDouble("scale", obj->metrics.specs[i].scale)) {
-        logError("readMetrics");
-        logPrintf("  error parsing pm file %s:\n", pmFilename);
-        logPrintf("  couldn't read scale or afdi for metric %d\n", i);
-        retval = 0;
-      }
-
-      if (obj->pdb->selectionMode == populationDB::req) {
-        retval &= parser.getInt("priority", obj->metrics.specs[i].priority);
-
-        retval &= parser.getString("op", funcName);
-
-        if (!strcmp(funcName, ">"))
-          obj->metrics.specs[i].op = GT;
-        else if (!strcmp(funcName, ">="))
-          obj->metrics.specs[i].op = GTE;
-        else if (!strcmp(funcName, "<"))
-          obj->metrics.specs[i].op = LT;
-        else if (!strcmp(funcName, "<="))
-          obj->metrics.specs[i].op = LTE;
-        else if (!strcmp(funcName, "=="))
-          obj->metrics.specs[i].op = EQ;
-        else if (!strcmp(funcName, "!="))
-          obj->metrics.specs[i].op = NE;
-        else if (!strcmp(funcName, "NOP"))
-          obj->metrics.specs[i].op = NOP;
-
-        if (obj->metrics.specs[i].op != NOP) {
-          retval &= parser.getDouble("thresh",
-                                     obj->metrics.specs[i].acceptanceThresh);
-        } else
-          obj->metrics.specs[i].acceptanceThresh = 0.0;
-      }
-      parser.popContext();
-    } else {
-      //
-      // use old format
-      //
-      sprintf(paramName, "metricName%d", i);
-      retval &= parser.getString(paramName, funcName);
-      strcpy(obj->metrics.specs[i].name, funcName);
-
-      sprintf(paramName, "metricMode%d", i);
-      retval &= parser.getEnum(paramName, mode);
-      if (mode < stateDependentMetric::MIN)
-        mode = stateDependentMetric::MIN;
-      else if (mode > stateDependentMetric::INTEGRAL) {
-        mode = stateDependentMetric::INTEGRAL;
-      }
-      sprintf(paramName, "metricMin%d", i);
-      retval &= parser.getDouble(paramName, obj->metrics.specs[i].min);
-
-      sprintf(paramName, "metricMax%d", i);
-      retval &= parser.getDouble(paramName, obj->metrics.specs[i].max);
-
-      sprintf(paramName, "metricScale%d", i);
-      retval &= parser.getDouble(paramName, obj->metrics.specs[i].scale);
-
-      sprintf(paramName, "metricWt%d", i);
-      retval &= parser.getDouble(paramName, obj->pdb->metricWt[i]);
-
-      if (obj->pdb->selectionMode == populationDB::req) {
-        sprintf(paramName, "metricPriority%d", i);
-        retval &= parser.getInt(paramName, obj->metrics.specs[i].priority);
-
-        sprintf(paramName, "metricOp%d", i);
-        retval &= parser.getString(paramName, funcName);
-
-        if (!strcmp(funcName, ">"))
-          obj->metrics.specs[i].op = GT;
-        else if (!strcmp(funcName, ">="))
-          obj->metrics.specs[i].op = GTE;
-        else if (!strcmp(funcName, "<"))
-          obj->metrics.specs[i].op = LT;
-        else if (!strcmp(funcName, "<="))
-          obj->metrics.specs[i].op = LTE;
-        else if (!strcmp(funcName, "=="))
-          obj->metrics.specs[i].op = EQ;
-        else if (!strcmp(funcName, "!="))
-          obj->metrics.specs[i].op = NE;
-        else if (!strcmp(funcName, "NOP"))
-          obj->metrics.specs[i].op = NOP;
-
-        if (obj->metrics.specs[i].op != NOP) {
-          sprintf(paramName, "metricThresh%d", i);
-          retval &= parser.getDouble(paramName,
-                                     obj->metrics.specs[i].acceptanceThresh);
-        } else
-          obj->metrics.specs[i].acceptanceThresh = 0.0;
+    if (obj->pdb->selectionMode == populationDB::req) {
+      int op = 0;
+      retval &= parser.getInt("priority", spec.priority);
+      retval &= parser.getEnum("op", opNames, op);
+      spec.op = ops[op];
+      spec.acceptanceThresh = 0.0;
+      if (spec.op != NOP) {
+        retval &= parser.getDouble("thresh", spec.acceptanceThresh);
       }
     }
-
-    obj->metrics.specs[i].mode = (stateDependentMetric::statMode)mode;
-    obj->metrics.specs[i].idx = 0;
+    parser.popContext();
   }
 
   if (!retval) {
     logError("readMetrics");
-    logPrintf("error(s) parsing metric specifcations.  Make sure\n");
-    logPrintf("  newMetricSpec is set correctly.\n");
+    logPrintf("  error(s) in the metrics of %s\n", pmFilename);
     return 0;
   }
 
@@ -482,9 +370,11 @@ int readEvalInitData(pmObject *obj) {
   const char *temp;
   int retval = 1;
 
-  parser.getString("evalType", temp);
+  temp = "";
+  retval &= parser.getString("evalType", temp);
   strcpy(data->evalType, temp);
 
+  temp = "";
   retval &= parser.getString("evalParamFile", temp);
   strcpy(data->evalParamFile, temp);
 
@@ -499,135 +389,96 @@ int readEvalInitData(pmObject *obj) {
 int readEmbryos(const char *fname,
                 std::vector<std::unique_ptr<configuration>> *embryos,
                 componentDB *compDB, int numTaskParams) {
-  FILE *fp = fopen(fname, "r");
-  configuration *cfg;
-  int retval = 1;
-  int i;
-
-  if (!fp) {
+  std::vector<std::unique_ptr<configuration>> cfgs =
+      readConfigurations(fname, compDB);
+  if (cfgs.empty()) {
     logError("readEmbryos");
-    logPrintf("  Couldn't open embryo file %s\n", fname);
-    exit(-1);
+    logPrintf("  couldn't read any embryos from %s\n", fname);
+    return 0;
   }
 
-  while ((cfg = readConfigurationFile(fp, compDB).release())) {
-    logPrintf("read configuration:\n");
-    writeCfg(cfg, stdout);
+  for (auto &cfg : cfgs) {
     cfg->id = getNextCfgId();
-    if (numTaskParams > 0) {
-      if ((cfg->taskParams = readParameterList(fp, numTaskParams))) {
-        printf("%d task params:\n", isize(*cfg->taskParams));
-        for (i = 0; i < isize(*cfg->taskParams); i++) {
-          printf("  ");
-          writeParameter(cfg->getTaskParam(i), stdout);
-          printf("\n");
-        }
-      } else {
-        logError("readEmbryos");
-        printf("  error: couldn't read %d task params for embryo %d\n",
-               numTaskParams, cfg->id);
-        retval = 0;
-      }
+    logPrintf("read configuration:\n");
+    writeCfg(cfg.get(), stdout);
+    if (cfg->numTaskParams() != numTaskParams) {
+      logError("readEmbryos");
+      logPrintf("  embryo %d has %d task params instead of %d\n", cfg->id,
+                cfg->numTaskParams(), numTaskParams);
+      return 0;
     }
-    embryos->emplace_back(cfg);
 
     // we need to call computeComponentParameterSizes() for the embryos,
     // since the designer may not have set the # bits correctly.
-    for (i = 0; i < cfg->numPrototypes(); i++) {
+    for (int i = 0; i < cfg->numPrototypes(); i++) {
       cfg->getPrototype(i)->computeComponentParameterSizes();
     }
+    embryos->push_back(std::move(cfg));
   }
-  fclose(fp);
-
-  if (isize(*embryos) == 0) {
-    logError("readEmbryos");
-    logPrintf("  couldn't read any embryos from %s\n", fname);
-    retval = 0;
-  }
-
-  if (!retval) logPrintf("readEmbryos failed.\n");
-
-  return retval;
+  return 1;
 }
 
 int readPopulation(pmObject *obj) {
-  int i, id, maxId;
-  double raw, std, adj, norm, del;
+  const int numMetrics = obj->params.numMetrics;
+  const bool readFitness =
+      obj->params.readFitness && !obj->params.reevaluatePopulation;
 
   if (!popFilename) {
-    logPrintf("no popFilename in .p file.\n");
-    return 0;
-  }
-  FILE *fp = fopen(popFilename, "r");
-
-  if (!fp) {
-    logError("readPopulation");
-    logPrintf("  couldn't open population file %s\n", popFilename);
+    logPrintf("no popFilename in the parameter file.\n");
     return 0;
   }
 
-  cfgRecord *rec;
-  configuration *cfg;
-  int instances;
-  unsigned long moduleKey, paramKey;
-
-  maxId = 0;
-
-  while (fscanf(fp, "%d", &id) == 1) {
-    if (!obj->params.reevaluatePopulation) {
-      rec = new cfgRecord(NULL, obj->params.numMetrics);
-    }
-
-    if (obj->params.readFitness) {
-      if (fscanf(fp, "%d %lu %lu", &instances, &moduleKey, &paramKey) != 3) {
-        logError("readPopulation");
-        logPrintf("  couldn't read # instances & keys for cfg %d\n", id);
-        return 0;
-      }
-
-      for (i = 0; i < obj->params.numMetrics; i++) {
-        if (fscanf(fp, "%lf %lf %lf %lf %lf", &raw, &std, &adj, &norm, &del) !=
-            5) {
-          logError("readPopulation");
-          logPrintf("  couldn't read metric %d for cfg %d\n", i, id);
-          return 0;
-        } else if (!obj->params.reevaluatePopulation) {
-          if (adj < 1e-12) adj = 1e-12;
-          rec->fitness[i].raw = raw;
-          rec->fitness[i].std = std;
-          rec->fitness[i].adj = adj;
+  std::vector<std::unique_ptr<cfgRecord>> records;
+  std::vector<std::unique_ptr<configuration>> cfgs = readConfigurations(
+      popFilename, obj->compDB.get(), [&](const json::Reader &reader, int) {
+        reader.optionalChild("fitness").markUsed();
+        reader.optionalChild("instances").markUsed();
+        auto rec = std::make_unique<cfgRecord>(nullptr, numMetrics);
+        if (readFitness) {
+          const json::Reader values = reader.child("fitness");
+          const std::vector<json::Reader> elements = values.elements();
+          if (values.exists() && isize(elements) != numMetrics) {
+            values.addError("expected the fitness for " +
+                            std::to_string(numMetrics) + " metrics");
+          }
+          for (int i = 0; i < numMetrics && i < isize(elements); i++) {
+            elements[i].get("raw", &rec->fitness[i].raw);
+            elements[i].get("std", &rec->fitness[i].std);
+            elements[i].get("adj", &rec->fitness[i].adj);
+            if (rec->fitness[i].adj < 1e-12) rec->fitness[i].adj = 1e-12;
+          }
         }
-      }
-    }
-    if (!(cfg = readConfigurationFile(fp, obj->compDB.get()).release())) {
-      logError("readPopulation");
-      logPrintf("  couldn't read configuration %d\n", id);
-      return 0;
-    }
-    if (obj->params.numTaskParams > 0 &&
-        !(cfg->taskParams = readParameterList(fp, obj->params.numTaskParams))) {
-      logError("readPopulation");
-      logPrintf("  couldn't read task parameters for configuration %d\n", id);
-      return 0;
-    }
+        records.push_back(std::move(rec));
+      });
+  if (cfgs.empty()) {
+    logError("readPopulation");
+    logPrintf("  couldn't read population file %s\n", popFilename);
+    return 0;
+  }
 
-    cfg->id = id;
-    if (id > maxId) maxId = id;
+  int maxId = 0;
+  for (int i = 0; i < isize(cfgs); i++) {
+    configuration *cfg = cfgs[i].get();
+    if (cfg->numTaskParams() != obj->params.numTaskParams) {
+      logError("readPopulation");
+      logPrintf("  configuration %d has %d task params instead of %d\n",
+                cfg->id, cfg->numTaskParams(), obj->params.numTaskParams);
+      return 0;
+    }
+    if (cfg->id > maxId) maxId = cfg->id;
 
     if (obj->params.reevaluatePopulation) {
-      obj->initialPopulation->push_back(cfg);
-      // if (obj->initialPopulation->n >= obj->params.initPopSize) break;
+      obj->initialPopulation->push_back(cfgs[i].release());
     } else {
-      rec->cfg = cfg;
-      cfgRecord *tableRec;
+      cfgRecord *rec = records[i].release();
+      rec->cfg = cfgs[i].release();
       if (obj->pdb->addCfg(rec) == 1) {
-        tableRec = obj->pdb->inHash(rec);
+        cfgRecord *tableRec = obj->pdb->inHash(rec);
         logWarning("readPopulation");
         logPrintf("duplicate detected: %d (%d in table)\n", rec->cfg->id,
                   tableRec->cfg->id);
         delete rec;
       }
-      // if (obj->pdb->cfgs->n >= obj->params.popSize) break;
     }
   }
 
@@ -642,51 +493,29 @@ int readPopulation(pmObject *obj) {
       obj->pdb->decimate(obj->params.popSize);
       if (obj->params.saveAfterDecimation) {
         char str[1000];
-        obj->composeFilename(str, "init.l");
+        obj->composeFilename(str, "init.cfg.hjson");
         obj->pdb->writePopulation(str);
       }
     }
   }
   setCfgId(maxId + 1);
-
-  fclose(fp);
-
   return 1;
 }
 
-int readComponentDB(const char *fname, pmObject *obj) {
-  if (fname && fname[0]) {
-    strcpy(obj->evData.evalComponentDB, fname);
-    obj->compDB = parseComponentFile(fname);
-    if (!obj->compDB) {
-      logError("readComponentDB");
-      printf("parseComponentFile(\"%s\") failed.\n", fname);
-      return 0;
-    }
-  } else {
-    obj->evData.evalComponentDB[0] = 0;
-    obj->compDB = NULL;
-  }
-
-  return 1;
+/// Reads the component database that the parameter file includes, if any.
+int readComponentDB(pmObject *obj) {
+  const json::Reader reader = parser.root().optionalChild("componentDB");
+  if (!reader.exists()) return 1;
+  obj->compDB = std::make_unique<componentDB>(reader);
+  return parser.reportErrors();
 }
 
 int readModuleDB(const char *fname, const componentDB *compDB) {
-  FILE *fp = fopen(fname, "r");
-
-  if (fp) {
-    if (!theModuleDB.readModuleFile(fp, compDB)) {
-      logError("readModuleDB");
-      logPrintf("  genModuleDB::readModuleFile(%s) failed.\n", fname);
-      return 0;
-    }
-  } else {
+  if (!theModuleDB.readModuleFile(fname, compDB)) {
     logError("readModuleDB");
-    logPrintf("  couldn't open module database file %s\n", fname);
+    logPrintf("  genModuleDB::readModuleFile(%s) failed.\n", fname);
     return 0;
   }
-  fclose(fp);
-
   return 1;
 }
 
@@ -697,7 +526,7 @@ pmObject *readFiles(char *pfilename, char *overrideOutputDir,
   setDefaults(&obj->params);
 
   //
-  // parse .p file
+  // parse parameter file
   //
   if (!d2kParseFile(&parser, pfilename)) {
     logError("readFiles");
@@ -733,9 +562,7 @@ pmObject *readFiles(char *pfilename, char *overrideOutputDir,
   obj->initialPopulation = std::make_unique<std::vector<configuration *>>();
 
   // read componentDB - note: must be done before any cfgs or modules are read
-  temp = 0;
-  parser.getString("componentDBFilename", temp);
-  if (!readComponentDB(temp, obj)) return NULL;
+  if (!readComponentDB(obj)) return NULL;
 
   // read moduleDB
   if (parser.getString("moduleDBFilename", temp)) {
@@ -753,8 +580,9 @@ pmObject *readFiles(char *pfilename, char *overrideOutputDir,
   }
 
   int read = obj->params.readPopulation;
-  if (!parser.getString("kernelFilename", temp)) {
-    parser.getString("embryoFilename", temp);
+  temp = "";
+  if (!parser.getString("kernelFilename", temp, read)) {
+    parser.getString("embryoFilename", temp, read);
   }
 
   if (!obj->params.readPopulation) {
@@ -767,10 +595,8 @@ pmObject *readFiles(char *pfilename, char *overrideOutputDir,
 
   if (!readEvalInitData(obj)) return NULL;
 
-  // NOTE: readMetrics re-parses the .p file
   if (!readMetrics(obj, pfilename)) return NULL;
 
-  // NOTE: readComponents re-parses the .p file
   if (!readComponents(obj, pfilename)) return NULL;
 
   // NOTE: this must be done after readMetrics
@@ -780,6 +606,14 @@ pmObject *readFiles(char *pfilename, char *overrideOutputDir,
       printf("error in readPopulation().\n");
       return NULL;
     }
+  }
+
+  parser.popContext();
+  parser.warnUnused();
+  if (!parser.ok()) {
+    logError("readFiles");
+    logPrintf("  there are errors in %s (see above)\n", pfilename);
+    return NULL;
   }
 
   //

@@ -1,0 +1,20 @@
+modules: [
+  {
+    class: genericJoint
+    context: genericJoint
+    params: {
+      sel-geometryFile1: {min: 0, max: 1, bits: 2, component: "tubeGeometry2"}
+      sel-geometryFile2: {min: 0, max: 1, bits: 2, component: "tubeGeometry2"}
+      sel-motor: {min: 0, max: 1, bits: 2, component: "maxon2260.815"}
+      sel-gearbox: {min: 0, max: 1, bits: 2, component: "maxon62.110502"}
+      sel-aux-gearbox: {min: 0, max: 1, bits: 2, component: "maxon62.110502"}
+      sel-material: {min: 0, max: 1, bits: 2, component: "7075 aluminum"}
+      actuation-mode: {min: 0, max: 1, bits: 1, ival: 0}
+      frame-idx-1: {min: 0, max: 1, bits: 1, ival: 2}
+      frame-idx-2: {min: 0, max: 1, bits: 1, ival: 3}
+      joint-min_deg: {min: 0, max: 90, bits: 1, ival: 0}
+      joint-max_deg: {min: 0, max: 270, bits: 1, ival: 0}
+    }
+    attachments: []
+  }
+]

@@ -15,8 +15,8 @@ class GeneticTest : public D2kTest {
  protected:
   void SetUp() override {
     srand48(1);
-    a = ReadConfiguration(DataFile("hex4.l"));
-    b = ReadConfiguration(DataFile("rocker2.l"));
+    a = ReadConfiguration(DataFile("hex4.cfg.hjson"));
+    b = ReadConfiguration(DataFile("rocker2.cfg.hjson"));
     ASSERT_TRUE(a && b);
     if (theModuleDB.numLinks() + theModuleDB.numJoints() > 0) return;
     for (configuration *cfg : {a.get(), b.get()}) {

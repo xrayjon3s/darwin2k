@@ -91,6 +91,7 @@ class virtualTee : public linkModule {
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 1; }
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 3; }
   virtual int requiresContext(void) const { return 0; }
 };
@@ -110,6 +111,7 @@ class virtualElbow : public linkModule {
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 1; }
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
   virtual int requiresContext(void) const { return 0; }
 };
@@ -151,6 +153,7 @@ class squarePrism : public linkModule {
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 2; }
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
   virtual int requiresContext(void) const { return 0; }
 };
@@ -163,6 +166,7 @@ class elbowLink : public linkModule {
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 1; }
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
   virtual int requiresContext(void) const { return 0; }
 };
@@ -178,6 +182,7 @@ class counterWeight : public linkModule {
 
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 4; }
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
   virtual int requiresContext(void) const { return 0; }
 };

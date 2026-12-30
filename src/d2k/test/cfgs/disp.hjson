@@ -1,0 +1,8 @@
+preventInitialPose: true
+linkNumCells: 4000
+
+libraries: {
+  libraries: [{name: "libsynEvalFF.so"}, {name: "libsynEvalWalker.so"}]
+}
+
+synGLDisplay: {verboseLevel: 4, background: [1.0, 1.0, 1.0]}

@@ -1,0 +1,43 @@
+evalType: evaluator
+initZ_m: 0.1
+displayDt_s: 0.03
+recordFrames: false
+addRigidConstraint: false
+addJointConstraints: true
+animBaseName: /user/blah/hopperAnim
+constraintVerboseLevel: 1
+constraintUseCorrections: true
+constraintApplyImpulses: true
+constraintComputeForces: true
+
+evaluator: {
+  PElowDetailDisplay: true
+  PEdisplayPoints: false
+  PEdisplayPaths: false
+  PEshowWorldAxes: false
+  maxRealtime_s: 120.0
+  simTimeout_s: 90.0
+  startPaused: true
+  dt_s: 0.03
+  recordFrames: false
+  animBaseName: /user/blah/hopperAnim
+  verboseLevel: 2
+  cfgDynamicVerboseLevel: 1
+  lowDetailTubeNumSides: 12
+  preventInitialPose: false
+  numTaskParams: 0
+}
+
+components: [
+  {
+    enabled: true
+    class: rungeKutta4
+    label: dynamicSolver
+    maxDt_s: 0.01
+    tol: 1e-5
+    maxSteps: 100
+    useDynamics: true
+    verboseLevel: 1
+  }
+  {enabled: false, class: "pidController", kp: 10, kd: 0}
+]

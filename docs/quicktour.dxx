@@ -75,39 +75,40 @@ which does the same simulation but without a graphical display) three file
 arguments:  
 <p>
 <ul>
-<li> a 'pm.p' file, which specifies the metrics that are used to measure robot
+<li> a 'pm.hjson' file, which specifies the metrics that are used to measure robot
   performance on the task.  (This is also used by the PM, and is described in
   more detail below.)
-<li> an 'eval.p' file, which specifies the details of the simulation such as what
+<li> an 'eval.hjson' file, which specifies the details of the simulation such as what
   controller type to use, the geometry of any obstacles in the workspace, the 
   terrain model to use for rover simulation, or the trajectories to use for 
   manipulators 
-<li> a configuration file (*.l) that specifies the robot itself.
+<li> a configuration file (*.cfg.hjson) that specifies the robot itself.
 </ul>
 
 d2kSimView's arguments are similar, but allow multiple configurations and
-there's no pm.p file:
+there's no pm.hjson file:
 <pre>
 <p>
-d2kSimView <p-file> <cfg-file1> [<cfg-file2> ...]
+d2kSimView <parameter file> <cfg-file1> [<cfg-file2> ...]
 
 </pre>
-The parameter files (*.p) look basically like C variable declarations, with
-the construct 
+The parameter files are in Hjson (see docs/hjson-input.md):
 <pre>
 
-#section
-int var1 = 1;
-double var2 = 0.02 * 2;
-...
+var1: 1
+
+section: {
+  var2_m: 0.04
+  ...
+}
 
 </pre>
-denoting a primitive sort of scoping: different parts of Darwin2K will look
+This is a primitive sort of scoping: different parts of Darwin2K will look
 first in appropriately named sections for their parameters, and will then look
-in the global scope (all variables before the first #section declaration) if
-the variable isn't in the local scope.  Each 'evaluator', 'd2kSimulator', or
+in the global scope (all values outside of a section) if
+the value isn't in the local scope.  Each 'evaluator', 'd2kSimulator', or
 'd2kComponent' derived class has a method called readParams which reads
-class-dependent variables from a section in the p-file.  The d2kSimulator
+class-dependent values from a section in the parameter file.  The d2kSimulator
 (from which the evaluator class is derived) serves as a central coordinator
 for the simulation and instantiates the  basic simulation classes (e.g. a
 dynamicSystem) needed for simulation.  d2kComponents and derived classes are
@@ -127,40 +128,38 @@ packaged into a plugin, which is just a dynamic library.
 So, let's say that you've created a new controller (of type "myController")
 and evaluator (of type "myEvalutor") for your specific application.  These
 would be compiled into a separate dynamic library (called libMyEval.so), which
-is specified in the eval.p file and loaded at runtime.  Let's say your
+is specified in the eval.hjson file and loaded at runtime.  Let's say your
 evaluator is derived from the roverEvaluator, so you need that plugin too.
-In the eval.p file, you'd have the following sections: 
+In the eval.hjson file, you'd have the following sections: 
 <pre>
 
 
-char simType[80] = "myEvaluator";
-char componentDBFilename[200] = "software/src/myEval/componentDB";
+evalType: myEvaluator
+include: ["componentDB.hjson"]
 ...
 
-#libraries
-int numLibs = 2;
-char libraryName0[80] = "libsynEvalRover.so";  
-char libraryName1[80] = "libMyEval.so";
-char initFunc1[80] = "myInitFunc";
-
+libraries: {
+  libraries: [
+    {name: "libsynEvalRover.so"}
+    {name: "libMyEval.so", initFunc: "myInitFunc"}
+  ]
+}
 ...
 
-#myEvaluator
-int foo = 1;
-double bar = 2.0;
-int numComponents = 2;
+myEvaluator: {
+  foo: 1
+  bar: 2.0
+}
 
-...
-
-#component0
-char classname[80] = "myController";
-int enabled = 1;
-char label[80] = "main controller";
-...
-
-#component1
-
-...
+components: [
+  {
+    class: myController
+    enabled: true
+    label: main controller
+    ...
+  }
+  ...
+]
 
 </pre>
 This would cause both the rover library and your library to be loaded,
@@ -168,14 +167,14 @@ and the function 'int myInitFunc(void)' would be called after loading your
 library, which would add the myEvaluator and myController classes to 
 Darwin2K's runtime database of simulation components.  Then, a myEvalutor
 object would be created, which will (through the inherited d2kSimulator
-methods) create all of the components listed in the '#componentN' sections,
+methods) create all of the components listed in 'components',
 including a myController object.  If myController needs to interact with some
 other simulation component, it can ask myEvaluator to return a list of all
 components with a certain label or class.  myEvaluator would need to define an
 evaluateConfiguration method (or use one from its parent class), which
 contains the main simulation loop.  In the simulation loop, you'd frequently
 call the applyMetrics() function, which will evaluate all of the metrics
-specified in the pm.p file.  Some metrics only get evaluated once (such as the
+specified in the pm.hjson file.  Some metrics only get evaluated once (such as the
 massMetric, which records the mass of a configuration), while some get
 evaluated at regular intervals during simulation (such as the powerMetric).  
 
@@ -189,7 +188,7 @@ arrive at a satisfactory solution: GAs are notorious for finding loopholes in
 the problem specification, and it's hard to predict what constraints must be
 imposed on the problem in order to get realistic solutions.
 <p>
-The pm.p file specfies which metrics are used, the ranges and thresholds for
+The pm.hjson file specfies which metrics are used, the ranges and thresholds for
 each, and the grouping of the metrics.  The general framework for metrics is
 covered in some detail in Chapter 3 of my thesis (or the book, if you've got
 that), but briefly, the designer should organize the metrics into groups based
@@ -208,7 +207,7 @@ specify which metrics go into each group.  Typically, there are between 2 and
 next most important requirments in group 1, and so on, with the open-ended
 metrics in the final group.
 <p>
-The pm.p file also indicates where to get the starting configurations.  For
+The pm.hjson file also indicates where to get the starting configurations.  For
 some problems, you can start with a trivial configuration, such as a
 manipulator end-effector attached to a manipulator base.  In other cases, you
 might have a good idea what the design should look like and will thus specify

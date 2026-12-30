@@ -17,6 +17,7 @@
 #include <d2kSimulator.h>
 #include <dynoAux.h>
 #include <evaluator.h>
+#include <jsonReader.h>
 #include <paramParser.h>
 #include <parseCfg.h>
 
@@ -26,7 +27,8 @@ static const int numSnapshots = 8;
 
 int main(int argc, char *argv[]) {
   if (argc < 5) {
-    fprintf(stderr, "usage: golden_sim <p-file> <output> <time> <cfg>...\n");
+    fprintf(stderr,
+            "usage: golden_sim <parameter file> <output> <time> <cfg>...\n");
     return 2;
   }
 
@@ -34,18 +36,18 @@ int main(int argc, char *argv[]) {
   d2kSimulator *sim = d2kSimulator::createD2kSimulatorFromFile(argv[1]);
   if (!sim) return 1;
 
-  const char *dbName;
   std::unique_ptr<componentDB> db;
-  if (theSimParser.getString("componentDBFilename", dbName)) {
-    db = parseComponentFile(dbName);
+  const json::Reader dbReader =
+      theSimParser.root().optionalChild("componentDB");
+  if (dbReader.exists()) {
+    db = std::make_unique<componentDB>(dbReader);
+    if (!theSimParser.reportErrors()) return 1;
   }
 
   std::vector<std::unique_ptr<configuration>> ownedCfgs;
   std::vector<configuration *> cfgs;
   for (int i = 4; i < argc; i++) {
-    FILE *fp = fopen(argv[i], "r");
-    auto cfg = fp ? readConfigurationFile(fp, db.get()) : nullptr;
-    if (fp) fclose(fp);
+    auto cfg = readConfigurationFile(argv[i], db.get());
     if (!cfg) return 1;
     cfgs.push_back(cfg.get());
     ownedCfgs.push_back(std::move(cfg));

@@ -1,0 +1,98 @@
+modules: [
+  {
+    class: fixedBase
+    params: {
+      x-loc_m: {min: 0, max: 2, bits: 5, ival: 0}
+      y-loc_m: {min: 0, max: 1.5, bits: 5, ival: 0}
+      z-loc_m: {flag: "const", min: 0, max: 1, bits: 1, ival: 0}
+      notused-1: {flag: "const", min: 0, max: 1, bits: 1, ival: 0}
+      notused-2: {flag: "const", min: 0, max: 1, bits: 1, ival: 0}
+      notused-3: {flag: "const", min: 0, max: 1, bits: 1, ival: 0}
+      x-size_m: {flag: "const", min: 0.1, max: 0.8, bits: 3, ival: 0}
+      y-size_m: {flag: "const", min: 0.1, max: 0.8, bits: 3, ival: 0}
+      z-size_m: {min: 0.01, max: 0.5, bits: 3, ival: 4}
+    }
+    attachments: [
+      {
+        flag: subp
+        connector: 0
+        to: {module: 1, connector: 1}
+        side: left
+        twist_deg: {flag: "subp", min: 0, max: 270, bits: 2, ival: 3}
+      }
+    ]
+  }
+  {
+    class: elbowJoint2
+    context: revoluteJoint
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 3, component: "maxonRE35.118778"}
+      sel-gearbox: {min: 0, max: 1, bits: 5, component: "hds.csf-40-160"}
+      sel-material: {
+        flag: const
+        min: 0
+        max: 1
+        bits: 2
+        component: aluminum
+      }
+      joint-offset_deg: {flag: "const", min: 0, max: 360, bits: 2, ival: 0}
+    }
+    attachments: [
+      {
+        flag: subp
+        connector: 0
+        to: {module: 2, connector: 0}
+        side: left
+        twist_deg: {flag: "subp", min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: hollowTube
+    context: hollowTube
+    params: {
+      sel-material: {min: 0, max: 1, bits: 2, component: "aluminum"}
+      length_m: {min: 0.1, max: 1.5, bits: 3, ival: 5}
+      diameter_m: {min: 0.01, max: 0.08, bits: 3, ival: 7}
+      thickness_m: {min: 0.001, max: 0.005, bits: 3, ival: 2}
+    }
+    attachments: [
+      {
+        connector: 1
+        to: {module: 3, connector: 1}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: elbowJoint2
+    context: revoluteJoint
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 3, component: "maxonRE35.118778"}
+      sel-gearbox: {min: 0, max: 1, bits: 5, component: "hds.csf-40-160"}
+      sel-material: {
+        flag: const
+        min: 0
+        max: 1
+        bits: 2
+        component: aluminum
+      }
+      joint-offset_deg: {flag: "const", min: 0, max: 360, bits: 2, ival: 0}
+    }
+    attachments: [
+      {
+        flag: subp
+        connector: 0
+        to: {module: 4, connector: 0}
+        side: left
+        twist_deg: {flag: "subp", min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: simpleTool
+    params: {dim_m: {flag: "const", min: 0.05, max: 0.1, bits: 3, ival: 0}}
+    attachments: []
+  }
+]

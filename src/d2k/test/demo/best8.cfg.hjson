@@ -1,0 +1,240 @@
+modules: [
+  {
+    class: ffBase
+    params: {z-offset_m: {min: -0.5, max: 0.5, bits: 4, ival: 6}}
+    attachments: [
+      {
+        flag: const
+        connector: 0
+        to: {module: 1, connector: 0}
+        side: right
+        twist_deg: {flag: "const", min: 0, max: 270, bits: 2, ival: 2}
+      }
+      {
+        flag: const
+        connector: 1
+        to: {module: 1, connector: 0}
+        side: left
+        twist_deg: {flag: "const", min: 0, max: 270, bits: 2, ival: 2}
+      }
+    ]
+  }
+  {
+    class: inlineRevolute2
+    context: revoluteJoint
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 3, component: "maxonRE75.118825"}
+      sel-gearbox: {min: 0, max: 1, bits: 5, component: "hds.csf-40-50"}
+      sel-material: {
+        flag: const
+        min: 0
+        max: 1
+        bits: 2
+        component: "7075 aluminum"
+      }
+      out-diameter_m: {min: 0.1, max: 0.2, bits: 3, ival: 7}
+      wall-thick_m: {flag: "const", min: 0.003, max: 0.01, bits: 3, ival: 3}
+      length_m: {min: 0.05, max: 0.8, bits: 4, ival: 0}
+    }
+    attachments: [
+      {
+        connector: 1
+        to: {module: 2, connector: 1}
+        side: inherit
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 1}
+      }
+    ]
+  }
+  {
+    class: offsetElbow
+    context: revoluteJoint
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 3, component: "maxonRE75.118825"}
+      sel-gearbox: {min: 0, max: 1, bits: 5, component: "hds.csf-58-120"}
+      sel-material: {
+        flag: const
+        min: 0
+        max: 1
+        bits: 2
+        component: "7075 aluminum"
+      }
+      joint-offset_deg: {min: -1.57, max: 1.57, bits: 4, ival: 15}
+      wall-thick_m: {flag: "const", min: 0.003, max: 0.01, bits: 3, ival: 3}
+      offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 3}
+    }
+    attachments: [
+      {
+        connector: 0
+        to: {module: 3, connector: 1}
+        side: inherit
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 1}
+      }
+    ]
+  }
+  {
+    class: rightAngleJoint
+    context: revoluteJoint
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 3, component: "maxonRE75.118825"}
+      sel-gearbox: {min: 0, max: 1, bits: 5, component: "hds.csf-25-160"}
+      sel-material: {
+        flag: const
+        min: 0
+        max: 1
+        bits: 2
+        component: "7075 aluminum"
+      }
+      out-diameter_m: {min: 0.1, max: 0.2, bits: 3, ival: 7}
+      wall-thick_m: {min: 0.003, max: 0.01, bits: 3, ival: 0}
+      length_m: {min: 0.05, max: 1, bits: 4, ival: 14}
+    }
+    attachments: [
+      {
+        connector: 0
+        to: {module: 4, connector: 1}
+        side: inherit
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 1}
+      }
+    ]
+  }
+  {
+    class: offsetElbow
+    context: revoluteJoint
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 3, component: "maxonRE75.118825"}
+      sel-gearbox: {min: 0, max: 1, bits: 5, component: "hds.csf-58-160"}
+      sel-material: {
+        flag: const
+        min: 0
+        max: 1
+        bits: 2
+        component: "7075 aluminum"
+      }
+      joint-offset_deg: {min: -1.57, max: 1.57, bits: 4, ival: 7}
+      wall-thick_m: {flag: "const", min: 0.003, max: 0.01, bits: 3, ival: 3}
+      offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 3}
+    }
+    attachments: [
+      {
+        connector: 0
+        to: {module: 5, connector: 1}
+        side: inherit
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 3}
+      }
+    ]
+  }
+  {
+    class: rightAngleJoint
+    context: revoluteJoint
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 3, component: "maxonRE75.118825"}
+      sel-gearbox: {min: 0, max: 1, bits: 5, component: "hds.csf-40-120"}
+      sel-material: {
+        flag: const
+        min: 0
+        max: 1
+        bits: 2
+        component: "7075 aluminum"
+      }
+      out-diameter_m: {min: 0.1, max: 0.2, bits: 3, ival: 4}
+      wall-thick_m: {min: 0.003, max: 0.01, bits: 3, ival: 0}
+      length_m: {min: 0.05, max: 1, bits: 4, ival: 2}
+    }
+    attachments: [
+      {
+        connector: 0
+        to: {module: 6, connector: 1}
+        side: inherit
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 2}
+      }
+    ]
+  }
+  {
+    class: inlineRevolute2
+    context: revoluteJoint
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 3, component: "maxonRE75.118825"}
+      sel-gearbox: {min: 0, max: 1, bits: 5, component: "hds.csf-45-160"}
+      sel-material: {
+        flag: const
+        min: 0
+        max: 1
+        bits: 2
+        component: "7075 aluminum"
+      }
+      out-diameter_m: {min: 0.1, max: 0.2, bits: 3, ival: 6}
+      wall-thick_m: {min: 0.003, max: 0.01, bits: 3, ival: 0}
+      length_m: {min: 0.05, max: 1, bits: 4, ival: 11}
+    }
+    attachments: [
+      {
+        connector: 0
+        to: {module: 7, connector: 1}
+        side: inherit
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 3}
+      }
+    ]
+  }
+  {
+    class: offsetElbow
+    context: revoluteJoint
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 3, component: "maxonRE75.118825"}
+      sel-gearbox: {min: 0, max: 1, bits: 5, component: "hds.csf-40-80"}
+      sel-material: {
+        flag: const
+        min: 0
+        max: 1
+        bits: 2
+        component: "7075 aluminum"
+      }
+      joint-offset_deg: {min: -1.57, max: 1.57, bits: 4, ival: 7}
+      wall-thick_m: {flag: "const", min: 0.003, max: 0.01, bits: 3, ival: 3}
+      offset-dist_m: {min: 0.005, max: 0.03, bits: 2, ival: 3}
+    }
+    attachments: [
+      {
+        connector: 0
+        to: {module: 8, connector: 0}
+        side: inherit
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 3}
+      }
+    ]
+  }
+  {
+    class: rightAngleJoint
+    context: revoluteJoint
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 3, component: "maxonRE75.118825"}
+      sel-gearbox: {min: 0, max: 1, bits: 5, component: "hds.csf-32-80"}
+      sel-material: {
+        flag: const
+        min: 0
+        max: 1
+        bits: 2
+        component: "7075 aluminum"
+      }
+      out-diameter_m: {min: 0.1, max: 0.2, bits: 3, ival: 2}
+      wall-thick_m: {min: 0.003, max: 0.01, bits: 3, ival: 3}
+      length_m: {min: 0.05, max: 1, bits: 4, ival: 0}
+    }
+    attachments: [
+      {
+        connector: 1
+        to: {module: 9, connector: 0}
+        side: inherit
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 1}
+      }
+    ]
+  }
+  {class: "MEETool", params: {}, attachments: []}
+]
+taskParams: [
+  {min: 2, max: 2.5, bits: 4, ival: 12}
+  {min: 1, max: 2, bits: 4, ival: 0}
+  {min: 0.1, max: 1, bits: 4, ival: 8}
+  {min: 0.3, max: 2, bits: 5, ival: 8}
+  {min: 0.1, max: 1, bits: 4, ival: 3}
+  {min: 0.3, max: 2, bits: 5, ival: 8}
+]
+id: 59172

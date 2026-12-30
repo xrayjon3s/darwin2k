@@ -109,7 +109,7 @@ VECTORS.update({'background': 'RGB', 'color': 'RGB'})
 VALUE_ARRAYS = {
     'auxFunc': 'auxFuncs',
     'az': 'az',
-    'cfg': 'cfgs',
+    'cfg': 'cfgLabels',
     'el': 'el',
     'orientationThresh': 'orientationThresh',
     'plugin': 'plugins',
@@ -163,7 +163,6 @@ RENAMED = {'minRockDimeter': 'minRockDiameter',
 
 # The lists of names in the programs.
 ENUMS = {
-    'checkSelfCollisions': ['CD_ALL', 'CD_IGNORE_JOINTS', 'CD_NONE'],
     'commandMode': ['STOP', 'DRIVE', 'TURN', 'ROTATE', 'SEEK_GOAL'],
     'distType': ['COVERAGE_10', 'COVERAGE_20', 'COVERAGE_30', 'COVERAGE_40'],
     'materialType': ['ROCK', 'SOIL', 'SNOW'],
@@ -190,10 +189,18 @@ PROPERTIES = {
         rpm1='testVel1_rpm', rpm2='testVel2_rpm', e2='efficiency2',
         dryFriction='dryFriction_Nm', stiction='stiction_Nm',
         viscousFriction='viscousFriction_Nms_per_rad'),
+    'linearActuator': {
+        'l': 'length_m', 'd': 'diameter_m', 'm': 'mass_kg',
+        'mf': 'stallForce_N', 'cf': 'contForce_N', 'v': 'maxVel_m_per_s',
+        'i0': 'noLoadCurrent_A', 'R': 'resistance_Ohm',
+        'kt': 'forceConstant_N_per_A', 'ks': 'speedConstant_m_per_s_per_V',
+        'g': 'speedForceGradient_m_per_s_per_N'},
     'leadScrew': {'d': 'diameter_m', 'k': 'distPerAngle_m_per_rad',
                   'mpl': 'massPerLength_kg_per_m', 'mf': 'maxForce_N',
-                  'e': 'efficiency'},
+                  'e': 'efficiency', 'lead': 'lead_m',
+                  'bucklingConstant': 'bucklingConstant_Nm2'},
     'material': {'d': 'density_kg_per_m3', 'e': 'elasticModulus_Pa',
                  'g': 'shearModulus_Pa', 'sy': 'yieldStrength_Pa'},
-    'fileGeometry': {'mpolyFile': 'mpolyFile'},
+    'fileGeometry': {name: name for name in ('mpolyFile', 'bpolyFile',
+                                             'dpolyFile')},
 }

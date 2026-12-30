@@ -108,7 +108,7 @@ class rotaryActuator : public component {
   MAKE_COVER_FUNCTIONS(rotaryActuator);
   DECLARE_PARENT_CLASS(component);
 
-  virtual int readValues(symbolTableEntry *valueList);
+  virtual void readValues(const json::Reader &values);
 };
 
 /// component class for linear actuators
@@ -125,7 +125,7 @@ class linearActuator : public component {
   MAKE_COVER_FUNCTIONS(linearActuator);
   DECLARE_PARENT_CLASS(component);
 
-  virtual int readValues(symbolTableEntry *valueList);
+  virtual void readValues(const json::Reader &values);
 };
 
 /// a class containing properties of gearheads
@@ -173,7 +173,7 @@ class gearBox : public component {
   MAKE_COVER_FUNCTIONS(gearBox);
   DECLARE_PARENT_CLASS(component);
 
-  virtual int readValues(symbolTableEntry *valueList);
+  virtual void readValues(const json::Reader &values);
 };
 
 class leadScrew : public component {
@@ -199,7 +199,7 @@ class leadScrew : public component {
   MAKE_COVER_FUNCTIONS(leadScrew);
   DECLARE_PARENT_CLASS(component);
 
-  virtual int readValues(symbolTableEntry *valueList);
+  virtual void readValues(const json::Reader &values);
 };
 
 class material : public component {
@@ -214,12 +214,13 @@ class material : public component {
   double g;
 
   /// yield strength, Pa
+  /// If missing, it is infinite: the material does not limit the load.
   double sy;
 
   MAKE_COVER_FUNCTIONS(material);
   DECLARE_PARENT_CLASS(component);
 
-  virtual int readValues(symbolTableEntry *valueList);
+  virtual void readValues(const json::Reader &values);
 };
 
 //######################################################################
@@ -241,15 +242,13 @@ class fileGeometry : public component {
   std::shared_ptr<const std::vector<std::unique_ptr<mpoly>>> mpolys;
   std::shared_ptr<const std::vector<std::unique_ptr<mpoly>>> bpolys;
   std::shared_ptr<const std::vector<std::unique_ptr<mpoly>>> dpolys;
-  char mpolyFile[COMPONENT_STR_LEN];
-  char bpolyFile[COMPONENT_STR_LEN];
-  char dpolyFile[COMPONENT_STR_LEN];
+  std::string mpolyFile;
+  std::string bpolyFile;
+  std::string dpolyFile;
 
   std::shared_ptr<const std::vector<tmatrix>> frames;
 
-  virtual int readValues(symbolTableEntry *valueList);
-
-  fileGeometry(void);
+  virtual void readValues(const json::Reader &values);
 };
 
 class componentLimits {

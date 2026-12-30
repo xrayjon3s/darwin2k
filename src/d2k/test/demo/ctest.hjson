@@ -1,0 +1,61 @@
+include: ["p/newDB.hjson"]
+
+evalType: evaluator
+
+lowDetailTubeNumSides: 16
+useFeatherstone: false
+useFeatherstoneConstraints: false
+addJointLimitConstraints: true
+addStaticJointFriction: false
+addDynamicJointFriction: true
+addRigidConstraint: true
+
+solverVerboseLevel: 1
+componentVerboseLevel: 1
+constraintVerboseLevel: 1
+dynamicVerboseLevel: 1
+svdVerboseLevel: 0
+
+displayDt_s: 0.06
+endTime_s: 10.0
+useDisplay: true
+
+initQ: [0.7071, 0.7071, 0.0, 0.0]
+
+libraries: {auxFuncs: ["glDisplayInit"]}
+
+dynamicSystem: {ticksPerSecond: 100, solverContext: "rungeKutta4"}
+
+rungeKutta4: {
+  maxDt_s: 0.03
+  minDt_s: 1e-5
+  tol: 1e-5
+  maxSteps: 20
+  verboseLevel: 1
+}
+
+synGLDisplay: {
+  verboseLevel: 2
+  useLowDetail: true
+  smoothShading: true
+  drawWorldAxes: false
+  eyePos_m: [2.0, 2.0, 0.5]
+  lookAt_m: [0.0, 0.0, -0.5]
+  vup: [0.0, 0.0, 1.0]
+  fov_deg: 70.0
+}
+
+evaluator: {
+  verboseLevel: 2
+  maxRealtime_s: 120.0
+  simTimeout_s: 90.0
+  startPaused: true
+  dt_s: 0.06
+  numTaskParams: 0
+  gravity_m_per_s2: [0, 0, -9.8]
+  useDynamicSimulation: true
+}
+
+components: [
+  {class: "glDisplayHook", label: "masterDisplay", startPaused: true}
+]

@@ -19,11 +19,11 @@ d2k_add_unit_test(pm_test
 # updated copies of three of them.
 set(run_dir ${CMAKE_CURRENT_BINARY_DIR}/run)
 file(COPY ${PROJECT_SOURCE_DIR}/p/ssSimp DESTINATION ${run_dir}/p)
-foreach(file IN ITEMS pm.p ssEval.p ssObs)
+foreach(file IN ITEMS pm.hjson ssEval.hjson ssObs)
   configure_file(data/${file} ${run_dir}/p/ssSimp/${file} COPYONLY)
 endforeach()
 add_test(NAME pm.standalone
-  COMMAND pmStandalone p/ssSimp/pm.p p/ssSimp/ssEval.p
+  COMMAND pmStandalone p/ssSimp/pm.hjson p/ssSimp/ssEval.hjson
   WORKING_DIRECTORY ${run_dir})
 set_tests_properties(pm.standalone PROPERTIES
   ENVIRONMENT "D2K_MODULE_DIR=${PROJECT_BINARY_DIR}/plugins"

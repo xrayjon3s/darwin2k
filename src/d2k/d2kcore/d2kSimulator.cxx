@@ -75,6 +75,7 @@
 #include <d2kSimulator.h>
 #include <d2kDisplayHook.h>
 #include <dynamicLibs.h>
+#include <jsonReader.h>
 #include <paramParser.h>
 #include <cfgComponent.h>
 #include <simUpdateHook.h>
@@ -148,17 +149,17 @@ int d2kSimulator::readParams(const char *filename) {
   }
 
   theSimParser.QGET_INT(useDynamicSimulation);
-  theSimParser.GET_DOUBLE(maxRealtime);
-  theSimParser.GET_DOUBLE(dt);
-  theSimParser.GET_DOUBLE(simTimeout);
+  theSimParser.GET_QUANTITY(maxRealtime, "s");
+  theSimParser.GET_QUANTITY(dt, "s");
+  theSimParser.GET_QUANTITY(simTimeout, "s");
   theSimParser.QGET_INT(verboseLevel);
   theSimParser.QGET_INT(lowDetailTubeNumSides);
   theSimParser.QGET_INT(useGravity);
 
   if (useGravity) {
-    if (!theSimParser.QGET_TRIPLE(gravity)) {
+    if (!theSimParser.QGET_QUANTITY(gravity, "m_per_s2")) {
       logError("d2kSimulator::readParams");
-      logPrintf("  no gravity specified; add 'int useGravity = 0' if no\n");
+      logPrintf("  no gravity specified; add 'useGravity: false' if no\n");
       logPrintf("  gravity is desired.\n");
       retval = 0;
     }
@@ -252,8 +253,8 @@ int d2kSimulator::init(std::vector<configuration *> *Cfgs) {
     c = getCfg(i);
 
     sprintf(str, "cfg%d", i);
-    pushedContext = theSimParser.pushContext(str, 1);
-    if (theSimParser.QGET_TRIPLE(initPos)) readPose = 1;
+    pushedContext = theSimParser.pushElement("cfgs", i, 1);
+    if (theSimParser.QGET_QUANTITY(initPos, "m")) readPose = 1;
     if (theSimParser.QGET_QUATERNION(initQ)) readPose = 1;
 
     if (!c->label) {
@@ -323,6 +324,19 @@ int d2kSimulator::init(std::vector<configuration *> *Cfgs) {
     return 0;
   }
 
+  // Everything has been read now, except what only the displays use,
+  // and the component database, which not all programs use.
+  for (const char *section : {"synGLDisplay", "dynoGLDisplay", "componentDB"}) {
+    theSimParser.root().optionalChild(section).markUsed();
+  }
+  theSimParser.warnUnused({"useDisplay", "startPaused", "recordFrames",
+                           "animBaseName", "lowDetailDisplay", "numTrials"});
+  if (!theSimParser.ok()) {
+    logError("d2kSimulator::init");
+    logPrintf("  there are errors in the parameter file (see above)\n");
+    return 0;
+  }
+
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("finished d2kSimulator::init().\n");
   }
@@ -381,52 +395,26 @@ int d2kSimulator::createComponents(paramParser &p) {
     }
   }
 
-  int newComponentSpec = 1;
-  p.QGET_INT(newComponentSpec);
-  for (i = 0;; i++) {
+  for (i = 0; i < p.numElements("components"); i++) {
     d2kComponent *c;
-    if (newComponentSpec) {
-      sprintf(str, "component%d", i);
-      if (!p.pushContext(str, 1)) {
-        break;
+    p.pushElement("components", i);
+    if (!p.getString("class", componentClass)) {
+      if (verboseLevel >= SO_ERRORS) {
+        logError("d2kSimulator::createComponents");
+        logPrintf("  couldn't read class for d2kComponent%d\n", i);
       }
-      if (!p.getString("class", componentClass)) {
-        if (verboseLevel >= SO_ERRORS) {
-          logError("d2kSimulator::createComponents");
-          logPrintf("  couldn't read class for d2kComponent%d\n", i);
-        }
-        retval = 0;
-        continue;
-      }
-    } else {
-      ////////////////////////////////////////
-      // read class name of ith d2kComponent,
-      // e.g. d2kComponent_2 = "path";
-      ////////////////////////////////////////
-
-      sprintf(str, "d2kComponent_%d", i);
-      if (!p.getString(str, componentClass)) {
-        if (verboseLevel >= SO_ERRORS) {
-          logError("d2kSimulator::createComponents");
-          logPrintf("  couldn't read %s\n", str);
-        }
-        retval = 0;
-        continue;
-      }
-
-      ////////////////////////////////////////
-      // now parse the variables in the section
-      // labelled "<classname><i>", e.g. "path_2"
-      ////////////////////////////////////////
-      sprintf(str, "%s_%d", componentClass, i);
-      p.pushContext(str);
+      p.popContext();
+      retval = 0;
+      continue;
     }
     // at this point, we've read the d2kComponent class and parsed
     // its variables
 
     enabled = 1;
     p.QGET_INT(enabled);
-    if (enabled) {
+    if (!enabled) {
+      p.markUsed();
+    } else {
       ////////////////////////////////////////
       // create and initialize the component
       ////////////////////////////////////////
@@ -439,7 +427,7 @@ int d2kSimulator::createComponents(paramParser &p) {
       if (!c) {
         if (verboseLevel >= SO_ERRORS) {
           logError("d2kSimulator::createComponents");
-          logPrintf("  Unable to create d2kComponent %s\n", str);
+          logPrintf("  Unable to create d2kComponent %s\n", componentClass);
         }
         return 0;
       }
@@ -463,6 +451,7 @@ int d2kSimulator::createComponents(paramParser &p) {
       }
       d2kComponents.push_back(c);
     }
+    p.popContext();
   }
 
   p.popContext();

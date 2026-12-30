@@ -39,6 +39,7 @@
 #define INCcomponentDB_h
 
 #include <map>
+#include <memory>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -61,7 +62,9 @@
 
 //@{
 
-class symbolTableEntry;
+namespace json {
+class Reader;
+}
 class component;
 class componentList;
 class componentContext;
@@ -70,33 +73,6 @@ class componentDB;
 /// components by class name and component name
 typedef std::map<std::pair<std::string, std::string>, component *>
     componentTable;
-
-#define COMPONENT_NAME_LEN 32
-#define COMPONENT_STR_LEN 128
-
-/// symbol table entries for component member values in the componetDB file
-class symbolTableEntry {
- public:
-  /// the type of the value
-  enum { SYM_INT, SYM_DOUBLE, SYM_STRING } type;
-  /// the name of the value
-  char name[COMPONENT_NAME_LEN];
-
-  /// the value itself
-  union {
-    /// string values
-    char val[COMPONENT_STR_LEN];
-
-    /// floating-point values
-    double dval;
-
-    /// integer values
-    int ival;
-  };
-
-  /// a pointer to the next value in a linked list
-  symbolTableEntry *next;
-};
 
 /// abstract base class for discrete components.
 class component : public synObject {
@@ -108,13 +84,10 @@ class component : public synObject {
   int index;
 
   /// the name of the specific component
-  char name[COMPONENT_NAME_LEN];
+  std::string name;
 
   /// dependencies on other components
   std::unique_ptr<std::vector<component *>> dependencies;
-
-  /// references to the names of components on which this component depends
-  symbolTableEntry *dependencyRefs;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(component);
   DECLARE_PARENT_CLASS(synObject);
@@ -125,62 +98,19 @@ class component : public synObject {
   /// assignment operator
   component &operator=(const component &other);
 
-  /// destructor
-  ~component(void);
-
-  /// reads values from a symbol table
-  virtual int readValues(symbolTableEntry *valueList) = 0;
+  /** Reads the properties of the component.  Adds an error to the reader for
+   * each one that is missing or wrong. */
+  virtual void readValues(const json::Reader &values) = 0;
 
   /// indicates whether the component has dependencies on other components
   int hasDependencies(void) const { return (dependencies != NULL); }
-
-  /// reads a floating point value from a list of symbols
-  int readValue(double &val, const char *name, symbolTableEntry *&list,
-                int quiet = 0);
-
-  /// reads an integer value from a list of symbols
-  int readValue(int &val, const char *name, symbolTableEntry *&list,
-                int quiet = 0);
-
-  /// reads a string value from a list of symbols
-  int readValue(char val[COMPONENT_STR_LEN], const char *name,
-                symbolTableEntry *&list, int quiet = 0);
-
-  /// checks for unused symbols in a list of symbols and frees them
-  void checkAndFreeSymbols(symbolTableEntry *entry);
 };
 
 /// a list of components, used by the componentDB class
 class componentList {
-  friend class componentContext;
-  friend class componentDB;
-
-  int refCnt;
-  std::unique_ptr<std::vector<component *>> components;
-  symbolTableEntry *componentRefs;
-  int resolveReferences(const componentTable &nameToPtr,
-                        const componentContext *ctx);
-  ~componentList(void);
-
  public:
-  char name[COMPONENT_NAME_LEN];
-
-  componentList(symbolTableEntry *refs);
-  void unref(void) {
-    if (--refCnt <= 0) delete this;
-  }
-  void ref(void) { refCnt++; }
-};
-
-class componentListWrapper {
- public:
-  int paramIndex;
-  componentList *l;
-
-  componentListWrapper(int ParamIndex, componentList *L) {
-    paramIndex = ParamIndex;
-    l = L;
-  }
+  std::string name;
+  std::vector<component *> components;
 };
 
 /** a group of component lists that are associated with specific module
@@ -204,10 +134,8 @@ class componentListWrapper {
  * <a href="components.h.html">components.h</a>
  */
 class componentContext {
-  friend class componentDB;
-  friend class componentList;
-
-  std::unique_ptr<std::vector<componentList *>> compLists;
+  /// the list for each parameter; they belong to the componentDB
+  std::vector<const componentList *> compLists;
   /// the dependencies of each component that are in this context
   std::unordered_map<const component *, std::unordered_set<const component *>>
       dependencies;
@@ -218,60 +146,42 @@ class componentContext {
   int index;
 
   /// the name of the context
-  char ctxName[COMPONENT_NAME_LEN];
+  std::string ctxName;
 
-  componentContext(void);
-  ~componentContext(void);
+  componentContext(const std::string &name,
+                   const std::vector<const componentList *> &lists);
 
   int copyComponentList(int paramIndex, std::vector<component *> *copy) const;
 
-  int setComponentLists(const std::vector<componentListWrapper *> *lists);
-  int buildDependencyTable(const componentTable &nameToPtr);
   int filterIncompatibilities(std::vector<component *> *depComponents,
                               const component *fixedComponent) const;
   const component *getComponent(const char *className, const char *name) const;
 
-  int numLists(void) const { return isize(*compLists); }
+  int numLists(void) const { return isize(compLists); }
   const componentList *getList(int paramIndex) const {
-    return (*compLists)[paramIndex];
+    return compLists[paramIndex];
   }
   const component *getComponent(int paramIndex, int listIndex) const {
-    const std::vector<component *> *p = getList(paramIndex)->components.get();
-    if (listIndex >= isize(*p)) listIndex = isize(*p) - 1;
-    return (*p)[listIndex];
+    const std::vector<component *> &p = getList(paramIndex)->components;
+    if (listIndex >= isize(p)) listIndex = isize(p) - 1;
+    return p[listIndex];
   }
 };
 
 /** a database of discrete components, lists of discrete components,
  * and grouped lists of components for use by Darwin2k modules */
 class componentDB {
-  friend class componentContext;
-  friend class componentList;
-
   std::vector<std::unique_ptr<component>> components;
+  std::vector<std::unique_ptr<componentList>> lists;
   std::vector<std::unique_ptr<componentContext>> contexts;
-  std::vector<componentList *> floatingCompLists;
+
+  void readComponents(const json::Reader &reader, componentTable *table);
+  void readContexts(const json::Reader &reader);
 
  public:
-  /// constructor
-  componentDB(void);
-
-  /// destructor
-  ~componentDB(void);
-
-  int buildTables(void);
-
-  void addContext(componentContext *ctx) {
-    ctx->index = isize(contexts);
-    contexts.emplace_back(ctx);
-  }
-
-  void addComponent(component *c) { components.emplace_back(c); }
-
-  void addComponentList(componentList *l) {
-    floatingCompLists.push_back(l);
-    l->ref();
-  }
+  /** Reads the object "componentDB" of a file.  Adds errors to the reader if
+   * anything is wrong. */
+  explicit componentDB(const json::Reader &reader);
 
   /// returns the i'th component
   const component *getComponent(int i) const { return components[i].get(); }
@@ -281,10 +191,10 @@ class componentDB {
 
   /** returns the component context with the specified name, or NULL
    * if the specified context was not found */
-  const componentContext *getContextByName(const char *name) const;
+  const componentContext *getContextByName(const std::string &name) const;
 
   /** returns the component list of the specified name */
-  componentList *getComponentListByName(const char *name) const;
+  const componentList *getComponentListByName(const std::string &name) const;
 
   /// returns the number of component contexts
   int numContexts(void) const { return isize(contexts); }
@@ -293,13 +203,9 @@ class componentDB {
   int numComponents(void) const { return isize(components); }
 };
 
-/** allocates a component of the indicated class (supplied in 'name')
- * and having a specific type of 'type' */
-component *createComponentByName(const char *name, const char *type);
-
-/// parses a componentDB file and returns a new componentDB
-std::unique_ptr<componentDB> parseComponentFile(const char *fname,
-                                                int verbose = 0);
+/** Reads the database in a file, which may also have other contents.  Prints
+ * messages and returns NULL if there are errors. */
+std::unique_ptr<componentDB> parseComponentFile(const char *fname);
 
 //@}
 

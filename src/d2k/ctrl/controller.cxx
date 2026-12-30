@@ -146,7 +146,7 @@ int controller::readParams(paramParser *parser) {
   if (!d2kComponent::readParams(parser)) return 0;
   parser->QGET_INT(alwaysUpdate);
   parser->QGET_INT(verboseLevel);
-  parser->getDouble("maxDt", _maxDt, 1);
+  parser->getQuantity("maxDt", "s", _maxDt, 1);
 
   return 1;
 }

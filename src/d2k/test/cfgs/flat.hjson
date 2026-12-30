@@ -1,0 +1,72 @@
+evalType: evaluator
+
+constraintUseCorrections: true
+constraintApplyImpulses: true
+constraintComputeForces: true
+constraintBreakpoint: 326
+nullspaceVerboseLevel: 1
+
+useDisplay: true
+gX_m_per_s2: 0.9
+gY_m_per_s2: 0.0
+gZ_m_per_s2: -2.0
+initX_m: 0.0
+initY_m: 0.0
+initZ_m: 0.0
+
+displayDt_s: 0.03
+addJointConstraints: false
+kp: 10000.0
+kv: 1000.0
+
+evaluator: {
+  PElowDetailDisplay: true
+  PEdisplayPoints: false
+  PEdisplayPaths: false
+  PEshowWorldAxes: false
+  maxRealtime_s: 120.0
+  simTimeout_s: 90.0
+  startPaused: true
+  dt_s: 0.03
+  verboseLevel: 1
+  cfgDynamicVerboseLevel: 3
+  lowDetailTubeNumSides: 12
+  constraintVerboseLevel: 1
+  numTaskParams: 0
+}
+
+components: [
+  {
+    enabled: true
+    class: rungeKutta4
+    label: dynamicSolver
+    maxDt_s: 0.03
+    tol: 1e-5
+    maxSteps: 20
+    useDynamics: true
+  }
+  {enabled: true, class: "pidController", kp: 10, kd: 0}
+  {
+    class: ffController
+    enabled: false
+    label: controller
+    verboseLevel: 1
+
+    maxDt_s: 0.03
+    mu: 0.1
+    lambda0: 0.01
+    minRate: 0.0001
+    ignoreLimitThresh: 0.2
+    gradientStepSize: 0.02
+  }
+  {
+    class: rigidTerrain
+    label: terrain
+    verboseLevel: 1
+    enabled: true
+    kr: 0
+    kp: -2000
+    muS: 0.5
+    muD: 0.3
+  }
+]

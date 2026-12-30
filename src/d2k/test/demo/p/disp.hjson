@@ -1,0 +1,9 @@
+lowDetailDisplay: false
+displayWorldAxes: false
+displayFreeAxes: false
+displayPartAxes: false
+displayUsedAxes: false
+
+MECHpartConnectionDist_m: -1.0
+MECHmoduleConnectionDist_m: -0.1
+MECHjointConnectionDist_m: 0.2

@@ -121,13 +121,16 @@ class LFileConverter:
             raise self._error('%s: %d parameters instead of %d' % (
                 what, len(params), len(info['params'])))
         new_params = Object()
+        chosen = {}  # names of components by parameter
         for i, (key, unit) in enumerate(info['params']):
             value = self._param(params[i], '%s %s' % (what, key))
             if unit == 'component':
                 kind, _, ival, _ = value.items[-1]
-                value.items[-1] = (kind, 'component',
-                                   self._component(context, i, ival, what),
-                                   None)
+                depends = info.get('depends', {}).get(str(i), [])
+                name = self._component(
+                    context, i, ival, [chosen[j] for j in depends], what)
+                chosen[i] = self._reference(context, i, name)
+                value.items[-1] = (kind, 'component', name, None)
             elif unit:
                 key += '_' + unit
             new_params.set(key, value)
@@ -136,7 +139,12 @@ class LFileConverter:
                                    for a in attachments])
         return result
 
-    def _component(self, context, param, index, what):
+    def _component(self, context, param, index, depends, what):
+        """Returns the name of a component.
+
+        The index counts only the components that are compatible with those that
+        the parameter depends on, for example the gearboxes for a motor.
+        """
         if self.database is None:
             return index
         lists = self.database.contexts.get(context)
@@ -146,12 +154,24 @@ class LFileConverter:
         if param >= len(lists):
             raise self._error('%s: context %s has no list for parameter %d' % (
                 what, context, param))
-        names = self.database.names(lists[param])
+        names = self.database.names(lists[param], depends)
+        if not names:
+            raise self._error('%s: nothing in list %s is compatible with %s' % (
+                what, lists[param], ', '.join(name for _, name in depends)))
         if int(index) >= len(names):
-            self.warn('%s: %s: list %s has only %d components, not %s; using '
-                      'the last' % (self.filename, what, lists[param],
-                                    len(names), index))
-        return names[min(int(index), len(names) - 1)]
+            self.warn('%s: %s: list %s has only %d components%s, not %s; using '
+                      'the last' % (
+                          self.filename, what, lists[param], len(names),
+                          ''.join(' for %s' % name for _, name in depends),
+                          index))
+        return names[min(int(index), len(names) - 1)][1]
+
+    def _reference(self, context, param, name):
+        if self.database is None:
+            return None
+        list_name = self.database.contexts[context][param]
+        return next(each for each in self.database.names(list_name)
+                    if each[1] == name)
 
     def _attachment(self, values, what):
         if len(values) != 3 or values[0] not in _FLAGS:
@@ -194,8 +214,18 @@ class Database:
         while self._pos < len(self._tokens):
             self._statement()
 
-    def names(self, list_name):
-        return [name for _, name, _ in self.lists[list_name][1]]
+    def names(self, list_name, depends=()):
+        """The (class, name) of everything in a list that is compatible with
+        the components in 'depends'."""
+        return [(kind, name) for kind, name, _ in self.lists[list_name][1]
+                if self._compatible(kind, name, depends)]
+
+    def _compatible(self, kind, name, depends):
+        for entry_name, _, _, references in self.components.get(kind, []):
+            if entry_name == name and references:
+                needed = [reference[:2] for reference in references]
+                return all(each in needed for each in depends)
+        return True
 
     def _tokenize(self, text):
         pos, line = 0, 1

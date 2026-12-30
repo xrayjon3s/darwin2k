@@ -1,2 +1,2 @@
 #!/bin/sh
-perl runDemo wtestGL hex3.l terrain.p
+d2kSimView terrain.hjson hex4.cfg.hjson

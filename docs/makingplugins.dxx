@@ -2,7 +2,7 @@
 The best way to fit your own application-specific code into Darwin2K is to
 create a self-contained dynamic library called a 'plugin'.  The plugins that
 are used by Darwin2K programs at runtime are determined at runtime: you can
-specify one or more plugins in a p-file, and they'll be loaded and an
+specify one or more plugins in a parameter file, and they'll be loaded and an
 initialization routine will be called, which can do things like add your own
 classes to the Darwin2K runtime database.  This in turn will let you use your
 own modules, d2kComponents, and d2kSimulators (among other things) in the same
@@ -22,7 +22,7 @@ It's worth thinking about just making a subclass of the particular class you
 want to change, overriding the specific methods you're interested in, and
 putting that in a plugin.  Or, for example, if you just need to perform some
 small modification at initialization time, you can create a new d2kComponent,
-load and initialize it via a p-file, and have it do its job.  
+load and initialize it via a parameter file, and have it do its job.  
 <p>
 You probably get my point: use plugins whenever possible, even if it's a
 little extra work.  It's not too hard to do.
@@ -42,31 +42,38 @@ them in the initializeUserEvalDB() and
 initializeUserPMDB() functions, which get called at startup by
 the simulation or PM programs, respectively.) 
 <p>
-To use your plugin in an existing Darwin2K binary, add a line to the
-#libraries section for your plugin and make sure that the value for
-'numLibs' is correct.  For example, the top of your p-file for a simulation
-(e.g. using evStandaloneView or evaluator) might look like this:
+To use your plugin in an existing Darwin2K binary, add it to the libraries
+section of your parameter file.  For example, the top of the file for a
+simulation (e.g. using evStandaloneView or evaluator) might look like this:
 
 <pre>
 
-
-char simType[80] = "myEvaluator";
-char componentDBFilename[200] = "software/src/myEval/componentDB";
+evalType: myEvaluator
+include: ["componentDB.hjson"]
 ...
 
-#libraries
-int numLibs = 2;
-char libraryName0[80] = "libsynEvalRover.so";  
-char libraryName1[80] = "libMyEval.so";
-
+libraries: {
+  libraries: [
+    {name: "libsynEvalRover.so"}
+    {name: "libMyEval.so", initFunc: "myInitFunc"}
+  ]
+}
 ...
 
-#myEvaluator
-int foo = 1;
-double bar = 2.0;
-int numComponents = 2;
+myEvaluator: {
+  foo: 1
+  bar: 2.0
+}
 
-...
+components: [
+  {
+    class: myController
+    enabled: true
+    label: main controller
+    ...
+  }
+  ...
+]
 
 </pre>
 
@@ -81,22 +88,22 @@ d2kSimulators / evaluators / d2kComponents / modules to the database.
 Examples are provided, so it's pretty easy.
 
 <p>
-The files disp.p and testCfg.l show how to load your plugin.  Set
+The files disp.hjson and testCfg.cfg.hjson show how to load your plugin.  Set
 D2K_MODULE_DIR to the plugins directory of the build, and run this in the
 directory of your plugin:
 <pre>
 
-displayCfgView testCfg.l
+displayCfgView testCfg.cfg.hjson
 
 </pre>
-(displayCfgView automatically looks for disp.p in the current directory, so
+(displayCfgView automatically looks for disp.hjson in the current directory, so
 it'll pick up your plugin from there.)  If you don't get a display, then
 something didn't work with the plugin--look through the output of
 displayCfgView for a message starting with 'ERROR'.
 <p>
 So, that's basically it.  Copy the skeleton, stick your own code in, and
-add your library and initialization function to the #libraries section of the
-p-file.  
+add your library and initialization function to the libraries section of the
+parameter file.  
 <p>
 See the FAQ for troubleshooting info if you run into problems, and open an
 issue on <a href="https://github.com/xrayjon3s/darwin2k/issues">GitHub</a> if your problem isn't covered.  You

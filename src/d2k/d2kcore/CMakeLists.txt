@@ -1,12 +1,3 @@
-bison_target(CompGrammar comp_grammar.yxx
-  ${CMAKE_CURRENT_BINARY_DIR}/comp_grammar.cxx
-  COMPILE_FLAGS "-pcompDB"
-  DEFINES_FILE ${CMAKE_CURRENT_BINARY_DIR}/comp_grammar.h)
-flex_target(CompLexer comp_lexer.lxx
-  ${CMAKE_CURRENT_BINARY_DIR}/comp_lexer.cxx
-  COMPILE_FLAGS "-PcompDB")
-add_flex_bison_dependency(CompLexer CompGrammar)
-
 d2k_add_library(d2k
   SOURCES
     baseModule.cxx
@@ -27,8 +18,6 @@ d2k_add_library(d2k
     serialChain.cxx
     synDB.cxx
     tools.cxx
-    ${BISON_CompGrammar_OUTPUTS}
-    ${FLEX_CompLexer_OUTPUTS}
   HEADERS
     cfgComponent.h
     cfgInline.h
@@ -53,4 +42,3 @@ d2k_add_library(d2k
     dyno
     dynoAux
     ${CMAKE_DL_LIBS})
-target_include_directories(d2k PRIVATE ${CMAKE_CURRENT_BINARY_DIR})

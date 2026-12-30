@@ -47,6 +47,7 @@ class ffBase : public baseModule {
 
   // methods from module
   virtual int numParams(void) const { return 1; }
+  virtual paramSpec *getParamSpec(void) const;
   virtual int numDOF(void) const { return 6; };
   virtual int requiresContext(void) const { return 0; }
   virtual int createGeometry(handedness which);

@@ -41,6 +41,7 @@
 #include <evlocal.h>
 #include <d2kSimulator.h>
 #include <evaluator.h>
+#include <jsonReader.h>
 
 #include <paramParser.h>
 #include <parseCfg.h>
@@ -48,122 +49,49 @@
 int useDisplay = 0;
 static int numTrials = 1;
 
-static paramParser parser;
 static std::unique_ptr<componentDB> compDB;
 
 int initializeEvalDB(void);
 
 int readMetrics(evaluator *ev, const char *pmFilename) {
-  int i, mode;
-  char paramName[80];
-  const char *funcName;
-  int newMetricSpec = 1;
-
+  paramParser parser;
   if (!d2kParseFile(&parser, pmFilename)) {
     logError("readMetrics");
-    logPrintf("  couldn't parse PM p-file %s\n", pmFilename);
+    logPrintf("  couldn't parse PM parameter file %s\n", pmFilename);
     return 0;
   }
   parser.pushContext("populationManager");
-  parser.getInt("numMetrics", ev->metricSpec.numMetrics);
-  parser.QGET_INT(newMetricSpec);
-
-  for (i = 0; i < ev->metricSpec.numMetrics; i++) {
-    if (newMetricSpec) {
-      sprintf(paramName, "metric%d", i);
-      parser.pushContext(paramName);
-
-      parser.getString("name", funcName);
-      strcpy(ev->metricSpec.specs[i].name, funcName);
-
-      parser.GET_ENUM(mode);
-      if (mode < stateDependentMetric::MIN)
-        mode = stateDependentMetric::MIN;
-      else if (mode > stateDependentMetric::INTEGRAL) {
-        mode = stateDependentMetric::INTEGRAL;
-      }
-
-      parser.getDouble("min", ev->metricSpec.specs[i].min);
-      parser.getDouble("max", ev->metricSpec.specs[i].max);
-
-      //
-      // try to read afdi
-      //
-      double afdi;
-      if (parser.QGET_DOUBLE(afdi)) {
-        // scale = ln(2)/afdi;
-        ev->metricSpec.specs[i].scale = 0.69315 / afdi;
-      } else if (!parser.getDouble("scale", ev->metricSpec.specs[i].scale)) {
-        logError("readMetrics");
-        logPrintf("  error parsing pm file %s:\n", pmFilename);
-        logPrintf("  couldn't read scale or afdi for metric %d\n", i);
-        exit(-1);
-      }
-      logPrintf("read metric %d\n", i);
-      parser.popContext();
-    } else {
-      sprintf(paramName, "metricName%d", i);
-      parser.getString(paramName, funcName);
-      strcpy(ev->metricSpec.specs[i].name, funcName);
-
-      sprintf(paramName, "metricMode%d", i);
-      parser.getEnum(paramName, mode);
-      if (mode < stateDependentMetric::MIN)
-        mode = stateDependentMetric::MIN;
-      else if (mode > stateDependentMetric::INTEGRAL) {
-        mode = stateDependentMetric::INTEGRAL;
-      }
-      sprintf(paramName, "metricMin%d", i);
-      parser.getDouble(paramName, ev->metricSpec.specs[i].min);
-
-      sprintf(paramName, "metricMax%d", i);
-      parser.getDouble(paramName, ev->metricSpec.specs[i].max);
-
-      sprintf(paramName, "metricScale%d", i);
-      parser.getDouble(paramName, ev->metricSpec.specs[i].scale);
+  ev->metricSpec.numMetrics = parser.numElements("metrics", "numMetrics");
+  for (int i = 0; i < ev->metricSpec.numMetrics; i++) {
+    parser.pushElement("metrics", i);
+    if (!ev->metricSpec.specs[i].readParams(&parser)) {
+      logError("readMetrics");
+      logPrintf("  error in metric %d of %s\n", i, pmFilename);
+      return 0;
     }
-    ev->metricSpec.specs[i].mode = (stateDependentMetric::statMode)mode;
-    ev->metricSpec.specs[i].idx = 0;
+    parser.popContext();
   }
 
   return 1;
 }
 
 d2kSimulator *readFiles(const char *pmFilename, const char *simFilename) {
-  const char *temp = NULL;
-  const char *componentDBFilename = NULL;
   d2kSimulator *sim = NULL;
 
   sim = d2kSimulator::createD2kSimulatorFromFile(simFilename);
-  parser.parseFile(simFilename);
-
-  if (parser.getString("componentDBFilename", temp)) {
-    componentDBFilename = copyString(temp);
-  } else {
-    logWarning("readFiles");
-    logPrintf("Warning: couldn't read componentDB filename.\n");
-  }
-
-  parser.QGET_INT(numTrials);
-
   if (!sim) {
     logError("readFiles");
-    logPrintf("  couldn't create evaluator.\n");
+    logPrintf("  couldn't create simulator.\n");
     exit(-1);
   }
+  theSimParser.QGET_INT(numTrials);
 
-  //
-  // read component DB
-  //
-  if (componentDBFilename) {
-    compDB = parseComponentFile(temp);
-    if (!compDB) {
-      logError("readFiles");
-      logPrintf("  Failed to parse componentDB file %s\n", temp);
-      exit(-1);
-    }
-
-    delete[] componentDBFilename;
+  // The component database is optional, since not all modules need it.
+  const json::Reader dbReader =
+      theSimParser.root().optionalChild("componentDB");
+  if (dbReader.exists()) {
+    compDB = std::make_unique<componentDB>(dbReader);
+    if (!theSimParser.reportErrors()) exit(-1);
   }
 
   if (pmFilename) {
@@ -190,89 +118,28 @@ d2kSimulator *readFiles(const char *pmFilename, const char *simFilename) {
   return sim;
 }
 
-std::unique_ptr<configuration> readCfg(const char *filename,
-                                       int numTaskParams) {
-  FILE *fp = fopen(filename, "r");
-  std::unique_ptr<configuration> cfg;
-
-  if (!fp) {
-    logError("readCfg");
-    logPrintf("  Couldn't open configuration file %s\n", filename);
-    exit(-1);
-  }
-
-  if (!(cfg = readConfigurationFile(fp, compDB.get()))) {
-    logError("readCfg");
-    logPrintf("  Couldn't read configuration from file %s\n", filename);
-    exit(-1);
-  }
-  if (numTaskParams > 0) {
-    if (!(cfg->taskParams = readParameterList(fp, numTaskParams))) {
-      logError("readCfg");
-      logPrintf("  Couldn't read %d task parameters from file %s\n",
-                numTaskParams, filename);
-      exit(-1);
-    }
-  }
-
-  fclose(fp);
-
-  return cfg;
-}
-
+/** Reads the configurations in a file, which may have been written by the
+ * population manager. */
 std::vector<std::unique_ptr<configuration>> readCfgs(const char *filename,
-                                                     evaluator *ev) {
-  FILE *fp = fopen(filename, "r");
-  double dummy;
-  int idummy;
-  unsigned long key1, key2;
-  int id;
-  std::unique_ptr<configuration> cfg;
-
-  if (!fp) {
+                                                     int numTaskParams) {
+  auto cfgs = readConfigurations(filename, compDB.get(),
+                                 [](const json::Reader &reader, int) {
+                                   reader.optionalChild("fitness").markUsed();
+                                   reader.optionalChild("instances").markUsed();
+                                 });
+  if (cfgs.empty()) {
     logError("readCfgs");
-    logPrintf("  Couldn't open population file %s\n", filename);
+    logPrintf("  Couldn't read configurations from %s\n", filename);
     exit(-1);
   }
-
-  std::vector<std::unique_ptr<configuration>> cfgs;
-
-  while (fscanf(fp, "%d", &id) == 1) {
-    if (fscanf(fp, "%d %lu %lu", &idummy, &key1, &key2) != 3) {
+  for (const auto &cfg : cfgs) {
+    if (cfg->numTaskParams() != numTaskParams) {
       logError("readCfgs");
-      logPrintf("  Couldn't read # instances & keys for cfg %d\n", id);
+      logPrintf("  configuration %d has %d task parameters instead of %d\n",
+                cfg->id, cfg->numTaskParams(), numTaskParams);
       exit(-1);
     }
-
-    for (int i = 0; i < ev->metricSpec.numMetrics; i++) {
-      if (fscanf(fp, "%lf %lf %lf %lf %lf", &dummy, &dummy, &dummy, &dummy,
-                 &dummy) != 5) {
-        logError("readCfgs");
-        logPrintf("  Couldn't read metric %d for cfg %d\n", i, id);
-        exit(-1);
-      }
-    }
-
-    if (!(cfg = readConfigurationFile(fp, compDB.get()))) {
-      logError("readCfgs");
-      logPrintf("  Couldn't read configuration %d\n", id);
-      exit(-1);
-    }
-
-    cfg->id = id;
-
-    if (ev->numTaskParams() > 0) {
-      if (!(cfg->taskParams = readParameterList(fp, ev->numTaskParams()))) {
-        logError("readCfgs");
-        logPrintf("  Couldn't read %d task parameters from file %s, cfg %d\n",
-                  ev->numTaskParams(), filename, cfg->id);
-        exit(-1);
-      }
-    }
-
-    cfgs.push_back(std::move(cfg));
   }
-
   return cfgs;
 }
 
@@ -391,7 +258,7 @@ int main(int argc, char *argv[]) {
 
   if (argc != 5) {
     for (int i = 0; i < numTrials; i++) {
-      cfg = readCfg(cfgFilename, numTaskParams);
+      cfg = std::move(readCfgs(cfgFilename, numTaskParams).front());
       if (!doSimulation(sim, std::move(cfg))) exit(-1);
     }
   } else {
@@ -401,7 +268,7 @@ int main(int argc, char *argv[]) {
       logPrintf("  when reading a population of configurations.\n");
       exit(-1);
     }
-    const auto cfgs = readCfgs(popFilename, ev);
+    const auto cfgs = readCfgs(popFilename, numTaskParams);
 
     do {
       cfg = findCfgById(cfgs, id);

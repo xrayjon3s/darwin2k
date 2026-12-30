@@ -155,9 +155,6 @@ class param {
   /// the floating-point representation of the parameter value
   double val;
 
-  /// an optional text-version of parameter for component selection
-  char *componentName;
-
   /// selects a random ival
   void randomize(void);
 
@@ -184,9 +181,12 @@ typedef int (*paramValidFn)(param p, void *dat);
  */
 struct paramSpec {
   /// name of the parameter
-  char *name;
+  const char *name;
+  /** unit of the values, which is part of the name in configuration files.  Has
+   * to be one of those in jsonUnits.cxx, or "" if there is none */
+  const char *unit;
   /// short description of parameter (including units)
-  char *description;
+  const char *description;
   /// a default value for parameter
   double default_val;
   /// optional function to check for legal param
@@ -194,7 +194,7 @@ struct paramSpec {
   /// optional data to pass to validateFn
   void *validateFnData;
   /// name of component class if this is a component selection parameter
-  char *componentClassName;
+  const char *componentClassName;
 };
 
 /** structure for (optionally) adding name and description for
@@ -434,12 +434,14 @@ class module : public synObject {
   /// @name  component-related functions
   //##############################
   //@{
-  const component *getComponent(
-      int param, const std::vector<const component *> *dependencies) const;
-  const component *getComponent(int param, const component *dep) const;
+  /** Lists the components that a parameter can select, in the order of its
+   * values: those in the context's list that are compatible with the components
+   * that the parameter depends on.  Returns 0 if the parameter does not select
+   * a component. */
+  int getCompatibleComponents(int param, std::vector<component *> *list) const;
+
+  /// Returns the component that a parameter selects, or NULL if there is none
   const component *getComponent(int whichParam);
-  const component *getComponentByName(
-      int param, const std::vector<const component *> *deps) const;
 
   int computeMaximumNumComponents(int param,
                                   const std::vector<int> *depParams) const;

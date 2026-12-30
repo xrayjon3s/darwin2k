@@ -1,0 +1,94 @@
+maxTotalTime_s: 50
+maxCaseTime_s: 4.0
+maxRoll_deg: 50
+maxPitch_deg: 50
+maxXerror_m: 0.5
+
+initPos_m: [0, 7, 0.0]
+initQ: [1, 0, 0, 0]
+
+groundMuS: 0.9
+groundMuD: 0.7
+rockMuS: 0.9
+rockMuD: 0.7
+terrainSizeX_m: 10
+terrainSizeY_m: 20
+terrainOrigin_m: [-5, 0, 0]
+
+goalY_m: 15.0
+driveSpeed_m_per_s: 0.5
+driveAcc_m_per_s2: 1.0
+
+stressCheckInterval_s: 0.01
+
+testCases: [
+  {
+    enabled: false
+    testFunc: slopeTest
+    slope_deg: 0
+    slopeHeading_deg: 0
+    eyePos_m: [10.0, 8.0, 2.0]
+    lookAt_m: [0.0, 8.0, 0.0]
+    vup: [0.0, 0.0, 1.0]
+    maxCaseTime_s: 10.0
+    goalY_m: 18
+  }
+  {
+    enabled: true
+    testFunc: stepTest
+    stepStart_m: 8
+    stepHeight_m: -0.15
+    stepLength_m: 1.5
+    useFullWidth: true
+    obsType: 0
+    addSlope: false
+    slope_deg: 10
+    slopeHeading_deg: 0
+    maxCaseTime_s: 15.0
+    stressCheckInterval_s: 0.01
+    recordFrames: false
+    animBaseName: /home/cleger/movie/movie
+  }
+  {
+    enabled: true
+    testFunc: stepTest
+    stepStart_m: 8
+    stepHeight_m: 0.15
+    stepLength_m: 1.5
+    useFullWidth: true
+    obsType: 0
+  }
+  {
+    enabled: false
+    testFunc: slopeTest
+    slope_deg: 15
+    slopeHeading_deg: 0
+    eyePos_m: [10.0, 8.0, 2.0]
+    lookAt_m: [0.0, 8.0, 0.0]
+    vup: [0.0, 0.259, 0.966]
+    maxCaseTime_s: 15.0
+  }
+  {
+    enabled: true
+    testFunc: slopeTest
+    slope_deg: 30
+    slopeHeading_deg: 0
+    eyePos_m: [10.0, 8.0, 2.0]
+    lookAt_m: [0.0, 8.0, 0.0]
+    vup: [0.0, 0.5, 0.866]
+    maxCaseTime_s: 15.0
+    goalY_m: 12
+  }
+  {
+    enabled: false
+    testFunc: distributionTest
+    addSlope: false
+    slope_deg: 0
+    slopeHeading_deg: 0
+    maxCaseTime_s: 20.0
+    initPos_m: [0, 5, 0.5]
+    minRockDiameter_m: 0.05
+    maxRockDiameter_m: 0.5
+    distType: COVERAGE_10
+  }
+]

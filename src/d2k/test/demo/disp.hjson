@@ -1,0 +1,9 @@
+include: ["componentDB.hjson"]
+
+preventInitialPose: false
+
+libraries: {plugins: ["ff"], auxFuncs: ["glDisplayInit"]}
+
+synGLDisplay: {verboseLevel: 4}
+
+components: [{class: "glDisplayHook", label: "masterDisplay"}]

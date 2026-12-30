@@ -1,2 +1,2 @@
 #!/bin/sh
-perl runDemo wtestGL rocker.l ramp.p
+d2kSimView ramp.hjson ramp-Rover.cfg.hjson

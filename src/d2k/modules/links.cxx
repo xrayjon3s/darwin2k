@@ -74,6 +74,14 @@ int virtualLink::createGeometry(handedness which) {
   return 1;
 }
 
+paramSpec *virtualTee::getParamSpec(void) const {
+  static paramSpec specs[] = {
+      {"bend-angle", "deg", "angle between the connectors (deg)", 0.0, NULL,
+       NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
+  return specs;
+}
+
 int virtualTee::createGeometry(handedness which) {
   connector *c;
 
@@ -120,6 +128,14 @@ int virtualTee::createGeometry(handedness which) {
   return 1;
 }
 
+paramSpec *virtualElbow::getParamSpec(void) const {
+  static paramSpec specs[] = {
+      {"bend-angle", "deg", "angle between the connectors (deg)", 0.0, NULL,
+       NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
+  return specs;
+}
+
 int virtualElbow::createGeometry(handedness which) {
   connector *c;
 
@@ -144,6 +160,12 @@ int virtualElbow::createGeometry(handedness which) {
   return 1;
 }
 
+paramSpec *elbowLink::getParamSpec(void) const {
+  static paramSpec specs[] = {{"size", "m", "size (m)", 0.1, NULL, NULL, NULL},
+                              {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
+  return specs;
+}
+
 int elbowLink::createGeometry(handedness which) {
   double dim = getParam(0)->val;
 
@@ -165,6 +187,14 @@ int elbowLink::createGeometry(handedness which) {
   return 1;
 }
 
+paramSpec *squarePrism::getParamSpec(void) const {
+  static paramSpec specs[] = {
+      {"width", "m", "outer width (m)", 0.1, NULL, NULL, NULL},
+      {"length", "m", "length (m)", 1.0, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
+  return specs;
+}
+
 int squarePrism::createGeometry(handedness which) {
   part *p =
       makeBoxBeam(getParam(1)->val, getParam(0)->val * 0.9, getParam(0)->val,
@@ -182,6 +212,16 @@ int squarePrism::createGeometry(handedness which) {
   assignConnectorIDs();
 
   return 1;
+}
+
+paramSpec *counterWeight::getParamSpec(void) const {
+  static paramSpec specs[] = {
+      {"x-size", "m", "size along the x axis (m)", 0.1, NULL, NULL, NULL},
+      {"y-size", "m", "size along the y axis (m)", 0.1, NULL, NULL, NULL},
+      {"z-size", "m", "size along the z axis (m)", 0.1, NULL, NULL, NULL},
+      {"mass", "kg", "mass (kg)", 1.0, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
+  return specs;
 }
 
 int counterWeight::createGeometry(handedness which) {
@@ -209,11 +249,12 @@ int counterWeight::createGeometry(handedness which) {
 
 paramSpec *hollowTube::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
-      {"length", "length (m)", 0.0, NULL, NULL, NULL},
-      {"diameter", "outer diameter (m)", 0.4, NULL, NULL, NULL},
-      {"thickness", "wall thickness (m)", 0.1, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"sel-material", "", "material selection (int)", 0.0, NULL, NULL,
+       "material"},
+      {"length", "m", "length (m)", 0.0, NULL, NULL, NULL},
+      {"diameter", "m", "outer diameter (m)", 0.4, NULL, NULL, NULL},
+      {"thickness", "m", "wall thickness (m)", 0.1, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -314,17 +355,20 @@ double hollowTube::checkInternalForces(void) {
 
 paramSpec *angledHollowTube::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
-      {"length", "length (m)", 0.0, NULL, NULL, NULL},
-      {"diameter", "outer diameter (m)", 0.4, NULL, NULL, NULL},
-      {"thickness", "wall thickness (m)", 0.1, NULL, NULL, NULL},
-      {"tilt1", "base connector tilt angle (deg)", 0.0, NULL, NULL, NULL},
-      {"tilt2", "tip connector tilt angle (deg)", 0.0, NULL, NULL, NULL},
-      {"twist", "twist angle between connectors (deg)", 0.0, NULL, NULL, NULL},
-      {"tilt2isRelative",
+      {"sel-material", "", "material selection (int)", 0.0, NULL, NULL,
+       "material"},
+      {"length", "m", "length (m)", 0.0, NULL, NULL, NULL},
+      {"diameter", "m", "outer diameter (m)", 0.4, NULL, NULL, NULL},
+      {"thickness", "m", "wall thickness (m)", 0.1, NULL, NULL, NULL},
+      {"tilt1", "deg", "base connector tilt angle (deg)", 0.0, NULL, NULL,
+       NULL},
+      {"tilt2", "deg", "tip connector tilt angle (deg)", 0.0, NULL, NULL, NULL},
+      {"twist", "deg", "twist angle between connectors (deg)", 0.0, NULL, NULL,
+       NULL},
+      {"tilt2isRelative", "",
        "indicates whether tip tilt angle is relative to base angle (0 or 1)",
        0.0, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -361,11 +405,12 @@ int angledHollowTube::createGeometry(handedness which) {
 
 paramSpec *elbowLink2::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
-      {"length", "length (m)", 0.0, NULL, NULL, NULL},
-      {"diameter", "outer diameter (m)", 0.4, NULL, NULL, NULL},
-      {"thickness", "wall thickness (m)", 0.1, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"sel-material", "", "material selection (int)", 0.0, NULL, NULL,
+       "material"},
+      {"length", "m", "length (m)", 0.0, NULL, NULL, NULL},
+      {"diameter", "m", "outer diameter (m)", 0.4, NULL, NULL, NULL},
+      {"thickness", "m", "wall thickness (m)", 0.1, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -468,13 +513,14 @@ int elbowLink2::computeDeflections(ownerSegment *ms, linkForceContext *lf,
 
 paramSpec *rockerTube::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
-      {"length", "length (m)", 0.0, NULL, NULL, NULL},
-      {"diameter", "outer diameter (m)", 0.4, NULL, NULL, NULL},
-      {"thickness", "wall thickness (m)", 0.1, NULL, NULL, NULL},
-      {"connector-loc", "fraction of length where connector is located", 0.5,
-       NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"sel-material", "", "material selection (int)", 0.0, NULL, NULL,
+       "material"},
+      {"length", "m", "length (m)", 0.0, NULL, NULL, NULL},
+      {"diameter", "m", "outer diameter (m)", 0.4, NULL, NULL, NULL},
+      {"thickness", "m", "wall thickness (m)", 0.1, NULL, NULL, NULL},
+      {"connector-loc", "", "fraction of length where connector is located",
+       0.5, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -662,10 +708,11 @@ int genericLink::createGeometry(handedness which) {
 
 paramSpec *genericLink::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"sel-geometryFile1", "fileGeometry selection (int)", 0.0, NULL, NULL,
+      {"sel-geometryFile1", "", "fileGeometry selection (int)", 0.0, NULL, NULL,
        "fileGeometry"},
-      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"sel-material", "", "material selection (int)", 0.0, NULL, NULL,
+       "material"},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 

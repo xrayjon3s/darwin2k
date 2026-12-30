@@ -363,7 +363,15 @@ class PFileConverter:
             text = text.strip('"')
             if re.search(r'\.[pl]$', text):
                 text = new_filename(text)
+            if name == 'activeMetrics':  # numbers in a string
+                return name, [number(each) for each in text.split()]
             return name, text
+        if name == 'checkSelfCollisions':
+            # The simulator ignored the enum, and checked them for an integer.
+            if variable.type == 'enum' and text != 'CD_NONE':
+                self._warn('checkSelfCollisions = %s had no effect; '
+                           'using false' % text, variable.line)
+            return name, variable.type != 'enum'
         if variable.type == 'enum':
             names = units.SECTION_ENUMS.get(
                 (section_class, name), units.ENUMS.get(name))

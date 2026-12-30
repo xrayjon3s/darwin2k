@@ -1,0 +1,146 @@
+include: ["componentDB.hjson"]
+
+simType: roverEvaluator
+dynoJointVelTol: 0.05
+
+numTrials: 1
+useDisplay: true
+endTime_s: 10.0
+
+useKinematicFriction: false
+lowDetailTubeNumSides: 12
+collisionVerboseLevel: 0
+mechVerboseLevel: 0
+dynamicVerboseLevel: 0
+contactVerboseLevel: 0
+gldispVerboseLevel: 2
+
+numTaskParams: 0
+
+taskParams: [
+  {component: "controller", variable: "ka"}
+  {component: "controller", variable: "kv"}
+  {component: "controller", variable: "kvi"}
+  {component: "controller", variable: "kHeading"}
+]
+
+libraries: {libraries: [{name: "libsynEvalRover.so"}]}
+
+dynamicSystem: {ticksPerSecond: 100, solverContext: "rungeKutta4"}
+
+rungeKutta4: {
+  maxDt_s: 0.03
+  minDt_s: 1e-5
+  tol: 1e-4
+  maxSteps: 10
+  verboseLevel: 1
+}
+
+synGLDisplay: {
+  useLowDetail: true
+  smoothShading: true
+  verboseLevel: 0
+  eyePos_m: [10.0, 10.0, 5.0]
+  lookAt_m: [0.0, 10.0, 0]
+  vup: [0.0, 0.0, 1.0]
+  fov_deg: 45.0
+  nearClip_m: 0.5
+  farClip_m: 40
+  background: [0.6, 0.6, 0.8]
+  xsize: 300
+  ysize: 300
+  relativeToBase: false
+  displayConnectionForces: false
+  forceScale: 0.01
+  momentScale: 0.0
+}
+
+synGLDisplay2: {
+  useLowDetail: true
+  smoothShading: true
+  verboseLevel: 2
+  eyePos_m: [0.0, 1.0, 0.75]
+  lookAt_m: [0.0, 2.0, 0.0]
+  vup: [0.0, 0.0, 1.0]
+  fov_deg: 80.0
+  nearClip_m: 0.05
+  farClip_m: 40
+  background: [0.6, 0.6, 0.8]
+  xsize: 640
+  ysize: 480
+  relativeToBase: true
+}
+
+evaluator: {
+  verboseLevel: 0
+  maxRealtime_s: 120.0
+  simTimeout_s: 90.0
+  startPaused: true
+  dt_s: 0.06
+  recordFrames: false
+  animBaseName: /home/cleger/movie/roverMovie
+  useDynamicSimulation: true
+  gravity_m_per_s2: [0.0, 0.0, -9.8]
+}
+
+roverEvaluator: {testCaseFile: "testCases.hjson", maxTotalTime_s: 100.0}
+
+components: [
+  {
+    class: roverController
+    label: controller
+    enabled: true
+    verboseLevel: 1
+    maxDt_s: 0.03
+    alwaysUpdate: true
+    useMassProportionalGains: true
+    ka: 5.0
+    kv: 2.0
+    ks: 0.0
+    kvi: 1.0
+    kvt: 0.0
+    commandMode: DRIVE
+    accMax_m_per_s2: 1.0
+    speed_m_per_s: 0.1
+    radius_m: 0.0
+    goalX_m: 0
+    goalY_m: 15
+    kHeading: 40.0
+  }
+  {
+    class: terrainModel
+    label: terrainModel
+    verboseLevel: 0
+    enabled: true
+    checkLinkCollisions: true
+    kr: 0
+    kp: -2000
+    muS: 0.8
+    muD: 0.7
+    tol_m: 0.01
+    defaultMaterial: weakSoil
+  }
+  {
+    class: terrainGenerator
+    label: terrainGenerator
+    verboseLevel: 1
+    enabled: true
+    mode: FROM_EVALUATOR
+    origin_m: [-5, 0, 0]
+    rz_rad: 0
+    flatLength_m: 0
+  }
+]
+
+weakSoil: {
+  materialType: SOIL
+  grainSize_m: 1e-6
+  bulkDensity_kg_per_m3: 1000
+  cohesion: 1.6
+  cohesionlessSinkage: 1
+  internalFriction_deg: 15.0
+  gravity_m_per_s2: 9.8
+  Nc: 0.0
+  Nq: 3.5
+  Ng: 1.0
+}

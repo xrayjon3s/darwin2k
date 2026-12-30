@@ -1,7 +1,0 @@
-((offroadChassis ((var 0.5 2 3 2) 
-		  (var 0.3 1.5 3 0) 
-		  (const 0.1 0.3 3 3) 
-		  (var 0.1 0.9 4 7) 
-		  (const 0.08 0.4 3 3)) 
-		 ((var 0 (1 0 left (var 0 270 2 3)))))
- (walkerGripper ((const 0.01 0.1 3 1)) nil))

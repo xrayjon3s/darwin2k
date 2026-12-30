@@ -66,38 +66,17 @@ int d2kComponent::readParams(paramParser *parser) {
     logPrintf("  label = %s, class = %s\n", label, className());
   }
 
-  if (maxCfgs() < 0) {
-    ////////////////////////////////////////
-    // can have arbitrary number of
-    // cfgs; try to read numConfigurations
-    // to figure out how many we're using
-    ////////////////////////////////////////
-
-    if (parser->QGET_INT(numConfigurations)) {
-      if (verboseLevel >= SO_INFO) {
-        logPrintf("d2kComponent::readParams: will read %d cfg labels",
-                  numConfigurations);
-      }
-      for (i = 0; i < numConfigurations; i++) {
-        if (parser->getString(getCfgName(i), cfgLabel, 1)) {
-          cfgLabels.push_back(std::make_unique<cfgLabelRecord>(i, cfgLabel));
-        } else if (parser->getString(d2kComponent::getCfgName(i), cfgLabel,
-                                     1)) {
-          cfgLabels.push_back(std::make_unique<cfgLabelRecord>(i, cfgLabel));
-        }
-      }
-    }  // else don't read any configuration labels
-
-  } else {
-    //////////////////////////////
-    // we know the maximum number
-    // of cfgs; try to read labels
-    //////////////////////////////
-
-    for (i = 0; i < maxCfgs(); i++) {
-      if (parser->getString(getCfgName(i), cfgLabel, 1)) {
-        cfgLabels.push_back(std::make_unique<cfgLabelRecord>(i, cfgLabel));
-      }
+  // Labels are either in the array cfgLabels, or have names of their own that
+  // the component defines.
+  std::vector<std::string> labels;
+  parser->getStrings("cfgLabels", labels, 1);
+  const int numLabels = maxCfgs() < 0 ? isize(labels) : maxCfgs();
+  for (i = 0; i < numLabels; i++) {
+    if (parser->getString(getCfgName(i), cfgLabel, 1)) {
+      cfgLabels.push_back(std::make_unique<cfgLabelRecord>(i, cfgLabel));
+    } else if (i < isize(labels)) {
+      cfgLabels.push_back(
+          std::make_unique<cfgLabelRecord>(i, labels[i].c_str()));
     }
   }
 

@@ -83,14 +83,14 @@ class pmParameters {
   int saveAfterDecimation;
   int useAdaptiveMutation;
   int reuseEmbryos;
-  int creationTimeout;
+  double creationTimeout;
   int debugLimit;
   int minLimit;
   int advLimit;
   int doSubgraphFixing;
   int fillAtStartOfGroup;
   int stopAtMax;
-  int commTimeout;
+  double commTimeout;
 
   int useDisplay;
 

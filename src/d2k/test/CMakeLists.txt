@@ -8,27 +8,47 @@ endif()
 set(demo_dir ${CMAKE_CURRENT_BINARY_DIR}/demo)
 file(COPY demo/ DESTINATION ${demo_dir})
 
-# d2k_add_demo_test(<name> <parameter file> <configuration file>...)
-function(d2k_add_demo_test name params)
+# Writes the copy of a parameter file in the demo directory, and sets
+# 'headless' to its name.
+function(d2k_make_headless params)
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/demo/${params})
   file(READ demo/${params} text)
   string(REPLACE "glDisplayHook" "d2kDisplayHook" text "${text}")
-  # The parser does not accept an empty section, so keep a dummy entry.
-  string(REPLACE "char auxFunc0[80] = \"glDisplayInit\"" "int unused = 0"
-    text "${text}")
-  file(WRITE ${demo_dir}/headless-${params} "${text}")
-  add_test(NAME demo.${name} COMMAND d2kSim headless-${params} ${ARGN}
-    WORKING_DIRECTORY ${demo_dir})
+  string(REPLACE "auxFuncs: [\"glDisplayInit\"]" "" text "${text}")
+  string(REGEX REPLACE "([^/]+)$" "headless-\\1" headless ${params})
+  file(WRITE ${demo_dir}/${headless} "${text}")
+  set(headless ${headless} PARENT_SCOPE)
+endfunction()
+
+# d2k_add_demo_test(<name> <program> <argument>...)
+function(d2k_add_demo_test name)
+  add_test(NAME demo.${name} COMMAND ${ARGN} WORKING_DIRECTORY ${demo_dir})
   set_tests_properties(demo.${name} PROPERTIES
     ENVIRONMENT "D2K_MODULE_DIR=${PROJECT_BINARY_DIR}/plugins"
     FAIL_REGULAR_EXPRESSION "ERROR:")
 endfunction()
 
-d2k_add_demo_test(dual rocker-dual.p rocker.l rockerBogie2.l)
-d2k_add_demo_test(hex terrain.p hex4.l)
-d2k_add_demo_test(moonPatrol moonPatrol.p moonPatrol.l)
-d2k_add_demo_test(moonPatrol8 moonPatrol.p moonPatrol8.l)
-d2k_add_demo_test(ramp ramp.p ramp-Rover.l)
-d2k_add_demo_test(rockerBogie rocker.p rockerBogie2.l)
-d2k_add_demo_test(rover rover.p rocker2.l)
+# d2k_add_sim_test(<name> <parameter file> <configuration file>...)
+function(d2k_add_sim_test name params)
+  d2k_make_headless(${params})
+  d2k_add_demo_test(${name} d2kSim ${headless} ${ARGN})
+endfunction()
+
+# d2k_add_eval_test(<name> <optimizer's file> <parameter file> <configuration>)
+function(d2k_add_eval_test name metrics params configuration)
+  d2k_make_headless(${params})
+  d2k_add_demo_test(${name}
+    evStandalone ${metrics} ${headless} ${configuration})
+endfunction()
+
+d2k_add_sim_test(dual rocker-dual.hjson rocker.cfg.hjson rockerBogie2.cfg.hjson)
+d2k_add_sim_test(hex terrain.hjson hex4.cfg.hjson)
+d2k_add_sim_test(moonPatrol moonPatrol.hjson moonPatrol.cfg.hjson)
+d2k_add_sim_test(moonPatrol8 moonPatrol.hjson moonPatrol8.cfg.hjson)
+d2k_add_sim_test(ramp ramp.hjson ramp-Rover.cfg.hjson)
+d2k_add_sim_test(rockerBogie rocker.hjson rockerBogie2.cfg.hjson)
+d2k_add_sim_test(rover rover.hjson rocker2.cfg.hjson)
+
+d2k_add_eval_test(arm p/ss/pm.hjson p/ss/ssEval.hjson p/ss/manip.cfg.hjson)
+d2k_add_eval_test(freeFlyer p/ff/ffPM.hjson p/ff/ff.hjson p/ff/best8.cfg.hjson)

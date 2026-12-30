@@ -1,0 +1,15 @@
+useDisplay: false
+
+libraries: {
+  libraries: [{name: "libsynEvalFF.so"}, {name: "libsynEvalWalker.so"}]
+}
+
+synGLDisplay: {
+  useLowDetail: false
+  smoothShading: false
+  verboseLevel: 2
+  eyePos_m: [1.0, 1.0, 1.0]
+  lookAt_m: [0.0, 0.0, 0.0]
+  vup: [0.0, 0.0, 1.0]
+  fov_deg: 70.0
+}

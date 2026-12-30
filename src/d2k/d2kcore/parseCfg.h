@@ -38,45 +38,71 @@
 #ifndef INCparseCfg_h
 #define INCparseCfg_h
 
-#ifdef D2K_INTERNAL
-#include <configuration.h>
-#else
-#include <darwin2k/configuration.h>
-#endif
+#include <stdio.h>
 
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+class componentDB;
 class configuration;
 class module;
-class attachment;
-class param;
-class componentDB;
 
-void writeParameter(param *p, FILE *fp);
-void writeAttachment(attachment *att, FILE *fp);
-void writeModule(module *m, FILE *fp);
-void writeCfg(configuration *cfg, FILE *fp);
-int writeCfg(configuration *cfg, const char *filename);
+namespace json {
+class Reader;
+class Value;
+}  // namespace json
 
-void storeParameter(param *p, char **str);
-void storeAttachment(attachment *att, char **str);
-void storeModule(module *m, char **str);
-void storeCfg(configuration *cfg, char *str);
+/** @name Reading and writing configurations
+ *
+ * Configurations are in Hjson files; docs/hjson-input.md describes the format.
+ * The functions that read from a file print a message if something is wrong.
+ */
+//@{
 
-param *parseParameterString(char **string);
-attachment *parseAttachmentString(char **string);
-module *parseModuleString(char **string, const componentDB *compDB);
-configuration *parseConfigurationStrings(char **strings,
-                                         const componentDB *compDB);
-configuration *parseConfigurationString(char *string, const componentDB *compDB,
-                                        int numModules, int numTaskParams);
-std::unique_ptr<configuration> readConfigurationFile(FILE *fp,
+/** Converts a configuration to an object with modules, taskParams (if there are
+ * any), and id (unless it is negative). */
+json::Value cfgToJson(const configuration &cfg);
+
+/** Reads a configuration from such an object.  Adds errors to the reader and
+ * returns NULL if something is wrong. */
+std::unique_ptr<configuration> readCfg(const json::Reader &reader,
+                                       const componentDB *compDB);
+
+/** Writes a configuration for people to read, or to be read with
+ * readConfigurationFile(). */
+void writeCfg(const configuration *cfg, FILE *fp);
+int writeCfg(const configuration *cfg, const char *filename);
+
+/** Writes objects made by cfgToJson(), possibly with more members, so that
+ * readConfigurations() can read them. */
+int writeConfigurations(std::vector<json::Value> cfgs, const char *filename);
+
+/// Converts a configuration to a line of text for messages between programs.
+std::string cfgToText(const configuration &cfg);
+std::unique_ptr<configuration> cfgFromText(const std::string &text,
+                                           const componentDB *compDB);
+
+/** Reads all configurations in a file: either the only one, or the elements of
+ * the array "configurations".  Returns none if there are any errors. */
+std::vector<std::unique_ptr<configuration>> readConfigurations(
+    const char *filename, const componentDB *compDB);
+
+/** Like readConfigurations(), and calls read(reader, i) with the object of each
+ * configuration, to get values that go with it.  Errors that it adds to the
+ * reader count, too. */
+std::vector<std::unique_ptr<configuration>> readConfigurations(
+    const char *filename, const componentDB *compDB,
+    const std::function<void(const json::Reader &, int)> &read);
+
+/// Reads the first configuration in a file.  Returns NULL if it can't.
+std::unique_ptr<configuration> readConfigurationFile(const char *filename,
                                                      const componentDB *compDB);
-std::unique_ptr<std::vector<std::unique_ptr<module>>> readModuleList(
-    FILE *fp, const componentDB *compDB);
-std::unique_ptr<std::vector<std::unique_ptr<param>>> readParameterList(
-    char **strings, int np);
-std::unique_ptr<std::vector<std::unique_ptr<param>>> readParameterList(FILE *fp,
-                                                                       int np);
 
-void resetCfgParser(void);
+/// Reads the array "modules" in a file.  Returns NULL if there are errors.
+std::unique_ptr<std::vector<std::unique_ptr<module>>> readModuleList(
+    const char *filename, const componentDB *compDB);
+//@}
 
 #endif /* INCparseCfg_h */

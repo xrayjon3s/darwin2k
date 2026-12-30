@@ -1,16 +1,16 @@
 # Hjson input files
 
 How the parameter files, robot configurations, and component databases look in
-[Hjson](https://hjson.github.io). No program reads these files yet; the library
-that will (`src/ddcore/json`) exists, a unit test reads the examples below, and
-`scripts/to-hjson.py` converts old files.
+[Hjson](https://hjson.github.io). The programs read only this format;
+`scripts/to-hjson.py` converts files in the old ones (`.p`, `.l`, and component
+databases). A unit test reads the examples below.
 
 ## Decisions
 
 1. **Units** are part of the name: `stallTorque_Nm: 1.2`, `angle_deg: 90`, or
    `angle_rad: 1.57`. Values are plain numbers. There are no expressions.
 2. **Globals**: a value that is missing in a section is looked up among the
-   global values of the file, as in p-files.
+   global values of the file.
 3. **Unknown names** give a warning for now, and will become errors.
 4. **Flags** are `true` or `false`; `1` and `0` work too.
 5. **Module parameters** are given by name.
@@ -49,11 +49,11 @@ are also Hjson.
 | time | `s`, `h` |
 | mass, mass per length, density | `kg`, `kg_per_m`, `kg_per_m3` |
 | inertia | `kgm2` |
-| force, torque, pressure | `N`, `Nm`, `Pa` |
+| force, torque, pressure, bending stiffness | `N`, `Nm`, `Pa`, `Nm2` |
 | travel of a screw per angle | `m_per_rad` |
 | stiffness, damping, angular damping | `N_per_m`, `Ns_per_m`, `Nms_per_rad` |
 | current, resistance | `A`, `Ohm` |
-| motor constants | `Nm_per_A`, `rad_per_s_per_V`, `rpm_per_V`, `rad_per_s_per_Nm`, `rpm_per_Nm` |
+| motor constants | `Nm_per_A`, `rad_per_s_per_V`, `rpm_per_V`, `rad_per_s_per_Nm`, `rpm_per_Nm`, `N_per_A`, `m_per_s_per_V`, `m_per_s_per_N` |
 
 The program asks for a quantity in the unit that it needs, and the reader
 converts it. Giving the same quantity in two units in one object is an error.
@@ -106,8 +106,15 @@ like the file's own. Messages name the file that a value comes from.
 Sections that others refer to by name (`solverContext`, `defaultSoil`) stay
 sections, and the reference stays a string.
 
-The globals are the top-level values that are not objects. Like in p-files, a
-section can pick up a global that was meant for something else, for example `kp`
+A component can choose configurations by their labels: `cfgLabels: ["rover"]`, or
+a name like `roverCfg: rover` if its class has names for them. The names used to
+be `cfg0`, `cfg1`, and so on.
+
+For an array that can be shortened with a count, like `metrics` with
+`numMetrics` or `taskParams` with `numTaskParams`, all elements are used if there
+is no count.
+
+The globals are the top-level values that are not objects. A section can pick up a global that was meant for something else, for example `kp`
 in the file below. A global counts as used as soon as one section takes it.
 
 ### Example: rover.p
@@ -254,12 +261,22 @@ A file has `modules`, and `taskParams` if there are any. A module has
   The names are those of the module's `getParamSpec()`, plus the unit.
 - For parameters that select a component (`sel-motor`), `component` takes the
   place of `ival`: the name of a component in the module's context, or its
-  index in the list.
+  index in the list. If the parameter depends on another component, like a
+  gearbox on the motor, only the components that work with it count. An index
+  past the end stands for the last component.
 - `attachments`: `(const 2 (1 0 left (var 0 270 2 0)))` is connector 2 of this
   module, attached to connector 0 of module 1. An attachment to `nil` has no
   `to`, `side`, or `twist`. `module` is a name or a position, counted from 0.
 
-`flag` is `const`, `commp`, or `subp`, and is left out for `var`.
+`flag` is `const`, `commp`, or `subp`, and is left out for `var`. `taskParams`
+is an array of parameters without names.
+
+A file can also have several configurations: `configurations: [{modules: [...]},
+{modules: [...]}]`. That is what the optimizer reads as embryos, and writes for a
+population. It adds the `id`, the number of `instances`, and the `fitness` for
+each metric (`raw`, `std`, and `adj`; `norm` and `inverse` are only there for
+people to read). A database of modules for the optimizer is just an array
+`modules`.
 
 A name can select a component whose index does not fit in `bits`; the joints
 below use entry 10 with 2 bits. The old files do this as well.
@@ -419,8 +436,9 @@ without a conflict with its own `components`.
 | `rotaryActuator`, `gearBox` | `l` `length_m`, `d` `diameter_m`, `m` `mass_kg` |
 | `rotaryActuator` | `mt` `stallTorque_Nm`, `ct` `contTorque_Nm`, `v` `maxVel_rpm`, `I` `inertia_kgm2`, `i0` `noLoadCurrent_A`, `R` `resistance_Ohm`, `kt` `torqueConstant_Nm_per_A`, `ks` `speedConstant_rpm_per_V`, `g` `speedTorqueGradient_rpm_per_Nm` |
 | `gearBox` | `mt` `maxTorque_Nm`, `ct` `contTorque_Nm`, `momt` `momTorque_Nm`, `nt` `nominalTorque_Nm`, `r` `ratio`, `e` `efficiency`, `v` `maxVel_rpm`, `I` `inertia_kgm2`, `dryFriction` `dryFriction_Nm`, `stiction` `stiction_Nm`, `viscousFriction` `viscousFriction_Nms_per_rad` |
-| `leadScrew` | `d` `diameter_m`, `k` `distPerAngle_m_per_rad`, `mpl` `massPerLength_kg_per_m`, `mf` `maxForce_N`, `e` `efficiency` |
-| `material` | `d` `density_kg_per_m3`, `e` `elasticModulus_Pa`, `g` `shearModulus_Pa`, `sy` `yieldStrength_Pa` |
+| `linearActuator` | `stallForce_N`, `contForce_N`, `maxVel_m_per_s`, `noLoadCurrent_A`, `resistance_Ohm`, `forceConstant_N_per_A`, `speedConstant_m_per_s_per_V`, `speedForceGradient_m_per_s_per_N`, and the size and mass as above |
+| `leadScrew` | `d` `diameter_m`, `k` `distPerAngle_m_per_rad` (or `lead_m`), `mpl` `massPerLength_kg_per_m`, `mf` `maxForce_N`, `e` `efficiency`, and optionally `bucklingConstant_Nm2` |
+| `material` | `d` `density_kg_per_m3`, `e` `elasticModulus_Pa`, `g` `shearModulus_Pa`, `sy` `yieldStrength_Pa` (optional; without it, the material does not limit the load) |
 
 ### Example: part of componentDB
 
@@ -564,6 +582,7 @@ attention:
 - **`componentDBFilename`** becomes an include.
 - **Old component formats** (`evComponent0`, or `evComponent_0 = "path"` with a
   section `path_0`) become `components`.
+- **`checkSelfCollisions`** was ignored if it was an enum, so it becomes `false`.
 - **Counts** like `numMetrics` are left out, unless they are smaller than the
   array. Then only that many are used.
 

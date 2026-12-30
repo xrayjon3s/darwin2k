@@ -1,1 +1,2 @@
-ctestView dyn4.l ctest.p p/newDB
+#!/bin/sh
+ctestView p/dyn4.cfg.hjson ctest.hjson

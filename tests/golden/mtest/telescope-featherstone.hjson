@@ -1,0 +1,20 @@
+useDisplay: false
+whichTest: 2
+endTime_s: 2.0
+dt_s: 0.03
+useFeatherstone: true
+useFeatherstoneConstraints: true
+freeBase: 0
+armLength: 3
+addJointLimits: true
+computeConnectionForces: false
+fudgeInertials: false
+gravity_m_per_s2: [0.0, 0.0, -9.8]
+viscousFriction: 0.02
+dryFriction: 0.02
+inertia: 0.1
+initQ: [0.8, 0.5, 0.0, -0.33166247903554]
+
+dynamicSystem: {verboseLevel: 0, solverContext: "rungeKutta4"}
+
+rungeKutta4: {verboseLevel: 1, tol: 1e-4}

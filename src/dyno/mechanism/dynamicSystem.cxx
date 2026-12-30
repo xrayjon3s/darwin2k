@@ -70,7 +70,7 @@ int dynamicSystem::readParams(paramParser *p) {
   int useDynamicSimulation = 1;
   double maxDt;
 
-  if (p->QGET_DOUBLE(maxDt)) {
+  if (p->QGET_QUANTITY(maxDt, "s")) {
     _maxDt = maxDt;
   }
   p->QGET_INT(ticksPerSecond);

@@ -1,0 +1,105 @@
+evalType: evaluator
+
+patchVerboseLevel: 1
+patchBreakpoint: -10013
+patchWriteFiles: -2
+intersectVerboseLevel: 1
+
+constraintUseCorrections: true
+constraintApplyImpulses: true
+constraintComputeForces: true
+constraintBreakpoint: -6914
+constraintUseIter: false
+
+useDisplay: true
+endTime_s: 10.0
+gX_m_per_s2: 0.0
+gY_m_per_s2: 0.0
+gZ_m_per_s2: -9.8
+
+initX_m: 0
+initY_m: 0
+initZ_m: 0.5
+initR: 1
+initI: 0
+initJ: 0
+initK: 0
+
+displayDt_s: 0.03  # was 0.03
+recordFrames: false
+animBaseName: /user/blah/redneck/temp/movie/rb3
+addJointConstraints: false  # DUH
+lowDetailDisplay: false
+kp: 10000.0
+kv: 1000.0
+
+evaluator: {
+  PElowDetailDisplay: false
+  PEdisplayPoints: false
+  PEdisplayPaths: false
+  PEshowWorldAxes: false
+  maxRealtime_s: 120.0
+  simTimeout_s: 90.0
+  startPaused: true
+  dt_s: 0.03
+  recordFrames: true
+  animBaseName: /user/blah/hopperAnim
+  verboseLevel: 1
+  cfgDynamicVerboseLevel: 1
+  lowDetailTubeNumSides: 12
+  constraintVerboseLevel: 1
+  numTaskParams: 0
+}
+
+components: [
+  {
+    enabled: true
+    class: rungeKutta4
+    label: dynamicSolver
+    maxDt_s: 0.01
+    tol: 1e-5
+    maxSteps: 500
+    useDynamics: true
+    controllerLabel: controller
+  }
+  {
+    class: roverController
+    label: controller
+    enabled: true
+    verboseLevel: 1
+    g_m_per_s2: 9.8
+    mu: 0.5
+    ka0: 1.5
+    kv0: 0.5
+    ks0: 0.0
+    commandMode: SEEK_GOAL
+    speed_m_per_s: 1.0
+    radius_m: 0.0
+    goalX_m: 0
+    goalY_m: 10.5
+    kHeading: 20.0
+  }
+  {
+    class: rigidTerrain
+    label: terrain
+    verboseLevel: 1
+    enabled: true
+    kr: 0
+    kp: -2000
+    muS: 0.8
+    muD: 0.7
+  }
+  {
+    class: collisionDetector
+    label: terrainIntersector
+    verboseLevel: 1
+    enabled: true
+    checkSelfCollisions: false
+    checkExternalCollisions: true
+    checkJointLimits: false
+    readObstacles: true
+    createITris: true
+    addCfgLinks: false
+    obstacleFilename: randTerrain
+  }
+]

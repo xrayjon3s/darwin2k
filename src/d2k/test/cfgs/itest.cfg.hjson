@@ -1,0 +1,10 @@
+modules: [
+  {
+    class: simpleWheel
+    params: {
+      radius_m: {min: 0.01, max: 0.048, bits: 4, ival: 15}
+      width_m: {min: 1, max: 10, bits: 4, ival: 15}
+    }
+    attachments: []
+  }
+]

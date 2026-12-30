@@ -1,2 +1,2 @@
 #!/bin/sh
-perl runDemo evStandaloneView walker.p walker2.l
+evStandaloneView walker.hjson walker2.cfg.hjson

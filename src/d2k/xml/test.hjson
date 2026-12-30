@@ -1,0 +1,68 @@
+endTime_s: 10.0
+whichTest: 4
+
+dynamicSystem: {maxDt_s: 0.03, solverContext: "rungeKutta4"}
+
+rungeKutta4: {
+  tol: 1e-5
+  minDt_s: 1e-5
+  maxDt_s: 0.01
+  maxSteps: 20
+
+  dt_s: 0.03
+  testSize: 4
+  useDisplay: true
+  solverVerboseLevel: 1
+  dsVerboseLevel: 0
+  mechVerboseLevel: 0
+  dynamicVerboseLevel: 0
+  svalVerboseLevel: 0
+  constraintVerboseLevel: -5
+  constraintBreakpoint: -1080
+  intersectVerboseLevel: 0
+  contactVerboseLevel: 0
+  patchVerboseLevel: -3
+  patchBreakpoint: -2293
+
+  freeBase: 0
+  gravity_m_per_s2: [0, 0, -9.8]
+
+  initQ: [0.8, 0.6, 0, 0]
+
+  initPos_m: [-0.2, 0.3, 1.5]
+
+  viscousFriction: 10
+  dryFriction: 10
+  inertia: 2
+
+  addTimer: false
+  printState: false
+
+  # obstacle stuff
+  readObstacles: false
+  dcAddLinks: false
+  obstacleFilename: obs.dat
+  useRolling: false
+
+  lockJoint: -1
+  addJointLimits: true
+
+  # spring stuff
+  useSpring: false
+  springAnchor_m: [2.5, 2.5, 4.0]
+  restLength_m: 2
+  kp: 300
+  kv: 100
+}
+
+dynoGLDisplay: {
+  drawWorldAxes: true
+  verboseLevel: 1
+  useLowDetail: false
+  smoothShading: true
+  eyePos_m: [2.0, 3.0, 2.0]
+  lookAt_m: [0.0, 0.0, 0.0]
+  vup: [0.0, 0.0, 1.0]
+  fov_deg: 70.0
+  background: [0.0, 0.0, 0.0]
+}

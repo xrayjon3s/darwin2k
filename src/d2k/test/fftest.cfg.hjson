@@ -1,0 +1,137 @@
+modules: [
+  {
+    class: testBase
+    params: {
+      x-size_m: {min: 0.05, max: 1.0, bits: 3, ival: 3}
+      y-size_m: {min: 0.05, max: 1.0, bits: 3, ival: 3}
+      z-size_m: {min: 0.05, max: 1.0, bits: 3, ival: 3}
+    }
+    attachments: [
+      {
+        connector: 0
+        to: {module: 1, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: hollowTube
+    context: hollowTube
+    params: {
+      sel-material: {min: 0, max: 1, bits: 2, component: "7075 aluminum"}
+      length_m: {min: 0.05, max: 1.0, bits: 3, ival: 3}
+      diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 3}
+      thickness_m: {min: 0.001, max: 0.005, bits: 3, ival: 3}
+    }
+    attachments: [
+      {
+        connector: 1
+        to: {module: 2, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: elbowJoint2
+    context: revoluteJoint
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 2, component: "maxon2260.815"}
+      sel-gearbox: {min: 0, max: 1, bits: 2, component: "maxon62.110502"}
+      sel-material: {min: 0, max: 1, bits: 2, component: "7075 aluminum"}
+      joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 4}
+    }
+    attachments: [
+      {
+        connector: 1
+        to: {module: 3, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 1}
+      }
+      {
+        connector: 2
+        to: {module: 3, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 1}
+      }
+    ]
+  }
+  {
+    class: elbowJoint2
+    context: revoluteJoint
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 2, component: "maxon2260.815"}
+      sel-gearbox: {min: 0, max: 1, bits: 2, component: "maxon62.110502"}
+      sel-material: {min: 0, max: 1, bits: 2, component: "7075 aluminum"}
+      joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 4}
+    }
+    attachments: [
+      {
+        connector: 1
+        to: {module: 5, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 1}
+      }
+    ]
+  }
+  {
+    class: hollowTube
+    context: hollowTube
+    params: {
+      sel-material: {min: 0, max: 1, bits: 2, component: "7075 aluminum"}
+      length_m: {min: 0.1, max: 1.0, bits: 3, ival: 5}
+      diameter_m: {min: 0.1, max: 0.4, bits: 3, ival: 2}
+      thickness_m: {min: 0.003, max: 0.01, bits: 3, ival: 3}
+    }
+    attachments: [
+      {
+        connector: 1
+        to: {module: 6, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: elbowJoint2
+    context: revoluteJoint
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 2, component: "maxon2260.815"}
+      sel-gearbox: {min: 0, max: 1, bits: 2, component: "maxon62.110502"}
+      sel-material: {min: 0, max: 1, bits: 2, component: "7075 aluminum"}
+      joint-offset_deg: {min: -180.0, max: 135.0, bits: 3, ival: 4}
+    }
+    attachments: [
+      {
+        connector: 1
+        to: {module: 7, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 1}
+      }
+    ]
+  }
+  {
+    class: hollowTube
+    context: hollowTube
+    params: {
+      sel-material: {min: 0, max: 1, bits: 2, component: "7075 aluminum"}
+      length_m: {min: 0.1, max: 1.0, bits: 3, ival: 5}
+      diameter_m: {min: 0.1, max: 0.4, bits: 3, ival: 2}
+      thickness_m: {min: 0.003, max: 0.01, bits: 3, ival: 3}
+    }
+    attachments: [
+      {
+        connector: 1
+        to: {module: 8, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: simpleTool
+    params: {dim_m: {flag: "const", min: 0.05, max: 0.1, bits: 3, ival: 0}}
+    attachments: []
+  }
+]

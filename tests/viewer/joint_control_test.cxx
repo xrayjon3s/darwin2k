@@ -25,11 +25,8 @@ class JointControlTest : public testing::Test {
     // The component database names other files in the same directory.
     ASSERT_EQ(chdir(DEMO_DIR), 0);
     initializeDB(NULL);
-    db = parseComponentFile("componentDB");
-    FILE *fp = fopen("dyn4.l", "r");
-    ASSERT_TRUE(fp);
-    cfg = readConfigurationFile(fp, db.get());
-    fclose(fp);
+    db = parseComponentFile("componentDB.hjson");
+    cfg = readConfigurationFile("dyn4.cfg.hjson", db.get());
     ASSERT_TRUE(cfg);
     ASSERT_TRUE(cfg->init(&ds));
     chains = jointControls(cfg.get());

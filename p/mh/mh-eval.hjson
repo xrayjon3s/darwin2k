@@ -1,0 +1,78 @@
+evaluator: {
+  maxRealtime_s: 30.0
+
+  # simController info
+  maxVel_m_per_s: 1.0
+
+  # base info
+  numBasePoses: 2
+  baseFixed: false
+  baseCost: 1.0
+  originPos_m: [0.0, 0.0, 0.0]
+  originOrientation: [1.0, 0.0, 0.0, 0.0]
+
+  # path info
+  numEndPoints: 1
+
+  # motionPlanner info
+  doBaseMoves: true
+  center_m: [3.0, 2.0, 0.0]
+  size_m: 10.0
+  resolution_m: 0.3
+  angularResolution_deg: 12
+
+  # base pose finding info
+  # NOTE: for each path, ld should be > posThresh1 and angleTol should be
+  #       > orientationThresh1
+  chainCost: 10.0
+  simChainCost: 10.0
+  posThresh_m: [0.1, 0.001, 0.001]
+  orientationThresh_deg: [1, 0.1, 0.01]
+
+  # simController info
+  maxDt_s: 0.05
+  maxTipVel_m_per_s: 1.0
+  maxTipOmega_deg_per_s: 90
+  maxJointVel_deg_per_s: 45
+  travelVel_m_per_s: 3.0
+  dt_s: 0.03
+  simTimeout_s: 30.0
+}
+
+pathEvaluator: {readObstacles: true, obstacleFilename: "p/test.obs"}
+
+Path_0_0: {
+  np: 7
+  useMaxV: true
+  payloadMass_kg: 2500.0
+  ks: 400.0
+  kd: 40.0
+  qks: 30.0
+  qkd: 11.0
+  em: 0.0
+  ld: 0.01
+  angleTol_deg: 10
+  maxVelocity_m_per_s: 2.0
+  maxOmega_rad_per_s: 3.14
+  maxAcc_m_per_s2: 600.0
+  maxVThresh_m_per_s: 0.03
+  pathFilename: p/path0-0
+}
+
+Path_0_1: {
+  np: 10
+  useMaxV: true
+  payloadMass_kg: 2500.0
+  ks: 400.0
+  kd: 40.0
+  qks: 30.0
+  qkd: 11.0
+  em: 0.0
+  ld: 0.005
+  angleTol_deg: 10
+  maxVelocity_m_per_s: 2.0
+  maxOmega_rad_per_s: 3.14
+  maxAcc_m_per_s2: 600.0
+  maxVThresh_m_per_s: 0.03
+  pathFilename: p/path0-1
+}

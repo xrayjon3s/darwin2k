@@ -1,0 +1,84 @@
+include: ["componentDB.hjson"]
+
+evalType: d2kSimulator
+useFeatherstone: true
+addJointLimitConstraints: true
+mechVerboseLevel: 0
+dynamicVerboseLevel: 0
+
+libraries: {plugins: ["demo"], auxFuncs: ["glDisplayInit"]}
+
+cfgs: [{initPos_m: [0, 2.0, 2.0], initQ: [1, 0, 0, 0]}]
+
+dynamicSystem: {ticksPerSecond: 1000, solverContext: "rungeKutta4"}
+
+rungeKutta4: {
+  maxDt_s: 0.03
+  minDt_s: 1e-5
+  tol: 1e-3
+  maxSteps: 20
+  verboseLevel: 1
+}
+
+synGLDisplay: {
+  verboseLevel: 1
+  useLowDetail: true
+  smoothShading: true
+
+  background: [1.0, 1.0, 1.0]
+
+  eyePos_m: [-5.0, 7.0, 4.0]
+  lookAt_m: [0.0, 3.0, 0.7]
+
+  vup: [0.0, 0.0, 1.0]
+  fov_deg: 70.0
+}
+
+d2kSimulator: {
+  useDisplay: true
+
+  verboseLevel: 0
+  maxRealtime_s: 120.0
+  simTimeout_s: 90.0
+  startPaused: true
+  dt_s: 0.03
+  recordFrames: false
+  animBaseName: /user/blah/hopperAnim
+  gravity_m_per_s2: [0.0, 0.0, -2.0]
+}
+
+components: [
+  {
+    enabled: true
+    class: pidController
+    kp: 10
+    kd: 0
+    alwaysUpdate: true
+    verboseLevel: 0
+    maxDt_s: 0.03
+  }
+  {
+    class: terrainModel
+    label: terrain
+    verboseLevel: 0
+    enabled: true
+    tol_m: 0.005
+    terrainFilename: randTerrain
+  }
+  {
+    class: jointLocker
+    enabled: true
+    lockRevoluteJoints: true
+    lockPrismaticJoints: false
+  }
+  {
+    class: hexDemoStuff
+    enabled: true
+    kp: 2000.0
+    kv: 100.0
+    # each leg is an ideal spring and damper, without the friction of its motor
+    #   and lead screw
+    idealLegs: true
+  }
+  {class: "glDisplayHook", label: "masterDisplay", startPaused: true}
+]

@@ -1,0 +1,56 @@
+modules: [
+  {
+    class: fixedBase
+    params: {
+      x-loc_m: {min: 0, max: 2, bits: 5, ival: 10}
+      y-loc_m: {min: 0, max: 1.5, bits: 5, ival: 10}
+      z-loc_m: {flag: "const", min: 0, max: 1, bits: 1, ival: 0}
+      notused-1: {flag: "const", min: 0, max: 1, bits: 1, ival: 0}
+      notused-2: {flag: "const", min: 0, max: 1, bits: 1, ival: 0}
+      notused-3: {flag: "const", min: 0, max: 1, bits: 1, ival: 0}
+      x-size_m: {flag: "const", min: 0.1, max: 0.8, bits: 3, ival: 2}
+      y-size_m: {flag: "const", min: 0.1, max: 0.8, bits: 3, ival: 2}
+      z-size_m: {min: 0.01, max: 1, bits: 3, ival: 1}
+    }
+    attachments: [
+      {
+        connector: 0
+        to: {module: 1, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: scaraElbow
+    context: scaraElbow
+    params: {
+      sel-motor-0: {min: 0, max: 1, bits: 3, component: "maxon2260.889"}
+      sel-gearbox-0: {min: 0, max: 1, bits: 3, component: "hds.csf-58-160"}
+      sel-motor-1: {min: 0, max: 1, bits: 3, component: "maxonRE75.118825"}
+      sel-gearbox-1: {min: 0, max: 1, bits: 3, component: "hds.csf-25-120"}
+      sel-motor-2: {min: 0, max: 1, bits: 3, component: "maxonRE75.118825"}
+      sel-gearbox-2: {min: 0, max: 1, bits: 3, component: "hds.csf-32-160"}
+      sel-material: {min: 0, max: 1, bits: 3, component: "aluminum"}
+      length_m: {min: 0.1, max: 1, bits: 3, ival: 7}
+      link-0-OD_m: {min: 0.03, max: 0.1, bits: 3, ival: 7}
+      link-0-wthick_m: {min: 0.001, max: 0.004, bits: 2, ival: 3}
+      link-1-OD_m: {min: 0.03, max: 0.1, bits: 3, ival: 7}
+      link-1-wthick_m: {min: 0.001, max: 0.004, bits: 2, ival: 3}
+      inv-final-jnt: {min: 0, max: 1, bits: 1, ival: 0}
+    }
+    attachments: [
+      {
+        connector: 3
+        to: {module: 2, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 3}
+      }
+    ]
+  }
+  {
+    class: simpleTool
+    params: {dim_m: {flag: "const", min: 0.05, max: 0.1, bits: 3, ival: 0}}
+    attachments: []
+  }
+]

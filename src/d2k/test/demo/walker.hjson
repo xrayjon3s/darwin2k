@@ -1,0 +1,194 @@
+include: ["p/walker/walkerDB.hjson"]
+
+evalType: walkerEvaluator
+
+preventInitialPose: true
+lowDetailTubeNumSides: 16
+
+libraries: {plugins: ["walker"]}
+
+synGLDisplay: {
+  useLowDetail: false
+  smoothShading: true
+  verboseLevel: 2
+  eyePos_m: [-15.0, -12.0, -7.0]
+  lookAt_m: [-14.0, -10.0, -6.0]
+  vup: [0.0, -1.0, 0.0]
+  fov_deg: 70.0
+}
+
+evaluator: {
+  maxRealtime_s: 1000.0
+  simTimeout_s: 1000.0
+  startPaused: true
+  dt_s: 0.06
+  recordFrames: false
+  animBaseName: /user/blah/redneck/temp/ffAnim
+  verboseLevel: 1
+
+  background: [0.0, 0.0, 0.0]
+  PElowDetailDisplay: true
+  PEdisplayPoints: false
+  PEdisplayPaths: false
+  PEshowWorldAxes: false
+
+  VPreadParams: true
+  VPviewportMapping: 3
+  VPwidgetSizeX: 928
+  VPwidgetSizeY: 748
+  VPposition_m: [-22.6467, -12.9097, -11.9609]
+  VPorientation: [0.857345, 0.104615, -0.4739, 0.171563]
+  VPaspectRatio: 1
+  VPnearDistance_m: 9.17888
+  VPfarDistance_m: 47.6707
+  VPfocalDistance_m: 13.0637
+  VPheightAngle_rad: 0.791896
+
+  # int numTaskParams = 0;
+  # first 7 task params are for walkerEvaluator
+  taskParams: [
+    {variable: "firstGraspPoint"}
+    {variable: "hOffset"}
+    {variable: "vOffset"}
+    {variable: "approachAngle"}
+    {variable: "approachDist"}
+    {variable: "inspectionStandoff"}
+    {variable: "stride"}
+    {component: "gaitPath", variable: "vel"}
+    {component: "gaitPath", variable: "maxAcc"}
+    {component: "gaitPath", variable: "omega"}
+    {component: "gaitPath", variable: "maxOmegaDot"}
+    {component: "ffController", variable: "ignoreLimitThresh"}
+    {component: "ffController", variable: "gradientStepSize"}
+  ]
+
+  # next params are for various evComponents
+}
+
+pathEvaluator: {
+  useDynamicSimulation: true
+  numEndPoints: 2
+  numBasePoses: 13
+  doBaseMoves: false
+  baseFixed: false
+  baseCost: 1.0
+  chainCost: 1.0
+  simChainCost: 1.0
+  posThresh_m: [0.1, 0.001, 0.001]
+  orientationThresh_deg: [1, 0.1, 0.01]
+  originPos_m: [0.0, 2.5, 1.5]
+  originOrientation: [0.7071, 0.7071, 0.0, 0.0]
+}
+
+walkerEvaluator: {
+  transitionDist_m: 0.3
+  approachDist_m: 0.2
+  inspectionStandoff_m: 0.8
+  stride_m: 1.6
+  hOffset_m: 0.2
+  vOffset_m: 0.3
+  approachAngle_deg: 30
+  tol_m: 0.005
+  viaTol_m: 0.5
+  angleTol_deg: 3
+  vTol_m_per_s: 0.02
+  walkingWeight: 1.0
+  transitionWeight: 0.2
+  firstGraspPoint: 0
+  pathTimeout_s: 20.0
+  computeLinkPath: false
+}
+
+components: [
+  {
+    class: sriController
+
+    label: controller
+    maxDt_s: 0.02
+    mu: 0.1
+    lambda0: 0.01
+    minRate: 0.0001
+    verboseLevel: 1
+  }
+  {
+    class: collisionDetector
+
+    checkSelfCollisions: false
+    checkExternalCollisions: true
+    readObstacles: false
+    verboseLevel: 1
+  }
+  {
+    class: ffController
+
+    enabled: true
+    label: ffController
+    maxDt_s: 0.02
+    mu: 0.1
+    lambda0: 0.01
+    minRate: 0.0001
+    ignoreLimitThresh: 0.2
+    gradientStepSize: 0.02
+    doGradientDescent: true
+    verboseLevel: 1
+  }
+  {
+    class: rungeKutta4
+
+    label: dynamicSolver
+    maxDt_s: 0.015
+    tol: 1e-5
+    maxSteps: 20
+    verboseLevel: 1
+  }
+  {
+    class: panelSection
+
+    label: truss
+
+    len_m: 30.5
+    h_m: 6.1
+    panelThickness_m: 0.18
+    tubeDiameter_m: 0.08
+    tubeFaces: 8
+    numSegments: 5
+    verboseLevel: 1
+  }
+  {
+    # double len = 6.0;
+    # double h = 6.0;
+    # double panelThickness = 0.18;
+    # double tubeDiameter = 0.08;
+    # int tubeFaces = 4;
+    # int numSegments = 1;
+    # int verboseLevel = 1;
+    class: relativePath
+
+    label: gaitPath
+
+    np: 4
+    endPtNum: 0
+    pathNum: 0
+    usePayload: false
+    readPath: false
+    tol_m: 0.01
+    vTol_m_per_s: 0.01
+    angleTol_deg: 3
+    vel_m_per_s: 0.5
+    maxAcc_m_per_s2: 1.0
+    omega_deg_per_s: 45
+    maxOmegaDot_deg_per_s2: 90
+    useAppliedForce: false
+    verboseLevel: 1
+    useSameTol: false
+  }
+  {
+    class: rungeKutta4
+
+    label: kinematicSolver
+    maxDt_s: 0.03
+    tol: 1e-5
+    maxSteps: 20
+    verboseLevel: 1
+  }
+]

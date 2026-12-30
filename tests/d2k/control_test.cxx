@@ -328,7 +328,7 @@ INSTANTIATE_TEST_SUITE_P(, SriControllerTest, ::testing::Values(0, 1),
 
 TEST_P(SriControllerTest, RedundantArmFollowsCommand) {
   const vector v = MakeVector({0.01, -0.02, 0.015, 0.01, 0.005, -0.01});
-  Command(DataFile("manip.l"), v);
+  Command(DataFile("manip.cfg.hjson"), v);
   ASSERT_GT(cfg->J->ncols(), cfg->J->nrows());
   ExpectNear(*cfg->J * ctrl.velCmd, v, 1e-9);
 }
@@ -337,7 +337,7 @@ TEST_P(SriControllerTest, RedundantArmFollowsCommand) {
 // change the motion of the end point.
 TEST_P(SriControllerTest, RedundantArmAvoidsJointLimits) {
   const vector v = MakeVector({0.01, -0.02, 0.015, 0.01, 0.005, -0.01});
-  Command(DataFile("manip.l"), v);
+  Command(DataFile("manip.cfg.hjson"), v);
   for (int i = 0; i < cfg->numJoints(); i++) {
     joint *jt = cfg->getJoint(i);
     // They are close to their upper limits.

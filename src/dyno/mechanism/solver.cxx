@@ -156,9 +156,9 @@ int dynoSolver::cleanup(void) {
 }
 
 int dynoSolver::readParams(paramParser *p) {
-  p->QGET_DOUBLE(maxDt);
+  p->QGET_QUANTITY(maxDt, "s");
   p->QGET_DOUBLE(tol);
-  p->QGET_DOUBLE(minDt);
+  p->QGET_QUANTITY(minDt, "s");
   p->QGET_INT(USE_OLD_DERIV);
   p->QGET_INT(USE_VEL_ERROR);
 

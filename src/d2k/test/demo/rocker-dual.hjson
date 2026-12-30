@@ -1,0 +1,118 @@
+include: ["componentDB.hjson"]
+
+evalType: d2kSimulator
+dynoJointVelTol: 0.05
+
+useFeatherstone: true
+addJointLimitConstraints: false
+useDisplay: true
+
+lowDetailTubeNumSides: 12
+constraintVerboseLevel: 0
+
+libraries: {auxFuncs: ["glDisplayInit"]}
+
+cfgs: [
+  {label: "roverA", initPos_m: [0, 1.5, 0.6], initQ: [1, 0, 0, 0]}
+  {label: "roverB", initPos_m: [0, 5.5, 0.55], initQ: [1, 0, 0, 0]}
+]
+
+dynamicSystem: {ticksPerSecond: 100, solverContext: "rungeKutta4"}
+
+rungeKutta4: {
+  maxDt_s: 0.03
+  minDt_s: 1e-5
+  tol: 1e-4
+  maxSteps: 20
+  verboseLevel: 1
+}
+
+synGLDisplay: {
+  useLowDetail: true
+  smoothShading: true
+  verboseLevel: 1
+  eyePos_m: [5.0, 7.0, 2.0]
+  lookAt_m: [0.0, 5.0, 0.0]
+  vup: [0.0, 0.0, 1.0]
+  fov_deg: 70.0
+  background: [1.0, 1.0, 1.0]
+}
+
+d2kSimulator: {
+  verboseLevel: 1
+  maxRealtime_s: 120.0
+  simTimeout_s: 90.0
+  startPaused: true
+  dt_s: 0.03
+  recordFrames: false
+  animBaseName: /user/blah/hopperAnim
+  useDynamicSimulation: true
+  gravity_m_per_s2: [0.0, 0.0, -3.68]
+}
+
+components: [
+  {
+    class: roverController
+    label: controller1
+    cfgLabels: ["roverA"]
+    enabled: true
+    verboseLevel: 0
+    maxDt_s: 0.03
+    alwaysUpdate: true
+    ka: 5.0
+    kv: 2.0
+    kvi: 2
+    kvt: 0.0
+    commandMode: DRIVE
+    accMax_m_per_s2: 2.0
+    speed_m_per_s: 2.0
+    radius_m: 0.0
+    goalX_m: 0
+    goalY_m: 10.5
+    kHeading: 20.0
+  }
+  {
+    class: roverController
+    label: controller2
+    cfgLabels: ["roverB"]
+    enabled: true
+    verboseLevel: 0
+    maxDt_s: 0.03
+    alwaysUpdate: true
+    ka: 5.0
+    kv: 2.0
+    kvi: 2
+    kvt: 0.0
+    commandMode: DRIVE
+    accMax_m_per_s2: 1.5
+    speed_m_per_s: 1.0
+    radius_m: 0.0
+    goalX_m: 0
+    goalY_m: 10.5
+    kHeading: 20.0
+  }
+  {
+    class: terrainModel
+    label: terrain
+    verboseLevel: 0
+    enabled: true
+    tol_m: 0.008
+    terrainFilename: randTerrain
+    defaultSoil: rockMaterial
+  }
+  {class: "glDisplayHook", label: "masterDisplay", startPaused: true}
+]
+
+# sandyMaterial: {
+#   materialType: SOIL
+#   grainSize_m: 1e-6
+#   bulkDensity_kg_per_m3: 1000
+#   cohesion: 0.4
+#   internalFriction_deg: 15.0
+#   gravity_m_per_s2: 9.8
+#   Nc: 0.0
+#   Nq: 3.5
+#   Ng: 1.0
+# }
+
+rockMaterial: {}

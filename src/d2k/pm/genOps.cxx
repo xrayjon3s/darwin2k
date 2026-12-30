@@ -1647,7 +1647,8 @@ void genModuleDB::addModule(module *m) {
   logPrintf("%s  classID: %d   ", m->className(), m->classID());
 
   if (m->context) {
-    logPrintf("context: %s [%d]\n", m->context->ctxName, m->context->index);
+    logPrintf("context: %s [%d]\n", m->context->ctxName.c_str(),
+              m->context->index);
   } else {
     logPrintf("\n");
   }
@@ -1715,10 +1716,11 @@ module *genModuleDB::getModule(module::subType t, int i) {
   return 0;
 }
 
-int genModuleDB::readModuleFile(FILE *fp, const componentDB *compDB) {
+int genModuleDB::readModuleFile(const char *filename,
+                                const componentDB *compDB) {
   int success = 1;
 
-  auto p = readModuleList(fp, compDB);
+  auto p = readModuleList(filename, compDB);
 
   if (!p) {
     logError("genModuleDB::readModuleFile");

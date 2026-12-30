@@ -1,0 +1,128 @@
+evalType: evaluator
+
+constraintUseCorrections: true
+constraintApplyImpulses: true
+constraintComputeForces: true
+constraintBreakpoint: -7
+
+useDisplay: true
+# for stumpy
+# double gX = 0.0;
+# double gY = 0.0;
+# double gZ = -9.8;
+# double initX = 0.0;
+# double initY = 0.0;
+# double initZ = 0.0;
+
+# for hopper
+gX_m_per_s2: 0.0
+gY_m_per_s2: 0.0
+gZ_m_per_s2: -3.0
+initX_m: 0.0
+initY_m: 0.0
+initZ_m: 1.0
+# double initR = 0.9848;
+# double initI = 0.1227;
+# double initJ = 0.1227;
+# double initK = 0.0;
+# 45 degree angle
+# double initR = 0.9239;
+# double initI = 0.3826;
+# double initJ = 0.0;
+# double initK = 0.0;
+
+displayDt_s: 0.03
+recordFrames: false
+animBaseName: /user/blah/hopperAnim
+addJointConstraints: true
+kp: 40000.0
+kv: 400.0
+
+evaluator: {
+  PElowDetailDisplay: true
+  PEdisplayPoints: false
+  PEdisplayPaths: false
+  PEshowWorldAxes: true
+  maxRealtime_s: 120.0
+  simTimeout_s: 90.0
+  startPaused: true
+  dt_s: 0.03
+  recordFrames: true
+  animBaseName: /user/blah/hopperAnim
+  verboseLevel: 1
+  cfgDynamicVerboseLevel: 1
+  lowDetailTubeNumSides: 12
+  constraintVerboseLevel: 1
+  numTaskParams: 0
+}
+
+components: [
+  {
+    enabled: true
+    class: rungeKutta4
+    label: dynamicSolver
+    maxDt_s: 0.03
+    tol: 1e-5
+    maxSteps: 20
+    useDynamics: true
+  }
+  {enabled: true, class: "pidController", kp: 10, kd: 0}
+  {
+    class: compliantTerrain
+    label: terrain
+    verboseLevel: 1
+    enabled: false
+    kp: 100000
+    kv: -1
+  }
+  {
+    class: ffController
+    enabled: false
+    label: controller
+    verboseLevel: 1
+
+    maxDt_s: 0.03
+    mu: 0.1
+    lambda0: 0.01
+    minRate: 0.0001
+    ignoreLimitThresh: 0.2
+    gradientStepSize: 0.02
+  }
+  {
+    class: hexController
+    enabled: false
+    verboseLevel: 1
+    stride_m: 0
+    bodyHeight_m: 0.75
+    stepHeight_m: 0
+    stepWidth_m: 0.6
+    vel_m_per_s: 0.5
+    acc_m_per_s2: 2.0
+    tol_m: 0.01
+    vtol_m_per_s: 0.05
+    KImultiplier: 10.0
+  }
+  {
+    class: rigidTerrain
+    label: terrain
+    verboseLevel: 1
+    enabled: true
+    kr: 0
+    kp: -2000
+    muS: 0.5
+    muD: 0.3
+  }
+  {
+    class: collisionDetector
+    label: foo
+    verboseLevel: 1
+    enabled: true
+    checkSelfCollisions: false
+    checkExternalCollisions: true
+    checkJointLimits: false
+    readObstacles: true
+    createITris: true
+    addCfgLinks: false
+    obstacleFilename: flatTerrain
+  }
+]

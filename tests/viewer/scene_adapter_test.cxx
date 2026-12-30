@@ -99,7 +99,7 @@ SceneSettings parse(const std::string &text) {
   // Tests can run at the same time, so each needs a file of its own.
   std::string filename =
       testing::TempDir() + "scene_adapter_test_" +
-      testing::UnitTest::GetInstance()->current_test_info()->name() + ".p";
+      testing::UnitTest::GetInstance()->current_test_info()->name() + ".hjson";
   std::ofstream(filename) << text;
   paramParser parser;
   EXPECT_TRUE(parser.parseFile(filename.c_str()));
@@ -108,16 +108,14 @@ SceneSettings parse(const std::string &text) {
   return settings;
 }
 
-TEST(ReadSceneSettings, ReadsVariablesOfTheOldDisplays) {
+TEST(ReadSceneSettings, ReadsValues) {
   SceneSettings s = parse(
-      "double eyePosX = 3.0;\n"
-      "double eyePosY = 9.5;\n"
-      "double eyePosZ = 2.5;\n"
-      "float backgroundG = 1.0;\n"
-      "double fov = 45.0;\n"
-      "int xsize = 500;\n"
-      "int smoothShading = 0;\n"
-      "int relativeToBase = 1;\n");
+      "eyePos_m: [3.0, 9.5, 2.5]\n"
+      "background: [0, 1, 0]\n"
+      "fov_deg: 45.0\n"
+      "xsize: 500\n"
+      "smoothShading: false\n"
+      "relativeToBase: true\n");
   EXPECT_EQ(s.eyePos, (Vec3{3, 9.5, 2.5}));
   EXPECT_EQ(s.background, (std::array<float, 3>{0, 1, 0}));
   EXPECT_DOUBLE_EQ(s.fov, 45);
@@ -126,8 +124,8 @@ TEST(ReadSceneSettings, ReadsVariablesOfTheOldDisplays) {
   EXPECT_TRUE(s.relativeToBase);
 }
 
-TEST(ReadSceneSettings, KeepsDefaultsOfMissingVariables) {
-  SceneSettings s = parse("double lookAtY = 2.0;\n");
+TEST(ReadSceneSettings, KeepsDefaultsOfMissingValues) {
+  SceneSettings s = parse("lookAt_m: [0, 2, 0]\n");
   EXPECT_EQ(s.lookAt, (Vec3{0, 2, 0}));
   EXPECT_EQ(s.vup, (Vec3{0, 1, 0}));
   EXPECT_EQ(s.ysize, 480);

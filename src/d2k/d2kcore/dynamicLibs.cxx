@@ -54,109 +54,54 @@ int loadDynamicLib(const char *lib, const char *funcName) {
   return 1;
 }
 
-int loadDynamicLibs(int numLibs, const char *libs[], const char *initFuncs[],
-                    d2kDynamicLibType t) {
-  int i;
-  const char *funcName;
-
-  for (i = 0; i < numLibs; i++) {
-    if (initFuncs[i]) {
-      funcName = initFuncs[i];
-    } else {
-      if (t == INITIALIZE_EVAL_TYPES) {
-        funcName = "initializeUserEvalDB_C";
-      } else {
-        funcName = "initializeUserPMDB_C";
-      }
-    }
-    logPrintf("  loadDynamicLibs: init function = %s\n", funcName);
-
-    if (!loadDynamicLib(libs[i], funcName)) {
-      logError("loadDynamicLibs");
-      logPrintf("  loadDynamicLib failed for library %s\n", libs[i]);
-      return 0;
-    }
-  }
-
-  return 1;
-}
-
 int loadDynamicLibs(paramParser *p, d2kDynamicLibType t) {
-  int i;
-  int numLibs;
-  int auxFuncs;
-  char paramName[200];
-  char str[200];
+  if (!p->pushContext("libraries", 1)) return 1;
 
-  const char *libName;
-  const char *funcName;
+  const bool forEval = t == INITIALIZE_EVAL_TYPES;
+  int retval = 1;
 
-  if (p->pushContext("libraries", 1)) {
-    //
-    // load normal libraries
-    //
-    for (i = 0;; i++) {
-      sprintf(paramName, "libraryName%d", i);
-      if (!p->getString(paramName, libName, 1)) {
-        break;
-      }
-
-      sprintf(paramName, "initFunc%d", i);
-      if (!p->getString(paramName, funcName, 1)) {
-        if (t == INITIALIZE_EVAL_TYPES) {
-          funcName = "initializeUserEvalDB_C";
-        } else {
-          funcName = "initializeUserPMDB_C";
-        }
-      }
-
-      logPrintf("  loadDynamicLibs: init function = %s\n", funcName);
-
-      if (!loadDynamicLib(libName, funcName)) {
-        logError("loadDynamicLibs");
-        logPrintf("  loadDynamicLib failed for library %s\n", libName);
-        return 0;
-      }
+  // libraries with any name
+  for (int i = 0; retval && i < p->numElements("libraries"); i++) {
+    p->pushElement("libraries", i);
+    const char *libName;
+    const char *funcName =
+        forEval ? "initializeUserEvalDB_C" : "initializeUserPMDB_C";
+    p->getString("initFunc", funcName, 1);
+    if (!p->getString("name", libName) || !loadDynamicLib(libName, funcName)) {
+      logError("loadDynamicLibs");
+      logPrintf("  can't load library %d\n", i);
+      retval = 0;
     }
+    p->popContext();
+  }
 
-    //
-    // d2k plugins
-    //
-    for (i = 0;; i++) {
-      sprintf(paramName, "plugin%d", i);
-      if (!p->getString(paramName, libName, 1)) {
-        break;
-      }
-      if (t == INITIALIZE_EVAL_TYPES) {
-        sprintf(str, "libsyn%sEval.so", libName);
-        sprintf(paramName, "initializeUser%sEvalDB_C", libName);
-      } else {
-        sprintf(str, "libsyn%sPM.so", libName);
-        sprintf(paramName, "initializeUser%sPMDB_C", libName);
-      }
-      libName = str;
-      funcName = paramName;
-
-      logPrintf("  loadDynamicLibs: plugin %s, init function = %s\n", libName,
-                funcName);
-
-      if (!loadDynamicLib(libName, funcName)) {
-        logError("loadDynamicLibs");
-        logPrintf("  loadDynamicLib failed for library %s\n", libName);
-        return 0;
-      }
-    }
-
-    for (i = 0;; i++) {
-      sprintf(paramName, "auxFunc%d", i);
-      if (!p->getString(paramName, funcName, 1)) {
-        break;
-      }
-      if (!loadDynamicLib(NULL, funcName)) {
-        logError("loadDynamicLibs");
-        logPrintf("  failed to execute auxFunc%d %s\n", i, funcName);
-      }
+  // plugins, which follow our naming scheme
+  std::vector<std::string> plugins;
+  p->getStrings("plugins", plugins, 1);
+  for (const std::string &plugin : plugins) {
+    if (!retval) break;
+    const std::string libName =
+        "libsyn" + plugin + (forEval ? "Eval.so" : "PM.so");
+    const std::string funcName =
+        "initializeUser" + plugin + (forEval ? "EvalDB_C" : "PMDB_C");
+    if (!loadDynamicLib(libName.c_str(), funcName.c_str())) {
+      logError("loadDynamicLibs");
+      logPrintf("  can't load plugin %s\n", plugin.c_str());
+      retval = 0;
     }
   }
-  return 1;
+
+  // other functions to call
+  std::vector<std::string> auxFuncs;
+  p->getStrings("auxFuncs", auxFuncs, 1);
+  for (const std::string &funcName : auxFuncs) {
+    if (!retval) break;
+    if (!loadDynamicLib(NULL, funcName.c_str())) {
+      logError("loadDynamicLibs");
+      logPrintf("  failed to execute auxFunc %s\n", funcName.c_str());
+    }
+  }
+
+  p->popContext();
+  return retval;
 }

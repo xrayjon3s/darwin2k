@@ -1,0 +1,65 @@
+evalType: evaluator
+
+evaluator: {
+  PElowDetailDisplay: true
+  PEdisplayPoints: false
+  PEdisplayPaths: false
+  PEshowWorldAxes: false
+  maxRealtime_s: 120.0
+  simTimeout_s: 90.0
+  startPaused: true
+  dt_s: 0.06
+  recordFrames: false
+  animBaseName: /user/blah/redneck/temp/ffAnim
+  verboseLevel: 1
+  cfgDynamicVerboseLevel: 1
+  lowDetailTubeNumSides: 12
+  numTaskParams: 0
+}
+
+components: [
+  {
+    enabled: true
+    class: rungeKutta4
+    label: dynamicSolver
+    maxDt_s: 0.01
+    tol: 1e-6
+    maxSteps: 1
+    useDynamics: false
+  }
+  {enabled: false, class: "pidController", kp: 5, kd: 0}
+  {
+    class: compliantTerrain
+    label: terrain
+    verboseLevel: 1
+    enabled: true
+    kp: 200000
+    kv: 1000
+  }
+  {
+    class: ffController
+    label: controller
+    verboseLevel: 1
+    enabled: true
+
+    maxDt_s: 0.03
+    mu: 0.1
+    lambda0: 0.01
+    minRate: 0.0001
+    ignoreLimitThresh: 0.2
+    gradientStepSize: 0.02
+  }
+  {
+    class: hexController
+    verboseLevel: 1
+    enabled: true
+    stride_m: 0.4
+    bodyHeight_m: 0.7
+    stepHeight_m: 0.2
+    stepWidth_m: 0.5
+    vel_m_per_s: 0.2
+    acc_m_per_s2: 1.0
+    tol_m: 0.01
+    vtol_m_per_s: 0.1
+  }
+]

@@ -1,0 +1,106 @@
+evalType: evaluator
+
+patchVerboseLevel: 1
+patchBreakpoint: -10000
+patchWriteFiles: 0
+intersectVerboseLevel: 1
+
+constraintUseCorrections: true
+constraintApplyImpulses: true
+constraintComputeForces: true
+constraintBreakpoint: -3400
+
+useDisplay: true
+endTime_s: 12.0
+gX_m_per_s2: 0.0
+gY_m_per_s2: 0.0
+gZ_m_per_s2: -9.8
+
+# 45 degree angle - good for rampMap
+# double initX = -2;
+# double initY = -2.5;
+# double initZ = 3.2;
+# double initR = 0.9239;
+# double initI = -0.3826;
+# double initJ = 0.0;
+# double initK = 0.0;
+
+# for rampMap2
+initX_m: -2
+initY_m: -2.5
+initZ_m: 3.75  # use 3.55 when map is not rotated
+initR: 0.9659
+initI: -0.2588
+initJ: 0.0
+initK: 0.0
+
+displayDt_s: 0.03  # was 0.03
+recordFrames: false
+animBaseName: /user/blah/ramp
+addJointConstraints: false
+lowDetailDisplay: false
+kp: 10000.0
+kv: 1000.0
+
+evaluator: {
+  PElowDetailDisplay: false
+  PEdisplayPoints: false
+  PEdisplayPaths: false
+  PEshowWorldAxes: false
+  maxRealtime_s: 120.0
+  simTimeout_s: 90.0
+  startPaused: true
+  dt_s: 0.03
+  recordFrames: true
+  animBaseName: /user/blah/hopperAnim
+  verboseLevel: 1
+  cfgDynamicVerboseLevel: 1
+  lowDetailTubeNumSides: 12
+  constraintVerboseLevel: 1
+  numTaskParams: 0
+}
+
+components: [
+  {
+    enabled: true
+    class: rungeKutta4
+    label: dynamicSolver
+    maxDt_s: 0.01
+    tol: 1e-5
+    maxSteps: 20
+    useDynamics: true
+  }
+  {
+    class: roverController
+    enabled: false
+    verboseLevel: 1
+    g_m_per_s2: 9.8
+    mu: 0.5
+    ka0: 1.0
+    kv0: 0.0
+    ks0: 0.0
+  }
+  {
+    class: rigidTerrain
+    label: terrain
+    verboseLevel: 1
+    enabled: true
+    kr: 0
+    kp: -2000
+    muS: 0.9
+    muD: 0.7
+  }
+  {
+    class: collisionDetector
+    label: terrainIntersector
+    verboseLevel: 1
+    enabled: true
+    checkSelfCollisions: false
+    checkExternalCollisions: true
+    checkJointLimits: false
+    readObstacles: true
+    createITris: true
+    addCfgLinks: false
+    obstacleFilename: rampPoly
+  }
+]

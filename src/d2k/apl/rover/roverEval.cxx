@@ -119,7 +119,7 @@ int roverEvaluator::readParams(const char *filename) {
 
   theSimParser.QGET_DOUBLE(totalTraverseKm);
   theSimParser.QGET_INT(shortCircuit);
-  retval &= theSimParser.GET_DOUBLE(maxTotalTime);
+  retval &= theSimParser.GET_QUANTITY(maxTotalTime, "s");
 
   if (theSimParser.getString("testCaseFile", temp)) {
     strcpy(testCaseFile, temp);
@@ -131,7 +131,7 @@ int roverEvaluator::readParams(const char *filename) {
       logPrintf("  failed to parse test case file %s\n", testCaseFile);
       return 0;
     }
-    retval &= caseParser.GET_INT(numTestCases);
+    numTestCases = caseParser.numElements("testCases", "numTestCases");
 
   } else {
     logError("roverEvaluator::readParams");
@@ -346,45 +346,31 @@ int roverEvaluator::readStandardParams(int currentTest) {
   const char *temp = NULL;
   char temp2[400];
 
-  retval &= caseParser.GET_TRIPLE(initPos);
+  retval &= caseParser.GET_QUANTITY(initPos, "m");
   retval &= caseParser.GET_QUATERNION(initQ);
-  retval &= caseParser.GET_DOUBLE(maxCaseTime);
+  retval &= caseParser.GET_QUANTITY(maxCaseTime, "s");
   caseParser.QGET_INT(levelBody);
-  caseParser.QGET_DOUBLE(terrainSizeX);
-  caseParser.QGET_DOUBLE(terrainSizeY);
-  caseParser.QGET_TRIPLE(terrainOrigin);
+  caseParser.QGET_QUANTITY(terrainSizeX, "m");
+  caseParser.QGET_QUANTITY(terrainSizeY, "m");
+  caseParser.QGET_QUANTITY(terrainOrigin, "m");
   caseParser.QGET_DOUBLE(groundMuS);
   caseParser.QGET_DOUBLE(groundMuD);
   caseParser.QGET_DOUBLE(rockMuS);
   caseParser.QGET_DOUBLE(rockMuD);
   caseParser.QGET_INT(failOnCollision);
-  caseParser.QGET_DOUBLE(collisionCheckInterval);
-  caseParser.QGET_DOUBLE(stressCheckInterval);
-  caseParser.GET_DOUBLE(goalY);
-  caseParser.QGET_DOUBLE(maxXerror);
-  caseParser.QGET_DOUBLE(maxRoll);
-  caseParser.QGET_DOUBLE(maxPitch);
-  caseParser.QGET_DOUBLE(driveSpeed);
-  caseParser.QGET_DOUBLE(driveAcc);
+  caseParser.QGET_QUANTITY(collisionCheckInterval, "s");
+  caseParser.QGET_QUANTITY(stressCheckInterval, "s");
+  caseParser.GET_QUANTITY(goalY, "m");
+  caseParser.QGET_QUANTITY(maxXerror, "m");
+  caseParser.QGET_QUANTITY(maxRoll, "deg");
+  caseParser.QGET_QUANTITY(maxPitch, "deg");
+  caseParser.QGET_QUANTITY(driveSpeed, "m_per_s");
+  caseParser.QGET_QUANTITY(driveAcc, "m_per_s2");
   caseParser.QGET_INT(levelBody);
   caseParser.QGET_INT(useRearForCompletion);
 
   activeMetrics.clear();
-
-  if (caseParser.getString("activeMetrics", temp, 1)) {
-    strncpy(temp2, temp, 400);
-    char *cptr = temp2;
-    char *tok;
-    do {
-#ifdef strsep
-      tok = strsep(&cptr, " ");
-#else
-      tok = strtok(cptr, " ");
-      cptr = NULL;
-#endif
-      if (tok) activeMetrics.push_back(atoi(tok));
-    } while (tok);
-  }
+  caseParser.getInts("activeMetrics", activeMetrics, 1);
 
   if (rockMaterial) delete rockMaterial;
   if (soilMaterial) delete soilMaterial;
@@ -486,17 +472,15 @@ int roverEvaluator::initStandardParams(void) {
 //
 //////////////////////////////////////////////////////////////////////
 int roverEvaluator::doNextTest(void) {
-  char caseName[200];
   const char *testFunc;
   int enabled;
   int retval = 1;
 
-  sprintf(caseName, "testCase%d", currentTest);
   if (verboseLevel >= SO_INFO) {
     logPrintf("\nroverEvaluator: starting test %d\n", currentTest);
   }
 
-  if (!caseParser.pushContext(caseName)) {
+  if (!caseParser.pushElement("testCases", currentTest)) {
     logError("roverEvaluator::initNextCase");
     logPrintf("  no test case %d in %s\n", currentTest, testCaseFile);
     return 0;
@@ -569,16 +553,16 @@ int roverEvaluator::stepTest(void) {
 
   status = initStandardParams();
 
-  status &= caseParser.GET_DOUBLE(stepStart);
-  status &= caseParser.GET_DOUBLE(stepHeight);
-  caseParser.QGET_DOUBLE(stepLength);
+  status &= caseParser.GET_QUANTITY(stepStart, "m");
+  status &= caseParser.GET_QUANTITY(stepHeight, "m");
+  caseParser.QGET_QUANTITY(stepLength, "m");
   caseParser.QGET_INT(useFullWidth);
   caseParser.QGET_INT(obsType);
 
   caseParser.QGET_INT(addSlope);
   if (addSlope) {
-    caseParser.QGET_DOUBLE(slope);
-    caseParser.QGET_DOUBLE(slopeHeading);
+    caseParser.QGET_QUANTITY(slope, "deg");
+    caseParser.QGET_QUANTITY(slopeHeading, "deg");
     slope *= M_PI / 180;
     slopeHeading *= M_PI / 180;
   }
@@ -731,8 +715,8 @@ int roverEvaluator::slopeTest(void) {
 
   status = initStandardParams();
 
-  status &= caseParser.GET_DOUBLE(slope);
-  caseParser.QGET_DOUBLE(slopeHeading);
+  status &= caseParser.GET_QUANTITY(slope, "deg");
+  caseParser.QGET_QUANTITY(slopeHeading, "deg");
   slope *= M_PI / 180;
   slopeHeading *= M_PI / 180;
 
@@ -793,8 +777,8 @@ int roverEvaluator::terrainTest(void) {
   caseParser.QGET_INT(addSlope);
 
   if (addSlope) {
-    retval &= caseParser.QGET_DOUBLE(slope);
-    caseParser.QGET_DOUBLE(slopeHeading);
+    retval &= caseParser.QGET_QUANTITY(slope, "deg");
+    caseParser.QGET_QUANTITY(slopeHeading, "deg");
     slope *= M_PI / 180;
     slopeHeading *= M_PI / 180;
   }
@@ -854,21 +838,23 @@ int roverEvaluator::distributionTest(void) {
   int addSlope = 0;
   double slope = 0, slopeHeading = 0;
   int seed = -1;
-  int distType;
+  int distType = terrainGenerator::COVERAGE_10;
 
   status = initStandardParams();
 
-  caseParser.GET_ENUM(distType);
-  caseParser.QGET_DOUBLE(minRockDiameter);
-  caseParser.QGET_DOUBLE(maxRockDiameter);
+  caseParser.getEnum(
+      "distType", {"COVERAGE_10", "COVERAGE_20", "COVERAGE_30", "COVERAGE_40"},
+      distType);
+  caseParser.QGET_QUANTITY(minRockDiameter, "m");
+  caseParser.QGET_QUANTITY(maxRockDiameter, "m");
   caseParser.QGET_INT(randomSeed);
 
   distribution = (terrainGenerator::rockDistribution)distType;
 
   caseParser.QGET_INT(addSlope);
   if (addSlope) {
-    caseParser.QGET_DOUBLE(slope);
-    caseParser.QGET_DOUBLE(slopeHeading);
+    caseParser.QGET_QUANTITY(slope, "deg");
+    caseParser.QGET_QUANTITY(slopeHeading, "deg");
     slope *= M_PI / 180;
     slopeHeading *= M_PI / 180;
   }

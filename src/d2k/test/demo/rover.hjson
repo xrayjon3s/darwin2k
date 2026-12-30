@@ -1,0 +1,98 @@
+include: ["componentDB.hjson"]
+
+evalType: d2kSimulator
+dynoJointVelTol: 0.05
+
+useFeatherstone: true
+addJointLimitConstraints: false
+useDisplay: true
+
+lowDetailTubeNumSides: 12
+constraintVerboseLevel: 0
+
+libraries: {auxFuncs: ["glDisplayInit"]}
+
+cfgs: [{initPos_m: [2, 6, 1.4], initQ: [1, 0, 0, 0]}]
+
+dynamicSystem: {ticksPerSecond: 100, solverContext: "rungeKutta4"}
+
+rungeKutta4: {
+  maxDt_s: 0.03
+  minDt_s: 1e-4
+  tol: 1e-3
+  maxSteps: 20
+  verboseLevel: 1
+}
+
+synGLDisplay: {
+  useLowDetail: true
+  smoothShading: true
+  verboseLevel: 1
+  eyePos_m: [3.0, 9.5, 2.5]
+  lookAt_m: [1.0, 5.0, 1.6]
+  vup: [0.0, 0.0, 1.0]
+  fov_deg: 70.0
+  background: [1.0, 1.0, 1.0]
+}
+
+d2kSimulator: {
+  verboseLevel: 1
+  maxRealtime_s: 120.0
+  simTimeout_s: 22.0
+  startPaused: true
+  dt_s: 0.03
+  recordFrames: false
+  animBaseName: /user/blah/hopperAnim
+  useDynamicSimulation: true
+  gravity_m_per_s2: [0.0, 0.0, -3.68]
+}
+
+components: [
+  {
+    class: roverController2
+    label: controller
+    verboseLevel: 1
+    enabled: true
+    alwaysUpdate: true
+    maxDt_s: 0.01
+    # char gainFilename[80] = "gains.dat";
+    driveKp: 8
+    driveKv: 4
+    driveKat: 4
+    driveKvt: 2
+    driveKvi: 0.1
+    driveMaxAcc_rad_per_s2: 6.28
+
+    steeringKp: 40
+    steeringKv: 10
+    steeringKi: 10.0
+    steeringKvt: 5.0
+    steeringKat: 2.0
+    steeringThresh_deg: 8.0
+  }
+  {
+    class: terrainModel
+    label: terrain
+    verboseLevel: 0
+    enabled: true
+    tol_m: 0.008
+    terrainFilename: randTerrain2
+    defaultSoil: rockMaterial
+  }
+  {class: "glDisplayHook", label: "masterDisplay", startPaused: true}
+  {class: "roverSequencer", sequenceFilename: "roverCmds.dat", verboseLevel: 1}
+]
+
+# sandyMaterial: {
+#   materialType: SOIL
+#   grainSize_m: 1e-6
+#   bulkDensity_kg_per_m3: 1000
+#   cohesion: 0.4
+#   internalFriction_deg: 15.0
+#   gravity_m_per_s2: 9.8
+#   Nc: 0.0
+#   Nq: 3.5
+#   Ng: 1.0
+# }
+
+rockMaterial: {}

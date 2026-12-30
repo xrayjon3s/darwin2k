@@ -37,6 +37,7 @@
 #include <metric.h>
 #include <d2kSimulator.h>
 #include <evaluator.h>
+#include <paramParser.h>
 
 extern int isNan(volatile double x);
 
@@ -399,4 +400,47 @@ void stateDependentMetric::print(FILE *fp) {
   fprintf(fp, "  avg:      %f\n", avg);
   fprintf(fp, "  rms:      %f\n", rms);
   fprintf(fp, "  integral: %f\n", integral);
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int metricSpecifier::readParams(paramParser *parser)
+//
+//////////////////////////////////////////////////////////////////////
+int metricSpecifier::readParams(paramParser *parser) {
+  int retval = 1;
+  const char *metricName;
+
+  name[0] = 0;
+  if (parser->getString("name", metricName)) {
+    if (strlen(metricName) < sizeof(name)) {
+      strcpy(name, metricName);
+    } else {
+      logError("metricSpecifier::readParams");
+      logPrintf("  the name %s is too long\n", metricName);
+      retval = 0;
+    }
+  } else {
+    retval = 0;
+  }
+
+  int modeIndex = stateDependentMetric::MIN;
+  retval &= parser->getEnum("mode", {"MIN", "MAX", "AVG", "RMS", "INTEGRAL"},
+                            modeIndex);
+  mode = (stateDependentMetric::statMode)modeIndex;
+
+  retval &= parser->getDouble("min", min);
+  retval &= parser->getDouble("max", max);
+
+  double afdi;
+  if (parser->QGET_DOUBLE(afdi)) {
+    // scale = ln(2)/afdi;
+    scale = 0.69315 / afdi;
+  } else if (!parser->getDouble("scale", scale)) {
+    logError("metricSpecifier::readParams");
+    logPrintf("  couldn't read scale or afdi of %s\n", name);
+    retval = 0;
+  }
+  idx = 0;
+  return retval;
 }

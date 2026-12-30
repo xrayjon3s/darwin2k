@@ -1,0 +1,126 @@
+modules: [
+  {
+    class: rockerBase
+    params: {
+      length_m: {min: 0.5, max: 2, bits: 4, ival: 3}
+      width_m: {min: 0.2, max: 1.2, bits: 4, ival: 3}
+      height_m: {min: 0.05, max: 0.5, bits: 4, ival: 3}
+      thickness_m: {min: 0.001, max: 0.01, bits: 3, ival: 0}
+      rocker-hloc: {min: 0, max: 0.9375, bits: 4, ival: 8}
+      rocker-vloc: {min: 0, max: 0.9375, bits: 4, ival: 8}
+      tube-diameter_m: {min: 0.01, max: 0.06, bits: 3, ival: 3}
+      tube-thickness_m: {min: 0.001, max: 0.006, bits: 3, ival: 0}
+      tube-length_m: {min: 0.01, max: 0.1, bits: 3, ival: 3}
+    }
+    attachments: [
+      {
+        flag: const
+        connector: 2
+        to: {module: 1, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+      {
+        flag: const
+        connector: 3
+        to: {module: 1, connector: 0}
+        side: right
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: virtualLink
+    params: {}
+    attachments: [
+      {
+        flag: const
+        connector: 1
+        to: {module: 2, connector: 2}
+        side: inherit
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 1}
+      }
+    ]
+  }
+  {
+    class: rockerTube
+    context: hollowTube
+    params: {
+      sel-material: {min: 0, max: 1, bits: 2, component: "7075 aluminum"}
+      length_m: {min: 0.5, max: 2.0, bits: 4, ival: 4}
+      diameter_m: {min: 0.01, max: 0.06, bits: 3, ival: 7}
+      thickness_m: {min: 0.002, max: 0.006, bits: 3, ival: 0}
+      connector-loc: {min: 0, max: 0.9375, bits: 4, ival: 8}
+    }
+    attachments: [
+      {
+        flag: const
+        connector: 0
+        to: {module: 3, connector: 0}
+        side: inherit
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 2}
+      }
+      {
+        flag: const
+        connector: 1
+        to: {module: 3, connector: 0}
+        side: inherit
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 2}
+      }
+    ]
+  }
+  {
+    class: rightAngleJoint2
+    context: twoStage
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 2, component: "maxonRE25.118755"}
+      sel-gearbox: {min: 0, max: 1, bits: 2, component: "hds.csf-20-120"}
+      sel-aux-gearbox: {min: 0, max: 1, bits: 2, component: "maxon16.118184"}
+      sel-material: {min: 0, max: 1, bits: 2, component: "7075 aluminum"}
+      out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 3}
+      wall-thick_m: {min: 0.005, max: 0.015, bits: 3, ival: 0}
+      length_m: {min: 0.05, max: 0.3, bits: 3, ival: 7}
+      use-aux-stage: {min: 0, max: 1, bits: 1, ival: 1}
+    }
+    attachments: [
+      {
+        connector: 1
+        to: {module: 4, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: rightAngleJoint2
+    context: twoStage
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 2, component: "maxonRE25.118755"}
+      sel-gearbox: {min: 0, max: 1, bits: 2, component: "hds.csf-20-50"}
+      sel-aux-gearbox: {min: 0, max: 1, bits: 2, component: "maxon16.118184"}
+      sel-material: {min: 0, max: 1, bits: 2, component: "7075 aluminum"}
+      out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 0}
+      wall-thick_m: {min: 0.005, max: 0.015, bits: 3, ival: 0}
+      length_m: {min: 0.005, max: 1.0, bits: 3, ival: 0}
+      use-aux-stage: {min: 0, max: 1, bits: 1, ival: 1}
+    }
+    attachments: [
+      {
+        connector: 1
+        to: {module: 5, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: rubberWheel
+    params: {
+      radius_m: {min: 0.08, max: 0.2, bits: 4, ival: 12}
+      width_m: {min: 0.08, max: 0.15, bits: 4, ival: 15}
+      kp_N_per_m: {min: 100, max: 5000, bits: 4, ival: 15}
+      kv_Ns_per_m: {min: 10, max: 500, bits: 4, ival: 12}
+    }
+    attachments: []
+  }
+]

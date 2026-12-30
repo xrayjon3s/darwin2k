@@ -80,11 +80,15 @@ std::vector<std::vector<int>> genericJoint::depTab;
 //////////////////////////////////////////////////////////////////////
 paramSpec *elbowJoint2::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"sel-motor", "motor selection (int)", 0.0, NULL, NULL, "rotaryActuator"},
-      {"sel-gearbox", "gearbox selection (int)", 0.0, NULL, NULL, "gearBox"},
-      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
-      {"joint-offset", "joint angle offset (deg)", 0.0, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"sel-motor", "", "motor selection (int)", 0.0, NULL, NULL,
+       "rotaryActuator"},
+      {"sel-gearbox", "", "gearbox selection (int)", 0.0, NULL, NULL,
+       "gearBox"},
+      {"sel-material", "", "material selection (int)", 0.0, NULL, NULL,
+       "material"},
+      {"joint-offset", "deg", "joint angle offset (deg)", 0.0, NULL, NULL,
+       NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -230,13 +234,17 @@ int elbowJoint2::initializeDependencyTable(void) {
 //////////////////////////////////////////////////////////////////////
 paramSpec *offsetElbow::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"sel-motor", "motor selection (int)", 0.0, NULL, NULL, "rotaryActuator"},
-      {"sel-gearbox", "gearbox selection (int)", 0.0, NULL, NULL, "gearBox"},
-      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
-      {"joint-offset", "joint angle offset (deg)", 0.0, NULL, NULL, NULL},
-      {"wall-thick", "wall thickness (m)", 0.1, NULL, NULL, NULL},
-      {"offset-dist", "offset distance (m)", 0.5, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"sel-motor", "", "motor selection (int)", 0.0, NULL, NULL,
+       "rotaryActuator"},
+      {"sel-gearbox", "", "gearbox selection (int)", 0.0, NULL, NULL,
+       "gearBox"},
+      {"sel-material", "", "material selection (int)", 0.0, NULL, NULL,
+       "material"},
+      {"joint-offset", "deg", "joint angle offset (deg)", 0.0, NULL, NULL,
+       NULL},
+      {"wall-thick", "m", "wall thickness (m)", 0.1, NULL, NULL, NULL},
+      {"offset-dist", "m", "offset distance (m)", 0.5, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -396,16 +404,21 @@ int offsetElbow::initializeDependencyTable(void) {
 //////////////////////////////////////////////////////////////////////
 paramSpec *offsetElbow2::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"sel-motor", "motor selection (int)", 0.0, NULL, NULL, "rotaryActuator"},
-      {"sel-gearbox", "gearbox selection (int)", 0.0, NULL, NULL, "gearBox"},
-      {"sel-gearbox", "aux gearbox selection (int)", 0.0, NULL, NULL,
+      {"sel-motor", "", "motor selection (int)", 0.0, NULL, NULL,
+       "rotaryActuator"},
+      {"sel-gearbox", "", "gearbox selection (int)", 0.0, NULL, NULL,
        "gearBox"},
-      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
-      {"joint-offset", "joint angle offset (deg)", 0.0, NULL, NULL, NULL},
-      {"wall-thick", "wall thickness (m)", 0.1, NULL, NULL, NULL},
-      {"offset-dist", "offset distance (m)", 0.5, NULL, NULL, NULL},
-      {"use-aux-stage", "use aux gearhead stage? (int)", 0, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"sel-aux-gearbox", "", "aux gearbox selection (int)", 0.0, NULL, NULL,
+       "gearBox"},
+      {"sel-material", "", "material selection (int)", 0.0, NULL, NULL,
+       "material"},
+      {"joint-offset", "deg", "joint angle offset (deg)", 0.0, NULL, NULL,
+       NULL},
+      {"wall-thick", "m", "wall thickness (m)", 0.1, NULL, NULL, NULL},
+      {"offset-dist", "m", "offset distance (m)", 0.5, NULL, NULL, NULL},
+      {"use-aux-stage", "", "use aux gearhead stage? (int)", 0, NULL, NULL,
+       NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -737,13 +750,16 @@ int inlineRevolute2::computeDeflections(ownerSegment *ms, linkForceContext *lf,
 
 paramSpec *inlineRevolute2::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"sel-motor", "motor selection (int)", 0.0, NULL, NULL, "rotaryActuator"},
-      {"sel-gearbox", "gearbox selection (int)", 0.0, NULL, NULL, "gearBox"},
-      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
-      {"out-diameter", "outer diameter (m)", 0.0, NULL, NULL, NULL},
-      {"wall-thick", "wall thickness (m)", 0.1, NULL, NULL, NULL},
-      {"length", "overall-length (m)", 1.0, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"sel-motor", "", "motor selection (int)", 0.0, NULL, NULL,
+       "rotaryActuator"},
+      {"sel-gearbox", "", "gearbox selection (int)", 0.0, NULL, NULL,
+       "gearBox"},
+      {"sel-material", "", "material selection (int)", 0.0, NULL, NULL,
+       "material"},
+      {"out-diameter", "m", "outer diameter (m)", 0.0, NULL, NULL, NULL},
+      {"wall-thick", "m", "wall thickness (m)", 0.1, NULL, NULL, NULL},
+      {"length", "m", "overall-length (m)", 1.0, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -941,16 +957,20 @@ int inlineRevolute3::createGeometry(handedness whichSide) {
 
 paramSpec *inlineRevolute3::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"sel-motor", "motor selection (int)", 0.0, NULL, NULL, "rotaryActuator"},
-      {"sel-gearbox", "gearbox selection (int)", 0.0, NULL, NULL, "gearBox"},
-      {"sel-aux-gearbox", "aux gearbox selection (int)", 0.0, NULL, NULL,
+      {"sel-motor", "", "motor selection (int)", 0.0, NULL, NULL,
+       "rotaryActuator"},
+      {"sel-gearbox", "", "gearbox selection (int)", 0.0, NULL, NULL,
        "gearBox"},
-      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
-      {"out-diameter", "outer diameter (m)", 0.0, NULL, NULL, NULL},
-      {"wall-thick", "wall thickness (m)", 0.1, NULL, NULL, NULL},
-      {"length", "overall-length (m)", 1.0, NULL, NULL, NULL},
-      {"use-aux-stage", "use aux gearhead stage? (int)", 0, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"sel-aux-gearbox", "", "aux gearbox selection (int)", 0.0, NULL, NULL,
+       "gearBox"},
+      {"sel-material", "", "material selection (int)", 0.0, NULL, NULL,
+       "material"},
+      {"out-diameter", "m", "outer diameter (m)", 0.0, NULL, NULL, NULL},
+      {"wall-thick", "m", "wall thickness (m)", 0.1, NULL, NULL, NULL},
+      {"length", "m", "overall-length (m)", 1.0, NULL, NULL, NULL},
+      {"use-aux-stage", "", "use aux gearhead stage? (int)", 0, NULL, NULL,
+       NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -976,13 +996,16 @@ int inlineRevolute3::initializeDependencyTable(void) {
 //////////////////////////////////////////////////////////////////////
 paramSpec *rightAngleJoint::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"sel-motor", "motor selection (int)", 0.0, NULL, NULL, "rotaryActuator"},
-      {"sel-gearbox", "gearbox selection (int)", 0.0, NULL, NULL, "gearBox"},
-      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
-      {"out-diameter", "outer diameter (m)", 0.0, NULL, NULL},
-      {"wall-thick", "wall thickness (m)", 0.1, NULL, NULL},
-      {"length", "overall-length (m)", 1.0, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL}};
+      {"sel-motor", "", "motor selection (int)", 0.0, NULL, NULL,
+       "rotaryActuator"},
+      {"sel-gearbox", "", "gearbox selection (int)", 0.0, NULL, NULL,
+       "gearBox"},
+      {"sel-material", "", "material selection (int)", 0.0, NULL, NULL,
+       "material"},
+      {"out-diameter", "m", "outer diameter (m)", 0.0, NULL, NULL},
+      {"wall-thick", "m", "wall thickness (m)", 0.1, NULL, NULL},
+      {"length", "m", "overall-length (m)", 1.0, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL}};
   return specs;
 }
 
@@ -1197,16 +1220,20 @@ int rightAngleJoint::initializeDependencyTable(void) {
 //////////////////////////////////////////////////////////////////////
 paramSpec *rightAngleJoint2::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"sel-motor", "motor selection (int)", 0.0, NULL, NULL, "rotaryActuator"},
-      {"sel-gearbox", "gearbox selection (int)", 0.0, NULL, NULL, "gearBox"},
-      {"sel-aux-gearbox", "aux gearbox selection (int)", 0.0, NULL, NULL,
+      {"sel-motor", "", "motor selection (int)", 0.0, NULL, NULL,
+       "rotaryActuator"},
+      {"sel-gearbox", "", "gearbox selection (int)", 0.0, NULL, NULL,
        "gearBox"},
-      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
-      {"out-diameter", "outer diameter (m)", 0.0, NULL, NULL},
-      {"wall-thick", "wall thickness (m)", 0.1, NULL, NULL},
-      {"length", "overall-length (m)", 1.0, NULL, NULL},
-      {"use-aux-stage", "use aux gearhead stage? (int)", 0, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL}};
+      {"sel-aux-gearbox", "", "aux gearbox selection (int)", 0.0, NULL, NULL,
+       "gearBox"},
+      {"sel-material", "", "material selection (int)", 0.0, NULL, NULL,
+       "material"},
+      {"out-diameter", "m", "outer diameter (m)", 0.0, NULL, NULL},
+      {"wall-thick", "m", "wall thickness (m)", 0.1, NULL, NULL},
+      {"length", "m", "overall-length (m)", 1.0, NULL, NULL},
+      {"use-aux-stage", "", "use aux gearhead stage? (int)", 0, NULL, NULL,
+       NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL}};
   return specs;
 }
 
@@ -1507,14 +1534,18 @@ int prismaticBeam2M::createGeometry(handedness whichSide) {
 
 paramSpec *prismaticBeam2M::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"sel-motor", "motor selection (int)", 0.0, NULL, NULL},
-      {"sel-gearbox", "gearbox selection (int)", 0.0, NULL, NULL},
-      {"sel-leadscrew", "leadScrew selection (int)", 0.0, NULL, NULL},
-      {"sel-material", "material selection (int)", 0.0, NULL, NULL},
-      {"out-width", "outer width (m)", 0.3, NULL, NULL},
-      {"wall-thick", "wall thickness (m)", 0.1, NULL, NULL},
-      {"length", "overall-length (m)", 1.0, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL}};
+      {"sel-motor", "", "motor selection (int)", 0.0, NULL, NULL,
+       "rotaryActuator"},
+      {"sel-gearbox", "", "gearbox selection (int)", 0.0, NULL, NULL,
+       "gearBox"},
+      {"sel-leadscrew", "", "leadScrew selection (int)", 0.0, NULL, NULL,
+       "leadScrew"},
+      {"sel-material", "", "material selection (int)", 0.0, NULL, NULL,
+       "material"},
+      {"out-width", "m", "outer width (m)", 0.3, NULL, NULL, NULL},
+      {"wall-thick", "m", "wall thickness (m)", 0.1, NULL, NULL, NULL},
+      {"length", "m", "overall-length (m)", 1.0, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -1665,15 +1696,18 @@ int prismaticBeam3M::addAdditionalIgnoredCDPairs(void) {
 
 paramSpec *prismaticBeam3M::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"sel-motor", "motor selection (int)", 0.0, NULL, NULL, "rotaryActuator"},
-      {"sel-gearbox", "gearbox selection (int)", 0.0, NULL, NULL, "gearBox"},
-      {"sel-leadscrew", "leadScrew selection (int)", 0.0, NULL, NULL,
+      {"sel-motor", "", "motor selection (int)", 0.0, NULL, NULL,
+       "rotaryActuator"},
+      {"sel-gearbox", "", "gearbox selection (int)", 0.0, NULL, NULL,
+       "gearBox"},
+      {"sel-leadscrew", "", "leadScrew selection (int)", 0.0, NULL, NULL,
        "leadScrew"},
-      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
-      {"out-width", "outer width (m)", 0.3, NULL, NULL, NULL},
-      {"wall-thick", "wall thickness (m)", 0.1, NULL, NULL, NULL},
-      {"length", "overall-length (m)", 1.0, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"sel-material", "", "material selection (int)", 0.0, NULL, NULL,
+       "material"},
+      {"out-width", "m", "outer width (m)", 0.3, NULL, NULL, NULL},
+      {"wall-thick", "m", "wall thickness (m)", 0.1, NULL, NULL, NULL},
+      {"length", "m", "overall-length (m)", 1.0, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -2210,15 +2244,18 @@ int prismaticTube::computeDeflections(ownerSegment *ms, linkForceContext *lf,
 
 paramSpec *prismaticTube::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"sel-motor", "motor selection (int)", 0.0, NULL, NULL, "rotaryActuator"},
-      {"sel-gearbox", "gearbox selection (int)", 0.0, NULL, NULL, "gearBox"},
-      {"sel-leadscrew", "leadScrew selection (int)", 0.0, NULL, NULL,
+      {"sel-motor", "", "motor selection (int)", 0.0, NULL, NULL,
+       "rotaryActuator"},
+      {"sel-gearbox", "", "gearbox selection (int)", 0.0, NULL, NULL,
+       "gearBox"},
+      {"sel-leadscrew", "", "leadScrew selection (int)", 0.0, NULL, NULL,
        "leadScrew"},
-      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
-      {"out-width", "outer width (m)", 0.3, NULL, NULL, NULL},
-      {"wall-thick", "wall thickness (m)", 0.1, NULL, NULL, NULL},
-      {"length", "overall-length (m)", 1.0, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"sel-material", "", "material selection (int)", 0.0, NULL, NULL,
+       "material"},
+      {"out-width", "m", "outer width (m)", 0.3, NULL, NULL, NULL},
+      {"wall-thick", "m", "wall thickness (m)", 0.1, NULL, NULL, NULL},
+      {"length", "m", "overall-length (m)", 1.0, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -2256,26 +2293,30 @@ const char *scaraPartNames[] = {
 
 paramSpec *scaraElbow::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"sel-motor-0", "motor selection -- joint 0 (int)", 0.0, NULL, NULL,
+      {"sel-motor-0", "", "motor selection -- joint 0 (int)", 0.0, NULL, NULL,
        "rotaryActuator"},
-      {"sel-gearbox-0", "gearbox selection -- joint 0 (int)", 0.0, NULL, NULL,
-       "gearBox"},
-      {"sel-motor-1", "motor selection -- joint 1 (int)", 0.0, NULL, NULL,
+      {"sel-gearbox-0", "", "gearbox selection -- joint 0 (int)", 0.0, NULL,
+       NULL, "gearBox"},
+      {"sel-motor-1", "", "motor selection -- joint 1 (int)", 0.0, NULL, NULL,
        "rotaryActuator"},
-      {"sel-gearbox-1", "gearbox selection -- joint 1 (int)", 0.0, NULL, NULL,
-       "gearBox"},
-      {"sel-motor-2", "motor selection -- joint 2 (int)", 0.0, NULL, NULL,
+      {"sel-gearbox-1", "", "gearbox selection -- joint 1 (int)", 0.0, NULL,
+       NULL, "gearBox"},
+      {"sel-motor-2", "", "motor selection -- joint 2 (int)", 0.0, NULL, NULL,
        "rotaryActuator"},
-      {"sel-gearbox-2", "gearbox selection -- joint 2 (int)", 0.0, NULL, NULL,
-       "gearBox"},
-      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
-      {"length", "joint-to-joint length", 1.0, NULL, NULL, NULL},
-      {"link-0-OD", "outer-diameter (link 0) (m)", 0.5, NULL, NULL, NULL},
-      {"link-0-wthick", "wall thickness (link 0) (m)", 0.1, NULL, NULL, NULL},
-      {"link-1-OD", "outer-diameter (link 1) (m)", 0.5, NULL, NULL, NULL},
-      {"link-1-wthick", "wall thickness (link 1) (m)", 0.1, NULL, NULL, NULL},
-      {"inv-final-jnt", "inverted-final-joint? (lsb)", 0.0, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"sel-gearbox-2", "", "gearbox selection -- joint 2 (int)", 0.0, NULL,
+       NULL, "gearBox"},
+      {"sel-material", "", "material selection (int)", 0.0, NULL, NULL,
+       "material"},
+      {"length", "m", "joint-to-joint length", 1.0, NULL, NULL, NULL},
+      {"link-0-OD", "m", "outer-diameter (link 0) (m)", 0.5, NULL, NULL, NULL},
+      {"link-0-wthick", "m", "wall thickness (link 0) (m)", 0.1, NULL, NULL,
+       NULL},
+      {"link-1-OD", "m", "outer-diameter (link 1) (m)", 0.5, NULL, NULL, NULL},
+      {"link-1-wthick", "m", "wall thickness (link 1) (m)", 0.1, NULL, NULL,
+       NULL},
+      {"inv-final-jnt", "", "inverted-final-joint? (lsb)", 0.0, NULL, NULL,
+       NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -2648,32 +2689,36 @@ int scaraElbow::initializeDependencyTable(void) {
 //////////////////////////////////////////////////////////////////////
 paramSpec *scaraElbow2::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"sel-motor-0", "motor selection -- joint 0 (int)", 0.0, NULL, NULL,
+      {"sel-motor-0", "", "motor selection -- joint 0 (int)", 0.0, NULL, NULL,
        "rotaryActuator"},
-      {"sel-gearbox-0", "gearbox selection -- joint 0 (int)", 0.0, NULL, NULL,
-       "gearBox"},
-      {"sel-motor-1", "motor selection -- joint 1 (int)", 0.0, NULL, NULL,
+      {"sel-gearbox-0", "", "gearbox selection -- joint 0 (int)", 0.0, NULL,
+       NULL, "gearBox"},
+      {"sel-motor-1", "", "motor selection -- joint 1 (int)", 0.0, NULL, NULL,
        "rotaryActuator"},
-      {"sel-gearbox-1", "gearbox selection -- joint 1 (int)", 0.0, NULL, NULL,
-       "gearBox"},
-      {"sel-motor-2", "motor selection -- joint 2 (int)", 0.0, NULL, NULL,
+      {"sel-gearbox-1", "", "gearbox selection -- joint 1 (int)", 0.0, NULL,
+       NULL, "gearBox"},
+      {"sel-motor-2", "", "motor selection -- joint 2 (int)", 0.0, NULL, NULL,
        "rotaryActuator"},
-      {"sel-gearbox-2", "gearbox selection -- joint 2 (int)", 0.0, NULL, NULL,
-       "gearBox"},
-      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
-      {"length", "joint-to-joint length", 1.0, NULL, NULL, NULL},
-      {"link-0-OD", "outer-diameter (link 0) (m)", 0.5, NULL, NULL, NULL},
-      {"link-0-wthick", "wall thickness (link 0) (m)", 0.1, NULL, NULL, NULL},
-      {"link-1-OD", "outer-diameter (link 1) (m)", 0.5, NULL, NULL, NULL},
-      {"link-1-wthick", "wall thickness (link 1) (m)", 0.1, NULL, NULL, NULL},
-      {"inv-final-jnt", "inverted-final-joint? (lsb)", 0.0, NULL, NULL, NULL},
-      {"joint-0-off", "joint angle offset (joint 0, deg)", 0.0, NULL, NULL,
+      {"sel-gearbox-2", "", "gearbox selection -- joint 2 (int)", 0.0, NULL,
+       NULL, "gearBox"},
+      {"sel-material", "", "material selection (int)", 0.0, NULL, NULL,
+       "material"},
+      {"length", "m", "joint-to-joint length", 1.0, NULL, NULL, NULL},
+      {"link-0-OD", "m", "outer-diameter (link 0) (m)", 0.5, NULL, NULL, NULL},
+      {"link-0-wthick", "m", "wall thickness (link 0) (m)", 0.1, NULL, NULL,
        NULL},
-      {"joint-1-off", "joint angle offset (joint 1, deg)", 0.0, NULL, NULL,
+      {"link-1-OD", "m", "outer-diameter (link 1) (m)", 0.5, NULL, NULL, NULL},
+      {"link-1-wthick", "m", "wall thickness (link 1) (m)", 0.1, NULL, NULL,
        NULL},
-      {"joint-2-off", "joint angle offset (joint 2, deg)", 0.0, NULL, NULL,
+      {"inv-final-jnt", "", "inverted-final-joint? (lsb)", 0.0, NULL, NULL,
        NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"joint-0-off", "deg", "joint angle offset (joint 0, deg)", 0.0, NULL,
+       NULL, NULL},
+      {"joint-1-off", "deg", "joint angle offset (joint 1, deg)", 0.0, NULL,
+       NULL, NULL},
+      {"joint-2-off", "deg", "joint angle offset (joint 2, deg)", 0.0, NULL,
+       NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
@@ -2913,31 +2958,33 @@ int genericJoint::createGeometry(handedness which) {
 
 paramSpec *genericJoint::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"sel-geometryFile1", "fileGeometry selection for part 1 (int)", 0.0,
+      {"sel-geometryFile1", "", "fileGeometry selection for part 1 (int)", 0.0,
        NULL, NULL, "fileGeometry"},
-      {"sel-geometryFile2", "fileGeometry selection for part 2 (int)", 0.0,
+      {"sel-geometryFile2", "", "fileGeometry selection for part 2 (int)", 0.0,
        NULL, NULL, "fileGeometry"},
-      {"sel-motor", "motor selection (int)", 0.0, NULL, NULL, "rotaryActuator"},
-      {"sel-gearbox", "gearbox selection (int)", 0.0, NULL, NULL, "gearBox"},
-      {"sel-aux-gearbox", "aux gearbox selection (int)", 0.0, NULL, NULL,
+      {"sel-motor", "", "motor selection (int)", 0.0, NULL, NULL,
+       "rotaryActuator"},
+      {"sel-gearbox", "", "gearbox selection (int)", 0.0, NULL, NULL,
        "gearBox"},
-      {"sel-material", "material selection (int)", 0.0, NULL, NULL, "material"},
-      {"actuation mode", "0=passive, 1=1-stage, 2=2-stage", 0.0, NULL, NULL,
+      {"sel-aux-gearbox", "", "aux gearbox selection (int)", 0.0, NULL, NULL,
+       "gearBox"},
+      {"sel-material", "", "material selection (int)", 0.0, NULL, NULL,
+       "material"},
+      {"actuation-mode", "", "0=passive, 1=1-stage, 2=2-stage", 0.0, NULL, NULL,
        NULL},
-      {"frame-idx-1", "index for part 1 joint frame (int)", 0.0, NULL, NULL,
+      {"frame-idx-1", "", "index for part 1 joint frame (int)", 0.0, NULL, NULL,
        NULL},
-      {"frame-idx-2", "index for part 2 joint frame (int)", 0.0, NULL, NULL,
+      {"frame-idx-2", "", "index for part 2 joint frame (int)", 0.0, NULL, NULL,
        NULL},
-      {"joint-min", "joint min angle (deg)", -180.0, NULL, NULL, NULL},
-      {"joint-max", "joint max angle (deg)", 180.0, NULL, NULL, NULL},
-      {NULL, NULL, 0.0, NULL, NULL, NULL}};
+      {"joint-min", "deg", "joint min angle (deg)", -180.0, NULL, NULL, NULL},
+      {"joint-max", "deg", "joint max angle (deg)", 180.0, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
   return specs;
 }
 
 connectorSpec *genericJoint::getConnectorSpec(void) const { return specs; }
 
 int genericJoint::initializeDependencyTable(void) {
-  logPrintf("depTab.n: %d\n", isize(depTab));
   if (isize(depTab) > 0) return 0;
 
   depTab.push_back({});   // geometry 1

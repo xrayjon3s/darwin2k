@@ -39,6 +39,13 @@
 
 DEFINE_CLASS_ID(walkerGripper);
 
+paramSpec *walkerGripper::getParamSpec(void) const {
+  static paramSpec specs[] = {
+      {"notused", "", "not used", 0.0, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
+  return specs;
+}
+
 int walkerGripper::createGeometry(handedness which) {
   gripDiameter = 0.1;
   wristLength = 0.05;
