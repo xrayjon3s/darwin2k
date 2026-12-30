@@ -1,11 +1,8 @@
 d2k_add_library(tmatrix
   SOURCES
-    ludSupport.cxx
-    ludcmp.cxx
-    ludnew.cxx
     matrix.cxx
     matrixAux.cxx
-    svdSupportNew2.cxx
+    svd.cxx
   HEADERS
     mathClasses.h
     matrix.h
@@ -13,4 +10,4 @@ d2k_add_library(tmatrix
     svd.h
   DEPENDS
     ddmisc
-    svd)
+    Eigen3::Eigen)

@@ -15,7 +15,6 @@ time_t time0;
 int ludVerboseLevel = SO_ERRORS;
 int svdVerboseLevel = SO_ERRORS;
 int nullspaceVerboseLevel = SO_ERRORS;
-int svdTryOrder = 0;
 
 int parseDDGlobals(paramParser *p) {
   int bombOnError = 0;
@@ -31,9 +30,6 @@ int parseDDGlobals(paramParser *p) {
   p->QGET_INT(nullspaceVerboseLevel);
   p->QGET_INT(ludVerboseLevel);
   p->QGET_INT(svdVerboseLevel);
-  if (p->QGET_INT(svdTryOrder)) {
-    logPrintf("svdTryOrder = %d\n", svdTryOrder);
-  }
 
   return 1;
 }

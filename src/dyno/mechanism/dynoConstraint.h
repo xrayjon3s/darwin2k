@@ -196,6 +196,12 @@ class constraint : public dynoObject {
   /// mechanism owning the contraint
   mechanism *mech;
 
+  /// The mechanism that solves the equations of 'mech': its parent, if it has
+  /// one. The equations have a coefficient for each of its systemDOFs.
+  const mechanism *rootMechanism() const {
+    return mech->parent ? mech->parent : mech;
+  }
+
   /// other mechanisms, if any (NULL if not)
   std::vector<mechanism *> *otherMechs;
 
@@ -257,7 +263,7 @@ class constraint : public dynoObject {
   inline virtual int saveState(const vector &f) {
     prevF.resize(dim());
     if (findex >= 0) {
-      prevF.set(&f.elem(findex));
+      prevF.set(f.addr(findex));
     }
     return 1;
   }
@@ -830,7 +836,6 @@ class simpleJointConstraint : public bconstraint {
   int sense;              // 1 = constraint to have same acc; -1 = opposite
   joint *j1, *j2;
   int jdim1, jdim2;
-  int gindex1, gindex2;
   vector coef;
   double a0;
   double tol;
@@ -889,7 +894,6 @@ class jointStictionConstraint : public bconstraint {
   svTripleResult *adiff;  // sval eqn for acc difference
   joint *jt;
   double fmax;
-  int gindex;
   int jdim;
   vector coef;
   double vtol;
@@ -917,7 +921,8 @@ class jointStictionConstraint : public bconstraint {
     return coef.elem();
   }
   inline int eval(int onlyConst = 0) {
-    coef(gindex + 1) = 1;
+    coef = 0;
+    coef(jt->offset + jdim + 1) = 1;
     return 1;
   }
 
@@ -958,7 +963,6 @@ class limitConstraint : public uconstraint {
   int sense;  // 1 = f acts in direction of joint angle, -1 = against
   double tol;
   int jdim;
-  int gindex;
   part *p1, *p2;
 
   MAKE_COVER_FUNCTIONS(limitConstraint);

@@ -169,8 +169,6 @@ joint::joint(connector *C0, connector *C1, int ID, joint::jointType t,
 
   checkSignChanges = 0;
 
-  s.resize(6);
-  st.resize(6);
   s = 0;
   st = 0;
 
@@ -1197,7 +1195,7 @@ int joint::computeJacobian(const triple &worldPt, matrix &J, int rowOffset,
   return 0;
 }
 
-int joint::computeCoriolisForceAndSA(vector &c) {
+int joint::computeCoriolisForceAndSA(vector6 &c) {
   triple omegaCrossR = l0->omega ^ (l0->omega ^ (l1->x - l0->x));
 
   if (type == FIXED || isLocked(0)) {

@@ -49,27 +49,6 @@
  */
 //@{
 
-class matrix;
-class triple;
-class vector;
-class quaternion;
-class tmatrix;
-
-/** Solves A*x = b for x, where A is a symmetric positive definite (SPD)
- * matrix and x and b are vectors.  'workspace' is a workspace matrix
- * of the same dimensions as A, and the rows and columns indicated by
- * 'ignore' are skipped.
- * @return Returns 1 if A was SPD, 0 if not
- */
-int choleskySolve(const matrix &A, vector &x, const vector &b,
-                  matrix &workspace, const int *ignore);
-
-/** computes the inverse of A and stores it in Ainv, if A is symmetric
- * positive definite (SPD). Skips rows and columns indicated by 'ignore'.
- * @return Returns 1 if A was SPD, 0 if not
- */
-int choleskyInverse(const matrix &A, matrix &Ainv, const int *ignore);
-
 /// returns the first 3 elements of the i'th column of m
 triple getVectorFromTmatrix(tmatrix m, int i);
 
@@ -81,7 +60,7 @@ void composeTmatrix(tmatrix &m, const triple &X, const triple &Y,
 void composeTmatrix(tmatrix &m, const quaternion &q, const triple &t);
 
 /// composes a tmatrix m with the given rotation and translation
-void composeTmatrix(tmatrix &m, const matrix &ma, const triple &t);
+void composeTmatrix(tmatrix &m, const matrix3 &ma, const triple &t);
 
 /// decomposes a tmatrix into a quaternion and translation vector
 void decomposeTmatrix(quaternion &q, triple &t, const tmatrix &m);
@@ -114,7 +93,7 @@ void putBlockIntoJacobian(matrix &J, matrix &subJ, int row, int col);
 triple computeOmega(quaternion q0, quaternion q1, double dt);
 
 /// creates a 3x3 projection matrix that removes components along v
-void makeProjectionMatrixFromTriple(const triple &v, matrix &m);
+void makeProjectionMatrixFromTriple(const triple &v, matrix3 &m);
 
 /// computes the outer product (i.e. v1*transpose(v2)) of v1 and v2
 matrix outerProduct(const vector &v1, const vector &v2);

@@ -448,8 +448,8 @@ int rigidClosure::createConstraintEquations(void) {
     return 0;
   }
 
-  vDotDiff = new svTripleResult(mech->systemDOFs + 1);
-  omegaDotDiff = new svTripleResult(mech->systemDOFs + 1);
+  vDotDiff = new svTripleResult(rootMechanism()->systemDOFs + 1);
+  omegaDotDiff = new svTripleResult(rootMechanism()->systemDOFs + 1);
 
   vDotDiff->ref();
   omegaDotDiff->ref();
@@ -931,7 +931,7 @@ int ballJointConstraint::createConstraintEquations(void) {
     return 0;
   }
 
-  vDotDiff = new svTripleResult(mech->systemDOFs + 1);
+  vDotDiff = new svTripleResult(rootMechanism()->systemDOFs + 1);
   vDotDiff->ref();
   vDotDiff->name = "vDotDiff";
 
@@ -1282,7 +1282,7 @@ int planarPinConstraint::createConstraintEquations(void) {
     return 0;
   }
 
-  vDotDiff = new svTripleResult(mech->systemDOFs + 1);
+  vDotDiff = new svTripleResult(rootMechanism()->systemDOFs + 1);
   vDotDiff->name = "vDotDiff";
 
   *vDotDiff = *l1->vcDotS + vDotTerms;
@@ -1293,8 +1293,8 @@ int planarPinConstraint::createConstraintEquations(void) {
     *vDotDiff -= (*l2->omegaDotS ^ v2);
   }
 
-  vDotDiffPx = new svScalarResult(mech->systemDOFs + 1);
-  vDotDiffPy = new svScalarResult(mech->systemDOFs + 1);
+  vDotDiffPx = new svScalarResult(rootMechanism()->systemDOFs + 1);
+  vDotDiffPy = new svScalarResult(rootMechanism()->systemDOFs + 1);
 
   vDotDiffPx->ref();
   vDotDiffPy->ref();
@@ -1639,14 +1639,12 @@ void limitConstraint::print(int printVal) {
 }
 
 int limitConstraint::createConstraintEquations(void) {
-  gindex = jt->offset + jdim;
-  coef.resize(mech->systemDOFs + 1);
+  coef.resize(rootMechanism()->systemDOFs + 1);
   coef = 0;
   return 1;
 }
 
 int limitConstraint::resize(int newSize) {
-  gindex = jt->offset + jdim;
   coef.resize(newSize + 1);
   coef = 0;
   return 1;
@@ -1718,9 +1716,9 @@ int limitConstraint::eval(int onlyConst) {
                 jt->pos(jdim), jt->min(jdim), jt->max(jdim));
       logPrintf("----active: %d sense = %d----\n", active, sense);
     }
-    coef(gindex + 1) = sense;
-  } else
-    coef(gindex + 1) = 0;
+  }
+  coef = 0;
+  if (active) coef(jt->offset + jdim + 1) = sense;
 
   return 1;
 }
@@ -1810,14 +1808,14 @@ jointStictionConstraint::jointStictionConstraint(joint *Jt, double Fmax,
 }
 
 int jointStictionConstraint::createConstraintEquations(void) {
-  gindex = jt->offset + jdim;
-  coef.resize(mech->systemDOFs + 1);
+  coef.resize(rootMechanism()->systemDOFs + 1);
+  coef = 0;
   return 1;
 }
 
 int jointStictionConstraint::resize(int newSize) {
-  gindex = jt->offset + jdim;
   coef.resize(newSize + 1);
+  coef = 0;
   return 1;
 }
 
@@ -2011,16 +2009,12 @@ int simpleJointConstraint::computeLinkJacobianT(link *l, matrix &J) {
 }
 
 int simpleJointConstraint::createConstraintEquations(void) {
-  gindex1 = j1->offset + jdim1;
-  gindex2 = j2->offset + jdim2;
-  coef.resize(mech->systemDOFs + 1);
+  coef.resize(rootMechanism()->systemDOFs + 1);
   coef = 0;
   return 1;
 }
 
 int simpleJointConstraint::resize(int newSize) {
-  gindex1 = j1->offset + jdim1;
-  gindex2 = j2->offset + jdim2;
   coef.resize(newSize + 1);
   coef = 0;
   return 1;
@@ -2037,8 +2031,9 @@ void simpleJointConstraint::print(int printVal) {
 int simpleJointConstraint::eval(int onlyConst) {
   // rather than bother with an s-val, we can compute the coefficients
   // directly
-  coef(gindex2 + 1) = 1;
-  coef(gindex1 + 1) = -sense;
+  coef = 0;
+  coef(j2->offset + jdim2 + 1) = 1;
+  coef(j1->offset + jdim1 + 1) = -sense;
 
   return 1;
 }
@@ -2261,8 +2256,8 @@ int contactConstraint::eval(int onlyConst) {
 //
 //////////////////////////////////////////////////////////////////////
 int contactConstraint::createConstraintEquations(void) {
-  acc = new svTripleResult(mech->systemDOFs + 1);
-  accn = new svScalarResult(mech->systemDOFs + 1);
+  acc = new svTripleResult(rootMechanism()->systemDOFs + 1);
+  accn = new svScalarResult(rootMechanism()->systemDOFs + 1);
   acc->ref();
   accn->ref();
 
@@ -2551,10 +2546,10 @@ int frictionContact::createConstraintEquations(void) {
     return 0;
   }
 
-  acc = new svTripleResult(mech->systemDOFs + 1);
-  accx = new svScalarResult(mech->systemDOFs + 1);
-  accy = new svScalarResult(mech->systemDOFs + 1);
-  accn = new svScalarResult(mech->systemDOFs + 1);
+  acc = new svTripleResult(rootMechanism()->systemDOFs + 1);
+  accx = new svScalarResult(rootMechanism()->systemDOFs + 1);
+  accy = new svScalarResult(rootMechanism()->systemDOFs + 1);
+  accn = new svScalarResult(rootMechanism()->systemDOFs + 1);
 
   acc->ref();
   accx->ref();

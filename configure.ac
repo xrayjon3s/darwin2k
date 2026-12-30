@@ -150,7 +150,6 @@ AC_OUTPUT([darwin2k-config
  src/ddcore/Makefile
  src/ddcore/matrix/Makefile
  src/ddcore/misc/Makefile
- src/ddcore/svd/Makefile
  src/d2k/Makefile
  src/d2k/misc/Makefile
  src/d2k/d2kcore/Makefile

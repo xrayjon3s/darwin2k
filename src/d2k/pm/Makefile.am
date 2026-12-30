@@ -27,7 +27,6 @@ BASE_LIBS = \
  -ldynoAux \
  -ldyno \
  -ltmatrix \
- -lsvd \
  -lddmisc \
  -lrapid \
  -lm \
@@ -107,7 +106,6 @@ LDFLAGS = $(D2K_LDFLAGS)\
  -L$(top_builddir)/src/ddcore/ \
  -L$(top_builddir)/src/ddcore/misc \
  -L$(top_builddir)/src/ddcore/matrix \
- -L$(top_builddir)/src/ddcore/svd \
  -L$(top_builddir)/src/rapid \
  -L$(top_builddir)/src/dyno/mechanism/ \
  -L$(top_builddir)/src/dyno/dynoAux/ \

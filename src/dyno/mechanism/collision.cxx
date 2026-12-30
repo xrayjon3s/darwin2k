@@ -130,13 +130,13 @@ void growRapidModelFromPoly(RAPID_model *m, polyhedronFace *poly,
 #endif
 
     if (iTris) {
-      m->AddTri(t1->v, t2->v, t3->v, isize(*iTris));
+      m->AddTri(t1->data(), t2->data(), t3->data(), isize(*iTris));
       iTri *it = new iTri(*t1, *t2, *t3);
       it->id = isize(*iTris);
       it->cdo = o;
       iTris->push_back(it);
     } else {
-      m->AddTri(t1->v, t2->v, t3->v, currentTriId++);
+      m->AddTri(t1->data(), t2->data(), t3->data(), currentTriId++);
     }
 
     i1 = i2;
@@ -154,12 +154,12 @@ void growRapidModelFromPoly(RAPID_model *m, polyhedronFace *poly,
 #endif
 
     if (iTris) {
-      m->AddTri(t1->v, t2->v, t3->v, isize(*iTris));
+      m->AddTri(t1->data(), t2->data(), t3->data(), isize(*iTris));
       iTri *it = new iTri(*t1, *t2, *t3);
       it->id = isize(*iTris);
       iTris->push_back(it);
     } else {
-      m->AddTri(t1->v, t2->v, t3->v, currentTriId++);
+      m->AddTri(t1->data(), t2->data(), t3->data(), currentTriId++);
     }
 
     i1 = i3;
@@ -194,7 +194,7 @@ void cdObject::getPose(double r[3][3], double t[3]) {
   r[0][0] = r[1][1] = r[2][2] = 1.0;
 }
 
-void cdObject::getPose(matrix &r, triple &t) {
+void cdObject::getPose(matrix3 &r, triple &t) {
   t = 0;
   r.makeIdentity();
 }
@@ -318,7 +318,7 @@ void cdBody::getPose(double r[3][3], double t[3]) {
   t[2] = offset(2);
 }
 
-void cdBody::getPose(matrix &m, triple &t) {
+void cdBody::getPose(matrix3 &m, triple &t) {
   t = l->x - l->r * l->com;
   m = l->r;
 }
@@ -793,7 +793,7 @@ std::vector<cdObjectIntersection *>
     *dynoCollisionDetector::computeIntersections(void) {
   int i;
   double r1[3][3], r2[3][3];
-  matrix r(3, 3);
+  matrix3 r;
   triple t;
   double t1[3], t2[3];
   std::vector<cdObjectIntersection *> *allIntersections = NULL;

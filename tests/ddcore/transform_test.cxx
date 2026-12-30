@@ -131,7 +131,7 @@ TEST(TmatrixTest, ComposesAndDecomposesPose) {
   ExpectNear(t, triple(4, 5, 6), 0);
 
   tmatrix from_matrix;
-  composeTmatrix(from_matrix, matrix(kRotation), triple(4, 5, 6));
+  composeTmatrix(from_matrix, matrix3(kRotation), triple(4, 5, 6));
   ExpectNear(from_matrix, m);
 
   tmatrix from_axes;

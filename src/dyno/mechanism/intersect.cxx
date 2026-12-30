@@ -45,7 +45,7 @@ const double pointDistThresh = 1e-4;
 // triangle member functions
 //////////////////////////////////////////////////////////////////////
 
-void iTri::computeWorldCoords(const matrix &r, const triple &t) {
+void iTri::computeWorldCoords(const matrix3 &r, const triple &t) {
   pt[0] = r * bpt[0] + t;
   pt[1] = r * bpt[1] + t;
   pt[2] = r * bpt[2] + t;
@@ -53,7 +53,7 @@ void iTri::computeWorldCoords(const matrix &r, const triple &t) {
   makeEdges();
 }
 
-void iTri::transformWorldCoords(const matrix &r, const triple &t) {
+void iTri::transformWorldCoords(const matrix3 &r, const triple &t) {
   pt[0] = r * pt[0] + t;
   pt[1] = r * pt[1] + t;
   pt[2] = r * pt[2] + t;
@@ -82,9 +82,9 @@ int iTri::projectPoints(int Axis) {
   switch (axis) {
     case 0:
       // project onto y-z plane
-      bcopy(pt[0].v + 1, pp[0], 2 * sizeof(double));
-      bcopy(pt[1].v + 1, pp[1], 2 * sizeof(double));
-      bcopy(pt[2].v + 1, pp[2], 2 * sizeof(double));
+      bcopy(pt[0].data() + 1, pp[0], 2 * sizeof(double));
+      bcopy(pt[1].data() + 1, pp[1], 2 * sizeof(double));
+      bcopy(pt[2].data() + 1, pp[2], 2 * sizeof(double));
       break;
     case 1:
       // project onto x-z plane
@@ -97,9 +97,9 @@ int iTri::projectPoints(int Axis) {
       break;
     case 2:
       // project onto x-y plane
-      bcopy(pt[0].v, pp[0], 2 * sizeof(double));
-      bcopy(pt[1].v, pp[1], 2 * sizeof(double));
-      bcopy(pt[2].v, pp[2], 2 * sizeof(double));
+      bcopy(pt[0].data(), pp[0], 2 * sizeof(double));
+      bcopy(pt[1].data(), pp[1], 2 * sizeof(double));
+      bcopy(pt[2].data(), pp[2], 2 * sizeof(double));
       break;
   }
 
@@ -154,7 +154,7 @@ int iTri::isInside(const triple &p) {
   switch (axis) {
     case 0:
       // project onto y-z plane
-      bcopy(p.v + 1, p2, 2 * sizeof(double));
+      bcopy(p.data() + 1, p2, 2 * sizeof(double));
       break;
     case 1:
       // project onto x-z plane
@@ -163,7 +163,7 @@ int iTri::isInside(const triple &p) {
       break;
     case 2:
       // project onto x-y plane
-      bcopy(p.v, p2, 2 * sizeof(double));
+      bcopy(p.data(), p2, 2 * sizeof(double));
       break;
   }
 

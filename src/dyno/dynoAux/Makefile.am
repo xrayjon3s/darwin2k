@@ -9,7 +9,6 @@ d2kinclude_HEADERS = \
 
 INCLUDES = -I$(top_srcdir)/src/ddcore/misc \
  -I$(top_srcdir)/src/ddcore/matrix \
- -I$(top_srcdir)/src/ddcore/svd \
  -I$(top_srcdir)/src/dyno/mechanism
 
 

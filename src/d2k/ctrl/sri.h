@@ -35,8 +35,11 @@
 #ifndef INCsri_h
 #define INCsri_h
 
-class matrix;
-class vector;
+#ifdef D2K_INTERNAL
+#include <matrix.h>
+#else
+#include <darwin2k/matrix.h>
+#endif
 
 vector computeSRIJointDiffs(matrix *J, vector &dx, double &lastOmega, double mu,
                             double lambda0, int &singular, int &hasNullspace,

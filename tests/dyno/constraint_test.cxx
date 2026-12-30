@@ -71,6 +71,35 @@ TEST_F(ConstraintTest, LimitStopsJoint) {
   EXPECT_NEAR(jt->vel(0), 0, 1e-3);
 }
 
+// The mechanisms have a common system of equations, in which the joints of the
+// second one come after those of the first.
+TEST_F(ConstraintTest, LimitStopsJointsOfCoupledMechanisms) {
+  for (bool limit_first : {true, false}) {
+    SCOPED_TRACE(limit_first);
+    joint *jt[2];
+    for (joint *&j : jt) {
+      j = AddAssembly(MakeArm(1), mechanism::FIXED_BASE)->getJoint(0);
+    }
+    limitConstraint *limits[2];
+    for (int i = 0; i < 2; i++) {
+      jt[i]->max(0) = 0.5 + i;
+      limits[i] = new limitConstraint(jt[i]);
+      if (limit_first) ASSERT_TRUE(ds->addObject(limits[i]));
+    }
+    ASSERT_TRUE(
+        ds->addObject(new simpleJointConstraint(jt[0], jt[1], 0, 0, 1)));
+    for (limitConstraint *limit : limits) {
+      if (!limit_first) ASSERT_TRUE(ds->addObject(limit));
+    }
+    for (joint *j : jt) {
+      j->vel(0) = 1;
+      j->mech->updateSystemVelFromMech();
+    }
+    Simulate(1);
+    for (joint *j : jt) EXPECT_NEAR(j->pos(0), 0.5, 5e-3);
+  }
+}
+
 TEST_F(ConstraintTest, CoupledJointsMoveTogether) {
   mechanism *m = AddAssembly(MakeArm(2), mechanism::FIXED_BASE);
   SetTolerance(1e-7);

@@ -36,6 +36,12 @@ inline void ExpectNear(const matrix &actual, const matrix &expected,
   }
 }
 
+template <int N>
+void ExpectNear(const basicMatrix<N, N> &actual,
+                const basicMatrix<N, N> &expected, double tolerance = 1e-12) {
+  ExpectNear(matrix(actual), matrix(expected), tolerance);
+}
+
 inline void ExpectNear(const tmatrix &actual, const tmatrix &expected,
                        double tolerance = 1e-12) {
   for (int r = 0; r < 4; r++) {
@@ -48,18 +54,18 @@ inline void ExpectNear(const tmatrix &actual, const tmatrix &expected,
 
 inline void ExpectNear(const quaternion &actual, const quaternion &expected,
                        double tolerance = 1e-12) {
-  EXPECT_NEAR(actual.r, expected.r, tolerance);
-  EXPECT_NEAR(actual.i, expected.i, tolerance);
-  EXPECT_NEAR(actual.j, expected.j, tolerance);
-  EXPECT_NEAR(actual.k, expected.k, tolerance);
+  EXPECT_NEAR(actual.w(), expected.w(), tolerance);
+  EXPECT_NEAR(actual.x(), expected.x(), tolerance);
+  EXPECT_NEAR(actual.y(), expected.y(), tolerance);
+  EXPECT_NEAR(actual.z(), expected.z(), tolerance);
 }
 
 // q and -q are the same rotation.
 inline void ExpectSameRotation(const quaternion &actual,
                                const quaternion &expected,
                                double tolerance = 1e-12) {
-  const double dot = actual.r * expected.r + actual.i * expected.i +
-                     actual.j * expected.j + actual.k * expected.k;
+  const double dot = actual.w() * expected.w() + actual.x() * expected.x() +
+                     actual.y() * expected.y() + actual.z() * expected.z();
   ExpectNear(actual, dot < 0 ? -expected : expected, tolerance);
 }
 

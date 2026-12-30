@@ -1247,7 +1247,7 @@ int configuration::updateStateFromMech(void) {
       i = 3;
       pos(0) = mech->root->x(0);
       pos(1) = mech->root->x(1);
-      pos(2) = 2 * atan2(mech->root->Q.k, mech->root->Q.r);
+      pos(2) = 2 * atan2(mech->root->Q.z(), mech->root->Q.w());
 
       vel(0) = mech->root->v(0);
       vel(1) = mech->root->v(1);

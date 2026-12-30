@@ -12,7 +12,7 @@ libd2kxml_a_SOURCES = xmlmodule.cxx
 # libd2kxml_a_LIBADD = $(D2K_XML_LIBS)
 
 BASELIBS = -ld2ktypes -lcoll -lmetric \
- -lmodules -lterrain -lctrl -ld2k -ldynoAux -ldyno -ltmatrix -lsvd \
+ -lmodules -lterrain -lctrl -ld2k -ldynoAux -ldyno -ltmatrix \
  $(LAPACK_LIBS) $(BLAS_LIBS) $(PHOOEY_LIBS)
 
 STANDALONELIBS = -lddmisc -ld2kmisc -lrapid @LIBDL@ -lm
@@ -41,7 +41,6 @@ INCLUDES = $(D2K_FORMS_CPPFLAGS) $(D2K_XML_CPPFLAGS) \
 
 LDFLAGS = $(D2K_LDFLAGS) -L$(top_builddir)/src/ddcore/misc \
  -L$(top_builddir)/src/ddcore/matrix \
- -L$(top_builddir)/src/ddcore/svd \
  -L$(top_builddir)/src/dyno/mechanism/ \
  -L$(top_builddir)/src/dyno/dynoAux/ \
  -L$(top_builddir)/src/d2k/misc/ \

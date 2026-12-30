@@ -56,6 +56,7 @@ include(GNUInstallDirs)
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 include(D2kTargets)
 
+include(EigenDependency)
 find_package(BISON 3.0 REQUIRED)
 find_package(FLEX REQUIRED)
 if(D2K_WITH_XFORMS)

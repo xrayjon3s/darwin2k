@@ -937,9 +937,9 @@ class svTripleBinOp2 : public svTripleOp {
 /// multiplies a 3x3 matrix by an svTriple
 class svTripleMatrixMult : public svTripleOp {
  public:
-  matrix *m;
+  const matrix3 *m;
 
-  inline svTripleMatrixMult(matrix *M, svTriple *S) : svTripleOp(S->n) {
+  inline svTripleMatrixMult(const matrix3 *M, svTriple *S) : svTripleOp(S->n) {
     s = S;
     m = M;
     s->ref();
@@ -1059,11 +1059,12 @@ inline svTriple &operator/(svTriple &t, double &d) {
   return *new svDivOp(&t, &d);
 }
 
-inline svTriple &operator*(matrix &m, svTriple &t) {
+// The result refers to m, so m must not be a temporary object.
+inline svTriple &operator*(matrix3 &m, svTriple &t) {
   return *new svTripleMatrixMult(&m, &t);
 }
 
-inline svTriple &operator*(matrix *m, svTriple &t) {
+inline svTriple &operator*(const matrix3 *m, svTriple &t) {
   return *new svTripleMatrixMult(m, &t);
 }
 

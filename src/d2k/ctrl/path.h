@@ -319,12 +319,12 @@ class path : public genericPath {
    */
   int *stopAtPoint;
 
-  matrix *P;   // projection matrix for removing unwanted
-               // motions (composed from Pt and Pr)
-  matrix *Pt;  // projection matrix for removing unwanted
-               // translations
-  matrix *Pr;  // projection matrix for removing unwanted
-               // rotations
+  matrix6 *P;   // projection matrix for removing unwanted
+                // motions (composed from Pt and Pr)
+  matrix3 *Pt;  // projection matrix for removing unwanted
+                // translations
+  matrix3 *Pr;  // projection matrix for removing unwanted
+                // rotations
   path(void);
   ~path(void);
 
