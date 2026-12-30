@@ -28,7 +28,7 @@
 			     (var 0 1 1 1)) 
 		   ((var 1 (4 0 left (var 0 270 2 0)))))
  (rightAngleJoint2 twoStage ((var 0 1 2 4) 
-			     (var 0 1 2 10) 
+			     (var 0 1 2 8) 
 			     (var 0 1 2 0) 
 			     (var 0 1 2 0) 
 			     (var 0.05 0.15 3 0) 
