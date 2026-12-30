@@ -113,7 +113,7 @@ class collisionDetector : public d2kComponent {
   /** The name of the file containing the obstacles, if obstacles should be
    * read from a file (or NULL if no file).
    */
-  const char *obstacleFilename;
+  std::string obstacleFilename;
 
   MAKE_COVER_FUNCTIONS(collisionDetector);
   DECLARE_PARENT_CLASS(d2kComponent);

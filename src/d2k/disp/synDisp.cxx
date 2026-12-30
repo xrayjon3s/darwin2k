@@ -96,7 +96,7 @@ int synDisplay::updateObjDisplay(synObject *o) {
       if (IS_OF_TYPE(o, d2kComponent, 1)) {
         d2kComponent *evc = (d2kComponent *)o;
         logPrintf("  no objDisplay found for %s %p (label = %s)\n",
-                  o->className(), o, evc->label);
+                  o->className(), o, evc->label.c_str());
       } else {
         logPrintf("  no objDisplay found for %s %p (label = %s)\n",
                   o->className(), o);

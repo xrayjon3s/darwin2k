@@ -82,7 +82,6 @@ void param::randomize(void) {
 
 module::module(void) {
   ref = 0;
-  name = NULL;
   isPrototype = 0;
   cfg = NULL;
   whichSide = RIGHT;
@@ -96,7 +95,6 @@ module::module(const module &other) {
   int i;
 
   ref = other.ref;
-  name = other.name;
   isPrototype = other.isPrototype;
   cfg = other.cfg;
 
@@ -115,13 +113,7 @@ module::module(const module &other) {
   whichSide = other.whichSide;
 }
 
-module::~module(void) {
-  int i;
-
-  if (name) {
-    free(name);
-  }
-}
+module::~module(void) {}
 
 // instantiates a module from the given prototype.  The new object will
 // have geometry defined by the prototype's createGeometry() method.

@@ -64,8 +64,6 @@ DEFINE_CLASS_ID(cfgComponent);
 int configuration::verboseLevel = SO_WARNINGS;
 
 configuration::configuration(void) {
-  label = NULL;
-
   baseType = baseModule::FIXED_BASE;
   base = NULL;
   endpointsCurrent = 0;
@@ -80,7 +78,7 @@ configuration::configuration(void) {
 }
 
 configuration::configuration(const configuration &cfg) {
-  label = copyString(cfg.label);
+  label = cfg.label;
 
   base = NULL;
   endpointsCurrent = 0;
@@ -113,7 +111,6 @@ configuration::configuration(const configuration &cfg) {
 configuration::~configuration(void) {
   int i;
 
-  if (label) delete[] label;
   if (mech && mech->ds) ownedMech = mech->ds->removeMechanism(mech);
   ownedMech.reset();
   mech = NULL;
@@ -1088,7 +1085,7 @@ int configuration::setPayload(endPointRec *pt, payload *pl) {
 
   if (pt->pl && pt->plConstraint && pl != pt->pl) {
     logPrintf("---removing constraint %p for payload %s, endpt %p\n",
-              pt->plConstraint, pt->pl->label, pt);
+              pt->plConstraint, pt->pl->label.c_str(), pt);
     mech->ds->deleteObject(pt->plConstraint);
     pt->plConstraint = NULL;
     if (pl && mech->ds->useDynamics()) addConstraint = 1;
@@ -1096,8 +1093,8 @@ int configuration::setPayload(endPointRec *pt, payload *pl) {
   if (pl) {
     pt->usePayload = 1;
     if (pl != pt->pl && mech->ds->useDynamics()) {
-      logPrintf("planning to add constraint to payload %s, pt %p\n", pl->label,
-                pt);
+      logPrintf("planning to add constraint to payload %s, pt %p\n",
+                pl->label.c_str(), pt);
       addConstraint = 1;
     }
   } else
@@ -1109,7 +1106,7 @@ int configuration::setPayload(endPointRec *pt, payload *pl) {
     pt->plConstraint = mech->ds->addObject(std::make_unique<rigidClosure>(
         pt->l, pl->l, pt->tool->tcpPart, nullptr));
     logPrintf("added constraint %p to payload %s, pt %p\n", pt->plConstraint,
-              pl->label, pt);
+              pl->label.c_str(), pt);
   }
   return 1;
 }

@@ -547,7 +547,6 @@ int singleJointController::readGains(FILE *fp) {
 //
 //////////////////////////////////////////////////////////////////////
 jointController::jointController(void) {
-  jointToCtrl = NULL;
   gainFile[0] = 0;
   alwaysUpdate = 1;
   currentTime = 0;
@@ -576,8 +575,7 @@ int jointController::init(std::vector<configuration *> *Cfgs) {
     return 0;
   }
 
-  jointToCtrl = new singleJointController *[mech->numDOFs];
-  bzero(jointToCtrl, mech->numDOFs * sizeof(void *));
+  jointToCtrl.assign(mech->numDOFs, NULL);
 
   for (int i = 0; i < cfg->mech->numJoints(); i++) {
     joint *jt = cfg->mech->getJoint(i);
@@ -620,8 +618,7 @@ int jointController::init(std::vector<configuration *> *Cfgs) {
 int jointController::cleanup(void) {
   int retval = 1;
 
-  if (jointToCtrl) delete[] jointToCtrl;
-  jointToCtrl = NULL;
+  jointToCtrl.clear();
 
   controllers.clear();
   return controller::cleanup() & retval;

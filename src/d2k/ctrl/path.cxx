@@ -66,11 +66,6 @@ genericPath::genericPath(void) {
   endPt = NULL;
   lastOmega = lastVel = 0;
   alignPayload = 1;
-  payloadLabel = NULL;
-}
-
-genericPath::~genericPath(void) {
-  if (payloadLabel) delete[] payloadLabel;
 }
 
 int genericPath::readParams(paramParser *p) {
@@ -85,7 +80,6 @@ int genericPath::readParams(paramParser *p) {
     retval &= p->GET_INT(payloadConnectorID);
     retval &= p->GET_INT(alignPayload);
     retval &= p->GET_STRING(payloadLabel);
-    payloadLabel = copyString(payloadLabel);
   }
 
   if (useAppliedForce) {
@@ -110,11 +104,11 @@ int genericPath::simInit(d2kSimulator *ev) {
   int retval = d2kComponent::simInit(ev);
 
   if (usePayload) {
-    pl = (payload *)sim->getComponentByLabel(payloadLabel);
+    pl = (payload *)sim->getComponentByLabel(payloadLabel.c_str());
     if (!pl) {
       if (verboseLevel >= SO_ERRORS) {
         logError("genericPath::simInit");
-        logPrintf("  Couldn't find payload %s\n", payloadLabel);
+        logPrintf("  Couldn't find payload %s\n", payloadLabel.c_str());
       }
       return 0;
     }
@@ -201,7 +195,7 @@ int path::readParams(paramParser *p) {
           if (verboseLevel >= SO_ERRORS) {
             logError("path::readParams");
             logPrintf("unable to read stopAtPoint[%d] for %s %s\n", j,
-                      className(), label);
+                      className(), label.c_str());
           }
           retval = 0;
         }
@@ -211,7 +205,7 @@ int path::readParams(paramParser *p) {
           if (verboseLevel >= SO_ERRORS) {
             logError("path::readParams");
             logPrintf("unable to read waypoint[%d] for %s %s\n", j, className(),
-                      label);
+                      label.c_str());
           }
           retval = 0;
         }
@@ -221,7 +215,7 @@ int path::readParams(paramParser *p) {
           if (verboseLevel >= SO_ERRORS) {
             logError("path::readParams");
             logPrintf("unable to read orientation[%d] for %s %s\n", j,
-                      className(), label);
+                      className(), label.c_str());
           }
           retval = 0;
         }
@@ -230,7 +224,7 @@ int path::readParams(paramParser *p) {
             if (verboseLevel >= SO_ERRORS) {
               logError("path::readParams");
               logPrintf("unable to read tolerances for point %d of %s %s\n", j,
-                        className(), label);
+                        className(), label.c_str());
             }
             retval = 0;
           }
@@ -283,7 +277,7 @@ int path::setVariables(const std::vector<taskParamRecord *> *taskParams) {
   for (int i = 0; i < isize(*taskParams); i++) {
     const taskParamRecord *taskParam = (*taskParams)[i];
     const param *p = taskParam->p;
-    const char *varName = taskParam->varName;
+    const char *varName = taskParam->varName.c_str();
 
     if (!strcmp(varName, "vel")) {
       vel = p->val;
@@ -463,7 +457,8 @@ int path::getTargetPoint(const triple &pos, const quaternion &q,
       break;
   }
   if (verboseLevel >= SO_INFO && currentPt != targetPt) {
-    logPrintf("%s: targetPt = %d  tol = %.3f\n", label, targetPt, tol[0]);
+    logPrintf("%s: targetPt = %d  tol = %.3f\n", label.c_str(), targetPt,
+              tol[0]);
   }
 
   if (targetPt == np - 1) {
@@ -625,7 +620,7 @@ vector path::computeVel(double dt, quaternion *outputFrame) {
     dx(i + 3) = qdisp(i);
   }
   if (verboseLevel >= SO_DEBUG) {
-    logPrintf("%s->computeVel(): ", label);
+    logPrintf("%s->computeVel(): ", label.c_str());
     PRINT_VECTOR(dx);
   }
 
@@ -694,24 +689,13 @@ triple path::computeCrossTrackError(triple &pos) {
   return v - projection;
 }
 
-relativePath::relativePath(void) {
-  relativePayloadLabel = NULL;
-  computeLinkPath = 0;
-}
-
-relativePath::~relativePath(void) {
-  if (relativePayloadLabel) delete[] relativePayloadLabel;
-}
+relativePath::relativePath(void) { computeLinkPath = 0; }
 
 int relativePath::readParams(paramParser *p) {
   int retval = path::readParams(p);
 
-  relativePayloadLabel = NULL;
-
   p->QGET_STRING(relativePayloadLabel);
-  if (relativePayloadLabel) {
-    relativePayloadLabel = copyString(relativePayloadLabel);
-  } else if (verboseLevel >= SO_WARNINGS) {
+  if (relativePayloadLabel.empty() && verboseLevel >= SO_WARNINGS) {
     logWarning("relativePath::readParams");
     logPrintf(
         "  no payload label specified; assuming d2kSimulator will set l\n");
@@ -776,14 +760,15 @@ void relativePath::modifyVelocityCommand(triple &v, triple &omega) {
 int relativePath::simInit(d2kSimulator *ev) {
   int retval = path::simInit(ev);
 
-  if (relativePayloadLabel) {
-    relPayload = (payload *)sim->getComponentByLabel(relativePayloadLabel);
+  if (!relativePayloadLabel.empty()) {
+    relPayload =
+        (payload *)sim->getComponentByLabel(relativePayloadLabel.c_str());
 
     if (!relPayload) {
       if (verboseLevel >= SO_ERRORS) {
         logError("relativePath::simInit");
         logPrintf("  Couldn't find relative payload %s\n",
-                  relativePayloadLabel);
+                  relativePayloadLabel.c_str());
       }
       return 0;
     }
@@ -825,7 +810,7 @@ int setToolPath(configuration *cfg, endPointRec *pt, genericPath *p) {
   if (p->usePayload) {
     if (p->pl == NULL) {
       logError("configuration::setToolPath");
-      logPrintf("  payload required for genericPath %s\n", p->label);
+      logPrintf("  payload required for genericPath %s\n", p->label.c_str());
       return 0;
     }
     if (p->alignPayload) {
@@ -846,8 +831,9 @@ int setToolPath(configuration *cfg, endPointRec *pt, genericPath *p) {
       if (!p->pl->alignConnectorToPose(t, q, p->payloadConnectorID)) {
         logError("configuration::setToolPath");
         logPrintf("  payload::alignConnectorToPose() failed in ");
-        logPrintf("  configuration::setToolPath(%p, %s)\n", p, p->label);
-        logPrintf("    payload = %s (%p)\n", p->pl->label, p->pl);
+        logPrintf("  configuration::setToolPath(%p, %s)\n", p,
+                  p->label.c_str());
+        logPrintf("    payload = %s (%p)\n", p->pl->label.c_str(), p->pl);
         return 0;
       }
     } else {

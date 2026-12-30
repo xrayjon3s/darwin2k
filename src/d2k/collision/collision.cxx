@@ -71,12 +71,9 @@ collisionDetector::collisionDetector(void) {
   toolMode = 0;
   defaultMuS = 1.0;
   defaultMuD = 1.0;
-  obstacleFilename = NULL;
 }
 
-collisionDetector::~collisionDetector(void) {
-  if (obstacleFilename) delete[] obstacleFilename;
-}
+collisionDetector::~collisionDetector(void) {}
 
 int collisionDetector::cleanup(void) {
   int i, j;
@@ -123,9 +120,7 @@ int collisionDetector::readParams(paramParser *p) {
   p->QGET_DOUBLE(defaultMuD);
 
   if (readObstacles) {
-    if (p->GET_STRING(obstacleFilename)) {
-      obstacleFilename = copyString(obstacleFilename);
-    } else {
+    if (!p->GET_STRING(obstacleFilename)) {
       if (verboseLevel > SO_ERRORS) {
         logError("collisionDetector::readParams()");
         logPrintf("  no obstacleFilename specified, but readObstacles = 1.\n");
@@ -146,12 +141,13 @@ int collisionDetector::init(std::vector<configuration *> *Cfgs) {
     logPrintf("  d2kComponent::init failed\n");
   }
 
-  if (obstacleFilename) {
-    dc = daInitializeObstacles(sim->ds, obstacleFilename);
+  if (!obstacleFilename.empty()) {
+    dc = daInitializeObstacles(sim->ds, obstacleFilename.c_str());
     if (!dc) {
       if (verboseLevel >= SO_ERRORS) {
         logError("collisionDetector::readParams");
-        logPrintf("  couldn't parse obstacle file %s\n", obstacleFilename);
+        logPrintf("  couldn't parse obstacle file %s\n",
+                  obstacleFilename.c_str());
       }
       return 0;
     }

@@ -353,7 +353,7 @@ int roverController2::setVariables(
   for (int i = 0; i < isize(*taskParams); i++) {
     const taskParamRecord *taskParam = (*taskParams)[i];
     const param *p = taskParam->p;
-    const char *varname = taskParam->varName;
+    const char *varname = taskParam->varName.c_str();
 
     if (!strcmp(varname, "steeringKp")) {
       steeringKp = p->val;
@@ -1042,18 +1042,7 @@ d2kCtrlStatus roverController2::doRotateAboutPoint(void) { return CTRL_ERROR; }
 //
 //////////////////////////////////////////////////////////////////////
 
-roverSequencer::roverSequencer(void) {
-  ctrl = NULL;
-  controllerLabel = NULL;
-}
-
-roverSequencer::~roverSequencer(void) {
-  int i;
-
-  for (i = 0; i < numCmds(); i++) {
-    delete[] getCmd(i);
-  }
-}
+roverSequencer::roverSequencer(void) { ctrl = NULL; }
 
 int roverSequencer::readParams(paramParser *p) {
   const char *sequenceFilename;
@@ -1065,19 +1054,14 @@ int roverSequencer::readParams(paramParser *p) {
     return 0;
   }
 
-  if (theSimParser.QGET_STRING(controllerLabel)) {
-    controllerLabel = copyString(controllerLabel);
-  } else {
-    controllerLabel = NULL;
-  }
+  theSimParser.QGET_STRING(controllerLabel);
 
   if (theSimParser.GET_STRING(sequenceFilename)) {
     FILE *fp = fopen(sequenceFilename, "r");
 
     if (fp) {
       while (fgets(sequence, 200, fp)) {
-        char *str = copyString(sequence);
-        cmds.push_back(str);
+        cmds.push_back(sequence);
       }
       fclose(fp);
     } else {
@@ -1208,16 +1192,17 @@ int roverSequencer::init(std::vector<configuration *> *cfgs) {
 int roverSequencer::cleanup(void) { return d2kComponent::cleanup(); }
 
 int roverSequencer::simInit(d2kSimulator *sim) {
-  if (controllerLabel) {
-    ctrl = (roverController2 *)sim->getComponentByLabel(controllerLabel);
+  if (!controllerLabel.empty()) {
+    ctrl =
+        (roverController2 *)sim->getComponentByLabel(controllerLabel.c_str());
     if (!ctrl) {
       logError("roverSequencer::simInit");
-      logPrintf("  no component named %s\n", controllerLabel);
+      logPrintf("  no component named %s\n", controllerLabel.c_str());
       return 0;
     } else if (!IS_OF_TYPE(ctrl, roverController2, 1)) {
       logError("roverSequencer::simInit");
       logPrintf("  component %s is type %s, but should be roverController2\n",
-                controllerLabel, ctrl->className());
+                controllerLabel.c_str(), ctrl->className());
       ctrl = NULL;
       return 0;
     }

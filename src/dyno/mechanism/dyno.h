@@ -861,13 +861,13 @@ class joint : public connection {
    * the coefficients of torqueS[i] go into the (i+offset) row
    * of the mechanism's M and V matrices, respectively.
    */
-  svScalarResult **torqueS;
+  std::vector<svScalarResult *> torqueS;
 
   /** an array of svals for joint acceleration variables.
    * accS[i] represents the (i+offset) entry in the mechanism's
    * acceleration vector.
    */
-  svScalar **accS;
+  std::vector<svScalar *> accS;
 
   /// the force applied by the joint, from l0 to l1
   svTripleResult *f;
@@ -1254,8 +1254,8 @@ class link : public synObject {
   /// @name Miscellaneous members
   //########################################
   //@{
-  /// an optional name for the link; may be NULL
-  const char *name;
+  /// an optional name for the link; may be empty
+  std::string name;
 
   /// an object used for collision detection
   cdBody *cdb;

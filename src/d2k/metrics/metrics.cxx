@@ -633,7 +633,7 @@ void collisionMetric::evaluate(evaluator *ev) {
     if (ev->getComponentsByType(collisionDetector, &cds, 1)) {
       for (int i = 0; i < isize(cds); i++) {
         detector = (collisionDetector *)(cds[i]);
-        if (!detector->label || isize(cds) == 1)
+        if (detector->label.empty() || isize(cds) == 1)
           break;
         else
           detector = NULL;

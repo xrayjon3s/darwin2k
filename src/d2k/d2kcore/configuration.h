@@ -314,9 +314,6 @@ class module : public synObject {
   /// index of module in cfg's module list
   int ref;
 
-  /// (optional) name to distinguish it within a configuration
-  char *name;
-
   /// true if used for instantiating only
   bool isPrototype;
 
@@ -1139,11 +1136,8 @@ class configuration {
   /// an identifier
   int id;
 
-  /** an identifying label for the configuration.  If non-null, it will be
-   * deleted by the destructor, so the setter of the label must ensure that
-   * the string has been allocated with the new operator.
-   */
-  char *label;
+  /// an identifying label for the configuration; may be empty
+  std::string label;
 
   /// the base module
   module *base;

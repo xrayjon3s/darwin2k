@@ -63,7 +63,7 @@ int d2kComponent::readParams(paramParser *parser) {
 
   if (verboseLevel >= SO_INFO) {
     logPrintf("d2kComponent::readParams: reading cfg labels\n");
-    logPrintf("  label = %s, class = %s\n", label, className());
+    logPrintf("  label = %s, class = %s\n", label.c_str(), className());
   }
 
   // Labels are either in the array cfgLabels, or have names of their own that
@@ -83,7 +83,7 @@ int d2kComponent::readParams(paramParser *parser) {
   if (verboseLevel >= SO_INFO) {
     for (i = 0; i < isize(cfgLabels); i++) {
       logPrintf("cfgLabel %d: argNum = %d, label = %s\n", i,
-                getLabelRec(i)->argNum, getLabelRec(i)->label);
+                getLabelRec(i)->argNum, getLabelRec(i)->label.c_str());
     }
   }
 
@@ -104,7 +104,7 @@ int d2kComponent::init(std::vector<configuration *> *Cfgs) {
     for (i = 0; i < isize(cfgLabels); i++) {
       for (j = 0; j < isize(*Cfgs); j++) {
         configuration *c = (*Cfgs)[j];
-        if (!strcmp(c->label, getLabelRec(i)->label)) {
+        if (c->label == getLabelRec(i)->label.c_str()) {
           getLabelRec(i)->cfg = c;
           if (!contains(cfgs, c)) cfgs.push_back(c);
           break;
@@ -112,9 +112,9 @@ int d2kComponent::init(std::vector<configuration *> *Cfgs) {
       }
       if (!getLabelRec(i)->cfg) {
         logError("d2kComponent::init");
-        logPrintf("  component %s, class %s\n", label, className());
+        logPrintf("  component %s, class %s\n", label.c_str(), className());
         logPrintf("  unable to find configuration with label '%s'\n",
-                  getLabelRec(i)->label);
+                  getLabelRec(i)->label.c_str());
         logPrintf("  for argument %d (%s)\n", getLabelRec(i)->argNum,
                   getCfgName(getLabelRec(i)->argNum));
         return 0;
@@ -127,19 +127,19 @@ int d2kComponent::init(std::vector<configuration *> *Cfgs) {
     cfgs = *Cfgs;
     if (isize(cfgs) < 0) {
       logError("d2kComponent::init");
-      logPrintf("  component %s, class %s\n", label, className());
+      logPrintf("  component %s, class %s\n", label.c_str(), className());
       logPrintf("  bad configuration list\n");
       return 0;
     } else if (isize(cfgs) < minCfgs()) {
       logError("d2kComponent::init");
-      logPrintf("  component %s, class %s\n", label, className());
+      logPrintf("  component %s, class %s\n", label.c_str(), className());
       logPrintf("  too few configurations specified: %d, < %d\n", isize(cfgs),
                 minCfgs());
       return 0;
     } else if (maxCfgs() > 0 && isize(cfgs) > maxCfgs() &&
                forceCfgResolution()) {
       logError("d2kComponent::init");
-      logPrintf("  component %s, class %s\n", label, className());
+      logPrintf("  component %s, class %s\n", label.c_str(), className());
       logPrintf("  too many cfgs supplied (%d, > %d); can't figure out\n",
                 isize(cfgs), maxCfgs());
       logPrintf("  associations.\n");

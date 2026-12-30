@@ -97,28 +97,18 @@ d2kSimulator::d2kSimulator(void) {
   gravityInfluence = NULL;
   dt = 0.03;
   simTimeout = 120.0;
-  display = NULL;
 }
 
 d2kSimulator::~d2kSimulator(void) {
-  int i;
-  for (i = 0; i < isize(d2kComponents); i++) {
-    d2kComponent *c = getComponent(i);
-    if (c->label) delete[] c->label;
-    delete c;
-  }
-  if (display) {
-    if (display->label) delete[] display->label;
-    delete display;
-  }
-
-  if (ds) delete ds;
+  // the components may use the display and the dynamic system
+  d2kComponents.clear();
+  display.reset();
 }
 
 void d2kSimulator::resetTimer(void) { startSecs = (unsigned long)getSecs(); }
 
 int d2kSimulator::dynoCleanup(void) {
-  if (ds) delete ds;
+  ownedDs.reset();
   gravityInfluence = NULL;
   ds = NULL;
 
@@ -212,7 +202,10 @@ int d2kSimulator::init(std::vector<configuration *> *Cfgs) {
     return -1;
   }
 
-  if (!ds) ds = new dynamicSystem;
+  if (!ds) {
+    ownedDs = std::make_unique<dynamicSystem>();
+    ds = ownedDs.get();
+  }
   ds->reset();
 
   if (theSimParser.pushContext("dynamicSystem", 1)) {
@@ -247,7 +240,6 @@ int d2kSimulator::init(std::vector<configuration *> *Cfgs) {
     triple initPos(0);
     quaternion initQ(0);
     char str[200];
-    const char *cfgLabel;
 
     c = getCfg(i);
 
@@ -256,14 +248,8 @@ int d2kSimulator::init(std::vector<configuration *> *Cfgs) {
     if (theSimParser.QGET_QUANTITY(initPos, "m")) readPose = 1;
     if (theSimParser.QGET_QUATERNION(initQ)) readPose = 1;
 
-    if (!c->label) {
-      if (theSimParser.getString("label", cfgLabel, 1)) {
-        c->label = copyString(cfgLabel);
-      }
-    }
-    if (!c->label) {
-      c->label = copyString(str);
-    }
+    if (c->label.empty()) theSimParser.getString("label", c->label, 1);
+    if (c->label.empty()) c->label = str;
 
     if (!c->init(ds)) {
       if (verboseLevel >= SO_ERRORS) {
@@ -276,7 +262,8 @@ int d2kSimulator::init(std::vector<configuration *> *Cfgs) {
 
     if (readPose) {
       if (verboseLevel >= SO_INFO) {
-        logPrintf("Setting configuration %d (%s) initial pose:\n", i, c->label);
+        logPrintf("Setting configuration %d (%s) initial pose:\n", i,
+                  c->label.c_str());
         PRINT_TRIPLE(initPos);
         PRINT_TRIPLE(initQ);
       }
@@ -295,12 +282,12 @@ int d2kSimulator::init(std::vector<configuration *> *Cfgs) {
   for (i = 0; i < isize(d2kComponents); i++) {
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("calling d2kComponent::init for %s %s\n",
-                getComponent(i)->className(), getComponent(i)->label);
+                getComponent(i)->className(), getComponent(i)->label.c_str());
     }
     if (!getComponent(i)->init(&cfgs)) {
       logError("d2kSimulator::init");
       logPrintf("  init failed for d2kComponent %d (class %s, label %s)\n", i,
-                getComponent(i)->className(), getComponent(i)->label);
+                getComponent(i)->className(), getComponent(i)->label.c_str());
       return 0;
     }
   }
@@ -354,7 +341,8 @@ int d2kSimulator::cleanup(void) {
   for (i = 0; i < isize(d2kComponents); i++) {
     d2kComponent *c = getComponent(i);
     if (verboseLevel >= SO_DEBUG) {
-      logPrintf("  calling %s (%s)->cleanup\n", c->label, c->className());
+      logPrintf("  calling %s (%s)->cleanup\n", c->label.c_str(),
+                c->className());
     }
     retval &= c->cleanup();
   }
@@ -373,8 +361,8 @@ int d2kSimulator::cleanup(void) {
   return retval;
 }
 
-int d2kSimulator::addComponent(d2kComponent *c) {
-  d2kComponents.push_back(c);
+int d2kSimulator::addComponent(std::unique_ptr<d2kComponent> c) {
+  d2kComponents.push_back(std::move(c));
   return 1;
 }
 
@@ -382,7 +370,6 @@ int d2kSimulator::createComponents(paramParser &p) {
   int i, enabled;
   char str[200];
   const char *componentClass;
-  const char *componentLabel;
   int retval = 1;
 
   if (!p.pushContext("d2kSimulator")) {
@@ -418,11 +405,8 @@ int d2kSimulator::createComponents(paramParser &p) {
       // create and initialize the component
       ////////////////////////////////////////
 
-      componentLabel = NULL;
-      p.getString("label", componentLabel, 1);
-
       // create the component by classname
-      c = createD2kComponentByName(componentClass);
+      std::unique_ptr<d2kComponent> c(createD2kComponentByName(componentClass));
       if (!c) {
         if (verboseLevel >= SO_ERRORS) {
           logError("d2kSimulator::createComponents");
@@ -435,20 +419,17 @@ int d2kSimulator::createComponents(paramParser &p) {
         logPrintf("created d2kComponent %s\n", componentClass);
       }
 
-      c->label = copyString(componentLabel);
-      if (!c->label) {
-        sprintf(str, "d2kComponent%d", i);
-        c->label = copyString(str);
-      }
+      p.getString("label", c->label, 1);
+      if (c->label.empty()) c->label = "d2kComponent" + std::to_string(i);
       c->objectID = i;  // allows specific objects to be referred to later
       int componentRetval = c->readParams(&p);
       retval &= componentRetval;
       if (!componentRetval && verboseLevel >= SO_ERRORS) {
         logError("d2kSimulator::createComponents");
         logPrintf("  %s %s->readParams() returned 0.\n", c->className(),
-                  c->label);
+                  c->label.c_str());
       }
-      d2kComponents.push_back(c);
+      d2kComponents.push_back(std::move(c));
     }
     p.popContext();
   }
@@ -462,22 +443,23 @@ int d2kSimulator::createComponents(paramParser &p) {
       if (!componentRetval && verboseLevel >= SO_ERRORS) {
         logError("d2kSimulator::createComponents");
         logPrintf("  %s->simInit() returned 0.\n",
-                  c->label ? c->label : c->className());
+                  c->label.empty() ? c->className() : c->label.c_str());
       }
       retval &= componentRetval;
     }
   }
 
   // remove the first display component; this'll be the master display
-  display = NULL;
+  display.reset();
   for (i = 0; i < isize(d2kComponents); i++) {
     d2kComponent *dc = getComponent(i);
     if (IS_OF_TYPE(dc, d2kDisplayHook, 1)) {
-      display = (d2kDisplayHook *)dc;
+      d2kComponents[i].release();
+      display.reset((d2kDisplayHook *)dc);
       removeAt(d2kComponents, i);
       if (verboseLevel >= SO_INFO) {
         logPrintf("found display component: %s %s\n", dc->className(),
-                  dc->label);
+                  dc->label.c_str());
         break;
       }
     }
@@ -535,7 +517,8 @@ int d2kSimulator::update(int &violated, int shortCircuit) {
   return retval;
 }
 
-d2kSimulator *d2kSimulator::createD2kSimulatorFromFile(const char *pfilename) {
+std::unique_ptr<d2kSimulator> d2kSimulator::createD2kSimulatorFromFile(
+    const char *pfilename) {
   const char *simType;
 
   if (!d2kParseFile(&theSimParser, pfilename)) {
@@ -554,7 +537,7 @@ d2kSimulator *d2kSimulator::createD2kSimulatorFromFile(const char *pfilename) {
 
   if (theSimParser.getString("evalType", simType, 1) ||
       theSimParser.GET_STRING(simType)) {
-    d2kSimulator *sim = createD2kSimulatorByName(simType);
+    std::unique_ptr<d2kSimulator> sim(createD2kSimulatorByName(simType));
     if (!sim) {
       logPrintf("\n\n***************************************************\n");
       logError("d2kSimulator::createD2kSimulatorFromFile");
@@ -570,11 +553,9 @@ d2kSimulator *d2kSimulator::createD2kSimulatorFromFile(const char *pfilename) {
     if (!sim->readParams(pfilename)) {
       logError("d2kSimulator::createD2kSimulatorFromFile");
       logPrintf("%s::readParams failed\n", sim->className());
-      delete sim;
       return NULL;
     }
     if (!sim->createComponents(theSimParser)) {
-      delete sim;
       return NULL;
     }
     return sim;
@@ -597,7 +578,7 @@ int d2kSimulator::initializeAll(const char *pfilename) {
 d2kComponent *d2kSimulator::getComponentByLabel(const char *label) {
   for (int i = 0; i < isize(d2kComponents); i++) {
     d2kComponent *c = getComponent(i);
-    if (c->label && !strcmp(c->label, label)) return c;
+    if (c->label == label) return c;
   }
   return NULL;
 }

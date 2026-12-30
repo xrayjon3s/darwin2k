@@ -88,19 +88,23 @@ class wheelModule : public locomotorModule {
   wheelModule(void) {
     jt = NULL;
     radius = width = -1;
-    winfo = NULL;
     internalResistance = 0.05;
   }
+  // winfo belongs to one wheel, and is made by postInstantiationInit()
+  wheelModule(const wheelModule &other)
+      : locomotorModule(other),
+        jt(other.jt),
+        radius(other.radius),
+        width(other.width),
+        internalResistance(other.internalResistance) {}
 
  public:
   double radius, width;
   double internalResistance;
-  dynoWheelInfo *winfo;
+  std::unique_ptr<dynoWheelInfo> winfo;
 
   MAKE_ABSTRACT_COVER_FUNCTIONS(wheelModule);
   DECLARE_PARENT_CLASS(locomotorModule);
-
-  ~wheelModule(void);
 
   virtual int postInstantiationInit(void);
 

@@ -56,7 +56,7 @@ class reactionForceCalculator : public d2kComponent {
   int endPtNum1, endPtNum2;
   endPointRec *apply, *react;
   genericPath *p;
-  const char *pathLabel;
+  std::string pathLabel;
 
   MAKE_COVER_FUNCTIONS(reactionForceCalculator);
   DECLARE_PARENT_CLASS(d2kComponent);
@@ -65,11 +65,6 @@ class reactionForceCalculator : public d2kComponent {
     endPtNum1 = endPtNum2 = -1;
     apply = react = NULL;
     p = NULL;
-    pathLabel = NULL;
-  }
-
-  ~reactionForceCalculator(void) {
-    if (pathLabel) delete[] pathLabel;
   }
 
   // inherited from d2kComponent

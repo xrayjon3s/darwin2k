@@ -62,11 +62,12 @@ DEFINE_CLASS_ID(collisionMetric);
 DEFINE_CLASS_ID(wheelSlippageMetric);
 DEFINE_CLASS_ID(structuralSafetyMetric);
 
-void applyMetrics(std::vector<metric *> *metrics, evaluator *ev,
+void applyMetrics(std::vector<std::unique_ptr<metric>> *metrics, evaluator *ev,
                   int applyStatic, int applySD) {}
 
-void resetMetrics(std::vector<metric *> *metrics) {}
-void applySDMetrics(std::vector<metric *> *metrics, evaluator *ev) {}
+void resetMetrics(std::vector<std::unique_ptr<metric>> *metrics) {}
+void applySDMetrics(std::vector<std::unique_ptr<metric>> *metrics,
+                    evaluator *ev) {}
 void metric::print(FILE *fp) {}
 void stateDependentMetric::print(FILE *fp) {}
 double metric::getStdVal(void) { return 0; }

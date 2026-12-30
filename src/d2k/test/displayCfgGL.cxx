@@ -51,6 +51,7 @@
 int logCount = 0;
 int idcount = 0;
 std::vector<configuration *> cfgs;
+std::vector<std::unique_ptr<configuration>> ownedCfgs;
 
 void printStateVars(configuration *cfg) {
   std::vector<double> state(cfg->mech->stateSize);
@@ -93,7 +94,8 @@ void readCfgs(char *fname, std::vector<configuration *> *cfgs,
     printf("read configuration:\n");
     writeCfg(cfg.get(), stdout);
     cfg->id = idcount++;
-    cfgs->push_back(cfg.release());
+    cfgs->push_back(cfg.get());
+    ownedCfgs.push_back(std::move(cfg));
   }
 }
 
@@ -224,7 +226,7 @@ int main(int argc, char *argv[]) {
   std::unique_ptr<componentDB> compDB;
   synDisplay *synDisp;
   const char *pfilename = "disp.hjson";
-  const char *stateFile = "cfgState";
+  std::string stateFile = "cfgState";
   int i;
   int lowDetailDisplay = 0;
   int readStateFromFile = 0;
@@ -234,7 +236,7 @@ int main(int argc, char *argv[]) {
   extern int lowDetailTubeNumSides;
 
   theSynDisplay = 0;  // just to force linking of libeval.a
-  dynamicSystem *ds = new dynamicSystem;
+  auto ds = std::make_unique<dynamicSystem>();
 
   if (argc < 2 || argc > 3) {
     printf("usage: %s <cfg file> [<parameter file>]\n", argv[0]);
@@ -277,8 +279,6 @@ int main(int argc, char *argv[]) {
 
     if (readStateFromFile) {
       ps.GET_STRING(stateFile);
-      const char *temp = copyString(stateFile);
-      stateFile = temp;
     }
     if (displayFreeAxes != 0) displayCfgAxes |= synDisplay::USED;
   } else {
@@ -296,9 +296,9 @@ int main(int argc, char *argv[]) {
 
   for (i = 0; i < isize(cfgs); i++) {
     configuration *cfg = cfgs[i];
-    if (!cfg->init(ds)) exit(-1);
+    if (!cfg->init(ds.get())) exit(-1);
     if (readStateFromFile) {
-      readState(cfg, stateFile);
+      readState(cfg, stateFile.c_str());
     }
     if (useDisplay) {
       synDisp = initDisplay(NULL, &cfgs, &ps, argv[1]);
@@ -322,12 +322,7 @@ int main(int argc, char *argv[]) {
 #endif
   }
 
-  for (i = 0; i < isize(cfgs); i++) {
-    configuration *cfg = cfgs[i];
-    delete cfg;
-  }
-
-  delete ds;
+  ownedCfgs.clear();  // before the dynamic system
 
   return 0;
 }

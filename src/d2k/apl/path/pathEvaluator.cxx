@@ -130,7 +130,7 @@ int pathEvaluator::setVariables(
   for (int i = 0; i < isize(*taskParams); i++) {
     const taskParamRecord *taskParam = (*taskParams)[i];
     const param *p = taskParam->p;
-    const char *varname = taskParam->varName;
+    const char *varname = taskParam->varName.c_str();
 
     if (!strcmp(varname, "originPosX")) {
       origin(0) = p->val;
@@ -246,7 +246,7 @@ int pathEvaluator::postComponentCreationHook(void) {
       logError("pathEvaluator::postComponentCreationHook");
       logPrintf(
           "  path %s->pathNum = %d, which is greater than numBasePoses [%d].\n",
-          p->label, p->pathNum, numBasePoses);
+          p->label.c_str(), p->pathNum, numBasePoses);
       return 0;
     }
   }
@@ -503,7 +503,7 @@ int pathEvaluator::evaluateConfiguration(void) {
 					   p->payloadConnectorID)) {
 	    logError("pathEvaluator::evaluateConfiguration");
 	    logPrintf("  couldn't align payload %s to tool %d\n",
-		   p->pl->label, p->endPtNum);
+		   p->pl->label.c_str(), p->endPtNum);
 	  } 
 	}
 #endif

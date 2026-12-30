@@ -138,7 +138,7 @@ class genericPath : public d2kComponent {
   triple lastOmega, lastVel;
 
   /// the label for the payload (if any) to be moved along the path
-  const char *payloadLabel;
+  std::string payloadLabel;
 
   /** the ID of the connector on the payload that should be connected
    * to the tool's TCP */
@@ -152,8 +152,6 @@ class genericPath : public d2kComponent {
   DECLARE_PARENT_CLASS(d2kComponent);
 
   /// destructor
-  ~genericPath(void);
-
   //######################################
   // functions from d2kComponent
   //######################################
@@ -414,7 +412,7 @@ class relativePath : public path {
   payload *relPayload;
 
   /// the label of the payload (if any) to use for relPayload
-  const char *relativePayloadLabel;
+  std::string relativePayloadLabel;
 
   /// body-space force to apply along the path, if useApplidForce is 1
   triple btoolForce;
@@ -435,8 +433,6 @@ class relativePath : public path {
   relativePath(void);
 
   /// destructor
-  ~relativePath(void);
-
   //######################################
   // functions from d2kComponent
   //######################################

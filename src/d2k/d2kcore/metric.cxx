@@ -52,28 +52,29 @@ DEFINE_CLASS_ID(stateDependentMetric);
 
 //////////////////////////////////////////////////////////////////////
 //
-// void applyMetrics(std::vector<metric *> *metrics, evalautor *ev,
+// void applyMetrics(std::vector<std::unique_ptr<metric>> *metrics, evalautor
+// *ev,
 //                     	int applyStatic, int applySD)
 //   for each metric in the vector, the metric is applied to cfg.
 //
 //////////////////////////////////////////////////////////////////////
-void applyMetrics(std::vector<metric *> *metrics, evaluator *ev,
+void applyMetrics(std::vector<std::unique_ptr<metric>> *metrics, evaluator *ev,
                   int applyStatic, int applySD) {
   metric *m;
 
   for (int i = 0; i < isize(*metrics); i++) {
-    m = (*metrics)[i];
+    m = (*metrics)[i].get();
     if (m->isActive() && ((m->isStateDependent() && applySD) ||
                           !m->isStateDependent() && applyStatic))
       m->evaluate(ev);
   }
 }
 
-void resetMetrics(std::vector<metric *> *metrics) {
+void resetMetrics(std::vector<std::unique_ptr<metric>> *metrics) {
   metric *m;
 
   for (int i = 0; i < isize(*metrics); i++) {
-    m = (*metrics)[i];
+    m = (*metrics)[i].get();
     m->reset();
     m->paused = 0;
   }
@@ -81,17 +82,19 @@ void resetMetrics(std::vector<metric *> *metrics) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// void applySDMetrics(std::vector<metric *> *metrics, evaluator *ev)
+// void applySDMetrics(std::vector<std::unique_ptr<metric>> *metrics, evaluator
+// *ev)
 //   for each metric in the vector, the metric is applied to cfg.
 //   This function is separate from applyMetrics() above because it's
 //   wasteful to apply non-state-dependent metrics at every time step
 //
 //////////////////////////////////////////////////////////////////////
-void applySDMetrics(std::vector<metric *> *metrics, evaluator *ev) {
+void applySDMetrics(std::vector<std::unique_ptr<metric>> *metrics,
+                    evaluator *ev) {
   stateDependentMetric *m;
 
   for (int i = 0; i < isize(*metrics); i++) {
-    m = (stateDependentMetric *)((*metrics)[i]);
+    m = (stateDependentMetric *)(*metrics)[i].get();
     if (m->active && !m->paused) m->evaluate(ev);
   }
 }

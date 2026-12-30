@@ -64,8 +64,6 @@ DEFINE_CLASS_ID(terrainMaterial);
 //
 //######################################################################
 terrainModel::terrainModel(void) {
-  defaultRock = NULL;
-  defaultSoil = NULL;
   dc = NULL;
   tol = 1e-3;
   terrainFilename[0] = 0;
@@ -77,10 +75,7 @@ terrainModel::terrainModel(void) {
 // terrainModel::~terrainModel(void)
 //
 //######################################################################
-terrainModel::~terrainModel(void) {
-  if (defaultRock) delete defaultRock;
-  if (defaultSoil) delete defaultSoil;
-}
+terrainModel::~terrainModel(void) {}
 
 //######################################################################
 //
@@ -127,7 +122,7 @@ int terrainModel::init(std::vector<configuration *> *Cfgs) {
 
   if (terrainFilename[0]) {
     dc = daAddContactor(sim->ds);
-    if (!addTerrainFromFile(terrainFilename, defaultSoil)) {
+    if (!addTerrainFromFile(terrainFilename, defaultSoil.get())) {
       logError("terrainModel::init");
       logPrintf("  error while adding terrain from file %s\n", terrainFilename);
       return 0;
@@ -219,7 +214,7 @@ int terrainModel::readParams(paramParser *parser) {
       logPrintf("  couldn't find context for terrainMaterail %s\n", temp2);
       return 0;
     }
-    defaultSoil = new terrainMaterial;
+    defaultSoil = std::make_unique<terrainMaterial>();
     if (!defaultSoil->readParams(parser)) {
       logError("terrainModel::readParams");
       logPrintf("  error reading parameters for terrain material %s\n", temp2);
@@ -237,7 +232,7 @@ int terrainModel::readParams(paramParser *parser) {
       logPrintf("  couldn't find context for terrainMaterail %s\n", temp2);
       return 0;
     }
-    defaultRock = new terrainMaterial;
+    defaultRock = std::make_unique<terrainMaterial>();
     if (!defaultRock->readParams(parser)) {
       logError("terrainModel::readParams");
       logPrintf("  error reading parameters for terrain material %s\n", temp2);

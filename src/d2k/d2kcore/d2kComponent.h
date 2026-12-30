@@ -72,21 +72,17 @@ class cfgLabelRecord {
   int argNum;
 
   // the label for the configuration
-  const char *label;
+  std::string label;
 
   // the configuration whose label matches 'label'
   configuration *cfg;
 
-  /** constructor.  Makes a copy of Label (or leaves label = NULL),
-   * but just copies the pointer to Cfg */
-  cfgLabelRecord(int ArgNum, const char *Label, configuration *Cfg = NULL) {
+  /** constructor.  Copies Label, but just copies the pointer to Cfg */
+  cfgLabelRecord(int ArgNum, const std::string &Label,
+                 configuration *Cfg = NULL) {
     argNum = ArgNum;
-    label = copyString(Label);
+    label = Label;
     cfg = Cfg;
-  }
-
-  ~cfgLabelRecord(void) {
-    if (label) delete[] label;
   }
 };
 
@@ -209,7 +205,6 @@ class d2kComponent : public synObject {
  protected:
   d2kComponent(void) {
     cfg = NULL;
-    label = NULL;
     sim = NULL;
     active = 1;
   }
@@ -237,8 +232,8 @@ class d2kComponent : public synObject {
    */
   std::vector<std::unique_ptr<cfgLabelRecord>> cfgLabels;
 
-  /// the d2kComponent's (optional) label
-  const char *label;
+  /// the d2kComponent's label; empty if it has none
+  std::string label;
 
   /// indicates whether the d2kComponent is active.
   int active;
@@ -446,14 +441,14 @@ class d2kComponent : public synObject {
  * a configuration, such as controller gains. */
 class taskParamRecord {
  public:
-  /** the name of the d2kComponent that uses the task parameter, or NULL
+  /** the name of the d2kComponent that uses the task parameter; empty
    * if the task parameter is for the d2kSimulator. */
-  const char *simCompName;
+  std::string simCompName;
 
   /** the name of the variable represented by the task parameter.  The
    * d2kComponent or d2kSimulator using the task parameter is responsible
    * for determining the use of the task parameter on the basis of varName. */
-  const char *varName;
+  std::string varName;
 
   /** the d2kComponent that uses the task parameter, or NULL if the
    * task parameter is for the d2kSimulator */
@@ -464,15 +459,8 @@ class taskParamRecord {
 
   /// constructor
   taskParamRecord(void) {
-    simCompName = varName = NULL;
     c = NULL;
     p = NULL;
-  }
-
-  /// destructor.
-  ~taskParamRecord(void) {
-    if (simCompName) delete[] simCompName;
-    if (varName) delete[] varName;
   }
 };
 

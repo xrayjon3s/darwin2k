@@ -75,10 +75,10 @@ int readMetrics(evaluator *ev, const char *pmFilename) {
   return 1;
 }
 
-d2kSimulator *readFiles(const char *pmFilename, const char *simFilename) {
-  d2kSimulator *sim = NULL;
-
-  sim = d2kSimulator::createD2kSimulatorFromFile(simFilename);
+std::unique_ptr<d2kSimulator> readFiles(const char *pmFilename,
+                                        const char *simFilename) {
+  std::unique_ptr<d2kSimulator> sim =
+      d2kSimulator::createD2kSimulatorFromFile(simFilename);
   if (!sim) {
     logError("readFiles");
     logPrintf("  couldn't create simulator.\n");
@@ -97,7 +97,7 @@ d2kSimulator *readFiles(const char *pmFilename, const char *simFilename) {
   if (pmFilename) {
     printf("pm filename: %s\n", pmFilename);
     if (IS_OF_TYPE(sim, evaluator, 1)) {
-      evaluator *ev = (evaluator *)sim;
+      evaluator *ev = (evaluator *)sim.get();
       if (!readMetrics(ev, pmFilename)) {
         logError("readFiles");
         logPrintf("  failed to read metrics\n");
@@ -240,7 +240,7 @@ int main(int argc, char *argv[]) {
   }
 
   initializeDB(initializeEvalDB);
-  d2kSimulator *sim = readFiles(pmFilename, simFilename);
+  std::unique_ptr<d2kSimulator> sim = readFiles(pmFilename, simFilename);
 
   if (!sim) {
     logPrintf("Exiting due to previous errors\n");
@@ -252,14 +252,14 @@ int main(int argc, char *argv[]) {
   evaluator *ev = NULL;
 
   if (IS_OF_TYPE(sim, evaluator, 1)) {
-    ev = (evaluator *)sim;
+    ev = (evaluator *)sim.get();
     numTaskParams = ev->numTaskParams();
   }
 
   if (argc != 5) {
     for (int i = 0; i < numTrials; i++) {
       cfg = std::move(readCfgs(cfgFilename, numTaskParams).front());
-      if (!doSimulation(sim, std::move(cfg))) exit(-1);
+      if (!doSimulation(sim.get(), std::move(cfg))) exit(-1);
     }
   } else {
     if (!ev) {
@@ -274,7 +274,7 @@ int main(int argc, char *argv[]) {
       cfg = findCfgById(cfgs, id);
       if (cfg) {
         logPrintf("Evaluating cfg %d\n", id);
-        doSimulation(sim, std::move(cfg));
+        doSimulation(sim.get(), std::move(cfg));
       } else
         logPrintf("couldn't find cfg %d\n", id);
 
@@ -285,6 +285,6 @@ int main(int argc, char *argv[]) {
   if (sim->verboseLevel >= SO_INFO) {
     logPrintf("deleting evaluator\n");
   }
-  delete sim;
+  sim.reset();
   return 0;
 }

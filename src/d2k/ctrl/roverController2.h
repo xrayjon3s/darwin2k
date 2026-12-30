@@ -163,14 +163,13 @@ class roverSequencer : public d2kComponent {
   MAKE_COVER_FUNCTIONS(roverSequencer);
   DECLARE_PARENT_CLASS(d2kComponent);
 
-  std::vector<char *> cmds;
+  std::vector<std::string> cmds;
   roverController2 *ctrl;
-  const char *controllerLabel;
+  std::string controllerLabel;
   int currentCmd;
   d2kCtrlStatus status;
 
   roverSequencer(void);
-  ~roverSequencer(void);
 
   //##############################
   // inherited from d2kComponent
@@ -181,7 +180,7 @@ class roverSequencer : public d2kComponent {
   virtual int simInit(d2kSimulator *sim);
   virtual int update(int &violated);
 
-  const char *getCmd(int i) { return cmds[i]; }
+  const char *getCmd(int i) { return cmds[i].c_str(); }
   int numCmds(void) { return isize(cmds); }
   d2kCtrlStatus doCommand(int which);
   void clearCommands(void) { cmds.clear(); }

@@ -118,6 +118,7 @@ class d2kSimulator : public synObject {
  public:
   /// the dynamicSystems used for simulation
   dynamicSystem *ds;
+  std::unique_ptr<dynamicSystem> ownedDs;
 
   /// when only one configuration is used, cfg points to it
   configuration *cfg;
@@ -128,7 +129,7 @@ class d2kSimulator : public synObject {
   /** a list of d2kComponents.  d2kComponents are added to the list in the
    * order they appear in the p-file, and the init() and simInit() methods
    * will be called for the d2kComponents in the same order. */
-  std::vector<d2kComponent *> d2kComponents;
+  std::vector<std::unique_ptr<d2kComponent>> d2kComponents;
 
   /// desired stepsize for calls to dynamicSystem::stepForward
   double dt;
@@ -137,7 +138,7 @@ class d2kSimulator : public synObject {
   double maxRealtime;
 
   /// a pointer to the display class being used, or NULL if no display
-  d2kDisplayHook *display;
+  std::unique_ptr<d2kDisplayHook> display;
 
   /// maximum simulated time for a simulation
   double simTimeout;
@@ -280,7 +281,7 @@ class d2kSimulator : public synObject {
   /** convenience function for adding an d2kComponent.  Adds the d2kComponent
    * to the end of the list of d2kComponents. */
 
-  virtual int addComponent(d2kComponent *c);
+  virtual int addComponent(std::unique_ptr<d2kComponent> c);
 
   /** convenience function for updating display.  Returns 1 if the display
    * object has signalled a user exit event
@@ -289,7 +290,7 @@ class d2kSimulator : public synObject {
 
   /// returns the i'th d2kComponent
 
-  d2kComponent *getComponent(int i) { return d2kComponents[i]; }
+  d2kComponent *getComponent(int i) { return d2kComponents[i].get(); }
 
   configuration *getCfg(int i) { return cfgs[i]; }
 
@@ -303,7 +304,8 @@ class d2kSimulator : public synObject {
    * the p-file along with any d2kComponents you need, as the d2kSimulator
    * will handle initialization for the d2kComponents. */
 
-  static d2kSimulator *createD2kSimulatorFromFile(const char *pfilename);
+  static std::unique_ptr<d2kSimulator> createD2kSimulatorFromFile(
+      const char *pfilename);
 
   /** returns the first d2kComponent having the indicated label, or NULL
    * if no matching d2kComponent was found. */

@@ -103,7 +103,7 @@ class evaluator : public d2kSimulator {
   metricSpecifierList metricSpec;
 
   /// a list of metrics
-  std::vector<metric *> metrics;
+  std::vector<std::unique_ptr<metric>> metrics;
 
   /// a list of task parameter records
   std::vector<std::unique_ptr<taskParamRecord>> taskParamRecs;
@@ -118,7 +118,6 @@ class evaluator : public d2kSimulator {
   evaluator &operator=(const evaluator &) = delete;
 
   /// destructor
-  virtual ~evaluator(void);
 
   //###########################
   // virtual functions
@@ -167,12 +166,13 @@ class evaluator : public d2kSimulator {
   //##############################
 
   /// creates an evaluator and d2kComponents from a p-file
-  static evaluator *createEvaluatorFromFile(const char *evFilename);
+  static std::unique_ptr<evaluator> createEvaluatorFromFile(
+      const char *evFilename);
 
   int createMetricsFromSpecs(void);
 
   /// returns the i'th metric
-  inline metric *getMetric(int i) { return metrics[i]; }
+  inline metric *getMetric(int i) { return metrics[i].get(); }
 
   /// returns the first metric with given class name
   metric *getMetricByType(const char *className);

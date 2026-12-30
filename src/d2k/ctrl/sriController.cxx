@@ -73,7 +73,6 @@ sriController::sriController(void) {
   cfg = NULL;
 
   jtCtrl = NULL;
-  jointControllerName = NULL;
 }
 
 int sriController::init(std::vector<configuration *> *Cfgs) {
@@ -113,9 +112,7 @@ int sriController::readParams(paramParser *parser) {
   parser->QGET_DOUBLE(gradientStepSize);
   parser->QGET_DOUBLE(minRate);
   parser->QGET_INT(doGradientDescent);
-  if (parser->QGET_STRING(jointControllerName)) {
-    jointControllerName = copyString(jointControllerName);
-  }
+  parser->QGET_STRING(jointControllerName);
 
   return controller::readParams(parser);
 }
@@ -208,11 +205,13 @@ int sriController::simInit(d2kSimulator *Sim) {
     return 0;
   }
 
-  if (jointControllerName) {
-    jtCtrl = (jointController *)sim->getComponentByLabel(jointControllerName);
+  if (!jointControllerName.empty()) {
+    jtCtrl = (jointController *)sim->getComponentByLabel(
+        jointControllerName.c_str());
     if (!jtCtrl) {
       logError("sriController::simInit");
-      logPrintf("  couldn't find simComponent named %s\n", jointControllerName);
+      logPrintf("  couldn't find simComponent named %s\n",
+                jointControllerName.c_str());
       return 0;
     }
   }
@@ -227,7 +226,7 @@ int sriController::setVariables(
   for (int i = 0; i < isize(*taskParams); i++) {
     const taskParamRecord *taskParam = (*taskParams)[i];
     const param *p = taskParam->p;
-    const char *varname = taskParam->varName;
+    const char *varname = taskParam->varName.c_str();
 
     if (!strcmp(varname, "mu")) {
       mu = p->val;

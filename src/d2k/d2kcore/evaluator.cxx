@@ -61,14 +61,6 @@ DEFINE_CLASS_ID(evaluator);
 
 evaluator::evaluator(void) { metricSpec.numMetrics = 0; }
 
-evaluator::~evaluator(void) {
-  int i;
-
-  for (i = 0; i < isize(metrics); i++) {
-    delete getMetric(i);
-  }
-}
-
 int evaluator::readParams(const char *filename) {
   int retval = 1;
 
@@ -77,7 +69,6 @@ int evaluator::readParams(const char *filename) {
   int foundEvContext = 0;
   int i;
   int nparams = 0;
-  const char *temp;
 
   retval &= d2kSimulator::readParams(filename);
 
@@ -86,12 +77,8 @@ int evaluator::readParams(const char *filename) {
     for (i = 0; i < nparams; i++) {
       theSimParser.pushElement("taskParams", i);
       taskParamRecord *rec = new taskParamRecord;
-      temp = NULL;
-      theSimParser.getString("component", temp, 1);
-      rec->simCompName = temp && temp[0] ? copyString(temp) : NULL;
-      temp = "";
-      if (!theSimParser.getString("variable", temp)) retval = 0;
-      rec->varName = copyString(temp);
+      theSimParser.getString("component", rec->simCompName, 1);
+      if (!theSimParser.getString("variable", rec->varName)) retval = 0;
       taskParamRecs.emplace_back(rec);
       theSimParser.popContext();
     }
@@ -109,13 +96,13 @@ int evaluator::postComponentCreationHook(void) {
 
   for (i = 0; i < isize(taskParamRecs); i++) {
     taskParamRecord *rec = getTaskParam(i);
-    if (rec->simCompName) {
-      rec->c = getComponentByLabel(rec->simCompName);
+    if (!rec->simCompName.empty()) {
+      rec->c = getComponentByLabel(rec->simCompName.c_str());
       if (!rec->c) {
         if (verboseLevel >= SO_ERRORS) {
           logError("evaluator::createComponents");
           logPrintf("  Bad d2kComponentLabel %s for task parameter %d.\n",
-                    rec->simCompName, i);
+                    rec->simCompName.c_str(), i);
         }
         retval = 0;
       }
@@ -182,8 +169,8 @@ int evaluator::postCfgInitHook(void) {
         if (rec->c == dc) {
           rec->p = p;
           if (verboseLevel >= SO_INFO) {
-            logPrintf("  %s->%s = %g [ival = %d]\n", rec->simCompName,
-                      rec->varName, p->val, p->ival);
+            logPrintf("  %s->%s = %g [ival = %d]\n", rec->simCompName.c_str(),
+                      rec->varName.c_str(), p->val, p->ival);
           }
           compParams.push_back(rec);
         }
@@ -228,7 +215,7 @@ int evaluator::createMetricsFromSpecs(void) {
       m->highLimit = metricSpec.specs[i].max;
       m->scale = metricSpec.specs[i].scale;
       m->verboseLevel = metricVerboseLevel;
-      metrics.push_back(m);
+      metrics.emplace_back(m);
       metricSpec.specs[i].idx = isize(metrics) - 1;
     }
   }
@@ -251,7 +238,7 @@ void evaluator::printMetrics(FILE *fp) {
 
 metric *evaluator::getMetricByType(const char *classname) {
   for (int i = 0; i < isize(metrics); i++) {
-    metric *m = metrics[i];
+    metric *m = getMetric(i);
     if (!strcmp(classname, m->className())) {
       return m;
     }
@@ -259,10 +246,10 @@ metric *evaluator::getMetricByType(const char *classname) {
   return NULL;
 }
 
-evaluator *evaluator::createEvaluatorFromFile(const char *fname) {
-  evaluator *ev = NULL;
-
-  d2kSimulator *sim = d2kSimulator::createD2kSimulatorFromFile(fname);
+std::unique_ptr<evaluator> evaluator::createEvaluatorFromFile(
+    const char *fname) {
+  std::unique_ptr<d2kSimulator> sim =
+      d2kSimulator::createD2kSimulatorFromFile(fname);
 
   if (!sim) {
     logError("evaluator::createEvaluatorFromFile");
@@ -270,15 +257,12 @@ evaluator *evaluator::createEvaluatorFromFile(const char *fname) {
     return NULL;
   }
 
-  if (IS_OF_TYPE(sim, evaluator, 1)) {
-    ev = (evaluator *)sim;
-  } else {
+  if (!IS_OF_TYPE(sim, evaluator, 1)) {
     logError("evaluator::createEvaluatorFromFile");
     logPrintf("  an evaluator (not just a d2kSimulator) must be\n");
     logPrintf("  specified in the p-file\n");
-    delete sim;
-    return 0;
+    return NULL;
   }
 
-  return ev;
+  return std::unique_ptr<evaluator>(static_cast<evaluator *>(sim.release()));
 }

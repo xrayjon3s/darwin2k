@@ -51,7 +51,7 @@ class requirement {
   int priority;
   int whichMetric;
   int relOp;
-  mdfFPC *fpc;
+  std::unique_ptr<mdfFPC> fpc;
   int satisfied;
 
   requirement(int WhichMetric, int priority, int relOp, double thresh);

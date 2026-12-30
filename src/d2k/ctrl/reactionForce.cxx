@@ -48,12 +48,11 @@ int reactionForceCalculator::readParams(paramParser *parser) {
   retval &= parser->GET_INT(endPtNum1);
   retval &= parser->GET_INT(endPtNum2);
 
-  if (parser->GET_STRING(pathLabel)) {
-    pathLabel = copyString(pathLabel);
-  } else {
+  if (!parser->GET_STRING(pathLabel)) {
     if (verboseLevel >= SO_ERRORS) {
       logError("reactionForceCalculator::readParams");
-      logPrintf("  reactionForceCalculator %s does not have a path.\n", label);
+      logPrintf("  reactionForceCalculator %s does not have a path.\n",
+                label.c_str());
     }
     retval = 0;
   }
@@ -62,13 +61,13 @@ int reactionForceCalculator::readParams(paramParser *parser) {
 }
 
 int reactionForceCalculator::simInit(d2kSimulator *ev) {
-  if (pathLabel) {
-    p = (genericPath *)sim->getComponentByLabel(pathLabel);
+  if (!pathLabel.empty()) {
+    p = (genericPath *)sim->getComponentByLabel(pathLabel.c_str());
     if (!p) {
       if (verboseLevel >= SO_ERRORS) {
         logError("reactionForceCalculator::simInit");
-        logPrintf("  can't find path %s\n", pathLabel);
-        logPrintf("  (reactionForceCalculator name = %s\n", label);
+        logPrintf("  can't find path %s\n", pathLabel.c_str());
+        logPrintf("  (reactionForceCalculator name = %s\n", label.c_str());
         return 0;
       }
     }

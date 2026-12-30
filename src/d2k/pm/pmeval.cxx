@@ -103,7 +103,7 @@ void setActiveMetrics(char *active, int nmetrics) {
 int doEvaluation(configuration *origCfg) {
   int i;
 
-  configuration *cfg = new configuration(*origCfg);
+  auto cfg = std::make_unique<configuration>(*origCfg);
   cfg->id = origCfg->id;
 
   for (i = 0; i < isize(ev->metrics); i++) {
@@ -127,12 +127,12 @@ int doEvaluation(configuration *origCfg) {
     logPrintf("\n");
 
     logPrintf("\n\n\nReceived cfg: \n");
-    writeCfg(cfg, stdout);
+    writeCfg(cfg.get(), stdout);
     fflush(stdout);
   }
 
   cfgs.clear();
-  cfgs.push_back(cfg);
+  cfgs.push_back(cfg.get());
 
   resetTimer();
   ev->resetTimer();
@@ -140,6 +140,9 @@ int doEvaluation(configuration *origCfg) {
   if (!ev->init(&cfgs)) {
     logError("doEvaluation");
     logPrintf("  %s::init() failed\n", ev->className());
+    cfg.reset();
+    ev->cfg = NULL;
+    ev->dynoCleanup();
     return 0;
   }
 
@@ -183,7 +186,7 @@ int doEvaluation(configuration *origCfg) {
   }
 
   ev->cleanup();
-  delete ev->cfg;
+  cfg.reset();
   ev->cfg = NULL;
 
   if (!ev->dynoCleanup()) {
@@ -297,29 +300,17 @@ int main(int argc, char *argv[]) {
   }
 
   ev = NULL;
-  d2kSimulator *sim = d2kSimulator::createD2kSimulatorFromFile(argv[2]);
-  if (!sim) {
-    logError("getInitMsg");
-    logPrintf("  couldn't create evaluator!\n");
-    return 0;
-  }
-  if (IS_OF_TYPE(sim, evaluator, 1)) {
-    ev = (evaluator *)sim;
-  } else {
-    logError("getInitMsg");
-    logPrintf("  an evaluator (not just a d2kSimulator) must be\n");
-    logPrintf("  specified in the p-file\n");
-    exit(-1);
-  }
-
-  ev->metricSpec = obj->metrics;
-  ev->createMetricsFromSpecs();
-
-  if (!ev) {
+  std::unique_ptr<evaluator> ownedEv =
+      evaluator::createEvaluatorFromFile(argv[2]);
+  if (!ownedEv) {
     logError("main");
     logPrintf("  createEvaluatorFromFile(%s) failed. exiting.\n", argv[2]);
     exit(-1);
   }
+  ev = ownedEv.get();
+
+  ev->metricSpec = obj->metrics;
+  ev->createMetricsFromSpecs();
 
   pmMainLoop(obj.get(), argc, argv);
 

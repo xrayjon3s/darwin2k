@@ -289,7 +289,7 @@ class jointController : public controller {
   char gainFile[200];
 
   /// mapping from joint to controller
-  singleJointController **jointToCtrl;
+  std::vector<singleJointController *> jointToCtrl;
 
   /// current simulation time
   double currentTime;

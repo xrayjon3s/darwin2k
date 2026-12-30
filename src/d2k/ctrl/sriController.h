@@ -157,7 +157,7 @@ class sriController : public controller {
 
   /** the label of the jointController (if any) to be used to compute
    * torque commands from velocity commands */
-  const char *jointControllerName;
+  std::string jointControllerName;
 
   /// the minimum rate considered to be progress towards a goal
   double minRate;
