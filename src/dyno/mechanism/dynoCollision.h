@@ -134,6 +134,14 @@ class cdObject : public synObject {
   /// gets the current pose of the object
   virtual void getPose(matrix3 &r, triple &t);
 
+  /** Gets the current pose, and changes poseCount if it differs from that of
+   * the last call. */
+  void updatePose(void);
+
+  matrix3 poseR;                ///< orientation at the last updatePose()
+  triple poseT;                 ///< position at the last updatePose()
+  unsigned long poseCount = 0;  ///< 0 before the first updatePose()
+
   /** returns 1 if the point (in world coordinates) is inside the object's
    * polyhedra, which have to be closed. Needs iTris. */
   int contains(const triple &p);
