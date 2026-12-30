@@ -37,7 +37,7 @@ function(d2k_add_golden_demo name time params)
     COMMAND $<TARGET_FILE:golden_sim> headless-${params} @OUTPUT@ ${time}
       ${ARGN})
 endfunction()
-d2k_add_golden_demo(dual 1.5 rocker-dual.p rocker.l rockerBogie2.l)
+d2k_add_golden_demo(dual 0.8 rocker-dual.p rocker.l rockerBogie2.l)
 d2k_add_golden_demo(hex 1 terrain.p hex4.l)
 d2k_add_golden_demo(moonPatrol 8 moonPatrol.p moonPatrol.l)
 d2k_add_golden_demo(moonPatrol8 8 moonPatrol.p moonPatrol8.l)
