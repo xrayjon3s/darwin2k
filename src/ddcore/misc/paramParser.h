@@ -3,6 +3,10 @@
 
 /*MAKEDOC++ */
 
+#include <stdio.h>
+
+#include <vector>
+
 #ifdef D2K_INTERNAL
 #include <containers.h>
 #else
