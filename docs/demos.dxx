@@ -5,11 +5,11 @@
  run.  The demos as of this writing are:
  
  <ul>
- <li><u>display</u> - Displays a robot using the displayCfgGL program.
+ <li><u>display</u> - Displays a robot using the displayCfgView program.
  You can interactively move the robot's joints using the GUI, and can save
  images to a file.
  <li><u>arm</u> - Shows a robot arm following a predefined
- trajectory, using kinematic (rather than dynamic) simulation.  This demo uses evStandaloneGL, a general-purpose shell program
+ trajectory, using kinematic (rather than dynamic) simulation.  This demo uses evStandaloneView, a general-purpose shell program
  for running Darwin2K simulations.
  <li><u>cdemo</u> - Another manipulator simulation, though this one uses
  dynamics and constraints.  The underlying machinery is a little more complex
@@ -26,7 +26,7 @@ under the hood.
 
 <u>Demo 1: display</u>
 
-This demo displays a two-armed robot using the displayCfgGL program.
+This demo displays a two-armed robot using the displayCfgView program.
 You can select a serial chain and joint using the two pulldown, and
 can move the selected joint using the slider below.  This robot has
 two arms attached to a pyramidal base.  While one could consider the
@@ -36,9 +36,9 @@ the base link--and this is what Darwin2K does.  Thus, you can select
 one of the two serial chains from the serial chain pulldown, and then
 select one of seven joints from the joint pulldown.  
 <p>
-The program name "displayCfgGL" is short for "display configuration
-using openGL".  The core Darwin2K capabilities are
-display-independent, though there GL and OpenInventor display layers
+The program name "displayCfgView" is short for "display configuration
+view".  The core Darwin2K capabilities are
+display-independent, though there are OpenGL and OpenInventor display layers
 are also included in the Darwin2K distribution.  If you have
 the OpenInventor development environment installed, you should also be
 able to use "displayCfgIv".  In either case, you can save a snapshot
@@ -47,9 +47,9 @@ This will write a ppm file using the current basename and index, which
 you can modify in the two text windows at the bottom of the GUI.  Make
 sure you press return after making changes to either window.  
 <p>
-The 'display' demo calls displayCfgGL with three arguments:
+The 'display' demo calls displayCfgView with three arguments:
 <pre>
-  displayCfgGL best8.l componentDB disp.p
+  displayCfgView best8.l componentDB disp.p
 </pre>
 The first file, called an l-file, describes the robot configuration
 being modeled.  The second file is a componentDB and contains
@@ -89,7 +89,7 @@ Darwin2K book for more details on how this was done.)
 <p>
 Let's look at a simpler l-file:
 <pre>
-displayCfgGL simple.l disp.p
+displayCfgView simple.l disp.p
 </pre>
 
 

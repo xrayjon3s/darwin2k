@@ -33,7 +33,6 @@ d2k_add_library(synViewer
     jointControl.cxx
     synViewerDisplay.cxx
   DEPENDS viewer d2k_all)
-# This has a glDisplayHook.h too, but the one here comes first.
 target_include_directories(synViewer PUBLIC ../d2k/disp)
 
 # Parameter files name glDisplayInit() for lookup at run time, so programs have
@@ -55,6 +54,9 @@ d2k_add_program(displayCfgView
   SOURCES ../d2k/test/displayCfgGL.cxx cfgPanel.cxx
   DEPENDS synViewerWhole d2k_all)
 target_include_directories(displayCfgView PRIVATE ../d2k/test)
+d2k_add_program(ctestView
+  SOURCES ../d2k/test/ctest.cxx
+  DEPENDS synViewerWhole d2k_all)
 d2k_add_program(mtestView
   SOURCES ../dyno/test/mtest2.cxx
   DEPENDS dyno dynoAux dynoViewer)
@@ -62,6 +64,10 @@ d2k_add_program(pmStandaloneView
   SOURCES ../d2k/pm/pmeval.cxx pmPanel.cxx
   DEPENDS pmCore viewer)
 if(D2K_WITH_RTC)
+  d2k_add_program(evaluatorView
+    SOURCES ../d2k/eval/evmain.cxx ../d2k/eval/evcomm.cxx
+    DEPENDS synViewerWhole d2k_all RTC::RTC)
+  target_include_directories(evaluatorView PRIVATE ../d2k/eval ../d2k/pm)
   d2k_add_program(pmView
     SOURCES ../d2k/pm/pmcomm.cxx pmPanel.cxx
     DEPENDS pmCore viewer RTC::RTC)
