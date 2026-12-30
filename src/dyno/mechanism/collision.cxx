@@ -44,6 +44,8 @@
 #include <RAPID.h>
 #include <dynoCollision.h>
 
+#include <algorithm>
+
 DEFINE_CLASS_ID(cdObject);
 DEFINE_CLASS_ID(cdPolyhedronObstacle);
 DEFINE_CLASS_ID(cdBody);
@@ -87,7 +89,10 @@ void cdObject::cleanup(void) {
   deleteITris();
 }
 
-void cdObject::deleteITris(void) { iTris.reset(); }
+void cdObject::deleteITris(void) {
+  iTris.reset();
+  boundsRadius = -1;
+}
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -148,6 +153,7 @@ void growRapidModelFromPoly(RAPID_model *m, polyhedronFace *poly,
       m->AddTri(t1->data(), t2->data(), t3->data(), isize(*iTris));
       iTri *it = new iTri(*t1, *t2, *t3);
       it->id = isize(*iTris);
+      it->cdo = o;
       iTris->emplace_back(it);
     } else {
       m->AddTri(t1->data(), t2->data(), t3->data(), currentTriId++);
@@ -285,6 +291,43 @@ void cdBody::setLink(link *L, std::vector<part *> *whichParts,
   m->BeginModel();
   processLinkGeometry(l, whichParts, createITris);
   m->EndModel();
+}
+
+int cdObject::contains(const triple &p) {
+  if (!iTris || iTris->empty()) return 0;
+
+  if (boundsRadius < 0) {
+    triple low = (*iTris)[0]->bpt[0], high = low;
+    for (const auto &tri : *iTris) {
+      for (const triple &corner : tri->bpt) {
+        for (int i = 0; i < 3; i++) {
+          low(i) = std::min(low(i), corner(i));
+          high(i) = std::max(high(i), corner(i));
+        }
+      }
+    }
+    boundsCenter = (low + high) / 2;
+    boundsRadius = abs(high - low) / 2;
+  }
+
+  matrix3 r;
+  triple t;
+  getPose(r, t);
+  const triple local = matrix3(r.transpose()) * (p - t);
+  if (abs(local - boundsCenter) > boundsRadius) return 0;
+
+  // Add up the solid angles of the triangles as seen from the point: they are
+  // 4 pi for each polyhedron around the point, and 0 for all others.
+  double angle = 0;
+  for (const auto &tri : *iTris) {
+    const triple a = tri->bpt[0] - local;
+    const triple b = tri->bpt[1] - local;
+    const triple c = tri->bpt[2] - local;
+    const double la = abs(a), lb = abs(b), lc = abs(c);
+    angle += 2 * atan2(a * (b ^ c), la * lb * lc + (a * b) * lc + (a * c) * lb +
+                                        (b * c) * la);
+  }
+  return fabs(angle) > 2 * M_PI;
 }
 
 //////////////////////////////////////////////////////////////////////

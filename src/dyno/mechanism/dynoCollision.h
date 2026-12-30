@@ -108,6 +108,11 @@ class cdObject : public synObject {
   void *userData;
 
  protected:
+  // sphere around iTris in local coordinates; the radius is negative if it has
+  // not been computed yet
+  triple boundsCenter;
+  double boundsRadius = -1;
+
   cdObject(const char *Name = NULL);
 
  public:
@@ -128,6 +133,10 @@ class cdObject : public synObject {
 
   /// gets the current pose of the object
   virtual void getPose(matrix3 &r, triple &t);
+
+  /** returns 1 if the point (in world coordinates) is inside the object's
+   * polyhedra, which have to be closed. Needs iTris. */
+  int contains(const triple &p);
 
   /** adds 'o' to the list of objects that will be ignored by this
    * object when checking for collisions */
