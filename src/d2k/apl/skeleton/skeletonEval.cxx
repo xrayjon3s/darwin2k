@@ -2,7 +2,7 @@
 //
 // SKELETON - An evaluation plugin for Darwin2K
 // Copyright (C) <year> <name>
-// 
+//
 // PUT LICENSE HERE
 //////////////////////////////////////////////////////////////////////
 
@@ -13,12 +13,10 @@
 DEFINE_CLASS_ID(skeletonEvaluator);
 
 // constructor
-skeletonEvaluator::skeletonEvaluator(void) { 
-}
+skeletonEvaluator::skeletonEvaluator(void) {}
 
 // destructor
-skeletonEvaluator::~skeletonEvaluator(void) {
-}
+skeletonEvaluator::~skeletonEvaluator(void) {}
 
 // this method reads parameters from the specified file.
 int skeletonEvaluator::readParams(const char *filename) {
@@ -28,7 +26,7 @@ int skeletonEvaluator::readParams(const char *filename) {
   int foo;
   double bar;
   int optional;
-  
+
   // read the required parameters
   retval &= theSimParser.GET_INT(foo);
   retval &= theSimParser.GET_DOUBLE(bar);
@@ -64,7 +62,6 @@ int skeletonEvaluator::postComponentCreationHook(void) {
   return retval;
 }
 
-
 int skeletonEvaluator::init(std::vector<configuration *> *Cfgs) {
   // if this class is not directly derived from evaluator, replace
   // evaluator:: with <parentClass>::
@@ -98,7 +95,6 @@ int skeletonEvaluator::evaluateConfiguration(void) {
   // we might want to loop until some condition is met (i.e. done == 1),
   // or until there's a timeout (either in realtime or in simulation)
   while (!done && !checkTimeout() && ds->currentTime() < simTimeout) {
-
     // take a simulation step
     ds->stepForward(dt);
 
@@ -120,7 +116,7 @@ int skeletonEvaluator::evaluateConfiguration(void) {
 int initializeUserskeletonEvalDB(void) {
   printf("Adding skeleton types.\n");
   fflush(stdout);
-  
+
   // add the evaluator
   ADD_DB_TYPE(d2kSimulator, skeletonEvaluator, NULL);
 
@@ -130,7 +126,7 @@ int initializeUserskeletonEvalDB(void) {
   // if we have any specialized d2kComponents, add them
   // ADD_DB_TYPE(d2kComponent, skeletonComponent, NULL);
   return 1;
-} 
+}
 
 // dlsym reads symbols from a dynamic library, but we have to look up
 // the symbols as if they were C (not C++).  So, we use this macro to

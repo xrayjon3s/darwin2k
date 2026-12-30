@@ -2,7 +2,7 @@
 //
 // SKELETON - An evaluation module for Darwin2K
 // Copyright (C) <year> <name>
-// 
+//
 // PUT LICENSE HERE
 //////////////////////////////////////////////////////////////////////
 

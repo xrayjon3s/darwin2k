@@ -7,8 +7,8 @@ int useFeatherstoneConstraints = 1;
 int armLength = 8;
 
 int dynamicVerboseLevel = 0;
-int mechVerboseLevel = 3;
-int constraintVerboseLevel = 3;
+int mechVerboseLevel = 0;
+int constraintVerboseLevel = 0;
 int constraintApplyImpluses = 1;
 
 int freeBase = 0;
@@ -52,4 +52,4 @@ double backgroundB = 0.0;
 double farClip = 200;
 
 #rk
-int verboseLevel = 4;
+int verboseLevel = 0;

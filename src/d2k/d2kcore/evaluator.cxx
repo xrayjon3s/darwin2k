@@ -87,6 +87,7 @@ int evaluator::readParams(const char *filename) {
       for (i = 0; i < nparams; i++) {
         taskParamRecord *rec = new taskParamRecord;
 
+        temp = NULL;
         sprintf(str, "taskParamComponentLabel%d", i);
         theSimParser.getString(str, temp, 1);
         if (temp && temp[0]) {
