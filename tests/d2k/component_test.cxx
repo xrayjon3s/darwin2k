@@ -121,6 +121,44 @@ TEST_F(ComponentTest, KinematicFrictionAppliesToAllActuators) {
   }
 }
 
+// Friction must cost the same power on both sides of a transmission.
+TEST_F(ComponentTest, TransmissionsScaleFriction) {
+  rotaryActuator motor;
+  gearBox gears, second;
+  motor.stallTorque = 1;
+  motor.contTorque = 0.5;
+  motor.maxVel = 100;
+  motor.ks = 100;
+  motor.kt = 0.1;
+  motor.i0 = 0;
+  motor.R = 1;
+  motor.I = 1e-3;
+  motor.g = 1000;
+  gears.ratio = 10;
+  gears.efficiency = 1;
+  gears.maxTorque = gears.contTorque = gears.momTorque = 1e6;
+  gears.maxVel = 1e6;
+  gears.stiction = 3;
+  gears.dryFriction = 2;
+  gears.viscousFriction = 0.5;
+  gears.inertia = 0;
+  second = gears;
+  second.ratio = 4;
+  second.stiction = second.dryFriction = second.viscousFriction = 0;
+
+  componentLimits input, stage, screw;
+  input.computeLimits(&motor, &gears);
+  stage = screw = input;
+  stage.addStage(&second);
+  screw.adjustTorqueForRatio(4, 1e6, 1e6);
+  for (const componentLimits &output : {stage, screw}) {
+    EXPECT_DOUBLE_EQ(output.stiction, 4 * input.stiction);
+    // The output turns four times slower, with four times the torque.
+    EXPECT_NEAR(output.maxTorque(2, 0, 1), 4 * input.maxTorque(8, 0, 1), 1e-9);
+    EXPECT_NEAR(output.power(2, 12, 1), input.power(8, 3, 1), 1e-9);
+  }
+}
+
 // The torque must drop to zero at the speed without load. The data of the other
 // motor, servoMotor, are made up.
 TEST_F(ComponentTest, MotorTorqueDropsToZeroAtNoLoadSpeed) {

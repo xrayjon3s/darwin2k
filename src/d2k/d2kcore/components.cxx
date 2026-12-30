@@ -424,6 +424,10 @@ void componentLimits::adjustTorqueForRatio(double r, double max, double cont) {
   torqueB *= r * r;
   powerB /= r * r;
 
+  dryFriction *= r;
+  stiction *= r;
+  damping *= r * r;
+
   actI *= r * r;
 }
 
@@ -443,7 +447,7 @@ void componentLimits::addStage(gearBox *gbx) {
 
   dryFriction = dryFriction * gbx->ratio + gbx->dryFriction;
   stiction = stiction * gbx->ratio + gbx->stiction;
-  damping = damping * gbx->ratio + gbx->viscousFriction;
+  damping = damping * sq(gbx->ratio) + gbx->viscousFriction;
 
   if (maxVel > gbx->maxVel) maxVel = gbx->maxVel;
   maxVel /= gbx->ratio;
