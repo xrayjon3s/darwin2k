@@ -21,6 +21,11 @@ Priority:
     (e.g. -DDONLP2_ROOT=/path/to/donlp2)
   - if needed: replace or rewrite it
 - update the parameter files in p/ (old section names and obstacle format)
+- switch the Perl scripts to Python: scripts/ (*.pl, and scripts without an
+  extension such as changeParam, copyBinaries, evalkill, and makewheel),
+  busy.pl, and src/d2k/test/demo/runDemo.  First remove those that are obsolete
+  (for IRIX, Imakefiles, or Inventor); then drop Perl from README.md and
+  configure.ac
 ----------------------------------------------------------------------
 Places where templates should replace macros and casts (phase 2):
 - MAKE_COVER_FUNCTIONS, DECLARE_PARENT_CLASS, IS_OF_TYPE: a CRTP base class,
