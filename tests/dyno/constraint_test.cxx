@@ -2,16 +2,17 @@
 
 namespace {
 
-// Constraints are only complete for the algorithm based on the mass matrix.
-class ConstraintTest : public DynoTest {
+// The parameter selects Featherstone's algorithm.
+class ConstraintTest : public DynoTest,
+                       public ::testing::WithParamInterface<bool> {
  protected:
-  ConstraintTest() : algorithm_(false, false) {}
+  ConstraintTest() : algorithm_(GetParam(), GetParam()) {}
 
  private:
   ScopedAlgorithm algorithm_;
 };
 
-TEST_F(ConstraintTest, BallJointKeepsPointInPlace) {
+TEST_P(ConstraintTest, BallJointKeepsPointInPlace) {
   mechanism *m = AddBlock(triple(0.2, 0.2, 0.2), triple(0, 0, 0));
   AddGravity();
   SetTolerance(1e-7);
@@ -27,7 +28,7 @@ TEST_F(ConstraintTest, BallJointKeepsPointInPlace) {
               1e-3 * KineticEnergy(m));
 }
 
-TEST_F(ConstraintTest, BallJointBetweenBodiesConservesMomentum) {
+TEST_P(ConstraintTest, BallJointBetweenBodiesConservesMomentum) {
   mechanism *a = AddBlock(triple(0.2, 0.2, 0.2), triple(0, 0, 0));
   mechanism *b = AddBlock(triple(0.2, 0.2, 0.2), triple(1, 0, 0),
                           mechanism::FREE_BASE, quaternion(), 2);
@@ -46,7 +47,7 @@ TEST_F(ConstraintTest, BallJointBetweenBodiesConservesMomentum) {
   ExpectNear(AngularMomentum(a) + AngularMomentum(b), angular, 1e-5);
 }
 
-TEST_F(ConstraintTest, RigidClosureHoldsBody) {
+TEST_P(ConstraintTest, RigidClosureHoldsBody) {
   mechanism *m = AddBlock(triple(0.2, 0.2, 0.2), triple(1, 2, 3));
   AddGravity();
   const triple x = m->root->x;
@@ -57,7 +58,7 @@ TEST_F(ConstraintTest, RigidClosureHoldsBody) {
   ExpectSameRotation(m->root->Q, quaternion(), 1e-5);
 }
 
-TEST_F(ConstraintTest, LimitStopsJoint) {
+TEST_P(ConstraintTest, LimitStopsJoint) {
   mechanism *m = AddAssembly(MakeArm(1), mechanism::FIXED_BASE);
   joint *jt = m->getJoint(0);
   jt->max(0) = 0.5;
@@ -73,7 +74,7 @@ TEST_F(ConstraintTest, LimitStopsJoint) {
 
 // The mechanisms have a common system of equations, in which the joints of the
 // second one come after those of the first.
-TEST_F(ConstraintTest, LimitStopsJointsOfCoupledMechanisms) {
+TEST_P(ConstraintTest, LimitStopsJointsOfCoupledMechanisms) {
   for (bool limit_first : {true, false}) {
     SCOPED_TRACE(limit_first);
     joint *jt[2];
@@ -100,7 +101,7 @@ TEST_F(ConstraintTest, LimitStopsJointsOfCoupledMechanisms) {
   }
 }
 
-TEST_F(ConstraintTest, CoupledJointsMoveTogether) {
+TEST_P(ConstraintTest, CoupledJointsMoveTogether) {
   mechanism *m = AddAssembly(MakeArm(2), mechanism::FIXED_BASE);
   SetTolerance(1e-7);
   ASSERT_TRUE(ds->addObject(
@@ -114,7 +115,7 @@ TEST_F(ConstraintTest, CoupledJointsMoveTogether) {
 
 // FIXME: The solver ignores the limit of the force if there are only bilateral
 // constraints, so the joint never slips.
-TEST_F(ConstraintTest, StictionHoldsJoint) {
+TEST_P(ConstraintTest, StictionHoldsJoint) {
   mechanism *m = AddAssembly(MakeArm(1), mechanism::FIXED_BASE);
   joint *jt = m->getJoint(0);
   jt->vtol(0) = 1e-3;
@@ -128,7 +129,7 @@ TEST_F(ConstraintTest, StictionHoldsJoint) {
   EXPECT_NEAR(jt->pos(0), 0, 1e-6);
 }
 
-TEST_F(ConstraintTest, RemovedConstraintNoLongerActs) {
+TEST_P(ConstraintTest, RemovedConstraintNoLongerActs) {
   mechanism *m = AddBlock(triple(0.2, 0.2, 0.2), triple(0, 0, 0));
   AddGravity();
   constraint *c = new rigidClosure(m->root);
@@ -141,5 +142,227 @@ TEST_F(ConstraintTest, RemovedConstraintNoLongerActs) {
   Simulate(0.2);
   EXPECT_NEAR(m->root->x(2), z - 0.5 * kGravity * 0.04, 1e-6);
 }
+
+// A swinging elbow with a block attached to its end.
+TEST_P(ConstraintTest, RigidClosureConservesEnergy) {
+  mechanism *arm = AddAssembly(MakeArm(1), mechanism::FIXED_BASE,
+                               AxisAngle(triple(1, 0, 0), M_PI / 2));
+  AddGravity();
+  SetTolerance(1e-8);
+  link *tip = arm->getLink(1);
+  mechanism *block =
+      AddBlock(triple(0.2, 0.2, 0.2), tip->x + triple(0.1, 0.3, 0.2),
+               mechanism::FREE_BASE, quaternion(), 1000);
+  ASSERT_TRUE(ds->addObject(new rigidClosure(tip, block->root)));
+  const triple offset = tip->Tinv(block->root->x);
+  auto energy = [&] {
+    return KineticEnergy(arm) + PotentialEnergy(arm) + KineticEnergy(block) +
+           PotentialEnergy(block);
+  };
+  const double start = energy();
+  Simulate(0.4, 0.002);
+  EXPECT_GT(KineticEnergy(block), 1);
+  EXPECT_NEAR(energy(), start, 1e-3 * KineticEnergy(block));
+  ExpectNear(tip->T(offset), block->root->x, 1e-5);
+}
+
+// Both algorithms must find the same accelerations. The joints and bodies move,
+// so that all terms that depend on velocities matter.
+class AgreementTest : public DynoTest {
+ protected:
+  // An arm on a base that can move, whose first joint slides if 'slide' is set.
+  mechanism *AddMovingArm(
+      const triple &position, bool slide = false,
+      mechanism::baseMotionType base = mechanism::FREE_BASE) {
+    assembly *as = slide ? new assembly : MakeArm(3);
+    if (slide) {
+      part *p1 = createBlockPart(triple(0.1, 0.2, 0.5), 1000, G_BLUE1);
+      part *p2 = createBlockPart(triple(0.1, 0.1, 0.3), 1000, G_BLUE2);
+      int error = 0;
+      new joint(p1->getConnector(0), p2->getConnector(1), 0, joint::PRISMATIC,
+                error, NULL);
+      EXPECT_FALSE(error);
+      as->addPart(p1);
+      as->addPart(p2);
+      as->root = p1;
+    }
+    mechanism *m = as->connectParts(base, SO_ERRORS);
+    for (int i = 0; i < m->numJoints(); i++) {
+      // must be known when the equations are created
+      if (m->getJoint(i)->dim() > 0) m->getJoint(i)->inertia(0) = 0.1 * (i + 1);
+    }
+    EXPECT_TRUE(ds->addMechanism(m));
+    for (int i = 0; i < m->numJoints(); i++) {
+      if (m->getJoint(i)->dim() == 0) continue;
+      m->getJoint(i)->pos(0) = 0.3 + 0.2 * i;
+      m->getJoint(i)->vel(0) = 1 - 0.7 * i;
+    }
+    m->setPoseFromJoints(AxisAngle(triple(1, 2, 3), 0.7), position);
+    if (base == mechanism::FREE_BASE) {
+      m->root->v = triple(0.1, -0.2, 0.3);
+      m->root->omega = triple(0.5, 1, -0.7);
+    } else if (base == mechanism::PLANAR_BASE) {
+      m->root->v = triple(0.1, -0.2, 0);
+      m->root->omega = triple(0, 0, -0.7);
+    }
+    m->updateSystemVelFromMech();
+    m->setDynamicValues();
+    return m;
+  }
+
+  static link *Tip(mechanism *m) { return m->getLink(m->numLinks() - 1); }
+
+  // add(m1, m2) adds the constraints to a new system with two arms.
+  template <class Add>
+  void Compare(Add add, bool slide = false) {
+    for (auto base : {mechanism::FREE_BASE, mechanism::FIXED_BASE,
+                      mechanism::PLANAR_BASE}) {
+      SCOPED_TRACE(base);  // a mechanism::baseMotionType
+      CompareWithBase(add, slide, base);
+    }
+  }
+
+  template <class Add>
+  void CompareWithBase(Add add, bool slide, mechanism::baseMotionType base) {
+    std::vector<double> acc[2];
+    for (bool featherstone : {false, true}) {
+      ScopedAlgorithm algorithm(featherstone, featherstone);
+      delete ds;
+      ds = new dynamicSystem;
+      mechanism *m[2] = {AddMovingArm(triple(0, 0, 1), slide, base),
+                         AddMovingArm(triple(2, 0, 1), slide, base)};
+      AddGravity();
+      add(m[0], m[1]);
+      std::vector<double> before, after;
+      auto get = [&](std::vector<double> *v) {
+        for (mechanism *mech : m) {
+          for (int i = 0; i < mech->numLinks(); i++) {
+            for (int j = 0; j < 3; j++) {
+              v->push_back(mech->getLink(i)->v(j));
+              v->push_back(mech->getLink(i)->omega(j));
+            }
+          }
+        }
+      };
+      get(&before);
+      const double dt = 1e-6;
+      ds->stepForward(dt);
+      get(&after);
+      for (size_t i = 0; i < before.size(); i++) {
+        acc[featherstone].push_back((after[i] - before[i]) / dt);
+      }
+    }
+    double largest = 0;
+    for (double a : acc[0]) largest = std::max(largest, fabs(a));
+    for (size_t i = 0; i < acc[0].size(); i++) {
+      EXPECT_NEAR(acc[0][i], acc[1][i], 1e-4 * largest) << i;
+    }
+  }
+};
+
+TEST_F(AgreementTest, NoConstraints) {
+  Compare([](mechanism *, mechanism *) {});
+  Compare([](mechanism *, mechanism *) {}, true);
+}
+
+TEST_F(AgreementTest, BallJoint) {
+  const triple p(0.05, 0.02, 0.1);
+  Compare([&](mechanism *a, mechanism *) {
+    ds->addObject(new ballJointConstraint(Tip(a), p, Tip(a)->T(p)));
+  });
+  Compare([&](mechanism *a, mechanism *b) {
+    ds->addObject(
+        new ballJointConstraint(Tip(a), p, Tip(b), Tip(b)->Tinv(Tip(a)->T(p))));
+  });
+}
+
+TEST_F(AgreementTest, PlanarPin) {
+  const triple p(0.05, 0.02, 0.1), n(1, 2, 3);
+  Compare([&](mechanism *a, mechanism *) {
+    ds->addObject(new planarPinConstraint(Tip(a), p, Tip(a)->T(p), n));
+  });
+  Compare([&](mechanism *a, mechanism *b) {
+    ds->addObject(new planarPinConstraint(Tip(a), p, Tip(b),
+                                          Tip(b)->Tinv(Tip(a)->T(p)), n));
+  });
+}
+
+TEST_F(AgreementTest, RigidClosure) {
+  Compare([&](mechanism *a, mechanism *) {
+    ds->addObject(new rigidClosure(Tip(a)));
+  });
+  Compare([&](mechanism *a, mechanism *b) {
+    ds->addObject(new rigidClosure(Tip(a), Tip(b)));
+  });
+}
+
+TEST_F(AgreementTest, JointConstraints) {
+  for (bool slide : {false, true}) {
+    SCOPED_TRACE(slide);
+    for (int sense : {-1, 1}) {
+      Compare(
+          [&](mechanism *a, mechanism *b) {
+            ds->addObject(new simpleJointConstraint(
+                a->getJoint(0), b->getJoint(0), 0, 0, sense));
+          },
+          slide);
+    }
+    Compare(
+        [&](mechanism *a, mechanism *) {
+          joint *jt = a->getJoint(0);
+          jt->vel(0) = 0;
+          a->updateSystemVelFromMech();
+          a->setDynamicValues();
+          ds->addObject(new jointStictionConstraint(jt, 1e6));
+        },
+        slide);
+    Compare(
+        [&](mechanism *a, mechanism *) {
+          joint *jt = a->getJoint(0);
+          jt->max(0) = jt->pos(0);
+          jt->min(0) = jt->pos(0) - 1;
+          ds->addObject(new limitConstraint(jt));
+        },
+        slide);
+  }
+}
+
+TEST_F(AgreementTest, Contacts) {
+  const triple p(0.05, 0.02, 0.1);
+  auto add = [&](contactConstraint *c) {
+    c->active = 1;
+    ASSERT_TRUE(ds->addObject(c));
+  };
+  // The first normal separates the links, the second one pushes them together.
+  for (const triple &n : {triple(1, 2, 3), triple(-1, -2, -3)}) {
+    SCOPED_TRACE(n(0));
+    Compare([&](mechanism *a, mechanism *) {
+      add(new contactConstraint(Tip(a), p, Tip(a)->T(p), n, 1e-3));
+    });
+    Compare([&](mechanism *a, mechanism *b) {
+      add(new contactConstraint(Tip(a), Tip(b), p, Tip(b)->Tinv(Tip(a)->T(p)),
+                                n, 1e-3));
+    });
+    for (double mu : {0.2, 0.8}) {
+      SCOPED_TRACE(mu);
+      Compare([&](mechanism *a, mechanism *) {
+        auto *c = new frictionContact(Tip(a), p, Tip(a)->T(p), n, 1e-3);
+        c->muS = c->muD = mu;
+        add(c);
+      });
+      Compare([&](mechanism *a, mechanism *b) {
+        auto *c = new frictionContact(Tip(a), Tip(b), p,
+                                      Tip(b)->Tinv(Tip(a)->T(p)), n, 1e-3);
+        c->muS = c->muD = mu;
+        add(c);
+      });
+    }
+  }
+}
+
+INSTANTIATE_TEST_SUITE_P(Algorithms, ConstraintTest, ::testing::Bool(),
+                         [](const ::testing::TestParamInfo<bool> &info) {
+                           return info.param ? "Featherstone" : "MassMatrix";
+                         });
 
 }  // namespace

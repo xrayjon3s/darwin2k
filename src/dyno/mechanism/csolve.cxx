@@ -440,6 +440,7 @@ int constraintSolver::composeMatricesFeatherstone(void) {
       addToA(A, Jcl, l->H, c->findex);
       addToB(b, Jcl, l->sa, c->findex);
     }
+    c->addConstantAccelerations(b.addr(c->findex));
   }
   a = b;
   if (verboseLevel >= SO_DEBUG) {
@@ -1580,6 +1581,13 @@ int constraintSolver::driveToZero(std::vector<int> &U, int &gaveUp) {
     }
 
     da = A * df;
+    // Forces that have no effect on an acceleration can change it by rounding.
+    // They must not count as a way to drive it to zero.
+    const double noise = 1e-14 * d2kMath::base(A).cwiseAbs().maxCoeff() *
+                         d2kMath::base(df).cwiseAbs().maxCoeff();
+    for (int k = 0; k < n; k++) {
+      if (fabs(da(k)) <= noise) da(k) = 0;
+    }
 
     if (verboseLevel >= SO_DEBUG) {
       PRINT_VECTOR(df);
