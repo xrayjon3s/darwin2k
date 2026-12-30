@@ -206,7 +206,7 @@ static void setFailedResult(int id) {
   }
 }
 
-void sendCfg(configuration *cfg, char *moduleName) {
+void sendCfg(configuration *cfg, const char *moduleName) {
   if (doEvaluation(cfg)) return;
   if (!theSimParser.ok()) {
     logError("sendCfg");
@@ -219,21 +219,16 @@ void sendCfg(configuration *cfg, char *moduleName) {
 void handleReadyMessages(pmObject *obj) {
   if (obj->evalQueueEmpty()) obj->generateOffspring();
 
-  cfgRecord *rec = obj->removeEvalHead();
-  if (rec) {
-    rec->evalName = new char[strlen(evalReadyMsg.moduleName) + 1];
-    strcpy(rec->evalName, evalReadyMsg.moduleName);
-    obj->addToPendingQueue(rec);
-    sendCfg(rec->cfg, evalReadyMsg.moduleName);
+  if (auto rec = obj->removeEvalHead()) {
+    obj->sendToEvaluator(std::move(rec), evalReadyMsg.moduleName);
   }
 }
 
 int handleResultMessages(pmObject *obj) {
-  int deleted = 0;
   int received = 0;
   int i;
 
-  cfgRecord *rec = obj->removeFromPendingQueue(resultMsg.id);
+  std::unique_ptr<cfgRecord> rec = obj->removeFromPendingQueue(resultMsg.id);
   resultsRecvd++;
   received = 1;
 
@@ -242,32 +237,27 @@ int handleResultMessages(pmObject *obj) {
     return 0;
   }
 
-  if (rec->evalName) {
-    delete[] rec->evalName;
-    rec->evalName = NULL;
+  rec->evalName.clear();
+
+  for (i = 0; i < rec->nm; i++) {
+    rec->fitness[i].raw = resultMsg.raw[i];
+    rec->fitness[i].std = resultMsg.std[i];
+
+    if (resultMsg.adj[i] > 1e-100) {
+      rec->fitness[i].adj = resultMsg.adj[i];
+    } else {
+      rec->fitness[i].adj = 1e-100;
+    }
   }
 
-  if (!deleted) {
-    for (i = 0; i < rec->nm; i++) {
-      rec->fitness[i].raw = resultMsg.raw[i];
-      rec->fitness[i].std = resultMsg.std[i];
-
-      if (resultMsg.adj[i] > 1e-100) {
-        rec->fitness[i].adj = resultMsg.adj[i];
-      } else {
-        rec->fitness[i].adj = 1e-100;
-      }
-    }
-
-    if (rec->cfg->id < obj->pdb->advancementID) {
-      // need to re-evaluate this cfg and clear any subgraph-preserving
-      // flags
-      rec->cfg->id = getNextCfgId();
-      resetAttachmentFlags(rec->cfg, SUBP);
-      obj->addToEvalQueue(rec);
-    } else {
-      obj->addToPopulation(rec);
-    }
+  if (rec->cfg->id < obj->pdb->advancementID) {
+    // need to re-evaluate this cfg and clear any subgraph-preserving
+    // flags
+    rec->cfg->id = getNextCfgId();
+    resetAttachmentFlags(rec->cfg.get(), SUBP);
+    obj->addToEvalQueue(std::move(rec));
+  } else {
+    obj->addToPopulation(std::move(rec));
   }
 
   return received;
@@ -275,7 +265,7 @@ int handleResultMessages(pmObject *obj) {
 
 void writeBombCfg(cfgRecord *rec) {
   const std::string name = "bomb" + std::to_string(rec->cfg->id) + ".cfg.hjson";
-  writeCfg(rec->cfg, name.c_str());
+  writeCfg(rec->cfg.get(), name.c_str());
 }
 
 int handleMessages(pmObject *obj) {
@@ -285,8 +275,6 @@ int handleMessages(pmObject *obj) {
 }
 
 int main(int argc, char *argv[]) {
-  pmObject *obj;
-
   openLogFile("pm.log");
 
   if (argc != 3) {
@@ -299,7 +287,8 @@ int main(int argc, char *argv[]) {
   initializeEvalDB();
   initializePMDB();
 
-  obj = readFiles(argv[1], NULL, INITIALIZE_EVAL_TYPES);
+  const std::unique_ptr<pmObject> obj =
+      readFiles(argv[1], NULL, INITIALIZE_EVAL_TYPES);
 
   if (!obj) {
     logError("main");
@@ -332,7 +321,7 @@ int main(int argc, char *argv[]) {
     exit(-1);
   }
 
-  pmMainLoop(obj, argc, argv);
+  pmMainLoop(obj.get(), argc, argv);
 
   return 0;
 }

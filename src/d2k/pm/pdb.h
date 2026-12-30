@@ -33,6 +33,8 @@
 #define INCpdb_h
 
 #include <map>
+#include <memory>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -63,26 +65,20 @@ class cfgRecord {
   int instances;
   int parentID1, parentID2;
   unsigned long moduleKey, paramKey;
-  fitnessObj *fitness;
-  configuration *cfg;
-  char *evalName;  // ditto
+  std::vector<fitnessObj> fitness;
+  std::unique_ptr<configuration> cfg;
+  /// the evaluator that has the configuration; empty if none
+  std::string evalName;
 
-  cfgRecord(configuration *c, int numMetrics) {
-    cfg = c;
+  cfgRecord(std::unique_ptr<configuration> c, int numMetrics)
+      : fitness(numMetrics), cfg(std::move(c)) {
     nm = numMetrics;
-    fitness = new fitnessObj[nm];
-    evalName = NULL;
     feasible = 0;
     instances = 1;
     index = -1;
     moduleKey = paramKey = 0;
     inOptimalSet = 0;
     parentID1 = parentID2 = -1;
-  }
-  ~cfgRecord(void) {
-    if (fitness) delete[] fitness;
-    if (cfg) delete cfg;
-    if (evalName) delete[] evalName;
   }
 };
 
@@ -96,15 +92,17 @@ class populationDB {
   /// the records for each pair of module key and parameter key
   std::map<std::pair<unsigned long, unsigned long>, std::vector<cfgRecord *>>
       cfgHash;
-  std::vector<cfgRecord *> cfgs;
+  std::vector<std::unique_ptr<cfgRecord>> cfgs;
+  /// the members of cfgs that are not inferior to any other
   std::vector<cfgRecord *> optimalCfgs;
-  double *sumAdj;     // weighted by # instances
-  double *sumInv;     // not weighted by # instances
-  double *optSumInv;  // sumInv for optimal set
-  double *metricWt;
-  int *metricSense;  // 1 = bigger raw value is better, 0 = smaller->better
+  std::vector<double> sumAdj;     // weighted by # instances
+  std::vector<double> sumInv;     // not weighted by # instances
+  std::vector<double> optSumInv;  // sumInv for optimal set
+  std::vector<double> metricWt;
+  std::vector<int>
+      metricSense;  // 1 = bigger raw value is better, 0 = smaller->better
   dfExpr *df;
-  metricSelector *selector;
+  std::unique_ptr<metricSelector> selector;
   enum { weightedSum, cdf, mdf, req };
   int selectionMode;
   int totalCfgs;  // accounts for multiple instances
@@ -121,8 +119,11 @@ class populationDB {
   void clearOptimalSet(void);
   int updateOptimalSet(cfgRecord *cr);
   int nextRequirementGroup(int clearSubgraphFlags);
-  int addCfg(cfgRecord *cr);
-  int removeCfg(cfgRecord *cr);
+  /// Adds the configuration, and returns the record in the population. Returns
+  /// null, and deletes the record, if there is an equal configuration already.
+  cfgRecord *addCfg(std::unique_ptr<cfgRecord> rec);
+  /// Returns null if the configuration is not in the population.
+  std::unique_ptr<cfgRecord> removeCfg(cfgRecord *cr);
   cfgRecord *chooseGoodCfg(void);
   cfgRecord *chooseBadCfg(void);
   cfgRecord *chooseRandomCfg(void);
@@ -140,15 +141,16 @@ class populationDB {
   int size(void) { return maxSize; }
   int numMetrics(void) { return nmetrics; }
   cfgRecord *getCfgRecByID(int id);
-  cfgRecord *getCfgRec(int i) { return (cfgRecord *)(cfgs[i]); }
+  cfgRecord *getCfgRec(int i) { return cfgs[i].get(); }
   cfgRecord *getOptimalRec(int i) { return optimalCfgs[i]; }
-  configuration *getOptimalCfg(int i) { return optimalCfgs[i]->cfg; }
-  configuration *getCfg(int i) { return ((cfgRecord *)(cfgs[i]))->cfg; }
+  configuration *getOptimalCfg(int i) { return optimalCfgs[i]->cfg.get(); }
+  configuration *getCfg(int i) { return cfgs[i]->cfg.get(); }
   int numCfgs(void) { return isize(cfgs); }
 
   cfgRecord *inHash(cfgRecord *rec);
+  /// Returns the record of an equal configuration, or null if rec was added.
   cfgRecord *addToHash(cfgRecord *rec);
-  cfgRecord *removeFromHash(cfgRecord *rec);
+  void removeFromHash(cfgRecord *rec);
 };
 
 /// computes the keys that identify equal configurations in cfgHash

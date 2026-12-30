@@ -253,13 +253,13 @@ int readMetrics(pmObject *obj, const char *pmFilename) {
     case populationDB::weightedSum:
       logPrintf("Using weighted sum.\n");
       // the following call is necessary for FDF stuff
-      dfStatement::setContext(obj->pdb, obj->params.numMetrics, NULL, NULL);
+      dfStatement::setContext(obj->pdb.get(), obj->params.numMetrics, NULL, NULL);
       break;
     case populationDB::mdf:
       funcName = NULL;
       parser.getString("mdfFilename", funcName);
       if (funcName) {
-        dfStatement::setContext(obj->pdb, obj->params.numMetrics, NULL, NULL);
+        dfStatement::setContext(obj->pdb.get(), obj->params.numMetrics, NULL, NULL);
         if (!parseMdfFile(funcName)) {
           logError("readMetrics");
           logPrintf("  error parsing mdf file.\n");
@@ -276,7 +276,7 @@ int readMetrics(pmObject *obj, const char *pmFilename) {
       funcName = NULL;
       parser.getString("cdfFilename", funcName);
       if (funcName) {
-        dfStatement::setContext(obj->pdb, obj->params.numMetrics, NULL, NULL);
+        dfStatement::setContext(obj->pdb.get(), obj->params.numMetrics, NULL, NULL);
         if (!parseCdfFile(funcName)) {
           logError("readMetrics");
           logPrintf("  error parsing cdf file.\n");
@@ -338,7 +338,7 @@ int readMetrics(pmObject *obj, const char *pmFilename) {
 
   // if using RP, need to initialize metric selector
   if (obj->pdb->selectionMode == populationDB::req) {
-    obj->pdb->selector = new metricSelector(&obj->metrics);
+    obj->pdb->selector = std::make_unique<metricSelector>(&obj->metrics);
     if (reqStartGroup > 0) {
       logPrintf("Automatically advancing to requirement group %d\n",
                 reqStartGroup);
@@ -353,9 +353,8 @@ int readMetrics(pmObject *obj, const char *pmFilename) {
   //
   for (i = 0; i < obj->params.numMetrics; i++) {
     obj->pdb->metricWt[i] = 1.0;
-    metric *m = createMetricByName(obj->metrics.specs[i].name);
+    std::unique_ptr<metric> m(createMetricByName(obj->metrics.specs[i].name));
     obj->pdb->metricSense[i] = m->biggerIsBetter();
-    delete m;
   }
 
   if (!retval) {
@@ -468,22 +467,22 @@ int readPopulation(pmObject *obj) {
     if (cfg->id > maxId) maxId = cfg->id;
 
     if (obj->params.reevaluatePopulation) {
-      obj->initialPopulation->push_back(cfgs[i].release());
+      obj->initialPopulation.push_back(std::move(cfgs[i]));
     } else {
-      cfgRecord *rec = records[i].release();
-      rec->cfg = cfgs[i].release();
-      if (obj->pdb->addCfg(rec) == 1) {
-        cfgRecord *tableRec = obj->pdb->inHash(rec);
+      cfgRecord *rec = records[i].get();
+      rec->cfg = std::move(cfgs[i]);
+      const int id = rec->cfg->id;
+      const cfgRecord *tableRec = obj->pdb->inHash(rec);
+      if (!obj->pdb->addCfg(std::move(records[i]))) {
         logWarning("readPopulation");
-        logPrintf("duplicate detected: %d (%d in table)\n", rec->cfg->id,
+        logPrintf("duplicate detected: %d (%d in table)\n", id,
                   tableRec->cfg->id);
-        delete rec;
       }
     }
   }
 
   if (obj->params.reevaluatePopulation) {
-    logPrintf("read %d cfgs from file %s\n", isize(*obj->initialPopulation),
+    logPrintf("read %d cfgs from file %s\n", isize(obj->initialPopulation),
               popFilename);
   } else {
     logPrintf("read %d cfgs from file %s\n", isize(obj->pdb->cfgs),
@@ -519,9 +518,9 @@ int readModuleDB(const char *fname, const componentDB *compDB) {
   return 1;
 }
 
-pmObject *readFiles(char *pfilename, char *overrideOutputDir,
-                    d2kDynamicLibType initTypes) {
-  pmObject *obj = new pmObject;
+std::unique_ptr<pmObject> readFiles(char *pfilename, char *overrideOutputDir,
+                                    d2kDynamicLibType initTypes) {
+  auto obj = std::make_unique<pmObject>();
   const char *temp;
   setDefaults(&obj->params);
 
@@ -556,13 +555,12 @@ pmObject *readFiles(char *pfilename, char *overrideOutputDir,
   // initialize data objects
   //
   if (!readParameters(&obj->params)) return NULL;
-  obj->pdb = new populationDB(obj->params.initPopSize, obj->params.numMetrics);
+  obj->pdb = std::make_unique<populationDB>(obj->params.initPopSize,
+                                            obj->params.numMetrics);
   parser.getInt("preventDuplicates", obj->pdb->preventDuplicates, 1);
 
-  obj->initialPopulation = std::make_unique<std::vector<configuration *>>();
-
   // read componentDB - note: must be done before any cfgs or modules are read
-  if (!readComponentDB(obj)) return NULL;
+  if (!readComponentDB(obj.get())) return NULL;
 
   // read moduleDB
   if (parser.getString("moduleDBFilename", temp)) {
@@ -593,15 +591,15 @@ pmObject *readFiles(char *pfilename, char *overrideOutputDir,
   } else
     obj->params.reuseEmbryos = 0;
 
-  if (!readEvalInitData(obj)) return NULL;
+  if (!readEvalInitData(obj.get())) return NULL;
 
-  if (!readMetrics(obj, pfilename)) return NULL;
+  if (!readMetrics(obj.get(), pfilename)) return NULL;
 
-  if (!readComponents(obj, pfilename)) return NULL;
+  if (!readComponents(obj.get(), pfilename)) return NULL;
 
   // NOTE: this must be done after readMetrics
   if (read) {
-    if (!readPopulation(obj)) {
+    if (!readPopulation(obj.get())) {
       logError("readFiles");
       printf("error in readPopulation().\n");
       return NULL;
@@ -633,9 +631,10 @@ pmObject *readFiles(char *pfilename, char *overrideOutputDir,
     obj->mutOps->emplace_back(new insertionOp(obj->params.insertionRate));
   }
   obj->mutOps->emplace_back(new permutationOp(obj->params.permutationRate));
-  obj->xover = new crossoverOp(obj->params.xoverRate);
-  obj->paramXover = new paramCrossoverOp(obj->params.paramXoverRate);
-  obj->cpXover = new CPCrossoverOp(obj->params.cpXoverRate);
+  obj->xover = std::make_unique<crossoverOp>(obj->params.xoverRate);
+  obj->paramXover =
+      std::make_unique<paramCrossoverOp>(obj->params.paramXoverRate);
+  obj->cpXover = std::make_unique<CPCrossoverOp>(obj->params.cpXoverRate);
   obj->initializeProbabilityTable();
 
   return obj;

@@ -42,7 +42,7 @@
 extern int cfgsSent, resultsRecvd, mutationsApplied, numEvaluators;
 void writeScatterPlots(pmObject *obj);
 
-double *bestMetric = NULL;
+std::vector<double> bestMetric;
 FILE **fitnessFP = NULL;
 FILE *optimalStatsFP = NULL;
 static int runLimit;
@@ -59,24 +59,21 @@ void checkMessages(void *data) {
 }
 
 void evaluateInitialPopulation(pmObject *obj) {
-  int i;
-  cfgRecord *rec;
-
   printStatusMessage("Evaluating initial population: %d cfgs.",
-                     isize(*obj->initialPopulation));
+                     isize(obj->initialPopulation));
 
-  for (i = 0; i < isize(*obj->initialPopulation); i++) {
-    rec = new cfgRecord((*obj->initialPopulation)[i], obj->params.numMetrics);
-    if (rec->cfg->id == 0) rec->cfg->id = getNextCfgId();
-    obj->addToEvalQueue(rec);
+  for (auto &cfg : obj->initialPopulation) {
+    if (cfg->id == 0) cfg->id = getNextCfgId();
+    obj->addToEvalQueue(
+        std::make_unique<cfgRecord>(std::move(cfg), obj->params.numMetrics));
   }
-  obj->initialPopulation.reset();
+  obj->initialPopulation.clear();
 }
 
 int saveInitialPopulation(pmObject *obj) {
   obj->composeFilename(str, "initPop.cfg.hjson");
   std::vector<json::Value> cfgs;
-  for (const configuration *cfg : *obj->initialPopulation) {
+  for (const auto &cfg : obj->initialPopulation) {
     cfgs.push_back(cfgToJson(*cfg));
   }
   return writeConfigurations(std::move(cfgs), str);
@@ -129,16 +126,14 @@ void advanceToNextGroup(pmObject *obj) {
 void writeFitness(pmObject *obj) {
   int i;
 
-  if (!bestMetric) {
-    bestMetric = new double[obj->pdb->numMetrics()];
-  }
+  bestMetric.resize(obj->pdb->numMetrics());
 
   //
   // figure out which best*.l files to write
   //
   int minMetric = 0, maxMetric, numOptimal;
   if (obj->pdb->selectionMode == populationDB::req) {
-    metricSelector *s = obj->pdb->selector;
+    metricSelector *s = obj->pdb->selector.get();
     if (s->currentIndex > 0) {
       minMetric = s->getGroup(s->currentIndex - 1)->maxMetric + 1;
     }
@@ -190,7 +185,7 @@ void writeFitness(pmObject *obj) {
     if (bestRec && i >= minMetric && i <= maxMetric) {
       sprintf(str2, "best%d.cfg.hjson", i);
       obj->composeFilename(str, str2);
-      writeCfg(bestRec->cfg, str);
+      writeCfg(bestRec->cfg.get(), str);
     }
   }
   fflush(optimalStatsFP);
@@ -273,6 +268,14 @@ void evaluateIndividual(pmObject *obj) {
   cfgRecord *rec = NULL;
   int lastCfgId = -1;
 
+  // the record stays in the population, so evaluate a copy
+  const auto evaluateCopy = [obj](const cfgRecord &rec) {
+    auto cfg = std::make_unique<configuration>(*rec.cfg);
+    cfg->id = rec.cfg->id;
+    obj->addToEvalQueue(
+        std::make_unique<cfgRecord>(std::move(cfg), obj->params.numMetrics));
+  };
+
   while (1) {
     checkDisplay();
     if (lastCfgId != obj->params.evaluateIndividual) {
@@ -282,7 +285,7 @@ void evaluateIndividual(pmObject *obj) {
       if (rec) {
         printStatusMessage("Evaluating cfg %d.",
                            obj->params.evaluateIndividual);
-        obj->addToEvalQueue(rec);
+        evaluateCopy(*rec);
       } else {
         printStatusMessage("Couldn't find cfg %d for evaluation.\n",
                            obj->params.evaluateIndividual);
@@ -293,7 +296,7 @@ void evaluateIndividual(pmObject *obj) {
     handleReadyMessages(obj);
 
     if (rec && !obj->freeQueueEmpty()) {
-      obj->addToEvalQueue(rec);
+      evaluateCopy(*rec);
     }
 
     obj->checkQueues();
@@ -515,7 +518,7 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
   if (!obj->params.readPopulation) {
     printStatusMessage("Generating initial population.");
     generatePopulation(&obj->embryos, obj->params.initPopSize,
-                       obj->initialPopulation.get(), obj->filters.get(),
+                       &obj->initialPopulation, obj->filters.get(),
                        obj->params.creationTimeout);
     if (obj->params.saveAndQuitAfterCreation) {
       saveInitialPopulation(obj);
@@ -673,6 +676,4 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
   obj->composeFilename(str, "finalOpt.cfg.hjson");
   obj->pdb->writeOptimalSet(str);
   closeLogFile();
-
-  delete obj;
 }

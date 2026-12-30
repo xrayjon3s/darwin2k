@@ -26,10 +26,10 @@ class PopulationTest : public D2kTest {
     db->preventDuplicates = 0;
   }
 
-  cfgRecord *NewRecord(double fitness0, double fitness1) {
-    configuration *cfg = new configuration(*prototype);
+  std::unique_ptr<cfgRecord> NewRecord(double fitness0, double fitness1) {
+    auto cfg = std::make_unique<configuration>(*prototype);
     cfg->id = next_id++;
-    cfgRecord *rec = new cfgRecord(cfg, 2);
+    auto rec = std::make_unique<cfgRecord>(std::move(cfg), 2);
     const double fitness[] = {fitness0, fitness1};
     for (int i = 0; i < 2; i++) {
       rec->fitness[i].raw = rec->fitness[i].std = rec->fitness[i].adj =
@@ -39,8 +39,8 @@ class PopulationTest : public D2kTest {
   }
 
   cfgRecord *Add(double fitness0, double fitness1) {
-    cfgRecord *rec = NewRecord(fitness0, fitness1);
-    EXPECT_EQ(db->addCfg(rec), 0);
+    cfgRecord *rec = db->addCfg(NewRecord(fitness0, fitness1));
+    EXPECT_NE(rec, nullptr);
     return rec;
   }
 
@@ -66,7 +66,10 @@ TEST_F(PopulationTest, RemovalKeepsIndicesAndSums) {
   std::vector<cfgRecord *> recs;
   for (int i = 1; i <= 5; i++) recs.push_back(Add(0.1 * i, 0.5));
   EXPECT_NEAR(db->sumAdj[0], 1.5, 1e-12);
-  EXPECT_TRUE(db->removeCfg(recs[1]));
+  const std::unique_ptr<cfgRecord> removed = db->removeCfg(recs[1]);
+  EXPECT_EQ(removed.get(), recs[1]);
+  EXPECT_EQ(removed->index, -1);
+  EXPECT_EQ(db->removeCfg(removed.get()), nullptr);
   EXPECT_NEAR(db->sumAdj[0], 1.3, 1e-12);
   EXPECT_EQ(db->numCfgs(), 4);
   // the last one takes its place
@@ -74,7 +77,16 @@ TEST_F(PopulationTest, RemovalKeepsIndicesAndSums) {
   for (int i = 0; i < db->numCfgs(); i++) {
     EXPECT_EQ(db->getCfgRec(i)->index, i);
   }
-  delete recs[1];
+}
+
+TEST_F(PopulationTest, DuplicatesAreNotAdded) {
+  db->preventDuplicates = 1;
+  cfgRecord *first = Add(0.5, 0.5);
+  EXPECT_EQ(db->inHash(NewRecord(0.5, 0.5).get()), first);
+  EXPECT_EQ(db->addCfg(NewRecord(0.5, 0.5)), nullptr);
+  EXPECT_EQ(db->numCfgs(), 1);
+  db->removeCfg(first);
+  EXPECT_NE(db->addCfg(NewRecord(0.5, 0.5)), nullptr);
 }
 
 TEST_F(PopulationTest, SelectionPrefersFitConfigurations) {

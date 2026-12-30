@@ -21,9 +21,9 @@ class GeneticTest : public D2kTest {
     if (theModuleDB.numLinks() + theModuleDB.numJoints() > 0) return;
     for (configuration *cfg : {a.get(), b.get()}) {
       for (int i = 0; i < cfg->numPrototypes(); i++) {
-        module *m = (module *)cfg->getPrototype(i)->copy();
+        std::unique_ptr<module> m((module *)cfg->getPrototype(i)->copy());
         m->attachments.clear();
-        theModuleDB.addModule(m);
+        theModuleDB.addModule(std::move(m));
       }
     }
   }
@@ -53,13 +53,10 @@ class GeneticTest : public D2kTest {
     int changed = 0;
     const configuration copy_a(*a), copy_b(*b);
     for (int k = 0; k < 40; k++) {
-      std::vector<configuration *> parents, offspring;
-      parents.push_back(a.get());
-      parents.push_back(b.get());
-      op.apply(&parents, &offspring);
+      std::vector<std::unique_ptr<configuration>> offspring;
+      op.apply({a.get(), b.get()}, &offspring);
       EXPECT_LE(isize(offspring), op.numOffspring());
-      for (int i = 0; i < isize(offspring); i++) {
-        std::unique_ptr<configuration> cfg(offspring[i]);
+      for (const auto &cfg : offspring) {
         CheckReferences(cfg.get());
         if (change_in_size != 1000) {
           EXPECT_EQ(cfg->numPrototypes(), a->numPrototypes() + change_in_size);

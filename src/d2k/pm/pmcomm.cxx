@@ -79,7 +79,7 @@ void setActiveMetrics(char *active, int nmetrics) {
   }
 }
 
-void sendCfg(configuration *cfg, char *moduleName) {
+void sendCfg(configuration *cfg, const char *moduleName) {
   const std::string text = cfgToText(*cfg);
   if (text.size() >= sizeof(cfgMsg.str)) {
     logError("sendCfg");
@@ -114,20 +114,14 @@ void handleReadyMessages(pmObject *obj) {
       // don't want to evaluate any more configurations
       rtcSendMessage(evalReadyMsg.moduleName, EVAL_KILL_MSG_ID, NULL);
     } else if (obj->evalQueueEmpty() || !obj->freeQueueEmpty()) {
-      freeEvaluator *eval = new freeEvaluator;
-      sprintf(eval->moduleName, evalReadyMsg.moduleName);
-      obj->addToFreeQueue(eval);
+      obj->addToFreeQueue(evalReadyMsg.moduleName);
     } else {
       // send 2 cfgs to increase efficiency
       for (int i = 0; i < 2; i++) {
         if (obj->evalQueueEmpty()) obj->generateOffspring();
 
-        cfgRecord *rec = obj->removeEvalHead();
-        if (rec) {
-          rec->evalName = new char[strlen(evalReadyMsg.moduleName) + 1];
-          strcpy(rec->evalName, evalReadyMsg.moduleName);
-          sendCfg(rec->cfg, evalReadyMsg.moduleName);
-          obj->addToPendingQueue(rec);
+        if (auto rec = obj->removeEvalHead()) {
+          obj->sendToEvaluator(std::move(rec), evalReadyMsg.moduleName);
         }
       }
     }
@@ -144,9 +138,9 @@ int handleCfgMessages(pmObject *obj) {
       logPrintf("%s\n", cfgMsg2.str);
     }
 
-    configuration *cfg = cfgFromText(cfgMsg2.str, obj->compDB.get()).release();
+    std::unique_ptr<configuration> cfg =
+        cfgFromText(cfgMsg2.str, obj->compDB.get());
     if (!cfg || cfg->numTaskParams() != obj->params.numTaskParams) {
-      delete cfg;
       printStatusMessage("ERROR in handleCfgMessages");
       printStatusMessage("  couldn't read the configuration.\n");
       return 0;
@@ -154,22 +148,20 @@ int handleCfgMessages(pmObject *obj) {
     cfg->id = getNextCfgId();
     printStatusMessage("Assigned id %d to new configuration\n", cfg->id);
 
-    cfgRecord *rec = new cfgRecord(cfg, obj->params.numMetrics);
-    obj->addToEvalQueueHead(rec);
+    obj->addToEvalQueueHead(
+        std::make_unique<cfgRecord>(std::move(cfg), obj->params.numMetrics));
   }
 
   return 1;
 }
 
 int handleResultMessages(pmObject *obj) {
-  int deleted = 0;
   int received = 0;
 
   while (RTC_IS_OK(
       rtcRecvMessage(NULL, EVAL_RESULT_MSG_ID, &resultMsg, RTC_NO_WAIT))) {
     resetTimer();
-    deleted = 0;
-    cfgRecord *rec = obj->removeFromPendingQueue(resultMsg.id);
+    std::unique_ptr<cfgRecord> rec = obj->removeFromPendingQueue(resultMsg.id);
     resultsRecvd++;
     received = 1;
 
@@ -178,53 +170,27 @@ int handleResultMessages(pmObject *obj) {
       return 0;
     }
 
-    if (rec->evalName) {
-      delete[] rec->evalName;
-      rec->evalName = NULL;
-    }
+    rec->evalName.clear();
 
-    /*
-    for (int i = 0; i < obj->params.numMetrics; i++) {
-      metricSpecifier *m = &obj->metrics[i];
+    for (int i = 0; i < rec->nm; i++) {
+      rec->fitness[i].raw = resultMsg.raw[i];
+      rec->fitness[i].std = resultMsg.std[i];
 
-      // test for NaN
-      int invalid = isNan(resultMsg.raw[i]);
-
-      if (obj->pass > 0 &&
-          obj->pdb->sumAdj[i]/obj->pdb->cfgs->n > m->clipThresh
-          && ((m->clipSign == 1 && resultMsg.raw[i] < m->clipMin) ||
-              (m->clipSign == 0 && resultMsg.raw[i] > m->clipMin))) {
-        delete rec;
-        deleted = 1;
-
-        obj->generateOffspring();
-        obj->checkQueues();
-        break;
-      }
-    }
-    */
-
-    if (!deleted) {
-      for (int i = 0; i < rec->nm; i++) {
-        rec->fitness[i].raw = resultMsg.raw[i];
-        rec->fitness[i].std = resultMsg.std[i];
-
-        if (resultMsg.adj[i] > 1e-100) {
-          rec->fitness[i].adj = resultMsg.adj[i];
-        } else {
-          rec->fitness[i].adj = 1e-100;
-        }
-      }
-
-      if (rec->cfg->id < obj->pdb->advancementID) {
-        // need to re-evaluate this cfg and clear any subgraph-preserving
-        // flags
-        rec->cfg->id = getNextCfgId();
-        resetAttachmentFlags(rec->cfg, SUBP);
-        obj->addToEvalQueue(rec);
+      if (resultMsg.adj[i] > 1e-100) {
+        rec->fitness[i].adj = resultMsg.adj[i];
       } else {
-        obj->addToPopulation(rec);
+        rec->fitness[i].adj = 1e-100;
       }
+    }
+
+    if (rec->cfg->id < obj->pdb->advancementID) {
+      // need to re-evaluate this cfg and clear any subgraph-preserving
+      // flags
+      rec->cfg->id = getNextCfgId();
+      resetAttachmentFlags(rec->cfg.get(), SUBP);
+      obj->addToEvalQueue(std::move(rec));
+    } else {
+      obj->addToPopulation(std::move(rec));
     }
   }
   return received;
@@ -232,29 +198,30 @@ int handleResultMessages(pmObject *obj) {
 
 void writeBombCfg(cfgRecord *rec) {
   const std::string name = "bomb" + std::to_string(rec->cfg->id) + ".cfg.hjson";
-  writeCfg(rec->cfg, name.c_str());
+  writeCfg(rec->cfg.get(), name.c_str());
 }
 
 void checkConnections(pmObject *obj) {
   // move the configurations whose evaluator died back to the evaluation queue
   for (auto it = obj->pendingQ.begin(); it != obj->pendingQ.end();) {
-    cfgRecord *rec = *it;
-    if (rec->evalName && !RTC_IS_NOT_OK(rtcConnectionAlive(rec->evalName))) {
+    cfgRecord *rec = it->get();
+    if (!rec->evalName.empty() &&
+        !RTC_IS_NOT_OK(rtcConnectionAlive(rec->evalName.c_str()))) {
       ++it;
       continue;
     }
 
-    if (!rec->evalName) {
+    if (rec->evalName.empty()) {
       logWarning("checkConnections");
-      logPrintf("  rec->evalName is NULL!\n");
+      logPrintf("  rec->evalName is empty!\n");
       logPrintf("  id = %d\n", rec->cfg->id);
-    } else if (updateEvalHash(rec->evalName)) {
-      logPrintf("Connection died: %s\n", rec->evalName);
+    } else if (updateEvalHash(rec->evalName.c_str())) {
+      logPrintf("Connection died: %s\n", rec->evalName.c_str());
       writeBombCfg(rec);
     }
 
+    obj->addToEvalQueue(std::move(*it));
     it = obj->pendingQ.erase(it);
-    obj->addToEvalQueue(rec);
   }
 
   obj->checkQueues();
@@ -339,7 +306,6 @@ void pmMessageIdle(double val) {
 }
 
 int main(int argc, char *argv[]) {
-  pmObject *obj;
   char *outputDir = NULL;
   char str[1000];
 
@@ -359,7 +325,7 @@ int main(int argc, char *argv[]) {
 
   initializeDB(initializePMDB);
 
-  obj = readFiles(argv[1], outputDir);
+  const std::unique_ptr<pmObject> obj = readFiles(argv[1], outputDir);
 
   if (!obj) {
     logError("main");
@@ -367,7 +333,7 @@ int main(int argc, char *argv[]) {
     exit(-1);
   }
 
-  pmMainLoop(obj, argc, argv);
+  pmMainLoop(obj.get(), argc, argv);
 
   return 0;
 }

@@ -36,6 +36,9 @@
 #define INCpm_h
 
 #include <deque>
+#include <memory>
+#include <string>
+#include <vector>
 
 #ifdef D2K_INTERNAL
 #include <globals.h>
@@ -109,11 +112,6 @@ class pmParameters {
   double maxMutationP;
 };
 
-class freeEvaluator {
- public:
-  char moduleName[100];
-};
-
 #define PM_PTAB_SIZE 50
 
 class pmObject {
@@ -125,18 +123,18 @@ class pmObject {
   pmParameters params;
   evaluatorInitData evData;
   std::vector<std::unique_ptr<configuration>> embryos;
-  populationDB *pdb;
+  std::unique_ptr<populationDB> pdb;
   std::unique_ptr<std::vector<std::unique_ptr<pmComponent>>> filters;
-  std::unique_ptr<std::vector<configuration *>> initialPopulation;
+  std::vector<std::unique_ptr<configuration>> initialPopulation;
   /// configurations waiting for an evaluator
-  std::deque<cfgRecord *> evalQ;
+  std::deque<std::unique_ptr<cfgRecord>> evalQ;
   /// configurations that are being evaluated
-  std::deque<cfgRecord *> pendingQ;
-  /// evaluators waiting for a configuration
-  std::deque<freeEvaluator *> freeQ;
-  crossoverOp *xover;
-  paramCrossoverOp *paramXover;
-  CPCrossoverOp *cpXover;
+  std::deque<std::unique_ptr<cfgRecord>> pendingQ;
+  /// the names of evaluators that wait for a configuration
+  std::deque<std::string> freeQ;
+  std::unique_ptr<crossoverOp> xover;
+  std::unique_ptr<paramCrossoverOp> paramXover;
+  std::unique_ptr<CPCrossoverOp> cpXover;
   std::unique_ptr<std::vector<std::unique_ptr<geneticOp>>> mutOps;
   metricSpecifierList metrics;
   std::unique_ptr<componentDB> compDB;
@@ -150,8 +148,7 @@ class pmObject {
   void cull(void);
   void generateOffspring(void);
   void fillFromCurrentPopulation(void);
-  void addToPopulation(cfgRecord *rec);
-  void freeQueues(void);
+  void addToPopulation(std::unique_ptr<cfgRecord> rec);
   void checkQueues(void);
   void updateOperatorProbabilities(void);
 
@@ -162,19 +159,23 @@ class pmObject {
   double computeMutationProbability(double alpha);
   double computeAlpha(double desiredPMutation);
 
-  void addToEvalQueue(cfgRecord *rec);
-  void addToEvalQueueHead(cfgRecord *rec);
-  cfgRecord *removeEvalHead(void);
+  void addToEvalQueue(std::unique_ptr<cfgRecord> rec);
+  void addToEvalQueueHead(std::unique_ptr<cfgRecord> rec);
+  std::unique_ptr<cfgRecord> removeEvalHead(void);
   int evalQueueEmpty(void) { return evalQ.empty(); }
 
-  void addToPendingQueue(cfgRecord *rec);
-  cfgRecord *removePendingHead(void);
-  cfgRecord *removeFromPendingQueue(int id);
+  void addToPendingQueue(std::unique_ptr<cfgRecord> rec);
+  std::unique_ptr<cfgRecord> removePendingHead(void);
+  std::unique_ptr<cfgRecord> removeFromPendingQueue(int id);
   int pendingQueueEmpty(void) { return pendingQ.empty(); }
 
-  void addToFreeQueue(freeEvaluator *rec);
-  freeEvaluator *removeFreeHead(void);
+  void addToFreeQueue(const std::string &name);
   int freeQueueEmpty(void) { return freeQ.empty(); }
+
+  /// Sends the next configurations to the evaluators that wait for one.
+  void sendToFreeEvaluators(void);
+  /// Sends the configuration, and keeps it until the result arrives.
+  void sendToEvaluator(std::unique_ptr<cfgRecord> rec, const std::string &name);
 
   geneticOp *getOp(int i) { return (*mutOps)[i].get(); }
 
@@ -182,15 +183,18 @@ class pmObject {
                       int maxLen = -1);
 };
 
-configuration *applyMutations(configuration *cfg,
-                              std::vector<std::unique_ptr<geneticOp>> *ops,
-                              int uniformProbability = 0);
+/// Returns a mutated copy, or null if there was no mutation.
+std::unique_ptr<configuration> applyMutations(
+    configuration *cfg, std::vector<std::unique_ptr<geneticOp>> *ops,
+    int uniformProbability = 0);
 int generatePopulation(std::vector<std::unique_ptr<configuration>> *embryos,
-                       int size, std::vector<configuration *> *newCfgs,
+                       int size,
+                       std::vector<std::unique_ptr<configuration>> *newCfgs,
                        std::vector<std::unique_ptr<pmComponent>> *filters,
                        int timeout);
-pmObject *readFiles(char *pfilename, char *overrideOutputDir,
-                    d2kDynamicLibType initTypes = INITIALIZE_PM_TYPES);
+std::unique_ptr<pmObject> readFiles(
+    char *pfilename, char *overrideOutputDir,
+    d2kDynamicLibType initTypes = INITIALIZE_PM_TYPES);
 int getNextCfgId(void);
 void setCfgId(int next);
 void writeScatterPlots(pmObject *obj);
@@ -204,7 +208,7 @@ void initComm(void);
 void pmMessageIdle(double secs);
 int handleMessages(pmObject *obj);
 void setActiveMetrics(char *active, int nmetrics);
-void sendCfg(configuration *cfg, char *moduleName);
+void sendCfg(configuration *cfg, const char *moduleName);
 void sendKillMessage(void);
 void handleNewConnections(pmObject *obj);
 void handleReadyMessages(pmObject *obj);

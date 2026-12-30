@@ -57,23 +57,12 @@ pmObject::pmObject(void) {
   pass = 0;
   currentIndividual = 0;
   lastImprovement = 0;
-  pdb = NULL;
   filters = std::make_unique<std::vector<std::unique_ptr<pmComponent>>>();
   mutOps = std::make_unique<std::vector<std::unique_ptr<geneticOp>>>();
-  xover = NULL;
-  paramXover = NULL;
-  cpXover = NULL;
   outputDir[0] = 0;
 }
 
-pmObject::~pmObject(void) {
-  freeQueues();
-  if (pdb) delete pdb;
-
-  if (xover) delete xover;
-  if (paramXover) delete paramXover;
-  if (cpXover) delete cpXover;
-}
+pmObject::~pmObject(void) = default;
 
 int pmObject::composeFilename(char fullName[], const char *relativeName,
                               int maxLen) {
@@ -207,72 +196,91 @@ void pmObject::updateMutationWeights(void) {
 namespace {
 
 /// removes and returns the first entry of a queue, or NULL if it is empty
-template <typename T>
-T *popFront(std::deque<T *> &queue) {
+std::unique_ptr<cfgRecord> popFront(
+    std::deque<std::unique_ptr<cfgRecord>> &queue) {
   if (queue.empty()) return NULL;
-  T *entry = queue.front();
+  std::unique_ptr<cfgRecord> entry = std::move(queue.front());
   queue.pop_front();
   return entry;
 }
 
 }  // namespace
 
-void pmObject::freeQueues(void) {
-  for (cfgRecord *rec : evalQ) delete rec;
-  evalQ.clear();
-  for (cfgRecord *rec : pendingQ) delete rec;
-  pendingQ.clear();
-  for (freeEvaluator *rec : freeQ) delete rec;
-  freeQ.clear();
+void pmObject::addToEvalQueue(std::unique_ptr<cfgRecord> rec) {
+  evalQ.push_back(std::move(rec));
 }
 
-void pmObject::addToEvalQueue(cfgRecord *rec) { evalQ.push_back(rec); }
+void pmObject::addToEvalQueueHead(std::unique_ptr<cfgRecord> rec) {
+  evalQ.push_front(std::move(rec));
+}
 
-void pmObject::addToEvalQueueHead(cfgRecord *rec) { evalQ.push_front(rec); }
+std::unique_ptr<cfgRecord> pmObject::removeEvalHead(void) {
+  return popFront(evalQ);
+}
 
-cfgRecord *pmObject::removeEvalHead(void) { return popFront(evalQ); }
+void pmObject::addToPendingQueue(std::unique_ptr<cfgRecord> rec) {
+  pendingQ.push_back(std::move(rec));
+}
 
-void pmObject::addToPendingQueue(cfgRecord *rec) { pendingQ.push_back(rec); }
-
-cfgRecord *pmObject::removePendingHead(void) { return popFront(pendingQ); }
+std::unique_ptr<cfgRecord> pmObject::removePendingHead(void) {
+  return popFront(pendingQ);
+}
 
 //////////////////////////////////////////////////////////////////////
 //
-// cfgRecord *pmObject::removeFromPendingQueue(int id) - searches
+// std::unique_ptr<cfgRecord> pmObject::removeFromPendingQueue(int id) -
+// searches
 //   though pendingQ and removes (and returns) the configuration
 //   with the specified ID, or NULL if it was not found.
 //
 //////////////////////////////////////////////////////////////////////
 
-cfgRecord *pmObject::removeFromPendingQueue(int id) {
-  const auto it =
-      std::find_if(pendingQ.begin(), pendingQ.end(),
-                   [id](const cfgRecord *rec) { return rec->cfg->id == id; });
+std::unique_ptr<cfgRecord> pmObject::removeFromPendingQueue(int id) {
+  const auto it = std::find_if(pendingQ.begin(), pendingQ.end(),
+                               [id](const std::unique_ptr<cfgRecord> &rec) {
+                                 return rec->cfg->id == id;
+                               });
   if (it != pendingQ.end()) {
-    cfgRecord *rec = *it;
+    std::unique_ptr<cfgRecord> rec = std::move(*it);
     pendingQ.erase(it);
     return rec;
   }
 
   if (!pendingQ.empty()) {
     logPrintf("Couldn't find cfg %d in pendingQ.\n", id);
-    for (const cfgRecord *rec : pendingQ) logPrintf("(id: %d) ", rec->cfg->id);
+    for (const auto &rec : pendingQ) logPrintf("(id: %d) ", rec->cfg->id);
     logPrintf("\n");
   }
   return NULL;
 }
 
 /// adds rec to the tail of the free evaluator queue
-void pmObject::addToFreeQueue(freeEvaluator *rec) { freeQ.push_back(rec); }
+void pmObject::addToFreeQueue(const std::string &name) {
+  freeQ.push_back(name);
+}
 
 /// removes and returns the head of the free evaluator queue
-freeEvaluator *pmObject::removeFreeHead(void) { return popFront(freeQ); }
+void pmObject::sendToEvaluator(std::unique_ptr<cfgRecord> rec,
+                               const std::string &name) {
+  rec->evalName = name;
+  configuration *cfg = rec->cfg.get();
+  addToPendingQueue(std::move(rec));
+  sendCfg(cfg, name.c_str());
+}
+
+void pmObject::sendToFreeEvaluators(void) {
+  while (!evalQueueEmpty() && !freeQueueEmpty()) {
+    const std::string name = freeQ.front();
+    freeQ.pop_front();
+    sendToEvaluator(removeEvalHead(), name);
+  }
+}
 
 void pmObject::generateOffspring(void) {
   int i, j;
   int successful = 0;
-  std::vector<configuration *> parents, offspring;
-  configuration *cfg1, *cfg2;
+  std::vector<configuration *> parents;
+  std::vector<std::unique_ptr<configuration>> offspring;
   cfgRecord *parent1, *parent2;
   int parentID1 = -1, parentID2 = -1;
 
@@ -287,12 +295,10 @@ void pmObject::generateOffspring(void) {
       // generate new offspring through crossover
       parent1 = pdb->chooseGoodCfg();
       parent2 = pdb->chooseRandomCfg();
-      cfg1 = parent1->cfg;
-      cfg2 = parent2->cfg;
-      parentID1 = cfg1->id;
-      parentID2 = cfg2->id;
-      parents.push_back(cfg1);
-      parents.push_back(cfg2);
+      parentID1 = parent1->cfg->id;
+      parentID2 = parent2->cfg->id;
+      parents.push_back(parent1->cfg.get());
+      parents.push_back(parent2->cfg.get());
       if (cpXover->prob > 0 &&
           (parent1->inOptimalSet && parent2->inOptimalSet ||
            parent1->inOptimalSet && parent1->feasible ||
@@ -300,61 +306,43 @@ void pmObject::generateOffspring(void) {
         if (params.doSubgraphFixing && parent1->feasible && parent2->feasible) {
           cpXover->fixSubgraphs = lrand48() & 1;
         }
-        cpXover->apply(&parents, &offspring);
+        cpXover->apply(parents, &offspring);
         cpXover->fixSubgraphs = 0;
-#if 0
-	for (j = 0; j < offspring.n; j++) {
-	  configuration *child = (configuration *)(offspring.list[j]);
-	  if (lrand48() & 1) {
-	    resetAttachmentFlags(child, SUBP);
-	  }
-	}
-#endif
       } else if (p <= cpXover->prob + xover->prob) {
-        xover->apply(&parents, &offspring);
+        xover->apply(parents, &offspring);
         if (isize(offspring) == 0) {
           cpXover->fixSubgraphs = 0;
-          cpXover->apply(&parents, &offspring);
+          cpXover->apply(parents, &offspring);
         }
       } else {
-        paramXover->apply(&parents, &offspring);
+        paramXover->apply(parents, &offspring);
       }
     } else {
       // just copy an individual, and apply a mutation
       parent1 = pdb->chooseGoodCfg();
-      cfg1 = new configuration(*parent1->cfg);
+      configuration copy(*parent1->cfg);
 
       // reset attachment flags to allow some degree of topology
       // variation during final optimization stage
-      resetAttachmentFlags(cfg1, SUBP);
+      resetAttachmentFlags(&copy, SUBP);
       parent2 = NULL;
       parentID1 = parent1->cfg->id;
       parentID2 = -1;
 
-      cfg2 = applyMutations(cfg1, mutOps.get(), 1);
-      if (cfg2) {
-        offspring.push_back(cfg2);
-      }
-      delete cfg1;
+      auto mutated = applyMutations(&copy, mutOps.get(), 1);
+      if (mutated) offspring.push_back(std::move(mutated));
     }
 
     // apply mutation to offspring
     for (j = 0; j < isize(offspring); j++) {
-      cfg1 = offspring[j];
-      cfg2 = applyMutations(cfg1, mutOps.get());
-
-      // if mutations were successful, delete old cfg; otherwise, use it
-      if (cfg2) {
-        delete cfg1;
-      } else
-        cfg2 = cfg1;
-      if (!applyFilters(cfg2, filters.get())) {
-        delete cfg2;
-        continue;
+      std::unique_ptr<configuration> child = std::move(offspring[j]);
+      if (auto mutated = applyMutations(child.get(), mutOps.get())) {
+        child = std::move(mutated);
       }
+      if (!applyFilters(child.get(), filters.get())) continue;
 
-      // create a record for cfg2
-      cfgRecord *rec = new cfgRecord(cfg2, params.numMetrics);
+      auto rec =
+          std::make_unique<cfgRecord>(std::move(child), params.numMetrics);
       rec->parentID1 = parentID1;
       rec->parentID2 = parentID2;
 
@@ -365,17 +353,15 @@ void pmObject::generateOffspring(void) {
         // if the cfg is already in the hash table, it's no problem since
         // we're allowing multiple instances
 
-        if (pdb->inHash(rec)) {
+        if (pdb->inHash(rec.get())) {
           // add to population and move to next offspring
           successful = 1;
-          if (pdb->addCfg(rec)) {
-            delete rec;
-          }
+          pdb->addCfg(std::move(rec));
         } else {
           // add to evaluation queue
           rec->cfg->id = getNextCfgId();
           successful = 1;
-          addToEvalQueue(rec);
+          addToEvalQueue(std::move(rec));
         }
       } else {
         // we should try to generate a new cfg that's not already in the
@@ -383,17 +369,10 @@ void pmObject::generateOffspring(void) {
         int cnt = 0;
 
         if (pdb->preventDuplicates) {
-          for (cnt = 0; cnt < 10 && pdb->inHash(rec); cnt++) {
-            cfg2 = applyMutations(rec->cfg, mutOps.get(), 1);
-            if (cfg2) {
-              if (applyFilters(cfg2, filters.get())) {
-                // cfg2 passed filters; delete rec->cfg and use cfg2 instead
-                delete rec->cfg;
-                rec->cfg = cfg2;
-              } else {
-                // cfg2 failed filters, so delete it and try another mutation
-                delete cfg2;
-              }
+          for (cnt = 0; cnt < 10 && pdb->inHash(rec.get()); cnt++) {
+            auto mutated = applyMutations(rec->cfg.get(), mutOps.get(), 1);
+            if (mutated && applyFilters(mutated.get(), filters.get())) {
+              rec->cfg = std::move(mutated);
             }
           }
         }
@@ -403,11 +382,7 @@ void pmObject::generateOffspring(void) {
         if (!pdb->preventDuplicates || cnt < 10) {
           rec->cfg->id = getNextCfgId();
           successful = 1;
-          addToEvalQueue(rec);
-        } else {
-          // couldn't generate a cfg not already in the population.  delete
-          // rec (and its cfg)
-          delete rec;
+          addToEvalQueue(std::move(rec));
         }
       }
     }
@@ -419,7 +394,7 @@ void pmObject::generateOffspring(void) {
 // void pmObject::addToPopulation(cfgRecord *rec)
 //
 //////////////////////////////////////////////////////////////////////
-void pmObject::addToPopulation(cfgRecord *rec) {
+void pmObject::addToPopulation(std::unique_ptr<cfgRecord> rec) {
   int i;
 
   if (pdb->size() == isize(pdb->cfgs) &&
@@ -439,7 +414,6 @@ void pmObject::addToPopulation(cfgRecord *rec) {
       continue;
     }
     pdb->removeCfg(bad);
-    delete bad;
   }
 
   if (i == isize(pdb->cfgs) && isize(pdb->cfgs) >= pdb->size()) {
@@ -449,13 +423,10 @@ void pmObject::addToPopulation(cfgRecord *rec) {
       cfgRecord *bad = pdb->getCfgRec(i);
       if (bad->inOptimalSet) continue;
       pdb->removeCfg(bad);
-      delete bad;
     }
   }
 
-  if (pdb->addCfg(rec)) {
-    delete rec;
-  }
+  pdb->addCfg(std::move(rec));
   if (pdb->lastAddedCfgWasBetter) lastImprovement = currentIndividual;
   if (params.useAdaptiveMutation) updateMutationWeights();
   currentIndividual++;
@@ -486,42 +457,11 @@ void pmObject::addToPopulation(cfgRecord *rec) {
   if (pass == 1) {
     if (evalQueueEmpty()) generateOffspring();
 
-    while (!evalQueueEmpty() && !freeQueueEmpty()) {
-      // there are cfgs to evaluate, and evaluators waiting, so
-      // send cfgs off for evaluation
-      cfgRecord *rec = removeEvalHead();
-      freeEvaluator *eval = removeFreeHead();
-
-      rec->evalName = new char[strlen(eval->moduleName) + 1];
-      strcpy(rec->evalName, eval->moduleName);
-      addToPendingQueue(rec);
-      sendCfg(rec->cfg, eval->moduleName);
-      delete eval;
-    }
+    sendToFreeEvaluators();
   }
 }
 
-void pmObject::checkQueues(void) {
-  int i;
-
-  while (!evalQueueEmpty() && !freeQueueEmpty()) {
-    freeEvaluator *eval = removeFreeHead();
-
-    // send 1 cfgs to evalutor if possible
-    for (i = 0; i < 1 && !evalQueueEmpty(); i++) {
-      // there are cfgs to evaluate, and evaluators waiting, so
-      // send cfgs off for evaluation
-      cfgRecord *rec = removeEvalHead();
-      if (rec) {
-        rec->evalName = new char[strlen(eval->moduleName) + 1];
-        strcpy(rec->evalName, eval->moduleName);
-        sendCfg(rec->cfg, eval->moduleName);
-        addToPendingQueue(rec);
-      }
-    }
-    delete eval;
-  }
-}
+void pmObject::checkQueues(void) { sendToFreeEvaluators(); }
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -529,54 +469,31 @@ void pmObject::checkQueues(void) {
 //   operators to cfg
 //
 //////////////////////////////////////////////////////////////////////
-configuration *applyMutations(configuration *cfg,
-                              std::vector<std::unique_ptr<geneticOp>> *ops,
-                              int uniformProb) {
-  configuration *cfg2;
-  std::vector<configuration *> parents;
-  std::vector<configuration *> offspring;
-  geneticOp *op;
-  int i, j;
+std::unique_ptr<configuration> applyMutations(
+    configuration *cfg, std::vector<std::unique_ptr<geneticOp>> *ops,
+    int uniformProb) {
+  std::vector<std::unique_ptr<configuration>> offspring;
 
   if (uniformProb) {
-    for (i = 0; i < isize(*ops); i++) {
-      parents.push_back(cfg);
-      j = lrand48() % isize(*ops);
-      op = (*ops)[j].get();
-      op->apply(&parents, &offspring);
-      if (isize(offspring) > 0) {
-        cfg2 = offspring[0];
-        parents.clear();
-        return cfg2;
-      }
-      parents.clear();
+    for (int i = 0; i < isize(*ops); i++) {
+      const int j = lrand48() % isize(*ops);
+      (*ops)[j]->apply({cfg}, &offspring);
+      if (!offspring.empty()) return std::move(offspring[0]);
     }
     return NULL;
   }
 
-  parents.push_back(cfg);
-  cfg2 = NULL;
-
-  for (i = 0; i < isize(*ops); i++) {
-    // apply op
-    op = (*ops)[i].get();
-    if (drand48() <= op->prob) op->apply(&parents, &offspring);
-
-    if (isize(offspring) > 0) {
-      if (cfg2) delete cfg2;
-      cfg2 = offspring[0];
-
-      mutationsApplied++;
-      // cfg2 now has the most recent cfg
-
-      offspring.clear();
-      parents.clear();
-      parents.push_back(cfg2);
-    }
+  // the most recent configuration, if there was a mutation
+  std::unique_ptr<configuration> mutated;
+  for (const auto &op : *ops) {
+    if (drand48() > op->prob) continue;
+    op->apply({mutated ? mutated.get() : cfg}, &offspring);
+    if (offspring.empty()) continue;
+    mutated = std::move(offspring[0]);
+    offspring.clear();
+    mutationsApplied++;
   }
-  parents.clear();
-
-  return cfg2;
+  return mutated;
 }
 
 void randomizeParameters(std::vector<std::unique_ptr<param>> *params,
@@ -616,17 +533,23 @@ void randomizeParameters(std::vector<std::unique_ptr<param>> *params,
 //
 //////////////////////////////////////////////////////////////////////
 int generatePopulation(std::vector<std::unique_ptr<configuration>> *embryos,
-                       int size, std::vector<configuration *> *newCfgs,
+                       int size,
+                       std::vector<std::unique_ptr<configuration>> *newCfgs,
                        std::vector<std::unique_ptr<pmComponent>> *filters,
                        int timeout) {
   int numPasses;
   int cnt = 0, num;
   int i, j, whichPass, idx = 0;
-  configuration *cfg1, *cfg2;
   std::vector<configuration *> parents;
-  std::vector<configuration *> offspring;
-  std::vector<configuration *> initialCfgs;
-  std::vector<configuration *> *cfgs = &initialCfgs;
+  std::vector<std::unique_ptr<configuration>> offspring;
+  std::vector<std::unique_ptr<configuration>> initialCfgs;
+  std::vector<std::unique_ptr<configuration>> *cfgs = &initialCfgs;
+  // copies don't keep the id
+  const auto copyWithId = [](const configuration &cfg) {
+    auto copy = std::make_unique<configuration>(cfg);
+    copy->id = cfg.id;
+    return copy;
+  };
 
   crossoverOp xover(0.5);
   std::vector<std::unique_ptr<geneticOp>> ops;
@@ -655,10 +578,9 @@ int generatePopulation(std::vector<std::unique_ptr<configuration>> *embryos,
 
   // first, copy embryos
   for (i = 0; i < isize(*embryos) && i < size; i++) {
-    cfg1 = new configuration(*(*embryos)[i]);
-    initialCfgs.push_back(cfg1);
-    if (applyFilters(cfg1, filters)) {
-      newCfgs->push_back(cfg1);
+    initialCfgs.push_back(std::make_unique<configuration>(*(*embryos)[i]));
+    if (applyFilters(initialCfgs.back().get(), filters)) {
+      newCfgs->push_back(copyWithId(*initialCfgs.back()));
     }
   }
 
@@ -688,90 +610,64 @@ int generatePopulation(std::vector<std::unique_ptr<configuration>> *embryos,
       // generate new configuration(s)
       if (lrand48() & 1) {
         //  half the time, use crossover to create new configuration
-        cfg1 = (*cfgs)[lrand48() % isize(*cfgs)];
-        cfg2 = (*cfgs)[lrand48() % isize(*cfgs)];
-        parents.push_back(cfg1);
-        parents.push_back(cfg2);
-        xover.apply(&parents, &offspring);
+        parents.push_back((*cfgs)[lrand48() % isize(*cfgs)].get());
+        parents.push_back((*cfgs)[lrand48() % isize(*cfgs)].get());
+        xover.apply(parents, &offspring);
       } else {
-        cfg1 = new configuration(*(*cfgs)[lrand48() % isize(*cfgs)]);
-        offspring.push_back(cfg1);
+        offspring.push_back(std::make_unique<configuration>(
+            *(*cfgs)[lrand48() % isize(*cfgs)]));
       }
 
       // apply mutation to offspring and try to add to newCfgs
       for (i = 0; i < isize(offspring); i++) {
-        cfg1 = offspring[i];
-
-        cfg2 = applyMutations(offspring[i], &ops);
-
-        // if mutations were successful, delete old cfg; otherwise, use it
-        if (cfg2)
-          delete cfg1;
-        else
-          cfg2 = cfg1;
-
-        for (j = 0; j < cfg2->numPrototypes(); j++) {
-          randomizeParameters(&cfg2->getPrototype(j)->params, 1);
+        std::unique_ptr<configuration> child = std::move(offspring[i]);
+        if (auto mutated = applyMutations(child.get(), &ops)) {
+          child = std::move(mutated);
         }
 
-        if (cfg2->taskParams) {
-          randomizeParameters(cfg2->taskParams.get(), 1);
+        for (j = 0; j < child->numPrototypes(); j++) {
+          randomizeParameters(&child->getPrototype(j)->params, 1);
+        }
+
+        if (child->taskParams) {
+          randomizeParameters(child->taskParams.get(), 1);
         }
 
         if (whichPass == 1) {
           // perform filtering
-          if (isize(*cfgs) < size && applyFilters(cfg2, filters)) {
-            cfg2->id = getNextCfgId();
-            cfgs->push_back(cfg2);
-          } else
-            delete cfg2;  // didn't pass filters
+          if (isize(*cfgs) < size && applyFilters(child.get(), filters)) {
+            child->id = getNextCfgId();
+            cfgs->push_back(std::move(child));
+          }
         } else {
-          if (applyFilters(cfg2, filters)) {
-            // passed filtering, so add to newCfgs
-            newCfgs->push_back(cfg2);
+          const bool passed = applyFilters(child.get(), filters);
+          child->id = getNextCfgId();
+          if (passed) {
+            newCfgs->push_back(copyWithId(*child));
             logPrintf("+");
           }
-          cfg2->id = getNextCfgId();
 
           if (isize(*cfgs) < size) {
             // just add the cfg
-            cfgs->push_back(cfg2);
+            cfgs->push_back(std::move(child));
           } else {
             // get rid of the oldest cfg that doesn't pass filtering--treat
             // cfgs->list as a circular queue.
-            cfg1 = (*cfgs)[idx];
-
-            while (applyFilters(cfg1, filters)) {
+            while (applyFilters((*cfgs)[idx].get(), filters)) {
               // look for a cfg that doesn't pass filtering
               idx = (idx + 1) % isize(*cfgs);
               if (idx >= isize(*cfgs)) idx -= isize(*cfgs);
-              cfg1 = (*cfgs)[idx];
             }
-            delete cfg1;
-            (*cfgs)[idx] = cfg2;
+            (*cfgs)[idx] = std::move(child);
             idx = (idx + 1) % isize(*cfgs);
           }
         }
       }
     }
 
-    //
-    // either the population is full, or we've hit the timeout.  next,
-    // do filtering
-    //
+    // either the population is full, or we've hit the timeout
     logPrintf("\nbefore filtering: %d\n", isize(*cfgs));
     logPrintf("already passed filtering: %d\n", isize(*newCfgs));
-    if (whichPass == 0 && filters) {
-      for (i = 0; i < isize(initialCfgs); i++) {
-        cfg1 = initialCfgs[i];
-
-        if (!applyFilters(cfg1, filters)) {
-          // delete the configuration
-          delete cfg1;
-        }
-      }
-    }
-
     if (isize(*newCfgs) <= 0) {
       logPrintf("Couldn't generate any cfgs which pass filtering.\n");
       return 0;
@@ -789,11 +685,10 @@ int generatePopulation(std::vector<std::unique_ptr<configuration>> *embryos,
 
 void pmObject::fillFromCurrentPopulation(void) {
   cfgRecord *parent1, *parent2;
-  configuration *cfg1, *cfg2;
   int parentID1;
   int parentID2;
   std::vector<configuration *> parents;
-  std::vector<configuration *> offspring;
+  std::vector<std::unique_ptr<configuration>> offspring;
   std::vector<std::unique_ptr<geneticOp>> ops;
   int i;
 
@@ -821,27 +716,22 @@ void pmObject::fillFromCurrentPopulation(void) {
   // will get deleted from the population by
   // populationDB::nextRequirementGroup
   for (i = 0; i < isize(pdb->cfgs); i++) {
-    cfgRecord *rec = pdb->getCfgRec(i);
+    const cfgRecord *rec = pdb->getCfgRec(i);
     if (rec->feasible == 0) continue;
-    cfg1 = rec->cfg;
-    cfg2 = new configuration(*cfg1);
-    cfg2->id = getNextCfgId();
-    rec = new cfgRecord(cfg2, params.numMetrics);
-    rec->feasible = 0;
-    rec->parentID1 = cfg1->id;
-    rec->parentID2 = -1;
-    addToEvalQueue(rec);
+    const auto evaluateCopy = [&](std::unique_ptr<configuration> cfg) {
+      cfg->id = getNextCfgId();
+      auto copy =
+          std::make_unique<cfgRecord>(std::move(cfg), params.numMetrics);
+      copy->parentID1 = rec->cfg->id;
+      addToEvalQueue(std::move(copy));
+    };
+    evaluateCopy(std::make_unique<configuration>(*rec->cfg));
 
-    if (cfg1->taskParams) {
+    if (rec->cfg->taskParams) {
       // make another copy, with varied task params
-      cfg2 = new configuration(*cfg1);
-      randomizeParameters(cfg2->taskParams.get());
-      cfg2->id = getNextCfgId();
-      cfgRecord *rec = new cfgRecord(cfg2, params.numMetrics);
-      rec->feasible = 0;
-      rec->parentID1 = cfg1->id;
-      rec->parentID2 = -1;
-      addToEvalQueue(rec);
+      auto varied = std::make_unique<configuration>(*rec->cfg);
+      randomizeParameters(varied->taskParams.get());
+      evaluateCopy(std::move(varied));
     }
   }
 
@@ -851,7 +741,8 @@ void pmObject::fillFromCurrentPopulation(void) {
       offspring.clear();
 
       parent1 = pdb->chooseGoodCfg();
-      cfg1 = parent1->cfg;
+      configuration *cfg1 = parent1->cfg.get();
+      configuration *cfg2;
       parentID1 = cfg1->id;
 
       if (params.reuseEmbryos && (lrand48() & 1 == 1)) {
@@ -859,7 +750,7 @@ void pmObject::fillFromCurrentPopulation(void) {
         cfg2 = embryos[whichEmbryo].get();
       } else {
         parent2 = pdb->chooseRandomCfg();
-        cfg2 = parent2->cfg;
+        cfg2 = parent2->cfg.get();
       }
       parentID2 = cfg2->id;
 
@@ -867,70 +758,56 @@ void pmObject::fillFromCurrentPopulation(void) {
       parents.push_back(cfg2);
 
       cpXover->fixSubgraphs = 0;
-      cpXover->apply(&parents, &offspring);
+      cpXover->apply(parents, &offspring);
 
       // apply mutation to offspring and try to add to newCfgs
       for (int j = 0; j < isize(offspring); j++) {
-        cfg1 = offspring[j];
-
-        cfg2 = applyMutations(offspring[j], &ops);
-
-        // if mutations were successful, delete old cfg; otherwise, use it
-        if (cfg2)
-          delete cfg1;
-        else
-          cfg2 = cfg1;
-
-        for (int k = 0; k < cfg2->numPrototypes(); k++) {
-          randomizeParameters(&cfg2->getPrototype(k)->params);
+        std::unique_ptr<configuration> child = std::move(offspring[j]);
+        if (auto mutated = applyMutations(child.get(), &ops)) {
+          child = std::move(mutated);
         }
 
-        if (cfg2->taskParams) {
-          randomizeParameters(cfg2->taskParams.get());
+        for (int k = 0; k < child->numPrototypes(); k++) {
+          randomizeParameters(&child->getPrototype(k)->params);
         }
 
-        if (applyFilters(cfg2, filters.get())) {
-          // create a record for cfg2
-          cfgRecord *rec = new cfgRecord(cfg2, params.numMetrics);
-          rec->parentID1 = parentID1;
-          rec->parentID2 = parentID2;
+        if (child->taskParams) {
+          randomizeParameters(child->taskParams.get());
+        }
 
-          if (pdb->weightByInstance) {
-            if (pdb->inHash(rec)) {
-              if (pdb->addCfg(rec))
-                delete rec;
-              else
-                cfg2->id = getNextCfgId();
-            } else {
-              // add to evaluation queue
-              cfg2->id = getNextCfgId();
-              addToEvalQueue(rec);
+        if (!applyFilters(child.get(), filters.get())) continue;
+
+        auto rec =
+            std::make_unique<cfgRecord>(std::move(child), params.numMetrics);
+        rec->parentID1 = parentID1;
+        rec->parentID2 = parentID2;
+
+        if (pdb->weightByInstance) {
+          if (pdb->inHash(rec.get())) {
+            if (cfgRecord *added = pdb->addCfg(std::move(rec))) {
+              added->cfg->id = getNextCfgId();
             }
           } else {
-            // we should try to generate a new cfg that's not already in the
-            // population
-            int cnt;
-
-            for (cnt = 0; cnt < 10 && pdb->inHash(rec); cnt++) {
-              cfg2 = applyMutations(rec->cfg, &ops, 1);
-              if (cfg2) {
-                if (applyFilters(cfg2, filters.get())) {
-                  // cfg2 passed filters; delete rec->cfg and use cfg2 instead
-                  delete rec->cfg;
-                  rec->cfg = cfg2;
-                } else
-                  delete cfg2;
-              }
-            }
-
-            if (cnt < 10) {
-              rec->cfg->id = getNextCfgId();
-              addToEvalQueue(rec);
-            } else
-              delete rec;
+            rec->cfg->id = getNextCfgId();
+            addToEvalQueue(std::move(rec));
           }
-        } else
-          delete cfg2;  // didn't pass filters
+        } else {
+          // we should try to generate a new cfg that's not already in the
+          // population
+          int cnt;
+
+          for (cnt = 0; cnt < 10 && pdb->inHash(rec.get()); cnt++) {
+            auto mutated = applyMutations(rec->cfg.get(), &ops, 1);
+            if (mutated && applyFilters(mutated.get(), filters.get())) {
+              rec->cfg = std::move(mutated);
+            }
+          }
+
+          if (cnt < 10) {
+            rec->cfg->id = getNextCfgId();
+            addToEvalQueue(std::move(rec));
+          }
+        }
       }
     }
   }
