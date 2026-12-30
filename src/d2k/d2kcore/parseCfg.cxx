@@ -643,9 +643,10 @@ std::unique_ptr<std::vector<std::unique_ptr<param>>> readParameterList(
   return l;
 }
 
-std::vector<module *> *readModuleList(FILE *fp, const componentDB *compDB) {
+std::unique_ptr<std::vector<std::unique_ptr<module>>> readModuleList(
+    FILE *fp, const componentDB *compDB) {
   char *s;
-  std::vector<module *> *p = new std::vector<module *>;
+  auto p = std::make_unique<std::vector<std::unique_ptr<module>>>();
 
   readingFromFile = 1;
   theFP = fp;
@@ -656,7 +657,7 @@ std::vector<module *> *readModuleList(FILE *fp, const componentDB *compDB) {
 
     module *m = parseModuleString(&s, compDB);
     if (m)
-      p->push_back(m);
+      p->emplace_back(m);
     else {
       logError("readModuleList");
       logPrintf("  error reading module %d\n", isize(*p));

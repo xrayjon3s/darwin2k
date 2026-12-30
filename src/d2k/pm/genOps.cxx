@@ -1718,7 +1718,7 @@ module *genModuleDB::getModule(module::subType t, int i) {
 int genModuleDB::readModuleFile(FILE *fp, const componentDB *compDB) {
   int success = 1;
 
-  std::vector<module *> *p = readModuleList(fp, compDB);
+  auto p = readModuleList(fp, compDB);
 
   if (!p) {
     logError("genModuleDB::readModuleFile");
@@ -1727,9 +1727,9 @@ int genModuleDB::readModuleFile(FILE *fp, const componentDB *compDB) {
   }
 
   for (int i = 0; i < isize(*p); i++) {
-    module *m = (*p)[i];
+    module *m = (*p)[i].release();
     if (m) {
-      addModule(m);
+      addModule(m);  // takes ownership
       if (!m->computeComponentParameterSizes()) {
         logError("genModuleDB::readModuleFile");
         logPrintf("  %s::computeComponentParameterSizes() failed.\n",
