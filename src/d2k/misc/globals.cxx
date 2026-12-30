@@ -58,7 +58,6 @@ int useKinematicFriction = 0;
 int useSVDforSRI = 0;
 
 // display
-int formsInitialized = 0;
 
 //////////////////////////////////////////////////////////////////////
 //

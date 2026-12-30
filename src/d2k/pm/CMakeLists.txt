@@ -34,27 +34,13 @@ d2k_add_library(pmCore
   DEPENDS d2k_all)
 target_include_directories(pmCore PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ../eval)
 
-# d2k_add_pm_programs(<name> <source>... [DEPENDS <target>...])
-#
-# Builds <name>, which has no display, and <name>GL if there is XForms.
-function(d2k_add_pm_programs name)
-  cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "DEPENDS")
-  d2k_add_program(${name}
-    SOURCES ${ARG_UNPARSED_ARGUMENTS} pmNoGui.cxx
-    DEPENDS pmCore ${ARG_DEPENDS})
-  if(D2K_WITH_XFORMS)
-    d2k_add_program(${name}GL
-      SOURCES ${ARG_UNPARSED_ARGUMENTS} pmdisplay.cxx pmViewer.cxx
-      DEPENDS pmCore XForms::XForms ${ARG_DEPENDS})
-  endif()
-endfunction()
-
-d2k_add_pm_programs(pmStandalone pmeval.cxx)
+d2k_add_program(pmStandalone
+  SOURCES pmeval.cxx pmNoGui.cxx
+  DEPENDS pmCore)
 if(D2K_WITH_RTC)
-  d2k_add_pm_programs(pm pmcomm.cxx DEPENDS RTC::RTC)
+  d2k_add_program(pm
+    SOURCES pmcomm.cxx pmNoGui.cxx
+    DEPENDS pmCore RTC::RTC)
   d2k_add_program(pmCmd SOURCES pmCmd.cxx DEPENDS pmCore RTC::RTC)
   d2k_add_program(handOfGod SOURCES handOfGod.cxx DEPENDS pmCore RTC::RTC)
-endif()
-if(D2K_WITH_XFORMS)
-  install(FILES pmViewer.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/darwin2k)
 endif()

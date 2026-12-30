@@ -1,12 +1,3 @@
-if(D2K_WITH_XFORMS)
-  d2k_add_program(displayCfgGL
-    SOURCES displayCfgGL.cxx guiControl.cxx cfgGUI.cxx
-    DEPENDS synGLDispWhole d2k_all)
-  d2k_add_program(ctestGL
-    SOURCES ctest.cxx
-    DEPENDS synGLDispWhole d2k_all)
-endif()
-
 if(NOT BUILD_TESTING)
   return()
 endif()

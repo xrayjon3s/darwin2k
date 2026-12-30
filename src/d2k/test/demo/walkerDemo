@@ -1,2 +1,2 @@
 #!/bin/sh
-perl runDemo evStandaloneGL walker.p walker2.l
+perl runDemo evStandaloneView walker.p walker2.l

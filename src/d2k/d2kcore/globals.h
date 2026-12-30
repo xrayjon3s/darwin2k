@@ -101,9 +101,6 @@ extern double MECHpartConnectionDist;
 extern double MECHmoduleConnectionDist;
 extern double MECHjointConnectionDist;
 
-// a flag indicating whether or not fl_initialize has been called.
-extern int formsInitialized;
-
 //////////////////////////////////////////////////////////////////////
 //
 // simulation stuff

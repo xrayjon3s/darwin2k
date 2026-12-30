@@ -1,2 +1,2 @@
 #!/bin/sh
-perl runDemo displayCfgGL best8.l componentDB disp.p
+perl runDemo displayCfgView best8.l componentDB disp.p

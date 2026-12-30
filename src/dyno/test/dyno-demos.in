@@ -7,12 +7,12 @@ my $BINDIR="@D2KBINDIR@";
 my $quit = 0;
 
 my %demos = (
-    'test0'     => 'mtestGL test0.p',
-    'test1'     => 'mtestGL test1.p',
-    'test2'     => 'mtestGL test2.p',
-#    'test3'     => 'mtestGL test3.p',
-#    'test4'     => 'mtestGL test4.p',
-#    'test5'     => 'mtestGL test5.p',
+    'test0'     => 'mtestView test0.p',
+    'test1'     => 'mtestView test1.p',
+    'test2'     => 'mtestView test2.p',
+#    'test3'     => 'mtestView test3.p',
+#    'test4'     => 'mtestView test4.p',
+#    'test5'     => 'mtestView test5.p',
 );
 
 sub RunDemo {

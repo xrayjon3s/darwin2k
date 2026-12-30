@@ -86,17 +86,13 @@ including its SIMD instructions, and may not run on other ones.  To build
 programs for other computers, add -DD2K_NATIVE_ARCH=OFF to the first command.
 Plugins have to be built with the same setting.
 
-By default only programs without graphics are built.  For the OpenGL displays,
-install XForms (libforms-dev and libformsgl-dev on Debian and Ubuntu) and add
--DD2K_WITH_XFORMS=ON to the first command.  Programs with a display have names
-that end in GL, such as d2kSimGL and pmStandaloneGL.
-
--DD2K_WITH_VIEWER=ON builds a newer display instead of or next to those, with
-names that end in View: d2kSimView, evStandaloneView, displayCfgView, mtestView,
-and pmStandaloneView.  It uses OpenGL 3.3, GLFW, and Dear ImGui.  CMake
-downloads the last two, but they need libxrandr-dev, libxinerama-dev,
-libxcursor-dev, and libxi-dev (Debian and Ubuntu).  Parameter files for the old
-display ("glDisplayHook") work without changes.
+By default only programs without graphics are built.  -DD2K_WITH_VIEWER=ON adds
+those with a display, which have names that end in View: d2kSimView,
+evStandaloneView, displayCfgView, ctestView, mtestView, and pmStandaloneView.
+The display uses OpenGL 3.3, GLFW, and Dear ImGui.  CMake downloads the last
+two, but they need libxrandr-dev, libxinerama-dev, libxcursor-dev, and libxi-dev
+(Debian and Ubuntu).  It replaces the original display, which used XForms;
+parameter files for that ("glDisplayHook") work without changes.
 
 -DD2K_WITH_RTC=ON builds the distributed programs, but needs RTC and has not
 been tested yet.
@@ -112,7 +108,8 @@ export D2K_MODULE_DIR=/path/to/darwin2k/build/default/plugins
 ## Older autoconf build
 
 The autoconf files are still here for reference; this section and the INSTALL
-file describe that older build.
+file describe that older build.  It can't build the programs with a display any
+more, since these needed XForms, and their code has been removed.
 
 Darwin2K has been tested under Irix6.2 and 6.4, several flavors of
 Linux (Red Hat 6.1, 6.2, and 7.0 with gcc 2.91.66), and Solaris.

@@ -7,20 +7,20 @@ my $BINDIR="@D2KBINDIR@";
 my $quit = 0;
 
 my %demos = (
-    'display' => 'displayCfgGL best8.l componentDB disp.p',
-    'arm'     => 'evStandaloneGL p/ss/pm.p p/ss/ssEval.p manip.l',
-    'cdemo'   => 'ctestGL dyn4.l ctest.p p/newDB',
-#    'ff'      => 'evStandaloneGL p/ff/ffPM.p p/ff/ff.p best8.l',
-    'hex'     => 'd2kSimGL terrain.p hex4.l',
-    'ramp'    => 'd2kSimGL ramp.p ramp-Rover.l',
-    'rb'      => 'd2kSimGL rocker.p rockerBogie2.l',
-    'rocker'  => 'd2kSimGL rover.p rocker2.l',
-    'moonPatrol'  => 'd2kSimGL moonPatrol.p moonPatrol.l',
-    'moonPatrol8'  => 'd2kSimGL moonPatrol.p moonPatrol8.l',
-    'dual'    => 'd2kSimGL rocker-dual.p rocker.l rockerBogie2.l',
-    'hair'    => 'mtestGL hair.p',
-    'rope'    => 'mtestGL rope.p',
-#    'walker'  => 'evStandaloneGL walker.p walker2.l',
+    'display' => 'displayCfgView best8.l componentDB disp.p',
+    'arm'     => 'evStandaloneView p/ss/pm.p p/ss/ssEval.p manip.l',
+    'cdemo'   => 'ctestView dyn4.l ctest.p p/newDB',
+#    'ff'      => 'evStandaloneView p/ff/ffPM.p p/ff/ff.p best8.l',
+    'hex'     => 'd2kSimView terrain.p hex4.l',
+    'ramp'    => 'd2kSimView ramp.p ramp-Rover.l',
+    'rb'      => 'd2kSimView rocker.p rockerBogie2.l',
+    'rocker'  => 'd2kSimView rover.p rocker2.l',
+    'moonPatrol'  => 'd2kSimView moonPatrol.p moonPatrol.l',
+    'moonPatrol8'  => 'd2kSimView moonPatrol.p moonPatrol8.l',
+    'dual'    => 'd2kSimView rocker-dual.p rocker.l rockerBogie2.l',
+    'hair'    => 'mtestView hair.p',
+    'rope'    => 'mtestView rope.p',
+#    'walker'  => 'evStandaloneView walker.p walker2.l',
 );
 
 sub RunDemo {
