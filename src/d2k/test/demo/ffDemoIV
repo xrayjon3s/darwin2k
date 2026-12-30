@@ -1,2 +1,0 @@
-#!/bin/sh
-perl runDemo evStandaloneD p/ff/ffPM.p p/ff/ff.p best8.l

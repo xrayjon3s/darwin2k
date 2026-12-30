@@ -20,16 +20,11 @@ kp: 10000.0
 kv: 1000.0
 
 evaluator: {
-  PElowDetailDisplay: true
-  PEdisplayPoints: false
-  PEdisplayPaths: false
-  PEshowWorldAxes: false
   maxRealtime_s: 120.0
   simTimeout_s: 90.0
   startPaused: true
   dt_s: 0.03
   verboseLevel: 1
-  cfgDynamicVerboseLevel: 3
   lowDetailTubeNumSides: 12
   constraintVerboseLevel: 1
   numTaskParams: 0

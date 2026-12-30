@@ -32,7 +32,7 @@
 #define D2K_INTERNAL
 #include <globals.h>
 #include <dyno.h>
-#include <walkerModules.h>
+#include "walkerModules.h"
 #include <synDB.h>
 #include <dynoGeometry.h>
 #include <matrixAux.h>
@@ -53,14 +53,14 @@ int walkerGripper::createGeometry(handedness which) {
   gripperWidth = 0.005;
   gripperThickness = 0.02;
   triple pts[5];
-  mpoly *poly;
 
-  part *wrist = createDiscPart(wristDiameter / 2, wristLength, 1700, 8,
-                               G_PURPLE1, G_PURPLE1);
+  as = std::make_unique<assembly>();
+  part *wrist = as->addPart(createDiscPart(wristDiameter / 2, wristLength, 1700,
+                                           8, G_PURPLE1, G_PURPLE1));
   connector *c = wrist->getConnector(0);
 
   c->frame = tmatrix(0, M_PI, 0, 0, 0, 0);
-  c = new connector(wrist, 1);
+  c = wrist->addConnector(1);
   c->frame = tmatrix(M_PI, 0, -M_PI / 2, 0, 0, wristLength + gripDiameter);
 
   // add first portion of left finger
@@ -71,9 +71,8 @@ int walkerGripper::createGeometry(handedness which) {
   pts[3] = triple(-gripperThickness / 2, -gripDiameter / 2 - gripperWidth * 2,
                   wristLength + gripDiameter / 2);
   pts[4] = triple(-gripperThickness / 2, -wristDiameter / 2, wristLength);
-  poly = extrudePolygon(5, pts, triple(gripperThickness, 0, 0), 1700, G_YELLOW2,
-                        0);
-  wrist->addMPoly(poly);
+  wrist->addMPoly(extrudePolygon(5, pts, triple(gripperThickness, 0, 0), 1700,
+                                 G_YELLOW2, 0));
 
   // add first portion of right finger
   pts[0] = triple(gripperThickness / 2, 0, wristLength);
@@ -83,9 +82,8 @@ int walkerGripper::createGeometry(handedness which) {
   pts[3] = triple(gripperThickness / 2, gripDiameter / 2 + gripperWidth * 2,
                   wristLength + gripDiameter / 2);
   pts[4] = triple(gripperThickness / 2, wristDiameter / 2, wristLength);
-  poly = extrudePolygon(5, pts, triple(-gripperThickness, 0, 0), 1700,
-                        G_YELLOW2, 0);
-  wrist->addMPoly(poly);
+  wrist->addMPoly(extrudePolygon(5, pts, triple(-gripperThickness, 0, 0), 1700,
+                                 G_YELLOW2, 0));
 
   // add second portion of left finger
   pts[0] = triple(-gripperThickness / 2, -gripDiameter / 2 - gripperWidth * 2,
@@ -96,9 +94,8 @@ int walkerGripper::createGeometry(handedness which) {
                   wristLength + gripDiameter * 1.5);
   pts[3] = triple(-gripperThickness / 2, -gripDiameter / 2 - gripperWidth,
                   wristLength + gripDiameter * 1.5);
-  poly = extrudePolygon(4, pts, triple(gripperThickness, 0, 0), 1700, G_YELLOW2,
-                        0);
-  wrist->addMPoly(poly);
+  wrist->addMPoly(extrudePolygon(4, pts, triple(gripperThickness, 0, 0), 1700,
+                                 G_YELLOW2, 0));
 
   // add second portion of right finger
   pts[0] = triple(gripperThickness / 2, gripDiameter / 2 + gripperWidth * 2,
@@ -109,13 +106,8 @@ int walkerGripper::createGeometry(handedness which) {
                   wristLength + gripDiameter * 1.5);
   pts[3] = triple(gripperThickness / 2, gripDiameter / 2 + gripperWidth,
                   wristLength + gripDiameter * 1.5);
-  poly = extrudePolygon(4, pts, triple(-gripperThickness, 0, 0), 1700,
-                        G_YELLOW2, 0);
-  wrist->addMPoly(poly);
-
-  as = new assembly;
-
-  as->addPart(wrist);
+  wrist->addMPoly(extrudePolygon(4, pts, triple(-gripperThickness, 0, 0), 1700,
+                                 G_YELLOW2, 0));
 
   as->addConnector(wrist->getConnector(0));
   assignConnectorIDs();
@@ -123,20 +115,16 @@ int walkerGripper::createGeometry(handedness which) {
   tcpPart = wrist;
   tmatrix &frame = wrist->getConnector(1)->frame;
   decomposeTmatrix(q, x, frame);
-  /*
-  q = tmatrixToQuaternion(frame);
-  x = triple(frame[0][3], frame[1][3], frame[2][3]);
-  */
   as->root = wrist;
 
   return 1;
 }
 
-int initializeUserPMDB(void) {
+int initializeUserwalkerPMDB(void) {
   printf("Adding walker types.\n");
   fflush(stdout);
   ADD_DB_TYPE(module, walkerGripper, NULL);
   return 1;
 }
 
-MAKE_C_DB_COVER(PM);
+MAKE_C_DB_COVER(walkerPM);

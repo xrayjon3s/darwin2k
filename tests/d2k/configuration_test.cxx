@@ -120,6 +120,58 @@ TEST_P(ConfigurationTest, JacobianMatchesFiniteDifferences) {
   }
 }
 
+// Moves each degree of freedom of the state, and compares the motion of the end
+// points with the column of the Jacobian for it.
+void ExpectJacobianMatchesState(configuration *cfg) {
+  const double h = 1e-6;
+  mechanism *mech = cfg->mech;
+  cfg->updatePose();
+  cfg->computeJacobian();
+  const matrix J = *cfg->J;
+  vector state;
+  mech->getState(state);
+  // the position has more elements than there are degrees of freedom if the
+  // base has a quaternion
+  const int base = mech->stateSize - (mech->numDOFs - mech->rootDOFs);
+  for (int k = 0; k < mech->numDOFs - mech->rootDOFs; k++) {
+    std::vector<triple> x[2];
+    for (int side = 0; side < 2; side++) {
+      vector moved = state;
+      moved(base + k) += side ? h : -h;
+      mech->setState(moved);
+      cfg->updatePose();
+      for (int e = 0; e < cfg->numEndPoints(); e++) {
+        x[side].push_back(cfg->getEndPoint(e)->xworld);
+      }
+    }
+    for (int e = 0; e < cfg->numEndPoints(); e++) {
+      const int col = mech->rootDOFs + k;
+      const triple v(J(6 * e, col), J(6 * e + 1, col), J(6 * e + 2, col));
+      SCOPED_TRACE("joint " + std::to_string(k));
+      ExpectNear((x[1][e] - x[0][e]) / (2 * h), v, 1e-7);
+    }
+  }
+  mech->setState(state);
+}
+
+TEST_P(ConfigurationTest, JacobianMatchesState) {
+  Init();
+  ExpectJacobianMatchesState(cfg.get());
+}
+
+// The root of a virtualBase isn't the first part, which reverses the joints
+// between them.
+TEST_F(D2kTest, JacobianMatchesStateWithVirtualBase) {
+  auto cfg = ReadConfiguration(D2K_TWO_HANDED);
+  ASSERT_NE(cfg, nullptr);
+  dynamicSystem ds;
+  ASSERT_TRUE(cfg->init(&ds));
+  ASSERT_EQ(cfg->numEndPoints(), 2);
+  EXPECT_EQ(cfg->getEndPoint(0)->l, cfg->mech->root);
+  ExpectJacobianMatchesState(cfg.get());
+  cfg.reset();
+}
+
 TEST_P(ConfigurationTest, GravityTorquesHoldArm) {
   Init();
   const triple gravity(0, 0, -9.8);

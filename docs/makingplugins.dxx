@@ -36,8 +36,9 @@ d2k_add_plugin(synmyEval SOURCES myEval.cxx myModules.cxx)
 Add the new directory to src/d2k/apl/CMakeLists.txt, and build Darwin2K.  The
 plugin, libsynmyEval.so, ends up in the plugins directory of the build.
 <p>
-A sample evaluator class is included; you can fill in the methods as needed.
-(You can add other class types beside evaluators; just make sure you include
+Sample evaluator, component, and module classes are included; you can fill in
+the methods as needed.
+(You can add other class types; just make sure you include
 them in the initializeUserEvalDB() and
 initializeUserPMDB() functions, which get called at startup by
 the simulation or PM programs, respectively.) 

@@ -34,7 +34,7 @@
 
 #include <dyno.h>
 #include <dynoGeometry.h>
-#include <walkerComponents.h>
+#include "walkerComponents.h"
 #include <configuration.h>
 #include <paramParser.h>
 #include <path.h>
@@ -66,15 +66,13 @@ trussSegment::trussSegment(const triple &P1, const triple &P2, const triple &Z,
   composeTmatrix(temp, x, y, z, 0);
   q = temp;
 
-  tube = new mpoly;
+  tube = std::make_unique<mpoly>();
 
-  triple *vert = new triple[2 * n];
-  polyhedronFace *f = new polyhedronFace[n + 2];
+  std::vector<triple> &vert = tube->pts;
+  std::vector<polyhedronFace> &f = tube->faces;
+  vert.resize(2 * n);
+  f.resize(n + 2);
 
-  tube->npts = 2 * n;
-  tube->nfaces = n + 2;
-  tube->pts = vert;
-  tube->faces = f;
   tube->density = 2000.0;
   tube->setColor(G_GREY2);
 
@@ -84,8 +82,7 @@ trussSegment::trussSegment(const triple &P1, const triple &P2, const triple &Z,
     vert[i] = p2 + cos(theta) * x * 0.5 * d + sin(theta) * z * 0.5 * d;
     vert[i + n] = p1 + cos(theta) * x * 0.5 * d + sin(theta) * z * 0.5 * d;
 
-    f[i].indices = new int[4];
-    f[i].npts = 4;
+    f[i].indices.resize(4);
 
     f[i].indices[0] = i;
     f[i].indices[1] = (i + 1) % n;
@@ -94,67 +91,51 @@ trussSegment::trussSegment(const triple &P1, const triple &P2, const triple &Z,
   }
 
   // add first end polygon
-  f[n].indices = new int[n];
-  f[n].npts = n;
+  f[n].indices.resize(n);
   for (i = 0; i < n; i++) {
     f[n].indices[i] = i;
   }
 
   // add second end polygon
-  f[n + 1].indices = new int[n];
-  f[n + 1].npts = n;
+  f[n + 1].indices.resize(n);
   for (i = 0; i < n; i++) {
     f[n + 1].indices[n - 1 - i] = n + i;
   }
 }
 
-trussSegment::~trussSegment(void) {
-  // delete tube;  ~payload (called from ~panelSection) will do this
-}
+trussSegment::~trussSegment(void) = default;
 
 //////////////////////////////////////////////////////////////////////
 //
 // panelSection stuff
 //
 //////////////////////////////////////////////////////////////////////
-panelSection::~panelSection(void) {
-  if (segs) {
-    for (int i = 0; i < numSegments * 12; i++) {
-      delete segs[i];
-    }
-  }
-
-  delete[] segs;
-
-  segs = NULL;
-}
+panelSection::panelSection(void) = default;
+panelSection::~panelSection(void) = default;
 
 int panelSection::readParams(paramParser *p) {
   int retval = payload::readParams(p);
 
-  retval &= p->GET_DOUBLE(len);
-  retval &= p->GET_DOUBLE(h);
-  retval &= p->GET_DOUBLE(panelThickness);
-  retval &= p->GET_DOUBLE(tubeDiameter);
+  retval &= p->GET_QUANTITY(len, "m");
+  retval &= p->GET_QUANTITY(h, "m");
+  retval &= p->GET_QUANTITY(panelThickness, "m");
+  retval &= p->GET_QUANTITY(tubeDiameter, "m");
   retval &= p->GET_INT(tubeFaces);
   retval &= p->GET_INT(numSegments);
 
-  return retval;
+  return retval && createGeometry();
 }
 
-int panelSection::simInit(d2kSimulator *sim) {
+int panelSection::createGeometry(void) {
   int i, j;
   triple pts[3];
   triple offset(0, 0, h);
-
-  printf("h: %.3f\n", h);
-  printf("numSegments: %d\n", numSegments);
 
   // there are numSegments trussSegments on the top and bottom of each side,
   // numSegments vertical segments on each side, and numSegments diagonals
   // on each side; thus, total number of segments on a side is (numSegments*4),
   // and total number of segments in the panel is numSegments*12
-  segs = new trussSegment *[numSegments * 12];
+  segs.clear();
 
   ///////////////////////////
   // first, create geometry
@@ -164,8 +145,6 @@ int panelSection::simInit(d2kSimulator *sim) {
   pts[0] = 0;
   pts[1] = triple(len, 0, 0);
   pts[2] = triple(len * 0.5, len * sqrt(3) / 2, 0);
-
-  int idx = 0;
 
   // create tubes for each side
   for (i = 0; i < 3; i++) {
@@ -184,67 +163,67 @@ int panelSection::simInit(d2kSimulator *sim) {
       triple norm = dir ^ offset;
 
       // segment for lower edge
-      segs[idx++] = new trussSegment(p1, p2, norm, tubeDiameter, tubeFaces);
+      segs.push_back(std::make_unique<trussSegment>(p1, p2, norm, tubeDiameter,
+                                                    tubeFaces));
 
       // segment for upper edge
-      segs[idx++] = new trussSegment(p1 + offset, p2 + offset, norm,
-                                     tubeDiameter, tubeFaces);
+      segs.push_back(std::make_unique<trussSegment>(
+          p1 + offset, p2 + offset, norm, tubeDiameter, tubeFaces));
       // vertical segment
-      segs[idx++] =
-          new trussSegment(p1, p1 + offset, norm, tubeDiameter, tubeFaces);
+      segs.push_back(std::make_unique<trussSegment>(p1, p1 + offset, norm,
+                                                    tubeDiameter, tubeFaces));
       // diagonal segment
       if (j & 1) {
         // sloping up
-        segs[idx++] =
-            new trussSegment(p1, p2 + offset, norm, tubeDiameter, tubeFaces);
+        segs.push_back(std::make_unique<trussSegment>(p1, p2 + offset, norm,
+                                                      tubeDiameter, tubeFaces));
       } else {
         // sloping down
-        segs[idx++] =
-            new trussSegment(p1 + offset, p2, norm, tubeDiameter, tubeFaces);
+        segs.push_back(std::make_unique<trussSegment>(p1 + offset, p2, norm,
+                                                      tubeDiameter, tubeFaces));
       }
     }
   }
 
   //////////////////////////////
-  // add polyhedra to l
+  // make a mechanism with a single link
   //////////////////////////////
   if (verboseLevel >= SO_INFO) {
-    printf("number of segments: %d\n", idx);
+    printf("number of segments: %d\n", isize(segs));
   }
 
-  for (i = 0; i < idx; i++) {
-    // add segment polyhedra to l; note that l won't delete it,
-    // but ~payload() will
-    l->addMPoly(segs[i]->tube, tmatrix::identity);
+  auto as = std::make_unique<assembly>();
+  part *panel = as->addPart(std::make_unique<part>());
+  as->root = panel;
+
+  for (i = 0; i < isize(segs); i++) {
+    panel->addMPoly(std::move(segs[i]->tube));
   }
 
-  ////////////////////////
-  // make panel for top - l will free it later
-  ////////////////////////
+  // make panel for top
   triple panelOffset = offset + triple(0, 0, tubeDiameter);
   for (i = 0; i < 3; i++) {
     pts[i] += panelOffset;
   }
 
-  l->addMPoly(
-      extrudePolygon(3, pts, triple(0, 0, panelThickness), 2000, G_GREY2, 0),
-      tmatrix::identity);
+  panel->addMPoly(
+      extrudePolygon(3, pts, triple(0, 0, panelThickness), 2000, G_GREY2, 0));
 
-  ////////////////////////
-  // finalize geometry
-  ////////////////////////
-  l->processPolyGeometry();
-  if (verboseLevel >= SO_INFO) {
-    printf("payload %s mass = %g\n", label, l->mass);
-  }
-
-  connector *c = new connector;
-  c->id = 0;
-  c->p = NULL;
-  connectors->addPtr(c);
+  connector *c = panel->addConnector(0);
+  connectors.push_back(c);
+  as->addConnector(c);
   setConnectorPosition(LOWER, 0, 0, 2 * tubeDiameter);
 
-  return payload::simInit(sim);
+  ownedMech = assembly::connectParts(std::move(as), mechanism::FREE_BASE);
+  if (!ownedMech) return 0;
+  m = ownedMech.get();
+  l = m->root;
+
+  if (verboseLevel >= SO_INFO) {
+    printf("payload %s mass = %g\n", label.c_str(), l->mass);
+  }
+
+  return 1;
 }
 
 int panelSection::setConnectorPosition(int type, int side, int idx, double d,
@@ -266,7 +245,7 @@ int panelSection::computeFramePosition(tmatrix &t, int type, int side, int idx,
     return 0;
   }
 
-  trussSegment *seg = segs[whichSegment];
+  const trussSegment *seg = segs[whichSegment].get();
   double l = abs(seg->p2 - seg->p1);
   if (d < 0) d = l + d;
 
@@ -322,7 +301,7 @@ int trussPath::computeNextTarget(const endPointRec *fixedPt,
   double liftDist = (movingPt->xworld - wstart) * wdir;
   if (verboseLevel >= SO_INFO) {
     printf("currentDist: %.3f\n", currentDist);
-    printf("liftDist: %.3f\n", currentDist);
+    printf("liftDist: %.3f\n", liftDist);
   }
 
   if (verboseLevel >= SO_DEBUG) {

@@ -3,7 +3,6 @@ evaluator: {
 
   numEndPoints: 1
   checkSelfCollisions: false
-  checkExternalCollisions: true
   readObstacles: true
   obstacleFilename: p/oclObs
 

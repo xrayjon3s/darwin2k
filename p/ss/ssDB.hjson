@@ -1018,20 +1018,17 @@ componentDB: {
     }
     material: {
       # materials
-      aluminum: {
+      "7075 aluminum": {
         density_kg_per_m3: 2700
         elasticModulus_Pa: 71e9
         shearModulus_Pa: 26.2e9
+        yieldStrength_Pa: 542e6
       }
-      "nickel steel": {
-        density_kg_per_m3: 8700
-        elasticModulus_Pa: 127e9
-        shearModulus_Pa: 48.3e9
-      }
-      "stainless steel": {
+      "304 stainless": {
         density_kg_per_m3: 7755
         elasticModulus_Pa: 190e9
         shearModulus_Pa: 73.1e9
+        yieldStrength_Pa: 246e6
       }
     }
   }
@@ -1097,7 +1094,7 @@ componentDB: {
         hds.csf-65-160
       ]
     }
-    materials: {material: ["aluminum"]}
+    materials: {material: ["7075 aluminum"]}
     screws: {leadScrew: ["screw1", "screw2"]}
   }
   contexts: {

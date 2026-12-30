@@ -7,6 +7,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "skeletonLocal.h"
+#include "skeletonComponent.h"
 #include "skeletonEval.h"
 #include "skeletonModules.h"
 
@@ -123,8 +124,9 @@ int initializeUserskeletonEvalDB(void) {
   // if we have any specialized modules, add them too
   // ADD_DB_TYPE(module, skeletonModule, NULL);
 
-  // if we have any specialized d2kComponents, add them
-  // ADD_DB_TYPE(d2kComponent, skeletonComponent, NULL);
+  // add specialized d2kComponents, such as controllers
+  ADD_DB_TYPE(d2kComponent, skeletonComponent, NULL);
+
   return 1;
 }
 

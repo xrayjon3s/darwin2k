@@ -44,9 +44,9 @@
 #include <configuration.h>
 #include <metrics.h>
 #include <path.h>
-#include <walkerEval.h>
-#include <walkerComponents.h>
-#include <walkerModules.h>
+#include "walkerEval.h"
+#include "walkerComponents.h"
+#include "walkerModules.h"
 #include <synDB.h>
 #include <path.h>
 #include <collision.h>
@@ -86,18 +86,18 @@ int walkerEvaluator::readParams(const char *filename) {
   theSimParser.QGET_INT(computeLinkPath);
   retval &= theSimParser.GET_DOUBLE(walkingWeight);
   retval &= theSimParser.GET_DOUBLE(transitionWeight);
-  retval &= theSimParser.GET_DOUBLE(approachDist);
-  retval &= theSimParser.GET_DOUBLE(transitionDist);
-  retval &= theSimParser.GET_DOUBLE(inspectionStandoff);
-  retval &= theSimParser.GET_DOUBLE(stride);
-  retval &= theSimParser.GET_DOUBLE(viaTol);
-  retval &= theSimParser.GET_DOUBLE(angleTol);
-  retval &= theSimParser.GET_DOUBLE(tol);
-  retval &= theSimParser.GET_DOUBLE(vTol);
-  retval &= theSimParser.GET_DOUBLE(hOffset);
-  retval &= theSimParser.GET_DOUBLE(vOffset);
-  retval &= theSimParser.GET_DOUBLE(approachAngle);
-  retval &= theSimParser.GET_DOUBLE(pathTimeout);
+  retval &= theSimParser.GET_QUANTITY(approachDist, "m");
+  retval &= theSimParser.GET_QUANTITY(transitionDist, "m");
+  retval &= theSimParser.GET_QUANTITY(inspectionStandoff, "m");
+  retval &= theSimParser.GET_QUANTITY(stride, "m");
+  retval &= theSimParser.GET_QUANTITY(viaTol, "m");
+  retval &= theSimParser.GET_QUANTITY(angleTol, "rad");
+  retval &= theSimParser.GET_QUANTITY(tol, "m");
+  retval &= theSimParser.GET_QUANTITY(vTol, "m_per_s");
+  retval &= theSimParser.GET_QUANTITY(hOffset, "m");
+  retval &= theSimParser.GET_QUANTITY(vOffset, "m");
+  retval &= theSimParser.GET_QUANTITY(approachAngle, "rad");
+  retval &= theSimParser.GET_QUANTITY(pathTimeout, "s");
   retval &= theSimParser.GET_INT(firstGraspPoint);
 
   if (firstGraspPoint < 0 || firstGraspPoint > 1) {
@@ -149,13 +149,13 @@ int walkerEvaluator::postComponentCreationHook(void) {
     p->orientation[i] = 0;
   }
 
-  trussInitialX = truss->l->x;
-  trussInitialQ = truss->l->Q;
+  trussInitialX = truss->originPos;
+  trussInitialQ = truss->initialQ;
 
   return pathEvaluator::postComponentCreationHook();
 }
 
-int walkerEvaluator::init(ptrList *Cfgs) {
+int walkerEvaluator::init(std::vector<configuration *> *Cfgs) {
   int retval = pathEvaluator::init(Cfgs);
 
   if (!retval) return 0;
@@ -175,26 +175,23 @@ int walkerEvaluator::init(ptrList *Cfgs) {
 }
 
 void walkerEvaluator::initializeCfgAndTrussPoses(void) {
+  // so that the truss moves along with the hand that holds it
+  ds->setMode(dynamicSystem::KINEMATIC);
+
   cfg->setPayload(firstGraspPoint, truss);
   truss->alignConnectorToPose(cfg->getEndPoint(firstGraspPoint)->xworld,
                               cfg->getEndPoint(firstGraspPoint)->qworld, 0);
-  tmatrix origPose;
-  tmatrix rootToWorld;
-  tmatrix bodyToWorld;
-  tmatrix rootToWorld2;
-  tmatrix worldToBody;
+  tmatrix origPose, bodyToWorld, rootToWorld;
 
+  // move the truss, and the robot with it, back to the truss's initial pose
   composeTmatrix(origPose, trussInitialQ, trussInitialX);
-  composeTmatrix(bodyToWorld, truss->l->Q, truss->l->x);
-  composeTmatrix(rootToWorld, cfg->mech->root->Q, cfg->mech->root->x);
-
-  worldToBody = bodyToWorld;
-  worldToBody.invert();
-  rootToWorld2 = origPose * worldToBody * rootToWorld;
+  truss->l->getOriginPose(bodyToWorld);
+  cfg->mech->root->getOriginPose(rootToWorld);
 
   quaternion newQ;
   triple newX;
-  decomposeTmatrix(newQ, newX, rootToWorld2);
+  decomposeTmatrix(newQ, newX,
+                   origPose * tmatrix::inverse(bodyToWorld) * rootToWorld);
 
   cfg->updatePose(newQ, newX);
 }
@@ -203,14 +200,14 @@ void walkerEvaluator::initializeCfgAndTrussPoses(void) {
 int walkerEvaluator::cleanup(void) { return pathEvaluator::cleanup(); }
 
 // setVariables is called after init(cfgs)
-int walkerEvaluator::setVariables(const ptrList *taskParams) {
+int walkerEvaluator::setVariables(
+    const std::vector<taskParamRecord *> *taskParams) {
   int retval = pathEvaluator::setVariables(taskParams);
 
-  for (int i = 0; i < taskParams->n; i++) {
-    const taskParamRecord *taskParam =
-        (const taskParamRecord *)(taskParams->list[i]);
+  for (int i = 0; i < isize(*taskParams); i++) {
+    const taskParamRecord *taskParam = (*taskParams)[i];
     const param *p = taskParam->p;
-    const char *varname = taskParam->varName;
+    const char *varname = taskParam->varName.c_str();
 
     if (!strcmp(varname, "stride")) {
       stride = p->val;
@@ -231,7 +228,7 @@ int walkerEvaluator::setVariables(const ptrList *taskParams) {
     } else if (!strcmp(varname, "firstGraspPoint")) {
       firstGraspPoint = p->ival & 1;
     } else if (!strcmp(varname, "computeLinkPath")) {
-      firstGraspPoint = p->ival & 1;
+      computeLinkPath = p->ival & 1;
     }
   }
 
@@ -291,7 +288,7 @@ void walkerEvaluator::initializePath(relativePath *p, int newPhase) {
     p->usePayload = 0;
     p->pl = NULL;
 
-    cfg->setToolPath(toolEndPt, p);
+    setToolPath(cfg, toolEndPt, p);
     truss->computeToolCoords(baseEndPt->xworld, baseEndPt->qworld);
     cfg->setPayload(baseEndPt, truss);
   } else {
@@ -304,7 +301,7 @@ void walkerEvaluator::initializePath(relativePath *p, int newPhase) {
     p->alignPayload = 0;
     p->pl = truss;
 
-    cfg->setToolPath(toolEndPt, p);
+    setToolPath(cfg, toolEndPt, p);
     truss->computeToolCoords(toolEndPt->xworld, toolEndPt->qworld);
     cfg->setPayload(baseEndPt, NULL);
 
@@ -441,8 +438,8 @@ int walkerEvaluator::initializeInspectionPath(relativePath *p) {
   // 3th point - move to standoff above truss junction
   truss->computeFramePosition(frame, panelSection::LOWER, 0, 1, 0, 0, M_PI);
   decomposeTmatrix(p->orientation[2], p->waypt[2], frame);
-  p->waypt[2] +=
-      p->orientation[2] * triple(0, 0, approachDist) * (~p->orientation[2]);
+  p->waypt[2] += triple(p->orientation[2] * triple(0, 0, approachDist) *
+                        (~p->orientation[2]));
 
   for (int i = 0; i < 3; i++) {
     p->stopAtPoint[i] = 1;
@@ -486,7 +483,8 @@ int walkerEvaluator::initializeInspectionPath2(relativePath *p) {
 
   // set tolerances
   for (int i = 0; i < 4; i++) {
-    p->waypt[i] += p->orientation[i] * triple(0, 0, 0.3) * (~p->orientation[i]);
+    p->waypt[i] +=
+        triple(p->orientation[i] * triple(0, 0, 0.3) * (~p->orientation[i]));
     p->stopAtPoint[i] = 1;
     p->tol[i] = tol;
     p->vTol[i] = vTol;
@@ -507,8 +505,6 @@ int walkerEvaluator::followPath(relativePath *p, int dynamicsActive,
   int failed = 0;
   triple trussStartPos = truss->l->x;
   clock_t start = clock();
-  dynoSolver *solver;
-  double lastProgressTime;
   triple cg, origCG;
   double mass;
   int firstTime = 1;
@@ -516,25 +512,23 @@ int walkerEvaluator::followPath(relativePath *p, int dynamicsActive,
   collisionMetric *cm;
   linkDeflectionMetric *dm = NULL;
   double startTime;
-  int madeProgress;
-
-  if (dynamicsActive && ds->getMode() != dynamicSystem::DYNAMIC) {
-    ds->setMode(dynamicSystem::DYNAMIC);
-  }
+  int madeProgress = 0;
 
   dm = getMetricByName(linkDeflectionMetric);
   cm = getMetricByName(collisionMetric);
   if (cm && cm->active) checkCollisions = 1;
 
+  // start each path at rest
   cfg->mech->acc = 0;
+  cfg->updateStateFromMech();
   cfg->vel = 0;
   cfg->updateMechFromState();
 
   startTime = ds->currentTime();
+  double lastProgressTime = startTime;
 
   do {
     ds->stepForward(dt);
-
     if (checkCollisions) cd->checkCollisions();
     if (cm && cm->active) cm->evaluate(this);
     if (useMetrics) applyMetrics(&metrics, this, 0, 1);
@@ -551,7 +545,7 @@ int walkerEvaluator::followPath(relativePath *p, int dynamicsActive,
     if (updateDisplay()) break;
 
     madeProgress = 0;
-    if (ctrl->madeProgress(ds->currentTime())) {
+    if (ffc->madeProgress(ds->currentTime())) {
       lastProgressTime = ds->currentTime();
       madeProgress = 1;
     }
@@ -566,7 +560,7 @@ int walkerEvaluator::followPath(relativePath *p, int dynamicsActive,
            (ds->currentTime() - lastProgressTime < 1.0) &&
            ds->currentTime() < simTimeout && !checkTimeout() &&
            ds->currentTime() - startTime < pathTimeout &&
-           ctrl->singularCount < 30);
+           ffc->singularCount < 30);
 
   if (!p->reachedEnd) {
     if (verboseLevel >= SO_INFO) {
@@ -576,7 +570,7 @@ int walkerEvaluator::followPath(relativePath *p, int dynamicsActive,
       printf("  currentTime: %g  timeout: %g\n", ds->currentTime(), simTimeout);
       printf("  pathTime: %g  pathTimeout: %g\n", ds->currentTime() - startTime,
              pathTimeout);
-      printf("  singularCount: %d\n", ctrl->singularCount);
+      printf("  singularCount: %d\n", ffc->singularCount);
       printf("  checkTimeout(): %d\n", checkTimeout());
     }
     failed = 1;
@@ -641,7 +635,8 @@ int walkerEvaluator::walkAlongTruss(trussPath *tp, int doInitialMove) {
   }
 
   if (doInitialMove) {
-    stride = 0.6;
+    // a shorter step would need more than the 90 degrees that elbows can bend
+    stride = 1.0;
   }
 
   do {
@@ -649,6 +644,9 @@ int walkerEvaluator::walkAlongTruss(trussPath *tp, int doInitialMove) {
       printf("\n-------------------------\n");
       printf("phase: %s [%d]\n", phase ? "moving tool" : "moving base", phase);
     }
+    // setPayload() attaches the truss to the robot in dynamic mode only
+    ds->setMode(firstTime && doInitialMove ? dynamicSystem::KINEMATIC
+                                           : dynamicSystem::DYNAMIC);
     more = initializeTrussPath(p, tp, phase);
 
     if (verboseLevel >= SO_DEBUG) {
@@ -715,9 +713,11 @@ int walkerEvaluator::evaluateConfiguration(void) {
 
   resetTimer();
   resetMetrics(&metrics);
-  initDisplay();
   updateDisplay();
 
+  // ffController moves only the arms, also during the kinematic initial move
+  ctrl->active = 0;
+  ffc->active = 1;
   ffc->singularCount = 0;
   ffc->lastTime = -1;
 
@@ -823,12 +823,10 @@ int walkerEvaluator::evaluateConfiguration(void) {
     if (tm) tm->setToWorst();
   }
 
-  cleanupDisplay();
-
   return success;
 }
 
-int initializeUserEvalDB(void) {
+int initializeUserwalkerEvalDB(void) {
   printf("Adding walker eval types.\n");
   fflush(stdout);
   ADD_DB_TYPE(module, walkerGripper, NULL);
@@ -837,4 +835,4 @@ int initializeUserEvalDB(void) {
   return 1;
 }
 
-MAKE_C_DB_COVER(Eval);
+MAKE_C_DB_COVER(walkerEval);

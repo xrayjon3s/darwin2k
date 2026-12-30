@@ -2,53 +2,36 @@ include: ["ffDB.hjson"]
 
 evalType: ffEvaluator
 
+useKinematicFriction: true
+lowDetailTubeNumSides: 12
+preventInitialPose: true
+addJointLimitConstraints: false
+
+useSVDforSRI: false
+
+cfgs: [{initPos_m: [0.0, 2.5, 1.5], initQ: [0.7071, 0.7071, 0.0, 0.0]}]
+
+libraries: {plugins: ["path", "ff"], auxFuncs: ["glDisplayInit"]}
+
+synGLDisplay: {
+  useLowDetail: false
+  smoothShading: true
+  eyePos_m: [-6.82224, 5.92301, 2.96988]
+  lookAt_m: [0, 2, 1]
+  vup: [0, 0, 1]
+  fov_deg: 30
+}
+
 evaluator: {
   maxRealtime_s: 1000.0
-  simTimeout_s: 600.0
+  simTimeout_s: 100.0
   startPaused: true
   dt_s: 0.1
   recordFrames: false
   animBaseName: /user/blah/redneck/temp/ff10-8Anim
   verboseLevel: 1
-  preventInitialPose: false
-  cfgVerboseLevel: 1
-  cfgDynamicVerboseLevel: 1
-  lowDetailTubeNumSides: 16
-
-  PElowDetailDisplay: true
-  PEdisplayPoints: false
-  PEdisplayPaths: true
-
-  # for view of entire task
-  # int VPreadParams = 1;
-  # int VPviewportMapping = 3;
-  # int VPwidgetSizeX = 675;
-  # int VPwidgetSizeY = 618;
-  # float VPpositionX = -7.00413;
-  # float VPpositionY = 4.53582;
-  # float VPpositionZ = 2.93141;
-  # float VPorientationR = 0.364675;
-  # float VPorientationI = -0.502477;
-  # float VPorientationJ = -0.645952;
-  # float VPorientationK = 0.444157;
-  # float VPaspectRatio = 1;
-  # float VPnearDistance = 0.901228;
-  # float VPfarDistance = 14.8688;
-  # float VPfocalDistance = 8.09469;
-  # float VPheightAngle = 0.524123;
-
-  # for initial views of diff cfgs
-  VPreadParams: true
-  VPviewportMapping: 3
-  VPwidgetSizeX: 647
-  VPwidgetSizeY: 666
-  VPposition_m: [-5.3437, 5.19268, 2.67558]
-  VPorientation: [0.31206, -0.523748, -0.680833, 0.405923]
-  VPaspectRatio: 1
-  VPnearDistance_m: 0.0136065
-  VPfarDistance_m: 13.6337
-  VPfocalDistance_m: 6.57492
-  VPheightAngle_rad: 0.524123
+  useDynamicSimulation: true
+  useGravity: false
 
   taskParams: [
     {variable: "originPosY"}
@@ -66,7 +49,6 @@ evaluator: {
 # char taskParamVariableName6[80] = "originOrientationK";
 
 pathEvaluator: {
-  useDynamicSimulation: false
   numEndPoints: 2
   numBasePoses: 13
   doBaseMoves: false
@@ -82,24 +64,29 @@ pathEvaluator: {
 
 ffEvaluator: {useLock: true, initTime_s: 25.0, numKinematicPaths: 2}
 
+dynamicSystem: {solverContext: "rungeKutta4"}
+
+rungeKutta4: {maxDt_s: 0.03, tol: 1e-5, maxSteps: 20}
+
 components: [
   {
     class: sriController
+    enabled: false
 
     label: controller
-    maxDt_s: 0.04
+    maxDt_s: 0.03
     mu: 0.1
     lambda0: 0.01
     minRate: 0.0001
     doGradientDescent: false
     gradientStepSize: 0.0
     ignoreLimitThresh: 1.0
+    verboseLevel: 1
   }
   {
     class: collisionDetector
 
     checkSelfCollisions: false
-    checkExternalCollisions: true
     readObstacles: false
     verboseLevel: 1
   }
@@ -108,7 +95,7 @@ components: [
 
     enabled: true
     label: ffController
-    maxDt_s: 0.04
+    maxDt_s: 0.01
     mu: 0.1
     lambda0: 0.01
     minRate: 0.0001
@@ -116,14 +103,6 @@ components: [
     doGradientDescent: false
     gradientStepSize: 0.0
     ignoreLimitThresh: 1.0
-  }
-  {
-    class: rungeKutta4
-
-    label: dynamicSolver
-    maxDt_s: 0.04
-    tol: 1e-5
-    maxSteps: 20
   }
   {
     class: payload
@@ -134,7 +113,7 @@ components: [
     geometryFilename: p/ff/ffSatellite
     originPos_m: [0.0, 0.0, 0.0]
     initialQ: [1.0, 0.0, 0.0, 0.0]
-    perPolyColors: true
+    addToDS: true
   }
   {
     class: relativePath
@@ -203,21 +182,20 @@ components: [
     label: satApproachPath
     enabled: true
 
+    verboseLevel: 1
     np: 1
     endPtNum: 0
     pathNum: 2
     usePayload: false
-    tol_m: 0.01
-    vTol_m_per_s: 0.02
-    angleTol_deg: 0.5
-    vel_m_per_s: 1.0
-    maxAcc_m_per_s2: 6.0
+    tol_m: 0.05
+    vTol_m_per_s: 0.5
+    angleTol_deg: 10
+    vel_m_per_s: 0.5
+    maxAcc_m_per_s2: 4.0
     omega_deg_per_s: 90
-    maxOmegaDot_deg_per_s2: 360
+    maxOmegaDot_deg_per_s2: 900
     relativePayloadLabel: ffSatellite
-    payloadConnectorID: 0
     pathFilename: p/ff/ffPathToSat
-    alignPayload: false
     useAppliedForce: false
   }
   {
@@ -231,17 +209,15 @@ components: [
     endPtNum: 0
     pathNum: 3
     usePayload: false
-    tol_m: 0.005
-    vTol_m_per_s: 0.01
-    angleTol_deg: 0.5
-    vel_m_per_s: 0.1
-    maxAcc_m_per_s2: 1.0
-    omega_deg_per_s: 90
-    maxOmegaDot_deg_per_s2: 360
+    tol_m: 0.02
+    vTol_m_per_s: 0.5
+    angleTol_deg: 10  # was 0.5
+    vel_m_per_s: 0.1  # was 0.1
+    maxAcc_m_per_s2: 1.0  # was 0.25
+    omega_deg_per_s: 90  # was 0.5
+    maxOmegaDot_deg_per_s2: 720  # was 2.0
     relativePayloadLabel: ffSatellite
-    payloadConnectorID: 0
     pathFilename: p/ff/ffGraspPath
-    alignPayload: false
     useAppliedForce: false
   }
   {
@@ -254,9 +230,9 @@ components: [
     endPtNum: 0
     pathNum: 4
     usePayload: true
-    tol_m: 0.01
-    vTol_m_per_s: 0.05
-    angleTol_deg: 3
+    tol_m: 0.05
+    vTol_m_per_s: 0.5
+    angleTol_deg: 5
     vel_m_per_s: 0.5
     maxAcc_m_per_s2: 2.0
     omega_deg_per_s: 18
@@ -278,17 +254,15 @@ components: [
     endPtNum: 1
     pathNum: 5
     usePayload: false
-    tol_m: 0.001
-    vTol_m_per_s: 0.01
-    angleTol_deg: 0.5
+    tol_m: 0.01
+    vTol_m_per_s: 0.1
+    angleTol_deg: 2
     vel_m_per_s: 0.5
     maxAcc_m_per_s2: 2.0
     omega_deg_per_s: 90
-    maxOmegaDot_deg_per_s2: 360
+    maxOmegaDot_deg_per_s2: 720
     relativePayloadLabel: ffSatellite
-    payloadConnectorID: 0
     pathFilename: p/ff/ffSatToolApproach
-    alignPayload: false
     useAppliedForce: false
   }
   {
@@ -301,17 +275,15 @@ components: [
     endPtNum: 1
     pathNum: 6
     usePayload: false
-    tol_m: 0.001
-    vTol_m_per_s: 0.01
-    angleTol_deg: 0.5
+    tol_m: 0.01
+    vTol_m_per_s: 0.1
+    angleTol_deg: 2
     vel_m_per_s: 0.1
     maxAcc_m_per_s2: 1.0
-    omega_deg_per_s: 36
-    maxOmegaDot_deg_per_s2: 90
+    omega_deg_per_s: 90
+    maxOmegaDot_deg_per_s2: 720
     relativePayloadLabel: ffSatellite
-    payloadConnectorID: 0
     pathFilename: p/ff/ffSatToolPath
-    alignPayload: false
     useAppliedForce: true
     toolTorque_Nm: [0, -13.6, 0]  # 13.6Nm = 10 ft-lbs
   }
@@ -326,13 +298,13 @@ components: [
     endPtNum: 1
     pathNum: 7
     usePayload: true
-    tol_m: 0.001
-    vTol_m_per_s: 0.01
-    angleTol_deg: 0.5
+    tol_m: 0.01
+    vTol_m_per_s: 0.1
+    angleTol_deg: 2
     vel_m_per_s: 0.1
     maxAcc_m_per_s2: 0.5
     omega_deg_per_s: 18
-    maxOmegaDot_deg_per_s2: 90
+    maxOmegaDot_deg_per_s2: 720
     relativePayloadLabel: ffSatellite
     payloadConnectorID: 0
     pathFilename: p/ff/ffORUPath1
@@ -349,7 +321,7 @@ components: [
     geometryFilename: p/ff/ffORU
     originPos_m: [0.0, 0.0, 0.0]
     initialQ: [1.0, 0.0, 0.0, 0.0]
-    color: [0.1, 0.8, 0.1]
+    addToDS: false
   }
   {
     class: reactionForceCalculator
@@ -384,10 +356,10 @@ components: [
     tol_m: 0.01
     vTol_m_per_s: 0.03
     angleTol_deg: 2
-    vel_m_per_s: 1.0
+    vel_m_per_s: 0.25
     maxAcc_m_per_s2: 2.0
     omega_deg_per_s: 36
-    maxOmegaDot_deg_per_s2: 180
+    maxOmegaDot_deg_per_s2: 360
     payloadConnectorID: 0
     relativePayloadLabel: ffSatellite
     pathFilename: p/ff/ffORUPath2
@@ -406,13 +378,13 @@ components: [
     endPtNum: 0
     pathNum: 9
     usePayload: true
-    tol_m: 0.01
-    vTol_m_per_s: 0.05
-    angleTol_deg: 3
+    tol_m: 0.05
+    vTol_m_per_s: 0.1
+    angleTol_deg: 5
     vel_m_per_s: 0.05
     maxAcc_m_per_s2: 0.5
-    omega_deg_per_s: 9
-    maxOmegaDot_deg_per_s2: 36
+    omega_deg_per_s: 90
+    maxOmegaDot_deg_per_s2: 180
     pathFilename: p/ff/ffBasePath2
     payloadLabel: ffSatellite
     payloadConnectorID: 0
@@ -429,13 +401,13 @@ components: [
     endPtNum: 1
     pathNum: 10
     usePayload: true
-    tol_m: 0.001
-    vTol_m_per_s: 0.01
-    angleTol_deg: 0.5
+    tol_m: 0.01
+    vTol_m_per_s: 0.1
+    angleTol_deg: 5
     vel_m_per_s: 0.5
     maxAcc_m_per_s2: 2.0
     omega_deg_per_s: 180
-    maxOmegaDot_deg_per_s2: 360
+    maxOmegaDot_deg_per_s2: 720
     relativePayloadLabel: ffSatellite
     payloadConnectorID: 0
     pathFilename: p/ff/ffORUApproach2
@@ -453,9 +425,9 @@ components: [
     endPtNum: 1
     pathNum: 11
     usePayload: true
-    tol_m: 0.001
-    vTol_m_per_s: 0.01
-    angleTol_deg: 0.5
+    tol_m: 0.01
+    vTol_m_per_s: 0.1
+    angleTol_deg: 5
     vel_m_per_s: 0.1
     maxAcc_m_per_s2: 0.5
     omega_deg_per_s: 18
@@ -488,17 +460,15 @@ components: [
     endPtNum: 1
     pathNum: 12
     usePayload: false
-    tol_m: 0.001
-    vTol_m_per_s: 0.01
-    angleTol_deg: 0.5
+    tol_m: 0.1
+    vTol_m_per_s: 0.1
+    angleTol_deg: 5
     vel_m_per_s: 0.1
     maxAcc_m_per_s2: 1.0
     omega_deg_per_s: 36
     maxOmegaDot_deg_per_s2: 90
     relativePayloadLabel: ffSatellite
-    payloadConnectorID: 0
     pathFilename: p/ff/ffORUPath4
-    alignPayload: false
     useAppliedForce: true
     toolTorque_Nm: [9.62, 9.62, 0]  # 13.6Nm = 10 ft-lbs
   }
@@ -511,5 +481,13 @@ components: [
     pathLabel: ORUPath4
     endPtNum1: 1
     endPtNum2: 0
+  }
+  {class: "glDisplayHook", label: "masterDisplay", startPaused: true}
+  {
+    class: jointController
+    label: jointController
+    enabled: false
+    gainFilename: p/ff/gains.dat
+    verboseLevel: 1
   }
 ]

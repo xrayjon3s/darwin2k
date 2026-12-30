@@ -12,12 +12,7 @@ evaluator: {
   verboseLevel: 1
   preventInitialPose: true
   cfgVerboseLevel: 1
-  cfgDynamicVerboseLevel: 1
   lowDetailTubeNumSides: 8
-
-  PElowDetailDisplay: true
-  PEdisplayPoints: false
-  PEdisplayPaths: false
 
   numTaskParams: 0
 }
@@ -32,6 +27,5 @@ components: [
     geometryFilename: /user/blah/p/ff/ffORU
     originPos_m: [0.0, 0.0, 0.0]
     initialQ: [1.0, 0.0, 0.0, 0.0]
-    perPolyColors: false
   }
 ]

@@ -1,2 +1,0 @@
-#!/bin/sh
-perl runDemo wtest hex3.l terrain.p

@@ -1,2 +1,0 @@
-#!/bin/sh
-perl runDemo evStandaloneD walker.p walker2.l

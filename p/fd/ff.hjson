@@ -1,3 +1,27 @@
+include: ["ffDB.hjson"]
+
+evalType: ffEvaluator
+
+useKinematicFriction: true
+lowDetailTubeNumSides: 12
+preventInitialPose: true
+addJointLimitConstraints: false
+
+useSVDforSRI: false
+
+cfgs: [{initPos_m: [0.0, 2.5, 1.5], initQ: [0.7071, 0.7071, 0.0, 0.0]}]
+
+libraries: {plugins: ["path", "ff"], auxFuncs: ["glDisplayInit"]}
+
+synGLDisplay: {
+  useLowDetail: false
+  smoothShading: true
+  eyePos_m: [-6.82224, 5.92301, 2.96988]
+  lookAt_m: [0, 2, 1]
+  vup: [0, 0, 1]
+  fov_deg: 30
+}
+
 evaluator: {
   # int numComponents = 11;
 
@@ -5,29 +29,14 @@ evaluator: {
   simTimeout_s: 60.0
   startPaused: true
   dt_s: 0.1
+  useDynamicSimulation: true
+  useGravity: false
   recordFrames: false
   animBaseName: /user/blah/redneck/temp/ff10-8Anim
   verboseLevel: 1
   preventInitialPose: true
   # int cfgVerboseLevel = 3;
-  # int cfgDynamicVerboseLevel = 3;
 
-  PElowDetailDisplay: true
-  PEdisplayPoints: false
-  PEdisplayPaths: true
-  VPreadParams: true
-  VPviewportMapping: 3
-  VPposition_m: [-3.165, 3.796, 1.950]
-  VPaxis: [0.621, -0.105, -0.776]
-  VPangle_rad: 3.482
-  VPaspectRatio: 1.000
-  VPnearDistance_m: 0.011
-  VPfarDistance_m: 10.947
-  VPfocalDistance_m: 3.798
-  widgetSizeX: 1252
-  widgetSizeY: 984
-
-  numTaskParams: 4
   taskParams: [
     {variable: "originPosY"}
     {variable: "originPosZ"}
@@ -61,6 +70,10 @@ pathEvaluator: {
 
 ffEvaluator: {useLock: true, initTime_s: 25.0, numKinematicPaths: 2}
 
+dynamicSystem: {solverContext: "rungeKutta4"}
+
+rungeKutta4: {maxDt_s: 0.04, tol: 1e-5, maxSteps: 20}
+
 components: [
   {
     class: sriController
@@ -78,7 +91,6 @@ components: [
     class: collisionDetector
 
     checkSelfCollisions: false
-    checkExternalCollisions: true
     readObstacles: false
     verbose: true
   }
@@ -97,15 +109,8 @@ components: [
     ignoreLimitThresh: 1.0
   }
   {
-    class: rungeKutta4
-
-    label: dynamicSolver
-    maxDt_s: 0.04
-    tol: 1e-5
-    maxSteps: 20
-  }
-  {
     class: payload
+    addToDS: false
 
     label: ffSatellite
     verboseLevel: 1
@@ -320,6 +325,7 @@ components: [
   }
   {
     class: payload
+    addToDS: false
 
     label: ORU
 

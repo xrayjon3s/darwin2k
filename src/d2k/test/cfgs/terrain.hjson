@@ -39,10 +39,6 @@ kp: 40000.0
 kv: 400.0
 
 evaluator: {
-  PElowDetailDisplay: true
-  PEdisplayPoints: false
-  PEdisplayPaths: false
-  PEshowWorldAxes: true
   maxRealtime_s: 120.0
   simTimeout_s: 90.0
   startPaused: true
@@ -50,7 +46,6 @@ evaluator: {
   recordFrames: true
   animBaseName: /user/blah/hopperAnim
   verboseLevel: 1
-  cfgDynamicVerboseLevel: 1
   lowDetailTubeNumSides: 12
   constraintVerboseLevel: 1
   numTaskParams: 0
@@ -118,7 +113,6 @@ components: [
     verboseLevel: 1
     enabled: true
     checkSelfCollisions: false
-    checkExternalCollisions: true
     checkJointLimits: false
     readObstacles: true
     createITris: true

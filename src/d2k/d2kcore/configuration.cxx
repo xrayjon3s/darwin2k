@@ -53,6 +53,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
+#include <algorithm>
 #include <d2kLocal.h>
 #include <configuration.h>
 #include <payload.h>
@@ -373,6 +374,17 @@ int configuration::init(dynamicSystem *ds) {
     return 0;
   }
 
+  // The columns of the Jacobian follow the chains, and the mechanism's state
+  // follows its joints, so both need the same order.  They differ if the root
+  // isn't the first link, as for a virtualBase.
+  identifySerialChains();
+  std::vector<joint *> chainJoints;
+  for (i = 0; i < numChains(); i++) {
+    const std::vector<joint *> &jts = getChain(i)->joints;
+    chainJoints.insert(chainJoints.end(), jts.begin(), jts.end());
+  }
+  mech->setJointOrder(chainJoints);
+
   // build the DOF-to-joint mapping
   for (i = 0; i < mech->rootDOFs; i++) {
     dofToJoint.push_back(NULL);
@@ -417,7 +429,6 @@ int configuration::init(dynamicSystem *ds) {
     links.push_back(mech->getLink(i));
   }
 
-  identifySerialChains();
   identifyTools();
 
   for (i = 0; i < isize(chains); i++) {

@@ -1728,6 +1728,12 @@ class mechanism {
   /// sets the root link of the mechanism
   int setRoot(link *m);
 
+  /** changes the order of the joints, which is that of their degrees of
+   * freedom in the state.  Does nothing and returns 0 if 'order' doesn't hold
+   * the same joints as the mechanism, or if the mechanism is already in a
+   * dynamicSystem. */
+  int setJointOrder(const std::vector<joint *> &order);
+
   /// returns 1 if the indicated DOF is locked, or 0 if not
   int isLocked(int sysOffset) const;
 

@@ -1,2 +1,0 @@
-#!/bin/sh
-perl runDemo wtestGL hex3.cfg.hjson hopper.hjson

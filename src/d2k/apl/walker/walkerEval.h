@@ -80,22 +80,19 @@ class walkerEvaluator : public pathEvaluator {
   virtual int readParams(const char *fname);
 
   // allocates memory, sets initial configuration state
-  virtual int init(ptrList *cfgs);
+  virtual int init(std::vector<configuration *> *cfgs);
 
   // called after evaluateConfiguration to free memory allocated in init()
   virtual int cleanup(void);
 
   // setVariables is called after init(cfgs)
-  virtual int setVariables(const ptrList *taskParams);
+  virtual int setVariables(const std::vector<taskParamRecord *> *taskParams);
 
   // evaluates the configuration set by init()
   virtual int evaluateConfiguration(void);
 
   // called at the end of initializeComponents()
   virtual int postComponentCreationHook(void);
-
-  // creates display for panelSection
-  /*virtual void initDisplay(void);*/
 
   //////////////////////////////
   // new methods
