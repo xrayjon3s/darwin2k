@@ -31,10 +31,6 @@ jobs:
             preset: default
             options: -DD2K_WITH_VIEWER=ON
             packages: libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev
-          - name: xforms
-            preset: default
-            options: -DD2K_WITH_XFORMS=ON
-            packages: libforms-dev libformsgl-dev libgl-dev libglu1-mesa-dev
     steps:
       - uses: actions/checkout@v7
       - name: Install packages

@@ -1,2 +1,2 @@
 #!/bin/sh
-perl runDemo evStandaloneGL p/ff/ffPM.p p/ff/ff.p best8.l
+perl runDemo evStandaloneView p/ff/ffPM.p p/ff/ff.p best8.l

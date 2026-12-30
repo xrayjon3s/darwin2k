@@ -52,7 +52,7 @@ the simulation or PM programs, respectively.)
 To use your plugin in an existing Darwin2K binary, add a line to the
 #libraries section for your plugin and make sure that the value for
 'numLibs' is correct.  For example, the top of your p-file for a simulation
-(e.g. using evStandaloneGL or evaluator) might look like this:
+(e.g. using evStandaloneView or evaluator) might look like this:
 
 <pre>
 
@@ -93,13 +93,13 @@ your plugin.  After you build your plugin using the build.sh script, you
 should be able to run:
 <pre>
 
-displayCfgGL testCfg.l
+displayCfgView testCfg.l
 
 </pre>
-and have a display come up showing a simple configuration.  (displayCfgGL
+and have a display come up showing a simple configuration.  (displayCfgView
 automatically looks for disp.p in the current directory, so it'll pick up your
 plugin from there.)  If you don't get a display, then something didn't work
-with the plugin--look through the output of displayCfgGL for a message
+with the plugin--look through the output of displayCfgView for a message
 starting with 'ERROR', and try the darwin2k-users list if you can't figure it
 out. 
 <p>

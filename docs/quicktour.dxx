@@ -20,9 +20,9 @@ synthesizer.
 <p>
 There are four general groups of binaries:
 <ul>
-<li> evStandalone, evStandaloneGL, and the binaries in the src/d2k/test
+<li> evStandalone, evStandaloneView, and the binaries in the src/d2k/test
   directory, which run standalone evaluations
-<li> d2kSimGL, which runs standalone simulations
+<li> d2kSimView, which runs standalone simulations
 <li> Distributed optimization binaries: the 'pm' (for Population Manager) binary
   is the central server which runs the GA; multiple 'evaluator' processes
   simulate robots received from the PM and return performance measurements;
@@ -34,28 +34,28 @@ There are four general groups of binaries:
 
 <p>
 All of the demos are obviously standalone simulations, some using specialized
-programs (such as 'ctestGL', which is tailored to a specific demo), and some
-using the general-purpose simulation shell program (d2kSimGL).  The pm and
+programs (such as 'ctestView', which is tailored to a specific demo), and some
+using the general-purpose simulation shell program (d2kSimView).  The pm and
 pmStandalone programs take as input a description of the metrics used to
 measure performance and either one or more 'kernel' configurations or an
 entire population of configurations (including their performance measurements
 as measured from a previous run).  The process of creating a simulation for
-use with the d2kSimGL/evStandaloneGL (which are very similar) and evaluator
+use with the d2kSimView/evStandaloneView (which are very similar) and evaluator
 programs is described first, followed by a general overview of using the PM. 
 <p>
 
 <h2>Simulating and evaluating configurations</h2>
 
-d2kSimGL and evStandaloneGL are the programs to use when creating a new task
-for which a robot will be evolved.  d2kimGL offers general simulation
+d2kSimView and evStandaloneView are the programs to use when creating a new task
+for which a robot will be evolved.  d2kSimView offers general simulation
 capabilites and can simulate multiple configurations simultaneously, whereas 
-evStandaloneGL incorporates metrics and is meant for preparing simulations for
+evStandaloneView incorporates metrics and is meant for preparing simulations for
 use with the synthesizer.  So, if you're just interested in simulation, you
-will probably use d2kSimGL, and if you're interested in synthesis, you'll
-probalby use evStandaloneGL.  Since Darwin2K's synthesis capabilities are 
+will probably use d2kSimView, and if you're interested in synthesis, you'll
+probalby use evStandaloneView.  Since Darwin2K's synthesis capabilities are 
 focused on mechanical configuration, not controller or task evolution, you
 need to have an idea of what the task will be and how the robot will be
-controlled, and d2kSimGL and evStandaloneGL let you refine the task and
+controlled, and d2kSimView and evStandaloneView let you refine the task and
 controller before starting an actual synthesis run.  There's a bit of a
 chicken-and-egg problem: for many tasks, you'll need to create a configuration
 which can complete the task to some degree so that you can make sure the task
@@ -69,8 +69,8 @@ thus usually quite easy to specify the trajectory (or trajectories) and
 obstacles, set up your performance metrics, and turn the synthesizer loose.
 For other cases, you might need a specialized controller, and in order to
 create the controller you've got to have some kind of nominal configuration to
-work with while writing and debugging the controller.  This is where d2kSimGL
-and evStandaloneGL come in.  You can give evStandaloneGL (or evStandalone,
+work with while writing and debugging the controller.  This is where d2kSimView
+and evStandaloneView come in.  You can give evStandaloneView (or evStandalone,
 which does the same simulation but without a graphical display) three file
 arguments:  
 <p>
@@ -85,11 +85,11 @@ arguments:
 <li> a configuration file (*.l) that specifies the robot itself.
 </ul>
 
-d2kSimGL's arguments are similar, but allow multiple configurations and
+d2kSimView's arguments are similar, but allow multiple configurations and
 there's no pm.p file:
 <pre>
 <p>
-d2kSimGL <p-file> <cfg-file1> [<cfg-file2> ...]
+d2kSimView <p-file> <cfg-file1> [<cfg-file2> ...]
 
 </pre>
 The parameter files (*.p) look basically like C variable declarations, with
@@ -278,7 +278,7 @@ products:
 <li> the best feasible configuration with respect to each metric
 </ul>
 <p>
-evStandaloneGL can be used to observe the final configurations in simulation.
+evStandaloneView can be used to observe the final configurations in simulation.
 It's up to the designer to choose the most appropriate configuration out of
 the Pareto-optimal set; all of the configurations in it are feasible, but have
 different trade-offs among the final set of metrics.  Usually there are other
@@ -289,7 +289,7 @@ most appropriate.
 <p>
 So, that's the basic process.  You create a simulation and any
 application-specific modules or components you need, then test things with a
-prototype configuration using evStandaloneGL, then specify the metrics and run
+prototype configuration using evStandaloneView, then specify the metrics and run
 pm (most likely multiple times).  Pretty simple, eh? :)
 <p>
 <p>
