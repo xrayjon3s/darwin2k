@@ -99,7 +99,7 @@ int lockPrismaticJoints = 0;
 char class[80] = "hexDemoStuff";
 int enabled = 1;
 double kp = 2000.0;
-double kv = 0.0;  
+double kv = 40.0;
 
 #component4
 char class[80] = "glDisplayHook";
