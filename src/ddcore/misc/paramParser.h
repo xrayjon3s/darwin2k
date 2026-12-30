@@ -3,6 +3,10 @@
 
 /*MAKEDOC++ */
 
+#include <stdio.h>
+
+#include <vector>
+
 #ifdef D2K_INTERNAL
 #include <containers.h>
 #else
@@ -197,7 +201,7 @@ class parserSymbol {
   int numVals;                        /* number of values of enumerated type */
   parserToken enums[PARSER_ENUM_VAL]; /* the value names in the enum type */
   parserValue val;                    /* the value of the parameter */
-  parserSymbol *next;
+  parserSymbol *next = NULL;
 };
 
 /** parser for C-like parameter files, or 'p-files'. */

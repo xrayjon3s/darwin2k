@@ -60,6 +60,9 @@ pmObject::pmObject(void) {
   pdb = NULL;
   filters = std::make_unique<std::vector<std::unique_ptr<pmComponent>>>();
   mutOps = std::make_unique<std::vector<std::unique_ptr<geneticOp>>>();
+  xover = NULL;
+  paramXover = NULL;
+  cpXover = NULL;
   outputDir[0] = 0;
 }
 

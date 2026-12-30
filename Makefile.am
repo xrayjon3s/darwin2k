@@ -9,11 +9,11 @@ TEXT_FILES = $(srcdir)/BUGS \
 	$(srcdir)/CHANGELOG \
 	$(srcdir)/INSTALL \
 	$(srcdir)/LICENSE \
-	$(srcdir)/README \
+	$(srcdir)/README.md \
 	$(srcdir)/RELNOTES \
 	$(srcdir)/TROUBLESHOOTING
 
-EXTRA_DIST = autogen.sh BUGS CHANGELOG LICENSE README RELNOTES TODO busy.pl \
+EXTRA_DIST = autogen.sh BUGS CHANGELOG LICENSE README.md RELNOTES TODO busy.pl \
 	depcomp
 
 D2K_DOCFILELIST=$(top_builddir)/doc++.files
