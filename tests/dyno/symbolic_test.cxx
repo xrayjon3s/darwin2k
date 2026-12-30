@@ -117,14 +117,14 @@ TEST_F(SymbolicTest, DotProduct) {
   dot->unref();
 }
 
-matrixSlice *NewSlice(int first_column, int columns, double scale) {
-  matrixSlice *slice = new matrixSlice(columns, first_column);
+void AddBlock(sparseColMatrix &m, int first_column, int columns, double scale) {
+  matrix6X block(6, columns);
   for (int i = 0; i < 6; i++) {
     for (int j = 0; j < columns; j++) {
-      (*slice->m)(i, j) = scale * (1 + i + 10 * (first_column + j));
+      block(i, j) = scale * (1 + i + 10 * (first_column + j));
     }
   }
-  return slice;
+  m.addBlock(first_column, block);
 }
 
 matrix Expand(sparseColMatrix &m) {
@@ -136,9 +136,9 @@ matrix Expand(sparseColMatrix &m) {
 
 TEST(SparseColMatrixTest, KeepsColumnsInOrder) {
   sparseColMatrix m;
-  EXPECT_FALSE(m.addSlice(NewSlice(5, 2, 1)));
-  EXPECT_FALSE(m.addSlice(NewSlice(1, 1, 1)));
-  EXPECT_FALSE(m.addSlice(NewSlice(3, 2, 1)));
+  AddBlock(m, 5, 2, 1);
+  AddBlock(m, 1, 1, 1);
+  AddBlock(m, 3, 2, 1);
   const matrix expanded = Expand(m);
   for (int j = 0; j < 8; j++) {
     const bool present = j == 1 || (j >= 3 && j < 7);
@@ -146,16 +146,32 @@ TEST(SparseColMatrixTest, KeepsColumnsInOrder) {
       EXPECT_EQ(expanded(i, j), present ? 1 + i + 10 * j : 0);
     }
   }
-  EXPECT_EQ(m.head->c0, 1);
-  EXPECT_EQ(m.tail->c0, 5);
+  ASSERT_EQ(m.getBlocks().size(), 3u);
+  EXPECT_EQ(m.getBlocks().front().c0, 1);
+  EXPECT_EQ(m.getBlocks().back().c0, 5);
+  EXPECT_EQ(m.ncols(), 7);
   m.clear();
-  EXPECT_EQ(m.head, nullptr);
+  EXPECT_EQ(m.ncols(), 0);
+}
+
+TEST(SparseColMatrixTest, AddsBlocks) {
+  sparseColMatrix a, b;
+  AddBlock(a, 0, 1, 1);
+  AddBlock(a, 3, 2, 1);
+  AddBlock(b, 1, 2, 1);
+  AddBlock(b, 3, 2, 1);
+  AddBlock(b, 5, 3, 1);
+  AddBlock(b, 1, 2, 1);
+  const matrix sum = Expand(a) + Expand(b);
+  a += b;
+  EXPECT_EQ(a.getBlocks().size(), 4u);
+  ExpectNear(Expand(a), sum, 0);
 }
 
 TEST(SparseColMatrixTest, MultiplicationMatchesDenseMatrices) {
   sparseColMatrix m, product;
-  m.addSlice(NewSlice(1, 2, 1));
-  m.addSlice(NewSlice(5, 3, -0.5));
+  AddBlock(m, 1, 2, 1);
+  AddBlock(m, 5, 3, -0.5);
   matrix6 dense;
   for (int i = 0; i < 6; i++) {
     for (int j = 0; j < 6; j++) dense(i, j) = i == j ? 2 : 0.1 * i - 0.2 * j;

@@ -56,71 +56,67 @@
 #ifndef INCslices_h
 #define INCslices_h
 
-#include <memory>
-
 #ifdef D2K_INTERNAL
 #include <matrix.h>
-#include <containers.h>
 #else
 #include <darwin2k/matrix.h>
-#include <darwin2k/containers.h>
 #endif
 
-#include <memory>
+#include <Eigen/Dense>
 #include <vector>
 
-class matrixSlice {
-  std::unique_ptr<matrix> ownMatrix;
+/** Matrix with 6 rows, and a column for each dimension of a constraint. A
+ * constraint has at most 6, so the elements need no memory of their own. */
+typedef Eigen::Matrix<double, 6, Eigen::Dynamic, Eigen::RowMajor, 6, 6>
+    matrix6X;
 
- public:
-  int c0;
-  matrix *m;
-  matrixSlice *next;
-  matrixSlice *prev;
+/// Matrix with a row for each dimension of a constraint, and 6 columns
+typedef Eigen::Matrix<double, Eigen::Dynamic, 6, Eigen::RowMajor, 6, 6>
+    matrixX6;
 
-  /// makes a slice that refers to M, which must outlive it
-  matrixSlice(matrix *M, int C0 = 0) : c0(C0), m(M), next(NULL), prev(NULL) {}
-
-  /// makes a slice with a 6 x ncols matrix of its own
-  matrixSlice(int ncols, int C0 = 0)
-      : ownMatrix(new matrix(6, ncols)),
-        c0(C0),
-        m(ownMatrix.get()),
-        next(NULL),
-        prev(NULL) {}
-};
-
-// invariants: list is sorted; blocks are non-overlapping
-//
+/** A matrix with 6 rows, of which only blocks of columns are stored. The
+ * others are zero. The blocks do not overlap, and are sorted by column. */
 class sparseColMatrix {
  public:
-  int ncols;
-  matrixSlice *head;
-  matrixSlice *tail;
+  struct block {
+    int c0;  // first column
+    matrix6X m;
+  };
 
-  sparseColMatrix(void) {
-    ncols = 0;
-    head = tail = NULL;
+  /// Returns the end of the last block, or 0 if there are none
+  int ncols(void) const {
+    return blocks.empty() ? 0 : blocks.back().c0 + int(blocks.back().m.cols());
   }
-  ~sparseColMatrix(void);
+  const std::vector<block> &getBlocks(void) const { return blocks; }
 
-  /** returns 1 if caller can delete slice; otherwise, 0 is returned
-   * and the sparseColMatrix will retain a pointer to slice, and free
-   * it later
-   */
-  int addSlice(matrixSlice *slice);
-  void removeSlice(matrixSlice *slice);
-  void clear(void);
-  sparseColMatrix &operator+=(sparseColMatrix &other);
-  sparseColMatrix &operator=(sparseColMatrix &other);
+  /** Adds m to the columns starting at c0. If there is a block at c0 already,
+   * it must have the same size. */
+  void addBlock(int c0, const matrix6X &m);
+  /// Removes all blocks, but keeps their memory for later use
+  void clear(void) { blocks.clear(); }
+  sparseColMatrix &operator+=(const sparseColMatrix &other);
 
-  void print(int numDigits = 3);
-  void expand(matrix &m, int maxCol = -1);
+  void print(int numDigits = 3) const;
+  /// Copies the matrix to m, with maxCol columns (or as many as necessary)
+  void expand(matrix &m, int maxCol = -1) const;
+
+ private:
+  std::vector<block> blocks;
+
+  block &findOrInsert(size_t &pos, int c0, int size);
+  friend void mmult(sparseColMatrix &result, const matrix6 &m,
+                    const sparseColMatrix &sm);
+  friend void mmultAccum(sparseColMatrix &result, const matrix6 &m,
+                         const sparseColMatrix &other);
 };
 
-void mmult(sparseColMatrix &result, const matrix6 &m, sparseColMatrix &sm);
+/// result = m * sm
+void mmult(sparseColMatrix &result, const matrix6 &m,
+           const sparseColMatrix &sm);
+/// result += m * other
 void mmultAccum(sparseColMatrix &result, const matrix6 &m,
-                sparseColMatrix &other, int skipMissing = 0);
+                const sparseColMatrix &other);
+/// result = sm * v
 void mvMult(vector6 &result, const sparseColMatrix &sm, const vector &v);
 
 #define PRINT_SMATRIX(m)     \

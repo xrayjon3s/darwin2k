@@ -3384,7 +3384,7 @@ int mechanism::computeIandZ(link *l) {
       logPrintf("child->sIs: %.3f\n", child->sIs);
     }
 
-    if (child->F.ncols > 0) {
+    if (child->F.ncols() > 0) {
       // need to propagate child constraint forces
 
       // tempResult = I*s*s'
@@ -3440,17 +3440,15 @@ int mechanism::computeIandZ(link *l) {
                     l->idx, c, c->className(), c->index());
         }
       }
-      matrixSlice *Jc = new matrixSlice(c->dim(), c->index());
-      c->computeLinkJacobianT(l, *Jc->m);
+      matrix6X Jc(6, c->dim());
+      c->computeLinkJacobianT(l, Jc);
       if (verboseLevel >= SO_DEBUG) {
         logPrintf("constraint %d: findex = %d, dim = %d\n", i, c->index(),
                   c->dim());
-        logPrintf(" 	 starting column: %d (should be %d)\n", Jc->c0,
-                  c->index());
-        PRINT_MATRIX(*Jc->m);
+        logPrintf(" 	 starting column: %d\n", c->index());
+        PRINT_MATRIX(Jc);
       }
-      Jc->m->negate();
-      if (l->F.addSlice(Jc)) delete Jc;
+      l->F.addBlock(c->index(), -Jc);
       if (verboseLevel >= SO_DEBUG) {
         PRINT_SMATRIX(l->F);
       }
@@ -3525,7 +3523,7 @@ int mechanism::computeAccelerationsF(link *l) {
       // compute K
       //////////////////////////////
 
-      if (child->F.ncols >= 0) {
+      if (child->F.ncols() >= 0) {
         // K = s*s'
         outerProduct(K, jt->s, jt->st);
 
@@ -3536,7 +3534,7 @@ int mechanism::computeAccelerationsF(link *l) {
         mmult(child->H, K, child->F);
 
         // child->H = U*this->H + K*child->F
-        mmultAccum(child->H, U, l->H, 0);
+        mmultAccum(child->H, U, l->H);
 
         if (verboseLevel >= SO_DEBUG) {
           LPRINT_MATRIX(U);
@@ -3686,7 +3684,7 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
   if (l->parent) {
     joint *jt = l->parentJoint;
 
-    if (l->F.ncols > 0) {
+    if (l->F.ncols() > 0) {
       // vtemp = l->F * f
       mvMult(tempV, l->F, f);
 
@@ -3765,7 +3763,7 @@ int mechanism::applyImpulseF(const vector &imp, link *l,
   if (l->parent) {
     joint *jt = l->parentJoint;
 
-    if (l->F.ncols > 0) {
+    if (l->F.ncols() > 0) {
       // vtemp = l->F * imp
       mvMult(tempV, l->F, imp);
 

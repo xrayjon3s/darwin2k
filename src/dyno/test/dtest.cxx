@@ -5,7 +5,7 @@
 #include <dynoUser.h>
 #include <dynoAux.h>
 
-#define BLOCK_SIZE 10
+#define BLOCK_SIZE 6
 #define MAXBLOCK 1000
 #define MAXCOL (BLOCK_SIZE * MAXBLOCK)
 #define TEST_SIZE 2
@@ -17,7 +17,6 @@ int addTest(sparseColMatrix &smResult, matrix &mResult) {
   matrix m(6, BLOCK_SIZE);
   int col = BLOCK_SIZE * (lrand48() % MAXBLOCK);
   int i, j, k;
-  int deleteSlice = 0;
 
   sparseColMatrix smTemp;
   matrix temp(6, MAXCOL), temp2(6, MAXCOL);
@@ -31,12 +30,8 @@ int addTest(sparseColMatrix &smResult, matrix &mResult) {
       }
     }
 
-    // create matrix slice and corresponding sparse matrix
-    matrixSlice *ms = new matrixSlice(BLOCK_SIZE, col);
-    *ms->m = m;
-    if (smTemp.addSlice(ms)) {
-      delete ms;
-    }
+    // create corresponding sparse matrix
+    smTemp.addBlock(col, m);
 
     // create equivalent matrix
     temp2.setBlock(m, 0, col);
@@ -108,7 +103,6 @@ int accumTest(sparseColMatrix &smResult, matrix &mResult) {
   matrix m(6, BLOCK_SIZE);
   int col = BLOCK_SIZE * (lrand48() % MAXBLOCK);
   int i, j, k;
-  int deleteSlice = 0;
 
   sparseColMatrix smTemp;
   matrix temp(6, MAXCOL), temp2(6, MAXCOL);
@@ -122,12 +116,8 @@ int accumTest(sparseColMatrix &smResult, matrix &mResult) {
       }
     }
 
-    // create matrix slice and corresponding sparse matrix
-    matrixSlice *ms = new matrixSlice(BLOCK_SIZE, col);
-    *ms->m = m;
-    if (smTemp.addSlice(ms)) {
-      delete ms;
-    }
+    // create corresponding sparse matrix
+    smTemp.addBlock(col, m);
 
     // create equivalent matrix
     temp2.setBlock(m, 0, col);

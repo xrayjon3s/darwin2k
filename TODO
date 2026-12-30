@@ -25,8 +25,6 @@ Places where templates should replace macros and casts (phase 2):
 - paramParser getInt()/getDouble()/...: get<T>(name), along with JSON input
 ----------------------------------------------------------------------
 Eigen (phase 2):
-- the Jacobians of the constraints (dim x 6) and the blocks of sparseColMatrix
-  (6 x n) are still matrices of any size, allocated on the heap
 - the files that are not part of any build use members that no longer exist
   (triple::v, matrix::m, quaternion::r, ...)
 ----------------------------------------------------------------------
