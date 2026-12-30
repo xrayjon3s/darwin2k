@@ -53,27 +53,29 @@ class iTri;
 class cdObject;
 
 // public functions
-std::vector<intersection *> *computeTriangleIntersection(iTri *t1, iTri *t2);
-intersection *computeEdgeIntersection(edge *e1, edge *e2, iTri *T1, iTri *T2);
-intersection *computeFaceIntersection(edge *e, iTri *t, iTri *T1, iTri *T2);
+typedef std::vector<std::unique_ptr<intersection>> intersectionList;
+intersectionList computeTriangleIntersection(iTri *t1, iTri *t2);
+std::unique_ptr<intersection> computeEdgeIntersection(edge *e1, edge *e2,
+                                                      iTri *T1, iTri *T2);
+std::unique_ptr<intersection> computeFaceIntersection(edge *e, iTri *t,
+                                                      iTri *T1, iTri *T2);
 // any argument can be NULL; writes to "tint.iv" if outfile is NULL
-int writeIntersections(FILE *outfile, std::vector<intersection *> *ilist,
-                       std::vector<iTri *> *triangles, int includeHeader,
-                       std::vector<std::vector<intersection *> *> *triIlist);
+int writeIntersections(FILE *outfile, std::vector<iTri *> *triangles,
+                       int includeHeader,
+                       const std::vector<intersectionList> *triIlist);
 
 // cdObjectIntersection - records all triangle intersections between
 // two cdObjects
 class cdObjectIntersection {
  public:
   cdObject *o1, *o2;
-  std::vector<std::vector<intersection *> *>
-      triIntersections;  // list of intersections between triangles
+  // the intersections of each pair of triangles
+  std::vector<intersectionList> triIntersections;
 
   inline cdObjectIntersection(cdObject *O1 = NULL, cdObject *O2 = NULL) {
     o1 = O1;
     o2 = O2;
   }
-  ~cdObjectIntersection(void);
 };
 
 class edge {

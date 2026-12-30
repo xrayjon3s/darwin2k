@@ -237,8 +237,8 @@ static void addObstacles(dynamicSystem *ds, viewer::SceneViewer *view) {
   for (int i = 0; i < ds->numObjects(); i++) {
     dynoObject *obj = ds->getObject(i);
     if (!IS_OF_TYPE(obj, dynoContactor, 1)) continue;
-    dynoCollisionDetector *cd = ((dynoContactor *)obj)->cd;
-    for (int j = 0; j < isize(*cd->obstacles); j++) {
+    dynoCollisionDetector *cd = ((dynoContactor *)obj)->cd.get();
+    for (int j = 0; j < isize(cd->obstacles); j++) {
       viewer::addObstacle(cd->getObstacle(j), view);
     }
     break;

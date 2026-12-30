@@ -76,9 +76,8 @@ class contactPatch {
     a1 = a2 = 0;
     contactsOutside = contactsInside = 0;
   }
-  contactPatch(int id, std::vector<intersection *> *IList,
+  contactPatch(int id, std::vector<intersection *> IList,
                int computeWheelProps);
-  ~contactPatch(void);
 
   // returns 0 if full-circle contact has been made
   int mergeCWPatch(contactPatch *other);
@@ -96,8 +95,9 @@ class contactPatch {
 //////////////////////////////////////////////////////////////////////
 
 class dynoWheelInfo;
-std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
-                                                  cdObjectIntersection *cdoi);
-std::vector<contactPatch *> *computeContactPatches(cdObjectIntersection *cdoi);
+typedef std::vector<std::unique_ptr<contactPatch>> patchList;
+patchList computeWheelContacts(dynoWheelInfo *winfo,
+                               cdObjectIntersection *cdoi);
+patchList computeContactPatches(cdObjectIntersection *cdoi);
 
 #endif /* INCpatch_h */

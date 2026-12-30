@@ -104,20 +104,20 @@ int controller::init(std::vector<configuration *> *Cfgs) {
   accCmd = 0;
   Tcmd = 0;
 
-  if (mech->ds->getMode() == dynamicSystem::KINEMATIC) {
-    inf = new dofInfluence(mech, &accCmd);
-  } else {
-    inf = new dofInfluence(mech, &Tcmd);
-  }
-  inf->verboseLevel = verboseLevel;
-  if (!mech->ds->addObject(inf)) {
+  const bool kinematic = mech->ds->getMode() == dynamicSystem::KINEMATIC;
+  auto influence =
+      std::make_unique<dofInfluence>(mech, kinematic ? &accCmd : &Tcmd);
+  influence->verboseLevel = verboseLevel;
+  inf = mech->ds->addObject(std::move(influence));
+  if (!inf) {
     logError("controller::init");
     logPrintf("  couldn't add influence to system\n");
     return 0;
   }
 
-  timer = new dynoTimer(ctrlTimerCB, maxDt(), this);
-  if (!mech->ds->addObject(timer)) {
+  timer = mech->ds->addObject(
+      std::make_unique<dynoTimer>(ctrlTimerCB, maxDt(), this));
+  if (!timer) {
     logError("controller::init");
     logPrintf("  dynamicSystem::addObject() failed for timer.\n");
     return 0;

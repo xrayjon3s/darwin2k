@@ -231,11 +231,10 @@ int d2kSimulator::init(std::vector<configuration *> *Cfgs) {
   }
 
   // ds keeps track of & frees the evUpdateHook
-  ds->addObject(new simUpdateHook(this));
+  ds->addObject(std::make_unique<simUpdateHook>(this));
 
   if (useGravity) {
-    gravityInfluence = new uniformField(gravity);
-    ds->addObject(gravityInfluence);
+    gravityInfluence = ds->addObject(std::make_unique<uniformField>(gravity));
   }
 
   if (verboseLevel >= SO_DEBUG) {

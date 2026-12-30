@@ -1677,14 +1677,14 @@ class mechanism {
 
   /** the assembly from which the mechanism was built, if any.  If 'as' is
    * non-null, it will be deleted when the mechanism is deleted. */
-  assembly *as;
+  std::unique_ptr<assembly> as;
 
   /// The dynamicSystem to which the mechanism belongs.
   dynamicSystem *ds;
 
   /** The object for solving dynamic constraints.  This is only allocated
    * when a mechanism has unilateral constraints. */
-  constraintSolver *cs;
+  std::unique_ptr<constraintSolver> cs;
   //@}
 
   /// constructor
@@ -2021,8 +2021,8 @@ class assembly {
    * creates a mechanism from them.  baseType indicates the type of motion
    * for the mechanism's root, while mechVerboseLevel sets the mechanism's
    * verboseLevel member */
-  mechanism *connectParts(mechanism::baseMotionType baseType,
-                          int mechVerboseLevel = SO_WARNINGS);
+  std::unique_ptr<mechanism> connectParts(mechanism::baseMotionType baseType,
+                                          int mechVerboseLevel = SO_WARNINGS);
 
   /** merges other's parts and free connectors into this assembly.
    * other can then be safely deleted. */
@@ -2049,12 +2049,9 @@ class assembly {
  * from the system.
  * <p>
  * dynoConstraints, dynoInfluences, dynoComponents, dynoTimers, and
- * dynoLimiters can be added to the system with addInfluence(), etc.
+ * dynoLimiters can be added to the system with addObject().
  * To temporarily deactivate them, set their 'active' member to 0,
- * rather than using deleteInfluence() et al, which deallocates the objects.
- * <p>
- * At some point, these interfaces may be made more consistent, but for
- * the time being they're being kept separate.
+ * rather than using deleteObject(), which deallocates the objects.
  */
 class dynamicSystem {
   friend class dynoSolver;
@@ -2084,7 +2081,8 @@ class dynamicSystem {
   systemMode mode;
   int needAccComputed;
   double _currentTime;
-  dynoSolver *solver;
+  std::unique_ptr<dynoSolver> solver;
+  // the members of objects, by type
   std::vector<dynoInfluence *> influences;
   std::vector<dynoTimer *> timers;
   std::vector<dynoLimiter *> limiters;
@@ -2105,13 +2103,13 @@ class dynamicSystem {
   int ticksPerSecond;
 
   /// a list of all mechanisms in the system
-  std::vector<mechanism *> mechs;
+  std::vector<std::unique_ptr<mechanism>> mechs;
 
   /// a list of parent mechanisms in the system
   std::vector<mechanism *> parentMechs;
 
   /// a list of all objects in the system
-  std::vector<dynoObject *> objects;
+  std::vector<std::unique_ptr<dynoObject>> objects;
 
   //##############################
   // external interface
@@ -2157,20 +2155,24 @@ class dynamicSystem {
   /// returns 1 if dynamic simluation is being used, and 0 otherwise
   inline int useDynamics(void) { return mode == DYNAMIC; }
 
-  /** adds a mechanism to the system.
-   * The mechanism will be deleted by the system if it is not removed before
-   * the system is deleted. */
-  int addMechanism(mechanism *mech);
+  /** adds a mechanism to the system, which owns it from then on, even if this
+   * returns 0 because of an error. */
+  int addMechanism(std::unique_ptr<mechanism> mech);
 
-  /// removes a mechanism from the system.
-  int removeMechanism(mechanism *mech);
+  /** removes a mechanism from the system, and deletes the constraints that
+   * involve it. Returns null if there was an error. */
+  std::unique_ptr<mechanism> removeMechanism(mechanism *mech);
 
-  /** adds a dynoObject to the system.  The object will be deleted by the
-   * dynamicSystem by ~dynamicSystem if it has not been deleted by
-   * deleteObject().  To temporarily disable an object without deleting it,
-   * set the object's active member to zero.
+  /** adds a dynoObject to the system, which keeps it until deleteObject() is
+   * called or the system is deleted. Returns the object, or null (after
+   * deleting it) if there was an error. To temporarily disable an object
+   * without deleting it, set the object's active member to zero.
    */
-  int addObject(dynoObject *obj);
+  template <class T>
+  T *addObject(std::unique_ptr<T> obj) {
+    T *added = obj.get();
+    return addOwnedObject(std::move(obj)) ? added : NULL;
+  }
 
   /// removes the object from the system and deletes it.
   int deleteObject(dynoObject *obj);
@@ -2199,7 +2201,7 @@ class dynamicSystem {
   double stepForward(double dt, int *error = NULL);
 
   /// retuns the dynoSolver used for state integration
-  inline dynoSolver *getSolver(void) const { return solver; }
+  inline dynoSolver *getSolver(void) const { return solver.get(); }
 
   //##############################
   // convenience functions
@@ -2215,13 +2217,13 @@ class dynamicSystem {
   inline int numObjects(void) const { return isize(objects); }
 
   /// returns the i'th mechanism
-  inline mechanism *getMech(int i) { return mechs[i]; }
+  inline mechanism *getMech(int i) { return mechs[i].get(); }
 
   /// returns the i'th parent mechanism
   inline mechanism *getParent(int i) { return parentMechs[i]; }
 
   /// returns the i'th object
-  inline dynoObject *getObject(int i) { return objects[i]; }
+  inline dynoObject *getObject(int i) { return objects[i].get(); }
 
   /** returns the first dynoObject having the given classID, or
    * if derivedOk = 1 having the classID of a subclass. */
@@ -2243,9 +2245,9 @@ class dynamicSystem {
 #define getDynoObjectsByType(classname, l, derivedOk) \
   getObjectsByClassID(classname::staticClassID, l, derivedOk)
 
-  inline const dynoObject *getObject(int i) const { return objects[i]; }
+  inline const dynoObject *getObject(int i) const { return objects[i].get(); }
 
-  inline const mechanism *getMech(int i) const { return mechs[i]; }
+  inline const mechanism *getMech(int i) const { return mechs[i].get(); }
 
   inline const mechanism *getParent(int i) const { return parentMechs[i]; }
 
@@ -2293,44 +2295,10 @@ class dynamicSystem {
   //##############################
   // dynoObject bookkeeping
   //##############################
-  /** adds a constraint to the system. The constraint will be deleted
-   * by the system if it is not removed before the system is deleted. */
-  int addConstraint(constraint *c);
+  int addOwnedObject(std::unique_ptr<dynoObject> obj);
 
-  /// removes a constraint from the system and deletes it.
-  int deleteConstraint(constraint *c);
-
-  /** Adds an influence to the system.
-   * The influence will be deleted by the system if it is not removed before
-   * the system is deleted. */
-  int addInfluence(dynoInfluence *inf);
-
-  /// removes the indicated influence from system and deletes it.
-  int deleteInfluence(dynoInfluence *inf);
-
-  /** adds a limiter to the system.
-   * The limiter will be deleted by the system if it is not removed before
-   * the system is deleted. */
-  int addLimiter(dynoLimiter *lim);
-
-  /// removes the indicated limiter from system and deletes it.
-  int deleteLimiter(dynoLimiter *lim);
-
-  /** adds a timer to the system.
-   * The timer will be deleted by the system if it is not removed before
-   * the system is deleted. */
-  int addTimer(dynoTimer *timer);
-
-  /// removes the indicated timer from system and deletes it.
-  int deleteTimer(dynoTimer *timer);
-
-  /** adds a dynoComponent to the system.
-   * The dynoComponent will be deleted by the system if it is not removed
-   * before the system is deleted. */
-  int addComponent(dynoComponent *comp);
-
-  /// removes the indicated component from system and deletes it
-  int deleteComponent(dynoComponent *comp);
+  /// removes the object from the lists and equations, and deletes it.
+  int deleteObjectAt(int index);
 
   //##############################
   // state & equations
@@ -2381,19 +2349,13 @@ class dynamicSystem {
 //######################################################################
 /** base class for objects that interact with a dynamicSystem, such as
  * dynoInfluences, dynoConstraints, dynoTimers, and dynoComponents.
- * A dynamicSystem must be supplied to the constructor, and the dynoObject
- * will be automatically deleted by the dynamicSystem when the dynamicSystem
- * is deleted.  To enforce this, the destructor is a protected method, so
- * dynoObjects cannot be created except by the new operator.
+ * The dynamicSystem owns the objects that are added to it.
+ * @see dynamicSystem::addObject
  */
 class dynoObject : public synObject {
   friend class dynamicSystem;
 
  protected:
-  ~dynoObject(void) {
-    if (ds) ds->deleteObject(this);
-  }
-
   dynamicSystem::objectType objType;
 
  public:

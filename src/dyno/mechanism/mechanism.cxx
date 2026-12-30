@@ -170,8 +170,6 @@ mechanism::mechanism(void) {
 
   dynamicsDirty = 1;
 
-  as = NULL;
-  cs = NULL;
   ds = NULL;
 }
 
@@ -185,24 +183,12 @@ mechanism::~mechanism(void) {
 
   freeEquations();
 
-  for (i = isize(bconstraints) - 1; i >= 0; i--) {
-    constraint *c = getBConstraint(i);
-    if (c->inSystem) c->removeFromSystem();
-    delete c;
-  }
-
-  for (i = isize(uconstraints) - 1; i >= 0; i--) {
-    constraint *c = getUConstraint(i);
-    if (c->inSystem) c->removeFromSystem();
-    delete c;
-  }
-
   // note: joints are connectors, and are thus deleted by the parts
   // they're connected to
   links.clear();
 
-  if (cs) delete cs;
-  if (as) delete as;
+  cs.reset();
+  as.reset();
 
   freeMatrices();
 }
@@ -2070,7 +2056,7 @@ int mechanism::computeAccelerationFromTorque(double *state, double *stateDot,
     }
 
     if (!cs) {
-      cs = new constraintSolver(this);
+      cs = std::make_unique<constraintSolver>(this);
       cs->verboseLevel = constraintVerboseLevel;
     }
     int temp;

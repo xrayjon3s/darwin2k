@@ -2922,13 +2922,13 @@ int addJointConstraints(mechanism *m,
     joint *jt = m->getJoint(i);
     for (j = 0; j < jt->dim(); j++) {
       if (!jt->limits || !jt->limits[j]) continue;
-      limitConstraint *jlc = new limitConstraint(jt, j);
-      jlc->verboseLevel = constraintVerboseLevel;
+      auto owned = std::make_unique<limitConstraint>(jt, j);
+      owned->verboseLevel = constraintVerboseLevel;
 
-      if (!m->ds->addObject(jlc)) {
+      limitConstraint *jlc = m->ds->addObject(std::move(owned));
+      if (!jlc) {
         logError("mechanism::addJointConstraints");
         logPrintf("  failed add constraint for joint %d, dim %d\n", i, j);
-        delete jlc;
         return 0;
       }
       if (jointConstraints) jointConstraints->push_back(jlc);

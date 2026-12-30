@@ -135,9 +135,9 @@ TEST_P(DynamicsTest, ArmOnPlanarBaseConservesMomentumAndEnergy) {
 TEST_P(DynamicsTest, JointSpringOscillates) {
   Pendulum p(AddAssembly(MakeArm(1), mechanism::FIXED_BASE));
   SetTolerance(1e-8);
-  dofDampedSpring *spring = new dofDampedSpring(p.jt, 2, 0);
+  auto spring = std::make_unique<dofDampedSpring>(p.jt, 2, 0);
   spring->setPoint = 0.1;
-  ds->addObject(spring);
+  ds->addObject(std::move(spring));
   Simulate(M_PI * sqrt(p.inertia / 2));
   EXPECT_NEAR(p.jt->pos(0), 0.2, 1e-4);
 }

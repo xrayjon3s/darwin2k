@@ -189,8 +189,8 @@ int roverEvaluator::init(std::vector<configuration *> *Cfgs) {
 
   cfg->mech->recordLinkForces = 1;
 
-  deflectionHook = new postAccelHook((synObject *)this, deflectionCB);
-  ds->addObject(deflectionHook);
+  deflectionHook = ds->addObject(
+      std::make_unique<postAccelHook>((synObject *)this, deflectionCB));
 
   baseZOffset = 0;
   baseYOffset = -10.0;

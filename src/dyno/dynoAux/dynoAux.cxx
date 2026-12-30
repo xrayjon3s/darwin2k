@@ -51,10 +51,7 @@ dynoContactor *daAddContactor(dynamicSystem *ds) {
   }
 
   logPrintf("daAddContactor(): adding dynoContactor\n");
-  dynoContactor *dc = new dynoContactor();
-  ds->addObject(dc);
-
-  return dc;
+  return ds->addObject(std::make_unique<dynoContactor>());
 }
 
 std::vector<daObsStruct> daReadObstacles(FILE *fp, int &error) {

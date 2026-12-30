@@ -17,47 +17,19 @@ dynamicSystem::dynamicSystem(void) {
   _currentTime = 0;
   _maxDt = 0.03;
   ticksPerSecond = 500;
-  solver = NULL;
   verboseLevel = SO_WARNINGS;
 }
 
 dynamicSystem::~dynamicSystem(void) {
-  int i;
-
-  for (i = isize(influences) - 1; i >= 0; i--) {
-    getInfluence(i)->ds = NULL;
-    delete getInfluence(i);
-  }
-
-  for (i = isize(limiters) - 1; i >= 0; i--) {
-    getLimiter(i)->ds = NULL;
-    delete getLimiter(i);
-  }
-
-  for (i = isize(components) - 1; i >= 0; i--) {
-    getComponent(i)->ds = NULL;
-    delete getComponent(i);
-  }
-
-  for (i = isize(timers) - 1; i >= 0; i--) {
-    getTimer(i)->ds = NULL;
-    delete getTimer(i);
-  }
-
-  // Delete the constraints first, since they may refer to several mechs.
-  for (i = 0; i < isize(mechs); i++) {
-    const std::vector<constraint *> constraints(getMech(i)->myConstraints);
-    for (int j = 0; j < isize(constraints); j++) {
-      deleteConstraint(constraints[j]);
+  // The components may still refer to the constraints, and the constraints to
+  // the mechanisms.
+  for (objectType type : {INFLUENCE, LIMITER, COMPONENT, TIMER, CONSTRAINT}) {
+    for (int i = isize(objects) - 1; i >= 0; i--) {
+      if (objects[i]->objType == type) deleteObjectAt(i);
+      // deleting an object may have deleted others
+      if (i > isize(objects)) i = isize(objects);
     }
   }
-
-  // delete mechs last, since other things may still refer to them
-  for (i = 0; i < isize(mechs); i++) {
-    delete getMech(i);
-  }
-
-  if (solver) delete solver;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -86,7 +58,7 @@ int dynamicSystem::readParams(paramParser *p) {
     p->pushContext(solverContext);
 
     if (!solver) {
-      solver = new rungeKutta4;
+      solver = std::make_unique<rungeKutta4>();
       solver->init(this);
       solver->maxDt = _maxDt;
       solver->verboseLevel = solverVerboseLevel;
@@ -121,22 +93,16 @@ int dynamicSystem::reset(void) {
   return 1;
 }
 
-int dynamicSystem::addMechanism(mechanism *mech) {
-  int i;
+int dynamicSystem::addMechanism(std::unique_ptr<mechanism> owned) {
   int retval = 1;
+  mechanism *mech = owned.get();
 
   if (!mech) {
     logError("dynamicSystem::addMechanism");
     logPrintf("  mechanism is NULL!\n");
     return 0;
   }
-
-  if (mech->ds) {
-    logError("dynamicSystem::addMechanism");
-    logPrintf("  mechanism already belongs to dynamicSystem %p\n", mech->ds);
-    logPrintf("  use dynamicSystem::removeMechanism() first\n");
-    return 0;
-  }
+  mechs.push_back(std::move(owned));
 
   if (isize(mech->myConstraints) || mech->numUConstraints() > 0 ||
       mech->numBConstraints() > 0) {
@@ -153,7 +119,6 @@ int dynamicSystem::addMechanism(mechanism *mech) {
 
   mech->ds = this;
   mech->parent = NULL;
-  mechs.push_back(mech);
   parentMechs.push_back(mech);
   retval &= mech->createEquations();
   retval &= countDOFs();
@@ -171,42 +136,40 @@ int dynamicSystem::addMechanism(mechanism *mech) {
   return retval;
 }
 
-int dynamicSystem::removeMechanism(mechanism *mech) {
+std::unique_ptr<mechanism> dynamicSystem::removeMechanism(mechanism *mech) {
   numDOFs = stateSize = -1;
 
   if (mech->ds != this) {
     logError("dynamicSystem::removeMechanism");
     logPrintf("  mechanism %p belongs to dynamicSystem %p,\n", mech, mech->ds);
     logPrintf("  not this one (%p)\n", this);
-    return 0;
+    return NULL;
   }
 
   // Deleting a constraint also splits the system if nothing else connects its
   // mechanisms, so that this one is alone afterwards.
   const std::vector<constraint *> constraints(mech->myConstraints);
   for (int i = 0; i < isize(constraints); i++) {
-    if (!deleteObject(constraints[i])) return 0;
+    if (!deleteObject(constraints[i])) return NULL;
   }
   if (mech->parent || mech->numChildren() > 0) {
     logError("dynamicSystem::removeMechanism");
     logPrintf("  mechanism %p is still connected to others\n", mech);
-    return 0;
+    return NULL;
   }
 
   if (removeValue(parentMechs, mech) == -1) {
     logError("dynamicSystem::removeMechanism");
     logPrintf("  mechanism %p was not found in list of parent mechs\n", mech);
-    return 0;
+    return NULL;
   }
-  if (removeValue(mechs, mech) == -1) {
-    logError("dynamicSystem::removeMechanism");
-    logPrintf("  mechanism %p was not found in list of mechs\n", mech);
-    return 0;
-  }
-
+  const int i = indexOf(mechs, mech);
+  std::unique_ptr<mechanism> removed = std::move(mechs[i]);
+  removeAt(mechs, i);
   mech->ds = NULL;
+  countDOFs();
 
-  return countDOFs();
+  return removed;
 }
 
 int dynamicSystem::addConstraintInternal(constraint *c) {
@@ -280,90 +243,105 @@ int dynamicSystem::addConstraintInternal(constraint *c) {
   return 1;
 }
 
-int dynamicSystem::addObject(dynoObject *o) {
-  int retval = 1;
+int dynamicSystem::addOwnedObject(std::unique_ptr<dynoObject> owned) {
+  dynoObject *o = owned.get();
 
-  if (o->objType == CONSTRAINT) {
-    retval = addConstraint((constraint *)o);
+  switch (o->objType) {
+    case CONSTRAINT: {
+      constraint *c = (constraint *)o;
+      if (!c->addToSystem()) {
+        logError("dynamicSystem::addObject");
+        logPrintf("  failed to add constraint %p (%s)\n", o, o->className());
+        if (c->inSystem) c->removeFromSystem();
+        return 0;
+      }
+      break;
+    }
+    case TIMER:
+      timers.push_back((dynoTimer *)o);
+      break;
+    case LIMITER:
+      limiters.push_back((dynoLimiter *)o);
+      break;
+    case INFLUENCE:
+      influences.push_back((dynoInfluence *)o);
+      break;
+    case COMPONENT:
+      components.push_back((dynoComponent *)o);
+      break;
+    default:
+      logError("dynamicSystem::addObject");
+      logPrintf("  don't know what to do with object of type %s\n",
+                o->className());
+      return 0;
+  }
 
-  } else if (o->objType == TIMER) {
-    retval = addTimer((dynoTimer *)o);
-
-  } else if (o->objType == LIMITER) {
-    retval = addLimiter((dynoLimiter *)o);
-
-  } else if (o->objType == INFLUENCE) {
-    retval = addInfluence((dynoInfluence *)o);
-
-  } else if (o->objType == COMPONENT) {
-    retval = addComponent((dynoComponent *)o);
-
-  } else {
-    logError("dynamicSystem::addObject");
-    logPrintf("  don't know what to do with object of type %s\n",
-              o->className());
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("dynamicSystem::addObject: adding %p (%s)\n", o, o->className());
+  }
+  objects.push_back(std::move(owned));
+  o->ds = this;
+  if (!countDOFs()) {
+    deleteObject(o);
     return 0;
   }
-
-  if (retval) {
-    objects.push_back(o);
-    o->ds = this;
-    retval &= countDOFs();
-  } else {
-    logError("dynamicSystem::addObject");
-    logPrintf("  failed to add object %p (%s)\n", o, o->className());
-  }
-
-  return retval;
+  return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+//
+// int dynamicSystem::deleteObject(dynoObject *o)
+//
+//////////////////////////////////////////////////////////////////////
 int dynamicSystem::deleteObject(dynoObject *o) {
-  int retval = 1;
-
-  if (o->objType == CONSTRAINT) {
-    retval = deleteConstraint((constraint *)o);
-
-  } else if (o->objType == TIMER) {
-    retval = deleteTimer((dynoTimer *)o);
-
-  } else if (o->objType == LIMITER) {
-    retval = deleteLimiter((dynoLimiter *)o);
-
-  } else if (o->objType == INFLUENCE) {
-    retval = deleteInfluence((dynoInfluence *)o);
-
-  } else if (o->objType == COMPONENT) {
-    retval = deleteComponent((dynoComponent *)o);
-
-  } else {
+  const int index = indexOf(objects, o);
+  if (index < 0) {
     logError("dynamicSystem::deleteObject");
-    logPrintf("  don't know what to do with object of type %s\n",
-              o->className());
+    logPrintf("  object %p is not in this system\n", o);
     return 0;
   }
-
-  removeValue(objects, o);
-  if (!retval) {
-    logError("dynamicSystem::deleteObject");
-    logPrintf("  failed to delete object %p (%s)\n", o, o->className());
-  }
-  retval &= countDOFs();
-
-  return retval;
+  return deleteObjectAt(index);
 }
 
-int dynamicSystem::addConstraint(constraint *c) { return c->addToSystem(); }
-
-int dynamicSystem::deleteConstraint(constraint *c) {
+int dynamicSystem::deleteObjectAt(int index) {
   int retval = 1;
-  if (c->inSystem) retval = c->removeFromSystem();
-  if (!retval) {
-    logError("dynamicSystem::deleteConstraint");
-    logPrintf("  removeFromSystem() failed.\n");
+  std::unique_ptr<dynoObject> owned = std::move(objects[index]);
+  dynoObject *o = owned.get();
+  removeAt(objects, index);
+
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("dynamicSystem::deleteObject: removing %p (%s)\n", o,
+              o->className());
+  }
+  switch (o->objType) {
+    case CONSTRAINT: {
+      constraint *c = (constraint *)o;
+      if (c->inSystem && !c->removeFromSystem()) {
+        logError("dynamicSystem::deleteObject");
+        logPrintf("  failed to remove constraint %p (%s)\n", o, o->className());
+        retval = 0;
+      }
+      break;
+    }
+    case TIMER:
+      removeValue(timers, (dynoTimer *)o);
+      break;
+    case LIMITER:
+      removeValue(limiters, (dynoLimiter *)o);
+      break;
+    case INFLUENCE:
+      removeValue(influences, (dynoInfluence *)o);
+      break;
+    case COMPONENT:
+      removeValue(components, (dynoComponent *)o);
+      break;
+    default:
+      break;
   }
 
-  c->ds = NULL;
-  delete c;
+  o->ds = NULL;
+  owned.reset();
+  retval &= countDOFs();
 
   return retval;
 }
@@ -960,10 +938,7 @@ int dynamicSystem::checkTimers(double CurrentTime, double &nextTime) {
           timer->nextTime <= _currentTime + tickLength * 0.5) {
         retval &= timer->doAction(_currentTime, action);
         if (action == dynoTimer::DELETE) {
-          timer->ds = NULL;
-          removeValue(objects, timer);
-          removeAt(timers, i);
-          delete timer;
+          deleteObject(timer);
           i--;
           continue;
         } else if (action == dynoTimer::PAUSE) {
@@ -999,158 +974,9 @@ int dynamicSystem::checkTimers(double CurrentTime, double &nextTime) {
   return retval;
 }
 
-//////////////////////////////////////////////////////////////////////
-//
-// int dynamicSystem::addInfluence(dynoInfluence *inf)
-//
-//////////////////////////////////////////////////////////////////////
-int dynamicSystem::addInfluence(dynoInfluence *inf) {
-  influences.push_back(inf);
-  inf->ds = this;
-
-  if (verboseLevel >= SO_INFO) {
-    logPrintf("dynamicSystem::addInfluence: adding %p (%s)\n", inf,
-              inf->className());
-  }
-  return 1;
-}
-
-//////////////////////////////////////////////////////////////////////
-//
-// int dynamicSystem::deleteInfluence(dynoInfluence *inf)
-//
-//////////////////////////////////////////////////////////////////////
-int dynamicSystem::deleteInfluence(dynoInfluence *inf) {
-  if (removeValue(influences, inf) < 0) {
-    logError("dynamicSystem::removeInfluence");
-    logPrintf("  influence %p (%s) is not in list of influences\n", inf,
-              inf->className());
-    logPrintf("  inf->ds = %p; this = %p\n", inf->ds, this);
-    return 0;
-  }
-
-  inf->ds = NULL;
-  delete inf;
-
-  if (verboseLevel >= SO_INFO) {
-    logPrintf("dynamicSystem::removeInfluence: removed %p (%s)\n", inf,
-              inf->className());
-  }
-  return 1;
-}
-
-//////////////////////////////////////////////////////////////////////
-//
-// int dynamicSystem::addLimiter(dynoLimiter *inf)
-//
-//////////////////////////////////////////////////////////////////////
-int dynamicSystem::addLimiter(dynoLimiter *inf) {
-  limiters.push_back(inf);
-  inf->ds = this;
-
-  if (verboseLevel >= SO_INFO) {
-    logPrintf("dynamicSystem::addLimiter: adding %p (%s)\n", inf,
-              inf->className());
-  }
-  return 1;
-}
-
-//////////////////////////////////////////////////////////////////////
-//
-// int dynamicSystem::deleteLimiter(dynoLimiter *inf)
-//
-//////////////////////////////////////////////////////////////////////
-int dynamicSystem::deleteLimiter(dynoLimiter *inf) {
-  if (removeValue(limiters, inf) < 0) {
-    logError("dynamicSystem::removeLimiter");
-    logPrintf("  dynoLimiter %p (%s) is not in list of limiters\n", inf,
-              inf->className());
-    logPrintf("  inf->ds = %p; this = %p\n", inf->ds, this);
-    return 0;
-  }
-
-  inf->ds = NULL;
-  delete inf;
-
-  if (verboseLevel >= SO_INFO) {
-    logPrintf("dynamicSystem::removeLimiter: removed %p (%s)\n", inf,
-              inf->className());
-  }
-  return 1;
-}
-
-//////////////////////////////////////////////////////////////////////
-//
-// int dynamicSystem::addComponent(dynoComponent *c)
-//
-//////////////////////////////////////////////////////////////////////
-int dynamicSystem::addComponent(dynoComponent *c) {
-  components.push_back(c);
-  c->ds = this;
-
-  return 1;
-}
-
-//////////////////////////////////////////////////////////////////////
-//
-// int dynamicSystem::deleteComponent(dynoComponent *c)
-//
-//////////////////////////////////////////////////////////////////////
-int dynamicSystem::deleteComponent(dynoComponent *c) {
-  int retval = 1;
-
-  if (c->ds != this) {
-    logError("dynamicSystem::removeComponent");
-    logPrintf("  %p (%s)'s dynamic system %p is not this one (%p)\n", c,
-              c->className(), c->ds, this);
-    retval = 0;
-  }
-
-  if (removeValue(components, c) == -1) {
-    logError("dynamicSystem::removeComponent");
-    logPrintf("  couldn't find dynoComponent %p (%s) in component list\n", c,
-              c->className());
-    retval = 0;
-  }
-
-  c->ds = NULL;
-  delete c;
-
-  return retval;
-}
-
-int dynamicSystem::addTimer(dynoTimer *timer) {
-  timers.push_back(timer);
-  timer->ds = this;
-
-  return 1;
-}
-
-int dynamicSystem::deleteTimer(dynoTimer *timer) {
-  int retval = 1;
-
-  if (timer->ds != this) {
-    logError("dynamicSystem::deleteTimer");
-    logPrintf("  %p (%s)'s dynamic system %p is not this one (%p)\n", timer,
-              timer->className(), timer->ds, this);
-    return 0;
-  }
-  if (removeValue(timers, timer) == -1) {
-    logError("dynamicSystem::deleteTimer");
-    logPrintf("  couldn't find dynoTimer %p (%s) in timer list\n", timer,
-              timer->className());
-    retval = 0;
-  }
-
-  timer->ds = NULL;
-  delete timer;
-
-  return retval;
-}
-
 double dynamicSystem::stepForward(double dt, int *error) {
   if (!solver) {
-    solver = new rungeKutta4;
+    solver = std::make_unique<rungeKutta4>();
     solver->init(this);
     solver->maxDt = _maxDt;
     solver->verboseLevel = solverVerboseLevel;

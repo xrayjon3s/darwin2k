@@ -91,13 +91,14 @@ int test0(void) {
   part *p = createSpherePart(0.5, 2700, 16, 16, foo, G_BLUE2, G_BLUE1);
   as->addPart(p);
   as->root = p;
-  if ((m = as->connectParts(baseType, SO_DEBUG))) {
+  if (auto owned = as->connectParts(baseType, SO_DEBUG)) {
+    m = owned.get();
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
     m->verboseLevel = mechVerboseLevel;
     setInertia(m);
     if (computeConnectionForces) m->recordLinkForces = 1;
-    return ds->addMechanism(m);
+    return ds->addMechanism(std::move(owned));
   }
 
   return 0;
@@ -118,12 +119,13 @@ int test1(void) {
 
   connectAssemblies(as, 1, as2, 0);
 
-  if ((m = as->connectParts(baseType, SO_DEBUG))) {
+  if (auto owned = as->connectParts(baseType, SO_DEBUG)) {
+    m = owned.get();
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
     setInertia(m);
     if (computeConnectionForces) m->recordLinkForces = 1;
-    return ds->addMechanism(m);
+    return ds->addMechanism(std::move(owned));
   }
 
   return 0;
@@ -140,13 +142,14 @@ int test2(void) {
   as = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
                            G_YELLOW1, G_YELLOW2);
   */
-  if ((m = as->connectParts(baseType, SO_DEBUG))) {
+  if (auto owned = as->connectParts(baseType, SO_DEBUG)) {
+    m = owned.get();
     setJointAngles(m);
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
     setInertia(m);
     if (computeConnectionForces) m->recordLinkForces = 1;
-    return ds->addMechanism(m);
+    return ds->addMechanism(std::move(owned));
   }
   return 0;
 }
@@ -165,7 +168,8 @@ int test3(void) {
   */
   connectAssemblies(as1, 1, as2, 0);
 
-  if ((m = as1->connectParts(baseType, SO_DEBUG))) {
+  if (auto owned = as1->connectParts(baseType, SO_DEBUG)) {
+    m = owned.get();
     /*
     m->getJoint(1)->pos(0) =
       (m->getJoint(1)->min(0) + m->getJoint(1)->max(0))/2;
@@ -176,7 +180,7 @@ int test3(void) {
     setInertia(m);
 
     if (computeConnectionForces) m->recordLinkForces = 1;
-    return ds->addMechanism(m);
+    return ds->addMechanism(std::move(owned));
   }
   return 1;
 }
@@ -205,12 +209,13 @@ int test5(void) {
     }
   }
 
-  if ((m = rootAs->connectParts(baseType, SO_DEBUG))) {
+  if (auto owned = rootAs->connectParts(baseType, SO_DEBUG)) {
+    m = owned.get();
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
     setInertia(m);
     if (computeConnectionForces) m->recordLinkForces = 1;
-    return ds->addMechanism(m);
+    return ds->addMechanism(std::move(owned));
   }
   return 1;
 }
@@ -249,16 +254,15 @@ int test6(void) {
   joint *jt2 = new joint(center->getConnector(1), rightWheel->getConnector(0),
                          1, joint::REVOLUTE, error, NULL);
 
-  mechanism *m = as->connectParts(mechanism::FREE_BASE, SO_INFO);
-  if (!m) {
-    return 0;
-  }
+  auto owned = as->connectParts(mechanism::FREE_BASE, SO_INFO);
+  if (!owned) return 0;
+  mechanism *m = owned.get();
   m->setPoseFromJoints(initQ, initPos);
   m->dynamicVerboseLevel = dynamicVerboseLevel;
   setInertia(m);
   if (ds) {
     if (computeConnectionForces) m->recordLinkForces = 1;
-    if (!ds->addMechanism(m)) {
+    if (!ds->addMechanism(std::move(owned))) {
       return 0;
     }
     if (dc) {
@@ -303,7 +307,8 @@ int test7(void) {
   as->addPart(p);
   as->root = p;
   */
-  if ((m = as->connectParts(mechanism::FIXED_BASE, SO_DEBUG))) {
+  if (auto owned = as->connectParts(mechanism::FIXED_BASE, SO_DEBUG)) {
+    m = owned.get();
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
     m->root->x -= m->getJoint(0)->origin;
@@ -317,11 +322,11 @@ int test7(void) {
     l->getPart(0)->Ibody.makeIdentity();
 
     triple pt(0.05, 0.05, 0.2);
-    planarPinConstraint *cc = new planarPinConstraint(
+    auto cc = std::make_unique<planarPinConstraint>(
         l, pt, l->T(pt), triple(0, 1, 0), l->getPart(0));
     // ballJointConstraint *cc = new ballJointConstraint(l, pt, l->T(pt));
     if (computeConnectionForces) m->recordLinkForces = 1;
-    return (ds->addMechanism(m) && ds->addObject(cc));
+    return (ds->addMechanism(std::move(owned)) && ds->addObject(std::move(cc)));
   }
 
   return 0;
@@ -350,13 +355,13 @@ int test8(void) {
   as2->addPart(p2);
   as2->root = p2;
 
-  if (!(m1 = as1->connectParts(baseType, SO_DEBUG))) {
-    return 0;
-  }
+  auto owned1 = as1->connectParts(baseType, SO_DEBUG);
+  if (!owned1) return 0;
+  m1 = owned1.get();
 
-  if (!(m2 = as2->connectParts(mechanism::FREE_BASE, SO_DEBUG))) {
-    return 0;
-  }
+  auto owned2 = as2->connectParts(mechanism::FREE_BASE, SO_DEBUG);
+  if (!owned2) return 0;
+  m2 = owned2.get();
 #if USE_JOINT
   m1->setPoseFromJoints(quaternion(cos(M_PI / 4), triple(sin(M_PI / 4), 0, 0)),
                         triple(0, -0.05, -0.05));
@@ -369,12 +374,13 @@ int test8(void) {
   setInertia(m1);
   setInertia(m2);
   triple pt(1.1, 0, 0);
-  rigidClosure *rc = new rigidClosure(l1, l2);
+  auto rc = std::make_unique<rigidClosure>(l1, l2);
   if (computeConnectionForces) {
     m1->recordLinkForces = 1;
     m2->recordLinkForces = 1;
   }
-  return (ds->addMechanism(m1) && ds->addMechanism(m2) && ds->addObject(rc));
+  return (ds->addMechanism(std::move(owned1)) &&
+          ds->addMechanism(std::move(owned2)) && ds->addObject(std::move(rc)));
 }
 
 int test9(void) {
@@ -384,14 +390,15 @@ int test9(void) {
 
   for (i = 0; i < 2; i++) {
     assembly *as = makeElbowJoint(NULL, 0.2, 0.2, 0.8, 2700, G_BLUE1, G_BLUE2);
-    if ((m[i] = as->connectParts(baseType, SO_DEBUG))) {
+    if (auto owned = as->connectParts(baseType, SO_DEBUG)) {
+      m[i] = owned.get();
       quaternion q(cos((i + 1) * M_PI / 8),
                    sin((i + 1) * M_PI / 8) * triple(0, 1, 0));
       m[i]->setPoseFromJoints(q * initQ, initPos + triple(0, i, 0));
       m[i]->dynamicVerboseLevel = dynamicVerboseLevel;
       setInertia(m[i]);
       if (computeConnectionForces) m[i]->recordLinkForces = 1;
-      if (!ds->addMechanism(m[i])) {
+      if (!ds->addMechanism(std::move(owned))) {
         return 0;
       }
     }
@@ -400,9 +407,9 @@ int test9(void) {
   g_jt1 = m[0]->getJoint(0);
   g_jt2 = m[1]->getJoint(0);
 
-  simpleJointConstraint *sjc =
-      new simpleJointConstraint(m[0]->getJoint(0), m[1]->getJoint(0), 0, 0, 1);
-  if (!ds->addObject(sjc)) {
+  auto sjc = std::make_unique<simpleJointConstraint>(
+      m[0]->getJoint(0), m[1]->getJoint(0), 0, 0, 1);
+  if (!ds->addObject(std::move(sjc))) {
     logError("test9");
     logPrintf("  failed to add simpleJointContraint\n");
     return 0;
@@ -421,9 +428,8 @@ int test10(void) {
   g_jt1 = m->getJoint(0);
   g_jt2 = m->getJoint(m->numJoints() - 1);
 
-  simpleJointConstraint *sjc =
-      new simpleJointConstraint(g_jt1, g_jt2, 0, 0, -1);
-  if (!ds->addObject(sjc)) {
+  auto sjc = std::make_unique<simpleJointConstraint>(g_jt1, g_jt2, 0, 0, -1);
+  if (!ds->addObject(std::move(sjc))) {
     logError("test10");
     logPrintf("  failed to add simpleJointContraint\n");
     return 0;
@@ -455,7 +461,8 @@ int test11(void) {
                             G_YELLOW2, G_BLUE1);
 #endif
 
-  if ((m = as1->connectParts(baseType, SO_DEBUG))) {
+  if (auto owned = as1->connectParts(baseType, SO_DEBUG)) {
+    m = owned.get();
     setJointAngles(m);
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
@@ -463,15 +470,14 @@ int test11(void) {
     setInertia(m);
 
     if (computeConnectionForces) m->recordLinkForces = 1;
-    ds->addMechanism(m);
+    ds->addMechanism(std::move(owned));
 
     // g_jt1 = m->getJoint(m->numJoints()-2);
     g_jt1 = m->getJoint(0);
     g_jt2 = m->getJoint(m->numJoints() - 1);
 
-    simpleJointConstraint *sjc =
-        new simpleJointConstraint(g_jt1, g_jt2, 0, 0, 1);
-    if (!ds->addObject(sjc)) {
+    auto sjc = std::make_unique<simpleJointConstraint>(g_jt1, g_jt2, 0, 0, 1);
+    if (!ds->addObject(std::move(sjc))) {
       logError("test11");
       logPrintf("  failed to add simpleJointContraint\n");
       return 0;
@@ -487,9 +493,9 @@ int test12(void) {
   as1 = makeElbowJoint(NULL, linkSize(0), linkSize(1), linkSize(2), 2700,
                        G_BLUE1, G_BLUE2);
 
-  if (!(m1 = as1->connectParts(baseType, SO_DEBUG))) {
-    return 0;
-  }
+  auto owned1 = as1->connectParts(baseType, SO_DEBUG);
+  if (!owned1) return 0;
+  m1 = owned1.get();
 
   setJointAngles(m1);
   m1->setPoseFromJoints(initQ, initPos);
@@ -498,8 +504,8 @@ int test12(void) {
   link *l2 = m1->getLink(1);
 
   setInertia(m1);
-  rigidClosure *rc = new rigidClosure(l1, l2);
-  return (ds->addMechanism(m1) && ds->addObject(rc));
+  auto rc = std::make_unique<rigidClosure>(l1, l2);
+  return (ds->addMechanism(std::move(owned1)) && ds->addObject(std::move(rc)));
 }
 
 int test13(void) {
@@ -512,15 +518,15 @@ int test13(void) {
   as1->addPart(p);
   as1->root = p;
 
-  if (!(m1 = as1->connectParts(mechanism::FREE_BASE, SO_DEBUG))) {
-    return 0;
-  }
+  auto owned1 = as1->connectParts(mechanism::FREE_BASE, SO_DEBUG);
+  if (!owned1) return 0;
+  m1 = owned1.get();
 
   link *l1 = m1->getLink(0);
 
   setInertia(m1);
-  rigidClosure *rc = new rigidClosure(l1);
-  return (ds->addMechanism(m1) && ds->addObject(rc));
+  auto rc = std::make_unique<rigidClosure>(l1);
+  return (ds->addMechanism(std::move(owned1)) && ds->addObject(std::move(rc)));
 }
 
 typedef int (*testfunc)(void);
@@ -565,7 +571,7 @@ int main(int argc, char *argv[]) {
   int whichTest = numfuncs - 1;
   double dt = 0.03;
   triple gravity;
-  uniformField *gravityInfluence = NULL;
+  std::unique_ptr<uniformField> gravityInfluence;
   dampedSpring *spring = NULL;
   int useDisplay = 1;
   int freeBase = 0;
@@ -637,7 +643,7 @@ int main(int argc, char *argv[]) {
     PRINT_TRIPLE(initPos);
   }
   if (parser.QGET_QUANTITY(gravity, "m_per_s2")) {
-    gravityInfluence = new uniformField(gravity);
+    gravityInfluence = std::make_unique<uniformField>(gravity);
   }
 
   if (whichTest < 0 || whichTest >= numfuncs) {
@@ -698,16 +704,16 @@ int main(int argc, char *argv[]) {
     parser.QGET_QUANTITY(springAnchor, "m");
     parser.QGET_QUANTITY(restLength, "m");
     mechanism *m = ds->getMech(0);
-    spring = new dampedSpring(m->getLink(m->numLinks() - 1), triple(0, 0.2, 0),
-                              springAnchor, restLength);
-    ds->addObject(spring);
+    spring = ds->addObject(std::make_unique<dampedSpring>(
+        m->getLink(m->numLinks() - 1), triple(0, 0.2, 0), springAnchor,
+        restLength));
     spring->verboseLevel = 3;
     spring->kp = kp;
     spring->kv = kv;
   }
 
   ds->verboseLevel = dsVerboseLevel;
-  if (gravityInfluence) ds->addObject(gravityInfluence);
+  if (gravityInfluence) ds->addObject(std::move(gravityInfluence));
 
   if (addJointLimits) {
     for (i = 0; i < ds->numMechs(); i++) {
@@ -752,8 +758,7 @@ int main(int argc, char *argv[]) {
   }
 
   if (addTimer) {
-    timer = new dynoTimer(timerCB, 0.1, NULL);
-    ds->addObject(timer);
+    timer = ds->addObject(std::make_unique<dynoTimer>(timerCB, 0.1, nullptr));
   }
 
   int startPaused = 1;

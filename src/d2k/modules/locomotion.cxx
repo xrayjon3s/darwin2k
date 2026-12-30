@@ -240,11 +240,12 @@ int rubberWheel::contactObjCB(void *userData, dynoContact *dc,
     inf->updateFromContact(dc, wheel);
     inf->active = 1;
   } else if (action == dynoContactor::CREATE) {
-    inf = new wheelContactInfluence(dc, wheel);
-    inf->kp = wheel->kp;
-    inf->kv = wheel->kv;
+    auto influence = std::make_unique<wheelContactInfluence>(dc, wheel);
+    influence->kp = wheel->kp;
+    influence->kv = wheel->kv;
 
-    if (!ds->addObject(inf)) {
+    inf = ds->addObject(std::move(influence));
+    if (!inf) {
       logError("rubberWheel::contactObjCB");
       logPrintf("  failed to add contactInfluence to dynamicSystem\n");
       return 0;
@@ -334,11 +335,12 @@ int sphericalWheel::contactObjCB(void *userData, dynoContact *dc,
     inf->updateFromContact(dc, wheel);
     inf->active = 1;
   } else if (action == dynoContactor::CREATE) {
-    inf = new wheelContactInfluence(dc, wheel);
-    inf->kp = wheel->kp;
-    inf->kv = wheel->kv;
+    auto influence = std::make_unique<wheelContactInfluence>(dc, wheel);
+    influence->kp = wheel->kp;
+    influence->kv = wheel->kv;
 
-    if (!ds->addObject(inf)) {
+    inf = ds->addObject(std::move(influence));
+    if (!inf) {
       logError("sphericalWheel::contactObjCB");
       logPrintf("  failed to add contactInfluence to dynamicSystem\n");
       return 0;

@@ -452,12 +452,6 @@ class dynoLimiter : public dynoObject {
   MAKE_ABSTRACT_COVER_FUNCTIONS(dynoLimiter);
   DECLARE_PARENT_CLASS(dynoObject);
 
-  /// destructor
-  ~dynoLimiter(void) {
-    if (ds) ds->deleteLimiter(this);
-    ds = NULL;
-  }
-
   /// limits joint forces
   virtual int limitForces(void) = 0;
 };

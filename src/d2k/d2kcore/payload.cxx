@@ -66,15 +66,7 @@ payload::payload(void) {
   addToDS = 1;
 }
 
-payload::~payload(void) {
-  int i;
-
-  // normally, a link's parts contain the link's mpolys, and deallocate
-  // their memory.  however, here l has no parts and we have added the
-  // mpolys directly to l, so we must delete them here before deleting l.
-
-  if (m) delete m;
-}
+payload::~payload(void) = default;
 
 int payload::readParams(paramParser *ps) {
   const char *geometryFilename;
@@ -305,7 +297,8 @@ int payload::initFromFile(const char *filename) {
     p->addMPoly(mp);
   }
 
-  m = as->connectParts(mechanism::FREE_BASE);
+  ownedMech = as->connectParts(mechanism::FREE_BASE);
+  m = ownedMech.get();
   l = m->root;
 
   if (verboseLevel >= SO_INFO) {
@@ -326,7 +319,7 @@ int payload::init(std::vector<configuration *> *Cfgs) {
   m->setPoseFromJoints(initialQ, originPos);
 
   if (addToDS) {
-    if (!sim->ds->addMechanism(m)) {
+    if (!sim->ds->addMechanism(std::move(ownedMech))) {
       logError("payload::init");
       logPrintf("  error adding mechanism to dynamic system\n");
       return 0;
@@ -350,8 +343,9 @@ int payload::init(std::vector<configuration *> *Cfgs) {
 }
 
 int payload::cleanup(void) {
-  if (m->ds) {
-    if (!m->ds->removeMechanism(m)) {
+  if (m && m->ds) {
+    ownedMech = m->ds->removeMechanism(m);
+    if (!ownedMech) {
       logError("payload::cleanup");
       logPrintf("  error removing mechanism from dynamicSystem\n");
       return 0;

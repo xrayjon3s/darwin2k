@@ -143,9 +143,10 @@ int main(int argc, char *argv[]) {
 
   if (addRigidConstraint) {
     int last = cfg->mech->numLinks() - 1;
-    rigidClosure *rigid = new rigidClosure(cfg->mech->getLink(last));
-    rigid->verboseLevel = constraintVerboseLevel;
-    ds->addObject(rigid);
+    auto owned = std::make_unique<rigidClosure>(cfg->mech->getLink(last));
+    owned->verboseLevel = constraintVerboseLevel;
+    rigidClosure *rigid = ds->addObject(std::move(owned));
+    if (!rigid) return -1;
 
     rigid->print(0);
     rigid->print(1);
