@@ -95,8 +95,6 @@ void transformPolyListCoords(std::vector<mpoly *> *p, const triple &trans,
 mpoly *createBlock(const triple &dim, const triple &offset, double density,
                    const float *color);
 
-mpoly *makePrismFromPoints(triple *pts, double density, const float *color);
-
 /** creates a list of mpolys representing a regular, hollow prism.
  * n is the number of sides, l is the length, r is the radius (measured
  * from the center to the vertices on the outside surface of the prism),
@@ -322,7 +320,7 @@ const int numGColors = 17;
   </pre>
   *
   */
-mpoly *readMPoly(FILE *fp, int process = 1);
+std::unique_ptr<mpoly> readMPoly(FILE *fp, int process = 1);
 //@}
 
 /** reads a list of mpoly from the indicated file pointer.

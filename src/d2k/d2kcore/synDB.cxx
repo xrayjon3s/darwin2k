@@ -44,14 +44,9 @@
 DEFINE_CLASS_ID(d2kComponent);
 synDB theSynDB;
 
-dbClassList::dbClassList(const char *typeName) {
-  char *str = new char[strlen(typeName) + 1];
-  strcpy(str, typeName);
-  objTypeName = str;
+dbClassList::dbClassList(const char *typeName) : objTypeName(typeName) {
   currentObjectID = 0;
 }
-
-dbClassList::~dbClassList(void) { delete[] objTypeName; }
 
 int dbClassList::objClassID(const char *className) const {
   for (int i = 0; i < isize(objList); i++) {
@@ -62,7 +57,8 @@ int dbClassList::objClassID(const char *className) const {
   }
 
   logError("dbClassList::objClassID");
-  logPrintf("  no entry for class %s in %s table.\n", className, objTypeName);
+  logPrintf("  no entry for class %s in %s table.\n", className,
+            objTypeName.c_str());
   return -1;
 }
 
@@ -81,8 +77,8 @@ synObject *dbClassList::createByName(const char *name, void *data) {
       if (entry->initFunc && !entry->typeInitialized) {
         if (!(*entry->initFunc)()) {
           logError("dbClassList::initTypes");
-          logPrintf("%s class %s initialization returned 0.\n", objTypeName,
-                    (*entry->nameFunc)());
+          logPrintf("%s class %s initialization returned 0.\n",
+                    objTypeName.c_str(), (*entry->nameFunc)());
           return NULL;
         }
         entry->typeInitialized = 1;
@@ -92,7 +88,7 @@ synObject *dbClassList::createByName(const char *name, void *data) {
     }
   }
   logError("dbClassList::createByName");
-  logPrintf("  unknown %s type %s\n", objTypeName, name);
+  logPrintf("  unknown %s type %s\n", objTypeName.c_str(), name);
   return NULL;
 }
 
@@ -104,8 +100,8 @@ int dbClassList::initTypes(void) {
     if (entry->initFunc && !entry->typeInitialized) {
       if (!(*entry->initFunc)()) {
         logError("dbClassList::initTypes");
-        logPrintf("%s class %s initialization returned 0.\n", objTypeName,
-                  (*entry->nameFunc)());
+        logPrintf("%s class %s initialization returned 0.\n",
+                  objTypeName.c_str(), (*entry->nameFunc)());
         numFailed++;
       } else {
         entry->typeInitialized = 1;
@@ -115,7 +111,7 @@ int dbClassList::initTypes(void) {
 
   if (numFailed) {
     logPrintf("  %d %s class(es) failed to initialize.\n", numFailed,
-              objTypeName);
+              objTypeName.c_str());
   }
 
   return numFailed;
@@ -136,7 +132,7 @@ dbClassList *synDB::getClassDB(const char *className) const {
 
   for (i = 0; i < isize(dbClasses); i++) {
     dbClassList *l = getClassDB(i);
-    if (!strcmp(className, l->objTypeName)) {
+    if (!strcmp(className, l->objTypeName.c_str())) {
       return l;
     }
   }
@@ -149,7 +145,7 @@ int synDB::objClassID(const char *genName, const char *specName) const {
 
   for (i = 0; i < isize(dbClasses); i++) {
     const dbClassList *l = getClassDB(i);
-    if (!strcmp(genName, l->objTypeName)) {
+    if (!strcmp(genName, l->objTypeName.c_str())) {
       return l->objClassID(specName);
     }
   }

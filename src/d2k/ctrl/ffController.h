@@ -65,7 +65,7 @@ class ffController : public sriController {
   vector tc, tb, ac, ab, kc, kb;
   vector vc;
   int baseSize, chainSize;
-  int *unusedRows;
+  std::vector<int> unusedRows;
 
   baseModule *base;
 

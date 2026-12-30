@@ -116,11 +116,8 @@ mpoly *terrainGenerator::generateFlatTerrain(double h) {
   double ysize = ys * (ny - 1);
 
   mpoly *mp = new mpoly;
-  mp->npts = 4;
-  mp->nfaces = 1;
-
-  mp->pts = new triple[4];
-  mp->faces = new polyhedronFace[1];
+  mp->pts.resize(4);
+  mp->faces.resize(1);
 
   float color[3] = {0.7, 0.5, 0.1};
 
@@ -129,12 +126,7 @@ mpoly *terrainGenerator::generateFlatTerrain(double h) {
   mp->pts[2] = toWorld(triple(xsize, ysize, h));
   mp->pts[3] = toWorld(triple(0, ysize, h));
 
-  mp->faces[0].indices = new int[4];
-  mp->faces[0].indices[0] = 0;
-  mp->faces[0].indices[1] = 1;
-  mp->faces[0].indices[2] = 2;
-  mp->faces[0].indices[3] = 3;
-  mp->faces[0].npts = 4;
+  mp->faces[0].indices = {0, 1, 2, 3};
   mp->setColor(color);
 
   return mp;
@@ -149,21 +141,12 @@ inline int computeIndex(int x, int y, int nx) { return y * nx + x; }
 //
 //######################################################################
 mpoly *elMapToMPoly(int nx, int ny, double xs, double ys, double flatLength,
-                    triple *pts) {
+                    std::vector<triple> pts) {
   mpoly *mp = new mpoly;
   float color[3] = {0.7, 0.5, 0.1};
 
-  if (flatLength > 0) {
-    mp->npts = nx * ny + 4;
-    mp->nfaces = (nx - 1) * (ny - 1) * 2 + 1;
-    mp->pts = pts;
-    mp->faces = new polyhedronFace[mp->nfaces];
-  } else {
-    mp->npts = nx * ny;
-    mp->nfaces = (nx - 1) * (ny - 1) * 2;
-    mp->pts = pts;
-    mp->faces = new polyhedronFace[mp->nfaces];
-  }
+  mp->pts = std::move(pts);
+  mp->faces.resize((nx - 1) * (ny - 1) * 2 + (flatLength > 0 ? 1 : 0));
 
   mp->setColor(color);
 
@@ -172,28 +155,18 @@ mpoly *elMapToMPoly(int nx, int ny, double xs, double ys, double flatLength,
   for (int yi = 0; yi < ny - 1; yi++) {
     for (int xi = 0; xi < nx - 1; xi++) {
       polyhedronFace *f = &mp->faces[i++];
-      f->npts = 3;
-      f->indices = new int[3];
-      f->indices[0] = computeIndex(xi, yi, nx);
-      f->indices[1] = computeIndex(xi + 1, yi, nx);
-      f->indices[2] = computeIndex(xi, yi + 1, nx);
+      f->indices = {computeIndex(xi, yi, nx), computeIndex(xi + 1, yi, nx),
+                    computeIndex(xi, yi + 1, nx)};
       f = &mp->faces[i++];
-      f->npts = 3;
-      f->indices = new int[3];
-      f->indices[0] = computeIndex(xi + 1, yi, nx);
-      f->indices[1] = computeIndex(xi + 1, yi + 1, nx);
-      f->indices[2] = computeIndex(xi, yi + 1, nx);
+      f->indices = {computeIndex(xi + 1, yi, nx),
+                    computeIndex(xi + 1, yi + 1, nx),
+                    computeIndex(xi, yi + 1, nx)};
     }
   }
 
   if (flatLength > 0) {
     polyhedronFace *f = &mp->faces[i++];
-    f->npts = 4;
-    f->indices = new int[4];
-    f->indices[0] = nx * ny;
-    f->indices[1] = nx * ny + 1;
-    f->indices[2] = nx * ny + 2;
-    f->indices[3] = nx * ny + 3;
+    f->indices = {nx * ny, nx * ny + 1, nx * ny + 2, nx * ny + 3};
   }
 
   return mp;
@@ -236,7 +209,7 @@ mpoly *terrainGenerator::generateSinusoidalTerrain(double xWavelen, double xAmp,
 
   int npts = nx2 * ny2;
   if (flatLength > 0) npts += 4;
-  triple *pts = new triple[npts];
+  std::vector<triple> pts(npts);
 
   for (int yi = 0; yi < ny2; yi++) {
     for (int xi = 0; xi < nx2; xi++) {
@@ -266,7 +239,7 @@ mpoly *terrainGenerator::generateSinusoidalTerrain(double xWavelen, double xAmp,
     pts[nx2 * ny2 + 3] = toWorld(triple((nx2 - 1) * xs2, 0, flatHeight));
   }
 
-  mpoly *mp = elMapToMPoly(nx2, ny2, xs2, ys2, flatLength, pts);
+  mpoly *mp = elMapToMPoly(nx2, ny2, xs2, ys2, flatLength, std::move(pts));
 
   return mp;
 }
@@ -289,7 +262,7 @@ mpoly *terrainGenerator::generateRandomTerrain(int nsamp, double exponent,
 
   int npts = nx * ny;
   if (flatLength > 0) npts += 4;
-  triple *pts = new triple[npts];
+  std::vector<triple> pts(npts);
 
   for (int yi = 0; yi < ny; yi++) {
     for (int xi = 0; xi < nx; xi++) {
@@ -314,7 +287,7 @@ mpoly *terrainGenerator::generateRandomTerrain(int nsamp, double exponent,
     pts[nx * ny + 3] = toWorld(triple((nx - 1) * xs, 0, flatHeight));
   }
 
-  mpoly *mp = elMapToMPoly(nx, ny, xs, ys, flatLength, pts);
+  mpoly *mp = elMapToMPoly(nx, ny, xs, ys, flatLength, std::move(pts));
 
   return mp;
 }
@@ -359,7 +332,7 @@ mpoly *terrainGenerator::generateRock(int isEllipsoidal, const triple &dim,
       scale = matrix(Qrot2) * scale;
     }
 
-    for (i = 0; i < mp->npts; i++) {
+    for (i = 0; i < isize(mp->pts); i++) {
       mp->pts[i] = scale * mp->pts[i] + center;
     }
   } else {

@@ -63,7 +63,7 @@ paramSpec *fixedBase::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *fixedBase::getConnectorSpec(void) const {
+const connectorSpec *fixedBase::getConnectorSpec(void) const {
   static connectorSpec specs[] = {{"connector", "base attachment point"},
                                   {NULL, NULL}};
   return specs;
@@ -100,7 +100,7 @@ paramSpec *testBase::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *testBase::getConnectorSpec(void) const {
+const connectorSpec *testBase::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
       {"top-ctx", "connector at top of base (pointing out)"},
       {"bot-ctx", "connector at bottom of base (pointing out)"},
@@ -124,21 +124,12 @@ int testBase::createGeometry(handedness which) {
   assignConnectorIDs();
   as->root = p1;
 
-  numSupportPts = 0;
-  numControlPts = 1;
-
-  if (controlPts && verboseLevel >= SO_WARNINGS) {
-    logWarning("testBase::createGeometry");
-    logPrintf("  already allocated controlPts\n");
-  }
-  controlPts = new bodyPoint[1];
+  controlPts.resize(1);
   ptscount++;
 
   controlPts[0].x = triple(getParam(0)->val / 2.0, getParam(1)->val / 2.0,
                            getParam(2)->val / 2.0);
   controlPts[0].p = p1;
-
-  numBoundingPts = 0;
 
   return 1;
 }
@@ -205,7 +196,7 @@ paramSpec *virtualBase::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *virtualBase::getConnectorSpec(void) const {
+const connectorSpec *virtualBase::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
       {"ctx-1", "connector -- no offset, no rotation"},
       {"ctx-2", "connector -- no offset, rotation=module::connectionRotation"},
@@ -233,16 +224,7 @@ int virtualBase::createGeometry(handedness which) {
   assignConnectorIDs();
   as->root = p;
 
-  numBoundingPts = 0;
-  numSupportPts = 0;
-  numControlPts = 1;
-
-  if (controlPts && verboseLevel >= SO_WARNINGS) {
-    logWarning("virtualBase::createGeometry");
-    logPrintf("  already allocated controlPts\n");
-  }
-
-  controlPts = new bodyPoint[1];
+  controlPts.resize(1);
   ptscount++;
 
   controlPts[0].x = 0;
@@ -289,7 +271,7 @@ paramSpec *offroadChassis::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *offroadChassis::getConnectorSpec(void) const {
+const connectorSpec *offroadChassis::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
       {"connector", "attachment point for manipulator"}, {NULL, NULL}};
   return specs;
@@ -317,11 +299,9 @@ int offroadChassis::createGeometry(handedness which) {
   stablePt.x = triple(width / 4, length / 2, -wheelRadius * 2 / 3);
   stablePt.p = p1;
 
-  numSupportPts = 4;
-  supportPts = new bodyPoint[4];
+  supportPts.resize(4);
 
-  numBoundingPts = 4;
-  boundingPts = new bodyPoint[4];
+  boundingPts.resize(4);
 
   int i;
   for (i = 0; i < 4; i++) {
@@ -403,8 +383,7 @@ int offroadChassis::createGeometry(handedness which) {
   // point between front wheels
   refPt = triple(width / 4, length - wheelRadius / 3, -2 * wheelRadius / 3);
 
-  numControlPts = 2;
-  controlPts = new bodyPoint[2];
+  controlPts.resize(2);
   controlPts[0].x =
       triple(width / 4, length - wheelRadius / 3, -2 * wheelRadius / 3);
   controlPts[0].p = p1;
@@ -454,47 +433,25 @@ int offroadChassis::computeJacobian(matrix &Jp, link *endLink, const triple &pt,
 
 int offroadChassis::computeCommands(void) {
   int i;
-  double *d;
 
-  for (i = 0; i < isize(cmdList); i++) {
-    delete cmdList[i];
-  }
   cmdList.clear();
 
   // straight forward
-  d = new double[2];
-  d[0] = cmdDist;
-  d[1] = 0;
-  cmdList.push_back(d);
+  cmdList.push_back({cmdDist, 0});
 
   // straight reverse
-  d = new double[2];
-  d[0] = -cmdDist;
-  d[1] = 0;
-  cmdList.push_back(d);
+  cmdList.push_back({-cmdDist, 0});
 
   // forward + left
-  d = new double[2];
-  d[0] = cmdDist;
-  d[1] = M_PI / 3.0;
-  cmdList.push_back(d);
+  cmdList.push_back({cmdDist, M_PI / 3.0});
 
   // forward + right
-  d = new double[2];
-  d[0] = cmdDist;
-  d[1] = -M_PI / 3.0;
-  cmdList.push_back(d);
+  cmdList.push_back({cmdDist, -M_PI / 3.0});
 
   // reverse + left
-  d = new double[2];
-  d[0] = -cmdDist;
-  d[1] = M_PI / 3.0;
-  cmdList.push_back(d);
+  cmdList.push_back({-cmdDist, M_PI / 3.0});
 
-  d = new double[2];
-  d[0] = -cmdDist;
-  d[1] = -M_PI / 3.0;
-  cmdList.push_back(d);
+  cmdList.push_back({-cmdDist, -M_PI / 3.0});
 
   return 1;
 }
@@ -545,82 +502,38 @@ int offroadChassis::integrateCommand(double *cmd, double *state,
 
 int offroadChassis4WS::computeCommands(void) {
   int i;
-  double *d;
 
-  for (i = 0; i < isize(cmdList); i++) {
-    delete cmdList[i];
-  }
   cmdList.clear();
 
   // straight forward
-  d = new double[3];
-  d[0] = cmdDist;
-  d[1] = 0;
-  d[2] = 0;
-  cmdList.push_back(d);
+  cmdList.push_back({cmdDist, 0, 0});
 
   // straight reverse
-  d = new double[3];
-  d[0] = -cmdDist;
-  d[1] = 0;
-  d[2] = 0;
-  cmdList.push_back(d);
+  cmdList.push_back({-cmdDist, 0, 0});
 
   // forward + left
-  d = new double[3];
-  d[0] = cmdDist;
-  d[1] = M_PI / 4.0;
-  d[2] = -M_PI / 4.0;
-  cmdList.push_back(d);
+  cmdList.push_back({cmdDist, M_PI / 4.0, -M_PI / 4.0});
 
   // forward + right
-  d = new double[3];
-  d[0] = cmdDist;
-  d[1] = -M_PI / 4.0;
-  d[2] = M_PI / 4.0;
-  cmdList.push_back(d);
+  cmdList.push_back({cmdDist, -M_PI / 4.0, M_PI / 4.0});
 
   // reverse + left
-  d = new double[3];
-  d[0] = -cmdDist;
-  d[1] = M_PI / 4.0;
-  d[2] = -M_PI / 4.0;
-  cmdList.push_back(d);
+  cmdList.push_back({-cmdDist, M_PI / 4.0, -M_PI / 4.0});
 
   // reverse + right
-  d = new double[3];
-  d[0] = -cmdDist;
-  d[1] = -M_PI / 4.0;
-  d[2] = M_PI / 4.0;
-  cmdList.push_back(d);
+  cmdList.push_back({-cmdDist, -M_PI / 4.0, M_PI / 4.0});
 
   // crab forward + left
-  d = new double[3];
-  d[0] = cmdDist;
-  d[1] = M_PI / 4.0;
-  d[2] = M_PI / 4.0;
-  cmdList.push_back(d);
+  cmdList.push_back({cmdDist, M_PI / 4.0, M_PI / 4.0});
 
   // crab forward + right
-  d = new double[3];
-  d[0] = cmdDist;
-  d[1] = -M_PI / 4.0;
-  d[2] = -M_PI / 4.0;
-  cmdList.push_back(d);
+  cmdList.push_back({cmdDist, -M_PI / 4.0, -M_PI / 4.0});
 
   // crab reverse + left
-  d = new double[3];
-  d[0] = -cmdDist;
-  d[1] = -M_PI / 4.0;
-  d[2] = -M_PI / 4.0;
-  cmdList.push_back(d);
+  cmdList.push_back({-cmdDist, -M_PI / 4.0, -M_PI / 4.0});
 
   // crab reverse + right
-  d = new double[3];
-  d[0] = -cmdDist;
-  d[1] = M_PI / 4.0;
-  d[2] = M_PI / 4.0;
-  cmdList.push_back(d);
+  cmdList.push_back({-cmdDist, M_PI / 4.0, M_PI / 4.0});
 
   return 1;
 }
@@ -674,23 +587,15 @@ int offroadChassis4WS::integrateCommand(double *cmd, double *state,
 
 int mechanumBase::computeCommands(void) {
   int i;
-  double *d;
   int x, y, theta;
 
-  for (i = 0; i < isize(cmdList); i++) {
-    delete[] cmdList[i];
-  }
   cmdList.clear();
 
   for (x = -1; x <= 1; x++) {
     for (y = -1; y <= 1; y++) {
       for (theta = -1; theta <= 1; theta++) {
         if (!x && !y && !theta) continue;
-        d = new double[3];
-        d[0] = cmdDist * x;
-        d[1] = cmdDist * y;
-        d[2] = cmdAng * theta;
-        cmdList.push_back(d);
+        cmdList.push_back({cmdDist * x, cmdDist * y, cmdAng * theta});
       }
     }
   }
@@ -730,7 +635,7 @@ paramSpec *rockerBase::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *rockerBase::getConnectorSpec(void) const {
+const connectorSpec *rockerBase::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
       {"front-connector", "attachment point at front of chassis (??)"},
       {"back-connector", "attachment point at back of chassis (??)"},

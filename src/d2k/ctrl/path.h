@@ -272,24 +272,21 @@ class path : public genericPath {
   int useSameTol;
 
   /** the position tolerance for each waypoint.  If useSameTol is 1,
-   * then tol points to a single double, which is used as the tolerance
-   * for all waypoints.  If useSameTol is 0, then tol points to an
-   * array of np doubles specifying tolerances for each waypoint. */
-  double *tol;
+   * then it has a single tolerance for all waypoints.  Otherwise, it has
+   * np doubles specifying tolerances for each waypoint. */
+  std::vector<double> tol;
 
   /** the velocity tolerance for each waypoint.  If a point should
    * be stopped at, then vtol determines how slowly the end effector
    * should be moving to be considered motionless.  If useSameTol is 1,
-   * then vTol points to a single double, which is used as the tolerance
-   * for all waypoints.  If useSameTol is 0, then vTol points to an
-   * array of np doubles specifying tolerances for each waypoint. */
-  double *vTol;
+   * then it has a single tolerance for all waypoints.  Otherwise, it has
+   * np doubles specifying tolerances for each waypoint. */
+  std::vector<double> vTol;
 
   /** the angular tolerance for each waypoint.  If useSameTol is 1,
-   * then tol points to a single double, which is used as the tolerance
-   * for all waypoints.  If useSameTol is 0, then tol points to an
-   * array of np doubles specifying tolerances for each waypoint. */
-  double *angleTol;
+   * then it has a single tolerance for all waypoints.  Otherwise, it has
+   * np doubles specifying tolerances for each waypoint. */
+  std::vector<double> angleTol;
 
   /// desired linear velocity
   double vel;
@@ -307,26 +304,25 @@ class path : public genericPath {
   triple ignoreRotation[3];
 
   /// an array of waypoint positions
-  triple *waypt;
+  std::vector<triple> waypt;
 
   /// an array of waypont orientations
-  quaternion *orientation;
+  std::vector<quaternion> orientation;
 
   /** an array indicating whether the end effector should stop at
    * each waypoint (i.e. decelerate to zero velocity) or move through
    * without decelerating.  vTol determines how slowly the effector must
    * be moving to be considered stopped.
    */
-  int *stopAtPoint;
+  std::vector<int> stopAtPoint;
 
-  matrix6 *P;   // projection matrix for removing unwanted
-                // motions (composed from Pt and Pr)
-  matrix3 *Pt;  // projection matrix for removing unwanted
-                // translations
-  matrix3 *Pr;  // projection matrix for removing unwanted
-                // rotations
+  std::unique_ptr<matrix6> P;   // projection matrix for removing unwanted
+                                // motions (composed from Pt and Pr)
+  std::unique_ptr<matrix3> Pt;  // projection matrix for removing unwanted
+                                // translations
+  std::unique_ptr<matrix3> Pr;  // projection matrix for removing unwanted
+                                // rotations
   path(void);
-  ~path(void);
 
   //######################################
   // functions from d2kComponent

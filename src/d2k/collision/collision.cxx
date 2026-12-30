@@ -217,7 +217,7 @@ int collisionDetector::checkCollisions(void) {
       for (i = 0; i < c->mech->numJoints(); i++) {
         joint *jt = c->mech->getJoint(i);
 
-        if (!jt->limits) continue;
+        if (jt->limits.empty()) continue;
         for (j = 0; j < jt->dim(); j++) {
           if (!jt->limits[j]) continue;
           if ((jt->pos(j) < jt->min(j) || jt->pos(j) > jt->max(j))) {

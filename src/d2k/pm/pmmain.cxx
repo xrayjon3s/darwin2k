@@ -208,7 +208,7 @@ void writeFitness(pmObject *obj) {
                 group->getReq(i)->weight());
     }
     logPrintf("\n");
-  } else if (mdfWeightAssignment::weights) {
+  } else if (!mdfWeightAssignment::weights.empty()) {
     logPrintf("  weights: ");
     for (i = 0; i < obj->pdb->numMetrics(); i++) {
       logPrintf("%g ", mdfWeightAssignment::weights[i]);

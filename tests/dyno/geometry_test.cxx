@@ -118,32 +118,30 @@ TEST(GeometryTest, ReadsPolyhedron) {
           "1000 1 0 0 8 0 0 0 1 0 0 1 1 0 0 1 0 0 0 1 1 0 1 1 1 1 0 1 1 "
           "6 4 3 2 1 0 4 4 5 6 7 4 0 1 5 4 4 2 3 7 6 4 1 2 6 5 4 0 4 7 3 ");
   rewind(fp);
-  mpoly *p = readMPoly(fp);
+  const std::unique_ptr<mpoly> p = readMPoly(fp);
   fclose(fp);
   ASSERT_NE(p, nullptr);
-  const Solid s(p);
+  const Solid s(p.get());
   EXPECT_NEAR(s.mass, 1000, 1e-6);
   ExpectNear(s.center, triple(0.5, 0.5, 0.5), 1e-9);
-  delete p;
 }
 
 TEST(GeometryTest, ReadsElevationMap) {
   FILE *fp = tmpfile();
   fprintf(fp, "0 1 2 3 4 5");
   rewind(fp);
-  mpoly *p = daReadElevationMap(fp, 3, 2, 0.5, 2, 1, 2);
+  const std::unique_ptr<mpoly> p = daReadElevationMap(fp, 3, 2, 0.5, 2, 1, 2);
   fclose(fp);
   ASSERT_NE(p, nullptr);
-  EXPECT_EQ(p->npts, 6);
+  EXPECT_EQ(isize(p->pts), 6);
   ExpectNear(p->pts[0], triple(1, 2, 0));
   double low = 1e9, high = -1e9;
-  for (int i = 0; i < p->npts; i++) {
+  for (int i = 0; i < isize(p->pts); i++) {
     low = std::min(low, p->pts[i](2));
     high = std::max(high, p->pts[i](2));
   }
   EXPECT_EQ(low, 0);
   EXPECT_EQ(high, 5);
-  delete p;
 }
 
 TEST(GeometryTest, RejectsIncompleteElevationMap) {

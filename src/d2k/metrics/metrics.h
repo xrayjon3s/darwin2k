@@ -146,8 +146,8 @@ class dynamicPathCompletionMetric : public pathCompletionMetric {
 class actuatorSaturationMetric : public stateDependentMetric {
  public:
   int numActuators;
-  double *avgTorque;
-  double *peakTorque;
+  std::vector<double> avgTorque;
+  std::vector<double> peakTorque;
   double timeSaturated;
   configuration *cfg;
   double minSaturationTime;
@@ -156,7 +156,6 @@ class actuatorSaturationMetric : public stateDependentMetric {
   DECLARE_PARENT_CLASS(stateDependentMetric);
 
   actuatorSaturationMetric(void);
-  ~actuatorSaturationMetric(void);
 
   virtual void computeStats(void);
   virtual int biggerIsBetter(void) { return 0; }
@@ -167,14 +166,13 @@ class actuatorSaturationMetric : public stateDependentMetric {
 class continuousSaturationMetric : public stateDependentMetric {
  public:
   int numActuators;
-  double *avgTorque;
+  std::vector<double> avgTorque;
   configuration *cfg;
 
   MAKE_COVER_FUNCTIONS(continuousSaturationMetric);
   DECLARE_PARENT_CLASS(stateDependentMetric);
 
   continuousSaturationMetric(void);
-  ~continuousSaturationMetric(void);
 
   virtual void computeStats(void);
   virtual int biggerIsBetter(void) { return 0; }

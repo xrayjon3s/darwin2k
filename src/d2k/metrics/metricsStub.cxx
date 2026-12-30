@@ -90,12 +90,10 @@ void stabilityMetric::evaluate(evaluator *ev) {}
 void rotationErrorMetric::evaluate(evaluator *ev) {}
 void positionErrorMetric::evaluate(evaluator *ev) {}
 actuatorSaturationMetric::actuatorSaturationMetric(void) {}
-actuatorSaturationMetric::~actuatorSaturationMetric(void) {}
 void actuatorSaturationMetric::evaluate(evaluator *ev) {}
 void actuatorSaturationMetric::computeStats(void) {}
 void actuatorSaturationMetric::reset(void) {}
 continuousSaturationMetric::continuousSaturationMetric(void) {}
-continuousSaturationMetric::~continuousSaturationMetric(void) {}
 void continuousSaturationMetric::evaluate(evaluator *ev) {}
 void continuousSaturationMetric::computeStats(void) {}
 void continuousSaturationMetric::reset(void) {}

@@ -128,7 +128,8 @@ class genericLink : public linkModule {
  public:
   fileGeometry geo;
   material mat;
-  connectorSpec *specs;
+  std::vector<connectorSpec> specs;
+  std::vector<std::string> specNames;
   int _numConnectors;
 
   MAKE_COVER_FUNCTIONS(genericLink);
@@ -142,7 +143,7 @@ class genericLink : public linkModule {
   virtual int numConnectors(void) const { return _numConnectors; }
   virtual int requiresContext(void) const { return 1; }
   virtual paramSpec *getParamSpec(void) const;
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
 };
 
 /// Not yet finished
@@ -217,7 +218,7 @@ class hollowTube : public linkModule {
   virtual int numParams(void) const { return 4; }
   virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
   virtual int requiresContext(void) const { return 1; }
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
                                  triple &trans, quaternion &rot);
@@ -279,7 +280,7 @@ class elbowLink2 : public linkModule {
   virtual int numParams(void) const { return 4; }
   virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
   virtual int requiresContext(void) const { return 1; }
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
                                  triple &trans, quaternion &rot);
@@ -308,7 +309,7 @@ class rockerTube : public hollowTube {
   virtual int numParams(void) const { return 5; }
   virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 3; }
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
                                  triple &trans, quaternion &rot);
   virtual double checkInternalForces(void);

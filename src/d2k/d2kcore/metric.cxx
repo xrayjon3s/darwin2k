@@ -141,8 +141,8 @@ stateDependentMetric::stateDependentMetric(void) {
   mode = AVG;
   len = 0;
   maxlen = 200;
-  val = new double[maxlen];
-  time = new double[maxlen];
+  val.resize(maxlen);
+  time.resize(maxlen);
   statsCurrent = 0;
   scale = 1.0;
   useWorst = 0;
@@ -155,10 +155,7 @@ stateDependentMetric::stateDependentMetric(void) {
 //  stateDependentMetric::~stateDependentMetric(void) - destructor
 //
 //////////////////////////////////////////////////////////////////////
-stateDependentMetric::~stateDependentMetric(void) {
-  delete[] val;
-  delete[] time;
-}
+stateDependentMetric::~stateDependentMetric(void) {}
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -196,14 +193,8 @@ void stateDependentMetric::addVal(double v, double t) {
   statsCurrent = 0;
   if (len >= maxlen) {
     maxlen *= 2;
-    double *newVal = new double[maxlen];
-    double *newTime = new double[maxlen];
-    bcopy(val, newVal, len * sizeof(double));
-    bcopy(time, newTime, len * sizeof(double));
-    delete[] val;
-    delete[] time;
-    val = newVal;
-    time = newTime;
+    val.resize(maxlen);
+    time.resize(maxlen);
   }
 
   if (isNan(v)) {

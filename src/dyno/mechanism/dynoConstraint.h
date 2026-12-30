@@ -213,6 +213,10 @@ class constraint : public dynoObject {
   /// linked list of applied forces. Allocated and set by getForces
   linkForceRecord *frec;
 
+  /// makes frec the first of a list of n records
+  void allocateForceRecords(int n);
+  std::vector<linkForceRecord> forceRecords;
+
   /// Jacobian; converts joint-space to constraint-space
   matrix Jc;
 
@@ -229,13 +233,13 @@ class constraint : public dynoObject {
   int jdirty;
 
   /// does dimension d have a +ve force limit?
-  int *_hasPosLimit;
+  std::vector<int> _hasPosLimit;
 
   /// maximum +ve force for dimension d
-  double *maxForce;
+  std::vector<double> maxForce;
 
-  /// NOTE: this should only be non-null for bconstraints
-  double *minForce;
+  /// NOTE: this should only be used by bconstraints
+  std::vector<double> minForce;
 
   /// previous constraint force
   vector prevF;
@@ -286,7 +290,7 @@ class constraint : public dynoObject {
   /** Returns 1 if the specified dimension has a positive force limit
    */
   inline virtual int hasPosLimit(int i) const {
-    return (_hasPosLimit != 0) && _hasPosLimit[i];
+    return !_hasPosLimit.empty() && _hasPosLimit[i];
   }
 
   /** returns 1 if the specified dimension has a negative force limit.
@@ -299,7 +303,9 @@ class constraint : public dynoObject {
    *   but does not use _hasPosLimit, then this function should be
    *   supplied by the derived class!
    */
-  inline virtual int hasForceLimits(void) const { return _hasPosLimit != NULL; }
+  inline virtual int hasForceLimits(void) const {
+    return !_hasPosLimit.empty();
+  }
 
   /** Allocates variables for constraints with positive force limits.
    *  If the constraint will have
@@ -308,10 +314,8 @@ class constraint : public dynoObject {
    *   if the constraint will actually be using the force limits
    */
   inline virtual void allocatePosLimits(void) {
-    if (!_hasPosLimit) _hasPosLimit = new int[dim()];
-    if (!maxForce) maxForce = new double[dim()];
-    bzero(_hasPosLimit, dim() * sizeof(int));
-    bzero(maxForce, dim() * sizeof(double));
+    _hasPosLimit.assign(dim(), 0);
+    maxForce.assign(dim(), 0);
   }
 
   /** Prints the sval, in symbolic form (if printVal == 0) or numeric form
@@ -497,21 +501,13 @@ class uconstraint : public constraint {
 /// base class for bilateral constraints
 class bconstraint : public constraint {
  public:
-  inline ~bconstraint(void) {
-    if (_hasNegLimit) delete[] _hasNegLimit;
-    if (minForce) delete[] minForce;
-  }
-
- public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(bconstraint);
   DECLARE_PARENT_CLASS(constraint);
 
-  int *_hasNegLimit;  // does the constraint have a negative force limit?
+  // does the constraint have a negative force limit?
+  std::vector<int> _hasNegLimit;
 
-  inline bconstraint(void) {
-    cDotTol = BCDOT_TOL;
-    _hasNegLimit = NULL;
-  }
+  inline bconstraint(void) { cDotTol = BCDOT_TOL; }
   //######################################################################
   // virtual double computeStep(void) - computes step size that
   //   will satisfy force conditions
@@ -559,11 +555,11 @@ class bconstraint : public constraint {
   virtual int isBilateral(void) const { return 1; }
 
   inline virtual int hasForceLimits(void) const {
-    return _hasPosLimit != NULL || _hasNegLimit != NULL;
+    return !_hasPosLimit.empty() || !_hasNegLimit.empty();
   }
 
   inline virtual int hasNegLimit(int i) const {
-    return (_hasNegLimit != 0) && _hasNegLimit[i];
+    return !_hasNegLimit.empty() && _hasNegLimit[i];
   }
 
   //######################################################################
@@ -572,10 +568,8 @@ class bconstraint : public constraint {
   //   allocate the appropriate arrays
   //######################################################################
   inline virtual void allocateNegLimits(void) {
-    if (!minForce) minForce = new double[dim()];
-    if (!_hasNegLimit) _hasNegLimit = new int[dim()];
-    bzero(_hasNegLimit, dim() * sizeof(int));
-    bzero(minForce, dim() * sizeof(double));
+    _hasNegLimit.assign(dim(), 0);
+    minForce.assign(dim(), 0);
   }
 };
 
@@ -1486,41 +1480,37 @@ class constraintSolver : public synObject {
       dvel,                               // velocity change due to impulse
       tol;  // contains the tolerance for each dimension
 
-  matrix A,              // contact matrix; converts forces to accelerations
-      JcT,               // transpose of jacobian
-      Jc,                // Jacobian
-      JcMinv,            // Jacobian times inverse of mech's mass matrix
-      NS,                // Nullspace of A
-      PNS,               // Projection onto nullspace
-      Rf,                // used by computeAf()
-      Af;                // used by computeAf()
-  int n;                 // total number of constraint dimensions
-  int *ignored;          // rows/columns to ignore
-  int *driveForce;       // driveForce[i] = 1 -> driving f(i) to zero
-  int *sign;             // direction of force; used in computeFDirection
-  int nullspaceCurrent;  // 1 iff NS and PNS are up-to-date
-  int bilateralOnly;     // 1 iff there are only bilateral constraints
-  int failedCount;       // # times driveToZero has failed
-  int useLUD;            // indicates whether LUD or SVD is used
-  constraint **constraintFromIndex;  // maps index to constraint
+  matrix A,                  // contact matrix; converts forces to accelerations
+      JcT,                   // transpose of jacobian
+      Jc,                    // Jacobian
+      JcMinv,                // Jacobian times inverse of mech's mass matrix
+      NS,                    // Nullspace of A
+      PNS,                   // Projection onto nullspace
+      Rf,                    // used by computeAf()
+      Af;                    // used by computeAf()
+  int n;                     // total number of constraint dimensions
+  std::vector<int> ignored;  // rows/columns to ignore
+  std::vector<int> driveForce;  // driveForce[i] = 1 -> driving f(i) to zero
+  std::vector<int> sign;        // direction of force; used in computeFDirection
+  int nullspaceCurrent;         // 1 iff NS and PNS are up-to-date
+  int bilateralOnly;            // 1 iff there are only bilateral constraints
+  int failedCount;              // # times driveToZero has failed
+  int useLUD;                   // indicates whether LUD or SVD is used
+  std::vector<constraint *> constraintFromIndex;  // maps index to constraint
 
   constraintSolver(void) {
     useLUD = 1;
     mech = NULL;
     n = -1;
-    ignored = driveForce = sign = NULL;
-    constraintFromIndex = NULL;
     failedCount = 0;
   }
   constraintSolver(mechanism *Mech) {
     useLUD = 1;
     mech = Mech;
     n = -1;
-    ignored = driveForce = sign = NULL;
-    constraintFromIndex = NULL;
     failedCount = 0;
   }
-  virtual ~constraintSolver(void);
+  virtual ~constraintSolver(void) = default;
 
   virtual int composeMatricesCommon(void);
   virtual int composeB(void);
@@ -1551,7 +1541,7 @@ class constraintSolver : public synObject {
   inline constraint *getConstraint(int i) { return constraints[i]; }
   inline int numConstraints(void) { return isize(constraints); }
   int solveSystem(const matrix &A, vector &x, const vector &b,
-                  const int *ignored);
+                  const std::vector<int> &ignored);
 };
 
 /** adds limitConstraints to m for the joint DOFs that have limits.

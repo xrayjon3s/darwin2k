@@ -137,60 +137,22 @@ path::path(void) {
 
   numTranslationsIgnored = 0;
   numRotationsIgnored = 0;
-  P = NULL;
-  Pt = NULL;
-  Pr = NULL;
-
-  waypt = NULL;
-  orientation = NULL;
-  stopAtPoint = NULL;
-  tol = NULL;
-  angleTol = NULL;
-  vTol = NULL;
   useSameTol = 1;
 
   KImultiplier = -1;
 }
 
-path::~path(void) {
-  if (P) delete P;
-  if (Pt) delete Pt;
-  if (Pr) delete Pr;
-
-  if (waypt) delete[] waypt;
-  if (orientation) delete[] orientation;
-  if (stopAtPoint) delete[] stopAtPoint;
-
-  if (tol) delete[] tol;
-  if (vTol) delete[] vTol;
-  if (angleTol) delete[] angleTol;
-}
-
 void path::setNumPoints(int n, int UseSameTol) {
-  if (waypt) delete[] waypt;
-  if (orientation) delete[] orientation;
-  if (stopAtPoint) delete[] stopAtPoint;
-
-  if (tol) delete[] tol;
-  if (vTol) delete[] vTol;
-  if (angleTol) delete[] angleTol;
-
   np = n;
   useSameTol = UseSameTol;
 
-  if (useSameTol) {
-    tol = new double[1];
-    vTol = new double[1];
-    angleTol = new double[1];
-  } else {
-    tol = new double[np];
-    vTol = new double[np];
-    angleTol = new double[np];
-  }
-  waypt = new triple[np];
-  orientation = new quaternion[np];
-  stopAtPoint = new int[np];
-  bzero(stopAtPoint, np * sizeof(int));
+  const int numTols = useSameTol ? 1 : np;
+  tol.resize(numTols);
+  vTol.resize(numTols);
+  angleTol.resize(numTols);
+  waypt.resize(np);
+  orientation.resize(np);
+  stopAtPoint.assign(np, 0);
 }
 
 int path::readParams(paramParser *p) {
@@ -200,12 +162,6 @@ int path::readParams(paramParser *p) {
   const char *pathFilename = NULL;
   retval &= p->GET_INT(np);
 
-  waypt = new triple[np];
-  orientation = new quaternion[np];
-  stopAtPoint = new int[np];
-
-  bzero(stopAtPoint, np * sizeof(int));
-
   p->GET_QUANTITY(vel, "m_per_s");
   p->GET_QUANTITY(omega, "rad_per_s");
   p->GET_QUANTITY(maxOmegaDot, "rad_per_s2");
@@ -213,11 +169,8 @@ int path::readParams(paramParser *p) {
   p->QGET_DOUBLE(KImultiplier);
 
   p->QGET_INT(useSameTol);
+  setNumPoints(np, useSameTol);
   if (useSameTol) {
-    tol = new double[1];
-    vTol = new double[1];
-    angleTol = new double[1];
-
     tol[0] = 0.002;
     angleTol[0] = M_PI / 20.0;
     vTol[0] = 0.001;
@@ -225,10 +178,6 @@ int path::readParams(paramParser *p) {
     p->getQuantity("tol", "m", tol[0]);
     p->getQuantity("vTol", "m_per_s", vTol[0]);
     p->getQuantity("angleTol", "rad", angleTol[0]);
-  } else {
-    tol = new double[np];
-    vTol = new double[np];
-    angleTol = new double[np];
   }
   int readPath = 1;
   p->QGET_INT(readPath);
@@ -372,11 +321,11 @@ void path::computeProjectionMatrix(void) {
   int i, j;
   matrix3 temp;
 
-  if (!P) P = new matrix6;
+  if (!P) P = std::make_unique<matrix6>();
   P->makeIdentity();
 
   if (numTranslationsIgnored > 0) {
-    if (!Pt) Pt = new matrix3;
+    if (!Pt) Pt = std::make_unique<matrix3>();
     Pt->makeIdentity();
 
     // make projection matrices for each direction to be ignored,
@@ -396,7 +345,7 @@ void path::computeProjectionMatrix(void) {
   }
 
   if (numRotationsIgnored > 0) {
-    if (!Pr) Pr = new matrix3;
+    if (!Pr) Pr = std::make_unique<matrix3>();
     Pr->makeIdentity();
 
     // make projection matrices for each direction to be ignored,

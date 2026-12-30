@@ -106,11 +106,11 @@ void compProjectionIntegrals(polyhedronFace *f) {
 
   P1 = Pa = Pb = Paa = Pab = Pbb = Paaa = Paab = Pabb = Pbbb = 0.0;
 
-  for (i = 0; i < f->npts; i++) {
+  for (i = 0; i < isize(f->indices); i++) {
     a0 = f->mp->pts[f->indices[i]](A);
     b0 = f->mp->pts[f->indices[i]](B);
-    a1 = f->mp->pts[f->indices[(i+1) % f->npts]](A);
-    b1 = f->mp->pts[f->indices[(i+1) % f->npts]](B);
+    a1 = f->mp->pts[f->indices[(i+1) % isize(f->indices)]](A);
+    b1 = f->mp->pts[f->indices[(i+1) % isize(f->indices)]](B);
     da = a1 - a0;
     db = b1 - b0;
     a0_2 = a0 * a0; a0_3 = a0_2 * a0; a0_4 = a0_3 * a0;
@@ -194,7 +194,7 @@ void compVolumeIntegrals(mpoly *p) {
      = T2[X] = T2[Y] = T2[Z] 
      = TP[X] = TP[Y] = TP[Z] = 0;
 
-  for (i = 0; i < p->nfaces; i++) {
+  for (i = 0; i < isize(p->faces); i++) {
     volIntCnt++;
     if (volIntCnt > bkpt && bkpt > 0) {
       logPrintf("at breakpoint\n");

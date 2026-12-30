@@ -53,64 +53,21 @@ serialChain::serialChain(configuration *Cfg) {
   cfg = Cfg;
   parent = NULL;
   numDOFs = 0;
-
-  N = F = n = f = NULL;
-  torque = NULL;
-  vDot = vcDot = NULL;
-  omega = omegaDot = NULL;
-  tipTorque = tipForce = NULL;
-}
-
-serialChain::~serialChain(void) {
-  if (tipForce) {
-    for (int i = 0; i < isize(links); i++) {
-      if (tipForce[i]) delete tipForce[i];
-    }
-    delete[] tipForce;
-  }
-  if (tipTorque) {
-    for (int i = 0; i < isize(links); i++) {
-      if (tipTorque[i]) delete tipTorque[i];
-    }
-    delete[] tipTorque;
-  }
-
-  if (N) delete[] N;
-  if (F) delete[] F;
-  if (n) delete[] n;
-  if (f) delete[] f;
-  if (vDot) delete[] vDot;
-  if (vcDot) delete[] vcDot;
-  if (omega) delete[] omega;
-  if (omegaDot) delete[] omegaDot;
-  if (torque) delete[] torque;
 }
 
 void serialChain::allocateForceVariables(void) {
-  if (!N) N = new triple[isize(links)];
-  if (!F) F = new triple[isize(links)];
-  if (!n) n = new triple[isize(links)];
-  if (!f) f = new triple[isize(links)];
-  if (!torque) torque = new double[isize(links)];
-
-  if (!vDot) vDot = new triple[isize(links)];
-  if (!vcDot) vcDot = new triple[isize(links)];
-  if (!omega) omega = new triple[isize(links)];
-  if (!omegaDot) omegaDot = new triple[isize(links)];
-
-  if (!tipForce) {
-    tipForce = new triple *[isize(links)];
-    bzero(tipForce, isize(links) * sizeof(void *));
+  const int size = isize(links);
+  for (auto *v : {&N, &F, &n, &f, &vDot, &vcDot, &omega, &omegaDot}) {
+    v->resize(size);
   }
-  if (!tipTorque) {
-    tipTorque = new triple *[isize(links)];
-    bzero(tipTorque, isize(links) * sizeof(void *));
-  }
+  torque.resize(size);
+  tipForce.resize(size);
+  tipTorque.resize(size);
+
   int i;
   for (i = 0; i < isize(endPoints); i++) {
     int j = getEndPoint(i)->linkIndex;
-    tipForce[j] = new triple;
-    tipTorque[j] = new triple;
+    tipForce[j] = tipTorque[j] = triple(0);
   }
 
   cost.resize(isize(joints));

@@ -84,7 +84,7 @@ paramSpec *elbowJoint::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *elbowJoint::getConnectorSpec(void) const {
+const connectorSpec *elbowJoint::getConnectorSpec(void) const {
   static connectorSpec specs[] = {
       {"ctx-base", "connector to joint (ELBOW_BASE)"},
       {"ctx-tip", "connector from joint (ELBOW_TIP)"},
@@ -109,7 +109,7 @@ paramSpec *inlineRevolute::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *inlineRevolute::getConnectorSpec(void) const {
+const connectorSpec *inlineRevolute::getConnectorSpec(void) const {
   static connectorSpec specs[] = {{"ctx1", "connector to joint"},
                                   {"ctx2", "connector from joint"},
                                   {NULL, NULL}};

@@ -217,7 +217,7 @@ class mdfVariableRandom : public dfStatement {
 class mdfWeightAssignment : public dfStatement {
  public:
   static int weightsInitialized;
-  static double *weights;
+  static std::vector<double> weights;
   int index;
   dfExpr *val;
 

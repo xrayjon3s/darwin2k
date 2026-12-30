@@ -94,9 +94,10 @@ std::vector<daObsStruct> daReadObstacles(const char *filename, int &error);
  * is the elevation (z coordinate) of a point.
  * <p>
  */
-mpoly *daReadElevationMap(FILE *fp, int nx, int ny, double xs, double ys,
-                          double xo = 0, double yo = 0, float *color = NULL,
-                          int averageNormals = 1);
+std::unique_ptr<mpoly> daReadElevationMap(FILE *fp, int nx, int ny, double xs,
+                                          double ys, double xo = 0,
+                                          double yo = 0, float *color = NULL,
+                                          int averageNormals = 1);
 
 /**
  * Looks for a dynoContactor in ds's list of dynoObjects.  If one is found,

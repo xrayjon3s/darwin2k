@@ -136,8 +136,6 @@ configuration::~configuration(void) {
     logPrintf("  from configuration's list by its creator.\n");
     logPrintf("  This may be a memory leak.\n");
   }
-
-  if (J) delete J;
 }
 
 static bool jointSortFunc(const joint *jt1, const joint *jt2) {
@@ -570,11 +568,10 @@ void configuration::countDOFs(void) {
 void configuration::allocateJacobian(void) {
   countDOFs();
   if (J && (J->nrows() != outputDOFs || J->ncols() != mech->numDOFs)) {
-    delete J;
-    J = NULL;
+    J.reset();
   }
 
-  if (!J) J = new matrix(outputDOFs, mech->numDOFs);
+  if (!J) J = std::make_unique<matrix>(outputDOFs, mech->numDOFs);
 }
 
 void configuration::allocateCommands(void) {
@@ -792,9 +789,9 @@ double configuration::computeEnergyStability(const triple &gravity) const {
   // find edge of support polygon closest to cg, and put radial vector
   // from edge to cg in r
   // cout << "support pts: " << endl;
-  for (i = 0; i < b->numSupportPts; i++) {
+  for (i = 0; i < isize(b->supportPts); i++) {
     // cout << "  " << i << "  "<< b->supportPts[i].xworld << endl;
-    if (i == b->numSupportPts - 1) {
+    if (i == isize(b->supportPts) - 1) {
       edge = b->supportPts[0].xworld - b->supportPts[i].xworld;
     } else {
       edge = b->supportPts[i + 1].xworld - b->supportPts[i].xworld;

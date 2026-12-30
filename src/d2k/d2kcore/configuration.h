@@ -69,6 +69,7 @@
 #define INCconfiguration_h
 
 #ifdef D2K_INTERNAL
+#include <optional>
 #include <mathClasses.h>
 #include <containers.h>
 #include <synObject.h>
@@ -202,9 +203,9 @@ struct paramSpec {
  */
 struct connectorSpec {
   /// name of the connector
-  char *name;
+  const char *name;
   /// short description of connector
-  char *description;
+  const char *description;
 };
 
 /// declares data members (depTab) and methods for modules w/ components
@@ -377,7 +378,7 @@ class module : public synObject {
   virtual int numConnectors(void) const = 0;
 
   /// (optionally) returns a specification for module parameters
-  virtual connectorSpec *getConnectorSpec(void) const { return NULL; }
+  virtual const connectorSpec *getConnectorSpec(void) const { return NULL; }
 
   /** indicates whether the module uses a component context to select
    * components
@@ -573,7 +574,7 @@ class baseModule : public dofModule {
   int _useFullMotion;  // use full degrees of freedom
   double cmdDist;
   double cmdAng;
-  std::vector<double *> cmdList;
+  std::vector<std::vector<double>> cmdList;
 
   baseModule(void);
   virtual int computeCommands(void);
@@ -591,22 +592,18 @@ class baseModule : public dofModule {
   typedef enum { FIXED_BASE, PLANAR_BASE, FREE_BASE } baseMotionType;
 
   /// jacobian
-  matrix *J;
+  std::unique_ptr<matrix> J;
   /// relative cost of movement, currently disabled
   double cost;
 
-  /// number of points in support polygon.  Used for computing stability
-  int numSupportPts;
   /// vertices of support polygon. Used for computing stability
-  bodyPoint *supportPts;
+  std::vector<bodyPoint> supportPts;
 
   /// a point that should always be inside the base's support polygon
   bodyPoint stablePt;
 
-  int numControlPts;
-  bodyPoint *controlPts;
-  int numBoundingPts;
-  bodyPoint *boundingPts;
+  std::vector<bodyPoint> controlPts;
+  std::vector<bodyPoint> boundingPts;
 
   /// the type of motion (none, planar, or spatial) performed by the base
   baseMotionType baseType;
@@ -935,16 +932,17 @@ class serialChain {
   friend class configuration;
   friend class baseModule;
 
-  triple **tipForce;
-  triple **tipTorque;
-  triple *F;
-  triple *N;
-  triple *f;
-  triple *n;
-  double *torque;
+  // the forces and torques on the links that have end points
+  std::vector<std::optional<triple>> tipForce;
+  std::vector<std::optional<triple>> tipTorque;
+  std::vector<triple> F;
+  std::vector<triple> N;
+  std::vector<triple> f;
+  std::vector<triple> n;
+  std::vector<double> torque;
 
-  triple *vDot;
-  triple *vcDot, *omega, *omegaDot;
+  std::vector<triple> vDot;
+  std::vector<triple> vcDot, omega, omegaDot;
 
  public:
   /// the configuration to which the chain belongs
@@ -982,7 +980,6 @@ class serialChain {
   serialChain(configuration *cfg);
 
   /// destructor
-  ~serialChain(void);
 
   /// computes the torque required to cause a chain's motion
   void computeTorques(void);
@@ -1184,7 +1181,7 @@ class configuration {
   int endpointsCurrent;
 
   /// the robot's jacobian matrix
-  matrix *J;
+  std::unique_ptr<matrix> J;
 
   /** the position of each of the robot's degrees of freedom. this
    * is copied from the mechanism state by updateStateFromMech(). */

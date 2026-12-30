@@ -741,7 +741,7 @@ static Ret_t module_to_xmlnode_template(const module *m,
   static char *fn = "module_to_xmlnode_template";
   xmlNodePtr node = xmlNewChild(parentnode, NULL, (xmlChar *)"module", NULL);
   paramSpec *paramspec = m->getParamSpec();
-  connectorSpec *connspec = m->getConnectorSpec();
+  const connectorSpec *connspec = m->getConnectorSpec();
   xmlNodePtr params_node, atts_node;
 
   if (!paramspec) {

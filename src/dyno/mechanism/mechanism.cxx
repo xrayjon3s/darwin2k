@@ -148,7 +148,6 @@ mechanism::mechanism(void) {
   verboseLevel = mechVerboseLevel;
   dynamicVerboseLevel = ::dynamicVerboseLevel;
   baseType = FIXED_BASE;
-  systemVarsAllocated = 0;
   _numLocked = 0;
   _numSystemLocked = 0;
   usedCS = 0;
@@ -162,8 +161,6 @@ mechanism::mechanism(void) {
   Ts = NULL;
   Ms = Minvs = NULL;
   Vs = NULL;
-
-  locked = lockedS = NULL;
 
   constraintsActive = 0;
   tryFeatherstone = useFeatherstone;
@@ -287,34 +284,18 @@ int mechanism::allocateMatrices(void) {
     if (numChildren() > 0) {
       // need to allocate Ms, Ts, etc.
 
-      if (systemVarsAllocated) {
-        // already allocated system variables; just resize
-#if DYNO_USE_CHECKS
-        if (!systemAcc || !Ms || !Ts || !Vs || !Minvs) {
-          logError("mechanism::allocateMatrices");
-          logPrintf("  systemVarsAllocated is 1, but some system\n");
-          logPrintf("  variables are NULL:\n");
-          logPrintf("  systemAcc = %p\n", systemAcc);
-          logPrintf("  Ms = %p Ts = %p Vs = %p Minvs = %p", Ms, Ts, Vs, Minvs);
-          return 0;
-        }
-#endif
-        Ms->resize(systemDOFs, systemDOFs);
-        Minvs->resize(systemDOFs, systemDOFs);
-        Vs->resize(systemDOFs);
-        Ts->resize(systemDOFs);
-        systemAcc->resize(systemDOFs);
-        systemVel->resize(systemDOFs);
-      } else {
-        // haven't allocated them yet; do it now
-        Ms = new matrix(systemDOFs, systemDOFs);
-        Minvs = new matrix(systemDOFs, systemDOFs);
-        Vs = new vector(systemDOFs);
-        Ts = new vector(systemDOFs);
-        systemAcc = new vector(systemDOFs);
-        systemVel = new vector(systemDOFs);
-      }
-      systemVarsAllocated = 1;
+      ownMs.resize(systemDOFs, systemDOFs);
+      ownMinvs.resize(systemDOFs, systemDOFs);
+      ownVs.resize(systemDOFs);
+      ownTs.resize(systemDOFs);
+      ownAcc.resize(systemDOFs);
+      ownVel.resize(systemDOFs);
+      Ms = &ownMs;
+      Minvs = &ownMinvs;
+      Vs = &ownVs;
+      Ts = &ownTs;
+      systemAcc = &ownAcc;
+      systemVel = &ownVel;
       *Ms = 0;
       *Minvs = 0;
       *Vs = 0;
@@ -361,17 +342,14 @@ int mechanism::updateLock(void) {
 
   inverseIsCurrent = 0;
 
-  if (!locked) {
+  if (locked.empty()) {
     _numLocked = 0;
     for (i = 0; i < numJoints(); i++) {
       joint *jt = getJoint(i);
 
       for (j = 0; j < jt->dim(); j++) {
         if (jt->isLocked(j)) {
-          if (!locked) {
-            locked = new int[numDOFs];
-            bzero(locked, numDOFs * sizeof(int));
-          }
+          if (locked.empty()) locked.assign(numDOFs, 0);
           locked[jt->offset + j] = 1;
           _numLocked++;
         }
@@ -384,33 +362,12 @@ int mechanism::updateLock(void) {
   }
 
   if (!parent && numChildren() > 0) {
-    if (!lockedS) {
-      int needLockedS = 0;
-
-      if (_numLocked > 0) {
-        needLockedS = 1;
-        if (!locked) {
-          logError("mechanism::updateLock");
-          logPrintf("  numLocked = %d, but locked is NULL\n", _numLocked);
-          return 0;
-        }
-      } else {
-        for (i = 0; i < numChildren(); i++) {
-          mechanism *child = getChild(i);
-          if (child->numLocked() > 0) {
-            needLockedS = 1;
-            break;
-          }
-        }
-      }
-
-      if (needLockedS) {
-        // haven't allocated lockedS yet, but we need it
-        lockedS = new int[systemDOFs];
-        bzero(lockedS, systemDOFs * sizeof(int));
-      }
+    bool anyLocked = !locked.empty() || !childrenLocked.empty();
+    for (i = 0; i < numChildren(); i++) {
+      if (getChild(i)->numLocked() > 0) anyLocked = true;
     }
-    if (locked) bcopy(locked, lockedS, numDOFs * sizeof(int));
+    if (anyLocked) childrenLocked.assign(systemDOFs, 0);
+    std::copy(locked.begin(), locked.end(), childrenLocked.begin());
 
     _numSystemLocked = _numLocked;
 
@@ -419,30 +376,21 @@ int mechanism::updateLock(void) {
       mechanism *child = getChild(i);
       child->inverseIsCurrent = 0;
       if (child->numLocked() > 0) {
-        bcopy(child->locked, lockedS + child->offset,
-              child->numDOFs * sizeof(int));
+        std::copy(child->locked.begin(), child->locked.end(),
+                  childrenLocked.begin() + child->offset);
         _numSystemLocked += child->_numLocked;
       }
     }
   }
 
-  if (!parent) {
-    if (_numLocked && !lockedS) {
-      if (!locked) {
-        logError("mechanism::updateLock");
-        logPrintf("  locked is NULL, but _numLocked = %d\n", _numLocked);
-        return 0;
-      }
-      lockedS = locked;
-    }
-  }
+  if (!parent && numChildren() == 0) _numSystemLocked = _numLocked;
 
 #if DYNO_USE_CHECKS
   int temp = 0;
 
-  if (lockedS && !parent && lockedS != locked) {
-    for (i = 0; i < systemDOFs; i++) {
-      if (lockedS[i]) temp++;
+  if (!parent) {
+    for (int val : systemLocked()) {
+      if (val) temp++;
     }
     if (temp != _numSystemLocked) {
       logError("mechanism::setLock");
@@ -450,18 +398,11 @@ int mechanism::updateLock(void) {
                 temp);
       return 0;
     }
-  } else if (!lockedS && _numSystemLocked != 0) {
-    logError("mechanism::setLock");
-    logPrintf("  _numSystemLocked = %d, but lockedS is NULL\n",
-              _numSystemLocked);
-    return 0;
   }
 
   temp = 0;
-  if (locked) {
-    for (i = 0; i < numDOFs; i++) {
-      if (locked[i]) temp++;
-    }
+  for (int val : locked) {
+    if (val) temp++;
   }
   if (temp != _numLocked) {
     logError("mechanism::setLock");
@@ -491,15 +432,12 @@ int mechanism::setLock(int sysOffset, int val) {
     // the indicated DOF is part of this mechanism, rather than a
     // child mechanism
     if (val) {
-      if (!locked) {
-        locked = new int[numDOFs];
-        bzero(locked, numDOFs * sizeof(int));
-      }
+      if (locked.empty()) locked.assign(numDOFs, 0);
       if (locked[sysOffset - offset]) return 1;  // no change
       locked[sysOffset - offset] = 1;
       _numLocked++;
     } else {
-      if (!locked || !locked[sysOffset - offset]) return 1;  // no change
+      if (locked.empty() || !locked[sysOffset - offset]) return 1;  // no change
       locked[sysOffset - offset] = 0;
       _numLocked--;
     }
@@ -524,27 +462,18 @@ int mechanism::setLock(int sysOffset, int val) {
   }
 
   if (!parent) {
-    if (numChildren() > 0) {
-      if (!lockedS) {
-        if (!updateLock()) {
-          logError("mechanism::setLock");
-          logPrintf("  updateLock failed\n");
-          return 0;
-        }
-        return 1;
+    if (numChildren() == 0) {
+      _numSystemLocked = _numLocked;
+    } else if (childrenLocked.empty()) {
+      if (!updateLock()) {
+        logError("mechanism::setLock");
+        logPrintf("  updateLock failed\n");
+        return 0;
       }
-    } else if (!lockedS)
-      lockedS = locked;
-
-    if (val && !lockedS[sysOffset]) {
-      lockedS[sysOffset] = 1;
-      _numSystemLocked++;
-    } else if (!val && lockedS[sysOffset]) {
-      lockedS[sysOffset] = 0;
-      _numSystemLocked--;
+    } else if ((childrenLocked[sysOffset] != 0) != (val != 0)) {
+      childrenLocked[sysOffset] = val != 0;
+      _numSystemLocked += val ? 1 : -1;
     }
-    // the count was updated above if the arrays are the same
-    if (lockedS == locked) _numSystemLocked = _numLocked;
   }
 
   return 1;
@@ -956,26 +885,13 @@ void mechanism::printPose(void) {
 //
 //////////////////////////////////////////////////////////////////////
 int mechanism::freeMatrices(void) {
-  if (systemVarsAllocated) {
-    if (systemVel) delete systemVel;
-    if (systemAcc) delete systemAcc;
-    if (Ms) delete Ms;
-    if (Minvs && Minvs != &Minv) delete Minvs;
-    if (Vs) delete Vs;
-    if (Ts) delete Ts;
-  }
-
   Ms = Minvs = NULL;
   Ts = NULL;
 
   systemVel = systemAcc = NULL;
 
-  if (lockedS && lockedS != locked) delete[] lockedS;
-  if (locked) delete[] locked;
-
-  locked = NULL;
-  lockedS = NULL;
-  systemVarsAllocated = 0;
+  locked.clear();
+  childrenLocked.clear();
 
   return 1;
 }
@@ -1654,15 +1570,6 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
   if (dynamicsDirty == -1 && !parent) {
     dynamicsDirty = 1;
 
-    if (lockedS) {
-      int *newLocked = new int[systemDOFs];
-      bzero(newLocked, systemDOFs * sizeof(int));
-      bcopy(lockedS, newLocked, systemDOFs * sizeof(int));
-      delete[] lockedS;
-      if (lockedS == locked) locked = newLocked;
-      lockedS = newLocked;
-    }
-
     int oldDOFs = systemDOFs;
 
     if (!countDOFs()) {
@@ -1672,6 +1579,8 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
     }
 
     if (systemDOFs != oldDOFs) {
+      if (!locked.empty()) locked.resize(numDOFs);
+      if (!childrenLocked.empty()) childrenLocked.resize(systemDOFs);
       if (!resizeEquations(systemDOFs)) {
         logError("mechanism::addConstraint");
         logPrintf("  countDOFs failed\n");
@@ -1713,7 +1622,7 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
   // and child mechanisms, and they all put their data into their
   // respective M matrices rather than into the parent's Ms matrix
   if (M.nrows() != numDOFs || M.ncols() != numDOFs || !Ms ||
-      (numChildren() > 0 && !systemVarsAllocated)) {
+      (numChildren() > 0 && Ms == &M)) {
     allocateMatrices();
   }
 
@@ -1886,14 +1795,14 @@ int mechanism::updateMassInverse(void) {
     Minv(2, 2) = minv;
     Minv.setBlock(getLink(0)->Iinv, 3, 3);
   } else {
-    if (!inverse(Minv, M, locked)) {
+    if (!inverse(Minv, M, dataOrNull(locked))) {
       logError("mechanism::updateMassInverse");
       logPrintf("  inverse failed.\n");
       return 0;
     }
   }
   inverseIsCurrent = 1;
-  if (locked) {
+  if (!locked.empty()) {
     for (int i = 0; i < numDOFs; i++) {
       if (locked[i]) {
         Minv.clearRow(i);
@@ -2029,7 +1938,7 @@ int mechanism::computeAccelerationFromTorque(double *state, double *stateDot,
       }
     } else {
       // don't need Minv, so use cholesky
-      if (!doLUD(*Ms, *systemAcc, TmV, lockedS)) {
+      if (!doLUD(*Ms, *systemAcc, TmV, dataOrNull(systemLocked()))) {
         logError("mechanism::computeAccelerationFromTorque");
         logPrintf("  singular mass matrix!\n");
         PRINT_MATRIX(*Ms);

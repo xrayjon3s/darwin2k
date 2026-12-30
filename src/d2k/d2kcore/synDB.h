@@ -74,10 +74,9 @@ class dbClassList {
   int index;
 
  public:
-  const char *objTypeName;
+  std::string objTypeName;
 
   dbClassList(const char *typeName);
-  ~dbClassList(void);
 
   int initTypes(void);
 

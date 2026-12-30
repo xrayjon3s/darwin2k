@@ -60,7 +60,7 @@ paramSpec *tetherModule::getParamSpec(void) const {
   return specs;
 }
 
-connectorSpec *tetherModule::getConnectorSpec(void) const {
+const connectorSpec *tetherModule::getConnectorSpec(void) const {
   static connectorSpec specs[] = {{"connector", "connector to tether"},
                                   {NULL, NULL}};
   return specs;

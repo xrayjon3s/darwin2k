@@ -112,7 +112,7 @@ class elbowJoint2 : public componentJoint {
   virtual int numParams(void) const { return 4; }
   virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 3; }
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
 };
 
 //######################################################################
@@ -140,7 +140,7 @@ class offsetElbow : public componentJoint {
   virtual int numParams(void) const { return 6; }
   virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
                                  triple &trans, quaternion &rot);
   virtual int postInstantiationInit(void);
@@ -205,7 +205,7 @@ class rightAngleJoint : public componentJoint {
   virtual int numParams(void) const { return 6; }
   virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
                                  triple &trans, quaternion &rot);
 };
@@ -273,7 +273,7 @@ class inlineRevolute2 : public componentJoint {
   virtual int numParams(void) const { return 6; }
   virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
                                  triple &trans, quaternion &rot);
 };
@@ -349,7 +349,7 @@ class prismaticBeam2M : public componentJoint {
   virtual int numParams(void) const { return 7; }
   virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
                                  triple &trans, quaternion &rot);
 };
@@ -389,7 +389,7 @@ class prismaticBeam3M : public componentJoint {
   virtual int numParams(void) const { return 7; }
   virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
                                  triple &trans, quaternion &rot);
   virtual int addAdditionalIgnoredCDPairs(void);
@@ -429,7 +429,7 @@ class prismaticTube : public componentJoint {
   virtual int numParams(void) const { return 7; }
   virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 2; }
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
   virtual int computeDeflections(ownerSegment *ms, linkForceContext *lf,
                                  triple &trans, quaternion &rot);
   virtual int addAdditionalIgnoredCDPairs(void);
@@ -478,7 +478,7 @@ class scaraElbow : public jointModule {
   virtual int numParams(void) const { return 13; }
   virtual paramSpec *getParamSpec(void) const;
   virtual int numConnectors(void) const { return 4; }
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
 
   virtual int isPassive(joint *jt, int jdim) const { return 0; }
 
@@ -567,7 +567,8 @@ class genericJoint : public componentJoint {
   gearBox auxGbx;
   int useAuxGbx;
   double amin, amax;
-  connectorSpec *specs;
+  std::vector<connectorSpec> specs;
+  std::vector<std::string> specNames;
   int passive;
 
   MAKE_COVER_FUNCTIONS(genericJoint);
@@ -580,7 +581,7 @@ class genericJoint : public componentJoint {
   virtual int createGeometry(handedness which);
   virtual int numParams(void) const { return 11; }
   virtual paramSpec *getParamSpec(void) const;
-  virtual connectorSpec *getConnectorSpec(void) const;
+  virtual const connectorSpec *getConnectorSpec(void) const;
   virtual int numConnectors(void) const { return _numConnectors; }
   virtual int isPassive(joint *jt, int jdim) const { return passive; }
 };

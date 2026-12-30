@@ -49,6 +49,7 @@
 class genericPath;
 
 #ifdef D2K_INTERNAL
+#include <array>
 #include <evaluator.h>
 #else
 #include <darwin2k/evaluator.h>
@@ -89,12 +90,13 @@ class pathEvaluator : public evaluator {
   triple origin;
   quaternion originOrientation;
 
-  vector **startState;
-  double **basePose;
-  std::vector<std::vector<genericPath *> *> paths;
+  // the state of the mechanism and the kinematic state of the base for each
+  // base pose
+  std::vector<vector> startState;
+  std::vector<std::array<double, 6>> basePose;
+  std::vector<std::vector<genericPath *>> paths;
 
   pathEvaluator(void);
-  ~pathEvaluator(void);
 
   MAKE_COVER_FUNCTIONS(pathEvaluator);
   DECLARE_PARENT_CLASS(evaluator);
@@ -117,8 +119,8 @@ class pathEvaluator : public evaluator {
   ////////////////////////////////////////
   // convenience functions
   ////////////////////////////////////////
-  genericPath *getPath(int whichPose, int i) { return (*paths[whichPose])[i]; }
-  int numPaths(int whichPose) { return isize(*paths[whichPose]); }
+  genericPath *getPath(int whichPose, int i) { return paths[whichPose][i]; }
+  int numPaths(int whichPose) { return isize(paths[whichPose]); }
 };
 
 #endif /* INCpathEvaluator_h */

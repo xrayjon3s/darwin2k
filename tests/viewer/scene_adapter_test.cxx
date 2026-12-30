@@ -30,17 +30,11 @@ quaternion quarterTurn() {
 /// a square in the xy plane
 std::unique_ptr<mpoly> makeSquare() {
   std::unique_ptr<mpoly> mp(new mpoly);
-  mp->npts = 4;
-  mp->pts = new triple[4];
-  mp->pts[0] = triple(0, 0, 0);
-  mp->pts[1] = triple(1, 0, 0);
-  mp->pts[2] = triple(1, 1, 0);
-  mp->pts[3] = triple(0, 1, 0);
-  mp->nfaces = 1;
-  mp->faces = new polyhedronFace[1];
+  mp->pts = {triple(0, 0, 0), triple(1, 0, 0), triple(1, 1, 0),
+             triple(0, 1, 0)};
+  mp->faces.resize(1);
   polyhedronFace &f = mp->faces[0];
-  f.npts = 4;
-  f.indices = new int[4]{0, 1, 2, 3};
+  f.indices = {0, 1, 2, 3};
   f.mp = mp.get();
   const float color[3] = {0.5f, 0.25f, 1};
   mp->setColor(color);
@@ -86,8 +80,7 @@ TEST(SceneAdapterTest, LeavesOutHiddenFaces) {
 
 TEST(SceneAdapterTest, UsesVertexNormalsForSmoothShadingOnly) {
   std::unique_ptr<mpoly> mp = makeSquare();
-  mp->faces[0].narr = new triple[4];
-  for (int i = 0; i < 4; i++) mp->faces[0].narr[i] = triple(1, 0, 0);
+  mp->faces[0].narr.assign(4, triple(1, 0, 0));
   Mesh smooth, flat;
   addToMesh(mp.get(), true, &smooth);
   addToMesh(mp.get(), false, &flat);

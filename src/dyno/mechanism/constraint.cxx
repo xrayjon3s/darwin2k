@@ -127,9 +127,6 @@ constraint::constraint(void) {
   mech = NULL;
   findex = -1;
   cDotTol = CDOT_TOL;
-  _hasPosLimit = NULL;
-  maxForce = NULL;
-  minForce = NULL;
   active = 1;
   kv = 0;
   kp = 10;
@@ -138,16 +135,13 @@ constraint::constraint(void) {
   objType = dynamicSystem::CONSTRAINT;
 }
 
-constraint::~constraint(void) {
-  if (_hasPosLimit) delete[] _hasPosLimit;
-  if (maxForce) delete[] maxForce;
-
-  while (frec) {
-    linkForceRecord *next = frec->next;
-    delete frec;
-    frec = next;
-  }
+void constraint::allocateForceRecords(int n) {
+  forceRecords.resize(n);
+  for (int i = 0; i < n - 1; i++) forceRecords[i].next = &forceRecords[i + 1];
+  frec = forceRecords.data();
 }
+
+constraint::~constraint(void) {}
 
 // Adds the acceleration (times 'sign') of a point in the direction 'axis' to a
 // row of J. J is multiplied by [omegaDot, vDot] of the link, and r is the
@@ -812,10 +806,7 @@ int rigidClosure::violated(void) {
 }
 
 const linkForceRecord *rigidClosure::getForces(void) {
-  if (!frec) {
-    frec = new linkForceRecord;
-    if (l2) frec->next = new linkForceRecord;
-  }
+  if (!frec) allocateForceRecords(l2 ? 2 : 1);
   vector v(6);
 
   getGeneralizedForce(v);
@@ -1151,10 +1142,7 @@ int ballJointConstraint::violated(void) {
 }
 
 const linkForceRecord *ballJointConstraint::getForces(void) {
-  if (!frec) {
-    frec = new linkForceRecord;
-    frec->next = new linkForceRecord;
-  }
+  if (!frec) allocateForceRecords(2);
 
   if (!active) return frec;
 
@@ -1576,10 +1564,7 @@ int planarPinConstraint::needsImpulse(int i) {
 }
 
 const linkForceRecord *planarPinConstraint::getForces(void) {
-  if (!frec) {
-    frec = new linkForceRecord;
-    if (l2) frec->next = new linkForceRecord;
-  }
+  if (!frec) allocateForceRecords(l2 ? 2 : 1);
   if (!active) return 0;
 
   vector gf(2);
@@ -1717,10 +1702,7 @@ int limitConstraint::violated(void) {
 }
 
 const linkForceRecord *limitConstraint::getForces(void) {
-  if (!frec) {
-    frec = new linkForceRecord;
-    frec->next = new linkForceRecord;
-  }
+  if (!frec) allocateForceRecords(2);
 
   double fc = 0;
 
@@ -1811,10 +1793,7 @@ void jointStictionConstraint::print(int printVal) {
 }
 
 const linkForceRecord *jointStictionConstraint::getForces(void) {
-  if (!frec) {
-    frec = new linkForceRecord;
-    frec->next = new linkForceRecord;
-  }
+  if (!frec) allocateForceRecords(2);
 
   // FINISH
   return frec;
@@ -1951,12 +1930,7 @@ int simpleJointConstraint::violated(void) {
 const linkForceRecord *simpleJointConstraint::getForces(void) {
   return NULL;
   linkForceRecord *frec2;
-  if (!frec) {
-    frec = new linkForceRecord;
-    frec->next = new linkForceRecord;
-    // frec->next->next = new linkForceRecord;
-    // frec->next->next->next = new linkForceRecord;
-  }
+  if (!frec) allocateForceRecords(2);
   vector fc(1);
 
   getGeneralizedForce(fc);
@@ -2246,13 +2220,7 @@ int contactConstraint::violated(void) {
 }
 
 const linkForceRecord *contactConstraint::getForces(void) {
-  if (!frec) {
-    frec = new linkForceRecord;
-    if (l2)
-      frec->next = new linkForceRecord;
-    else
-      frec->next = NULL;
-  }
+  if (!frec) allocateForceRecords(l2 ? 2 : 1);
   frec->l = l;
   frec->p = p;
 
@@ -2832,9 +2800,7 @@ double frictionContact::computeFStep(vector &a, vector &da, vector &f,
 }
 
 const linkForceRecord *frictionContact::getForces(void) {
-  if (!frec) {
-    frec = new linkForceRecord;
-  }
+  if (!frec) allocateForceRecords(1);
 
   mechanism *m = mech;
   if (m->parent) m = m->parent;
@@ -2921,7 +2887,7 @@ int addJointConstraints(mechanism *m,
   for (i = 0; i < m->numJoints(); i++) {
     joint *jt = m->getJoint(i);
     for (j = 0; j < jt->dim(); j++) {
-      if (!jt->limits || !jt->limits[j]) continue;
+      if (jt->limits.empty() || !jt->limits[j]) continue;
       auto owned = std::make_unique<limitConstraint>(jt, j);
       owned->verboseLevel = constraintVerboseLevel;
 

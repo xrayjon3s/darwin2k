@@ -679,16 +679,16 @@ void makeMPolyDisplay(SoIndexedFaceSet *faceSet, SoCoordinate3 *coords,
   }
 
   // add the points for the poly
-  for (j = 0; j < mp->npts; j++) {
+  for (j = 0; j < isize(mp->pts); j++) {
     triple &pt = mp->pts[j];
     coords->point.set1Value(coords->point.getNum(), pt(0), pt(1), pt(2));
   }
 
   // add face indices
-  for (j = 0; j < mp->nfaces; j++) {
+  for (j = 0; j < isize(mp->faces); j++) {
     polyhedronFace *f = &mp->faces[j];
 
-    for (k = 0; k < f->npts; k++) {
+    for (k = 0; k < isize(f->indices); k++) {
       faceSet->coordIndex.set1Value(faceSet->coordIndex.getNum(),
                                     f->indices[k] + polyStartIdx);
     }

@@ -192,7 +192,7 @@ TEST_P(ContactTest, DepthInDip) {
   FILE *fp = tmpfile();
   fprintf(fp, "1 0 1 1 0 1");
   rewind(fp);
-  std::unique_ptr<mpoly> dip(daReadElevationMap(fp, 3, 2, 4, 4, -4, -2));
+  std::unique_ptr<mpoly> dip = daReadElevationMap(fp, 3, 2, 4, 4, -4, -2);
   fclose(fp);
   mechanism *m = AddCube(0, 0);
   contactor->addFixedObject(std::move(dip), 1, 1);

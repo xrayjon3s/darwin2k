@@ -124,7 +124,7 @@ int main(int argc, char *argv[]) {
 
   setupObstacles(&mp);
 
-  for (i = 0; i < cfg->getBase()->numControlPts; i++) {
+  for (i = 0; i < isize(cfg->getBase()->controlPts); i++) {
     mp.goalControlPts[i] = cfg->getBase()->controlPts[i].xworld;
   }
 

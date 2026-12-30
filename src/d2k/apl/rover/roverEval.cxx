@@ -257,7 +257,7 @@ int roverEvaluator::computeInitialPose(void) {
   //////////////////////////////
 
   if (levelBody) {
-    triple *pts = new triple[cfg->numEndPoints()];
+    std::vector<triple> pts(cfg->numEndPoints());
     int numWheelsFound = 0;
 
     for (i = 0; i < cfg->numEndPoints(); i++) {
@@ -292,8 +292,6 @@ int roverEvaluator::computeInitialPose(void) {
     pitchQ.x() = sin(-pitch / 2);
     pitchQ.y() = 0;
     pitchQ.z() = 0;
-
-    delete[] pts;
 
     cfg->mech->setPoseFromJoints(pitchQ, 0);
   }

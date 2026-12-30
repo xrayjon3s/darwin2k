@@ -95,9 +95,6 @@ int antennaChassis::createGeometry(handedness which) {
   stablePt.x = triple(width / 2, length / 2, -wheelRadius * 2 / 3);
   stablePt.p = p1;
 
-  numSupportPts = 0;
-  numBoundingPts = 0;
-
   // create wheels and spars
   for (int i = 0; i < numWheels; i++) {
     wheels[i] = createDiscPart(wheelRadius, wheelRadius, 100, 16, G_YELLOW1);
@@ -163,8 +160,7 @@ int antennaChassis::createGeometry(handedness which) {
   // point between front wheels
   refPt = triple(width / 2, length - wheelRadius / 3, -2 * wheelRadius / 3);
 
-  numControlPts = 2;
-  controlPts = new bodyPoint[2];
+  controlPts.resize(2);
   controlPts[0].x =
       triple(width / 2, length - wheelRadius / 3, -2 * wheelRadius / 3);
   controlPts[0].p = p1;

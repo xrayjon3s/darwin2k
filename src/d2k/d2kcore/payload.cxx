@@ -287,14 +287,14 @@ int payload::initFromFile(const char *filename) {
   }
 
   for (k = 0; k < numPolys; k++) {
-    mpoly *mp = readMPoly(fp);
+    std::unique_ptr<mpoly> mp = readMPoly(fp);
 
     if (!mp) {
       logError("payload::initFromFile");
       logPrintf("  couldn't mpoly %d from file %s.\n", k, filename);
       return 0;
     }
-    p->addMPoly(mp);
+    p->addMPoly(mp.release());
   }
 
   ownedMech = as->connectParts(mechanism::FREE_BASE);

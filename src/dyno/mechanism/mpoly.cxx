@@ -34,59 +34,6 @@
 
 //////////////////////////////////////////////////////////////////////
 //
-// polyhedronFace::polyhedronFace(const polyhedronFace &other)
-//
-//////////////////////////////////////////////////////////////////////
-polyhedronFace::polyhedronFace(const polyhedronFace &other) {
-  mp = NULL;
-  narr = NULL;
-
-  npts = other.npts;
-
-  indices = new int[npts];
-  bcopy(other.indices, indices, npts * sizeof(int));
-  bcopy(other.color, color, 3 * sizeof(float));
-
-  if (other.narr) {
-    narr = new triple[npts];
-    bcopy(other.narr, narr, npts * sizeof(triple));
-  }
-
-  noDisplay = other.noDisplay;
-  appearance = other.appearance;
-}
-
-//////////////////////////////////////////////////////////////////////
-//
-// polyhedronFace &polyhedronFace::operator=(const polyhedronFace &other)
-//
-//////////////////////////////////////////////////////////////////////
-polyhedronFace &polyhedronFace::operator=(const polyhedronFace &other) {
-  mp = NULL;
-
-  if (narr) delete[] narr;
-  narr = NULL;
-
-  npts = other.npts;
-
-  if (indices) delete[] indices;
-  indices = new int[npts];
-  bcopy(other.indices, indices, npts * sizeof(int));
-  bcopy(other.color, color, 3 * sizeof(float));
-
-  if (other.narr) {
-    narr = new triple[npts];
-    bcopy(other.narr, narr, npts * sizeof(triple));
-  }
-
-  noDisplay = other.noDisplay;
-  appearance = other.appearance;
-
-  return *this;
-}
-
-//////////////////////////////////////////////////////////////////////
-//
 // int polyhedronFace::process(mpoly *MP)
 //
 //////////////////////////////////////////////////////////////////////
@@ -98,12 +45,12 @@ int polyhedronFace::process(mpoly *MP) {
   triple v1 = mp->pts[indices[2]] - mp->pts[indices[1]];
   triple v2 = mp->pts[indices[0]] - mp->pts[indices[1]];
   n = v1 ^ v2;
-  for (i = 0; abs(n) < 1e-9 && i < npts - 2; i++) {
+  for (i = 0; abs(n) < 1e-9 && i < isize(indices) - 2; i++) {
     v1 = mp->pts[indices[i + 2]] - mp->pts[indices[i + 1]];
     v2 = mp->pts[indices[i]] - mp->pts[indices[i + 1]];
     n = v1 ^ v2;
   }
-  if (i >= npts - 2) {
+  if (i >= isize(indices) - 2) {
 #if 0
     logWarning("polyhedronFace::process");
     logPrintf("  surface normal has 0 length.\n");
@@ -119,24 +66,6 @@ int polyhedronFace::process(mpoly *MP) {
   } else {
     zinv = -1.0;
   }
-
-#if 0
-  // compute bounding box
-  min = max = mp->pts[indices[0]];
-
-  for (i = 1; i < npts; i++) {
-    triple &tempPt = mp->pts[indices[i]];
-
-    if (tempPt(0) < min(0)) min(0) = tempPt(0);
-    else if (tempPt(0) > max(0)) max(0) = tempPt(0);
-
-    if (tempPt(1) < min(1)) min(1) = tempPt(1);
-    else if (tempPt(1) > max(1)) max(1) = tempPt(1);
-    
-    if (tempPt(2) < min(2)) min(2) = tempPt(2);
-    else if (tempPt(2) > max(2)) max(2) = tempPt(2);
-  }
-#endif
 
   return 1;
 }
@@ -157,7 +86,7 @@ int polyhedronFace::computeIntersection(const double x, const double y,
 
   t1 = atan2(mp->pts[indices[0]](1) - y, mp->pts[indices[0]](0) - x);
   sum = 0;
-  for (i = 1; i < npts; i++) {
+  for (i = 1; i < isize(indices); i++) {
     t2 = atan2(mp->pts[indices[i]](1) - y, mp->pts[indices[i]](0) - x);
 
     sum += t1 - t2;
@@ -190,7 +119,7 @@ int polyhedronFace::computeIntersection(const double x, const double y,
     // can't reliably find intersection; just return z coord of closest pt
     double minDist = 1e100;
 
-    for (int i = 1; i < npts; i++) {
+    for (int i = 1; i < isize(indices); i++) {
       triple &tempPt = mp->pts[indices[i]];
       double dist = sq(tempPt(0) - x) + sq(tempPt(1) - y);
       if (dist < minDist) {
@@ -207,34 +136,14 @@ int polyhedronFace::computeIntersection(const double x, const double y,
 // mpoly::mpoly(const mpoly &other)
 //
 //////////////////////////////////////////////////////////////////////
-mpoly::mpoly(const mpoly &other) {
-  int i;
-
-  npts = other.npts;
-  nfaces = other.nfaces;
-  faces = new polyhedronFace[nfaces];
-  pts = new triple[npts];
-  p = other.p;
-
-  for (i = 0; i < npts; i++) {
-    pts[i] = other.pts[i];
-  }
-
-  for (i = 0; i < nfaces; i++) {
-    faces[i] = other.faces[i];
-  }
-  density = other.density;
-  processed = 0;
-}
-
-//////////////////////////////////////////////////////////////////////
-//
-// mpoly::~mpoly(void)
-//
-//////////////////////////////////////////////////////////////////////
-mpoly::~mpoly(void) {
-  delete[] faces;
-  delete[] pts;
+mpoly::mpoly(const mpoly &other)
+    : pts(other.pts),
+      faces(other.faces),
+      density(other.density),
+      p(other.p),
+      processed(0) {
+  // process() sets it
+  for (polyhedronFace &f : faces) f.mp = NULL;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -247,29 +156,9 @@ int mpoly::process(void) {
 
   if (processed) return 0;
   processed = 1;
-  if (npts <= 0) return 0;
+  if (pts.empty()) return 0;
 
-#if 0
-  min = max = pts[0];
-  for (i = 1; i < npts; i++) {
-    triple &tempPt = pts[i];
-
-    if (tempPt(0) < min(0)) min(0) = tempPt(0);
-    else if (tempPt(0) > max(0)) max(0) = tempPt(0);
-
-    if (tempPt(1) < min(1)) min(1) = tempPt(1);
-    else if (tempPt(1) > max(1)) max(1) = tempPt(1);
-    
-    if (tempPt(2) < min(2)) min(2) = tempPt(2);
-    else if (tempPt(2) > max(2)) max(2) = tempPt(2);
-  }
-  /*
-  PRINT_TRIPLE(min);
-  PRINT_TRIPLE(max);
-  */
-#endif
-
-  for (i = 0; i < nfaces; i++) {
+  for (i = 0; i < isize(faces); i++) {
     faces[i].process(this);
   }
 
@@ -282,25 +171,20 @@ int mpoly::process(void) {
 //
 //////////////////////////////////////////////////////////////////////
 void mpoly::transform(const tmatrix &m) {
-  int i, j;
+  int i;
   quaternion q(m);
 
-  for (i = 0; i < npts; i++) {
+  for (i = 0; i < isize(pts); i++) {
     pts[i] = m * pts[i];
   }
 
-  for (i = 0; i < nfaces; i++) {
+  for (i = 0; i < isize(faces); i++) {
     polyhedronFace *f = &faces[i];
     if (processed) {
       // already computed normals; need to modify them
       f->n = q * f->n * ~q;
     }
-    if (f->narr) {
-      // this face has normals for each vertex; tranform them
-      for (j = 0; j < f->npts; j++) {
-        f->narr[j] = q * f->narr[j] * ~q;
-      }
-    }
+    for (triple &normal : f->narr) normal = q * normal * ~q;
   }
 }
 
@@ -312,7 +196,7 @@ void mpoly::transform(const tmatrix &m) {
 void mpoly::setAppearance(void *app) {
   int i;
 
-  for (i = 0; i < nfaces; i++) {
+  for (i = 0; i < isize(faces); i++) {
     faces[i].appearance = app;
   }
 }
@@ -325,7 +209,7 @@ void mpoly::setAppearance(void *app) {
 void mpoly::setColor(const float *Color) {
   int i;
 
-  for (i = 0; i < nfaces; i++) {
+  for (i = 0; i < isize(faces); i++) {
     faces[i].setColor(Color);
   }
 }
