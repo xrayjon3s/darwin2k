@@ -882,7 +882,7 @@ void pmObject::fillFromCurrentPopulation(void) {
           cfg2 = cfg1;
 
         for (int k = 0; k < cfg2->numPrototypes(); k++) {
-          randomizeParameters(&cfg2->getPrototype(j)->params);
+          randomizeParameters(&cfg2->getPrototype(k)->params);
         }
 
         if (cfg2->taskParams) {
