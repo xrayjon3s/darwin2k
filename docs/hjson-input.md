@@ -2,7 +2,8 @@
 
 How the parameter files, robot configurations, and component databases look in
 [Hjson](https://hjson.github.io). No program reads these files yet; the library
-that will (`src/ddcore/json`) exists, and a unit test reads the examples below.
+that will (`src/ddcore/json`) exists, a unit test reads the examples below, and
+`scripts/to-hjson.py` converts old files.
 
 ## Decisions
 
@@ -528,32 +529,43 @@ componentDB: {
 }
 ```
 
-## What the converter has to handle
+## Converting old files
 
-- **Expressions.** The p-files here contain about 420. All but one,
-  `(14+1.0)`, multiply or divide by `TO_RAD` or `M_PI`. `(3.0*TO_RAD)` becomes
-  `_deg: 3.0`, and `(0.5*M_PI)` becomes 90 with `_deg`, `_deg_per_s`, or
-  `_deg_per_s2`, depending on the variable. The definitions of `TO_RAD` and
-  `M_PI` in the sections disappear. They say `M_PI = 3.1415`, so results change
-  slightly.
-- **Expressions with an integer operand**, such as `(90*TO_RAD)` in
-  `p/manip/manip-eval.p`. `paramParser` stores the 90 as an integer and then
-  multiplies an uninitialized `double`, so today's value is arbitrary. The
-  converter has to write the intended value, here `maxOmega_deg_per_s: 90`.
-- **Variables that are set twice** in one section, like `driveKvi` in rover.p.
-  This is common. The last one counts today; the converter should keep that one
-  and report it.
-- **Units and names.** The converter needs a table with the unit (or the lack of
-  one) of every parameter, and of flags, triples, and quaternions. It should
-  report variables that are not in the table instead of guessing. A few units
-  need care: `steeringThresh` and `steeringMaxAcc` of `roverController2` are in
-  degrees already, and `runTime` of the population manager is in hours.
-- **Enums.** The program only sees the position in the list that the p-file
-  repeats. The converter should check that list against the program's names.
-- **Globals.** They stay at the top level, since sections may depend on them.
-- **Component indices** past the end of a list: the program uses the last
-  component of the list instead. In Hjson such an index is an error, so the
-  converter has to write the index or name that is really used.
-- **References to other files**: `componentDBFilename` becomes an include with a
-  path relative to the new file; it was relative to the current directory.
-- **Attachments** to modules by position can stay; names are for people to add.
+```
+cd src/d2k/test/demo
+../../../../scripts/to-hjson.py --db componentDB rover.p rocker2.l componentDB
+```
+
+This writes `rover.hjson`, `rocker2.cfg.hjson`, and `componentDB.hjson` next to
+the old files. Configurations have the ending `.cfg.hjson`, since there often is
+a parameter file with the same name, like `moonPatrol.p` and `moonPatrol.l`.
+Names of old files inside the files are changed in the same way. Run it in the
+directory where the program runs, or give that directory with `--root`, since
+names of files in p-files are relative to it.
+
+The script needs Python 3.8. It keeps comments, and reports everything that needs
+attention:
+
+- **Units and names** come from the tables in `scripts/hjson/units.py`. A
+  variable that is not there is an error. The parameters of modules are in
+  `scripts/hjson/modules.json`; use `--modules` for modules of your own.
+- **Expressions.** `(3.0*TO_RAD)` becomes `_deg: 3.0`, and `(0.5*M_PI)` becomes
+  90 with `_deg`, `_deg_per_s`, or `_deg_per_s2`. The definitions of `TO_RAD` and
+  `M_PI` disappear. They say `M_PI = 3.1415`, so results change slightly.
+- **Expressions with an integer**, such as `(90*TO_RAD)` in
+  `p/manip/manip-eval.p`, get the intended value. The old parser returned an
+  arbitrary one.
+- **Variables that are set twice**, like `driveKvi` in `rover.p`: the last one
+  counts, as before.
+- **Enums**: the list in the p-file has to be the same as in the program.
+- **Sections named like a variable** get `Section` at the end of the name.
+- **Component indices** become names with `--db`. If an index is past the end of
+  the list, this is the last component, which is what the programs use.
+- **`componentDBFilename`** becomes an include.
+- **Old component formats** (`evComponent0`, or `evComponent_0 = "path"` with a
+  section `path_0`) become `components`.
+- **Counts** like `numMetrics` are left out, unless they are smaller than the
+  array. Then only that many are used.
+
+Configurations that the programs cannot read any more, for example because a
+module has more parameters now, are errors.
