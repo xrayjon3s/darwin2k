@@ -129,6 +129,16 @@ TEST_F(ControlTest, PathIgnoresDirections) {
   ExpectNear(p.makeRotationProjection(triple(1, 2, 3)), triple(0, 2, 3));
 }
 
+TEST_F(ControlTest, PositionModeIntegratesError) {
+  singleJointController c;
+  ASSERT_TRUE(c.init(jt));
+  c.setMode(singleJointController::POSITION);
+  c.thresh = 0;
+  c.p = jt->pos(0) + 0.2;
+  for (int i = 1; i <= 100; i++) c.computeTorqueCommand(i * 0.01, 0.01);
+  EXPECT_NEAR(c.errorI, 0.2 * 1, 1e-9);
+}
+
 class PidTest : public D2kTest {};
 
 // The integral must not depend on how often the controller runs, nor on the
