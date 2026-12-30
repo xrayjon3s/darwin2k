@@ -56,7 +56,6 @@ Java, respectively.
 Several text files are also included in this distribution:
 
 - `README.md` - this file; general info
-- `INSTALL` - installation instructions
 - `TODO` - things to fix or add--volunteers welcome!
 - `BUGS` - known bugs; these should also be reflected in the TODO list
 - `CHANGELOG` - a list of changes made to the software
@@ -105,27 +104,11 @@ export D2K_MODULE_DIR=/path/to/darwin2k/build/default/plugins
 
 `scripts/clang-format.sh` formats the sources (Google style).
 
-## Older autoconf build
+## RTC
 
-The autoconf files are still here for reference; this section and the INSTALL
-file describe that older build.  It can't build the programs with a display any
-more, since these needed XForms, and their code has been removed.
-
-Darwin2K has been tested under Irix6.2 and 6.4, several flavors of
-Linux (Red Hat 6.1, 6.2, and 7.0 with gcc 2.91.66), and Solaris.
-It should be easily portable to any UNIX platform.  In order to fully
-utilize Darwin2K, you will need a few other packages:
-
-- Either OpenGL, MesaGL, or OpenInventor
-- Xforms (version 0.88, preferably)
-- RTC (Real-Time Communications, an IPC library)
-
-Some of the Darwin2K binaries are standalone programs and thus do not need
-RTC.  You'll only need RTC if you're going to do automated synthesis, and not
-just simulation.  You *can* build some targets that don't have any display
-(and will thus not need GL or Xforms), but the only point in this is if (a)
-you want to run simulations in batch mode or (b) you're doing automated
-synthesis (in which case you'll be running lots of simulation processes).
+RTC (Real-Time Communications) is an IPC library.  You'll only need it if
+you're going to do automated synthesis on several computers, and not just
+simulation.
 
 The RTC home page is:
   <http://www.rec.ri.cmu.edu/projects/rtc/>

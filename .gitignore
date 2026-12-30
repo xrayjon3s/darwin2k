@@ -26,16 +26,5 @@ _$*
 *.ln
 core
 # CVS default ignores end
-Makefile.in
-aclocal.m4
-config.guess
-config.h.in
-config.sub
-configure
-/d2kconfig.h.in
-diff.sh
-ltconfig
-ltmain.sh
-stamp-h.in
 /build/
 CMakeUserPresets.json

@@ -112,7 +112,7 @@ extern paramParser theSimParser;
  * method (e.g. init() should call the parent class's init() method).
  * <p>
  * Users writing their own d2kSimulator class should start with (or at least
- * look at) the dummy versions created by darwin2k-makemod.
+ * look at) the dummy versions in src/d2k/apl/skeleton.
  */
 class d2kSimulator : public synObject {
  public:
