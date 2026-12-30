@@ -482,10 +482,10 @@ int wheelContactInfluence::apply(void) {
   //////////////////////////////
   // compute patch area
   //////////////////////////////
-  double r2 = wheel->radius - fabs(disp);
-  double rpatch = sq(wheel->radius) - sq(r2);
-  /*logPrintf("rpatch: %f  r2: %f\n", rpatch, r2);*/
-  rpatch = sqrt(rpatch);
+  // This must not become negative because of rounding, so it is not written as
+  // the difference of two squares.
+  const double depthInWheel = std::min(fabs(disp), wheel->radius);
+  double rpatch = sqrt(depthInWheel * (2 * wheel->radius - depthInWheel));
   area = sqrt(rpatch) * wheel->width;
 
   f = disp * kp;
@@ -505,7 +505,7 @@ int wheelContactInfluence::apply(void) {
     PRINT_TRIPLE(n);
     PRINT_TRIPLE(t - worldPt);
     logPrintf("radius: %f\n", wheel->radius);
-    logPrintf("rpatch: %f  r2: %f\n", rpatch, r2);
+    logPrintf("rpatch: %f\n", rpatch);
   }
 
   // note: f is always positive

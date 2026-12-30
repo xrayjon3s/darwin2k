@@ -169,4 +169,65 @@ TEST(TriangleTest, PointIsInside) {
   }
 }
 
+TEST_F(ContactTest, ObjectContainsPoint) {
+  mechanism *m = AddCube(3, 0);
+  m->setPoseFromJoints(quaternion(cos(0.4), sin(0.4), 0, 0), triple(1, 2, 3));
+  dynoCollisionDetector detector;
+  ASSERT_TRUE(detector.addLinkModel(m->root, DYNO_CHECK_LINK_COLLISIONS));
+  cdBody *body = m->root->cdb;
+  for (double x : {-0.11, -0.09, 0.0, 0.09, 0.11}) {
+    for (double z : {-0.11, -0.09, 0.0, 0.09, 0.11}) {
+      const bool inside = fabs(x) < 0.1 && fabs(z) < 0.1;
+      const triple p = m->root->T(m->root->com + triple(x, 0.05, z));
+      EXPECT_EQ(body->contains(p), inside) << x << " " << z;
+    }
+  }
+  EXPECT_FALSE(body->contains(triple(30, 0, 0)));
+  detector.removeObject(body);
+  delete body;
+  m->root->cdb = NULL;
+}
+
+// The far corners of large triangles do not count for the depth, although they
+// are behind the plane of a side of the cube.
+TEST_F(ContactTest, DepthInDip) {
+  // two planes that rise from the line x = 0 with a slope of 0.25
+  FILE *fp = tmpfile();
+  fprintf(fp, "1 0 1 1 0 1");
+  rewind(fp);
+  std::unique_ptr<mpoly> dip(daReadElevationMap(fp, 3, 2, 4, 4, -4, -2));
+  fclose(fp);
+  mechanism *m = AddCube(0, 0);
+  contactor->addFixedObject(std::move(dip), 1, 1);
+  contactor->addLink(m->root, dynoContactor::COMPLIANT, 1, 1);
+  int numContacts = 0;
+  for (int turn = 0; turn < 90; turn += 10) {
+    for (int tilt = -40; tilt <= 40; tilt += 5) {
+      const double a = turn * M_PI / 360, b = tilt * M_PI / 360;
+      m->setPoseFromJoints(
+          quaternion(cos(a), 0, 0, sin(a)) * quaternion(cos(b), 0, sin(b), 0),
+          triple(0));
+      double lowest = 1e9;
+      for (double x : {-0.1, 0.1}) {
+        for (double y : {-0.1, 0.1}) {
+          for (double z : {-0.1, 0.1}) {
+            const triple corner = m->root->com + triple(x, y, z);
+            lowest = std::min(lowest, m->root->T(corner)(2));
+          }
+        }
+      }
+      // the lowest corner is a bit below the line
+      m->root->x += triple(0, 0, -5e-3 - lowest);
+      int violated = 0;
+      EXPECT_TRUE(contactor->update(violated, 0));
+      for (int i = 0; i < contactor->numContacts(); i++) {
+        EXPECT_LT(contactor->getContact(i)->depth, 0.1)
+            << "turn " << turn << " tilt " << tilt;
+        numContacts++;
+      }
+    }
+  }
+  EXPECT_GT(numContacts, 100);
+}
+
 }  // namespace
