@@ -22,6 +22,7 @@ hexDemoStuff::hexDemoStuff(void) {
   kp = 1000;
   kv = 40;
   ki = 10;
+  idealLegs = 0;
 }
 
 int hexDemoStuff::readParams(paramParser *parser) {
@@ -32,6 +33,7 @@ int hexDemoStuff::readParams(paramParser *parser) {
   parser->QGET_DOUBLE(kp);
   parser->QGET_DOUBLE(kv);
   parser->QGET_DOUBLE(ki);
+  parser->QGET_INT(idealLegs);
 
   return 1;
 }
@@ -62,6 +64,15 @@ int hexDemoStuff::init(std::vector<configuration *> *Cfgs) {
       return 0;
     }
     pid->pos = pid->cfg->pos;
+
+    if (idealLegs) {
+      for (int i = 0; i < pid->cfg->numJoints(); i++) {
+        joint *jt = pid->cfg->getJoint(i);
+        if (jt->type != joint::PRISMATIC) continue;
+        jt->dryFriction(0) = 0;
+        jt->viscousFriction(0) = 0;
+      }
+    }
   }
   return 1;
 }

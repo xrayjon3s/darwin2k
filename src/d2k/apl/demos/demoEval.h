@@ -13,10 +13,15 @@
 
 class pidController;
 
+/** Holds all joints of the hexapod with a PID controller. */
 class hexDemoStuff : public d2kComponent {
  public:
   pidController *pid;
   double kp, kv, ki;
+  /** if non-zero, the prismatic joints have no friction, so that each leg is
+   * an ideal spring (kp) and damper (kv).  The inertia of the motor stays:
+   * without it, the light feet need very small time steps. */
+  int idealLegs;
 
   hexDemoStuff(void);
 
