@@ -96,7 +96,10 @@ TEST(SceneAdapterTest, UsesVertexNormalsForSmoothShadingOnly) {
 }
 
 SceneSettings parse(const std::string &text) {
-  std::string filename = testing::TempDir() + "scene_adapter_test.p";
+  // Tests can run at the same time, so each needs a file of its own.
+  std::string filename =
+      testing::TempDir() + "scene_adapter_test_" +
+      testing::UnitTest::GetInstance()->current_test_info()->name() + ".p";
   std::ofstream(filename) << text;
   paramParser parser;
   EXPECT_TRUE(parser.parseFile(filename.c_str()));
