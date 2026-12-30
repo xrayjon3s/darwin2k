@@ -99,7 +99,10 @@ int lockPrismaticJoints = 0;
 char class[80] = "hexDemoStuff";
 int enabled = 1;
 double kp = 2000.0;
-double kv = 40.0;
+double kv = 100.0;
+/* each leg is an ideal spring and damper, without the friction of its motor
+   and lead screw */
+int idealLegs = 1;
 
 #component4
 char class[80] = "glDisplayHook";

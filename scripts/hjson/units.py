@@ -82,8 +82,9 @@ FLAGS = set('''
     displayPartAxes displayPaths displayPoints displayUsedAxes displayWorldAxes
     doBaseMoves doGradientDescent doSubgraphFixing drawWorldAxes enabled
     failOnCollision fillAtStartOfGroup findPosesForPaths fudgeInertials
-    levelBody lockPrismaticJoints lockRevoluteJoints logAllOptimalSets
-    logPopulation lowDetailDisplay onlyFirst patchAverageNormals perPolyColors
+    idealLegs levelBody lockPrismaticJoints lockRevoluteJoints
+    logAllOptimalSets logPopulation lowDetailDisplay onlyFirst
+    patchAverageNormals perPolyColors
     preventDuplicates preventInitialPose printState readFitness readObstacles
     readPath readPlannerObstacles readPopulation readState recordFrames
     reevaluatePopulation relativeToBase reuseEmbryos saveAfterDecimation

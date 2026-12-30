@@ -1,6 +1,11 @@
 Priority:
 - fix payload stuff
 - more dynamic lib docs
+- joints with dry friction do not stick: joint::setDynamicValues() drops the
+  friction below vtol, so a joint pushed with less than its friction chatters
+  around vtol and the solver takes tiny steps (the hexapod's lead screws made
+  its demo 4 times slower).  jointStictionConstraint could hold the joint, once
+  csolve respects the force limits of bilateral constraints
 - a rigidClosure between two links of the same mechanism never returns
 - update the parameter files in p/ (old section names and obstacle format)
 - switch the Perl scripts to Python: scripts/ (*.pl, and scripts without an
