@@ -28,3 +28,4 @@ core
 # CVS default ignores end
 /build/
 CMakeUserPresets.json
+__pycache__/

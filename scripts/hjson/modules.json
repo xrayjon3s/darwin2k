@@ -1,0 +1,352 @@
+{
+  "MEETool": {"context": false, "params": []},
+  "angledHollowTube": {
+    "context": true,
+    "params": [
+      ["sel-material", "component"],
+      ["length", "m"],
+      ["diameter", "m"],
+      ["thickness", "m"],
+      ["tilt1", "deg"],
+      ["tilt2", "deg"],
+      ["twist", "deg"],
+      ["tilt2isRelative", ""]
+    ]
+  },
+  "counterWeight": {
+    "context": false,
+    "params": [
+      ["x-size", "m"],
+      ["y-size", "m"],
+      ["z-size", "m"],
+      ["mass", "kg"]
+    ]
+  },
+  "dualArmBase": {
+    "context": false,
+    "params": [
+      ["size", "m"],
+      ["tool-size", "m"]
+    ]
+  },
+  "elbowJoint2": {
+    "context": true,
+    "params": [
+      ["sel-motor", "component"],
+      ["sel-gearbox", "component"],
+      ["sel-material", "component"],
+      ["joint-offset", "deg"]
+    ]
+  },
+  "elbowLink": {
+    "context": false,
+    "params": [
+      ["size", "m"]
+    ]
+  },
+  "elbowLink2": {
+    "context": true,
+    "params": [
+      ["sel-material", "component"],
+      ["length", "m"],
+      ["diameter", "m"],
+      ["thickness", "m"]
+    ]
+  },
+  "ffBase": {
+    "context": false,
+    "params": [
+      ["z-offset", "m"]
+    ]
+  },
+  "fixedBase": {
+    "context": false,
+    "params": [
+      ["x-loc", "m"],
+      ["y-loc", "m"],
+      ["z-loc", "m"],
+      ["notused-1", ""],
+      ["notused-2", ""],
+      ["notused-3", ""],
+      ["x-size", "m"],
+      ["y-size", "m"],
+      ["z-size", "m"]
+    ]
+  },
+  "genericJoint": {
+    "context": true,
+    "params": [
+      ["sel-geometryFile1", "component"],
+      ["sel-geometryFile2", "component"],
+      ["sel-motor", "component"],
+      ["sel-gearbox", "component"],
+      ["sel-aux-gearbox", "component"],
+      ["sel-material", "component"],
+      ["actuation-mode", ""],
+      ["frame-idx-1", ""],
+      ["frame-idx-2", ""],
+      ["joint-min", "deg"],
+      ["joint-max", "deg"]
+    ]
+  },
+  "genericLink": {
+    "context": true,
+    "params": [
+      ["sel-geometryFile1", "component"],
+      ["sel-material", "component"]
+    ]
+  },
+  "hexapodBase": {
+    "context": false,
+    "params": [
+      ["length", "m"],
+      ["height", "m"],
+      ["width", "m"],
+      ["thickness", "m"]
+    ]
+  },
+  "hollowTube": {
+    "context": true,
+    "params": [
+      ["sel-material", "component"],
+      ["length", "m"],
+      ["diameter", "m"],
+      ["thickness", "m"]
+    ]
+  },
+  "inlineRevolute": {
+    "context": false,
+    "params": [
+      ["width", "m"],
+      ["height", "m"],
+      ["length", "m"]
+    ]
+  },
+  "inlineRevolute2": {
+    "context": true,
+    "params": [
+      ["sel-motor", "component"],
+      ["sel-gearbox", "component"],
+      ["sel-material", "component"],
+      ["out-diameter", "m"],
+      ["wall-thick", "m"],
+      ["length", "m"]
+    ]
+  },
+  "offroadChassis": {
+    "context": false,
+    "params": [
+      ["length", "m"],
+      ["width", "m"],
+      ["height", "m"],
+      ["connector-loc", "m"],
+      ["radius", "m"]
+    ]
+  },
+  "offsetElbow": {
+    "context": true,
+    "params": [
+      ["sel-motor", "component"],
+      ["sel-gearbox", "component"],
+      ["sel-material", "component"],
+      ["joint-offset", "deg"],
+      ["wall-thick", "m"],
+      ["offset-dist", "m"]
+    ]
+  },
+  "prismaticBeam2": {
+    "context": false,
+    "params": [
+      ["length", "m"],
+      ["width", "m"]
+    ]
+  },
+  "prismaticBeam2M": {
+    "context": true,
+    "params": [
+      ["sel-motor", "component"],
+      ["sel-gearbox", "component"],
+      ["sel-leadscrew", "component"],
+      ["sel-material", "component"],
+      ["out-width", "m"],
+      ["wall-thick", "m"],
+      ["length", "m"]
+    ]
+  },
+  "prismaticBeam3M": {
+    "context": true,
+    "params": [
+      ["sel-motor", "component"],
+      ["sel-gearbox", "component"],
+      ["sel-leadscrew", "component"],
+      ["sel-material", "component"],
+      ["out-width", "m"],
+      ["wall-thick", "m"],
+      ["length", "m"]
+    ]
+  },
+  "prismaticTube": {
+    "context": true,
+    "params": [
+      ["sel-motor", "component"],
+      ["sel-gearbox", "component"],
+      ["sel-leadscrew", "component"],
+      ["sel-material", "component"],
+      ["out-width", "m"],
+      ["wall-thick", "m"],
+      ["length", "m"]
+    ]
+  },
+  "rightAngleJoint": {
+    "context": true,
+    "params": [
+      ["sel-motor", "component"],
+      ["sel-gearbox", "component"],
+      ["sel-material", "component"],
+      ["out-diameter", "m"],
+      ["wall-thick", "m"],
+      ["length", "m"]
+    ]
+  },
+  "rightAngleJoint2": {
+    "context": true,
+    "params": [
+      ["sel-motor", "component"],
+      ["sel-gearbox", "component"],
+      ["sel-aux-gearbox", "component"],
+      ["sel-material", "component"],
+      ["out-diameter", "m"],
+      ["wall-thick", "m"],
+      ["length", "m"],
+      ["use-aux-stage", ""]
+    ]
+  },
+  "rockerBase": {
+    "context": false,
+    "params": [
+      ["length", "m"],
+      ["width", "m"],
+      ["height", "m"],
+      ["thickness", "m"],
+      ["rocker-hloc", ""],
+      ["rocker-vloc", ""],
+      ["tube-diameter", "m"],
+      ["tube-thickness", "m"],
+      ["tube-length", "m"]
+    ]
+  },
+  "rockerTube": {
+    "context": true,
+    "params": [
+      ["sel-material", "component"],
+      ["length", "m"],
+      ["diameter", "m"],
+      ["thickness", "m"],
+      ["connector-loc", ""]
+    ]
+  },
+  "rubberFoot": {
+    "context": false,
+    "params": [
+      ["length", "m"],
+      ["diameter", "m"],
+      ["thickness", "m"],
+      ["stiffness", "N_per_m"],
+      ["damping", "Ns_per_m"]
+    ]
+  },
+  "rubberWheel": {
+    "context": false,
+    "params": [
+      ["radius", "m"],
+      ["width", "m"],
+      ["kp", "N_per_m"],
+      ["kv", "Ns_per_m"]
+    ]
+  },
+  "scaraElbow": {
+    "context": true,
+    "params": [
+      ["sel-motor-0", "component"],
+      ["sel-gearbox-0", "component"],
+      ["sel-motor-1", "component"],
+      ["sel-gearbox-1", "component"],
+      ["sel-motor-2", "component"],
+      ["sel-gearbox-2", "component"],
+      ["sel-material", "component"],
+      ["length", "m"],
+      ["link-0-OD", "m"],
+      ["link-0-wthick", "m"],
+      ["link-1-OD", "m"],
+      ["link-1-wthick", "m"],
+      ["inv-final-jnt", ""]
+    ]
+  },
+  "simpleFoot": {
+    "context": false,
+    "params": [
+      ["length", "m"],
+      ["diameter", "m"],
+      ["thickness", "m"]
+    ]
+  },
+  "simpleTool": {
+    "context": false,
+    "params": [
+      ["dim", "m"]
+    ]
+  },
+  "simpleWheel": {
+    "context": false,
+    "params": [
+      ["radius", "m"],
+      ["width", "m"]
+    ]
+  },
+  "sphericalWheel": {
+    "context": false,
+    "params": [
+      ["radius", "m"],
+      ["kp", "N_per_m"],
+      ["kv", "Ns_per_m"]
+    ]
+  },
+  "testBase": {
+    "context": false,
+    "params": [
+      ["x-size", "m"],
+      ["y-size", "m"],
+      ["z-size", "m"]
+    ]
+  },
+  "tetherModule": {
+    "context": true,
+    "params": [
+      ["sel-motor", "component"],
+      ["sel-gearhead", "component"],
+      ["sel-material", "component"],
+      ["diameter", "m"],
+      ["width", "m"],
+      ["thickness", "m"]
+    ]
+  },
+  "virtualBase": {
+    "context": false,
+    "params": [
+      ["root-idx", ""]
+    ]
+  },
+  "virtualElbow": {
+    "context": false,
+    "params": [
+      ["bend-angle", "deg"]
+    ]
+  },
+  "virtualLink": {"context": false, "params": []},
+  "walkerGripper": {
+    "context": false,
+    "params": [
+      ["notused", ""]
+    ]
+  }
+}

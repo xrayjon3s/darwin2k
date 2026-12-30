@@ -53,7 +53,6 @@ Reorganization:
 - For classes that use endPointRec->userData, do typechecking
 - change endPointRec->userData to userObj
 ----------------------------------------------------------------------
-- add #include capability for p-files
 - general-purpose collision stuff
   - correctly implement multi-link contacts w/ 2 objectCBs
   - change dynoCollisionDetector & link classes to remove link::cdb and
