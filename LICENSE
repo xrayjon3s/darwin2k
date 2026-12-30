@@ -5,8 +5,8 @@ Where noted, program files are covered by the GNU Public License
 below.  Several other software packages and source files
 have been included in this distribution and, according to their
 own licenses, are either free for all uses or free for 
-non-commercial use.  Please see src/donlp/* and src/RAPID/* for
-information on those packages.  
+non-commercial use.  Please see src/rapid/* for information
+on those packages.  
 
 GNU Public License
 ------------------
