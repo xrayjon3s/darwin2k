@@ -269,14 +269,15 @@ class componentLimits {
 
   double maxTorque(double omega, int braking, int addFriction = 1) const {
     omega = fabs(omega);
-    if (braking) omega = -omega;
-    double t = torqueA - omega * torqueB;
+    double t = torqueA + (braking ? omega : -omega) * torqueB;
     if (addFriction) {
-      if (fabs(omega) < vtol) {
+      if (omega < vtol) {
         // stationary; subtract static friction only
         t -= stiction;
       } else {
-        t -= dryFriction - damping * omega;
+        // friction opposes the motion, so it helps to brake
+        double friction = dryFriction + damping * omega;
+        t += braking ? friction : -friction;
       }
     }
     if (t > _maxTorque)

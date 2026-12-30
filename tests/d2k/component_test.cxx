@@ -36,6 +36,26 @@ TEST_F(ComponentTest, FindsContexts) {
   }
 }
 
+// Friction takes torque away from a driving motor, and helps a braking one.
+TEST(ComponentLimitsTest, FrictionOpposesMotion) {
+  componentLimits limits;
+  limits.torqueA = 100;
+  limits.torqueB = 2;
+  limits._maxTorque = 1000;
+  limits.vtol = 1e-3;
+  limits.stiction = 7;
+  limits.dryFriction = 5;
+  limits.damping = 3;
+  for (double omega : {4.0, -4.0}) {
+    SCOPED_TRACE(omega);
+    EXPECT_DOUBLE_EQ(limits.maxTorque(omega, 0, 0), 100 - 8);
+    EXPECT_DOUBLE_EQ(limits.maxTorque(omega, 0, 1), 100 - 8 - (5 + 12));
+    EXPECT_DOUBLE_EQ(limits.maxTorque(omega, 1, 0), 100 + 8);
+    EXPECT_DOUBLE_EQ(limits.maxTorque(omega, 1, 1), 100 + 8 + (5 + 12));
+  }
+  EXPECT_DOUBLE_EQ(limits.maxTorque(0, 0, 1), 100 - 7);
+}
+
 TEST_F(ComponentTest, GearsTradeSpeedForTorque) {
   rotaryActuator motor;
   gearBox gears;
