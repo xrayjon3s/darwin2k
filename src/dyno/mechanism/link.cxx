@@ -192,7 +192,7 @@ int allocCount = 0;
 /////////////////////////////////////////////////////////////////////////////
 //
 // link::~link(void)
-// note: deletes parts belonging to the link
+// note: the assembly owns the parts
 //
 /////////////////////////////////////////////////////////////////////////////
 link::~link(void) {
@@ -205,10 +205,8 @@ link::~link(void) {
   // this will delete force records
   clearForceAccumulators();
 
-  // delete parts
   for (i = 0; i < isize(parts); i++) {
     getPart(i)->l = NULL;
-    delete getPart(i);
   }
 
   for (i = 0; i < isize(constraints); i++) {

@@ -213,34 +213,33 @@ class terrainGenerator : public d2kComponent {
   //////////////////////////////
 
   /// generates a flat terrain with the given height
-  mpoly *generateFlatTerrain(double h);
+  std::unique_ptr<mpoly> generateFlatTerrain(double h);
 
   /// generates sinusoidal terrain from the given parameters
-  mpoly *generateSinusoidalTerrain(double xWavelen, double xAmp, double xPhase,
-                                   double yWavelen, double yAmp, double yPhase,
-                                   int funcMode);
+  std::unique_ptr<mpoly> generateSinusoidalTerrain(double xWavelen, double xAmp,
+                                                   double xPhase,
+                                                   double yWavelen, double yAmp,
+                                                   double yPhase, int funcMode);
   /// generates (bad) random terrain
-  mpoly *generateRandomTerrain(int nsamp, double exponent, double max);
+  std::unique_ptr<mpoly> generateRandomTerrain(int nsamp, double exponent,
+                                               double max);
 
   /// generates an mpoly representing a rock
-  mpoly *generateRock(int isEllipsoidal, const triple &dim,
-                      const triple &center, int detailLevel = 2,
-                      int randomOrientation = 0);
+  std::unique_ptr<mpoly> generateRock(int isEllipsoidal, const triple &dim,
+                                      const triple &center, int detailLevel = 2,
+                                      int randomOrientation = 0);
 
   /// creates rocks of varying size based on a stochastic model
-  std::vector<mpoly *> *createRocksFromDistribution(double coverage, double a2,
-                                                    double d2,
-                                                    double dmin = 0.1,
-                                                    double dmax = 1.5,
-                                                    long seed = -1);
+  std::vector<std::unique_ptr<mpoly>> createRocksFromDistribution(
+      double coverage, double a2, double d2, double dmin = 0.1,
+      double dmax = 1.5, long seed = -1);
 
   /** creates rocks of varying size from one of several predefined
    * distributions
    */
-  std::vector<mpoly *> *createRocksFromDistribution(rockDistribution dist,
-                                                    double dmin = 0.1,
-                                                    double dmax = 1.5,
-                                                    long seed = -1);
+  std::vector<std::unique_ptr<mpoly>> createRocksFromDistribution(
+      rockDistribution dist, double dmin = 0.1, double dmax = 1.5,
+      long seed = -1);
 
   /// converts from map to world coordinates
   inline triple toWorld(const triple &xmap) { return q * xmap * (~q) + origin; }

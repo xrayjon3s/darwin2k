@@ -142,57 +142,53 @@ int elbowJoint2::createGeometry(handedness whichSide) {
 
   orad = computeOuterRadius(8, r, t);
 
-  mpoly *motorPoly = createMotorPoly(&act);
-  mpoly *gearboxPoly = createGearheadPoly(&gbx);
-  std::vector<mpoly *> *tubeList1 =
+  auto motorPoly = createMotorPoly(&act);
+  auto gearboxPoly = createGearheadPoly(&gbx);
+  auto tubeList1 =
       makeRegularHollowPrism(8, l / 2, orad, t, mat.density, G_GREY1, 1);
-  std::vector<mpoly *> *tubeList2 =
+  auto tubeList2 =
       makeRegularHollowPrism(8, l / 2, orad, t, mat.density, G_GREY2, 1);
-  mpoly *cap1 = makeRegularPrism(8, t, orad, mat.density, G_GREY1, 1);
-  mpoly *cap2 = makeRegularPrism(8, t, orad, mat.density, G_GREY2, 1);
+  auto cap1 = makeRegularPrism(8, t, orad, mat.density, G_GREY1, 1);
+  auto cap2 = makeRegularPrism(8, t, orad, mat.density, G_GREY2, 1);
 
-  mpoly *lowDetailTube1 = makeRegularPrism(lowDetailTubeNumSides, l / 2 + t,
-                                           orad, mat.density, G_GREY1, 1);
-  mpoly *lowDetailTube2 = makeRegularPrism(lowDetailTubeNumSides, l / 2 + t,
-                                           orad, mat.density, G_GREY2, 1);
+  auto lowDetailTube1 = makeRegularPrism(lowDetailTubeNumSides, l / 2 + t, orad,
+                                         mat.density, G_GREY1, 1);
+  auto lowDetailTube2 = makeRegularPrism(lowDetailTubeNumSides, l / 2 + t, orad,
+                                         mat.density, G_GREY2, 1);
 
-  transformPolyCoords(cap1, triple(0, 0, l), quaternion(0));
-  transformPolyCoords(cap2, triple(0, 0, -t), quaternion(0));
+  transformPolyCoords(*cap1, triple(0, 0, l), quaternion(0));
+  transformPolyCoords(*cap2, triple(0, 0, -t), quaternion(0));
 
-  part *p1 = new part;
-  part *p2 = new part;
+  as = std::make_unique<assembly>();
+  part *p1 = as->addPart(std::make_unique<part>());
+  part *p2 = as->addPart(std::make_unique<part>());
 
-  as = new assembly;
-  as->addPart(p1);
-  as->addPart(p2);
   as->root = p1;
   p1->name = "elbowPart1";
   p2->name = "elbowPart2";
 
-  p1->addMPoly(cap1);
+  p1->addMPoly(std::move(cap1));
   transformPolyListCoords(tubeList1, triple(0, 0, l / 2), quaternion(0));
-  p1->addMPolyList(tubeList1);
-  delete tubeList1;
+  p1->addMPolyList(std::move(tubeList1));
 
-  transformPolyCoords(lowDetailTube1, triple(0, 0, l / 2), quaternion(0));
-  p1->addBPoly(lowDetailTube1);
+  transformPolyCoords(*lowDetailTube1, triple(0, 0, l / 2), quaternion(0));
+  p1->addBPoly(std::move(lowDetailTube1));
 
-  p2->addMPolyList(tubeList2);
-  delete tubeList2;
-  p2->addMPoly(cap2);
-  p2->addMPoly(gearboxPoly);
-  p2->addMPoly(motorPoly);
+  p2->addMPolyList(std::move(tubeList2));
+  p2->addMPoly(std::move(cap2));
+  p2->addMPoly(std::move(gearboxPoly));
+  p2->addMPoly(std::move(motorPoly));
 
-  transformPolyCoords(lowDetailTube2, triple(0, 0, -t), quaternion(0));
-  p2->addBPoly(lowDetailTube2);
+  transformPolyCoords(*lowDetailTube2, triple(0, 0, -t), quaternion(0));
+  p2->addBPoly(std::move(lowDetailTube2));
 
-  connector *c1 = new connector(p1, 0);
+  connector *c1 = p1->addConnector(0);
   c1->frame = tmatrix(0, 0, angleOffset * M_PI / 180.0, 0, 0, l / 2);
 
-  connector *c2 = new connector(p2, 0);
+  connector *c2 = p2->addConnector(0);
   c2->frame = tmatrix(0, 0, 0, 0, 0, l / 2);
 
-  joint *jt = new joint(c1, c2, 0, joint::REVOLUTE, errors, this);
+  joint *jt = joint::create(c1, c2, 0, joint::REVOLUTE, errors, this);
   jt->limits[0] = 1;
   jt->max(0) = 175 * M_PI / 180.0;
   jt->min(0) = -175 * M_PI / 180.0;
@@ -200,15 +196,15 @@ int elbowJoint2::createGeometry(handedness whichSide) {
   jt->viscousFriction(0) = lim.damping;
   jt->inertia(0) = lim.actI;
 
-  c1 = new connector(p1);
+  c1 = p1->addConnector();
   c1->frame = tmatrix(0, -M_PI / 2, 0, -orad, 0, l / 2);
   as->addConnector(c1);
 
-  c2 = new connector(p2);
+  c2 = p2->addConnector();
   c2->frame = tmatrix(0, M_PI / 2, 0, orad, 0, l / 2);
   as->addConnector(c2);
 
-  c1 = new connector(p1);
+  c1 = p1->addConnector();
   c1->frame = tmatrix(0, M_PI, 0, 0, 0, -t);
   as->addConnector(c1);
 
@@ -284,60 +280,57 @@ int offsetElbow::createGeometry(handedness whichSide) {
   double orad = computeOuterRadius(8, r, t);
   double d = getParam(5)->val + (t + orad) * 1.001;
 
-  mpoly *motorPoly = createMotorPoly(&act);
-  mpoly *gearboxPoly = createGearheadPoly(&gbx);
+  auto motorPoly = createMotorPoly(&act);
+  auto gearboxPoly = createGearheadPoly(&gbx);
 
-  std::vector<mpoly *> *tubeList =
+  auto tubeList =
       makeRegularHollowPrism(8, l, orad, t, mat.density, G_GREY1, 1);
-  mpoly *cap1 = makeRoundedRectangle(orad, d, t, mat.density, G_BLUE2);
-  mpoly *cap2 = makeRoundedRectangle(orad, d, t, mat.density, G_BLUE2);
-  mpoly *bracket = createBlock(triple(2 * orad, t, l), triple(-orad, -d, 0),
-                               mat.density, G_BLUE2);
+  auto cap1 = makeRoundedRectangle(orad, d, t, mat.density, G_BLUE2);
+  auto cap2 = makeRoundedRectangle(orad, d, t, mat.density, G_BLUE2);
+  auto bracket = createBlock(triple(2 * orad, t, l), triple(-orad, -d, 0),
+                             mat.density, G_BLUE2);
 
-  mpoly *lowDetailTube =
+  auto lowDetailTube =
       makeRegularPrism(lowDetailTubeNumSides, l - geomCollGap * 2, orad,
                        mat.density, G_GREY1, 1);
-  transformPolyCoords(lowDetailTube, triple(0, 0, geomCollGap), quaternion(0));
+  transformPolyCoords(*lowDetailTube, triple(0, 0, geomCollGap), quaternion(0));
 
-  transformPolyCoords(cap1, triple(0, 0, l), quaternion(0));
-  transformPolyCoords(cap2, triple(0, 0, -t), quaternion(0));
-  transformPolyCoords(motorPoly, triple(0, 0, gbx.length), quaternion(0));
+  transformPolyCoords(*cap1, triple(0, 0, l), quaternion(0));
+  transformPolyCoords(*cap2, triple(0, 0, -t), quaternion(0));
+  transformPolyCoords(*motorPoly, triple(0, 0, gbx.length), quaternion(0));
 
-  part *p1 = new part;
-  part *p2 = new part;
+  as = std::make_unique<assembly>();
+  part *p1 = as->addPart(std::make_unique<part>());
+  part *p2 = as->addPart(std::make_unique<part>());
 
   p1->name = "offsetElbowTube";
   p2->name = "offsetElbowBracket";
 
-  as = new assembly;
-  as->addPart(p1);
-  as->addPart(p2);
   as->root = p1;
 
-  p1->addMPolyList(tubeList);
-  delete tubeList;
+  p1->addMPolyList(std::move(tubeList));
 
-  p1->addBPoly(lowDetailTube);
-  p1->addMPoly(gearboxPoly);
-  p1->addMPoly(motorPoly);
+  p1->addBPoly(std::move(lowDetailTube));
+  p1->addMPoly(std::move(gearboxPoly));
+  p1->addMPoly(std::move(motorPoly));
 
-  p2->addMPoly(cap1);
-  p2->addMPoly(cap2);
-  p2->addMPoly(bracket);
+  p2->addMPoly(std::move(cap1));
+  p2->addMPoly(std::move(cap2));
+  p2->addMPoly(std::move(bracket));
 
   // if (whichSide == module::RIGHT) angleOffset = -angleOffset;
-  connector *c1 = new connector(p1, 0);
+  connector *c1 = p1->addConnector(0);
   c1->frame = tmatrix(0, 0, 0, 0, 0, 0);
   // was c1->frame = tmatrix(0, 0, (angleOffset)*M_PI/180.0, 0, 0, 0);
   // was angleOffset+180
 
-  connector *c2 = new connector(p2, 0);
+  connector *c2 = p2->addConnector(0);
   c2->frame = tmatrix(0, 0, 0, 0, 0, 0);
   if (whichSide == module::RIGHT) {
     c1->rotate(tmatrix::y, M_PI);
     c2->rotate(tmatrix::y, M_PI);
   }
-  joint *jt = new joint(c1, c2, 0, joint::REVOLUTE, errors, this);
+  joint *jt = joint::create(c1, c2, 0, joint::REVOLUTE, errors, this);
   jt->limits[0] = 1;
   jt->max(0) = M_PI / 2;
   jt->min(0) = -M_PI / 2;
@@ -354,11 +347,11 @@ int offsetElbow::createGeometry(handedness whichSide) {
   }
   */
 
-  c1 = new connector(p1);
+  c1 = p1->addConnector();
   c1->frame = tmatrix(-M_PI / 2, 0, 0, 0, orad, l / 2);
   as->addConnector(c1);
 
-  c2 = new connector(p2);
+  c2 = p2->addConnector();
   c2->frame = tmatrix(M_PI / 2, 0, 0, 0, -d, l / 2);
   as->addConnector(c2);
 
@@ -459,67 +452,64 @@ int offsetElbow2::createGeometry(handedness whichSide) {
   double orad = computeOuterRadius(8, r, t);
   double d = getParam(6)->val + (t + orad) * 1.001;
 
-  mpoly *motorPoly = createMotorPoly(&act);
-  mpoly *gearboxPoly = createGearheadPoly(&gbx);
-  mpoly *auxGearboxPoly = useAuxStage ? createGearheadPoly(&auxGbx) : NULL;
+  auto motorPoly = createMotorPoly(&act);
+  auto gearboxPoly = createGearheadPoly(&gbx);
+  auto auxGearboxPoly = useAuxStage ? createGearheadPoly(&auxGbx) : nullptr;
 
-  std::vector<mpoly *> *tubeList =
+  auto tubeList =
       makeRegularHollowPrism(8, l, orad, t, mat.density, G_GREY1, 1);
-  mpoly *cap1 = makeRoundedRectangle(orad, d, t, mat.density, G_BLUE2);
-  mpoly *cap2 = makeRoundedRectangle(orad, d, t, mat.density, G_BLUE2);
-  mpoly *bracket = createBlock(triple(2 * orad, t, l), triple(-orad, -d, 0),
-                               mat.density, G_BLUE2);
+  auto cap1 = makeRoundedRectangle(orad, d, t, mat.density, G_BLUE2);
+  auto cap2 = makeRoundedRectangle(orad, d, t, mat.density, G_BLUE2);
+  auto bracket = createBlock(triple(2 * orad, t, l), triple(-orad, -d, 0),
+                             mat.density, G_BLUE2);
 
-  mpoly *lowDetailTube =
+  auto lowDetailTube =
       makeRegularPrism(lowDetailTubeNumSides, l - geomCollGap * 2, orad,
                        mat.density, G_GREY1, 1);
-  transformPolyCoords(lowDetailTube, triple(0, 0, geomCollGap), quaternion(0));
+  transformPolyCoords(*lowDetailTube, triple(0, 0, geomCollGap), quaternion(0));
 
-  transformPolyCoords(cap1, triple(0, 0, l), quaternion(0));
-  transformPolyCoords(cap2, triple(0, 0, -t), quaternion(0));
-  transformPolyCoords(gearboxPoly,
+  transformPolyCoords(*cap1, triple(0, 0, l), quaternion(0));
+  transformPolyCoords(*cap2, triple(0, 0, -t), quaternion(0));
+  transformPolyCoords(*gearboxPoly,
                       triple(0, 0, useAuxStage ? auxGbx.length : 0),
                       quaternion(0));
   transformPolyCoords(
-      motorPoly, triple(0, 0, gbx.length + (useAuxStage ? auxGbx.length : 0)),
+      *motorPoly, triple(0, 0, gbx.length + (useAuxStage ? auxGbx.length : 0)),
       quaternion(0));
 
-  part *p1 = new part;
-  part *p2 = new part;
+  as = std::make_unique<assembly>();
+  part *p1 = as->addPart(std::make_unique<part>());
+  part *p2 = as->addPart(std::make_unique<part>());
 
   p1->name = "offsetElbowTube";
   p2->name = "offsetElbowBracket";
 
-  as = new assembly;
-  as->addPart(p1);
-  as->addPart(p2);
   as->root = p1;
 
-  p1->addMPolyList(tubeList);
-  delete tubeList;
+  p1->addMPolyList(std::move(tubeList));
 
-  p1->addBPoly(lowDetailTube);
-  p1->addMPoly(gearboxPoly);
-  if (useAuxStage) p1->addMPoly(auxGearboxPoly);
-  p1->addMPoly(motorPoly);
+  p1->addBPoly(std::move(lowDetailTube));
+  p1->addMPoly(std::move(gearboxPoly));
+  if (useAuxStage) p1->addMPoly(std::move(auxGearboxPoly));
+  p1->addMPoly(std::move(motorPoly));
 
-  p2->addMPoly(cap1);
-  p2->addMPoly(cap2);
-  p2->addMPoly(bracket);
+  p2->addMPoly(std::move(cap1));
+  p2->addMPoly(std::move(cap2));
+  p2->addMPoly(std::move(bracket));
 
   // if (whichSide == module::RIGHT) angleOffset = -angleOffset;
-  connector *c1 = new connector(p1, 0);
+  connector *c1 = p1->addConnector(0);
   c1->frame = tmatrix(0, 0, 0, 0, 0, 0);
   // was c1->frame = tmatrix(0, 0, (angleOffset)*M_PI/180.0, 0, 0, 0);
   // was angleOffset+180
 
-  connector *c2 = new connector(p2, 0);
+  connector *c2 = p2->addConnector(0);
   c2->frame = tmatrix(0, 0, 0, 0, 0, 0);
   if (whichSide == module::RIGHT) {
     c1->rotate(tmatrix::y, M_PI);
     c2->rotate(tmatrix::y, M_PI);
   }
-  joint *jt = new joint(c1, c2, 0, joint::REVOLUTE, errors, this);
+  joint *jt = joint::create(c1, c2, 0, joint::REVOLUTE, errors, this);
   jt->limits[0] = 1;
   jt->max(0) = M_PI / 2;
   jt->min(0) = -M_PI / 2;
@@ -536,11 +526,11 @@ int offsetElbow2::createGeometry(handedness whichSide) {
   }
   */
 
-  c1 = new connector(p1);
+  c1 = p1->addConnector();
   c1->frame = tmatrix(-M_PI / 2, 0, 0, 0, orad, l / 2);
   as->addConnector(c1);
 
-  c2 = new connector(p2);
+  c2 = p2->addConnector();
   c2->frame = tmatrix(M_PI / 2, 0, 0, 0, -d, l / 2);
   as->addConnector(c2);
 
@@ -620,81 +610,78 @@ int inlineRevolute2::createGeometry(handedness whichSide) {
     l2 = ol - l - 2 * t;  // length of 2nd section
   }
 
-  as = new assembly;
+  as = std::make_unique<assembly>();
 
   //
   // make 1st part
   //
-  part *p1 = new part;
-  mpoly *motorPoly = createMotorPoly(&act);
-  mpoly *gearboxPoly = createGearheadPoly(&gbx);
+  part *p1 = as->addPart(std::make_unique<part>());
+  auto motorPoly = createMotorPoly(&act);
+  auto gearboxPoly = createGearheadPoly(&gbx);
 
-  std::vector<mpoly *> *tubeList1 =
+  auto tubeList1 =
       makeRegularHollowPrism(8, l, orad, t, mat.density, G_GREY1, 1);
-  mpoly *cap1 = makeRegularPrism(8, t, orad, mat.density, G_BLUE1, 1);
+  auto cap1 = makeRegularPrism(8, t, orad, mat.density, G_BLUE1, 1);
 
-  mpoly *lowDetailTube1 =
+  auto lowDetailTube1 =
       makeRegularPrism(lowDetailTubeNumSides, l + t - geomCollGap, orad,
                        mat.density, G_GREY1, 1);
-  transformPolyCoords(lowDetailTube1, triple(0, 0, -t), quaternion(0));
-  transformPolyCoords(gearboxPoly, triple(0, 0, act.length), quaternion(0));
+  transformPolyCoords(*lowDetailTube1, triple(0, 0, -t), quaternion(0));
+  transformPolyCoords(*gearboxPoly, triple(0, 0, act.length), quaternion(0));
 
-  as->addPart(p1);
   as->root = p1;
-  p1->addMPolyList(tubeList1);
-  delete tubeList1;
+  p1->addMPolyList(std::move(tubeList1));
 
-  transformPolyCoords(cap1, triple(0, 0, -t), quaternion(0));
-  p1->addMPoly(cap1);
-  p1->addBPoly(lowDetailTube1);
-  p1->addMPoly(gearboxPoly);
-  p1->addMPoly(motorPoly);
+  transformPolyCoords(*cap1, triple(0, 0, -t), quaternion(0));
+  p1->addMPoly(std::move(cap1));
+  p1->addBPoly(std::move(lowDetailTube1));
+  p1->addMPoly(std::move(gearboxPoly));
+  p1->addMPoly(std::move(motorPoly));
   p1->name = "inlineRevolutePart1";
 
   //
   // make 2nd part
   //
-  part *p2 = new part;
+  part *p2 = as->addPart(std::make_unique<part>());
   p1->name = "inlineRevolutePart2";
-  as->addPart(p2);
-  mpoly *cap2;
+  std::unique_ptr<mpoly> cap2;
   if (l2 > 0) {
     if (l2 > geomMinDim) {
       cap2 = makeRegularPrism(8, t, or2, mat.density, G_GREY2, 1);
-      transformPolyCoords(cap2, triple(0, 0, l2), quaternion(0));
-      std::vector<mpoly *> *tubeList2 =
+      transformPolyCoords(*cap2, triple(0, 0, l2), quaternion(0));
+      auto tubeList2 =
           makeRegularHollowPrism(8, l2, or2, t, mat.density, G_GREY2, 1);
-      mpoly *lowDetailTube2 = makeRegularPrism(lowDetailTubeNumSides, l2 + t,
-                                               or2, mat.density, G_GREY2, 1);
+      auto lowDetailTube2 = makeRegularPrism(lowDetailTubeNumSides, l2 + t, or2,
+                                             mat.density, G_GREY2, 1);
 
-      p2->addMPolyList(tubeList2);
-      delete tubeList2;
-      p2->addBPoly(lowDetailTube2);
+      p2->addMPolyList(std::move(tubeList2));
+      p2->addBPoly(std::move(lowDetailTube2));
     } else {
       // l2 is tiny, just lump it into the cap.
       cap2 = makeRegularPrism(8, t + l2, or2, mat.density, G_BLUE2, 1);
     }
   } else {
     cap2 = makeRegularPrism(8, t, orad, mat.density, G_BLUE2, 1);
-    mpoly *lowDetailCap = makeRegularPrism(
-        lowDetailTubeNumSides, t - geomCollGap, or2, mat.density, G_GREY2, 1);
-    transformPolyCoords(lowDetailCap, triple(0, 0, geomCollGap), quaternion(0));
-    p2->addBPoly(lowDetailCap);
+    auto lowDetailCap = makeRegularPrism(lowDetailTubeNumSides, t - geomCollGap,
+                                         or2, mat.density, G_GREY2, 1);
+    transformPolyCoords(*lowDetailCap, triple(0, 0, geomCollGap),
+                        quaternion(0));
+    p2->addBPoly(std::move(lowDetailCap));
   }
-  p2->addMPoly(cap2);
+  p2->addMPoly(std::move(cap2));
 
   // c1 will have ID 2
-  connector *c1 = new connector(p1, 0);
+  connector *c1 = p1->addConnector(0);
   c1->frame[2][3] = l;  // translate in the z direction by l
 
   // c2 will have ID 3
-  connector *c2 = new connector(p2, 0);  // frame is at part origin
+  connector *c2 = p2->addConnector(0);  // frame is at part origin
   if (whichSide == module::RIGHT) {
     c1->rotate(tmatrix::y, M_PI);
     c2->rotate(tmatrix::y, M_PI);
   }
 
-  joint *jt = new joint(c1, c2, 0, joint::REVOLUTE, errors, this);
+  joint *jt = joint::create(c1, c2, 0, joint::REVOLUTE, errors, this);
   jt->limits[0] = 1;
   jt->max(0) = M_PI;
   jt->min(0) = -M_PI;
@@ -702,11 +689,11 @@ int inlineRevolute2::createGeometry(handedness whichSide) {
   jt->viscousFriction(0) = lim.damping;
   jt->inertia(0) = lim.actI;
 
-  c1 = new connector(p1);
+  c1 = p1->addConnector();
   c1->frame = tmatrix(0, M_PI, 0, 0, 0, -t);
   as->addConnector(c1);  // connectorID = 0
 
-  c2 = new connector(p2);
+  c2 = p2->addConnector();
   if (l2 < 0) l2 = 0;
   c2->frame = tmatrix(0, 0, 0, 0, 0, l2 + t);
   as->addConnector(c2);  // connectorID = 1
@@ -843,87 +830,84 @@ int inlineRevolute3::createGeometry(handedness whichSide) {
     l2 = ol - l - 2 * t;  // length of 2nd section
   }
 
-  as = new assembly;
+  as = std::make_unique<assembly>();
 
   //
   // make 1st part
   //
-  part *p1 = new part;
-  mpoly *motorPoly = createMotorPoly(&act);
-  mpoly *gearboxPoly = createGearheadPoly(&gbx);
-  mpoly *auxGearboxPoly = useAuxStage ? createGearheadPoly(&auxGbx) : NULL;
+  part *p1 = as->addPart(std::make_unique<part>());
+  auto motorPoly = createMotorPoly(&act);
+  auto gearboxPoly = createGearheadPoly(&gbx);
+  auto auxGearboxPoly = useAuxStage ? createGearheadPoly(&auxGbx) : nullptr;
 
-  std::vector<mpoly *> *tubeList1 =
+  auto tubeList1 =
       makeRegularHollowPrism(8, l, orad, t, mat.density, G_GREY1, 1);
-  mpoly *cap1 = makeRegularPrism(8, t, orad, mat.density, G_BLUE1, 1);
+  auto cap1 = makeRegularPrism(8, t, orad, mat.density, G_BLUE1, 1);
 
-  mpoly *lowDetailTube1 =
+  auto lowDetailTube1 =
       makeRegularPrism(lowDetailTubeNumSides, l + t - geomCollGap, orad,
                        mat.density, G_GREY1, 1);
-  transformPolyCoords(lowDetailTube1, triple(0, 0, -t), quaternion(0));
-  transformPolyCoords(gearboxPoly, triple(0, 0, act.length), quaternion(0));
+  transformPolyCoords(*lowDetailTube1, triple(0, 0, -t), quaternion(0));
+  transformPolyCoords(*gearboxPoly, triple(0, 0, act.length), quaternion(0));
   if (useAuxStage) {
-    transformPolyCoords(auxGearboxPoly, triple(0, 0, act.length + gbx.length),
+    transformPolyCoords(*auxGearboxPoly, triple(0, 0, act.length + gbx.length),
                         quaternion(0));
   }
 
-  as->addPart(p1);
   as->root = p1;
-  p1->addMPolyList(tubeList1);
-  delete tubeList1;
+  p1->addMPolyList(std::move(tubeList1));
 
-  transformPolyCoords(cap1, triple(0, 0, -t), quaternion(0));
-  p1->addMPoly(cap1);
-  p1->addBPoly(lowDetailTube1);
-  if (useAuxStage) p1->addMPoly(auxGearboxPoly);
-  p1->addMPoly(gearboxPoly);
-  p1->addMPoly(motorPoly);
+  transformPolyCoords(*cap1, triple(0, 0, -t), quaternion(0));
+  p1->addMPoly(std::move(cap1));
+  p1->addBPoly(std::move(lowDetailTube1));
+  if (useAuxStage) p1->addMPoly(std::move(auxGearboxPoly));
+  p1->addMPoly(std::move(gearboxPoly));
+  p1->addMPoly(std::move(motorPoly));
   p1->name = "inlineRevolutePart1";
 
   //
   // make 2nd part
   //
-  part *p2 = new part;
+  part *p2 = as->addPart(std::make_unique<part>());
   p1->name = "inlineRevolutePart2";
-  as->addPart(p2);
-  mpoly *cap2;
+  std::unique_ptr<mpoly> cap2;
   if (l2 > 0) {
     if (l2 > geomMinDim) {
       cap2 = makeRegularPrism(8, t, or2, mat.density, G_GREY2, 1);
-      transformPolyCoords(cap2, triple(0, 0, l2), quaternion(0));
-      std::vector<mpoly *> *tubeList2 =
+      transformPolyCoords(*cap2, triple(0, 0, l2), quaternion(0));
+      auto tubeList2 =
           makeRegularHollowPrism(8, l2, or2, t, mat.density, G_GREY2, 1);
-      mpoly *lowDetailTube2 = makeRegularPrism(lowDetailTubeNumSides, l2 + t,
-                                               or2, mat.density, G_GREY2, 1);
+      auto lowDetailTube2 = makeRegularPrism(lowDetailTubeNumSides, l2 + t, or2,
+                                             mat.density, G_GREY2, 1);
 
-      p2->addMPolyList(tubeList2);
-      delete tubeList2;
-      p2->addBPoly(lowDetailTube2);
+      p2->addMPolyList(std::move(tubeList2));
+      p2->addBPoly(std::move(lowDetailTube2));
     } else {
       // l2 is tiny, just lump it into the cap.
       cap2 = makeRegularPrism(8, t + l2, or2, mat.density, G_BLUE2, 1);
     }
   } else {
     cap2 = makeRegularPrism(8, t, orad, mat.density, G_BLUE2, 1);
-    mpoly *lowDetailCap = makeRegularPrism(
-        lowDetailTubeNumSides, t - geomCollGap, or2, mat.density, G_GREY2, 1);
-    transformPolyCoords(lowDetailCap, triple(0, 0, geomCollGap), quaternion(0));
-    p2->addBPoly(lowDetailCap);
+    auto lowDetailCap = makeRegularPrism(lowDetailTubeNumSides, t - geomCollGap,
+                                         or2, mat.density, G_GREY2, 1);
+    transformPolyCoords(*lowDetailCap, triple(0, 0, geomCollGap),
+                        quaternion(0));
+    p2->addBPoly(std::move(lowDetailCap));
   }
-  p2->addMPoly(cap2);
+  p2->addMPoly(std::move(cap2));
 
   // c1 will have ID 2
-  connector *c1 = new connector(p1, 0);
+  connector *c1 = p1->addConnector(0);
   c1->frame[2][3] = l;  // translate in the z direction by l
 
   // c2 will have ID 3
-  connector *c2 = new connector(p2, 0);  // frame is at part origin
+  connector *c2 = p2->addConnector(0);  // frame is at part origin
   if (whichSide == module::RIGHT) {
     c1->rotate(tmatrix::y, M_PI);
     c2->rotate(tmatrix::y, M_PI);
   }
 
-  joint *jt = new joint(c1, c2, 0, joint::REVOLUTE, errors, this);
+  joint *jt = joint::create(c1, c2, 0, joint::REVOLUTE, errors, this);
   jt->limits[0] = 1;
   jt->max(0) = M_PI;
   jt->min(0) = -M_PI;
@@ -931,11 +915,11 @@ int inlineRevolute3::createGeometry(handedness whichSide) {
   jt->viscousFriction(0) = lim.damping;
   jt->inertia(0) = lim.actI;
 
-  c1 = new connector(p1);
+  c1 = p1->addConnector();
   c1->frame = tmatrix(0, M_PI, 0, 0, 0, -t);
   as->addConnector(c1);  // connectorID = 0
 
-  c2 = new connector(p2);
+  c2 = p2->addConnector();
   if (l2 < 0) l2 = 0;
   c2->frame = tmatrix(0, 0, 0, 0, 0, l2 + t);
   as->addConnector(c2);  // connectorID = 1
@@ -1060,93 +1044,90 @@ int rightAngleJoint::createGeometry(handedness whichSide) {
     l2 = ol - l / 2 - t;  // length of 2nd section
   }
 
-  as = new assembly;
+  as = std::make_unique<assembly>();
 
   //
   // make 1st part
   //
-  part *p1 = new part;
-  mpoly *motorPoly = createMotorPoly(&act);
-  mpoly *gearboxPoly = createGearheadPoly(&gbx);
-  std::vector<mpoly *> *tubeList1 =
+  part *p1 = as->addPart(std::make_unique<part>());
+  auto motorPoly = createMotorPoly(&act);
+  auto gearboxPoly = createGearheadPoly(&gbx);
+  auto tubeList1 =
       makeRegularHollowPrism(8, l, orad, t, mat.density, G_BLUE2, 1);
-  mpoly *cap1 = makeRegularPrism(8, t, orad, mat.density, G_BLUE2, 1);
+  auto cap1 = makeRegularPrism(8, t, orad, mat.density, G_BLUE2, 1);
 
-  mpoly *lowDetailTube1 =
+  auto lowDetailTube1 =
       makeRoundedRectangle(orad, orad + t, l + t, mat.density, G_BLUE2);
-  transformPolyCoords(lowDetailTube1, triple(0, 0, -t), quaternion(0));
-  transformPolyCoords(gearboxPoly, triple(0, 0, act.length), quaternion(0));
+  transformPolyCoords(*lowDetailTube1, triple(0, 0, -t), quaternion(0));
+  transformPolyCoords(*gearboxPoly, triple(0, 0, act.length), quaternion(0));
 
-  as->addPart(p1);
   as->root = p1;
   p1->name = "rightAngleBase";
 
-  p1->addMPolyList(tubeList1);
-  delete tubeList1;
+  p1->addMPolyList(std::move(tubeList1));
 
-  transformPolyCoords(cap1, triple(0, 0, -t), quaternion(0));
-  p1->addMPoly(cap1);
-  p1->addBPoly(lowDetailTube1);
-  p1->addMPoly(gearboxPoly);
-  p1->addMPoly(motorPoly);
+  transformPolyCoords(*cap1, triple(0, 0, -t), quaternion(0));
+  p1->addMPoly(std::move(cap1));
+  p1->addBPoly(std::move(lowDetailTube1));
+  p1->addMPoly(std::move(gearboxPoly));
+  p1->addMPoly(std::move(motorPoly));
 
-  mpoly *lBracket = createBlock(triple(t, orad, l + t),
-                                triple(-orad, -orad, -t), mat.density, G_BLUE2);
-  mpoly *rBracket =
+  auto lBracket = createBlock(triple(t, orad, l + t), triple(-orad, -orad, -t),
+                              mat.density, G_BLUE2);
+  auto rBracket =
       createBlock(triple(t, orad, l + t), triple(orad - t, -orad, -t),
                   mat.density, G_BLUE2);
-  mpoly *bBracket =
+  auto bBracket =
       createBlock(triple(2 * orad, t, l + t), triple(-orad, -orad - t, -t),
                   mat.density, G_BLUE2);
-  p1->addMPoly(lBracket);
-  p1->addMPoly(rBracket);
-  p1->addMPoly(bBracket);
+  p1->addMPoly(std::move(lBracket));
+  p1->addMPoly(std::move(rBracket));
+  p1->addMPoly(std::move(bBracket));
 
   //
   // make 2nd part
   //
-  part *p2 = new part;
+  part *p2 = as->addPart(std::make_unique<part>());
   p1->name = "rightAngleTube";
-  as->addPart(p2);
-  mpoly *cap2;
+  std::unique_ptr<mpoly> cap2;
   if (l2 > 0) {
     if (l2 > geomMinDim) {
       cap2 = makeRegularPrism(8, t, or2, mat.density, G_GREY2, 1);
-      transformPolyCoords(cap2, triple(0, 0, l2), quaternion(0));
-      std::vector<mpoly *> *tubeList2 =
+      transformPolyCoords(*cap2, triple(0, 0, l2), quaternion(0));
+      auto tubeList2 =
           makeRegularHollowPrism(8, l2, or2, t, mat.density, G_GREY2, 1);
-      mpoly *lowDetailTube2 =
+      auto lowDetailTube2 =
           makeRegularPrism(lowDetailTubeNumSides, l2 + t - geomCollGap, or2,
                            mat.density, G_GREY2, 1);
-      transformPolyCoords(lowDetailTube2, triple(0, 0, geomCollGap),
+      transformPolyCoords(*lowDetailTube2, triple(0, 0, geomCollGap),
                           quaternion(0));
-      p2->addMPolyList(tubeList2);
-      p2->addBPoly(lowDetailTube2);
-      delete tubeList2;
+      p2->addMPolyList(std::move(tubeList2));
+      p2->addBPoly(std::move(lowDetailTube2));
     } else {
       cap2 = makeRegularPrism(8, l2 + t, or2, mat.density, G_GREY2, 1);
     }
   } else {
     cap2 = makeRegularPrism(8, t, orad, mat.density, G_GREY2, 1);
-    mpoly *lowDetailCap = makeRegularPrism(
-        lowDetailTubeNumSides, t - geomCollGap, or2, mat.density, G_GREY2, 1);
-    transformPolyCoords(lowDetailCap, triple(0, 0, geomCollGap), quaternion(0));
-    p2->addBPoly(lowDetailCap);
+    auto lowDetailCap = makeRegularPrism(lowDetailTubeNumSides, t - geomCollGap,
+                                         or2, mat.density, G_GREY2, 1);
+    transformPolyCoords(*lowDetailCap, triple(0, 0, geomCollGap),
+                        quaternion(0));
+    p2->addBPoly(std::move(lowDetailCap));
   }
-  p2->addMPoly(cap2);
+  p2->addMPoly(std::move(cap2));
 
   // c1 will have ID 2
-  connector *c1 = new connector(p1, 0);
+  connector *c1 = p1->addConnector(0);
   c1->frame[2][3] = l;  // translate in the z direction by l
 
   // c2 will have ID 3
-  connector *c2 = new connector(p2, 0);  // frame is at part origin
+  connector *c2 = p2->addConnector(0);  // frame is at part origin
   if (whichSide == module::RIGHT) {
     c1->rotate(tmatrix::y, M_PI);
     c2->rotate(tmatrix::y, M_PI);
   }
 
-  joint *jt = new joint(c1, c2, 0, joint::REVOLUTE, errors, this);
+  joint *jt = joint::create(c1, c2, 0, joint::REVOLUTE, errors, this);
   jt->limits[0] = 1;
   jt->max(0) = M_PI;
   jt->min(0) = -M_PI;
@@ -1154,12 +1135,12 @@ int rightAngleJoint::createGeometry(handedness whichSide) {
   jt->viscousFriction(0) = lim.damping;
   jt->inertia(0) = lim.actI;
 
-  c1 = new connector(p1);
+  c1 = p1->addConnector();
   c1->frame = tmatrix(M_PI / 2, 0, 0, 0, -orad - t, l / 2);
   as->addConnector(c1);  // connectorID = 0
 
   if (l2 < 0) l2 = 0;
-  c2 = new connector(p2);
+  c2 = p2->addConnector();
   c2->frame = tmatrix(0, 0, 0, 0, 0, l2 + t);
   as->addConnector(c2);  // connectorID = 1
 
@@ -1292,99 +1273,96 @@ int rightAngleJoint2::createGeometry(handedness whichSide) {
     l2 = ol - l / 2 - t;  // length of 2nd section
   }
 
-  as = new assembly;
+  as = std::make_unique<assembly>();
 
   //
   // make 1st part
   //
-  part *p1 = new part;
-  mpoly *motorPoly = createMotorPoly(&act);
-  mpoly *gearboxPoly = createGearheadPoly(&gbx);
-  mpoly *auxGearboxPoly = useAuxStage ? createGearheadPoly(&auxGbx) : NULL;
-  std::vector<mpoly *> *tubeList1 =
+  part *p1 = as->addPart(std::make_unique<part>());
+  auto motorPoly = createMotorPoly(&act);
+  auto gearboxPoly = createGearheadPoly(&gbx);
+  auto auxGearboxPoly = useAuxStage ? createGearheadPoly(&auxGbx) : nullptr;
+  auto tubeList1 =
       makeRegularHollowPrism(8, l, orad, t, mat.density, G_BLUE2, 1);
-  mpoly *cap1 = makeRegularPrism(8, t, orad, mat.density, G_BLUE2, 1);
+  auto cap1 = makeRegularPrism(8, t, orad, mat.density, G_BLUE2, 1);
 
-  mpoly *lowDetailTube1 =
+  auto lowDetailTube1 =
       makeRoundedRectangle(orad, orad + t, l + t, mat.density, G_BLUE2);
-  transformPolyCoords(lowDetailTube1, triple(0, 0, -t), quaternion(0));
-  transformPolyCoords(gearboxPoly, triple(0, 0, act.length), quaternion(0));
+  transformPolyCoords(*lowDetailTube1, triple(0, 0, -t), quaternion(0));
+  transformPolyCoords(*gearboxPoly, triple(0, 0, act.length), quaternion(0));
   if (useAuxStage) {
-    transformPolyCoords(auxGearboxPoly, triple(0, 0, act.length + gbx.length),
+    transformPolyCoords(*auxGearboxPoly, triple(0, 0, act.length + gbx.length),
                         quaternion(0));
   }
 
-  as->addPart(p1);
   as->root = p1;
   p1->name = "rightAngleBase";
 
-  p1->addMPolyList(tubeList1);
-  delete tubeList1;
+  p1->addMPolyList(std::move(tubeList1));
 
-  transformPolyCoords(cap1, triple(0, 0, -t), quaternion(0));
-  p1->addMPoly(cap1);
-  p1->addBPoly(lowDetailTube1);
-  if (useAuxStage) p1->addMPoly(auxGearboxPoly);
-  p1->addMPoly(gearboxPoly);
-  p1->addMPoly(motorPoly);
+  transformPolyCoords(*cap1, triple(0, 0, -t), quaternion(0));
+  p1->addMPoly(std::move(cap1));
+  p1->addBPoly(std::move(lowDetailTube1));
+  if (useAuxStage) p1->addMPoly(std::move(auxGearboxPoly));
+  p1->addMPoly(std::move(gearboxPoly));
+  p1->addMPoly(std::move(motorPoly));
 
-  mpoly *lBracket = createBlock(triple(t, orad, l + t),
-                                triple(-orad, -orad, -t), mat.density, G_BLUE2);
-  mpoly *rBracket =
+  auto lBracket = createBlock(triple(t, orad, l + t), triple(-orad, -orad, -t),
+                              mat.density, G_BLUE2);
+  auto rBracket =
       createBlock(triple(t, orad, l + t), triple(orad - t, -orad, -t),
                   mat.density, G_BLUE2);
-  mpoly *bBracket =
+  auto bBracket =
       createBlock(triple(2 * orad, t, l + t), triple(-orad, -orad - t, -t),
                   mat.density, G_BLUE2);
-  p1->addMPoly(lBracket);
-  p1->addMPoly(rBracket);
-  p1->addMPoly(bBracket);
+  p1->addMPoly(std::move(lBracket));
+  p1->addMPoly(std::move(rBracket));
+  p1->addMPoly(std::move(bBracket));
 
   //
   // make 2nd part
   //
-  part *p2 = new part;
+  part *p2 = as->addPart(std::make_unique<part>());
   p1->name = "rightAngleTube";
-  as->addPart(p2);
-  mpoly *cap2;
+  std::unique_ptr<mpoly> cap2;
   if (l2 > 0) {
     if (l2 > geomMinDim) {
       cap2 = makeRegularPrism(8, t, or2, mat.density, G_GREY2, 1);
-      transformPolyCoords(cap2, triple(0, 0, l2), quaternion(0));
-      std::vector<mpoly *> *tubeList2 =
+      transformPolyCoords(*cap2, triple(0, 0, l2), quaternion(0));
+      auto tubeList2 =
           makeRegularHollowPrism(8, l2, or2, t, mat.density, G_GREY2, 1);
-      mpoly *lowDetailTube2 =
+      auto lowDetailTube2 =
           makeRegularPrism(lowDetailTubeNumSides, l2 + t - geomCollGap, or2,
                            mat.density, G_GREY2, 1);
-      transformPolyCoords(lowDetailTube2, triple(0, 0, geomCollGap),
+      transformPolyCoords(*lowDetailTube2, triple(0, 0, geomCollGap),
                           quaternion(0));
-      p2->addMPolyList(tubeList2);
-      p2->addBPoly(lowDetailTube2);
-      delete tubeList2;
+      p2->addMPolyList(std::move(tubeList2));
+      p2->addBPoly(std::move(lowDetailTube2));
     } else {
       cap2 = makeRegularPrism(8, l2 + t, or2, mat.density, G_GREY2, 1);
     }
   } else {
     cap2 = makeRegularPrism(8, t, orad, mat.density, G_GREY2, 1);
-    mpoly *lowDetailCap = makeRegularPrism(
-        lowDetailTubeNumSides, t - geomCollGap, or2, mat.density, G_GREY2, 1);
-    transformPolyCoords(lowDetailCap, triple(0, 0, geomCollGap), quaternion(0));
-    p2->addBPoly(lowDetailCap);
+    auto lowDetailCap = makeRegularPrism(lowDetailTubeNumSides, t - geomCollGap,
+                                         or2, mat.density, G_GREY2, 1);
+    transformPolyCoords(*lowDetailCap, triple(0, 0, geomCollGap),
+                        quaternion(0));
+    p2->addBPoly(std::move(lowDetailCap));
   }
-  p2->addMPoly(cap2);
+  p2->addMPoly(std::move(cap2));
 
   // c1 will have ID 2
-  connector *c1 = new connector(p1, 0);
+  connector *c1 = p1->addConnector(0);
   c1->frame[2][3] = l;  // translate in the z direction by l
 
   // c2 will have ID 3
-  connector *c2 = new connector(p2, 0);  // frame is at part origin
+  connector *c2 = p2->addConnector(0);  // frame is at part origin
   if (whichSide == module::RIGHT) {
     c1->rotate(tmatrix::y, M_PI);
     c2->rotate(tmatrix::y, M_PI);
   }
 
-  joint *jt = new joint(c1, c2, 0, joint::REVOLUTE, errors, this);
+  joint *jt = joint::create(c1, c2, 0, joint::REVOLUTE, errors, this);
   jt->limits[0] = 1;
   jt->max(0) = M_PI;
   jt->min(0) = -M_PI;
@@ -1392,12 +1370,12 @@ int rightAngleJoint2::createGeometry(handedness whichSide) {
   jt->viscousFriction(0) = lim.damping;
   jt->inertia(0) = lim.actI;
 
-  c1 = new connector(p1);
+  c1 = p1->addConnector();
   c1->frame = tmatrix(M_PI / 2, 0, 0, 0, -orad - t, l / 2);
   as->addConnector(c1);  // connectorID = 0
 
   if (l2 < 0) l2 = 0;
-  c2 = new connector(p2);
+  c2 = p2->addConnector();
   c2->frame = tmatrix(0, 0, 0, 0, 0, l2 + t);
   as->addConnector(c2);  // connectorID = 1
 
@@ -1489,18 +1467,17 @@ int prismaticBeam2M::createGeometry(handedness whichSide) {
   p1 = as->getPart(0);
   p2 = as->getPart(1);
 
-  mpoly *motorPoly = createMotorPoly(&act);
-  mpoly *gearboxPoly = createGearheadPoly(&gbx);
-  mpoly *screwPoly =
-      makeRegularPrism(8, l - motorL, screw.diameter / 2,
-                       screw.massPerLength * l - motorL, G_WHITE);
+  auto motorPoly = createMotorPoly(&act);
+  auto gearboxPoly = createGearheadPoly(&gbx);
+  auto screwPoly = makeRegularPrism(8, l - motorL, screw.diameter / 2,
+                                    screw.massPerLength * l - motorL, G_WHITE);
 
-  transformPolyCoords(gearboxPoly, triple(0, 0, act.length), quaternion(0));
-  transformPolyCoords(screwPoly, triple(0, 0, act.length + gbx.length),
+  transformPolyCoords(*gearboxPoly, triple(0, 0, act.length), quaternion(0));
+  transformPolyCoords(*screwPoly, triple(0, 0, act.length + gbx.length),
                       quaternion(0));
-  p1->addMPoly(gearboxPoly);
-  p1->addMPoly(motorPoly);
-  p1->addMPoly(screwPoly);
+  p1->addMPoly(std::move(gearboxPoly));
+  p1->addMPoly(std::move(motorPoly));
+  p1->addMPoly(std::move(screwPoly));
 
   assignConnectorIDs();
 
@@ -1631,23 +1608,21 @@ int prismaticBeam3M::createGeometry(handedness whichSide) {
   p2 = as->getPart(1);
   p3 = as->getPart(2);
 
-  mpoly *motorPoly = createMotorPoly(&act);
-  mpoly *gearboxPoly = createGearheadPoly(&gbx);
-  mpoly *screwPoly1 =
-      makeRegularPrism(8, l - motorL, screw.diameter / 2,
-                       screw.massPerLength * l - motorL, G_WHITE);
-  mpoly *screwPoly2 =
-      makeRegularPrism(8, l - motorL, screw.diameter / 2,
-                       screw.massPerLength * l - motorL, G_WHITE);
+  auto motorPoly = createMotorPoly(&act);
+  auto gearboxPoly = createGearheadPoly(&gbx);
+  auto screwPoly1 = makeRegularPrism(8, l - motorL, screw.diameter / 2,
+                                     screw.massPerLength * l - motorL, G_WHITE);
+  auto screwPoly2 = makeRegularPrism(8, l - motorL, screw.diameter / 2,
+                                     screw.massPerLength * l - motorL, G_WHITE);
 
-  transformPolyCoords(gearboxPoly, triple(0, 0, act.length), quaternion(0));
-  transformPolyCoords(screwPoly1, triple(0, 0, act.length + gbx.length),
+  transformPolyCoords(*gearboxPoly, triple(0, 0, act.length), quaternion(0));
+  transformPolyCoords(*screwPoly1, triple(0, 0, act.length + gbx.length),
                       quaternion(0));
-  transformPolyCoords(screwPoly2, triple(screw.diameter, 0, 0), quaternion(0));
-  p1->addMPoly(gearboxPoly);
-  p1->addMPoly(motorPoly);
-  p1->addMPoly(screwPoly1);
-  p2->addMPoly(screwPoly2);
+  transformPolyCoords(*screwPoly2, triple(screw.diameter, 0, 0), quaternion(0));
+  p1->addMPoly(std::move(gearboxPoly));
+  p1->addMPoly(std::move(motorPoly));
+  p1->addMPoly(std::move(screwPoly1));
+  p2->addMPoly(std::move(screwPoly2));
 
   double w1 = ow;
   double w2 = ow - t;
@@ -1803,23 +1778,21 @@ int prismaticTube::createGeometry(handedness whichSide) {
   p2 = as->getPart(1);
   p3 = as->getPart(2);
 
-  mpoly *motorPoly = createMotorPoly(&act);
-  mpoly *gearboxPoly = createGearheadPoly(&gbx);
-  mpoly *screwPoly1 =
-      makeRegularPrism(8, l - motorL, screw.diameter / 2,
-                       screw.massPerLength * l - motorL, G_WHITE);
-  mpoly *screwPoly2 =
-      makeRegularPrism(8, l - motorL, screw.diameter / 2,
-                       screw.massPerLength * l - motorL, G_WHITE);
+  auto motorPoly = createMotorPoly(&act);
+  auto gearboxPoly = createGearheadPoly(&gbx);
+  auto screwPoly1 = makeRegularPrism(8, l - motorL, screw.diameter / 2,
+                                     screw.massPerLength * l - motorL, G_WHITE);
+  auto screwPoly2 = makeRegularPrism(8, l - motorL, screw.diameter / 2,
+                                     screw.massPerLength * l - motorL, G_WHITE);
 
-  transformPolyCoords(gearboxPoly, triple(0, 0, act.length), quaternion(0));
-  transformPolyCoords(screwPoly1, triple(0, 0, act.length + gbx.length),
+  transformPolyCoords(*gearboxPoly, triple(0, 0, act.length), quaternion(0));
+  transformPolyCoords(*screwPoly1, triple(0, 0, act.length + gbx.length),
                       quaternion(0));
-  transformPolyCoords(screwPoly2, triple(screw.diameter, 0, 0), quaternion(0));
-  p1->addMPoly(gearboxPoly);
-  p1->addMPoly(motorPoly);
-  p1->addMPoly(screwPoly1);
-  p2->addMPoly(screwPoly2);
+  transformPolyCoords(*screwPoly2, triple(screw.diameter, 0, 0), quaternion(0));
+  p1->addMPoly(std::move(gearboxPoly));
+  p1->addMPoly(std::move(motorPoly));
+  p1->addMPoly(std::move(screwPoly1));
+  p2->addMPoly(std::move(screwPoly2));
 
   orad *= orad;
   ir1 *= ir1;
@@ -2383,7 +2356,7 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
   l2[1] = l[1] / 2;
   l2[2] = getParam(10)->val / 2;
 
-  as = new assembly;
+  as = std::make_unique<assembly>();
 
   connector *cn0[2], *cn1[2];
 
@@ -2416,69 +2389,66 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
     logPrintf("or: %.3f\n", orad);
     logPrintf("t: %.3f\n", t);
 #endif
-    mpoly *motorPoly = createMotorPoly(&act[i]);
-    mpoly *gearboxPoly = createGearheadPoly(&gbx[i]);
+    auto motorPoly = createMotorPoly(&act[i]);
+    auto gearboxPoly = createGearheadPoly(&gbx[i]);
 
-    std::vector<mpoly *> *tubeList1 =
+    auto tubeList1 =
         makeRegularHollowPrism(8, l2[i], orad, t, mat.density, G_PURPLE1, 1);
-    std::vector<mpoly *> *tubeList2 = makeRegularHollowPrism(
-        8, l[i] - l2[i], orad, t, mat.density, G_PURPLE2, 1);
-    mpoly *cap1 = makeRegularPrism(8, t, r, mat.density, G_PURPLE1, 1);
-    mpoly *cap2 = makeRegularPrism(8, t, r, mat.density, G_PURPLE2, 1);
+    auto tubeList2 = makeRegularHollowPrism(8, l[i] - l2[i], orad, t,
+                                            mat.density, G_PURPLE2, 1);
+    auto cap1 = makeRegularPrism(8, t, r, mat.density, G_PURPLE1, 1);
+    auto cap2 = makeRegularPrism(8, t, r, mat.density, G_PURPLE2, 1);
 
-    mpoly *lowDetailTube1 =
+    auto lowDetailTube1 =
         makeRegularPrism(lowDetailTubeNumSides, l2[i] - geomCollGap, orad,
                          mat.density, G_PURPLE1, 1);
-    mpoly *lowDetailTube2 = makeRegularPrism(
-        lowDetailTubeNumSides, l[i] - l2[i], orad, mat.density, G_PURPLE2, 1);
+    auto lowDetailTube2 = makeRegularPrism(lowDetailTubeNumSides, l[i] - l2[i],
+                                           orad, mat.density, G_PURPLE2, 1);
 
-    transformPolyCoords(cap2, triple(0, 0, l[i] - t), quaternion(0));
-    transformPolyCoords(gearboxPoly, triple(0, 0, act[i].length),
+    transformPolyCoords(*cap2, triple(0, 0, l[i] - t), quaternion(0));
+    transformPolyCoords(*gearboxPoly, triple(0, 0, act[i].length),
                         quaternion(0));
 
-    part *p1 = new part;  // p1 is the lower portion
-    part *p2 = new part;  // p2 is the upper portion
+    part *p1 =
+        as->addPart(std::make_unique<part>());  // p1 is the lower portion
+    part *p2 =
+        as->addPart(std::make_unique<part>());  // p2 is the upper portion
 
     p1->name = scaraPartNames[i * 2];
     p2->name = scaraPartNames[i * 2 + 1];
-
-    as->addPart(p1);
-    as->addPart(p2);
 
     if (i == 0) as->root = p1;
 
     //
     // add polyhedrons to p1
     //
-    p1->addMPolyList(tubeList1);
-    delete tubeList1;
+    p1->addMPolyList(std::move(tubeList1));
 
-    p1->addMPoly(motorPoly);
-    p1->addMPoly(gearboxPoly);
-    p1->addMPoly(cap1);
-    p1->addBPoly(lowDetailTube1);
+    p1->addMPoly(std::move(motorPoly));
+    p1->addMPoly(std::move(gearboxPoly));
+    p1->addMPoly(std::move(cap1));
+    p1->addBPoly(std::move(lowDetailTube1));
 
     //
     // add polyhedrons to p2
     //
     transformPolyListCoords(tubeList2, triple(0, 0, l2[i]), quaternion(0));
-    p2->addMPolyList(tubeList2);
-    delete tubeList2;
+    p2->addMPolyList(std::move(tubeList2));
 
-    p2->addMPoly(cap2);
-    transformPolyCoords(lowDetailTube2, triple(0, 0, l2[i]), quaternion(0));
-    p2->addBPoly(lowDetailTube2);
+    p2->addMPoly(std::move(cap2));
+    transformPolyCoords(*lowDetailTube2, triple(0, 0, l2[i]), quaternion(0));
+    p2->addBPoly(std::move(lowDetailTube2));
 
     //
     // make connectors for joint
     //
-    connector *c1 = new connector(p1, 0);
+    connector *c1 = p1->addConnector(0);
     c1->frame = tmatrix(0, 0, 0, 0, 0, l2[i]);
 
-    connector *c2 = new connector(p2, 0);
+    connector *c2 = p2->addConnector(0);
     c2->frame = tmatrix(0, 0, 0, 0, 0, l2[i]);
 
-    joint *jt = new joint(c1, c2, i, joint::REVOLUTE, errors, this);
+    joint *jt = joint::create(c1, c2, i, joint::REVOLUTE, errors, this);
     jt->limits[0] = 1;
     jt->max(0) = 2 * M_PI + angleOffset[i];
     jt->min(0) = -2 * M_PI + angleOffset[i];
@@ -2493,17 +2463,17 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
     switch (i) {
       case 0:
         // connector at base of joint
-        c1 = new connector(p1);
+        c1 = p1->addConnector();
         c1->frame = tmatrix(0, M_PI, 0, 0, 0, 0);
         as->addConnector(c1);
 
         // connector on plane of joint
-        c1 = new connector(p1);
+        c1 = p1->addConnector();
         c1->frame = tmatrix(0, -M_PI / 2, 0, -orad, 0, l2[i]);
         as->addConnector(c1);
 
         // connector on plane of joint, for attachment to tube[0]
-        c2 = new connector(p2);
+        c2 = p2->addConnector();
         c2->frame = tmatrix(0, M_PI / 2, 0, orad, 0, l2[i]);
         cn0[0] = c2;
 
@@ -2511,12 +2481,12 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
 
       case 1:
         // connector on plane of joint, for attachment to tube[0]
-        c1 = new connector(p1);
+        c1 = p1->addConnector();
         c1->frame = tmatrix(0, -M_PI / 2, 0, -orad, 0, getParam(8)->val / 2);
         cn0[1] = c1;
 
         // connector on plane of joint, for attachment to tube[1]
-        c2 = new connector(p2);
+        c2 = p2->addConnector();
         c2->frame =
             tmatrix(0, -M_PI / 2, 0, orad, 0, l[i] - getParam(10)->val / 2);
         cn1[0] = c2;
@@ -2525,7 +2495,7 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
 
       case 2:
         // connector on plane of joint, for attachment to tube[1]
-        c1 = new connector(p1);
+        c1 = p1->addConnector();
         cn1[1] = c1;
         if (inverted) {
           c1->frame = tmatrix(0, -M_PI / 2, M_PI, -orad, 0, l2[i]);
@@ -2533,11 +2503,11 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
           c1->frame = tmatrix(0, M_PI / 2, 0, -orad, 0, l2[i]);
         }
 
-        c2 = new connector(p2);
+        c2 = p2->addConnector();
         c2->frame = tmatrix(0, M_PI / 2, 0, orad, 0, l2[i]);
         as->addConnector(c2);
 
-        c1 = new connector(p2);  // was p1
+        c1 = p2->addConnector();  // was p1
         c1->frame = tmatrix(0, 0, 0, 0, 0, l[i]);
         as->addConnector(c1);
         break;
@@ -2558,29 +2528,27 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
     logPrintf(" r = %.3f\n", rad[i]);
     logPrintf(" t = %.3f\n", l2[i]);
 #endif
-    std::vector<mpoly *> *tubeList =
+    auto tubeList =
         makeRegularHollowPrism(8, l[i], rad[i], l2[i], mat.density, G_GREY1, 1);
-    mpoly *lowDetailTube =
+    auto lowDetailTube =
         makeRegularPrism(lowDetailTubeNumSides, l[i] - geomCollGap * 2, rad[i],
                          mat.density, G_GREY1, 1);
-    transformPolyCoords(lowDetailTube, triple(0, 0, geomCollGap),
+    transformPolyCoords(*lowDetailTube, triple(0, 0, geomCollGap),
                         quaternion(0));
 
-    tube[i] = new part;
-    as->addPart(tube[i]);
+    tube[i] = as->addPart(std::make_unique<part>());
     tube[i]->name = scaraPartNames[6 + i];
-    tube[i]->addMPolyList(tubeList);
-    delete tubeList;
+    tube[i]->addMPolyList(std::move(tubeList));
 
-    tube[i]->addBPoly(lowDetailTube);
-    connector *c1 = new connector(tube[i], 0);
+    tube[i]->addBPoly(std::move(lowDetailTube));
+    connector *c1 = tube[i]->addConnector(0);
     c1->frame = tmatrix(0, 0, 0, 0, 0, 0);
 
-    connector *c2 = new connector(tube[i], 0);
+    connector *c2 = tube[i]->addConnector(0);
     c2->frame = tmatrix(0, 0, 0, 0, 0, l[i]);
 
-    new connection(cn0[i], c1, 0, errors);
-    new connection(c2, cn1[i], 1, errors);
+    connection::create(cn0[i], c1, 0, errors);
+    connection::create(c2, cn1[i], 1, errors);
 
     double w1 = rad[i];
     double w2 = rad[i] - 2 * l2[i];
@@ -2833,17 +2801,17 @@ int genericJoint::createGeometry(handedness which) {
     return 0;
   }
 
-  as = new assembly;
+  as = std::make_unique<assembly>();
 
   //
   // create parts and add geometry
   //
   for (j = 0; j < 2; j++) {
-    p[j] = new part;
+    p[j] = as->addPart(std::make_unique<part>());
 
     if (geo[j].mpolys) {
       for (i = 0; i < isize(*geo[j].mpolys); i++) {
-        p[j]->addMPoly(new mpoly(*(*geo[j].mpolys)[i]));
+        p[j]->addMPoly(std::make_unique<mpoly>(*(*geo[j].mpolys)[i]));
       }
     } else {
       logError("genericJoint::createGeometry");
@@ -2853,20 +2821,19 @@ int genericJoint::createGeometry(handedness which) {
 
     if (geo[j].bpolys) {
       for (i = 0; i < isize(*geo[j].bpolys); i++) {
-        p[j]->addBPoly(new mpoly(*(*geo[j].bpolys)[i]));
+        p[j]->addBPoly(std::make_unique<mpoly>(*(*geo[j].bpolys)[i]));
       }
     }
 
     if (geo[j].dpolys) {
       for (i = 0; i < isize(*geo[j].dpolys); i++) {
-        p[j]->addDPoly(new mpoly(*(*geo[j].dpolys)[i]));
+        p[j]->addDPoly(std::make_unique<mpoly>(*(*geo[j].dpolys)[i]));
       }
     }
 
-    as->addPart(p[j]);
     if (geo[j].frames) {
       for (i = 0; i < isize(*geo[j].frames); i++) {
-        connector *c = new connector(p[j], i);
+        connector *c = p[j]->addConnector(i);
         c->frame = (*geo[j].frames)[i];
       }
     } else {
@@ -2892,7 +2859,7 @@ int genericJoint::createGeometry(handedness which) {
   connector *c1 = p[0]->getConnector(cidx1);
   connector *c2 = p[1]->getConnector(cidx2);
 
-  joint *jt = new joint(c1, c2, 0, joint::REVOLUTE, errors, this);
+  joint *jt = joint::create(c1, c2, 0, joint::REVOLUTE, errors, this);
   if (amin < amax) {
     jt->limits[0] = 1;
     jt->min(0) = amin * DEG2RAD;

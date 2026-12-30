@@ -84,14 +84,14 @@ void setJointAngles(mechanism *m) {
 
 int test0(void) {
   mechanism *m = NULL;
-  assembly *as;
+  std::unique_ptr<assembly> as;
 
-  as = new assembly;
+  as = std::make_unique<assembly>();
   double foo;
-  part *p = createSpherePart(0.5, 2700, 16, 16, foo, G_BLUE2, G_BLUE1);
-  as->addPart(p);
+  part *p =
+      as->addPart(createSpherePart(0.5, 2700, 16, 16, foo, G_BLUE2, G_BLUE1));
   as->root = p;
-  if (auto owned = as->connectParts(baseType, SO_DEBUG)) {
+  if (auto owned = assembly::connectParts(std::move(as), baseType, SO_DEBUG)) {
     m = owned.get();
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
@@ -105,21 +105,21 @@ int test0(void) {
 }
 
 int test1(void) {
-  assembly *as;
+  std::unique_ptr<assembly> as;
   mechanism *m;
   double foo;
 
   as = makeElbowJoint(NULL, linkSize(0), linkSize(1), linkSize(2), 2700,
                       G_BLUE1, G_BLUE2);
-  part *p = createSpherePart(0.5, 2700, 16, 16, foo, G_BLUE2, G_BLUE1);
-  assembly *as2 = new assembly;
-  as2->addPart(p);
+  auto as2 = std::make_unique<assembly>();
+  part *p =
+      as2->addPart(createSpherePart(0.5, 2700, 16, 16, foo, G_BLUE2, G_BLUE1));
   as2->root = p;
   as2->connectors.push_back(p->getConnector(0));
 
-  connectAssemblies(as, 1, as2, 0);
+  connectAssemblies(as.get(), 1, std::move(as2), 0);
 
-  if (auto owned = as->connectParts(baseType, SO_DEBUG)) {
+  if (auto owned = assembly::connectParts(std::move(as), baseType, SO_DEBUG)) {
     m = owned.get();
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
@@ -132,7 +132,7 @@ int test1(void) {
 }
 
 int test2(void) {
-  assembly *as;
+  std::unique_ptr<assembly> as;
   mechanism *m;
   int i;
 
@@ -142,7 +142,7 @@ int test2(void) {
   as = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
                            G_YELLOW1, G_YELLOW2);
   */
-  if (auto owned = as->connectParts(baseType, SO_DEBUG)) {
+  if (auto owned = assembly::connectParts(std::move(as), baseType, SO_DEBUG)) {
     m = owned.get();
     setJointAngles(m);
     m->setPoseFromJoints(initQ, initPos);
@@ -155,8 +155,8 @@ int test2(void) {
 }
 
 int test3(void) {
-  assembly *as1;
-  assembly *as2;
+  std::unique_ptr<assembly> as1;
+  std::unique_ptr<assembly> as2;
   mechanism *m;
   int error;
 
@@ -166,9 +166,9 @@ int test3(void) {
   as2 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
                             G_YELLOW1, G_YELLOW2);
   */
-  connectAssemblies(as1, 1, as2, 0);
+  connectAssemblies(as1.get(), 1, std::move(as2), 0);
 
-  if (auto owned = as1->connectParts(baseType, SO_DEBUG)) {
+  if (auto owned = assembly::connectParts(std::move(as1), baseType, SO_DEBUG)) {
     m = owned.get();
     /*
     m->getJoint(1)->pos(0) =
@@ -186,11 +186,11 @@ int test3(void) {
 }
 
 int test5(void) {
-  assembly *as1;
+  std::unique_ptr<assembly> as1;
   mechanism *m;
   int i;
 
-  assembly *rootAs = NULL;
+  std::unique_ptr<assembly> rootAs;
 
   for (i = 0; i < armLength; i++) {
     as1 = makeElbowJoint(NULL, linkSize(0), linkSize(1), linkSize(2), 2700,
@@ -199,17 +199,19 @@ int test5(void) {
       int useJoint = (i % 3) == 0 ? 1 : 0;
       double angle = useJoint ? drand48() * 180 : (i & 1) * 90.0;
       // angle = 0;
-      if (!connectAssemblies(rootAs, 1, as1, 0, angle, useJoint)) {
+      if (!connectAssemblies(rootAs.get(), 1, std::move(as1), 0, angle,
+                             useJoint)) {
         logError("test5");
         logPrintf("  connectAssemblies failed\n");
         return 0;
       }
     } else {
-      rootAs = as1;
+      rootAs = std::move(as1);
     }
   }
 
-  if (auto owned = rootAs->connectParts(baseType, SO_DEBUG)) {
+  if (auto owned =
+          assembly::connectParts(std::move(rootAs), baseType, SO_DEBUG)) {
     m = owned.get();
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
@@ -235,26 +237,28 @@ static std::vector<std::unique_ptr<dynoWheelInfo>> wheelInfos;
 
 int test6(void) {
   int error;
-  part *center = createBlockPart(triple(0.1, 0.1, 0.5), 100, G_BLUE1);
-  part *leftWheel = createDiscPart(0.2, 0.1, 100, 16, G_YELLOW1, G_GREY1, 1);
-  part *rightWheel = createDiscPart(0.2, 0.1, 100, 16, G_YELLOW1, G_GREY1, 1);
+  auto as = std::make_unique<assembly>();
+  part *center =
+      as->addPart(createBlockPart(triple(0.1, 0.1, 0.5), 100, G_BLUE1));
+  part *leftWheel =
+      as->addPart(createDiscPart(0.2, 0.1, 100, 16, G_YELLOW1, G_GREY1, 1));
+  part *rightWheel =
+      as->addPart(createDiscPart(0.2, 0.1, 100, 16, G_YELLOW1, G_GREY1, 1));
 
-  assembly *as = new assembly;
-
-  as->addPart(center);
-  as->addPart(leftWheel);
-  as->addPart(rightWheel);
   as->root = center;
 
   leftWheel->getConnector(0)->rotate(tmatrix::x, M_PI);
-  joint *jt1 = new joint(center->getConnector(0), leftWheel->getConnector(0), 0,
-                         joint::REVOLUTE, error, NULL);
+  joint *jt1 =
+      joint::create(center->getConnector(0), leftWheel->getConnector(0), 0,
+                    joint::REVOLUTE, error, NULL);
 
   rightWheel->getConnector(0)->rotate(tmatrix::x, M_PI);
-  joint *jt2 = new joint(center->getConnector(1), rightWheel->getConnector(0),
-                         1, joint::REVOLUTE, error, NULL);
+  joint *jt2 =
+      joint::create(center->getConnector(1), rightWheel->getConnector(0), 1,
+                    joint::REVOLUTE, error, NULL);
 
-  auto owned = as->connectParts(mechanism::FREE_BASE, SO_INFO);
+  auto owned =
+      assembly::connectParts(std::move(as), mechanism::FREE_BASE, SO_INFO);
   if (!owned) return 0;
   mechanism *m = owned.get();
   m->setPoseFromJoints(initQ, initPos);
@@ -297,17 +301,17 @@ int test6(void) {
 }
 
 int test7(void) {
-  assembly *as;
+  std::unique_ptr<assembly> as;
   mechanism *m;
 
   as = makeElbowJoint(NULL, 0.1, 0.1, 0.5, 2700, G_GREEN1, G_BLUE2);
   /*
-  as = new assembly;
-  part *p = createBlockPart(triple(0.1, 0.1, 0.5), 2700, G_BLUE2);
-  as->addPart(p);
+  as = std::make_unique<assembly>();
+  part *p = as->addPart(createBlockPart(triple(0.1, 0.1, 0.5), 2700, G_BLUE2));
   as->root = p;
   */
-  if (auto owned = as->connectParts(mechanism::FIXED_BASE, SO_DEBUG)) {
+  if (auto owned = assembly::connectParts(std::move(as), mechanism::FIXED_BASE,
+                                          SO_DEBUG)) {
     m = owned.get();
     m->setPoseFromJoints(initQ, initPos);
     m->dynamicVerboseLevel = dynamicVerboseLevel;
@@ -333,7 +337,7 @@ int test7(void) {
 }
 
 int test8(void) {
-  assembly *as1, *as2;
+  std::unique_ptr<assembly> as1, as2;
   mechanism *m1, *m2;
 #define USE_JOINT 1
 #if USE_JOINT
@@ -341,25 +345,25 @@ int test8(void) {
 #else
   // as1 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700,
   // G_BLUE2, G_YELLOW2);
-  as1 = new assembly;
-  part *p = createBlockPart(triple(0.5, 0.5, 0.5), 2700, G_BLUE2);
-  as1->addPart(p);
+  as1 = std::make_unique<assembly>();
+  part *p = as1->addPart(createBlockPart(triple(0.5, 0.5, 0.5), 2700, G_BLUE2));
   as1->root = p;
 #endif
 
-  as2 = new assembly;
-  part *p2 = createBlockPart(triple(0.5, 0.5, 0.5), 2700, G_BLUE2);
+  as2 = std::make_unique<assembly>();
+  part *p2 =
+      as2->addPart(createBlockPart(triple(0.5, 0.5, 0.5), 2700, G_BLUE2));
 #if USE_JOINT
   transformPartCoords(p2, triple(1.1, -0.25, -0.25), 0);
 #endif
-  as2->addPart(p2);
   as2->root = p2;
 
-  auto owned1 = as1->connectParts(baseType, SO_DEBUG);
+  auto owned1 = assembly::connectParts(std::move(as1), baseType, SO_DEBUG);
   if (!owned1) return 0;
   m1 = owned1.get();
 
-  auto owned2 = as2->connectParts(mechanism::FREE_BASE, SO_DEBUG);
+  auto owned2 =
+      assembly::connectParts(std::move(as2), mechanism::FREE_BASE, SO_DEBUG);
   if (!owned2) return 0;
   m2 = owned2.get();
 #if USE_JOINT
@@ -384,13 +388,14 @@ int test8(void) {
 }
 
 int test9(void) {
-  assembly *as;
+  std::unique_ptr<assembly> as;
   mechanism *m[2];
   int i;
 
   for (i = 0; i < 2; i++) {
-    assembly *as = makeElbowJoint(NULL, 0.2, 0.2, 0.8, 2700, G_BLUE1, G_BLUE2);
-    if (auto owned = as->connectParts(baseType, SO_DEBUG)) {
+    auto as = makeElbowJoint(NULL, 0.2, 0.2, 0.8, 2700, G_BLUE1, G_BLUE2);
+    if (auto owned =
+            assembly::connectParts(std::move(as), baseType, SO_DEBUG)) {
       m[i] = owned.get();
       quaternion q(cos((i + 1) * M_PI / 8),
                    sin((i + 1) * M_PI / 8) * triple(0, 1, 0));
@@ -439,8 +444,8 @@ int test10(void) {
 }
 
 int test11(void) {
-  assembly *as1;
-  assembly *as2;
+  std::unique_ptr<assembly> as1;
+  std::unique_ptr<assembly> as2;
   mechanism *m;
   int error;
 
@@ -455,13 +460,13 @@ int test11(void) {
   as2 = makeTelescopingBeam(NULL, 1, 1, 0.1, 0.005, 0.1, 0.005, 2700, G_YELLOW1,
                             G_YELLOW2);
   // as1->getConnector(1)->rotate(tmatrix::x, M_PI/2);
-  connectAssemblies(as1, 1, as2, 0);
+  connectAssemblies(as1.get(), 1, std::move(as2), 0);
 #else
   as1 = makeTelescopingTube(NULL, 1, 1, 1, 0.1, 0.005, 8, 8, 2700, G_BLUE2,
                             G_YELLOW2, G_BLUE1);
 #endif
 
-  if (auto owned = as1->connectParts(baseType, SO_DEBUG)) {
+  if (auto owned = assembly::connectParts(std::move(as1), baseType, SO_DEBUG)) {
     m = owned.get();
     setJointAngles(m);
     m->setPoseFromJoints(initQ, initPos);
@@ -487,13 +492,13 @@ int test11(void) {
 }
 
 int test12(void) {
-  assembly *as1;
+  std::unique_ptr<assembly> as1;
   mechanism *m1;
 
   as1 = makeElbowJoint(NULL, linkSize(0), linkSize(1), linkSize(2), 2700,
                        G_BLUE1, G_BLUE2);
 
-  auto owned1 = as1->connectParts(baseType, SO_DEBUG);
+  auto owned1 = assembly::connectParts(std::move(as1), baseType, SO_DEBUG);
   if (!owned1) return 0;
   m1 = owned1.get();
 
@@ -509,16 +514,16 @@ int test12(void) {
 }
 
 int test13(void) {
-  assembly *as1;
+  std::unique_ptr<assembly> as1;
   mechanism *m1;
 
-  as1 = new assembly;
-  part *p = createBlockPart(triple(0.5, 0.5, 0.5), 2700, G_BLUE2);
+  as1 = std::make_unique<assembly>();
+  part *p = as1->addPart(createBlockPart(triple(0.5, 0.5, 0.5), 2700, G_BLUE2));
   transformPartCoords(p, triple(-0.25, -0.25, -0.25), 0);
-  as1->addPart(p);
   as1->root = p;
 
-  auto owned1 = as1->connectParts(mechanism::FREE_BASE, SO_DEBUG);
+  auto owned1 =
+      assembly::connectParts(std::move(as1), mechanism::FREE_BASE, SO_DEBUG);
   if (!owned1) return 0;
   m1 = owned1.get();
 

@@ -70,19 +70,18 @@ const connectorSpec *fixedBase::getConnectorSpec(void) const {
 }
 
 int fixedBase::createGeometry(handedness which) {
-  part *p1 =
+  as = std::make_unique<assembly>();
+  part *p1 = as->addPart(
       createBlockPart(triple(getParam(X_SIZE)->val, getParam(Y_SIZE)->val,
                              getParam(Z_SIZE)->val),
-                      0.0001, G_GREY1);
+                      0.0001, G_GREY1));
   p1->name = "fixedBase";
   transformPartCoords(p1,
                       triple(getParam(BASE_X)->val - getParam(X_SIZE)->val / 2,
                              getParam(BASE_Y)->val - getParam(Y_SIZE)->val / 2,
                              getParam(BASE_Z)->val),
                       quaternion(0));
-  as = new assembly;
 
-  as->addPart(p1);
   as->addConnector(p1->getConnector(0));
   as->root = p1;
   assignConnectorIDs();
@@ -110,14 +109,13 @@ const connectorSpec *testBase::getConnectorSpec(void) const {
 
 int testBase::createGeometry(handedness which) {
   baseType = FREE_BASE;
-  as = new assembly;
+  as = std::make_unique<assembly>();
 
   // create first block
-  part *p1 = createBlockPart(
+  part *p1 = as->addPart(createBlockPart(
       triple(getParam(0)->val, getParam(1)->val, getParam(2)->val), 100,
-      G_GREY1);
+      G_GREY1));
   p1->name = "testBase";
-  as->addPart(p1);
 
   as->addConnector(p1->getConnector(0));
   as->addConnector(p1->getConnector(1));
@@ -209,15 +207,14 @@ int virtualBase::createGeometry(handedness which) {
   whichEndPoint = getParam(0)->ival;
   connector *c;
 
-  as = new assembly;
-  part *p = new part;
+  as = std::make_unique<assembly>();
+  part *p = as->addPart(std::make_unique<part>());
   p->name = "virtualBase";
-  as->addPart(p);
 
-  c = new connector(p, 0);
+  c = p->addConnector(0);
   as->addConnector(c);
 
-  c = new connector(p, 1);
+  c = p->addConnector(1);
   c->frame = module::connectionRotation;
   as->addConnector(c);
 
@@ -287,14 +284,13 @@ int offroadChassis::createGeometry(handedness which) {
 
   wheelRadius = getParam(4)->val;
 
-  as = new assembly;
+  as = std::make_unique<assembly>();
 
   // create first block
-  part *p1 = createBlockPart(triple(width / 2, length, height), 600, G_ORANGE2);
+  part *p1 = as->addPart(
+      createBlockPart(triple(width / 2, length, height), 600, G_ORANGE2));
   // part *p1 = makeBoxBeam(length, width/2-0.08, width/2, height-0.08, height);
   p1->name = "offroadChassisBase";
-
-  as->addPart(p1);
 
   stablePt.x = triple(width / 4, length / 2, -wheelRadius * 2 / 3);
   stablePt.p = p1;
@@ -314,7 +310,8 @@ int offroadChassis::createGeometry(handedness which) {
 
   // create wheels and spars
   for (i = 0; i < 4; i++) {
-    wheels[i] = createDiscPart(wheelRadius, 0.3, 100, 16, G_GREY1, G_GREY2);
+    wheels[i] = as->addPart(
+        createDiscPart(wheelRadius, 0.3, 100, 16, G_GREY1, G_GREY2));
     wheels[i]->name = "offroadChassisWheel";
     supportPts[i].p = wheels[i];
     if (i == 0 || i == 2) {
@@ -323,21 +320,20 @@ int offroadChassis::createGeometry(handedness which) {
       supportPts[i].x = triple(wheelRadius, 0, 0.15);
     }
 
-    spars[i] = createBlockPart(triple(wheelRadius * 2 / 3, wheelRadius * 2 / 3,
-                                      width * (1 - 0.5 - 0.16)),
-                               600, G_ORANGE2);
+    spars[i] = as->addPart(
+        createBlockPart(triple(wheelRadius * 2 / 3, wheelRadius * 2 / 3,
+                               width * (1 - 0.5 - 0.16)),
+                        600, G_ORANGE2));
     spars[i]->name = "offroadChassisSpar";
     /*
     spars[i] = makeBoxBeam(width*(1-0.5-0.16),
                            wheelRadius*2/3-0.08, wheelRadius*2/3,
                            wheelRadius*2/3-0.08, wheelRadius*2/3);
                            */
-    as->addPart(wheels[i]);
-    as->addPart(spars[i]);
     wheels[i]->getConnector(0)->rotate(tmatrix::x, M_PI);
 
-    new connection(wheels[i]->getConnector(0), spars[i]->getConnector(0), 0,
-                   error);
+    connection::create(wheels[i]->getConnector(0), spars[i]->getConnector(0), 0,
+                       error);
   }
 
   // need to swap last 2 support points so that the points go around
@@ -357,23 +353,24 @@ int offroadChassis::createGeometry(handedness which) {
 
   // attachment point for left front wheel spar--need to create a
   // new connector
-  connector *lfront = new connector(p1);
+  connector *lfront = p1->addConnector();
   lfront->frame =
       tmatrix(0, M_PI / 2, 0, 0, length - wheelRadius / 3, wheelRadius / 3);
 
   // attachment point for left front wheel spar--need to create a
   // new connector
-  connector *rfront = new connector(p1);
+  connector *rfront = p1->addConnector();
   rfront->frame = tmatrix(0, -M_PI / 2, 0, width / 2, length - wheelRadius / 3,
                           wheelRadius / 3);
 
   // attachment point for manipulator
-  connector *c = new connector(p1);
+  connector *c = p1->addConnector();
   c->frame = tmatrix(0, 0, 0, width / 4, length * getParam(3)->val, height);
 
   // attach wheel spars
   for (i = 0; i < 4; i++) {
-    new connection(p1->getConnector(i), spars[i]->getConnector(1), 0, error);
+    connection::create(p1->getConnector(i), spars[i]->getConnector(1), 0,
+                       error);
   }
 
   as->addConnector(c);
@@ -477,7 +474,8 @@ int offroadChassis::integrateCommand(double *cmd, double *state,
   newState[2] = state[2] + dtheta;
 
   // find world coordinates of refPt based on state
-  triple refPtLink = as->root->convertToLinkCoords(refPt) - as->root->l->com;
+  triple refPtLink = cfg->mech->as->root->convertToLinkCoords(refPt) -
+                     cfg->mech->as->root->l->com;
   quaternion q1(cos(state[2] / 2), triple(0, 0, sin(state[2] / 2)));
   triple refPtWorld =
       triple(q1 * refPtLink * ~q1) + triple(state[0], state[1], 0);
@@ -562,7 +560,8 @@ int offroadChassis4WS::integrateCommand(double *cmd, double *state,
   newState[2] = state[2] + dtheta;
 
   // find world coordinates of refPt based on state
-  triple refPtLink = as->root->convertToLinkCoords(refPt) - as->root->l->com;
+  triple refPtLink = cfg->mech->as->root->convertToLinkCoords(refPt) -
+                     cfg->mech->as->root->l->com;
   quaternion q1(cos(state[2] / 2), triple(0, 0, sin(state[2] / 2)));
   triple refPtWorld =
       triple(q1 * refPtLink * ~q1) + triple(state[0], state[1], 0);
@@ -653,14 +652,14 @@ int rockerBase::createGeometry(handedness which) {
   double h = getParam(2)->val;
   double t = getParam(3)->val;
 
-  as = new assembly;
+  as = std::make_unique<assembly>();
   // origin is at center rear of part
   // x axis points left
   // y axis points up
   // z axis points from rear to front (origin at rear)
   // two connectors, one at each end
-  part *p = makeBoxBeam(l, w - 2 * t, w, h - 2 * t, h, 2700, 1, G_BLUE1);
-  as->addPart(p);
+  part *p =
+      as->addPart(makeBoxBeam(l, w - 2 * t, w, h - 2 * t, h, 2700, 1, G_BLUE1));
   as->root = p;
   p->name = "rockerBase";
 
@@ -686,11 +685,11 @@ int rockerBase::createGeometry(handedness which) {
   double z = h * connectorHeight;
 
   // create the left-hand connector
-  connector *leftConnector = new connector(p);
+  connector *leftConnector = p->addConnector();
   leftConnector->frame = tmatrix(0, M_PI / 2, 0, -x, y, z);
 
   // create the right-hand connector
-  connector *rightConnector = new connector(p);
+  connector *rightConnector = p->addConnector();
   rightConnector->frame = tmatrix(0, -M_PI / 2, 0, x, y, z);
 
   // now, origin is at center of base part
@@ -702,18 +701,17 @@ int rockerBase::createGeometry(handedness which) {
 
   part *tubePart[2];
   for (int i = 0; i < 2; i++) {
-    tubePart[i] = new part;
-    mpoly *poly = makeRegularPrism(lowDetailTubeNumSides, tubeLength,
-                                   tubeRadius, 2700, G_BLUE2);
-    tubePart[i]->addMPoly(poly);
-    as->addPart(tubePart[i]);
+    tubePart[i] = as->addPart(std::make_unique<part>());
+    auto poly = makeRegularPrism(lowDetailTubeNumSides, tubeLength, tubeRadius,
+                                 2700, G_BLUE2);
+    tubePart[i]->addMPoly(std::move(poly));
 
     // connector 0 connects to base
-    connector *c1 = new connector(tubePart[i]);
+    connector *c1 = tubePart[i]->addConnector();
     c1->frame = tmatrix(0, M_PI, 0, 0, 0, 0);
 
     // connector 1 gets added to assembly
-    connector *c2 = new connector(tubePart[i]);
+    connector *c2 = tubePart[i]->addConnector();
     c2->frame = tmatrix(0, 0, 0, 0, 0, tubeLength);
     as->addConnector(c2);
   }
@@ -724,15 +722,15 @@ int rockerBase::createGeometry(handedness which) {
   rightTubePart->name = "rightRockerShaft";
 
   // make a rotating connection for the left tube
-  joint *jt = new joint(leftConnector, tubePart[0]->getConnector(0), 0,
-                        joint::REVOLUTE, errors, this);
+  joint *jt = joint::create(leftConnector, tubePart[0]->getConnector(0), 0,
+                            joint::REVOLUTE, errors, this);
   jt->limits[0] = 0;
   jt->dryFriction(0) = 1;
   jt->viscousFriction(0) = 1;
 
   // make a rotating connection for the right tube
-  jt = new joint(rightConnector, tubePart[1]->getConnector(0), 1,
-                 joint::REVOLUTE, errors, this);
+  jt = joint::create(rightConnector, tubePart[1]->getConnector(0), 1,
+                     joint::REVOLUTE, errors, this);
   jt->limits[0] = 0;
   jt->dryFriction(0) = 1;
   jt->viscousFriction(0) = 1;

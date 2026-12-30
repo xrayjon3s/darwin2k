@@ -313,26 +313,27 @@ void componentLimits::addStage(gearBox *gbx) {
   maxVel /= gbx->ratio;
 }
 
-mpoly *createMotorPoly(rotaryActuator *act, int nfacets, float *color) {
+std::unique_ptr<mpoly> createMotorPoly(rotaryActuator *act, int nfacets,
+                                       float *color) {
   return makeRegularPrism(nfacets, act->length, act->diameter / 2,
                           act->density * adjustDensity(nfacets), color);
 }
 
-mpoly *createGearheadPoly(gearBox *gbx, int nfacets, float *color) {
+std::unique_ptr<mpoly> createGearheadPoly(gearBox *gbx, int nfacets,
+                                          float *color) {
   return makeRegularPrism(nfacets, gbx->length, gbx->diameter / 2,
                           gbx->density * adjustDensity(nfacets), color);
 }
 
-std::vector<mpoly *> *createMotorAndGearheadPolys(rotaryActuator *act,
-                                                  gearBox *gbx, int nfacets,
-                                                  float *color) {
-  mpoly *motorPoly = createMotorPoly(act, nfacets, color);
-  mpoly *gbxPoly = createGearheadPoly(gbx, nfacets, color);
-  transformPolyCoords(gbxPoly, triple(0, 0, act->length), 0);
+std::vector<std::unique_ptr<mpoly>> createMotorAndGearheadPolys(
+    rotaryActuator *act, gearBox *gbx, int nfacets, float *color) {
+  auto motorPoly = createMotorPoly(act, nfacets, color);
+  auto gbxPoly = createGearheadPoly(gbx, nfacets, color);
+  transformPolyCoords(*gbxPoly, triple(0, 0, act->length), 0);
 
-  std::vector<mpoly *> *p = new std::vector<mpoly *>;
-  p->push_back(motorPoly);
-  p->push_back(gbxPoly);
+  std::vector<std::unique_ptr<mpoly>> p;
+  p.push_back(std::move(motorPoly));
+  p.push_back(std::move(gbxPoly));
 
   return p;
 }

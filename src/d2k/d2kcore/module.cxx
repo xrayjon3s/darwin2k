@@ -84,7 +84,6 @@ module::module(void) {
   ref = 0;
   name = NULL;
   isPrototype = 0;
-  as = NULL;
   cfg = NULL;
   whichSide = RIGHT;
   objectID = currentID++;
@@ -99,7 +98,6 @@ module::module(const module &other) {
   ref = other.ref;
   name = other.name;
   isPrototype = other.isPrototype;
-  as = NULL;
   cfg = other.cfg;
 
   for (i = 0; i < isize(other.params); i++) {
@@ -242,7 +240,7 @@ int module::makeConnection(attachment *att, module *otherModule) {
                              ? att->twist.val * M_PI / 180.0
                              : -att->twist.val * M_PI / 180.0);
 
-  new connection(c1, c2, 0, error);
+  connection::create(c1, c2, 0, error);
   if (error) {
     logError("module::makeConnection");
     logPrintf("  error in connection::connection (see above)\n");

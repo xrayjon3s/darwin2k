@@ -60,29 +60,26 @@ int ffBase::createGeometry(handedness which) {
   double zoffset = getParam(0)->val;
 
   baseType = FREE_BASE;
-  as = new assembly;
+  as = std::make_unique<assembly>();
 
   // create first block
-  mpoly *poly1 =
-      createBlock(triple(0.3, 0.3, 0.3), triple(-0.15, -0.15, -0.3 + zoffset),
-                  1200, G_WHITE);
-  mpoly *poly2 =
-      createBlock(triple(0.3, 0.3, 0.9), triple(-0.15, -0.15, -1.2 + zoffset),
-                  1200, G_BLUE2);
+  auto poly1 = createBlock(triple(0.3, 0.3, 0.3),
+                           triple(-0.15, -0.15, -0.3 + zoffset), 1200, G_WHITE);
+  auto poly2 = createBlock(triple(0.3, 0.3, 0.9),
+                           triple(-0.15, -0.15, -1.2 + zoffset), 1200, G_BLUE2);
 
   poly2->pts[0] += triple(-0.15, -0.15, 0);
   poly2->pts[1] += triple(0.15, -0.15, 0);
   poly2->pts[2] += triple(0.15, 0.15, 0);
   poly2->pts[3] += triple(-0.15, 0.15, 0);
-  part *p = new part;
-  p->addMPoly(poly1);
-  p->addMPoly(poly2);
-  as->addPart(p);
+  part *p = as->addPart(std::make_unique<part>());
+  p->addMPoly(std::move(poly1));
+  p->addMPoly(std::move(poly2));
   p->name = "ffBase";
-  connector *c = new connector(p, 0);
+  connector *c = p->addConnector(0);
   c->frame = tmatrix(M_PI / 2, 0, 0, 0, -0.15, -0.15 + zoffset);
 
-  c = new connector(p, 1);
+  c = p->addConnector(1);
   c->frame = tmatrix(-M_PI / 2, 0, 0, 0, 0.15, -0.15 + zoffset);
   c->rotate(tmatrix::z, M_PI);
 
@@ -106,15 +103,14 @@ void ffBase::getInertialProperties(matrix &I, double &m, triple &com) {
 }
 
 int MEETool::createGeometry(handedness which) {
-  mpoly *poly = makeRegularPrism(8, 0.3, 0.035, 4000, G_BLUE2);
-  part *p = new part;
-  p->addMPoly(poly);
-  connector *c = new connector(p, 0);
+  auto poly = makeRegularPrism(8, 0.3, 0.035, 4000, G_BLUE2);
+  as = std::make_unique<assembly>();
+  part *p = as->addPart(std::make_unique<part>());
+  p->addMPoly(std::move(poly));
+  connector *c = p->addConnector(0);
   c->frame = tmatrix(0, M_PI, 0, 0, 0, 0);
   p->name = "MEETool";
 
-  as = new assembly;
-  as->addPart(p);
   as->root = p;
   as->addConnector(c);
   assignConnectorIDs();

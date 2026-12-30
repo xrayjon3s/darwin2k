@@ -83,17 +83,17 @@ double adjustDensity(int nsides);
 void transformPartCoords(part *p, const triple &trans, const quaternion &q);
 
 /// transforms the coordinates of p by trans and q
-void transformPolyCoords(mpoly *p, const triple &trans, const quaternion &q);
+void transformPolyCoords(mpoly &p, const triple &trans, const quaternion &q);
 
 /// transforms the coordinates of the mpolys in p by trans and q
-void transformPolyListCoords(std::vector<mpoly *> *p, const triple &trans,
-                             const quaternion &q);
+void transformPolyListCoords(std::vector<std::unique_ptr<mpoly>> &p,
+                             const triple &trans, const quaternion &q);
 
 /** creates an mpoly for a solid block.  dim specifies the size of the
  * block in the x, y, and z directions.  One corner of the block
  * is at the location given by offset; the other is at (offset+dim). */
-mpoly *createBlock(const triple &dim, const triple &offset, double density,
-                   const float *color);
+std::unique_ptr<mpoly> createBlock(const triple &dim, const triple &offset,
+                                   double density, const float *color);
 
 /** creates a list of mpolys representing a regular, hollow prism.
  * n is the number of sides, l is the length, r is the radius (measured
@@ -101,32 +101,34 @@ mpoly *createBlock(const triple &dim, const triple &offset, double density,
  * and t is the wall thickness.  density and color provide the obvious
  * things.  if computeNormals is 1 then per-vertex normals will be computed.
  */
-std::vector<mpoly *> *makeRegularHollowPrism(int n, double l, double r,
-                                             double t, double density,
-                                             const float *color,
-                                             int computeNormals = 0);
+std::vector<std::unique_ptr<mpoly>> makeRegularHollowPrism(
+    int n, double l, double r, double t, double density, const float *color,
+    int computeNormals = 0);
 /** creates an mpolys representing a regular prism.
  * n is the number of sides, l is the length, and r is the radius (measured
  * from the center to the vertices on the outside surface of the prism).
  * Density and color provide the obvious things.  if computeNormals is
  * 1 then per-vertex normals will be computed.
  */
-mpoly *makeRegularPrism(int n, double l, double r, double density,
-                        const float *color, int computeNormals = 0,
-                        int includeEnds = 1);
+std::unique_ptr<mpoly> makeRegularPrism(int n, double l, double r,
+                                        double density, const float *color,
+                                        int computeNormals = 0,
+                                        int includeEnds = 1);
 
 /// deprecated; see src/dyno/dynoAux/geometry.cxx for details
-part *makeElbowHalf(double w, double h, double l, double density,
-                    const float *color);
+std::unique_ptr<part> makeElbowHalf(double w, double h, double l,
+                                    double density, const float *color);
 /** creates a part consisting of a single block.  One corner of the block
  * is at (0, 0, 0) and the other is at (dim). */
-part *createBlockPart(const triple &dim, double density, const float *color);
+std::unique_ptr<part> createBlockPart(const triple &dim, double density,
+                                      const float *color);
 
 /** makes a simple joint consisting of two identical pieces connected by
  * a revolute joint.  */
-assembly *makeElbowJoint(synObject *owner, double w, double h, double l,
-                         double density, const float *color1,
-                         const float *color2);
+std::unique_ptr<assembly> makeElbowJoint(synObject *owner, double w, double h,
+                                         double l, double density,
+                                         const float *color1,
+                                         const float *color2);
 /** makes a part for a box beam.  <ul>
  * <li> len - lenght
  * <li> iw - inner width
@@ -138,39 +140,42 @@ assembly *makeElbowJoint(synObject *owner, double w, double h, double l,
  * <li> color - if non-NULL, the RGB color for the part.
  * </ul>
  */
-part *makeBoxBeam(double len, double iw, double ow, double ih, double oh,
-                  double density, int addBounding, const float *color);
+std::unique_ptr<part> makeBoxBeam(double len, double iw, double ow, double ih,
+                                  double oh, double density, int addBounding,
+                                  const float *color);
 
 /// makes a two-piece, box-section telescoping beam
-assembly *makeTelescopingBeam(synObject *owner, double l1, double l2, double ow,
-                              double wt, double oh, double ht, double density,
-                              const float *color1, const float *color2);
+std::unique_ptr<assembly> makeTelescopingBeam(
+    synObject *owner, double l1, double l2, double ow, double wt, double oh,
+    double ht, double density, const float *color1, const float *color2);
 
 /// makes a three-piece, box-section telescoping beam
-assembly *makeTelescopingBeam3(synObject *owner, double l1, double l2,
-                               double l3, double ow, double wt, double oh,
-                               double ht, double density, const float *color1,
-                               const float *color2, const float *color3);
+std::unique_ptr<assembly> makeTelescopingBeam3(
+    synObject *owner, double l1, double l2, double l3, double ow, double wt,
+    double oh, double ht, double density, const float *color1,
+    const float *color2, const float *color3);
 
 /// makes a U-bracket (yoke)
-std::vector<mpoly *> *makeUbracket(double radius, double width,
-                                   double clearance, double thickness,
-                                   double density, const float *color);
+std::vector<std::unique_ptr<mpoly>> makeUbracket(double radius, double width,
+                                                 double clearance,
+                                                 double thickness,
+                                                 double density,
+                                                 const float *color);
 
 /** makes a 3-segment telescoping tube. */
-assembly *makeTelescopingTube(synObject *owner, double l1, double l2, double l3,
-                              double outerRad, double t, int nsides,
-                              int lowDetailNSides, double density,
-                              const float *color1, const float *color2,
-                              const float *color3);
+std::unique_ptr<assembly> makeTelescopingTube(
+    synObject *owner, double l1, double l2, double l3, double outerRad,
+    double t, int nsides, int lowDetailNSides, double density,
+    const float *color1, const float *color2, const float *color3);
 /** creates a disc.  The flat faces of the disc are parallel to the x-y
  * plane.  The lower disc is centered at (0, 0, 0), and has a connector
  * there; the upper disc is centered at (0, 0, thickness).  if
  * includeBounding is non-zero, then a bounding mpoly consisting of
  * only the edges (not the two flat faces) is added. */
-part *createDiscPart(double radius, double thickness, double density,
-                     int numFacets, const float *color1, const float *color2,
-                     int includeBounding = 0);
+std::unique_ptr<part> createDiscPart(double radius, double thickness,
+                                     double density, int numFacets,
+                                     const float *color1, const float *color2,
+                                     int includeBounding = 0);
 
 /** computes the actual Z extent of a polygonal approximation of a sphere,
  * as created by createSphere() */
@@ -185,33 +190,36 @@ double computeSphereActualZ(double radius, int numRings, int numFacets);
  * (The difference between actualZ and the radius is 0.5*radius/numRings-1).
  * color1 is used for for the top and bottom rings; for other rings, color1
  * and color2 alternate with each facet. */
-mpoly *createSphere(double radius, double density, int numRings, int numFacets,
-                    const float *color1, const float *color2, double &actualZ);
+std::unique_ptr<mpoly> createSphere(double radius, double density, int numRings,
+                                    int numFacets, const float *color1,
+                                    const float *color2, double &actualZ);
 /// creates a sphere.  The sphere has one connector at (0, 0, radius)
-part *createSpherePart(double radius, double density, int numRings,
-                       int numFacets, double &actualZ, const float *color1,
-                       const float *color2);
+std::unique_ptr<part> createSpherePart(double radius, double density,
+                                       int numRings, int numFacets,
+                                       double &actualZ, const float *color1,
+                                       const float *color2);
 /** extrudes a polygon to form a solid.
  * Assumes that v points in the direction opposite the normal computed
  * with the right hand rule, and copies pts[] rather than using it
  * directly (i.e. caller should free pts[] if necessary after calling
  * this function)
  */
-mpoly *extrudePolygon(int n, triple *pts, const triple &v, double density,
-                      const float *color, int computeNormals);
+std::unique_ptr<mpoly> extrudePolygon(int n, triple *pts, const triple &v,
+                                      double density, const float *color,
+                                      int computeNormals);
 
 /** makes an mpoly composed of a block attached to a half-cylinder, so that
  * the half-cylinder's rounded surface is tangent to two opposite sides of
  * the block.
  */
-mpoly *makeRoundedRectangle(double r, double d, double t, double density,
-                            const float *color);
+std::unique_ptr<mpoly> makeRoundedRectangle(double r, double d, double t,
+                                            double density, const float *color);
 
 /** connects two assemblies.  This function connects a1 and a2 using
  * the connectors cnId1 and cnId2.  twistDegrees specifies a rotation
  * angle about the connection axis. */
-int connectAssemblies(assembly *a1, int cnId1, assembly *a2, int cnId2,
-                      double twistDegrees = 0, int useJoint = 0);
+int connectAssemblies(assembly *a1, int cnId1, std::unique_ptr<assembly> a2,
+                      int cnId2, double twistDegrees = 0, int useJoint = 0);
 
 /** @name Global color definitions
 <pre>

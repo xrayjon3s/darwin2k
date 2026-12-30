@@ -19,8 +19,9 @@ DEFINE_CLASS_ID(roverEvaluator);
 static float rockColor[3] = {0.6, 0.4, 0.1};
 static float soilColor[3] = {0.8, 0.7, 0.3};
 
-mpoly *createStepObstacle(double x0, double width, double y0, double y1,
-                          double z0, double z1, double chamferHeight) {
+std::unique_ptr<mpoly> createStepObstacle(double x0, double width, double y0,
+                                          double y1, double z0, double z1,
+                                          double chamferHeight) {
   triple pts[6];
   const float color[3] = {0.5, 0.4, 0.1};
 
@@ -31,11 +32,12 @@ mpoly *createStepObstacle(double x0, double width, double y0, double y1,
   pts[4] = triple(x0, y0 + chamferHeight, z1);
   pts[5] = triple(x0, y0, z1 - chamferHeight);
 
-  mpoly *p = extrudePolygon(6, pts, triple(width, 0, 0), 1, rockColor, 1);
+  auto p = extrudePolygon(6, pts, triple(width, 0, 0), 1, rockColor, 1);
   return p;
 }
 
-mpoly *createCurbObstacle(double x0, double width, double y0, double radius) {
+std::unique_ptr<mpoly> createCurbObstacle(double x0, double width, double y0,
+                                          double radius) {
   triple pts[9];
   const float color[3] = {0.5, 0.4, 0.1};
   int i;
@@ -45,7 +47,7 @@ mpoly *createCurbObstacle(double x0, double width, double y0, double radius) {
     pts[i] = triple(x0, y0 + radius + radius * cos(theta), radius * sin(theta));
   }
 
-  mpoly *p = extrudePolygon(9, pts, triple(width, 0, 0), 1, rockColor, 1);
+  auto p = extrudePolygon(9, pts, triple(width, 0, 0), 1, rockColor, 1);
 
   return p;
 }
@@ -589,7 +591,7 @@ int roverEvaluator::stepTest(void) {
   if (stepHeight > 0) {
     // step-up
 
-    mpoly *step;
+    std::unique_ptr<mpoly> step;
     if (obsType == 0) {
       if (stepLength > 0) {
         step = createStepObstacle(-terrainSizeX / 2, xc, stepStart,
@@ -602,12 +604,12 @@ int roverEvaluator::stepTest(void) {
               createStepObstacle(-terrainSizeX / 2, xc, stepStart,
                                  stepStart + stepHeight, 0, stepHeight, 0.025);
 
-          mpoly *step2 = createStepObstacle(
+          auto step2 = createStepObstacle(
               -terrainSizeX / 2, xc, stepStart + stepHeight,
               stepStart + stepHeight + stepLength, 0, stepHeight, 0.025);
           step2->setColor(soilColor);
-          tmod->addTerrainShape(std::unique_ptr<mpoly>(step2), groundMuS,
-                                groundMuS, soilMaterial);
+          tmod->addTerrainShape(std::move(step2), groundMuS, groundMuS,
+                                soilMaterial);
         } else {
           stepLength = terrainSizeY - stepStart;
           step =
@@ -620,21 +622,19 @@ int roverEvaluator::stepTest(void) {
       step = createCurbObstacle(-terrainSizeX / 2, xc, stepStart, stepHeight);
       if (stepLength < 0) {
         stepLength = terrainSizeY - stepStart - stepHeight;
-        mpoly *step2 = createStepObstacle(
+        auto step2 = createStepObstacle(
             -terrainSizeX / 2, xc, stepStart + stepHeight,
             stepStart + stepHeight + stepLength, 0, stepHeight, 0.025);
         step2->setColor(soilColor);
-        tmod->addTerrainShape(std::unique_ptr<mpoly>(step2), groundMuS,
-                              groundMuS, soilMaterial);
+        tmod->addTerrainShape(std::move(step2), groundMuS, groundMuS,
+                              soilMaterial);
       }
     }
-    mpoly *flat = tgen->generateFlatTerrain(0);
+    auto flat = tgen->generateFlatTerrain(0);
     flat->setColor(soilColor);
 
-    tmod->addTerrainShape(std::unique_ptr<mpoly>(flat), groundMuS, groundMuD,
-                          soilMaterial);
-    tmod->addTerrainShape(std::unique_ptr<mpoly>(step), rockMuS, rockMuD,
-                          rockMaterial);
+    tmod->addTerrainShape(std::move(flat), groundMuS, groundMuD, soilMaterial);
+    tmod->addTerrainShape(std::move(step), rockMuS, rockMuD, rockMaterial);
 
   } else {
     // step-down
@@ -644,44 +644,41 @@ int roverEvaluator::stepTest(void) {
       // impulse, not step
       stepLength = stepStart;
 
-      mpoly *step = tgen->generateRock(
+      auto step = tgen->generateRock(
           obsType,
           triple(xc, stepLength, obsType ? stepHeight * 2 : stepHeight),
           triple(xc / 2, stepLength / 2,
                  obsType ? -stepHeight : -stepHeight / 2));
-      mpoly *flat = tgen->generateFlatTerrain(-stepHeight);
+      auto flat = tgen->generateFlatTerrain(-stepHeight);
 
-      tmod->addTerrainShape(std::unique_ptr<mpoly>(flat), groundMuS, groundMuD,
+      tmod->addTerrainShape(std::move(flat), groundMuS, groundMuD,
                             soilMaterial);
-      tmod->addTerrainShape(std::unique_ptr<mpoly>(step), rockMuS, rockMuD,
-                            rockMaterial);
+      tmod->addTerrainShape(std::move(step), rockMuS, rockMuD, rockMaterial);
     } else {
       // impulse, not step
 
-      mpoly *step1 = tgen->generateRock(
+      auto step1 = tgen->generateRock(
           obsType, triple(xc, stepStart, obsType ? stepHeight * 2 : stepHeight),
           triple(xc / 2, stepStart / 2,
                  obsType ? -stepHeight : -stepHeight / 2));
       double ysize = terrainSizeY - stepLength - stepStart;
-      mpoly *step2 = tgen->generateRock(
+      auto step2 = tgen->generateRock(
           obsType, triple(xc, ysize, obsType ? stepHeight * 2 : stepHeight),
           triple(xc / 2, terrainSizeY - ysize / 2,
                  obsType ? -stepHeight : -stepHeight / 2));
-      mpoly *flat = tgen->generateFlatTerrain(-stepHeight);
+      auto flat = tgen->generateFlatTerrain(-stepHeight);
 
-      tmod->addTerrainShape(std::unique_ptr<mpoly>(flat), groundMuS, groundMuD,
+      tmod->addTerrainShape(std::move(flat), groundMuS, groundMuD,
                             soilMaterial);
-      tmod->addTerrainShape(std::unique_ptr<mpoly>(step1), rockMuS, rockMuD,
-                            rockMaterial);
-      tmod->addTerrainShape(std::unique_ptr<mpoly>(step2), rockMuS, rockMuD,
-                            rockMaterial);
+      tmod->addTerrainShape(std::move(step1), rockMuS, rockMuD, rockMaterial);
+      tmod->addTerrainShape(std::move(step2), rockMuS, rockMuD, rockMaterial);
     }
     if (!useFullWidth) {
-      mpoly *flat2 =
+      auto flat2 =
           tgen->generateRock(obsType, triple(xc, terrainSizeY, stepHeight),
                              triple(xc * 1.5, terrainSizeY / 2,
                                     obsType ? -stepHeight : -stepHeight / 2));
-      tmod->addTerrainShape(std::unique_ptr<mpoly>(flat2), groundMuS, groundMuD,
+      tmod->addTerrainShape(std::move(flat2), groundMuS, groundMuD,
                             soilMaterial);
     }
   }
@@ -737,7 +734,7 @@ int roverEvaluator::slopeTest(void) {
   tgen->ys = terrainSizeY;
   tgen->origin = terrainOrigin;
   tgen->rz = terrainRotation * M_PI / 180;
-  mpoly *flat = tgen->generateFlatTerrain(0);
+  auto flat = tgen->generateFlatTerrain(0);
 
   quaternion Qslope(cos(-slope / 2), sin(-slope / 2), 0, 0);
   quaternion Qheading(cos(slopeHeading / 2), 0, 0, sin(slopeHeading / 2));
@@ -748,8 +745,7 @@ int roverEvaluator::slopeTest(void) {
     gravityInfluence->acc = newG;
   }
 
-  tmod->addTerrainShape(std::unique_ptr<mpoly>(flat), groundMuS, groundMuD,
-                        soilMaterial);
+  tmod->addTerrainShape(std::move(flat), groundMuS, groundMuD, soilMaterial);
 
   return doSimulation();
 }
@@ -870,7 +866,7 @@ int roverEvaluator::distributionTest(void) {
   tgen->ys = terrainSizeY;
   tgen->origin = terrainOrigin;
   tgen->rz = terrainRotation * M_PI / 180;
-  mpoly *flat = tgen->generateFlatTerrain(0);
+  auto flat = tgen->generateFlatTerrain(0);
 
   if (addSlope) {
     quaternion Qslope(cos(-slope / 2), sin(-slope / 2), 0, 0);
@@ -878,27 +874,18 @@ int roverEvaluator::distributionTest(void) {
     quaternion Qboth = Qheading * Qslope;
   }
 
-  tmod->addTerrainShape(std::unique_ptr<mpoly>(flat), groundMuS, groundMuD,
-                        soilMaterial);
+  tmod->addTerrainShape(std::move(flat), groundMuS, groundMuD, soilMaterial);
 
-  std::vector<mpoly *> *rocks = tgen->createRocksFromDistribution(
-      distribution, minRockDiameter, maxRockDiameter, seed);
+  auto rocks = tgen->createRocksFromDistribution(distribution, minRockDiameter,
+                                                 maxRockDiameter, seed);
 
-  if (rocks) {
-    for (i = 0; i < isize(*rocks); i++) {
-      mpoly *rock = (*rocks)[i];
-      if (!rock) {
-        logError("roverEvaluator::distributionTest");
-        logPrintf("  NULL mpoly returned in list of rocks\n");
-        return 0;
-      }
-      tmod->addTerrainShape(std::unique_ptr<mpoly>(rock), rockMuS, rockMuD,
-                            rockMaterial);
+  if (!rocks.empty()) {
+    for (auto &rock : rocks) {
+      tmod->addTerrainShape(std::move(rock), rockMuS, rockMuD, rockMaterial);
     }
-    delete rocks;
   } else {
     logError("roverEvaluator::distributionTest");
-    logPrintf("  NULL pointer list returned from terrainGenerator\n");
+    logPrintf("  no rocks returned from terrainGenerator\n");
     return 0;
   }
 

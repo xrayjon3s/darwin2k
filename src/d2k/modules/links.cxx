@@ -57,15 +57,14 @@ extern int lowDetailTubeNumSides;
 int virtualLink::createGeometry(handedness which) {
   connector *c;
 
-  as = new assembly;
-  part *p = new part;
-  as->addPart(p);
+  as = std::make_unique<assembly>();
+  part *p = as->addPart(std::make_unique<part>());
   p->name = "virtualLink";
 
-  c = new connector(p, 0);
+  c = p->addConnector(0);
   as->addConnector(c);
 
-  c = new connector(p, 1);
+  c = p->addConnector(1);
   c->frame = module::connectionRotation;
   as->addConnector(c);
   assignConnectorIDs();
@@ -88,34 +87,33 @@ int virtualTee::createGeometry(handedness which) {
   bendAngle = getParam(0)->val * DEG2RAD;
   bendAngle = M_PI - bendAngle;
 
-  as = new assembly;
-  part *p = new part;
-  as->addPart(p);
+  as = std::make_unique<assembly>();
+  part *p = as->addPart(std::make_unique<part>());
   p->name = "virtualTee";
 
-  c = new connector(p, 0);
+  c = p->addConnector(0);
   as->addConnector(c);
 
   if (which == LEFT) {
-    c = new connector(p, 1);
+    c = p->addConnector(1);
     c->rotate(tmatrix::x, -M_PI / 2);
     c->rotate(tmatrix::y, bendAngle / 2);
     as->addConnector(c);
 
-    c = new connector(p, 2);
+    c = p->addConnector(2);
     c->rotate(tmatrix::x, M_PI / 2);
     c->rotate(tmatrix::y, bendAngle / 2);
     as->addConnector(c);
   } else {
     c->rotate(tmatrix::z, M_PI);
 
-    c = new connector(p, 1);
+    c = p->addConnector(1);
     c->rotate(tmatrix::x, M_PI / 2);
     c->rotate(tmatrix::y, bendAngle / 2);
     c->rotate(tmatrix::z, M_PI);
     as->addConnector(c);
 
-    c = new connector(p, 2);
+    c = p->addConnector(2);
     c->rotate(tmatrix::x, -M_PI / 2);
     c->rotate(tmatrix::y, bendAngle / 2);
     c->rotate(tmatrix::z, M_PI);
@@ -141,15 +139,14 @@ int virtualElbow::createGeometry(handedness which) {
 
   bendAngle = getParam(0)->val * DEG2RAD;
 
-  as = new assembly;
-  part *p = new part;
-  as->addPart(p);
+  as = std::make_unique<assembly>();
+  part *p = as->addPart(std::make_unique<part>());
   p->name = "virtualTee";
 
-  c = new connector(p, 0);
+  c = p->addConnector(0);
   as->addConnector(c);
 
-  c = new connector(p, 1);
+  c = p->addConnector(1);
   c->frame = module::connectionRotation;
   c->rotate(tmatrix::x, bendAngle);
   as->addConnector(c);
@@ -169,14 +166,13 @@ paramSpec *elbowLink::getParamSpec(void) const {
 int elbowLink::createGeometry(handedness which) {
   double dim = getParam(0)->val;
 
-  part *p = makeBoxBeam(dim, dim * 0.9, dim, dim * 0.9, dim, 1400, 1, G_GREY1);
+  as = std::make_unique<assembly>();
+  part *p = as->addPart(
+      makeBoxBeam(dim, dim * 0.9, dim, dim * 0.9, dim, 1400, 1, G_GREY1));
 
   p->getConnector(0)->rotate(tmatrix::y, M_PI / 2.0);
   p->getConnector(0)->translate(dim / 2.0, 0, dim / 2.0);
 
-  as = new assembly;
-
-  as->addPart(p);
   as->root = p;
   p->name = "elbowLink";
 
@@ -196,15 +192,13 @@ paramSpec *squarePrism::getParamSpec(void) const {
 }
 
 int squarePrism::createGeometry(handedness which) {
-  part *p =
-      makeBoxBeam(getParam(1)->val, getParam(0)->val * 0.9, getParam(0)->val,
-                  getParam(0)->val * 0.9, getParam(0)->val, 1400, 1, G_GREY1);
+  as = std::make_unique<assembly>();
+  part *p = as->addPart(makeBoxBeam(getParam(1)->val, getParam(0)->val * 0.9,
+                                    getParam(0)->val, getParam(0)->val * 0.9,
+                                    getParam(0)->val, 1400, 1, G_GREY1));
   p->getConnector(0)->rotate(tmatrix::y, M_PI);
   p->name = "squarePrism";
 
-  as = new assembly;
-
-  as->addPart(p);
   as->root = p;
 
   as->addConnector(p->getConnector(0));
@@ -225,18 +219,16 @@ paramSpec *counterWeight::getParamSpec(void) const {
 }
 
 int counterWeight::createGeometry(handedness which) {
-  part *p = createBlockPart(
+  as = std::make_unique<assembly>();
+  part *p = as->addPart(createBlockPart(
       triple(getParam(0)->val, getParam(1)->val, getParam(2)->val),
       getParam(3)->val / getParam(0)->val * getParam(1)->val * getParam(2)->val,
-      G_GREY1);
+      G_GREY1));
   transformPartCoords(p,
                       triple(-getParam(0)->val / 2, -getParam(1)->val / 2,
                              -getParam(2)->val / 2),
                       quaternion(0));
 
-  as = new assembly;
-
-  as->addPart(p);
   as->root = p;
   p->name = "counterWeight";
 
@@ -281,29 +273,27 @@ int hollowTube::createGeometry(handedness which) {
 
   double ir = computeInnerRadius(8, orad, t);
 
-  std::vector<mpoly *> *tubePolys =
+  auto tubePolys =
       makeRegularHollowPrism(8, l, orad, t, mat.density, G_BLUE2, 1);
 
-  p = new part;
+  as = std::make_unique<assembly>();
+  p = as->addPart(std::make_unique<part>());
   p->name = "hollowTube";
 
-  as = new assembly;
-  as->addPart(p);
   as->root = p;
 
-  p->addMPolyList(tubePolys);
-  delete tubePolys;
+  p->addMPolyList(std::move(tubePolys));
 
-  mpoly *poly =
+  auto poly =
       makeRegularPrism(lowDetailTubeNumSides, l, orad, mat.density, G_BLUE2, 1);
-  p->addBPoly(poly);
-  p->addDPoly(new mpoly(*poly));
+  p->addDPoly(std::make_unique<mpoly>(*poly));
+  p->addBPoly(std::move(poly));
 
-  connector *c1 = new connector(p, 0);
+  connector *c1 = p->addConnector(0);
   c1->frame = tmatrix(0, M_PI, 0, 0, 0, 0);
   as->addConnector(c1);
 
-  connector *c2 = new connector(p, 1);
+  connector *c2 = p->addConnector(1);
   c2->frame = tmatrix(0, 0, 0, 0, 0, l);
   as->addConnector(c2);
 
@@ -444,44 +434,42 @@ int elbowLink2::createGeometry(handedness which) {
 
   if (l < d) l = d;
 
-  as = new assembly;
+  as = std::make_unique<assembly>();
 
   //
   // make 1st part
   //
-  part *p1 = new part;
-  std::vector<mpoly *> *tubeList1 =
+  part *p1 = as->addPart(std::make_unique<part>());
+  auto tubeList1 =
       makeRegularHollowPrism(8, l, orad, t, mat.density, G_PURPLE1, 1);
 
-  as->addPart(p1);
   as->root = p1;
   p1->name = "elbowLink2";
 
-  p1->addMPolyList(tubeList1);
-  delete tubeList1;
+  p1->addMPolyList(std::move(tubeList1));
 
-  mpoly *lowDetailTube1 =
+  auto lowDetailTube1 =
       makeRoundedRectangle(orad, orad + t, l, mat.density, G_PURPLE1);
-  // transformPolyCoords(lowDetailTube1, triple(0, 0, -t), quaternion(0));
+  // transformPolyCoords(*lowDetailTube1, triple(0, 0, -t), quaternion(0));
 
-  p1->addBPoly(lowDetailTube1);
+  p1->addBPoly(std::move(lowDetailTube1));
 
-  mpoly *lBracket = createBlock(triple(t, orad, d), triple(-orad, -orad, 0),
-                                mat.density, G_PURPLE1);
-  mpoly *rBracket = createBlock(triple(t, orad, d), triple(orad - t, -orad, 0),
-                                mat.density, G_PURPLE1);
-  mpoly *bBracket =
+  auto lBracket = createBlock(triple(t, orad, d), triple(-orad, -orad, 0),
+                              mat.density, G_PURPLE1);
+  auto rBracket = createBlock(triple(t, orad, d), triple(orad - t, -orad, 0),
+                              mat.density, G_PURPLE1);
+  auto bBracket =
       createBlock(triple(2 * orad, t, d), triple(-orad, -orad - t, 0),
                   mat.density, G_PURPLE1);
-  p1->addMPoly(lBracket);
-  p1->addMPoly(rBracket);
-  p1->addMPoly(bBracket);
+  p1->addMPoly(std::move(lBracket));
+  p1->addMPoly(std::move(rBracket));
+  p1->addMPoly(std::move(bBracket));
 
-  connector *c1 = new connector(p1);
+  connector *c1 = p1->addConnector();
   c1->frame = tmatrix(M_PI / 2, 0, 0, 0, -orad - t, orad);
   as->addConnector(c1);  // connectorID = 0
 
-  connector *c2 = new connector(p1);
+  connector *c2 = p1->addConnector();
   c2->frame = tmatrix(0, 0, 0, 0, 0, l);
   as->addConnector(c2);  // connectorID = 1
 
@@ -559,28 +547,26 @@ int rockerTube::createGeometry(handedness which) {
 
   double ir = computeInnerRadius(8, orad, t);
 
-  std::vector<mpoly *> *tubePolys =
+  auto tubePolys =
       makeRegularHollowPrism(8, l, orad, t, mat.density, G_BLUE2, 1);
 
-  part *p1 = new part;
+  as = std::make_unique<assembly>();
+  part *p1 = as->addPart(std::make_unique<part>());
   p1->name = "hollowTube";
 
-  as = new assembly;
-  as->addPart(p1);
   as->root = p1;
 
-  p1->addMPolyList(tubePolys);
-  delete tubePolys;
+  p1->addMPolyList(std::move(tubePolys));
 
-  mpoly *poly =
+  auto poly =
       makeRegularPrism(lowDetailTubeNumSides, l, orad, mat.density, G_BLUE2, 1);
-  p1->addBPoly(poly);
-  p1->addDPoly(new mpoly(*poly));
+  p1->addDPoly(std::make_unique<mpoly>(*poly));
+  p1->addBPoly(std::move(poly));
 
-  connector *c1 = new connector(p1, 0);
+  connector *c1 = p1->addConnector(0);
   c1->frame = tmatrix(0, M_PI / 2, 0, 0, 0, 0);
 
-  connector *c2 = new connector(p1, 1);
+  connector *c2 = p1->addConnector(1);
   c2->frame = tmatrix(0, M_PI / 2, 0, 0, 0, l);
   if (which == LEFT) {
     as->addConnector(c1);
@@ -591,7 +577,7 @@ int rockerTube::createGeometry(handedness which) {
     as->addConnector(c1);
   }
 
-  connector *c3 = new connector(p1, 2);
+  connector *c3 = p1->addConnector(2);
   c3->frame = tmatrix(0, -M_PI / 2, 0, 0, 0, cdist);
   as->addConnector(c3);
 
@@ -641,11 +627,12 @@ int genericLink::createGeometry(handedness which) {
     return 0;
   }
 
-  part *p = new part;
+  as = std::make_unique<assembly>();
+  part *p = as->addPart(std::make_unique<part>());
 
   if (geo.mpolys) {
     for (i = 0; i < isize(*geo.mpolys); i++) {
-      p->addMPoly(new mpoly(*(*geo.mpolys)[i]));
+      p->addMPoly(std::make_unique<mpoly>(*(*geo.mpolys)[i]));
     }
   } else {
     logError("genericLink::createGeometry");
@@ -655,23 +642,21 @@ int genericLink::createGeometry(handedness which) {
 
   if (geo.bpolys) {
     for (i = 0; i < isize(*geo.bpolys); i++) {
-      p->addBPoly(new mpoly(*(*geo.bpolys)[i]));
+      p->addBPoly(std::make_unique<mpoly>(*(*geo.bpolys)[i]));
     }
   }
 
   if (geo.dpolys) {
     for (i = 0; i < isize(*geo.dpolys); i++) {
-      p->addDPoly(new mpoly(*(*geo.dpolys)[i]));
+      p->addDPoly(std::make_unique<mpoly>(*(*geo.dpolys)[i]));
     }
   }
 
-  as = new assembly;
   as->root = p;
-  as->addPart(p);
 
   if (geo.frames) {
     for (i = 0; i < isize(*geo.frames); i++) {
-      connector *c = new connector(p, i);
+      connector *c = p->addConnector(i);
       c->frame = (*geo.frames)[i];
       as->addConnector(c);
     }

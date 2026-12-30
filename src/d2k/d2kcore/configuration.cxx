@@ -186,9 +186,8 @@ int configuration::instantiate(void) {
     for (j = 0; j < m->as->numParts(); j++) {
       m->as->getPart(j)->owner = m;
     }
-    base->as->merge(m->as);
-    delete m->as;
-    m->as = NULL;
+    base->as->merge(m->as.get());
+    m->as.reset();
   }
 
   mechanism::baseMotionType mechBaseType = mechanism::FIXED_BASE;
@@ -199,7 +198,8 @@ int configuration::instantiate(void) {
     mechBaseType = mechanism::PLANAR_BASE;
   }
 
-  ownedMech = base->as->connectParts(mechBaseType, verboseLevel);
+  ownedMech =
+      assembly::connectParts(std::move(base->as), mechBaseType, verboseLevel);
   mech = ownedMech.get();
 
   if (!mech) {
@@ -213,7 +213,7 @@ int configuration::instantiate(void) {
   if (baseIsMobile()) {
     newRoot = getBase()->getDesiredRootLink();
   } else
-    newRoot = base->as->root->l;
+    newRoot = mech->as->root->l;
 
   mech->setRoot(newRoot);
 

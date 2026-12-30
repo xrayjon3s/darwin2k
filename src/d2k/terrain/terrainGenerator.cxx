@@ -102,7 +102,7 @@ int terrainGenerator::simInit(d2kSimulator *Ev) {
 //
 //
 //######################################################################
-mpoly *terrainGenerator::generateFlatTerrain(double h) {
+std::unique_ptr<mpoly> terrainGenerator::generateFlatTerrain(double h) {
   if (xs <= 0 || ys <= 0 || nx <= 0 || ny <= 0) {
     if (verboseLevel >= SO_ERRORS) {
       logError("terrainGenerator::generateFlatTerrain");
@@ -115,7 +115,7 @@ mpoly *terrainGenerator::generateFlatTerrain(double h) {
   double xsize = xs * (nx - 1);
   double ysize = ys * (ny - 1);
 
-  mpoly *mp = new mpoly;
+  auto mp = std::make_unique<mpoly>();
   mp->pts.resize(4);
   mp->faces.resize(1);
 
@@ -140,9 +140,10 @@ inline int computeIndex(int x, int y, int nx) { return y * nx + x; }
 //
 //
 //######################################################################
-mpoly *elMapToMPoly(int nx, int ny, double xs, double ys, double flatLength,
-                    std::vector<triple> pts) {
-  mpoly *mp = new mpoly;
+std::unique_ptr<mpoly> elMapToMPoly(int nx, int ny, double xs, double ys,
+                                    double flatLength,
+                                    std::vector<triple> pts) {
+  auto mp = std::make_unique<mpoly>();
   float color[3] = {0.7, 0.5, 0.1};
 
   mp->pts = std::move(pts);
@@ -177,11 +178,9 @@ mpoly *elMapToMPoly(int nx, int ny, double xs, double ys, double flatLength,
 //
 //
 //######################################################################
-mpoly *terrainGenerator::generateSinusoidalTerrain(double xWavelen, double xAmp,
-                                                   double xPhase,
-                                                   double yWavelen, double yAmp,
-                                                   double yPhase,
-                                                   int funcMode) {
+std::unique_ptr<mpoly> terrainGenerator::generateSinusoidalTerrain(
+    double xWavelen, double xAmp, double xPhase, double yWavelen, double yAmp,
+    double yPhase, int funcMode) {
   if (xs <= 0 || ys <= 0 || nx <= 0 || ny <= 0) {
     if (verboseLevel >= SO_ERRORS) {
       logError("terrainGenerator::generateFlatTerrain");
@@ -239,7 +238,7 @@ mpoly *terrainGenerator::generateSinusoidalTerrain(double xWavelen, double xAmp,
     pts[nx2 * ny2 + 3] = toWorld(triple((nx2 - 1) * xs2, 0, flatHeight));
   }
 
-  mpoly *mp = elMapToMPoly(nx2, ny2, xs2, ys2, flatLength, std::move(pts));
+  auto mp = elMapToMPoly(nx2, ny2, xs2, ys2, flatLength, std::move(pts));
 
   return mp;
 }
@@ -249,8 +248,9 @@ mpoly *terrainGenerator::generateSinusoidalTerrain(double xWavelen, double xAmp,
 //
 //
 //######################################################################
-mpoly *terrainGenerator::generateRandomTerrain(int nsamp, double exponent,
-                                               double maxz) {
+std::unique_ptr<mpoly> terrainGenerator::generateRandomTerrain(int nsamp,
+                                                               double exponent,
+                                                               double maxz) {
   if (xs <= 0 || ys <= 0 || nx <= 0 || ny <= 0) {
     if (verboseLevel >= SO_ERRORS) {
       logError("terrainGenerator::generateFlatTerrain");
@@ -287,7 +287,7 @@ mpoly *terrainGenerator::generateRandomTerrain(int nsamp, double exponent,
     pts[nx * ny + 3] = toWorld(triple((nx - 1) * xs, 0, flatHeight));
   }
 
-  mpoly *mp = elMapToMPoly(nx, ny, xs, ys, flatLength, std::move(pts));
+  auto mp = elMapToMPoly(nx, ny, xs, ys, flatLength, std::move(pts));
 
   return mp;
 }
@@ -297,10 +297,12 @@ mpoly *terrainGenerator::generateRandomTerrain(int nsamp, double exponent,
 // mpoly *terrainGenerator::generateRock
 //
 //######################################################################
-mpoly *terrainGenerator::generateRock(int isEllipsoidal, const triple &dim,
-                                      const triple &center, int detailLevel,
-                                      int randomOrientation) {
-  mpoly *mp = NULL;
+std::unique_ptr<mpoly> terrainGenerator::generateRock(int isEllipsoidal,
+                                                      const triple &dim,
+                                                      const triple &center,
+                                                      int detailLevel,
+                                                      int randomOrientation) {
+  std::unique_ptr<mpoly> mp;
   int i;
   float color[3] = {0.5, 0.4, 0.1};
   double actualZ;
@@ -338,14 +340,15 @@ mpoly *terrainGenerator::generateRock(int isEllipsoidal, const triple &dim,
   } else {
     mp = createBlock(dim, center - dim / 2, 100, color);
   }
-  transformPolyCoords(mp, origin, q);
+  transformPolyCoords(*mp, origin, q);
 
   return mp;
 }
 
-std::vector<mpoly *> *terrainGenerator::createRocksFromDistribution(
-    double coverage, double a2, double d2, double dmin, double dmax,
-    long seed) {
+std::vector<std::unique_ptr<mpoly>>
+terrainGenerator::createRocksFromDistribution(double coverage, double a2,
+                                              double d2, double dmin,
+                                              double dmax, long seed) {
   double N0;
   double k1, k2;
   double A = coverage * (xs * ys);
@@ -365,7 +368,7 @@ std::vector<mpoly *> *terrainGenerator::createRocksFromDistribution(
   // compute N0, the expected areal density of rocks w/ diameter dmin
   N0 = k1 * k2 * exp(-k2 * dmin);
 
-  std::vector<mpoly *> *rocks = new std::vector<mpoly *>;
+  std::vector<std::unique_ptr<mpoly>> rocks;
 
   while (areaCovered < A) {
     // compute a candidate diameter
@@ -392,19 +395,21 @@ std::vector<mpoly *> *terrainGenerator::createRocksFromDistribution(
       if (minDim <= 1.5) detailLevel = 1;
       if (minDim <= 0.75) detailLevel = 0;
 
-      mpoly *mp = generateRock(1, triple(xsize, ysize, zsize),
-                               triple(xc, yc, zc), detailLevel, 1);
+      auto mp = generateRock(1, triple(xsize, ysize, zsize), triple(xc, yc, zc),
+                             detailLevel, 1);
 
       areaCovered += M_PI * d * d / 4;
-      rocks->push_back(mp);
+      rocks.push_back(std::move(mp));
     }
   }
 
   return rocks;
 }
 
-std::vector<mpoly *> *terrainGenerator::createRocksFromDistribution(
-    rockDistribution dist, double dmin, double dmax, long seed) {
+std::vector<std::unique_ptr<mpoly>>
+terrainGenerator::createRocksFromDistribution(rockDistribution dist,
+                                              double dmin, double dmax,
+                                              long seed) {
   switch (dist) {
     case COVERAGE_10:
       return createRocksFromDistribution(0.1, 0.01, 0.688, dmin, dmax, seed);
@@ -419,5 +424,5 @@ std::vector<mpoly *> *terrainGenerator::createRocksFromDistribution(
   }
   logError("terrainGenerator::createRocksFromDistribution");
   logPrintf("  bad distribution type %d\n", dist);
-  return NULL;
+  return {};
 }

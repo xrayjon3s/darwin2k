@@ -188,10 +188,10 @@ int simpleWheel::createGeometry(module::handedness which) {
   radius = getParam(0)->val;
   width = getParam(1)->val;
 
-  part *p = createDiscPart(radius, width, 40, 16, G_GREY2, G_GREY1, 1);
+  as = std::make_unique<assembly>();
+  part *p =
+      as->addPart(createDiscPart(radius, width, 40, 16, G_GREY2, G_GREY1, 1));
   p->name = "simpleWheel";
-  as = new assembly;
-  as->addPart(p);
   as->root = p;
   tcpPart = p;
   as->addConnector(p->getConnector(0));
@@ -307,11 +307,11 @@ int sphericalWheel::createGeometry(module::handedness which) {
   kv = getParam(2)->val;
   width = radius * 2;
 
-  part *p = createSpherePart(radius, 2.0, 9, 16, actualWidth, G_WHITE, G_GREY1);
+  as = std::make_unique<assembly>();
+  part *p = as->addPart(
+      createSpherePart(radius, 2.0, 9, 16, actualWidth, G_WHITE, G_GREY1));
   p->name = "sphericalWheel";
   actualWidth *= 2;
-  as = new assembly;
-  as->addPart(p);
   as->root = p;
   tcpPart = p;
   x = 0;
@@ -646,23 +646,20 @@ int simpleFoot::createGeometry(module::handedness which) {
   double d = getParam(1)->val;
   double t = getParam(2)->val;
 
-  as = new assembly;
-  part *p = new part;
-  mpoly *footPad = makeRegularPrism(4, t, d / 2, 2700, G_BLACK);
-  std::vector<mpoly *> *tubeList =
-      makeRegularHollowPrism(4, l - t, d / 2, t, 2700, G_PURPLE1);
+  as = std::make_unique<assembly>();
+  part *p = as->addPart(std::make_unique<part>());
+  auto footPad = makeRegularPrism(4, t, d / 2, 2700, G_BLACK);
+  auto tubeList = makeRegularHollowPrism(4, l - t, d / 2, t, 2700, G_PURPLE1);
 
-  mpoly *lowDetailTube = makeRegularPrism(4, l, d / 2, 2700, G_PURPLE1);
+  auto lowDetailTube = makeRegularPrism(4, l, d / 2, 2700, G_PURPLE1);
   transformPolyListCoords(tubeList, triple(0, 0, t), quaternion(0));
-  as->addPart(p);
   as->root = p;
-  p->addMPolyList(tubeList);
-  p->addMPoly(footPad);
-  p->addBPoly(lowDetailTube);
-  delete tubeList;
+  p->addMPolyList(std::move(tubeList));
+  p->addMPoly(std::move(footPad));
+  p->addBPoly(std::move(lowDetailTube));
   p->name = "simpleFoot";
 
-  connector *c = new connector(p);
+  connector *c = p->addConnector();
   c->translate(0, 0, l);
   as->addConnector(c);
   assignConnectorIDs();
@@ -733,14 +730,14 @@ int hexapodBase::createGeometry(handedness which) {
   double w = getParam(2)->val;
   double t = getParam(3)->val;
 
-  as = new assembly;
+  as = std::make_unique<assembly>();
   // origin is at center rear of part
   // x axis points left
   // y axis points up
   // z axis points from rear to front (origin at rear)
   // two connectors, one at each end
-  part *p = makeBoxBeam(l, w - 2 * t, w, h - 2 * t, h, 2700, 1, G_GREY1);
-  as->addPart(p);
+  part *p =
+      as->addPart(makeBoxBeam(l, w - 2 * t, w, h - 2 * t, h, 2700, 1, G_GREY1));
   as->root = p;
   p->name = "hexapodBase";
 
@@ -763,20 +760,20 @@ int hexapodBase::createGeometry(handedness which) {
     double z = h / 2;
 
     // create the left-hand connector
-    connector *c = new connector(p, i * 2 + 2);
+    connector *c = p->addConnector(i * 2 + 2);
     c->frame = tmatrix(0, -M_PI / 2, 0, -x, y, z);
     // create the left-hand connector
     as->addConnector(c);
     legConnectors[i * 2] = c;
 
-    c = new connector(p, i * 2 + 3);
+    c = p->addConnector(i * 2 + 3);
     c->frame = tmatrix(0, M_PI / 2, 0, x, y, z);
     as->addConnector(c);
     legConnectors[i * 2 + 1] = c;
   }
 
   // add final connector on top
-  connector *c = new connector(p, 8);
+  connector *c = p->addConnector(8);
   c->frame = tmatrix(0, 0, 0, 0, l / 2, h / 2);
   assignConnectorIDs();
 
