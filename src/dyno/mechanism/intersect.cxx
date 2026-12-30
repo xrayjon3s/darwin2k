@@ -53,6 +53,15 @@ void iTri::computeWorldCoords(const matrix3 &r, const triple &t) {
   makeEdges();
 }
 
+void iTri::prepare(const matrix3 &r, const triple &t, unsigned long poseCount) {
+  if (pose == poseCount) {
+    for (edge &current : e) current.i1 = current.i2 = 0;
+  } else {
+    computeWorldCoords(r, t);
+    pose = poseCount;
+  }
+}
+
 void iTri::transformWorldCoords(const matrix3 &r, const triple &t) {
   pt[0] = r * pt[0] + t;
   pt[1] = r * pt[1] + t;
@@ -119,34 +128,17 @@ int iTri::projectPoints(int Axis) {
 //   returns 1 if pt is inside t (using t's projected points)
 //////////////////////////////////////////////////////////////////////
 int iTri::isInside(double p[2]) {
-  int i;
-  double t1, t2, sum;
-
-  t1 = atan2(pp[0][1] - p[1], pp[0][0] - p[0]);
-  sum = 0;
-  for (i = 1; i < 3; i++) {
-    t2 = atan2(pp[i][1] - p[1], pp[i][0] - p[0]);
-
-    sum += t1 - t2;
-    if (t1 - t2 > M_PI) {
-      sum -= 2 * M_PI;
-    } else if (t1 - t2 < -M_PI) {
-      sum += 2 * M_PI;
-    }
-    t1 = t2;
+  // p is inside if it is on the same side of all edges. Points on an edge count
+  // as inside.
+  int left = 0, right = 0;
+  for (int i = 0; i < 3; i++) {
+    const double *a = pp[i], *b = pp[(i + 1) % 3];
+    const double side =
+        (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+    if (side > 0) left = 1;
+    if (side < 0) right = 1;
   }
-
-  t2 = atan2(pp[0][1] - p[1], pp[0][0] - p[0]);
-  sum += t1 - t2;
-
-  if (t1 - t2 > M_PI) {
-    sum -= 2 * M_PI;
-  } else if (t1 - t2 < -M_PI) {
-    sum += 2 * M_PI;
-  }
-
-  if (fabs(sum) < 0.05) return 0;
-  return 1;
+  return left != right;
 }
 
 int iTri::isInside(const triple &p) {

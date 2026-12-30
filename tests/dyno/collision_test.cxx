@@ -1,5 +1,7 @@
 #include "dyno_fixture.h"
 
+#include <intersect.h>
+
 namespace {
 
 // Contacts are only complete for the algorithm based on the mass matrix.
@@ -141,6 +143,29 @@ TEST_F(ContactTest, DetectorChecksPairsOfLinks) {
     detector.removeObject(m->root->cdb);
     delete m->root->cdb;
     m->root->cdb = NULL;
+  }
+}
+
+// The triangle may be in any plane and have either orientation.
+TEST(TriangleTest, PointIsInside) {
+  const triple a(0.1, 0.2, 0.3), b(1.3, 0.4, 0.1), c(0.5, 1.6, 0.9);
+  for (bool flip : {false, true}) {
+    for (int axis = 0; axis < 3; axis++) {
+      auto turn = [&](const triple &p) {
+        return triple(p(axis), p((axis + 1) % 3), p((axis + 2) % 3));
+      };
+      iTri t(turn(a), turn(flip ? c : b), turn(flip ? b : c));
+      t.projectPoints();
+      // p = a + u * (b - a) + v * (c - a)
+      for (double u = -0.45; u < 1.5; u += 0.1) {
+        for (double v = -0.42; v < 1.5; v += 0.1) {
+          const bool inside = u > 0 && v > 0 && u + v < 1;
+          EXPECT_EQ(t.isInside(turn(a + u * (b - a) + v * (c - a))), inside)
+              << "u = " << u << " v = " << v << " axis = " << axis;
+        }
+      }
+      EXPECT_TRUE(t.isInside(turn(a)));
+    }
   }
 }
 

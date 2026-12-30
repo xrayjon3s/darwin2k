@@ -129,6 +129,14 @@ class cdObject : public synObject {
   /// gets the current pose of the object
   virtual void getPose(matrix3 &r, triple &t);
 
+  /** Gets the current pose, and changes poseCount if it differs from that of
+   * the last call. */
+  void updatePose(void);
+
+  matrix3 poseR;                ///< orientation at the last updatePose()
+  triple poseT;                 ///< position at the last updatePose()
+  unsigned long poseCount = 0;  ///< 0 before the first updatePose()
+
   /** adds 'o' to the list of objects that will be ignored by this
    * object when checking for collisions */
   inline void addIgnoredObject(cdObject *o) {

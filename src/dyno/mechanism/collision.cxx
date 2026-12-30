@@ -287,6 +287,16 @@ void cdBody::setLink(link *L, std::vector<part *> *whichParts,
   m->EndModel();
 }
 
+void cdObject::updatePose(void) {
+  matrix3 r;
+  triple t;
+  getPose(r, t);
+  if (poseCount && r == poseR && t == poseT) return;
+  poseR = r;
+  poseT = t;
+  poseCount++;
+}
+
 //////////////////////////////////////////////////////////////////////
 //
 // cdBody::getPose - copies pose info from link to r and t
@@ -796,6 +806,8 @@ std::vector<cdObjectIntersection *>
       }
 
       cdObjectIntersection *cdoi = NULL;
+      p->o1->updatePose();
+      p->o2->updatePose();
 
       for (int j = 0; j < RAPID_num_contacts; j++) {
         iTri *tri1, *tri2;
@@ -819,10 +831,8 @@ std::vector<cdObjectIntersection *>
         tri2 = (*p->o2->iTris)[RAPID_contact[j].id2].get();
 
         // compute world coords for iTris
-        p->o1->getPose(r, t);
-        tri1->computeWorldCoords(r, t);
-        p->o2->getPose(r, t);
-        tri2->computeWorldCoords(r, t);
+        tri1->prepare(p->o1->poseR, p->o1->poseT, p->o1->poseCount);
+        tri2->prepare(p->o2->poseR, p->o2->poseT, p->o2->poseCount);
 
         // compute intersections between iTris
         std::vector<intersection *> *ilist =

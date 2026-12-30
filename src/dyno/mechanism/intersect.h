@@ -140,7 +140,8 @@ class iTri {
   double d;         // distance from origin s.t. nTp - d = 0 for plane
   edge e[3];
   cdObject *cdo;
-  int axis;  // axis of projection
+  int axis;                // axis of projection
+  unsigned long pose = 0;  // cdObject::poseCount of the world coordinates
 
   inline ~iTri(void) {}
 
@@ -154,6 +155,10 @@ class iTri {
     makeEdges();
   }
   void computeWorldCoords(const matrix3 &r, const triple &t);
+
+  /** Prepares for computing intersections. The world coordinates are only
+   * computed again if poseCount changed since the last call. */
+  void prepare(const matrix3 &r, const triple &t, unsigned long poseCount);
   inline void computeEquation(void) {
     n = (pt[1] - pt[0]) ^ (pt[2] - pt[1]);
     n.normalize();
