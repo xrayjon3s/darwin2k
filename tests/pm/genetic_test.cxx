@@ -5,6 +5,8 @@
 
 #include <memory>
 
+void doAttachmentCrossover(module *m1, module *m2);
+
 std::unique_ptr<componentDB> D2kTest::components;
 
 namespace {
@@ -85,6 +87,31 @@ TEST_F(GeneticTest, Permutation) { Apply(permutationOp(1), 0); }
 TEST_F(GeneticTest, Insertion) { EXPECT_GT(Apply(insertionOp(1), 1), 0); }
 TEST_F(GeneticTest, Deletion) { Apply(deletionOp(1)); }
 TEST_F(GeneticTest, Crossover) { EXPECT_GT(Apply(crossoverOp(1)), 0); }
+// Swaps bits of the twists between the two modules, which may have different
+// numbers of attachments.
+TEST_F(GeneticTest, AttachmentCrossover) {
+  std::unique_ptr<module> m1((module *)b->getPrototype(0)->copy());
+  std::unique_ptr<module> m2((module *)b->getPrototype(0)->copy());
+  ASSERT_EQ(m1->numAttachments(), 2);
+  m2->attachments.pop_back();
+  param &twist1 = m1->getAttachment(0)->twist;
+  param &twist2 = m2->getAttachment(0)->twist;
+  ASSERT_EQ(twist1.constFlag, VAR);
+  const unsigned long all = 3, other = m1->getAttachment(1)->twist.ival;
+  int changed = 0;
+  for (int k = 0; k < 20; k++) {
+    twist1.ival = 0;
+    twist2.ival = all;
+    doAttachmentCrossover(m1.get(), m2.get());
+    EXPECT_EQ(twist1.ival | twist2.ival, all);
+    EXPECT_EQ(twist1.ival & twist2.ival, 0ul);
+    if (twist1.ival) changed++;
+    // The connector of this one is not used in the other module.
+    EXPECT_EQ(m1->getAttachment(1)->twist.ival, other);
+  }
+  EXPECT_GT(changed, 0);
+}
+
 TEST_F(GeneticTest, ParameterCrossover) { Apply(paramCrossoverOp(1)); }
 TEST_F(GeneticTest, CommonSubgraphCrossover) { Apply(CPCrossoverOp(1)); }
 
