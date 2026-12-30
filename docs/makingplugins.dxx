@@ -25,23 +25,16 @@ small modification at initialization time, you can create a new d2kComponent,
 load and initialize it via a p-file, and have it do its job.  
 <p>
 You probably get my point: use plugins whenever possible, even if it's a
-little extra work.  It's not too hard to do; there's even a program called
-darwin2k-makeplugin that'll set up all the files you need to compile a plugin,
-so you can just fill in the guts without worrying about stuff like Makefiles.
+little extra work.  It's not too hard to do.
 <p>
-You'll need reasonably up-to-date versions of libtool, autoconf, and
-automake to use darwin2k-makeplugin.  As of 1/25/02, the versions used by
-Darwin2K 0.90 are: 
-<ul>
-<li> GNU autoconf 2.52
-<li> GNU automake 1.5
-<li> GNU libtool 1.4
-</ul>
-
-Using darwin2k-makeplugin is easy: create a directory for the plugin and cd
-into it, then run darwin2k-makeplugin.  This will generate a bunch of files,
-including a Makefile.am, installation instructions, and sample source files.
-Then, run './build.sh' to compile and build things.
+Copy the directory src/d2k/apl/skeleton, and replace "skeleton" with the name
+of your plugin in its files and their names.  Its CMakeLists.txt then has a
+line like this:
+<pre>
+d2k_add_plugin(synmyEval SOURCES myEval.cxx myModules.cxx)
+</pre>
+Add the new directory to src/d2k/apl/CMakeLists.txt, and build Darwin2K.  The
+plugin, libsynmyEval.so, ends up in the plugins directory of the build.
 <p>
 A sample evaluator class is included; you can fill in the methods as needed.
 (You can add other class types beside evaluators; just make sure you include
@@ -88,22 +81,20 @@ d2kSimulators / evaluators / d2kComponents / modules to the database.
 Examples are provided, so it's pretty easy.
 
 <p>
-There's a disp.p file created by darwin2k-makeplugin, which shows how to load
-your plugin.  After you build your plugin using the build.sh script, you
-should be able to run:
+The files disp.p and testCfg.l show how to load your plugin.  Set
+D2K_MODULE_DIR to the plugins directory of the build, and run this in the
+directory of your plugin:
 <pre>
 
 displayCfgView testCfg.l
 
 </pre>
-and have a display come up showing a simple configuration.  (displayCfgView
-automatically looks for disp.p in the current directory, so it'll pick up your
-plugin from there.)  If you don't get a display, then something didn't work
-with the plugin--look through the output of displayCfgView for a message
-starting with 'ERROR', and try the darwin2k-users list if you can't figure it
-out. 
+(displayCfgView automatically looks for disp.p in the current directory, so
+it'll pick up your plugin from there.)  If you don't get a display, then
+something didn't work with the plugin--look through the output of
+displayCfgView for a message starting with 'ERROR'.
 <p>
-So, that's basically it.  Run darwin2k-makeplugin, stick your own code in, and
+So, that's basically it.  Copy the skeleton, stick your own code in, and
 add your library and initialization function to the #libraries section of the
 p-file.  
 <p>

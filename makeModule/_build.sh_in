@@ -1,4 +1,0 @@
-#! /bin/sh 
-srcdir=`pwd` ./autogen.sh --prefix=`darwin2k-config --prefix`
-gmake install
-

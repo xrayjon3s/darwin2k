@@ -1,15 +1,14 @@
 /** @name Installation Resources
 
   Darwin2k is distributed as source code, so you will have to compile it in 
-  order to use it.  See the INSTALL file for installation instructions.
-  Currently, Darwin2K only runs under Unix (Linux, Solaris, and Irix have 
-  been tested).  If you are interested in porting it to Windows, please
-  open an issue on <a href="https://github.com/xrayjon3s/darwin2k/issues">GitHub</a>.
+  order to use it.  See README.md for installation instructions.
+  Currently, Darwin2K is only tested under Linux.  If you are
+  interested in porting it to Windows, please open an issue on
+  <a href="https://github.com/xrayjon3s/darwin2k/issues">GitHub</a>.
 <p>
 See the resources below for installation instructions:
 <ul>
-  <li><a href="README.md">README.md</a> - general information
-  <li><a href="INSTALL">INSTALL</a> - installation instructions
+  <li><a href="README.md">README.md</a> - general information and installation instructions
   <li>The <a href="Darwin2KFAQ.html#installation_troubleshooting">installation
 troubleshooting</a> section of the <a href="Darwin2KFAQ.html"- what to do if you have problems installing or using Darwin2K
 </ul>

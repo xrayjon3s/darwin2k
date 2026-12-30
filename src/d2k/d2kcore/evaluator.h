@@ -91,7 +91,7 @@
  * method (e.g. init() should call the parent class's init() method).
  * <p>
  * Users writing their own evaluator class should start with (or at least look
- * at) the dummy versions created by darwin2k-makemod.
+ * at) the dummy versions in src/d2k/apl/skeleton.
  * @see pathEvaluator
  * @see roverEvaluator
  */

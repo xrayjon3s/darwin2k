@@ -1,8 +1,25 @@
 /** @name Demos
  
- All of the demo programs can be accessed by running the d2k-demos script.  A
- text menu will show up, and you can type the name of the demo you wish to
- run.  The demos as of this writing are:
+These demos are in src/d2k/test/demo; run them from that directory of the
+ source tree.  The programs with a display are only built with
+ -DD2K_WITH_VIEWER=ON (see README.md), and end up in build/default/bin.  Set
+ D2K_MODULE_DIR to the plugins directory of the build first.
+<pre>
+display      displayCfgView best8.l componentDB disp.p
+arm          evStandaloneView p/ss/pm.p p/ss/ssEval.p manip.l
+cdemo        ctestView dyn4.l ctest.p p/newDB
+hex          d2kSimView terrain.p hex4.l
+ramp         d2kSimView ramp.p ramp-Rover.l
+rb           d2kSimView rocker.p rockerBogie2.l
+rocker       d2kSimView rover.p rocker2.l
+moonPatrol   d2kSimView moonPatrol.p moonPatrol.l
+moonPatrol8  d2kSimView moonPatrol.p moonPatrol8.l
+dual         d2kSimView rocker-dual.p rocker.l rockerBogie2.l
+hair         mtestView hair.p
+rope         mtestView rope.p
+</pre>
+ Some of them are:
+
  
  <ul>
  <li><u>display</u> - Displays a robot using the displayCfgView program.

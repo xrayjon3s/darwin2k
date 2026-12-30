@@ -1,27 +1,27 @@
 //////////////////////////////////////////////////////////////////////
 //
-// @MODNAME@ - An evaluation plugin for Darwin2K
-// Copyright (C) @Year@ @USERNAME@
+// SKELETON - An evaluation plugin for Darwin2K
+// Copyright (C) <year> <name>
 // 
 // PUT LICENSE HERE
 //////////////////////////////////////////////////////////////////////
 
-#include "@modname@Local.h"
-#include "@modname@Eval.h"
-#include "@modname@Modules.h"
+#include "skeletonLocal.h"
+#include "skeletonEval.h"
+#include "skeletonModules.h"
 
-DEFINE_CLASS_ID(@modname@Evaluator);
+DEFINE_CLASS_ID(skeletonEvaluator);
 
 // constructor
-@modname@Evaluator::@modname@Evaluator(void) { 
+skeletonEvaluator::skeletonEvaluator(void) { 
 }
 
 // destructor
-@modname@Evaluator::~@modname@Evaluator(void) {
+skeletonEvaluator::~skeletonEvaluator(void) {
 }
 
 // this method reads parameters from the specified file.
-int @modname@Evaluator::readParams(const char *filename) {
+int skeletonEvaluator::readParams(const char *filename) {
   // if this class is not directly derived from evaluator, replace
   // evaluator:: with <parentClass>::
   int retval = evaluator::readParams(filename);
@@ -38,14 +38,14 @@ int @modname@Evaluator::readParams(const char *filename) {
   theSimParser.QGET_INT(optional);
 
   if (!retval) {
-    logError("@modname@Evaluator::readParams");
+    logError("skeletonEvaluator::readParams");
     logPrintf("  failed to parse parameter file %s\n", filename);
   }
 
   return retval;
 }
 
-int @modname@Evaluator::postComponentCreationHook(void) {
+int skeletonEvaluator::postComponentCreationHook(void) {
   // if this class is not directly derived from d2kSimulator, replace
   // evaluator:: with <parentClass>::
   int retval = d2kSimulator::postComponentCreationHook();
@@ -54,10 +54,10 @@ int @modname@Evaluator::postComponentCreationHook(void) {
 
   // if we want to find a payload in the list of d2kComponents,
   // we'd do this:
-  payload *p = getComponentByType(payload, 1);
+  // payload *p = getD2kComponentByType(this, payload, 1);
 
   if (!retval) {
-    logError("@modname@Evaluator::postComponentInit");
+    logError("skeletonEvaluator::postComponentInit");
     logPrintf("  something went wrong! (see above for possible messages\n");
   }
 
@@ -65,7 +65,7 @@ int @modname@Evaluator::postComponentCreationHook(void) {
 }
 
 
-int @modname@Evaluator::init(std::vector<configuration *> *Cfgs) {
+int skeletonEvaluator::init(std::vector<configuration *> *Cfgs) {
   // if this class is not directly derived from evaluator, replace
   // evaluator:: with <parentClass>::
   int retval = evaluator::init(Cfgs);
@@ -76,7 +76,7 @@ int @modname@Evaluator::init(std::vector<configuration *> *Cfgs) {
   return retval;
 }
 
-int @modname@Evaluator::cleanup(void) {
+int skeletonEvaluator::cleanup(void) {
   // de-allocate anything allocated in init()
 
   // if this class is not directly derived from evaluator, replace
@@ -85,7 +85,7 @@ int @modname@Evaluator::cleanup(void) {
 }
 
 // evaluates the configuration passed to init()
-int @modname@Evaluator::evaluateConfiguration(void) {
+int skeletonEvaluator::evaluateConfiguration(void) {
   int retval = 1;
   int done = 0;
 
@@ -117,22 +117,22 @@ int @modname@Evaluator::evaluateConfiguration(void) {
 
 // this adds our special classes to the database so that they can be
 // instantiated by classname (e.g. through the p-file)
-int initializeUser@modname@EvalDB(void) {
-  printf("Adding @modname@ types.\n");
+int initializeUserskeletonEvalDB(void) {
+  printf("Adding skeleton types.\n");
   fflush(stdout);
   
   // add the evaluator
-  ADD_DB_TYPE(d2kSimulator, @modname@Evaluator, NULL);
+  ADD_DB_TYPE(d2kSimulator, skeletonEvaluator, NULL);
 
   // if we have any specialized modules, add them too
-  // ADD_DB_TYPE(module, @modname@Module, NULL);
+  // ADD_DB_TYPE(module, skeletonModule, NULL);
 
   // if we have any specialized d2kComponents, add them
-  // ADD_DB_TYPE(d2kComponent, @modname@Component, NULL);
+  // ADD_DB_TYPE(d2kComponent, skeletonComponent, NULL);
   return 1;
 } 
 
 // dlsym reads symbols from a dynamic library, but we have to look up
 // the symbols as if they were C (not C++).  So, we use this macro to
 // make a cover function for initializeUserEvalDB().
-MAKE_C_DB_COVER(@modname@Eval);
+MAKE_C_DB_COVER(skeletonEval);

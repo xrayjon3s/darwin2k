@@ -1,23 +1,23 @@
 //######################################################################
 //
-// @MODNAME@ - An evaluation module for Darwin2K
-// Copyright (C) @Year@ @USERNAME@
+// SKELETON - An evaluation module for Darwin2K
+// Copyright (C) <year> <name>
 // 
 // PUT LICENSE HERE
 //######################################################################
 
-#ifndef INC@modname@Eval_h
-#define INC@modname@Eval_h
+#ifndef INCskeletonEval_h
+#define INCskeletonEval_h
 
-class @modname@Controller;
+class skeletonController;
 
-class @modname@Evaluator : public evaluator {
+class skeletonEvaluator : public evaluator {
 public:
-  @modname@Evaluator(void);
-  ~@modname@Evaluator(void);
+  skeletonEvaluator(void);
+  ~skeletonEvaluator(void);
 
   // this creates methods and members needed for runtime typing
-  MAKE_COVER_FUNCTIONS(@modname@Evaluator);
+  MAKE_COVER_FUNCTIONS(skeletonEvaluator);
 
   // this is also needed for runtime typing.  put in the proper
   // parent class if this class is not directly derived from evaluator.
@@ -33,4 +33,4 @@ public:
   virtual int evaluateConfiguration(void);
 };
 
-#endif /* INC@modname@Eval_h */
+#endif /* INCskeletonEval_h */

@@ -1,3 +1,2 @@
 - Update batch startup scripts for synthesizer, as they have old pathnames
-- Autoconf doesn't check to see where the program 'ar' lives
 - Hex demo seems to dump core at the end.  

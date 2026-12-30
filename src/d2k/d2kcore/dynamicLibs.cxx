@@ -30,9 +30,9 @@ int loadDynamicLib(const char *lib, const char *funcName) {
     logPrintf("  dlopen failed for library %s:\n", lib ? lib : "<no-lib>");
     logPrintf("  %s\n", dlerror());
     logPrintf("\n*********************************************\n");
-    logPrintf("Make sure you have your LD_LIBRARY_PATH\n");
-    logPrintf("set correctly!  See the INSTALL file for\n");
-    logPrintf("details\n");
+    logPrintf("Make sure you have set D2K_MODULE_DIR or\n");
+    logPrintf("LD_LIBRARY_PATH correctly!  See README.md\n");
+    logPrintf("for details\n");
     logPrintf("*********************************************\n\n");
 
     return 0;

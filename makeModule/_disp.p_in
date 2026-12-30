@@ -1,8 +1,0 @@
-char evalType[80] = "@modname@Evaluator"; 
-
-#libraries
-char plugin0[80] = "@modname@";
-
-
-
-
