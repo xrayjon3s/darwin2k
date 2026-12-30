@@ -54,6 +54,7 @@ class jointController;
  * <u>File variables</u>
  * <ul>
  * <li>double mu = 0.1;
+ * <li>double minSingularValue = 0.05;
  * <li>double lambda0 = 0.0003;
  * <li>double ignoreLimitThresh = 0.1;
  * <li>double gradientStepSize = 0.001;
@@ -118,6 +119,12 @@ class sriController : public controller {
    * include this as a task parameter.
    */
   double mu;
+
+  /** commands are damped if the smallest singular value of the Jacobian is
+   * below this, whatever it was before.  Its inverse is the largest ratio of
+   * joint speed to end point speed.  0 turns this off.
+   */
+  double minSingularValue;
 
   /** weight for identity matrix in SRI
    * This variable's value must often be tuned for a specific configuration
@@ -185,6 +192,7 @@ class sriController : public controller {
   /** reads sriController-specific parameters from a p-file parser.
    * The variables read from the p-file are: <ul>
    * <li> double mu;
+   * <li> double minSingularValue;
    * <li> double lambda0;
    * <li> double ignoreLimitThresh;
    * <li> double gradientStepSize;
@@ -198,6 +206,7 @@ class sriController : public controller {
   /** reads sriController-specific variables from task parameters.
    * The variables used are: <ul>
    * <li> double mu;
+   * <li> double minSingularValue;
    * <li> double lambda0;
    * <li> double ignoreLimitThresh;
    * <li> double gradientStepSize;

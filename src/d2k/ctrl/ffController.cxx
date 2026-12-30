@@ -364,9 +364,10 @@ int ffController::computeAccelerationCommand(double currentTime) {
     PRINT_MATRIX(Jc);
   }
 
-  vc = computeSRIJointDiffs(
-      &Jc, dx, lastOmega, mu, lambda0, singular, hasNullspace, &nullSpace,
-      mech->getLock() ? mech->getLock() + baseSize : NULL, unused);
+  vc = computeSRIJointDiffs(&Jc, dx, lastOmega, mu, lambda0, singular,
+                            hasNullspace, doGradientDescent ? &nullSpace : NULL,
+                            mech->getLock() ? mech->getLock() + baseSize : NULL,
+                            unused, minSingularValue);
 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("diff: %g\n", abs(Jc * vc - dx));

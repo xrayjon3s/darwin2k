@@ -129,6 +129,52 @@ TEST_F(ControlTest, PathIgnoresDirections) {
   ExpectNear(p.makeRotationProjection(triple(1, 2, 3)), triple(0, 2, 3));
 }
 
+TEST_F(ControlTest, PositionModeIntegratesError) {
+  singleJointController c;
+  ASSERT_TRUE(c.init(jt));
+  c.setMode(singleJointController::POSITION);
+  c.thresh = 0;
+  c.p = jt->pos(0) + 0.2;
+  for (int i = 1; i <= 100; i++) c.computeTorqueCommand(i * 0.01, 0.01);
+  EXPECT_NEAR(c.errorI, 0.2 * 1, 1e-9);
+}
+
+class PidTest : public D2kTest {};
+
+// The integral must not depend on how often the controller runs, nor on the
+// solver repeating a part of the simulation.
+TEST_F(PidTest, IntegralDependsOnTimeOnly) {
+  dynamicSystem ds;
+  auto cfg = ReadConfiguration(D2K_SHORT_ARM);
+  ASSERT_NE(cfg, nullptr);
+  ASSERT_TRUE(cfg->init(&ds));
+  std::vector<configuration *> cfgs = {cfg.get()};
+  for (int steps : {10, 1000}) {
+    pidController pid;
+    ASSERT_TRUE(pid.init(&cfgs));
+    cfg->updateStateFromMech();
+    pid.pos = cfg->pos;
+    pid.pos(0) += 0.1;
+    int computed_acc;
+    for (int i = 0; i <= steps; i++) {
+      pid.computeTorqueCommand(2.0 * i / steps, computed_acc);
+    }
+    pid.computeTorqueCommand(1, computed_acc);
+    pid.computeTorqueCommand(2, computed_acc);
+    EXPECT_NEAR(pid.esum(0), 0.1 * 2, 1e-9) << steps << " steps";
+  }
+}
+
+TEST(SmallestSingularValue, SkipsUnusedOutputsAndLockedJoints) {
+  const matrix j = MakeMatrix(2, 3, {3, 0, 0, 0, 0.5, 0});
+  EXPECT_NEAR(smallestSingularValue(j), 0.5, 1e-9);
+  const int unused[] = {0, 1};
+  EXPECT_NEAR(smallestSingularValue(j, unused), 3, 1e-9);
+  const int locked[] = {0, 1, 0};
+  EXPECT_NEAR(smallestSingularValue(j, NULL, locked), 0, 1e-9);
+  EXPECT_EQ(smallestSingularValue(transpose(j)), 0);
+}
+
 // Tests both ways to compute the singularity robust inverse: with doSVD(), if
 // the parameter is 1, or with the inverse of J*J'.
 class SriTest : public ::testing::TestWithParam<int> {
@@ -139,8 +185,10 @@ class SriTest : public ::testing::TestWithParam<int> {
   vector Solve(matrix j, vector dx) {
     nullspace.resize(j.ncols(), j.ncols());
     return computeSRIJointDiffs(&j, dx, omega, 0.1, 0.0003, singular,
-                                has_nullspace, &nullspace);
+                                has_nullspace, &nullspace, NULL, NULL,
+                                min_singular_value);
   }
+  double min_singular_value = 0;
   double omega = -1;
   int singular = -1, has_nullspace = -1;
   matrix nullspace;
@@ -156,12 +204,9 @@ TEST_P(SriTest, FindsShortestSolutionIfUnderconstrained) {
   const vector dq = Solve(j, MakeVector({1, 2}));
   EXPECT_EQ(singular, 0);
   ExpectNear(dq, MakeVector({0.5, 1, 0.5}), 1e-9);
-  // Only the SVD finds the nullspace.
-  EXPECT_EQ(has_nullspace, GetParam());
-  if (has_nullspace) {
-    ASSERT_EQ(nullspace.ncols(), 1);
-    ExpectNear(j * nullspace, MakeMatrix(2, 1, {0, 0}), 1e-9);
-  }
+  EXPECT_EQ(has_nullspace, 1);
+  ASSERT_EQ(nullspace.ncols(), 1);
+  ExpectNear(j * nullspace, MakeMatrix(2, 1, {0, 0}), 1e-9);
 }
 
 TEST_P(SriTest, SolvesSquareSystem) {
@@ -195,11 +240,13 @@ TEST_P(SriTest, SolutionIsBoundedAtSingularity) {
 
 // The end point approaches the limit of the workspace of an arm with two links
 // of length 1, while it should move outward.
+matrix TwoLinkJacobian(double elbow) {
+  return MakeMatrix(2, 2,
+                    {-sin(elbow), -sin(elbow), 1 + cos(elbow), cos(elbow)});
+}
+
 TEST_P(SriTest, DampsWhenManipulabilityDropsSuddenly) {
-  auto jacobian = [](double elbow) {
-    return MakeMatrix(2, 2,
-                      {-sin(elbow), -sin(elbow), 1 + cos(elbow), cos(elbow)});
-  };
+  auto jacobian = TwoLinkJacobian;
   const vector dx = MakeVector({1, 0});
   Solve(jacobian(1), dx);
   EXPECT_EQ(singular, 0);
@@ -208,6 +255,31 @@ TEST_P(SriTest, DampsWhenManipulabilityDropsSuddenly) {
   EXPECT_EQ(singular, 1);
   // Without damping, it would be more than 1 / elbow.
   EXPECT_LT(abs(dq), 0.1 / elbow);
+}
+
+// The same, but the elbow straightens slowly.
+TEST_P(SriTest, DampsWhenApproachingSingularitySlowly) {
+  const vector dx = MakeVector({1, 0});
+  min_singular_value = 0.05;
+  double last_speed = 0;
+  for (double elbow = 1; elbow > 1e-5; elbow *= 0.95) {
+    const matrix j = TwoLinkJacobian(elbow);
+    const double speed = abs(Solve(j, dx));
+    EXPECT_EQ(singular, smallestSingularValue(j) < 0.05);
+    // The largest value of s / (s^2 + lambda), for a constant lambda, is 29.
+    EXPECT_LT(speed, 40) << "elbow angle " << elbow;
+    // The damping sets in without a jump.
+    if (last_speed > 0) {
+      EXPECT_NEAR(speed, last_speed, 0.15 * last_speed);
+    }
+    last_speed = speed;
+  }
+}
+
+TEST_P(SriTest, DampsWhenStartingCloseToSingularity) {
+  min_singular_value = 0.05;
+  EXPECT_LT(abs(Solve(TwoLinkJacobian(1e-2), MakeVector({1, 0}))), 40);
+  EXPECT_EQ(singular, 1);
 }
 
 // A path with a constant velocity.
@@ -259,6 +331,33 @@ TEST_P(SriControllerTest, RedundantArmFollowsCommand) {
   Command(DataFile("manip.l"), v);
   ASSERT_GT(cfg->J->ncols(), cfg->J->nrows());
   ExpectNear(*cfg->J * ctrl.velCmd, v, 1e-9);
+}
+
+// The redundant joint moves the arm away from its joint limits, and does not
+// change the motion of the end point.
+TEST_P(SriControllerTest, RedundantArmAvoidsJointLimits) {
+  const vector v = MakeVector({0.01, -0.02, 0.015, 0.01, 0.005, -0.01});
+  Command(DataFile("manip.l"), v);
+  for (int i = 0; i < cfg->numJoints(); i++) {
+    joint *jt = cfg->getJoint(i);
+    // They are close to their upper limits.
+    if (!jt->limits) jt->limits = new char[1];
+    jt->limits[0] = 1;
+    jt->min(0) = jt->pos(0) - 1.8;
+    jt->max(0) = jt->pos(0) + 0.2 * (i % 2 + 1);
+  }
+  vector velocities[2];
+  for (int descend : {0, 1}) {
+    ctrl.doGradientDescent = descend;
+    ASSERT_TRUE(ctrl.computeAccelerationCommand(0));
+    velocities[descend] = ctrl.velCmd;
+    ExpectNear(*cfg->J * ctrl.velCmd, v, 1e-9);
+  }
+  const vector change = velocities[1] - velocities[0];
+  EXPECT_GT(abs(change), 1e-6);
+  vector gradient(cfg->J->ncols());
+  cfg->computeLimitGradient(gradient);
+  EXPECT_LT(change * gradient, 0);
 }
 
 // The arm can't follow the command, but should get as close as possible.

@@ -70,6 +70,7 @@ int pidController::init(std::vector<configuration *> *Cfgs) {
   setAccelerationGains(1.0);
   setTorqueGains(20.0);
   lastError = -1;
+  lastTime = -1;
   alwaysUpdate = 1;
 
   for (i = 0; i < cfg->numJoints(); i++) {
@@ -77,6 +78,14 @@ int pidController::init(std::vector<configuration *> *Cfgs) {
   }
 
   return 1;
+}
+
+void pidController::integrateError(double currentTime) {
+  // The solver may go back in time if it tries a smaller time step.
+  if (lastTime >= 0 && currentTime > lastTime) {
+    esum += e * (currentTime - lastTime);
+  }
+  if (currentTime > lastTime) lastTime = currentTime;
 }
 
 // NOTE: this is currently broken since readParams() is called before
@@ -107,7 +116,7 @@ int pidController::computeTorqueCommand(double currentTime, int &computedAcc) {
 
   e = pos - cfg->pos;
   edot = vel - cfg->vel;
-  esum += e;
+  integrateError(currentTime);
 
   for (i = 0; i < size; i++) {
     if (cfg->getJointByDOF(i)) {
@@ -133,7 +142,7 @@ int pidController::computeAccelerationCommand(double currentTime) {
 
   e = pos - cfg->pos;
   edot = vel - cfg->vel;
-  esum += e;
+  integrateError(currentTime);
 
   if (cfg->baseIsMobile()) {
     for (; i < cfg->getBase()->numDOF(); i++) {

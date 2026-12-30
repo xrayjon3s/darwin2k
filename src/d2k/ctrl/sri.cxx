@@ -35,16 +35,49 @@
 #include <mathClasses.h>
 #include <svd.h>
 
+double smallestSingularValue(const matrix &J, const int *unusedOutput,
+                             const int *locked) {
+  std::vector<int> outputs, joints;
+  for (int i = 0; i < J.nrows(); i++) {
+    if (!unusedOutput || !unusedOutput[i]) outputs.push_back(i);
+  }
+  for (int i = 0; i < J.ncols(); i++) {
+    if (!locked || !locked[i]) joints.push_back(i);
+  }
+  if (outputs.empty() || outputs.size() > joints.size()) return 0;
+  const Eigen::MatrixXd used = d2kMath::base(J)(outputs, joints);
+  const Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> solver(
+      used * used.transpose(), Eigen::EigenvaluesOnly);
+  return sqrt(std::max(solver.eigenvalues()(0), 0.0));
+}
+
 vector computeSRIJointDiffs(matrix *J, vector &dx, double &lastOmega, double mu,
                             double lambda0, int &singular, int &hasNullspace,
                             matrix *nullSpace, const int *locked,
-                            const int *unusedOutput) {
+                            const int *unusedOutput, double minSingularValue) {
   int rank;
 
   double omega = 0, lambda;
   static vector dq;
 
   if (dq.size() != J->ncols()) dq.resize(J->ncols());
+
+  // Damping that depends on the pose only, so that the robot can neither start
+  // close to a singularity nor approach one slowly without it.  If there are
+  // more outputs than joints, J J' is always singular.
+  double poseLambda = 0;
+  int numOutputs = 0, numJoints = 0;
+  for (int i = 0; i < J->nrows(); i++) {
+    if (!unusedOutput || !unusedOutput[i]) numOutputs++;
+  }
+  for (int i = 0; i < J->ncols(); i++) {
+    if (!locked || !locked[i]) numJoints++;
+  }
+  if (minSingularValue > 0 && numOutputs > 0 && numOutputs <= numJoints) {
+    const double ratio =
+        smallestSingularValue(*J, unusedOutput, locked) / minSingularValue;
+    if (ratio < 1) poseLambda = lambda0 * (1 - sq(ratio));
+  }
 
   if (useSVDforSRI) {
     hasNullspace =
@@ -85,11 +118,12 @@ vector computeSRIJointDiffs(matrix *J, vector &dx, double &lastOmega, double mu,
       singular = 1;
     }
   } else {
-    hasNullspace = 0;
+    hasNullspace =
+        nullSpace && findNullspace(*J, *nullSpace, unusedOutput, locked);
     singular = 0;
   }
 
-  if (!useSVDforSRI || singular) {
+  if (!useSVDforSRI || singular || poseLambda > 0) {
     matrix Jt;
     transpose(Jt, *J);
     matrix JJt;
@@ -107,9 +141,14 @@ vector computeSRIJointDiffs(matrix *J, vector &dx, double &lastOmega, double mu,
         singular = 1;
     }
 
-    if (singular) {
-      lambda = lambda0 * sq(1 - omega / lastOmega);
-      if (lastOmega < MATRIX_TOL) lambda = lambda0;
+    if (singular || poseLambda > 0) {
+      lambda = 0;
+      if (singular) {
+        lambda = lambda0 * sq(1 - omega / lastOmega);
+        if (lastOmega < MATRIX_TOL) lambda = lambda0;
+      }
+      lambda = std::max(lambda, poseLambda);
+      singular = 1;
 
       for (int i = 0; i < J->nrows(); i++) {
         JJt(i, i) += lambda;

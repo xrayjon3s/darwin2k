@@ -192,7 +192,7 @@ double singleJointController::computeTorqueCommand(double t, double dt) {
       break;
 
     case POSITION:
-      if (t > lastTime) errorI = (p - jt->pos(jdim)) * dt;
+      if (t > lastTime) errorI += (p - jt->pos(jdim)) * dt;
       torque = (p - jt->pos(jdim)) * kp - vfilt * kv + errorI * ki;
       if (fabs(p - jt->pos(jdim)) < thresh) status = CTRL_DONE;
 

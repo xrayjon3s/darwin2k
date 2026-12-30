@@ -130,7 +130,7 @@ void serialChain::computeLimitGradient(vector &v, int Offset) {
       if (jt->useLimits(j) && jt->isLocked(j) == 0) {
         center = (jt->max(j) + jt->min(j)) / 2;
         v(Offset) = (jt->pos(j) - center) / (jt->max(j) - center);
-        if (fabs(v(Offset)) < 0.2) v(offset) = 0;
+        if (fabs(v(Offset)) < 0.2) v(Offset) = 0;
       } else {
         v(Offset) = 0;
       }

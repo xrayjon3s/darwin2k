@@ -86,10 +86,12 @@ class pidController : public controller {
   /// vector of velocity setpoints. Defaults to 0.
   vector vel;
 
+  /// position and velocity errors, and the time integral of the position error
   vector e, edot, esum;
   int size;
   int alwaysUpdate;
   double lastError;
+  double lastTime;  ///< time of the last command, or -1 before the first
 
   MAKE_COVER_FUNCTIONS(pidController);
   DECLARE_PARENT_CLASS(controller);
@@ -132,6 +134,10 @@ class pidController : public controller {
    * and kp/100, respectively
    */
   virtual int setTorqueGains(int i, double kp);
+
+ protected:
+  /// adds the current error, times the time since the last command, to esum
+  void integrateError(double currentTime);
 };
 
 #endif /* INCpidController_h */
