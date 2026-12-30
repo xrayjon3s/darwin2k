@@ -40,7 +40,7 @@
                          (var 0.002 0.006 3 3))
              ((var 1 (7 0 inherit (var 0 270 2 3)))))
  (rightAngleJoint revoluteJoint ((var 0 1 2 0) 
-				 (var 0 1 2 10) 
+				 (var 0 1 2 8) 
 				 (var 0 1 2 0) 
 				 (var 0.05 0.15 3 3) 
 				 (var 0.005 0.015 3 3) 

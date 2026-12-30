@@ -1181,13 +1181,13 @@ void doAttachmentCrossover(module *m1, module *m2) {
     if (p1->constFlag != VAR) continue;
 
     for (j = 0; j < isize(m2->attachments); j++) {
-      attachment *att2 = m1->getAttachment(j);
+      attachment *att2 = m2->getAttachment(j);
       param *p2 = &att2->twist;
 
       if (p2->constFlag != VAR) continue;
       if (att1->connectorID != att2->connectorID) continue;
 
-      if (p1->bits != p2->bits || p1->min != p2->min || p2->max != p2->max) {
+      if (p1->bits != p2->bits || p1->min != p2->min || p1->max != p2->max) {
         double min, max, res1, res2;
         // need to fudge the # bits and range
 
@@ -1202,7 +1202,7 @@ void doAttachmentCrossover(module *m1, module *m2) {
           max = p2->max;
 
         res1 = (p1->max - p1->min) / (2 << p1->bits);
-        res2 = (p1->max - p1->min) / (2 << p1->bits);
+        res2 = (p2->max - p2->min) / (2 << p2->bits);
 
         if (res2 < res1) res1 = res2;
 
