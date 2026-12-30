@@ -1,7 +1,0 @@
-(fixedBase ((var 0 2 5 16) (var 0 1.5 5 16) (const 0 1 1 0) (const 0 1 1 0) (const 0 1 1 0) (const 0 1 1 0) (const 0.1 0.8 3 2) (const 0.1 0.8 3 2) (var 0.01 0.5 3 4)) nil)
-(elbowJoint2 revoluteJoint ((var 0 1 2 0) (var 0 1 2 0) (var 0 1 2 0)) nil)
-(inlineRevolute2 revoluteJoint ((var 0 1 2 0) (var 0 1 2 0) (var 0 1 2 0) (var 0.05 0.15 3 4) (var 0.001 0.005 3 4) (var 0.05 1.0 3 4)) nil)
-(hollowTube hollowTube ((var 0 1 2 0) (var 0.05 1.0 3 4) (var 0.05 0.15 3 4) (var 0.001 0.005 3 4)) nil))
-(prismaticBeam2M prismaticTube ((var 0 1 2 0) (var 0 1 2 0) (var 0 1 2 0) (var 0 1 2 0) (var 0.05 0.15 3 4) (var 0.001 0.005 3 4) (var 0.1 2.0 3 4)) nil)
-(prismaticBeam3M prismaticTube ((var 0 1 2 0) (var 0 1 2 0) (var 0 1 2 0) (var 0 1 2 0) (var 0.05 0.15 3 4) (var 0.001 0.005 3 4) (var 0.1 2.0 3 4)) nil)
-(simpleTool ((const 0.05 0.1 3 0)) nil)
