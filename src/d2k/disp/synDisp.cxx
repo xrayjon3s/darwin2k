@@ -48,7 +48,7 @@ synDisplay::synDisplay(d2kSimulator *Sim, int Xsize, int Ysize) {
   sim = Sim;
   xsize = Xsize;
   ysize = Ysize;
-  objDisplays = new ptrList(10);
+  objDisplays = new std::vector<objDisplay *>;
   objDisplaysDirty = 0;
   verboseLevel = SO_WARNINGS;
   displayPaths = 1;
@@ -62,7 +62,7 @@ synDisplay::synDisplay(d2kSimulator *Sim, int Xsize, int Ysize) {
 }
 
 synDisplay::~synDisplay(void) {
-  for (int i = 0; i < objDisplays->n;) {
+  for (int i = 0; i < isize(*objDisplays);) {
     objDisplay *od = getObjDisplay(0);
 
     // this removes od from objDisplays, thus decrementing objDisplays->n
@@ -77,12 +77,12 @@ void synDisplay::parseDisplayVariables(paramParser *p) {
 }
 
 void synDisplay::addObjDisplay(objDisplay *obj) {
-  objDisplays->addPtr(obj);
+  objDisplays->push_back(obj);
   objDisplaysDirty = 1;
 }
 
 void synDisplay::removeObjDisplay(objDisplay *obj) {
-  objDisplays->removePtr(obj);
+  removeValue(*objDisplays, obj);
 }
 
 // use this function to force an d2kComponent's display to be updated
@@ -112,7 +112,7 @@ int synDisplay::updateObjDisplay(synObject *o) {
 
 void synDisplay::checkObjDisplays(void) {
   if (objDisplaysDirty) {
-    for (int i = 0; i < objDisplays->n; i++) {
+    for (int i = 0; i < isize(*objDisplays); i++) {
       if (getObjDisplay(i)->dirty) getObjDisplay(i)->makeDisplay();
     }
     objDisplaysDirty = 0;

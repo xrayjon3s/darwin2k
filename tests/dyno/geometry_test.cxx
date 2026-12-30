@@ -48,11 +48,12 @@ TEST(GeometryTest, AdjustedDensityGivesMassOfCylinder) {
 
 TEST(GeometryTest, HollowPrism) {
   const double wall = 0.1;
-  ptrList *list = makeRegularHollowPrism(6, 2, 0.5, wall, 10, G_BLUE1);
-  ASSERT_GT(list->n, 0);
+  std::vector<mpoly *> *list =
+      makeRegularHollowPrism(6, 2, 0.5, wall, 10, G_BLUE1);
+  ASSERT_GT(isize(*list), 0);
   double mass = 0;
-  for (int i = 0; i < list->n; i++) {
-    mpoly *p = (mpoly *)(*list)(i);
+  for (int i = 0; i < isize(*list); i++) {
+    mpoly *p = (*list)[i];
     mass += Solid(p).mass;
     delete p;
   }
@@ -93,8 +94,8 @@ TEST(GeometryTest, RoundedRectangle) {
 TEST(GeometryTest, BoxBeam) {
   part *p = makeBoxBeam(2, 0.3, 0.4, 0.1, 0.2, 10, 0, G_BLUE1);
   double mass = 0;
-  for (int i = 0; i < p->mpolyList->n; i++) {
-    mass += Solid((mpoly *)(*p->mpolyList)(i)).mass;
+  for (int i = 0; i < isize(*p->mpolyList); i++) {
+    mass += Solid((*p->mpolyList)[i]).mass;
   }
   EXPECT_NEAR(mass, 10 * 2 * (0.4 * 0.2 - 0.3 * 0.1), 1e-9);
   delete p;

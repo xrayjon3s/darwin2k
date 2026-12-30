@@ -64,7 +64,7 @@ int hexController::simInit(d2kSimulator *Ev) {
   for (int i = 0; i < 6; i++) {
     relativePath *p = new relativePath;
     paths[i] = p;
-    sim->d2kComponents.addPtr(p);
+    sim->d2kComponents.push_back(p);
 
     p->setNumPoints(4, 1);
     p->tol[0] = tol;
@@ -89,7 +89,7 @@ int hexController::simInit(d2kSimulator *Ev) {
   return retval;
 }
 
-int hexController::init(ptrList *Cfgs) {
+int hexController::init(std::vector<configuration *> *Cfgs) {
   int retval = d2kComponent::init(Cfgs);
 
   if (!IS_OF_TYPE(cfg->base, hexapodBase, 1)) {
@@ -189,7 +189,8 @@ int hexController::readParams(paramParser *parser) {
   return retval;
 }
 
-int hexController::setVariables(const ptrList *taskParams) {
+int hexController::setVariables(
+    const std::vector<taskParamRecord *> *taskParams) {
   int retval = d2kComponent::setVariables(taskParams);
   return retval;
 }

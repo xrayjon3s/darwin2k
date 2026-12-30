@@ -69,9 +69,9 @@ configuration *parseConfigurationStrings(char **strings,
 configuration *parseConfigurationString(char *string, const componentDB *compDB,
                                         int numModules, int numTaskParams);
 configuration *readConfigurationFile(FILE *fp, const componentDB *compDB);
-ptrList *readModuleList(FILE *fp, const componentDB *compDB);
-ptrList *readParameterList(char **strings, int np);
-ptrList *readParameterList(FILE *fp, int np);
+std::vector<module *> *readModuleList(FILE *fp, const componentDB *compDB);
+std::vector<param *> *readParameterList(char **strings, int np);
+std::vector<param *> *readParameterList(FILE *fp, int np);
 
 void resetCfgParser(void);
 

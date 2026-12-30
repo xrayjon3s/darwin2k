@@ -283,7 +283,7 @@ class jointController : public controller {
 
   /** list of singleJointControllers, one for each of the robot's joint
    * DOFs */
-  ptrList controllers;
+  std::vector<singleJointController *> controllers;
 
   /// name of file containing gain information, if any
   char gainFile[200];
@@ -301,7 +301,7 @@ class jointController : public controller {
   jointController(void);
 
   virtual int readParams(paramParser *p);
-  virtual int init(ptrList *cfgs);
+  virtual int init(std::vector<configuration *> *cfgs);
   virtual int cleanup(void);
 
   virtual int computeTorqueCommand(double currentTime, int &computedAcc);
@@ -316,9 +316,7 @@ class jointController : public controller {
   int writeGains(FILE *fp);
 
   /// returns the i'th singleJointController
-  singleJointController *ctrl(int i) {
-    return (singleJointController *)(controllers.list[i]);
-  }
+  singleJointController *ctrl(int i) { return controllers[i]; }
 
   /// returns the singleJointController for the corresponding joint
   singleJointController *ctrl(joint *jt) {

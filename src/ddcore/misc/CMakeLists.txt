@@ -4,14 +4,12 @@ d2k_add_library(ddmisc
     images.cxx
     log.cxx
     parse.cxx
-    ptrHash.cxx
-    ptrList.cxx
   HEADERS
+    containers.h
     ddglobals.h
     images.h
     log.h
     paramParser.h
-    ptrList.h
     synMacros.h
     synObject.h
     systemIncs.h

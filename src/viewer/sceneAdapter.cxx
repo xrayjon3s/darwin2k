@@ -82,17 +82,14 @@ void addToMesh(mpoly *mp, bool smooth, Mesh *mesh) {
 }
 
 Mesh linkMesh(const class link &l, const SceneSettings &settings) {
-  const ptrList *polys = l.mpolyList;
+  const std::vector<mpoly *> *polys = l.mpolyList;
   if (settings.displayBPolys) {
     if (l.bpolyList) polys = l.bpolyList;
   } else if (settings.useLowDetail && l.dpolyList) {
     polys = l.dpolyList;
   }
   Mesh mesh;
-  for (int i = 0; i < polys->n; i++) {
-    addToMesh(static_cast<mpoly *>(polys->list[i]), settings.smoothShading,
-              &mesh);
-  }
+  for (mpoly *mp : *polys) addToMesh(mp, settings.smoothShading, &mesh);
   return mesh;
 }
 

@@ -31,12 +31,11 @@ class cdObject;
 class link;
 class mpoly;
 class paramParser;
-class ptrList;
 class quaternion;
 class triple;
 
 // Conversions from the simulator's classes to those of the viewer. Everything
-// that depends on ptrList and the matrix classes should go here.
+// that depends on its containers and the matrix classes should go here.
 namespace viewer {
 
 Vec3 toVec3(const triple &t);

@@ -40,7 +40,7 @@ class glDisplayHook : public d2kDisplayHook {
   virtual int readParams(paramParser *p);
 
   /// opens the window, or a new one if there is one
-  virtual int init(ptrList *Cfgs);
+  virtual int init(std::vector<configuration *> *Cfgs);
 
   /// sets violated to 1 if the user wants to quit
   virtual int update(int &violated);

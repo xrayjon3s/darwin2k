@@ -112,22 +112,22 @@ void pathCompletionMetric::evaluate(evaluator *ev) {
       // see if p is in list of paths;
 
       found = 0;
-      for (j = 0; j < paths->n; j++) {
-        if (paths->list[j] == p) {
+      for (j = 0; j < isize(*paths); j++) {
+        if ((*paths)[j] == p) {
           found = 1;
           break;
         }
       }
-      if (!found) paths->addPtr(p);
+      if (!found) paths->push_back(p);
     }
   }
 
-  if (paths->n > 0) {
-    for (i = 0; i < paths->n; i++) {
-      genericPath *p = (genericPath *)(paths->list[i]);
+  if (isize(*paths) > 0) {
+    for (i = 0; i < isize(*paths); i++) {
+      genericPath *p = (*paths)[i];
       completion += p->completion();
     }
-    completion /= paths->n;
+    completion /= isize(*paths);
   }
 }
 
@@ -298,13 +298,13 @@ void rotationErrorMetric::evaluate(evaluator *ev) {
       // see if p is in list of paths;
 
       found = 0;
-      for (j = 0; j < paths->n; j++) {
-        if (paths->list[j] == p) {
+      for (j = 0; j < isize(*paths); j++) {
+        if ((*paths)[j] == p) {
           found = 1;
           break;
         }
       }
-      if (!found) paths->addPtr(p);
+      if (!found) paths->push_back(p);
       error += abs(p->computeOrientationError(endPt->qworld));
       numPaths++;
     }
@@ -335,13 +335,13 @@ void positionErrorMetric::evaluate(evaluator *ev) {
       // see if p is in list of paths;
 
       found = 0;
-      for (j = 0; j < paths->n; j++) {
-        if (paths->list[j] == p) {
+      for (j = 0; j < isize(*paths); j++) {
+        if ((*paths)[j] == p) {
           found = 1;
           break;
         }
       }
-      if (!found) paths->addPtr(p);
+      if (!found) paths->push_back(p);
 
       triple endPoint, rot;
       quaternion qtool;
@@ -401,7 +401,7 @@ void actuatorSaturationMetric::evaluate(evaluator *ev) {
 
     numActuators = 0;
 
-    for (i = 0; i < cfg->chains->n; i++) {
+    for (i = 0; i < isize(*cfg->chains); i++) {
       serialChain *c = cfg->getChain(i);
       numActuators += c->numJoints();
     }
@@ -463,7 +463,7 @@ void actuatorSaturationMetric::computeStats(void) {
 
   k = 0;
 
-  for (i = 0; i < cfg->chains->n; i++) {
+  for (i = 0; i < isize(*cfg->chains); i++) {
     serialChain *c = cfg->getChain(i);
 
     for (j = 0; j < c->numJoints(); j++, k++) {
@@ -658,12 +658,12 @@ void linkDeflectionMetric::evaluate(evaluator *ev) {
 
 void collisionMetric::evaluate(evaluator *ev) {
   if (!cdInitialized) {
-    ptrList cds;
+    std::vector<d2kComponent *> cds;
     collisionDetector *detector = NULL;
     if (ev->getComponentsByType(collisionDetector, &cds, 1)) {
-      for (int i = 0; i < cds.n; i++) {
-        detector = (collisionDetector *)(cds.list[i]);
-        if (!detector->label || cds.n == 1)
+      for (int i = 0; i < isize(cds); i++) {
+        detector = (collisionDetector *)(cds[i]);
+        if (!detector->label || isize(cds) == 1)
           break;
         else
           detector = NULL;
@@ -709,8 +709,8 @@ void wheelSlippageMetric::evaluate(evaluator *ev) {
   ev->ds->getDynoObjectsByType(wheelContactInfluence, &infList, 1);
 
   double power = 0;
-  for (i = 0; i < infList.n; i++) {
-    wheelContactInfluence *inf = (wheelContactInfluence *)(infList(i));
+  for (i = 0; i < isize(infList); i++) {
+    wheelContactInfluence *inf = (wheelContactInfluence *)(infList[i]);
 
     if (!inf->active) continue;
 

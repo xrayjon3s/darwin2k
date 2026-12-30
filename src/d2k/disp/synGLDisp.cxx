@@ -219,14 +219,14 @@ synGLDisplay::synGLDisplay(d2kSimulator *Ev, int Xsize, int Ysize,
   manipulateScene = 1;
   draggingActive = NODRAG;
 
-  linkDisplays = new ptrList(20);
+  linkDisplays = new std::vector<linkGLDisplay *>;
 }
 
 synGLDisplay::~synGLDisplay(void) {
   int i;
   if (verboseLevel >= SO_INFO) logPrintf("deleting synGLDisplay\n");
 
-  for (i = 0; i < linkDisplays->n;) {
+  for (i = 0; i < isize(*linkDisplays);) {
     // this will remove the link display from linkDisplays and thus
     // decrement linkDisplays->n
     delete getLinkDisplay(i);
@@ -234,7 +234,7 @@ synGLDisplay::~synGLDisplay(void) {
   delete linkDisplays;
 
   // we'll let synDisplay delete objDisplays
-  for (i = 0; i < objDisplays->n; i) {
+  for (i = 0; i < isize(*objDisplays); i) {
     objDisplay *od = getObjDisplay(0);
 
     // this removes od from objDisplays, thus decrementing objDisplays->n
@@ -331,7 +331,7 @@ void synGLDisplay::resetViewpoint(void) {
   double tempMat[16];
   glMatrixMode(GL_MODELVIEW);
   glLoadIdentity();
-  if (params.relativeToBase && sim->cfgs.n > 0) {
+  if (params.relativeToBase && isize(sim->cfgs) > 0) {
     triple baseOrigin = sim->getCfg(0)->mech->as->root->convertToWorldCoords(0);
     triple eyeTemp = params.eyePos;
     triple lookAtTemp = params.lookAt;
@@ -530,7 +530,7 @@ void synGLDisplay::drawScene(void) {
 
   float tempMat[16];
 
-  if (params.relativeToBase && sim->cfgs.n > 0) {
+  if (params.relativeToBase && isize(sim->cfgs) > 0) {
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
     glLightfv(GL_LIGHT0, GL_POSITION, light0_position);
@@ -566,11 +566,11 @@ void synGLDisplay::drawScene(void) {
   if (params.drawWorldAxes) drawAxes();
   if (params.displayConnectionForces) drawConnectionForces();
 
-  for (i = 0; i < linkDisplays->n; i++) {
+  for (i = 0; i < isize(*linkDisplays); i++) {
     linkGLDisplay *ld = getLinkDisplay(i);
     if (ld->visible) ld->updateAndDraw();
   }
-  for (i = 0; i < objDisplays->n; i++) {
+  for (i = 0; i < isize(*objDisplays); i++) {
     objDisplay *od = getObjDisplay(i);
     if (od->visible) od->updateAndDraw();
   }
@@ -654,7 +654,7 @@ void synGLDisplay::drawConnectionForces(void) {
   glDepthFunc(GL_ALWAYS);
 
   glBegin(GL_LINES);
-  for (l = 0; l < cfgs.n; l++) {
+  for (l = 0; l < isize(cfgs); l++) {
     configuration *cfg = getCfg(l);
     for (i = 0; i < cfg->mech->numLinks(); i++) {
       link *l = cfg->mech->getLink(i);
@@ -696,12 +696,12 @@ void synGLDisplay::print(const char *fname) {}
 void synGLDisplay::addCfg(configuration *cfg, enum axesDisplayType ShowAxes) {
   int i;
 
-  cfgs.addPtr(cfg);
+  cfgs.push_back(cfg);
 
   for (i = 0; i < cfg->mech->numLinks(); i++) {
     link *l = cfg->mech->getLink(i);
     linkGLDisplay *ld = new linkGLDisplay(cfg, l, this);
-    linkDisplays->addPtr(ld);
+    linkDisplays->push_back(ld);
     ld->makeDisplay(ShowAxes, params.useLowDetail, params.displayBPolys);
   }
 }
@@ -709,9 +709,9 @@ void synGLDisplay::addCfg(configuration *cfg, enum axesDisplayType ShowAxes) {
 void synGLDisplay::removeCfg(configuration *cfg) {
   int i;
 
-  cfgs.removePtr(cfg);
+  removeValue(cfgs, cfg);
 
-  for (i = 0; i < linkDisplays->n; i++) {
+  for (i = 0; i < isize(*linkDisplays); i++) {
     linkGLDisplay *ld = getLinkDisplay(i);
     if (ld->cfg == cfg) destroyDisplay(ld);
     i--;
@@ -996,12 +996,12 @@ int linkGLDisplay::makeDisplay(enum synGLDisplay::axesDisplayType showAxes,
   return 1;
 }
 
-void linkGLDisplay::makeMPolyDisplay(ptrList *mpolyList) {
+void linkGLDisplay::makeMPolyDisplay(std::vector<mpoly *> *mpolyList) {
   mpoly *mp;
   int i;
 
-  for (i = 0; i < mpolyList->n; i++) {
-    mp = (mpoly *)(mpolyList->list[i]);
+  for (i = 0; i < isize(*mpolyList); i++) {
+    mp = (*mpolyList)[i];
     ::makeMPolyDisplay(mp);
   }
 }
@@ -1088,12 +1088,12 @@ int payloadGLDisplay::makeDisplay(void) {
   return 1;
 }
 
-void payloadGLDisplay::makeMPolyDisplay(ptrList *mpolyList) {
+void payloadGLDisplay::makeMPolyDisplay(std::vector<mpoly *> *mpolyList) {
   mpoly *mp;
   int i;
 
-  for (i = 0; i < mpolyList->n; i++) {
-    mp = (mpoly *)(mpolyList->list[i]);
+  for (i = 0; i < isize(*mpolyList); i++) {
+    mp = (*mpolyList)[i];
     ::makeMPolyDisplay(mp);
   }
 }
@@ -1230,8 +1230,8 @@ void screenToGl(int x, int y, int w, int h, double *glx, double *gly,
 // initDisplay
 //
 //////////////////////////////////////////////////////////////////////
-synDisplay *initDisplay(d2kSimulator *sim, ptrList *cfgs, paramParser *parser,
-                        const char *name) {
+synDisplay *initDisplay(d2kSimulator *sim, std::vector<configuration *> *cfgs,
+                        paramParser *parser, const char *name) {
   int i, j;
   int pushedContext = 0;
 
@@ -1243,8 +1243,8 @@ synDisplay *initDisplay(d2kSimulator *sim, ptrList *cfgs, paramParser *parser,
   }
   synDisp->setUpScene();
 
-  for (i = 0; i < cfgs->n; i++) {
-    configuration *cfg = (configuration *)(cfgs->list[i]);
+  for (i = 0; i < isize(*cfgs); i++) {
+    configuration *cfg = (*cfgs)[i];
     synDisp->addCfg(cfg);
   }
 
@@ -1257,7 +1257,7 @@ synDisplay *initDisplay(d2kSimulator *sim, ptrList *cfgs, paramParser *parser,
 #endif
 
   if (sim) {
-    for (i = 0; i < sim->d2kComponents.n; i++) {
+    for (i = 0; i < isize(sim->d2kComponents); i++) {
       d2kComponent *c = sim->getComponent(i);
       createObjDisplay(c, synDisp);
     }
@@ -1273,9 +1273,9 @@ synDisplay *initDisplay(d2kSimulator *sim, ptrList *cfgs, paramParser *parser,
             }
             if (synDisp->verboseLevel >= SO_INFO) {
               logPrintf("createObjDisplay: Found dynoCollisionDetector\n",
-                        dc->cd ? dc->cd->objects->n : 0);
+                        dc->cd ? isize(*dc->cd->objects) : 0);
             }
-            for (int j = 0; j < dc->cd->obstacles->n; j++) {
+            for (int j = 0; j < isize(*dc->cd->obstacles); j++) {
               cdPolyhedronObstacle *o = dc->cd->getObstacle(j);
               if (synDisp->verboseLevel >= SO_INFO) {
                 logPrintf("  creating mpoly display\n");

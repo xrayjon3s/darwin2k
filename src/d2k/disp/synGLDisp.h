@@ -43,11 +43,11 @@
 
 #include <forms.h>
 #ifdef D2K_INTERNAL
-#include <ptrList.h>
+#include <containers.h>
 #include <synDisp.h>
 #include <synGLForm.h>
 #else
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #include <darwin2k/synDisp.h>
 #include <darwin2k/synGLForm.h>
 #endif
@@ -111,7 +111,7 @@ class synGLDisplay : public synDisplay {
  public:
   FD_synGLForm *glform;
   synGLParams params;
-  ptrList *linkDisplays;
+  std::vector<linkGLDisplay *> *linkDisplays;
   Window glwin;
   int viewport[4];
   int manipulateScene, draggingActive;
@@ -154,11 +154,9 @@ class synGLDisplay : public synDisplay {
   static void parseGLDisplayVariables(paramParser *p, synGLParams *params);
 
   // convenience functions
-  inline linkGLDisplay *getLinkDisplay(int i) {
-    return (linkGLDisplay *)(linkDisplays->list[i]);
-  }
+  inline linkGLDisplay *getLinkDisplay(int i) { return (*linkDisplays)[i]; }
   inline void removeLinkDisplay(linkGLDisplay *ld) {
-    linkDisplays->removePtr(ld);
+    removeValue(*linkDisplays, ld);
   }
 
   // callbacks
@@ -195,7 +193,7 @@ class linkGLDisplay : public synObject {
   int makeDisplay(
       enum synGLDisplay::axesDisplayType showAxes = synGLDisplay::NONE,
       int useLowDetail = 0, int displayBPolys = 0);
-  void makeMPolyDisplay(ptrList *mpolyList);
+  void makeMPolyDisplay(std::vector<mpoly *> *mpolyList);
 
   int updateAndDraw(void);
   void adjustPoseForCenter(void);
@@ -235,7 +233,7 @@ class payloadGLDisplay : public objGLDisplay {
   virtual int makeDisplay(void);
   virtual int updateAndDraw(void);
 
-  void makeMPolyDisplay(ptrList *mpolyList);
+  void makeMPolyDisplay(std::vector<mpoly *> *mpolyList);
 };
 
 class mpolyGLDisplay : public objGLDisplay {

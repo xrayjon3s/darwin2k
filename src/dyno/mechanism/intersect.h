@@ -40,10 +40,10 @@
 
 #ifdef D2K_INTERNAL
 #include <matrix.h>
-#include <ptrList.h>
+#include <containers.h>
 #else
 #include <darwin2k/matrix.h>
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #endif
 
 // classes defined in this file
@@ -53,19 +53,21 @@ class iTri;
 class cdObject;
 
 // public functions
-ptrList *computeTriangleIntersection(iTri *t1, iTri *t2);
+std::vector<intersection *> *computeTriangleIntersection(iTri *t1, iTri *t2);
 intersection *computeEdgeIntersection(edge *e1, edge *e2, iTri *T1, iTri *T2);
 intersection *computeFaceIntersection(edge *e, iTri *t, iTri *T1, iTri *T2);
 // any argument can be NULL; writes to "tint.iv" if outfile is NULL
-int writeIntersections(FILE *outfile, ptrList *ilist, ptrList *triangles,
-                       int includeHeader, ptrList *triIlist);
+int writeIntersections(FILE *outfile, std::vector<intersection *> *ilist,
+                       std::vector<iTri *> *triangles, int includeHeader,
+                       std::vector<std::vector<intersection *> *> *triIlist);
 
 // cdObjectIntersection - records all triangle intersections between
 // two cdObjects
 class cdObjectIntersection {
  public:
   cdObject *o1, *o2;
-  ptrList triIntersections;  // list of intersections between triangles
+  std::vector<std::vector<intersection *> *>
+      triIntersections;  // list of intersections between triangles
 
   inline cdObjectIntersection(cdObject *O1 = NULL, cdObject *O2 = NULL) {
     o1 = O1;
@@ -137,11 +139,9 @@ class iTri {
   triple n;         // normal, computed from pts
   double d;         // distance from origin s.t. nTp - d = 0 for plane
   edge e[3];
-  iTri *next;  // for mem management
   cdObject *cdo;
   int axis;  // axis of projection
 
-  DEFINE_ALLOCATION_OPERATORS(iTri);
   inline ~iTri(void) {}
 
   // p1-p3 should be supplied in ccw order
@@ -152,7 +152,6 @@ class iTri {
     bcopy(bpt, pt, 3 * sizeof(triple));
     computeEquation();
     makeEdges();
-    next = 0;
   }
   void computeWorldCoords(const matrix &r, const triple &t);
   inline void computeEquation(void) {
@@ -184,12 +183,6 @@ class intersection {
   int order;        // 0 -> t is t1, e1 is from t2; n1 is from t2, n2 from t1
   //          // 1 -> t is t2, e1 is from t1; n1 is from t1, n2 from t2
 
-  // prev and next are only used for non-coplanar tris
-  intersection *prev;
-  intersection *next;  // also used for mem mgmt
-
-  DEFINE_ALLOCATION_OPERATORS(intersection);
-
   inline intersection(const triple &Pt, double *P, edge *E1, edge *E2, double D,
                       iTri *T1, iTri *T2) {
     pt = Pt;
@@ -201,7 +194,6 @@ class intersection {
     e2 = E2;
     d = D;
     t = NULL;
-    next = 0;
     region = -1;
     t1 = T1;
     t2 = T2;
@@ -217,7 +209,6 @@ class intersection {
     e2 = NULL;
     t = T;
     d = D;
-    next = 0;
     region = -1;
     t1 = T1;
     t2 = T2;

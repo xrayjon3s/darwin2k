@@ -209,14 +209,14 @@ void nextGroupButtonCB(FL_OBJECT *obj, long) {
 }
 
 void previousButtonCB(FL_OBJECT *obj, long) {
-  if (thePmObject->pdb->cfgs->n < 1) return;
+  if (isize(*thePmObject->pdb->cfgs) < 1) return;
 
   cfgRecord *r =
       thePmObject->pdb->getCfgRecByID(thePmObject->params.evaluateIndividual);
   int index;
 
   if (r)
-    index = (r->index - 1) % thePmObject->pdb->cfgs->n;
+    index = (r->index - 1) % isize(*thePmObject->pdb->cfgs);
   else
     index = 0;
 
@@ -227,14 +227,14 @@ void previousButtonCB(FL_OBJECT *obj, long) {
 }
 
 void nextButtonCB(FL_OBJECT *obj, long) {
-  if (thePmObject->pdb->cfgs->n < 1) return;
+  if (isize(*thePmObject->pdb->cfgs) < 1) return;
 
   cfgRecord *r =
       thePmObject->pdb->getCfgRecByID(thePmObject->params.evaluateIndividual);
   int index;
 
   if (r)
-    index = (r->index + 1) % thePmObject->pdb->cfgs->n;
+    index = (r->index + 1) % isize(*thePmObject->pdb->cfgs);
   else
     index = 0;
 

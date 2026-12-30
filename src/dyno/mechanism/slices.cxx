@@ -53,114 +53,6 @@
 
 #define SPARSE_DEBUG 0
 
-ptrHash matrixSlice::freeHash(255);
-int matrixSlice::maxSlices = 0;
-
-matrixSlice *matrixSlice::newMatrixSlice(int n, int c0) {
-  ptrList *bin = freeHash.getBin(n);
-  matrixSlice *slice = NULL;
-
-  if (bin) {
-    int i;
-    for (i = 0; i < bin->n; i++) {
-      matrixSlice *tempSlice = (matrixSlice *)(bin->list[i]);
-      if (tempSlice->m->ncols() == n) {
-        bin->removePtr(i);
-        slice = tempSlice;
-        break;
-      }
-    }
-  }
-  if (slice) {
-    slice->next = slice->prev = NULL;
-    slice->c0 = c0;
-  } else {
-    // need to allocate slice
-    slice = new matrixSlice(n, c0);
-    maxSlices++;
-  }
-
-  return slice;
-}
-
-matrixSlice *matrixSlice::newMatrixSlice(matrix *m, int c0) {
-  ptrList *bin = freeHash.getBin(0);
-  matrixSlice *slice = NULL;
-
-  if (bin) {
-    int i;
-    for (i = 0; i < bin->n; i++) {
-      matrixSlice *tempSlice = (matrixSlice *)(bin->list[i]);
-      if (!tempSlice->myMem) {
-        // found a slice w/o its own memory; use it
-        bin->removePtr(i);
-        slice = tempSlice;
-        break;
-      }
-    }
-  }
-
-  if (slice) {
-    slice->next = slice->prev = NULL;
-    slice->c0 = c0;
-    slice->m = m;
-  } else {
-    // need to allocate slice
-    slice = new matrixSlice(m, c0);
-    maxSlices++;
-  }
-
-  return slice;
-}
-
-void matrixSlice::operator delete(void *obj) {
-  matrixSlice *slice = (matrixSlice *)obj;
-
-  if (slice->myMem) {
-    // add to appropriate bin
-    freeHash.addPtr(slice, slice->m->ncols());
-  } else {
-    // clear matrix pointer and add to bin 0
-    slice->m = NULL;
-    freeHash.addPtr(slice, 0);
-  }
-}
-
-void matrixSlice::deleteFreeList(void) {
-  int i, j;
-
-  for (i = 0; i < freeHash.nbins; i++) {
-    ptrList *freeList = freeHash.getBin(i);
-
-    if (!freeList) continue;
-
-    for (j = 0; j < freeList->n; j++) {
-      matrixSlice *slice = (matrixSlice *)(freeList->list[j]);
-      if (!slice) {
-        logError("matrixSlice::deleteFreeList");
-        logPrintf("  null slice found; memory corruption is likely\n");
-        continue;
-      }
-      if (slice->myMem) {
-        if (slice->m) {
-          delete slice->m;
-          slice->m = 0;
-        } else {
-          logError("matrixSlice::deleteFreeList");
-          logPrintf("  bad slice found; memory corruption is likely\n");
-        }
-      }
-      ::operator delete(slice);
-    }
-    freeList->clear();
-  }
-
-  if (dsVerboseLevel >= SO_INFO) {
-    logPrintf("max # of matrixSlices: %d\n", maxSlices);
-  }
-  maxSlices = 0;
-}
-
 //////////////////////////////////////////////////////////////////////
 //
 // sparseColMatrix stuff
@@ -350,7 +242,7 @@ sparseColMatrix &sparseColMatrix::operator+=(sparseColMatrix &other) {
       o1 = o1->next;
     } else if (o1->c0 < p1->c0) {
       // we haven't hit p1's block yet, so we need to add a new one
-      matrixSlice *newSlice = newMatrixSlice(o1->m->ncols(), o1->c0);
+      matrixSlice *newSlice = new matrixSlice(o1->m->ncols(), o1->c0);
       newSlice->next = p1;
       newSlice->prev = p1->prev;
       p1->prev = newSlice;
@@ -373,7 +265,7 @@ sparseColMatrix &sparseColMatrix::operator+=(sparseColMatrix &other) {
     matrixSlice *newSlice;
 
     for (; o1; o1 = o1->next) {
-      newSlice = newMatrixSlice(o1->m->ncols(), o1->c0);
+      newSlice = new matrixSlice(o1->m->ncols(), o1->c0);
       if (!head) head = newSlice;
       newSlice->prev = tail;
       if (tail) {
@@ -394,7 +286,7 @@ void mmult(sparseColMatrix &result, matrix &m, sparseColMatrix &sm) {
   matrixSlice *p1;
 
   for (p1 = sm.head; p1; p1 = p1->next) {
-    matrixSlice *newSlice = newMatrixSlice(p1->m->ncols(), p1->c0);
+    matrixSlice *newSlice = new matrixSlice(p1->m->ncols(), p1->c0);
     result.addSlice(newSlice);
     mmultC6(*newSlice->m, m, *p1->m);
   }
@@ -430,7 +322,7 @@ void mmultAccum(sparseColMatrix &result, matrix &m, sparseColMatrix &other,
     } else if (o1->c0 < p1->c0) {
       if (!skipMissing) {
         // we haven't hit p1's block yet, so we need to add a new one
-        matrixSlice *newSlice = newMatrixSlice(o1->m->ncols(), o1->c0);
+        matrixSlice *newSlice = new matrixSlice(o1->m->ncols(), o1->c0);
         mmultC6(*newSlice->m, m, *o1->m);
         newSlice->next = p1;
         newSlice->prev = p1->prev;
@@ -456,7 +348,7 @@ void mmultAccum(sparseColMatrix &result, matrix &m, sparseColMatrix &other,
     matrixSlice *newSlice;
 
     for (; o1; o1 = o1->next) {
-      newSlice = newMatrixSlice(o1->m->ncols(), o1->c0);
+      newSlice = new matrixSlice(o1->m->ncols(), o1->c0);
       mmultC6(*newSlice->m, m, *o1->m);
       newSlice->prev = result.tail;
       if (result.tail) {

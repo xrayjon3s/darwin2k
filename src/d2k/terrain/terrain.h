@@ -107,7 +107,7 @@ class terrainModel : public d2kComponent {
   char terrainFilename[200];
 
   /// A list of objects that are part of the terrain
-  ptrList terrainRecs;
+  std::vector<cdRecord *> terrainRecs;
 
   /** Indicates whether DYNO_CHECK_LINK_COLLISIONS should be set
    * when adding locomotorModules to dynoContactor. This is only used
@@ -123,7 +123,7 @@ class terrainModel : public d2kComponent {
   ~terrainModel(void);
 
   virtual int simInit(d2kSimulator *ev);
-  virtual int init(ptrList *Cfgs);
+  virtual int init(std::vector<configuration *> *Cfgs);
   virtual int cleanup(void);
   virtual int readParams(paramParser *parser);
 
@@ -148,7 +148,7 @@ class terrainModel : public d2kComponent {
   }
 
   /// Returns the cdRecord for the i'th terrain object
-  inline cdRecord *getTerrainRec(int i) { return (cdRecord *)terrainRecs(i); }
+  inline cdRecord *getTerrainRec(int i) { return terrainRecs[i]; }
 };
 
 //######################################################################
@@ -228,15 +228,19 @@ class terrainGenerator : public d2kComponent {
                       int randomOrientation = 0);
 
   /// creates rocks of varying size based on a stochastic model
-  ptrList *createRocksFromDistribution(double coverage, double a2, double d2,
-                                       double dmin = 0.1, double dmax = 1.5,
-                                       long seed = -1);
+  std::vector<mpoly *> *createRocksFromDistribution(double coverage, double a2,
+                                                    double d2,
+                                                    double dmin = 0.1,
+                                                    double dmax = 1.5,
+                                                    long seed = -1);
 
   /** creates rocks of varying size from one of several predefined
    * distributions
    */
-  ptrList *createRocksFromDistribution(rockDistribution dist, double dmin = 0.1,
-                                       double dmax = 1.5, long seed = -1);
+  std::vector<mpoly *> *createRocksFromDistribution(rockDistribution dist,
+                                                    double dmin = 0.1,
+                                                    double dmax = 1.5,
+                                                    long seed = -1);
 
   /// converts from map to world coordinates
   inline triple toWorld(const triple &xmap) { return q * xmap * (~q) + origin; }
@@ -246,7 +250,10 @@ class terrainGenerator : public d2kComponent {
   //////////////////////////////
   virtual int readParams(paramParser *parser);
 
-  virtual int setVariables(const ptrList *taskParamRecs) { return 1; }
+  virtual int setVariables(
+      const std::vector<taskParamRecord *> *taskParamRecs) {
+    return 1;
+  }
   virtual int simInit(d2kSimulator *Ev);
 };
 

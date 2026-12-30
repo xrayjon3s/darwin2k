@@ -38,7 +38,7 @@
 
 DEFINE_CLASS_ID(pidController);
 
-int pidController::init(ptrList *Cfgs) {
+int pidController::init(std::vector<configuration *> *Cfgs) {
   int i;
 
   if (!controller::init(Cfgs)) {

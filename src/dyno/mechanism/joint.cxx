@@ -759,7 +759,7 @@ int joint::createEquations(void) {
     *n += (pc ^ *l1->FS);
   }
 
-  for (i = 0; i < l1->joints->n; i++) {
+  for (i = 0; i < isize(*l1->joints); i++) {
     joint *jt = l1->getJoint(i);
     if (jt->l0 == l1) {
       *f += *(jt->f);

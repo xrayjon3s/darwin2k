@@ -39,11 +39,11 @@
 #define INCcollision_h
 
 #ifdef D2K_INTERNAL
-#include <ptrList.h>
+#include <containers.h>
 #include <d2kComponent.h>
 #include <dynoCollision.h>
 #else
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #include <darwin2k/d2kComponent.h>
 #include <darwin2k/dynoCollision.h>
 #endif
@@ -115,8 +115,6 @@ class collisionDetector : public d2kComponent {
    */
   const char *obstacleFilename;
 
-  ptrList obstacles;
-
   MAKE_COVER_FUNCTIONS(collisionDetector);
   DECLARE_PARENT_CLASS(d2kComponent);
 
@@ -127,7 +125,7 @@ class collisionDetector : public d2kComponent {
   // from d2kComponent
   ////////////////////////////////////////
   int readParams(paramParser *p);
-  int init(ptrList *Cfgs);
+  int init(std::vector<configuration *> *Cfgs);
   int minCfgs(void) const { return 0; }
   int maxCfgs(void) const { return -1; }
   int cleanup(void);

@@ -61,7 +61,7 @@ class ffEvaluator : public pathEvaluator {
   ////////////////////////////////////////
   virtual int readParams(const char *fname);
   virtual int postComponentCreationHook(void);
-  virtual int init(ptrList *Cfgs);
+  virtual int init(std::vector<configuration *> *Cfgs);
   virtual int evaluateConfiguration(void);
 };
 

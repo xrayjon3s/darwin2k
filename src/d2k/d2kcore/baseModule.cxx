@@ -46,7 +46,7 @@ baseModule::baseModule(void) {
   cost = 1;
   baseType = FIXED_BASE;
   _useFullMotion = 0;
-  cmdList = new ptrList(1);
+  cmdList = new std::vector<double *>;
 
   numSupportPts = 0;
   supportPts = NULL;
@@ -70,18 +70,18 @@ baseModule::baseModule(const baseModule &other) {
   _useFullMotion = other._useFullMotion;
 
   // params has already been allocated by module::module()
-  for (i = 0; i < other.params->n; i++) {
-    params->addPtr(new param);
+  for (i = 0; i < isize(*other.params); i++) {
+    params->push_back(new param);
     *(getParam(i)) = *(other.getParam(i));
   }
 
   // attachments has already been allocated by module::module()
-  for (i = 0; i < other.attachments->n; i++) {
-    attachments->addPtr(new attachment);
+  for (i = 0; i < isize(*other.attachments); i++) {
+    attachments->push_back(new attachment);
     *(getAttachment(i)) = *(other.getAttachment(i));
   }
 
-  cmdList = new ptrList(other.cmdList->n);
+  cmdList = new std::vector<double *>;
 
   J = 0;
   cost = other.cost;
@@ -99,8 +99,8 @@ baseModule::baseModule(const baseModule &other) {
 baseModule::~baseModule(void) {
   if (J) delete J;
 
-  for (int i = 0; i < cmdList->n; i++) {
-    delete[](double *)(cmdList->list[i]);
+  for (int i = 0; i < isize(*cmdList); i++) {
+    delete[](*cmdList)[i];
   }
   delete cmdList;
 
@@ -135,7 +135,7 @@ int baseModule::computeCommands(void) {
 }
 
 void baseModule::getCommand(int i, double *cmd) {
-  bcopy((double *)(cmdList->list[i]), cmd, numDOF() * sizeof(double));
+  bcopy((*cmdList)[i], cmd, numDOF() * sizeof(double));
 }
 
 // returns current number of degrees of freedom.  This varies depending on
@@ -340,9 +340,7 @@ int baseModule::executeCommand(int i) {
   double newState[6];
 
   retval = getKinematicState(oldState);
-  if (retval)
-    retval &=
-        integrateCommand((double *)(cmdList->list[i]), oldState, newState);
+  if (retval) retval &= integrateCommand((*cmdList)[i], oldState, newState);
   if (retval) retval &= setKinematicState(newState);
 
   return retval;

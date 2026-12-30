@@ -33,8 +33,11 @@
 #define INCcfgFilter_h
 
 class configuration;
-class ptrHash;
 class paramParser;
+
+#include <map>
+#include <utility>
+#include <vector>
 
 #ifdef D2K_INTERNAL
 #include <pmComponent.h>
@@ -95,18 +98,19 @@ class endPointFilter : public cfgFilter {
 //////////////////////////////////////////////////////////////////////
 class moduleRedundancyFilter : public cfgFilter {
  public:
-  ptrHash *illegalPairs;
+  /// the pairs of connectors that must not be connected, by the class IDs of
+  /// the modules (the smaller one first)
+  std::map<std::pair<int, int>, std::vector<std::pair<int, int>>> illegalPairs;
 
   MAKE_COVER_FUNCTIONS(moduleRedundancyFilter);
   DECLARE_PARENT_CLASS(cfgFilter);
 
-  moduleRedundancyFilter(void);
   int pairAcceptable(int moduleID1, int connID1, int moduleID2,
                      int connID2) const;
   virtual int readParams(paramParser *p);
   virtual int acceptable(configuration *cfg) const;
 };
 
-int applyFilters(configuration *cfg, ptrList *filters);
+int applyFilters(configuration *cfg, std::vector<pmComponent *> *filters);
 
 #endif /* INCcfgFilter_h */

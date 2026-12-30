@@ -57,10 +57,10 @@ class templateEvaluator : public evaluator {
   virtual int postComponentCreationHook(void);
 
   // allocates memory, sets initial configuration state
-  virtual int init(ptrList *cfgs);
+  virtual int init(std::vector<configuration *> *cfgs);
 
   // setVariables is called after init(cfgs)
-  virtual int setVariables(const ptrList *taskParams);
+  virtual int setVariables(const std::vector<param *> *taskParams);
 
   // called after evaluateConfiguration to free memory allocated in init()
   virtual int cleanup(void);
@@ -96,12 +96,12 @@ class templateEvComponent : public d2kComponent {
   virtual int readParams(paramParser *parser);
 
   //////////////////////////////////////////////////////////////////////
-  // virtual int setVariables(const ptrList *taskParamRecs)
+  // virtual int setVariables(const std::vector<param *> *taskParamRecs)
   //   reads value for variable indicated by varName from parameter p
   //
   //   returns 1 on success, 0 on failure
   //////////////////////////////////////////////////////////////////////
-  virtual int setVariables(const ptrList *taskParamRecs);
+  virtual int setVariables(const std::vector<param *> *taskParamRecs);
 
   //////////////////////////////////////////////////////////////////////
   // virtual int simInit(evaluator *ev)
@@ -115,14 +115,14 @@ class templateEvComponent : public d2kComponent {
   virtual int simInit(evaluator *Ev);
 
   //////////////////////////////////////////////////////////////////////
-  // virtual int init(ptrList *Cfgs)
+  // virtual int init(std::vector<configuration *> *Cfgs)
   //   performs initialization dependent on cfg - should call base class's
   //   init() function.  this function is called each time a new cfg
   //   is evaluated.
   //
   //   returns 1 on success, 0 on failure
   //////////////////////////////////////////////////////////////////////
-  virtual int init(ptrList *Cfgs);
+  virtual int init(std::vector<configuration *> *Cfgs);
 
   //////////////////////////////////////////////////////////////////////
   // virtual int cleanup(void) { cfg = NULL; }

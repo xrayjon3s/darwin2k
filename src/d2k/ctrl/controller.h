@@ -116,7 +116,7 @@ class controller : public d2kComponent {
   /// inherited from d2kComponent
   //@{
 
-  virtual int init(ptrList *Cfgs);
+  virtual int init(std::vector<configuration *> *Cfgs);
   virtual int cleanup(void);
   virtual int readParams(paramParser *parser);
   virtual int minCfgs(void) const { return 1; }

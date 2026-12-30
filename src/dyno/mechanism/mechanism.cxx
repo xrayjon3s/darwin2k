@@ -165,12 +165,12 @@ mechanism::mechanism(void) {
 
   locked = lockedS = NULL;
 
-  links = new ptrList(5);
-  joints = new ptrList(5);
-  children = new ptrList(5);
-  bconstraints = new ptrList(5);
-  uconstraints = new ptrList(5);
-  myConstraints = new ptrList(5);
+  links = new std::vector<link *>;
+  joints = new std::vector<joint *>;
+  children = new std::vector<mechanism *>;
+  bconstraints = new std::vector<constraint *>;
+  uconstraints = new std::vector<constraint *>;
+  myConstraints = new std::vector<constraint *>;
 
   constraintsActive = 0;
   tryFeatherstone = useFeatherstone;
@@ -192,13 +192,13 @@ mechanism::~mechanism(void) {
 
   freeEquations();
 
-  for (i = bconstraints->n - 1; i >= 0; i--) {
+  for (i = isize(*bconstraints) - 1; i >= 0; i--) {
     constraint *c = getBConstraint(i);
     if (c->inSystem) c->removeFromSystem();
     delete c;
   }
 
-  for (i = uconstraints->n - 1; i >= 0; i--) {
+  for (i = isize(*uconstraints) - 1; i >= 0; i--) {
     constraint *c = getUConstraint(i);
     if (c->inSystem) c->removeFromSystem();
     delete c;
@@ -206,7 +206,7 @@ mechanism::~mechanism(void) {
 
   // note: joints are connectors, and are thus deleted by the parts
   // they're connected to
-  for (i = 0; i < links->n; i++) {
+  for (i = 0; i < isize(*links); i++) {
     delete getLink(i);
   }
 
@@ -255,7 +255,7 @@ int mechanism::countDOFs(void) {
 
   numDOFs = rootDOFs;
 
-  for (i = 0; i < joints->n; i++) {
+  for (i = 0; i < isize(*joints); i++) {
     numDOFs += getJoint(i)->dim();
   }
 
@@ -268,7 +268,7 @@ int mechanism::countDOFs(void) {
   systemStateSize = stateSize;
   systemDOFs = numDOFs;
 
-  for (i = 0; i < children->n; i++) {
+  for (i = 0; i < isize(*children); i++) {
     if (!getChild(i)->countDOFs()) {
       logError("mechanism::countDOFs");
       logPrintf("  countDOFs failed for child %d\n", i);
@@ -588,7 +588,7 @@ int mechanism::setLock(int sysOffset, int val) {
 void mechanism::nameLinks(void) {
   int i;
 
-  for (i = 0; i < links->n; i++) {
+  for (i = 0; i < isize(*links); i++) {
     char *temp = new char[20];
     sprintf(temp, "link%d", i);
     getLink(i)->name = temp;
@@ -616,11 +616,11 @@ void mechanism::print(link *l) {
     logPrintf("  <root node>\n");
   }
   logPrintf("  children: ");
-  for (i = 0; i < l->children->n; i++) {
+  for (i = 0; i < isize(*l->children); i++) {
     logPrintf("%d ", l->getChild(i)->idx);
   }
   logPrintf("\n");
-  for (i = 0; i < l->children->n; i++) {
+  for (i = 0; i < isize(*l->children); i++) {
     print(l->getChild(i));
   }
 }
@@ -633,7 +633,7 @@ void mechanism::print(link *l) {
 int mechanism::findRoot(void) {
   int i;
   root = NULL;
-  for (i = 0; i < links->n; i++) {
+  for (i = 0; i < isize(*links); i++) {
     if (!getLink(i)->parent) {
       if (!root) {
         root = getLink(i);
@@ -666,20 +666,20 @@ int mechanism::setRoot(link *m) {
 
 /////////////////////////////////////////////////////////////////////////////
 //
-// int linkCmp(const void *l1, const void *l2)
+// bool linkCmp(const link *l1, const link *l2)
 //
 /////////////////////////////////////////////////////////////////////////////
-int linkCmp(const void *l1, const void *l2) {
-  return (*(link **)l1)->idx - (*(link **)l2)->idx;
+static bool linkCmp(const link *l1, const link *l2) {
+  return l1->idx < l2->idx;
 }
 
 /////////////////////////////////////////////////////////////////////////////
 //
-// int jointCmp(const void *j1, const void *j2)
+// bool jointCmp(const joint *j1, const joint *j2)
 //
 /////////////////////////////////////////////////////////////////////////////
-int jointCmp(const void *j1, const void *j2) {
-  return (*(joint **)j1)->idx - (*(joint **)j2)->idx;
+static bool jointCmp(const joint *j1, const joint *j2) {
+  return j1->idx < j2->idx;
 }
 
 typedef struct linkNodeStruct {
@@ -708,12 +708,12 @@ int mechanism::renumberLinksAndJoints(void) {
   lcount = 0;
   jcount = 0;
 
-  for (i = 0; i < links->n; i++) {
+  for (i = 0; i < isize(*links); i++) {
     l = getLink(i);
     if (verboseLevel >= SO_INFO) {
       logPrintf("%p    parent = %p\n", l, l->parent);
     }
-    for (j = 0; j < l->children->n; j++) {
+    for (j = 0; j < isize(*l->children); j++) {
       l2 = l->getChild(j);
       if (verboseLevel >= SO_INFO) {
         logPrintf("  %p   parent = %p\n", l2, l2->parent);
@@ -732,11 +732,11 @@ int mechanism::renumberLinksAndJoints(void) {
     }
     l->idx = lcount++;
 
-    for (i = 0; i < l->joints->n; i++) {
+    for (i = 0; i < isize(*l->joints); i++) {
       if (l->getJoint(i)->l0 == l) l->getJoint(i)->idx = jcount++;
     }
 
-    for (i = 0; i < l->children->n; i++) {
+    for (i = 0; i < isize(*l->children); i++) {
       l2 = l->getChild(i);
       if (l2->idx >= 0) {
         logPrintf("\n");
@@ -758,11 +758,11 @@ int mechanism::renumberLinksAndJoints(void) {
     logPrintf("\n\n");
   }
 
-  joints->sort(jointCmp);
-  links->sort(linkCmp);
+  std::stable_sort(joints->begin(), joints->end(), jointCmp);
+  std::stable_sort(links->begin(), links->end(), linkCmp);
 
   if (verboseLevel >= SO_INFO) {
-    for (i = 0; i < links->n; i++) {
+    for (i = 0; i < isize(*links); i++) {
       l = getLink(i);
       if (!l->parent)
         logPrintf("root: %p, id = %d\n", l, l->idx);
@@ -796,9 +796,9 @@ int mechanism::rotateTree2(link *newParent) {
 #endif
     return 1;
   }
-  for (i = 0; i < oldParent->children->n; i++) {
-    if (oldParent->children->list[i] == newParent) {
-      oldParent->children->removePtr(i);
+  for (i = 0; i < isize(*oldParent->children); i++) {
+    if ((*oldParent->children)[i] == newParent) {
+      removeAt(*oldParent->children, i);
       break;
     }
   }
@@ -809,7 +809,7 @@ int mechanism::rotateTree2(link *newParent) {
   if (newParent->parentJoint) {
     newParent->parentJoint->swapLinks();
   }
-  newParent->children->addPtr(oldParent);
+  newParent->children->push_back(oldParent);
   return 1;
 }
 
@@ -826,11 +826,11 @@ int mechanism::setPoseFromJoints(void) {
 
   if (ds && ds->getMode() == dynamicSystem::KINEMATIC) {
     // enforce joint limits
-    for (i = 0; i < joints->n; i++) {
+    for (i = 0; i < isize(*joints); i++) {
       getJoint(i)->enforceLimits(limited);
     }
   }
-  for (i = 0; i < joints->n; i++) {
+  for (i = 0; i < isize(*joints); i++) {
     getJoint(i)->matrixCurrent = 0;
     getJoint(i)->updateMatrix();
   }
@@ -856,11 +856,11 @@ int mechanism::setPoseFromJoints(const quaternion &q, const triple &t) {
 
   if (ds && ds->getMode() == dynamicSystem::KINEMATIC) {
     // enforce joint limits
-    for (i = 0; i < joints->n; i++) {
+    for (i = 0; i < isize(*joints); i++) {
       getJoint(i)->enforceLimits(limited);
     }
   }
-  for (i = 0; i < joints->n; i++) {
+  for (i = 0; i < isize(*joints); i++) {
     getJoint(i)->matrixCurrent = 0;
     getJoint(i)->updateMatrix();
   }
@@ -909,7 +909,7 @@ int mechanism::setPoseDFS(link *root, triple *Offset) {
   if (root->parentJoint) {
     retval &= root->parentJoint->updateWorldState();
   }
-  for (i = 0; i < root->children->n; i++) {
+  for (i = 0; i < isize(*root->children); i++) {
     retval &= setPoseDFS(root->getChild(i));
   }
 
@@ -951,7 +951,7 @@ int mechanism::setBaseType(baseMotionType newType) {
 void mechanism::printPose(void) {
   int i, j;
 
-  for (i = 0; i < links->n; i++) {
+  for (i = 0; i < isize(*links); i++) {
     link *l = getLink(i);
 
     logPrintf("link %d: m = %.3f  x = <%.3f %.3f %.3f>  I =\n", i, l->mass,
@@ -965,7 +965,7 @@ void mechanism::printPose(void) {
       logPrintf("   %.4f %.4f %.4f\n", l->Ibody(j, 0), l->Ibody(j, 1),
                 l->Ibody(j, 2));
     }
-    if (i < joints->n) {
+    if (i < isize(*joints)) {
       joint *jt = getJoint(i);
       logPrintf("joint %d: type = %s dim = %d\n", jt->idx, jt->typeName(),
                 jt->dim());
@@ -1118,7 +1118,7 @@ int mechanism::checkGraphConsistency(void) {
       }
 
       // make sure parent connector is in list
-      if (p->parentConnector && !p->connectors->isPresent(p->parentConnector)) {
+      if (p->parentConnector && !contains(*p->connectors, p->parentConnector)) {
         logError("fn");
         logPrintf("  part %p (%s)'s parentConnector is not in list\n", p,
                   p->name);
@@ -1260,7 +1260,7 @@ int mechanism::setOffset(int newOffset) {
 
   int lockNeedsUpdated = 0;  // hey yinz
 
-  for (i = 0; i < joints->n; i++) {
+  for (i = 0; i < isize(*joints); i++) {
     joint *jt = getJoint(i);
     jt->idx = i;
     if (!jt->setOffset(newOffset)) {
@@ -1350,9 +1350,9 @@ int mechanism::addConstraintToSystem(constraint *c, int resizeSystem) {
   }
 
   if (IS_OF_TYPE(c, bconstraint, 1)) {
-    bconstraints->addPtr(c);
+    bconstraints->push_back(c);
   } else {
-    uconstraints->addPtr(c);
+    uconstraints->push_back(c);
   }
 
   return 1;
@@ -1371,13 +1371,13 @@ int mechanism::removeConstraintFromSystem(constraint *c) {
   }
 
   if (IS_OF_TYPE(c, bconstraint, 1)) {
-    if (bconstraints->removePtr(c) == -1) {
+    if (removeValue(*bconstraints, c) == -1) {
       logWarning("mechanism::removeConstraintFromSystem");
       logPrintf("  bconstraint %p (%s) not found.\n", c, c->className());
       return 0;
     }
   } else {
-    if (uconstraints->removePtr(c) == -1) {
+    if (removeValue(*uconstraints, c) == -1) {
       logWarning("mechanism::removeConstraintFromSystem");
       logPrintf("  uconstraint %p (%s) not found.\n", c, c->className());
       return 0;
@@ -1488,7 +1488,7 @@ int mechanism::allocateEquations(void) {
   omegaDot->name = "omegaDot";
   omegaDot->ref();
 
-  for (i = 0; i < links->n; i++) {
+  for (i = 0; i < isize(*links); i++) {
     if (!getLink(i)->allocateEquations(systemDOFs + 1)) {
       logError("mechanism::allocateEquations");
       logPrintf("  link::allocateEquations() failed for link %d\n", i);
@@ -1496,7 +1496,7 @@ int mechanism::allocateEquations(void) {
     }
   }
 
-  for (i = 0; i < joints->n; i++) {
+  for (i = 0; i < isize(*joints); i++) {
     if (!getJoint(i)->allocateEquations(systemDOFs + 1)) {
       logError("mechanism::allocateEquations");
       logPrintf("  joint::allocateEquations() failed for joint %d\n", i);
@@ -1535,7 +1535,7 @@ int mechanism::freeEquations(void) {
   omegaDot->unref();
   omegaDot = NULL;
 
-  for (i = 0; i < links->n; i++) {
+  for (i = 0; i < isize(*links); i++) {
     if (!getLink(i)->freeEquations()) {
       logError("mechanism::freeEquations");
       logPrintf("  link::freeEquations() failed for link %d\n", i);
@@ -1543,7 +1543,7 @@ int mechanism::freeEquations(void) {
     }
   }
 
-  for (i = 0; i < joints->n; i++) {
+  for (i = 0; i < isize(*joints); i++) {
     if (!getJoint(i)->freeEquations()) {
       logError("mechanism::freeEquations");
       logPrintf("  joint::freeEquations() failed for joint %d\n", i);
@@ -2232,27 +2232,27 @@ int mechanism::setDynamicValues(void) {
     getChild(i)->setDynamicValues();
   }
 
-  for (i = 0; i < bconstraints->n; i++) {
+  for (i = 0; i < isize(*bconstraints); i++) {
     constraint *c = getBConstraint(i);
     c->setDynamicValues();
     if (c->active) {
       constraintsActive = 1;
       if (c->otherMechs) {
-        for (j = 0; j < c->otherMechs->n; j++) {
-          ((mechanism *)(c->otherMechs->list[j]))->constraintsActive = 1;
+        for (j = 0; j < isize(*c->otherMechs); j++) {
+          (*c->otherMechs)[j]->constraintsActive = 1;
         }
       }
     }
   }
 
-  for (i = 0; i < uconstraints->n; i++) {
+  for (i = 0; i < isize(*uconstraints); i++) {
     constraint *c = getUConstraint(i);
     c->setDynamicValues();
     if (c->active) {
       constraintsActive = 1;
       if (c->otherMechs) {
-        for (j = 0; j < c->otherMechs->n; j++) {
-          ((mechanism *)(c->otherMechs->list[j]))->constraintsActive = 1;
+        for (j = 0; j < isize(*c->otherMechs); j++) {
+          (*c->otherMechs)[j]->constraintsActive = 1;
         }
       }
     }
@@ -2283,10 +2283,10 @@ int mechanism::setDirtyFlags(void) {
     getJoint(i)->setDirtyFlags();
   }
 
-  for (i = 0; i < bconstraints->n; i++) {
+  for (i = 0; i < isize(*bconstraints); i++) {
     getBConstraint(i)->setDirtyFlags();
   }
-  for (i = 0; i < uconstraints->n; i++) {
+  for (i = 0; i < isize(*uconstraints); i++) {
     getUConstraint(i)->setDirtyFlags();
   }
 
@@ -2319,10 +2319,10 @@ int mechanism::updateFlags(void) {
     getJoint(i)->updateFlags();
   }
 
-  for (i = 0; i < bconstraints->n; i++) {
+  for (i = 0; i < isize(*bconstraints); i++) {
     getBConstraint(i)->updateFlags();
   }
-  for (i = 0; i < uconstraints->n; i++) {
+  for (i = 0; i < isize(*uconstraints); i++) {
     getUConstraint(i)->updateFlags();
   }
 
@@ -2362,10 +2362,10 @@ int mechanism::resizeEquations(int newSize) {
     getLink(i)->resizeEquations(newSize);
   }
 
-  for (i = 0; i < bconstraints->n; i++) {
+  for (i = 0; i < isize(*bconstraints); i++) {
     getBConstraint(i)->resize(newSize);
   }
-  for (i = 0; i < uconstraints->n; i++) {
+  for (i = 0; i < isize(*uconstraints); i++) {
     getUConstraint(i)->resize(newSize);
   }
 
@@ -2416,7 +2416,7 @@ int mechanism::joinMechanisms(mechanism *otherMech, joint *newJoint) {
 //
 ////////////////////////////////////////////////////////////////////////
 int mechanism::addChild(mechanism *child) {
-  children->addPtr(child);
+  children->push_back(child);
   dynamicsDirty = -1;
   return 1;
 }
@@ -2427,7 +2427,7 @@ int mechanism::addChild(mechanism *child) {
 //
 ////////////////////////////////////////////////////////////////////////
 int mechanism::removeChild(mechanism *child) {
-  children->removePtr(child);
+  removeValue(*children, child);
   dynamicsDirty = -1;
   return 1;
 }
@@ -2495,16 +2495,16 @@ int mechanism::reparentSystem(mechanism *newParent) {
 #endif
     getChild(i)->parent = newParent;
   }
-  newParent->children->merge(children);
+  mergeUnique(*newParent->children, *children);
   newParent->addChild(this);
 
   // find all the constraints we need to move
-  ptrList constraintsToMove(*bconstraints);
-  constraintsToMove.merge(uconstraints);
+  std::vector<constraint *> constraintsToMove(*bconstraints);
+  mergeUnique(constraintsToMove, *uconstraints);
 
   // now remove constraints from this system
-  for (i = 0; i < constraintsToMove.n; i++) {
-    constraint *c = (constraint *)constraintsToMove(i);
+  for (i = 0; i < isize(constraintsToMove); i++) {
+    constraint *c = constraintsToMove[i];
     if (!removeConstraintFromSystem(c)) {
       logError("mechanism::reparentSystem");
       logPrintf("  failed to remove constraint %p (%s) from system\n", c,
@@ -2523,8 +2523,8 @@ int mechanism::reparentSystem(mechanism *newParent) {
   parent = newParent;
 
   // finally, add the constraints to the new system
-  for (i = 0; i < constraintsToMove.n; i++) {
-    constraint *c = (constraint *)constraintsToMove(i);
+  for (i = 0; i < isize(constraintsToMove); i++) {
+    constraint *c = constraintsToMove[i];
     if (!parent->addConstraintToSystem(c, 1)) {
       logError("mechanism::reparentSystem");
       logPrintf("  failed to add constraint %p (%s) to mechanism %p\n", c,
@@ -2554,7 +2554,7 @@ int mechanism::addConstraintForces(int evaluate, int subtract) {
     logPrintf("\n******************************\n");
   }
 
-  for (i = 0; i < myConstraints->n; i++) {
+  for (i = 0; i < isize(*myConstraints); i++) {
     constraint *c = getMyConstraint(i);
     if (c->active) {
       int temp = c->applyToMech(this, subtract);
@@ -3534,12 +3534,12 @@ int mechanism::computeIandZ(link *l) {
   }
 
   // first, recurse to children to compute their I and Z
-  for (i = 0; i < l->children->n; i++) {
+  for (i = 0; i < isize(*l->children); i++) {
     retval &= computeIandZ(l->getChild(i));
   }
 
   // loop again, updating our I and Z and constraint stuff
-  for (i = 0; i < l->children->n; i++) {
+  for (i = 0; i < isize(*l->children); i++) {
     link *child = l->getChild(i);
     joint *jt = child->parentJoint;
 
@@ -3680,7 +3680,7 @@ int mechanism::computeIandZ(link *l) {
 
   // figure out where l's constraints fit in
   if (constraintsActive) {
-    for (i = 0; i < l->constraints.n; i++) {
+    for (i = 0; i < isize(l->constraints); i++) {
       constraint *c = l->getConstraint(i);
       if (!c->active) continue;
       if (c->index() < 0) {
@@ -3701,7 +3701,7 @@ int mechanism::computeIandZ(link *l) {
                     l->idx, c, c->className(), c->index());
         }
       }
-      matrixSlice *Jc = newMatrixSlice(c->dim(), c->index());
+      matrixSlice *Jc = new matrixSlice(c->dim(), c->index());
       c->computeLinkJacobianT(l, *Jc->m);
       if (verboseLevel >= SO_DEBUG) {
         logPrintf("constraint %d: findex = %d, dim = %d\n", i, c->index(),
@@ -3728,7 +3728,7 @@ int mechanism::computeAccelerationsF(link *l) {
 
   // FIXME: don't bother with acc prop from root if fixed
 
-  for (i = 0; i < l->children->n; i++) {
+  for (i = 0; i < isize(*l->children); i++) {
     link *child = l->getChild(i);
     joint *jt = child->parentJoint;
     ix = jt->offset - offset;
@@ -3830,10 +3830,10 @@ int mechanism::computeDynamicsF(void) {
 
   cdim = 0;
   if (!parent) {
-    for (i = 0; i < bconstraints->n; i++) {
+    for (i = 0; i < isize(*bconstraints); i++) {
       getBConstraint(i)->findex = -1;
     }
-    for (i = 0; i < uconstraints->n; i++) {
+    for (i = 0; i < isize(*uconstraints); i++) {
       getUConstraint(i)->findex = -1;
     }
   }

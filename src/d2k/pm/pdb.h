@@ -32,11 +32,15 @@
 #ifndef INCpdb_h
 #define INCpdb_h
 
+#include <map>
+#include <utility>
+#include <vector>
+
 #ifdef D2K_INTERNAL
-#include <ptrList.h>
+#include <containers.h>
 #include <configuration.h>
 #else
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #include <darwin2k/configuration.h>
 #endif
 
@@ -58,14 +62,12 @@ class cfgRecord {
   unsigned long moduleKey, paramKey;
   fitnessObj *fitness;
   configuration *cfg;
-  cfgRecord *next;  // used by population manager
-  char *evalName;   // ditto
+  char *evalName;  // ditto
 
   cfgRecord(configuration *c, int numMetrics) {
     cfg = c;
     nm = numMetrics;
     fitness = new fitnessObj[nm];
-    next = NULL;
     evalName = NULL;
     feasible = 0;
     instances = 1;
@@ -88,9 +90,11 @@ class populationDB {
   int nmetrics;
 
  public:
-  ptrHash *cfgHash;
-  ptrList *cfgs;
-  ptrList *optimalCfgs;
+  /// the records for each pair of module key and parameter key
+  std::map<std::pair<unsigned long, unsigned long>, std::vector<cfgRecord *>>
+      cfgHash;
+  std::vector<cfgRecord *> *cfgs;
+  std::vector<cfgRecord *> *optimalCfgs;
   double *sumAdj;     // weighted by # instances
   double *sumInv;     // not weighted by # instances
   double *optSumInv;  // sumInv for optimal set
@@ -131,15 +135,11 @@ class populationDB {
   int size(void) { return maxSize; }
   int numMetrics(void) { return nmetrics; }
   cfgRecord *getCfgRecByID(int id);
-  cfgRecord *getCfgRec(int i) { return (cfgRecord *)(cfgs->list[i]); }
-  cfgRecord *getOptimalRec(int i) {
-    return (cfgRecord *)(optimalCfgs->list[i]);
-  }
-  configuration *getOptimalCfg(int i) {
-    return ((cfgRecord *)(optimalCfgs->list[i]))->cfg;
-  }
-  configuration *getCfg(int i) { return ((cfgRecord *)(cfgs->list[i]))->cfg; }
-  int numCfgs(void) { return cfgs->n; }
+  cfgRecord *getCfgRec(int i) { return (cfgRecord *)((*cfgs)[i]); }
+  cfgRecord *getOptimalRec(int i) { return (*optimalCfgs)[i]; }
+  configuration *getOptimalCfg(int i) { return (*optimalCfgs)[i]->cfg; }
+  configuration *getCfg(int i) { return ((cfgRecord *)((*cfgs)[i]))->cfg; }
+  int numCfgs(void) { return isize(*cfgs); }
 
   cfgRecord *inHash(cfgRecord *rec);
   cfgRecord *addToHash(cfgRecord *rec);

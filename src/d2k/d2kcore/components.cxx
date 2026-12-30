@@ -277,38 +277,38 @@ fileGeometry::~fileGeometry(void) {
   int i;
 
   if (mpolys) {
-    for (i = 0; i < mpolys->n; i++) {
-      delete (mpoly *)(mpolys->list[i]);
+    for (i = 0; i < isize(*mpolys); i++) {
+      delete (*mpolys)[i];
     }
 
     delete mpolys;
   }
 
   if (dpolys) {
-    for (i = 0; i < dpolys->n; i++) {
-      delete (mpoly *)(dpolys->list[i]);
+    for (i = 0; i < isize(*dpolys); i++) {
+      delete (*dpolys)[i];
     }
 
     delete dpolys;
   }
 
   if (bpolys) {
-    for (i = 0; i < bpolys->n; i++) {
-      delete (mpoly *)(bpolys->list[i]);
+    for (i = 0; i < isize(*bpolys); i++) {
+      delete (*bpolys)[i];
     }
 
     delete bpolys;
   }
 
   if (frames) {
-    for (i = 0; i < frames->n; i++) {
-      delete (tmatrix *)(frames->list[i]);
+    for (i = 0; i < isize(*frames); i++) {
+      delete (*frames)[i];
     }
     delete frames;
   }
 }
 
-ptrList *fileGeometryHelper(const char *fname, FILE *&fp) {
+std::vector<mpoly *> *fileGeometryHelper(const char *fname, FILE *&fp) {
   fp = fopen(fname, "r");
 
   if (!fp) {
@@ -317,7 +317,7 @@ ptrList *fileGeometryHelper(const char *fname, FILE *&fp) {
     return 0;
   }
 
-  ptrList *p = readMPolyList(fp, 0);
+  std::vector<mpoly *> *p = readMPolyList(fp, 0);
   if (!p) {
     logError("fileGeometry::readValues");
     logPrintf("  failed to read mpolys from file %s\n", fname);
@@ -352,7 +352,7 @@ int fileGeometry::readValues(symbolTableEntry *valueList) {
   }
 
   if (numFrames > 0) {
-    frames = new ptrList[numFrames];
+    frames = new std::vector<tmatrix *>[numFrames];
 
     for (i = 0; i < numFrames; i++) {
       tmatrix *frame = new tmatrix;
@@ -362,7 +362,7 @@ int fileGeometry::readValues(symbolTableEntry *valueList) {
                   mpolyFile);
         return 0;
       }
-      frames->addPtr(frame);
+      frames->push_back(frame);
     }
   }
 
@@ -534,15 +534,16 @@ mpoly *createGearheadPoly(gearBox *gbx, int nfacets, float *color) {
                           gbx->density * adjustDensity(nfacets), color);
 }
 
-ptrList *createMotorAndGearheadPolys(rotaryActuator *act, gearBox *gbx,
-                                     int nfacets, float *color) {
+std::vector<mpoly *> *createMotorAndGearheadPolys(rotaryActuator *act,
+                                                  gearBox *gbx, int nfacets,
+                                                  float *color) {
   mpoly *motorPoly = createMotorPoly(act, nfacets, color);
   mpoly *gbxPoly = createGearheadPoly(gbx, nfacets, color);
   transformPolyCoords(gbxPoly, triple(0, 0, act->length), 0);
 
-  ptrList *p = new ptrList(2);
-  p->addPtr(motorPoly);
-  p->addPtr(gbxPoly);
+  std::vector<mpoly *> *p = new std::vector<mpoly *>;
+  p->push_back(motorPoly);
+  p->push_back(gbxPoly);
 
   return p;
 }

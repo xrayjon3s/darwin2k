@@ -21,7 +21,7 @@ TEST_F(ComponentTest, ParsesFile) {
   ASSERT_STREQ(gears->className(), "gearBox");
   EXPECT_EQ(gears->ratio, 5.4);
   ASSERT_TRUE(gears->hasDependencies());
-  EXPECT_EQ((*gears->dependencies)(0), first);
+  EXPECT_EQ((*gears->dependencies)[0], first);
 }
 
 TEST_F(ComponentTest, FindsContexts) {
@@ -30,7 +30,7 @@ TEST_F(ComponentTest, FindsContexts) {
     const componentContext *context = components->getContext(i);
     EXPECT_EQ(components->getContextByName(context->ctxName), context);
     for (int j = 0; j < context->numLists(); j++) {
-      ptrList list;
+      std::vector<component *> list;
       EXPECT_GT(context->copyComponentList(j, &list), 0);
     }
   }

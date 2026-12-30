@@ -450,8 +450,8 @@ int svTripleResult::set(svTriple *other) {
     s->unref();
     s = NULL;
   } else if (p) {
-    for (int i = 0; i < p->n; i++) {
-      svAtom *stemp = (svAtom *)(p->list[i]);
+    for (int i = 0; i < isize(*p); i++) {
+      svAtom *stemp = (*p)[i];
       stemp->unref();
     }
     delete p;
@@ -571,9 +571,9 @@ int svTripleResult::updateFlags(void) {
     // clear flags
     bzero(flags, n * sizeof(char));
 
-    for (int i = 0; i < p->n; i++) {
+    for (int i = 0; i < isize(*p); i++) {
       // update each child svTriple's flags and union its flags
-      svTriple *sv = (svTriple *)(p->list[i]);
+      svTriple *sv = (svTriple *)((*p)[i]);
       if (svalVerboseLevel >= SO_DEBUG) {
         logPrintf("  %d sv = ", sv->dirty);
         sv->printName();
@@ -603,13 +603,13 @@ void svTripleResult::eval(int onlyConst) {
 
     if (onlyConst) {
       v[0][0] = v[1][0] = v[2][0] = 0;
-      for (i = 0; i < p->n; i++) {
-        svTriple *child = (svTriple *)(p->list[i]);
+      for (i = 0; i < isize(*p); i++) {
+        svTriple *child = (svTriple *)((*p)[i]);
         if (!child->flags) continue;
         if (child->dirty) child->eval(onlyConst);
 
         if (child->vars[0] == 0) {
-          if (signs->list[i]) {
+          if ((*signs)[i]) {
             v[0][0] += child->v[0][0];
             v[1][0] += child->v[1][0];
             v[2][0] += child->v[2][0];
@@ -631,8 +631,8 @@ void svTripleResult::eval(int onlyConst) {
         bzero(v[0], 3 * max * sizeof(double));
       }
 
-      for (i = 0; i < p->n; i++) {
-        svTriple *child = (svTriple *)(p->list[i]);
+      for (i = 0; i < isize(*p); i++) {
+        svTriple *child = (svTriple *)((*p)[i]);
         if (!child->flags) continue;
         if (child->dirty) child->eval(onlyConst);
 
@@ -640,7 +640,7 @@ void svTripleResult::eval(int onlyConst) {
         for (int k = 0; k < child->vcnt; k++) {
           j += child->vars[k];
 
-          if (signs->list[i]) {
+          if ((*signs)[i]) {
             v[0][j] += child->v[0][j];
             v[1][j] += child->v[1][j];
             v[2][j] += child->v[2][j];
@@ -700,8 +700,8 @@ svTripleResult &svTripleResult::operator+=(svTriple &other) {
     if (!p) {
       // need to allocate list for multiple children
 
-      p = new ptrList(3);
-      signs = new ptrList(3);
+      p = new std::vector<svAtom *>;
+      signs = new std::vector<int>;
 
       if (!myMem) {
         // v[] just pointed to s.v, so we need to allocate a local copy
@@ -719,8 +719,8 @@ svTripleResult &svTripleResult::operator+=(svTriple &other) {
         myMem = 1;
         copyFlags(s);
         computeVars();
-        p->addPtr(s);
-        signs->addPtr((void *)(intptr_t)sign);
+        p->push_back(s);
+        signs->push_back(sign);
         s = NULL;
       } else {
         logPrintf("svTripleResult::operator +=: [%s]\n", name);
@@ -734,8 +734,8 @@ svTripleResult &svTripleResult::operator+=(svTriple &other) {
       logPrintf("p is non-null, but no flags!\n");
       logPrintf("  myMem: %d\n", myMem);
     }
-    p->addPtr(&other);
-    signs->addPtr((void *)1);
+    p->push_back(&other);
+    signs->push_back(1);
     other.ref();
     unionFlags(&other);
   }
@@ -746,8 +746,8 @@ svTripleResult &svTripleResult::operator-=(svTriple &other) {
   if (!p) {
     // need to allocate list for multiple children
 
-    p = new ptrList(3);
-    signs = new ptrList(3);
+    p = new std::vector<svAtom *>;
+    signs = new std::vector<int>;
 
     if (!myMem) {
       // v[] just pointed to s.v, so we need to allocate a local copy
@@ -766,8 +766,8 @@ svTripleResult &svTripleResult::operator-=(svTriple &other) {
       myMem = 1;
       if (s) {
         copyFlags(s);
-        p->addPtr(s);
-        signs->addPtr((void *)(intptr_t)sign);
+        p->push_back(s);
+        signs->push_back(sign);
         s = NULL;
       }
     } else {
@@ -783,8 +783,8 @@ svTripleResult &svTripleResult::operator-=(svTriple &other) {
     logPrintf("p is non-null, but no flags!\n");
     logPrintf("  myMem: %d\n", myMem);
   }
-  p->addPtr(&other);
-  signs->addPtr(0);
+  p->push_back(&other);
+  signs->push_back(0);
   other.ref();
   unionFlags(&other);
   computeVars();
@@ -793,18 +793,18 @@ svTripleResult &svTripleResult::operator-=(svTriple &other) {
 
 int svTripleResult::removeTerm(svTriple &other) {
   if (p) {
-    int origSize = p->n;
+    int origSize = isize(*p);
 
-    for (int i = 0; i < p->n; i++) {
-      svTriple *stemp = (svTriple *)(p->list[i]);
+    for (int i = 0; i < isize(*p); i++) {
+      svTriple *stemp = (svTriple *)((*p)[i]);
       if (stemp == &other) {
-        p->removePtr(i);
-        signs->removePtr(i);
+        removeAt(*p, i);
+        removeAt(*signs, i);
         i--;
         stemp->unref();
       }
     }
-    if (p->n == origSize) {
+    if (isize(*p) == origSize) {
       logWarning("svTripleResult::removeTerm");
       logPrintf("couldn't find svTriple %p in list of terms", &other);
       logPrintf("term being removed:\n");
@@ -837,8 +837,8 @@ int svTripleResult::removeTerm(svTriple &other) {
 
 void svTripleResult::removeAll(void) {
   if (p) {
-    for (int i = 0; i < p->n; i++) {
-      svTriple *stemp = (svTriple *)(p->list[i]);
+    for (int i = 0; i < isize(*p); i++) {
+      svTriple *stemp = (svTriple *)((*p)[i]);
       stemp->unref();
     }
     p->clear();
@@ -859,8 +859,8 @@ void svTripleResult::removeAll(void) {
 
 void svTripleResult::setDirtyFlag(void) {
   if (p) {
-    for (int i = 0; i < p->n; i++) {
-      svAtom *stemp = (svAtom *)(p->list[i]);
+    for (int i = 0; i < isize(*p); i++) {
+      svAtom *stemp = (*p)[i];
       if (!stemp->dirty) setDirtyFlag2(this, stemp, 1);
     }
   } else if (s) {
@@ -873,8 +873,8 @@ int svTripleResult::resize(int newSize) {
   int retval = 0;
 
   if (p) {
-    for (int i = 0; i < p->n; i++) {
-      svAtom *stemp = (svAtom *)(p->list[i]);
+    for (int i = 0; i < isize(*p); i++) {
+      svAtom *stemp = (*p)[i];
       if (stemp && stemp->n != newSize) stemp->resize(newSize);
     }
   } else if (s) {
@@ -911,12 +911,12 @@ int svTripleResult::resize(int newSize) {
 
 void svTripleResult::printExpr(void) {
   if (p) {
-    for (int i = 0; i < p->n; i++) {
+    for (int i = 0; i < isize(*p); i++) {
       if (i > 0)
-        logPrintf("  %c ", signs->list[i] ? '+' : '-');
-      else if (!signs->list[0])
+        logPrintf("  %c ", (*signs)[i] ? '+' : '-');
+      else if (!(*signs)[0])
         logPrintf("  -");
-      svAtom *stemp = (svAtom *)(p->list[i]);
+      svAtom *stemp = (*p)[i];
       if (stemp->name)
         stemp->printName();
       else
@@ -940,8 +940,8 @@ svTripleResult::~svTripleResult(void) {
       logPrintf("  p and s are both set!  s = %p (%s)\n", s, s->name);
     }
 
-    for (int i = 0; i < p->n; i++) {
-      svAtom *stemp = (svAtom *)(p->list[i]);
+    for (int i = 0; i < isize(*p); i++) {
+      svAtom *stemp = (*p)[i];
       if (stemp->refCnt <= 0) {
         logError("svTripleResult::~svTripleResult");
         logPrintf("  child %d (%s)->refCnt is already <= 0! %d\n", i,

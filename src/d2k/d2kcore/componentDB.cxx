@@ -61,75 +61,16 @@ component *createComponentByName(const char *name, const char *type) {
   return c;
 }
 
-//////////////////////////////////////////////////////////////////////
-//
-//  functions for name-to-component hash table
-//
-//////////////////////////////////////////////////////////////////////
-
-//////////////////////////////////////////////////////////////////////
-//  static long nameHash(const char *className, const char *typeName)
-//////////////////////////////////////////////////////////////////////
-static long nameHash(const char *className, const char *typeName) {
-  int i;
-  int sum1 = 0, sum2 = 0;
-
-  for (i = 0; i < 10 && className[i]; i++) {
-    sum1 = sum1 << 1;
-    sum1 += className[i];
-  }
-
-  for (i = 0; i < 10 && typeName[i]; i++) {
-    sum2 = sum2 << 1;
-    sum2 += typeName[i];
-  }
-
-  return sum1 + sum2;
-}
-
-//////////////////////////////////////////////////////////////////////
-//  static long nameHash(const component *c)
-//////////////////////////////////////////////////////////////////////
-static long nameHash(const component *c) {
-  int i;
-  int sum1 = 0, sum2 = 0;
-  const char *className = c->className();
-
-  for (i = 0; i < 10 && className[i]; i++) {
-    sum1 = sum1 << 1;
-    sum1 += className[i];
-  }
-
-  for (i = 0; i < 10 && c->name[i]; i++) {
-    sum2 = sum2 << 1;
-    sum2 += c->name[i];
-  }
-
-  return sum1 + sum2;
-}
-
-//////////////////////////////////////////////////////////////////////
-//  static component *getComponentByName(const ptrHash *nameToPtr,
-//                                       const char *className,
-//                                       const char *componentName)
-//////////////////////////////////////////////////////////////////////
-static component *getComponentByName(const ptrHash *nameToPtr,
+static component *getComponentByName(const componentTable &nameToPtr,
                                      const char *className,
                                      const char *componentName) {
-  int i;
+  const auto c = nameToPtr.find(std::make_pair(className, componentName));
+  return c == nameToPtr.end() ? NULL : c->second;
+}
 
-  ptrList *p = nameToPtr->getBin(nameHash(className, componentName));
-
-  if (!p) return NULL;
-
-  for (i = 0; i < p->n; i++) {
-    component *c = (component *)p->list[i];
-    if (!strcmp(componentName, c->name) && !strcmp(className, c->className())) {
-      return c;
-    }
-  }
-
-  return NULL;
+static void addToTable(componentTable &table, component *c) {
+  // keeps the first one if there are others with the same name
+  table.emplace(std::make_pair(c->className(), c->name), c);
 }
 
 void deleteSymbolList(symbolTableEntry *ref, int printEntries) {
@@ -191,10 +132,10 @@ componentList::~componentList(void) {
 }
 
 //////////////////////////////////////////////////////////////////////
-// int componentList::resolveReferences(ptrHash *nameToPtr,
+// int componentList::resolveReferences(const componentTable &nameToPtr,
 //                                      componentContext *ctx);
 //////////////////////////////////////////////////////////////////////
-int componentList::resolveReferences(const ptrHash *nameToPtr,
+int componentList::resolveReferences(const componentTable &nameToPtr,
                                      const componentContext *ctx) {
   int succeeded = 1;
   symbolTableEntry *next, *head;
@@ -203,7 +144,7 @@ int componentList::resolveReferences(const ptrHash *nameToPtr,
     // already called; multiple references to this.
     return 1;
   } else {
-    components = new ptrList;
+    components = new std::vector<component *>;
   }
 
   // first, reverse the linked list (since the parser generates a list
@@ -220,7 +161,7 @@ int componentList::resolveReferences(const ptrHash *nameToPtr,
     component *c =
         getComponentByName(nameToPtr, componentRefs->name, componentRefs->val);
     if (c) {
-      components->addPtr(c);
+      components->push_back(c);
     } else {
       logError("componentContext::resolveReferences");
       logPrintf("  could not resolve component reference\n");
@@ -248,8 +189,6 @@ int componentList::resolveReferences(const ptrHash *nameToPtr,
 
 componentContext::componentContext(void) {
   compLists = NULL;
-  dependencies = NULL;
-  components = NULL;
   index = -1;
 }
 
@@ -258,41 +197,13 @@ componentContext::componentContext(void) {
 //////////////////////////////////////////////////////////////////////
 
 componentContext::~componentContext(void) {
-  int i, j;
+  int i;
 
   if (compLists) {
-    for (i = 0; i < compLists->n; i++) {
-      if (compLists->list[i]) ((componentList *)(compLists->list[i]))->unref();
+    for (i = 0; i < isize(*compLists); i++) {
+      if ((*compLists)[i]) (*compLists)[i]->unref();
     }
     delete compLists;
-  }
-
-  if (components) {
-    // components is a 1-level hash table.  we're not actually deleting
-    // the elements in the table (the componentDB will do that), so the
-    // ptrHash destructor can take care of everything
-
-    delete components;
-  }
-
-  if (dependencies) {
-    // dependencies is a 2-level hash table.  we have to delete the
-    // hash tables in every bin, since the ptrHash destructor doesn't
-    // destroy the contents of each bin
-
-    for (i = 0; i < dependencies->nbins; i++) {
-      ptrList *p = dependencies->bins[i];
-      if (p) {
-        for (j = 0; j < p->n; j++) {
-          contextHashEntry *temp = (contextHashEntry *)(p->list[j]);
-          if (temp) {
-            delete temp->hash;
-            delete temp;
-          }
-        }
-      }
-    }
-    delete dependencies;
   }
 }
 
@@ -306,23 +217,23 @@ const component *componentContext::getComponent(const char *className,
 }
 
 //////////////////////////////////////////////////////////////////////
-// int componentContext::setComponentLists(const ptrList *lists)
+// int componentContext::setComponentLists(const
+// std::vector<componentListWrapper *> *lists)
 //////////////////////////////////////////////////////////////////////
-int componentContext::setComponentLists(const ptrList *lists) {
+int componentContext::setComponentLists(
+    const std::vector<componentListWrapper *> *lists) {
   int i;
   int numParams = 0;
 
   // find index of highest parameter
-  for (i = 0; i < lists->n; i++) {
-    componentListWrapper *l = (componentListWrapper *)(lists->list[i]);
+  for (i = 0; i < isize(*lists); i++) {
+    componentListWrapper *l = (*lists)[i];
     if (l->paramIndex > numParams) numParams = l->paramIndex;
   }
 
   if (!compLists) {
-    // create a ptrList for the componentLists
-    compLists = new ptrList(numParams + 1);
-    compLists->n = numParams + 1;
-    bzero(compLists->list, (numParams + 1) * sizeof(void *));
+    // create a vector for the componentLists
+    compLists = new std::vector<componentList *>(numParams + 1);
   } else {
     logError("componentContext::setComponentLists");
     logPrintf("  componentContext %s's lists have already been set.\n",
@@ -331,8 +242,8 @@ int componentContext::setComponentLists(const ptrList *lists) {
     return 0;
   }
 
-  for (i = 0; i < lists->n; i++) {
-    componentListWrapper *w = (componentListWrapper *)(lists->list[i]);
+  for (i = 0; i < isize(*lists); i++) {
+    componentListWrapper *w = (*lists)[i];
     componentList *l = w->l;
 
     if (!l) {
@@ -342,14 +253,14 @@ int componentContext::setComponentLists(const ptrList *lists) {
       return 0;
     }
 
-    if (compLists->list[w->paramIndex]) {
+    if ((*compLists)[w->paramIndex]) {
       logError("componentContext::setComponentLists");
       logPrintf("  multiple component lists with same index [%d] found for",
                 w->paramIndex);
       logPrintf(" componentContext '%s'.\n", ctxName);
       return 0;
     } else {
-      compLists->list[w->paramIndex] = l;
+      (*compLists)[w->paramIndex] = l;
       l->ref();
     }
     delete w;
@@ -359,10 +270,12 @@ int componentContext::setComponentLists(const ptrList *lists) {
 }
 
 //////////////////////////////////////////////////////////////////////
-//  int componentContext::copyComponentList(int paramIndex, ptrList *copy)
+//  int componentContext::copyComponentList(int paramIndex,
+//  std::vector<component *> *copy)
 //////////////////////////////////////////////////////////////////////
-int componentContext::copyComponentList(int paramIndex, ptrList *copy) const {
-  componentList *list = (componentList *)(compLists->list[paramIndex]);
+int componentContext::copyComponentList(int paramIndex,
+                                        std::vector<component *> *copy) const {
+  componentList *list = (*compLists)[paramIndex];
   if (!list) return 0;
 
   *copy = *(list->components);
@@ -371,26 +284,22 @@ int componentContext::copyComponentList(int paramIndex, ptrList *copy) const {
 }
 
 //////////////////////////////////////////////////////////////////////
-// int componentContext::buildDependencyTable(ptrHash *nameToPtr)
+// int componentContext::buildDependencyTable(const componentTable &nameToPtr)
 //////////////////////////////////////////////////////////////////////
-int componentContext::buildDependencyTable(const ptrHash *nameToPtr) {
+int componentContext::buildDependencyTable(const componentTable &nameToPtr) {
   int succeeded = 1;
   int i, j, k;
   componentList *l;
   component *c;
 
-  // count the total number of components in the context
-  j = 0;
-  for (i = 0; i < compLists->n; i++) {
-    componentList *l = (componentList *)(compLists->list[i]);
+  for (i = 0; i < isize(*compLists); i++) {
+    componentList *l = (*compLists)[i];
     if (!l) continue;
     if (!l->resolveReferences(nameToPtr, this)) {
       succeeded = 0;
     }
 
-    if (l->components) {
-      j += l->components->n;
-    } else {
+    if (!l->components) {
       logWarning("componentContext::buildDependencyTable");
       logPrintf("  componentList %s, param %d has no components.\n", ctxName,
                 i);
@@ -399,25 +308,20 @@ int componentContext::buildDependencyTable(const ptrHash *nameToPtr) {
 
   // build a hash table of components in the context.  this will be used
   // later in computing the dependency table for the context
-  components = new ptrHash(j);
-  for (i = 0; i < compLists->n; i++) {
-    l = (componentList *)(compLists->list[i]);
+  for (i = 0; i < isize(*compLists); i++) {
+    l = (*compLists)[i];
     if (!l) continue;
-    for (j = 0; j < l->components->n; j++) {
-      c = (component *)(l->components->list[j]);
-      components->addPtr(c, nameHash(c));
+    for (j = 0; j < isize(*l->components); j++) {
+      c = (*l->components)[j];
+      addToTable(components, c);
     }
   }
 
-  // allocate a hash table of the appropriate size
-  dependencies = new ptrHash(j);
-
-  for (i = 0; i < compLists->n; i++) {
-    l = (componentList *)(compLists->list[i]);
+  for (i = 0; i < isize(*compLists); i++) {
+    l = (*compLists)[i];
     if (!l) continue;
-    for (j = 0; j < l->components->n; j++) {
-      c = (component *)(l->components->list[j]);
-      contextHashEntry *compHash = NULL;
+    for (j = 0; j < isize(*l->components); j++) {
+      c = (*l->components)[j];
 
       // if c does not have any dependencies, continue to next component
       if (!c->hasDependencies()) continue;
@@ -427,19 +331,12 @@ int componentContext::buildDependencyTable(const ptrHash *nameToPtr) {
       // NOTE: if there are no dependent components that are in the context,
       // no hash will be created for c.
 
-      for (k = 0; k < c->dependencies->n; k++) {
-        component *dep = (component *)(c->dependencies->list[k]);
-        long key = nameHash(dep);
+      for (k = 0; k < isize(*c->dependencies); k++) {
+        component *dep = (*c->dependencies)[k];
         // is dep in the context? if so, add it to c's hash table
-
-        if (components->isPresent(dep, key)) {
-          if (!compHash) {
-            compHash = new contextHashEntry;
-            compHash->c = c;
-            compHash->hash = new ptrHash(c->dependencies->n);
-            dependencies->addPtr(compHash, nameHash(c));
-          }
-          compHash->hash->addPtr(dep, key);
+        if (getComponentByName(components, dep->className(), dep->name) ==
+            dep) {
+          dependencies[c].insert(dep);
         }
       }
     }
@@ -449,7 +346,8 @@ int componentContext::buildDependencyTable(const ptrHash *nameToPtr) {
 }
 
 //////////////////////////////////////////////////////////////////////
-//  int componentContext::filterIncompatibilities(ptrList *depComponents,
+//  int componentContext::filterIncompatibilities(std::vector<component *>
+//  *depComponents,
 //						  component *fixedComponent)
 //
 //    removes components from depComponents which have dependencies but
@@ -457,48 +355,27 @@ int componentContext::buildDependencyTable(const ptrHash *nameToPtr) {
 //    NOTE: fixedComponent MUST be a pointer to a component in the context,
 //    not a pointer to a copy
 //////////////////////////////////////////////////////////////////////
-int componentContext::filterIncompatibilities(ptrList *depComponents,
-                                              const component *fixed) const {
+int componentContext::filterIncompatibilities(
+    std::vector<component *> *depComponents, const component *fixed) const {
   int i, j;
   int lastGood = 0;
   int isGood;
 
   // check all components in depComponents and remove the ones that aren't
   // compatible with fixed
-  for (i = 0; i < depComponents->n; i++) {
-    component *c = (component *)(depComponents->list[i]);
+  for (i = 0; i < isize(*depComponents); i++) {
+    component *c = (*depComponents)[i];
     isGood = 0;
 
     if (c->hasDependencies()) {
-      ptrList *hashList = dependencies->getBin(nameHash(c));
-      contextHashEntry *hash = NULL;
-
-      if (!hashList) {
-        logError("componentContext::filterIncompatibilities");
-        logPrintf("  hashList = NULL!\n");
-        logPrintf("  This is probably caused by leaving out dependencies");
-        logPrintf("  for one or more components.\n");
-        logPrintf("  context = %s\n", ctxName);
-        logPrintf("  current component = %s\n", c->name);
-        return 0;
-      }
-
-      // get the hash table for c
-      for (j = 0; j < hashList->n; j++) {
-        hash = (contextHashEntry *)(hashList->list[j]);
-        if (hash->c == c)
-          break;
-        else
-          hash = NULL;
-      }
-
-      if (!hash || !(hash->hash->isPresent(fixed, nameHash(fixed)))) {
+      const auto compatible = dependencies.find(c);
+      if (compatible == dependencies.end() ||
+          !compatible->second.count(fixed)) {
         // c is not compatible with fixed, so remove it from the list:
-        // either there was no hash table for c (but c does have dependencies
-        // since c->dependencies > 0), or fixed was not in the list
-        // of components compatible with c.
+        // either none of the components that c depends on are in this context,
+        // or fixed is not one of them.
 
-        depComponents->list[i] = NULL;
+        (*depComponents)[i] = NULL;
       } else
         isGood = 1;
     } else
@@ -507,33 +384,15 @@ int componentContext::filterIncompatibilities(ptrList *depComponents,
     if (isGood) {
       // component can remain in list
       if (lastGood < i) {
-        depComponents->list[lastGood] = depComponents->list[i];
-        depComponents->list[i] = NULL;
+        (*depComponents)[lastGood] = (*depComponents)[i];
+        (*depComponents)[i] = NULL;
       }
       lastGood++;
     }
   }
 
-  return (depComponents->n = lastGood);
-}
-
-//////////////////////////////////////////////////////////////////////
-//  int componentContext::isCompatible(const component *depComponent,
-//                                     const component *otherComponent) const {
-//////////////////////////////////////////////////////////////////////
-int componentContext::isCompatible(const component *depComponent,
-                                   const component *otherComponent) const {
-  if (depComponent->dependencies->n <= 0) return 1;
-
-  ptrHash *dep = dependencies->getHash(nameHash(depComponent));
-
-  if (!dep) {
-    // none of the dependencies were in this context; thus, the component
-    // may not be used
-    return 0;
-  }
-
-  return (dep->isPresent(otherComponent, nameHash(otherComponent)));
+  depComponents->resize(lastGood);
+  return lastGood;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -546,9 +405,9 @@ int componentContext::isCompatible(const component *depComponent,
 //  componentDB::componentDB(void)
 //////////////////////////////////////////////////////////////////////
 componentDB::componentDB(void) {
-  components = new ptrList(10);
-  contexts = new ptrList(10);
-  floatingCompLists = new ptrList(10);
+  components = new std::vector<component *>;
+  contexts = new std::vector<componentContext *>;
+  floatingCompLists = new std::vector<componentList *>;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -557,18 +416,18 @@ componentDB::componentDB(void) {
 componentDB::~componentDB(void) {
   int i;
 
-  for (i = 0; i < components->n; i++) {
+  for (i = 0; i < isize(*components); i++) {
     delete getComponent(i);
   }
   delete components;
 
-  for (i = 0; i < contexts->n; i++) {
+  for (i = 0; i < isize(*contexts); i++) {
     delete getContext(i);
   }
   delete contexts;
 
-  for (i = 0; i < floatingCompLists->n; i++) {
-    ((componentList *)(floatingCompLists->list[i]))->unref();
+  for (i = 0; i < isize(*floatingCompLists); i++) {
+    (*floatingCompLists)[i]->unref();
   }
   delete floatingCompLists;
 }
@@ -576,8 +435,8 @@ componentDB::~componentDB(void) {
 componentList *componentDB::getComponentListByName(const char *name) const {
   int i;
 
-  for (i = 0; i < floatingCompLists->n; i++) {
-    componentList *l = (componentList *)(floatingCompLists->list[i]);
+  for (i = 0; i < isize(*floatingCompLists); i++) {
+    componentList *l = (*floatingCompLists)[i];
     if (!strncmp(l->name, name, COMPONENT_NAME_LEN)) {
       return l;
     }
@@ -592,17 +451,17 @@ componentList *componentDB::getComponentListByName(const char *name) const {
 int componentDB::buildTables(void) {
   int succeeded = 1;
   int i;
-  ptrHash *nameToPtr = new ptrHash(components->n);
+  componentTable nameToPtr;
 
   // first, create hash table mapping component names to ptrs
-  for (i = 0; i < components->n; i++) {
-    component *c = (component *)(components->list[i]);
-    nameToPtr->addPtr(c, nameHash(c));
+  for (i = 0; i < isize(*components); i++) {
+    component *c = (*components)[i];
+    addToTable(nameToPtr, c);
   }
 
   // next, convert dependency references to dependencies
-  for (i = 0; i < components->n; i++) {
-    component *c = (component *)(components->list[i]);
+  for (i = 0; i < isize(*components); i++) {
+    component *c = (*components)[i];
 
     symbolTableEntry *next;
     for (; c->dependencyRefs; c->dependencyRefs = next) {
@@ -619,24 +478,22 @@ int componentDB::buildTables(void) {
         succeeded = 0;
       }
       if (!c->dependencies) {
-        c->dependencies = new ptrList(2);
+        c->dependencies = new std::vector<component *>;
       }
-      c->dependencies->addPtr(dep);
+      c->dependencies->push_back(dep);
       delete c->dependencyRefs;
     }
   }
 
   // now update componentContexts' dependencies
 
-  for (i = 0; i < contexts->n; i++) {
-    componentContext *c = (componentContext *)(contexts->list[i]);
+  for (i = 0; i < isize(*contexts); i++) {
+    componentContext *c = (*contexts)[i];
 
     if (!(c->buildDependencyTable(nameToPtr))) {
       succeeded = 0;
     }
   }
-
-  delete nameToPtr;
 
   return succeeded;
 }
@@ -644,7 +501,7 @@ int componentDB::buildTables(void) {
 const componentContext *componentDB::getContextByName(const char *name) const {
   int i;
 
-  for (i = 0; i < contexts->n; i++) {
+  for (i = 0; i < isize(*contexts); i++) {
     const componentContext *c = getContext(i);
     if (!strcmp(c->ctxName, name)) {
       return c;
@@ -669,7 +526,7 @@ component::component(void) {
 
 component::component(const component &other) {
   if (other.dependencies) {
-    dependencies = new ptrList(*other.dependencies);
+    dependencies = new std::vector<component *>(*other.dependencies);
   } else
     dependencies = NULL;
   dependencyRefs = NULL;
@@ -679,7 +536,7 @@ component::component(const component &other) {
 component &component::operator=(const component &other) {
   if (other.dependencies) {
     if (dependencies) delete dependencies;
-    dependencies = new ptrList(*other.dependencies);
+    dependencies = new std::vector<component *>(*other.dependencies);
   } else
     dependencies = NULL;
   dependencyRefs = NULL;

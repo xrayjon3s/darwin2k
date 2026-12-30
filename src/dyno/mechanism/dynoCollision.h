@@ -46,6 +46,8 @@
 #ifndef INCdynoCollision_h
 #define INCdynoCollision_h
 
+#include <unordered_map>
+
 #ifdef D2K_INTERNAL
 #include <dyno.h>
 #include <intersect.h>
@@ -90,10 +92,10 @@ class cdObject : public synObject {
   int fixed;
 
   /// the list of objects that will be ignored during collision detection
-  ptrList *ignoreList;
+  std::vector<cdObject *> *ignoreList;
 
   /// a list of iTris used for computing polyhedron intersections
-  ptrList *iTris;
+  std::vector<iTri *> *iTris;
 
   /** indicates whether the object should be checked for collisions.
    * This can be changed on-the-fly by user application code. */
@@ -130,15 +132,16 @@ class cdObject : public synObject {
   /** adds 'o' to the list of objects that will be ignored by this
    * object when checking for collisions */
   inline void addIgnoredObject(cdObject *o) {
-    if (!ignoreList) ignoreList = new ptrList;
-    ignoreList->addPtr(o);
+    if (!ignoreList) ignoreList = new std::vector<cdObject *>;
+    ignoreList->push_back(o);
   }
 
   /** processes l's geometry.  If whichParts is non-NULL, then any
    * of l's parts that are not in whichParts will be skipped.
    * createITris should be set to 1 if intersection calculations will
    * be needed for the object */
-  void processLinkGeometry(link *l, ptrList *whichParts, int createITris);
+  void processLinkGeometry(link *l, std::vector<part *> *whichParts,
+                           int createITris);
 };
 
 /// a fixed polyhedral obstacle
@@ -183,7 +186,7 @@ class cdBody : public cdObject {
    * non-NULL, then any of l's parts that are not in whichParts will
    * be skipped.  createITris should be set to 1 if intersection
    * calculations will be needed for the object */
-  void setLink(link *L, ptrList *whichParts, int createITris);
+  void setLink(link *L, std::vector<part *> *whichParts, int createITris);
 
   virtual void getPose(double r[3][3], double t[3]);
   virtual void getPose(matrix &r, triple &t);
@@ -295,21 +298,21 @@ class dynoCollisionDetector : public synObject {
   int createITris;
 
   /// objects that are part of mechanisms
-  ptrList *links;
+  std::vector<cdObject *> *links;
 
   /// all other objects
-  ptrList *obstacles;
+  std::vector<cdObject *> *obstacles;
 
   /// combined list of objects (union of links and obstacles)
-  ptrList *objects;
+  std::vector<cdObject *> *objects;
 
   /** the list of pairs of objects for which contacts should be computed
    * by computeIntersections() */
-  ptrList *contactPairs;
+  std::vector<cdPair *> *contactPairs;
 
   /** the list of pairs of objects that should be checked for collisions
    * by checkCollisions() */
-  ptrList *checkPairs;
+  std::vector<cdPair *> *checkPairs;
 
   MAKE_COVER_FUNCTIONS(dynoCollisionDetector);
   DECLARE_PARENT_CLASS(synObject);
@@ -333,7 +336,7 @@ class dynoCollisionDetector : public synObject {
 
   /** returns a list of cdObjectIntersections for each pair of intersectin
    * objects, or NULL if no intersections were found */
-  ptrList *computeIntersections(void);
+  std::vector<cdObjectIntersection *> *computeIntersections(void);
 
   /** adds a cdBody for the specified link.  The cdBody is returned for
    * the caller's reference, but will be freed by the dynoCollisionDetector
@@ -346,12 +349,13 @@ class dynoCollisionDetector : public synObject {
    * dynoCollisionOperation for definitions of the values that can be
    * bitwise or'd for 'flags'.
    */
-  cdBody *addLinkModel(link *l, int flags, ptrList *whichParts = NULL,
+  cdBody *addLinkModel(link *l, int flags,
+                       std::vector<part *> *whichParts = NULL,
                        void *userData = NULL);
 
   /// adds 'o' to the list of obstacles
   inline int addObstacle(cdPolyhedronObstacle *o) {
-    obstacles->addPtr(o);
+    obstacles->push_back(o);
     return addObject(o);
   }
 
@@ -368,26 +372,24 @@ class dynoCollisionDetector : public synObject {
 
   /// returns the i'th obstacle
   inline cdPolyhedronObstacle *getObstacle(int i) {
-    return (cdPolyhedronObstacle *)(obstacles->list[i]);
+    return (cdPolyhedronObstacle *)((*obstacles)[i]);
   }
 
   /// returns the i'th object
-  inline cdObject *getObject(int i) { return (cdObject *)(objects->list[i]); }
+  inline cdObject *getObject(int i) { return (*objects)[i]; }
 
   /** convenience function for freeing the oiList returned by
    * computeIntersections. */
-  void freeIntersectionList(ptrList *oiList);
+  void freeIntersectionList(std::vector<cdObjectIntersection *> *oiList);
 
  protected:
   int clearPairs(void);
 
   int addObject(cdObject *o);
-  int addObjects(ptrList *p);
+  int addObjects(std::vector<cdObject *> *p);
 
-  inline cdPair *getContactPair(int i) {
-    return (cdPair *)(contactPairs->list[i]);
-  }
-  inline cdPair *getCheckPair(int i) { return (cdPair *)(checkPairs->list[i]); }
+  inline cdPair *getContactPair(int i) { return (*contactPairs)[i]; }
+  inline cdPair *getCheckPair(int i) { return (*checkPairs)[i]; }
 };
 
 typedef int(userContactCB)(void *userData, cdObjectIntersection *cdoi);
@@ -402,9 +404,8 @@ typedef int(userContactCB)(void *userData, cdObjectIntersection *cdoi);
  * table for friction coefficients versus pairs of materials. */
 class dynoContactor : public dynoComponent {
  protected:
-  ptrList recs;
-  ptrList objects;
-  ptrList newContacts;
+  std::vector<cdRecord *> recs;
+  std::vector<dynoContact *> newContacts;
 
  public:
   enum contactAction { CREATE = 0, UPDATE = 1, DEACTIVATE = 2, DELETE = 3 };
@@ -419,10 +420,11 @@ class dynoContactor : public dynoComponent {
   ~dynoContactor(void);
 
   /// the list of current contacts
-  ptrList contacts;
+  std::vector<dynoContact *> contacts;
 
   /// link-to-contact-list mapping
-  objHash *linkToContact;
+  /// the first contact of each link; the others follow by dynoContact::next
+  std::unordered_map<link *, dynoContact *> linkToContact;
 
   /// the dynoCollisionDetector used for initially detecting contact
   dynoCollisionDetector *cd;
@@ -485,8 +487,8 @@ class dynoContactor : public dynoComponent {
    * NULL if there's an error. */
   cdRecord *addLink(link *l, contactType type, double muS, double muD,
                     int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS,
-                    ptrList *whichParts = NULL, userContactCB *cb = NULL,
-                    void *userData = NULL);
+                    std::vector<part *> *whichParts = NULL,
+                    userContactCB *cb = NULL, void *userData = NULL);
 
   /** adds l to the contactor.  contactType must be either SPHERE
    * or CYLINDER.  muS and muD are the object's static
@@ -505,7 +507,7 @@ class dynoContactor : public dynoComponent {
   cdRecord *addRollingLink(link *l, contactType type, double muS, double muD,
                            dynoWheelInfo *winfo,
                            int flags = DYNO_COMPUTE_OBSTACLE_CONTACTS,
-                           ptrList *whichParts = NULL);
+                           std::vector<part *> *whichParts = NULL);
 
   /** adds a fixed object with the specified friction coefficients to the
    * contactor. Returns the cdRecord created for the object, or NULL if
@@ -542,16 +544,16 @@ class dynoContactor : public dynoComponent {
   int removeObject(cdRecord *rec);
 
   /// returns the number of contacts
-  inline int numContacts(void) const { return contacts.n; }
+  inline int numContacts(void) const { return isize(contacts); }
 
   /// returns the i'th contact
-  inline dynoContact *getContact(int i) { return (dynoContact *)contacts(i); }
+  inline dynoContact *getContact(int i) { return contacts[i]; }
 
   /// returns the number of cdRecords
-  inline int numRecords(void) const { return recs.n; };
+  inline int numRecords(void) const { return isize(recs); };
 
   /// returns the ith cdRecord
-  inline cdRecord *getRecord(int i) { return (cdRecord *)recs(i); }
+  inline cdRecord *getRecord(int i) { return recs[i]; }
 
   /// checks objects for collisions, but doesn't compute contacts
   int checkCollisions(int onlyFirst = 1);

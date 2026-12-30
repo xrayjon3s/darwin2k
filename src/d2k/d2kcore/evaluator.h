@@ -103,10 +103,10 @@ class evaluator : public d2kSimulator {
   metricSpecifierList metricSpec;
 
   /// a list of metrics
-  ptrList metrics;
+  std::vector<metric *> metrics;
 
   /// a list of task parameter records
-  ptrList taskParamRecs;
+  std::vector<taskParamRecord *> taskParamRecs;
 
   MAKE_COVER_FUNCTIONS(evaluator);
   DECLARE_PARENT_CLASS(d2kSimulator);
@@ -132,7 +132,9 @@ class evaluator : public d2kSimulator {
    * Derived classes should call their parent class's setVariables() method
    * within their own setVariables().
    * @return Returns 1 on success, 0 on failure. */
-  virtual int setVariables(const ptrList *taskParams) { return 1; }
+  virtual int setVariables(const std::vector<taskParamRecord *> *taskParams) {
+    return 1;
+  }
 
   /** evaluates the configuration set by init().
    * @return Returns 1 on success, 0 on failure. */
@@ -167,18 +169,16 @@ class evaluator : public d2kSimulator {
   int createMetricsFromSpecs(void);
 
   /// returns the i'th metric
-  inline metric *getMetric(int i) { return (metric *)(metrics.list[i]); }
+  inline metric *getMetric(int i) { return metrics[i]; }
 
   /// returns the first metric with given class name
   metric *getMetricByType(const char *className);
 
   /// returns the i'th task parameter
-  inline taskParamRecord *getTaskParam(int i) {
-    return (taskParamRecord *)(taskParamRecs.list[i]);
-  }
+  inline taskParamRecord *getTaskParam(int i) { return taskParamRecs[i]; }
 
   /// returns the number of task parameters
-  inline int numTaskParams(void) { return taskParamRecs.n; }
+  inline int numTaskParams(void) { return isize(taskParamRecs); }
 
   /** prints the metrics, including the evaluations for the current
    * configuration. */

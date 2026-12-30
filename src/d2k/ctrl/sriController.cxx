@@ -90,7 +90,7 @@ sriController::~sriController(void) {
   if (lastQ) delete[] lastQ;
 }
 
-int sriController::init(ptrList *Cfgs) {
+int sriController::init(std::vector<configuration *> *Cfgs) {
   int i, retval = 1;
 
   if (!controller::init(Cfgs)) {
@@ -246,12 +246,12 @@ int sriController::simInit(d2kSimulator *Sim) {
   return 1;
 }
 
-int sriController::setVariables(const ptrList *taskParams) {
+int sriController::setVariables(
+    const std::vector<taskParamRecord *> *taskParams) {
   int retval = controller::setVariables(taskParams);
 
-  for (int i = 0; i < taskParams->n; i++) {
-    const taskParamRecord *taskParam =
-        (const taskParamRecord *)(taskParams->list[i]);
+  for (int i = 0; i < isize(*taskParams); i++) {
+    const taskParamRecord *taskParam = (*taskParams)[i];
     const param *p = taskParam->p;
     const char *varname = taskParam->varName;
 

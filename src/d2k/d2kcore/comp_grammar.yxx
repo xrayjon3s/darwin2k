@@ -1,7 +1,7 @@
 %{ 
 #define D2K_INTERNAL
 #include <systemIncs.h>
-#include <ptrList.h>
+#include <containers.h>
 #include <synDB.h> 
 
 extern void exit(int);
@@ -13,7 +13,7 @@ static int numErrors = 0;
 static int numWarnings = 0;
 
 static componentDB *theComponentDB;
-static ptrList tempComponentLists;
+static std::vector<componentListWrapper *> tempComponentLists;
 
 %}
 
@@ -150,13 +150,13 @@ param_component_lists : param_component_lists param_component_list {
 
 param_component_list : PARAMETER INT '{' component_list_defn '}' {
                          $$ = new componentListWrapper($2, $4);
-                         tempComponentLists.addPtr($$); 
+                         tempComponentLists.push_back($$); 
                          sprintf($4->name, "<param %d>", $2);
                        }
                      | PARAMETER INT STRING ';' {
                          $$ = new componentListWrapper($2,
                                 theComponentDB->getComponentListByName($3));
-                         tempComponentLists.addPtr($$); 
+                         tempComponentLists.push_back($$); 
                          if (!$$) {
                            printf("No componentList '%s'\n", $3);
                            numErrors++;

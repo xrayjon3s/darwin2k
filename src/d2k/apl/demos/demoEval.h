@@ -28,7 +28,7 @@ class hexDemoStuff : public d2kComponent {
   //########################################
 
   virtual int simInit(d2kSimulator *Sim);
-  virtual int init(ptrList *Cfgs);
+  virtual int init(std::vector<configuration *> *Cfgs);
   virtual int readParams(paramParser *parser);
 };
 
@@ -50,7 +50,7 @@ class jointLocker : public d2kComponent {
   // methods inheritied from d2kComponent()
   //########################################
 
-  virtual int init(ptrList *Cfgs);
+  virtual int init(std::vector<configuration *> *Cfgs);
   virtual int readParams(paramParser *parser);
 };
 

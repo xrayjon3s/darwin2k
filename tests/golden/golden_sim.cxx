@@ -9,7 +9,7 @@
 #include <algorithm>
 
 #include <systemIncs.h>
-#include <ptrList.h>
+#include <containers.h>
 #include <dyno.h>
 #include <synDB.h>
 #include <componentDB.h>
@@ -43,13 +43,13 @@ int main(int argc, char *argv[]) {
     db = parseComponentFile(dbName);
   }
 
-  ptrList cfgs;
+  std::vector<configuration *> cfgs;
   for (int i = 3; i < argc; i++) {
     FILE *fp = fopen(argv[i], "r");
     configuration *cfg = fp ? readConfigurationFile(fp, db) : NULL;
     if (fp) fclose(fp);
     if (!cfg) return 1;
-    cfgs.addPtr(cfg);
+    cfgs.push_back(cfg);
   }
   if (!sim->init(&cfgs)) return 1;
 

@@ -1,7 +1,8 @@
 %{
 class dfExpr;
 class dfStatement;
-class ptrList;
+
+#include <vector>
 
 #define D2K_INTERNAL
 #include <stdlib.h>

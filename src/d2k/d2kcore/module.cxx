@@ -91,8 +91,8 @@ module::module(void) {
 
   context = NULL;
   components = NULL;
-  params = new ptrList;
-  attachments = new ptrList;
+  params = new std::vector<param *>;
+  attachments = new std::vector<attachment *>;
   verboseLevel = moduleVerboseLevel;
 }
 
@@ -105,15 +105,15 @@ module::module(const module &other) {
   as = NULL;
   cfg = other.cfg;
 
-  params = new ptrList(other.params->n);
-  for (i = 0; i < other.params->n; i++) {
-    params->addPtr(new param);
+  params = new std::vector<param *>;
+  for (i = 0; i < isize(*other.params); i++) {
+    params->push_back(new param);
     *(getParam(i)) = *(other.getParam(i));
   }
 
-  attachments = new ptrList(other.attachments->n);
-  for (i = 0; i < other.attachments->n; i++) {
-    attachments->addPtr(new attachment);
+  attachments = new std::vector<attachment *>;
+  for (i = 0; i < isize(*other.attachments); i++) {
+    attachments->push_back(new attachment);
     *(getAttachment(i)) = *(other.getAttachment(i));
   }
 
@@ -126,7 +126,7 @@ module::module(const module &other) {
 module::~module(void) {
   int i;
 
-  for (i = 0; i < params->n; i++) {
+  for (i = 0; i < isize(*params); i++) {
     delete getParam(i);
   }
   delete params;
@@ -180,10 +180,10 @@ module *module::instantiate(module *prototype, handedness which) {
     return NULL;
   }
 
-  m->cfg->modules->addPtr(m);
+  m->cfg->modules->push_back(m);
 
   // instantiate all child subgraphs of the prototype
-  for (int i = 0; i < prototype->attachments->n; i++) {
+  for (int i = 0; i < isize(*prototype->attachments); i++) {
     // get the attachment
     attachment *att = prototype->getAttachment(i);
     if (att->otherModuleRef > prototype->ref &&
@@ -281,7 +281,7 @@ int module::makeConnection(attachment *att, module *otherModule) {
 void module::assignConnectorIDs(void) {
   int i, curId;
 
-  for (i = 0; i < as->connectors->n; i++) {
+  for (i = 0; i < isize(*as->connectors); i++) {
     getConnector(i)->id = i;
   }
 
@@ -289,7 +289,7 @@ void module::assignConnectorIDs(void) {
   for (i = 0; i < as->numParts(); i++) {
     part *p = as->getPart(i);
 
-    for (int j = 0; j < p->connectors->n; j++) {
+    for (int j = 0; j < isize(*p->connectors); j++) {
       connector *c = p->getConnector(j);
       if (c->getConnection() && c->getConnection()->isJoint()) {
         c->id = curId++;
@@ -300,7 +300,7 @@ void module::assignConnectorIDs(void) {
   for (i = 0; i < as->numParts(); i++) {
     part *p = as->getPart(i);
 
-    for (int j = 0; j < p->connectors->n; j++) {
+    for (int j = 0; j < isize(*p->connectors); j++) {
       connector *c = p->getConnector(j);
       if (c->getConnection() && !c->getConnection()->isJoint()) {
         c->id = curId++;
@@ -309,8 +309,8 @@ void module::assignConnectorIDs(void) {
   }
 }
 
-const component *module::getComponentByName(int param,
-                                            const cptrList *deps) const {
+const component *module::getComponentByName(
+    int param, const std::vector<const component *> *deps) const {
   int i;
   static char *fn = "module::getComponentByName";
 
@@ -347,13 +347,13 @@ const component *module::getComponentByName(int param,
     return NULL;
   }
 
-  if (!deps || deps->n == 0) {
+  if (!deps || isize(*deps) == 0) {
     // no dependencies
     return comp;
   }
 
   // have to check dependencies
-  ptrList p;
+  std::vector<component *> p;
 
   if (!context->copyComponentList(param, &p)) {
     if (verboseLevel >= SO_ERRORS) {
@@ -363,8 +363,8 @@ const component *module::getComponentByName(int param,
     return NULL;
   }
 
-  for (i = 0; i < deps->n; i++) {
-    const component *dep = (component *)(deps->list[i]);
+  for (i = 0; i < isize(*deps); i++) {
+    const component *dep = (*deps)[i];
     if (!context->filterIncompatibilities(&p, dep)) {
       if (verboseLevel >= SO_ERRORS) {
         logError(fn);
@@ -378,8 +378,8 @@ const component *module::getComponentByName(int param,
   }
 
   // make sure that comp is in list of compatible components
-  for (i = 0; i < p.n; i++) {
-    const component *okComponent = (const component *)(p.list[i]);
+  for (i = 0; i < isize(p); i++) {
+    const component *okComponent = p[i];
     if (comp == okComponent) {
       return comp;
     }
@@ -398,8 +398,8 @@ const component *module::getComponentByName(int param,
 // param - which parameter
 // dependencies - list of components that the parameter's comp depends on
 //////////////////////////////////////////////////////////////////////
-const component *module::getComponent(int param,
-                                      const cptrList *dependencies) const {
+const component *module::getComponent(
+    int param, const std::vector<const component *> *dependencies) const {
   if (param < 0 || param >= numParams()) {
     logError("module::getComponent");
     logPrintf("  bad parameter %d (should be from 0 to %d)\n", numParams() - 1);
@@ -413,18 +413,18 @@ const component *module::getComponent(int param,
     return getComponentByName(param, dependencies);
   }
 
-  if (!dependencies || dependencies->n == 0) {
+  if (!dependencies || isize(*dependencies) == 0) {
     // no dependencies
 
     return context->getComponent(param, pval);
   }
 
   // have to check dependencies
-  ptrList p;
+  std::vector<component *> p;
 
   if (context->copyComponentList(param, &p)) {
-    for (int i = 0; i < dependencies->n; i++) {
-      const component *dep = (component *)(dependencies->list[i]);
+    for (int i = 0; i < isize(*dependencies); i++) {
+      const component *dep = (*dependencies)[i];
       if (!context->filterIncompatibilities(&p, dep)) {
         // no compatible components
         return NULL;
@@ -438,9 +438,9 @@ const component *module::getComponent(int param,
     return NULL;
   }
 
-  if (pval > p.n - 1) pval = p.n - 1;
+  if (pval > isize(p) - 1) pval = isize(p) - 1;
 
-  return (const component *)(p.list[pval]);
+  return p[pval];
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -457,7 +457,7 @@ const component *module::getComponent(int param, const component *dep) const {
   }
 
   // have to check dependencies
-  ptrList p;
+  std::vector<component *> p;
 
   if (context->copyComponentList(param, &p)) {
     if (!context->filterIncompatibilities(&p, dep)) {
@@ -472,9 +472,9 @@ const component *module::getComponent(int param, const component *dep) const {
     return NULL;
   }
 
-  if (pval > p.n - 1) pval = p.n - 1;
+  if (pval > isize(p) - 1) pval = isize(p) - 1;
 
-  return (const component *)(p.list[pval]);
+  return p[pval];
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -484,7 +484,7 @@ const component *module::getComponent(int param, const component *dep) const {
 //////////////////////////////////////////////////////////////////////
 
 const component *module::getComponent(int whichParam) {
-  const ptrList *depTab;
+  const std::vector<std::vector<int> *> *depTab;
   int i, errors = 0;
 
 #ifdef USE_CHECKS
@@ -509,16 +509,15 @@ const component *module::getComponent(int whichParam) {
 
     depTab = compDepTable();
 
-    components = new cptrList(numParams());
-    components->n = numParams();
+    components = new std::vector<const component *>(numParams());
 
     if (depTab) {
-      cptrList depComps;
+      std::vector<const component *> depComps;
       // logPrintf("%s components:\n", className());
 
-      if (!depTab->list) {
+      if (depTab->empty()) {
         logError("module::getComponent");
-        logPrintf("  class %s's component dependency table has a null list.\n",
+        logPrintf("  class %s's component dependency table is empty.\n",
                   className());
         logPrintf("  Check to make sure the dependency table is being\n");
         logPrintf("  initialized correctly (i.e. through \n");
@@ -530,19 +529,19 @@ const component *module::getComponent(int whichParam) {
       }
       for (i = 0; i < numParams() && i < context->numLists(); i++) {
         if (context->getList(i)) {
-          ptrList *dependencies = (ptrList *)depTab->list[i];
+          std::vector<int> *dependencies = (*depTab)[i];
 
           if (!dependencies) {
             if (getParam(i)->componentName) {
-              components->list[i] = getComponentByName(i, NULL);
+              (*components)[i] = getComponentByName(i, NULL);
             } else {
-              components->list[i] = context->getComponent(i, getParam(i)->ival);
+              (*components)[i] = context->getComponent(i, getParam(i)->ival);
             }
           } else {
-            for (int j = 0; j < dependencies->n; j++) {
-              int idx = dependencies->getInt(j);
+            for (int j = 0; j < isize(*dependencies); j++) {
+              int idx = (*dependencies)[j];
               if (idx < i) {
-                if (!components->list[idx]) {
+                if (!(*components)[idx]) {
                   logError("module::getComponent");
                   logPrintf("  component for parameter %d depends on \n", i);
                   logPrintf("  parameter %d's component, which is NULL.\n",
@@ -551,7 +550,7 @@ const component *module::getComponent(int whichParam) {
                   logPrintf("  dependency table correctly.\n");
                   return NULL;
                 }
-                depComps.addPtr(components->list[idx]);
+                depComps.push_back((*components)[idx]);
               } else {
                 if (verboseLevel >= SO_ERRORS) {
                   logError("module::getComponent");
@@ -566,7 +565,7 @@ const component *module::getComponent(int whichParam) {
               }
             }
             if (!errors) {
-              components->list[i] = getComponent(i, &depComps);
+              (*components)[i] = getComponent(i, &depComps);
             }
           }
           /*
@@ -575,7 +574,7 @@ const component *module::getComponent(int whichParam) {
                  ((const component *)(components->list[i]))->name);
                  */
         } else {
-          components->list[i] = NULL;
+          (*components)[i] = NULL;
         }
       }
     } else {
@@ -583,32 +582,33 @@ const component *module::getComponent(int whichParam) {
       for (i = 0; i < numParams() && i < context->numLists(); i++) {
         if (context->getList(i)) {
           if (getParam(i)->componentName) {
-            components->list[i] = getComponentByName(i, NULL);
+            (*components)[i] = getComponentByName(i, NULL);
           } else {
-            components->list[i] = context->getComponent(i, getParam(i)->ival);
+            (*components)[i] = context->getComponent(i, getParam(i)->ival);
           }
         } else {
-          components->list[i] = NULL;
+          (*components)[i] = NULL;
         }
       }
     }
 
     for (; i < numParams(); i++) {
-      components->list[i] = NULL;
+      (*components)[i] = NULL;
     }
 
     if (errors) return NULL;
   }
 
-  return (const component *)(components->list[whichParam]);
+  return (*components)[whichParam];
 }
 
 //////////////////////////////////////////////////////////////////////
 //
 //////////////////////////////////////////////////////////////////////
-int module::computeMaximumNumComponents(int param, const ptrList *deps) const {
+int module::computeMaximumNumComponents(int param,
+                                        const std::vector<int> *deps) const {
   int max = 0;
-  /*static*/ ptrList copy(20), orig(20), depComponents(20);
+  /*static*/ std::vector<component *> copy, orig, depComponents;
 
   if (!context) return -1;
 
@@ -616,23 +616,23 @@ int module::computeMaximumNumComponents(int param, const ptrList *deps) const {
     return 0;
   }
 
-  if (!deps || deps->n == 0) {
+  if (!deps || isize(*deps) == 0) {
     // no dependencies
-    return orig.n;
+    return isize(orig);
   }
 
   // for each dependent parameter, find the maximum number of components
   // that are compatible with a component from the dependent list
 
-  for (int i = 0; i < deps->n; i++) {
+  for (int i = 0; i < isize(*deps); i++) {
     // get the component list for dependent parameter j
-    int j = deps->getInt(i);
+    int j = (*deps)[i];
     context->copyComponentList(j, &depComponents);
 
     // for each component in the list, see how many components
     // are compatible with it.
-    for (int k = 0; k < depComponents.n; k++) {
-      const component *dep = (component *)(depComponents.list[k]);
+    for (int k = 0; k < isize(depComponents); k++) {
+      const component *dep = depComponents[k];
       copy = orig;
 
       int temp = context->filterIncompatibilities(&copy, dep);
@@ -650,7 +650,7 @@ int module::computeMaximumNumComponents(int param, const ptrList *deps) const {
 
 int module::computeComponentParameterSizes(void) {
   int i, errors = 0;
-  const ptrList *depTab;
+  const std::vector<std::vector<int> *> *depTab;
 
   if (!context) return 1;
 
@@ -658,14 +658,14 @@ int module::computeComponentParameterSizes(void) {
 
   // check each parameter to see if there are components for it in the DB
   for (i = 0; i < context->numLists(); i++) {
-    param *p = params->n > 0 ? getParam(i) : NULL;
+    param *p = isize(*params) > 0 ? getParam(i) : NULL;
     if (context->getList(i) && (!p || p->constFlag == VAR)) {
       if (verboseLevel >= SO_INFO) {
         logPrintf("  parameter %d:   ", i);
       }
       // parameter has components
       int size;
-      const ptrList *l = NULL;
+      const std::vector<int> *l = NULL;
 
       if (depTab) {
         // have to take dependencies into account
@@ -758,7 +758,7 @@ void printComponents(configuration *cfg) {
     module *m = cfg->getModule(i);
     logPrintf("%s\n", m->className());
 
-    for (j = 0; j < m->params->n; j++) {
+    for (j = 0; j < isize(*m->params); j++) {
       param *p = m->getParam(j);
       logPrintf("  param %d: %d %g\n", j, p->ival, p->val);
     }
@@ -767,19 +767,19 @@ void printComponents(configuration *cfg) {
 
     moduleComponentMass = 0;
 
-    for (j = 0; j < m->components->n; j++) {
-      component *c = (component *)(m->components->list[j]);
+    for (j = 0; j < isize(*m->components); j++) {
+      const component *c = (*m->components)[j];
       if (c) {
         logPrintf("  param %d: %s %s\n", j, c->className(), c->name);
         if (IS_OF_TYPE(c, rotaryActuator, 1)) {
-          rotaryActuator *act = (rotaryActuator *)c;
+          const rotaryActuator *act = (const rotaryActuator *)c;
           mass = act->density * act->length * M_PI * act->diameter *
                  act->diameter / 4;
 
           logPrintf("    mass: %.3f kg\n", mass);
           moduleComponentMass += mass;
         } else if (IS_OF_TYPE(c, gearBox, 1)) {
-          gearBox *gbx = (gearBox *)c;
+          const gearBox *gbx = (const gearBox *)c;
           mass = gbx->density * gbx->length * M_PI * gbx->diameter *
                  gbx->diameter / 4;
 
@@ -807,7 +807,7 @@ void printLimits(configuration *cfg) {
     serialChain *c = cfg->getChain(i);
     logPrintf("chain %d\n", i);
 
-    for (int j = 0; j < c->joints->n; j++) {
+    for (int j = 0; j < isize(*c->joints); j++) {
       joint *jt = c->getJoint(j);
       double mv = cfg->maxVel(jt, 0);
       double mt = cfg->maxTorque(jt, 0, 0);

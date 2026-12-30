@@ -109,11 +109,11 @@ int terrainModel::simInit(d2kSimulator *Ev) {
 
 //######################################################################
 //
-// int terrainModel::init(ptrList *Cfgs)
+// int terrainModel::init(std::vector<configuration *> *Cfgs)
 //
 //######################################################################
 
-int terrainModel::init(ptrList *Cfgs) {
+int terrainModel::init(std::vector<configuration *> *Cfgs) {
   int i, j;
   int retval = 1;
 
@@ -146,13 +146,13 @@ int terrainModel::init(ptrList *Cfgs) {
 
   terrainRecs.clear();
 
-  for (i = 0; i < dc->cd->obstacles->n; i++) {
-    cdObject *obj = (cdObject *)(dc->cd->obstacles->list[i]);
+  for (i = 0; i < isize(*dc->cd->obstacles); i++) {
+    cdObject *obj = (*dc->cd->obstacles)[i];
     if (IS_OF_TYPE(obj, cdPolyhedronObstacle, 1)) {
       for (int j = 0; j < dc->numRecords(); j++) {
         cdRecord *cdr = dc->getRecord(i);
         if (cdr->o == obj) {
-          terrainRecs.addPtr(cdr);
+          terrainRecs.push_back(cdr);
         }
       }
     }
@@ -166,7 +166,7 @@ int terrainModel::init(ptrList *Cfgs) {
       flags |= DYNO_CHECK_LINK_COLLISIONS;
     }
 
-    for (j = 0; j < cfgs.n; j++) {
+    for (j = 0; j < isize(cfgs); j++) {
       configuration *c = getCfg(j);
 
       for (i = 0; i < c->numEndPoints(); i++) {
@@ -195,7 +195,7 @@ int terrainModel::cleanup(void) {
   int i;
 
   if (dc) {
-    for (i = 0; i < dc->cd->obstacles->n; i++) {
+    for (i = 0; i < isize(*dc->cd->obstacles); i++) {
       if (IS_OF_TYPE(dc->cd->getObstacle(i), cdPolyhedronObstacle, 1)) {
         cdPolyhedronObstacle *o =
             (cdPolyhedronObstacle *)dc->cd->getObstacle(i);
@@ -275,7 +275,7 @@ int terrainModel::clearTerrain(void) {
   int i;
 
   if (dc) {
-    for (i = terrainRecs.n - 1; i >= 0; i--) {
+    for (i = isize(terrainRecs) - 1; i >= 0; i--) {
       cdRecord *rec = getTerrainRec(i);
       if (rec->o && rec->o->p) {
         delete rec->o->p;
@@ -301,7 +301,7 @@ int terrainModel::addTerrainFromFile(const char *fname, terrainMaterial *mat) {
   cdRecord *cdr;
   int i, error = 0;
 
-  ptrList *newObjects = daReadObstacles(fname, error);
+  std::vector<daObsStruct *> *newObjects = daReadObstacles(fname, error);
 
   if (!newObjects || error) {
     logError("terrainModel::addTerrainFromFile");
@@ -309,8 +309,8 @@ int terrainModel::addTerrainFromFile(const char *fname, terrainMaterial *mat) {
     return 0;
   }
 
-  for (i = 0; i < newObjects->n; i++) {
-    daObsStruct *o = (daObsStruct *)(newObjects->list[i]);
+  for (i = 0; i < isize(*newObjects); i++) {
+    daObsStruct *o = (*newObjects)[i];
 
     cdr = dc->addFixedObject(o->mp, o->muS, o->muD);
     if (!cdr) {
@@ -347,7 +347,7 @@ int terrainModel::addTerrainShape(mpoly *mp, double muS, double muD,
   cdr->objectCBdata = m;
   cdr->owner = this;
 
-  terrainRecs.addPtr(cdr);
+  terrainRecs.push_back(cdr);
   return 1;
 }
 
@@ -359,7 +359,7 @@ int terrainModel::addTerrainShape(mpoly *mp, double muS, double muD,
 int terrainModel::removeTerrainShape(mpoly *mp) {
   int i;
 
-  for (i = 0; i < terrainRecs.n; i++) {
+  for (i = 0; i < isize(terrainRecs); i++) {
     cdRecord *rec = getTerrainRec(i);
     if (rec->o && rec->o->p == mp) {
       if (!dc->removeObject(rec)) {
@@ -367,7 +367,7 @@ int terrainModel::removeTerrainShape(mpoly *mp) {
         logPrintf("  dynoContactor::removeObject() failed for mpoly %p\n", mp);
         return 0;
       }
-      terrainRecs.removePtr(rec);
+      removeValue(terrainRecs, rec);
     }
   }
 

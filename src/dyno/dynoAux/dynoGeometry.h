@@ -86,7 +86,7 @@ void transformPartCoords(part *p, const triple &trans, const quaternion &q);
 void transformPolyCoords(mpoly *p, const triple &trans, const quaternion &q);
 
 /// transforms the coordinates of the mpolys in p by trans and q
-void transformPolyListCoords(ptrList *p, const triple &trans,
+void transformPolyListCoords(std::vector<mpoly *> *p, const triple &trans,
                              const quaternion &q);
 
 /** creates an mpoly for a solid block.  dim specifies the size of the
@@ -103,9 +103,10 @@ mpoly *makePrismFromPoints(triple *pts, double density, const float *color);
  * and t is the wall thickness.  density and color provide the obvious
  * things.  if computeNormals is 1 then per-vertex normals will be computed.
  */
-ptrList *makeRegularHollowPrism(int n, double l, double r, double t,
-                                double density, const float *color,
-                                int computeNormals = 0);
+std::vector<mpoly *> *makeRegularHollowPrism(int n, double l, double r,
+                                             double t, double density,
+                                             const float *color,
+                                             int computeNormals = 0);
 /** creates an mpolys representing a regular prism.
  * n is the number of sides, l is the length, and r is the radius (measured
  * from the center to the vertices on the outside surface of the prism).
@@ -154,8 +155,9 @@ assembly *makeTelescopingBeam3(synObject *owner, double l1, double l2,
                                const float *color2, const float *color3);
 
 /// makes a U-bracket (yoke)
-ptrList *makeUbracket(double radius, double width, double clearance,
-                      double thickness, double density, const float *color);
+std::vector<mpoly *> *makeUbracket(double radius, double width,
+                                   double clearance, double thickness,
+                                   double density, const float *color);
 
 /** makes a 3-segment telescoping tube. */
 assembly *makeTelescopingTube(synObject *owner, double l1, double l2, double l3,
@@ -327,11 +329,11 @@ mpoly *readMPoly(FILE *fp, int process = 1);
  * The first string in the file should be the number of mpolys to be read;
  * the rest of the file should describe the specified number of mpolys,
  * in the format used by readMPoly().
- * A ptrList of mpolys is returned; the caller is responsible for freeing
- * both the mpolys and the ptrList.
- * @return a ptrList on success, NULL on error
+ * A vector of pointers to mpolys is returned; the caller is responsible for
+ * freeing both the mpolys and the vector.
+ * @return a vector on success, NULL on error
  * @see readMPoly
  */
-ptrList *readMPolyList(FILE *fp, int process = 1);
+std::vector<mpoly *> *readMPolyList(FILE *fp, int process = 1);
 
 #endif /* INCdynoGeometry_h */

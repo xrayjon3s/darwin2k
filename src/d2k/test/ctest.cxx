@@ -133,8 +133,8 @@ int main(int argc, char *argv[]) {
   theSimParser.QGET_DOUBLE(endTime);
   theSimParser.QGET_INT(useDisplay);
 
-  ptrList cfgs;
-  cfgs.addPtr(cfg);
+  std::vector<configuration *> cfgs;
+  cfgs.push_back(cfg);
 
   if (!ev->init(&cfgs)) {
     exit(-1);

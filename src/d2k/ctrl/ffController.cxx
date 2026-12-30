@@ -57,7 +57,7 @@ ffController::ffController(void) : sriController() {}
 
 ffController::~ffController(void) {}
 
-int ffController::init(ptrList *Cfgs) {
+int ffController::init(std::vector<configuration *> *Cfgs) {
   int retval = 1;
 
   if (!sriController::init(Cfgs)) {
@@ -447,7 +447,7 @@ int ffController::computeAccelerationCommand(double currentTime) {
   }
 
   // make sure locked joints aren't moved
-  for (i = 0; i < cfg->chains->n; i++) {
+  for (i = 0; i < isize(*cfg->chains); i++) {
     serialChain *c = cfg->getChain(i);
     for (j = 0; j < c->numJoints(); j++) {
       if (c->getJoint(j)->isLocked(0)) {

@@ -210,10 +210,10 @@ int constraint::addToSystem(void) {
   }
 
   if (mech->ds) {
-    mech->myConstraints->addPtr(this);
+    mech->myConstraints->push_back(this);
     if (otherMechs) {
-      for (i = 0; i < otherMechs->n; i++) {
-        mechanism *om = (mechanism *)(otherMechs->list[i]);
+      for (i = 0; i < isize(*otherMechs); i++) {
+        mechanism *om = (*otherMechs)[i];
         if (!om->ds) {
           logError("constraint::addToSystem");
           logPrintf("  mechanism has not been added to a dynamicSystem\n");
@@ -222,7 +222,7 @@ int constraint::addToSystem(void) {
           logPrintf("  reference them.\n");
           return 0;
         }
-        om->myConstraints->addPtr(this);
+        om->myConstraints->push_back(this);
       }
     }
     if (!mech->ds->addConstraintInternal(this)) {
@@ -240,9 +240,9 @@ int constraint::addToSystem(void) {
 
   inSystem = 1;
 
-  for (i = 0; i < links.n; i++) {
-    link *l = (link *)links(i);
-    l->constraints.addPtr(this);
+  for (i = 0; i < isize(links); i++) {
+    link *l = links[i];
+    l->constraints.push_back(this);
   }
 
   return 1;
@@ -281,16 +281,16 @@ int constraint::removeFromSystem(void) {
       logPrintf("  dynamicSystem::addConstraint failed for %s\n", className());
       return 0;
     }
-    if (mech->myConstraints->removePtr(this) < 0) {
+    if (removeValue(*mech->myConstraints, this) < 0) {
       logError("contraint::removeFromSystem");
       logPrintf("  [1] constraint %p was not in mech %p's myConstraints\n",
                 this, mech);
       return 0;
     }
     if (otherMechs) {
-      for (i = 0; i < otherMechs->n; i++) {
-        mechanism *otherMech = (mechanism *)(otherMechs->list[i]);
-        if (otherMech->myConstraints->removePtr(this) < 0) {
+      for (i = 0; i < isize(*otherMechs); i++) {
+        mechanism *otherMech = (*otherMechs)[i];
+        if (removeValue(*otherMech->myConstraints, this) < 0) {
           logError("contraint::removeFromSystem");
           logPrintf("  [2] constraint %p was not in mech %p's myConstraints\n",
                     this, otherMech);
@@ -307,11 +307,11 @@ int constraint::removeFromSystem(void) {
   }
   ds = NULL;
 
-  for (i = 0; i < links.n; i++) {
-    link *l = (link *)links(i);
-    for (j = 0; j < l->constraints.n; j++) {
-      if (l->constraints(j) == this) {
-        l->constraints.removePtr(j);
+  for (i = 0; i < isize(links); i++) {
+    link *l = links[i];
+    for (j = 0; j < isize(l->constraints); j++) {
+      if (l->constraints[j] == this) {
+        removeAt(l->constraints, j);
         j--;
       }
     }
@@ -414,16 +414,16 @@ int rigidClosure::init(void) {
   mech = l1->mech;
 
   if (l2 && l2->mech != l1->mech) {
-    otherMechs = new ptrList;
-    otherMechs->addPtr(l2->mech);
+    otherMechs = new std::vector<mechanism *>;
+    otherMechs->push_back(l2->mech);
   }
   if (!l2) {
     bodyPt1 = l1->x;
     q1 = l1->Q;
   }
 
-  links.addPtr(l1);
-  if (l2) links.addPtr(l2);
+  links.push_back(l1);
+  if (l2) links.push_back(l2);
 
   findex = -1;
   resizeJacobian();
@@ -892,12 +892,12 @@ ballJointConstraint::~ballJointConstraint(void) {
 int ballJointConstraint::init(void) {
   mech = l1->mech;
 
-  links.addPtr(l1);
-  if (l2) links.addPtr(l2);
+  links.push_back(l1);
+  if (l2) links.push_back(l2);
 
   if (l2 && l2->mech != l1->mech) {
-    otherMechs = new ptrList;
-    otherMechs->addPtr(l2->mech);
+    otherMechs = new std::vector<mechanism *>;
+    otherMechs->push_back(l2->mech);
   }
 
   findex = -1;
@@ -1227,12 +1227,12 @@ int planarPinConstraint::init(void) {
   mech = l1->mech;
 
   if (l2 && l2->mech != l1->mech) {
-    otherMechs = new ptrList;
-    otherMechs->addPtr(l2->mech);
+    otherMechs = new std::vector<mechanism *>;
+    otherMechs->push_back(l2->mech);
   }
 
-  links.addPtr(l1);
-  if (l2) links.addPtr(l2);
+  links.push_back(l1);
+  if (l2) links.push_back(l2);
 
   if (verboseLevel >= SO_DEBUG) logPrintf("planarPinConstraint::init\n");
 
@@ -1625,8 +1625,8 @@ limitConstraint::limitConstraint(joint *Jt, int Jdim) {
   if (tol < 1e-4) tol = 5e-4;
   active = 0;
 
-  links.addPtr(jt->l0);
-  links.addPtr(jt->l1);
+  links.push_back(jt->l0);
+  links.push_back(jt->l1);
 
   C = 0;
   Cdot = 0;
@@ -1805,8 +1805,8 @@ jointStictionConstraint::jointStictionConstraint(joint *Jt, double Fmax,
   maxForce[0] = fmax;
   minForce[0] = -fmax;
 
-  links.addPtr(jt->l0);
-  links.addPtr(jt->l1);
+  links.push_back(jt->l0);
+  links.push_back(jt->l1);
 }
 
 int jointStictionConstraint::createConstraintEquations(void) {
@@ -1862,8 +1862,8 @@ simpleJointConstraint::simpleJointConstraint(joint *J1, joint *J2, int Jdim1,
 
   mech = j1->mech;
   if (j1->mech != j2->mech) {
-    otherMechs = new ptrList;
-    otherMechs->addPtr(j2->mech);
+    otherMechs = new std::vector<mechanism *>;
+    otherMechs->push_back(j2->mech);
   }
 
   jdim1 = Jdim1;
@@ -1898,10 +1898,10 @@ simpleJointConstraint::simpleJointConstraint(joint *J1, joint *J2, int Jdim1,
   Cdot = 0;
   resizeJacobian();
 
-  links.addPtr(j1->l0);
-  links.addPtr(j1->l1);
-  if (!links.isPresent(j2->l0)) links.addPtr(j2->l0);
-  if (!links.isPresent(j2->l1)) links.addPtr(j2->l1);
+  links.push_back(j1->l0);
+  links.push_back(j1->l1);
+  if (!contains(links, j2->l0)) links.push_back(j2->l0);
+  if (!contains(links, j2->l1)) links.push_back(j2->l1);
 }
 
 int simpleJointConstraint::setDynamicValues(void) {
@@ -2152,7 +2152,7 @@ contactConstraint::contactConstraint(link *L, const triple &Xlink,
 
   kp = 8;
   kv = 5;
-  links.addPtr(l);
+  links.push_back(l);
 }
 
 contactConstraint::contactConstraint(link *L, link *L2, const triple &Xlink,
@@ -2175,8 +2175,8 @@ contactConstraint::contactConstraint(link *L, link *L2, const triple &Xlink,
   acc = NULL;
   accn = NULL;
 
-  links.addPtr(l);
-  links.addPtr(l2);
+  links.push_back(l);
+  links.push_back(l2);
   kp = 8;
   kv = 5;
 }
@@ -3001,7 +3001,8 @@ int rollingContact::eval(int onlyConst) {
 // int addJointConstraints(void)
 //
 //////////////////////////////////////////////////////////////////////
-int addJointConstraints(mechanism *m, ptrList *jointConstraints) {
+int addJointConstraints(mechanism *m,
+                        std::vector<limitConstraint *> *jointConstraints) {
   int i, j;
 
   if (!m->ds) {
@@ -3024,7 +3025,7 @@ int addJointConstraints(mechanism *m, ptrList *jointConstraints) {
         delete jlc;
         return 0;
       }
-      if (jointConstraints) jointConstraints->addPtr(jlc);
+      if (jointConstraints) jointConstraints->push_back(jlc);
     }
   }
   return 1;

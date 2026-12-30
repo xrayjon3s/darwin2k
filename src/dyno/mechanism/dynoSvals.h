@@ -58,10 +58,10 @@
 
 #ifdef D2K_INTERNAL
 #include <matrix.h>
-#include <ptrList.h>
+#include <containers.h>
 #else
 #include <darwin2k/matrix.h>
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #endif
 
 //######################################################################
@@ -551,9 +551,9 @@ class svTripleResult : public svTripleOp {
   ~svTripleResult(void);
 
  public:
-  ptrList *p;      // svTriples to be summed
-  ptrList *signs;  // for p
-  int sign;        // for s; 1 = +, 0 = -
+  std::vector<svAtom *> *p;  // svTriples to be summed
+  std::vector<int> *signs;   // for p
+  int sign;                  // for s; 1 = +, 0 = -
 
   inline svTripleResult(int N = 0) : svTripleOp(0) {
     s = NULL;
@@ -581,7 +581,7 @@ class svTripleResult : public svTripleOp {
 
   virtual int updateFlags(void);
   inline virtual int isSet(void) const {
-    return (s != NULL || (p != NULL && p->n > 0));
+    return (s != NULL || (p != NULL && isize(*p) > 0));
   }
 };
 

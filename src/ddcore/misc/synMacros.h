@@ -180,46 +180,46 @@ extern int nextClassID;
 /** Macro for runtime inheritance queries.  This macro should be used
  * in the class definition of a derived class of synObject.  See
  * the MAKE_COVER_FUNCTIONS documentation for an example. */
-#define DECLARE_PARENT_CLASS(parentClassname)                    \
-  inline virtual int isOfType(int typeNum, int derivedOk) {      \
-    if (staticClassID == -1) setStaticClassID();                 \
-    if (typeNum == staticClassID) return 1;                      \
-    if (derivedOk) return parentClassname::isOfType(typeNum, 1); \
-    return 0;                                                    \
-  }                                                              \
-  inline static int setStaticClassID(void) {                     \
-    if (staticClassID < 0) {                                     \
-      parentClassname::setStaticClassID();                       \
-      staticClassID = nextClassID++;                             \
-    }                                                            \
-    return staticClassID;                                        \
+#define DECLARE_PARENT_CLASS(parentClassname)                     \
+  inline virtual int isOfType(int typeNum, int derivedOk) const { \
+    if (staticClassID == -1) setStaticClassID();                  \
+    if (typeNum == staticClassID) return 1;                       \
+    if (derivedOk) return parentClassname::isOfType(typeNum, 1);  \
+    return 0;                                                     \
+  }                                                               \
+  inline static int setStaticClassID(void) {                      \
+    if (staticClassID < 0) {                                      \
+      parentClassname::setStaticClassID();                        \
+      staticClassID = nextClassID++;                              \
+    }                                                             \
+    return staticClassID;                                         \
   }
 
 /** Like DECLARE_PARENT_CLASS, but for classes that use multiple inheritance
  * from 2 base classes. */
-#define DECLARE_PARENT_CLASSES(parentClass1, parentClass2)  \
-  inline virtual int isOfType(int typeNum, int derivedOk) { \
-    if (typeNum == classID) return 1;                       \
-    if (derivedOk) {                                        \
-      if (parentClass1::isOfType(typeNum, 1)) return 1;     \
-      return (parentClass1::isOfType(typeNum, 1) ||         \
-              parentClass2::isOfType(typeNum, 1));          \
-    }                                                       \
-    return 0;                                               \
-  }                                                         \
-  inline static int setStaticClassID(void) {                \
-    if (staticClassID < 0) {                                \
-      parentClass1::setStaticClassID();                     \
-      parentClass2::setStaticClassID();                     \
-      staticClassID = nextClassID++;                        \
-    }                                                       \
-    return staticClassID;                                   \
+#define DECLARE_PARENT_CLASSES(parentClass1, parentClass2)        \
+  inline virtual int isOfType(int typeNum, int derivedOk) const { \
+    if (typeNum == classID) return 1;                             \
+    if (derivedOk) {                                              \
+      if (parentClass1::isOfType(typeNum, 1)) return 1;           \
+      return (parentClass1::isOfType(typeNum, 1) ||               \
+              parentClass2::isOfType(typeNum, 1));                \
+    }                                                             \
+    return 0;                                                     \
+  }                                                               \
+  inline static int setStaticClassID(void) {                      \
+    if (staticClassID < 0) {                                      \
+      parentClass1::setStaticClassID();                           \
+      parentClass2::setStaticClassID();                           \
+      staticClassID = nextClassID++;                              \
+    }                                                             \
+    return staticClassID;                                         \
   }
 
 /** Like DECLARE_PARENT_CLASS, but for classes that use multiple inheritance
  * from 3 base classes. */
 #define DECLARE_PARENT_CLASSES3(parentClass1, parentClass2, parentClass3) \
-  inline virtual int isOfType(int typeNum, int derivedOk) {               \
+  inline virtual int isOfType(int typeNum, int derivedOk) const {         \
     if (typeNum == classID) return 1;                                     \
     if (derivedOk) {                                                      \
       return (parentClass1::isOfType(typeNum, 1) ||                       \
@@ -279,64 +279,6 @@ extern int nextClassID;
   baseClass##DBList->addType(classname::staticClassName,  \
                              classname::constructorCover, \
                              classname::setStaticClassID, initFunc);
-//@}
-
-/** @name Macros for defining objects with "recycled memory"
- * Many types of small data structures are characterized by high
- * allocation and deallocation rates.  For these objects, using the
- * normal memory allocation mechanisms can result in a significant performance
- * hit while simultaneously increasing memory fragmentation. To overcome
- * these problems, two macros are provided which will save deallocated
- * objects in a linked list so that they can be re-used without having
- * to actually reallocate memory via malloc() and friends.  malloc() is
- * only called when the list of previously freed objects is empty.  When
- * defining a new class that uses recycled memory, there are 3 simple
- * steps:
- * <br>
- * <ul>
- * <li> use the DEFINE_ALLOCATION_LIST macro below in the class declaration
- * <li> make sure the class has a 'next' member
- * <li> use the DEFINE_ALLOCATION_OPERATORS macro in a source file for
- * the class
- * </ul>
- * <br>
- * To really deallocate the memory currently used in the list of freed
- * objects, call [classname]::deleteFreeList().
- *
- */
-//@{
-
-/// Macro for recycled memory; used in a class's constructor
-#define DEFINE_ALLOCATION_LIST(classname) \
-  classname *classname::freeList = 0;     \
-  void classname::deleteFreeList(void) {  \
-    while (freeList) {                    \
-      classname *temp = freeList->next;   \
-      free(freeList);                     \
-      freeList = temp;                    \
-    }                                     \
-  }
-
-/// Macro for recycled memory; used in a source file
-#define DEFINE_ALLOCATION_OPERATORS(classname)     \
-  static classname *freeList;                      \
-  static void deleteFreeList(void);                \
-  inline void *operator new(size_t size) {         \
-    if (freeList) {                                \
-      classname *temp = freeList;                  \
-      freeList = freeList->next;                   \
-      temp->next = 0L;                             \
-      return (void *)temp;                         \
-    } else {                                       \
-      classname *temp = (classname *)malloc(size); \
-      temp->next = 0L;                             \
-      return (void *)temp;                         \
-    }                                              \
-  }                                                \
-  inline void operator delete(void *obj) {         \
-    ((classname *)obj)->next = freeList;           \
-    freeList = (classname *)obj;                   \
-  }
 //@}
 
 /** This macro makes a C cover function for the initializeUserEvalDB

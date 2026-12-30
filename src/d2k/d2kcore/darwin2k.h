@@ -51,7 +51,7 @@
 #include <dynoUser.h>
 #include <globals.h>
 #include <mathClasses.h>
-#include <ptrList.h>
+#include <containers.h>
 #include <synObject.h>
 #include <configuration.h>
 #include <cfgComponent.h>
@@ -75,7 +75,7 @@
 #include <darwin2k/dynoUser.h>
 #include <darwin2k/globals.h>
 #include <darwin2k/mathClasses.h>
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #include <darwin2k/synObject.h>
 #include <darwin2k/configuration.h>
 #include <darwin2k/cfgComponent.h>

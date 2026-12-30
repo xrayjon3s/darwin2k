@@ -65,7 +65,7 @@ class roverController2 : public jointController {
     DRIVE
   };
 
-  ptrList wheels;
+  std::vector<module *> wheels;
 
   joint **steeringJts;
   joint **driveJts;
@@ -124,8 +124,8 @@ class roverController2 : public jointController {
   // inherited from d2kComponent
   //##############################
   virtual int readParams(paramParser *p);
-  virtual int setVariables(const ptrList *taskParams);
-  virtual int init(ptrList *cfgs);
+  virtual int setVariables(const std::vector<taskParamRecord *> *taskParams);
+  virtual int init(std::vector<configuration *> *cfgs);
   virtual int cleanup(void);
 
   virtual int computeTorqueCommand(double currentTime, int &computedAcc);
@@ -141,8 +141,8 @@ class roverController2 : public jointController {
   virtual int rotateAboutPoint(double cx, double cy, double vel = 0.3);
   virtual void getBodyVelocity(triple &vel, triple &omega);
 
-  wheelModule *getWheel(int i) { return (wheelModule *)wheels(i); }
-  const wheelModule *getWheel(int i) const { return (wheelModule *)wheels(i); }
+  wheelModule *getWheel(int i) { return (wheelModule *)wheels[i]; }
+  const wheelModule *getWheel(int i) const { return (wheelModule *)wheels[i]; }
 
  protected:
   virtual d2kCtrlStatus waitForSteering(void);
@@ -163,7 +163,7 @@ class roverSequencer : public d2kComponent {
   MAKE_COVER_FUNCTIONS(roverSequencer);
   DECLARE_PARENT_CLASS(d2kComponent);
 
-  ptrList cmds;
+  std::vector<char *> cmds;
   roverController2 *ctrl;
   const char *controllerLabel;
   int currentCmd;
@@ -176,13 +176,13 @@ class roverSequencer : public d2kComponent {
   // inherited from d2kComponent
   //##############################
   virtual int readParams(paramParser *p);
-  virtual int init(ptrList *cfgs);
+  virtual int init(std::vector<configuration *> *cfgs);
   virtual int cleanup(void);
   virtual int simInit(d2kSimulator *sim);
   virtual int update(int &violated);
 
-  const char *getCmd(int i) { return (const char *)cmds(i); }
-  int numCmds(void) { return cmds.n; }
+  const char *getCmd(int i) { return cmds[i]; }
+  int numCmds(void) { return isize(cmds); }
   d2kCtrlStatus doCommand(int which);
   void clearCommands(void) { cmds.clear(); }
 };

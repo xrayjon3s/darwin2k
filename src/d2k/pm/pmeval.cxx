@@ -50,7 +50,7 @@
 #include <parseCfg.h>
 #include <genOps.h>
 
-static ptrList cfgs;
+static std::vector<configuration *> cfgs;
 static cfgMsgData cfgMsg;
 static evaluatorReadyMsgData evalReadyMsg;
 static evaluationResult resultMsg;
@@ -108,7 +108,7 @@ int doEvaluation(configuration *origCfg) {
   configuration *cfg = new configuration(*origCfg);
   cfg->id = origCfg->id;
 
-  for (i = 0; i < ev->metrics.n; i++) {
+  for (i = 0; i < isize(ev->metrics); i++) {
     metric *m = ev->getMetric(i);
     m->active = 0;
   }
@@ -134,7 +134,7 @@ int doEvaluation(configuration *origCfg) {
   }
 
   cfgs.clear();
-  cfgs.addPtr(cfg);
+  cfgs.push_back(cfg);
 
   resetTimer();
   ev->resetTimer();
@@ -229,7 +229,6 @@ int handleResultMessages(pmObject *obj) {
     delete[] rec->evalName;
     rec->evalName = NULL;
   }
-  rec->next = NULL;
 
   if (!deleted) {
     for (i = 0; i < rec->nm; i++) {

@@ -72,10 +72,10 @@ class hexController : public d2kComponent {
   hexController(void);
 
   // inherited from d2kComponent
-  virtual int init(ptrList *cfgs);
+  virtual int init(std::vector<configuration *> *cfgs);
   virtual int readParams(paramParser *parser);
   virtual int simInit(d2kSimulator *Ev);
-  virtual int setVariables(const ptrList *taskParams);
+  virtual int setVariables(const std::vector<taskParamRecord *> *taskParams);
 
   virtual int update(int &violated);
 };

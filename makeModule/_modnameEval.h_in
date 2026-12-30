@@ -28,7 +28,7 @@ public:
   //########################################
   virtual int readParams(const char *fname);
   virtual int postComponentCreationHook(void);
-  virtual int init(ptrList *Cfgs);
+  virtual int init(std::vector<configuration *> *Cfgs);
   virtual int cleanup(void);
   virtual int evaluateConfiguration(void);
 };

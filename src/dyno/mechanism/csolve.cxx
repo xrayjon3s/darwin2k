@@ -122,10 +122,10 @@ int constraintSolver::solveSystem(const matrix &A, vector &x, const vector &b,
   return 1;
 }
 
-static void printSet(const char *name, ptrList &p) {
-  if (p.n > 0) {
+static void printSet(const char *name, std::vector<int> &p) {
+  if (isize(p) > 0) {
     logPrintf("=== %s: ", name);
-    for (int i = 0; i < p.n; i++) logPrintf("%d ", p.getInt(i));
+    for (int i = 0; i < isize(p); i++) logPrintf("%d ", p[i]);
     logPrintf("\n");
   }
 }
@@ -226,7 +226,7 @@ int constraintSolver::composeMatricesCommon(void) {
       if (!bilateralOnly) {
         if (c->isBilateral()) {
           // add each of c's indices to C
-          C.addInt(c->findex + j);
+          C.push_back(c->findex + j);
         }
 
         // set tolerances appropriately
@@ -397,11 +397,11 @@ int constraintSolver::composeB(void) {
 
   b = 0;
 
-  for (i = 0; i < constraints.n; i++) {
+  for (i = 0; i < isize(constraints); i++) {
     constraint *c = getConstraint(i);
     if (!c->active) continue;
 
-    for (j = 0; j < c->links.n; j++) {
+    for (j = 0; j < isize(c->links); j++) {
       link *l = c->getLink(j);
       matrix Jcl(c->dim(), 6);
       c->computeLinkJacobian(l, Jcl);
@@ -431,11 +431,11 @@ int constraintSolver::composeMatricesFeatherstone(void) {
     return 0;
   }
 
-  for (i = 0; i < constraints.n; i++) {
+  for (i = 0; i < isize(constraints); i++) {
     constraint *c = getConstraint(i);
     if (!c->active) continue;
 
-    for (j = 0; j < c->links.n; j++) {
+    for (j = 0; j < isize(c->links); j++) {
       link *l = c->getLink(j);
       matrix Jcl(c->dim(), 6);
       c->computeLinkJacobian(l, Jcl);
@@ -519,11 +519,11 @@ void constraintSolver::computeImpulseVector(vector &bi) {
     vector sv(6);
     bi = 0;
 
-    for (i = 0; i < constraints.n; i++) {
+    for (i = 0; i < isize(constraints); i++) {
       constraint *c = getConstraint(i);
       if (!c->active) continue;
 
-      for (j = 0; j < c->links.n; j++) {
+      for (j = 0; j < isize(c->links); j++) {
         link *l = c->getLink(j);
         matrix Jcl(c->dim(), 6);
         c->computeLinkJacobian(l, Jcl);
@@ -558,7 +558,7 @@ int constraintSolver::computeImpulse(void) {
 
   // figure out which constraints need an impulse.  set ignored to 0
   // for constraints that need an impulse, and 1 o/w
-  for (i = 0; i < constraints.n; i++) {
+  for (i = 0; i < isize(constraints); i++) {
     constraint *c = getConstraint(i);
     for (j = 0; j < c->dim(); j++) {
       if (c->needsImpulse(j)) {
@@ -684,7 +684,7 @@ int constraintSolver::computeConsistencyImpulse(void) {
   }
 
   // figure out which friction constraints need impulses
-  for (i = 0; i < constraints.n; i++) {
+  for (i = 0; i < isize(constraints); i++) {
     constraint *c = getConstraint(i);
     if (IS_OF_TYPE(c, frictionContact, 1)) {
       frictionContact *fc = (frictionContact *)c;
@@ -827,14 +827,14 @@ int constraintSolver::applyImpulse(void) {
   return 1;
 }
 
-void constraintSolver::computeAf(ptrList &D) {
+void constraintSolver::computeAf(std::vector<int> &D) {
   Af.resize(n, n);
   Rf.resize(n, n);
   Rf.makeIdentity();
   Af = 0;
 
-  for (int i = 0; i < D.n; i++) {
-    int k = D.getInt(i);  // index of 1st frictional component
+  for (int i = 0; i < isize(D); i++) {
+    int k = D[i];  // index of 1st frictional component
     frictionContact *fc = (frictionContact *)(constraintFromIndex[k]);
     if (k != fc->findex + 1) continue;  // handle w/ 1st component
     int j = fc->findex;                 // index of normal component
@@ -866,14 +866,14 @@ void constraintSolver::computeAf(ptrList &D) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// int constraintSolver::computeFDirection(ptrList &U)
+// int constraintSolver::computeFDirection(std::vector<int> &U)
 //
 //////////////////////////////////////////////////////////////////////
-int constraintSolver::computeFDirection(ptrList &U) {
+int constraintSolver::computeFDirection(std::vector<int> &U) {
   int i, j;
   int d;
   vector adir(n);
-  ptrList D;
+  std::vector<int> D;
 
   df = 0;
   v1 = 0;
@@ -881,8 +881,8 @@ int constraintSolver::computeFDirection(ptrList &U) {
 
   bzero(sign, n * sizeof(int));
 
-  for (i = 0; i < U.n; i++) {
-    d = U.getInt(i);
+  for (i = 0; i < isize(U); i++) {
+    d = U[i];
     constraint *c = constraintFromIndex[d];
     if (driveForce[d]) {
       if (fabs(f(d)) < tol(d))
@@ -917,7 +917,7 @@ int constraintSolver::computeFDirection(ptrList &U) {
   }
 
   D = NCf;
-  D.merge(&S);
+  mergeUnique(D, S);
 
   adir.normalize();
   if (verboseLevel >= SO_DEBUG) PRINT_VECTOR(adir);
@@ -935,9 +935,9 @@ int constraintSolver::computeFDirection(ptrList &U) {
     printArr("driveForce", driveForce, n);
   }
 
-  if (C.n > 0) {
-    for (i = 0; i < U.n; i++) {
-      d = U.getInt(i);
+  if (isize(C) > 0) {
+    for (i = 0; i < isize(U); i++) {
+      d = U[i];
       constraint *c = constraintFromIndex[d];
 
       // compute the contribution from v1 from the dth column of A
@@ -960,28 +960,27 @@ int constraintSolver::computeFDirection(ptrList &U) {
     }
 
     // now, set ignored to zero for every j that's in C
-    for (i = 0; i < C.n; i++) {
-      j = C.getInt(i);
+    for (i = 0; i < isize(C); i++) {
+      j = C[i];
       ignored[j] = 0;
     }
 
     // same for Cf
-    for (i = 0; i < Cf.n; i++) {
-      frictionContact *fc =
-          (frictionContact *)(constraintFromIndex[Cf.getInt(i)]);
+    for (i = 0; i < isize(Cf); i++) {
+      frictionContact *fc = (frictionContact *)(constraintFromIndex[Cf[i]]);
       // we could be working on the other component of a force
       // in Cf, so check for that
-      if (!U.isPresent(fc->findex + 1)) ignored[fc->findex + 1] = 0;
-      if (!U.isPresent(fc->findex + 2)) ignored[fc->findex + 2] = 0;
+      if (!contains(U, fc->findex + 1)) ignored[fc->findex + 1] = 0;
+      if (!contains(U, fc->findex + 2)) ignored[fc->findex + 2] = 0;
     }
 
-    if (D.n == 0) {
+    if (isize(D) == 0) {
       // don't have to worry about keeping friction forces satisfied
       if (!solveSystem(A, x, v1, ignored)) {
         if (verboseLevel >= SO_ERRORS) {
           logError("constraintSolver::computeFDirection");
           logPrintf("  solveSystem() failed, constraint\n");
-          logPrintf("C.n: %d\n", C.n);
+          logPrintf("C.n: %d\n", isize(C));
           logPrintf("debugCount: %d\n", constraintDebugCount);
           PRINT_MATRIX(A);
         }
@@ -1008,7 +1007,7 @@ int constraintSolver::computeFDirection(ptrList &U) {
         if (verboseLevel >= SO_ERRORS) {
           logError("constraintSolver::computeFDirection");
           logPrintf("  solveSystem() failed\n");
-          logPrintf("C.n: %d\n", C.n);
+          logPrintf("C.n: %d\n", isize(C));
           logPrintf("debugCount: %d\n", constraintDebugCount);
           PRINT_MATRIX(A);
         }
@@ -1032,15 +1031,15 @@ int constraintSolver::computeFDirection(ptrList &U) {
   // fill in driving entries of df
   // this loop skips the friction components of forces being driven;
   // they'll get accounted for in the next loop over D
-  for (i = 0; i < U.n; i++) {
-    d = U.getInt(i);
+  for (i = 0; i < isize(U); i++) {
+    d = U[i];
     df(d) = adir(d);
     // df(d) = sign[d];
   }
 
   // compute dfx, dfy for constraints in D
-  for (i = 0; i < D.n; i++) {
-    int k = D.getInt(i);  // index of 1st frictional component
+  for (i = 0; i < isize(D); i++) {
+    int k = D[i];  // index of 1st frictional component
     frictionContact *fc = (frictionContact *)(constraintFromIndex[k]);
     if (k != fc->findex + 1) continue;  // handle w/ 1st component
     double dfn = df(fc->findex);
@@ -1056,15 +1055,15 @@ int constraintSolver::computeFDirection(ptrList &U) {
   return 1;
 }
 
-double constraintSolver::computeNullspaceFStep(ptrList &U) {
+double constraintSolver::computeNullspaceFStep(std::vector<int> &U) {
   int i, j, retval;
-  ptrList D;
+  std::vector<int> D;
   int *ignoredCols = NULL;
 
   D = NCf;
-  D.merge(&S);
+  mergeUnique(D, S);
 
-  if (D.n > 0) {
+  if (isize(D) > 0) {
     // first, compute Af.  don't ignore any rows/cols when computing it, so
     // we need to zero ignored[]
     bzero(ignored, n * sizeof(int));
@@ -1077,15 +1076,14 @@ double constraintSolver::computeNullspaceFStep(ptrList &U) {
   }
 
   // now, set ignored to zero for every j that's in C
-  for (i = 0; i < C.n; i++) {
-    j = C.getInt(i);
+  for (i = 0; i < isize(C); i++) {
+    j = C[i];
     ignored[j] = 0;
   }
 
   // same for Cf
-  for (i = 0; i < Cf.n; i++) {
-    frictionContact *fc =
-        (frictionContact *)(constraintFromIndex[Cf.getInt(i)]);
+  for (i = 0; i < isize(Cf); i++) {
+    frictionContact *fc = (frictionContact *)(constraintFromIndex[Cf[i]]);
     ignored[fc->findex + 1] = 0;
     ignored[fc->findex + 2] = 0;
   }
@@ -1104,14 +1102,13 @@ double constraintSolver::computeNullspaceFStep(ptrList &U) {
 
   // want to keep same acceleration for i in NCf, so set ignored to 0 for
   // these entries
-  for (i = 0; i < NCf.n; i++) {
-    frictionContact *fc =
-        (frictionContact *)(constraintFromIndex[NCf.getInt(i)]);
+  for (i = 0; i < isize(NCf); i++) {
+    frictionContact *fc = (frictionContact *)(constraintFromIndex[NCf[i]]);
     ignored[fc->findex + 1] = 0;
     ignored[fc->findex + 2] = 0;
   }
 
-  if (D.n == 0) {
+  if (isize(D) == 0) {
     retval = findNullspace(A, NS);
   } else {
     retval = findNullspace(Af, NS, ignored, ignoredCols);
@@ -1132,7 +1129,7 @@ double constraintSolver::computeNullspaceFStep(ptrList &U) {
   mmult(PNS, NS, transpose(NS));
 
   if (verboseLevel >= SO_DEBUG) {
-    if (D.n == 0) {
+    if (isize(D) == 0) {
       PRINT_MATRIX(A);
     } else {
       PRINT_MATRIX(Af);
@@ -1145,8 +1142,8 @@ double constraintSolver::computeNullspaceFStep(ptrList &U) {
   df = PNS * f;
   df.negate();
 
-  for (i = 0; i < D.n; i++) {
-    int k = D.getInt(i);  // index of 1st frictional component
+  for (i = 0; i < isize(D); i++) {
+    int k = D[i];  // index of 1st frictional component
     frictionContact *fc = (frictionContact *)(constraintFromIndex[k]);
     if (k != fc->findex + 1) continue;  // handle w/ 1st component
     j = fc->findex;                     // index of normal component
@@ -1205,11 +1202,11 @@ static double computeForceLimitStep(vector &f, vector &df, constraint *c,
 
 //////////////////////////////////////////////////////////////////////
 //
-// double constraintSolver::maxStep(ptrList &U, int &j, int &limited)
+// double constraintSolver::maxStep(std::vector<int> &U, int &j, int &limited)
 //   computes the maximum step that can be taken in the df direction.
 //
 //////////////////////////////////////////////////////////////////////
-double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
+double constraintSolver::maxStep(std::vector<int> &U, int &j, int &limited) {
   double s = HUGE_VAL;
   double s2;
   int i, d, k;
@@ -1219,8 +1216,8 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
   j = -1;
 
   // first check stepsizes for indices in U
-  for (i = 0; i < U.n; i++) {
-    d = U.getInt(i);
+  for (i = 0; i < isize(U); i++) {
+    d = U[i];
     constraint *c = constraintFromIndex[d];
 
     // if we're driving d's force to zero, check the stepsize for that
@@ -1296,8 +1293,8 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
   }
 
   // for constraints in C, compute step size that will make f(i) zero
-  for (k = 0; k < C.n; k++) {
-    i = C.getInt(k);
+  for (k = 0; k < isize(C); k++) {
+    i = C[k];
     constraint *Cc = constraintFromIndex[i];
 
     if (df(i) < -CONSTRAINT_TOL && !Cc->isBilateral()) {
@@ -1325,8 +1322,8 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
   }
 
   // for constraints in NC, compute step size that will make a(i) zero
-  for (k = 0; k < NC.n; k++) {
-    i = NC.getInt(k);
+  for (k = 0; k < isize(NC); k++) {
+    i = NC[k];
     constraint *Cc = constraintFromIndex[i];
     if (da(i) < -CONSTRAINT_TOL && !Cc->isBilateral()) {
       s2 = Cc->computeAStep(a, da, f, df, i);
@@ -1343,12 +1340,12 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
 
   // for constraints in Cf, compute step size that will make (fx, fy) greater
   // than muS*fn
-  for (k = 0; k < Cf.n; k++) {
-    i = Cf.getInt(k);
+  for (k = 0; k < isize(Cf); k++) {
+    i = Cf[k];
     constraint *Cc = constraintFromIndex[i];
     int otherD = Cc->findex + 1;
     if (otherD == i) otherD = Cc->findex + 2;
-    if (U.isPresent(otherD)) {
+    if (contains(U, otherD)) {
       // we're working on the other component of c
       if (driveForce[otherD]) continue;
     }
@@ -1365,8 +1362,8 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
   }
 
   // for constraints in NCf, compute step size that will make a(i) zero
-  for (k = 0; k < NCf.n; k++) {
-    i = NCf.getInt(k);
+  for (k = 0; k < isize(NCf); k++) {
+    i = NCf[k];
     constraint *Cc = constraintFromIndex[i];
     s2 = Cc->computeAStep(a, da, f, df, i);
     if (s2 < 0) s2 = 0;
@@ -1381,8 +1378,8 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
     }
   }
 
-  for (i = 0; i < U.n; i++) {
-    d = U.getInt(i);
+  for (i = 0; i < isize(U); i++) {
+    d = U[i];
     constraint *c = constraintFromIndex[d];
 
     if (c->isFrictional(d) && j != c->findex + 1 && j != c->findex + 2) {
@@ -1398,7 +1395,7 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// int constraintSolver::driveToZero(ptrList &U, int &gaveUp)
+// int constraintSolver::driveToZero(std::vector<int> &U, int &gaveUp)
 //   tries to drive the acceleration to zero for every constraint
 //   index in U.  In Baraff's algorithm from [1], this function
 //   only drives a single constraint dimension to zero.
@@ -1414,19 +1411,19 @@ double constraintSolver::maxStep(ptrList &U, int &j, int &limited) {
 //         afterwards; restart w/ new constraint set
 //
 //////////////////////////////////////////////////////////////////////
-int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
+int constraintSolver::driveToZero(std::vector<int> &U, int &gaveUp) {
   int i, j = -1, k, lastJ = -1;
   int timeout = n * n / 4;
   double s = 1, lastStep, smax;
   vector a2(n);
-  ptrList *lastSet = NULL;
+  std::vector<int> *lastSet = NULL;
   int removeJ;
   int d;
   constraint *c;
   int limited = 0;
-  ptrList G;
+  std::vector<int> G;
   int Ghead = 0;
-  ptrList G2;
+  std::vector<int> G2;
   int givingUpIdx = -1;
   int noUchange = 0;
 
@@ -1445,8 +1442,8 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
   // broken.  Note that non-frictional forces that we've given up on don't
   // need to be driven to zero, since we give up on them only when
   // the cycle between NC and C (and thus have zero force already)
-  for (i = 0; i < U.n; i++) {
-    d = U.getInt(i);
+  for (i = 0; i < isize(U); i++) {
+    d = U[i];
     c = constraintFromIndex[d];
 
     if (c->isFrictional(d)) {
@@ -1483,8 +1480,8 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
     //
     // see if any constraints in U have become satisfied
     //
-    for (i = 0; i < U.n; i++) {
-      int d = U.getInt(i);
+    for (i = 0; i < isize(U); i++) {
+      int d = U[i];
       constraint *c = constraintFromIndex[d];
 
       if (c->satisfied(a, f, d - c->findex)) {
@@ -1496,18 +1493,18 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
 
         if (c->isFrictional(d)) {
           d = c->findex + 1;
-          if (!Cf.isPresent(d) && !NCf.isPresent(d)) {
+          if (!contains(Cf, d) && !contains(NCf, d)) {
             if (fabs(a(c->findex + 1)) < tol(c->findex + 1) &&
                 fabs(a(c->findex + 2)) < tol(c->findex + 2)) {
               if (verboseLevel >= SO_DEBUG) logPrintf("=== %d -> Cf\n", d);
-              Cf.addInt(d);
+              Cf.push_back(d);
             } else {
               if (verboseLevel >= SO_DEBUG) {
                 logPrintf("=== %d -> NCf\n", d);
                 logPrintf(" a = (%g, %g) f = (%g, %g)\n", a(c->findex + 1),
                           a(c->findex + 2), f(c->findex + 1), f(c->findex + 2));
               }
-              NCf.addInt(d);
+              NCf.push_back(d);
             }
           } else if (verboseLevel >= SO_DEBUG) {
             logPrintf("%d was already present in Cf or NCf.\n", d);
@@ -1517,24 +1514,24 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
             if (c->hasPosLimit(d - c->findex) &&
                 fabs(c->maxForce[d - c->findex] / f(d) - 1) < tol(d)) {
               if (verboseLevel >= SO_DEBUG) logPrintf("=== %d -> Lp\n", d);
-              Lp.addInt(d);
+              Lp.push_back(d);
             } else if (c->hasNegLimit(d - c->findex) &&
                        fabs(c->minForce[d - c->findex] / f(d) - 1) < tol(d)) {
               if (verboseLevel >= SO_DEBUG) logPrintf("=== %d -> Ln\n", d);
-              Ln.addInt(d);
+              Ln.push_back(d);
             } else {
               if (verboseLevel >= SO_DEBUG) logPrintf("=== %d -> C\n", d);
-              C.addInt(d);
+              C.push_back(d);
             }
           } else {
             if (verboseLevel >= SO_DEBUG) {
               logPrintf("=== %d -> NC\n", d);
               logPrintf("   a(%d) = %g\n", d, a(d));
             }
-            NC.addInt(d);
+            NC.push_back(d);
           }
         }
-        U.removePtr(i);
+        removeAt(U, i);
         i--;
       } else if (driveForce[d] && fabs(f(d)) < tol(d)) {
         if (verboseLevel >= SO_DEBUG) {
@@ -1545,31 +1542,32 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
       }
     }
 
-    if (U.n == 0) {
+    if (isize(U) == 0) {
       if (verboseLevel >= SO_DEBUG) {
         logPrintf("no more constraints in U.\n");
       }
-      if (G.n > 0) {
-        int idx = lrand48() % G.n;
-        int d = G.getInt(idx);
-        G.removePtr(idx);
+      if (isize(G) > 0) {
+        int idx = lrand48() % isize(G);
+        int d = G[idx];
+        removeAt(G, idx);
 
         if (verboseLevel >= SO_DEBUG) {
-          logPrintf("adding constraint %d from G.  |G| = %d\n", d, G.n - Ghead);
+          logPrintf("adding constraint %d from G.  |G| = %d\n", d,
+                    isize(G) - Ghead);
         }
 
         constraint *c = constraintFromIndex[d];
         if (c->isFrictional(d)) {
           // add both friction components
-          U.addInt(d);
-          U.addInt(d + 1);
+          U.push_back(d);
+          U.push_back(d + 1);
           if (fabs(f(d)) > tol(d)) driveForce[d] = 1;
           if (fabs(f(d + 1)) > tol(d + 1)) driveForce[d + 1] = 1;
           if (verboseLevel >= SO_DEBUG) {
             logPrintf("  adding other component %d\n", d + 1);
           }
         } else {
-          U.addInt(d);
+          U.push_back(d);
         }
         // loop back here so we test to see if c is now satisfied; this
         // can occur when (for example) we give up on a frictional
@@ -1660,7 +1658,7 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
     givingUpIdx = -1;
 
     // see if j is in U; k == index of j in U
-    if ((k = U.getIndex(j)) >= 0) {
+    if ((k = indexOf(U, j)) >= 0) {
       d = j;
       constraint *c = constraintFromIndex[d];
 
@@ -1668,13 +1666,13 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
         // not frictional; a(d) must be 0, or we've hit a force limit,
         // so we're done with this one
         if (limited == 0) {
-          C.addInt(d);
+          C.push_back(d);
         } else if (limited == 1) {
-          Lp.addInt(d);
+          Lp.push_back(d);
         } else {
-          Ln.addInt(d);
+          Ln.push_back(d);
         }
-        U.removePtr(k);
+        removeAt(U, k);
         if (verboseLevel >= SO_DEBUG) {
           logPrintf("=== %d ->%s\n", j,
                     limited == 0 ? "C" : (limited == 1 ? "Lp" : "Ln"));
@@ -1701,12 +1699,12 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
 
           if (fabs(a(d)) < tol(d)) {
             // don't need to drive a(d) any more
-            U.removePtr(k);
+            removeAt(U, k);
             if (verboseLevel >= SO_DEBUG) {
               logPrintf("=== direction %d satisfied\n", d);
             }
-            if (!Cf.isPresent(c->findex + 1)) {
-              Cf.addInt(c->findex + 1);
+            if (!contains(Cf, c->findex + 1)) {
+              Cf.push_back(c->findex + 1);
               if (verboseLevel >= SO_DEBUG) {
                 logPrintf("=== %d -> Cf\n", d);
               }
@@ -1716,28 +1714,28 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
           } else if (fc->atForceLimit) {
             // if the force limit has been reached then we need to add
             // c to NCf
-            U.removePtr(k);
-            k = U.getIndex(otherD);
-            if (k >= 0) U.removePtr(k);
+            removeAt(U, k);
+            k = indexOf(U, otherD);
+            if (k >= 0) removeAt(U, k);
 
             // if c was in Cf, we have to remove it first
-            k = Cf.getIndex(fc->findex + 1);
+            k = indexOf(Cf, fc->findex + 1);
             if (k >= 0) {
-              Cf.removePtr(k);
+              removeAt(Cf, k);
               if (verboseLevel >= SO_DEBUG) {
                 logPrintf("=== %d removed from Cf\n", fc->findex + 1);
               }
             }
             if (verboseLevel >= SO_DEBUG)
               logPrintf("=== %d ->NCf\n", fc->findex + 1);
-            NCf.addInt(fc->findex + 1);
+            NCf.push_back(fc->findex + 1);
             fc->computeDirection(f);
           }
         }
       }
-    } else if ((k = C.getIndex(j)) >= 0) {
-      C.removePtr(k);
-      ptrList *newSet;
+    } else if ((k = indexOf(C, j)) >= 0) {
+      removeAt(C, k);
+      std::vector<int> *newSet;
       if (limited == 0)
         newSet = &NC;
       else if (limited == 1)
@@ -1753,30 +1751,30 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
                     limited == 0 ? "NC" : (limited == 1 ? "Lp" : "Ln"));
         }
         lastSet = &C;
-        newSet->addInt(j);
+        newSet->push_back(j);
       }
-    } else if ((k = NC.getIndex(j)) >= 0) {
-      NC.removePtr(k);
+    } else if ((k = indexOf(NC, j)) >= 0) {
+      removeAt(NC, k);
       if (lastSet == &C && removeJ) {
         givingUpIdx = j;
       } else {
         if (verboseLevel >= SO_DEBUG) logPrintf("=== %d NC->C\n", j);
         lastSet = &NC;
-        C.addInt(j);
+        C.push_back(j);
       }
-    } else if ((k = Cf.getIndex(j)) >= 0) {
-      Cf.removePtr(k);
+    } else if ((k = indexOf(Cf, j)) >= 0) {
+      removeAt(Cf, k);
       if (lastSet == &NCf && removeJ) {
         givingUpIdx = j;
       } else {
         if (verboseLevel >= SO_DEBUG) logPrintf("=== %d Cf->NCf\n", j);
         lastSet = &Cf;
-        NCf.addInt(j);
+        NCf.push_back(j);
         frictionContact *fc = (frictionContact *)(constraintFromIndex[j]);
         fc->computeDirection(f);
       }
-    } else if ((k = NCf.getIndex(j)) >= 0) {
-      NCf.removePtr(k);
+    } else if ((k = indexOf(NCf, j)) >= 0) {
+      removeAt(NCf, k);
       if (lastSet == &Cf && removeJ) {
         givingUpIdx = j;
       } else {
@@ -1791,13 +1789,13 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
         } else {
           if (verboseLevel >= SO_DEBUG) logPrintf("=== %d NCf->Cf\n", j);
           lastSet = &NCf;
-          Cf.addInt(j);
+          Cf.push_back(j);
         }
       }
     }
 
     if (givingUpIdx >= 0) {
-      if (G2.isPresent(givingUpIdx)) {
+      if (contains(G2, givingUpIdx)) {
         // we've already given up on this one before, and may be in a loop.
         if (verboseLevel >= SO_DEBUG) {
           logPrintf("%d already present in G2.\n", givingUpIdx);
@@ -1833,16 +1831,16 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
             fc->dx *= fc->muS / fc->muD;
             fc->dy *= fc->muS / fc->muD;
             fc->sliding = 2;
-            S.addInt(fc->findex + 1);
-            S.addInt(fc->findex + 2);
+            S.push_back(fc->findex + 1);
+            S.push_back(fc->findex + 2);
             noUchange = 0;
           }
         }
       } else {
         if (verboseLevel >= SO_DEBUG)
           logPrintf("=== giving up on %d\n", givingUpIdx);
-        G.addInt(givingUpIdx);
-        G2.addInt(givingUpIdx);
+        G.push_back(givingUpIdx);
+        G2.push_back(givingUpIdx);
       }
       gaveUp = 1;
     }
@@ -1871,26 +1869,26 @@ int constraintSolver::driveToZero(ptrList &U, int &gaveUp) {
   }
 
   // failed; remove unsatisfied constraints from any sets they're in
-  for (i = 0; i < U.n; i++) {
-    int d = U.getInt(i);
+  for (i = 0; i < isize(U); i++) {
+    int d = U[i];
     constraint *c = constraintFromIndex[d];
     if (c->isFrictional(d)) {
       // remove both friction directions
-      C.removePtr((void *)(intptr_t)(c->findex + 1));
-      Cf.removePtr((void *)(intptr_t)(c->findex + 1));
-      NC.removePtr((void *)(intptr_t)(c->findex + 1));
-      NCf.removePtr((void *)(intptr_t)(c->findex + 1));
-      C.removePtr((void *)(intptr_t)(c->findex + 2));
-      Cf.removePtr((void *)(intptr_t)(c->findex + 2));
-      NC.removePtr((void *)(intptr_t)(c->findex + 2));
-      NCf.removePtr((void *)(intptr_t)(c->findex + 2));
+      removeValue(C, c->findex + 1);
+      removeValue(Cf, c->findex + 1);
+      removeValue(NC, c->findex + 1);
+      removeValue(NCf, c->findex + 1);
+      removeValue(C, c->findex + 2);
+      removeValue(Cf, c->findex + 2);
+      removeValue(NC, c->findex + 2);
+      removeValue(NCf, c->findex + 2);
     } else {
-      C.removePtr((void *)(intptr_t)d);
-      Cf.removePtr((void *)(intptr_t)d);
-      NC.removePtr((void *)(intptr_t)d);
-      NCf.removePtr((void *)(intptr_t)d);
-      Lp.removePtr((void *)(intptr_t)d);
-      Ln.removePtr((void *)(intptr_t)d);
+      removeValue(C, d);
+      removeValue(Cf, d);
+      removeValue(NC, d);
+      removeValue(NCf, d);
+      removeValue(Lp, d);
+      removeValue(Ln, d);
     }
   }
 
@@ -1913,8 +1911,8 @@ void constraintSolver::updateS(void) {
     if (IS_OF_TYPE(c, frictionContact, 1)) {
       frictionContact *fc = (frictionContact *)c;
       if (fc->sliding) {
-        S.addInt(c->findex + 1);
-        S.addInt(c->findex + 2);
+        S.push_back(c->findex + 1);
+        S.push_back(c->findex + 2);
       }
     }
   }
@@ -1924,7 +1922,7 @@ int constraintSolver::verifyForces(void) {
   int i, j;
   int ok = 1;
 
-  for (i = 0; i < constraints.n; i++) {
+  for (i = 0; i < isize(constraints); i++) {
     constraint *c = getConstraint(i);
     for (j = 0; j < c->dim(); j++) {
       if (!c->satisfied(a, f, j)) {
@@ -1948,8 +1946,8 @@ int constraintSolver::verifyForces(void) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// int constraintSolver::computeForces(ptrList *bconstraints,
-// 				       ptrList *uconstraints,
+// int constraintSolver::computeForces(std::vector<constraint *> *bconstraints,
+// 				       std::vector<constraint *> *uconstraints,
 //				       const vector &TmV,
 // 				       int &appliedImpulse)
 //   computes contact and constraint forces satisifying all of the
@@ -1957,13 +1955,13 @@ int constraintSolver::verifyForces(void) {
 //   at top of file), but solves for multiple forces simultaneously.
 //
 //////////////////////////////////////////////////////////////////////
-int constraintSolver::computeForces(ptrList *bconstraints,
-                                    ptrList *uconstraints, const vector &TmV,
-                                    int &appliedImpulse) {
+int constraintSolver::computeForces(std::vector<constraint *> *bconstraints,
+                                    std::vector<constraint *> *uconstraints,
+                                    const vector &TmV, int &appliedImpulse) {
   int i, j;
   int doCorrections = 0;
   vector dT(mech->systemDOFs);  // change to torque vector
-  ptrList U(n);
+  std::vector<int> U;
 
 reset:
 
@@ -1973,20 +1971,20 @@ reset:
 
   // first, add active constraints to constraints[]
   if (bconstraints) {
-    for (i = 0; i < bconstraints->n; i++) {
-      bconstraint *c = (bconstraint *)(bconstraints->list[i]);
+    for (i = 0; i < isize(*bconstraints); i++) {
+      bconstraint *c = (bconstraint *)((*bconstraints)[i]);
       if (c->active) {
-        constraints.addPtr(bconstraints->list[i]);
+        constraints.push_back((*bconstraints)[i]);
         bilateralOnly = 1;
       }
     }
   }
 
   if (uconstraints) {
-    for (i = 0; i < uconstraints->n; i++) {
-      uconstraint *c = (uconstraint *)(uconstraints->list[i]);
+    for (i = 0; i < isize(*uconstraints); i++) {
+      uconstraint *c = (uconstraint *)((*uconstraints)[i]);
       if (c->active) {
-        constraints.addPtr(uconstraints->list[i]);
+        constraints.push_back((*uconstraints)[i]);
         bilateralOnly = 0;
       }
     }
@@ -2003,10 +2001,10 @@ reset:
 
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("\n\n\n-----------computeForces: %d constraints---------\n",
-              constraints.n);
+              isize(constraints));
   }
 
-  if (constraints.n == 0) return 1;
+  if (isize(constraints) == 0) return 1;
 
   // compose matrices that we'll need later, and resize all vectors,
   // matrices, and sets appropriately
@@ -2056,7 +2054,7 @@ restart:
   vector cc(n);
   cc = 0;
   if (constraintUseCorrections) {
-    for (i = 0; i < constraints.n; i++) {
+    for (i = 0; i < isize(constraints); i++) {
       constraint *c = getConstraint(i);
       for (j = 0; j < c->dim(); j++) {
         if (c->correctDrift(j)) {
@@ -2084,7 +2082,7 @@ restart:
   // compute initial forces for bilateral
   // constraints
   ////////////////////////////////////////
-  if (bconstraints->n > 0) computeBilateralForces();
+  if (isize(*bconstraints) > 0) computeBilateralForces();
 
   if (!bilateralOnly && constraintComputeForces) {
     ////////////////////////////////////////
@@ -2107,9 +2105,9 @@ restart:
       U.clear();
       gaveUp = 0;
 
-      for (i = 0; i < constraints.n; i++) {
+      for (i = 0; i < isize(constraints); i++) {
         int addConstraint = 0;
-        constraint *c = (constraint *)(constraints.list[i]);
+        constraint *c = constraints[i];
 
         for (j = 0; j < c->dim(); j++) {
           if (c->isFrictional(j + c->findex)) {
@@ -2131,17 +2129,17 @@ restart:
             }
             if (c->isFrictional(j + c->findex)) {
               // add both of c's frictional coords
-              U.addInt(c->findex + 1);
-              U.addInt(c->findex + 2);
+              U.push_back(c->findex + 1);
+              U.push_back(c->findex + 2);
               break;
             } else
-              U.addInt(j + c->findex);
+              U.push_back(j + c->findex);
           }
         }
       }
 
       firstTime = 0;
-      if (U.n > 0) {
+      if (isize(U) > 0) {
         int retval = driveToZero(U, gaveUp);
         if (!retval) {
           satisfied = 0;
@@ -2161,7 +2159,7 @@ restart:
         }
       }
       if (gaveUp) bailCount++;
-      if (gaveUp || U.n > 0)
+      if (gaveUp || isize(U) > 0)
         satisfied = 0;
       else
         normalSatisfied = 1;

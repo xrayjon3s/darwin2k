@@ -44,10 +44,10 @@ int hexDemoStuff::simInit(d2kSimulator *Sim) {
   return 1;
 }
 
-int hexDemoStuff::init(ptrList *Cfgs) {
+int hexDemoStuff::init(std::vector<configuration *> *Cfgs) {
   if (pid) {
     logPrintf("using PID controller\n");
-    if (pid->cfgs.n == 0) {
+    if (isize(pid->cfgs) == 0) {
       logError("hexDemoStuff::init");
       logPrintf("  found a PID controller, but no cfgs are assigned to it.\n");
       logPrintf("  The pid controller must appear in the p-file before\n");
@@ -77,14 +77,14 @@ int jointLocker::readParams(paramParser *parser) {
   return 1;
 }
 
-int jointLocker::init(ptrList *Cfgs) {
+int jointLocker::init(std::vector<configuration *> *Cfgs) {
   int i, j, k;
 
   if (!d2kComponent::init(Cfgs)) {
     return 0;
   }
 
-  for (k = 0; k < cfgs.n; k++) {
+  for (k = 0; k < isize(cfgs); k++) {
     configuration *c = getCfg(k);
 
     for (i = 0; i < c->numChains(); i++) {

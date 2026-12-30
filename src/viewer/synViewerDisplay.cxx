@@ -82,11 +82,11 @@ void synViewerDisplay::addPanelSections(void) {
 }
 
 void synViewerDisplay::addCfg(configuration *cfg, enum axesDisplayType) {
-  if (cfgs.n == 0) {
+  if (cfgs.empty()) {
     class link *base = cfg->mech->root;
     view->setBase([base] { return viewer::linkPose(*base); });
   }
-  cfgs.addPtr(cfg);
+  cfgs.push_back(cfg);
 
   mechanism *mech = cfg->mech;
   for (int i = 0; i < mech->numLinks(); i++) {
@@ -100,8 +100,8 @@ void synViewerDisplay::addCfg(configuration *cfg, enum axesDisplayType) {
 }
 
 void synViewerDisplay::removeCfg(configuration *cfg) {
-  if (cfgs.n > 0 && getCfg(0) == cfg) view->setBase(nullptr);
-  cfgs.removePtr(cfg);
+  if (!cfgs.empty() && getCfg(0) == cfg) view->setBase(nullptr);
+  removeValue(cfgs, cfg);
   for (int id : cfgMeshes[cfg]) view->removeMesh(id);
   cfgMeshes.erase(cfg);
   cfgInfo.erase(cfg);
@@ -136,7 +136,7 @@ void synViewerDisplay::addPath(path *p) {
 void synViewerDisplay::addForceLines(LineSet *lines) {
   const Vec3 red = {1, 0.2, 0.2}, green = {0.2, 1, 0.2};
   const viewer::SceneSettings &s = view->settings;
-  for (int i = 0; i < cfgs.n; i++) {
+  for (int i = 0; i < isize(cfgs); i++) {
     mechanism *mech = getCfg(i)->mech;
     for (int j = 0; j < mech->numLinks(); j++) {
       class link *l = mech->getLink(j);
@@ -166,7 +166,7 @@ void synViewerDisplay::drawConfigurations(void) {
 
 void synViewerDisplay::drawMetrics(void) {
   evaluator *ev = (evaluator *)sim;
-  for (int i = 0; i < ev->metrics.n; i++) {
+  for (int i = 0; i < isize(ev->metrics); i++) {
     metric *m = ev->getMetric(i);
     if (!m->isStateDependent()) continue;
     stateDependentMetric *sdm = (stateDependentMetric *)m;
@@ -238,15 +238,15 @@ static void addObstacles(dynamicSystem *ds, viewer::SceneViewer *view) {
     dynoObject *obj = ds->getObject(i);
     if (!IS_OF_TYPE(obj, dynoContactor, 1)) continue;
     dynoCollisionDetector *cd = ((dynoContactor *)obj)->cd;
-    for (int j = 0; j < cd->obstacles->n; j++) {
+    for (int j = 0; j < isize(*cd->obstacles); j++) {
       viewer::addObstacle(cd->getObstacle(j), view);
     }
     break;
   }
 }
 
-synDisplay *initDisplay(d2kSimulator *sim, ptrList *cfgs, paramParser *parser,
-                        const char *name) {
+synDisplay *initDisplay(d2kSimulator *sim, std::vector<configuration *> *cfgs,
+                        paramParser *parser, const char *name) {
   bool hasContext = parser && parser->pushContext("synGLDisplay");
   synViewerDisplay *display;
   try {
@@ -258,11 +258,9 @@ synDisplay *initDisplay(d2kSimulator *sim, ptrList *cfgs, paramParser *parser,
   }
   if (hasContext) parser->popContext();
 
-  for (int i = 0; i < cfgs->n; i++) {
-    display->addCfg((configuration *)(cfgs->list[i]));
-  }
+  for (configuration *cfg : *cfgs) display->addCfg(cfg);
   if (sim) {
-    for (int i = 0; i < sim->d2kComponents.n; i++) {
+    for (int i = 0; i < isize(sim->d2kComponents); i++) {
       createObjDisplay(sim->getComponent(i), display);
     }
     if (sim->ds) addObstacles(sim->ds, display->view.get());

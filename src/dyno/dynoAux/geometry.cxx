@@ -98,13 +98,13 @@ void transformPolyCoords(mpoly *p, const triple &trans, const quaternion &q) {
   }
 }
 
-void transformPolyListCoords(ptrList *l, const triple &trans,
+void transformPolyListCoords(std::vector<mpoly *> *l, const triple &trans,
                              const quaternion &q) {
   matrix r(q);
   int i;
 
-  for (int j = 0; j < l->n; j++) {
-    mpoly *p = (mpoly *)(l->list[j]);
+  for (int j = 0; j < isize(*l); j++) {
+    mpoly *p = (*l)[j];
 
     for (i = 0; i < p->npts; i++) {
       p->pts[i] = r * p->pts[i] + trans;
@@ -124,7 +124,7 @@ void transformPartCoords(part *p, const triple &trans, const quaternion &q) {
   tmatrix t(q, trans);
 
   int i;
-  for (i = 0; i < p->mpolyList->n; i++) {
+  for (i = 0; i < isize(*p->mpolyList); i++) {
     mpoly *poly = p->getMPoly(i);
 
     for (int j = 0; j < poly->npts; j++) {
@@ -133,7 +133,7 @@ void transformPartCoords(part *p, const triple &trans, const quaternion &q) {
   }
 
   if (p->bpolyList) {
-    for (i = 0; i < p->bpolyList->n; i++) {
+    for (i = 0; i < isize(*p->bpolyList); i++) {
       mpoly *poly = p->getBPoly(i);
 
       for (int j = 0; j < poly->npts; j++) {
@@ -143,7 +143,7 @@ void transformPartCoords(part *p, const triple &trans, const quaternion &q) {
   }
 
   if (p->dpolyList) {
-    for (i = 0; i < p->dpolyList->n; i++) {
+    for (i = 0; i < isize(*p->dpolyList); i++) {
       mpoly *poly = p->getDPoly(i);
 
       for (int j = 0; j < poly->npts; j++) {
@@ -152,7 +152,7 @@ void transformPartCoords(part *p, const triple &trans, const quaternion &q) {
     }
   }
 
-  for (i = 0; i < p->connectors->n; i++) {
+  for (i = 0; i < isize(*p->connectors); i++) {
     connector *c = (connector *)p->getConnector(i);
     c->frame = t * c->frame;
   }
@@ -542,16 +542,17 @@ assembly *makeElbowJoint(synObject *owner, double w, double h, double l,
 //
 // makeRegularHollowPrism() - makes polyhedrons for a hollow prism of specified
 //   length, # sides, wall thickness, and radius.  the axis of the prism
-//   is aligned with the z axis.  Returns a ptrList containing the prism's
+//   is aligned with the z axis.  Returns a vector containing the prism's
 //   polyhedrons.
 //
 //////////////////////////////////////////////////////////////////////
 
-ptrList *makeRegularHollowPrism(int n, double l, double r, double t,
-                                double density, const float *color,
-                                int computeNormals) {
+std::vector<mpoly *> *makeRegularHollowPrism(int n, double l, double r,
+                                             double t, double density,
+                                             const float *color,
+                                             int computeNormals) {
   int i, j, k;
-  ptrList *p = new ptrList;
+  std::vector<mpoly *> *p = new std::vector<mpoly *>;
   double theta;
   double xo1, yo1, xo2, yo2;
   double xi1, yi1, xi2, yi2;
@@ -560,7 +561,7 @@ ptrList *makeRegularHollowPrism(int n, double l, double r, double t,
   if (t >= r) {
     logWarning("makeRegularHollowPrism");
     logPrintf("  thickness > radius in makeRegularHollowPrism.\n");
-    p->addPtr(makeRegularPrism(n, l, r, density, color));
+    p->push_back(makeRegularPrism(n, l, r, density, color));
     return p;
   }
   ir = computeInnerRadius(n, r, t);
@@ -578,7 +579,7 @@ ptrList *makeRegularHollowPrism(int n, double l, double r, double t,
 
     mpoly *side = new mpoly;
     side->density = density;
-    p->addPtr(side);
+    p->push_back(side);
 
     polyhedronFace *f = new polyhedronFace[6];
     triple *vert = new triple[8];
@@ -849,8 +850,8 @@ assembly *makeTelescopingBeam(synObject *owner, double l1, double l2, double ow,
 
   p1->getConnector(0)->rotate(tmatrix::y, M_PI);
 
-  a->connectors->addPtr(p1->getConnector(0));
-  a->connectors->addPtr(p2->getConnector(1));
+  a->connectors->push_back(p1->getConnector(0));
+  a->connectors->push_back(p2->getConnector(1));
 
   a->root = p1;
 
@@ -909,8 +910,8 @@ assembly *makeTelescopingBeam3(synObject *owner, double l1, double l2,
 
   p1->getConnector(0)->rotate(tmatrix::y, M_PI);
 
-  a->connectors->addPtr(p1->getConnector(0));
-  a->connectors->addPtr(p3->getConnector(1));
+  a->connectors->push_back(p1->getConnector(0));
+  a->connectors->push_back(p3->getConnector(1));
 
   a->root = p1;
 
@@ -924,7 +925,7 @@ assembly *makeTelescopingTube(synObject *owner, double l1, double l2, double l3,
                               const float *color3) {
   assembly *a;
   part *p1, *p2, *p3;
-  ptrList *tubePolys;
+  std::vector<mpoly *> *tubePolys;
   mpoly *lowDetailTube;
   connector *c, *c1, *c2, *c3;
   joint *jt12, *jt23;
@@ -1045,8 +1046,8 @@ assembly *makeTelescopingTube(synObject *owner, double l1, double l2, double l3,
 
   p1->getConnector(0)->rotate(tmatrix::y, M_PI);
 
-  a->connectors->addPtr(p1->getConnector(0));
-  a->connectors->addPtr(p3->getConnector(1));
+  a->connectors->push_back(p1->getConnector(0));
+  a->connectors->push_back(p3->getConnector(1));
 
   a->root = p1;
 
@@ -1178,10 +1179,10 @@ mpoly *readMPoly(FILE *fp, int process) {
   return p;
 }
 
-ptrList *readMPolyList(FILE *fp, int process) {
+std::vector<mpoly *> *readMPolyList(FILE *fp, int process) {
   int i;
   int np;
-  ptrList *p;
+  std::vector<mpoly *> *p;
 
   if (fscanf(fp, "%d", &np) != 1) {
     logError("readMPolyList");
@@ -1189,8 +1190,8 @@ ptrList *readMPolyList(FILE *fp, int process) {
     return NULL;
   }
 
-  if (np > 0) p = new ptrList(np);
-  p = new ptrList[1];
+  if (np > 0) p = new std::vector<mpoly *>;
+  p = new std::vector<mpoly *>[1];
 
   for (i = 0; i < np; i++) {
     mpoly *mp = readMPoly(fp, process);
@@ -1198,12 +1199,12 @@ ptrList *readMPolyList(FILE *fp, int process) {
       logError("readMPolyList");
       logPrintf("  couldn't read mpoly %d from file\n", i);
       for (i--; i >= 0; i--) {
-        delete (mpoly *)(p->list[i]);
+        delete (*p)[i];
       }
       delete p;
       return NULL;
     }
-    p->addPtr(mp);
+    p->push_back(mp);
   }
 
   return p;
@@ -1213,16 +1214,16 @@ int connectAssemblies(assembly *as1, int cnId1, assembly *as2, int cnId2,
                       double twistDegrees, int useJoint) {
   int error = 0;
 
-  if (cnId1 < 0 || cnId1 >= as1->connectors->n) {
+  if (cnId1 < 0 || cnId1 >= isize(*as1->connectors)) {
     logError("connectAssemblies");
     logPrintf("  bad connector id1 %d (should be 0..%d)\n", cnId1,
-              as1->connectors->n - 1);
+              isize(*as1->connectors) - 1);
     return 0;
   }
-  if (cnId2 < 0 || cnId2 >= as2->connectors->n) {
+  if (cnId2 < 0 || cnId2 >= isize(*as2->connectors)) {
     logError("connectAssemblies");
     logPrintf("  bad connector id2 %d (should be 0..%d)\n", cnId2,
-              as2->connectors->n - 1);
+              isize(*as2->connectors) - 1);
     return 0;
   }
 
@@ -1246,14 +1247,15 @@ int connectAssemblies(assembly *as1, int cnId1, assembly *as2, int cnId2,
 
   as1->merge(as2);
   delete as2;
-  as1->connectors->removePtr(c2);
-  as1->connectors->removePtr(c1);
+  removeValue(*as1->connectors, c2);
+  removeValue(*as1->connectors, c1);
 
   return 1;
 }
 
-ptrList *makeUbracket(double radius, double width, double clearance,
-                      double thickness, double density, const float *color) {
+std::vector<mpoly *> *makeUbracket(double radius, double width,
+                                   double clearance, double thickness,
+                                   double density, const float *color) {
   mpoly *cap1 =
       makeRoundedRectangle(radius, clearance, thickness, density, color);
   mpoly *cap2 =
@@ -1261,10 +1263,10 @@ ptrList *makeUbracket(double radius, double width, double clearance,
   mpoly *bracket =
       createBlock(triple(2 * radius, thickness, width),
                   triple(-radius, -clearance, -width / 2), density, color);
-  ptrList *polys = new ptrList(3);
-  polys->addPtr(cap1);
-  polys->addPtr(cap2);
-  polys->addPtr(bracket);
+  std::vector<mpoly *> *polys = new std::vector<mpoly *>;
+  polys->push_back(cap1);
+  polys->push_back(cap2);
+  polys->push_back(bracket);
   transformPolyCoords(cap1, triple(0, 0, width / 2), quaternion(0));
   transformPolyCoords(cap2, triple(0, 0, -thickness - width / 2),
                       quaternion(0));

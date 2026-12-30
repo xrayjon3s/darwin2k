@@ -60,18 +60,18 @@ DEFINE_CLASS_ID(scaraElbow2);
 DEFINE_CLASS_ID(driveMotor);
 DEFINE_CLASS_ID(genericJoint);
 
-ptrList elbowJoint2::depTab;
-ptrList offsetElbow::depTab;
-ptrList offsetElbow2::depTab;
-ptrList rightAngleJoint::depTab;
-ptrList rightAngleJoint2::depTab;
-ptrList inlineRevolute2::depTab;
-ptrList inlineRevolute3::depTab;
-ptrList scaraElbow::depTab;
-ptrList prismaticBeam2M::depTab;
-ptrList prismaticBeam3M::depTab;
-ptrList prismaticTube::depTab;
-ptrList genericJoint::depTab;
+std::vector<std::vector<int> *> elbowJoint2::depTab;
+std::vector<std::vector<int> *> offsetElbow::depTab;
+std::vector<std::vector<int> *> offsetElbow2::depTab;
+std::vector<std::vector<int> *> rightAngleJoint::depTab;
+std::vector<std::vector<int> *> rightAngleJoint2::depTab;
+std::vector<std::vector<int> *> inlineRevolute2::depTab;
+std::vector<std::vector<int> *> inlineRevolute3::depTab;
+std::vector<std::vector<int> *> scaraElbow::depTab;
+std::vector<std::vector<int> *> prismaticBeam2M::depTab;
+std::vector<std::vector<int> *> prismaticBeam3M::depTab;
+std::vector<std::vector<int> *> prismaticTube::depTab;
+std::vector<std::vector<int> *> genericJoint::depTab;
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -140,9 +140,9 @@ int elbowJoint2::createGeometry(handedness whichSide) {
 
   mpoly *motorPoly = createMotorPoly(&act);
   mpoly *gearboxPoly = createGearheadPoly(&gbx);
-  ptrList *tubeList1 =
+  std::vector<mpoly *> *tubeList1 =
       makeRegularHollowPrism(8, l / 2, orad, t, mat.density, G_GREY1, 1);
-  ptrList *tubeList2 =
+  std::vector<mpoly *> *tubeList2 =
       makeRegularHollowPrism(8, l / 2, orad, t, mat.density, G_GREY2, 1);
   mpoly *cap1 = makeRegularPrism(8, t, orad, mat.density, G_GREY1, 1);
   mpoly *cap2 = makeRegularPrism(8, t, orad, mat.density, G_GREY2, 1);
@@ -214,14 +214,14 @@ int elbowJoint2::createGeometry(handedness whichSide) {
 }
 
 int elbowJoint2::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
+  if (isize(depTab) > 0) return 0;
 
-  ptrList *l = new ptrList(1);
-  l->addPtr(0);  // gearbox depends on motor (param 0)
+  std::vector<int> *l = new std::vector<int>;
+  l->push_back(0);  // gearbox depends on motor (param 0)
 
-  depTab.addPtr(NULL);  // motor
-  depTab.addPtr(l);     // gearbox
-  depTab.addPtr(NULL);  // material
+  depTab.push_back(NULL);  // motor
+  depTab.push_back(l);     // gearbox
+  depTab.push_back(NULL);  // material
 
   return 1;
 }
@@ -282,7 +282,7 @@ int offsetElbow::createGeometry(handedness whichSide) {
   mpoly *motorPoly = createMotorPoly(&act);
   mpoly *gearboxPoly = createGearheadPoly(&gbx);
 
-  ptrList *tubeList =
+  std::vector<mpoly *> *tubeList =
       makeRegularHollowPrism(8, l, orad, t, mat.density, G_GREY1, 1);
   mpoly *cap1 = makeRoundedRectangle(orad, d, t, mat.density, G_BLUE2);
   mpoly *cap2 = makeRoundedRectangle(orad, d, t, mat.density, G_BLUE2);
@@ -380,17 +380,17 @@ int offsetElbow::computeDeflections(ownerSegment *ms, linkForceContext *lf,
 }
 
 int offsetElbow::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
+  if (isize(depTab) > 0) return 0;
 
-  ptrList *l = new ptrList(1);
-  l->addPtr(0);  // gearbox depends on motor (param 0)
+  std::vector<int> *l = new std::vector<int>;
+  l->push_back(0);  // gearbox depends on motor (param 0)
 
-  depTab.addPtr(NULL);  // motor
-  depTab.addPtr(l);     // gearbox
-  depTab.addPtr(NULL);  // material
-  depTab.addPtr(NULL);  // o.d.
-  depTab.addPtr(NULL);  // wall thickness
-  depTab.addPtr(NULL);  // offset distance
+  depTab.push_back(NULL);  // motor
+  depTab.push_back(l);     // gearbox
+  depTab.push_back(NULL);  // material
+  depTab.push_back(NULL);  // o.d.
+  depTab.push_back(NULL);  // wall thickness
+  depTab.push_back(NULL);  // offset distance
 
   return 1;
 }
@@ -456,7 +456,7 @@ int offsetElbow2::createGeometry(handedness whichSide) {
   mpoly *gearboxPoly = createGearheadPoly(&gbx);
   mpoly *auxGearboxPoly = useAuxStage ? createGearheadPoly(&auxGbx) : NULL;
 
-  ptrList *tubeList =
+  std::vector<mpoly *> *tubeList =
       makeRegularHollowPrism(8, l, orad, t, mat.density, G_GREY1, 1);
   mpoly *cap1 = makeRoundedRectangle(orad, d, t, mat.density, G_BLUE2);
   mpoly *cap2 = makeRoundedRectangle(orad, d, t, mat.density, G_BLUE2);
@@ -553,16 +553,16 @@ int offsetElbow2::postInstantiationInit(void) {
 }
 
 int offsetElbow2::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
+  if (isize(depTab) > 0) return 0;
 
-  depTab.addPtr(NULL);  // motor
-  depTab.addPtr(NULL);  // gearbox
-  depTab.addPtr(NULL);  // aux gearbox
-  depTab.addPtr(NULL);  // material
-  depTab.addPtr(NULL);  // o.d.
-  depTab.addPtr(NULL);  // wall thickness
-  depTab.addPtr(NULL);  // offset distance
-  depTab.addPtr(NULL);  // use aux stage
+  depTab.push_back(NULL);  // motor
+  depTab.push_back(NULL);  // gearbox
+  depTab.push_back(NULL);  // aux gearbox
+  depTab.push_back(NULL);  // material
+  depTab.push_back(NULL);  // o.d.
+  depTab.push_back(NULL);  // wall thickness
+  depTab.push_back(NULL);  // offset distance
+  depTab.push_back(NULL);  // use aux stage
 
   return 1;
 }
@@ -622,7 +622,7 @@ int inlineRevolute2::createGeometry(handedness whichSide) {
   mpoly *motorPoly = createMotorPoly(&act);
   mpoly *gearboxPoly = createGearheadPoly(&gbx);
 
-  ptrList *tubeList1 =
+  std::vector<mpoly *> *tubeList1 =
       makeRegularHollowPrism(8, l, orad, t, mat.density, G_GREY1, 1);
   mpoly *cap1 = makeRegularPrism(8, t, orad, mat.density, G_BLUE1, 1);
 
@@ -655,7 +655,7 @@ int inlineRevolute2::createGeometry(handedness whichSide) {
     if (l2 > geomMinDim) {
       cap2 = makeRegularPrism(8, t, or2, mat.density, G_GREY2, 1);
       transformPolyCoords(cap2, triple(0, 0, l2), quaternion(0));
-      ptrList *tubeList2 =
+      std::vector<mpoly *> *tubeList2 =
           makeRegularHollowPrism(8, l2, or2, t, mat.density, G_GREY2, 1);
       mpoly *lowDetailTube2 = makeRegularPrism(lowDetailTubeNumSides, l2 + t,
                                                or2, mat.density, G_GREY2, 1);
@@ -762,17 +762,17 @@ connectorSpec *inlineRevolute2::getConnectorSpec(void) const {
 }
 
 int inlineRevolute2::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
+  if (isize(depTab) > 0) return 0;
 
-  ptrList *l = new ptrList(1);
-  l->addPtr(0);  // gearbox depends on motor (param 0)
+  std::vector<int> *l = new std::vector<int>;
+  l->push_back(0);  // gearbox depends on motor (param 0)
 
-  depTab.addPtr(NULL);  // motor
-  depTab.addPtr(l);     // gearbox
-  depTab.addPtr(NULL);  // material
-  depTab.addPtr(NULL);  // o.d.
-  depTab.addPtr(NULL);  // wall thickness
-  depTab.addPtr(NULL);  // length
+  depTab.push_back(NULL);  // motor
+  depTab.push_back(l);     // gearbox
+  depTab.push_back(NULL);  // material
+  depTab.push_back(NULL);  // o.d.
+  depTab.push_back(NULL);  // wall thickness
+  depTab.push_back(NULL);  // length
 
   return 1;
 }
@@ -846,7 +846,7 @@ int inlineRevolute3::createGeometry(handedness whichSide) {
   mpoly *gearboxPoly = createGearheadPoly(&gbx);
   mpoly *auxGearboxPoly = useAuxStage ? createGearheadPoly(&auxGbx) : NULL;
 
-  ptrList *tubeList1 =
+  std::vector<mpoly *> *tubeList1 =
       makeRegularHollowPrism(8, l, orad, t, mat.density, G_GREY1, 1);
   mpoly *cap1 = makeRegularPrism(8, t, orad, mat.density, G_BLUE1, 1);
 
@@ -884,7 +884,7 @@ int inlineRevolute3::createGeometry(handedness whichSide) {
     if (l2 > geomMinDim) {
       cap2 = makeRegularPrism(8, t, or2, mat.density, G_GREY2, 1);
       transformPolyCoords(cap2, triple(0, 0, l2), quaternion(0));
-      ptrList *tubeList2 =
+      std::vector<mpoly *> *tubeList2 =
           makeRegularHollowPrism(8, l2, or2, t, mat.density, G_GREY2, 1);
       mpoly *lowDetailTube2 = makeRegularPrism(lowDetailTubeNumSides, l2 + t,
                                                or2, mat.density, G_GREY2, 1);
@@ -964,16 +964,16 @@ paramSpec *inlineRevolute3::getParamSpec(void) const {
 }
 
 int inlineRevolute3::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
+  if (isize(depTab) > 0) return 0;
 
-  depTab.addPtr(NULL);  // motor
-  depTab.addPtr(NULL);  // gearbox
-  depTab.addPtr(NULL);  // aux gearbox (no dependency)
-  depTab.addPtr(NULL);  // material
-  depTab.addPtr(NULL);  // o.d.
-  depTab.addPtr(NULL);  // wall thickness
-  depTab.addPtr(NULL);  // length
-  depTab.addPtr(NULL);  // use aux stage
+  depTab.push_back(NULL);  // motor
+  depTab.push_back(NULL);  // gearbox
+  depTab.push_back(NULL);  // aux gearbox (no dependency)
+  depTab.push_back(NULL);  // material
+  depTab.push_back(NULL);  // o.d.
+  depTab.push_back(NULL);  // wall thickness
+  depTab.push_back(NULL);  // length
+  depTab.push_back(NULL);  // use aux stage
 
   return 1;
 }
@@ -1054,7 +1054,7 @@ int rightAngleJoint::createGeometry(handedness whichSide) {
   part *p1 = new part;
   mpoly *motorPoly = createMotorPoly(&act);
   mpoly *gearboxPoly = createGearheadPoly(&gbx);
-  ptrList *tubeList1 =
+  std::vector<mpoly *> *tubeList1 =
       makeRegularHollowPrism(8, l, orad, t, mat.density, G_BLUE2, 1);
   mpoly *cap1 = makeRegularPrism(8, t, orad, mat.density, G_BLUE2, 1);
 
@@ -1099,7 +1099,7 @@ int rightAngleJoint::createGeometry(handedness whichSide) {
     if (l2 > geomMinDim) {
       cap2 = makeRegularPrism(8, t, or2, mat.density, G_GREY2, 1);
       transformPolyCoords(cap2, triple(0, 0, l2), quaternion(0));
-      ptrList *tubeList2 =
+      std::vector<mpoly *> *tubeList2 =
           makeRegularHollowPrism(8, l2, or2, t, mat.density, G_GREY2, 1);
       mpoly *lowDetailTube2 =
           makeRegularPrism(lowDetailTubeNumSides, l2 + t - geomCollGap, or2,
@@ -1187,17 +1187,17 @@ int rightAngleJoint::computeDeflections(ownerSegment *ms, linkForceContext *lf,
 }
 
 int rightAngleJoint::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
+  if (isize(depTab) > 0) return 0;
 
-  ptrList *l = new ptrList(1);
-  l->addPtr(0);  // gearbox depends on motor (param 0)
+  std::vector<int> *l = new std::vector<int>;
+  l->push_back(0);  // gearbox depends on motor (param 0)
 
-  depTab.addPtr(NULL);  // motor
-  depTab.addPtr(l);     // gearbox
-  depTab.addPtr(NULL);  // material
-  depTab.addPtr(NULL);  // o.d.
-  depTab.addPtr(NULL);  // wall thickness
-  depTab.addPtr(NULL);  // length
+  depTab.push_back(NULL);  // motor
+  depTab.push_back(l);     // gearbox
+  depTab.push_back(NULL);  // material
+  depTab.push_back(NULL);  // o.d.
+  depTab.push_back(NULL);  // wall thickness
+  depTab.push_back(NULL);  // length
 
   return 1;
 }
@@ -1286,7 +1286,7 @@ int rightAngleJoint2::createGeometry(handedness whichSide) {
   mpoly *motorPoly = createMotorPoly(&act);
   mpoly *gearboxPoly = createGearheadPoly(&gbx);
   mpoly *auxGearboxPoly = useAuxStage ? createGearheadPoly(&auxGbx) : NULL;
-  ptrList *tubeList1 =
+  std::vector<mpoly *> *tubeList1 =
       makeRegularHollowPrism(8, l, orad, t, mat.density, G_BLUE2, 1);
   mpoly *cap1 = makeRegularPrism(8, t, orad, mat.density, G_BLUE2, 1);
 
@@ -1336,7 +1336,7 @@ int rightAngleJoint2::createGeometry(handedness whichSide) {
     if (l2 > geomMinDim) {
       cap2 = makeRegularPrism(8, t, or2, mat.density, G_GREY2, 1);
       transformPolyCoords(cap2, triple(0, 0, l2), quaternion(0));
-      ptrList *tubeList2 =
+      std::vector<mpoly *> *tubeList2 =
           makeRegularHollowPrism(8, l2, or2, t, mat.density, G_GREY2, 1);
       mpoly *lowDetailTube2 =
           makeRegularPrism(lowDetailTubeNumSides, l2 + t - geomCollGap, or2,
@@ -1402,16 +1402,16 @@ int rightAngleJoint2::createGeometry(handedness whichSide) {
 }
 
 int rightAngleJoint2::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
+  if (isize(depTab) > 0) return 0;
 
-  depTab.addPtr(NULL);  // motor
-  depTab.addPtr(NULL);  // gearbox
-  depTab.addPtr(NULL);  // aux gearbox
-  depTab.addPtr(NULL);  // material
-  depTab.addPtr(NULL);  // o.d.
-  depTab.addPtr(NULL);  // wall thickness
-  depTab.addPtr(NULL);  // length
-  depTab.addPtr(NULL);  // use aux stage
+  depTab.push_back(NULL);  // motor
+  depTab.push_back(NULL);  // gearbox
+  depTab.push_back(NULL);  // aux gearbox
+  depTab.push_back(NULL);  // material
+  depTab.push_back(NULL);  // o.d.
+  depTab.push_back(NULL);  // wall thickness
+  depTab.push_back(NULL);  // length
+  depTab.push_back(NULL);  // use aux stage
 
   return 1;
 }
@@ -1539,18 +1539,18 @@ connectorSpec *prismaticBeam2M::getConnectorSpec(void) const {
 }
 
 int prismaticBeam2M::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
+  if (isize(depTab) > 0) return 0;
 
-  ptrList *l = new ptrList(1);
-  l->addPtr(0);  // gearbox depends on motor (param 0)
+  std::vector<int> *l = new std::vector<int>;
+  l->push_back(0);  // gearbox depends on motor (param 0)
 
-  depTab.addPtr(NULL);  // motor
-  depTab.addPtr(l);     // gearbox
-  depTab.addPtr(NULL);  // lead screw
-  depTab.addPtr(NULL);  // material
-  depTab.addPtr(NULL);  // outer width
-  depTab.addPtr(NULL);  // wall thickness
-  depTab.addPtr(NULL);  // length
+  depTab.push_back(NULL);  // motor
+  depTab.push_back(l);     // gearbox
+  depTab.push_back(NULL);  // lead screw
+  depTab.push_back(NULL);  // material
+  depTab.push_back(NULL);  // outer width
+  depTab.push_back(NULL);  // wall thickness
+  depTab.push_back(NULL);  // length
 
   return 1;
 }
@@ -1701,18 +1701,18 @@ connectorSpec *prismaticBeam3M::getConnectorSpec(void) const {
 }
 
 int prismaticBeam3M::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
+  if (isize(depTab) > 0) return 0;
 
-  ptrList *l = new ptrList(1);
-  l->addPtr(0);  // gearbox depends on motor (param 0)
+  std::vector<int> *l = new std::vector<int>;
+  l->push_back(0);  // gearbox depends on motor (param 0)
 
-  depTab.addPtr(NULL);  // motor
-  depTab.addPtr(l);     // gearbox
-  depTab.addPtr(NULL);  // lead screw
-  depTab.addPtr(NULL);  // material
-  depTab.addPtr(NULL);  // outer width
-  depTab.addPtr(NULL);  // wall thickness
-  depTab.addPtr(NULL);  // length
+  depTab.push_back(NULL);  // motor
+  depTab.push_back(l);     // gearbox
+  depTab.push_back(NULL);  // lead screw
+  depTab.push_back(NULL);  // material
+  depTab.push_back(NULL);  // outer width
+  depTab.push_back(NULL);  // wall thickness
+  depTab.push_back(NULL);  // length
 
   return 1;
 }
@@ -2249,18 +2249,18 @@ connectorSpec *prismaticTube::getConnectorSpec(void) const {
 }
 
 int prismaticTube::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
+  if (isize(depTab) > 0) return 0;
 
-  ptrList *l = new ptrList(1);
-  l->addPtr(0);  // gearbox depends on motor (param 0)
+  std::vector<int> *l = new std::vector<int>;
+  l->push_back(0);  // gearbox depends on motor (param 0)
 
-  depTab.addPtr(NULL);  // motor
-  depTab.addPtr(l);     // gearbox
-  depTab.addPtr(NULL);  // lead screw
-  depTab.addPtr(NULL);  // material
-  depTab.addPtr(NULL);  // outer diameter
-  depTab.addPtr(NULL);  // wall thickness
-  depTab.addPtr(NULL);  // length
+  depTab.push_back(NULL);  // motor
+  depTab.push_back(l);     // gearbox
+  depTab.push_back(NULL);  // lead screw
+  depTab.push_back(NULL);  // material
+  depTab.push_back(NULL);  // outer diameter
+  depTab.push_back(NULL);  // wall thickness
+  depTab.push_back(NULL);  // length
 
   return 1;
 }
@@ -2399,10 +2399,10 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
     mpoly *motorPoly = createMotorPoly(&act[i]);
     mpoly *gearboxPoly = createGearheadPoly(&gbx[i]);
 
-    ptrList *tubeList1 =
+    std::vector<mpoly *> *tubeList1 =
         makeRegularHollowPrism(8, l2[i], orad, t, mat.density, G_PURPLE1, 1);
-    ptrList *tubeList2 = makeRegularHollowPrism(8, l[i] - l2[i], orad, t,
-                                                mat.density, G_PURPLE2, 1);
+    std::vector<mpoly *> *tubeList2 = makeRegularHollowPrism(
+        8, l[i] - l2[i], orad, t, mat.density, G_PURPLE2, 1);
     mpoly *cap1 = makeRegularPrism(8, t, r, mat.density, G_PURPLE1, 1);
     mpoly *cap2 = makeRegularPrism(8, t, r, mat.density, G_PURPLE2, 1);
 
@@ -2538,7 +2538,7 @@ int scaraElbow::createScaraGeometry(double angleOffset1, double angleOffset2,
     logPrintf(" r = %.3f\n", rad[i]);
     logPrintf(" t = %.3f\n", l2[i]);
 #endif
-    ptrList *tubeList =
+    std::vector<mpoly *> *tubeList =
         makeRegularHollowPrism(8, l[i], rad[i], l2[i], mat.density, G_GREY1, 1);
     mpoly *lowDetailTube =
         makeRegularPrism(lowDetailTubeNumSides, l[i] - geomCollGap * 2, rad[i],
@@ -2643,30 +2643,30 @@ int scaraElbow::computeDeflections(ownerSegment *ms, linkForceContext *lf,
 }
 
 int scaraElbow::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
+  if (isize(depTab) > 0) return 0;
 
-  ptrList *g0 = new ptrList(1);
-  g0->addPtr((void *)0);  // gearbox 0 depends on motor 0 (param 0)
+  std::vector<int> *g0 = new std::vector<int>;
+  g0->push_back(0);  // gearbox 0 depends on motor 0 (param 0)
 
-  ptrList *g1 = new ptrList(1);
-  g1->addPtr((void *)2);  // gearbox 1 depends on motor 1 (param 2)
+  std::vector<int> *g1 = new std::vector<int>;
+  g1->push_back(2);  // gearbox 1 depends on motor 1 (param 2)
 
-  ptrList *g2 = new ptrList(1);
-  g2->addPtr((void *)4);  // gearbox 2 depends on motor 2 (param 4)
+  std::vector<int> *g2 = new std::vector<int>;
+  g2->push_back(4);  // gearbox 2 depends on motor 2 (param 4)
 
   // add entries to dep table
-  depTab.addPtr(NULL);  // motor 0
-  depTab.addPtr(g0);    // gearbox 0
-  depTab.addPtr(NULL);  // motor 1
-  depTab.addPtr(g1);    // gearbox 1
-  depTab.addPtr(NULL);  // motor 2
-  depTab.addPtr(g2);    // gearbox 2
-  depTab.addPtr(NULL);  // material
-  depTab.addPtr(NULL);  // joint-to-joint length
-  depTab.addPtr(NULL);  // link 0 OD
-  depTab.addPtr(NULL);  // link 0 wall thickness
-  depTab.addPtr(NULL);  // link 1 OD
-  depTab.addPtr(NULL);  // overall width
+  depTab.push_back(NULL);  // motor 0
+  depTab.push_back(g0);    // gearbox 0
+  depTab.push_back(NULL);  // motor 1
+  depTab.push_back(g1);    // gearbox 1
+  depTab.push_back(NULL);  // motor 2
+  depTab.push_back(g2);    // gearbox 2
+  depTab.push_back(NULL);  // material
+  depTab.push_back(NULL);  // joint-to-joint length
+  depTab.push_back(NULL);  // link 0 OD
+  depTab.push_back(NULL);  // link 0 wall thickness
+  depTab.push_back(NULL);  // link 1 OD
+  depTab.push_back(NULL);  // overall width
 
   return 1;
 }
@@ -2841,8 +2841,8 @@ int genericJoint::createGeometry(handedness which) {
     p[j] = new part;
 
     if (geo[j].mpolys) {
-      for (i = 0; i < geo[j].mpolys->n; i++) {
-        p[j]->addMPoly(new mpoly(*(mpoly *)geo[j].mpolys->el(i)));
+      for (i = 0; i < isize(*geo[j].mpolys); i++) {
+        p[j]->addMPoly(new mpoly(*(*geo[j].mpolys)[i]));
       }
     } else {
       logError("genericJoint::createGeometry");
@@ -2851,22 +2851,22 @@ int genericJoint::createGeometry(handedness which) {
     }
 
     if (geo[j].bpolys) {
-      for (i = 0; i < geo[j].bpolys->n; i++) {
-        p[j]->addBPoly(new mpoly(*(mpoly *)geo[j].bpolys->el(i)));
+      for (i = 0; i < isize(*geo[j].bpolys); i++) {
+        p[j]->addBPoly(new mpoly(*(*geo[j].bpolys)[i]));
       }
     }
 
     if (geo[j].dpolys) {
-      for (i = 0; i < geo[j].dpolys->n; i++) {
-        p[j]->addDPoly(new mpoly(*(mpoly *)geo[j].dpolys->el(i)));
+      for (i = 0; i < isize(*geo[j].dpolys); i++) {
+        p[j]->addDPoly(new mpoly(*(*geo[j].dpolys)[i]));
       }
     }
 
     as->addPart(p[j]);
     if (geo[j].frames) {
-      for (i = 0; i < geo[j].frames->n; i++) {
+      for (i = 0; i < isize(*geo[j].frames); i++) {
         connector *c = new connector(p[j], i);
-        c->frame = *(tmatrix *)(geo[j].frames->el(i));
+        c->frame = *(*geo[j].frames)[i];
       }
     } else {
       logError("genericJoint::createGeometry");
@@ -2922,7 +2922,7 @@ int genericJoint::createGeometry(handedness which) {
   }
 
   assignConnectorIDs();
-  _numConnectors = as->connectors->n;
+  _numConnectors = isize(*as->connectors);
 
   specs = new connectorSpec[_numConnectors + 1];
   for (i = 0; i < _numConnectors; i++) {
@@ -2967,23 +2967,23 @@ paramSpec *genericJoint::getParamSpec(void) const {
 connectorSpec *genericJoint::getConnectorSpec(void) const { return specs; }
 
 int genericJoint::initializeDependencyTable(void) {
-  logPrintf("depTab.n: %d\n", depTab.n);
-  if (depTab.n > 0) return 0;
+  logPrintf("depTab.n: %d\n", isize(depTab));
+  if (isize(depTab) > 0) return 0;
 
-  ptrList *l = new ptrList(1);
-  l->addInt(2);  // gearbox depends on motor (param 2)
+  std::vector<int> *l = new std::vector<int>;
+  l->push_back(2);  // gearbox depends on motor (param 2)
 
-  depTab.addPtr(NULL);  // geometry 1
-  depTab.addPtr(NULL);  // geometry 2
-  depTab.addPtr(NULL);  // motor
-  depTab.addPtr(l);     // gearbox
-  depTab.addPtr(NULL);  // aux gearbox
-  depTab.addPtr(NULL);  // material
-  depTab.addPtr(NULL);  // use aux gearbox? passive?
-  depTab.addPtr(NULL);  // frame 1
-  depTab.addPtr(NULL);  // frame 2
-  depTab.addPtr(NULL);  // joint angle min
-  depTab.addPtr(NULL);  // joint angle max
+  depTab.push_back(NULL);  // geometry 1
+  depTab.push_back(NULL);  // geometry 2
+  depTab.push_back(NULL);  // motor
+  depTab.push_back(l);     // gearbox
+  depTab.push_back(NULL);  // aux gearbox
+  depTab.push_back(NULL);  // material
+  depTab.push_back(NULL);  // use aux gearbox? passive?
+  depTab.push_back(NULL);  // frame 1
+  depTab.push_back(NULL);  // frame 2
+  depTab.push_back(NULL);  // joint angle min
+  depTab.push_back(NULL);  // joint angle max
 
   return 1;
 }

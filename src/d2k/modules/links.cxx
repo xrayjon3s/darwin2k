@@ -240,7 +240,7 @@ int hollowTube::createGeometry(handedness which) {
 
   double ir = computeInnerRadius(8, orad, t);
 
-  ptrList *tubePolys =
+  std::vector<mpoly *> *tubePolys =
       makeRegularHollowPrism(8, l, orad, t, mat.density, G_BLUE2, 1);
 
   p = new part;
@@ -405,7 +405,7 @@ int elbowLink2::createGeometry(handedness which) {
   // make 1st part
   //
   part *p1 = new part;
-  ptrList *tubeList1 =
+  std::vector<mpoly *> *tubeList1 =
       makeRegularHollowPrism(8, l, orad, t, mat.density, G_PURPLE1, 1);
 
   as->addPart(p1);
@@ -513,7 +513,7 @@ int rockerTube::createGeometry(handedness which) {
 
   double ir = computeInnerRadius(8, orad, t);
 
-  ptrList *tubePolys =
+  std::vector<mpoly *> *tubePolys =
       makeRegularHollowPrism(8, l, orad, t, mat.density, G_BLUE2, 1);
 
   part *p1 = new part;
@@ -612,8 +612,8 @@ int genericLink::createGeometry(handedness which) {
   part *p = new part;
 
   if (geo.mpolys) {
-    for (i = 0; i < geo.mpolys->n; i++) {
-      p->addMPoly(new mpoly(*(mpoly *)geo.mpolys->el(i)));
+    for (i = 0; i < isize(*geo.mpolys); i++) {
+      p->addMPoly(new mpoly(*(*geo.mpolys)[i]));
     }
   } else {
     logError("genericLink::createGeometry");
@@ -622,14 +622,14 @@ int genericLink::createGeometry(handedness which) {
   }
 
   if (geo.bpolys) {
-    for (i = 0; i < geo.bpolys->n; i++) {
-      p->addBPoly(new mpoly(*(mpoly *)geo.bpolys->el(i)));
+    for (i = 0; i < isize(*geo.bpolys); i++) {
+      p->addBPoly(new mpoly(*(*geo.bpolys)[i]));
     }
   }
 
   if (geo.dpolys) {
-    for (i = 0; i < geo.dpolys->n; i++) {
-      p->addDPoly(new mpoly(*(mpoly *)geo.dpolys->el(i)));
+    for (i = 0; i < isize(*geo.dpolys); i++) {
+      p->addDPoly(new mpoly(*(*geo.dpolys)[i]));
     }
   }
 
@@ -638,15 +638,15 @@ int genericLink::createGeometry(handedness which) {
   as->addPart(p);
 
   if (geo.frames) {
-    for (i = 0; i < geo.frames->n; i++) {
+    for (i = 0; i < isize(*geo.frames); i++) {
       connector *c = new connector(p, i);
-      c->frame = *(tmatrix *)(geo.frames->el(i));
+      c->frame = *(*geo.frames)[i];
       as->addConnector(c);
     }
   }
 
   assignConnectorIDs();
-  _numConnectors = as->connectors->n;
+  _numConnectors = isize(*as->connectors);
 
   specs = new connectorSpec[_numConnectors + 1];
   for (i = 0; i < _numConnectors; i++) {

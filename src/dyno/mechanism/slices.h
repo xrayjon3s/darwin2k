@@ -56,44 +56,37 @@
 #ifndef INCslices_h
 #define INCslices_h
 
+#include <memory>
+
 #ifdef D2K_INTERNAL
 #include <matrix.h>
-#include <ptrList.h>
+#include <containers.h>
 #else
 #include <darwin2k/matrix.h>
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #endif
 
-class matrixSlice {
- protected:
-  matrixSlice(matrix *M, int C0 = 0) {
-    next = prev = NULL;
-    c0 = C0;
-    myMem = 0;
-    m = M;
-  }
+#include <vector>
 
-  matrixSlice(int ncols, int C0 = 0) {
-    next = prev = NULL;
-    c0 = C0;
-    myMem = 1;
-    m = new matrix(6, ncols);
-  }
+class matrixSlice {
+  std::unique_ptr<matrix> ownMatrix;
 
  public:
   int c0;
-  int myMem;
   matrix *m;
   matrixSlice *next;
   matrixSlice *prev;
-  static int maxSlices;
 
-  void operator delete(void *obj);
+  /// makes a slice that refers to M, which must outlive it
+  matrixSlice(matrix *M, int C0 = 0) : c0(C0), m(M), next(NULL), prev(NULL) {}
 
-  static ptrHash freeHash;
-  static matrixSlice *newMatrixSlice(int n, int c0 = 0);
-  static matrixSlice *newMatrixSlice(matrix *m, int c0 = 0);
-  static void deleteFreeList(void);
+  /// makes a slice with a 6 x ncols matrix of its own
+  matrixSlice(int ncols, int C0 = 0)
+      : ownMatrix(new matrix(6, ncols)),
+        c0(C0),
+        m(ownMatrix.get()),
+        next(NULL),
+        prev(NULL) {}
 };
 
 // invariants: list is sorted; blocks are non-overlapping
@@ -143,13 +136,5 @@ inline void mmultAccumC6(matrix &result, matrix &m1, matrix &m2);
     m.print(9);              \
     logPrintf("\n");         \
   }
-
-inline matrixSlice *newMatrixSlice(int n, int c0 = 0) {
-  return matrixSlice::newMatrixSlice(n, c0);
-}
-
-inline matrixSlice *newMatrixSlice(matrix *m, int c0 = 0) {
-  return matrixSlice::newMatrixSlice(m, c0);
-}
 
 #endif /* INCslices_h */

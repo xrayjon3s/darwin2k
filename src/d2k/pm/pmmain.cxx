@@ -62,11 +62,10 @@ void evaluateInitialPopulation(pmObject *obj) {
   cfgRecord *rec;
 
   printStatusMessage("Evaluating initial population: %d cfgs.",
-                     obj->initialPopulation->n);
+                     isize(*obj->initialPopulation));
 
-  for (i = 0; i < obj->initialPopulation->n; i++) {
-    rec = new cfgRecord((configuration *)(obj->initialPopulation->list[i]),
-                        obj->params.numMetrics);
+  for (i = 0; i < isize(*obj->initialPopulation); i++) {
+    rec = new cfgRecord((*obj->initialPopulation)[i], obj->params.numMetrics);
     if (rec->cfg->id == 0) rec->cfg->id = getNextCfgId();
     obj->addToEvalQueue(rec);
   }
@@ -84,8 +83,8 @@ int saveInitialPopulation(pmObject *obj) {
     logPrintf("couldn't open %s for output.\n", str);
     return 0;
   }
-  for (i = 0; i < obj->initialPopulation->n; i++) {
-    writeCfg((configuration *)(obj->initialPopulation->list[i]), fp);
+  for (i = 0; i < isize(*obj->initialPopulation); i++) {
+    writeCfg((*obj->initialPopulation)[i], fp);
     fprintf(fp, "\n");
   }
   fclose(fp);
@@ -100,7 +99,7 @@ void advanceToNextGroup(pmObject *obj) {
     printStatusMessage("  not using requirement prioritization\n");
     return;
   }
-  if (obj->pdb->selector->currentIndex >= obj->pdb->selector->groups->n) {
+  if (obj->pdb->selector->currentIndex >= isize(*obj->pdb->selector->groups)) {
     printStatusMessage("WARNING in advanceToNextGroup");
     printStatusMessage("  already in final group\n");
     return;
@@ -119,7 +118,7 @@ void advanceToNextGroup(pmObject *obj) {
   obj->fillFromCurrentPopulation();
   obj->pdb->nextRequirementGroup(1);
   if (obj->pdb->size() > obj->params.popSize &&
-      obj->pdb->optimalCfgs->n < obj->params.popSize) {
+      isize(*obj->pdb->optimalCfgs) < obj->params.popSize) {
     obj->pdb->decimate(obj->params.popSize);
   }
 
@@ -157,7 +156,7 @@ void writeFitness(pmObject *obj) {
     maxMetric = obj->pdb->numMetrics() - 1;
   }
 
-  numOptimal = obj->pdb->optimalCfgs->n;
+  numOptimal = isize(*obj->pdb->optimalCfgs);
 
   //
   // open optimalStats file if necessary
@@ -181,7 +180,7 @@ void writeFitness(pmObject *obj) {
     cfgRecord *bestRec = NULL;
 
     for (int j = 0; j < numOptimal; j++) {
-      cfgRecord *rec = (cfgRecord *)(obj->pdb->optimalCfgs->list[j]);
+      cfgRecord *rec = (*obj->pdb->optimalCfgs)[j];
 
       avg += rec->fitness[i].raw;
       if (j == 0 ||
@@ -218,7 +217,7 @@ void writeFitness(pmObject *obj) {
   //
   logPrintf("%d\n", obj->currentIndividual);
   logPrintf("  totalCfgs      %d\n", obj->pdb->totalCfgs);
-  logPrintf("  optimalCfgs    %d\n", obj->pdb->optimalCfgs->n);
+  logPrintf("  optimalCfgs    %d\n", isize(*obj->pdb->optimalCfgs));
   logPrintf("  feasibleCfgs   %d\n", obj->pdb->numFeasible);
   logPrintf("  evaluators     %d\n", numEvaluators);
   // was obj->freeQlen + obj->pendingQlen);
@@ -226,7 +225,7 @@ void writeFitness(pmObject *obj) {
   if (obj->pdb->selectionMode == populationDB::req) {
     logPrintf("  weights: ");
     requirementGroup *group = obj->pdb->selector->currentGroup;
-    for (i = 0; i < group->requirements->n; i++) {
+    for (i = 0; i < isize(*group->requirements); i++) {
       logPrintf("[%d] %.3f   ", group->getReq(i)->whichMetric,
                 group->getReq(i)->weight());
     }
@@ -247,8 +246,8 @@ void writeFitness(pmObject *obj) {
   if (obj->params.useAdaptiveMutation) {
     logPrintf("  %d mutation weights %.3f:  ", obj->currentIndividual,
               obj->computeMutationProbability(1.0));
-    for (i = 0; i < obj->mutOps->n; i++) {
-      geneticOp *op = (geneticOp *)(obj->mutOps->list[i]);
+    for (i = 0; i < isize(*obj->mutOps); i++) {
+      geneticOp *op = (*obj->mutOps)[i];
       logPrintf("%.3f ", op->prob);
     }
     logPrintf("\n");
@@ -268,7 +267,7 @@ void writeScatterPlots(pmObject *obj) {
   }
 
   for (int pass = 0; pass < 2; pass++) {
-    for (i = 0; i < obj->pdb->cfgs->n; i++) {
+    for (i = 0; i < isize(*obj->pdb->cfgs); i++) {
       cfgRecord *rec = obj->pdb->getCfgRec(i);
       if (pass == 0 && rec->inOptimalSet || pass == 1 && !rec->inOptimalSet) {
         fprintf(fp, "%d %d ", i, rec->cfg->id);
@@ -310,7 +309,7 @@ void evaluateIndividual(pmObject *obj) {
     handleNewConnections(obj);
     handleReadyMessages(obj);
 
-    if (rec && obj->freeQlen > 0) {
+    if (rec && !obj->freeQueueEmpty()) {
       obj->addToEvalQueue(rec);
     }
 
@@ -331,7 +330,7 @@ static int lastOptimalSaveCnt = 0;
 void doLogging(pmObject *obj) {
   int saveInterval = obj->params.logAllOptimalSets
                          ? obj->params.optimalLogInterval
-                         : obj->pdb->cfgs->n;
+                         : isize(*obj->pdb->cfgs);
   if (saveInterval < obj->params.popSize) saveInterval = obj->params.popSize;
 
   // first, log optimalSet
@@ -348,8 +347,8 @@ void doLogging(pmObject *obj) {
     printStatusMessage("Logged optimal set.");
   }
 
-  saveInterval =
-      obj->params.logInterval > 0 ? obj->params.logInterval : obj->pdb->cfgs->n;
+  saveInterval = obj->params.logInterval > 0 ? obj->params.logInterval
+                                             : isize(*obj->pdb->cfgs);
   if (saveInterval < obj->params.popSize) saveInterval = obj->params.popSize;
 
   if (obj->currentIndividual - lastSaveCnt >= saveInterval && obj->pass > 0) {
@@ -437,14 +436,14 @@ int processCmd(pmObject *obj, pmCmdMsg *msg) {
           logPrintf("decimating non-feasible\n");
           resize = 1;
         } else {
-          newSize = obj->pdb->cfgs->n;
+          newSize = isize(*obj->pdb->cfgs);
           resize = 0;
           logPrintf("no feasible configurations; not decimating\n");
           break;
         }
       } else if (msg->ival < 0) {
         // remove all non-optimal cfgs
-        newSize = obj->pdb->optimalCfgs->n;
+        newSize = isize(*obj->pdb->optimalCfgs);
         logPrintf("decimating non-optimal\n");
         resize = 1;
       } else {
@@ -458,8 +457,8 @@ int processCmd(pmObject *obj, pmCmdMsg *msg) {
       }
       logPrintf("new max size = %d\n", obj->pdb->size());
       logPrintf("total cfgs: %d  feasible: %d  optimal: %d\n",
-                obj->pdb->cfgs->n, obj->pdb->numFeasible,
-                obj->pdb->optimalCfgs->n);
+                isize(*obj->pdb->cfgs), obj->pdb->numFeasible,
+                isize(*obj->pdb->optimalCfgs));
       break;
 
     case pmCmdMsg::WRITE_SETS:
@@ -609,7 +608,7 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
       } else {
         logPrintf("first feasible cfg: [%d]\n", obj->currentIndividual);
         sprintf(str2, "firstFeasible.l");
-        if (obj->pdb->cfgs->n > obj->params.popSize) {
+        if (isize(*obj->pdb->cfgs) > obj->params.popSize) {
           obj->pdb->decimate(obj->params.popSize);
         }
       }
@@ -632,10 +631,11 @@ void pmMainLoop(pmObject *obj, int argc, char *argv[]) {
     int timeSinceLast = obj->currentIndividual - lastReqAdvance;
 
     if (obj->pass > 0 && obj->pdb->selectionMode == populationDB::req &&
-        obj->pdb->selector->currentIndex < obj->pdb->selector->groups->n - 1 &&
+        obj->pdb->selector->currentIndex <
+            isize(*obj->pdb->selector->groups) - 1 &&
         ((obj->pdb->numFeasible >= minFeasible &&
           (timeSinceLast > minLimit ||
-           obj->pdb->optimalCfgs->n > obj->pdb->cfgs->n * 0.5)) ||
+           isize(*obj->pdb->optimalCfgs) > isize(*obj->pdb->cfgs) * 0.5)) ||
          (obj->pdb->numFeasible > 0 && timeSinceLast > advLimit))) {
       if (obj->pdb->numFeasible < minFeasible) {
         logPrintf("too long at current requirement group: %d configurations\n",

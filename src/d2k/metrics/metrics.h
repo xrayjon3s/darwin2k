@@ -36,11 +36,11 @@
 #define INCmetrics_h
 
 #ifdef D2K_INTERNAL
-#include <ptrList.h>
+#include <containers.h>
 #include <synObject.h>
 #include <metric.h>
 #else
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #include <darwin2k/synObject.h>
 #include <darwin2k/metric.h>
 #endif
@@ -48,6 +48,8 @@
 class configuration;
 class evaluator;
 class dynoContactor;
+class dynoObject;
+class genericPath;
 
 class timeMetric : public metric {
  public:
@@ -109,13 +111,13 @@ class taskCompletionMetric : public metric {
 class pathCompletionMetric : public metric {
  public:
   double completion;
-  ptrList *paths;
+  std::vector<genericPath *> *paths;
 
   MAKE_COVER_FUNCTIONS(pathCompletionMetric);
   DECLARE_PARENT_CLASS(metric);
 
   pathCompletionMetric(void) {
-    paths = new ptrList;
+    paths = new std::vector<genericPath *>;
     completion = 0;
     highLimit = 1;
     lowLimit = 0;
@@ -242,13 +244,13 @@ class peakVelocityMetric : public stateDependentMetric {
 
 class positionErrorMetric : public stateDependentMetric {
  public:
-  ptrList *paths;
+  std::vector<genericPath *> *paths;
 
   MAKE_COVER_FUNCTIONS(positionErrorMetric);
   DECLARE_PARENT_CLASS(stateDependentMetric);
 
   positionErrorMetric(void) {
-    paths = new ptrList;
+    paths = new std::vector<genericPath *>;
     highLimit = 1.0;
     lowLimit = 0.0;
     scale = 16.0;
@@ -266,13 +268,13 @@ class positionErrorMetric : public stateDependentMetric {
 
 class rotationErrorMetric : public stateDependentMetric {
  public:
-  ptrList *paths;
+  std::vector<genericPath *> *paths;
 
   MAKE_COVER_FUNCTIONS(rotationErrorMetric);
   DECLARE_PARENT_CLASS(stateDependentMetric);
 
   rotationErrorMetric(void) {
-    paths = new ptrList;
+    paths = new std::vector<genericPath *>;
     highLimit = 2.0 * M_PI;
     lowLimit = 0.0;
     scale = 16.0;
@@ -365,7 +367,7 @@ class wheelSlippageMetric : public stateDependentMetric {
  public:
   configuration *cfg;
   double mass;
-  ptrList infList;
+  std::vector<dynoObject *> infList;
 
   MAKE_COVER_FUNCTIONS(wheelSlippageMetric);
   DECLARE_PARENT_CLASS(stateDependentMetric);
@@ -401,8 +403,8 @@ class structuralSafetyMetric : public metric {
 };
 
 const char *metricModeName(stateDependentMetric::statMode m);
-void applyMetrics(ptrList *metrics, evaluator *ev, int applyStaticMetrics,
-                  int applySDMetrics);
-void resetMetrics(ptrList *metrics);
+void applyMetrics(std::vector<metric *> *metrics, evaluator *ev,
+                  int applyStaticMetrics, int applySDMetrics);
+void resetMetrics(std::vector<metric *> *metrics);
 
 #endif /* INCmetrics_h */

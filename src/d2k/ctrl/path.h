@@ -66,7 +66,6 @@
 class link;
 class mechanism;
 class configuration;
-class ptrList;
 class endPointRec;
 class payload;
 class paramParser;
@@ -346,8 +345,8 @@ class path : public genericPath {
    * have a significant impact on the robot's ability to accurately
    * follow the path
    */
-  virtual int setVariables(const ptrList *taskParams);
-  virtual int init(ptrList *cfgs);
+  virtual int setVariables(const std::vector<taskParamRecord *> *taskParams);
+  virtual int init(std::vector<configuration *> *cfgs);
 
   //######################################
   // functions from genericPath

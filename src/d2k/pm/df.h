@@ -196,16 +196,16 @@ class mdfReturn : public dfStatement {
 
 class mdfRandom : public dfStatement {
  public:
-  ptrList *p;
+  std::vector<double *> *p;
 
-  mdfRandom(ptrList *P = NULL);
+  mdfRandom(std::vector<double *> *P = NULL);
 
   ~mdfRandom(void) { delete p; }
 
   virtual int eval(void);
   virtual void print(int level = 0);
 
-  double &prob(int i) { return *(double *)(p->list[i]); }
+  double &prob(int i) { return *(*p)[i]; }
 };
 
 class mdfVariableRandom : public dfStatement {
@@ -241,11 +241,11 @@ class mdfWeightAssignment : public dfStatement {
 class mdfExpr : public dfExpr {
  protected:
   mdfExpr(void) {
-    if (!mdfEList) mdfEList = new ptrList;
+    if (!mdfEList) mdfEList = new std::vector<mdfExpr *>;
   };
 
  public:
-  static ptrList *mdfEList;
+  static std::vector<mdfExpr *> *mdfEList;
   virtual int isAtom(void) = 0;
   virtual void print(void) = 0;
   virtual double getVal(void) = 0;
@@ -260,7 +260,7 @@ class mdfStat : public mdfExpr {
   int index;
   int op;
   double val;
-  static ptrList *mdfStatList;
+  static std::vector<mdfStat *> *mdfStatList;
 
   mdfStat(int Op, int Which);
   ~mdfStat(void);
@@ -285,12 +285,12 @@ class mdfFPC : public mdfExpr {
     index = i;
     op = o;
     thresh = d;
-    mdfEList->addPtr(this);
+    mdfEList->push_back(this);
     numPositive = num = 0;
     val = 0;
   }
 
-  ~mdfFPC(void) { mdfEList->removePtr(this); }
+  ~mdfFPC(void) { removeValue(*mdfEList, this); }
 
   virtual int isAtom(void) { return 1; }
   virtual double getVal(void) { return val; }

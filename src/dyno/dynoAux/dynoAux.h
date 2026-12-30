@@ -70,7 +70,7 @@ dynoContactor *daInitializeObstacles(dynamicSystem *ds, const char *filename);
  * @see readMPoly
  * @see daReadElevationMap
 */
-ptrList *daReadObstacles(FILE *fp, int &error);
+std::vector<daObsStruct *> *daReadObstacles(FILE *fp, int &error);
 
 /**
  * Reads a list of obstacles (pointers to daObsStruct objects) from a file.
@@ -89,7 +89,7 @@ ptrList *daReadObstacles(FILE *fp, int &error);
  * @see readMPoly
  * @see daReadElevationMap
 */
-ptrList *daReadObstacles(const char *filename, int &error);
+std::vector<daObsStruct *> *daReadObstacles(const char *filename, int &error);
 
 /**
  * Reads an elevation map from a file.  The file should contain

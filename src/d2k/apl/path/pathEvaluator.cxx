@@ -99,19 +99,20 @@ pathEvaluator::pathEvaluator(void) {
 }
 
 pathEvaluator::~pathEvaluator(void) {
-  for (int i = 0; i < paths.n; i++) {
-    ptrList *l = (ptrList *)(paths.list[i]);
+  for (int i = 0; i < isize(paths); i++) {
+    std::vector<genericPath *> *l = paths[i];
     delete l;
   }
 }
 
 //////////////////////////////////////////////////////////////////////
 //
-//  void pathEvaluator::init(ptrList *Cfgs) - allocates memory
+//  void pathEvaluator::init(std::vector<configuration *> *Cfgs) - allocates
+//  memory
 //    used only for each evaluation
 //
 //////////////////////////////////////////////////////////////////////
-int pathEvaluator::init(ptrList *Cfgs) {
+int pathEvaluator::init(std::vector<configuration *> *Cfgs) {
   int i, retval = 1;
 
   if (!evaluator::init(Cfgs)) return 0;
@@ -134,15 +135,15 @@ int pathEvaluator::init(ptrList *Cfgs) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// int pathEvaluator::setVariables(const ptrList *taskParams);
+// int pathEvaluator::setVariables(const std::vector<param *> *taskParams);
 //
 //////////////////////////////////////////////////////////////////////
-int pathEvaluator::setVariables(const ptrList *taskParams) {
+int pathEvaluator::setVariables(
+    const std::vector<taskParamRecord *> *taskParams) {
   int retval = evaluator::setVariables(taskParams);
 
-  for (int i = 0; i < taskParams->n; i++) {
-    const taskParamRecord *taskParam =
-        (const taskParamRecord *)(taskParams->list[i]);
+  for (int i = 0; i < isize(*taskParams); i++) {
+    const taskParamRecord *taskParam = (*taskParams)[i];
     const param *p = taskParam->p;
     const char *varname = taskParam->varName;
 
@@ -259,21 +260,18 @@ int pathEvaluator::postComponentCreationHook(void) {
     return 0;
   }
 
-  ptrList tempPaths;
+  std::vector<d2kComponent *> tempPaths;
   getComponentsByType(path, &tempPaths, 1);
 
   for (i = 0; i < numBasePoses; i++) {
-    ptrList *l = new ptrList(numEndPoints);
-    paths.addPtr(l);
-    l->n = numEndPoints;
-    bzero(l->list, l->n * sizeof(void *));
+    paths.push_back(new std::vector<genericPath *>(numEndPoints));
   }
 
-  for (i = 0; i < tempPaths.n; i++) {
-    path *p = (path *)(tempPaths.list[i]);
+  for (i = 0; i < isize(tempPaths); i++) {
+    path *p = (path *)(tempPaths[i]);
     if (p->pathNum < numBasePoses) {
-      ptrList *l = (ptrList *)(paths.list[p->pathNum]);
-      l->list[p->endPtNum] = p;
+      std::vector<genericPath *> *l = paths[p->pathNum];
+      (*l)[p->endPtNum] = p;
     } else {
       logError("pathEvaluator::postComponentCreationHook");
       logPrintf(
@@ -437,7 +435,7 @@ int pathEvaluator::evaluateConfiguration(void) {
 
   if (foundPoses == 0) {
     if (verboseLevel >= SO_INFO) logPrintf("Couldn't find initial pose.\n");
-    for (i = 0; i < metrics.n; i++) {
+    for (i = 0; i < isize(metrics); i++) {
       metric *m = getMetric(i);
       m->setToWorst();
     }
@@ -445,7 +443,7 @@ int pathEvaluator::evaluateConfiguration(void) {
   }
   c1 = clock();
 
-  for (i = 0; i < metrics.n; i++) {
+  for (i = 0; i < isize(metrics); i++) {
     metric *m = getMetric(i);
     if (m->isActive() && IS_OF_TYPE(m, stabilityMetric, 1)) {
       sm = (stabilityMetric *)m;
@@ -492,7 +490,7 @@ int pathEvaluator::evaluateConfiguration(void) {
 
     ds->reset();
 
-    for (i = 0; i < metrics.n; i++) {
+    for (i = 0; i < isize(metrics); i++) {
       metric *m = getMetric(i);
       if (m->isActive())
         m->reset();

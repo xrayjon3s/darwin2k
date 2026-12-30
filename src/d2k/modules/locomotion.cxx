@@ -647,7 +647,7 @@ int simpleFoot::createGeometry(module::handedness which) {
   as = new assembly;
   part *p = new part;
   mpoly *footPad = makeRegularPrism(4, t, d / 2, 2700, G_BLACK);
-  ptrList *tubeList =
+  std::vector<mpoly *> *tubeList =
       makeRegularHollowPrism(4, l - t, d / 2, t, 2700, G_PURPLE1);
 
   mpoly *lowDetailTube = makeRegularPrism(4, l, d / 2, 2700, G_PURPLE1);
@@ -788,8 +788,8 @@ int hexapodBase::postInstantiationInit(void) {
   for (i = 0; i < 6; i++) {
     part *p = legConnectors[i]->getOtherPart();
     if (!p) continue;
-    for (j = 0; j < p->children->n; j++) {
-      part *child = (part *)(p->children->list[j]);
+    for (j = 0; j < isize(*p->children); j++) {
+      part *child = (*p->children)[j];
     }
 
     for (j = 0; j < cfg->numChains(); j++) {

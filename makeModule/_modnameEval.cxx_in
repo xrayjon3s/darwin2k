@@ -65,7 +65,7 @@ int @modname@Evaluator::postComponentCreationHook(void) {
 }
 
 
-int @modname@Evaluator::init(ptrList *Cfgs) {
+int @modname@Evaluator::init(std::vector<configuration *> *Cfgs) {
   // if this class is not directly derived from evaluator, replace
   // evaluator:: with <parentClass>::
   int retval = evaluator::init(Cfgs);

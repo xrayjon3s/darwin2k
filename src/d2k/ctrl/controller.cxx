@@ -92,7 +92,7 @@ controller::~controller(void) {
   inf = NULL;
 }
 
-int controller::init(ptrList *Cfgs) {
+int controller::init(std::vector<configuration *> *Cfgs) {
   if (!d2kComponent::init(Cfgs)) {
     return 0;
   }

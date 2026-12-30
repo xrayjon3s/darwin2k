@@ -64,11 +64,11 @@ evaluator::evaluator(void) { metricSpec.numMetrics = 0; }
 evaluator::~evaluator(void) {
   int i;
 
-  for (i = 0; i < metrics.n; i++) {
+  for (i = 0; i < isize(metrics); i++) {
     delete getMetric(i);
   }
 
-  for (i = 0; i < taskParamRecs.n; i++) {
+  for (i = 0; i < isize(taskParamRecs); i++) {
     delete getTaskParam(i);
   }
 }
@@ -107,7 +107,7 @@ int evaluator::readParams(const char *filename) {
         }
 
         rec->varName = copyString(temp);
-        taskParamRecs.addPtr(rec);
+        taskParamRecs.push_back(rec);
       }
     }
     theSimParser.popContext();
@@ -122,7 +122,7 @@ int evaluator::postComponentCreationHook(void) {
 
   // resolve d2kComponent labels for task parameters
 
-  for (i = 0; i < taskParamRecs.n; i++) {
+  for (i = 0; i < isize(taskParamRecs); i++) {
     taskParamRecord *rec = getTaskParam(i);
     if (rec->simCompName) {
       rec->c = getComponentByLabel(rec->simCompName);
@@ -147,9 +147,9 @@ int evaluator::postCfgInitHook(void) {
 
   if (display) display->setPauseState(display->startPaused);
 
-  if (taskParamRecs.n > 0) {
+  if (isize(taskParamRecs) > 0) {
     configuration *c = getCfg(0);
-    if (cfgs.n > 1) {
+    if (isize(cfgs) > 1) {
       logWarning("evaluator::postCfgInitHook");
       logPrintf("  only using task parameters from first configuration.\n");
       logPrintf("  (task parameters haven't been completely fixed for\n");
@@ -165,11 +165,11 @@ int evaluator::postCfgInitHook(void) {
       }
       return 0;
     }
-    if (c->taskParams->n != taskParamRecs.n) {
+    if (isize(*c->taskParams) != isize(taskParamRecs)) {
       if (verboseLevel >= SO_ERRORS) {
         logError("evaluator::init");
-        logPrintf("  configuration has %d task vars\n", c->taskParams->n);
-        logPrintf("  (should be %d)\n", taskParamRecs.n);
+        logPrintf("  configuration has %d task vars\n", isize(*c->taskParams));
+        logPrintf("  (should be %d)\n", isize(taskParamRecs));
       }
       return 0;
     }
@@ -177,9 +177,9 @@ int evaluator::postCfgInitHook(void) {
     if (verboseLevel >= SO_INFO) {
       logPrintf("setting task parameters:\n");
     }
-    ptrList compParams(taskParamRecs.n);
+    std::vector<taskParamRecord *> compParams;
 
-    for (i = -1; i < d2kComponents.n; i++) {
+    for (i = -1; i < isize(d2kComponents); i++) {
       d2kComponent *dc;
 
       if (i == -1) {
@@ -191,7 +191,7 @@ int evaluator::postCfgInitHook(void) {
       compParams.clear();
 
       // get task params for this d2kComponent
-      for (j = 0; j < taskParamRecs.n; j++) {
+      for (j = 0; j < isize(taskParamRecs); j++) {
         taskParamRecord *rec = getTaskParam(j);
         param *p = c->getTaskParam(j);
         if (rec->c == dc) {
@@ -200,11 +200,11 @@ int evaluator::postCfgInitHook(void) {
             logPrintf("  %s->%s = %g [ival = %d]\n", rec->simCompName,
                       rec->varName, p->val, p->ival);
           }
-          compParams.addPtr(rec);
+          compParams.push_back(rec);
         }
       }
 
-      if (compParams.n > 0) {
+      if (isize(compParams) > 0) {
         if (dc) {
           dc->setVariables(&compParams);
         } else {
@@ -223,7 +223,7 @@ int evaluator::createMetricsFromSpecs(void) {
     int found = 0;
 
     int j;
-    for (j = 0; j < metrics.n; j++) {
+    for (j = 0; j < isize(metrics); j++) {
       if (!strcmp(getMetric(j)->className(), metricSpec.specs[i].name)) {
         found = 1;
         break;
@@ -243,8 +243,8 @@ int evaluator::createMetricsFromSpecs(void) {
       m->highLimit = metricSpec.specs[i].max;
       m->scale = metricSpec.specs[i].scale;
       m->verboseLevel = metricVerboseLevel;
-      metrics.addPtr(m);
-      metricSpec.specs[i].idx = metrics.n - 1;
+      metrics.push_back(m);
+      metricSpec.specs[i].idx = isize(metrics) - 1;
     }
   }
 
@@ -252,7 +252,7 @@ int evaluator::createMetricsFromSpecs(void) {
 }
 
 void evaluator::printMetrics(FILE *fp) {
-  for (int i = 0; i < metrics.n; i++) {
+  for (int i = 0; i < isize(metrics); i++) {
     if (getMetric(i)->isStateDependent()) {
       stateDependentMetric *m = (stateDependentMetric *)getMetric(i);
       fprintf(fp, "%s (%s) = %f\n", m->className(), metricModeName(m->mode),
@@ -265,8 +265,8 @@ void evaluator::printMetrics(FILE *fp) {
 }
 
 metric *evaluator::getMetricByType(const char *classname) {
-  for (int i = 0; i < metrics.n; i++) {
-    metric *m = (metric *)(metrics.list[i]);
+  for (int i = 0; i < isize(metrics); i++) {
+    metric *m = metrics[i];
     if (!strcmp(classname, m->className())) {
       return m;
     }

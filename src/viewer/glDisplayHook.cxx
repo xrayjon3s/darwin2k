@@ -51,7 +51,7 @@ int glDisplayHook::readParams(paramParser *p) {
   return 1;
 }
 
-int glDisplayHook::init(ptrList *) {
+int glDisplayHook::init(std::vector<configuration *> *) {
   cleanup();
   theSynDisplay = initDisplay(sim, &sim->cfgs, &theSimParser);
   display = static_cast<synViewerDisplay *>(theSynDisplay);

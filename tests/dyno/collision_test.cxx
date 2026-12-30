@@ -126,10 +126,10 @@ TEST_F(ContactTest, RemovedLinkHasNoContacts) {
   int violated = 0;
   EXPECT_TRUE(contactor->update(violated, 0));
   EXPECT_GT(contactor->numContacts(), 0);
-  EXPECT_GT(ds->objects.n, 1);
+  EXPECT_GT(isize(ds->objects), 1);
   EXPECT_TRUE(contactor->removeLink(m->root));
   EXPECT_EQ(contactor->numContacts(), 0);
-  EXPECT_EQ(ds->objects.n, 1);
+  EXPECT_EQ(isize(ds->objects), 1);
 }
 
 TEST_F(ContactTest, DetectorChecksPairsOfLinks) {

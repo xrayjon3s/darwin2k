@@ -45,7 +45,7 @@ synDisplay *createSynDisplay(d2kSimulator *sim) {
   return theSynDisplay;
 }
 
-int glDisplayHook::init(ptrList *Cfgs) {
+int glDisplayHook::init(std::vector<configuration *> *Cfgs) {
   theSynDisplay = createSynDisplay(sim);
 
   logPrintf("recordFrames: %d\n", recordFrames);
@@ -135,7 +135,7 @@ simDisplayGUI::~simDisplayGUI(void) {
   }
 }
 
-void simDisplayGUI::init(ptrList *metrics) {
+void simDisplayGUI::init(std::vector<metric *> *metrics) {
   int n = 1;
   char *dummy = "dummy";
   char str[200];
@@ -143,9 +143,9 @@ void simDisplayGUI::init(ptrList *metrics) {
 
   sdMetrics.clear();
   if (metrics) {
-    for (i = 0; i < metrics->n; i++) {
-      metric *m = (metric *)(metrics->list[i]);
-      if (m->isStateDependent()) sdMetrics.addPtr(m);
+    for (i = 0; i < isize(*metrics); i++) {
+      metric *m = (*metrics)[i];
+      if (m->isStateDependent()) sdMetrics.push_back(m);
     }
   }
 
@@ -164,9 +164,9 @@ void simDisplayGUI::init(ptrList *metrics) {
 
   fl_set_chart_maxnumb(gui->metricChart, 0);
   fl_clear_chart(gui->metricChart);
-  fl_set_chart_maxnumb(gui->metricChart, sdMetrics.n);
+  fl_set_chart_maxnumb(gui->metricChart, isize(sdMetrics));
 
-  for (i = 0; i < sdMetrics.n; i++) {
+  for (i = 0; i < isize(sdMetrics); i++) {
     sprintf(str, "%.3s: 0.0", getMetric(i)->className());
     fl_add_chart_value(gui->metricChart, 0.0, str, i + 1);
   }
@@ -194,7 +194,7 @@ int simDisplayGUI::update(double time) {
     fl_set_object_label(gui->timeText, str);
     changed = 1;
   }
-  for (int i = 0; i < sdMetrics.n; i++) {
+  for (int i = 0; i < isize(sdMetrics); i++) {
     stateDependentMetric *m = getMetric(i);
     if (m->len > 0) {
       val = m->val[m->len - 1];

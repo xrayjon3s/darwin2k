@@ -134,7 +134,7 @@ dynoDisplay *initDisplay(dynamicSystem *ds, paramParser *parser) {
     dynoObject *obj = ds->getObject(i);
     if (!IS_OF_TYPE(obj, dynoContactor, 1)) continue;
     dynoCollisionDetector *cd = ((dynoContactor *)obj)->cd;
-    for (int j = 0; j < cd->obstacles->n; j++) {
+    for (int j = 0; j < isize(*cd->obstacles); j++) {
       viewer::addObstacle(cd->getObstacle(j), display->view.get());
     }
   }

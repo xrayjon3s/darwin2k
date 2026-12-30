@@ -85,14 +85,17 @@
 #ifndef INCmechanism_h
 #define INCmechanism_h
 
+#include <unordered_set>
+#include <vector>
+
 #ifdef D2K_INTERNAL
 #include <synObject.h>
-#include <ptrList.h>
+#include <containers.h>
 #include <mathClasses.h>
 #include <slices.h>
 #else
 #include <darwin2k/synObject.h>
-#include <darwin2k/ptrList.h>
+#include <darwin2k/containers.h>
 #include <darwin2k/mathClasses.h>
 #include <darwin2k/slices.h>
 #endif
@@ -120,7 +123,6 @@ class part;
 class assembly;
 class link;
 class joint;
-class ptrHash;
 class ownerSegment;
 class mechanism;
 class dynoObject;
@@ -504,22 +506,22 @@ class part {
   part *parent;
 
   /// list of child parts
-  ptrList *children;
+  std::vector<part *> *children;
 
   /// connector to the parent part; NULL if this part is the parent
   connector *parentConnector;
 
   /// a list of the part's connectors
-  ptrList *connectors;
+  std::vector<connector *> *connectors;
 
   /// list of polyhedra used for computing inertial properties
-  ptrList *mpolyList;
+  std::vector<mpoly *> *mpolyList;
 
   /// list of polyhedra that bound the part; used for checking collisions
-  ptrList *bpolyList;
+  std::vector<mpoly *> *bpolyList;
 
   /// list of polyhedra used for display purposes
-  ptrList *dpolyList;
+  std::vector<mpoly *> *dpolyList;
 
   /// assembly to which the part belongs
   assembly *as;
@@ -565,12 +567,12 @@ class part {
 
   /// adds an mpoly
   inline void addMPoly(mpoly *mp) {
-    mpolyList->addPtr(mp);
+    mpolyList->push_back(mp);
     mp->p = this;
   }
 
   /// adds a ptrlist of mpolys
-  void addMPolyList(ptrList *p);
+  void addMPolyList(std::vector<mpoly *> *p);
 
   //@}
 
@@ -581,18 +583,18 @@ class part {
 
   /// adds a single display mpoly
   inline void addDPoly(mpoly *mp) {
-    if (!dpolyList) dpolyList = new ptrList(2);
-    dpolyList->addPtr(mp);
+    if (!dpolyList) dpolyList = new std::vector<mpoly *>;
+    dpolyList->push_back(mp);
     mp->p = this;
   }
 
   /// explicitly allocates bpolyList
   inline void useDPolyList(void) {
-    if (!dpolyList) dpolyList = new ptrList(2);
+    if (!dpolyList) dpolyList = new std::vector<mpoly *>;
   }
 
   /// adds display mpolys from a ptrlist
-  void addDPolyList(ptrList *p);
+  void addDPolyList(std::vector<mpoly *> *p);
 
   //@}
 
@@ -603,18 +605,18 @@ class part {
 
   /// explicitly allocates bpolyList
   inline void useBPolyList(void) {
-    if (!bpolyList) bpolyList = new ptrList(2);
+    if (!bpolyList) bpolyList = new std::vector<mpoly *>;
   }
 
   /// adds a single bounding poly
   inline void addBPoly(mpoly *mp) {
-    if (!bpolyList) bpolyList = new ptrList(2);
-    bpolyList->addPtr(mp);
+    if (!bpolyList) bpolyList = new std::vector<mpoly *>;
+    bpolyList->push_back(mp);
     mp->p = this;
   }
 
   /// adds bounding mpolys from a ptrlist
-  void addBPolyList(ptrList *p);
+  void addBPolyList(std::vector<mpoly *> *p);
 
   //@}
 
@@ -624,37 +626,35 @@ class part {
   //@{
 
   /// returns the number of connectors the part has
-  inline int numConnectors(void) const { return connectors->n; }
+  inline int numConnectors(void) const { return isize(*connectors); }
 
   /// returns the indicated connector
-  inline connector *getConnector(int n) {
-    return (connector *)(connectors->list[n]);
-  }
+  inline connector *getConnector(int n) { return (*connectors)[n]; }
 
   /// returns the connector with the given id, or NULL if not found
   inline connector *getConnectorById(int id) {
-    for (int i = 0; i < connectors->n; i++) {
-      if (((connector *)(connectors->list[i]))->id == id) {
-        return (connector *)(connectors->list[i]);
+    for (int i = 0; i < isize(*connectors); i++) {
+      if ((*connectors)[i]->id == id) {
+        return (*connectors)[i];
       }
     }
     return NULL;
   }
 
   /// returns the number of child parts
-  inline int numChildren(void) const { return children->n; }
+  inline int numChildren(void) const { return isize(*children); }
 
   /// returns the ith child part
-  inline part *getChild(int i) { return (part *)(children->list[i]); }
+  inline part *getChild(int i) { return (*children)[i]; }
 
   /// gets the ith mpoly
-  inline mpoly *getMPoly(int i) { return (mpoly *)(mpolyList->list[i]); }
+  inline mpoly *getMPoly(int i) { return (*mpolyList)[i]; }
 
   /// gets the ith bpoly.  note: bpolyList may be NULL; check first
-  inline mpoly *getBPoly(int i) { return (mpoly *)(bpolyList->list[i]); }
+  inline mpoly *getBPoly(int i) { return (*bpolyList)[i]; }
 
   /// gets the ith dpoly.   note: dpolys may be NULL; check first
-  inline mpoly *getDPoly(int i) { return (mpoly *)(dpolyList->list[i]); }
+  inline mpoly *getDPoly(int i) { return (*dpolyList)[i]; }
 
   //@}
 
@@ -1015,7 +1015,7 @@ class joint : public connection {
 /**
  * The ownerSegment keeps track of a contiguous block of parts that
  * all have the same owner 'm'.  The connectors delineating the block
- * are stored in the ptrList 'connectors'.
+ * are stored in the vector 'connectors'.
  */
 class ownerSegment {
  public:
@@ -1023,15 +1023,13 @@ class ownerSegment {
   synObject *m;
 
   /// a list of connectors delineating the segment
-  ptrList connectors;
+  std::vector<connector *> connectors;
 
   /// constructor
   ownerSegment(synObject *_m) { m = _m; }
 
   /// convenience method for getting connectors
-  inline connector *getConnector(int i) {
-    return (connector *)(connectors.list[i]);
-  }
+  inline connector *getConnector(int i) { return connectors[i]; }
 };
 
 /**
@@ -1055,12 +1053,10 @@ class linkForceRecord {
   /// the (optional) part to which the force/moment was applied
   part *p;
 
-  /// next pointer for use in linked lists & for memory mgmt
+  /// next pointer for use in linked lists
   linkForceRecord *next;
 
   synObject *source;
-
-  DEFINE_ALLOCATION_OPERATORS(linkForceRecord);
 
   linkForceRecord(void) {
     l = NULL;
@@ -1094,7 +1090,8 @@ class link : public synObject {
   friend class constraintSolver;
   friend class constraint;
 
-  void recursePartGraph(part *p, ownerSegment *ms, ptrHash *v);
+  void recursePartGraph(part *p, ownerSegment *ms,
+                        std::unordered_set<part *> *visited);
   void updateParentTransform(void);
   void setOriginPose(tmatrix &m);
 
@@ -1110,7 +1107,7 @@ class link : public synObject {
 
   triple Next;
 
-  ptrList constraints;
+  std::vector<constraint *> constraints;
 
   linkForceRecord *addForceRecord(const triple &f, const triple &pt,
                                   const triple &N, part *p = NULL,
@@ -1197,28 +1194,28 @@ class link : public synObject {
   //@{
 
   /// list of child links
-  ptrList *children;
+  std::vector<link *> *children;
 
   /// list of parts composing the link
-  ptrList *parts;
+  std::vector<part *> *parts;
 
   /// list of joints (including parentJoint) connected to the link
-  ptrList *joints;
+  std::vector<joint *> *joints;
 
   /// mpolys representing the physical form of the link
-  ptrList *mpolyList;
+  std::vector<mpoly *> *mpolyList;
 
   /// mpolys used for collision detection
-  ptrList *bpolyList;
+  std::vector<mpoly *> *bpolyList;
 
   /// mpolys used for display
-  ptrList *dpolyList;
+  std::vector<mpoly *> *dpolyList;
 
   /// a list of ownerSegments for the link
-  ptrList *msegs;
+  std::vector<ownerSegment *> *msegs;
 
   /// linkForceRecords
-  ptrList *frecs;
+  std::vector<linkForceRecord *> *frecs;
   //@}
 
   //########################################
@@ -1397,60 +1394,50 @@ class link : public synObject {
   //@{
 
   /// returns the number of parts
-  inline int numParts(void) const { return parts->n; }
+  inline int numParts(void) const { return isize(*parts); }
 
   /// returns the number of children
-  inline int numChildren(void) const { return children->n; }
+  inline int numChildren(void) const { return isize(*children); }
 
   /// returns the number of joints
-  inline int numJoints(void) const { return joints->n; }
+  inline int numJoints(void) const { return isize(*joints); }
 
   /// returns the number of segments
-  inline int numSegments(void) const { return msegs->n; }
+  inline int numSegments(void) const { return isize(*msegs); }
 
   /// returns the number of mpolys
-  inline int numPolys(void) const { return mpolyList->n; }
+  inline int numPolys(void) const { return isize(*mpolyList); }
 
   /// returns the i'th part
-  inline part *getPart(int i) { return (part *)(parts->list[i]); }
+  inline part *getPart(int i) { return (*parts)[i]; }
 
   /// returns the i'th joint
-  inline joint *getJoint(int i) { return (joint *)(joints->list[i]); }
+  inline joint *getJoint(int i) { return (*joints)[i]; }
 
   /// returns the i'th child link
-  inline link *getChild(int i) { return (link *)(children->list[i]); }
+  inline link *getChild(int i) { return (*children)[i]; }
 
-  inline const part *getPart(int i) const { return (part *)(parts->list[i]); }
-  inline const joint *getJoint(int i) const {
-    return (joint *)(joints->list[i]);
-  }
-  inline const link *getChild(int i) const {
-    return (link *)(children->list[i]);
-  }
+  inline const part *getPart(int i) const { return (*parts)[i]; }
+  inline const joint *getJoint(int i) const { return (*joints)[i]; }
+  inline const link *getChild(int i) const { return (*children)[i]; }
 
   /// returns the i'th mpoly
-  inline mpoly *getMPoly(int i) { return (mpoly *)(mpolyList->list[i]); }
+  inline mpoly *getMPoly(int i) { return (*mpolyList)[i]; }
 
   /// returns the i'th bounding poly
-  inline mpoly *getBPoly(int i) { return (mpoly *)(bpolyList->list[i]); }
+  inline mpoly *getBPoly(int i) { return (*bpolyList)[i]; }
 
   /// returns the i'th display poly
-  inline mpoly *getDPoly(int i) { return (mpoly *)(dpolyList->list[i]); }
+  inline mpoly *getDPoly(int i) { return (*dpolyList)[i]; }
 
   /// returns the i'th owner segment
-  inline ownerSegment *getOwnerSegment(int i) {
-    return (ownerSegment *)(msegs->list[i]);
-  }
+  inline ownerSegment *getOwnerSegment(int i) { return (*msegs)[i]; }
 
-  inline linkForceRecord *getForceRecord(int i) {
-    return (linkForceRecord *)(frecs->list[i]);
-  }
+  inline linkForceRecord *getForceRecord(int i) { return (*frecs)[i]; }
 
-  inline constraint *getConstraint(int i) {
-    return (constraint *)constraints(i);
-  }
+  inline constraint *getConstraint(int i) { return constraints[i]; }
 
-  inline int numConstraints(void) { return constraints.n; }
+  inline int numConstraints(void) { return isize(constraints); }
 
   //@}
 
@@ -1517,13 +1504,13 @@ class mechanism {
   friend class joint;
 
  protected:
-  ptrList *links;
-  ptrList *joints;
-  ptrList *children;
-  ptrList *bconstraints;
-  ptrList *uconstraints;
+  std::vector<link *> *links;
+  std::vector<joint *> *joints;
+  std::vector<mechanism *> *children;
+  std::vector<constraint *> *bconstraints;
+  std::vector<constraint *> *uconstraints;
 
-  ptrList *myConstraints;
+  std::vector<constraint *> *myConstraints;
 
   int *locked;
   int *lockedS;
@@ -1855,13 +1842,13 @@ class mechanism {
   //##############################
   //@{
   /// returns the i'th link
-  inline link *getLink(int i) { return (link *)(links->list[i]); }
+  inline link *getLink(int i) { return (*links)[i]; }
 
   /// returns the i'th joint
-  inline joint *getJoint(int i) { return (joint *)(joints->list[i]); }
+  inline joint *getJoint(int i) { return (*joints)[i]; }
 
   /// returns the i'th child mechanism
-  inline mechanism *getChild(int i) { return (mechanism *)(children->list[i]); }
+  inline mechanism *getChild(int i) { return (*children)[i]; }
 
   /// returns the number of locked DOFs
   inline int numLocked(void) const { return _numLocked; }
@@ -1869,41 +1856,35 @@ class mechanism {
   /// returns the number of locked DOFs in the system
   inline int numSystemLocked(void) const { return _numSystemLocked; }
 
-  inline const link *getLink(int i) const { return (link *)(links->list[i]); }
-  inline const joint *getJoint(int i) const {
-    return (joint *)(joints->list[i]);
-  }
-  inline const mechanism *getChild(int i) const {
-    return (mechanism *)(children->list[i]);
-  }
+  inline const link *getLink(int i) const { return (*links)[i]; }
+  inline const joint *getJoint(int i) const { return (*joints)[i]; }
+  inline const mechanism *getChild(int i) const { return (*children)[i]; }
 
   /// returns the number of links in the mechanism
-  inline int numLinks(void) const { return links->n; }
+  inline int numLinks(void) const { return isize(*links); }
 
   /// returns the number of links in the mechanism
-  inline int numJoints(void) const { return joints->n; }
+  inline int numJoints(void) const { return isize(*joints); }
 
   /// returns the number of children in the mechanism
-  inline int numChildren(void) const { return children->n; }
+  inline int numChildren(void) const { return isize(*children); }
 
   /// returns the number of bilateral constraints in the system
-  inline int numBConstraints(void) const { return bconstraints->n; }
+  inline int numBConstraints(void) const { return isize(*bconstraints); }
 
   /// returns the number of unilateral constraints in the system
-  inline int numUConstraints(void) const { return uconstraints->n; }
+  inline int numUConstraints(void) const { return isize(*uconstraints); }
 
   /// returns the number of this mechanism's constraints
-  inline int numMyConstraints(void) const { return myConstraints->n; }
+  inline int numMyConstraints(void) const { return isize(*myConstraints); }
 
   inline bconstraint *getBConstraint(int i) {
-    return (bconstraint *)(bconstraints->list[i]);
+    return (bconstraint *)((*bconstraints)[i]);
   }
   inline uconstraint *getUConstraint(int i) {
-    return (uconstraint *)(uconstraints->list[i]);
+    return (uconstraint *)((*uconstraints)[i]);
   }
-  inline constraint *getMyConstraint(int i) {
-    return (constraint *)(myConstraints->list[i]);
-  }
+  inline constraint *getMyConstraint(int i) { return (*myConstraints)[i]; }
   //@}
 
  protected:
@@ -1950,12 +1931,12 @@ class mechanism {
 
   // these are used by the constraint (c)
   inline int addConstraint(constraint *c) {
-    myConstraints->addPtr(c);
+    myConstraints->push_back(c);
     dynamicsDirty = -1;
     return 1;
   }
   inline int removeConstraint(constraint *c) {
-    myConstraints->removePtr(c);
+    removeValue(*myConstraints, c);
     dynamicsDirty = -1;
     return 1;
   }
@@ -1985,13 +1966,13 @@ class mechanism {
 class assembly {
   friend class part;
 
-  ptrList *parts;  // force the use of addPart()
+  std::vector<part *> *parts;  // force the use of addPart()
  public:
   /// the root part for the assembly
   part *root;
 
   /// the free (unused) connectors in the assembly
-  ptrList *connectors;
+  std::vector<connector *> *connectors;
 
   /// constructor
   assembly(void);
@@ -2003,7 +1984,7 @@ class assembly {
 
   /// adds a part to the assembly
   inline void addPart(part *p) {
-    parts->addPtr(p);
+    parts->push_back(p);
     p->as = this;
   }
 
@@ -2014,20 +1995,18 @@ class assembly {
       logPrintf("  connector %c (part = %s) is already used\n", c,
                 c->p && c->p->name ? c->p->name : "(null)");
     }
-    connectors->addPtr(c);
+    connectors->push_back(c);
     return 1;
   }
 
   /// gets the i'th part
-  inline part *getPart(int i) { return (part *)(parts->list[i]); }
+  inline part *getPart(int i) { return (*parts)[i]; }
 
   /// returns the first part with the indicated name
   part *getPart(const char *name);
 
   /// returns the i'th free connector
-  inline connector *getConnector(int i) {
-    return (connector *)(connectors->list[i]);
-  }
+  inline connector *getConnector(int i) { return (*connectors)[i]; }
 
   /** merges the assembly's rigidly-connected parts into links and
    * creates a mechanism from them.  baseType indicates the type of motion
@@ -2041,7 +2020,7 @@ class assembly {
   void merge(assembly *other);
 
   /// returns the number of parts in the assembly
-  inline int numParts(void) const { return parts->n; }
+  inline int numParts(void) const { return isize(*parts); }
 
  private:
   static int rotateTree(link *m);
@@ -2097,10 +2076,10 @@ class dynamicSystem {
   int needAccComputed;
   double _currentTime;
   dynoSolver *solver;
-  ptrList influences;
-  ptrList timers;
-  ptrList limiters;
-  ptrList components;
+  std::vector<dynoInfluence *> influences;
+  std::vector<dynoTimer *> timers;
+  std::vector<dynoLimiter *> limiters;
+  std::vector<dynoComponent *> components;
 
  public:
   /// the state size for all mechanisms in the system
@@ -2117,13 +2096,13 @@ class dynamicSystem {
   int ticksPerSecond;
 
   /// a list of all mechanisms in the system
-  ptrList mechs;
+  std::vector<mechanism *> mechs;
 
   /// a list of parent mechanisms in the system
-  ptrList parentMechs;
+  std::vector<mechanism *> parentMechs;
 
   /// a list of all objects in the system
-  ptrList objects;
+  std::vector<dynoObject *> objects;
 
   //##############################
   // external interface
@@ -2218,22 +2197,22 @@ class dynamicSystem {
   //##############################
 
   /// returns the number of mechanisms
-  inline int numMechs(void) const { return mechs.n; }
+  inline int numMechs(void) const { return isize(mechs); }
 
   /// returns the number of parent mechanisms
-  inline int numParents(void) const { return parentMechs.n; }
+  inline int numParents(void) const { return isize(parentMechs); }
 
   /// returns the number of objects
-  inline int numObjects(void) const { return objects.n; }
+  inline int numObjects(void) const { return isize(objects); }
 
   /// returns the i'th mechanism
-  inline mechanism *getMech(int i) { return (mechanism *)(mechs(i)); }
+  inline mechanism *getMech(int i) { return mechs[i]; }
 
   /// returns the i'th parent mechanism
-  inline mechanism *getParent(int i) { return (mechanism *)(parentMechs(i)); }
+  inline mechanism *getParent(int i) { return parentMechs[i]; }
 
   /// returns the i'th object
-  inline dynoObject *getObject(int i) { return (dynoObject *)(objects(i)); }
+  inline dynoObject *getObject(int i) { return objects[i]; }
 
   /** returns the first dynoObject having the given classID, or
    * if derivedOk = 1 having the classID of a subclass. */
@@ -2242,7 +2221,8 @@ class dynamicSystem {
   /** adds all dynoObjects having the given classID (or classID of
    * a derived class, if derivedOk is 1) to l.  Returns 1 if any
    * matching dynoObjects were found, or 0 otherwise. */
-  int getObjectsByClassID(int classID, ptrList *l, int derivedOk = 1);
+  int getObjectsByClassID(int classID, std::vector<dynoObject *> *l,
+                          int derivedOk = 1);
 
   /** A cover for getDynoObjectByClassID that uses the classID for the
    * supplied class name and typecasts the returned result. */
@@ -2254,17 +2234,11 @@ class dynamicSystem {
 #define getDynoObjectsByType(classname, l, derivedOk) \
   getObjectsByClassID(classname::staticClassID, l, derivedOk)
 
-  inline const dynoObject *getObject(int i) const {
-    return (dynoObject *)(objects(i));
-  }
+  inline const dynoObject *getObject(int i) const { return objects[i]; }
 
-  inline const mechanism *getMech(int i) const {
-    return (mechanism *)(mechs(i));
-  }
+  inline const mechanism *getMech(int i) const { return mechs[i]; }
 
-  inline const mechanism *getParent(int i) const {
-    return (mechanism *)(parentMechs(i));
-  }
+  inline const mechanism *getParent(int i) const { return parentMechs[i]; }
 
  protected:
   //##############################
@@ -2272,48 +2246,40 @@ class dynamicSystem {
   //##############################
 
   /// returns the number of influences
-  inline int numInfluences(void) const { return influences.n; }
+  inline int numInfluences(void) const { return isize(influences); }
 
   /// returns the number of timers
-  inline int numTimers(void) const { return timers.n; }
+  inline int numTimers(void) const { return isize(timers); }
 
   /// returns the number of limiters
-  inline int numLimiters(void) const { return limiters.n; }
+  inline int numLimiters(void) const { return isize(limiters); }
 
   /// returns the number of dynoComponents
-  inline int numComponents(void) const { return components.n; }
+  inline int numComponents(void) const { return isize(components); }
 
   inline const dynoInfluence *getInfluence(int i) const {
-    return (dynoInfluence *)(influences(i));
+    return influences[i];
   }
 
-  inline const dynoTimer *getTimer(int i) const {
-    return (dynoTimer *)(timers(i));
-  }
+  inline const dynoTimer *getTimer(int i) const { return timers[i]; }
 
-  inline const dynoLimiter *getLimiter(int i) const {
-    return (dynoLimiter *)(limiters(i));
-  }
+  inline const dynoLimiter *getLimiter(int i) const { return limiters[i]; }
 
   inline const dynoComponent *getComponent(int i) const {
-    return (dynoComponent *)(components(i));
+    return components[i];
   }
 
   /// returns the i'th influence
-  inline dynoInfluence *getInfluence(int i) {
-    return (dynoInfluence *)(influences(i));
-  }
+  inline dynoInfluence *getInfluence(int i) { return influences[i]; }
 
   /// returns the i'th timer
-  inline dynoTimer *getTimer(int i) { return (dynoTimer *)(timers(i)); }
+  inline dynoTimer *getTimer(int i) { return timers[i]; }
 
   /// returns the i'th limiter
-  inline dynoLimiter *getLimiter(int i) { return (dynoLimiter *)(limiters(i)); }
+  inline dynoLimiter *getLimiter(int i) { return limiters[i]; }
 
   /// returns the i'th component
-  dynoComponent *getComponent(int i) {
-    return (dynoComponent *)(components(i));
-  }
+  dynoComponent *getComponent(int i) { return components[i]; }
 
   //##############################
   // dynoObject bookkeeping
@@ -2617,9 +2583,6 @@ void computeWorldspaceInertia(const matrix &r, matrix &I, const matrix &Ibody);
 // in volInt.cxx
 int computeInertialsVolInt(mpoly *p, double &mass, triple &com, matrix &Ibody,
                            int translateToCom = 1);
-
-/// Frees internal memory allocated by dyno.
-void dynoCleanup(void);
 
 //######################################################################
 //

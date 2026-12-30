@@ -24,36 +24,36 @@ dynamicSystem::dynamicSystem(void) {
 dynamicSystem::~dynamicSystem(void) {
   int i;
 
-  for (i = influences.n - 1; i >= 0; i--) {
+  for (i = isize(influences) - 1; i >= 0; i--) {
     getInfluence(i)->ds = NULL;
     delete getInfluence(i);
   }
 
-  for (i = limiters.n - 1; i >= 0; i--) {
+  for (i = isize(limiters) - 1; i >= 0; i--) {
     getLimiter(i)->ds = NULL;
     delete getLimiter(i);
   }
 
-  for (i = components.n - 1; i >= 0; i--) {
+  for (i = isize(components) - 1; i >= 0; i--) {
     getComponent(i)->ds = NULL;
     delete getComponent(i);
   }
 
-  for (i = timers.n - 1; i >= 0; i--) {
+  for (i = isize(timers) - 1; i >= 0; i--) {
     getTimer(i)->ds = NULL;
     delete getTimer(i);
   }
 
   // Delete the constraints first, since they may refer to several mechs.
-  for (i = 0; i < mechs.n; i++) {
-    const ptrList constraints(*getMech(i)->myConstraints);
-    for (int j = 0; j < constraints.n; j++) {
-      deleteConstraint((constraint *)constraints.list[j]);
+  for (i = 0; i < isize(mechs); i++) {
+    const std::vector<constraint *> constraints(*getMech(i)->myConstraints);
+    for (int j = 0; j < isize(constraints); j++) {
+      deleteConstraint(constraints[j]);
     }
   }
 
   // delete mechs last, since other things may still refer to them
-  for (i = 0; i < mechs.n; i++) {
+  for (i = 0; i < isize(mechs); i++) {
     delete getMech(i);
   }
 
@@ -138,7 +138,7 @@ int dynamicSystem::addMechanism(mechanism *mech) {
     return 0;
   }
 
-  if (mech->myConstraints->n || mech->numUConstraints() > 0 ||
+  if (isize(*mech->myConstraints) || mech->numUConstraints() > 0 ||
       mech->numBConstraints() > 0) {
     logError("dynamicSystem::addMechanism");
     logPrintf("  mechanism %p already has constraints.\n");
@@ -153,8 +153,8 @@ int dynamicSystem::addMechanism(mechanism *mech) {
 
   mech->ds = this;
   mech->parent = NULL;
-  mechs.addPtr(mech);
-  parentMechs.addPtr(mech);
+  mechs.push_back(mech);
+  parentMechs.push_back(mech);
   retval &= mech->createEquations();
   retval &= countDOFs();
   retval &= mech->allocateMatrices();
@@ -183,9 +183,9 @@ int dynamicSystem::removeMechanism(mechanism *mech) {
 
   // Deleting a constraint also splits the system if nothing else connects its
   // mechanisms, so that this one is alone afterwards.
-  const ptrList constraints(*mech->myConstraints);
-  for (int i = 0; i < constraints.n; i++) {
-    if (!deleteObject((constraint *)constraints.list[i])) return 0;
+  const std::vector<constraint *> constraints(*mech->myConstraints);
+  for (int i = 0; i < isize(constraints); i++) {
+    if (!deleteObject(constraints[i])) return 0;
   }
   if (mech->parent || mech->numChildren() > 0) {
     logError("dynamicSystem::removeMechanism");
@@ -193,12 +193,12 @@ int dynamicSystem::removeMechanism(mechanism *mech) {
     return 0;
   }
 
-  if (parentMechs.removePtr(mech) == -1) {
+  if (removeValue(parentMechs, mech) == -1) {
     logError("dynamicSystem::removeMechanism");
     logPrintf("  mechanism %p was not found in list of parent mechs\n", mech);
     return 0;
   }
-  if (mechs.removePtr(mech) == -1) {
+  if (removeValue(mechs, mech) == -1) {
     logError("dynamicSystem::removeMechanism");
     logPrintf("  mechanism %p was not found in list of mechs\n", mech);
     return 0;
@@ -235,8 +235,8 @@ int dynamicSystem::addConstraintInternal(constraint *c) {
       newParent = c->mech->parent;
     else {
       // look for an existing parent
-      for (i = 0; i < c->otherMechs->n; i++) {
-        m = (mechanism *)(c->otherMechs->list[i]);
+      for (i = 0; i < isize(*c->otherMechs); i++) {
+        m = (*c->otherMechs)[i];
         if (m->parent) {
           newParent = m->parent;
           break;
@@ -247,18 +247,18 @@ int dynamicSystem::addConstraintInternal(constraint *c) {
       newParent = c->mech;
     }
 
-    ptrList allMechs(*c->otherMechs);
-    allMechs.addPtr(c->mech);
+    std::vector<mechanism *> allMechs(*c->otherMechs);
+    allMechs.push_back(c->mech);
 
-    for (i = 0; i < allMechs.n; i++) {
-      m = (mechanism *)allMechs(i);
+    for (i = 0; i < isize(allMechs); i++) {
+      m = allMechs[i];
 
       if (m != newParent && m->parent != newParent) {
         // this mechanism's system needs to be reparented.
 
         // if this mech is a parent, it will no longer be; thus, we need
         // to remove it from the list of parent mechs
-        if (!m->parent) parentMechs.removePtr(m);
+        if (!m->parent) removeValue(parentMechs, m);
 
         if (!m->reparentSystem(newParent)) {
           logError("dynamicSystem::addConstraint");
@@ -306,7 +306,7 @@ int dynamicSystem::addObject(dynoObject *o) {
   }
 
   if (retval) {
-    objects.addPtr(o);
+    objects.push_back(o);
     o->ds = this;
     retval &= countDOFs();
   } else {
@@ -342,7 +342,7 @@ int dynamicSystem::deleteObject(dynoObject *o) {
     return 0;
   }
 
-  objects.removePtr(o);
+  removeValue(objects, o);
   if (!retval) {
     logError("dynamicSystem::deleteObject");
     logPrintf("  failed to delete object %p (%s)\n", o, o->className());
@@ -375,12 +375,12 @@ void dynamicSystem::setSystemParent(mechanism *m, mechanism *parent,
     other->parent = parent;
     setSystemParent(other, parent, ignore);
   };
-  for (int i = 0; i < m->myConstraints->n; i++) {
-    constraint *c = (constraint *)(m->myConstraints->list[i]);
+  for (int i = 0; i < isize(*m->myConstraints); i++) {
+    constraint *c = (*m->myConstraints)[i];
     if (c == ignore || !c->otherMechs) continue;
     visit(c->mech);
-    for (int j = 0; j < c->otherMechs->n; j++) {
-      visit((mechanism *)(c->otherMechs->list[j]));
+    for (int j = 0; j < isize(*c->otherMechs); j++) {
+      visit((*c->otherMechs)[j]);
     }
   }
 }
@@ -416,7 +416,7 @@ int dynamicSystem::removeConstraintInternal(constraint *c) {
   for (i = 0; i < m->numChildren(); i++) {
     if (m->getChild(i)->parent == NULL) {
       // this one wasn't connected
-      parentMechs.addPtr(m->getChild(i));
+      parentMechs.push_back(m->getChild(i));
       m->getChild(i)->dynamicsDirty = -1;
       setSystemParent(m->getChild(i), m->getChild(i), c);
     }
@@ -437,11 +437,11 @@ int dynamicSystem::removeConstraintInternal(constraint *c) {
   // next, the constraints associated with the new parents need to be
   // added
 
-  ptrList clist(*m->bconstraints);
-  clist.merge(m->uconstraints);
+  std::vector<constraint *> clist(*m->bconstraints);
+  mergeUnique(clist, *m->uconstraints);
 
-  for (i = 0; i < clist.n; i++) {
-    constraint *candidate = (constraint *)clist(i);
+  for (i = 0; i < isize(clist); i++) {
+    constraint *candidate = clist[i];
     if (candidate->mech == m || candidate->mech->parent == m) continue;
 
     // we've found a constraint that needs to be moved; first, remove
@@ -480,7 +480,7 @@ int dynamicSystem::removeConstraintInternal(constraint *c) {
 int dynamicSystem::createEquations(void) {
   int i;
 
-  for (i = 0; i < parentMechs.n; i++) {
+  for (i = 0; i < isize(parentMechs); i++) {
     if (!getParent(i)->createEquations()) {
       logError("dynamicSystem::createEquations");
       logPrintf("  mechanism::createEquations failed for parent %d\n", i);
@@ -497,7 +497,7 @@ int dynamicSystem::evaluateEquations(int onlyConst) {
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("dynamicSystem::evaluateEquations(%d)\n", onlyConst);
   }
-  for (i = 0; i < parentMechs.n; i++) {
+  for (i = 0; i < isize(parentMechs); i++) {
     if (verboseLevel >= SO_ULTRASPEW) {
       logPrintf("  ds calling parent %d->evaluateEquations\n", i);
     }
@@ -522,7 +522,7 @@ int dynamicSystem::countDOFs(void) {
   numDOFs = 0;
   stateSize = 0;
 
-  for (i = 0; i < parentMechs.n; i++) {
+  for (i = 0; i < isize(parentMechs); i++) {
     mechanism *m = getMech(i);
 #if DYNO_USE_CHECKS
     if (m->parent) {
@@ -569,7 +569,7 @@ int dynamicSystem::getState(double *state) {
   int offset = 0;
   int retval = 1;
 
-  for (i = 0; i < parentMechs.n; i++) {
+  for (i = 0; i < isize(parentMechs); i++) {
     mechanism *parent = getParent(i);
     retval &=
         parent->getState(state + offset, state + offset + parent->stateSize);
@@ -583,7 +583,7 @@ int dynamicSystem::getState(double *state) {
     }
   }
 
-  for (i = 0; i < objects.n; i++) {
+  for (i = 0; i < isize(objects); i++) {
     dynoObject *obj = getObject(i);
     if (obj->stateSize > 0) {
       retval &= obj->getState(state + offset);
@@ -610,7 +610,7 @@ int dynamicSystem::setState(const double *state) {
   int offset = 0;
   int retval = 1;
 
-  for (i = 0; i < parentMechs.n; i++) {
+  for (i = 0; i < isize(parentMechs); i++) {
     mechanism *parent = getParent(i);
     retval &=
         parent->setState(state + offset, state + offset + parent->stateSize);
@@ -630,7 +630,7 @@ int dynamicSystem::setState(const double *state) {
     logPrintf("  mechanism::setState failed (see above) \n");
   }
 
-  for (i = 0; i < objects.n; i++) {
+  for (i = 0; i < isize(objects); i++) {
     dynoObject *obj = getObject(i);
     if (obj->stateSize > 0) {
       if (!obj->setState(state + offset)) {
@@ -670,7 +670,7 @@ int dynamicSystem::setState(const vector &state) {
 void dynamicSystem::saveSignState(void) {
   int i;
 
-  for (i = 0; i < mechs.n; i++) {
+  for (i = 0; i < isize(mechs); i++) {
     getMech(i)->saveSignState();
   }
 }
@@ -700,7 +700,7 @@ int dynamicSystem::computeAccelerationFromTorque(double *state,
   int retval = 1;
   int offset = 0;
 
-  for (i = 0; i < mechs.n; i++) {
+  for (i = 0; i < isize(mechs); i++) {
     retval &= getMech(i)->clearForceAccumulators();
   }
 
@@ -740,7 +740,7 @@ int dynamicSystem::computeAccelerationFromTorque(double *state,
   }
   appliedImpulse = 0;
 
-  for (i = 0; i < parentMechs.n; i++) {
+  for (i = 0; i < isize(parentMechs); i++) {
     int mechanismAppliedImpulse = 0;
     mechanism *m = getParent(i);
 
@@ -799,7 +799,7 @@ int dynamicSystem::setAccelerationFromCommand(double *stateDot) {
   int retval = 1;
   int offset = 0;
 
-  for (i = 0; i < mechs.n; i++) {
+  for (i = 0; i < isize(mechs); i++) {
     getMech(i)->acc = 0;
     getMech(i)->clearForceAccumulators();
   }
@@ -810,7 +810,7 @@ int dynamicSystem::setAccelerationFromCommand(double *stateDot) {
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("dynamicSystem::setAccelerationFromCommand\n");
   }
-  for (i = 0; i < parentMechs.n; i++) {
+  for (i = 0; i < isize(parentMechs); i++) {
     mechanism *m = getParent(i);
 
     retval &= m->setAccelerationFromCommand(stateDot + offset);
@@ -836,7 +836,7 @@ int dynamicSystem::checkViolations(void) {
   int retval = 1;
   int temp;
 
-  for (i = 0; i < parentMechs.n; i++) {
+  for (i = 0; i < isize(parentMechs); i++) {
     mechanism *m = getParent(i);
     temp = m->checkViolations();
     if (temp < retval) retval = temp;
@@ -858,7 +858,7 @@ int dynamicSystem::saveConstraintForces(void) {
   int i;
   int retval = 1;
 
-  for (i = 0; i < parentMechs.n; i++) {
+  for (i = 0; i < isize(parentMechs); i++) {
     retval &= getParent(i)->saveConstraintForces();
   }
 
@@ -878,7 +878,7 @@ int dynamicSystem::saveConstraintForces(void) {
 void dynamicSystem::printDynamics(int printValue) const {
   int i;
 
-  for (i = 0; i < mechs.n; i++) {
+  for (i = 0; i < isize(mechs); i++) {
     getMech(i)->printDynamics(printValue);
   }
 }
@@ -890,20 +890,22 @@ void dynamicSystem::printDynamics(int printValue) const {
 //////////////////////////////////////////////////////////////////////
 
 dynoObject *dynamicSystem::getObjectByClassID(int classID, int derivedOk) {
-  for (int i = 0; i < objects.n; i++) {
+  for (int i = 0; i < isize(objects); i++) {
     dynoObject *c = getObject(i);
     if (c->isOfType(classID, derivedOk)) return c;
   }
   return NULL;
 }
 
-int dynamicSystem::getObjectsByClassID(int classID, ptrList *l, int derivedOk) {
+int dynamicSystem::getObjectsByClassID(int classID,
+                                       std::vector<dynoObject *> *l,
+                                       int derivedOk) {
   l->clear();
-  for (int i = 0; i < objects.n; i++) {
+  for (int i = 0; i < isize(objects); i++) {
     dynoObject *c = getObject(i);
-    if (c->isOfType(classID, derivedOk)) l->addPtr(c);
+    if (c->isOfType(classID, derivedOk)) l->push_back(c);
   }
-  return l->n;
+  return isize(*l);
 }
 
 int dynamicSystem::updateComponents(double CurrentTime, int &violated,
@@ -959,8 +961,8 @@ int dynamicSystem::checkTimers(double CurrentTime, double &nextTime) {
         retval &= timer->doAction(_currentTime, action);
         if (action == dynoTimer::DELETE) {
           timer->ds = NULL;
-          objects.removePtr(timer);
-          timers.removePtr(i);
+          removeValue(objects, timer);
+          removeAt(timers, i);
           delete timer;
           i--;
           continue;
@@ -1003,7 +1005,7 @@ int dynamicSystem::checkTimers(double CurrentTime, double &nextTime) {
 //
 //////////////////////////////////////////////////////////////////////
 int dynamicSystem::addInfluence(dynoInfluence *inf) {
-  influences.addPtr(inf);
+  influences.push_back(inf);
   inf->ds = this;
 
   if (verboseLevel >= SO_INFO) {
@@ -1019,7 +1021,7 @@ int dynamicSystem::addInfluence(dynoInfluence *inf) {
 //
 //////////////////////////////////////////////////////////////////////
 int dynamicSystem::deleteInfluence(dynoInfluence *inf) {
-  if (influences.removePtr(inf) < 0) {
+  if (removeValue(influences, inf) < 0) {
     logError("dynamicSystem::removeInfluence");
     logPrintf("  influence %p (%s) is not in list of influences\n", inf,
               inf->className());
@@ -1043,7 +1045,7 @@ int dynamicSystem::deleteInfluence(dynoInfluence *inf) {
 //
 //////////////////////////////////////////////////////////////////////
 int dynamicSystem::addLimiter(dynoLimiter *inf) {
-  limiters.addPtr(inf);
+  limiters.push_back(inf);
   inf->ds = this;
 
   if (verboseLevel >= SO_INFO) {
@@ -1059,7 +1061,7 @@ int dynamicSystem::addLimiter(dynoLimiter *inf) {
 //
 //////////////////////////////////////////////////////////////////////
 int dynamicSystem::deleteLimiter(dynoLimiter *inf) {
-  if (limiters.removePtr(inf) < 0) {
+  if (removeValue(limiters, inf) < 0) {
     logError("dynamicSystem::removeLimiter");
     logPrintf("  dynoLimiter %p (%s) is not in list of limiters\n", inf,
               inf->className());
@@ -1083,7 +1085,7 @@ int dynamicSystem::deleteLimiter(dynoLimiter *inf) {
 //
 //////////////////////////////////////////////////////////////////////
 int dynamicSystem::addComponent(dynoComponent *c) {
-  components.addPtr(c);
+  components.push_back(c);
   c->ds = this;
 
   return 1;
@@ -1104,7 +1106,7 @@ int dynamicSystem::deleteComponent(dynoComponent *c) {
     retval = 0;
   }
 
-  if (components.removePtr(c) == -1) {
+  if (removeValue(components, c) == -1) {
     logError("dynamicSystem::removeComponent");
     logPrintf("  couldn't find dynoComponent %p (%s) in component list\n", c,
               c->className());
@@ -1118,7 +1120,7 @@ int dynamicSystem::deleteComponent(dynoComponent *c) {
 }
 
 int dynamicSystem::addTimer(dynoTimer *timer) {
-  timers.addPtr(timer);
+  timers.push_back(timer);
   timer->ds = this;
 
   return 1;
@@ -1133,7 +1135,7 @@ int dynamicSystem::deleteTimer(dynoTimer *timer) {
               timer->className(), timer->ds, this);
     return 0;
   }
-  if (timers.removePtr(timer) == -1) {
+  if (removeValue(timers, timer) == -1) {
     logError("dynamicSystem::deleteTimer");
     logPrintf("  couldn't find dynoTimer %p (%s) in timer list\n", timer,
               timer->className());
@@ -1192,10 +1194,4 @@ int dynoTimer::reschedule(double newDt) {
     nextTime = dt;
   }
   return 1;
-}
-
-void dynoCleanup(void) {
-  iTri::deleteFreeList();
-  intersection::deleteFreeList();
-  matrixSlice::deleteFreeList();
 }
