@@ -293,6 +293,7 @@ int contactPatch::computeCentroid(void) {
 
   area = 0;
   pt = 0;
+  triple sum(0, 0, 0);
 
   intersection *is1 = getIntersection(0);
   intersection *is2 = ilist.back();
@@ -331,9 +332,17 @@ int contactPatch::computeCentroid(void) {
     double dist = abs(is2->pt - is1->pt);
 
     area += dist;
-    pt = (is2->pt + is1->pt) * 0.5;
+    pt += dist * 0.5 * (is2->pt + is1->pt);
+    sum += is1->pt;
 
     is1 = is2;
+  }
+
+  // the average of the edges' midpoints, weighted by length
+  if (area > 1e-9) {
+    pt /= area;
+  } else {
+    pt = sum / isize(ilist);
   }
 
   if (patchVerboseLevel >= SO_DEBUG) {
@@ -358,7 +367,7 @@ int contactPatch::centroidMerge(contactPatch *other) {
 
   if (fabs(newArea) > 1e-6) {
     pt = (pt * area + other->pt * other->area) / newArea;
-    n = n * area + other->n * other->area;  // normalize later
+    n = (n * area + other->n * other->area) / newArea;  // normalize later
   } else {
     pt = (pt + other->pt) / 2;
     n = (n + other->n) / 2;
