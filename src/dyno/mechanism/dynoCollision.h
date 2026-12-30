@@ -82,7 +82,7 @@ class cdObject : public synObject {
   friend class dynoCollisionDetector;
 
   int processed;
-  RAPID_model *m;
+  std::unique_ptr<RAPID_model> m;
 
  public:
   /// the index of the object in the dynoCollisionDetector's list of objects
@@ -102,7 +102,7 @@ class cdObject : public synObject {
   int active;
 
   /// the name of the object.
-  const char *name;
+  std::string name;
 
   /// user-defined data for the object
   void *userData;
@@ -113,7 +113,7 @@ class cdObject : public synObject {
   triple boundsCenter;
   double boundsRadius = -1;
 
-  cdObject(const char *Name = NULL);
+  cdObject(const std::string &Name = "");
 
  public:
   MAKE_ABSTRACT_COVER_FUNCTIONS(cdObject);
@@ -172,8 +172,8 @@ class cdPolyhedronObstacle : public cdObject {
   MAKE_COVER_FUNCTIONS(cdPolyhedronObstacle);
   DECLARE_PARENT_CLASS(cdObject);
 
-  /// constructor.  cdBody::name will be set to Name (not copied from it)
-  cdPolyhedronObstacle(const char *Name = NULL);
+  /// constructor
+  cdPolyhedronObstacle(const std::string &Name = "");
 
   /** Sets mp as the obstacle represented by the cdPolyhedronObstacle.
    * createTris should be non-zero if the polyhedrom intersections will
@@ -185,6 +185,7 @@ class cdPolyhedronObstacle : public cdObject {
 class cdBody : public cdObject {
  public:
   /// the link being checked for collisions
+  /// (NULL if the link has been deleted)
   link *l;
 
   /// indicates what collision/contact checking is desired
@@ -193,8 +194,11 @@ class cdBody : public cdObject {
   MAKE_COVER_FUNCTIONS(cdBody);
   DECLARE_PARENT_CLASS(cdObject);
 
-  /// constructor.  cdBody::name will be set to Name (not copied from it)
-  cdBody(const char *Name = NULL);
+  /// constructor
+  cdBody(const std::string &Name = "");
+
+  /// destructor.  Sets the cdb of the link to NULL.
+  ~cdBody(void);
 
   /** sets l as the link to be checked for collisions. If whichParts is
    * non-NULL, then any of l's parts that are not in whichParts will
@@ -312,21 +316,21 @@ class dynoCollisionDetector : public synObject {
   int createITris;
 
   /// objects that are part of mechanisms
-  std::unique_ptr<std::vector<cdObject *>> links;
+  std::vector<std::unique_ptr<cdBody>> links;
 
   /// all other objects
-  std::unique_ptr<std::vector<cdObject *>> obstacles;
+  std::vector<std::unique_ptr<cdPolyhedronObstacle>> obstacles;
 
   /// combined list of objects (union of links and obstacles)
-  std::unique_ptr<std::vector<cdObject *>> objects;
+  std::vector<cdObject *> objects;
 
   /** the list of pairs of objects for which contacts should be computed
    * by computeIntersections() */
-  std::unique_ptr<std::vector<std::unique_ptr<cdPair>>> contactPairs;
+  std::vector<std::unique_ptr<cdPair>> contactPairs;
 
   /** the list of pairs of objects that should be checked for collisions
    * by checkCollisions() */
-  std::unique_ptr<std::vector<std::unique_ptr<cdPair>>> checkPairs;
+  std::vector<std::unique_ptr<cdPair>> checkPairs;
 
   MAKE_COVER_FUNCTIONS(dynoCollisionDetector);
   DECLARE_PARENT_CLASS(synObject);
@@ -334,8 +338,7 @@ class dynoCollisionDetector : public synObject {
   /// constructor
   dynoCollisionDetector(void);
 
-  /// destructor
-  ~dynoCollisionDetector(void);
+  dynoCollisionDetector(const dynoCollisionDetector &) = delete;
 
   /// deallocates memory
   int cleanup(void);
@@ -348,9 +351,9 @@ class dynoCollisionDetector : public synObject {
    * it in numCollisions. Returns -1 on error. */
   int checkCollisions(int onlyFirst = 0);
 
-  /** returns a list of cdObjectIntersections for each pair of intersectin
-   * objects, or NULL if no intersections were found */
-  std::vector<cdObjectIntersection *> *computeIntersections(void);
+  /** returns a cdObjectIntersection for each pair of intersecting objects, or
+   * an empty list if there is an error */
+  std::vector<cdObjectIntersection> computeIntersections(void);
 
   /** adds a cdBody for the specified link.  The cdBody is returned for
    * the caller's reference, but will be freed by the dynoCollisionDetector
@@ -367,13 +370,12 @@ class dynoCollisionDetector : public synObject {
                        std::vector<part *> *whichParts = NULL,
                        void *userData = NULL);
 
-  /// adds 'o' to the list of obstacles
-  inline int addObstacle(cdPolyhedronObstacle *o) {
-    obstacles->push_back(o);
-    return addObject(o);
-  }
+  /** adds 'o' to the list of obstacles.  Returns it for the caller's
+   * reference; the dynoCollisionDetector owns it. */
+  cdPolyhedronObstacle *addObstacle(std::unique_ptr<cdPolyhedronObstacle> o);
 
-  /// removes 'o' from the list of objects
+  /** removes 'o' from the list of objects and deletes it.  Returns 0 if it was
+   * not in the list. */
   int removeObject(cdObject *o);
 
   /** creates the cdPairs for checking links against obstacles.
@@ -385,25 +387,18 @@ class dynoCollisionDetector : public synObject {
   int createPairs(void);
 
   /// returns the i'th obstacle
-  inline cdPolyhedronObstacle *getObstacle(int i) {
-    return (cdPolyhedronObstacle *)((*obstacles)[i]);
-  }
+  inline cdPolyhedronObstacle *getObstacle(int i) { return obstacles[i].get(); }
 
   /// returns the i'th object
-  inline cdObject *getObject(int i) { return (*objects)[i]; }
-
-  /** convenience function for freeing the oiList returned by
-   * computeIntersections. */
-  void freeIntersectionList(std::vector<cdObjectIntersection *> *oiList);
+  inline cdObject *getObject(int i) { return objects[i]; }
 
  protected:
   int clearPairs(void);
 
   int addObject(cdObject *o);
-  int addObjects(std::vector<cdObject *> *p);
 
-  inline cdPair *getContactPair(int i) { return (*contactPairs)[i].get(); }
-  inline cdPair *getCheckPair(int i) { return (*checkPairs)[i].get(); }
+  inline cdPair *getContactPair(int i) { return contactPairs[i].get(); }
+  inline cdPair *getCheckPair(int i) { return checkPairs[i].get(); }
 };
 
 typedef int(userContactCB)(void *userData, cdObjectIntersection *cdoi);
@@ -418,8 +413,8 @@ typedef int(userContactCB)(void *userData, cdObjectIntersection *cdoi);
  * table for friction coefficients versus pairs of materials. */
 class dynoContactor : public dynoComponent {
  protected:
-  std::vector<cdRecord *> recs;
-  std::vector<dynoContact *> newContacts;
+  std::vector<std::unique_ptr<cdRecord>> recs;
+  std::vector<std::unique_ptr<dynoContact>> newContacts;
 
  public:
   enum contactAction { CREATE = 0, UPDATE = 1, DEACTIVATE = 2, DELETE = 3 };
@@ -434,14 +429,14 @@ class dynoContactor : public dynoComponent {
   ~dynoContactor(void);
 
   /// the list of current contacts
-  std::vector<dynoContact *> contacts;
+  std::vector<std::unique_ptr<dynoContact>> contacts;
 
   /// link-to-contact-list mapping
   /// the first contact of each link; the others follow by dynoContact::next
   std::unordered_map<link *, dynoContact *> linkToContact;
 
   /// the dynoCollisionDetector used for initially detecting contact
-  dynoCollisionDetector *cd;
+  std::unique_ptr<dynoCollisionDetector> cd;
 
   /** indicates whether violation checking should be done.  This defaults
    * to 1 and normally does not need to be changed by users. */
@@ -547,27 +542,25 @@ class dynoContactor : public dynoComponent {
   /// removes l from the contactor and frees any associated memory
   int removeLink(link *l);
 
-  /** removes p from the contactor and frees any associated memory
-   * allocated by the dynoContactor.  Does not delete p */
+  /// removes p from the contactor and deletes it
   int removeObject(mpoly *p);
 
   /** removes the indicated object from the contactor and frees any
    * associated memory, including rec. Note: this should only be used
-   * for objects, not links.  Does not delete the mpoly representing
-   * the object's shape. */
+   * for objects, not links. */
   int removeObject(cdRecord *rec);
 
   /// returns the number of contacts
   inline int numContacts(void) const { return isize(contacts); }
 
   /// returns the i'th contact
-  inline dynoContact *getContact(int i) { return contacts[i]; }
+  inline dynoContact *getContact(int i) { return contacts[i].get(); }
 
   /// returns the number of cdRecords
   inline int numRecords(void) const { return isize(recs); };
 
   /// returns the ith cdRecord
-  inline cdRecord *getRecord(int i) { return recs[i]; }
+  inline cdRecord *getRecord(int i) { return recs[i].get(); }
 
   /// checks objects for collisions, but doesn't compute contacts
   int checkCollisions(int onlyFirst = 1);
@@ -579,10 +572,17 @@ class dynoContactor : public dynoComponent {
   int findExistingContact(dynoContact *dc);
   int computeContacts(int shortCircuit);
   int updateContacts(void);
-  dynoContact *newContact(cdRecord *cdrLink, cdRecord *cdrOther,
-                          contactPatch *p);
-  int makeContact(dynoContact *c);
-  int breakContact(dynoContact *c, int deleteContact = 0);
+  std::unique_ptr<dynoContact> newContact(cdRecord *cdrLink, cdRecord *cdrOther,
+                                          std::unique_ptr<contactPatch> p);
+  int makeContact(std::unique_ptr<dynoContact> c);
+  /// deletes the influence or constraint of the contact
+  int deleteContactObject(dynoContact *c);
+  /// deletes the i'th contact, and its influence or constraint
+  int breakContact(int i);
+  cdRecord *addLinkRecord(std::unique_ptr<cdRecord> rec, int flags,
+                          std::vector<part *> *whichParts);
+  /// removes the i'th record and its object, or the cdBody of its link
+  void removeRecord(int i);
 };
 
 //######################################################################
@@ -772,7 +772,7 @@ class dynoContact {
   cdRecord *cdr2;
 
   /// the contact patch for the contact
-  contactPatch *patch;
+  std::unique_ptr<contactPatch> patch;
 
   /// influence or constraint for contact
   dynoObject *contactObj;
@@ -796,7 +796,6 @@ class dynoContact {
   inline dynoContact(void) {
     sliding = 0;
     l = l2 = NULL;
-    patch = NULL;
     contactObj = NULL;
     cdr1 = cdr2 = NULL;
     next = NULL;
@@ -806,8 +805,9 @@ class dynoContact {
     objectCBdata = NULL;
   }
 
-  /// destructor
+  // defined where contactPatch is complete
   ~dynoContact(void);
+  dynoContact &operator=(dynoContact &&other);
 };
 
 //@}

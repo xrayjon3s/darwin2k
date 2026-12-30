@@ -52,23 +52,18 @@ DEFINE_CLASS_ID(cdBody);
 DEFINE_CLASS_ID(dynoCollisionDetector);
 
 static int currentTriId = 0;
-std::vector<cdBody *> *createCDBodies(mechanism *mech, int createITris,
-                                      int selfCollisionMode, int verbose);
-
-int parseObstacleFile(const char *filename, std::vector<cdObject *> *objects,
-                      int createITris, int verbose);
 
 //////////////////////////////////////////////////////////////////////
 //
 // cdObject::cdObject(void);
 //
 //////////////////////////////////////////////////////////////////////
-cdObject::cdObject(const char *Name) {
+cdObject::cdObject(const std::string &Name) {
   fixed = 1;
   active = 1;
   index = -1;
   processed = 0;
-  m = new RAPID_model;
+  m = std::make_unique<RAPID_model>();
   name = Name;
   userData = NULL;
 }
@@ -81,8 +76,7 @@ cdObject::cdObject(const char *Name) {
 cdObject::~cdObject(void) { cleanup(); }
 
 void cdObject::cleanup(void) {
-  delete m;
-  m = NULL;
+  m.reset();
   if (ignoreList) {
     ignoreList.reset();
   }
@@ -232,13 +226,13 @@ void cdObject::processLinkGeometry(link *l, std::vector<part *> *whichParts,
       if (!polys) continue;
 
       for (const auto &mp : *polys) {
-        processMPolyGeometry(m, mp.get(), iTris.get(), this);
+        processMPolyGeometry(m.get(), mp.get(), iTris.get(), this);
       }
     }
   } else {
     for (i = 0; i < isize(*p); i++) {
       mpoly *mp = (*p)[i];
-      processMPolyGeometry(m, mp, iTris.get(), this);
+      processMPolyGeometry(m.get(), mp, iTris.get(), this);
     }
   }
 }
@@ -248,7 +242,8 @@ void cdObject::processLinkGeometry(link *l, std::vector<part *> *whichParts,
 //  cdPolyhedronObstacle::cdPolyhedronObstacle(polyhedronObstacle *o)
 //
 //////////////////////////////////////////////////////////////////////
-cdPolyhedronObstacle::cdPolyhedronObstacle(const char *Name) : cdObject(Name) {}
+cdPolyhedronObstacle::cdPolyhedronObstacle(const std::string &Name)
+    : cdObject(Name) {}
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -264,7 +259,7 @@ void cdPolyhedronObstacle::setObstacle(std::unique_ptr<mpoly> mp,
   }
 
   m->BeginModel();
-  processMPolyGeometry(m, p.get(), iTris.get(), this);
+  processMPolyGeometry(m.get(), p.get(), iTris.get(), this);
   m->EndModel();
 }
 
@@ -275,9 +270,13 @@ void cdPolyhedronObstacle::setObstacle(std::unique_ptr<mpoly> mp,
 //
 //////////////////////////////////////////////////////////////////////
 
-cdBody::cdBody(const char *Name) : cdObject(Name) {
+cdBody::cdBody(const std::string &Name) : cdObject(Name) {
   l = NULL;
   flags = 0;
+}
+
+cdBody::~cdBody(void) {
+  if (l && l->cdb == this) l->cdb = NULL;
 }
 
 void cdBody::setLink(link *L, std::vector<part *> *whichParts,
@@ -285,8 +284,6 @@ void cdBody::setLink(link *L, std::vector<part *> *whichParts,
   l = L;
   l->cdb = this;
   fixed = 0;
-
-  if (iTris) deleteITris();
 
   m->BeginModel();
   processLinkGeometry(l, whichParts, createITris);
@@ -372,8 +369,6 @@ void cdBody::getPose(matrix3 &m, triple &t) {
 //////////////////////////////////////////////////////////////////////
 
 dynoCollisionDetector::dynoCollisionDetector(void) {
-  objects = std::make_unique<std::vector<cdObject *>>();
-  obstacles = std::make_unique<std::vector<cdObject *>>();
   checkSelfCollisions = DYNO_CD_IGNORE_JOINTS;
   createITris = 1;
   checkMultiLink = 0;
@@ -383,28 +378,9 @@ dynoCollisionDetector::dynoCollisionDetector(void) {
   numCollisions = 0;
 }
 
-dynoCollisionDetector::~dynoCollisionDetector(void) {
-  cleanup();
-
-  for (int i = 0; i < isize(*obstacles); i++) {
-    delete (*obstacles)[i];
-  }
-}
-
-void dynoCollisionDetector::freeIntersectionList(
-    std::vector<cdObjectIntersection *> *oiList) {
-  for (int i = 0; i < isize(*oiList); i++) {
-    cdObjectIntersection *cdoi = (*oiList)[i];
-    delete cdoi;
-  }
-  delete oiList;
-}
-
 cdBody *dynoCollisionDetector::addLinkModel(link *l, int flags,
                                             std::vector<part *> *whichParts,
                                             void *userData) {
-  if (!links) links = std::make_unique<std::vector<cdObject *>>();
-
   cdBody *b;
 
   if (l->cdb) {
@@ -413,66 +389,34 @@ cdBody *dynoCollisionDetector::addLinkModel(link *l, int flags,
     b = l->cdb;
     if (!b->userData) b->userData = userData;
   } else {
-    b = new cdBody;
+    links.push_back(std::make_unique<cdBody>());
+    b = links.back().get();
     b->flags = flags;
     b->userData = userData;
     b->setLink(l, whichParts, createITris);
-    links->push_back(b);
     addObject(b);
   }
 
   return b;
 }
 
+cdPolyhedronObstacle *dynoCollisionDetector::addObstacle(
+    std::unique_ptr<cdPolyhedronObstacle> o) {
+  obstacles.push_back(std::move(o));
+  addObject(obstacles.back().get());
+  return obstacles.back().get();
+}
+
 int dynoCollisionDetector::cleanup(void) {
   clearPairs();
-  if (links) {
-    for (int i = 0; i < isize(*links); i++) {
-      cdBody *b = (cdBody *)((*links)[i]);
-      if (verboseLevel && b->name) delete[] b->name;
-      delete b;
-    }
-    links.reset();
-  }
-  links.reset();
+  links.clear();
 
   // just clear the object list; we've deleted the cdBodies and we still
   // have the list of obstacles for next time.
-  objects->clear();
+  objects.clear();
 
   return 1;
 }
-
-#if 0
-int dynoCollisionDetector::readParams(paramParser *p) {
-  int readObstacles;
-  const char *obstacleFilename;
-  p->GET_ENUM(checkSelfCollisions); 
-  p->GET_INT(readObstacles);
-  p->QGET_INT(verboseLevel);
-  p->QGET_INT(createITris);
-  if (readObstacles) {
-    if (!p->GET_STRING(obstacleFilename)) {
-      if (verboseLevel > SO_ERRORS) {
-	logError("dynoCollisionDetector::readParams()");
-	logPrintf("  no obstacleFilename specified, but readObstacles = 1.\n");
-      }
-      return 0;
-    }
-  }
-  
-  if (readObstacles && !parseObstacleFile(obstacleFilename, obstacles,
-					  createITris, verboseLevel)) {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("dynoCollisionDetector::readParams()");
-      logPrintf("  couldn't parse obstacle file %s\n", obstacleFilename);
-    }
-    return 0;
-  }
-
-  return 1;
-}
-#endif
 
 //////////////////////////////////////////////////////////////////////
 //
@@ -483,23 +427,9 @@ int dynoCollisionDetector::readParams(paramParser *p) {
 int dynoCollisionDetector::addObject(cdObject *o) {
   int retval = 1;
 
-  objects->push_back(o);
-  o->index = isize(*objects) - 1;
+  objects.push_back(o);
+  o->index = isize(objects) - 1;
   o->processed = 0;
-  pairsDirty = 1;
-
-  return retval;
-}
-
-int dynoCollisionDetector::addObjects(std::vector<cdObject *> *p) {
-  int retval = 1;
-
-  for (int i = 0; i < isize(*p); i++) {
-    cdObject *o = (*p)[i];
-    objects->push_back(o);
-    o->index = isize(*objects) - 1;
-    o->processed = 0;
-  }
   pairsDirty = 1;
 
   return retval;
@@ -561,28 +491,16 @@ static int computePairFlags(cdObject *o1, cdObject *o2) {
 int dynoCollisionDetector::createPairs(void) {
   int i, j, k;
   cdObject *o1, *o2;
-  int updating = 0;
   int pairFlags = 0;
 
-  if (!objects || isize(*objects) == 0) return 1;
-
-  if (checkPairs || contactPairs) {
-    updating = 1;
-  } else {
-    if (!checkPairs)
-      checkPairs = std::make_unique<std::vector<std::unique_ptr<cdPair>>>();
-    if (!contactPairs)
-      contactPairs = std::make_unique<std::vector<std::unique_ptr<cdPair>>>();
-  }
-
-  for (i = 0; i < isize(*objects); i++) {
+  for (i = 0; i < isize(objects); i++) {
     o1 = getObject(i);
 
-    for (j = i + 1; j < isize(*objects); j++) {
+    for (j = i + 1; j < isize(objects); j++) {
       o2 = getObject(j);
       pairFlags = 0;
 
-      if (updating && o2->processed) continue;
+      if (o2->processed) continue;
       if (o1->fixed && o2->fixed) continue;
 
       if (o1->ignoreList) {
@@ -597,19 +515,17 @@ int dynoCollisionDetector::createPairs(void) {
       if (pairFlags && (!o1->ignoreList || k == isize(*o1->ignoreList))) {
         if ((pairFlags & DYNO_CHECK_OBSTACLE_COLLISIONS) ||
             (pairFlags & DYNO_CHECK_LINK_COLLISIONS)) {
-          cdPair *pair = new cdPair(o1, o2, pairFlags);
-          checkPairs->emplace_back(pair);
+          checkPairs.push_back(std::make_unique<cdPair>(o1, o2, pairFlags));
         }
 
         if ((pairFlags & DYNO_COMPUTE_OBSTACLE_CONTACTS) ||
             (pairFlags & DYNO_COMPUTE_LINK_CONTACTS)) {
-          cdPair *pair = new cdPair(o1, o2, pairFlags);
-          contactPairs->emplace_back(pair);
+          contactPairs.push_back(std::make_unique<cdPair>(o1, o2, pairFlags));
         }
 
         if (pairFlags && verboseLevel >= SO_DEBUG) {
-          logPrintf("adding pair %s (%p) and %s (%p) (flags = %d)\n", o1->name,
-                    o1, o2->name, o2, pairFlags);
+          logPrintf("adding pair %s (%p) and %s (%p) (flags = %d)\n",
+                    o1->name.c_str(), o1, o2->name.c_str(), o2, pairFlags);
         }
       }
     }
@@ -622,24 +538,12 @@ int dynoCollisionDetector::createPairs(void) {
 // in each pair, the first object will be for a link and the second
 // for an obstacle
 int dynoCollisionDetector::createLinkObstaclePairs(void) {
-  int updating = 0;
+  for (int i = 0; i < isize(links); i++) {
+    cdBody *b = links[i].get();
+    for (int j = 0; j < isize(obstacles); j++) {
+      cdObject *o = obstacles[j].get();
 
-  if (!links || isize(*links) == 0 || !obstacles || !isize(*obstacles))
-    return 1;
-
-  if (checkPairs || contactPairs) {
-    updating = 1;
-  } else {
-    contactPairs = std::make_unique<std::vector<std::unique_ptr<cdPair>>>();
-    checkPairs = std::make_unique<std::vector<std::unique_ptr<cdPair>>>();
-  }
-
-  for (int i = 0; i < isize(*links); i++) {
-    cdBody *b = (cdBody *)((*links)[i]);
-    for (int j = 0; j < isize(*obstacles); j++) {
-      cdObject *o = (*obstacles)[j];
-
-      if (updating && b->processed && o->processed) continue;
+      if (b->processed && o->processed) continue;
 
       int k;
       if (!(b->flags & DYNO_CHECK_OBSTACLE_COLLISIONS) &&
@@ -653,24 +557,24 @@ int dynoCollisionDetector::createLinkObstaclePairs(void) {
       }
       if (!b->ignoreList || k == isize(*b->ignoreList)) {
         if (b->flags & DYNO_CHECK_OBSTACLE_COLLISIONS) {
-          cdPair *pair = new cdPair(b, o, DYNO_CHECK_OBSTACLE_COLLISIONS);
-          checkPairs->emplace_back(pair);
+          checkPairs.push_back(
+              std::make_unique<cdPair>(b, o, DYNO_CHECK_OBSTACLE_COLLISIONS));
         }
         if (b->flags & DYNO_COMPUTE_OBSTACLE_CONTACTS) {
-          cdPair *pair = new cdPair(b, o, DYNO_COMPUTE_OBSTACLE_CONTACTS);
-          contactPairs->emplace_back(pair);
+          contactPairs.push_back(
+              std::make_unique<cdPair>(b, o, DYNO_COMPUTE_OBSTACLE_CONTACTS));
         }
         if (verboseLevel >= SO_DEBUG) {
-          logPrintf("adding pair %s (%p) and %s (%p)\n", b->name, b, o->name,
-                    o);
+          logPrintf("adding pair %s (%p) and %s (%p)\n", b->name.c_str(), b,
+                    o->name.c_str(), o);
         }
       }
     }
     b->processed = 1;
   }
 
-  for (int j = 0; j < isize(*obstacles); j++) {
-    cdObject *o = (*obstacles)[j];
+  for (int j = 0; j < isize(obstacles); j++) {
+    cdObject *o = obstacles[j].get();
     o->processed = 1;
   }
 
@@ -678,8 +582,8 @@ int dynoCollisionDetector::createLinkObstaclePairs(void) {
 }
 
 int dynoCollisionDetector::clearPairs(void) {
-  contactPairs.reset();
-  checkPairs.reset();
+  contactPairs.clear();
+  checkPairs.clear();
 
   return 1;
 }
@@ -703,11 +607,9 @@ int dynoCollisionDetector::checkCollisions(int onlyFirst) {
     pairsDirty = 0;
   }
 
-  if (!checkPairs || isize(*checkPairs) <= 0) return 0;
-
   numCollisions = 0;
 
-  for (i = 0; i < isize(*checkPairs); i++) {
+  for (i = 0; i < isize(checkPairs); i++) {
     cdPair *p = getCheckPair(i);
 
     if (!p->o1->active || !p->o2->active) continue;
@@ -715,9 +617,11 @@ int dynoCollisionDetector::checkCollisions(int onlyFirst) {
     p->o1->getPose(r1, t1);
     p->o2->getPose(r2, t2);
 
-    RAPID_Collide(r1, t1, p->o1->m, r2, t2, p->o2->m, RAPID_FIRST_CONTACT);
+    RAPID_Collide(r1, t1, p->o1->m.get(), r2, t2, p->o2->m.get(),
+                  RAPID_FIRST_CONTACT);
     if (RAPID_num_contacts && verboseLevel >= SO_DEBUG) {
-      logPrintf("collision:  %s and %s\n", p->o1->name, p->o2->name);
+      logPrintf("collision:  %s and %s\n", p->o1->name.c_str(),
+                p->o2->name.c_str());
       if (IS_OF_TYPE(p->o1, cdBody, 1)) {
         cdBody *b = (cdBody *)p->o1;
         logPrintf("  link %d\n", b->l->idx);
@@ -743,81 +647,51 @@ int dynoCollisionDetector::checkCollisions(int onlyFirst) {
 //   from the simulation.
 //////////////////////////////////////////////////////////////////////
 int dynoCollisionDetector::removeObject(cdObject *o) {
-  int i;
+  const int index = indexOf(objects, o);
+  if (index < 0) {
+    logWarning("dynoCollisionDetector::removeObject");
+    logPrintf("  object is not present.\n");
+    return 0;
+  }
 
   // first, remove all pairs referencing the object
-  if (checkPairs) {
-    for (i = 0; i < isize(*checkPairs); i++) {
-      cdPair *p = getCheckPair(i);
-      if (p->o1 == o || p->o2 == o) {
-        removeAt(*checkPairs, i);
-        i--;
-      }
+  for (auto *pairs : {&checkPairs, &contactPairs}) {
+    for (int i = isize(*pairs) - 1; i >= 0; i--) {
+      const cdPair *p = (*pairs)[i].get();
+      if (p->o1 == o || p->o2 == o) removeAt(*pairs, i);
     }
   }
 
-  if (contactPairs) {
-    for (i = 0; i < isize(*contactPairs); i++) {
-      cdPair *p = getContactPair(i);
-      if (p->o1 == o || p->o2 == o) {
-        removeAt(*contactPairs, i);
-        i--;
-      }
-    }
+  // next, move the last object in the object list into o's slot
+  removeAt(objects, index);
+  if (index < isize(objects)) objects[index]->index = index;
+
+  // remove any references to o from the ignoreList of each object
+  for (cdObject *oo : objects) {
+    if (!oo->ignoreList) continue;
+    auto &ignored = *oo->ignoreList;
+    ignored.erase(std::remove(ignored.begin(), ignored.end(), o),
+                  ignored.end());
   }
 
-  if (objects) {
-    // next, move the last object in the object list into o's slot
-    // (which is recorded in o->index)
-    (*objects)[o->index] = (*objects)[isize(*objects) - 1];
-    getObject(o->index)->index = o->index;
-    objects->pop_back();
-
-    // look through the ignoredList for each object and
-    // remove any references to o
-
-    for (i = 0; i < isize(*objects); i++) {
-      cdObject *oo = getObject(i);
-      if (oo->ignoreList) {
-        for (int j = 0; j < isize(*oo->ignoreList); j++) {
-          if ((*oo->ignoreList)[j] == o) {
-            removeAt(*oo->ignoreList, j);
-            j--;
-          }
-        }
-      }
-    }
-  } else {
-    logWarning("dynoCollisionDetector::removeObject");
-    logPrintf("  no objects present.\n");
-  }
-
-  if (obstacles) {
-    // also remove o from the obstacle list, if present
-    removeValue(*obstacles, o);
-  }
-  if (links && IS_OF_TYPE(o, cdBody, 1)) {
-    removeValue(*links, o);
-  }
-
+  // finally, delete it
+  removeValue(obstacles, o);
+  removeValue(links, o);
   return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
-// std::vector<cdObjectIntersection *>
-// *dynoCollisionDetector::computeIntersections(void)
-//   returns a vector of pointers to cdObjectIntersections.
-//   caller should destroy the returned vector and its
-//   contents when done with it.
+// dynoCollisionDetector::computeIntersections(void)
+//   returns the intersections of all pairs of objects that intersect
 //////////////////////////////////////////////////////////////////////
-std::vector<cdObjectIntersection *>
-    *dynoCollisionDetector::computeIntersections(void) {
+std::vector<cdObjectIntersection> dynoCollisionDetector::computeIntersections(
+    void) {
   int i;
   double r1[3][3], r2[3][3];
   matrix3 r;
   triple t;
   double t1[3], t2[3];
-  std::vector<cdObjectIntersection *> *allIntersections = NULL;
+  std::vector<cdObjectIntersection> allIntersections;
 
   if (countContactCollisions) numCollisions = 0;
 
@@ -830,14 +704,12 @@ std::vector<cdObjectIntersection *>
     if (!retval) {
       logError("dynoCollisionDetector::checkCollisions");
       logPrintf("  failed to create pairs\n");
-      return NULL;
+      return {};
     }
     pairsDirty = 0;
   }
 
-  if (!contactPairs || !isize(*contactPairs)) return NULL;
-
-  for (i = 0; i < isize(*contactPairs); i++) {
+  for (i = 0; i < isize(contactPairs); i++) {
     cdPair *p = getContactPair(i);
 
     if (!p->o1->active || !p->o2->active) continue;
@@ -847,13 +719,15 @@ std::vector<cdObjectIntersection *>
     p->o1->getPose(r1, t1);
     p->o2->getPose(r2, t2);
 
-    RAPID_Collide(r1, t1, p->o1->m, r2, t2, p->o2->m, RAPID_ALL_CONTACTS);
+    RAPID_Collide(r1, t1, p->o1->m.get(), r2, t2, p->o2->m.get(),
+                  RAPID_ALL_CONTACTS);
     if (RAPID_num_contacts) {
       if (verboseLevel >= SO_DEBUG) {
-        logPrintf("collision: %s and %s\n", p->o1->name, p->o2->name);
+        logPrintf("collision: %s and %s\n", p->o1->name.c_str(),
+                  p->o2->name.c_str());
       }
 
-      cdObjectIntersection *cdoi = NULL;
+      cdObjectIntersection cdoi(p->o1, p->o2);
       p->o1->updatePose();
       p->o2->updatePose();
 
@@ -863,17 +737,17 @@ std::vector<cdObjectIntersection *>
           if (verboseLevel >= SO_ERRORS) {
             logError("dynoCollisionDetector::computeIntersections");
             logPrintf(" %s %p (name = %s) has no iTris!\n", p->o1->className(),
-                      p->o1, p->o1->name);
+                      p->o1, p->o1->name.c_str());
           }
-          return NULL;
+          return {};
         }
         if (!p->o2->iTris) {
           if (verboseLevel >= SO_ERRORS) {
             logError("dynoCollisionDetector::computeIntersections");
             logPrintf(" %s %p (name = %s) has no iTris!\n", p->o2->className(),
-                      p->o2, p->o2->name);
+                      p->o2, p->o2->name.c_str());
           }
-          return NULL;
+          return {};
         }
         tri1 = (*p->o1->iTris)[RAPID_contact[j].id1].get();
         tri2 = (*p->o2->iTris)[RAPID_contact[j].id2].get();
@@ -883,164 +757,24 @@ std::vector<cdObjectIntersection *>
         tri2->prepare(p->o2->poseR, p->o2->poseT, p->o2->poseCount);
 
         // compute intersections between iTris
-        std::vector<intersection *> *ilist =
-            computeTriangleIntersection(tri1, tri2);
-        if (ilist) {
-          if (!cdoi) {
-            cdoi = new cdObjectIntersection(p->o1, p->o2);
-            if (verboseLevel >= SO_DEBUG) {
-              logPrintf("creating cdoi %p for objects %s (%d) and %s (%d)\n",
-                        cdoi, p->o1->name, p->o1->index, p->o2->name,
-                        p->o2->index);
-            }
-          }
+        intersectionList ilist = computeTriangleIntersection(tri1, tri2);
+        if (!ilist.empty()) {
           if (verboseLevel >= SO_DEBUG) {
-            logPrintf("%d intersections (tri %d, %d)\n", isize(*ilist),
-                      tri1->id, tri2->id);
+            logPrintf("%d intersections (tri %d, %d)\n", isize(ilist), tri1->id,
+                      tri2->id);
           }
-          cdoi->triIntersections.push_back(ilist);
+          cdoi.triIntersections.push_back(std::move(ilist));
         }
       }
 
-      if (cdoi) {
-        if (!allIntersections)
-          allIntersections = new std::vector<cdObjectIntersection *>;
-        allIntersections->push_back(cdoi);
+      if (!cdoi.triIntersections.empty()) {
+        allIntersections.push_back(std::move(cdoi));
       }
     }
     if (countContactCollisions) numCollisions += RAPID_num_contacts;
   }
   if (verboseLevel >= SO_DEBUG) {
-    if (allIntersections) {
-      logPrintf("%d cdois\n", isize(*allIntersections));
-    } else {
-      logPrintf("no intersections\n");
-    }
+    logPrintf("%d cdois\n", isize(allIntersections));
   }
   return allIntersections;
 }
-
-std::vector<cdBody *> *createCDBodies(mechanism *mech, int flags, int mode,
-                                      int createITris, int verboseLevel) {
-  int i, j;
-  std::vector<cdBody *> *cdbList = new std::vector<cdBody *>;
-  char *name = NULL;
-
-  //
-  // first, create cdBodies for the root
-  //
-  link *l = mech->root;
-  if (verboseLevel >= SO_DEBUG) {
-    name = new char[40];
-    sprintf(name, "root");
-  }
-  cdBody *b = new cdBody(name);
-  b->flags = flags;
-  b->setLink(l, NULL, createITris);
-  cdbList->push_back(b);
-
-  //
-  // create cdBodies for remaining links
-  //
-  for (j = 0; j < mech->numLinks(); j++) {
-    if (verboseLevel == SO_DEBUG) {
-      name = new char[40];
-      sprintf(name, "mech%d_link%d", mech->offset, j);
-    } else
-      name = NULL;
-    l = mech->getLink(j);
-    cdBody *b = new cdBody(name);
-    b->setLink(l, NULL, createITris);
-    cdbList->push_back(b);
-  }
-
-  switch (mode) {
-    case DYNO_CD_ALL:
-      // add additional pairs to ignore
-      break;
-
-    case DYNO_CD_IGNORE_JOINTS:
-      // just disable checking for links attached to the same joint
-      for (i = 0; i < mech->numJoints(); i++) {
-        joint *jt = mech->getJoint(i);
-        link *l1 = jt->l0;
-        link *l2 = jt->l1;
-
-        l1->cdb->addIgnoredObject(l2->cdb);
-        l2->cdb->addIgnoredObject(l1->cdb);
-      }
-
-      break;
-
-    case DYNO_CD_NONE:
-      //
-      // disable checking for all pairs of links
-      //
-
-      for (i = 0; i < mech->numLinks() - 1; i++) {
-        link *l1 = mech->getLink(i);
-
-        for (int j = i + 1; j < mech->numLinks(); j++) {
-          link *l2 = mech->getLink(j);
-
-          l1->cdb->addIgnoredObject(l2->cdb);
-          l2->cdb->addIgnoredObject(l1->cdb);
-        }
-      }
-      break;
-  }
-
-  return cdbList;
-}
-
-#if 0
-int parseObstacleFile(const char *filename, std::vector<cdObject *> *objects, 
-		      int createITris, int verboseLevel) {
-  FILE *fp = fopen(filename, "r");
-  char obsType[200];
-  int obsId;
-
-  if (!fp) {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("parseObstacleFile");
-      logPrintf("  Couldn't open obstacle file %s\n", filename);
-    }
-    return 0;
-  }
-
-  while (fscanf(fp, "%s %d", obsType, &obsId) == 2) {
-    obstacle3 *obs = createObstacle3ByName(obsType);
-    
-    if (!obs) {
-      if (verboseLevel >= SO_ERRORS) {
-	logError("parseObstacleFile");
-	logPrintf("  Bad obstacle type: %s\n", obsType); 
-      }
-      return 0;
-    }
-
-    obs->id = obsId;
-    obs->initFromFile(fp);
-
-    if (IS_OF_TYPE(obs, polyhedronObstacle, 1)) {
-      char *name = NULL;
-      if (verboseLevel) {
-	name = new char[40];
-	sprintf(name, "polyhedronObstacle%d", obsId);
-	logPrintf("dynoCollisionDetector: added object %s\n", name);
-      }
-      cdPolyhedronObstacle *o = new cdPolyhedronObstacle(name);
-      o->setObstacle((polyhedronObstacle *)obs, createITris);
-      objects->addPtr(o);
-    } else {
-      if (verboseLevel >= SO_ERRORS) {
-	logError("parseObstacleFile");
-	logPrintf("  collision detection not supported for obstacle type %s\n",
-		  obs->className());
-      }
-    }
-  }
-
-  return 1;
-}
-#endif

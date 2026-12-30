@@ -66,6 +66,7 @@
 #pragma hdrstop
 
 #include <time.h>
+#include <dynoCollision.h>
 #include <dynoConstraint.h>
 #include <slices.h>
 
@@ -197,6 +198,9 @@ int allocCount = 0;
 link::~link(void) {
   int i;
   int j;
+
+  // the collision detector owns the cdBody
+  if (cdb) cdb->l = NULL;
 
   // this will delete force records
   clearForceAccumulators();

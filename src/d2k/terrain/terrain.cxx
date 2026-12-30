@@ -146,15 +146,10 @@ int terrainModel::init(std::vector<configuration *> *Cfgs) {
 
   terrainRecs.clear();
 
-  for (i = 0; i < isize(*dc->cd->obstacles); i++) {
-    cdObject *obj = (*dc->cd->obstacles)[i];
-    if (IS_OF_TYPE(obj, cdPolyhedronObstacle, 1)) {
-      for (int j = 0; j < dc->numRecords(); j++) {
-        cdRecord *cdr = dc->getRecord(i);
-        if (cdr->o == obj) {
-          terrainRecs.push_back(cdr);
-        }
-      }
+  for (i = 0; i < isize(dc->cd->obstacles); i++) {
+    for (int j = 0; j < dc->numRecords(); j++) {
+      cdRecord *cdr = dc->getRecord(j);
+      if (cdr->o == dc->cd->getObstacle(i)) terrainRecs.push_back(cdr);
     }
   }
 

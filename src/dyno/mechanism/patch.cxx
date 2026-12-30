@@ -40,7 +40,6 @@
 
 #define USE_CHECKS 0
 #define DEBUG_OUTPUT 1
-#define STUPID_PATCHES 1
 
 const double pointDistThresh = 0.002;  // 2 mm
 const double pointAngThresh = 10.0 * M_PI / 180.0;
@@ -48,8 +47,7 @@ const double pointDistThreshSq = pointDistThresh * pointDistThresh;
 
 static int outputFileIdx = 0;
 
-void writePatches(int fileIdx, std::vector<contactPatch *> *patches,
-                  tmatrix *wtw);
+void writePatches(int fileIdx, const patchList &patches, tmatrix *wtw);
 
 // handy place to tell your debugger to stop
 void _pbreak(void) { logPrintf("At breakpoint.\n"); }
@@ -73,12 +71,12 @@ static inline void checkBreakpoint(void) {
 //
 //////////////////////////////////////////////////////////////////////
 
-contactPatch::contactPatch(int id, std::vector<intersection *> *IList,
+contactPatch::contactPatch(int id, std::vector<intersection *> IList,
                            int computeWheelProps) {
   int i = 0;
 
   idx = id;
-  ilist = *IList;
+  ilist = std::move(IList);
 
   n = pt = 0;
   depth = area = 0;
@@ -238,8 +236,6 @@ contactPatch::contactPatch(int id, std::vector<intersection *> *IList,
     }
   }
 }
-
-contactPatch::~contactPatch(void) {}
 
 void contactPatch::print(void) {
   logPrintf("### patch %d ###\n", idx);
@@ -497,7 +493,8 @@ int patchesOverlap(contactPatch *p1, contactPatch *p2) {
   return 0;
 }
 
-static bool patchCompare(const contactPatch *p1, const contactPatch *p2) {
+static bool patchCompare(const std::unique_ptr<contactPatch> &p1,
+                         const std::unique_ptr<contactPatch> &p2) {
   return p1->a1 < p2->a1;
 }
 
@@ -507,10 +504,10 @@ static bool patchCompare(const contactPatch *p1, const contactPatch *p2) {
 //   list of object intersections.
 //
 //////////////////////////////////////////////////////////////////////
-std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
-                                                  cdObjectIntersection *cdoi) {
+patchList computeWheelContacts(dynoWheelInfo *winfo,
+                               cdObjectIntersection *cdoi) {
   int j, k;
-  std::vector<contactPatch *> *patches = new std::vector<contactPatch *>;
+  patchList patches;
   int fullContact = 0;
   matrix rot(3, 3);
   triple trans;
@@ -522,21 +519,21 @@ std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
     logPrintf("triangle intersections: %d\n", isize(cdoi->triIntersections));
   }
   if (patchWriteFiles > 0)
-    writeIntersections(NULL, NULL, NULL, 1, &cdoi->triIntersections);
+    writeIntersections(NULL, NULL, 1, &cdoi->triIntersections);
 
   // loop over all pairs of intersecting triangles for this pair
   // of objects, and create contactPatch objects
   for (j = 0; j < isize(cdoi->triIntersections); j++) {
-    std::vector<intersection *> *ilist = cdoi->triIntersections[j];
+    const intersectionList &ilist = cdoi->triIntersections[j];
 #if DEBUG_OUTPUT
     if (patchVerboseLevel >= SO_DEBUG) {
-      logPrintf("# intersections: %d\n", isize(*ilist));
+      logPrintf("# intersections: %d\n", isize(ilist));
     }
 #endif
 
     // transform points to wheel coords
-    for (k = 0; k < isize(*ilist); k++) {
-      intersection *is = (*ilist)[k];
+    for (k = 0; k < isize(ilist); k++) {
+      intersection *is = ilist[k].get();
       is->transformWorldCoords(rot, trans);
       is->a = atan2(is->pt(1), is->pt(0));
 #if DEBUG_OUTPUT
@@ -548,12 +545,12 @@ std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
     }
 
     // create a new patch and add to list
-    contactPatch *patch = new contactPatch(isize(*patches), ilist, 1);
-    patches->push_back(patch);
+    patches.push_back(
+        std::make_unique<contactPatch>(isize(patches), rawPointers(ilist), 1));
   }
 
   if (patchVerboseLevel >= SO_DEBUG) {
-    logPrintf("%d initial patches\n", isize(*patches));
+    logPrintf("%d initial patches\n", isize(patches));
   }
 
   ////////////////////////////////////////////////////////////
@@ -563,11 +560,11 @@ std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
   ////////////////////////////////////////////////////////////
 
   // first, sort based on starting angle (clockwise).
-  std::stable_sort(patches->begin(), patches->end(), patchCompare);
+  std::stable_sort(patches.begin(), patches.end(), patchCompare);
 
   // fix up indices
-  for (j = 0; j < isize(*patches); j++) {
-    contactPatch *p = (*patches)[j];
+  for (j = 0; j < isize(patches); j++) {
+    contactPatch *p = patches[j].get();
     p->idx = j;
     if (patchVerboseLevel >= SO_DEBUG) p->print();
   }
@@ -579,10 +576,11 @@ std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
   contactPatch *current, *candidate;
   int pass = 0;
   int foundMerge = 1;
-  std::vector<contactPatch *> *plist = patches;
-  std::vector<contactPatch *> openPatches;
+  // the patches to look at in this pass: all of them in the first one, and the
+  // open ones after that
+  std::vector<contactPatch *> openPatches = rawPointers(patches);
 
-  for (pass = 0; foundMerge && isize(*plist) > 1; pass++) {
+  for (pass = 0; foundMerge && isize(openPatches) > 1; pass++) {
     // for the first pass, we will only do 'forward merges' -
     // merges from the endpoint of one patch to i1 of another patch.
     // later passes consider merges between all four combinations
@@ -593,8 +591,8 @@ std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
       logPrintf("--coincident merges: pass %d--\n", pass);
     }
 
-    for (j = 0; j < isize(*plist); j++) {
-      current = (*plist)[j];
+    for (j = 0; j < isize(openPatches); j++) {
+      current = openPatches[j];
       checkBreakpoint();
 
       // skip this one if it's NULL (already been merged) or if it's
@@ -615,11 +613,11 @@ std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
       for (k = j + 1; k != j; k++) {
         checkBreakpoint();
 
-        if (k >= isize(*plist)) {
+        if (k >= isize(openPatches)) {
           if (j == 0) break;
           k = 0;  // loop around if necessary
         }
-        contactPatch *candidate = (*plist)[k];
+        contactPatch *candidate = openPatches[k];
 
 #if DEBUG_OUTPUT
         if (patchVerboseLevel >= SO_DEBUG) {
@@ -739,10 +737,8 @@ std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
 #endif
 
           // remove candidate from list of patches
-          (*patches)[candidate->idx] = NULL;
-          // if pass > 0, also need to remove candidate from openPatches
-          if (pass > 0) openPatches[k] = NULL;
-          delete candidate;
+          openPatches[k] = NULL;
+          patches[candidate->idx].reset();
 
           if (intersectionsTouch(current->e1, current->e2)) {
             // we've closed the chain; set e1, e2 to 0
@@ -789,8 +785,9 @@ std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
     // we've looped over all patches now.
     if (pass == 0) {
       // see which patches need to be added to openPatches
-      for (j = 0; j < isize(*patches); j++) {
-        current = (*patches)[j];
+      openPatches.clear();
+      for (j = 0; j < isize(patches); j++) {
+        current = patches[j].get();
         if (current && current->e1 && (current->mergeCW || current->mergeCCW)) {
           // this patch is still open; add it to the list of open
           // patches for the next pass
@@ -802,8 +799,6 @@ std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
 #endif
         }
       }
-      // switch to list of open patches
-      plist = &openPatches;
     } else {
       // get rid of empty slots in openPatches
       removeNull(openPatches);
@@ -855,15 +850,14 @@ std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
         if (candidate != current) {
           if (!candidate->mergeCWPatch(current)) fullContact = 1;
           candidate->mergeCW = current->mergeCW;
-          (*patches)[current->idx] = 0;
-          openPatches[j] = 0;
+          openPatches[j] = NULL;
 #if DEBUG_OUTPUT
           if (patchVerboseLevel >= SO_DEBUG) {
             logPrintf("# merged: %d <- %d\n", candidate->idx, current->idx);
             logPrintf("  [%.3f %.3f]\n", candidate->a1, candidate->a2);
           }
 #endif
-          delete current;
+          patches[current->idx].reset();
           current = NULL;
         } else {
           // full circle - this is probably bad
@@ -908,7 +902,7 @@ std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
     }
   }
 
-  removeNull(*patches);
+  removeNull(patches);
 
   if (patchVerboseLevel >= SO_DEBUG) {
     logPrintf("----merging overlapping patches----\n");
@@ -919,12 +913,12 @@ std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
   ////////////////////////////////////////
   // finally, merge overlapping patches
   ////////////////////////////////////////
-  current = (*patches)[0];
+  current = patches[0].get();
   int lastKept = 0;
 
-  for (j = 1; j < isize(*patches); j++) {
+  for (j = 1; j < isize(patches); j++) {
     checkBreakpoint();
-    candidate = (*patches)[j];
+    candidate = patches[j].get();
 #if DEBUG_OUTPUT
     if (patchVerboseLevel >= SO_DEBUG) {
       logPrintf("current: %d  [%.3f %.3f]\n", current->idx, current->a1,
@@ -941,8 +935,7 @@ std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
                   candidate->idx, current->a1, current->a2);
       }
 #endif
-      delete candidate;
-      (*patches)[j] = 0;
+      patches[j].reset();
 #if DEBUG_OUTPUT
       if (patchWriteFiles > 1)
         writePatches(outputFileIdx++, patches, &winfo->wheelToWorld);
@@ -958,7 +951,7 @@ std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
   }
   if (current && current->a2 < current->a1) {
     // the last patch wraps; need to check it against the first
-    contactPatch *candidate = (*patches)[0];
+    contactPatch *candidate = patches[0].get();
     if (candidate != current) {
       if (patchesOverlap(current, candidate)) {
         if (!candidate->mergeCWPatch(current)) fullContact = 1;
@@ -966,8 +959,7 @@ std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
           logPrintf("  merged %d <- %d  [%.3f %.3f]\n", candidate->idx,
                     current->idx, candidate->a1, candidate->a2);
         }
-        delete current;
-        (*patches)[lastKept] = 0;
+        patches[lastKept].reset();
         if (patchWriteFiles > 1)
           writePatches(outputFileIdx++, patches, &winfo->wheelToWorld);
       }
@@ -975,21 +967,21 @@ std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
   }
 
   // get rid of empty spots in list
-  removeNull(*patches);
+  removeNull(patches);
 
   // we have a list of non-overlapping patches sorted by increasing
   // starting angle. now, compute patch properties.
 
   if (patchVerboseLevel >= SO_DEBUG) {
-    logPrintf("--# patches after merging: %d\n", isize(*patches));
+    logPrintf("--# patches after merging: %d\n", isize(patches));
   }
 
   winfo->wheelToWorld.decompose(rot, trans);
 
   // project points onto wheel surface
-  for (j = 0; j < isize(*patches); j++) {
+  for (j = 0; j < isize(patches); j++) {
     checkBreakpoint();
-    contactPatch *p = (*patches)[j];
+    contactPatch *p = patches[j].get();
 
     // compute the min and max z coordinates
     double minz, maxz;
@@ -1053,11 +1045,9 @@ std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
 
       // this patch doesn't actually contact the wheel surface; delete
       // it
-      delete p;
-
       // don't care about preserving angular ordering now, so
       // just use removeAt here.
-      removeAt(*patches, j);
+      removeAt(patches, j);
       j--;
       continue;
     }
@@ -1196,495 +1186,41 @@ std::vector<contactPatch *> *computeWheelContacts(dynoWheelInfo *winfo,
   return patches;
 }
 
-int patchesTouch(contactPatch *p1, contactPatch *p2) {
-  int i1, i2;               // index of current point on each patch
-  int inext1, inext2;       // index of next point on each patch
-  int inc1 = 0, inc2 = 0;   // directions to move in for each patch
-  intersection *is1, *is2;  // current points on each patch
-  triple d1, d2, dtemp;     // direction vectors from current to next pts
-  triple v;                 // vector btw current points on each patch
-  double dp1, dp2, dpTemp;  // dot products btw dp1/dp2 and v
-  int checkPoint;           // which point to check for moving ahead?
-
-  i1 = i2 = 0;
-  inext1 = inext2 = 0;
-
-  is1 = p1->getIntersection(0);
-  is2 = p2->getIntersection(0);
-
-  v = is2->pt - is1->pt;
-  v.normalize();
-
-  if (patchVerboseLevel >= SO_ULTRASPEW) {
-    printf("patchesTouch: %d %d\n", p1->idx, p2->idx);
-    PRINT_TRIPLE(is1->pt);
-    PRINT_TRIPLE(is2->pt);
-    PRINT_TRIPLE(v);
-  }
-
-  do {
-    if (sqr(v) < pointDistThreshSq) return 1;
-
-    ////////////////////////////////////////
-    // see if we need to decide which way
-    // to move for p1
-    ////////////////////////////////////////
-    if (inc1 == 0 && isize(p1->ilist) > 1) {
-      // haven't decided which way to go for p1 yet
-      d1 = p1->getIntersection(1)->pt - is1->pt;
-      d1.normalize();
-      dtemp = p1->getIntersection(isize(p1->ilist) - 1)->pt - is1->pt;
-      dtemp.normalize();
-      dp1 = d1 * v;
-      dpTemp = dtemp * v;
-
-#if DEBUG_OUTPUT
-      if (patchVerboseLevel >= SO_ULTRASPEW) {
-        logPrintf("determining inc1\n");
-        PRINT_TRIPLE(d1);
-        PRINT_TRIPLE(dtemp);
-        logPrintf("  dp1: %.3f  dpTemp: %.3f\n", dp1, dpTemp);
-      }
-#endif
-
-      if (dp1 > 0) {
-        if (dp1 > dpTemp) {
-          inc1 = 1;
-          inext1 = 1;
-        } else {
-          inc1 = -1;
-          inext1 = isize(p1->ilist) - 1;
-          dp1 = dpTemp;
-          d1 = dtemp;
-        }
-      } else {
-        // the vector to the +ve point points away
-        if (dpTemp > 0) {
-          dp1 = dpTemp;
-          d1 = dtemp;
-          inc1 = -1;
-          inext1 = isize(p1->ilist) - 1;
-        }
-      }
-
-#if DEBUG_OUTPUT
-      if (patchVerboseLevel >= SO_ULTRASPEW) {
-        logPrintf("inc1: %d  inext1: %d  dp1: %.3f\n", inc1, inext1, dp1);
-      }
-#endif
-    }
-
-    ////////////////////////////////////////
-    // see if we need to decide which way
-    // to move for p2
-    ////////////////////////////////////////
-    if (inc2 == 0 && isize(p2->ilist) > 1) {
-      d2 = p2->getIntersection(1)->pt - is2->pt;
-      d2.normalize();
-      dtemp = p2->getIntersection(isize(p2->ilist) - 1)->pt - is2->pt;
-      dtemp.normalize();
-      dp2 = -d2 * v;
-      dpTemp = -dtemp * v;
-
-#if DEBUG_OUTPUT
-      if (patchVerboseLevel >= SO_ULTRASPEW) {
-        logPrintf("determining inc2\n");
-        PRINT_TRIPLE(d2);
-        PRINT_TRIPLE(dtemp);
-        logPrintf("  dp2: %.3f  dpTemp: %.3f\n", dp2, dpTemp);
-      }
-#endif
-
-      if (dp2 > 0) {
-        if (dp2 > dpTemp) {
-          inc2 = 1;
-          inext2 = 1;
-        } else {
-          inc2 = -1;
-          dp2 = dpTemp;
-          d2 = dtemp;
-          inext2 = isize(p2->ilist) - 1;
-        }
-      } else {
-        // the vector to the +ve point points away
-        if (dpTemp > 0) {
-          dp2 = dpTemp;
-          d2 = dtemp;
-          inc2 = -1;
-          inext2 = isize(p2->ilist) - 1;
-        }
-      }
-
-#if DEBUG_OUTPUT
-      if (patchVerboseLevel >= SO_ULTRASPEW) {
-        logPrintf("inc2: %d  inext2: %d  dp2: %.3f\n", inc2, inext2, dp2);
-      }
-#endif
-    }
-
-    ////////////////////////////////////////
-    // see which point we should move ahead
-    ////////////////////////////////////////
-    checkPoint = 0;
-    if (inc1 && inext1 != 0) {
-      // we can move point 1
-      if (inc2 && inext2 != 0) {
-        if (dp1 > dp2) {
-          // moving point 1 is better than moving point2
-          checkPoint = 1;
-        } else {
-          // moving point2 is better
-          checkPoint = 2;
-        }
-      } else {
-        // can't move point2; move point1
-        checkPoint = 1;
-      }
-    } else if (inc2 && inext2 != 0)
-      checkPoint = 2;
-
-    ////////////////////////////////////////
-    // check point 1 or 2 as appropriate
-    ////////////////////////////////////////
-    if (checkPoint == 1) {
-      // dp1 was greatest; try to move point on patch1
-
-#if DEBUG_OUTPUT
-      if (patchVerboseLevel >= SO_ULTRASPEW) {
-        logPrintf("*** checking point 1; dp1 = %.3f\n", dp1);
-      }
-#endif
-
-      if (dp1 <= 0) {
-        // can't move any closer for either patch; break and check
-        // points for coincidence
-        break;
-      } else {
-        // move to next point
-
-        i1 = inext1;
-        is1 = p1->getIntersection(i1);
-
-        // update inext1
-        inext1 += inc1;
-        if (inext1 < 0)
-          inext1 = isize(p1->ilist) - 1;
-        else if (inext1 >= isize(p1->ilist))
-          inext1 = 0;
-
-        // update d1
-        d1 = p1->getIntersection(inext1)->pt - is1->pt;
-        d1.normalize();
-
-        // update v and dot products
-        v = is2->pt - is1->pt;
-        dp1 = d1 * v;
-        dp2 = -d2 * v;
-
-#if DEBUG_OUTPUT
-        if (patchVerboseLevel >= SO_ULTRASPEW) {
-          logPrintf("  moving 1 to %d\n", inext1);
-          logPrintf("  inext1: %d\n  ", inext1);
-          PRINT_TRIPLE(v);
-          logPrintf("  ");
-          PRINT_TRIPLE(d1);
-          logPrintf("  dp1: %.3f  dp2: %.3f\n", dp1, dp2);
-        }
-#endif
-      }
-    } else if (checkPoint == 2) {
-      // try to move point on patch2
-
-#if DEBUG_OUTPUT
-      if (patchVerboseLevel >= SO_ULTRASPEW) {
-        logPrintf("*** checking point 2; dp2 = %.3f\n", dp2);
-      }
-#endif
-
-      if (dp2 < 0) {
-        // can't move any closer for either patch; break and check
-        // points
-        break;
-      } else {
-        // move to next point
-
-        i2 = inext2;
-        is2 = p2->getIntersection(i2);
-
-        // update inext2
-        inext2 += inc2;
-        if (inext2 < 0)
-          inext2 = isize(p2->ilist) - 1;
-        else if (inext2 >= isize(p2->ilist))
-          inext2 = 0;
-
-        // update d2
-        d2 = p2->getIntersection(inext2)->pt - is2->pt;
-        d2.normalize();
-
-        // update v and dot products
-        v = is2->pt - is1->pt;
-        dp1 = d1 * v;
-        dp2 = -d2 * v;
-
-#if DEBUG_OUTPUT
-        if (patchVerboseLevel >= SO_ULTRASPEW) {
-          logPrintf("  moving 2 to %d\n", inext2);
-          logPrintf("  inext2: %d\n  ", inext2);
-          PRINT_TRIPLE(v);
-          logPrintf("  ");
-          PRINT_TRIPLE(d2);
-          logPrintf("  dp1: %.3f  dp2: %.3f\n", dp1, dp2);
-        }
-#endif
-      }
-    }
-  } while (checkPoint);
-
-#if DEBUG_OUTPUT
-  if (patchVerboseLevel >= SO_ULTRASPEW) {
-    logPrintf("exited loop.  checkPoint = %d\n", checkPoint);
-    logPrintf("  dp1 = %.3f  dp2 = %.3f\n");
-    logPrintf("  inc1 = %.3f  inc2 = %.3f\n");
-
-    PRINT_TRIPLE(is1->pt);
-    PRINT_TRIPLE(is2->pt);
-
-    logPrintf("  dist: %.3f\n", abs(is1->pt - is2->pt));
-  }
-#endif
-
-  return sqr(is1->pt - is2->pt) < pointDistThreshSq;
-}
-
-//////////////////////////////////////////////////////////////////////
-//
-// int mergeConnectedPatches(std::vector<contactPatch *> *patches, int start,
-// int endPlus1)
-//    merges all patches that have at least one nearly-coincident vertex
-//
-//////////////////////////////////////////////////////////////////////
-int mergeConnectedPatches(std::vector<contactPatch *> *patches, int start,
-                          int endPlus1) {
-  int i, j;
-  contactPatch *p1, *p2;
-  std::vector<std::vector<int> *> equiv(endPlus1);
-
-  if (patchVerboseLevel >= SO_DEBUG) {
-    logPrintf("mergeConnectedPatches: [%d,%d)\n", start, endPlus1);
-  }
-
-  for (i = start; i < endPlus1; i++) {
-    p1 = (*patches)[i];
-#if DEBUG_OUTPUT
-    if (patchVerboseLevel >= SO_DEBUG) {
-      logPrintf("re-indexing patch %d -> %d\n", p1->idx, i);
-    }
-#endif
-    p1->idx = i;
-  }
-
-  for (i = endPlus1 - 2; i >= start; i--) {
-    p1 = (*patches)[i];
-    std::vector<int> *p1equiv = equiv[i];
-
-#if DEBUG_OUTPUT
-    if (patchVerboseLevel >= SO_DEBUG) {
-      logPrintf("** i = %d\n", i);
-    }
-#endif
-
-    for (j = i + 1; j < endPlus1; j++) {
-      p2 = (*patches)[j];
-
-      if (p2->min[2] > p1->max[2] + pointDistThresh) {
-#if DEBUG_OUTPUT
-        if (patchVerboseLevel >= SO_DEBUG) {
-          logPrintf("  **out of bounds: %.3f > %.3f\n", p2->min[2], p1->max[2]);
-        }
-#endif
-        break;
-      }
-
-      if (p1equiv && contains(*p1equiv, j)) continue;
-
-      if (patchesTouch(p1, p2)) {
-#if DEBUG_OUTPUT
-        if (patchVerboseLevel >= SO_DEBUG) {
-          logPrintf("  adding %d to hash %d\n", j, i);
-          fflush(logFP);
-        }
-#endif
-        if (!p1equiv) {
-          p1equiv = new std::vector<int>;
-          equiv[i] = p1equiv;
-        }
-
-        contactPatch *parent = p2;
-        int k = j;
-
-        // search up through the list of parents for
-        // the head of the list
-        while (parent->idx != k) {
-          k = parent->idx;
-          parent = (*patches)[k];
-        }
-
-        // set the parent's parent index to the current patch (i)
-        parent->idx = i;
-
-        // add the parent to the current list of equivalent patches
-        p1equiv->push_back(k);
-
-        // merge the parent's equivalences
-        std::vector<int> *p2equiv = equiv[k];
-        if (p2equiv) mergeUnique(*p1equiv, *p2equiv);
-      }
-    }
-  }
-
-  for (i = endPlus1 - 1; i >= start; i--) {
-    p1 = (*patches)[i];
-    if (p1->idx != i) {
-      // merge this patch with the one indicated by its index, and delete it
-      p2 = (*patches)[p1->idx];
-      p2->centroidMerge(p1);
-#if DEBUG_OUTPUT
-      if (patchVerboseLevel >= SO_DEBUG) {
-        logPrintf("merging %d -> %d [%d]\n", i, p1->idx, p2->idx);
-        fflush(logFP);
-      }
-#endif
-      delete p1;
-      (*patches)[i] = NULL;
-
-      std::vector<int> *p2equiv = equiv[i];
-      if (p2equiv) delete p2equiv;
-      equiv[i] = NULL;
-    }
-  }
-  for (i = start; i < endPlus1; i++) {
-    std::vector<int> *p2equiv = equiv[i];
-    if (p2equiv) delete p2equiv;
-    equiv[i] = NULL;
-  }
-  return 1;
-}
-
-//////////////////////////////////////////////////////////////////////
-//
-// int sortAndSplitPatches(std::vector<contactPatch *> *patches, int start, int
-// endPlus1,
-//     int coord)
-//   sorts the elements of patches from start to endPlus1-1 by increasing
-//   minimum extent in the coord direction, then splits into non-overlapping
-//   segments and recurses.
-//
-//////////////////////////////////////////////////////////////////////
-int sortAndSplitPatches(std::vector<contactPatch *> *patches, int start,
-                        int endPlus1, int coord) {
-  int i, j;
-  int n = endPlus1 - start;
-  std::stable_sort(patches->begin() + start, patches->begin() + start + n,
-                   [coord](const contactPatch *p1, const contactPatch *p2) {
-                     return p1->min[coord] < p2->min[coord];
-                   });
-
-  if (patchVerboseLevel >= SO_DEBUG) {
-    logPrintf("sortAndSplitPatches [%d,%d)  coord = %d\n", start, endPlus1,
-              coord);
-  }
-
-  contactPatch *p1 = (*patches)[start];
-  double max = p1->max[coord];
-  for (i = start; i < endPlus1; i++) {
-    contactPatch *p2;
-
-    p1 = (*patches)[i];
-    // find all patches that overlap in coord extent
-    for (j = i + 1; j < n; j++) {
-      p2 = (*patches)[j];
-      if (p2->min[coord] > max + pointDistThresh) {
-#if DEBUG_OUTPUT
-        if (patchVerboseLevel >= SO_ULTRASPEW) {
-          logPrintf("---found gap: %.3f %.3f\n", p2->min[coord], max);
-        }
-#endif
-        j++;
-        break;
-      }
-
-      if (p2->max[coord] > max) {
-#if DEBUG_OUTPUT
-        if (patchVerboseLevel >= SO_ULTRASPEW) {
-          logPrintf("---new max: %.3f\n", max);
-        }
-#endif
-        max = p2->max[coord];
-      }
-    }
-
-    // at this point, patches [i,j-1] are overlapping in X
-    if (j > i + 1) {
-      if (coord < 2) {
-        sortAndSplitPatches(patches, i, j, coord + 1);
-      } else {
-        mergeConnectedPatches(patches, i, j);
-      }
-    }
-    // else this patch doesn't overlap w/ any others in x, so it can't
-    // be touching any others
-
-    // we've processed all patches up to j-1 now; move to patch j
-    i = j;
-  }
-
-  return 1;
-}
-
 //////////////////////////////////////////////////////////////////////
 //
 // computeContactPatches
 //
 //////////////////////////////////////////////////////////////////////
-std::vector<contactPatch *> *computeContactPatches(cdObjectIntersection *cdoi) {
+patchList computeContactPatches(cdObjectIntersection *cdoi) {
   int i, j, k;
-  std::vector<contactPatch *> *patches = new std::vector<contactPatch *>;
+  patchList patches;
 
   if (patchWriteFiles > 0)
-    writeIntersections(NULL, NULL, NULL, 1, &cdoi->triIntersections);
+    writeIntersections(NULL, NULL, 1, &cdoi->triIntersections);
 
   for (j = 0; j < isize(cdoi->triIntersections); j++) {
-    std::vector<intersection *> *ilist = cdoi->triIntersections[j];
-
     // create a new patch and add to list
-    contactPatch *patch = new contactPatch(isize(*patches), ilist, 0);
-    patch->computeCentroid();
-    patches->push_back(patch);
+    patches.push_back(std::make_unique<contactPatch>(
+        j, rawPointers(cdoi->triIntersections[j]), 0));
+    patches.back()->computeCentroid();
   }
 
-#if STUPID_PATCHES
-  contactPatch *p = (*patches)[0];
+  if (patches.empty()) return patches;
 
-  checkBreakpoint();
-  for (i = 1; i < isize(*patches); i++) {
+  // merge all of them into one
+  for (i = 1; i < isize(patches); i++) {
     checkBreakpoint();
-    contactPatch *p2 = (*patches)[i];
-    p->centroidMerge(p2);
-    delete p2;
-    (*patches)[i] = NULL;
+    patches[0]->centroidMerge(patches[i].get());
   }
-#else
-  sortAndSplitPatches(patches, 0, patches->n, 0);
-#endif
+  patches.resize(1);
 
-  removeNull(*patches);
+  removeNull(patches);
 
-  for (i = 0; i < isize(*patches); i++) {
-    (*patches)[i]->finalizeMerges();
+  for (i = 0; i < isize(patches); i++) {
+    patches[i]->finalizeMerges();
   }
 
-  if (patchWriteFiles > 0 && isize(*patches) > 0) {
+  if (patchWriteFiles > 0 && isize(patches) > 0) {
     writePatches(outputFileIdx++, patches, NULL);
   }
 
@@ -1758,7 +1294,7 @@ static void writeInventorPatch(FILE *outfile, contactPatch *p,
 
 static void writeInventorTrailer(FILE *outfile) {}
 
-void writePatches(int fileIdx, std::vector<contactPatch *> *patches,
+void writePatches(int fileIdx, const patchList &patches,
                   tmatrix *wheelToWorld) {
   char str[200];
 
@@ -1772,8 +1308,8 @@ void writePatches(int fileIdx, std::vector<contactPatch *> *patches,
     return;
   }
   writeInventorHeader(fp);
-  for (int i = 0; i < isize(*patches); i++) {
-    contactPatch *p = (*patches)[i];
+  for (int i = 0; i < isize(patches); i++) {
+    contactPatch *p = patches[i].get();
     if (p) writeInventorPatch(fp, p, wheelToWorld);
   }
   writeInventorTrailer(fp);

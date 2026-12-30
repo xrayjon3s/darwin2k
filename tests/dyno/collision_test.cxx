@@ -141,9 +141,8 @@ TEST_P(ContactTest, DetectorChecksPairsOfLinks) {
   b->root->x(0) = 1;
   EXPECT_EQ(detector.checkCollisions(), 0);
   for (mechanism *m : {a, b, c}) {
-    detector.removeObject(m->root->cdb);
-    delete m->root->cdb;
-    m->root->cdb = NULL;
+    EXPECT_TRUE(detector.removeObject(m->root->cdb));
+    EXPECT_FALSE(m->root->cdb);
   }
 }
 
@@ -184,9 +183,6 @@ TEST_P(ContactTest, ObjectContainsPoint) {
     }
   }
   EXPECT_FALSE(body->contains(triple(30, 0, 0)));
-  detector.removeObject(body);
-  delete body;
-  m->root->cdb = NULL;
 }
 
 // The far corners of large triangles do not count for the depth, although they
@@ -245,7 +241,7 @@ class PatchTest : public ::testing::Test {
           origin + p, nullptr, nullptr, 0, &link_, terrain_.back().get()));
       points.push_back(points_.back().get());
     }
-    contactPatch patch(0, &points, 0);
+    contactPatch patch(0, points, 0);
     patch.computeCentroid();
     return patch;
   }

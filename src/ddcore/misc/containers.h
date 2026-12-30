@@ -69,4 +69,13 @@ void removeNull(std::vector<T> &v) {
   v.erase(std::remove(v.begin(), v.end(), nullptr), v.end());
 }
 
+/// returns pointers to the objects that 'v' owns
+template <typename T>
+std::vector<T *> rawPointers(const std::vector<std::unique_ptr<T>> &v) {
+  std::vector<T *> pointers;
+  pointers.reserve(v.size());
+  for (const auto &p : v) pointers.push_back(p.get());
+  return pointers;
+}
+
 #endif /* INCcontainers_h */
