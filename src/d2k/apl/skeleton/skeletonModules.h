@@ -2,7 +2,7 @@
 //
 // SKELETON - An evaluation module for Darwin2K
 // Copyright (C) <year> <name>
-// 
+//
 // PUT LICENSE HERE
 //######################################################################
 
@@ -11,7 +11,5 @@
 
 #include <configuration.h>
 #include <components.h>
-
-
 
 #endif /* INCskeletonModules_h */

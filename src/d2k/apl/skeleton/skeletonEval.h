@@ -2,7 +2,7 @@
 //
 // SKELETON - An evaluation module for Darwin2K
 // Copyright (C) <year> <name>
-// 
+//
 // PUT LICENSE HERE
 //######################################################################
 
@@ -12,7 +12,7 @@
 class skeletonController;
 
 class skeletonEvaluator : public evaluator {
-public:
+ public:
   skeletonEvaluator(void);
   ~skeletonEvaluator(void);
 
