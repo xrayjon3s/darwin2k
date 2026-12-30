@@ -112,8 +112,8 @@ TEST_F(PmGuiTest, StatusOfNewPopulationManager) {
 }
 
 TEST_F(PmGuiTest, StatusCountsQueuesAndPopulation) {
-  obj.pdb = new populationDB(10, 0);
-  obj.addToEvalQueue(new cfgRecord(nullptr, 0));
+  obj.pdb = std::make_unique<populationDB>(10, 0);
+  obj.addToEvalQueue(std::make_unique<cfgRecord>(nullptr, 0));
   pmStatus s = getPmStatus(obj);
   EXPECT_EQ(s.evaluationQueue, 1);
   EXPECT_EQ(s.pendingQueue, 0);

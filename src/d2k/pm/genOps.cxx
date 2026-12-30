@@ -154,11 +154,12 @@ attachment *getRandomAttachment(configuration *cfg, int includeConstAtt,
 //   non-const parameter value.
 //
 //////////////////////////////////////////////////////////////////////
-void paramMutationOp::apply(std::vector<configuration *> *args,
-                            std::vector<configuration *> *offspring) {
+void paramMutationOp::apply(
+    const std::vector<configuration *> &args,
+    std::vector<std::unique_ptr<configuration>> *offspring) {
   int i, j;
   int numModifiable = 0;
-  configuration *cfg = (*args)[0];
+  configuration *cfg = args[0];
   module *m;
   param *p;
 
@@ -183,12 +184,8 @@ void paramMutationOp::apply(std::vector<configuration *> *args,
   if (numModifiable > 0) {
     int paramNum = lrand48() % numModifiable;
 
-    cfg = new configuration(*cfg);
-    if (!cfg) {
-      logError("paramMutationOp::apply");
-      logPrintf("  cfg allocation failed.n");
-      return;
-    }
+    auto child = std::make_unique<configuration>(*cfg);
+    cfg = child.get();
 
     for (i = 0; i < cfg->numPrototypes() && paramNum >= 0; i++) {
       m = cfg->getPrototype(i);
@@ -221,7 +218,7 @@ void paramMutationOp::apply(std::vector<configuration *> *args,
 
     p->ival &= ~(~0UL << p->bits);
     p->computeVal();
-    offspring->push_back(cfg);
+    offspring->push_back(std::move(child));
   } else {
     // printf("no modifiable parameters.\n");
   }
@@ -233,14 +230,11 @@ void paramMutationOp::apply(std::vector<configuration *> *args,
 //   non-const attachment.
 //
 //////////////////////////////////////////////////////////////////////
-void attachmentMutationOp::apply(std::vector<configuration *> *args,
-                                 std::vector<configuration *> *offspring) {
-  configuration *cfg = new configuration(*(*args)[0]);
-  if (!cfg) {
-    logError("attachmentMutationOp::apply");
-    logPrintf("  cfg allocation failed.n");
-    return;
-  }
+void attachmentMutationOp::apply(
+    const std::vector<configuration *> &args,
+    std::vector<std::unique_ptr<configuration>> *offspring) {
+  auto child = std::make_unique<configuration>(*args[0]);
+  configuration *cfg = child.get();
 
   // get a random attachment having a variable twist angle
   attachment *att = getRandomAttachment(cfg, 1, 0);
@@ -261,13 +255,9 @@ void attachmentMutationOp::apply(std::vector<configuration *> *args,
 
     p->ival &= ~(~0UL << p->bits);
     p->computeVal();
-    offspring->push_back(cfg);
-  } else {
-    delete cfg;
+    offspring->push_back(std::move(child));
   }
 }
-
-int tabcount = 0;
 
 void sortAttachments(module *m) {
   int i, j;
@@ -294,23 +284,18 @@ void sortAttachments(module *m) {
 //  moduleReplacementOp::apply
 //
 //////////////////////////////////////////////////////////////////////
-void moduleReplacementOp::apply(std::vector<configuration *> *args,
-                                std::vector<configuration *> *offspring) {
+void moduleReplacementOp::apply(
+    const std::vector<configuration *> &args,
+    std::vector<std::unique_ptr<configuration>> *offspring) {
   int i, j, k, numAtt, alreadyPresent, n, cnt, numAttachments;
   module *protoModule, *deadModule;
-  configuration *cfg = new configuration(*(*args)[0]);
+  auto child = std::make_unique<configuration>(*args[0]);
+  configuration *cfg = child.get();
   attachment *insertionPt, *att;
-  int *connectionTable;
-
-  if (!cfg) {
-    logError("moduleReplacementOp::apply");
-    logPrintf("  cfg allocation failed.n");
-    return;
-  }
+  std::vector<int> connectionTable;
 
   offspring->clear();
   if ((numAtt = countSubgraphAttachments(cfg, 0, 1)) <= 0) {
-    delete cfg;
     return;
   }
 
@@ -339,9 +324,7 @@ void moduleReplacementOp::apply(std::vector<configuration *> *args,
 
     // count number of used connectors on the dead module
     int badModule;
-    connectionTable = new int[deadModule->numConnectors()];
-    tabcount++;
-    bzero(connectionTable, deadModule->numConnectors() * sizeof(int));
+    connectionTable.assign(deadModule->numConnectors(), 0);
 
     // loop over all prototypes, looking for attachments to/from the module
     for (j = 0; j < cfg->numPrototypes(); j++) {
@@ -363,8 +346,6 @@ void moduleReplacementOp::apply(std::vector<configuration *> *args,
       if (badModule) break;
     }
     if (badModule) {
-      tabcount--;
-      delete[] connectionTable;
       continue;
     }
     // see how many non-zero entries are in attachmentTable; this it the
@@ -389,14 +370,11 @@ void moduleReplacementOp::apply(std::vector<configuration *> *args,
       protoModule = replacements[cnt];
       break;
     } else {
-      delete[] connectionTable;
-      tabcount--;
     }
   }
 
   if (i == MAX_TRIES) {
     // printf("No modules can be replaced.\n");
-    delete cfg;
     return;
   }
 
@@ -449,7 +427,8 @@ void moduleReplacementOp::apply(std::vector<configuration *> *args,
   }
 
   // create a copy of the prototype
-  protoModule = (module *)(protoModule->copy());
+  std::unique_ptr<module> replacement((module *)(protoModule->copy()));
+  protoModule = replacement.get();
   protoModule->cfg = cfg;
   protoModule->ref = deadModule->ref;
 
@@ -481,17 +460,16 @@ void moduleReplacementOp::apply(std::vector<configuration *> *args,
   // set the attachments for the new module
   for (i = 0; i < deadModule->numAttachments(); i++) {
     attachment *oldAtt = deadModule->getAttachment(i);
-    attachment *att = new attachment(*oldAtt);
+    auto att = std::make_unique<attachment>(*oldAtt);
     if (drand48() < 0.5) att->twist.randomize();
 
-    protoModule->attachments.emplace_back(att);
+    protoModule->attachments.push_back(std::move(att));
   }
-  delete[] connectionTable;
-  tabcount--;
-  cfg->prototypes[protoModule->ref].reset(protoModule);  // deletes deadModule
+  cfg->prototypes[protoModule->ref] =
+      std::move(replacement);  // deletes deadModule
   sortAttachments(protoModule);
 
-  offspring->push_back(cfg);
+  offspring->push_back(std::move(child));
 }
 
 static attachment *findVariableInternalAttachment(configuration *cfg,
@@ -570,13 +548,15 @@ int removeEmptyEntries(int tab[], int len) {
 // void permutationOp::apply()
 //
 //////////////////////////////////////////////////////////////////////
-void permutationOp::apply(std::vector<configuration *> *args,
-                          std::vector<configuration *> *offspring) {
+void permutationOp::apply(
+    const std::vector<configuration *> &args,
+    std::vector<std::unique_ptr<configuration>> *offspring) {
   int i, j, ref1, ref2;
   module *m1, *m2;
-  configuration *cfg = (*args)[0];
+  configuration *cfg = args[0];
   if (cfg->numPrototypes() < 2) return;
-  cfg = new configuration(*cfg);
+  auto child = std::make_unique<configuration>(*cfg);
+  cfg = child.get();
 
   attachment *att1 = NULL, *att2 = NULL;
 
@@ -588,7 +568,6 @@ void permutationOp::apply(std::vector<configuration *> *args,
   for (i = 0; i < 5; i++) {
     att1 = findVariableInternalAttachment(cfg, NULL, -1, -1);
     if (!att1) {
-      delete cfg;
       return;
     }
 
@@ -625,7 +604,6 @@ void permutationOp::apply(std::vector<configuration *> *args,
   }
 
   if (!att1 || !att2) {
-    delete cfg;
     return;
   }
 
@@ -668,11 +646,8 @@ void permutationOp::apply(std::vector<configuration *> *args,
   // now, fix connectorIDs for references to the modules that are being
   // swapped
   //
-  int *tab1 = new int[m1->numConnectors()];
-  int *tab2 = new int[m2->numConnectors()];
-
-  bzero(tab1, m1->numConnectors() * sizeof(int));
-  bzero(tab2, m2->numConnectors() * sizeof(int));
+  std::vector<int> tab1(m1->numConnectors());
+  std::vector<int> tab2(m2->numConnectors());
 
   int limit = (ref1 > ref2) ? ref1 : ref2;
 
@@ -700,8 +675,8 @@ void permutationOp::apply(std::vector<configuration *> *args,
     }
   }
 
-  int numParentConnectors1 = removeEmptyEntries(tab1, m1->numConnectors());
-  int numParentConnectors2 = removeEmptyEntries(tab2, m2->numConnectors());
+  int numParentConnectors1 = removeEmptyEntries(tab1.data(), isize(tab1));
+  int numParentConnectors2 = removeEmptyEntries(tab2.data(), isize(tab2));
 
   //
   // damn, this is tedious.
@@ -720,10 +695,7 @@ void permutationOp::apply(std::vector<configuration *> *args,
     }
   }
 
-  offspring->push_back(cfg);
-
-  delete[] tab1;
-  delete[] tab2;
+  offspring->push_back(std::move(child));
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -735,27 +707,27 @@ void permutationOp::apply(std::vector<configuration *> *args,
 //    depth-first until the correct attachment is reached.
 //
 //////////////////////////////////////////////////////////////////////
-void insertionOp::apply(std::vector<configuration *> *args,
-                        std::vector<configuration *> *offspring) {
+void insertionOp::apply(
+    const std::vector<configuration *> &args,
+    std::vector<std::unique_ptr<configuration>> *offspring) {
   int protoNum;
   int parentConnId, childConnId;
   int cnt, i, j;
   int oldChildRef, oldChildConnId;
   module *newModule, *protoModule;
-  configuration *cfg = new configuration(*(*args)[0]);
+  auto child = std::make_unique<configuration>(*args[0]);
+  configuration *cfg = child.get();
   attachment *insertionPt = getRandomAttachment(cfg, 0, 1);
   attachment *childAtt;
 
   offspring->clear();
   if (theModuleDB.numLinks() <= 0 && theModuleDB.numJoints() <= 0) {
     // printf("no available module prototypes for insertionOp::apply().\n");
-    delete cfg;
     return;
   }
 
   if (!insertionPt) {
     // printf("No insertion points.\n");
-    delete cfg;
     return;
   }
   oldChildConnId = insertionPt->otherConnectorID;
@@ -777,11 +749,11 @@ void insertionOp::apply(std::vector<configuration *> *args,
 
   if (!protoModule) {
     // printf("couldn't find suitable prototype in insertionOp::apply().\n");
-    delete cfg;
     return;
   }
 
-  newModule = (module *)(protoModule->copy());
+  std::unique_ptr<module> inserted((module *)(protoModule->copy()));
+  newModule = inserted.get();
   newModule->cfg = cfg;
 
   // printf("inserting module: %s\n", newModule->className());
@@ -803,7 +775,7 @@ void insertionOp::apply(std::vector<configuration *> *args,
   }
   // insert new module into list of prototypes
   // printf("inserting new module at point %d\n", i);
-  cfg->prototypes[i].reset(newModule);
+  cfg->prototypes[i] = std::move(inserted);
   newModule->ref = i;
 
   // fix up references to modules that got moved
@@ -828,7 +800,8 @@ void insertionOp::apply(std::vector<configuration *> *args,
   }
 
   // create attachment to old child module
-  childAtt = new attachment;
+  newModule->attachments.push_back(std::make_unique<attachment>());
+  childAtt = newModule->attachments.back().get();
   childAtt->moduleRef = oldChildRef;
   childAtt->connectorID = childConnId;
   childAtt->otherModuleRef = oldChildRef + 1;
@@ -837,8 +810,6 @@ void insertionOp::apply(std::vector<configuration *> *args,
   childAtt->whichSide = insertionPt->whichSide;
   childAtt->twist = insertionPt->twist;  // to initialize range,  # bits
   childAtt->twist.randomize();
-
-  newModule->attachments.emplace_back(childAtt);
 
   for (i = 0; i < newModule->numParams(); i++) {
     param *p = newModule->getParam(i);
@@ -850,7 +821,7 @@ void insertionOp::apply(std::vector<configuration *> *args,
   insertionPt->otherConnectorID = parentConnId;
 
   offspring->clear();
-  offspring->push_back(cfg);
+  offspring->push_back(std::move(child));
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -858,20 +829,20 @@ void insertionOp::apply(std::vector<configuration *> *args,
 //
 //
 //////////////////////////////////////////////////////////////////////
-void deletionOp::apply(std::vector<configuration *> *args,
-                       std::vector<configuration *> *offspring) {
+void deletionOp::apply(const std::vector<configuration *> &args,
+                       std::vector<std::unique_ptr<configuration>> *offspring) {
   int cnt, i, j, numAtt, foundRef;
   int deadRef, childRef, childConnectorID;
   constEnum childConstFlag;
   module *protoModule, *deadModule;
-  configuration *cfg = new configuration(*(*args)[0]);
+  auto child = std::make_unique<configuration>(*args[0]);
+  configuration *cfg = child.get();
   attachment *insertionPt;
   attachment *childAtt;
 
   offspring->clear();
   if ((numAtt = countSubgraphAttachments(cfg, 0, 1)) <= 0) {
     // printf("No modules to delete.\n");
-    delete cfg;
     return;
   }
 
@@ -888,7 +859,6 @@ void deletionOp::apply(std::vector<configuration *> *args,
 
   if (i == MAX_TRIES) {
     // printf("No modules to delete.\n");
-    delete cfg;
     return;
   }
 
@@ -965,16 +935,17 @@ void deletionOp::apply(std::vector<configuration *> *args,
   }
 
   offspring->clear();
-  offspring->push_back(cfg);
+  offspring->push_back(std::move(child));
 }
 
-configuration *crossoverOp::doCrossover(configuration *cfg, configuration *cfg2,
-                                        attachment *crossover1,
-                                        attachment *crossover2) {
+std::unique_ptr<configuration> crossoverOp::doCrossover(
+    configuration *cfg, configuration *cfg2, attachment *crossover1,
+    attachment *crossover2) {
   module *m;
   attachment *att;
   int i, j, k;
-  configuration *cfg1 = new configuration(*cfg);
+  auto child = std::make_unique<configuration>(*cfg);
+  configuration *cfg1 = child.get();
 
   // the following variables are needed because the variables on the RHS
   // change, but their original values are needed.
@@ -983,10 +954,10 @@ configuration *crossoverOp::doCrossover(configuration *cfg, configuration *cfg2,
 
   // first, add prototypes from cfg2 to prototypes in cfg1
   for (i = crossover2->otherModuleRef; i < cfg2->numPrototypes(); i++) {
-    module *newProto = (module *)(cfg2->getPrototype(i)->copy());
-    newProto->ref = cfg1->numPrototypes();
+    cfg1->prototypes.emplace_back((module *)(cfg2->getPrototype(i)->copy()));
+    module *newProto = cfg1->prototypes.back().get();
+    newProto->ref = cfg1->numPrototypes() - 1;
     newProto->cfg = cfg1;
-    cfg1->prototypes.emplace_back(newProto);
 
     // fix references in newly added prototypes
     for (j = 0; j < newProto->numAttachments(); j++) {
@@ -1100,7 +1071,7 @@ configuration *crossoverOp::doCrossover(configuration *cfg, configuration *cfg2,
   writeCfg(cfg1, stdout);
   fflush(stdout);
   */
-  return cfg1;
+  return child;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -1108,21 +1079,22 @@ configuration *crossoverOp::doCrossover(configuration *cfg, configuration *cfg2,
 // crossoverOp::apply()
 //
 //////////////////////////////////////////////////////////////////////
-void crossoverOp::apply(std::vector<configuration *> *args,
-                        std::vector<configuration *> *offspring) {
-  configuration *cfg1 = (*args)[0];
-  configuration *cfg2 = (*args)[1];
+void crossoverOp::apply(
+    const std::vector<configuration *> &args,
+    std::vector<std::unique_ptr<configuration>> *offspring) {
+  configuration *cfg1 = args[0];
+  configuration *cfg2 = args[1];
   attachment *crossover1 = getRandomAttachment(cfg1, 0, 1);
   attachment *crossover2 = getRandomAttachment(cfg2, 0, 1);
 
   offspring->clear();
 
   if (crossover1 && crossover2) {
-    configuration *o1 = doCrossover(cfg1, cfg2, crossover1, crossover2);
-    configuration *o2 = doCrossover(cfg2, cfg1, crossover2, crossover1);
-    doTaskParamXover(o1, o2);
-    offspring->push_back(o1);
-    offspring->push_back(o2);
+    auto o1 = doCrossover(cfg1, cfg2, crossover1, crossover2);
+    auto o2 = doCrossover(cfg2, cfg1, crossover2, crossover1);
+    doTaskParamXover(o1.get(), o2.get());
+    offspring->push_back(std::move(o1));
+    offspring->push_back(std::move(o2));
   }
 }
 
@@ -1239,19 +1211,22 @@ void doAttachmentCrossover(module *m1, module *m2) {
 
 //////////////////////////////////////////////////////////////////////
 //
-// void paramCrossoverOp::apply(std::vector<configuration *> *parents,
-// std::vector<configuration *> *offspring)
+// void paramCrossoverOp::apply(const std::vector<configuration *> &parents,
+// std::vector<std::unique_ptr<configuration>> *offspring)
 //
 //////////////////////////////////////////////////////////////////////
-void paramCrossoverOp::apply(std::vector<configuration *> *parents,
-                             std::vector<configuration *> *offspring) {
-  configuration *cfg1 = (*parents)[0];
-  configuration *cfg2 = (*parents)[1];
+void paramCrossoverOp::apply(
+    const std::vector<configuration *> &parents,
+    std::vector<std::unique_ptr<configuration>> *offspring) {
+  configuration *cfg1 = parents[0];
+  configuration *cfg2 = parents[1];
 
   int i, start1, start2;
 
-  cfg1 = new configuration(*cfg1);
-  cfg2 = new configuration(*cfg2);
+  auto child1 = std::make_unique<configuration>(*cfg1);
+  auto child2 = std::make_unique<configuration>(*cfg2);
+  cfg1 = child1.get();
+  cfg2 = child2.get();
 
   start1 = 0;
   start2 = 0;
@@ -1276,8 +1251,8 @@ void paramCrossoverOp::apply(std::vector<configuration *> *parents,
   doTaskParamXover(cfg1, cfg2);
 
   offspring->clear();
-  offspring->push_back(cfg1);
-  offspring->push_back(cfg2);
+  offspring->push_back(std::move(child1));
+  offspring->push_back(std::move(child2));
 }
 
 int growSubgraph(configuration *cfg1, configuration *cfg2, int root1, int root2,
@@ -1346,8 +1321,8 @@ int findLargestCommonSubgraph(configuration *cfg1, configuration *cfg2,
                               int &root1, int &root2) {
   // map1 is a mappings from module refs in cfg1 to cfg2;
   // map2 is similar, but for cfg2->cfg1
-  int *map1 = new int[cfg1->numPrototypes()];
-  int *map2 = new int[cfg2->numPrototypes()];
+  std::vector<int> map1(cfg1->numPrototypes(), -1);
+  std::vector<int> map2(cfg2->numPrototypes(), -1);
 
   int largestSize = 1;
   int best1 = -1, best2 = -1;
@@ -1360,11 +1335,12 @@ int findLargestCommonSubgraph(configuration *cfg1, configuration *cfg2,
       if (cfg1->getPrototype(root1)->classID() ==
           cfg2->getPrototype(root2)->classID()) {
         // fill both maps w/ -1 indicating that no relations are established
-        memset(map1, 0xFF, isize(cfg1->prototypes) * sizeof(int));
-        memset(map2, 0xFF, isize(cfg2->prototypes) * sizeof(int));
+        map1.assign(map1.size(), -1);
+        map2.assign(map2.size(), -1);
 
         // grow the subgraph, recording the size
-        int size = growSubgraph(cfg1, cfg2, root1, root2, map1, map2);
+        int size =
+            growSubgraph(cfg1, cfg2, root1, root2, map1.data(), map2.data());
 
         if (size > largestSize) {
           largestSize = size;
@@ -1374,9 +1350,6 @@ int findLargestCommonSubgraph(configuration *cfg1, configuration *cfg2,
       }
     }
   }
-
-  delete[] map1;
-  delete[] map2;
 
   root1 = best1;
   root2 = best2;
@@ -1419,10 +1392,11 @@ int checkAttachmentFlags(configuration *cfg) {
   return retval;
 }
 
-void CPCrossoverOp::apply(std::vector<configuration *> *parents,
-                          std::vector<configuration *> *offspring) {
-  configuration *cfg1 = (*parents)[0];
-  configuration *cfg2 = (*parents)[1];
+void CPCrossoverOp::apply(
+    const std::vector<configuration *> &parents,
+    std::vector<std::unique_ptr<configuration>> *offspring) {
+  configuration *cfg1 = parents[0];
+  configuration *cfg2 = parents[1];
   int root1, root2, size;
 
   if (fixSubgraphs != 0) {
@@ -1438,20 +1412,20 @@ void CPCrossoverOp::apply(std::vector<configuration *> *parents,
     return;
   }
 
-  cfg1 = new configuration(*cfg1);
-  cfg2 = new configuration(*cfg2);
+  auto child1 = std::make_unique<configuration>(*cfg1);
+  auto child2 = std::make_unique<configuration>(*cfg2);
+  cfg1 = child1.get();
+  cfg2 = child2.get();
 
   // allocate & set maps to -1
-  int *map1 = new int[cfg1->numPrototypes()];
-  int *map2 = new int[cfg2->numPrototypes()];
-  memset(map1, 0xFF, isize(cfg1->prototypes) * sizeof(int));
-  memset(map2, 0xFF, isize(cfg2->prototypes) * sizeof(int));
+  std::vector<int> map1(cfg1->numPrototypes(), -1);
+  std::vector<int> map2(cfg2->numPrototypes(), -1);
 
   // grow the subgraph in each cfg, setting constFlags of attachments
   // to SUBP if the subgraphs should be fixed, and COMMP if we just
   // want to temporarily mark attachments in the subgraph (for
   // choosing crossover points outside the subgraph later on)
-  size = growSubgraph(cfg1, cfg2, root1, root2, map1, map2,
+  size = growSubgraph(cfg1, cfg2, root1, root2, map1.data(), map2.data(),
                       fixSubgraphs ? SUBP : COMMP);
 
   // first, do parameter crossover within the LCS
@@ -1478,24 +1452,19 @@ void CPCrossoverOp::apply(std::vector<configuration *> *parents,
     // found crossover points outside common subgraph, so do
     // crossover.
 
-    configuration *new1 = doCrossover(cfg1, cfg2, crossover1, crossover2);
-    configuration *new2 = doCrossover(cfg2, cfg1, crossover2, crossover1);
+    auto new1 = doCrossover(cfg1, cfg2, crossover1, crossover2);
+    auto new2 = doCrossover(cfg2, cfg1, crossover2, crossover1);
 
-    doTaskParamXover(new1, new2);
-
-    offspring->push_back(new1);
-    offspring->push_back(new2);
+    doTaskParamXover(new1.get(), new2.get());
 
     if (!fixSubgraphs) {
-      resetAttachmentFlags(new1, COMMP);
-      resetAttachmentFlags(new2, COMMP);
+      resetAttachmentFlags(new1.get(), COMMP);
+      resetAttachmentFlags(new2.get(), COMMP);
     }
 
-    delete cfg1;
-    delete cfg2;
+    offspring->push_back(std::move(new1));
+    offspring->push_back(std::move(new2));
 
-    delete[] map1;
-    delete[] map2;
     return;
   } else {
     // look for a crossover point before the first branch of the subgraph
@@ -1583,23 +1552,19 @@ void CPCrossoverOp::apply(std::vector<configuration *> *parents,
       printf("crossover2: module = %d, otherModule = %d\n",
              crossover2->moduleRef, crossover2->otherModuleRef);
              */
-      configuration *new1 = doCrossover(cfg1, cfg2, crossover1, crossover2);
-      configuration *new2 = doCrossover(cfg2, cfg1, crossover2, crossover1);
+      auto new1 = doCrossover(cfg1, cfg2, crossover1, crossover2);
+      auto new2 = doCrossover(cfg2, cfg1, crossover2, crossover1);
 
-      offspring->push_back(new1);
-      offspring->push_back(new2);
-      doTaskParamXover(new1, new2);
+      doTaskParamXover(new1.get(), new2.get());
 
       if (!fixSubgraphs) {
-        resetAttachmentFlags(new1, COMMP);
-        resetAttachmentFlags(new2, COMMP);
+        resetAttachmentFlags(new1.get(), COMMP);
+        resetAttachmentFlags(new2.get(), COMMP);
       }
 
-      delete cfg1;
-      delete cfg2;
+      offspring->push_back(std::move(new1));
+      offspring->push_back(std::move(new2));
 
-      delete[] map1;
-      delete[] map2;
       return;
     }
   } /* else */
@@ -1608,39 +1573,37 @@ void CPCrossoverOp::apply(std::vector<configuration *> *parents,
   // valid crossover point within the LCS, so just add cfgs that have
   // already had parameter crossover performed within the LCS
 
-  offspring->push_back(cfg1);
-  offspring->push_back(cfg2);
+  offspring->push_back(std::move(child1));
+  offspring->push_back(std::move(child2));
   doTaskParamXover(cfg1, cfg2);
 
   if (!fixSubgraphs) {
     resetAttachmentFlags(cfg1, COMMP);
     resetAttachmentFlags(cfg2, COMMP);
   }
-
-  delete[] map1;
-  delete[] map2;
 }
 
 genModuleDB::genModuleDB(void) {}
 
 genModuleDB::~genModuleDB(void) {}
 
-void genModuleDB::addModule(module *m) {
+void genModuleDB::addModule(std::unique_ptr<module> owned) {
+  const module *m = owned.get();
   switch (m->type()) {
     case module::LINK:
-      links.emplace_back(m);
+      links.push_back(std::move(owned));
       logPrintf("adding link:  ");
       break;
     case module::JOINT:
-      joints.emplace_back(m);
+      joints.push_back(std::move(owned));
       logPrintf("adding joint:  ");
       break;
     case module::TOOL:
-      tools.emplace_back(m);
+      tools.push_back(std::move(owned));
       logPrintf("adding tool:  ");
       break;
     case module::BASE:
-      bases.emplace_back(m);
+      bases.push_back(std::move(owned));
       logPrintf("adding base:  ");
       break;
   }
@@ -1729,9 +1692,9 @@ int genModuleDB::readModuleFile(const char *filename,
   }
 
   for (int i = 0; i < isize(*p); i++) {
-    module *m = (*p)[i].release();
+    module *m = (*p)[i].get();
     if (m) {
-      addModule(m);  // takes ownership
+      addModule(std::move((*p)[i]));
       if (!m->computeComponentParameterSizes()) {
         logError("genModuleDB::readModuleFile");
         logPrintf("  %s::computeComponentParameterSizes() failed.\n",

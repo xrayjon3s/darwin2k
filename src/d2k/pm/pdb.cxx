@@ -30,6 +30,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #define D2K_INTERNAL
+#include <algorithm>
 #include <cmath>
 #include <globals.h>
 
@@ -48,51 +49,30 @@
 extern int debugID;
 extern int getNextCfgId(void);
 
-populationDB::populationDB(int Size, int NumMetrics) {
+populationDB::populationDB(int Size, int NumMetrics)
+    : sumAdj(NumMetrics),
+      sumInv(NumMetrics),
+      optSumInv(NumMetrics),
+      metricWt(NumMetrics),
+      metricSense(NumMetrics) {
   maxSize = Size;
   nmetrics = NumMetrics;
-
-  sumAdj = new double[nmetrics];
-  sumInv = new double[nmetrics];
-  optSumInv = new double[nmetrics];
-  metricWt = new double[nmetrics];
-  metricSense = new int[nmetrics];
-
-  bzero(sumAdj, nmetrics * sizeof(double));
-  bzero(sumInv, nmetrics * sizeof(double));
-  bzero(optSumInv, nmetrics * sizeof(double));
 
   weightByInstance = 0;
   strictlyOptimal = 0;
 
   totalCfgs = 0;
   numFeasible = 0;
-  selector = NULL;
   advancementID = -1;
   preventDuplicates = 1;
 }
 
-populationDB::~populationDB(void) {
-  deleteCfgs();
-  delete[] sumAdj;
-  delete[] sumInv;
-  delete[] optSumInv;
-  delete[] metricWt;
-  delete[] metricSense;
-  if (selector) delete selector;
-}
+populationDB::~populationDB(void) = default;
 
 void populationDB::deleteCfgs(void) {
-  cfgRecord *temp;
-  int i;
-
-  for (i = 0; i < isize(cfgs); i++) {
-    temp = getCfgRec(i);
-    delete temp;
-  }
-  cfgs.clear();
-
+  optimalCfgs.clear();
   cfgHash.clear();
+  cfgs.clear();
 }
 
 cfgRecord *populationDB::getCfgRecByID(int id) {
@@ -117,7 +97,8 @@ cfgRecord *populationDB::getCfgRecByID(int id) {
 //            0 if cfg wasn't in hash table
 //
 //////////////////////////////////////////////////////////////////////
-int populationDB::addCfg(cfgRecord *cr) {
+cfgRecord *populationDB::addCfg(std::unique_ptr<cfgRecord> rec) {
+  cfgRecord *cr = rec.get();
   cfgRecord *tableRec = NULL;
   int i;
 
@@ -131,7 +112,7 @@ int populationDB::addCfg(cfgRecord *cr) {
 
   if (cr->cfg->id < advancementID) {
     // cfg may have SUBP flags left from last requirement group
-    resetAttachmentFlags(cr->cfg, SUBP);
+    resetAttachmentFlags(cr->cfg.get(), SUBP);
   }
 #if 0
   if (checkAttachmentFlags(cr->cfg)) {
@@ -144,7 +125,7 @@ int populationDB::addCfg(cfgRecord *cr) {
     if (weightByInstance)
       tableRec->instances += cr->instances;
     else
-      return 1;
+      return NULL;
   } else
     tableRec = cr;
 
@@ -213,10 +194,10 @@ int populationDB::addCfg(cfgRecord *cr) {
   }
 
   // add cfg to list, and set index
-  cfgs.push_back(cr);
+  cfgs.push_back(std::move(rec));
   cr->index = isize(cfgs) - 1;
 
-  return 0;
+  return cr;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -233,18 +214,18 @@ int populationDB::addCfg(cfgRecord *cr) {
 //           just increments the # of instances.
 //
 ////////////////////////////////////////////////////////////////////
-int populationDB::removeCfg(cfgRecord *cr) {
+std::unique_ptr<cfgRecord> populationDB::removeCfg(cfgRecord *cr) {
   int i;
 
   if (isize(cfgs) <= 0) {
     logPrintf("no configurations in population.\n");
-    return 0;
+    return NULL;
   } else if (cr->index < 0 || cr->index >= isize(cfgs)) {
     logPrintf("bad index: %d\n", cr->index);
-    return 0;
-  } else if (cfgs[cr->index] != cr) {
+    return NULL;
+  } else if (cfgs[cr->index].get() != cr) {
     logPrintf("cfgRec has wrong index: %d\n", cr->index);
-    return 0;
+    return NULL;
   }
 
   if (cr->feasible) numFeasible--;
@@ -269,15 +250,23 @@ int populationDB::removeCfg(cfgRecord *cr) {
 
   removeFromHash(cr);
 
+  if (cr->inOptimalSet) {
+    cr->inOptimalSet = 0;
+    removeValue(optimalCfgs, cr);
+    for (i = 0; i < nmetrics; i++) optSumInv[i] -= 1.0 / cr->fitness[i].adj;
+  }
+
   if (weightByInstance)
     totalCfgs -= cr->instances;
   else
     totalCfgs--;
 
   // move last cfg into cr's spot and set its index correctly
-  cfgRecord *temp = getCfgRec(isize(cfgs) - 1);
-  temp->index = cr->index;
-  cfgs[cr->index] = temp;
+  std::unique_ptr<cfgRecord> removed = std::move(cfgs[cr->index]);
+  if (cr->index < isize(cfgs) - 1) {
+    cfgs[cr->index] = std::move(cfgs.back());
+    cfgs[cr->index]->index = cr->index;
+  }
   cfgs.pop_back();
   cr->index = -1;
 
@@ -297,7 +286,7 @@ int populationDB::removeCfg(cfgRecord *cr) {
     }
   }
 
-  return 1;
+  return removed;
 }
 
 cfgRecord *populationDB::chooseRandomCfg(void) {
@@ -466,7 +455,7 @@ int populationDB::nextRequirementGroup(int clearSubgraphFlags) {
       logPrintf("%d ", rec->cfg->id);
     }
     if (clearSubgraphFlags) {
-      resetAttachmentFlags(rec->cfg, SUBP);
+      resetAttachmentFlags(rec->cfg.get(), SUBP);
     }
     rec->feasible = 0;
   }
@@ -480,7 +469,7 @@ int populationDB::nextRequirementGroup(int clearSubgraphFlags) {
     } else {
       rec->feasible = 0;  // clear it for the next stage
       if (clearSubgraphFlags) {
-        resetAttachmentFlags(rec->cfg, SUBP);
+        resetAttachmentFlags(rec->cfg.get(), SUBP);
         logPrintf("%d ", rec->cfg->id);
       }
     }
@@ -542,6 +531,7 @@ void populationDB::clearOptimalSet(void) {
   }
 
   optimalCfgs.clear();
+  std::fill(optSumInv.begin(), optSumInv.end(), 0.0);
 }
 
 int populationDB::updateOptimalSet(cfgRecord *cr) {
@@ -664,7 +654,6 @@ void populationDB::decimate(int newSize) {
       continue;
     }
     removeCfg(rec);
-    delete rec;
   }
 
   // now choose cfgs randomly, still not touching feasible or optimal
@@ -676,7 +665,6 @@ void populationDB::decimate(int newSize) {
         continue;
       }
       removeCfg(rec);
-      delete rec;
     }
   }
 
@@ -688,7 +676,6 @@ void populationDB::decimate(int newSize) {
         continue;
       }
       removeCfg(rec);
-      delete rec;
     }
   }
 
@@ -702,7 +689,6 @@ void populationDB::decimate(int newSize) {
     updateOptimalSet(rec);
     if (!rec->inOptimalSet && isize(cfgs) > maxSize) {
       removeCfg(rec);
-      delete rec;
       i--;
     }
   }
@@ -818,7 +804,7 @@ int numHashIterations = 0;
 
 cfgRecord *populationDB::addToHash(cfgRecord *rec) {
   if (rec->moduleKey == 0 && rec->paramKey == 0) {
-    computeKeys(rec->cfg, rec->moduleKey, rec->paramKey);
+    computeKeys(rec->cfg.get(), rec->moduleKey, rec->paramKey);
   }
 
   if (!(numHashSearches % 100) && numHashSearches > 0) {
@@ -842,26 +828,25 @@ cfgRecord *populationDB::addToHash(cfgRecord *rec) {
   return NULL;
 }
 
-cfgRecord *populationDB::removeFromHash(cfgRecord *rec) {
+void populationDB::removeFromHash(cfgRecord *rec) {
   if (rec->moduleKey == 0 && rec->paramKey == 0) {
-    computeKeys(rec->cfg, rec->moduleKey, rec->paramKey);
+    computeKeys(rec->cfg.get(), rec->moduleKey, rec->paramKey);
   }
 
   const auto records =
       cfgHash.find(std::make_pair(rec->moduleKey, rec->paramKey));
   if (records != cfgHash.end() && removeValue(records->second, rec) >= 0) {
     if (records->second.empty()) cfgHash.erase(records);
-    return rec;
+    return;
   }
 
   // fell through, so the cfgRecord wasn't found in the hash table
   logWarning("populationDB::removeFromHash");
   logPrintf("  Couldn't find cfg %d in table.\n", rec->cfg->id);
-  return NULL;
 }
 
 cfgRecord *populationDB::inHash(cfgRecord *rec) {
-  computeKeys(rec->cfg, rec->moduleKey, rec->paramKey);
+  computeKeys(rec->cfg.get(), rec->moduleKey, rec->paramKey);
 
   const auto records =
       cfgHash.find(std::make_pair(rec->moduleKey, rec->paramKey));

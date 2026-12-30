@@ -81,9 +81,9 @@ int main(int argc, char **argv) {
     cfg->id = i - 2;
     cfgs.push_back(cfg);
     for (int j = 0; j < cfg->numPrototypes(); j++) {
-      module *m = (module *)cfg->getPrototype(j)->copy();
+      std::unique_ptr<module> m((module *)cfg->getPrototype(j)->copy());
       m->attachments.clear();
-      theModuleDB.addModule(m);
+      theModuleDB.addModule(std::move(m));
     }
   }
 
@@ -103,14 +103,14 @@ int main(int argc, char **argv) {
   srand48(1);
   for (auto &op : ops) {
     for (size_t i = 0; i < cfgs.size(); i++) {
-      std::vector<configuration *> parents, offspring;
+      std::vector<configuration *> parents;
+      std::vector<std::unique_ptr<configuration>> offspring;
       parents.push_back(cfgs[i]);
       parents.push_back(cfgs[(i + 1) % cfgs.size()]);
-      op->apply(&parents, &offspring);
+      op->apply(parents, &offspring);
       fprintf(out, "%s %d\n", op->className(), isize(offspring));
       for (int j = 0; j < isize(offspring); j++) {
-        Write(offspring[j], out);
-        delete offspring[j];
+        Write(offspring[j].get(), out);
       }
     }
   }
@@ -123,23 +123,24 @@ int main(int argc, char **argv) {
     population.metricSense[i] = 1;
   }
   int id = 0;
-  auto add = [&](configuration *cfg) {
+  auto add = [&](std::unique_ptr<configuration> cfg) {
     cfg->id = id++;
-    cfgRecord *rec = new cfgRecord(cfg, kMetrics);
+    auto rec = std::make_unique<cfgRecord>(std::move(cfg), kMetrics);
     for (int i = 0; i < kMetrics; i++) {
       rec->fitness[i].raw = rec->fitness[i].std = rec->fitness[i].adj =
-          Metric(cfg, i);
+          Metric(rec->cfg.get(), i);
     }
-    if (population.addCfg(rec)) delete rec;
+    population.addCfg(std::move(rec));
   };
-  for (configuration *cfg : cfgs) add(new configuration(*cfg));
+  for (configuration *cfg : cfgs) add(std::make_unique<configuration>(*cfg));
   for (int i = 0; i < 400; i++) {
     geneticOp *op = ops[lrand48() % ops.size()].get();
-    std::vector<configuration *> parents, offspring;
-    parents.push_back(population.chooseGoodCfg()->cfg);
-    parents.push_back(population.chooseGoodCfg()->cfg);
-    op->apply(&parents, &offspring);
-    for (int j = 0; j < isize(offspring); j++) add(offspring[j]);
+    std::vector<configuration *> parents;
+    std::vector<std::unique_ptr<configuration>> offspring;
+    parents.push_back(population.chooseGoodCfg()->cfg.get());
+    parents.push_back(population.chooseGoodCfg()->cfg.get());
+    op->apply(parents, &offspring);
+    for (int j = 0; j < isize(offspring); j++) add(std::move(offspring[j]));
     if (population.numCfgs() > 50) population.decimate(40);
     if (i % 50 == 49) {
       fprintf(out, "step %d size %d optimal %d\n", i, population.numCfgs(),

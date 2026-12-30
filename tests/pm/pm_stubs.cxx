@@ -9,7 +9,7 @@ void initComm(void) {}
 void pmMessageIdle(double) {}
 int handleMessages(pmObject *) { return 0; }
 void setActiveMetrics(char *, int) {}
-void sendCfg(configuration *, char *) {}
+void sendCfg(configuration *, const char *) {}
 void sendKillMessage(void) {}
 void handleNewConnections(pmObject *) {}
 void handleReadyMessages(pmObject *) {}
