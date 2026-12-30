@@ -19,8 +19,6 @@ Priority:
   - if that's not possible: have the user install it and tell CMake where it is
     (e.g. -DDONLP2_ROOT=/path/to/donlp2)
   - if needed: replace or rewrite it
-- make population manager display optional, so pmStandalone builds without
-  XForms
 - update the parameter files in p/ (old section names and obstacle format)
 ----------------------------------------------------------------------
 Places where templates should replace macros and casts (phase 2):

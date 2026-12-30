@@ -43,7 +43,7 @@
 #include <globals.h>
 #include <dynoUser.h>
 #include <darwin2k.h>
-#include <synGLDisp.h>
+#include <synDisp.h>
 #include <paramParser.h>
 #include <guiControl.h>
 #ifdef HAVE_XML

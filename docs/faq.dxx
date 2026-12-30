@@ -9,7 +9,8 @@
 Q1.1.1: My problem isn't covered in this document!  What do I do?
 </b>
 <p>
-A: Tell us about it.  Send email to darwin2k-devel@lists.sourceforge.net,
+A: Tell us about it.  Open an issue on
+   <a href="https://github.com/xrayjon3s/darwin2k/issues">GitHub</a>,
    including as many of the following files as you're able to locate: (they'll
    be either in the top-level source directory or the top-level build
    directory) 
@@ -46,8 +47,8 @@ A: You can set the LDFLAGS, CFLAGS, CXXFLAGS, and CPPFLAGS environment
 
 <b>Q 1.2.1a: I tried that, and it didn't work!</b>
 <p>
-A: Oops.  We must've messed up the configure script.  Please mail the
-following to darwin2k-devel@lists.sourceforge.net (see Q 1.1.1 above)
+A: Oops.  We must've messed up the configure script.  Please post the
+following on <a href="https://github.com/xrayjon3s/darwin2k/issues">GitHub</a> (see Q 1.1.1 above)
 <p>
 
 <b>
@@ -76,7 +77,8 @@ variables; see the example scripts in the cfg-scripts/ for information on how
 to do this.
 <p>
 If you've done all of the above and still have problems,
-please email the following to darwin2k-devel@lists.sourceforge.net:
+please post the following on
+<a href="https://github.com/xrayjon3s/darwin2k/issues">GitHub</a>:
 <p>
 <ul>
   <li> the output of the 'configure' command

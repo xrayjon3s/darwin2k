@@ -107,8 +107,8 @@ So, that's basically it.  Run darwin2k-makeplugin, stick your own code in, and
 add your library and initialization function to the #libraries section of the
 p-file.  
 <p>
-See the FAQ for troubleshooting info if you run into problems, and send email
-to darwin2k-users@lists.sourceforge.net if your problem isn't covered.  You
+See the FAQ for troubleshooting info if you run into problems, and open an
+issue on <a href="https://github.com/xrayjon3s/darwin2k/issues">GitHub</a> if your problem isn't covered.  You
 might also check out src/d2k/apl/demos/ for a sample plugin that's used in the
 hex demo.  
 

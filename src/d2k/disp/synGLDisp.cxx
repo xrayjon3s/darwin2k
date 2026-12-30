@@ -212,7 +212,8 @@ synGLDisplay::synGLDisplay(d2kSimulator *Ev, int Xsize, int Ysize,
   } else {
     logError("synDisplay::synDisplay");
     logPrintf("  couldn't create glform!\n");
-    logPrintf("  please report this error to cleger2@earthlink.net\n");
+    logPrintf("  please report this error at\n");
+    logPrintf("  https://github.com/xrayjon3s/darwin2k/issues\n");
     fflush(logFP);
   }
   manipulateScene = 1;
