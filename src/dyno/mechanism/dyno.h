@@ -1840,6 +1840,10 @@ class mechanism {
    * to ensure that link velocities get updated.
    */
   int setDynamicValues(void);
+  int invertBaseInertia(void);
+  void addToBase(vector *system, const vector6 &sv, int add);
+  void setLinkValues(void);
+  void setConstraintValues(void);
   //@}
 
   //##############################

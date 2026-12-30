@@ -4,14 +4,15 @@
 
 namespace {
 
-// Contacts are only complete for the algorithm based on the mass matrix.
-class ContactTest : public DynoTest {
+// The parameter selects Featherstone's algorithm.
+class ContactTest : public DynoTest,
+                    public ::testing::WithParamInterface<bool> {
  protected:
   ContactTest()
       : contactor(new dynoContactor),
         ground(
             createBlock(triple(20, 20, 1), triple(-10, -10, -1), 1, G_BLUE1)),
-        algorithm_(false, false) {
+        algorithm_(GetParam(), GetParam()) {
     EXPECT_TRUE(ground->process());
     ds->addObject(contactor);
   }
@@ -39,7 +40,7 @@ class ContactTest : public DynoTest {
   ScopedAlgorithm algorithm_;
 };
 
-TEST_F(ContactTest, CubeRestsOnGround) {
+TEST_P(ContactTest, CubeRestsOnGround) {
   mechanism *m = AddCube(0, 0);
   contactor->addFixedObject(std::move(ground), 1, 1);
   contactor->addLink(m->root, dynoContactor::POINT, 0.5, 0.5);
@@ -51,7 +52,7 @@ TEST_F(ContactTest, CubeRestsOnGround) {
   EXPECT_GT(contactor->numContacts(), 0);
 }
 
-TEST_F(ContactTest, CubeFallsUntilItHitsGround) {
+TEST_P(ContactTest, CubeFallsUntilItHitsGround) {
   mechanism *m = AddCube(0, 0.5);
   contactor->addFixedObject(std::move(ground), 1, 1);
   contactor->addLink(m->root, dynoContactor::POINT, 0.5, 0.5);
@@ -63,7 +64,7 @@ TEST_F(ContactTest, CubeFallsUntilItHitsGround) {
   EXPECT_NEAR(m->root->x(2), 0.1, 6e-3);
 }
 
-TEST_F(ContactTest, FrictionLimitsSliding) {
+TEST_P(ContactTest, FrictionLimitsSliding) {
   const double angle = 0.4;
   mechanism *slow = AddCube(-1, 0), *fast = AddCube(1, 0);
   contactor->addFixedObject(std::move(ground), 1, 1);
@@ -83,7 +84,7 @@ int CountCalls(void *data, cdObjectIntersection *) {
   return 1;
 }
 
-TEST_F(ContactTest, ReportsAllDetectedCollisions) {
+TEST_P(ContactTest, ReportsAllDetectedCollisions) {
   int calls[3] = {0, 0, 0};
   contactor->addFixedObject(std::move(ground), 1, 1);
   for (int i = 0; i < 3; i++) {
@@ -100,7 +101,7 @@ TEST_F(ContactTest, ReportsAllDetectedCollisions) {
 }
 
 // A contact that is too deep makes the solver retry with a smaller step.
-TEST_F(ContactTest, UpdateAfterViolation) {
+TEST_P(ContactTest, UpdateAfterViolation) {
   mechanism *shallow = AddCube(-1, -1e-3), *deep = AddCube(1, 0);
   contactor->addFixedObject(std::move(ground), 1, 1);
   contactor->addLink(shallow->root, dynoContactor::POINT, 1, 1);
@@ -116,7 +117,7 @@ TEST_F(ContactTest, UpdateAfterViolation) {
   EXPECT_GT(contactor->numContacts(), 0);
 }
 
-TEST_F(ContactTest, RemovedLinkHasNoContacts) {
+TEST_P(ContactTest, RemovedLinkHasNoContacts) {
   mechanism *m = AddCube(0, -1e-3);
   contactor->addFixedObject(std::move(ground), 1, 1);
   contactor->addLink(m->root, dynoContactor::COMPLIANT, 1, 1);
@@ -129,7 +130,7 @@ TEST_F(ContactTest, RemovedLinkHasNoContacts) {
   EXPECT_EQ(isize(ds->objects), 1);
 }
 
-TEST_F(ContactTest, DetectorChecksPairsOfLinks) {
+TEST_P(ContactTest, DetectorChecksPairsOfLinks) {
   mechanism *a = AddCube(0, 0), *b = AddCube(0.1, 0.1), *c = AddCube(3, 0);
   dynoCollisionDetector detector;
   detector.checkMultiLink = 1;
@@ -169,7 +170,7 @@ TEST(TriangleTest, PointIsInside) {
   }
 }
 
-TEST_F(ContactTest, ObjectContainsPoint) {
+TEST_P(ContactTest, ObjectContainsPoint) {
   mechanism *m = AddCube(3, 0);
   m->setPoseFromJoints(quaternion(cos(0.4), sin(0.4), 0, 0), triple(1, 2, 3));
   dynoCollisionDetector detector;
@@ -190,7 +191,7 @@ TEST_F(ContactTest, ObjectContainsPoint) {
 
 // The far corners of large triangles do not count for the depth, although they
 // are behind the plane of a side of the cube.
-TEST_F(ContactTest, DepthInDip) {
+TEST_P(ContactTest, DepthInDip) {
   // two planes that rise from the line x = 0 with a slope of 0.25
   FILE *fp = tmpfile();
   fprintf(fp, "1 0 1 1 0 1");
@@ -229,5 +230,10 @@ TEST_F(ContactTest, DepthInDip) {
   }
   EXPECT_GT(numContacts, 100);
 }
+
+INSTANTIATE_TEST_SUITE_P(Algorithms, ContactTest, ::testing::Bool(),
+                         [](const ::testing::TestParamInfo<bool> &info) {
+                           return info.param ? "Featherstone" : "MassMatrix";
+                         });
 
 }  // namespace

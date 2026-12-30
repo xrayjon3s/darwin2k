@@ -1701,7 +1701,6 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
   if (setDynamicConstants) {
     setDynamicValues();
   }
-  if (baseType == PLANAR_BASE) tryFeatherstone = 0;
   if (tryFeatherstone) {
     dynamicsDirty = 0;
 
@@ -2205,17 +2204,24 @@ int mechanism::getDynamicEquations(matrix *Mm, vector *Vm) {
 //////////////////////////////////////////////////////////////////////
 
 int mechanism::setDynamicValues(void) {
-  int i, j;
-
   if (!parent) constraintsActive = 0;
 
-  if (root) {
-    root->setDynamicValues();
-  }
+  // Constraints may depend on the links of several mechanisms, so they come
+  // after all links.
+  setLinkValues();
+  setConstraintValues();
+  return 1;
+}
 
-  for (i = 0; i < numChildren(); i++) {
-    getChild(i)->setDynamicValues();
-  }
+void mechanism::setLinkValues(void) {
+  if (root) root->setDynamicValues();
+  for (int i = 0; i < numChildren(); i++) getChild(i)->setLinkValues();
+}
+
+void mechanism::setConstraintValues(void) {
+  int i, j;
+
+  for (i = 0; i < numChildren(); i++) getChild(i)->setConstraintValues();
 
   for (i = 0; i < isize(bconstraints); i++) {
     constraint *c = getBConstraint(i);
@@ -2242,8 +2248,6 @@ int mechanism::setDynamicValues(void) {
       }
     }
   }
-
-  return 1;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -3547,6 +3551,42 @@ int mechanism::computeAccelerationsF(link *l) {
   return 1;
 }
 
+// Sets tempResult to the matrix that maps the force and torque on the base to
+// its acceleration.
+int mechanism::invertBaseInertia(void) {
+  if (baseType == FREE_BASE) return inverse(tempResult, root->Isa);
+
+  // A planar base only accelerates in x and y and about z.
+  const int acc[3] = {3, 4, 2};    // in [omegaDot, vDot]
+  const int force[3] = {0, 1, 5};  // in [force, torque]
+  Eigen::Matrix3d inertia;
+  for (int i = 0; i < 3; i++) {
+    for (int j = 0; j < 3; j++) inertia(i, j) = root->Isa(force[i], acc[j]);
+  }
+  bool invertible = false;
+  Eigen::Matrix3d inv;
+  inertia.computeInverseWithCheck(inv, invertible);
+  if (!invertible) return 0;
+  tempResult = 0;
+  for (int i = 0; i < 3; i++) {
+    for (int j = 0; j < 3; j++) tempResult(acc[i], force[j]) = inv(i, j);
+  }
+  return 1;
+}
+
+// Copies the acceleration or velocity [omega, v] of the base to the system's
+// vector, or adds it if 'add' is set.
+void mechanism::addToBase(vector *system, const vector6 &sv, int add) {
+  static const int free_base[6] = {3, 4, 5, 0, 1, 2};
+  static const int planar_base[3] = {3, 4, 2};
+  const int *index = baseType == FREE_BASE ? free_base : planar_base;
+  const int n = baseType == FREE_BASE ? 6 : 3;
+  for (int i = 0; i < n; i++) {
+    double &value = (*system)(offset + i);
+    value = add ? value + sv(index[i]) : sv(index[i]);
+  }
+}
+
 int mechanism::computeDynamicsF(void) {
   int i;
 
@@ -3587,8 +3627,8 @@ int mechanism::computeDynamicsF(void) {
 
   if (baseType == FIXED_BASE) {
     root->sa = 0;
-  } else if (baseType == FREE_BASE) {
-    if (!inverse(tempResult, root->Isa)) {
+  } else {
+    if (!invertBaseInertia()) {
       logError("mechanism::computeDynamicsF");
       logPrintf("  inverse() failed\n");
       PRINT_MATRIX(root->Isa);
@@ -3602,12 +3642,7 @@ int mechanism::computeDynamicsF(void) {
       PRINT_VECTOR(root->Zsa);
       PRINT_VECTOR(root->sa);
     }
-    (*systemAcc)(offset + 0) = root->sa(3);
-    (*systemAcc)(offset + 1) = root->sa(4);
-    (*systemAcc)(offset + 2) = root->sa(5);
-    (*systemAcc)(offset + 3) = root->sa(0);
-    (*systemAcc)(offset + 4) = root->sa(1);
-    (*systemAcc)(offset + 5) = root->sa(2);
+    addToBase(systemAcc, root->sa, 0);
 
     if (constraintsActive) {
       tempResult.negate();
@@ -3684,17 +3719,12 @@ int mechanism::updateFeatherstone(const vector &f, link *l,
     }
   } else {
     // no parent; just compute da
-    if (baseType == FREE_BASE) {
+    if (baseType != FIXED_BASE) {
       mvMult(da, l->H, f);
       if (verboseLevel >= SO_DEBUG) {
         PRINT_VECTOR(da);
       }
-      (*systemAcc)(offset) += da(3);
-      (*systemAcc)(offset + 1) += da(4);
-      (*systemAcc)(offset + 2) += da(5);
-      (*systemAcc)(offset + 3) += da(0);
-      (*systemAcc)(offset + 4) += da(1);
-      (*systemAcc)(offset + 5) += da(2);
+      addToBase(systemAcc, da, 1);
     } else {
       da = 0;
     }
@@ -3784,17 +3814,12 @@ int mechanism::applyImpulseF(const vector &imp, link *l,
 
   } else {
     // no parent; just compute dv
-    if (baseType == FREE_BASE) {
+    if (baseType != FIXED_BASE) {
       mvMult(dv, l->H, imp);
       if (verboseLevel >= SO_DEBUG) {
         PRINT_VECTOR(dv);
       }
-      (*systemVel)(offset + 0) += dv(3);
-      (*systemVel)(offset + 1) += dv(4);
-      (*systemVel)(offset + 2) += dv(5);
-      (*systemVel)(offset + 3) += dv(0);
-      (*systemVel)(offset + 4) += dv(1);
-      (*systemVel)(offset + 5) += dv(2);
+      addToBase(systemVel, dv, 1);
     } else {
       dv = 0;
     }

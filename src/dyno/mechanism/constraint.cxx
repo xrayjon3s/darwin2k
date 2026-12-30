@@ -149,6 +149,55 @@ constraint::~constraint(void) {
   }
 }
 
+// Adds the acceleration (times 'sign') of a point in the direction 'axis' to a
+// row of J. J is multiplied by [omegaDot, vDot] of the link, and r is the
+// vector from the link's origin to the point.
+static void addPointRow(matrix &J, int row, const triple &r, const triple &axis,
+                        double sign = 1) {
+  const triple rxa = r ^ axis;
+  for (int i = 0; i < 3; i++) {
+    J(row, i) += sign * rxa(i);
+    J(row, i + 3) += sign * axis(i);
+  }
+}
+
+// Adds the acceleration (times 'sign') of a joint to a row of J, if l is one of
+// the joint's links.
+static void addJointRow(matrix &J, int row, const joint *jt, const link *l,
+                        double sign) {
+  if (l != jt->l0 && l != jt->l1) return;
+  if (l == jt->l0) sign = -sign;
+  const triple &axis = jt->axis[0];
+  if (jt->type == joint::PRISMATIC) {
+    // the motion of l1's origin relative to the point of l0 at the same place
+    addPointRow(J, row, jt->l1->x - l->x, axis, sign);
+  } else {
+    for (int i = 0; i < 3; i++) J(row, i) += sign * axis(i);
+  }
+}
+
+// The part of a joint's acceleration that depends on velocities only.
+static double jointConstantAcceleration(const joint *jt) {
+  if (jt->type != joint::PRISMATIC) return 0;
+  const triple &omega = jt->l0->omega;
+  return -(jt->axis[0] * (omega ^ (omega ^ (jt->l1->x - jt->l0->x))));
+}
+
+// A force does the same work on the constraint's motion as on the link's, so
+// this is the transpose of computeLinkJacobian(), except that forces come
+// before torques, but omegaDot before vDot.
+int constraint::computeLinkJacobianT(link *l, matrix &Jt) {
+  matrix J(dim(), 6);
+  if (!computeLinkJacobian(l, J)) return 0;
+  for (int i = 0; i < dim(); i++) {
+    for (int j = 0; j < 3; j++) {
+      Jt(j, i) = J(i, j + 3);
+      Jt(j + 3, i) = J(i, j);
+    }
+  }
+  return 1;
+}
+
 //////////////////////////////////////////////////////////////////////
 // int constraint::computeJacobian(void)
 //   computes the jacobian matrix Jc for the constraint from the
@@ -498,12 +547,7 @@ int rigidClosure::setDynamicValues(void) {
     C(1) = Ctemp(1);
     C(2) = Ctemp(2);
 
-    PRINT_TRIPLE(l1->omega);
-    PRINT_TRIPLE(l1->Tdot(bodyPt1));
-    PRINT_TRIPLE(l1->v);
-    PRINT_TRIPLE(l2->v);
     Ctemp = l1->Tdot(bodyPt1) - l2->v;
-    PRINT_TRIPLE(Ctemp);
     Cdot(0) = Ctemp(0);
     Cdot(1) = Ctemp(1);
     Cdot(2) = Ctemp(2);
@@ -718,34 +762,6 @@ int rigidClosure::computeLinkJacobian(link *L, matrix &J) {
     J(3, 0) = 1;
     J(4, 1) = 1;
     J(5, 2) = 1;
-  }
-  return 1;
-}
-
-int rigidClosure::computeLinkJacobianT(link *L, matrix &Jt) {
-  if (l2) {
-    if (L == l2) {
-      Jt = 0;
-      Jt(0, 0) = -1;
-      Jt(1, 1) = -1;
-      Jt(2, 2) = -1;
-      Jt(3, 3) = -1;
-      Jt(4, 4) = -1;
-      Jt(5, 5) = -1;
-    } else {
-      // radial vector
-      triple r(-v1);
-
-      Jt = 1;
-      Jt(3, 1) = r(2);
-      Jt(3, 2) = -r(1);
-      Jt(4, 0) = -r(2);
-      Jt(4, 2) = r(0);
-      Jt(5, 0) = r(1);
-      Jt(5, 1) = -r(0);
-    }
-  } else {
-    Jt = 1;
   }
   return 1;
 }
@@ -1093,12 +1109,17 @@ int ballJointConstraint::updateFlags(void) {
 }
 
 int ballJointConstraint::computeLinkJacobian(link *l, matrix &J) {
-  // FIXME
+  const triple axes[3] = {triple(1, 0, 0), triple(0, 1, 0), triple(0, 0, 1)};
+  J = 0;
+  for (int i = 0; i < 3; i++) {
+    if (l == l1) addPointRow(J, i, v1, axes[i]);
+    if (l == l2) addPointRow(J, i, v2, axes[i], -1);
+  }
   return 1;
 }
 
-int ballJointConstraint::computeLinkJacobianT(link *l, matrix &Jt) {
-  // FIXME
+int ballJointConstraint::addConstantAccelerations(double *b) {
+  for (int i = 0; i < 3; i++) b[i] += vDotTerms(i);
   return 1;
 }
 
@@ -1499,12 +1520,18 @@ int planarPinConstraint::updateFlags(void) {
 }
 
 int planarPinConstraint::computeLinkJacobian(link *l, matrix &J) {
-  // FIXME
+  const triple axes[2] = {pxWorld, pyWorld};
+  J = 0;
+  for (int i = 0; i < 2; i++) {
+    if (l == l1) addPointRow(J, i, v1, axes[i]);
+    if (l == l2) addPointRow(J, i, v2, axes[i], -1);
+  }
   return 1;
 }
 
-int planarPinConstraint::computeLinkJacobianT(link *l, matrix &Jt) {
-  // FIXME
+int planarPinConstraint::addConstantAccelerations(double *b) {
+  b[0] += vDotTerms * pxWorld;
+  b[1] += vDotTerms * pyWorld;
   return 1;
 }
 
@@ -1649,58 +1676,13 @@ int limitConstraint::resize(int newSize) {
 }
 
 int limitConstraint::computeLinkJacobian(link *l, matrix &J) {
-  int sign;
-
-  if (l == jt->l1) {
-    sign = sense;
-  } else {
-    sign = -sense;
-  }
-  triple v = sign * jt->axis[0];
-
-  if (jt->type == joint::PRISMATIC) {
-    J.elem(0) = 0;
-    J.elem(1) = 0;
-    J.elem(2) = 0;
-    J.elem(3) = v(0);
-    J.elem(4) = v(1);
-    J.elem(5) = v(2);
-  } else {
-    J.elem(0) = v(0);
-    J.elem(1) = v(1);
-    J.elem(2) = v(2);
-    J.elem(3) = 0;
-    J.elem(4) = 0;
-    J.elem(5) = 0;
-  }
+  J = 0;
+  addJointRow(J, 0, jt, l, sense);
   return 1;
 }
 
-int limitConstraint::computeLinkJacobianT(link *l, matrix &Jt) {
-  int sign;
-
-  if (l == jt->l1) {
-    sign = sense;
-  } else {
-    sign = -sense;
-  }
-  triple v = sign * jt->axis[0];
-
-  if (jt->type == joint::PRISMATIC) {
-    Jt.elem(0) = v(0);
-    Jt.elem(1) = v(1);
-    Jt.elem(2) = v(2);
-    Jt.elem(3) = 0;
-    Jt.elem(4) = 0;
-    Jt.elem(5) = 0;
-  } else {
-    Jt.elem(0) = 0;
-    Jt.elem(1) = 0;
-    Jt.elem(2) = 0;
-    Jt.elem(3) = v(0);
-    Jt.elem(4) = v(1);
-    Jt.elem(5) = v(2);
-  }
+int limitConstraint::addConstantAccelerations(double *b) {
+  b[0] += sense * jointConstantAcceleration(jt);
   return 1;
 }
 
@@ -1818,12 +1800,13 @@ int jointStictionConstraint::resize(int newSize) {
 }
 
 int jointStictionConstraint::computeLinkJacobian(link *l, matrix &J) {
-  // FIXME
+  J = 0;
+  addJointRow(J, 0, jt, l, 1);
   return 1;
 }
 
-int jointStictionConstraint::computeLinkJacobianT(link *l, matrix &Jt) {
-  // FIXME
+int jointStictionConstraint::addConstantAccelerations(double *b) {
+  b[0] += jointConstantAcceleration(jt);
   return 1;
 }
 
@@ -1911,98 +1894,16 @@ int simpleJointConstraint::setDynamicValues(void) {
   return 1;
 }
 
-// if sense == 1,
-// we want a = ((jt2->l1->vcDot - jt2->l0->vcDot))*jt2->axis -
-//             ((jt1->l1->vcDot - jt1->l0->vcDot))*jt1->axis = 0
-// if sense == -1,
-// we want a = ((jt2->l1->vcDot - jt2->l0->vcDot))*jt2->axis +
-//             ((jt1->l1->vcDot - jt1->l0->vcDot))*jt1->axis = 0
-// (s/vcDot/omegaDot/, for revolute)
+// a = (acceleration of j2) - sense * (acceleration of j1)
 int simpleJointConstraint::computeLinkJacobian(link *l, matrix &J) {
-  double sign;
-
   J = 0;
-
-  // first see if the link is connected to j1
-  if (l == j1->l0 || l == j1->l1) {
-    if (l == j1->l0)
-      sign = sense;
-    else
-      sign = -sense;
-
-    if (j1->type == joint::REVOLUTE) {
-      J.elem(0) = sign * j1->axis[0](0);
-      J.elem(1) = sign * j1->axis[0](1);
-      J.elem(2) = sign * j1->axis[0](2);
-    } else {
-      J.elem(3) = sign * j1->axis[0](0);
-      J.elem(4) = sign * j1->axis[0](1);
-      J.elem(5) = sign * j1->axis[0](2);
-    }
-  }
-
-  // see if the link is connected to j2
-
-  if (l == j2->l0 || l == j2->l1) {
-    if (l == j2->l1)
-      sign = 1;
-    else
-      sign = -1;
-    if (j2->type == joint::REVOLUTE) {
-      J.elem(0) += sign * j2->axis[0](0);
-      J.elem(1) += sign * j2->axis[0](1);
-      J.elem(2) += sign * j2->axis[0](2);
-    } else {
-      J.elem(3) += sign * j2->axis[0](0);
-      J.elem(4) += sign * j2->axis[0](1);
-      J.elem(5) += sign * j2->axis[0](2);
-    }
-  }
-
+  addJointRow(J, 0, j1, l, -sense);
+  addJointRow(J, 0, j2, l, 1);
   return 1;
 }
 
-int simpleJointConstraint::computeLinkJacobianT(link *l, matrix &J) {
-  double sign;
-
-  J = 0;
-
-  // first see if the link is connected to j1
-  if (l == j1->l0 || l == j1->l1) {
-    if (l == j1->l0)
-      sign = sense;
-    else
-      sign = -sense;
-
-    if (j1->type == joint::REVOLUTE) {
-      J.elem(3) = sign * j1->axis[0](0);
-      J.elem(4) = sign * j1->axis[0](1);
-      J.elem(5) = sign * j1->axis[0](2);
-    } else {
-      J.elem(0) = sign * j1->axis[0](0);
-      J.elem(1) = sign * j1->axis[0](1);
-      J.elem(2) = sign * j1->axis[0](2);
-    }
-  }
-
-  // see if the link is connected to j2
-
-  if (l == j2->l0 || l == j2->l1) {
-    if (l == j2->l1)
-      sign = 1;
-    else
-      sign = -1;
-    if (j2->type == joint::REVOLUTE) {
-      J.elem(3) += sign * j2->axis[0](0);
-      J.elem(4) += sign * j2->axis[0](1);
-      J.elem(5) += sign * j2->axis[0](2);
-    } else {
-      J.elem(0) += sign * j2->axis[0](0);
-      J.elem(1) += sign * j2->axis[0](1);
-      J.elem(2) += sign * j2->axis[0](2);
-    }
-  }
-
+int simpleJointConstraint::addConstantAccelerations(double *b) {
+  b[0] += jointConstantAcceleration(j2) - sense * jointConstantAcceleration(j1);
   return 1;
 }
 
@@ -2141,6 +2042,7 @@ contactConstraint::contactConstraint(link *L, const triple &Xlink,
   setDynamicValues();
 
   resizeJacobian();
+  acc = NULL;
   accn = NULL;
 
   kp = 8;
@@ -2154,10 +2056,14 @@ contactConstraint::contactConstraint(link *L, link *L2, const triple &Xlink,
   l = L;
   l2 = L2;
   p = P;
-  p = P2;
+  p2 = P2;
   updateConstants(Xlink, Xlink2, N, Tol);
 
   mech = l->mech;
+  if (l2->mech != mech) {
+    otherMechs = std::make_unique<std::vector<mechanism *>>();
+    otherMechs->push_back(l2->mech);
+  }
   C.resize(1);
   Cdot.resize(1);
   C = 0;
@@ -2212,14 +2118,26 @@ void contactConstraint::print(int printVal) {
   PRINT_MATRIX(Jc);
 }
 
-int contactConstraint::computeLinkJacobian(link *l, matrix &J) {
-  // FIXME
+int contactConstraint::computeLinkJacobian(link *L, matrix &J) {
+  J = 0;
+  if (L == l) addPointRow(J, 0, pc, n);
+  if (L == l2) addPointRow(J, 0, pc2, n, -1);
   return 1;
 }
 
-int contactConstraint::computeLinkJacobianT(link *l, matrix &Jt) {
-  // FIXME
+int contactConstraint::addConstantAccelerations(double *b) {
+  b[0] += centripetalAcc * n;
   return 1;
+}
+
+triple contactConstraint::relativePosition(void) const {
+  return xworld - (l2 ? xworld2 : cworld);
+}
+
+triple contactConstraint::relativeVelocity(void) const {
+  triple v = l->v + (l->omega ^ pc);
+  if (l2) v -= l2->v + (l2->omega ^ pc2);
+  return v;
 }
 
 const double *contactConstraint::getCoefficients(int whichDof) const {
@@ -2229,12 +2147,6 @@ const double *contactConstraint::getCoefficients(int whichDof) const {
 int contactConstraint::eval(int onlyConst) {
   accn->eval(onlyConst);
   if (!onlyConst) computeJacobian();
-  if (l2) {
-    C(0) = (xworld - xworld2) * n;
-  } else {
-    C(0) = (xworld - cworld) * n;
-  }
-  Cdot = Jc * (*mech->systemVel);
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("%s %p: c = %g cdot = %g\n", className(), this, C(0), Cdot(0));
     PRINT_TRIPLE(xworld);
@@ -2294,8 +2206,10 @@ int contactConstraint::setDynamicValues(void) {
   if (l2) {
     xworld2 = l2->T(cworld);
     pc2 = xworld2 - l2->x;
-    centripetalAcc -= (l2->omega ^ (l2->omega ^ pc));
+    centripetalAcc -= (l2->omega ^ (l2->omega ^ pc2));
   }
+  C(0) = relativePosition() * n;
+  Cdot(0) = relativeVelocity() * n;
   jdirty = 1;
   return 1;
 }
@@ -2474,13 +2388,20 @@ int frictionContact::correctDrift(int i) const {
   return C(0) < 0;
 }
 
-int frictionContact::computeLinkJacobian(link *l, matrix &J) {
-  // FIXME
+int frictionContact::computeLinkJacobian(link *L, matrix &J) {
+  const triple axes[3] = {n, tx, ty};
+  J = 0;
+  for (int i = 0; i < 3; i++) {
+    if (L == l) addPointRow(J, i, pc, axes[i]);
+    if (L == l2) addPointRow(J, i, pc2, axes[i], -1);
+  }
   return 1;
 }
 
-int frictionContact::computeLinkJacobianT(link *l, matrix &Jt) {
-  // FIXME
+int frictionContact::addConstantAccelerations(double *b) {
+  b[0] += centripetalAcc * n;
+  b[1] += centripetalAcc * tx;
+  b[2] += centripetalAcc * ty;
   return 1;
 }
 
@@ -2500,16 +2421,8 @@ const double *frictionContact::getCoefficients(int whichDof) const {
   return NULL;
 }
 
-int frictionContact::eval(int onlyConst) {
-  accn->eval(onlyConst);
-  accx->eval(onlyConst);
-  accy->eval(onlyConst);
-  if (!onlyConst) computeJacobian();
-  C(0) = (xworld - cworld) * n;
-  C(1) = (xworld - cworld) * tx;
-  C(2) = (xworld - cworld) * ty;
-  Cdot = Jc * (*mech->systemVel);
-
+// sets the direction of friction from Cdot
+void frictionContact::updateSliding(void) {
   double vel = sqrt(Cdot(1) * Cdot(1) + Cdot(2) * Cdot(2));
   if (vel > FRICTION_SLIDE_TOL) {
     dx = -Cdot(1);
@@ -2520,7 +2433,13 @@ int frictionContact::eval(int onlyConst) {
     sliding = 1;
   } else
     sliding = 0;
+}
 
+int frictionContact::eval(int onlyConst) {
+  accn->eval(onlyConst);
+  accx->eval(onlyConst);
+  accy->eval(onlyConst);
+  if (!onlyConst) computeJacobian();
   if (verboseLevel >= SO_DEBUG) {
     logPrintf("%s %p:\n", className(), this);
     PRINT_VECTOR(C);
@@ -2590,6 +2509,13 @@ int frictionContact::setDynamicValues(void) {
     pc2 = xworld2 - l2->x;
     centripetalAcc -= l2->omega ^ (l2->omega ^ pc2);
   }
+  const triple d = relativePosition(), v = relativeVelocity();
+  const triple axes[3] = {n, tx, ty};
+  for (int i = 0; i < 3; i++) {
+    C(i) = d * axes[i];
+    Cdot(i) = v * axes[i];
+  }
+  updateSliding();
 
   jdirty = 1;
   return 1;
@@ -2976,17 +2902,8 @@ int rollingContact::setDynamicValues(void) {
 
   frictionContact::setDynamicValues();
   centripetalAcc -= n * (n * wheelCA);
+  Cdot(0) -= n * (rotOmega ^ (xworld - rotCenter));
   return 1;
-}
-
-int rollingContact::eval(int onlyConst) {
-  int retval = frictionContact::eval(onlyConst);
-  triple rad = xworld - rotCenter;
-  // triple wheelCA = rotOmega ^ (rotOmega ^ rad);
-
-  Cdot(0) -= n * (rotOmega ^ rad);
-
-  return retval;
 }
 
 //////////////////////////////////////////////////////////////////////

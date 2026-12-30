@@ -735,9 +735,12 @@ int joint::createEquations(void) {
   }
 
   if (l1->omegaDotS->isSet()) {
-    *l1->vcDotS = ((*l1->omegaDotS) ^ pc);
     if (l1->vDotS->isSet()) {
+      *l1->vcDotS = ((*l1->omegaDotS) ^ pc);
       *l1->vcDotS += (*l1->vDotS + vcDotTerms);
+    } else {
+      // the joint is on a fixed base
+      *l1->vcDotS = ((*l1->omegaDotS) ^ pc) + vcDotTerms;
     }
   } else if (l1->vDotS->isSet())
     *l1->vcDotS += *l1->vDotS;
