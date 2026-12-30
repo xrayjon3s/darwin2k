@@ -886,9 +886,9 @@ int rockerBase::addDynamicConstraints(void) {
     sense = -1;
   }
 
-  jc = new simpleJointConstraint(jt1, jt2, 0, 0, sense);
-  jt1->mech->ds->addObject(jc);
-  return 1;
+  jc = jt1->mech->ds->addObject(
+      std::make_unique<simpleJointConstraint>(jt1, jt2, 0, 0, sense));
+  return jc ? 1 : 0;
 }
 
 int rockerBase::enforceConstraints(void) { return 1; }

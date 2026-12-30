@@ -44,7 +44,6 @@ class ScopedAlgorithm {
 class DynoTest : public ::testing::Test {
  protected:
   DynoTest() : ds(new dynamicSystem) {}
-  ~DynoTest() override { delete ds; }
 
   // Adds a block with its center of mass at 'position'.
   mechanism *AddBlock(const triple &size, const triple &position,
@@ -60,10 +59,11 @@ class DynoTest : public ::testing::Test {
   mechanism *AddAssembly(assembly *as, mechanism::baseMotionType base,
                          const quaternion &q = quaternion(),
                          const triple &position = triple(0, 0, 0)) {
-    mechanism *m = as->connectParts(base, SO_ERRORS);
-    EXPECT_NE(m, nullptr);
+    std::unique_ptr<mechanism> owned = as->connectParts(base, SO_ERRORS);
+    EXPECT_NE(owned, nullptr);
+    mechanism *m = owned.get();
     m->setPoseFromJoints(q, position);
-    EXPECT_TRUE(ds->addMechanism(m));
+    EXPECT_TRUE(ds->addMechanism(std::move(owned)));
     return m;
   }
 
@@ -83,7 +83,8 @@ class DynoTest : public ::testing::Test {
   }
 
   void AddGravity() {
-    EXPECT_TRUE(ds->addObject(new uniformField(triple(0, 0, -kGravity))));
+    EXPECT_TRUE(
+        ds->addObject(std::make_unique<uniformField>(triple(0, 0, -kGravity))));
   }
 
   // Sets the error allowed per step.
@@ -144,7 +145,7 @@ class DynoTest : public ::testing::Test {
     return sum;
   }
 
-  dynamicSystem *ds;
+  std::unique_ptr<dynamicSystem> ds;
 };
 
 #endif  // TESTS_DYNO_DYNO_FIXTURE_H_

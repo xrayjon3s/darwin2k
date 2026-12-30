@@ -19,7 +19,8 @@ TEST_P(ConstraintTest, BallJointKeepsPointInPlace) {
   link *l = m->root;
   const triple body_point = l->com + triple(0.3, 0.1, 0.2);
   const triple pivot = l->T(body_point);
-  ASSERT_TRUE(ds->addObject(new ballJointConstraint(l, body_point, pivot)));
+  ASSERT_TRUE(ds->addObject(
+      std::make_unique<ballJointConstraint>(l, body_point, pivot)));
   const double energy = KineticEnergy(m) + PotentialEnergy(m);
   Simulate(0.5);
   EXPECT_GT(abs(l->v), 0.1);
@@ -35,7 +36,8 @@ TEST_P(ConstraintTest, BallJointBetweenBodiesConservesMomentum) {
   SetTolerance(1e-7);
   const triple middle = 0.5 * (a->root->x + b->root->x);
   const triple pa = a->root->Tinv(middle), pb = b->root->Tinv(middle);
-  ASSERT_TRUE(ds->addObject(new ballJointConstraint(a->root, pa, b->root, pb)));
+  ASSERT_TRUE(ds->addObject(
+      std::make_unique<ballJointConstraint>(a->root, pa, b->root, pb)));
   a->root->omega = triple(0, 0, 1);
   a->root->v = triple(0, 0, 1) ^ (a->root->x - middle);
   a->updateSystemVelFromMech();
@@ -51,7 +53,7 @@ TEST_P(ConstraintTest, RigidClosureHoldsBody) {
   mechanism *m = AddBlock(triple(0.2, 0.2, 0.2), triple(1, 2, 3));
   AddGravity();
   const triple x = m->root->x;
-  ASSERT_TRUE(ds->addObject(new rigidClosure(m->root)));
+  ASSERT_TRUE(ds->addObject(std::make_unique<rigidClosure>(m->root)));
   m->Minv = 99;  // all of its elements must be computed
   Simulate(0.5);
   ExpectNear(m->root->x, x, 1e-5);
@@ -62,7 +64,7 @@ TEST_P(ConstraintTest, LimitStopsJoint) {
   mechanism *m = AddAssembly(MakeArm(1), mechanism::FIXED_BASE);
   joint *jt = m->getJoint(0);
   jt->max(0) = 0.5;
-  ASSERT_TRUE(ds->addObject(new limitConstraint(jt)));
+  ASSERT_TRUE(ds->addObject(std::make_unique<limitConstraint>(jt)));
   jt->vel(0) = 1;
   m->updateSystemVelFromMech();
   Simulate(0.4);
@@ -81,16 +83,16 @@ TEST_P(ConstraintTest, LimitStopsJointsOfCoupledMechanisms) {
     for (joint *&j : jt) {
       j = AddAssembly(MakeArm(1), mechanism::FIXED_BASE)->getJoint(0);
     }
-    limitConstraint *limits[2];
+    std::unique_ptr<limitConstraint> limits[2];
     for (int i = 0; i < 2; i++) {
       jt[i]->max(0) = 0.5 + i;
-      limits[i] = new limitConstraint(jt[i]);
-      if (limit_first) ASSERT_TRUE(ds->addObject(limits[i]));
+      limits[i] = std::make_unique<limitConstraint>(jt[i]);
+      if (limit_first) ASSERT_TRUE(ds->addObject(std::move(limits[i])));
     }
-    ASSERT_TRUE(
-        ds->addObject(new simpleJointConstraint(jt[0], jt[1], 0, 0, 1)));
-    for (limitConstraint *limit : limits) {
-      if (!limit_first) ASSERT_TRUE(ds->addObject(limit));
+    ASSERT_TRUE(ds->addObject(
+        std::make_unique<simpleJointConstraint>(jt[0], jt[1], 0, 0, 1)));
+    for (auto &limit : limits) {
+      if (!limit_first) ASSERT_TRUE(ds->addObject(std::move(limit)));
     }
     for (joint *j : jt) {
       j->vel(0) = 1;
@@ -104,10 +106,10 @@ TEST_P(ConstraintTest, LimitStopsJointsOfCoupledMechanisms) {
 TEST_P(ConstraintTest, CoupledJointsMoveTogether) {
   mechanism *m = AddAssembly(MakeArm(2), mechanism::FIXED_BASE);
   SetTolerance(1e-7);
-  ASSERT_TRUE(ds->addObject(
-      new simpleJointConstraint(m->getJoint(0), m->getJoint(1), 0, 0, 1)));
+  ASSERT_TRUE(ds->addObject(std::make_unique<simpleJointConstraint>(
+      m->getJoint(0), m->getJoint(1), 0, 0, 1)));
   vector torque = MakeVector({0.5, 0});
-  ds->addObject(new dofInfluence(m, &torque));
+  ds->addObject(std::make_unique<dofInfluence>(m, &torque));
   Simulate(0.5);
   EXPECT_GT(fabs(m->getJoint(0)->pos(0)), 1e-3);
   EXPECT_NEAR(m->getJoint(0)->pos(0), m->getJoint(1)->pos(0), 1e-4);
@@ -119,12 +121,12 @@ TEST_P(ConstraintTest, StictionHoldsJoint) {
   mechanism *m = AddAssembly(MakeArm(1), mechanism::FIXED_BASE);
   joint *jt = m->getJoint(0);
   jt->vtol(0) = 1e-3;
-  jointStictionConstraint *stiction = new jointStictionConstraint(jt, 0.5);
+  auto stiction = std::make_unique<jointStictionConstraint>(jt, 0.5);
   EXPECT_EQ(stiction->maxForce[0], 0.5);
   EXPECT_EQ(stiction->minForce[0], -0.5);
-  ASSERT_TRUE(ds->addObject(stiction));
+  ASSERT_TRUE(ds->addObject(std::move(stiction)));
   vector torque = MakeVector({0.4});
-  ds->addObject(new dofInfluence(m, &torque));
+  ds->addObject(std::make_unique<dofInfluence>(m, &torque));
   Simulate(0.2);
   EXPECT_NEAR(jt->pos(0), 0, 1e-6);
 }
@@ -132,8 +134,8 @@ TEST_P(ConstraintTest, StictionHoldsJoint) {
 TEST_P(ConstraintTest, RemovedConstraintNoLongerActs) {
   mechanism *m = AddBlock(triple(0.2, 0.2, 0.2), triple(0, 0, 0));
   AddGravity();
-  constraint *c = new rigidClosure(m->root);
-  ASSERT_TRUE(ds->addObject(c));
+  constraint *c = ds->addObject(std::make_unique<rigidClosure>(m->root));
+  ASSERT_TRUE(c);
   EXPECT_EQ(m->numBConstraints(), 1);
   Simulate(0.1);
   EXPECT_TRUE(ds->deleteObject(c));
@@ -153,7 +155,7 @@ TEST_P(ConstraintTest, RigidClosureConservesEnergy) {
   mechanism *block =
       AddBlock(triple(0.2, 0.2, 0.2), tip->x + triple(0.1, 0.3, 0.2),
                mechanism::FREE_BASE, quaternion(), 1000);
-  ASSERT_TRUE(ds->addObject(new rigidClosure(tip, block->root)));
+  ASSERT_TRUE(ds->addObject(std::make_unique<rigidClosure>(tip, block->root)));
   const triple offset = tip->Tinv(block->root->x);
   auto energy = [&] {
     return KineticEnergy(arm) + PotentialEnergy(arm) + KineticEnergy(block) +
@@ -186,12 +188,13 @@ class AgreementTest : public DynoTest {
       as->addPart(p2);
       as->root = p1;
     }
-    mechanism *m = as->connectParts(base, SO_ERRORS);
+    std::unique_ptr<mechanism> owned = as->connectParts(base, SO_ERRORS);
+    mechanism *m = owned.get();
     for (int i = 0; i < m->numJoints(); i++) {
       // must be known when the equations are created
       if (m->getJoint(i)->dim() > 0) m->getJoint(i)->inertia(0) = 0.1 * (i + 1);
     }
-    EXPECT_TRUE(ds->addMechanism(m));
+    EXPECT_TRUE(ds->addMechanism(std::move(owned)));
     for (int i = 0; i < m->numJoints(); i++) {
       if (m->getJoint(i)->dim() == 0) continue;
       m->getJoint(i)->pos(0) = 0.3 + 0.2 * i;
@@ -227,8 +230,7 @@ class AgreementTest : public DynoTest {
     std::vector<double> acc[2];
     for (bool featherstone : {false, true}) {
       ScopedAlgorithm algorithm(featherstone, featherstone);
-      delete ds;
-      ds = new dynamicSystem;
+      ds = std::make_unique<dynamicSystem>();
       mechanism *m[2] = {AddMovingArm(triple(0, 0, 1), slide, base),
                          AddMovingArm(triple(2, 0, 1), slide, base)};
       AddGravity();
@@ -268,31 +270,33 @@ TEST_F(AgreementTest, NoConstraints) {
 TEST_F(AgreementTest, BallJoint) {
   const triple p(0.05, 0.02, 0.1);
   Compare([&](mechanism *a, mechanism *) {
-    ds->addObject(new ballJointConstraint(Tip(a), p, Tip(a)->T(p)));
+    ds->addObject(
+        std::make_unique<ballJointConstraint>(Tip(a), p, Tip(a)->T(p)));
   });
   Compare([&](mechanism *a, mechanism *b) {
-    ds->addObject(
-        new ballJointConstraint(Tip(a), p, Tip(b), Tip(b)->Tinv(Tip(a)->T(p))));
+    ds->addObject(std::make_unique<ballJointConstraint>(
+        Tip(a), p, Tip(b), Tip(b)->Tinv(Tip(a)->T(p))));
   });
 }
 
 TEST_F(AgreementTest, PlanarPin) {
   const triple p(0.05, 0.02, 0.1), n(1, 2, 3);
   Compare([&](mechanism *a, mechanism *) {
-    ds->addObject(new planarPinConstraint(Tip(a), p, Tip(a)->T(p), n));
+    ds->addObject(
+        std::make_unique<planarPinConstraint>(Tip(a), p, Tip(a)->T(p), n));
   });
   Compare([&](mechanism *a, mechanism *b) {
-    ds->addObject(new planarPinConstraint(Tip(a), p, Tip(b),
-                                          Tip(b)->Tinv(Tip(a)->T(p)), n));
+    ds->addObject(std::make_unique<planarPinConstraint>(
+        Tip(a), p, Tip(b), Tip(b)->Tinv(Tip(a)->T(p)), n));
   });
 }
 
 TEST_F(AgreementTest, RigidClosure) {
   Compare([&](mechanism *a, mechanism *) {
-    ds->addObject(new rigidClosure(Tip(a)));
+    ds->addObject(std::make_unique<rigidClosure>(Tip(a)));
   });
   Compare([&](mechanism *a, mechanism *b) {
-    ds->addObject(new rigidClosure(Tip(a), Tip(b)));
+    ds->addObject(std::make_unique<rigidClosure>(Tip(a), Tip(b)));
   });
 }
 
@@ -302,7 +306,7 @@ TEST_F(AgreementTest, JointConstraints) {
     for (int sense : {-1, 1}) {
       Compare(
           [&](mechanism *a, mechanism *b) {
-            ds->addObject(new simpleJointConstraint(
+            ds->addObject(std::make_unique<simpleJointConstraint>(
                 a->getJoint(0), b->getJoint(0), 0, 0, sense));
           },
           slide);
@@ -313,7 +317,7 @@ TEST_F(AgreementTest, JointConstraints) {
           jt->vel(0) = 0;
           a->updateSystemVelFromMech();
           a->setDynamicValues();
-          ds->addObject(new jointStictionConstraint(jt, 1e6));
+          ds->addObject(std::make_unique<jointStictionConstraint>(jt, 1e6));
         },
         slide);
     Compare(
@@ -321,7 +325,7 @@ TEST_F(AgreementTest, JointConstraints) {
           joint *jt = a->getJoint(0);
           jt->max(0) = jt->pos(0);
           jt->min(0) = jt->pos(0) - 1;
-          ds->addObject(new limitConstraint(jt));
+          ds->addObject(std::make_unique<limitConstraint>(jt));
         },
         slide);
   }
@@ -329,32 +333,34 @@ TEST_F(AgreementTest, JointConstraints) {
 
 TEST_F(AgreementTest, Contacts) {
   const triple p(0.05, 0.02, 0.1);
-  auto add = [&](contactConstraint *c) {
+  auto add = [&](std::unique_ptr<contactConstraint> c) {
     c->active = 1;
-    ASSERT_TRUE(ds->addObject(c));
+    ASSERT_TRUE(ds->addObject(std::move(c)));
   };
   // The first normal separates the links, the second one pushes them together.
   for (const triple &n : {triple(1, 2, 3), triple(-1, -2, -3)}) {
     SCOPED_TRACE(n(0));
     Compare([&](mechanism *a, mechanism *) {
-      add(new contactConstraint(Tip(a), p, Tip(a)->T(p), n, 1e-3));
+      add(std::make_unique<contactConstraint>(Tip(a), p, Tip(a)->T(p), n,
+                                              1e-3));
     });
     Compare([&](mechanism *a, mechanism *b) {
-      add(new contactConstraint(Tip(a), Tip(b), p, Tip(b)->Tinv(Tip(a)->T(p)),
-                                n, 1e-3));
+      add(std::make_unique<contactConstraint>(
+          Tip(a), Tip(b), p, Tip(b)->Tinv(Tip(a)->T(p)), n, 1e-3));
     });
     for (double mu : {0.2, 0.8}) {
       SCOPED_TRACE(mu);
       Compare([&](mechanism *a, mechanism *) {
-        auto *c = new frictionContact(Tip(a), p, Tip(a)->T(p), n, 1e-3);
+        auto c =
+            std::make_unique<frictionContact>(Tip(a), p, Tip(a)->T(p), n, 1e-3);
         c->muS = c->muD = mu;
-        add(c);
+        add(std::move(c));
       });
       Compare([&](mechanism *a, mechanism *b) {
-        auto *c = new frictionContact(Tip(a), Tip(b), p,
-                                      Tip(b)->Tinv(Tip(a)->T(p)), n, 1e-3);
+        auto c = std::make_unique<frictionContact>(
+            Tip(a), Tip(b), p, Tip(b)->Tinv(Tip(a)->T(p)), n, 1e-3);
         c->muS = c->muD = mu;
-        add(c);
+        add(std::move(c));
       });
     }
   }

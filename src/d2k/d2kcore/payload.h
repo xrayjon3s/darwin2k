@@ -77,6 +77,9 @@ class payload : public d2kComponent {
   /// the mechanism representing the payload
   mechanism *m;
 
+  /// owns m while it is not in a dynamicSystem
+  std::unique_ptr<mechanism> ownedMech;
+
   /// the dynoContactor
   dynoContactor *dc;
 

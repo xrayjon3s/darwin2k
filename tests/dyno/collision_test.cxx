@@ -10,12 +10,11 @@ class ContactTest : public DynoTest,
                     public ::testing::WithParamInterface<bool> {
  protected:
   ContactTest()
-      : contactor(new dynoContactor),
+      : contactor(ds->addObject(std::make_unique<dynoContactor>())),
         ground(
             createBlock(triple(20, 20, 1), triple(-10, -10, -1), 1, G_BLUE1)),
         algorithm_(GetParam(), GetParam()) {
     EXPECT_TRUE(ground->process());
-    ds->addObject(contactor);
   }
 
   // Adds a cube of edge length 0.2 whose lowest point is at 'height'.
@@ -30,8 +29,8 @@ class ContactTest : public DynoTest,
   }
 
   void AddTiltedGravity(double angle) {
-    ds->addObject(
-        new uniformField(kGravity * triple(sin(angle), 0, -cos(angle))));
+    ds->addObject(std::make_unique<uniformField>(
+        kGravity * triple(sin(angle), 0, -cos(angle))));
   }
 
   dynoContactor *contactor;

@@ -154,9 +154,11 @@ TEST_F(D2kTest, InclinometerMeasuresTilt) {
   part *p = createBlockPart(triple(1, 1, 1), 1, G_BLUE1);
   as->addPart(p);
   as->root = p;
-  mechanism *m = as->connectParts(mechanism::FREE_BASE, SO_ERRORS);
+  std::unique_ptr<mechanism> owned =
+      as->connectParts(mechanism::FREE_BASE, SO_ERRORS);
+  mechanism *m = owned.get();
   m->setPoseFromJoints();
-  ds.addMechanism(m);
+  ds.addMechanism(std::move(owned));
   configuration cfg;
   inclinometer sensor(&cfg, NULL, m->root);
   sensor.setVectors(triple(0, 1, 0), triple(1, 0, 0), triple(0, 0, -1));

@@ -107,7 +107,6 @@ TEST_F(MechanismTest, SystemCountsDofsOfAllMechanisms) {
   EXPECT_EQ(ds->numMechs(), 1);
   EXPECT_EQ(ds->getMech(0), b);
   EXPECT_EQ(ds->numDOFs, b->numDOFs);
-  delete a;
 }
 
 }  // namespace

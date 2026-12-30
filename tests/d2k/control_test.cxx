@@ -19,13 +19,14 @@ class ControlTest : public ::testing::Test {
   ControlTest() : ds(new dynamicSystem) {
     assembly *elbow =
         makeElbowJoint(NULL, 0.1, 0.1, 0.3, 1000, G_BLUE1, G_BLUE2);
-    mech = elbow->connectParts(mechanism::FIXED_BASE, SO_ERRORS);
+    std::unique_ptr<mechanism> owned =
+        elbow->connectParts(mechanism::FIXED_BASE, SO_ERRORS);
+    mech = owned.get();
     mech->setPoseFromJoints();
-    ds->addMechanism(mech);
+    ds->addMechanism(std::move(owned));
     jt = mech->getJoint(0);
   }
-  ~ControlTest() override { delete ds; }
-  dynamicSystem *ds;
+  std::unique_ptr<dynamicSystem> ds;
   mechanism *mech;
   joint *jt;
 };

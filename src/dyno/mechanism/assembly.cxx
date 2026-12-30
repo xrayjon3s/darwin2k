@@ -207,17 +207,17 @@ int assembly::rotateTree(link *newParent) {
 // mechanism *assembly::connectParts(void)
 //
 /////////////////////////////////////////////////////////////////////////////
-mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
-                                  int verboseLevel) {
+std::unique_ptr<mechanism> assembly::connectParts(
+    mechanism::baseMotionType baseType, int verboseLevel) {
   part *p, *p2;
   connector *c, *c2;
   connection *cn;
   int i, j, order;
   link *l1, *l2;
 
-  mechanism *mech = new mechanism;
+  auto owned = std::make_unique<mechanism>();
+  mechanism *mech = owned.get();
   mech->baseType = baseType;
-  mech->as = this;
 
   // first, connect all parts
 #if (DYNO_GRAPH_DEBUG >= 2)
@@ -416,7 +416,7 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
       } else {
         logError("assembly::connectParts");
         logPrintf("  joint %d's parts do not belong to the right links\n");
-        return 0;
+        return NULL;
       }
     }
 
@@ -426,7 +426,7 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
         logError("assembly::connectParts");
         logPrintf("  link::setRootPart failed for link %d, part %s (%p)\n", i,
                   p->name, p);
-        return 0;
+        return NULL;
       }
     }
   }
@@ -517,7 +517,8 @@ mechanism *assembly::connectParts(mechanism::baseMotionType baseType,
   }
 #endif
 
-  return mech;
+  mech->as.reset(this);
+  return owned;
 }
 
 /////////////////////////////////////////////////////////////////////////////

@@ -174,9 +174,11 @@ class constraint : public dynoObject {
   friend class link;
   friend class dynamicSystem;
 
+ public:
+  virtual ~constraint(void);
+
  protected:
   constraint(void);
-  virtual ~constraint(void);
 
   //######################################################################
   // setIndex(int newIndex) - sets the position of the constraint
@@ -494,7 +496,7 @@ class uconstraint : public constraint {
 
 /// base class for bilateral constraints
 class bconstraint : public constraint {
- protected:
+ public:
   inline ~bconstraint(void) {
     if (_hasNegLimit) delete[] _hasNegLimit;
     if (minForce) delete[] minForce;
@@ -610,7 +612,7 @@ class rigidClosure : public bconstraint {
   friend class mechanism;
   friend class dynamicSystem;
 
- protected:
+ public:
   ~rigidClosure(void);
 
  public:
@@ -685,7 +687,7 @@ class ballJointConstraint : public bconstraint {
   friend class mechanism;
   friend class dynamicSystem;
 
- protected:
+ public:
   ~ballJointConstraint(void);
 
  public:
@@ -755,7 +757,7 @@ class planarPinConstraint : public bconstraint {
   friend class mechanism;
   friend class dynamicSystem;
 
- protected:
+ public:
   ~planarPinConstraint(void);
 
  public:
@@ -1015,7 +1017,7 @@ class limitConstraint : public uconstraint {
  </pre>
  */
 class contactConstraint : public uconstraint {
- protected:
+ public:
   ~contactConstraint(void);
 
  public:
@@ -1146,7 +1148,7 @@ class contactConstraint : public uconstraint {
  *<p>
  */
 class frictionContact : public contactConstraint {
- protected:
+ public:
   ~frictionContact(void);
 
  public:

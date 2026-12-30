@@ -505,7 +505,7 @@ dynoContact *dynoContactor::newContact(cdRecord *cdrLink, cdRecord *cdrOther,
 
 int dynoContactor::makeContact(dynoContact *dc) {
   int val = 0;
-  constraint *cc = NULL;
+  std::unique_ptr<constraint> cc;
 
   dc->active = 1;
   dc->lastTimeActive = ds->currentTime();
@@ -521,29 +521,28 @@ int dynoContactor::makeContact(dynoContact *dc) {
     //###########################
     // compliant contact
     //###########################
-    compliantContactForce *inf;
-    inf = new compliantContactForce(dc->l, dc->l2, dc->xlink, dc->xcontact,
-                                    dc->n, dc->cdr1->kp, dc->cdr1->kv);
+    auto inf = std::make_unique<compliantContactForce>(
+        dc->l, dc->l2, dc->xlink, dc->xcontact, dc->n, dc->cdr1->kp,
+        dc->cdr1->kv);
     inf->muS = dc->cdr1->muS * dc->cdr2->muS;
     inf->muD = dc->cdr1->muD * dc->cdr2->muD;
     inf->verboseLevel = verboseLevel;
-    ds->addObject(inf);
-
-    dc->contactObj = inf;
+    dc->contactObj = ds->addObject(std::move(inf));
 
   } else if (dc->cdr1->type & FRICTIONLESS) {
     //###########################
     // frictionless contact
     //###########################
     if (dc->l2) {
-      cc = new contactConstraint(dc->l, dc->l2, dc->xlink, dc->xcontact, dc->n,
-                                 tol);
+      cc = std::make_unique<contactConstraint>(dc->l, dc->l2, dc->xlink,
+                                               dc->xcontact, dc->n, tol);
     } else {
-      cc = new contactConstraint(dc->l, dc->xlink, dc->xcontact, dc->n, tol);
+      cc = std::make_unique<contactConstraint>(dc->l, dc->xlink, dc->xcontact,
+                                               dc->n, tol);
     }
     if (verboseLevel >= SO_DEBUG) {
       logPrintf("dynoContactor::makeContact: adding contactConstraint %p\n",
-                cc);
+                cc.get());
     }
 
   } else if (dc->cdr1->type & (SPHERE | CYLINDER)) {
@@ -551,45 +550,49 @@ int dynoContactor::makeContact(dynoContact *dc) {
     // rolling contact
     //###########################
     dynoWheelInfo *winfo = (dynoWheelInfo *)(dc->cdr1->contactCBdata);
-    rollingContact *wc;
-    wc = new rollingContact(dc->l, dc->xlink, dc->xcontact, dc->n,
-                            winfo->center, winfo->omega, tol);
+    auto wc =
+        std::make_unique<rollingContact>(dc->l, dc->xlink, dc->xcontact, dc->n,
+                                         winfo->center, winfo->omega, tol);
     if (verboseLevel >= SO_DEBUG) {
-      logPrintf("dynoContactor::makeContact: adding rollingContact %p\n", wc);
+      logPrintf("dynoContactor::makeContact: adding rollingContact %p\n",
+                wc.get());
     }
     wc->muS = dc->cdr1->muS * dc->cdr2->muS;
     wc->muD = dc->cdr1->muD * dc->cdr2->muD;
-    cc = wc;
+    cc = std::move(wc);
   } else {
     //###########################
     // frictional contact
     //###########################
-    frictionContact *fc;
+    std::unique_ptr<frictionContact> fc;
     if (dc->l2) {
-      fc = new frictionContact(dc->l, dc->l2, dc->xlink, dc->xcontact, dc->n,
-                               tol);
+      fc = std::make_unique<frictionContact>(dc->l, dc->l2, dc->xlink,
+                                             dc->xcontact, dc->n, tol);
     } else {
-      fc = new frictionContact(dc->l, dc->xlink, dc->xcontact, dc->n, tol);
+      fc = std::make_unique<frictionContact>(dc->l, dc->xlink, dc->xcontact,
+                                             dc->n, tol);
     }
     if (verboseLevel >= SO_DEBUG) {
-      logPrintf("dynoContactor::makeContact: adding frictionContact %p\n", fc);
+      logPrintf("dynoContactor::makeContact: adding frictionContact %p\n",
+                fc.get());
     }
     fc->muS = dc->cdr1->muS * dc->cdr2->muS;
     fc->muD = dc->cdr1->muD * dc->cdr2->muD;
-    cc = fc;
+    cc = std::move(fc);
   }
 
   if (cc) {
     cc->verboseLevel = constraintVerboseLevel;
     cc->active = 1;
-    dc->contactObj = cc;
+    constraint *added = ds->addObject(std::move(cc));
+    dc->contactObj = added;
 
-    if (!ds->addObject(cc)) {
+    if (!added) {
       logError("dynoContactor::makeContact");
-      logPrintf("  addObject() failed for constraint %p\n", cc);
+      logPrintf("  addObject() failed for a constraint\n");
       return 0;
     } else if (verboseLevel >= SO_DEBUG) {
-      logPrintf("---added constraint %p (%s)---\n", cc, cc->className());
+      logPrintf("---added constraint %p (%s)---\n", added, added->className());
     }
   }
 

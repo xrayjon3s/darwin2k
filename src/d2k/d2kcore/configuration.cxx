@@ -114,10 +114,8 @@ configuration::~configuration(void) {
   int i;
 
   if (label) delete[] label;
-  if (mech) {
-    if (mech->ds) mech->ds->removeMechanism(mech);
-    delete mech;
-  }
+  if (mech && mech->ds) ownedMech = mech->ds->removeMechanism(mech);
+  ownedMech.reset();
   mech = NULL;
 
   blocks.clear();
@@ -203,7 +201,8 @@ int configuration::instantiate(void) {
     mechBaseType = mechanism::PLANAR_BASE;
   }
 
-  mech = base->as->connectParts(mechBaseType, verboseLevel);
+  ownedMech = base->as->connectParts(mechBaseType, verboseLevel);
+  mech = ownedMech.get();
 
   if (!mech) {
     if (verboseLevel >= SO_ERRORS) {
@@ -440,7 +439,7 @@ int configuration::init(dynamicSystem *ds) {
     logPrintf("  dynamicSystem is NULL.\n");
     return 0;
   }
-  if (!ds->addMechanism(mech)) {
+  if (!ds->addMechanism(std::move(ownedMech))) {
     logError("configuration::init");
     logPrintf("  failed to add mechanism to dynamicSystem.\n");
     return 0;
@@ -495,10 +494,10 @@ int configuration::init(dynamicSystem *ds) {
   }
   updatePose();
 
-  cfgLimiter *limiter = new cfgLimiter(this);
+  auto limiter = std::make_unique<cfgLimiter>(this);
   limiter->verboseLevel = SO_WARNINGS;
 
-  if (!ds->addObject(limiter)) {
+  if (!ds->addObject(std::move(limiter))) {
     logError("configuration::init");
     logPrintf("  failed to create & add cfgLimiter\n");
     retval = 0;
@@ -1110,10 +1109,10 @@ int configuration::setPayload(endPointRec *pt, payload *pl) {
 
   if (addConstraint && pl->m->ds) {
     // need to create a rigid attachment
-    pt->plConstraint = new rigidClosure(pt->l, pl->l, pt->tool->tcpPart, NULL);
-    logPrintf("adding constraint %p to payload %s, pt %p\n", pt->plConstraint,
+    pt->plConstraint = mech->ds->addObject(std::make_unique<rigidClosure>(
+        pt->l, pl->l, pt->tool->tcpPart, nullptr));
+    logPrintf("added constraint %p to payload %s, pt %p\n", pt->plConstraint,
               pl->label, pt);
-    mech->ds->addObject(pt->plConstraint);
   }
   return 1;
 }

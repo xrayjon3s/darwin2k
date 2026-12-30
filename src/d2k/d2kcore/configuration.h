@@ -1154,6 +1154,9 @@ class configuration {
   /// the mechanism for the configuration
   mechanism *mech;
 
+  /// owns mech while it is not in a dynamicSystem
+  std::unique_ptr<mechanism> ownedMech;
+
   /// the type of base motion
   baseModule::baseMotionType baseType;
 
