@@ -70,7 +70,12 @@ int main(int argc, char *argv[]) {
 
   const double endTime = std::min(demo.sim->simTimeout, atof(argv[2]));
   while (ds->currentTime() < endTime - 1e-6) {
-    ds->stepForward(demo.sim->dt);
+    int error = 0;
+    ds->stepForward(demo.sim->dt, &error);
+    if (error == dynamicSystem::STEP_STUCK) {
+      fprintf(stderr, "the simulation failed\n");
+      return 1;
+    }
     for (int r = 0; r < isize(robots); r++) {
       const mechanism *m = demo.cfgs[r]->mech;
       Robot &robot = robots[r];

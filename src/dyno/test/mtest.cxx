@@ -549,11 +549,14 @@ int timerCB(void *data, dynoTimer *tm, double currentTime,
 
 /// Steps without a display, writing the state to 'fp' (if not NULL) at the
 /// start and at each quarter of the way to 'endTime'.
-static void runHeadless(double dt, double endTime, FILE *fp) {
+/// Returns 0 if the simulation failed.
+static int runHeadless(double dt, double endTime, FILE *fp) {
   int nextQuarter = 1;
   if (fp) daWriteState(ds, fp);
   while (ds->currentTime() < endTime) {
-    ds->stepForward(dt);
+    int error = 0;
+    ds->stepForward(dt, &error);
+    if (error == dynamicSystem::STEP_STUCK) return 0;
     if (computeConnectionForces) {
       for (int i = 0; i < ds->numMechs(); i++) {
         ds->getMech(i)->computeConnectionForces(1, 1);
@@ -564,6 +567,7 @@ static void runHeadless(double dt, double endTime, FILE *fp) {
       nextQuarter++;
     }
   }
+  return 1;
 }
 
 // usage: mtest [<parameter file> [<state output file>]]
@@ -769,6 +773,7 @@ int main(int argc, char *argv[]) {
   int startPaused = 1;
   parser.QGET_INT(startPaused);
 
+  int succeeded = 1;
   double start = getSecs();
 
 #if USE_DISPLAY
@@ -778,7 +783,12 @@ int main(int argc, char *argv[]) {
 
     while (ds->currentTime() < endTime) {
       if (disp->updateDisplay()) break;
-      ds->stepForward(dt);
+      int error = 0;
+      ds->stepForward(dt, &error);
+      if (error == dynamicSystem::STEP_STUCK) {
+        succeeded = 0;
+        break;
+      }
       if (computeConnectionForces) {
         for (i = 0; i < ds->numMechs(); i++) {
           ds->getMech(0)->computeConnectionForces(1, 1);
@@ -797,10 +807,10 @@ int main(int argc, char *argv[]) {
       }
     }
   } else {
-    runHeadless(dt, endTime, stateFile);
+    succeeded = runHeadless(dt, endTime, stateFile);
   }
 #else
-  runHeadless(dt, endTime, stateFile);
+  succeeded = runHeadless(dt, endTime, stateFile);
 #endif
 
   double end = getSecs();
@@ -808,5 +818,5 @@ int main(int argc, char *argv[]) {
   if (stateFile) fclose(stateFile);
 
   delete ds;
-  return 0;
+  return succeeded ? 0 : 1;
 }

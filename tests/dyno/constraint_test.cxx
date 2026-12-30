@@ -168,6 +168,86 @@ TEST_P(ConstraintTest, RigidClosureConservesEnergy) {
   ExpectNear(tip->T(offset), block->root->x, 1e-5);
 }
 
+// Joins the ends of an arm, so that its links form a loop.
+class LoopTest : public ConstraintTest {
+ protected:
+  // The pose is regular if 'bent', and singular if the arm is straight.
+  void MakeLoop(int joints, bool bent, double velocity,
+                mechanism::baseMotionType base = mechanism::FIXED_BASE) {
+    m_ = AddAssembly(MakeArm(joints), base);
+    AddGravity();
+    for (int i = 0; i < m_->numJoints(); i++) {
+      if (bent) m_->getJoint(i)->pos(0) = 0.4 + 0.13 * i;
+      m_->getJoint(i)->vel(0) = velocity;
+    }
+    m_->setPoseFromJoints(quaternion(), triple(0, 0, 0));
+    m_->updateSystemVelFromMech();
+    first_ = m_->getLink(0);
+    last_ = m_->getLink(m_->numLinks() - 1);
+    ASSERT_NE(first_, last_);
+    offset_ = first_->Tinv(last_->x);
+    ASSERT_TRUE(ds->addObject(std::make_unique<rigidClosure>(first_, last_)));
+  }
+
+  double Gap() const { return abs(first_->T(offset_) - last_->x); }
+
+  mechanism *m_;
+  link *first_, *last_;
+  triple offset_;
+};
+
+TEST_P(LoopTest, ClosureHoldsJoint) {
+  MakeLoop(1, true, 0);
+  Simulate(0.5);
+  EXPECT_NEAR(m_->getJoint(0)->pos(0), 0.4, 1e-9);
+  EXPECT_LT(Gap(), 1e-9);
+}
+
+TEST_P(LoopTest, LoopConservesEnergy) {
+  MakeLoop(9, true, 0);
+  SetTolerance(1e-8);
+  const double start = KineticEnergy(m_) + PotentialEnergy(m_);
+  Simulate(0.4, 0.002);
+  const double kinetic = KineticEnergy(m_);
+  EXPECT_GT(kinetic, 1e-3);
+  EXPECT_NEAR(kinetic + PotentialEnergy(m_), start, 1e-3 * kinetic);
+  EXPECT_LT(Gap(), 1e-5);
+}
+
+// The initial velocities would open the loop.
+TEST_P(LoopTest, SingularLoopOfFiveLinksStaysClosed) {
+  MakeLoop(4, false, 0.5, mechanism::FREE_BASE);
+  Simulate(0.3);
+  EXPECT_LT(Gap(), 0.03);
+}
+
+TEST_P(LoopTest, SingularLoopOfEightLinksStaysClosed) {
+  MakeLoop(7, false, 0.5);
+  Simulate(0.3);
+  EXPECT_LT(Gap(), 0.03);
+}
+
+TEST_P(LoopTest, SingularLoopOfTenLinksStaysClosed) {
+  MakeLoop(9, false, 0);
+  Simulate(0.3);
+  EXPECT_LT(Gap(), 1e-3);
+}
+
+INSTANTIATE_TEST_SUITE_P(Algorithms, LoopTest, ::testing::Bool());
+
+TEST_P(ConstraintTest, StepReportsMotionThatIsNotFinite) {
+  mechanism *m = AddBlock(triple(0.2, 0.2, 0.2), triple(1, 2, 3));
+  Simulate(0.1);
+  const triple x = m->root->x;
+  const double time = ds->currentTime();
+  ds->addObject(std::make_unique<uniformField>(triple(0, 0, NAN)));
+  int error = 0;
+  ds->stepForward(0.1, &error);
+  EXPECT_EQ(error, dynamicSystem::STEP_STUCK);
+  EXPECT_DOUBLE_EQ(ds->currentTime(), time);
+  ExpectNear(m->root->x, x, 1e-12);
+}
+
 // Both algorithms must find the same accelerations. The joints and bodies move,
 // so that all terms that depend on velocities matter.
 class AgreementTest : public DynoTest {

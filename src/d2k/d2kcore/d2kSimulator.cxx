@@ -604,7 +604,9 @@ int d2kSimulator::getComponentsByClassID(int classID,
 
 int d2kSimulator::doSimulation(void) {
   while (ds->currentTime() < simTimeout) {
-    ds->stepForward(dt);
+    int error = 0;
+    ds->stepForward(dt, &error);
+    if (error == dynamicSystem::STEP_STUCK) return 0;
     if (updateDisplay()) break;
   }
   return 1;

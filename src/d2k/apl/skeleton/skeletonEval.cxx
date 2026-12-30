@@ -97,7 +97,9 @@ int skeletonEvaluator::evaluateConfiguration(void) {
   // or until there's a timeout (either in realtime or in simulation)
   while (!done && !checkTimeout() && ds->currentTime() < simTimeout) {
     // take a simulation step
-    ds->stepForward(dt);
+    int error = 0;
+    ds->stepForward(dt, &error);
+    if (error == dynamicSystem::STEP_STUCK) return 0;
 
     // update the display and see if the user terminated the simulation
     if (updateDisplay()) break;

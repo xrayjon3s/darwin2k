@@ -25,7 +25,11 @@ int main(int argc, char *argv[]) {
   for (int i = 1; i <= numSnapshots; i++) {
     const double until = i * endTime / numSnapshots;
     // the tolerance keeps rounding from adding a step
-    while (sim->ds->currentTime() < until - 1e-6) sim->ds->stepForward(sim->dt);
+    while (sim->ds->currentTime() < until - 1e-6) {
+      int error = 0;
+      sim->ds->stepForward(sim->dt, &error);
+      if (error == dynamicSystem::STEP_STUCK) return 1;
+    }
     daWriteState(sim->ds, out);
   }
   fclose(out);

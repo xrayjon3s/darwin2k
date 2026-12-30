@@ -528,7 +528,12 @@ int walkerEvaluator::followPath(relativePath *p, int dynamicsActive,
   double lastProgressTime = startTime;
 
   do {
-    ds->stepForward(dt);
+    int error = 0;
+    ds->stepForward(dt, &error);
+    if (error == dynamicSystem::STEP_STUCK) {
+      failed = 1;
+      break;
+    }
     if (checkCollisions) cd->checkCollisions();
     if (cm && cm->active) cm->evaluate(this);
     if (useMetrics) applyMetrics(&metrics, this, 0, 1);

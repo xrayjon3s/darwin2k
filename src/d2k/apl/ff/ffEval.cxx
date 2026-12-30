@@ -265,7 +265,12 @@ int ffEvaluator::evaluateConfiguration(void) {
     int firstTime = 1;
 
     if (!failed) do {
-        ds->stepForward(displayDt);
+        int error = 0;
+        ds->stepForward(displayDt, &error);
+        if (error == dynamicSystem::STEP_STUCK) {
+          reachedEnd = 0;
+          break;
+        }
 
         if (pathnum >= numKinematicPaths) {
           // only apply metrics after kinematic paths
