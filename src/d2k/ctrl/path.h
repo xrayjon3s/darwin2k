@@ -322,6 +322,10 @@ class path : public genericPath {
                                 // rotations
   path(void);
 
+  /** reads everything but np and the waypoints, and allocates np points.
+   * Classes that compute their waypoints can use it instead of readParams(). */
+  int readMotionParams(paramParser *p);
+
   //######################################
   // functions from d2kComponent
   //######################################

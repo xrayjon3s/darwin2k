@@ -1,0 +1,74 @@
+# A SCARA arm on a gantry
+modules: [
+  {
+    class: stackerBase
+    params: {
+      num-bins: {min: 4, max: 32, bits: 3, ival: 3}
+      num-rows: {min: 1, max: 8, bits: 3, ival: 3}
+      robot-x_m: {min: 0.6, max: 1.3, bits: 3, ival: 7}
+      robot-y: {min: 0, max: 1, bits: 3, ival: 4}
+      goal-x_m: {min: 1.2, max: 1.9, bits: 3, ival: 6}
+      goal-y: {min: 0, max: 1, bits: 3, ival: 3}
+    }
+    attachments: [
+      {
+        connector: 0
+        to: {module: 1, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: stackerGantry
+    context: stackerGantry
+    params: {
+      sel-motor-0: {min: 0, max: 1, bits: 2, component: "maxonRE75.118825"}
+      sel-gearbox-0: {min: 0, max: 1, bits: 2, component: "maxon81.110410"}
+      sel-motor-1: {min: 0, max: 1, bits: 2, component: "maxonRE75.118825"}
+      sel-gearbox-1: {min: 0, max: 1, bits: 2, component: "maxon81.110410"}
+      extra-length_m: {min: 0, max: 0.7, bits: 3, ival: 0}
+      extra-height_m: {min: 0, max: 0.7, bits: 3, ival: 0}
+    }
+    attachments: [
+      {
+        connector: 1
+        to: {module: 2, connector: 1}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 1}
+      }
+    ]
+  }
+  {
+    class: scaraElbow
+    context: scaraElbow
+    params: {
+      sel-motor-0: {min: 0, max: 1, bits: 2, component: "maxonRE75.118825"}
+      sel-gearbox-0: {min: 0, max: 1, bits: 2, component: "hds.csf-25-80"}
+      sel-motor-1: {min: 0, max: 1, bits: 2, component: "maxonRE75.118825"}
+      sel-gearbox-1: {min: 0, max: 1, bits: 2, component: "hds.csf-25-80"}
+      sel-motor-2: {min: 0, max: 1, bits: 2, component: "maxonRE75.118825"}
+      sel-gearbox-2: {min: 0, max: 1, bits: 2, component: "hds.csf-25-80"}
+      sel-material: {min: 0, max: 1, bits: 2, component: "aluminum"}
+      length_m: {min: 0.4, max: 0.75, bits: 3, ival: 7}
+      link-0-OD_m: {min: 0.05, max: 0.12, bits: 3, ival: 5}
+      link-0-wthick_m: {min: 0.002, max: 0.009, bits: 3, ival: 3}
+      link-1-OD_m: {min: 0.05, max: 0.12, bits: 3, ival: 3}
+      link-1-wthick_m: {min: 0.002, max: 0.009, bits: 3, ival: 1}
+      inv-final-jnt: {min: 0, max: 1, bits: 1, ival: 0}
+    }
+    attachments: [
+      {
+        connector: 2
+        to: {module: 3, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 1}
+      }
+    ]
+  }
+  {
+    class: stackerGripper
+    params: {extra-length_m: {min: 0, max: 0.7, bits: 3, ival: 1}}
+    attachments: []
+  }
+]

@@ -29,22 +29,16 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <stackLocal.h>
-#pragma hdrstop
-
+#define D2K_INTERNAL
+#include <globals.h>
+#include <stackModules.h>
 #include <synDB.h>
-#include <dynoGeometry.h>
-#include <components.h>
 
-int initializeUserPMDB(void) {
+int initializeUserstackPMDB(void) {
   printf("Adding stacker types.\n");
   fflush(stdout);
-  ADD_DB_TYPE(module, stackerBase, NULL);
-  ADD_DB_TYPE(module, stackerGantry, stackerGantry::initializeDependencyTable);
-  ADD_DB_TYPE(module, stackerTranslator,
-              stackerTranslator::initializeDependencyTable);
-  ADD_DB_TYPE(module, stackerVTranslator,
-              stackerVTranslator::initializeDependencyTable);
-  ADD_DB_TYPE(module, stackerGripper, NULL);
+  addStackerModules();
   return 1;
 }
+
+MAKE_C_DB_COVER(stackPM);

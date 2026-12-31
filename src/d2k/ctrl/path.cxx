@@ -149,12 +149,8 @@ void path::setNumPoints(int n, int UseSameTol) {
   stopAtPoint.assign(np, 0);
 }
 
-int path::readParams(paramParser *p) {
-  int j;
+int path::readMotionParams(paramParser *p) {
   int retval = genericPath::readParams(p);
-
-  const char *pathFilename = NULL;
-  retval &= p->GET_INT(np);
 
   p->GET_QUANTITY(vel, "m_per_s");
   p->GET_QUANTITY(omega, "rad_per_s");
@@ -173,6 +169,47 @@ int path::readParams(paramParser *p) {
     p->getQuantity("vTol", "m_per_s", vTol[0]);
     p->getQuantity("angleTol", "rad", angleTol[0]);
   }
+
+  pdThresh = 1.2 * vel * vel / (2 * maxAcc);
+  kv = (-2 * vel + 2 * sqrt(vel * vel + 4 * maxAcc * pdThresh)) / pdThresh;
+  kp = kv * kv / 4;
+  if (KImultiplier > 0) {
+    ki = kp * KImultiplier;
+  } else
+    ki = -1;
+
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("pdThresh: %.3f  kv: %.3f  kp: %.3f", pdThresh, kv, kp);
+    if (ki > 0) {
+      logPrintf("  ki: %.3f\n", ki);
+    } else {
+      logPrintf("\n");
+    }
+  }
+
+  qpdThresh = 1.2 * omega * omega / (2 * maxOmegaDot);
+  qkv = (-2 * omega + 2 * sqrt(omega * omega + 4 * maxOmegaDot * qpdThresh)) /
+        qpdThresh;
+  qkp = qkv * qkv / 4;
+  qki = qkp * 0.1;
+
+  if (verboseLevel >= SO_INFO) {
+    logPrintf("qpdThresh: %.3f  qkv: %.3f  qkp: %.3f\n", qpdThresh, qkv, qkp);
+  }
+  return retval;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// int path::readParams(paramParser *p)
+//
+//////////////////////////////////////////////////////////////////////
+int path::readParams(paramParser *p) {
+  int j;
+  const char *pathFilename = NULL;
+  int retval = p->GET_INT(np);
+  retval &= readMotionParams(p);
+
   int readPath = 1;
   p->QGET_INT(readPath);
 
@@ -240,32 +277,6 @@ int path::readParams(paramParser *p) {
     }
   }
 
-  pdThresh = 1.2 * vel * vel / (2 * maxAcc);
-  kv = (-2 * vel + 2 * sqrt(vel * vel + 4 * maxAcc * pdThresh)) / pdThresh;
-  kp = kv * kv / 4;
-  if (KImultiplier > 0) {
-    ki = kp * KImultiplier;
-  } else
-    ki = -1;
-
-  if (verboseLevel >= SO_INFO) {
-    logPrintf("pdThresh: %.3f  kv: %.3f  kp: %.3f", pdThresh, kv, kp);
-    if (ki > 0) {
-      logPrintf("  ki: %.3f\n", ki);
-    } else {
-      logPrintf("\n");
-    }
-  }
-
-  qpdThresh = 1.2 * omega * omega / (2 * maxOmegaDot);
-  qkv = (-2 * omega + 2 * sqrt(omega * omega + 4 * maxOmegaDot * qpdThresh)) /
-        qpdThresh;
-  qkp = qkv * qkv / 4;
-  qki = qkp * 0.1;
-
-  if (verboseLevel >= SO_INFO) {
-    logPrintf("qpdThresh: %.3f  qkv: %.3f  qkp: %.3f\n", qpdThresh, qkv, qkp);
-  }
   if (!retval && verboseLevel >= SO_ERRORS) {
     logPrintf("path::readParams() failed (see above).\n");
   }

@@ -29,606 +29,559 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <stackLocal.h>
-#pragma hdrstop
-
-#include <synDB.h>
-#include <dynoGeometry.h>
+#define D2K_INTERNAL
+#include <math.h>
+#include <globals.h>
+#include <configuration.h>
 #include <components.h>
+#include <dynoGeometry.h>
 #include <matrixAux.h>
+#include <stackModules.h>
+#include <synDB.h>
 
-ptrList stackerGantry::depTab;
-ptrList stackerTranslator::depTab;
-ptrList stackerVTranslator::depTab;
+DEFINE_CLASS_ID(stackerBase);
+DEFINE_CLASS_ID(stackerGantry);
+DEFINE_CLASS_ID(stackerTranslator);
+DEFINE_CLASS_ID(stackerVTranslator);
+DEFINE_CLASS_ID(stackerGripper);
+
+std::vector<std::vector<int>> stackerGantry::depTab;
+std::vector<std::vector<int>> stackerTranslator::depTab;
+std::vector<std::vector<int>> stackerVTranslator::depTab;
+
+namespace {
+
+const double aluminumDensity = 2700;
+
+/// the least distance between the end of a beam and a shuttle
+const double beamMargin = 0.006;
+const double shuttleLength = 0.2;
+
+/// joins connectors, and counts errors
+class Connector {
+ public:
+  explicit Connector(synObject *Owner) : owner(Owner) {}
+
+  void rigid(connector *c0, connector *c1) {
+    int error = 0;
+    connection::create(c0, c1, 0, error, owner);
+    errors += error != 0;
+  }
+
+  /** makes a shuttle slide along a beam
+   * @param idx the number of the joint in the module
+   * @param length the length of the beam */
+  void slide(connector *beam, connector *shuttle, int idx, double length,
+             const componentLimits &lim) {
+    int error = 0;
+    joint *jt =
+        joint::create(beam, shuttle, idx, joint::PRISMATIC, error, owner);
+    errors += error != 0;
+    if (!jt) return;
+    jt->limits[0] = 1;
+    jt->min(0) = beamMargin;
+    jt->max(0) = length - shuttleLength - beamMargin;
+    jt->pos(0) = (jt->min(0) + jt->max(0)) / 2;
+    jt->dryFriction(0) = lim.dryFriction;
+    jt->viscousFriction(0) = lim.damping;
+    jt->inertia(0) = lim.actI;
+  }
+
+  int errors = 0;
+
+ private:
+  synObject *owner;
+};
+
+/// the limits of an actuator with a rack and pinion
+void computeLinearLimits(componentLimits &lim, rotaryActuator *act,
+                         gearBox *gbx) {
+  lim.computeLimits(act, gbx);
+  lim.adjustPowerForEfficiency(0.9);
+  lim.adjustTorqueForRatio(1.0 / gantryCogRadius, 1e6, 1e6);
+}
+
+// Note that the frames of two connectors coincide if they connect parts of a
+// module, while those that connect modules face each other.
+
+/// a part with a motor and its gearbox. z points from its output to the motor.
+part *addActuator(assembly *as, rotaryActuator *act, gearBox *gbx,
+                  const char *name) {
+  part *p = as->addPart(std::make_unique<part>());
+  p->name = name;
+  auto motorPoly = createMotorPoly(act);
+  transformPolyCoords(*motorPoly, triple(0, 0, gbx->length), quaternion(0));
+  p->addMPoly(std::move(motorPoly));
+  p->addMPoly(createGearheadPoly(gbx));
+  p->addConnector(0)->frame = tmatrix::identity;
+  return p;
+}
+
+part *addBeam(assembly *as, double length, double iw, double ow, double ih,
+              double oh, const char *name) {
+  part *p = as->addPart(
+      makeBoxBeam(length, iw, ow, ih, oh, aluminumDensity, 1, G_GREY1));
+  p->name = name;
+  return p;
+}
+
+part *addSupport(assembly *as, double height, const char *name) {
+  part *p = as->addPart(
+      createBlockPart(triple(0.22, 0.05, height), aluminumDensity, G_GREY2));
+  p->name = name;
+  return p;
+}
+
+/** returns the stackerBase of a module's configuration, or NULL. Prototypes
+ * have no geometry, so this has to be the module made from the prototype. */
+const stackerBase *getStackerBase(module *m) {
+  module *base =
+      m->cfg && m->cfg->numModules() > 0 ? m->cfg->getModule(0) : NULL;
+  if (!base || !IS_OF_TYPE(base, stackerBase, 1)) {
+    logError("getStackerBase");
+    logPrintf("  %s: the base must be a stackerBase.\n", m->className());
+    return NULL;
+  }
+  return (const stackerBase *)base;
+}
+
+}  // namespace
+
+//////////////////////////////////////////////////////////////////////
+// stackerBase
+//////////////////////////////////////////////////////////////////////
+paramSpec *stackerBase::getParamSpec(void) const {
+  static paramSpec specs[] = {
+      {"num-bins", "", "number of bins", 20, NULL, NULL, NULL},
+      {"num-rows", "", "number of rows of bins", 4, NULL, NULL, NULL},
+      {"robot-x", "m", "distance from the bins to the robot (m)", 1, NULL, NULL,
+       NULL},
+      {"robot-y", "", "relative position of the robot along the rack", 0.5,
+       NULL, NULL, NULL},
+      {"goal-x", "m", "distance from the bins to the platform (m)", 1.5, NULL,
+       NULL, NULL},
+      {"goal-y", "", "relative position of the platform along the rack", 0.5,
+       NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
+  return specs;
+}
+
+void stackerBase::computeRack(int bins, int rows, int &ny, int &nz) {
+  if (bins < 1) bins = 1;
+  nz = rows;
+  if (nz < 1) nz = 1;
+  if (nz > bins) nz = bins;
+  ny = bins / nz;
+  // add a column, or if that's too much, rows
+  if (nz * ny < bins && nz * (ny + 1) == bins) ny++;
+  while (nz * ny < bins) nz++;
+}
 
 int stackerBase::createGeometry(handedness which) {
-  int i;
-
-  totalBins = getParam(0)->ival;
-  nz = getParam(1)->val + 0.5;
-  if (nz < 1)
-    nz = 1;
-  else if (nz > totalBins)
-    nz = totalBins;
-  ny = totalBins / nz;
-  if (nz * ny < totalBins) ny++;
-  if (nz * ny > totalBins) {
-    ny--;
-    nz++;
-  }
-  if (nz * ny < totalBins) nz++;
+  computeRack((int)floor(getParam(NUM_BINS)->val + 0.5),
+              (int)floor(getParam(NUM_ROWS)->val + 0.5), ny, nz);
   totalBins = nz * ny;
 
-  printf("base: %p\n", this);
-  printf("ny: %d  nz: %d\n", ny, nz);
+  xc = getParam(ROBOT_X)->val;
+  yc = (getParam(ROBOT_Y)->val * (ny + 4) - 2) * stackerBinWidth;
 
-  xc = getParam(2)->val;
-  yc = (getParam(3)->val * (ny + 4) - 2) * stackerBinWidth;
+  xgoal = getParam(GOAL_X)->val;
+  ygoal = (getParam(GOAL_Y)->val * (ny + 3) - 1.5) * stackerBinWidth;
 
-  xgoal = getParam(4)->val;
-  ygoal = (getParam(5)->val * (ny + 3) - 1.5) * stackerBinWidth;
+  as = std::make_unique<assembly>();
+  part *p = as->addPart(std::make_unique<part>());
+  p->name = "stackerBins";
+  as->root = p;
+  baseType = FIXED_BASE;
 
-  part *p = new part;
-  Material m;
-  m.density = 0;
+  // it doesn't move, so that its mass doesn't matter, but has to be > 0
+  const double density = 1e-4;
 
   // create shelves
   triple dim(stackerBinDepth, ny * stackerBinWidth, 0.005);
-  for (i = 0; i <= nz; i++) {
-    triple offset(-stackerBinDepth, 0, -0.005 + stackerBinHeight * (i + 1));
-    Polyhedron *poly = createBlock(dim, offset);
-    p->addMPoly(poly, m);
+  for (int i = 0; i <= nz; i++) {
+    p->addMPoly(createBlock(
+        dim, triple(-stackerBinDepth, 0, -0.005 + stackerBinHeight * (i + 1)),
+        density, G_GREY1));
   }
 
   // create dividers
   dim = triple(stackerBinDepth, 0.005, nz * stackerBinHeight);
-  for (i = 0; i <= ny; i++) {
-    triple offset(-stackerBinDepth, -0.005 + stackerBinWidth * i,
-                  stackerBinHeight);
-    Polyhedron *poly = createBlock(dim, offset);
-    p->addMPoly(poly, m);
+  for (int i = 0; i <= ny; i++) {
+    p->addMPoly(
+        createBlock(dim,
+                    triple(-stackerBinDepth, -0.005 + stackerBinWidth * i,
+                           stackerBinHeight),
+                    density, G_GREY2));
   }
 
   // create goal platform
-  Polyhedron *goalPoly = createBlock(
-      triple(stackerBinDepth, stackerBinWidth, 0.005),
-      triple(xgoal - stackerBinDepth / 2, ygoal - stackerBinWidth / 2,
-             stackerBinHeight - 0.006));
-  p->addMPoly(goalPoly, m);
+  p->addMPoly(
+      createBlock(triple(stackerBinDepth, stackerBinWidth, 0.005),
+                  triple(xgoal - stackerBinDepth / 2,
+                         ygoal - stackerBinWidth / 2, stackerBinHeight - 0.006),
+                  density, G_BLUE2));
 
-  p->numConnectors = 2;
-  p->name = "stackerBins";
-
-  connector *c1 = new connector(p, 0);
+  connector *c1 = p->addConnector(0);
   c1->frame = tmatrix(0, 0, 0, xc, yc, 0);
 
-  connector *c2 = new connector(p, 1);
-  c2->frame = tmatrix(M_PI, 0, 0, xc, stackerBinWidth * ny - yc,
+  // the axes of the two connectors point the same way along the rack
+  connector *c2 = p->addConnector(1);
+  c2->frame = tmatrix(0, M_PI, 0, xc, yc,
                       stackerBaseHeight * 2 + nz * stackerBinHeight);
 
-  as = new assembly;
-  as->addPart(p);
-  as->root = p;
   as->addConnector(c1);
   as->addConnector(c2);
+  assignConnectorIDs();
 
   return 1;
 }
 
-void stackerBase::getBinGoalPosition(int y, int z, triple &pos, quaternion &q) {
+void stackerBase::getBinGoalPosition(int y, int z, triple &pos,
+                                     quaternion &q) const {
   pos(0) = -stackerBinDepth / 2;
   pos(1) = (y + 0.5) * stackerBinWidth;
   pos(2) = (z + 2) * stackerBinHeight - 0.05;
-  q = 0;
+  q = quaternion(0);
 }
 
 void stackerBase::getBinApproachPosition(int y, int z, triple &pos,
-                                         quaternion &q) {
+                                         quaternion &q) const {
+  getBinGoalPosition(y, z, pos, q);
   pos(0) = stackerBinDepth / 2;
-  pos(1) = (y + 0.5) * stackerBinWidth;
-  pos(2) = (z + 2) * stackerBinHeight - 0.05;
-  q = 0;
 }
 
-void stackerBase::getGoalPosition(triple &pos, quaternion &q) {
+void stackerBase::getGoalPosition(triple &pos, quaternion &q) const {
   pos(0) = xgoal;
   pos(1) = ygoal;
   pos(2) = stackerBinHeight * 2 - 0.05;
   q = quaternion(cos(M_PI / 2), sin(M_PI / 2) * triple(0, 0, 1));
 }
 
-const char *actPartName[2] = {"gantryActuator1", "gantryActuator2"};
+//////////////////////////////////////////////////////////////////////
+// stackerGantry
+//////////////////////////////////////////////////////////////////////
+paramSpec *stackerGantry::getParamSpec(void) const {
+  static paramSpec specs[] = {
+      {"sel-motor-0", "", "motor selection -- horizontal (int)", 0.0, NULL,
+       NULL, "rotaryActuator"},
+      {"sel-gearbox-0", "", "gearbox selection -- horizontal (int)", 0.0, NULL,
+       NULL, "gearBox"},
+      {"sel-motor-1", "", "motor selection -- vertical (int)", 0.0, NULL, NULL,
+       "rotaryActuator"},
+      {"sel-gearbox-1", "", "gearbox selection -- vertical (int)", 0.0, NULL,
+       NULL, "gearBox"},
+      {"extra-length", "m", "length beyond the rack (m)", 0, NULL, NULL, NULL},
+      {"extra-height", "m", "height above the rack (m)", 0, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
+  return specs;
+}
 
 int stackerGantry::createGeometry(handedness which) {
-  Material m;
-  m.density = 2700;
-  module *mod = cfg->getModule(0);
-  double beamHt = 0.3;
   const component *temp;
   int errors = 0;
-
-  if (!IS_OF_TYPE(mod, stackerBase, 1)) {
-    printf("error in stackerGantry::createGeometry():\n");
-    printf("  base must be type stackerBase.\n");
-    return 0;
-  }
-  base = (stackerBase *)mod;
+  const stackerBase *base = getStackerBase(this);
+  if (!base) return 0;
 
   if (!context) {
-    printf("error in stackerGantry::createGeometry():\n");
-    printf("  no componentContext specified\n");
+    logError("stackerGantry::createGeometry");
+    logPrintf("  component context required.\n");
     return 0;
   }
-
   GET_COMPONENT(act[0], rotaryActuator, 0);
   GET_COMPONENT(gbx[0], gearBox, 1);
-  GET_COMPONENT(act[1], rotaryActuator, 1);
-  GET_COMPONENT(gbx[1], gearBox, 2);
-
-  hoffset = getParam(6)->val;
+  GET_COMPONENT(act[1], rotaryActuator, 2);
+  GET_COMPONENT(gbx[1], gearBox, 3);
+  if (errors) return 0;
+  for (int i = 0; i < 2; i++) computeLinearLimits(lim[i], &act[i], &gbx[i]);
 
   // get some dimensions from the stackerBase
   len = (base->ny + 3) * stackerBinWidth + getParam(4)->val;
   height = (base->nz + 2) * stackerBinHeight + getParam(5)->val;
-  double offset = -base->yc;
 
-  printf("base: %p\n", base);
-  printf("ny: %d\n", base->ny);
-  printf("len: %g\n", len);
-  printf("height: %g\n", height);
-  as = new assembly;
+  as = std::make_unique<assembly>();
+  Connector connect(this);
 
-  //////////////////////////////
-  // create left support
-  //////////////////////////////
-  part *support1 = createBlockPart(triple(0.22, 0.05, height + 0.705), m);
-  support1->name = "stackerGantrySupport1";
-  support1->getConnector(0)->frame = tmatrix(
-      M_PI, 0, 0, 0.11, offset - stackerBinWidth * 1.5, stackerBaseHeight);
-  support1->getConnector(1)->frame = tmatrix(M_PI / 2, 0, 0, 0.11, 0, 0.25);
-
-  connector *c = new connector(support1, 2);
-  support1->getConnector(2)->frame =
-      tmatrix(M_PI / 2, 0, 0, 0.11, 0, height + 0.705 - 0.15);
-
-  c = new connector(support1, 3);
-  c->frame = tmatrix(-M_PI / 2, 0, 0, 0.11, 0.05, 0.25);
-
-  as->addPart(support1);
+  // The supports, at both ends of the rack. The module's
+  // connector is at the robot's position, and the first support 1.5 bins before
+  // the start of the rack.
+  part *support1 = addSupport(as.get(), height + 0.705, "gantrySupport1");
   as->root = support1;
+  support1->getConnector(0)->frame = tmatrix(
+      0, M_PI, 0, 0.11, base->yc + stackerBinWidth * 1.5, stackerBaseHeight);
+  support1->getConnector(1)->frame = tmatrix(-M_PI / 2, 0, 0, 0.11, 0.05, 0.25);
+  connector *top1 = support1->addConnector();
+  top1->frame = tmatrix(-M_PI / 2, 0, 0, 0.11, 0.05, height + 0.705 - 0.15);
+  connector *motorMount = support1->addConnector();
+  motorMount->frame = tmatrix(M_PI / 2, 0, 0, 0.11, 0, 0.25);
 
-  //////////////////////////////
-  // create right support
-  //////////////////////////////
-  part *support2 = createBlockPart(triple(0.22, 0.05, height + 0.705), m);
-  support2->name = "stackerGantrySupport2";
-  support2->getConnector(0)->frame = tmatrix(M_PI / 2, 0, 0, 0.11, 0.05, 0.25);
-  delete support2->getConnector(1);
-  support2->connectors->removePtr(1);
-  as->addPart(support2);
+  part *support2 = addSupport(as.get(), height + 0.705, "gantrySupport2");
+  support2->getConnector(0)->frame = tmatrix(-M_PI / 2, 0, 0, 0.11, 0, 0.25);
 
-  //////////////////////////////
-  // make beam, and add another connector at the end
-  //////////////////////////////
-  part *beam = makeBoxBeam(len, 0.18, 0.19, beamHt - 0.01, beamHt, m, 1);
-  c = new connector(beam, 2);
-  c->frame = beam->getConnector(0)->frame;
-  beam->name = "stackerGantryBeam";
-  as->addPart(beam);
+  // the horizontal beams
+  part *beam = addBeam(as.get(), len, 0.18, 0.19, 0.29, 0.3, "gantryBeam");
+  part *beam2 = addBeam(as.get(), len, 0.18, 0.19, 0.29, 0.3, "gantryBeam2");
+  connector *beamTrack = beam->addConnector();
+  beamTrack->frame = tmatrix::identity;
 
-  //////////////////////////////
-  // make beam, and add another connector at the end
-  //////////////////////////////
-  part *beam2 = makeBoxBeam(len, 0.18, 0.19, beamHt - 0.01, beamHt, m, 1);
-  beam->name = "stackerGantryBeam";
-  delete beam2->getConnector(1);
-  beam2->connectors->removePtr(1);
-  as->addPart(beam2);
+  // the shuttle that slides along the beam. In its coordinates, z points along
+  // the rack, and -y up.
+  part *shuttle =
+      addBeam(as.get(), shuttleLength, 0.2, 0.21, 0.3, 0.31, "gantryShuttle");
+  shuttle->getConnector(1)->frame = tmatrix(M_PI / 2, 0, 0, 0, -0.155, 0.1);
+  connector *shuttleMotor = shuttle->addConnector();
+  shuttleMotor->frame = tmatrix(0, M_PI / 2, 0, 0.105, 0, 0.1);
 
-  //////////////////////////////
-  // make the shuttle-thingie that slides along the beam.  Add connectors
-  // for attaching other modules.
-  //////////////////////////////
-  part *shuttle = makeBoxBeam(0.2, 0.2, 0.21, 0.3, 0.31, m, 1);
-  shuttle->name = "stackerGantryShuttle";
-  c = shuttle->getConnector(1);
-  c->frame = tmatrix(-M_PI / 2, 0, 0, 0, 0.155, 0.1);
-  c = new connector(shuttle, 2);
-  c->frame = tmatrix(0, M_PI / 2, 0, 0.105, 0, 0.1);
-  as->addPart(shuttle);
+  // the vertical beam, and what guides it at the top
+  part *vbeam =
+      addBeam(as.get(), height, 0.184, 0.19, 0.184, 0.19, "gantryVBeam");
+  connector *vbeamTrack = vbeam->addConnector();
+  vbeamTrack->frame = tmatrix::identity;
+  part *shuttle2 =
+      addBeam(as.get(), shuttleLength, 0.2, 0.21, 0.3, 0.31, "gantryShuttle2");
+  shuttle2->getConnector(0)->frame = tmatrix(M_PI / 2, 0, 0, 0, 0.155, 0.1);
 
-  //////////////////////////////
-  // make the vertical beam
-  //////////////////////////////
-  part *vbeam = makeBoxBeam(height, 0.184, 0.19, 0.184, 0.19, m, 1);
-  c = new connector(vbeam, 2);
-  c->frame = vbeam->getConnector(0)->frame;
-  as->addPart(vbeam);
+  // The shuttle that moves up and down. The rest of the robot is on the side
+  // that faces the end of the rack.
+  part *shuttle3 =
+      addBeam(as.get(), shuttleLength, 0.2, 0.21, 0.2, 0.21, "gantryShuttle3");
+  shuttle3->getConnector(1)->frame = tmatrix(-M_PI / 2, 0, 0, 0, 0.105, 0.1);
 
-  //////////////////////////////
-  // make another shuttle-thingie
-  // for the top beam
-  //////////////////////////////
-  part *shuttle2 = makeBoxBeam(0.2, 0.2, 0.21, 0.3, 0.31, m, 1);
-  shuttle2->name = "stackerGantryShuttle2";
-  c = shuttle2->getConnector(0);
-  c->frame = tmatrix(-M_PI / 2, 0, 0, 0, -0.155, 0.1);
-  c = shuttle2->getConnector(1);
-  c->frame = tmatrix(0, 0, 0, 0, 0.105, 0);
-  as->addPart(shuttle2);
+  part *actuator0 = addActuator(as.get(), &act[0], &gbx[0], "gantryActuator0");
+  part *actuator1 = addActuator(as.get(), &act[1], &gbx[1], "gantryActuator1");
 
-  //////////////////////////////
-  // add shuttle for the vertical
-  // beam
-  //////////////////////////////
-  part *shuttle3 = makeBoxBeam(0.2, 0.2, 0.21, 0.2, 0.21, m, 1);
-  shuttle3->name = "stackerGantryShuttle3";
-  c = shuttle3->getConnector(1);
-  c->frame = tmatrix(M_PI / 2, 0, 0, 0, -0.105, 0.1);
-  as->addPart(shuttle3);
-  shuttlePart = shuttle3;
-
-  //////////////////////////////
-  // make the motors & gearboxes
-  //////////////////////////////
-  part *actPart[2];
-  for (int i = 0; i < 2; i++) {
-    Polyhedron *motorPoly =
-        makeRegularPrism(8, act[i].length, act[i].diameter / 2);
-    Polyhedron *gearboxPoly =
-        makeRegularPrism(8, gbx[i].length, gbx[i].diameter / 2);
-    transformPolyCoords(motorPoly, triple(0, 0, gbx[i].length), quaternion(0));
-    actPart[i] = new part;
-    actPart[i]->addMPoly(motorPoly, act[i].density);
-    actPart[i]->addMPoly(gearboxPoly, gbx[i].density);
-    c = new connector(actPart[i], 0);
-    as->addPart(actPart[i]);
-    actPart[i]->name = actPartName[i];
-  }
-
-  //////////////////////////////
   // connect parts
-  //////////////////////////////
-  connection *cn =
-      connection::makeConnection(connection::TRANSLATING, beam->getConnector(2),
-                                 shuttle->getConnector(0), 0, this);
-  cn->useLimits = 1;
-  cn->min = 0.006;
-  cn->max = len - 0.206;
-
-  cn = connection::makeConnection(connection::TRANSLATING,
-                                  vbeam->getConnector(2),
-                                  shuttle3->getConnector(0), 0, this);
-  cn->useLimits = 1;
-  cn->min = 0.006;
-  cn->max = height - 0.206;
-
-  connection::makeConnection(connection::RIGID, support1->getConnector(1),
-                             beam->getConnector(0), 0, this);
-
-  connection::makeConnection(connection::RIGID, support1->getConnector(2),
-                             beam2->getConnector(0), 0, this);
-
-  connection::makeConnection(connection::RIGID, beam->getConnector(1),
-                             support2->getConnector(0), 1, this);
-
-  connection::makeConnection(connection::RIGID, shuttle->getConnector(1),
-                             vbeam->getConnector(0), 1, this);
-
-  connection::makeConnection(connection::RIGID, vbeam->getConnector(1),
-                             shuttle2->getConnector(0), 0, this);
-
-  // connect actuator parts
-  connection::makeConnection(connection::RIGID, support1->getConnector(3),
-                             actPart[0]->getConnector(0), 1, this);
-
-  connection::makeConnection(connection::RIGID, shuttle->getConnector(2),
-                             actPart[1]->getConnector(0), 1, this);
+  connect.rigid(support1->getConnector(1), beam->getConnector(0));
+  connect.rigid(top1, beam2->getConnector(0));
+  connect.rigid(beam->getConnector(1), support2->getConnector(0));
+  connect.slide(beamTrack, shuttle->getConnector(0), 0, len, lim[0]);
+  connect.rigid(shuttle->getConnector(1), vbeam->getConnector(0));
+  connect.rigid(vbeam->getConnector(1), shuttle2->getConnector(0));
+  connect.slide(vbeamTrack, shuttle3->getConnector(0), 1, height, lim[1]);
+  connect.rigid(motorMount, actuator0->getConnector(0));
+  connect.rigid(shuttleMotor, actuator1->getConnector(0));
 
   as->addConnector(support1->getConnector(0));
   as->addConnector(shuttle3->getConnector(1));
+  assignConnectorIDs();
 
-  for (i = 0; i < 2; i++) {
-    lim[i].computeLimits(&act[i], &gbx[i]);
-    lim[i].adjustPowerForEfficiency(0.9);
-    lim[i].adjustTorqueForRatio(1.0 / gantryCogRadius, 1e6, 1e6);
-  }
+  return connect.errors == 0;
+}
 
+int stackerGantry::initializeDependencyTable(void) {
+  if (!depTab.empty()) return 0;
+  // the gearboxes depend on the motors; the lengths don't depend on anything
+  depTab = {{}, {0}, {}, {2}, {}, {}};
   return 1;
+}
+
+//////////////////////////////////////////////////////////////////////
+// stackerTranslator
+//////////////////////////////////////////////////////////////////////
+paramSpec *stackerTranslator::getParamSpec(void) const {
+  static paramSpec specs[] = {
+      {"sel-motor", "", "motor selection (int)", 0.0, NULL, NULL,
+       "rotaryActuator"},
+      {"sel-gearbox", "", "gearbox selection (int)", 0.0, NULL, NULL,
+       "gearBox"},
+      {"extra-length", "m", "length beyond the rack (m)", 0, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
+  return specs;
 }
 
 int stackerTranslator::createGeometry(handedness which) {
-  Material m;
-  m.density = 2700;
-  module *mod = cfg->getModule(0);
   const component *temp;
   int errors = 0;
-
-  if (!IS_OF_TYPE(mod, stackerBase, 1)) {
-    printf("error in stackerTranslator::createGeometry():\n");
-    printf("  base must be type stackerBase.\n");
-    return 0;
-  }
-  base = (stackerBase *)mod;
+  const stackerBase *base = getStackerBase(this);
+  if (!base) return 0;
 
   if (!context) {
-    printf("error in stackerTranslator::createGeometry():\n");
-    printf("  no componentContext specified\n");
+    logError("stackerTranslator::createGeometry");
+    logPrintf("  component context required.\n");
     return 0;
   }
-
   GET_COMPONENT(act, rotaryActuator, 0);
   GET_COMPONENT(gbx, gearBox, 1);
+  if (errors) return 0;
+  computeLinearLimits(lim, &act, &gbx);
 
   // get some dimensions from the stackerBase
   len = (base->ny + 3) * stackerBinWidth + getParam(2)->val;
-  double offset = -base->yc;
 
-  printf("base: %p\n", base);
-  printf("ny: %d\n", base->ny);
-  printf("len: %g\n", len);
-  as = new assembly;
+  as = std::make_unique<assembly>();
+  Connector connect(this);
 
-  //////////////////////////////
-  // create left support
-  //////////////////////////////
-  part *support1 = createBlockPart(triple(0.22, 0.05, 0.4), m);
-  support1->name = "stackerTranslatorSupport1";
-  support1->getConnector(0)->frame = tmatrix(
-      M_PI, 0, 0, 0.11, offset - stackerBinWidth * 1.5, stackerBaseHeight);
-  support1->getConnector(1)->frame = tmatrix(M_PI / 2, 0, 0, 0.11, 0.0, 0.25);
-  connector *c = new connector(support1, 2);
-  c->frame = tmatrix(-M_PI / 2, 0, 0, 0.11, 0.05, 0.25);
-
-  as->addPart(support1);
+  // the supports; see stackerGantry
+  part *support1 = addSupport(as.get(), 0.4, "translatorSupport1");
   as->root = support1;
+  support1->getConnector(0)->frame = tmatrix(
+      0, M_PI, 0, 0.11, base->yc + stackerBinWidth * 1.5, stackerBaseHeight);
+  support1->getConnector(1)->frame = tmatrix(-M_PI / 2, 0, 0, 0.11, 0.05, 0.25);
+  connector *motorMount = support1->addConnector();
+  motorMount->frame = tmatrix(M_PI / 2, 0, 0, 0.11, 0, 0.25);
 
-  //////////////////////////////
-  // create right support
-  //////////////////////////////
-  part *support2 = createBlockPart(triple(0.22, 0.05, 0.4), m);
-  support2->name = "stackerTranslatorSupport2";
-  support2->getConnector(0)->frame = tmatrix(M_PI / 2, 0, 0, 0.11, 0.05, 0.25);
-  delete support2->getConnector(1);
-  support2->connectors->removePtr(1);
-  as->addPart(support2);
+  part *support2 = addSupport(as.get(), 0.4, "translatorSupport2");
+  support2->getConnector(0)->frame = tmatrix(-M_PI / 2, 0, 0, 0.11, 0, 0.25);
 
-  //////////////////////////////
-  // make beam, and add another connector at the end
-  //////////////////////////////
-  part *beam = makeBoxBeam(len, 0.18, 0.19, 0.28, 0.29, m, 1);
-  c = new connector(beam, 2);
-  c->frame = beam->getConnector(0)->frame;
-  beam->name = "stackerTranslatorBeam";
-  as->addPart(beam);
+  part *beam = addBeam(as.get(), len, 0.18, 0.19, 0.28, 0.29, "translatorBeam");
+  connector *beamTrack = beam->addConnector();
+  beamTrack->frame = tmatrix::identity;
 
-  //////////////////////////////
-  // make the shuttle-thingie that slides along the beam.  Add connectors
-  // for attaching other modules.
-  //////////////////////////////
-  part *shuttle = makeBoxBeam(0.2, 0.2, 0.21, 0.3, 0.31, m, 1);
-  shuttle->name = "stackerTranslatorShuttle";
-  c = shuttle->getConnector(1);
-  c->frame = tmatrix(M_PI / 2, 0, 0, 0, -0.155, 0.1);
-  c = new connector(shuttle, 2);
-  c->frame = tmatrix(0, M_PI / 2, 0, 0.105, 0, 0.1);
-  c = new connector(shuttle, 3);
-  c->frame = tmatrix(-M_PI / 2, 0, 0, 0, 0.155, 0.1);
-  as->addPart(shuttle);
+  // The shuttle that slides along the beam. z points along the rack, and -y
+  // away from the floor (or ceiling), where connector 1 is. The other two are
+  // on the side of the motor, and on the opposite one.
+  part *shuttle = addBeam(as.get(), shuttleLength, 0.2, 0.21, 0.3, 0.31,
+                          "translatorShuttle");
+  shuttle->getConnector(1)->frame = tmatrix(M_PI / 2, 0, 0, 0, -0.155, 0.1);
+  connector *side1 = shuttle->addConnector();
+  side1->frame = tmatrix(0, M_PI / 2, 0, 0.105, 0, 0.1);
+  connector *side2 = shuttle->addConnector();
+  side2->frame = tmatrix(0, -M_PI / 2, 0, -0.105, 0, 0.1);
 
-  //////////////////////////////
-  // make the motor & gearbox
-  //////////////////////////////
-  Polyhedron *motorPoly = makeRegularPrism(8, act.length, act.diameter / 2);
-  Polyhedron *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter / 2);
-  transformPolyCoords(motorPoly, triple(0, 0, gbx.length), quaternion(0));
-  part *actPart = new part;
-  actPart->addMPoly(motorPoly, act.density);
-  actPart->addMPoly(gearboxPoly, gbx.density);
-  c = new connector(actPart, 0);
+  part *actuator = addActuator(as.get(), &act, &gbx, "translatorActuator");
+
+  connect.rigid(support1->getConnector(1), beam->getConnector(0));
+  connect.rigid(beam->getConnector(1), support2->getConnector(0));
+  connect.slide(beamTrack, shuttle->getConnector(0), 0, len, lim);
+  connect.rigid(motorMount, actuator->getConnector(0));
 
   as->addConnector(support1->getConnector(0));
   as->addConnector(shuttle->getConnector(1));
-  as->addConnector(shuttle->getConnector(2));
-  as->addConnector(shuttle->getConnector(3));
+  as->addConnector(side1);
+  as->addConnector(side2);
+  assignConnectorIDs();
 
-  connection *cn =
-      connection::makeConnection(connection::TRANSLATING, beam->getConnector(2),
-                                 shuttle->getConnector(0), 0, this);
-  cn->useLimits = 1;
-  cn->min = 0.006;
-  cn->max = len - 0.206;
-  connection::makeConnection(connection::RIGID, support1->getConnector(1),
-                             beam->getConnector(0), 0, this);
+  return connect.errors == 0;
+}
 
-  connection::makeConnection(connection::RIGID, beam->getConnector(1),
-                             support2->getConnector(0), 1, this);
-  connection::makeConnection(connection::RIGID, support1->getConnector(2),
-                             actPart->getConnector(0), 1, this);
-
-  lim.computeLimits(&act, &gbx);
-  lim.adjustPowerForEfficiency(0.9);
-  lim.adjustTorqueForRatio(1.0 / gantryCogRadius, 1e6, 1e6);
-
+int stackerTranslator::initializeDependencyTable(void) {
+  if (!depTab.empty()) return 0;
+  depTab = {{}, {0}, {}};  // the gearbox depends on the motor
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+// stackerVTranslator
+//////////////////////////////////////////////////////////////////////
+paramSpec *stackerVTranslator::getParamSpec(void) const {
+  static paramSpec specs[] = {
+      {"sel-motor", "", "motor selection (int)", 0.0, NULL, NULL,
+       "rotaryActuator"},
+      {"sel-gearbox", "", "gearbox selection (int)", 0.0, NULL, NULL,
+       "gearBox"},
+      {"extra-height", "m", "height above the rack (m)", 0, NULL, NULL, NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
+  return specs;
+}
+
 int stackerVTranslator::createGeometry(handedness which) {
-  Material m;
-  m.density = 2700;
-  module *mod = cfg->getModule(0);
   const component *temp;
   int errors = 0;
-
-  if (!IS_OF_TYPE(mod, stackerBase, 1)) {
-    printf("error in stackerVTranslator::createGeometry():\n");
-    printf("  base must be type stackerBase.\n");
-    return 0;
-  }
-  base = (stackerBase *)mod;
+  const stackerBase *base = getStackerBase(this);
+  if (!base) return 0;
 
   if (!context) {
-    printf("error in stackerVTranslator::createGeometry():\n");
-    printf("  no componentContext specified\n");
+    logError("stackerVTranslator::createGeometry");
+    logPrintf("  component context required.\n");
     return 0;
   }
-
   GET_COMPONENT(act, rotaryActuator, 0);
   GET_COMPONENT(gbx, gearBox, 1);
+  if (errors) return 0;
+  computeLinearLimits(lim, &act, &gbx);
 
   // get some dimensions from the stackerBase
   height = (base->nz + 2) * stackerBinHeight + getParam(2)->val;
 
-  as = new assembly;
+  as = std::make_unique<assembly>();
+  Connector connect(this);
 
-  //////////////////////////////
-  // make beam, and add another connector at the end
-  //////////////////////////////
-  part *beam = makeBoxBeam(height, 0.18, 0.19, 0.28, 0.29, m, 1);
-  beam->getConnector(1)->frame = tmatrix(M_PI, 0, 0, 0, 0, height);
-  connector *c = new connector(beam, 2);
-  c->frame = beam->getConnector(0)->frame;
-  beam->getConnector(0)->frame = tmatrix(M_PI, 0, 0, 0, 0, 0);
-  beam->name = "stackerVTranslatorBeam";
-  as->addPart(beam);
+  part *beam =
+      addBeam(as.get(), height, 0.18, 0.19, 0.28, 0.29, "vTranslatorBeam");
   as->root = beam;
+  beam->getConnector(0)->frame = tmatrix(M_PI, 0, 0, 0, 0, 0);
+  connector *beamTrack = beam->addConnector();
+  beamTrack->frame = tmatrix::identity;
 
-  //////////////////////////////
-  // make the shuttle-thingie that slides along the beam.  Add connectors
-  // for attaching other modules.
-  //////////////////////////////
-  part *shuttle = makeBoxBeam(0.2, 0.2, 0.21, 0.3, 0.31, m, 1);
-  shuttle->name = "stackerVTranslatorShuttle";
-  c = shuttle->getConnector(1);
-  c->frame = tmatrix(-M_PI / 2, 0, 0, 0, 0.155, 0.1);
-  as->addPart(shuttle);
+  part *shuttle = addBeam(as.get(), shuttleLength, 0.2, 0.21, 0.3, 0.31,
+                          "vTranslatorShuttle");
+  shuttle->getConnector(1)->frame = tmatrix(-M_PI / 2, 0, 0, 0, 0.155, 0.1);
 
-  //////////////////////////////
-  // make the motor & gearbox
-  //////////////////////////////
-  Polyhedron *motorPoly = makeRegularPrism(8, act.length, act.diameter / 2);
-  Polyhedron *gearboxPoly = makeRegularPrism(8, gbx.length, gbx.diameter / 2);
-  transformPolyCoords(motorPoly, triple(0, 0, gbx.length), quaternion(0));
-  part *actPart = new part;
-  actPart->addMPoly(motorPoly, act.density);
-  actPart->addMPoly(gearboxPoly, gbx.density);
-  c = new connector(actPart, 0);
+  part *actuator = addActuator(as.get(), &act, &gbx, "vTranslatorActuator");
+
+  connect.slide(beamTrack, shuttle->getConnector(0), 0, height, lim);
+  connect.rigid(beam->getConnector(1), actuator->getConnector(0));
 
   as->addConnector(beam->getConnector(0));
   as->addConnector(shuttle->getConnector(1));
+  assignConnectorIDs();
 
-  connection *cn =
-      connection::makeConnection(connection::TRANSLATING, beam->getConnector(2),
-                                 shuttle->getConnector(0), 0, this);
-  cn->useLimits = 1;
-  cn->min = 0.006;
-  cn->max = height - 0.206;
+  return connect.errors == 0;
+}
 
-  lim.computeLimits(&act, &gbx);
-  lim.adjustPowerForEfficiency(0.9);
-  lim.adjustTorqueForRatio(1.0 / gantryCogRadius, 1e6, 1e6);
-
+int stackerVTranslator::initializeDependencyTable(void) {
+  if (!depTab.empty()) return 0;
+  depTab = {{}, {0}, {}};  // the gearbox depends on the motor
   return 1;
 }
 
+//////////////////////////////////////////////////////////////////////
+// stackerGripper
+//////////////////////////////////////////////////////////////////////
+paramSpec *stackerGripper::getParamSpec(void) const {
+  static paramSpec specs[] = {
+      {"extra-length", "m", "length in addition to 0.26 m", 0.1, NULL, NULL,
+       NULL},
+      {NULL, NULL, NULL, 0.0, NULL, NULL, NULL}};
+  return specs;
+}
+
 int stackerGripper::createGeometry(handedness which) {
-  as = new assembly;
-  part *p = new part;
-
-  double len = 0.26 + getParam(0)->val;
-
-  Polyhedron *p1 =
-      createBlock(triple(0.04, 0.006, len - 0.02), triple(0, 0, 0));
-
-  Polyhedron *p2 =
-      createBlock(triple(0.005, 0.006, len - 0.02), triple(0.0175, -0.006, 0));
-  p2->vertices[4] -= triple(0, 0, 0.05);
-  p2->vertices[5] -= triple(0, 0, 0.05);
-
-  Polyhedron *p3 =
-      createBlock(triple(0.01, 0.006, 0.07), triple(-0.01, 0, len - 0.04));
-  p3->vertices[1] -= triple(0, 0, 0.01);
-  p3->vertices[2] -= triple(0, 0, 0.01);
-
-  Polyhedron *p4 =
-      createBlock(triple(0.01, 0.006, 0.07), triple(0.04, 0, len - 0.04));
-  p4->vertices[0] -= triple(0, 0, 0.01);
-  p4->vertices[3] -= triple(0, 0, 0.01);
-
-  p->addMPoly(p1, 2700);
-  p->addMPoly(p2, 2700);
-  p->addMPoly(p3, 2700);
-  p->addMPoly(p4, 2700);
-
-  connector *c = new connector(p, 0);
-  c->frame = tmatrix(0, M_PI, 0, 0.02, 0, 0);
-  as->addPart(p);
+  as = std::make_unique<assembly>();
+  part *p = as->addPart(std::make_unique<part>());
+  p->name = "stackerGripper";
   as->root = p;
+
+  const double len = 0.26 + getParam(0)->val;
+
+  // the blade, and a rib that supports it
+  p->addMPoly(createBlock(triple(0.04, 0.006, len - 0.02), triple(0, 0, 0),
+                          aluminumDensity, G_YELLOW2));
+  p->addMPoly(createBlock(triple(0.005, 0.006, len - 0.07),
+                          triple(0.0175, -0.006, 0), aluminumDensity,
+                          G_YELLOW2));
+  // the hooks
+  for (const double x : {-0.01, 0.04}) {
+    p->addMPoly(createBlock(triple(0.01, 0.006, 0.07), triple(x, 0, len - 0.04),
+                            aluminumDensity, G_YELLOW2));
+  }
+
+  connector *c = p->addConnector(0);
+  c->frame = tmatrix(0, M_PI, 0, 0.02, 0, 0);
   as->addConnector(c);
 
-  c = new connector(p, 1);
-  c->frame = tmatrix(-M_PI / 2, 0, 0, 0.02, 0, 0);
+  // on top of the blade, for a joint with a vertical axis
+  c = p->addConnector(1);
+  c->frame = tmatrix(-M_PI / 2, 0, 0, 0.02, 0.006, 0);
   as->addConnector(c);
+  assignConnectorIDs();
 
+  // The blade points along the -x axis of the TCP, whose z axis points up from
+  // the blade.
   tcpPart = p;
   q = quaternion(cos(M_PI / 4), sin(M_PI / 4) * triple(0, 1, 0)) *
       quaternion(cos(M_PI / 4), sin(M_PI / 4) * triple(-1, 0, 0));
   x = triple(0.02, 0.006, len);
 
-  // add a connector just so we can visualize where the TCP is
-  c = new connector(p, 2);
-  matrixToTmatrix(c->frame, matrix(q));
-  c->frame[0][3] = x(0);
-  c->frame[1][3] = x(1);
-  c->frame[2][3] = x(2);
-
   return 1;
 }
 
-int stackerGantry::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
-
-  ptrList *l = new ptrList(1);
-  l->addPtr(0);  // gearbox depends on motor (param 0)
-
-  depTab.addPtr(NULL);  // motor
-  depTab.addPtr(l);     // gearbox
-
-  l = new ptrList(1);
-  l->addPtr((void *)2);  // gearbox 1 depends on motor 1 (param 2)
-
-  depTab.addPtr(NULL);  // motor
-  depTab.addPtr(l);     // gearbox
-
-  printf("stackerGantry::depTab.n = %d\n", depTab.n);
-
-  return 1;
-}
-
-int stackerTranslator::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
-
-  ptrList *l = new ptrList(1);
-  l->addPtr(0);  // gearbox depends on motor (param 0)
-
-  depTab.addPtr(NULL);  // motor
-  depTab.addPtr(l);     // gearbox
-
-  printf("stackerTranslator::depTab.n = %d\n", depTab.n);
-
-  return 1;
-}
-
-int stackerVTranslator::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
-
-  ptrList *l = new ptrList(1);
-  l->addPtr(0);  // gearbox depends on motor (param 0)
-
-  depTab.addPtr(NULL);  // motor
-  depTab.addPtr(l);     // gearbox
-
-  printf("stackerVTranslator::depTab.n = %d\n", depTab.n);
-
-  return 1;
+void addStackerModules(void) {
+  ADD_DB_TYPE(module, stackerBase, NULL);
+  ADD_DB_TYPE(module, stackerGantry, stackerGantry::initializeDependencyTable);
+  ADD_DB_TYPE(module, stackerTranslator,
+              stackerTranslator::initializeDependencyTable);
+  ADD_DB_TYPE(module, stackerVTranslator,
+              stackerVTranslator::initializeDependencyTable);
+  ADD_DB_TYPE(module, stackerGripper, NULL);
 }

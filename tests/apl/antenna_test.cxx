@@ -96,9 +96,9 @@ TEST(AntennaPathTest, TargetDirection) {
   ExpectNear(antennaPath::direction(path.orientation[0]),
              triple(0, std::cos(M_PI / 6), std::sin(M_PI / 6)));
   // rotations around that direction don't count
-  ExpectNear(path.makeRotationProjection(
-                 antennaPath::direction(path.orientation[0])),
-             triple(0, 0, 0));
+  ExpectNear(
+      path.makeRotationProjection(antennaPath::direction(path.orientation[0])),
+      triple(0, 0, 0));
 }
 
 TEST(AntennaPathTest, RotationReachesTheTarget) {
@@ -109,7 +109,9 @@ TEST(AntennaPathTest, RotationReachesTheTarget) {
        {normalize(triple(-1, 0.5, 2)), z1, triple(-1 * z1)}) {
     const triple rot = antennaPath::computeRotation(z1, z2, all);
     const double angle = abs(rot);
-    const quaternion q = angle > 0 ? quaternion(cos(angle / 2), sin(angle / 2) / angle * rot) : quaternion(0);
+    const quaternion q =
+        angle > 0 ? quaternion(cos(angle / 2), sin(angle / 2) / angle * rot)
+                  : quaternion(0);
     ExpectNear(q * z1 * ~q, z2, 1e-9);
   }
 }
@@ -119,8 +121,8 @@ TEST(AntennaPathTest, RotationUsesPossibleAxes) {
   matrix3 onlyZ;
   onlyZ.makeIdentity();
   onlyZ(0, 0) = onlyZ(1, 1) = 0;
-  ExpectNear(antennaPath::computeRotation(
-                 triple(1, 0, 0), normalize(triple(1, 1, 0.2)), onlyZ),
+  ExpectNear(antennaPath::computeRotation(triple(1, 0, 0),
+                                          normalize(triple(1, 1, 0.2)), onlyZ),
              triple(0, 0, M_PI / 4), 1e-9);
   // and doesn't move a vertical antenna
   ExpectNear(antennaPath::computeRotation(triple(0, 0, 1),
