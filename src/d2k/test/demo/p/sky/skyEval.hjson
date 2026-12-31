@@ -1,0 +1,190 @@
+# A robot with three hands assembles a space structure: it grabs a tube, and
+# carries it along the first tube of the structure while it walks on that.
+include: ["../walker/walkerDB.hjson"]
+
+evalType: skyEvaluator
+
+# the friction only affects the power and torque limits, not the motion
+addDynamicJointFriction: false
+useKinematicFriction: true
+
+preventInitialPose: true
+lowDetailTubeNumSides: 16
+
+libraries: {plugins: ["path", "sky"], auxFuncs: ["glDisplayInit"]}
+
+synGLDisplay: {
+  useLowDetail: false
+  smoothShading: true
+  verboseLevel: 1
+  eyePos_m: [-3.0, 5.0, 7.0]
+  lookAt_m: [2.5, 2.0, 1.0]
+  vup: [0.0, 1.0, 0.0]
+  fov_deg: 70.0
+}
+
+evaluator: {
+  maxRealtime_s: 1000.0
+  simTimeout_s: 1000.0
+  startPaused: true
+  dt_s: 0.06
+  useGravity: false
+  recordFrames: false
+  animBaseName: /user/blah/redneck/temp/ffAnim
+  verboseLevel: 1
+
+  background: [0.0, 0.0, 0.0]
+
+  numTaskParams: 0
+}
+
+pathEvaluator: {
+  useDynamicSimulation: true
+  numEndPoints: 3
+  numBasePoses: 1
+  doBaseMoves: false
+  baseFixed: false
+  baseCost: 1.0
+  chainCost: 1.0
+  simChainCost: 1.0
+  posThresh_m: [0.1, 0.001, 0.001]
+  orientationThresh_deg: [1, 0.1, 0.01]
+  originPos_m: [0.0, 2.5, 1.5]
+  originOrientation: [0.7071, 0.7071, 0.0, 0.0]
+}
+
+skyEvaluator: {
+  transitionDist_m: 0.339
+  approachDist_m: 0.199
+  stride_m: 1.8
+  hOffset_m: 0.223
+  vOffset_m: 0.269
+  approachAngle_deg: 0
+  tol_m: 0.005
+  viaTol_m: 0.5
+  angleTol_deg: 3
+  vTol_m_per_s: 0.02
+  graspWeight: 1.0
+  walkingWeight: 1.0
+  transitionWeight: 0.5
+  pullWeight: 1.0
+  firstGraspPoint: 0
+  pathTimeout_s: 60.0
+  computeLinkPath: false
+
+  # the hand is between the payload and the tube that the robot walks on
+  pullMargin_m: 0.199
+  dragDist_m: -1.86
+  dragAngle0_deg: 225
+  dragAngle1_deg: 225
+  dragAngle2_deg: 225
+  grabApproach_m: 0.3
+  grabAngle_deg: 0
+  transitionReach_m: 0.556
+  # This robot was only made for the first of the three tubes. It also goes past
+  # some joint limits: it fails with addJointLimitConstraints: true.
+  numSegments: 1
+}
+
+dynamicSystem: {solverContext: "rungeKutta4"}
+
+rungeKutta4: {maxDt_s: 0.015, tol: 1e-5, maxSteps: 20}
+
+components: [
+  {
+    class: sriController
+
+    label: controller
+    maxDt_s: 0.02
+    mu: 0.1
+    lambda0: 0.01
+    minRate: 0.0001
+    verboseLevel: 1
+  }
+  {
+    class: collisionDetector
+
+    checkSelfCollisions: false
+    readObstacles: false
+    verboseLevel: 1
+  }
+  {
+    class: ffController
+
+    enabled: true
+    label: ffController
+    maxDt_s: 0.02
+    mu: 0.1
+    lambda0: 0.01
+    minRate: 0.0001
+    ignoreLimitThresh: 0.2
+    gradientStepSize: 0.005
+    doGradientDescent: true
+    verboseLevel: 1
+  }
+  {
+    class: trussSection
+    label: truss
+    addToDS: true
+
+    len_m: 4.85
+    tubeDiameter_m: 0.048
+    tubeFaces: 16
+    mass_kg: 1e6
+    verboseLevel: 1
+  }
+  {
+    class: trussPayload
+    label: beam
+    addToDS: true
+    originPos_m: [0.9000, 1.5274, 1.5274]
+    initialQ: [0.27060, 0.65328, 0.65328, -0.27060]
+
+    len_m: 1.94
+    tubeDiameter_m: 0.048
+    tubeFaces: 16
+    mass_kg: 20
+    verboseLevel: 1
+  }
+  {
+    class: relativePath
+    label: gaitPath
+
+    np: 4
+    endPtNum: 1
+    pathNum: 0
+    usePayload: false
+    readPath: false
+    tol_m: 0.01
+    vTol_m_per_s: 0.01
+    angleTol_deg: 3
+    vel_m_per_s: 0.5
+    maxAcc_m_per_s2: 1.0
+    omega_deg_per_s: 45
+    maxOmegaDot_deg_per_s2: 90
+    useAppliedForce: false
+    verboseLevel: 1
+    useSameTol: false
+  }
+  {
+    class: relativePath
+    label: payloadPath
+
+    np: 4
+    endPtNum: 2
+    pathNum: 0
+    usePayload: false
+    readPath: false
+    tol_m: 0.01
+    vTol_m_per_s: 0.01
+    angleTol_deg: 3
+    vel_m_per_s: 0.14
+    maxAcc_m_per_s2: 1.0
+    omega_deg_per_s: 45
+    maxOmegaDot_deg_per_s2: 90
+    useAppliedForce: false
+    verboseLevel: 1
+    useSameTol: false
+  }
+  {class: "glDisplayHook", label: "masterDisplay", startPaused: true}
+]

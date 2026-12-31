@@ -57,6 +57,9 @@ set_tests_properties(demo.antenna PROPERTIES
   PASS_REGULAR_EXPRESSION "pathCompletionMetric: val = 1.000000")
 d2k_add_eval_test(arm p/ss/pm.hjson p/ss/ssEval.hjson p/ss/manip.cfg.hjson)
 d2k_add_eval_test(freeFlyer p/ff/ffPM.hjson p/ff/ff.hjson p/ff/best8.cfg.hjson)
+d2k_add_eval_test(sky p/sky/skyPM.hjson p/sky/skyEval.hjson p/sky/sky.cfg.hjson)
+set_tests_properties(demo.sky PROPERTIES
+  PASS_REGULAR_EXPRESSION "taskCompletionMetric: val = 1.000000")
 d2k_add_eval_test(stacker
   p/stacker/stackerPM.hjson p/stacker/stackerEval.hjson
   p/stacker/gantry.cfg.hjson)

@@ -313,7 +313,7 @@ void trussWalker::updatePhase(int newPhase) {
 }
 
 int trussWalker::initializeTrussPath(relativePath *p, trussPath *tp,
-                                         int newPhase) {
+                                     int newPhase) {
   int more = tp->computeNextTarget(fixedPt, movingPt, truss, p, stride,
                                    newPhase, tol, angleTol, vTol, viaTol);
 
@@ -322,7 +322,8 @@ int trussWalker::initializeTrussPath(relativePath *p, trussPath *tp,
   return more;
 }
 
-int trussWalker::initializeTransitionPath(relativePath *p, const tmatrix &goal) {
+int trussWalker::initializeTransitionPath(relativePath *p,
+                                          const tmatrix &goal) {
   p->np = 3;
 
   // first point - lift up from current grasp
@@ -355,7 +356,7 @@ int trussWalker::initializeTransitionPath(relativePath *p, const tmatrix &goal) 
 }
 
 int trussWalker::followPath(relativePath *p, int dynamicsActive,
-                                int useMetrics) {
+                            int useMetrics) {
   int failed = 0;
   triple trussStartPos = truss->l->x;
   clock_t start = clock();
@@ -455,44 +456,36 @@ int trussWalker::walkAlongTruss(trussPath *tp, int doInitialMove) {
   // whether the moving hand holds on to the truss
   int isFree = doInitialMove || movingHandIsFree;
 
-  fixedPt = NULL;
-  movingPt = NULL;
-  //
-  // first, see which endpoint is attached to the truss
-  //
-  for (i = 0; i < numWalkingHands(); i++) {
-    endPointRec *pt = cfg->getEndPoint(i);
-    if (pt->usePayload == 1 && pt->pl == truss) {
-      fixedPt = pt;
+  if (!fixedPt || !movingPt) {
+    // The first time, see which hand is attached to the truss. Later, that may
+    // be the one that has to move next: it lets go when the other one is there.
+    for (i = 0; i < numWalkingHands(); i++) {
+      endPointRec *pt = cfg->getEndPoint(i);
+      if (pt->usePayload == 1 && pt->pl == truss) {
+        fixedPt = pt;
+      } else {
+        movingPt = pt;
+      }
+    }
+
+    if (!fixedPt || !movingPt) {
+      if (verboseLevel > SO_NONE) {
+        logError("trussWalker::walkAlongTruss");
+        logPrintf("  the robot is not already grabbing the truss.\n");
+      }
+      return 0;
+    }
+
+    // set phase based on whether base or tool is attached
+    if (fixedPt->l == cfg->mech->root) {
+      phase = trussPath::MOVING_END;
+      baseEndPt = fixedPt;
+      toolEndPt = movingPt;
     } else {
-      movingPt = pt;
+      phase = trussPath::MOVING_BASE;
+      baseEndPt = movingPt;
+      toolEndPt = fixedPt;
     }
-    if (fixedPt && movingPt) break;
-  }
-
-  //
-  // die if not attached
-  //
-  if (!fixedPt) {
-    if (verboseLevel > SO_NONE) {
-      printf("error in trussWalker::walkAlongTruss():\n");
-      printf("  the robot is not already grabbing truss.\n");
-      fflush(stdout);
-    }
-    return 0;
-  }
-
-  //
-  // set phase based on whether base or tool is attached
-  //
-  if (fixedPt->l == cfg->mech->root) {
-    phase = trussPath::MOVING_END;
-    baseEndPt = fixedPt;
-    toolEndPt = movingPt;
-  } else {
-    phase = trussPath::MOVING_BASE;
-    baseEndPt = movingPt;
-    toolEndPt = fixedPt;
   }
 
   if (doInitialMove) {
@@ -550,6 +543,7 @@ int trussWalker::walkAlongTruss(trussPath *tp, int doInitialMove) {
       }
       completion = 0;
     }
+    if (completion < 0) completion = 0;
   }
 
   walkCompletion = completion;

@@ -76,13 +76,13 @@ trussSegment::trussSegment(const triple &P1, const triple &P2, const triple &Z,
   // add first end polygon
   f[n].indices.resize(n);
   for (i = 0; i < n; i++) {
-    f[n].indices[i] = i;
+    f[n].indices[i] = n - 1 - i;
   }
 
   // add second end polygon
   f[n + 1].indices.resize(n);
   for (i = 0; i < n; i++) {
-    f[n + 1].indices[n - 1 - i] = n + i;
+    f[n + 1].indices[i] = n + i;
   }
 }
 
@@ -115,10 +115,10 @@ trussPath::trussPath(const triple &Start, const triple &Goal,
 }
 
 int trussPath::computeNextTarget(const endPointRec *fixedPt,
-                                 const endPointRec *movingPt,
-                                 payload *truss, relativePath *p,
-                                 double stride, int phase, double tol,
-                                 double angleTol, double vTol, double viaTol) {
+                                 const endPointRec *movingPt, payload *truss,
+                                 relativePath *p, double stride, int phase,
+                                 double tol, double angleTol, double vTol,
+                                 double viaTol) {
   triple wstart = truss->l->T(start);
   triple wgoal = truss->l->T(goal);
   triple wdir = truss->l->Q * dir * (~truss->l->Q);
@@ -143,9 +143,10 @@ int trussPath::computeNextTarget(const endPointRec *fixedPt,
   ///////////////////
   // deproach point
   ///////////////////
-  p->waypt[0] =
-      wstart + wdir * liftDist +
-      movingPt->qworld * triple(0, 0, approachDist) * (~movingPt->qworld);
+  // (the hand may be on another tube)
+  p->waypt[0] = movingPt->xworld + movingPt->qworld *
+                                       triple(0, 0, approachDist) *
+                                       (~movingPt->qworld);
   // truss->l->Q*approachOffset[phase]*(~truss->l->Q);
   p->orientation[0] = (~truss->l->Q) * movingPt->qworld;
   p->stopAtPoint[0] = 0;

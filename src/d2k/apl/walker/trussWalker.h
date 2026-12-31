@@ -40,9 +40,9 @@ class trussPath;
  * moves. The robot needs a virtualBase whose root is the first hand.
  * <p>
  * If the first hand moves, then the second one is fixed, and moves relative to
- * the root of the robot; the evaluator converts the points of the path for that.
- * <p>
- * Requires an ffController, and a relativePath with the label "gaitPath".
+ * the root of the robot; the evaluator converts the points of the path for
+ * that. <p> Requires an ffController, and a relativePath with the label
+ * "gaitPath".
  */
 class trussWalker : public pathEvaluator {
  public:
