@@ -48,6 +48,7 @@ d2k_add_sim_test(moonPatrol moonPatrol.hjson moonPatrol.cfg.hjson)
 d2k_add_sim_test(moonPatrol8 moonPatrol.hjson moonPatrol8.cfg.hjson)
 d2k_add_sim_test(ramp ramp.hjson ramp-Rover.cfg.hjson)
 d2k_add_sim_test(rockerBogie rocker.hjson rockerBogie2.cfg.hjson)
+d2k_add_sim_test(tether ttest.hjson tether.cfg.hjson)
 d2k_add_sim_test(rover rover.hjson rocker2.cfg.hjson)
 
 d2k_add_eval_test(arm p/ss/pm.hjson p/ss/ssEval.hjson p/ss/manip.cfg.hjson)

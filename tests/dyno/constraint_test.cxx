@@ -224,6 +224,79 @@ TEST_P(ConstraintTest, RigidClosureCorrectsRotation) {
   EXPECT_LT(abs(computeOmega(b->Q, a->Q, 1)), 1e-3);
 }
 
+// The center of mass moves on a sphere while the block turns.
+TEST_P(ConstraintTest, TautTetherIsPendulum) {
+  mechanism *m = AddBlock(triple(0.2, 0.3, 0.2), triple(0, 0, 0));
+  AddGravity();
+  SetTolerance(1e-8);
+  link *l = m->root;
+  l->omega = triple(1, 2, 3);
+  m->updateSystemVelFromMech();
+  const triple body_point = l->com;
+  const triple anchor = l->x + triple(0.8, 0.3, 0.1);
+  auto *tether = ds->addObject(
+      std::make_unique<tetherConstraint>(l, body_point, anchor));
+  ASSERT_TRUE(tether);
+  const double length = tether->length();
+  EXPECT_NEAR(length, abs(triple(0.8, 0.3, 0.1)), 1e-9);
+  const double energy = KineticEnergy(m) + PotentialEnergy(m);
+  Simulate(0.4);
+  EXPECT_GT(abs(l->v), 1);
+  EXPECT_NEAR(abs(anchor - l->T(body_point)), length, 1e-5);
+  EXPECT_NEAR(KineticEnergy(m) + PotentialEnergy(m), energy,
+              1e-4 * KineticEnergy(m));
+}
+
+// The parameters: Featherstone's algorithm, and whether impulses are used.
+class LooseTetherTest
+    : public DynoTest,
+      public ::testing::WithParamInterface<std::tuple<bool, bool>> {
+ protected:
+  LooseTetherTest()
+      : algorithm_(std::get<0>(GetParam()), std::get<0>(GetParam())) {}
+
+ private:
+  ScopedAlgorithm algorithm_;
+};
+
+TEST_P(LooseTetherTest, StopsFall) {
+  const bool impulses = std::get<1>(GetParam());
+  mechanism *m = AddBlock(triple(0.2, 0.2, 0.2), triple(0, 0, 0));
+  AddGravity();
+  link *l = m->root;
+  const double top = l->x(2);
+  auto *tether =
+      ds->addObject(std::make_unique<tetherConstraint>(l, l->com, l->x));
+  ASSERT_TRUE(tether);
+  tether->useImpulses = impulses;
+  tether->setLength(0.5);
+  Simulate(0.3);
+  EXPECT_EQ(tether->active, 0);
+  EXPECT_NEAR(l->x(2), top - 0.5 * kGravity * 0.09, 1e-6);
+  Simulate(1.5);
+  EXPECT_EQ(tether->active, 1);
+  EXPECT_NEAR(l->x(2), top - 0.5, 3e-3);
+  EXPECT_NEAR(l->v(2), 0, 0.01);
+  const linkForceRecord *force = tether->getForces();
+  EXPECT_NEAR(force->f(2), l->mass * kGravity, 0.02 * l->mass * kGravity);
+
+  // it falls on if the tether is detached
+  tether->setLength(-1);
+  const double z = l->x(2);
+  Simulate(0.2);
+  EXPECT_NEAR(l->x(2), z - 0.5 * kGravity * 0.04, 3e-3);
+}
+
+INSTANTIATE_TEST_SUITE_P(, LooseTetherTest,
+                         ::testing::Combine(::testing::Bool(),
+                                            ::testing::Bool()),
+                         [](const auto &info) {
+                           return std::string(std::get<0>(info.param)
+                                                  ? "Featherstone"
+                                                  : "MassMatrix") +
+                                  (std::get<1>(info.param) ? "Impulses" : "");
+                         });
+
 // Joins the ends of an arm, so that its links form a loop.
 class LoopTest : public ConstraintTest {
  protected:
@@ -426,6 +499,23 @@ TEST_F(AgreementTest, PlanarPin) {
   Compare([&](mechanism *a, mechanism *b) {
     ds->addObject(std::make_unique<planarPinConstraint>(
         Tip(a), p, Tip(b), Tip(b)->Tinv(Tip(a)->T(p)), n));
+  });
+}
+
+TEST_F(AgreementTest, Tether) {
+  const triple p(0.05, 0.02, 0.1), anchor(1, 2, 3);
+  Compare([&](mechanism *a, mechanism *) {
+    ds->addObject(std::make_unique<tetherConstraint>(Tip(a), p, anchor));
+  });
+  // on a reel: a joint of the same arm
+  Compare([&](mechanism *a, mechanism *) {
+    ds->addObject(std::make_unique<tetherConstraint>(
+        Tip(a), p, anchor, a->getJoint(a->numJoints() - 1), 0.2));
+  });
+  // or one of the other one
+  Compare([&](mechanism *a, mechanism *b) {
+    ds->addObject(std::make_unique<tetherConstraint>(Tip(a), p, anchor,
+                                                     b->getJoint(0), 0.2));
   });
 }
 

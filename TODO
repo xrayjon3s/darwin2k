@@ -31,8 +31,6 @@ raw pointers to parts, components instead of evaluator parameters, ...):
 - src/d2k/apl/ap, sky, and stack: plugins for antenna pointing, assembly of a
   space structure, and a pallet stacker.  Port them as in apl/walker
 - src/d2k/plan: the path planner
-- src/d2k/modules/tether and src/d2k/test/ttest: the tether demo
-- src/d2k/test/countTopo: counts the topologies in a population
 - built only with RTC, and not compiled for long: evcomm, evmain, pmcomm, pmCmd,
   handOfGod
 ----------------------------------------------------------------------

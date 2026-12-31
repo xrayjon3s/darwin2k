@@ -105,6 +105,7 @@ int initializeModuleClasses(void) {
   ADD_DB_TYPE(module, scaraElbow2, NULL);
   ADD_DB_TYPE(module, driveMotor, NULL);
   ADD_DB_TYPE(module, genericJoint, genericJoint::initializeDependencyTable);
+  ADD_DB_TYPE(module, tetherModule, tetherModule::initializeDependencyTable);
 
   // links
   ADD_DB_TYPE(module, virtualLink, NULL);

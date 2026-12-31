@@ -64,6 +64,7 @@
 #include <bases.h>
 #include <tools.h>
 #include <locomotion.h>
+#include <tether.h>
 #else
 #include <darwin2k/links.h>
 #include <darwin2k/joints.h>
@@ -71,6 +72,7 @@
 #include <darwin2k/bases.h>
 #include <darwin2k/tools.h>
 #include <darwin2k/locomotion.h>
+#include <darwin2k/tether.h>
 #endif
 
 //@}

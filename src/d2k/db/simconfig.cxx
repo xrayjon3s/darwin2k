@@ -118,6 +118,7 @@ int initializeEvalDB(void) {
   ADD_DB_TYPE(d2kComponent, jointController, NULL);
   ADD_DB_TYPE(d2kComponent, pidController, NULL);
   ADD_DB_TYPE(d2kComponent, d2kDisplayHook, NULL);
+  ADD_DB_TYPE(d2kComponent, tetherAnchor, NULL);
 
   return retval;
 }
