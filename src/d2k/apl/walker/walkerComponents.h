@@ -32,6 +32,8 @@
 #ifndef INCwalkerComponents_h
 #define INCwalkerComponents_h
 
+#include "trussPath.h"
+
 #ifdef D2K_INTERNAL
 #include <memory>
 #include <vector>
@@ -43,23 +45,6 @@
 #include <darwin2k/d2kComponent.h>
 #include <darwin2k/payload.h>
 #endif
-
-class mpoly;
-class relativePath;
-class endPointRec;
-
-class trussSegment {
- public:
-  /// until panelSection::createGeometry() adds it to the panel
-  std::unique_ptr<mpoly> tube;
-  triple p1, p2;
-  triple x, y, z;
-  quaternion q;
-
-  trussSegment(const triple &P1, const triple &P2, const triple &Z, double d,
-               int nfaces);
-  ~trussSegment(void);
-};
 
 class panelSection : public payload {
  public:
@@ -104,33 +89,6 @@ class panelSection : public payload {
   }
 
   int totalSegments(void) const { return numSegments * 12; }
-};
-
-class trussPath {
- public:
-  triple viaOffset[2];
-  triple approachOffset[2];
-  double approachDist;
-
-  quaternion goalQ[2];
-  enum { MOVING_BASE = 0, MOVING_END = 1 };
-  int verboseLevel;
-
-  triple start;
-  triple goal;
-  triple dir;
-  double len;
-
-  quaternion q;
-
-  trussPath(const triple &Start, const triple &Goal, const quaternion &Q,
-            double hOffset, double vOffset, double approachDist,
-            double approachAngle, double transitionDist);
-
-  int computeNextTarget(const endPointRec *fixedPt, const endPointRec *movingPt,
-                        panelSection *panel, relativePath *p, double stride,
-                        int phase, double tol, double angleTol, double vTol,
-                        double viaTol);
 };
 
 #endif /* INCwalkerComponents_h */
