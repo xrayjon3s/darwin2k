@@ -128,6 +128,15 @@ another one.
 pmCmd sends commands to pm (e.g. 'pmCmd save' or 'pmCmd exit'), and handOfGod
 adds configurations from a file to the population.
 
+These Python programs in scripts/ help with the results; -h shows their options:
+
+- `runbatch.py` runs a list of optimizations, each with several evaluators.
+- `optstats.py` extracts data for plots from the files that pm writes: best
+  values over time, averages of several runs, sizes of the population, ...
+- `scatterplot.py` plots the results of several groups of runs with Grace.
+- `geometry.py` writes files with simple obstacles, payloads, and terrain.
+- `numtools.py` has small calculations, e.g. a t-test.
+
 If you have questions about Darwin2K, please
 [open an issue](https://github.com/xrayjon3s/darwin2k/issues).
 

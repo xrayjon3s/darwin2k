@@ -5,10 +5,6 @@ Priority:
   joints go far past their limits
 - the robot of the sky demo only does the first of the three tubes: optimize one
   for the whole task
-- switch the Perl scripts to Python: scripts/ (*.pl, and scripts without an
-  extension such as changeParam, copyBinaries, evalkill, and makewheel),
-  and busy.pl.  First remove those that are obsolete
-  (for IRIX, Imakefiles, or Inventor); then drop Perl from README.md
 ----------------------------------------------------------------------
 Places where templates should replace macros and casts (phase 2):
 - MAKE_COVER_FUNCTIONS, DECLARE_PARENT_CLASS, IS_OF_TYPE: a CRTP base class,
@@ -85,7 +81,6 @@ Wish list:
 
 Darwin2K 1.0 goals:
 -------------------
-- new startup scripts for pm stuff
 - demos for pm
 - multiple robots
 - attachment/detachment of robots

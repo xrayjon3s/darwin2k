@@ -127,27 +127,24 @@ You also need to specify the animBaseName variable, e.g.:
 char animBaseName[80] = "/home/cleger/movie/inf";
 </pre>
 <p>
-This will cause pgm (or is it ppm? I forget) images to be written out
+This will cause ppm images to be written out
 for each frame of the simulation.  I think that if you pause the
 simulation, you can move the viewpoint around and it won't record more
 frames until you un-pause it.  Anyway, given the animBaseName specified
 above, the images would be named:
 <pre>
-/home/cleger/movie/inf00000.pgm
-/home/cleger/movie/inf00001.pgm
+/home/cleger/movie/inf00000.ppm
+/home/cleger/movie/inf00001.ppm
 </pre>
 <p>
 etc.
 <p>
-You'll have to use another program to turn these into a movie.  Gimp
-will make mpegs if you've got mpeg_encode installed.  I think there are
-some other packages available on sourceforge.net for making mpegs; I
-usually use an SGI for it, 'cause that's easiest for me.  You may also
-be able to find something to do it under Windows.  (Or you can just use
-mpeg_encode directly, though I've found it sort of awkward to use.)  I
-think you may need to convert the images to jpegs or gifs; for that,
-use the ppmConvert.pl script in the darwin2k/scripts directory.  (You need to
-have ppmquant and ppmtogif installed for this).
+To turn these into a movie, use another program, e.g.
+<pre>
+ffmpeg -framerate 30 -i inf%05d.ppm -pix_fmt yuv420p inf.mp4
+</pre>
+or, for separate images in another format, 'mogrify -format png inf*.ppm' of
+ImageMagick.
 <p>
 
 @memo Darwin2K Frequently Asked Questions for installation, use, etc.
