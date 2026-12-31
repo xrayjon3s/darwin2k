@@ -166,6 +166,13 @@ int evaluator::postCfgInitHook(void) {
       for (j = 0; j < isize(taskParamRecs); j++) {
         taskParamRecord *rec = getTaskParam(j);
         param *p = c->getTaskParam(j);
+        if (!rec->c && !rec->simCompName.empty()) {
+          logError("evaluator::postCfgInitHook");
+          logPrintf("  the component %s of a task parameter wasn't found: is\n",
+                    rec->simCompName.c_str());
+          logPrintf("  evaluator::postComponentCreationHook() called?\n");
+          return 0;
+        }
         if (rec->c == dc) {
           rec->p = p;
           if (verboseLevel >= SO_INFO) {
