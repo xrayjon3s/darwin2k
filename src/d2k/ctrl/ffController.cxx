@@ -352,7 +352,7 @@ int ffController::computeAccelerationCommand(double currentTime) {
   }
 
   if (ignoringDirections) {
-    if (!dirP) composeProjectionMatrix();
+    composeProjectionMatrix();  // the paths may have changed
 
     Jc = (*dirP) * Jc;
     dx = (*dirP) * dx;

@@ -1,0 +1,71 @@
+# A rover drives over rough terrain while it points its antenna at two targets.
+include: ["../ss/componentDB.hjson"]
+
+evalType: antennaEvaluator
+
+# the antenna has fewer joints than the Jacobian has rows
+useSVDforSRI: true
+
+libraries: {plugins: ["path", "ap"], auxFuncs: ["glDisplayInit"]}
+
+synGLDisplay: {
+  verboseLevel: 1
+  smoothShading: true
+  eyePos_m: [4, -5, 3]
+  lookAt_m: [0, 0, 0.3]
+  vup: [0.0, 0.0, 1.0]
+  fov_deg: 40.0
+}
+
+evaluator: {
+  useDynamicSimulation: false
+  maxRealtime_s: 120.0
+  dt_s: 0.03
+  simTimeout_s: 100.0
+  recordFrames: false
+  animBaseName: /usr/tmp/dynAnim
+  gravity_m_per_s2: [0, 0, -9.8]
+}
+
+pathEvaluator: {
+  numEndPoints: 1
+  numBasePoses: 2  # the number of targets
+  findPosesForPaths: false
+  doBaseMoves: false
+  baseFixed: true
+  baseCost: 1
+  chainCost: 1
+  simChainCost: 1
+  originPos_m: [0, 0, 0]
+  originOrientation: [1, 0, 0, 0]
+}
+
+antennaEvaluator: {
+  terrainAmplitudeL_m: 0.3
+  terrainAmplitudeR_m: 0.3
+  terrainWavelengthL_m: 9
+  terrainWavelengthR_m: 18
+  velocity_m_per_s: 0.5
+  turnRate_deg_per_s: 5  # the azimuth joint stops after 175 degrees
+  drivingTime_s: 30
+}
+
+dynamicSystem: {solverContext: "rungeKutta4"}
+
+rungeKutta4: {maxDt_s: 0.01, tol: 1e-5, maxSteps: 20}
+
+components: [
+  {
+    class: sriController
+    label: controller
+    maxDt_s: 0.01  # the antenna lags behind by four of these steps
+    mu: 0.1
+    lambda0: 0.0001
+    minRate: 0
+    doGradientDescent: false
+    verboseLevel: 1
+  }
+  {class: "antennaPath", label: "low", endPtNum: 0, pathNum: 0, az_deg: 0, el_deg: 30}
+  {class: "antennaPath", label: "high", endPtNum: 0, pathNum: 1, az_deg: 90, el_deg: 60}
+  {class: "glDisplayHook", label: "masterDisplay", startPaused: true}
+]

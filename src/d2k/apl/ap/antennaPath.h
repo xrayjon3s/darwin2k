@@ -32,17 +32,50 @@
 #ifndef INCantennaPath_h
 #define INCantennaPath_h
 
+#ifdef D2K_INTERNAL
 #include <path.h>
+#else
+#include <darwin2k/path.h>
+#endif
 
+/** Points the z axis of a tool at a target that is infinitely far away. The
+ * position of the tool, and its rotation around the z axis, don't matter; the
+ * path only commands rotations that the joints can make.
+ * <p>
+ * <u>File variables</u>
+ * <ul>
+ * <li> int endPtNum, pathNum: see genericPath
+ * <li> double az = 0: the angle of the target's direction around the z axis
+ * <li> double el = 0: its angle above the horizon
+ * <li> double omega = 4*pi
+ * <li> double angleTol = 0.5 degrees
+ * </ul>
+ */
 class antennaPath : public path {
  public:
-  matrix Pj, J, JtJinv;
+  double az, el;
 
-  antennaPath(int np) : path(np) {}
+  MAKE_COVER_FUNCTIONS(antennaPath);
+  DECLARE_PARENT_CLASS(path);
 
-  virtual vector computeVel(double dt);
-  triple computeRotation(triple &z1, triple &z2);
-  triple computeRotation(quaternion &q, quaternion &qd);
+  antennaPath(void);
+
+  virtual int readParams(paramParser *p);
+  virtual vector computeVel(double dt, quaternion *outputFrame = NULL);
+  /// this isn't about waypoints
+  virtual double completion(void) { return reachedEnd ? 1 : 0; }
+
+  /// makes the path point at the target given by az and el
+  void updateTarget(void);
+
+  /// the tool's direction that corresponds to an orientation
+  static triple direction(const quaternion &q);
+
+  /** computes a rotation that moves the direction z1 to z2.
+   * @param axes projects vectors onto the space of possible rotation axes
+   */
+  static triple computeRotation(const triple &z1, const triple &z2,
+                                const matrix3 &axes);
 };
 
 #endif /* INCantennaPath_h */

@@ -1,0 +1,66 @@
+# A six-wheeled rover with an antenna that has two joints, for azimuth and
+# elevation
+modules: [
+  {
+    class: antennaChassis
+    params: {
+      # 0: conventional, 1: like Nomad, 2: rocker-bogie
+      chassis-type: {min: 0, max: 2, bits: 2, ival: 2}
+      wheelbase_m: {min: 1.0, max: 2.4, bits: 3, ival: 3}
+      radius: {min: 0, max: 1, bits: 3, ival: 3}
+    }
+    attachments: [
+      {
+        connector: 0
+        to: {module: 1, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: inlineRevolute2
+    context: revoluteJoint
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 2, component: "maxonRE25.118755"}
+      sel-gearbox: {min: 0, max: 1, bits: 2, component: "maxon26.110396"}
+      sel-material: {min: 0, max: 1, bits: 2, component: "7075 aluminum"}
+      out-diameter_m: {min: 0.05, max: 0.15, bits: 3, ival: 3}
+      wall-thick_m: {min: 0.001, max: 0.005, bits: 3, ival: 3}
+      length_m: {min: 0.05, max: 1.0, bits: 3, ival: 2}
+    }
+    attachments: [
+      {
+        connector: 1
+        to: {module: 2, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: offsetElbow
+    context: revoluteJoint
+    params: {
+      sel-motor: {min: 0, max: 1, bits: 2, component: "maxonRE25.118755"}
+      sel-gearbox: {min: 0, max: 1, bits: 2, component: "maxon26.110396"}
+      sel-material: {min: 0, max: 1, bits: 2, component: "7075 aluminum"}
+      joint-offset_deg: {min: -90, max: 90, bits: 4, ival: 7}
+      wall-thick_m: {min: 0.005, max: 0.015, bits: 3, ival: 0}
+      offset-dist_m: {min: 0, max: 0.2, bits: 2, ival: 0}
+    }
+    attachments: [
+      {
+        connector: 1
+        to: {module: 3, connector: 0}
+        side: left
+        twist_deg: {min: 0, max: 270, bits: 2, ival: 0}
+      }
+    ]
+  }
+  {
+    class: simpleTool
+    params: {dim_m: {flag: "const", min: 0.05, max: 0.4, bits: 3, ival: 7}}
+    attachments: []
+  }
+]

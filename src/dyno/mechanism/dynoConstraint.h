@@ -1096,8 +1096,8 @@ class tetherConstraint : public uconstraint {
   const linkForceRecord *getForces(void);
 
  private:
-  triple n;             // direction from worldPt to the anchor
-  triple pc;            // vector from the center of mass to worldPt
+  triple n;   // direction from worldPt to the anchor
+  triple pc;  // vector from the center of mass to worldPt
   triple centripetalAcc;
   double velocityTerm;  // the part of the acceleration due to rotation of n
   svTripleResult *pointAcc;

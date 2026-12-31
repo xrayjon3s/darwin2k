@@ -100,8 +100,8 @@ int main(int argc, char *argv[]) {
 
   paramParser parser;
   if (!d2kParseFile(&parser, argv[1])) return 1;
-  // Plugins for evaluators may have no modules, and then no library for them. If
-  // one is really missing, reading the configurations fails.
+  // Plugins for evaluators may have no modules, and then no library for them.
+  // If one is really missing, reading the configurations fails.
   loadDynamicLibs(&parser, INITIALIZE_PM_TYPES);
   const componentDB db(parser.root().child("componentDB"));
   if (!parser.reportErrors()) return 1;

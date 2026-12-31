@@ -358,7 +358,7 @@ int sriController::computeAccelerationCommand(double currentTime) {
   }
 
   if (ignoringDirections) {
-    if (!dirP) composeProjectionMatrix();
+    composeProjectionMatrix();  // the paths may have changed
 
     *cfg->J = (*dirP) * (*cfg->J);
     dx = (*dirP) * dx;

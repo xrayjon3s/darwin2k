@@ -234,8 +234,8 @@ TEST_P(ConstraintTest, TautTetherIsPendulum) {
   m->updateSystemVelFromMech();
   const triple body_point = l->com;
   const triple anchor = l->x + triple(0.8, 0.3, 0.1);
-  auto *tether = ds->addObject(
-      std::make_unique<tetherConstraint>(l, body_point, anchor));
+  auto *tether =
+      ds->addObject(std::make_unique<tetherConstraint>(l, body_point, anchor));
   ASSERT_TRUE(tether);
   const double length = tether->length();
   EXPECT_NEAR(length, abs(triple(0.8, 0.3, 0.1)), 1e-9);
@@ -287,15 +287,13 @@ TEST_P(LooseTetherTest, StopsFall) {
   EXPECT_NEAR(l->x(2), z - 0.5 * kGravity * 0.04, 3e-3);
 }
 
-INSTANTIATE_TEST_SUITE_P(, LooseTetherTest,
-                         ::testing::Combine(::testing::Bool(),
-                                            ::testing::Bool()),
-                         [](const auto &info) {
-                           return std::string(std::get<0>(info.param)
-                                                  ? "Featherstone"
-                                                  : "MassMatrix") +
-                                  (std::get<1>(info.param) ? "Impulses" : "");
-                         });
+INSTANTIATE_TEST_SUITE_P(
+    , LooseTetherTest, ::testing::Combine(::testing::Bool(), ::testing::Bool()),
+    [](const auto &info) {
+      return std::string(std::get<0>(info.param) ? "Featherstone"
+                                                 : "MassMatrix") +
+             (std::get<1>(info.param) ? "Impulses" : "");
+    });
 
 // Joins the ends of an arm, so that its links form a loop.
 class LoopTest : public ConstraintTest {
