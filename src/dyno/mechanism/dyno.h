@@ -645,7 +645,7 @@ class part {
   //@{
 
   /// converts the given point from part to link coordinates
-  inline triple convertToLinkCoords(const triple &partCoord) {
+  inline triple convertToLinkCoords(const triple &partCoord) const {
     return toLink * partCoord;
   }
 

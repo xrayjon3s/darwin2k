@@ -444,27 +444,7 @@ int offroadChassis::integrateCommand(double *cmd, double *state,
   // update heading
   newState[2] = state[2] + dtheta;
 
-  // find world coordinates of refPt based on state
-  triple refPtLink = cfg->mech->as->root->convertToLinkCoords(refPt) -
-                     cfg->mech->as->root->l->com;
-  quaternion q1(cos(state[2] / 2), triple(0, 0, sin(state[2] / 2)));
-  triple refPtWorld =
-      triple(q1 * refPtLink * ~q1) + triple(state[0], state[1], 0);
-
-  // compute new position of refPt
-  refPtWorld(0) += dx;
-  refPtWorld(1) += dy;
-
-  //  logPrintf("x: %.3f  y: %.3f  theta: %.1f\n",
-  // refPtWorld(0), refPtWorld(1), newState[2]);
-
-  // find world coordinates of origin
-  quaternion q2(cos(newState[2] / 2), triple(0, 0, sin(newState[2] / 2)));
-  triple disp = q2 * refPtLink * ~q2;
-
-  // update position of origin
-  newState[0] = refPtWorld(0) - disp(0);
-  newState[1] = refPtWorld(1) - disp(1);
+  moveReferencePoint(state, dx, dy, newState);
 
   return 1;
 }
@@ -507,6 +487,17 @@ int offroadChassis4WS::computeCommands(void) {
   return 1;
 }
 
+// Moves refPt by (dx, dy), and turns the base to the heading newState[2].
+void offroadChassis::moveReferencePoint(const double *state, double dx,
+                                        double dy, double *newState) const {
+  const part *root = cfg->mech->as->root;
+  const triple pt = root->convertToLinkCoords(refPt) - root->l->com;
+  const double c0 = cos(state[2]), s0 = sin(state[2]);
+  const double c1 = cos(newState[2]), s1 = sin(newState[2]);
+  newState[0] = state[0] + dx + (c0 - c1) * pt(0) - (s0 - s1) * pt(1);
+  newState[1] = state[1] + dy + (s0 - s1) * pt(0) + (c0 - c1) * pt(1);
+}
+
 int offroadChassis4WS::integrateCommand(double *cmd, double *state,
                                         double *newState) {
   double sinPhiFR = sin(cmd[1] - cmd[2]);
@@ -530,27 +521,7 @@ int offroadChassis4WS::integrateCommand(double *cmd, double *state,
   // update heading
   newState[2] = state[2] + dtheta;
 
-  // find world coordinates of refPt based on state
-  triple refPtLink = cfg->mech->as->root->convertToLinkCoords(refPt) -
-                     cfg->mech->as->root->l->com;
-  quaternion q1(cos(state[2] / 2), triple(0, 0, sin(state[2] / 2)));
-  triple refPtWorld =
-      triple(q1 * refPtLink * ~q1) + triple(state[0], state[1], 0);
-
-  // compute new position of refPt
-  refPtWorld(0) += dx;
-  refPtWorld(1) += dy;
-
-  //  logPrintf("x: %.3f  y: %.3f  theta: %.1f\n",
-  // refPtWorld(0), refPtWorld(1), newState[2]);
-
-  // find world coordinates of origin
-  quaternion q2(cos(newState[2] / 2), triple(0, 0, sin(newState[2] / 2)));
-  triple disp = q2 * refPtLink * ~q2;
-
-  // update position of origin
-  newState[0] = refPtWorld(0) - disp(0);
-  newState[1] = refPtWorld(1) - disp(1);
+  moveReferencePoint(state, dx, dy, newState);
 
   return 1;
 }

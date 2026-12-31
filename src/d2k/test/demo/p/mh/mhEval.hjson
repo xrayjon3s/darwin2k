@@ -68,7 +68,7 @@ components: [
     class: motionPlanner
     center_m: [3.0, 2.0, 0.0]
     size_m: 20.0
-    resolution_m: 0.3
+    resolution_m: 0.5
     angularResolution_deg: 12
     obstacleFilename: p/mh/obstacles
   }

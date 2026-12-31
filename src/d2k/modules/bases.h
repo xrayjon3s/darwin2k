@@ -180,6 +180,10 @@ class offroadChassis : public nonComponentBase {
                               int includeRotations = 1);
 
   virtual int integrateCommand(double *cmd, double *state, double *newState);
+
+ protected:
+  void moveReferencePoint(const double *state, double dx, double dy,
+                          double *newState) const;
 };
 
 /** 4-wheel offroad chassis with 4-wheel drive and steering for kinematic
