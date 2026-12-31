@@ -249,4 +249,30 @@ std::vector<char> OffscreenImage::depth(void) const {
   return readPixels(width_, height_, GL_DEPTH_COMPONENT, 1);
 }
 
+double OffscreenImage::nearestDepth(int *x, int *y) const {
+  std::vector<float> depths(static_cast<std::size_t>(width_) * height_);
+  glPixelStorei(GL_PACK_ALIGNMENT, 1);
+  glReadPixels(0, 0, width_, height_, GL_DEPTH_COMPONENT, GL_FLOAT,
+               depths.data());
+  double best = 1, bestDistance = 0;
+  int bestX = *x, bestY = *y;
+  for (int row = 0; row < height_; row++) {
+    double dy = height_ - 1 - row - *y;  // OpenGL starts at the bottom.
+    for (int col = 0; col < width_; col++) {
+      double depth = depths[static_cast<std::size_t>(row) * width_ + col];
+      if (depth >= 1) continue;
+      double dx = col - *x, distance = dx * dx + dy * dy;
+      if (best >= 1 || distance < bestDistance) {
+        best = depth;
+        bestDistance = distance;
+        bestX = col;
+        bestY = height_ - 1 - row;
+      }
+    }
+  }
+  *x = bestX;
+  *y = bestY;
+  return best;
+}
+
 }  // namespace viewer
