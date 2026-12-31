@@ -213,6 +213,30 @@ TEST_P(ConstraintTest, VelocitiesAfterMechanismsAreConnected) {
   EXPECT_GT(abs(vb), 1);
 }
 
+// Each connection makes the matrices of the system larger.
+TEST_P(ConstraintTest, MechanismsAreConnectedOneByOne) {
+  const triple v(1, 2, 3);
+  std::vector<mechanism *> blocks;
+  double mass = 0;
+  for (int i = 0; i < 4; i++) {
+    mechanism *m = AddBlock(triple(1, 1 + i, 1), triple(3 * i, 0, 0));
+    m->root->v = v;
+    blocks.push_back(m);
+    mass += m->root->mass;
+  }
+  Simulate(0.1);
+  for (int i = 1; i < 4; i++) {
+    ASSERT_TRUE(ds->addObject(
+        std::make_unique<rigidClosure>(blocks[0]->root, blocks[i]->root)));
+    Simulate(0.1);
+    mechanism *top = blocks[0]->parent ? blocks[0]->parent : blocks[0];
+    EXPECT_EQ(top->systemDOFs, 6 * (i + 1));
+    EXPECT_EQ(top->systemVel->size(), 6 * (i + 1));
+    if (top->Ms) EXPECT_EQ(top->Ms->nrows(), 6 * (i + 1));
+    for (const mechanism *m : blocks) ExpectNear(m->root->v, v, 1e-6);
+  }
+}
+
 // A closure turns the links back if their orientations have drifted apart.
 TEST_P(ConstraintTest, RigidClosureCorrectsRotation) {
   link *a = AddBlock(triple(1, 1, 1), triple(0, 0, 0))->root;
