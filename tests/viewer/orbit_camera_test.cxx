@@ -97,6 +97,57 @@ TEST_F(OrbitCameraTest, ZoomingOutDoesNotClipTheTarget) {
   EXPECT_LT(depth, 1);
 }
 
+TEST_F(OrbitCameraTest, ZoomKeepsPointOnTheScreen) {
+  camera.orbit(0.3, 0.2);
+  Vec3 target = camera.target();
+  camera.pan(0.25, 0.1);
+  camera.zoom(0.1, 0.25, 0.1);
+  Vec3 p = project(camera, target);
+  EXPECT_NEAR(p[0], 0.5, 1e-9);
+  EXPECT_NEAR(p[1], 0.2, 1e-9);
+  EXPECT_NEAR(camera.distance(), 0.5, 1e-9);
+}
+
+TEST_F(OrbitCameraTest, SetDistanceKeepsTheEye) {
+  camera.orbit(0.3, 0.2);
+  Vec3 eye = camera.eye();
+  Mat4 view = camera.viewMatrix();
+  camera.setDistance(17);
+  expectNear(camera.eye(), eye);
+  EXPECT_NEAR(camera.distance(), 17, 1e-9);
+  for (int i = 0; i < 16; i++)
+    EXPECT_NEAR(camera.viewMatrix()[i], view[i], 1e-9);
+}
+
+TEST_F(OrbitCameraTest, SceneIsNotClipped) {
+  // A long truss, with the camera close to one end and looking along it
+  camera.setScene({1, 25, 2}, 30);
+  double depth = project(camera, {1, 55, 2})[2];
+  EXPECT_GT(depth, -1);
+  EXPECT_LT(depth, 1);
+  // Zooming in does not change that.
+  camera.zoom(0.01);
+  EXPECT_LT(project(camera, {1, 55, 2})[2], 1);
+  EXPECT_GT(project(camera, camera.target())[2], -1);
+  // A scene that is far away does not use up the depth range before it.
+  camera.setScene({1, 995, 2}, 10);
+  EXPECT_LT(project(camera, {1, 985, 2})[2], 0.8);
+  EXPECT_GT(project(camera, {1, 985, 2})[2], -1);
+  // One behind the camera is no problem either.
+  camera.setScene({1, -995, 2}, 10);
+  depth = project(camera, camera.target())[2];
+  EXPECT_GT(depth, -1);
+  EXPECT_LT(depth, 1);
+}
+
+TEST_F(OrbitCameraTest, DepthToDistance) {
+  camera.setScene({1, 25, 2}, 30);
+  for (double y : {-4.0, 0.0, 30.0}) {
+    double depth = (project(camera, {3, y, 1}, 2)[2] + 1) / 2;
+    EXPECT_NEAR(camera.depthToDistance(depth), y + 5, 1e-6);
+  }
+}
+
 TEST_F(OrbitCameraTest, ResetReturnsToView) {
   camera.orbit(1, 1);
   camera.pan(1, 1);

@@ -28,6 +28,7 @@ namespace viewer {
 
 static const double kPi = 3.14159265358979323846;
 static const double kMaxElevation = kPi / 2;
+static const double kMinDistance = 1e-3, kMaxDistance = 1e6;
 
 OrbitCamera::OrbitCamera(void) { setView({0, 0, 1}, {0, 0, 0}, {0, 1, 0}); }
 
@@ -69,8 +70,24 @@ void OrbitCamera::pan(double dx, double dy) {
   target_ = target_ - (dx * height) * right() - (dy * height) * screenUp;
 }
 
-void OrbitCamera::zoom(double factor) {
-  if (factor > 0) distance_ = std::clamp(distance_ * factor, 1e-3, 1e6);
+void OrbitCamera::zoom(double factor, double dx, double dy) {
+  if (factor <= 0) return;
+  double oldDistance = distance_;
+  distance_ = std::clamp(distance_ * factor, kMinDistance, kMaxDistance);
+  double height = 2 * (oldDistance - distance_) * std::tan(fov * kPi / 360);
+  Vec3 screenUp = cross(backward(), right());
+  target_ = target_ + (dx * height) * right() + (dy * height) * screenUp;
+}
+
+void OrbitCamera::setDistance(double distance) {
+  Vec3 e = eye();
+  distance_ = std::clamp(distance, kMinDistance, kMaxDistance);
+  target_ = e - distance_ * backward();
+}
+
+void OrbitCamera::setScene(const Vec3 &center, double radius) {
+  sceneCenter_ = center;
+  sceneRadius_ = radius;
 }
 
 void OrbitCamera::showSphere(const Vec3 &center, double radius, double aspect) {
@@ -101,6 +118,12 @@ Mat4 OrbitCamera::projectionMatrix(double aspect) const {
   double scale = distance_ / initialDistance_;
   double n = nearClip * std::min(scale, 1.0);
   double f = farClip * std::max(scale, 1.0);
+  if (sceneRadius_ >= 0) {
+    // Leave some space for lines, which are not part of the scene's sphere.
+    double depth = dot(eye() - sceneCenter_, backward());
+    n = std::max(n, 0.5 * (depth - sceneRadius_));
+    f = std::max({f, 1.5 * (depth + sceneRadius_), 2 * n});
+  }
   double t = 1 / std::tan(fov * kPi / 360);
   return {t / aspect, 0, 0,
           0,  //
@@ -110,6 +133,11 @@ Mat4 OrbitCamera::projectionMatrix(double aspect) const {
           -1,  //
           0,          0, 2 * f * n / (n - f),
           0};
+}
+
+double OrbitCamera::depthToDistance(double depth) const {
+  Mat4 m = projectionMatrix(1);
+  return m[14] / (2 * depth - 1 + m[10]);
 }
 
 }  // namespace viewer

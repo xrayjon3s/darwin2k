@@ -35,7 +35,9 @@ class OrbitCamera {
   /// vertical field of view in degrees
   double fov = 70;
 
-  /// clipping distances for the view given to setView()
+  /** Clipping distances for the view given to setView(). They are extended to
+   * what is given to setScene().
+   */
   double nearClip = 0.1, farClip = 20;
 
   OrbitCamera(void);
@@ -52,8 +54,20 @@ class OrbitCamera {
    */
   void pan(double right, double up);
 
-  /// multiplies the distance to the target
-  void zoom(double factor);
+  /** Multiplies the distance to the target. What is at the distance of the
+   * target and at the given position on the screen stays there; the position is
+   * relative to the center, as a fraction of the image height to the right and
+   * up.
+   */
+  void zoom(double factor, double right = 0, double up = 0);
+
+  /** Moves the target to the given distance from the eye, without changing the
+   * image.
+   */
+  void setDistance(double distance);
+
+  /// gives a sphere around everything that should be visible
+  void setScene(const Vec3 &center, double radius);
 
   /// moves the camera to see all of a sphere, without turning
   void showSphere(const Vec3 &center, double radius, double aspect);
@@ -68,6 +82,11 @@ class OrbitCamera {
   /// aspect is width / height
   Mat4 projectionMatrix(double aspect) const;
 
+  /** Returns the distance from the eye, along the direction it looks in, for a
+   * value from 0 to 1 in the depth buffer.
+   */
+  double depthToDistance(double depth) const;
+
  private:
   Vec3 right(void) const;
   Vec3 backward(void) const;  // from the target to the eye
@@ -76,6 +95,9 @@ class OrbitCamera {
   Vec3 horizontal_;  // backward() without its part along up_
   double elevation_;
   double distance_;
+
+  Vec3 sceneCenter_ = {};
+  double sceneRadius_ = -1;  // negative if unknown
 
   Vec3 initialEye_, initialTarget_, initialUp_;
   double initialDistance_;

@@ -706,10 +706,8 @@ int relativePath::readParams(paramParser *p) {
   int retval = path::readParams(p);
 
   p->QGET_STRING(relativePayloadLabel);
-  if (relativePayloadLabel.empty() && verboseLevel >= SO_WARNINGS) {
-    logWarning("relativePath::readParams");
-    logPrintf(
-        "  no payload label specified; assuming d2kSimulator will set l\n");
+  if (relativePayloadLabel.empty()) {
+    // The simulator has to set l.
     relPayload = NULL;
   }
   p->QGET_INT(computeLinkPath);

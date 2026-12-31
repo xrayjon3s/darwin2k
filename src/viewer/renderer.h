@@ -86,6 +86,12 @@ class OffscreenImage {
   /// 8-bit depth, top row first
   std::vector<char> depth(void) const;
 
+  /** Finds the pixel closest to the given one where something was drawn.
+   * Changes x and y to its position, and returns its depth, from 0 to 1.
+   * Returns 1 if there is nothing. The top left pixel is 0, 0.
+   */
+  double nearestDepth(int *x, int *y) const;
+
  private:
   int width_, height_;
   unsigned int framebuffer_ = 0;

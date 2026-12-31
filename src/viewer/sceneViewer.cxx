@@ -97,7 +97,7 @@ void SceneViewer::resetSize(void) {
                   static_cast<int>((settings.ysize + kLogHeight) * scale));
 }
 
-void SceneViewer::viewAll(void) {
+Bounds SceneViewer::sceneBounds(void) const {
   Mat4 toView =
       settings.relativeToBase && base_ ? rigidInverse(base_()) : identity();
   Bounds all;
@@ -109,8 +109,28 @@ void SceneViewer::viewAll(void) {
       all.add(transformPoint(pose, item.bounds.corner(i)));
     }
   }
+  return all;
+}
+
+void SceneViewer::viewAll(void) {
+  Bounds all = sceneBounds();
   if (all.empty()) return;
   camera_.showSphere(all.center(), all.radius(), sceneWidth_ / sceneHeight_);
+}
+
+void SceneViewer::focusAt(double x, double y) {
+  int width = std::max(static_cast<int>(sceneWidth_), 1);
+  int height = std::max(static_cast<int>(sceneHeight_), 1);
+  double depth;
+  {
+    OffscreenImage image(width, height);
+    drawScene(0, 0, width, height);
+    int column = static_cast<int>(x), row = static_cast<int>(y);
+    depth = image.nearestDepth(&column, &row);
+    zoomX_ = (column + 0.5 - 0.5 * width) / height;
+    zoomY_ = (0.5 * height - row - 0.5) / height;
+  }
+  if (depth < 1) camera_.setDistance(camera_.depthToDistance(depth));
 }
 
 bool SceneViewer::update(double time) {
@@ -177,6 +197,8 @@ void SceneViewer::drawScene(int x, int y, int width, int height) {
   double aspect = static_cast<double>(width) / height;
   Mat4 view = camera_.viewMatrix();
   if (settings.relativeToBase && base_) view = view * rigidInverse(base_());
+  Bounds all = sceneBounds();
+  if (!all.empty()) camera_.setScene(all.center(), all.radius());
 
   renderer_.begin(x, y, width, height, settings.background, view,
                   camera_.projectionMatrix(aspect));
@@ -234,14 +256,25 @@ void SceneViewer::handleInput(void) {
     double dx = io.MouseDelta.x / sceneHeight_;
     double dy = io.MouseDelta.y / sceneHeight_;
     bool left = ImGui::IsMouseDown(ImGuiMouseButton_Left);
+
+    // Turn around, move with, and zoom to what is under the mouse.
+    ImVec2 mouse = io.MousePos;
+    if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) ||
+        ImGui::IsMouseClicked(ImGuiMouseButton_Middle) ||
+        ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
+      focusAt(mouse.x, mouse.y);
+    }
     if (ImGui::IsMouseDown(ImGuiMouseButton_Middle) || (left && io.KeyShift)) {
       camera_.pan(dx, -dy);
     } else if (left) {
       camera_.orbit(4 * dx, 4 * dy);
     } else if (ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
-      camera_.zoom(std::exp(3 * dy));
+      zoom(std::exp(3 * dy));
     }
-    if (io.MouseWheel != 0) camera_.zoom(std::exp(-0.15 * io.MouseWheel));
+    if (io.MouseWheel != 0) {
+      focusAt(mouse.x, mouse.y);
+      zoom(std::exp(-0.15 * io.MouseWheel));
+    }
   }
 
   if (!io.WantTextInput) {
@@ -308,7 +341,8 @@ void SceneViewer::drawViewSection(void) {
   ImGui::ColorEdit3("Background", settings.background.data(),
                     ImGuiColorEditFlags_NoInputs);
   ImGui::TextDisabled("Drag: left turns, middle or");
-  ImGui::TextDisabled("shift+left moves, right zooms");
+  ImGui::TextDisabled("shift+left moves, right or wheel");
+  ImGui::TextDisabled("zooms to what is under the mouse");
 }
 
 void SceneViewer::drawImageSection(void) {

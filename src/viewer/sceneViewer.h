@@ -138,6 +138,15 @@ class SceneViewer {
     std::function<void(void)> draw;
   };
 
+  /// bounds of everything but lines, in the coordinates of the camera's view
+  Bounds sceneBounds(void) const;
+
+  /** Finds what is closest to a position in the image (in ImGui's units). Moves
+   * the target of the camera to its distance, and makes zoom() go there.
+   */
+  void focusAt(double x, double y);
+  void zoom(double factor) { camera_.zoom(factor, zoomX_, zoomY_); }
+
   void drawScene(int x, int y, int width, int height);
   void drawPanel(void);
   void drawControls(void);
@@ -161,6 +170,9 @@ class SceneViewer {
 
   // layout of the last frame, in ImGui's units
   float sceneWidth_ = 1, sceneHeight_ = 1;
+
+  // the position for OrbitCamera::zoom()
+  double zoomX_ = 0, zoomY_ = 0;
 };
 
 /// draws the log in the current ImGui window
