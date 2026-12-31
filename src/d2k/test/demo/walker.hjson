@@ -84,7 +84,8 @@ walkerEvaluator: {
   walkingWeight: 1.0
   transitionWeight: 0.2
   firstGraspPoint: 0
-  pathTimeout_s: 20.0
+  # the last movement passes close to a singular pose, which can take long
+  pathTimeout_s: 60.0
   computeLinkPath: false
 }
 
