@@ -384,6 +384,34 @@ int constraint::applyToMech(mechanism *m, int subtract) {
 // rigidClosure
 //
 //////////////////////////////////////////////////////////////////////
+namespace {
+
+// True if l is harder to move than other.
+bool isHeavier(const link *l, const link *other) {
+  auto isFixed = [](const link *l) {
+    return l->mech->baseType == mechanism::FIXED_BASE && l == l->mech->root;
+  };
+  if (isFixed(l) != isFixed(other)) return isFixed(l);
+  return l->mass > other->mass;
+}
+
+// Adds the velocity of a point at r from a link's center of mass, and the
+// link's angular velocity; the columns of J are for (omega, v).
+void addPointClosure(matrixX6 &J, const triple &r, double sign) {
+  for (int i = 0; i < 3; i++) {
+    J(i, i + 3) += sign;
+    J(i + 3, i) += sign;
+  }
+  J(0, 1) += sign * r(2);
+  J(0, 2) -= sign * r(1);
+  J(1, 0) -= sign * r(2);
+  J(1, 2) += sign * r(0);
+  J(2, 0) += sign * r(1);
+  J(2, 1) -= sign * r(0);
+}
+
+}  // namespace
+
 rigidClosure::rigidClosure(link *L1, link *L2, part *P1, part *P2) {
   l1 = L1;
   l2 = L2;
@@ -397,7 +425,12 @@ rigidClosure::rigidClosure(link *L1, link *L2, part *P1, part *P2) {
 
   init();
 
-  bodyPt1 = l1->Tinv(l2->x);
+  // Far from the lighter link, the linear and angular constraints on it would
+  // almost depend on each other, and the solver couldn't tell them apart.
+  const triple pt = isHeavier(l1, l2) ? l2->x : l1->x;
+  bodyPt1 = l1->Tinv(pt);
+  bodyPt2 = l2->Tinv(pt);
+  q1 = (~l2->Q) * l1->Q;
 
 #if 1
   logPrintf("-----rigidClosure-----\n");
@@ -498,6 +531,7 @@ int rigidClosure::createConstraintEquations(void) {
     *vDotDiff = *l1->vcDotS + vDotTerms;
     *vDotDiff += (*l1->omegaDotS ^ v1);
     *vDotDiff -= *l2->vcDotS;
+    *vDotDiff -= (*l2->omegaDotS ^ v2);
   } else {
     // the constraint eqn is simply vDot1 = 0
     *vDotDiff = *l1->vcDotS;
@@ -525,19 +559,23 @@ int rigidClosure::setDynamicValues(void) {
   Cdot = 0;
 
   if (l2) {
-    triple pt(l1->T(bodyPt1));
+    const triple pt1 = l1->T(bodyPt1), pt2 = l2->T(bodyPt2);
 
-    v1 = pt - l1->x;
-    vDotTerms = l1->omega ^ (l1->omega ^ v1);
+    v1 = pt1 - l1->x;
+    v2 = pt2 - l2->x;
+    vDotTerms = (l1->omega ^ (l1->omega ^ v1)) - (l2->omega ^ (l2->omega ^ v2));
 
-    triple Ctemp = pt;
-    pt = l2->x;
-    Ctemp -= pt;
+    triple Ctemp = pt1 - pt2;
     C(0) = Ctemp(0);
     C(1) = Ctemp(1);
     C(2) = Ctemp(2);
 
-    Ctemp = l1->Tdot(bodyPt1) - l2->v;
+    Ctemp = computeOmega(l2->Q * q1, l1->Q, 1);
+    C(3) = Ctemp(0);
+    C(4) = Ctemp(1);
+    C(5) = Ctemp(2);
+
+    Ctemp = l1->Tdot(bodyPt1) - l2->Tdot(bodyPt2);
     Cdot(0) = Ctemp(0);
     Cdot(1) = Ctemp(1);
     Cdot(2) = Ctemp(2);
@@ -627,12 +665,13 @@ void rigidClosure::print(int printVal) {
   PRINT_TRIPLE(omegaDot1);
   PRINT_TRIPLE(l1->omega);
   if (l2) {
-    triple omegaDot2 = l1->omegaDotS->collapse(*mech->systemAcc);
+    triple omegaDot2 = l2->omegaDotS->collapse(*mech->systemAcc);
     triple vcDot2 = l2->vcDotS->collapse(*mech->systemAcc);
     PRINT_TRIPLE(vcDot2);
     PRINT_TRIPLE(omegaDot2);
 
-    triple accDiff = vcDot1 + (omegaDot1 ^ v1) - vcDot2 + vDotTerms;
+    triple accDiff =
+        vcDot1 + (omegaDot1 ^ v1) - vcDot2 - (omegaDot2 ^ v2) + vDotTerms;
     PRINT_TRIPLE(v1);
     PRINT_TRIPLE(l2->x);
     PRINT_TRIPLE(l1->T(bodyPt1));
@@ -714,45 +753,10 @@ int rigidClosure::updateFlags(void) {
 }
 
 int rigidClosure::computeLinkJacobian(link *L, matrixX6 &J) {
-  if (l2) {
-    if (L == l2) {
-      // constraint is defined about COM
-      J.setZero();
-      J(0, 3) = -1;
-      J(1, 4) = -1;
-      J(2, 5) = -1;
-      J(3, 0) = -1;
-      J(4, 1) = -1;
-      J(5, 2) = -1;
-    } else {
-      J.setZero();
-
-      // radial vector
-      triple r(v1);
-
-      J(0, 1) = r(2);
-      J(0, 2) = -r(1);
-      J(1, 0) = -r(2);
-      J(1, 2) = r(0);
-      J(2, 0) = r(1);
-      J(2, 1) = -r(0);
-      J(0, 3) = 1;
-      J(1, 4) = 1;
-      J(2, 5) = 1;
-      J(3, 0) = 1;
-      J(4, 1) = 1;
-      J(5, 2) = 1;
-    }
-  } else {
-    // constraint is defined about COM
-    J.setZero();
-    J(0, 3) = 1;
-    J(1, 4) = 1;
-    J(2, 5) = 1;
-    J(3, 0) = 1;
-    J(4, 1) = 1;
-    J(5, 2) = 1;
-  }
+  J.setZero();
+  // the constraint is defined about the center of mass if there is one link
+  if (L == l1) addPointClosure(J, l2 ? v1 : triple(0, 0, 0), 1);
+  if (L == l2) addPointClosure(J, v2, -1);
   return 1;
 }
 
@@ -797,7 +801,7 @@ const double *rigidClosure::getCoefficients(int whichDof) const {
 //////////////////////////////////////////////////////////////////////
 int rigidClosure::violated(void) {
   if (l2) {
-    if (abs(l1->T(bodyPt1) - l2->x) > distTol) return -1;
+    if (abs(l1->T(bodyPt1) - l2->T(bodyPt2)) > distTol) return -1;
   } else {
     if (abs(l1->x - bodyPt1) > distTol) return -1;
   }
@@ -830,7 +834,7 @@ const linkForceRecord *rigidClosure::getForces(void) {
     frec2->n(0) = -v(3);
     frec2->n(1) = -v(4);
     frec2->n(2) = -v(5);
-    frec2->pt = l2->x;
+    frec2->pt = l2->T(bodyPt2);
     frec2->p = p2;
   }
 

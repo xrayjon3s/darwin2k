@@ -286,7 +286,10 @@ int sriController::computeTorqueCommand(double currentTime, int &accComputed) {
     }
   } else {
     mech->getDynamicEquations(NULL, NULL);
-    Tcmd = mech->M * accCmd + mech->V;
+    matrix M = mech->M;
+    vector V = mech->V;
+    if (!cfg->addPayloadDynamics(M, V)) return 0;
+    Tcmd = M * accCmd + V;
     accComputed = 1;
   }
 

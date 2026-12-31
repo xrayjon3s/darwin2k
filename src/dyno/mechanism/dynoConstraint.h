@@ -585,7 +585,8 @@ class bconstraint : public constraint {
  * The constraint equations for a two-link rigidClosure are:
  <pre>
 
-    *vDiff = *l1->vcDotS - *l2->vcDotS = 0
+    *vDiff = *l1->vcDotS + (*l1->omegaDotS ^ v1)
+           - *l2->vcDotS - (*l2->omegaDotS ^ v2) + vDotTerms = 0
     *omegaDotDiff = *l1->omegaDotS - *l2->omegaDotS = 0
 
  </pre>
@@ -619,9 +620,18 @@ class rigidClosure : public bconstraint {
   part *p2;
   svTripleResult *vDotDiff;      // sval eqn for linear acc difference
   svTripleResult *omegaDotDiff;  // sval eqn for angular acc difference
-  triple bodyPt1;
+
+  /** the point that both links share, in the coordinates of each link: the
+   * center of mass of the lighter link.  With one link, bodyPt1 is the fixed
+   * position of its center of mass in the world. */
+  triple bodyPt1, bodyPt2;
+
+  /** the orientation of l1 relative to l2, or relative to the world if there
+   * is only one link */
   quaternion q1;
-  triple vDotTerms, v1;
+
+  // the vectors from each center of mass to the point
+  triple vDotTerms, v1, v2;
 
   /** the tolerance on relative motion before the constraint is considered
    * to be violated.  Smaller values will lead to less violation, but

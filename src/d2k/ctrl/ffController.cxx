@@ -208,7 +208,7 @@ int ffController::computeTorqueCommand(double currentTime, int &computedAcc) {
     return 1;
   }
 
-  extractMassMatrixBlocks();
+  if (!extractMassMatrixBlocks()) return 0;
 
   // compute acceleration of base, assuming 0 base torque
   if (!choleskySolve(Mbb, ab, -(Mbc * ac + kb), mech->getLock())) {
@@ -465,49 +465,31 @@ void ffController::computeChainJacobian(void) {
   }
 }
 
-void ffController::extractMassMatrixBlocks(void) {
-  int row;
+int ffController::extractMassMatrixBlocks(void) {
   int i;
-  //
-  // extract Mbb, Mbc from mech->M
-  //
 
-  for (row = 0; row < baseSize; row++) {
-    // copy first baseSize elements into Mbb
-    bcopy(&(mech->M)(row, 0), &Mbb(row, 0), baseSize * sizeof(double));
+  // make sure that the equations belong to the current state
+  mech->getDynamicEquations(NULL, NULL);
+  matrix M = mech->M;
+  vector V = mech->V;
+  if (!cfg->addPayloadDynamics(M, V)) return 0;
 
-    // copy remaining chainSize elements into Mbc
-    bcopy(&(mech->M)(row, baseSize), &Mbc(row, 0), chainSize * sizeof(double));
-  }
-
-  //
-  // extract Mcb, Mcc from mech->M
-  //
-  for (; row < mech->numDOFs; row++) {
-    // copy first baseSize elements into Mcb
-    bcopy(&(mech->M)(row, 0), &Mcb(row - baseSize, 0),
-          baseSize * sizeof(double));
-
-    // copy remaining chainSize elements into Mcc
-    bcopy(&(mech->M)(row, baseSize), &Mcc(row - baseSize, 0),
-          chainSize * sizeof(double));
-  }
-
-  //
-  // extract kb, kc from V
-  //
-  bcopy(mech->V.addr(0), kb.elem(), baseSize * sizeof(double));
-  bcopy(mech->V.addr(baseSize), kc.elem(), chainSize * sizeof(double));
+  Mbb = M.topLeftCorner(baseSize, baseSize);
+  Mbc = M.topRightCorner(baseSize, chainSize);
+  Mcb = M.bottomLeftCorner(chainSize, baseSize);
+  Mcc = M.bottomRightCorner(chainSize, chainSize);
+  kb = V.head(baseSize);
+  kc = V.tail(chainSize);
 
   const int *locked = mech->getLock();
 
   if (verboseLevel >= SO_ULTRASPEW) {
-    PRINT_MATRIX(mech->M);
+    PRINT_MATRIX(M);
     PRINT_MATRIX(Mbb);
     PRINT_MATRIX(Mbc);
     PRINT_MATRIX(Mcb);
     PRINT_MATRIX(Mcc);
-    PRINT_VECTOR(mech->V);
+    PRINT_VECTOR(V);
     PRINT_VECTOR(kb);
     PRINT_VECTOR(kc);
 
@@ -541,4 +523,5 @@ void ffController::extractMassMatrixBlocks(void) {
     }
     logPrintf("\n");
   }
+  return 1;
 }

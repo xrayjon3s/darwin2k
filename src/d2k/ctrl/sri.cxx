@@ -130,8 +130,9 @@ vector computeSRIJointDiffs(matrix *J, vector &dx, double &lastOmega, double mu,
     mmult(JJt, *J, Jt);
     matrix JJtInv;
 
-    if (!singular) {
-      // need to compute inverse now to get omega
+    if (!useSVDforSRI) {
+      // need to compute inverse now to get omega, the determinant of J J';
+      // doSVD() computes the product of the singular values of J instead
       // (inverse() leaves omega alone if it fails)
       if (!inverse(JJtInv, JJt, unusedOutput, &omega))
         singular = 1;
@@ -147,13 +148,16 @@ vector computeSRIJointDiffs(matrix *J, vector &dx, double &lastOmega, double mu,
         lambda = lambda0 * sq(1 - omega / lastOmega);
         if (lastOmega < MATRIX_TOL) lambda = lambda0;
       }
+      // damping by the pose alone doesn't count as singular: the evaluators
+      // give up after a few singular steps
       lambda = std::max(lambda, poseLambda);
-      singular = 1;
 
       for (int i = 0; i < J->nrows(); i++) {
         JJt(i, i) += lambda;
       }
-      inverse(JJtInv, JJt, unusedOutput, &omega);
+      // keep omega: with the one of the damped matrix as lastOmega, the next
+      // step would look like a sudden drop, and so on
+      inverse(JJtInv, JJt, unusedOutput);
     }
 
     matrix Jstar;

@@ -88,6 +88,27 @@ TEST_F(MechanismTest, JacobianMatchesFiniteDifferences) {
   }
 }
 
+// Compares the columns for the base to the velocity of a point of the root.
+TEST_F(MechanismTest, BaseJacobianMatchesVelocity) {
+  for (const auto base : {mechanism::PLANAR_BASE, mechanism::FREE_BASE}) {
+    SCOPED_TRACE(base);
+    const bool planar = base == mechanism::PLANAR_BASE;
+    mechanism *m = AddBlock(triple(1, 1, 1), triple(1, 2, 0), base);
+    link *l = m->root;
+    l->v = triple(0.3, -0.5, planar ? 0 : 0.7);
+    l->omega = planar ? triple(0, 0, 1.3) : triple(0.4, 0.9, -1.3);
+    const vector vel = planar ? MakeVector({0.3, -0.5, 1.3})
+                              : MakeVector({0.3, -0.5, 0.7, 0.4, 0.9, -1.3});
+    matrix j(6, m->numDOFs);
+    j = 0;
+    const triple point = l->x + triple(0.2, 0.5, 0.8);
+    ASSERT_TRUE(m->computeBaseJacobian(point, j, 0, 0));
+    const vector v = j * vel;
+    ExpectNear(triple(v(0), v(1), v(2)), l->v + (l->omega ^ (point - l->x)));
+    ExpectNear(triple(v(3), v(4), v(5)), l->omega);
+  }
+}
+
 TEST_F(MechanismTest, LinkTransformsAreInverses) {
   mechanism *m = AddBlock(triple(1, 1, 1), triple(1, 2, 3),
                           mechanism::FREE_BASE, AxisAngle(triple(1, 1, 0), 1));

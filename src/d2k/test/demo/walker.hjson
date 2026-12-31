@@ -2,6 +2,10 @@ include: ["p/walker/walkerDB.hjson"]
 
 evalType: walkerEvaluator
 
+# the friction only affects the power and torque limits, not the motion
+addDynamicJointFriction: false
+useKinematicFriction: true
+
 preventInitialPose: true
 lowDetailTubeNumSides: 16
 

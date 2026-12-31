@@ -52,5 +52,6 @@ d2k_add_sim_test(rover rover.hjson rocker2.cfg.hjson)
 
 d2k_add_eval_test(arm p/ss/pm.hjson p/ss/ssEval.hjson p/ss/manip.cfg.hjson)
 d2k_add_eval_test(freeFlyer p/ff/ffPM.hjson p/ff/ff.hjson p/ff/best8.cfg.hjson)
-# Fails to walk on after its first step (see TODO), but should not crash.
 d2k_add_eval_test(walker p/walker/walkerPM.hjson walker.hjson walker2.cfg.hjson)
+set_tests_properties(demo.walker PROPERTIES
+  PASS_REGULAR_EXPRESSION "taskCompletionMetric: val = 1.000000")

@@ -50,7 +50,7 @@ int constraintUseIter = 0;
 double simTime = 0.0;       - this is the current simulation time
 int preventInitialPose = 0; 
 double jointGlobalVtol = 1e-3;  // 1 mrad/s or 1mm/s
-int addDynamicJointFriction = 0;  - indicates whether dynamic frictional
+int addDynamicJointFriction = 1;  - indicates whether dynamic frictional
                                     forces should be added in dynamic 
 				    simulation.  This can slow down simulation
 				    a little, as any sign changes in joint

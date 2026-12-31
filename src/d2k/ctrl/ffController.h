@@ -88,7 +88,7 @@ class ffController : public sriController {
 
   // other stuff
   void computeChainJacobian(void);
-  void extractMassMatrixBlocks(void);
+  int extractMassMatrixBlocks(void);
 };
 
 #endif /* INCffController_h */
