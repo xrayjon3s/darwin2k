@@ -37,6 +37,9 @@ target_include_directories(pmCore PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ../eval)
 d2k_add_program(pmStandalone
   SOURCES pmeval.cxx pmNoGui.cxx
   DEPENDS pmCore)
+d2k_add_program(countTopo
+  SOURCES countTopo.cxx
+  DEPENDS synNoDisp d2k_all)
 if(D2K_WITH_RTC)
   d2k_add_program(pm
     SOURCES pmcomm.cxx pmNoGui.cxx

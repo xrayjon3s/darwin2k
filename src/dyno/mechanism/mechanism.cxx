@@ -1562,28 +1562,33 @@ int mechanism::evaluateEquations(int onlyConst, int setDynamicConstants) {
   // if systemDOFs have changed,
   // update things
   ////////////////////////////////////////
-  if (dynamicsDirty == -1 && !parent) {
-    dynamicsDirty = 1;
+  if (!parent) {
+    const int oldDOFs = systemDOFs;
 
-    int oldDOFs = systemDOFs;
-
-    if (!countDOFs()) {
-      logError("mechanism::addConstraint");
-      logPrintf("  countDOFs failed\n");
-      return 0;
-    }
-
-    if (systemDOFs != oldDOFs) {
-      if (!locked.empty()) locked.resize(numDOFs);
-      if (!childrenLocked.empty()) childrenLocked.resize(systemDOFs);
-      if (!resizeEquations(systemDOFs)) {
-        logError("mechanism::addConstraint");
+    if (dynamicsDirty == -1) {
+      dynamicsDirty = 1;
+      if (!countDOFs()) {
+        logError("mechanism::evaluateEquations");
         logPrintf("  countDOFs failed\n");
         return 0;
       }
+    }
+
+    // The DOFs may have been counted, and dynamicsDirty changed, since a child
+    // was added, so that only the size of the matrices is reliable.
+    if (systemDOFs != oldDOFs || !systemVel ||
+        systemVel->size() != systemDOFs) {
+      if (!locked.empty()) locked.resize(numDOFs);
+      if (!childrenLocked.empty()) childrenLocked.resize(systemDOFs);
+      if (!resizeEquations(systemDOFs)) {
+        logError("mechanism::evaluateEquations");
+        logPrintf("  resizeEquations failed\n");
+        return 0;
+      }
       if (!allocateMatrices()) {
-        logError("mechanism::addConstraint");
+        logError("mechanism::evaluateEquations");
         logPrintf("  allocateMatrices() failed\n");
+        return 0;
       }
     }
   }

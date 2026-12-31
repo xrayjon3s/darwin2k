@@ -12,8 +12,14 @@ Priority:
 - with tryFeatherstone, mechanism::getDynamicEquations() returns an old M and V,
   since evaluateEquations() doesn't compute them; sriController and
   ffController need them
-- p/ap, p/mh, p/stacker, and src/d2k/test/demo/p/ocl still have the layout from
-  before components were introduced, and need code that isn't built
+- p/mh and src/d2k/test/demo/p/ocl still have the layout from before components
+  were introduced.  p/mh needs a pathEvaluator that moves the base between paths:
+  motionPlanner can plan that, but the controllers lost moveToState() in 2001.
+  The code of p/ocl's oclEvaluator was never in the repository
+- the demos walker and sky only work with addJointLimitConstraints: 0; some
+  joints go far past their limits
+- the robot of the sky demo only does the first of the three tubes: optimize one
+  for the whole task
 - switch the Perl scripts to Python: scripts/ (*.pl, and scripts without an
   extension such as changeParam, copyBinaries, evalkill, and makewheel),
   and busy.pl.  First remove those that are obsolete
@@ -28,11 +34,7 @@ Places where templates should replace macros and casts (phase 2):
 ----------------------------------------------------------------------
 Files that no build uses, and which need porting (ptrList, triple::v, matrix::m,
 raw pointers to parts, components instead of evaluator parameters, ...):
-- src/d2k/apl/ap, sky, and stack: plugins for antenna pointing, assembly of a
-  space structure, and a pallet stacker.  Port them as in apl/walker
-- src/d2k/plan: the path planner
-- src/d2k/modules/tether and src/d2k/test/ttest: the tether demo
-- src/d2k/test/countTopo: counts the topologies in a population
+- src/d2k/plan/pfield.cxx: a potential field in three dimensions
 - built only with RTC, and not compiled for long: evcomm, evmain, pmcomm, pmCmd,
   handOfGod
 ----------------------------------------------------------------------
@@ -92,8 +94,7 @@ Medium-sized things:
 
 Wish list:
 - Interactive robot building GUI
-- Revive the path planning code, and extend it to do planning for non-planar
-cases 
+- Extend the motionPlanner to non-planar cases
 - Sensor simulation (field of view, and generation of stereo/rangefinder data)
 - Allow modules to have geometric dependencies on either parent or child
   modules (currently, can only have dependencies on parent modules)

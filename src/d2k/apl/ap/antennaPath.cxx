@@ -29,148 +29,124 @@
 //
 //////////////////////////////////////////////////////////////////////
 
+#define D2K_INTERNAL
+#include <Eigen/QR>
 #include <globals.h>
-
-#include <mathClasses.h>
+#include <dyno.h>
 #include <antennaPath.h>
-#include <svdSupport.h>
 #include <configuration.h>
+#include <paramParser.h>
 
-//
-// computes a rotation that transforms z1 into z2, and whose rotation
-// axis lies in the space spanned by Pj (which has the span of the Jacobian)
-//
-triple antennaPath::computeRotation(triple &z1, triple &z2) {
-  triple v1, v2;
+DEFINE_CLASS_ID(antennaPath);
 
-  //
-  // first, compute v1 and v2, vector spanning all possible rotation
-  // axes that will rotate z1 to z2
-  //
-  if (abs(z1 + z2) > 1e-3) {
-    v1 = normalize(z1 ^ z2);
-    v2 = normalize(z1 + z2);
+antennaPath::antennaPath(void) {
+  az = el = 0;
+  omega = 4 * M_PI;
+  maxOmegaDot = 4 * M_PI;
+  setNumPoints(1, 1);
+  tol[0] = 0.005;
+  vTol[0] = 0.001;
+  angleTol[0] = 0.5 * M_PI / 180.0;
+  waypt[0] = 0;
+
+  // the position doesn't matter
+  numTranslationsIgnored = 3;
+  ignoreTranslation[0] = triple(1, 0, 0);
+  ignoreTranslation[1] = triple(0, 1, 0);
+  ignoreTranslation[2] = triple(0, 0, 1);
+  numRotationsIgnored = 1;
+  updateTarget();
+}
+
+int antennaPath::readParams(paramParser *p) {
+  // path::readParams() reads waypoints
+  const int retval = genericPath::readParams(p);
+  p->GET_QUANTITY(az, "rad");
+  p->GET_QUANTITY(el, "rad");
+  p->QGET_QUANTITY(omega, "rad_per_s");
+  p->getQuantity("angleTol", "rad", angleTol[0], 1);
+  updateTarget();
+  return retval;
+}
+
+triple antennaPath::direction(const quaternion &q) {
+  return q * triple(0, 0, 1) * ~q;
+}
+
+void antennaPath::updateTarget(void) {
+  // az and el are relative to the x axis, but the tool points along its z axis;
+  // first rotate z to x
+  const quaternion rot(cos(M_PI / 4), sin(M_PI / 4) * triple(0, 1, 0));
+  const quaternion elRot(cos(el / 2), -sin(el / 2) * triple(0, 1, 0));
+  const quaternion azRot(cos(az / 2), sin(az / 2) * triple(0, 0, 1));
+  orientation[0] = azRot * elRot * rot;
+
+  // rotations around the direction of the target don't matter, either
+  ignoreRotation[0] = direction(orientation[0]);
+  computeProjectionMatrix();
+}
+
+triple antennaPath::computeRotation(const triple &z1, const triple &z2,
+                                    const matrix3 &axes) {
+  // v1 and v2 span all axes with a rotation from z1 to z2
+  triple v1 = z1 ^ z2;
+  triple v2 = z1 + z2;
+  if (abs(v2) > 1e-3) {
+    if (abs(v1) < 1e-12) return 0;  // they're the same
+    v1 = normalize(v1);
+    v2 = normalize(v2);
   } else {
-    v1 = normalize(z1 ^ (z1 + triple(1, 1, 1)));
-    if (abs(v1) < 0.01) v1 = normalize(z1 ^ (z1 + triple(1, -1, -1)));
+    // opposite directions: use any axis that is perpendicular to z1
+    v1 =
+        normalize(z1 ^ (fabs(z1(0)) < 0.7 ? triple(1, 0, 0) : triple(0, 1, 0)));
     v2 = normalize(z1 ^ v1);
   }
 
-  /*
-  cout << "z1: " << z1 << endl;
-  cout << "z2: " << z2 << endl;
-  cout << "v1: " << v1 << endl;
-  cout << "v2: " << v2 << endl;
-  */
+  // use the possible axis that's nearest to v1, the one with the smallest angle
+  triple axis = axes * v1;
+  if (abs(axis) < 0.01) axis = axes * v2;
+  if (abs(axis) < 1e-12) return 0;
+  axis = normalize(axis);
 
-  //
-  // project v1 onto j1 & j2 to get rotation axis
-  //
-  triple axis = Pj * v1;
-  if (abs(axis) < 0.01) {
-    //
-    // use v2 instead for better accuracy
-    //
-    axis = Pj * v2;
-  }
-
-  // cout << "axis: " << axis << endl;
-
-  //
-  // now, compute rotation angle
-  //
-  double temp = abs(axis);
-  if (temp > 1e-12) {
-    axis *= 1.0 / temp;
-  } else {
-    return triple(0);
-  }
-
-  // remove component of z1 along the axis; this serves as the x
-  // axis for the rotation
-  triple vx = z1 - (z1 * axis) * axis;
-  if (abs(vx) < 1e-3) {
-    // rotation axis == z1, so just use some other vector that's
-    // perpendicular to z1
-    vx = v1;
-  }
-
-  vx = normalize(vx);
-  triple vy = axis ^ vx;
-
-  double dx = z2 * vx;
-  double dy = z2 * vy;
-
-  double angle = atan2(dy, dx);
-
-  // cout << "angle " << simTime << " " << angle << endl;
-
-  return axis * angle;
+  // the angle between z1 and z2, seen along the axis
+  const triple vx = z1 - (z1 * axis) * axis;
+  if (abs(vx) < 1e-6) return 0;  // the axis can't move z1
+  const triple vy = axis ^ vx;
+  return atan2(z2 * vy, z2 * vx) * axis;
 }
 
-triple antennaPath::computeRotation(quaternion &q, quaternion &qd) {
-  triple z1, z2;
-
-  z1 = q * triple(0, 0, 1) * ~q;
-  z2 = qd * triple(0, 0, 1) * ~qd;
-
-  if (J.nrows() != 3 || J.ncols() != cfg->J->ncols()) {
-    J.resize(3, cfg->J->ncols());
+vector antennaPath::computeVel(double dt, quaternion *outputFrame) {
+  currentPt = targetPt = 0;
+  if (abs(computeOrientationError(endPt->qworld)) <= angleTol[0]) {
+    reachedStart = 1;
+    reachedEnd = 1;
   }
 
-  int r, c;
-
-  for (r = 0; r < 3; r++) {
-    for (c = 0; c < J.ncols(); c++) {
-      J(r, c) = (*cfg->J)(r + endPt->rowOffset + 3, c);
-    }
+  // The projection onto the angular velocities that the joints can make, which
+  // are the columns of the lower half of the Jacobian.
+  const Eigen::MatrixXd J =
+      d2kMath::base(*cfg->J).middleRows(endPt->rowOffset + 3, 3);
+  Eigen::ColPivHouseholderQR<Eigen::MatrixXd> qr(J);
+  qr.setThreshold(1e-3);
+  const Eigen::MatrixXd Q =
+      Eigen::MatrixXd(qr.householderQ()).leftCols(qr.rank());
+  const Eigen::Matrix3d product = Q * Q.transpose();
+  matrix3 axes;
+  for (int r = 0; r < 3; r++) {
+    for (int c = 0; c < 3; c++) axes(r, c) = product(r, c);
   }
+  triple rot = computeRotation(direction(endPt->qworld),
+                               direction(orientation[0]), axes);
 
-  if (pseudoInverse((~J) * J, JtJinv)) {
-    Pj = J * JtJinv * (~J);
-    return computeRotation(z1, z2);
-  }
-
-  return triple(0);
-}
-
-vector antennaPath::computeVel(double dt) {
-  triple qdisp(0, 0, 0), pos;
-  triple j1, j2;
-  int i;
-  quaternion q;
+  // The controller reaches the velocity that is commanded now after a time
+  // step, so correcting all of the error in one step would never settle; this
+  // is critically damped.
+  rot /= 4 * dt;
+  if (abs(rot) > omega) rot = omega * normalize(rot);
+  if (outputFrame) rot = ~*outputFrame * rot * *outputFrame;
 
   vector dx(6);
-
-  pos = endPt->xworld;
-  q = endPt->qworld;
-  // endPt->tool->getWorldCoords(pos, q);
-
-  if (targetPt < 0) targetPt = 0;
-  qdisp = computeRotation(q, orientation[targetPt]);
-
-  if (abs(makeRotationProjection(qdisp)) <= angleTol) {
-    reachedFirstPt = 1;
-    if (currentPt < np - 1) {
-      currentPt++;
-    } else
-      reachedEndPt = 1;
-  }
-
-  qdisp /= dt;
-
-  double temp = abs(qdisp);
-
-  if (temp > omega) {
-    qdisp = omega * qdisp / temp;
-  }
-
-  // cout << "qdisp: " << qdisp << endl;
-
-  for (i = 0; i < 3; i++) {
-    dx(i) = 0;
-    dx(i + 3) = qdisp(i);
-  }
-
+  dx = 0;
+  for (int i = 0; i < 3; i++) dx(i + 3) = rot(i);
   return dx;
 }

@@ -5,6 +5,7 @@ d2k_add_library(modules
     joints.cxx
     links.cxx
     locomotion.cxx
+    tether.cxx
     tools.cxx
   HEADERS
     bases.h
@@ -13,6 +14,7 @@ d2k_add_library(modules
     links.h
     locomotion.h
     modules.h
+    tether.h
     tools.h
   DEPENDS
     d2k

@@ -1,11 +1,32 @@
+# A robot on a gantry moves carriers between a platform and the corners of a rack.
+include: ["stackerDB.hjson"]
+
+evalType: pathEvaluator
+
+# the robot has fewer joints than the Jacobian has rows
+useSVDforSRI: true
+
+libraries: {plugins: ["path", "stack"], auxFuncs: ["glDisplayInit"]}
+
+synGLDisplay: {
+  verboseLevel: 1
+  smoothShading: true
+  eyePos_m: [6, -4, 3]
+  lookAt_m: [0.3, 0.9, 1.2]
+  vup: [0.0, 0.0, 1.0]
+  fov_deg: 45.0
+}
+
 evaluator: {
+  useDynamicSimulation: false
   maxRealtime_s: 120.0
-  startPaused: true
   dt_s: 0.1
-  simTimeout_s: 60.0
+  simTimeout_s: 300.0
   recordFrames: false
   animBaseName: /usr/tmp/dynAnim
+  gravity_m_per_s2: [0, 0, -9.8]
 
+  numTaskParams: 0
   taskParams: [
     {component: "path_0_0", variable: "vel"}
     {component: "path_0_0", variable: "maxAcc"}
@@ -16,7 +37,6 @@ evaluator: {
 }
 
 pathEvaluator: {
-  useDynamicSimulation: false
   numEndPoints: 1
   numBasePoses: 1
   doBaseMoves: false
@@ -24,8 +44,6 @@ pathEvaluator: {
   baseCost: 1.0
   chainCost: 1.0
   simChainCost: 1.0
-  posThresh_m: [0.1, 0.001, 0.001]
-  orientationThresh_deg: [1, 0.1, 0.01]
   originPos_m: [0.0, 0.0, 0.0]
   originOrientation: [1.0, 0.0, 0.0, 0.0]
 }
@@ -49,7 +67,6 @@ components: [
     readObstacles: true
     obstacleFilename: p/stacker/stackerObs
   }
-  {class: "motionPlanner", enabled: false, numBasePoses: 1}
   {
     class: stackerPath
     label: path_0_0
@@ -60,18 +77,22 @@ components: [
     tol_m: 0.002
     vTol_m_per_s: 0.01
     angleTol_deg: 3
-    vel_m_per_s: 1.0
-    maxAcc_m_per_s2: 4.0
+    # a motor has no torque left at its maximum speed, which is 0.16 m/s here
+    vel_m_per_s: 0.1
+    maxAcc_m_per_s2: 0.5
     omega_deg_per_s: 180
     maxOmegaDot_deg_per_s2: 720
     payloadLabel: stackerPayload
     payloadConnectorID: 0
-    pathFilename: p/stacker/ssPath0-0
+    usePayload: true
+    alignPayload: true
   }
   {
     class: payload
     label: stackerPayload
 
     geometryFilename: p/stacker/stackerPayload
+    addToDS: false
   }
+  {class: "glDisplayHook", label: "masterDisplay", startPaused: true}
 ]

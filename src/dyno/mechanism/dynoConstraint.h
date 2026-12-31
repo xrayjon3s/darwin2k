@@ -1009,6 +1009,103 @@ class limitConstraint : public uconstraint {
 
 //######################################################################
 //
+// tetherConstraint
+//
+//######################################################################
+/** A unilateral constraint that keeps a point of a link within the length of a
+ * tether from an anchor point that is fixed in the world.  The length can
+ * depend on the angle of a reel.  The constraint equations are <pre>
+  1.  a = lengthDotDot - distanceDotDot >= 0
+  2.  f >= 0            (the tether can only pull)
+  3.  f*a = 0
+ </pre>
+ * The constraint is active only while the tether is taut.
+ */
+class tetherConstraint : public uconstraint {
+ public:
+  link *l;
+  part *p;
+
+  /// where the tether is attached, in link coordinates and in the world
+  triple bodyPt, worldPt;
+  triple anchorPt;
+
+  /// the joint that spools the tether, or NULL
+  joint *reel;
+
+  /// the length per radian of the reel
+  double radius;
+
+  /// the length when the reel's position is 0
+  double length0;
+
+  /// 0 if the tether is loose at one end
+  int attached;
+
+  /// the tolerance on the length
+  double tol;
+
+  /** if 0, no impulse stops the link when the tether becomes taut, but it is
+   * slowed down as if the tether were a little elastic */
+  int useImpulses;
+
+  MAKE_COVER_FUNCTIONS(tetherConstraint);
+  DECLARE_PARENT_CLASS(uconstraint);
+
+  tetherConstraint(void);
+
+  /** constructor.  bodyPt is the location of the attachment in the coordinates
+   * of link l, and anchorPt that of the anchor in the world.  At first, the
+   * tether is just taut. */
+  tetherConstraint(link *l, const triple &bodyPt, const triple &anchorPt,
+                   joint *reel = NULL, double radius = 0, part *p = NULL);
+
+  /// attaches the tether to a new point, and makes it just taut
+  void setAnchor(const triple &pt);
+
+  /// the current length of the tether
+  double length(void) const;
+
+  /// makes the tether this long; negative values detach it
+  void setLength(double length);
+
+  // inherited methods
+  inline int dim(void) const { return 1; }
+
+  void print(int printVal = 0);
+  int computeLinkJacobian(link *l, matrixX6 &J);
+  int addConstantAccelerations(double *b);
+  const double *getCoefficients(int whichDof) const;
+  int eval(int onlyConst = 0);
+  int createConstraintEquations(void);
+  int deleteConstraintEquations(void);
+  int setDynamicValues(void);
+  int setDirtyFlags(void);
+  int updateFlags(void);
+  int resize(int newSize);
+  int correctDrift(int i) const { return active; }
+  /// always includes the velocity, or a taut tether would bounce like a spring
+  double computeCorrection(int i, int includeVel) {
+    return uconstraint::computeCorrection(i, 1);
+  }
+  int needsImpulse(int i) {
+    // while there is a little slack, computeCorrection() lets the link move
+    return useImpulses && C(i) <= 0 && uconstraint::needsImpulse(i);
+  }
+  int violated(void);
+  const linkForceRecord *getForces(void);
+
+ private:
+  triple n;   // direction from worldPt to the anchor
+  triple pc;  // vector from the center of mass to worldPt
+  triple centripetalAcc;
+  double velocityTerm;  // the part of the acceleration due to rotation of n
+  svTripleResult *pointAcc;
+  svScalarResult *acc;
+};
+
+//######################################################################
+//
 // contactConstraint - unilateral constraint for contact
 //
 //######################################################################

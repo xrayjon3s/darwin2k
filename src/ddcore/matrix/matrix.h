@@ -1182,10 +1182,11 @@ int restoreUnusedDims(matrix &dest, const matrix &src, const int *unused);
 
 /** Computes the inverse of m, without the rows and columns where unused is
  * non-zero; these are zero in the result.
+ * @param verbose 0 if a singular matrix is not an error for the caller
  * @return 1, or 0 if a pivot is not greater than singTol
  */
 int inverse(matrix &result, const matrix &m, const int *unused = NULL,
-            double *det = NULL, double singTol = MATRIX_TOL);
+            double *det = NULL, double singTol = MATRIX_TOL, int verbose = 1);
 
 /// like above, for matrices of a fixed size
 template <int N>

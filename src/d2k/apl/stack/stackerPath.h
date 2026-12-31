@@ -32,37 +32,63 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#ifndef INCstackPath_h
-#define INCstackPath_h
+#ifndef INCstackerPath_h
+#define INCstackerPath_h
 
+#ifdef D2K_INTERNAL
 #include <path.h>
+#else
+#include <darwin2k/path.h>
+#endif
 
+class stackerBase;
+
+/** Moves carriers between the platform and the four corners of the rack of a
+ * stackerBase. If the first joint module is a stackerGantry, then only the
+ * arm moves into and out of bins, and only the gantry moves between them.
+ * <p>
+ * <u>File variables</u>
+ * <ul>
+ * <li>those of path, except for np, readPath, and pathFilename
+ * <li>double armCost = 10; the relative cost for moving the arm while the
+ * gantry moves, too. Can also be a task parameter.
+ * </ul>
+ */
 class stackerPath : public path {
  public:
   int usingGantry;
   double armCost;
 
   MAKE_COVER_FUNCTIONS(stackerPath);
+  DECLARE_PARENT_CLASS(path);
+
+  stackerPath(void);
 
   ////////////////////////////////////////
   // functions from d2kComponent
   ////////////////////////////////////////
-  virtual int init(ptrList *Cfgs);
-  virtual int simInit(d2kSimulator *ev);
+  virtual int init(std::vector<configuration *> *cfgs);
   virtual int readParams(paramParser *parser);
-  virtual int setVariables(const ptrList *taskParams);
+  virtual int setVariables(const std::vector<taskParamRecord *> *taskParams);
 
   ////////////////////////////////////////
   // functions from path
   ////////////////////////////////////////
-  virtual void getPoint(int i, triple &pos, quaternion &q);
+  virtual vector computeVel(double dt, quaternion *outputFrame = NULL);
 
   ////////////////////////////////////////
   // new methods for stackerPath
   ////////////////////////////////////////
 
-  // returns 1 if moving towards next bin/goal approach point
-  int movingToNextBin(void);
+  /// computes the waypoints for a rack
+  void setWaypoints(const stackerBase *base);
+
+  /// returns 1 if moving towards next bin/goal approach point
+  int movingToNextBin(void) const;
+
+ private:
+  /// chooses the joints that move to the current target
+  void updateJoints(void);
 };
 
-#endif /* INCstackPath_h */
+#endif /* INCstackerPath_h */

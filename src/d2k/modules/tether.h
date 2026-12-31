@@ -35,16 +35,15 @@
 //
 //######################################################################
 
-class svScalarResult;
-class tetherConstraint;
-
-class tetherModule;
-
 #ifdef D2K_INTERNAL
 #include <componentJoints.h>
+#include <d2kComponent.h>
 #else
 #include <darwin2k/componentJoints.h>
+#include <darwin2k/d2kComponent.h>
 #endif
+
+class tetherConstraint;
 
 //######################################################################
 //
@@ -52,10 +51,11 @@ class tetherModule;
 //
 //######################################################################
 /** a module representing a spoolable tether.  This module creates
- * a tetherConstraint whose acceleration is tied to the acceleration
- * of the module's single revolute DOF; the scale factor is determined
- * by the reel diameter.  Controllers can thus control the tether
- * by controlling the joint's angle, velocity, and acceleration.
+ * a tetherConstraint, whose length depends on the angle of the module's
+ * revolute joint and the radius of the reel.  Controllers can thus control the
+ * tether by controlling the joint's angle, velocity, and acceleration.  The
+ * tether isn't attached to anything until setAnchor() is called, e.g. by a
+ * tetherAnchor.
  * Parameters:<ul>
  *<li> 0 - spool motor
  *<li> 1 - spool gearhead
@@ -71,28 +71,10 @@ class tetherModule : public componentJoint {
   DECLARE_PARENT_CLASS(componentJoint);
   DECLARE_COMPONENT_MEMBERS(1);
 
-  /** the tether radius.  This is the maximum of parameter 3 and
+  /** the reel's radius.  This is half of the maximum of parameter 3 and
    * the motor and gearhead diameters.
    */
   double r;
-
-  double d;
-  double w;
-
-  /// the initial length of the tether
-  double l0;
-
-  /// the current length of the tether
-  double len;
-
-  /// the current velocity of the tether
-  double lDot;
-
-  /// an sval for the tether's acceleration
-  svScalarResult *lDotDot;
-
-  /// the world-space anchor point for the tether
-  triple anchorPt;
 
   /// the link-space location of the tether's exit location from the reel
   triple bodyPt;
@@ -100,13 +82,13 @@ class tetherModule : public componentJoint {
   /// the part-space location of the tether's exit location from the reel
   triple partPt;
 
-  /// the joint to which the tether is slaved
+  /// the joint that spools the tether
   joint *reel;
 
   /// the part for the base of the reel
   part *reelBase;
 
-  /// the tetherConstraint created by the module
+  /// the tetherConstraint created by the module; belongs to the dynamicSystem
   tetherConstraint *tc;
 
   virtual int numDOF(void) const { return 1; }
@@ -121,24 +103,64 @@ class tetherModule : public componentJoint {
   virtual int hasDynamicConstraints(void) { return 1; }
   virtual int addDynamicConstraints(void);
 
-  virtual int updateConstraintDynamicValues(void);
+  /// sets the length of the tether
+  void setLength(double l);
 
-  /// activates the tether constraint with the specified initial length
-  virtual int activate(double l);
+  /// the current length of the tether
+  double getLength(void) const;
 
-  /// deactivates the tether constraint
-  virtual int deactivate(void);
+  /// detaches the tether from its anchor point
+  void detach(void);
 
-  /// sets the anchor point (and tether length if setLength is 1)
-  virtual int setAnchor(const triple &pt, int setLength = 1);
+  /** attaches the tether to a point in the world; makes the tether just taut
+   * if setLength is 1 */
+  void setAnchor(const triple &pt, int setLength = 1);
 
   /** returns the world-space location of the tether's exit location from the
    * reel */
-  triple getBodyPt(void) { return reelBase->l->T(bodyPt); }
+  triple getBodyPt(void) const { return reelBase->l->T(bodyPt); }
 
   /** returns a unit vector pointing in the direction of the tether, away
    * from the reel */
-  triple getTetherDirection(void) { return normalize(anchorPt - getBodyPt()); }
+  triple getTetherDirection(void) const;
+};
+
+//######################################################################
+//
+// tetherAnchor
+//
+//######################################################################
+/** Attaches a robot to a point in the world when a simulation starts: with its
+ * tetherModule, or if it doesn't have one, with a tether of constant length.
+ * Parameters:<ul>
+ *<li> anchorPt_m - the location of the anchor
+ *<li> length_m - optional; without it, the tether is just taut at first
+ *<li> useImpulses - optional; 0 lets the tether stretch a little instead of
+ *     stopping the robot at once when it becomes taut
+ *<li> bodyPt_m, chainIndex, and linkIndex - where a tether of constant length
+ *     is attached to the robot; a negative linkIndex counts from the end of the
+ *     chain
+ *</ul>
+ */
+class tetherAnchor : public d2kComponent {
+ public:
+  triple anchorPt, bodyPt;
+  double length;
+  int useImpulses;
+  int chainIndex, linkIndex;
+
+  /// set by init(); belongs to the dynamicSystem
+  tetherConstraint *tc;
+
+  tetherAnchor(void);
+
+  MAKE_COVER_FUNCTIONS(tetherAnchor);
+  DECLARE_PARENT_CLASS(d2kComponent);
+
+  virtual int minCfgs(void) const { return 1; }
+  virtual int maxCfgs(void) const { return 1; }
+  virtual int readParams(paramParser *p);
+  virtual int init(std::vector<configuration *> *Cfgs);
 };
 
 #endif /* INCtether_h */

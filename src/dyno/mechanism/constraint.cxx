@@ -110,6 +110,7 @@ DEFINE_CLASS_ID(uconstraint);
 DEFINE_CLASS_ID(limitConstraint);
 DEFINE_CLASS_ID(jointStictionConstraint);
 DEFINE_CLASS_ID(simpleJointConstraint);
+DEFINE_CLASS_ID(tetherConstraint);
 DEFINE_CLASS_ID(contactConstraint);
 DEFINE_CLASS_ID(rigidClosure);
 DEFINE_CLASS_ID(ballJointConstraint);
@@ -1732,6 +1733,202 @@ const linkForceRecord *limitConstraint::getForces(void) {
     PRINT_TRIPLE(frec2->pt);
   }
 
+  return frec;
+}
+
+//////////////////////////////////////////////////////////////////////
+//
+// tetherConstraint - keeps a point within a distance from its anchor
+//
+//////////////////////////////////////////////////////////////////////
+tetherConstraint::tetherConstraint(void) {
+  l = NULL;
+  p = NULL;
+  reel = NULL;
+  radius = 0;
+  length0 = 0;
+  attached = 0;
+  tol = 1e-3;
+  useImpulses = 1;
+  // computeCorrection() is enough for slower motion; impulses at each step
+  // would make the integration less accurate
+  cDotTol = 1e-2;
+  velocityTerm = 0;
+  pointAcc = NULL;
+  acc = NULL;
+  active = 0;
+  kp = 36;
+  kv = 12;
+}
+
+tetherConstraint::tetherConstraint(link *L, const triple &BodyPt,
+                                   const triple &AnchorPt, joint *Reel,
+                                   double Radius, part *P)
+    : tetherConstraint() {
+  l = L;
+  p = P;
+  bodyPt = BodyPt;
+  reel = Reel;
+  radius = Radius;
+  mech = l->mech;
+
+  links.push_back(l);
+  if (reel) {
+    if (reel->l0 != l) links.push_back(reel->l0);
+    if (reel->l1 != l) links.push_back(reel->l1);
+    if (reel->mech != mech) {
+      otherMechs = std::make_unique<std::vector<mechanism *>>();
+      otherMechs->push_back(reel->mech);
+    }
+  }
+
+  C.resize(1);
+  Cdot.resize(1);
+  C = 0;
+  Cdot = 0;
+  resizeJacobian();
+  setAnchor(AnchorPt);
+}
+
+void tetherConstraint::setAnchor(const triple &pt) {
+  anchorPt = pt;
+  setLength(abs(anchorPt - l->T(bodyPt)));
+}
+
+double tetherConstraint::length(void) const {
+  return reel ? length0 + radius * reel->pos(0) : length0;
+}
+
+void tetherConstraint::setLength(double length) {
+  // a reel can make length0 negative, though the tether is attached
+  attached = length >= 0;
+  length0 = reel ? length - radius * reel->pos(0) : length;
+  setDynamicValues();
+}
+
+int tetherConstraint::setDynamicValues(void) {
+  worldPt = l->T(bodyPt);
+  pc = worldPt - l->x;
+  centripetalAcc = l->omega ^ (l->omega ^ pc);
+
+  const triple toAnchor = anchorPt - worldPt;
+  const double distance = abs(toAnchor);
+  n = distance > 1e-9 ? toAnchor / distance : triple(0, 0, 1);
+
+  const triple v = l->v + (l->omega ^ pc);
+  const double vn = v * n;
+  velocityTerm = distance > 1e-9 ? -(v * v - vn * vn) / distance : 0;
+
+  C(0) = length() - distance;
+  Cdot(0) = vn + (reel ? radius * reel->vel(0) : 0);
+  active = attached && C(0) <= tol;
+  jdirty = 1;
+  return 1;
+}
+
+int tetherConstraint::computeLinkJacobian(link *L, matrixX6 &J) {
+  J.setZero();
+  if (L == l) addPointRow(J, 0, pc, n);
+  if (reel) addJointRow(J, 0, reel, L, radius);
+  return 1;
+}
+
+int tetherConstraint::addConstantAccelerations(double *b) {
+  b[0] += centripetalAcc * n + velocityTerm;
+  if (reel) b[0] += radius * jointConstantAcceleration(reel);
+  return 1;
+}
+
+const double *tetherConstraint::getCoefficients(int whichDof) const {
+  return acc->v;
+}
+
+int tetherConstraint::createConstraintEquations(void) {
+  const int size = rootMechanism()->systemDOFs + 1;
+  pointAcc = new svTripleResult(size);
+  acc = new svScalarResult(size);
+  pointAcc->ref();
+  acc->ref();
+
+  *pointAcc = *l->vcDotS + centripetalAcc;
+  *pointAcc += (*l->omegaDotS ^ pc);
+  if (reel) {
+    *acc = (radius * (*reel->accS[0])) + (*pointAcc * n) + velocityTerm;
+  } else {
+    *acc = (*pointAcc * n) + velocityTerm;
+  }
+  return 1;
+}
+
+int tetherConstraint::deleteConstraintEquations(void) {
+  if (pointAcc) pointAcc->unref();
+  if (acc) acc->unref();
+  pointAcc = NULL;
+  acc = NULL;
+  return 1;
+}
+
+int tetherConstraint::eval(int onlyConst) {
+  acc->eval(onlyConst);
+  if (!onlyConst) computeJacobian();
+  return 1;
+}
+
+int tetherConstraint::setDirtyFlags(void) {
+  acc->setDirtyFlag();
+  jdirty = 1;
+  return 1;
+}
+
+int tetherConstraint::updateFlags(void) {
+  return acc->dirty ? acc->updateFlags() : 1;
+}
+
+int tetherConstraint::resize(int newSize) {
+  acc->resize(newSize + 1);
+  pointAcc->resize(newSize + 1);
+  return 1;
+}
+
+int tetherConstraint::violated(void) {
+  if (!attached) return 1;
+  const double slack = length() - abs(anchorPt - l->T(bodyPt));
+  if (slack > tol) return 1;
+  // without impulses, the tether stretches a little
+  if (slack < -tol && useImpulses) return -1;
+  return 0;
+}
+
+void tetherConstraint::print(int printVal) {
+  logPrintf("tetherConstraint: length = %.4f slack = %.4f active = %d\n",
+            length(), C(0), active);
+  PRINT_TRIPLE(worldPt);
+  PRINT_TRIPLE(anchorPt);
+  if (acc) acc->print(printVal);
+}
+
+const linkForceRecord *tetherConstraint::getForces(void) {
+  if (!frec) allocateForceRecords(reel ? 3 : 1);
+
+  const mechanism *m = rootMechanism();
+  const double tension = active && m->usedCS ? m->cs->f(findex) : 0;
+
+  frec->l = l;
+  frec->p = p;
+  frec->f = tension * n;
+  frec->n = 0;
+  frec->pt = worldPt;
+
+  if (reel) {
+    linkForceRecord *rec = frec->next;
+    rec->l = reel->l0;
+    rec->p = reel->c0->p;
+    reel->computeAppliedForce(0, -radius * tension, 0, rec->f, rec->n, rec->pt);
+    rec = rec->next;
+    rec->l = reel->l1;
+    rec->p = reel->c1->p;
+    reel->computeAppliedForce(0, -radius * tension, 1, rec->f, rec->n, rec->pt);
+  }
   return frec;
 }
 

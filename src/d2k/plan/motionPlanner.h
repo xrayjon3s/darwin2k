@@ -18,22 +18,10 @@
 // Foundation, Inc., 59 Temple Place - Suite 330,
 // Boston, MA  02111-1307, USA.
 //
-// CVS ID:
-//   $Id: motionPlanner.h,v 1.6 2002/01/25 23:27:11 xrayjones Exp $
-//
-// Change history:
-//   $Log: motionPlanner.h,v $
-//   Revision 1.6  2002/01/25 23:27:11  xrayjones
-//   Massive changes - multi-cfg
-//
-//   Revision 1.5  2001/12/13 18:26:37  xrayjones
-//   Adding CVS info to comment blocks
-//
-//
 //////////////////////////////////////////////////////////////////////
 
-#ifndef INCplan_h
-#define INCplan_h
+#ifndef INCmotionPlanner_h
+#define INCmotionPlanner_h
 
 #ifdef D2K_INTERNAL
 #include <d2kComponent.h>
@@ -41,213 +29,107 @@
 #include <darwin2k/d2kComponent.h>
 #endif
 
-class BodySystem;
-class RigidBody;
-class Polyhedron;
-class matrix;
-class mechanism;
-class vector;
-class triple;
-class quaternion;
-class configuration;
-class ptrList;
+#include <vector>
+
 class baseModule;
-class searchNode;
-class endPointRec;
-class planarObstacle;
-class obstacle3;
-class payload;
-class paramParser;
 
-typedef void stateRestoreFunc(void *);
-
-class plannerCell {
- public:
-  enum { OPEN = 0, VISITED = 1, GOAL = 2 };
-  char flag;
+/// a polygonal obstacle for the motionPlanner
+struct planarObstacle {
+  double height = 0;
+  std::vector<triple> pts;
 };
 
-typedef plannerCell pcell;
-
-class pfield3 {
- public:
-  int nc[3];
-  double res;
-  triple min;
-  pcell *arr;
-
-  pfield3(double Res, const triple &Min, int nx, int ny, int nz);
-  ~pfield3(void);
-
-  int isInside(int xi, int yi, int zi) {
-    return (xi >= 0 && xi < nc[0] && yi >= 0 && yi < nc[1] && zi >= 0 &&
-            zi < nc[2]);
-  }
-
-  pcell *cell(int xi, int yi, int zi) {
-    return &arr[xi + nc[0] * (yi + nc[1] * zi)];
-  }
-
-  pcell *cellCK(int xi, int yi, int zi) {
-    if (isInside(xi, yi, zi))
-      return cell(xi, yi, zi);
-    else
-      return NULL;
-  }
-
-  pcell *cell(triple pt) {
-    pt = (pt - min) / res;
-    return cell(pt(0), pt(1), pt(2));
-  }
-
-  pcell *cellCK(triple pt) {
-    pt = (pt - min) / res;
-    return cellCK(pt(0), pt(1), pt(2));
-  }
-
-  double potentialCK(const triple &pt) {
-    pcell *c = cellCK(pt);
-    if (c) {
-      double temp = c->flag * res;
-      return 1.0 / (temp * temp);
-    }
-    return 0;
-  }
-
-  double potential(const triple &pt) {
-    pcell *c = cell(pt);
-    double temp = c->flag * res;
-    return 1.0 / (temp * temp);
-  }
-
-  void write(const char *fname, int lowThresh, int highThresh);
-};
-
-class wspNode {
- public:
-  int x, y;
-  wspNode *next;
-};
-
+/** Plans motions of a mobile base on a plane between obstacles. It searches a
+ * map of the positions and headings with the base's own commands, so that the
+ * path respects the steering of the base. A potential field guides the search
+ * between the obstacles.
+ * <p>
+ * The base must have commands: see baseModule::computeCommands().
+ * <p>
+ * <u>File variables</u>:
+ * <ul>
+ * <li>triple center; the center of the map
+ * <li>double size; the length of its sides
+ * <li>double resolution; the size of its cells. The planner may choose a
+ * smaller one.
+ * <li>double angularResolution;
+ * <li>string obstacleFilename; optional. The file has the number of obstacles,
+ * and for each of them the number of points, its height, and the points.
+ * </ul>
+ */
 class motionPlanner : public d2kComponent {
  public:
-  baseModule *base;      // base module of cfg (used for convenience)
-  int dim;               // dimensionality of map
-  plannerCell *cellArr;  // map storage
-  int **wspArr;          // workspace potential field storage
-  int *mapBits;          // int [dim]; # bits of size of each map dimension
-  int *mapSize;          // int [dim]; # cells in each map dimension
-  double *scale;         // scale converting btw coordinate and index
-  double *min;           // min coord for each dimension
-  double *startState, *goalState;
-  ptrList *obstacles;      // list of obstacles
-  ptrList *cmds;           // list of possible commands
-  double size;             // cartesian size of map
-  triple center;           // center of cartesian map
-  double res, angleRes;    // resolution of map
-  double pwt;              // weight for potential
-  double nmwt;             // weight for # maneuvers
-  triple *goalControlPts;  // world locations of control points of goal
-  int numWsp;              // # of entries in wspArr
+  /// the most cells in each direction, and headings
+  enum { MAX_CELLS = 512, MAX_ANGLES = 256 };
+
+  std::vector<planarObstacle> obstacles;
+  triple center;
+  double size;
+  double res, angleRes;
+  /// weight of the potential
+  double pwt;
+  /// weight of the number of maneuvers
+  double nmwt;
 
   MAKE_COVER_FUNCTIONS(motionPlanner);
   DECLARE_PARENT_CLASS(d2kComponent);
 
   motionPlanner(void);
-  ~motionPlanner(void);
 
-  void allocateMaps(void);
-  void freeMaps(void);
-
-  ////////////////////////////////////////
-  // inherited from d2kComponent
-  ////////////////////////////////////////
-  virtual int init(ptrList *Cfgs);
+  virtual int init(std::vector<configuration *> *cfgs);
   virtual int cleanup(void);
   virtual int readParams(paramParser *p);
 
-  //, const triple &mapCenter, double Size,
-  // double resolution, double angularResolution);
+  int readObstacles(const char *filename);
 
-  ////////////////////////////////////////
-  // functions added by motionPlanner
-  ////////////////////////////////////////
-  inline plannerCell *getCell(int *coord);
-  inline int stateToCoord(double *state, int *coord);
-  inline int stateToWsCoord(double *state, int *coord);
-  inline int *getWsCell(int *coord, int whichPt);
-  inline int *getWsCell(int x, int y, int whichPt);
+  /** finds a path from one state to another; a state is x, y, and the heading.
+   * This doesn't move the base.
+   * @param cmds receives the indices of the base's commands, in the order to
+   * execute them. The last one leads into the cell of the goal.
+   * @return 1 if there is a path */
+  int planPath(const double *start, const double *goal, std::vector<int> &cmds);
+
+  /// computes the state after one of the base's commands
+  void integrateCommand(int cmd, const double *state, double *newState);
+
+  /// moves the base; its height stays the same
+  void setState(const double *state);
+  void getState(double *state) const;
+
+  /// checks if the base touches an obstacle where it is
   int checkIntersections(void);
-  double computePotential(void);
-  inline void computeCost(searchNode *n);
 
-  void writeMaps(int fileIndex);
-  void floodFill(int x, int y, int whichMap);
-  wspNode *drawObstacles(int whichMap, int fill);
-  wspNode **computeSkeletonPotential(int whichMap);
-  void expandSkeleton(int whichMap, wspNode **expList);
-  int connectGoalToSkeleton(int whichMap);
-  void computeVoronoiDiagram(void);
+ private:
+  struct cell2 {
+    int x, y;
+  };
+  /// for each cell of the plane
+  typedef std::vector<int> workspaceMap;
+
+  baseModule *base;
+  /// cells in each direction, and headings
+  int numCells, numAngles;
+  double cellSize, angleSize;
+  /// one for each of the base's control points
+  std::vector<workspaceMap> potential;
+  std::vector<triple> goalControlPts;
+
+  int isInMap(int x, int y) const {
+    return x >= 0 && x < numCells && y >= 0 && y < numCells;
+  }
+  int index(int x, int y) const { return x * numCells + y; }
+  int findCell(double x, double y, cell2 &c) const;
+  /// returns the index in the map of all states, or -1 if it is outside
+  int findStateCell(const double *state) const;
+
+  void allocateMaps(void);
+  std::vector<cell2> drawObstacles(workspaceMap &dist) const;
+  void computeSkeleton(workspaceMap &dist, workspaceMap &skeleton) const;
+  int computePotentialMap(const workspaceMap &dist,
+                          const workspaceMap &skeleton, const triple &goal,
+                          workspaceMap &map) const;
   int computeWorkspacePotentials(void);
-  ptrList *planPath(double *start, double *goal);
+  double computePotential(void);
 };
 
-/*
-vector computeK(BodySystem *bs, mechanism *mech, double dt, int nsteps,
-                vector &forces, RigidBody *rb, triple bp,
-                vector &arest, vector &vo,
-                vector &jointArest, vector &jointVo, vector &jointInvMass,
-                int joint);
-vector computeForces(BodySystem *bs, mechanism *mech, double dt, int nsteps,
-                     double defaultForce, double minForce, double maxForce,
-                     RigidBody *rb, triple bp,
-                     vector &v, matrix **K, vector &jointArest,
-                     stateRestoreFunc *restoreFunc,
-                     void *restoreData = NULL,
-                     vector *fixedForces = 0, int *useFixedForces = 0);
-
-// jacobian-based stuff
-void getJointState(mechanism *mech,
-                   vector &vold, vector &arest, vector &c,
-                   double prevDt, double minForce);
-double computeC(BodySystem *bs, mechanism *mech, double dt,
-                int nsteps, double force,
-                vector &arest, vector &vo,
-                int joint);
-vector computeForcesJacobian(BodySystem *bs, mechanism *mech, double dt,
-                             int nsteps, double defaultForce,
-                             double minForce, double maxForce,
-                             vector &vd, vector &vold, vector &arest,
-                             vector &c,
-                             matrix *jacobian,
-                             stateRestoreFunc *restoreFunc,
-                             void *restoreData = NULL);
-
-                     */
-// trajectory generation
-triple findAccelerationVector(double mag, triple dir, triple v);
-triple computeOmega(quaternion q0, quaternion q1, double dt);
-vector computePotentialAcc(triple &goalPt, triple &currentPt, triple &vel,
-                           quaternion &currentQ, quaternion &goalQ,
-                           triple &omega, double ks, double kd, double qks,
-                           double qkd, double maxV, double maxOmega, double dt);
-
-vector computeSRIJointDiffs(matrix *J, vector &dx, double &lastOmega, double mu,
-                            double lambda0, int &singular, int &hasNullspace,
-                            matrix *nullSpace);
-
-//////////////////////////////////////////////////////////////////////
-//
-// pfield.cxx
-//
-//////////////////////////////////////////////////////////////////////
-
-inline int computeNeighborIndex(int dx, int dy, int dz);
-inline void computeNeighborDiff(int index, int &dx, int &dy, int &dz);
-void computePotential(pfield3 *f, ptrList *obs);
-void writeGradientField(pfield3 *f, pfield3 *g, int lowThresh, int highThresh,
-                        const char *fname);
-pfield3 *computeGradient(pfield3 *f);
-triple computeGradient(pfield3 *f, triple &pt);
-
-#endif /* INCplan_h */
+#endif /* INCmotionPlanner_h */

@@ -10,5 +10,6 @@ d2k_add_library(d2ktypes
     d2k
     metric
     modules
+    plan
     sensors
     terrain)

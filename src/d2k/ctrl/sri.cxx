@@ -133,8 +133,8 @@ vector computeSRIJointDiffs(matrix *J, vector &dx, double &lastOmega, double mu,
     if (!useSVDforSRI) {
       // need to compute inverse now to get omega, the determinant of J J';
       // doSVD() computes the product of the singular values of J instead
-      // (inverse() leaves omega alone if it fails)
-      if (!inverse(JJtInv, JJt, unusedOutput, &omega))
+      // (inverse() leaves omega alone if it fails, which is no error here)
+      if (!inverse(JJtInv, JJt, unusedOutput, &omega, MATRIX_TOL, 0))
         singular = 1;
       else if (lastOmega < 0)
         lastOmega = omega;  // first time

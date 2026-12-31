@@ -216,15 +216,17 @@ int choleskySolve(const matrix &A, vector &x, const vector &b,
 }
 
 int inverse(matrix &result, const matrix &m, const int *unused,
-            double *determinant, double singTol) {
+            double *determinant, double singTol, int verbose) {
   const std::vector<int> used = usedIndices(m.nrows(), unused);
   double det = 1;
   Matrix inv = Matrix::Zero(m.nrows(), m.nrows());
   if (!used.empty()) {
     const Eigen::PartialPivLU<Matrix> lu(d2kMath::base(m)(used, used));
     if (!(lu.matrixLU().diagonal().cwiseAbs().minCoeff() > singTol)) {
-      logError("inverse");
-      logPrintf("  matrix is not invertible.\n");
+      if (verbose) {
+        logError("inverse");
+        logPrintf("  matrix is not invertible.\n");
+      }
       return 0;
     }
     det = lu.determinant();

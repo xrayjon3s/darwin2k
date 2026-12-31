@@ -35,7 +35,7 @@
 #include <dyno.h>
 #include <configuration.h>
 #include <obstacles.h>
-#include <motionPlanner.h>
+#include "pfield.h"
 
 // used by findObstacleCells()
 const int diffs[8][3] = {{0, 0, 0},  {0, 0, -1},  {0, -1, 0},  {0, -1, -1},

@@ -35,47 +35,57 @@
 #ifndef INCantennaEvaluator_h
 #define INCantennaEvaluator_h
 
-#include <evaluator.h>
+#ifdef D2K_INTERNAL
+#include <pathEvaluator.h>
+#else
+#include <darwin2k/pathEvaluator.h>
+#endif
 
 class antennaChassis;
+class terrainVehicle;
 
-class antennaEvaluator : public evaluator {
-  virtual void doCleanup(int deletingThis = 0);
-
+/** Measures how well a rover can keep an antenna pointed at a satellite while
+ * it turns and drives over rough terrain. The first pathEvaluator::numBasePoses
+ * antennaPath components have the targets; each one is a separate drive.
+ * <p>
+ * The configuration's base has to be an antennaChassis. The evaluator moves it,
+ * and an sriController computes the motion of the other joints.
+ * <p>
+ * <u>File variables</u> (all are optional)
+ * <ul>
+ * <li> double terrainAmplitudeL = 0.3, terrainAmplitudeR = 0.3: the height of
+ * the sinusoidal terrain under the left and right wheels
+ * <li> double terrainWavelengthL = 9, terrainWavelengthR = 18
+ * <li> double velocity = 0.5: the speed of the rover
+ * <li> double turnRate = 12 degrees/s
+ * <li> double drivingTime = 30: the length of each drive
+ * <li> double pointingTimeout = 6: the time for the first alignment
+ * </ul>
+ */
+class antennaEvaluator : public pathEvaluator {
  public:
   double terrainAmplitudeL;
   double terrainAmplitudeR;
   double terrainWavelengthL;
   double terrainWavelengthR;
-  double *az, *el;
-  int numTargets;
+  double velocity;
+  double turnRate;
+  double drivingTime;
+  double pointingTimeout;
   antennaChassis *base;
 
   antennaEvaluator(void);
-  ~antennaEvaluator(void);
 
   MAKE_COVER_FUNCTIONS(antennaEvaluator);
+  DECLARE_PARENT_CLASS(pathEvaluator);
 
-  int readParams(const char *filename);
-  void setupPaths(void);
+  virtual int readParams(const char *filename);
+  virtual int init(std::vector<configuration *> *Cfgs);
+  virtual int evaluateConfiguration(void);
 
-  // functions for initializing/cleaning up after each evaluation
-  virtual int init(ptrList *Cfgs);
-
-  // class-specific functions
-  void evaluateConfiguration(void);
-
-  // display functions
-  virtual BodySystem *createBodySystem(void);
-  virtual int usingDisplay(void);
-  void initDisplay(void);
-  void cleanupDisplay(void);
+ private:
+  void setVehiclePose(const terrainVehicle &vehicle, double yaw);
+  int followTarget(terrainVehicle &vehicle, genericPath *p);
 };
 
-void setTerrainParameters(int, double AmpL, double LambdaL, double AmpR,
-                          double LambdaR, double Wheelbase, double Radius,
-                          double Width);
-void computeVehiclePose(double &xl, double &xr, double &roll, double &pitch,
-                        double &yaw, double &rollDot, double &pitchDot,
-                        double &yawDot, double velocity, double dt);
 #endif /* INCantennaEvaluator_h */

@@ -46,6 +46,10 @@ d2k_add_golden_demo(moonPatrol8 8 moonPatrol.hjson moonPatrol8.cfg.hjson)
 d2k_add_golden_demo(ramp 0.4 ramp.hjson ramp-Rover.cfg.hjson)
 d2k_add_golden_demo(rockerBogie 0.3 rocker.hjson rockerBogie2.cfg.hjson)
 d2k_add_golden_demo(rover 0.8 rover.hjson rocker2.cfg.hjson)
+# a tether on a reel, and one with a constant length. The arm of the first
+# one swings freely, which amplifies differences in rounding: keep it short.
+d2k_add_golden_demo(tether 0.6 ttest.hjson tether.cfg.hjson)
+d2k_add_golden_demo(tether-fixed 1.5 ttest.hjson moonPatrol.cfg.hjson)
 
 # Later than that, only check that the robots move plausibly. The limits leave
 # room for differences between processors. Most of the demos end with robots

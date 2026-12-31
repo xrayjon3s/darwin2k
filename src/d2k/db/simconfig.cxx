@@ -58,6 +58,7 @@
 #include <jointController.h>
 #include <pidController.h>
 #include <collision.h>
+#include <motionPlanner.h>
 #include <payload.h>
 #include <reactionForce.h>
 #include <terrain.h>
@@ -108,6 +109,7 @@ int initializeEvalDB(void) {
   ADD_DB_TYPE(d2kComponent, ffController, NULL);
   ADD_DB_TYPE(d2kComponent, collisionDetector, NULL);
   ADD_DB_TYPE(d2kComponent, reactionForceCalculator, NULL);
+  ADD_DB_TYPE(d2kComponent, motionPlanner, NULL);
   ADD_DB_TYPE(d2kComponent, path, NULL);
   ADD_DB_TYPE(d2kComponent, relativePath, NULL);
   ADD_DB_TYPE(d2kComponent, interactivePath, NULL);
@@ -118,6 +120,7 @@ int initializeEvalDB(void) {
   ADD_DB_TYPE(d2kComponent, jointController, NULL);
   ADD_DB_TYPE(d2kComponent, pidController, NULL);
   ADD_DB_TYPE(d2kComponent, d2kDisplayHook, NULL);
+  ADD_DB_TYPE(d2kComponent, tetherAnchor, NULL);
 
   return retval;
 }

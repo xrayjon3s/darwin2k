@@ -1,0 +1,55 @@
+populationManager: {
+  selectionMode: req
+
+  evalType: antennaEvaluator
+  evalParamFile: p/ap/apEval.hjson
+}
+
+metrics: [
+  {
+    # the fraction of the targets that the antenna can point at
+    name: pathCompletionMetric
+    mode: MIN
+    wt: 1000.0
+    min: 0.0
+    max: 1.0
+    scale: 0.1
+    priority: 0
+    op: "=="
+    thresh: 1.0
+  }
+  {
+    # the angle between the antenna and the target, in rad
+    name: rotationErrorMetric
+    mode: MAX
+    wt: 100.0
+    min: 0.001
+    max: 0.5
+    scale: 1
+    priority: 1
+    op: "<="
+    thresh: 0.02
+  }
+  {
+    name: peakVelocityMetric
+    mode: MAX
+    wt: 1.0
+    min: 0.1
+    max: 10
+    scale: 1
+    priority: 2
+    op: "<="
+    thresh: 0
+  }
+  {
+    name: massMetric
+    mode: MAX
+    wt: 1.0
+    min: 10
+    max: 1000
+    scale: 1
+    priority: 2
+    op: "<="
+    thresh: 0
+  }
+]

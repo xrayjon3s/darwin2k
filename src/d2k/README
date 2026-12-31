@@ -10,14 +10,14 @@ software components.
 Directories and descriptions
 ----------------------------
 apl/ - application-specific code
-       ap/ - antenna pointing (not built: needs porting)
+       ap/ - antenna pointing
        demos/ - controllers for the demos
        ff/ - free-flying robot
        path/ - evaluator for following paths
        rover/ - rover stuff
        skeleton/ - the start of a new plugin
-       sky/ - assembly of a space structure (not built: needs porting)
-       stack/ - pallet stacker (not built: needs porting)
+       sky/ - assembly of a space structure
+       stack/ - pallet stacker
        walker/ - truss walker
 collision/ - collision detection code.  Basically a wrapper for RAPID
              (see ../rapid)
@@ -28,8 +28,8 @@ db/ - software object database
 disp/ - interface to the display, which is in ../viewer
 eval/ - programs that simulate one configuration
 metrics/ - metrics for measuring robot performance
-modules/ - module definitions.  tether.cxx is not built: needs porting
-plan/ - old planning code (not built: needs porting)
+modules/ - module definitions
+plan/ - motion planner for mobile bases
 pm/ - population manager - the main synthesizer program - and its genetic
       operators
 sensors/ - simulated sensors

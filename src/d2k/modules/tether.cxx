@@ -36,21 +36,20 @@
 #pragma hdrstop
 
 #include <tether.h>
-#include <dynoSvals.h>
-#include <dynoSvOps.h>
+#include <d2kSimulator.h>
 #include <dynoConstraint.h>
 
 DEFINE_CLASS_ID(tetherModule);
+DEFINE_CLASS_ID(tetherAnchor);
 
-ptrList tetherModule::depTab;
-
-tetherModule *theTether = NULL;
+std::vector<std::vector<int>> tetherModule::depTab;
 
 paramSpec *tetherModule::getParamSpec(void) const {
   static paramSpec specs[] = {
-      {"sel-motor", "", "motor selection (int)", 1.0, NULL, NULL, "motor"},
+      {"sel-motor", "", "motor selection (int)", 1.0, NULL, NULL,
+       "rotaryActuator"},
       {"sel-gearhead", "", "gearhead selection (int)", 1.0, NULL, NULL,
-       "gearBoxe"},
+       "gearBox"},
       {"sel-material", "", "material selection (int)", 1.0, NULL, NULL,
        "material"},
       {"diameter", "m", "reel diameter (m)", 0.5, NULL, NULL, NULL},
@@ -71,12 +70,9 @@ int tetherModule::createGeometry(handedness whichSide) {
   int errors = 0;
   double t = getParam(5)->val;
 
-  theTether = this;
-  len = 0;
-
   if (!context) {
     if (verboseLevel >= SO_ERRORS) {
-      logError("offsetElbow::createGeometry");
+      logError("tetherModule::createGeometry");
       logPrintf("  component context required.\n");
     }
     return 0;
@@ -94,75 +90,64 @@ int tetherModule::createGeometry(handedness whichSide) {
   double l = act.length + gbx.length;
 
   if (getParam(3)->val / 2 > r) r = getParam(3)->val / 2;
-  d = r * 2;
   if (getParam(4)->val > l) l = getParam(4)->val;
 
   double orad = computeOuterRadius(8, r, t);
   double d = getParam(5)->val + (t + orad) * 1.001;
 
-  mpoly *motorPoly = makeRegularPrism(8, act.length, act.diameter / 2,
-                                      act.density * adjustDensity(8), G_WHITE);
-  mpoly *gearboxPoly = makeRegularPrism(
-      8, gbx.length, gbx.diameter / 2, gbx.density * adjustDensity(8), G_WHITE);
-  ptrList *tubeList =
+  auto motorPoly = createMotorPoly(&act);
+  auto gearboxPoly = createGearheadPoly(&gbx);
+  auto tubeList =
       makeRegularHollowPrism(8, l, orad, t, mat.density, G_YELLOW1, 1);
-  mpoly *cap1 = makeRoundedRectangle(orad, d, t, mat.density, G_ORANGE2);
-  mpoly *cap2 = makeRoundedRectangle(orad, d, t, mat.density, G_ORANGE2);
-  mpoly *bracket = createBlock(triple(2 * orad, t, l), triple(-orad, -d, 0),
-                               mat.density, G_ORANGE2);
+  auto cap1 = makeRoundedRectangle(orad, d, t, mat.density, G_ORANGE2);
+  auto cap2 = makeRoundedRectangle(orad, d, t, mat.density, G_ORANGE2);
+  auto bracket = createBlock(triple(2 * orad, t, l), triple(-orad, -d, 0),
+                             mat.density, G_ORANGE2);
 
-  mpoly *lowDetailTube =
+  auto lowDetailTube =
       makeRegularPrism(lowDetailTubeNumSides, l - geomCollGap * 2, orad,
                        mat.density, G_YELLOW1, 1);
-  transformPolyCoords(lowDetailTube, triple(0, 0, geomCollGap), quaternion(0));
+  transformPolyCoords(*lowDetailTube, triple(0, 0, geomCollGap), quaternion(0));
 
-  transformPolyCoords(cap1, triple(0, 0, l), quaternion(0));
-  transformPolyCoords(cap2, triple(0, 0, -t), quaternion(0));
-  transformPolyCoords(motorPoly, triple(0, 0, gbx.length), quaternion(0));
+  transformPolyCoords(*cap1, triple(0, 0, l), quaternion(0));
+  transformPolyCoords(*cap2, triple(0, 0, -t), quaternion(0));
+  transformPolyCoords(*motorPoly, triple(0, 0, gbx.length), quaternion(0));
 
-  part *p1 = new part;
-  part *p2 = new part;
+  as = std::make_unique<assembly>();
+  part *p1 = as->addPart(std::make_unique<part>());
+  part *p2 = as->addPart(std::make_unique<part>());
 
   p1->name = "tetherReel";
   p2->name = "tetherReelBracket";
-
   reelBase = p2;
-
-  as = new assembly;
-  as->addPart(p1);
-  as->addPart(p2);
   as->root = p1;
 
-  p1->addMPolyList(tubeList);
-  delete tubeList;
+  p1->addMPolyList(std::move(tubeList));
+  p1->addBPoly(std::move(lowDetailTube));
+  p1->addMPoly(std::move(gearboxPoly));
+  p1->addMPoly(std::move(motorPoly));
 
-  p1->addBPoly(lowDetailTube);
-  p1->addMPoly(gearboxPoly);
-  p1->addMPoly(motorPoly);
+  p2->addMPoly(std::move(cap1));
+  p2->addMPoly(std::move(cap2));
+  p2->addMPoly(std::move(bracket));
 
-  p2->addMPoly(cap1);
-  p2->addMPoly(cap2);
-  p2->addMPoly(bracket);
-
-  connector *c1 = new connector(p1, 0);
+  connector *c1 = p1->addConnector(0);
   c1->frame = tmatrix(0, 0, 0, 0, 0, 0);
 
-  connector *c2 = new connector(p2, 0);
+  connector *c2 = p2->addConnector(0);
   c2->frame = tmatrix(0, 0, 0, 0, 0, 0);
   if (whichSide == module::RIGHT) {
     c1->rotate(tmatrix::y, M_PI);
     c2->rotate(tmatrix::y, M_PI);
   }
 
-  reel = new joint(c1, c2, 0, joint::REVOLUTE, errors, this);
+  reel = joint::create(c1, c2, 0, joint::REVOLUTE, errors, this);
   reel->limits[0] = 0;
-  reel->max(0) = M_PI / 2;
-  reel->min(0) = -M_PI / 2;
   reel->inertia(0) = lim.actI;
   reel->viscousFriction(0) = lim.damping;
   reel->dryFriction(0) = lim.dryFriction;
 
-  c2 = new connector(p2);
+  c2 = p2->addConnector();
   c2->frame = tmatrix(M_PI / 2, 0, 0, 0, -d, l / 2);
   as->addConnector(c2);
 
@@ -172,119 +157,111 @@ int tetherModule::createGeometry(handedness whichSide) {
   return (errors == 0);
 }
 
+int tetherModule::initializeDependencyTable(void) {
+  if (isize(depTab) > 0) return 0;
+
+  depTab.push_back({});   // motor
+  depTab.push_back({0});  // gearbox depends on motor (param 0)
+  depTab.push_back({});   // material
+
+  return 1;
+}
+
 int tetherModule::postInstantiationInit(void) {
   // compute the link coords of the attachment point
   bodyPt = reelBase->convertToLinkCoords(partPt);
   tc = NULL;
-  lDotDot = NULL;
-  anchorPt = 0;
-
-  if (verboseLevel >= SO_DEBUG) {
-    logPrintf("---postInstantiationInit---\n");
-    PRINT_TRIPLE(partPt);
-    PRINT_TRIPLE(bodyPt);
-    PRINT_TRIPLE(anchorPt);
-    PRINT_TRIPLE(theTether->anchorPt);
-    logPrintf("tc: %p reel: %p lDotDot: %p\n", tc, reel, lDotDot);
-    fflush(logFP);
-  }
-
   return 1;
 }
 
 int tetherModule::addDynamicConstraints(void) {
-  // we won't reference lDotDot; let the tether constraint do it
-  lDotDot = new svScalarResult(reel->accS[0]->n);
-  *lDotDot = r * (*reel->accS[0]);
-  lDotDot->name = "lDotDot";
-  lDotDot->print(0);
-
-  if (ddStatusFlag == SO_ERRORS) {
+  auto constraint = std::make_unique<tetherConstraint>(
+      reelBase->l, bodyPt, getBodyPt(), reel, r, reelBase);
+  tc = reel->mech->ds->addObject(std::move(constraint));
+  if (!tc) {
     logError("tetherModule::addDynamicConstraints");
-    logPrintf("  detected earlier error in ddStatusFlag\n");
+    logPrintf("  couldn't add the tetherConstraint.\n");
     return 0;
   }
-  tc = new tetherConstraint(reelBase->l, bodyPt, anchorPt, &len, lDotDot);
-  if (ddStatusFlag == SO_ERRORS) {
-    logError("tetherModule::addDynamicConstraints");
-    logPrintf("  error creating tetherConstraint.\n");
-    return 0;
-  }
-
-  reel->mech->ds->addObject(tc);
-
-  double currentLen = abs(reelBase->l->T(bodyPt) - anchorPt);
-  l0 = currentLen - reel->pos(0) / r;
-  if (verboseLevel >= SO_INFO) {
-    logPrintf("tetherModule::addDynamicConstraints");
-    logPrintf("len = %.3f  currentLen = %.3f  l0 = %.3f\n", len, currentLen,
-              l0);
-  }
-  len = -1;  // deactivate for now
-
+  detach();
   return 1;
 }
 
-int tetherModule::updateConstraintDynamicValues(void) {
-  if (!reel) {
-    if (verboseLevel >= SO_ERRORS) {
-      logError("tetherModule::updateConstraintDynamicValues");
-      logPrintf("  reel joint is not set!\n");
-    }
-    return 0;
-  }
-  if (len >= 0) {
-    len = reel->pos(0) * r + l0;
-    if (verboseLevel >= SO_DEBUG) {
-      logPrintf("tetherModule::updateConstraintValues");
-      logPrintf("tether:  jt = %.3f  len = %.3f \n", reel->pos(0), len);
-    }
-  }
+void tetherModule::setLength(double l) { tc->setLength(l); }
 
-  return 1;
-}
+double tetherModule::getLength(void) const { return tc->length(); }
 
-int tetherModule::activate(double l) {
-  len = l;
-  l0 = len - reel->pos(0) / r;
-  if (verboseLevel >= SO_INFO) {
-    logPrintf("tetherModule::activate:  len = %.3f  l0 = %.3f\n", len, l0);
-  }
-  return 1;
-}
+void tetherModule::detach(void) { tc->setLength(-1); }
 
-int tetherModule::deactivate(void) {
-  len = -1;
-  return 1;
-}
-
-int tetherModule::setAnchor(const triple &newAnchorPt, int setLength) {
-  anchorPt = newAnchorPt;
-  if (tc) {
-    tc->anchorPt = anchorPt;
-    tc->active = 1;
-  }
+void tetherModule::setAnchor(const triple &pt, int setLength) {
   if (setLength) {
-    len = abs(anchorPt - reelBase->l->T(bodyPt));
-    l0 = len - reel->pos(0) * r;
-    if (verboseLevel >= SO_INFO) {
-      logPrintf("tetherModule::setAnchor");
-      logPrintf("  new length: %.3f   l0: %.3f\n", len, l0);
-    }
+    tc->setAnchor(pt);
+  } else {
+    tc->anchorPt = pt;
   }
-
-  return 1;
 }
 
-int tetherModule::initializeDependencyTable(void) {
-  if (depTab.n > 0) return 0;
+triple tetherModule::getTetherDirection(void) const {
+  return normalize(tc->anchorPt - getBodyPt());
+}
 
-  ptrList *l = new ptrList(1);
-  l->addPtr(0);  // gearbox depends on motor (param 0)
+//######################################################################
+//
+// tetherAnchor
+//
+//######################################################################
 
-  depTab.addPtr(NULL);  // motor
-  depTab.addPtr(l);     // gearbox
-  depTab.addPtr(NULL);  // material
+tetherAnchor::tetherAnchor(void) {
+  length = -1;
+  useImpulses = 1;
+  chainIndex = 0;
+  linkIndex = -1;
+  tc = NULL;
+}
+
+int tetherAnchor::readParams(paramParser *p) {
+  int retval = d2kComponent::readParams(p);
+
+  retval &= p->GET_QUANTITY(anchorPt, "m");
+  p->QGET_QUANTITY(length, "m");
+  p->QGET_INT(useImpulses);
+  p->QGET_QUANTITY(bodyPt, "m");
+  p->QGET_INT(chainIndex);
+  p->QGET_INT(linkIndex);
+
+  return retval;
+}
+
+int tetherAnchor::init(std::vector<configuration *> *Cfgs) {
+  if (!d2kComponent::init(Cfgs)) return 0;
+
+  tc = NULL;
+  for (int i = 0; i < cfg->numModules(); i++) {
+    module *m = cfg->getModule(i);
+    if (IS_OF_TYPE(m, tetherModule, 1)) tc = ((tetherModule *)m)->tc;
+  }
+
+  if (tc) {
+    tc->setAnchor(anchorPt);
+  } else {
+    if (chainIndex < 0 || chainIndex >= cfg->numChains()) {
+      logError("tetherAnchor::init");
+      logPrintf("  bad chainIndex %d\n", chainIndex);
+      return 0;
+    }
+    serialChain *c = cfg->getChain(chainIndex);
+    const int i = linkIndex < 0 ? c->numLinks() + linkIndex : linkIndex;
+    if (i < 0 || i >= c->numLinks()) {
+      logError("tetherAnchor::init");
+      logPrintf("  bad linkIndex %d\n", linkIndex);
+      return 0;
+    }
+    tc = sim->ds->addObject(
+        std::make_unique<tetherConstraint>(c->getLink(i), bodyPt, anchorPt));
+    if (!tc) return 0;
+  }
+  if (length >= 0) tc->setLength(length);
+  tc->useImpulses = useImpulses;
 
   return 1;
 }

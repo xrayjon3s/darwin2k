@@ -32,207 +32,140 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <stackLocal.h>
-#pragma hdrstop
-
+#define D2K_INTERNAL
+#include <globals.h>
+#include <dyno.h>
+#include <configuration.h>
 #include <paramParser.h>
+#include <stackModules.h>
 #include <stackerPath.h>
-#include <payload.h>
+#include <synDB.h>
+
+DEFINE_CLASS_ID(stackerPath);
+
+stackerPath::stackerPath(void) {
+  usingGantry = 0;
+  armCost = 10.0;
+}
 
 int stackerPath::readParams(paramParser *p) {
-  int j;
-
+  // The path depends on the stackerBase, so there's no file; init() sets it.
   np = 15;
-  waypt = new triple[15];
-  orientation = new quaternion[15];
-  stopAtPoint = new int[15];
-
-  for (j = 0; j < 15; j++) {
-    stopAtPoint[j] = 1;
-  }
-  endPtNum = 0;
-  pathNum = 0;
-
-  usePayload = 1;
-  payloadConnectorID = 0;
-  p->GET_STRING(payloadLabel);
-  payloadLabel = copyString(payloadLabel);
-  armCost = 10.0;
-
-  p->GET_DOUBLE(tol);
-  p->GET_DOUBLE(angleTol);
-  p->GET_DOUBLE(vTol);
-  p->GET_DOUBLE(vel);
-  p->GET_DOUBLE(omega);
-  p->GET_DOUBLE(maxOmegaDot);
-  p->GET_DOUBLE(maxAcc);
+  int retval = readMotionParams(p);
   p->QGET_DOUBLE(armCost);
-
-  pdThresh = 1.2 * vel * vel / (2 * maxAcc);
-  kv = (-2 * vel + 2 * sqrt(vel * vel + 4 * maxAcc * pdThresh)) / pdThresh;
-  kp = kv * kv / 4;
-
-  printf("pdThresh: %.3f  kv: %.3f  kp: %.3f\n", pdThresh, kv, kp);
-
-  qpdThresh = 1.2 * omega * omega / (2 * maxOmegaDot);
-  qkv = (-2 * omega + 2 * sqrt(omega * omega + 4 * maxOmegaDot * qpdThresh)) /
-        qpdThresh;
-  qkp = qkv * qkv / 4;
-
-  printf("qpdThresh: %.3f  qkv: %.3f  qkp: %.3f\n", qpdThresh, qkv, qkp);
-
-  return 1;
-}
-
-int stackerPath::simInit(evaluator *ev) {
-  int retval = d2kComponent::simInit(ev);
-
-  pl = (payload *)sim->getComponentByLabel(payloadLabel);
-  if (!pl) {
-    printf("Error in path::simInit():\n");
-    printf("  Couldn't find payload %s\n", payloadLabel);
-    return 0;
-  }
-
   return retval;
 }
 
-int stackerPath::setVariables(const ptrList *taskParams) {
-  int retval = path::setVariables(taskParams);
-
-  for (int i = 0; i < taskParams->n; i++) {
-    const taskParamRecord *taskParam =
-        (const taskParamRecord *)(taskParams->list[i]);
-    const param *p = taskParam->p;
-    const char *varName = taskParam->varName;
-
-    if (!strcmp(varName, "armCost")) {
-      armCost = p->val;
-    }
-  }
-  return retval;
-}
-
-int stackerPath::init(ptrList *cfgs) {
-  module *mod = cfg->getModule(0);
-  stackerBase *base;
-
-  if (!IS_OF_TYPE(mod, stackerBase, 1)) {
-    printf("error in stackerPath::init(): base must be a stackerBase.\n");
-    return 0;
-  }
-  base = (stackerBase *)mod;
-
-  if (IS_OF_TYPE(cfg->getModule(1), stackerGantry, 1)) {
-    usingGantry = 1;
-  } else
-    usingGantry = 0;
-
-  int z = base->nz - 1;
-  int y = base->ny - 1;
-
-  // start at goal
-  base->getGoalPosition(waypt[0], orientation[0]);
-
-  // move to bin 0, 0 (place carrier)
-  base->getBinApproachPosition(0, 0, waypt[1], orientation[1]);
-  base->getBinGoalPosition(0, 0, waypt[2], orientation[2]);
-  base->getBinApproachPosition(0, 0, waypt[3], orientation[3]);
-
-  // move to bin y, 0 (get carrier)
-  base->getBinApproachPosition(y, 0, waypt[4], orientation[4]);
-  base->getBinGoalPosition(y, 0, waypt[5], orientation[5]);
-  base->getBinApproachPosition(y, 0, waypt[6], orientation[6]);
-
-  // move to goal
-  base->getGoalPosition(waypt[7], orientation[7]);
-
-  // move to bin 0, z (place carrier)
-  base->getBinApproachPosition(0, z, waypt[8], orientation[8]);
-  base->getBinGoalPosition(0, z, waypt[9], orientation[9]);
-  base->getBinApproachPosition(0, z, waypt[10], orientation[10]);
-
-  // move to bin y, z (get carrier)
-  base->getBinApproachPosition(y, z, waypt[11], orientation[11]);
-  base->getBinGoalPosition(y, z, waypt[12], orientation[12]);
-  base->getBinApproachPosition(y, z, waypt[13], orientation[13]);
-
-  // move to goal
-  base->getGoalPosition(waypt[14], orientation[14]);
-
-  pl->alignConnectorToPose(waypt[0], orientation[0], 0);
-
-  return 1;
-}
-
-int stackerPath::movingToNextBin(void) {
-  if (targetPt == 0 || targetPt == 1 || targetPt == 4 || targetPt == 7 ||
-      targetPt == 8 || targetPt == 11 || targetPt == 14)
-    return 1;
-  return 0;
-}
-
-void stackerPath::getPoint(int i, triple &pos, quaternion &q) {
-  int j;
-  enum { NONE = 0, ARM = 1, GANTRY = 2 };
-
-  pos = waypt[i];
-  q = orientation[i];
-  if (usingGantry) {
-    int setLock = NONE;
-    double cost;
-
-    if (targetPt == 0 || targetPt == 7 || targetPt == 8) {
-      // moving arm & gantry simultaneously
-      cost = armCost;
-      cfg->clearLock();
+int stackerPath::setVariables(
+    const std::vector<taskParamRecord *> *taskParams) {
+  std::vector<taskParamRecord *> others;
+  for (taskParamRecord *taskParam : *taskParams) {
+    if (taskParam->varName == "armCost") {
+      armCost = taskParam->p->val;
     } else {
-      // only moving arm or ganty
-      cost = 1.0;
-      cfg->allocateLock();
-      if (movingToNextBin()) {
-        // just moving gantry; lock arm
-        setLock = ARM;
-      } else {
-        // just moving arm; lock gantry
-        setLock = GANTRY;
-      }
+      others.push_back(taskParam);
     }
-    cfg->setChainCost(cost);
+  }
+  return path::setVariables(&others);
+}
 
-    // set cost for gantry joints to 1.0
-    for (j = 0; j < cfg->chains->n; j++) {
-      serialChain *c = cfg->getChain(j);
-      if (!c->parent) {
-        // serial chain is rooted at base; 1st 2 joints are gantry's
-        c->cost(0) = c->cost(1) = 1.0;
-        if (setLock == NONE) break;
+void stackerPath::setWaypoints(const stackerBase *base) {
+  const int z = base->nz - 1;
+  const int y = base->ny - 1;
+  int i = 0;
 
-        for (int k = 0; k < c->numJoints(); k++) {
-          if (k < 2) {
-            // gantry joints; lock when setLock == GANTRY
-            if (setLock == GANTRY)
-              cfg->locked[k + c->offset] = 1;
-            else
-              cfg->locked[k + c->offset] = 0;
-          } else {
-            // arm joints; lock when setLock == ARM
-            if (setLock == ARM)
-              cfg->locked[k + c->offset] = 1;
-            else
-              cfg->locked[k + c->offset] = 0;
-          }
-        }
-      } else {
-        // serial chain doesn't contain gantry
-        for (int k = 0; k < c->numJoints(); k++) {
-          // lock joint if setLock == ARM
-          if (setLock == ARM)
-            cfg->locked[k + c->offset] = 1;
-          else
-            cfg->locked[k + c->offset] = 0;
-        }
+  // approach a bin, enter it, and leave it
+  auto visitBin = [&](int column, int row) {
+    base->getBinApproachPosition(column, row, waypt[i], orientation[i]);
+    i++;
+    base->getBinGoalPosition(column, row, waypt[i], orientation[i]);
+    i++;
+    base->getBinApproachPosition(column, row, waypt[i], orientation[i]);
+    i++;
+  };
+  auto visitGoal = [&] {
+    base->getGoalPosition(waypt[i], orientation[i]);
+    i++;
+  };
+
+  visitGoal();
+  visitBin(0, 0);  // place carrier
+  visitBin(y, 0);  // get carrier
+  visitGoal();
+  visitBin(0, z);  // place carrier
+  visitBin(y, z);  // get carrier
+  visitGoal();
+  stopAtPoint.assign(np, 1);
+}
+
+int stackerPath::init(std::vector<configuration *> *cfgs) {
+  if (!path::init(cfgs)) return 0;
+  configuration *robot = (*cfgs)[0];
+
+  if (!IS_OF_TYPE(robot->getModule(0), stackerBase, 1)) {
+    logError("stackerPath::init");
+    logPrintf("  the base must be a stackerBase.\n");
+    return 0;
+  }
+  setWaypoints((const stackerBase *)robot->getModule(0));
+  usingGantry = robot->numModules() > 1 &&
+                IS_OF_TYPE(robot->getModule(1), stackerGantry, 1);
+  return 1;
+}
+
+int stackerPath::movingToNextBin(void) const {
+  switch (targetPt) {
+    case 0:
+    case 1:
+    case 4:
+    case 7:
+    case 8:
+    case 11:
+    case 14:
+      return 1;
+    default:
+      return 0;
+  }
+}
+
+vector stackerPath::computeVel(double dt, quaternion *outputFrame) {
+  // this may choose a new target
+  const vector v = path::computeVel(dt, outputFrame);
+  if (usingGantry) updateJoints();
+  return v;
+}
+
+void stackerPath::updateJoints(void) {
+  // The robot has to turn around between the rack and the platform, and moves
+  // the arm and the gantry at the same time. In front of the rack, the gantry
+  // moves from bin to bin, and the arm moves in and out.
+  const bool useBoth =
+      targetPt <= 1 || targetPt == 7 || targetPt == 8 || targetPt == 14;
+  const bool useArm = useBoth || !movingToNextBin();
+  const bool useGantry = useBoth || movingToNextBin();
+
+  cfg->setChainCost(useBoth ? armCost : 1.0);
+  for (int i = 0; i < cfg->numChains(); i++) {
+    serialChain *c = cfg->getChain(i);
+    for (int k = 0; k < c->numJoints(); k++) {
+      joint *jt = c->getJoint(k);
+      const bool isGantry =
+          jt->owner && IS_OF_TYPE(jt->owner, stackerGantry, 1);
+      if (isGantry) c->cost(k) = 1.0;
+      const int lock = isGantry ? !useGantry : !useArm;
+      for (int j = 0; j < jt->dim(); j++) {
+        if (jt->isLocked(j) != lock) jt->setLock(j, lock);
       }
     }
   }
 }
+
+int initializeUserstackEvalDB(void) {
+  printf("Adding stacker eval types.\n");
+  fflush(stdout);
+  addStackerModules();
+  ADD_DB_TYPE(d2kComponent, stackerPath, NULL);
+  return 1;
+}
+
+MAKE_C_DB_COVER(stackEval);

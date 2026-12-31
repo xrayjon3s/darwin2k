@@ -1,57 +1,51 @@
+include: ["p/newDB.hjson"]
+
 evalType: d2kSimulator
 
-# ttest-specific stuff
-addTetherConstraint: true
-bodyPt_m: [0.0, 0.1, 0.0]
-anchorPt_m: [0.0, 0.0, 4.0]
-linkIndex: -1
-chainIndex: 0
-lockRevoluteJoints: false
-useTetherImpulses: false
-
-# misc globals
 lowDetailTubeNumSides: 16
 addJointLimitConstraints: true
-addStaticJointFriction: false
-addDynamicJointFriction: true
-constraintUseCorrections: true
 
-componentVerboseLevel: 1
-constraintVerboseLevel: 1
-dynamicVerboseLevel: 1
-svdVerboseLevel: 1
+libraries: {auxFuncs: ["glDisplayInit"]}
 
-displayDt_s: 0.03  # was 0.03
-
-# double initR = 0.7071;
-# double initI = 0.7071;
-# double initJ = 0.0;
-# double initK = 0.0;
-initX_m: 2.0
-initY_m: 2.0
-initZ_m: 0.0
+cfgs: [{initPos_m: [2.0, 0.0, 0.0], initQ: [1.0, 0.0, 0.0, 0.0]}]
 
 synGLDisplay: {
-  useLowDetail: true
+  useLowDetail: false
   drawWorldAxes: true
   smoothShading: true
-  verboseLevel: 2
-  eyePos_m: [4.0, 1.0, 2.0]
-  lookAt_m: [0.0, 0.0, -1.0]
+  verboseLevel: 1
+  eyePos_m: [6.0, 3.0, 3.0]
+  lookAt_m: [0.0, 0.0, 0.5]
   vup: [0.0, 0.0, 1.0]
   fov_deg: 70.0
-  xsize: 600
-  ysize: 800
 }
+
+dynamicSystem: {solverContext: "rungeKutta4"}
+
+rungeKutta4: {maxDt_s: 0.03, minDt_s: 0.0001, tol: 1e-5, maxSteps: 500}
 
 d2kSimulator: {
   verboseLevel: 1
   maxRealtime_s: 120.0
-  simTimeout_s: 90.0
+  simTimeout_s: 10.0
   startPaused: true
   dt_s: 0.03
+  gravity_m_per_s2: [0.0, 0.0, -9.8]
 }
 
 components: [
+  # Attaches the tether on the robot's reel to the world. A robot without a
+  # tetherModule hangs from a tether of constant length instead, which starts
+  # at bodyPt of the link given by chainIndex and linkIndex.
+  {
+    class: tetherAnchor
+    label: anchor
+
+    anchorPt_m: [0.0, 0.0, 4.0]
+    useImpulses: false
+    bodyPt_m: [0.0, 0.1, 0.0]
+    chainIndex: 0
+    linkIndex: -1
+  }
   {class: "glDisplayHook", label: "masterDisplay", startPaused: true}
 ]

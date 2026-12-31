@@ -19,24 +19,37 @@
 // Boston, MA  02111-1307, USA.
 //
 // CVS ID:
-//   $Id: antennaEvaluatorNoDisp.cxx,v 1.3 2001/12/13 18:26:36 xrayjones Exp $
+//   $Id: apTypes.h,v 1.3 2001/12/13 18:26:36 xrayjones Exp $
 //
 // Change history:
-//   $Log: antennaEvaluatorNoDisp.cxx,v $
+//   $Log: apTypes.h,v $
 //   Revision 1.3  2001/12/13 18:26:36  xrayjones
 //   Adding CVS info to comment blocks
 //
 //
 //////////////////////////////////////////////////////////////////////
 
-#include <configuration.h>
-#include <antennaEvaluator.h>
-#include <synIvDisp.h>
+#ifndef INCapModules_h
+#define INCapModules_h
 
-int antennaEvaluator::usingDisplay(void) { return 0; }
+#ifdef D2K_INTERNAL
+#include <bases.h>
+#else
+#include <darwin2k/bases.h>
+#endif
 
-BodySystem *antennaEvaluator::createBodySystem(void) { return new BodySystem; }
+/** The base of a rover that carries an antenna. The antennaEvaluator moves it
+ * over the terrain. */
+class antennaChassis : public offroadChassis {
+ public:
+  /// the values are those of terrainVehicle::chassisType
+  int whichType;
+  MAKE_COVER_FUNCTIONS(antennaChassis);
+  DECLARE_PARENT_CLASS(offroadChassis);
 
-void antennaEvaluator::initDisplay(void) {}
+  virtual int numParams(void) const { return 3; }
+  virtual paramSpec *getParamSpec(void) const;
+  virtual int createGeometry(handedness which);
+};
 
-void antennaEvaluator::cleanupDisplay(void) {}
+#endif /* INCapModules_h */

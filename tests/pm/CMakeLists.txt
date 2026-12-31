@@ -25,3 +25,11 @@ add_test(NAME pm.standalone
 set_tests_properties(pm.standalone PROPERTIES
   ENVIRONMENT "D2K_MODULE_DIR=${PROJECT_BINARY_DIR}/plugins"
   PASS_REGULAR_EXPRESSION "Generated 15 configurations")
+
+add_test(NAME pm.countTopo
+  COMMAND countTopo p/ssSimp/pm.hjson p/ssSimp/embryos.cfg.hjson
+    p/ssSimp/embryos.cfg.hjson
+  WORKING_DIRECTORY ${run_dir})
+set_tests_properties(pm.countTopo PROPERTIES
+  ENVIRONMENT "D2K_MODULE_DIR=${PROJECT_BINARY_DIR}/plugins"
+  PASS_REGULAR_EXPRESSION "6 configurations, 3 topologies")

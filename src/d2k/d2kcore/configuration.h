@@ -654,9 +654,7 @@ class baseModule : public dofModule {
   //##############################
 
   /** @name Class-specific motion planning methods.
-   * These methods are not currently used, as the motion planner
-   * code has not been touched in (literally) years and is probably
-   * not in working order */
+   * See motionPlanner. */
   //@{
   virtual int getKinematicState(double *state) const;
   virtual int setKinematicState(const double *state);
